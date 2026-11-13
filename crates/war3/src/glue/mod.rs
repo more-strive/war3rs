@@ -39,6 +39,9 @@
 //! 对局内 UI 宿主 [`gameui`]（E-0165/E-0167/E-0177/E-0213 收拢刀：CGameUI 单例与
 //! ctor 身份/宿主域表/四件惰性域族/模态菜单栈机制/39 项名→工厂注册表/对局判据——
 //! 宿主对象面，镜头与暂停命令契约仍归 [`crate::camstate`]）。
+//! 静态名串池 [`strpool`]（E-0008 未决⑤⑥ 收口刀：`0x6f97c168..0x6f97c3ea` 35 条
+//! 串池全表与边界——「截断字符串区」实为导出面产物，非二进制事实；相邻
+//! `0x6f950d98..0x6f950da8` 五枚浮点常量全映像零引用=死常量组负证）。
 
 pub mod bnet;
 pub mod builders;
@@ -56,6 +59,7 @@ pub mod netglue;
 pub mod overrides;
 pub mod screenmgr;
 pub mod setscreen;
+pub mod strpool;
 pub mod vtables;
 
 use crate::pe::PeImage;
