@@ -807,3 +807,527 @@ pub fn slot3_dispatch(name: &str) -> Option<&'static [Slot3Arm]> {
         _ => return None,
     })
 }
+
+// ============================================================================
+// 刀17 增补段：槽3 本类分发器被调内层体语义表（未决② 补录循环收口）。
+//
+// 数据源=evidence/summaries/e0209d17-arm-bodies.txt（raw
+// out-20261113021707-e0209d17-a-armbodies-rwkd.json：batch_decompile 19/19 +
+// procedure_info 19/19，subject.digest=e04d1716…）。逐体纯静态形状级定性：
+// 只录 读域/写域/事件结构读域/绑定帧虚调(槽位,vt位移)/直调集/特征常量/体长/E8 首调，
+// 不可定位的业务名一律记形状不记名（事件码业务名仍沿留=未决③）。
+// 行序=摘要逐体序 [0]..[18]。
+// ============================================================================
+
+/// 被调体主形状。每档定性绑同行的机械字段（reads/writes/vt/consts/len），
+/// 变体名只描述形状、不含业务语义。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArmShape {
+    /// 绑定帧显隐链：slot55 绑定帧 vt+0x10c 布尔槽 / vt+0xd0(隐)/+0xd4(显)（E-0177 极性）
+    /// 虚调 ±门标/索引写。
+    FrameVisibilityChain,
+    /// 数值增量钳制：现值±增量、上界钳制（cap/10）、setter 直调。
+    DeltaClampSetters,
+    /// 事件载荷转发：evt 结构域拆参（byte/ptr/dword）→直调，无 this 访问。
+    EventPayloadForward,
+    /// 全局单槽写+vt+0xc 虚调（&vftable 静态实参），前置帧非空门。
+    GlobalSlotVtCall,
+    /// 绑定帧数组线性比对→索引写+谓词显隐链。
+    FrameArrayScanIndex,
+    /// 表驱动索引拷贝：远端索引域取模定址→本域单槽写。
+    IndexedCopy,
+    /// 纯蹦床：无条件尾调单直调。
+    Trampoline,
+    /// 绑定帧三参直调（帧指针+双零参）。
+    BoundFrameCall,
+    /// 全局查询→外对象域写+双绑定帧同位移虚调（镜像对成员，差异=单实参 0/1）。
+    QuerySideEffectVtPair,
+    /// 栈上 CEvent 构造（特征事件码常量入栈）→this vt 直虚调（SEH 帧）。
+    StackCEventVtCall,
+    /// 键值二分：evt+0x10 键码==常量比对→各自尾调链；其余返 0。
+    KeyCodeBranch,
+    /// fourcc 指纹门（+0xc==0x2b61676c ∧ +0x20==0）→单参直调。
+    FourccGateCall,
+    /// 三路门→同一尾调（值源三分：本域 float/远端求值/零）。
+    GatedTailShared,
+    /// 全局态重建：全局门→位掩码迭代计数→float 列宽重建→行×列刷新+格式化+计数着色。
+    GlobalStateRebuild,
+}
+
+/// 槽3 分发器被调内层体逐体语义（19 体全表）。
+/// 字段全部为机械转录：`len`=REA procedure_info body.total_bytes；
+/// `first_call_off/first_call`=体域内首条目标∈伪码 FUN 被调集 的 E8（0=体无直调）；
+/// `reads/writes`=this(in_ECX) 域偏移；`ev_reads`=事件结构(param_1)域偏移；
+/// `vt_pairs`=(绑定帧槽位 this+off, vt 位移)；`vt_self`=this 主表直虚调位移（0=无）；
+/// `calls`=伪码 FUN 被调集；`consts`=体字节内 4 字节 LE 可验证的特征 imm32
+/// （ imm8 编码常量不入此列，如谓词位 0x20/第二键码 0x201——见 note）；
+/// `ext_this`=读/写域超出属主对象大小 ⇒ this 非属主对象（本表唯一=true 见行 [18] 序）。
+#[derive(Debug, Clone, Copy)]
+pub struct ArmHandler {
+    pub handler: u32,
+    pub owner: &'static str,
+    pub evts: &'static [u32],
+    pub len: u32,
+    pub first_call_off: u32,
+    pub first_call: u32,
+    pub reads: &'static [u32],
+    pub writes: &'static [u32],
+    pub ev_reads: &'static [u32],
+    pub vt_pairs: &'static [(u32, u32)],
+    pub vt_self: u32,
+    pub calls: &'static [u32],
+    pub consts: &'static [u32],
+    pub ext_this: bool,
+    pub shape: ArmShape,
+    pub note: &'static str,
+}
+
+/// 19 体语义表（序=摘要 e0209d17-arm-bodies.txt 逐体序 [0]..[18]）。
+pub const ARM_HANDLERS: [ArmHandler; 19] = [
+    // [0] AllianceSlot case{0,3} 体：谓词位门→UnitsCheckBox/GoldText/LumberText
+    // vt+0x10c 布尔链+门标 +0x174 置位/清零，双分支镜像；全局 +0x28 短域→FUN_6f1c3330。
+    ArmHandler {
+        handler: 0x6f39_ed80,
+        owner: "AllianceSlot",
+        evts: &[0, 3],
+        len: 432,
+        first_call_off: 0x19,
+        first_call: 0x6f1c_3330,
+        reads: &[0x174],
+        writes: &[0x174],
+        ev_reads: &[],
+        vt_pairs: &[(0x194, 0x10c), (0x1a0, 0x10c), (0x1a4, 0x10c)],
+        vt_self: 0,
+        calls: &[
+            0x6f0a_62a0,
+            0x6f0a_c320,
+            0x6f0b_e360,
+            0x6f0b_f2f0,
+            0x6f1c_3330,
+            0x6f32_4ad0,
+            0x6f38_f820,
+        ],
+        consts: &[0x100, 0x200],
+        ext_this: false,
+        shape: ArmShape::FrameVisibilityChain,
+        note: "谓词位 0x20(imm8) 门→三绑定帧 vt+0x10c 布尔链+门标+0x174 写 1/0 双分支镜像；位测 0x100/0x200",
+    },
+    // [1] AllianceSlot case{1,2} 体：Gold/Lumber 现值(+0x17c/+0x180)±增量（门 FUN_6f0576f0
+    // 选 +0x168/+0x16c 源）→上界 cap/10 钳制→FUN_6f38d250/d400 setter；全局累加
+    // DAT_6fbe6574/6578。
+    ArmHandler {
+        handler: 0x6f3a_5820,
+        owner: "AllianceSlot",
+        evts: &[1, 2],
+        len: 284,
+        first_call_off: 0xc,
+        first_call: 0x6f05_76f0,
+        reads: &[0x168, 0x16c, 0x17c, 0x180],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f03_9860, 0x6f05_76f0, 0x6f1c_3330, 0x6f38_d250, 0x6f38_d400],
+        consts: &[],
+        ext_this: false,
+        shape: ArmShape::DeltaClampSetters,
+        note: "增量±源(+0x168/+0x16c)→现值(+0x17c/+0x180)钳制上界 cap/10→setter(6f38d250/d400)；全局累加器 DAT_6fbe6574/6578",
+    },
+    // [2] ChatDialog case0 体（35B）：evt+0x15 byte/+0x18 缓冲指针/+0x98 dword→FUN_6f38d030。
+    ArmHandler {
+        handler: 0x6f39_f3a0,
+        owner: "ChatDialog",
+        evts: &[0],
+        len: 35,
+        first_call_off: 0x15,
+        first_call: 0x6f38_d030,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[0x15, 0x18, 0x98],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f38_d030],
+        consts: &[],
+        ext_this: false,
+        shape: ArmShape::EventPayloadForward,
+        note: "evt 结构三域拆参转调；evt 结构 ≥0x9c",
+    },
+    // [3] ChatDialog case1 体：4 个单选帧数组 +0x1a8..+0x1b4 线性比对 evt+0xc→命中写索引
+    // +0x1a0+谓词显隐；尾 ChatPlayerMenu(+0x1b8) vt+0x10c(谓词)。
+    ArmHandler {
+        handler: 0x6f3a_5780,
+        owner: "ChatDialog",
+        evts: &[1],
+        len: 150,
+        first_call_off: 0x31,
+        first_call: 0x6f0b_e360,
+        reads: &[0x1a0],
+        writes: &[0x1a0],
+        ev_reads: &[0xc],
+        vt_pairs: &[(0x1b8, 0x10c)],
+        vt_self: 0,
+        calls: &[0x6f0b_e2d0, 0x6f0b_e360, 0x6f0b_f2f0],
+        consts: &[],
+        ext_this: false,
+        shape: ArmShape::FrameArrayScanIndex,
+        note: "4 单选帧(+0x1a8..+0x1b4=slot55 ChatPlayer/Allies/Observers/Everyone)↔evt+0xc 线性比对→索引写+0x1a0；谓词位 0x20(imm8)",
+    },
+    // [4] ChatDialog case2 体（42B）：+0x198 帧非空门→全局 DAT_6fb69b4c←+0x19c；帧 vt+0xc(&vftable_6fb69b44)。
+    ArmHandler {
+        handler: 0x6f3a_5160,
+        owner: "ChatDialog",
+        evts: &[2],
+        len: 42,
+        first_call_off: 0,
+        first_call: 0,
+        reads: &[0x198, 0x19c],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[(0x198, 0xc)],
+        vt_self: 0,
+        calls: &[],
+        consts: &[0x6fb6_9b44],
+        ext_this: false,
+        shape: ArmShape::GlobalSlotVtCall,
+        note: "全局单槽 DAT_6fb69b4c←this+0x19c+帧 vt+0xc(&vftable_6fb69b44 静态实参)；与 LogDialog 体 [8] 同构",
+    },
+    // [5] ChatDialog case3 体（31B）：菜单对象 +0x1f0 索引域→本域 +0x168 基址 ×4 定址读→写 +0x1a4。
+    ArmHandler {
+        handler: 0x6f3a_54d0,
+        owner: "ChatDialog",
+        evts: &[3],
+        len: 31,
+        first_call_off: 0,
+        first_call: 0,
+        reads: &[0x1a4, 0x1b8],
+        writes: &[0x1a4],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[],
+        consts: &[0x1f0, 0x168],
+        ext_this: false,
+        shape: ArmShape::IndexedCopy,
+        note: "*(+0x1b8 菜单)+0x1f0 取索引→this+0x168 基址 stride4 定址→写 +0x1a4",
+    },
+    // [6] CinematicPanel evt0 体（11B）：纯蹦床→FUN_6f392740。
+    ArmHandler {
+        handler: 0x6f3a_5b10,
+        owner: "CinematicPanel",
+        evts: &[0],
+        len: 11,
+        first_call_off: 0,
+        first_call: 0x6f39_2740,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f39_2740],
+        consts: &[],
+        ext_this: false,
+        shape: ArmShape::Trampoline,
+        note: "无条件尾调（首指令即 E8）",
+    },
+    // [7] CinematicPanel evt1 体（27B）：+0x1b4 帧+双零参→FUN_6f3afbb0。
+    ArmHandler {
+        handler: 0x6f39_f8b0,
+        owner: "CinematicPanel",
+        evts: &[1],
+        len: 27,
+        first_call_off: 0x10,
+        first_call: 0x6f3a_fbb0,
+        reads: &[0x1b4],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f3a_fbb0],
+        consts: &[],
+        ext_this: false,
+        shape: ArmShape::BoundFrameCall,
+        note: "FUN_6f3afbb0(this+0x1b4, 0, 0)",
+    },
+    // [8] LogDialog evt0 体（42B）：+0x168(LogArea slot55) 非空门→全局 DAT_6fb69ba4←+0x16c；
+    // 帧 vt+0xc(&vftable_6fb69b9c)。与体 [4] 同构。
+    ArmHandler {
+        handler: 0x6f3a_5190,
+        owner: "LogDialog",
+        evts: &[0],
+        len: 42,
+        first_call_off: 0,
+        first_call: 0,
+        reads: &[0x168, 0x16c],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[(0x168, 0xc)],
+        vt_self: 0,
+        calls: &[],
+        consts: &[0x6fb6_9b9c],
+        ext_this: false,
+        shape: ArmShape::GlobalSlotVtCall,
+        note: "全局单槽 DAT_6fb69ba4←this+0x16c+LogArea(+0x168) vt+0xc(&vftable_6fb69b9c)",
+    },
+    // [9] QuestDialog evt 0x1a00ca 体：全局查 FUN_6f399450→非零写返对象+0x4c=1；
+    // FUN_6f3a8050(0)；+0x17c/+0x18c 双帧 vt+0x12c。镜像对成员（差异=实参 0）。
+    ArmHandler {
+        handler: 0x6f3a_4a40,
+        owner: "QuestDialog",
+        evts: &[0x1a00_ca],
+        len: 91,
+        first_call_off: 0x9,
+        first_call: 0x6f3b_ef50,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[(0x17c, 0x12c), (0x18c, 0x12c)],
+        vt_self: 0,
+        calls: &[0x6f39_9450, 0x6f3a_8050, 0x6f3b_ef50],
+        consts: &[0x12c],
+        ext_this: false,
+        shape: ArmShape::QuerySideEffectVtPair,
+        note: "FUN_6f3bef50×2+FUN_6f399450→外对象+0x4c=1；FUN_6f3a8050(0)；双帧 vt+0x12c；偏移 +0x17c/+0x18c 不在 slot55 命名集",
+    },
+    // [10] QuestDialog evt8 体（101B）：栈上构造 CEvent{vftable, 0x1a00cb,0,0}（SEH 帧）→
+    // this 主表 vt+0x10 虚调（&栈上事件）。0x1a00cb=新录 CEvent 构造常量（业务名未证）。
+    ArmHandler {
+        handler: 0x6f3a_51c0,
+        owner: "QuestDialog",
+        evts: &[8],
+        len: 101,
+        first_call_off: 0,
+        first_call: 0,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0x10,
+        calls: &[],
+        consts: &[0x1a00_cb],
+        ext_this: false,
+        shape: ArmShape::StackCEventVtCall,
+        note: "栈上 CEvent（CEvent::vftable+事件码 0x1a00cb）→vt+0x10 虚调；SEH 帧（LAB_6f8e0888）",
+    },
+    // [11] QuestDialog evt 0x1a00c9 体：体 [9] 镜像（唯一差异 FUN_6f3a8050(1)）。
+    ArmHandler {
+        handler: 0x6f3a_5230,
+        owner: "QuestDialog",
+        evts: &[0x1a00_c9],
+        len: 91,
+        first_call_off: 0x9,
+        first_call: 0x6f3b_ef50,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[(0x17c, 0x12c), (0x18c, 0x12c)],
+        vt_self: 0,
+        calls: &[0x6f39_9450, 0x6f3a_8050, 0x6f3b_ef50],
+        consts: &[0x12c],
+        ext_this: false,
+        shape: ArmShape::QuerySideEffectVtPair,
+        note: "[9] 镜像：唯一差异=FUN_6f3a8050(1)",
+    },
+    // [12] QuestDialog evt 0x40060064 键通道体（83B）：evt+0x10 键码==0x200→
+    // 6f33b500+6f34f3a0+6f356e50；==0x201→6f33b500+6f3a51c0（体 [10]）；否则返 0。
+    ArmHandler {
+        handler: 0x6f3a_1e50,
+        owner: "QuestDialog",
+        evts: &[0x4006_0064],
+        len: 83,
+        first_call_off: 0x1d,
+        first_call: 0x6f33_b500,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[0x10],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f33_b500, 0x6f34_f3a0, 0x6f35_6e50, 0x6f3a_51c0],
+        consts: &[0x200],
+        ext_this: false,
+        shape: ArmShape::KeyCodeBranch,
+        note: "键码 0x200/0x201 二分（0x201 为 imm8 编码不入 consts）；0x201 路复用 evt8 体 FUN_6f3a51c0",
+    },
+    // [13] ScriptDialog 区间臂 idx 体（66B）：+0x16c 非空门→FUN_6f037350→fourcc
+    // 0x2b61676c(+0xc) ∧ +0x20==0 门→FUN_6f222600(idx)。
+    ArmHandler {
+        handler: 0x6f39_efe0,
+        owner: "ScriptDialog",
+        evts: &[0xf0103],
+        len: 66,
+        first_call_off: 0x14,
+        first_call: 0x6f03_7350,
+        reads: &[0x16c],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f03_7350, 0x6f22_2600],
+        consts: &[0x2b61_676c],
+        ext_this: false,
+        shape: ArmShape::FourccGateCall,
+        note: "fourcc 0x2b61676c@+0xc ∧ +0x20==0 指纹门→FUN_6f222600(idx)",
+    },
+    // [14] ScriptDialog 区间臂尾段体（98B，ext_this）：光标 +0x1bc −1 钳制/上界双检
+    // (+0x1b8/+0x1bc)/stride(+0x1c4) 对齐取整→FUN_6f354b10+回写 +0x1bc。读/写域超
+    // ScriptDialog 对象大小 0x194 ⇒ this 非属主对象（ScriptDialog 分发器与 QuestDialog
+    // 键体 [12] 共用的链尾 FUN_6f34f3a0→FUN_6f356e50，实 ECX 属主未证=未决项沿留）。
+    ArmHandler {
+        handler: 0x6f35_6e50,
+        owner: "ScriptDialog",
+        evts: &[0xf0103],
+        len: 98,
+        first_call_off: 0x6,
+        first_call: 0x6f34_f760,
+        reads: &[0x1b8, 0x1bc, 0x1c4],
+        writes: &[0x1bc],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f34_d960, 0x6f34_f760, 0x6f35_4b10, 0x6f35_6ac0],
+        consts: &[],
+        ext_this: true,
+        shape: ArmShape::DeltaClampSetters,
+        note: "光标 −1 钳制+上界(+0x1b8/+0x1bc)双检+stride(+0x1c4) 向上取整→FUN_6f354b10+回写；ext_this（域超 0x194）",
+    },
+    // [15] TimerDialog evt 0x1a012d tick 体（147B）：三分值源（+0x198 帧→+0x19c float；
+    // +0x194 门→fourcc 门→FUN_6f215560 求值；零）→同尾调 FUN_6f3b2ef0(值)。
+    ArmHandler {
+        handler: 0x6f3a_c090,
+        owner: "TimerDialog",
+        evts: &[0x1a01_2d],
+        len: 147,
+        first_call_off: 0x21,
+        first_call: 0x6f3b_2ef0,
+        reads: &[0x194, 0x198, 0x19c],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[0x6f03_7350, 0x6f21_5560, 0x6f3b_2ef0],
+        consts: &[0x2b61_676c],
+        ext_this: false,
+        shape: ArmShape::GatedTailShared,
+        note: "三分值源→同尾调 FUN_6f3b2ef0(值)；+0x19c 由分发器先写（float −=）",
+    },
+    // [16] Multiboard evt 0x1a0387 体：重发 0x1a0388(FUN_6f0bf020(this,1))；Backdrop(+0x198)/
+    // ListContainer(+0x1a8) vt+0xd0(隐, E-0177 极性)；态标 +0x1b8=1；fourcc 门→宿主(+0x168 对象)+0x2c=1；
+    // 尾 FUN_6f025a70(0x3c, +0x1b8==0)。
+    ArmHandler {
+        handler: 0x6f3c_10b0,
+        owner: "Multiboard",
+        evts: &[0x1a03_87],
+        len: 209,
+        first_call_off: 0x12,
+        first_call: 0x6f0b_f020,
+        reads: &[0x168, 0x1b8],
+        writes: &[0x1b8],
+        ev_reads: &[],
+        vt_pairs: &[(0x198, 0xd0), (0x1a8, 0xd0)],
+        vt_self: 0,
+        calls: &[
+            0x6f02_3e00,
+            0x6f02_5a70,
+            0x6f03_7350,
+            0x6f0a_62a0,
+            0x6f0b_e5a0,
+            0x6f0b_f020,
+            0x6f32_4ad0,
+            0x6f3c_0140,
+        ],
+        consts: &[0x1a03_88, 0xd0, 0x2b61_676c],
+        ext_this: false,
+        shape: ArmShape::FrameVisibilityChain,
+        note: "vt+0xd0 隐链(+0x198/+0x1a8)+态标+0x1b8=1+同侧事件重发 0x1a0388+宿主+0x2c=1(fourcc 门)",
+    },
+    // [17] Multiboard evt 0x1a0388 体：体 [16] 镜像（vt+0xd4 显极性/+0x1b8=0/宿主+0x2c=0/重发 0x1a0387）。
+    ArmHandler {
+        handler: 0x6f3c_0fb0,
+        owner: "Multiboard",
+        evts: &[0x1a03_88],
+        len: 209,
+        first_call_off: 0x12,
+        first_call: 0x6f0b_f020,
+        reads: &[0x168, 0x1b8],
+        writes: &[0x1b8],
+        ev_reads: &[],
+        vt_pairs: &[(0x198, 0xd4), (0x1a8, 0xd4)],
+        vt_self: 0,
+        calls: &[
+            0x6f02_3e00,
+            0x6f02_5a70,
+            0x6f03_7350,
+            0x6f0a_62a0,
+            0x6f0b_e5a0,
+            0x6f0b_f020,
+            0x6f32_4ad0,
+            0x6f3c_0140,
+        ],
+        consts: &[0x1a03_87, 0xd4, 0x2b61_676c],
+        ext_this: false,
+        shape: ArmShape::FrameVisibilityChain,
+        note: "[16] 镜像：vt+0xd4 显链+态标+0x1b8=0+重发 0x1a0387+宿主+0x2c=0",
+    },
+    // [18] Multiboard evt 0x1a0389 体（829B/31 块）：全局门(DAT_6fbe4238+0x3e0)→12 槽位
+    // 位掩码迭代计数→列宽 float 重建(0x3dcccccd=0.1/0x3d54fdf4/0x3d4ccccd=0.05)→行×4 列
+    // 刷新（"%u/%u" 格式化+计数 1/2/他→着色 0xffffff00/0xffff0000/0xff00ff00 写列+0x14）；
+    // 尾 FUN_6f3c0140 与 [16]/[17] 同。
+    ArmHandler {
+        handler: 0x6f3c_1420,
+        owner: "Multiboard",
+        evts: &[0x1a03_89],
+        len: 829,
+        first_call_off: 0x3b,
+        first_call: 0x6f1c_3330,
+        reads: &[],
+        writes: &[],
+        ev_reads: &[],
+        vt_pairs: &[],
+        vt_self: 0,
+        calls: &[
+            0x6f02_ac00,
+            0x6f03_9860,
+            0x6f05_0b10,
+            0x6f05_1310,
+            0x6f1b_bec0,
+            0x6f1b_dda0,
+            0x6f1c_3330,
+            0x6f1c_6870,
+            0x6f24_7ce0,
+            0x6f24_7d20,
+            0x6f24_a890,
+            0x6f24_d440,
+            0x6f32_4ad0,
+            0x6f32_66b0,
+            0x6f3c_0140,
+            0x6f3c_0ab0,
+            0x6f3c_1190,
+            0x6f3c_1970,
+            0x6f3c_1b10,
+            0x6f3c_1f70,
+            0x6f3c_2330,
+            0x6f77_1125,
+        ],
+        consts: &[
+            0x3e0,
+            0xff00_ff00,
+            0xffff_0000,
+            0xffff_ff00,
+            0x3dcc_cccd,
+            0x3d4c_cccd,
+            0x3d54_fdf4,
+        ],
+        ext_this: false,
+        shape: ArmShape::GlobalStateRebuild,
+        note: "全局态门→12 槽位位掩码迭代→float 列宽重建→行×4 列刷新+Ordinal_578 格式化 \"%u/%u\"+计数着色写列+0x14；无 this 访问",
+    },
+];
+
+/// 按属主帧类名取被调体语义行（序=表序）。
+pub fn arm_handlers_for(owner: &'static str) -> impl Iterator<Item = &'static ArmHandler> {
+    ARM_HANDLERS.iter().filter(move |h| h.owner == owner)
+}
+
+/// 按体 VA 取语义行。
+pub fn arm_handler(handler: u32) -> Option<&'static ArmHandler> {
+    ARM_HANDLERS.iter().find(|h| h.handler == handler)
+}

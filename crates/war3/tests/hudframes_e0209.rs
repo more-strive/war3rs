@@ -337,3 +337,300 @@ fn slot3_sparse_case_imm_anchors() {
         assert!(imm_hits > 0, "{name}: 至少一个稀疏 evt 有 imm32 锚");
     }
 }
+
+// ============================================================================
+// 刀17 增测：19 被调内层体语义表（ArmHandler/ArmShape）——体长/E8 首调/vt 位移/
+// 特征常量对 Game.dll 实读对拍 + 与刀12 case 表对合 + 形状自洽。
+// 数据源=evidence/summaries/e0209d17-arm-bodies.txt（raw
+// out-20261113021707-e0209d17-a-armbodies-rwkd.json）。
+// ============================================================================
+
+/// 刀17：表完整性——19 行/handler 唯一/序=摘要逐体序/属主分布/evt 唯一性
+/// （镜像对 [9]/[11] 同体长不同 evt 等）。
+#[test]
+fn arm_handler_table_integrity() {
+    use war3::hudframes::{arm_handler, arm_handlers_for, ARM_HANDLERS};
+    assert_eq!(ARM_HANDLERS.len(), 19);
+    // handler VA 唯一；arm_handler 命中自洽。
+    let mut hs: Vec<u32> = ARM_HANDLERS.iter().map(|h| h.handler).collect();
+    hs.sort_unstable();
+    hs.dedup();
+    assert_eq!(hs.len(), 19);
+    for h in ARM_HANDLERS.iter() {
+        assert_eq!(arm_handler(h.handler).unwrap().handler, h.handler);
+    }
+    // 属主分布：AllianceSlot 2 / ChatDialog 4 / CinematicPanel 2 / LogDialog 1 /
+    // QuestDialog 4 / ScriptDialog 2 / TimerDialog 1 / Multiboard 3（=19）。
+    let counts: [(&'static str, usize); 8] = [
+        ("AllianceSlot", 2),
+        ("ChatDialog", 4),
+        ("CinematicPanel", 2),
+        ("LogDialog", 1),
+        ("QuestDialog", 4),
+        ("ScriptDialog", 2),
+        ("TimerDialog", 1),
+        ("Multiboard", 3),
+    ];
+    let mut total = 0;
+    for (owner, n) in counts {
+        let got = arm_handlers_for(owner).count();
+        assert_eq!(got, n, "{owner}: 语义行数");
+        total += got;
+    }
+    assert_eq!(total, 19);
+    // 表序=摘要逐体序（首尾行钉定）。
+    assert_eq!(ARM_HANDLERS[0].handler, 0x6f39_ed80);
+    assert_eq!(ARM_HANDLERS[14].handler, 0x6f35_6e50);
+    assert_eq!(ARM_HANDLERS[18].handler, 0x6f3c_1420);
+    // ext_this 唯一（本表仅 ScriptDialog 链尾体 0x6f356e50）。
+    let ext: Vec<u32> = ARM_HANDLERS
+        .iter()
+        .filter(|h| h.ext_this)
+        .map(|h| h.handler)
+        .collect();
+    assert_eq!(ext, [0x6f35_6e50], "ext_this 应唯一且=0x6f356e50");
+}
+
+/// 刀17：与刀12 slot3_dispatch 表对合——每分发器 handler→case 关联完整：
+/// ① dispatch 每臂 handler 均有语义行；② 语义行 evt 并集==dispatch evt 集；
+/// ③ ScriptDialog 尾段体 0x6f356e50 以区间臂 evt 关联且被键体 [12] 复用互证。
+#[test]
+fn arm_handler_dispatch_closure() {
+    use war3::hudframes::{arm_handlers_for, slot3_dispatch};
+    let owners = [
+        "AllianceSlot",
+        "ChatDialog",
+        "CinematicPanel",
+        "LogDialog",
+        "QuestDialog",
+        "ScriptDialog",
+        "TimerDialog",
+        "Multiboard",
+    ];
+    for owner in owners {
+        let arms = slot3_dispatch(owner).expect("刀12 表应有本类分发器");
+        // ① dispatch handler 全数在语义表（同属主）。
+        for arm in arms {
+            assert!(
+                arm_handlers_for(owner).any(|h| h.handler == arm.handler),
+                "{owner}: dispatch handler {:#x} 无语义行",
+                arm.handler
+            );
+        }
+        // ② 语义行 evt 并集==dispatch evt 集（顺序无关）。
+        let mut evts: Vec<u32> = arm_handlers_for(owner)
+            .flat_map(|h| h.evts)
+            .copied()
+            .collect();
+        evts.sort_unstable();
+        evts.dedup();
+        let mut want: Vec<u32> = arms.iter().map(|a| a.evt).collect();
+        want.sort_unstable();
+        want.dedup();
+        assert_eq!(evts, want, "{owner}: 语义行 evt 并集应==dispatch evt 集");
+        // 每行 evts 内部无重复。
+        for h in arm_handlers_for(owner) {
+            let mut e = h.evts.to_vec();
+            e.sort_unstable();
+            e.dedup();
+            assert_eq!(e.len(), h.evts.len(), "{}: 行内 evt 应唯一", h.owner);
+        }
+    }
+    // ③ ScriptDialog：区间臂尾段体 6f356e50（ext_this 行）evt 关联同臂；
+    // 且 QuestDialog 键体 6f3a1e50 的 calls 复用 6f356e50/6f3a51c0（跨属主互证）。
+    let tail = war3::hudframes::arm_handler(0x6f35_6e50).unwrap();
+    assert_eq!(tail.evts, &[0xf0103]);
+    let key = war3::hudframes::arm_handler(0x6f3a_1e50).unwrap();
+    assert!(key.calls.contains(&0x6f35_6e50));
+    assert!(key.calls.contains(&0x6f3a_51c0));
+}
+
+/// 刀17：体字节锚逐行对拍（Game.dll 实读，零桥机械）——体长窗口可读、
+/// E8 首调（off→rel32 目标）、特征常量 imm32 LE 在体内、vt 位移字节形态
+/// （`ff 50 <imm8>`/`ff 90 <disp32>` 直虚调；绑定帧=先 `8b /r [ecx+d]` 载帧）。
+#[test]
+fn arm_handler_byte_anchors() {
+    use war3::hudframes::ARM_HANDLERS;
+    let image = load_image();
+    for h in ARM_HANDLERS.iter() {
+        let rva = image.va_to_rva(h.handler).unwrap();
+        let body = image.read(rva, h.len as usize).unwrap();
+        // ① E8 首调：体内 off 处字节=E8 且 rel32 目标==first_call。
+        if h.first_call != 0 {
+            let off = h.first_call_off as usize;
+            assert_eq!(body[off], 0xE8, "{:#x}: 首调位应=E8", h.handler);
+            let rel = i32::from_le_bytes(body[off + 1..off + 5].try_into().unwrap());
+            let got = (h.handler as i64) + (off as i64) + 5 + rel as i64;
+            assert_eq!(
+                got as u32, h.first_call,
+                "{:#x}: E8 首调目标失配",
+                h.handler
+            );
+        } else {
+            assert_eq!(
+                h.first_call_off, 0,
+                "{:#x}: 无直调体应无首调偏移",
+                h.handler
+            );
+        }
+        // ② 特征常量：imm32 LE 在体内（转录自摘要机械面）。
+        for c in h.consts {
+            let want = c.to_le_bytes();
+            assert!(
+                body.windows(4).any(|w| w == want),
+                "{:#x}: 常量 {:#x} 不在体字节内",
+                h.handler,
+                c
+            );
+        }
+        // ③ 直虚调（vt_self）：`call dword ptr [reg+vtoff]`（`ff /2`：disp8 形态
+        // `(modrm&0xF8)==0x50`；disp32 形态 `(modrm&0xF8)==0x90`；基寄存器任意）。
+        if h.vt_self != 0 {
+            let hit = body.windows(3).any(|w| vt_call_at(w, h.vt_self));
+            assert!(
+                hit,
+                "{:#x}: vt_self {:#x} 虚调字节形态缺失",
+                h.handler, h.vt_self
+            );
+        }
+        // ④ 绑定帧虚调（vt_pairs）：`call [reg+vtoff]` 位点向前 24B 窗内存在帧槽载入
+        // （`8b /r`，mod=01 disp8 / mod=10 disp32，disp==slot；属主寄存器被编译器
+        // 复制到 edi/esi 等，基寄存器不限定）。
+        for (slot, vtoff) in h.vt_pairs {
+            let hit = body
+                .windows(6)
+                .enumerate()
+                .any(|(k, w)| vt_call_at(w, *vtoff) && load_at(body, k, *slot));
+            assert!(
+                hit,
+                "{:#x}: 帧槽 +{slot:#x}→vt +{vtoff:#x} 载入+虚调序列缺失",
+                h.handler
+            );
+        }
+    }
+}
+
+/// `ff /2` 间接虚调匹配（vtoff<0x80 兼容 disp8 形态，否则 disp32；窗 ≥3B）。
+fn vt_call_at(w: &[u8], vtoff: u32) -> bool {
+    w[0] == 0xff
+        && ((vtoff < 0x80 && (w[1] & 0xF8) == 0x50 && w[2] as u32 == vtoff)
+            || ((w[1] & 0xF8) == 0x90 && u32le(w, 2) == vtoff))
+}
+
+/// `8b /r` 帧槽载入匹配：位点 `k` 向前 24B 窗内，mod=01（disp8）/mod=10（disp32）
+/// 且 disp==slot（rm=SIB 形态跳过；基寄存器不限定）。
+fn load_at(body: &[u8], k: usize, slot: u32) -> bool {
+    let lo = k.saturating_sub(24);
+    let mut j = lo;
+    while j < k {
+        if body[j] == 0x8b {
+            let modr = body[j + 1];
+            let (mod_, rm) = (modr >> 6, modr & 7);
+            if mod_ == 1 && rm != 4 && body[j + 2] as u32 == slot {
+                return true;
+            }
+            if mod_ == 2 && rm != 4 && u32le(body, j + 2) == slot {
+                return true;
+            }
+        }
+        j += 1;
+    }
+    false
+}
+
+fn u32le(w: &[u8], i: usize) -> u32 {
+    u32::from_le_bytes(w[i..i + 4].try_into().unwrap())
+}
+
+/// 刀17：形状自洽——读/写域 ⊆ 属主对象大小（ext_this 行豁免，按证据规则：
+/// 域超对象大小 ⇒ this 非属主对象）；形状档↔机械字段互锁（显隐链必有 vt 调、
+/// 全局单槽必 vt+0xc、镜像对字段全同极性互换、键通道必有 evt+0x10 读等）。
+#[test]
+fn arm_handler_shape_consistency() {
+    use war3::hudframes::{arm_handlers_for, ArmShape, ARM_HANDLERS};
+    let by = |n: &str| FRAMES.iter().find(|f| f.name == n).unwrap();
+    for h in ARM_HANDLERS.iter() {
+        let size = by(h.owner).size;
+        if !h.ext_this {
+            for off in h.reads.iter().chain(h.writes.iter()) {
+                assert!(
+                    off + 4 <= size,
+                    "{:#x}: 域 +{off:#x} 超属主 {} 大小 {size:#x}",
+                    h.handler,
+                    h.owner
+                );
+            }
+            for (slot, _) in h.vt_pairs {
+                assert!(*slot + 4 <= size, "{:#x}: 帧槽超对象域", h.handler);
+            }
+        }
+        // 形状档↔字段互锁。
+        match h.shape {
+            ArmShape::FrameVisibilityChain => {
+                assert!(
+                    !h.vt_pairs.is_empty(),
+                    "{:#x}: 显隐链体应有绑定帧虚调",
+                    h.handler
+                );
+            }
+            ArmShape::GlobalSlotVtCall => {
+                assert!(
+                    h.vt_pairs.iter().any(|(_, v)| *v == 0xc),
+                    "{:#x}: 全局单槽体应 vt+0xc",
+                    h.handler
+                );
+                assert!(h.first_call == 0, "{:#x}: 该形无直调", h.handler);
+            }
+            ArmShape::QuerySideEffectVtPair => {
+                assert!(
+                    h.vt_pairs.iter().all(|(_, v)| *v == 0x12c) && h.vt_pairs.len() == 2,
+                    "{:#x}: 双帧同位移 vt+0x12c",
+                    h.handler
+                );
+            }
+            ArmShape::StackCEventVtCall => {
+                assert_eq!(h.vt_self, 0x10, "{:#x}: 栈事件体应 this vt+0x10", h.handler);
+                assert!(h.consts.contains(&0x1a00_cb));
+            }
+            ArmShape::KeyCodeBranch => {
+                assert_eq!(h.ev_reads, &[0x10], "{:#x}: 键通道应读 evt+0x10", h.handler);
+                assert!(h.consts.contains(&0x200));
+            }
+            ArmShape::FourccGateCall | ArmShape::GatedTailShared => {
+                assert!(
+                    h.consts.contains(&0x2b61_676c),
+                    "{:#x}: 应含 fourcc",
+                    h.handler
+                );
+            }
+            ArmShape::Trampoline => {
+                assert_eq!(h.calls.len(), 1, "{:#x}: 蹦床单直调", h.handler);
+                assert!(h.reads.is_empty() && h.writes.is_empty());
+            }
+            ArmShape::GlobalStateRebuild => {
+                assert!(h.reads.is_empty() && h.writes.is_empty());
+                assert!(h.calls.len() >= 16, "{:#x}: 重建体直调集应大", h.handler);
+            }
+            _ => {}
+        }
+    }
+    // 镜像对互锁：QuestDialog 0x1a00ca/0x1a00c9 两体机械域全同（差异仅在 note 的实参 0/1）；
+    // Multiboard 0x1a0387/0x1a0388 两体读写/直调全同+vt 位移 d0↔d4 极性互换+重发事件码互换。
+    let qa = war3::hudframes::arm_handler(0x6f3a_4a40).unwrap();
+    let qb = war3::hudframes::arm_handler(0x6f3a_5230).unwrap();
+    assert_eq!(qa.reads, qb.reads);
+    assert_eq!(qa.vt_pairs, qb.vt_pairs);
+    assert_eq!(qa.calls, qb.calls);
+    assert_eq!(qa.len, qb.len);
+    assert_ne!(qa.handler, qb.handler);
+    let ma = war3::hudframes::arm_handler(0x6f3c_10b0).unwrap();
+    let mb2 = war3::hudframes::arm_handler(0x6f3c_0fb0).unwrap();
+    assert_eq!(ma.reads, mb2.reads);
+    assert_eq!(ma.writes, mb2.writes);
+    assert_eq!(ma.calls, mb2.calls);
+    assert_eq!(ma.len, mb2.len);
+    assert_eq!(ma.vt_pairs, &[(0x198, 0xd0), (0x1a8, 0xd0)]);
+    assert_eq!(mb2.vt_pairs, &[(0x198, 0xd4), (0x1a8, 0xd4)]);
+    assert!(ma.consts.contains(&0x1a03_88) && !ma.consts.contains(&0x1a03_87));
+    assert!(mb2.consts.contains(&0x1a03_87) && !mb2.consts.contains(&0x1a03_88));
+}

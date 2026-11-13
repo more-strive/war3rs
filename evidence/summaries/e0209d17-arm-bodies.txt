@@ -1,0 +1,784 @@
+# E-0209 刀17 对局 HUD 12 分发器 19 被调内层体·零桥机械面（e0209d17-probe-bodies.py v1）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a；raw=out-20261113021707-e0209d17-a-armbodies-rwkd.json（batch 19/19 全成 + procedure_info 19/19）
+# 关联面（owner/evts）= 既有档事实③（e0209-hud-cases.txt）/刀12 slot3_dispatch 表；本脚本零定性只机械。
+
+== [0] 0x6f39ed80  owner=AllianceSlot evts=0x0,0x3 ==
+  body: len=432 end=0x6f39ef2f blocks=11
+  e8_candidates: 15（目标落 .text=15）
+  e8_first_real: off=0x19 target=0x6f1c3330
+  this_reads: 0x174
+  this_writes: 0x174
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x194→+0x10c, +0x1a0→+0x10c, +0x1a4→+0x10c
+  fun_calls: 6f0a62a0, 6f0ac320, 6f0be360, 6f0bf2f0, 6f1c3330, 6f324ad0, 6f38f820, 6f39ed80
+  consts: int=0x20, 0x28, 0x30, 0x38, 0x100, 0x10c, 0x174, 0x194, 0x1a0, 0x1a4, 0x200 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f39ed80） ----
+    undefined4 FUN_6f39ed80(void)
+    {
+    uint uVar1;
+    int iVar2;
+    int iVar3;
+    undefined4 uVar4;
+    int in_ECX;
+    undefined4 uVar5;
+    undefined4 uVar6;
+    undefined4 uVar7;
+    undefined4 uVar8;
+    iVar2 = *(int *)(DAT_6fbe4238 + 0x30);
+    FUN_6f1c3330(*(undefined2 *)(DAT_6fbe4238 + 0x28));
+    uVar1 = *(uint *)(iVar2 + 0x38);
+    iVar2 = FUN_6f0be360(0x20);
+    iVar3 = FUN_6f0be360(0x20);
+    if ((iVar2 == 0) || (iVar3 == 0)) {
+    iVar3 = FUN_6f0be360(0x20);
+    if (iVar3 != 0) {
+    FUN_6f0bf2f0(0x20);
+    FUN_6f0ac320();
+    }
+    (**(code **)(**(int **)(in_ECX + 0x194) + 0x10c))(0);
+    }
+    else {
+    (**(code **)(**(int **)(in_ECX + 0x194) + 0x10c))(1);
+    }
+    if (((uVar1 & 0x100) == 0) && (((uVar1 & 0x200) == 0 || (iVar2 != 0)))) {
+    uVar8 = 1;
+    uVar7 = 0;
+    uVar6 = 0;
+    uVar5 = 0;
+    uVar4 = FUN_6f324ad0(0,0,0,1);
+    FUN_6f0a62a0(uVar4,uVar5,uVar6,uVar7,uVar8);
+    uVar8 = 1;
+    uVar7 = 0;
+    uVar6 = 0;
+    uVar5 = 0;
+    uVar4 = FUN_6f324ad0(0,0,0,1);
+    FUN_6f0a62a0(uVar4,uVar5,uVar6,uVar7,uVar8);
+    (**(code **)(**(int **)(in_ECX + 0x1a0) + 0x10c))(1);
+    (**(code **)(**(int **)(in_ECX + 0x1a4) + 0x10c))(1);
+    *(undefined4 *)(in_ECX + 0x174) = 1;
+    return 1;
+    }
+    FUN_6f38f820();
+    uVar8 = 1;
+    uVar7 = 0;
+    uVar6 = 0;
+    uVar5 = 0;
+    uVar4 = FUN_6f324ad0(0,0,0,1);
+    FUN_6f0a62a0(uVar4,uVar5,uVar6,uVar7,uVar8);
+    uVar8 = 1;
+    uVar7 = 0;
+    uVar6 = 0;
+    uVar5 = 0;
+    uVar4 = FUN_6f324ad0(0,0,0,1);
+    FUN_6f0a62a0(uVar4,uVar5,uVar6,uVar7,uVar8);
+    (**(code **)(**(int **)(in_ECX + 0x1a0) + 0x10c))(0);
+    (**(code **)(**(int **)(in_ECX + 0x1a4) + 0x10c))(0);
+    *(undefined4 *)(in_ECX + 0x174) = 0;
+    return 1;
+    }
+  ----
+
+== [1] 0x6f3a5820  owner=AllianceSlot evts=0x1,0x2 ==
+  body: len=284 end=0x6f3a593b blocks=16
+  e8_candidates: 9（目标落 .text=8）
+  e8_first_real: off=0xc target=0x6f0576f0
+  this_reads: 0x168, 0x16c, 0x17c, 0x180
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f039860, 6f0576f0, 6f1c3330, 6f38d250, 6f38d400, 6f3a5820
+  consts: int=0x28, 0x168, 0x16c, 0x17c, 0x180 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5820） ----
+    undefined4 FUN_6f3a5820(int param_1,int param_2)
+    {
+    int iVar1;
+    int iVar2;
+    int in_ECX;
+    iVar1 = FUN_6f0576f0();
+    if (iVar1 == 0) {
+    iVar1 = *(int *)(in_ECX + 0x168);
+    }
+    else {
+    iVar1 = *(int *)(in_ECX + 0x16c);
+    }
+    iVar1 = ((uint)(param_2 != 0) * 2 + -1) * iVar1;
+    FUN_6f1c3330(*(undefined2 *)(DAT_6fbe4238 + 0x28));
+    if (param_1 == 0) {
+    iVar2 = FUN_6f039860();
+    if (*(int *)(in_ECX + 0x17c) + iVar1 < 0) {
+    FUN_6f38d250(-*(int *)(in_ECX + 0x17c));
+    return 1;
+    }
+    if (iVar2 / 10 < DAT_6fbe6574 + iVar1) {
+    iVar1 = iVar2 / 10 - DAT_6fbe6574;
+    }
+    FUN_6f38d250(iVar1);
+    }
+    else if (param_1 == 1) {
+    iVar2 = FUN_6f039860();
+    if (*(int *)(in_ECX + 0x180) + iVar1 < 0) {
+    FUN_6f38d400(-*(int *)(in_ECX + 0x180));
+    return 1;
+    }
+    if (iVar2 / 10 < DAT_6fbe6578 + iVar1) {
+    iVar1 = iVar2 / 10 - DAT_6fbe6578;
+    }
+    FUN_6f38d400(iVar1);
+    return 1;
+    }
+    return 1;
+    }
+  ----
+
+== [2] 0x6f39f3a0  owner=ChatDialog evts=0x0 ==
+  body: len=35 end=0x6f39f3c2 blocks=1
+  e8_candidates: 1（目标落 .text=1）
+  e8_first_real: off=0x15 target=0x6f38d030
+  this_reads: -
+  this_writes: -
+  param_reads: 0x15, 0x98
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f38d030, 6f39f3a0
+  consts: int=0x15, 0x18, 0x98 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f39f3a0） ----
+    undefined4 FUN_6f39f3a0(int param_1)
+    {
+    FUN_6f38d030(*(undefined1 *)(param_1 + 0x15),param_1 + 0x18,*(undefined4 *)(param_1 + 0x98));
+    return 1;
+    }
+  ----
+
+== [3] 0x6f3a5780  owner=ChatDialog evts=0x1 ==
+  body: len=150 end=0x6f3a579c blocks=10
+  e8_candidates: 5（目标落 .text=5）
+  e8_first_real: off=0x31 target=0x6f0be360
+  this_reads: 0x1a0
+  this_writes: 0x1a0
+  param_reads: 0xc
+  vt_calls: -
+  vt_pairs: +0x1b8→+0x10c
+  fun_calls: 6f0be2d0, 6f0be360, 6f0bf2f0, 6f3a5780
+  consts: int=0x20, 0x10c, 0x1a0, 0x1a8, 0x1b8 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5780） ----
+    undefined4 FUN_6f3a5780(int param_1)
+    {
+    int iVar1;
+    int iVar2;
+    undefined4 uVar3;
+    int in_ECX;
+    int *piVar4;
+    uint uVar5;
+    iVar1 = *(int *)(param_1 + 0xc);
+    piVar4 = (int *)(in_ECX + 0x1a8);
+    uVar5 = 0;
+    do {
+    if (*piVar4 == iVar1) {
+    iVar2 = FUN_6f0be360(0x20);
+    if (iVar2 == 0) {
+    FUN_6f0be2d0(0x20);
+    }
+    *(uint *)(in_ECX + 0x1a0) = uVar5;
+    }
+    else {
+    iVar2 = FUN_6f0be360(0x20);
+    if (iVar2 != 0) {
+    FUN_6f0bf2f0(0x20);
+    }
+    }
+    uVar5 = uVar5 + 1;
+    piVar4 = piVar4 + 1;
+    } while (uVar5 < 4);
+    uVar3 = FUN_6f0be360(0x20);
+    (**(code **)(**(int **)(in_ECX + 0x1b8) + 0x10c))(uVar3);
+    return 1;
+    }
+  ----
+
+== [4] 0x6f3a5160  owner=ChatDialog evts=0x2 ==
+  body: len=42 end=0x6f3a5189 blocks=3
+  e8_candidates: 0（目标落 .text=0）
+  e8_first_real: -（体无直调——如实记档）
+  this_reads: 0x198, 0x19c
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x198→+0xc
+  fun_calls: 6f3a5160
+  consts: int=0x198, 0x19c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5160） ----
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    undefined4 FUN_6f3a5160(void)
+    {
+    int in_ECX;
+    if (*(int *)(in_ECX + 0x198) != 0) {
+    _DAT_6fb69b4c = *(undefined4 *)(in_ECX + 0x19c);
+    (**(code **)(**(int **)(in_ECX + 0x198) + 0xc))(&PTR_vftable_6fb69b44);
+    }
+    return 1;
+    }
+  ----
+
+== [5] 0x6f3a54d0  owner=ChatDialog evts=0x3 ==
+  body: len=31 end=0x6f3a54ee blocks=1
+  e8_candidates: 0（目标落 .text=0）
+  e8_first_real: -（体无直调——如实记档）
+  this_reads: 0x1a4, 0x1b8
+  this_writes: 0x1a4
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f3a54d0
+  consts: int=0x168, 0x1a4, 0x1b8, 0x1f0 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a54d0） ----
+    undefined4 FUN_6f3a54d0(void)
+    {
+    int in_ECX;
+    *(undefined4 *)(in_ECX + 0x1a4) =
+    *(undefined4 *)(in_ECX + 0x168 + *(int *)(*(int *)(in_ECX + 0x1b8) + 0x1f0) * 4);
+    return 1;
+    }
+  ----
+
+== [6] 0x6f3a5b10  owner=CinematicPanel evts=0x0 ==
+  body: len=11 end=0x6f3a5b1a blocks=1
+  e8_candidates: 1（目标落 .text=1）
+  e8_first_real: off=0x0 target=0x6f392740
+  this_reads: -
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f392740, 6f3a5b10
+  consts: int=- float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5b10） ----
+    undefined4 FUN_6f3a5b10(void)
+    {
+    FUN_6f392740();
+    return 1;
+    }
+  ----
+
+== [7] 0x6f39f8b0  owner=CinematicPanel evts=0x1 ==
+  body: len=27 end=0x6f39f8ca blocks=1
+  e8_candidates: 1（目标落 .text=1）
+  e8_first_real: off=0x10 target=0x6f3afbb0
+  this_reads: 0x1b4
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f39f8b0, 6f3afbb0
+  consts: int=0x1b4 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f39f8b0） ----
+    undefined4 FUN_6f39f8b0(void)
+    {
+    int in_ECX;
+    FUN_6f3afbb0(*(undefined4 *)(in_ECX + 0x1b4),0,0);
+    return 1;
+    }
+  ----
+
+== [8] 0x6f3a5190  owner=LogDialog evts=0x0 ==
+  body: len=42 end=0x6f3a51b9 blocks=3
+  e8_candidates: 0（目标落 .text=0）
+  e8_first_real: -（体无直调——如实记档）
+  this_reads: 0x168, 0x16c
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x168→+0xc
+  fun_calls: 6f3a5190
+  consts: int=0x168, 0x16c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5190） ----
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    undefined4 FUN_6f3a5190(void)
+    {
+    int in_ECX;
+    if (*(int *)(in_ECX + 0x168) != 0) {
+    _DAT_6fb69ba4 = *(undefined4 *)(in_ECX + 0x16c);
+    (**(code **)(**(int **)(in_ECX + 0x168) + 0xc))(&PTR_vftable_6fb69b9c);
+    }
+    return 1;
+    }
+  ----
+
+== [9] 0x6f3a4a40  owner=QuestDialog evts=0x1a00ca ==
+  body: len=91 end=0x6f3a4a9a blocks=3
+  e8_candidates: 4（目标落 .text=4）
+  e8_first_real: off=0x9 target=0x6f3bef50
+  this_reads: -
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x17c→+0x12c, +0x18c→+0x12c
+  fun_calls: 6f399450, 6f3a4a40, 6f3a8050, 6f3bef50
+  consts: int=0x4c, 0x17c, 0x18c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a4a40） ----
+    undefined4 FUN_6f3a4a40(void)
+    {
+    int iVar1;
+    int in_ECX;
+    FUN_6f3bef50();
+    FUN_6f3bef50();
+    iVar1 = FUN_6f399450();
+    if (iVar1 != 0) {
+    *(undefined4 *)(iVar1 + 0x4c) = 1;
+    }
+    FUN_6f3a8050(0);
+    (**(code **)(**(int **)(in_ECX + 0x17c) + 300))();
+    (**(code **)(**(int **)(in_ECX + 0x18c) + 300))();
+    return 1;
+    }
+  ----
+
+== [10] 0x6f3a51c0  owner=QuestDialog evts=0x8 ==
+  body: len=101 end=0x6f3a5224 blocks=1
+  e8_candidates: 1（目标落 .text=1）
+  e8_first_real: -（体无直调——如实记档）
+  this_reads: -
+  this_writes: -
+  param_reads: -
+  vt_calls: +0x10
+  vt_pairs: -
+  fun_calls: 6f3a51c0
+  consts: int=0x1a00cb float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a51c0） ----
+    undefined4 FUN_6f3a51c0(void)
+    {
+    int *in_ECX;
+    undefined **local_20;
+    undefined4 local_1c;
+    undefined4 local_18;
+    undefined4 local_14;
+    void *local_10;
+    undefined1 *puStack_c;
+    undefined4 local_8;
+    puStack_c = &LAB_6f8e0888;
+    local_10 = ExceptionList;
+    ExceptionList = &local_10;
+    local_1c = 0;
+    local_20 = CEvent::vftable;
+    local_18 = 0x1a00cb;
+    local_14 = 0;
+    local_8 = 0;
+    (**(code **)(*in_ECX + 0x10))(&local_20,DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+    ExceptionList = local_10;
+    return 1;
+    }
+  ----
+
+== [11] 0x6f3a5230  owner=QuestDialog evts=0x1a00c9 ==
+  body: len=91 end=0x6f3a528a blocks=3
+  e8_candidates: 5（目标落 .text=4）
+  e8_first_real: off=0x9 target=0x6f3bef50
+  this_reads: -
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x17c→+0x12c, +0x18c→+0x12c
+  fun_calls: 6f399450, 6f3a5230, 6f3a8050, 6f3bef50
+  consts: int=0x4c, 0x17c, 0x18c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a5230） ----
+    undefined4 FUN_6f3a5230(void)
+    {
+    int iVar1;
+    int in_ECX;
+    FUN_6f3bef50();
+    FUN_6f3bef50();
+    iVar1 = FUN_6f399450();
+    if (iVar1 != 0) {
+    *(undefined4 *)(iVar1 + 0x4c) = 1;
+    }
+    FUN_6f3a8050(1);
+    (**(code **)(**(int **)(in_ECX + 0x17c) + 300))();
+    (**(code **)(**(int **)(in_ECX + 0x18c) + 300))();
+    return 1;
+    }
+  ----
+
+== [12] 0x6f3a1e50  owner=QuestDialog evts=0x40060064 ==
+  body: len=83 end=0x6f3a1ea2 blocks=5
+  e8_candidates: 5（目标落 .text=5）
+  e8_first_real: off=0x1d target=0x6f33b500
+  this_reads: -
+  this_writes: -
+  param_reads: 0x10
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f33b500, 6f34f3a0, 6f356e50, 6f3a1e50, 6f3a51c0
+  consts: int=0x200, 0x201 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3a1e50） ----
+    undefined4 FUN_6f3a1e50(int param_1)
+    {
+    if (*(int *)(param_1 + 0x10) == 0x200) {
+    FUN_6f33b500();
+    FUN_6f34f3a0();
+    FUN_6f356e50();
+    return 1;
+    }
+    if (*(int *)(param_1 + 0x10) != 0x201) {
+    return 0;
+    }
+    FUN_6f33b500();
+    FUN_6f3a51c0();
+    return 1;
+    }
+  ----
+
+== [13] 0x6f39efe0  owner=ScriptDialog evts=0xf0103 ==
+  body: len=66 end=0x6f39f021 blocks=6
+  e8_candidates: 3（目标落 .text=2）
+  e8_first_real: off=0x14 target=0x6f037350
+  this_reads: 0x16c
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f037350, 6f222600, 6f39efe0
+  consts: int=0x20, 0x16c, 0x2b61676c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f39efe0） ----
+    void FUN_6f39efe0(undefined4 param_1)
+    {
+    int iVar1;
+    int in_ECX;
+    int iVar2;
+    if (*(int *)(in_ECX + 0x16c) != 0) {
+    iVar1 = FUN_6f037350();
+    if (iVar1 != 0) {
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+    iVar2 = iVar1;
+    }
+    if ((iVar2 != 0) && (*(int *)(iVar2 + 0x20) == 0)) {
+    FUN_6f222600(param_1);
+    }
+    }
+    }
+    return;
+    }
+  ----
+
+== [14] 0x6f356e50  owner=ScriptDialog evts=0xf0103 ==
+  body: len=98 end=0x6f356eb1 blocks=11
+  e8_candidates: 4（目标落 .text=4）
+  e8_first_real: off=0x6 target=0x6f34f760
+  this_reads: 0x1b8, 0x1bc, 0x1c4
+  this_writes: 0x1bc
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f34d960, 6f34f760, 6f354b10, 6f356ac0, 6f356e50
+  consts: int=0x1b8, 0x1bc, 0x1c4 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f356e50） ----
+    void FUN_6f356e50(void)
+    {
+    undefined4 uVar1;
+    uint uVar2;
+    int in_ECX;
+    uint uVar3;
+    uint uVar4;
+    undefined4 uVar5;
+    uVar5 = 0;
+    uVar1 = FUN_6f34f760(0);
+    FUN_6f356ac0(uVar1,uVar5);
+    if (*(int *)(in_ECX + 0x1bc) == 0) {
+    uVar4 = 0;
+    }
+    else {
+    uVar4 = *(int *)(in_ECX + 0x1bc) - 1;
+    }
+    if ((*(uint *)(in_ECX + 0x1bc) < uVar4) && (*(uint *)(in_ECX + 0x1b8) < uVar4)) {
+    uVar2 = *(uint *)(in_ECX + 0x1c4);
+    if (uVar2 == 0) {
+    uVar2 = FUN_6f34d960(uVar4);
+    }
+    uVar3 = uVar4;
+    if (uVar4 % uVar2 != 0) {
+    uVar3 = (uVar4 - uVar4 % uVar2) + uVar2;
+    }
+    FUN_6f354b10(uVar3);
+    }
+    *(uint *)(in_ECX + 0x1bc) = uVar4;
+    return;
+    }
+  ----
+
+== [15] 0x6f3ac090  owner=TimerDialog evts=0x1a012d ==
+  body: len=147 end=0x6f3ac122 blocks=9
+  e8_candidates: 6（目标落 .text=5）
+  e8_first_real: off=0x21 target=0x6f3b2ef0
+  this_reads: 0x194, 0x198, 0x19c
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f037350, 6f215560, 6f3ac090, 6f3b2ef0
+  consts: int=0x20, 0x194, 0x198, 0x19c, 0x2b61676c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3ac090） ----
+    void FUN_6f3ac090(void)
+    {
+    int iVar1;
+    undefined4 *puVar2;
+    int in_ECX;
+    int iVar3;
+    undefined1 local_8 [4];
+    if (*(int *)(in_ECX + 0x198) != 0) {
+    FUN_6f3b2ef0(*(undefined4 *)(in_ECX + 0x19c));
+    return;
+    }
+    if ((*(int *)(in_ECX + 0x194) != 0) && (iVar1 = FUN_6f037350(), iVar1 != 0)) {
+    iVar3 = 0;
+    if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+    iVar3 = iVar1;
+    }
+    if ((iVar3 != 0) && (*(int *)(iVar3 + 0x20) == 0)) {
+    puVar2 = (undefined4 *)FUN_6f215560(local_8);
+    FUN_6f3b2ef0(*puVar2);
+    return;
+    }
+    }
+    FUN_6f3b2ef0(0);
+    return;
+    }
+  ----
+
+== [16] 0x6f3c10b0  owner=Multiboard evts=0x1a0387 ==
+  body: len=209 end=0x6f3c1180 blocks=6
+  e8_candidates: 8（目标落 .text=8）
+  e8_first_real: off=0x12 target=0x6f0bf020
+  this_reads: 0x168, 0x1b8
+  this_writes: 0x1b8
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x198→+0xd0, +0x1a8→+0xd0
+  fun_calls: 6f023e00, 6f025a70, 6f037350, 6f0a62a0, 6f0be5a0, 6f0bf020, 6f324ad0, 6f3c0140, 6f3c10b0
+  consts: int=0x20, 0x2c, 0x3c, 0xd0, 0xff, 0x168, 0x198, 0x1a8, 0x1b8, 0x1a0388, 0x2b61676c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3c10b0） ----
+    void FUN_6f3c10b0(void)
+    {
+    int iVar1;
+    undefined4 uVar2;
+    undefined4 uVar3;
+    int iVar4;
+    int in_ECX;
+    int iVar5;
+    undefined4 uVar6;
+    undefined4 uVar7;
+    undefined4 uVar8;
+    FUN_6f0bf020(0x1a0388,in_ECX,1);
+    (**(code **)(**(int **)(in_ECX + 0x198) + 0xd0))();
+    (**(code **)(**(int **)(in_ECX + 0x1a8) + 0xd0))();
+    FUN_6f0be5a0(0,0);
+    uVar8 = 0;
+    uVar2 = FUN_6f324ad0(0);
+    uVar7 = 0;
+    uVar6 = 0xff;
+    uVar3 = FUN_6f324ad0(0xff,0,uVar2);
+    FUN_6f0a62a0(uVar3,uVar6,uVar7,uVar2,uVar8);
+    iVar1 = *(int *)(in_ECX + 0x168);
+    *(undefined4 *)(in_ECX + 0x1b8) = 1;
+    if (iVar1 != 0) {
+    iVar4 = FUN_6f037350();
+    if (iVar4 != 0) {
+    iVar5 = 0;
+    if (*(int *)(iVar4 + 0xc) == 0x2b61676c) {
+    iVar5 = iVar4;
+    }
+    if ((iVar5 != 0) && (*(int *)(iVar5 + 0x20) == 0)) {
+    *(undefined4 *)(iVar1 + 0x2c) = 1;
+    }
+    }
+    }
+    FUN_6f023e00();
+    FUN_6f025a70(0x3c,*(int *)(in_ECX + 0x1b8) == 0);
+    FUN_6f3c0140();
+    return;
+    }
+  ----
+
+== [17] 0x6f3c0fb0  owner=Multiboard evts=0x1a0388 ==
+  body: len=209 end=0x6f3c1080 blocks=6
+  e8_candidates: 8（目标落 .text=8）
+  e8_first_real: off=0x12 target=0x6f0bf020
+  this_reads: 0x168, 0x1b8
+  this_writes: 0x1b8
+  param_reads: -
+  vt_calls: -
+  vt_pairs: +0x198→+0xd4, +0x1a8→+0xd4
+  fun_calls: 6f023e00, 6f025a70, 6f037350, 6f0a62a0, 6f0be5a0, 6f0bf020, 6f324ad0, 6f3c0140, 6f3c0fb0
+  consts: int=0x20, 0x2c, 0x3c, 0xd4, 0xff, 0x168, 0x198, 0x1a8, 0x1b8, 0x1a0387, 0x2b61676c float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3c0fb0） ----
+    void FUN_6f3c0fb0(void)
+    {
+    int iVar1;
+    undefined4 uVar2;
+    undefined4 uVar3;
+    int iVar4;
+    int in_ECX;
+    int iVar5;
+    undefined4 uVar6;
+    undefined4 uVar7;
+    undefined4 uVar8;
+    FUN_6f0bf020(0x1a0387,in_ECX,1);
+    FUN_6f0be5a0(0,0);
+    uVar8 = 0;
+    uVar2 = FUN_6f324ad0(0);
+    uVar7 = 0;
+    uVar6 = 0xff;
+    uVar3 = FUN_6f324ad0(0xff,0,uVar2);
+    FUN_6f0a62a0(uVar3,uVar6,uVar7,uVar2,uVar8);
+    (**(code **)(**(int **)(in_ECX + 0x198) + 0xd4))();
+    (**(code **)(**(int **)(in_ECX + 0x1a8) + 0xd4))();
+    iVar1 = *(int *)(in_ECX + 0x168);
+    *(undefined4 *)(in_ECX + 0x1b8) = 0;
+    if (iVar1 != 0) {
+    iVar4 = FUN_6f037350();
+    if (iVar4 != 0) {
+    iVar5 = 0;
+    if (*(int *)(iVar4 + 0xc) == 0x2b61676c) {
+    iVar5 = iVar4;
+    }
+    if ((iVar5 != 0) && (*(int *)(iVar5 + 0x20) == 0)) {
+    *(undefined4 *)(iVar1 + 0x2c) = 0;
+    }
+    }
+    }
+    FUN_6f023e00();
+    FUN_6f025a70(0x3c,*(int *)(in_ECX + 0x1b8) == 0);
+    FUN_6f3c0140();
+    return;
+    }
+  ----
+
+== [18] 0x6f3c1420  owner=Multiboard evts=0x1a0389 ==
+  body: len=829 end=0x6f3c15e7 blocks=31
+  e8_candidates: 49（目标落 .text=43）
+  e8_first_real: off=0x3b target=0x6f1c3330
+  this_reads: -
+  this_writes: -
+  param_reads: -
+  vt_calls: -
+  vt_pairs: -
+  fun_calls: 6f02ac00, 6f039860, 6f050b10, 6f051310, 6f1bbec0, 6f1bdda0, 6f1c3330, 6f1c6870, 6f247ce0, 6f247d20, 6f24a890, 6f24d440, 6f324ad0, 6f3266b0, 6f3c0140, 6f3c0ab0, 6f3c1190, 6f3c1420, 6f3c1970, 6f3c1b10, 6f3c1f70, 6f3c2330, 6f771125
+  consts: int=0x14, 0x28, 0x40, 0x3e0, 0xffff, 0x3d4ccccd, 0x3d54fdf4, 0x3dcccccd, 0xff00ff00, 0xffff0000, 0xffffff00 float=-
+  ---- 伪码全文（raw out-20261113021707-e0209d17-a-armbodies-rwkd.json 0x6f3c1420） ----
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    void FUN_6f3c1420(void)
+    {
+    short sVar1;
+    short sVar2;
+    int iVar3;
+    uint uVar4;
+    int iVar5;
+    undefined4 uVar6;
+    undefined4 *puVar7;
+    int iVar8;
+    int iVar9;
+    uint uVar10;
+    uint uVar11;
+    uint local_4c;
+    undefined1 local_48 [64];
+    uint local_8;
+    local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+    if ((DAT_6fbe4238 != 0) && (*(int *)(DAT_6fbe4238 + 0x3e0) != 0)) {
+    iVar3 = FUN_6f1c3330(*(undefined2 *)(DAT_6fbe4238 + 0x28));
+    uVar4 = FUN_6f24d440();
+    sVar2 = (short)uVar4;
+    sVar1 = DAT_6fbe6e58;
+    if (sVar2 != DAT_6fbe6e58) {
+    FUN_6f1bbec0();
+    iVar9 = 0;
+    _DAT_6fbe6e88 = 0;
+    DAT_6fbe6e8c = 0;
+    uVar11 = 0;
+    DAT_6fbe6e90 = 0;
+    uVar10 = 1;
+    do {
+    iVar5 = FUN_6f1c3330(uVar11);
+    if ((iVar5 != iVar3) && ((uVar10 & uVar4 & 0xffff) != 0)) {
+    iVar9 = iVar9 + 1;
+    FUN_6f1c6870(iVar5);
+    FUN_6f1bdda0(iVar5);
+    }
+    uVar11 = uVar11 + 1;
+    uVar10 = uVar10 << 1 | (uint)((int)uVar10 < 0);
+    } while (uVar11 < 0xc);
+    if (iVar9 == 0) {
+    FUN_6f3c1190();
+    FUN_6f771125();
+    return;
+    }
+    sVar1 = sVar2;
+    if (iVar9 != DAT_6fbe6e5c) {
+    FUN_6f3c1f70(iVar9);
+    FUN_6f3c2330(0,0);
+    FUN_6f3c1b10(0,0x3dcccccd);
+    FUN_6f3c2330(1,1);
+    uVar6 = FUN_6f324ad0();
+    FUN_6f3c1970(1,uVar6);
+    FUN_6f3c1b10(1,0x3d54fdf4);
+    FUN_6f3c2330(2,1);
+    uVar6 = FUN_6f324ad0();
+    FUN_6f3c1970(2,uVar6);
+    FUN_6f3c1b10(2,0x3d4ccccd);
+    FUN_6f3c2330(3,1);
+    uVar6 = FUN_6f324ad0();
+    FUN_6f3c1970(3,uVar6);
+    FUN_6f3c1b10(3,0x3d4ccccd);
+    DAT_6fbe6e5c = iVar9;
+    }
+    }
+    DAT_6fbe6e58 = sVar1;
+    local_4c = 0;
+    if (DAT_6fbe6e8c != 0) {
+    do {
+    iVar3 = FUN_6f3c0ab0(local_4c,0);
+    FUN_6f3c0ab0(local_4c,1);
+    FUN_6f3c0ab0(local_4c,2);
+    iVar9 = FUN_6f3c0ab0(local_4c,3);
+    uVar6 = FUN_6f24a890(1);
+    FUN_6f051310(uVar6);
+    puVar7 = (undefined4 *)FUN_6f3266b0();
+    *(undefined4 *)(iVar3 + 0x14) = *puVar7;
+    iVar3 = FUN_6f039860();
+    FUN_6f050b10(iVar3 / 10);
+    iVar3 = FUN_6f039860();
+    FUN_6f050b10(iVar3 / 10);
+    iVar3 = FUN_6f247d20();
+    iVar5 = FUN_6f247ce0();
+    if (iVar5 == 0) {
+    Ordinal_578(local_48,0x40,&DAT_6f964e34,iVar3);
+    }
+    else {
+    Ordinal_578(local_48,0x40,"%u/%u",iVar3,iVar5);
+    }
+    FUN_6f051310(local_48);
+    iVar5 = 0;
+    iVar8 = FUN_6f02ac00();
+    while ((iVar8 != 0 && (iVar8 = FUN_6f02ac00(), iVar8 < iVar3))) {
+    iVar5 = iVar5 + 1;
+    iVar8 = FUN_6f02ac00();
+    }
+    if (iVar5 == 1) {
+    *(undefined4 *)(iVar9 + 0x14) = 0xffffff00;
+    }
+    else if (iVar5 == 2) {
+    *(undefined4 *)(iVar9 + 0x14) = 0xffff0000;
+    }
+    else {
+    *(undefined4 *)(iVar9 + 0x14) = 0xff00ff00;
+    }
+    local_4c = local_4c + 1;
+    } while (local_4c < DAT_6fbe6e8c);
+    }
+    FUN_6f3c0140();
+    }
+    FUN_6f771125();
+    return;
+    }
+  ----
+
+== 断言合计: pass=0 fail=0 ==

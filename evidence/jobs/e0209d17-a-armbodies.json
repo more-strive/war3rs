@@ -1,0 +1,50 @@
+{
+ "_comment": "E-0209 d17 刀17——12 本类分发器 19 被调内层体补录：1 次 batch_decompile（19 体伪码全文）+ 19 次 procedure_info（体长/体域 range 锚，测试用）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（未切）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f39ed80",
+     "0x6f3a5820",
+     "0x6f39f3a0",
+     "0x6f3a5780",
+     "0x6f3a5160",
+     "0x6f3a54d0",
+     "0x6f3a5b10",
+     "0x6f39f8b0",
+     "0x6f3a5190",
+     "0x6f3a4a40",
+     "0x6f3a51c0",
+     "0x6f3a5230",
+     "0x6f3a1e50",
+     "0x6f39efe0",
+     "0x6f3ac090",
+     "0x6f3c10b0",
+     "0x6f3c0fb0",
+     "0x6f3c1420",
+     "0x6f356e50"
+    ]
+   }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f39ed80" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5820" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f39f3a0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5780" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5160" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a54d0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5b10" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f39f8b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5190" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a4a40" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a51c0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a5230" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3a1e50" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f39efe0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3ac090" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3c10b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3c0fb0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f3c1420" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f356e50" } }
+ ]
+}
