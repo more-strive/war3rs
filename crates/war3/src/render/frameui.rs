@@ -138,6 +138,26 @@ pub trait GlyphProvider {
     /// 一段文本 → glyph quad 序（`FUN_6f0da870(char*, len, &rect 基址, &x,
     /// &旗标)` 发射体形状，E-0217 ②；`base_rect` 为矩形基址）。
     fn glyph_quads(&self, text: &str, size: u16, base_rect: [f32; 4]) -> Vec<DrawQuad>;
+    /// 单字形 quad 装配（追加段，2026-11-13 线二消费刀：E-0217 发射体形状的
+    /// markup 面——`rect_origin`=[目的基址 x, 行基线 y]，已含文本原点+对齐
+    /// 偏移+行内笔位；`color`=E-0111 已证顶点染色。UV/纹理装配在 provider
+    /// 侧——E-0217 未决①（FUN_6f0da870 中段 quad UV/颜色装配）沿留，故
+    /// 默认无实现返 `None`=无字形）。
+    ///
+    /// **色语义两分注记（不改旧结论）**：[`DrawQuad.color`] 既有注释「恒
+    /// `[1;4]`＝无调制」指**纹理面**（CSimpleTexture 颜色调制未证＝E-0216
+    /// 未决①）；本方法产出的文本字形 quad 的 color 是**顶点色**＝E-0111
+    /// 已证 `|cRRGGBB` 染色语义（alpha 位按档内定案恒 1.0 无重放）——两类
+    /// color 并存于同一字段，消费方按 quad 来源区分。
+    fn glyph_quad(
+        &self,
+        _size: u16,
+        _ch: char,
+        _rect_origin: [f32; 2],
+        _color: [f32; 4],
+    ) -> Option<DrawQuad> {
+        None
+    }
 }
 
 /// 空实现（栅格刀归位前占位：advance 缺席、零 glyph）。
@@ -151,6 +171,70 @@ impl GlyphProvider for NoGlyphs {
     fn glyph_quads(&self, _text: &str, _size: u16, _base_rect: [f32; 4]) -> Vec<DrawQuad> {
         Vec::new()
     }
+    // glyph_quad：默认 None（追加段默认实现，无字形无 quad）。
+}
+
+// ─────────────────────────
+// 文本帧 markup 感知 quad 发射（追加段，2026-11-13 P1 前端实装班续班·线二
+// 消费刀）：E-0111 渲染链 slot9→11→66→GxuFontUtil 尾段产品化
+// ─────────────────────────
+
+/// 文本帧 markup 感知 quad 发射（CTextFrame 槽66 渲染体 `FUN_6f0aa2d0` →
+/// `FUN_6f17f6e0` → `FUN_6f0d7e30` 逐行执行器 → `FUN_6f0da870` 发射体的重建侧；
+/// E-0111 增补段事实①渲染链 + E-0217 事实②执行器形，2026-11-13 线二消费刀）。
+///
+/// - 解析与行规则（五返码/行首吞除/行基色重启不跨行/染色非吞字/贪心断行/
+///   NOWRAP 单行即止）=单次转录 [`crate::font::markup_walk`]（无门）；本函数
+///   只注入度量源（provider advance）并把行发射成 quad 序。
+/// - per-glyph 顶点色进 [`DrawQuad.color`]——**文本字形顶点色=E-0111 已证
+///   `|cRRGGBB` 染色语义**（alpha 恒 1.0 无重放）；与文件头 `DrawQuad.color`
+///   注释「恒 `[1;4]`＝无调制」所指的**纹理面调制**（CSimpleTexture，E-0216
+///   未决①）是两类语义，旧结论不改写，消费方按 quad 来源区分。
+/// - 行 y 排布：第 i 行基线 y = `origin[1] + i × line_advance`。
+///   **`line_advance` 为显式入参、无默认值**——行高/行进（FUN_6f0d0310 体/
+///   this+0x6c+0x1c）未取证＝E-0217 未决④沿留，不猜测值，由调用方供给。
+/// - fontraster 门外的默认档路径经 [`GlyphProvider`] trait（+`NoGlyphs` 零
+///   字形）保持可编译零新依赖；栅格门内真 advance 布局见
+///   `font::raster::GlyphCache::layout_markup`（真字形 quad 待 atlas/UV 面
+///   ＝E-0217 未决①，本面不冒充 UV）。
+pub fn text_markup_quads(
+    text: &str,
+    font_size: u16,
+    font_flags: u32,
+    align: crate::font::MarkupAlign,
+    max_width: f32,
+    base_color: [f32; 4],
+    origin: [f32; 2],
+    line_advance: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    let mut rows: Vec<(Vec<crate::font::MarkupRowChar>, f32)> = Vec::new();
+    {
+        let mut advance_of = |ch: char| provider.advance(font_size, ch).unwrap_or(0.0);
+        let mut on_row = |row: &crate::font::MarkupRow| {
+            rows.push((row.chars.clone(), row.width));
+        };
+        crate::font::markup_walk(
+            text,
+            font_flags,
+            base_color,
+            max_width,
+            &mut advance_of,
+            &mut on_row,
+        );
+    }
+    let mut out = Vec::new();
+    for (row_index, (chars, width)) in rows.iter().enumerate() {
+        let start_x = align.start_x(*width);
+        let row_y = origin[1] + row_index as f32 * line_advance;
+        for rc in chars {
+            let rect_origin = [origin[0] + start_x + rc.x, row_y];
+            if let Some(quad) = provider.glyph_quad(font_size, rc.ch, rect_origin, rc.color) {
+                out.push(quad);
+            }
+        }
+    }
+    out
 }
 
 // ─────────────────────────

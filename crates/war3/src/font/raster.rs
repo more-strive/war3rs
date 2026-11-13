@@ -445,4 +445,117 @@ impl<'a> GlyphCache<'a> {
             broke,
         })
     }
+
+    // ─────────────────────────
+    // E-0111 markup 感知行布局（追加段，2026-11-13 P1 前端实装班续班·线二消费刀）
+    // ─────────────────────────
+
+    /// markup 感知行布局（E-0111 事实①②逐码点解析产品化；2026-11-13 线二消费刀）。
+    ///
+    /// 输入 `(text, font_flags, 对齐, 宽度, base_color)` → 产行序，行内字形带
+    /// 目的矩形+字形键+顶点色。解析与行规则状态机=单次转录在
+    /// [`crate::font::markup_walk`]（无门，与默认档发射面 render::frameui 共用）；
+    /// 本方法只注入度量源（真栅格 advance，E-0217 事实③缓存）并把行回填成
+    /// 完整目的矩形（bearing 经缓存条目——全为命中，不重栅格）。
+    ///
+    /// - 顶点色=`|cRRGGBB` 值（[`crate::font::unpack_markup_color`]；alpha 位
+    ///   语义按档内定案：解析层恒 0xff→1.0、无重放=E-0111 增补未决 a 收口）。
+    /// - 既有 [`GlyphCache::layout_line`] 零改动（字面文本单行面，继续可用）；
+    ///   无 markup 文本经本方法与 `layout_line` 行宽逐字同值（测试对拍）。
+    /// - 模块头未决⑤（"|c/|r/|n 解析不实现"）由本追加段收窄为已产品化；
+    ///   行高 FUN_6f0d0310/行进 this+0x6c+0x1c（未决④）**仍沿留**——行断产
+    ///   结构化行序、行进值不落码（FUN_6f0d0310 体未取证，消费方显式供给）。
+    pub fn layout_markup(
+        &mut self,
+        text: &str,
+        font_size: u16,
+        max_width: f32,
+        align: crate::font::MarkupAlign,
+        font_flags: u32,
+        base_color: [f32; 4],
+    ) -> Result<Vec<MarkupLine>, RasterError> {
+        let mut err: Option<RasterError> = None;
+        let mut raw_rows: Vec<Vec<crate::font::MarkupRowChar>> = Vec::new();
+        let mut raw_widths: Vec<f32> = Vec::new();
+        {
+            let mut advance_of = |ch: char| -> f32 {
+                match self.get_or_render(font_size, ch) {
+                    Ok(entry) => entry.advance,
+                    Err(e) => {
+                        if err.is_none() {
+                            err = Some(e);
+                        }
+                        0.0
+                    }
+                }
+            };
+            let mut on_row = |row: &crate::font::MarkupRow| {
+                raw_rows.push(row.chars.clone());
+                raw_widths.push(row.width);
+            };
+            crate::font::markup_walk(
+                text,
+                font_flags,
+                base_color,
+                max_width,
+                &mut advance_of,
+                &mut on_row,
+            );
+        }
+        if let Some(e) = err {
+            return Err(e);
+        }
+        let mut lines = Vec::with_capacity(raw_rows.len());
+        for (chars, width) in raw_rows.iter().zip(&raw_widths) {
+            let mut quads = Vec::with_capacity(chars.len());
+            for rc in chars {
+                // 回填目的矩形：条目已在走查时入缓存（全命中，不重栅格）；
+                // x/advance 取走查累计（与度量源同值）。
+                let entry = self.get_or_render(font_size, rc.ch)?;
+                quads.push(PlacedGlyphColored {
+                    glyph: PlacedGlyph {
+                        ch: rc.ch,
+                        glyph_key: glyph_cache_key(font_size, rc.ch),
+                        advance: rc.advance,
+                        x: rc.x,
+                        rect_x: rc.x + entry.bearing_x as f32,
+                        rect_y_top: entry.bearing_y as f32,
+                        width: entry.width,
+                        rows: entry.rows,
+                    },
+                    color: rc.color,
+                });
+            }
+            lines.push(MarkupLine {
+                quads,
+                width: *width,
+                start_x: align.start_x(*width),
+            });
+        }
+        Ok(lines)
+    }
+}
+
+/// 一个带顶点色的放置字形（E-0111 染色语义×E-0217 放置形的合成产物；
+/// 目的矩形=行原点+笔位+轴承，基线坐标系同 [`PlacedGlyph`]）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacedGlyphColored {
+    /// 放置字形（目的矩形/字形键/advance）。
+    pub glyph: PlacedGlyph,
+    /// 顶点色 `[r,g,b,a]` 0..1（alpha 恒 1.0——E-0111 解析层 alpha 恒 ff
+    /// 无重放；|r 复位=基色入参）。
+    pub color: [f32; 4],
+}
+
+/// 一行 markup 布局产物（E-0111 事实①②：显式/宽度断行后的发射行；行内
+/// 字形序带顶点色，行基色重启已应用）。行进值不在本面——FUN_6f0d0310 体
+/// 未取证（E-0217 未决④沿留），消费方按结构化行序显式排 y。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkupLine {
+    /// 行内带色字形序（输入序）。
+    pub quads: Vec<PlacedGlyphColored>,
+    /// 行宽（=advance 累计）。
+    pub width: f32,
+    /// 对齐行起点 x 偏移（[`crate::font::MarkupAlign::start_x`] 产物）。
+    pub start_x: f32,
 }

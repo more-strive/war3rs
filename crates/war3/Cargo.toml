@@ -74,6 +74,13 @@ required-features = ["harness"]
 name = "fontraster_e0217"
 required-features = ["fontraster"]
 
+# E-0111 修饰文法逐码点解析验收（P1 前端实装班续班·线二消费刀）：解析器/行规则/
+# 假 provider 发射=无门+render 门（默认开）；真档栅格面段=#[cfg(feature=
+# "fontraster")] 门内（循 fontraster_e0217 先例）。
+[[test]]
+name = "font_markup_e0111"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

@@ -1500,6 +1500,374 @@ pub const ENGINE_ITALIC_BIT: u32 = 0x80;
 #[cfg(feature = "fontraster")]
 pub mod raster;
 
+// ============================================================================
+// E-0111 修饰文法逐码点解析（追加段，2026-11-13 P1 前端实装班续班·线二消费刀，
+// 纯消费零新 E-ID）：
+//
+// 定案（docs/evidence/e0111.md 增补段 事实①④ + evidence/summaries/
+// e0111-render-modifiers.txt 断言 198/198 双跑同哈希）：逐字符解析函数=
+// FUN_6f0d8780（GxuFontUtil 带，全引擎唯一共享解析器，E8 普查恰 11 caller/9
+// 函数），UTF-8 码点读取=FUN_6f0501a0（-1=串尾）。返回码五类：
+// 0=|c 色设（FUN_6f029c80(0xff,b1,b2,b3) 打包 0xAARRGGBB——首对 AA 校验后
+// 弃用、本层 alpha 恒 ff，他层无重放已证＝e0111 增补未决 a 收口）、1=|r 复
+// 位、2=行断（裸 \n、\r、\r\n、|n/|N）、3=|| 转义、4=普通字符；畸形 |c（剩
+// 余<10 或 4 对 hex 任一非法）→'|' 字面回退、后续按普通文本重解析**无吞字**。
+//
+// 容忍语义（事实②）：未闭合 |C<8hex> 色态持续到本布局块行尾、染色非吞字；
+// 布局逐行执行、每行以基色（ctx+0x88）重启、换行后色不跨行延续；行首换行
+// 吞除（首 token 探测返 2=跳过并上移一行）。旗标门：IGNORECOLORCODES→
+// |c/|C/|r/|R 全字面 '|' 回退、IGNORENEWLINES→|n/|N 字面回退，裸 \n/\r 在
+// 转义分派**之前**判行断、不受该旗标门控；转义分派整门=!(colorDisable &&
+// newlineDisable)——双旗标同置时连 `||` 也字面。
+//
+// 本段无门（非 fontraster）：默认档发射面（render::frameui）与栅格门内
+// layout_markup（font::raster）共用同一转录，状态机只写一份。第二源对合：
+// E-0125 消费点实录聊天色码格式串 `|CFFFED312%s:|R %s`
+// （crate::glue::cases::CHAT_COLOR_FORMAT，tests/glue_cases_e0144.rs 同锚）。
+//
+// 行高/行进未决沿留：行高=FUN_6f0d0310(this+0x1c 取负)、行进=
+// FUN_6f0d0310(this+0x6c+this+0x1c)（E-0217 事实②/e0217-glyphtail.txt 行15）
+// ——FUN_6f0d0310 **体未取证**（evidence/raw 仅以 callee 调用形出现、零桥语
+// 料普查无体 dump），本面行断产结构化行序、行进值不落码不猜（消费方显式
+// 供给，见 render::frameui::text_markup_quads line_advance 入参）。
+// ============================================================================
+
+/// 逐码点解析返回码五类（FUN_6f0d8780 返回码 0/1/2/3/4 的一一对合；`End`=
+/// FUN_6f0501a0 串尾 -1，非五返码成员、为解析器停机面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkupToken {
+    /// 返码 0：`|c`/`|C` 色设——0xFFRRGGBB 打包（首对 AA 已校验后弃用，
+    /// alpha 恒 0xff；E-0111 增补未决 a 无重放定案）。
+    ColorSet(u32),
+    /// 返码 1：`|r`/`|R` 色复位（回到基色 ctx+0x88）。
+    ColorReset,
+    /// 返码 2：行断（裸 `\n`、`\r`、`\r\n`、`|n`/`|N`；`\r\n` 计一次、消耗 2）。
+    LineBreak,
+    /// 返码 3：`||` 转义（产出单字面 `|`）。
+    Escape,
+    /// 返码 4：普通字符（UTF-8 码点；含畸形 `|c` 的 `|` 字面回退产出）。
+    Char(char),
+    /// 串尾（FUN_6f0501a0 -1）。
+    End,
+}
+
+/// 修饰文法逐码点解析器（FUN_6f0d8780 的忠实转录；单步推进=一次 `next_token`，
+/// 消耗计数出参=EDX 字节数，颜色出参随 [`MarkupToken::ColorSet`] 承载）。
+///
+/// 状态无关性（E-0111 转录边界）：token 边界不依赖当前色值——色值只影响
+/// 顶点色，由消费方（[`markup_walk`]）在行重启时重置；本解析器只管位置。
+#[derive(Debug, Clone)]
+pub struct MarkupParser<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> MarkupParser<'a> {
+    /// 以原文建解析器。
+    pub fn new(text: &'a str) -> Self {
+        Self { text, pos: 0 }
+    }
+
+    /// 未消费余文（畸形回退后「后续按普通文本重解析」的观察面）。
+    pub fn rest(&self) -> &'a str {
+        &self.text[self.pos..]
+    }
+
+    /// 单步推进（返码五类 + 消耗字节数）。
+    ///
+    /// `color_disable`=IGNORECOLORCODES 合成位、`newline_disable`=
+    /// IGNORENEWLINES 合成位（[`markup_disables`] 两级位链产物）。
+    pub fn next_token(
+        &mut self,
+        color_disable: bool,
+        newline_disable: bool,
+    ) -> (MarkupToken, usize) {
+        // 拷出 &'a str（Copy，不借 self）——后续只动 pos。
+        let rest: &'a str = self.text;
+        let cur = &rest[self.pos..];
+        // 裸 \n/\r 在转义分派之前判行断（E-0111 事实②），不受旗标门控。
+        let first = match cur.chars().next() {
+            None => return (MarkupToken::End, 0),
+            Some(c) => c,
+        };
+        if first == '\n' {
+            self.pos += 1;
+            return (MarkupToken::LineBreak, 1);
+        }
+        if first == '\r' {
+            // \r 吞后随 \n（\r\n 计一次行断、消耗 2）。
+            if cur[1..].starts_with('\n') {
+                self.pos += 2;
+                return (MarkupToken::LineBreak, 2);
+            }
+            self.pos += 1;
+            return (MarkupToken::LineBreak, 1);
+        }
+        if first == '|' && !(color_disable && newline_disable) {
+            // 次字符 switch（'|' 与后续 token 均为 ASCII，字节切片安全）。
+            let bytes = cur.as_bytes();
+            let second = bytes.get(1).copied();
+            match second {
+                // |c/|C 色设：仅当 colorDisable==0；总长 10（'|'+'c'+8hex），
+                // 剩余<10 或任一 hex 非法 → '|' 字面回退（消耗 1，无吞字）。
+                Some(b'C') | Some(b'c') if !color_disable => {
+                    if bytes.len() >= 10 && bytes[2..10].iter().all(u8::is_ascii_hexdigit) {
+                        let hex = |b: u8| -> u32 {
+                            (b as char).to_digit(16).expect("is_ascii_hexdigit 已验")
+                        };
+                        let aa = hex(bytes[2]) * 16 + hex(bytes[3]);
+                        let rr = hex(bytes[4]) * 16 + hex(bytes[5]);
+                        let gg = hex(bytes[6]) * 16 + hex(bytes[7]);
+                        let bb = hex(bytes[8]) * 16 + hex(bytes[9]);
+                        // 首对 AA 校验后弃用、FUN_6f029c80(0xff,RR,GG,BB)
+                        // 打包——alpha 恒 0xff（E-0111 增补段）。
+                        let _ = aa;
+                        let packed = 0xFF00_0000 | (rr << 16) | (gg << 8) | bb;
+                        self.pos += 10;
+                        return (MarkupToken::ColorSet(packed), 10);
+                    }
+                    self.pos += 1;
+                    return (MarkupToken::Char('|'), 1);
+                }
+                // |n/|N 行断：仅当 newlineDisable==0；剩余<2 → 字面。
+                Some(b'N') | Some(b'n') if !newline_disable => {
+                    if bytes.len() >= 2 {
+                        self.pos += 2;
+                        return (MarkupToken::LineBreak, 2);
+                    }
+                    self.pos += 1;
+                    return (MarkupToken::Char('|'), 1);
+                }
+                // |r/|R 复位：仅当 colorDisable==0；剩余<2 → 字面。
+                Some(b'R') | Some(b'r') if !color_disable => {
+                    if bytes.len() >= 2 {
+                        self.pos += 2;
+                        return (MarkupToken::ColorReset, 2);
+                    }
+                    self.pos += 1;
+                    return (MarkupToken::Char('|'), 1);
+                }
+                // || 转义（返码 3；分派门已过即生效——单旗标下仍转义）。
+                Some(b'|') => {
+                    self.pos += 2;
+                    return (MarkupToken::Escape, 2);
+                }
+                // 其余/被禁用分支：'|' 字面、消耗 1——后续按普通文本重解析，
+                // 无吞字（E-0111 事实①）。
+                _ => {
+                    self.pos += 1;
+                    return (MarkupToken::Char('|'), 1);
+                }
+            }
+        }
+        // 普通字符：一个 UTF-8 码点（FUN_6f0501a0）。
+        let len = first.len_utf8();
+        self.pos += len;
+        (MarkupToken::Char(first), len)
+    }
+}
+
+/// FDF FontFlags 位集 → 解析器双禁用（E-0188 ⑥ 两级位重映射链消费：
+/// [`FONTFLAGS_TO_ENGINE`] → [`ENGINE_TO_LAYOUT`]，合成位
+/// IGNORECOLORCODES→0x800 禁色、IGNORENEWLINES→0x1000 禁行断；
+/// E-0111 事实④「合成：三消费面测/发处逐位与」）。返回
+/// `(color_disable, newline_disable)`。
+pub fn markup_disables(font_flags: u32) -> (bool, bool) {
+    let mut engine = 0u32;
+    for (src, dst) in FONTFLAGS_TO_ENGINE {
+        if font_flags & src != 0 {
+            engine |= dst;
+        }
+    }
+    let mut layout = 0u32;
+    for (src, dst) in ENGINE_TO_LAYOUT {
+        if engine & src != 0 {
+            layout |= dst;
+        }
+    }
+    ((layout & 0x800) != 0, (layout & 0x1000) != 0)
+}
+
+/// FDF FontFlags 位集 → 单行即止（NOWRAP：E-0111 事实④「引擎位 2=NOWRAP
+/// 单行即止 FUN_6f0d7e30 &2 break」；链 0x1→0x40→布局位 2）。
+pub fn markup_nowrap(font_flags: u32) -> bool {
+    let mut engine = 0u32;
+    for (src, dst) in FONTFLAGS_TO_ENGINE {
+        if font_flags & src != 0 {
+            engine |= dst;
+        }
+    }
+    let mut layout = 0u32;
+    for (src, dst) in ENGINE_TO_LAYOUT {
+        if engine & src != 0 {
+            layout |= dst;
+        }
+    }
+    (layout & 2) != 0
+}
+
+/// 0xFFRRGGBB 打包色 → `[r,g,b,a]` 0..1（alpha=0xff→1.0；E-0111 解析层
+/// alpha 恒 ff、无重放——顶点色 alpha 位语义按档内定案）。
+pub fn unpack_markup_color(packed: u32) -> [f32; 4] {
+    [
+        ((packed >> 16) & 0xFF) as f32 / 255.0,
+        ((packed >> 8) & 0xFF) as f32 / 255.0,
+        (packed & 0xFF) as f32 / 255.0,
+        1.0,
+    ]
+}
+
+/// markup 行对齐三态（E-0217 事实② this+0x68：0=左/1=中 宽×0.5 取负/
+/// 2=右 −宽；TEXTBLOCK 壳 bit0/1/2→水平 0/1/2 同值域，事实①）。
+///
+/// 与 `font::raster::Align`（`fontraster` 门内既有面）同证据形；本枚举为
+/// 无门面，供默认档发射面（render::frameui）与栅格门内 layout_markup 共用，
+/// **不改动既有 raster::Align**。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkupAlign {
+    /// 0=左。
+    Left = 0,
+    /// 1=中（宽×0.5 取负）。
+    Center = 1,
+    /// 2=右（−宽）。
+    Right = 2,
+}
+
+impl MarkupAlign {
+    /// 行起点 x 偏移（E-0217 事实②对齐支：左 0/中 −宽×0.5/右 −宽）。
+    pub fn start_x(self, line_width: f32) -> f32 {
+        match self {
+            MarkupAlign::Left => 0.0,
+            MarkupAlign::Center => -line_width * 0.5,
+            MarkupAlign::Right => -line_width,
+        }
+    }
+}
+
+/// 行内一个带色字符（顶点色=E-0111 已证染色语义；`x`/`advance` 为消费方
+/// 度量源供给的行内笔位——本面不产度量）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MarkupRowChar {
+    /// 字符（Escape/字面回退产出 `'|'` 同为普通字符承载）。
+    pub ch: char,
+    /// 顶点色 `[r,g,b,a]` 0..1（行基色重启语义已应用）。
+    pub color: [f32; 4],
+    /// 行内笔位 x（前序 advance 累计；未含对齐偏移）。
+    pub x: f32,
+    /// 本字符 advance（消费方度量源值；本面只累计不产值）。
+    pub advance: f32,
+}
+
+/// 一行 markup 布局产物（宽度断行/显式断行后的发射行；行进值不在本面——
+/// 未决沿留见段首注记）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkupRow {
+    /// 行内带色字符序（空行=空 Vec；空行也计行进——y 索引面）。
+    pub chars: Vec<MarkupRowChar>,
+    /// 行宽（=advance 累计）。
+    pub width: f32,
+}
+
+/// markup 感知逐码点行布局走查（E-0111 事实①② 的单次转录；度量源与发射
+/// 由调用方注入，故默认档/栅格门共用同一份状态机面）。
+///
+/// 逐规则（全部 E-0111 在案定案）：
+/// - 行首换行吞除（首 token 探测返 2=跳过并上移一行）；
+/// - 显式断行/宽度断行均结束当前行，**每行以基色重启**（ctx+0x88，色不跨行）；
+/// - 未闭合 `|C<8hex>` 色态持续到行尾、染色非吞字；
+/// - 宽度断行=贪心首超断（FUN_6f0d6e10 形——与既有 `layout_line` 同形；
+///   断点偏好=未决沿留），每行至少一个字符（首字符超宽仍放置后断）；
+/// - NOWRAP（[`markup_nowrap`]）→ 首行发射后即止（FUN_6f0d7e30 &2 break，
+///   宽断后的首行即最终行，余文不布局）；
+/// - 文本耗尽/全断行 → 不再产行（空文零行；行尾 End 不产空尾行）。
+///
+/// `advance_of` 为字符度量源（栅格缓存/provider advance）；`on_row` 逐发射
+/// 行回调（含空行——空行计行进，消费方据此排 y）。
+pub fn markup_walk(
+    text: &str,
+    font_flags: u32,
+    base_color: [f32; 4],
+    max_width: f32,
+    advance_of: &mut dyn FnMut(char) -> f32,
+    on_row: &mut dyn FnMut(&MarkupRow),
+) {
+    let (color_disable, newline_disable) = markup_disables(font_flags);
+    let nowrap = markup_nowrap(font_flags);
+    let mut parser = MarkupParser::new(text);
+    let mut row: Vec<MarkupRowChar> = Vec::new();
+    let mut pen = 0.0f32;
+    let mut color = base_color;
+    loop {
+        // 行首换行吞除（首 token 探测）。
+        let mut first = parser.next_token(color_disable, newline_disable);
+        while first.0 == MarkupToken::LineBreak {
+            first = parser.next_token(color_disable, newline_disable);
+        }
+        let mut pending = Some(first);
+        loop {
+            let (tok, _consumed) = match pending.take() {
+                Some(t) => t,
+                None => parser.next_token(color_disable, newline_disable),
+            };
+            match tok {
+                MarkupToken::End => {
+                    // 文本耗尽：仅当行内有字符才产尾行（空尾行无后续行、
+                    // 行进无消费方，不产）。
+                    if !row.is_empty() {
+                        on_row(&MarkupRow {
+                            chars: std::mem::take(&mut row),
+                            width: pen,
+                        });
+                    }
+                    return;
+                }
+                MarkupToken::LineBreak => {
+                    // 显式断行结束当前行（空行也发射——行进索引面）。
+                    on_row(&MarkupRow {
+                        chars: std::mem::take(&mut row),
+                        width: pen,
+                    });
+                    if nowrap {
+                        return;
+                    }
+                    pen = 0.0;
+                    color = base_color; // 每行以基色重启（不跨行）。
+                    break; // → 行首吞除循环。
+                }
+                MarkupToken::ColorSet(packed) => color = unpack_markup_color(packed),
+                MarkupToken::ColorReset => color = base_color,
+                MarkupToken::Escape | MarkupToken::Char(_) => {
+                    let ch = match tok {
+                        MarkupToken::Escape => '|', // || → 单字面 '|'（返码 3）。
+                        MarkupToken::Char(c) => c,
+                        _ => unreachable!("上分支已分派"),
+                    };
+                    let advance = advance_of(ch);
+                    // 贪心首超断（至少一个字符；断行后基色重启）。
+                    if !row.is_empty() && pen + advance > max_width {
+                        on_row(&MarkupRow {
+                            chars: std::mem::take(&mut row),
+                            width: pen,
+                        });
+                        if nowrap {
+                            return;
+                        }
+                        pen = 0.0;
+                        color = base_color;
+                    }
+                    row.push(MarkupRowChar {
+                        ch,
+                        color,
+                        x: pen,
+                        advance,
+                    });
+                    pen += advance;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
