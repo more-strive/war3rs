@@ -1,4 +1,5 @@
-//! 游戏会话最小纵向链（P2 纵向·窗 2：地图装载 → GameSession 初始化 → 退出回 Glue）。
+//! 游戏会话最小纵向链（P2 纵向·窗 2：地图装载 → GameSession 初始化 → 退出回 Glue；
+//! 命令面班两刀追加：刀①暂停/恢复挂点+刀②Skirmish Play 请求接线）。
 //!
 //! 纯消费刀（零新取证）。证据全部在库：
 //! - E-0212（装载序静态链 + war3map 格式面；数据面已产品化于 [`crate::mapload`]；
@@ -7,7 +8,15 @@
 //!   Idle 支无运行期观察）；
 //! - E-0190（-loadfile 暂存 `DAT_6fbe55a8` → 消费体路径）；
 //! - E-0008/E-0193/E-0206（装载屏 `1=Loading`、CGameUI 构造期、无屏哨兵 `0x11`）；
-//! - E-0177/E-0126（离场链：GOM → `SetScreen(0xc)` 结算屏 → 主菜单）。
+//! - E-0177/E-0126（离场链：GOM → `SetScreen(0xc)` 结算屏 → 主菜单）；
+//! - E-0213（刀①：面②暂停-恢复命令对 0xa0001/0xa0002——经 [`crate::glue::ingame`]
+//!   刀B `pause()/resume()` 接入 [`GameSession::submit`]；面四暂停冻结=平移门链
+//!   静态锚只作对应注记，运行期逐帧行为不下断言）+ E-0167/E-0192（暂停 UI 入口
+//!   =EscMenuMainPanel `PauseButton` → 切换钮 `FUN_6f3a_53b0`，经 ingame 刀B 在库）；
+//! - E-0229（刀②：面2 Skirmish Play→启动体静态链——菜单 Play 请求形
+//!   〔FUN_6f2d8970 9 参请求对象〕接进 [`LoadSession`] 分流前置；装载门位
+//!   0x200 与 mapload `SESSION_GATE_BIT` 跨模块互证锚编译期钉死；通道接收端
+//!   派发环〔未决4〕未证不实现，显式 Pending）。
 //!
 //! 本模块把 [`crate::mapload`]（数据面）与 [`crate::glue::ingame`]（相位机）接成一条
 //! headless 可执行的会话链：定位 → 开档 → 校验读取基础文件 → 双校验 → 建会话
@@ -24,7 +33,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::glue::ingame::{self, Lifecycle, Phase};
+use crate::glue::ingame::{self, Lifecycle, PauseEmit, Phase, Sample, Step};
 use crate::mapload::loadchain_flow::{self, Branch, ContainerKind};
 use crate::mapload::{
     self, MapArchive, MapChecksums, MapFmtError, W3iInfo, W3iPlayer, W3I_SEGMENTS_FULL,
@@ -209,7 +218,8 @@ pub fn pending_items() -> &'static [PendingItem] {
         },
         PendingItem {
             kind: PendingKind::Unsupported,
-            what: "对局内命令域接入（netcmd 70 命令码面）：本刀输入面仅退出命令",
+            what: "对局内命令域接入（netcmd 70 命令码面）：输入面=退出+暂停/恢复命令对\
+                   （E-0213 面②），余显式 Unsupported",
         },
         PendingItem {
             kind: PendingKind::Unsupported,
@@ -231,6 +241,18 @@ pub fn pending_items() -> &'static [PendingItem] {
             kind: PendingKind::Pending,
             what: "w3i 逐域字段语义（未决③余半+段字段 stride 语义）：raw 透出不猜",
         },
+        PendingItem {
+            kind: PendingKind::Pending,
+            what: "通道接收端派发环（E-0229 未决4：FUN_6f3119c0/FUN_6f311ae0 下游\
+                   键→处理器注册表结构与泵站）：菜单 Play 请求接线止于装载分流\
+                   前置，不建通道模型（发送值=函数指针入通道层为止）",
+        },
+        PendingItem {
+            kind: PendingKind::Pending,
+            what: "安装根路径源支（FUN_6f76ed90 探测=E-0212 锚①/E-0229 ⑤ 同形，\
+                   失败返 0）：headless 无安装根，Play 请求装载门位清位走\
+                   Unsupported（引擎支证据在库、环境面不可执行）",
+        },
     ];
     ITEMS
 }
@@ -242,11 +264,19 @@ pub enum ExitState {
     BackToGlue,
 }
 
-/// 输入窗口可提交的会话命令（最小面：只有退出；其余显式 Unsupported）。
+/// 输入窗口可提交的会话命令（退出+暂停/恢复命令对；其余显式 Unsupported）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionCommand {
     /// 退出回主菜单（GOM 模态链）。
     ExitToMenu,
+    /// 刀①：暂停（`CNetCommandPause` 命令码 0xa0001/状态字节 1，E-0213 面②）。
+    ///
+    /// 挂点=仲裁结论（655b8c0a 待仲裁件①，2026-11-13 编排窗移交）：
+    /// **`game_session.submit`**——宿主编排序不复制进会话层，会话只透传
+    /// 命令对发射（[`crate::camstate`] 刀19 宿主模型单一源，不并轨）。
+    Pause,
+    /// 刀①：恢复（`CNetCommandUnpause` 命令码 0xa0002/状态字节 2，E-0213 面②）。
+    Unpause,
     /// 其它任何命令——占位显式拒绝，防误把未实现面当已支持。
     Other(&'static str),
 }
@@ -256,10 +286,69 @@ pub enum SessionCommand {
 pub enum CommandResult {
     /// 退出链完成：本次新增的相位段（终态 BackToGlue）。
     Exited(Vec<Phase>),
+    /// 刀①：暂停/恢复命令已发射（三元组单一源=glue::ingame `PAUSE_EMIT`/
+    /// `RESUME_EMIT`〔canon=camstate 刀3 常量〕；`emit.cmd` 0xa0001/0xa0002
+    /// 区分方向）。
+    Emitted(PauseEmit),
     /// 未实现面（含 [`SessionCommand::Other`] 全集）。
     Unsupported(&'static str),
     /// 相位机违例（glue::ingame Violation 包装）。
     Rejected(&'static str),
+}
+
+// ===== 刀②：菜单 Play 请求形（E-0229 面2 ⑤/⑧；2026-11-13 命令面班） =====
+//
+// 证据：FUN_6f2d8970=Skirmish Play 装载请求填充体（唯一 caller=FUN_6f2da110，
+// 9 参 stdcall；字段族 9 行/路径缓冲 0x104/EvtTimer 布防对），与 E-0214
+// FUN_6f2d8a60 家族契约同构；链全表单一源=`crate::glue::cases` 第十三面
+// （SKIRMISH_PLAY_CHAIN/PLAY_REQUEST_FIELDS/PLAY_REQUEST_GATE_BIT，
+// 572de224 刀F3）。本节只具名 headless 装载序实际消费的字段；其余 7 参
+// 语义 UNPROVEN 不猜（raw 字段族表在 glue::cases，不复制）。
+
+/// Play 请求装载门位（E-0229 面2 ⑤：`FUN_6f2d8970` 门 `param_3 & 0x200`——
+/// 置位→`Ordinal_289(0,path,1)` 档内路径探测 / 清位→`FUN_6f76ed90()` 安装根
+/// 探测；与 E-0212 锚① `FUN_6f2850c0` 同形）。
+///
+/// **跨模块互证锚（编译期钉死）**：glue::cases `PLAY_REQUEST_GATE_BIT` ≡
+/// mapload `loadchain_flow::SESSION_GATE_BIT`——两窗独立登记同值 0x200
+/// （572de224 / e0212 装载序班），位值漂移即编译红。
+pub const PLAY_REQUEST_GATE_BIT: u32 = crate::glue::cases::PLAY_REQUEST_GATE_BIT;
+const _: () = assert!(
+    crate::glue::cases::PLAY_REQUEST_GATE_BIT == loadchain_flow::SESSION_GATE_BIT,
+    "Play 装载门位与 mapload SESSION_GATE_BIT 跨模块互证锚破坏"
+);
+
+/// 菜单 Play 请求形（Skirmish 屏 Play → `FUN_6f2da110` → `FUN_6f2d8970`
+/// 9 参装载请求对象的 headless 投影，E-0229 面2 ⑤/⑧）。
+///
+/// 只具名本链消费的两项：
+/// - `map_path`：请求对象 `+0x14` 路径缓冲（容量 0x104=`crate::glue::cases::
+///   PLAY_REQUEST_PATH_CAP`；来源=`FUN_6f29be90` 地图路径）；
+/// - `flags`：`param_3` 原值（落请求对象 `+0xc`）。注意与 `param_4`（旗标
+///   打包器 `FUN_6f2c1510` 产物，落 `+0x10`）分立——两域同名「旗标」不同源。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayRequest {
+    /// 地图路径（分流/存在门/容器链的链输入）。
+    pub map_path: PathBuf,
+    /// `param_3` 原值（位 0x200=装载门位，见 [`PLAY_REQUEST_GATE_BIT`]）。
+    pub flags: u32,
+}
+
+impl PlayRequest {
+    /// 装载门位是否置位（`flags & PLAY_REQUEST_GATE_BIT != 0`）。
+    pub fn gate_bit(&self) -> bool {
+        self.flags & PLAY_REQUEST_GATE_BIT != 0
+    }
+}
+
+/// 装载来源（刀②：Play 请求接进分流前置后，-loadfile 与菜单 Play 两源可辨）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadOrigin {
+    /// -loadfile 暂存路径（E-0190 `DAT_6fbe55a8` → 消费体）。
+    LoadFile,
+    /// 菜单 Play 请求（E-0229 面2 Skirmish Play 链）。载荷=装载门位是否置位
+    /// （置位=档内路径探测形 / 清位=安装根探测形，见 [`PlayRequest::gate_bit`]）。
+    MenuPlay { gate_bit: bool },
 }
 
 /// 装载会话驱动器：一次 run 走完整条纵向链（headless）。
@@ -267,6 +356,7 @@ pub enum CommandResult {
 pub struct LoadSession {
     map_path: PathBuf,
     policy: LoadPolicy,
+    origin: LoadOrigin,
 }
 
 /// 启动结果：四态显式（成功/分流拒绝/未支持支/失败）。
@@ -302,6 +392,7 @@ pub struct GameSession {
     lifecycle: Lifecycle,
     transitions: Vec<Transition>,
     phase_history: Vec<Phase>,
+    origin: LoadOrigin,
     exit_state: Option<ExitState>,
     /// 录像记录器（E-0214 事实③ 记录链接点，刀C；None=未开录）。
     recorder: Option<crate::replay::Recorder>,
@@ -313,6 +404,32 @@ impl LoadSession {
         LoadSession {
             map_path: map_path.into(),
             policy,
+            origin: LoadOrigin::LoadFile,
+        }
+    }
+
+    /// 刀②：从菜单 Play 请求建驱动器（Skirmish Play 链→装载分流前置接点，
+    /// E-0229 面2 ⑧）。
+    ///
+    /// 引擎静态链序（拓扑序，非运行期声明）：Play 处理器门〔可见门
+    /// `FUN_6f0be360(1)`/地图门 `FUN_6f292200`——屏态门，本模型不建模〕→
+    /// 旗标打包 `FUN_6f2c1510` → 请求填充 `FUN_6f2d8970`（**装载门位
+    /// 0x200 在此选路径源**）→ 通道通知 `FUN_6f30eda0(*this,0)+
+    /// FUN_6f30e610()` → 会话命令通道 0x4009xxxx 键族 → 启动编排
+    /// `FUN_6f2856d0` → 键 0x4009007e 二选一 → 启动体 `FUN_6f2848d0`
+    /// （=装载序起点；`crate::glue::cases::GAME_SESSION_STAGE_ANCHORS`
+    /// Locate 行同体）。
+    ///
+    /// **通道段折并**（显式建模边界，不猜）：接收端派发环未证（E-0229
+    /// 未决4）——headless 模型把「请求登记→通道→启动体」折并为直达装载序
+    /// （classify→存在门→容器链，即既有 [`LoadSession::run`] 全链），不建
+    /// 通道模型（[`pending_items`] 在册）。
+    pub fn from_play_request(req: PlayRequest, policy: LoadPolicy) -> Self {
+        let gate_bit = req.gate_bit();
+        LoadSession {
+            map_path: req.map_path,
+            policy,
+            origin: LoadOrigin::MenuPlay { gate_bit },
         }
     }
 
@@ -324,13 +441,32 @@ impl LoadSession {
         &self.map_path
     }
 
+    /// 装载来源（刀②：-loadfile 与菜单 Play 两源可辨）。
+    pub fn origin(&self) -> LoadOrigin {
+        self.origin
+    }
+
     /// 执行整条纵向链。序=headless 模型序（锚位注记见 [`LoadStage`]）：
     /// 分流（FUN_6f2c4c30）→ 存在门（锚②）→ 尾缀门+开档（FUN_6f702cd0+
     /// FUN_6f6f1060）→ w3i → 双校验 → w3e → j → 建会话。
     /// 每步留一条 [`Transition`]；任一门失败即止（无部分会话残留——锚③弃装语义）。
     pub fn run(self) -> StartOutcome {
-        let LoadSession { map_path, policy } = self;
+        let LoadSession {
+            map_path,
+            policy,
+            origin,
+        } = self;
         let mut tr: Vec<Transition> = Vec::new();
+        // 刀②前置：装载门位清位支=安装根路径源（FUN_6f2d8970 门 else 支
+        // `FUN_6f76ed90()` 探测=E-0212 锚①同形，失败返 0）。headless 无
+        // 安装根，显式 Unsupported（引擎支证据在库、环境面不可执行；
+        // 置位支=档内路径探测 `Ordinal_289(0,path,1)` 形，路径即本链输入）。
+        if origin == (LoadOrigin::MenuPlay { gate_bit: false }) {
+            return StartOutcome::Unsupported {
+                what: "菜单 Play 安装根路径源支（FUN_6f76ed90 探测面；headless 无\
+                       安装根——E-0212 锚①/E-0229 ⑤ 同形）",
+            };
+        }
         // 路径字节口径：classify/尾缀门只做空与尾缀比较，lossy 不影响判定。
         let path_bytes = map_path.to_string_lossy().into_owned().into_bytes();
 
@@ -534,6 +670,7 @@ impl LoadSession {
             lifecycle,
             transitions: tr,
             phase_history,
+            origin,
             exit_state: None,
             recorder: None,
         })
@@ -547,7 +684,8 @@ pub struct HudSnapshot {
     pub phase: Phase,
     /// 当前 glue 屏枚举投影（对局内含 Ending→0x11 无屏哨兵；Glue/Loading/结算→屏号）。
     pub screen_enum: u32,
-    /// 暂停旗（相位机镜像；headless 恒 false——运行期旗归 E-0213 面）。
+    /// 暂停旗（相位机镜像；刀①起显式命令面 `submit(Pause/Unpause)` 可翻转——
+    /// E-0213 面②命令对，judge 采样口径同源；headless 新会话初值恒 false）。
     pub paused: bool,
     /// HM3W 容器名（lossy 文本）。
     pub map_name: String,
@@ -634,15 +772,49 @@ impl GameSession {
         }
     }
 
+    /// 装载来源（刀②；-loadfile 与菜单 Play 两源可辨）。
+    pub fn origin(&self) -> LoadOrigin {
+        self.origin
+    }
+
     /// 输入面：提交一条会话命令。
     ///
-    /// 仅 [`SessionCommand::ExitToMenu`] 已支持——驱动离场链
-    /// （GOM 触发 → 结算屏 → 回主菜单，E-0177/E-0126）；其余全集显式 Unsupported。
+    /// 已支持三面：
+    /// - [`SessionCommand::ExitToMenu`]：离场链（GOM 触发 → 结算屏 → 回主菜单，
+    ///   E-0177/E-0126）；
+    /// - [`SessionCommand::Pause`]/[`SessionCommand::Unpause`]（刀①，挂点=仲裁
+    ///   结论 2026-11-13：`game_session.submit`）：透传 [`Lifecycle::pause`]/
+    ///   [`Lifecycle::resume`]（acab12f 刀B 在库），发射记录单一源=`PAUSE_EMIT`/
+    ///   `RESUME_EMIT`（canon=camstate 刀3 常量）。**暂停冻结静态锚**（E-0213
+    ///   面四：平移门链 [`crate::camstate::pan_gates`]——在局门→`[gs+0x20]==0`
+    ///   未暂停门→使能门，任一断即冻结）只作对应注记；headless 模型只录命令对
+    ///   发射与旗镜像（judge 口径 `+0x25c`/`+0x260`），**运行期逐帧冻结不下
+    ///   断言**（未决沿留）。
+    ///
+    /// 其余全集显式 Unsupported。
     pub fn submit(&mut self, cmd: SessionCommand) -> CommandResult {
         match cmd {
             SessionCommand::ExitToMenu => self.exit_to_menu(),
+            SessionCommand::Pause => match self.lifecycle.pause() {
+                Ok(emit) => CommandResult::Emitted(emit),
+                Err(v) => CommandResult::Rejected(v.reason()),
+            },
+            SessionCommand::Unpause => match self.lifecycle.resume() {
+                Ok(emit) => CommandResult::Emitted(emit),
+                Err(v) => CommandResult::Rejected(v.reason()),
+            },
             SessionCommand::Other(what) => CommandResult::Unsupported(what),
         }
+    }
+
+    /// 刀①：采样路径透传（时序步=glue::ingame 双轨口径）。
+    ///
+    /// 显式发射（`submit(Pause/Unpause)`）与采样观测（`absorb`）是两条驱动
+    /// 路径：发射已翻旗后，同向采样不再派生翻转步（无翻转可观测）；未发射时
+    /// 对局相位内的旗翻转采样派生 [`Step::PauseObserved`]/
+    /// [`Step::ResumeObserved`]（judge 口径，非对局相位不判）。
+    pub fn absorb_sample(&mut self, s: &Sample) -> Vec<Step> {
+        self.lifecycle.absorb(s)
     }
 
     fn exit_to_menu(&mut self) -> CommandResult {
