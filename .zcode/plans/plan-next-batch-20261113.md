@@ -161,10 +161,31 @@ T6 文档治理（完全独立）
 - **下一刀候选**：按 FDF 布局（E-0140/E-0143 已有求值面）算出 PlayGame/列表项客户区坐标，改投鼠标消息（初测点击已被消费：点击后环形带首 dword `06→0d`），走「点选地图 → 点 Play Game」；或先静态定位 PlayGame 的 enable 门来源（CSkirmish 槽55 表 + 列表选择态）。
 - **待登记**：以上仍需取证窗正式登记为 E-0104/E-0206/E-0008 增补；本文件仅观测记录，不构成证据。
 
-## 10. Skirmish 卡点定性（2026-11-13 17:05，闭合 §9 事实 L）
+## 10. ~~Skirmish 卡点定性~~（2026-11-13 17:05，**本节结论已被 §11 推翻，作废**）
+
+> **作废说明**：本节「MapListBox 列表为空 / PlayGameButton 被禁用 / 卡点在列表填充路径」全部为误判。真相见 §11——列表是层级浏览器，根层只有文件夹；进入 `FrozenThrone` 后地图正常列出，且在条目上按 ENTER 即直接开局。本节保留仅为记录误判路径（三跳指针扫描找不到 `payload+0x150` 的内联串 → 误推"列表空"）。
+
 
 - **对照实验（同一实例，屏 5）**：ENTER `CancelButton` → `screen 5→4`（有效）；ENTER `PlayGameButton` → 35s 零迁移。⇒ **输入通路正常**，"PlayGame 没反应"不是键没到，而是按钮处于禁用门内。
 - **列表内容判定**：`MapListBox` 对象（每跑地址变，如 `0x18800c8/0x18a00c8/0xb3600c8`）做**深度 2（三层）指针扫描**，命中地图特征串（`.w3m/.w3x/Battleground/FrozenThrone/Melee/dota`）**0 条**。⇒ 列表为空（或至少从控件对象三跳内无任何条目）。
 - **两按钮对象小整数差异**（enable 旗标候选，供下一刀核对）：`+0x01d` play=3/cancel=2、`+0x03d` play=0/cancel=11、`+0x048` play=1/cancel=2、`+0x0f5` play=1/cancel=6、`+0x1d4` play=1/cancel=3（其余多为 ASCII 差异）。
 - **合成结论**：`PlayGameButton` 因**地图列表为空而无从选择**被禁用；进真实对局的卡点是**列表填充路径**，不是 UI 驱动。
 - **下一步（下一刀建议，按成本排序）**：①静态追 CSkirmish 的列表填充体（槽55 表无列表项 → 走"地图扫描/缓存"路径；与 `-loadfile` 直读路径不同，后者已证可读：Loading 屏激活 9.7s）②核对 `instA` 是否存在地图缓存/索引文件缺失（1.27 进 Skirmish 时重建缓存）③若确认语料侧问题（重打包 MPQ 缺文件面），则本机这条路彻底堵死，回到 T1 他机执行包。
+
+## 11. 真实对局链路打通（2026-11-13 17:00–17:25，目标 E-0104 满速环绕）
+
+- **结论先行**：**对局链路已完整打通**（主菜单→单机→Skirmish→文件夹→地图→ENTER=开局），CGameUI 构造成功并经 RTTI 验证；但**对局模拟不推进**（详见「阻塞」），E-0104「对局态满速环绕」仍未取得。
+- **可复现脚本**（外部工作区 `D:/tools/war3-runtime-ws/togame.py`，全键盘 PostMessage，零写零注入）：
+  屏2 主菜单 `SinglePlayerButton`/ENTER → 屏4 → `SkirmishButton`/ENTER → 屏5（焦点落 MapListBox）
+  → 列表内按名导航到 `FrozenThrone` → ENTER 进入 → 选 `Battleground` → **ENTER = 直接开局**。
+  实测时序：ENTER 后 0.8–1.0s 进入 `screen=1(Loading)`；CGameUI 在 d3d 后端 7.06s / opengl 后端 1.81s 出现；随后 `screen=17`（无屏哨兵，对局中 glue 无屏属预期）。
+- **对局成立判据（新，可直接复用）**：`DAT_6fbe6350`≠0（E-0193 登记的 CGameUI 单例落位）且 vtable-4→COL+0xC→TD+8 名字 == `.?AVCGameUI@@`；旁证 `+0x254` 镜头管理器 / `+0x3BC` 小地图 / `+0x24C` quickpos 环对象 全部非空。实测：`+0x25C`/`+0x260` 暂停旗=0、`+0x22C` 模态=0（**不是暂停态**）。
+- **⚠ 勘误（推翻 §10 全部结论）**：地图列表**不是空**。列表是**层级浏览器**：根层只列 `Maps\` 下的子文件夹（实测 4 项 `Scenario/FrozenThrone/Download/Campaign`），ENTER 进入文件夹后才列出地图（`FrozenThrone` 内 = `DotA v6.83d` / `Battleground` / `..` 父项）。§9/§10「MapListBox 三跳扫描零命中=列表为空」「PlayGame 被禁用」「卡点在列表填充路径」**均系误判**——真因是当时未选中地图、且 ENTER 语义被误解。
+- **字段口径（CListBoxWar3，实测确认）**：`box+0x1E8` = 嵌入哨兵 `{next,prev}`；`box+0x1F0` = **计数**；`box+0x1F4` = 选中节点；节点 `{next,prev,payload}`，**条目名内联在 `payload+0x150`**（0x61 串，实测 4+3 项全中）。导航：**UP 使索引增大**（链序 Scenario→FrozenThrone→Download→Campaign），DOWN 反之并夹在首项；ENTER = 激活条目（文件夹=进入、`..`=返回、地图=**直接开局**）。UP/DOWN/ENTER 走 PostMessage 有效，**真实 SendInput 无效**。
+- **阻塞（E-0104 未达成的原因）**：对局构造完成后世界不推进，五项独立读数一致——
+  ① CPU 稳定 7–10%（含持续前台 30s，逐 2s 采样 0.03–0.20s/2s）；② `TempReplay.w3g` 不增长（d3d 后端停在 4501B 头部，opengl 后端 0B）；③ ESC/方向键无任何效果（CGameUI 暂停旗与模态位始终 0）；④ `CGameUI` 区段 1s 零字节变化、镜头管理器区段 0x80 段在 ←/→ 后零变化；⑤ 线程栈：窗口线程最新帧停在 `Storm.dll+0x39b3c/0x39b48/0x2f045`，另一线程停在 `igdgmm32.dll`（Intel 显存管理）。
+- **已排除**：① 与渲染后端无关（`-opengl` 同样阻塞）；② 与启动器 5ms `SetWindowPos` 高频巡逻无关（改成「仅在屏内才移动」后仍复现，且该修复已落 `run_tight.py`）；③ 非地图特定（Battleground）；④ 非暂停态、无模态错误框（窗口枚举仅主窗+IME，无 `#32770`）。
+- **输入通道的环境事实（重要）**：本机 `SendInput` **到不了游戏**——跨进程 `SetFocus` 无效，键盘焦点仍在别进程，故真实按键落到别处；只有 `PostMessage(WM_KEYDOWN/UP)` 能驱动 glue（TAB/ENTER/UP/DOWN 全部实测有效）。而**对局内走 DirectInput，PostMessage 无效** ⇒ 对局内输入通道当前为空。
+- **待裁决（唯一剩余判别）**：阻塞源自「窗口完全离屏 → 不可合成 → 渲染/激活侧挂起」还是「入局后需要真实输入」。两者都需要一次**窗口在屏（可被 DWM 合成）**的对照实验，与用户「不能屏幕中显示」约束正面冲突（`DwmSetWindowAttribute(DWMWA_CLOAK)` 已试，返回 `0x80070005` 拒绝）。**须用户裁决是否放行一次短时可见窗口对照。**
+- **工具（外部工作区，不入仓）**：`togame.py`（端到端开局）、`maplist.py`（列表读数/导航）、`frametree.py`（帧树遍历，屏对象→帧图）、`stacks.py`（全线程栈→模块定位）、`ingame_evidence.py`（对局证据）、`run_tight.py`（巡逻修正）、`probe.py`（活屏读数）。
+- **待登记**：需取证窗正式登记——E-0104 增补（对局可达但模拟不推进 + 环在对局内不翻转）、E-0206 增补（CGameUI 构造成功/入局后阻塞）、E-0008 增补（屏 17 在对局中的语义=glue 无屏属正常，而非"装载失败回落"）。
