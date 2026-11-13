@@ -25,7 +25,7 @@
 
 1. recorder（`crates/war3-recorder`，独立 target 构建）+ 运行说明；
 2. 场景语料 `evidence/harness/scenarios/*.json` + 既有 5 份捕获（对照组）；
-3. 节奏钳制/时标记录补丁（本机写码刀，归 TR-HARNESS 写码面，不属本档）；——**已落码**（P0 限跑班·线一节奏钳制刀，2026-11-13，commit=a29a490：A/B 双案可选模式+帧到达/PCM 段边界绝对时标+environment 环境清单，schema 加法扩展，headless 测试全绿；详见 e0107.md 消费注记）
+3. 节奏钳制/时标记录补丁（本机写码刀，归 TR-HARNESS 写码面，不属本档）；——**已落码**（P0 限跑班·线一节奏钳制刀，2026-11-13，commit=3835ff6：A/B 双案可选模式+帧到达/PCM 段边界绝对时标+environment 环境清单，schema 加法扩展，headless 测试全绿；详见 e0107.md 消费注记）
 4. **探针源码须重建**：E-0104 外存探针源已删不入仓（6f8e224 纪律），他机包按 K2 §7 机械事实链重写（只读原语：Toolhelp/OpenProcess/PEB32 walk/ReadProcessMemory；零注入零写零终止），文件名与用途标注「仅限他机」；
 5. 他机顺带项（运行期⑤⑥⑦ + 环形带）：E-0206 进度生产方=进程内读 [gs 域]（进程外探针不可达面改由**他机进程内观察窗**或帧哈希间接面二选一，按 K2 §7 后续可做清单）；E-0205 cinematic 两态时长复现；E-0207 需联网对局环境（K4 同类，可与本包分离）；E-0104 环形带时序采样与退出对演化；
 6. 产物回收：逐 bundle+清单 sha256，回本仓 `evidence/harness/captures/`，登记后进 diff 执行器。
