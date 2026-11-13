@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0226 线F 字形带+渲染带收尾·A 面（Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 热会话，零 open_binary）——身份钉定（resolve 已知 0x6f 符号）+渲染带②③：FUN_6f0ec400 体（IDirect3DDevice9* 创建写方，this+0x584）+51f0 其余四 caller 逐体（0x6f0ecb40/0x6f0ecc50/0x6f0ecce0/0x6f0eda00）+6f0ec400 callers 全集+字形带④：FUN_6f05a310 汇编核跳表全域（库内伪码 case0..0xe 完整性独立验证）+字形带⑤残：0x6F1C5D88（FUN_6f2b3590 的 mov edx,imm32 引用站）宿主定位+0x6F02FCF0 登记器体",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0e2f70" }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0ec400",
+     "0x6f0ecb40",
+     "0x6f0ecc50",
+     "0x6f0ecce0",
+     "0x6f0eda00"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0ec400" }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "0x6f05a310" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6F1C5D88" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6F02FCF0" }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0226 线F 字形带⑥ 五连成员逐体（Game.dll e04d1716…7b09d0c3a 热会话，零 open_binary）——E-0176 未决⑥：启动摘除五连 FUN_6f056a60→6f058a50→6f05b2a0→thunk_FUN_6f1534e0→尾跳 FUN_6f05e410 与关机禁用五连 FUN_6f05e110→FUN_6f059a80→6f05ae80→6f058a30→6f056a10 成员逐体（6f05e410/6f05e710 已在 e216d raw 在库不重投；6f059a80 已在 e0176b raw 在库）+FUN_6f05a4a0（6f059a80 内被调体）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f05e110",
+     "0x6f05ae80",
+     "0x6f058a30",
+     "0x6f056a10",
+     "0x6f05a4a0",
+     "0x6f056a60",
+     "0x6f058a50",
+     "0x6f05b2a0"
+    ]
+   }
+  }
+ ]
+}

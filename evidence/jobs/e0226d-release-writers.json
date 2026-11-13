@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0226 线F 渲染带②写站全集收口（Game.dll e04d1716…7b09d0c3a 热会话，零 open_binary）——this+0x584（IDirect3DDevice9*）释放侧写站核查：FUN_6f0ec4f0/FUN_6f0ec7d0 体（FUN_6f0ec4d0 释放链两callee）+FUN_6f0ef590 体（FUN_6f0ec400 创建成功/FUN_6f0ecb40 Reset 成功后回调）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0ec4f0",
+     "0x6f0ec7d0",
+     "0x6f0ef590"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "_comment": "E-0227 Shell 面刀·B——FUN_6f156cc0 缓存记录载体逐体（E-0180 未决③）：FUN_6f156cc0 体+callers+info；链下四体 FUN_6f1564f0（3,3,0x8000000,0x3f3f3f3f 门）/FUN_6f156ca0/FUN_6f156400/FUN_6f156530（DeleteFileA 侧，E-0180 事实⑥已引）伪码+info。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f156cc0" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f156cc0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f156cc0" }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1564f0",
+     "0x6f156ca0",
+     "0x6f156400",
+     "0x6f156530"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "_comment": "E-0225 FDF 工厂机制面 job B——+0x48 全 33 型构造链补全（27 余体）+无包装型包装体（DAT_6fb66230 表槽）+FUN_6f090750 余 callers+装配续表首末项+四单元串 xrefs（Game.dll e04d1716…7b09d0c3a 基准身份，共享热会话不切目标）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {"addresses": ["0x6f080e50", "0x6f081200", "0x6f081530", "0x6f082490", "0x6f083ed0", "0x6f084340", "0x6f0848f0", "0x6f085530", "0x6f085e10", "0x6f086110", "0x6f086930", "0x6f087ee0", "0x6f088380", "0x6f089ff0", "0x6f08a540", "0x6f08af40", "0x6f08b1a0", "0x6f08b7d0", "0x6f08c150", "0x6f08c810", "0x6f08ce40", "0x6f08d420", "0x6f08d5a0", "0x6f08d630", "0x6f08d7e0", "0x6f08ddb0", "0x6f08df70"]}
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {"addresses": ["0x6f08e790", "0x6f08e830", "0x6f08edd0", "0x6f08ee70", "0x6f0a1760", "0x6f08e670"]}
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {"addresses": ["0x6f066440", "0x6f0957b0", "0x6f095cb0", "0x6f0949b0", "0x6f094be0"]}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6f95cfa8"}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6f95bdf8"}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6f95aee0"}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6f95c098"}
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+# E-0226 abs32 table-position scan
+# file: D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone\Game.dll
+# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# image_base=6F000000 sections=[('.text', '0x6f001000', '0x94ce9a'), ('.rdata', '0x6f94e000', '0x20a25a'), ('.data', '0x6fb59000', '0xa163c'), ('_RDATA', '0x6fbfb000', '0x920'), ('.rsrc', '0x6fbfc000', '0x608'), ('.reloc', '0x6fbfd000', '0xda478')]
+# .text range=('0x6f001000', '0x6f94de9a')
+# RTTI calib COL 6FA6F0F4 -> TD 0x6fb7d214 name .?AVCDialogEvent@@
+
+== group six_main ==
+  FUN_6f6eda30: abs32 hits = 0
+  FUN_6f6edc20: abs32 hits = 0
+  FUN_6f6edd30: abs32 hits = 0
+  FUN_6f6fd850: abs32 hits = 0
+  FUN_6f7078b0: abs32 hits = 0
+  FUN_6f707b40: abs32 hits = 0
+
+== group four_aux ==
+  FUN_6f6edaf0: abs32 hits = 0
+  FUN_6f6ede80: abs32 hits = 0
+  FUN_6f6fe860: abs32 hits = 0
+  FUN_6f6edbc0: abs32 hits = 0
+  FUN_6f6edbf0: abs32 hits = 0
+
+== group hosts_2b4fd0 ==
+  hosts_2b4fd0 FUN_6f2b3590 off=001C5188 va=6F1C5D88 sec=.text
+  hosts_2b4fd0 FUN_6f2bd430 off=00982BAC va=6F9837AC sec=.rdata TABLE base=6F9836D0 end=6F9837B0 slot=55 col=6FA81400 adj=0 td=6FB8A538 class=.?AVCLoading@@
+
+== group five_chain ==
+  FUN_6f05e110: abs32 hits = 0
+  FUN_6f05ae80: abs32 hits = 0
+  FUN_6f058a30: abs32 hits = 0
+  FUN_6f056a10: abs32 hits = 0
+  FUN_6f05a4a0: abs32 hits = 0
+  FUN_6f056a60: abs32 hits = 0
+  FUN_6f058a50: abs32 hits = 0
+  FUN_6f05b2a0: abs32 hits = 0
+  FUN_6f05e410: abs32 hits = 0
+  FUN_6f05e710: abs32 hits = 0
+
+# total abs32 hits=2
+
+== rel32 (E8 call / E9 jmp) sweep: six_main + four_aux ==
+  FUN_6f6eda30: E8/E9 sites=0
+  FUN_6f6edc20: E8/E9 sites=0
+  FUN_6f6edd30: E8/E9 sites=0
+  FUN_6f6fd850: E8/E9 sites=0
+  FUN_6f7078b0: E8/E9 sites=[(1869605114, 'call'), (1869642696, 'call')]
+  FUN_6f707b40: E8/E9 sites=[(1869536214, 'call'), (1869536262, 'call')]
+  FUN_6f6edaf0: E8/E9 sites=0
+  FUN_6f6ede80: E8/E9 sites=0
+  FUN_6f6fe860: E8/E9 sites=0
+  FUN_6f6edbc0: E8/E9 sites=0
+  FUN_6f6edbf0: E8/E9 sites=0
+
+== CLoading vtable dump (base 0x6F9836D0) ==
+  slot0   6F9836D0 -> 0x6f031fb0
+  slot1   6F9836D4 -> 0x6f2ae0c0
+  slot2   6F9836D8 -> 0x6f056af0
+  slot3   6F9836DC -> 0x6f2d1f00
+  slot4   6F9836E0 -> 0x6f0991f0
+  slot5   6F9836E4 -> 0x6f056300
+  slot6   6F9836E8 -> 0x6f09ca30
+  slot7   6F9836EC -> 0x6f09d000
+  slot8   6F9836F0 -> 0x6f09cf10
+  slot9   6F9836F4 -> 0x6f099210
+  slot10  6F9836F8 -> 0x6f0a22b0
+  slot11  6F9836FC -> 0x6f2d82e0
+  slot12  6F983700 -> 0x6f09bac0
+  slot13  6F983704 -> 0x6f0a2270
+  slot14  6F983708 -> 0x6f2d7b40
+  slot15  6F98370C -> 0x6f09ba70
+  slot16  6F983710 -> 0x6f09ba40
+  slot17  6F983714 -> 0x6f09ba50
+  slot18  6F983718 -> 0x6f09ba30
+  slot19  6F98371C -> 0x6f09ba80
+  slot20  6F983720 -> 0x6f2d6bf0
+  slot21  6F983724 -> 0x6f2d77b0
+  slot22  6F983728 -> 0x6f09b9c0
+  slot23  6F98372C -> 0x6f09b9d0
+  slot24  6F983730 -> 0x6f09b9a0
+  slot25  6F983734 -> 0x6f09baf0
+  slot26  6F983738 -> 0x6f09b960
+  slot27  6F98373C -> 0x6f2d7170
+  slot28  6F983740 -> 0x6f09b7c0
+  slot29  6F983744 -> 0x6f09b890
+  slot30  6F983748 -> 0x6f09bab0
+  slot31  6F98374C -> 0x6f09b8b0
+  slot32  6F983750 -> 0x6f09b8e0
+  slot33  6F983754 -> 0x6f09b7f0
+  slot34  6F983758 -> 0x6f09b830
+  slot35  6F98375C -> 0x6f09b860
+  slot36  6F983760 -> 0x6f09ba00
+  slot37  6F983764 -> 0x6f09ba10
+  slot38  6F983768 -> 0x6f09ba90
+  slot39  6F98376C -> 0x6f09b9e0
+  slot40  6F983770 -> 0x6f09b9f0
+  slot41  6F983774 -> 0x6f09b7d0
+  slot42  6F983778 -> 0x6f09bae0
+  slot43  6F98377C -> 0x6f09bad0
+  slot44  6F983780 -> 0x6f09bb30
+  slot45  6F983784 -> 0x6f09bb50
+  slot46  6F983788 -> 0x6f0a20f0
+  slot47  6F98378C -> 0x6f0a1f80
+  slot48  6F983790 -> 0x6f09b940
+  slot49  6F983794 -> 0x6f0985e0
+  slot50  6F983798 -> 0x6f09aa20
+  slot51  6F98379C -> 0x6f099a50
+  slot52  6F9837A0 -> 0x6f09a320
+  slot53  6F9837A4 -> 0x6f09d450
+  slot54  6F9837A8 -> 0x6f0a1870
+  slot55  6F9837AC -> 0x6f2bd430  <-- FUN_6f2bd430
+  slot56  6F9837B0 -> 0x6f0a2040
+
+== code context around 0x6F1C5D88 ==
+  bytes[-16..+12]: e8 d3 ac 46 00 e8 de c4 46 00 68 60 94 1c 6f ba 90 35 2b 6f 8b ce e8 5d 9f e6 ff 21
+  E8@va=6F1C5D78 -> 6F630A50
+  E8@va=6F1C5D7D -> 6F632260
+  E8@va=6F1C5D8E -> 6F02FCF0
+  opcode@-1 = BA (BA -> mov edx, FUN_6f2b3590)
+
+== export table check ==
+# exports=1 ordinal_base=1
+  export Ordinal_1 -> 6F0297D0
+  exported members: 0/13

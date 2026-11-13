@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0226 线F 字形带⑤收尾+渲染带②写站全集补口（Game.dll e04d1716…7b09d0c3a 热会话，零 open_binary）——⑤：FUN_6f1c5bb0 体（0x6F1C5D87 mov edx,FUN_6f2b3590 进度回调安装宿主）+其 callers 归型+0x6F1C9460 体（同站点 push 的回调实参）+procedure_info 尺寸；渲染带②补口：FUN_6f0ec4d0 体（FUN_6f0ec240 失败路径释放体——this+0x584 释放侧写站核查）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1c5bb0",
+     "0x6f1c9460",
+     "0x6f0ec4d0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f1c5bb0" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f1c5bb0" }
+  }
+ ]
+}

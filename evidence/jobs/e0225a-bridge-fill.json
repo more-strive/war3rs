@@ -1,0 +1,45 @@
+{
+  "_comment": "E-0225 FDF 工厂机制面 job A——构造体带（+0x48/+0x100/+0x2c 初始化）+IFD→包装桥接读方+兜底表对象+数组消费指令级复核（Game.dll e04d1716…7b09d0c3a 基准身份，共享热会话不切目标）",
+  "calls": [
+    {
+      "tool": "read_bytes",
+      "args": {"address": "0x6f028250", "length": 16}
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {"addresses": ["0x6f06f570", "0x6f06f750", "0x6f07fe00", "0x6f06fbf0", "0x6f08e0d0"]}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6fbb9050"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "FUN_6f077a90"}
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {"procedure": "0x6f0785b0"}
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {"procedure": "0x6f090750"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "FUN_6f06c250"}
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {"address": "0x6f066465"}
+    },
+    {
+      "tool": "xrefs",
+      "args": {"address": "0x6f95a524"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "FUN_6f06aef0"}
+    }
+  ]
+}

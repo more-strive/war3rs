@@ -1,0 +1,226 @@
+# E-0225 零桥探针 probe_e0225_factory_face.py v1
+# 目标: Game.dll
+sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+assert sha256==e04d1716...7b09d0c3a: PASS
+image_base=0x6f000000 machine=0x14c sections=6
+  sec .text    VA=0x00001000 VSZ=0x94ce9a RAW=0x400 RSZ=0x94d000
+  sec .rdata   VA=0x0094e000 VSZ=0x20a25a RAW=0x94d400 RSZ=0x20a400
+  sec .data    VA=0x00b59000 VSZ=0xa163c RAW=0xb57800 RSZ=0x5f000
+  sec _RDATA   VA=0x00bfb000 VSZ=0x920 RAW=0xbb6800 RSZ=0xa00
+  sec .rsrc    VA=0x00bfc000 VSZ=0x608 RAW=0xbb7200 RSZ=0x800
+  sec .reloc   VA=0x00bfd000 VSZ=0xda478 RAW=0xbb7a00 RSZ=0xda600
+
+## C. 装配分发表 0x6f95a4a0 39 槽全景（E-0188 27+6 逐值对合 + 空洞 [27..32]）
+assert [0..26]==E-0188 前 27 值 且 [27..32]==0×6 且 [33..38]==E-0188 六值表: PASS
+  [ 0] 0x6f092a80 
+  [ 1] 0x6f092a90 
+  [ 2] 0x6f092c50 
+  [ 3] 0x6f092e60 
+  [ 4] 0x6f092e70 
+  [ 5] 0x6f092f70 
+  [ 6] 0x6f092fd0 
+  [ 7] 0x6f0932b0 
+  [ 8] 0x6f093690 
+  [ 9] 0x6f093730 
+  [10] 0x6f0937d0 
+  [11] 0x6f093a60 
+  [12] 0x6f093c10 
+  [13] 0x6f093ca0 
+  [14] 0x6f093e40 
+  [15] 0x6f093ef0 
+  [16] 0x6f094010 
+  [17] 0x6f094110 
+  [18] 0x6f094210 
+  [19] 0x6f0943d0 
+  [20] 0x6f094510 
+  [21] 0x6f0945a0 
+  [22] 0x6f0946d0 
+  [23] 0x6f0947a0 
+  [24] 0x6f094840 
+  [25] 0x6f094920 
+  [26] 0x6f094960 
+  [27] 0x00000000 (HOLE)
+  [28] 0x00000000 (HOLE)
+  [29] 0x00000000 (HOLE)
+  [30] 0x00000000 (HOLE)
+  [31] 0x00000000 (HOLE)
+  [32] 0x00000000 (HOLE)
+  [33] 0x6f0949b0 
+  [34] 0x6f094a00 
+  [35] 0x6f094a80 
+  [36] 0x6f094b50 
+  [37] 0x6f094ba0 
+  [38] 0x6f094be0 
+注: [33..38] 位于 0x6f95a524（=0x6f95a4a0+0x84），xrefs(0x6f95a524) 全库空（E-0225a）→ 非独立表，
+     属同一索引空间续段；索引值 33..38 超出注册槽 0..32 → 装配走查器分派的 this+0x2c 另有 id 空间（见摘要）
+  [39] 后邻: 0x40490fdb (=float 3.14159274…), [40..43]='SetupFrame.cpp'
+
+## 主表 0x6f956ee8 字节复核（E-0015）
+assert 33 行 {名,工厂} 与 E-0015 全等: PASS
+
+## D. E8 rel32 直调扫描（.text 全段）
+| 目标 | 名 | E8 直调数 | 调用点 VA |
+|---|---|---|---|
+| 0x6f06f570 | BASE ctor(id 0) | 5 | 0x6f068b84,0x6f06a5a5,0x6f06f77d,0x6f06fc1c,0x6f0775ed |
+| 0x6f06f750 | FRAME ctor(id 1) | 8 | 0x6f077670,0x6f080e7d,0x6f081209,0x6f085e19,0x6f08a56d,0x6f08af6d,0x6f08b1cd,0x6f08d5a9 |
+| 0x6f06fbf0 | SIMPLEFRAME ctor(id 0x1b) | 5 | 0x6f0772f0,0x6f08d639,0x6f08d7e9,0x6f08df79,0x6f08e0fd |
+| 0x6f073bc0 | DEFAULT_FACTORY | 0 |  |
+| 0x6f076820 | SPRITE | 0 |  |
+| 0x6f0768a0 | BACKDROP | 0 |  |
+| 0x6f076920 | TEXTBUTTON | 0 |  |
+| 0x6f0769a0 | CHECKBOX | 0 |  |
+| 0x6f076a20 | EDITBOX | 0 |  |
+| 0x6f076aa0 | SLIDER | 0 |  |
+| 0x6f076b20 | SCROLL | 0 |  |
+| 0x6f076ba0 | SCROLLBAR | 0 |  |
+| 0x6f076c20 | RADIOGROUP | 0 |  |
+| 0x6f076ca0 | LISTBOXITEM | 0 |  |
+| 0x6f076d20 | STATUSBAR | 0 |  |
+| 0x6f076da0 | LISTBOX | 0 |  |
+| 0x6f076e20 | HIGHLIGHT | 0 |  |
+| 0x6f076ea0 | MODEL | 0 |  |
+| 0x6f076f20 | DIALOG | 0 |  |
+| 0x6f076fa0 | MENU | 0 |  |
+| 0x6f077020 | POPUPMENU | 0 |  |
+| 0x6f0770a0 | CHATDISPLAY | 0 |  |
+| 0x6f077120 | TEXTAREA | 0 |  |
+| 0x6f0771a0 | LISTBUTTON | 0 |  |
+| 0x6f077220 | SIMPLETOP | 0 |  |
+| 0x6f0772a0 | SIMPLEFRAME | 0 |  |
+| 0x6f077320 | SIMPLEGRID | 0 |  |
+| 0x6f0773a0 | SIMPLEBUTTON | 0 |  |
+| 0x6f077420 | SIMPLECHECKBOX | 0 |  |
+| 0x6f0774a0 | SIMPLESTATUSBAR | 0 |  |
+| 0x6f077520 | SIMPLEMESSAGEFRAME | 0 |  |
+| 0x6f0775a0 | BASE | 0 |  |
+| 0x6f077620 | FRAME | 0 |  |
+| 0x6f0776a0 | CONTROL | 0 |  |
+| 0x6f077720 | BUTTON | 0 |  |
+| 0x6f0777b0 | TEXT | 0 |  |
+| 0x6f077830 | MESSAGE | 0 |  |
+| 0x6f07fe00 | CONTROL/BUTTON ctor(id 2/3) | 15 | 0x6f0776f0,0x6f077773,0x6f077c69,0x6f081539,0x6f083efd,0x6f08436d,0x6f08491d,0x6f08555d... |
+| 0x6f0a9560 | TEXT_wrapper_CTextFrame.cpp | 42 | 0x6f0aa943,0x6f0ae3ff,0x6f0ae43a,0x6f0ae588,0x6f0ae5e0,0x6f0ae6a7,0x6f0b209e,0x6f0b4f24... |
+assert TEXT 包装 FUN_6f0a9560 E8 调用点==42 (E-0168): PASS
+33 注册表工厂零直调计数=33/33
+
+## 工厂地址数据引用（主表通道复核）
+assert 33 工厂各至少 1 处 dword 引用（主表）: PASS
+
+## B. DAT_6fb66230（FUN_6f090e30 未中回退静态表=按型默认包装表）39 槽标注
+  [ 0] 0x00000000 NULL(无默认包装)                                    槽名=BASE
+  [ 1] 0x6f0a1760 .text 其他                                       槽名=FRAME
+  [ 2] 0x00000000 NULL(无默认包装)                                    槽名=CONTROL
+  [ 3] 0x6f08e670 FrameDef.cpp 行48 CButtonFrame                  槽名=BUTTON
+  [ 4] 0x6f08ecb0 FrameDef.cpp 行84 CSpriteFrame                  槽名=SPRITE
+  [ 5] 0x6f08ed40 FrameDef.cpp 行87 CMessageFrame                 槽名=MESSAGE
+  [ 6] 0x6f08edd0 .text 其他                                       槽名=TEXT
+  [ 7] 0x6f08e700 FrameDef.cpp 行51 CBackdropFrame                槽名=BACKDROP
+  [ 8] 0x6f08e790 .text 其他                                       槽名=TEXTBUTTON
+  [ 9] 0x6f08e7a0 FrameDef.cpp 行57 CCheckBox                     槽名=CHECKBOX
+  [10] 0x6f08e830 .text 其他                                       槽名=EDITBOX
+  [11] 0x6f08e8c0 FrameDef.cpp 行63 CSlider                       槽名=SLIDER
+  [12] 0x6f08e950 FrameDef.cpp 行66 CScrollFrame                  槽名=SCROLL
+  [13] 0x6f08e9e0 FrameDef.cpp 行69 CScrollBar                    槽名=SCROLLBAR
+  [14] 0x6f08ea70 FrameDef.cpp 行72 CRadioGroup                   槽名=RADIOGROUP
+  [15] 0x6f08eb00 FrameDef.cpp 行75 CListBoxItem                  槽名=LISTBOXITEM
+  [16] 0x6f08eb90 FrameDef.cpp 行78 CListBox                      槽名=LISTBOX
+  [17] 0x6f08ec20 FrameDef.cpp 行81 CStatusBar                    槽名=STATUSBAR
+  [18] 0x6f08ee70 .text 其他                                       槽名=HIGHLIGHT
+  [19] 0x6f08ede0 FrameDef.cpp 行93 CModelFrame                   槽名=MODEL
+  [20] 0x6f08ef00 FrameDef.cpp 行99 CDialog                       槽名=DIALOG
+  [21] 0x6f08ef90 FrameDef.cpp 行102 CMenu                        槽名=MENU
+  [22] 0x6f08f020 FrameDef.cpp 行105 CPopupMenu                   槽名=POPUPMENU
+  [23] 0x6f08f0b0 FrameDef.cpp 行108 CChatDisplay                 槽名=CHATDISPLAY
+  [24] 0x6f08f140 FrameDef.cpp 行111 CTextArea                    槽名=TEXTAREA
+  [25] 0x6f08f1d0 FrameDef.cpp 行114 CListButton                  槽名=LISTBUTTON
+  [26] 0x6f08f260 FrameDef.cpp 行117 CSimpleTop                   槽名=SIMPLETOP
+  [27] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLEFRAME
+  [28] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLEGRID
+  [29] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLEBUTTON
+  [30] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLECHECKBOX
+  [31] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLESTATUSBAR
+  [32] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLEMESSAGEFRAME
+  [33] 0x6f08f2f0 FrameDef.cpp 行121 CSimpleFrame                 槽名=SIMPLE 族运行时 id 33
+  [34] 0x6f08f370 FrameDef.cpp 行124 CSimpleGrid                  槽名=SIMPLE 族运行时 id 34
+  [35] 0x6f08f3f0 FrameDef.cpp 行127 CSimpleButton                槽名=SIMPLE 族运行时 id 35
+  [36] 0x6f08f470 FrameDef.cpp 行130 CSimpleCheckbox              槽名=SIMPLE 族运行时 id 36
+  [37] 0x6f08f4f0 FrameDef.cpp 行133 CSimpleStatusBar             槽名=SIMPLE 族运行时 id 37
+  [38] 0x00000000 NULL(无默认包装)                                    槽名=SIMPLE 族运行时 id 38
+assert [0]==0 且 [2]==0 且 [27..32]==0×6 且 [38]==0（四空洞）: PASS
+E-0052 25 包装中命中本表=25/25（其余在 0x6f0a/0x6f0b 单元或跳板后体）
+注: 槽位 16/17 值=行81 CStatusBar/行78 CListBox（与注册槽 16=LISTBOX/17=STATUSBAR 交叉——
+     与 E-0052 事实① 注册序<->源码行序 LISTBOX/STATUSBAR 倒挂同象；槽<->包装按表字节为准）
+
+## E. 单元串扫描
+阳性对照 CTextFrame.cpp       出现 1 次
+阳性对照 IFDFile.cpp          出现 1 次
+阳性对照 FrameDef.cpp         出现 1 次
+阳性对照 SetupFrame.cpp       出现 1 次
+阳性对照 GlueTextButton       出现 3 次
+阳性对照 GlueEditBox          出现 3 次
+探索串命中（EditBox|Highlight|TextButton|SimpleMessageFrame|ControlFrame 族）:
+  AVCEditBox                                                   ×1 @ 0x6fb7d386
+  ChatEditBox                                                  ×1 @ 0x6f98322c
+  AVCOsEditBox                                                 ×1 @ 0x6fb808ce
+  UseHighlight                                                 ×1 @ 0x6f959a80
+  HighlightText                                                ×1 @ 0x6f959b0c
+  HighlightType                                                ×1 @ 0x6f9594e8
+  HighlightZPos                                                ×1 @ 0x6f959538
+  oCEditBox.cpp                                                ×1 @ 0x6f95bdf7
+  AVCChatEditBox                                               ×1 @ 0x6fb8e5ee
+  HighlightColor                                               ×1 @ 0x6f9594d8
+  oItemHighlight                                               ×1 @ 0x6f97b173
+  AVCOsTextButton                                              ×1 @ 0x6fb80992
+  GamePortEditBox                                              ×1 @ 0x6f979574
+  TeamChatEditBox                                              ×1 @ 0x6f982b34
+  AddFriendEditBox                                             ×1 @ 0x6f980818
+  AVCHighlightFrame                                            ×1 @ 0x6fb7d0ea
+  NewProfileEditBox                                            ×1 @ 0x6f986120
+  PlayerNameEditBox                                            ×1 @ 0x6f98507c
+  VCTextButtonFrame                                            ×1 @ 0x6fb8df69
+  AVCGlueEditBoxWar3                                           ×1 @ 0x6fb8930e
+  AVCTextButtonFrame                                           ×1 @ 0x6fb7d3de
+  ChatDisplayEditBox                                           ×1 @ 0x6f959078
+  EditHighlightColor                                           ×1 @ 0x6f95932c
+  FontHighlightColor                                           ×1 @ 0x6f9593ac
+  HighlightAlphaFile                                           ×1 @ 0x6f9594f8
+  HighlightAlphaMode                                           ×1 @ 0x6f95950c
+  ChatroomChatEditBox                                          ×1 @ 0x6f983238
+  HighlightBorderSize                                          ×1 @ 0x6f959548
+  JoinGameNameEditBox                                          ×1 @ 0x6f9804c0
+  SaveGameFileEditBox                                          ×1 @ 0x6f990bb4
+  BattleNetChatEditBox                                         ×1 @ 0x6f97c0cc
+  EditHighlightInitial                                         ×1 @ 0x6f959314
+  oCHighlightFrame.cpp                                         ×1 @ 0x6f95aedf
+  AVCGlueTextButtonWar3                                        ×1 @ 0x6fb892c6
+  AVCSimpleMessageFrame                                        ×1 @ 0x6fb7d8ce
+  ControlFocusHighlight                                        ×1 @ 0x6f959190
+  CreateGameNameEditBox                                        ×1 @ 0x6f97ff9c
+  SaveReplayFileEditBox                                        ×1 @ 0x6f985a24
+  oCTextButtonFrame.cpp                                        ×1 @ 0x6f95c097
+  CheckBoxCheckHighlight                                       ×1 @ 0x6f9590dc
+  HighlightOutlineOffset                                       ×1 @ 0x6f959520
+  MenuTextHighlightColor                                       ×1 @ 0x6f9596d8
+  AVCBattleNetChatEditBox                                      ×1 @ 0x6fb8a1be
+  CampaignButtonHighlight                                      ×1 @ 0x6f979138
+  BattleNetTeamChatEditBox                                     ×1 @ 0x6f982b44
+  oCSimpleMessageFrame.cpp                                     ×1 @ 0x6f95cfa7
+  AVCSimpleMessageFrameLine                                    ×1 @ 0x6fb7d8a6
+  ClanManagementMOTDEditBox                                    ×1 @ 0x6f97f988
+  ControlMouseOverHighlight                                    ×1 @ 0x6f9591a8
+  SelectedSubgroupHighlight                                    ×1 @ 0x6f9921c0
+  CommandButtonActiveHighlight                                 ×1 @ 0x6f990144
+  QuestListItemFailedHighlight                                 ×1 @ 0x6f99381c
+  oHandlers\EditBoxHandlers.cpp                                ×1 @ 0x6f959e77
+  CheckBoxDisabledCheckHighlight                               ×1 @ 0x6f9590f4
+  QuestListItemSelectedHighlight                               ×1 @ 0x6f9937fc
+  LoadingPlayerSlotReadyHighlight                              ×1 @ 0x6f984f2c
+  QuestListItemCompletedHighlight                              ×1 @ 0x6f99383c
+  oHandlers\HighlightFrameHashNode.cpp                         ×1 @ 0x6f95a1cf
+  \buildserver\3\work-git\warcraft3-repository\engine\source\frame\CEditBox.h ×1 @ 0x6f95a352
+  \buildserver\3\work-git\warcraft3-repository\war3\source\Glue/CGlueEditBoxWar3.h ×1 @ 0x6f951ac2
+  \BuildServer\3\work-git\warcraft3-repository\War3\Source\Glue/CGlueEditBoxWar3.cpp ×1 @ 0x6f97821a
+  \buildserver\3\work-git\warcraft3-repository\engine\source\frame\CHighlightFrame.h ×1 @ 0x6f95a2fa
+  \buildserver\3\work-git\warcraft3-repository\war3\source\Glue/CGlueTextButtonWar3.h ×1 @ 0x6f9519ba
+  \BuildServer\3\work-git\warcraft3-repository\War3\Source\Glue/CGlueTextButtonWar3.cpp ×1 @ 0x6f9782ca
+  \buildserver\3\work-git\warcraft3-repository\engine\source\frame\CSimpleMessageFrame.h ×1 @ 0x6f95ceda

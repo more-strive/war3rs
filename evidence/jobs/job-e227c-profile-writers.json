@@ -1,0 +1,32 @@
+{
+ "_comment": "E-0227 Profile 面刀·C——持久化写侧深挖：FUN_6f189b20 callers 全集 13 站中的 12 个未证站（0x6f18ac70/ac90/acf0/ad60/ade0/ae50 读取族邻接带+0x6f18b250/b270/b2d0/b340/b3c0/b430）批量伪码定签名与替换标志实参+落盘线索；FUN_6f156cc0 第二宿主 FUN_6f7ae650 体；写触发面 FUN_6f20db00 callers（Campaigns.w3p 写侧 E-0160 锚）。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f18ac70",
+     "0x6f18ac90",
+     "0x6f18acf0",
+     "0x6f18ad60",
+     "0x6f18ade0",
+     "0x6f18ae50",
+     "0x6f18b250",
+     "0x6f18b270",
+     "0x6f18b2d0",
+     "0x6f18b340",
+     "0x6f18b3c0",
+     "0x6f18b430"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f7ae650" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f20db00" }
+  }
+ ]
+}

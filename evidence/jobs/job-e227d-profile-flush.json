@@ -1,0 +1,21 @@
+{
+ "_comment": "E-0227 Profile 面刀·D——持久化落盘侦察：.rdata 0x6f9649e0..0x6f964a60 串群直读（\"//\"@0x6f964a00、\"%s=\"@0x6f964a04 邻域找 \"[%s]\"/\"%s=%s\" 写侧格式串）；xrefs 0x6f964a04（%s= 引用站=序列化器候选）；search_strings \"[%s]\" 全库。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f9649e0", "length": 128 }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f964a04" }
+  },
+  {
+   "tool": "search_strings",
+   "args": { "pattern": "[%s]", "mode": "literal" }
+  },
+  {
+   "tool": "search_strings",
+   "args": { "pattern": "%s=%s", "mode": "literal" }
+  }
+ ]
+}

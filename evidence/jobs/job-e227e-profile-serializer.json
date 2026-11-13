@@ -1,0 +1,21 @@
+{
+ "_comment": "E-0227 Profile 面刀·E（真空洞补录，超 4-job 主预算如实入账）——落盘序列化器本体：resolve 0x6f18c28a（\"%s=\" 唯一引用站宿主）+ FUN_6f18c0b0（PROFILE 基构造所调同带函数）伪码+info+callers。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f18c28a" }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f18c0b0"] }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f18c0b0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f18c0b0" }
+  }
+ ]
+}

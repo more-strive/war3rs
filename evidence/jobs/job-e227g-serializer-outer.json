@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0227 Profile 面刀·G（真空洞补录③，最后一环不再下追）——序列化外层 FUN_6f18c4e0（FUN_6f18c280 唯一 caller，节循环 \"[%s]\\n\"+\"%s=\" 组装与落盘调用候选）伪码+info+callers：谁写盘/时机收口；callers 若再指中间层则沿留。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f18c4e0" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f18c4e0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f18c4e0" }
+  }
+ ]
+}

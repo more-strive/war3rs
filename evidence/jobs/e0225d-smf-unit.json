@@ -1,0 +1,21 @@
+{
+  "_comment": "E-0225 FDF 工厂机制面 job D——CSimpleMessageFrame.cpp 单元串 4 站点宿主（SIMPLEMESSAGEFRAME 运行时创建路径收尾，面④）（Game.dll e04d1716…7b09d0c3a 基准身份，共享热会话不切目标）",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "0x6f0c1e55"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "0x6f0c2e95"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "0x6f0c20cd"}
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {"procedure": "0x6f0c2ea2"}
+    }
+  ]
+}

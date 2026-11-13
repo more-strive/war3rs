@@ -1,0 +1,207 @@
+# E-0225 FDF 工厂机制面——自足摘要（工厂被调语义/IFD→包装桥接/+0x48 位掩码/无包装型/兜底表/数组2·3/bit==32）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（4 job 23 调用逐份钉 subject 同哈希；零桥探针双跑同 sha256；零 isError）
+桥 raw（本档事实全部可追溯；sha256）：
+  out-20261113052137-e0225a-bridge-fill-k4y9.json（job A，10 调用；2e7240c6bfee033f442c774d8bd4025812192e5532e53caf458ade30e3914125）
+  out-20261113052436-e0225b-ctors-wrappers-l9d4.json（job B，7 调用；7c040b89fefc7eaf47bbfbd3d1fda3af43c2defff39770b28b5c7f8f4c2a8a0f）
+  out-20261113052637-e0225c-array-consumer-svr4.json（job C，2 调用；44c34c4238f8e9e2d53141f81577b4d97a894e986a36517510407cd6ec666b4b）
+  out-20261113052747-e0225d-smf-unit-1l4a.json（job D，4 调用；c3fbf8529c33174280ccee86b2d9b1d29407753af7c10b47cb1fe3fd39814317）
+零桥探针：evidence/parsers/probe_e0225_factory_face.py v1.1 → parsers/e0225-factory-face.out
+  （sha256 5052428bceb444fc97161c4185de1135d55087183818acbb07fd836ecdc83ed0，双跑同哈希；断言全 PASS）
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实①（工厂被调语义）：33 注册表工厂零直调，唯一被调通道=主表
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- E8 rel32 全 .text 扫描（探针 D 节）：33 工厂（0x6f076820..0x6f0775a0，E-0015 主表）+默认工厂
+  0x6f073bc0 全部 **0 个直调调用点**；每工厂至少 1 处 dword 数据引用=主表 0x6f956ee8 本身（断言 PASS）。
+- 唯一被调形态=FUN_6f078a00 按槽 idx 读 PTR_FUN_6f956eec[idx*2] 间接调用（E-0173 事实③在档，
+  本档零直调计数补上「无第二通道」半边）。工厂体形态（E-0050 e50c raw 34/34 在库，本档引用不重证）：
+  Ordinal_401(尺寸,"IFDFile.cpp",行号) 分配 → 调构造体（字面实参=注册槽位 id，E-0052 事实③）。
+- 构造体被调形态（本档新证，job A/B 32 体全解）：工厂调用的"构造体"=FRAMEHASHNODE 家族链式构造
+  （vtable 逐级换装：BASEFRAMEHASHNODE→COMPLEXFRAMEHASHNODE→CONTROLFRAMEHASHNODE→…，
+  见事实③全表）；BASE 构造体 0x6f06f570 直调恰 5（BASE 工厂 0x6f0775ed/FRAME 构造 0x6f06f77d/
+  SIMPLEFRAME 构造 0x6f06fc1c/装载带 0x6f068b84+0x6f06a5a5）；E8 扫描另证 FRAME 构造 0x6f06f750
+  直调 8、SIMPLEFRAME 0x6f06fbf0 直调 5、CONTROL/BUTTON 共用构造 0x6f07fe00 直调 15（全部为
+  工厂或父构造链内调用，探针 D 节全表）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实②（IFD→包装桥接）：+0x100=按型默认包装槽；读方唯一=FUN_6f090750
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- 初始化：FRAME 构造体 FUN_6f06f750（job A）`in_ECX[0x40]=0` 即 **def+0x100 清零**（COMPLEXFRAMEHASHNODE
+  尺寸 0x104 恰含 +0x100；BASE 0x50 不含——位 0x2 门=「有 +0x100 字段」的存在性守卫，字节级自洽）。
+- 装入三通道：
+  a) GLUE 变体派发换装（E-0173 事实③：TEST AL,0x2 命中→[IFD+0x100]=派生 Glue 工厂）；
+  b) 惰性解析 FUN_6f090750 空槽路径：FUN_6f0516f0 取当前模板名 → FUN_6f090e30（job C 精确体）：
+     `FUN_6f092050(name)` 具名模板哈希查命中→*out=节点+0x1c、返节点+0x18；未中→
+     `return *(&DAT_6fb66230 + in_EDX*4)`——**DAT_6fb66230=按型默认包装表**（见事实④全 dump）；
+  c) BASE/CONTROL/SIMPLEMESSAGEFRAME 表槽为 0（见④）→经该型的 def 不走表默认。
+- 读方唯一：FUN_6f090750@job A 复核 `pcVar1=*(this+0x100)`（this=FUN_6f06aef0 名查返回的 FRAMEHASHNODE，
+  job A 体：Ordinal_590 哈希/this+0x1c 桶/this+0x24 掩码/Ordinal_508 复核→返节点本体）→空则惰性→
+  `(*builder)(param_2)` 建运行时对象 → FUN_6f095a50 装配走查器（按型分发表 0x6f95a4a0[+0x2c]，
+  E-0168/E-0188 在档）→FUN_6f091430→槽55(+0xdc) FDF 初始化，失败槽54(+0xd8)(1) 卸载。
+- FUN_6f090750 callers 恰四（job A）：0x6f0909c0（SetScreen 就绪门，E-0059）、**FUN_6f094510**
+  （装配表[21]=MENU 装配函数，job C 体：先调 FUN_6f092a90=表[1] FRAME 装配打底，再对 def+0x12c/
+  +0x130 两次 `FUN_6f090750(0,0,param_2,param_3)` 实例化子件——**+0x12c 通道的装配消费实证**）、
+  FUN_6f0957b0（批量走查器：沿 +0x44 子链逐个 `def+0x48&2` 门→FUN_6f090750，job C callers=
+  0x6f092a90 即 FRAME 装配函数）、FUN_6f095cb0（同带走查器）。
+- 链路全景：FDF 装载期工厂建 def 树（+0x100 空）→ 屏显/装配期 FUN_6f090750 读 +0x100（或惰性按型
+  取包装）→包装建运行时对象→按型装配函数递归（0x6f95a4a0[+0x2c]）→子件再经 FUN_6f090750。
+  【运行时 +0x2c id 空间未决，见未决③】
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实③（+0x48 位掩码初始化）：构造链逐级 OR own 槽位位；33 型全表
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- 规则（job A/B 32 构造体全解）：每构造体先调父构造体（同一 param_1=注册槽位 id 透传），再
+  `def+0x48(=in_ECX[0x12]) |= 1<<own槽位`；BASE 构造体 0x6f06f570 存 `+0x2c=in_ECX[0xb]=param_1`
+  （注册槽位 id）且 `|=1`。E-0027 相容检查 `(目标+0x48)&(1<<((目标+0x2c)&0x1f))` 两字段同源闭合。
+- 33 型全表（槽|型|构造体|链|+0x48 掩码）：
+  0  BASE               0x6f06f570 [B]                          0x00000001
+  1  FRAME              0x6f06f750 [B]                          0x00000003
+  2  CONTROL            0x6f07fe00 [SP,F,B]                     0x00000017
+  3  BUTTON             0x6f07fe00 [SP,F,B]（共用，无 own 位）  0x00000017
+  4  SPRITE             0x6f080e50 [F,B]                        0x00000013
+  5  MESSAGE            0x6f081200 [F,B]                        0x00000023
+  6  TEXT               0x6f081530 [CO,SP,F,B]                  0x00000057
+  7  BACKDROP           0x6f082490 [MO,F,B]                     0x00000083
+  8  TEXTBUTTON         0x6f083ed0 [CO,SP,F,B] |=8|0x100        0x0000011F
+  9  CHECKBOX           0x6f084340 [CO,SP,F,B]                  0x00000217
+  10 EDITBOX            0x6f0848f0 [CO,SP,F,B]                  0x00000417
+  11 SLIDER             0x6f085530 [CO,SP,F,B]                  0x00000817
+  12 SCROLL             0x6f085e10 [F,B]                        0x00001003
+  13 SCROLLBAR          0x6f086110 [SL,CO,SP,F,B]               0x00002817
+  14 RADIOGROUP         0x6f086930 [CO,SP,F,B]                  0x00004017
+  15 LISTBOXITEM        0x6f087ee0 [TE,CO,SP,F,B]               0x00008057
+  16 LISTBOX            0x6f088380 [CO,SP,F,B]                  0x00010017
+  17 STATUSBAR          0x6f089ff0 [SP,F,B]                     0x00020013
+  18 HIGHLIGHT          0x6f08a540 [F,B]                        0x00040003
+  19 MODEL              0x6f08af40 [F,B]                        0x00080003
+  20 DIALOG             0x6f08b1a0 [F,B]                        0x00100003
+  21 MENU               0x6f08b7d0 [CO,SP,F,B]                  0x00200017
+  22 POPUPMENU          0x6f08c150 [CO,SP,F,B]                  0x00400017
+  23 CHATDISPLAY        0x6f08c810 [CO,SP,F,B]                  0x00800017
+  24 TEXTAREA           0x6f08ce40 [CO,SP,F,B]                  0x01000017
+  25 LISTBUTTON         0x6f08d420 [CO,SP,F,B]                  0x02000017
+  26 SIMPLETOP          0x6f08d5a0 [F,B]                        0x04000003
+  27 SIMPLEFRAME        0x6f06fbf0 [B]（根=BASE，非 FRAME！）   0x80000001
+  28 SIMPLEGRID         0x6f08d630 [SF,B]                       0x90000001
+  29 SIMPLEBUTTON       0x6f08d7e0 [SF,B]                       0xA0000001
+  30 SIMPLECHECKBOX     0x6f08ddb0 [SB,SF,B]                    0xE0000001
+  31 SIMPLESTATUSBAR    0x6f08df70 [SF,B]                       0x18000001
+  32 SIMPLEMESSAGEFRAME 0x6f08e0d0 [SF,B]（无 own 位——见⑦）    0x8000001
+  （链记号：B=BASE F=FRAME CO=CONTROL SP=SPRITE MO=MODEL TE=TEXT SL=SLIDER SF=SIMPLEFRAME SB=SIMPLEBUTTON）
+- 结构性发现：SIMPLE 族根在 BASE 不经 FRAME（位 1 恒缺）；BACKDROP 派自 MODEL；SCROLLBAR 派自
+  SLIDER；LISTBOXITEM 派自 TEXT；TEXTBUTTON 额外置 BUTTON 位(8)。
+- E-0173 未决①（位 0x2/0x8000000 逐型取值表）就此全表闭合：位 0x2=FRAME 谱系（含 +0x100 字段的
+  型），位 0x8000000=SIMPLE 谱系（+0x12c 通道型，装配消费实证见②）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实④（无包装型运行时创建）：DAT_6fb66230=按型默认包装表；真无包装=BASE/CONTROL/SIMPLEMESSAGEFRAME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- DAT_6fb66230 39 槽全景（探针 B 节，v1.1 全 dump）：[0]=0、[1]=0x6f0a1760、[2]=0、[3..26]=24 值、
+  [27..32]=0×6、[33..37]=5 值、[38]=0。逐槽标注（E-0052 包装映射嵌入互证 21/25 直接命中）：
+  - [1] FRAME→0x6f0a1760=Ordinal_401(0x168,"CFrame.cpp",0xe2)→ctor FUN_6f0a0b80（job B）
+  - [6] TEXT→0x6f08edd0=纯跳板→FUN_6f0a9560（CTextFrame.cpp，E-0168 合；E-0052「行90 缺口」实有体）
+  - [8] TEXTBUTTON→0x6f08e790=纯跳板→FUN_6f0b2230=Ordinal_401(0x1f8,"CTextButtonFrame.cpp",0x6c)
+    →ctor FUN_6f0b2010（job B/C）
+  - [10] EDITBOX→0x6f08e830=Ordinal_401(0x274,"…\engine\source\frame\CEditBox.h",0xa8)→ctor
+    FUN_6f0ae290（job B；单元串 CEditBox.cpp 另 22 站点）
+  - [18] HIGHLIGHT→0x6f08ee70=Ordinal_401(0x2a4,"…\frame\CHighlightFrame.h",0x47)→ctor FUN_6f0a66a0
+  - [3..26] 其余=FrameDef.cpp 25 包装带 21 值直命中（E-0052 全表）+[6][8][10][18] 上列
+  - [33..37]=FrameDef.cpp 行 121..133 五值（CSimpleFrame..CSimpleStatusBar 包装 ctor：
+    FUN_6f0b8c00=CSimpleFrame::vftable 直锚、FUN_6f0bbfa0=CSimpleStatusBar 链上，job C）
+  - **真无默认包装=槽 0 BASE、槽 2 CONTROL、槽 38 SIMPLEMESSAGEFRAME**（[27..32] 空洞=注册槽
+    id 空间与运行时 id 空间的洞，非缺包装；见未决③）
+- E-0052 未决③「无包装 8 型」修正：TEXTBUTTON/EDITBOX/TEXT/HIGHLIGHT/FRAME 五型均有包装（上列），
+  余 BASE/CONTROL（谱系基型：无专属包装，def 仅作模板/父链，实例化走派生链）与 SIMPLEMESSAGEFRAME
+  （CSimpleMessageFrame.cpp 单元串@0x6f95cfa8 在档，4 站点 xrefs=FUN_6f0c1e10/FUN_6f0c2070/
+  FUN_6f0c2e80×2=单元方法体〔+0x12c 守卫形〕，非分配包装——运行时创建路径未闭合，未决④）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实⑤（兜底表填充方）：不存在静态填充方——空表+掩码 -1 常置短路
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- xrefs 0x6fbb9050 全库恰五址（job A）：0x6f002900/0x6f00290f（CRT 初始化桩）+0x6f9434f4/
+  0x6f943505（0x6f943xxx atexit 析构带）+0x6f8b2670（EH 副作用带）。零业务代码引用。
+- FUN_6f077a90 体（job A）：`*in_ECX=TSHashTable<FRAMETYPETAGS,HASHKEY_NONE>::vftable`（模板名
+  实锚——E-0075 事实②记该对象为 TAllocatorHashTable<FRAMETOKENHANDLERDESC,…,0x1AA> 属另读，
+  勘误候选归归属窗复核）；构造为空表：桶指针(+0x1c)=0、**掩码(+0x24)=0xffffffff**。
+- 读侧 FUN_6f0785b0 汇编（job A）：`MOV EAX,[0x6fbb9074]; CMP EAX,-1; JZ 跳过兜底`——掩码恒 -1
+  ⇒ **兜底分支静态永不命中**。E-0066 未决①「填充方（疑同族对象间接）」定案：无填充方（预留
+  API 面：FRAMETYPETAGS 命名暗示外部注册接口，原版静态零使用）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实⑥（数组2·3 消费方）：FUN_6f078700=重复属性守卫（数组3=可重复旗标/数组4=已出现位/数组2=死列）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- 指令级关键（job A 汇编）：伪码漏参——`0x6f078678: MOV ECX,[EBP+0x14]; PUSH EDI(token);
+  CALL FUN_6f078700`：**第 4 参（FUN_6f07c2b0 的 0x101 dword 行栈副本：count+数组1..4）即
+  FUN_6f078700 的 this**。E-0085 事实③「栈副本消费方未证」就此闭合。
+- FUN_6f078700 体（job C）：
+    数组1（copy[1+i]）线性查 token→未中返 1（count 尽）；
+    命中 i：`if (copy[0xc1+i]!=0 && copy[0x81+i]==0) return 0;` → `copy[0xc1+i]=1;` 返 1。
+  副本下标：[0]=count [1..0x40]=token [0x41..0x80]=valC(数组2) [0x81..0xc0]=valB(数组3)
+  [0xc1..0x100]=零(数组4)。
+- 语义定案：**数组3（行+0x208，条目 valB@+0xc）=可重复旗标**（valB=0=块内仅首见，重复出现→
+  FUN_6f078700 返 0→FUN_6f07fa10 duplicate 错误面〔E-0085 fa10〕；valB=1=允许多次）；**数组4
+  （行+0x308，建表器恒写 0）=运行时已出现位图**；**数组2（行+0x108，valC）=无任何消费方且 170
+  条恒 0=死列**（如实登记）。E-0069 未决②「valB 疑块内语句位」修正=重复出现旗标（valB=1 的 19
+  条即允重复属性，如 SetPoint/Backdrop 类）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+事实⑦（bit==32 别名）：SIMPLEMESSAGEFRAME 无位可置→shl 截断别名位 0→全类型通用注册
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- 根源（job A+B 构造链）：+0x48 掩码 32 位；SIMPLESTATUSBAR(槽 31)已用最高位 1<<31，
+  SIMPLEMESSAGEFRAME(槽 32)构造体 0x6f08e0d0 **无 own 位可置**（链仅 BASE|SIMPLEFRAME=0x8000001）。
+- 注册侧（E-0066 建表器反汇编在档+本档掩码表）：静态表六条 bit==32（#164..#169：token
+  0x1a5 MessageFrameInsets/0x16b Font/0x1d9 TextLength/0x173 ShadowColor/0x174 ShadowOffset/
+  0x170 JustH，fnA=0x6f08e2f0/0x6f08e260/0x6f08e580/0x6f08e400/0x6f08e510/0x6f08e360）——作者
+  以目标型槽位 32 记 bit；建表器过滤 `test mask,1<<(bit&31)`，1<<(32&31)=1<<0 → 凡含位 0 的
+  帧型全命中，而全体构造链根=BASE 恒置位 0 ⇒ **六条=全类型通用属性条目**（SIMPLEMESSAGEFRAME
+  自身经同一别名命中）。E-0066 未决③定案：别名=机制性（shl 截断），非独立注册通道。
+- 连带修正（勘误候选，归归属窗复核）：E-0069 事实④/E-0073「bit 域缺 3/26=两守卫尾派发槽」读法
+  不成立——位 3 由 TEXTBUTTON 构造置（|=8）、位 26 由 SIMPLETOP 构造置（|=0x4000000），两位
+  均可达；缺 3/26 条目=语料/设计缺席，非不可注册。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+连带勘误候选（不改他档，归归属窗复核）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. E-0188 事实①「0x6f95a4a0 与 0x6f95a524 两表相接=33 项全量恰对合 33 型主表」：字节面（探针
+   C 节）[27..32]=0×6 空洞、六值在 0x6f95a4a0+0x84；xrefs 0x6f95a524 全库空（job A）→ 非独立
+   二表，属同一索引空间续段；且 27+6≠注册 33 型一一对应（[33..38] 对 SIMPLE 族运行时 id 空间，
+   [27..32] 恒空）。E-0168「27 项+六项表之谜=同一 33 型表分两段登记」同沿此修正。
+2. E-0052 摘要二「行号缺口 54/60/90/96 无分配体」：四行均有体——0x6f08e790(54 跳板)/0x6f08e830
+   (60 CEditBox.h)/0x6f08edd0(90 跳板→FUN_6f0a9560)/0x6f08ee70(96 CHighlightFrame.h)；E-0016
+   断言簇 93 体语料未含跳板/跨单元体所致。FrameDef.cpp 带内包装族实为 29 体（25+4 缺口行）；
+   按 DAT_6fb66230 表口径 33 注册型中 30 型有默认包装（带内 24 跳/直+CTextButtonFrame 跳板目标+
+   CTextFrame 跳板目标+CEditBox/CHighlightFrame 直+CFrame.cpp 槽[1]+SIMPLE 五型续段），真无=3
+   （BASE/CONTROL/SIMPLEMESSAGEFRAME）。「无包装 8 型」表述就此修正。
+3. E-0075 事实② 0x6fbb9052..0x6fbb9050 类型标注：vftable 实锚=TSHashTable<FRAMETYPETAGS,
+   HASHKEY_NONE>（非 TAllocatorHashTable<FRAMETOKENHANDLERDESC,HASHKEY_NONE,0x1AA>；后者疑为
+   0x6fbb9078 邻对象或 RTTI 误读）。
+4. E-0069 未决②「valB 疑块内语句位」→ 重复出现旗标（本档事实⑥）。
+5. E-0066 未决③/E-0069 事实④/E-0073「缺 3/26=守卫尾派发槽」→ 两位可达、缺项为设计缺席（本档⑦）。
+6. E-0085 事实③「栈副本（0x101 dword）消费方未证」→ FUN_6f078700（本档事实⑥指令级）。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+未决沿留
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+① 工厂层被调「语义」仅静态通道面：FUN_6f078a00 间接调用的寄存器实参形态（ECX=ESI 来源）沿
+  E-0173 未细；本档零直调已证通道唯一。
+② DAT_6fb66230[16]=行81 CStatusBar/[17]=行78 CListBox 与注册槽 16=LISTBOX/17=STATUSBAR 交叉：
+  与 E-0052 事实①「注册序↔源码行序倒挂（LISTBOX 392>STATUSBAR 389）」同象；表字节为准，
+  语义（是否原版有意交叉/源序登记）未证。
+③ 运行时对象 +0x2c 的 id 空间：装配表/包装表 [33..38] 续段超出注册槽 0..32；CSimpleFrame 构造
+  FUN_6f0b8c00（job C）体内无显式 33..38 写入（疑 FUN_6f0ba040(param_1) 或后续虚调写入）——
+  SIMPLE 族运行时 id=33..38 为表几何强推断，写入点未定位。
+④ SIMPLEMESSAGEFRAME 运行时创建路径：包装表槽 0、单元方法 4 站点非分配包装；未闭合。
+⑤ 兜底表 FRAMETYPETAGS 预留面的原版外部注册（若存在）不可静态证；本档仅证静态零填充。
+⑥ 数组2（valC）恒 0 死列：如后续证据出现非零使用再启。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+台账与验证
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- job×4 / 调用×23（10+7+2+4）/ isError×0；共享桥 driver 19136 热、目标未切、会话内无 open_binary。
+- raw×4（evidence/raw/ 原名+sha256 见档首）；零桥探针 v1.1 双跑同 sha256
+  5052428bceb444fc97161c4185de1135d55087183818acbb07fd836ecdc83ed0（assert 全 PASS：
+  身份/27+洞+6 分段/主表 33 行/TEXT 包装 42 锚/33 工厂零直调/表四空洞）。
+- 查库复用不重证：E-0173（派发/注册器/FUN_6f078a00）、E-0050/E-0052（工厂体/包装映射/构造目标）、
+  E-0059（FUN_6f090750/0909c0 链）、E-0094 事实⑤（FUN_6f090e30 首证）、E-0168/E-0188（装配表）、
+  E-0066/E-0069/E-0073（属性表/建表器/170 条）、E-0085（值语义/栈副本）、E-0013/E-0008c（屏构建器）。

@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0225 FDF 工厂机制面 job C——数组2·3 真消费方 FUN_6f078700 体（汇编证 [EBP+0x14]=0x101 行副本入参）+FUN_6f090e30 精确体+MENU 装配函数子实例化形态+CSimpleFrame/CSimpleStatusBar 包装构造（运行时 +0x2c 空间核验）+TEXTBUTTON 实包装 FUN_6f0b2230+批量实例化走查器 callers（Game.dll e04d1716…7b09d0c3a 基准身份，共享热会话不切目标）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {"addresses": ["0x6f078700", "0x6f090e30", "0x6f094510", "0x6f0b8c00", "0x6f0bbfa0", "0x6f0b2230"]}
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {"procedure": "0x6f0957b0"}
+    }
+  ]
+}

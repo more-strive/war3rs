@@ -1,0 +1,86 @@
+[PASS] Game.dll sha256 门
+[PASS] image_base=0x6F000000
+[PASS] raw 在库 a
+[PASS] raw sha256 a
+[PASS] raw 在库 b
+[PASS] raw sha256 b
+[PASS] raw 在库 c
+[PASS] raw sha256 c
+[PASS] raw 在库 d
+[PASS] raw sha256 d
+[PASS] raw 在库 e0176a
+[PASS] raw 在库 e0176c
+[PASS] raw 在库 e0176d
+[PASS] raw 在库 e216d
+[PASS] subject 钉 a#0
+[PASS] subject 钉 a#1
+[PASS] subject 钉 a#2
+[PASS] subject 钉 a#3
+[PASS] subject 钉 a#4
+[PASS] subject 钉 a#5
+[PASS] subject 钉 b#0
+[PASS] subject 钉 c#0
+[PASS] subject 钉 c#1
+[PASS] subject 钉 c#2
+[PASS] subject 钉 d#0
+[PASS] 桥调用总数=11（a6+b1+c3+d1）
+[PASS] 六主+四辅 abs32 全镜像命中=0（11/11 体）
+[PASS] 五连成员 abs32 命中=0（10/10 体）
+[PASS] E8/E9 rel32 族内恰四边、族外零边（与 e0176a xrefs 全等）
+[PASS] e0176a xrefs 6f7078b0 对合
+[PASS] e0176a xrefs 6f707b40 对合
+[PASS] e0176a xrefs 0x6f6eda30 空
+[PASS] e0176a xrefs 0x6f6edc20 空
+[PASS] e0176a xrefs 0x6f6edd30 空
+[PASS] e0176a xrefs 0x6f6fd850 空
+[PASS] 导出表恰 1 项=Ordinal_1->0x6F0297D0
+[PASS] 六主+四辅零导出
+[PASS] FUN_6f2bd430 abs32 唯一命中=CLoading 表槽55
+[PASS] CLoading COL=0x6FA81400 sig=0 adj=0
+[PASS] CLoading TD=0x6FB8A538 类名 .?AVCLoading@@
+[PASS] CLoading 表 57 槽（slot0=0x6f031fb0..slot56=0x6f0a2040）
+[PASS] CLoading 表 CFrame 族形状锚（槽9=渲染主槽/槽12=空覆写/槽54=卸载）
+[PASS] 0x6F1C5D87 站=BA 90 35 2B 6F（mov edx,FUN_6f2b3590）
+[PASS] FUN_6f2b3590 abs32 全镜像唯一命中=0x6F1C5D88
+[PASS] ④ CMP EDX,0xe / JA 0x6f05a45a / 跳表 0x6f05a460
+[PASS] ④ case 0xe handler：CALL 0x6f059890→TEST→JZ default→*out=1
+[PASS] ④ default=纯返（POP EBP; RET 0x8）
+[PASS] e0176c 伪码含 case 0xe（库内本就完整）
+[PASS] a 批五体全 ok
+[PASS] ② ec400 CreateDevice 形：this+0x580 vt+0x40 出参 &this+0x584
+[PASS] ② ec400 失败清零 this+0x584=0
+[PASS] ② ec400 CheckDeviceFormat 形 vt+0x28→this+0x744
+[PASS] ② ec400 wndproc 子类化（GetWindowLongA(-4)/SetWindowLongA 0x6f0ec940）
+[PASS] ② callers(6f0ec400)=唯一 6f0ec240
+[PASS] ⑤ 宿主 0x6F1C5D88∈FUN_6f1c5bb0
+[PASS] FUN_6f02fcf0=进度回调消费体（(*EDX)(0.01/0.1/0.3f) 三段）
+[PASS] b 批八体全 ok
+[PASS] ⑥ 启动五连三空体（6f056a60/6f058a50/6f05b2a0 纯返）
+[PASS] ⑥ 6f05e110=EvtSched.cpp@0x32e 拆除（EvtShutdown 线程名）
+[PASS] ⑥ 6f05a4a0=输入状态对清零（DAT_6fbb88f4/88f8）
+[PASS] ⑥ 6f05ae80=FUN_6f78a400 薄尾调
+[PASS] ⑥ 6f058a30=DAT_6fbb88e8 单例托管释放
+[PASS] ⑥ 6f056a10=ObserverRegistry 拆除
+[PASS] ⑥ FUN_6f057390 五连序（在库对合）
+[PASS] ⑥ FUN_6f057220 五连序（在库对合）
+[PASS] ⑥ 6f05e410=EvtSched.cpp@0x311 初始化（在库对合）
+[PASS] ⑤ 在库 2b3590/2bd430 体复核（e216d）
+[PASS] c 批三体全 ok
+[PASS] ⑤ 宿主 6f1c5bb0 直调进度浮点 0.01/0.1/0.25
+[PASS] ⑤ 宿主安装对：FUN_6f02fcf0(FUN_6f1c9460)
+[PASS] ⑤ 宿主含 war3map 装载站
+[PASS] ⑤ callers(6f1c5bb0)=0x6f2848d0
+[PASS] ⑤ FUN_6f1c9460=全局复位清扫体（100+ 直调）
+[PASS] ② ec4d0=ec4f0+ec7d0 组合
+[PASS] d 批三体全 ok
+[PASS] ② ec4f0 释放：wndproc 还原+Release(vt+8)+this+0x584=0
+[PASS] ② ec7d0=IDirect3D9 Release+FreeLibrary(d3d9)
+[PASS] ef590=8 灯重建（0x461c4000=10000.0f）
+[PASS] ③ ecb40=TestCooperativeLevel/Reset（vt+0xc/vt+0x40+设备NOTRESET 域）
+[PASS] ③ ecb40 SetWindowPos 0x40b
+[PASS] ③ ecc50=目标矩形 getter（+0x720..72c / 缓存 +0xa0/+0x9c）
+[PASS] ③ ecce0=客户区屏幕坐标 getter（MapWindowPoints）
+[PASS] ③ eda00=SetViewport（vt+0xbc+ftol×3+GL 对偶转发 6f0e71d0）
+
+# total=83 fails=0
+# summary written: D:\code\GameCode\war3rs\evidence\summaries\e0226-glyph-render-tail.txt (11970 B)

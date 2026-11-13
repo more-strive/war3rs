@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0227 Profile 面刀·F（真空洞补录②）——序列化器本体 FUN_6f18c280（0x6f18c28a=\"%s=\" 唯一引用站宿主，体 0x6f18c280..0x6f18c421 两块 412B）伪码+info+callers：谁写盘/格式/时机三问收口。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f18c280" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f18c280" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f18c280" }
+  }
+ ]
+}

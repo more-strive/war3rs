@@ -1,0 +1,39 @@
+E-0227 AUGATEWAY 516B（语料侧）：bnserver-WAR3.ini/realms.ini 四档覆盖顺序与语料锚（零桥）
+安装根: testdata\WarcraftIIIFrozenThrone
+结构本体（i32 zone@+0x00; char address[256]@+0x04; char enu[256]@+0x104 = 0x204=516B）
+  已由 E-0106 闭合（e0021.md 增补），本档仅登记语料侧，不重证。
+
+[源文件哈希]
+  War3Patch.mpq    sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f（装载链 key=8）
+  War3xLocal.mpq   sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e（装载链 key=3）
+  War3x.mpq        sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da（装载链 key=1）
+  war3.mpq         sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c（装载链 key=0）
+
+[bnserver-WAR3.ini 四档在档性与覆盖顺序]
+  生效链（E-0130，先 Patch 后 war3）: War3Patch.mpq -> War3xLocal.mpq -> War3x.mpq -> war3.mpq
+  装载链（E-0003，先 war3 后 Patch）: war3.mpq -> War3x.mpq -> War3xLocal.mpq -> War3Patch.mpq
+  War3Patch.mpq    无条目（hash 直查未命中）
+  War3xLocal.mpq   无条目（hash 直查未命中）
+  War3x.mpq        无条目（hash 直查未命中）
+  war3.mpq         在档: block#594 off=0x14235ac disk=209B real=357B flags=0x80030200（0x0100 整文件 explode 流位在；扇区数据标记 0x08 见下方解出，E-0021/E-0043 口径）
+  生效档（生效链首个命中）= war3.mpq
+
+[bnserver 内容解出与 AUGATEWAY 语料锚]
+  解出 357B sha256=912c34516f07a212be3ee93054c4f97eff604d3afa2373c4531af0109f8fcabe（源=war3.mpq）
+  节序: [server list version], [server gateways], [uswest.battle.net], [useast.battle.net], [asia.battle.net], [europe.battle.net]
+  [Server Gateways] 键: 1, 2, 3, 4
+  VER=1001（节=[server list version]；FUN_6f2f0560 门 1000<VER 命中=True）
+    键 1 → 节[uswest.battle.net]: ZONE=8 ENU=Lordaeron (U.S. West)
+    键 2 → 节[useast.battle.net]: ZONE=6 ENU=Azeroth (U.S. East)
+    键 3 → 节[asia.battle.net]: ZONE=-9 ENU=Kalimdor (Asia)
+    键 4 → 节[europe.battle.net]: ZONE=-1 ENU=Northrend (Europe)
+  网关四元组完整（ZONE+ENU 齐）= 4/4
+
+[realms.ini 在档性]
+  War3Patch.mpq   : 无条目（E-0021 war3.mpq 结论复核口径）
+  War3xLocal.mpq  : 无条目（E-0021 war3.mpq 结论复核口径）
+  War3x.mpq       : 无条目（E-0021 war3.mpq 结论复核口径）
+  war3.mpq        : 无条目（E-0021 war3.mpq 结论复核口径）
+  安装根文件系统 realms.ini: 不存在（本机语料缺席该外部档，如实登记）
+
+[结论适用范围] 静态语料在档性/内容锚/覆盖序；不含运行期装载行为。解析器: probe_e0042_uidref.Mpq（E-0006/7 链）+ 本档转录 explode_read（E-0025/E-0040 口径）+ 本档 parse_ini 最小视图。

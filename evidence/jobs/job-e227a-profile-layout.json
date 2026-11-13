@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0227 Profile 面刀·A——SECTION/KEYVALUE 全布局建侧四体（FUN_6f18a450 节哈希建/FUN_6f18a3b0 键哈希建——SECTION 大小与键表子对象偏移的建侧钉定；FUN_6f1888f0 intern 池串；FUN_6f187ad0 PROFILE 构造基段）+ 写侧侦察（FUN_6f189b20 callers 全集——param_3=1 替换档调用方=PROFILE 写侧 API 锚）+ FUN_6f1897b0（+0x1c 链走按序取值与键节点 +0x18 内联首值对合）。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f18a450",
+     "0x6f18a3b0",
+     "0x6f1888f0",
+     "0x6f187ad0",
+     "0x6f1897b0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f18a450" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f18a3b0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f189b20" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f1897f0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f18ae80" }
+  }
+ ]
+}

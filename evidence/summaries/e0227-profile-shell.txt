@@ -1,0 +1,137 @@
+E-0227 Profile 面+Shell 小件 自足摘要（消费窗用；全档=docs/evidence/e0227.md）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（桥 7 job 28 调用
+      isError=0 逐份钉）；Storm.dll f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（零桥）。
+
+═══ A. PROFILE/SECTION/KEYVALUE 全布局（E-0095 未决闭合）═══
+
+PROFILE 根对象 60B（FUN_6f18ae80，e0026-loadsrc.txt 逐句）：
+  +0x00 vftable(ProfileInternal::PROFILE)  +0x04=0
+  +0x08 哈希子对象（TAllocatorHashTable<SECTION,HASHKEY_CONSTSTRI,128>，基构造 FUN_6f187ad0）
+        子对象域：+0x00 vt / +0x04=0xc(LRU 偏移常量) / +0x08,+0x0c LRU 头环 / +0x10 计数器
+        / +0x14,+0x18=0 / +0x1c 桶数组(初0) / +0x20=0 / +0x24=0xffffffff mask 哨兵
+        ⇒ PROFILE 域：桶数组=+0x28、mask=+0x2c
+  +0x30=0  +0x34/+0x38 池缓冲 TLinkedList 头（FUN_6f1897f0 段②头插 this+0x34）
+
+键节点（SECTION 内 KEY 槽；FUN_6f189b20 逐句，e52c 在档）：
+  { +0x00 hash, +0x04 next~, +0x14 名, +0x18 首值串【内联——单值不分配 KEYVALUE】,
+    +0x1c KEYVALUE 链头【仅一键多值时非 0】 }
+KEYVALUE 池节点 0x20B（s___AUKEYVALUE_ProfileInternal___）：{ +4..+0x14 清零, +0x18 值, +0x1c next }
+  ——E-0055「KEYVALUE 链表尾插」精化：首值内联键节点 +0x18，第二个值起才分配 KEYVALUE。
+
+插入链 FUN_6f189b20(EDX=节, 键, 替换标志, 值token)：
+  FUN_6f18b590(节) miss→intern(名)+Ordinal_590(哈希)+FUN_6f18a450(hash)→节点{+0 hash,+0x14 名}
+  FUN_6f18b500(键) miss→FUN_6f18a3b0(hash)→键节点
+  替换标志=1：先沿键节点+0x18/键+0x1c 链清旧值（FUN_6f189030 释放串、FUN_6f188340/6f04d1f0 回收）
+  尾插：键节点+0x18==0 → 值直写 +0x18；否则新 KEYVALUE 尾插键节点…+0x1c 链（+0x1c=0 哨兵）
+
+建侧 FUN_6f18a450/6f18a3b0（156B 同形，e227a）：mask==-1→FUN_6f189d70/6f189d10 惰性分桶；
+  bucket=hash&mask；grow=FUN_6f18a870/6f18a7e0；vt[+4] 虚回调(桶数组+idx*0xc)桶内建节点；LRU 头插 this+0x08。
+查找 FUN_6f18b590/6f18b500（e52b 逐字同形）：`*p==hash ∧ (p[5]==名 ∨ _strnicmp(p[5],名,0x7fffffff)==0)`。
+按序号读 FUN_6f1897b0(名, n)（e227a）：FUN_6f1891f0(名) 两跳→键节点；n==0→键节点+0x18；
+  n>0→沿 +0x1c 走 n 步（判空，断链返 0）取 +0x18。【E-0026 勘误候选④：步 0=键节点自身】
+intern FUN_6f1888f0（e227a）：指针身份查（落池节点数据区即命中，计数 node[2]++）；miss 拷入
+  Profile.cpp:0x7b 池缓冲（FUN_6f1888a0，E-0055），不足新节点链入。
+Ordinal_590 哈希体（Storm 域）未证——沿留。
+
+═══ B. 无'='·无']'·无前导节处置（E-0095 三未决形态闭合）═══
+
+FUN_6f1897f0 六态逐句（e52a 在档全文）：
+  态0: 571(SET={CR,LF,NUL}) 跳过；508(p,"//",2)==0→态1；'['→态2；否则→态4 记键起点 local_8
+  态1/3: 行尾→态0          态2: 行尾→态0（LAB_6f189921）；']'→NUL 截断→态3
+  态4: 行尾→local_8=0→态0（清键起点！）；'='→local_c=p+1,NUL 截断→态5
+  态5: 行尾→NUL+FUN_6f18bde0(local_8 键, local_c 值)→态0；EOF 态5 补发末对
+FUN_6f18bde0 三重 NULL 门（e52b）：`EDX(节)!=0 ∧ 键!=0 ∧ 值!=0`——任一 NULL 整对静默丢弃。
+定案：无']'节头行=静默吞（不建节，后续对发往 EDX 旧节名）；无'='键行=静默丢（local_8 显式清 0）；
+  无前导节键值对=静默丢（NULL 门）；空值 `key=`=零 token（while(*p) 不进）——`a,,b` 中间空 token 合法。
+【勘误候选②③（E-0095 实现，归写码窗复核）：Unparsed 可观测≠原版静默丢弃；split_values("") 需零 token】
+
+═══ C. AUGATEWAY 语料侧 ═══
+
+结构本体引用 E-0106（i32 zone@+0x00; char address[256]@+0x04; char enu[256]@+0x104 = 0x204=516B）。
+语料（e0227-corpus-augateway.txt，零桥探针双跑同哈希 92c6688e…）：
+  bnserver-WAR3.ini 仅 war3.mpq 在档（block#594 off=0x14235ac 209B→357B explode；flags=0x80030200）
+  ——生效链（E-0130）与装载链（E-0003）均无覆盖竞争；解出 357B sha256=912c3451…f8fcabe
+  节序 [server list version]/[server gateways]/四地址节；VER=1001（节=[server list version]）
+  键 1..4→uswest/useast/asia/europe.battle.net；ZONE=8/6/-9/-1；ENU=四名（与 E-0025/E-0095 逐值对合）
+  realms.ini：四档 hash 直查全 miss+安装根不存在（本机语料缺席，如实登记）
+
+═══ D. PROFILE 持久化写侧 ═══
+
+内存写 API 全集（FUN_6f189b20 callers 13=12 API+FUN_6f18bde0，e227a/e227c）：
+  追加族 param_3=0：6f18ac70 裸串 / ac90 FUN_6f052fe0(1,-1) / acf0 "%d" / ad60 float@6f964a24
+                      / ade0 "%I64d"@6f964a18 / ae50 "true"/"false"
+  替换族 param_3=1：b250/b270/b2d0/b340/b3c0/b430 同型六站（先清旧值再插）
+  全部栈 256B sprintf→FUN_6f189b20。
+序列化（e227d/e227f/e227g）：
+  格式串群 .rdata："%s="@0x6f964a04（唯一引用站 0x6f18c28a）、"[%s]\n"@0x6f964a08、
+                   "\r\n"@0x6f9649fc（=分隔集同址）、"//"@0x6f964a00、"%I64d"、"%f"
+  FUN_6f18c280（0x6f18c280..0x6f18c421）节内键值序列化：多值 `"v1","v2"`（0x22 引号对+0x2c 逗号字节直写）；
+    append=FUN_6f18c430；输出缓冲 {+0 容量,+4 长度,+8 数据,+c 粒度}；扩容 FUN_6f07e480（2 的幂粒度）
+  FUN_6f18c4e0=全桶遍历器（桶数组链走，逐节点调 6f18c280）；唯一 caller=FUN_6f189740（顶层，体未开）
+  FUN_6f18c0b0=池缓冲节点拆除循环（非序列化器）
+  ⇒ 格式可落码：节头 [名]\n、键行 键=值、多值 "v1","v2"（值行行尾与落盘原语/时机沿留未决②）
+  邻接锚：FUN_6f20db00（Campaigns.w3p，E-0160）callers={0x6f209e60 唯一}（e227c 补证）。
+
+═══ E. 网关迭代上界（e0019-pseudo.txt 在档零桥精读）═══
+
+无硬编码上界：local_244 从 1 递增，Ordinal_578(buf,0x10,"%d",n)（16B 缓冲安全），循环条件仅
+  FUN_6f18afb0("%d"键)!=0——键缺失即正常终止（数据驱动）。
+进门：param_2≠0(realms) 跳过；=0(bnserver) 需 VER 存在 ∧ 1000<VER ∧ *in_ECX<VER。
+首键 "1" 缺失：零装载零释放静默返回。
+异常（地址空/ZONE 缺/ENU 缺/ENU 空）→ goto LAB_6f2f07d6 → 池 base≠0 时
+  Ordinal_403(base,".?AUGATEWAY@@",-2,0) 整池释放——丢弃全部，接收者不变。
+  【勘误候选①（E-0095）：非「返回已提取前缀」】
+正常尾：bnserver 写 *in_ECX=VER+FUN_6f2b6d90 选择恢复+in_ECX[1]=索引；池尾迁接收者+8（bnserver）
+  /+0x18（realms）、粒度+0x14（E-0106 对合）。
+
+═══ F. Storm.dll GMFA 12 站（E-0218 未决①闭合；零桥）═══
+
+IAT 槽=0x15041140（E-0218 清单第 13 项=槽本身，非调用站——勘误候选⑦）；.text 全扫 FF15/FF25：
+  12 个 FF 15 直接站、0 桩，与 E-0218 12/12 对合（探针 e0227-storm-gmfa.py，摘要 ca2674ae…双跑同）。
+  #1 0x150082eb(宿主 15008230) DBGHELP 符号族(StackWalk/SymInitialize…12 名串)
+  #2 0x15008be8(15008b90) 栈帧 '0x%08X: %s (%d : 0x%08X)'+'<unknown>' 兜底
+  #3 0x15008f55(15008ed0) 'Stack Trace (Using DBGHELP.DLL)'；GMFA 后 '\\' 截 basename→SymInitialize
+  #4 0x15009932(150098c0) 'Stack Trace (Manual)' 寄存器上下文/模块行
+  #5 0x1501bd80(1501bd40) '0x%08X (%s) at %04X:%08X' 异常日志模块名
+  #6 0x1501c82b(1501c6c0) 无串引用，0x804 栈帧大缓冲装配（未证沿留）
+  #7 0x1501f325=FUN_1501f2f0 gamedir 懒构建（E-0218 复核一致）
+  #8 0x1502248a=FUN_15022460 gamedir 临界段版（复核一致）
+  #9 0x15029833(150297b0) '%u/%u %02u:%02u:%02u.%03u'+日志 CS 0x150551fc（E-0180 事实③带）＝日志族
+  #10 0x1502fb04(1502fac0) 'delete'+懒门 0x150573cc（未证沿留）
+  #11 0x150312a8(15031250) 'SNet.cpp' SNet 组件路径
+  #12 0x15033925(15033870) 'SNet.cpp'/'Patches'/'Patch' 补丁路径构建（bnupdate 猜想部分成立）
+  【勘误候选⑥（E-0218 未决①）：非「互斥名」（零命中）；主体=崩溃报告/符号栈 5+日志 1+SNet/补丁 2】
+  指令级：多数站因共享解码器 SSE 缺口（0F 57/opcode 66，E-0180/E-0184 在档）停在字节上下文（摘要全录）。
+
+═══ G. FUN_6f156cc0 载体（E-0180 未决③闭合；e227b）═══
+
+FUN_6f1564f0=CreateFileA 包装(名@ECX,访问@EDX,共享,处置,标志；门 名≠0∧访问≠0∧处置−1<5)
+  6f156cc0 实参：访问 3(GENERIC_R|W) 共享 3 处置 3(OPEN_EXISTING) 标志 0x8000000(NO_BUFFERING)
+  第 5 实参 0x3f3f3f3f 未被体消费（Ghidra 多参/压栈残余，如实登记）
+FUN_6f156ca0=GetFileTime(ECX=h, EDX/p1/p2=三 FILETIME 出参)；FUN_6f156400=CloseHandle；
+  FUN_6f156530=DeleteFileA(空名走 Ordinal_465(0x57))
+⇒ FUN_6f156cc0=文件时间戳读取器【E-0180「疑文件映射」勘误候选⑤】：出参清零→CreateFileA 失败返 0
+  →GetFileTime→CloseHandle→返回 BOOL。
+callers={0x6f04a9d0（FileCache\*.pre 对账——E-0180 事实⑥时间戳来源闭合）；
+         0x6f7ae650（BattleNetChat 升级档管理：注册表 422 读 LastUpgradeFile→509 比较→不等删旧档
+           （FUN_6f156530）→425 写新名→计数器 this+0x33c++（回绕保护）&0x1fffffff→分配
+           FileRequestParamUpgrade（"BattleNetChat.cpp":0xb23）→FUN_6f156cc0 取新档时间戳→
+           FUN_6f7b9d50(0x80000002,…)}}
+
+═══ 勘误候选汇总（归归属窗复核）═══
+①E-0095 网关异常≠保前缀（原版整池释放） ②E-0095 畸形行≠Unparsed（原版静默丢）
+③E-0095 空值零 token ④E-0026 步 0=键节点+0x18 ⑤E-0180 未决③=GetTime 非映射
+⑥E-0218 未决①非互斥名 ⑦E-0218 13 站第 13 项=IAT 槽本身
+
+═══ 未决沿留 ═══
+①Ordinal_590 哈希体（Storm） ②序列化顶层 FUN_6f189740+落盘原语/时机 ③GMFA #6/#10 定性
+④GMFA 指令级 SSE 缺口 ⑤vt+4 回调节点大小与键+0x1c 清零指令级 ⑥FUN_6f7b9d50/6f052fe0
+⑦flags 0x0200 位语义 ⑧（注记）%d 负序号 12 字符+NUL<16 安全
+
+═══ 台账 ═══
+桥 7 job（主预算 4+补录 3）/28 调用/isError 0/subject 逐份钉 Game.dll e04d1716…7b09d0c3a
+raw：e227a uzs1(a60f9771…) e227b rluv(1e7fbc20…) e227c ud0v(ac4b9d6d…) e227d 9sym(21b55538…)
+     e227e p4jt(ca8003fd…) e227f 2m7n(e977631b…) e227g d10l(0ea66f71…)（evidence/raw/ 全名见 e0227.md）
+零桥复用：e52a/e52b/e52c/e19a raw + e0026-loadsrc.txt + e0019-pseudo.txt（在库不复制）
+探针：e0227-storm-gmfa.py(49799a91…)→e0227-storm-gmfa.txt(ca2674ae…×2)
+      e0227-corpus-augateway.py(036b11f0…)→e0227-corpus-augateway.txt(92c6688e…×2)
