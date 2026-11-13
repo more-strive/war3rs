@@ -12,8 +12,9 @@ use std::path::Path;
 
 use common::sha256;
 use war3::jass::{
-    return_type_code, AI_BAND, AI_BAND_SITES, AI_ONLY_NAMES, AI_STUB_FN, FN_REGISTER, MAIN_BAND,
-    MAIN_BAND_SITES, SAMPLE_NATIVES, TLS_INDEX_GLOBAL, TLS_SLOT_SESSION,
+    native, return_type_code, AI_BAND, AI_BAND_SITES, AI_ONLY_NAMES, AI_STUB_FN, BAND_SITES_TOTAL,
+    DUAL_NAMES, FN_REGISTER, MAIN_BAND, MAIN_BAND_SITES, NATIVE_NAMES, NATIVE_TABLE,
+    SAMPLE_NATIVES, TLS_INDEX_GLOBAL, TLS_SLOT_SESSION,
 };
 use war3::pe::PeImage;
 
@@ -41,11 +42,13 @@ fn load_image() -> (&'static [u8], PeImage<'static>) {
     (leaked, image)
 }
 
-/// 注册站记录：站 VA、fn、名（ba 前缀形态 `68 <sig>/ba <name>/b9 <fn>/e8`）。
+/// 注册站记录：站 VA、fn、名、签名（`68 <sig>/ba <name>/b9 <fn>/e8` 全形）。
+/// 签名为刀14 扩展（全表 sig 对合消费；空签名=空串）。
 struct Site {
     va: u32,
     fn_ptr: u32,
     name: String,
+    sig: String,
 }
 
 /// 全 .text 扫描注册站（`ba <name32> b9 <fn32> e8 <rel→注册器>` 序）。
@@ -58,6 +61,15 @@ fn scan_sites(image: &PeImage<'_>) -> Vec<Site> {
         let nr = image.va_to_rva(va)?;
         image.cstr(nr, 96).map(|s| s.to_string())
     };
+    let sig_of = |va: u32| -> String {
+        match image.va_to_rva(va) {
+            Some(nr) => image
+                .cstr(nr, 96)
+                .map(|s| s.to_string())
+                .unwrap_or_default(),
+            None => String::new(),
+        }
+    };
     let mut out = Vec::new();
     for i in 0..text.len().saturating_sub(15) {
         // 形态：ba <name32> b9 <fn32> e8 <rel32>（call 目标=FN_REGISTER）。
@@ -69,12 +81,23 @@ fn scan_sites(image: &PeImage<'_>) -> Vec<Site> {
             }
             let name_va = u32::from_le_bytes(text[i + 1..i + 5].try_into().unwrap());
             let fn_ptr = u32::from_le_bytes(text[i + 6..i + 10].try_into().unwrap());
+            // `68 <sig>` push 位=ba 位−5（注册块起点）；缺失/越界=空签名。
+            let sig_va = if i >= 5 && text[i - 5] == 0x68 {
+                u32::from_le_bytes(text[i - 4..i].try_into().unwrap())
+            } else {
+                0
+            };
             if let Some(name) = name_of(name_va) {
                 // 站口径=注册块起点（`68 <sig>` push 位=ba 位−5）——对齐档录域界/样本站。
                 out.push(Site {
                     va: site_va - 5,
                     fn_ptr,
                     name,
+                    sig: if sig_va != 0 {
+                        sig_of(sig_va)
+                    } else {
+                        String::new()
+                    },
                 });
             }
         }
@@ -186,4 +209,114 @@ fn return_type_codes() {
     for c in b"JKUX0(" {
         assert_eq!(return_type_code(*c), None, "{c} 应无映射");
     }
+}
+
+/// 刀14 全表对拍：嵌入表 1291 唯一名 ↔ 机械扫描 2458 站逐名/逐值/逐签名。
+#[test]
+fn native_table_full_agreement() {
+    let (_, image) = load_image();
+    let sites = scan_sites(&image);
+    let in_band = |(lo, hi): (u32, u32), s: &Site| s.va >= lo && s.va <= hi;
+    let main: Vec<&Site> = sites.iter().filter(|s| in_band(MAIN_BAND, s)).collect();
+    let ai: Vec<&Site> = sites.iter().filter(|s| in_band(AI_BAND, s)).collect();
+    assert_eq!(main.len(), MAIN_BAND_SITES, "主带站数（勘正口径）");
+    assert_eq!(ai.len(), AI_BAND_SITES, "AI 带站数（勘正口径）");
+    assert_eq!(main.len() + ai.len(), BAND_SITES_TOTAL);
+    // 表形：唯一名 1291=双注册 1167+仅 AI 124；名字序（binary_search 前提）。
+    assert_eq!(NATIVE_TABLE.len(), NATIVE_NAMES);
+    assert_eq!(
+        NATIVE_TABLE.iter().filter(|e| e.ai_only).count(),
+        AI_ONLY_NAMES,
+        "仅 AI 名数"
+    );
+    assert_eq!(
+        NATIVE_TABLE.iter().filter(|e| !e.ai_only).count(),
+        DUAL_NAMES
+    );
+    assert!(
+        NATIVE_TABLE.windows(2).all(|w| w[0].name < w[1].name),
+        "表应严格按名字序（且无重名）"
+    );
+    // 正向：表逐行 ↔ 扫描站（双注册 fn/sig 全等；仅 AI=空桩且不在主带）。
+    let main_by: HashMap<&str, &Site> = main.iter().map(|s| (s.name.as_str(), *s)).collect();
+    let ai_by: HashMap<&str, &Site> = ai.iter().map(|s| (s.name.as_str(), *s)).collect();
+    for e in &NATIVE_TABLE {
+        if e.ai_only {
+            assert!(
+                !main_by.contains_key(e.name),
+                "{} 应仅 AI（主带不得有名）",
+                e.name
+            );
+            let s = ai_by
+                .get(e.name)
+                .unwrap_or_else(|| panic!("{} AI 带缺站", e.name));
+            assert_eq!(s.fn_ptr, e.fn_va, "{} AI fn", e.name);
+            assert_eq!(s.fn_ptr, AI_STUB_FN, "{} 应为空桩", e.name);
+            assert_eq!(s.sig, e.sig, "{} AI sig", e.name);
+        } else {
+            let s = main_by
+                .get(e.name)
+                .unwrap_or_else(|| panic!("{} 主带缺站", e.name));
+            assert_eq!(s.fn_ptr, e.fn_va, "{} fn", e.name);
+            assert_eq!(s.sig, e.sig, "{} 主带 sig", e.name);
+            // 双注册签名主/AI 一致（转录时并集校验的测试侧复证）。
+            assert_eq!(ai_by[e.name].sig, e.sig, "{} 双注册 sig 一致", e.name);
+        }
+    }
+    // 反向：主带 1167 站每名都在表（全消费闭合）；AI 带名集=表全集。
+    assert_eq!(main_by.len(), DUAL_NAMES);
+    for name in main_by.keys() {
+        assert!(native(name).is_some(), "{name} 表缺名");
+    }
+    assert_eq!(ai_by.len(), NATIVE_NAMES, "AI 带唯一名=表全集");
+    // 查询原语：命中/未注册名。
+    assert!(native("Deg2Rad").is_some());
+    assert_eq!(native("__NoSuchNative__"), None);
+}
+
+/// 刀14 转录锚：摘要首尾行+勘正六名（fn 扫描导出值+sig 尾分号变体）+仅 AI
+/// 样本+ret_code 整合（变体 sig 同解析）。
+#[test]
+fn native_table_transcription_anchors() {
+    // 摘要 E1 首行（idx0 site 0x6f1e9a55）与末行（idx1160 site 0x6f1ef56d）。
+    let d = native("Deg2Rad").expect("Deg2Rad");
+    assert_eq!((d.fn_va, d.sig), (0x6f1d_f360, "(R)R"));
+    let p = native("Preloader").expect("Preloader");
+    assert_eq!((p.fn_va, p.sig), (0x6f1f_2190, "(S)V"));
+    // 勘正六名（摘要 E1/E2 缺漏；fn=本刀扫描导出；sig=单字母返回型+尾分号变体
+    // ——v3 探针 SIGRE 拒收的漏计机制实证，表存原串）。
+    for (name, fn_want, sig) in [
+        ("LoadBoolean", 0x6f1f_04d0, "(Hhashtable;II)B;"),
+        ("LoadInteger", 0x6f1f_0710, "(Hhashtable;II)I;"),
+        ("LoadReal", 0x6f1f_0890, "(Hhashtable;II)R;"),
+        ("LoadStr", 0x6f1f_0a50, "(Hhashtable;II)S;"),
+        ("GetTournamentFinishNowRule", 0x6f1e_5ae0, "()I;"),
+        ("GetTournamentFinishSoonTimeRemaining", 0x6f1e_5b10, "()R;"),
+    ] {
+        let e = native(name).unwrap_or_else(|| panic!("{name} 勘正名缺"));
+        assert_eq!(e.fn_va, fn_want, "{name} fn");
+        assert_eq!(e.sig, sig, "{name} sig");
+        assert!(!e.ai_only, "{name} 应双注册");
+    }
+    // 仅 AI 样本（E2 独有名族，fn 恒空桩）。
+    let a = native("AddAssault").expect("AddAssault");
+    assert!(a.ai_only);
+    assert_eq!(a.fn_va, AI_STUB_FN);
+    // ret_code 整合：常规 sig 与尾分号变体同解析（')' 后首字母）。
+    assert_eq!(native("Deg2Rad").unwrap().ret_code(), Some(5));
+    assert_eq!(native("CreateTrigger").unwrap().ret_code(), Some(7));
+    assert_eq!(native("LoadBoolean").unwrap().ret_code(), Some(8));
+    assert_eq!(
+        native("GetTournamentFinishNowRule").unwrap().ret_code(),
+        Some(4)
+    );
+    assert_eq!(native("PauseGame").unwrap().ret_code(), Some(0));
+    // 刀14 勘误复证：TriggerRegisterPlayerUnitEvent sig=全串（刀6 SAMPLE_NATIVES
+    // 原记 ""=转录笔误；摘要 L221/L1384+Rust 扫描实读一致）；返回型 Hevent;=码 7。
+    let te = native("TriggerRegisterPlayerUnitEvent").unwrap();
+    assert_eq!(
+        te.sig,
+        "(Htrigger;Hplayer;Hplayerunitevent;Hboolexpr;)Hevent;"
+    );
+    assert_eq!(te.ret_code(), Some(7));
 }
