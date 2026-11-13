@@ -39,6 +39,8 @@
 //! 对局内 UI 宿主 [`gameui`]（E-0165/E-0167/E-0177/E-0213 收拢刀：CGameUI 单例与
 //! ctor 身份/宿主域表/四件惰性域族/模态菜单栈机制/39 项名→工厂注册表/对局判据——
 //! 宿主对象面，镜头与暂停命令契约仍归 [`crate::camstate`]）。
+//! 游戏结束 [`gameover`]（E-0177/E-0196 消费：CGameOverMenu 11 槽/三 case 去向/
+//! 离场链与结算屏分叉/GRD 四绑定/文案变体/帧显隐极性）。
 //! 静态名串池 [`strpool`]（E-0008 未决⑤⑥ 收口刀：`0x6f97c168..0x6f97c3ea` 35 条
 //! 串池全表与边界——「截断字符串区」实为导出面产物，非二进制事实；相邻
 //! `0x6f950d98..0x6f950da8` 五枚浮点常量全映像零引用=死常量组负证）。
@@ -52,6 +54,7 @@ pub mod events;
 pub mod evtctx;
 pub mod evtchain;
 pub mod evtrt;
+pub mod gameover;
 pub mod gameui;
 pub mod gluemgr;
 pub mod hostface;
