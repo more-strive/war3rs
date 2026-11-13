@@ -137,3 +137,11 @@ required-features = ["render"]
 [[test]]
 name = "preview_pack_e0216"
 required-features = ["render", "fontraster"]
+[[test]]
+# HUD 首帧离屏渲染验收（P2 纵向·HUD 面，2026-11-14）：DotA 会话→ bind
+# → first_frame→解析重映射纹理 BLP→WARP 双路径渲染+双 run
+# 确定性+覆盖钉值（render_direct_e0216 同口径；语料/WARP 缺=skip-with-reason）。
+name = "game_hud_render_e0209"
+required-features = ["render"]
+
+

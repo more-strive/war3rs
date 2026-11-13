@@ -1,0 +1,255 @@
+//! HUD 首帧离屏渲染（E-0209×E-0193 增补×E-0183①×E-0216 消费·纯消费刀）。
+//!
+//! 链路：DotA 真档会话（LoadSession 放宽政策）→ `game_hud::HudRuntime::bind`
+//! → `first_frame`（ctor 直证双帧发射；CinematicPanel 14 quads；裸名纹理经
+//! war3skins.txt 解析域重映射为真实路径）→ 链首中读 BLP → mip0 解码
+//! （`assetflow::decode_blp_bytes`）→ WARP 离屏渲染
+//! （`FramePipeline::render_list_to_rgba8` 与 `GpuUiRenderer::render_list_to_view`
+//! 双路径，render_direct_e0216 先例）→ 像素读回。
+//!
+//! 验收（等价承诺）：
+//! 1. **双路径逐位恒等**：离屏参照 == 直绘读回（E-0216④/E-0135 口径）。
+//! 2. **双 run 确定性**：直绘两次读回逐位全等（WARP 确定性面）。
+//! 3. **非空覆盖**：alpha>0 像素数>0 且探针行输出 coverage/sha256（像素级
+//!    钉值待适配器在场窗口回填——本刀落码时 WARP 不可得，真路径未执行，
+//!    不伪造钉值；800×600=E-0005 缺省分辨率）。
+//! 4. 语料/WARP 不可得时显式 skip-with-reason（不静默绿）。
+
+mod common;
+
+use common::sha256;
+use std::path::Path;
+use war3::game_hud::{HudAssetContext, HudRuntime};
+use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
+use war3::render::pollster;
+use war3::render::wgpu;
+use war3::render::{upload_rgba8_mips, FramePipeline, GpuUiRenderer, MAX_QUADS_PER_BATCH};
+
+const INSTALL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const DOTA: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/DotA v6.83d.w3x"
+);
+
+// 像素级覆盖钉值**待回填**：本刀落码时本机 WARP 适配器不可得（SKIP_ENV
+// 口径同 render_direct_e0216），真路径未执行——不伪造钉值；适配器在场
+// 窗口跑真路径后从 HUD-FIRST-FRAME-RENDER 探针行取 coverage/sha256 回填
+// 精确断言（落码待验口径）。当前断言=确定性/恒等/非空三结构面。
+
+/// WARP 适配器（render_direct_e0216 同形；不可得=None→skip）。
+fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: None,
+        apply_limit_buckets: false,
+    })) {
+        Ok(adapter) => {
+            let info = adapter.get_info();
+            assert_eq!(
+                info.device_type,
+                wgpu::DeviceType::Cpu,
+                "无头验收要求软件适配器（ADR-0002 §3），枚举到 {info:?}"
+            );
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
+            Some((device, queue))
+        }
+        Err(e) => {
+            // SKIP_ENV 前缀=可 grep 标记（libtest 捕获输出绿跑不可见；验收须
+            // --nocapture/日志 grep 区分真跑与空转绿——383f4506 教训）。
+            eprintln!("SKIP_ENV: game_hud_render WARP 测试空转绿——适配器不可得（{e:?}）");
+            None
+        }
+    }
+}
+
+/// 目标纹理（RENDER_ATTACHMENT|COPY_SRC；render_direct_e0216 同形）。
+fn make_target(
+    device: &wgpu::Device,
+    format: wgpu::TextureFormat,
+    w: u32,
+    h: u32,
+) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("hud-first-frame-target"),
+        size: wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    })
+}
+
+/// 目标 read back（4B/像素行主序；去 256B 行填充）。
+fn read_target(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<u8> {
+    let w = tex.size().width;
+    let h = tex.size().height;
+    let bytes_per_row = w * 4;
+    let padded = bytes_per_row.next_multiple_of(256);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("hud-readback"),
+        size: (padded as u64) * h as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("hud-readback-enc"),
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: None,
+            },
+        },
+        wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(encoder.finish()));
+    let slice = readback.slice(..);
+    slice.map_async(wgpu::MapMode::Read, |_| {});
+    device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("poll");
+    let data = slice.get_mapped_range().expect("map");
+    let mut out = Vec::with_capacity((bytes_per_row * h) as usize);
+    for row in 0..h as usize {
+        let start = row * padded as usize;
+        out.extend_from_slice(&data[start..start + bytes_per_row as usize]);
+    }
+    drop(data);
+    readback.unmap();
+    out
+}
+
+const CLEAR: wgpu::Color = wgpu::Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 0.0,
+};
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+/// HUD 首帧离屏渲染：双路径恒等+双 run 确定性+覆盖钉值。
+#[test]
+fn hud_first_frame_offscreen_render() {
+    if !Path::new(DOTA).exists() {
+        eprintln!("SKIP_ENV 缺基准语料 DotA v6.83d.w3x：{DOTA}");
+        return;
+    }
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    // 会话+绑定+首帧（DotA 放宽政策：war3map.w3i 最小门）。
+    let session = match LoadSession::new(
+        Path::new(DOTA),
+        LoadPolicy {
+            base_files: &["war3map.w3i"],
+        },
+    )
+    .run()
+    {
+        StartOutcome::Started(s) => s,
+        other => panic!("DotA 会话链应 Started：{other:?}"),
+    };
+    let mut rt = HudRuntime::bind(&session, HudAssetContext::new(INSTALL)).expect("HUD 绑定");
+    let (list, stats) = rt.first_frame();
+    assert_eq!(stats.emission, vec!["ConsoleUI", "CinematicPanel"]);
+    assert_eq!(stats.quads, 14, "CinematicPanel 14 quads（语料钉值）");
+    assert!(
+        stats.missing_textures.is_empty(),
+        "缺失：{:?}",
+        stats.missing_textures
+    );
+    assert_eq!(stats.skins_resolved.len(), 4);
+    assert_eq!(list.textures.len(), 4, "解析重映射后 4 真实路径");
+    // 逐纹理链首中读取+解码上传。
+    let mut textures = Vec::new();
+    for path in &list.textures {
+        let raw = rt
+            .read_texture_bytes(path)
+            .unwrap_or_else(|e| panic!("读 {path} 失败：{e}"));
+        let surface = war3::assetflow::decode_blp_bytes(&raw, 0).expect("BLP mip0 解码");
+        let payload = war3::render::rgba8_payload(&surface.pixels, 0).expect("上传载荷");
+        textures.push(upload_rgba8_mips(
+            &device,
+            &queue,
+            surface.width,
+            surface.height,
+            &[(0, payload)],
+        ));
+    }
+    // 离屏参照。
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 800, 600)
+        .expect("offscreen");
+    // 直绘 ×2（双 run 确定性+恒等）。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let mut render_direct = || {
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 800, 600);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("hud-direct-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                &list,
+                &textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("direct");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    let a = render_direct();
+    let b = render_direct();
+    assert_eq!(a, b, "直绘双 run 逐位全等（WARP 确定性）");
+    assert_eq!(a, offscreen, "HUD 首帧双路径逐位全等（14 quads）");
+    // 非空覆盖（结构面）：14 quads 真纹理至少点亮像素；精确钉值待回填。
+    let coverage = a.chunks(4).filter(|px| px[3] > 0).count();
+    assert!(coverage > 0, "首帧应有点亮像素（14 quads×4 纹理）");
+    println!(
+        "HUD-FIRST-FRAME-RENDER coverage={} sha256={}",
+        coverage,
+        hex(&sha256(&a))
+    );
+}

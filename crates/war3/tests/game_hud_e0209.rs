@@ -233,6 +233,14 @@ fn first_frame_structural() {
         ],
         "裸名→[Default] 节值（生效档语料钉值）"
     );
+    // 解析重映射后：DrawList 纹理表=真实资产路径（渲染层直用），stats 同源。
+    let resolved_paths: Vec<String> = stats
+        .skins_resolved
+        .iter()
+        .map(|(_, v)| v.clone())
+        .collect();
+    assert_eq!(list.textures, resolved_paths);
+    assert_eq!(stats.textures, list.textures);
     // 可重复调用（纯走查）：二次调用逐位同值。
     let (list2, stats2) = rt.first_frame();
     assert_eq!(list, list2);

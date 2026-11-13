@@ -307,7 +307,8 @@ pub struct FirstFrameStats {
     pub arena_frames: usize,
     /// 实际发射的 quad 数。
     pub quads: usize,
-    /// DrawList 纹理表（去重资产路径）。
+    /// DrawList 纹理表（去重资产路径；裸名已重映射为解析路径——见
+    /// [`FirstFrameStats::skins_resolved`]）。
     pub textures: Vec<String>,
     /// DrawList 纹理在覆盖序四档直查且经裸名解析域仍未命中者（缺失资源
     /// 面之二；裸名已解析者在 [`Self::skins_resolved`]）。
@@ -657,6 +658,17 @@ impl HudRuntime {
         &self.report
     }
 
+    /// 读纹理字节（链首中=覆盖序；渲染消费面——解析重映射后的真实路径
+    /// 即可直接读取）。
+    pub fn read_texture_bytes(&mut self, path: &str) -> std::io::Result<Vec<u8>> {
+        for (_source, arc) in self.archives.iter_mut() {
+            if let Ok(data) = arc.read_file(&self.crypt, path.as_bytes()) {
+                return Ok(data);
+            }
+        }
+        Err(std::io::Error::other(format!("链四档全不命中：{path}")))
+    }
+
     /// simple 族布局轨运行时（刀E 模型侧挂面；登记态/提交事件序可查）。
     pub fn slot3_layout(&self) -> &SimpleLayoutRuntime {
         &self.slot3_layout
@@ -750,6 +762,31 @@ impl HudRuntime {
             if !hit {
                 missing_textures.push(path.clone());
             }
+        }
+        // 解析命中重映射：DrawList 纹理表的裸名条目替换为解析路径（消费者
+        // 〔渲染层〕拿到即真实资产路径；quad.texture 下标随重建保持指向，
+        // 重映射后再去重——merge_draw_list 同形语义）。未解析条目原样保留
+        // （缺失面由 missing_textures 承载）。
+        if !skins_resolved.is_empty() {
+            let mut new_textures: Vec<String> = Vec::with_capacity(list.textures.len());
+            let mut index_map: Vec<u32> = Vec::with_capacity(list.textures.len());
+            for path in &list.textures {
+                let resolved = skins_resolved
+                    .iter()
+                    .find(|(k, _)| k == path)
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or_else(|| path.clone());
+                if let Some(pos) = new_textures.iter().position(|p| p == &resolved) {
+                    index_map.push(pos as u32);
+                } else {
+                    index_map.push(new_textures.len() as u32);
+                    new_textures.push(resolved);
+                }
+            }
+            for q in list.quads.iter_mut() {
+                q.texture = index_map[q.texture as usize];
+            }
+            list.textures = new_textures;
         }
         // 生效域计数：登记面（ctor 形状）与生效面（已提交=+0x54 置位）。
         let layout_registered = self
