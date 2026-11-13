@@ -69,8 +69,10 @@ fn real_main() -> i32 {
     }
 
     let load = |tag: &str, path: &str| -> Result<war3::harness::CaptureBundle, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("读取 {tag} 失败（{path}）：{e}"))?;
-        war3::harness::parse_bundle_json(&text).map_err(|e| format!("解析 {tag} 失败（{path}）：{e}"))
+        let text =
+            std::fs::read_to_string(path).map_err(|e| format!("读取 {tag} 失败（{path}）：{e}"))?;
+        war3::harness::parse_bundle_json(&text)
+            .map_err(|e| format!("解析 {tag} 失败（{path}）：{e}"))
     };
 
     let (b_path, a_path) = match (before, after) {

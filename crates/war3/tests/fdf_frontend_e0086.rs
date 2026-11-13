@@ -20,7 +20,9 @@ use common::sha256;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use war3::fdf::dfa::{classes, token_of_class, Dfa};
-use war3::fdf::frontend::{self, FrontendErrorKind, NON_GRAMMAR_CLASSES, SUSPECTED_PARSER_FILTER_TOKEN};
+use war3::fdf::frontend::{
+    self, FrontendErrorKind, NON_GRAMMAR_CLASSES, SUSPECTED_PARSER_FILTER_TOKEN,
+};
 use war3::fdf::lexer::{self, Token};
 use war3::fdf::{self, ElementKind, Entry, Stmt, Value};
 use war3::mpq::{crypt::CryptTable, Archive};
@@ -199,8 +201,8 @@ fn frontend_corpus_equivalence_and_e0010_anchors() {
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let text = std::str::from_utf8(&data).unwrap_or_else(|e| panic!("{name}: {e}"));
         let lexer_toks = lexer::tokenize(text).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        let lexed = frontend::lex(&dfa, &data)
-            .unwrap_or_else(|e| panic!("{name} 前端词法失败: {e:?}"));
+        let lexed =
+            frontend::lex(&dfa, &data).unwrap_or_else(|e| panic!("{name} 前端词法失败: {e:?}"));
         let doc = frontend::parse(&dfa, &data)
             .unwrap_or_else(|e| panic!("{name} 前端解析失败（验收硬锚 0 错）: {e:?}"));
         collect(&doc, &mut st);
@@ -330,7 +332,11 @@ fn frontend_class01_filter_face() {
         if data.starts_with(&[0xEF, 0xBB, 0xBF]) {
             bom_files += 1;
             assert_eq!(
-                lexed.dropped_by_class.get(&classes::BOM).copied().unwrap_or(0),
+                lexed
+                    .dropped_by_class
+                    .get(&classes::BOM)
+                    .copied()
+                    .unwrap_or(0),
                 1,
                 "{name}: BOM 文件应恰丢 1 个类 2 span"
             );

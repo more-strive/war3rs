@@ -10,8 +10,8 @@
 use std::path::Path;
 
 use war3::glue::builders::{
-    textframe_host_band_counts, TextFrameBand, BUILDERS, TEXTFRAME_CTOR,
-    TEXTFRAME_CREATE_WRAPPER, TEXTFRAME_HOSTS_38, TEXTFRAME_STATIONS_42,
+    textframe_host_band_counts, TextFrameBand, BUILDERS, TEXTFRAME_CREATE_WRAPPER, TEXTFRAME_CTOR,
+    TEXTFRAME_HOSTS_38, TEXTFRAME_STATIONS_42,
 };
 use war3::pe::PeImage;
 
@@ -101,7 +101,11 @@ fn sha256_hex(data: &[u8]) -> String {
         for i in 0..64 {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let t1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
             let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
             let maj = (a & b) ^ (a & c) ^ (b & c);
             let t2 = s0.wrapping_add(maj);
@@ -167,7 +171,9 @@ fn zero_bridge_all_42_stations_call_wrapper() {
         if let Some(rva) = pe.va_to_rva(s) {
             if let Some(off) = pe.rva_to_offset(rva) {
                 if bin[off as usize] == 0xE8 {
-                    let rel = i32::from_le_bytes(bin[off as usize + 1..off as usize + 5].try_into().unwrap());
+                    let rel = i32::from_le_bytes(
+                        bin[off as usize + 1..off as usize + 5].try_into().unwrap(),
+                    );
                     if s.wrapping_add(5).wrapping_add(rel as u32) == TEXTFRAME_CREATE_WRAPPER {
                         ok_direct += 1;
                         hit = true;
@@ -179,7 +185,9 @@ fn zero_bridge_all_42_stations_call_wrapper() {
             if let Some(rva) = pe.va_to_rva(s - 5) {
                 if let Some(off) = pe.rva_to_offset(rva) {
                     if bin[off as usize] == 0xE8 {
-                        let rel = i32::from_le_bytes(bin[off as usize + 1..off as usize + 5].try_into().unwrap());
+                        let rel = i32::from_le_bytes(
+                            bin[off as usize + 1..off as usize + 5].try_into().unwrap(),
+                        );
                         assert_eq!(
                             (s - 5).wrapping_add(5).wrapping_add(rel as u32),
                             TEXTFRAME_CREATE_WRAPPER,
@@ -232,7 +240,10 @@ fn title_and_mainmenu_attributions() {
         TEXTFRAME_STATIONS_42.contains(&0x6f2a_8d2f),
         "站 0x6f2a8d2f ∈ ctor 体域"
     );
-    assert!(no_cc_pad_between(&pe, &bin, 0x6f2a_8ca0, 0x6f2a_8d2f), "Title ctor 连续性");
+    assert!(
+        no_cc_pad_between(&pe, &bin, 0x6f2a_8ca0, 0x6f2a_8d2f),
+        "Title ctor 连续性"
+    );
     // 落名行一致。
     let title = TEXTFRAME_HOSTS_38
         .iter()

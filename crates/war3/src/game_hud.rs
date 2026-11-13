@@ -54,7 +54,7 @@
 
 use std::path::PathBuf;
 
-use crate::fdf::cframe::{DefNode, FrameArena, FrameId, def_node_from_tree};
+use crate::fdf::cframe::{def_node_from_tree, DefNode, FrameArena, FrameId};
 use crate::fdf::dfa::Dfa;
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::TreeCompiler;
@@ -63,7 +63,7 @@ use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
-use crate::render::frameui::{DrawList, walk_screen};
+use crate::render::frameui::{walk_screen, DrawList};
 
 /// MPQ 覆盖序（E-0130）：索引序=查找优先序（首个命中=生效档）。
 pub const MPQ_CHAIN: [&str; 4] = ["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"];

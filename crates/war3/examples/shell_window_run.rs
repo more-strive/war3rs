@@ -77,10 +77,7 @@ fn real_main() -> i32 {
 
     let mut prefs = war3::prefs::RuntimePreferences::new();
     let truth = war3::render::read_display_truth(&mut prefs);
-    let budget = war3::render::RunBudget {
-        max_frames,
-        max_ms,
-    };
+    let budget = war3::render::RunBudget { max_frames, max_ms };
     match war3::render::run_with_mode_budget(mode, &truth, budget) {
         Ok(s) => {
             let adapter = match &s.adapter {

@@ -111,7 +111,11 @@ fn real_main() -> i32 {
 
     if args.plan_only {
         let timeline = war3::harness::expand_timeline(&scenario);
-        println!("scenario={} end_ms={}", scenario.id, war3::harness::timeline_end_ms(&scenario));
+        println!(
+            "scenario={} end_ms={}",
+            scenario.id,
+            war3::harness::timeline_end_ms(&scenario)
+        );
         for ev in &timeline {
             println!("  t_ms={} {:?}", ev.t_ms, ev.payload);
         }
@@ -120,10 +124,9 @@ fn real_main() -> i32 {
 
     let out_dir = match &args.out_dir {
         Some(d) => std::path::PathBuf::from(d),
-        None => std::path::PathBuf::from(format!(
-            "evidence/harness/captures/{}-rebuild",
-            scenario.id
-        )),
+        None => {
+            std::path::PathBuf::from(format!("evidence/harness/captures/{}-rebuild", scenario.id))
+        }
     };
     let bundle_path = out_dir.join("bundle.json");
     if bundle_path.exists() {

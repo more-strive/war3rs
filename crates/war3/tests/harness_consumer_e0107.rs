@@ -69,7 +69,13 @@ fn consumer_self_diff_executes_on_real_capture() {
     let pr = diff_pcm(&b.pcm, &b.pcm, PcmDiffConfig::default());
     assert!(pr.pass, "{pr:?}");
     assert_eq!(pr.aligned_pairs.len(), 41);
-    let er = diff_events(&b.events, &b.events, &b.frames, &b.frames, EventDiffConfig::default());
+    let er = diff_events(
+        &b.events,
+        &b.events,
+        &b.frames,
+        &b.frames,
+        EventDiffConfig::default(),
+    );
     assert!(er.pass, "{er:?}");
     assert_eq!(er.mapped_pairs, 6, "全部事件映射到帧边界");
     assert_eq!(er.max_mapped_slip, Some(0), "自比对同帧边界");
@@ -95,7 +101,9 @@ fn consumer_diff_locates_perturbations() {
     let fr_c = diff_frames(
         &b.frames,
         &flipped,
-        FrameDiffConfig { collapse_runs: true },
+        FrameDiffConfig {
+            collapse_runs: true,
+        },
     );
     assert!(!fr_c.pass);
     assert_eq!(fr_c.first_mismatch_index, Some(7));
@@ -106,7 +114,13 @@ fn consumer_diff_locates_perturbations() {
     // 能力，不把缺段算成相等）。
     let pcm_shifted = &b.pcm[1..];
     for window in [0usize, 1] {
-        let r = diff_pcm(&b.pcm, pcm_shifted, PcmDiffConfig { window_segments: window });
+        let r = diff_pcm(
+            &b.pcm,
+            pcm_shifted,
+            PcmDiffConfig {
+                window_segments: window,
+            },
+        );
         assert!(!r.pass, "窗 {window} 下缺段不失等");
         assert_eq!(r.aligned_pairs.len(), 40, "窗 {window} 内其余 40 段对齐");
         assert_eq!(r.unmatched_a, vec![0]);
@@ -116,7 +130,13 @@ fn consumer_diff_locates_perturbations() {
     // 事件：把事件 0 平移 +300ms（跨越 ~220ms 帧距）→ 帧边界 slip ≥1。
     let mut evs = b.events.clone();
     evs[0].t_us += 300_000;
-    let slipped = diff_events(&b.events, &evs, &b.frames, &b.frames, EventDiffConfig::default());
+    let slipped = diff_events(
+        &b.events,
+        &evs,
+        &b.frames,
+        &b.frames,
+        EventDiffConfig::default(),
+    );
     assert!(!slipped.pass);
     assert!(
         slipped.max_mapped_slip.unwrap_or(0) >= 1,
@@ -137,8 +157,7 @@ fn consumer_diff_locates_perturbations() {
 #[test]
 fn consumer_planned_timeline_matches_captured_event_payloads() {
     let b = load_capture();
-    let scenario_text =
-        std::fs::read_to_string(SCENARIO_PATH).expect("场景语料在库（E-0107 ①）");
+    let scenario_text = std::fs::read_to_string(SCENARIO_PATH).expect("场景语料在库（E-0107 ①）");
     let scenario = parse_scenario_str(&scenario_text).expect("语料过严格解析");
     let planned = expand_timeline(&scenario);
 

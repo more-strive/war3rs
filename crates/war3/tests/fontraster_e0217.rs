@@ -32,9 +32,21 @@ const FRIZQT_SHA256: &str = "8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa156
 /// 像素锚（双跑同值后钉入）：(size, char, 位图 SHA-256)。
 /// FreeType 2.13.2（freetype-sys 0.20.1 源码编）/FT_LOAD_RENDER 默认旗标。
 const PIXEL_ANCHORS: [(u16, char, &str); 3] = [
-    (16, 'W', "0dae550123a54890587354753c40ad5711942c6431c2b47638ebb6844d514104"),
-    (16, '3', "578d4a1a5c67db4003a3682179bef0ed4d2d4059b3a3da0328861a6dd167924b"),
-    (24, 'a', "127563f825c52a6885f2c5629558835a22efb0a900c05bdc49b921b82e79a215"),
+    (
+        16,
+        'W',
+        "0dae550123a54890587354753c40ad5711942c6431c2b47638ebb6844d514104",
+    ),
+    (
+        16,
+        '3',
+        "578d4a1a5c67db4003a3682179bef0ed4d2d4059b3a3da0328861a6dd167924b",
+    ),
+    (
+        24,
+        'a',
+        "127563f825c52a6885f2c5629558835a22efb0a900c05bdc49b921b82e79a215",
+    ),
 ];
 
 fn hex(bytes: &[u8]) -> String {
@@ -126,7 +138,11 @@ fn glyph_render_and_cache_hit_stability() {
     }
     let space = cache.get_or_render(16, ' ').expect("空格渲染");
     assert!(space.advance > 0.0, "空格 advance 为正");
-    assert_eq!(space.bitmap.len(), 0, "空格无轮廓（FT 空白字形 rows/width=0）");
+    assert_eq!(
+        space.bitmap.len(),
+        0,
+        "空格无轮廓（FT 空白字形 rows/width=0）"
+    );
 
     // 命中路径：同键再取 advance 稳定、条目数不增、hits/misses 对账。
     let before = cache.len();
@@ -154,7 +170,10 @@ fn pixel_anchors_double_run() {
     for (size, ch, pinned) in PIXEL_ANCHORS {
         let e1 = run1.get_or_render(size, ch).expect("run1 渲染");
         let e2 = run2.get_or_render(size, ch).expect("run2 渲染");
-        assert_eq!(e1.bitmap, e2.bitmap, "双跑位图逐字节同值（size={size} char={ch:?}）");
+        assert_eq!(
+            e1.bitmap, e2.bitmap,
+            "双跑位图逐字节同值（size={size} char={ch:?}）"
+        );
         assert_eq!(e1.advance, e2.advance, "双跑 advance 同值");
         let h1 = hex(&sha256(&e1.bitmap));
         assert_eq!(
@@ -196,7 +215,10 @@ fn layout_line_alignment_and_break() {
     let right = cache
         .layout_line(text, 16, f32::INFINITY, Align::Right)
         .expect("右");
-    assert!((center.start_x - (-full.width * 0.5)).abs() < 1e-4, "中=宽×0.5 取负");
+    assert!(
+        (center.start_x - (-full.width * 0.5)).abs() < 1e-4,
+        "中=宽×0.5 取负"
+    );
     assert!((right.start_x - (-full.width)).abs() < 1e-4, "右=−宽");
     assert_eq!(center.quads, full.quads, "对齐不改 quad 序（仅行起点偏移）");
 

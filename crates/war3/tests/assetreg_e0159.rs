@@ -61,17 +61,16 @@ fn read_u32(image: &PeImage<'_>, va: u32) -> u32 {
     let rva = image
         .va_to_rva(va)
         .unwrap_or_else(|| panic!("VA {va:#x} 不在映射"));
-    image.read_u32(rva).unwrap_or_else(|| panic!("VA {va:#x} 读不出"))
+    image
+        .read_u32(rva)
+        .unwrap_or_else(|| panic!("VA {va:#x} 读不出"))
 }
 
 fn cstr(image: &PeImage<'_>, va: usize, max: usize) -> String {
     let rva = image
         .va_to_rva(va as u32)
         .unwrap_or_else(|| panic!("VA {va:#x} 不在映射"));
-    image
-        .cstr(rva, max)
-        .expect("串读不出")
-        .to_string()
+    image.cstr(rva, max).expect("串读不出").to_string()
 }
 
 /// 解析 e8 rel32 调用目标。
@@ -168,9 +167,7 @@ fn producer_body_anchors() {
     // 入队虚槽调用：mov eax,[ebx]; mov ecx,ebx; push -1; push edi; call [eax+0x15c]。
     assert_eq!(
         read_bytes(&image, p + 122, 13),
-        [
-            0x8b, 0x03, 0x8b, 0xcb, 0x6a, 0xff, 0x57, 0xff, 0x90, 0x5c, 0x01, 0x00, 0x00
-        ],
+        [0x8b, 0x03, 0x8b, 0xcb, 0x6a, 0xff, 0x57, 0xff, 0x90, 0x5c, 0x01, 0x00, 0x00],
         "入队虚槽 0x15c 调用组"
     );
     // this+0x210 dword 置 1 + ret 4。
@@ -201,7 +198,10 @@ fn path_lea_universe() {
         assert_eq!(b[0], 0x8d, "{va:#x} lea 操作码");
         assert_eq!(b[1], modrm, "{va:#x} ModRM");
         assert_eq!(&b[2..6], &assetreg::PATH_DISP32, "{va:#x} disp32 +0x10e");
-        assert!(rtti::is_code(&image, func), "{va:#x} 所在函数 {func:#x} 在 .text");
+        assert!(
+            rtti::is_code(&image, func),
+            "{va:#x} 所在函数 {func:#x} 在 .text"
+        );
     }
     // 位点归属：生产体两处 / case8 一处 / case2 两处。
     let producer_sites = assetreg::PATH_LEA_SITES
@@ -215,7 +215,11 @@ fn path_lea_universe() {
     assert_eq!(producer_sites, 2, "生产体两处");
     assert_eq!(case2_sites, 2, "case2 两处");
     let (_, _, case8_fn) = assetreg::PATH_LEA_SITES[2];
-    assert_eq!(case8_fn, cases::DISPATCH_CAMPAIGN, "case8 位点=FUN_6f2d1770");
+    assert_eq!(
+        case8_fn,
+        cases::DISPATCH_CAMPAIGN,
+        "case8 位点=FUN_6f2d1770"
+    );
     // mov 读/写形 disp32 双零命中（零桥扫描冻结值）。
     assert_eq!(assetreg::PATH_MOV_READ_SITES, 0, "读形零命中");
     assert_eq!(assetreg::PATH_MOV_WRITE_SITES, 0, "写形零命中");
@@ -245,7 +249,11 @@ fn peek_and_selector_anchors() {
         [0x8b, 0xb1, 0xf4, 0x01, 0x00, 0x00],
         "mov esi,[ecx+0x1F4]"
     );
-    assert_eq!(read_bytes(&image, peek + 57, 3), [0x8b, 0x76, 0x08], "mov esi,[esi+8]");
+    assert_eq!(
+        read_bytes(&image, peek + 57, 3),
+        [0x8b, 0x76, 0x08],
+        "mov esi,[esi+8]"
+    );
     assert_eq!(
         read_bytes(&image, peek + 67, 3),
         [0xff, 0x46, 0x04],
@@ -277,9 +285,7 @@ fn peek_and_selector_anchors() {
     );
     assert_eq!(
         read_bytes(&image, sel + 53, 14),
-        [
-            0x83, 0xe8, 0x00, 0x74, 0x10, 0x48, 0x74, 0x08, 0x48, 0x75, 0x0a, 0x8d, 0x70, 0x03
-        ],
+        [0x83, 0xe8, 0x00, 0x74, 0x10, 0x48, 0x74, 0x08, 0x48, 0x75, 0x0a, 0x8d, 0x70, 0x03],
         "三映射比较链"
     );
     assert_eq!(
@@ -326,18 +332,11 @@ fn queue_container_rtti_chain() {
     let chd = col.class_hierarchy_va;
     assert_eq!(read_u32(&image, chd + 8), 9, "numBases=9");
     let arr = read_u32(&image, chd + 0xc);
-    for (i, (want_td, want_name)) in assetreg::CCAMPAIGNLISTBOX_PRIMARY_BASES
-        .iter()
-        .enumerate()
-    {
+    for (i, (want_td, want_name)) in assetreg::CCAMPAIGNLISTBOX_PRIMARY_BASES.iter().enumerate() {
         let bcd = read_u32(&image, arr + 4 * i as u32);
         let td = read_u32(&image, bcd);
         assert_eq!(td, *want_td, "基类[{i}] TD");
-        assert_eq!(
-            read_u32(&image, bcd + 8),
-            0,
-            "基类[{i}] mdisp=0（主链）"
-        );
+        assert_eq!(read_u32(&image, bcd + 8), 0, "基类[{i}] mdisp=0（主链）");
         let name = cstr(&image, (td + 8) as usize, 64);
         assert_eq!(name, *want_name, "基类[{i}] 名");
     }
@@ -377,7 +376,11 @@ fn queue_container_rtti_chain() {
 
     // 真插入体：链节点标签=RTTI 名 + 两处分配调用 → Ordinal_401 桩。
     let tag = cstr(&image, assetreg::CLISTBOXWAR3NODE_TAG_STR_VA as usize, 48);
-    assert_eq!(tag, assetreg::CLISTBOXWAR3NODE_TAG, "CListBoxWar3Node 标签串");
+    assert_eq!(
+        tag,
+        assetreg::CLISTBOXWAR3NODE_TAG,
+        "CListBoxWar3Node 标签串"
+    );
     for (push_va, call_va) in assetreg::LINK_TAG_PUSH_SITES
         .iter()
         .zip(assetreg::LINK_ALLOC_CALL_SITES.iter())
@@ -406,11 +409,25 @@ fn queue_container_rtti_chain() {
     let ins_body = read_bytes(&image, assetreg::ENQUEUE_INSERT_VA, 420);
     let contains = |pat: &[u8]| ins_body.windows(pat.len()).any(|w| w == pat);
     assert!(
-        contains(&[0x8d, 0x97, assetreg::LIST_HEAD_FIELD as u8, 0x01, 0x00, 0x00]),
+        contains(&[
+            0x8d,
+            0x97,
+            assetreg::LIST_HEAD_FIELD as u8,
+            0x01,
+            0x00,
+            0x00
+        ]),
         "lea edx,[edi+0x1E8] 链头锚"
     );
     assert!(
-        contains(&[0x8b, 0x9f, assetreg::LIST_COUNT_FIELD as u8, 0x01, 0x00, 0x00]),
+        contains(&[
+            0x8b,
+            0x9f,
+            assetreg::LIST_COUNT_FIELD as u8,
+            0x01,
+            0x00,
+            0x00
+        ]),
         "mov ebx,[edi+0x1EC] 计数边界"
     );
     assert!(contains(&[0xff, 0x43, 0x04]), "载荷引用 ++（link+8 载荷）");
@@ -429,7 +446,10 @@ fn queue_container_rtti_chain() {
     let ncol = rtti::read_locator(&image, assetreg::CCAMPAIGNLISTBOXDATA_COL_VA).expect("节点 COL");
     assert_eq!(ncol.signature, 0);
     assert_eq!(ncol.offset, 0);
-    assert_eq!(ncol.type_descriptor.va, assetreg::CCAMPAIGNLISTBOXDATA_TD_VA);
+    assert_eq!(
+        ncol.type_descriptor.va,
+        assetreg::CCAMPAIGNLISTBOXDATA_TD_VA
+    );
     assert_eq!(ncol.type_descriptor.raw_name, ".?AVCCampaignListBoxData@@");
     assert_eq!(
         read_u32(&image, ncol.class_hierarchy_va + 8),
@@ -483,7 +503,11 @@ fn three_source_anchors() {
         ),
     ];
     for (va, seh, frame) in sources {
-        assert_eq!(read_bytes(&image, va, 3), [0x55, 0x8b, 0xec], "{va:#x} 序言");
+        assert_eq!(
+            read_bytes(&image, va, 3),
+            [0x55, 0x8b, 0xec],
+            "{va:#x} 序言"
+        );
         assert_eq!(
             read_bytes(&image, va + 5, 5),
             seh,
@@ -545,7 +569,10 @@ fn consumer_and_cross_anchors() {
     // 进度选择器 callers 全集：0x6f2ce650 = glue::cases::FN_CAMPAIGN_MISSION_LOAD
     // （E-0123 战役装载 case 同体——跨模块互证）。
     assert_eq!(assetreg::PROGRESS_TIER_CALLERS.len(), 4);
-    assert_eq!(assetreg::PROGRESS_TIER_CALLERS[0], cases::FN_CAMPAIGN_MISSION_LOAD);
+    assert_eq!(
+        assetreg::PROGRESS_TIER_CALLERS[0],
+        cases::FN_CAMPAIGN_MISSION_LOAD
+    );
     assert_eq!(cases::FN_CAMPAIGN_MISSION_LOAD, 0x6f2c_e650);
     // case8 位点=DISPATCH_CAMPAIGN、case2 位点=FN_REQUEST_EVENT_BODY（既有面）。
     assert_eq!(assetreg::PROGRESS_TIER_CALLERS[1], cases::DISPATCH_CAMPAIGN);
@@ -600,7 +627,10 @@ fn getoradd_pair_tables() {
     }
     for (i, (core, alloc)) in assetreg::CORE_BUCKET_ALLOCATORS.iter().enumerate() {
         assert_eq!(*core, cores[i], "分配器表核序一致");
-        assert!(rtti::is_code(&image, *alloc), "桶项分配器 {alloc:#x} 在 .text");
+        assert!(
+            rtti::is_code(&image, *alloc),
+            "桶项分配器 {alloc:#x} 在 .text"
+        );
     }
     // 首尾对与 E-0151「grow/find 助手」逐址一致（同物异名正名注记）。
     for (core, grow) in &assetreg::CORE_GROW_HELPERS {
@@ -760,8 +790,8 @@ const OPEN_KEY: [u8; 14] = [
 ];
 /// ".?AUCListBoxWar3Node@@\0"
 const WAR3NODE_TAG: [u8; 23] = [
-    0x2e, 0x3f, 0x41, 0x55, 0x43, 0x4c, 0x69, 0x73, 0x74, 0x42, 0x6f, 0x78, 0x57, 0x61, 0x72,
-    0x33, 0x4e, 0x6f, 0x64, 0x65, 0x40, 0x40, 0x00,
+    0x2e, 0x3f, 0x41, 0x55, 0x43, 0x4c, 0x69, 0x73, 0x74, 0x42, 0x6f, 0x78, 0x57, 0x61, 0x72, 0x33,
+    0x4e, 0x6f, 0x64, 0x65, 0x40, 0x40, 0x00,
 ];
 
 #[test]
@@ -775,15 +805,24 @@ fn sensitive_strings_const_bytes() {
         v.push(0);
         v
     }
-    assert_eq!(HEADER_KEY.as_slice(), tail(assetreg::CAMPAIGNLIST_NAME1_KEY));
+    assert_eq!(
+        HEADER_KEY.as_slice(),
+        tail(assetreg::CAMPAIGNLIST_NAME1_KEY)
+    );
     assert_eq!(NAME_KEY.as_slice(), tail(assetreg::CAMPAIGNLIST_NAME2_KEY));
     assert_eq!(
         CAMPAIGNLIST_SECTION.as_slice(),
         tail(assetreg::CAMPAIGNLIST_SECTION)
     );
-    assert_eq!(INTRO_KEY.as_slice(), tail(assetreg::CHAPTER_SECTION_KEYS[0]));
+    assert_eq!(
+        INTRO_KEY.as_slice(),
+        tail(assetreg::CHAPTER_SECTION_KEYS[0])
+    );
     assert_eq!(OPEN_KEY.as_slice(), tail(assetreg::CHAPTER_SECTION_KEYS[1]));
-    assert_eq!(WAR3NODE_TAG.as_slice(), tail(assetreg::CLISTBOXWAR3NODE_TAG));
+    assert_eq!(
+        WAR3NODE_TAG.as_slice(),
+        tail(assetreg::CLISTBOXWAR3NODE_TAG)
+    );
 
     // 名2键内联串活档直读（DAT_6f97bb24=内联串非指针）。
     assert_eq!(
@@ -793,7 +832,11 @@ fn sensitive_strings_const_bytes() {
     );
     // 标签串活档直读。
     assert_eq!(
-        read_bytes(&image, assetreg::CLISTBOXWAR3NODE_TAG_STR_VA, WAR3NODE_TAG.len()),
+        read_bytes(
+            &image,
+            assetreg::CLISTBOXWAR3NODE_TAG_STR_VA,
+            WAR3NODE_TAG.len()
+        ),
         WAR3NODE_TAG.as_slice(),
         "CListBoxWar3Node 标签串逐字节"
     );

@@ -12,10 +12,10 @@
 
 mod common;
 
+use war3::fdf::slot55;
 use war3::glue::cases::{
     self, CaseSource, Confidence, MainMenuSlot21Route, MAIN_MENU_CASES, OPTIONS_MENU_CASES,
 };
-use war3::fdf::slot55;
 use war3::glue::{builders, events};
 use war3::pe::PeImage;
 
@@ -1086,19 +1086,21 @@ fn e0194_ss_teardown_family_and_color_trigger() {
 
     // 四内层 VA 互异，字节数与档内登记一致。
     let bodies = [
-        (cases::SS_TEARDOWN_EMPTY_PRED, cases::SS_TEARDOWN_EMPTY_PRED_BYTES),
-        (cases::SS_TEARDOWN_SWITCHER, cases::SS_TEARDOWN_SWITCHER_BYTES),
+        (
+            cases::SS_TEARDOWN_EMPTY_PRED,
+            cases::SS_TEARDOWN_EMPTY_PRED_BYTES,
+        ),
+        (
+            cases::SS_TEARDOWN_SWITCHER,
+            cases::SS_TEARDOWN_SWITCHER_BYTES,
+        ),
         (
             cases::SS_TEARDOWN_PLAYER_CLEAN,
             cases::SS_TEARDOWN_PLAYER_CLEAN_BYTES,
         ),
         (cases::SS_TEARDOWN_MAIN, cases::SS_TEARDOWN_MAIN_BYTES),
     ];
-    assert_eq!(
-        bodies.map(|(_, b)| b),
-        [66, 188, 297, 964],
-        "四内层字节数"
-    );
+    assert_eq!(bodies.map(|(_, b)| b), [66, 188, 297, 964], "四内层字节数");
     for i in 0..bodies.len() {
         for j in (i + 1)..bodies.len() {
             assert_ne!(bodies[i].0, bodies[j].0, "内层体 {i} 与 {j} VA 重复");

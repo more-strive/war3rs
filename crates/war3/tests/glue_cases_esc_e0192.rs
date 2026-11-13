@@ -17,15 +17,14 @@ use war3::glue::cases::{
 };
 
 fn summary() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../evidence/summaries/e0167-escdlg.txt");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../evidence/summaries/e0167-escdlg.txt");
     std::fs::read_to_string(&path).expect("读 E-0167 总装摘要（git 管理档）")
 }
 
 fn raw_unescaped() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../evidence/raw/out-20261112061106-e192a-esc-cases-d5eg.json",
-    );
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../evidence/raw/out-20261112061106-e192a-esc-cases-d5eg.json");
     let raw = std::fs::read_to_string(&path).expect("读 E-0192 raw（git 管理档）");
     // JSON 转义归一：raw 内 result 的 text 与 normalized_result 存在多层转义
     // （JSON-in-JSON），做不动点迭代还原（伪码内换行/引号），供包含断言。
@@ -66,7 +65,9 @@ fn parse_case_lines(text: &str, marker: &str) -> Vec<(u32, u32)> {
 
 /// A2-3 字段行 `+0x18c  MainPanel  evt=0x0  inFDF=过` → (offset, 名, Option<evt>)。
 fn parse_fields(text: &str, header: &str) -> Vec<(u32, String, Option<u32>)> {
-    let start = text.find(header).unwrap_or_else(|| panic!("摘要缺 {header}"));
+    let start = text
+        .find(header)
+        .unwrap_or_else(|| panic!("摘要缺 {header}"));
     let rest = &text[start + header.len()..];
     let end = rest.find("-- ").unwrap_or(rest.len());
     rest[..end]
@@ -203,9 +204,18 @@ fn main_state_machine_matches_setter_body() {
     assert!(body.contains("+ 0x168"), "状态域字段");
     // 每态矩形对/面板偏移（setter case 支内字段偏移原样在体）。
     for (state, rx, ry, panel, _, _) in ESC_MAIN_STATES {
-        assert!(body.contains(&format!("case {state}:")), "态 {state} 分支缺失");
-        assert!(body.contains(&format!("+ 0x{rx:x}")), "态 {state} 矩形X +{rx:#x}");
-        assert!(body.contains(&format!("+ 0x{ry:x}")), "态 {state} 矩形Y +{ry:#x}");
+        assert!(
+            body.contains(&format!("case {state}:")),
+            "态 {state} 分支缺失"
+        );
+        assert!(
+            body.contains(&format!("+ 0x{rx:x}")),
+            "态 {state} 矩形X +{rx:#x}"
+        );
+        assert!(
+            body.contains(&format!("+ 0x{ry:x}")),
+            "态 {state} 矩形Y +{ry:#x}"
+        );
         if panel != 0 {
             assert!(
                 body.contains(&format!("+ 0x{panel:x}")),
@@ -302,7 +312,10 @@ fn esc_route_targets_match_summary_body() {
     assert!(body.contains("0x200"), "ESC 键 0x200");
     assert!(body.contains("0x309"), "ESC 第二键 0x309");
     for (state, target) in ESC_ROUTE_BY_STATE {
-        assert!(body.contains(&format!("iVar2 == {state}")), "分流态 {state}");
+        assert!(
+            body.contains(&format!("iVar2 == {state}")),
+            "分流态 {state}"
+        );
         assert!(
             body.contains(&format!("FUN_{target:x}()")),
             "分流支 {target:#x}"

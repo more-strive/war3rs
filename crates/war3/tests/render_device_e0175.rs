@@ -8,20 +8,17 @@
 mod common;
 
 use std::path::Path;
-use war3::devchain::{
-    self, gamma_convert, GAMMA_REAPPLY_SITES, GAMMA_SECOND_BODY,
-};
+use war3::devchain::{self, gamma_convert, GAMMA_REAPPLY_SITES, GAMMA_SECOND_BODY};
+use war3::pe::PeImage;
 use war3::render::device::d3d_shape::{CGxDeviceD3d, D3dEvent};
 use war3::render::device::gamma::{
     apply_gamma_model, device_active_reverse_query, gamma_thunk_apply, gray_ramp, perturbed_exp,
-    ramp_level, wm_setfocus_reapply_allowed, D3D_CAPS_GATE_SITE, D3D_DEV_LOAD_SITE,
-    D3D_SETGAMMARAMP_SITE, GAMMA_EPSILON, GAMMA_EPSILON_VA, GL_HDC_PUSH_SITE,
-    GL_SETGAMMARAMP_SITE, PERTURB_DIV_VA, RAND_CALL_SITE, RAND_IAT_VA, RAND_MAX_DIV_VA,
-    RAMP_BASE_DIV_VA, RAMP_SCALE_VA, SETTER_CALL_SITE, SLIDER_VALUE_FIELD_OFF, GammaRand,
-    GammaReapplySite,
+    ramp_level, wm_setfocus_reapply_allowed, GammaRand, GammaReapplySite, D3D_CAPS_GATE_SITE,
+    D3D_DEV_LOAD_SITE, D3D_SETGAMMARAMP_SITE, GAMMA_EPSILON, GAMMA_EPSILON_VA, GL_HDC_PUSH_SITE,
+    GL_SETGAMMARAMP_SITE, PERTURB_DIV_VA, RAMP_BASE_DIV_VA, RAMP_SCALE_VA, RAND_CALL_SITE,
+    RAND_IAT_VA, RAND_MAX_DIV_VA, SETTER_CALL_SITE, SLIDER_VALUE_FIELD_OFF,
 };
 use war3::render::device::{CGxDevice, CGxDeviceOpenGL, GlCall};
-use war3::pe::PeImage;
 
 const GAME_DLL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -41,7 +38,11 @@ fn load() -> Vec<u8> {
     let path = Path::new(GAME_DLL);
     assert!(path.exists(), "缺基准目标 Game.dll");
     let data = std::fs::read(path).expect("Game.dll 读取失败");
-    assert_eq!(hex(&common::sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&common::sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     data
 }
 
@@ -52,7 +53,9 @@ fn bytes_at<'a>(image: &'a PeImage<'a>, data: &'a [u8], va: u32, len: usize) -> 
 }
 
 fn f32_bits(image: &PeImage<'_>, data: &[u8], va: u32) -> f32 {
-    f32::from_bits(u32::from_le_bytes(bytes_at(image, data, va, 4).try_into().unwrap()))
+    f32::from_bits(u32::from_le_bytes(
+        bytes_at(image, data, va, 4).try_into().unwrap(),
+    ))
 }
 
 /// 确定性 rand 注入（恒值）。
@@ -64,7 +67,10 @@ fn const_rand(v: i32) -> GammaRand {
 #[test]
 fn perturbation_model_and_bounds() {
     assert_eq!(perturbed_exp(0.7, 0), 0.7);
-    assert_eq!(perturbed_exp(0.7, 32767), 0.7 + 32767.0f32 / 32767.0 / 1000.0);
+    assert_eq!(
+        perturbed_exp(0.7, 32767),
+        0.7 + 32767.0f32 / 32767.0 / 1000.0
+    );
     let delta = perturbed_exp(0.7, 20000) - 0.7;
     assert!((0.0..0.001).contains(&delta));
     // ramp 模型：两端精确；灰度三通道同值；exp>0 时单调非降。
@@ -171,8 +177,14 @@ fn active_reverse_query_and_setfocus_guards() {
 /// ⑤ 重应用四点：VA 对齐+重应用面语义（getter→槽7）+BlizPlay 强制 1.0。
 #[test]
 fn reapply_sites_and_faces() {
-    assert_eq!(GammaReapplySite::WndprocSetFocus.va(), GAMMA_REAPPLY_SITES[0]);
-    assert_eq!(GammaReapplySite::ModeSwitchSuccess.va(), GAMMA_REAPPLY_SITES[1]);
+    assert_eq!(
+        GammaReapplySite::WndprocSetFocus.va(),
+        GAMMA_REAPPLY_SITES[0]
+    );
+    assert_eq!(
+        GammaReapplySite::ModeSwitchSuccess.va(),
+        GAMMA_REAPPLY_SITES[1]
+    );
     assert_eq!(GammaReapplySite::EightLights.va(), GAMMA_REAPPLY_SITES[2]);
     assert_eq!(GammaReapplySite::BlizPlayTab.va(), GAMMA_REAPPLY_SITES[3]);
     assert_eq!(

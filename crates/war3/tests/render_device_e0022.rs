@@ -6,18 +6,16 @@
 //! 不从实现输出倒推。模型测试全绿为硬口径；无头面不涉 War3.exe。
 
 use war3::devchain::{
-    GL_AMBIENT_AND_DIFFUSE, GL_BLEND, GL_FRONT_AND_BACK, GL_POLYGON_OFFSET_FILL,
-    DIRTY_FLUSH_SITES,
+    DIRTY_FLUSH_SITES, GL_AMBIENT_AND_DIFFUSE, GL_BLEND, GL_FRONT_AND_BACK, GL_POLYGON_OFFSET_FILL,
 };
 use war3::render::device::gl::{CGxDeviceOpenGL, GlCall, SlotEvent};
 use war3::render::device::initial_state::{
     ambient_color_params, light_color_params, light_position, DeviceInitState, FlushSite,
     InitLightSource, PresentStates, BYTE_TO_F32, DEPTH_FUNC_STATE_OFF, DEPTH_FUNC_STATE_ON,
-    GL_BACK, GL_COLOR_MATERIAL, GL_CONSTANT_ATTENUATION, GL_CULL_FACE, GL_DEPTH_TEST,
-    GL_DIFFUSE, GL_FOG, GL_FOG_DENSITY, GL_FOG_END, GL_FOG_START, GL_FRONT,
-    GL_LIGHTING, GL_LIGHT0, GL_LIGHT_MODEL_AMBIENT, GL_LINEAR_ATTENUATION, GL_POSITION,
-    GL_S, GL_SCISSOR_TEST, GL_SPECULAR, GL_SPHERE_MAP, GL_SPOT_DIRECTION, GL_T,
-    GL_TEXTURE_GEN_MODE, GL_VERTEX_ARRAY,
+    GL_BACK, GL_COLOR_MATERIAL, GL_CONSTANT_ATTENUATION, GL_CULL_FACE, GL_DEPTH_TEST, GL_DIFFUSE,
+    GL_FOG, GL_FOG_DENSITY, GL_FOG_END, GL_FOG_START, GL_FRONT, GL_LIGHT0, GL_LIGHTING,
+    GL_LIGHT_MODEL_AMBIENT, GL_LINEAR_ATTENUATION, GL_POSITION, GL_S, GL_SCISSOR_TEST, GL_SPECULAR,
+    GL_SPHERE_MAP, GL_SPOT_DIRECTION, GL_T, GL_TEXTURE_GEN_MODE, GL_VERTEX_ARRAY,
 };
 
 /// 全零初始态（含全零灯源与全假呈现态）。
@@ -92,9 +90,12 @@ fn initial_state_sequence_structure() {
     dev.apply_initial_state(&state);
 
     // 环境光面（块 A 投影 [b502,b501,b500,b503]×1/255）。
-    assert_eq!(dev.log[0], GlCall::LightModelFv {
-        params: ambient_color_params(&[0x10, 0x20, 0x30, 0x40])
-    });
+    assert_eq!(
+        dev.log[0],
+        GlCall::LightModelFv {
+            params: ambient_color_params(&[0x10, 0x20, 0x30, 0x40])
+        }
+    );
     assert_eq!(
         ambient_color_params(&[0x10, 0x20, 0x30, 0x40]),
         [
@@ -108,39 +109,72 @@ fn initial_state_sequence_structure() {
     for i in 0..8 {
         let base = 1 + i * 7;
         let light_id = GL_LIGHT0 + i as u32;
-        assert_eq!(dev.log[base], GlCall::LightFv {
-            light: light_id,
-            pname: GL_SPOT_DIRECTION,
-            params: [0.0; 4]
-        });
-        assert_eq!(dev.log[base + 1], GlCall::LightFv {
-            light: light_id,
-            pname: GL_POSITION,
-            params: [-0.6, 0.0, -0.8, 0.0]
-        });
+        assert_eq!(
+            dev.log[base],
+            GlCall::LightFv {
+                light: light_id,
+                pname: GL_SPOT_DIRECTION,
+                params: [0.0; 4]
+            }
+        );
+        assert_eq!(
+            dev.log[base + 1],
+            GlCall::LightFv {
+                light: light_id,
+                pname: GL_POSITION,
+                params: [-0.6, 0.0, -0.8, 0.0]
+            }
+        );
         assert_eq!(dev.log[base + 2], GlCall::Disable(light_id));
-        assert_eq!(dev.log[base + 5], GlCall::LightF {
-            light: light_id,
-            pname: GL_CONSTANT_ATTENUATION,
-            value: 0.0
-        });
-        assert_eq!(dev.log[base + 6], GlCall::LightF {
-            light: light_id,
-            pname: GL_LINEAR_ATTENUATION,
-            value: 0.0
-        });
+        assert_eq!(
+            dev.log[base + 5],
+            GlCall::LightF {
+                light: light_id,
+                pname: GL_CONSTANT_ATTENUATION,
+                value: 0.0
+            }
+        );
+        assert_eq!(
+            dev.log[base + 6],
+            GlCall::LightF {
+                light: light_id,
+                pname: GL_LINEAR_ATTENUATION,
+                value: 0.0
+            }
+        );
         // 灯使能镜像域逐灯写 1（this+0x4c8+i，E-0022）。
         assert_eq!(dev.light_enable_4c8[i], 1);
     }
     // 雾段（57=1+8*7 起）：mode 查表（只记索引）/start/end/density/color。
     let fog = 1 + 8 * 7;
     assert_eq!(dev.log[fog], GlCall::FogModeTable { index: 2 });
-    assert_eq!(dev.log[fog + 1], GlCall::FogF { pname: GL_FOG_START, value: 0.0 });
-    assert_eq!(dev.log[fog + 2], GlCall::FogF { pname: GL_FOG_END, value: 0.0 });
-    assert_eq!(dev.log[fog + 3], GlCall::FogF { pname: GL_FOG_DENSITY, value: 0.0 });
-    assert_eq!(dev.log[fog + 4], GlCall::FogFv {
-        params: ambient_color_params(&[0x10, 0x20, 0x30, 0x40])
-    });
+    assert_eq!(
+        dev.log[fog + 1],
+        GlCall::FogF {
+            pname: GL_FOG_START,
+            value: 0.0
+        }
+    );
+    assert_eq!(
+        dev.log[fog + 2],
+        GlCall::FogF {
+            pname: GL_FOG_END,
+            value: 0.0
+        }
+    );
+    assert_eq!(
+        dev.log[fog + 3],
+        GlCall::FogF {
+            pname: GL_FOG_DENSITY,
+            value: 0.0
+        }
+    );
+    assert_eq!(
+        dev.log[fog + 4],
+        GlCall::FogFv {
+            params: ambient_color_params(&[0x10, 0x20, 0x30, 0x40])
+        }
+    );
     // 呈现态六连（全假态：disable/disable/0x207/mask false/disable/0x404）。
     let ps = fog + 5;
     assert_eq!(dev.log[ps], GlCall::Disable(GL_LIGHTING));
@@ -153,21 +187,30 @@ fn initial_state_sequence_structure() {
     let def = ps + 6;
     assert_eq!(dev.log[def], GlCall::Enable(GL_DEPTH_TEST));
     assert_eq!(dev.log[def + 1], GlCall::EnableClientState(GL_VERTEX_ARRAY));
-    assert_eq!(dev.log[def + 2], GlCall::TexGeni {
-        coord: GL_S,
-        pname: GL_TEXTURE_GEN_MODE,
-        param: GL_SPHERE_MAP
-    });
-    assert_eq!(dev.log[def + 3], GlCall::TexGeni {
-        coord: GL_T,
-        pname: GL_TEXTURE_GEN_MODE,
-        param: GL_SPHERE_MAP
-    });
+    assert_eq!(
+        dev.log[def + 2],
+        GlCall::TexGeni {
+            coord: GL_S,
+            pname: GL_TEXTURE_GEN_MODE,
+            param: GL_SPHERE_MAP
+        }
+    );
+    assert_eq!(
+        dev.log[def + 3],
+        GlCall::TexGeni {
+            coord: GL_T,
+            pname: GL_TEXTURE_GEN_MODE,
+            param: GL_SPHERE_MAP
+        }
+    );
     assert_eq!(dev.log[def + 4], GlCall::Enable(GL_COLOR_MATERIAL));
-    assert_eq!(dev.log[def + 5], GlCall::ColorMaterial {
-        face: GL_FRONT_AND_BACK,
-        mode: GL_AMBIENT_AND_DIFFUSE
-    });
+    assert_eq!(
+        dev.log[def + 5],
+        GlCall::ColorMaterial {
+            face: GL_FRONT_AND_BACK,
+            mode: GL_AMBIENT_AND_DIFFUSE
+        }
+    );
     assert_eq!(dev.log[def + 6], GlCall::Enable(GL_SCISSOR_TEST));
     assert_eq!(dev.log[def + 7], GlCall::Enable(GL_POLYGON_OFFSET_FILL));
     // flush 派发段（影子首刷必触发：A 全零→B=~0→LIFO 派发 4,3,2,1,0）。
@@ -195,7 +238,10 @@ fn initial_state_sequence_structure() {
         "idx4=Noop 无记录；LIFO 序 4,3,2,1,0 中 4 空转"
     );
     // 尾标记（FUN_6f0f0a90 嫌疑体，体未开）。
-    assert_eq!(dev.log[fl + 4], GlCall::SlotEvent(SlotEvent::InitialTailMarker));
+    assert_eq!(
+        dev.log[fl + 4],
+        GlCall::SlotEvent(SlotEvent::InitialTailMarker)
+    );
     assert_eq!(dev.log.len(), fl + 5);
     // 镜像域。
     assert_eq!(dev.field_520, 1);
@@ -256,21 +302,30 @@ fn light_color_and_enable_branches() {
     dev.apply_initial_state(&state);
     let base = 1 + 2 * 7;
     assert_eq!(dev.log[base + 2], GlCall::Enable(GL_LIGHT0 + 2));
-    assert_eq!(dev.log[base + 1], GlCall::LightFv {
-        light: GL_LIGHT0 + 2,
-        pname: GL_POSITION,
-        params: [2.0, 0.0, 0.0, 1.0]
-    });
-    assert_eq!(dev.log[base + 3], GlCall::LightFv {
-        light: GL_LIGHT0 + 2,
-        pname: GL_DIFFUSE,
-        params: light_color_params(&[0xff, 0, 0, 0x80], 1.0)
-    });
-    assert_eq!(dev.log[base + 4], GlCall::LightFv {
-        light: GL_LIGHT0 + 2,
-        pname: GL_SPECULAR,
-        params: light_color_params(&[0; 4], 0.5)
-    });
+    assert_eq!(
+        dev.log[base + 1],
+        GlCall::LightFv {
+            light: GL_LIGHT0 + 2,
+            pname: GL_POSITION,
+            params: [2.0, 0.0, 0.0, 1.0]
+        }
+    );
+    assert_eq!(
+        dev.log[base + 3],
+        GlCall::LightFv {
+            light: GL_LIGHT0 + 2,
+            pname: GL_DIFFUSE,
+            params: light_color_params(&[0xff, 0, 0, 0x80], 1.0)
+        }
+    );
+    assert_eq!(
+        dev.log[base + 4],
+        GlCall::LightFv {
+            light: GL_LIGHT0 + 2,
+            pname: GL_SPECULAR,
+            params: light_color_params(&[0; 4], 0.5)
+        }
+    );
 }
 
 /// ⑤ 呈现态分支与深度函数数值（0x203/0x207 数值转录；gl.h 公开对照=
@@ -316,11 +371,7 @@ fn device_flush_face() {
     for i in 0..5 {
         assert_eq!(
             dev.b_stack[i],
-            [
-                !(i as u32),
-                !(0x100 + i as u32),
-                !(0x200 + i as u32)
-            ]
+            [!(i as u32), !(0x100 + i as u32), !(0x200 + i as u32)]
         );
     }
     // LIFO 派发：值全异 → 4,3,2,1,0 全派发；槽位记录=槽1 apply 语义。
@@ -328,18 +379,24 @@ fn device_flush_face() {
     assert_eq!(dev.queue_count, 0);
     assert_eq!(dev.log.len(), 4); // idx4 Noop 无记录
     assert_eq!(dev.log[0], GlCall::Enable(GL_BLEND)); // idx3 d0=3≠0
-    // idx2/idx1 材质：d0 的 u32 字节投影 [d0>>16, d0>>8, d0, d0>>24]×1/255
-    // （与 render_device_e0106 material_params 同构）。
-    assert_eq!(dev.log[1], GlCall::Materialfv {
-        pname: war3::devchain::GL_AMBIENT,
-        params: [0.0, 0.0, 2.0 * BYTE_TO_F32, 0.0], // idx2 d0=2
-    });
-    assert_eq!(dev.log[2], GlCall::Materialfv {
-        pname: GL_AMBIENT_AND_DIFFUSE,
-        params: [0.0, 0.0, 1.0 * BYTE_TO_F32, 0.0], // idx1 d0=1
-    });
+                                                      // idx2/idx1 材质：d0 的 u32 字节投影 [d0>>16, d0>>8, d0, d0>>24]×1/255
+                                                      // （与 render_device_e0106 material_params 同构）。
+    assert_eq!(
+        dev.log[1],
+        GlCall::Materialfv {
+            pname: war3::devchain::GL_AMBIENT,
+            params: [0.0, 0.0, 2.0 * BYTE_TO_F32, 0.0], // idx2 d0=2
+        }
+    );
+    assert_eq!(
+        dev.log[2],
+        GlCall::Materialfv {
+            pname: GL_AMBIENT_AND_DIFFUSE,
+            params: [0.0, 0.0, 1.0 * BYTE_TO_F32, 0.0], // idx1 d0=1
+        }
+    );
     assert_eq!(dev.log[3], GlCall::Disable(GL_POLYGON_OFFSET_FILL)); // idx0 d0=0 → 零分支
-    // 幂等 + 值短路：只置脏不换值 → 零派发。
+                                                                     // 幂等 + 值短路：只置脏不换值 → 零派发。
     dev.a_stack[1].dirty = true;
     dev.flush_render_state();
     assert_eq!(dev.log.len(), 4);
@@ -368,5 +425,8 @@ fn zero_directional_light_yields_nan_position() {
         panic!("位置记录缺失");
     };
     assert_eq!(pname, GL_POSITION);
-    assert!(params.iter().all(|v| v.is_nan()), "零向量方向光→四参 NaN（伪码同式）");
+    assert!(
+        params.iter().all(|v| v.is_nan()),
+        "零向量方向光→四参 NaN（伪码同式）"
+    );
 }

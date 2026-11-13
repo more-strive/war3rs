@@ -9,21 +9,21 @@ mod common;
 
 use std::path::Path;
 use war3::devchain::{
-    self, BackendKind, CGX_BASE_SLOT17_FRAME_SCHED, CGX_BASE_SLOT3_ASSEMBLE_PRE, GAMMA_APPLY_BODY,
-    GAMMA_SECOND_BODY, GAMMA_SETTER, GL_VTABLE_VA, OGL_VTABLE_SLOTS, STATE_APPLY, StateSlot,
+    self, BackendKind, StateSlot, CGX_BASE_SLOT17_FRAME_SCHED, CGX_BASE_SLOT3_ASSEMBLE_PRE,
+    GAMMA_APPLY_BODY, GAMMA_SECOND_BODY, GAMMA_SETTER, GL_VTABLE_VA, OGL_VTABLE_SLOTS, STATE_APPLY,
 };
+use war3::pe::PeImage;
 use war3::render::device::d3d_shape::{
-    CGxDeviceD3d, D3D_CTOR, D3D_COL_VA, D3D_TD_NAME, D3D_TD_VA, D3D_TAIL_FORMAT_TABLE_OFF,
+    CGxDeviceD3d, D3D_COL_VA, D3D_CTOR, D3D_TAIL_FORMAT_TABLE_OFF, D3D_TD_NAME, D3D_TD_VA,
     D3D_VTABLE_SLOTS, D3D_VTABLE_VA,
 };
 use war3::render::device::gl::{material_params, CGxDeviceOpenGL, GlCall, SlotEvent};
 use war3::render::device::{
-    backend_factory, backend_obj_size, backend_vtable_va, select_backend, slot_class,
-    slot_offset, BASE_PLACEHOLDER_SLOTS, BASE_PLACEHOLDER_VA, BASE_VTABLE_SLOTS,
-    GL_INHERIT_BASE_SLOTS, SHARED_SLOTS, SlotClass, CGxDevice, SLOT_ASSEMBLE, SLOT_CLEAR,
-    SLOT_FRAME, SLOT_GAMMA, SLOT_MODE_RESWITCH, SLOT_RENDER_STATE_APPLY, SLOT_TEX_UPLOAD,
+    backend_factory, backend_obj_size, backend_vtable_va, select_backend, slot_class, slot_offset,
+    CGxDevice, SlotClass, BASE_PLACEHOLDER_SLOTS, BASE_PLACEHOLDER_VA, BASE_VTABLE_SLOTS,
+    GL_INHERIT_BASE_SLOTS, SHARED_SLOTS, SLOT_ASSEMBLE, SLOT_CLEAR, SLOT_FRAME, SLOT_GAMMA,
+    SLOT_MODE_RESWITCH, SLOT_RENDER_STATE_APPLY, SLOT_TEX_UPLOAD,
 };
-use war3::pe::PeImage;
 
 const GAME_DLL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -72,7 +72,10 @@ fn backend_selector_contract() {
         }
     }
     // 后端身份（E-0142 断言串分配器实参）。
-    assert_eq!(backend_factory(BackendKind::OpenGL), devchain::FN_GL_FACTORY);
+    assert_eq!(
+        backend_factory(BackendKind::OpenGL),
+        devchain::FN_GL_FACTORY
+    );
     assert_eq!(backend_factory(BackendKind::D3d), devchain::FN_D3D_FACTORY);
     assert_eq!(backend_obj_size(BackendKind::OpenGL), 0xbfc);
     assert_eq!(backend_obj_size(BackendKind::D3d), 0x1ef8);
@@ -133,7 +136,9 @@ fn slot_tables_anchors_and_classification() {
         assert_ne!(D3D_VTABLE_SLOTS[s], BASE_PLACEHOLDER_VA);
     }
     // 相异槽计数 33/45（E-0174「共享 12/45，相异 33/45」）。
-    let diverged = (0..45).filter(|&s| OGL_VTABLE_SLOTS[s] != D3D_VTABLE_SLOTS[s]).count();
+    let diverged = (0..45)
+        .filter(|&s| OGL_VTABLE_SLOTS[s] != D3D_VTABLE_SLOTS[s])
+        .count();
     assert_eq!(diverged, 33);
 }
 
@@ -158,7 +163,10 @@ fn ogl_slot1_render_state_apply() {
     let mut dev = CGxDeviceOpenGL::new();
     dev.a_stack[0] = slot(0, 0);
     dev.render_state_apply(0);
-    assert_eq!(dev.log, vec![GlCall::Disable(devchain::GL_POLYGON_OFFSET_FILL)]);
+    assert_eq!(
+        dev.log,
+        vec![GlCall::Disable(devchain::GL_POLYGON_OFFSET_FILL)]
+    );
     // case 1：GL_AMBIENT_AND_DIFFUSE；字节投影 (v>>16,v>>8,v,v>>24)×(1/255)。
     // 期望值用乘法常量（原版体 ×0.003921569=f32(1/255)，非除法——尾数一位差）。
     const SCALE: f32 = 1.0 / 255.0;
@@ -168,7 +176,12 @@ fn ogl_slot1_render_state_apply() {
     let expected_params = material_params(0x1122_3344);
     assert_eq!(
         expected_params,
-        [0x22 as f32 * SCALE, 0x33 as f32 * SCALE, 0x44 as f32 * SCALE, 0x11 as f32 * SCALE]
+        [
+            0x22 as f32 * SCALE,
+            0x33 as f32 * SCALE,
+            0x44 as f32 * SCALE,
+            0x11 as f32 * SCALE
+        ]
     );
     assert_eq!(
         dev.log,
@@ -283,11 +296,16 @@ fn live_vtable_cross_check() {
     let d3d_live = read_slots(&image, D3D_VTABLE_VA).expect("D3D 表 VA 不在映射内");
     assert_eq!(d3d_live, D3D_VTABLE_SLOTS);
     // D3D 表尾 +0xb4 = 格式表首项 0x16（E-0175 E3 落位定案）。
-    let tail_rva = image.va_to_rva(D3D_VTABLE_VA).expect("D3D 表 VA 不在映射内") + D3D_TAIL_FORMAT_TABLE_OFF as u32;
+    let tail_rva = image
+        .va_to_rva(D3D_VTABLE_VA)
+        .expect("D3D 表 VA 不在映射内")
+        + D3D_TAIL_FORMAT_TABLE_OFF as u32;
     assert_eq!(image.read_u32(tail_rva), Some(0x16));
     // 基表占位桩活档（6 槽逐槽）。
     for &s in &BASE_PLACEHOLDER_SLOTS {
-        let rva = image.va_to_rva(devchain::CGX_BASE_VTABLE_VA).expect("基表 VA 不在映射内");
+        let rva = image
+            .va_to_rva(devchain::CGX_BASE_VTABLE_VA)
+            .expect("基表 VA 不在映射内");
         assert_eq!(
             image.read_u32(rva + slot_offset(s)),
             Some(BASE_PLACEHOLDER_VA),
@@ -299,7 +317,9 @@ fn live_vtable_cross_check() {
         .va_to_rva(devchain::CGX_BASE_TD_VA + 8)
         .expect("基表 TD 名串 VA 不在映射内");
     assert_eq!(image.cstr(base_rva, 64), Some(devchain::CGX_BASE_TD_NAME));
-    let d3d_rva = image.va_to_rva(D3D_TD_VA + 8).expect("D3D TD 名串 VA 不在映射内");
+    let d3d_rva = image
+        .va_to_rva(D3D_TD_VA + 8)
+        .expect("D3D TD 名串 VA 不在映射内");
     assert_eq!(image.cstr(d3d_rva, 64), Some(D3D_TD_NAME));
     // COL VA 在映射内（表头−4 链形状）。
     assert!(image.va_to_rva(D3D_COL_VA).is_some());

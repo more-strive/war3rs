@@ -97,21 +97,36 @@ fn split_top_segments(s: &str) -> Vec<String> {
 
 fn id_key(id: &str) -> (u32, String) {
     // "E-0008" / "E-0004b" -> (8, "") / (4, "b")
-    let body = id.strip_prefix("E-").unwrap_or_else(|| panic!("E-ID 前缀异常: {id}"));
+    let body = id
+        .strip_prefix("E-")
+        .unwrap_or_else(|| panic!("E-ID 前缀异常: {id}"));
     let digits: String = body.chars().take_while(|c| c.is_ascii_digit()).collect();
     let suffix: String = body.chars().skip_while(|c| c.is_ascii_digit()).collect();
-    assert!(suffix.chars().all(|c| c.is_ascii_lowercase()), "E-ID 后缀异常: {id}");
+    assert!(
+        suffix.chars().all(|c| c.is_ascii_lowercase()),
+        "E-ID 后缀异常: {id}"
+    );
     (digits.parse().expect("E-ID 数字段解析"), suffix)
 }
 
-const STATUS_ENUMS: [&str; 7] =
-    ["待取证", "部分证据", "契约闭合", "实现待验", "已验证", "部分闭合", "首版交付"];
+const STATUS_ENUMS: [&str; 7] = [
+    "待取证",
+    "部分证据",
+    "契约闭合",
+    "实现待验",
+    "已验证",
+    "部分闭合",
+    "首版交付",
+];
 
 #[test]
 fn 表结构_连续无空行且行数与索引头计数一致() {
     let text = std::fs::read_to_string(evidence_path()).expect("读 docs/EVIDENCE.md");
     let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).collect();
-    let first = lines.iter().position(|l| l.starts_with("| E-")).expect("无索引行");
+    let first = lines
+        .iter()
+        .position(|l| l.starts_with("| E-"))
+        .expect("无索引行");
     let last = lines.iter().rposition(|l| l.starts_with("| E-")).unwrap();
     for (i, l) in lines.iter().enumerate().take(last + 1).skip(first) {
         assert!(
@@ -224,8 +239,15 @@ fn 链接_格式与详情档在档() {
             .and_then(|l| l.split_once("]("))
             .map(|(n, p)| (n, p.strip_suffix(')').expect("链接缺右括号")))
             .unwrap_or_else(|| panic!("{} 详情列格式异常: {:?}", r.id, link));
-        let expect_name = format!("e{}.md", r.id.strip_prefix("E-").unwrap_or(&r.id).to_lowercase());
-        assert_eq!(name, expect_name, "{} 详情列名与 ID 不对应: {:?}", r.id, link);
+        let expect_name = format!(
+            "e{}.md",
+            r.id.strip_prefix("E-").unwrap_or(&r.id).to_lowercase()
+        );
+        assert_eq!(
+            name, expect_name,
+            "{} 详情列名与 ID 不对应: {:?}",
+            r.id, link
+        );
         assert!(
             path.starts_with("evidence/") && path.ends_with(".md"),
             "{} 详情列路径异常: {:?}",
@@ -233,6 +255,11 @@ fn 链接_格式与详情档在档() {
             link
         );
         let target = docs_dir.join(path);
-        assert!(target.is_file(), "{} 详情档缺失: {}", r.id, target.display());
+        assert!(
+            target.is_file(),
+            "{} 详情档缺失: {}",
+            r.id,
+            target.display()
+        );
     }
 }

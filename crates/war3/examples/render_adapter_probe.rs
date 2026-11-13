@@ -24,8 +24,9 @@ fn main() {
     println!("# wgpu adapter probe（机械事实；每后端 enumerate/force_fallback/normal）");
 
     for (name, mask) in backends {
-        let instance =
-            war3::render::wgpu::Instance::new(war3::render::wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = war3::render::wgpu::Instance::new(
+            war3::render::wgpu::InstanceDescriptor::new_without_display_handle(),
+        );
         let adapters = war3::render::pollster::block_on(instance.enumerate_adapters(*mask));
         println!("backend={name} enumerated={}", adapters.len());
         for a in &adapters {

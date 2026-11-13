@@ -37,7 +37,11 @@ fn load() -> (Vec<u8>, PeImage<'static>) {
     let path = Path::new(GAME_DLL);
     assert!(path.exists(), "缺基准目标 Game.dll");
     let data = std::fs::read(path).expect("Game.dll 读取失败");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     let leaked: &'static [u8] = Box::leak(data.into_boxed_slice());
     let image = PeImage::parse(leaked).expect("Game.dll PE 解析失败");
     (Vec::new(), image)
@@ -82,8 +86,14 @@ fn e0160_selection_model_consts() {
 fn e0160_vtable_slot_values() {
     let (_d, image) = load();
     // 派生表（CCampaignListBox 主表）：入队对。
-    assert_eq!(read_u32(&image, 0x6f978f38 + 0x158), assetreg::ENQUEUE_INSERT_VA);
-    assert_eq!(read_u32(&image, 0x6f978f38 + 0x15c), assetreg::ENQUEUE_FORWARD_VA);
+    assert_eq!(
+        read_u32(&image, 0x6f978f38 + 0x158),
+        assetreg::ENQUEUE_INSERT_VA
+    );
+    assert_eq!(
+        read_u32(&image, 0x6f978f38 + 0x15c),
+        assetreg::ENQUEUE_FORWARD_VA
+    );
     // 副基表（CLayoutFrame @0xB4，§⑥f CLAYOUTFRAME_SECONDARY_BASE 副虚表）：
     // 基族回退对=E-0059/E-0094 槽31/32 广播体。
     assert_eq!(
@@ -106,8 +116,8 @@ fn e0160_enqueue_body_bytes() {
     assert_eq!(
         read_bytes(&image, 0x6f28be60, 18),
         &[
-            0x55, 0x8b, 0xec, 0xff, 0x75, 0x0c, 0x8b, 0x01, 0x6a, 0x00,
-            0xff, 0x75, 0x08, 0xff, 0x90, 0x58, 0x01, 0x00,
+            0x55, 0x8b, 0xec, 0xff, 0x75, 0x0c, 0x8b, 0x01, 0x6a, 0x00, 0xff, 0x75, 0x08, 0xff,
+            0x90, 0x58, 0x01, 0x00,
         ]
     );
     // 真插入体序言：push ebp; mov ebp,esp; sub esp,8; cmp [ebp+8],0
@@ -167,7 +177,10 @@ fn e0160_enqueue_body_bytes() {
 #[test]
 fn e0160_strings_and_suffixes() {
     let (_d, image) = load();
-    assert_eq!(cstr_at(&image, 0x6fb89768, 32), ".?AVCCampaignListBoxData@@");
+    assert_eq!(
+        cstr_at(&image, 0x6fb89768, 32),
+        ".?AVCCampaignListBoxData@@"
+    );
     assert_eq!(cstr_at(&image, 0x6fb8918c, 32), ".?AUCListBoxWar3Node@@");
     for (lit, va) in assetreg::MODEL_SUFFIXES {
         assert_eq!(cstr_at(&image, va, 8), lit, "扩展名后缀串失配 @{va:#x}");
@@ -175,11 +188,20 @@ fn e0160_strings_and_suffixes() {
     assert_eq!(assetreg::MODEL_SUFFIXES[0].0, "mdl");
     assert_eq!(assetreg::MODEL_SUFFIXES[1].1, 0x6f98_2ed4);
     assert_eq!(cstr_at(&image, 0x6f9701a8, 24), "%s\\Campaigns.w3p");
-    assert_eq!(cstr_at(&image, assetreg::CAMPAIGN_FILE_STR_VA, 16), "CampaignFile");
+    assert_eq!(
+        cstr_at(&image, assetreg::CAMPAIGN_FILE_STR_VA, 16),
+        "CampaignFile"
+    );
     assert_eq!(cstr_at(&image, assetreg::MISSION_FMT_VA, 16), "Mission%d");
-    assert_eq!(cstr_at(&image, assetreg::SAVE_PROFILE_NAME_FMT_VA, 12), "Profile%d");
+    assert_eq!(
+        cstr_at(&image, assetreg::SAVE_PROFILE_NAME_FMT_VA, 12),
+        "Profile%d"
+    );
     // 双后缀在 .rdata 相邻（0x6f982ed0/0x6f982ed4 连续布局）。
-    assert_eq!(assetreg::MODEL_SUFFIXES[1].1 - assetreg::MODEL_SUFFIXES[0].1, 4);
+    assert_eq!(
+        assetreg::MODEL_SUFFIXES[1].1 - assetreg::MODEL_SUFFIXES[0].1,
+        4
+    );
 }
 
 /// Mission 行 mode 分流语义（E-0160 事实③；后缀忽略大小写）。

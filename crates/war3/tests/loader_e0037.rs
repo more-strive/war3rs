@@ -142,7 +142,8 @@ fn installroot_write_precedes_game_load_e0034() {
     );
     // 调用点在装载桩 0x2280..0x23ea 函数体内。
     assert!(
-        loader::STUB_RVA <= INSTALLROOT_CALL_SITE_RVA && INSTALLROOT_CALL_SITE_RVA < loader::STUB_END_RVA,
+        loader::STUB_RVA <= INSTALLROOT_CALL_SITE_RVA
+            && INSTALLROOT_CALL_SITE_RVA < loader::STUB_END_RVA,
         "调用点应落在 E-0034 装载桩内"
     );
 
@@ -162,9 +163,21 @@ fn installroot_write_precedes_game_load_e0034() {
 #[test]
 fn string_anchors_unique() {
     let war = load("War3.exe");
-    assert_eq!(count(&war, b"InstallPath"), 1, "InstallPath 应在 War3.exe 恰 1 处");
-    assert_eq!(count(&war, b"GamePath"), 1, "GamePath 应在 War3.exe 恰 1 处");
-    assert_eq!(count(&war, b"Warcraft III"), 1, "Warcraft III 应在 War3.exe 恰 1 处");
+    assert_eq!(
+        count(&war, b"InstallPath"),
+        1,
+        "InstallPath 应在 War3.exe 恰 1 处"
+    );
+    assert_eq!(
+        count(&war, b"GamePath"),
+        1,
+        "GamePath 应在 War3.exe 恰 1 处"
+    );
+    assert_eq!(
+        count(&war, b"Warcraft III"),
+        1,
+        "Warcraft III 应在 War3.exe 恰 1 处"
+    );
 
     let game = load("Game.dll");
     assert_eq!(count(&game, b"InstallPath"), 0);
@@ -186,23 +199,27 @@ fn registry_root_owned_by_storm() {
     let root = b"Software\\Blizzard Entertainment\\";
     let bnet = b"Software\\Battle.net\\";
     assert_eq!(count(&war, root), 0, "War3.exe 不应自带 Blizzard 注册表根");
-    assert_eq!(count(&war, bnet), 0, "War3.exe 不应自带 Battle.net 注册表根");
+    assert_eq!(
+        count(&war, bnet),
+        0,
+        "War3.exe 不应自带 Battle.net 注册表根"
+    );
 
     let storm_bytes = load("Storm.dll");
     assert_eq!(count(&storm_bytes, root), 1, "Blizzard 根应只在 Storm.dll");
-    assert_eq!(count(&storm_bytes, bnet), 1, "Battle.net 根应只在 Storm.dll");
+    assert_eq!(
+        count(&storm_bytes, bnet),
+        1,
+        "Battle.net 根应只在 Storm.dll"
+    );
 
     let storm = PeImage::parse(&storm_bytes).expect("Storm.dll PE 头解析失败");
     let exports = storm
         .export_directory()
         .expect("Storm 导出表解析失败")
         .expect("Storm 应有导出表");
-    let s425 = exports
-        .by_ordinal(425)
-        .expect("Storm 序号 425 不在导出表");
+    let s425 = exports.by_ordinal(425).expect("Storm 序号 425 不在导出表");
     assert_eq!(s425.rva, 0x03_66a0, "#425 导出 RVA（E-0037 摘要登记值）");
-    let s570 = exports
-        .by_ordinal(570)
-        .expect("Storm 序号 570 不在导出表");
+    let s570 = exports.by_ordinal(570).expect("Storm 序号 570 不在导出表");
     assert_eq!(s570.rva, 0x03_a610, "#570 导出 RVA（E-0037 摘要登记值）");
 }

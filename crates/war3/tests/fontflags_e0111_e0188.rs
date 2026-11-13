@@ -9,9 +9,9 @@
 use std::path::Path;
 
 use war3::font::{
-    fontflags_flag, ENGINE_TO_LAYOUT, ENGINE_ITALIC_BIT, FONTFLAGS_DELIM_VA,
-    FONTFLAGS_FRAME_FIELD, FONTFLAGS_LAYOUT_REMAP_FN, FONTFLAGS_READER_FN, FONTFLAGS_TABLE,
-    FONTFLAGS_TABLE_VA, FONTFLAGS_TO_ENGINE,
+    fontflags_flag, ENGINE_ITALIC_BIT, ENGINE_TO_LAYOUT, FONTFLAGS_DELIM_VA, FONTFLAGS_FRAME_FIELD,
+    FONTFLAGS_LAYOUT_REMAP_FN, FONTFLAGS_READER_FN, FONTFLAGS_TABLE, FONTFLAGS_TABLE_VA,
+    FONTFLAGS_TO_ENGINE,
 };
 use war3::pe::PeImage;
 
@@ -75,7 +75,11 @@ fn sha256_prefix(data: &[u8]) -> String {
         for i in 0..64 {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let t1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
             let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
             let maj = (a & b) ^ (a & c) ^ (b & c);
             let t2 = s0.wrapping_add(maj);
@@ -140,12 +144,17 @@ fn flags_table_live_readback() {
             .expect("表项 VA 在映射内");
         let off = pe.rva_to_offset(base_rva).expect("表项 offset");
         let name_va = u32::from_le_bytes(bin[off as usize..off as usize + 4].try_into().unwrap());
-        let flag_val = u32::from_le_bytes(bin[off as usize + 4..off as usize + 8].try_into().unwrap());
+        let flag_val =
+            u32::from_le_bytes(bin[off as usize + 4..off as usize + 8].try_into().unwrap());
         assert_eq!(flag_val, *flag, "表项 {i} 位值");
         let nrva = pe.va_to_rva(name_va).expect("名串 VA 在映射内");
         let noff = pe.rva_to_offset(nrva).expect("名串 offset");
         let raw = &bin[noff as usize..noff as usize + name.len()];
-        assert_eq!(std::str::from_utf8(raw).unwrap(), *name, "表项 {i} 名串活档");
+        assert_eq!(
+            std::str::from_utf8(raw).unwrap(),
+            *name,
+            "表项 {i} 名串活档"
+        );
         // 名串后随 NUL（C 串形态）。
         assert_eq!(bin[noff as usize + name.len()], 0, "名串 NUL 终止");
     }

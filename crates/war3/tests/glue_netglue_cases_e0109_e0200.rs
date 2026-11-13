@@ -14,14 +14,14 @@ use war3::glue::netglue::{
 };
 
 fn keybodies() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../evidence/summaries/e0109-keybodies.txt");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../evidence/summaries/e0109-keybodies.txt");
     std::fs::read_to_string(&path).expect("读 e0109-keybodies（git 管理档）")
 }
 
 fn tu_struct() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../evidence/summaries/e0199-tu-struct.txt");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../evidence/summaries/e0199-tu-struct.txt");
     std::fs::read_to_string(&path).expect("读 e0199-tu-struct（git 管理档）")
 }
 
@@ -49,7 +49,10 @@ fn body_span(text: &str, va: u32) -> String {
         .find(&marker)
         .unwrap_or_else(|| panic!("keybodies 缺体段 0x{va:x}"));
     let rest = &text[start..];
-    let end = rest[10..].find("--- 0x").map(|i| i + 10).unwrap_or(rest.len());
+    let end = rest[10..]
+        .find("--- 0x")
+        .map(|i| i + 10)
+        .unwrap_or(rest.len());
     rest[..end].to_string()
 }
 
@@ -112,7 +115,11 @@ fn e0200_name_tables_match_tu_struct_summary() {
     // TD 名串 `.?AVCNetMessageBase@@` → 类名前缀剥离后与产品表全等。
     let strip = |v: Vec<String>| -> Vec<String> {
         v.iter()
-            .map(|n| n.trim_start_matches(".?AV").trim_end_matches("@@").to_string())
+            .map(|n| {
+                n.trim_start_matches(".?AV")
+                    .trim_end_matches("@@")
+                    .to_string()
+            })
             .collect()
     };
     assert_eq!(strip(msgs), NET_MESSAGE_RTTI_NAMES, "CNetMessage 9 类");
@@ -121,6 +128,9 @@ fn e0200_name_tables_match_tu_struct_summary() {
     // Game 侧消息构造对（E-0109 事实⑫第二族）。
     assert_eq!(
         NET_MESSAGE_GAME_CTORS,
-        [(0x6f30_2020, "CNetMessageGameBase"), (0x6f30_2060, "CNetMessageGameChat")]
+        [
+            (0x6f30_2020, "CNetMessageGameBase"),
+            (0x6f30_2060, "CNetMessageGameChat")
+        ]
     );
 }

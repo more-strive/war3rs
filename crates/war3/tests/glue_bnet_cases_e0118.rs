@@ -53,9 +53,16 @@ fn chatpanel_case_va_pairs_match_summary() {
     let lines = chatpanel_lines(&summary());
     assert_eq!(lines.len(), CHATPANEL_CASES.len(), "ChatPanel 67 行");
     for (entry, (_, line)) in CHATPANEL_CASES.iter().zip(lines.iter()) {
-        assert!(line.contains(&format!("{:x}", entry.case_id)), "行含 case 号");
+        assert!(
+            line.contains(&format!("{:x}", entry.case_id)),
+            "行含 case 号"
+        );
         let want = format!("FUN_{:x}", entry.handler);
-        assert!(line.contains(&want), "case {:#x} handler {want}", entry.case_id);
+        assert!(
+            line.contains(&want),
+            "case {:#x} handler {want}",
+            entry.case_id
+        );
     }
 }
 
@@ -139,17 +146,17 @@ fn named_rows_string_anchors_in_summary() {
     }
     // 实名消费锚行（跨 E-ID 定名消费）。
     for (id, anchor) in [
-        (0x12, "FUN_6f291d50"),   // E-0160 列表盒选中项 getter
-        (0x20, "FUN_6f30eda0"),   // E-0109 通道原语
-        (0x3c, "FUN_6f7c0e00"),   // E-0070 CControlSet 集加挂
+        (0x12, "FUN_6f291d50"), // E-0160 列表盒选中项 getter
+        (0x20, "FUN_6f30eda0"), // E-0109 通道原语
+        (0x3c, "FUN_6f7c0e00"), // E-0070 CControlSet 集加挂
         (0x40, "FUN_6f7c0e00"),
         (0x44, "FUN_6f7c0e00"),
-        (0x3b, "FUN_6f098390"),   // E-0017 AddChild
-        (0x3d, "FUN_6f0bd750"),   // E-0140 装配体
-        (0x04, "FUN_6f025a70"),   // E-0161 硬件首配播种体
+        (0x3b, "FUN_6f098390"), // E-0017 AddChild
+        (0x3d, "FUN_6f0bd750"), // E-0140 装配体
+        (0x04, "FUN_6f025a70"), // E-0161 硬件首配播种体
         (0x07, "FUN_6f025a70"),
-        (0x14, "FUN_6f0573d0"),   // E-0059 工厂链
-        (0x35, "FUN_6f14d670"),   // E-0094 消息宿主族
+        (0x14, "FUN_6f0573d0"), // E-0059 工厂链
+        (0x35, "FUN_6f14d670"), // E-0094 消息宿主族
     ] {
         assert!(
             line_of(id).contains(anchor),

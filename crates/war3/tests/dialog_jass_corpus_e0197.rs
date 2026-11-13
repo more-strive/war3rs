@@ -32,8 +32,7 @@ const GAME_DLL: &str = concat!(
 
 /// E-0130 生效档清单登记值（`Scripts\common.j` 行）。
 const COMMON_J_SIZE: u64 = 166_690;
-const COMMON_J_SHA256: &str =
-    "9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924";
+const COMMON_J_SHA256: &str = "9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924";
 
 /// 自足 SHA-256（FIPS 180-4；crate 无 sha2 依赖，测试内实现——沿
 /// mpq_effective_e0130 同款口径）。
@@ -136,7 +135,9 @@ fn read_common_j() -> (&'static str, Vec<u8>) {
         }
         let mut arch = Archive::open(&p).expect("档打开失败");
         if arch.read_file(&crypt, name.as_bytes()).is_ok() {
-            let data = arch.read_file(&crypt, name.as_bytes()).expect("读 common.j");
+            let data = arch
+                .read_file(&crypt, name.as_bytes())
+                .expect("读 common.j");
             return (label, data);
         }
     }
@@ -181,10 +182,7 @@ fn signature_notation_aligns_to_corpus_types() {
     for (sig, ty) in SIG_ALIGNED_TYPES {
         assert_eq!(&sig[1..], ty, "记号 {sig} 去 H 前缀=类型名");
         assert_eq!(sig_aligned_type(sig), Some(ty), "查询面");
-        assert!(
-            types.iter().any(|(n, _)| n == ty),
-            "语料缺 type {ty} 声明"
-        );
+        assert!(types.iter().any(|(n, _)| n == ty), "语料缺 type {ty} 声明");
         let b = sig.as_bytes();
         assert_eq!(b[0], SIG_HANDLE_PREFIX, "{sig} 句柄记号前缀");
     }

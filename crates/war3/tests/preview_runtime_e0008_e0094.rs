@@ -30,24 +30,24 @@ use common::sha256;
 use std::path::Path;
 
 use war3::audio::{
-    AudioDirector, BackendCall, LoopFrameState, NameResolver, PlayChannel, RecordingBackend,
-    ScreenMusicOutcome, StopScope, master,
+    master, AudioDirector, BackendCall, LoopFrameState, NameResolver, PlayChannel,
+    RecordingBackend, ScreenMusicOutcome, StopScope,
 };
-use war3::fdf::cframe::{DefNode, FrameId, def_node_from_tree};
+use war3::fdf::cframe::{def_node_from_tree, DefNode, FrameId};
 use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::{Definitions, TreeCompiler};
 use war3::fdf::value::ValueFaces;
-use war3::glue::Screens;
 use war3::glue::cases;
 use war3::glue::ctrlrt::{self, domain_a};
 use war3::glue::evtchain;
 use war3::glue::evtrt::{
-    self, ActionEvent, ActivateGate, ESC_KEY_CODE, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
-    SiblingRow,
+    self, ActionEvent, ActivateGate, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, SiblingRow,
+    ESC_KEY_CODE,
 };
 use war3::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
-use war3::mpq::{Archive, crypt::CryptTable};
+use war3::glue::Screens;
+use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
 use war3::render::{backdrop_background, walk_screen};
 
