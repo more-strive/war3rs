@@ -1,0 +1,634 @@
+//! E-0229（面1①④+增补面2-A/2-B/面1）+ E-0211 面3 对象数据装载链静态契约测试
+//! （对象数据班·刀F2）。
+//!
+//! 预期权威 = `docs/evidence/e0229.md` + `evidence/summaries/e0229-objdata-hm3w-w3f.txt`
+//! （§D1-§D8 断言 108/108）+ `evidence/summaries/e0229-slkdb-playchain.txt`（§B1-§B6）
+//! + E-0211 面3。语料：testdata 六图（五图 war3.mpq/War3x.mpq 档内提取 + DotA
+//! v6.83d.w3x 磁盘直读；提取全程内存，资产不入库）+ Game.dll 字节锚（哈希门同
+//! tests/assetflow_e0157.rs 惯例）。
+//!
+//! 模块挂载注记：本刀白名单不含 lib.rs（导出行归编排窗统一合并），测试经
+//! `#[path]` 直挂模块源；objdata.rs 零 crate 依赖（静态契约面），双编译面同源。
+
+mod common;
+
+use common::sha256;
+use std::path::Path;
+
+#[path = "../src/objdata.rs"]
+#[allow(dead_code)]
+mod objdata;
+
+use war3::mapload::MapArchive;
+use war3::mpq::{Archive, CryptTable};
+use war3::pe::PeImage;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+/// .text 段界（e0229 摘要 §A：0x6f001000..+0x94d000）。
+const TEXT_START: u32 = 0x6f00_1000;
+const TEXT_END: u32 = 0x6f00_1000 + 0x94d_000;
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+fn in_text(va: u32) -> bool {
+    (TEXT_START..TEXT_END).contains(&va)
+}
+
+/// 六图样本（与 tests/mapload_e0212.rs 六图同源同锚；此处仅装载链消费面）。
+struct Sample {
+    disp: &'static str,
+    /// None = testdata 磁盘直读；Some((外层档, 档内路径)) = MPQ 按名提取。
+    src: Option<(&'static str, &'static str)>,
+    /// 对象数据七名在档集（可读取口径实测，见 six_map_objdata_presence_matrix）。
+    present: &'static [&'static str],
+}
+
+const SAMPLES: &[Sample] = &[
+    Sample {
+        disp: "roc-melee-2p-BootyBay",
+        src: Some(("war3.mpq", "(2)BootyBay.w3m")),
+        present: &[],
+    },
+    Sample {
+        disp: "roc-melee-8p-Battleground",
+        src: Some(("war3.mpq", "(8)Battleground.w3m")),
+        present: &[],
+    },
+    Sample {
+        disp: "roc-campaign-Human01",
+        src: Some(("war3.mpq", "Maps\\Campaign\\Human01.w3m")),
+        present: &["war3map.w3u"],
+    },
+    Sample {
+        disp: "tft-melee-4p-LostTemple",
+        src: Some(("War3x.mpq", "(4)LostTemple.w3x")),
+        present: &[],
+    },
+    Sample {
+        disp: "tft-melee-6p-GnollWood",
+        src: Some(("War3x.mpq", "(6)GnollWood.w3x")),
+        present: &[],
+    },
+    Sample {
+        disp: "custom-DotA683d",
+        src: None,
+        present: &["war3map.w3b", "war3map.w3d", "war3map.w3a"],
+    },
+];
+
+/// 容器字节（磁盘直读或外层 MPQ 按名提取；内存态，资产不入库）。
+fn container_bytes(sample: &Sample) -> Vec<u8> {
+    match sample.src {
+        None => {
+            let p = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+            assert!(p.exists(), "缺基准语料 DotA v6.83d.w3x");
+            std::fs::read(&p).unwrap_or_else(|e| panic!("{} 读取失败: {e}", sample.disp))
+        }
+        Some((mpq_name, inner)) => {
+            let p = Path::new(CORPUS).join(mpq_name);
+            assert!(p.exists(), "缺基准语料 {mpq_name}");
+            let mut archive =
+                Archive::open(&p).unwrap_or_else(|e| panic!("{mpq_name} 打开失败: {e}"));
+            let crypt = CryptTable::new();
+            archive
+                .read_file(&crypt, inner.as_bytes())
+                .unwrap_or_else(|e| panic!("{} 提取失败: {e}", sample.disp))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ① 选择器契约 + 失败面三态模型
+// ---------------------------------------------------------------------------
+
+#[test]
+fn selector_contract_and_failure_face() {
+    use objdata::*;
+    // 体界包住 cmov 段/读档站/失败落点（桥 resolve 定界 0x6f17c020..0x6f17c14a）。
+    assert!(FN_SELECTOR_HOST < CMOV_SEG_VA);
+    assert!(CMOV_SEG_VA < SELECTOR_READ_CALL_SITE);
+    assert!(SELECTOR_READ_CALL_SITE < SELECTOR_FAIL_FALLTHROUGH);
+    assert!(SELECTOR_FAIL_FALLTHROUGH < SELECTOR_END);
+    // 分翼分配尺寸（Ordinal_401(100)/Ordinal_401(0x68)）。
+    assert_eq!(CSLK_ALLOC_SIZE, 100);
+    assert_eq!(CDB_ALLOC_SIZE, 0x68);
+    assert_eq!(SELECTOR_NAME_BUF, 0x104);
+    // cmov 段双录入对合（证据档字面 ↔ 模块常量）。
+    let expect: [u8; 24] = [
+        0xb9, 0x04, 0x01, 0x00, 0x00, 0xba, 0xb4, 0x45, 0x96, 0x6f, 0x2b, 0xc8, 0x85, 0xf6, 0x51,
+        0xb9, 0xac, 0x45, 0x96, 0x6f, 0x0f, 0x45, 0xca, 0x51,
+    ];
+    assert_eq!(CMOV_SEG, expect, "cmov 段字节双录入失配");
+    // 失败面三态（增补面1 汇编钉定）：读档失败优先；两失败面句柄同值 0。
+    assert_eq!(
+        selector_outcome(false, true, 5),
+        SelectorOutcome::ReadFailed
+    );
+    assert_eq!(
+        selector_outcome(false, false, 5),
+        SelectorOutcome::ReadFailed
+    );
+    assert_eq!(
+        selector_outcome(true, false, 5),
+        SelectorOutcome::AllocFailed
+    );
+    assert_eq!(
+        selector_outcome(true, true, 5),
+        SelectorOutcome::Registered(5)
+    );
+    assert_eq!(selector_outcome(false, true, 5).handle(), HANDLE_FAIL);
+    assert_eq!(selector_outcome(true, false, 5).handle(), HANDLE_FAIL);
+    assert_eq!(selector_outcome(true, true, 5).handle(), 5);
+}
+
+// ---------------------------------------------------------------------------
+// ② 消费端站点表（22 站 / 21 站 / 10 站 / HDBENTRY 九站）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn consumer_site_tables() {
+    use objdata::*;
+    // 22 站：升序、去重、全落 .text。
+    assert_eq!(SELECTOR_CONSUMERS.len(), 22);
+    assert!(SELECTOR_CONSUMERS.windows(2).all(|w| w[0] < w[1]));
+    assert!(SELECTOR_CONSUMERS.iter().all(|&va| in_text(va)));
+    // 首末与关键成员（§B5 族群锚）。
+    assert_eq!(SELECTOR_CONSUMERS[0], 0x6f2a_6810);
+    assert_eq!(SELECTOR_CONSUMERS[21], 0x6f76_56c0);
+    for anchor in [
+        0x6f68_edb0, // AbilityDB 惰性 getter 内
+        0x6f69_1190, // UpgradeDB 惰性 getter
+        FN_CWEDB_CTOR,
+        0x6f6c_5900, // CUnitDB 装载序被调
+    ] {
+        assert!(
+            SELECTOR_CONSUMERS.contains(&anchor),
+            "锚 {anchor:#x} 应在选择器 22 站表"
+        );
+    }
+    // 0x6f32 版本化名/皮肤前带恰六站。
+    let skin_band = SELECTOR_CONSUMERS
+        .iter()
+        .filter(|&&va| (0x6f32_f000..0x6f330000).contains(&va))
+        .count();
+    assert_eq!(skin_band, 6);
+    // 匿名 HDBFIELD 21 站。
+    assert_eq!(ANON_FIELD_CONSUMERS.len(), 21);
+    assert!(ANON_FIELD_CONSUMERS.windows(2).all(|w| w[0] < w[1]));
+    assert!(ANON_FIELD_CONSUMERS.iter().all(|&va| in_text(va)));
+    assert_eq!(ANON_FIELD_CONSUMERS[0], 0x6f02_5d90);
+    assert_eq!(ANON_FIELD_CONSUMERS[20], 0x6f76_6f90);
+    // 双表交集（既装库又建匿名键的站点——如 CWEDatabase ctor）。
+    for both in [0x6f2a_6810, FN_CWEDB_CTOR, 0x6f6d_7640, 0x6f76_55a0] {
+        assert!(
+            SELECTOR_CONSUMERS.contains(&both) && ANON_FIELD_CONSUMERS.contains(&both),
+            "双表交集站 {both:#x} 缺席"
+        );
+    }
+    // 读档原语 10 站：选择器+双校验装载体双消费带。
+    assert_eq!(READ_BLOCK_CONSUMERS.len(), 10);
+    assert!(READ_BLOCK_CONSUMERS.iter().all(|&va| in_text(va)));
+    assert!(READ_BLOCK_CONSUMERS.contains(&FN_SELECTOR_HOST));
+    assert!(READ_BLOCK_CONSUMERS.contains(&FN_ROTATE_HASH_UNIT));
+    assert!(READ_BLOCK_CONSUMERS.contains(&FN_SHA1_UNIT));
+    // HDBENTRY 串九站全落 Database.cpp CRUD 带。
+    assert_eq!(HDBENTRY_XREF_SITES.len(), 9);
+    assert!(HDBENTRY_XREF_SITES
+        .iter()
+        .all(|&va| (0x6f17_bcad..=0x6f17_ddef).contains(&va)));
+    // 命名索引构造器 callers 恰双翼（面1③）。
+    for ctor in [FN_CSLK_DATABASE_CTOR, FN_CDB_DATABASE_CTOR] {
+        assert_ne!(ctor, FN_NAMED_INDEX_BUILD);
+        assert!(in_text(ctor));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ③ 描述符表七槽 + 扩展名表 + getter 查询原语
+// ---------------------------------------------------------------------------
+
+#[test]
+fn descriptor_table_and_queries() {
+    use objdata::*;
+    let recs = &DESCRIPTOR_RECORDS;
+    assert_eq!(recs.len(), 7);
+    assert_eq!(DESCRIPTOR_TABLE_VA, recs[0].base);
+    // 基址差：0x28 正常步长；记录 1/3 后各嵌 8B 串槽故差 0x30。
+    let deltas: Vec<u32> = recs.windows(2).map(|w| w[1].base - w[0].base).collect();
+    assert_eq!(deltas, vec![0x28, 0x30, 0x28, 0x30, 0x28, 0x28]);
+    // 内嵌串槽位置 == 记录 1/3 尾（base+0x28）。
+    assert_eq!(
+        INLINE_EXT_SLOTS[0],
+        (".w3t", recs[1].base + DESCRIPTOR_STRIDE)
+    );
+    assert_eq!(
+        INLINE_EXT_SLOTS[1],
+        (".w3h", recs[3].base + DESCRIPTOR_STRIDE)
+    );
+    // 七扩展名集合（表序照录）；getter 全唯一。
+    let mut exts: Vec<&str> = recs.iter().map(|r| r.ext).collect();
+    exts.sort_unstable();
+    assert_eq!(
+        exts,
+        vec![".w3a", ".w3b", ".w3d", ".w3h", ".w3q", ".w3t", ".w3u"]
+    );
+    let mut getters: Vec<u32> = recs.iter().map(|r| r.getter).collect();
+    getters.sort_unstable();
+    getters.dedup();
+    assert_eq!(getters.len(), 7, "七 getter 应互异");
+    // 串槽分布：五项在扩展名槽表、两项内嵌。
+    let table_end = EXT_TABLE_VA + EXT_TABLE.len() as u32 * EXT_TABLE_STRIDE;
+    let in_table = recs
+        .iter()
+        .filter(|r| (EXT_TABLE_VA..table_end).contains(&r.ext_slot_va))
+        .count();
+    assert_eq!(in_table, 5);
+    let inline = recs
+        .iter()
+        .filter(|r| INLINE_EXT_SLOTS.iter().any(|(_, va)| *va == r.ext_slot_va))
+        .count();
+    assert_eq!(inline, 2);
+    // 扩展名槽表 stride 自洽。
+    for (i, (ext, va)) in EXT_TABLE.iter().enumerate() {
+        assert_eq!(*va, EXT_TABLE_VA + i as u32 * EXT_TABLE_STRIDE);
+        assert!(ext.starts_with('.'));
+    }
+    // 查询原语（正反映射）。
+    assert_eq!(getter_for_ext(".w3u"), Some(0x6f68_c970));
+    assert_eq!(getter_for_ext(".w3t"), Some(0x6f68_c960));
+    assert_eq!(getter_for_ext(".w3a"), Some(0x6f68_c920));
+    assert_eq!(getter_for_ext(".w3h"), Some(0x6f68_c930));
+    assert_eq!(getter_for_ext(".w3q"), Some(0x6f68_c980));
+    assert_eq!(getter_for_ext(".w3b"), Some(0x6f68_c940));
+    assert_eq!(getter_for_ext(".w3d"), Some(0x6f68_c950));
+    assert_eq!(ext_slot_for_ext(".w3t"), Some(0x6fa4_de38));
+    assert_eq!(ext_slot_for_ext(".w3h"), Some(0x6fa4_de90));
+    assert_eq!(getter_for_ext(".w3x"), None);
+    for r in recs {
+        assert_eq!(descriptor_by_ext(r.ext).map(|q| q.getter), Some(r.getter));
+        assert_eq!(descriptor_by_getter(r.getter).map(|q| q.ext), Some(r.ext));
+    }
+    // 工厂七类（case 序——与描述符表序独立，逐对映射未证，见 OPEN_ITEMS）。
+    let cases: Vec<u32> = FACTORY_TYPES.iter().map(|(c, _)| *c).collect();
+    assert_eq!(cases, vec![0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(factory_class(0), Some("CCustomUnitData"));
+    assert_eq!(factory_class(4), Some("CCustomAbilityData"));
+    assert_eq!(factory_class(6), Some("CCustomUpgradeData"));
+    assert_eq!(factory_class(7), None);
+    assert!(FACTORY_TYPES.iter().all(|(_, n)| n.starts_with("CCustom")));
+    assert_eq!(FACTORY_CTX_TYPE_OFF, 4);
+    assert_eq!(FACTORY_ALLOC_SIZE, 0x8c);
+    assert_eq!(FACTORY_ASSERT_LINE_BASE, 0xb3);
+    // 未决项登记在位（含记录↔case 配对未证注记）。
+    assert!(OPEN_ITEMS.len() >= 7);
+    assert!(OPEN_ITEMS
+        .iter()
+        .any(|(_, d)| d.contains("逐对映射未在证据面")));
+}
+
+// ---------------------------------------------------------------------------
+// ④ 七数据库标准带
+// ---------------------------------------------------------------------------
+
+#[test]
+fn db_standard_band_and_queries() {
+    use objdata::*;
+    assert_eq!(DB_STANDARD_BAND.len(), 8);
+    let unit = db_by_name("CUnitDB").expect("CUnitDB");
+    assert_eq!(unit.ctor, 0x6f6c_0380);
+    assert_eq!(unit.base_slk, "Units\\UnitUI");
+    assert_eq!(unit.key, Some("unitUIID"));
+    assert_eq!(
+        db_by_name("CAbilityDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((0x6f6b_f400, "Units\\AbilityData", Some("alias")))
+    );
+    assert_eq!(
+        db_by_name("CBuffDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((0x6f6b_f500, "Units\\AbilityBuffData", Some("alias")))
+    );
+    assert_eq!(
+        db_by_name("CDestructableDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((
+            0x6f6b_f810,
+            "Units\\DestructableData",
+            Some("DestructableID")
+        ))
+    );
+    assert_eq!(
+        db_by_name("CDoodadDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((0x6f6b_f8f0, "Doodads\\Doodads", Some("doodID")))
+    );
+    assert_eq!(
+        db_by_name("CItemDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((0x6f6b_fae0, "Units\\ItemData", Some("itemID")))
+    );
+    assert_eq!(
+        db_by_name("CUpgradeDB").map(|d| (d.ctor, d.base_slk, d.key)),
+        Some((0x6f6c_04e0, "Units\\UpgradeData", Some("upgradeid")))
+    );
+    // 元表无键列。
+    let meta = db_by_name("CBuffMetaDB").expect("CBuffMetaDB");
+    assert_eq!(meta.ctor, 0x6f6b_f580);
+    assert_eq!(meta.base_slk, "Units\\AbilityBuffMetaData");
+    assert_eq!(meta.key, None);
+    assert_eq!(db_by_name("CNopeDB"), None);
+    // ctor 全唯一、全落 .text。
+    let mut ctors: Vec<u32> = DB_STANDARD_BAND.iter().map(|d| d.ctor).collect();
+    ctors.sort_unstable();
+    ctors.dedup();
+    assert_eq!(ctors.len(), 8);
+    assert!(DB_STANDARD_BAND.iter().all(|d| in_text(d.ctor)));
+    // CUnitDB 辅 SLK 四档 + 种族表 0x42 项（内容 dump 未取=未决12）。
+    assert_eq!(
+        CUNITDB_AUX_SLKS,
+        [
+            "Units\\UnitData",
+            "Units\\UnitBalance",
+            "Units\\UnitAbilities",
+            "Units\\UnitWeapons"
+        ]
+    );
+    assert_eq!(RACE_TABLE_ENTRIES, 0x42);
+    assert_eq!(FN_CUNITDB_LOAD, unit.ctor);
+    // 惰性 getter TLS 槽位（面1④：AbilityDB +0x40 / UpgradeDB +0x24）。
+    assert_eq!(ABILITYDB_TLS_SLOT, 0x40);
+    assert_eq!(UPGRADEDB_TLS_SLOT, 0x24);
+    // CWEDatabase 布局（增补面1 字节化；勘正主文「+2/+0x49/+0x47」误读）。
+    assert_eq!(CWEDB_NAME_FIELD, 0x8);
+    assert_eq!(CWEDB_DB_HANDLE_FIELD, 0x4);
+    assert_eq!(CWEDB_KEY_HDBFIELD_FIELD, 0x11c);
+    assert_eq!(CWEDB_KEY_NAME_FIELD, 0x124);
+    assert_eq!(CWEDB_AUX_STRIDE, 0x108);
+    assert_eq!(CWEDB_FIELD_STRIDE, 0x6c);
+}
+
+// ---------------------------------------------------------------------------
+// ⑤ 消费环/地图侧链调用边 + 双相位分流
+// ---------------------------------------------------------------------------
+
+#[test]
+fn loop_edges_and_dispatch() {
+    use objdata::*;
+    assert_eq!(LOOP_EDGES.len(), 12);
+    // (from,to) 全唯一。
+    let mut pairs: Vec<(u32, u32)> = LOOP_EDGES.iter().map(|e| (e.from, e.to)).collect();
+    pairs.sort_unstable();
+    pairs.dedup();
+    assert_eq!(pairs.len(), 12);
+    assert!(LOOP_EDGES.iter().all(|e| in_text(e.from) && in_text(e.to)));
+    // 走查引擎为两链公共汇合点（恰两条入边：走查壳+地图侧壳）。
+    let to_engine = LOOP_EDGES.iter().filter(|e| e.to == FN_WALK_ENGINE).count();
+    assert_eq!(to_engine, 2);
+    // 消费环可达性：入口沿边到走查引擎。
+    let mut reach = vec![FN_CONSUMER_ENTRY];
+    loop {
+        let before = reach.len();
+        for e in LOOP_EDGES {
+            if reach.contains(&e.from) && !reach.contains(&e.to) {
+                reach.push(e.to);
+            }
+        }
+        if reach.len() == before {
+            break;
+        }
+    }
+    assert!(reach.contains(&FN_WALK_ENGINE));
+    assert!(reach.contains(&FN_APPLY_PHASE));
+    assert!(reach.contains(&FN_PARSE_PHASE));
+    // 地图侧链从宿主可达走查引擎与回调。
+    let mut reach2 = vec![FN_MAPSIDE_HOST];
+    loop {
+        let before = reach2.len();
+        for e in LOOP_EDGES {
+            if reach2.contains(&e.from) && !reach2.contains(&e.to) {
+                reach2.push(e.to);
+            }
+        }
+        if reach2.len() == before {
+            break;
+        }
+    }
+    for target in [
+        FN_MAPSIDE_SHELL,
+        FN_MAPSIDE_PREP,
+        FN_WALK_ENGINE,
+        FN_MAPSIDE_CALLBACK,
+        FN_MAP_MERGE,
+        FN_MAP_BASE,
+    ] {
+        assert!(reach2.contains(&target), "地图侧链不可达 {target:#x}");
+    }
+    // 挂载形状：走查壳 vt+0x10 挂回调；地图侧壳 vt+0x68 实参传入回调（勘正二）。
+    assert!(LOOP_EDGES
+        .iter()
+        .any(|e| e.kind == EdgeKind::VtInstall(0x10)
+            && e.from == FN_CUSTOM_WALK_SHELL
+            && e.to == FN_CUSTOM_WALK_CALLBACK));
+    assert!(LOOP_EDGES
+        .iter()
+        .any(|e| e.kind == EdgeKind::VtArg(MAPSIDE_DRIVE_VT_OFF)
+            && e.from == FN_MAPSIDE_SHELL
+            && e.to == FN_MAPSIDE_CALLBACK));
+    assert_eq!(MAPSIDE_DRIVE_VT_OFF, 0x68);
+    assert_eq!(MAPSIDE_GATE_VT_OFF, 0x58);
+    assert_eq!(MAPSIDE_TAIL_VT_OFF, 0x90);
+    assert_eq!(MAPSIDE_FLAG_FIELD, 0x9c);
+    // 双相位分流原语。
+    assert_eq!(consumer_callback_target(true), FN_APPLY_PHASE);
+    assert_eq!(consumer_callback_target(false), FN_PARSE_PHASE);
+    assert_eq!(mapsid_callback_target(true), FN_MAP_MERGE);
+    assert_eq!(mapsid_callback_target(false), FN_MAP_BASE);
+    // 勘正一锚：自定义对象走查壳 ≠ .wts 串表装载体（另体，0x6f6d7e70）。
+    assert_ne!(FN_CUSTOM_WALK_SHELL, WTS_LOADER_VA);
+    assert_eq!(WTS_LOADER_VA - FN_CUSTOM_WALK_SHELL, 0x20);
+    assert_eq!(CUSTOM_WALK_HOOK_VT_OFF, 0x10);
+}
+
+// ---------------------------------------------------------------------------
+// ⑥ Game.dll 字节锚（哈希门 + cmov 段/getter 七体/描述符表七槽/串锚）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn game_dll_byte_anchors() {
+    use objdata::*;
+    let path = Path::new(CORPUS).join("Game.dll");
+    assert!(path.exists(), "缺基准目标 Game.dll");
+    let data = std::fs::read(&path).expect("Game.dll 读取失败");
+    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 身份门");
+    let image = PeImage::parse(&data).expect("PE 解析");
+
+    fn bytes_at<'a>(image: &'a PeImage, va: u32, n: usize) -> &'a [u8] {
+        let rva = image.va_to_rva(va).expect("VA→RVA");
+        image.read(rva, n).expect("段内读")
+    }
+    fn u32_at(image: &PeImage, va: u32) -> u32 {
+        u32::from_le_bytes(bytes_at(image, va, 4).try_into().unwrap())
+    }
+    let cstr_at = |va: u32, want: &str, what: &str| {
+        let rva = image.va_to_rva(va).expect("VA→RVA");
+        assert_eq!(
+            image.cstr(rva, 64).unwrap_or(""),
+            want,
+            "{what} 锚 @{va:#x}"
+        );
+    };
+
+    // cmov 段 24B 逐字节（§B1）。
+    assert_eq!(
+        bytes_at(&image, CMOV_SEG_VA, 24),
+        &CMOV_SEG[..],
+        "cmov 段字节与证据档不符"
+    );
+    // 失败面汇编：CALL FUN_6f048c10 → TEST EAX,EAX → JZ 0x6f17c131（动态解码）。
+    let call = bytes_at(&image, SELECTOR_READ_CALL_SITE, 5);
+    assert_eq!(call[0], 0xe8, "读档站应起于 CALL rel32");
+    let rel = i32::from_le_bytes(call[1..5].try_into().unwrap());
+    assert_eq!(
+        (SELECTOR_READ_CALL_SITE as i64 + 5 + rel as i64) as u32,
+        FN_READ_BLOCK,
+        "读档站 CALL 目标"
+    );
+    let jcc = bytes_at(&image, SELECTOR_READ_CALL_SITE + 5, 8);
+    assert_eq!(&jcc[..2], &[0x85, 0xc0], "TEST EAX,EAX");
+    assert_eq!(&jcc[2..4], &[0x0f, 0x84], "JZ rel32");
+    let rel = i32::from_le_bytes(jcc[4..8].try_into().unwrap());
+    // JZ rel32 起于读档站+7（CALL 5B+TEST 2B），指令终点=+13。
+    assert_eq!(
+        (SELECTOR_READ_CALL_SITE as i64 + 13 + rel as i64) as u32,
+        SELECTOR_FAIL_FALLTHROUGH,
+        "读档失败 JZ 落点"
+    );
+    // getter 七体：`mov eax,imm32; ret`（return &扩展名串槽）。
+    for r in &DESCRIPTOR_RECORDS {
+        let body = bytes_at(&image, r.getter, GETTER_BODY_LEN);
+        assert_eq!(body[0], 0xb8, "{} getter 应起于 mov eax,imm32", r.ext);
+        assert_eq!(body[5], 0xc3, "{} getter 应终于 ret", r.ext);
+        assert_eq!(
+            u32::from_le_bytes(body[1..5].try_into().unwrap()),
+            r.ext_slot_va,
+            "{} getter imm32 应指向其串槽",
+            r.ext
+        );
+        // 串槽内容=扩展名字面。
+        cstr_at(r.ext_slot_va, r.ext, &format!("扩展名槽 {}", r.ext));
+    }
+    // 扩展名槽表六项 + 内嵌两项 + 负邻（其后 'Human' 非本表）。
+    for (ext, va) in &EXT_TABLE {
+        cstr_at(*va, ext, "扩展名槽表");
+    }
+    for (ext, va) in &INLINE_EXT_SLOTS {
+        cstr_at(*va, ext, "内嵌扩展名槽");
+    }
+    cstr_at(EXT_TABLE_VA + 6 * EXT_TABLE_STRIDE, "Human", "表尾负邻");
+    // 描述符表七槽字节对合（+0x00/+0x04/+0x0c/+0x10/+0x14 五列；+0x08/+0x18..+0x24
+    // 未决9 不对合）。
+    for r in &DESCRIPTOR_RECORDS {
+        assert_eq!(u32_at(&image, r.base), r.col, "{} +0x00 COL", r.ext);
+        assert_eq!(
+            u32_at(&image, r.base + 0x04),
+            r.ctor,
+            "{} +0x04 ctor",
+            r.ext
+        );
+        assert_eq!(
+            u32_at(&image, r.base + 0x0c),
+            r.thunk_standard,
+            "{} +0x0c 标准库 thunk",
+            r.ext
+        );
+        assert_eq!(
+            u32_at(&image, r.base + 0x10),
+            r.thunk_custom,
+            "{} +0x10 自定义库 thunk",
+            r.ext
+        );
+        assert_eq!(
+            u32_at(&image, r.base + 0x14),
+            r.getter,
+            "{} +0x14 getter",
+            r.ext
+        );
+    }
+    // 消费环入口 "war3map" 引用站（push imm32 → STR_WAR3MAP）。
+    let push = bytes_at(&image, CONSUMER_ENTRY_WAR3MAP_SITE, 5);
+    assert_eq!(push[0], 0x68, "入口引用站应起于 push imm32");
+    assert_eq!(
+        u32::from_le_bytes(push[1..5].try_into().unwrap()),
+        STR_WAR3MAP,
+        "入口 push imm32 应指向 \"war3map\" 串"
+    );
+    // 串锚族（Database.cpp 域/描述符表前导/拼名装载体）。
+    cstr_at(STR_HDATABASE, "HDATABASE", "分配标签");
+    cstr_at(STR_SLK_EXT, ".slk", "选择器扩展名");
+    cstr_at(STR_DB_EXT, ".db", "选择器扩展名");
+    cstr_at(STR_HDBENTRY, "HDBENTRY", "句柄型名");
+    cstr_at(STR_DATABASE_CPP, "Database.cpp", "PDB 锚");
+    cstr_at(STR_CACHE_ABILITY_DATA, "CacheAbilityData", "描述符表前导");
+    cstr_at(STR_WAR3MAP, "war3map", "拼名基名");
+    cstr_at(STR_FMT_SSS, "%s%s", "拼名格式串");
+    cstr_at(STR_WAR3CAMPAIGN, "war3campaign", "战役基名");
+    cstr_at(
+        STR_UNITS_ABILITYDATA,
+        "Units\\AbilityData",
+        "AbilityDB 主档串",
+    );
+    cstr_at(CSLK_DATABASE_RTTI_VA, ".?AVCSLKDatabase@@", "RTTI 串");
+}
+
+// ---------------------------------------------------------------------------
+// ⑦ 六图对象数据在档矩阵（语料观察；可读取口径；不对引擎行为下断言）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn six_map_objdata_presence_matrix() {
+    use objdata::*;
+    // 探查名 = 描述符表七扩展名 → "war3map"+ext（模块表 ↔ 语料探查面互锁）。
+    let probe_names: Vec<String> = DESCRIPTOR_RECORDS
+        .iter()
+        .map(|r| format!("war3map{}", r.ext))
+        .collect();
+    {
+        let mut sorted = probe_names.clone();
+        sorted.sort();
+        assert_eq!(
+            sorted,
+            vec![
+                "war3map.w3a",
+                "war3map.w3b",
+                "war3map.w3d",
+                "war3map.w3h",
+                "war3map.w3q",
+                "war3map.w3t",
+                "war3map.w3u",
+            ]
+        );
+    }
+    for s in SAMPLES {
+        let blob = container_bytes(s);
+        let tmp = std::env::temp_dir().join(format!("objdata_e0229_{}.tmp", s.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = MapArchive::open(&tmp).expect("打开");
+        for name in &probe_names {
+            // 可读取口径（mapload_e0212 同口径：条目存在≠可读取）。
+            // 本断言只登记语料在档/缺席观察；缺档时引擎侧行为不在本面下断言。
+            let expect = s.present.contains(&name.as_str());
+            assert_eq!(
+                map.read(name.as_bytes()).is_ok(),
+                expect,
+                "{}: 对象数据在档矩阵（可读取口径）不符 @ {name}",
+                s.disp
+            );
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+}

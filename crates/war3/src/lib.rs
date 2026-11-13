@@ -43,6 +43,9 @@
 //! `script_runtime`（JASS 最小脚本运行闭环：war3map.j 读取 × 机械扫描 ×
 //! native 查询三态/调用分派〔唯一体级实现=GetHandleId 恒等〕× 结构化
 //! Unsupported × 会话单次调用记录——非完整 VM，编译器内环/执行器带沿留）。
+//! `objdata`（对象数据装载链静态契约：选择器宿主 FUN_6f17c020 × 消费端
+//! 22 站 × HDBFIELD/HDBENTRY 命名索引 × 描述符表七槽 × 七数据库标准带 ×
+//! 地图侧走查链/消费环 × 六图 war3map.<ext> 在档矩阵——与 `slk` 格式翼零交集）。
 //! `slk`（SLK/Database 对象数据域文本翼：ID;PWXL;N;E 头门状态机 ×
 //! B/C/F/E 记录分发 × 0x61 列 stride 单元格矩阵（行动态扩容） × .db
 //! 二进制读侧 'S' 重定基——文本侧类型标签写侧未证不伪造，词法形态承载）。
@@ -77,6 +80,7 @@ pub mod loadsrc;
 pub mod mapload;
 pub mod mpq;
 pub mod netcmd;
+pub mod objdata;
 pub mod pe;
 pub mod prefs;
 pub mod profile;
