@@ -36,6 +36,9 @@
 //! 域A/域B 通知位/按下释放焦点悬停/槽60/61/66/67 通知与传播/槽3 点击）。
 //! 事件链运行期 [`evtrt`]（P1 线一刀⑤：注册→fire→观察者→屏槽3→动作——
 //! 切屏/偏好应用全链 headless 模型）。
+//! 对局内 UI 宿主 [`gameui`]（E-0165/E-0167/E-0177/E-0213 收拢刀：CGameUI 单例与
+//! ctor 身份/宿主域表/四件惰性域族/模态菜单栈机制/39 项名→工厂注册表/对局判据——
+//! 宿主对象面，镜头与暂停命令契约仍归 [`crate::camstate`]）。
 
 pub mod bnet;
 pub mod builders;
@@ -46,6 +49,7 @@ pub mod events;
 pub mod evtctx;
 pub mod evtchain;
 pub mod evtrt;
+pub mod gameui;
 pub mod gluemgr;
 pub mod hostface;
 pub mod netglue;
