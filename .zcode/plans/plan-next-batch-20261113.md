@@ -292,3 +292,12 @@ T3 原计划「窗 1 = 装载 → CGameUI 构造」。本轮把它落成可断�
 **对 T3 的排期影响**：窗 1 的「装载 → CGameUI 构造」这一段已具备可判定模型，后续 HUD 一帧出图（窗 2）可直接以 `Phase::WaitWorld` 为输入态，接缝明确。**可宣称口径不变**：结构级，不得写成「对局已还原」。
 
 **下一段建议**：① `Phase::Live` 的三域就绪时序仍需他机；② 窗 2 = HUD 帧树 → 一帧发射（依赖 `framedef`/`hudframes`，接口在 `FrameArena`，需先定接缝）；③ 或继续 P2 之外零阻塞面（`matrix.md` 未开发条目批量静态）。
+
+### 14.1 装载屏补口（同阶段，2026-11-13 17:50）
+
+上节落码后立刻发现一个**清单漏洞**：`screenmgr::SUPPORTED_SCREENS` 只覆盖 13 屏，而 `1=Loading`（装载屏）**既不在首批、也不在扩屏段，且未被写进「未扩屏」清单**——24 − 4 − 9 = 11，而「未扩屏」只列了 10 屏。装载屏恰是 P2 纵向路径必经环节，不补则 §14 的 `Phase::Loading` 在运行期无法落地。
+
+- 扩入依据（比多数屏更强）：E-0102 `events::SCREEN_EVENTS[1]` = `class=CLoading` / `frame_def=Loading` / **`registrations = &[]`**（槽55 预载链不注册按钮，E-0064）＋ 槽3 `Slot3Cases::NoSwitch`（**体在档** `0x6f2d1f00` 但无 switch case，非 `NotInvestigated` 占位）；进度条本体归 E-0193。零按钮、零 case，行为面是 24 屏里最小的一个，**无需新取证**。
+- 支持域 13 → **14 屏**（新批次常量 `LOADING_BATCH`，不改 `EXTENDED_BATCH` 语义）。
+- 测试：新 `tests/screenmgr_loading_e0008.rs` 6 测（含纵向串联：真建屏 2/1 + 真切屏 + `ingame` 相位机判 `Loading`）；既有 `screenmgr_ext_e0008` 两处 13 硬编码改为 14（`screen_root_names_registered_all_13` → `_all_supported`）。
+- **口径**：装载屏「能建、能切、无 case」是结构级事实；**装载进度值生产方仍未证**（E-0193 沿留），不得写成「装载流程已还原」。

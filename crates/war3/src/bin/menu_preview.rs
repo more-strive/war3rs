@@ -14,8 +14,9 @@
 //!   打结构化行退出。
 //! - **E-0008**（SetScreen 状态机+24 屏枚举+描述符/音频槽表）+**E-0059/E-0063**
 //!   （工厂链/SetScreen 调用点）+**E-0166**（槽55 装载表）——GlueMgr 运行期
-//!   接入（`glue::screenmgr` 138a383 面）：13 屏支持域（`SUPPORTED_SCREENS`=
-//!   首批四屏∪`EXTENDED_BATCH` 九屏）构建→SetScreen 运行期图；支持域外屏
+//!   接入（`glue::screenmgr` 138a383 面）：14 屏支持域（`SUPPORTED_SCREENS`=
+//!   首批四屏∪`EXTENDED_BATCH` 九屏∪`LOADING_BATCH` 装载屏）构建→SetScreen
+//!   运行期图；支持域外屏
 //!   `UnimplementedScreen` 显式结构化行（不静默，E-0008 framedef-not-found
 //!   同语义门）。语料 FDF 名缺失屏＝`FRAMEDEF-MISSING` 行+屏留空（同门）。
 //! - **E-0123/E-0125/E-0126**（扩屏 case 语义表族）——扩屏激活经
@@ -1518,7 +1519,7 @@ fn real_main() -> i32 {
         }
     };
 
-    // 4. GlueMgr 运行期：13 屏支持域构建+事件注册（E-0008/E-0059/E-0166/
+    // 4. GlueMgr 运行期：14 屏支持域构建+事件注册（E-0008/E-0059/E-0166/
     //    E-0123/E-0125/E-0126；FDF 名缺失屏=FRAMEDEF-MISSING 行+屏留空——
     //    切屏至此屏时 UnimplementedScreen 显式）。
     let mut rt = EventRuntime::new();

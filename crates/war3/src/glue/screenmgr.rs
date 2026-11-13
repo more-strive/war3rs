@@ -20,6 +20,9 @@
 //! 显式 [`BuildError::UnimplementedScreen`]（登记沿留，不静默）。
 //! **扩屏追加段**（2026-11-13 P1 续班线三，文末）：支持面按已产品化 case 语义
 //! 表族扩至 13 屏（E-0123 四屏/E-0125 两屏/E-0126 三屏——[`EXTENDED_BATCH`]）；
+//! **装载屏补口**（2026-11-13 P2 纵向一刀·窗 1）：`1=Loading` 此前两清单皆漏，
+//! 按 E-0102 屏表 `[1]`（零按钮、零 case）+ E-0193 进度链补入 [`LOADING_BATCH`]，
+//! 支持域 **14 屏**；
 //! SetScreen 过渡接 [`crate::audio::AudioDirector`]（audio.rs 本体零改动）；
 //! 余 11 屏仍显式 UnimplementedScreen。
 //! **屏根名建入段**（2026-11-13 P1 续三班线B）：[`GlueMgr::build_screen`] 建屏
@@ -571,7 +574,22 @@ pub const EXTENDED_BATCH: [u8; 9] = [
     14, // LoadSavedGameScreen（E-0126；cases::LOAD_SAVED_CASES 10）
 ];
 
-/// 全支持屏（首批 [`FIRST_BATCH`] ∪ 扩屏段 [`EXTENDED_BATCH`]；构建门用）。
+/// 装载屏段（P2 纵向一刀·窗 1 补口；`1=Loading`）。
+///
+/// 此前该屏**既不在首批、也不在扩屏段，且未被写进「未扩屏」清单**——是清单
+/// 的一处漏项（24 屏 − 首批 4 − 扩屏 9 = 11，而「未扩屏」只列了 10 屏）。
+/// 装载屏是 P2 纵向路径必经环节（[`super::ingame::Phase::Loading`]），不补则
+/// 「装载 → CGameUI 构造」这一刀在运行期无法落地。
+///
+/// 扩入依据（不比别的屏弱，反而更强）：E-0102 [`super::events`] 屏表 `[1]`
+/// 记 `class=CLoading` / `frame_def=Loading` / **`registrations = &[]`**（槽55
+/// 预载链不注册任何按钮，E-0064 槽55 6KB 面）＋ 槽3 = `NoSwitch`（无切屏 case）
+/// ——**零按钮、零 case**，行为面是 24 屏里最小的一个，无需新取证；进度条本体
+/// 归 E-0193（`LoadingBar` 进度链：`FUN_6f04efb0` 暗表按槽查询 / `FUN_6f158a30` 基）。
+pub const LOADING_BATCH: [u8; 1] = [1];
+
+/// 全支持屏（首批 [`FIRST_BATCH`] ∪ 扩屏段 [`EXTENDED_BATCH`] ∪ 装载屏
+/// [`LOADING_BATCH`]；构建门用）。
 ///
 /// 未扩屏（仍显式 `UnimplementedScreen`）：10 LocalMultiplayerLoad /
 /// 15 BattleNetMainFrame / 16 BattleNetChatroom / 17..23 对话框与子屏族——
@@ -579,7 +597,7 @@ pub const EXTENDED_BATCH: [u8; 9] = [
 /// 为 E-0166 槽55 三元组表在案屏，字段域走既有 [`slot55::bind_table_for`]；
 /// **其余 8 屏槽55 字段域未对表**（E-0166 摘要「余 20 屏未对表=沿留不转录」）
 /// ——构建时该域留缺省、名绑定承载，证据缺口如实注记不补造。
-pub const SUPPORTED_SCREENS: [u8; 13] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14];
+pub const SUPPORTED_SCREENS: [u8; 14] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14];
 
 /// 扩屏段运行期事件（消费 [`cases`]/[`setscreen`]/[`crate::audio`] 既有面；
 /// E-0008 状态机事件族的扩屏延伸）。

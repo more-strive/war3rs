@@ -644,7 +644,9 @@ fn ext_cross_table_consistency() {
     }
     assert_eq!(
         screenmgr::SUPPORTED_SCREENS.len(),
-        screenmgr::FIRST_BATCH.len() + screenmgr::EXTENDED_BATCH.len()
+        screenmgr::FIRST_BATCH.len()
+            + screenmgr::EXTENDED_BATCH.len()
+            + screenmgr::LOADING_BATCH.len()
     );
 }
 
@@ -955,15 +957,16 @@ fn ext_audio_anchor_constants_e0129() {
 // ⑩ 屏根名建入（2026-11-13 P1 续三班线B：屏根名登记缺位修复刀——13 屏全表）
 // ─────────────────────────
 
-/// 13 屏根名全表断言：SUPPORTED_SCREENS 每屏 build 后屏根 FDF 名即入名字
+/// 支持域全屏根名断言（14 屏）：SUPPORTED_SCREENS 每屏 build 后屏根 FDF 名即入名字
 /// 注册表（库内默认行为——E-0166⑤ 建入端 FUN_6f09fee0 锚语义，建入注记见
 /// screenmgr.rs build_screen）。bin 装配面既有同名补登记步（menu_preview.rs
 /// 装配序）重复建入幂等无害：同名覆盖=同帧映射不变，仅 arena 日志多一条
 /// NameRegistered（登记面如实）。
 #[test]
-fn screen_root_names_registered_all_13() {
-    // 13 屏根名全表字面锚（E-0008 枚举序 × BUILDERS.frame_def 交叉核对）。
-    const EXPECT: [(u8, &str); 13] = [
+fn screen_root_names_registered_all_supported() {
+    // 支持域根名全表字面锚（E-0008 枚举序 × BUILDERS.frame_def 交叉核对；
+    // Loading 列于表尾以免插入序打乱既有逐行对照）。
+    const EXPECT: [(u8, &str); 14] = [
         (0, "Title"),
         (2, "MainMenuFrame"),
         (3, "OptionsMenu"),
@@ -977,8 +980,10 @@ fn screen_root_names_registered_all_13() {
         (12, "ScoreScreenFrame"),
         (13, "ViewReplayScreen"),
         (14, "LoadSavedGameScreen"),
+        // P2 纵向一刀·窗 1 补口：装载屏此前两清单皆漏，现入支持域。
+        (1, "Loading"),
     ];
-    // 支持门=全表（13 屏一一对应）。
+    // 支持门=全表（14 屏一一对应）。
     assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), EXPECT.len());
     for (i, name) in EXPECT {
         assert!(screenmgr::SUPPORTED_SCREENS.contains(&i), "屏 {i} 在支持门");
