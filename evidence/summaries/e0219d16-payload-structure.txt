@@ -1,0 +1,82 @@
+E-0219 刀16 定谳摘要：0x1e/0x1f 记录帧载荷内层结构（2026-11-13，P2 写码班·窗B）
+目标：Game.dll SHA-256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（三份 raw 逐调用 subject.digest 复核同值；24 调用零 isError）
+
+== 证据源（evidence/raw/，本批 3 job / 3 raw） ==
+raw out-20261113021335-e0219d16-a-ade0bac0-5gi5.json（SHA-256 89a898b9014ef7fc…）
+  ev_2cf14419… ade0 0x6f30ade0 伪码全文（LAB_6f30aeb2 校验支=本文②权威）
+  ev_1039e742… bac0 0x6f30bac0 伪码全文（0x1e/0x1f 读帧支）
+  （附 info/callees 四条）
+raw out-20261113023847-e0219d16-b-b940pump-owgn.json（SHA-256 e2277071e7138da8…）
+  ev_b6bc9526… b940 0x6f30b940 汇编（记录对象字段写 + b940 调用参序）
+  ev_1b62c2a7… b940 伪码
+  ev_a05899cd… 泵 0x6f3086a0 汇编全量（0x6f308729..0x6f3087ed 批次头提取）
+  ev_0aff1991… 0x6f04d5d0 读 N 字节原语 / ev_b91122da… 0x6f04d310 读 ensure
+  ev_a4ff3d4b… 0x6f83f8e0 批缓冲分配（ECX=尺寸, EDX=&尺寸出参）
+  ev_d5ed7cc0… 0x6f2522a0 CDataStoreChunked ctor（参考）
+raw out-20261113024834-e0219d16-c-bac0asm-es1d.json（SHA-256 e04b6d3926b7dc57…）
+  ev_bf899c71… bac0 0x6f30bac0 汇编全量（0x6f30bfa2..0x6f30c04a 0x1e/0x1f 支定谳）
+  ev_d01d12ae…/ev_4ecced4e… 0x6f83eaf0 批次头读（byte+6f83d560）伪码+汇编
+  ev_a114c191… 0x6f30fbb0 记录对象构造（+8/+0xc/+0x10/+0x14/+0x15 字段定谳）
+  ev_dd7c9953… 0x6f30e9c0 bac0 default 支（无流读=非定界支）
+  ev_595665f8… 0x6f83e780（→6f83d4b0 尾调，schema 域未逐体）
+
+== 定谳①：0x1e/0x1f 外层帧文法（线上/档案字节，读侧 asm + 写侧伪码双闭合） ==
+    [子码 u8][N u16 LE][载荷 N 字节]        （帧共 3+N 字节）
+读侧 FUN_6f30bac0（asm 0x6f30bfa2..0x6f30c04a）：
+  FUN_6f04d420 读 u16 → N=[EBP-0x8dc]；env+0x628−env+0x62c < N → 游标=end+1 止流；
+  FUN_6f83f8e0(ECX=N, EDX=&[EBP-0x8e4]) 取缓冲；FUN_6f04d5d0(buf, N) 读 N 字节；
+  FUN_6f30b940(slot_norm(子码,上限 0xff), buf, N, size, 0) 装链；循环旗标=(子码==0x1f)
+  （0x1f 续链、0x1e 断链；其余子码单条即出）。
+写侧 FUN_6f311750（e2219g raw）：FUN_6f04dfa0(子码) → FUN_6f04e050(vt+0x24 回写
+  的长度值) → FUN_6f04e350(数据指针, 长度)。两侧等值闭合。
+【勘正】刀13/e0219 事实② 原「0x1e/0x1f：时间增量 u16 LE」标签不成立——该 u16 是
+  载荷字节数 N（指针值写读不成立，长度值是唯一自洽解；读侧 N 直接作字节数消费）。
+
+== 定谳②：载荷内层=泵批次链（FUN_6f3086a0 asm 0x6f308729..0x6f3087ed） ==
+    批次 = [发送者键 byte][命令流长 u16 LE][命令流 len 字节]   （共 3+len 字节）
+  泵循环顶 vt+0x18 探测（返回非零=退出，截断批次静默容忍）；0x6f83eaf0 读批次头
+  （FUN_6f04d3b0 byte → FUN_6f83d560）；len=MOVZX word[hdr+1]；命令域自 hdr+3 起
+  len 字节（首字节=子码，逐 case 体=E-0210 泵域）；FUN_6f30c590 以批次头 dword
+  （ECX=&玩家域+0x290）查发送者。
+  真档样本重释：`1f|02 00|6d 00` = 0x1f 帧 N=2，载荷 `6d 00`=截断批次（len 域不齐
+  → 泵跳过，无命令流）；e0219 事实② 原「载荷 8B/槽掩码 0x006d 族+0x7a2d 校验混
+  合」不成立——11B 周期实为 [1f|02 00|6d 00](5B) + [22|04 5b 01 05 54](6B, 0x22
+  记录) 两记录的文件级周期。`6d`/`22` 体 schema 未逐体（UNPROVEN）。
+
+== 定谳③：ade0 0x1e/0x1f 记录校验链（伪码 LAB_6f30aeb2 逐字转录） ==
+  acc=0；记录体（载荷整段 N 字节）按 dword LE 逐块 acc=rotl32(acc^d,3)（N>>2 次）；
+  尾字节 N&3 个 acc=(acc^b)<<3|acc>>29（代数等价 rotl32(acc^b,3)——b≤0xff 不触
+  位 29..31，探针 D' 钉定）；校验值 = 子码 + Σ_{b∈acc 四字节}(b*0x7a2d)^b。
+  param_1!=0 支：校验值再按同折叠 Σ(b*0x7a2d)^b 累进运行链 env+0x227c。
+  门控（运行期域，未落码）：slot<0x40 ∧ (记录+0x15 旗标)==(env+0x610==0) ∧
+  env+0x278>3 ∧ (env+0x173c==0 ∨ [env+0x1744+slot*4]!=0)。
+  记录对象（FUN_6f30fbb0）：{+8 数据, +0xc 长=N, +0x10 分配量, +0x14 slot,
+  +0x15 泵旗标=(子码==0x1f 由 bac0 写 0；3098d0 读 +0x15 作本机泵门)}。
+
+== 登记向量（evidence/parsers/e0219d16-ade0-checksum-probe.py v1，双跑同哈希
+   stdout sha256=06048eb7efffdd64f9671cc289023e0373c09b7ff398c71cd43199f3d7d0762b） ==
+  A  (0x1f, <>)                    -> 0x0000001f
+  B  (0x1f, 6d 00)                 -> 0x002b6dc3   （真档登记样本形态）
+  C  (0x1e, 01 02 03 04)           -> 0x00262dde   （acc=0x20181008）
+  D  (0x1e, 01 02 03 04 07)        -> 0x00d2765a   （acc2=0x00c08079）
+  E  (0x1f, 6d 00 22 04 5b 01 05 54)-> 0x00f270ef；running 0x12345678 折叠后 0x134f599c
+  F/H 帧文法走查向量；G 批次文法/截断容忍向量（详见脚本）
+
+== 落码（crates/war3/src/replay.rs 追加段+勘正） ==
+  RecordHead.payload_len（原 time_increment_ms 勘正改名）／RecordPayload::read_at
+  ／next_batch（泵批次迭代）／mix7a2d／time_event_checksum／checksum_fold_running
+  ／walk_frames。测试三测并入 replay_e0214（frame_grammar/batch_grammar/checksum_
+  vectors，登记值锚）。
+
+== UNPROVEN（未决沿留，不猜） ==
+  u1 FUN_6f83d560 读宽与批内缓冲机制（批次头 3B 消费+命令域暂存的具体分工；
+     vt+0x18 探测体）——批文法 3+len 自洽性不依赖此层。
+  u2 泵逐 case 命令体 schema（E-0210 泵域 51 case）与 bac0 逐 case 体
+     （FUN_6f83d4b0 族）——0x22 体=5B 由真档周期性强制但体未逐句。
+  u3 批次 sender_key 语义（0x6d 等）与 FUN_6f30c590 哈希桶全链（E-0210/E-0178
+     已录 +0x36 交叉，本批未逐句）。
+  u4 env+0x227c 校验运行链的消费方/校验点（读取侧核对站点未取证）。
+  u5 bac0 流宿主（ECX=CDataStore 的绑定站点：+0x628/+0x62c 游标对的装载方）。
+  u6 0x00 块（游戏信息族）与 0x40.. 族记录文法（e0219 未决③原样沿留）。
+  u7 FUN_6f30ff00 驱动源（callers=[]，主循环/定时器挂接点——未决②后半原样）。

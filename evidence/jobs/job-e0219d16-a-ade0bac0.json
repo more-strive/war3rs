@@ -1,0 +1,11 @@
+{
+  "label": "e0219d16-a-ade0bac0",
+  "calls": [
+    {"tool": "procedure_info", "args": {"procedure": "0x6f30ade0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30ade0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f30ade0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f30bac0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30bac0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f30bac0"}}
+  ]
+}

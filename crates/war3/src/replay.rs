@@ -369,21 +369,27 @@ impl W3gBuilder {
 pub const SUBCODE_TIME_EVENT: u8 = 0x1e;
 pub const SUBCODE_TIME_SLOT: u8 = 0x1f;
 
-/// 外层记录帧头：`[子码 byte][0x1e/0x1f：时间增量 u16 LE]`（写序三原语
-/// FUN_6f04dfa0/6f04e050/6f04e350 的读侧）。载荷定界=E-0219 未决①沿留
-/// （0x1f 内层槽结构未证）——本结构只承载帧头两域。
+/// 外层记录帧头：`[子码 byte][0x1e/0x1f：载荷字节数 N u16 LE][载荷 N 字节]`
+/// （刀16 定谳）。仅 0x1e/0x1f 帧带 N 域；其余子码帧头 1B，载荷定界属
+/// schema 域（bac0 逐 case 体，未证）不在本结构。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RecordHead {
     pub subcode: u8,
-    /// 仅 0x1e/0x1f 帧有时间增量（FUN_6f04e050 专用写序）。
-    pub time_increment_ms: Option<u16>,
+    /// 仅 0x1e/0x1f 帧：紧随子码的 u16 = 载荷字节数 N。
+    ///
+    /// 刀16 勘正：刀13 曾释为「时间增量 ms」——写侧 FUN_6f311750 的
+    /// FUN_6f04e050(param_2) 实写 CDataStore vt+0x24 回写的长度值（指针值写入
+    /// 不成立，唯一自洽读法）；读侧 FUN_6f30bac0 asm（0x6f30bfa2..0x6f30c031）
+    /// FUN_6f04d420 读 u16 → FUN_6f04d5d0 读 N 字节 → FUN_6f30b940 参数 3=N。
+    /// 非时间量。
+    pub payload_len: Option<u16>,
 }
 
 impl RecordHead {
-    /// 在块明文 `pos` 处读帧头（子码+时间增量）。不校验载荷、不推进。
+    /// 在块明文 `pos` 处读帧头（子码+载荷字节数 N）。不校验载荷、不推进。
     pub fn read_at(block: &[u8], pos: usize) -> Option<Self> {
         let subcode = *block.get(pos)?;
-        let time_increment_ms = match subcode {
+        let payload_len = match subcode {
             SUBCODE_TIME_EVENT | SUBCODE_TIME_SLOT => Some(u16::from_le_bytes(
                 block.get(pos + 1..pos + 3)?.try_into().ok()?,
             )),
@@ -391,16 +397,152 @@ impl RecordHead {
         };
         Some(Self {
             subcode,
-            time_increment_ms,
+            payload_len,
         })
     }
 
     /// 帧头字节宽（1 或 3）。
     pub fn head_len(&self) -> usize {
-        if self.time_increment_ms.is_some() {
+        if self.payload_len.is_some() {
             3
         } else {
             1
         }
     }
+}
+
+// ===== 块明文记录载荷（E-0219 未决① 刀16 定谳） =====
+
+/// 0x1e/0x1f 帧载荷（bac0 定谳文法：帧头后紧跟 N u16 → N 字节记录体）。
+///
+/// 记录体入链（FUN_6f30fbb0）：{+8 数据指针, +0xc 长=N, +0x10 分配量,
+/// +0x14 slot, +0x15 本机泵旗标}；ade0 校验和按记录体整段计算。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecordPayload<'a> {
+    /// 载荷字节数 N（=RecordHead::payload_len）。
+    pub len: u16,
+    /// 载荷 N 字节（记录体）。
+    pub bytes: &'a [u8],
+}
+
+impl<'a> RecordPayload<'a> {
+    /// 在块明文 `head_pos` 处（帧头已定位）读载荷并返回 `(载荷, 下一帧位置)`。
+    /// 载荷截断（N 越界）= None（引擎侧：bac0 记数穷尽即止流，+0x62c=end+1）。
+    pub fn read_at(block: &'a [u8], head_pos: usize) -> Option<(Self, usize)> {
+        let head = RecordHead::read_at(block, head_pos)?;
+        let n = head.payload_len? as usize;
+        let start = head_pos + head.head_len();
+        let bytes = block.get(start..start.checked_add(n)?)?;
+        Some((
+            Self {
+                len: n as u16,
+                bytes,
+            },
+            start + n,
+        ))
+    }
+}
+
+/// 泵批次（FUN_6f3086a0 asm 定谳的记录体内层文法）：
+/// `[发送者键 byte][命令流长 u16 LE][命令流 len 字节]`——批次共 3+len 字节，
+/// 命令流首字节=子码（逐 case 体=E-0210 泵域，不属本解析面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CommandBatch<'a> {
+    /// 批次头 byte0（FUN_6f30c590 以此查发送者，记录 +0x36 交叉）。
+    pub sender_key: u8,
+    /// 命令流字节数（u16 @批次 +1..+3）。
+    pub len: u16,
+    /// 命令流（首字节=子码；逐 case 体不解析）。
+    pub commands: &'a [u8],
+}
+
+/// 迭代记录体内的泵批次：`pos` 起读一批，返回 `(批次, 下一位置)`。
+///
+/// 截断批次（头部/命令流不足）= None——引擎侧泵循环顶部探测（vt+0x18 调用，
+/// 非零即退）对不完整批次静默容忍（真档 0x1f 空 N=2 记录 `6d 00` 即此形态：
+/// len 域不齐 → 批次跳过 → 记录体无命令流，ade0 校验仍按整段计算）。
+pub fn next_batch(payload: &[u8], pos: usize) -> Option<(CommandBatch<'_>, usize)> {
+    let rest = payload.get(pos..)?;
+    if rest.len() < 3 {
+        return None;
+    }
+    let sender_key = rest[0];
+    let len = u16::from_le_bytes([rest[1], rest[2]]) as usize;
+    let commands = rest.get(3..3 + len)?;
+    Some((
+        CommandBatch {
+            sender_key,
+            len: len as u16,
+            commands,
+        },
+        pos + 3 + len,
+    ))
+}
+
+/// 0x7a2d 字节折叠原语（ade0 0x1e/0x1f 校验链的核心混合：
+/// `(b * 0x7a2d) ^ b`，b 为零扩字节值，u32 算术）。
+pub fn mix7a2d(b: u8) -> u32 {
+    (u32::from(b) * 0x7a2d) ^ u32::from(b)
+}
+
+/// 0x1e/0x1f 记录校验值（FUN_6f30ade0 LAB_6f30aeb2 逐字转录，E-0212 rotate3
+/// 同算法族）：
+///
+/// 1. `acc=0`；记录体按 dword 小端逐块 `acc = rotl32(acc ^ dword, 3)`
+///    （`len>>2` 次）；
+/// 2. 尾字节（`len&3` 个）`acc = (acc ^ b) << 3 | acc >> 29`——伪码原形高位
+///    取 `acc` 自身；因 `b≤0xff` 不触位 29..31，与 `rotl32(acc ^ b, 3)` 代数
+///    等价（探针向量 D' 钉定）；
+/// 3. 校验值 = `子码 + Σ mix7a2d(acc 四字节)`（b3,b2,b1,b0）。
+///
+/// 门控（ade0 体，运行期域）：记录 slot<0x40、记录 +0x15 旗标与 env+0x610
+/// 本机槽位形匹配、`env+0x278 > 3`（对局态）、`env+0x173c==0 ∨
+/// +0x1744+slot*4 != 0`（逐槽记录使能）；param_1!=0 时校验值再按
+/// [`checksum_fold_running`] 折进运行链 `env+0x227c`。
+pub fn time_event_checksum(subcode: u8, payload: &[u8]) -> u32 {
+    let mut acc: u32 = 0;
+    let n_dword = payload.len() >> 2;
+    for chunk in payload[..n_dword * 4].chunks_exact(4) {
+        let d = u32::from_le_bytes(chunk.try_into().expect("chunks_exact(4) 4B"));
+        acc = (acc ^ d).rotate_left(3);
+    }
+    for &b in &payload[n_dword * 4..] {
+        // 伪码原形：(acc ^ b) << 3 | acc >> 29（== rotl3(acc^b)，见函数注）。
+        acc = (acc ^ u32::from(b)).wrapping_shl(3) | acc.wrapping_shr(29);
+    }
+    let mut v = u32::from(subcode);
+    for s in (0..32).step_by(8).rev() {
+        v = v.wrapping_add(mix7a2d((acc >> s) as u8));
+    }
+    v
+}
+
+/// 校验值折叠进运行链（ade0 param_1!=0 支，`env+0x227c`）：
+/// `running += Σ mix7a2d(value 四字节)`。
+pub fn checksum_fold_running(running: u32, value: u32) -> u32 {
+    let mut total = running;
+    for s in (0..32).step_by(8).rev() {
+        total = total.wrapping_add(mix7a2d((value >> s) as u8));
+    }
+    total
+}
+
+/// 0x1e/0x1f 帧链走查（bac0 文法）：从 `pos` 起逐帧（帧头+载荷），
+/// 返回全部 `(帧头, 载荷, 帧尾位置)`；遇非 0x1e/0x1f 子码（schema 域）或
+/// 截断即止。bac0 的 0x1f 续链/0x1e 断链语义属泵驱动域（循环旗标=(子码==0x1f)）
+/// 不在此复刻。
+pub fn walk_frames(block: &[u8], pos: usize) -> Vec<(RecordHead, RecordPayload<'_>, usize)> {
+    let mut out = Vec::new();
+    let mut cur = pos;
+    while let Some(head) = RecordHead::read_at(block, cur) {
+        if head.payload_len.is_none() {
+            break;
+        }
+        let Some((payload, next)) = RecordPayload::read_at(block, cur) else {
+            break;
+        };
+        out.push((head, payload, next));
+        cur = next;
+    }
+    out
 }

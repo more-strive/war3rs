@@ -33,6 +33,38 @@ fn hex(bytes: &[u8]) -> String {
     s
 }
 
+/// 真档语料 skip 门（刀16 补；语料维护债 f340511 归属本窗收口）。
+///
+/// `testdata/WarcraftIIIFrozenThrone/Replay/LastReplay.w3g` 已按语料漂移处方
+/// 380d7a8（写码刀14 班前记录）从仓内移除——该文件是 2026-11-12 运行期观测
+/// 遗留物，不属于长期语料。登记身份见 `docs/evidence/e0214.md` 增补段
+/// （sha256=`e13d5b0bfb0f9351fa2eb3a56bcddcbf284d42d82bfd0b4edd95037aea70433f`，
+/// 7566B；头字段实测 kind 0x44/sub 1/PX3W/ver 0x1b/build 0x800017ab/pos 0x1d8e/
+/// 块 2〔4122/8192、3360/8192〕；块 1 帧形态实测值见 `docs/evidence/e0219.md`
+/// 事实②）。
+///
+/// 文件在=读取并验哈希后返回 Some（全量对拍保留）；文件缺=打印登记原因返回
+/// None（测试打印 SKIP 后提前返回——skip 不是绿，报告按「skipped（语料缺席）」
+/// 记）。哈希漂移=硬失败（新身份须先登记）。
+fn last_replay_corpus() -> Option<Vec<u8>> {
+    let path = Path::new(CORPUS).join(LAST_REPLAY);
+    if !path.exists() {
+        eprintln!(
+            "SKIP {LAST_REPLAY}: 语料缺席——已按语料漂移处方 380d7a8 移除（运行期观\
+             测遗留物不入长期语料）；登记 sha256={LAST_REPLAY_SHA256}（e0214.md 增补\
+             段/e0219.md 事实②），复得后自动恢复全量对拍"
+        );
+        return None;
+    }
+    let data = std::fs::read(&path).expect("真档读取失败");
+    assert_eq!(
+        hex(&sha256(&data)),
+        LAST_REPLAY_SHA256,
+        "真档身份漂移（新身份须先登记）"
+    );
+    Some(data)
+}
+
 /// 构造样本回环：与 python 原型逐字节同（sha256 锁登记值）+ 读侧全门自洽。
 #[test]
 fn sample_roundtrip() {
@@ -72,17 +104,12 @@ fn fold16_anchor() {
     assert_eq!(fold16(0x1234_0000), 0x1234);
 }
 
-/// 真档对拍：LastReplay.w3g 头字段/块目录/双 crc16/zlib 展开。
+/// 真档对拍：LastReplay.w3g 头字段/块目录/双 crc16/zlib 展开（语料 skip 门）。
 #[test]
 fn last_replay_real_corpus() {
-    let path = Path::new(CORPUS).join(LAST_REPLAY);
-    assert!(path.exists(), "缺基准语料 {LAST_REPLAY}");
-    let data = std::fs::read(&path).expect("读取失败");
-    assert_eq!(
-        hex(&sha256(&data)),
-        LAST_REPLAY_SHA256,
-        "真档身份漂移（新身份须先登记）"
-    );
+    let Some(data) = last_replay_corpus() else {
+        return;
+    };
     let r = parse(&data).expect("真档解析（头校验/块目录双 crc16 全过）");
     // 头字段（e0214 认领块实测值）。
     assert_eq!(r.header.kind, KIND_TFT);
@@ -208,34 +235,168 @@ fn builder_roundtrip() {
     assert!(parse(&bad).is_err());
 }
 
-/// 刀13（E-0219 事实②）：外层帧头解析+LastReplay 块 1 语料锚。
+/// 刀13（E-0219 事实②）+刀16 勘正：外层帧头解析（N=载荷字节数，非时间增量）
+/// +LastReplay 块 1 语料锚（语料 skip 门）。
 #[test]
 fn record_head_outer_layer() {
     use war3::replay::{parse, RecordHead, SUBCODE_TIME_SLOT};
     // 构造：单帧头提取。
     let head = RecordHead::read_at(&[0x1f, 0x02, 0x00, 0xaa], 0).unwrap();
     assert_eq!(head.subcode, SUBCODE_TIME_SLOT);
-    assert_eq!(head.time_increment_ms, Some(2));
+    assert_eq!(head.payload_len, Some(2), "N u16 = 载荷字节数（刀16 勘正）");
     assert_eq!(head.head_len(), 3);
     let head = RecordHead::read_at(&[0x17, 0x02, 0x00], 0).unwrap();
     assert_eq!(head.subcode, 0x17);
-    assert_eq!(head.time_increment_ms, None, "非 0x1e/0x1f 无时间增量域");
+    assert_eq!(head.payload_len, None, "非 0x1e/0x1f 无 N 域");
     assert_eq!(head.head_len(), 1);
-    assert!(RecordHead::read_at(&[0x1f], 0).is_none(), "时间增量截断");
+    assert!(RecordHead::read_at(&[0x1f], 0).is_none(), "N 域截断");
 
-    // 真档语料锚（E-0219 取证轮实测）：块 1 的 0x09..0x82=11 条 11B 周期
-    // 0x1f 帧（帧头 3B+载荷 8B——8B 为本批样本实测非引擎定界，未决①），
-    // 第 12 帧头 @0x82 时间增量变 0x24。
-    let data = std::fs::read(Path::new(CORPUS).join(LAST_REPLAY)).unwrap();
+    // 真档语料锚（E-0219 取证轮实测；刀16 重释：11B 周期=[1f|02 00|6d 00]+
+    // [22|…6B] 两条记录的文件级周期，非单帧 8B 载荷——见 e0219.md 刀16 增补）：
+    // 块 1 的 0x09..0x82 十一条 0x1f 帧（N=2）+第 12 帧 @0x82（N=0x24）。
+    let Some(data) = last_replay_corpus() else {
+        return;
+    };
     let r = parse(&data).unwrap();
     let b = r.blocks[1].plain().unwrap();
     for k in 0..11 {
         let pos = 0x09 + k * 11;
         let head = RecordHead::read_at(&b, pos).unwrap_or_else(|| panic!("帧头 {k} @ {pos:#x}"));
         assert_eq!(head.subcode, SUBCODE_TIME_SLOT, "帧 {k}");
-        assert_eq!(head.time_increment_ms, Some(2), "帧 {k} 时间增量 2ms");
+        assert_eq!(head.payload_len, Some(2), "帧 {k} N=2");
     }
     let head = RecordHead::read_at(&b, 0x82).unwrap();
     assert_eq!(head.subcode, SUBCODE_TIME_SLOT);
-    assert_eq!(head.time_increment_ms, Some(0x24), "第 12 帧时间增量变化");
+    assert_eq!(head.payload_len, Some(0x24), "第 12 帧 N=0x24（36B 载荷）");
+}
+
+/// 刀16（E-0219 未决①定谳）：0x1e/0x1f 帧载荷文法 [子码][N u16][N 字节]
+/// —— bac0 asm 定谳（job-e0219d16-c：0x6f30bfa2 读 N → 0x6f30bff5 读 N 字节
+/// → 0x6f30c031 b940 装链）。合成向量逐字段对合（真档已移除，不落真档断言）。
+#[test]
+fn record_payload_frame_grammar() {
+    use war3::replay::{
+        walk_frames, RecordHead, RecordPayload, SUBCODE_TIME_EVENT, SUBCODE_TIME_SLOT,
+    };
+    // 帧 1：0x1f N=2 载荷=6d 00（真档登记样本形态，e0219.md 事实②）。
+    // 帧 2：0x1f N=3 载荷=aa bb 01。帧 3：0x1e N=0 空载荷。尾部 0x17=schema 域即止。
+    let block = [
+        0x1f, 0x02, 0x00, 0x6d, 0x00, // 帧1 @0
+        0x1f, 0x03, 0x00, 0xaa, 0xbb, 0x01, // 帧2 @5
+        0x1e, 0x00, 0x00, // 帧3 @11
+        0x17, 0x01, // 非 0x1e/0x1f（无 N 域）→ walk 即止
+    ];
+    let frames = walk_frames(&block, 0);
+    assert_eq!(frames.len(), 3, "三帧全走查");
+    let (h0, p0, end0) = &frames[0];
+    assert_eq!(h0.subcode, SUBCODE_TIME_SLOT);
+    assert_eq!(h0.payload_len, Some(2));
+    assert_eq!((p0.len, p0.bytes), (2, &[0x6d, 0x00][..]));
+    assert_eq!(*end0, 5, "帧1 尾=3+2");
+    let (h1, p1, end1) = &frames[1];
+    assert_eq!((h1.subcode, h1.payload_len), (SUBCODE_TIME_SLOT, Some(3)));
+    assert_eq!(p1.bytes, &[0xaa, 0xbb, 0x01]);
+    assert_eq!(*end1, 11, "帧2 尾=5+3+3");
+    let (h2, p2, end2) = &frames[2];
+    assert_eq!((h2.subcode, h2.payload_len), (SUBCODE_TIME_EVENT, Some(0)));
+    assert_eq!(p2.bytes, &[][..], "N=0 空载荷");
+    assert_eq!(*end2, 14, "帧3 尾=11+3+0");
+
+    // RecordPayload::read_at 单点组合（与 RecordHead 帧头衔接）。
+    let (p, next) = RecordPayload::read_at(&block, 5).unwrap();
+    assert_eq!((p.len, next), (3, 11));
+    assert_eq!(
+        RecordHead::read_at(&block, next).map(|h| h.subcode),
+        Some(SUBCODE_TIME_EVENT),
+        "下一帧衔接"
+    );
+    // 载荷截断：N 越界 → None（bac0 计数穷尽止流语义）。
+    assert!(RecordPayload::read_at(&[0x1f, 0x05, 0x00, 0x01, 0x02], 0).is_none());
+    // 非时间帧无 N 域 → read_at 返 None（载荷定界未证，不猜）。
+    assert!(RecordPayload::read_at(&[0x17, 0x01, 0x02], 0).is_none());
+    // 帧头截断。
+    assert!(RecordPayload::read_at(&[0x1f, 0x02], 0).is_none());
+}
+
+/// 刀16：泵批次文法 [发送者键 byte][命令流长 u16][命令流 len 字节]
+/// —— FUN_6f3086a0 asm 定谳（job-e0219d16-b：len=u16@hdr+1，命令域自 hdr+3
+/// 起 len 字节，首字节=子码；FUN_6f30c590 以批次头 dword 查发送者）。
+#[test]
+fn pump_command_batch_grammar() {
+    use war3::replay::next_batch;
+    // 单批：key=0x03 len=0x0004 命令流=75 02 00 01（首字节 0x75=子码域占位）。
+    let payload = [0x03, 0x04, 0x00, 0x75, 0x02, 0x00, 0x01];
+    let (b, next) = next_batch(&payload, 0).unwrap();
+    assert_eq!(b.sender_key, 0x03);
+    assert_eq!(b.len, 4);
+    assert_eq!(b.commands, &[0x75, 0x02, 0x00, 0x01]);
+    assert_eq!(next, 7, "批次共 3+len 字节，全耗");
+    assert!(next_batch(&payload, next).is_none(), "耗尽");
+
+    // 双批衔接。
+    let two = [0x01, 0x02, 0x00, 0xaa, 0xbb, 0x02, 0x01, 0x00, 0xcc];
+    let (b0, n0) = next_batch(&two, 0).unwrap();
+    assert_eq!((b0.sender_key, b0.len), (0x01, 2));
+    let (b1, n1) = next_batch(&two, n0).unwrap();
+    assert_eq!((b1.sender_key, b1.len), (0x02, 1));
+    assert_eq!((b1.commands, n1), (&[0xcc][..], 9));
+
+    // 截断容忍（引擎侧泵探测退出语义）：头部不足 / len 越界 → None。
+    assert!(
+        next_batch(&[0x6d, 0x00], 0).is_none(),
+        "真档样本 6d 00=截断批次"
+    );
+    assert!(
+        next_batch(&[0x01, 0x05, 0x00, 0xaa], 0).is_none(),
+        "命令流不足"
+    );
+    assert!(next_batch(&[], 0).is_none());
+}
+
+/// 刀16：ade0 0x1e/0x1f 校验链（rotate3+0x7a2d 四字节折叠）合成向量。
+/// 权威=evidence/parsers/e0219d16-ade0-checksum-probe.py v1（双跑同哈希
+/// 06048eb7…，登记值见 e0219.md 刀16 增补）；本测再以逐步独立转录交叉复核。
+#[test]
+fn time_event_checksum_vectors() {
+    use war3::replay::{checksum_fold_running, mix7a2d, time_event_checksum};
+    // 登记锚（探针 A/B/C/D/E）。
+    assert_eq!(time_event_checksum(0x1f, b""), 0x0000_001f);
+    assert_eq!(time_event_checksum(0x1f, &[0x6d, 0x00]), 0x002b_6dc3);
+    assert_eq!(
+        time_event_checksum(0x1e, &[0x01, 0x02, 0x03, 0x04]),
+        0x0026_2dde
+    );
+    assert_eq!(
+        time_event_checksum(0x1e, &[0x01, 0x02, 0x03, 0x04, 0x07]),
+        0x00d2_765a
+    );
+    assert_eq!(
+        time_event_checksum(0x1f, &[0x6d, 0x00, 0x22, 0x04, 0x5b, 0x01, 0x05, 0x54]),
+        0x00f2_70ef
+    );
+    // 折叠链登记锚（探针 E'：running 0x12345678 + fold(0x00f270ef)）。
+    assert_eq!(checksum_fold_running(0x1234_5678, 0x00f2_70ef), 0x134f_599c);
+
+    // 独立逐步转录交叉复核（与探针同构异写）：acc 链+四字节混合。
+    let fn_mix = |b: u32| ((b * 0x7a2d) ^ b) & 0xffff_ffff;
+    let fn_sum = |sub: u32, acc: u32| -> u32 {
+        let mut v = sub;
+        for s in [24u32, 16, 8, 0] {
+            v = (v + fn_mix((acc >> s) & 0xff)) & 0xffff_ffff;
+        }
+        v
+    };
+    // 向量 B 复核：acc=0 → 尾字节 0x6d：rotl3(0x6d)=0x368；尾字节 0x00：
+    // rotl3(0x368)=0x1b40。
+    let acc = 0x6d_u32.rotate_left(3); // = 0x368
+    assert_eq!(acc, 0x368);
+    let acc = 0x368_u32.rotate_left(3); // = 0x1b40
+    assert_eq!(acc, 0x1b40);
+    assert_eq!(time_event_checksum(0x1f, &[0x6d, 0x00]), fn_sum(0x1f, acc));
+    // mix7a2d 原语零扩形态（b=0xff 上界不溢出截断语义）。
+    assert_eq!(mix7a2d(0xff), ((0xff_u32 * 0x7a2d) ^ 0xff) & 0xffff_ffff);
+    // 尾字节步 == rotl3(acc^b)（伪码高位取 acc 自身，代数等价——探针 D'）。
+    let acc = 0x2018_1008_u32; // 向量 C dword 步后 acc
+    let byte_step = ((acc ^ 7) << 3) | (acc >> 29);
+    assert_eq!(byte_step, (acc ^ 7).rotate_left(3), "尾字节步代数等价");
 }

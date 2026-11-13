@@ -1,0 +1,12 @@
+{
+  "label": "e0219d16-c-bac0asm",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f30bac0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f83eaf0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f83eaf0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30e9c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30fbb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f83e780"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f30fbb0"}}
+  ]
+}
