@@ -21,3 +21,7 @@ __pycache__/
 
 # 多窗协作暂存工具碎片（外科式暂存中间件，不入库）
 staged_theirs.tmp
+
+# REA 驱动运行态残留（README：本机活队列不是仓库，不入库）
+evidence/tools/spool/
+evidence/tools/driver.pid
