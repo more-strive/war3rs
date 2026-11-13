@@ -1,0 +1,68 @@
+# E-0210 增补刀G 摘要：泵上游逐段/param_2 来源/SyncString 收侧/记录哈希/0x2a8 门（2026-11-13）
+
+目标：testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（开工首动作 sha256sum 复算吻合；本刀 5 job 66 调用逐份 subject.sha256 钉同值、零 isError——探针断言 71/71）。
+共享桥 driver 29048 热桥（刀F 12:19 open_binary 会话沿用），首投无 open_binary、零 --stop、零切目标。
+
+## 产物清单（SHA-256 全值）
+
+| 类别 | 文件 | sha256 |
+|---|---|---|
+| job | evidence/jobs/job-e0210g-hashgate.json（24 调用） | ccd0730088fae2e4049f3bc0c748a8b4e1f9dbf3f5f6657b9c2efdc18b1335be |
+| job | evidence/jobs/job-e0210g-syncstring.json（9 调用） | 972f045fff80ef8c0c6a8c3fadd63314030e06c11bac6d5bea6c78001bb3e30a |
+| raw | evidence/raw/out-20261113124458-e0210g-hashgate-ycdt.json | c4f6f1f2e251b732e60710c843e00f398325d0fe3d37c7017037c90b396697c2 |
+| raw | evidence/raw/out-20261113124519-e0210g-syncstring-fhcr.json | 45156532cd48c1a4646eb15f3d44686e3e3bd020f5159df98e5a17a530fcbf9f |
+| （共用） | e0209g 三 job/raw 见 e0209g-events-simplefamily.txt | — |
+| parser | evidence/parsers/probe_e0210g_e0209g_bridge.py（双跑同哈希 caf16e09c22d38ecde62b5ce381d17078592979d4f279fbf621265f6071714d4） | af29d27f94f93a9bb9394271091c4a976d59786bb4430ca01d267b83457e29a1 |
+
+库复用（不重取，引用既有 E-ID）：E-0219 raw e2219e（FUN_6f3098d0 20759B 全文伪码）、e2219f（FUN_6f310c80 全文+callers）、
+e2219g（FUN_6f30ade0 callers）、e2219h（ff00/310f20 callers）；E-0178 泵全文（e0210-reuse-e0178.txt）；
+E-0213（FUN_6f30e460 门体/CNetData::OnPostPlayerLeave 记录+0x19 名字锚）；E-0210 d18（0x6f251820 全文/打包带表）。
+
+## 定谳① FUN_6f3098d0（20759B）逐段定性（未决② 前半收口）
+
+伪码全文=e2219e raw result0（716 行），六段：
+
+| 段 | 行域（伪码） | 内容 |
+|---|---|---|
+| A 头段字段抽取 | 46-62 | 记录对象取 {+8 数据,+0xc 长,+0x14 slot u8(>0x3f 归一 0x32),+0x15 泵旗标}；uVar5=记录+0x15!=0?env+0x610(本机槽):0——**泵 param_2 唯一二源** |
+| B 本机记录前置特判 | 63-158 | uVar5==env+0x610 时：slot 0x10(GameCreate)/0x15(GameJoin) 尾记录→本机复位（env+0x610=0、env+0x1c74=FUN_6f30cd70()=非 POOL/ENON 则 1）；slot 0x1b(GameStart,玩家态==1)→分本机 0/非 0 两路（FUN_6f3128d0/930、env+0xac8..ad4 清理、**env+0xbe0==0 且 FUN_6f311b60()!=0 → TempReplay.w3g 自动启动 FUN_6f2f3000(...,0x1b,0x17ab|0x80000000)**——E-0214 事实⑧ 上游在此） |
+| C 录像再串行化 | 160-178 | uVar5==0 ∧ env+0xbe4==1（录像态）∧ slot∈{0x1c(仅 be0==0),0x1f,0x17,0x1e,0x20,0x21,0x23,0x2f}→FUN_6f311750(slot,&store) 重写线上帧（E-0219 事实② 写侧原语）；0x1f 置 local_1fc=1 供尾段缓存 |
+| D 主 switch(slot) | 188-664 | case 1..0x1d/0x21..0x2f/0x30/0x31=CNetEvent 实名构造族（FUN_6f2f6xxx/7xxx/8xxx，第 3/4 参回调体见定谳⑤；0x30/0x31 Trusted 双态仅 uVar5==1∧env+0xabc!=0）；**case 0x1e→FUN_6f310c80(store,uVar5,0)/case 0x1f→(store,uVar5,1)=泵驱动对**；case 0x20→env+0x1c6c=0+FUN_6f30b1a0(store,uVar5)=**第二命令泵**（switch 子码 {0x10→FUN_6f2fc4b0,0x11→FUN_6f2fc7d0,0x12→FUN_6f2fc590,0x13→FUN_6f2fc710,0x14→FUN_6f2fc650,0x20→FUN_6f2fc3d0}，CNetMessage 构造带、门参恒 0、无 default）；case 0x22/0x23=CDataStoreCache<97> 读帧支 |
+| E 尾段缓存与存档 | 665-704 | env+0x1c6c=0；uVar5==0∧be4==1∧slot==0x1b∧be0==0→FUN_6f3117b0()+FUN_6f311750(0x1b)（GameStart 录像补写）；local_1fc(0x1f)→CDataStoreCache<97> vt 槽9 读+memcpy+FUN_6f2feb10(0x22,…)（0x1f 帧缓存为 0x22）；env+0x1b44!=0→清零+FUN_6f3121c0+**日志 FUN_6f2fd0d0("NET_COMMAND_SAVE",env+0x2274,env+0x1c68)** |
+| F 出口 | 706-715 | store 释放（FUN_6f04de90）+SEH 收尾 |
+
+## 定谳② 泵 param_2 实参全链（未决② 后半收口）
+
+- FUN_6f310c80(store,slot,mode)（e2219f 全文）：**param_2==0(槽 0)→[env+0x1c68]+=1（回合计数，作 CNetEvent 构造第 6 参+NET_COMMAND_SAVE 日志）**；uVar6=**FUN_6f3086a0(store,param_2)**——**泵 param_2=槽位透传**；返回值 uVar6=消费字节数→玩家域 +0x284 累加/env+0x225c 冲销；mode!=0→env+0x2258=env+0x2258*7+uVar6>>3、+0x2e0 预算耗尽→FUN_6f30b460（save 完成事件）；槽==env+0x610∧mode!=0→FUN_6f3023c0/0x6f304920/0x6f840bd0/0x6f3041c0（本机回合收尾带）。
+- **三模式重定性：param_2=玩家槽值 ∈ {0, env+0x610}（无第三源）**。0=槽 0 带：泵入口门 `(param_2!=0)||(DAT_6fbe4238!=0)`（游戏单例在档才处理槽 0 批）+FUN_6f30e460 实时门（case1/2/6 惰门 0x2a8、0x62/68/69/6a 恒放行、余丢弃）+env+0x2dd!=-1 覆盖族{1,0x10-0x15,0x1d,0x1e}+env+0x1c74!=0 覆盖 Cheat 0x20-0x32；1=槽 1 带：case 0x81/0x82 `param_2==1∧sender==0`→FUN_6f310b70/0x6f310c70 录像捕获；其他槽=全通（原「其他=全通」=param_2!=0 一般路，非独立实参源）。
+- 上游：FUN_6f30ade0 callers={FUN_6f30ff00(5637B 顶层帧泵,callers=[]=vt 挂接),FUN_6f310f20(双子步,caller=ff00)}（E-0219 raw e2219g/h）——ff00 驱动源 callers=[] 沿留 E-0219 未决②（u7）。
+
+## 定谳③ 泵 default 恢复路径与 ParseError（未决④ 前半收口）
+
+- 泵循环（E-0178 复用全文）：逐子码 switch；**default→goto caseD_8=静默退出整包循环**→FUN_6f04de90（释放 store 拷贝）→`(*store vt+0x18)()`（队列推进/弹记录）→return 消费字节数（local_94c）。**无 ParseError、无重扫**——恢复语义=记录边界重同步（外层 [子码][N u16][载荷] 长度定界保证下一记录起点）。
+- ParseError 路径=越界守卫：`local_95c<len 游标`/入口 `param_1[4]<param_1[5]` 时 FUN_6f310e40()=**FUN_6f3129f0("CNetObserver::ParseError (%s)\n")**（_vsnprintf 256B 格式化+FUN_6f18cb00）后 break——与 default 同走记录边界重同步。FUN_6f310e40 callers=泵+第二泵 0x6f30b1a0+0x1f 缓存支等（CNetObserver 域共享守卫）。
+- **SyncString 收侧（未决④ 后半收口）**：码级普查（桥 search_bytes complete=true 全段 13.4MB+零桥整文件计数对拍）——**0x000a006f 全库唯一 imm32 位点=0x6f250295（FUN_6f250260 ctor 码写，宿主 resolve=FUN_6f250260 207B）**；0x000a0074 双位点=0x6f25009c（ctor 带，resolve not_in_procedure=函数边界间隙）+0x6f252d92（FUN_6f252d50 发送带体）。**主泵 64+4 case 与第二泵 6 case 均无 0x6f/0x74，且全库无第二构造/比较体=收侧零消费站，双证收口**。发送侧链：JASS native 名 5 枚（SyncStoredInteger/Real/Boolean/Unit/String@0x6f96c714..75c）→FUN_6f22d4d0（E-0210 d18 事实③ SyncStore 五型对之一）→FUN_6f252d50（Ordinal_501 三串拷贝 0x100 截断）→FUN_6f24edb0（打包带零载荷双体之一）；ctor FUN_6f250260（码 0xa006f@+8、子码 0x6f@+0x14、**内嵌 RCstring::vftable@+0x330**——Sync 大对象 0x330B 带内 ctor 定案）。GetLastSynced* 名串零（1.26 无该族）。
+
+## 定谳④ netId→记录哈希表全链（未决⑤/① 收口）
+
+- 查表 FUN_6f30c1f0(key)（job1 pc）：桶表=[env+0x1c]+(([env+0x24]&key&0xff)*0xc)（桶项 {int0,int1,链头+8}，[env+0x24]==-1 门）；链匹 `*record==key&0xff`。三消费体：FUN_6f3078c0（注销）/FUN_6f30c590（泵 sender 查，无记录返 0xff）/FUN_6f310380（PlayerLeave 回调，读 +0x19 名字）。
+- **装填方=FUN_6f306e60（job5 pc）**：经插入原语 FUN_6f30cc70(netId,0,0) 取新记录→写 {+0x00=netId 键,+0x18=netId u8,+0x19..+0x28=16B 玩家名内联,+0x29=副名长(≤8),+0x2a..+0x31=副名,+0x36=(netId-1)|0x80,+0x38/+0x3c/+0x40/+0x44=0}；同步扩 env+0x40 槽数组（env+0x3c 计数、env+0x44 步长取整）写 slot_array[netId-1]，env+0x48 计数+1。callers={0x6f30d7a0, 0x6f3107d0(GameCreate 回调), 0x6f310870(GameJoin 回调), 0x6f310ac0(PlayerJoin 回调=薄壳 FUN_6f04efb0+FUN_6f306e60(record+0x14,record+0x15))}——**CNetEvent 加入族回调=装填现场**。
+- 注销体 FUN_6f3078c0：查记录→**+0x36 高位 0x80 选择 env+0x40[(+0x36&0x7f)] 清槽，无高位走 env+0x30 数组**（双数组并存=双插路证据）；FUN_6f312c80(记录)+vt[0](记录) 释放；env+0x48 计数-1。
+- **+0x36 全语义定案：槽位字节|(0x80 装填旗标)**——泵侧取为 sender（obj+0x15、日志 from %u）；`<0xd` 等门面消费的是无 0x80 高位的记录（env+0x30 数组路，插方 FUN_6f30cc70 其他调用方未取=沿留微洞）；E-0213 OnPostPlayerLeave 以 +0x36 返回值与玩家域 +0x2dc 对拍（同源互证）。
+
+## 定谳⑤ 0x2a8 槽（未决⑤ 后半：收窄不闭合）
+
+FUN_6f249330=[env+0x2a8] 纯 getter（job1 pc）；callers=11 站：泵门 FUN_6f30e460（case1/2/6 Pause/Unpause/Save 惰门）、发送门 FUN_6f251820（Save 发射：槽在档∧0x2a8==0 才发）、FUN_6f350af0/0x6f2c3d70（许可谓词：游戏在档∧观察者谓词 FUN_6f039860∧0x2a8==0）、FUN_6f350b30（原值读）、FUN_6f3515c0（聊天显示门）、FUN_6f3520f0（+0x270!=2∨0x2a8!=0 门）、FUN_6f354240（菜单可用性决策体，写 this+0x258）、FUN_6f2eb0a0（玩家槽数组带构造）、FUN_6f2ddcc0（装载槽带 0x2a8==0∧非观察者分支）。**形状定性：非零=封锁 Pause/Unpause/Save 发射与泵分发、封锁聊天/装载路径的动作许可标志**；**写站未定位（写方为直接 [env+0x2a8] 写不经 getter 带，callers 面不覆盖；job 预算 5/5 用尽）=沿留**。业务名不定（候选：暂停封锁/过场态），不猜。
+
+## CNetEvent 构造回调带（switch 第 3/4 参，13 体 job1）
+
+FUN_6f3107d0(GameCreate→装填)/0x6f310870(GameJoin→装填)/0x6f310ac0(PlayerJoin→装填薄壳)/0x6f310380(PlayerLeave 5287B：查名+玩家域清理+FUN_6f311f50/CNetEventGameLeave 栈构造链)/0x6f310990(GameStart 181B)/0x6f310940(GameSetup)/0x6f310900(GameReady)/0x6f310b40(SetTurnsLatency)/0x6f3109d0(GameSuspend)/0x6f3106e0(PlayerResume)/0x6f310790(RouterHandoffDone)/0x6f310b00(RouterHandoffSearching)/0x6f310a30(OfficialPlayers)——伪码全文在 job1 raw。
+
+## 未决更新（对 e0210.md 原清单）
+
+- 未决①：**收口**（+0x36=槽位|0x80 装填旗标；记录逐字段/装填/注销全链）。
+- 未决②：**收口**（六段定性+param_2=槽位二源 {0,env+0x610}+三模式重定性）。
+- 未决④：**收口**（default=记录边界静默重同步+ParseError=越界守卫 CNetObserver::ParseError；SyncString 收侧零消费站码级+泵级双证）。
+- 未决⑤：**收窄**（哈希装填/桶式/记录结构收口；0x2a8 写站未定位沿留）。
+- 新沿留：FUN_6f30cc70（插入原语）其他 callers（env+0x30 数组路的插方）；FUN_6f18cb00（ParseError 内层）；FUN_6f30b1a0 六 case 的 CNetMessage 构造体语义（归 E-0109/E-0145 消息域）。

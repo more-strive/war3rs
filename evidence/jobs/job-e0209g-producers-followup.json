@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0209/E-0210 增补刀G 末轮补投（第 5 job，前四 job 依赖项闭合）：e0209 未决⑦ 事件码生产方五体+callers（0x6f396c90=0x1a00c9/ca、0x6f3a0600=0x1a00cb 注册站、0x6f3b5570=0x1a012d、0x6f3c2890=0x1a0389、0x6f38cd80=0xf0103）+Multiboard slot55 0x6f3c08a0（内含 0x1a0387 引用）+.rdata 0x6fa69940 表区 read_bytes（0xf010e 数据位 0x6fa6995c 邻域）；e0209 未决① 0x6f0bd920 唯一直调点 0x6f0a2730 宿主 resolve+UpperButtonBar 次表六体（0x6f031fb0/0x6f389a80/0x6f056af0/0x6f3a0af0/0x6f0562e0/0x6f056300）；e0210 未决④⑤ SyncString 双体（ctor 0x6f250260/发送带 0x6f252d50+callers）+哈希装填方候选 FUN_6f306e60（PlayerJoin 回调内层）+ParseError 核心 FUN_6f3129f0+c1f0 第三消费体 FUN_6f3078c0+0x2a8 门七消费带（0x6f350af0/0x6f350b30/0x6f3515c0/0x6f3520f0/0x6f354240/0x6f2c3d70/0x6f2ddcc0）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f396c90" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f396c90" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3a0600" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3b5570" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f3b5570" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3c2890" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f3c2890" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f38cd80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f38cd80" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3c08a0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a2730" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa69940", "length": 64 } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f250260" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f252d50" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f252d50" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f306e60" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f306e60" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3129f0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3078c0" } },
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f350af0", "0x6f350b30", "0x6f3515c0", "0x6f3520f0", "0x6f354240", "0x6f2c3d70", "0x6f2ddcc0", "0x6f031fb0", "0x6f389a80", "0x6f056af0", "0x6f3a0af0", "0x6f0562e0", "0x6f056300" ] } }
+ ]
+}

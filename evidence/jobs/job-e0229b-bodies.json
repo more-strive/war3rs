@@ -1,0 +1,21 @@
+{
+ "_comment": "E-0229 job-b（桥热，不 open_binary）：面1 SLK/Database 体批量——选择器宿主 FUN_6f17c020（.slk/.db 二选一装载体）+ SLK 魔数检查器 FUN_6f17ad10（引用 ID;PWXL;N;E@0x6f9644a0）+ Database.cpp 断言带六体（0x6f17ab70/6f17ac40/6f17bc60/6f17dca0）+ 解析器族（0x6f17c740/6f17d4c0/6f17d580/6f17d620）+ 对象走查回调 FUN_6f75e870 + SMLoadCustomSLK/SMUnloadCustomSLK（0x6f989c50/60）与 CSLKDatabase RTTI（0x6fb8163c）xrefs + Units\\AbilityData@0x6fa4df60 xrefs + 五装载站点体（FUN_6f68ea50/6f6bf400/6f6c0380/6f691190/6f6c04e0）。面2 Skirmish 链体批量——cb-A/B/C（0x6f284590/0x6f284730/0x6f284790）+ FUN_6f2846e0（模式设置体）+ FUN_6f2844c0（CTestGameSetup 模式 switch）+ cb 注册宿主（0x6f283430/0x6f283dc0）+ 通道对（FUN_6f30ed20 送/FUN_6f30eda0 通知）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f17c020", "0x6f17ad10", "0x6f17ac40", "0x6f17bc60", "0x6f17ab70", "0x6f17dca0", "0x6f17c740", "0x6f17d4c0", "0x6f17d580", "0x6f17d620", "0x6f75e870"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f17c020"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f17c020"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f17ad10"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f17ad10"}},
+  {"tool": "xrefs", "args": {"address": "0x6f989c50"}},
+  {"tool": "xrefs", "args": {"address": "0x6f989c60"}},
+  {"tool": "xrefs", "args": {"address": "0x6fb8163c"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa4df60"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f68ea50", "0x6f6bf400", "0x6f6c0380", "0x6f691190", "0x6f6c04e0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f284590", "0x6f284730", "0x6f284790", "0x6f2846e0", "0x6f2844c0", "0x6f283430", "0x6f283dc0", "0x6f30ed20", "0x6f30eda0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2844c0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30ed20"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f30ed20"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f283430"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f283dc0"}}
+ ]
+}

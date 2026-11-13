@@ -1,0 +1,64 @@
+A. 目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（Pe image_base=0x6f000000 .text 0x6f001000..+0x94d000）
+R. raw[a] out-20261113120327-e0229a-discovery-wp92.json sha256 8c44159302e31aed46ef845551fdcd0442058c37cd7ed2da744ea1c630072ab2
+R. raw[b] out-20261113121745-e0229b-bodies-cwz4.json sha256 226edd94db35ba01c21d324cdaa690bbc56ccc506fe025be1f8d1ed3c2359d84
+R. raw[c] out-20261113121927-e0229c-fill-sjdn.json sha256 4c3c93ea05915d3bc0ed8898fa858dc4b1af024009b452a6bce6f109b62bca33
+R. isError 如实记档: raw[c]#1 procedure_info {"procedure": "0x6f284730"}
+R. isError 如实记档: raw[c]#2 procedure_assembly {"procedure": "0x6f284730"}
+R. isError 如实记档: raw[c]#3 procedure_info {"procedure": "0x6f284790"}
+R. isError 如实记档: raw[c]#4 procedure_assembly {"procedure": "0x6f284790"}
+R. subject 哈希门: 53/53 通过 + isError 4（另档）
+
+== §B1 选择器宿主 FUN_6f17c020（0x6f17c020..0x6f17c14a，桥 resolve 定界）==
+   0x6f17c060..: b904010000bab445966f2bc885f651b9ac45966f0f45ca51
+   语义：Ordinal_501 拼名（in_ECX 基名 + in_EDX≠0→".db" / =0→".slk"，0x104 缓冲）→FUN_6f048c10 读档→按扩展名分翼构造
+
+== §B2 SLK 解析器状态机（FUN_6f17ad10 + 记录族，桥伪码）==
+   状态机：ID 头门(508 全等) → 行循环{'E'止/'N'跳/B/C/F 分发}；B: X/Y atoi -1 化（this+0x1c/+0x20 游标）、行末 FUN_6f17ca10(行数+1)、逐列 0x184 stride 写行号（this+0x14 列数组/0x24 列数/0x28 行数）；C: X/Y 省略携带（游标续用）+K→FUN_6f17c610；F: 仅 X/Y 游标；K 值: *(ptr)(列数组+(row*0x61+col)*4+4)=行内指针（原地 NUL，无拷贝），引号剥
+
+== §B3 .db 二进制翼 FUN_6f17aa40 + 命名构造器 FUN_6f17dca0 ==
+   .db 翼: 头 {u32 列@+0x18, u32 行@+0x19} + 单元格 8B stride {tag,u32}；FUN_6f17dca0: 列(行0='S')→HDBFIELD / 行(列0='S')→HDBENTRY，字段 {+8 哈希(590), +0x1c 名指针, +0x24 列/行号}
+
+== §B4 单元格 getter 0x6f17bff0 + 扩展名表 xref 三重消费 ==
+   0x6f17bff0: [eax] tag=='I'→[eax+4] / =='F'→cvttss2si([eax+4]) / else 0
+   每项=双校验编排(FUN_6f1c07e0/FUN_6f1cce00 内 2 站)+getter mov eax,imm32 1 站
+
+== §B5 FUN_6f17c020 消费端（桥 procedure_callers 22 站）==
+   0x6f2a6810, 0x6f32f2c0, 0x6f32f490, 0x6f32f570, 0x6f32f6a0, 0x6f32f820, 0x6f32f960, 0x6f63b2f0, 0x6f66b840, 0x6f68edb0, 0x6f691190, 0x6f6a4800, 0x6f6c0670, 0x6f6c5900, 0x6f6d7640, 0x6f6d79b0, 0x6f6d7af0, 0x6f6e12d0, 0x6f7653d0, 0x6f7655a0, 0x6f765610, 0x6f7656c0
+   族群：0x6f2a6810（地图列表带）/0x6f32f2c0..0x6f32f960 六站（皮肤/版本化名带 0x6f33 前带）/0x6f63b2f0/0x6f66b840/0x6f68edb0(AbilityData 装载 FUN_6f68ea50 内)/0x6f691190(UpgradeData)/0x6f6a4800/0x6f6c0670(CWEDatabase ctor)/0x6f6c5900(CUnitDB 装载序被调)/0x6f6d7640..0x6f6d7af0/0x6f6e12d0/0x6f7653d0..0x6f7656c0 四站（记录表带单例）
+   'Units\AbilityData'@0x6fa4df60 引用站: FUN_6f68ea50/0x6f6bf400（桥 xref）
+
+== §B6 串锚互证 ==
+   Database.cpp@0x6f964570 桥 xref: ['0x6f17acad', '0x6f17bc67']
+   HDBENTRY@0x6f964538 桥 xref: ['0x6f17bcad', '0x6f17bcdc', '0x6f17bd37', '0x6f17bd6d', '0x6f17d0ea', '0x6f17d11b', '0x6f17d177', '0x6f17d1ad', '0x6f17ddef']
+   Database.cpp 本地 imm32 出现点: ['0x6f17acae', '0x6f17bc68']（桥 xref=0x6f17acad/0x6f17bc67，桥记指令域起点=本地 imm32 域-1）
+
+== §C1 Skirmish Play 链（FUN_6f2da110〔E-0123 在库〕→FUN_6f2d8970 填充体）==
+   字段族（桥伪码）: +0=param_1/+4=param_8/+8=param_5(byte)/+0xc=param_3/+0x10=param_4(旗标)/+0x14=路径 0x104/+0x118=param_9(缺省 FUN_6f090b00(0x10))/+0x128=param_6/+0x12c=param_7；ret 1/0；c2 24 00=9 参 stdcall
+
+== §C2 CTestGameSetup 模式 switch FUN_6f2844c0 + FUN_6f2846e0 ==
+
+== §C3 未定义代码区三体直呼 FUN_6f2856d0（桥 resolve=not_in_procedure）==
+   三体形态同 E-0149 双孪生族：FUN_6f30e020(0,[esi+0x1c],[esi+0x18]) glue-data 查询→push 三立即（第三位=E-0212 param_3 分流位 3/3/5）→call FUN_6f2856d0→mov eax,1 收尾（0x6f2846xx/0x6f2847xx 未定义带，Ghidra 无函数体）
+
+== §C4 FUN_6f2856d0 尾部注册面板 + FUN_6f2847f0 自注册（本地字节）==
+   发送站 0x6f28596b: edx=0x6f2851a0 ecx=0x40090079
+   发送站 0x6f28597d: edx=0x6f285370 ecx=0x4009007a
+   发送站 0x6f28598e: edx=0x6f285340 ecx=0x4009007a
+   发送站 0x6f2859a0: edx=0x6f285400 ecx=0x4009007a
+   发送站 0x6f2859b2: edx=0x6f2848d0 ecx=0x4009007e
+   FUN_6f2847f0: call×2(0x6f2816xx 就绪族)→push [esi+0x10]→mov edx<fn>;mov ecx<key>;call 0x6f30ed20 三连{twinA→0x4009007a, self→0x40090081, FUN_6f2851a0→0x40090079}
+
+== §C5 cb-B(0x6f284730)/cb-C(0x6f284790) 注册宿主（桥体+本地字节）==
+   cb-B/cb-C 本体（0x50B×2，未定义代码区，桥 info/asm isError 如实记档）：三 push 立即+call FUN_6f2856d0 形（§C3 三站之二）；注册：FUN_6f283430 双送 cb-B(0x40090078,{0,0}/{1,0})、FUN_6f283dc0 自送 0x40090072+[this+0x14]==1 时送 cb-C(0x40090078,{0,0})
+
+== §C6 通道对 FUN_6f30eda0/FUN_6f30ed20 + 0x4009 键普查 ==
+   0x6f2537d0, 0x6f26c480, 0x6f283320, 0x6f283430, 0x6f283860, 0x6f2839c0, 0x6f283a90, 0x6f283af0, 0x6f283d80, 0x6f283dc0, 0x6f2848d0, 0x6f284f90, 0x6f285570, 0x6f2855c0, 0x6f2856d0, 0x6f30ed60, 0x6f30ede0, 0x6f3551a0
+   0x40090072..81 键站表: 0x40090072×8; 0x40090073×79; 0x40090074×12; 0x40090075×2; 0x40090076×3; 0x40090077×3; 0x40090078×29; 0x40090079×10; 0x4009007a×11; 0x4009007b×2; 0x4009007c×4; 0x4009007d×31; 0x4009007e×9; 0x4009007f×6; 0x40090081×29
+
+== §C7 三 switch 器 vtable 槽 RTTI 定名 ==
+   FUN_6f2843d0@0x6f975564(CNetGlueGameSetup)/FUN_6f284470@0x6f9755d8(CNetGlueTeamGameSetup)/FUN_6f2844c0@0x6f9756e4(CTestGameSetup)——COL pTypeDescriptor 为全 VA 形（本 PE 特例，E-0031 体系注记）
+
+== §C8 启动体/派发宿主引用站复核（与 E-0212 ⑨闭合一致）==
+   面板第五发送：push edi;push 0;mov edx,FUN_6f2848d0;mov ecx,0x4009007e;call FUN_6f30ed20——启动体以键 0x4009007e 送入通道（非直接调用）
+
+── 断言 124/124 ──

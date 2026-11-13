@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0209 增补刀G——未决① simple 族事件生产方：FUN_6f0bd920（槽3 矩形提交 setter=E-0140 同体）直调 callers + UpperButtonBar ctor 0x6f3852f0 / CGameUI ctor 0x6f349fa0（6120B）/ 槽1 求值编排 FUN_6f0bd240 的 5 直调点（0x6f0a43c0/0x6f0a6c70/0x6f0adad0/0x6f0b4d70/0x6f0b6050，E-0143 摘要 callers 表）批量伪码 + UpperButtonBar 次表 0x6f98efd4（6 槽）/CLayoutFrame 主表 0x6f95cb54 read_bytes（函数指针解引用供后续体投）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0bd920" } },
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f3852f0", "0x6f349fa0", "0x6f0a43c0", "0x6f0a6c70", "0x6f0adad0", "0x6f0b4d70", "0x6f0b6050" ] } },
+  { "tool": "read_bytes", "args": { "address": "0x6f98efd4", "length": 24 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95cb54", "length": 40 } }
+ ]
+}

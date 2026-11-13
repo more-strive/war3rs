@@ -1,0 +1,62 @@
+# E-0209 增补刀G 摘要：事件码业务名普查/simple 族事件生产方与 UpperButtonBar 路由（2026-11-13）
+
+目标：testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（与 e0210g 同批 5 job 66 调用逐份 subject 钉同值；探针断言 71/71，双跑同哈希 caf16e09…）。
+
+## 产物清单（SHA-256 全值）
+
+| 类别 | 文件 | sha256 |
+|---|---|---|
+| job | evidence/jobs/job-e0209g-evtcensus.json（9 调用） | cf24087a901871fda92cb25b27faec58de64399142c6529820729210b05ca42a |
+| job | evidence/jobs/job-e0209g-simplefamily.json（4 调用） | e45e792880c92d44c003c9a14d16fc6517ecf7424e916be99bd7b3d51a66b687 |
+| job | evidence/jobs/job-e0209g-producers-followup.json（20 调用） | 51cd60c13c461f2df6f5a433197ecc2246afb353066af2c623dab98390c0df76 |
+| raw | evidence/raw/out-20261113124522-e0209g-evtcensus-mfbb.json | 505fb50cf8d6035a56724896b2805f224bdc1e3a2a450a1464988ccc3a8aa5af |
+| raw | evidence/raw/out-20261113124529-e0209g-simplefamily-7hwj.json | 02ec17efd025010067e8f546f575459e17f220fd1b6550f4324fb0ef92068d19 |
+| raw | evidence/raw/out-20261113124901-e0209g-producers-followup-2pbm.json | eae046a7298ca6d40d80757b416d94fc96672618ccb168d0c736e16d57a773c2 |
+| parser | evidence/parsers/probe_e0210g_e0209g_bridge.py（与 e0210g 共用） | af29d27f94f93a9bb9394271091c4a976d59786bb4430ca01d267b83457e29a1 |
+
+库复用（不重取）：E-0140/E-0143（CLayoutFrame 槽1/槽3 与求值瀑布、槽1 callers 五直调点 0x6f0a43c0/0x6f0a6c70/0x6f0adad0/0x6f0b4d70/0x6f0b6050）、
+E-0136/E-0102（通道原语三族 0x6f0bf020/0x6f0ac5f0/0x6f0bf290）、E-0213（FUN_6f38bd50=EscMenu 暂停入口含 0x1a00cb 注册站）、
+E-0209d17（19 被调内层体表）、E-0165（CGameUI ctor 锚 0x6f349fa0/6120B）。
+
+## 定谳① 事件码普查全表（未决⑦ 收口/收窄）
+
+imm32 LE 全库字节扫描（桥 complete=true 全段 13.4MB；零桥整文件计数逐 pattern 对拍同值）：
+
+| 码 | 命中 | 生产方/消费方定性 |
+|---|---|---|
+| 0x1a00c9 | 2 | 生产=FUN_6f396c90（`FUN_6f29aa70(0x1a00c9,this,1)` 后 FUN_6f0bf290(4,this+0x18c,1) TeamColorList 通道选帧；含 CQuestItemList 构造 Ordinal 0x240）；消费=QuestDialog 槽3（E-0209 事实③） |
+| 0x1a00ca | 2 | 同上生产体（先发 0x1a00ca 后 0x1a00c9；+0x17c 帧）；消费=QuestDialog 槽3 |
+| 0x1a00cb | 4 | 生产=FUN_6f3a51c0（QuestDialog evt8 臂栈构 CEvent，E-0209d17 [10]）+注册站 FUN_6f38bd50（EscMenu 暂停入口建帧后 `(帧 vt+8)(0x1a00cb,0x1a00cb)`——E-0213 raw h）；第二消费体=FUN_6f3a0600（`evt+8==0x1a00cb→FUN_6f398520+FUN_6f350bb0 门→FUN_6f356e50；evt+8==0x40060064→FUN_6f3a1eb0`——QuestDialog 同族键处理，属主类未定名） |
+| 0x1a012d | 2 | **生产=FUN_6f3b5570：`FUN_6f7c0480(0x3ecccccd,0x1a012d,this,1)`=CEventTimer 0.4f 周期事件**（callers={0x6f3b2d90,0x6f3b3d50}=TimerDialog 带）；消费=TimerDialog 槽3（倒计时 tick）——**业务名定案：TimerDialog 0.4s 周期 tick 事件** |
+| 0x1a0387 | 3 | 生产站#1=FUN_6f3c0fb0（0x1a0388 臂互发）；**生产站#2=FUN_6f3c08a0（Multiboard slot55：五锚（+0x198 Backdrop/+0x19c/+0x1a0/+0x1a8 ListContainer/+0x1a4 MinimizeButton）全绑后 `FUN_6f0bf020(0x1a0387,this,1)` 装配完成即发**，含 PDB 锚 "CMultiBoard.cpp" line 0x3b3、Ordinal 0x23c 内构体 +0x1ac、FUN_6f0bd750 布局挂接、帧 vt+0x134/138/13c 名哈希键 0x3a83126f/0x3c23d70a/0x3b449ba6/0x3c54fdf4）；消费=Multiboard 槽3（折叠链） |
+| 0x1a0388 | 1 | 仅 FUN_6f3c10b0（0x1a0387 臂内 `FUN_6f0bf020(0x1a0388,…)` 互发镜像）——**三联族定性：0x1a0387 折叠/0x1a0388 展开（MinimizeButton 双臂互发+装配即折叠）/0x1a0389 周期重建** |
+| 0x1a0389 | 1 | **生产=FUN_6f3c2890：惰建帧（DAT_6fbe6e68 全局缓存，FUN_6f0909c0(0,0,0x666)）后 `FUN_6f7c0480(DAT_6fb69bc8,0x1a0389,帧,1)`=CEventTimer 周期事件 + 直调重建体 FUN_6f3c1420**；callers={0x6f1cd100,0x6f209b80,0x6f226de0}=JASS native 带——**业务名定案：Multiboard 周期重建事件（JASS native 驱动）** |
+| 0xf0103 | 2 | **生产=FUN_6f38cd80（列表项添加体：数组 +0x188/+0x184 计数扩容后 `FUN_6f0bf020(索引+0xf0103,this,1)` 标准通道按索引发射**，FUN_6f0bd8a0 注册键 0xbcdd2f1b/0xbc343958/0xbb449ba6；caller 唯一=0x6f38cfa0）；消费=ScriptDialog 槽3 区间臂 [0xf0103,0xf010e]——**12 值域=列表项索引事件域定案** |
+| 0xf010e | 1 | **假阳性钉定**：唯一命中 0x6fa6995c 落 .rdata 键映射表（0x6fa69940 区字节列 {10,11,12 | 08,07,09,06 | 0a,05,0b,04 | 0c,03,0d,02 | 0e,01,0f,00}，后随 {5,5,0}/{1,1,2,2}）——{0e,01,0f,00} 为表内字节列非 imm32；区间上界在分发器为 sub−0xf0103+cmp 0xc 派生（E-0209 刀12 勘正一致） |
+
+族归纳：0x1a00xx=帧事件族（注册=帧 vt+8 注册对 `(码,码[,对象])`——CGameUI ctor 亦注册 0x1a0066/0x1a0067 同形态；发射=FUN_6f29aa70（0x1a00c9/ca 路）/FUN_6f0bf020（0x1a0387 路）/FUN_6f7c0480 定时（0x1a012d/0x1a0389））；0xf0103+i=ScriptDialog 列表项索引事件。
+
+## 定谳② simple 族事件生产方（未决① 前半收口）
+
+- **0x6f0bd920（槽3 矩形提交 setter，E-0140 同体）直调 callers 全库唯一=FUN_6f0a2730**（65B 小体，0x6f0a2730+0x34 处 E8 rel32→0x6f0bd920 零桥钉定）；其余到达路径=虚槽分发（E-0140 槽1 求值瀑布尾虚调本表槽3）。
+- 槽1（FUN_6f0bd240 求值编排）五直调点逐体定性（job4 batch 7/7）：
+  - FUN_6f0a43c0：slot1 成功→owner(this−0xb4) vt+0x39 布局通知；
+  - FUN_6f0a6c70：slot1→vt+0x10 矩形 getter→缓存 +0xb4=1/+0xc0..+0xcc 四分量（拉取式矩形刷新）；
+  - FUN_6f0adad0：vt+0x1c 尺度→FUN_6f0bd7c0（尺度 setter）→slot1→FUN_6f0adbb0（尺度变更链）；
+  - FUN_6f0b4d70：宿主嵌帧（this+0x150 的 +0xb4 域）vt+0x1c 优先、否则自身 vt+0x1c→同上链（嵌套帧尺度传播）；
+  - FUN_6f0b6050：置脏标 +0x170/+0x16c=1→slot1（失效重算触发）。
+  **结论：+0x44..+0x50 写入=拉取式求值（五触发点均尺寸/尺度/脏标驱动的重算，无独立事件推送泵）——E-0209 原表述「外部注入矩形/锚点事件通道」修正为「布局求值提交面（pull 模型）」，引用定案 E-0140/E-0143。**
+
+## 定谳③ UpperButtonBar 四 SIMPLEBUTTON 事件路由（未决① 后半收口）
+
+- ctor FUN_6f3852f0（job4 pc 678B）：FUN_6f0b8c00 基构（=CInfoPanelIconHero/Ally 同基）→FUN_6f055c90→主表 [this+0]=0x6f98ef64/次表 [this+0x124]=0x6f98efd4→+0x13c/+0x140=0→内嵌 CEventTimer ctor FUN_6f7c0290（E-0162）→+0x164=1/+0x168=0/+0x16c=0。
+- 次表 0x6f98efd4 六槽（read_bytes 24B=零桥文件字节对拍）：**{0x6f031fb0（空查 thunk→vt+1(1)）, 0x6f389a80（蹦床→FUN_6f38b700=EscMenu 暂停带邻位）, 0x6f056af0（基带 2760B）, 0x6f3a0af0（按钮路由器）, 0x6f0562e0（vt+5 事件转发 (evt+8,evt)）, 0x6f056300（守卫调用 FUN_6f056340）}**。
+- **槽3=FUN_6f3a0af0 路由器（job5 pc）：switch(evt+8) case0→CGameUI+0x1ac 门→FUN_6f3b0600+FUN_6f356ac0(ui+0x228,1)；case1→FUN_6f356ac0(ui+0x238,1)；case2→FUN_6f356ac0(ui+0x240,1)；case3→FUN_6f356ac0(ui+0x23c,1)；case4/5→FUN_6f39f030(evt)；case6→FUN_6f393530(0)**——四子按钮（UpperButtonBarQuestsButton/MenuButton/AlliesButton/ChatButton，E-0209 事实⑤ FDF 锚）点击=拉起 CGameUI 域帧槽 +0x228/+0x238/+0x23c/+0x240（FUN_6f356ac0(帧,1)=显帧原语，CGameUI ctor 尾同原语）。事件号 0..6=控件标准事件域（0=点击）。
+- CGameUI ctor（0x6f349fa0，6120B，job4 batch pc 19769 字）：尾段注册 0x1a0066/0x1a0067（帧 vt+8 注册对形态）+FUN_6f356ac0(this+0x214,1)+FUN_6f023ed0(0x2a/0x3f/0x2b) 取槽至 +0x1d0/+0x1d4/+0x1d8——0x1a00xx 族注册面在 CGameUI ctor 内（+0x3bc 帧对象）。
+
+## 未决更新（对 e0209.md 原清单）
+
+- 未决⑦：**收口**（0x1a012d/0x1a0389=CEventTimer 周期事件定名；0xf0103..0xf010e=列表项索引事件域定名；0x1a00c9/ca/cb 生产方/第二消费体落位；0x1a0387/88 折叠/展开互发定名；0xf010e .rdata 命中=假阳性钉定）。
+- 未决①：**收口**（事件生产方=拉取式布局求值五触发点+E-0140/E-0143 定案引用；UpperButtonBar 四按钮路由=次表槽3 switch→CGameUI 域帧槽拉起）。
+- 新沿留：FUN_6f3a0600（0x1a00cb 第二消费体）属主类未定名；FUN_6f396c90（0x1a00c9/ca 生产体）callers=[]（vt 挂接）宿主屏未定；FUN_6f29aa70（0x1a00xx 族发射原语）通道类别键未对照 E-0102 键族表；FUN_6f0a2730 65B 体内部语义（矩形直推入口候选）未逐句。

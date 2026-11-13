@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0210 增补刀G——未决④ SyncStoreString/SyncClearString 收侧普查：命令码 imm32 LE 全库字节扫描（0x000a006f→6f000a00/0x000a0074→74000a00）+ JASS native 名串普查（SyncStored/SyncClear/GetLastSynced）+ 两 ctor 位点 xrefs/宿主 resolve。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "6f000a00" } },
+  { "tool": "search_bytes", "args": { "pattern": "74000a00" } },
+  { "tool": "search_strings", "args": { "pattern": "SyncStored" } },
+  { "tool": "search_strings", "args": { "pattern": "SyncClear" } },
+  { "tool": "search_strings", "args": { "pattern": "GetLastSynced" } },
+  { "tool": "xrefs", "args": { "address": "0x6f2502c5" } },
+  { "tool": "xrefs", "args": { "address": "0x6f2500c6" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2502c5" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2500c6" } }
+ ]
+}

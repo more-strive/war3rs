@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0229 job-c（桥热，补洞批）：面1——.db 翼解析入口 FUN_6f17aa40 + 行扩容 FUN_6f17ca10 + K 值解析器 FUN_6f17c610（单元格 int/real/string 语义）+ 解析后处理 FUN_6f17dca0 + 解析器第二 caller FUN_6f17ae70 + 选择器尾 FUN_6f17cb90 + 记录表带代表消费体 0x6f7653d0/0x6f7656c0/0x6f6c0670。面2——cb-B/cb-C（0x6f284730/0x6f284790）decompile error 补证（procedure_info+procedure_assembly）+ FUN_6f284590 体边界（procedure_info）+ FUN_6f2846d0 直呼 FUN_6f2856d0 站宿主 resolve。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f17aa40", "0x6f17ca10", "0x6f17c610", "0x6f17dca0", "0x6f17ae70", "0x6f17cb90", "0x6f7653d0", "0x6f7656c0", "0x6f6c0670"]}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f284730"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f284730"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f284790"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f284790"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f284590"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2846d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f17c610"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f17dca0"}}
+ ]
+}
