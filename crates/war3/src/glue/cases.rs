@@ -1163,9 +1163,44 @@ pub const FN_SS_EXIT_ROUTE: u32 = 0x6f2c_6d60;
 /// {0x200,0x201}→FUN_6f33b500 点击音+FUN_6f2c6d60（=case0xd 同体，
 /// E-0064 事实③对合）。
 pub const SLOT21_SCORE_SCREEN: u32 = 0x6f2d_7970;
-/// SS case0xe 拆除族（FUN_6f33e1b0+FUN_6f31f1d0+FUN_6f2e13b0×`this+0x184`
-/// 玩家数+FUN_6f2e9e70；内层未逐句=未决③）。
+/// SS case0xe 拆除族体：空谓词+FUN_6f31f1d0+FUN_6f2e13b0×`this+0x184`
+/// 玩家数+FUN_6f2e9e70（四内层=E-0194 事实②，见 [`SS_TEARDOWN_MAIN`] 族）。
 pub const FN_SS_TEARDOWN: u32 = 0x6f2e_f090;
+
+// —— SS case0xe 拆除族四内层 + 触发源（E-0194 事实①②；E-0126 未决③④、
+//    E-0060 未决④余半 收口）——
+/// 拆除族·当前面板空谓词（66B）：`return DAT_6fbe61ec == 0`。
+pub const SS_TEARDOWN_EMPTY_PRED: u32 = 0x6f33_e1b0;
+pub const SS_TEARDOWN_EMPTY_PRED_BYTES: u32 = 66;
+/// 拆除族·当前对象切换器（188B）：`in_ECX != DAT_6fbe61ec` → 写全局 +
+/// `FUN_6f3350c0`/`FUN_6f3c0880` 刷新对。
+pub const SS_TEARDOWN_SWITCHER: u32 = 0x6f31_f1d0;
+pub const SS_TEARDOWN_SWITCHER_BYTES: u32 = 188;
+/// 拆除族·逐玩家清理（297B）：`FUN_6f2c1740(p)` → `this+0x20c` 表逐项
+/// `vt+0xf4` → `FUN_6f31f0d0(0)`/`FUN_6f12fa70`；调用方按 `this+0x184`
+/// 玩家数循环。
+pub const SS_TEARDOWN_PLAYER_CLEAN: u32 = 0x6f2e_13b0;
+pub const SS_TEARDOWN_PLAYER_CLEAN_BYTES: u32 = 297;
+pub const SS_TEARDOWN_PLAYER_TABLE_OFF: u32 = 0x20c;
+pub const SS_TEARDOWN_PLAYER_VT_OFF: u32 = 0xf4;
+pub const SS_TEARDOWN_PLAYER_COUNT_OFF: u32 = 0x184;
+/// 拆除族·拆除主（964B）：空谓词门 + `FUN_6f0be5a0(1,0/1/2)` 三位清 +
+/// 版本化名解析对 `FUN_6f324ad0` + `FUN_6f0a62a0`。
+pub const SS_TEARDOWN_MAIN: u32 = 0x6f2e_9e70;
+pub const SS_TEARDOWN_MAIN_BYTES: u32 = 964;
+/// TeamColor 面板当前对象全局（空谓词与切换器共用）。
+pub const TEAM_COLOR_CURRENT_VA: u32 = 0x6fbe_61ec;
+/// case0xe 触发源（E-0194 事实①）：`ScoreScreenTeamColorButton`
+/// （名串 0x6f985afc）→ 槽55 direct 事件 0xe → 字段 `+0x27c`；FDF
+/// `GLUEBUTTON` depth3。名/事件/字段与 [`super::super::fdf::slot55`]
+/// SCORE_SCREEN_TABLE 同值（测试跨表断言）。
+pub const SS_TEAM_COLOR_BUTTON: &str = "ScoreScreenTeamColorButton";
+pub const SS_TEAM_COLOR_BUTTON_NAME_VA: u32 = 0x6f98_5afc;
+pub const SS_TEAM_COLOR_FIELD: u32 = 0x27c;
+pub const SS_TEAM_COLOR_EVENT: u32 = 0x0e;
+pub const SS_TEAM_COLOR_DIRECT_KEY: u32 = 0x4009_0064;
+/// 玩家行上限（E-0194 事实③；12=玩家行，E-0061 已坐实）。
+pub const SS_PLAYER_ROW_LIMIT: u32 = 12;
 
 /// Title 槽3=57 槽族槽3 基线体，126B **无 switch**（事实⑩，E-0102 未决②
 /// 闭合）：`*(param+8)==1` → [`FN_SETSCREEN`]，`return 1`——单一退场事件、

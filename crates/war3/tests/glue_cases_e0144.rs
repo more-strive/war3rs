@@ -15,6 +15,7 @@ mod common;
 use war3::glue::cases::{
     self, CaseSource, Confidence, MainMenuSlot21Route, MAIN_MENU_CASES, OPTIONS_MENU_CASES,
 };
+use war3::fdf::slot55;
 use war3::glue::{builders, events};
 use war3::pe::PeImage;
 
@@ -1074,6 +1075,65 @@ fn e0126_screens_match_summary() {
     );
     // VR 缺 case3（E-0102 Known 集同口径）。
     assert!(cases::view_replay_case(0x03).is_none(), "no case 3 on VR");
+}
+
+#[test]
+fn e0194_ss_teardown_family_and_color_trigger() {
+    // case 体与拆除主是两个体（0x6f2ef090 vs 0x6f2e9e70）。
+    assert_eq!(cases::FN_SS_TEARDOWN, 0x6f2e_f090);
+    assert_eq!(cases::SS_TEARDOWN_MAIN, 0x6f2e_9e70);
+    assert_ne!(cases::FN_SS_TEARDOWN, cases::SS_TEARDOWN_MAIN);
+
+    // 四内层 VA 互异，字节数与档内登记一致。
+    let bodies = [
+        (cases::SS_TEARDOWN_EMPTY_PRED, cases::SS_TEARDOWN_EMPTY_PRED_BYTES),
+        (cases::SS_TEARDOWN_SWITCHER, cases::SS_TEARDOWN_SWITCHER_BYTES),
+        (
+            cases::SS_TEARDOWN_PLAYER_CLEAN,
+            cases::SS_TEARDOWN_PLAYER_CLEAN_BYTES,
+        ),
+        (cases::SS_TEARDOWN_MAIN, cases::SS_TEARDOWN_MAIN_BYTES),
+    ];
+    assert_eq!(
+        bodies.map(|(_, b)| b),
+        [66, 188, 297, 964],
+        "四内层字节数"
+    );
+    for i in 0..bodies.len() {
+        for j in (i + 1)..bodies.len() {
+            assert_ne!(bodies[i].0, bodies[j].0, "内层体 {i} 与 {j} VA 重复");
+        }
+    }
+
+    // 逐玩家清理的偏移与当前对象全局。
+    assert_eq!(cases::SS_TEARDOWN_PLAYER_TABLE_OFF, 0x20c);
+    assert_eq!(cases::SS_TEARDOWN_PLAYER_VT_OFF, 0xf4);
+    assert_eq!(cases::SS_TEARDOWN_PLAYER_COUNT_OFF, 0x184);
+    assert_eq!(cases::TEAM_COLOR_CURRENT_VA, 0x6fbe_61ec);
+
+    // 触发源与槽55 装载表对合（E-0166 三元组：名→事件→字段）。
+    let row = slot55::SCORE_SCREEN_TABLE
+        .rows
+        .iter()
+        .flat_map(|r| r.expand())
+        .find(|r| r.name == cases::SS_TEAM_COLOR_BUTTON)
+        .expect("SCORE_SCREEN_TABLE 缺 ScoreScreenTeamColorButton");
+    assert_eq!(row.event, Some(cases::SS_TEAM_COLOR_EVENT));
+    assert_eq!(row.field, Some(cases::SS_TEAM_COLOR_FIELD));
+    assert_eq!(row.kind, "GLUEBUTTON");
+    assert_eq!(cases::SS_TEAM_COLOR_BUTTON_NAME_VA, 0x6f98_5afc);
+    assert_eq!(cases::SS_TEAM_COLOR_DIRECT_KEY, 0x4009_0064);
+
+    // case0xe 表项挂拆除族体、经直接注册原语进表。
+    let entry = cases::score_screen_case(0x0e).unwrap();
+    assert_eq!(entry.handler_va, cases::FN_SS_TEARDOWN);
+    assert_eq!(entry.source, CaseSource::Direct(0x6f0b_f020));
+
+    // 12/5/4 同值域：玩家行 12，列头 Overview 4 / 其余 5。
+    assert_eq!(cases::SS_PLAYER_ROW_LIMIT, 12);
+    assert_eq!(cases::SS_COLUMN_COUNT_OVERVIEW, 4);
+    assert_eq!(cases::SS_COLUMN_COUNT_OTHER, 5);
+    assert!(cases::SS_PLAYER_ROW_LIMIT > cases::SS_COLUMN_COUNT_OTHER);
 }
 
 #[test]
