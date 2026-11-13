@@ -1,0 +1,77 @@
+{
+ "_comment": "E-0223 线A CSimpleTexture 族 quad 参数面——批量投：RTTI 探针定位 CSimpleTexture 主表 0x6F95CDC4（14 槽）后，槽位逐体 + CBackdropFrame 槽10/11/12 覆写 + SetupFrame 纹理 setter 簇 + GL 纹理 op 表 7 槽（flags[8] writer 猎取）+ 装配链上溯 callers + vtable 立即数站",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bff90",
+     "0x6f0bd920",
+     "0x6f0bff60",
+     "0x6f0c0730",
+     "0x6f0bf8f0",
+     "0x6f0bf980",
+     "0x6f0bf890",
+     "0x6f0c0240",
+     "0x6f0bce40",
+     "0x6f0bcdf0",
+     "0x6f0b9740",
+     "0x6f0a4c90",
+     "0x6f0a4480",
+     "0x6f0a4450",
+     "0x6f0a2730",
+     "0x6f0c1170",
+     "0x6f0c11e0",
+     "0x6f0c0a90",
+     "0x6f0c0ef0",
+     "0x6f0c9060",
+     "0x6f0516f0",
+     "0x6f0ea310",
+     "0x6f0e88d0",
+     "0x6f0e74e0",
+     "0x6f0e7600",
+     "0x6f0e7670",
+     "0x6f0e7650",
+     "0x6f0e7750"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f096610"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0bfea0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0bff90"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0a4c90"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "C4 CD 95 6F",
+    "limit": 200
+   }
+  }
+ ]
+}

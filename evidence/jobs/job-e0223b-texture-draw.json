@@ -1,0 +1,64 @@
+{
+ "_comment": "E-0223 线A 第二批——UV 计算/quad 发射本体（c1480/c0e60）+ SetupFrame 装配链上溯（6f096610 的 4 callers）+ CSimpleTexture ctor/dtor 全体 + CSimpleFrame/CLayoutFace 槽0/槽2 消歧 + CBackdropFrame 槽11 核心体 c0a44a0/槽57 + 纹理注册族（flags 落 [8] 猎取）+ CFrame 槽1 dtor sanity",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0c1480",
+     "0x6f0c0e60",
+     "0x6f0c0830",
+     "0x6f0bf960",
+     "0x6f0bfbd0",
+     "0x6f0bfea0",
+     "0x6f094a80",
+     "0x6f094b50",
+     "0x6f094ba0",
+     "0x6f0961f0",
+     "0x6f0a44a0",
+     "0x6f0a4cd0",
+     "0x6f0a1600",
+     "0x6f0b9250",
+     "0x6f0b99c0",
+     "0x6f0bc7a0",
+     "0x6f0bd310",
+     "0x6f197450",
+     "0x6f197880",
+     "0x6f1974f0",
+     "0x6f0a11a0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f18f030"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0c1480"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0c0e60"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0bfbd0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f0a118a",
+    "length": 16
+   }
+  }
+ ]
+}

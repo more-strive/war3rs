@@ -1,0 +1,213 @@
+================================================================================
+E-0223 CSimpleTexture 族 quad 参数面 —— 取证摘要（自足）
+主菜单视觉闭合班·线A子窗（纯取证窗，零 src），2026-11-13
+================================================================================
+
+0. 目标与身份
+   Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+   （testdata/WarcraftIIIFrozenThrone/Game.dll；与 docs/evidence/e0002.md 基准对合；
+   四份 raw 逐 result subject 钉哈希 + 探针内置哈希门。）
+   刀面：e0216.md 未决①全收口——CSimpleTexture 族子件 vtable 槽1/槽2 逐体、
+   颜色调制链、UV 子矩形（BackdropBackgroundSize 真语义）、边框九宫发射形、
+   GL_CLAMP 边缘。认领块=docs/evidence/e0216.md 档尾（2026-11-13 12:27）；
+   建档前全库 grep「E-0223」零占用（仅认领块自身命中）。
+
+1. 产出清单（均在 wt-vis-a 工作树）
+   jobs（4）:
+     evidence/jobs/job-e0223a-simpletexture.json   （7 调用：open+28 体批解+4 callers+search_bytes）
+     evidence/jobs/job-e0223b-texture-draw.json    （6 调用：21 体批解+4 callers+read_bytes）
+     evidence/jobs/job-e0223c-quad-emit.json       （3 调用：13 体批解+2 callers）
+     evidence/jobs/job-e0223d-quad-record.json     （1 调用：14 体批解）
+   raw（4，保 spool 原名）:
+     evidence/raw/out-20261113044727-e0223a-simpletexture-y7ca.json
+       sha256 d7e2fde735d1243a169803165941b1130c9cdfabca058468f7f3239667882076
+     evidence/raw/out-20261113050157-e0223b-texture-draw-ux7h.json
+       sha256 d0be733b2b8107eb6b94d975371c49ddbcde545802f61a789bcd584d05d4f9bf
+     evidence/raw/out-20261113050722-e0223c-quad-emit-grkz.json
+       sha256 c03a199269bb7bdbe030c7922e2fae547c565aa5ca76f6109d1e84f572a8b638
+     evidence/raw/out-20261113051025-e0223d-quad-record-tqos.json
+       sha256 4bcb16d7377a0073427a851080b8e5b73e51e8a40c7173f4eb09f8ed5e9bfa0b
+   探针: evidence/parsers/probe_e0223_simpletexture_vtables.py
+     断言 77/77 PASS；双跑同哈希
+     sha256(run)=040e31da8004e5c3008f6faaa282e357b6878fefc84dfd389eb3a3a29cf4385a
+     登记输出 evidence/parsers/probe_e0223_simpletexture_vtables.out
+   REA 通道：共享驱动热桥（evidence/tools/rea-job.mjs，spool=D:/tools/rea-snapshots/
+   同域 evidence/tools/spool），冷启一次导入，四 job 串行 76 调用零 isError。
+   零 src/ 改动、零共享文档写入（EVIDENCE/TRACKS/matrix 不触）。
+
+2. RTTI 定位（探针，零桥 PE 直读；COL 解码法=e0083 校准对）
+   TD 串→TD VA→COL（sig==0、COL+0xC==TD、COL+4=this 调整量）→COL 引用站+4=vtable。
+   * CSimpleTexture   TD 0x6FB7D820  COL 0x6FA6FEC4(adj=0)  vtable 0x6F95CDC4（14 槽）
+   * CSimpleFrame     TD 0x6FB7D580  COL 0x6FA6F984(adj=0)  vtable 0x6F95C8A4（27 槽）
+   * CSimpleFontString TD 0x6FB7D840 COL 0x6FA6FF14(adj=0)  vtable 0x6F95CE00（14 槽）
+   * CBackdropFrame   TD 0x6FB7D0C0  COL 0x6FA6ECAC(adj=0)  vtable 0x6F95AC3C（62 槽）
+                                     COL 0x6FA6ED0C(adj=0xB4) 次表 0x6F95AD38（9 槽；
+                                     槽1=FUN_6f0a43c0=e0222 ④ 求值编排覆写，对合）
+   * CFrame           TD 0x6FB7CF98  COL 0x6FA6EB34(adj=0)  vtable 0x6F95A760（57 槽）
+                                     COL 0x6FA6EB48(adj=0xB4) 次面 0x6F95A848（9 槽）
+   * CLayoutFrame     TD 0x6FB7CFB0  COL 0x6FA6FC00(adj=0)  vtable 0x6F95CB54（9 槽）
+   CSimpleTexture vtable 0x6F95CDC4 全 14 槽（raw a 批解+探针活档直读双证）：
+     [0] 6F0C0730 OnRect(rect*)——若 +0xE4(纹理在)→FUN_6f0c1480(rect)+FUN_6f0c0e60(rect)
+     [1] 6F0BD240 求值编排（=CLayoutFace 槽1 同体：FUN_6f0bc910 瀑布→成功虚调槽3）
+     [2] 6F0BFF90 标量删除析构（FUN_6f0bfea0 基析构+可选释放）
+     [3] 6F0BD920 矩形提交（+0x54=1→虚调槽0→存 +0x44..0x50→+0x64≠0 时 FUN_6f0bc8d0(1)）
+     [4] 6F0BCE10 矩形 getter（+0x44..50，+0x54 有效门；=e0169 ⑥ CControl次66 同体）
+     [5] 6F0BD7E0 尺度 setter（=e0169 ⑥ 次槽67 同体）
+     [6] 6F0BCE40 返回 +0x60×+0x58（宽尺度积）
+     [7] 6F0BCDF0 返回 +0x60×+0x5C（高尺度积）
+     [8] 6F0B9740 return 0（虚钩）
+     [9] 6F0BF8F0 ★颜色/alpha 调制（见 §3）
+     [10] 6F0BF980 写 +0x80（尺度 float）
+     [11] 6F0BF890 读 +0x80
+     [12] 6F0C0240 若 +0x8C≠0→FUN_6f0c0830(this)=★quad 批记录附加（=发射）
+     [13] 6F0C0190 卸载=FUN_6f0c0090(0,+0x88)（=E-0169 ⑥ 次表槽60 同体）
+   对合：CFrame 主表槽11=FUN_6f0a2300、槽46/47=FUN_6f0a20f0/6f0a1f80（e0216 ③ 对合）；
+   CBackdropFrame 主表槽9=FUN_6f099210 同、槽10/11/12 覆写=FUN_6f0a4480/6f0a4c90/6f0a4450。
+   vtable 立即数站（search_bytes "C4 CD 95 6F" 全档恰 2 站）：
+     0x6f0bfc0b∈FUN_6f0bfbd0=CSimpleTexture 构造（+0x69=0xffffffff 白、+0x68=0xff 自 alpha、
+       +0x80=1.0；基构造 FUN_6f0bf740=*in_ECX=CSimpleRegion::vftable，param_1≠0→
+       FUN_6f0bf9a0=挂父链）；0x6f0bfecb∈FUN_6f0bfea0=基析构。
+
+3. 五问定谳
+   ── 问1：槽1/槽2 逐体 ──
+   槽1=FUN_6f0bd240（纯求值编排，非绘制）；槽2=FUN_6f0bff90=标量删除析构
+   （非绘制！e0216 ③「槽2()=CSimpleTexture 族派发」的绘制假设不成立——勘误素材）。
+   FUN_6f18f030（背景子件遍历，this+0x1c 链，node+0xd&2 分派）：
+   flag&2==0→子件槽1( FUN_6f0bd240 求值→槽3 FUN_6f0bd920 提交→槽0 FUN_6f0c0730
+   OnRect→FUN_6f0c1480+FUN_6f0c0e60→槽12 FUN_6f0c0240→FUN_6f0c0830 批记录）；
+   flag&2≠0→子件槽2()=删除析构（FUN_6f18f030 其他 callers 0x6f1820c0/0x182300/
+   0x1825e0/0x1826c0=6f18 带遍历族，析构语境旁证；语义定性=未决①）。
+   边框遍历头四体（e216e raw + 本刀 c 批补体）：FUN_6f0a2aa0/2ae0(+0x14C/+0x158 列,
+   mask 匹配)→FUN_6f1914e0→FUN_6f18f030（槽1 求值）；FUN_6f0a1400/1440→
+   FUN_6f191300=尾跳 `(*(*this+0xC))()`=子件槽3 矩形重提交；FUN_6f0a2800/2840→
+   FUN_6f1914d0=尾跳 `(*(*this+0x10))()`=子件槽4 矩形查询（slot13 路径）。
+
+   ── 问2：颜色调制链 ──
+   槽9 FUN_6f0bf8f0（体级）：`if(+0x74(宿主)≠0) alpha=(*(+0x74)+0x88 字节 ×
+   *(+0x68) 自alpha) / 0xFF → 写 +0x6C`；四字节色 quad 驻 +0x69..+0x6C
+   （基构造初始化 +0x69=0xFFFFFFFF=白、+0x68=0xFF）；合成结果非「全不透明白」
+   （bVar<0xFE ∨ b/g/r≠-1）→ `+0x70=&this+0x69`（本地色指针），否则 `+0x70=0`
+   （空=默认白）；指针变化→FUN_6f0bf960 通知（+0x7C&1 门→FUN_6f0b9900(+0x78)）。
+   发射消费面（两条）：
+   (a) CSimpleTexture 批记录（FUN_6f0c0830，槽12 派发）：0x1C 字节/条
+       {+0x00 批上下文=FUN_6f197840()=纹理对象+0xC、+0x04 顶点缓存指针=this+0x94、
+        +0x08 UV 缓存指针=this+0xC4、+0x0C AlphaMode=+0x90、+0x10 颜色指针=+0x70、
+        +0x14 (+0x7C>>1)&1 平铺位、+0x18 vt槽11()=+0x80 尺度}，附入批数组
+       （容量+0xC/计数+0x10/缓冲+0x18，扩容 FUN_6f0c0110/6f0c0920）。
+   (b) CBackdropFrame 直发（FUN_6f0a4cd0→FUN_6f12a6a0）：颜色实参恒 0xFFFFFFFF
+       （白），FUN_6f12ae10 每 quad 0x10B 颜色记录初值 {FF,FF,1.0f,1.0f} 后 [0]=color。
+       HMATERIAL 共享数据（FUN_6f1263c0）亦 [3]=0xFFFFFFFF 白。
+   顶点色最终形：批记录携「色指针」（空=白）+ HMATERIAL/颜色记录白色默认——
+   frameui DrawQuad.color 恒 [1;4] 与原版「默认白、调制时指针解引」语义对合；
+   调制源=宿主 +0x88 alpha 字节 × 自 +0x68。宿主 +0x88 写方未逐体（未决②）。
+
+   ── 问3：UV 子矩形 / BackdropBackgroundSize 真语义 ──
+   定谳：BackdropBackgroundSize ≠ 背景 UV 子矩形；= **边框片元 Width/Height
+   （边厚）+ 背景平铺 UV 基准**。
+   * FDF 侧（引用 E-0085/E-0069 不重证）：0x127 BackdropBackgroundSize→处理器
+     0x6f0835f0=EXPECT+RD_FLOAT+SETTER 0x6f083a10=MASK_SET1（+0x110|=2 旗标、
+     +0x120=单值 float）——e0216 消费注记「四实参直存」记忆有误，实为单值；
+     0x123 BackdropBackgroundInsets→0x6f083540=SET4 四值。
+   * 装配侧：FUN_6f0961f0（SetupFrame.cpp:0x703，Backdrop 装配步）读
+     *(frame+0x128)（Backdrop FDF 子节点），Ordinal_401(0x50) 建 0x50B 配置对象：
+     {+0x28←node+0x28, +0x2C←node+0x2C, +0x38←node+0x30(★尺寸), +0x3C←node+0x34(串),
+      +0x40..0x4C←node+0x40/+0x38/+0x3C/+0x44(四 insets 重排)}→FUN_6f0b9e10
+      （FUN_6f0c3650 先建片元后 frame+0xCC=配置）。
+   * 片元工厂 FUN_6f0c3650（CBackdropGenerator.cpp:0x32..0x9e）：背景片
+     （FUN_6f096610 同型，FUN_6f0c11e0(name, config+0x30 平铺位)）+ 位 {1,2,4,8}
+     四边片 + 位 {0x10,0x20,0x40,0x80} 四角片（Ordinal_401(0xE8)=CSimpleTexture，
+     FUN_6f0bd960/bd7c0=Width/Height=★config+0x38 尺寸，bd8a0 四锚+XOR 符号翻转
+     offsets=config+0x40..0x4C insets）。
+   * 运行期发射 FUN_6f0a4cd0（CBackdropFrame 槽57）：+0x1B8/+0x1BC 尺寸参与
+     角片几何（±尺寸）与背景平铺 UV（帧宽/尺寸 倍数，local_110=宽/尺寸−2 钳0）。
+   * 真「UV 子矩形」属另外两系：(a) TEXTURE 帧 TexCoords（FDF node+0x44 四 float
+     →FUN_6f0c0ef0(u0,v0,u1,v1) 角组合成 +0xC4..+0xE0 四角 UV；直写变体
+     FUN_6f0c0f90(8 float)）；(b) FUN_6f0c1480=按 UV 分数对布局矩形做几何内缩
+     （x0'=u0×w+x0 … y1'=v1×h+y0），UV 全[0,1]时恒等。
+   → e0216 消费注记「Border 贴图左 1/4 α=0 剖面嫌疑 ← BackgroundSize 子矩形」
+   不成立；透明剖面归 EdgeFile 8 等分条的贴图内容（问4）。
+
+   ── 问4：边框九宫发射形 ──
+   双轨并存：
+   (A) 子件轨（CSimpleTexture 片元 9 件：背景+4边+4角，见问3 工厂）：求值→
+       批记录（FUN_6f0c0830）→ HGEOSET/HMATERIAL 批（FUN_6f126250/6f1263c0：
+       CGeoset::vftable/CMaterial::vftable，tag "HGEOSET"/"HGEOSETDATA"/
+       "HMATERIAL"/"HMATERIALDATA"）。
+   (B) 直发轨（CBackdropFrame 自身，槽11 覆写 FUN_6f0a4c90：+0x1D8 脏标→
+       槽57 FUN_6f0a4cd0 重算）：
+       - FUN_6f0a4900 取片元纹理句柄组（基 +0x178/+0x194；+0x17C≠0=EdgeFile 模式
+         选择子；+0x1B0 位 {0x10,0x20,0x40,0x80}=四角 / {1,2,4,8}=四边）。
+       - 位门逐片发射（FUN_6f12a6a0(顶点4, UV4, 纹理, op=0xD, color=0xFFFFFFFF, 0)）；
+         几何=帧矩形（布局槽4 getter）±尺寸内缩，边片宽=0.95×尺寸。
+       - UV 两模式（片段 (u,v) 对序 {(v0,u0),(v0,u1),(v1,u0),(v1,u1)}）：
+         EdgeFile 模式（ec=1）8 等分条（v 轴 1/8 步进）：角片条 [0.5,0.625]/[0.625,0.75]/
+         [0.75,0.875]/[0.875,1.0]（v 全高），边片条 [0,0.125]/[0.125,0.25]/[0.25,0.375]/
+         [0.375,0.5]（v 向按 repeat 计算伸缩）——**EdgeFile 贴图按 8 竖条切分**
+         （GlueScreen-Button1-Border.blp 左 ~1/4 α=0 = 首两条内容剖面，非采样规则）；
+         分文件模式（ec=0）：角=象限 (0,0)-(0.5,0.5) 族、边=半条。
+       - 装配侧（c3650）角片 UV 固定 1/8 条同形（FUN_6f0c0f90 直接 8 float 写入）。
+       - 尾：FUN_6f0a4050（+0x168/+0x16C/+0x170 片数组清空——HMODEL 句柄族，
+         CModelFrame 带，非纹理片）+ FUN_6f134760(1)+槽58+FUN_6f04f1a0。
+   「边框族不发射」沿留面（e0216 消费注记）就此闭合：发射=问(A)/(B) 双轨。
+
+   ── 问5：GL_CLAMP 边缘 ──
+   * 引用闭合（不重证）：FUN_6f0eb600 wrap 选择（E-0046/E-0112 事实④全量在档）：
+     DAT_6fbc5e94==0（无 GL_EXT_texture_edge_clamp，E-0018/E-0139 能力位）→
+     S=(flags&4|0xA400)>>2=0x2900 GL_CLAMP（无位）| 0xA404>>2=0x2901 GL_REPEAT（有位）、
+     T=(flags&8|0x14800)>>3 同构；扩展在→S/T 缺位=0x812F CLAMP_TO_EDGE、有位=0x2901。
+   * 本刀新增「UI 纹理 flags 生产端」：FUN_6f0c11e0(name, tile)（SetupFrame/生成器
+     消费面）：名缺 '.'→补 ".blp"；flags = 0x11 | (tile&1 ? 0xC : 0)
+     【&3=1→过滤 LINEAR（min LUT[1]=0x2601）；&4/&8=平铺时双轴 REPEAT，缺省双轴
+     CLAMP；&0x10=单层禁 mip】→ FUN_6f197450(flags,0,1) HTEXTURE 注册表
+     （FUN_6f194270 查缓存→FUN_6f193690 分型→FUN_6f193d20/6f193b30 装载→
+     FUN_6f194830 插缓存）；两跳全败→FUN_6f1974f0(0xFF00FF00) 洋红兜底纹理；
+     FUN_6f197880()=纹理 +0x10&1（不透明位）→ AlphaMode +0x90：不透明=0(DISABLE)、
+     否则=2(BLEND)（FUN_6f0c0a90 直写变体=AlphaMode setter；E-0085 ② 枚举对合）。
+   * 原版 UI 纹理缺省=双轴 CLAMP：扩展在（1998+ 活路径）→ CLAMP_TO_EDGE 0x812F，
+     回退→GL_CLAMP 0x2900；E-0135 未决②「采样边界形」就此闭合——
+     wgpu ClampToEdge 承载=扩展活路径同形，GL_CLAMP 回退（纹素中心+边框色混入）
+     仅限无扩展环境（驱动级差异，动态面归 harness，沿 E-0135 未决清单口径）。
+     flags→纹理对象[8] 的中间一跳（FUN_6f193b30 内部）未逐体（未决③）。
+
+4. 装配链（辅助面）
+   FUN_6f096610（SetupFrame.cpp:0x63f，TEXTURE 片装配体，e0169 引用本刀全量在库）：
+   Ordinal_401(0xE8)→FUN_6f0bfbd0 CSimpleTexture 构造(0,2,1)→FUN_6f0c0090(name,param_2)
+   SetTexture→（名空→FUN_6f0c1170 清理）→FUN_6f0c1170/FUN_6f0c11e0 装载
+   （+0x54 回调门 DAT_6fbb9ca8 0x104 缓冲替换名）→FUN_6f0c0a90(AlphaMode node+0x38)→
+   FUN_6f0c0ef0(node+0x44 TexCoords)→宽高/锚（bd960/bd7c0/bd8a0/bd750，
+   node+0x3C/+0x40/+0x5C/+0x54/+0x58，点阵列 node+0x68/计数+0x64）。
+   调用方（procedure_callers）：FUN_6f094a80/6f094b50/6f094ba0/6f0961f0。
+   FUN_6f0949b0=装配前奏：0964a0(SetPoint 点阵列 FDF+0x68/+0x6C)→096a20
+   (宽高 FDF+0x58/+0x5C)→095ca0(+0x70 音)→0961b0(FUN_6f0b9f60 四值)→
+   0961f0(纹理组+Backdrop 配置)→095cb0(IFD 子帧递归，SetupFrame.cpp:0xDE)。
+   FUN_6f0bfbd0 其余 callers：6f0b9e30/6f0bba40/6f0bbe50/6f0bc130（6f0b 带 attach 族）、
+   6f0c3650（生成器）、6f31/6f37/6f38 带（后续系统，未逐体）。
+   FUN_6f0a1600（次面槽3 辅助）：宿主矩形钳制（布局槽4 getter→逐分量 min/max→
+   有效性检验），FUN_6f0a2730=face 槽3 包装（frame+0xC&0x40 门→face+0x54→FUN_6f0bd920）；
+   FUN_6f0a24a0=越界推移辅助。frame+0x108（渲染门）=face+0x54（e0216 ① 门对合）。
+
+5. 未决（新，7 项）
+   ① FUN_6f18f030 flag&2→槽2()（删除析构）分派语义定性——「遍历中卸载标记」
+     推断（6f18 带 4 callers 旁证）未逐体证实；e0216 ③「槽2=绘制派发」记法待勘误回填。
+   ② CSimpleTexture 宿主（+0x74）+0x88 alpha 字节写方（CSimpleFrame 带 SetAlpha 面）。
+   ③ FUN_6f197450→FUN_6f193b30/6f193d20→纹理对象[8] flags 落位中间跳逐体。
+   ④ CBackdropFrame +0x178..+0x1DC（纹理句柄组/尺寸/insets 镜像）写方
+     （FUN_6f0a4900/6f0a4cd0 消费端已证，生产端未逐体）。
+   ⑤ 批数组消费端（FUN_6f0c0830 记录→HGEOSET 批→GL 的 flush 体）与
+     FUN_6f197840 上下文（纹理+0xC）的宿主结构。
+   ⑥ FUN_6f12e900/6f12eb70（片元矩阵变换两路）逐参；FUN_6f12f0a0 推入的
+     DAT_6fbee648 变换栈（12 float 深拷贝）消费面。
+   ⑦ Backdrop FDF 子节点（*(frame+0x128)）字段偏移到 IFD 0x110/0x120/0x124 域的
+     精确对合（本刀证「子节点+0x28/+0x2C/+0x30/+0x34/+0x38..0x44」消费形，
+     e0085 IFD 域与子节点的转储环节未逐体）。
+
+6. 互证与适用范围
+   互证：槽3/槽4/槽1 体与 e0140 CLayoutFace 布局面（矩形 +0x44..50/+0x54/+0x60/
+   瀑布 6f0bc910）逐体对合（e0209「simple 族共享 0x6f0bd920 19 类」互证）；
+   次表 adj=0xB4 与 e0222 ④ 对合；FUN_6f0c0090/6f0c0190/6f0bce10/6f0bd7e0 与
+   E-0169 ⑥ 同体对合；AlphaMode 枚举与 E-0085 ②（DISABLE=0/BLEND=2）对合；
+   wrap LUT/扩展门与 E-0046/E-0112/E-0139 对合；.blp 补名/洋红兜底与
+   E-0135 上传链上下文对合；bd8a0/bd750/bd960/bd7c0 与 E-0222 ③/E-0140 对合；
+   「HGEOSET/HMATERIAL/CTexTexture/CSimpleRegion/CGeoset/CMaterial」RTTI 串/虚表名
+   直证。适用范围：静态语义面（vtable 槽表/字段偏移/调用形状/UV 算术/常量表）；
+   运行时行为（批 flush 时序/真机采样边缘）归 harness。

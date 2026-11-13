@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0223 线A 第三批（收官）——共享 quad 发射带 FUN_6f12a6a0/FUN_6f12f0a0/FUN_6f12ee90（最终 quad 参数面）+ 批上下文 FUN_6f197840 + 边框遍历头两体 FUN_6f191300/FUN_6f1914d0 + SetUVRect 变体 c0f90 + SetupFrame 前置 c0949b0 + 每片 UV 变换 c0a65e0 + Backdrop 配置挂接 c0b9e10 + CSimpleTexture 基构造 c0bf740 + 片数组构建 c0a4050 + 裁剪侧阵 c0a24a0",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12a6a0",
+     "0x6f12f0a0",
+     "0x6f12ee90",
+     "0x6f197840",
+     "0x6f191300",
+     "0x6f1914d0",
+     "0x6f0c0f90",
+     "0x6f0949b0",
+     "0x6f0a65e0",
+     "0x6f0b9e10",
+     "0x6f0bf740",
+     "0x6f0a4050",
+     "0x6f0a24a0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f12a6a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f12f0a0"
+   }
+  }
+ ]
+}

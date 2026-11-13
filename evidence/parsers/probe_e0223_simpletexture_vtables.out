@@ -1,0 +1,27 @@
+# file: D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone\Game.dll
+# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# image_base=6F000000
+[ok] TD CBackdropFrame @ 6FB7D0C0
+[ok] COL CBackdropFrame 6FA6ECAC adj=0x0
+[ok] COL CBackdropFrame 6FA6ED0C adj=0xB4
+[ok] vtable CBackdropFrame 6F95AC3C adj=0x0 slots=62 key={0: '6F031FB0', 9: '6F099210', 10: '6F0A4480', 11: '6F0A4C90', 12: '6F0A4450'}
+[ok] vtable CBackdropFrame 6F95AD38 adj=0xB4 slots=9 key={1: '6F0A43C0', 4: '6F0BCE10'}
+[ok] TD CFrame @ 6FB7CF98
+[ok] COL CFrame 6FA6EB34 adj=0x0
+[ok] COL CFrame 6FA6EB48 adj=0xB4
+[ok] vtable CFrame 6F95A760 adj=0x0 slots=57 key={9: '6F099210', 10: '6F0A22B0', 11: '6F0A2300', 12: '6F09BAC0', 13: '6F0A2270', 46: '6F0A20F0', 47: '6F0A1F80', 54: '6F0A1870'}
+[ok] vtable CFrame 6F95A848 adj=0xB4 slots=9 key={1: '6F0BD240', 3: '6F0A2730'}
+[ok] TD CLayoutFrame @ 6FB7CFB0
+[ok] COL CLayoutFrame 6FA6FC00 adj=0x0
+[ok] vtable CLayoutFrame 6F95CB54 adj=0x0 slots=9 key={0: '6F0BD310', 1: '6F0BD240', 3: '6F0BD920'}
+[ok] TD CSimpleFontString @ 6FB7D840
+[ok] COL CSimpleFontString 6FA6FF14 adj=0x0
+[ok] vtable CSimpleFontString 6F95CE00 adj=0x0 slots=14 key={0: '6F0C06B0', 1: '6F0BD240', 2: '6F0BFF60', 5: '6F0C0D90'}
+[ok] TD CSimpleFrame @ 6FB7D580
+[ok] COL CSimpleFrame 6FA6F984 adj=0x0
+[ok] vtable CSimpleFrame 6F95C8A4 adj=0x0 slots=27 key={0: '6F0B99C0', 1: '6F0BD240', 2: '6F0B9250'}
+[ok] TD CSimpleTexture @ 6FB7D820
+[ok] COL CSimpleTexture 6FA6FEC4 adj=0x0
+[ok] vtable CSimpleTexture 6F95CDC4 adj=0x0 slots=14 key={0: '6F0C0730', 1: '6F0BD240', 2: '6F0BFF90', 3: '6F0BD920', 4: '6F0BCE10', 13: '6F0C0190'}
+
+== ALL PASS (77 asserts) ==

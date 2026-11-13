@@ -1,0 +1,26 @@
+{
+ "_comment": "E-0223 线A 第四批（终）——quad 批记录解剖：顶点附加 FUN_6f126250（顶点格式）+纹理槽 FUN_6f1263c0+逐 quad 记录 FUN_6f12ad70/6f12ae10/6f128420 + 片纹理数组 FUN_6f0a4900 + SetupFrame 子步五体（BackgroundSize 落位）+ FUN_6f0c3650 + 片绘制两路 FUN_6f12eb70/6f12e900",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f126250",
+     "0x6f1263c0",
+     "0x6f12ad70",
+     "0x6f12ae10",
+     "0x6f128420",
+     "0x6f0a4900",
+     "0x6f0964a0",
+     "0x6f096a20",
+     "0x6f095ca0",
+     "0x6f0961b0",
+     "0x6f095cb0",
+     "0x6f0c3650",
+     "0x6f12eb70",
+     "0x6f12e900"
+    ]
+   }
+  }
+ ]
+}
