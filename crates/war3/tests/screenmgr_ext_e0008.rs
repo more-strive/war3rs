@@ -11,6 +11,12 @@
 //! 类名/槽30 入场 id/按钮锚）、E-0166（SS 槽55 三元组表+生效档差异）、
 //! E-0102/E-0108（注册对/控件族派生表）。真档语料
 //! `testdata/WarcraftIIIFrozenThrone`，动前核哈希；语料缺失 skip-with-reason。
+//!
+//! **屏根名建入段**（2026-11-13 P1 续三班线B：屏根名登记缺位修复刀追加测，
+//! ⑩/⑪ 节）：E-0166⑤ 建入端 FUN_6f09fee0 锚语义消费——build_screen 屏根
+//! 帧名库内默认建入（13 屏全表断言+真档锚定链对拍：建屏→根名可查→SetPoint
+//! 锚定屏根名帧可解析出 quad）+ DirectSwitch 音频序盘点沿留（见
+//! screenmgr.rs 追加段头注记，零行为改动）。
 
 mod common;
 
@@ -20,8 +26,9 @@ use war3::audio::{
     master, AudioDirector, BackendCall, LoopFrameState, NameResolver, RecordingBackend,
     ScreenMusicOutcome,
 };
-use war3::fdf::cframe::{def_node_from_tree, DefNode};
+use war3::fdf::cframe::{def_node_from_tree, DefNode, FrameId};
 use war3::fdf::dfa::Dfa;
+use war3::fdf::layout::{LayoutRect, SlotQuadEval};
 use war3::fdf::tree::{Definitions, TreeCompiler};
 use war3::fdf::value::ValueFaces;
 use war3::glue::cases;
@@ -30,6 +37,7 @@ use war3::glue::screenmgr::{self, BuildError, ExtEvent, GlueMgr, RouteError};
 use war3::glue::Screens;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
+use war3::render::{backdrop_background, walk_screen};
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -941,4 +949,144 @@ fn ext_audio_anchor_constants_e0129() {
     // SS 退场族锚（E-0126 事实①③：音频停先于 SetScreen 的已证内序宿主）。
     assert_eq!(cases::FN_SS_EXIT_FAMILY, 0x6f2e_2790);
     assert_eq!(screenmgr::targets::SETSCREEN, cases::FN_SETSCREEN);
+}
+
+// ─────────────────────────
+// ⑩ 屏根名建入（2026-11-13 P1 续三班线B：屏根名登记缺位修复刀——13 屏全表）
+// ─────────────────────────
+
+/// 13 屏根名全表断言：SUPPORTED_SCREENS 每屏 build 后屏根 FDF 名即入名字
+/// 注册表（库内默认行为——E-0166⑤ 建入端 FUN_6f09fee0 锚语义，建入注记见
+/// screenmgr.rs build_screen）。bin 装配面既有同名补登记步（menu_preview.rs
+/// 装配序）重复建入幂等无害：同名覆盖=同帧映射不变，仅 arena 日志多一条
+/// NameRegistered（登记面如实）。
+#[test]
+fn screen_root_names_registered_all_13() {
+    // 13 屏根名全表字面锚（E-0008 枚举序 × BUILDERS.frame_def 交叉核对）。
+    const EXPECT: [(u8, &str); 13] = [
+        (0, "Title"),
+        (2, "MainMenuFrame"),
+        (3, "OptionsMenu"),
+        (4, "SinglePlayerMenu"),
+        (5, "Skirmish"),
+        (6, "CustomCampaignMenu"),
+        (7, "CampaignMenu"),
+        (8, "LocalMultiplayerJoin"),
+        (9, "LocalMultiplayerCreate"),
+        (11, "GameChatroom"),
+        (12, "ScoreScreenFrame"),
+        (13, "ViewReplayScreen"),
+        (14, "LoadSavedGameScreen"),
+    ];
+    // 支持门=全表（13 屏一一对应）。
+    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), EXPECT.len());
+    for (i, name) in EXPECT {
+        assert!(screenmgr::SUPPORTED_SCREENS.contains(&i), "屏 {i} 在支持门");
+        assert_eq!(
+            war3::glue::builders::builder(i as usize)
+                .expect("支持屏构建器在表")
+                .frame_def,
+            name,
+            "屏 {i} 构建器 frame_def=根名全表锚"
+        );
+    }
+    // 逐屏构建（空子树——本测只断言根名登记面；子树对拍=既有各测）。
+    let empty = DefNode {
+        fdf_kind: None,
+        name: None,
+        children: vec![],
+    };
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    for (i, name) in EXPECT {
+        let defs_arg = if i == 0 { None } else { Some(&empty) };
+        let root = m
+            .build_screen(i, defs_arg)
+            .unwrap_or_else(|e| panic!("屏 {i} 构建：{e:?}"));
+        assert_eq!(
+            m.arena.find_child(name),
+            Some(FrameId(root)),
+            "屏 {i} 根名 {name} 库内已建入（find_child 纯查命中，无需 bin 补登记）"
+        );
+    }
+    // bin 装配序同名补登记重复建入：映射不变（幂等无害）。
+    let mm_root = m.screen(2).unwrap().frame;
+    m.arena.register_child_name("MainMenuFrame", mm_root);
+    assert_eq!(m.arena.find_child("MainMenuFrame"), Some(mm_root));
+    // 根名建入不旁生其他映射（空子树无子名）。
+    assert_eq!(m.arena.find_child("SinglePlayerButton"), None);
+}
+
+// ─────────────────────────
+// ⑪ 屏根名锚定链真档对拍（preview_runtime_e0008_e0094 真档链路先例；语料门）
+// ─────────────────────────
+
+/// 建屏→屏根名可查→真档树 SetPoint 锚定屏根名的帧族在案→锚定帧布局求值
+/// 命中/缺位两形态对拍→walk_screen 出 quad。
+///
+/// 缺位机制承载：SetPoint 锚目标按名字解矩形（render LayoutSolver
+/// `rect_of_name`→[`war3::fdf::cframe::FrameArena::find_child`]），名字注册
+/// 缺位=相对帧求值哨兵落穿→该帧 quad=None（呈现空 quads 面——视觉班线D
+/// 发现项）；修复后 find_child 命中屏根名可解析。
+#[test]
+fn screen_root_name_anchor_chain_real_corpus() {
+    let Some((compiler, dfa, faces, _defs)) = corpus() else {
+        return;
+    };
+    let tree = compiler
+        .build("MainMenuFrame", &dfa, &faces)
+        .expect("MM 定义树");
+    let node = def_node_from_tree(&tree, tree.root());
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    let root = m.build_screen(2, Some(&node)).expect("MM 构建");
+    let root_id = FrameId(root);
+    // ① 建屏→屏根名可查（库内默认建入；无 bin 补登记步）。
+    assert_eq!(m.arena.find_child("MainMenuFrame"), Some(root_id));
+    // ② 真档语料事实：SetPoint 锚定屏根名的帧族在案。
+    let anchored: Vec<&str> = tree
+        .nodes()
+        .iter()
+        .filter(|n| n.layout.points.iter().any(|p| p.name == "MainMenuFrame"))
+        .filter_map(|n| n.name.as_deref())
+        .collect();
+    assert!(
+        !anchored.is_empty(),
+        "真档 MainMenuFrame 树存在锚定屏根名的 SetPoint 帧族（实际 {anchored:?}）"
+    );
+    // ③ 锚定帧布局求值两形态对拍（全点均锚定屏根名的帧=求值精确可控：
+    // 屏根矩形=宿主矩形〔walk_screen 根矩形同源〕）。命中形（修复后
+    // find_child 路径）出 quad；缺位形（修复前形态）=哨兵落穿 None。
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let scale = 800.0;
+    let discriminating: Vec<&str> = tree
+        .nodes()
+        .iter()
+        .filter(|n| {
+            !n.layout.points.is_empty() && n.layout.points.iter().all(|p| p.name == "MainMenuFrame")
+        })
+        .filter(|n| {
+            let miss = SlotQuadEval::from_layout_inputs(&n.layout, scale, |_| None).solve();
+            let hit = SlotQuadEval::from_layout_inputs(&n.layout, scale, |name| {
+                (name == "MainMenuFrame").then_some(host)
+            })
+            .solve();
+            miss.is_none() && hit.is_some()
+        })
+        .filter_map(|n| n.name.as_deref())
+        .collect();
+    assert!(
+        !discriminating.is_empty(),
+        "真档树存在全点锚定屏根名且命中/缺位两形态可判别的帧（实际 {discriminating:?}；锚定族={anchored:?}）"
+    );
+    // ④ 链路出 quad：walk_screen（E-0216 装配序）真档树求值非空。
+    let list = walk_screen(&m.arena, &tree, root_id, host, scale, |n| {
+        backdrop_background(n).map(str::to_owned)
+    });
+    assert!(
+        !list.quads.is_empty(),
+        "屏根名锚定链真档求值出 quad（缺位修复后）"
+    );
 }

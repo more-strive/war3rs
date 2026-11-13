@@ -22,6 +22,10 @@
 //! 表族扩至 13 屏（E-0123 四屏/E-0125 两屏/E-0126 三屏——[`EXTENDED_BATCH`]）；
 //! SetScreen 过渡接 [`crate::audio::AudioDirector`]（audio.rs 本体零改动）；
 //! 余 11 屏仍显式 UnimplementedScreen。
+//! **屏根名建入段**（2026-11-13 P1 续三班线B）：[`GlueMgr::build_screen`] 建屏
+//! 时把屏根帧名建入名字注册表（E-0166⑤ 建入端 FUN_6f09fee0 已证锚语义；
+//! 此前缺位=bin 装配面补登记承载，库内建入后 bin 重复建入幂等无害）；
+//! DirectSwitch 音频序盘点沿留注记见文末追加段头。
 //!
 //! **未证处不实现**：EDX 辅助参语义（恒 0 观测，未决②）；运行期 GL 呈现
 //! （归线二）；24 屏全量构建器；`this+0x100` 构建器装载路径细节（E-0059
@@ -287,6 +291,17 @@ impl GlueMgr {
             self.arena
                 .frame_new(None, 0, 0, sv.vtable_va, vtable_sub, Some(info.frame_def));
         self.arena.body_mut(frame).flags_10 = 0;
+        // 屏根名建入（2026-11-13 P1 续三班线B：屏根名登记缺位修复——视觉班
+        // 线D 消费面发现项收口）。E-0166⑤ 建入端 FUN_6f09fee0 已证锚语义：
+        // 登记后纯查 FUN_6f09ef40 形可命中（[`FrameArena::find_child`]），
+        // FDF SetPoint 锚定屏根名的布局求值（render LayoutSolver
+        // `rect_of_name`→find_child）解得出——此前缺位则该族帧求值哨兵落穿
+        // =空 quads。建入顺序对齐既有 FDF 装载链形状（cframe::build_from_defs
+        // ：根名先建入、子树后挂，同名覆盖=node 原地复用等义承载）。bin 装配
+        // 面既有同名补登记步（menu_preview.rs 装配序）在库内已建入后重复建入
+        // 幂等无害：同名覆盖=同帧映射不变，仅 arena 日志多一条 NameRegistered
+        // （登记面如实）。
+        self.arena.register_child_name(info.frame_def, frame);
         let mut screen = ScreenObject {
             index,
             class: sv.class,
@@ -525,6 +540,22 @@ impl GlueMgr {
 //   本接线按「旧屏离场停（leave_screen）→ 卸载 → 当前屏写 → 新屏入场编排
 //   （enter_screen：会话交接→屏乐→循环帧＝E-0129 事实④⑤⑥ 转录序）」建模，
 //   未逐句处如实留假设标记，不冒充已证序。
+//
+// **DirectSwitch 音频序盘点注记（2026-11-13 P1 续三班线B；AUDIO-TRANSITION-
+// SKIPPED 沿留定案，不猜）**：route_case Cancel 直切族（VR/LS case1）经既有
+// `switch_to` 切屏，不走 [`GlueMgr::set_screen_with_audio`]（路由面无 director
+// 通道）——音频离屏停未前置。「DirectSwitch 前置 leave_screen 等价序」收窄
+// 评估=**锚不闭合，维持现状**，依据：①唯一直切邻域音频序锚=E-0126 事实⑥
+// LS case1 体序「FUN_6f76ecd0（音频会话停）→ FUN_6f2e4290(4)」，但
+// FUN_6f76ecd0 与 [`crate::audio::AudioDirector::leave_screen`] 建模源
+// （E-0129 事实④/case2 体 vt+0x14c 形/[`crate::audio::chain::
+// SCREEN_MUSIC_STOP`] 0x6f33d870）**非同址、等价替换未证**——等号代入=猜测；
+// ②VR case1 体（E-0126 事实⑤）只录切屏族 FUN_6f2e4650(4)，无音频步在案
+// ——VR 前置 leave_screen 零锚；③E-0008/E-0129 状态机体音频锚（callers 四
+// 锚）覆盖 SetScreen 体消费面，不覆盖 VR/LS Cancel case 体。SS 退场族内序
+// 「音频停先于 SetScreen」（E-0126 ①③）属哨兵特形路（不切屏），与直切族
+// 异路。后续取证面（归取证窗）：FUN_6f76ecd0 逐体语义（音频会话停/CSaveGame
+// 会话门两定性并存——E-0076/E-0214 邻域在档）+VR case1 体音频步有无。
 
 /// 扩屏段新增支持屏（E-0123/E-0125/E-0126 已产品化 case 语义屏族；枚举=
 /// E-0008 描述符表物理序，逐屏依据见行注）。
@@ -739,7 +770,9 @@ impl GlueMgr {
         // Cancel 直切族（VR/LS case1：FUN_6f2e4650(4)/FUN_6f2e4290(4)——参数 4
         // =E-0064 槽21 N 表同值目标 SinglePlayerMenu，已证；切屏走既有
         // switch_to——目标屏未构建时显式 UnimplementedScreen，与 SetScreen
-        // 模型两步承载一致）。
+        // 模型两步承载一致）。音频序=AUDIO-TRANSITION-SKIPPED 沿留（前置
+        // leave_screen 收窄评估锚不闭合——依据与后续取证面见追加段头
+        // 「DirectSwitch 音频序盘点注记」，不猜）。
         if (screen == 13 || screen == 14) && code == VR_LS_CANCEL_CASE {
             let target = cases::CANCEL_SWITCH_TARGET_SCREEN as u8;
             self.log
