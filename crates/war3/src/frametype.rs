@@ -299,3 +299,42 @@ fn type_name_at<'a>(pe: &PeImage<'a>, va: u32) -> Option<&'a str> {
     }
     Some(s)
 }
+
+// ─────────────────────────
+// E-0225 工厂被调通道追加段（唯一通道=按槽间接读；E-0225 事实①）
+// ─────────────────────────
+//
+// 证据：docs/evidence/e0225.md 事实①——33 注册工厂（0x6f076820..0x6f0775a0，
+// 即本表逐行工厂字段）+ 默认厂 0x6f073bc0 经全 .text E8 rel32 扫描**零直调**；
+// 每厂全库恰 1 处 dword 数据引用=主表 0x6f956ee8 本身槽位（探针 D 节+本段
+// tests/fdf_factory_e0225.rs 活档复扫钉死）。因此工厂的唯一被调通道 =
+// FUN_6f078a00 按槽 idx 读 `PTR_FUN_6f956eec[idx*2]` 后间接调用
+// （读式=本表工厂字段寻址：槽址 +4，步长 ENTRY_SIZE，E-0173 事实③在档）。
+// 工厂体形态（Ordinal_401(尺寸,"IFDFile.cpp",行)→构造体，字面实参=注册槽位
+// id）引 E-0050/E-0052 在档，本模块不重复展开。
+
+/// 按槽工厂调用体 `FUN_6f078a00`（33 注册工厂+默认厂唯一被调通道，事实①）。
+pub const SLOT_FACTORY_CALLER: u32 = 0x6f07_8a00;
+
+/// 条目内工厂 dword 偏移：槽址 + 4（`PTR_FUN_6f956eec` 的每槽步进单元）。
+pub const FACTORY_FIELD_OFF: u32 = 4;
+
+/// 槽 0 工厂字段 VA = `PTR_FUN_6f956eec`（E-0173 事实③槽读式的表基锚）。
+pub const FACTORY_FIELD_TABLE_VA: u32 = TABLE_VA + FACTORY_FIELD_OFF;
+
+impl<'a> FrameType<'a> {
+    /// 本项工厂字段 VA（`FACTORY_FIELD_TABLE_VA + index*ENTRY_SIZE`；
+    /// FUN_6f078a00 槽读的间接调用目标字段）。
+    pub fn factory_field_va(&self) -> u32 {
+        self.slot_va + FACTORY_FIELD_OFF
+    }
+}
+
+impl<'a> FrameTypes<'a> {
+    /// FUN_6f078a00 按槽读模型：槽位 → 表项（工厂间接调用的唯一目标面）。
+    /// 越界（含 ≥33）返 `None`——槽读通道只覆盖主表 33 槽（派生名不走本通道，
+    /// E-0173 派生兜底在 `fdf::registry` 面建模）。
+    pub fn slot_factory(&self, index: usize) -> Option<FrameType<'a>> {
+        self.types.get(index).copied()
+    }
+}
