@@ -145,6 +145,40 @@ fn leave_branch_reaches_score_screen_or_ss_family() {
 }
 
 #[test]
+fn e0196_anchor_sites_cross_checked() {
+    // 结果码壳的转发源=观察者计数（fdf::slot55 已登记同址）。
+    assert_eq!(
+        gameover::result_code::SOURCE_VA,
+        war3::fdf::slot55::loading_targets::OBSERVER_COUNT
+    );
+    // GRD 槽55 锚绑定站的父域=gameui 帧建锚域。
+    let grd = gameover::ANCHOR_BINDS
+        .iter()
+        .find(|b| b.body_va == gameover::targets::GRD_SLOT55_VA)
+        .expect("缺 GRD 槽55 锚绑定站");
+    assert_eq!(grd.anchor_off, gameui::domain::FRAME_ANCHOR);
+    // 显示装配站是另一处锚绑定（同原语不同参数）。
+    let show = gameover::ANCHOR_BINDS
+        .iter()
+        .find(|b| b.body_va == gameover::inner::SHOW_ASSEMBLY_VA)
+        .expect("缺显示装配锚绑定站");
+    assert_eq!(show.anchor_off, gameover::inner::SHOW_ANCHOR_OFF);
+    assert_ne!(show.slot, grd.slot);
+
+    // 文案双参站内联于文案变体体（E-0196 事实④），非跨函数参数序。
+    assert_eq!(
+        gameover::GAMEOVER_TEXT_HOST_VA,
+        gameover::targets::VARIANT_BODY_VA
+    );
+    assert_eq!(
+        gameover::GAMEOVER_TEXT_SITES.map(|s| s.key.0),
+        ["GAMEOVER_DISCONNECTED", "GAMEOVER_NEUTRAL"]
+    );
+    // GOM 接收侧消费码全集与三 case 一致。
+    assert_eq!(gameover::event::CONSUMED_CODES, [0, 1, 2]);
+}
+
+#[test]
 fn variant_codes_and_visibility_are_consistent() {
     for code in 0..=3u32 {
         let v = gameover::variant(code).expect("0..=3 应有变体");

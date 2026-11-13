@@ -94,6 +94,8 @@ pub mod event {
     pub const QUIT: u32 = 1;
     /// 离场载荷（无 ctor 注册；E-0177 未决①）。
     pub const LEAVE: u32 = 2;
+    /// 接收侧消费码全集（E-0196 事实②；投递方仍未决）。
+    pub const CONSUMED_CODES: [u32; 3] = [CONTINUE, QUIT, LEAVE];
     /// 确认类别键。
     pub const CONFIRM_KEY: u32 = 0x4012_0064;
     /// 取消类别键。
@@ -468,6 +470,116 @@ pub const GAMEOVER_NEUTRAL: (&str, u32) = ("GAMEOVER_NEUTRAL", 0x6f99_0d98);
 /// 网络结束判定全局。
 pub const DISCONNECT_FLAG_VA: u32 = 0x6fbe_4238;
 
+// ───────── E-0196 消费：五内层体 + 结果码域 + 查询核 + 文案站 ─────────
+
+/// 五内层体锚（E-0196 事实①；E-0177 未决④ 闭合）。
+///
+/// 只登记体锚与档内已录调用形；各体在 GOM 链上的挂点以 E-0177 正文为准，
+/// 不按名字补挂点。
+pub mod inner {
+    /// 域查壳（105B）：体零外部调用=纯字段读，文案键串经此域查入栈缓冲。
+    pub const DOMAIN_QUERY_VA: u32 = 0x6f0b_2470;
+    pub const DOMAIN_QUERY_BYTES: u32 = 105;
+    /// 重锚壳：`FUN_6f0bcca0` + `FUN_6f0bd630(0)`（重置锚点族）。
+    pub const REANCHOR_VA: u32 = 0x6f0b_cb50;
+    pub const REANCHOR_FIRST_VA: u32 = 0x6f0b_cca0;
+    pub const REANCHOR_RELAYOUT_ARG: u32 = 0;
+    /// 输入状态组：`FUN_6f0b9550(4)`（状态 4 装载；slot9 显示体四连调）。
+    pub const INPUT_STATE_VA: u32 = 0x6f0b_b4e0;
+    pub const INPUT_STATE_LOADER_VA: u32 = 0x6f0b_9550;
+    pub const INPUT_STATE_GROUP: u32 = 4;
+    /// 显示体内调用次数（`FUN_6f391700` 四连；slot10 恢复组同族）。
+    pub const INPUT_STATE_CALLS_IN_SHOW: u32 = 4;
+    /// getter 前站：`FUN_6f099980()`（全屏矩形/度量查询，CGameUI 取用链首站）。
+    pub const GETTER_FRONT_VA: u32 = 0x6f35_0a70;
+    pub const METRIC_QUERY_VA: u32 = 0x6f09_9980;
+    /// 显示装配（783B）：`Ordinal_401(0x188,"CGameUI.cpp",0x18f6)` →
+    /// `FUN_6f384d50(this+0x428,1)` → `FUN_6f0bd8a0(8,this+0x428,8,0,0.1625f,1)`。
+    pub const SHOW_ASSEMBLY_VA: u32 = 0x6f34_f8b0;
+    pub const SHOW_ASSEMBLY_BYTES: u32 = 783;
+    pub const SHOW_ASSEMBLY_ALLOC_BYTES: u32 = 0x188;
+    pub const SHOW_ASSEMBLY_SITE_FILE: &str = "CGameUI.cpp";
+    pub const SHOW_ASSEMBLY_SITE_LINE: u32 = 0x18f6;
+    pub const SHOW_ANCHOR_OFF: u32 = 0x428;
+}
+
+/// `FUN_6f0bd8a0` 锚绑定调用形（首/三实参同值、第四实参 0、尾实参 1）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AnchorBind {
+    /// 调用宿主体 VA。
+    pub body_va: u32,
+    /// 首实参（= 第三实参的组号）。
+    pub slot: u32,
+    /// 父对象内锚域偏移（第二实参宿主域）。
+    pub anchor_off: u32,
+    /// 第五实参比例。
+    pub ratio: f32,
+}
+
+/// 两处已录锚绑定站（同一原语、不同组号/域/比例）。
+pub const ANCHOR_BINDS: [AnchorBind; 2] = [
+    // E-0177 §G2：GRD 槽55 装载体，宿主域 CGameUI+0xb4。
+    AnchorBind {
+        body_va: targets::GRD_SLOT55_VA,
+        slot: 4,
+        anchor_off: super::gameui::domain::FRAME_ANCHOR,
+        ratio: 0.108,
+    },
+    // E-0196 事实①：显示装配体，宿主域 +0x428。
+    AnchorBind {
+        body_va: inner::SHOW_ASSEMBLY_VA,
+        slot: 8,
+        anchor_off: inner::SHOW_ANCHOR_OFF,
+        ratio: 0.1625,
+    },
+];
+
+/// 结果码来源（E-0196 事实②；E-0177 未决③ 闭合至转发层）。
+///
+/// 转发不动值：码→变体映射在源体返回域，本模块不推断（未决③ 余半）。
+pub mod result_code {
+    /// `FUN_6f1c3360`（160B 壳）= `FUN_6f039860()` 单调转发。
+    pub const FORWARD_VA: u32 = 0x6f1c_3360;
+    pub const FORWARD_BYTES: u32 = 160;
+    /// 被转发源（观察者计数/查询族，E-0133 域；与 `fdf::slot55` 登记同址）。
+    pub const SOURCE_VA: u32 = 0x6f03_9860;
+}
+
+/// 观察者注册查询核（E-0196 事实③；E-0177 未决⑥ 闭合）。
+pub mod observer_query {
+    /// 查询核（1482B）：`FUN_6f04d1f0` 前置 + 桶走查；`0x4012006x` 域查询即此体。
+    pub const CORE_VA: u32 = 0x6f05_6710;
+    pub const CORE_BYTES: u32 = 1482;
+    /// 查询壳 `FUN_6f0566d0(key)`：`this+8!=0` → 核(key,0)。
+    pub const SHELL_VA: u32 = 0x6f05_66d0;
+    /// 核前置体（桶走查之外的先导）。
+    pub const PREFIX_VA: u32 = 0x6f04_d1f0;
+}
+
+/// `GAMEOVER_*` 键串的 `.text` 引用站（E-0177 静态摘要 §6b 两 xref）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextSite {
+    pub key: (&'static str, u32),
+    pub push_site: u32,
+}
+
+/// 两键串站（同体内联，非跨函数参数序；E-0196 事实④）。
+pub const GAMEOVER_TEXT_SITES: [TextSite; 2] = [
+    TextSite {
+        key: GAMEOVER_DISCONNECTED,
+        push_site: 0x6f3b_30f2,
+    },
+    TextSite {
+        key: GAMEOVER_NEUTRAL,
+        push_site: 0x6f3b_30f7,
+    },
+];
+/// 两站宿主=文案变体体本体（294B，E-0177 §G2）。
+pub const GAMEOVER_TEXT_HOST_VA: u32 = targets::VARIANT_BODY_VA;
+pub const GAMEOVER_TEXT_HOST_BYTES: u32 = 294;
+/// 双参格式化站（Ordinal_578）：两键串作为同一次格式化的两个实参压栈。
+pub const GAMEOVER_FORMAT_ORDINAL: u16 = 578;
+
 /// 帧显隐极性（E-0177 三行为证据定案；E-0125/E-0165 表述反了，勘误候选）。
 pub mod frame_vt {
     /// 显示 = CFrame 槽53（`vt+0xd4`）。
@@ -624,6 +736,91 @@ mod tests {
         assert!((dialog_height(true, false) - 0.512).abs() < 1e-6);
         assert!((dialog_height(false, true) - 0.512).abs() < 1e-6);
         assert!((dialog_height(true, true) - 0.912).abs() < 1e-6);
+    }
+
+    #[test]
+    fn e0196_inner_body_anchors() {
+        assert_eq!(inner::DOMAIN_QUERY_BYTES, 105);
+        assert_eq!(inner::REANCHOR_FIRST_VA, 0x6f0b_cca0);
+        // 重锚壳与高度重排版（参数 1）是同一体的两个调用点，参数不同。
+        assert_eq!(inner::REANCHOR_RELAYOUT_ARG, 0);
+        assert_ne!(inner::REANCHOR_RELAYOUT_ARG, 1);
+        assert_eq!(inner::INPUT_STATE_LOADER_VA, 0x6f0b_9550);
+        assert_eq!(inner::INPUT_STATE_GROUP, 4);
+        assert_eq!(inner::INPUT_STATE_CALLS_IN_SHOW, 4);
+        assert_eq!(inner::METRIC_QUERY_VA, 0x6f09_9980);
+        assert_eq!(inner::SHOW_ASSEMBLY_BYTES, 783);
+        assert_eq!(inner::SHOW_ASSEMBLY_SITE_FILE, "CGameUI.cpp");
+        assert_eq!(inner::SHOW_ASSEMBLY_SITE_LINE, 0x18f6);
+        // 五体 VA 互异。
+        let vas = [
+            inner::DOMAIN_QUERY_VA,
+            inner::REANCHOR_VA,
+            inner::INPUT_STATE_VA,
+            inner::GETTER_FRONT_VA,
+            inner::SHOW_ASSEMBLY_VA,
+        ];
+        for i in 0..vas.len() {
+            for j in (i + 1)..vas.len() {
+                assert_ne!(vas[i], vas[j], "内层体 {i} 与 {j} VA 重复");
+            }
+        }
+    }
+
+    #[test]
+    fn e0196_anchor_bind_stations() {
+        assert_eq!(ANCHOR_BINDS.len(), 2);
+        let grd = ANCHOR_BINDS[0];
+        assert_eq!(grd.body_va, targets::GRD_SLOT55_VA);
+        assert_eq!(grd.slot, 4);
+        assert_eq!(grd.anchor_off, crate::glue::gameui::domain::FRAME_ANCHOR);
+        assert!((grd.ratio - 0.108).abs() < 1e-6);
+        let show = ANCHOR_BINDS[1];
+        assert_eq!(show.body_va, inner::SHOW_ASSEMBLY_VA);
+        assert_eq!(show.slot, 8);
+        assert_eq!(show.anchor_off, inner::SHOW_ANCHOR_OFF);
+        assert!((show.ratio - 0.1625).abs() < 1e-6);
+        // 同原语不同站点：组号/比例不重复。
+        assert_ne!(grd.slot, show.slot);
+        assert_ne!(grd.ratio, show.ratio);
+    }
+
+    #[test]
+    fn e0196_result_code_and_query_core() {
+        assert_eq!(result_code::FORWARD_BYTES, 160);
+        assert_eq!(
+            result_code::SOURCE_VA,
+            crate::fdf::slot55::loading_targets::OBSERVER_COUNT
+        );
+        assert_eq!(
+            event::CONSUMED_CODES,
+            [event::CONTINUE, event::QUIT, event::LEAVE]
+        );
+        assert_eq!(observer_query::CORE_BYTES, 1482);
+        assert_eq!(observer_query::SHELL_VA, 0x6f05_66d0);
+        assert_eq!(observer_query::PREFIX_VA, 0x6f04_d1f0);
+        assert_ne!(observer_query::CORE_VA, observer_query::SHELL_VA);
+    }
+
+    #[test]
+    fn e0196_text_sites_are_inline_in_variant_body() {
+        assert_eq!(GAMEOVER_TEXT_SITES.len(), 2);
+        assert_eq!(GAMEOVER_TEXT_SITES[0].key, GAMEOVER_DISCONNECTED);
+        assert_eq!(GAMEOVER_TEXT_SITES[0].push_site, 0x6f3b_30f2);
+        assert_eq!(GAMEOVER_TEXT_SITES[1].key, GAMEOVER_NEUTRAL);
+        assert_eq!(GAMEOVER_TEXT_SITES[1].push_site, 0x6f3b_30f7);
+        // 两站 5B 相邻（各一条 push imm32），同宿主体内。
+        assert_eq!(
+            GAMEOVER_TEXT_SITES[1].push_site - GAMEOVER_TEXT_SITES[0].push_site,
+            5
+        );
+        assert_eq!(GAMEOVER_TEXT_HOST_VA, targets::VARIANT_BODY_VA);
+        assert_eq!(GAMEOVER_TEXT_HOST_BYTES, 294);
+        for s in GAMEOVER_TEXT_SITES {
+            assert!(s.push_site > GAMEOVER_TEXT_HOST_VA);
+            assert!(s.push_site < GAMEOVER_TEXT_HOST_VA + GAMEOVER_TEXT_HOST_BYTES);
+        }
+        assert_eq!(GAMEOVER_FORMAT_ORDINAL, 578);
     }
 
     #[test]
