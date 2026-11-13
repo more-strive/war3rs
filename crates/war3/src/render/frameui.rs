@@ -15,8 +15,11 @@
 //!   quad 的 z 未证＝未决①，DrawQuad.z 承载 `Option`）。
 //! - **E-0216 事实⑧**：翻转门 `&4∧&8` 时 UV=1.0−u / 1.0−v 翻转形；
 //!   层背景常态 UV=(0,1.0)。
-//! - **E-0140/E-0143**（`fdf::layout` 已落码）：LayoutRect 四分量求值器＝
-//!   本层布局输入（锚点/推导/哨兵语义全在该层，本层只消费）。
+//! - **E-0140/E-0143/E-0222**（`fdf::layout` 已落码）：[`SlotQuadEval`] 六求值器
+//!   规范引擎＝本层布局输入（from 槽表/六求值器精确算术/哨兵语义全在该层，本层
+//!   只消费；E-0222③ SetPoint 施加语义=槽按 **from** 写入、锚对象 id=**to**、
+//!   y 零翻转；E-0222 前 QuadEval 近似形按其类型级证伪标注退役出本层，
+//!   fdf::layout 内存留供 layout_e0143 对照测试）。
 //! - **E-0135**：纹理上传/quad 光栅化件（`upload_rgba8_mips`/最近邻/
 //!   WARP 确定性面），本层 FramePipeline 与 S1 BlitPipeline 同族扩展。
 //! - **E-0083/E-0069**：`BackdropBackground`（attr 0x121，STR，t7
@@ -32,8 +35,11 @@
 //! 3. c0..c3 → 像素轴：c1=左/c3=右、c2=上/c0=下（E-0143 推导符号
 //!    c3=c1+w、c2=c0+h ⇒ Y 向上），像素换算 `py = 宿主高 − c`（渲染轴
 //!    命名未证＝E-0140 未决⑥沿留）。
-//! 4. SetAllPoints → 四角显式锚（对父帧矩形、零偏移；施加侧写方未证＝
-//!    E-0140 未决⑤沿留；求值侧走 E-0143 已证「四角显式锚全查中」路径）。
+//! 4. SetAllPoints → 四角槽写（对父帧矩形、零偏移，入槽 0/2/6/8＝四边模板组
+//!    交点，求值侧「四角显式锚全查中」；施加侧写方未证＝E-0140 未决⑤沿留）。
+//!    SetPoint 按 E-0222③ 语义入 **from** 槽（锚对象 id=to、偏移原样写入零
+//!    变换、同槽后写者胜=bd8a0 旧锚注销释放覆写）；SetAllPoints 角先写、
+//!    后随 SetPoint 声明覆写同槽。
 //! 5. 名字→属性/布局解析：FDF 名字面映射（名字作用域解析未证＝E-0116
 //!    未决沿留）；同名取最后声明（对合 `FrameArena::register_child_name`
 //!    同名覆盖语义）。
@@ -48,7 +54,7 @@
 use std::collections::HashMap;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::{AnchorBinding, LayoutRect, QuadEval};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use std::borrow::Cow;
 
@@ -238,7 +244,8 @@ pub fn text_markup_quads(
 }
 
 // ─────────────────────────
-// 布局求解（E-0140/E-0143 fdf::layout 消费侧）
+// 布局求解（E-0140/E-0143/E-0222 fdf::layout 消费侧；E-0222 起走
+// SlotQuadEval 六求值器规范引擎，QuadEval 近似形退役出本层）
 // ─────────────────────────
 
 /// 布局求值器（拉取式：按名字递归解依赖，环=哨兵失败）。
@@ -301,30 +308,40 @@ impl<'a> LayoutSolver<'a> {
     fn solve_frame(&mut self, frame: FrameId) -> Option<LayoutRect> {
         let node = self.node_of_frame(frame)?;
         let inputs = &node.layout;
-        let mut anchors: Vec<AnchorBinding> = Vec::new();
-        // SetAllPoints → 四角显式锚（选型 4：施加侧写方未证；求值侧走
-        // E-0143 已证路径）。
+        // E-0222①③ 规范面：槽表 [Option<AnchorBinding>; 9] 按 **from** 索引
+        // （bd8a0 `this+8+slot×4` 转录）；模板查找按 own-edge 模板 id 序扫槽、
+        // 哨兵落穿（SlotQuadEval 引擎内，本层只供槽表）。
+        let mut slots = [const { None }; ANCHOR_SLOT_COUNT];
+        // SetAllPoints → 四角槽写（选型 4：对父帧矩形、零偏移；施加侧写方
+        // 未证＝E-0140 未决⑤沿留；槽 0/2/6/8 恰入四边模板组＝四角显式锚
+        // 全查中，E-0222② 槽表语义）。
         if inputs.set_all_points {
             let parent = self.arena.parent(frame)?;
             let relative = self.rect_of_frame(parent)?;
-            for corner in [0u32, 2, 6, 8] {
-                anchors.push(AnchorBinding {
-                    anchor: corner,
+            for slot in [0usize, 2, 6, 8] {
+                slots[slot] = Some(AnchorBinding {
+                    anchor: slot as u32,
                     offset: [0.0; 2],
                     relative: Some(relative),
                 });
             }
         }
+        // SetPoint → from 槽写入（E-0222③：锚对象 id=**to**、偏移原样写入
+        // 零变换；同槽后写者胜=bd8a0 旧锚注销释放覆写语义）。`from ≥ 9` 越界
+        // 按丢弃（SlotQuadEval::from_layout_inputs 同口径；锚名表 0..9 不可达）。
         for p in &inputs.points {
             let relative = self.rect_of_name(&p.name);
-            anchors.push(AnchorBinding {
-                anchor: p.anchor_to as u32,
-                offset: [p.x as f32, p.y as f32],
-                relative,
-            });
+            let slot = p.anchor_from;
+            if slot < ANCHOR_SLOT_COUNT {
+                slots[slot] = Some(AnchorBinding {
+                    anchor: p.anchor_to as u32,
+                    offset: [p.x as f32, p.y as f32],
+                    relative,
+                });
+            }
         }
-        let eval = QuadEval {
-            anchors,
+        let eval = SlotQuadEval {
+            slots,
             width_factor: inputs.width.map(|v| v as f32),
             height_factor: inputs.height.map(|v| v as f32),
             scale: self.scale,

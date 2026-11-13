@@ -32,15 +32,14 @@ use war3::render::pollster;
 use war3::render::wgpu;
 use war3::render::{
     flip_uv_gate, glyph_cache_key, upload_rgba8_mips, walk_screen, DrawList, FramePipeline,
-    GlyphProvider, LAYER_BACKDROP_Z, NoGlyphs,
+    GlyphProvider, NoGlyphs, LAYER_BACKDROP_Z,
 };
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
-const GAME_DLL_SHA256: &str =
-    "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
 
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -116,16 +115,28 @@ fn menu_draw_list(arena: &FrameArena, tree: &FrameTree, root: FrameId) -> DrawLi
 
 // ── 模型层（无 GPU） ──
 
-/// 真档树形状：可解 textured 帧集合（7 quad：六链式 Backdrop + RealmSelectOK；
-/// 状态模板 Backdrop 无布局不可解、RealmSelectCancel 单中行锚 Y 对无显式锚
-/// → E-0143 已证推导环=哨兵失败——如实不出 quad）。
+/// 真档树形状：可解 textured 帧集合（8 quad：六链式 Backdrop + RealmSelectOK
+/// + RealmSelectCancel）。E-0222 消费刀迁移注记：旧 QuadEval 近似模型（匹配键=
+/// to）下 RealmSelectCancel 单锚（from=5/to=3）正交轴无显式锚→哨兵失败不出
+/// quad（E-0216 消费注记「中行/中列锚不可解帧」）；迁移 SlotQuadEval 六求值器
+/// 规范引擎（匹配键=from 槽，E-0222①③）后该帧经 MidX 显式（模板 {2,5,8}∩槽5）
+/// + MidY 显式（模板 {3,4,5}∩槽5）+反射/半尺寸 derive 支解锁出 quad——解锁
+/// 由 E-0222② 证据行归因。矩形语义面：from=to 同槽形（SP to=2/OK to=0/Exit
+/// to=8）输出不变；链式四钮（from=2/to=8）矩形按 E-0222②③ 修正＝E-0216
+/// 「约一钮高重叠」动因闭环（E-0222 适用范围节；本测试的 SP/OK 几何锚不受
+/// 影响，链式矩形锚见 frameui_slotquad_e0222）。状态模板 Backdrop 无布局
+/// 仍不可解（如实不出 quad）。
 #[test]
 fn drawlist_real_tree_shape() {
     let Some((tree, arena, root)) = menu_chain() else {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    assert_eq!(list.quads.len(), 7, "可解 textured 帧数");
+    assert_eq!(
+        list.quads.len(),
+        8,
+        "可解 textured 帧数（E-0222 迁移解锁+1）"
+    );
     assert_eq!(
         list.textures,
         vec![
@@ -167,13 +178,14 @@ fn guard_and_flip_gates() {
         return;
     };
     let baseline = menu_draw_list(&arena, &tree, root);
-    assert_eq!(baseline.quads.len(), 7);
-    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树全跳（7−1=6）。
+    // 计数 8＝E-0222 迁移解锁（见 drawlist_real_tree_shape 注记）。
+    assert_eq!(baseline.quads.len(), 8);
+    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树全跳（8−1=7）。
     let mut arena2 = arena;
     let sp = arena2.find_child("SinglePlayerBackdrop").unwrap();
     arena2.body_mut(sp).flags_c |= 1;
     let gated = menu_draw_list(&arena2, &tree, root);
-    assert_eq!(gated.quads.len(), 6, "守卫位置位→子树跳过");
+    assert_eq!(gated.quads.len(), 7, "守卫位置位→子树跳过");
     // 翻转门：RealmSelectOKBackdrop 置 &4∧&8 → 该 quad UV=[1,1,0,0]。
     let ok = arena2.find_child("RealmSelectOKBackdrop").unwrap();
     arena2.body_mut(ok).flags_c = 4 | 8;
@@ -269,7 +281,8 @@ fn offscreen_real_tree_pixel_anchors() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    assert_eq!(list.quads.len(), 7);
+    // 计数 8＝E-0222 迁移解锁（见 drawlist_real_tree_shape 注记）。
+    assert_eq!(list.quads.len(), 8);
     // 真档贴图：两 BLP mip0 → rgba8 载荷 → 上传。
     let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
     let crypt = CryptTable::new();
@@ -332,7 +345,11 @@ fn offscreen_real_tree_pixel_anchors() {
 
     // 背景点与空间缘锚。
     assert_eq!(px(&a, 800, 5, 5), [0, 0, 0, 0], "左上背景=清屏");
-    assert_eq!(px(&a, 800, 582, 114), [0, 0, 0, 0], "Backdrop 左缘外侧=清屏");
+    assert_eq!(
+        px(&a, 800, 582, 114),
+        [0, 0, 0, 0],
+        "Backdrop 左缘外侧=清屏"
+    );
 
     // 纹素锚（真档贴图最近邻 CPU 参考，逐字节）：取 u≈0.06 左缘描边带
     // （贴图中部 α=0；左缘为不透明边框纹素）。
@@ -347,7 +364,10 @@ fn offscreen_real_tree_pixel_anchors() {
     // 贴图为 512×128、左侧约四分之一纹素 α=0（实测剖面）；中部纹素不透明
     // ——采样取 quad 中心（(685,113)：u≈0.4995、v≈0.4883，远离纹素边界）。
     let expect_sp = nearest_texel(&sp_payload, s.width, s.height, sp.dst, 685, 113);
-    assert!(expect_sp[3] > 0, "Border 中部参考纹素应不透明（{expect_sp:?}）");
+    assert!(
+        expect_sp[3] > 0,
+        "Border 中部参考纹素应不透明（{expect_sp:?}）"
+    );
     assert_eq!(
         px(&a, 800, 685, 113),
         expect_sp,
