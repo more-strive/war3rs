@@ -16,13 +16,21 @@
 //! [`crate::glue::screenmgr`]，本面只挂接）。创建侧按 E-0108⑤：
 //! FDF `GLUE*` 经派生表工厂（Ordinal_401 分配+ctor）。
 //!
-//! **未证处不实现**（E-0169 未决①-⑤ 沿留）：粘滞字 +0x1d0/+0x1d8 写入方；
-//! 域B bit8(0x100)/bit4(0x10) 独立写站；`FUN_6f0c9060/6f0c90d0/6f0c0b40/
-//! 6f09b830` 薄件内部；`FUN_6f29c320` 扩容体/槽74 行帧工厂体；四新类别键
-//! （0x40090067/0x40090068/0x400e0064/0x400e0065）注册面全景；tooltip 助手
-//! 体内部（E-0108 未决⑥）；文本渲染细节（font 链归后置刀）；对局内控件族
-//! （CEscMenu 等归 P0 班消费窗语义面）。皮肤值 0x64/0x65 消费方未证
-//! （E-0163 沿留）——本面只记 hover 位（域A bit4）运行态。
+//! 追加段（2026-11-14 消费刀）：**次表薄件**（E-0169 ⑥ CSimpleTexture
+//! 接口 + E-0198 ① 薄件四体定名）、**行帧数组**（E-0169 ⑦ CListBoxWar3
+//! ctor 初始值/槽72 构建序 + E-0198 ② 扩容薄壳/行帧工厂实名）、**观察者
+//! 注册对与粘滞字写方带**（E-0198 ③④）。
+//!
+//! **未证处不实现**（E-0169 未决② + E-0198 沿留）：域B bit8(0x100)/
+//! bit4(0x10) 独立写站与粘滞字**运行期消费**（E-0198 ④ 只闭到站级）；
+//! `FUN_6f09b830` 跳表分发体内部（jumptable 未恢复，E-0198 ① 如实记）；
+//! `FUN_6f0c5f90`/`FUN_6f0c81e0`/`FUN_6f0c9230` 等被调体内部（调用形状
+//! 承载）；行高算式逐式（E-0169 ⑦ 只证字段读 +0x80..0x83/+0x8c/+0x8d 与
+//! CRT 转换锚，目标行数由宿主输入承载）；收缩迭代方向未证（事件序只承
+//! 载逐超出行卸载语义）；tooltip 助手体内部（E-0108 未决⑥）；文本渲染
+//! 细节（font 链归后置刀）；对局内控件族（CEscMenu 等归 P0 班消费窗语
+//! 义面）。皮肤值 0x64/0x65 消费方未证（E-0163 沿留）——本面只记 hover
+//! 位（域A bit4）运行态。
 
 use crate::glue::controls::{self, ControlContract};
 use crate::glue::evtchain;
@@ -200,8 +208,9 @@ pub struct DomainState {
 
 impl DomainState {
     /// 域A set（FUN_6f0be2d0：`new = cur|sticky|p`；变则尾跳 vt[60]。
-    /// 粘滞字段写方=E-0169 未决①沿留——set/clear 两路只**读** sticky OR 回，
-    /// 不冒充写入方）。
+    /// 粘滞字段写方已由 E-0198 ④ 闭到站级（+0x1d8 主站 0x6f093xxx 带四
+    /// 站，站表见 [`observer`] 段）；set/clear 两路只**读** sticky OR 回，
+    /// 写入不在本原语）。
     pub fn set_a(&mut self, p: u32) -> bool {
         let new = self.a_cur | self.a_sticky | p;
         let changed = new != self.a_cur;
@@ -253,7 +262,9 @@ pub struct Control {
     pub frame: Option<crate::fdf::cframe::FrameId>,
     /// 通知域状态。
     pub state: DomainState,
-    /// 观察者挂接位宿主（域B bit3 由挂接面维护）。
+    /// 观察者挂接位宿主（域B bit3；挂接面=0x40090067 注册对本体
+    /// `FUN_6f0bf060`，E-0198 ③——模型入口 [`observer_attach`]/
+    /// [`observer_detach`]）。
     pub observer_attached: bool,
 }
 
@@ -519,6 +530,413 @@ pub fn key_activate(c: &mut Control, key: u32, param: u32) -> Vec<CtrlEvent> {
     out.extend(release(c));
     out.extend(click(c, key, param));
     out
+}
+
+// ─────────────────────────
+// 次表薄件追加段（E-0169 ⑥ + E-0198 ①；2026-11-14 消费刀）
+// ─────────────────────────
+
+/// CSimpleTexture 次表薄件锚（次表宿主=this+0xb4 起，E-0004b/E-0055 双槽
+/// 布局；E-0169 ⑥ + E-0198 ① 薄件四体定名）。
+pub mod tex {
+    /// `FUN_6f0c0090(name,param)` = CSimpleTexture::SetTexture。
+    pub const SET_TEXTURE: u32 = 0x6f0c_0090;
+    /// 次表槽60 `FUN_6f0c0190` = SetTexture(0,+0x88) = 卸载。
+    pub const SUB_SLOT60_UNLOAD: u32 = 0x6f0c_0190;
+    /// CSimpleTexture 析构 `FUN_6f0bfea0`（vftable 名直证，同调卸载）。
+    pub const DTOR: u32 = 0x6f0b_fea0;
+    /// 重复纹理警告体 `FUN_6f0c9060`（E-0198 ①：`FUN_6f0c5f90(1,&x)` +
+    /// 警告串「Warning, trying to add duplicate texture "%s" in context
+    /// %d!」；SetTexture 名非空分支尾调）。
+    pub const DUPLICATE_WARN: u32 = 0x6f0c_9060;
+    /// 纹理缓存查找 `FUN_6f0c90d0`（E-0198 ①：`DAT_6fbba110` 掩码门 →
+    /// `DAT_6fbba108+8+(hash&mask)*0xc` 桶走查；SetTexture 释旧路径前置）。
+    pub const CACHE_LOOKUP: u32 = 0x6f0c_90d0;
+    /// 释放+尺寸计算体 `FUN_6f0c0b40`（E-0198 ①；次槽67 的 0x80 缓冲文本
+    /// 更新被调体——逐体内部不转录，调用形状承载）。
+    pub const RELEASE_AND_SIZE: u32 = 0x6f0c_0b40;
+    /// 光标/背景子件跳表分发体 `FUN_6f09b830`（E-0198 ①：jumptable 未恢
+    /// 复，如实记——MouseEnter 被调面）。
+    pub const CURSOR_JUMPTABLE: u32 = 0x6f09_b830;
+    /// 次槽67 尺度 setter `FUN_6f0c0d90`（+0x60 尺度、ε=2.3841858e-07、
+    /// `FUN_6f0bd7e0` 装配、+0x8c 非零→0x80 缓冲文本更新；尾调
+    /// `FUN_6f771125`=CRT 栈 cookie 校验，E-0127 收口）。
+    pub const SUB_SLOT67_SCALE: u32 = 0x6f0c_0d90;
+    /// 次表槽66 矩形 getter（+0x44..50 四浮点/+0x54 有效门；与
+    /// [`crate::fdf::layout::LAYOUTFRAME_VTABLE`] 槽4 同址=E-0140
+    /// CLayoutFace 同构）。
+    pub const SUB_SLOT66_RECT: u32 = 0x6f0b_ce10;
+    /// SetTexture 三调用方——SetupFrame 装配体 `FUN_6f096610`
+    /// （SetupFrame.cpp:0x63f）真安装站。
+    pub const INSTALL_SITE_SETUPFRAME: u32 = 0x6f09_66cb;
+    /// 三调用方——析构带释旧站。
+    pub const RELEASE_SITE_DTOR: u32 = 0x6f0b_fee9;
+    /// 三调用方——次表槽60 卸载站。
+    pub const RELEASE_SITE_UNLOAD: u32 = 0x6f0c_0198;
+
+    /// +0x84 纹理名 RCString 句柄。
+    pub const OFF_NAME_HANDLE: usize = 0x84;
+    /// +0x88 纹理参数。
+    pub const OFF_TEX_PARAM: usize = 0x88;
+    /// 次表宿主基（this+0xb4 起）。
+    pub const SUB_HOST_BASE: usize = 0xb4;
+    /// 次槽67 尺度字段（+0x60）。
+    pub const OFF_SCALE: usize = 0x60;
+    /// 次槽67 尺度 ε（浮点比较阈）。
+    pub const SCALE_EPSILON: f32 = 2.384_185_8e-7;
+    /// RCString intern/释放的文件签名（Ordinal_507 0x77 / Ordinal_403
+    /// 0x73 调用形实参）。
+    pub const FILE_TAG: &str = "CSimpleRender.cpp";
+}
+
+/// 次表薄件事件（FUN_6f0c0090 体序模型）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TexEvent {
+    /// 释旧路径前置缓存查找（句柄非零 → `FUN_6f0c90d0()`）。
+    OldHandleCacheLookup,
+    /// 释旧 RCString（Ordinal_403(FILE_TAG,0x73,0)）+ 句柄清零。
+    OldHandleReleased,
+    /// 名非空 → Ordinal_507 intern（0x77）→ +0x84 落新句柄。
+    Interned { handle: u32 },
+    /// +0x88 = param。
+    ParamStored { param: u32 },
+    /// 尾调重复纹理警告体 `FUN_6f0c9060(param)`（E-0198 ① 定名）。
+    DuplicateCheck { param: u32 },
+}
+
+/// CSimpleTexture 绑定态（+0x84 句柄 / +0x88 参数；E-0169 ⑥）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SimpleTexture {
+    /// +0x84 纹理名 RCString 句柄（0=未绑定）。
+    pub name_handle: u32,
+    /// +0x88 纹理参数（卸载路径不写——名非空分支内落值）。
+    pub param: u32,
+}
+
+impl SimpleTexture {
+    /// SetTexture 体序（FUN_6f0c0090）：释旧（句柄非零→缓存查找→释放→
+    /// 清零）→ 名非空（intern→+0x84→+0x88=param→重复警告体）。intern 结果
+    /// 为宿主侧 RCString 产物，显式入参承载不冒充；`name=None` 即卸载形
+    /// （次表槽60 `SetTexture(0,+0x88)`——只走释旧，+0x88 原值保留）。
+    pub fn set_texture(
+        &mut self,
+        name: Option<&str>,
+        intern_result: u32,
+        param: u32,
+    ) -> Vec<TexEvent> {
+        let mut out = Vec::new();
+        if self.name_handle != 0 {
+            out.push(TexEvent::OldHandleCacheLookup);
+            out.push(TexEvent::OldHandleReleased);
+            self.name_handle = 0;
+        }
+        // 名非空门 = 原体 `name && *name`（空串与零同走纯释旧）。
+        if name.is_some_and(|s| !s.is_empty()) {
+            self.name_handle = intern_result;
+            self.param = param;
+            out.push(TexEvent::Interned {
+                handle: intern_result,
+            });
+            out.push(TexEvent::ParamStored { param });
+            out.push(TexEvent::DuplicateCheck { param });
+        }
+        out
+    }
+
+    /// 次表槽60 卸载（FUN_6f0c0190 = SetTexture(0,+0x88)：纯释旧形）。
+    pub fn unload(&mut self) -> Vec<TexEvent> {
+        self.set_texture(None, 0, self.param)
+    }
+
+    /// 析构（FUN_6f0bfea0：同调卸载）。
+    pub fn drop_texture(&mut self) -> Vec<TexEvent> {
+        self.unload()
+    }
+}
+
+// ─────────────────────────
+// 行帧数组追加段（E-0169 ⑦ + E-0198 ②；2026-11-14 消费刀）
+// ─────────────────────────
+
+/// CListBoxWar3 行帧数组锚（E-0169 ⑦ ctor 初始值/槽72 构建序 + E-0198 ②
+/// 扩容薄壳与行帧工厂实名）。
+pub mod rows {
+    /// CListBoxWar3 ctor `FUN_6f288a90`（主/次 vftable 双写；基 ctor
+    /// `FUN_6f0bddc0`=CControl 级）。
+    pub const LISTBOXWAR3_CTOR: u32 = 0x6f28_8a90;
+    pub const CONTROL_BASE_CTOR: u32 = 0x6f0b_ddc0;
+    /// 槽72 行帧数组（重）构建体 `FUN_6f28df10`。
+    pub const SLOT72_REBUILD: u32 = 0x6f28_df10;
+    /// 扩容薄壳 `FUN_6f29c320`（E-0198 ②：= `FUN_6f28cb70`+`FUN_6f29a1a0`）。
+    pub const GROW_SHELL: u32 = 0x6f29_c320;
+    pub const GROW_INNER_A: u32 = 0x6f28_cb70;
+    pub const GROW_INNER_B: u32 = 0x6f29_a1a0;
+    /// 行帧工厂 `FUN_6f28d830`（E-0198 ②：CListBoxWar3.cpp:0x104 =
+    /// `Ordinal_401(0x1f8, …, 0x104)` + `FUN_6f288a20`；主表 slot74/
+    /// vt+0x128）。
+    pub const ROW_FACTORY: u32 = 0x6f28_d830;
+    pub const ROW_FACTORY_ALLOC_SIZE: u32 = 0x1f8;
+    pub const ROW_FACTORY_LINE: u32 = 0x104;
+    pub const ROW_FACTORY_TAIL: u32 = 0x6f28_8a20;
+    /// 行帧事件接线族（FUN_6f29a8f0(3)/FUN_6f29a950(4)/FUN_6f0bf290(5)；
+    /// E-0070 FUN_6f29aa70/9a980 同带）。
+    pub const WIRE_KEY3: u32 = 0x6f29_a8f0;
+    pub const WIRE_KEY4: u32 = 0x6f29_a950;
+    pub const WIRE_KEY5: u32 = 0x6f0b_f290;
+    /// 行帧挂接 `FUN_6f0bea20`。
+    pub const MOUNT: u32 = 0x6f0b_ea20;
+    /// 锚点装配族（E-0140 族）。
+    pub const ANCHOR_A: u32 = 0x6f0b_d7c0;
+    pub const ANCHOR_B: u32 = 0x6f0b_d960;
+    pub const ANCHOR_C: u32 = 0x6f0b_d8a0;
+    /// 目标行数 CRT float→int64 转换（E-0100 事实②）。
+    pub const FLOAT_TO_INT64: u32 = 0x6f77_12e0;
+    /// CListBoxWar3 槽60 覆写（delta&1 → +0x224/+0x228 遍历逐行 vt[67]，
+    /// E-0169 ⑤/摘要位测试表）。
+    pub const LISTBOX_FOCUS_OVERRIDE: u32 = 0x6f29_8bb0;
+
+    // ---- 数据面槽位（活档直读，E-0169 ⑦） ----
+    /// slot85 全不选薄壳（vt[83](-1,0)）。
+    pub const SLOT85_DESELECT_ALL: u32 = 0x6f28_d060;
+    /// slot86 真插入 / slot87（E-0160）。
+    pub const SLOT86_TRUE_INSERT: u32 = 0x6f28_be80;
+    pub const SLOT87: u32 = 0x6f28_be60;
+    /// slot88 CListBoxDataWar3 构造（0x48B+串拷→vt[86]）。
+    pub const SLOT88_DATA_CTOR: u32 = 0x6f28_c0c0;
+    /// slot90 SetData（+0x1e8 链步进→node+0xc 引用转移→+0x210=1）。
+    pub const SLOT90_SET_DATA: u32 = 0x6f2a_0e80;
+
+    // ---- ctor 初始值（E-0169 ⑦ 摘要 §8 钉值；位形为权威——浮点标签按
+    // from_bits 派生，档内「0.0125f」为取整笔误勘误见档尾消费注记） ----
+    /// +0x200..0x20c 初始浮点×4（位形 0x3c570a3d=0.013125f；档内标签
+    /// 0.0125f 系取整笔误，以活档位形为准）。
+    pub const INIT_FLOAT_QUAD: f32 = f32::from_bits(0x3c57_0a3d);
+    pub const INIT_FLOAT_QUAD_BITS: u32 = 0x3c57_0a3d;
+    /// +0x230 行距 0.02f（位形 0x3ca3d70a；E-0163 槽78 同字段互证）。
+    pub const ROW_PITCH: f32 = f32::from_bits(0x3ca3_d70a);
+    pub const ROW_PITCH_BITS: u32 = 0x3ca3_d70a;
+    /// CListBoxItem ctor 域B 初始位组合（E-0169 ④）。
+    pub const ROW_FRAME_INIT_DOMAIN_B: u32 = 0x111;
+    /// +0x1f8 页哨兵 -1。
+    pub const PAGE_SENTINEL: i32 = -1;
+
+    // ---- 字段偏移 ----
+    pub const OFF_DIRTY: usize = 0x210;
+    pub const OFF_ROW_COUNT: usize = 0x224;
+    pub const OFF_ROW_ARRAY: usize = 0x228;
+    /// +0x1e8/+0x1ec 侵入链头哨兵（E-0160 链）。
+    pub const OFF_INVADER_HEAD: [usize; 2] = [0x1e8, 0x1ec];
+    pub const OFF_PAGE_SENTINEL: usize = 0x1f8;
+    pub const OFF_ROW_PITCH: usize = 0x230;
+
+    /// 行帧类 CListBoxItem ctor（vftable 名直证）。
+    pub const ROW_FRAME_CTOR: u32 = 0x6f0a_c870;
+    /// 行帧三创建点（E-0169 ⑦：恰 3）。
+    pub const ROW_FRAME_CREATE_SITES: [(u32, &str); 3] = [
+        (0x6f08_eb00, "FrameDef.cpp:0x4b 工厂=LISTBOXITEM 类型注册"),
+        (0x6f0a_d240, "CListBox.cpp:0x6b InsertItem"),
+        (0x6f0b_2f70, "CMenu.cpp:0x34 AddItem"),
+    ];
+}
+
+/// 行帧数组事件（槽72 `FUN_6f28df10` 构建序模型；收缩迭代方向未证——
+/// 事件只承载逐超出行卸载语义，序不冒充）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum RowEvent {
+    /// 目标>计数：扩容 `FUN_6f29c320(目标)` + 新槽清零。
+    Grown { target: usize },
+    /// 收缩：超出行逐个 vt[54](+0xd8)(1) 卸载（E-0101 槽54 同形）→槽置零。
+    RowUnloaded { index: usize },
+    /// 收缩尾：扩容体收缩调用。
+    ShrinkTrimmed { target: usize },
+    /// 空槽→行帧=vt[74] 工厂（`FUN_6f28d830`；CListBoxItem 域B 初始
+    /// 0x111）。
+    RowCreated { index: usize },
+    /// 事件接线三体 (3/4/5) + vt[73](+0x124) + `FUN_6f0bea20` 挂接。
+    RowWired { index: usize },
+    /// 锚点装配三体（`FUN_6f0bd7c0/bd960/bd8a0`，E-0140 族）。
+    RowAnchored { index: usize },
+    /// 行帧 vt[52](+0xd0) 显示。
+    RowShown { index: usize },
+    /// 尾 +0x210=1（脏标；E-0163 槽68/槽90 SetData 三写点互证同字段）。
+    DirtyMarked,
+}
+
+/// 行帧（CListBoxItem 级域状态 + 工厂产物帧句柄）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RowFrame {
+    /// 工厂链行帧句柄（vt[74] 工厂产物）。
+    pub frame: Option<crate::fdf::cframe::FrameId>,
+    /// 行帧自身通知域（ctor 域B 初始 0x111 由 [`RowFrameArray::rebuild`]
+    /// 落值）。
+    pub domain: DomainState,
+}
+
+/// CListBoxWar3 行帧数组（+0x224 计数/+0x228 数组/+0x210 脏标）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RowFrameArray {
+    pub rows: Vec<RowFrame>,
+    /// +0x210 脏标（槽72 构建尾段置 1）。
+    pub dirty: bool,
+}
+
+impl RowFrameArray {
+    /// ctor 形（+0x224/+0x228 清零、+0x210=0；E-0169 ⑦）。
+    pub fn new() -> Self {
+        RowFrameArray {
+            rows: Vec::new(),
+            dirty: false,
+        }
+    }
+
+    /// 槽72（重）构建体序：扩容/收缩 → 逐空槽「工厂→接线→挂接→锚点→显
+    /// 示」→ 尾脏标。目标行数为宿主输入（行高算式字段读已证、逐式未证，
+    /// CRT 转换锚 [`rows::FLOAT_TO_INT64`] 只作注记）；`factory` 承载
+    /// vt[74] 行帧工厂产物。
+    pub fn rebuild(
+        &mut self,
+        target_rows: usize,
+        mut factory: impl FnMut() -> RowFrame,
+    ) -> Vec<RowEvent> {
+        let mut out = Vec::new();
+        let count = self.rows.len();
+        if target_rows > count {
+            self.rows.resize_with(target_rows, || RowFrame::default());
+            out.push(RowEvent::Grown {
+                target: target_rows,
+            });
+        } else if target_rows < count {
+            // 逐超出行卸载（序未证——降序承载，断言面按集合语义）。
+            for index in (target_rows..count).rev() {
+                out.push(RowEvent::RowUnloaded { index });
+            }
+            self.rows.truncate(target_rows);
+            out.push(RowEvent::ShrinkTrimmed {
+                target: target_rows,
+            });
+        }
+        for (index, row) in self.rows.iter_mut().enumerate() {
+            let empty = row.frame.is_none() && row.domain == DomainState::default();
+            if empty {
+                *row = factory();
+                row.domain.b_cur |= rows::ROW_FRAME_INIT_DOMAIN_B;
+                out.push(RowEvent::RowCreated { index });
+                out.push(RowEvent::RowWired { index });
+                out.push(RowEvent::RowAnchored { index });
+                out.push(RowEvent::RowShown { index });
+            }
+        }
+        self.dirty = true;
+        out.push(RowEvent::DirtyMarked);
+        out
+    }
+
+    /// 槽60 覆写焦点联动（`FUN_6f298bb0`：父 delta&1 → +0x224/+0x228 遍历
+    /// 逐行 vt[67]——谓词实参为宿主输入，极性与槽67 基体同〔param≠0→
+    /// set(1)/param=0→clear(1)，E-0169 ⑤〕）。
+    pub fn focus_delta(&mut self, parent_delta: u32, predicate: u32) -> Vec<CtrlEvent> {
+        if parent_delta & domain_a::FOCUS == 0 {
+            return Vec::new();
+        }
+        let set = predicate != 0;
+        let mut out = Vec::new();
+        for row in self.rows.iter_mut() {
+            let changed = if set {
+                row.domain.set_a(domain_a::FOCUS)
+            } else {
+                row.domain.clear_a(domain_a::FOCUS)
+            };
+            out.push(CtrlEvent::DomainASet {
+                mask: domain_a::FOCUS,
+                changed: changed && set,
+            });
+            out.push(CtrlEvent::Slot67Focus {
+                param: predicate,
+                set,
+            });
+        }
+        out
+    }
+}
+
+// ─────────────────────────
+// 观察者注册对与粘滞字写方带追加段（E-0198 ③④；2026-11-14 消费刀）
+// ─────────────────────────
+
+/// 0x40090067/0x40090068 注册对与粘滞字写方带锚（E-0198 ③④）。
+pub mod observer {
+    /// `FUN_6f0bf060` = 0x40090067 注册对本体（E-0198 ③：vt+8 虚调
+    /// `(0x40090067,p1,p2)` 注册 + `FUN_6f056e00` 注销 + `FUN_6f0566d0`
+    /// 查 + `FUN_6f0bf320(8)` 清域B——注册/注销/查询/清除四原语一体；
+    /// vt+8 与 E-0169 ④「vt[2] 三参注册」同槽互证）。
+    pub const ATTACH_BODY: u32 = 0x6f0b_f060;
+    /// 观察者挂接类别键。
+    pub const KEY_OBSERVER: u32 = 0x4009_0067;
+    /// `FUN_6f0be4f0` = 0x40090068 fire 本体（E-0198 ③：查询
+    /// `FUN_6f0566d0(0x40090068)` + `DAT_6fb664c4=0x40090068` 全局落值 +
+    /// fire；与槽60 基体中段 [`super::targets::SLOT60_MID`] 同址）。
+    pub const SLOT60_FIRE_BODY: u32 = 0x6f0b_e4f0;
+    /// fire 全局落值 `DAT_6fb664c4`。
+    pub const SLOT60_FIRE_GLOBAL: usize = 0x6fb6_64c4;
+    /// 注销体 `FUN_6f056e00`。
+    pub const UNREGISTER: u32 = 0x6f05_6e00;
+
+    // ---- 粘滞字写方带（E-0198 ④ 站级；运行期消费沿留） ----
+    /// +0x1d8（域A 粘滞）主站：FUN_6f093xxx CControl 方法带连片四站。
+    pub const STICKY_A_MAIN_SITES: [u32; 4] = [0x6f09_3612, 0x6f09_362e, 0x6f09_364d, 0x6f09_366c];
+    /// +0x1d0（域B 粘滞）主写方（同带邻函数）。
+    pub const STICKY_B_MAIN_SITE: u32 = 0x6f09_35ee;
+    /// +0x1d8 全站计数（零桥 disp 扫描口径）。
+    pub const STICKY_A_SITES_TOTAL: usize = 22;
+    /// +0x1d0 全站计数。
+    pub const STICKY_B_SITES_TOTAL: usize = 14;
+}
+
+/// 观察者注册对事件（`FUN_6f0bf060` 体序模型）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ObserverEvent {
+    /// vt+8 虚调注册 `(0x40090067, p1, p2)`。
+    Registered { key: u32, p1: u32, p2: u32 },
+    /// 注册侧 set(8)（域B bit3 观察者挂接位）。
+    DomainBSet { mask: u32, changed: bool },
+    /// 摘尽 → `FUN_6f056e00` 注销。
+    Unregistered,
+    /// 摘尽侧 `FUN_6f0bf320(8)` 清域B。
+    DomainBCleared { mask: u32, changed: bool },
+}
+
+/// 观察者挂接（FUN_6f0bf060 注册侧：vt+8 三参注册 + set(8)）。
+pub fn observer_attach(c: &mut Control, p1: u32, p2: u32) -> Vec<ObserverEvent> {
+    let changed = c.state.set_b(domain_b::OBSERVER_ATTACHED);
+    c.observer_attached = true;
+    vec![
+        ObserverEvent::Registered {
+            key: observer::KEY_OBSERVER,
+            p1,
+            p2,
+        },
+        ObserverEvent::DomainBSet {
+            mask: domain_b::OBSERVER_ATTACHED,
+            changed,
+        },
+    ]
+}
+
+/// 观察者摘除（摘尽门：挂接位在位 → `FUN_6f056e00` 注销 + clear(8)；
+/// 未挂接为无操作——重复摘除语义未证不猜）。
+pub fn observer_detach(c: &mut Control) -> Vec<ObserverEvent> {
+    if !c.observer_attached {
+        return Vec::new();
+    }
+    let changed = c.state.clear_b(domain_b::OBSERVER_ATTACHED);
+    c.observer_attached = false;
+    vec![
+        ObserverEvent::Unregistered,
+        ObserverEvent::DomainBCleared {
+            mask: domain_b::OBSERVER_ATTACHED,
+            changed,
+        },
+    ]
 }
 
 #[cfg(test)]
