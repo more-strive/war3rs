@@ -2,7 +2,9 @@
 //! game_session 接口）。
 //!
 //! 结构级验收（任务口径）：无 panic、FrameTree 可构建（39 名）、DrawList 可
-//! 生成、结构化帧数/quad 数/纹理数/缺失资源输出。真档语料
+//! 生成、结构化帧数/quad 数/纹理数/缺失资源输出。布局轨验收（消费刀，
+//! 仲裁件② 裁定「消费」）：slot3 路由普查 39 名、simple 19 类布局域 ctor
+//! 登记、发射成员宿主矩形注入生效（0x6f0bd920 体序事件序）。真档语料
 //! `testdata/WarcraftIIIFrozenThrone` + `testdata/DotA v6.83d.w3x`
 //! （hudframes_e0209 同款 corpus 门：缺失 panic 不静默绿）。
 //!
@@ -203,6 +205,10 @@ fn first_frame_structural() {
     assert!(line.contains("emission=ConsoleUI"));
     assert!(line.contains("frames=39/"));
     assert!(line.contains(&format!("quads={}", stats.quads)));
+    // 布局轨消费计数（仲裁件② 裁定「消费」）：普查+生效域。
+    assert!(line.contains("slot3-routed=39"));
+    assert!(line.contains("layout-track=19"));
+    assert!(line.contains("layout-eff=1/19"));
     // 0 quad 的结构性归因（ConsoleUI=SIMPLEFRAME，simple 族无 Backdrop 纹理
     // 面——控制台皮肤走运行期代码路径，未决①域）：树内 BackdropBackground
     // 属性面计数=0 ⇒ walk 无纹理 quad 可发，非布局失败。
@@ -217,6 +223,108 @@ fn first_frame_structural() {
     assert_eq!(stats.quads, 0);
     assert_eq!(stats.textures.len(), 0);
     println!("PROBE {} textured-nodes={}", line, textured);
+}
+
+/// 布局轨消费（仲裁件② 裁定「消费」；消费刀）：slot3 普查 39 名、simple
+/// 19 布局域 ctor 登记、发射成员（ConsoleUI）宿主矩形注入生效（0x6f0bd920
+/// 体序事件序）、未发射 18 名保持 ctor 零态（运行期写方未证不伪造）、提交
+/// 幂等（重复调用统计同值）。
+#[test]
+fn first_frame_slot3_layout_track() {
+    use war3::hudframes::{SimpleLayoutEvent as E, Slot3Kind};
+
+    let mut rt = bound_runtime();
+    let simple: Vec<&str> = war3::hudframes::FRAMES
+        .iter()
+        .filter(|f| war3::hudframes::slot3_kind(f) == Slot3Kind::SimpleFamily)
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(simple.len(), 19);
+
+    // 绑定期：19 名布局域全登记（ctor 形状——矩形零承载/+0x54 零清）。
+    // 含嵌套声明三名（帧实体随所属子树建出，arena 存活即登记）。
+    for n in &simple {
+        let b = rt.binding(n).unwrap_or_else(|| panic!("{n} 应绑定"));
+        let st = rt
+            .slot3_layout()
+            .state(b.frame)
+            .unwrap_or_else(|| panic!("{n} 布局域应已登记"));
+        assert!(!st.valid, "{n} ctor 零态（未发射不提交）");
+        assert_eq!(st.rect, [0.0; 4]);
+        assert!(!st.notify_gate, "{n} +0x64 门未证取 false（不伪造）");
+    }
+
+    let (_list, stats) = rt.first_frame();
+    // 普查：帧级轨道 19/8/12（39 全路由）；臂级 Arm 12+显式占位 8。
+    assert_eq!(stats.slot3.frames, 39);
+    assert_eq!(stats.slot3.layout_track, 19);
+    assert_eq!(stats.slot3.group_shared, 8);
+    assert_eq!(stats.slot3.own_dispatch, 12);
+    assert_eq!(stats.slot3.arms_shape, 12);
+    assert_eq!(stats.slot3.arms_placeholder, 8);
+    // 生效域：登记 19、生效 1（ConsoleUI=发射集唯一成员且属 simple 族）。
+    assert_eq!(stats.layout_registered, 19);
+    assert_eq!(stats.layout_effective, 1);
+
+    // ConsoleUI 状态：宿主矩形四分量已存（E-0005 缺省 800×600 →
+    // c=[底0, 左0, 顶600, 右800]）+槽4 getter 面（+0x54=1 上报）。
+    let console = rt.binding("ConsoleUI").unwrap().frame;
+    let st = rt.slot3_layout().state(console).unwrap();
+    assert!(st.valid);
+    assert_eq!(st.rect, [0.0, 0.0, 600.0, 800.0]);
+    assert_eq!(
+        rt.slot3_layout().rect(console),
+        Some([0.0, 0.0, 600.0, 800.0])
+    );
+
+    // 其余 18 名仍 ctor 零态（提交方=拉取式求值触发点未证，不伪造提交）。
+    for n in &simple {
+        if *n == "ConsoleUI" {
+            continue;
+        }
+        let b = rt.binding(n).unwrap();
+        assert!(
+            !rt.slot3_layout().state(b.frame).unwrap().valid,
+            "{n} 未发射不应生效"
+        );
+    }
+
+    // 事件序（0x6f0bd920 体序①..③；④ +0x64 门=false 不触发）：首帧恰三事件。
+    // mask：old=[0;4]→new=[0,0,600,800]——c2 位 0x3+c3 位 0xa+跨度位 0x20/0x10
+    // +旧零跨度 |=0xf ⇒ 0x3f（槽0 位掩码纯函数语义，E-0140②）。
+    let mine: Vec<&E> = rt
+        .slot3_layout()
+        .log
+        .iter()
+        .filter(|e| match e {
+            E::CommitValidated { frame }
+            | E::InvalidationDispatch { frame, .. }
+            | E::RectStored { frame, .. }
+            | E::ExtraNotify { frame } => *frame == console.0,
+        })
+        .collect();
+    assert_eq!(mine.len(), 3, "恰体序①②③（门=false 无④）");
+    assert_eq!(mine[0], &E::CommitValidated { frame: console.0 });
+    assert_eq!(
+        mine[1],
+        &E::InvalidationDispatch {
+            frame: console.0,
+            mask: 0x3f,
+            hits: vec![], // FRAMENODE 子代注册未消费（未决⑦）——hits 恒空
+        }
+    );
+    assert_eq!(
+        mine[2],
+        &E::RectStored {
+            frame: console.0,
+            rect: [0.0, 0.0, 600.0, 800.0],
+        }
+    );
+
+    // 提交幂等：二次调用统计逐位同值（生效计数不随重复提交增长）。
+    let (_list2, stats2) = rt.first_frame();
+    assert_eq!(stats, stats2);
+    assert_eq!(stats2.layout_effective, 1);
 }
 
 /// 语料根不可用：结构化错误（不 panic）——Game.dll 缺失归 HudBindError::Pe。

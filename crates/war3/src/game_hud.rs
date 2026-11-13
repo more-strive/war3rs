@@ -16,6 +16,13 @@
 //!   源表：§① 登记的生效源即链首中结果，测试抽查对合）。
 //! - **E-0216 / E-0222 / E-0223 / frameui**：`walk_screen` 槽9 序遍历 →
 //!   [`DrawList`]（布局求值/纹理面/九宫边框全在既有层，本刀只接线）。
+//! - **E-0209 刀E 增补段 + 刀G 增补**：simple 族 19 类槽3 共享面
+//!   `0x6f0bd920`＝**布局矩形提交 setter**（E-0140② CLayoutFrame 槽3
+//!   同体，E-0209③↔E-0140② 定性已钉；写入方=拉取式布局求值，无事件
+//!   泵）——本刀消费 [`crate::hudframes::SimpleLayoutRuntime`]（布局域
+//!   侧挂模型）与 [`crate::hudframes::route_slot3`]（39 名轨道路由）：
+//!   19 名 ctor 形状登记 + 发射成员首帧宿主矩形注入（655b8c0a 待仲裁
+//!   件②，派发裁定「消费」）。
 //! - **E-0005**：缺省分辨率 800×600（首帧宿主矩形与 ui_scale 基准，
 //!   frameui_e0216 同口径）。
 //!
@@ -31,6 +38,10 @@
 //!   单一 [`FrameArena`] 挂合成根 [`HudRuntime::hud_root`]。
 //! 2. [`HudRuntime::first_frame`]——发射集走查 → [`DrawList`] +
 //!   [`FirstFrameStats`]（帧数/quad 数/纹理数/缺失资源）。
+//! 3. 布局轨（消费刀增）：39 名绑定帧经 [`crate::hudframes::route_slot3`]
+//!   路由普查（[`Slot3Census`]）+ simple 19 类布局域 ctor 形状登记 +
+//!   发射成员宿主矩形注入（[`crate::hudframes::SimpleLayoutRuntime::apply_layout_rect`]）
+//!   ——生效域计数入 [`FirstFrameStats`]。
 //!
 //! 工程承载声明（不冒充原版）：合成根 `hud_root` 是**工程挂点**——原版 39
 //! 帧挂 CGameUI 宿主域（E-0165 §⑤；宿主逐字段归属未证），本模型以一个无
@@ -51,6 +62,12 @@
 //! ⑥ HUD FDF 的 IncludeFile/模板跨域闭包未全量取证：域集含 5 档域内模板/
 //!   明细档（EscMenuTemplates/InfoPanelTemplates/InfoPanel 三 Detail），
 //!   若语料缺档即 [`HudBindReport::fdf_missing`] 如实上报，不猜补。
+//! ⑦ simple 族布局轨沿留（本刀只做登记+发射成员宿主矩形注入）：FRAMENODE
+//!   子代注册（bd8a0 施加侧 SetPoint→注册 0xf）未消费——提交时失效分发
+//!   hits 恒空；未发射 18 名的矩形提交方（拉取式求值触发点——E-0209g
+//!   5 直调点=五复合帧类覆写，simple 族 ctor 期触发未证）不伪造；+0x64
+//!   通知门构造初值未证（刀E unresolved_e②——登记取 false=不触发未证
+//!   通知，显式工程选择）。
 
 use std::path::PathBuf;
 
@@ -61,6 +78,7 @@ use crate::fdf::tree::TreeCompiler;
 use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
+use crate::hudframes::{route_slot3, slot3_dispatch, SimpleLayoutRuntime, Slot3Route};
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
 use crate::render::frameui::{walk_screen, DrawList};
@@ -107,6 +125,71 @@ pub const HUD_FDF_DOMAIN: &[&str] = &[
 /// ctor 体内）；其余 38 名按 E-0193 事实③ 惰性消费（`FUN_6f34f2c0` 按名），
 /// ctor 期内是否建帧未证（未决沿留①）。
 pub const FIRST_FRAME_EMISSION: &[&str] = &["ConsoleUI"];
+
+/// 槽3 路由普查实参（evt=0）：**仅轨道分类输入**——SimpleFamily/GroupShared
+/// 两类结果与 evt 无关（刀E 路由闭合测试钉定）；Own 类 evt 相关臂不构成
+/// 事件时序断言（首帧无已证事件生产方），臂级计数另走已证 case 臂
+/// （[`slot3_dispatch`] 表行=证明在档的分发位）逐臂路由。
+const SLOT3_CENSUS_EVT: u32 = 0;
+
+// ─────────────────────────
+// 槽3 路由普查（布局轨消费刀增）
+// ─────────────────────────
+
+/// 槽3 路由普查（39 名绑定帧经 [`route_slot3`] 路由的轨道/占位计数）。
+///
+/// 帧级=轨道分类（布局轨/组共享/本类分发器）；臂级=本类表 8 体跨已证
+/// case 臂逐臂路由——Arm=已证形状臂（效果执行面未证不执行=形状行承载）、
+/// Unimplemented=已证入域未证域**显式占位**（不猜原则：本普查只计数，
+/// 不执行任何臂）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Slot3Census {
+    /// 路由帧数（39 名全量）。
+    pub frames: usize,
+    /// simple 族布局轨（`Slot3Route::SimpleFamilyLayout`；19——布局域
+    /// 登记面，类级直证=E-0209② 总表 slot3=0x6f0bd920）。
+    pub layout_track: usize,
+    /// 组共享轨道（DialogFamily 4+Generic 2+Item73 2；8）。
+    pub group_shared: usize,
+    /// 本类分发器轨道（Own 12：引用既有档 4+刀12 本类表 8）。
+    pub own_dispatch: usize,
+    /// 已证形状臂（Arm；效果执行面未证不执行）。
+    pub arms_shape: usize,
+    /// 显式占位臂（Unimplemented；已证入域未证不猜）。
+    pub arms_placeholder: usize,
+}
+
+/// 普查计算（纯函数：绑定名面 → 计数；序无关，可重复调用）。
+fn slot3_census(names: &[&'static str]) -> Slot3Census {
+    let mut c = Slot3Census::default();
+    for &name in names {
+        c.frames += 1;
+        match route_slot3(name, SLOT3_CENSUS_EVT) {
+            Slot3Route::SimpleFamilyLayout => c.layout_track += 1,
+            Slot3Route::GroupShared(_) => c.group_shared += 1,
+            // Own 轨（Arm/Unimplemented/NoArm/FamilySharedTail/
+            // ArchiveReferenced 均 evt 相关或类级引用）→ 轨道归一本类
+            // 分发器；引用既有档 4 体（Esc 三 Panel/GameResult）含在
+            // own_dispatch，case 面在 E-0167/E-0177 不重复实现。
+            _ => c.own_dispatch += 1,
+        }
+    }
+    // 臂级普查：本类表 8 体跨已证 case 臂（每臂=证明在档的分发位，非
+    // 事件时序断言）。
+    for &name in names {
+        let Some(arms) = slot3_dispatch(name) else {
+            continue;
+        };
+        for arm in arms {
+            match route_slot3(name, arm.evt) {
+                Slot3Route::Unimplemented { .. } => c.arms_placeholder += 1,
+                Slot3Route::Arm { .. } => c.arms_shape += 1,
+                _ => {}
+            }
+        }
+    }
+    c
+}
 
 /// 缺省分辨率宽（E-0005 默认 800×600）。
 pub const DEFAULT_WIDTH: u32 = 800;
@@ -201,13 +284,21 @@ pub struct FirstFrameStats {
     pub textures: Vec<String>,
     /// DrawList 纹理在覆盖序四档全不命中者（缺失资源面之二）。
     pub missing_textures: Vec<String>,
+    /// 槽3 路由普查（39 名绑定帧；布局轨消费刀增）。
+    pub slot3: Slot3Census,
+    /// simple 族布局域登记数（ctor 形状；=slot3.layout_track）。
+    pub layout_registered: usize,
+    /// simple 族布局矩形生效数（首帧发射成员宿主矩形注入提交；≤
+    /// layout_registered——未发射成员的提交方=拉取式求值触发点未证，不
+    /// 伪造提交）。
+    pub layout_effective: usize,
 }
 
 impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -215,7 +306,15 @@ impl FirstFrameStats {
             self.arena_frames,
             self.quads,
             self.textures.len(),
-            self.missing_textures.len()
+            self.missing_textures.len(),
+            self.slot3.frames,
+            self.slot3.layout_track,
+            self.slot3.group_shared,
+            self.slot3.own_dispatch,
+            self.slot3.arms_shape,
+            self.slot3.arms_placeholder,
+            self.layout_effective,
+            self.layout_registered,
         )
     }
 }
@@ -279,6 +378,9 @@ pub struct HudRuntime {
     hud_root: FrameId,
     bindings: Vec<HudFrameBinding>,
     report: HudBindReport,
+    /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
+    /// 提交；仲裁件②裁定「消费」）。
+    slot3_layout: SimpleLayoutRuntime,
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
@@ -434,6 +536,18 @@ impl HudRuntime {
             .map(|b| b.built_frames)
             .sum::<usize>();
 
+        // simple 族 19 类布局域登记（ctor 侧形状：矩形零承载/+0x54 零清——
+        // 类级直证=E-0209② 总表 slot3=0x6f0bd920；刀E SimpleLayoutRuntime
+        // 承载，含嵌套声明三名——帧实体已随所属子树建出）。notify_gate
+        // 构造初值未证（刀E unresolved_e②）——取 false：不触发未证的
+        // 体序④ 额外通知（显式工程选择，不伪造 +0x64≠0 行为）。
+        let mut slot3_layout = SimpleLayoutRuntime::new();
+        for b in &bindings {
+            if let Slot3Route::SimpleFamilyLayout = route_slot3(b.name, SLOT3_CENSUS_EVT) {
+                slot3_layout.register(&arena, b.frame, b.name, false);
+            }
+        }
+
         let snapshot = session.hud_snapshot();
         let ui_built = session.lifecycle().ui_built();
         Ok(HudRuntime {
@@ -444,6 +558,7 @@ impl HudRuntime {
             hud_root,
             bindings,
             report,
+            slot3_layout,
             archives,
             crypt,
         })
@@ -480,27 +595,43 @@ impl HudRuntime {
         &self.report
     }
 
-    /// 首帧（结构级）：发射集逐帧走查（槽9 序，E-0216）合并 DrawList +
-    /// 统计。发射集外 38 名**不发射**（未决沿留①——非「隐藏」，是证据未及）。
-    /// 可重复调用（不改 arena 帧拓扑；`&mut` 仅为纹理在场核验读档）。
+    /// simple 族布局轨运行时（刀E 模型侧挂面；登记态/提交事件序可查）。
+    pub fn slot3_layout(&self) -> &SimpleLayoutRuntime {
+        &self.slot3_layout
+    }
+
+    /// 首帧（结构级+布局轨）：发射集逐帧走查（槽9 序，E-0216）合并
+    /// DrawList + 39 名槽3 路由普查 + 发射成员宿主矩形注入（仲裁件②
+    /// 裁定「消费」）。发射集外 38 名**不发射**（未决沿留①——非「隐藏」，
+    /// 是证据未及）。可重复调用（不改 arena 帧拓扑；`&mut` 仅为布局轨
+    /// 提交与纹理在场核验读档——重复提交同矩形不改生效计数）。
     ///
     /// 时序前置：CGameUI 已构造（lifecycle.ui_built，§13 实测构造发生在装载
-    /// 屏期内）；未构造的会话（如 Glue 相位）不发射——空 DrawList + 空发射集
-    /// 如实返回。
+    /// 屏期内）；未构造的会话（如 Glue 相位）不发射——空 DrawList + 空发射
+    /// 集如实返回（普查/登记计数仍报，布局生效=0）。
     ///
     /// 宿主矩形=资产上下文分辨率（LayoutRect c=[底0, 左0, 顶高, 右宽]，
     /// frameui 顶行在上换算基准）；ui_scale=宽（E-0005 缺省 800；单一尺度=
     /// frameui 选型 6 沿留）。
+    ///
+    /// 布局轨提交值=宿主矩形四分量（发射根矩形=宿主矩形，E-0216⑤ 与
+    /// walk 同值同源——不另造布局参数；E-0209g：+0x44..+0x50 写入方=
+    /// 拉取式布局求值，本刀以槽3 提交面承载首帧注入，求值瀑布面沿留）。
     pub fn first_frame(&mut self) -> (DrawList, FirstFrameStats) {
         let host = LayoutRect {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         };
         let scale = self.ctx.width as f32;
+        // 普查（纯函数，bind 面事实——与发射门无关）。
+        let names: Vec<&'static str> = self.bindings.iter().map(|b| b.name).collect();
+        let census = slot3_census(&names);
         let mut list = DrawList::default();
         let mut walked: Vec<&'static str> = Vec::new();
         if self.ui_built {
             for name in FIRST_FRAME_EMISSION {
-                let Some(b) = self.binding(name) else {
+                // 字段局部借用（bindings/arena/slot3_layout 不相交——布局轨
+                // 提交需要 &mut slot3_layout）。
+                let Some(b) = self.bindings.iter().find(|b| b.name == *name) else {
                     continue; // 发射集成员绑定失败：frames_failed 已归因，不猜补
                 };
                 let Some(tree) = b.tree.as_ref() else {
@@ -509,10 +640,15 @@ impl HudRuntime {
                     continue;
                 };
                 walked.push(name);
-                let sub = walk_screen(self.arena(), tree, b.frame, host, scale, |node| {
+                let sub = walk_screen(&self.arena, tree, b.frame, host, scale, |node| {
                     crate::render::backdrop_background(node).map(str::to_owned)
                 });
                 merge_draw_list(&mut list, sub);
+                // 布局轨提交：发射成员已登记 simple 族布局域 → 首帧宿主矩形
+                // 注入（0x6f0bd920 体序模型）；未登记=非 simple 类，不提交。
+                if self.slot3_layout.state(b.frame).is_some() {
+                    self.slot3_layout.apply_layout_rect(b.frame, host.c);
+                }
             }
         }
         // 纹理在场核验：链四档全不命中=缺失资源（读出即弃，只做在场性）。
@@ -529,6 +665,17 @@ impl HudRuntime {
                 missing_textures.push(path.clone());
             }
         }
+        // 生效域计数：登记面（ctor 形状）与生效面（已提交=+0x54 置位）。
+        let layout_registered = self
+            .bindings
+            .iter()
+            .filter(|b| self.slot3_layout.state(b.frame).is_some())
+            .count();
+        let layout_effective = self
+            .bindings
+            .iter()
+            .filter(|b| self.slot3_layout.state(b.frame).is_some_and(|s| s.valid))
+            .count();
         let stats = FirstFrameStats {
             phase: Some(self.snapshot.phase),
             screen_enum: Some(self.snapshot.screen_enum),
@@ -539,6 +686,9 @@ impl HudRuntime {
             quads: list.quads.len(),
             textures: list.textures.clone(),
             missing_textures,
+            slot3: census,
+            layout_registered,
+            layout_effective,
         };
         (list, stats)
     }
@@ -601,6 +751,38 @@ mod tests {
     #[test]
     fn emission_set_is_console_ui_only() {
         assert_eq!(FIRST_FRAME_EMISSION, &["ConsoleUI"]);
+    }
+
+    #[test]
+    fn slot3_census_matches_registry_groups() {
+        // 普查计数 ↔ hudframes 类级独立复算（slot3_kind 直读，互证非复制）。
+        let names: Vec<&'static str> = crate::hudframes::FRAMES.iter().map(|f| f.name).collect();
+        let c = slot3_census(&names);
+        assert_eq!(c.frames, 39);
+        let simple = crate::hudframes::FRAMES
+            .iter()
+            .filter(|f| {
+                crate::hudframes::slot3_kind(f) == crate::hudframes::Slot3Kind::SimpleFamily
+            })
+            .count();
+        let shared = crate::hudframes::FRAMES
+            .iter()
+            .filter(|f| {
+                !matches!(
+                    crate::hudframes::slot3_kind(f),
+                    crate::hudframes::Slot3Kind::SimpleFamily | crate::hudframes::Slot3Kind::Own
+                )
+            })
+            .count();
+        assert_eq!(c.layout_track, simple);
+        assert_eq!(c.layout_track, 19, "E-0209② simple 族 19 类");
+        assert_eq!(c.group_shared, shared);
+        assert_eq!(c.group_shared, 8, "DialogFamily 4+Generic 2+Item73 2");
+        assert_eq!(c.own_dispatch, 39 - 19 - 8);
+        // 臂级：刀12 表 20 行全路由——Arm 12+占位 8（ScriptDialog 区间行
+        // 计 1 臂，闭包 12 值域业务名未证=同一未证域）。
+        assert_eq!(c.arms_shape, 12);
+        assert_eq!(c.arms_placeholder, 8);
     }
 
     /// 39 名 → 域内路径（与 fdf_archive 档名对齐）。
