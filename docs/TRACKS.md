@@ -204,6 +204,7 @@
 - **2026-11-14 班2 轮8 取证刀E（E-0193 增补未决①④收口，不占新号）**：FUN_6f34f2c0 重定性=**CGameUI+0x22c 惰性 holder=CGameOverMenu 单例**（FUN_6f380880 ctor vtable 直名+内部按名建帧——与 E-0177 GOM 定性闭环）+FUN_6f05b470=观察者逐回调体+容器站点 0x6f34a797/0x6f34a943 免费挖得；5 调用零 isError；新沿留=FUN_6f3b3060 深层。
 - **2026-11-14 班2 轮9 落码微刀（容器站点入表）**：CGAMEUI_CTOR_FRAMES ContainerFactory 携 CALL 站点（0x6f34a797/0x6f34a943）+全链体序单调注记+hudframes_cgameui 锚测补；3/3+回归绿。
 - **2026-11-14 班3 取证刀V（E-0017 增补续，不占新号）**：残沿①⑤⑥批——⑤闭（AddChild 通知体=DAT_6fb662f8 订阅链+fade 双体+0x178/17c/188 三标志语义）+⑥闭（blob 第二 int=网关选中索引初值，勘正）+①方法论收窄（disp32 双扫七体全假阳性/浅拷贝，负证据在档）；2 job+裸调用 23 调用零 isError；摘要 e0017v-residuals。
+- **2026-11-14 班4 取证刀G（E-0229 增补续，不占新号）**：未决 8/3/2 收窄——FUN_6f6d7e70=war3map.wts 装载器定谳（".wts" 拼接+BOM 容忍逐行）+FUN_6f6fe010=.wgc 序列化写体（288B 记录 7 字段 CDataStore 原语）+6f709e40=.mmp 写体（16B 记录）+6f6e8520=parse/apply 分派+词表宿主 6f6cb3b0+S 写侧唯一 caller=0x6f17d580（.db 写翼在游戏侧，方向修正）；6+4 调用零 isError；新沿留四体。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

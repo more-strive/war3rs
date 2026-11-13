@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0229 增补刀G（班4·未决 8/3/2 收窄批）——①走查回调双体 FUN_6f707d50/FUN_6f709ae0（.wgc/.mmp）②w3u 记录解析 FUN_6f6e8520+走查壳真身 FUN_6f6d7e70 ③SLK 剖面词表 0x6fa51c2c 消费形态（xrefs）④'S' 写侧 FUN_6f17c610 callers（.db 写翼负证据）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f707d50" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f709ae0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6e8520" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6d7e70" } },
+  { "tool": "xrefs", "args": { "address": "0x6fa51c2c" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f17c610" } }
+ ]
+}
