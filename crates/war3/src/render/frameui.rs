@@ -24,6 +24,18 @@
 //!   WARP 确定性面），本层 FramePipeline 与 S1 BlitPipeline 同族扩展。
 //! - **E-0083/E-0069**：`BackdropBackground`（attr 0x121，STR，t7
 //!   `FUN_6f0837d0` 串族 setter）＝BACKDROP 帧背景纹理属性字面。
+//! - **E-0223 事实②③④⑤**（2026-11-13 线E-2 消费刀，纹理面追加段）：
+//!   ②颜色调制链（CSimpleTexture 槽9 `FUN_6f0bf8f0`：宿主+0x88 alpha 字节 ×
+//!   自+0x68 alpha 字节 / 0xFF → 色 quad +0x69..+0x6C；合成非全不透明白 →
+//!   +0x70=本地色指针，否则 NULL=默认白；Backdrop 直发轨恒 0xFFFFFFFF）；
+//!   ③`BackdropBackgroundSize`＝边框片元 Width/Height（边厚）+背景平铺 UV
+//!   基准（非背景 UV 子矩形；运行期 `FUN_6f0a4cd0` 背景平铺倍数=帧宽/尺寸
+//!   ×帧高/尺寸、边条长轴跨度=宽/尺寸−2 钳 0）；④边框九宫双轨（直发轨
+//!   `FUN_6f0a4cd0` 位门序：背景→BR→TR→BL→TL→B→T→R→L，EdgeFile 模式=
+//!   贴图 8 等分条带表+选择子、分文件模式=象限/半条；边片几何=0.95×尺寸
+//!   沿长轴内缩）；⑤UI 纹理 flags 生产端（`FUN_6f0c11e0`：`0x11 | 平铺位
+//!   0xC`→[`crate::render::texture::ui_texture_flags`]，寻址承载
+//!   CLAMP_TO_EDGE/REPEAT 同形）。
 //! - **E-0217 事实③**：字形缓存键=`(size<<16)|char` u32 打包、advance
 //!   float、矩形基址发射——[`GlyphProvider`] 接口形状锚（本体归栅格刀，
 //!   本刀只定接口+[`NoGlyphs`] 空实现）。
@@ -45,17 +57,21 @@
 //!    同名覆盖语义）。
 //! 6. 单一 ui_scale：SetPoint 偏移与宽高因子同乘一个尺度（原版尺度写方
 //!    未证；X/Y 分轴 vs 单轴未证）。
-//! 7. 背景纹理 quad：UV 全矩形 (0,0,1,1)+翻转门形；`BackdropBackgroundSize`
-//!   （UV 子矩形嫌疑）与边框发射（BackdropEdgeFile 九宫族）不消费——
-//!   CSimpleTexture 子件最终 quad 参数未证＝E-0216 未决①。
-//! 8. 帧动画推进（帧数据[1]−=帧时差）与 alpha 调制消费未证：DrawQuad 只
-//!    记录 `frame_alpha`（face+0x60 值，E-0017），不乘入颜色。
+//! 7. 背景纹理 quad（E-0223②③ 收口后）：颜色=宿主 alpha×自 alpha 调制形
+//!   （默认白，见 [`modulated_white_color`]）；几何=`BackdropBackgroundInsets`
+//!   内缩；UV=常态全矩形 (0,0,1,1)+翻转门形、`BackdropTileBackground` 置位时
+//!   平铺倍数（帧宽/尺寸 × 帧高/尺寸）。边框九宫=EdgeFile/分文件模式按
+//!   E-0223④ 发射（原「不消费」面已收口）。
+//! 8. 帧动画推进（帧数据[1]−=帧时差）未证：DrawQuad 只记录 `frame_alpha`
+//!   （face+0x60 值，E-0017），不推进；alpha 调制已按 E-0223② 接通（选型
+//!   见 [`modulated_white_color`] 文档）。
 
 use std::collections::HashMap;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
+use crate::render::texture::{ui_texture_flags, UI_TEXTURE_FLAGS_BASE, UI_TEXTURE_FLAGS_TILE_BITS};
 use std::borrow::Cow;
 
 // ─────────────────────────
@@ -102,10 +118,11 @@ pub fn backdrop_background(node: &Node) -> Option<&str> {
 
 /// 一条绘制项（quad）。`dst` 为目的矩形（顶行在上像素空间 `[x0,y0,x1,y1]`，
 /// 由布局四分量经轴换算得出）；`uv` 为 `[u0,v0,u1,v1]`；`texture` 为
-/// [`DrawList::textures`] 下标；`color` 为顶点色（当前恒 `[1;4]`＝无调制，
-/// CSimpleTexture 颜色调制未证＝E-0216 未决①）；`frame_alpha` 忠实记录帧
-/// face+0x60 值（E-0017；消费方未证，不乘入颜色）；`z` 为已证 z 锚
-/// （帧树 quad `None`＝未证）。
+/// [`DrawList::textures`] 下标；`color` 为顶点色——纹理面=E-0223② 调制形
+/// （默认白，见 [`modulated_white_color`]；边框直发轨恒白），文本字形面=
+/// E-0111 已证 `|cRRGGBB` 染色（两类语义并存于同一字段，消费方按 quad
+/// 来源区分）；`frame_alpha` 忠实记录帧 face+0x60 值（E-0017）；`z` 为已证
+/// z 锚（帧树 quad `None`＝未证）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawQuad {
     pub dst: [f32; 4],
@@ -118,11 +135,15 @@ pub struct DrawQuad {
 
 /// 帧树绘制列表：quad 序＝槽9 子链序（painter 序）；`textures` 为去重纹理
 /// 资产路径表（调用方经 `blp` 解码 → [`crate::render::texture::rgba8_payload`]
-/// → [`upload_rgba8_mips`] 上传后按下标喂 [`FramePipeline`]）。
+/// → [`upload_rgba8_mips`] 上传后按下标喂 [`FramePipeline`]）；
+/// `texture_flags` 为逐纹理生产端 flags（E-0223⑤：`0x11 | 平铺位 0xC`，
+/// 与 `textures` 等长、同下标；walk 侧首见写入，外部手构列表可空＝全缺省
+/// `0x11`）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DrawList {
     pub quads: Vec<DrawQuad>,
     pub textures: Vec<String>,
+    pub texture_flags: Vec<u8>,
 }
 
 // ─────────────────────────
@@ -150,11 +171,12 @@ pub trait GlyphProvider {
     /// 侧——E-0217 未决①（FUN_6f0da870 中段 quad UV/颜色装配）沿留，故
     /// 默认无实现返 `None`=无字形）。
     ///
-    /// **色语义两分注记（不改旧结论）**：[`DrawQuad.color`] 既有注释「恒
-    /// `[1;4]`＝无调制」指**纹理面**（CSimpleTexture 颜色调制未证＝E-0216
-    /// 未决①）；本方法产出的文本字形 quad 的 color 是**顶点色**＝E-0111
-    /// 已证 `|cRRGGBB` 染色语义（alpha 位按档内定案恒 1.0 无重放）——两类
-    /// color 并存于同一字段，消费方按 quad 来源区分。
+    /// **色语义两分注记（不改旧结论）**：[`DrawQuad.color`] 纹理面注释
+    /// （原「恒 `[1;4]`＝无调制」）已由 E-0223② 收口为调制形（默认白+宿主
+    /// alpha×自 alpha 链，E-0216 未决① 就此闭合）；本方法产出的文本字形
+    /// quad 的 color 是**顶点色**＝E-0111 已证 `|cRRGGBB` 染色语义（alpha
+    /// 位按档内定案恒 1.0 无重放）——两类 color 并存于同一字段，消费方按
+    /// quad 来源区分。
     fn glyph_quad(
         &self,
         _size: u16,
@@ -244,9 +266,398 @@ pub fn text_markup_quads(
 }
 
 // ─────────────────────────
-// 布局求解（E-0140/E-0143/E-0222 fdf::layout 消费侧；E-0222 起走
-// SlotQuadEval 六求值器规范引擎，QuadEval 近似形退役出本层）
+// Backdrop 纹理面（追加段，2026-11-13 主菜单视觉闭合班·线E-2 消费刀）：
+// E-0223②③④⑤——颜色调制链/BackgroundSize 边厚/九宫发射/平铺倍数/flags
 // ─────────────────────────
+
+/// E-0223② 颜色调制链（CSimpleTexture 槽9 `FUN_6f0bf8f0` 体级语义）：
+/// 合成 alpha 字节 = 宿主 alpha 字节 × 自 alpha 字节 / 0xFF（整除，写
+/// +0x6C）；合成非全不透明白（<0xFE ∨ RGB≠白）→ +0x70=本地色指针 =
+/// `[r,g,b,合成/255]`，否则 +0x70=NULL=**默认白 `[1;4]`**（含合成=0xFE——
+/// ≥0xFE 即走 NULL 白路径，原版边界如此）。
+///
+/// - `rgb`＝本地色指针的 RGB 覆写建模面（`None`=白）；FDF Backdrop 属性族
+///   （E-0069 0x120..0x12f）无背景色属性字面，当前无来源、恒 `None`
+///   （负断言见 frameui_texture_e0223）。
+/// - 宿主字节桥：模型帧 alpha（face+0x60，E-0017）按 `≤0 → 0xFF` 承载——
+///   构造清零面+SetAlpha ε 门（E-0017②：`|新−旧|≥FLT_EPSILON` 才动作，
+///   0.0→0.0 恒被拦）下 `0.0` 只能是「未立值」，映射原版宿主 +0x88 缺省
+///   0xFF（否则缺省 UI 全透明，与 E-0223② 默认白缺省路径矛盾）；float→
+///   字节写方（帧 +0x114 float → 宿主 +0x88 字节）未逐体＝E-0223 未决②
+///   沿留，此处以 round 承载。
+pub fn modulated_white_color(host_alpha: f32, self_alpha: f32, rgb: Option<[f32; 3]>) -> [f32; 4] {
+    let host_byte = if host_alpha <= 0.0 {
+        0xFF
+    } else {
+        (host_alpha.clamp(0.0, 1.0) * 255.0).round() as u8
+    };
+    let self_byte = (self_alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let composite = (u16::from(host_byte) * u16::from(self_byte) / 255) as u8;
+    let (r, g, b) = match rgb {
+        None => (1.0f32, 1.0, 1.0),
+        Some([r, g, b]) => (r, g, b),
+    };
+    if composite >= 0xFE && rgb.is_none() {
+        [1.0, 1.0, 1.0, 1.0] // +0x70=NULL＝默认白
+    } else {
+        [r, g, b, f32::from(composite) / 255.0]
+    }
+}
+
+/// 边框片元键（E-0223④ `FUN_6f0a4cd0` 位门：字节 +0x1B0 位 {0x10,0x20,
+/// 0x40,0x80}=四角/{1,2,4,8}=四边；名称面=FDF `BackdropCornerFlags`
+/// NAMEVAL 八名，名→位表未 dump（E-0100 枚举七表不含），本模型按名直接
+/// 选片，位号不承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BorderPiece {
+    BottomRight,
+    TopRight,
+    BottomLeft,
+    TopLeft,
+    Bottom,
+    Top,
+    Right,
+    Left,
+}
+
+/// 发射序＝`FUN_6f0a4cd0` 位门 if 序（背景→BR→TR→BL→TL→B→T→R→L）。
+pub const BORDER_PIECE_ORDER: [BorderPiece; 8] = [
+    BorderPiece::BottomRight,
+    BorderPiece::TopRight,
+    BorderPiece::BottomLeft,
+    BorderPiece::TopLeft,
+    BorderPiece::Bottom,
+    BorderPiece::Top,
+    BorderPiece::Right,
+    BorderPiece::Left,
+];
+
+impl BorderPiece {
+    /// FDF `BackdropCornerFlags` 名字面（E-0069 0x125 NAMEVAL 八名）。
+    pub fn flag_name(self) -> &'static str {
+        match self {
+            BorderPiece::BottomRight => "BR",
+            BorderPiece::TopRight => "UR",
+            BorderPiece::BottomLeft => "BL",
+            BorderPiece::TopLeft => "UL",
+            BorderPiece::Bottom => "B",
+            BorderPiece::Top => "T",
+            BorderPiece::Right => "R",
+            BorderPiece::Left => "L",
+        }
+    }
+}
+
+/// EdgeFile 模式 8 等分条带表（E-0223④ 全档常量直证：角条半区
+/// [0.5,0.625]/[0.625,0.75]/[0.75,0.875]/[0.875,1.0]＝BR/TR/BL/TL、
+/// 边条半区 [0,0.125]/[0.125,0.25]/[0.25,0.375]/[0.375,0.5]＝B/T/R/L，
+/// `FUN_6f0a4cd0` 逐位门常量对合）。返回 `[lo,hi]` 带区间。
+pub fn edge_file_band(piece: BorderPiece) -> [f32; 2] {
+    match piece {
+        BorderPiece::BottomRight => [0.5, 0.625],
+        BorderPiece::TopRight => [0.625, 0.75],
+        BorderPiece::BottomLeft => [0.75, 0.875],
+        BorderPiece::TopLeft => [0.875, 1.0],
+        BorderPiece::Bottom => [0.0, 0.125],
+        BorderPiece::Top => [0.125, 0.25],
+        BorderPiece::Right => [0.25, 0.375],
+        BorderPiece::Left => [0.375, 0.5],
+    }
+}
+
+/// 分文件模式边片半条/全条带（E-0223④：B/R 取下半 [0,0.5]、T/L 取上半
+/// [0.5,1]，`FUN_6f0a4cd0` ec==0 支常量对合；HalfSides 旗标=+0x1C0）。
+/// 角片象限 UV 在 [`backdrop_border_pieces`] 内联（ec==0 支常量）。
+pub fn split_file_band(piece: BorderPiece, half_sides: bool) -> [f32; 2] {
+    match piece {
+        BorderPiece::Bottom | BorderPiece::Right => [0.0, if half_sides { 0.5 } else { 1.0 }],
+        BorderPiece::Top | BorderPiece::Left => [if half_sides { 0.5 } else { 0.0 }, 1.0],
+        _ => [0.0, 1.0],
+    }
+}
+
+/// 一个边框片元（几何+UV；顶行在上像素空间）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BorderPieceQuad {
+    pub piece: BorderPiece,
+    pub dst: [f32; 4],
+    pub uv: [f32; 4],
+}
+
+/// 边框九宫片元表（E-0223④ 直发轨 `FUN_6f0a4cd0` 体转录）。
+///
+/// - `frame_dst`＝帧全矩形（像素空间）；`size_px`＝边厚（BackdropBackground
+///   Size×尺度，E-0223③ 定谳：边框片元 Width/Height）；`edge_file`＝true
+///   EdgeFile 单贴图 8 等分模式 / false 分文件模式。
+/// - 几何：角片=size 方块贴四角；边片长轴两端各内缩 `0.95×size`
+///   （`FUN_6f0a4cd0` `fVar3 = 尺寸×0.95`）。
+/// - UV（`[u0,v0,u1,v1]` 角形矩形，u↔dst-x、v↔dst-y）：带区落在片元**厚度
+///   轴**、repeat 倍数落在**长轴**——B/T 边带区在 v、L/R 边带区在 u（片元
+///   相对原体逐边旋转的承载形；`FUN_6f0a65e0`（发射前 UV 修正体）未逐体，
+///   逐边镜像/轴序残余未证＝E-0223 未决⑥ 邻面沿留）。repeat 倍数
+///   M=max(0, 帧宽/尺寸−2)、M2=max(0, 帧高/尺寸−2)（`local_110/local_10c`
+///   钳 0）。角片带区在 v、对轴全距 [0,1]（「角片 u 全高」）。
+/// - 分文件模式：角=象限（BR=(0,0)-(0.5,0.5) 族）；边=半条/全条
+///   （[`split_file_band`]）。
+pub fn backdrop_border_pieces(
+    frame_dst: [f32; 4],
+    size_px: f32,
+    edge_file: bool,
+    half_sides: bool,
+) -> Vec<BorderPieceQuad> {
+    let [x0, y0, x1, y1] = frame_dst;
+    let s = size_px;
+    let inset = 0.95 * s;
+    let long_x = (x0 + inset, x1 - inset); // B/T 边长轴带
+    let long_y = (y0 + inset, y1 - inset); // L/R 边长轴带
+    let m_x = ((x1 - x0) / s - 2.0).max(0.0); // B/T repeat 倍数
+    let m_y = ((y1 - y0) / s - 2.0).max(0.0); // L/R repeat 倍数
+    BORDER_PIECE_ORDER
+        .iter()
+        .copied()
+        .map(|piece| {
+            let (dst, uv) = match piece {
+                BorderPiece::BottomRight => {
+                    let d = [x1 - s, y1 - s, x1, y1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, 1.0, hi]
+                    } else {
+                        [0.0, 0.0, 0.5, 0.5]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::TopRight => {
+                    let d = [x1 - s, y0, x1, y0 + s];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, 1.0, hi]
+                    } else {
+                        [0.5, 0.0, 1.0, 0.5]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::BottomLeft => {
+                    let d = [x0, y1 - s, x0 + s, y1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, 1.0, hi]
+                    } else {
+                        [0.0, 0.5, 0.5, 1.0]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::TopLeft => {
+                    let d = [x0, y0, x0 + s, y0 + s];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, 1.0, hi]
+                    } else {
+                        [0.5, 0.5, 1.0, 1.0]
+                    };
+                    (d, uv)
+                }
+                // 边族：带区在厚度轴、repeat 倍数在长轴（模块文档注记）。
+                BorderPiece::Bottom => {
+                    let d = [long_x.0, y1 - s, long_x.1, y1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, m_x, hi]
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        [0.0, lo, m_x, hi]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::Top => {
+                    let d = [long_x.0, y0, long_x.1, y0 + s];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [0.0, lo, m_x, hi]
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        [0.0, lo, m_x, hi]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::Right => {
+                    let d = [x1 - s, long_y.0, x1, long_y.1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [lo, 0.0, hi, m_y]
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        [lo, 0.0, hi, m_y]
+                    };
+                    (d, uv)
+                }
+                BorderPiece::Left => {
+                    let d = [x0, long_y.0, x0 + s, long_y.1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [lo, 0.0, hi, m_y]
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        [lo, 0.0, hi, m_y]
+                    };
+                    (d, uv)
+                }
+            };
+            BorderPieceQuad { piece, dst, uv }
+        })
+        .collect()
+}
+
+/// FDF Backdrop 属性面（E-0069 0x120..0x12f 块域语句→E-0085 值文法；
+/// 属性字面全保留在 `Node::properties`，本面只读）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BackdropFace {
+    /// `BackdropTileBackground`（0x122，[EXPECT] 旗标；+0x1B4 平铺镜像的
+    /// FDF 面）。
+    pub tile: bool,
+    /// `BackdropBackgroundSize`（0x127，EXPECT+RD_FLOAT+MASK_SET1 单值；
+    /// E-0223③ 定谳=边框片元宽高/平铺基准，非背景 UV 子矩形）。
+    pub background_size: Option<f64>,
+    /// `BackdropBackgroundInsets`（0x123，SET4 四值；装配侧 config+0x40..0x4C
+    /// 四 insets 重排，序未逐体＝E-0223 未决⑦ 沿留，模型按 [左,上,右,下]
+    /// 承载——语料对称值下无差）。
+    pub background_insets: Option<[f64; 4]>,
+    /// `BackdropEdgeFile`（0x12e，STR；+0x17C≠0=EdgeFile 模式选择子）。
+    pub edge_file: Option<String>,
+    /// `BackdropCornerFile`（0x124，STR；分文件模式角贴图）。
+    pub corner_file: Option<String>,
+    /// `BackdropLeftFile/TopFile/RightFile/BottomFile`（0x128..0x12b，STR）。
+    pub left_file: Option<String>,
+    pub top_file: Option<String>,
+    pub right_file: Option<String>,
+    pub bottom_file: Option<String>,
+    /// `BackdropHalfSides`（0x12c，[EXPECT] 旗标；分文件边半条门 +0x1C0）。
+    pub half_sides: bool,
+    /// `BackdropCornerFlags`（0x125，RD_STRING+NAMEVAL 八名）→ 启用片元名集；
+    /// 缺省=None＝全八片启用（位门生产端 +0x1B0 写方未证＝E-0223 未决④，
+    /// 常见档形全八名的宽松缺省，登记沿留）。
+    pub corner_flags: Option<Vec<String>>,
+}
+
+fn prop_str(node: &Node, name: &str) -> Option<String> {
+    node.properties
+        .iter()
+        .find(|p| p.name == name)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.clone()),
+            _ => None,
+        })
+}
+
+fn prop_num(node: &Node, name: &str) -> Option<f64> {
+    node.properties
+        .iter()
+        .find(|p| p.name == name)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Num(s) => s.parse::<f64>().ok(),
+            _ => None,
+        })
+}
+
+fn prop_nums4(node: &Node, name: &str) -> Option<[f64; 4]> {
+    let p = node.properties.iter().find(|p| p.name == name)?;
+    let mut out = [0.0f64; 4];
+    for (i, v) in p.values.iter().take(4).enumerate() {
+        out[i] = match v {
+            crate::fdf::Value::Num(s) => s.parse::<f64>().ok()?,
+            _ => return None,
+        };
+    }
+    if p.values.len() < 4 {
+        return None;
+    }
+    Some(out)
+}
+
+fn prop_flag(node: &Node, name: &str) -> bool {
+    node.properties.iter().any(|p| p.name == name)
+}
+
+impl BackdropFace {
+    /// 定义树节点 → Backdrop 属性面（属性字面直读；缺省=`Default`）。
+    pub fn of(node: &Node) -> Self {
+        Self {
+            tile: prop_flag(node, "BackdropTileBackground"),
+            background_size: prop_num(node, "BackdropBackgroundSize"),
+            background_insets: prop_nums4(node, "BackdropBackgroundInsets"),
+            edge_file: prop_str(node, "BackdropEdgeFile"),
+            corner_file: prop_str(node, "BackdropCornerFile"),
+            left_file: prop_str(node, "BackdropLeftFile"),
+            top_file: prop_str(node, "BackdropTopFile"),
+            right_file: prop_str(node, "BackdropRightFile"),
+            bottom_file: prop_str(node, "BackdropBottomFile"),
+            half_sides: prop_flag(node, "BackdropHalfSides"),
+            corner_flags: prop_str(node, "BackdropCornerFlags").map(|s| {
+                s.split('|')
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            }),
+        }
+    }
+
+    /// 边框模式：EdgeFile 单贴图（E-0223④ ec=1）/分文件（ec=0）/无发射。
+    pub fn border_mode(&self) -> Option<bool> {
+        if self.edge_file.is_some() {
+            Some(true)
+        } else if self.corner_file.is_some()
+            || self.left_file.is_some()
+            || self.top_file.is_some()
+            || self.right_file.is_some()
+            || self.bottom_file.is_some()
+        {
+            Some(false)
+        } else {
+            None
+        }
+    }
+
+    /// 分文件模式片元→贴图路径（角=CornerFile、B/T/R/L=Bottom/Top/Right/
+    /// LeftFile；缺文件=该片不发射——句柄组生产端未逐体＝E-0223 未决④，
+    /// 缺省跳过承载）。
+    pub fn split_file_path(&self, piece: BorderPiece) -> Option<&str> {
+        match piece {
+            BorderPiece::BottomRight
+            | BorderPiece::TopRight
+            | BorderPiece::BottomLeft
+            | BorderPiece::TopLeft => self.corner_file.as_deref(),
+            BorderPiece::Bottom => self.bottom_file.as_deref(),
+            BorderPiece::Top => self.top_file.as_deref(),
+            BorderPiece::Right => self.right_file.as_deref(),
+            BorderPiece::Left => self.left_file.as_deref(),
+        }
+    }
+
+    /// 片元是否启用（`BackdropCornerFlags` 名集；缺省全启用）。
+    pub fn piece_enabled(&self, piece: BorderPiece) -> bool {
+        match &self.corner_flags {
+            None => true,
+            Some(names) => names.iter().any(|n| n == piece.flag_name()),
+        }
+    }
+
+    /// Insets 四值 → 像素（×ui_scale；缺省/值缺席=零内缩）。
+    pub fn insets_px(&self, scale: f32) -> [f32; 4] {
+        self.background_insets
+            .map(|v| {
+                [
+                    v[0] as f32 * scale,
+                    v[1] as f32 * scale,
+                    v[2] as f32 * scale,
+                    v[3] as f32 * scale,
+                ]
+            })
+            .unwrap_or([0.0; 4])
+    }
+}
 
 /// 布局求值器（拉取式：按名字递归解依赖，环=哨兵失败）。
 struct LayoutSolver<'a> {
@@ -375,6 +786,18 @@ fn intersect_px(a: PxRect, b: PxRect) -> Option<PxRect> {
     (x1 > x0 && y1 > y0).then_some([x0, y0, x1, y1])
 }
 
+/// 四边内缩（E-0223③ 装配侧 insets：`insets=[左,上,右,下]` 像素，序＝
+/// `BackdropFace::background_insets` 选型注记）。可能产出退化矩形，调用方
+/// 经 [`intersect_px`] 有效性检验。
+fn inset_px(rect: PxRect, insets: [f32; 4]) -> PxRect {
+    [
+        rect[0] + insets[0],
+        rect[1] + insets[1],
+        rect[2] - insets[2],
+        rect[3] - insets[3],
+    ]
+}
+
 /// 槽9 序帧树遍历（E-0216 ①）。
 ///
 /// - `root`＝遍历根帧（渲染根，`FUN_6f09be30` → 渲染根槽9 的对象侧）；
@@ -385,8 +808,9 @@ fn intersect_px(a: PxRect, b: PxRect) -> Option<PxRect> {
 ///   [`backdrop_background`]）。
 ///
 /// 槽9 序转录：守卫 → 槽46 边界 → 槽47 内衬（矩形相交）→ 翻转门 →
-/// 绘制三元组（槽11 背景子件 quad；槽12 空体；槽13 边框族不发射＝未决①）→
-/// 子链递归 → 裁剪还原（局部变量自然还原）。
+/// 绘制三元组（槽11 背景子件 quad＝E-0223②③ 调制/Insets/Tile 面；槽12
+/// 空体；槽13 边框族＝E-0223④ 九宫发射）→ 子链递归 → 裁剪还原（局部
+/// 变量自然还原）。
 pub fn walk_screen(
     arena: &FrameArena,
     tree: &FrameTree,
@@ -419,6 +843,19 @@ struct FrameWalker<'a, 'b, F> {
 }
 
 impl<F: Fn(&Node) -> Option<String>> FrameWalker<'_, '_, F> {
+    /// 纹理去重入表（路径+生产端 flags 同下标；首见写入，flags 后见不覆
+    /// ——同一贴图异 flags 共用属未证面，登记沿留）。
+    fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
+        match self.out.textures.iter().position(|p| p == path) {
+            Some(i) => i as u32,
+            None => {
+                self.out.textures.push(path.to_owned());
+                self.out.texture_flags.push(flags);
+                (self.out.textures.len() - 1) as u32
+            }
+        }
+    }
+
     fn frame(&mut self, id: FrameId, clip: PxRect) {
         // 借用值先拷出（flags/alpha 为 Copy；Node 引用经 'b 独立存活）。
         let arena = self.solver.arena;
@@ -439,40 +876,84 @@ impl<F: Fn(&Node) -> Option<String>> FrameWalker<'_, '_, F> {
         let flip = (flags & SLOT9_FLIP_U_BIT) != 0 && (flags & SLOT9_FLIP_V_BIT) != 0;
         // 绘制三元组门（flags&3==0；守卫已保证到此处 &3==0，条件照录）。
         if (flags & SLOT9_GUARD_VISIBLE_MASK) == 0 {
-            // 槽11 背景子件（FUN_6f18f030 → CSimpleTexture 族派发；最终 quad
-            // 参数未证＝E-0216 未决① → 全矩形 UV + 翻转门形状级）。
+            // 槽11 背景子件（FUN_6f18f030 → CSimpleTexture 族派发）+槽13/直发
+            // 轨边框九宫（E-0223②③④ 收口；发射序=背景→BR→TR→BL→TL→B→T→
+            // R→L）。
             let node = self.solver.node_of_frame(id);
             if let Some(node) = node {
-                if let Some(path) = (self.texture_of)(node) {
-                    let uv = if flip {
-                        flip_uv_gate([0.0, 0.0, 1.0, 1.0])
-                    } else {
-                        [0.0, 0.0, 1.0, 1.0]
-                    };
-                    let dst = bounds
-                        .map(|r| intersect_px(inset, layout_to_px(&r, &self.host)))
-                        .flatten();
-                    if let Some(dst) = dst {
-                        let index = match self.out.textures.iter().position(|p| p == &path) {
-                            Some(i) => i,
-                            None => {
-                                self.out.textures.push(path);
-                                self.out.textures.len() - 1
+                let face = BackdropFace::of(node);
+                let scale = self.solver.scale;
+                let frame_px = bounds.map(|r| layout_to_px(&r, &self.host));
+                let size_px = face
+                    .background_size
+                    .map(|v| v as f32 * scale)
+                    .filter(|s| s.is_finite() && *s > 0.0);
+                if let Some(frame) = frame_px {
+                    // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全
+                    // 矩形/尺寸，E-0223③ `FUN_6f0a4cd0` fStack_100/fc 面）/
+                    // 全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
+                    if let Some(path) = (self.texture_of)(node) {
+                        let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
+                        if let Some(dst) = dst {
+                            let base_uv = match (face.tile, size_px) {
+                                (true, Some(s)) => [
+                                    0.0,
+                                    0.0,
+                                    (frame[2] - frame[0]) / s,
+                                    (frame[3] - frame[1]) / s,
+                                ],
+                                _ => [0.0, 0.0, 1.0, 1.0],
+                            };
+                            let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
+                            let index = self.texture_index(&path, ui_texture_flags(face.tile));
+                            self.out.quads.push(DrawQuad {
+                                dst,
+                                uv,
+                                texture: index,
+                                color: modulated_white_color(alpha, 1.0, None),
+                                frame_alpha: alpha,
+                                z: None, // 帧树 quad z 未证
+                            });
+                        }
+                    }
+                    // 边框九宫（E-0223④：尺寸缺席=不发射；片元∩裁剪无效即跳）。
+                    if let Some(s) = size_px {
+                        if let Some(edge_file_mode) = face.border_mode() {
+                            for spec in
+                                backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides)
+                            {
+                                if !face.piece_enabled(spec.piece) {
+                                    continue;
+                                }
+                                let path = if edge_file_mode {
+                                    face.edge_file.as_deref()
+                                } else {
+                                    face.split_file_path(spec.piece)
+                                };
+                                let Some(path) = path else {
+                                    continue; // 分文件缺贴图=该片不发射（未决④承载）
+                                };
+                                let Some(dst) = intersect_px(inset, spec.dst) else {
+                                    continue;
+                                };
+                                // 边贴图 repeat 伸缩消费面定谳（E-0223④「边片
+                                // u 向按 repeat 伸缩」）→寻址承载 REPEAT；生产
+                                // 端 c11e0 实参未证（未决④）。
+                                let index = self.texture_index(path, ui_texture_flags(true));
+                                self.out.quads.push(DrawQuad {
+                                    dst,
+                                    uv: spec.uv,
+                                    texture: index,
+                                    color: [1.0; 4], // 直发轨恒 0xFFFFFFFF（E-0223②(b)）
+                                    frame_alpha: alpha,
+                                    z: None,
+                                });
                             }
-                        };
-                        self.out.quads.push(DrawQuad {
-                            dst,
-                            uv,
-                            texture: index as u32,
-                            color: [1.0; 4], // 无调制（未决①）
-                            frame_alpha: alpha,
-                            z: None, // 帧树 quad z 未证（未决①）
-                        });
+                        }
                     }
                 }
             }
-            // 槽12 基体=空体（FUN_6f09bac0 return）；槽13 边框族不发射（未决①，
-            // BackdropEdgeFile 九宫装配未证）。
+            // 槽12 基体=空体（FUN_6f09bac0 return）。
         }
         // 子链遍历（this+0x1c 头 → node+8 兄弟；arena children Vec 序＝头插序）。
         let children = arena.children(id);
@@ -522,12 +1003,17 @@ pub enum FrameRenderError {
 }
 
 /// 帧树多 quad 批管线：顶点（NDC pos + UV + 顶点色，CPU 预换算）逐 quad
-/// 四角 + 六索引；最近邻采样（S1 验证口径同款）；混合关闭（S1 先例：
-/// UI quad 混合语义未取证）。绘制序＝DrawList 序（painter；无深度缓冲）。
+/// 四角 + 六索引；**寻址按纹理生产端 flags 分流**（E-0223⑤：平铺位 0xC→
+/// 双轴 REPEAT、缺省双轴 CLAMP_TO_EDGE——wgpu 承载与原版扩展活路径同形）；
+/// 过滤承载最近邻（S1 验证口径同款，WARP 逐位确定性先例；LINEAR 生产位
+/// 已在 [`crate::render::texture::sampler_semantics`] 语义层承载，管线面
+/// 切换归后续像素锚重制刀）；混合关闭（S1 先例：UI quad 混合语义未取证）。
+/// 绘制序＝DrawList 序（painter；无深度缓冲）。
 pub struct FramePipeline {
     pipeline: wgpu::RenderPipeline,
     bind_group_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
+    sampler_repeat: wgpu::Sampler,
 }
 
 impl FramePipeline {
@@ -617,10 +1103,22 @@ impl FramePipeline {
             mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             ..Default::default()
         });
+        // E-0223⑤ 平铺位 0xC → 双轴 REPEAT（缺省 CLAMP_TO_EDGE 上面同形）。
+        let sampler_repeat = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("war3-s2-frameui-nearest-repeat"),
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_w: wgpu::AddressMode::Repeat,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
         Self {
             pipeline,
             bind_group_layout,
             sampler,
+            sampler_repeat,
         }
     }
 
@@ -685,9 +1183,20 @@ impl FramePipeline {
             }
             queue.write_buffer(&index_buffer, 0, &bytes);
         }
-        // 每纹理 bind group。
+        // 每纹理 bind group（寻址按生产端 flags 分流：平铺位→REPEAT——
+        // E-0223⑤；flags 表缺席（外部手构列表）＝缺省 0x11=CLAMP_TO_EDGE）。
         let mut bind_groups = Vec::with_capacity(textures.len());
-        for tex in textures {
+        for (i, tex) in textures.iter().enumerate() {
+            let flags = list
+                .texture_flags
+                .get(i)
+                .copied()
+                .unwrap_or(UI_TEXTURE_FLAGS_BASE);
+            let sampler = if flags & UI_TEXTURE_FLAGS_TILE_BITS != 0 {
+                &self.sampler_repeat
+            } else {
+                &self.sampler
+            };
             let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
             bind_groups.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-s2-frameui-bg"),
@@ -699,7 +1208,7 @@ impl FramePipeline {
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
-                        resource: wgpu::BindingResource::Sampler(&self.sampler),
+                        resource: wgpu::BindingResource::Sampler(sampler),
                     },
                 ],
             }));

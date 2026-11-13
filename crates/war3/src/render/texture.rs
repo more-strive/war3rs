@@ -241,3 +241,26 @@ pub fn sampler_descriptor(sem: &SamplerSemantics) -> wgpu::SamplerDescriptor<'st
         border_color: None,
     }
 }
+
+// ─────────────────────────
+// UI 纹理 flags 生产端（追加段，2026-11-13 主菜单视觉闭合班·线E-2 消费刀）
+// ─────────────────────────
+
+/// UI 纹理 flags 生产端基值（`FUN_6f0c11e0(name, tile)`，E-0223 事实⑤）：
+/// `flags = 0x11 | (tile ? 0xC : 0)`——`&3=1`→LINEAR（min LUT[1]=0x2601）、
+/// `&0x10`→单层禁 mip、`&4/&8`=平铺位 0xC（置位=双轴 REPEAT，缺省双轴 CLAMP
+/// ——扩展活路径=CLAMP_TO_EDGE 0x812F，与 wgpu `ClampToEdge` 承载同形，E-0223⑤
+/// 定谳/E-0135 未决②闭合）。洋红兜底（FUN_6f1974f0 0xFF00FF00）与缺名 `.blp`
+/// 补名属资产装载面，不在本层实现（登记沿留）。
+pub const UI_TEXTURE_FLAGS_BASE: u8 = 0x11;
+/// 平铺位（双轴 REPEAT）。
+pub const UI_TEXTURE_FLAGS_TILE_BITS: u8 = 0xC;
+
+/// UI 纹理 flags 生产端（E-0223⑤：`0x11 | (tile ? 0xC : 0)`）。
+pub const fn ui_texture_flags(tile: bool) -> u8 {
+    if tile {
+        UI_TEXTURE_FLAGS_BASE | UI_TEXTURE_FLAGS_TILE_BITS
+    } else {
+        UI_TEXTURE_FLAGS_BASE
+    }
+}

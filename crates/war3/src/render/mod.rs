@@ -42,9 +42,11 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use frameui::{
-    backdrop_background, flip_uv_gate, glyph_cache_key, text_markup_quads, walk_screen, DrawList,
-    DrawQuad, FramePipeline, FrameRenderError, GlyphProvider, NoGlyphs, LAYER_BACKDROP_Z,
-    SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    backdrop_background, backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_cache_key,
+    modulated_white_color, split_file_band, text_markup_quads, walk_screen, BackdropFace,
+    BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
+    GlyphProvider, NoGlyphs, BORDER_PIECE_ORDER, LAYER_BACKDROP_Z, SLOT9_FLIP_U_BIT,
+    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
@@ -59,7 +61,8 @@ pub use shell::{
 };
 pub use texture::{
     bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,
-    FilterChoice, SamplerSemantics, UploadError, WrapChoice,
+    ui_texture_flags, FilterChoice, SamplerSemantics, UploadError, WrapChoice,
+    UI_TEXTURE_FLAGS_BASE, UI_TEXTURE_FLAGS_TILE_BITS,
 };
 
 // wgpu 类型经本模块再导出，测试/上层只依赖 war3 门面（feature=render 关闭时整体编译出局）。
