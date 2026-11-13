@@ -3234,6 +3234,11 @@ pub fn native(name: &str) -> Option<&'static NativeEntry> {
         .map(|i| &NATIVE_TABLE[i])
 }
 
+/// 全表迭代（名字序；供全表自洽消费面遍历，如 sig 文法机械校验）。
+pub fn natives() -> impl Iterator<Item = &'static NativeEntry> {
+    NATIVE_TABLE.iter()
+}
+
 impl NativeEntry {
     /// 注册器返回型码映射（sig ')' 后首字母→B8/C3/H7/I4/R5/S6/V0；
     /// 空签名或 ')' 缺失/尾置= None）。
