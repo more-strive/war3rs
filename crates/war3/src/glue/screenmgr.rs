@@ -18,6 +18,10 @@
 //! 首批四屏构建器：Title(0 纯代码屏)/MainMenuFrame(2)/OptionsMenu(3)/
 //! SinglePlayerMenu(4)——MainMenu 槽55 九按钮接线用 E-0166 对表；余 20 屏
 //! 显式 [`BuildError::UnimplementedScreen`]（登记沿留，不静默）。
+//! **扩屏追加段**（2026-11-13 P1 续班线三，文末）：支持面按已产品化 case 语义
+//! 表族扩至 13 屏（E-0123 四屏/E-0125 两屏/E-0126 三屏——[`EXTENDED_BATCH`]）；
+//! SetScreen 过渡接 [`crate::audio::AudioDirector`]（audio.rs 本体零改动）；
+//! 余 11 屏仍显式 UnimplementedScreen。
 //!
 //! **未证处不实现**：EDX 辅助参语义（恒 0 观测，未决②）；运行期 GL 呈现
 //! （归线二）；24 屏全量构建器；`this+0x100` 构建器装载路径细节（E-0059
@@ -26,7 +30,7 @@
 
 use crate::fdf::cframe::{DefNode, FrameArena, FrameId};
 use crate::fdf::slot55::{self, FieldDomain};
-use crate::glue::{builders, controls, vtables};
+use crate::glue::{builders, cases, controls, vtables};
 
 // ─────────────────────────
 // 活档锚常量
@@ -75,7 +79,8 @@ pub mod targets {
     pub const SCREENFRAME_CTOR: u32 = 0x6f0c_9bf0;
 }
 
-/// 构建器首批四屏（主菜单链面；余 20 屏登记沿留）。
+/// 构建器首批四屏（主菜单链面；扩屏段后本常量仅作首批档标记——支持门见
+/// 追加段 [`SUPPORTED_SCREENS`]）。
 pub const FIRST_BATCH: [u8; 4] = [0, 2, 3, 4];
 
 // ─────────────────────────
@@ -181,6 +186,9 @@ pub enum ScreenEvent {
     SuspendSet,
     /// 全局切屏请求写（DAT_6fb69028；MainMenu case0x16=2）。
     GlobalRequestWritten { value: u32 },
+    /// 扩屏段事件（追加段；E-0123/E-0125/E-0126 case 语义屏族——见文末
+    /// 「扩屏追加段」与 [`ExtEvent`]）。
+    Ext(ExtEvent),
 }
 
 /// 构建失败原因。
@@ -211,6 +219,9 @@ pub struct GlueMgr {
     pub suspend: bool,
     /// 全局切屏请求（DAT_6fb69028）。
     pub global_request: Option<u32>,
+    /// 离场旗标字（`_DAT_6fb662e8` 位面镜像；扩屏段新增——轻退场 `|=1`/
+    /// 全清 `|=0xffff`，位0 置位时 [`GlueMgr::suspend`] 同步置 true）。
+    pub leave_flag: u32,
     pub screens: [Option<ScreenObject>; 24],
     pub arena: FrameArena,
     pub log: Vec<ScreenEvent>,
@@ -248,7 +259,9 @@ impl GlueMgr {
         let Some(info) = builders::builder(index as usize) else {
             return Err(BuildError::UnimplementedScreen(index));
         };
-        if !FIRST_BATCH.contains(&index) {
+        // 支持门（扩屏段收缩：首批四屏 + E-0123/E-0125/E-0126 case 语义屏族，
+        // 见文末追加段 [`SUPPORTED_SCREENS`]；其余屏仍显式拒绝不静默）。
+        if !SUPPORTED_SCREENS.contains(&index) {
             return Err(BuildError::UnimplementedScreen(index));
         }
         if self.builder_slot.is_none() {
@@ -472,6 +485,389 @@ impl GlueMgr {
     }
 }
 
+// ─────────────────────────
+// 扩屏追加段（2026-11-13 P1 前端实装班续班·线三：屏幕扩展+音频接线刀；
+// 纯消费零新取证，audio.rs 本体零改动）
+// ─────────────────────────
+//
+// 证据（全部既有档，逐面消费）：
+// - E-0123（Skirmish/Campaign/CustomCampaign/LMCreate 四屏 51 case 全表 +
+//   游戏模式全局 DAT_6fb69028 三写点三值 + 离场旗标分档 LEAVE_FLAG_CASES
+//   8 项 + 退场路/透传/孪生对锚）——[`crate::glue::cases`] 产品化表原样消费；
+// - E-0125（LMJoin/GameChatroom 两屏 33 case；两屏均不写模式全局——负断言
+//   在表，路由面自然不产生写事件）；
+// - E-0126（ViewReplay/LoadSaved/ScoreScreen 三屏 36 事件 + 模式全局第四写点
+//   族 {VR case6=4, LS case5=4, SS 退场族 0x11 哨兵} + Cancel 直切族参数 4 +
+//   SS 退场族内序「音频停 FUN_6f76ecd0 → … → SetScreen → 写 0x11」）；
+// - E-0008（SetScreen 状态机 + 24 屏枚举 + 描述符/音频槽表锚）；
+// - E-0029/E-0129（屏→音频描述符表 + AudioDirector enter_screen/leave_screen
+//   编排面 + SetScreen 体已证音频消费锚：SESSION_STORE/SCREEN_MUSIC_LOOKUP/
+//   LOOP_FRAME/SESSION_INIT callers 命中 SetScreen 0x6f2e6520——事实④⑥⑩）；
+// - E-0063（SetScreen 20 调用点：退场路 SetScreen 目标=字段驱动形态，
+//   静态不定值——[`setscreen::CALLERS`] 分发体同址行承载字段偏移）；
+// - E-0166（槽55 字段域只在 MM/SP/SS 三屏在表——SS 经既有
+//   [`slot55::bind_table_for(12)`] 走既有装载面；余扩屏该域留缺省=
+//   名绑定承载，证据缺口注记见 [`EXTENDED_BATCH`]）。
+//
+// **建模纪律（未证处不实现）**：
+// - case 路由只消费 [`cases`] 既有查询表——handler=0/形状级/未定名项按表
+//   如实承载（[`ExtEvent::CaseRouted`] 携 handler_va/confidence/source/summary
+//   原样），不展开未证行为；
+// - 退场路 SetScreen（handler==[`cases::FN_SETSCREEN`]）目标=字段驱动
+//   （E-0063 变量点形态），静态无定值不猜——只登 [`ExtEvent::ExitSwitchArmed`]
+//   + setscreen::CALLERS 字段偏移；
+// - 槽21 取消族/落穿块/偏好写/弹窗/装备链等体语义不在本刀（case 表形状级
+//   事件承载；运行期归对应刀面）；
+// - **音频接线时序假设注记**：E-0008 状态机体（0x6f2e6520-0x6f2e6755）内
+//   旧屏卸载/新屏入场与音频步的完整逐句序未取证。已证锚=①SS 退场族内序
+//   「音频停先于 SetScreen」（E-0126 事实①③ FN_SS_EXIT_FAMILY）；②SetScreen
+//   体 callers 命中屏乐查找/循环帧/会话存/懒单例四锚（E-0129 事实④⑥⑩）。
+//   本接线按「旧屏离场停（leave_screen）→ 卸载 → 当前屏写 → 新屏入场编排
+//   （enter_screen：会话交接→屏乐→循环帧＝E-0129 事实④⑤⑥ 转录序）」建模，
+//   未逐句处如实留假设标记，不冒充已证序。
+
+/// 扩屏段新增支持屏（E-0123/E-0125/E-0126 已产品化 case 语义屏族；枚举=
+/// E-0008 描述符表物理序，逐屏依据见行注）。
+pub const EXTENDED_BATCH: [u8; 9] = [
+    5,  // Skirmish（E-0123 四屏 51 case；cases::SKIRMISH_CASES 15）
+    6,  // CustomCampaignMenu（E-0123；cases::CUSTOM_CAMPAIGN_CASES 10）
+    7,  // CampaignMenu（E-0123；cases::CAMPAIGN_CASES 11）
+    8,  // LocalMultiplayerJoin（E-0125；cases::LM_JOIN_CASES 14）
+    9,  // LocalMultiplayerCreate（E-0123；cases::LM_CREATE_CASES 15）
+    11, // GameChatroom（E-0125；cases::GAME_CHATROOM_CASES 19）
+    12, // ScoreScreenFrame（E-0126；cases::SCORE_SCREEN_CASES 15 + E-0166 ③ 槽55 表在案）
+    13, // ViewReplayScreen（E-0126；cases::VIEW_REPLAY_CASES 10）
+    14, // LoadSavedGameScreen（E-0126；cases::LOAD_SAVED_CASES 10）
+];
+
+/// 全支持屏（首批 [`FIRST_BATCH`] ∪ 扩屏段 [`EXTENDED_BATCH`]；构建门用）。
+///
+/// 未扩屏（仍显式 `UnimplementedScreen`）：10 LocalMultiplayerLoad /
+/// 15 BattleNetMainFrame / 16 BattleNetChatroom / 17..23 对话框与子屏族——
+/// 无已产品化 case 语义表（扩屏纪律：不猜未证行为）。扩屏 9 屏中 SS（12）
+/// 为 E-0166 槽55 三元组表在案屏，字段域走既有 [`slot55::bind_table_for`]；
+/// **其余 8 屏槽55 字段域未对表**（E-0166 摘要「余 20 屏未对表=沿留不转录」）
+/// ——构建时该域留缺省、名绑定承载，证据缺口如实注记不补造。
+pub const SUPPORTED_SCREENS: [u8; 13] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14];
+
+/// 扩屏段运行期事件（消费 [`cases`]/[`setscreen`]/[`crate::audio`] 既有面；
+/// E-0008 状态机事件族的扩屏延伸）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExtEvent {
+    /// case 路由命中（形状级如实承载：handler_va/confidence/source/summary
+    /// = [`cases::CaseEntry`] 四字段原样——0=inline 块、Partial=形状级）。
+    CaseRouted {
+        screen: u8,
+        code: u32,
+        handler_va: u32,
+        confidence: cases::Confidence,
+        source: cases::CaseSource,
+        summary: &'static str,
+    },
+    /// 游戏模式全局写（DAT_6fb69028；E-0123 [`cases::GAME_MODE_WRITE_POINTS`]
+    /// /E-0126 [`cases::GAME_MODE_WRITE_POINTS_E0126`] 结构表命中行）。
+    GameModeWrite { screen: u8, code: u32, value: u32 },
+    /// 离场旗标（`_DAT_6fb662e8`；E-0123 [`cases::LEAVE_FLAG_CASES`] 命中行；
+    /// case 行内另携的 `|=1` 形状留 [`ExtEvent::CaseRouted`] summary 原样）。
+    LeaveFlagSet {
+        screen: u8,
+        code: u32,
+        kind: cases::LeaveKind,
+    },
+    /// 退场路 SetScreen 形（handler==[`cases::FN_SETSCREEN`]；目标=字段驱动
+    /// E-0063 变量点，静态不定值不切屏——`arg_field`=
+    /// [`setscreen::CALLERS`] 分发体同址行的 ECX 字段偏移，None=该屏分发体
+    /// 无同址调用点行〔如 CustomCampaign case9，表如实〕）。
+    ExitSwitchArmed {
+        screen: u8,
+        code: u32,
+        arg_field: Option<u32>,
+    },
+    /// Cancel 直切族（VR case1/LS case1——[`cases::CANCEL_SWITCH_TARGET_SCREEN`]
+    /// 参数 4 已证目标；实际切换走既有 `switch_to`）。
+    DirectSwitch { screen: u8, target: u8 },
+    /// SS 退场哨兵写（case0xd guard `!=0x11` 通过后：全局写 0x11；音频停
+    /// 先行序按 [`cases::FN_SS_EXIT_FAMILY`] 已证内序注记——接线见
+    /// [`GlueMgr::set_screen_with_audio`]）。
+    ExitSentinelWritten { screen: u8, value: u32 },
+    /// SS 退场 guard 阻断（全局已是 [`cases::GAME_MODE_SENTINEL_IDLE`]）。
+    ExitSentinelGuardBlocked { screen: u8 },
+    /// 过渡音频离屏停（[`crate::audio::AudioDirector::leave_screen`] 已执行；
+    /// 旧屏卸载步）。
+    AudioLeft { screen: u8 },
+    /// 过渡音频入屏编排（[`crate::audio::AudioDirector::enter_screen`] 结果；
+    /// 当前屏写后的入场步）。
+    AudioEntered {
+        screen: u8,
+        outcome: crate::audio::ScreenMusicOutcome,
+    },
+    /// 入场屏无音频槽（描述符音频 -1 形，E-0008/E-0029；编排跳过）。
+    AudioAbsent { screen: u8 },
+}
+
+/// case 路由失败。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RouteError {
+    /// 屏不在 [`SUPPORTED_SCREENS`]（路由面与构建门同一支持域）。
+    ScreenUnsupported(u8),
+    /// case 表无此 case 号（表如实——各屏 case 集为摘要在案全集）。
+    UnknownCase { screen: u8, code: u32 },
+}
+
+/// 扩屏 case 路由查表（纯消费 [`cases`] 既有查询函数，不复制语义）。
+pub fn case_for_screen(screen: u8, code: u32) -> Option<cases::CaseEntry> {
+    match screen {
+        5 => cases::skirmish_case(code),
+        6 => cases::custom_campaign_case(code),
+        7 => cases::campaign_case(code),
+        8 => cases::lm_join_case(code),
+        9 => cases::lm_create_case(code),
+        11 => cases::game_chatroom_case(code),
+        12 => cases::score_screen_case(code),
+        13 => cases::view_replay_case(code),
+        14 => cases::load_saved_case(code),
+        _ => None,
+    }
+}
+
+/// 写点表昵称 → 屏枚举（昵称=各表行首屏名字段；枚举按 E-0008 描述符表
+/// 物理序：Campaign=CampaignMenu 7 / CustomCampaign=CustomCampaignMenu 6 /
+/// LMCreate=LocalMultiplayerCreate 9 / ScoreScreenExit=ScoreScreenFrame 12
+/// ——纯查表侧映射，非新语义）。
+fn nickname_screen(name: &str) -> Option<u8> {
+    match name {
+        "MainMenu" => Some(2),
+        "Skirmish" => Some(5),
+        "CustomCampaign" => Some(6),
+        "Campaign" => Some(7),
+        "LMCreate" => Some(9),
+        "ViewReplay" => Some(13),
+        "LoadSaved" => Some(14),
+        "ScoreScreenExit" => Some(12),
+        _ => None,
+    }
+}
+
+/// 游戏模式全局写值查表（消费两写点表，E-0123+E-0126）。
+fn game_mode_write_for(screen: u8, code: u32) -> Option<u32> {
+    cases::GAME_MODE_WRITE_POINTS
+        .iter()
+        .chain(cases::GAME_MODE_WRITE_POINTS_E0126.iter())
+        .find(|(name, c, _)| nickname_screen(name) == Some(screen) && *c == code)
+        .map(|(_, _, v)| *v)
+}
+
+/// 离场旗标分档查表（消费 [`cases::LEAVE_FLAG_CASES`] 8 项）。
+fn leave_flag_for(screen: u8, code: u32) -> Option<cases::LeaveKind> {
+    cases::LEAVE_FLAG_CASES
+        .iter()
+        .find(|(name, c, _)| nickname_screen(name) == Some(screen) && *c == code)
+        .map(|(_, _, kind)| *kind)
+}
+
+/// 退场路 SetScreen 的 ECX 字段偏移（消费 [`setscreen::CALLERS`]：分发体
+/// 同址变量点行的 ObjectField 偏移——E-0063 形态面）。
+fn exit_switch_arg_field(screen: u8) -> Option<u32> {
+    let dispatch = match screen {
+        5 => cases::DISPATCH_SKIRMISH,
+        8 => cases::DISPATCH_LM_JOIN,
+        9 => cases::DISPATCH_LM_CREATE,
+        13 => cases::DISPATCH_VIEW_REPLAY,
+        14 => cases::DISPATCH_LOAD_SAVED,
+        _ => return None,
+    };
+    crate::glue::setscreen::CALLERS
+        .iter()
+        .find(|c| c.host_va == dispatch)
+        .and_then(|c| match c.arg {
+            crate::glue::setscreen::ArgSource::ObjectField { offset, .. } => Some(offset),
+            _ => None,
+        })
+}
+
+/// SS 退场/再战路 case 号（cases::SCORE_SCREEN_CASES 0xd 行；哨兵特形）。
+const SS_EXIT_CASE: u32 = 0x0d;
+/// VR/LS Cancel 直切 case 号（两屏 case1；参数 4 已证目标）。
+const VR_LS_CANCEL_CASE: u32 = 0x01;
+
+/// 退场路 SetScreen 消费 case——inline 形行（`handler_va==0` 的退场路行，
+/// 但 E-0126 事实③明断言其为 FUN_6f2e6520 消费点：「SetScreen 消费点四处：
+/// Title 槽3 事件1/VR case10/LS case9/FUN_6f2e2790」；与 setscreen::CALLERS
+/// 两屏分发体同址调用点〔0x6f2d_3185/0x6f2d_1e25，esi+0x174〕互证）。武装
+/// 判据与 handler==[`cases::FN_SETSCREEN`] 行并集。
+pub const INLINE_EXIT_SWITCH_CASES: [(u8, u32); 2] = [(13, 0x0a), (14, 0x09)];
+
+impl GlueMgr {
+    /// 扩屏段 case 路由（消费 [`cases`] 既有表；形状级如实建模不展开未证
+    /// 行为）。路由序按各 case 行已证内序：哨兵特形 → Cancel 直切 →
+    /// 离场旗标 → 模式全局写 → 退场路武装。
+    pub fn route_case(&mut self, screen: u8, code: u32) -> Result<(), RouteError> {
+        if !SUPPORTED_SCREENS.contains(&screen) {
+            return Err(RouteError::ScreenUnsupported(screen));
+        }
+        let entry =
+            case_for_screen(screen, code).ok_or(RouteError::UnknownCase { screen, code })?;
+        self.log.push(ScreenEvent::Ext(ExtEvent::CaseRouted {
+            screen,
+            code,
+            handler_va: entry.handler_va,
+            confidence: entry.confidence,
+            source: entry.source,
+            summary: entry.summary,
+        }));
+        // SS 退场/再战路特形（E-0126 事实①②③：DAT_6fbe4238 门两路收敛退场族
+        // FUN_6f2e2790——门体形状级在 handler 锚；全局哨兵面已证：guard
+        // `!=0x11` → … → SetScreen → 写 0x11。哨兵写不切屏——退场族 SetScreen
+        // 目标=全局读回形状级〔setscreen::CALLERS 0x6f2e27f9 GlobalMemory 形〕，
+        // 静态不定值不猜）。
+        if screen == 12 && code == SS_EXIT_CASE {
+            if self.global_request == Some(cases::GAME_MODE_SENTINEL_IDLE) {
+                self.log
+                    .push(ScreenEvent::Ext(ExtEvent::ExitSentinelGuardBlocked {
+                        screen,
+                    }));
+                return Ok(());
+            }
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::ExitSentinelWritten {
+                    screen,
+                    value: cases::GAME_MODE_SENTINEL_IDLE,
+                }));
+            self.global_request = Some(cases::GAME_MODE_SENTINEL_IDLE);
+            return Ok(());
+        }
+        // Cancel 直切族（VR/LS case1：FUN_6f2e4650(4)/FUN_6f2e4290(4)——参数 4
+        // =E-0064 槽21 N 表同值目标 SinglePlayerMenu，已证；切屏走既有
+        // switch_to——目标屏未构建时显式 UnimplementedScreen，与 SetScreen
+        // 模型两步承载一致）。
+        if (screen == 13 || screen == 14) && code == VR_LS_CANCEL_CASE {
+            let target = cases::CANCEL_SWITCH_TARGET_SCREEN as u8;
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::DirectSwitch { screen, target }));
+            return self.switch_to(target).map_err(RouteError::from);
+        }
+        // 离场旗标（结构表命中行；位面写入 [`GlueMgr::leave_flag`]，位0 同步
+        // suspend——既有 SUSPEND 布尔面不动）。
+        if let Some(kind) = leave_flag_for(screen, code) {
+            self.leave_flag |= match kind {
+                cases::LeaveKind::Light => 1,
+                cases::LeaveKind::FullClear => 0xffff,
+            };
+            if self.leave_flag & 1 != 0 {
+                self.suspend = true;
+            }
+            self.log.push(ScreenEvent::Ext(ExtEvent::LeaveFlagSet {
+                screen,
+                code,
+                kind,
+            }));
+        }
+        // 游戏模式全局写（两写点表命中行；写全局=既有 global_request 同工位
+        // DAT_6fb69028）。
+        if let Some(value) = game_mode_write_for(screen, code) {
+            self.log.push(ScreenEvent::Ext(ExtEvent::GameModeWrite {
+                screen,
+                code,
+                value,
+            }));
+            self.global_request = Some(value);
+        }
+        // 退场路武装（|=1+SetScreen 已证形；目标=字段驱动 E-0063 变量点，
+        // 静态不定值——只登记不切屏）。两判据：handler==FN_SETSCREEN 行；
+        // inline 形消费行（E-0126 事实③——[`INLINE_EXIT_SWITCH_CASES`]）。
+        if entry.handler_va == cases::FN_SETSCREEN
+            || INLINE_EXIT_SWITCH_CASES.contains(&(screen, code))
+        {
+            self.log.push(ScreenEvent::Ext(ExtEvent::ExitSwitchArmed {
+                screen,
+                code,
+                arg_field: exit_switch_arg_field(screen),
+            }));
+        }
+        Ok(())
+    }
+
+    /// SetScreen 过渡音频接线（消费 [`crate::audio::AudioDirector`] 已产品化
+    /// pub 面；audio.rs 本体零改动）。
+    ///
+    /// 时序（已证锚+假设注记，见模块追加段头）：
+    /// 1. **离屏停**（旧屏在场且异屏切换）：[`crate::audio::AudioDirector::
+    ///    leave_screen`]（按类停→循环帧柄停→音乐全停→会话旗清）——SS 退场族
+    ///    已证序「音频停 FUN_6f76ecd0 先于 SetScreen」（E-0126 事实①③）；
+    /// 2. **切屏**：既有 [`GlueMgr::set_screen`]（E-0008 状态机：旧屏卸载
+    ///    slot54 → 当前屏写）；
+    /// 3. **入屏编排**：E-0029 描述符表查目标屏音频槽（24 描述符→17 音频槽
+    ///    索引，[`crate::glue::Screens::audio_for`]）→ [`crate::audio::
+    ///    AudioDirector::enter_screen`]（会话交接→屏乐→循环帧＝E-0129 事实
+    ///    ④⑤⑥ 转录序；SetScreen 体已证音频锚四件见段头）。音频 -1 槽屏
+    ///    → 无编排（[`ExtEvent::AudioAbsent`]）；`version/pick/rand` 原样
+    ///    透传（DAT_6fb592f0 运行期值未证，调用方承载）。
+    ///
+    /// 同屏重入（leaving==target）：原版 SetScreen 同屏不卸载（E-0008 同址
+    /// 判定沿），音频两侧均跳过；目标未构建 → 先显式错，音频面零副作用。
+    pub fn set_screen_with_audio<B: crate::audio::AudioBackend, R: crate::audio::NameResolver>(
+        &mut self,
+        target: u8,
+        aux: u32,
+        director: &mut crate::audio::AudioDirector<B, R>,
+        screens: &crate::glue::Screens,
+        version: u32,
+        pick: i32,
+        rand: u32,
+    ) -> Result<Option<crate::audio::ScreenMusicOutcome>, BuildError> {
+        // 目标在场前置门（两步模型：构建→切换；失败零音频副作用）。
+        if self.screen(target).is_none() {
+            return Err(BuildError::UnimplementedScreen(target));
+        }
+        let leaving = self.current;
+        let transition = leaving != Some(target);
+        if transition {
+            if let Some(old) = leaving {
+                director.leave_screen();
+                self.log
+                    .push(ScreenEvent::Ext(ExtEvent::AudioLeft { screen: old }));
+            }
+        }
+        self.set_screen(target, aux)?;
+        let mut outcome = None;
+        if transition {
+            match screens.audio_for(target as usize) {
+                Some(slot) => {
+                    outcome = Some(director.enter_screen(
+                        slot.music,
+                        slot.loop_frame,
+                        version,
+                        pick,
+                        rand,
+                    ));
+                    self.log.push(ScreenEvent::Ext(ExtEvent::AudioEntered {
+                        screen: target,
+                        outcome: outcome.expect("Some 已置"),
+                    }));
+                }
+                None => {
+                    self.log
+                        .push(ScreenEvent::Ext(ExtEvent::AudioAbsent { screen: target }));
+                }
+            }
+        }
+        Ok(outcome)
+    }
+}
+
+impl From<BuildError> for RouteError {
+    fn from(e: BuildError) -> Self {
+        match e {
+            BuildError::UnimplementedScreen(i) => RouteError::ScreenUnsupported(i),
+            // 直切路 switch_to 只出 UnimplementedScreen（目标在场门先行）——
+            // 其余变体不可达，显式登记不静默。
+            other => {
+                unreachable!("DirectSwitch 只经 switch_to（UnimplementedScreen 域）：{other:?}")
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -626,10 +1022,11 @@ mod tests {
         assert_eq!(s.class, "CTitle");
         assert_eq!(s.field_domain.bound_count(), 0);
         assert!(s.controls.is_empty());
-        // 非首批屏显式拒绝（登记沿留）。
+        // 非扩屏段屏显式拒绝（登记沿留；扩屏段后 5=Skirmish 已支持——
+        // 本断言改 10=LocalMultiplayerLoad〔无已产品化 case 表，扩屏段外〕）。
         assert_eq!(
-            m.build_screen(5, None),
-            Err(BuildError::UnimplementedScreen(5))
+            m.build_screen(10, None),
+            Err(BuildError::UnimplementedScreen(10))
         );
     }
 

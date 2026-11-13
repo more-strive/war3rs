@@ -1,0 +1,944 @@
+//! 屏幕扩展+音频接线刀（P1 前端实装班续班·线三）证据检查：screenmgr 扩屏段
+//! + SetScreen 过渡音频接线（纯消费，零新 E-ID 起）。
+//!
+//! 消费 E-ID：E-0008（SetScreen 状态机+24 屏枚举+描述符/音频槽表锚）、
+//! E-0029/E-0129（屏→音频描述符表+AudioDirector enter_screen/leave_screen
+//! 编排面+SetScreen 体已证音频锚四件）、E-0063（SetScreen 20 调用点/退场路
+//! 字段驱动形态）、E-0123（Skirmish/Campaign/CustomCampaign/LMCreate 四屏 51
+//! case+模式全局三写点+离场旗标分档）、E-0125（LMJoin/GameChatroom 33 case
+//! +两屏不写模式全局负断言）、E-0126（ViewReplay/LoadSaved/ScoreScreen 36
+//! 事件+模式全局第四写点族+SS 0x11 哨兵+Cancel 直切族参数 4）、E-0064（RTTI
+//! 类名/槽30 入场 id/按钮锚）、E-0166（SS 槽55 三元组表+生效档差异）、
+//! E-0102/E-0108（注册对/控件族派生表）。真档语料
+//! `testdata/WarcraftIIIFrozenThrone`，动前核哈希；语料缺失 skip-with-reason。
+
+mod common;
+
+use common::sha256;
+use std::path::Path;
+use war3::audio::{
+    master, AudioDirector, BackendCall, LoopFrameState, NameResolver, RecordingBackend,
+    ScreenMusicOutcome,
+};
+use war3::fdf::cframe::{def_node_from_tree, DefNode};
+use war3::fdf::dfa::Dfa;
+use war3::fdf::tree::{Definitions, TreeCompiler};
+use war3::fdf::value::ValueFaces;
+use war3::glue::cases;
+use war3::glue::events::{self, SubsetCheck};
+use war3::glue::screenmgr::{self, BuildError, ExtEvent, GlueMgr, RouteError};
+use war3::glue::Screens;
+use war3::mpq::{crypt::CryptTable, Archive};
+use war3::pe::PeImage;
+
+const INSTALL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+/// Game.dll 活档（哈希门）；缺失 → None（skip-with-reason 合法，任务书口径）。
+fn game_dll() -> Option<Vec<u8>> {
+    let p = Path::new(INSTALL).join("Game.dll");
+    if !p.exists() {
+        eprintln!("skip-with-reason: 真档缺失 {p:?}（语料未就位）");
+        return None;
+    }
+    let data = std::fs::read(&p).expect("Game.dll 读取失败");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
+    Some(data)
+}
+
+/// E-0029 描述符表（真档 Game.dll；'static 泄漏承载，循 audio_backend 先例）。
+fn screens() -> Screens<'static> {
+    let Some(data) = game_dll() else {
+        panic!("Game.dll 在场性已由调用方保证")
+    };
+    let leaked: &'static [u8] = Box::leak(data.into_boxed_slice());
+    let pe = Box::leak(Box::new(PeImage::parse(leaked).expect("PE 解析")));
+    Screens::parse(pe).expect("描述符表解析")
+}
+
+/// 真档注册表绑定（War3Patch.mpq war3skins 安装后只读流；循 audio_backend 先例）。
+fn patch_resolver() -> impl Fn(&str) -> Option<String> {
+    let mut archive =
+        Archive::open(&Path::new(INSTALL).join("War3Patch.mpq")).expect("War3Patch.mpq 开档");
+    let crypt = CryptTable::new();
+    let skins = archive
+        .read_file(&crypt, b"UI\\war3skins.txt")
+        .expect("patch war3skins.txt 抽取");
+    let mut flow = war3::assetflow::AssetFlow::open(&[Path::new(INSTALL).join("War3Patch.mpq")])
+        .expect("开源");
+    flow.install_skins_content(&skins);
+    move |name: &str| flow.resolve_hit(name).ok()
+}
+
+fn recording_director<R: NameResolver>(resolver: R) -> AudioDirector<RecordingBackend, R> {
+    AudioDirector {
+        backend: RecordingBackend::new(),
+        resolver,
+        master_flags: master::SCREEN_MUSIC,
+        master_alt_gate: true,
+        listener: [0.0; 3],
+        cutoff_cap: 0.0,
+        loop_frame: LoopFrameState {
+            flag: true,
+            handle: 0,
+        },
+        ui_volume: None,
+        music_load_failed: false,
+        session_present: false,
+    }
+}
+
+/// 真档 FDF 语料（基档 war3.mpq：FrameDef.toc 63 项+三模板档；p1_menu_chain
+/// 先例。生效档勘正见 E-0166 ⑥——本文件断言面按基档在案名如实区分）。
+fn corpus() -> Option<(TreeCompiler, Dfa, ValueFaces, Definitions)> {
+    let game = game_dll()?;
+    let mpq_path = Path::new(INSTALL).join("war3.mpq");
+    if !mpq_path.exists() {
+        eprintln!("skip-with-reason: war3.mpq 缺失（语料未就位）");
+        return None;
+    }
+    let pe = PeImage::parse(&game).expect("Game.dll PE 解析");
+    let dfa = Dfa::from_pe(&pe).expect("DFA");
+    let faces = ValueFaces::from_pe(&pe).expect("ValueFaces");
+    let crypt = CryptTable::new();
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let toc = archive
+        .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+        .expect("FrameDef.toc");
+    let mut paths: Vec<String> = std::str::from_utf8(&toc)
+        .expect("TOC UTF-8")
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(paths.len(), 63, "E-0010 TOC identity");
+    paths.extend(
+        [
+            "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+            "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+            "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+        ]
+        .map(str::to_owned),
+    );
+    let defs = Definitions::from_archive(&mut archive, &crypt, &paths).expect("语料装载");
+    assert_eq!(defs.sources().len(), 66);
+    let compiler = defs.compiler().expect("编译器");
+    Some((compiler, dfa, faces, defs))
+}
+
+/// 合成定义树（帧名+类型对；类型按 E-0108 派生表路由域）。
+fn defs(frames: &[(&str, &str)]) -> DefNode {
+    DefNode {
+        fdf_kind: None, // 屏根由工厂建；子树挂屏根
+        name: None,
+        children: frames
+            .iter()
+            .map(|(n, k)| DefNode {
+                fdf_kind: Some((*k).to_string()),
+                name: Some((*n).to_string()),
+                children: vec![],
+            })
+            .collect(),
+    }
+}
+
+const BTN: &str = "GLUETEXTBUTTON";
+
+/// 首批屏合成树（E-0166 ①/② 名集；与 screenmgr.rs 内文件测试同形）。
+fn first_batch_defs(index: u8) -> DefNode {
+    match index {
+        2 => defs(&[
+            ("WarCraftIIILogo", "SPRITE"),
+            ("RealmSelect", "FRAME"),
+            ("ControlLayer", "FRAME"),
+            ("SinglePlayerButton", BTN),
+            ("BattleNetButton", BTN),
+            ("LocalAreaNetworkButton", BTN),
+            ("OptionsButton", BTN),
+            ("CreditsButton", BTN),
+            ("ExitButton", BTN),
+            ("RealmSelectOKButton", BTN),
+            ("RealmSelectCancelButton", BTN),
+            ("RealmButton", "GLUEBUTTON"),
+            ("RealmListContainer", "FRAME"),
+        ]),
+        4 => defs(&[
+            ("CancelButton", BTN),
+            ("CampaignButton", BTN),
+            ("LoadSavedButton", BTN),
+            ("ViewReplayButton", BTN),
+            ("SkirmishButton", BTN),
+            ("CustomCampaignButton", BTN),
+            ("AddProfileButton", BTN),
+            ("DeleteProfileButton", BTN),
+            ("SelectProfileButton", BTN),
+        ]),
+        _ => panic!("首批屏 {index} 未备树"),
+    }
+}
+
+/// 各扩屏合成树（帧名=各屏 case 表 Fdf 注册行名；SS 行=E-0166 ③ 实名域抽子）。
+fn ext_defs(index: u8) -> DefNode {
+    match index {
+        5 => defs(&[
+            ("AdvancedOptionsButton", BTN),
+            ("MapInfoButton", BTN),
+            ("PlayGameButton", BTN),
+            ("CancelButton", BTN),
+        ]),
+        6 => defs(&[("OKButton", BTN), ("CancelButton", BTN)]),
+        7 => defs(&[("BackButton", BTN)]),
+        8 => defs(&[
+            ("CreateButton", BTN),
+            ("LoadButton", BTN),
+            ("JoinButton", BTN),
+            ("CancelButton", BTN),
+        ]),
+        9 => defs(&[
+            ("PlayButton", BTN),
+            ("CancelButton", BTN),
+            ("AdvancedOptionsButton", BTN),
+            ("MapInfoButton", BTN),
+        ]),
+        11 => defs(&[("StartGameButton", BTN), ("CancelButton", BTN)]),
+        12 => defs(&[
+            ("ScoreScreenOkButton", BTN),
+            ("ScoreScreenElapsedTimeValue", "TEXT"),
+        ]),
+        13 => defs(&[("OKButton", BTN), ("CancelButton", BTN)]),
+        14 => defs(&[("OKButton", BTN), ("CancelButton", BTN)]),
+        _ => panic!("非扩屏段屏 {index}"),
+    }
+}
+
+/// 就绪+九屏全构建的管理器（合成树）。
+fn ready_mgr_with_ext_screens() -> GlueMgr {
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    for i in screenmgr::EXTENDED_BATCH {
+        m.build_screen(i, Some(&ext_defs(i)))
+            .unwrap_or_else(|e| panic!("屏 {i} 构建：{e:?}"));
+    }
+    m
+}
+
+/// 提取扩屏段事件。
+fn ext_events(m: &GlueMgr) -> Vec<&ExtEvent> {
+    m.log
+        .iter()
+        .filter_map(|e| match e {
+            war3::glue::screenmgr::ScreenEvent::Ext(x) => Some(x),
+            _ => None,
+        })
+        .collect()
+}
+
+// ─────────────────────────
+// ① 扩屏构建门与工厂链（E-0008 枚举 × E-0064 RTTI × 既有工厂链）
+// ─────────────────────────
+
+#[test]
+fn ext_gate_and_factory_chain() {
+    let mut m = GlueMgr::new();
+    // 门未开 → NotReady（扩屏段同守既有就绪门）。
+    assert_eq!(
+        m.build_screen(5, Some(&ext_defs(5))),
+        Err(BuildError::NotReady)
+    );
+    m.set_ready();
+    // 九屏逐屏构建（既有工厂链：惰性解析→构建器→FDF 装载→槽55/名绑定）。
+    let expect_class: [(u8, &str); 9] = [
+        (5, "CSkirmish"),
+        (6, "CCustomCampaignMenu"),
+        (7, "CCampaignMenu"),
+        (8, "CLocalMultiplayerJoin"),
+        (9, "CLocalMultiplayerCreate"),
+        (11, "CGameChatroom"),
+        (12, "CScoreScreen"),
+        (13, "CViewReplayScreen"),
+        (14, "CLoadSavedGameScreen"),
+    ];
+    for (i, class) in expect_class {
+        m.build_screen(i, Some(&ext_defs(i)))
+            .unwrap_or_else(|e| panic!("屏 {i} 构建：{e:?}"));
+        let s = m.screen(i).expect("屏对象在册");
+        assert_eq!(s.class, class, "屏 {i} RTTI 类名（E-0064 主表）");
+        assert_eq!(s.index, i);
+    }
+    let built: Vec<(u8, &str)> = m
+        .log
+        .iter()
+        .filter_map(|e| match e {
+            war3::glue::screenmgr::ScreenEvent::ScreenBuilt { index, class, .. } => {
+                Some((*index, *class))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(built.len(), 9, "九屏 ScreenBuilt 事件");
+    // 槽55 字段域：只 SS（12）在 E-0166 表（合成树名稀疏——命中其一名）；
+    // 其余八屏未对表=字段域缺省（名绑定承载，证据缺口如实注记）。
+    for i in [5u8, 6, 7, 8, 9, 11, 13, 14] {
+        let s = m.screen(i).unwrap();
+        assert_eq!(
+            s.field_domain.bound_count(),
+            0,
+            "屏 {i} 槽55 字段域缺省（E-0166 未对表屏）"
+        );
+        assert!(
+            !s.name_bindings.is_empty(),
+            "屏 {i} 名绑定在册（装载通道仍在）"
+        );
+    }
+    let ss = m.screen(12).unwrap();
+    assert_eq!(
+        ss.field_domain.bound_count(),
+        2,
+        "SS 合成树两实名均绑（ScoreScreenOkButton +0x278 / ElapsedTimeValue +0x28c，E-0166 ③）"
+    );
+    // 未扩屏仍显式拒绝：10 LMLoad / 15 BNMain / 17 QuickReplayDialog。
+    for i in [10u8, 15, 17] {
+        assert_eq!(
+            m.build_screen(i, Some(&ext_defs(5))),
+            Err(BuildError::UnimplementedScreen(i)),
+            "屏 {i} 在扩屏段外（无已产品化 case 语义表）"
+        );
+    }
+}
+
+// ─────────────────────────
+// ② case 路由形状保真（消费 glue::cases 既有表）
+// ─────────────────────────
+
+#[test]
+fn ext_case_routing_shape_fidelity() {
+    let mut m = ready_mgr_with_ext_screens();
+    // 每屏代表性分支：路由事件四字段必须逐字段等于 cases 查询表行（形状级
+    // 如实承载：handler=0/Partial/summary 原样）。
+    let reps: [(u8, u32); 14] = [
+        (5, 0x09),  // AdvancedOptionsButton（Fdf；76B 轻量未决⑤形状）
+        (5, 0x0b),  // PlayGameButton（Fdf）
+        (5, 0x08),  // Partial 形状级（体 499B 语义未开）
+        (6, 0x00),  // OKButton
+        (6, 0x02),  // 地图选择列表（地图认证图标族）
+        (7, 0x00),  // BackButton（inline handler 0）
+        (7, 0x08),  // 难度分支
+        (8, 0x02),  // JoinButton
+        (9, 0x00),  // PlayButton
+        (11, 0x00), // StartGameButton
+        (11, 0x12), // 网络/会话注销
+        (12, 0x00), // Tab0（Direct 原语形）
+        (13, 0x00), // OKButton
+        (14, 0x00), // OKButton
+    ];
+    for (screen, code) in reps {
+        m.route_case(screen, code)
+            .unwrap_or_else(|e| panic!("路由 {screen}#{code}：{e:?}"));
+    }
+    let routed: Vec<(u8, u32, u32, cases::Confidence)> = ext_events(&m)
+        .into_iter()
+        .filter_map(|e| match e {
+            ExtEvent::CaseRouted {
+                screen,
+                code,
+                handler_va,
+                confidence,
+                ..
+            } => Some((*screen, *code, *handler_va, *confidence)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(routed.len(), reps.len());
+    for (screen, code) in reps {
+        let entry = screenmgr::case_for_screen(screen, code).expect("cases 表行在案");
+        let hit = routed
+            .iter()
+            .find(|(s, c, _, _)| s == &screen && c == &code)
+            .expect("路由事件在册");
+        let (_, _, va, conf) = hit;
+        assert_eq!(va, &entry.handler_va, "{screen}#{code} handler_va 原样");
+        assert_eq!(conf, &entry.confidence, "{screen}#{code} confidence 原样");
+    }
+    // 锚值直对（表常量消费面）：
+    let (_, _, va11_12, _) = routed
+        .iter()
+        .find(|(s, c, _, _)| s == &11 && c == &0x12)
+        .expect("chatroom c12");
+    assert_eq!(*va11_12, cases::FN_NET_LOGOUT);
+    let (_, _, va7_8, _) = routed
+        .iter()
+        .find(|(s, c, _, _)| s == &7 && c == &0x08)
+        .expect("campaign c8");
+    assert_eq!(*va7_8, cases::CAMPAIGN_DIFFICULTY_GATE);
+    let (_, _, va5_9, _) = routed
+        .iter()
+        .find(|(s, c, _, _)| s == &5 && c == &0x09)
+        .expect("skirmish c9");
+    assert_eq!(*va5_9, cases::FN_ADV_OPTIONS_SKIRMISH);
+    // 表外 case 显式错（各屏 case 集=摘要在案全集）。
+    assert_eq!(
+        m.route_case(5, 0x0f),
+        Err(RouteError::UnknownCase {
+            screen: 5,
+            code: 0x0f
+        })
+    );
+    // 首批屏不经扩屏 case 表（MainMenu 路由=既有延迟/全局请求面——查表 None）。
+    assert_eq!(
+        m.route_case(2, 0x00),
+        Err(RouteError::UnknownCase {
+            screen: 2,
+            code: 0x00
+        })
+    );
+}
+
+// ─────────────────────────
+// ③ 离场旗标与游戏模式全局写（E-0123 结构表 + E-0126 第四写点族）
+// ─────────────────────────
+
+#[test]
+fn ext_leave_flags_and_game_mode_writes() {
+    // Skirmish case1：轻退场 |=1（LEAVE_FLAG_CASES 命中）。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(5, 0x01).unwrap();
+    assert_eq!(m.leave_flag, 1, "轻退场位面 |=1");
+    assert!(m.suspend, "位0 同步 SUSPEND 布尔面");
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::LeaveFlagSet {
+            screen: 5,
+            code: 1,
+            kind: cases::LeaveKind::Light
+        })
+    ));
+    assert_eq!(m.global_request, None, "Skirmish 无模式写点");
+
+    // LMCreate case7：轻退场共形对（与 Skirmish case1 同 handler）。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(9, 0x07).unwrap();
+    assert_eq!(m.leave_flag, 1);
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::LeaveFlagSet {
+            screen: 9,
+            kind: cases::LeaveKind::Light,
+            ..
+        })
+    ));
+
+    // Campaign case0x10：全清 |=0xffff + 模式全局 7（行内序：旗先、模式写后）。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(7, 0x10).unwrap();
+    assert_eq!(m.leave_flag, 0xffff, "全清位面 |=0xffff");
+    assert!(m.suspend);
+    assert_eq!(m.global_request, Some(7), "E-0123 Campaign case0x10=7");
+    let evs = ext_events(&m);
+    let flag_pos = evs
+        .iter()
+        .position(|e| matches!(e, ExtEvent::LeaveFlagSet { screen: 7, .. }))
+        .expect("旗标事件");
+    let mode_pos = evs
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                ExtEvent::GameModeWrite {
+                    screen: 7,
+                    value: 7,
+                    ..
+                }
+            )
+        })
+        .expect("模式写事件");
+    assert!(flag_pos < mode_pos, "行内序：|=0xffff 全清 → DAT=7");
+
+    // CustomCampaign case5：装载准备模式 4（结构旗标表无此行——行内 |=1 形状
+    // 留 CaseRouted summary 原样，不冒充结构行）。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(6, 0x05).unwrap();
+    assert_eq!(m.global_request, Some(4), "E-0123 CustomCampaign case5=4");
+    assert_eq!(m.leave_flag, 0, "结构表 (6,5) 无行——旗标面不动");
+    // CustomCampaign case6：结构旗标行（Light）。
+    m.route_case(6, 0x06).unwrap();
+    assert_eq!(m.leave_flag, 1);
+
+    // E-0126 第四写点族：VR case6=4 / LS case5=4。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(13, 0x06).unwrap();
+    assert_eq!(m.global_request, Some(4), "E-0126 VR case6=4");
+    m.route_case(14, 0x05).unwrap();
+    assert_eq!(m.global_request, Some(4), "E-0126 LS case5=4");
+
+    // E-0125 负断言（全 case 扫描）：LMJoin/GameChatroom 两屏均不写模式全局。
+    let mut m = ready_mgr_with_ext_screens();
+    for c in cases::LM_JOIN_CASES.iter().map(|c| c.code) {
+        m.route_case(8, c).unwrap();
+    }
+    for c in cases::GAME_CHATROOM_CASES.iter().map(|c| c.code) {
+        m.route_case(11, c).unwrap();
+    }
+    assert_eq!(
+        m.global_request, None,
+        "E-0125 事实①：对战房两屏不写模式全局"
+    );
+    assert!(
+        !ext_events(&m)
+            .iter()
+            .any(|e| matches!(e, ExtEvent::GameModeWrite { .. })),
+        "结构表负断言的事件面承载"
+    );
+}
+
+// ─────────────────────────
+// ④ 退场语义（Cancel 直切族 / 退场路武装 / SS 0x11 哨兵）
+// ─────────────────────────
+
+#[test]
+fn ext_exit_semantics() {
+    // VR/LS Cancel 直切族：参数 4=SinglePlayerMenu（已证目标；实际切屏）。
+    let mut m = ready_mgr_with_ext_screens();
+    m.build_screen(4, Some(&first_batch_defs(4)))
+        .unwrap_or_else(|e| panic!("SP 构建：{e:?}"));
+    m.set_screen(13, 0).unwrap();
+    m.route_case(13, 0x01).unwrap();
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::DirectSwitch {
+            screen: 13,
+            target: 4
+        })
+    ));
+    assert_eq!(m.current, Some(4), "VR Cancel → SinglePlayerMenu");
+    assert!(m.screen(13).unwrap().unloaded, "旧屏 slot54 卸载位");
+    m.set_screen(14, 0).unwrap();
+    m.route_case(14, 0x01).unwrap();
+    assert_eq!(m.current, Some(4), "LS Cancel → SinglePlayerMenu");
+    // 目标未构建 → 显式错（两步模型：构建→切换；直切路同守）。
+    let mut m2 = ready_mgr_with_ext_screens();
+    assert_eq!(
+        m2.route_case(13, 0x01),
+        Err(RouteError::ScreenUnsupported(4))
+    );
+
+    // 退场路武装（handler==FN_SETSCREEN 行）：目标=字段驱动（E-0063 变量点），
+    // 静态不定值不切屏——只登武装事件+CALLERS 字段偏移。
+    let armed_expect: [(u8, u32, Option<u32>); 6] = [
+        (5, 0x03, Some(0x270)),  // Skirmish（分发体同址 esi+0x270）
+        (6, 0x09, None),         // CustomCampaign（分发体无同址调用点行，表如实）
+        (8, 0x0d, Some(0x17c)),  // LMJoin（esi+0x17c）
+        (9, 0x0a, Some(0x174)),  // LMCreate（esi+0x174）
+        (13, 0x0a, Some(0x174)), // ViewReplay（esi+0x174）
+        (14, 0x09, Some(0x174)), // LoadSaved（esi+0x174）
+    ];
+    for (screen, code, field) in armed_expect {
+        let mut m = ready_mgr_with_ext_screens();
+        m.route_case(screen, code).unwrap();
+        assert!(
+            matches!(
+                ext_events(&m).last(),
+                Some(ExtEvent::ExitSwitchArmed {
+                    screen: s,
+                    code: c,
+                    arg_field: f,
+                }) if *s == screen && *c == code && *f == field
+            ),
+            "{screen}#{code} 退场路武装（arg_field={field:?}）"
+        );
+        assert_eq!(
+            m.current, None,
+            "{screen}#{code} 静态不定值不切屏（不猜 E-0063 变量点目标）"
+        );
+    }
+
+    // SS 退场哨兵（E-0126 事实①）：guard !=0x11 → 写 0x11；再路由 → 阻断。
+    let mut m = ready_mgr_with_ext_screens();
+    m.route_case(14, 0x05).unwrap(); // 全局=4（对局模式）
+    m.route_case(12, 0x0d).unwrap();
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::ExitSentinelWritten {
+            screen: 12,
+            value: 0x11
+        })
+    ));
+    assert_eq!(
+        m.global_request,
+        Some(cases::GAME_MODE_SENTINEL_IDLE),
+        "退场族写 0x11 空闲/退出哨兵"
+    );
+    m.route_case(12, 0x0d).unwrap();
+    assert!(
+        matches!(
+            ext_events(&m).last(),
+            Some(ExtEvent::ExitSentinelGuardBlocked { screen: 12 })
+        ),
+        "重入门 guard：全局已 0x11 → 阻断"
+    );
+    assert_eq!(
+        m.global_request,
+        Some(cases::GAME_MODE_SENTINEL_IDLE),
+        "阻断路不再写"
+    );
+}
+
+// ─────────────────────────
+// ⑤ 跨表一致性（cases 表 ↔ events case 集，扩屏九屏全量）
+// ─────────────────────────
+
+#[test]
+fn ext_cross_table_consistency() {
+    let tables: [(usize, &[cases::CaseEntry]); 9] = [
+        (5, &cases::SKIRMISH_CASES),
+        (6, &cases::CUSTOM_CAMPAIGN_CASES),
+        (7, &cases::CAMPAIGN_CASES),
+        (8, &cases::LM_JOIN_CASES),
+        (9, &cases::LM_CREATE_CASES),
+        (11, &cases::GAME_CHATROOM_CASES),
+        (12, &cases::SCORE_SCREEN_CASES),
+        (13, &cases::VIEW_REPLAY_CASES),
+        (14, &cases::LOAD_SAVED_CASES),
+    ];
+    for (idx, table) in tables {
+        let mut codes: Vec<u32> = table.iter().map(|c| c.code).collect();
+        codes.sort_unstable();
+        let events::Slot3Cases::Known(known) =
+            events::slot3_cases(idx).unwrap_or_else(|| panic!("屏 {idx} case 集在案"))
+        else {
+            panic!("屏 {idx} 应为 Known case 集（E-0102 C 节）");
+        };
+        let mut known: Vec<u32> = known.to_vec();
+        known.sort_unstable();
+        assert_eq!(codes, known, "屏 {idx} cases 表 ↔ events Known 集全等");
+        assert_eq!(
+            events::registered_subset_of_cases(idx),
+            SubsetCheck::Subset,
+            "屏 {idx} 注册⊆case（E-0102 核心断言产品面）"
+        );
+    }
+    // 扩屏段与支持门跨表：EXTENDED_BATCH 每屏在 SUPPORTED_SCREENS 且有路由表。
+    for i in screenmgr::EXTENDED_BATCH {
+        assert!(screenmgr::SUPPORTED_SCREENS.contains(&i));
+    }
+    assert_eq!(
+        screenmgr::SUPPORTED_SCREENS.len(),
+        screenmgr::FIRST_BATCH.len() + screenmgr::EXTENDED_BATCH.len()
+    );
+}
+
+// ─────────────────────────
+// ⑥ SS 槽55 真档语料对拍（E-0166 ③ 表；基档语料）
+// ─────────────────────────
+
+#[test]
+fn ext_score_screen_slot55_corpus() {
+    let Some((compiler, dfa, faces, _defs)) = corpus() else {
+        return;
+    };
+    // ScoreScreenFrame 定义树（真档；BUILDERS[12].frame_def）。
+    let tree = compiler
+        .build("ScoreScreenFrame", &dfa, &faces)
+        .expect("ScoreScreenFrame 定义树");
+    let node = def_node_from_tree(&tree, tree.root());
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    let _root = m.build_screen(12, Some(&node)).expect("SS 构建");
+    let s = m.screen(12).expect("屏对象");
+    // E-0166 ⑥：基档（war3.mpq）缺 Local 生效档新增名
+    // {ScoreScreenTeamColorButton(+0x27c)/TeamColorBackdrop(非字段)}——
+    // TeamColorButton 如实 NameMiss 不绑。**实测注记**：TabTextSelected(+0x258)
+    // 在基档语料树可解析（E-0166 ⑥ 明示基档 73 计数受 `Frame"TEXT"` 无空格
+    // 声明漏计影响——该名基档在案与漏计注记自洽；「Local 增」表述为勘误候选，
+    // 本测按基档语料实况断言）。
+    assert_eq!(
+        s.field_domain.get(0x27c),
+        None,
+        "基档缺 TeamColorButton（E-0166 ⑥）"
+    );
+    assert!(
+        s.field_domain.get(0x258).is_some(),
+        "TabTextSelected 基档语料可解析（E-0166 ⑥ 漏计注记自洽）"
+    );
+    // 基档在案名抽查（E-0166 ③ 表行）：固定名族+三 Loop 族首尾。
+    let spot: [(&str, u32); 11] = [
+        ("ScoreScreenPageTab", 0x24c),
+        ("ScoreScreenBackground", 0x250),
+        ("ScoreScreenTeamsButton", 0x1f4),
+        ("ScoreScreenTabTextSelected", 0x258),
+        ("ScoreScreenSaveReplayButton", 0x280),
+        ("ScoreScreenReplaySavedButton", 0x284),
+        ("ScoreScreenOkButton", 0x278),
+        ("ScoreScreenElapsedTimeValue", 0x28c),
+        ("ScoreScreenTabButton0", 0x1b8),
+        ("ScoreScreen5ColumnButton0", 0x1cc),
+        ("ScoreScreen4ColumnButton3", 0x1e4 + 3 * 4),
+    ];
+    for (name, off) in spot {
+        let frame = m
+            .arena
+            .find_child(name)
+            .unwrap_or_else(|| panic!("{name} 名注册缺失"));
+        assert_eq!(
+            s.field_domain.get(off),
+            Some(frame),
+            "{name} → +{off:#x}（E-0166 ③）"
+        );
+    }
+    // 界算：固定行 9 中基档 8 绑（仅 TeamColorButton miss）+
+    // Loop 4+5+4=13 → 字段域 21。
+    assert_eq!(
+        s.field_domain.bound_count(),
+        21,
+        "E-0166 ③ 表基档绑定界（32 条含非 FDF 行；FDF 通道基档=21）"
+    );
+    // 槽55 列族注册通道：列族 5..9 双注册（5Column/4Column 同事件基值）——
+    // 事件面由 bind_table 产出 Slot55Bind 事件，抽查列族首项事件号 5。
+    let has_col5 = m.log.iter().any(|e| {
+        matches!(
+            e,
+            war3::glue::screenmgr::ScreenEvent::Slot55Bind {
+                screen: 12,
+                event: war3::fdf::slot55::BindEvent::EventRegistered { event: 5, .. }
+            }
+        )
+    });
+    assert!(has_col5, "列族事件基值 5 在册（E-0166 ③ 列族双注册）");
+    // 构建后 case 路由照常（真档树上路由表消费）。
+    m.route_case(12, 0x00).unwrap();
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::CaseRouted {
+            screen: 12,
+            code: 0,
+            ..
+        })
+    ));
+}
+
+// ─────────────────────────
+// ⑦ Skirmish 真档语料对拍（E-0064 事实④ 四按钮锚 + 派生表路由）
+// ─────────────────────────
+
+#[test]
+fn ext_skirmish_corpus_build_and_route() {
+    let Some((compiler, dfa, faces, _defs)) = corpus() else {
+        return;
+    };
+    let tree = compiler
+        .build("Skirmish", &dfa, &faces)
+        .expect("Skirmish 定义树");
+    let node = def_node_from_tree(&tree, tree.root());
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    let root = m.build_screen(5, Some(&node)).expect("Skirmish 构建");
+    let s = m.screen(5).expect("屏对象");
+    // E-0102 Skirmish 注册对四按钮（E-0064 事实④ Skirmish 4 锚）全在名绑定。
+    for name in [
+        "AdvancedOptionsButton",
+        "MapInfoButton",
+        "PlayGameButton",
+        "CancelButton",
+    ] {
+        assert!(
+            s.name_bindings.iter().any(|(n, _)| n == name),
+            "{name} 名绑定在册（E-0102 Skirmish 注册对）"
+        );
+    }
+    // 控件族派生表路由：四注册按钮走 GLUE 族（E-0108 派生表兜底）。
+    const REG_BUTTONS: [&str; 4] = [
+        "AdvancedOptionsButton",
+        "MapInfoButton",
+        "PlayGameButton",
+        "CancelButton",
+    ];
+    let control_names: Vec<&str> = s
+        .controls
+        .iter()
+        .filter_map(|(id, _)| m.arena.body(*id).fdf_name.as_deref())
+        .filter(|n| REG_BUTTONS.contains(n))
+        .collect();
+    assert_eq!(
+        control_names.len(),
+        4,
+        "四注册按钮全走派生表路由（实际 {control_names:?}）"
+    );
+    // 运行时父链：任一按钮沿结构父上溯必达屏根（E-0017 运行时帧树）。
+    let play = m
+        .arena
+        .find_child("PlayGameButton")
+        .expect("PlayGameButton");
+    let mut walk = m.arena.body(play).parent;
+    let mut reached = false;
+    while let Some(a) = walk {
+        if a.0 == root {
+            reached = true;
+        }
+        walk = m.arena.body(a).parent;
+    }
+    assert!(reached, "PlayGameButton 父链上溯达屏根");
+    // 真档树上 case 路由（Play=0x0b 开始游戏主路）+ 退场武装。
+    m.route_case(5, 0x0b).unwrap();
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::CaseRouted {
+            screen: 5,
+            code: 0x0b,
+            ..
+        })
+    ));
+    m.route_case(5, 0x03).unwrap();
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::ExitSwitchArmed {
+            screen: 5,
+            arg_field: Some(0x270),
+            ..
+        })
+    ));
+}
+
+// ─────────────────────────
+// ⑧ SetScreen 过渡音频接线（E-0029 描述符消费 × AudioDirector 编排）
+// ─────────────────────────
+
+#[test]
+fn ext_audio_transition_wiring() {
+    let Some(_) = game_dll() else { return };
+    let screens = screens();
+    let mut dir = recording_director(patch_resolver());
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    m.build_screen(2, Some(&first_batch_defs(2)))
+        .expect("MM 构建");
+    m.build_screen(5, Some(&ext_defs(5)))
+        .expect("Skirmish 构建");
+    m.build_screen(12, Some(&ext_defs(12))).expect("SS 构建");
+
+    // 首屏入场（leaving=None）：无离屏停；入屏编排=屏乐 Stream → 循环帧 Sample
+    // （E-0029 屏 2 槽 {GlueMusic, GlueScreenLoop}；patch 注册表真键值——
+    // E-0129 绑定声明：GlueMusic_V1→War3XMainScreen.mp3 双变体、
+    // GlueScreenLoop_V1→ExpansionGlueScreenWind）。
+    let out = m
+        .set_screen_with_audio(2, 0, &mut dir, &screens, 1, 0, 0)
+        .expect("首屏过渡");
+    assert_eq!(out, Some(ScreenMusicOutcome::Played));
+    assert!(dir.session_present, "会话交接（SESSION_STORE 形）");
+    assert_eq!(m.current, Some(2));
+    match dir.backend.calls.as_slice() {
+        [BackendCall::Play(r1, _), BackendCall::Play(r2, h2)] => {
+            assert_eq!(r1.channel, war3::audio::PlayChannel::Stream);
+            assert_eq!(r1.name, "Sound\\Music\\mp3Music\\War3XMainScreen.mp3");
+            assert_eq!(r2.channel, war3::audio::PlayChannel::Sample);
+            assert_eq!(r2.name, "ExpansionGlueScreenWind");
+            assert!(r2.looping && r2.volume == 0.0 && r2.flags == 0x408);
+            assert_eq!(dir.loop_frame.handle, *h2, "循环帧懒建柄落位");
+        }
+        other => panic!("首屏入场调用序：{other:?}"),
+    }
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::AudioEntered {
+            screen: 2,
+            outcome: ScreenMusicOutcome::Played
+        })
+    ));
+
+    // 屏间过渡（2→5）：离屏停三形态先于入屏播（leave_screen 序=按类停→循环
+    // 柄停→音乐全停；enter_screen 序=Stream→Sample）。屏 5 槽名与屏 2 同
+    // {GlueMusic, GlueScreenLoop}（E-0029 17 槽表）。
+    let old_loop = dir.loop_frame.handle;
+    m.set_screen_with_audio(5, 0, &mut dir, &screens, 1, 0, 0)
+        .expect("过渡 2→5");
+    assert_eq!(m.current, Some(5));
+    assert_eq!(dir.backend.calls.len(), 7, "2 播 + 3 停 + 2 播");
+    match &dir.backend.calls[2..] {
+        [BackendCall::Stop(s1), BackendCall::Stop(s2), BackendCall::Stop(s3), BackendCall::Play(r4, _), BackendCall::Play(r5, h5)] =>
+        {
+            assert_eq!(s1, &war3::audio::StopScope::ByClass(0));
+            assert_eq!(
+                s2,
+                &war3::audio::StopScope::Handle(old_loop),
+                "循环帧柄停（离屏清前置柄）"
+            );
+            assert_eq!(s3, &war3::audio::StopScope::AllMusic);
+            assert_eq!(r4.channel, war3::audio::PlayChannel::Stream);
+            assert_eq!(
+                r4.name, "Sound\\Music\\mp3Music\\War3XMainScreen.mp3",
+                "屏 5 槽名 GlueMusic 与屏 2 同槽名族（E-0029）"
+            );
+            assert_eq!(r5.channel, war3::audio::PlayChannel::Sample);
+            assert_eq!(dir.loop_frame.handle, *h5);
+        }
+        other => panic!("过渡 2→5 调用序：{other:?}"),
+    }
+    assert!(matches!(
+        &m.log.iter().rev().find(|e| matches!(
+            e,
+            war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::AudioLeft { .. })
+        )),
+        Some(war3::glue::screenmgr::ScreenEvent::Ext(
+            ExtEvent::AudioLeft { screen: 2 }
+        ))
+    ));
+
+    // 过渡 5→12（SS 槽 {"",""}——空串常量形态如实进编排：版本化名/原名双
+    // miss → NoVariant，早退不播；E-0029 NULL/空串区分保留）。
+    let out = m
+        .set_screen_with_audio(12, 0, &mut dir, &screens, 1, 0, 0)
+        .expect("过渡 5→12");
+    assert_eq!(out, Some(ScreenMusicOutcome::NoVariant));
+    assert_eq!(dir.backend.calls.len(), 10, "仅离屏 3 停（7+3），无新播");
+    assert!(dir.session_present, "会话旗先置（编排头部）");
+
+    // 同屏重入：原版 SetScreen 同屏不卸载——音频两侧跳过。
+    let out = m
+        .set_screen_with_audio(12, 0, &mut dir, &screens, 1, 0, 0)
+        .expect("同屏重入");
+    assert_eq!(out, None, "同屏无编排");
+    assert_eq!(dir.backend.calls.len(), 10, "零新调用");
+    assert_eq!(m.current, Some(12));
+
+    // 目标未构建 → 先显式错，音频面零副作用（前置门）。
+    assert_eq!(
+        m.set_screen_with_audio(10, 0, &mut dir, &screens, 1, 0, 0),
+        Err(BuildError::UnimplementedScreen(10))
+    );
+    assert_eq!(dir.backend.calls.len(), 10, "失败路零音频副作用");
+
+    // 音频 -1 槽（E-0008 对话框族）：描述符消费面 audio_for=None（接线面
+    // AudioAbsent 分支在档；支持门内无 -1 屏——纯表消费断言）。
+    assert!(screens.audio_for(17).is_none());
+    assert!(screens.audio_for(18).is_none());
+}
+
+// ─────────────────────────
+// ⑨ 接线时序假设注记的静态承载（E-0129 SetScreen 体已证锚四件）
+// ─────────────────────────
+
+#[test]
+fn ext_audio_anchor_constants_e0129() {
+    // SetScreen 体音频消费锚（E-0129 事实④⑥⑩ callers 命中 SetScreen——
+    // 常量面对照；接线面的编排函数链全部消费这些 pub 锚）。
+    use war3::audio::chain;
+    assert_eq!(chain::SCREEN_MUSIC_LOOKUP, 0x6f33_b540);
+    assert_eq!(chain::LOOP_FRAME, 0x6f2a_fb60);
+    assert_eq!(chain::SESSION_STORE, 0x6f33_92c0);
+    assert_eq!(chain::SESSION_INIT, 0x6f2c_2720);
+    // SS 退场族锚（E-0126 事实①③：音频停先于 SetScreen 的已证内序宿主）。
+    assert_eq!(cases::FN_SS_EXIT_FAMILY, 0x6f2e_2790);
+    assert_eq!(screenmgr::targets::SETSCREEN, cases::FN_SETSCREEN);
+}
