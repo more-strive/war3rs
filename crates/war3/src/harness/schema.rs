@@ -12,13 +12,16 @@
 //!   "scenario": "menu-options-return",
 //!   "side": "original",
 //!   "meta": { "capture 配置记录，diff 不消费" },
+//!   "environment": { "加法扩展可选键：环境清单对象，缺省缺键" },
 //!   "frames": [
 //!     { "index": 0, "t_us": 1234, "width": 800, "height": 600,
-//!       "sha256": "64 位十六进制小写" }
+//!       "sha256": "64 位十六进制小写",
+//!       "arrival_epoch_us": 1760000000000000 }
 //!   ],
 //!   "pcm": [
 //!     { "index": 0, "t_us": 0, "samples_per_channel": 9600,
-//!       "format": "f32le_48000_2", "sha256": "…" }
+//!       "format": "f32le_48000_2", "sha256": "…",
+//!       "boundary_epoch_us": 1760000000000000 }
 //!   ],
 //!   "events": [
 //!     { "t_us": 2000123,
@@ -27,11 +30,30 @@
 //! }
 //! ```
 //!
+//! 其中 `environment`（对象）、`frames[].arrival_epoch_us`、
+//! `pcm[].boundary_epoch_us` 为加法扩展可选字段（见下方「加法扩展纪律」）；
+//! 既有捕获不含这些键，解析/序列化行为不变。
+//!
 //! 时钟域约定：
 //! - 帧/事件 `t_us` = 捕获会话开始的墙钟相对微秒（QPC 单调原点）。
 //! - PCM 段 `t_us` = 样本钟位置（累计每声道样本数换算微秒），与墙钟无关；
 //!   音频对齐窗口（`diff::PcmDiffConfig::window_segments`）按段序号计，
 //!   不跨钟域。
+//!
+//! 加法扩展纪律（K2 标定期 §1 采样节奏钳制/段边界时标/环境清单，2026-11-13）：
+//! schema 只增**可选**字段，既有字段名序语义不动；缺省字段一律 `None`/缺键，
+//! 既有捕获（evidence/harness/captures/ 全部）回读/diff 行为不变：
+//! - `FrameHash::arrival_epoch_us`（可选）：帧到达绝对时标（UNIX epoch 微秒）。
+//!   语义：**到达驱动**采集中该帧从复制层交付、被哈希记录的绝对时刻；由会话
+//!   钟（QPC）原点的绝对时刻线性映射导出（原点映射规则见 bundle.meta 的
+//!   `clock_origin_*` 字段，recorder 侧填写）。
+//! - `PcmSegmentHash::boundary_epoch_us`（可选）：段**首边界**绝对时标（UNIX
+//!   epoch 微秒）。语义：段首样本的采集时刻，锚定 WASAPI `GetBuffer`
+//!   `qpcPosition`（公开 SDK 语义=包内首帧的 QPC 时刻）+ 样本钟线性内推；
+//!   段尾边界 = 段首 + `samples_per_channel`/采样率（可导出，不重复记录）。
+//!   锚不可得（API 未提供）时缺键，不猜。
+//! - `CaptureBundle::environment`（可选）：环境清单对象（GPU/驱动/OS/刷新率/
+//!   DPI 等系统 API 机械采集面，取不到的子字段=null，留空不猜）。
 
 use std::collections::BTreeMap;
 
@@ -52,6 +74,8 @@ pub struct FrameHash {
     pub height: u32,
     /// 帧内容 SHA-256（小写十六进制）。
     pub sha256: String,
+    /// （加法扩展，可选）帧到达绝对时标：UNIX epoch 微秒。既有捕获无此字段=None。
+    pub arrival_epoch_us: Option<u64>,
 }
 
 /// 一段 PCM 的哈希记录（滑窗对齐单元）。
@@ -67,6 +91,9 @@ pub struct PcmSegmentHash {
     pub format: String,
     /// 段原始 PCM 字节 SHA-256（静音段按全零字节计，见 recorder 约定）。
     pub sha256: String,
+    /// （加法扩展，可选）段首边界绝对时标：UNIX epoch 微秒（WASAPI
+    /// qpcPosition 锚定）。锚不可得时=None；既有捕获无此字段=None。
+    pub boundary_epoch_us: Option<u64>,
 }
 
 /// 事件载荷（输入回执/检查点）。
@@ -120,6 +147,9 @@ pub struct CaptureBundle {
     pub side: String,
     /// 捕获配置记录（裁剪/格式/参数等；diff 不消费，只作溯源）。
     pub meta: JsonValue,
+    /// （加法扩展，可选）环境清单对象（GPU/驱动/OS/刷新率/DPI；recorder 侧
+    /// 系统 API 机械采集，子字段取不到=null）。既有捕获无此键=None。
+    pub environment: Option<JsonValue>,
     pub frames: Vec<FrameHash>,
     pub pcm: Vec<PcmSegmentHash>,
     pub events: Vec<EventRecord>,
@@ -173,7 +203,8 @@ pub fn bundle_to_json(bundle: &CaptureBundle) -> String {
 }
 
 fn bundle_to_value(b: &CaptureBundle) -> JsonValue {
-    JsonValue::Object(BTreeMap::from([
+    // 加法扩展字段：仅在有值时输出（缺省缺键），保证既有捕获序列化形状不变。
+    let mut root = BTreeMap::from([
         (
             "schema_version".into(),
             JsonValue::Int(b.schema_version as i128),
@@ -187,13 +218,17 @@ fn bundle_to_value(b: &CaptureBundle) -> JsonValue {
                 b.frames
                     .iter()
                     .map(|f| {
-                        JsonValue::Object(BTreeMap::from([
+                        let mut o = BTreeMap::from([
                             ("index".into(), JsonValue::Int(f.index as i128)),
                             ("t_us".into(), JsonValue::Int(f.t_us as i128)),
                             ("width".into(), JsonValue::Int(f.width as i128)),
                             ("height".into(), JsonValue::Int(f.height as i128)),
                             ("sha256".into(), JsonValue::Str(f.sha256.clone())),
-                        ]))
+                        ]);
+                        if let Some(e) = f.arrival_epoch_us {
+                            o.insert("arrival_epoch_us".into(), JsonValue::Int(e as i128));
+                        }
+                        JsonValue::Object(o)
                     })
                     .collect(),
             ),
@@ -204,7 +239,7 @@ fn bundle_to_value(b: &CaptureBundle) -> JsonValue {
                 b.pcm
                     .iter()
                     .map(|p| {
-                        JsonValue::Object(BTreeMap::from([
+                        let mut o = BTreeMap::from([
                             ("index".into(), JsonValue::Int(p.index as i128)),
                             ("t_us".into(), JsonValue::Int(p.t_us as i128)),
                             (
@@ -213,7 +248,11 @@ fn bundle_to_value(b: &CaptureBundle) -> JsonValue {
                             ),
                             ("format".into(), JsonValue::Str(p.format.clone())),
                             ("sha256".into(), JsonValue::Str(p.sha256.clone())),
-                        ]))
+                        ]);
+                        if let Some(e) = p.boundary_epoch_us {
+                            o.insert("boundary_epoch_us".into(), JsonValue::Int(e as i128));
+                        }
+                        JsonValue::Object(o)
                     })
                     .collect(),
             ),
@@ -232,7 +271,11 @@ fn bundle_to_value(b: &CaptureBundle) -> JsonValue {
                     .collect(),
             ),
         ),
-    ]))
+    ]);
+    if let Some(env) = &b.environment {
+        root.insert("environment".into(), env.clone());
+    }
+    JsonValue::Object(root)
 }
 
 fn payload_to_value(p: &EventPayload) -> JsonValue {
@@ -303,6 +346,7 @@ pub fn parse_bundle_value(v: &JsonValue) -> Result<CaptureBundle, SchemaError> {
             "scenario",
             "side",
             "meta",
+            "environment",
             "frames",
             "pcm",
             "events",
@@ -322,6 +366,16 @@ pub fn parse_bundle_value(v: &JsonValue) -> Result<CaptureBundle, SchemaError> {
     let scenario = string_field(obj, "bundle", "scenario")?;
     let side = string_field(obj, "bundle", "side")?;
     let meta = obj.get("meta").cloned().unwrap_or(JsonValue::Null);
+    // 加法扩展（可选）：environment 出现时必须是对象；缺省=None。
+    let environment = obj
+        .get("environment")
+        .map(|v| {
+            v.object()
+                .ok_or_else(|| SchemaError::new("environment", "必须是 JSON 对象"))
+                .cloned()
+                .map(JsonValue::Object)
+        })
+        .transpose()?;
 
     let frames = parse_frames(
         obj.get("frames")
@@ -341,6 +395,7 @@ pub fn parse_bundle_value(v: &JsonValue) -> Result<CaptureBundle, SchemaError> {
         scenario,
         side,
         meta,
+        environment,
         frames,
         pcm,
         events,
@@ -355,13 +410,29 @@ fn parse_frames(v: &JsonValue) -> Result<Vec<FrameHash>, SchemaError> {
     for (i, fv) in arr.iter().enumerate() {
         let at = format!("frames[{i}]");
         let o = as_object(fv, &at)?;
-        allow_keys(o, &at, &["index", "t_us", "width", "height", "sha256"])?;
+        allow_keys(
+            o,
+            &at,
+            &[
+                "index",
+                "t_us",
+                "width",
+                "height",
+                "sha256",
+                "arrival_epoch_us",
+            ],
+        )?;
         out.push(FrameHash {
             index: u32_field(o.get("index"), &format!("{at}.index"))?,
             t_us: u64_field(o.get("t_us"), &format!("{at}.t_us"))?,
             width: u32_field(o.get("width"), &format!("{at}.width"))?,
             height: u32_field(o.get("height"), &format!("{at}.height"))?,
             sha256: sha256_field(o.get("sha256"), &format!("{at}.sha256"))?,
+            // 加法扩展（可选）：缺键=None，既有捕获回读不变。
+            arrival_epoch_us: o
+                .get("arrival_epoch_us")
+                .map(|v| u64_field(Some(v), &format!("{at}.arrival_epoch_us")))
+                .transpose()?,
         });
     }
     Ok(out)
@@ -378,7 +449,14 @@ fn parse_pcm(v: &JsonValue) -> Result<Vec<PcmSegmentHash>, SchemaError> {
         allow_keys(
             o,
             &at,
-            &["index", "t_us", "samples_per_channel", "format", "sha256"],
+            &[
+                "index",
+                "t_us",
+                "samples_per_channel",
+                "format",
+                "sha256",
+                "boundary_epoch_us",
+            ],
         )?;
         out.push(PcmSegmentHash {
             index: u32_field(o.get("index"), &format!("{at}.index"))?,
@@ -389,6 +467,11 @@ fn parse_pcm(v: &JsonValue) -> Result<Vec<PcmSegmentHash>, SchemaError> {
             )?,
             format: string_field(o, &at, "format")?,
             sha256: sha256_field(o.get("sha256"), &format!("{at}.sha256"))?,
+            // 加法扩展（可选）：缺键=None，既有捕获回读不变。
+            boundary_epoch_us: o
+                .get("boundary_epoch_us")
+                .map(|v| u64_field(Some(v), &format!("{at}.boundary_epoch_us")))
+                .transpose()?,
         });
     }
     Ok(out)
@@ -551,12 +634,14 @@ mod tests {
             scenario: "s".into(),
             side: "original".into(),
             meta: json_object(vec![("inject", JsonValue::Str("sendinput".into()))]),
+            environment: None,
             frames: vec![FrameHash {
                 index: 0,
                 t_us: 10,
                 width: 8,
                 height: 8,
                 sha256: "a".repeat(64),
+                arrival_epoch_us: None,
             }],
             pcm: vec![PcmSegmentHash {
                 index: 0,
@@ -564,6 +649,7 @@ mod tests {
                 samples_per_channel: 100,
                 format: "f32le_48000_2".into(),
                 sha256: "b".repeat(64),
+                boundary_epoch_us: None,
             }],
             events: vec![
                 EventRecord {
@@ -593,6 +679,59 @@ mod tests {
         let text = bundle_to_json(&b);
         let back = parse_bundle_json(&text).unwrap();
         assert_eq!(b, back);
+    }
+
+    #[test]
+    fn legacy_shape_without_additive_fields_roundtrips() {
+        // 既有捕获形状（无任何加法扩展键）：序列化文本不含新键，回读全 None。
+        let b = sample_bundle();
+        let text = bundle_to_json(&b);
+        assert!(!text.contains("arrival_epoch_us"));
+        assert!(!text.contains("boundary_epoch_us"));
+        assert!(!text.contains("environment"));
+        let back = parse_bundle_json(&text).unwrap();
+        assert_eq!(back.environment, None);
+        assert_eq!(back.frames[0].arrival_epoch_us, None);
+        assert_eq!(back.pcm[0].boundary_epoch_us, None);
+        assert_eq!(b, back);
+    }
+
+    #[test]
+    fn additive_optional_fields_roundtrip() {
+        // 加法扩展：可选字段有值时逐字段往返保持。
+        let mut b = sample_bundle();
+        b.frames[0].arrival_epoch_us = Some(1_760_000_000_000_000);
+        b.pcm[0].boundary_epoch_us = Some(1_760_000_000_999_999);
+        b.environment = Some(json_object(vec![
+            ("dpi_system", JsonValue::Int(120)),
+            ("gpu", JsonValue::Array(vec![])),
+        ]));
+        let text = bundle_to_json(&b);
+        let back = parse_bundle_json(&text).unwrap();
+        assert_eq!(b, back);
+        assert_eq!(back.frames[0].arrival_epoch_us, Some(1_760_000_000_000_000));
+        assert_eq!(back.pcm[0].boundary_epoch_us, Some(1_760_000_000_999_999));
+        assert!(back.environment.is_some());
+    }
+
+    #[test]
+    fn rejects_environment_non_object() {
+        // environment 出现时必须是对象（加法扩展的形状门）。
+        let b = sample_bundle();
+        let mut text = bundle_to_json(&b);
+        text = text.replace("\"meta\":", "\"environment\":[1,2],\"meta\":");
+        let err = parse_bundle_json(&text).unwrap_err();
+        assert!(err.at.contains("environment"), "{}", err);
+    }
+
+    #[test]
+    fn rejects_bad_optional_epoch_field() {
+        // 加法扩展字段出现但非法（负数）必须报错，不能静默吞掉。
+        let b = sample_bundle();
+        let mut text = bundle_to_json(&b);
+        text = text.replace("\"t_us\":10,", "\"t_us\":10,\"arrival_epoch_us\":-1,");
+        let err = parse_bundle_json(&text).unwrap_err();
+        assert!(err.at.contains("arrival_epoch_us"), "{}", err);
     }
 
     #[test]

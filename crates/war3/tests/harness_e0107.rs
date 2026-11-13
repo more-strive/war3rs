@@ -83,6 +83,7 @@ fn bundle_roundtrip_and_diff_consumption() {
         width: 800,
         height: 600,
         sha256: sha,
+        arrival_epoch_us: None,
     };
     let a = war3::harness::CaptureBundle {
         schema_version: war3::harness::SCHEMA_VERSION,
@@ -92,6 +93,7 @@ fn bundle_roundtrip_and_diff_consumption() {
             "note",
             war3::harness::JsonValue::Str("合成序列".into()),
         )]),
+        environment: None,
         frames: vec![
             mk_frame(0, 0, "a".repeat(64)),
             mk_frame(1, 16_000, "b".repeat(64)),
@@ -102,6 +104,7 @@ fn bundle_roundtrip_and_diff_consumption() {
             samples_per_channel: 9600,
             format: "f32le_48000_2".into(),
             sha256: "c".repeat(64),
+            boundary_epoch_us: None,
         }],
         events: vec![war3::harness::EventRecord {
             t_us: 1_000,
@@ -136,6 +139,7 @@ fn diff_frames_synthetic() {
         width: 4,
         height: 4,
         sha256: sha.into(),
+        arrival_epoch_us: None,
     };
     let a = vec![mk(0, 0, "aa"), mk(1, 5, "aa"), mk(2, 10, "bb")];
     let b = vec![mk(0, 0, "aa"), mk(1, 10, "cc")];
@@ -167,6 +171,7 @@ fn diff_pcm_synthetic_window_is_interface_param() {
         samples_per_channel: 100,
         format: "f32le_48000_2".into(),
         sha256: sha.into(),
+        boundary_epoch_us: None,
     };
     // b 前移一段（多出开头段）：窗口 1 内对齐。
     let a = vec![mk(0, "x"), mk(1, "y")];
@@ -186,6 +191,7 @@ fn diff_events_synthetic_frame_boundary() {
         width: 4,
         height: 4,
         sha256: format!("f{i}"),
+        arrival_epoch_us: None,
     };
     let frames = vec![mk_frame(0, 0), mk_frame(1, 16_667)];
     let ev = |t: u64, vk: u16| war3::harness::EventRecord {

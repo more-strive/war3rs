@@ -11,6 +11,8 @@
 mod assemble;
 mod channel;
 #[cfg(windows)]
+mod envinfo;
+#[cfg(windows)]
 mod frames;
 #[cfg(windows)]
 mod input;
@@ -26,6 +28,8 @@ mod window;
 use channel::Injector;
 
 use plan::build_plan;
+#[cfg(windows)]
+use session::FrameRhythm;
 
 const USAGE: &str = "\
 war3-recorder——原版侧动态验证 recorder（E-0107/ADR-0001）
@@ -43,6 +47,13 @@ war3-recorder——原版侧动态验证 recorder（E-0107/ADR-0001）
   --pcm-segment-ms <n>      PCM 段切分粒度毫秒（默认 200）
   --full-frame              哈希整桌面帧（默认裁剪到 War3 窗口矩形）
   --window-offset <x,y>     启动捕获前将 War3 窗口移到指定屏幕坐标（如 -32000,-32000）
+  --frame-mode <mode>       帧采集节奏（K2 标定期 §1 两案并行）：
+                            arrival = 到达驱动（Desktop Duplication 交付驱动，
+                                      缺省=既有行为；逐帧记录到达绝对时标）
+                            fixed_tick = 固定节拍拉取（每拍采样桌面当前内容，
+                                      静止时产出重复哈希样本；密度恒定）
+  --frame-div <n>           fixed_tick 的刷新率整数分频（fps=刷新率/n，默认 2：
+                            60Hz→30fps；n=4 → 15fps）
   --plan-only               只解析场景并打印回放计划，不启动捕获（无桌面可跑）
   -h | --help               本帮助
 
@@ -58,6 +69,7 @@ struct Args {
     pcm_segment_ms: u32,
     full_frame: bool,
     window_offset: Option<(i32, i32)>,
+    frame_rhythm: FrameRhythm,
     plan_only: bool,
 }
 
@@ -123,14 +135,20 @@ fn real_main() -> i32 {
             full_frame: args.full_frame,
             out_dir,
             window_offset: args.window_offset,
+            frame_rhythm: args.frame_rhythm,
+        };
+        let rhythm_note = match cfg.frame_rhythm {
+            FrameRhythm::Arrival => "arrival".to_string(),
+            FrameRhythm::FixedTick { div } => format!("fixed_tick(div={div})"),
         };
         println!(
-            "scenario={} inject={} tail_ms={} pcm_segment_ms={} full_frame={} out={}",
+            "scenario={} inject={} tail_ms={} pcm_segment_ms={} full_frame={} frames={} out={}",
             plan.scenario.id,
             cfg.injector.as_str(),
             cfg.tail_ms,
             cfg.pcm_segment_ms,
             cfg.full_frame,
+            rhythm_note,
             cfg.out_dir.display()
         );
         match session::run_session(&plan.scenario, &cfg) {
@@ -165,6 +183,8 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
     let mut pcm_segment_ms = 200u32;
     let mut full_frame = false;
     let mut window_offset = None;
+    let mut frame_rhythm = FrameRhythm::Arrival;
+    let mut frame_div = 2u32;
     let mut plan_only = false;
 
     let mut i = 0;
@@ -187,6 +207,28 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
                 pcm_segment_ms = value()?.parse().map_err(|_| "--pcm-segment-ms 需要整数")?
             }
             "--full-frame" => full_frame = true,
+            "--frame-mode" => {
+                let v = value()?;
+                frame_rhythm = match v.as_str() {
+                    "arrival" => FrameRhythm::Arrival,
+                    "fixed_tick" => FrameRhythm::FixedTick { div: frame_div },
+                    other => {
+                        return Err(format!(
+                            "--frame-mode 取值未知：{other:?}（arrival|fixed_tick）"
+                        ))
+                    }
+                };
+            }
+            "--frame-div" => {
+                frame_div = value()?.parse().map_err(|_| "--frame-div 需要正整数")?;
+                if frame_div == 0 {
+                    return Err("--frame-div 必须 ≥1".into());
+                }
+                // 已解析过 --frame-mode fixed_tick 的场合同步 div（含前置与后置两种顺序）。
+                if let FrameRhythm::FixedTick { div } = &mut frame_rhythm {
+                    *div = frame_div;
+                }
+            }
             "--window-offset" => {
                 let v = value()?;
                 let mut it = v.split(',');
@@ -218,6 +260,54 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         pcm_segment_ms,
         full_frame,
         window_offset,
+        frame_rhythm,
         plan_only,
     })
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    fn argv(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn frame_mode_default_is_arrival() {
+        let a = parse_args(&argv(&["--scenario", "s.json"])).unwrap();
+        assert_eq!(a.frame_rhythm, FrameRhythm::Arrival);
+    }
+
+    #[test]
+    fn frame_mode_fixed_tick_with_div_order_insensitive() {
+        // div 后置。
+        let a = parse_args(&argv(&[
+            "--scenario",
+            "s.json",
+            "--frame-mode",
+            "fixed_tick",
+            "--frame-div",
+            "4",
+        ]))
+        .unwrap();
+        assert_eq!(a.frame_rhythm, FrameRhythm::FixedTick { div: 4 });
+        // div 前置（--frame-mode 已声明时同步）。
+        let b = parse_args(&argv(&[
+            "--scenario",
+            "s.json",
+            "--frame-div",
+            "4",
+            "--frame-mode",
+            "fixed_tick",
+        ]))
+        .unwrap();
+        assert_eq!(b.frame_rhythm, FrameRhythm::FixedTick { div: 4 });
+    }
+
+    #[test]
+    fn frame_mode_rejects_unknown_and_zero_div() {
+        assert!(parse_args(&argv(&["--scenario", "s", "--frame-mode", "turbo"])).is_err());
+        assert!(parse_args(&argv(&["--scenario", "s", "--frame-div", "0"])).is_err());
+    }
 }

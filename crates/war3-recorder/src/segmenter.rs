@@ -15,12 +15,18 @@ use sha2::{Digest, Sha256};
 pub struct RawSegment {
     /// 段首样本钟位置（微秒）。
     pub t_us: u64,
+    /// 段首边界样本序（自流起点累计的每声道样本数；精确无舍入——
+    /// K2 标定期段边界绝对时标的锚定输入）。
+    pub start_sample: u64,
     /// 本段每声道样本数（尾段允许不足）。
     pub samples_per_channel: u32,
     /// 混音格式标识（如 `"f32le_48000_2"`）。
     pub format: String,
     /// 段原始 PCM 字节 SHA-256（小写十六进制）。
     pub sha256: String,
+    /// 段首边界绝对时标（UNIX epoch 微秒；由 pcm 捕获线程按 WASAPI
+    /// qpcPosition 锚+样本钟线性内推填写；锚不可得=None）。
+    pub boundary_epoch_us: Option<u64>,
 }
 
 /// 段切分器。`seg_bytes` 必须是 `block_align` 的整数倍（帧对齐，防劈开样本）。
@@ -102,15 +108,19 @@ impl PcmSegmenter {
 
     fn emit(&mut self, seg: &[u8], samples: u32) -> RawSegment {
         let t_us = (self.consumed_samples * 1_000_000) / (self.sample_rate as u64);
+        let start_sample = self.consumed_samples;
         self.consumed_samples += samples as u64;
         let mut h = Sha256::new();
         h.update(seg);
         let digest = h.finalize();
         RawSegment {
             t_us,
+            start_sample,
             samples_per_channel: samples,
             format: self.format.clone(),
             sha256: hex_lower(&digest),
+            // 边界时标由捕获线程（持有时钟与 WASAPI qpcPosition 锚）回填。
+            boundary_epoch_us: None,
         }
     }
 }
@@ -152,6 +162,9 @@ mod tests {
         for (i, seg) in segs.iter().enumerate() {
             assert_eq!(seg.samples_per_channel, 480);
             assert_eq!(seg.t_us, (i as u64) * 10_000);
+            // 段首边界样本序精确（K2 时标锚定输入）。
+            assert_eq!(seg.start_sample, (i as u64) * 480);
+            assert_eq!(seg.boundary_epoch_us, None);
         }
         // 同内容同哈希；异内容异哈希。
         assert_eq!(segs[0].sha256, segs[1].sha256);
@@ -167,6 +180,7 @@ mod tests {
         let tail = s.finish().unwrap();
         assert_eq!(tail.samples_per_channel, 240);
         assert_eq!(tail.t_us, 0);
+        assert_eq!(tail.start_sample, 0);
     }
 
     #[test]
@@ -183,6 +197,7 @@ mod tests {
         assert_eq!(s1.len(), 1);
         assert_eq!(s2.len(), 1);
         assert_eq!(s2[0].t_us, 10_000);
+        assert_eq!(s2[0].start_sample, 480);
     }
 
     #[test]

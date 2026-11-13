@@ -300,6 +300,7 @@ mod tests {
             width: 4,
             height: 4,
             sha256: sha.to_string(),
+            arrival_epoch_us: None,
         }
     }
 
@@ -310,6 +311,7 @@ mod tests {
             samples_per_channel: 100,
             format: "f32le_48000_2".into(),
             sha256: sha.to_string(),
+            boundary_epoch_us: None,
         }
     }
 
@@ -486,5 +488,20 @@ mod tests {
         assert!(r.sequence_equal);
         assert_eq!(r.unmapped_pairs, 1);
         assert!(!r.pass);
+    }
+
+    #[test]
+    fn additive_optional_fields_never_affect_diff() {
+        // 加法扩展（K2 标定期）：可选字段（arrival_epoch_us/boundary_epoch_us）
+        // 一侧有值一侧 None（=新格式对旧格式捕获），帧/段口径不感知，照常全过。
+        let mut new_frame = frame(0, 10, "fa");
+        new_frame.arrival_epoch_us = Some(1_760_000_000_000_010);
+        let old_frame = frame(0, 10, "fa");
+        assert!(diff_frames(&[old_frame], &[new_frame], FrameDiffConfig::default()).pass);
+
+        let mut new_seg = seg(0, 0, "sa");
+        new_seg.boundary_epoch_us = Some(1_760_000_000_000_000);
+        let old_seg = seg(0, 0, "sa");
+        assert!(diff_pcm(&[old_seg], &[new_seg], PcmDiffConfig::default()).pass);
     }
 }

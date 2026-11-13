@@ -116,7 +116,8 @@ impl FrameCapturer {
         })
     }
 
-    /// 阻塞捕获循环：直至 `deadline_us`（时钟域）到点；返回帧哈希记录序列。
+    /// 阻塞捕获循环（B 案=到达驱动，既有行为）：直至 `deadline_us`（时钟域）
+    /// 到点；返回帧哈希记录序列。每帧记录到达绝对时标（加法扩展）。
     /// `crop` 相对桌面帧坐标（越界自动钳位；裁剪面积为空即报错——静默产出
     /// 全零尺寸哈希会让双端 diff 失去意义，窗口最小化/离屏属操作错误，显式失败）。
     pub fn run_until(
@@ -125,6 +126,63 @@ impl FrameCapturer {
         deadline_us: u64,
         crop: Option<Crop>,
     ) -> Result<Vec<RawFrame>, String> {
+        self.validate_crop(crop)?;
+        let mut frames = Vec::new();
+        let mut lost_reinits = 0u32;
+        loop {
+            if clock.now_us() >= deadline_us {
+                return Ok(frames);
+            }
+            match self.acquire_next(100, &mut lost_reinits)? {
+                Acquired::NewFrame => {
+                    frames.push(self.sample_staging(clock, crop)?);
+                }
+                Acquired::NoNewFrame => continue,
+                Acquired::Rebuilt => continue,
+            }
+        }
+    }
+
+    /// 阻塞捕获循环（A 案=固定节拍拉取，K2 标定期 §1）：按 `tick_period_us`
+    /// 网格采样——每拍先以零超时拉取复制层最新交付（有新帧则更新暂存纹理，
+    /// 无新帧保持原内容），随后对暂存纹理当前内容采样一帧。桌面静止时产出
+    /// 重复哈希样本（密度恒定=两案对比的可比前提；游程坍缩口径可归一重复）。
+    /// 首帧交付前不产样本（暂存纹理尚无内容，不猜）。
+    pub fn run_until_fixed_tick(
+        &mut self,
+        clock: &Clock,
+        deadline_us: u64,
+        crop: Option<Crop>,
+        tick_period_us: u64,
+    ) -> Result<Vec<RawFrame>, String> {
+        self.validate_crop(crop)?;
+        if tick_period_us == 0 {
+            return Err("固定节拍周期必须为正".into());
+        }
+        let mut frames = Vec::new();
+        let mut lost_reinits = 0u32;
+        let mut have_content = false;
+        let start_us = clock.now_us();
+        let mut tick: u64 = 1;
+        loop {
+            let target_us = start_us.saturating_add(tick.saturating_mul(tick_period_us));
+            if target_us >= deadline_us {
+                return Ok(frames);
+            }
+            clock.wait_until(target_us);
+            match self.acquire_next(0, &mut lost_reinits)? {
+                Acquired::NewFrame => have_content = true,
+                Acquired::Rebuilt => have_content = false,
+                Acquired::NoNewFrame => {}
+            }
+            if have_content {
+                frames.push(self.sample_staging(clock, crop)?);
+            }
+            tick += 1;
+        }
+    }
+
+    fn validate_crop(&self, crop: Option<Crop>) -> Result<(), String> {
         if let Some(c) = crop {
             let x0 = (c.left.max(0) as u32).min(self.width);
             let y0 = (c.top.max(0) as u32).min(self.height);
@@ -137,70 +195,91 @@ impl FrameCapturer {
                 ));
             }
         }
-        let mut frames = Vec::new();
-        let mut lost_reinits = 0u32;
-        loop {
-            if clock.now_us() >= deadline_us {
-                return Ok(frames);
-            }
-            let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
-            let mut resource: Option<IDXGIResource> = None;
-            let acquired = unsafe {
-                self.duplication
-                    .AcquireNextFrame(100, &mut info, &mut resource)
-            };
-            let resource = match acquired {
-                Ok(()) => resource,
-                Err(e)
-                    if e.code() == DXGI_STATUS_WAIT_TIMEOUT
-                        || e.code() == DXGI_ERROR_WAIT_TIMEOUT =>
-                {
-                    continue;
-                }
-                Err(e) if e.code() == DXGI_ERROR_ACCESS_LOST => {
-                    // 系统/显示拓扑变化：复制会话失效，重建（有界重试）。
-                    lost_reinits += 1;
-                    if lost_reinits > 3 {
-                        return Err("DXGI 复制会话反复失效（ACCESS_LOST×3）".into());
-                    }
-                    let refreshed = Self::new()?;
-                    self.duplication = refreshed.duplication;
-                    self.context = refreshed.context;
-                    self.staging = refreshed.staging;
-                    self.width = refreshed.width;
-                    self.height = refreshed.height;
-                    continue;
-                }
-                Err(e) => return Err(format!("AcquireNextFrame 失败：{e}")),
-            };
-            let Some(res) = resource else {
-                // 复制层超时以 success-severity 返回时无资源可取。
-                continue;
-            };
-            let tex: ID3D11Texture2D = res
-                .cast()
-                .map_err(|e| format!("帧资源 QueryInterface(Texture2D) 失败：{e}"))?;
-            unsafe { self.context.CopyResource(&self.staging, &tex) };
-            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-            unsafe {
-                self.context
-                    .Map(&self.staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
-            }
-            .map_err(|e| format!("Map(staging) 失败：{e}"))?;
-
-            let (hash, w, h) = hash_mapped_frame(&mapped, self.width, self.height, crop);
-            frames.push(RawFrame {
-                t_us: clock.now_us(),
-                width: w,
-                height: h,
-                sha256: hash,
-            });
-
-            unsafe { self.context.Unmap(&self.staging, 0) };
-            unsafe { self.duplication.ReleaseFrame() }
-                .map_err(|e| format!("ReleaseFrame 失败：{e}"))?;
-        }
+        Ok(())
     }
+
+    /// 拉取下一帧到暂存纹理。`timeout_ms`=0 表示非阻塞轮询（固定节拍模式）；
+    /// 返回是否交付了新帧、或复制会话已重建（重建后暂存纹理无内容）。
+    fn acquire_next(
+        &mut self,
+        timeout_ms: u32,
+        lost_reinits: &mut u32,
+    ) -> Result<Acquired, String> {
+        let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
+        let mut resource: Option<IDXGIResource> = None;
+        let acquired = unsafe {
+            self.duplication
+                .AcquireNextFrame(timeout_ms, &mut info, &mut resource)
+        };
+        let resource = match acquired {
+            Ok(()) => resource,
+            Err(e)
+                if e.code() == DXGI_STATUS_WAIT_TIMEOUT || e.code() == DXGI_ERROR_WAIT_TIMEOUT =>
+            {
+                return Ok(Acquired::NoNewFrame);
+            }
+            Err(e) if e.code() == DXGI_ERROR_ACCESS_LOST => {
+                // 系统/显示拓扑变化：复制会话失效，重建（有界重试）。
+                *lost_reinits += 1;
+                if *lost_reinits > 3 {
+                    return Err("DXGI 复制会话反复失效（ACCESS_LOST×3）".into());
+                }
+                let refreshed = Self::new()?;
+                self.duplication = refreshed.duplication;
+                self.context = refreshed.context;
+                self.staging = refreshed.staging;
+                self.width = refreshed.width;
+                self.height = refreshed.height;
+                return Ok(Acquired::Rebuilt);
+            }
+            Err(e) => return Err(format!("AcquireNextFrame 失败：{e}")),
+        };
+        let Some(res) = resource else {
+            // 复制层超时以 success-severity 返回时无资源可取。
+            return Ok(Acquired::NoNewFrame);
+        };
+        let tex: ID3D11Texture2D = res
+            .cast()
+            .map_err(|e| format!("帧资源 QueryInterface(Texture2D) 失败：{e}"))?;
+        unsafe { self.context.CopyResource(&self.staging, &tex) };
+        unsafe { self.duplication.ReleaseFrame() }
+            .map_err(|e| format!("ReleaseFrame 失败：{e}"))?;
+        Ok(Acquired::NewFrame)
+    }
+
+    /// 对暂存纹理当前内容采样一帧（Map→逐行打包哈希→Unmap）。
+    fn sample_staging(&mut self, clock: &Clock, crop: Option<Crop>) -> Result<RawFrame, String> {
+        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+        unsafe {
+            self.context
+                .Map(&self.staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+        }
+        .map_err(|e| format!("Map(staging) 失败：{e}"))?;
+
+        let (hash, w, h) = hash_mapped_frame(&mapped, self.width, self.height, crop);
+        let t_us = clock.now_us();
+        let frame = RawFrame {
+            t_us,
+            // 到达绝对时标（加法扩展）：会话钟原点的绝对时刻 + 相对读数线性映射。
+            arrival_epoch_us: Some(clock.epoch_us_at(t_us)),
+            width: w,
+            height: h,
+            sha256: hash,
+        };
+
+        unsafe { self.context.Unmap(&self.staging, 0) };
+        Ok(frame)
+    }
+}
+
+/// `acquire_next` 的拉取结果。
+enum Acquired {
+    /// 交付了新帧（已复制进暂存纹理并释放复制层帧）。
+    NewFrame,
+    /// 无新帧交付（超时/无资源）。
+    NoNewFrame,
+    /// 复制会话重建（暂存纹理已换新，内容无效）。
+    Rebuilt,
 }
 
 /// 对映射帧逐行打包并哈希（去行距 RowPitch；裁剪在行内切片）。

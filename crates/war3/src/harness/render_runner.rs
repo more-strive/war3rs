@@ -288,6 +288,9 @@ impl RunnerApp {
                     width: w,
                     height: h,
                     sha256: sha256_hex(&bytes),
+                    // 加法扩展（可选）：重建侧 runner 不采绝对到达时标（离屏
+                    // 回读非复制层交付，锚语义不同），保持 None 不猜。
+                    arrival_epoch_us: None,
                 });
                 self.last_hash = Some(Instant::now());
             }
@@ -380,6 +383,9 @@ impl RunnerApp {
             scenario: scenario_id.to_string(),
             side: side.to_string(),
             meta,
+            // 加法扩展（可选）：重建侧 runner 环境清单未采（离屏演示壳非
+            // recorder 采集面），保持 None 不猜。
+            environment: None,
             frames: self.frames.clone(),
             pcm: Vec::new(),
             events: self.events.clone(),
