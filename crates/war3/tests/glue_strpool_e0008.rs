@@ -8,11 +8,14 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::glue::strpool::{
-    contains, contains_pre, is_screen_title, lookup, lookup_pre, CONTROL_FLOATS, DEAD_FLOATS,
-    DEAD_FLOAT_BASE_VA, EMPTY_STRING_VA, ESCAPED_TITLES, MAIN_VTABLE_VA, NAME_POOL_PRE,
-    POOL_END_VA, POOL_START_VA, PRE_POOL_END_VA, PRE_POOL_START_VA, SCREEN_NAME_POOL,
+    contains, contains_mid, contains_pre, is_screen_title, lookup, lookup_pre, CONTROL_FLOATS,
+    DEAD_FLOATS, DEAD_FLOAT_BASE_VA, EMPTY_STRING_VA, ESCAPED_TITLES, GLUE_FRAME_COUNT,
+    GLUE_FRAME_RECORD_SIZE, GLUE_FRAME_REGISTRY, GLUE_FRAME_REGISTRY_VA, MAIN_VTABLE_VA,
+    MAP_ICON_COUNT, MAP_ICON_PAIR_VA, MAP_ICON_SLOT_SIZE, MAP_ICON_TABLE, MAP_ICON_TABLE_VA,
+    MID_POOL_END_VA, MID_POOL_START_VA, NAME_POOL_MID, NAME_POOL_PRE, POOL_END_VA, POOL_START_VA,
+    PRE_POOL_END_VA, PRE_POOL_START_VA, SCREEN_NAME_POOL,
 };
-use war3::glue::{Screens, DESCRIPTOR_COUNT};
+use war3::glue::{Screens, AUDIO_SLOT_COUNT, AUDIO_TABLE_VA, DESCRIPTOR_COUNT};
 use war3::pe::PeImage;
 
 const GAME_DLL: &str = concat!(
@@ -256,6 +259,173 @@ fn dead_floats_have_zero_image_refs() {
         assert!(
             n >= registered * 9 / 10,
             "{name}（{v}）@ {va:#x} 引用数 {n} 远低于登记 {registered}"
+        );
+    }
+}
+
+// ── 中段串区 `0x6f97c000..0x6f97c168`（E-0008 增补：整片串区收尾）──────────
+
+/// 读 VA 处的 u32。
+fn u32_at(pe: &PeImage<'_>, va: u32) -> u32 {
+    let rva = pe
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("{va:#x} 不在映像内"));
+    pe.read_u32(rva).expect("u32 不可读")
+}
+
+/// 读 VA 处的 C 串。
+fn cstr_at(pe: &PeImage<'_>, va: u32) -> String {
+    let rva = pe
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("{va:#x} 不在映像内"));
+    pe.cstr(rva, 64).expect("C 串不可读").to_string()
+}
+
+/// 中段 14 条逐项对合 + 4 字节对齐 + 三段首尾相接。
+#[test]
+fn mid_pool_entries_match_bytes_one_by_one() {
+    let data = load();
+    let pe = PeImage::parse(&data).expect("Game.dll 解析失败");
+
+    assert_eq!(NAME_POOL_MID.len(), 14);
+    assert_eq!(MID_POOL_END_VA - MID_POOL_START_VA, 0x168);
+    // 三段首尾相接：前段终点 = 中段起点、中段终点 = 主池起点。
+    assert_eq!(MID_POOL_START_VA, PRE_POOL_END_VA);
+    assert_eq!(MID_POOL_END_VA, POOL_START_VA);
+
+    for (i, (va, s)) in NAME_POOL_MID.iter().enumerate() {
+        assert_eq!(va % 4, 0, "第 {i} 条 {s} 起点未 4 字节对齐");
+        assert_eq!(&cstr_at(&pe, *va), s, "第 {i} 条内容不符（{va:#x}）");
+        // 段内包含（末条末端在段终点之前）。
+        assert!(*va + s.len() as u32 + 1 <= MID_POOL_END_VA);
+        // 串尾 NUL 确实存在。
+        assert_eq!(
+            byte_at(&pe, *va + s.len() as u32),
+            0,
+            "第 {i} 条 {s} 缺 NUL"
+        );
+    }
+
+    // 段末最后若干字节全为对齐填充（末条 `GlueScreenBnetLoop` 之后的 2 字节）。
+    let last = NAME_POOL_MID[13];
+    for va in (last.0 + last.1.len() as u32)..MID_POOL_END_VA {
+        assert_eq!(byte_at(&pe, va), 0, "{va:#x} 应为对齐填充 0");
+    }
+}
+
+/// 图标槽表：4 槽 × 8B，槽内 `+0` 串指针与常量表逐槽对合，`+4` 字段读数如实登记。
+#[test]
+fn map_icon_slots_match_bytes() {
+    let data = load();
+    let pe = PeImage::parse(&data).expect("Game.dll 解析失败");
+
+    assert_eq!(MAP_ICON_TABLE.len(), MAP_ICON_COUNT);
+    // `+4` 字段实测值（1 / 3 / 4 / float 0x3d888889）——语义未证，此处只锁读数。
+    let follow: [u32; 4] = [1, 3, 4, 0x3d88_8889];
+    for (i, (slot_va, path)) in MAP_ICON_TABLE.iter().enumerate() {
+        let expect_slot = MAP_ICON_TABLE_VA + i as u32 * MAP_ICON_SLOT_SIZE;
+        assert_eq!(*slot_va, expect_slot, "第 {i} 槽地址");
+        let str_va = u32_at(&pe, *slot_va);
+        assert_eq!(cstr_at(&pe, str_va), *path, "第 {i} 槽串不符");
+        assert_eq!(
+            u32_at(&pe, *slot_va + 4),
+            follow[i],
+            "第 {i} 槽 +4 字段读数变更"
+        );
+        // 槽内串指针必落在中段串区。
+        assert!(contains_mid(str_va), "第 {i} 槽串 {str_va:#x} 不在中段");
+    }
+
+    // 倒序成对引用：低地址是 Blizzard、高地址是 Authenticated。
+    assert_eq!(
+        cstr_at(&pe, u32_at(&pe, MAP_ICON_PAIR_VA)),
+        MAP_ICON_TABLE[1].1
+    );
+    assert_eq!(
+        cstr_at(&pe, u32_at(&pe, MAP_ICON_PAIR_VA + 4)),
+        MAP_ICON_TABLE[0].1
+    );
+}
+
+/// 控件类注册表 42 项逐项对合：`{类名串, ctor, -1}`，记录流在第 42 项后转为浮点区。
+#[test]
+fn glue_frame_registry_matches_bytes() {
+    let data = load();
+    let pe = PeImage::parse(&data).expect("Game.dll 解析失败");
+
+    assert_eq!(GLUE_FRAME_REGISTRY.len(), GLUE_FRAME_COUNT);
+    for (i, f) in GLUE_FRAME_REGISTRY.iter().enumerate() {
+        let rec = GLUE_FRAME_REGISTRY_VA + i as u32 * GLUE_FRAME_RECORD_SIZE;
+        let name_va = u32_at(&pe, rec);
+        assert_eq!(cstr_at(&pe, name_va), f.name, "第 {i} 项类名不符");
+        assert_eq!(u32_at(&pe, rec + 4), f.ctor_va, "第 {i} 项 ctor 不符");
+        assert_eq!(
+            u32_at(&pe, rec + 8),
+            0xffff_ffff,
+            "第 {i} 项第三字段应为 -1"
+        );
+        // ctor 首字节为 MSVC `/GS` 函数序 `55 8b ec`。
+        let mut pro = [0u8; 3];
+        for (k, b) in pro.iter_mut().enumerate() {
+            *b = byte_at(&pe, f.ctor_va + k as u32);
+        }
+        assert_eq!(pro, [0x55, 0x8b, 0xec], "{} ctor 非函数序", f.name);
+    }
+
+    // 记录流边界：第 42 项之后是浮点常量区（64.0f / 512.0f / 512.0f / 32.0f），
+    // 不是记录（类名指针位置已是 float 位形）。
+    let end = GLUE_FRAME_REGISTRY_VA + GLUE_FRAME_COUNT as u32 * GLUE_FRAME_RECORD_SIZE;
+    assert_eq!(end, 0x6fb6_9358);
+    assert_eq!(u32_at(&pe, end), 0x4280_0000);
+    assert_eq!(u32_at(&pe, end + 4), 0x4400_0000);
+}
+
+/// 音频槽表 34 个指针的**落点普查**：中段 4 条音频名是该表全部非空指针的落点。
+#[test]
+fn audio_table_pointers_land_in_mid_pool() {
+    let data = load();
+    let pe = PeImage::parse(&data).expect("Game.dll 解析失败");
+
+    let mut nulls = 0usize;
+    let mut empties = 0usize;
+    let mut named = std::collections::BTreeMap::<String, usize>::new();
+    for slot in 0..AUDIO_SLOT_COUNT as u32 {
+        for field in 0..2u32 {
+            let ptr = u32_at(&pe, AUDIO_TABLE_VA + slot * 8 + field * 4);
+            if ptr == 0 {
+                nulls += 1;
+                continue;
+            }
+            if ptr == EMPTY_STRING_VA {
+                empties += 1;
+                continue;
+            }
+            assert!(
+                contains_mid(ptr),
+                "槽 {slot} 字段 {field} 指针 {ptr:#x} 不在中段串区"
+            );
+            *named.entry(cstr_at(&pe, ptr)).or_default() += 1;
+        }
+    }
+
+    // 34 指针 = 1 NULL（槽 0 音乐）+ 11 空串 + 22 命名（9+11+1+1）。
+    assert_eq!(nulls, 1, "NULL 指针数");
+    assert_eq!(empties, 11, "空串指针数");
+    let total: usize = named.values().sum();
+    assert_eq!(nulls + empties + total, AUDIO_SLOT_COUNT * 2);
+
+    let expect: [(&str, usize); 4] = [
+        ("GlueMusic", 9),
+        ("GlueScreenLoop", 11),
+        ("ChatMusic", 1),
+        ("GlueScreenBnetLoop", 1),
+    ];
+    assert_eq!(named.len(), expect.len(), "非空音频名种类数");
+    for (name, n) in expect {
+        assert_eq!(named.get(name).copied(), Some(n), "{name} 引用计数");
+        assert!(
+            NAME_POOL_MID.iter().any(|(_, s)| *s == name),
+            "{name} 应在中段串区（音频表指针落点）"
         );
     }
 }
