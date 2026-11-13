@@ -1,0 +1,147 @@
+A. target Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+R. raw[d] out-20261113124226-e0229d-w3h-w3f-hm3w-8ah6.json sha256 bcf41ef12e354e17522bd7d1b45f2bfb113683be8f2a1f9d6053748861232c8f
+R. raw[e] out-20261113124636-e0229e-hm3w-descriptor-wuae.json sha256 6a0c85df1b2223726f3d72d8911c4d57a5d2472a631b83e9635abd2eab38aaab
+R. raw[f] out-20261113125424-e0229f-consumer-loop-5y99.json sha256 dcb2f4b86be8504c9bea4d91a80c5eaaa062d94c1b7074af51963d48dc2ecf7b
+R. subject digest gate: 33/33 results pinned; isError total 0
+
+== §D1 object-data descriptor table @0x6fa4dde8 (7 records, stride 0x28) ==
+   rec#  base      +0x00(COL)  +0x04(ctor)  +0x14(getter)  ext
+   0     0x6fa4dde8 0x6fac725c 0x6f688100    0x6f68c970  .w3u
+   1     0x6fa4de10 0x6fac71dc 0x6f6880d0    0x6f68c960  .w3t
+   2     0x6fa4de40 0x6fac72a8 0x6f687fe0    0x6f68c920  .w3a
+   3     0x6fa4de68 0x6fac72f4 0x6f688010    0x6f68c930  .w3h
+   4     0x6fa4de98 0x6fac7340 0x6f688130    0x6f68c980  .w3q
+   5     0x6fa4dec0 0x6fac738c 0x6f688070    0x6f68c940  .w3b
+   6     0x6fa4dee8 0x6fac73d8 0x6f6880a0    0x6f68c950  .w3d
+   record layout: +0x00 COL ptr / +0x04 ctor / +0x08 fn / +0x0c,+0x10 WEUtilities
+   lazy-singleton thunks / +0x14 ext getter / +0x18..+0x24 aux fns
+
+== §D2 extension getter bodies (decompile-confirmed) ==
+   0x6f68c930 -> &DAT_6fa4de90
+   0x6f68c940 -> &DAT_6f965e78
+   0x6f68c950 -> &DAT_6f965e80
+   0x6f68c960 -> &DAT_6fa4de38
+   0x6f68c970 -> &DAT_6f965e70
+   0x6f68c980 -> &DAT_6f965e90
+
+== §D3 HM3W magic (0x57334d48) — four .text immediate sites ==
+   sites: 0x6f6ec5c0<=0x6f6ec5d7, 0x6f6f0d20<=0x6f6f0d37, 0x6f6f0e30<=0x6f6f0e42, 0x6f6f1020<=0x6f6f1023
+   reader  FUN_6f6f0e30: d490 magic==0x57334d48 -> d490 gate(@4 must 0)
+            -> dcb0(+4,max 0x6d) -> d490(+0x74) -> d460(+0x78); ret 1/0
+   writer  FUN_6f6f0d20 (from w3i ctx): name=+8 cstr0x6d; +0x74=w3i flags(+0x440);
+            +0x78 = count of player slots ([4]==1, stride 0x84, arr +0x3888)
+   writer  FUN_6f6ec5c0 (from w3f ctx): +0x74=w3f +0x408; +0x78=1
+   writer  FUN_6f6f1020 (save-back): e110 magic, e110 0, ea50 name,
+            e110 +0x74, e0b0 +0x78
+   callers: 6f6ec5c0/6f6f0d20/6f6f1020 <- FUN_6f6f1060 (mount orchestrator);
+            6f6f0e30 <- FUN_6f6f0e90 (nested mount, Ordinal_291 0x7c-byte read)
+
+== §D4 w3f parse core FUN_6f706cb0 (E-0212 open item 10) ==
+   stream: d490 gen (>=2 -> ret 0); gen==0/1 fixed field stream into ctx:
+   +0/+4 u32, +8 cstr 0x6d, +0x75 cstr 0x31, +0xa6 cstr 0x61, +0x107 cstr 0x301,
+   +0x408/+0x40c u32, +0x410/+0x514 cstr 0x104, +0x618 u32, +0x61c cstr 0x104;
+   gen==0: +0x720=-1,+0x734=0 hard default; gen==1: +0x720 d460,
+   +0x724/+0x728/+0x72c d520, +0x730 d4f0, +0x734 d460;
+   tier param_1>0: count u32 -> array stride 0x1cc {u32,cstr0x61,cstr0x61,cstr0x104};
+   tier >1: count u32 -> FUN_6f1bbd70 + array stride 0x220 {1B(d3b0),cstr0x104};
+   ret 1 ok / 0 format-gate fail; ctx arrays +0x73c/+0x740/+0x744/+0x748..+0x750
+
+== §D5 standard data band — 7 databases (SLK base + key column) ==
+   CUnitDB          0x6f6c0380   base="Units\UnitUI"             key=unitUIID
+   CAbilityDB       0x6f6bf400   base="Units\AbilityData"        key=alias
+   CBuffDB          0x6f6bf500   base="Units\AbilityBuffData"    key=alias
+   CDestructableDB  0x6f6bf810   base="Units\DestructableData"   key=DestructableID
+   CDoodadDB        0x6f6bf8f0   base="Doodads\Doodads"          key=doodID
+   CItemDB          0x6f6bfae0   base="Units\ItemData"           key=itemID
+   CUpgradeDB       0x6f6c04e0   base="Units\UpgradeData"        key=upgradeid
+   CBuffMetaDB       0x6f6bf580  base="Units\AbilityBuffMetaData" (meta table)
+   chain: FUN_6f6c0790(slk,key) -> CWEDatabase ctor FUN_6f6c0670
+          (+4 db=FUN_6f17c020 load; +0x11c key HDBFIELD=FUN_6f17bdf0)
+          -> CWEDatabaseCustom vtable + flags +0x1cc..0x1ec
+   FUN_6f6c5900(slk): append aux db (entry stride 0x108 {+0 db,+4 name 260B};
+            cnt +0x10c idx +0x110 arr +0x114 gran +0x118; +0x198 flag=1)
+   FUN_6f6c5880(field,kind): append field accessor (entry stride 0x6c
+            {+0 accessor,+4 kind,+8 name 100B}; cnt +0x188 idx +0x18c arr +0x190)
+   accessor ctor FUN_6f6ce7d0: 578 sprintf(buf,"%s%s",field,dbname@+8)
+            -> FUN_6f7029f0 -> FUN_6f17bdf0 (get-or-create HDBFIELD)
+
+== §D6 war3map custom-object consumer loop ==
+   FUN_6f6958a0 ("war3map"@0x6f6958b6, E-0212 A5) -> FUN_6f6955f0 type factory:
+     switch(*(ctx+4)): 0=CCustomUnitData 1=CCustomItemData 2=CCustomDestructableData
+     3=CCustomDoodadData 4=CCustomAbilityData 5=CCustomBuffData 6=CCustomUpgradeData
+     (alloc 0x8C + FUN_6f6bf790 base init); factory also drives walk shell
+     FUN_6f6d7e50 (vt+0x10(FUN_6f6e8520)) -> FUN_6f702d60 walk engine;
+     callback FUN_6f6e8520: parse phase / apply phase by EDX
+   walk shells + callers (raw a): 6f6f19a0<-6f6ee3d0(cb 6f709ae0);
+     6f6fdfd0<-6f287640(cb 6f707d50,flag 1); 6f756c00<-6f76e800(cb 6f75e870);
+     6f6d7e50<-6f6955f0(cb 6f6e8520)
+
+== §D7 SLK/.db domain extras (job d) ==
+   FUN_6f048c10 callers (10): 0x6f1694f0, 0x6f17c020, 0x6f1899f0, 0x6f1c0710, 0x6f1ccd70, 0x6f1f0910, 0x6f1f2190, 0x6f7bfa50, 0x6f81ab30, 0x6f89d6f0
+   FUN_6f17bdf0 callers (17+): 0x6f025d90, 0x6f2a6810, 0x6f6894d0, 0x6f689500, 0x6f6905d0, 0x6f691070, 0x6f691d60, 0x6f6944f0, 0x6f6c0670, 0x6f6ce7d0, 0x6f6d7640, 0x6f6d79b0, 0x6f6d7af0, 0x6f6e12d0, 0x6f6e7d60, 0x6f6e7db0, 0x6f7655a0, 0x6f766cb0, 0x6f766d90, 0x6f766dc0, 0x6f766f90
+
+== §D8 FUN_6f17c020 load-failure face (assembly, raw d#15) ==
+   0x6f17c09b CALL FUN_6f048c10 -> TEST EAX,EAX -> JZ 0x6f17c131:
+   fail path skips ctor/cleanup-registration, falls to epilogue with EAX=0;
+   success: ESI=ctor result (FUN_6f17ac40 SLK 0x64B / FUN_6f17aa40 .db 0x68B,
+   alloc tag "HDATABASE"@0x6f9644cc), FUN_6f17cb90 fixup + FUN_6f04f1c0
+   registration, EAX = registered handle; alloc-fail: XOR ESI,ESI -> handle 0
+
+== §X key pseudocode excerpts (verbatim from raw d/e/f) ==
+---- FUN_6f6f0e30 (HM3W reader gate, raw e#0) ----
+   undefined4 FUN_6f6f0e30(void)
+   {
+     int *in_EDX;
+     int local_8;
+     FUN_6f04d490(in_EDX);
+     if (*in_EDX == 0x57334d48) {
+       FUN_6f04d490(&local_8);
+       if (local_8 == 0) {
+         FUN_6f04dcb0(in_EDX + 1,0x6d);
+         FUN_6f04d490(in_EDX + 0x1d);
+         FUN_6f04d460(in_EDX + 0x1e);
+         return 1;
+       }
+     }
+     return 0;
+   }
+---- FUN_6f6e8520 (walk callback dispatcher, raw f#0) ----
+   void FUN_6f6e8520(void)
+   {
+     undefined4 in_ECX;
+     int in_EDX;
+     if (in_EDX != 0) {
+       FUN_6f6e2c20(in_ECX);
+       return;
+     }
+     FUN_6f6d7460(in_ECX);
+     return;
+   }
+---- FUN_6f6955f0 factory switch (vtable lines only, raw f#0) ----
+   switch(*(undefined4 *)(in_ECX + 4)) {
+   case 0:
+   *puVar2 = CCustomUnitData::vftable;
+   case 1:
+   *puVar2 = CCustomItemData::vftable;
+   case 2:
+   *puVar2 = CCustomDestructableData::vftable;
+   case 3:
+   *puVar2 = CCustomDoodadData::vftable;
+   case 4:
+   *puVar2 = CCustomAbilityData::vftable;
+   case 5:
+   *puVar2 = CCustomBuffData::vftable;
+   case 6:
+   *puVar2 = CCustomUpgradeData::vftable;
+   goto switchD_6f695623_default;
+   switchD_6f695623_default:
+---- FUN_6f17c020 selector+load gate (pseudocode head, raw b#0) ----
+   puVar2 = &DAT_6f9645ac;
+   puVar2 = &DAT_6f9645b4;
+   iVar1 = FUN_6f048c10(&local_128,1);
+   local_124 = Ordinal_401(100,"HDATABASE",0xfffffffe,0);
+   FUN_6f17ac40(local_11c);
+   local_124 = Ordinal_401(0x68,"HDATABASE",0xfffffffe,0);
+   FUN_6f17aa40(local_11c,local_128);
+
+-- asserts 108/108 --
