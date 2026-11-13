@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0212 写码刀15 job2——共享会话恢复（open_binary=job-warm-game127-20261111.json 同参，快照秒级导入）+ w3e 引擎读体定谳批：FUN_6f72ee70/FUN_6f73a160（FUN_6f743bf0 分流体两翼）+ FUN_6f72f180（.w3e 走查体）全伪码 + callers/callees 归属。首投 job（e0212d15a）全数 target_unavailable（共享 Ghidra 无开档），未取任何证据，本 job 为其重投。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "provider_id": "ghidra", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f72ee70", "0x6f73a160", "0x6f72f180"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f72ee70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f73a160"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f72ee70"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f73a160"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f743bf0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f72f180"}}
+ ]
+}

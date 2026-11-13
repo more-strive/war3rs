@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0212 写码刀15 job3（末次补录）——w3e 头/tile 引擎读体内层：FUN_6f733230（头读体，FUN_6f72ee70 ver 门 3..11 内调用，参数 reader+ver+1）+ FUN_6f733490（tile 读体，ver）+ FUN_6f73a5c0/FUN_6f73a680（定版 11 读体对，FUN_6f73a160 翼）+ 流原语 FUN_6f04d380（逐字节读）/FUN_6f04d460（u32 读，w3i 版本先读同锚）/FUN_6f04df50/FUN_6f04e0b0（73a160 翼流原语）+ 两读体 callers 归属",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f733230", "0x6f733490", "0x6f73a5c0", "0x6f73a680", "0x6f04d380", "0x6f04d460", "0x6f04df50", "0x6f04e0b0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f733230"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f733490"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f73a5c0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f73a680"}}
+ ]
+}

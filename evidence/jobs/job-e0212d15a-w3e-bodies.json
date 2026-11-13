@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0212 写码刀15 未决① 补录——w3e 引擎读体定谳：FUN_6f72ee70（.w3e load 回调支 A）/FUN_6f73a160（回调支 B，FUN_6f743bf0 in_EDX 分流体两翼）全伪码 + .w3e 走查体 FUN_6f72f180（\".w3e\" 串引用站 0x6f72f187，走查引擎 FUN_6f702d60 caller，证回调接线与缓冲区传递）+ 两读体 callers/callees 归属",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f72ee70", "0x6f73a160", "0x6f72f180"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f72ee70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f73a160"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f72ee70"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f73a160"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f743bf0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f72f180"}}
+ ]
+}

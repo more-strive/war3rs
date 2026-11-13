@@ -1,0 +1,955 @@
+E-0212 刀15 w3e/w3i 引擎读法定谳（e0212d15-parse-w3e-w3i.py v1 + REA raw 消费，2026-11-13）
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+语料：六图（同 e0212-mapfmt.txt）；w3i/w3e 全文走查=资产不落盘，仅登记锚值。
+raw 依据：out-20261113021154-e0212d15b…(ec0f9960)/out-20261113022611-e0212d15c…(151ca902)/
+  out-20261113023843-e0212d15d…(17703244)/out-20261113024848-e0212d15e…(fbee64ff)，subject.digest 均钉目标哈希。
+探针输出双跑同哈希 51e70025d4fd0d2976cb00fdc246ad75e37a321ed7b40ec9fcf17ecdd21f018e
+  （UTF-8 直写文件口径；控制台重定向落 GBK，python -I 忽略 PYTHONIOENCODING）。
+
+== 定谳一：w3e 引擎读序（FUN_6f72ee70 读翼；FUN_6f73a160 写翼） ==
+FUN_6f743bf0 = 读写分流（in_EDX!=0 -> 写翼 6f73a160；=0 -> 读翼 6f72ee70）；
+FUN_6f72f180 = 走查体 FUN_6f702d60(FUN_6f743bf0, ctx, 0)（flag=0 -> Ordinal_288 存在判定，A12 同锚）。
+读序（流游标=走查引擎 CDataStore，原语 d310 边界检查+前移；EOF 软缺省）：
+  1) 魔法：4 x d380 逐字节 vs DAT_6fa583ac 4B 查表（写翼 FUN_6f73a160 逐字节写出同表 -> 表=W3E! 4B）；
+  2) 版本：d460 u32 @4；引擎门 (1<ver)&&(ver-3<9) 即 ver∈[3,11]；语料六图 ver=11；
+  3) v>=6：d380 1B -> ctx+0x1d0（tileset 字母；flag==0 时 FUN_6f72f640 字母路径入参）；
+     v>=6：d460 u32 -> ctx+0x1cc（显式 tileset 装载旗：0=字母路径；非0=逐 id 装载支
+     （分支内进度串格式 "%3d / %3d (%s: %s)" + FUN_6f713e40(id)）；v<6 默认 letter=0/flag=1 不读流）；
+  4) d460 u32 tileset 数 n；n x d490 4B id（六图 6 或 9 个，恰为 hexdump ASCII 序列）；
+  5) v>6：d460 u32 引用数 m；m x d490 4B（-> ctx+0x134 0x150B 条目，容量 ctx+0x130）；
+  6) d460 width -> ctx+0xb4=w-1；d460 height -> ctx+0xb8=h-1（六图 193x97/161x161x3/97x97/129x129）；
+  7) v>10：d520 x2 两个 u32（体未消费->语义 UNPROVEN）；
+  8) tile 簇：w*h 个 tile；v>=0xb 每 tile 7B（FUN_6f743820: d3e0+d3e0+d3b0+d3b0+d3b0 = 2+2+1+1+1；
+     FUN_6f72b110/FUN_6f7712e0 零流读）；尺寸等式 tiles_off+7*w*h==size 六图全过（精确闭合）；
+     tile 内（v11，读序）：short_a u16（rec[0]=a&0x3fff）、short_b u16（rec[1]=b<<18；b bit14 -> rec[3]
+     u16@12 置 0x80）、flag u8（低 4 位=level nibble，ctx+0xf0 上限钳制：上限<=nibble 则清零；
+     bit4->rec[3]|0x2、bit5->|0x4、bit6->|0x10、bit7->|0x40）、byte9 u8（rec byte9 直存）、
+     byte10 u8（rec byte10 直存，默认 0xf0）；行序：线性 idx 0..w*h-1（rec[1] 低 18 位打 idx），
+     行/列映射=消费端问题 UNPROVEN；v<0xb 旧版径 FUN_6f7438d0 形状在库（d460/d490/d3b0/d520/d420
+     混合，逐版本分支）——本刀未取旧版 stride 语料，UNPROVEN。
+未决① 处置：@8..@16 = 1B 字母 + u32 旗 + u32 tileset 数（@13 起）+ ids；原摘要 @8/@12 机械对齐读
+  （76/1536 等）为未对齐读假象，以引擎读序为准。
+
+== 定谳二：w3i 分段字段流（FUN_6f708620 全文） ==
+版本门：d460 ver @0；ver>0x19(25) -> LAB_6f70924d 失败返回。
+分段（读序；d460/d490/d520/d4c0/d4f0 同为 4B 读，dcb0=cstr(dest,cap)）：
+  ver>15：u32 x2 -> struct+0/+4（=未决③ 双前导定位：仅 v>=16 存在；语义 UNPROVEN）；
+  cstr +8 max 0x6d -> cstr +0xa6 max 0x61 -> cstr +0x107 max 0x301 ->（ver>7）cstr +0x75 max 0x31；
+  legacy v<9 分支（v<4: 2x4B；4<=v<9: 6x4B，目标 local 弃）；
+  4 x（u32,u32）-> +0x420..+0x440（玩家 4 槽对，无条件）；
+  ver>13：4 x d4c0 -> +0x414/+0x41c/+0x410/+0x418；ver!=0：2 x d4c0 -> +0x408/+0x40c；
+  ver>1：（v<9 legacy u32）u32 flags -> +0x440（ver<15 强制 |=0x800）；
+  ver>7：d380 1B -> +0x444；
+  ver>9：（ver>17：u32 -> +0x448）
+          cstr 0x104：v<18 -> 栈（流上消费目标弃）；v>=20 -> +0x44c；v∈{18,19} -> 不读；
+          cstr +0x642 max 0x1801（无条件）；ver>10：cstr +0x550 max 0x61、cstr +0x5b1 max 0x91；
+  ver>12：（ver>17：u32 -> +0x1e44）cstr 0x104（v<18 栈 / v>=20 +0x1e48 / v∈{18,19} 不读）；
+          cstr +0x203e max 0x1801、cstr +0x1f4c max 0x61、cstr +0x1fad max 0x91；
+  ver>18：5 x 4B -> +0x3840..+0x3850（d460+d520+d520+d520+d4f0）；
+  ver>20：u32 -> +0x3854；ver>21：cstr +0x3858 max 0x20；ver>22：1B -> +0x3878；ver>24：d4f0 u32 -> +0x3879；
+  param_1>=1：u32 玩家数；每玩家（分配 stride 0x84；流上消费 32+len(name)+1）：
+    u32 x4 -> +0/+4/+8/+0xc；cstr 0x61 -> +0x10；u32 x2 -> +0x6c/+0x70；ver>4：u32 x2 -> +0x74/+0x78；
+  param_1>=2：ver>=3：u32 力数；每力：u32 x2 + cstr 0x61（分配 stride 0x6c）；
+    param_1>=3：ver>=6：u32 科技数；每科技 4x u32（16B）；ver>=7：u32 升级数；每升级 2x u32（8B）；
+      ver>=12：u32 可用性数；每条：u32 + cstr 100 + u32 n1 + n1 x u32 + u32 m + m x（u32 + n1 x u32）；
+      ver>=24：u32 表数；每条：u32 + cstr 100 + u32 n2 + n2 x（u32 n3 + n3 x（u32 x2））。
+  EOF=软缺省（d310 边界失败不消费不写入；dcb0 尾 *dest=0）——DotA v25 力段后截断实测：
+  tech/upg/avail/tavail 计数读缺省，残留 1B 0xff 未消费（engine 原语语义的语料直接实证）。
+引擎 param_1 运行值 = 回调 FUN_6f709f70 传 *(ctx+8)，上下文初始化值未取（UNPROVEN）；
+  产品面显式暴露 segments 门，语料对拍取 3。
+
+== 六图走查锚（探针输出全文，双跑同哈希） ==
+=== roc-melee-2p-BootyBay ===
+w3e ver=11 letter=0x4c flag=0 tilesets=Ldrt|Ldro|Ldrg|Lrok|Lgrs|Lgrd refs=CLdi|CLgr w=193 h=97 tail=(3326345216, 3318218752) tiles_off=69 stride=7 tiles=18721 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x2000 short_b=0x6000 flag=0x84 b9=0xc9 b10=0x16
+w3i ver=18 lead=(28, 4422) flags=0x1c14(byte444=76) cstr_08=b'TRIGSTR_003' cstr_a6=b'TRIGSTR_006' cstr_107=b'TRIGSTR_005' cstr_75=b'TRIGSTR_004'
+w3i slots=[(3323461632, 3315597312), (1175977984, 1163919360), (3323461632, 1163919360), (1175977984, 3315597312)] pre_414=(18, 14, 8, 16) pre_408=(160, 72) u32_448=4294967295 cstr_44c=None
+w3i cstr_642=b'' cstr_550=b'' cstr_5b1=b'' u32_1e44=4294967295 cstr_1e48=None cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i player_count=2 force_count=1 tech_count=0 upg_count=0 avail_count=0 tavail_count=None consumed=263 unconsumed=0
+w3i player[0] a=0 b=1 c=1 d=0 name=b'TRIGSTR_000' e=3322085376 f=1155530752 g=0 h=2
+w3i player[1] a=1 b=1 c=2 d=0 name=b'TRIGSTR_001' e=1174667264 f=1157627904 g=0 h=1
+w3i force[0] a=0 b=4294967295 name=b'TRIGSTR_002'
+=== roc-melee-8p-Battleground ===
+w3e ver=11 letter=0x57 flag=0 tilesets=Wdrt|Wdro|Wsng|Wrok|Wgrs|Wsnw refs=CWsn|CWgr w=161 h=161 tail=(3323985920, 3323985920) tiles_off=69 stride=7 tiles=25921 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x2000 short_b=0x6200 flag=0x44 b9=0xa4 b10=0x11
+w3i ver=18 lead=(20, 4428) flags=0x1c16(byte444=87) cstr_08=b'TRIGSTR_000' cstr_a6=b'TRIGSTR_003' cstr_107=b'TRIGSTR_002' cstr_75=b'TRIGSTR_001'
+w3i slots=[(3320840192, 3321626624), (1173356544, 1173618688), (3320840192, 1173618688), (1173356544, 3321626624)] pre_414=(16, 16, 15, 17) pre_408=(128, 128) u32_448=4294967295 cstr_44c=None
+w3i cstr_642=b'' cstr_550=b'' cstr_5b1=b'' u32_1e44=4294967295 cstr_1e48=None cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i player_count=8 force_count=6 tech_count=0 upg_count=0 avail_count=0 tavail_count=None consumed=627 unconsumed=0
+w3i player[0] a=0 b=1 c=1 d=0 name=b'TRIGSTR_007' e=3313631232 f=3316908032 g=0 h=130
+w3i player[1] a=1 b=1 c=2 d=0 name=b'TRIGSTR_008' e=3290431488 f=3316776960 g=0 h=9
+w3i player[2] a=2 b=1 c=3 d=0 name=b'TRIGSTR_009' e=3293577216 f=1171521536 g=0 h=96
+w3i player[3] a=3 b=1 c=4 d=0 name=b'TRIGSTR_010' e=1170997248 f=3315597312 g=0 h=18
+w3i player[4] a=4 b=1 c=1 d=0 name=b'TRIGSTR_011' e=1171259392 f=3282042880 g=0 h=40
+w3i player[5] a=5 b=1 c=2 d=0 name=b'TRIGSTR_012' e=1169162240 f=1166409728 g=0 h=20
+w3i player[6] a=6 b=1 c=3 d=0 name=b'TRIGSTR_013' e=3315990528 f=1167327232 g=0 h=132
+w3i player[7] a=7 b=1 c=4 d=0 name=b'TRIGSTR_014' e=3319136256 f=3279945728 g=0 h=65
+w3i force[0] a=0 b=4294967295 name=b'TRIGSTR_015'
+w3i force[1] a=0 b=0 name=b'TRIGSTR_016'
+w3i force[2] a=0 b=0 name=b'TRIGSTR_017'
+w3i force[3] a=0 b=0 name=b'TRIGSTR_018'
+w3i force[4] a=0 b=0 name=b'TRIGSTR_019'
+w3i force[5] a=0 b=0 name=b'TRIGSTR_020'
+=== roc-campaign-Human01 ===
+w3e ver=11 letter=0x4c flag=1 tilesets=Ldrt|Ldro|Ldrg|Lrok|Lgrs|Lgrd refs=CLdi|CLgr w=97 h=97 tail=(3317694464, 3317170176) tiles_off=69 stride=7 tiles=9409 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x23d4 short_b=0x6493 flag=0x44 b9=0x31 b10=0x11
+w3i ver=18 lead=(405, 4448) flags=0x1c69(byte444=76) cstr_08=b'TRIGSTR_043' cstr_a6=b'TRIGSTR_046' cstr_107=b'TRIGSTR_073' cstr_75=b'TRIGSTR_044'
+w3i slots=[(3314548736, 3314810880), (1164967936, 1166802944), (3314548736, 1166802944), (1164967936, 3314810880)] pre_414=(8, 14, 7, 13) pre_408=(74, 76) u32_448=2 cstr_44c=None
+w3i cstr_642=b'TRIGSTR_047' cstr_550=b'TRIGSTR_074' cstr_5b1=b'TRIGSTR_075' u32_1e44=4294967295 cstr_1e48=None cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i player_count=5 force_count=4 tech_count=71 upg_count=28 avail_count=0 tavail_count=None consumed=1848 unconsumed=0
+w3i player[0] a=0 b=3 c=2 d=1 name=b'TRIGSTR_032' e=1167589376 f=3314679808 g=0 h=4785
+w3i player[1] a=1 b=1 c=1 d=1 name=b'TRIGSTR_039' e=3308519424 f=1157103616 g=0 h=0
+w3i player[2] a=2 b=3 c=1 d=1 name=b'TRIGSTR_049' e=1167589376 f=3314679808 g=824210021 h=0
+w3i player[3] a=8 b=3 c=1 d=1 name=b'TRIGSTR_051' e=3311927296 f=3275751424 g=0 h=0
+w3i player[4] a=9 b=3 c=1 d=1 name=b'TRIGSTR_327' e=1167589376 f=3314417664 g=0 h=0
+w3i force[0] a=0 b=4294967034 name=b'TRIGSTR_328'
+w3i force[1] a=0 b=256 name=b'TRIGSTR_051'
+w3i force[2] a=0 b=1 name=b'TRIGSTR_032'
+w3i force[3] a=0 b=4 name=b'TRIGSTR_049'
+=== tft-melee-4p-LostTemple ===
+w3e ver=11 letter=0x49 flag=0 tilesets=Idrt|Idtr|Idki|Ibkb|Irbk|Itbk|Iice|Ibsq|Isnw refs=CIsn|CIrb w=161 h=161 tail=(3323723776, 3324248064) tiles_off=81 stride=7 tiles=25921 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x2000 short_b=0x6000 flag=0xc8 b9=0x81 b10=0x01
+w3i ver=25 lead=(77, 6030) flags=0xdc16(byte444=73) cstr_08=b'TRIGSTR_010' cstr_a6=b'TRIGSTR_013' cstr_107=b'TRIGSTR_012' cstr_75=b'TRIGSTR_011'
+w3i slots=[(3320315904, 3321364480), (1172832256, 1172832256), (3320315904, 1172832256), (1172832256, 3321364480)] pre_414=(16, 20, 18, 18) pre_408=(124, 124) u32_448=4294967295 cstr_44c=b''
+w3i cstr_642=b'' cstr_550=b'' cstr_5b1=b'' u32_1e44=4294967295 cstr_1e48=b'' cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i seg3840=(0, 1161527296, 1167867904, 1056964608, 4278190080) u32_3854=0 cstr_3858=b'' byte_3878=0 u32_3879=4294967295
+w3i player_count=4 force_count=6 tech_count=0 upg_count=0 avail_count=0 tavail_count=0 consumed=487 unconsumed=0
+w3i player[0] a=0 b=1 c=1 d=0 name=b'TRIGSTR_000' e=1151336448 f=3319136256 g=0 h=10
+w3i player[1] a=1 b=1 c=2 d=0 name=b'TRIGSTR_001' e=3319005184 f=3307995136 g=0 h=5
+w3i player[2] a=2 b=1 c=3 d=0 name=b'TRIGSTR_002' e=3289382912 f=1170472960 g=0 h=10
+w3i player[3] a=3 b=1 c=4 d=0 name=b'TRIGSTR_003' e=1171652608 f=1155530752 g=0 h=5
+w3i force[0] a=0 b=4294967295 name=b'TRIGSTR_004'
+w3i force[1] a=0 b=0 name=b'TRIGSTR_005'
+w3i force[2] a=0 b=0 name=b'TRIGSTR_006'
+w3i force[3] a=0 b=0 name=b'TRIGSTR_007'
+w3i force[4] a=0 b=0 name=b'TRIGSTR_008'
+w3i force[5] a=0 b=0 name=b'TRIGSTR_009'
+=== tft-melee-6p-GnollWood ===
+w3e ver=11 letter=0x4c flag=0 tilesets=Ldrt|Ldro|Ldrg|Lrok|Lgrs|Lgrd refs=CLdi|CLgr w=161 h=161 tail=(3323723776, 3324248064) tiles_off=69 stride=7 tiles=25921 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x2000 short_b=0x6000 flag=0x44 b9=0x00 b10=0x10
+w3i ver=25 lead=(27, 6031) flags=0xdc16(byte444=76) cstr_08=b'TRIGSTR_007' cstr_a6=b'TRIGSTR_010' cstr_107=b'TRIGSTR_009' cstr_75=b'TRIGSTR_008'
+w3i slots=[(3320315904, 3321888768), (1173880832, 1173356544), (3320315904, 1173356544), (1173880832, 3321888768)] pre_414=(16, 16, 16, 16) pre_408=(128, 128) u32_448=4294967295 cstr_44c=b''
+w3i cstr_642=b'' cstr_550=b'' cstr_5b1=b'' u32_1e44=4294967295 cstr_1e48=b'' cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i seg3840=(0, 1161527296, 1167867904, 1056964608, 4278190080) u32_3854=0 cstr_3858=b'' byte_3878=0 u32_3879=4294967295
+w3i player_count=6 force_count=1 tech_count=0 upg_count=0 avail_count=0 tavail_count=0 consumed=475 unconsumed=0
+w3i player[0] a=0 b=1 c=1 d=0 name=b'TRIGSTR_000' e=1141899264 f=1170997248 g=0 h=34
+w3i player[1] a=1 b=1 c=2 d=0 name=b'TRIGSTR_001' e=3318218752 f=1163657216 g=0 h=5
+w3i player[2] a=2 b=1 c=3 d=0 name=b'TRIGSTR_002' e=3319398400 f=3310354432 g=0 h=10
+w3i player[3] a=3 b=1 c=4 d=0 name=b'TRIGSTR_003' e=1128267776 f=3319529472 g=0 h=20
+w3i player[4] a=4 b=1 c=1 d=0 name=b'TRIGSTR_004' e=1171390464 f=3308781568 g=0 h=40
+w3i player[5] a=5 b=1 c=2 d=0 name=b'TRIGSTR_005' e=1172701184 f=1162870784 g=0 h=17
+w3i force[0] a=0 b=4294967295 name=b'TRIGSTR_006'
+=== custom-DotA683d ===
+w3e ver=11 letter=0x43 flag=1 tilesets=Cdrt|Cdrd|Cvin|Cgrs|Clvg|Zvin|Zbks|Ndrd|Arck refs=CCgr|CCdi w=129 h=129 tail=(3321888768, 3321888768) tiles_off=81 stride=7 tiles=16641 end=size OK
+w3e 尺寸等式 tiles_off+7*w*h==size: True
+w3e tile[0] short_a=0x2000 short_b=0x5800 flag=0x03 b9=0x51 b10=0x0a
+w3i ver=25 lead=(23226, 6052) flags=0x15c78(byte444=67) cstr_08=b'TRIGSTR_50000' cstr_a6=b'IceFrog' cstr_107=b'TRIGSTR_50001' cstr_75=b'10'
+w3i slots=[(3319529472, 3320840192), (1172045824, 1172307968), (3319529472, 1172307968), (1172045824, 3320840192)] pre_414=(5, 5, 2, 6) pre_408=(118, 120) u32_448=4294967295 cstr_44c=b'LoadingScreen.mdx'
+w3i cstr_642=b'' cstr_550=b'' cstr_5b1=b'' u32_1e44=0 cstr_1e48=b'' cstr_203e=b'' cstr_1f4c=b'' cstr_1fad=b''
+w3i seg3840=(0, 1161527296, 1167867904, 1056964608, 4278190080) u32_3854=0 cstr_3858=b'' byte_3878=0 u32_3879=4278190335
+w3i player_count=10 force_count=2 tech_count=None upg_count=None avail_count=None tavail_count=None consumed=638 unconsumed=1
+w3i 未消费尾=ff（引擎软读缺省段缺席；DotA 语料实测）
+w3i player[0] a=1 b=1 c=4 d=1 name=b'Player 1' e=3319267328 f=3320971264 g=0 h=60
+w3i player[1] a=2 b=1 c=4 d=1 name=b'Player 2' e=3319267328 f=3320971264 g=0 h=58
+w3i player[2] a=3 b=1 c=4 d=1 name=b'Player 3' e=3319267328 f=3320971264 g=0 h=54
+w3i player[3] a=4 b=1 c=4 d=1 name=b'Player 4' e=3319267328 f=3320971264 g=0 h=46
+w3i player[4] a=5 b=1 c=4 d=1 name=b'Player 5' e=3319267328 f=3320971264 g=0 h=30
+w3i player[5] a=7 b=1 c=3 d=1 name=b'Player 6' e=1170866176 f=1171652608 g=0 h=3840
+w3i player[6] a=8 b=1 c=3 d=1 name=b'Player 7' e=1170866176 f=1171652608 g=0 h=3712
+w3i player[7] a=9 b=1 c=3 d=1 name=b'Player 8' e=1170866176 f=1171652608 g=0 h=3456
+w3i player[8] a=10 b=1 c=3 d=1 name=b'Player 9' e=1170866176 f=1171652608 g=0 h=2944
+w3i player[9] a=11 b=1 c=3 d=1 name=b'Player 10' e=1170866176 f=1171652608 g=0 h=1920
+w3i force[0] a=0 b=4294963327 name=b'TRIGSTR_50002'
+w3i force[1] a=0 b=3968 name=b'TRIGSTR_50003'
+
+== 伪码全文（raw 内嵌，顺序=读链） ==
+
+---- 0x6f72ee70 FUN_6f72ee70（w3e 读翼（load）） ----
+
+undefined4 FUN_6f72ee70(int param_1)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  int iVar2;
+  undefined4 local_8;
+  
+  local_8 = 0;
+  *(undefined4 *)(in_ECX + 0x944) = 1;
+  FUN_6f721020();
+  uVar1 = param_1;
+  iVar2 = 0;
+  do {
+    FUN_6f04d380((int)&param_1 + 3);
+    if (param_1._3_1_ != (&DAT_6fa583ac)[iVar2]) {
+      return 0;
+    }
+    iVar2 = iVar2 + 1;
+  } while (iVar2 < 4);
+  param_1 = -1;
+  FUN_6f04d460(&param_1);
+  if ((1 < param_1) && (param_1 - 3U < 9)) {
+    iVar2 = FUN_6f733230(uVar1,param_1,1);
+    if (iVar2 != 0) {
+      iVar2 = FUN_6f733490(uVar1,param_1);
+      if (iVar2 != 0) {
+        local_8 = 1;
+        if (6 < param_1) {
+          FUN_6f723970();
+        }
+        FUN_6f73dc00();
+        FUN_6f72a8c0();
+        FUN_6f7140f0();
+        if (DAT_6fbed448 == 0) {
+          FUN_6f724980();
+        }
+        FUN_6f72b160(1);
+        FUN_6f7296f0();
+        FUN_6f72ad30(1,0xffffffff);
+        if (param_1 < 9) {
+          FUN_6f7360f0();
+        }
+      }
+    }
+  }
+  *(undefined4 *)(in_ECX + 0x944) = 0;
+  return local_8;
+}
+
+
+---- 0x6f73a160 FUN_6f73a160（w3e 写翼（save，硬编码 ver 11）） ----
+
+undefined4 FUN_6f73a160(undefined4 param_1)
+
+{
+  int in_ECX;
+  int iVar1;
+  
+  iVar1 = 0;
+  do {
+    FUN_6f04df50((&DAT_6fa583ac)[iVar1]);
+    iVar1 = iVar1 + 1;
+  } while (iVar1 < 4);
+  FUN_6f04e0b0(0xb);
+  iVar1 = FUN_6f73a5c0(param_1,0xb);
+  if (iVar1 != 0) {
+    iVar1 = FUN_6f73a680(param_1,0xb);
+    if (iVar1 != 0) {
+      *(undefined4 *)(in_ECX + 0x938) = 0;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+---- 0x6f72f180 FUN_6f72f180（.w3e 走查体（FUN_6f702d60 回调接线）） ----
+
+undefined4 FUN_6f72f180(undefined4 param_1)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  uVar1 = FUN_6f702d60(FUN_6f743bf0,in_ECX,0);
+  if (*(code **)(in_ECX + 0x820) != (code *)0x0) {
+    (**(code **)(in_ECX + 0x820))(0);
+  }
+  FUN_6f72f340(param_1);
+  FUN_6f72abd0();
+  *(undefined4 *)(in_ECX + 0x938) = 0;
+  return uVar1;
+}
+
+
+---- 0x6f733230 FUN_6f733230（w3e 头读体） ----
+
+void FUN_6f733230(undefined4 param_1,int param_2,int param_3)
+
+{
+  int iVar1;
+  int in_ECX;
+  uint uVar2;
+  int iVar3;
+  int local_220;
+  int local_21c [66];
+  undefined1 local_114 [260];
+  undefined1 local_10 [8];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if (param_2 < 6) {
+    *(undefined1 *)(in_ECX + 0x1d0) = 0;
+    *(undefined4 *)(in_ECX + 0x1cc) = 1;
+  }
+  else {
+    FUN_6f04d380(in_ECX + 0x1d0);
+    FUN_6f04d460(in_ECX + 0x1cc);
+  }
+  local_220 = 0;
+  FUN_6f04d460(&local_220);
+  iVar3 = 0;
+  if (0 < local_220) {
+    do {
+      local_21c[0] = 0;
+      FUN_6f04d490(local_21c);
+      if ((param_3 != 0) && (*(int *)(in_ECX + 0x1cc) != 0)) {
+        iVar1 = FUN_6f7274a0();
+        FUN_6f6c8d00();
+        if (iVar1 == 0) {
+          FUN_6f713fa0();
+          FUN_6f7029a0(local_10,1);
+        }
+        else {
+          if (DAT_6fbed448 != 0) {
+            FUN_6f700320(0x104,0);
+            Ordinal_578(local_114,0x104,"%3d / %3d (%s: %s)",iVar3 + 1,local_220,local_10,
+                        iVar1 + 0x1c);
+          }
+          if (*(code **)(in_ECX + 0x820) != (code *)0x0) {
+            (**(code **)(in_ECX + 0x820))(0);
+          }
+          iVar1 = FUN_6f713e40(local_21c[0]);
+          if (iVar1 == 0) {
+            FUN_6f7028e0(0);
+          }
+        }
+      }
+      iVar3 = iVar3 + 1;
+    } while (iVar3 < local_220);
+  }
+  if (*(int *)(in_ECX + 0x1cc) == 0) {
+    FUN_6f72f640(*(undefined1 *)(in_ECX + 0x1d0));
+  }
+  FUN_6f722f80();
+  if (6 < param_2) {
+    FUN_6f04d460(local_21c);
+    FUN_6f721340();
+    FUN_6f73b740(local_21c[0]);
+    memset(*(void **)(in_ECX + 0x134),0,*(int *)(in_ECX + 0x130) * 0x150);
+    uVar2 = 0;
+    if (*(int *)(in_ECX + 0x130) != 0) {
+      iVar3 = 0;
+      do {
+        iVar1 = *(int *)(in_ECX + 0x134) + iVar3;
+        if (iVar1 != 0) {
+          *(undefined4 *)(iVar1 + 8) = 0;
+        }
+        uVar2 = uVar2 + 1;
+        iVar3 = iVar3 + 0x150;
+      } while (uVar2 < *(uint *)(in_ECX + 0x130));
+    }
+    iVar3 = 0;
+    if (0 < local_21c[0]) {
+      iVar1 = 0;
+      do {
+        FUN_6f04d490(*(int *)(in_ECX + 0x134) + iVar1);
+        iVar3 = iVar3 + 1;
+        iVar1 = iVar1 + 0x150;
+      } while (iVar3 < local_21c[0]);
+    }
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+---- 0x6f733490 FUN_6f733490（w3e tile 读体） ----
+
+undefined4 FUN_6f733490(undefined4 param_1,int param_2)
+
+{
+  uint *puVar1;
+  uint uVar2;
+  int iVar3;
+  int iVar4;
+  int in_ECX;
+  uint uVar5;
+  uint local_3c;
+  uint uStack_38;
+  uint uStack_34;
+  uint uStack_30;
+  undefined4 local_2c;
+  undefined4 uStack_28;
+  undefined4 local_24;
+  int local_20;
+  uint local_1c;
+  uint local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  int local_c;
+  int local_8;
+  
+  local_20 = in_ECX;
+  FUN_6f04d490(&local_8);
+  FUN_6f04d490(&local_c);
+  local_10 = 0;
+  local_14 = 0;
+  *(int *)(in_ECX + 0xb4) = local_8 + -1;
+  *(int *)(in_ECX + 0xb8) = local_c + -1;
+  if (10 < param_2) {
+    FUN_6f04d520(&local_10);
+    FUN_6f04d520(&local_14);
+  }
+  local_1c = local_c * local_8;
+  FUN_6f73c260(local_1c);
+  if (*(code **)(in_ECX + 0x820) != (code *)0x0) {
+    (**(code **)(in_ECX + 0x820))(0);
+  }
+  local_2c = 0;
+  uStack_28 = 0;
+  local_24 = 0;
+  local_18 = 0;
+  if (local_1c != 0) {
+    do {
+      uVar2 = local_18;
+      FUN_6f72b110(&local_3c);
+      if (param_2 < 0xb) {
+        FUN_6f7438d0(param_2);
+      }
+      else {
+        FUN_6f743820();
+      }
+      uStack_38 = uStack_38 & 0xfffc0000 | uVar2;
+      uVar5 = uVar2;
+      if (10 < param_2) {
+        iVar3 = FUN_6f7712e0();
+        uVar5 = local_3c & 0x3fff;
+        iVar4 = FUN_6f7712e0();
+        local_3c = iVar3 << 0x17 | uVar5 | iVar4 << 0xe;
+        in_ECX = local_20;
+        uVar5 = local_18;
+      }
+      if (*(uint *)(in_ECX + 0xf0) <= ((int)(char)uStack_34 & 0xfU)) {
+        uStack_34 = uStack_34 & 0xfffffff0;
+      }
+      iVar3 = *(int *)(in_ECX + 0xe4);
+      uVar2 = uVar2 & 0x3ffff;
+      local_18 = uVar5 + 1;
+      puVar1 = (uint *)(iVar3 + uVar2 * 0x1c);
+      *puVar1 = local_3c;
+      puVar1[1] = uStack_38;
+      puVar1[2] = uStack_34;
+      puVar1[3] = uStack_30;
+      *(ulonglong *)(iVar3 + 0x10 + uVar2 * 0x1c) = CONCAT44(uStack_28,local_2c);
+      *(undefined4 *)(iVar3 + 0x18 + uVar2 * 0x1c) = local_24;
+    } while (local_18 < local_1c);
+  }
+  FUN_6f729920();
+  FUN_6f73cd30(0,0,0xffffffff,0xffffffff);
+  FUN_6f7299e0();
+  return 1;
+}
+
+
+---- 0x6f743820 FUN_6f743820（tile v>=0xb 字段读） ----
+
+void FUN_6f743820(void)
+
+{
+  uint *in_EDX;
+  ushort local_10 [2];
+  short local_c [3];
+  byte local_5;
+  
+  FUN_6f04d3e0(local_c);
+  *in_EDX = (int)local_c[0] & 0x3fff;
+  FUN_6f04d3e0(local_10);
+  in_EDX[1] = (int)(short)local_10[0] << 0x12;
+  if ((local_10[0] & 0x4000) != 0) {
+    *(ushort *)(in_EDX + 3) = (ushort)in_EDX[3] | 0x80;
+  }
+  FUN_6f04d3b0(&local_5);
+  *(byte *)(in_EDX + 2) = (byte)in_EDX[2] ^ ((byte)in_EDX[2] ^ local_5) & 0xf;
+  if ((local_5 & 0x10) != 0) {
+    *(ushort *)(in_EDX + 3) = (ushort)in_EDX[3] | 2;
+  }
+  if ((local_5 & 0x20) != 0) {
+    *(ushort *)(in_EDX + 3) = (ushort)in_EDX[3] | 4;
+  }
+  if ((local_5 & 0x40) != 0) {
+    *(ushort *)(in_EDX + 3) = (ushort)in_EDX[3] | 0x10;
+  }
+  if ((char)local_5 < '\0') {
+    *(ushort *)(in_EDX + 3) = (ushort)in_EDX[3] | 0x40;
+  }
+  FUN_6f04d3b0((int)in_EDX + 9);
+  FUN_6f04d3b0((int)in_EDX + 10);
+  return;
+}
+
+
+---- 0x6f7438d0 FUN_6f7438d0（tile v<0xb 字段读（旧版径）） ----
+
+void FUN_6f7438d0(int param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  uint *in_EDX;
+  undefined1 local_18 [4];
+  byte local_14 [4];
+  byte local_10 [7];
+  char local_9;
+  byte local_8;
+  char local_7;
+  byte local_6;
+  byte local_5;
+  
+  iVar3 = param_1;
+  if (param_1 < 10) {
+    FUN_6f04d460(local_10);
+    *(byte *)(in_EDX + 2) = (byte)in_EDX[2] ^ ((byte)in_EDX[2] ^ local_10[0]) & 0xf;
+    FUN_6f04d490(local_14);
+    local_6 = *(byte *)((int)in_EDX + 9) ^ local_14[0];
+  }
+  else {
+    FUN_6f04d3b0(&local_5);
+    FUN_6f04d3b0(&local_6);
+    *(byte *)(in_EDX + 2) = (byte)in_EDX[2] ^ ((byte)in_EDX[2] ^ local_5) & 0xf;
+    local_6 = *(byte *)((int)in_EDX + 9) ^ local_6;
+  }
+  *(byte *)((int)in_EDX + 9) = *(byte *)((int)in_EDX + 9) ^ local_6 & 0x1f;
+  if (iVar3 < 8) {
+    FUN_6f04d520(local_14);
+    FUN_6f04d520(local_10);
+    FUN_6f04d520(local_18);
+    iVar3 = FUN_6f7712e0();
+    uVar1 = FUN_6f7712e0();
+    uVar2 = FUN_6f7712e0();
+    *in_EDX = (iVar3 << 9 | uVar1) << 0xe | uVar2;
+    iVar3 = param_1;
+  }
+  else {
+    FUN_6f04d490(in_EDX);
+    FUN_6f04d3e0(&param_1);
+    in_EDX[1] = (int)(short)param_1 << 0x12;
+  }
+  FUN_6f04d3b0(&local_8);
+  FUN_6f04d3b0(&local_7);
+  FUN_6f04d3b0(&local_9);
+  *(byte *)((int)in_EDX + 10) = local_7 << 4 | local_8 & 0xf;
+  *(byte *)((int)in_EDX + 9) = *(byte *)((int)in_EDX + 9) & 0x1f | local_9 << 5;
+  if (3 < iVar3) {
+    if (iVar3 < 10) {
+      FUN_6f04d490(&param_1);
+      *(short *)(in_EDX + 3) = (short)param_1;
+    }
+    else {
+      FUN_6f04d420(in_EDX + 3);
+    }
+  }
+  if (iVar3 - 5U < 3) {
+    FUN_6f04d520(&param_1);
+    iVar3 = FUN_6f7712e0();
+    in_EDX[1] = iVar3 << 0x12 | in_EDX[1] & 0x3ffff;
+  }
+  return;
+}
+
+
+---- 0x6f72b110 FUN_6f72b110（tile 记录初始化（0 读）） ----
+
+void FUN_6f72b110(undefined4 *param_1)
+
+{
+  *(undefined8 *)(param_1 + 4) = 0;
+  *param_1 = 0x80402000;
+  param_1[1] = 0x80000000;
+  *(undefined2 *)(param_1 + 2) = 0xef;
+  *(undefined4 *)((int)param_1 + 10) = 0xf0;
+  param_1[6] = 0x3f800000;
+  return;
+}
+
+
+---- 0x6f7712e0 FUN_6f7712e0（float->int（0 流读）） ----
+
+/* WARNING: Removing unreachable block (ram,0x6f771328) */
+/* WARNING: Removing unreachable block (ram,0x6f771336) */
+/* WARNING: Removing unreachable block (ram,0x6f77136f) */
+/* WARNING: Removing unreachable block (ram,0x6f77137d) */
+/* WARNING: Removing unreachable block (ram,0x6f771387) */
+/* WARNING: Removing unreachable block (ram,0x6f771397) */
+
+ulonglong FUN_6f7712e0(void)
+
+{
+  double dVar1;
+  float in_XMM0_Da;
+  ulonglong in_XMM0_Qb;
+  int iVar2;
+  ulonglong uVar3;
+  undefined1 auVar4 [16];
+  undefined1 auVar5 [16];
+  longlong lVar6;
+  ulonglong uVar7;
+  undefined1 auVar8 [16];
+  
+  if ((((uint)ABS(in_XMM0_Da) < 0x7f800000) &&
+      (dVar1 = (double)in_XMM0_Da, dVar1 < 9.223372036854776e+18)) &&
+     (-9.223372036854776e+18 <= dVar1)) {
+    auVar4._0_8_ = ABS(dVar1);
+    auVar4._8_8_ = in_XMM0_Qb & 0x7fffffffffffffff;
+    uVar3 = 0;
+    if (auVar4._0_8_ != 0.0) {
+      auVar5 = auVar4 & ZEXT816(0xfffffffffffff) | ZEXT816(0x10000000000000);
+      lVar6 = SUB168(ZEXT416(0x433),0) - ((ulonglong)auVar4._0_8_ >> 0x34);
+      uVar7 = auVar5._0_8_ >> lVar6;
+      iVar2 = -(uint)(0x433 < (uint)((ulonglong)((longlong)dVar1 << 1) >> 0x35));
+      uVar3 = CONCAT44(iVar2,iVar2);
+      uVar3 = ~uVar3 & uVar7 |
+              auVar5._0_8_ << ((ulonglong)auVar4._0_8_ >> 0x34) - SUB168(ZEXT416(0x433),0) & uVar3;
+      uVar3 = ~-(ulonglong)(dVar1 == auVar4._0_8_) & -uVar3 |
+              uVar3 & -(ulonglong)(dVar1 == auVar4._0_8_);
+      if ((0 < (int)lVar6) &&
+         (auVar8._0_8_ = uVar7 << lVar6, auVar8._8_8_ = (auVar5._8_8_ >> lVar6) << lVar6,
+         SUB164(auVar5 ^ auVar8,0) != 0 || SUB164(auVar5 ^ auVar8,4) != 0)) {
+        FUN_6f77147d();
+      }
+    }
+    return uVar3;
+  }
+  FUN_6f77147d();
+  return 0x8000000000000000;
+}
+
+
+---- 0x6f73a5c0 FUN_6f73a5c0（写翼头序列化） ----
+
+undefined4 FUN_6f73a5c0(undefined4 param_1,int param_2)
+
+{
+  int in_ECX;
+  int iVar1;
+  int iVar2;
+  undefined4 local_8;
+  
+  if (5 < param_2) {
+    FUN_6f04df50(*(undefined1 *)(in_ECX + 0x1d0));
+    FUN_6f04e0b0(*(undefined4 *)(in_ECX + 0x1cc));
+  }
+  FUN_6f04e110(*(undefined4 *)(in_ECX + 0xf0));
+  local_8 = 0;
+  if (*(int *)(in_ECX + 0xf0) != 0) {
+    iVar1 = 0;
+    do {
+      FUN_6f04e110(*(undefined4 *)(*(int *)(in_ECX + 0xf4) + iVar1));
+      iVar1 = iVar1 + 0x10;
+      local_8 = local_8 + 1;
+    } while (local_8 < *(uint *)(in_ECX + 0xf0));
+  }
+  if (6 < param_2) {
+    iVar1 = *(int *)(in_ECX + 0x130);
+    FUN_6f04e0b0(iVar1);
+    if (0 < iVar1) {
+      iVar2 = 0;
+      do {
+        FUN_6f04e110(*(undefined4 *)(*(int *)(in_ECX + 0x134) + iVar2));
+        iVar2 = iVar2 + 0x150;
+        iVar1 = iVar1 + -1;
+      } while (iVar1 != 0);
+    }
+  }
+  return 1;
+}
+
+
+---- 0x6f73a680 FUN_6f73a680（写翼 tile 序列化） ----
+
+undefined4 FUN_6f73a680(int *param_1,uint param_2)
+
+{
+  uint *puVar1;
+  int iVar2;
+  undefined4 uVar3;
+  uint uVar4;
+  uint uVar5;
+  byte bVar6;
+  byte bVar7;
+  uint uVar8;
+  int in_ECX;
+  uint uVar9;
+  byte bStack_2c;
+  undefined2 uStack_2a;
+  char cStack_28;
+  undefined1 uStack_27;
+  
+  if (10 < (int)param_2) {
+    iVar2 = *(int *)(in_ECX + 0xb8);
+    FUN_6f04e110(*(int *)(in_ECX + 0xb4) + 1);
+    FUN_6f04e110(iVar2 + 1);
+    uVar3 = *(undefined4 *)(in_ECX + 0xc4);
+    FUN_6f04e230(*(undefined4 *)(in_ECX + 200));
+    FUN_6f04e230(uVar3);
+    iVar2 = *(int *)(in_ECX + 0xe0) * 7;
+    if (((uint)param_1[4] < (uint)param_1[2]) ||
+       ((uint)(param_1[3] + param_1[2]) < (uint)(param_1[4] + iVar2))) {
+      (**(code **)(*param_1 + 0xc))(param_1[4],iVar2,param_1 + 1,param_1 + 2,param_1 + 3,0,0);
+    }
+    uVar9 = 0;
+    if (*(int *)(in_ECX + 0xe0) != 0) {
+      param_1 = (int *)0x0;
+      do {
+        puVar1 = (uint *)(*(int *)(in_ECX + 0xe4) + (int)param_1);
+        uVar8 = puVar1[1];
+        uVar4 = puVar1[2];
+        uVar5 = puVar1[3];
+        bStack_2c = (byte)uVar4;
+        uStack_2a = (undefined2)(uVar4 >> 0x10);
+        cStack_28 = (char)uVar5;
+        uStack_27 = (undefined1)(uVar5 >> 8);
+        FUN_6f04dff0(*puVar1 & 0x3fff);
+        uVar8 = uVar8 >> 0x12;
+        if (cStack_28 < '\0') {
+          uVar8 = uVar8 | 0x4000;
+        }
+        FUN_6f04dff0(uVar8);
+        bVar6 = bStack_2c & 0xf;
+        param_2 = CONCAT31(param_2._1_3_,bStack_2c) & 0xffffff0f;
+        if ((uVar5 & 2) != 0) {
+          bVar6 = bVar6 | 0x10;
+          param_2 = CONCAT31(param_2._1_3_,bStack_2c) & 0xffffff0f | 0x10;
+        }
+        bVar7 = bVar6;
+        if ((uVar5 & 4) != 0) {
+          bVar7 = bVar6 | 0x20;
+          param_2 = CONCAT31(param_2._1_3_,bVar6) | 0x20;
+        }
+        bVar6 = bVar7;
+        if ((uVar5 & 0x10) != 0) {
+          bVar6 = bVar7 | 0x40;
+          param_2 = CONCAT31(param_2._1_3_,bVar7) | 0x40;
+        }
+        if ((uVar5 & 0x40) != 0) {
+          param_2 = CONCAT31(param_2._1_3_,bVar6) | 0x80;
+        }
+        FUN_6f04dfa0(param_2);
+        FUN_6f04dfa0(CONCAT13(cStack_28,(int3)(uVar4 >> 8)));
+        FUN_6f04dfa0(CONCAT13(uStack_27,CONCAT12(cStack_28,uStack_2a)));
+        uVar9 = uVar9 + 1;
+        param_1 = (int *)((int)param_1 + 0x1c);
+      } while (uVar9 < *(uint *)(in_ECX + 0xe0));
+    }
+    return 1;
+  }
+  return 0;
+}
+
+
+---- 0x6f04d380 FUN_6f04d380（读 1B） ----
+
+void FUN_6f04d380(undefined1 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),1);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined1 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 1;
+  }
+  return;
+}
+
+
+---- 0x6f04d460 FUN_6f04d460（读 4B） ----
+
+void FUN_6f04d460(undefined4 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),4);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined4 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 4;
+  }
+  return;
+}
+
+
+---- 0x6f04d490 FUN_6f04d490（读 4B） ----
+
+void FUN_6f04d490(undefined4 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),4);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined4 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 4;
+  }
+  return;
+}
+
+
+---- 0x6f04d520 FUN_6f04d520（读 4B） ----
+
+void FUN_6f04d520(undefined4 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),4);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined4 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 4;
+  }
+  return;
+}
+
+
+---- 0x6f04dcb0 FUN_6f04dcb0（读 cstr(dest,cap)） ----
+
+int * FUN_6f04dcb0(undefined1 *param_1,uint param_2)
+
+{
+  char cVar1;
+  int iVar2;
+  int iVar3;
+  int *in_ECX;
+  int iVar4;
+  int iVar5;
+  uint uVar6;
+  uint uVar7;
+  uint uVar8;
+  
+  if ((param_1 == (undefined1 *)0x0) && (param_2 != 0)) {
+    iVar5 = 0;
+  }
+  else {
+    iVar5 = -1;
+  }
+  if (iVar5 == 0) {
+    Ordinal_465(0x57);
+    return in_ECX;
+  }
+  if (param_2 != 0) {
+    if ((uint)in_ECX[5] <= (uint)in_ECX[4]) {
+      uVar8 = 0;
+      do {
+        uVar6 = in_ECX[5];
+        if (((uint)in_ECX[4] < uVar6 + 1) ||
+           (((uVar6 < (uint)in_ECX[2] || ((uint)(in_ECX[3] + in_ECX[2]) < uVar6 + 1)) &&
+            (iVar5 = (**(code **)(*in_ECX + 8))(uVar6,1,in_ECX + 1,in_ECX + 2,in_ECX + 3),
+            iVar5 == 0)))) break;
+        uVar6 = in_ECX[4];
+        if ((uint)(in_ECX[3] + in_ECX[2]) < (uint)in_ECX[4]) {
+          uVar6 = in_ECX[3] + in_ECX[2];
+        }
+        uVar7 = uVar6 - in_ECX[5];
+        if (param_2 - uVar8 <= uVar6 - in_ECX[5]) {
+          uVar7 = param_2 - uVar8;
+        }
+        iVar5 = in_ECX[1];
+        iVar2 = in_ECX[2];
+        iVar4 = 0;
+        iVar3 = in_ECX[5];
+        for (; uVar7 != 0; uVar7 = uVar7 - 1) {
+          cVar1 = *(char *)(iVar4 + (iVar5 - iVar2) + iVar3);
+          iVar4 = iVar4 + 1;
+          param_1[uVar8] = cVar1;
+          uVar8 = uVar8 + 1;
+          if (cVar1 == '\0') break;
+        }
+        in_ECX[5] = in_ECX[5] + iVar4;
+        if (uVar7 != 0) goto LAB_6f04dda2;
+      } while (uVar8 < param_2);
+      in_ECX[5] = in_ECX[4] + 1;
+    }
+LAB_6f04dda2:
+    if ((uint)in_ECX[4] < (uint)in_ECX[5]) {
+      *param_1 = 0;
+    }
+  }
+  return in_ECX;
+}
+
+
+---- 0x6f04d4c0 FUN_6f04d4c0（读 4B） ----
+
+void FUN_6f04d4c0(undefined4 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),4);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined4 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 4;
+  }
+  return;
+}
+
+
+---- 0x6f04d4f0 FUN_6f04d4f0（读 4B） ----
+
+void FUN_6f04d4f0(undefined4 *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),4);
+  if (iVar1 != 0) {
+    *param_1 = *(undefined4 *)
+                ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+    *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 4;
+  }
+  return;
+}
+
+
+---- 0x6f04df50 FUN_6f04df50（写 1B） ----
+
+void FUN_6f04df50(undefined1 param_1)
+
+{
+  uint uVar1;
+  int *in_ECX;
+  
+  uVar1 = in_ECX[4];
+  if ((uVar1 < (uint)in_ECX[2]) || ((uint)(in_ECX[3] + in_ECX[2]) < uVar1 + 1)) {
+    (**(code **)(*in_ECX + 0xc))(uVar1,1,in_ECX + 1,in_ECX + 2,in_ECX + 3,0,0);
+  }
+  *(undefined1 *)((in_ECX[1] - in_ECX[2]) + in_ECX[4]) = param_1;
+  in_ECX[4] = in_ECX[4] + 1;
+  return;
+}
+
+
+---- 0x6f04e0b0 FUN_6f04e0b0（写 4B） ----
+
+void FUN_6f04e0b0(undefined4 param_1)
+
+{
+  uint uVar1;
+  int *in_ECX;
+  
+  uVar1 = in_ECX[4];
+  if ((uVar1 < (uint)in_ECX[2]) || ((uint)(in_ECX[3] + in_ECX[2]) < uVar1 + 4)) {
+    (**(code **)(*in_ECX + 0xc))(uVar1,4,in_ECX + 1,in_ECX + 2,in_ECX + 3,0,0);
+  }
+  *(undefined4 *)((in_ECX[1] - in_ECX[2]) + in_ECX[4]) = param_1;
+  in_ECX[4] = in_ECX[4] + 4;
+  return;
+}
+

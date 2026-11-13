@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0212 写码刀15 job4（消费期补录循环，认领块 ≤3 外明账：d15a 环境性失败零证据 + 本 job 为刀面『texture/detail/flags 边界、行序』定谳必需）——tile 记录内字段读体：FUN_6f72b110（tile 三字段读，FUN_6f733490 每 tile 首读）+ FUN_6f743820（ver≥0xb 支）/FUN_6f7438d0（ver<0xb 支）+ FUN_6f7712e0（v≥0xb 双读重打包 rec[0]）+ 读原语 FUN_6f04d490（4B id/width/height 读，字节算术已证 4B）/FUN_6f04d520（v>10 双读）+ callers 归属",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f72b110", "0x6f743820", "0x6f7438d0", "0x6f7712e0", "0x6f04d490", "0x6f04d520"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f72b110"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f743820"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7712e0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f72b110"}}
+ ]
+}

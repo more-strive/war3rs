@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0212 写码刀15 job5（消费期补录循环终批：w3i 分段流三原语宽度定谳）——FUN_6f04dcb0（cstr 读原语，dest+max 形参）/FUN_6f04d4c0（w3i +0x408..+0x41c 域读原语）/FUN_6f04d4f0（+0x3850/+0x3879 读原语）三体伪码。宽度若不钉死则 v18/v25 流走查位置会系统性漂移，属刀面②必需。",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f04dcb0", "0x6f04d4c0", "0x6f04d4f0"]}}
+ ]
+}

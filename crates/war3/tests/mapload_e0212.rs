@@ -858,3 +858,548 @@ fn checksum_primitives_vectors() {
     );
     assert_eq!(hex(&sha1(b"")), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
 }
+
+// ===== 刀15：W3E 引擎读法 + W3I 分段字段流（E-0212 未决① 定谳消费） =====
+//
+// 锚=evidence/summaries/e0212d15-w3e-w3i.txt（sha b42ee3f8…；探针
+// e0212d15-parse-w3e-w3i.py v1 双跑同哈希 51e70025…，伪码全文内嵌）。
+// 引擎读序：FUN_6f72ee70（读翼）+FUN_6f733230（头）+FUN_6f733490（tile）
+// +FUN_6f743820（v11 tile 7B）；w3i=FUN_6f708620 全文转录。
+
+/// 刀15 W3E 引擎读法逐图锚。
+struct W3eExpect {
+    disp: &'static str,
+    letter: u8,
+    flag: u32,
+    tilesets: &'static [&'static [u8; 4]],
+    refs: &'static [&'static [u8; 4]],
+    w: u32,
+    h: u32,
+    tiles_offset: usize,
+    /// tile[0] (short_a, short_b, flag_byte, byte9, byte10)。
+    tile0: (u16, u16, u8, u8, u8),
+}
+
+const W3E_TS_BOOTY: &[&[u8; 4]] = &[b"Ldrt", b"Ldro", b"Ldrg", b"Lrok", b"Lgrs", b"Lgrd"];
+const W3E_TS_BATTLE: &[&[u8; 4]] = &[b"Wdrt", b"Wdro", b"Wsng", b"Wrok", b"Wgrs", b"Wsnw"];
+const W3E_TS_LOST: &[&[u8; 4]] = &[
+    b"Idrt", b"Idtr", b"Idki", b"Ibkb", b"Irbk", b"Itbk", b"Iice", b"Ibsq", b"Isnw",
+];
+const W3E_TS_DOTA: &[&[u8; 4]] = &[
+    b"Cdrt", b"Cdrd", b"Cvin", b"Cgrs", b"Clvg", b"Zvin", b"Zbks", b"Ndrd", b"Arck",
+];
+const W3E_REF_CL: &[&[u8; 4]] = &[b"CLdi", b"CLgr"];
+const W3E_REF_CW: &[&[u8; 4]] = &[b"CWsn", b"CWgr"];
+const W3E_REF_CI: &[&[u8; 4]] = &[b"CIsn", b"CIrb"];
+const W3E_REF_CC: &[&[u8; 4]] = &[b"CCgr", b"CCdi"];
+
+#[test]
+fn w3e_engine_read_six_maps() {
+    let expect: &[W3eExpect] = &[
+        W3eExpect {
+            disp: "roc-melee-2p-BootyBay",
+            letter: b'L',
+            flag: 0,
+            tilesets: W3E_TS_BOOTY,
+            refs: W3E_REF_CL,
+            w: 193,
+            h: 97,
+            tiles_offset: 69,
+            tile0: (0x2000, 0x6000, 0x84, 0xc9, 0x16),
+        },
+        W3eExpect {
+            disp: "roc-melee-8p-Battleground",
+            letter: b'W',
+            flag: 0,
+            tilesets: W3E_TS_BATTLE,
+            refs: W3E_REF_CW,
+            w: 161,
+            h: 161,
+            tiles_offset: 69,
+            tile0: (0x2000, 0x6200, 0x44, 0xa4, 0x11),
+        },
+        W3eExpect {
+            disp: "roc-campaign-Human01",
+            letter: b'L',
+            flag: 1,
+            tilesets: W3E_TS_BOOTY,
+            refs: W3E_REF_CL,
+            w: 97,
+            h: 97,
+            tiles_offset: 69,
+            tile0: (0x23d4, 0x6493, 0x44, 0x31, 0x11),
+        },
+        W3eExpect {
+            disp: "tft-melee-4p-LostTemple",
+            letter: b'I',
+            flag: 0,
+            tilesets: W3E_TS_LOST,
+            refs: W3E_REF_CI,
+            w: 161,
+            h: 161,
+            tiles_offset: 81,
+            tile0: (0x2000, 0x6000, 0xc8, 0x81, 0x01),
+        },
+        W3eExpect {
+            disp: "tft-melee-6p-GnollWood",
+            letter: b'L',
+            flag: 0,
+            tilesets: W3E_TS_BOOTY,
+            refs: W3E_REF_CL,
+            w: 161,
+            h: 161,
+            tiles_offset: 69,
+            tile0: (0x2000, 0x6000, 0x44, 0x00, 0x10),
+        },
+        W3eExpect {
+            disp: "custom-DotA683d",
+            letter: b'C',
+            flag: 1,
+            tilesets: W3E_TS_DOTA,
+            refs: W3E_REF_CC,
+            w: 129,
+            h: 129,
+            tiles_offset: 81,
+            tile0: (0x2000, 0x5800, 0x03, 0x51, 0x0a),
+        },
+    ];
+    let by_disp = |d: &str| SAMPLES.iter().find(|s| s.disp == d).unwrap();
+    use war3::mapload::parse_w3e_terrain;
+    use war3::mapload::MapFmtError;
+    use war3::mapload::W3E_TILE_STRIDE_V11;
+    assert_eq!(W3E_TILE_STRIDE_V11, 7);
+    for e in expect {
+        let blob = container_bytes(by_disp(e.disp));
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_k15_w3e_{}.tmp", e.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        let raw = map.read(b"war3map.w3e").unwrap();
+        let t =
+            parse_w3e_terrain(&raw).unwrap_or_else(|err| panic!("{}: w3e 引擎读法: {err}", e.disp));
+        assert_eq!(t.version, 11, "{}: 版本（引擎门 [3,11]）", e.disp);
+        assert_eq!(
+            t.tileset_letter, e.letter,
+            "{}: @8 tileset 字母（1B）",
+            e.disp
+        );
+        assert_eq!(
+            t.tileset_flag, e.flag,
+            "{}: @9 显式装载旗（u32，0=字母路径）",
+            e.disp
+        );
+        assert_eq!(
+            t.tileset_ids.len(),
+            e.tilesets.len(),
+            "{}: tileset 数",
+            e.disp
+        );
+        for (got, want) in t.tileset_ids.iter().zip(e.tilesets) {
+            assert_eq!(got, *want, "{}: tileset id（4B，恰从 @17 起）", e.disp);
+        }
+        assert_eq!(t.ref_ids.len(), e.refs.len(), "{}: v>6 引用集", e.disp);
+        for (got, want) in t.ref_ids.iter().zip(e.refs) {
+            assert_eq!(got, *want, "{}: 引用 id", e.disp);
+        }
+        assert_eq!(t.width, e.w, "{}: 宽（引擎存 w-1）", e.disp);
+        assert_eq!(t.height, e.h, "{}: 高（引擎存 h-1）", e.disp);
+        assert!(
+            t.tail10.is_some(),
+            "{}: v>10 双 u32（UNPROVEN raw 在位）",
+            e.disp
+        );
+        assert_eq!(t.tiles_offset, e.tiles_offset, "{}: tile 簇起点", e.disp);
+        assert_eq!(
+            t.tiles.len(),
+            (e.w * e.h) as usize,
+            "{}: tile 数=w*h",
+            e.disp
+        );
+        let t0 = t.tiles[0];
+        assert_eq!(
+            (t0.short_a, t0.short_b, t0.flag_byte, t0.byte9, t0.byte10),
+            e.tile0,
+            "{}: tile[0] 7B 字段",
+            e.disp
+        );
+        // 尺寸等式（六图机械闭合锚）：tiles_off + 7*w*h == 消费尾==文件长。
+        assert!(
+            t.v11_size_equation(),
+            "{}: 尺寸等式 tiles_off+7*w*h==consumed",
+            e.disp
+        );
+        assert_eq!(
+            t.consumed,
+            raw.len(),
+            "{}: 全文件精确消费（无残留）",
+            e.disp
+        );
+        // 引擎处置抽查：位掩码与伪码一一对应。
+        assert_eq!(t0.ground14(), t0.short_a & 0x3fff);
+        assert_eq!(t0.short_b_bit14(), t0.short_b & 0x4000 != 0);
+        assert_eq!(t0.level_nibble(), t0.flag_byte & 0xf);
+        let _ = std::fs::remove_file(&tmp);
+    }
+    // 引擎门负例：(1<ver)&&(ver-3<9) → [3,11]；2/12 拒、3/11 过；魔法错拒。
+    let mk = |ver: u32| {
+        let mut b = Vec::new();
+        b.extend_from_slice(b"W3E!");
+        b.extend_from_slice(&ver.to_le_bytes());
+        // 40B：覆盖 v≥6 头全域（字母+旗+计数×2+宽高+tail 双 u32）+ tileset 0 项。
+        b.extend_from_slice(&[0u8; 40]);
+        b
+    };
+    for ver in [2u32, 12] {
+        assert_eq!(
+            parse_w3e_terrain(&mk(ver)),
+            Err(MapFmtError::W3eVersionOutside { got: ver }),
+            "ver={ver} 出引擎门"
+        );
+    }
+    for ver in [3u32, 11] {
+        assert!(
+            matches!(parse_w3e_terrain(&mk(ver)), Ok(t) if t.version == ver),
+            "ver={ver} 过引擎门"
+        );
+    }
+    assert!(matches!(
+        parse_w3e_terrain(b"W3X!\x00\x00\x00\x00"),
+        Err(MapFmtError::W3eMagicMismatch { .. })
+    ));
+}
+
+/// 刀15 W3I 分段字段流逐图锚（引擎 param_1 门取 3=全段）。
+struct W3iExpect {
+    disp: &'static str,
+    ver: u32,
+    lead: (u32, u32),
+    cstrs: [&'static [u8]; 4],
+    flags: u32,
+    byte444: u8,
+    u32_448: u32,
+    cstr_44c: Option<&'static [u8]>,
+    cstr_642: &'static [u8],
+    cstr_550: &'static [u8],
+    cstr_5b1: &'static [u8],
+    u32_1e44: u32,
+    cstr_1e48: Option<&'static [u8]>,
+    player_count: u32,
+    player0: (&'static [u8], u32, u32),
+    force_count: u32,
+    force0_b: u32,
+    tech_count: Option<u32>,
+    upg_count: Option<u32>,
+    avail_count: Option<u32>,
+    tavail_count: Option<u32>,
+    unconsumed: usize,
+}
+
+#[test]
+fn w3i_segment_stream_six_maps() {
+    use war3::mapload::parse_w3i_info;
+    use war3::mapload::MapFmtError;
+    use war3::mapload::W3I_SEGMENTS_FULL;
+    assert_eq!(W3I_SEGMENTS_FULL, 3);
+    let expect: &[W3iExpect] = &[
+        W3iExpect {
+            disp: "roc-melee-2p-BootyBay",
+            ver: 18,
+            lead: (28, 4422),
+            cstrs: [
+                b"TRIGSTR_003",
+                b"TRIGSTR_006",
+                b"TRIGSTR_005",
+                b"TRIGSTR_004",
+            ],
+            flags: 0x1c14,
+            byte444: 76,
+            u32_448: 0xffff_ffff,
+            cstr_44c: None,
+            cstr_642: b"",
+            cstr_550: b"",
+            cstr_5b1: b"",
+            u32_1e44: 0xffff_ffff,
+            cstr_1e48: None,
+            player_count: 2,
+            player0: (b"TRIGSTR_000", 0, 2),
+            force_count: 1,
+            force0_b: 0xffff_ffff,
+            tech_count: Some(0),
+            upg_count: Some(0),
+            avail_count: Some(0),
+            tavail_count: None, // v18 < 24：域不存在
+            unconsumed: 0,
+        },
+        W3iExpect {
+            disp: "roc-melee-8p-Battleground",
+            ver: 18,
+            lead: (20, 4428),
+            cstrs: [
+                b"TRIGSTR_000",
+                b"TRIGSTR_003",
+                b"TRIGSTR_002",
+                b"TRIGSTR_001",
+            ],
+            flags: 0x1c16,
+            byte444: 87,
+            u32_448: 0xffff_ffff,
+            cstr_44c: None,
+            cstr_642: b"",
+            cstr_550: b"",
+            cstr_5b1: b"",
+            u32_1e44: 0xffff_ffff,
+            cstr_1e48: None,
+            player_count: 8,
+            player0: (b"TRIGSTR_007", 0, 130),
+            force_count: 6,
+            force0_b: 0xffff_ffff,
+            tech_count: Some(0),
+            upg_count: Some(0),
+            avail_count: Some(0),
+            tavail_count: None,
+            unconsumed: 0,
+        },
+        W3iExpect {
+            disp: "roc-campaign-Human01",
+            ver: 18,
+            lead: (405, 4448),
+            cstrs: [
+                b"TRIGSTR_043",
+                b"TRIGSTR_046",
+                b"TRIGSTR_073",
+                b"TRIGSTR_044",
+            ],
+            flags: 0x1c69,
+            byte444: 76,
+            u32_448: 2,
+            cstr_44c: None,
+            cstr_642: b"TRIGSTR_047",
+            cstr_550: b"TRIGSTR_074",
+            cstr_5b1: b"TRIGSTR_075",
+            u32_1e44: 0xffff_ffff,
+            cstr_1e48: None,
+            player_count: 5,
+            player0: (b"TRIGSTR_032", 0, 4785),
+            force_count: 4,
+            force0_b: 4294967034,
+            tech_count: Some(71),
+            upg_count: Some(28),
+            avail_count: Some(0),
+            tavail_count: None,
+            unconsumed: 0,
+        },
+        W3iExpect {
+            disp: "tft-melee-4p-LostTemple",
+            ver: 25,
+            lead: (77, 6030),
+            cstrs: [
+                b"TRIGSTR_010",
+                b"TRIGSTR_013",
+                b"TRIGSTR_012",
+                b"TRIGSTR_011",
+            ],
+            flags: 0xdc16,
+            byte444: 73,
+            u32_448: 0xffff_ffff,
+            cstr_44c: Some(b""),
+            cstr_642: b"",
+            cstr_550: b"",
+            cstr_5b1: b"",
+            u32_1e44: 0xffff_ffff,
+            cstr_1e48: Some(b""),
+            player_count: 4,
+            player0: (b"TRIGSTR_000", 0, 10),
+            force_count: 6,
+            force0_b: 0xffff_ffff,
+            tech_count: Some(0),
+            upg_count: Some(0),
+            avail_count: Some(0),
+            tavail_count: Some(0),
+            unconsumed: 0,
+        },
+        W3iExpect {
+            disp: "tft-melee-6p-GnollWood",
+            ver: 25,
+            lead: (27, 6031),
+            cstrs: [
+                b"TRIGSTR_007",
+                b"TRIGSTR_010",
+                b"TRIGSTR_009",
+                b"TRIGSTR_008",
+            ],
+            flags: 0xdc16,
+            byte444: 76,
+            u32_448: 0xffff_ffff,
+            cstr_44c: Some(b""),
+            cstr_642: b"",
+            cstr_550: b"",
+            cstr_5b1: b"",
+            u32_1e44: 0xffff_ffff,
+            cstr_1e48: Some(b""),
+            player_count: 6,
+            player0: (b"TRIGSTR_000", 0, 34),
+            force_count: 1,
+            force0_b: 0xffff_ffff,
+            tech_count: Some(0),
+            upg_count: Some(0),
+            avail_count: Some(0),
+            tavail_count: Some(0),
+            unconsumed: 0,
+        },
+        W3iExpect {
+            disp: "custom-DotA683d",
+            ver: 25,
+            lead: (23226, 6052),
+            cstrs: [b"TRIGSTR_50000", b"IceFrog", b"TRIGSTR_50001", b"10"],
+            flags: 0x15c78,
+            byte444: 67,
+            u32_448: 0xffff_ffff,
+            // v≥20 cstr 语义锚：DotA 实读 LoadingScreen.mdx。
+            cstr_44c: Some(b"LoadingScreen.mdx"),
+            cstr_642: b"",
+            cstr_550: b"",
+            cstr_5b1: b"",
+            u32_1e44: 0,
+            cstr_1e48: Some(b""),
+            player_count: 10,
+            player0: (b"Player 1", 1, 60),
+            force_count: 2,
+            force0_b: 4294963327,
+            // 力段后文件截断：引擎软缺省（d310 边界失败不消费），段缺席。
+            tech_count: None,
+            upg_count: None,
+            avail_count: None,
+            tavail_count: None,
+            unconsumed: 1,
+        },
+    ];
+    let by_disp = |d: &str| SAMPLES.iter().find(|s| s.disp == d).unwrap();
+    for e in expect {
+        let blob = container_bytes(by_disp(e.disp));
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_k15_w3i_{}.tmp", e.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        let raw = map.read(b"war3map.w3i").unwrap();
+        let d = parse_w3i_info(&raw, W3I_SEGMENTS_FULL)
+            .unwrap_or_else(|err| panic!("{}: w3i 分段流: {err}", e.disp));
+        assert_eq!(d.version, e.ver, "{}: 版本", e.disp);
+        assert_eq!(
+            d.lead,
+            Some((Some(e.lead.0), Some(e.lead.1))),
+            "{}: v>15 前导双 u32（未决③ 定位）",
+            e.disp
+        );
+        assert_eq!(d.cstr_08, e.cstrs[0], "{}: cstr_08", e.disp);
+        assert_eq!(d.cstr_a6, e.cstrs[1], "{}: cstr_a6", e.disp);
+        assert_eq!(d.cstr_107, e.cstrs[2], "{}: cstr_107", e.disp);
+        assert_eq!(
+            d.cstr_75.as_deref(),
+            Some(e.cstrs[3]),
+            "{}: cstr_75（v>7）",
+            e.disp
+        );
+        assert_eq!(d.flags, e.flags, "{}: flags（+0x440）", e.disp);
+        assert_eq!(d.byte_444, Some(e.byte444), "{}: +0x444 1B", e.disp);
+        assert_eq!(d.u32_448, Some(e.u32_448), "{}: +0x448（v>17）", e.disp);
+        assert_eq!(
+            d.cstr_44c.as_deref(),
+            e.cstr_44c,
+            "{}: +0x44c cstr（v≥20；v∈{{18,19}} 不读=None）",
+            e.disp
+        );
+        assert_eq!(
+            d.cstr_642.as_deref(),
+            Some(e.cstr_642),
+            "{}: cstr_642",
+            e.disp
+        );
+        assert_eq!(
+            d.cstr_550.as_deref(),
+            Some(e.cstr_550),
+            "{}: cstr_550",
+            e.disp
+        );
+        assert_eq!(
+            d.cstr_5b1.as_deref(),
+            Some(e.cstr_5b1),
+            "{}: cstr_5b1",
+            e.disp
+        );
+        assert_eq!(d.u32_1e44, Some(e.u32_1e44), "{}: +0x1e44", e.disp);
+        assert_eq!(
+            d.cstr_1e48.as_deref(),
+            e.cstr_1e48,
+            "{}: +0x1e48 cstr",
+            e.disp
+        );
+        let seg = &d.segments;
+        assert_eq!(
+            seg.players.count,
+            Some(e.player_count),
+            "{}: 玩家数",
+            e.disp
+        );
+        let p0 = &seg.players.items[0];
+        assert_eq!(
+            p0.name, e.player0.0,
+            "{}: player[0] name（cstr 0x61）",
+            e.disp
+        );
+        assert_eq!(
+            (p0.fields_a[0], p0.fields_g[1]),
+            (Some(e.player0.1), Some(e.player0.2)),
+            "{}: player[0] a/g_h",
+            e.disp
+        );
+        assert_eq!(seg.forces.count, Some(e.force_count), "{}: 力数", e.disp);
+        assert_eq!(
+            seg.forces.items[0].fields[1],
+            Some(e.force0_b),
+            "{}: force[0] b",
+            e.disp
+        );
+        assert_eq!(
+            seg.teches.count, e.tech_count,
+            "{}: 科技数（软缺省=None）",
+            e.disp
+        );
+        assert_eq!(seg.upgrades.count, e.upg_count, "{}: 升级数", e.disp);
+        assert_eq!(
+            seg.upgrade_avails.count, e.avail_count,
+            "{}: 可用性数",
+            e.disp
+        );
+        assert_eq!(
+            seg.tech_avails.count, e.tavail_count,
+            "{}: v≥24 科技可用性数",
+            e.disp
+        );
+        assert_eq!(
+            d.unconsumed(raw.len()),
+            e.unconsumed,
+            "{}: 未消费尾（引擎软缺省残留）",
+            e.disp
+        );
+        let _ = std::fs::remove_file(&tmp);
+    }
+    // 版本门负例（FUN_6f708620：ver>0x19 失败返回）。
+    let mk = |ver: u32| {
+        let mut b = Vec::new();
+        b.extend_from_slice(&ver.to_le_bytes());
+        b.extend_from_slice(&[0u8; 16]);
+        b
+    };
+    assert_eq!(
+        parse_w3i_info(&mk(26), 3),
+        Err(MapFmtError::W3iVersionRejected { got: 26 })
+    );
+    assert!(parse_w3i_info(&mk(25), 3).is_ok());
+    assert!(matches!(
+        parse_w3i_info(&[0u8, 0, 0], 3),
+        Err(MapFmtError::W3iTruncated { .. })
+    ));
+    // segments=0：引擎 param_1=0 不读玩家段（count=None）。
+    let v25 = mk(25);
+    let d0 = parse_w3i_info(&v25, 0).unwrap();
+    assert_eq!(d0.segments.players.count, None);
+    assert!(d0.segments.forces.count.is_none());
+}
