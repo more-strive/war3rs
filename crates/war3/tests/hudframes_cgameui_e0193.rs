@@ -157,6 +157,10 @@ fn game_dll_byte_anchors() {
                 assert_eq!(cstr(&image, name_va), f.name, "门控名串 {name_va:#x} 原文");
                 assert!(has_call(&image, site - 0x10, 0x18, 0x6f09_0a60));
             }
+            CtorFrameBuildKind::ContainerFactory(site) => {
+                // 容器工厂 CALL 站点（e0193 增补节三）直锚。
+                assert!(has_call(&image, site - 0x10, 0x18, 0x6f0a_1760));
+            }
             _ => {}
         }
     }

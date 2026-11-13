@@ -1965,8 +1965,9 @@ pub const CGAMEUI_MEMBERS: &[CGameUiMember] = &[
 /// ctor 期帧直建路径分型（E-0193 增补事实B/F）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CtorFrameBuildKind {
-    /// CFrame 容器工厂（FUN_6f0a1760(0)，E-0225 FrameDef 型表 FRAME[1]）。
-    ContainerFactory,
+    /// CFrame 容器工厂（FUN_6f0a1760(0)，E-0225 FrameDef 型表 FRAME[1]）；
+    /// CALL 站点（e0193 增补节三免费挖得）。
+    ContainerFactory(u32),
     /// 按名建帧（FUN_6f0909c0，E-0167 CEscMenu 先例）；(名串 VA, CALL 站点)。
     ByName(u32, u32),
     /// 按名注册表门控惰建代理（FUN_6f090a60：FUN_6f06aef0 名查节点+0x48
@@ -1988,12 +1989,13 @@ pub struct CtorFrameBuild {
 /// ctor 期帧直建表（7 行，**ctor 体序**；e0193a 事实B+e0193d 事实F 转录——
 /// 体序=伪码行序：+0x109 容器→SimpleConsole(+0x10a)→ConsoleUI(+0x108)→
 /// +0x107 容器→ResourceBarFrame(+0xf3)→UpperButtonBarFrame(+0xf4)→
-/// CinematicPanel(+0x100)；容器行站点未逐址=行序承载）。
+/// CinematicPanel(+0x100)；容器站点 0x6f34a797/0x6f34a943——全链体序单调
+/// a797<a87d<a920<a943<ac5f<ac97<b3aa）。
 pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
     CtorFrameBuild {
         slot: 0x109,
         name: "CFrame@+0x109",
-        kind: CtorFrameBuildKind::ContainerFactory,
+        kind: CtorFrameBuildKind::ContainerFactory(0x6f34_a797),
     },
     CtorFrameBuild {
         slot: 0x10a,
@@ -2008,7 +2010,7 @@ pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
     CtorFrameBuild {
         slot: 0x107,
         name: "CFrame@+0x107",
-        kind: CtorFrameBuildKind::ContainerFactory,
+        kind: CtorFrameBuildKind::ContainerFactory(0x6f34_a943),
     },
     CtorFrameBuild {
         slot: 0xf3,
