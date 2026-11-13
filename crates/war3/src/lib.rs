@@ -37,6 +37,9 @@
 //! 39 名↔FDF 生效档映射）。
 //! `jass`（JASS 注册体系：注册站双块形态 × 分发表节点 × 返回型码映射 ×
 //! VM/编译器/触发器带锚）。
+//! `game_session`（P2 纵向·窗 2 最小会话链：地图装载 → GameSession 初始化 →
+//! 退出回 Glue；mapload 数据面 × glue::ingame 相位机接线，运行期未知面
+//! 显式 Pending/Unsupported）。
 //! `script_runtime`（JASS 最小脚本运行闭环：war3map.j 读取 × 机械扫描 ×
 //! native 查询三态/调用分派〔唯一体级实现=GetHandleId 恒等〕× 结构化
 //! Unsupported × 会话单次调用记录——非完整 VM，编译器内环/执行器带沿留）。
@@ -53,6 +56,7 @@ pub mod fdf;
 pub mod font;
 pub mod framedef;
 pub mod frametype;
+pub mod game_session;
 pub mod gamemain;
 pub mod glue;
 #[cfg(feature = "harness")]
