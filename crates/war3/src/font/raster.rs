@@ -27,8 +27,13 @@
 //!    FT2 公开语义（bitmap_left/bitmap_top/宽/行），Y 轴按基线向上直录；全局分辨率
 //!    缩放（行高/(this+0x44)+0x1b0 修正）不实现。
 //! 3. FUN_6f0d8e40（断点函数）未开——断行实现=贪心首超断（无空格偏好等断点规则）。
+//!    **〔E-0224 事实④ 已闭合，2026-11-13 线E-1〕**：断点偏好=词首站回退+站后空白
+//!    吞除+硬断优先（`crate::font::markup_walk` 产品化；本模块 `layout_line`
+//!    仍为 E-0217 字面单行面、原样保留）。
 //! 4. 行高 FUN_6f0d0310(this+0x1c 取负)/行进 this+0x6c+this+0x1c 语义未证——
 //!    [`GlyphCache::layout_line`] 为单行接口，不含行高/行进。
+//!    **〔E-0224 事实① 已闭合，2026-11-13 线E-1〕**：行高/行进/首行基线/总高=
+//!    本模块 [`line_metrics`]（追加段）；`layout_line` 单行面原样保留。
 //! 5. |c/|r/|n 码点解析（E-0111 FUN_6f0d8780 返回码族在案）不实现——见上。
 //! 6. 缓存键 char 段为 16 位（E-0217 键形）：非 BMP 码点折入低 16 位（与原版键形
 //!    一致的打包行为；原版对非 BMP 的处理不在案）。
@@ -459,12 +464,16 @@ impl<'a> GlyphCache<'a> {
     /// 完整目的矩形（bearing 经缓存条目——全为命中，不重栅格）。
     ///
     /// - 顶点色=`|cRRGGBB` 值（[`crate::font::unpack_markup_color`]；alpha 位
-    ///   语义按档内定案：解析层恒 0xff→1.0、无重放=E-0111 增补未决 a 收口）。
+    ///   语义两层并立：解析层恒 0xff 无重放=E-0111 增补未决 a 收口；**发射层
+    ///   alpha 恒基色 ctx+0x2f**=E-0224 事实③ 精化——`markup_walk` 已按发射
+    ///   层实装，本方法行产物同源）。
     /// - 既有 [`GlyphCache::layout_line`] 零改动（字面文本单行面，继续可用）；
     ///   无 markup 文本经本方法与 `layout_line` 行宽逐字同值（测试对拍）。
     /// - 模块头未决⑤（"|c/|r/|n 解析不实现"）由本追加段收窄为已产品化；
-    ///   行高 FUN_6f0d0310/行进 this+0x6c+0x1c（未决④）**仍沿留**——行断产
-    ///   结构化行序、行进值不落码（FUN_6f0d0310 体未取证，消费方显式供给）。
+    ///   行高 FUN_6f0d0310/行进 this+0x6c+0x1c（未决④）原「仍沿留」口径由
+    ///   **E-0224 事实①〔问③〕闭合**（2026-11-13 线E-1：等价形四件=本模块
+    ///   [`line_metrics`] 追加段；本方法仍产结构化行序不排 y——行进消费方
+    ///   经 [`line_metrics`]/`markup_line_height` 取缺省）。
     pub fn layout_markup(
         &mut self,
         text: &str,
@@ -542,14 +551,16 @@ impl<'a> GlyphCache<'a> {
 pub struct PlacedGlyphColored {
     /// 放置字形（目的矩形/字形键/advance）。
     pub glyph: PlacedGlyph,
-    /// 顶点色 `[r,g,b,a]` 0..1（alpha 恒 1.0——E-0111 解析层 alpha 恒 ff
-    /// 无重放；|r 复位=基色入参）。
+    /// 顶点色 `[r,g,b,a]` 0..1（两层并立：解析层 alpha 恒 ff 无重放=E-0111；
+    /// **发射层 alpha 恒基色 ctx+0x2f**=E-0224 事实③——`markup_walk` 已按
+    /// 发射层实装〔基色 alpha=1.0 时两层同值〕；|r 复位=基色入参）。
     pub color: [f32; 4],
 }
 
 /// 一行 markup 布局产物（E-0111 事实①②：显式/宽度断行后的发射行；行内
-/// 字形序带顶点色，行基色重启已应用）。行进值不在本面——FUN_6f0d0310 体
-/// 未取证（E-0217 未决④沿留），消费方按结构化行序显式排 y。
+/// 字形序带顶点色，行基色重启已应用；断行=E-0224 事实④ 升级面）。行进值
+/// 不在本面——消费方按结构化行序排 y，缺省行进取 [`line_metrics`]（E-0224
+/// 事实①〔问③〕闭合，原「未取证沿留」口径收口）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MarkupLine {
     /// 行内带色字形序（输入序）。
@@ -558,4 +569,57 @@ pub struct MarkupLine {
     pub width: f32,
     /// 对齐行起点 x 偏移（[`crate::font::MarkupAlign::start_x`] 产物）。
     pub start_x: f32,
+}
+
+// ─────────────────────────
+// E-0224 事实① 行高/行进度量（追加段，2026-11-13 主菜单视觉闭合班·线E-1 消费刀，
+// 纯消费零新取证）：E-0217 未决④/P1 线二沿留「行高/行进未取证」由
+// docs/evidence/e0224.md 事实①闭合——FUN_6f0d0310 双模原语（ECX 非零恒等/
+// 零则 ×DAT_6fbbd358 半元舍入）+FUN_6f0da630 写站 + FUN_6f0d7e30 行进带 +
+// FUN_6f0db0c0 总高，重建侧等价形四件（行高/行距/首行基线/总高）。
+// ─────────────────────────
+
+/// 行高度量四件（E-0224 事实① 重建侧等价形）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LineMetrics {
+    /// 行高 `ctx+0x1c = max(ctx+0x18, 2.0/DAT_6fbbd358)`（FUN_6f0da630 写站；
+    /// `ctx+0x18`=帧高链值——槽66 FUN_6f0999d0 形，FIXEDSIZE 时改面像素高/
+    /// 缩放〔FUN_6f0cf000 等价值，由调用方入参承载〕）。
+    pub line_height: f32,
+    /// 行距 `ctx+0x6c`（FUN_6f0da630 param_9＝FUN_6f17f6e0→FUN_6f0cece0
+    /// 第 5 参——**槽66 路径恒 0**）。
+    pub line_spacing: f32,
+    /// 行进（FUN_6f0d7e30 逐行 `y -= FUN_6f0d0310(ctx+0x6c + ctx+0x1c)`，
+    /// 恒等域内＝行距+行高）。
+    pub line_advance: f32,
+    /// 首行基线（FUN_6f0d7e30 `y = FUN_6f0d0310(^(ctx+0x1c) XOR 0x80000000)`
+    /// ＝−行高；引擎 y-up 原点=帧文本顶，屏幕 y-down 消费方取负）。
+    pub first_baseline: f32,
+}
+
+/// 行高度量（E-0224 事实① 等价形：行高=max(帧高链值, 2.0/全局 Y 缩放)、行距 0、
+/// 行进=行距+行高、首行基线=−行高）。
+///
+/// `frame_height`=帧高链值（槽66 FUN_6f0999d0 形解析结果；FIXEDSIZE 帧以
+/// 面像素高/缩放等价值入参——引擎位 4 行高源切换）；`y_scale`=全局 Y 分辨率
+/// 缩放因子（DAT_6fbbd358）。
+pub fn line_metrics(frame_height: f32, y_scale: f32) -> LineMetrics {
+    let line_height = crate::font::markup_line_height(frame_height, y_scale);
+    LineMetrics {
+        line_height,
+        line_spacing: 0.0,
+        line_advance: line_height,
+        first_baseline: -line_height,
+    }
+}
+
+impl LineMetrics {
+    /// 总高（FUN_6f0db0c0：`(行−1)×ctx+0x6c + 行×ctx+0x1c` → ctx+0x84）。
+    pub fn total_height(&self, lines: usize) -> f32 {
+        if lines == 0 {
+            0.0
+        } else {
+            (lines - 1) as f32 * self.line_spacing + lines as f32 * self.line_height
+        }
+    }
 }

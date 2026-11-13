@@ -42,10 +42,12 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use frameui::{
-    backdrop_background, backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_cache_key,
-    modulated_white_color, split_file_band, text_markup_quads, walk_screen, BackdropFace,
-    BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
-    GlyphProvider, NoGlyphs, BORDER_PIECE_ORDER, LAYER_BACKDROP_Z, SLOT9_FLIP_U_BIT,
+    backdrop_background, backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_advance_e0224,
+    glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
+    modulated_white_color, split_file_band, text_markup_quads, text_markup_quads_e0224,
+    text_markup_quads_e0224_sized, walk_screen, BackdropFace, BorderPiece, BorderPieceQuad,
+    DrawList, DrawQuad, FramePipeline, FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs,
+    GLYPH_QUAD_INDEX_TEMPLATE_E0224, BORDER_PIECE_ORDER, LAYER_BACKDROP_Z, SLOT9_FLIP_U_BIT,
     SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use params::{

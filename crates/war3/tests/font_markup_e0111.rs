@@ -390,25 +390,33 @@ fn markup_walk_line_rules_e0111() {
     assert_eq!(rows[0].0, vec!['a', 'b']);
 }
 
-/// 宽度断行（贪心首超断，FUN_6f0d6e10 形）+ 断行后基色重启 + NOWRAP。
+/// 宽度断行（E-0224 事实④ 原版形升级，2026-11-13 线E-1：预算含首超字符+词首站
+/// 回退+硬断优先+断行行尾随空白裁；旧「贪心首超不含溢出字符」期望按
+/// E-0224 事实④ 更新）+ 断行后基色重启 + NOWRAP。
 #[test]
 fn markup_walk_width_wrap_and_nowrap() {
     let mut advance = |_: char| 10.0f32;
 
-    // 贪心首超断：max 25，advance 10 → ab | c（第三字符 20+10>25）。
+    // 硬切（无空白→bVar3 假→无站可回退）：max 25，advance 10 → 首超于 'c'
+    // （20+10>25），预算含首超字符并入行（db5c0 非 CJK 顶部推进+E-0224 事实④
+    // 溢出分支零回退）→ 单行 abc（行宽 30 可超 max 至多一字符步进）。
     let rows = collect_rows("abc", 0, WHITE, 25.0, &mut advance);
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0].0, vec!['a', 'b']);
-    assert_eq!(rows[0].2, 20.0);
-    assert_eq!(rows[1].0, vec!['c']);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].0, vec!['a', 'b', 'c']);
+    assert_eq!(rows[0].2, 30.0);
 
-    // 断行后色重启：着色段跨断点 → 续行回基色（E-0111 ②）。
+    // 硬切含溢出字符后基色重启：着色段跨断点 → 续行回基色（E-0111 ②）。
+    // 首超于 'c' 并入首行（绿），'d' 续行基色重启。
     let rows = collect_rows("|CFF00FF00abcd", 0, WHITE, 25.0, &mut advance);
     assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0].1, vec![[0.0, 1.0, 0.0, 1.0]; 2], "首行绿");
-    assert_eq!(rows[1].1, vec![WHITE; 2], "续行基色重启");
+    assert_eq!(
+        rows[0].1,
+        vec![[0.0, 1.0, 0.0, 1.0]; 3],
+        "首行绿（含首超 'c'）"
+    );
+    assert_eq!(rows[1].1, vec![WHITE; 1], "续行基色重启");
 
-    // NOWRAP：宽断后首行即最终行（余文不布局）。
+    // NOWRAP：宽断后首行即最终行（余文不布局；回退门禁 0x40→硬切含 'b'）。
     let rows = collect_rows("aabb", 0, WHITE, 20.0, &mut advance);
     assert_eq!(rows.len(), 2);
     let rows = collect_rows(
@@ -419,7 +427,7 @@ fn markup_walk_width_wrap_and_nowrap() {
         &mut advance,
     );
     assert_eq!(rows.len(), 1, "NOWRAP 宽断后即止");
-    assert_eq!(rows[0].0, vec!['a', 'a']);
+    assert_eq!(rows[0].0, vec!['a', 'a', 'b']);
 }
 
 /// 默认档假 GlyphProvider：布局/色序列/quad 参数（fontraster 门外编译面）。
@@ -529,8 +537,10 @@ fn frameui_text_markup_quads_fake_provider() {
     );
     assert_eq!(quads[0].dst[0], 80.0);
 
-    // 宽断行 + 断行 y 排布：max 15、adv 10 → 每行只容一字符（贪心首超断
-    // 20>15），行0 a、行1 a、行2 b；b 基线 y=2×line_advance=24。
+    // 宽断行 + 断行 y 排布（E-0224 事实④ 升级：硬切预算含首超字符）：max 15、
+    // adv 10 → 行0 首超于第 2 'a'（10+10>15）并入 → "aa"（宽 20 可超 max）；
+    // 行1 'b'（10≤15 恰容）→ 3 quad；b 基线 y=1×line_advance=12（行进=显式
+    // 入参值——E-0224 事实① 缺省接线见 font_emit_e0224.rs）。
     let quads = text_markup_quads(
         "aab",
         size,
@@ -543,8 +553,8 @@ fn frameui_text_markup_quads_fake_provider() {
         &fake,
     );
     assert_eq!(quads.len(), 3);
-    assert_eq!(quads[2].dst[1], 24.0, "b@行2 基线（行进=显式入参值）");
     assert_eq!(quads[2].dst[0], 0.0, "续行行首笔位回 0");
+    assert_eq!(quads[2].dst[1], 12.0, "b@行1 基线（行进=显式入参值）");
 
     // NOWRAP：只发首行。
     let quads = text_markup_quads(
@@ -781,7 +791,10 @@ fn raster_layout_markup_real_font_crosscheck() {
     assert_eq!(esc[0].quads[0].glyph.ch, '|');
     assert_eq!(esc[0].width, pipe.width, "转义字面宽=字面 '|' advance");
 
-    // 宽度断行：半宽处断，首行不超半宽、断行后基色重启（着色段跨断点）。
+    // 宽度断行（E-0224 事实④ 升级，2026-11-13 线E-1）：①半宽硬切——溢出点在
+    // "Warcraft" 词内（未见字面空格→bVar3 假→无站回退），行0=预算含首超
+    // 字符（可超半宽至多一字符步进——db5c0 非 CJK 顶部推进）；断行后基色
+    // 重启（着色段跨断点）。
     let half = line.width * 0.5;
     let wrapped = cache
         .layout_markup(
@@ -794,10 +807,55 @@ fn raster_layout_markup_real_font_crosscheck() {
         )
         .expect("wrapped");
     assert!(wrapped.len() >= 2, "半宽必断");
-    assert!(wrapped[0].width <= half + 1e-4);
+    let (max_adv, word_width, wc_space_width, adv_i) = {
+        let mut adv_of =
+            |ch: char| -> f32 { cache.get_or_render(size, ch).expect("advance 度量").advance };
+        let max_adv = "Warcraft III"
+            .chars()
+            .map(|c| adv_of(c))
+            .fold(0.0f32, f32::max);
+        let word_width: f32 = "Warcraft".chars().map(|c| adv_of(c)).sum();
+        let wc_space_width: f32 = "Warcraft ".chars().map(|c| adv_of(c)).sum();
+        let adv_i = adv_of('I');
+        (max_adv, word_width, wc_space_width, adv_i)
+    };
+    assert!(
+        wrapped[0].width > half - 1e-4 && wrapped[0].width <= half + max_adv + 1e-4,
+        "硬切行0 含首超字符：{} ∈ ({}, {}]",
+        wrapped[0].width,
+        half,
+        half + max_adv
+    );
     for q in &wrapped[1].quads {
         assert_eq!(q.color, WHITE, "续行基色重启");
     }
+
+    // ②词首站回退（E-0224 事实④ 原文规则确定性例）：max=Σadv("Warcraft II")
+    // +0.5×adv('I') → 首超于第 3 'I'（预算尾非空白 ∧ 见过字面 0x20 ∧
+    // ¬NOWRAP 三条件齐）→ 行0=站前缀 "Warcraft"（尾随空格裁）、行1="III"
+    // （站起 ws 串前瞻吞除）。
+    let a2 = wc_space_width + adv_i * 2.0;
+    let fallback = cache
+        .layout_markup(
+            "Warcraft III",
+            size,
+            a2 + adv_i * 0.5,
+            MarkupAlign::Left,
+            0,
+            WHITE,
+        )
+        .expect("fallback wrap");
+    assert_eq!(fallback.len(), 2, "词首站回退两行");
+    let row0: String = fallback[0].quads.iter().map(|q| q.glyph.ch).collect();
+    let row1: String = fallback[1].quads.iter().map(|q| q.glyph.ch).collect();
+    assert_eq!(row0, "Warcraft", "行0=站前缀（尾随空格裁）");
+    assert_eq!(row1, "III", "行1=自词首（站后空白吞除）");
+    assert!(
+        (fallback[0].width - word_width).abs() < 1e-4,
+        "行0 宽=词宽（不含尾随空格）：{} vs {}",
+        fallback[0].width,
+        word_width
+    );
 
     // NOWRAP：单行即止。
     let nowrap = cache

@@ -81,6 +81,13 @@ required-features = ["fontraster"]
 name = "font_markup_e0111"
 required-features = ["render"]
 
+# E-0224 文本字形发射消费验收（主菜单视觉闭合班·线E-1 子窗，2026-11-13）：
+# 行高/行进/断点偏好/UV 对写/推进等价形/索引模板/槽装配=无门+render 门；
+# line_metrics 与真档 crosscheck 段=#[cfg(feature = "fontraster")] 门内。
+[[test]]
+name = "font_emit_e0224"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

@@ -1525,11 +1525,12 @@ pub mod raster;
 // E-0125 消费点实录聊天色码格式串 `|CFFFED312%s:|R %s`
 // （crate::glue::cases::CHAT_COLOR_FORMAT，tests/glue_cases_e0144.rs 同锚）。
 //
-// 行高/行进未决沿留：行高=FUN_6f0d0310(this+0x1c 取负)、行进=
-// FUN_6f0d0310(this+0x6c+this+0x1c)（E-0217 事实②/e0217-glyphtail.txt 行15）
-// ——FUN_6f0d0310 **体未取证**（evidence/raw 仅以 callee 调用形出现、零桥语
-// 料普查无体 dump），本面行断产结构化行序、行进值不落码不猜（消费方显式
-// 供给，见 render::frameui::text_markup_quads line_advance 入参）。
+// 行高/行进沿留口径刷新（2026-11-13 线E-1 消费刀）：原「FUN_6f0d0310 体
+// 未取证、行进值不落码不猜」由 **E-0224 事实①〔问③〕** 闭合——行高等价形
+// =[`markup_line_height`]（无门）、四件=font::raster::line_metrics（栅格门）、
+// 发射面缺省接线=render::frameui::text_markup_quads_e0224（显式 line_advance
+// 入参保留为覆写）。断行规则同步升级=E-0224 事实④ 原版形（markup_walk 档
+// 注）；顶点色发射层 alpha 恒基色=E-0224 事实③ 精化（两层并立）。
 // ============================================================================
 
 /// 逐码点解析返回码五类（FUN_6f0d8780 返回码 0/1/2/3/4 的一一对合；`End`=
@@ -1571,6 +1572,19 @@ impl<'a> MarkupParser<'a> {
     /// 未消费余文（畸形回退后「后续按普通文本重解析」的观察面）。
     pub fn rest(&self) -> &'a str {
         &self.text[self.pos..]
+    }
+
+    /// 当前字节位（E-0224 事实④ 词首站回退用：续行重解析位——FUN_6f0d8e40 回退分支
+    /// 把扫描器拨回站偏移 local_18 后自词首重扫；仅消费方走查面使用）。
+    pub fn byte_pos(&self) -> usize {
+        self.pos
+    }
+
+    /// 拨至字节位（E-0224 事实④ 断点回退面；`pos` 必须落在字符边界上——消费方以
+    /// 本解析器记录的 token 起始位回拨，恒为边界）。
+    pub fn seek(&mut self, pos: usize) {
+        assert!(pos <= self.text.len() && self.text.is_char_boundary(pos));
+        self.pos = pos;
     }
 
     /// 单步推进（返码五类 + 消耗字节数）。
@@ -1673,24 +1687,32 @@ impl<'a> MarkupParser<'a> {
 /// E-0111 事实④「合成：三消费面测/发处逐位与」）。返回
 /// `(color_disable, newline_disable)`。
 pub fn markup_disables(font_flags: u32) -> (bool, bool) {
-    let mut engine = 0u32;
-    for (src, dst) in FONTFLAGS_TO_ENGINE {
-        if font_flags & src != 0 {
-            engine |= dst;
-        }
-    }
-    let mut layout = 0u32;
-    for (src, dst) in ENGINE_TO_LAYOUT {
-        if engine & src != 0 {
-            layout |= dst;
-        }
-    }
+    let layout = markup_layout_bits(font_flags);
     ((layout & 0x800) != 0, (layout & 0x1000) != 0)
 }
 
 /// FDF FontFlags 位集 → 单行即止（NOWRAP：E-0111 事实④「引擎位 2=NOWRAP
 /// 单行即止 FUN_6f0d7e30 &2 break」；链 0x1→0x40→布局位 2）。
 pub fn markup_nowrap(font_flags: u32) -> bool {
+    markup_layout_bits(font_flags) & 2 != 0
+}
+
+/// FDF FontFlags 位集 → FIXEDCOLOR（E-0224 事实③ 引擎位 8：发射前基色预填全部页
+/// 色数组、`|c`/`|r` 惰性——FUN_6f0da870 `uVar18=this+0x70&8` 门；链
+/// 0x10→0x400→布局位 8）。
+pub fn markup_fixedcolor(font_flags: u32) -> bool {
+    markup_layout_bits(font_flags) & 8 != 0
+}
+
+/// FDF FontFlags 位集 → FIXEDSIZE（E-0224 事实① 引擎位 4：FUN_6f0da630 行高源切
+/// 帧高链 vs 面像素高；链 0x8→0x200→布局位 4——行高源切换由调用方以
+/// [`markup_line_height`] 入参承载，本谓词仅供消费方判别）。
+pub fn markup_fixedsize(font_flags: u32) -> bool {
+    markup_layout_bits(font_flags) & 4 != 0
+}
+
+/// 两级位表链端（E-0188 ⑥：FDF 位→引擎复合位→布局位）。
+fn markup_layout_bits(font_flags: u32) -> u32 {
     let mut engine = 0u32;
     for (src, dst) in FONTFLAGS_TO_ENGINE {
         if font_flags & src != 0 {
@@ -1703,7 +1725,15 @@ pub fn markup_nowrap(font_flags: u32) -> bool {
             layout |= dst;
         }
     }
-    (layout & 2) != 0
+    layout
+}
+
+/// 行高（E-0224 事实① 重建侧等价形）：`行高 = max(帧高链值, 2.0/全局 Y 缩放)`
+/// ——FUN_6f0da630 写站 `ctx+0x1c = max(ctx+0x18, 2.0/DAT_6fbbd358)`；帧高链值
+/// =槽66 FUN_6f0999d0 形（帧字号 +0x34 直取→字体柄→父链→默认表），FIXEDSIZE
+/// （引擎位 4）时改取面像素高/缩放（FUN_6f0cf000 等价值）——由调用方入参承载。
+pub fn markup_line_height(frame_height: f32, y_scale: f32) -> f32 {
+    frame_height.max(2.0 / y_scale)
 }
 
 /// 0xFFRRGGBB 打包色 → `[r,g,b,a]` 0..1（alpha=0xff→1.0；E-0111 解析层
@@ -1768,18 +1798,38 @@ pub struct MarkupRow {
     pub width: f32,
 }
 
-/// markup 感知逐码点行布局走查（E-0111 事实①② 的单次转录；度量源与发射
-/// 由调用方注入，故默认档/栅格门共用同一份状态机面）。
+/// markup 感知逐码点行布局走查（E-0111 事实①② + E-0224 事实④ 断点偏好/E-0224 事实③
+/// 顶点色链的单次转录；度量源与发射由调用方注入，故默认档/栅格门共用同一份
+/// 状态机面）。
 ///
-/// 逐规则（全部 E-0111 在案定案）：
-/// - 行首换行吞除（首 token 探测返 2=跳过并上移一行）；
-/// - 显式断行/宽度断行均结束当前行，**每行以基色重启**（ctx+0x88，色不跨行）；
-/// - 未闭合 `|C<8hex>` 色态持续到行尾、染色非吞字；
-/// - 宽度断行=贪心首超断（FUN_6f0d6e10 形——与既有 `layout_line` 同形；
-///   断点偏好=未决沿留），每行至少一个字符（首字符超宽仍放置后断）；
-/// - NOWRAP（[`markup_nowrap`]）→ 首行发射后即止（FUN_6f0d7e30 &2 break，
-///   宽断后的首行即最终行，余文不布局）；
+/// 逐规则（E-0111 在案定案 + E-0224 事实④ 升级，2026-11-13 线E-1 消费刀）：
+/// - 行首换行吞除（E-0111 事实②，首 token 探测返 2=跳过）；宽断后的续行
+///   另有**行首空白前瞻吞除**（E-0224 事实④ FUN_6f0d8e40 尾分支——FUN_6f0501a0
+///   原始码点连续 iswspace 一次吞过；仅硬切路径 `bVar3` 门内生效）。
+/// - 显式断行/宽度断行均结束当前行，**每行以基色重启**（ctx+0x88，色不跨行；
+///   词首站回退的续行经解析器回拨重扫——色态自基色重放，E-0224 事实③ 行重启）。
+/// - 未闭合 `|C<8hex>` 色态持续到行尾、染色非吞字；**`|c` 顶点色=新 RGB +
+///   基色 alpha**（E-0224 事实③：alpha 字节恒取基色 ctx+0x2f，`CONCAT13` 覆写；
+///   E-0111「解析层 alpha 恒 ff」为解析面事实，发射面按基色链）。
+/// - **FIXEDCOLOR**（[`markup_fixedcolor`]，引擎位 8）：`|c`/`|r` 惰性、
+///   全行顶点色恒基色（FUN_6f0da870 `&8` 门——发射前基色预填全部页色数组）。
+/// - 宽度断行（E-0224 事实④ FUN_6f0db5c0/6f0d8e40/6f0d8d80 原版形，非 CJK 路径
+///   `DAT_6fbbd35c==0`，FRIZQT 西文语料）：
+///   - 测宽预算**含首超字符**（db5c0 顶部 `pcVar8 += local_24` 先于宽度检查、
+///     溢出分支零回退）——硬切行可超 `max_width` 至多一字符步进；
+///   - 词首站记录：非空白→空白迁移站（`iswspace(cur) && !prev_ws`，站=ws
+///     串首字符位；字面空格 0x20 另置 `bVar3`——仅 0x20 置位，其余空白不置）；
+///   - 首超后**词首站回退**：预算尾非空白 ∧ 见过字面 0x20 ∧ ¬NOWRAP（复合
+///     位 0x40 门禁）三条件齐 → 行=站前缀（解析器回拨至站、续行自词首重扫，
+///     站起 ws 串被前瞻吞除）；任一不满足 → 硬切（预算含首超字符并入行）；
+///   - 断行行（宽度断+显式断）**尾随空白裁**（FUN_6f0d8d80：尾随 iswspace
+///     串裁除）；末行（整串恰容）不裁不吞（d6e10 `local_10==strlen` 分支）；
+///   - NOWRAP（[`markup_nowrap`]）→ 回退门禁+首行发射后即止（d7e30 &2）。
 /// - 文本耗尽/全断行 → 不再产行（空文零行；行尾 End 不产空尾行）。
+/// - 边角注记：引擎回退吞除用原始码点读（裸 `\n` 亦按 iswspace 吞）；重建侧
+///   行断 token 统一交 E-0111 行首吞除面（回退站后紧跟 `|n` 产空行 vs 重建侧
+///   吞除——边角差异沿留）；宽度比较 ±0.5 表值（DAT_6f9517c0）未 dump，取无
+///   松差比较。
 ///
 /// `advance_of` 为字符度量源（栅格缓存/provider advance）；`on_row` 逐发射
 /// 行回调（含空行——空行计行进，消费方据此排 y）。
@@ -1793,26 +1843,68 @@ pub fn markup_walk(
 ) {
     let (color_disable, newline_disable) = markup_disables(font_flags);
     let nowrap = markup_nowrap(font_flags);
+    let fixedcolor = markup_fixedcolor(font_flags);
     let mut parser = MarkupParser::new(text);
-    let mut row: Vec<MarkupRowChar> = Vec::new();
-    let mut pen = 0.0f32;
-    let mut color = base_color;
-    loop {
-        // 行首换行吞除（首 token 探测）。
-        let mut first = parser.next_token(color_disable, newline_disable);
+    // 字节位镜像（token 起始位记录供词首站回拨；seek 后同步）。
+    let mut byte_cursor = 0usize;
+    // 宽断后续行行首空白吞除门（E-0224 事实④ d8e40 尾分支 bVar3 路径）。
+    let mut swallow_leading_ws = false;
+    'rows: loop {
+        // 行首换行吞除（E-0111，首 token 探测）。
+        let mut first = {
+            let t = parser.next_token(color_disable, newline_disable);
+            byte_cursor += t.1;
+            t
+        };
         while first.0 == MarkupToken::LineBreak {
-            first = parser.next_token(color_disable, newline_disable);
+            first = {
+                let t = parser.next_token(color_disable, newline_disable);
+                byte_cursor += t.1;
+                t
+            };
         }
+        // 宽断后行首空白前瞻吞除（E-0224 事实④：吞连续 iswspace 一次；行断 token
+        // 不在吞除内——交上行换行吞除/行循环空行面）。
+        if swallow_leading_ws {
+            swallow_leading_ws = false;
+            while let MarkupToken::Char(c) = first.0 {
+                if !c.is_whitespace() {
+                    break;
+                }
+                first = {
+                    let t = parser.next_token(color_disable, newline_disable);
+                    byte_cursor += t.1;
+                    t
+                };
+            }
+        }
+        if matches!(first.0, MarkupToken::End) {
+            // 文本耗尽（含吞除耗尽）：未开行不产行。
+            return;
+        }
+        // 行内状态（E-0224 事实④ FUN_6f0d8e40 扫描态：bVar3/local_14/local_18/local_20）。
+        let mut row: Vec<MarkupRowChar> = Vec::new();
+        let mut pen = 0.0f32;
+        let mut color = base_color;
+        let mut saw_space = false; // bVar3：字面空格 0x20（其余空白不置）。
+        let mut prev_ws = false; // local_14：前一非色 token 是否 iswspace。
+                                 // 词首站：(行内字符序, token 起始字节位)——非空白→空白迁移站，末站胜。
+        let mut station: Option<(usize, usize)> = None;
         let mut pending = Some(first);
         loop {
-            let (tok, _consumed) = match pending.take() {
+            let (tok, consumed) = match pending.take() {
                 Some(t) => t,
-                None => parser.next_token(color_disable, newline_disable),
+                None => {
+                    let t = parser.next_token(color_disable, newline_disable);
+                    byte_cursor += t.1;
+                    t
+                }
             };
+            let tok_start_byte = byte_cursor - consumed;
             match tok {
                 MarkupToken::End => {
-                    // 文本耗尽：仅当行内有字符才产尾行（空尾行无后续行、
-                    // 行进无消费方，不产）。
+                    // 文本耗尽：仅当行内有字符才产尾行（末行不裁不吞——
+                    // d6e10 整串恰容分支无 d8d80/d8e40）。
                     if !row.is_empty() {
                         on_row(&MarkupRow {
                             chars: std::mem::take(&mut row),
@@ -1822,20 +1914,31 @@ pub fn markup_walk(
                     return;
                 }
                 MarkupToken::LineBreak => {
-                    // 显式断行结束当前行（空行也发射——行进索引面）。
-                    on_row(&MarkupRow {
-                        chars: std::mem::take(&mut row),
-                        width: pen,
-                    });
+                    // 显式断行结束当前行（空行也发射——行进索引面）；行内容
+                    // 尾随空白裁（E-0224 事实④ d6e10 编排对断行行恒过 d8d80）。
+                    {
+                        let end = row.len();
+                        emit_row(on_row, &mut row, &mut pen, end);
+                    }
                     if nowrap {
                         return;
                     }
-                    pen = 0.0;
-                    color = base_color; // 每行以基色重启（不跨行）。
-                    break; // → 行首吞除循环。
+                    continue 'rows; // → 行首吞除循环（色随行重启）。
                 }
-                MarkupToken::ColorSet(packed) => color = unpack_markup_color(packed),
-                MarkupToken::ColorReset => color = base_color,
+                MarkupToken::ColorSet(packed) => {
+                    if !fixedcolor {
+                        // E-0224 事实③：RGB 新值 + alpha 恒基色（ctx+0x2f 覆写）。
+                        let mut c = unpack_markup_color(packed);
+                        c[3] = base_color[3];
+                        color = c;
+                    }
+                    // FIXEDCOLOR：|c 惰性（FUN_6f0da870 &8 门内不更新色槽）。
+                }
+                MarkupToken::ColorReset => {
+                    if !fixedcolor {
+                        color = base_color; // 复位=基色（ctx+0x2c）。
+                    }
+                }
                 MarkupToken::Escape | MarkupToken::Char(_) => {
                     let ch = match tok {
                         MarkupToken::Escape => '|', // || → 单字面 '|'（返码 3）。
@@ -1843,18 +1946,49 @@ pub fn markup_walk(
                         _ => unreachable!("上分支已分派"),
                     };
                     let advance = advance_of(ch);
-                    // 贪心首超断（至少一个字符；断行后基色重启）。
-                    if !row.is_empty() && pen + advance > max_width {
-                        on_row(&MarkupRow {
-                            chars: std::mem::take(&mut row),
-                            width: pen,
+                    if pen + advance > max_width {
+                        // 首超（预算=row+ch，E-0224 事实④ db5c0 非 CJK 顶部推进）。
+                        if saw_space && !ch.is_whitespace() && !nowrap {
+                            // 词首站回退：行=站前缀，解析器回拨至站、续行自
+                            // 词首重扫（色态自基色重放）。
+                            let (s_idx, s_byte) =
+                                station.expect("saw_space ⇒ 行内已置过空白 ⇒ 站已记");
+                            emit_row(on_row, &mut row, &mut pen, s_idx);
+                            parser.seek(s_byte);
+                            byte_cursor = s_byte;
+                            swallow_leading_ws = true;
+                            continue 'rows;
+                        }
+                        // 硬切：预算含首超字符并入行（E-0224 事实④ 溢出分支零回退）；
+                        // 尾随空白裁后发射，续行行首空白吞除门=bVar3（bVar3 假
+                        // 时引擎无吞——d8e40 尾 `if (bVar3)` 门）。
+                        row.push(MarkupRowChar {
+                            ch,
+                            color,
+                            x: pen,
+                            advance,
                         });
+                        pen += advance;
+                        let swallow = saw_space || ch == ' ';
+                        {
+                            let end = row.len();
+                            emit_row(on_row, &mut row, &mut pen, end);
+                        }
                         if nowrap {
                             return;
                         }
-                        pen = 0.0;
-                        color = base_color;
+                        swallow_leading_ws = swallow;
+                        continue 'rows;
                     }
+                    // 放置（E-0224 事实④ d8e40 扫描态转录）。
+                    if ch == ' ' {
+                        saw_space = true; // bVar3：仅字面 0x20。
+                    }
+                    if ch.is_whitespace() && !prev_ws {
+                        // 非空白→空白迁移站（站=ws 串首字符位，末站胜）。
+                        station = Some((row.len(), tok_start_byte));
+                    }
+                    prev_ws = ch.is_whitespace();
                     row.push(MarkupRowChar {
                         ch,
                         color,
@@ -1866,6 +2000,31 @@ pub fn markup_walk(
             }
         }
     }
+}
+
+/// 行发射辅助：`end` 前缀上界（全长=整行；词首站回退面=站前缀）+ 尾随空白
+/// 裁（FUN_6f0d8d80：尾随 iswspace 串裁除，宽度随裁点收缩）；发射后清行、
+/// pen 归零（行重启由调用方 `continue 'rows` 承载）。
+fn emit_row(
+    on_row: &mut dyn FnMut(&MarkupRow),
+    row: &mut Vec<MarkupRowChar>,
+    pen: &mut f32,
+    end: usize,
+) {
+    let end = end.min(row.len());
+    let mut keep = end;
+    // d8d80 尾随空白裁：自尾向前裁尾随 iswspace 串。
+    while keep > 0 && row[keep - 1].ch.is_whitespace() {
+        keep -= 1;
+    }
+    let width = if keep == 0 {
+        0.0
+    } else {
+        row[keep - 1].x + row[keep - 1].advance
+    };
+    let chars: Vec<MarkupRowChar> = row.drain(..end).take(keep).collect();
+    on_row(&MarkupRow { chars, width });
+    *pen = 0.0;
 }
 
 #[cfg(test)]
