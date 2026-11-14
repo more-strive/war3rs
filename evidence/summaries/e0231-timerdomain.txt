@@ -1,0 +1,134 @@
+E-0231 增补摘要 v..ad 轮——GameTick 下游定时器管理器域四族对+JASS Timer 面+观察者链+信用写方（2026-11-15 取证班）
+target: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（9 raw subject 逐份复核同值）
+桥: 共享热桥 driver 26592（与 11-14 取证班二同桥，9 job 全程热探针毫秒级，零 open_binary/零 --stop/零切目标）。
+解析: evidence/parsers/probe_e0231_timerdomain.py v1（sha256 3f521fee5bb9fb1604d243c2f79e9edc888133e13158f6349ffd074a8f6327a0；
+  断言组 A-G 双跑同输出哈希 46013f437e0f779cefb41aaccef777126d7acb373cccd842e451820936735118；含零桥 E8/E9 扫描+fn 指针
+  立即数扫描+RTTI COL→TD 追链+PE 节表映射自证锚三枚）。
+isError/负观察：z 轮 0x6f1e2410 pc/info 两调用 invalid_input（以 read_bytes 96B 手工解码补偿定谳）；
+  v 轮四族对+三键观察者 callers 恒空（Ghidra 负观察；真实调用形由零桥 E8 扫描补偿）。
+
+## §0 job/raw 清单（SHA-256）
+job-e0231v-timerpairs.json        out-20261114203817-e0231v-timerpairs-kljj.json        8f9aac55e68cd938ff8306b5c42623e460d132c7acc46a75b2d0d3e11a7cbead
+job-e0231w-timerreg-jass.json     out-20261114203826-e0231w-timerreg-jass-yltb.json     a0a1f6804f0129285098846b43838c477f35226c8e6293209ce5b7ff9f3e0879
+job-e0231x-observers.json         out-20261114203828-e0231x-observers-bhzo.json         b5d68214a17a9d389516b9951a6fa4b7fc707452cfeb3477474bd83fa6ab0721
+job-e0231y-credit284.json         out-20261114203828-e0231y-credit284-gu3u.json         29a84afb370ec6f0fd15335208828f38bad9ffd8e7a994b53c8e8d63568ba99e
+job-e0231z-round2.json            out-20261114204254-e0231z-round2-6sib.json           9d4acf52c7f55fe8e56299f71a2107cd6d21222c3e530709f19cff748d09f6bc
+job-e0231aa-obs-identity.json     out-20261114204452-e0231aa-obs-identity-uzyr.json     208a43663ac2f3f096abf1631cd2c4036e33795d8315ef5b6d6b556c04b49c0b
+job-e0231ab-vtable-hunt.json      out-20261114204611-e0231ab-vtable-hunt-sfla.json      cef2580abfe45495ad80e4a3545f79f5f49f2007929a5d104dd859d47053862
+job-e0231ac-callctx.json          out-20261114204850-e0231ac-callctx-7gfm.json          692bcbe3dc9ca05f1af808e624556fad634320bd535660b52b0a9a4087fc8d6a
+job-e0231ad-cgameui-dispatch.json out-20261114205216-e0231ad-cgameui-dispatch-w957.json  4025a1541f03f21ddbc16a269ade9894f037a36b596e1cd8b8adf51140cac35e
+
+## §1 事实J：定时器管理器域四族结构（移交1 下钻第一批）
+- **族对象布局**（四步体+族对+弹出体合读）：+0xc=最小堆数组、+0x10=全节点数组、+0x1c=堆长、+0x20=节点计数（walker 门）、
+  +0x40=当前时刻（步进推进/复原）、+0x44=tick 计数（second 每步++）、+0x48=每步刷新值源。
+  **节点布局**：+4=到期时刻（float，比较键）、+0x10=旗标（bit0=周期、bit16=0x20000 在队）、+0x12=ushort 使能位、
+  +0x14=uint 序号（堆序 tiebreak）、+0x18=**回调目标对象**。
+- **弹出体四变体** FUN_6f031fc0/6f0320d0/6f0321e0/6f0322f0=**二元最小堆 pop+sift-down**（键=[node+4] float，平键按 [node+0x14] 序号）。
+- **fire 体四变体**（族对 first 到期时直调）：
+  族1 FUN_6f0370f0=使能门[+0x12]bit0→**[node+0x18] vt+0xc（槽3）虚调**→周期位(bit0∧~bit16)→FUN_6f036450 重臂返；否则单发
+    入自由链（[this-4]→[iVar1+0x38] 头插、[iVar1+0x3c]++）；
+  族2 FUN_6f037140 / 族3 FUN_6f037190=同形，虚调槽 **vt+0x48（槽18）**，重臂体 FUN_6f0364c0/6f036530；
+  族4 FUN_6f0371e0=同形，回调为**直调 FUN_6f0fa680**（非 JASS 面），重臂体 FUN_6f0365a0。
+  ★ 族1 fire 的 [node+0x18] vt 槽3 虚调=**CTriggerWar3 分发站 FUN_6f27b0b0 同槽位**（E-0211 增补P「静态 callers=[] 纯虚调进入
+  =事件源 walker 经槽3 达」——本班找到该 walker：族1 到期节点即事件源 walker，[node+0x18]=分发站宿主对象）。
+  族2/3 槽18 与族4 直调体=非 JASS 定时器族（引擎侧），业务身份未开（沿留）。
+
+## §2 事实K：JASS Timer 面全链（Timer native 五体+TimerStart 注册体+GetExpiredTimer）
+- **CreateTimer 0x6f1deab0**：SEH+FUN_6f0219f0→[+0x70] 虚域→FUN_6f038b20/FUN_6f1012b0(1)→**生成器 [ctx+0x54] 虚调槽7**（与 M⑥
+  wrapper 同构）→FUN_6f02fbf0 门→引用计数 [gen+4]++→FUN_6f1c3200（game+0x1c 惰建）→**FUN_6f2651d0(gen,1)**（句柄注册，类型 1）→计数平衡释放。
+- **TimerStart 0x6f1f8fe0(timeout,periodic,handlerFunc)**：句柄解析 FUN_6f1d0dd0→非空→**FUN_6f22c070(param_2,param_3,param_1)**：
+  ①[timer+0x40]==0→FUN_6f20d9a0(0,0,0) 惰建；②**FUN_6f1f5650(handlerFunc)** JASS 回调函数登记；③**([timer+0x44] 函数指针)(timeout,1)**
+  引擎排程；④**FUN_6f0437e0(timeout,0x80204,timer,periodic,0)**＝源代理订阅原语（timer 对象=自身事件源，键 0x80204 自订阅——
+  与 TriggerRegisterTimerEvent 的 FUN_6f25cce0 同原语同键）。双通道：handlerFunc=JASS 回调（TimerStart native 语义）、
+  0x80204 订阅=trigger 派发面（TimerEvent 注册族语义）。
+- **GetExpiredTimer 0x6f1e2410（96B 手工解码，E8 三点自证 0x6f1c3200/6f26b670/6f2651d0）**：
+  game=[DAT_6fbe4238]→ctx=FUN_6f1c3200() 门→**FUN_6f1e5d70() 到期上下文查询**：
+  非 0→esi=[结果+0x20]（到期定时器）→ctx 重取→**FUN_6f2651d0(esi,0) 重注册句柄**返回；
+  0→**FUN_6f26b670(ctx,5)=会话参槽 5 读**（=分发站 ctx 四压 {2,4,5=源句柄,6} 的槽 5——JASS 侧 GetExpiredTimer
+  读回本次 fire 的定时器句柄）→FUN_6f1c0dd0 解析门→返槽值/0。
+- **TimerGetElapsed 0x6f1f8f50**：解析门→FUN_6f2148d0(local)→返 *[结果]。
+- **DestroyTimer 0x6f1df790**：解析门→**vt+0x5c（槽23 共享体 0x6f0385d0）虚调**=DestroyTrigger 同槽（CAgent 族销毁链）。
+- **JASS tick 执行边界定谳**：**无独立 JASS tick 执行站**——JASS 定时器执行完全骑在 GameTick→定时器域四族上：
+  TimerStart 双通道注册 → 四族堆到期 → 族1 fire 体 [node+0x18] vt 槽3 → 分发站 FUN_6f27b0b0（ctx 槽5=timer 句柄）→
+  fire FUN_6f27c020 → 评估+动作环（JASS 执行）。GetExpiredTimer 从 ctx 槽5 读回。
+- **勘正（E-0231 事实A 第 11 段读法）**：FUN_6f7e3200 装配的双回调 **不是 tick 执行站**——
+  **+0x2898=回调A（FUN_6f2698b0：EDX 0/1 分发 FUN_6f2684e0/6f2662e0=句柄 id 引用计数 +/−，表 [ctx+0x19c] stride 0xc、
+  id 域 ≥0x100000，减至 0→FUN_6f26c6a0 释放）**；**+0x28a0=回调B（FUN_6f269860：FUN_6f26b810 名查（Ordinal_590 哈希桶+509 比名）
+  →写 [域+0x254]=值+[域+0x24c]=0x80268→[目标+0x18] vt 槽4 虚调）**。
+  **两回调的调用方=JASS 解释器 FUN_6f7f1a20 自身**（case 0x11 全局变量写：新键创建时调回调A；
+  case 0x12 数组写：值变化∧元素型==0xc（串）时调回调B，型==0xb（句柄）走 FUN_6f7ec9b0/6f7edb10 引用计数臂）——
+  即双回调=**变量/数组写监视**（Variable 事件族+句柄计数），与 tick 无关。安装体=FUN_6f7e38c0（+0x2898/+0x289c）
+  与 FUN_6f7e38e0（+0x28a0/+0x28a4），安装点=世界启动尾四体（FUN_6f7e38c0 在档）/运行期可换装。
+  0x2898/0x28a0 读方全集：{6f7dab50 Instance 域,6f7e3200 安装,6f7e38c0/e0 换装对,6f7e7730/60,6f7ec940,6f7eccb0,
+  **6f7f1a20 解释器×4 站**,6f1e34f0,6f7ed082（未定义区一站）,6f7edac0}。
+
+## §3 事实L：观察者链闭合（观察者→暂停站定谳）
+- **负观察双证**：暂停站 FUN_6f30d880/恢复站 FUN_6f30d910/速度观察者 FUN_6f353560/6f3535c0/save_pause 站 FUN_6f30ef30 的 VA
+  在全档**零 4 字节出现**（.text 立即数/虚表/跳表均无）且 Ghidra callers 空——只能经 E8/E9 相对调用到达。
+  **零桥 E8/E9 全 .text 扫描定谳调用站**：FUN_6f30d880←**0x6f354391**、FUN_6f30d910←**0x6f35439a**（相邻=同一分发体）；
+  FUN_6f353560←{0x6f34e5a9（call）,0x6f351ab0（jmp 尾跳臂）}、FUN_6f3535c0←{0x6f3500c9,0x6f351aa7}；
+  FUN_6f30ef30←0x6f251868。容器体（resolve）：0x6f354240/0x6f3519c0/0x6f34e550/0x6f350070/0x6f251820。
+- **CGameUI vtable=0x6f98c3ec**（零桥 RTTI COL→TD：.?AVCGameUI@@；自证锚 .?AVCNetCommandPause@@/.?AVCTriggerWar3@@ 同链同值）。
+  槽位：slot0=0x6f031fb0（析构转发 vt+4(1)）、slot2=0x6f056af0（哈希桶链查=五族共享槽）、**slot3=FUN_6f3519c0**、
+  slot4=0x6f0991f0（hash 注册臂：[param+0xc]=ctx+FUN_6f0562e0）。
+- **FUN_6f3519c0=CGameUI vt 槽3=按键域分发器**（asm 头：mov eax,[edx+8]→界 0x10065/0x10064→cmp 0x20→
+  **jmp [eax*4+0x6f351bec] 跳表**（0..0x20）+尾跳臂农场（每臂 8B `mov [ebp+8],eax; pop ebp; jmp <handler>`）+
+  0x21..0x10063 比较链+0x400xxxxx 键尾 ifs）：
+  输入对象 {+8=键/码}（与分发站事件对象同形）；case 10→**FUN_6f3535c0（加速支）**、case 0xb→**FUN_6f353560（减速支）**；
+  0x40040065→FUN_6f351d50（E-0213 编排中枢=发送侧同体挂钩）；0x400500c9→[this+0x1ac]/[+0x1b4] 链（0x1ac=0 拒 0、
+  [+0x1b4] 空→1、否则 **[对象] vt 槽3 虚调**——槽3 转发形）；LAB_6f351c70 臂=[+0x41c] 发送者==-1 分支+三帧
+  [+0x3ec/+0x3f0/+0x3e4][0x24]=1+vt+0x68 显隐族（E-0177 极性族）。
+- **FUN_6f354240=暂停/恢复宿主分发体**（观察者→站定谳）：param_1=0/1 暂停位、param_2=发送者(0xff=本地)、param_3；
+  发送者≠0xff 支=FUN_6f1c3330(槽记录)+FUN_6f249330（[env+0x2a8] 门）+FUN_6f30df40/FUN_6f30e060 观战判定；
+  **[CGameUI+0x258]=判定值**（=事实G AsyncIdle handler 门字段——写方找到）、param_5≠0→[+0x260]=param_1（E-0213 面二门字段）；
+  小地图 [ [CGameUI+0x3bc] +0x1c0/+0x1c4]（E-0213 中枢同写）；**param_1==0→FUN_6f30d910 恢复站 / ≠0→FUN_6f30d880
+  暂停站（实参=观战判定）**；尾 FUN_6f3b2760([+0x228] 门)/FUN_6f34f6d0 等。
+- **FUN_6f251820=CNetCommandSave(0xa0006) 观察者臂**：FUN_6f30e090 门→**FUN_6f30ef30 存档暂停站**→失败∧CGameUI 在场→
+  **FUN_6f354240(1,0xff,1,0,0)**（经分发体再入暂停站）→game 单例门+FUN_6f266b00（计时域邻体）→FUN_6f30e9a0 在局门→
+  FUN_6f2a2070(0x104)/FUN_6f1cabf0→发送者 [cmd+0x15] 逐槽 FUN_6f1c3330+FUN_6f249330→FUN_6f30e200/FUN_6f30f8a0([cmd+0x10])→
+  FUN_6f24e510 尾。
+- **命令泵→观察者形状（在库补读）**：case 1 Pause shim 0x6f2fa430（读域 FUN_6f3136b0=空体 0 载荷）→fire FUN_6f2fcf10=
+  日志"turn %u: %s from %u"+发送者≠-1→**FUN_6f30ada0(evt)**；case 3 GameSpeed shim 0x6f2fa1f0（读域 FUN_6f313680=
+  read_byte([evt+0x18])）→fire FUN_6f2fce50 同形→FUN_6f30ada0。FUN_6f30ada0=[this+4]vt+0x10 ∨ [this+0x10]vt+0x10（在库重证）。
+  **速度观察者另两条本地施加路**：FUN_6f34e550/FUN_6f350070=**ReplayViewSpeed−/+ 热键包装**（栈构
+  CNetCommandReplayViewSpeedDecrement/Increment（Ghidra vftable 直名；{+8=0xa0085/0xa0084,+0x10=2,+0x14 word=0x85/0x84}）
+  →**直调 FUN_6f353560/6f3535c0(&cmd)** 本地即改+（cmd 对象留栈=发送由他路）。
+- **观察者对身份残差**：[env+8+4]/[env+8+0x10] 两接口对象的 vt+0x10 体未逐一打开（CNetData ctor FUN_6f771ab4(this+8,
+  0x304,2,record-ctor,record-dtor)=记录表就地构造，接口安装点未在 ctor 体显形）——但端到端链已闭：
+  泵 shim→FUN_6f30ada0→（接口对）→CGameUI 槽3 分发器/各观察者臂→站体。中间一跳的接口类名=沿留。
+
+## §4 事实M：速度/信用遗漏写方复核（四问之四）
+- **速度分子/分母 [0x22b4]/[0x22b8]**：事实I 三写方维持全集——观察者（FUN_6f353560/6f3535c0）唯二调用路=FUN_6f3519c0
+  分发臂（case 10/0xb）+ReplayViewSpeed 双包装直调；**泵 case 3 GameSpeed 字节命令消费臂未逐体**（0x21..0x10063 比较链
+  内），但全档扫描无第三写方通道（观察者体内 setter FUN_6f30f910 调用形在档不变）——num/den 写方闭合维持。
+- **信用 [slot*0x304+0x284]**（.text 0x6f2f0000..0x6f320000 disp32 全扫 8 站）：写方恰两体——
+  **FUN_6f310c80（+=consumed，在档）+FUN_6f311d30（记录复位站清零，[+0x274]=[+0x270] 存旧态+FUN_6f312740(0) 置 NONE+
+  [+0x27c]/[+0x280]/[+0x284]=0+PAUCPlayer_CNetData/AUSUSPENDPLAYER_Net/AUGAMERESULT_Net 三释放段）**；
+  泵 FUN_6f30ff00 五站=读（自适应档公式 0x225c+0x284-…+补给环门）；
+  FUN_6f318d90=**UnitUIDef::vftable 构造/复位体**（大清零带含自身 +0x284）=容器异物伪命中，剔除。
+  ★ 未决⑨前半（信用面）补充：复位清除路=记录复位站（会话拆除/玩家离场 callers 在档）。
+
+## §5 四问回答（本轮交付）
+1. **GameTick 只到定时器管理器**：是。FUN_6f02efc0=门[管理器+0x38]==0+恰四步调用（raw s 伪码直证）；GameTick handler
+   9B 桩唯一 callee 即此门体。四族 fire 体之后的扇出（vt 槽3/槽18/直调）=定时器域自身的通知面。
+2. **JASS tick 无独立执行站**：定时器执行骑 GameTick→四族→族1 fire→vt 槽3→分发站→fire→动作环（§2 全链）；
+   VM 双回调=变量/数组写监视（解释器 case 0x11/0x12 调用），非 tick walker（§2 勘正）。
+3. **观察者能触发暂停站**：能。CNetCommandPause→泵 case 1 shim→FUN_6f30ada0→…→FUN_6f354240（写 CGameUI+0x258/+0x260+
+   小地图）→FUN_6f30d880/6f30d910 站体→SetGameState(5/4)；Save 命令臂 FUN_6f251820→FUN_6f30ef30 存档暂停站+经分发体再入。
+   观察者→站链=虚分派承载（零静态引用定谳），CGameUI vt=0x6f98c3ec 槽3=分发器。
+4. **速度/信用无遗漏写方**：num/den 三写方维持；信用恰两写方（+=/复位清零）+泵只读；GameSpeed 字节臂与
+   [env+8] 接口对类名=残差（见 §6）。
+
+## §6 沿留（移交消费窗/后续取证）
+1. [env+8+4]/[env+8+0x10] 观察者接口对类名与其 vt+0x10 体逐槽（FUN_6f30ada0 中间一跳）。
+2. FUN_6f3519c0 0x21..0x10063 比较链逐臂（含 GameSpeed 0xa0003 字节消费臂）+0..0x20 跳表臂与键域基值定义。
+3. 族2/3（vt 槽18）与族4（FUN_6f0fa680）业务身份+订阅方（[node+0x18] 对象族）。
+4. FUN_6f22c070 ③[timer+0x44] 函数指针的安装方（Timer 对象构造体）；FUN_6f1f5650 handlerFunc 登记结构。
+5. FUN_6f1e5d70/5d90/5db0 到期上下文查询族与 [域+0x20] 写方（fire 侧设置点）。
+6. FUN_6f7e7730/6f7ec940/6f7eccb0/6f7ed082/6f1e34f0 的 +0x2898/+0x28a0 访问语义（Instance 域读写）。
+7. FUN_6f26b810 名查表（[ctx+0x1c] 桶表+0x24 掩码，node[5] 比名）与回调B 目标 [域+0x18] vt 槽4 对象身份；
+   0x80268 键消费方（E-0213 0x8026x 族分发器 case 表无 0x80268——独立消费面未证）。
+8. FUN_6f266b00（Save 臂内计时域邻体）与 FUN_6f30e090/FUN_6f30df40/FUN_6f30e060 观战判定族体。
+
+── 断言：9 job 全收（isError 2=0x6f1e2410 pc/info invalid_input 以字节窗补偿）；零桥扫描四组（E8/E9、fn 指针、RTTI、
+disp32 带扫）双跑同哈希；本班纯取证零写码 ──

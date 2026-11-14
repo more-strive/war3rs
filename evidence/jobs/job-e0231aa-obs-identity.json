@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 aa——三轮：暂停站 FUN_6f30d880/速度观察者 FUN_6f353560/6f3535c0 函数指针立即数 .text 扫描（注册站点定位=观察者对身份）+GetExpiredTimer 0x6f1e2410 字节窗手工解码（pc/info 均 invalid_input 的补偿）；取证班 2026-11-15",
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "80 d8 30 6f", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 50}},
+    {"tool": "search_bytes", "args": {"pattern": "60 35 35 6f", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 50}},
+    {"tool": "search_bytes", "args": {"pattern": "c0 35 35 6f", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 50}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2410", "length": 96}}
+  ]
+}

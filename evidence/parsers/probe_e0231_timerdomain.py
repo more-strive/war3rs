@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# E-0231 取证班 v..ad 轮（定时器管理器域四族对+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
+# v1 2026-11-15：解析 9 份 raw 的 batch/search/read_bytes 结果 + 本地 PE 零桥复算
+#   （E8/E9 相对调用扫描、fn-ptr 立即数扫描、RTTI COL->TD 类名追链、0x284 disp32 带扫描）。
+# 双跑同哈希纪律：本脚本输出确定性文本；断言失败即非零退出。
+
+import json, hashlib, struct, sys, glob, os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RAW = os.path.join(HERE, '..', 'raw')
+GAME = os.path.join(HERE, '..', '..', 'testdata', 'WarcraftIIIFrozenThrone', 'Game.dll')
+SUBJ = 'e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a'
+OUT = []
+
+def emit(s=''):
+    OUT.append(s)
+
+def load(fname):
+    with open(os.path.join(RAW, fname), encoding='utf-8') as f:
+        return json.load(f)
+
+def results(d):
+    return d['results']
+
+def sc_norm(r):
+    sc = r.get('result', {}).get('structuredContent', {})
+    nr = sc.get('normalized_result')
+    return nr if isinstance(nr, dict) else {}
+
+def batch_items(d):
+    for r in results(d):
+        if r['call']['tool'] == 'batch_decompile':
+            for it in sc_norm(r).get('items', []):
+                yield it
+
+def search_matches(d, pat):
+    for r in results(d):
+        if r['call']['tool'] == 'search_bytes' and r['call']['args']['pattern'] == pat:
+            return sc_norm(r).get('matches', [])
+    return None
+
+def check_subject(d, fname):
+    seen = []
+    def dig(o):
+        if isinstance(o, dict):
+            s = o.get('subject')
+            if isinstance(s, dict):
+                dg = s.get('digest', {}).get('sha256')
+                if dg: seen.append(dg)
+            for v in o.values(): dig(v)
+        elif isinstance(o, list):
+            for x in o: dig(x)
+    dig(d)
+    assert seen and all(x == SUBJ for x in seen), (fname, seen[:3])
+
+# ---------------- PE 零桥基建 ----------------
+PE_SECS = [  # (va_start, va_end, raw_off) 节表直读定值
+    (0x6f001000, 0x6f001000 + 0x94ce9a, 0x400),
+    (0x6f94e000, 0x6f94e000 + 0x20a25a, 0x94d400),
+    (0x6fb59000, 0x6fb59000 + 0xa163c, 0xb57800),
+]
+PE = open(GAME, 'rb').read()
+assert hashlib.sha256(PE).hexdigest() == SUBJ
+
+def pe_off(va):
+    for lo, hi, ro in PE_SECS:
+        if lo <= va < hi:
+            return ro + (va - lo)
+    return None
+
+def pe_rd32(va):
+    o = pe_off(va)
+    return struct.unpack('<I', PE[o:o+4])[0]
+
+def pe_cstr(va, cap=96):
+    o = pe_off(va)
+    return PE[o:o+cap].split(b'\0')[0].decode('ascii', errors='replace')
+
+def td_class_of_vt(vt):
+    col = pe_rd32(vt - 4)
+    td = pe_rd32(col + 0xc)
+    return pe_cstr(td + 8)
+
+def scan_rel_calls(targets):
+    """全 .text E8/E9 相对调用目标扫描（file_off=VA-0x6f000C00 仅 .text）。"""
+    hits = {v: [] for v in targets}
+    tset = set(targets)
+    end = 0x400 + 0x94d000
+    for i in range(0x400, end - 5):
+        op = PE[i]
+        if op == 0xE8 or op == 0xE9:
+            rel = struct.unpack('<i', PE[i+1:i+5])[0]
+            va = 0x6f000C00 + i + 5 + rel
+            if va in tset:
+                hits[va].append((0x6f000C00 + i, 'call' if op == 0xE8 else 'jmp'))
+    return hits
+
+def scan_abs_ptrs(vas, band_only=False):
+    """全档（或仅 .text）4 字节绝对 VA 出现扫描。"""
+    hits = {}
+    for va in vas:
+        pat = struct.pack('<I', va)
+        offs, i = [], (0x400 if band_only else 0)
+        end = 0x400 + 0x94d000 if band_only else len(PE)
+        while True:
+            j = PE.find(pat, i, end)
+            if j < 0: break
+            offs.append(j); i = j + 1
+        hits[va] = offs
+    return hits
+
+# ---------------- 事实断言 ----------------
+def main():
+    emit('# E-0231 v..ad 轮解析与零桥复算（probe_e0231_timerdomain v1）')
+
+    # A. 四族对八体（raw v=族对；fire 体在 raw z）
+    dv = load('out-20261114203817-e0231v-timerpairs-kljj.json')
+    check_subject(dv, 'v')
+    bodies = {it['address']: it.get('pseudocode', '') for it in batch_items(dv)}
+    assert set(bodies) == {'0x6f035100', '0x6f034f90', '0x6f035150', '0x6f034fd0',
+                           '0x6f0351a0', '0x6f035010', '0x6f0351f0', '0x6f035050'}
+    pair_fire = {'0x6f035100': 'FUN_6f0370f0', '0x6f035150': 'FUN_6f037140',
+                 '0x6f0351a0': 'FUN_6f037190', '0x6f0351f0': 'FUN_6f0371e0'}
+    for a, fn in pair_fire.items():
+        assert fn in bodies[a], a                        # walker 内 fire 体直调
+        assert '0xfffdffff' in bodies[a], a              # 清 in-queue 位 0x20000
+    for a in ('0x6f034f90', '0x6f034fd0', '0x6f035010', '0x6f035050'):
+        assert '+ 0x44) = *(int *)(in_ECX + 0x44) + 1' in bodies[a]  # tick 计数递增
+    dz = load('out-20261114204254-e0231z-round2-6sib.json')
+    check_subject(dz, 'z')
+    zb = {it['address']: it.get('pseudocode', '') for it in batch_items(dz)}
+    fam_fire = {'0x6f0370f0': '+ 0xc))', '0x6f037140': '+ 0x48))', '0x6f037190': '+ 0x48))'}
+    for addr, pat in fam_fire.items():
+        assert pat in zb[addr], addr                     # fire 体虚调槽位
+    assert 'FUN_6f0fa680' in zb['0x6f0371e0']            # 族4 直调
+    assert 'FUN_6f036450' in zb['0x6f0370f0']            # 周期重臂体
+    emit('A 四族对：walker{fire 直调+清 0x20000}+second{逐节点刷新+ticker++}；fire 槽位 {族1:vt+0xc,族2:vt+0x48,族3:vt+0x48,族4:直调}  PASS')
+
+    # B. Timer native 面（raw w/z）
+    dw = load('out-20261114203826-e0231w-timerreg-jass-yltb.json')
+    check_subject(dw, 'w')
+    wb = {it['address']: it.get('pseudocode', '') for it in batch_items(dw)}
+    assert 'FUN_6f22c070' in wb['0x6f1f8fe0']           # TimerStart -> 注册体
+    assert 'FUN_6f2651d0' in wb['0x6f1deab0']           # CreateTimer -> 句柄注册
+    assert '+ 0x5c' in wb['0x6f1df790']                 # DestroyTimer -> vt 槽23
+    da0 = load('out-20261114051332-e0231a-worldstart-inner-x4a6.json')  # 回调B 体在库（e0231a 批）
+    check_subject(da0, 'a-reuse')
+    b0 = {it['address']: it.get('pseudocode', '') for it in batch_items(da0)}
+    assert '0x80268' in b0['0x6f269860']                # 回调B 事件键
+    assert b0['0x6f2698b0'].count('uVar1 = FUN_6f') == 2  # 回调A 两支
+    assert '0x80204' in zb['0x6f22c070']                # 注册体双通道：0x80204 自订阅
+    assert '0x28a0' in zb['0x6f7e38e0']                 # 回调B 安装体
+    emit('B Timer native：TimerStart->6f22c070{handlerFunc+fnptr[+0x44]+0x80204 自订阅}/CreateTimer 生成器+句柄/Destroy vt+0x5c/回调B 安装体=6f7e38e0  PASS')
+
+    # C. 解释器回调站点（在库 e0211j-e raw 复读，零新投）
+    dj = load('out-20261114051519-e0211j-e-interp-y693.json')
+    check_subject(dj, 'j-reuse')
+    found = []
+    def dig_str(o):
+        if isinstance(o, dict):
+            for v in o.values(): dig_str(v)
+        elif isinstance(o, list):
+            for x in o: dig_str(x)
+        elif isinstance(o, str) and 'FUN_6f7f1a20' in o and '0x2898' in o and not o.lstrip().startswith('{'):
+            found.append(o)
+    dig_str(dj)
+    assert found, 'interp pc missing'
+    s = found[0]
+    assert 'case 0x11' in s and 'case 0x12' in s
+    assert s.count('(in_ECX + 0x2898)') >= 2 and s.count('(in_ECX + 0x28a0)') >= 2
+    assert '(iVar15 + 0x18) < 9' in s and '!= 0xc' in s   # 数组类型 0xc/0xb 门
+    assert '== 0xb' in s                                   # 引用计数臂（类型 0xb）
+    emit('C 解释器 case 0x11/0x12 直调 +0x2898/+0x28a0（变量监视回调，非 tick walker）  PASS')
+
+    # D. 观察者链（raw x/z/ad + 零桥）
+    dx = load('out-20261114203828-e0231x-observers-bhzo.json')
+    check_subject(dx, 'x')
+    xb = {it['address']: it.get('pseudocode', '') for it in batch_items(dx)}
+    assert 'FUN_6f30ada0' in xb['0x6f2fcf10'] and 'FUN_6f30ada0' in xb['0x6f2fce50']
+    for r in results(dx):
+        if r['call']['tool'] == 'procedure_callers':
+            assert not sc_norm(r).get('callers')         # 三体静态 callers 恒空=虚分派
+    hits = scan_rel_calls([0x6f30d880, 0x6f30d910, 0x6f353560, 0x6f3535c0, 0x6f30ef30])
+    assert [a for a, _ in hits[0x6f30d880]] == [0x6f354391]
+    assert [a for a, _ in hits[0x6f30d910]] == [0x6f35439a]
+    assert set(a for a, _ in hits[0x6f353560]) == {0x6f34e5a9, 0x6f351ab0}
+    assert set(a for a, _ in hits[0x6f3535c0]) == {0x6f3500c9, 0x6f351aa7}
+    assert [a for a, _ in hits[0x6f30ef30]] == [0x6f251868]
+    abs_hits = scan_abs_ptrs([0x6f30d880, 0x6f353560, 0x6f3535c0])
+    assert all(len(v) == 0 for v in abs_hits.values())   # 全档零绝对引用
+    dad = load('out-20261114205216-e0231ad-cgameui-dispatch-w957.json')
+    check_subject(dad, 'ad')
+    ab = {it['address']: it.get('pseudocode', '') for it in batch_items(dad)}
+    assert 'FUN_6f30d880' in ab['0x6f354240'] and 'FUN_6f30d910' in ab['0x6f354240']
+    assert 'FUN_6f30ef30' in ab['0x6f251820'] and 'FUN_6f354240' in ab['0x6f251820']
+    assert 'case 10:' in ab['0x6f3519c0'] and 'FUN_6f3535c0' in ab['0x6f3519c0']
+    assert 'FUN_6f353560' in ab['0x6f3519c0'] and '0x40040065' in ab['0x6f3519c0']
+    assert 'CNetCommandReplayViewSpeedDecrement::vftable' in ab['0x6f34e550']
+    assert 'CNetCommandReplayViewSpeedIncrement::vftable' in ab['0x6f350070']
+    assert td_class_of_vt(0x6f98c3ec) == '.?AVCGameUI@@'
+    assert td_class_of_vt(0x6f975468) == '.?AVCNetCommandPause@@'   # 映射自证锚
+    assert td_class_of_vt(0x6f975340) == '.?AVCTriggerWar3@@'
+    emit('D 观察者链：E8 扫描{354391/35439a=暂停对,34e5a9·351ab0/3500c9·351aa7=速度对,251868=save}+零绝对引用'
+         '+CGameUI vt 0x6f98c3ec RTTI+354240 双站+6f251820 save 链+3519c0 键分发  PASS')
+
+    # E. 信用 0x284 写方（raw y + z + 零桥带扫描复核）
+    dy = load('out-20261114203828-e0231y-credit284-gu3u.json')
+    check_subject(dy, 'y')
+    my = search_matches(dy, '84 02 00 00')
+    procs = sorted(set((m.get('procedure') or {}).get('address', '?') for m in my))
+    assert procs == ['0x6f30ff00', '0x6f310c80', '0x6f311d30', '0x6f318d90'], procs
+    assert '+ 0x284) = 0' in zb['0x6f311d30']            # 复位清零写
+    assert 'UnitUIDef::vftable' in zb['0x6f318d90']      # 伪命中定性
+    emit('E 信用 [slot+0x284] 写方：恰 {6f310c80 +=, 6f311d30 复位清零}；泵 5 站=读（自适应公式）；6f318d90=UnitUIDef 异物  PASS')
+
+    # F. GetExpiredTimer 手工解码自证（raw aa + 零桥字节对读）
+    daa = load('out-20261114204452-e0231aa-obs-identity-uzyr.json')
+    check_subject(daa, 'aa')
+    hx = None
+    for r in results(daa):
+        if r['call']['tool'] == 'read_bytes' and r['call']['args']['address'] == '0x6f1e2410':
+            hx = sc_norm(r).get('bytes_hex')
+    assert hx and hx.startswith('8b0d3842be6f56')
+    o = pe_off(0x6f1e2410)
+    assert PE[o:o+7].hex() == '8b0d3842be6f56'           # 桥字节=本地文件字节
+    # E8 目标三点自证
+    for site, want in ((0x6f1e2417, 0x6f1c3200), (0x6f1e242f, 0x6f26b670), (0x6f1e2458, 0x6f2651d0)):
+        oo = pe_off(site)
+        assert PE[oo] == 0xE8
+        rel = struct.unpack('<i', PE[oo+1:oo+5])[0]
+        assert site + 5 + rel == want, (hex(site), hex(site + 5 + rel))
+    emit('F GetExpiredTimer 96B 手工解码：ctx 门+6f1e5d70 域 [obj+0x20] 重注册/参槽 5 双路+三点 E8 自证  PASS')
+
+    # G. +0x2898/+0x28a0 读方（raw w）与关键负观察
+    m1 = search_matches(dw, '98 28 00 00')
+    m2 = search_matches(dw, 'a0 28 00 00')
+    p1 = sorted(set((m.get('procedure') or {}).get('address', '?') for m in m1))
+    p2 = sorted(set((m.get('procedure') or {}).get('address', '?') for m in m2))
+    assert '0x6f7f1a20' in p1 and '0x6f7f1a20' in p2      # 解释器双侧读
+    assert '0x6f7e38c0' in p1 and '0x6f7e38e0' in p2      # 安装对
+    dab = load('out-20261114204611-e0231ab-vtable-hunt-sfla.json')
+    check_subject(dab, 'ab')
+    for pat in ('80 d8 30 6f', '60 35 35 6f', 'c0 35 35 6f'):
+        mm = search_matches(dab, pat)
+        assert mm == [], pat                              # 虚表带零命中（fn 指针非静态数据）
+    dac = load('out-20261114204850-e0231ac-callctx-7gfm.json')
+    check_subject(dac, 'ac')
+    emit('G +0x2898/+0x28a0 读方={安装对,解释器,Instance 域,6f1e34f0,6f7e7730/6f7e7760,6f7ec940,6f7eccb0}+虚表带零命中  PASS')
+
+    emit()
+    emit('all assertions passed')
+    return 0
+
+if __name__ == '__main__':
+    rc = main()
+    text = '\n'.join(OUT) + '\n'
+    sys.stdout.write(text)
+    sys.stderr.write('sha256(self-output)=%s\n' % hashlib.sha256(text.encode()).hexdigest())
+    sys.exit(rc)

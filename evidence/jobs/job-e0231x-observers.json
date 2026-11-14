@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 x——观察者链：暂停站 FUN_6f30d880 与速度观察者 FUN_6f353560/6f3535c0 的 callers（定位 env+8 观察者对 vt+0x10 体）+ 命令泵 Pause/GameSpeed 分支体（shim 0x6f2fa430/0x6f2fa1f0+fire 0x6f2fcf10/0x6f2fce50+读域 0x6f3136b0/0x6f313680）；取证班 2026-11-15",
+  "calls": [
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f30d880"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f353560"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3535c0"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f2fa430", "0x6f2fa1f0", "0x6f2fcf10", "0x6f2fce50", "0x6f3136b0", "0x6f313680"]}}
+  ]
+}

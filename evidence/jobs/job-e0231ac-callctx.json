@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0231 ac——五轮：零桥 E8 扫描命中的调用站上下文（暂停/恢复站 0x6f354391/9a 分发体窗+速度 inc/dec 0x6f351aa7/ab0 分发对窗+0x6f34e5a9/0x6f3500c9 上下文+save_pause 0x6f251868 上下文）+容器体 resolve；取证班 2026-11-15",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f354330", "length": 192}},
+    {"tool": "read_bytes", "args": {"address": "0x6f3519f0", "length": 208}},
+    {"tool": "read_bytes", "args": {"address": "0x6f34e540", "length": 128}},
+    {"tool": "read_bytes", "args": {"address": "0x6f350080", "length": 128}},
+    {"tool": "read_bytes", "args": {"address": "0x6f251810", "length": 128}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f354391"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f351ab0"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34e5a9"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3500c9"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f251868"}}
+  ]
+}

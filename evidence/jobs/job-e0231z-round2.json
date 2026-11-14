@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0231 z——二轮：四族 fire 体（0x6f0370f0/6f037140/6f037190/6f0371e0=到期通知真身）+四弹出体（0x6f031fc0/6f0320d0/6f0321e0/6f0322f0）+TimerStart 注册体 FUN_6f22c070+0x2898 读方 FUN_6f1e34f0+信用新写方 FUN_6f318d90+记录复位 FUN_6f311d30+观察者对安装 FUN_6f771ab4/终端 FUN_6f30ada0+回调B安装体 FUN_6f7e38e0+GetExpiredTimer 0x6f1e2410 重试；取证班 2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f0370f0", "0x6f037140", "0x6f037190", "0x6f0371e0", "0x6f031fc0", "0x6f0320d0", "0x6f0321e0", "0x6f0322f0", "0x6f22c070", "0x6f1e34f0", "0x6f318d90", "0x6f311d30", "0x6f771ab4", "0x6f30ada0", "0x6f7e38e0"]}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e2410"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1e2410"}}
+  ]
+}

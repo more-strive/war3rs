@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0231 v——定时器管理器域四族对八体（GameTick 四步扇出的族对 {6f035100,6f034f90}/{6f035150,6f034fd0}/{6f0351a0,6f035010}/{6f0351f0,6f035050}）+ 首体 callers：到期通知路径（是否走 0x80204 TimerEvent→CTriggerWar3 vt 槽3 分发站）；取证班 2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f035100", "0x6f034f90", "0x6f035150", "0x6f034fd0", "0x6f0351a0", "0x6f035010", "0x6f0351f0", "0x6f035050"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f035100"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f034f90"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f035150"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0351a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0351f0"}}
+  ]
+}

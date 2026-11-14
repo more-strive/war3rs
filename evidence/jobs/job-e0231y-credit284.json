@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0231 y——信用 [slot*0x304+0x284] 写方复核：CNetData 域 .text disp32=84 02 00 00 带扫描（0x6f2f0000..0x6f320000），验证 FUN_6f310c80 之外有无第二写方；取证班 2026-11-15",
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "84 02 00 00", "start": "0x6f2f0000", "end": "0x6f320000", "limit": 200}}
+  ]
+}

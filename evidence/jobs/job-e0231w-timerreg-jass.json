@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0231 w——Timer native 注册侧（CreateTimer 0x6f1deab0/TimerStart 0x6f1f8fe0/GetExpiredTimer 0x6f1e2410/TimerGetElapsed 0x6f1f8f50/DestroyTimer 0x6f1df790）+ JASS 双回调下游（FUN_6f26b810 目标解析/FUN_6f2684e0/FUN_6f2662e0 回调A 两支/FUN_6f7e38c0 JASS 侧尾体）+ 全局对象 +0x2898/+0x28a0 读方 .text 扫描（谁逐 tick 驱动双回调）；取证班 2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f1deab0", "0x6f1f8fe0", "0x6f1e2410", "0x6f1f8f50", "0x6f1df790", "0x6f26b810", "0x6f2684e0", "0x6f2662e0", "0x6f7e38c0"]}},
+    {"tool": "search_bytes", "args": {"pattern": "98 28 00 00", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "a0 28 00 00", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 100}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f269860"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2698b0"}}
+  ]
+}

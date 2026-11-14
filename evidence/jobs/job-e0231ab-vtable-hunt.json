@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ab——四轮：暂停站/速度观察者三体 VA 在 .rdata 虚表带（0x6f940000..0x6f9a0000）的条目扫描（定位所属 vtable=观察者类身份）；取证班 2026-11-15",
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "80 d8 30 6f", "start": "0x6f940000", "end": "0x6f9a0000", "limit": 20}},
+    {"tool": "search_bytes", "args": {"pattern": "60 35 35 6f", "start": "0x6f940000", "end": "0x6f9a0000", "limit": 20}},
+    {"tool": "search_bytes", "args": {"pattern": "c0 35 35 6f", "start": "0x6f940000", "end": "0x6f9a0000", "limit": 20}},
+    {"tool": "search_bytes", "args": {"pattern": "f0 05 00 00", "start": "0x6f1e2400", "end": "0x6f1e2410", "limit": 5}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0231 ad——六轮（收尾）：CGameUI vt 0x6f98c3ec 关键槽体：slot3 FUN_6f3519c0（尾跳臂农场头=事件分发器）+slot0 0x6f031fb0+slot4 0x6f0991f0+暂停/恢复分发体 FUN_6f354240+save 分发体 FUN_6f251820+replay 速度双包装 FUN_6f34e550/6f350070；取证班 2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3519c0", "0x6f354240", "0x6f251820", "0x6f34e550", "0x6f350070", "0x6f031fb0", "0x6f0991f0"]}},
+    {"tool": "read_bytes", "args": {"address": "0x6f3519c0", "length": 64}}
+  ]
+}
