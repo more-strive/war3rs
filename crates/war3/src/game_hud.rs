@@ -106,10 +106,15 @@
 //!   [`FirstFrameStats::skins_resolved`]。**沿留**：原版首帧的种族节选择
 //!   写方未证（ctx.skin 为显式输入；语料事实=四裸名键均在 [Default] 节
 //!   〔Human 路径值〕+种族节三缺 EscMenuBlankBackground）。
-//! ⑨ 结果屏按钮级变体（E-0177 G2 文案/按钮变体 `FUN_6f3b3060`：结果码
-//!   0..3 路由旗帧 +0x170/+0x174 显隐、Quit 恒显、`FUN_6f0aa130` SetText
-//!   文案）——**输入缺失**：快照无结果码字段（E-0177 未决③：
-//!   `FUN_6f1c3360` 返回域逐值未证），不猜；动态层只承载对话框级显隐。
+//! ⑨ ~~结果屏按钮级变体输入缺失~~ **已接（层 4b，2026-11-15）**：E-0177 G2
+//!   文案/按钮变体 `FUN_6f3b3060`（结果码 0..3 → Continue/Restart 显隐、
+//!   Quit 恒显、高度自适应）——静态映射单一源=glue::gameover
+//!   （`variant`/`variant_visibility`/`dialog_height`），HUD 侧经
+//!   [`HudRuntime::apply_result_variant`] 承载（wire 映射=GRD_BUTTONS
+//!   单一源）。**结果码=显式外部输入**：来源 `FUN_6f1c3360` 返回域逐值
+//!   未证（E-0177 未决③）——不进快照字段，不猜产生方。沿留：按钮标签键
+//!   域查（`FUN_6f0b2470`）与 GameResultText SetText 文案内容未证不注入；
+//!   高度值=纯模型输出不注入几何（0-quads 纪律）。
 
 use std::path::PathBuf;
 
@@ -119,6 +124,7 @@ use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::TreeCompiler;
 use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
+use crate::glue::gameover::{self, ButtonWire};
 use crate::glue::ingame::Phase;
 use crate::hudframes::{route_slot3, SimpleLayoutRuntime, Slot3Route, ENDING_EMISSION};
 use crate::mpq::{Archive, CryptTable};
@@ -217,6 +223,10 @@ pub struct HudRuntime {
     /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
     /// 提交；仲裁件②裁定「消费」）。
     slot3_layout: SimpleLayoutRuntime,
+    /// 结果屏按钮级变体态（层 4b；`None`=未施加——结果码=显式外部输入，
+    /// 见 [`Self::apply_result_variant`]）。GOM/对话框一次性生命周期——
+    /// 施加后留存至下次施加（无复位证据，不猜复位）。
+    result_variant: Option<gameover::Variant>,
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
@@ -424,6 +434,7 @@ impl HudRuntime {
             bindings,
             report,
             slot3_layout,
+            result_variant: None,
             archives,
             crypt,
             skins,
@@ -526,6 +537,71 @@ impl HudRuntime {
                 self.arena.body_mut(frame).flags_c |= 1;
             }
         }
+    }
+
+    // ─────────────────────────
+    // 动态层·层 4b（按钮级变体面；E-0177 G2 FUN_6f3b3060 消费，2026-11-15）
+    // ─────────────────────────
+
+    /// 施加结果码变体（E-0177 G2：`FUN_6f34f2c0` 创建 GOM 后
+    /// `FUN_6f3b3040(结果码,0,1,1) → FUN_6f3b3060` switch(p1) 0..3）。
+    ///
+    /// **结果码=显式外部输入**：原版来源=`FUN_6f1c3360(0)` 返回域逐值未证
+    /// （E-0177 未决③）——不进 [`HudSnapshot`]，由调用方显式注入（对齐模块
+    /// 边界「动态输入显式外部供给」）。码 ∉0..=3=switch 定义域外（default
+    /// 支未在档）→ [`HudVariantError::UnprovenCode`]，状态不变不猜。
+    ///
+    /// 承载面（映射单一源=glue::gameover，不复制字面量）：
+    /// - 三按钮显隐位：[`gameover::variant_visibility`]（Continue/Restart
+    ///   按变体旗、Quit 恒显）经 [`gameover::GRD_BUTTONS`] wire 映射到帧名
+    ///   （Confirm=Continue/DirectCode=Restart/Cancel=Quit）——极性与
+    ///   [`Self::apply_result_visibility`] 同一承载（`vt+0xd4`=清位0 显/
+    ///   `vt+0xd0`=置位0 隐，arena `flags_c` 位0）；
+    /// - 变体态留存：[`Self::result_variant`]/[`Self::result_button_visibility`]
+    ///   /[`Self::result_dialog_height`]（高度=纯值模型输出，**不注入几何**
+    ///   ——0-quads 归因纪律：布局写方未证面不伪造）。
+    ///
+    /// 幂等（同码重复施加同值）；按钮帧不在场（绑定失败面）跳过——报告已
+    /// 归因不猜补；与对话框级显隐独立（变体施加不门控相位——原版施加时机=
+    /// GOM 创建期，时序由外部输入承载）。
+    pub fn apply_result_variant(&mut self, code: u32) -> Result<(), HudVariantError> {
+        let Some(v) = gameover::variant(code) else {
+            return Err(HudVariantError::UnprovenCode(code));
+        };
+        let vis = gameover::variant_visibility(v);
+        for b in gameover::GRD_BUTTONS {
+            let Some(frame) = self.arena.find_child(b.name) else {
+                continue; // 绑定失败面由报告承载，不猜补
+            };
+            if wire_shown(b.wire, vis) {
+                self.arena.body_mut(frame).flags_c &= !1u32;
+            } else {
+                self.arena.body_mut(frame).flags_c |= 1;
+            }
+        }
+        self.result_variant = Some(v);
+        Ok(())
+    }
+
+    /// 已施加结果码变体（`None`=未施加）。
+    pub fn result_variant(&self) -> Option<gameover::Variant> {
+        self.result_variant
+    }
+
+    /// 三按钮可见性模型输出（=[`gameover::variant_visibility`] 单一源直算；
+    /// 未施加=`None`）。
+    pub fn result_button_visibility(&self) -> Option<gameover::Visibility> {
+        self.result_variant.map(gameover::variant_visibility)
+    }
+
+    /// 对话框高度自适应值（E-0177 G2：`FUN_6f0bd7c0((重开+继续)*0.4+0.112)`——
+    /// 纯值模型输出，**不注入几何**：FDF 布局写方未证面沿立〔0-quads 归因〕；
+    /// 未施加=`None`）。
+    pub fn result_dialog_height(&self) -> Option<f32> {
+        self.result_variant.map(|v| {
+            let vis = gameover::variant_visibility(v);
+            gameover::dialog_height(vis.restart_button, vis.continue_button)
+        })
     }
 
     /// 首帧（结构级+布局轨+动态层）：发射集逐帧走查（槽9 序，E-0216）合并
@@ -691,10 +767,45 @@ impl HudRuntime {
             layout_registered,
             layout_effective,
             result_dialog_visible: self.result_dialog_visible(),
+            result_variant: self.result_variant,
         };
         (list, stats)
     }
 }
+
+/// 按钮接线→变体可见性分量（E-0177 GRD 三绑定 wire 语义：Confirm=Continue
+/// 旗/DirectCode=Restart 旗/Cancel=Quit 恒显——表单一源
+/// =[`gameover::GRD_BUTTONS`]，本映射为 wire 枚举上的穷尽 match）。
+fn wire_shown(wire: ButtonWire, vis: gameover::Visibility) -> bool {
+    match wire {
+        ButtonWire::Confirm => vis.continue_button,
+        ButtonWire::DirectCode(_) => vis.restart_button,
+        ButtonWire::Cancel => vis.quit_button,
+    }
+}
+
+/// 结果码变体施加错误（层 4b）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HudVariantError {
+    /// 结果码 ∉ 0..=3：`FUN_6f3b3060` switch(p1) 定义域外（default 支未在档；
+    /// 码产生方 `FUN_6f1c3360` 返回域未证=E-0177 未决③）——不猜，状态不变。
+    UnprovenCode(u32),
+}
+
+impl std::fmt::Display for HudVariantError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnprovenCode(code) => {
+                write!(
+                    f,
+                    "结果码 {code} 超变体定义域 0..=3（E-0177 未决③：产生方返回域未证）"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for HudVariantError {}
 
 /// 合并 DrawList（quads 顺序拼接=发射集序；纹理表去重、下标重映射）。
 fn merge_draw_list(into: &mut DrawList, from: DrawList) {

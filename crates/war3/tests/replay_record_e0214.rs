@@ -251,16 +251,38 @@ fn recorder_state_and_gate_errors() {
 
 /// 块宽门（csize/usize 字段 u16 域）与零块收尾合法性（不伪造门：n_blocks=0
 /// 容器严格读侧可解；引擎真档恒 ≥1 块，但块 0 游戏信息块格式未证不伪造）。
+///
+/// 2026-11-15 块宽刀更新：自动封块（8192 满块）落地后，累积超 u16 域的
+/// 旧行为（显式 `seal_block` 报 `BlockTooLarge`）在公共流程**不可达**——
+/// 推帧即按 8192 切分（含单帧超块宽的多次切分），`current` 恒 <8192；
+/// `BlockTooLarge` 门保留为域文档（csize/usize u16 域）的防御性断言。
 #[test]
 fn recorder_block_size_and_zero_block_edges() {
+    use war3::replay::RECORD_BLOCK_WIDTH;
+
     let mut rec = Recorder::new();
     rec.begin(None, 0x1b, MAGIC_PX3W, false).unwrap();
+    // 两帧各 0x8000 载荷（单帧 3+0x8000=32771 已超块宽）：自动封块逐段切分。
     rec.push_frame(SUBCODE_TIME_SLOT, &vec![0u8; 0x8000])
         .unwrap();
     rec.push_frame(SUBCODE_TIME_SLOT, &vec![0u8; 0x8000])
         .unwrap();
-    assert_eq!(rec.current_len(), 2 * (3 + 0x8000), "累积超 u16 域");
-    assert_eq!(rec.seal_block(), Err(RecordError::BlockTooLarge(0x1_0006)));
+    let total = 2 * (3 + 0x8000);
+    let full = total / RECORD_BLOCK_WIDTH;
+    let rest = total % RECORD_BLOCK_WIDTH;
+    assert_eq!(rec.block_count(), full, "满块自动封（含单帧多次切分）");
+    assert_eq!(rec.current_len(), rest, "残量恒 < 块宽（u16 域安全）");
+    // 残量显式封块：合法（提前封块面），非 BlockTooLarge（不可达路径）。
+    assert_eq!(rec.seal_block().unwrap(), full);
+    let outcome = rec.finish().expect("收尾");
+    let r = parse(&outcome.bytes).expect("严格读侧");
+    assert_eq!(r.blocks.len(), full + 1);
+    for (i, b) in r.blocks.iter().enumerate() {
+        let expect = if i < full { RECORD_BLOCK_WIDTH } else { rest };
+        assert_eq!(b.entry.c_size as usize, expect, "块{i} csize");
+        assert_eq!(b.entry.u_size as usize, expect, "块{i} usize");
+    }
+    assert_eq!(r.header.field28 as usize, total, "展开量合计=帧流全长");
 
     // 零提交收尾：合法容器（0 块、纯头 0x44B）。
     let mut rec = Recorder::new();
@@ -463,4 +485,98 @@ fn session_record_surface() {
     let _ = std::fs::remove_file(&last);
     let _ = std::fs::remove_dir(replay_dir.join(LAST_REPLAY_DIR));
     let _ = std::fs::remove_dir(&replay_dir);
+}
+
+/// 块宽 8192 自动封块（E-0230 增补3/4 消费，2026-11-15 刀）：帧累积跨
+/// [`RECORD_BLOCK_WIDTH`] → 自动封满块（存储态 csize=usize=8192——真档
+/// usize=8192 满块形态）+**帧跨界切半**（runA2 0x1f 帧头/runA3 记录体切半
+/// 实证：块=明文 8192 分段非记录边界）+残量缓冲不落盘；收尾残量成部分量
+/// 尾块（LastReplay blk1 3360/8192 形态）。块界驱动站点未证（E-0214 未决①）
+/// ——产品面=固定阈值承载（语料形态对合）。
+///
+/// 语料锚：三档原版 TempReplay（git 在册 `evidence/experiments/e0230-rt/`）
+/// 块目录 usize 恒 8192（头区全零中间态——目录自 0x44 起，E-0230 增补1）。
+#[test]
+fn block_width_auto_seal_corpus_shape() {
+    use war3::replay::RECORD_BLOCK_WIDTH;
+
+    // ── 语料锚：三档原版 TempReplay 块0 usize==8192（与测试常量单一源对合）。──
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../evidence/experiments/e0230-rt");
+    for name in [
+        "runA-vis2-TempReplay.w3g",
+        "runA2-TempReplay.w3g",
+        "runA3-TempReplay.w3g",
+    ] {
+        let p = corpus.join(name);
+        assert!(p.exists(), "缺语料 {name}（git 在册，勿清）");
+        let buf = std::fs::read(&p).expect("语料读取");
+        let usize0 = u16::from_le_bytes([buf[0x44 + 2], buf[0x44 + 3]]) as usize;
+        assert_eq!(usize0, RECORD_BLOCK_WIDTH, "{name} 块0 usize 语料锚=8192");
+    }
+
+    // ── 自动封块主链（纯内存；确定性图案）。──
+    let payload1: Vec<u8> = (0..8000u32).map(|i| (i & 0xff) as u8).collect();
+    let payload2: Vec<u8> = (0..1000u32).map(|i| ((i * 7) & 0xff) as u8).collect();
+    let mut rec = Recorder::new();
+    rec.begin(None, 0x1b, MAGIC_PX3W, false).expect("开录");
+    // 帧 1（0x1f/N=8000）：current=8003 < 8192 不封。
+    rec.push_frame(SUBCODE_TIME_SLOT, &payload1).expect("帧 1");
+    assert_eq!(rec.block_count(), 0, "未满块宽不封");
+    assert_eq!(rec.current_len(), 8003);
+    // 帧 2（0x1e/N=1000）：current=9006 ≥ 8192 → 自动封 8192（帧 2 载荷切半
+    // 跨界），残量 814 留缓冲（不落盘=记录期形态）。
+    rec.push_frame(SUBCODE_TIME_EVENT, &payload2).expect("帧 2");
+    assert_eq!(rec.block_count(), 1, "满块宽自动封");
+    assert_eq!(rec.current_len(), 9006 - RECORD_BLOCK_WIDTH);
+    assert_eq!(
+        rec.steps()[2],
+        RecordPhase::BlockAppended {
+            index: 0,
+            bytes: RECORD_BLOCK_WIDTH
+        },
+        "自动封块留痕（步序 0/1=Triggered/TempOpened）"
+    );
+
+    let outcome = rec.finish().expect("收尾");
+    assert_eq!(rec.state(), RecorderState::Finalized);
+    assert_eq!(outcome.blocks, 2, "满块+残量尾块");
+
+    // 严格读侧 round-trip：满块 csize=usize=8192（存储态）+尾块部分量 814。
+    let r = parse(&outcome.bytes).expect("严格读侧接受");
+    assert_eq!(r.blocks[0].entry.c_size as usize, RECORD_BLOCK_WIDTH);
+    assert_eq!(r.blocks[0].entry.u_size as usize, RECORD_BLOCK_WIDTH);
+    assert_eq!(r.blocks[1].entry.c_size as usize, 814);
+    assert_eq!(r.blocks[1].entry.u_size as usize, 814);
+    assert_eq!(r.header.field28 as usize, 9006, "展开量合计=帧流全长");
+
+    // ── 明文拼接 round-trip：块=明文分段非记录边界（跨界重组还原帧流）。──
+    let p0 = r.blocks[0].plain().unwrap();
+    let p1 = r.blocks[1].plain().unwrap();
+    let mut joined = p0.clone();
+    joined.extend_from_slice(&p1);
+    let mut expect = vec![SUBCODE_TIME_SLOT];
+    expect.extend_from_slice(&8000u16.to_le_bytes());
+    expect.extend_from_slice(&payload1);
+    expect.push(SUBCODE_TIME_EVENT);
+    expect.extend_from_slice(&1000u16.to_le_bytes());
+    expect.extend_from_slice(&payload2);
+    assert_eq!(joined, expect, "拼接明文=逐帧写序原流");
+    // 跨界帧走查形态（真档同款）：块 0 单独走查——帧 1 完整、帧 2 头在界内
+    // 但载荷不足 → 截断即止（walk 不到帧 2）；拼接流走查两帧全量还原。
+    let frames0 = walk_frames(&p0, 0);
+    assert_eq!(frames0.len(), 1, "块 0 单独走查=帧 1（帧 2 切半跨界）");
+    assert_eq!(frames0[0].0.payload_len, Some(8000));
+    let frames_all = walk_frames(&joined, 0);
+    assert_eq!(frames_all.len(), 2);
+    assert_eq!(frames_all[1].0.subcode, SUBCODE_TIME_EVENT);
+    assert_eq!(frames_all[1].1.bytes, &payload2[..]);
+
+    // ── 确定性：同输入两跑容器字节逐位同值。──
+    let mut rec2 = Recorder::new();
+    rec2.begin(None, 0x1b, MAGIC_PX3W, false).expect("开录 2");
+    rec2.push_frame(SUBCODE_TIME_SLOT, &payload1).unwrap();
+    rec2.push_frame(SUBCODE_TIME_EVENT, &payload2).unwrap();
+    let outcome2 = rec2.finish().expect("收尾 2");
+    assert_eq!(outcome.bytes, outcome2.bytes, "确定性字节");
+    assert_eq!(rec2.steps(), rec.steps(), "五步序留痕确定");
 }

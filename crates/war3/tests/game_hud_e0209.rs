@@ -611,3 +611,127 @@ fn ending_result_dialog_dynamic_emission() {
         end_stats.textures.len()
     );
 }
+
+/// 动态层·层 4b（按钮级变体面，2026-11-15；E-0177 G2 `FUN_6f3b3060` 消费）：
+/// **结果码=显式外部输入**（来源 `FUN_6f1c3360` 返回域未证=E-0177 未决③，
+/// 不进快照字段）→ 三按钮显隐位（wire 映射单一源=glue::gameover GRD_BUTTONS；
+/// 极性=vt+0xd4 清位0 显/vt+0xd0 置位隐，与层 4 对话框级同一承载）+高度值
+/// 纯模型输出（**不注入几何**——0-quads 归因纪律沿立）。DrawList 预期=
+/// 内容零差（按钮族 Backdrop=EscMenuButtonTemplate 空体声明，ControlBackdrop
+/// 机制未证——变体只动显隐位与发射守卫，不动布局）；码域外=结构化错误
+/// 不猜（switch default 支未在档）。
+#[test]
+fn ending_result_variant_button_layer() {
+    use war3::game_hud::HudVariantError;
+    use war3::game_session::HudSnapshot;
+    use war3::glue::gameover::{self, Variant};
+    use war3::glue::ingame::screen::NO_SCREEN;
+
+    let session = real_session();
+    let mut rt = HudRuntime::bind(&session, HudAssetContext::new(CORPUS)).unwrap();
+
+    // Ending 态输入（同 ending_result_dialog_dynamic_emission 注记：三步原子
+    // 不可驻留，按投影规则构造输入态——被测面=结果码→帧属性映射）。
+    let ending_snap = HudSnapshot {
+        phase: Phase::Ending,
+        screen_enum: NO_SCREEN,
+        ..session.hud_snapshot()
+    };
+    rt.apply_snapshot(&ending_snap);
+    let (base_list, base_stats) = rt.first_frame();
+    assert!(base_stats.result_dialog_visible);
+    assert_eq!(base_stats.result_variant, None, "未施加变体");
+
+    // 三按钮帧在 arena（FDF 树内子帧，名查=slot55 同名绑定面）。
+    let buttons: Vec<(u32, war3::fdf::cframe::FrameId)> = gameover::GRD_BUTTONS
+        .iter()
+        .map(|b| {
+            (
+                b.field_off,
+                rt.arena()
+                    .find_child(b.name)
+                    .unwrap_or_else(|| panic!("FDF 按钮帧 {} 应在 arena", b.name)),
+            )
+        })
+        .collect();
+    assert_eq!(buttons.len(), 3);
+    // 基线（未施加变体）：三按钮 flags 位0 全 0（FDF 无显隐声明=构造零值=
+    // 显示；walk 守卫 &3 不拦）。
+    for &(_, f) in &buttons {
+        assert_eq!(rt.arena().body(f).flags_c & 1, 0);
+    }
+
+    // ── 变体 3=仅 Quit：Continue/Restart 隐藏（+0x170/+0x174 位0 置位）、
+    //    Quit 恒显（+0x178 清位）——E-0177 G2 switch(p1) 3 档。──
+    rt.apply_result_variant(3).expect("变体 3");
+    assert_eq!(rt.result_variant(), Some(Variant::QuitOnly));
+    assert_eq!(
+        rt.result_button_visibility(),
+        Some(gameover::variant_visibility(Variant::QuitOnly)),
+        "可见性=glue::gameover 单一源直算"
+    );
+    for (field_off, f) in &buttons {
+        let hidden = rt.arena().body(*f).flags_c & 1 == 1;
+        match *field_off {
+            0x170 | 0x174 => assert!(hidden, "field +{field_off:#x} 应隐藏"),
+            0x178 => assert!(!hidden, "Quit 恒显"),
+            off => panic!("未知按钮字段 +{off:#x}（GRD_BUTTONS 表外）"),
+        }
+    }
+    // 高度自适应值（FUN_6f0bd7c0((0+0)*0.4+0.112)）：纯模型输出。
+    let h = rt.result_dialog_height().unwrap();
+    assert!(
+        (h - 0.112).abs() < f32::EPSILON,
+        "QuitOnly 高度=0.112，得 {h}"
+    );
+    // DrawList 内容零差（0-quads 纪律：变体不动布局/几何）。
+    let (v3_list, v3_stats) = rt.first_frame();
+    assert_eq!(v3_list, base_list, "变体不注入几何（DrawList 零差）");
+    assert_eq!(v3_stats.quads, base_stats.quads);
+    assert_eq!(v3_stats.emission, base_stats.emission, "发射集成员表不变");
+    assert_eq!(v3_stats.result_variant, Some(Variant::QuitOnly));
+    // 幂等：同码重复施加逐位同值。
+    rt.apply_result_variant(3).unwrap();
+    let (v3b_list, v3b_stats) = rt.first_frame();
+    assert_eq!(v3b_list, v3_list);
+    assert_eq!(v3b_stats, v3_stats);
+
+    // ── 变体 2=两者：三按钮全显（0x170/0x174/0x178 全清位）；高度 0.912。──
+    rt.apply_result_variant(2).expect("变体 2");
+    for &(_, f) in &buttons {
+        assert_eq!(rt.arena().body(f).flags_c & 1, 0, "ContinueAndRestart 全显");
+    }
+    let h = rt.result_dialog_height().unwrap();
+    assert!((h - 0.912).abs() < f32::EPSILON, "两者高度=0.912，得 {h}");
+    let (v2_list, v2_stats) = rt.first_frame();
+    assert_eq!(v2_list, base_list);
+    assert_eq!(v2_stats.result_variant, Some(Variant::ContinueAndRestart));
+
+    // ── 码域外（E-0177 未决③：产生方返回域未证；switch default 支未在档）：
+    //    结构化错误+状态不变（保持变体 2）。──
+    assert_eq!(
+        rt.apply_result_variant(4),
+        Err(HudVariantError::UnprovenCode(4))
+    );
+    assert_eq!(rt.result_variant(), Some(Variant::ContinueAndRestart));
+    for &(_, f) in &buttons {
+        assert_eq!(rt.arena().body(f).flags_c & 1, 0, "错误施加不改动状态");
+    }
+
+    // ── 相位回落（真会话 BackToGlue）：对话框隐藏位在身（层 4）；变体态
+    //    留存（GOM/对话框一次性生命周期，无复位证据不猜复位）。──
+    rt.update(&session);
+    let (back_list, back_stats) = rt.first_frame();
+    assert!(!back_stats.result_dialog_visible);
+    assert_eq!(
+        back_stats.result_variant,
+        Some(Variant::ContinueAndRestart),
+        "变体态不随相位复位"
+    );
+    assert_eq!(back_list, base_list, "非 Ending DrawList 与基线逐位同值");
+
+    println!(
+        "PROBE RESULT-VARIANT quit-only-height=0.112 both-height=0.912 quads {}->{}",
+        base_stats.quads, v3_stats.quads
+    );
+}

@@ -129,13 +129,16 @@ pub struct FirstFrameStats {
     /// arena `flags_c` 位0 取反；动态层·层 4——快照 `phase==Ending` 求值，
     /// 幂等）。
     pub result_dialog_visible: bool,
+    /// 结果码变体（动态层·层 4b；`None`=未施加——结果码=显式外部输入
+    /// [`HudRuntime::apply_result_variant`]，快照无此字段）。
+    pub result_variant: Option<crate::glue::gameover::Variant>,
 }
 
 impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={} result-variant={:?}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -154,6 +157,7 @@ impl FirstFrameStats {
             self.layout_effective,
             self.layout_registered,
             self.result_dialog_visible,
+            self.result_variant,
         )
     }
 }

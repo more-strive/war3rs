@@ -563,9 +563,13 @@ pub fn walk_frames(block: &[u8], pos: usize) -> Vec<(RecordHead, RecordPayload<'
 //   [发送者键 byte][命令流长 u16 LE][命令流]（FUN_6f3086a0 asm 定谳）。
 //
 // 产品边界（UNPROVEN 显式在册，不写猜测字节）：
-// 1. 块界驱动站点未证（FUN_6f2f2a80 静态调用方=0，E-0214 未决①）——产品面=
-//    显式 `seal_block`（调用方定块界）+ 收尾残量自动成尾块（真档尾块部分量
-//    形态：LastReplay blk1 3360/8192<块宽）。
+// 1. 块界驱动站点未证（FUN_6f2f2a80 静态调用方=0，E-0214 未决①），但**块宽
+//    已由语料定案**（E-0230 增补3：三档原版 TempReplay 全部块 usize=8192 满块；
+//    记录期块界=明文满 8192 即封、残量缓冲不落盘；帧可跨界切半——runA2 0x1f
+//    帧头/runA3 0x22 记录体切半实证）——产品面=8192 阈值**自动封块**
+//    （[`RECORD_BLOCK_WIDTH`]，含帧跨界切半）+ 显式 `seal_block`（提前封，
+//    调用方定界）+ 收尾残量自动成尾块（真档尾块部分量形态：LastReplay blk1
+//    3360/8192<块宽）。
 // 2. deflate 压缩泵（FUN_6f78a4a0）无产品实现——本 Recorder 只产存储态块
 //    （usize==csize 读侧合法，FUN_6f2240 usize≥csize 允许），压缩块沿留。
 // 3. 块 0（游戏信息块，子码 0x00-0x1d 族）格式未证（E-0219 未决③）——Recorder
@@ -582,6 +586,12 @@ use std::path::{Path, PathBuf};
 /// 记录链触发命令（FUN_6f3098d0 命令类型字节 ==0x1b 玩家离开族；∧ 记录态
 /// +0x278==1 才开录）。
 pub const RECORD_START_COMMAND: u8 = 0x1b;
+/// 记录块宽（明文字节；E-0230 增补3 语料定案：三档原版 TempReplay 全部块
+/// usize=8192 满块，尾块部分量只在收尾出现——记录期块界=明文满 8192 即封、
+/// 残量缓冲不落盘）。块界**驱动站点**静态未锚（E-0214 未决①）——产品面=
+/// 固定阈值自动封块，与真档满块形态对合；真档压缩态块 csize<usize，本模型
+/// 存储态 csize==usize（deflate 泵沿留，见模块尾边界 2）。
+pub const RECORD_BLOCK_WIDTH: usize = 8192;
 /// 开录档名（FUN_6f2f3000 参数 1，字面 @0x6fb69450）。
 pub const TEMP_REPLAY_FILE: &str = "TempReplay.w3g";
 /// 终点落位相对路径（FUN_6f3122c0 落点串族 "Replay\LastReplay.w3g"）。
@@ -822,7 +832,9 @@ impl Recorder {
     }
 
     /// 步骤③（帧级）：外层帧写入（E-0219 定谳① 写序三原语：子码 byte →
-    /// N u16 LE → 载荷 N 字节），累积进当前块。
+    /// N u16 LE → 载荷 N 字节），累积进当前块；累积跨 [`RECORD_BLOCK_WIDTH`]
+    /// 即**自动封满块**（E-0230 增补3：明文满 8192 即封——帧可跨界切半，
+    /// 真档 runA2 0x1f 帧头/runA3 记录体切半实证；残量留缓冲不落盘）。
     ///
     /// 仅收 0x1e/0x1f 帧（写序文法唯此两子码定谳；其余子码帧体 schema 未证
     /// 〔E-0219 UNPROVEN u2〕→ [`RecordError::UnprovenFrame`]，不写猜测字节）。
@@ -838,6 +850,11 @@ impl Recorder {
         record_write_subcode(&mut self.current, subcode);
         record_write_len_u16(&mut self.current, n);
         record_write_payload(&mut self.current, payload);
+        // 块宽自动封（8192≤u16 域，无尺寸门；块界驱动站点未证〔E-0214 未决①〕
+        // → 固定阈值承载，E-0230 增补3 语料形态）。
+        while self.current.len() >= RECORD_BLOCK_WIDTH {
+            self.seal_bytes(RECORD_BLOCK_WIDTH)?;
+        }
         Ok(())
     }
 
@@ -860,9 +877,9 @@ impl Recorder {
         self.push_frame(subcode, &payload)
     }
 
-    /// 步骤③（块级）：封块——当前帧流累积成一个存储态块（FUN_6f2f2a80：
-    /// 目录项双 crc16+数据）。块界驱动站点未证（E-0214 未决①）→ 产品面=
-    /// 调用方显式封块；返回块序号。
+    /// 步骤③（块级）：封块——当前帧流累积全部成一个存储态块（FUN_6f2f2a80：
+    /// 目录项双 crc16+数据）。提前封块面（块界驱动站点未证〔E-0214 未决①〕→
+    /// 调用方显式定界）；满块自动封见 [`Self::push_frame`]；返回块序号。
     pub fn seal_block(&mut self) -> Result<usize, RecordError> {
         if self.state != RecorderState::Recording {
             return Err(RecordError::State(self.state));
@@ -873,21 +890,31 @@ impl Recorder {
         if self.current.len() > u16::MAX as usize {
             return Err(RecordError::BlockTooLarge(self.current.len()));
         }
+        self.seal_bytes(self.current.len())
+    }
+
+    /// 封块内核：取当前帧流**前 `take` 字节**成块（目录项双 crc16+数据+落盘
+    /// 追加），余量留缓冲。`take` 由调用方保证 >0 ∧ ≤u16 域 ∧ ≤current.len()
+    /// （[`seal_block`] 门后全量；[`push_frame`] 自动封恒
+    /// [`RECORD_BLOCK_WIDTH`]≤u16 域）。跨界切半形态=真档实证（E-0230 增补4：
+    /// 块=zlib 压缩分段非记录边界，0x1f 帧头/0x22 记录体切半跨界）。
+    fn seal_bytes(&mut self, take: usize) -> Result<usize, RecordError> {
+        debug_assert!(take > 0 && take <= self.current.len() && take <= u16::MAX as usize);
         // 异步写 mode 0（目录项）/1（数据）的同步模型：追加即落。
         if let Some(dir) = self.dir.as_ref() {
-            let entry = stored_entry_bytes(&self.current);
+            let entry = stored_entry_bytes(&self.current[..take]);
             let mut f = OpenOptions::new()
                 .append(true)
                 .open(dir.join(TEMP_REPLAY_FILE))
                 .map_err(record_io_err)?;
             f.write_all(&entry).map_err(record_io_err)?;
-            f.write_all(&self.current).map_err(record_io_err)?;
+            f.write_all(&self.current[..take]).map_err(record_io_err)?;
         }
-        self.builder.push_stored(&self.current);
+        let block: Vec<u8> = self.current.drain(..take).collect();
+        self.builder.push_stored(&block);
         let index = self.sealed;
-        let bytes = self.current.len();
+        let bytes = block.len();
         self.sealed += 1;
-        self.current.clear();
         self.steps.push(RecordPhase::BlockAppended { index, bytes });
         Ok(index)
     }

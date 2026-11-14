@@ -100,3 +100,47 @@ fn ending_emission_contract_interlocks() {
         crate::hudframes::Slot3Kind::Own
     );
 }
+
+/// 层 4b 契约互锁（零语料）：GRD 三按钮 wire 全异（wire→可见性分量映射的
+/// 键唯一性前提）+ 四变体码全量 wire 映射 ↔ glue::gameover 可见性单一源
+/// 对拍（不复制字面量）+ 高度公式分量一致性。
+#[test]
+fn result_variant_wire_interlocks() {
+    use crate::glue::gameover::{self, ButtonWire, Variant};
+
+    // 三按钮 wire 全异（Confirm/DirectCode(0)/Cancel——E-0177 GRD 四绑定）。
+    let wires: Vec<ButtonWire> = gameover::GRD_BUTTONS.iter().map(|b| b.wire).collect();
+    for (i, w) in wires.iter().enumerate() {
+        assert!(
+            wires[..i]
+                .iter()
+                .all(|o| std::mem::discriminant(o) != std::mem::discriminant(w)),
+            "GRD_BUTTONS[{i}] wire 变体应互异（映射键唯一性）：{w:?}"
+        );
+    }
+    // Quit 恒显（E-0177 G2「Quit 恒显示」）。
+    assert!(gameover::variant_visibility(Variant::QuitOnly).quit_button);
+
+    // 四变体全量：wire 映射 ↔ variant_visibility 分量逐项对拍（映射错误即红）。
+    for code in 0..=3u32 {
+        let v = gameover::variant(code).expect("0..=3 全定义");
+        let vis = gameover::variant_visibility(v);
+        for b in gameover::GRD_BUTTONS {
+            let shown = wire_shown(b.wire, vis);
+            match b.wire {
+                ButtonWire::Confirm => assert_eq!(shown, vis.continue_button),
+                ButtonWire::DirectCode(c) => {
+                    assert_eq!(c, 0, "Restart 直接投递码=0（E-0177）");
+                    assert_eq!(shown, vis.restart_button);
+                }
+                ButtonWire::Cancel => assert_eq!(shown, vis.quit_button),
+            }
+        }
+    }
+    // 高度公式分量序（FUN_6f0bd7c0((重开+继续)*0.4+0.112)——参数序
+    // restart,continue 与 getter 取分量一致）。
+    assert_eq!(gameover::dialog_height(true, false), 0.4 + 0.112);
+    assert_eq!(gameover::dialog_height(false, true), 0.4 + 0.112);
+    assert_eq!(gameover::dialog_height(true, true), 0.8 + 0.112);
+    assert_eq!(gameover::dialog_height(false, false), 0.112);
+}
