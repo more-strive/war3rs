@@ -14,6 +14,7 @@
 *.w3r
 *.log
 /replays/
+/target-audit/
 
 # Python 字节码缓存（evidence/parsers 解析脚本运行产物）
 __pycache__/

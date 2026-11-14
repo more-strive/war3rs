@@ -13,6 +13,7 @@
 ## 第 0 步：进入（仅首轮执行）
 
 1. 通读强制入口：`AGENTS.md`（含运行禁令时间线，以最新令为准）、`docs/PROJECT.md`、`docs/EVIDENCE.md`（两级制与登记格式）、`docs/TRACKS.md`（轨道索引）、`docs/matrix.md`、`docs/COLLABORATION.md`（提交纪律唯一规范）。
+   同时遵守 `docs/PROJECT.md` 的 Rust 文件组织约定：职责优先于行数，证据常量/表格允许长文件；文件级文档/属性后放 `use`，模块声明后集中放 `pub const`，收刀前对触及文件运行 `rustfmt`。
 2. 确认本机运行口径：**逐轮自检——永不启动 war3.exe、永不 attach 任何进程**；一切运行期/真机/harness 动作跳过并在任务记录归口「他机/用户」，除非用户本轮明示批准。
 3. 确认共享环境：多窗共享同一工作树与 index；REA 复用共享 spool（`D:/tools/rea-snapshots/rea-job.mjs`）。
 4. 建本窗任务记录 `.zcode/plans/plan-<窗主题>-<日期>.md`（入仓目录），后续每轮追加。
@@ -49,6 +50,7 @@
 - 随时 `cargo check` 触及 crate，错误当场修，不留到收尾。
 - 只读侦查可派子 agent 并行；cargo/构建类不可并行（共享 target 锁）。
 - 收刀前对本刀触及文件跑 `rustfmt <files>`（勿全树 fmt，防重排他窗在途文件）。
+- 新增或扩展模块时检查文件职责和体量；长文件若属于单一证据表可保留，否则记录拆分边界并拆为子模块。
 
 ### ④ 执行 B：取证批（一轮只取证，不写行为码）
 
