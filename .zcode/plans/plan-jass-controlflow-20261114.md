@@ -46,3 +46,13 @@ docs/evidence/e0211.md 消费注记五+docs/EVIDENCE.md E-0211 行增补 token�
 - 落码：stream_vm.rs Frame/帧栈/0x16/0x27/0x08/实参栈帧位化+UnknownFunction；compiler.rs 形参解析+0x08 发射+数组锚勘正+skip_statement and/or/not 例外（blizzard.j:987 实测）。tests 17→22。
 - 验证（冻结树 7cf73266 单变量）：jass_compiler_e0211 22/22+域回归（stream 14/runtime 14/jass 7/session 8/index 5）+check --all-targets 零错零警告+fmt clean；全量 no-fail-fast **1521 过/6 挂全在档白名单**（E-0130 漂移 1+WARP 5）零新增。**Booty Bay 编译函数 102→121→386**；config 真实执行 0x16 链（InitCustomPlayerSlots 进入执行）至 SetPlayerSlotAvailable（BJ 体内数组写=子集外回滚）→UnknownFunction 结构化停=诚实边界。
 - 沿留：L①..L⑦（见 e0211l-frame.txt §6）。下一刀：trigger 面（优先序 5）/K② 算术比较（386 外主要阻塞）。
+
+## 刀3（同窗续刀）：触发器对象域与派发（优先序 5）
+
+取证（1 job 13 调用）：CreateTrigger/Condition/And/Or/Not/TriggerAddCondition/TriggerAddAction/TriggerEvaluate/TriggerExecute/DestroyTrigger 未取体+FUN_6f279d30/6f2798b0/6f1d1410；面2 既有 raw 复用（聚合器/动作环/装配）。摘要=evidence/summaries/e0211m-trigger.txt。
+
+- 闭：创建/注册链（生成器槽 7+句柄注册 FUN_6f2651d0；boolexpr 树 Not@+0x24）；TriggerExecute 派发（动作环=逐动作同步执行）；0x0f 函数引用（发射体+解释器臂双侧）。
+- 未闭（结构化拒）：TriggerEvaluate（FUN_6f278bb0/6f039860 体未取）；DestroyTrigger/ClearActions；事件注册族（=游戏 tick 事件源面）。
+- 落码：compiler 0x0f 发射（FN_CODEREF）+stream_vm 0x0f 臂+重入排空协议（take_reentrant_calls+压边界帧+独立计数）+trigger_host.rs TriggerHost 模型+script_runtime.rs 挂 mod+tests/jass_trigger_e0211 5 测。
+- 验证（冻结树 7cf73266 单变量）：jass_trigger 5/5+jass_compiler 22/22+域回归全绿+check 零错（本刀文件零警告）+fmt clean；全量 no-fail-fast **1526 过/6 挂=在档白名单**零新增。
+- 交付边界：`set t=CreateTrigger() / call TriggerAddAction(t, function F) / call TriggerExecute(t)` 全链真实执行（F 经重入排空跑完，全局副作用可观测；动作序=添加序）。事件派发（RegisterTimerEvent 等）显式沿留。

@@ -18,8 +18,9 @@
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
 //! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（数组读写 0x10/0x12、函数引用 0x0f、
-//! 0x17 与 real/串助手臂；0x08/0x16 已在增补L 帧栈面闭合——见上）。
+//! [`VmError::UnsupportedOp`]（数组读写 0x10/0x12、
+//! 0x17 与 real/串助手臂；0x08/0x16 已在增补L 帧栈面、0x0f 函数引用在
+//! 增补M 触发器面闭合——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
 //! 与解释器对读）：变量声明 0x05/0x06（局部）/0x07（全局）`{a=型,
@@ -155,6 +156,13 @@ pub trait NativeBridge {
     fn info(&self, name: &str) -> Option<(u8, u8)>;
     /// 调用（args=自参数栈弹出的 argc 个值）；返回值（含型）→槽 0。
     fn call(&mut self, name: &str, args: &[Slot]) -> Slot;
+    /// 同步重入请求（增补M：TriggerExecute 动作环——桥在 `call` 内登记
+    /// 待执行 JASS 函数的**进入字**〔引擎=动作对象持 FuncAddr 进入字，
+    /// 动作环 FUN_6f27a5e0 逐节点虚调槽 7 同步执行〕；VM 于 0x15 返回后
+    /// 立即取走并逐个跑完。默认空=无重入面）。
+    fn take_reentrant_calls(&mut self) -> Vec<u32> {
+        Vec::new()
+    }
 }
 
 /// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥。
@@ -312,8 +320,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
         }
     }
 
-    /// 运行至退出（op 预算=派发条数上限，引擎 instance+0x44 同位）。
+    /// 运行至退出（op 预算=派发条数上限，引擎 instance+0x44 同位；计数=
+    /// **每次调用独立**——引擎 FUN_6f7f1a20 预算为调用局部参，重入调用各持
+    /// 各的）。frames[0] 边界帧即本次运行的完成哨。
     pub fn run(&mut self, op_limit: u32) -> Result<VmExit, VmError> {
+        self.dispatched = 0;
+        self.dispatch_loop(op_limit)
+    }
+
+    /// 主派发环（run 与重入排空共用；预算按传入 `op_limit` 对 `dispatched`
+    /// 门控——重入方负责计数保存/复位/恢复）。
+    fn dispatch_loop(&mut self, op_limit: u32) -> Result<VmExit, VmError> {
         loop {
             if self.dispatched >= op_limit {
                 return Ok(self.exit(EXIT_OP_LIMIT, None));
@@ -699,6 +716,31 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         None => return Ok(self.exit(EXIT_ERROR, None)),
                     }
                 }
+                0x0f => {
+                    // 函数引用装槽（解释器 case 0xf：FUN_6f7e04a0(symref)→
+                    // FUN_6f7efbb0(名)→节点+0x18=FuncAddr 进入字；
+                    // slot[a]={型:3, 值:进入字}——FUN_6f7ec660(3,进入字,0)）。
+                    // 名不在编译登记表=引擎侧 null 解引用 UB——产品结构化。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let Some(target) = self
+                        .loaded
+                        .funcs
+                        .iter()
+                        .find(|f| f.name.as_deref() == Some(name.as_str()))
+                    else {
+                        return Err(VmError::UnknownFunction { name });
+                    };
+                    let entry = target.entry_word as i32;
+                    self.slots[a] = Slot {
+                        kind: slot_kind::CODE,
+                        value: entry,
+                    };
+                }
                 0x16 => {
                     // JASS 函数调用（FUN_6f7f1810）：名查→FuncAddr 进入字；
                     // 返回地址槽 {型:1, 值:pc 字下标} 压**当前帧**实参栈
@@ -764,6 +806,36 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         kind: ret_kind,
                         value: ret.value,
                     };
+                    // 0x15 收尾：同步重入排空（增补M：TriggerExecute 动作环
+                    // FUN_6f27a5e0——逐动作节点虚调槽 7=同步执行 JASS 函数；
+                    // 产品协议=桥在 call 内登记待执行进入字，VM 于 0x15 返回
+                    // 后立即逐个压边界帧跑完——时序=引擎形〔动作 native 先于
+                    // 0x15 后续指令〕。每次重入独立 op 预算与计数=
+                    // FUN_6f7f1a20 调用局部计数同形；嵌套非码 1→中止排空
+                    // 原样返回（动作环失败传播未取证——保守面沿留）。
+                    let pending: Vec<u32> = match self.session.as_deref_mut() {
+                        Some(s) => s
+                            .bridge
+                            .as_deref_mut()
+                            .map(|b| b.take_reentrant_calls())
+                            .unwrap_or_default(),
+                        None => Vec::new(),
+                    };
+                    for entry in pending {
+                        let saved_pc = self.pc;
+                        let saved_dispatched = self.dispatched;
+                        self.dispatched = 0;
+                        self.frames.push(Frame::boundary_frame());
+                        self.pc = entry as usize;
+                        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
+                        self.frames.pop();
+                        self.pc = saved_pc;
+                        self.dispatched = saved_dispatched;
+                        match nested {
+                            Ok(exit) if exit.code == EXIT_COMPLETED => {}
+                            other => return other,
+                        }
+                    }
                 }
                 op if engine_has_arm(op) => {
                     return Err(unsupported(

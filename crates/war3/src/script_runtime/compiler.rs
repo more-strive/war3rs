@@ -117,6 +117,10 @@ pub const OP_DECL_ARRAY_LOCAL: u8 = 0x06;
 /// +1), imm=symref}`——b=该形参之后的形参数+2（含返回地址槽的栈顶起算
 /// 1 基距；运行期不变式由解释器 0x08 臂+实参压栈序钉定）。
 pub const FN_PARAM: u32 = 0x6f7e_9cc0;
+/// `function F` 代码引用发射体（FUN_6f7e9130：alloc reg→`0x0f{a=reg,
+/// b=节点+0x10 字节（记录位——装载/解释侧不消费，产品=0）, imm=symref}`；
+/// 解释器 0x0f 臂装 {型:3, 值=FuncAddr 进入字}——触发器动作/条件实参面）。
+pub const FN_CODEREF: u32 = 0x6f7e_9130;
 
 // ===== opcode（jass::stream 契约同值；本模块自持以便 #[path] 双编译） =====
 const OP_END: u8 = 0x01;
@@ -124,6 +128,7 @@ const OP_FUNCDEF: u8 = 0x03;
 const OP_DECL_LOCAL: u8 = 0x05;
 const OP_DECL_GLOBAL: u8 = 0x07;
 const OP_DECL_PARAM: u8 = 0x08;
+const OP_CODE_REF: u8 = 0x0f;
 const OP_POP_ARGS: u8 = 0x0b;
 const OP_LITERAL: u8 = 0x0c;
 const OP_COPY: u8 = 0x0d;
@@ -820,17 +825,16 @@ impl<'a> Parser<'a> {
                 }
             }
             Some(Tok::Kw("function", _)) => {
-                // `function F` 引用表达式——表达式臂未定谳（NodeCode/StartFunc 分工）。
+                // `function F` 代码引用表达式（增补M：发射体 FUN_6f7e9130
+                // 转录——alloc reg；`0x0f{a=reg, b=节点+0x10 字节, imm=symref}`；
+                // b=记录位〔装载遍/解释器 0x0f 臂均不消费——产品=0〕；
+                // 解释器臂装 slot[a]={型:3, 值:FuncAddr 进入字}）。
                 self.pos += 1;
-                let line2 = self.line();
-                let name = self.ident().unwrap_or_default();
-                self.note_unsupported(
-                    line2,
-                    "function 引用表达式",
-                    FN_STARTFUNC,
-                    format!("`function {name}`"),
-                );
-                Ok(Err(()))
+                let name = self.ident()?;
+                let sym = self.symref(&name);
+                let r = self.alloc();
+                self.emit(OP_CODE_REF, r, 0, 0, sym);
+                Ok(Ok(Place::Reg(r)))
             }
             Some(Tok::Op1('(')) => {
                 // 括号分组（LR 文法层——42 构造器表无括号节点=纯分组，

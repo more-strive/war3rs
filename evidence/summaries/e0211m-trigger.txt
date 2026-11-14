@@ -1,0 +1,33 @@
+E-0211 增补M 触发器对象域与派发（创建/注册/执行链 native 体级+0x0f 函数引用）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 Ghidra 12.1.4 driver 18420（J3/K/L 同一活桥）；1 job 13 调用零 isError。
+既有 raw 复用零新投：out-20261112091011-e0211-h-runloop（聚合器 6f279170/动作环 6f27a5e0/6f279d80/6f26b670/6f269690）+out-20261114073723-e0211k-c（0x0f 发射体 6f7e9130）+out-20261114051519-e0211j-e（解释器 case 0xf）+面2 事实（FUN_6f27a3f0 装配/执行上下文推退/CTriggerWar3 族 RTTI）。
+
+§0 产物清单
+  jobs/job-e0211m-a-trigger.json（13 体）→ raw out-20261114111611-e0211m-a-trigger-lucv.json dd5f8a48…
+  summaries/e0211m-trigger.txt（本档）
+
+§1 创建/注册 native 体（主 JASS 块注册地址=e0211-natives.txt）
+  - **CreateTrigger 0x6f1deda0**：类型门 FUN_6f038b20(会话+0x70 型)→FUN_6f1012b0(1) 会话→+0x54 生成器引用→**生成器虚调槽 7（vt+0x1c）**建 CTriggerWar3→FUN_6f02fbf0 校验→引用计数 [obj+4]++→**FUN_6f2651d0(obj,0) 句柄注册**→返回句柄（句柄值=对象身份——GetHandleId 恒等〔面2 定案 0x6f1e27a0〕）。
+  - **Condition(code) 0x6f1db5c0**：FUN_6f266f90(code) 取函数对象→槽 7 建 CTriggerCondition 包装→注册→返 conditionfunc 句柄。
+  - **And 0x6f1da700 / Or 0x6f1f17a0**：FUN_6f1e2ac0/…（各自的 InstanceGenerator）→FUN_6f1012b0(1)+槽 7 建 boolexpr 节点→**FUN_6f1cec10()×2 弹两实参**→FUN_6f1e7590(a,b) 双操作数装载→注册。
+  - **Not 0x6f1f1600**：同形建节点→FUN_6f1cec10() 弹单实参→**操作数存对象 obj[9]（+0x24）**（旧值引用计数释放）→注册。
+  - **TriggerAddCondition 0x6f1f9050**：FUN_6f1d1410 句柄→对象→FUN_6f1cec10() 弹 boolexpr→**FUN_6f278820(expr) 挂接**→注册→返 triggercondition 句柄。
+  - **TriggerAddAction 0x6f1f9010**：对象取→**FUN_6f278690(code) 包 CTriggerAction**→注册→返 triggeraction 句柄。
+  - **FUN_6f1d1410（句柄→对象通用取）**：FUN_6f1c3200 句柄表→FUN_6f268380(handle)→FUN_6f1d53c0 型校验→类型 ID 门 `[FUN_6f037350()+0xc]==0x2b61676c`（"lga+"）+对象 +0x20==0→引用计数++→对象；失败路径释放返 0。
+§2 执行/求值 native 体
+  - **TriggerExecute 0x6f1f9100**＝FUN_6f1d1410→**FUN_6f279d30(0)**：FUN_6f1c3200+FUN_6f26b980(2,trigger,0) 执行上下文推→**+0x58/+0x5c 计数++**→FUN_6f279d80→动作环→FUN_6f26b710(2,1) 上下文退。
+  - **动作环 FUN_6f27a5e0（365B，面2 raw）**：会话 +0x68/+0x6c 装参、+0x90=1→FUN_6f278d20→走 param_1+8 链表（节点+4=next/+8=动作对象）→每节点 Ordinal_401(0xc, "TriggerActionNode") 分配 0xcB→**FUN_6f27b9a0 15 参槽编组（面2：FUN_6f27a3f0 装配=会话+0x70=1/+0x68=0/+0x6c=1→FUN_6f27a190→FUN_6f27a320 取编译函数对象→FUN_6f26b670 读会话+0x98+i*0x10 参数记录）**→**动作对象虚调槽 7（vt+0x1c）=同步执行 JASS 函数**→循环至链表尾→FUN_6f27a2f0/6f279950 拆栈。**动作=编译函数节点经 CJassFunc 槽 7 入口被调；返回值不收集**（动作为 takes nothing returns nothing 约定）。
+  - **TriggerEvaluate 0x6f1f90e0**＝FUN_6f1d1410→**FUN_6f2798b0**：上下文推→**FUN_6f279170 条件聚合器**（面2 raw：FUN_6f278bb0 单条件求值→+0x58==1 首condition 旗→+0x74 累加器→FUN_6f039860 取算子→case0·2=直返/case1=取反/case3=异或真/case4·6=AND 族/case5=NOT 族）→上下文退→返布尔。**未闭合：FUN_6f278bb0（单条件求值体）与 FUN_6f039860（算子取）体未取——聚合序/短路语义沿留**。
+
+§3 0x0f 函数引用（编译器+解释器双侧已闭——增补M 接线）
+  - 发射体 **FUN_6f7e9130**（k-c raw item 0）：alloc reg（ctx+0x24 游标+0x25 位图）→节点 reg 写 +0x1c→symref=FUN_6f7e56e0(名) miss 则 FUN_6f7deaf0 intern 取表尾 id→`emit((reg+0xf00)*0x100+节点+0x10 字节)*0x100)`+`emit(symref)`——word0=`0x0f{a=reg, b=节点+0x10 字节（记录位——装载遍/解释器均不消费）, c=0}`。
+  - 解释器 **case 0xf**（j-e raw）：FUN_6f7e04a0(word1)→FUN_6f7efbb0(名)→**节点+0x18=FuncAddr 进入字**→slot[a] 型 3（code）+FUN_6f7ec660(3,进入字,0)。查空=引擎 null 解引用 UB（编译期已拒）——产品=结构化 UnknownFunction。
+
+§4 消费落码（2026-11-14 JASS 运行时窗·刀3）
+  compiler.rs：`function F` 表达式→0x0f 发射（FN_CODEREF=0x6f7e9130；b=记录位产品 0；界外 note 路径退役）。stream_vm.rs：0x0f 臂（名查→进入字→{型:3} 装槽；UnknownFunction 结构化）+**重入排空协议**（NativeBridge::take_reentrant_calls 默认空；0x15 收尾取走进入字→逐个压边界帧跑完——FUN_6f7f1a20 每调用独立计数同形〔计数保存/复位/恢复〕；嵌套非码 1→中止原样返回〔动作环失败传播未取证=保守面〕）+run/dispatch_loop 拆分（预算=调用局部）。trigger_host.rs 新模块：TriggerHost 对象域（句柄 i32 自 0x1000〔GetHandleId 恒等下自洽〕；Trigger{conditions,actions}/BoolExpr{Leaf(进入字),And,Or,Not}/Wrapper；TriggerEvaluate/DestroyTrigger/TriggerClearActions=TriggerUnsupported{锚} 结构化拒）。script_runtime.rs 挂 mod。tests/jass_trigger_e0211 5 测。
+
+§5 沿留
+  M① FUN_6f278bb0/6f039860 体（TriggerEvaluate 聚合序/短路——下一取证点）。M② 事件注册族（TriggerRegisterXxx——派发=游戏 tick 事件源面，独立门槛；Booty Bay Trig_Melee_Initialization 即此形）。M③ DestroyTrigger 0x6f1df7d0/TriggerClearActions 0x6f1f90a0 体（引用计数释放/清链）。M④ 动作环失败传播（嵌套非码 1 的中止面=产品保守选择）。M⑤ 会话域 +0x58/+0x5c/+0x68/+0x6c/+0x74/+0x90 字段族精确语义（CTriggerExecution 域）。M⑥ TriggerAddCondition 的 FUN_6f278820 挂接体（表结构——产品=Vec 添加序承载）。
+
+── 断言：1 job 13 调用零 isError；raw sha256 在 §0；消费验证=jass_trigger 5/5+jass_compiler 22/22+域回归全绿+全量 no-fail-fast 1526 过/6 挂=在档白名单（冻结树 7cf73266 单变量）──
