@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0231 世界运行链 k——CNetSession::SetGameState（FUN_6f312740，this=env+8 写 +0x270=env+0x278）转移站点全集：10 caller 体（定位 3→4 走时门写站与各态迁移站）+状态名表 FUN_6f30c390",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f30b460", "0x6f30d7a0", "0x6f30d880", "0x6f30d910", "0x6f30ef30", "0x6f3107d0", "0x6f310870", "0x6f310900", "0x6f310990", "0x6f311d30", "0x6f30c390"]}}
+ ]
+}

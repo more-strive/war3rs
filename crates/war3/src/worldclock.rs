@@ -119,12 +119,13 @@ pub const SUB_COUNTER_MOD: u32 = 250;
 pub const WATCHDOG_MS: u32 = 200;
 /// Idle/AsyncIdle 载荷乘子（DAT_6f956678=0.001f）。
 pub const PAYLOAD_SCALE: f32 = f32::from_bits(0x3A83_126F);
-/// 会话状态机走时门（`[env+0x278] >= 4`）。
-pub const STATE_RUNNING: i32 = 4;
-/// 会话状态 5（走时+尾钩 FUN_6f312740(6)）。
-pub const STATE_5: i32 = 5;
-/// 会话状态 6（本机槽==1 时预算回充，不派发）。
-pub const STATE_6: i32 = 6;
+/// 会话状态机走时门（`[env+0x278] >= PLAYING`；写方=CNetSession::SetGameState
+/// FUN_6f312740，E-0231 事实F）。
+pub const STATE_PLAYING: i32 = 4;
+/// GAME_STATE_PAUSING（turn 边界由本泵推进为 PAUSED=FUN_6f312740(6)）。
+pub const STATE_PAUSING: i32 = 5;
+/// GAME_STATE_PAUSED（本机槽==1 时预算回充，不派发）。
+pub const STATE_PAUSED: i32 = 6;
 
 /// 时钟泵产出的三事件（vtable/键/种类位与原版事件结构一一对应）。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -226,12 +227,12 @@ pub trait ClockHost {
     fn top_up_command_buffer(&mut self, clock: &mut WorldClock) -> bool {
         false
     }
-    /// FUN_6f312490(env)：溢出检查（体未消费，E-0210「溢出处理」在档；不猜）。
-    fn overflow_check(&mut self, clock: &mut WorldClock) {}
-    /// FUN_6f312a40(env)：终局冲刷（门=子状态==2 且本槽结果 ≥4；体未消费；不猜）。
-    fn gameover_flush(&mut self, clock: &mut WorldClock) {}
-    /// FUN_6f312740(env+8, 6)：状态 5 尾钩（体未消费；不猜）。
-    fn state5_tail(&mut self, clock: &mut WorldClock) {}
+    /// FUN_6f312490(env)：提供者泵（E-0231 F4 定谳：会话活〔tag∉{POOL,NONE}〕→
+    /// [env+0x1c78] vt+0x1c，否则 FUN_6f310f50；体已录 raw e0231j）。
+    fn provider_pump(&mut self, clock: &mut WorldClock) {}
+    /// FUN_6f312a40(env)：分块出站冲刷（E-0231 F4 定谳：[env+0xad4]<5 且
+    /// [env+0xacc]<[env+0x628]→≤0x3fd 字节块发送；门=子状态==2 且本槽结果 ≥PLAYING）。
+    fn outbound_flush(&mut self, clock: &mut WorldClock) {}
     /// FUN_6f2877b0()!=0 → FUN_6f2877c0() 否则 1（速率因子；两体=薄尾调 FUN_6f282080/6f2874f0，未消费）。
     fn rate_factor(&mut self, clock: &mut WorldClock) -> i32 {
         1
@@ -254,13 +255,13 @@ pub trait ClockHost {
 /// 状态变更：预算/速度/游戏毫秒/子计数/首帧位/上次时间戳/派发模式；副作用：host 派发。
 pub fn advance(clock: &mut WorldClock, host: &mut dyn ClockHost, ts_ms: i32) -> bool {
     host.walk_records(clock);
-    if clock.sub_state_0614 == 2 && host.slot_result(clock) >= STATE_RUNNING {
-        host.gameover_flush(clock);
+    if clock.sub_state_0614 == 2 && host.slot_result(clock) >= STATE_PLAYING {
+        host.outbound_flush(clock);
     }
-    if clock.state_0278 < STATE_RUNNING {
+    if clock.state_0278 < STATE_PLAYING {
         return true;
     }
-    host.overflow_check(clock);
+    host.provider_pump(clock);
 
     // 帧增量：首帧门置位时清零并清位（0x6f30ff7e..0x6f30ffa2）。
     let prev = clock.prev_ts_224c;
@@ -346,7 +347,7 @@ pub fn advance(clock: &mut WorldClock, host: &mut dyn ClockHost, ts_ms: i32) -> 
         clock.budget_2250 = clock.budget_2250.wrapping_sub(TURN_MS as i32);
 
         match clock.state_0278 {
-            STATE_RUNNING | STATE_5 => {
+            STATE_PLAYING | STATE_PAUSING => {
                 debug_assert!(
                     (0..=RATE_TABLE.len() as i32).contains(&rate_idx),
                     "rate_idx 写方 FUN_6f30f6e0 clamp 0..2（E-0231 事实A 第 12 段）"
@@ -367,12 +368,13 @@ pub fn advance(clock: &mut WorldClock, host: &mut dyn ClockHost, ts_ms: i32) -> 
                     }
                 }
                 clock.dispatch_mode_1c6c = 0;
-                if clock.state_0278 == STATE_5 {
-                    host.state5_tail(clock);
+                if clock.state_0278 == STATE_PAUSING {
+                    // FUN_6f312740(PAUSED)：5→6 合法转移恒成立，直写（E-0231 F1/F4）。
+                    clock.state_0278 = STATE_PAUSED;
                 }
             }
-            STATE_6 if clock.local_slot_0610 == 1 => {
-                // 状态 6 回充：本 turn 净零，环靠命令缓冲枯竭退出（原版形态）。
+            STATE_PAUSED if clock.local_slot_0610 == 1 => {
+                // PAUSED 回充：本 turn 净零，环靠命令缓冲枯竭退出（原版形态）。
                 clock.budget_2250 = clock.budget_2250.wrapping_add(TURN_MS as i32);
             }
             _ => {}

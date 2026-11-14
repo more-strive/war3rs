@@ -85,3 +85,10 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **勘正**：刀1「余警告=基线族」不实（worldclock 16 条 dead_code 被 check tail 截断漏看）——本刀两模块 allow(dead_code) 修正+清零复验；tail 截断不可作验收读法。
 - **验证结果**：worldstart_e0231 10/10+worldclock_e0231 回归 12/12+guard 5/5（隔离 target）；check --all-targets 本班两套件零警告；rustfmt clean。
 - **未决项**：交互钩真值面接线归集成窗；FUN_6f1c3230 体级未消费（jass_arg 钩承载）。
+
+## 轮次 4（写码窗·刀3：CNetSession 游戏状态机+时钟泵升级，2026-11-14）
+
+- **目标**：第三子步=走时门写方（CNetSession::SetGameState 状态机+九转移站）。证据=E-0231 事实F（补录 job j/k 定谳：FUN_6f312740 PDB 直名+转移表+状态名表+11 caller 全归站；勘正事实B 的 FUN_6f1cd500 误记+E-0213 +0x278 语义勘误候选）。
+- **实现范围**：src/netsession.rs+tests/netsession_e0231.rs 11 测（新）；src/worldclock.rs+tests 升级（PDB 状态名/PAUSED 转移入模/两钩定性勘正）；未入 lib.rs（同前配方）。
+- **验证结果**：netsession 11/11+worldclock 回归 12/12+worldstart 回归 10/10+guard 5/5（隔离 target）；三套件零警告；rustfmt clean。
+- **未决项**：回调四站 CNetEvent 类名与触发源；FUN_6f30c230/6f3121c0/6f306e60 体；状态 3 业务名。

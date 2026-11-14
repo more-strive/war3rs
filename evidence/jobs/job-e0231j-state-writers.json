@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0231 世界运行链 j——时钟启动门写方补录（同面增补）：FUN_6f312740（状态 5 尾钩，实参 6=疑会话状态 setter）体+callers（找 3→4 走时门写站）+时钟泵另两未证钩 FUN_6f312490（溢出检查）/FUN_6f312a40（终局冲刷）体+FUN_6f1cd500（[this+0x278] setter）callers 复核",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f312740", "0x6f312490", "0x6f312a40"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f312740"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f312490"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f312a40"}},
+  {"tool": "xrefs", "args": {"address": "0x6f1cd500"}}
+ ]
+}

@@ -14,9 +14,8 @@ use worldclock::{advance, ClockEvent, ClockHost, WorldClock};
 struct RecHost {
     events: Vec<ClockEvent>,
     walks: usize,
-    overflow_checks: usize,
-    gameover_flushes: usize,
-    state5_tails: usize,
+    provider_pumps: usize,
+    outbound_flushes: usize,
     top_up_calls: usize,
     /// 每 50ms 补给命令缓冲并返回 true（FUN_6f310f20 有记录可补给形态）。
     top_up_grant: bool,
@@ -35,14 +34,11 @@ impl ClockHost for RecHost {
     fn slot_result(&mut self, _clock: &mut WorldClock) -> i32 {
         self.slot_result
     }
-    fn overflow_check(&mut self, _clock: &mut WorldClock) {
-        self.overflow_checks += 1;
+    fn provider_pump(&mut self, _clock: &mut WorldClock) {
+        self.provider_pumps += 1;
     }
-    fn gameover_flush(&mut self, _clock: &mut WorldClock) {
-        self.gameover_flushes += 1;
-    }
-    fn state5_tail(&mut self, _clock: &mut WorldClock) {
-        self.state5_tails += 1;
+    fn outbound_flush(&mut self, _clock: &mut WorldClock) {
+        self.outbound_flushes += 1;
     }
     fn top_up_command_buffer(&mut self, clock: &mut WorldClock) -> bool {
         self.top_up_calls += 1;
@@ -112,13 +108,13 @@ fn t1_state_gate_below_running() {
     };
     c.sub_state_0614 = 2;
     advance(&mut c, &mut h2, 100);
-    assert_eq!(h2.gameover_flushes, 1);
+    assert_eq!(h2.outbound_flushes, 1);
     let mut h3 = RecHost {
         slot_result: 3,
         ..Default::default()
     };
     advance(&mut c, &mut h3, 100);
-    assert_eq!(h3.gameover_flushes, 0);
+    assert_eq!(h3.outbound_flushes, 0);
 }
 
 /// T2 首帧门：置位时本次增量清零并清位；后续帧恢复正常增量。
@@ -163,7 +159,7 @@ fn t3_accumulate_and_turns() {
         ClockEvent::GameTick { payload } => *payload == 1.5,
         ClockEvent::IdleTick { .. } | ClockEvent::AsyncIdleTick { .. } => true,
     }));
-    assert_eq!(h.overflow_checks, 1, "走时门过后每驱一次溢出检查钩");
+    assert_eq!(h.provider_pumps, 1, "走时门过后每驱一次提供者泵钩");
     let idle = h.events.iter().filter_map(|e| match e {
         ClockEvent::IdleTick { seconds } => Some(*seconds),
         _ => None,
@@ -332,16 +328,20 @@ fn t6_watchdog() {
     assert_eq!(game_ticks(&h2.events), 20);
 }
 
-/// T7 状态 5 尾钩：走时+派发照常，每 turn 尾调 FUN_6f312740(6) 钩。
+/// T7 PAUSING→PAUSED（E-0231 F1/F4）：turn 尾置 PAUSED；后续 turn 走 PAUSED 回充臂
+/// （槽==1 净零），环靠缓冲枯竭退出——暂停在 turn 边界生效。
 #[test]
-fn t7_state5_tail_hook() {
+fn t7_pausing_to_paused_at_turn_boundary() {
     let mut c = running();
     c.state_0278 = 5;
     c.budget_2250 = 50;
+    c.cmd_buffer_0284 = 50;
     let mut h = RecHost::default();
     advance(&mut c, &mut h, 0);
-    assert_eq!(h.state5_tails, 2, "2 turns 各一次尾钩");
-    assert_eq!(game_ticks(&h.events), 10);
+    assert_eq!(c.state_0278, 6, "首 turn 尾 FUN_6f312740(PAUSED) 直写");
+    assert_eq!(game_ticks(&h.events), 5, "仅 PAUSING 态 turn 派发");
+    assert_eq!(c.budget_2250, 25, "次 turn 回充净零后缓冲枯竭断环");
+    assert_eq!(c.cmd_buffer_0284, 0);
 }
 
 /// T8 状态 6：本机槽==1 预算回充（净零）→环靠缓冲枯竭退出；槽≠1 则照常耗尽。
