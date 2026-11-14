@@ -257,7 +257,9 @@ impl ObserverModel {
 ///
 /// 布局：16 槽 × 20B 五字段（+0/+4/+8/+0xC/+0x10）；`read_cursor`=
 /// `[0x6fbdab7c]`（弹出推进）、`fill_bound`=`[0x6fbdab78]`（填充界，
-/// 写方=泵外框——e0104.md 未决①沿留，业务命名归 harness）。
+/// 唯一推进方=压入体 `FUN_6f153650`〔E-0174 D7 定案，callers 唯一=
+/// 引擎输入回调 `FUN_6f153710`；泵尾 `FUN_6f1536d0` 只追赶填充不动游标〕
+/// ——泵外框业务命名归 harness）。
 ///
 /// **未实现**（e0137.md 边界）：两游标与五字段的业务语义（帧值/退出
 /// 请求命名）；`[0x6fbdaa18]` 写点（0x6f153700 附体）。机械层按指令级
@@ -324,6 +326,34 @@ impl RingLog16 {
             self.read_cursor + 1
         };
         Some(out)
+    }
+
+    /// 直接压入 `FUN_6f153650`（E-0174 D7：填充界唯一推进方；callers 唯一=
+    /// 引擎输入回调 `FUN_6f153710`——E-0094「压入体 0x6f153651 无静态引用」
+    /// 未决收口=标签差一）。写入序逐指令：
+    /// next=填充界（0xf→0 回绕，否则 +1）；next==读游标（满环）→先推进读
+    /// 游标（**覆盖丢弃最旧记录**）；写槽五字段；填充界=next。
+    ///
+    /// 五字段载体：`+0/+4` = ECX/EDX 寄存器载（wndproc 调用点伪码全程无
+    /// 重装载=入参 hwnd/msg；门后调用点的寄存器重装载不能排除——与
+    /// e0174 未决②同族，调用方显式供给）；`+8/+0xC/+0x10` = 三栈参。
+    pub fn push_record(&mut self, rec: [u32; targets::RING_FIELDS]) {
+        let next = if self.fill_bound == targets::RING_WRAP {
+            0
+        } else {
+            self.fill_bound + 1
+        };
+        if next == self.read_cursor {
+            // 满环：先推进读游标（丢弃最旧），再覆盖写
+            self.read_cursor = if self.read_cursor == targets::RING_WRAP {
+                0
+            } else {
+                self.read_cursor + 1
+            };
+        }
+        let idx = self.fill_bound as usize;
+        self.slots[idx] = rec;
+        self.fill_bound = next;
     }
 }
 

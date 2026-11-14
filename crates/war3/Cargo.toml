@@ -39,6 +39,8 @@ windows-sys = { version = "0.59", optional = true, features = [
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",
     "Win32_System_Registry",
+    # 泵后端空闲兜底 Sleep（E-0104/E-0117 事实③；window::win32 Win32Pump）
+    "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
 ] }
 # wgpu/winit 精确钉死（ADR-0002 审定点①，仿 jpeg-decoder =0.3.2 先例；升级走独立刀）：
