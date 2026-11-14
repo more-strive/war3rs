@@ -118,3 +118,52 @@ P0_EVIDENCE_GAPS §48。
 ② 第三方域（version.dll 代理件内部）须用户裁决；③ 深层静态（解码器原语/叶层+折叠链
 位级转录与语料复算〔尾部校验=内建 oracle〕、FUN_6f30e610 深语义、0x13 命名源）=
 raw 已铺的可写刀；④ BN 语义域（死码岛）归 TR-NET。
+
+
+---
+
+## 追加班（2026-11-14 面B 消费刀：E-0232 解码器转录，纯消费零新 REA job）
+
+### 目标 / 证据 ID
+
+TR-SHELL / E-0232 面B 消费刀：fontont.gid/.exp/.clh/.ccd 解码器（FUN_6f314ec0 家族）
+按已铺体级证据转录进 `loadsrc`；语料三档×记录解码值锚对拍；VersionGate 语义注记接
+解码器真身。证据=E-0232（事实⑦⑨⑩，raw e0232b/c/d/e + 新零桥钉定 c60）。
+
+### 未决项发现（本班新增）
+
+**FUN_6f315c60 体空洞**：事实⑩「叶层五体 raw 全铺」漏 9e0 的被调 c60（逆元）。全库
+grep（docs/+evidence/raw）零覆盖。按事实⑦ msvcr120 rand 体同款**零桥字节钉定**收口
+（非 REA job）：RVA 0x315c60 窗 0x70B（体 0x67+cc×9 至 cd0 入口边界），语义=mod 65537
+乘法逆元（0/1 直返、`and 0xffff` 出）。探针 probe_e0232_codec.py ①节登记。
+
+### 实现范围
+
+- `crates/war3/src/loadsrc/codec.rs`（新，~330 行）：SHA1LE 变体压缩/IDEA 四体/
+  RecordCodec init/decode_record 解码门（尺寸门+尾 byte4+尾校验 dword 三失败面）。
+- `crates/war3/src/loadsrc.rs`：+`pub mod codec`+模块注记+VersionGate::probe 输入侧
+  真身注记（解码物 26 键符=折叠链输入域对合）。
+- `crates/war3/tests/loader_e0232.rs`：+3 测（单元锚/九格值锚矩阵/负面路径）。
+- 证据登记：`evidence/parsers/probe_e0232_codec.py`+`summaries/e0232-codec.txt`
+  （PASS=41 双跑 sha256 a7a10a73…58cee）；`docs/evidence/e0232.md` 增补段+
+  EVIDENCE 行增补列+TRACKS TR-SHELL 条目。
+- 不触：render/glue/game_session 与他窗在途；纯函数面零运行期编排。
+
+### 定谳（新事实）
+
+① ccd 密钥=**同档首条记录解码物**（war3 族=gid、War3x/Patch 族=exp——事实⑧两组模型
+同构；调用侧接线未取证，语料 oracle 钉定）。② War3Patch 四件「08 00 00 00|sz4」前缀=
+标准扇区偏移表（表[0]=8/表[1]=sz4），clh/ccd=[0x02][zlib]——mpq::read_file 同口径。
+③ 解码值锚：gid=444NJRRBRXVXE9G6TFCFMW68ZK、exp=X9K79PWXRK7YDPGTP84K24VGCD、
+clh=YuJun、ccd=sgubon（尾校验 oracle 九格全过）。④ SHA1LE 两变体点（LE W/SAR 移位）
+与 b30 滑窗编排=转录期修正点（对拍过程三处转录错全被 oracle/机械模拟器抓获）。
+
+### 验证结果
+
+`cargo test -p war3 --test loader_e0232` **16/16**；evidence_index_format 5/5；探针
+双跑同 sha256。全仓门禁（war3rs.ps1 test）=收刀前跑。
+
+### 沿留
+
+事实⑨折叠链四体位级转录（独立消费刀，raw 在库 e0232b）；多块（≥2 块）解码路径无
+语料样本（按汇编通用化转录，仅单块经 oracle）；FUN_6f30e610 深语义/0x13 命名源不变。

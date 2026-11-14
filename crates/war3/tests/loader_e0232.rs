@@ -325,3 +325,177 @@ fn load_error_variant_surface() {
     };
     assert!(matches!(e, LoadError::Shape { .. }));
 }
+
+// ---------------------------------------------------------------------------
+// E-0232 面B 消费刀：解码器转录（loadsrc::codec）值锚与单元锚。
+// 值锚来源=evidence/summaries/e0232-codec.txt（零桥探针双跑同 sha256，
+// 尾校验 oracle 全过=内建正确性门）。
+// ---------------------------------------------------------------------------
+
+use war3::loadsrc::codec::{
+    decode_record, idea_apply, idea_inv, idea_ks_dk, idea_ks_ek, idea_mul, sha1le_compress,
+    RecordCodec, RecordDecodeError, SHA1LE_IV,
+};
+
+/// 读一档记录内容（基档=明文直读、Patch=扇区偏移表+zlib，`read_file` 同口径）。
+fn read_record(archive: &str, record: &str) -> Vec<u8> {
+    let mut arch = Archive::open(&corpus(archive)).expect("归档打开失败");
+    let crypt = CryptTable::new();
+    let name = format!("font\\font.{record}");
+    arch.read_file(&crypt, name.as_bytes())
+        .unwrap_or_else(|e| panic!("{archive}:{record} 抽取失败: {e}"))
+}
+
+#[test]
+fn gate_record_decoder_unit_anchors() {
+    // FUN_6f315c60 逆元（零桥钉定：0/1 直返、mod 65537、结果 &0xffff）。
+    assert_eq!(idea_inv(0), 0);
+    assert_eq!(idea_inv(1), 1);
+    assert_eq!(idea_inv(2), 0x8001);
+    assert_eq!(idea_inv(0x8001), 2);
+    assert_eq!(idea_inv(0xffff), 0x8000);
+    // 群自洽：mul(a, inv(a)) == 1（0 经 0↔65536 约定同样成立）。
+    for a in [0u16, 1, 2, 0x8001, 0xffff] {
+        assert_eq!(idea_mul(a, idea_inv(a)), 1, "a={a}");
+    }
+    // FUN_6f315cd0 乘法 0 支：mul(0,5) = 1-5（65536·5 mod 65537 的 16 位表示）。
+    assert_eq!(idea_mul(0, 5), 0xfffc);
+    assert_eq!(idea_mul(5, 0), 0xfffc);
+    assert_eq!(idea_mul(2, 0x8001), 1);
+
+    // FUN_6f315b30 密钥编排滑窗（推进基 ROL-25；探针钉值）。
+    let key16: [u8; 16] = core::array::from_fn(|i| i as u8);
+    let ek = idea_ks_ek(&key16);
+    assert_eq!(
+        &ek[..8],
+        &[0x0100, 0x0302, 0x0504, 0x0706, 0x0908, 0x0b0a, 0x0d0c, 0x0f0e]
+    );
+    assert_eq!(
+        &ek[8..16],
+        &[0x040a, 0x080e, 0x0c12, 0x1016, 0x141a, 0x181e, 0x1c02, 0x0006]
+    );
+    assert_eq!(&ek[48..], &[0xc081, 0x4101, 0xc182, 0x4202]);
+
+    // FUN_6f3159e0 逆编排（dk 布局=教科书 IDEA 逆表）。
+    let dk = idea_ks_dk(&ek);
+    assert_eq!(&dk[0..6], &[0x64ce, 0xbeff, 0x3e7e, 0x953e, 0x41a1, 0x81e1]);
+    assert_eq!(&dk[48..], &[0xff01, 0xfcfe, 0xfafc, 0x816d]);
+
+    // FUN_6f3155d0 SHA1LE 变体锚（LE W+SAR 移位——值≠标准 SHA-1 即变体锁）。
+    let block: [u8; 64] = core::array::from_fn(|i| i as u8);
+    let h = sha1le_compress(&SHA1LE_IV, &block);
+    assert_eq!(
+        h,
+        [
+            0xbdb7_2594,
+            0x9915_60f1,
+            0x8e7c_53af,
+            0x2c26_9fee,
+            0xa74f_d67c
+        ]
+    );
+
+    // FUN_6f3158e0 轮函数锚。
+    let src8: [u8; 8] = core::array::from_fn(|i| i as u8);
+    assert_eq!(
+        idea_apply(&src8, &dk),
+        [0x09, 0x15, 0x74, 0x5b, 0x56, 0x03, 0xd9, 0xcf]
+    );
+
+    // FUN_6f315320 init（ctx 0，闸门密钥）摘要态锚。
+    let codec = RecordCodec::new(&gate_prng_key(0x150b));
+    assert_eq!(
+        codec.digest20(),
+        [
+            0x34, 0x6d, 0x6e, 0x84, 0xc7, 0xd5, 0x8a, 0x65, 0xb5, 0xf2, 0x9c, 0xef, 0xc6, 0x02,
+            0x88, 0x2f, 0xd4, 0x7e, 0x5b, 0xa4
+        ]
+    );
+}
+
+#[test]
+fn gate_record_decode_value_anchors() {
+    let gate = gate_prng_key(0x150b);
+
+    // 基档三明文记录（srand(0x150b) 密钥）。
+    let mut gid = read_record("war3.mpq", "gid");
+    assert_eq!(decode_record(&mut gid, &gate).unwrap(), 27);
+    assert_eq!(&gid[..27], b"444NJRRBRXVXE9G6TFCFMW68ZK\0");
+    assert!(
+        gid[27..64].iter().all(|&b| b == 0),
+        "解码物 26 键符后零垫（块区 27..64）"
+    );
+
+    let mut exp = read_record("War3x.mpq", "exp");
+    assert_eq!(decode_record(&mut exp, &gate).unwrap(), 27);
+    assert_eq!(&exp[..27], b"X9K79PWXRK7YDPGTP84K24VGCD\0");
+
+    let mut clh = read_record("war3.mpq", "clh");
+    assert_eq!(decode_record(&mut clh, &gate).unwrap(), 6);
+    assert_eq!(&clh[..6], b"YuJun\0");
+
+    // ccd 密钥=同档首条记录解码物（war3 族=gid、War3x 族=exp；尾校验 oracle 钉定）。
+    let mut ccd = read_record("war3.mpq", "ccd");
+    assert_eq!(decode_record(&mut ccd, &gid).unwrap(), 7);
+    assert_eq!(&ccd[..7], b"sgubon\0");
+    let mut ccdx = read_record("War3x.mpq", "ccd");
+    assert_eq!(decode_record(&mut ccdx, &exp).unwrap(), 7);
+    assert_eq!(&ccdx[..7], b"sgubon\0");
+
+    // War3Patch 层：内容对合（gid/exp/clh=基档、ccd=War3x TFT 族）+ 同族密钥解码。
+    let pgid = read_record("War3Patch.mpq", "gid");
+    let pexp = read_record("War3Patch.mpq", "exp");
+    let pclh = read_record("War3Patch.mpq", "clh");
+    let pccd = read_record("War3Patch.mpq", "ccd");
+    let base_gid = read_record("war3.mpq", "gid");
+    let base_exp = read_record("War3x.mpq", "exp");
+    let base_clh = read_record("war3.mpq", "clh");
+    let base_ccdx = read_record("War3x.mpq", "ccd");
+    assert_eq!(pgid, base_gid, "patch gid 内容=基档");
+    assert_eq!(pexp, base_exp, "patch exp 内容=基档");
+    assert_eq!(pclh, base_clh, "patch clh 内容=基档");
+    assert_eq!(pccd, base_ccdx, "patch ccd 内容=War3x（TFT 族）");
+
+    let mut p = pgid;
+    assert_eq!(decode_record(&mut p, &gate).unwrap(), 27);
+    assert_eq!(&p[..27], b"444NJRRBRXVXE9G6TFCFMW68ZK\0");
+    let mut p = pexp;
+    assert_eq!(decode_record(&mut p, &gate).unwrap(), 27);
+    assert_eq!(&p[..27], b"X9K79PWXRK7YDPGTP84K24VGCD\0");
+    let mut p = pclh;
+    assert_eq!(decode_record(&mut p, &gate).unwrap(), 6);
+    assert_eq!(&p[..6], b"YuJun\0");
+    let mut p = pccd;
+    assert_eq!(decode_record(&mut p, &exp).unwrap(), 7);
+    assert_eq!(&p[..7], b"sgubon\0");
+}
+
+#[test]
+fn gate_record_decode_negative_paths() {
+    let gate = gate_prng_key(0x150b);
+    // 尺寸门：72-1=71 非 8+0x40k 形。
+    let mut bad_len = read_record("war3.mpq", "gid");
+    bad_len.pop();
+    assert_eq!(
+        decode_record(&mut bad_len, &gate),
+        Err(RecordDecodeError::Size { len: 71 })
+    );
+    // 尾校验 oracle 咬合：篡改密文首字节 → 摘要差减链破坏 → TailDigest。
+    let mut tampered = read_record("war3.mpq", "gid");
+    tampered[0] ^= 0xff;
+    assert!(matches!(
+        decode_record(&mut tampered, &gate),
+        Err(RecordDecodeError::TailDigest { .. })
+    ));
+    // 错密钥（gid 内容当 war3 族 clh 的密钥）→ 同失败面。
+    let mut wrong_key = read_record("war3.mpq", "clh");
+    let gid_key = {
+        let mut g = read_record("war3.mpq", "gid");
+        decode_record(&mut g, &gate).unwrap();
+        g
+    };
+    assert!(matches!(
+        decode_record(&mut wrong_key, &gid_key),
+        Err(RecordDecodeError::TailDigest { .. })
+    ));
+}
