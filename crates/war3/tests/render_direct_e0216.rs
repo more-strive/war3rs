@@ -721,6 +721,84 @@ fn direct_bind_cache_epoch_contract() {
     assert_eq!(f6, offscreen, "disable 后逐帧路径==离屏");
 }
 
+/// 刀E：surface 格式管线缓存回环——Rgba8→Bgra8→Rgba8：
+/// 1) 回环后帧==全新 Rgba8 渲染器帧（缓存实例与新建实例行为等价）；
+/// 2) 中途 Bgra8 帧（ensure_format 切换）==全新 Bgra8 渲染器帧；
+/// 3) 格式切换时跨帧 bind 缓存失效正确（旧 BGL 条目不残留——切换后
+///    帧==参照，bind 缓存重填）。
+#[test]
+fn direct_format_roundtrip_pipeline_cache() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let render_direct = |renderer: &mut GpuUiRenderer,
+                         format: wgpu::TextureFormat,
+                         list: &DrawList,
+                         textures: &[wgpu::Texture]|
+     -> Vec<u8> {
+        let target = make_target(&device, format, 64, 64);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("fmt-rt-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                list,
+                textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("format roundtrip render");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    // 参照：两格式各用全新渲染器（无切换、无缓存）。
+    let mut fresh_rgba = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let ref_rgba = render_direct(
+        &mut fresh_rgba,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &list,
+        &textures,
+    );
+    let mut fresh_bgra = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Bgra8Unorm);
+    let ref_bgra = render_direct(
+        &mut fresh_bgra,
+        wgpu::TextureFormat::Bgra8Unorm,
+        &list,
+        &textures,
+    );
+    assert_ne!(ref_rgba, ref_bgra, "前置：两格式字节序确实不同");
+    // 回环渲染器：Rgba8 起步（开 bind 缓存）→Bgra8→Rgba8。
+    let mut rt = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    rt.set_texture_epoch(1);
+    let start = render_direct(&mut rt, wgpu::TextureFormat::Rgba8Unorm, &list, &textures);
+    assert_eq!(start, ref_rgba, "起点帧==参照");
+    rt.ensure_format(&device, &queue, wgpu::TextureFormat::Bgra8Unorm);
+    assert_eq!(rt.format(), wgpu::TextureFormat::Bgra8Unorm);
+    let mid = render_direct(&mut rt, wgpu::TextureFormat::Bgra8Unorm, &list, &textures);
+    assert_eq!(
+        mid, ref_bgra,
+        "切换帧==全新 Bgra8 渲染器帧（bind 缓存已失效重填，旧 BGL 条目不残留）"
+    );
+    rt.ensure_format(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    assert_eq!(rt.format(), wgpu::TextureFormat::Rgba8Unorm);
+    let back = render_direct(&mut rt, wgpu::TextureFormat::Rgba8Unorm, &list, &textures);
+    assert_eq!(
+        back, ref_rgba,
+        "回环帧==全新 Rgba8 渲染器帧（缓存管线实例==新建实例行为等价）"
+    );
+    // 同格式重复 ensure_format＝零动作（幂等）。
+    rt.ensure_format(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let again = render_direct(&mut rt, wgpu::TextureFormat::Rgba8Unorm, &list, &textures);
+    assert_eq!(again, ref_rgba, "同格式 ensure_format 幂等");
+}
+
 // ── WARP 直绘层 ──
 
 /// 双路径逐位恒等（程序 DrawList：直绘==离屏 render_list_to_rgba8）。

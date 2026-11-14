@@ -39,8 +39,9 @@
 //! 引用的纹理建 bind group，未引用表项零对象创建）；**跨帧 bind group 缓存
 //! 可选启用**（[`GpuUiRenderer::set_texture_epoch`] 的 epoch 显式契约——
 //! wgpu Texture 无对象身份（30 实测仅 `Debug+Clone`），跨帧键由调用方以
-//! epoch 值担保，换值即全清；未启用=逐帧惰性建组）；目标格式变化时管线按
-//! 新格式重建（buffers 保留，缓存失效）。
+//! epoch 值担保，换值即全清；未启用=逐帧惰性建组）；目标格式变化时管线
+//! **按格式缓存复用/新建**（A→B→A 回环零重建；buffers 保留，bind 缓存
+//! 失效）。
 //!
 //! **限制/未决（不冒充）**：
 //! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
@@ -80,6 +81,9 @@ fn fill_u16_le(values: &[u16], out: &mut Vec<u8>) {
 /// 增长策略=不足时按需 1.5×向上）。
 const INITIAL_QUADS: usize = 256;
 
+/// 按格式管线缓存上限（刀E；surface 格式集小，FIFO 弃最旧足够）。
+const MAX_FORMAT_CACHE: usize = 4;
+
 /// 缓存条目（刀D）：flags 参与 key——同下标同纹理对象在不同 flags（采样
 /// 器分流）下分别成组；`bind` 持有纹理视图的设备端引用（调用方销毁纹理
 /// 表项时须换 epoch 失效以释放）。
@@ -93,10 +97,14 @@ struct CachedBind {
 ///
 /// 生命周期：一个实例服务一个呈现循环（跨帧复用 buffer）；目标格式变化
 /// （surface 重配）经 [`GpuUiRenderer::ensure_format`] 原地换管线（buffers
-/// 与格式无关、保留）。
+/// 与格式无关、保留；旧管线按格式缓存，回环复用见刀E 注记）。
 pub struct GpuUiRenderer {
     format: wgpu::TextureFormat,
     frame: FramePipeline,
+    /// 按格式缓存的备用管线（刀E：A→B→A 回环复用，surface 重配抖动面
+    /// 零重建——shader/BGL/管线布局/双采样器全链免重编；FIFO 上限
+    /// [`MAX_FORMAT_CACHE`] 弃最旧）。
+    frame_cache: Vec<(wgpu::TextureFormat, FramePipeline)>,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
     /// 当前容量（字节；`write_buffer` 只写 [0, len)，残段不参与绘制）。
@@ -145,6 +153,7 @@ impl GpuUiRenderer {
         Self {
             format,
             frame,
+            frame_cache: Vec::new(),
             vertex_buffer,
             index_buffer,
             vertex_capacity,
@@ -166,20 +175,39 @@ impl GpuUiRenderer {
         self.format
     }
 
-    /// 目标格式变化时重建管线（surface 重配后调用；相同格式零动作）。
-    /// buffers 与格式无关、保留；**跨帧 bind group 缓存一并失效**（刀D：
-    /// 缓存条目绑定旧管线的 bind group layout，换管线后不可复用）。
+    /// 目标格式变化时换管线（surface 重配后调用；相同格式零动作）。
+    /// buffers 与格式无关、保留；**旧管线入按格式缓存**（刀E：A→B→A 回环
+    /// 复用——shader 模块/BGL/管线布局/双采样器全链免重编，FIFO 上限
+    /// [`MAX_FORMAT_CACHE`]）；**跨帧 bind group 缓存一并失效**（刀D：缓存
+    /// 条目绑定旧管线的 bind group layout，换管线后不可复用——含从缓存
+    /// 换回的旧管线实例，一律全清不冒险）。像素契约：同格式 FramePipeline
+    /// 为确定性同参配置（同 shader 源/同 BGL 条目/同采样器描述符），缓存
+    /// 实例与新建实例绘制行为等价（测试承载：回环后帧==全新渲染器帧）。
     pub fn ensure_format(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         format: wgpu::TextureFormat,
     ) {
-        if self.format != format {
-            self.frame = FramePipeline::new(device, queue, format);
-            self.format = format;
-            self.bind_cache.clear();
+        if self.format == format {
+            return;
         }
+        let cached = self
+            .frame_cache
+            .iter()
+            .position(|(f, _)| *f == format)
+            .map(|i| self.frame_cache.swap_remove(i).1);
+        let new_frame = match cached {
+            Some(frame) => frame,
+            None => FramePipeline::new(device, queue, format),
+        };
+        let old = std::mem::replace(&mut self.frame, new_frame);
+        self.frame_cache.push((self.format, old));
+        if self.frame_cache.len() > MAX_FORMAT_CACHE {
+            self.frame_cache.remove(0);
+        }
+        self.format = format;
+        self.bind_cache.clear();
     }
 
     /// 启用/推进跨帧 bind group 缓存的纹理 epoch（资源生命周期刀D）。
