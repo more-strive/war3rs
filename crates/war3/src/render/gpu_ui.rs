@@ -35,9 +35,10 @@
 //! 时重建增长，帧间复用不重分配）；CPU 装配载荷与 LE 字节 staging 亦持久
 //! 复用（[`assemble_quad_geometry_into`] 单点同源，稳态帧循环零堆分配）；
 //! **空 DrawList 短路**（几何与 bind group 零创建，pass 结构保持——清屏/
-//! Load 语义不变）；bind group 每帧按纹理表重建（纹理集跨帧稳定时可缓存
-//! ——wgpu Texture 无廉价稳定 id，缓存键设计未证面，登记沿留）；目标格式
-//! 变化时管线按新格式重建（buffers 保留）。
+//! Load 语义不变）；**runs 引用面惰性建组**（只为 [`texture_runs_into`] 段
+//! 引用的纹理建 bind group，未引用表项零对象创建）；bind group 每帧按引用
+//! 面重建（纹理集跨帧稳定时可缓存——wgpu Texture 无廉价稳定 id，缓存键
+//! 设计未证面，登记沿留）；目标格式变化时管线按新格式重建（buffers 保留）。
 //!
 //! **限制/未决（不冒充）**：
 //! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
@@ -50,7 +51,8 @@
 //!    批组织（HGEOSET/HMATERIAL）静态面已证但重建侧未消费，归后续刀。
 
 use crate::render::frameui::{
-    assemble_quad_geometry_into, DrawList, FramePipeline, FrameRenderError,
+    assemble_quad_geometry_into, run_texture_indices_into, texture_runs_into, DrawList,
+    FramePipeline, FrameRenderError, TextureRun,
 };
 
 /// 顶点字节（f32×8/顶点；容量复用承载面，刀B——`out` 清空后复用容量）。
@@ -95,6 +97,13 @@ pub struct GpuUiRenderer {
     scratch_indices: Vec<u16>,
     scratch_vbytes: Vec<u8>,
     scratch_ibytes: Vec<u8>,
+    /// 绘制段/引用面 scratch（刀C：runs 预计算+引用下标去重+稀疏绑定表，
+    /// 帧间容量复用）。
+    scratch_runs: Vec<TextureRun>,
+    scratch_bind_indices: Vec<u32>,
+    /// 稀疏绑定表（`textures.len()` 槽位；`Some`=本帧引用并建组，`None`=
+    /// 未引用零创建——[`FramePipeline::draw_runs_into_pass`] 按槽取用）。
+    scratch_binds: Vec<Option<wgpu::BindGroup>>,
 }
 
 impl GpuUiRenderer {
@@ -127,6 +136,9 @@ impl GpuUiRenderer {
             scratch_indices: Vec::new(),
             scratch_vbytes: Vec::new(),
             scratch_ibytes: Vec::new(),
+            scratch_runs: Vec::new(),
+            scratch_bind_indices: Vec::new(),
+            scratch_binds: Vec::new(),
         }
     }
 
@@ -228,11 +240,28 @@ impl GpuUiRenderer {
             queue.write_buffer(&self.index_buffer, 0, &self.scratch_ibytes);
             self.scratch_indices.len() as u32
         };
-        let bind_groups = if list.quads.is_empty() {
-            Vec::new()
+        if !list.quads.is_empty() {
+            // 惰性建组（资源生命周期刀C）：runs 预计算一次（此前在
+            // draw_runs_into_pass 内重复扫描）+只为 run 引用的纹理建 bind
+            // group（未引用表项零对象创建）→稀疏绑定表。像素契约：未引用
+            // 纹理的 bind group 属「创建未绑定」对象，不建不改变输出帧
+            // （测试承载：部分引用 DrawList 直绘==离屏稠密建组逐位全等）。
+            texture_runs_into(list, max_quads_per_batch, &mut self.scratch_runs);
+            run_texture_indices_into(&self.scratch_runs, &mut self.scratch_bind_indices);
+            let binds = self.frame.bind_groups_for_indices(
+                device,
+                list,
+                textures,
+                &self.scratch_bind_indices,
+            )?;
+            self.scratch_binds.clear();
+            self.scratch_binds.resize(textures.len(), None);
+            for (&idx, bg) in self.scratch_bind_indices.iter().zip(binds) {
+                self.scratch_binds[idx as usize] = Some(bg);
+            }
         } else {
-            self.frame.bind_groups_for(device, list, textures)?
-        };
+            self.scratch_binds.clear();
+        }
         let ops = match clear {
             Some(c) => wgpu::Operations {
                 load: wgpu::LoadOp::Clear(c),
@@ -259,12 +288,11 @@ impl GpuUiRenderer {
             });
             self.frame.draw_runs_into_pass(
                 &mut pass,
-                list,
-                &bind_groups,
+                &self.scratch_runs,
+                &self.scratch_binds,
                 &self.vertex_buffer,
                 &self.index_buffer,
                 index_count,
-                max_quads_per_batch,
             )?;
         }
         Ok(())

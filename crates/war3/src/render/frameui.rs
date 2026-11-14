@@ -1283,24 +1283,70 @@ pub const MAX_QUADS_PER_BATCH: usize = 16384;
 /// 扫描 DrawList 产出连续同纹理绘制段（`max_quads_per_batch` 上限切段，
 /// 防御取 `max(1)`）。纯函数。
 pub fn texture_runs(list: &DrawList, max_quads_per_batch: usize) -> Vec<TextureRun> {
+    let mut runs = Vec::new();
+    texture_runs_into(list, max_quads_per_batch, &mut runs);
+    runs
+}
+
+/// [`texture_runs`] 的复用承载面（资源生命周期刀C：直绘路径持久 scratch
+/// 消费，clear+容量复用；扫描算术与返回值版单点同源）。
+pub fn texture_runs_into(list: &DrawList, max_quads_per_batch: usize, out: &mut Vec<TextureRun>) {
     let max = (max_quads_per_batch.max(1)) as u32;
-    let mut runs: Vec<TextureRun> = Vec::new();
+    out.clear();
+    out.reserve(list.quads.len().min(16));
     for (i, quad) in list.quads.iter().enumerate() {
         let i = i as u32;
-        match runs.last_mut() {
+        match out.last_mut() {
             Some(run)
                 if run.texture == quad.texture && run.count < max && run.start + run.count == i =>
             {
                 run.count += 1;
             }
-            _ => runs.push(TextureRun {
+            _ => out.push(TextureRun {
                 texture: quad.texture,
                 start: i,
                 count: 1,
             }),
         }
     }
-    runs
+}
+
+/// runs 实际引用的纹理下标去重序（首见序；资源生命周期刀C 的惰性建组面
+/// ——纹理表含未被本帧引用的项〔atlas 页集等〕时只为引用项建 bind
+/// group）。纯函数。
+pub fn run_texture_indices(runs: &[TextureRun]) -> Vec<u32> {
+    let mut indices = Vec::new();
+    run_texture_indices_into(runs, &mut indices);
+    indices
+}
+
+/// [`run_texture_indices`] 的复用承载面（刀C：直绘路径持久 scratch 消费，
+/// clear+容量复用；去重序与返回值版单点同源）。
+pub fn run_texture_indices_into(runs: &[TextureRun], out: &mut Vec<u32>) {
+    out.clear();
+    for run in runs {
+        if !out.contains(&run.texture) {
+            out.push(run.texture);
+        }
+    }
+}
+
+/// quad 纹理下标越界预检（绘制前统一暴露，与逐 quad 路径同错误面：取
+/// painter 序首个越界 quad 的下标）。刀C：稠密/惰性两建组入口单源。
+pub(crate) fn check_texture_bounds(
+    list: &DrawList,
+    textures: &[wgpu::Texture],
+) -> Result<(), FrameRenderError> {
+    if let Some(quad) = list
+        .quads
+        .iter()
+        .find(|q| q.texture as usize >= textures.len())
+    {
+        return Err(FrameRenderError::TextureMissing {
+            index: quad.texture,
+        });
+    }
+    Ok(())
 }
 
 /// DrawList 光栅化失败原因。
@@ -1432,17 +1478,48 @@ impl FramePipeline {
         }
     }
 
-    /// 每纹理 bind group（寻址按纹理生产端 flags 分流：平铺位→REPEAT——
-    /// E-0223⑤；flags 表缺席（外部手构列表）＝缺省 0x11=CLAMP_TO_EDGE）。
-    /// [`FramePipeline::render_list_to_rgba8`] 与直接绘制路径
-    /// （[`crate::render::gpu_ui`]）的共用面；纹理下标越界返回
-    /// [`FrameRenderError::TextureMissing`]。
+    /// 单纹理 bind group（寻址按纹理生产端 flags 分流：平铺位→REPEAT——
+    /// E-0223⑤；flags 表缺席〔外部手构列表〕＝缺省 0x11=CLAMP_TO_EDGE）。
+    /// 全部建组面的单源构造体（刀C：稠密/惰性两入口共用）。
+    fn bind_group_for_texture(
+        &self,
+        device: &wgpu::Device,
+        tex: &wgpu::Texture,
+        flags: u8,
+    ) -> wgpu::BindGroup {
+        let sampler = if flags & UI_TEXTURE_FLAGS_TILE_BITS != 0 {
+            &self.sampler_repeat
+        } else {
+            &self.sampler
+        };
+        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("war3-s2-frameui-bg"),
+            layout: &self.bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(sampler),
+                },
+            ],
+        })
+    }
+
+    /// 每纹理 bind group（全表稠密面）。[`FramePipeline::render_list_to_rgba8`]
+    /// 的共用面；纹理下标越界返回 [`FrameRenderError::TextureMissing`]。
+    /// 在窗直绘路径走 [`FramePipeline::bind_groups_for_indices`]（runs 引用
+    /// 面惰性建组，刀C）。
     pub fn bind_groups_for(
         &self,
         device: &wgpu::Device,
         list: &DrawList,
         textures: &[wgpu::Texture],
     ) -> Result<Vec<wgpu::BindGroup>, FrameRenderError> {
+        check_texture_bounds(list, textures)?;
         let mut bind_groups = Vec::with_capacity(textures.len());
         for (i, tex) in textures.iter().enumerate() {
             let flags = list
@@ -1450,57 +1527,55 @@ impl FramePipeline {
                 .get(i)
                 .copied()
                 .unwrap_or(UI_TEXTURE_FLAGS_BASE);
-            let sampler = if flags & UI_TEXTURE_FLAGS_TILE_BITS != 0 {
-                &self.sampler_repeat
-            } else {
-                &self.sampler
-            };
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            bind_groups.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("war3-s2-frameui-bg"),
-                layout: &self.bind_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(sampler),
-                    },
-                ],
-            }));
-        }
-        // 下标越界预检（绘制前统一暴露，与逐 quad 路径同错误面）。
-        if let Some(quad) = list
-            .quads
-            .iter()
-            .find(|q| q.texture as usize >= textures.len())
-        {
-            return Err(FrameRenderError::TextureMissing {
-                index: quad.texture,
-            });
+            bind_groups.push(self.bind_group_for_texture(device, tex, flags));
         }
         Ok(bind_groups)
     }
 
-    /// 在**已开的 render pass** 上按纹理段直绘 DrawList（直接绘制路径核心，
+    /// 指定下标集的 bind group（runs 引用面惰性建组，资源生命周期刀C）：
+    /// `indices` 与返回序一一对应——直绘路径只为
+    /// [`run_texture_indices`] 实际引用的纹理建组，未引用表项（atlas 页集
+    /// 等）零对象创建。像素契约：未引用纹理的 bind group 属「创建未绑定」
+    /// 对象，不创建不改变输出帧（测试承载）。采样器分流/flags 语义与
+    /// [`FramePipeline::bind_groups_for`] 单源（[`FramePipeline::
+    /// bind_group_for_texture`]）。
+    pub fn bind_groups_for_indices(
+        &self,
+        device: &wgpu::Device,
+        list: &DrawList,
+        textures: &[wgpu::Texture],
+        indices: &[u32],
+    ) -> Result<Vec<wgpu::BindGroup>, FrameRenderError> {
+        let mut bind_groups = Vec::with_capacity(indices.len());
+        for &i in indices {
+            let tex = textures
+                .get(i as usize)
+                .ok_or(FrameRenderError::TextureMissing { index: i })?;
+            let flags = list
+                .texture_flags
+                .get(i as usize)
+                .copied()
+                .unwrap_or(UI_TEXTURE_FLAGS_BASE);
+            bind_groups.push(self.bind_group_for_texture(device, tex, flags));
+        }
+        Ok(bind_groups)
+    }
+
+    /// 在**已开的 render pass** 上按预计算纹理段直绘（直接绘制路径核心，
     /// [`crate::render::gpu_ui`] 消费）：绑定管线+调用方持有的顶点/索引
-    /// buffer，按 [`texture_runs`] 段（painter 序保持）逐段换绑+`draw_indexed`。
-    /// `index_count`＝已写入索引数（空列表=0，仅绑定不绘制）；纹理下标越界
-    /// 返回 [`FrameRenderError::TextureMissing`]。
-    // wgpu pass 绘制面参数即 API 形（管线/双 buffer/绑定组/列表/分段上限），
-    // 循 netcmd.rs 先例整函数 allow。
-    #[allow(clippy::too_many_arguments)]
+    /// buffer，逐段换绑+`draw_indexed`。`bind_groups`＝按下标稀疏表
+    /// （`textures.len()` 槽位，`None`=未建组——本帧未引用；run 引用到
+    /// `None` 槽＝纹理下标越界，返回 [`FrameRenderError::TextureMissing`]）；
+    /// `runs` 由调用方经 [`texture_runs_into`] 预计算（painter 序保持）；
+    /// `index_count`＝已写入索引数（0=仅绑定不绘制）。
     pub fn draw_runs_into_pass(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
-        list: &DrawList,
-        bind_groups: &[wgpu::BindGroup],
+        runs: &[TextureRun],
+        bind_groups: &[Option<wgpu::BindGroup>],
         vertex_buffer: &wgpu::Buffer,
         index_buffer: &wgpu::Buffer,
         index_count: u32,
-        max_quads_per_batch: usize,
     ) -> Result<(), FrameRenderError> {
         pass.set_pipeline(&self.pipeline);
         pass.set_vertex_buffer(0, vertex_buffer.slice(..));
@@ -1508,10 +1583,13 @@ impl FramePipeline {
         if index_count == 0 {
             return Ok(());
         }
-        for run in texture_runs(list, max_quads_per_batch) {
+        for run in runs {
             let bg = bind_groups
                 .get(run.texture as usize)
-                .ok_or(FrameRenderError::TextureMissing { index: run.texture })?;
+                .and_then(|slot| slot.as_ref())
+                .ok_or(FrameRenderError::TextureMissing {
+                    index: run.texture,
+                })?;
             pass.set_bind_group(0, bg, &[]);
             let first = run.start * 6;
             let end = first + run.count * 6;

@@ -468,6 +468,137 @@ fn assemble_into_reuse_matches_fresh() {
     assert!(v.is_empty() && i.is_empty(), "空列表复用=空输出");
 }
 
+/// 刀C 模型面：texture_runs_into==texture_runs（复用承载同源）+
+/// run_texture_indices 首见序去重（引用面子集——未引用表项不进下标集）。
+#[test]
+fn run_indices_dedup_first_seen() {
+    let (list, _) = program_draw_list();
+    let mut runs = Vec::new();
+    war3::render::texture_runs_into(&list, MAX_QUADS_PER_BATCH, &mut runs);
+    assert_eq!(runs, texture_runs(&list, MAX_QUADS_PER_BATCH), "复用版与返回值版同源");
+    // 纹理序 [0,0,1,0,2,2,2,1] → 首见序 [0,1,2]。
+    assert_eq!(war3::render::run_texture_indices(&runs), vec![0, 1, 2]);
+    // 复用版清空语义+子集引用（表 5 项，quads 只引 1/3）。
+    let q = |t: u32| DrawQuad {
+        dst: [0.0; 4],
+        uv: [0.0; 4],
+        texture: t,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let subset = DrawList {
+        quads: vec![q(1), q(1), q(3), q(1)],
+        textures: vec!["a".into(); 5],
+        texture_flags: vec![0x11; 5],
+    };
+    war3::render::texture_runs_into(&subset, MAX_QUADS_PER_BATCH, &mut runs);
+    let mut idx = Vec::new();
+    war3::render::run_texture_indices_into(&runs, &mut idx);
+    assert_eq!(idx, vec![1, 3], "未引用表项（0/2/4）不进引用面");
+    assert_eq!(
+        idx,
+        war3::render::run_texture_indices(&runs),
+        "复用版与返回值版同源"
+    );
+    // 空 runs。
+    assert!(war3::render::run_texture_indices(&[]).is_empty());
+}
+
+/// 刀C GPU 面：部分引用 DrawList（表 3 纹理，quads 只引 0/2——未引用项
+/// 不建 bind group）直绘==离屏稠密建组逐位全等。
+#[test]
+fn direct_partial_texture_reference_equals_offscreen() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (full, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    // 只保留引 t0/t2 的 quads（t1 未引用——表在场不建组）。
+    let partial = DrawList {
+        quads: full
+            .quads
+            .iter()
+            .filter(|q| q.texture != 1)
+            .cloned()
+            .collect(),
+        textures: full.textures.clone(),
+        texture_flags: full.texture_flags.clone(),
+    };
+    assert!(
+        partial.quads.iter().all(|q| q.texture != 1),
+        "前置：t1 确实未引用"
+    );
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &partial, &textures, 64, 64)
+        .expect("offscreen");
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("partial-ref-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &partial,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("partial direct");
+    queue.submit(Some(encoder.finish()));
+    let direct = read_target(&device, &queue, &target);
+    assert_eq!(direct, offscreen, "部分引用惰性建组==稠密建组，逐位全等");
+}
+
+/// 刀C 错误面：quad 纹理下标越界——直绘（惰性建组路径）与离屏（稠密）
+/// 同错误同值（首个越界 quad 的 painter 序下标）。
+#[test]
+fn direct_oob_texture_index_errors() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (full, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let mut bad = full.clone();
+    bad.quads[2].texture = 99; // painter 序首个越界（其前 quads 合法）。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("oob-enc"),
+    });
+    let err = renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &bad,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect_err("直绘越界须报错");
+    assert!(
+        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        "直绘错误面：{err:?}"
+    );
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let err = pipeline
+        .render_list_to_rgba8(&device, &queue, &bad, &textures, 64, 64)
+        .expect_err("离屏越界须报错");
+    assert!(
+        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        "离屏错误面：{err:?}"
+    );
+}
+
 // ── WARP 直绘层 ──
 
 /// 双路径逐位恒等（程序 DrawList：直绘==离屏 render_list_to_rgba8）。
