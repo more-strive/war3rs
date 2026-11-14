@@ -815,6 +815,112 @@ pub fn parse_w3u(bytes: &[u8], extended: bool) -> Result<W3uFile, W3uParseError>
         custom,
     })
 }
+// ─────────────────────────
+// w3u 族对象文件 → 会话只读模型（辅对门裁决面；e0229 增补四/五/六 消费）
+// ─────────────────────────
+//
+// **映射契约**（原始文件字段 → 运行时结构；全部=e0229 增补四 H-1/增补五 I-1
+// 字段级转录，零语义新增）：
+// - 文件键 = 扩展名（描述符表七槽单一源 [`DESCRIPTOR_RECORDS`]；扩展名↔工厂
+//   case 序映射未证〔[`OPEN_ITEMS`]〕——运行时模型按扩展名键，不按类名键，
+//   不猜语义归属）；
+// - `u32@0` version → [`W3uFile::version`]；
+// - 双段（原版表计数+记录、修改表计数+记录）→ [`W3uFile::original`]/
+//   [`W3uFile::custom`]（双数组=e0229 H-1 双数组形；修改表可空=语料事实，
+//   DotA w3a 1364+0）；
+// - 记录 `{u32 objId, u32 level·variation, u32 modCount, 条目…}` →
+//   [`W3uRecord`]（24B 内存头六字段的文件侧形态）；
+// - 修改条目 `{u32 modId, u32 type 0..3, [辅对 2×u32], 值联合体, [u32 尾标]}`
+//   → [`W3uMod`]。
+//
+// **辅对门承载**（vt+0x14 门语义未证）：语料钉值表 [`CORPUS_AUX_GATE`]
+// （门按对象库类型——同版本门不一致=e0229 消费注记二语料发现）+ 双假设
+// 裁决 [`parse_object_file_auto`]（恰一命中精确 EOF 者为实证形；零修改条目
+// 形双门同构=门不可分辨；双门相异命中=歧义档拒）。
+
+/// 语料钉值辅对门表（e0229 消费注记一/二：Human01 w3u v1 关 / DotA v2
+/// w3b 关、w3d 开、w3a 开——**同版本门不一致=门按对象库类型**〔vt+0x14
+/// 各库虚实现不同，增补六沿留〕，非版本门）。`.w3t/.w3h/.w3q` 语料零样本
+/// =门未知，不入表（不猜）。
+pub const CORPUS_AUX_GATE: [(&str, bool); 4] = [
+    (".w3u", false),
+    (".w3b", false),
+    (".w3d", true),
+    (".w3a", true),
+];
+
+/// 按扩展名查语料钉值门（`None`=语料零样本/未知扩展名）。
+pub fn corpus_aux_gate(ext: &str) -> Option<bool> {
+    CORPUS_AUX_GATE.iter().find(|(e, _)| *e == ext).map(|(_, g)| *g)
+}
+
+/// 双假设裁决产物。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectFileParse {
+    /// 裁决命中的门值（`extended=true`=条目含辅对 2×u32）。
+    pub extended: bool,
+    /// 双门同构命中（零修改条目形：辅对无承载位，门值不携带文件信息）。
+    pub gate_indifferent: bool,
+    pub file: W3uFile,
+}
+
+/// w3u 族对象文件双假设解析（裁决原则=既有语料对拍方法论的运行时化：
+/// 门关/门开两假设各自全档解析，恰一命中精确 EOF 者为实证形）。
+///
+/// 四态：单门命中 → 实证形；双门命中且结构相等（零修改条目）→ 门不可分辨
+/// （`gate_indifferent=true`，`extended` 值不承载语义）；双门命中且结构相异
+/// → 歧义档拒；双门皆拒 → 保留推进更远者的错误面。
+pub fn parse_object_file_auto(bytes: &[u8]) -> Result<ObjectFileParse, W3uParseError> {
+    let closed = parse_w3u(bytes, false);
+    let opened = parse_w3u(bytes, true);
+    match (closed, opened) {
+        (Ok(file), Err(_)) => Ok(ObjectFileParse {
+            extended: false,
+            gate_indifferent: false,
+            file,
+        }),
+        (Err(_), Ok(file)) => Ok(ObjectFileParse {
+            extended: true,
+            gate_indifferent: false,
+            file,
+        }),
+        (Ok(a), Ok(b)) => {
+            if a == b {
+                // 零修改条目形：两假设消费逐字节同步、结构相等——门不可分辨。
+                Ok(ObjectFileParse {
+                    extended: false,
+                    gate_indifferent: true,
+                    file: a,
+                })
+            } else {
+                Err(W3uParseError {
+                    consumed: bytes.len(),
+                    reason: format!(
+                        "双门假设均命中精确 EOF 且结构相异（歧义档，{}B）",
+                        bytes.len()
+                    ),
+                })
+            }
+        }
+        (Err(e0), Err(e1)) => {
+            // 保留推进更远（consumed 更大）假设的错误面；同深保留门关侧。
+            let (c0, c1) = (e0.consumed, e1.consumed);
+            let keep = if c1 > c0 { e1 } else { e0 };
+            Err(W3uParseError {
+                consumed: keep.consumed,
+                reason: format!(
+                    "双门假设皆拒（门关停 {}/{}，门开停 {}/{}；保留面：{}）",
+                    c0,
+                    bytes.len(),
+                    c1,
+                    bytes.len(),
+                    keep.reason
+                ),
+            })
+        }
+    }
+}
+
 /// 消费环回调（FUN_6f6e8520：**parse/apply 双相位分发**，体仅 6 行）。
 pub const FN_CUSTOM_WALK_CALLBACK: u32 = 0x6f6e_8520;
 /// 回调 EDX≠0 支：apply 相（FUN_6f6e2c20；**未逐体**——未决10）。

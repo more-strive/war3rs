@@ -21,6 +21,11 @@
 //!   [`crate::script_runtime::ScriptRuntime`] 字节级入口（`from_map_script_bytes`，
 //!   E-0211 消费注记预留接点）；最小面=扫描+native 三态+GetHandleId 唯一
 //!   体级调用；完整 VM（编译器内环/执行器带/触发器=未决②④⑤）仍 Unsupported）。
+//! - E-0229 增补四/五/六（对象数据刀：w3u 族对象文件→会话只读数据模型——
+//!   [`MapObjectData`] 七槽〔描述符表扩展名单一源〕+辅对门双假设裁决
+//!   〔`objdata::parse_object_file_auto`，门按对象库类型=消费注记二语料
+//!   发现〕+语料钉值门表〔`objdata::CORPUS_AUX_GATE`：w3u/w3b 关、w3d/w3a
+//!   开〕；apply/合入相 Unsupported 在册）。
 //!
 //! 本模块把 [`crate::mapload`]（数据面）与 [`crate::glue::ingame`]（相位机）接成一条
 //! headless 可执行的会话链：定位 → 开档 → 校验读取基础文件 → 双校验 → 建会话
@@ -45,6 +50,7 @@ use crate::mapload::loadchain_flow::{self, Branch, ContainerKind};
 use crate::mapload::{
     self, MapArchive, MapChecksums, MapFmtError, W3iInfo, W3iPlayer, W3I_SEGMENTS_FULL,
 };
+use crate::objdata;
 
 /// 默认必需基础文件集（产品面门，任务口径：w3i + j + w3e）。
 ///
@@ -144,6 +150,9 @@ pub enum Transition {
     BaseFileRead { name: &'static str, len: usize },
     /// 8 扩展名双校验完成（present=在档参与数）。
     Checksums { present: usize, rotate: u32 },
+    /// 对象数据文件在档读取（七槽之一；解析结局在
+    /// [`GameSession::object_data`] 槽位；缺档不产生本记录——静默跳过=事实A12）。
+    ObjectDataRead { ext: &'static str, len: usize },
     /// 相位机推进到新相位（glue::ingame 时序模型）。
     Phase(Phase),
     /// 会话创建（玩家数=w3i 段玩家项数）。
@@ -190,6 +199,121 @@ pub struct TerrainInfo {
 pub struct ScriptInfo {
     /// war3map.j 字节长。
     pub len: usize,
+}
+
+// ===== 对象数据只读模型（E-0229 增补四/五/六 消费；2026-11-14 对象数据刀） =====
+//
+// 映射契约单一源=`crate::objdata`（w3u 族文件侧字段级转录 + 辅对门双假设
+// 裁决 [`crate::objdata::parse_object_file_auto`] + 语料钉值门表
+// [`crate::objdata::CORPUS_AUX_GATE`]）。本节只做会话层装配：按描述符表
+// 七扩展名全探查（缺档=静默跳过=事实A12；在档=裁决入槽）。
+//
+// **只读边界**：apply/合入相（FUN_6f6e2c20/FUN_6f75b530 未逐体）不实现——
+// 会话持有原始双表（原版/修改），不合并到标准库、不派生任何单位/技能行为
+// （pending 在册）。
+
+/// 对象数据槽位结局（在档三态 + 缺档）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum ObjectDataOutcome {
+    /// 缺档=静默跳过（事实A12：走查引擎对非必需对象族缺档静默跳过，非失败）。
+    Absent,
+    /// 双假设裁决命中（门按对象库类型=e0229 消费注记二；裁决面= objdata
+    /// [`parse_object_file_auto`](crate::objdata::parse_object_file_auto)）。
+    Loaded {
+        /// 裁决命中的辅对门值。
+        extended: bool,
+        /// 双门同构命中（零修改条目形，门值不承载文件信息）。
+        gate_indifferent: bool,
+        file: Box<objdata::W3uFile>,
+    },
+    /// 在档但解析失败：结构化错误保留（引擎侧损坏文件失败面未证——不弃装、
+    /// 不猜测，pending 在册）。
+    ParseFailed(objdata::W3uParseError),
+}
+
+/// 对象数据槽位（一扩展名一槽；表序=objdata::DESCRIPTOR_RECORDS）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectDataSlot {
+    /// 扩展名（含点；描述符表单一源）。
+    pub ext: &'static str,
+    /// 档案名（`"war3map"+ext`）。
+    pub name: String,
+    /// 在档字节长（`None`=缺档）。
+    pub bytes_len: Option<usize>,
+    pub outcome: ObjectDataOutcome,
+}
+
+impl ObjectDataSlot {
+    /// 缺档槽（静默跳过语义，非错误）。
+    pub fn absent(ext: &'static str) -> Self {
+        ObjectDataSlot {
+            ext,
+            name: format!("war3map{ext}"),
+            bytes_len: None,
+            outcome: ObjectDataOutcome::Absent,
+        }
+    }
+
+    /// 在档槽：字节 → 双假设裁决 → 结局（解析层纯函数，无档案依赖）。
+    pub fn present(ext: &'static str, bytes: &[u8]) -> Self {
+        let outcome = match objdata::parse_object_file_auto(bytes) {
+            Ok(p) => ObjectDataOutcome::Loaded {
+                extended: p.extended,
+                gate_indifferent: p.gate_indifferent,
+                file: Box::new(p.file),
+            },
+            Err(e) => ObjectDataOutcome::ParseFailed(e),
+        };
+        ObjectDataSlot {
+            ext,
+            name: format!("war3map{ext}"),
+            bytes_len: Some(bytes.len()),
+            outcome,
+        }
+    }
+}
+
+/// 地图对象数据存档（七槽全探查；只读模型）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapObjectData {
+    /// 七槽（表序=objdata::DESCRIPTOR_RECORDS：.w3u/.w3t/.w3a/.w3h/.w3q/.w3b/.w3d）。
+    pub slots: Vec<ObjectDataSlot>,
+}
+
+impl MapObjectData {
+    /// 从地图档案读七槽（探查名=`"war3map"+描述符表扩展名` 单一源；缺档=Absent，
+    /// 在档=双假设裁决）。
+    pub fn read_from(map: &mut MapArchive) -> Self {
+        let slots = objdata::DESCRIPTOR_RECORDS
+            .iter()
+            .map(|rec| match map.read(format!("war3map{}", rec.ext).as_bytes()) {
+                Ok(bytes) => ObjectDataSlot::present(rec.ext, &bytes),
+                Err(_) => ObjectDataSlot::absent(rec.ext),
+            })
+            .collect();
+        MapObjectData { slots }
+    }
+
+    /// 按扩展名取槽（扩展名域=描述符表七项；域外 `None`）。
+    pub fn slot(&self, ext: &str) -> Option<&ObjectDataSlot> {
+        self.slots.iter().find(|s| s.ext == ext)
+    }
+
+    /// 按扩展名取已装载文件（`None`=缺档或解析失败）。
+    pub fn loaded(&self, ext: &str) -> Option<&objdata::W3uFile> {
+        match &self.slot(ext)?.outcome {
+            ObjectDataOutcome::Loaded { file, .. } => Some(file),
+            _ => None,
+        }
+    }
+
+    /// 在档槽数（Loaded+ParseFailed；缺档不计）。
+    pub fn present_count(&self) -> usize {
+        self.slots
+            .iter()
+            .filter(|s| s.bytes_len.is_some())
+            .count()
+    }
 }
 
 /// 未决/未支持面登记项。
@@ -263,6 +387,23 @@ pub fn pending_items() -> &'static [PendingItem] {
             what: "安装根路径源支（FUN_6f76ed90 探测=E-0212 锚①/E-0229 ⑤ 同形，\
                    失败返 0）：headless 无安装根，Play 请求装载门位清位走\
                    Unsupported（引擎支证据在库、环境面不可执行）",
+        },
+        PendingItem {
+            kind: PendingKind::Unsupported,
+            what: "对象数据 apply/合入相（FUN_6f6e2c20 apply 相与 FUN_6f75b530\
+                   合入体未逐体，e0229 未决10）：会话只读装载原始双表（原版/\
+                   修改），不合并入标准库、不派生单位/技能行为",
+        },
+        PendingItem {
+            kind: PendingKind::Pending,
+            what: "对象文件辅对门逐库实现（vt+0x14 七类虚实现未逐体，e0229\
+                   增补六沿留）：门由语料钉值表（objdata::CORPUS_AUX_GATE）+\
+                   双假设 auto 裁决承载；.w3t/.w3h/.w3q 语料零样本",
+        },
+        PendingItem {
+            kind: PendingKind::Pending,
+            what: "对象文件在档但损坏的引擎失败面（未证）：headless 保留结构化\
+                   错误（ObjectDataOutcome::ParseFailed 槽位）不弃装不猜测",
         },
     ];
     ITEMS
@@ -403,6 +544,9 @@ pub struct GameSession {
     script_runtime: crate::script_runtime::ScriptRuntime,
     players: Vec<W3iPlayer>,
     player_count_declared: Option<u32>,
+    /// 对象数据七槽存档（E-0229 增补四/五 消费；只读模型——
+    /// [`GameSession::object_data`]）。
+    object_data: MapObjectData,
     lifecycle: Lifecycle,
     transitions: Vec<Transition>,
     phase_history: Vec<Phase>,
@@ -646,6 +790,22 @@ impl LoadSession {
             });
         }
 
+        // 8.5 对象数据七槽（E-0229 描述符表七扩展名全探查；缺档=静默跳过
+        //     =事实A12，在档=双假设裁决——e0229 增补四/五。装载位相=headless
+        //     产品序：引擎侧对象数据走查在世界初始化前置带〔FUN_6f76e800→
+        //     FUN_6f756c00，先于 WaitWorld〕，与本链 ReadScript 后、CreateSession
+        //     前同段。只读模型：apply/合入相 Unsupported〔pending 在册〕，
+        //     不派生任何单位行为）。
+        let object_data = MapObjectData::read_from(&mut map);
+        for slot in &object_data.slots {
+            if let Some(len) = slot.bytes_len {
+                tr.push(Transition::ObjectDataRead {
+                    ext: slot.ext,
+                    len,
+                });
+            }
+        }
+
         // 9. 建会话：数据面初始化 + 相位机时序推进（Glue→Loading→WaitWorld；
         //    construct_ui=时序模型断言〔CGameUI 于装载屏期内构造，§13 实测〕，
         //    非 UI 实体构造声明；WaitWorld 即 headless 自主推进上限，Live 只经
@@ -691,6 +851,7 @@ impl LoadSession {
             script_runtime,
             players,
             player_count_declared,
+            object_data,
             lifecycle,
             transitions: tr,
             phase_history,
@@ -761,6 +922,12 @@ impl GameSession {
     /// w3i 段声明的玩家计数（EOF 软缺省截断时与 items 数可能不一致，如实双透出）。
     pub fn player_count_declared(&self) -> Option<u32> {
         self.player_count_declared
+    }
+
+    /// 对象数据七槽存档（E-0229 增补四/五 消费；只读模型——原始双表，不合并不
+    /// 执行；缺档=静默跳过，在档损坏=结构化错误保留槽位）。
+    pub fn object_data(&self) -> &MapObjectData {
+        &self.object_data
     }
 
     /// 相位机引用（探针采样回放/高级消费面）。

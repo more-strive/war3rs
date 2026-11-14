@@ -787,3 +787,190 @@ fn hdb_crud_five_body_consts() {
     assert!(vas.windows(2).all(|w| w[0] < w[1]), "五体互异");
     assert!(vas.iter().all(|v| (0x6f17_b000..0x6f17_e000).contains(v)));
 }
+
+// ---------------------------------------------------------------------------
+// ⑧ 辅对门双假设裁决（e0229 增补四/五/六 消费：auto 裁决 + 语料钉值门表）
+// ---------------------------------------------------------------------------
+
+/// 语料钉值门表自检 + 四语料档 auto 裁决对拍（裁决门 ≡ 钉值门；双表计数钉值复核）。
+#[test]
+fn w3u_auto_gate_corpus_adjudication() {
+    use war3::objdata::{corpus_aux_gate, parse_object_file_auto};
+    // 钉值门表（e0229 消费注记一/二；.w3t/.w3h/.w3q 语料零样本=未知不入表）。
+    assert_eq!(corpus_aux_gate(".w3u"), Some(false));
+    assert_eq!(corpus_aux_gate(".w3b"), Some(false));
+    assert_eq!(corpus_aux_gate(".w3d"), Some(true));
+    assert_eq!(corpus_aux_gate(".w3a"), Some(true));
+    for zero in [".w3t", ".w3h", ".w3q", ".w3x", "w3u"] {
+        assert_eq!(corpus_aux_gate(zero), None, "{zero} 应未知");
+    }
+    // 语料四档：auto 裁决门 ≡ 钉值门（裁决面运行时化=既有对拍方法论）。
+    struct Case {
+        disp: &'static str,
+        ext: &'static str,
+        name: &'static str,
+        ver: u32,
+        orig: usize,
+        custom: usize,
+    }
+    let cases = [
+        Case {
+            disp: "roc-campaign-Human01",
+            ext: ".w3u",
+            name: "war3map.w3u",
+            ver: 1,
+            orig: 11,
+            custom: 28,
+        },
+        Case {
+            disp: "custom-DotA683d",
+            ext: ".w3b",
+            name: "war3map.w3b",
+            ver: 2,
+            orig: 2,
+            custom: 8,
+        },
+        Case {
+            disp: "custom-DotA683d",
+            ext: ".w3d",
+            name: "war3map.w3d",
+            ver: 2,
+            orig: 29,
+            custom: 4,
+        },
+        Case {
+            disp: "custom-DotA683d",
+            ext: ".w3a",
+            name: "war3map.w3a",
+            ver: 2,
+            orig: 1364,
+            custom: 0,
+        },
+    ];
+    for case in &cases {
+        let sample = SAMPLES
+            .iter()
+            .find(|s| s.disp == case.disp)
+            .expect("样本");
+        let blob = container_bytes(sample);
+        let tmp = std::env::temp_dir().join("objdata_e0229_auto.tmp");
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = MapArchive::open(&tmp).expect("打开");
+        let bytes = map
+            .read(case.name.as_bytes())
+            .unwrap_or_else(|e| panic!("{} 提取失败: {e}", case.name));
+        let _ = std::fs::remove_file(&tmp);
+        let parsed = parse_object_file_auto(&bytes)
+            .unwrap_or_else(|e| panic!("{} auto 裁决失败: {e:?}", case.name));
+        let pinned = corpus_aux_gate(case.ext).expect("钉值门");
+        assert_eq!(
+            parsed.extended, pinned,
+            "{}: auto 裁决门应 ≡ 语料钉值门",
+            case.name
+        );
+        assert!(!parsed.gate_indifferent, "{}: 有修改条目非同构形", case.name);
+        assert_eq!(parsed.file.version, case.ver, "{} version", case.name);
+        assert_eq!(
+            (parsed.file.original.len(), parsed.file.custom.len()),
+            (case.orig, case.custom),
+            "{} 双表钉值",
+            case.name
+        );
+    }
+}
+
+/// 合成面四态 + 结构化错误三型（auto 裁决四态机 + parse 错误面，不 panic）。
+#[test]
+fn w3u_auto_synthetic_outcomes() {
+    use war3::objdata::{parse_object_file_auto, parse_w3u, W3uValue};
+    fn u32s(vals: &[u32]) -> Vec<u8> {
+        vals.iter().flat_map(|v| v.to_le_bytes()).collect()
+    }
+    fn fourcc(s: &str) -> u32 {
+        u32::from_le_bytes(s.as_bytes().try_into().unwrap())
+    }
+    // (a) 门不可分辨：零修改条目 12B（ver=0/双计数 0）——两假设逐字节同步。
+    let empty = u32s(&[0, 0, 0]);
+    let p = parse_object_file_auto(&empty).expect("空档应可裁");
+    assert!(p.gate_indifferent);
+    assert!(!p.extended, "同构形门值不承载语义（缺省记门关）");
+    assert_eq!((p.file.version, p.file.original.len(), p.file.custom.len()), (0, 0, 0));
+
+    // (b) 歧义档：双门均精确 EOF 且结构相异。构造=ver=1 单记录单 string 条目，
+    //     门关读串 "ABCDEFGHhi"（10B+NUL）/门开读辅对 8B+串 "hi"（2B+NUL），
+    //     两视各 47B 精确 EOF。
+    let mut amb = Vec::new();
+    amb.extend_from_slice(&u32s(&[1, 1, fourcc("nban"), 0, 1]));
+    amb.extend_from_slice(&u32s(&[fourcc("namz"), 3]));
+    amb.extend_from_slice(b"ABCDEFGHhi\0"); // 门关=串值本体；门开=前 8B 辅对+串
+    amb.extend_from_slice(&u32s(&[0, 0])); // 尾标 + count_b=0
+    assert_eq!(amb.len(), 47, "构造自检：两视各 47B");
+    // 双视各自确实单独成立（构造自检，非仅 auto 结论；count_a=1 → original 表）。
+    assert!(matches!(
+        parse_w3u(&amb, false).unwrap().original[0].mods[0].value,
+        W3uValue::Str(ref s) if s == "ABCDEFGHhi"
+    ));
+    assert!(matches!(
+        parse_w3u(&amb, true).unwrap().original[0].mods[0].value,
+        W3uValue::Str(ref s) if s == "hi"
+    ));
+    let err = parse_object_file_auto(&amb).expect_err("歧义档应拒");
+    assert_eq!(err.consumed, 47);
+    assert!(err.reason.contains("歧义"), "拒因应含歧义：{}", err.reason);
+
+    // (c) 双门皆拒：ver=0 单记录计数 1 但记录体缺（EOF）——保留推进更远错误面。
+    let trunc = u32s(&[0, 1]);
+    let err = parse_object_file_auto(&trunc).expect_err("双拒");
+    assert!(err.reason.contains("双门假设皆拒"), "{}", err.reason);
+    assert!(err.reason.contains('8'), "应含两 consumed 位：{}", err.reason);
+
+    // (d) 未知条目类型（门关形，type=5）。
+    let bad_type = u32s(&[0, 1, fourcc("hpea"), 1, 1, fourcc("namz"), 5, 0, 0]);
+    let err = parse_w3u(&bad_type, false).expect_err("type=5 应拒");
+    assert!(err.reason.contains("未知条目类型 5"), "{}", err.reason);
+
+    // (e) 字符串无 NUL（type=3 + 无终止）。
+    let no_nul = u32s(&[0, 1, fourcc("hpea"), 1, 1, fourcc("namz"), 3])
+        .into_iter()
+        .chain(b"abc".iter().copied())
+        .collect::<Vec<_>>();
+    let err = parse_w3u(&no_nul, false).expect_err("无 NUL 应拒");
+    assert!(err.reason.contains("字符串无 NUL"), "{}", err.reason);
+
+    // (f) 尾随字节（合法 12B + 4B 垃圾 → 未精确 EOF）。
+    let trailing = u32s(&[0, 0, 0, 0]);
+    let err = parse_w3u(&trailing, false).expect_err("尾随应拒");
+    assert!(err.reason.contains("未精确 EOF"), "{}", err.reason);
+}
+
+/// 截断扫：Human01 真档全前缀（0..len）两门皆拒、不 panic、consumed≤前缀长
+/// （完整档精确 EOF ⇒ 任何真前缀不可能满足全部计数——不变式）。
+#[test]
+fn w3u_truncation_sweep_never_panics() {
+    use war3::objdata::parse_object_file_auto;
+    let sample = SAMPLES
+        .iter()
+        .find(|s| s.disp == "roc-campaign-Human01")
+        .unwrap();
+    let blob = container_bytes(sample);
+    let tmp = std::env::temp_dir().join("objdata_e0229_trunc.tmp");
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let mut map = MapArchive::open(&tmp).expect("打开");
+    let w3u = map.read(b"war3map.w3u").expect("Human01 w3u");
+    let _ = std::fs::remove_file(&tmp);
+    for cut in 0..w3u.len() {
+        match parse_object_file_auto(&w3u[..cut]) {
+            Ok(p) => panic!(
+                "前缀 {}B 不应解析成功（完整档 {}B 精确 EOF 不变式破坏）gate={}",
+                cut,
+                w3u.len(),
+                p.extended
+            ),
+            Err(e) => assert!(
+                e.consumed <= cut,
+                "consumed {} 越过前缀长 {cut}",
+                e.consumed
+            ),
+        }
+    }
+}

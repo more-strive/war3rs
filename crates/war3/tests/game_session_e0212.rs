@@ -70,6 +70,7 @@ fn shape(trs: &[Transition]) -> Vec<&'static str> {
             Transition::ContainerOpened => "ContainerOpened",
             Transition::BaseFileRead { .. } => "BaseFileRead",
             Transition::Checksums { .. } => "Checksums",
+            Transition::ObjectDataRead { .. } => "ObjectDataRead",
             Transition::Phase(_) => "Phase",
             Transition::SessionCreated { .. } => "SessionCreated",
         })
