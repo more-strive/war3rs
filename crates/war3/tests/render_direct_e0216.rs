@@ -670,7 +670,14 @@ fn direct_bind_cache_epoch_contract() {
     assert_eq!(f2, offscreen, "缓存二帧（全命中）==离屏，逐位全等");
     assert_eq!(renderer.texture_epoch(), Some(1));
     // 2) 换表（同长 3 项、不同 seed 对象）+换 epoch → 像素=新表离屏参照。
-    let textures_v2 = program_textures(&device, &queue, &dims);
+    //    （seed 段取 11..=13 与原表 1..=3 错开——真 WARP 首跑暴露本前置
+    //    曾误用同 seed〔program_textures 按下标播种〕致两表同帧，缺陷在
+    //    测试前置非实现，实跑修正。）
+    let textures_v2: Vec<wgpu::Texture> = dims
+        .iter()
+        .enumerate()
+        .map(|(i, &(w, h))| program_texture(&device, &queue, w, h, i as u8 + 11))
+        .collect();
     let offscreen_v2 = pipeline
         .render_list_to_rgba8(&device, &queue, &list, &textures_v2, 64, 64)
         .expect("offscreen v2");
