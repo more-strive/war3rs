@@ -1480,8 +1480,9 @@ impl FramePipeline {
 
     /// 单纹理 bind group（寻址按纹理生产端 flags 分流：平铺位→REPEAT——
     /// E-0223⑤；flags 表缺席〔外部手构列表〕＝缺省 0x11=CLAMP_TO_EDGE）。
-    /// 全部建组面的单源构造体（刀C：稠密/惰性两入口共用）。
-    fn bind_group_for_texture(
+    /// 全部建组面的单源构造体（刀C：稠密/惰性两入口共用；刀D：直绘跨帧
+    /// 缓存路径〔`crate::render::gpu_ui`〕经 pub(crate) 消费）。
+    pub(crate) fn bind_group_for_texture(
         &self,
         device: &wgpu::Device,
         tex: &wgpu::Texture,

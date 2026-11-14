@@ -556,7 +556,7 @@ fn direct_partial_texture_reference_equals_offscreen() {
     assert_eq!(direct, offscreen, "部分引用惰性建组==稠密建组，逐位全等");
 }
 
-/// 刀C 错误面：quad 纹理下标越界——直绘（惰性建组路径）与离屏（稠密）
+/// 刀D 错误面：quad 纹理下标越界——直绘（惰性建组路径）与离屏（稠密）
 /// 同错误同值（首个越界 quad 的 painter 序下标）。
 #[test]
 fn direct_oob_texture_index_errors() {
@@ -567,6 +567,7 @@ fn direct_oob_texture_index_errors() {
     let textures = program_textures(&device, &queue, &dims);
     let mut bad = full.clone();
     bad.quads[2].texture = 99; // painter 序首个越界（其前 quads 合法）。
+    // 缓存关闭路径（刀C）与缓存开启路径（刀D）同错误面。
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
     let view = target.create_view(&wgpu::TextureViewDescriptor::default());
@@ -589,6 +590,26 @@ fn direct_oob_texture_index_errors() {
         matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
         "直绘错误面：{err:?}"
     );
+    renderer.set_texture_epoch(7);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("oob-enc-cached"),
+    });
+    let err = renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &bad,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect_err("缓存路径越界须报错（先检防 bind_cache 越界索引）");
+    assert!(
+        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        "缓存路径错误面：{err:?}"
+    );
     let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let err = pipeline
         .render_list_to_rgba8(&device, &queue, &bad, &textures, 64, 64)
@@ -597,6 +618,107 @@ fn direct_oob_texture_index_errors() {
         matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
         "离屏错误面：{err:?}"
     );
+}
+
+/// 刀D：跨帧 bind group 缓存 epoch 契约四面：
+/// 1) 同 epoch 二帧（第二帧全命中）==离屏参照逐位全等；
+/// 2) 换纹理表（同长）+换 epoch → 像素正确换新（失效正确性）；
+/// 3) 同对象同 epoch 换 flags（键含 flags）→ UV 越界平铺采样面正确换轨；
+/// 4) 表长变化（同 epoch）→ 硬前置守卫全清不越界。
+#[test]
+fn direct_bind_cache_epoch_contract() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("offscreen");
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    assert_eq!(renderer.texture_epoch(), None, "缺省=缓存关闭");
+    let render_direct = |renderer: &mut GpuUiRenderer,
+                         list: &DrawList,
+                         textures: &[wgpu::Texture]|
+     -> Vec<u8> {
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("cache-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                list,
+                textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("cached render");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    // 1) 同 epoch 二帧：首帧填缓存、二帧全命中——两帧均==离屏。
+    renderer.set_texture_epoch(1);
+    let f1 = render_direct(&mut renderer, &list, &textures);
+    let f2 = render_direct(&mut renderer, &list, &textures);
+    assert_eq!(f1, offscreen, "缓存首帧==离屏（填缓存）");
+    assert_eq!(f2, offscreen, "缓存二帧（全命中）==离屏，逐位全等");
+    assert_eq!(renderer.texture_epoch(), Some(1));
+    // 2) 换表（同长 3 项、不同 seed 对象）+换 epoch → 像素=新表离屏参照。
+    let textures_v2 = program_textures(&device, &queue, &dims);
+    let offscreen_v2 = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures_v2, 64, 64)
+        .expect("offscreen v2");
+    assert_ne!(offscreen_v2, offscreen, "前置：新表像素确实不同");
+    renderer.set_texture_epoch(2);
+    let f3 = render_direct(&mut renderer, &list, &textures_v2);
+    assert_eq!(f3, offscreen_v2, "换 epoch 失效后==新表离屏（失效正确性）");
+    // 3) 同对象同 epoch 换 flags（0x11→平铺 0x1D）：UV 全 [0,1] 时两轨同帧
+    //    （[0,1] 内 CLAMP==REPEAT），换 UV 越界面（[0,0,2,2]）则可观察
+    //    分流——缓存须按 flags 键自动重建。
+    let mut tiled = list.clone();
+    tiled.texture_flags = vec![war3::render::UI_TEXTURE_FLAGS_BASE | 0xC; 3];
+    for q in &mut tiled.quads {
+        q.uv = [0.0, 0.0, 2.0, 2.0]; // 越界 UV：REPEAT 环绕 vs CLAMP 边缘延拓。
+    }
+    let offscreen_tiled = pipeline
+        .render_list_to_rgba8(&device, &queue, &tiled, &textures_v2, 64, 64)
+        .expect("offscreen tiled");
+    // 同 epoch=2（不换）：缓存键含 flags——tiled 帧走新键重建路径。
+    let f4 = render_direct(&mut renderer, &tiled, &textures_v2);
+    assert_eq!(f4, offscreen_tiled, "flags 键重建：平铺轨==离屏平铺参照");
+    // 钳制对照（同 UV 越界、flags 回 0x11、同 epoch 再切回）：可分辨性
+    // 断言——REPEAT≠CLAMP 由 flags 键承载，非 UV 变量。
+    let mut clamped = tiled.clone();
+    clamped.texture_flags = vec![war3::render::UI_TEXTURE_FLAGS_BASE; 3];
+    let offscreen_clamped = pipeline
+        .render_list_to_rgba8(&device, &queue, &clamped, &textures_v2, 64, 64)
+        .expect("offscreen clamped");
+    let f4c = render_direct(&mut renderer, &clamped, &textures_v2);
+    assert_eq!(f4c, offscreen_clamped, "flags 键切回钳制轨==离屏钳制参照");
+    assert_ne!(
+        f4, f4c,
+        "同 UV 越界下 REPEAT≠CLAMP（flags 分流可观察，键切换非恒等）"
+    );
+    // 4) 表长变化同 epoch：守卫全清，渲染到更长表不越界不误用。
+    let mut more = tiled.clone();
+    more.textures.push("prog://extra".into());
+    more.texture_flags.push(war3::render::UI_TEXTURE_FLAGS_BASE);
+    let mut more_textures = textures_v2.clone();
+    more_textures.push(program_texture(&device, &queue, 4, 4, 77));
+    // quads 不引用新下标——表长守卫路径+引用面不变。
+    let f5 = render_direct(&mut renderer, &more, &more_textures);
+    assert_eq!(f5, f4, "表长变化（未引用新项）像素不变（守卫全清+引用面）");
+    // 关闭缓存回刀C 路径仍等价。
+    renderer.disable_texture_cache();
+    assert_eq!(renderer.texture_epoch(), None);
+    let f6 = render_direct(&mut renderer, &list, &textures);
+    assert_eq!(f6, offscreen, "disable 后逐帧路径==离屏");
 }
 
 // ── WARP 直绘层 ──

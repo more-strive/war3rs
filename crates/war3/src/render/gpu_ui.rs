@@ -36,9 +36,11 @@
 //! 复用（[`assemble_quad_geometry_into`] 单点同源，稳态帧循环零堆分配）；
 //! **空 DrawList 短路**（几何与 bind group 零创建，pass 结构保持——清屏/
 //! Load 语义不变）；**runs 引用面惰性建组**（只为 [`texture_runs_into`] 段
-//! 引用的纹理建 bind group，未引用表项零对象创建）；bind group 每帧按引用
-//! 面重建（纹理集跨帧稳定时可缓存——wgpu Texture 无廉价稳定 id，缓存键
-//! 设计未证面，登记沿留）；目标格式变化时管线按新格式重建（buffers 保留）。
+//! 引用的纹理建 bind group，未引用表项零对象创建）；**跨帧 bind group 缓存
+//! 可选启用**（[`GpuUiRenderer::set_texture_epoch`] 的 epoch 显式契约——
+//! wgpu Texture 无对象身份（30 实测仅 `Debug+Clone`），跨帧键由调用方以
+//! epoch 值担保，换值即全清；未启用=逐帧惰性建组）；目标格式变化时管线按
+//! 新格式重建（buffers 保留，缓存失效）。
 //!
 //! **限制/未决（不冒充）**：
 //! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
@@ -54,6 +56,7 @@ use crate::render::frameui::{
     assemble_quad_geometry_into, run_texture_indices_into, texture_runs_into, DrawList,
     FramePipeline, FrameRenderError, TextureRun,
 };
+use crate::render::texture::UI_TEXTURE_FLAGS_BASE;
 
 /// 顶点字节（f32×8/顶点；容量复用承载面，刀B——`out` 清空后复用容量）。
 fn fill_f32_le(values: &[f32], out: &mut Vec<u8>) {
@@ -76,6 +79,15 @@ fn fill_u16_le(values: &[u16], out: &mut Vec<u8>) {
 /// 初始缓冲容量（256 quad：主菜单 DrawList 实测 8 quad 量级的裕量；
 /// 增长策略=不足时按需 1.5×向上）。
 const INITIAL_QUADS: usize = 256;
+
+/// 缓存条目（刀D）：flags 参与 key——同下标同纹理对象在不同 flags（采样
+/// 器分流）下分别成组；`bind` 持有纹理视图的设备端引用（调用方销毁纹理
+/// 表项时须换 epoch 失效以释放）。
+#[derive(Clone)]
+struct CachedBind {
+    flags: u8,
+    bind: wgpu::BindGroup,
+}
 
 /// DrawList 直接绘制器（持久顶点/索引 buffer + 目标格式绑定的 FramePipeline）。
 ///
@@ -104,6 +116,11 @@ pub struct GpuUiRenderer {
     /// 稀疏绑定表（`textures.len()` 槽位；`Some`=本帧引用并建组，`None`=
     /// 未引用零创建——[`FramePipeline::draw_runs_into_pass`] 按槽取用）。
     scratch_binds: Vec<Option<wgpu::BindGroup>>,
+    /// 跨帧 bind group 缓存（刀D，epoch 显式契约；`None` 槽=未缓存）。
+    /// 键=纹理下标+flags（flags 变化自动按新键重建）；整个缓存归属单一
+    /// epoch——[`GpuUiRenderer::set_texture_epoch`] 换值即全清。
+    bind_cache: Vec<Option<CachedBind>>,
+    cache_epoch: Option<u64>,
 }
 
 impl GpuUiRenderer {
@@ -139,6 +156,8 @@ impl GpuUiRenderer {
             scratch_runs: Vec::new(),
             scratch_bind_indices: Vec::new(),
             scratch_binds: Vec::new(),
+            bind_cache: Vec::new(),
+            cache_epoch: None,
         }
     }
 
@@ -148,7 +167,8 @@ impl GpuUiRenderer {
     }
 
     /// 目标格式变化时重建管线（surface 重配后调用；相同格式零动作）。
-    /// buffers 与格式无关、保留。
+    /// buffers 与格式无关、保留；**跨帧 bind group 缓存一并失效**（刀D：
+    /// 缓存条目绑定旧管线的 bind group layout，换管线后不可复用）。
     pub fn ensure_format(
         &mut self,
         device: &wgpu::Device,
@@ -158,7 +178,39 @@ impl GpuUiRenderer {
         if self.format != format {
             self.frame = FramePipeline::new(device, queue, format);
             self.format = format;
+            self.bind_cache.clear();
         }
+    }
+
+    /// 启用/推进跨帧 bind group 缓存的纹理 epoch（资源生命周期刀D）。
+    ///
+    /// **epoch 契约（调用方保证，wgpu Texture 无对象身份故须显式——wgpu 30
+    /// 实测 `Texture` 仅 `Debug+Clone`，无 `Hash`/`PartialEq`/`global_id`）**：
+    /// 同一 epoch 值下，`render_list_to_view` 的 `textures` 表**内容不变**
+    /// （同对象、同序、同上传内容）；纹理表任何变化（换对象/重排/销毁/
+    /// 重写指向新用途）必须先以**新 epoch 值**调用本方法（换值即全清缓存，
+    /// 单调递增非硬要求）。表长变化另设硬前置守卫：长度不符即全清（防御
+    /// 契约违反的最小可观察面）。
+    ///
+    /// 违反契约（换表不换 epoch）＝陈旧 bind group（像素错乱/设备端纹理
+    /// 泄漏）。缓存条目持有纹理视图引用：销毁纹理前换 epoch 释放。
+    /// flags 变化不需换 epoch（键含 flags，自动按新键重建）。
+    pub fn set_texture_epoch(&mut self, epoch: u64) {
+        if self.cache_epoch != Some(epoch) {
+            self.bind_cache.clear();
+            self.cache_epoch = Some(epoch);
+        }
+    }
+
+    /// 关闭跨帧缓存（清空缓存，回到刀C 逐帧惰性建组路径）。
+    pub fn disable_texture_cache(&mut self) {
+        self.bind_cache.clear();
+        self.cache_epoch = None;
+    }
+
+    /// 当前纹理 epoch（`None`=缓存关闭；观察面，测试/日志用）。
+    pub fn texture_epoch(&self) -> Option<u64> {
+        self.cache_epoch
     }
 
     /// 容量不足时重建增长（1.5×向上；空闲帧不缩容——呈现循环稳定性优先）。
@@ -248,16 +300,54 @@ impl GpuUiRenderer {
             // （测试承载：部分引用 DrawList 直绘==离屏稠密建组逐位全等）。
             texture_runs_into(list, max_quads_per_batch, &mut self.scratch_runs);
             run_texture_indices_into(&self.scratch_runs, &mut self.scratch_bind_indices);
-            let binds = self.frame.bind_groups_for_indices(
-                device,
-                list,
-                textures,
-                &self.scratch_bind_indices,
-            )?;
-            self.scratch_binds.clear();
-            self.scratch_binds.resize(textures.len(), None);
-            for (&idx, bg) in self.scratch_bind_indices.iter().zip(binds) {
-                self.scratch_binds[idx as usize] = Some(bg);
+            // 建组两路（刀C/刀D）：缓存开=跨帧命中（键=下标+flags，同
+            // BindGroupLayout 下内容等价→输出帧逐位相同）；关=逐帧惰性。
+            // 等价测试承载：同 epoch 二帧〔二帧全命中〕+换表换 epoch〔失效
+            // 正确性〕+flags 键〔同对象同 epoch 换 flags 自动重建〕。
+            if self.cache_epoch.is_some() {
+                // 硬前置守卫：表长不符即全清（契约违反的最小可观察面）。
+                if self.bind_cache.len() != textures.len() {
+                    self.bind_cache.clear();
+                    self.bind_cache.resize(textures.len(), None);
+                }
+                for &i in &self.scratch_bind_indices {
+                    // 越界先检（与逐帧路径同错误面；防 bind_cache 越界索引）。
+                    if i as usize >= textures.len() {
+                        return Err(FrameRenderError::TextureMissing { index: i });
+                    }
+                    let flags = list
+                        .texture_flags
+                        .get(i as usize)
+                        .copied()
+                        .unwrap_or(UI_TEXTURE_FLAGS_BASE);
+                    let hit =
+                        matches!(&self.bind_cache[i as usize], Some(e) if e.flags == flags);
+                    if !hit {
+                        let bind =
+                            self.frame
+                                .bind_group_for_texture(device, &textures[i as usize], flags);
+                        self.bind_cache[i as usize] = Some(CachedBind { flags, bind });
+                    }
+                }
+                // 散布稀疏表（BindGroup=设备端 Arc 克隆，零新对象）。
+                self.scratch_binds.clear();
+                self.scratch_binds.resize(textures.len(), None);
+                for &i in &self.scratch_bind_indices {
+                    self.scratch_binds[i as usize] =
+                        self.bind_cache[i as usize].as_ref().map(|e| e.bind.clone());
+                }
+            } else {
+                let binds = self.frame.bind_groups_for_indices(
+                    device,
+                    list,
+                    textures,
+                    &self.scratch_bind_indices,
+                )?;
+                self.scratch_binds.clear();
+                self.scratch_binds.resize(textures.len(), None);
+                for (&idx, bg) in self.scratch_bind_indices.iter().zip(binds) {
+                    self.scratch_binds[idx as usize] = Some(bg);
+                }
             }
         } else {
             self.scratch_binds.clear();
