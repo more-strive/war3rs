@@ -689,6 +689,9 @@ pub struct GlyphAtlas {
     pages: Vec<AtlasPage>,
     placements: HashMap<u32, AtlasPlacement>,
     shelves: Vec<Shelf>,
+    /// 页独占标记（`true`=超页/贴边字形的独占页，不参与 shelf 共享——共享
+    /// 路径取末页放置，独占页若被复用会在 (0,0) 与独占字形重叠）。
+    page_dedicated: Vec<bool>,
     page_size: u32,
 }
 
@@ -704,6 +707,7 @@ impl GlyphAtlas {
             pages: Vec::new(),
             placements: HashMap::new(),
             shelves: Vec::new(),
+            page_dedicated: Vec::new(),
             page_size,
         }
     }
@@ -736,8 +740,9 @@ impl GlyphAtlas {
     /// 确保字形入图集：缓存命中（[`GlyphCache::get_or_render`] 命中不重栅格）
     /// →图集命中不重打包；miss 路径栅格+shelf 追加放置。栅格失败原样上抛。
     ///
-    /// 超页字形（宽或高 > 页边）工程回退=独占页（边长=字形宽高取整到
-    /// 2 的幂；FRIZQT 菜单字号 ≤32px 远小于 256 页，正常路径不触发）。
+    /// 超页/贴边字形（`w>页边` 或 `h+间距>页边`——见 [`GlyphAtlas::place`]
+    /// 边界注记）工程回退=独占页（边长=字形宽高取整到 2 的幂；FRIZQT 菜单
+    /// 字号 ≤32px 远小于 256 页，正常路径不触发）。
     pub fn ensure_glyph(
         &mut self,
         cache: &mut GlyphCache<'_>,
@@ -756,10 +761,15 @@ impl GlyphAtlas {
         Ok(placement)
     }
 
-    /// shelf 放置（追加式；页满开新页，超页字形开独占页）。
+    /// shelf 放置（追加式；页满开新页，超页/贴边字形开独占页）。
+    ///
+    /// 边界（2026-11-15 字体度量刀）：`h+间距>页边`（含 `h==页边`）时
+    /// shelf 垂直判 `next_y+h+pad<=页边` 恒假——旧形在此**无限开页**；与
+    /// `w>页边` 一并归入独占页回退。`w==页边` 不越界（关行后 x=0 全宽落位），
+    /// 维持共享路径。
     fn place(&mut self, w: u32, h: u32) -> AtlasPlacement {
         let page_size = self.page_size;
-        if w > page_size || h > page_size {
+        if w > page_size || h + ATLAS_PADDING > page_size {
             // 独占页（工程回退；边长取 2 的幂上取——E-0135 幂次方惯例承载）。
             let side = (w.max(h)).next_power_of_two();
             let idx = self.pages.len() as u32;
@@ -769,6 +779,7 @@ impl GlyphAtlas {
                 pixels: vec![0u8; (side * side * 4) as usize],
             });
             self.shelves.push(Shelf::default());
+            self.page_dedicated.push(true);
             return AtlasPlacement {
                 page: idx,
                 x: 0,
@@ -778,8 +789,9 @@ impl GlyphAtlas {
             };
         }
         // 常规 shelf：游标越界关行（y+=行高、游标归零、行高清零）；行基越界
-        // 开新页。pad 计入占位（子矩形本身不含 pad）。
-        if self.pages.is_empty() {
+        // 开新页。pad 计入占位（子矩形本身不含 pad）。末页为独占页时新开
+        // 共享页（独占页不参与 shelf 共享——见 page_dedicated 注记）。
+        if self.pages.is_empty() || *self.page_dedicated.last().unwrap() {
             self.push_page(page_size);
         }
         let mut idx = (self.pages.len() - 1) as u32;
@@ -810,7 +822,8 @@ impl GlyphAtlas {
         }
     }
 
-    /// 开新页（返回新页下标）。
+    /// 开新页（返回新页下标；共享页——独占页由 [`GlyphAtlas::place`] 边界
+    /// 分支内联推送）。
     fn push_page(&mut self, page_size: u32) -> u32 {
         self.pages.push(AtlasPage {
             width: page_size,
@@ -818,6 +831,7 @@ impl GlyphAtlas {
             pixels: vec![0u8; (page_size * page_size * 4) as usize],
         });
         self.shelves.push(Shelf::default());
+        self.page_dedicated.push(false);
         (self.pages.len() - 1) as u32
     }
 

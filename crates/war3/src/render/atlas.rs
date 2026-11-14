@@ -30,12 +30,20 @@
 //!    逐条同 `frameui::walk_screen` 装配序；镜像对拍见 tests/font_atlas_e0224）。
 //!    文本 quad 追加在 DrawList 尾（槽9 子链序内文/景逐帧交错=既有装配面未含
 //!    字形发射，交错序未证＝沿留）。
-//! 2. **字号像素换算**：FDF 相对高 × ui_scale 后 round（CGxFont 度量链
-//!    +0x1c0=max(请求高,2/scale)、+0xa4=min(round,32) 对合形；FDF 相对值→像素
-//!    的装载期精确写方=CTextFrame +0x30 字体柄写方**未决 b** 沿留——预览取
-//!    ×ui_scale round 工程承载）。
-//! 3. **垂直对齐**：首行基线=帧顶+行高（顶对齐承载）；JustV 中/底对齐锚
-//!    （+0x74/+0x78 对齐后归一锚）未逐体＝沿留。
+//! 2. **字号像素换算**：请求=FDF 相对高 × ui_scale（FDF 相对值→像素的装载
+//!    期精确写方=CTextFrame +0x30 字体柄写方**未决 b** 沿留——工程承载）；
+//!    后段链已按 **FUN_6f0e1200 体**（在库 e0224a raw）闭合：max(请求,
+//!    2.0/Y缩放)→round→min(…,32)——[`font_pixel_height_e0224`] 承载
+//!    （2026-11-15 字体度量刀）。
+//! 3. **垂直/水平对齐锚**：**FUN_6f0db0c0 体**（在库 e0224a raw——档内
+//!    「+0x74/+0x78 未逐体」注记的锚计算即此体）三支锚公式闭合——水平=
+//!    左沿/中点/右沿（JustH）、垂直=Top/Middle/Bottom 首基线（JustV 三名表
+//!    E-0100⑤；壳解码 e217a raw——E-0217①「bit3/5/4」序勘误），经
+//!    [`text_anchor_e0224`]/`text_markup_quads_e0224_anchored` 消费
+//!    （2026-11-15 字体度量刀；原顶对齐+左沿锚工程承载退役——Top 支与原
+//!    承载往返同值）。JustV 属性缺省=Top（CTextFrame 构造体未显式写
+//!    +0x21c，池零初始化**推断级**；语料按钮模板显式 JUSTIFYMIDDLE）。
+//!    `+0x74/+0x78` 设备带归一消费面（FUN_6f0e2da0 带）仍未逐体＝沿留。
 //! 4. **GLYPHBITMAPDATA +0x40 右承载修正与设备带角偏置**（DAT_6fbbd388..398）
 //!    不折入——GlyphCache 度量面为 FT2 公开语义子集（E-0217 未决①既有声明
 //!    沿用）；四域值域/翻转惯例以页内子矩形直接归一承载。
@@ -54,8 +62,8 @@ use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_CO
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::render::frameui::{
-    glyph_cache_key, text_markup_quads_e0224_sized, DrawQuad, GlyphEmitSlot, GlyphProvider,
-    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    font_pixel_height_e0224, glyph_cache_key, text_markup_quads_e0224_anchored, DrawQuad,
+    GlyphEmitSlot, GlyphProvider, MarkupVAlign, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// 字形图集 GlyphProvider 实装（E-0224③ provider 供给面真身）。
@@ -406,19 +414,18 @@ fn emit_frame(
                 if let Some(params) = text_params(node, ui_scale, y_scale) {
                     let px = layout_to_px(&rect, &host);
                     let max_width = (px[2] - px[0]).max(0.0);
-                    // 首行基线=帧顶+行高（E-0224① 首行基线=−行高的屏幕 y-down
-                    // 消费形；垂直对齐沿留见模块声明 3）。
-                    let line_advance =
-                        crate::font::markup_line_height(params.frame_height, y_scale);
-                    let origin = [px[0], px[1] + line_advance];
-                    let quads = text_markup_quads_e0224_sized(
+                    // 对齐锚（E-0224① db0c0 体：水平=左/中/右沿、垂直=JustV
+                    // 三支首基线——模块声明 3；矩形=父帧矩形继承面既有回退，
+                    // 不回退）。
+                    let quads = text_markup_quads_e0224_anchored(
                         &params.text,
                         params.font_size,
                         params.font_flags,
                         params.align,
+                        params.align_v,
                         max_width,
                         params.color,
-                        origin,
+                        px,
                         params.frame_height,
                         y_scale,
                         params.char_spacing,
@@ -452,6 +459,9 @@ struct TextParams {
     frame_height: f32,
     font_flags: u32,
     align: crate::font::MarkupAlign,
+    /// 垂直对齐（E-0224② FontJustificationV 三名表；缺省 Top=构造零值
+    /// 推断级——模块声明 3）。
+    align_v: MarkupVAlign,
     color: [f32; 4],
     char_spacing: f32,
 }
@@ -495,10 +505,11 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         (None, Some(v)) => prop_f32(v),
         _ => None,
     }?;
-    // 相对高 × ui_scale（模块声明 2）；FT 像素尺寸=round（CGxFont +0xa4=
-    // round(+0x1c0) 对合形，钳 ≥1）。
-    let px_height = (rel * ui_scale).round().max(1.0);
-    let font_size = px_height as u16;
+    // 字号链（模块声明 2）：请求=相对高 × ui_scale（工程承载）→
+    // font_pixel_height_e0224（FUN_6f0e1200 体：max(请求,2.0/Y缩放)→round→
+    // min(…,32)）。
+    let font_size = font_pixel_height_e0224(rel * ui_scale, y_scale);
+    let px_height = font_size as f32;
     // 旗标（FDF 位面——markup_walk 内两级映射；"名" 串按空白逐名查八名表）。
     let font_flags = last_prop(node, "FontFlags")
         .and_then(|v| v.first())
@@ -537,6 +548,24 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
             _ => crate::font::MarkupAlign::Left,
         })
         .unwrap_or(crate::font::MarkupAlign::Left);
+    // 垂直对齐（E-0224② FontJustificationV 三名表 0x175/0x176/0x177→
+    // JUSTIFYTOP/MIDDLE/BOTTOM；缺省 Top=构造零值推断级——模块声明 3）。
+    let align_v = last_prop(node, "FontJustificationV")
+        .and_then(|v| v.first())
+        .map(|v| match v {
+            crate::fdf::Value::Ident(s) => match s.as_str() {
+                "JUSTIFYMIDDLE" => MarkupVAlign::Middle,
+                "JUSTIFYBOTTOM" => MarkupVAlign::Bottom,
+                _ => MarkupVAlign::Top,
+            },
+            crate::fdf::Value::Num(s) => match s.parse::<i32>().unwrap_or(0) {
+                1 => MarkupVAlign::Middle,
+                2 => MarkupVAlign::Bottom,
+                _ => MarkupVAlign::Top,
+            },
+            _ => MarkupVAlign::Top,
+        })
+        .unwrap_or(MarkupVAlign::Top);
     // 颜色（FontColor R G B[,A]；缺省 A=1.0——E-0224② setter 缺省面）。
     let color = last_prop(node, "FontColor")
         .map(|v| {
@@ -561,6 +590,7 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         frame_height,
         font_flags,
         align,
+        align_v,
         color,
         char_spacing,
     })

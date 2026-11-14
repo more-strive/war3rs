@@ -145,6 +145,10 @@ mod real_corpus {
     use war3::glue::{builders, screenmgr};
     use war3::mpq::{crypt::CryptTable, Archive};
     use war3::pe::PeImage;
+    use war3::render::frameui::{
+        font_pixel_height_e0224, text_markup_quads_e0224_anchored, MarkupVAlign,
+        SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    };
     use war3::render::{
         backdrop_background, emit_screen_text_quads, frame_rect_px, walk_screen,
         AtlasGlyphProvider, DrawQuad,
@@ -643,5 +647,257 @@ mod real_corpus {
         let tree = compiler.build(name, dfa, faces).ok()?;
         let root = tree.root();
         Some((tree, root))
+    }
+
+    // ── ⑥ 图集边界（2026-11-15 字体度量刀）：页边=字形高 → 独占页 ──
+
+    /// 边界回归：`h+间距>页边`（含 `h==页边`、1×1 占位@页边 1）旧形 shelf
+    /// 垂直判恒假**无限开页**（测试永不返回）；修复=独占页落位终止+界内，
+    /// 独占页不被后续 shelf 共享复用（复用会在 (0,0) 与独占字形重叠），
+    /// 常规大页路径不受扰。
+    #[test]
+    fn atlas_page_boundary_glyph_height_equals_page() {
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (mut cache, _big) = fresh_runtime(&ttf);
+        // 页边=字形高（W@16 的 rows——运行期读缓存，无绝对像素锚）。
+        let e = cache.get_or_render(16, 'W').expect("W");
+        let side = e.rows.max(1);
+        let mut atlas = GlyphAtlas::new(side);
+        let mut placed = Vec::new();
+        for ch in ['W', 'g', 'a'] {
+            let p = atlas
+                .ensure_glyph(&mut cache, 16, ch)
+                .unwrap_or_else(|e| panic!("边界放置 {ch}: {e}"));
+            let page = &atlas.pages()[p.page as usize];
+            assert!(
+                p.x + p.width <= page.width && p.y + p.height <= page.height,
+                "{ch} 独占/共享页界内"
+            );
+            placed.push((ch, p));
+        }
+        // 成对不重叠（独占页不复用共享路径的模块不变量）。
+        for i in 0..placed.len() {
+            for j in (i + 1)..placed.len() {
+                let (_, a) = placed[i];
+                let (_, b) = placed[j];
+                if a.page != b.page {
+                    continue;
+                }
+                assert!(
+                    !overlaps((a.x, a.y, a.width, a.height), (b.x, b.y, b.width, b.height)),
+                    "同页重叠 {a:?}×{b:?}"
+                );
+            }
+        }
+        // 空位图 1×1 占位 @页边 1：h+pad=2>1 → 独占页（旧形无限开页）。
+        let mut tiny = GlyphAtlas::new(1);
+        let t = tiny.ensure_glyph(&mut cache, 16, ' ').expect("空格占位");
+        assert_eq!(
+            (t.x, t.y, t.width, t.height),
+            (0, 0, 1, 1),
+            "1×1 独占页原点"
+        );
+        // 常规 256 页路径不受扰：共享 shelf 同页。
+        let mut big = GlyphAtlas::new(256);
+        let q1 = big.ensure_glyph(&mut cache, 16, 'W').expect("W");
+        let q2 = big.ensure_glyph(&mut cache, 16, 'g').expect("g");
+        assert_eq!(q1.page, q2.page, "常规页共享 shelf");
+    }
+
+    // ── ⑦ 主菜单按钮文字语料回归（2026-11-15 字体度量刀） ──
+
+    /// StandardButtonTextTemplate（StandardTemplates.fdf:642）→MainMenu 全链：
+    /// 模板合并属性（FrameFont MasterFont 0.013/JustH CENTER/JustV MIDDLE/
+    /// FIXEDSIZE/FontColor）×父帧矩形继承镜像×真档栅格×db0c0 锚——
+    /// 垂直中锚首基线=T+(H−总高)/2+行进、水平中锚行心=矩形心；单帧 anchored
+    /// 产物 ⊆ 屏发射产物（text_params 解析/镜像/锚链端到端对合，守卫帧按
+    /// 位掩码语义断言反向）；JUSTIFYTOP 覆写帧（RealmSelectMessage）顶锚；
+    /// 双实例对跑等值。
+    #[test]
+    fn menu_button_text_anchor_corpus() {
+        let Some((compiler, tree, arena, root)) = menu_chain() else {
+            return;
+        };
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let host = LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        };
+        // ① 模板合并属性（语料锚：MainMenu.fdf:91 单机按钮文本帧）。
+        let node = tree
+            .nodes()
+            .iter()
+            .find(|n| n.name.as_deref() == Some("SinglePlayerButtonText"))
+            .expect("SinglePlayerButtonText 节点");
+        let prop = |name: &str| {
+            node.properties
+                .iter()
+                .rev()
+                .find(|p| p.name == name)
+                .map(|p| p.values.as_slice())
+        };
+        let ff = prop("FrameFont").expect("FrameFont（模板合并）");
+        assert!(matches!(&ff[0], war3::fdf::Value::Str(s) if s == "MasterFont"));
+        assert!(matches!(&ff[1], war3::fdf::Value::Num(n) if n == "0.013"));
+        let just_h = &prop("FontJustificationH").expect("JustH（模板合并）")[0];
+        assert!(matches!(&just_h, war3::fdf::Value::Ident(s) if s == "JUSTIFYCENTER"));
+        let just_v = &prop("FontJustificationV").expect("JustV（模板合并）")[0];
+        assert!(matches!(&just_v, war3::fdf::Value::Ident(s) if s == "JUSTIFYMIDDLE"));
+        let flags_v = &prop("FontFlags").expect("FontFlags（模板合并）")[0];
+        assert!(matches!(&flags_v, war3::fdf::Value::Str(s) if s == "FIXEDSIZE"));
+        let text = node
+            .text
+            .as_ref()
+            .expect("文本（字符串域解析）")
+            .value
+            .clone();
+        assert!(!text.is_empty(), "KEY_SINGLE_PLAYER 已解析");
+
+        // ② 父帧矩形继承镜像（按钮矩形——label 帧无独立布局输入）。
+        let rect = frame_rect_px(&arena, &tree, root, host, 800.0, "SinglePlayerButtonText")
+            .expect("镜像矩形");
+        let [l, t, r, b] = rect;
+        assert!(r > l && b > t, "按钮矩形可解 {rect:?}");
+
+        // ③ text_params 同式参数：字号=e1200 链 0.013×800=10.4→10；FIXEDSIZE
+        // 行高源=字号/Y缩放；色=FontColor（模板 0.99 0.827 0.0705 1.0）。
+        let font_size = font_pixel_height_e0224(0.013 * 800.0, 1.0);
+        assert_eq!(font_size, 10, "语料字号 10.4→10（round）");
+        let font_flags = war3::font::fontflags_flag("FIXEDSIZE").expect("八名表");
+        let color = [0.99, 0.827, 0.0705, 1.0];
+
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+        let quads = text_markup_quads_e0224_anchored(
+            &text,
+            font_size,
+            font_flags,
+            war3::font::MarkupAlign::Center,
+            MarkupVAlign::Middle,
+            (r - l).max(0.0),
+            color,
+            rect,
+            font_size as f32, // FIXEDSIZE 行高源=面像素高/Y缩放。
+            1.0,
+            0.0,
+            &provider,
+        );
+        assert!(!quads.is_empty(), "按钮文字真档出字");
+        // ④ 垂直中锚（db0c0 MIDDLE 支）：单行（按钮宽容一行——首/末 quad
+        // 基线同值）→ first_baseline=T+(H−L)/2+L（L=行进=max(10,2)=10）。
+        let bearing = |ch: char| {
+            cache
+                .borrow_mut()
+                .get_or_render(font_size, ch)
+                .expect("条目")
+                .bearing_y as f32
+        };
+        let chars: Vec<char> = text.chars().collect();
+        let fbl0 = quads[0].dst[1] + bearing(chars[0]);
+        let last = quads.len() - 1;
+        let fbll = quads[last].dst[1] + bearing(chars[last]);
+        assert_eq!(fbl0, fbll, "单行（首末基线同值）");
+        let line_advance = war3::font::markup_line_height(font_size as f32, 1.0);
+        assert_eq!(
+            fbl0,
+            t + (b - t - line_advance) * 0.5 + line_advance,
+            "Middle 首基线=T+(H−L)/2+L"
+        );
+        // 水平中锚：行墨迹横向中心=矩形中心（JUSTIFYCENTER）。
+        let x_min = quads.iter().map(|q| q.dst[0]).fold(f32::INFINITY, f32::min);
+        let x_max = quads
+            .iter()
+            .map(|q| q.dst[2])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(
+            ((x_min + x_max) * 0.5 - (l + r) * 0.5).abs() < 0.5,
+            "行心=矩形心"
+        );
+
+        // ⑤ 端到端对合：单帧 anchored 产物 ⊆ emit_screen_text_quads 屏产物
+        //（text_params JustV/字号链/镜像矩形/锚链全链同值；守卫帧反向断言）。
+        let frame = arena.find_child("SinglePlayerButtonText").expect("FrameId");
+        let flags_c = arena.body(frame).flags_c;
+        let guarded =
+            (flags_c & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags_c & SLOT9_GUARD_EXTRA_MASK) != 0;
+        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+        assert!(emit.frames_emitted > 0, "屏发射非空");
+        for q in &quads {
+            assert_eq!(
+                emit.quads.contains(q),
+                !guarded,
+                "anchored 产物与屏发射对合（守卫={guarded}）"
+            );
+        }
+
+        // ⑥ JUSTIFYTOP 覆写帧（RealmSelectMessage 自带 JustV TOP——非模板值）：
+        // 顶锚首基线=T+行进。
+        let msg = tree
+            .nodes()
+            .iter()
+            .find(|n| n.name.as_deref() == Some("RealmSelectMessage"))
+            .expect("RealmSelectMessage 节点");
+        let mv = msg
+            .properties
+            .iter()
+            .rev()
+            .find(|p| p.name == "FontJustificationV")
+            .and_then(|p| p.values.first())
+            .expect("JustV 自声明");
+        assert!(matches!(&mv, war3::fdf::Value::Ident(s) if s == "JUSTIFYTOP"));
+        let mtext = msg.text.as_ref().expect("文本").value.clone();
+        if let Some(mrect) = frame_rect_px(&arena, &tree, root, host, 800.0, "RealmSelectMessage") {
+            // 模板 StandardSmallTextTemplate FrameFont 0.011×800=8.8→9。
+            let msize = font_pixel_height_e0224(0.011 * 800.0, 1.0);
+            let mquads = text_markup_quads_e0224_anchored(
+                &mtext,
+                msize,
+                0,
+                war3::font::MarkupAlign::Left,
+                MarkupVAlign::Top,
+                (mrect[2] - mrect[0]).max(0.0),
+                [1.0; 4],
+                mrect,
+                msize as f32,
+                1.0,
+                0.0,
+                &provider,
+            );
+            assert!(!mquads.is_empty(), "消息帧出字");
+            let mb = cache
+                .borrow_mut()
+                .get_or_render(msize, mtext.chars().next().unwrap())
+                .expect("条目")
+                .bearing_y as f32;
+            let ml = war3::font::markup_line_height(msize as f32, 1.0);
+            assert_eq!(mquads[0].dst[1] + mb, mrect[1] + ml, "Top 首基线=T+行进");
+        }
+
+        // ⑦ 双实例对跑等值（无绝对像素锚纪律）。
+        let (cache2, atlas2) = fresh_runtime(&ttf);
+        let cache2 = std::cell::RefCell::new(cache2);
+        let atlas2 = std::cell::RefCell::new(atlas2);
+        let provider2 = AtlasGlyphProvider::new(&cache2, &atlas2, 0);
+        let quads2 = text_markup_quads_e0224_anchored(
+            &text,
+            font_size,
+            font_flags,
+            war3::font::MarkupAlign::Center,
+            MarkupVAlign::Middle,
+            (r - l).max(0.0),
+            color,
+            rect,
+            font_size as f32,
+            1.0,
+            0.0,
+            &provider2,
+        );
+        assert_eq!(quads, quads2, "双跑 quad 序逐值同值");
+        let _ = compiler;
     }
 }

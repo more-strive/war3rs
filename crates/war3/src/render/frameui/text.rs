@@ -169,18 +169,24 @@ pub fn glyph_uv_e0224(domains: [f32; 4]) -> [f32; 4] {
     [domains[1], domains[2], domains[3], domains[0]]
 }
 
-/// x 推进等价形（E-0224 事实③：`(间距项 + 对步进) × 缩放 + 半元舍入`——
-/// `fVar21 = ((int)((像素高+舍入项)×间距)×序数 + kern步进) × fVar22` 后非斜体
-/// （引擎位 0x80 门）`FUN_6f0d0430(±1.0)×0.5` 半元舍入；`fVar22=
-/// FUN_6f0d0310 出值/字体+0x1b0`，布局带内恒等→比值 1——缩放实际发生在
-/// 字号入参带/测宽出参带，发射带纯设备像素，`scale` 缺省 1.0）。
+/// x 推进等价形（E-0224 事实③：`(间距项 + 对步进) × 缩放 + 非斜体截断折整`——
+/// `fVar21 = ((int)((像素高+表项)×间距)×序数 + kern步进) × fVar22` 后非斜体
+/// （引擎位 0x80 门）`(float)(int)` 截断；`fVar22=FUN_6f0d0310 出值/字体+0x1b0`，
+/// 布局带内恒等→比值 1——缩放实际发生在字号入参带/测宽出参带，发射带纯
+/// 设备像素，`scale` 缺省 1.0）。
 ///
 /// - `pair_advance`=对步进（FUN_6f0d76d0 比例缓存/6f0d7870 等宽对表；本面
 ///   取 provider 单字 advance——kern 对差值=E-0224 未决 f 沿留）；
-/// - 间距项舍入表 `DAT_6f9517c0[-(x>>31)]`＝round-half-away 标准形（x≥0
-///   恒 +0.5）；
-/// - `half_round`＝引擎位 0x80（斜体）门——glue 旗标链不可达（E-0215④），
-///   FDF 驱动文本恒 `true`。
+/// - **表项勘误（2026-11-15 字体度量刀，raw+活档字节定谳）**：`DAT_6f9517c0`
+///   表**不是 ±0.5 舍入表**——活档字节直读=`{…, 1.0, 1000.0, [−1]=0x42c80000,
+///   [0]=0.0, [1]=2³², …}`，Ghidra 伪码 `[-(x>>31)]` 实为 `SHR EAX,0x1f`
+///   逻辑移位索引 {0,1}（e0017 摘要 0x6f0e9f15 前置指令）——正域加项恒
+///   **0.0**；故间距项=`(int)(像素高×间距)` 截断、非斜体终结=`(float)(int)`
+///   截断。±0.5 半元舍入仅存在于 FUN_6f0d0310/0380 **无上下文缩放模式**
+///   （体内字面量 `0.5×FUN_6f0d0430 符号`——与表无关；e0224a raw 三体），
+///   E-0224 事实③「非斜体半元舍入」为误读该模式所致勘误。
+/// - `half_round`（名字沿既有调用面）＝引擎位 0x80（斜体）门——glue 旗标链
+///   不可达（E-0215④），FDF 驱动文本恒 `true`。
 pub fn glyph_advance_e0224(
     pair_advance: f32,
     font_pixel_height: f32,
@@ -189,12 +195,11 @@ pub fn glyph_advance_e0224(
     scale: f32,
     half_round: bool,
 ) -> f32 {
-    let spacing_term = (((font_pixel_height + 0.5) * char_spacing) as i32) as f32 * ordinal as f32;
+    let spacing_term = ((font_pixel_height * char_spacing) as i32) as f32 * ordinal as f32;
     let v = (spacing_term + pair_advance) * scale;
     if half_round {
-        // FUN_6f0d0430(符号)×0.5 半元舍入：±0.5 + 取整（round-half-away）。
-        let sign = if v < 0.0 { -0.5 } else { 0.5 };
-        (v + sign) as i32 as f32
+        // 非斜体 finalize = (float)(int) 截断（da870 raw；见上表项勘误）。
+        v as i32 as f32
     } else {
         v
     }
@@ -278,24 +283,86 @@ pub fn text_markup_quads_e0224(
     )
 }
 
-/// 同 [`text_markup_quads_e0224`]，字符间距显式覆写（E-0224 事实② 运行侧
-/// CTextFrame+0x218 字符间距 float——FDF FontCharSpacing 0x17c 路径；
-/// 槽66 路径恒 0）。`font_pixel_height` 取 `font_size`（间距项分母
-/// CGxFont+0xa4 像素高的重建侧供给）。
-pub fn text_markup_quads_e0224_sized(
+/// 垂直对齐三态（追加段，2026-11-15 字体度量刀：E-0224 事实②
+/// FontJustificationV 0x171 三名表——E-0100 事实⑤ `0x175→0/0x176→1/0x177→2`
+/// （-1），名=E-0011 关键字表 JUSTIFYTOP/JUSTIFYMIDDLE/JUSTIFYBOTTOM；
+/// 旗标合成 FUN_6f0a9620 `+0x21c(0/1/2→8/0x10/0x20)`；TEXTBLOCK 壳
+/// FUN_6f17f6e0 解码 `&8→0/&0x10→1/&0x20→2`（e217a raw 定谳——**E-0217
+/// 事实①「bit3/5/4→垂直 0/1/2」序勘误**：0x20 支=2(BOTTOM) 非 1，与编码
+/// 链往返对合））。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkupVAlign {
+    /// 0=JUSTIFYTOP。
+    Top = 0,
+    /// 1=JUSTIFYMIDDLE。
+    Middle = 1,
+    /// 2=JUSTIFYBOTTOM。
+    Bottom = 2,
+}
+
+/// 对齐锚（追加段，2026-11-15 字体度量刀：E-0224 事实① **FUN_6f0db0c0 体**
+/// 〔在库 e0224a raw，档内「+0x74/+0x78 对齐后归一锚未逐体」注记的锚计算
+/// 即此体〕的重建侧等价形）。水平锚按 `ctx+0x68`（JustH）：`2→ctx+0x3c+
+/// ctx+0x20`（右=左沿+宽）、`1→ctx+0x3c×0.5+ctx+0x20`（中）、否则 `ctx+0x20`
+/// （左）；垂直块原点锚按 `ctx+0x64`（JustV）：`0→ctx+0x40+ctx+0x24`（顶沿）、
+/// `1→(ctx+0x40−总高)×0.5+ctx+0x24+总高`（块心=矩形心）、`2→ctx+0x24+总高`
+/// （块底贴矩形底）。配合 FUN_6f0d7e30 发射空间（首行基线=−行高、逐行
+/// −行进，块基线跨度=[−总高,−行高]），换算到顶行在上的像素系
+/// （`rect_px=[l,t,r,b]`）：
+/// - Top：首基线 `t+行进`（与既有顶对齐工程承载 origin=帧顶+行高往返同值）；
+/// - Middle：`t+(H−总高)/2+行进`；
+/// - Bottom：`t+H−总高+行进`（末行基线=底沿）。
+///
+/// 总高=行数×行进（db0c0 `(行−1)×ctx+0x6c+行×ctx+0x1c`，行距槽66 恒 0）；
+/// `+0x74/+0x78` 设备带归一消费面（FUN_6f0e2da0 带）仍未逐体——重建侧在
+/// 像素系直接消费锚公式，不冒充归一消费形。
+pub fn text_anchor_e0224(
+    align: crate::font::MarkupAlign,
+    valign: MarkupVAlign,
+    rect_px: [f32; 4],
+    line_advance: f32,
+    line_count: usize,
+) -> [f32; 2] {
+    let [l, t, r, b] = rect_px;
+    let anchor_x = match align {
+        crate::font::MarkupAlign::Left => l,
+        crate::font::MarkupAlign::Center => l + (r - l) * 0.5,
+        crate::font::MarkupAlign::Right => r,
+    };
+    let total = line_count as f32 * line_advance;
+    let first_baseline = t + match valign {
+        MarkupVAlign::Top => line_advance,
+        MarkupVAlign::Middle => (b - t - total) * 0.5 + line_advance,
+        MarkupVAlign::Bottom => (b - t) - total + line_advance,
+    };
+    [anchor_x, first_baseline]
+}
+
+/// 字号像素链（追加段，2026-11-15 字体度量刀：E-0224 事实② CGxFont 度量
+/// 初始化 FUN_6f0e1200 体的重建侧等价形）：请求高 → `max(请求, 2.0/全局 Y
+/// 缩放)`（+0x1c0；raw 形 `2.0/(DAT_6fbbd358+舍入表项)` 的表活档字节直读
+/// =`{0.0, 2³²}`、正域加 0.0——即干净的 2.0/缩放，Ghidra 伪码 `-(x>>31)`
+/// 实为 SHR 逻辑移位索引 {0,1}）→ round（库内既读 `+0xa4=round(+0x1c0)`
+/// 形）→ `min(…, 32)`（+0xa4 钳 ≤0x20，`+0x1b0←+0xa4`）。`request_px` 为
+/// 已折算像素的请求高（FDF 相对值→像素的装载期写方=E-0224 未决 b，调用方
+/// 以 ×ui_scale 工程承载）；`.max(1.0)` 为 u16 承载护栏（原版链经注册表
+/// 缩放钳 ≤1.0 时下限 ≥2）。
+pub fn font_pixel_height_e0224(request_px: f32, y_scale: f32) -> u16 {
+    let floored = request_px.max(2.0 / y_scale);
+    floored.round().min(32.0).max(1.0) as u16
+}
+
+/// 走查收集（sized/anchored 共用私有体：E-0224 事实③ 推进细化——行内序数
+/// 感知间距项+半元舍入、行发射序数归零；事实④ 断行原版形=markup_walk 本体）。
+fn walk_markup_rows_e0224(
     text: &str,
     font_size: u16,
     font_flags: u32,
-    align: crate::font::MarkupAlign,
     max_width: f32,
     base_color: [f32; 4],
-    origin: [f32; 2],
-    frame_height: f32,
-    y_scale: f32,
     char_spacing: f32,
     provider: &dyn GlyphProvider,
-) -> Vec<DrawQuad> {
-    let line_advance = crate::font::markup_line_height(frame_height, y_scale);
+) -> Vec<(Vec<crate::font::MarkupRowChar>, f32)> {
     // 行内序数计数器（E-0224 事实③ 间距项×序数；行发射归零）。
     let ordinal = std::cell::Cell::new(0u32);
     let mut rows: Vec<(Vec<crate::font::MarkupRowChar>, f32)> = Vec::new();
@@ -319,6 +386,19 @@ pub fn text_markup_quads_e0224_sized(
             &mut on_row,
         );
     }
+    rows
+}
+
+/// 行发射（sized/anchored 共用私有体：行 y=`origin[1]+i×line_advance`、
+/// 行 x=`origin[0]+start_x+笔位`；槽优先/`glyph_quad` 简单面回退）。
+fn emit_markup_rows_e0224(
+    rows: &[(Vec<crate::font::MarkupRowChar>, f32)],
+    align: crate::font::MarkupAlign,
+    origin: [f32; 2],
+    line_advance: f32,
+    font_size: u16,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
     let mut out = Vec::new();
     for (row_index, (chars, width)) in rows.iter().enumerate() {
         let start_x = align.start_x(*width);
@@ -336,4 +416,69 @@ pub fn text_markup_quads_e0224_sized(
         }
     }
     out
+}
+
+/// 同 [`text_markup_quads_e0224`]，字符间距显式覆写（E-0224 事实② 运行侧
+/// CTextFrame+0x218 字符间距 float——FDF FontCharSpacing 0x17c 路径；
+/// 槽66 路径恒 0）。`font_pixel_height` 取 `font_size`（间距项分母
+/// CGxFont+0xa4 像素高的重建侧供给）。
+pub fn text_markup_quads_e0224_sized(
+    text: &str,
+    font_size: u16,
+    font_flags: u32,
+    align: crate::font::MarkupAlign,
+    max_width: f32,
+    base_color: [f32; 4],
+    origin: [f32; 2],
+    frame_height: f32,
+    y_scale: f32,
+    char_spacing: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    let line_advance = crate::font::markup_line_height(frame_height, y_scale);
+    let rows = walk_markup_rows_e0224(
+        text,
+        font_size,
+        font_flags,
+        max_width,
+        base_color,
+        char_spacing,
+        provider,
+    );
+    emit_markup_rows_e0224(&rows, align, origin, line_advance, font_size, provider)
+}
+
+/// 文本帧 markup 感知 quad 发射·对齐锚接线（追加段，2026-11-15 字体度量刀）：
+/// [`text_markup_quads_e0224_sized`] 的 origin 显式入参面由 E-0224 事实①
+/// FUN_6f0db0c0 对齐锚闭合——`frame_rect_px`（像素矩形 `[l,t,r,b]`，顶行在上）
+/// + JustH/JustV 经 [`text_anchor_e0224`] 解出锚（水平=左沿/中点/右沿、
+/// 垂直=Top/Middle/Bottom 三支首基线）后发射。原 origin 面（顶对齐+调用方
+/// 自算 x 锚）保留为覆写——既有测试/冒烟面不破。
+pub fn text_markup_quads_e0224_anchored(
+    text: &str,
+    font_size: u16,
+    font_flags: u32,
+    align: crate::font::MarkupAlign,
+    valign: MarkupVAlign,
+    max_width: f32,
+    base_color: [f32; 4],
+    frame_rect_px: [f32; 4],
+    frame_height: f32,
+    y_scale: f32,
+    char_spacing: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    let line_advance = crate::font::markup_line_height(frame_height, y_scale);
+    let rows = walk_markup_rows_e0224(
+        text,
+        font_size,
+        font_flags,
+        max_width,
+        base_color,
+        char_spacing,
+        provider,
+    );
+    // 垂直锚需先知行数（db0c0 总高）——先走查后锚定，两段共用一次解析。
+    let origin = text_anchor_e0224(align, valign, frame_rect_px, line_advance, rows.len());
+    emit_markup_rows_e0224(&rows, align, origin, line_advance, font_size, provider)
 }

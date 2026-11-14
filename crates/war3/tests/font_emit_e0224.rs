@@ -8,8 +8,9 @@
 //!     {+0x48,+0x4c,+0x50,+0x54} 四域两两对写四角（+0x4c/+0x54=u 域对角
 //!     {0,3}/{1,2}、+0x50/+0x48=v 域对角{0,1}/{2,3}）；`|c` 顶点色=新 RGB+
 //!     alpha 恒基色 ctx+0x2f；FIXEDCOLOR（引擎位 8）=基色预填+`|c`/`|r` 惰性；
-//!     x 推进=(间距项+对步进)×缩放+非斜体半元舍入；FUN_6f0d9180 每 quad
-//!     6 索引=DAT_6fb665b4/b8/bc 模板+i×4 基。
+//!     x 推进=(间距项+对步进)×缩放+非斜体截断折整（「半元舍入」读法已于
+//!     2026-11-15 字体度量刀按 0x6f9517c0 表字节={0.0,2³²} 勘误）；
+//!     FUN_6f0d9180 每 quad 6 索引=DAT_6fb665b4/b8/bc 模板+i×4 基。
 //!   - 事实①〔问③〕（行高/行进，E-0217 未决④收口）：行高=max(帧高链值,
 //!     2.0/全局 Y 缩放)、行距 ctx+0x6c 槽66 恒 0、首行基线=−行高、行进=
 //!     行距+行高、总高 FUN_6f0db0c0=(行−1)×+0x6c+行×+0x1c。
@@ -21,7 +22,7 @@
 //!   6f0db5c0/6f0d8d80/6f0da870/6f0d9180/6f0d0310 伪码逐分支对合（线E-1
 //!   消费期零桥复核，未投新 job）。
 //!
-//! 分档：①-⑧ 无门+render 门（默认开）；⑨ 真档栅格面
+//! 分档：①-⑨ 无门+render 门（默认开）；⑩ 真档栅格面
 //! `#[cfg(feature = "fontraster")]` 门内（循 font_markup_e0111.rs 先例：
 //! 语料缺失显式 skip-with-reason；无新增绝对像素锚——双实例对跑等值）。
 
@@ -32,6 +33,12 @@ mod common;
 use common::sha256;
 use war3::font::{
     fontflags_flag, markup_fixedcolor, markup_fixedsize, markup_line_height, markup_walk, MarkupRow,
+};
+// 新增公共名（text_anchor_e0224/font_pixel_height_e0224/text_markup_quads_
+// e0224_anchored/MarkupVAlign）经 frameui 全路径导入——render/mod.rs 再导出
+// 清单为他窗在途件，本刀零触碰。
+use war3::render::frameui::{
+    font_pixel_height_e0224, text_anchor_e0224, text_markup_quads_e0224_anchored, MarkupVAlign,
 };
 use war3::render::{
     glyph_advance_e0224, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
@@ -281,18 +288,20 @@ fn uv_four_domain_pairing() {
 }
 
 // ─────────────────────────
-// ⑤ x 推进等价形（E-0224 事实③：(间距项+对步进)×缩放+半元舍入）
+// ⑤ x 推进等价形（E-0224 事实③：(间距项+对步进)×缩放+非斜体截断折整——
+//    「半元舍入」读法 2026-11-15 字体度量刀按 0x6f9517c0 表字节勘误，见
+//    glyph_advance_e0224 档注）
 // ─────────────────────────
 
 #[test]
 fn glyph_advance_formula() {
-    // 间距 0、缩放 1：advance 半元舍入折整（round-half-away：10.4→10、
-    // 10.6→11；原版缓存 +0x28 域=int 的推进位对合形）。
+    // 间距 0、缩放 1：非斜体 finalize=(float)(int) 截断折整（10.4→10、
+    // 10.6→10；原版缓存 +0x28 域=int 的推进位对合形）。
     assert_eq!(glyph_advance_e0224(10.4, 16.0, 0.0, 0, 1.0, true), 10.0);
-    assert_eq!(glyph_advance_e0224(10.6, 16.0, 0.0, 0, 1.0, true), 11.0);
-    // half_round=false（斜体 0x80 门）：不舍入。
+    assert_eq!(glyph_advance_e0224(10.6, 16.0, 0.0, 0, 1.0, true), 10.0);
+    // half_round=false（斜体 0x80 门）：不折整。
     assert_eq!(glyph_advance_e0224(10.4, 16.0, 0.0, 0, 1.0, false), 10.4);
-    // 间距项：((像素高+0.5)×间距) 取整 ×序数（16.5×0.5=8.25→8）：
+    // 间距项：((像素高+0.0 表项)×间距) 截断 ×序数（16×0.5=8→8）：
     // 序数 1 → 8、序数 2 → 16。
     assert_eq!(glyph_advance_e0224(10.0, 16.0, 0.5, 1, 1.0, true), 18.0);
     assert_eq!(glyph_advance_e0224(10.0, 16.0, 0.5, 2, 1.0, true), 26.0);
@@ -374,7 +383,7 @@ impl GlyphProvider for SlotGlyphs {
 }
 
 /// 行进缺省（E-0224 事实①）：line_advance=max(帧高链值,2.0/全局 Y 缩放)；槽发射
-/// （UV 对写/纹理下标）；推进半元舍入（provider 10.4→10）。
+/// （UV 对写/纹理下标）；推进截断折整（provider 10.4→10）。
 #[test]
 fn e0224_entry_default_advance_and_slot_emission() {
     let provider = SlotGlyphs {
@@ -398,7 +407,7 @@ fn e0224_entry_default_advance_and_slot_emission() {
         &provider,
     );
     assert_eq!(quads.len(), 4);
-    // 推进细化：10.4→10（半元舍入）；行0 a@0 b@10、行1 c@0 d@10。
+    // 推进细化：10.4→10（非斜体截断折整）；行0 a@0 b@10、行1 c@0 d@10。
     assert_eq!(
         quads[0].dst,
         [101.0, 38.0, 109.0, 50.0],
@@ -460,7 +469,7 @@ fn e0224_entry_falls_back_to_glyph_quad() {
 }
 
 /// 间距显式覆写（text_markup_quads_e0224_sized，E-0224 事实② CTextFrame+0x218
-/// 路径）：序数感知间距项进笔位（半元舍入含间距）。
+/// 路径）：序数感知间距项进笔位（截断折整含间距）。
 #[test]
 fn e0224_entry_char_spacing_override() {
     let provider = SlotGlyphs {
@@ -506,7 +515,137 @@ fn e0224_entry_char_spacing_override() {
 }
 
 // ─────────────────────────
-// ⑨ fontraster 门内真档 crosscheck（循 font_markup_e0111.rs 先例；语料缺失
+// ⑨ 对齐锚 + 字号像素链（2026-11-15 字体度量刀：E-0224 事实① FUN_6f0db0c0
+//    体锚公式 / 事实② FUN_6f0e1200 体字号链——体均在库 e0224a raw）
+// ─────────────────────────
+
+/// 对齐锚三支公式（db0c0 体）：水平锚=左沿/中点/右沿；垂直首基线
+/// Top=T+行进 / Middle=T+(H−总高)/2+行进 / Bottom=T+H−总高+行进
+/// （总高=行数×行进；Bottom 末行基线=底沿、Middle 块心=矩形心）。
+#[test]
+fn text_anchor_formulas() {
+    use war3::font::MarkupAlign::{Center, Left, Right};
+    let rect = [10.0, 20.0, 110.0, 60.0]; // l,t,r,b：100×40。
+                                          // 水平锚（db0c0 ctx+0x68 支：0=x0、1=x0+宽×0.5、2=x0+宽）。
+    assert_eq!(
+        text_anchor_e0224(Left, MarkupVAlign::Top, rect, 16.0, 1)[0],
+        10.0
+    );
+    assert_eq!(
+        text_anchor_e0224(Center, MarkupVAlign::Top, rect, 16.0, 1)[0],
+        60.0
+    );
+    assert_eq!(
+        text_anchor_e0224(Right, MarkupVAlign::Top, rect, 16.0, 1)[0],
+        110.0
+    );
+    // 垂直首基线（y-down 等价形；行进 16、单行总高=16）。
+    let fbl = |v| text_anchor_e0224(Left, v, rect, 16.0, 1)[1];
+    assert_eq!(fbl(MarkupVAlign::Top), 20.0 + 16.0, "Top=T+行进");
+    assert_eq!(
+        fbl(MarkupVAlign::Middle),
+        20.0 + (40.0 - 16.0) * 0.5 + 16.0,
+        "Middle=T+(H−总高)/2+行进"
+    );
+    assert_eq!(
+        fbl(MarkupVAlign::Bottom),
+        20.0 + 40.0 - 16.0 + 16.0,
+        "Bottom=T+H−总高+行进"
+    );
+    // 两行（总高=32）：Bottom 末行基线=矩形底沿；Middle 块跨=[首基线−行高,
+    // 末基线]（引擎块计费 origin..origin−总高的 y-down 像）——中点=矩形中心。
+    let [_, b2] = text_anchor_e0224(Left, MarkupVAlign::Bottom, rect, 16.0, 2);
+    assert_eq!(b2 + 16.0, 60.0, "末行基线=底沿（块底贴底）");
+    let [_, m2] = text_anchor_e0224(Left, MarkupVAlign::Middle, rect, 16.0, 2);
+    assert_eq!(((m2 - 16.0) + (m2 + 16.0)) * 0.5, 40.0, "块中心=矩形中心");
+}
+
+/// 字号像素链（e1200 体）：请求→max(…,2.0/Y缩放)→round→min(…,32)。
+#[test]
+fn font_pixel_height_chain_floor_and_cap() {
+    // 常规档：语料 StandardButtonTextTemplate 0.013×800=10.4 → 10。
+    assert_eq!(font_pixel_height_e0224(10.4, 1.0), 10);
+    // 下限胜出（+0x1c0=max(请求,2.0/缩放)）。
+    assert_eq!(font_pixel_height_e0224(0.8, 1.0), 2);
+    assert_eq!(font_pixel_height_e0224(1.0, 0.5), 4, "2.0/0.5=4 下限");
+    assert_eq!(font_pixel_height_e0224(3.0, 0.5), 4);
+    // 钳 32（+0xa4=min(round,0x20)）。
+    assert_eq!(font_pixel_height_e0224(40.0, 1.0), 32);
+    assert_eq!(font_pixel_height_e0224(31.6, 1.0), 32, "round 31.6→32");
+    assert_eq!(font_pixel_height_e0224(32.4, 1.0), 32);
+}
+
+/// anchored 发射：JustV 三支首基线 + JustH 中锚行位（槽发射面端到端——
+/// SlotGlyphs 8×12 槽、advance 10、行高 16）。
+#[test]
+fn anchored_emit_vertical_and_horizontal_anchor() {
+    let provider = SlotGlyphs {
+        adv: 10.0,
+        slot: Some(GlyphEmitSlot {
+            uv_domains: [0.30, 0.10, 0.80, 0.60],
+            texture: 3,
+            dst: [0.0, -12.0, 8.0, 0.0], // 8×12 字形窗，基线上 12。
+        }),
+    };
+    let rect = [0.0, 0.0, 100.0, 40.0];
+    // Middle 单行：首基线=0+(40−16)/2+16=28 → dst 顶=28−12=16。
+    let quads = text_markup_quads_e0224_anchored(
+        "ab",
+        16,
+        0,
+        war3::font::MarkupAlign::Left,
+        MarkupVAlign::Middle,
+        f32::INFINITY,
+        WHITE,
+        rect,
+        16.0,
+        1.0,
+        0.0,
+        &provider,
+    );
+    assert_eq!(quads.len(), 2);
+    assert_eq!(quads[0].dst[1], 16.0, "Middle 首基线 28（dst 顶=−轴承 12）");
+    assert_eq!(quads[1].dst[1], 16.0);
+    // Bottom 两行：首基线=40−32+16=24、末行基线=40（底沿）。
+    let quads = text_markup_quads_e0224_anchored(
+        "ab\ncd",
+        16,
+        0,
+        war3::font::MarkupAlign::Left,
+        MarkupVAlign::Bottom,
+        f32::INFINITY,
+        WHITE,
+        rect,
+        16.0,
+        1.0,
+        0.0,
+        &provider,
+    );
+    assert_eq!(quads.len(), 4);
+    assert_eq!(quads[0].dst[1], 24.0 - 12.0, "Bottom 首基线 24");
+    assert_eq!(quads[2].dst[1], 40.0 - 12.0, "末行基线=底沿 40");
+    // Center 水平锚=中点 50：行宽 20（advance 10×2）→ 笔位 40/50。
+    let quads = text_markup_quads_e0224_anchored(
+        "ab",
+        16,
+        0,
+        war3::font::MarkupAlign::Center,
+        MarkupVAlign::Top,
+        f32::INFINITY,
+        WHITE,
+        rect,
+        16.0,
+        1.0,
+        0.0,
+        &provider,
+    );
+    assert_eq!(quads[0].dst[0], 50.0 - 10.0, "行首=锚 50−宽/2");
+    assert_eq!(quads[1].dst[0], 50.0, "行末字符=锚+宽/2");
+    assert_eq!(quads[0].dst[1], 16.0 - 12.0, "Top 首基线=T+行进 16");
+}
+
+// ─────────────────────────
+// ⑩ fontraster 门内真档 crosscheck（循 font_markup_e0111.rs 先例；语料缺失
 //    skip-with-reason；无新增绝对像素锚——双实例对跑等值）
 // ─────────────────────────
 
@@ -600,7 +739,7 @@ impl GlyphProvider for RealCacheGlyphs<'_> {
     }
 }
 
-/// 真档：推进半元舍入（FT float→整步进）+行进缺省 16+新断行（词首站回退）
+/// 真档：推进截断折整（FT float→整步进）+行进缺省 16+新断行（词首站回退）
 /// +双实例对跑等值。
 #[cfg(feature = "fontraster")]
 #[test]
@@ -638,10 +777,10 @@ fn raster_e0224_entry_real_font_crosscheck() {
         "行1 基线=+行进 16（E-0224 事实① 缺省）"
     );
     assert_eq!(quads[n].dst[0], 0.0, "行1 行首笔位回 0");
-    // 推进半元舍入：行内笔位=整数累计（glyph_advance_e0224 折整）。
+    // 推进截断折整：行内笔位=整数累计（glyph_advance_e0224 (float)(int)）。
     assert!(
         quads.iter().all(|q| q.dst[0] == q.dst[0].round()),
-        "笔位恒整（半元舍入推进累计）"
+        "笔位恒整（截断折整推进累计）"
     );
 
     // 词首站回退（真档推进确定性例，同 font_markup_e0111 ② 形）。
