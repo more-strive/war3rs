@@ -16,10 +16,10 @@
 //! （目标=装载遍 pc 表〔槽号→字下标〕）。
 //!
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
-//! 终止字、0x28 参数记录在函数入口起跑时即如此穿过）。本模块区分两类：
+//! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（数组声明/读写 0x08/0x10/0x12、函数引用 0x0f、
-//! JASS 函数调用 0x16〔帧栈模型 J3-⑥ 未决〕、0x17 与 real/串助手臂）。
+//! [`VmError::UnsupportedOp`]（数组读写 0x10/0x12、函数引用 0x0f、
+//! 0x17 与 real/串助手臂；0x08/0x16 已在增补L 帧栈面闭合——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
 //! 与解释器对读）：变量声明 0x05/0x06（局部）/0x07（全局）`{a=型,
@@ -35,9 +35,28 @@
 //! 结构化；引擎侧名查失败路径未取证）。重定义（0x05 先探后建的探针用途）
 //! 未取证——产品=覆盖插入。
 //!
+//! **帧栈与 0x16 JASS 调用（增补L 收口 J3-⑥/K⑤/K⑨——FUN_6f7f1810/2fb0/
+//! 3100/3020 体级）**：[`Frame`]＝{实参栈, 局部表, 边界旗标}。运行入口
+//! （run-by-name）压**边界帧**（引擎 +0xb8≠0=运行边界——0x27 于此帧=整次
+//! 运行完成，返回值=槽 0 经 out 参数）。**0x16**＝FUN_6f7f1810：名查→
+//! 进入字（FuncAddr 节点+0x18）；**返回地址槽 `{型:1, 值:pc 字下标}` 压
+//! 调用方实参栈**（FUN_6f7f3020(offset,1)→FUN_6f7f3100 槽三元组压栈）；
+//! 新帧 {实参栈空, 局部表新, +0xb8=0, +4=调用方链} 入栈；pc=进入字。
+//! **0x27**＝解释器：边界帧→返 1（out=槽 0）；否则弹帧（局部表随帧弃
+//! ——引擎侧 FUN_6f7ec780/4b0 引用计数拆除，产品无引用计数=直接 drop）、
+//! 自**新栈顶**（=调用方）弹返回地址槽（FUN_6f7f2fb0：depth−1 读栈
+//! {+0x18,+0x1c,+0x20}）、pc=值。**实参不搬移**：调用方栈原位（0x08 经
+//! 帧链 +4 读 `stack[depth−b]`）；恢复后调用方 `0x0b,argc` 自清。
+//! **槽 0=共享返回寄存器**（Instance 级 256 槽数组跨帧共享；调用方寄存器
+//! 被被调方覆写=引擎同形——0x13 实参先压栈故子集无跨调用活寄存器）。
+//! **0x08 形参声明**＝发射体 FUN_6f7e9cc0（NodeParam vt+8 vtable 直证——
+//! 勘正 K 摘要 9300 标签）：`{a=型, b=栈距, imm=symref}`；b=该形参之后的
+//! 形参数+2（首参 b=N+1、末参 b=2——含返回地址槽的栈顶起算 1 基距；
+//! 引擎经节点 +0x2c/+0x28〔ctor −1 基〕记账，运行期不变式由 0x08 臂+
+//! 实参压栈序钉定）；声明落**被调帧**局部表（初始化=真，值=调用方槽值）。
+//!
 //! op 预算=派发条数（主环 `while 计数 < instance+0x44`；300000=引擎硬编码
-//! 调用值），耗尽→返回码 [`crate::jass::EXIT_OP_LIMIT`]。帧栈模型未决
-//! （J3-⑥）——单帧执行（FUN_6f7f2940 每次运行前压一帧，最小面同形）。
+//! 调用值），耗尽→返回码 [`crate::jass::EXIT_OP_LIMIT`]。
 
 use std::collections::BTreeMap;
 
@@ -88,6 +107,9 @@ pub enum VmError {
     NativeUnknown { name: String },
     /// 0x15 无桥（native 调用面未接线）。
     NativeBridgeMissing { name: String },
+    /// 0x16 被调名不在编译登记表（引擎侧编译期已拒；运行期残流=FUN_6f7efbb0
+    /// 返 0 后解引用=UB 未取证——产品面结构化）。
+    UnknownFunction { name: String },
     /// 跳转目标槽无 pc 表项（装载遍记录缺失——引擎侧为表内旧值，
     /// 产品面显式失败）。
     JumpTargetMissing { slot: u32 },
@@ -163,8 +185,40 @@ impl Default for VmSession<'_> {
     }
 }
 
-/// 最小解释器：单帧、槽数组、pc（字下标）。增补K：局部变量表+参数栈+
-/// symref 侧表+共享会话（全局表/native 桥）。
+/// 执行帧（JassFrame 产品面：FUN_6f7ecf50 ctor {空域}+FUN_6f7f1810 调用
+/// 帧初始化 {+0x8c=0 实参栈空, +0xb8=0 边界假}；FUN_6f7f2940 运行帧
+/// +0xb8≠0=边界真）。局部表=帧 +0x94 内嵌 ScriptDataTable 同位；实参栈
+/// =帧 +0x8c 深度/+0xc 数组（FUN_6f7f3100 压/FUN_6f7f2fb0 弹）。
+pub struct Frame {
+    /// 实参栈（0x13 压/0x0b 弹/0x16 返回地址槽压/0x27 弹——FUN_6f7f3020
+    /// 经 3100 压 {型:1, 值:pc 字下标}）。
+    pub arg_stack: Vec<Slot>,
+    /// 帧内局部表（0x05/0x06/0x08 声明；0x0e/0x11 先此表后全局表）。
+    pub locals: BTreeMap<String, VarCell>,
+    /// 运行边界帧（0x27 于此帧=整次运行完成返 1——引擎 +0xb8≠0）。
+    pub boundary: bool,
+}
+
+impl Frame {
+    fn boundary_frame() -> Frame {
+        Frame {
+            arg_stack: Vec::new(),
+            locals: BTreeMap::new(),
+            boundary: true,
+        }
+    }
+
+    fn call_frame() -> Frame {
+        Frame {
+            arg_stack: Vec::new(),
+            locals: BTreeMap::new(),
+            boundary: false,
+        }
+    }
+}
+
+/// 最小解释器：槽数组（Instance 级跨帧共享）、pc（字下标）、帧栈。
+/// 增补L：帧栈模型（0x16/0x27/0x08 帧链）+symref 侧表+共享会话。
 pub struct StreamVm<'a, 's, 'h> {
     words: &'a [u32],
     loaded: &'a LoadedStream,
@@ -173,17 +227,16 @@ pub struct StreamVm<'a, 's, 'h> {
     dispatched: u32,
     /// symref id→名（编译器 symbol_names 侧表）。
     symbol_names: Option<&'a [String]>,
-    /// 帧内局部表（引擎=帧 +0x94 内嵌 ScriptDataTable）。
-    locals: BTreeMap<String, VarCell>,
-    /// 实参栈（0x13 压/0x15·0x0b 弹——引擎=帧 +0x8c 循环栈同位）。
-    arg_stack: Vec<Slot>,
+    /// 帧栈（frames[0]=运行边界帧；0x16 压/0x27 弹——Instance +0x2860/64/68
+    /// 侵入链表同位）。
+    frames: Vec<Frame>,
     /// 跨函数会话（全局表+native 桥；'s=本次借用，'h=桥内在期）。
     session: Option<&'s mut VmSession<'h>>,
 }
 
 impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
     /// 从函数入口起跑（FUN_6f7f2940 尾参=节点+0x18 入口的产品面；入口=
-    /// 0x03 头后的声明域首字）。
+    /// 0x03 头后的声明域首字；起跑即压运行边界帧=FUN_6f7f2940 同形）。
     pub fn new(words: &'a [u32], loaded: &'a LoadedStream, entry_word: usize) -> Self {
         // 槽域：引擎寻址 (r+2)*0x28+{0x18,0x1c,0x20}——+2 是 Instance 数组
         // 基对齐（0x50=2*0x28），操作数值即槽下标。
@@ -194,8 +247,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
             pc: entry_word,
             dispatched: 0,
             symbol_names: None,
-            locals: BTreeMap::new(),
-            arg_stack: Vec::new(),
+            frames: vec![Frame::boundary_frame()],
             session: None,
         }
     }
@@ -452,9 +504,28 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         value: i32::from(s.value < 1),
                     };
                 }
-                // 返回：返回值=帧槽 0 值（inst+0x70；帧 +0xb8 有返回旗标
-                // =J3-⑥，最小面恒取槽 0）。
-                0x27 => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                // 返回：边界帧→整次运行完成（引擎帧 +0xb8≠0 支：*out=槽 0
+                // 值后返 1）；否则弹帧+自调用方栈弹返回地址槽（FUN_6f7f2fb0：
+                // depth−1 读 {+0x18,+0x1c,+0x20}）→pc=值（字下标；引擎
+                // =展平基+值*4）。局部表随帧弃（引擎侧引用计数拆除=
+                // FUN_6f7ec780/4b0，产品无引用计数=drop）。
+                0x27 => {
+                    let boundary = self.frames.last().is_some_and(|f| f.boundary);
+                    if boundary {
+                        return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value)));
+                    }
+                    self.frames.pop();
+                    let ret = match self.frames.last_mut() {
+                        Some(caller) => caller.arg_stack.pop(),
+                        None => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                    };
+                    match ret {
+                        Some(slot) => {
+                            self.pc = slot.value as usize;
+                        }
+                        None => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                    }
+                }
                 0x29 => {
                     // 条件跳转：a 槽值非 0→跳 word1 槽号。
                     if self.slots[a].value != 0 {
@@ -473,7 +544,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // 变量声明：0x05/0x06 局部（0x05 引擎先 FUN_6f7e5820 探
                     // 存在——探针用途未取证，产品=覆盖插入）/0x07 全局；
                     // {a=声明型, word1=symref}；FUN_6f7e2c30 建 {名,型,值 0}
-                    // ——未初始化直至写。
+                    // ——未初始化直至写。局部落**当前帧**表（帧 +0x94 内嵌）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,
@@ -493,13 +564,55 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         };
                         session.globals.insert(name, cell);
                     } else {
-                        self.locals.insert(name, cell);
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        frame.locals.insert(name, cell);
                     }
                 }
+                0x08 => {
+                    // 形参声明（FUN_6f7e9cc0 发射体——NodeParam vt+8 vtable
+                    // 直证）：{a=型, b=栈距, word1=symref}；值=**调用方帧**
+                    // 实参栈 `[depth−b]`（帧链 +4——实参不搬移、返回地址槽
+                    // 在栈顶故 b 含其计数）；声明落当前帧局部表（初始化=真）。
+                    // 引擎侧无调用方帧/越界=空指针算术 UB——产品并轨码 6。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let n = self.frames.len();
+                    let value = if n >= 2 {
+                        let caller = &self.frames[n - 2];
+                        let idx = caller.arg_stack.len().wrapping_sub(b);
+                        match caller.arg_stack.get(idx) {
+                            Some(slot) => slot.value,
+                            None => return Ok(self.exit(EXIT_ERROR, None)),
+                        }
+                    } else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    frame.locals.insert(
+                        name,
+                        VarCell {
+                            kind: i.a,
+                            value,
+                            initialized: true,
+                        },
+                    );
+                }
                 0x0b => {
-                    // 弹 a 个实参（frame+0x8c -= a）。
-                    let keep = self.arg_stack.len().saturating_sub(a);
-                    self.arg_stack.truncate(keep);
+                    // 弹 a 个实参（当前帧 frame+0x8c -= a——0x16 恢复后
+                    // 调用方自清实参）。
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    let keep = frame.arg_stack.len().saturating_sub(a);
+                    frame.arg_stack.truncate(keep);
                 }
                 0x0e => {
                     // 变量读：局部优先全局回落；未初始化（+0x18==0）→码 6；
@@ -510,12 +623,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             symref: i.imm,
                         });
                     };
-                    let cell = self.locals.get(&name).copied().or_else(|| {
-                        self.session
-                            .as_deref()
-                            .and_then(|s| s.globals.get(&name))
-                            .copied()
-                    });
+                    let cell = self
+                        .frames
+                        .last()
+                        .and_then(|f| f.locals.get(&name))
+                        .copied()
+                        .or_else(|| {
+                            self.session
+                                .as_deref()
+                                .and_then(|s| s.globals.get(&name))
+                                .copied()
+                        });
                     match cell {
                         Some(c) if c.initialized => {
                             self.slots[a] = Slot {
@@ -535,7 +653,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         });
                     };
                     let value = self.slots[a].value;
-                    if let Some(cell) = self.locals.get_mut(&name) {
+                    let in_locals = self
+                        .frames
+                        .last()
+                        .is_some_and(|f| f.locals.contains_key(&name));
+                    if in_locals {
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let Some(cell) = frame.locals.get_mut(&name) else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
                         cell.value = value;
                         cell.initialized = true;
                     } else if let Some(session) = self.session.as_deref_mut() {
@@ -554,18 +682,53 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                 }
                 0x13 => {
                     // 实参压栈（槽 a；FUN_6f7f30c0 槽有效性检查==0→码 6——
-                    // 两相写模型下型 0=未初始化）。
+                    // 两相写模型下型 0=未初始化；压当前帧 +0xc 栈）。
                     if self.slots[a].kind == 0 {
                         return Ok(self.exit(EXIT_ERROR, None));
                     }
-                    self.arg_stack.push(self.slots[a]);
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    frame.arg_stack.push(self.slots[a]);
                 }
                 0x14 => {
-                    // 形参出栈到槽 a。
-                    match self.arg_stack.pop() {
+                    // 形参出栈到槽 a（当前帧循环栈）。
+                    let popped = self.frames.last_mut().and_then(|f| f.arg_stack.pop());
+                    match popped {
                         Some(s) => self.slots[a] = s,
                         None => return Ok(self.exit(EXIT_ERROR, None)),
                     }
+                }
+                0x16 => {
+                    // JASS 函数调用（FUN_6f7f1810）：名查→FuncAddr 进入字；
+                    // 返回地址槽 {型:1, 值:pc 字下标} 压**当前帧**实参栈
+                    // （FUN_6f7f3020(offset,1)→3100 压三元组）；新帧（实参
+                    // 栈空+局部表新+非边界）入栈；pc=进入字。槽 0=返回值
+                    // 寄存器（Instance 级共享，被调方写/调用方读）。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let Some(target) = self
+                        .loaded
+                        .funcs
+                        .iter()
+                        .find(|f| f.name.as_deref() == Some(name.as_str()))
+                    else {
+                        return Err(VmError::UnknownFunction { name });
+                    };
+                    let entry = target.entry_word;
+                    let ret_slot = Slot {
+                        kind: 1,
+                        value: self.pc as i32,
+                    };
+                    if let Some(frame) = self.frames.last_mut() {
+                        frame.arg_stack.push(ret_slot);
+                    }
+                    self.frames.push(Frame::call_frame());
+                    self.pc = entry;
                 }
                 0x15 => {
                     // native 调用：word1=symref→名→桥查 argc/返回型；实参
@@ -587,8 +750,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     else {
                         return Err(VmError::NativeUnknown { name });
                     };
-                    let start = self.arg_stack.len().saturating_sub(argc);
-                    let args: Vec<Slot> = self.arg_stack.split_off(start);
+                    let arg_source = match self.frames.last_mut() {
+                        Some(frame) => &mut frame.arg_stack,
+                        None => return Ok(self.exit(EXIT_ERROR, None)),
+                    };
+                    let start = arg_source.len().saturating_sub(argc);
+                    let args: Vec<Slot> = arg_source.split_off(start);
                     let ret = match session.bridge.as_deref_mut() {
                         Some(b) => b.call(&name, &args),
                         None => return Err(VmError::NativeBridgeMissing { name }),

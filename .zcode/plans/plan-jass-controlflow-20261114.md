@@ -36,3 +36,13 @@
 ## 登记
 
 docs/evidence/e0211.md 消费注记五+docs/EVIDENCE.md E-0211 行增补 token（K④闭）+docs/TRACKS.md TR-BATTLE 已落码段；本档。
+
+## 刀2（同窗续刀）：帧栈与 0x16 JASS 调用（优先序 3/4）
+
+取证（2 job 12 调用，共享热桥 driver 18420）：FUN_6f7f1810（0x16 调用体）/2fb0（返回地址弹）/3100（实参栈压原语）/3020（返回地址槽压）/ec780/ec4b0（帧拆表）+FUN_6f7e9300 汇编+NodeParam vtable 0x6fa63ca4 直读。raw/jobs/摘要=`evidence/{raw,jobs}/out-*-e0211l-*`+`summaries/e0211l-frame.txt`。
+
+- **0x16**：返回地址槽 {型:1,值:pc 字下标} 压调用方实参栈→新帧{栈空,+4=调用方}→pc=FuncAddr 进入字；**0x27**：边界帧→返 1（out=槽 0）；否则弹帧→自调用方栈弹返回地址→恢复 pc（=0x16 下一指令=调用方 0x0b 自清）。实参不搬移；槽 0=共享返回寄存器。
+- **0x08 形参**：值=调用方帧栈 [depth−b]，{a=型,b=N−k+2,imm=symref}；发射体=FUN_6f7e9cc0（**K⑤ 勘正**：K 摘要「FN_DECL_ARRAY=9cc0/NodeParam=9300」两标签均错——vtable 直证；9300=14 vtable 槽共享体 owner 沿留）。K⑨/J3-⑥ 闭。
+- 落码：stream_vm.rs Frame/帧栈/0x16/0x27/0x08/实参栈帧位化+UnknownFunction；compiler.rs 形参解析+0x08 发射+数组锚勘正+skip_statement and/or/not 例外（blizzard.j:987 实测）。tests 17→22。
+- 验证（冻结树 7cf73266 单变量）：jass_compiler_e0211 22/22+域回归（stream 14/runtime 14/jass 7/session 8/index 5）+check --all-targets 零错零警告+fmt clean；全量 no-fail-fast **1521 过/6 挂全在档白名单**（E-0130 漂移 1+WARP 5）零新增。**Booty Bay 编译函数 102→121→386**；config 真实执行 0x16 链（InitCustomPlayerSlots 进入执行）至 SetPlayerSlotAvailable（BJ 体内数组写=子集外回滚）→UnknownFunction 结构化停=诚实边界。
+- 沿留：L①..L⑦（见 e0211l-frame.txt §6）。下一刀：trigger 面（优先序 5）/K② 算术比较（386 外主要阻塞）。

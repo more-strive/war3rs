@@ -357,22 +357,251 @@ endfunction
         }],
         &opts,
     );
-    // 形参 native/函数 + if 条件二元 + 算术 + 数组：全部结构化（不 Err）。
+    // 形参 native（声明面记录）+ if 条件二元 + 算术 + 数组：全部结构化
+    // （不 Err）。**函数形参已支持（增补L）**——函数 a（takes integer n）
+    // 正常编译入表。
     let out = out.expect("compile");
     let whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
     assert!(whats.contains(&"native 形参声明"), "{whats:?}");
-    assert!(whats.contains(&"函数形参"), "{whats:?}");
     assert!(whats.contains(&"if 条件表达式"), "{whats:?}");
     assert!(whats.contains(&"return 表达式"), "{whats:?}");
     assert!(whats.contains(&"局部数组声明"), "{whats:?}");
     assert!(whats.contains(&"函数体含界外构造"), "{whats:?}");
-    // 界外函数全部回滚：b/c/d/a 不入 functions。
-    assert!(out.functions.is_empty(), "{:?}", out.functions);
-    // 锚位对合（if 条件二元记录锚=FUN_6f7e9920）。
+    // a 编译入表；界外函数 b/c/d 回滚不入。
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, vec!["a"], "{names:?}");
+    // 锚位对合（if 条件二元记录锚=FUN_6f7e9920；数组声明锚=局部发射体
+    // 9ad0——FUN_6f7e9cc0 勘正后）。
     assert!(out
         .unsupported
         .iter()
         .any(|u| u.what == "if 条件表达式" && u.anchor == compiler::FN_IF));
+    assert!(out
+        .unsupported
+        .iter()
+        .any(|u| u.what == "局部数组声明" && u.anchor == compiler::FN_LOCAL));
+}
+
+// ===== 5c) 帧栈与 0x16 JASS 调用（E-0211 增补L：FUN_6f7f1810/2fb0/3100/
+// 3020/9cc0 体级——K⑤/J3-⑥/K⑨ 收口消费） =====
+
+#[test]
+fn param_emission_exact_sequence() {
+    let src = "\
+function f takes integer x, real y returns nothing
+    call SyncSelections(  )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| true,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // FUN_6f7e9cc0 发射序：头后逐参 0x08——首参 b=N+1=3、末参 b=2
+    // （含返回地址槽的栈顶 1 基距）。
+    let w = &out.words;
+    assert_eq!(decode(w, 0), (0x03, 0, 0, 0, 0));
+    assert_eq!(decode(w, 2), (0x08, 4, 3, 0, sym(&out, "x")));
+    assert_eq!(decode(w, 4), (0x08, 5, 2, 0, sym(&out, "y")));
+    assert_eq!(decode(w, 6), (0x15, 0, 0, 0, sym(&out, "SyncSelections")));
+    assert_eq!(decode(w, 8), (0x27, 0, 0, 0, 0));
+    assert_eq!(decode(w, 10), (0x04, 0, 0, 0, 0));
+    assert_eq!(decode(w, 12), (0x01, 0, 0, 0, 0));
+    assert_eq!(w.len(), 14);
+}
+
+#[test]
+fn jass_call_args_and_return_register() {
+    let src = "\
+function first takes integer a, integer b returns integer
+    return a
+endfunction
+function second takes integer a, integer b returns integer
+    return b
+endfunction
+function passthrough takes integer n returns integer
+    return n
+endfunction
+function pick1 takes nothing returns integer
+    return first( 7, 9 )
+endfunction
+function pick2 takes nothing returns integer
+    return second( 7, 9 )
+endfunction
+function chain takes nothing returns integer
+    return passthrough( first( 7, 9 ) )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    for (name, expect) in [("pick1", 7), ("pick2", 9), ("chain", 7)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.code, EXIT_COMPLETED, "{name}");
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+}
+
+#[test]
+fn call_expression_jass_with_args() {
+    // 调用表达式实参（0x13 左序压栈）+ JASS 调用（set/call 两位面）。
+    let src = "\
+function add_note takes integer n returns nothing
+    call SyncSelections(  )
+endfunction
+function run takes nothing returns nothing
+    call add_note( 3 )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| n == "SyncSelections",
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // 调用方发射：0x0c r0←3 / 0x13 r0 / 0x16 add_note / 0x0b 1。
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x08, 4, 2, 0, sym(&out, "n")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "SyncSelections")));
+    i += 2; // SyncSelections
+            // 找 run 函数体（第二组 0x03）。
+    while decode(w, i).0 != 0x03 {
+        i += 2;
+    }
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 4, 0, 3));
+    i += 2;
+    assert_eq!(decode(w, i), (0x13, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x16, 0, 0, 0, sym(&out, "add_note")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0b, 1, 0, 0, 0));
+    i += 2;
+    // 执行：被调方经帧链读实参 n=3（0x08），native 过桥。
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(0.0);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    let outcome = run_named_in(&program, "run", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
+    assert!(log.borrow().iter().any(|(n, _)| n == "SyncSelections"));
+}
+
+#[test]
+fn recursive_call_frames_terminate() {
+    // 递归帧链：布尔翻转到真即返——0x16 深帧+0x27 逐帧回落+槽 0 返回链。
+    let src = "\
+globals
+    boolean flip = false
+endglobals
+function r takes integer n returns integer
+    set flip = not flip
+    if flip then
+        return n
+    endif
+    return r( n )
+endfunction
+function start takes nothing returns integer
+    return r( 42 )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(matches!(init, boot::RunOutcome::Ran { .. }));
+    let outcome = run_named_in(&program, "start", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    // 第二层 flip=true → 返回 n=42（首层 n 也=42——逐层同值传递）。
+    assert_eq!(exit.return_value, Some(42));
+}
+
+#[test]
+fn call_unknown_function_structured() {
+    let src = "\
+function f takes nothing returns nothing
+    call TotallyMissing(  )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    // 0x16 被调名不在编译登记表（引擎侧编译期已拒/运行期 UB——产品结构化）。
+    match ran {
+        Err(war3::script_runtime::stream_vm::VmError::UnknownFunction { name }) => {
+            assert_eq!(name, "TotallyMissing");
+        }
+        other => panic!("预期 UnknownFunction：{other:?}"),
+    }
 }
 
 // ===== 5b) 控制流：if/elseif/else + loop/exitwhen + and/or 短路 =====
@@ -988,7 +1217,7 @@ fn corpus_real_function_source_to_return_value() {
 }
 
 #[test]
-fn corpus_config_compiles_and_hits_jass_call_honestly() {
+fn corpus_config_runs_jass_call_chain_to_subset_boundary() {
     let (unit, _tmp) = corpus_unit("cfg");
     let out = compile_corpus(&unit);
     let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
@@ -1000,20 +1229,30 @@ fn corpus_config_compiles_and_hits_jass_call_honestly() {
     // 装载核期序：先 <init>（全局常量初始化），后 config。
     let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
     assert!(matches!(init, boot::RunOutcome::Ran { .. }));
-    // config 真实执行推进：编译产物经 run_named 跑至首个 JASS 调用
-    // （InitCustomPlayerSlots——0x16 帧栈模型未决→结构化 UnsupportedOp）。
+    // **增补L 后 config 真实执行 0x16 调用链**：InitCustomPlayerSlots
+    // （takes nothing JASS 函数）真实进入并执行其体，直至其体内调用
+    // SetPlayerSlotAvailable（blizzard.j BJ 包装——体内数组写=子集外→
+    // 编译期回滚不入登记表）→UnknownFunction 结构化停=当前子集的诚实
+    // 边界（数组族 0x12 未解锁）。
     let outcome = run_named_in(&program, "config", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
         boot::RunOutcome::Ran { result, .. } => result,
         other => panic!("{other:?}"),
     };
     match ran {
-        Err(war3::script_runtime::stream_vm::VmError::UnsupportedOp { op: 0x16, .. }) => {}
-        other => panic!("预期 0x16 结构化不支持：{other:?}"),
+        Err(war3::script_runtime::stream_vm::VmError::UnknownFunction { name }) => {
+            assert_eq!(name, "SetPlayerSlotAvailable");
+        }
+        other => panic!("预期 UnknownFunction（子集边界）：{other:?}"),
     }
-    // 此前的 native 调用已真实过桥（SetMapName/SetPlayers/DefineStartLocation…）。
+    // config 直发 native + InitCustomPlayerSlots 体内 native 均真实过桥。
     let called: Vec<String> = log.borrow().iter().map(|(n, _)| n.clone()).collect();
-    for expect in ["SetMapName", "SetPlayers", "DefineStartLocation"] {
+    for expect in [
+        "SetMapName",
+        "SetPlayers",
+        "DefineStartLocation",
+        "SetPlayerColor",
+    ] {
         assert!(called.iter().any(|n| n == expect), "{called:?}");
     }
 }

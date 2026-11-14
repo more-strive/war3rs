@@ -17,7 +17,9 @@
 //!   发射序）；unit 尾 `0x01,0`（parse 环收尾）。
 //!
 //! **子集发射序全录**（体级证据 FUN_6f7eXXXX）：
-//! - 函数头 [`FN_STARTFUNC`]：`0x03,a=0`+symref；尾 [`FN_FUNCTION`]：
+//! - 函数头 [`FN_STARTFUNC`]：`0x03,a=0`+symref；形参序（头后体前，
+//!   [`FN_PARAM`]）：逐参 `0x08{a=型, b=栈距, imm=symref}`——b=该参之后
+//!   形参数+2（首参 b=N+1/末参 b=2；增补L 收口 K⑤）；尾 [`FN_FUNCTION`]：
 //!   〔returns 类型时 `0x0c,a=0,b=0,imm=0` 默认返回值〕`0x27,0` `0x04,0`。
 //! - 局部声明 [`FN_LOCAL`]：`0x05,a=型,imm=symref`〔初值：表达式→reg，
 //!   `0x11,a=reg,imm=symref`〕；全局 [`FN_GLOBAL`] 同形 op=0x07。
@@ -57,8 +59,8 @@
 //!   优先级 or<and<一元（not/负）——`not a and b`=(not a) and b。
 //!
 //! **明确不支持（结构化 [`CompileUnsupported`]，锚=证据位；界外函数整体不发射
-//! ——回滚到函数头之前，与「不静默忽略」同源）**：形参（记录发射体算术未全解
-//! =FUN_6f7e9300）、数组族（0x06/0x08/0x10/0x12）、算术/比较二元表达式
+//! ——回滚到函数头之前，与「不静默忽略」同源）**：数组族（0x06/0x10/0x12
+//! ——0x08 已证=形参声明非数组，见 [`FN_PARAM`] 勘正）、算术/比较二元表达式
 //! （NodeAdd 族 vt+8 桩未定位——eb240/eb280 callers 空=间接调用 xref 盲区在
 //! 档；逻辑 and/or 已闭——见上）、`function` 引用表达式、
 //! `debug` 前缀、globals 非子集初值。**编译器语义边界**：引擎编译失败=全单元
@@ -104,15 +106,24 @@ pub const FN_OR: u32 = 0x6f7e_9bf0;
 /// 环出口槽压栈体（FUN_6f7eb300——体未读；三方算术互证=压 s+1〔loop 调用+
 /// 尾弹深+exitwhen 读 stack[depth-1]〕，产品=编译器内环栈）。
 pub const FN_LOOP_PUSH: u32 = 0x6f7e_b300;
-pub const FN_PARAM: u32 = 0x6f7e_9300;
-/// 局部数组声明发射体（FUN_6f7e9cc0——`local T array n`/带尺寸记录）。
-pub const FN_DECL_ARRAY: u32 = 0x6f7e_9cc0;
+/// 数组局部声明 op（经 [`FN_LOCAL`] 局部发射体变量节点 vt+0x14 取——
+/// K 摘要 §4「0x05|0x06」；**勘正 K 摘要「DECL_ARRAY=FUN_6f7e9cc0」标签**：
+/// 9cc0 vtable 直证=NodeParam vt+8=形参 0x08 发射体〔见 [`FN_PARAM`]〕；
+/// 数组声明无独立发射体常量）。
+pub const OP_DECL_ARRAY_LOCAL: u8 = 0x06;
+/// 形参声明发射体（FUN_6f7e9cc0=NodeParam vt+8——vtable 0x6fa63ca4+8 直读
+/// 定谳，**勘正 K 摘要 9300 标签**：9300 系 14 个 vtable 槽共享体、owner
+/// 未定沿留）：`{0x08, a=型(this+0x10), b=栈距((this+0x2c)−(this+0x28=−1)
+/// +1), imm=symref}`——b=该形参之后的形参数+2（含返回地址槽的栈顶起算
+/// 1 基距；运行期不变式由解释器 0x08 臂+实参压栈序钉定）。
+pub const FN_PARAM: u32 = 0x6f7e_9cc0;
 
 // ===== opcode（jass::stream 契约同值；本模块自持以便 #[path] 双编译） =====
 const OP_END: u8 = 0x01;
 const OP_FUNCDEF: u8 = 0x03;
 const OP_DECL_LOCAL: u8 = 0x05;
 const OP_DECL_GLOBAL: u8 = 0x07;
+const OP_DECL_PARAM: u8 = 0x08;
 const OP_POP_ARGS: u8 = 0x0b;
 const OP_LITERAL: u8 = 0x0c;
 const OP_COPY: u8 = 0x0d;
@@ -963,12 +974,20 @@ impl<'a> Parser<'a> {
 
     /// 语句头/域尾止（函数体内跳过界外语句）。**遇关键字即停**——结构字
     /// （array/boolean/then/else 等）同为下一构造的起点，停集不全会把
-    /// globals 尾段整吞（`trigger array X` 实测坑）；**值关键字例外**
-    /// （true/false/null——`set a[i] = true` 尾部实测：停在那里会留悬垂
-    /// token，语句位再遇值关键字=确定性语法错假阳）。
+    /// globals 尾段整吞（`trigger array X` 实测坑）；**表达式内运算关键字
+    /// 例外**（true/false/null 值字面——`set a[i] = true` 尾部实测；and/or/
+    /// not——`return f(…) == … and …` 比较尾消费实测：停在那里会留悬垂
+    /// token，语句位再遇=确定性语法错假阳；五者均不能起语句，消费安全）。
     fn skip_statement(&mut self) {
         while let Some(t) = self.peek() {
-            if matches!(t, Tok::Kw(k, _) if !matches!(*k, "true" | "false" | "null")) {
+            if matches!(
+                t,
+                Tok::Kw(k, _)
+                    if !matches!(
+                        *k,
+                        "true" | "false" | "null" | "and" | "or" | "not"
+                    )
+            ) {
                 return;
             }
             self.pos += 1;
@@ -1067,7 +1086,7 @@ impl<'a> Parser<'a> {
                         self.note_unsupported(
                             line,
                             "局部数组声明",
-                            FN_DECL_ARRAY,
+                            FN_LOCAL,
                             format!("`local {tyname} array {name}`"),
                         );
                         supported = false;
@@ -1363,7 +1382,7 @@ fn declare_global(p: &mut Parser<'_>, gline: usize, tyname: &str) -> Result<(), 
         p.note_unsupported(
             gline,
             "全局数组声明",
-            FN_DECL_ARRAY,
+            FN_GLOBAL,
             format!("`{tyname} array {name}`"),
         );
         return Ok(());
@@ -1567,27 +1586,24 @@ pub fn compile_unit(
                         what: format!("{}: function 声明缺 takes", p.file),
                     });
                 }
+                // 形参表（FUN_6f7e9cc0 发射体——增补L 收口 K⑤）：先收集，
+                // 头 0x03 后逐参 `0x08{a=型, b=栈距, imm=symref}`。
+                let mut params: Vec<(u8, String)> = Vec::new();
                 if !p.eat_kw("nothing") {
-                    // 形参函数：整函数界外（记录+消费到 endfunction）。
-                    p.note_unsupported(
-                        fline,
-                        "函数形参",
-                        FN_PARAM,
-                        format!("function {name} takes …"),
-                    );
                     loop {
-                        let hit_end = matches!(p.peek(), Some(Tok::Kw("endfunction", _)));
-                        if p.peek().is_some() {
-                            p.pos += 1;
-                        }
-                        if hit_end {
-                            break;
-                        }
-                        if p.peek().is_none() {
+                        let tyname = p.type_name()?;
+                        let pname = p.ident()?;
+                        let Some(kind) = p.types.get(&tyname).copied() else {
+                            return Err(CompileError::Parse {
+                                line: fline,
+                                what: format!("{}: 未知形参类型 {tyname}", p.file),
+                            });
+                        };
+                        params.push((kind, pname));
+                        if !p.eat_op1(',') {
                             break;
                         }
                     }
-                    continue;
                 }
                 p.expect_kw("returns")?;
                 let returns_value = if p.eat_kw("nothing") {
@@ -1609,6 +1625,16 @@ pub fn compile_unit(
                 p.fn_doomed = false;
                 let symref = sym;
                 p.emit(OP_FUNCDEF, 0, 0, 0, symref);
+                // 形参声明序（NodeStartFunc：0x03 头后 +0x28 形参记录子，后体）。
+                // b=该参之后的形参数+2（FUN_6f7e9cc0：首参 b=N+1、末参 b=2
+                // ——含返回地址槽的栈顶 1 基距）；形参名入局部表供体读。
+                let total = params.len();
+                for (idx, (kind, pname)) in params.iter().enumerate() {
+                    let b = (total - idx + 1) as u8;
+                    let sym = p.symref(pname);
+                    p.emit(OP_DECL_PARAM, *kind, b, 0, sym);
+                    p.locals.insert(pname.clone(), *kind);
+                }
                 let body_ok = p.parse_body()? && !p.fn_doomed;
                 if returns_value {
                     // 默认返回值（kind 0 值 0→槽 0——FUN_6f7e9740 尾）。

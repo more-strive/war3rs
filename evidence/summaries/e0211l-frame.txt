@@ -1,0 +1,41 @@
+E-0211 增补L 帧栈与 0x16 JASS 调用链（FUN_6f7f1810/2fb0/3100/3020 体级+NodeParam 发射体 vtable 直证）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 Ghidra 12.1.4 driver 18420（零冷启动/零切目标/零 --stop；与 J3/K 班同一活桥）；2 job 12 调用零 isError。
+
+§0 产物清单
+  jobs/job-e0211l-a-frame.json（1810/2fb0/3100/ec780/ec4b0 伪码+info+callees+9300 汇编）→ raw out-20261114104711-e0211l-a-frame-dxju.json b9e60ef3…
+  jobs/job-e0211l-b-vtable.json（NodeParam vtable 0x6fa63ca4 32B 读+3020 体；--calls 单发同参数）→ raw out-20261114104949-job-6jj2.json df2204b4…
+  summaries/e0211l-frame.txt（本档）
+  既有 raw 复用零新投：out-20261114051519-e0211j-e（解释器全文——0x16/0x27/0x08 臂+efbb0+JassFrame ctor）、out-20261114073723-e0211k-c（9300/9cc0 伪码）、out-20261114072444-e0211k-a（NodeParam ctor）。
+
+§1 0x16 JASS 调用（FUN_6f7f1810——解释器 case 0x16 = efbb0(symref)→1810）
+  1. 名查：FUN_6f7efbb0(word1)（符号哈希桶走链比名；查空=返 0——调用方即 `*(0+0x18)` 解引用=引擎侧编译期已拒/运行期 UB 未取证）→ 节点+0x18=**进入字**（装载遍 FuncAddr 登记值）。
+  2. 返回地址保存：FUN_6f7f3020((inst+0x20 pc − **(inst+0x2858 展平基)) >> 2, 1)——**返回地址槽 {型:1(param_2), 值:pc 字下标(param_1)} 压当前帧实参栈**（3020 体：局部槽→FUN_6f7ec660(型,值,0) 提交→FUN_6f7f3100 压三元组）。
+  3. 新帧：FUN_6f7ecf50(0)（空闲链 DAT_6fbef99c 弹或分配）→ 初始化 {frame+0x8c=0（实参栈空）、+0xb8=0（非边界）、+8=0、内嵌表解链}；**frame+4 = 旧栈顶帧（调用方链）**；帧侵入链表（inst+0x2860/64/68）头插；inst+0x2868=新帧。
+  4. inst+0x20（pc）=进入字——**无条件跳转进被调方**（无返回值装载：槽 0=共享返回寄存器）。
+
+§2 0x27 RETURN 的帧栈语义（解释器 case 0x27 全文——帧弹+恢复）
+  frame=inst+0x2868 栈顶（<1→0 容错）：
+  - **frame+0xb8 ≠ 0（运行边界帧——FUN_6f7f2940 为 run-by-name 所建）→ *out=槽 0 值（inst+0x70）→ 返 1**（整次运行完成）。
+  - 否则：FUN_6f7ec780（帧内嵌 ScriptDataTable 逐名引用计数释放+清链）→ FUN_6f7ec4b0（表块释放+解链）→ 帧压回空闲链（DAT_6fbef99c，计数-1）→ 若帧栈空→返 1（防御）→ **FUN_6f7f2fb0 弹返回地址槽**：`(新栈顶=调用方)+0x8c -= 1；读 stack[depth]=+0xc 数组项；拷 {+0x18,+0x1c,+0x20}` → inst+0x20 = **(inst+0x2858) + 值*4**（展平基+字下标*4=恢复调用方 pc=0x16 的下一指令=0x0b）→ FUN_6f7ec1f0（槽数组域复位族）→ 继续主环。
+
+§3 实参栈原语与形参声明
+  - FUN_6f7f3100（压栈原语）：满（+8 容量==+0x8c 深度）→+8=深度+1+分配 ScriptData 节点（0x24 零化）入 +0xc 数组；stack[depth++]=节点；拷槽三元组 {+0x18 已提交型,+0x1c 型,+0x20 值}。帧布局：+8 容量/+0xc 数组/+0x8c 深度（0x13 压/0x14 弹/0x0b 深度减/0x16 返回地址压/0x27 弹共用）。
+  - **case 0x08（形参声明——带初值局部）**：symref 解析→当前帧(+0x2868)→**其 +4（调用方帧）**→`caller+8 数组[(caller+0x8c − b)*4]` 槽对象→值=+0x20；FUN_6f7e2c30 建变量节点 {hash,名,型=a,+0x24=1 已初始化,值} 落**当前（被调）帧**内嵌表。无调用方帧/索引越界=空指针算术 UB 未取证（产品并轨返回码 6）。
+  - **实参不搬移**：调用方栈原位（返回地址槽在顶）；被调方经帧链 +4 读。
+  - b 距离口径：调用方栈=[arg1..argN, ret]（深度 N+1）；param k（1 基）→ b=N−k+2（首参 b=N+1、末参 b=2——含 ret 槽的栈顶 1 基距）。
+
+§4 形参发射体勘正（K⑤ 收口——vtable 直证）
+  - **FUN_6f7e9cc0 = NodeParam vt+8 形参 0x08 发射体**（vtable 0x6fa63ca4+8=0x6f7e9cc0 read_bytes 直读；汇编级逐字节）：`emit{op=0x08, a=型(this+0x10 字节), b=(this+0x2c)−(this+0x28)+1, c=0}`+`emit(symref)`——symref=FUN_6f7e56e0 名查 miss 则 FUN_6f7deaf0 intern 取表尾 id；b 与 §3 口径互证（NodeParam ctor 6f7f4850：+0x28=−1 基、+0x2c=计数写方未逐体——运行期不变式由 0x08 臂+压栈序钉定；+0x20=param_3+0x14、+0x24=param_2=var 节点）。
+  - **勘正 K 摘要 §3/§4 两处标签**：①「FN_DECL_ARRAY=FUN_6f7e9cc0（局部数组声明发射体）」错——数组局部声明经 NodeLocal(9ad0) 变量节点 vt+0x14 取 op 0x06，无独立发射体；②「形参 NodeParam=FUN_6f7e9300」错——9300 的 xrefs=0x6fa63d58..0x6fa63f18 步 0x1c 共 14 个 .rdata vtable 槽（多类共享虚方法体），owner 未定沿留；其体（0x13 push/0x14 出栈/vt+0x14 三元发射 imm=0）非形参绑定路径。
+  - NodeStartFunc（9f70）发射序确认：0x03 头→形参记录子（+0x28）→体——**形参 0x08 对=函数入口即执行的指令**（装载遍 0x03 臂扫描与执行入口同位）。
+
+§5 消费落码（2026-11-14 JASS 运行时窗·刀2）
+  stream_vm.rs：Frame{arg_stack, locals, boundary}；frames[0]=运行边界帧（run-by-name 同形）；0x16=名查→FuncDef 进入字+返回地址槽 {型:1,值:pc 字下标} 压当前帧+新帧+pc 跳转（名不在登记表=VmError::UnknownFunction——引擎 UB 产品结构化）；0x27=边界帧→返 1（返回值=槽 0）否则弹帧+自调用方栈弹返回地址→pc 恢复；0x08=形参声明（调用方栈 [len−b] 值，a=型，落当前帧局部表）；0x13/0x14/0x0b/0x15 实参栈全部改当前帧位；槽 0=共享返回寄存器（Instance 级槽数组跨帧共享——调用方寄存器被被调方覆写=引擎同形）。
+  compiler.rs：形参表解析（takes nothing|<型> <名>(,…)）+头后逐参 `0x08{a=型, b=N−k+2, imm=symref}`+形参名入局部表；「函数形参」整体跳过路径退役；数组声明锚勘正（局部→FN_LOCAL 9ad0/全局→FN_GLOBAL 9560）；skip_statement 运算关键字例外扩 and/or/not（`return f(…) == … and …` 比较尾消费实测——blizzard.j:987 CompareLocationsBJ 族）。
+  Booty Bay 语料解锁：编译函数 **102→121→386**（K 基线→刀1→本刀；形参函数为主体增量）；config 真实执行 0x16 链（InitCustomPlayerSlots 进入执行其体）至 SetPlayerSlotAvailable（BJ 包装体内数组写=子集外回滚）→UnknownFunction 结构化停=诚实子集边界。
+
+§6 沿留
+  L① FUN_6f7f3020/3100 的容量增长细节（+8==+0x8c 满判定+ScriptData 节点分配——产品=Vec 无容量面）。L② FUN_6f7ec780/4b0 引用计数释放（串/句柄型值的产品面=引用计数未建模，直接 drop）。L③ 0x27 尾 FUN_6f7ec1f0（槽数组域复位族）逐体。L④ FUN_6f7e9300 共享体 owner（14 vtable 槽）。L⑤ NodeParam+0x2c 计数写方（解析侧）。L⑥ 帧侵入链表 (+0x2860/64/68) 的 prev/next 精确拓扑（+4=调用方链已证；产品=Vec 栈序等价）。L⑦ 0x16 后让出旗标（inst+0x34/+0x3c——0x15 族同沿留 K⑧）。
+
+── 断言：2 job 12 调用零 isError；raw sha256 逐份在 §0；消费验证=jass_compiler_e0211 22/22+域回归全绿+全量 no-fail-fast 1521 过/6 挂=在档白名单（冻结树 7cf73266 单变量）──
