@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0231 世界运行链 i——写码窗消费期微补录（查库→投 job→登记同一循环）：FUN_6f30ff00 汇编全量，定谳两处伪码丢细节：①速度支 ftol(FUN_6f7712e0) 的 FPU 操作数（speed 直转 vs speed×delta——累加式核心）；②GameTick 5ms 子步循环递减指令（伪码 while 无递减=反编译丢行）。附带：事件结构栈存写序与 idle 载荷 fabs 形",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f30ff00"}}
+ ]
+}

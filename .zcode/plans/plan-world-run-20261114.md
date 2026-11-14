@@ -66,3 +66,13 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 ## 第一轮交付结论（详见 docs/evidence/e0231.md）
 
 五问题静态面全部作答：交接边/调度者/世界时间/三层阻断/已证顺序；**沿留八项**（世界模拟本体=下一取证面首项；时间戳源体/安装原语实参/跨线程序等）。后续写码窗四条消费刀就绪：①env 时钟模型（独立世界运行模块首刀）②就绪门/开战提交状态机（会话挂点归集成窗）③JASS VM 会话双回调（归脚本窗）④主循环空闲回调挂点。
+
+## 轮次 2（写码窗·刀1：世界时钟泵模型，2026-11-14）
+
+- **目标**：第一子步=FUN_6f30ff00 可执行转录（世界时间预算/tick 派发）。证据=E-0231 事实D+增补段（消费期补录两 job：i 汇编定谳 ftol 操作数/子步递减、i2 常量钉值）。
+- **证据 ID**：E-0231（唯一消费源；E-0213 面三/E-0219 事实① canon 经其引用）。
+- **REA 依赖**：job-e0231i/i2（71+3 调用累计 74，零 isError）。
+- **实现范围**：`crates/war3/src/worldclock.rs`（未入 lib.rs——objdb 窗在途，tests `#[path]` 双编译先例=objdata_e0229；零 crate 依赖，晋升=集成窗一行）+`tests/worldclock_e0231.rs` 12 测。零 game_session/脚本/对象数据/渲染触碰；会话挂点未接（advance 为显式输入驱动，非自主更新——不构成可玩/Live）。
+- **发现**：暂停语义=累加门+缓冲枯竭间接冻结（两支路都建模）；负预算 unsigned cap→4000 怪癖；0x2258==0/≠0 两支增量分野（带符号直传 vs |Δ|×速度截断）。
+- **未决项**：世界模拟本体（GameTick 消费方）=下一取证面；四宿主钩语义；驱动接线归集成窗。
+- **验证结果**：worldclock_e0231 12/12（隔离 target D:/Temp/w3world-target）；cargo check -p war3 --all-targets 绿（余警告=基线族 mapload unused imports 等）；rustfmt 触及文件 clean；evidence_index_format 5/5。war3rs.ps1 test 全量未重跑（本刀零 lib 接线、独立测试目标，上轮同口径白名单红 e0130 在档）。

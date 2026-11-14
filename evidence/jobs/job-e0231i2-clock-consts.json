@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0231 世界运行链 i2——时钟泵常量钉值（写码窗消费期微补录续）：0x6f956678（IdleTick/AsyncIdleTick 载荷乘子 float，伪码读 0.001 待字节钉值）+0x6f9517c0（绝对值伴随表 2×double）",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f956678", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6f9517c0", "length": 16}}
+ ]
+}
