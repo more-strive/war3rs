@@ -8,3 +8,17 @@ edition = "2021"
 
 [profile.release]
 debug = 1 # 保留符号便于性能分析
+
+# 2026-11-14 工程配置刀（全量 test 提速）。实测基线：`cargo test --workspace`
+# 12m14.7s，套件执行占 100% 墙钟（逐套件 finished-in 总和 726.7s）；逐套件
+# Top=mpq_header 210s/blp_e0051 59s/一批 ~28s 聚类套件；依赖提 opt-level=2
+# 对照跑 725.8s（零收益）+ 431MB 语料页缓存读 0.112s —— 定位=war3 自身
+# dev 未优化代码（SHA-256/MPQ 解密/扫描循环，均证据转录自研实现）。
+# 处置=war3 本体 dev/test 提 opt-level=1（第三方依赖 2）；增量编译代价小。
+# 口径：不改变 ./war3rs.ps1 test 的调用面与验收语义，纯构建配置
+# （AGENTS：构建配置更改无需行为证据）。
+[profile.dev.package.war3]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
