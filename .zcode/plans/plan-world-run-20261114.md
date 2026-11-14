@@ -76,3 +76,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **发现**：暂停语义=累加门+缓冲枯竭间接冻结（两支路都建模）；负预算 unsigned cap→4000 怪癖；0x2258==0/≠0 两支增量分野（带符号直传 vs |Δ|×速度截断）。
 - **未决项**：世界模拟本体（GameTick 消费方）=下一取证面；四宿主钩语义；驱动接线归集成窗。
 - **验证结果**：worldclock_e0231 12/12（隔离 target D:/Temp/w3world-target）；cargo check -p war3 --all-targets 绿（余警告=基线族 mapload unused imports 等）；rustfmt 触及文件 clean；evidence_index_format 5/5。war3rs.ps1 test 全量未重跑（本刀零 lib 接线、独立测试目标，上轮同口径白名单红 e0130 在档）。
+
+## 轮次 3（写码窗·刀2：世界初始化序模型，2026-11-14）
+
+- **目标**：第二子步=FUN_6f1c5bb0 十三段+尾四体可执行转录（世界初始化编排）。证据=E-0231 事实A（体全文 E-0212 raw i+内层 46 体 e0231a raw），零新 REA job。
+- **实现范围**：src/worldstart.rs+tests/worldstart_e0231.rs 10 测（同刀1 tests #[path] 双编译配方，未入 lib.rs）。零 game_session/脚本/对象数据/渲染触碰。
+- **要点**：双轨观测（call(va) 全序+具名交互钩）；合取不可短路（FUN_6f02fcf0/F_6f7e3200 无条件调用后 AND）；返回口径=local_888 终门注记；尾四体内联转录（'lga+' 遍历/监听器脏旗/镜头清零/事件 0x80300）。
+- **勘正**：刀1「余警告=基线族」不实（worldclock 16 条 dead_code 被 check tail 截断漏看）——本刀两模块 allow(dead_code) 修正+清零复验；tail 截断不可作验收读法。
+- **验证结果**：worldstart_e0231 10/10+worldclock_e0231 回归 12/12+guard 5/5（隔离 target）；check --all-targets 本班两套件零警告；rustfmt clean。
+- **未决项**：交互钩真值面接线归集成窗；FUN_6f1c3230 体级未消费（jass_arg 钩承载）。

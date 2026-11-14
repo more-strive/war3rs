@@ -19,6 +19,7 @@
 //! out-20261112152312-e2219h 伪码全文、e0231i2 常量钉值）；字段域 canon 见 E-0213 面三。
 
 /// 泵体与数据锚（Game.dll 1.27，sha256 e04d1716…）。
+#[allow(dead_code)] // 锚表=文档面（晋升 lib 后 pub 无警；tests 双编译域私有）
 pub mod va {
     /// 世界时钟泵 FUN_6f30ff00（唯一引用站=未定义区 thunk 0x6f30c8c0）。
     pub const FN_CLOCK_PUMP: u32 = 0x6f30ff00;
@@ -43,6 +44,7 @@ pub mod va {
 }
 
 /// 事件键（会话命令通道键族 0x40090072..81 的对局带延伸，E-0229 §⑥ 邻接）。
+#[allow(dead_code)]
 pub mod key {
     /// `CNetEventGameTick`。
     pub const GAME_TICK: u32 = 0x40090092;
@@ -53,6 +55,7 @@ pub mod key {
 }
 
 /// env/会话状态对象域偏移（E-0231 事实C/D；判据族 canon=E-0213 面三）。
+#[allow(dead_code)]
 pub mod field {
     /// 会话状态机（FUN_6f1cd500 setter；`<4` 本泵早退）。
     pub const STATE: u32 = 0x278;
