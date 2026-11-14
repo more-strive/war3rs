@@ -59,6 +59,13 @@ jass.rs 3652（NATIVE_TABLE 一表 3074 行）/framedef.rs 2908（六面常量�
 - 收尾全量 `cargo test --workspace --no-fail-fast`：红集与基线恒等（e0130+render_e0135×3，零新红）——输出 /d/Temp/war3rs-final-full.log。
 - evidence_index_format 复验含于全量（规范提交 b98a3ba7 预告项兑现）。
 
+## 续班（2026-11-14 同日，用户令「jass/cases 还是很多继续拆」）
+
+- [x] 刀 20 jass.rs 3652→35（e4ca83a9）：targets/vm/trigger/compiler/dispatch_node 提升+native_table.rs 3186=单表例外正身（名序 binary_search 单源不拆）。
+- [x] 刀 21 glue/cases.rs 2362→147（b0d881a1）：八屏/事件域子模块；外部 160 项引用面路径零变；15 消费套件+lib 全绿。
+- [x] 续班终验全量 no-fail-fast 红集与基线恒等（/d/Temp/war3rs-final2-full.log）。
+- 事故一例=cases 拆分驱动首版域边界预计算被前切位移打爆（根未写坏，懒计算版重跑一次过）——与刀 8 promote/range 顺序教训同族，已固化「内容锚懒计算」为驱动标准形。
+
 ## 未决项（移交后续窗口）
 
 - objdata.rs 拆分前置=重构 tests/objdata_e0229.rs 的 #[path] 双编译 harness（拆分方案已备：§⑦ w3u 解析器 640-926 → objdata/w3u.rs+re-export，见刀 4 回滚记录）。
