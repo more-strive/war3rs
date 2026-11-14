@@ -71,6 +71,7 @@ fn shape(trs: &[Transition]) -> Vec<&'static str> {
             Transition::BaseFileRead { .. } => "BaseFileRead",
             Transition::Checksums { .. } => "Checksums",
             Transition::ObjectDataRead { .. } => "ObjectDataRead",
+            Transition::DooRead { .. } => "DooRead",
             Transition::Phase(_) => "Phase",
             Transition::SessionCreated { .. } => "SessionCreated",
         })
@@ -99,6 +100,7 @@ fn success_path_booty_bay() {
             "Checksums",
             "BaseFileRead", // war3map.w3e
             "BaseFileRead", // war3map.j
+            "DooRead",      // war3map.doo（世界初始化前置带邻站位相）
             "Phase",
             "Phase",
             "SessionCreated",

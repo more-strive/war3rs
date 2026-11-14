@@ -129,3 +129,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **多窗撞面**：开工后邻窗进场改菜单键盘导航族（menu_preview/glue::evtrt+screenmgr/cases/ctrlrt_kbdnav/preview_runtime/tests）——零文件交叠；本刀提交带 pathspec 外科收口。lib.rs 归属核对=仅本刀一行 mod。
 - **验证结果**：world_entry_e0231 **5/5**；定向回归 game_session_live 8/8+worldclock 13/13+worldstart 10/10+tick_runtime 11/11+world_entities_doo 8/8+evidence_index_format 5/5（全部带邻窗在途改动共存跑）；`cargo check -p war3` 零警+`--all-targets` 本刀文件零警；rustfmt 两叶 clean（lib.rs 不可整叶 fmt=mod 递归扫他窗文件，只核 diff 归属）。
 - **未决项（沿留）**：时间戳源 FUN_6f14cd40（未决②）/开跑站触发源（新沿留）/世界模拟本体（未决①）=MISSING_INPUTS 在册；命令缓冲信用供给=宿主外域。
+
+## 轮次 8（写码窗·刀6：对局前置快照，2026-11-15）
+
+- **目标**：用户直派任务书——把已经存在的地图数据、对象数据和世界入口接成可审计的本地对局前置链；只闭合输入链与静态快照，不实现单位行为，不把实体快照误报为可操作单位，保持 world_entry Pending/Unsupported 审计状态。
+- **证据 ID**：E-0212（装载链/w3e 宽高引擎口径）+E-0213（默认镜头表/复位）+E-0229（doo 放置面/对象数据七槽/两段门）+E-0231（world_entry 接缝/段12 镜头复位）——纯消费零新 REA job。
+- **实现范围**：装载链 doo 段（DooOutcome 三态+DooRead 转换+GameSession::doo）+world_entities/entity_store 晋升 lib（前缀改写+EntityStore Clone+id 构造审计面公开）+world_prelude 新模块（地图/尺寸〔w3e 单一源〕/镜头初值/实体/输入链五面+behavior_audit）+world_entry assemble_prelude 接缝+lib.rs 三模块注册+world_entry_e0231 增 3 测+两实体套件改 lib 面+game_session_e0212 shape 补臂。
+- **多窗撞面**：邻窗 tick_consumers 刀在途（tick_runtime/world_events/tick_consumers.rs+lib.rs 一行）——冻结树 war3rs-fz-prelude（HEAD 0f67eb9b+本刀文件，lib.rs 外科剔除邻窗行）单变量验证；主树不碰其文件；提交 pathspec 外科+lib.rs hunk 归属核对。
+- **验证结果**：world_entry_e0231 **8/8**+world_entities_e0229 **6/6**+world_entities_doo_e0229 **8/8**+world_runtime_e0231 **9/9**+`cargo check -p war3` 绿；回归 game_session_e0212 8/8+objdata 5/5+mapload 11/11+objdata_e0229 14/14+objdb 4/4+slk 8/8+worldclock 13/worldstart 10/netsession 11/tick_runtime 11+guard 5/5+lib 196/196；--all-targets 本刀文件零警（余警 16=非本刀基线）；rustfmt 十叶 clean。
+- **未决项（沿留）**：镜头初值三未决（档位运行值/'sloc' 起点位=units.doo 未证/SetCameraBounds 施加序）；doo 缺档引擎失败面；实体快照消费归世界模拟本体取证面（E-0231 未决①）后续窗。

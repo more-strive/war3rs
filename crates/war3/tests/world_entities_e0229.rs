@@ -9,19 +9,14 @@
 //! 验收红线（任务边界）：实体=有效定义的物化审计面，**零行为**——无战斗/
 //! 寻路/动画/AI/世界推进断言；doo 放置面沿留（vt+0x60 行读体未逐体）。
 
-#[path = "../src/entity_store.rs"]
-mod entity_store;
-#[path = "../src/world_entities.rs"]
-mod world_entities;
-
 use std::path::Path;
 
-use entity_store::EntityStore;
+use war3::entity_store::EntityStore;
 use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{W3uFile, W3uMod, W3uRecord, W3uValue};
 use war3::objdb::{EffectChain, FieldValue, ModTable, QueryError, UnitObjDb};
-use world_entities::{EntityId, InstantiateError, TemplateField};
+use war3::world_entities::{EntityId, InstantiateError, TemplateField};
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -458,7 +453,7 @@ fn query_interface_stability() {
     assert_eq!(tpl.obj_id, *b"hC01");
     assert_eq!(tpl.base_id, *b"hfoo");
     assert!(store
-        .template(world_entities::TemplateId::new(9999))
+        .template(war3::world_entities::TemplateId::new(9999))
         .is_none());
 
     // 字段查询：未请求字段 None；绑定序内命中。
@@ -478,7 +473,7 @@ fn query_interface_stability() {
 #[test]
 fn pinned_field_set_acceptance() {
     assert_eq!(
-        world_entities::UNIT_PINNED_FIELDS,
+        war3::world_entities::UNIT_PINNED_FIELDS,
         [
             cc("uhpm"),
             cc("umvs"),
@@ -494,7 +489,12 @@ fn pinned_field_set_acceptance() {
     let map = human01_w3u();
     let mut store = EntityStore::new();
     let id = store
-        .instantiate(&db, &map, b"hC01", &world_entities::UNIT_PINNED_FIELDS)
+        .instantiate(
+            &db,
+            &map,
+            b"hC01",
+            &war3::world_entities::UNIT_PINNED_FIELDS,
+        )
         .expect("hC01 全字段集实例化");
 
     // uhpm：420→1000（Custom 相位，继承基行标准值）。

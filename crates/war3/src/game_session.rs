@@ -80,6 +80,9 @@ pub struct GameSession {
     /// 对象数据七槽存档（E-0229 增补四/五 消费；只读模型——
     /// [`GameSession::object_data`]）。
     pub(crate) object_data: MapObjectData,
+    /// war3map.doo 放置记录档（E-0229 勘误三/消费注记六 消费；只读——
+    /// [`GameSession::doo`]）。
+    pub(crate) doo: load::DooOutcome,
     pub(crate) lifecycle: Lifecycle,
     pub(crate) transitions: Vec<Transition>,
     pub(crate) phase_history: Vec<Phase>,
@@ -156,6 +159,12 @@ impl GameSession {
     /// 执行；缺档=静默跳过，在档损坏=结构化错误保留槽位）。
     pub fn object_data(&self) -> &MapObjectData {
         &self.object_data
+    }
+
+    /// war3map.doo 放置记录档（E-0229 勘误三/消费注记六；只读——缺档=结构化
+    /// 缺席〔引擎失败面未证〕，在档损坏=结构化错误保留）。
+    pub fn doo(&self) -> &load::DooOutcome {
+        &self.doo
     }
 
     /// 相位机引用（探针采样回放/高级消费面）。

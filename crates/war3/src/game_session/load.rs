@@ -102,6 +102,9 @@ pub enum Transition {
     /// 对象数据文件在档读取（七槽之一；解析结局在
     /// [`GameSession::object_data`] 槽位；缺档不产生本记录——静默跳过=事实A12）。
     ObjectDataRead { ext: &'static str, len: usize },
+    /// war3map.doo 放置记录档读取（在档才记；缺档=DooOutcome::Absent 结构化
+    /// 缺席，引擎失败面未证不猜——解析结局在 [`GameSession::doo`]）。
+    DooRead { len: usize, count: u32 },
     /// 相位机推进到新相位（glue::ingame 时序模型）。
     Phase(Phase),
     /// 会话创建（玩家数=w3i 段玩家项数）。
@@ -148,6 +151,44 @@ pub struct TerrainInfo {
 pub struct ScriptInfo {
     /// war3map.j 字节长。
     pub len: usize,
+}
+
+/// war3map.doo 放置记录档结局（E-0229 勘误三/消费注记六 消费；解析器=
+/// [`mapload::parse_doo_file`]——头 v∈{7,8} 门+逐记录+尾区 raw）。
+///
+/// 引擎位相注记：doo 走查=世界初始化前置带邻站（FUN_6f76e800 读走查发起体→
+/// FUN_6f770fe0("war3map") CDoodads 单例→FUN_6f756c00 走查壳→读体
+/// FUN_6f7567e0——E-0229 增补十三 事实A-2/F-2），与本链对象数据同段（8.5 后、
+/// CreateSession 前=headless 产品序）。**缺档引擎失败面未证**（对战图 doo∈
+/// [`mapload::MELEE_BASELINE`] 恒在档；六图语料零缺档样本）——结构化缺席
+/// 不猜失败语义，pending 在册。
+#[derive(Debug, Clone, PartialEq)]
+pub enum DooOutcome {
+    /// 缺档（结构化缺席；引擎失败面未证——不猜，见类型注记）。
+    Absent,
+    /// 在档且解析成功（头+记录区+尾区 raw）。
+    Loaded(Box<mapload::DooFile>),
+    /// 在档但解析失败：结构化错误保留（同 [`ObjectDataOutcome::ParseFailed`]
+    /// 纪律——不弃装不猜测）。
+    ParseFailed(mapload::DooParseError),
+}
+
+impl DooOutcome {
+    /// 记录数（缺档/解析失败=0）。
+    pub fn record_count(&self) -> usize {
+        match self {
+            DooOutcome::Loaded(f) => f.records.len(),
+            _ => 0,
+        }
+    }
+
+    /// 已装载档引用（缺档/解析失败 None）。
+    pub fn loaded(&self) -> Option<&mapload::DooFile> {
+        match self {
+            DooOutcome::Loaded(f) => Some(f),
+            _ => None,
+        }
+    }
 }
 
 // ===== 刀②：菜单 Play 请求形（E-0229 面2 ⑤/⑧；2026-11-13 命令面班） =====
@@ -478,6 +519,27 @@ impl LoadSession {
             }
         }
 
+        // 8.7 war3map.doo 放置记录档（E-0229 勘误三 读体 FUN_6f7567e0；
+        //     引擎位相=世界初始化前置带邻站〔FUN_6f76e800 族〕，同对象数据段。
+        //     缺档=结构化缺席——对战图 doo∈MELEE_BASELINE 恒在档，六图语料零
+        //     缺档样本，引擎失败面未证不猜；在档损坏=结构化错误保留）。
+        let doo = match map.read(b"war3map.doo") {
+            Ok(bytes) => {
+                let len = bytes.len();
+                match mapload::parse_doo_file(&bytes) {
+                    Ok(f) => {
+                        tr.push(Transition::DooRead {
+                            len,
+                            count: f.header.count,
+                        });
+                        DooOutcome::Loaded(Box::new(f))
+                    }
+                    Err(e) => DooOutcome::ParseFailed(e),
+                }
+            }
+            Err(_) => DooOutcome::Absent,
+        };
+
         // 9. 建会话：数据面初始化 + 相位机时序推进（Glue→Loading→WaitWorld；
         //    construct_ui=时序模型断言〔CGameUI 于装载屏期内构造，§13 实测〕，
         //    非 UI 实体构造声明；WaitWorld 即 headless 自主推进上限，Live 只经
@@ -524,6 +586,7 @@ impl LoadSession {
             players,
             player_count_declared,
             object_data,
+            doo,
             lifecycle,
             transitions: tr,
             phase_history,

@@ -31,6 +31,10 @@
 //! - 输入接缝=[`WorldEntryChain::feed_input`]：经 [`crate::game_input::
 //! InputCommandBus`] 单一链进三队列（会话命令面 submit / 出站缓冲镜像 /
 //! 镜头暂存）。
+//! - 前置快照接缝=[`WorldEntryChain::assemble_prelude`]：世界初始化前的静态
+//!   审计面（[`crate::world_prelude`]——地图快照+实体快照〔doo 放置记录→
+//!   静态实例，**非可操作单位**〕+镜头初值/地图尺寸来源+输入链在档盘点）；
+//!   库侧输入（对象库/族带）由调用方供给，快照不推进任何域。
 //!
 //! # 边界（勿越）
 //!
@@ -50,15 +54,18 @@
 
 use std::num::NonZeroUsize;
 
+use crate::entity_store::DooFamilyBands;
 use crate::game_input::source::SourcedInput;
 use crate::game_input::{CommandRecord, InputCommandBus};
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
 use crate::netcmd::SendGateReadings;
 use crate::netsession::{SessionHost, DESCRIPTOR_DWORDS};
+use crate::objdb::UnitObjDb;
 use crate::session_runtime::SlotAccessError;
 use crate::tick_runtime::{DriveReport, TickRuntime, WorldTickHost};
 use crate::world_events::{self, ConsumerEntry, ConsumerStatus};
+use crate::world_prelude::WorldPrelude;
 use crate::world_runtime::{WorldPhase, WorldRuntime};
 use crate::worldstart::{WorldStartFailure, WorldStartHost};
 
@@ -149,6 +156,8 @@ pub struct WorldEntryChain {
     world: WorldRuntime,
     ticks: TickRuntime,
     input: InputCommandBus,
+    /// 对局前置快照（None=未装配；经 [`WorldEntryChain::assemble_prelude`]）。
+    prelude: Option<WorldPrelude>,
 }
 
 impl WorldEntryChain {
@@ -169,6 +178,7 @@ impl WorldEntryChain {
             world,
             ticks: TickRuntime::new(),
             input: InputCommandBus::new(),
+            prelude: None,
         }
     }
 
@@ -374,6 +384,25 @@ impl WorldEntryChain {
     ) -> CommandRecord {
         let Self { session, input, .. } = self;
         input.feed(session, src, send_readings)
+    }
+
+    // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────
+
+    /// 装配对局前置快照（[`crate::world_prelude::assemble`] 单一源；幂等重装）：
+    /// 地图快照+实体快照+镜头初值/地图尺寸+输入链在档审计。
+    ///
+    /// 库侧输入（`db`=对象库、`families`=造物/装饰族带）由调用方供给——标准
+    /// 带装载依赖安装根语料（[`crate::objdb::EffectChain`]），链本体不持有
+    /// 环境。快照是**只读审计面**：不推进相位机/时钟/实体行为（实体≠可操作
+    /// 单位，[`crate::world_prelude::EntitySnapshot::is_operational_units`]）。
+    pub fn assemble_prelude(&mut self, db: &UnitObjDb, families: &DooFamilyBands) -> &WorldPrelude {
+        self.prelude = Some(crate::world_prelude::assemble(&self.session, db, families));
+        self.prelude.as_ref().expect("刚装配")
+    }
+
+    /// 前置快照（None=未装配）。
+    pub fn prelude(&self) -> Option<&WorldPrelude> {
+        self.prelude.as_ref()
     }
 
     // ── 可玩性审计 ───────────────────────────────────────────────────

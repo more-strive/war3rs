@@ -68,6 +68,10 @@
 //! journal 可审计链 × HUD 刷新通知〔宿主契约面〕）。
 //! `world_events`（世界事件消费方登记档：Closed/Pending/Unsupported 三态静态
 //! 清单——Pending/Unsupported 不提供可执行钩，防空钩伪装消费）。
+//! `world_entities`/`entity_store`（世界实体模型：对象表/放置两路径两段门 ×
+//! 模板共享 × 实体仓查询面——零行为静态审计对象）。
+//! `world_prelude`（对局前置快照：地图/尺寸〔w3e 单一源〕/镜头初值/实体/输入链
+//! 五面装配——世界初始化前的静态审计面，实体快照≠可操作单位）。
 //! `runtime_host`（render 门：自产运行入口宿主——菜单 Play 边沿→装载→
 //! GameSession→HUD DrawList→退出返回的结构级生命周期 × 正式世界域持有
 //! 〔WorldRuntime+TickRuntime，显式时间戳驱动〕× 旧世界接缝预留面并存）。
@@ -80,6 +84,7 @@ pub mod boot;
 pub mod camstate;
 pub mod devchain;
 pub mod dialog;
+pub mod entity_store;
 pub mod fdf;
 pub mod font;
 pub mod framedef;
@@ -121,8 +126,10 @@ pub mod storm;
 pub mod tick_runtime;
 pub mod uidref;
 pub mod window;
+pub mod world_entities;
 pub mod world_entry;
 pub mod world_events;
+pub mod world_prelude;
 pub mod world_runtime;
 pub mod worldclock;
 pub mod worldstart;

@@ -4,19 +4,19 @@
 //! 证据（全部在库，纯消费零新取证）：
 //! - `docs/evidence/e0229.md` 增补十二——有效定义查询=读侧组合（标准 SLK 值+
 //!   地图修改覆盖；在库门 FUN_6f6d5740/键控 last-wins FUN_6f6c5990/原版相位先于
-//!   修改相位 FUN_6f6e5ca0）；产品面=[`war3::objdb::UnitObjDb::effective_field`]；
+//!   修改相位 FUN_6f6e5ca0）；产品面=[`crate::objdb::UnitObjDb::effective_field`]；
 //! - 记录头语义（事实X-1）：原版表={目标id,空}、修改表={基id,新id}——地图来源
-//!   引用=[`war3::objdb::UnitObjDb::map_record`]（实体刀增补）；
+//!   引用=[`crate::objdb::UnitObjDb::map_record`]（实体刀增补）；
 //! - 字段映射=UnitMetaData 档系（事实W-1，267 行语料钉值）；
 //! - **doo 放置面（本窗）**：勘误三读体 FUN_6f7567e0/写体 FUN_6f75b530 记录序
 //!   +六图语料步长算术（v7=42B/v8=50B、尾区恒 8B 零）——e0229 消费注记六；
-//!   解析面=[`war3::mapload::parse_doo_file`]。
+//!   解析面=[`crate::mapload::parse_doo_file`]。
 //!
 //! 模型链（任务书最小结构）：
-//! - **ObjectDefinition**=地图对象表中的解析位（[`war3::objdb::MapRecordRef`]，
+//! - **ObjectDefinition**=地图对象表中的解析位（[`crate::objdb::MapRecordRef`]，
 //!   由 store 的来源门承载：无地图记录的对象拒绝实例化）；
 //! - **EntityTemplate**=对象 id×请求字段集的有效定义快照
-//!   （[`EntityTemplate`]：逐字段 [`war3::objdb::EffectiveField`]
+//!   （[`EntityTemplate`]：逐字段 [`crate::objdb::EffectiveField`]
 //!   =最终值+标准值+末次覆盖来源；跨实例共享、按下标复用）；
 //! - **EntityInstance**=物化实体（[`EntityInstance`]：实体 ID+对象 id+来源
 //!   〔对象数据表 [`EntitySource::ObjectTable`] 或放置记录
@@ -28,34 +28,26 @@
 //!    以 raw 透出不猜 x/y/z/角度/生命命名；vt+0x60 行读体内容语义与尾区
 //!    （FUN_6f73a1d0/FUN_6f72f000 两体未逐体）沿留不解析。
 //! 2. **零行为**：无战斗、寻路、动画、AI、世界推进——实体只有可审计的静态
-//!    字段快照与查询接口（[`war3::entity_store::EntityStore`]）。
+//!    字段快照与查询接口（[`crate::entity_store::EntityStore`]）。
 //! 3. **未决字段显式化**：[`TemplateField::Unresolved`] 承载
-//!    [`war3::objdb::QueryError`] 全族（Profile 虚带/type2 读体/辅对施加/未知
+//!    [`crate::objdb::QueryError`] 全族（Profile 虚带/type2 读体/辅对施加/未知
 //!    fourCC/未装载带——e0229 增补十二沿留面逐位对位），实例级
 //!    [`EntityInstance::unresolved`] 汇总 fourCC 清单。
-//! 4. Unset（行/列在档但格缺）=已解析值 [`war3::objdb::FieldValue::Unset`]，
+//! 4. Unset（行/列在档但格缺）=已解析值 [`crate::objdb::FieldValue::Unset`]，
 //!    非 unresolved（引擎缺失默认值块 DAT_6fbb81d4/d8 族=消费面不复制）。
 //! 5. 放置路径不接入 TickRuntime（稳定只读 API；消费归后续运行时窗）。
-//!
-//! 装载承载：本模块以 `war3::` 前缀书写、由 tests 域 `#[path]` 双编译承载
-//! （未入 lib.rs——晋升归 GameTick 集成窗，届时须 `war3::`→`crate::` 前缀
-//! 改写+lib.rs 注册，d27a5aed 教训在册）。
 
-// 双编译承载（tests #[path]）：模块在测试 crate 内为私有 mod，跨测试目标的
-// 部分使用面会触发 dead_code 误报——worldstart 先例整文件豁免（晋升 lib 后
-// 本属性随之失效于公开面）。
-#![allow(dead_code)]
-
-use war3::mapload::DooRecord;
-use war3::objdb::{EffectiveField, MapRecordRef, ModTable, QueryError};
+use crate::mapload::DooRecord;
+use crate::objdb::{EffectiveField, MapRecordRef, ModTable, QueryError};
 
 /// 实体 ID（store 单调分配；审计与查询的稳定锚）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct EntityId(u32);
 
 impl EntityId {
-    /// 内部构造（分配单一源=[`war3::entity_store::EntityStore`]）。
-    pub(crate) fn new(v: u32) -> Self {
+    /// 原始值构造（审计面：越界查询等测试形态；正常分配单一源=
+    /// [`crate::entity_store::EntityStore`]）。
+    pub fn new(v: u32) -> Self {
         EntityId(v)
     }
 
@@ -70,7 +62,8 @@ impl EntityId {
 pub struct TemplateId(u32);
 
 impl TemplateId {
-    pub(crate) fn new(v: u32) -> Self {
+    /// 原始值构造（审计面，同 [`EntityId::new`] 口径）。
+    pub fn new(v: u32) -> Self {
         TemplateId(v)
     }
 
@@ -201,7 +194,7 @@ pub struct EntityTemplate {
 
 impl EntityTemplate {
     /// 按字段查绑定（模板内二分不引入——字段集小，线性；查询稳定面归
-    /// [`war3::entity_store::EntityStore::field`]）。
+    /// [`crate::entity_store::EntityStore::field`]）。
     pub fn binding(&self, fourcc: u32) -> Option<&TemplateField> {
         self.fields
             .iter()
@@ -291,7 +284,7 @@ pub enum InstantiateError {
     /// 对象无地图记录（纯标准库对象——任务红线：只实例化有明确地图来源的
     /// 实体；如 Booty Bay 零 w3u 会话中的任何对象）。
     NoMapSource([u8; 4]),
-    /// 对象/其基五带全缺（在库门 [`war3::objdb::UnitObjDb::library_gate`]；
+    /// 对象/其基五带全缺（在库门 [`crate::objdb::UnitObjDb::library_gate`]；
     /// 引擎口径=FUN_6f64e810 UnitUI 缺致命 miss 的带级镜像）。
     UnknownObject {
         id: [u8; 4],

@@ -3,12 +3,12 @@
 //!
 //! 消费链两路：
 //! - **对象数据表路径**：`UnitObjDb::effective_field`（有效定义）×地图对象双表
-//!   （来源门 [`war3::objdb::UnitObjDb::map_record`]）→
+//!   （来源门 [`crate::objdb::UnitObjDb::map_record`]）→
 //!   [`EntityStore::instantiate`] 物化。两段门序：
 //!   1. **来源门**：对象必须在地图 war3map.w3u 双表有记录（原版表 +0 键/修改表
 //!      +4 键——事实X-1）→ 否则 [`InstantiateError::NoMapSource`]；
 //!   2. **定义门**：对象/其基在标准五带可解析（在库门
-//!      [`war3::objdb::UnitObjDb::library_gate`]）→ 否则
+//!      [`crate::objdb::UnitObjDb::library_gate`]）→ 否则
 //!      [`InstantiateError::UnknownObject`]。
 //! - **放置记录路径**：`war3map.doo`（读体 FUN_6f7567e0 定谳——e0229 勘误三+
 //!   消费注记六）→ [`EntityStore::instantiate_placement`]。两段门序：
@@ -27,24 +27,18 @@
 //!
 //! 边界：零行为（战斗/寻路/动画/AI/世界推进不实现）；doo 放置面=raw 快照
 //! （`world_entities` 模块文档边界 1·5；不接入 TickRuntime）。
-//!
-//! 装载承载：tests 域 `#[path]` 双编译（同 `world_entities`；晋升前缀改写
-//! 规则在彼模块文档）。
-
-// 双编译承载（tests #[path]）：同 world_entities——dead_code 跨目标误报豁免。
-#![allow(dead_code)]
 
 use std::collections::HashMap;
 use std::io;
 
+use crate::mapload::DooFile;
+use crate::objdata::W3uFile;
+use crate::objdb::{EffectChain, QueryError, StdBand, UnitObjDb};
 use crate::world_entities::{
     DooDefinitionRef, DooFamily, EntityId, EntityInstance, EntitySource, EntityTemplate,
     InstantiateError, PlacementError, PlacementFields, TemplateField, TemplateId,
     ENTITY_SOURCE_EXT,
 };
-use war3::mapload::DooFile;
-use war3::objdata::W3uFile;
-use war3::objdb::{EffectChain, QueryError, StdBand, UnitObjDb};
 
 fn id4(b: &[u8]) -> [u8; 4] {
     let mut out = [0u8; 4];
@@ -115,7 +109,7 @@ const PLACEMENT_DOMAIN_NAMES: [&str; 4] = [
 ];
 
 /// 实体仓（模板池+实例表+对象索引）。
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct EntityStore {
     templates: Vec<EntityTemplate>,
     /// 模板去重键（对象 id×字段签名）。

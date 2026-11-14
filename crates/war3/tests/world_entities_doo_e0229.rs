@@ -8,22 +8,17 @@
 //! 验收红线（任务边界）：放置实例=raw 快照审计面，**零行为**——无移动/
 //! 寻路/攻击/动画/AI/碰撞/生命值断言；不接入 TickRuntime。
 
-#[path = "../src/entity_store.rs"]
-mod entity_store;
-#[path = "../src/world_entities.rs"]
-mod world_entities;
-
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use entity_store::{DooFamilyBands, EntityStore, PlacementDomains};
+use war3::entity_store::{DooFamilyBands, EntityStore, PlacementDomains};
 use war3::mapload::{
     self, parse_doo_file, DooFile, DooHeader, DooParseError, DooRecord, MapArchive,
 };
 use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{parse_object_file_auto, W3uFile, W3uMod, W3uRecord};
 use war3::objdb::{EffectChain, UnitObjDb};
-use world_entities::{
+use war3::world_entities::{
     DooDefinitionRef, DooFamily, EntitySource, PlacementError, PlacementFields,
     PLACEMENT_PENDING_FIELDS, PLACEMENT_SOURCE_FILE,
 };

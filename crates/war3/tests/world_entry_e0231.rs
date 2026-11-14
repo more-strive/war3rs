@@ -15,7 +15,7 @@
 //! 数据可读、世界初始化可完成、GameTick 可推进、输入命令可入队、不可玩缺口
 //! 在册恒假。不宣称真实对局/可玩：世界模拟本体=Pending、单位移动/寻路/战斗
 //! 伤害/AI=Unsupported（world_events 登记单一源）；实体快照（world_entities
-//! 放置面）=静态审计对象，本链不接入。
+//! 放置面/war3map.doo）=静态审计对象（面六），本链不接入 tick。
 //!
 //! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
 
@@ -23,14 +23,17 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use war3::camstate;
+use war3::entity_store::DooFamilyBands;
 use war3::game_input::source::{InputOrigin, SourcedInput};
 use war3::game_input::{InputEvent, KeyKind, PanReadings, ACTIVATE_GATE_OPEN};
 use war3::game_session::{self, CommandResult, LoadPolicy, SessionCommand, StartOutcome};
 use war3::glue::ingame::{Phase, PAUSE_EMIT, RESUME_EMIT};
 use war3::netcmd::SendGateReadings;
 use war3::netsession::{state, DESCRIPTOR_DWORDS};
+use war3::objdb::{EffectChain, UnitObjDb};
 use war3::tick_runtime::{JournalOp, WorldTickHost};
 use war3::world_entry::{ChainPhase, EntryStartError, FrameBlocked, WorldEntryChain};
+use war3::world_prelude::{DooOutcomeKind, ObjectSlotState};
 use war3::worldstart::WorldStartHost;
 
 const CORPUS: &str = concat!(
@@ -471,4 +474,184 @@ fn playability_audit_and_gate_independence() {
     // 补 begin_world 后投影到 Playing（门开在档）。
     chain2.begin_world(&mut host2, true, 0, 0).unwrap();
     assert_eq!(chain2.chain_phase(), ChainPhase::Playing);
+}
+
+// ===== 面六：对局前置快照（世界初始化前的静态审计面） =====
+
+/// 库侧装配输入（对象库/族带——标准带依赖安装根语料，链本体不持有环境）。
+fn open_db() -> UnitObjDb {
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    UnitObjDb::load(&mut chain).expect("单位/物品族装载")
+}
+
+fn open_families() -> DooFamilyBands {
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    DooFamilyBands::load(&mut chain).expect("族带装载")
+}
+
+/// Booty Bay 前置快照五面：地图/尺寸（w3e 单一源 193×97+引擎 w−1/h−1 口径）/
+/// 镜头初值（默认表常量+pan 复位事实+未决清单）/实体快照（doo 头 v7/9/2011+
+/// 全记录过两段门=族带普查 1411+600+0）/输入链盘点（w3e·j·doo 在档、对战图
+/// 对象七槽全缺=事实A12 静默跳过）。
+#[test]
+fn prelude_snapshot_assembles_map_size_camera_entities() {
+    let mut chain = mk_chain("prelude");
+    assert!(chain.prelude().is_none(), "未装配=None");
+    let db = open_db();
+    let families = open_families();
+    chain.assemble_prelude(&db, &families);
+    let p = chain.prelude().expect("装配后可查询");
+
+    // 地图快照。
+    assert_eq!(p.map.map_name, "Booty Bay");
+    assert_eq!(p.map.w3i_version, 18, "RoC 家族 w3i 版本");
+    assert!(p.map.player_count > 0);
+    assert_eq!(p.map.origin, game_session::LoadOrigin::LoadFile);
+    // 地图尺寸来源=w3e 单一源（引擎存储口径=ctx+0xb4/0xb8 存 w−1/h−1）。
+    let size = p.size.expect("Booty Bay w3e 在档");
+    assert_eq!((size.w3e_version, size.width, size.height), (11, 193, 97));
+    assert_eq!(size.engine_dims(), (192, 96));
+    assert_eq!(size.tile_count(), 193 * 97);
+    let terrain = chain.session().terrain().expect("w3e 摘要在档");
+    assert_eq!(p.map.tileset_letter, Some(terrain.tileset_letter));
+    assert_eq!(p.map.tileset_flag, Some(terrain.tileset_flag));
+    // 镜头初值=来源审计（camstate 默认表单一源+复位事实+未决三面）。
+    assert_eq!(
+        p.camera.target_distance_steps,
+        &camstate::default_camera::TARGET_DISTANCE_STEPS
+    );
+    assert_eq!(p.camera.aoa, 90.0);
+    assert_eq!(p.camera.fov, 5000.0);
+    assert_eq!(p.camera.fov_bits, 0x459c_4000);
+    assert!(
+        p.camera.pan_cleared_at_world_start,
+        "段12 镜头复位（E-0231 事实A）"
+    );
+    assert_eq!(p.camera.pending.len(), 3, "档位/起始位置/边界施加三未决");
+    // 实体快照：doo 头（v7/子格式 9/2011 条）+全记录两段门通过。
+    assert_eq!(
+        p.entities
+            .doo_header
+            .map(|h| (h.version, h.sub_format, h.count)),
+        Some((7, 9, 2011))
+    );
+    assert_eq!(
+        p.entities.placed, 2011,
+        "族带普查 1411+600+0（e0229 注记六）"
+    );
+    assert!(p.entities.rejected.is_empty());
+    assert_eq!(p.entities.store.len(), 2011);
+    // 输入链盘点。
+    assert!(p.inputs.w3e && p.inputs.script);
+    assert_eq!(p.inputs.doo, DooOutcomeKind::Loaded);
+    assert!(
+        p.inputs
+            .object_slots
+            .iter()
+            .all(|s| matches!(s.state, ObjectSlotState::Absent)),
+        "对战图零对象档（E-0212 事实A12）"
+    );
+    assert_eq!(p.inputs.object_slots.len(), 7, "描述符表七槽");
+}
+
+/// DotA 前置快照：定义门双通道（266 条 D 族经 w3d 修改表命中——事实X-1 +4 键位）
+/// +重保护图脚本缺档形态（E-0228 事实⑤：产品面放宽必需门，has_script 如实
+/// false）+对象档 3/7 在档（w3a/w3b/w3d——装载序钉值）。
+#[test]
+fn prelude_dota_definition_gate_uses_map_object_channel() {
+    let src = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+    let blob = std::fs::read(&src).unwrap_or_else(|e| panic!("DotA 语料读取失败: {e}"));
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static DOTAS: AtomicU32 = AtomicU32::new(0);
+    let tmp = std::env::temp_dir().join(format!(
+        "world_entry_dota_prelude_{}.w3m",
+        DOTAS.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let policy = LoadPolicy {
+        base_files: &["war3map.w3i", "war3map.w3e"],
+    };
+    let out = game_session::LoadSession::new(&tmp, policy).run();
+    let _ = std::fs::remove_file(&tmp);
+    let session = match out {
+        StartOutcome::Started(s) => s,
+        other => panic!("DotA 宽松必需门应成功入会话，得 {other:?}"),
+    };
+    let mut chain = WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+    let db = open_db();
+    let families = open_families();
+    chain.assemble_prelude(&db, &families);
+    let p = chain.prelude().expect("装配后可查询");
+
+    assert_eq!(p.map.map_name, "DotA v6.83d");
+    assert!(!p.map.has_script, "重保护图无 war3map.j（E-0228 事实⑤）");
+    let size = p.size.expect("DotA w3e 在档");
+    assert_eq!((size.width, size.height), (129, 129));
+    assert_eq!(
+        p.entities
+            .doo_header
+            .map(|h| (h.version, h.sub_format, h.count)),
+        Some((7, 11, 5198))
+    );
+    assert_eq!(p.entities.placed, 5198);
+    assert!(
+        p.entities.rejected.is_empty(),
+        "266 条 D 族经 w3d 地图对象档通道命中（族带普查 3871+1061+266）"
+    );
+    let loaded: Vec<_> = p
+        .inputs
+        .object_slots
+        .iter()
+        .filter(|s| matches!(s.state, ObjectSlotState::Loaded { .. }))
+        .map(|s| s.ext)
+        .collect();
+    assert_eq!(loaded, [".w3a", ".w3b", ".w3d"], "对象档 3/7（描述符表序）");
+}
+
+/// 前置快照不改变不可玩审计（任务红线：实体快照≠可操作单位）：is_operational_units
+/// 恒假+行为四项 Unsupported（world_events 单一源）+装配/推进后 playability 缺口
+/// 照在（快照不消除 MISSING_INPUTS，也不翻任何 Pending/Unsupported）。
+#[test]
+fn prelude_entities_are_static_audit_not_operational_units() {
+    let mut chain = mk_chain("static");
+    let db = open_db();
+    let families = open_families();
+    let p = chain.assemble_prelude(&db, &families);
+    assert!(p.entities.placed > 0);
+    assert!(
+        !p.entities.is_operational_units(),
+        "快照红线：恒非可操作单位"
+    );
+    assert!(
+        p.behavior.all_unsupported(),
+        "单位行为四项=Unsupported 在册"
+    );
+    assert_eq!(
+        p.entities.placement_pending_fields.len(),
+        5,
+        "raw 未决清单随快照透出"
+    );
+
+    // 快照后接缝照常：推进满链，playability 缺口不因快照消减、实体仓只读不变。
+    let placed_before = chain.prelude().unwrap().entities.placed;
+    let mut host = FullHost::default();
+    chain.begin_world(&mut host, true, 0, 0).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame(&mut host, 30).unwrap();
+    assert_eq!(
+        chain.prelude().unwrap().entities.placed,
+        placed_before,
+        "实体仓=静态审计对象，推进不触碰"
+    );
+    assert!(!chain.playability().playable());
+    assert_eq!(
+        chain.playability().status_of("world-simulation-body"),
+        Some(war3::world_events::ConsumerStatus::Pending)
+    );
+    assert_eq!(
+        chain.playability().missing_inputs.len(),
+        6,
+        "MISSING_INPUTS 原样"
+    );
 }
