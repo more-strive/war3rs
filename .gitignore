@@ -13,6 +13,7 @@
 # 对局录像与日志（工具产物；测试与 CI 也不入库）
 *.w3r
 *.log
+.tgt-p0menu
 /replays/
 /target-audit/
 /target-objd/
