@@ -182,6 +182,73 @@ fn dota_session_object_data() {
     assert_eq!(exts, vec![".w3a", ".w3b", ".w3d"], "在档序=描述符表序");
 }
 
+/// Monolith（TFT 官方样例图，刀2 语料扩展）：w3u+w3t+w3a 三族并存装载
+/// （w3t 首会话级语料；三族门=关/关/开——族间同图门不一致的会话面实证）。
+#[test]
+fn monolith_session_three_families() {
+    let src = Path::new(CORPUS).join("War3x.mpq");
+    assert!(src.exists(), "缺基准语料 War3x.mpq");
+    let mut archive = Archive::open(&src).expect("War3x.mpq 打开失败");
+    let crypt = CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(4)Monolith.w3x")
+        .expect("Monolith 提取失败");
+    let tmp = std::env::temp_dir().join("game_session_objdata_monolith.w3x");
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let session = run_session(&tmp, min_policy());
+    let _ = std::fs::remove_file(&tmp);
+
+    let od = session.object_data();
+    assert_slot_order(od);
+    assert_eq!(od.present_count(), 3, "Monolith 对象档在档矩阵 3/7");
+    // 三族钉值（w3u 38+34 关 / w3t 0+1 关 / w3a 2+7 开，ver=1）。
+    let expect: [(&str, bool, usize, usize); 3] = [
+        (".w3u", false, 38, 34),
+        (".w3t", false, 0, 1),
+        (".w3a", true, 2, 7),
+    ];
+    for (ext, gate, orig, custom) in expect {
+        let file = od.loaded(ext).unwrap_or_else(|| panic!("{ext} 应装载"));
+        assert_eq!(file.version, 1, "{ext} ver=1（TFT 样例图 v1）");
+        assert_eq!(
+            (file.original.len(), file.custom.len()),
+            (orig, custom),
+            "{ext} 双表钉值"
+        );
+        match &od.slot(ext).unwrap().outcome {
+            ObjectDataOutcome::Loaded { extended, .. } => {
+                assert_eq!(*extended, gate, "{ext} 门形态（语料钉值）");
+            }
+            other => panic!("{ext} 槽应 Loaded，得 {other:?}"),
+        }
+    }
+    // w3t 族内容抽查：唯一自定义记录（物品）fourCC 可打印+有修改条目。
+    let w3t = od.loaded(".w3t").unwrap();
+    assert_eq!(w3t.custom.len(), 1);
+    let rec = &w3t.custom[0];
+    for ch in rec.obj_id.to_le_bytes() {
+        assert!(ch.is_ascii_graphic(), "w3t objId 非四字符：{:#x}", rec.obj_id);
+    }
+    assert!(!rec.mods.is_empty(), "w3t 自定义物品应有修改条目");
+    // 其余四槽缺档。
+    for ext in [".w3h", ".w3q", ".w3b", ".w3d"] {
+        assert!(
+            matches!(od.slot(ext).unwrap().outcome, ObjectDataOutcome::Absent),
+            "{ext} 应缺档"
+        );
+    }
+    // 转换序=描述符表序（.w3u→.w3a；.w3t 在表位 2 前于 .w3a）。
+    let exts: Vec<&str> = session
+        .transitions()
+        .iter()
+        .filter_map(|t| match t {
+            Transition::ObjectDataRead { ext, .. } => Some(*ext),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(exts, vec![".w3u", ".w3t", ".w3a"], "在档序=描述符表序");
+}
+
 /// Booty Bay（ROC 对战图）：对象档 0/7——七槽全 Absent、零转换、present_count 0
 /// （默认政策全链回归兼查：接线不动既有装载面）。
 #[test]

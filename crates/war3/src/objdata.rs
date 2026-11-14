@@ -838,12 +838,16 @@ pub fn parse_w3u(bytes: &[u8], extended: bool) -> Result<W3uFile, W3uParseError>
 // 裁决 [`parse_object_file_auto`]（恰一命中精确 EOF 者为实证形；零修改条目
 // 形双门同构=门不可分辨；双门相异命中=歧义档拒）。
 
-/// 语料钉值辅对门表（e0229 消费注记一/二：Human01 w3u v1 关 / DotA v2
-/// w3b 关、w3d 开、w3a 开——**同版本门不一致=门按对象库类型**〔vt+0x14
-/// 各库虚实现不同，增补六沿留〕，非版本门）。`.w3t/.w3h/.w3q` 语料零样本
-/// =门未知，不入表（不猜）。
-pub const CORPUS_AUX_GATE: [(&str, bool); 4] = [
+/// 语料钉值辅对门表（e0229 消费注记一/二 + 对象接入窗刀2 语料扩展：
+/// Human01 w3u v1 关 / DotA v2 w3b 关、w3d 开、w3a 开 / **TFT 官方样例图
+/// Monolith·AzureTowerDefense 刀2 裁决：w3u 关（38+34·95+96）、w3t 关
+/// （0+1·34+3）、w3a 开（2+7·5+0，**ver=1 带辅对——门≠版本再实证**）——
+/// **门按对象库类型**〔vt+0x14 各库虚实现不同，增补六沿留〕，非版本门；
+/// w3u 三样本跨 ROC/TFT 全关）。`.w3h/.w3q` 语料零样本=门未知，不入表
+/// （不猜）。
+pub const CORPUS_AUX_GATE: [(&str, bool); 5] = [
     (".w3u", false),
+    (".w3t", false),
     (".w3b", false),
     (".w3d", true),
     (".w3a", true),

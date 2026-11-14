@@ -397,8 +397,9 @@ pub fn pending_items() -> &'static [PendingItem] {
         PendingItem {
             kind: PendingKind::Pending,
             what: "对象文件辅对门逐库实现（vt+0x14 七类虚实现未逐体，e0229\
-                   增补六沿留）：门由语料钉值表（objdata::CORPUS_AUX_GATE）+\
-                   双假设 auto 裁决承载；.w3t/.w3h/.w3q 语料零样本",
+                   增补六沿留）：门由语料钉值表（objdata::CORPUS_AUX_GATE：\
+                   w3u/w3t/w3b 关、w3d/w3a 开）+双假设 auto 裁决承载；\
+                   .w3h/.w3q 语料零样本",
         },
         PendingItem {
             kind: PendingKind::Pending,

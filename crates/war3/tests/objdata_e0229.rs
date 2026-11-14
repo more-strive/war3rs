@@ -792,21 +792,24 @@ fn hdb_crud_five_body_consts() {
 // ⑧ 辅对门双假设裁决（e0229 增补四/五/六 消费：auto 裁决 + 语料钉值门表）
 // ---------------------------------------------------------------------------
 
-/// 语料钉值门表自检 + 四语料档 auto 裁决对拍（裁决门 ≡ 钉值门；双表计数钉值复核）。
+/// 语料钉值门表自检 + 语料档 auto 裁决对拍（裁决门 ≡ 钉值门；双表计数钉值复核）。
 #[test]
 fn w3u_auto_gate_corpus_adjudication() {
     use war3::objdata::{corpus_aux_gate, parse_object_file_auto};
-    // 钉值门表（e0229 消费注记一/二；.w3t/.w3h/.w3q 语料零样本=未知不入表）。
+    // 钉值门表（e0229 消费注记一/二+对象接入窗刀2 语料扩展；.w3h/.w3q 零样本）。
     assert_eq!(corpus_aux_gate(".w3u"), Some(false));
+    assert_eq!(corpus_aux_gate(".w3t"), Some(false));
     assert_eq!(corpus_aux_gate(".w3b"), Some(false));
     assert_eq!(corpus_aux_gate(".w3d"), Some(true));
     assert_eq!(corpus_aux_gate(".w3a"), Some(true));
-    for zero in [".w3t", ".w3h", ".w3q", ".w3x", "w3u"] {
+    for zero in [".w3h", ".w3q", ".w3x", "w3u"] {
         assert_eq!(corpus_aux_gate(zero), None, "{zero} 应未知");
     }
-    // 语料四档：auto 裁决门 ≡ 钉值门（裁决面运行时化=既有对拍方法论）。
+    // 语料档：auto 裁决门 ≡ 钉值门（裁决面运行时化=既有对拍方法论）。
+    // disp=None → War3x.mpq 按名提取（TFT 官方样例图，刀2 语料扩展）。
     struct Case {
-        disp: &'static str,
+        disp: Option<&'static str>,
+        war3x_name: &'static str,
         ext: &'static str,
         name: &'static str,
         ver: u32,
@@ -815,7 +818,8 @@ fn w3u_auto_gate_corpus_adjudication() {
     }
     let cases = [
         Case {
-            disp: "roc-campaign-Human01",
+            disp: Some("roc-campaign-Human01"),
+            war3x_name: "",
             ext: ".w3u",
             name: "war3map.w3u",
             ver: 1,
@@ -823,7 +827,8 @@ fn w3u_auto_gate_corpus_adjudication() {
             custom: 28,
         },
         Case {
-            disp: "custom-DotA683d",
+            disp: Some("custom-DotA683d"),
+            war3x_name: "",
             ext: ".w3b",
             name: "war3map.w3b",
             ver: 2,
@@ -831,7 +836,8 @@ fn w3u_auto_gate_corpus_adjudication() {
             custom: 8,
         },
         Case {
-            disp: "custom-DotA683d",
+            disp: Some("custom-DotA683d"),
+            war3x_name: "",
             ext: ".w3d",
             name: "war3map.w3d",
             ver: 2,
@@ -839,42 +845,128 @@ fn w3u_auto_gate_corpus_adjudication() {
             custom: 4,
         },
         Case {
-            disp: "custom-DotA683d",
+            disp: Some("custom-DotA683d"),
+            war3x_name: "",
             ext: ".w3a",
             name: "war3map.w3a",
             ver: 2,
             orig: 1364,
             custom: 0,
         },
+        // 刀2 语料扩展（TFT 官方样例图；**w3t 首两样本门=关**、w3a v1 带辅对
+        // =门≠版本再实证、TFT w3u 亦关——三样本跨 ROC/TFT）。
+        Case {
+            disp: None,
+            war3x_name: "(4)Monolith.w3x",
+            ext: ".w3u",
+            name: "war3map.w3u",
+            ver: 1,
+            orig: 38,
+            custom: 34,
+        },
+        Case {
+            disp: None,
+            war3x_name: "(4)Monolith.w3x",
+            ext: ".w3t",
+            name: "war3map.w3t",
+            ver: 1,
+            orig: 0,
+            custom: 1,
+        },
+        Case {
+            disp: None,
+            war3x_name: "(4)Monolith.w3x",
+            ext: ".w3a",
+            name: "war3map.w3a",
+            ver: 1,
+            orig: 2,
+            custom: 7,
+        },
+        Case {
+            disp: None,
+            war3x_name: "(8)AzureTowerDefense.w3x",
+            ext: ".w3u",
+            name: "war3map.w3u",
+            ver: 1,
+            orig: 95,
+            custom: 96,
+        },
+        Case {
+            disp: None,
+            war3x_name: "(8)AzureTowerDefense.w3x",
+            ext: ".w3t",
+            name: "war3map.w3t",
+            ver: 1,
+            orig: 34,
+            custom: 3,
+        },
+        Case {
+            disp: None,
+            war3x_name: "(8)AzureTowerDefense.w3x",
+            ext: ".w3a",
+            name: "war3map.w3a",
+            ver: 1,
+            orig: 5,
+            custom: 0,
+        },
     ];
+    let crypt = war3::mpq::CryptTable::new();
     for case in &cases {
-        let sample = SAMPLES
-            .iter()
-            .find(|s| s.disp == case.disp)
-            .expect("样本");
-        let blob = container_bytes(sample);
-        let tmp = std::env::temp_dir().join("objdata_e0229_auto.tmp");
-        std::fs::write(&tmp, &blob).expect("临时容器写盘");
-        let mut map = MapArchive::open(&tmp).expect("打开");
-        let bytes = map
-            .read(case.name.as_bytes())
-            .unwrap_or_else(|e| panic!("{} 提取失败: {e}", case.name));
-        let _ = std::fs::remove_file(&tmp);
+        let bytes = match case.disp {
+            Some(disp) => {
+                let sample = SAMPLES.iter().find(|s| s.disp == disp).expect("样本");
+                let blob = container_bytes(sample);
+                let tmp = std::env::temp_dir().join("objdata_e0229_auto.tmp");
+                std::fs::write(&tmp, &blob).expect("临时容器写盘");
+                let mut map = MapArchive::open(&tmp).expect("打开");
+                let b = map
+                    .read(case.name.as_bytes())
+                    .unwrap_or_else(|e| panic!("{} 提取失败: {e}", case.name));
+                let _ = std::fs::remove_file(&tmp);
+                b
+            }
+            None => {
+                let src = Path::new(CORPUS).join("War3x.mpq");
+                assert!(src.exists(), "缺基准语料 War3x.mpq");
+                let mut archive = war3::mpq::Archive::open(&src).expect("War3x.mpq 打开失败");
+                let blob = archive
+                    .read_file(&crypt, case.war3x_name.as_bytes())
+                    .unwrap_or_else(|e| panic!("{} 提取失败: {e}", case.war3x_name));
+                let tmp = std::env::temp_dir().join("objdata_e0229_auto2.tmp");
+                std::fs::write(&tmp, &blob).expect("临时容器写盘");
+                let mut map = MapArchive::open(&tmp).expect("打开");
+                let b = map
+                    .read(case.name.as_bytes())
+                    .unwrap_or_else(|e| panic!("{} 提取失败: {e}", case.name));
+                let _ = std::fs::remove_file(&tmp);
+                b
+            }
+        };
         let parsed = parse_object_file_auto(&bytes)
             .unwrap_or_else(|e| panic!("{} auto 裁决失败: {e:?}", case.name));
         let pinned = corpus_aux_gate(case.ext).expect("钉值门");
         assert_eq!(
             parsed.extended, pinned,
-            "{}: auto 裁决门应 ≡ 语料钉值门",
-            case.name
+            "{}（{}）: auto 裁决门应 ≡ 语料钉值门",
+            case.name, case.war3x_name
         );
-        assert!(!parsed.gate_indifferent, "{}: 有修改条目非同构形", case.name);
-        assert_eq!(parsed.file.version, case.ver, "{} version", case.name);
+        assert!(
+            !parsed.gate_indifferent,
+            "{}（{}）: 有修改条目非同构形",
+            case.name,
+            case.war3x_name
+        );
+        assert_eq!(
+            parsed.file.version, case.ver,
+            "{}（{}）version",
+            case.name, case.war3x_name
+        );
         assert_eq!(
             (parsed.file.original.len(), parsed.file.custom.len()),
             (case.orig, case.custom),
-            "{} 双表钉值",
-            case.name
+            "{}（{}）双表钉值",
+            case.name,
+            case.war3x_name
         );
     }
 }
