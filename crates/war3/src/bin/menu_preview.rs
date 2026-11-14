@@ -409,6 +409,10 @@ const ATLAS_PAGE_SIZE: u32 = 256;
 /// 2.0/scale 入参面）。
 const PREVIEW_Y_SCALE: f32 = 1.0;
 
+/// Title 是纯代码屏，当前预览没有其代码绘制面（装配日志明确 NO-DRAW）。
+/// 直接进入已装配的 MainMenu，避免可见窗口只显示清屏色。
+const PREVIEW_START_SCREEN: u8 = 2;
+
 /// 装配 FRIZQT FreeType 链+图集并打启动探针行（`layout_line` 已证子集 +
 /// `text_markup_quads_e0224` 真字形发射冒烟——E-0224①③ 接通面）。
 fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime, String> {
@@ -1137,7 +1141,8 @@ impl ApplicationHandler for PreviewApp {
             w, h, gfx.info.name, gfx.info.device_type, gfx.info.backend
         );
         // 首屏入场（E-0008 boot：CGlueMgr 构造懒单例入场音乐面 E-0129）。
-        self.pv.switch_with_audio(0, "boot-entry");
+        self.pv
+            .switch_with_audio(PREVIEW_START_SCREEN, "preview-entry");
         let redraw = gfx.window.clone();
         self.gfx = Some(gfx);
         redraw.request_redraw();
