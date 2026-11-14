@@ -27,7 +27,11 @@ pub mod compiler;
 // ===== 子模块（2026-11-14 规范一致性重构续班拆出；crate::jass::* 经 re-export 路径零变） =====
 
 pub mod native_table;
+/// 编译产物=指令字流契约+装载遍（E-0211 增补J3；执行归
+/// `script_runtime::stream_vm`——jass 层只承载产物格式契约）。
+pub mod stream;
 pub mod targets;
 
 pub use native_table::*;
+pub use stream::*;
 pub use targets::*;

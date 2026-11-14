@@ -1,0 +1,212 @@
+E-0211 增补J3 脚本执行链内环（boot/编译产物/指令流解释器）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言）
+桥: 共享热桥 Ghidra 12.1.4（零冷启动/零切目标/零 --stop）；产物=6 job 文件 + 8 raw（含 3 份 --calls 单发）+ 本摘要
+
+§0 raw 清单（spool 原名复制入 evidence/raw/；sha256 逐份）
+  out-20261114050401-e0211j-a-execchain-lccn.json   744914174e066f40197c1762615c01ddbdacff69dbbf051c732c860035b05519  32 调用
+  out-20261114050850-e0211j-b-mainentry-vf9d.json   fe656d37b8d72c68f4edd167123cd02d70321e319dec5ca617eddbeafa2a5229  22 调用
+  out-20261114051033-e0211j-c-thunk-f3e8.json       c34e8d6a42c4eb069a103829d82a66146e845a4f5e4659d9ad4fb5acaefba3ae  13 调用
+  out-20261114051216-e0211j-d-boothost-pjfa.json    c81a2720ec651b96003929ff2c400a4a3a454083f191795134dbd69a04421208  13 调用
+  out-20261114051519-e0211j-e-interp-y693.json      3666e18656933d1b40175c2c007c12f62b449474ba566807e89fbe5081f8921f  12 调用
+  out-20261114052901-e0211j-f-helpers-hbw8.json     3a98dcab664b1874c5d5ad05536e62d3f2c81445193f09e8a35041ddfee906ee  12 调用
+  （--calls 单发，含完整投递参数于 results[].call，配 job-e0211j-{g,h,i,k}.json 复现）
+  out-20261114051702-job-x43j.json（装载核 FUN_6f1c60a0 全汇编） 801d7a83219ab4b274e53dddef929bd596f064c56c6330180b44cc2046f1948e
+  out-20261114051858-job-jkv2.json（FUN_6f76e2d0/FUN_6f1e7790/FUN_6f1c6260 伪码） 5205c7222fc9a0e3a5b1f6cb2285192fefa5d64e94de5d52279515ba7d9167a4
+  out-20261114052041-job-h0zv.json（FUN_6f76e2d0 全汇编） a17f90f6c3a63363b31ff83049099881dbd8691ae75b5bdcd56d837d84612c5f
+  out-20261114052555-job-qn8o.json（FUN_6f1c7fe0 全伪码） a5a5108755372f56c121f08faad4f82b6a84c81bd5b8e0a52ecb18fe6897d7cf
+  零桥补证（python -I 直读 Game.dll，imagebase 0x6f000000）：0x6f96fbd8="config" / 0x6f96fbe0="main"（.rdata 相邻）；
+  DAT_6fa5a734=".j"（3B）；0x6f966278..0x6f966443=SHA-1 白名单表 23 项×20B。
+
+§1 总翻案（对面2「非字节码 VM」结论的勘误）
+  war3map.j=文本源码现场编译维持；但**编译产物=4 字节指令字流**（word>>0x18=opcode（字节 3），含
+  寄存器操作数三字节），由发射器 FUN_6f7eb1d0（Compile.h:0x18d/0x55；块链 {count@+0,
+  base@+4, link@+8}，满 0x2800 字换 0xa000 字新块）追加，parse 环 FUN_6f7ea210 收尾
+  `emit(0x01000000); emit(0)`；FUN_6f7ea520（Compile.h:0x98）把块链展平为**连续 u32 数组**
+  =编译产物本体（scanner ctx +0xd0）。FUN_6f7f1a20=逐字取指解释器（§4）。
+  「无字节码 VM opcode 环」旧结论作废：旧判据=错误串带+PDB 直名，非内环证据。
+
+§2 装载链（源码进编译器的入口·三文件单元）
+  装载核 FUN_6f1c60a0（E-0212 A7 在档）汇编 0x6f1c60e8..0x6f1c6225 全解（raw x43j）：
+    1. FUN_6f76e2d0(0x104,&buf[EBP-0x111c],ECX=EDI=地图路径) → 0 即失败（0x6f1c6243）。
+    2. FUN_6f1c0680(1,0)+FUN_6f1cccc0(1,0) 双校验；FUN_6f1c6260("war3map")=wts 串表挂载
+       （FUN_6f1c35b0(1)+FUN_6f6c81e0+FUN_6f6d7e70）；FUN_6f1c0b10/0b30 校验门。
+    3. FUN_6f76e060(0,0,&flag) w3i；EBX 旗标=1，flag≠1∧(FUN_6f76e670()≠0 ∨ SHA-1∈
+       FUN_6f1e7790 白名单)→0。
+    4. EAX=thunk_FUN_6f1ef8b0@0x6f1e99e0（5B JMP；唯一 xref=装载核）——ECX=&buf（第三
+       脚本名）、EDX=EBX 旗标；结果→ctx+4；0→失败。
+    5. EAX=FUN_6f1e99f0()（ECX=ctx+4）——建 Instance+跑 "config"；结果→ctx+8。
+    6. FUN_6f051310(地图路径) 记忆（同图短路用）+session +0x1c/+0x20。
+  **FUN_6f76e2d0=第三脚本名构造器（E-0212 未决⑦ 收口）**，raw h0zv 汇编全解：
+    strcpy(local, 地图路径) → 从尾扫 '.'（遇 '\\' 止）截断扩展 → strcat(".j")
+    → Storm!288 存在（0x6f819118 thunk）→ 存在则该名为第三脚本名；
+    否则 FUN_6f76ed90()≠0（地图档已挂载）→ strcpy("war3map")+FUN_6f22f710(out,".j")
+    = **"war3map.j" 运行期拼接**（Game.dll 全档零 "war3map.j" 字面的机制定谳）；否则返 0。
+  **FUN_6f1ef8b0(ECX=第三名, EDX=旗标)=编译单元宿主**（job-b 伪码+本刀汇编钉参）：
+    FUN_6f1efac0(ECX=第三名; out1/2/3,hash; param_4=1,param_5=1,0x17ab)：
+      Load1 "common.j"（0x6f966490）→必须有（param_4=1）否则单元失败；
+      Load2 "blizzard.j"（0x6f96649c）→必须有（param_5=1）否则失败；
+      哈希=rot3(h1^h2)^0x3f1379e→rot3（逐字 ROL 3；h=FUN_6f1c0640(buf,len)）；
+      Load3 第三名→必须非 0（无条件门）否则失败；哈希再折叠 rot3(h3^acc)。
+      FUN_6f1f0910(name)=装载：FUN_6f048c10(name 直查,1) 失败→"scripts\\"+name 重试
+      （Ordinal_501 拷前缀+Ordinal_503 拼名；FUN_6f048c10=Storm!279 装载前沿，
+      FileCache.cpp:0x284，param_2=1 取所有权转移语义）。
+    名/缓冲对数组（栈）={("common.j",buf1),("blizzard.j",buf2),(第三名,buf3),(0,0)}
+    → FUN_6f7eacd0(ECX=&对数组, EDX=0x6f1e0320, 栈={0,旗标})。
+  AI 侧变体 FUN_6f8a0b00：{"common.j","common.ai",param_1(AI 脚本名)} 三查（FUN_6f89d6f0）
+    →FUN_6f7eacd0(0,1)→FUN_6f7e3100→FUN_6f89dc10；FUN_6f1f2190=按名（FUN_6f0516f0 TLS 串）
+    单脚本宿主：{{"scripts\\common.j",buf},{名,buf}}→FUN_6f7eacd0(0,1)→FUN_6f7e3100→
+    FUN_6f7e2f60(0,1,1,300000)→FUN_6f7e3900→FUN_6f7e3920（AI 跑）。
+  编译驱动 FUN_6f7eacd0 四 caller={FUN_6f1ef8b0, FUN_6f1f2190, FUN_6f6fc280(AI), FUN_6f8a0b00}。
+
+§3 编译驱动与产物/失败传播
+  FUN_6f7eacd0(pairs, errcb=0x6f1e0320, 0, flag)：
+    FUN_6f7facc0 scanner 构造（+0x80=flag；scanner.cpp:0x194/195 分配 0x835B；0x196 符号表
+    →FUN_6f7db4b0=1024 桶 TAllocatorHashTable<HashedString,STR>；**FUN_6f7deaf0("main",0)
+    =构造期预 intern 保留符号 "main" 槽 0**〔勘正增补D：DAT_6f96fbe0 即 "main" 本串〕；
+    +0xa0/+0x9c/+0xa4={对数组[0],对数组[1],对数组+2}=**多源拼接喂入**——common.j+blizzard.j
+    +地图脚本三源串行进同一 token 流）
+    → FUN_6f7ea210 parse 环（parser.cpp 0x3c4/0x3c5 双数组；FUN_6f7f9070 LR 归约=增补A）：
+       成功→FUN_6f7e85f0 代码生成 ctx（Compile.h:0x7e；{+4 flags=1, +8 块链头, +0xc 当前块,
+       +0x14 符号表, +0x24..+0x124 0x100B 标志数组}）→ 根节点虚调 vt+8（逐节点代码生成）
+       → emit(0x01000000); emit(0)（END）→ FUN_6f7ea520 展平 → scanner+0xd0=产物
+       →FUN_6f7e8bc0 拆 ctx（Compile.h:0x5d）；
+       失败→+0xd0=0，FUN_6f7dda00 释放符号表（"PAUHashedString__"），错误经 errcb 报告。
+    产物≠0→Ordinal_401(0x10,"Compile.cpp",0x8f) 分配 16B→FUN_6f7db030 装配 {产物,a,b,c}
+    →FUN_6f7e6e70（TLS 取宿主→FUN_6f7e6e90(name_hash,1) 名→id 登记，id 分配器=空闲链
+    {+0x54 深/+0x58 底/+0x44 容量/+0x48 表}）→返回 id；产物==0→返 0。
+  **失败传播 FUN_6f1e0320=错误回调**：FUN_6f1e03f0 错误表查码（增补B 表）→aux 位选三格式
+    （0:str(arg2)；1:str(arg3,arg2)；2:str(arg2,arg3)；他:"bad 'extra' enum"）→Ordinal_578
+    拼进 1024B 缓冲→再 "%s (%s)"（0x6f96703c）拼第二串（回调 ECX 参）→返回（消费面在
+    调用方，见未决 J3-⑤）。
+
+§4 指令字格式与解释器 FUN_6f7f1a20（~1.9KB，raw e 全文）
+  指令=8B 双字：{word0: [b3]=opcode,[b2]=操作数 a,[b1]=操作数 b,[b0]=操作数 c；word1=立即数}。
+  Instance（FUN_6f7dab50 ctor，尺寸 0x28a8B=FUN_6f7e3100 "Jass.cpp:0x40a"）：
+    +0x20 pc；+0x44 op 预算；+0x50 起 256×0x28B 值槽（FUN_6f7db410 ctor 零化 +4..+0x24；
+    FUN_6f7ec1f0 dtor）；槽 r 寻址 inst+0x68+r*0x28（型）/+0x70+r*0x28（值）；
+    +0x2850 fn-id 表；+0x2858 代码对象；+0x285c ScriptDataTable（**全局变量表**，
+    FUN_6f7f0690=Instance 存档序列化逐名遍历实证）；+0x2860/64/68 帧侵入链表；
+    +0x2870 跳转目标 pc 表（growable，chunk 0x100）；+0x2880 InitFuncAddr 链表
+    （**`<init>` 专用**）；+0x2884 FuncAddr 名→址表；+0x2888/0x288c 句柄/空闲 id 池；
+    +0x2890 FuncAddr2HandleReg；+0x2894 FuncAddr2NameReg；+0x2898/+0x289c、+0x28a0/+0x28a4
+    观察/回调对。
+  装载遍 FUN_6f7edff0（Instance ctor param_2≠0 时跑；读 **(inst+0x2858)）：
+    0x01 END 返；0x03 FUNCDEF：word1=符号引用→FUN_6f7e04a0 解析→FUN_6f7ec2d0 注册
+    （名=="<init>"（PTR_s_<init>_6fb6ba40）特判→"InitFuncAddr" 节点挂 +0x2880；他→
+    FuncAddr 注册）；随后 2 字记录 {word0.b3=tag, word1=值}：tag 0x0c 跳过、tag 0x28 '('=
+    参数槽（[值]=记录后 pc 入 +0x2870 表）、tag 0x04 结束；0x09/0x0a=名对登记
+    （FUN_6f7ec3f0）。
+  代码生成发射序（FUN_6f7e97c0 / FUN_6f7e96b0 实证）：函数节点（类型 4=main 特判）→
+    emit(0x03)、emit(符号引用)、[参数/局部记录]、体、emit(0x27)、emit(0)、emit(0x04)、
+    emit(0)。`<init>`（全局初始化合成函数）同形：FUN_6f7e56e0("<init>") 查/FUN_6f7deaf0
+    intern→节点+0x18。
+  解释器主环：pc=inst+0x20 取 word0（pc+=4），word1=*pc（pc=word0+8）；计数 r0++
+    while r0<inst+0x44（**op 预算=派发条数**）；超限→清理返 **2**。
+    **操作数约定（逐臂对读定谳）**：word0 = op<<0x18 | a<<0x10 | b<<0x08 | c——
+    `a`（引擎 pbVar2[2]）=目的/主槽、`b`（pbVar2[1]）与 `c`（pbVar2[0]）=操作数
+    （三地址 a = b op c；一元与条件跳转作用于 a 槽）。
+    槽型码：2=handle 域,3=code,4=integer,5=real,6=string,8=boolean
+    （0x12 臂另见 9/0xb/0xc=数组元素类型域）。**引擎 switch 无 default——
+    未列臂 opcode 直落=空操作**（0x01/0x04/0x28/0x09/0x0a 等在执行期即空穿）。
+  opcode 表（臂级对读；0x05..0x17 各臂定性以读臂为准，与代码生成侧互证
+    归 J3-②）：
+    0x02/0x2b 跳转（pc=*pc 表[word1]）
+    0x05/0x06/0x07 变量/数组声明（FUN_6f7e2c30 建节点 {hash,名,型=a,值 0}；
+      0x05 先 FUN_6f7e5820 探存在）
+    0x08 带初值局部声明（初值取帧参数栈 frame+8+(frame+0x8c-b)*4）
+    0x0b 弹 a 个参数（frame+0x8c -= a）
+    0x0c **字面量装槽**：slot[a]={型=b, 值=word1}（型 6 串→FUN_6f7e04a0
+      +FUN_6f7f1540 intern）
+    0x0d 槽拷贝 a←b（三字段 +0x18/+0x1c/+0x20）
+    0x0e **变量读**：FUN_6f7e5820（**变量表**=帧内嵌 ScriptDataTable 与
+      Instance 全局表两级——臂上双查局部优先全局回落）→node+0x20 值装槽
+      a（型=b）；**node+0x18==0（未初始化）→返回码 6**
+    0x0f 函数引用装槽：FUN_6f7efbb0(name)+0x18 地址，型 3
+    0x10 数组元素读：FUN_6f7ed050(槽 b 值) 越界→0；slot[a]={型=c, 值}
+    0x11 **变量写**：node ← slot[a] 值（槽型==2 时取 node+0x1c 声明型适配；
+      全局且值变→观察回调 inst+0x2898）
+    0x12 数组元素写：arr[槽 b 值] ← slot a 值（FUN_6f7ec6e0；串/句柄型
+      引用计数+回调 inst+0x28a0）
+    0x13 实参压栈（槽 a；**型==0 未初始化→返回码 6**）
+    0x14 形参出栈到槽 a（帧循环栈 frame+0x8c）
+    0x15 **native 调用**：callee=FUN_6f7e2fe0(word1 符号)（节点 {+0x1c fn,
+      +0x20 参数数, +0x24 sig 串, +0x38 返回型}——与面1 native 分发表节点
+      +0x1c fn 对合）→FUN_6f7ef590 逐参按 sig 字符编组 cdecl 直调→
+      返回值→**槽 0**（型=callee+0x38）；调用后 inst+0x34≠0→**返 3**、
+      inst+0x3c≠0→**返 4**（native 置位的让出/等待旗标——语义推定）
+    0x16 JASS 函数调用（FUN_6f7f1810）
+    0x17 装槽型 5+FUN_6f053b90（real 转换/字面——未辨）
+    0x18 布尔 and / 0x19 布尔 or（双非零/双零判定）→a 型 8
+    0x1a == / 0x1b !=（按 b 槽型：5=FUN_6f03f960、6=串引用 FUN_6f7eda90+
+      FUN_6f050c90、8=非零等价、他=整值直比）→a
+    0x1c <= / 0x1d >=（b<=c / c<=b）/ 0x1e < / 0x1f >（b 槽型 4=整比，
+      他=浮直比——四臂无助手）→a
+    0x20 +（b 槽型∈{4,5}∧c 槽型 4=整加〔结果型=b〕；c 5=FUN_6f0529d0；
+      6+6=串拼接 FUN_6f050660）/ 0x21 -（c 4=整减 b-c；c 5=FUN_6f0528b0）/
+    0x22 *（c 4=整乘；c 5=FUN_6f0527e0；他=值 0）/
+    0x23 /（c 4：**除数 0→返 7** 后整除；c 5：除数==DAT_6fbb81d4〔.data
+      BSS 尾运行期置值，除零除数 0.0f 推定〕→7 后 FUN_6f052af0；他=值 0；
+      结果型恒=b 槽型）/
+    0x24 %（仅 c 4 且模数非 0；他〔含模数 0〕=值 0——与 0x23 不对称）
+    0x25 取负（a 槽原位：4=负、5=符号位异或 0x80000000）
+    0x26 逻辑非（a 槽原位：值<1）
+    0x27 函数 RETURN：帧顶(+0x2868)帧 +0xb8≠0（有返回值）→*out=**槽 0 值**
+      （inst+0x70）→清理返 **1**；否则弹帧（FUN_6f7ec780/4b0+空闲链
+      DAT_6fbef99c），帧栈空→返 1，否则 pc=**(inst+0x2858)+偏移*4 回跳
+    0x29 条件跳转（a 槽值非 0→跳 word1 槽号）/ 0x2a（==0→跳）
+  槽字段两相写定谳（原 J3-③ 收口）：解释器先写元素+0x1c 型再调
+    FUN_6f7ec660——后者校型转（FUN_6f7ed040）后把 +0x1c 提交到 +0x18
+    （读侧）并写 +0x20 值（旧值释放/新值引用 FUN_6f7ec940/7edac0——体未取）。
+  FUN_6f7ec660(型,值,ctx)=槽赋值原语（槽对象 {+0x18 旧型,+0x1c 型,+0x20 值}：型变→
+    FUN_6f7ed040 转换检查>0 返 false；值变→FUN_6f7ec940 释放旧/FUN_6f7edac0 引用新）。
+  JassFrame=FUN_6f7ecf50（s___AUJassFrame___6fbb5d14；空闲链 inst+0x14/计数 +0x18；
+    节点 +0x94 起内嵌 ScriptDataTable；帧 +0x8c=循环变量栈深、+0xb8=有返回值旗标）。
+
+§5 run-by-name 与地图初始化时序（不凭常识，全锚）
+  FUN_6f7e2f60(EDX=名, p1,p2,p3,op_limit)：TLS inst；(p3≠0∧inst+0x20≠0)→FUN_6f7f1970
+    续跑（FUN_6f7f1a20(inst+0x20,0,300000,0)）；否则 FUN_6f7f2940(名,p1,p2,op_limit,0)。
+  FUN_6f7f2940(名,p2,run_init,op_limit,p5)：
+    FUN_6f7efbb0(名)（符号表查：Ordinal_590 哈希桶走链比名）==0→**返 5（函数未定义）**；
+    run_init≠0→遍历 inst+0x2880 InitFuncAddr 链：逐个分配 JassFrame 挂帧栈+
+    FUN_6f7f1a20(节点+8,0,**300000**,0)（**`<init>` 各自 op 上限 300000 硬编码**）；
+    再分配主 JassFrame（全局空闲链 DAT_6fbef99c）→FUN_6f7f1a20(节点+0x18,p2,op_limit,p5)。
+  **FUN_6f1e99f0（49B，read_bytes+汇编写实）=地图脚本启动宿主**：
+    ESI=FUN_6f7e3100()（建 Instance：FUN_6f7e10d0 TLS 取宿主→Ordinal_401(0x28a8,
+    "Jass.cpp",0x40a)→FUN_6f7dab50(code,1)〔param_2=1→构造期即跑装载遍 FUN_6f7edff0〕
+    →FUN_6f7f0fa0→inst+0x2850=FUN_6f7e6dc0()）；ESI==0→返 0；
+    EAX=FUN_6f7e2f60(EDX=**"config"@0x6f96fbd8**, p=(0,1,1), op_limit=**300000**=0x493e0)；
+    返 (EAX==1)?ESI:0。调用点=装载核 0x6f1c61fb（ECX=编译产物 id）。
+  **FUN_6f1ef710（28B）=main 运行器**：FUN_6f7e2f60(EDX="main"@0x6f96fbe0,(0,0,0),300000)
+    ==1。唯一 caller=FUN_6f1c7fe0（**勘正 E-0212「credits 地图族」定性：世界启动编排
+    本体**——FUN_6f76e960(1,1) 世界初始化→十余子系统初始化→LAB_6f1c8312→FUN_6f76f860
+    →FUN_6f1ef710()〔跑 "main"〕→FUN_6f633a30→…；credits 四图名引用为体内特例支）。
+  ⇒ 时序定谳：装载核=「编译三文件单元→建 Instance→跑 config（先逐 `<init>`）」；
+    世界启动=「FUN_6f76e960 地形/世界→子系统→跑 main」。config≠main 两条名相邻 .rdata。
+  op 上限 300000 三处硬编码：FUN_6f1f2190/FUN_6f890960/FUN_6f7f1970/FUN_6f1e99f0 传参
+    0x493e0；FUN_6f890960 有 FUN_6f7e2fa0(0,0,300000,0,0) 变体（AI 主线程交替）。
+  Instance 存档序列化=FUN_6f7f0690（写原语族 E-0210；存 +0x2858 代码对象名→id、+0x44、
+    +0x2874 表逐项名、+0x285c 全局表逐名）——脚本域存档面锚。
+
+§6 负事实/如实记档
+  - FUN_6f1f2190 procedure_info 返回空（Ghidra 无 body 记录；伪码在档可用）。
+  - resolve_containing_procedure 0x6f1e99e0=thunk_FUN_6f1ef8b0（5B JMP，body 定界正常）；
+    0x6f1e99f0/FUN_6f7e3100 等 info 同空现象——以 read_bytes+汇编写实补齐，不构成空洞。
+  - FUN_6f1e0320 错误回调格式化后缓冲未见消费方（格式串 "%s (%s)" 拼接后即返回）——
+    归未决 J3-⑤。
+  - 0x6f1e99c0 独立桩（PUSH 0x17ab;PUSH 1;EDX=1;CALL 0x6f1ef840=FUN_6f1f8220 体）＝
+    按版本编译再跑的第三变体，宿主未追（不在本刀面）。
+
+§7 未决（J3 系列）
+  ① 指令流 word1 符号引用的编码（intern id vs 串指针——FUN_6f7e97c0 传 &DAT_6f96fbe0
+    指针值、FUN_6f7f2940 传 FUN_6f7efbb0 参差；FUN_6f7e04a0 体未取）。
+  ② JASS 源→指令流的代码生成逐节点体（根 vt+8 逐类；LR 表族 J①② 仍为编译器解锁前置）。
+  ③ 已收口（§4 槽字段两相写段）——残余=型转检查 FUN_6f7ed040 与引用计数
+    FUN_6f7ec940/7edac0 体。
+  ④ FUN_6f7ec660 转换检查 FUN_6f7ed040/引用 FUN_6f7ec940/FUN_6f7edac0 体（串/句柄引用
+    计数语义）。
+  ⑤ FUN_6f1e0320 格式化结果的消费方（报错 UI/日志面）。
+  ⑥ 帧内布局（+0x8c 循环栈/+0xb8 返回旗标/+0xc 槽数组）与 FUN_6f7f3100/2fb0/1810 体。
+  ⑦ FUN_6f1c0640 体直证（现由 E-0212 A4 同族 rotate3 环节推定=mapload::rotate3_file_acc
+    同算法；脚本单元哈希三步折叠公式已由 FUN_6f1efac0 汇编直证）。
+
+── 断言：10 job 114 调用（34+22+13+13+12+12 批量 + 8 单发）零 isError；零桥串读双跑同值 ──

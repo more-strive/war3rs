@@ -1,6 +1,7 @@
-//! JASS 最小脚本运行闭环（`script_runtime`，E-0211 消费刀·2026-11-13）。
+//! JASS 最小脚本运行闭环（`script_runtime`，E-0211 消费刀·2026-11-13；
+//! 执行链班增补·2026-11-14）。
 //!
-//! **完成度两层面显式区分（防误读）**：
+//! **完成度层面显式区分（防误读）**：
 //! - **静态注册完成**（`crate::jass`，E-0211 刀6/14）：1291 名 `NATIVE_TABLE`
 //!   + 查询原语——注册表**契约**，非可执行体。
 //! - **运行期执行完成（本模块，最小面）**：war3map.j 源码读取 + 最小机械扫描
@@ -8,12 +9,18 @@
 //!   = `GetHandleId`（E-0211 面2 定案：`0x6f1e27a0 → FUN_6f1e6ec0 = return
 //!   param_1`——handle id=对象指针本身，1.27 语义零转换）；其余已注册 native
 //!   一律结构化 [`UnsupportedReason`]，未注册名 [`CallError::UnknownNative`]。
+//! - **指令流执行链（2026-11-14 增补J3，[`boot`]/[`stream_vm`]）**：编译产物
+//!   =4 字节指令字流（面2 旧「非字节码 VM」定性就此**勘正**——旧判据=错误串
+//!   带+PDB 直名非内环证据；发射器/展平器/装载遍/解释器四层内环证据见
+//!   `crate::jass::stream`）；boot 契约=脚本名解析（FUN_6f76e2d0）→三文件
+//!   编译单元（FUN_6f1ef8b0/6f1efac0）→run-by-name（FUN_6f7f2940，
+//!   "config"〔装载核期，含 `<init>` 先行〕/"main"〔世界启动期〕两站）；
+//!   [`stream_vm`] 只实现臂级证据闭合的 opcode。
 //!
-//! **明确不实现（证据未到，不伪造完整 VM）**：编译器内环（E-0211 未决②：
-//! `FUN_6f7f9070` 解析体等未取证——不做表达式/语句求值、AST、控制流）；
-//! 执行器带行为（未决⑤：会话对象字段布局）；触发器生命周期（未决④）；
-//! AI natives 运行期真分发（未决⑥）。E-0211 面2 定案 war3map.j=**文本源码
-//! 现场编译**（非字节码 VM），故不存在 opcode 面——无字节码解释器可留桩。
+//! **明确不实现（证据未到，不伪造完整 VM）**：JASS 源→指令流的编译
+//! （代码生成逐节点体未取证=J3-②；LR 表族 J①② 为解锁前置）；装载/装槽/
+//! 调用/循环 opcode 族与帧栈模型（J3-①⑥）；触发器生命周期（未决④）；
+//! AI natives 运行期真分发（未决⑥）。
 //!
 //! 扫描为 **token 级机械统计**（与 E-0197 测试侧 common.j 声明扫描同级口径），
 //! 非编译器语义分析；引擎编译器错误面（E-0211 面2 44 串带+增补J1 错误指针
@@ -32,6 +39,11 @@ use std::collections::BTreeMap;
 
 use crate::jass::{self, NativeEntry};
 use crate::mapload::MapArchive;
+
+/// 地图脚本启动契约（名解析/三文件单元/run-by-name；E-0211 增补J3）。
+pub mod boot;
+/// 指令流最小解释器（臂级证据闭合面；E-0211 增补J3）。
+pub mod stream_vm;
 
 /// 地图脚本按名（`war3map.j`；E-0212 事实D 在档性矩阵口径）。
 pub const MAP_SCRIPT_NAME: &[u8] = b"war3map.j";
@@ -230,8 +242,8 @@ pub struct ScanReport {
 }
 
 /// 剥离行尾注释（`//`；引号感知——字符串字面量内的 `//` 不剥。词法面机械
-/// 规则，非引擎文法断言）。
-fn strip_comment(line: &str) -> &str {
+/// 规则，非引擎文法断言；[`boot::source_function_names`] 复用）。
+pub(crate) fn strip_comment(line: &str) -> &str {
     let b = line.as_bytes();
     let mut in_str = false;
     let mut i = 0;
