@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# E-0231 取证班 v..ad 轮（定时器管理器域四族对+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
-# v1 2026-11-15：解析 9 份 raw 的 batch/search/read_bytes 结果 + 本地 PE 零桥复算
+# E-0231 取证班 v..ad+ae 轮（定时器管理器域四族对+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
+# v2 2026-11-15：v1（9 份 raw 断言 A-G）+ae 轮断言 H（观察者路由收窄+Timer 对象域+观战族）。
 #   （E8/E9 相对调用扫描、fn-ptr 立即数扫描、RTTI COL->TD 类名追链、0x284 disp32 带扫描）。
 # 双跑同哈希纪律：本脚本输出确定性文本；断言失败即非零退出。
 
@@ -247,6 +247,49 @@ def main():
     dac = load('out-20261114204850-e0231ac-callctx-7gfm.json')
     check_subject(dac, 'ac')
     emit('G +0x2898/+0x28a0 读方={安装对,解释器,Instance 域,6f1e34f0,6f7e7730/6f7e7760,6f7ec940,6f7eccb0}+虚表带零命中  PASS')
+
+    # H. ae 轮：观察者路由残差收窄+Timer 对象域+观战族（raw ae + 零桥 E8/字节窗）
+    dae = load('out-20261114234931-e0231ae-route-timerctx-4ggm.json')
+    check_subject(dae, 'ae')
+    eb = {it['address']: it.get('pseudocode', '') for it in batch_items(dae)}
+    assert set(eb) >= {'0x6f3515c0', '0x6f3514d0', '0x6f1e5d70', '0x6f1e5db0',
+                       '0x6f1f5650', '0x6f20d9a0', '0x6f266b00',
+                       '0x6f30e090', '0x6f30df40', '0x6f30e060'}
+    assert 'FUN_6f26b670(5)' in eb['0x6f1e5d70']       # ctx 槽5 读回
+    assert 'FUN_6f26b670(4)' in eb['0x6f1e5db0']       # ctx 槽4 读回
+    assert '+ 0x24) = param_1' in eb['0x6f1f5650']     # handlerFunc setter
+    assert '0x1c' in eb['0x6f20d9a0']                  # 生成器槽7 惰建
+    assert '0x80303' in eb['0x6f266b00']               # Save 臂发 GameEvent 键
+    assert '0x4c4f4f50' in eb['0x6f30e090']            # POOL tag 门
+    assert '+ 0x2dd' in eb['0x6f30df40']               # 发起者字节域
+    asm = {}
+    for r in results(dae):
+        if r['call']['tool'] == 'procedure_assembly':
+            sc = r['result'].get('structuredContent', {})
+            nr = sc.get('normalized_result')
+            assert isinstance(nr, str) and nr
+            asm[r['call']['args']['procedure']] = nr
+    a1 = asm['0x6f771ab4']
+    assert 'CALL dword ptr [EBP + 0x14]' in a1 and 'RET 0x14' in a1  # 5 参模板：per-record ctor 循环
+    assert 'CALL 0x6f771b02' in a1 and 'CALL 0x6f7723f5' in a1
+    a2 = asm['0x6f771b02']
+    assert 'CALL 0x6f771b9e' in a2                       # EAX==0 门四参转发（接口安装不在其中）
+    cl = None
+    for r in results(dae):
+        if r['call']['tool'] == 'procedure_callers':
+            cl = r['result'].get('structuredContent', {}).get('normalized_result')
+    assert cl == ['0x6f1f1ad0', '0x6f251820', '0x6f353180', '0x6f3531b0', '0x6f353330', '0x6f353530']
+    hits2 = scan_rel_calls([0x6f354240])
+    sites = [a for a, _ in hits2[0x6f354240]]
+    assert sites == [0x6f1f1af7, 0x6f25188d, 0x6f353193, 0x6f3531e1, 0x6f35335c, 0x6f353543]
+    # PauseGame native 身份自证（natives 表对名+字节窗 prologue）
+    off = pe_off(0x6f1f1ad0)
+    assert PE[off:off + 3].hex() == '558bec'           # prologue 对齐自证
+    # 6f771ab4 字节锚（asm 对齐自证）：0x6f771ad3=CALL [EBP+0x14]、0x6f771ad6=MOV EAX,[EBP+0xC]
+    assert PE[pe_off(0x6f771ad3):pe_off(0x6f771ad3) + 3].hex() == 'ff5514'
+    assert PE[pe_off(0x6f771ad6):pe_off(0x6f771ad6) + 3].hex() == '8b450c'
+    emit('H ae 轮：6f354240 六调用站{PauseGame native 0x6f1f1ad0,Save 臂,CGameUI 槽3 case3/4/5/c 四臂}+ctx 槽4/5 读回对'
+         '+timer+0x24 setter/[timer+0] 惰建+0x80303 发射+观战族三体+6f771ab4=5 参模板（asm 全量+字节锚自证）  PASS')
 
     emit()
     emit('all assertions passed')

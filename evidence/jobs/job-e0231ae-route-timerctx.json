@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ae——取证班四：观察者对安装（FUN_6f771ab4/6f771b02 asm——env+8+4/+0x10 接口 vtable 安装点）+CGameUI 分发器 case1/2 臂体（0x6f3515c0/0x6f3514d0 疑=暂停/恢复臂→FUN_6f354240 链核验）+FUN_6f354240 callers+Timer 域（FUN_6f20d9a0 惰建/[timer+0x44] 安装候选+FUN_6f1f5650 handlerFunc 登记+到期上下文族 0x6f1e5d70/5db0）+观战判定族（0x6f30e090/6f30df40/6f30e060）+FUN_6f266b00；2026-11-15",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f771ab4"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f771b02"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f354240"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3515c0", "0x6f3514d0", "0x6f1e5d70", "0x6f1e5db0", "0x6f1f5650", "0x6f20d9a0", "0x6f266b00", "0x6f30e090", "0x6f30df40", "0x6f30e060"]}}
+  ]
+}
