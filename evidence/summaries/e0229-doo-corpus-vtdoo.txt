@@ -1,0 +1,110 @@
+E-0229 增补十三 语料摘要（六图 war3map.doo 值域普查 + war3mapUnits.doo 同容器探查）
+生成器：evidence/parsers/probe_e0229_doo_corpus.py v1（python -I 双跑同哈希，断言 19/19）。
+读取链=mpq/mod.rs 语义转录（E-0006 crypt/双表、E-0007 文件密钥〔base_name 不剥扩展名〕、
+E-0043 单块单元、E-0212 事实C HM3W 内嵌 MPQ@0x200）。do 布局=e0229 消费注记六+本班引擎体级
+增补（行区变长/尾段头/尾 u32 记录序号）。单位档布局=FUN_6f757310 门序转录（TFT sub=11
+LostTemple 精确闭合；ROC sub=9 与 GnollWood 沿留）。
+
+=== roc-melee-2p-BootyBay ===
+  ver=7 sub=9 count=2011 size=84486 endpos=84486 tail8=0000000000000000
+  float0: min=-10240.000000 max=10176.000000 uniq=783
+  float1: min=-5312.000000 max=3904.000000 uniq=606
+  float2: min=0.461360 max=590.500000 uniq=918
+  float3: min=0.000000 max=6.265733 uniq=318
+  float4: min=0.800000 max=1.200000 uniq=1923
+  float5: min=0.800000 max=1.200000 uniq=1922
+  float6: min=0.800000 max=1.200000 uniq=1920
+  f4==f5==f6: 2001/2011
+  row=64 n=1411 top4cc=LTlt:1411
+  row=ff n=600 top4cc=LPrs:368 LRrk:73 LPlp:30 AWfs:23
+  flags: {2: 1991, 3: 3, 6: 17}
+  tails: uniq=2011 min=0 max=2015
+  variants: {0: 367, 1: 266, 2: 261, 3: 229, 4: 169, 5: 138, 6: 163, 7: 138, 8: 135, 9: 145}
+=== roc-melee-8p-Battleground ===
+  ver=7 sub=9 count=4766 size=200196 endpos=200196 tail8=0000000000000000
+  float0: min=-8768.000000 max=8512.000000 uniq=266
+  float1: min=-8512.000000 max=8512.000000 uniq=209
+  float2: min=-12.250000 max=1139.062500 uniq=3797
+  float3: min=0.052360 max=6.265733 uniq=85
+  float4: min=0.800000 max=1.200000 uniq=825
+  float5: min=0.800000 max=1.200000 uniq=825
+  float6: min=0.800000 max=1.200000 uniq=825
+  f4==f5==f6: 4766/4766
+  row=64 n=4672 top4cc=WTtw:4672
+  row=ff n=94 top4cc=LRrk:94
+  flags: {2: 4344, 3: 416, 6: 6}
+  tails: uniq=4766 min=0 max=6871
+  variants: {0: 487, 1: 469, 2: 464, 3: 473, 4: 495, 5: 461, 6: 453, 7: 532, 8: 489, 9: 443}
+=== roc-campaign-Human01 ===
+  ver=7 sub=9 count=2372 size=99648 endpos=99648 tail8=0000000000000000
+  float0: min=-5184.000000 max=5760.000000 uniq=516
+  float1: min=-4928.000000 max=6208.000000 uniq=494
+  float2: min=-247.613785 max=1111.500000 uniq=1949
+  float3: min=0.000000 max=6.282323 uniq=378
+  float4: min=0.727722 max=1.350000 uniq=1079
+  float5: min=0.727722 max=1.350000 uniq=1079
+  float6: min=0.727722 max=1.350000 uniq=1078
+  f4==f5==f6: 2356/2372
+  row=00 n=44 top4cc=LTlt:43 LTg1:1
+  row=64 n=1652 top4cc=LTlt:1598 LTcr:33 LTw0:19 LOcg:1
+  row=ff n=676 top4cc=VSvb:96 LRrk:95 LPfp:76 LPcr:48
+  flags: {0: 4, 2: 2042, 3: 272, 4: 1, 6: 53}
+  tails: uniq=2372 min=0 max=2373
+  variants: {0: 720, 1: 268, 2: 235, 3: 157, 4: 166, 5: 183, 6: 140, 7: 181, 8: 153, 9: 169}
+=== tft-melee-4p-LostTemple ===
+  ver=8 sub=11 count=4896 size=244824 endpos=244824 tail8=0000000000000000
+  float0: min=-8704.000000 max=8512.000000 uniq=307
+  float1: min=-8640.000000 max=9216.000000 uniq=261
+  float2: min=-255.750000 max=933.875000 uniq=3381
+  float3: min=0.000000 max=6.265733 uniq=238
+  float4: min=0.800000 max=1.200000 uniq=4337
+  float5: min=0.800000 max=1.200000 uniq=4337
+  float6: min=0.800000 max=1.200000 uniq=4337
+  f4==f5==f6: 4896/4896
+  row=00ffffffff00000000 n=36 top4cc=WTst:34 LTlt:2
+  row=64ffffffff00000000 n=4386 top4cc=WTst:4268 ITtw:110 LTlt:8
+  row=ffffffffff00000000 n=474 top4cc=IRrk:223 IOpr:68 NWi1:38 IRrs:26
+  flags: {2: 3610, 3: 1282, 6: 4}
+  tails: uniq=4896 min=0 max=5284
+  variants: {0: 775, 1: 495, 2: 436, 3: 458, 4: 431, 5: 486, 6: 459, 7: 498, 8: 442, 9: 416}
+=== tft-melee-6p-GnollWood ===
+  ver=8 sub=11 count=5596 size=279824 endpos=279824 tail8=0000000000000000
+  float0: min=-8576.000000 max=9280.000000 uniq=275
+  float1: min=-9024.000000 max=9152.000000 uniq=262
+  float2: min=-128.000000 max=1074.500000 uniq=4552
+  float3: min=0.000000 max=6.021387 uniq=72
+  float4: min=0.800000 max=1.200000 uniq=5234
+  float5: min=0.800000 max=1.200000 uniq=5234
+  float6: min=0.800000 max=1.200000 uniq=5234
+  f4==f5==f6: 5596/5596
+  row=00ffffffff00000000 n=2 top4cc=LTlt:2
+  row=64ffffffff00000000 n=5443 top4cc=LTlt:5443
+  row=ffffffffff00000000 n=151 top4cc=LRrk:151
+  flags: {2: 4579, 3: 1004, 6: 13}
+  tails: uniq=5596 min=0 max=5976
+  variants: {0: 552, 1: 551, 2: 579, 3: 565, 4: 583, 5: 524, 6: 586, 7: 578, 8: 523, 9: 555}
+=== custom-DotA683d ===
+  ver=7 sub=11 count=5198 size=218340 endpos=218340 tail8=0000000000000000
+  float0: min=-8128.000000 max=8128.000000 uniq=1521
+  float1: min=-8128.000000 max=8128.000000 uniq=1519
+  float2: min=768.000000 max=1341.134766 uniq=220
+  float3: min=0.000000 max=6.265733 uniq=407
+  float4: min=0.750000 max=1.205100 uniq=2281
+  float5: min=0.750000 max=1.205100 uniq=2281
+  float6: min=0.750000 max=1.205100 uniq=2282
+  f4==f5==f6: 5195/5198
+  row=64 n=3871 top4cc=ATtr:2061 NTtw:1551 YTlb:193 NTtc:63
+  row=ff n=1327 top4cc=ZPsh:452 D00B:227 ZPfw:176 AOsr:39
+  flags: {2: 4463, 3: 734, 6: 1}
+  tails: uniq=5198 min=0 max=5784
+  variants: {0: 1400, 1: 752, 2: 1029, 3: 709, 4: 463, 5: 178, 6: 233, 7: 193, 8: 96, 9: 145}
+=== war3mapUnits.doo ̽�� ===
+  roc-melee-2p-BootyBay: ver=7 sub=9 count=61 size=5947
+  roc-melee-8p-Battleground: ver=7 sub=9 count=152 size=15000
+  roc-campaign-Human01: ver=7 sub=9 count=161 size=15183
+  tft-melee-4p-LostTemple: ver=8 sub=11 count=113 size=12919
+    TFT sub=11 �߲���ȷ�պ� endpos=12919/12919����β��=kind2 ����β�Σ�
+  tft-melee-6p-GnollWood: ver=8 sub=11 count=144 size=16096
+    ��walk ���������Ӷμ�¼���Ų�δ pin���� header �Ǽǣ�
+  custom-DotA683d: ȱ��
+=== ���� 19/19 ===

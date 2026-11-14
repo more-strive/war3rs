@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0229 增补刀W10——浮点消费体+回调注册面收尾。已知：FUN_6f713b20=阴影纹理装载（ReplaceableTextures\\Shadows\\ 前缀）→FUN_6f713920(tex,&record+0xc 七浮点,flag)；FUN_6f757310 callers={FUN_6f7567e0}（kind2 附加读仅共享读体）；FUN_6f7567e0 callers={FUN_6f75e870}。待答：①FUN_6f713920 体（浮点数组语义：位置/角度/scale 消费位）②xrefs FUN_6f75e870（回调注册站全表——units.doo 走查宿主定性）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f713920"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f75e870"
+   }
+  }
+ ]
+}

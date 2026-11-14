@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0229 增补刀W2——do 表类 vtable 定位第一步：RTTI TD→COL→vftable 链。已知 RTTI TypeDescriptor：DoodadDataCacheNode @0x6fbb44e0、DestructableDataCacheNode @0x6fbb4528（HASHKEY_4CC 两表类，job z search_strings）。COL 的 type_descriptor 字段指向 TD→xrefs TD 得 COL 地址→xrefs COL 得 vftable-4 地址。附带：0x6f76e800 全体（FUN_6f756c00 唯一 caller——两表是否双走查循环在此体）；CDoodadDB ctor 0x6f6bf8f0 callers（装饰 SLK 装载宿主——六库编排器无 doodad getter，缺环）；0x6f7027c0/0x6f702b50 callers（MetaData 惰性单例消费站→覆盖序）；FUN_6f72d650（FUN_6f72d810 的矩形判定目标）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6fbb44e0" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbb4528" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f76e800" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f6bf8f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f7027c0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f702b50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f72d650" } }
+  ]
+}

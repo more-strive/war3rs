@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0229 增补刀X（TR-BATTLE 对象数据线收尾·①②③）——doo 表行区/尾区/插入体批。已知：读体 FUN_6f7567e0（raw e0229o#1）记录循环={tag 4B 门(FUN_6f04d380×4 对 0x6f964xxx doo tag 常量)→version u32(local_14)→v>4 子格式 u32(local_24)→vt+0x34==2→param_1=1→vt+8()→count u32(local_18)}→逐记录 {type u32(local_48)+variant u32(local_44)+7×f32(local_40/3c/38/34/30/2c/28)→前 5 float 拷 local_80..70+local_6c=100+local_68=-1+64/60/5c/58 清零→v>5 flags 1B(local_1c)→v>6 vt+0x60(datastore,&local_80,ver) 行区读→FUN_6f757030(&local_48,&local_80,flags) 插入→v>6 vt+0x64(rec,&local_80)→kind2 支 FUN_6f74ae00+FUN_6f757310(datastore,local_24,local_48,local_104)+FUN_6f74c4a0+vt+0x74→v>3 尾 u32→rec+0x158→进度回调 in_ECX[0x3c]}→尾段 {v>2∧vt+0x34()==1∧in_ECX[0x25]!=0→FUN_6f72f000(datastore)}→vt+4 收尾。写体 FUN_6f75b530 内存记录 0x188：+4 id/+8 variant/+0xc..+0x24 七浮点/+0x84 旗标(0x400 跳过位·位8)/+0xbc kind2 附加块(FUN_6f75bb60)/+0x158 尾 u32；v>5 写字节=FUN_6f72d8e0(&float0)位0+vt+0x4c==0位1+旗标位8→位2；v>6 vt+0x5c(datastore,rec,ver) 行区写。待答：①FUN_6f756c00 ctx 身份（do 表对象/vtable 定位）②FUN_6f757030 两参块→0x188 记录映射+插入键 ③FUN_6f72f000/FUN_6f73a1d0 尾区 8B 读写语义 ④FUN_6f757310/FUN_6f75bb60 kind2 附加数据布局 ⑤FUN_6f72d8e0 语义。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f756c00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f757030" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f72f000" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f73a1d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f757310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f75bb60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f72d8e0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f757030" } },
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f72f000" } }
+  ]
+}

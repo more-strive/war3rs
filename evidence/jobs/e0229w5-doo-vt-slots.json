@@ -1,0 +1,53 @@
+{
+ "_comment": "E-0229 增补刀W5——CDoodads vtable 定位+槽位读取。已定谳：管理器类=CDoodads（FUN_6f74a860 ctor：基构造 FUN_6f74a970→*this=CDoodads::vftable→+0xf4=FUN_6f702ac0()(CDoodadDB 惰性)→+0xf8=FUN_6f702730()→+0x10c=FUN_6f703e20()；分配 0x150 全局 DAT_6fbee15c）。COL 已获：DoodadDataCacheNode TD@0x6fbb44d8 被 COL@0x6facbd84/0x6facbda4 引用、DestructableDataCacheNode TD@0x6fbb4520 被 COL@0x6facbdcc/0x6facbdec 引用（TD 指针在 COL+0xc）。待答：①FUN_6f74a860 汇编→CDoodads::vftable imm32 地址 ②读该 vtable 0x100B 全槽 ③FUN_6f74a970 基 ctor 体 ④FUN_6f702730/FUN_6f703e20 体（另两 DB getter）⑤search_bytes COL LE dword（84bdac6f/a4bdac6f/ccbdac6f/ecbdac6f）→vftable-4 站点。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f74a860"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f74a970"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f702730"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f703e20"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "84bdac6f"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "a4bdac6f"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "ccbdac6f"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "ecbdac6f"
+   }
+  }
+ ]
+}

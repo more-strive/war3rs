@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0229 增补刀Y（TR-BATTLE 对象数据线收尾·④）——造物/装饰 MetaData 装载链批。已知（e0229 增补十二 事实S/W）：六库编排器 FUN_6f68b6d0={FUN_6f68eb70/6f68ed20/6f68ea50(AbilityDB)/6f68eae0/6f68ec90/6f68ec00 逐库 lazy getter→每库 FUN_6f6958a0}；CDestructableDB ctor 0x6f6bf810=\"Units\\DestructableData\"+键 DestructableID、CDoodadDB ctor 0x6f6bf8f0=\"Doodads\\Doodads\"+键 doodID；MetaData 基名恰一引用站：Units\\DestructableMetaData←FUN_6f6bf8d0、Doodads\\DoodadMetaData←FUN_6f6bfa70。待答：①FUN_6f68b6d0 callers（装载宿主上链→世界初始化位相）②六 getter 各构造哪个 DB（尤其 造物/装饰 两 getter 归属）③FUN_6f6bf8d0/FUN_6f6bfa70 体（MetaData SLK 装载形：选择器/键列/入库目标）与 callers（装载时点相对 DB ctor 的覆盖序）④装饰/造物行 4CC 解析宿主（doo 记录 type 4CC→DB 行查询链，为 DooFamilyBands 4CC 来源定谳）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f68b6d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f68eb70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f68ed20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f68eae0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f68ec00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6bf8d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6bfa70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f6bf8d0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f6bfa70" } }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+ "_comment": "E-0229 增补刀W6——CDoodads vtable 0x6fa59c7c 全槽读取（ctor FUN_6f74a860 @0x6f74a891 MOV dword [ESI],0x6fa59c7c 实测）+两 DataCacheNode 小 vtable 读取（COL 站点 0x6fa5a378/0x6fa5a38c→vtable=0x6fa5a37c/0x6fa5a390）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59c7c",
+    "length": 256
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa5a360",
+    "length": 64
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa5a38c",
+    "length": 16
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "_comment": "E-0229 增补刀W7——CDoodads vtable 槽位实现体逐体+两 DataCacheNode 表兄弟实现。vtable 0x6fa59c7c 槽实测：vt+0x34=0x6f754a20/vt+0x4c=0x6f756390/vt+0x50=0x6f751980/vt+0x54=0x6f758e70/vt+0x58=0x6f751960/vt+0x5c=0x6f75ba60/vt+0x60=0x6f7571c0/vt+0x64=0x6f74eaa0/vt+0x74=0x6f758e80/vt+0x80=0x6f758c60/vt+0x88=0x6f758eb0/vt+0x90=0x6f758cd0/vt+0x4=0x6f75ce90/vt+0x8=0x6f754880。小表 vtable 0x6fa5a37c(Doodad)={0x6f7558f0,0x6f755a00,0x6f74cbe0,0x6f7516f0}/0x6fa5a390(Destructable)={0x6f7558d0,0x6f755930,0x6f74cbb0,0x6f7516b0}。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f7571c0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f75ba60"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f754a20"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f751980"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f74eaa0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f756390"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f754880"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f7558d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f7558f0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f755930"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f755a00"
+   }
+  }
+ ]
+}

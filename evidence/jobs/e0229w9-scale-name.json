@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0229 增补刀W9——③scale 定名末环+kind2 宿主定性。已知：FUN_6f74e120(record,bit)=模型挂接前把 &record+0xc（七浮点数组）+0x104 名串传 FUN_6f713b20；FUN_6f75c5f0=生命设置体（钳 [0,100]→rec+0x14c、0↔满=生成/死亡态 rec+0x150）→行区字节=生命%定名成立；FUN_6f702730=CDestructableDB 单例（DAT_6fbed478）→CDoodads +0xf4=CDoodadDB/+0xf8=CDestructableDB 双库；vt+0x50 在库门=FUN_6f6d5740 主查+FUN_6f6d5300 fallback（this+0x1cc 门）。待答：①FUN_6f713b20 体（浮点数组的消费：位置/角度/scale 用法）②FUN_6f757310 callers（kind2 附加读体的宿主——units.doo 归属定性）③FUN_6f7567e0 callers 全表（读体唯一站复核）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f713b20"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f757310"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f7567e0"
+   }
+  }
+ ]
+}

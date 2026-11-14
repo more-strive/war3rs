@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0229 增补刀W3——do 表 vtable 第二步：RTTI COL 字节猎捕+当前对象 getter。已定谳：FUN_6f750fc0=do 表清空体（记录数组 this+0x14 步长 0x188、分配标签 AUWOModel；第二数组 this+0x1c/20/24 标签 H）；FUN_6f72d650=点在四边形内判定（param_2 八浮点四角）；FUN_6f76e800=走查发起（FUN_6f76ed90 门→war3map 基名→FUN_6f756c00 单走查，当前对象=FUN_6f770fe0() 全局）。RTTI TD：DoodadDataCacheNode 0x6fbb44e0/DestructableDataCacheNode 0x6fbb4528（xrefs 空=COL 引用形态）→search_bytes TD 的 LE dword 找 COL→再找 vftable。待答：①TD dword 所在 COL 地址 ②FUN_6f770fe0 体（全局对象）③FUN_6f75c080 体（走查前置准备）④0x6f702ac0 callers（CDoodadDB 惰性单例 getter 的消费站=装饰 SLK 装载宿主缺环）⑤FUN_6f751770 体（单记录清空→记录子结构）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "search_bytes", "args": { "pattern": "e044bb6f" } },
+    { "tool": "search_bytes", "args": { "pattern": "2845bb6f" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f770fe0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f75c080" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f702ac0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f751770" } }
+  ]
+}

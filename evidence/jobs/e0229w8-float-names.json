@@ -1,0 +1,59 @@
+{
+ "_comment": "E-0229 增补刀W8——③七浮点定名收尾+④缺环。已定谳：vt+0x60=FUN_6f7571c0（行区变长读：v>6 1B→ext+0x14〔默认 100〕；v>7 dword→ext+0x18〔默认 -1〕+count+count×{n,n×8}条目表）；vt+0x64=FUN_6f74eaa0（行区→记录转移：+0x14→FUN_6f75c5f0、+0x18→rec+0xdc、条目→FUN_6f6fc7d0、ext+0x28→rec+0xec、rec+0x87&1 门）；vt+0x34=return 1（CDoodads kind1）；vt+0x50=FUN_6f751980（在库门 FUN_6f6d5790(*param_1,1,0)+flags&2 支 FUN_6f7518a0+flags&1 豁免）；units.doo 语料=同容器 v7/sub9·v8/sub11（LostTemple 113 记录精确闭合：基记录同形+FUN_6f757310 门序+尾 u32=0..112 置换）。待答：①FUN_6f75c5f0 体（life 值语义→+0x14 字节定名）②FUN_6f6d5790 体（在库门=查哪个库/哪列）③FUN_6f702730 体（CDoodads +0xf8 槽 getter=装饰/造物第二库？）④FUN_6f758300 体（记录构建器→7 浮点入记录位）⑤FUN_6f74e120/FUN_6f74e420/FUN_6f74de40 体（插入后记录处理器=浮点消费面）⑥FUN_6f7521f0 体（vt+0x4c 写侧检查）⑦search_strings 'war3mapUnits'（units.doo 走查宿主定位）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "war3mapUnits"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f75c5f0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f6d5790"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f702730"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f758300"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f74e120"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f74e420"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f74de40"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f7521f0"
+   }
+  }
+ ]
+}

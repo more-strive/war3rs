@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0229 增补刀Z（TR-BATTLE 对象数据线收尾·续）——do 表 vtable 猎捕+getter ctor+辅助体批。已定谳（job x/y）：尾区 8B=段头{e110(0),e110(count)}+count>0 逐条 {u32 id,u32,e170,e170}（内存步长 0x28，登记体 FUN_6f7128a0(id,b,c,0,0)、数组 this+0x13c/140/144）；插入体 FUN_6f757030=vt+0x50(param_1=&文件记录栈像,param_2=&ext块,param_3=flags)+f3(@+0x14)==-1.0→0x43070000(128.0f)+整值×DAT_6fb6a714+!(flags&4)→f2(@+0x10)=FUN_6f71f0c0(&f0,7)+FUN_6f74d500(param_1,0,0,0,0x10|0x18)+vt+0x54；FUN_6f72d8e0(&x,y 对)=薄壳→FUN_6f72d810(&pair)；六库编排器 FUN_6f68b6d0 callers={FUN_6f1c5bb0 世界启动体, 0x6f1c7fe0}；CDestructableMetaDB ctor=FUN_6f6bf8d0（FUN_6f6bfd30(\"Units\\\\DestructableMetaData\",&DAT_6f95956c)）、CDoodadMetaDB ctor=FUN_6f6bfa70（+FUN_6f6c5880(\"repeat\",0)），callers={0x6f7027c0}/{0x6f702b50}；六 getter→(会话+0x10)槽 {FUN_6f68eb70→+0x38→ctor FUN_6f6825b0, FUN_6f68ed20→+0x48→ctor FUN_6f6851a0, FUN_6f68ea50→+0x40→FUN_6f6823a0(AbilityDB 在库), FUN_6f68eae0→+0x44→FUN_6f682400, FUN_6f68ec90→+0x30→FUN_6f682ae0(事实S), FUN_6f68ec00→+0x34→FUN_6f6825f0}。待答：①do 表对象 vtable 地址与类名（tag 常量 Ghidra 误标 TSHashTable<CliffModelHash,HASHKEY_STRI>::vftable+0x10 形提示 RTTI 命名带）→vt+0x60/vt+0x5c/vt+0x34/vt+0x50/vt+0x64 实现体逐体 ②FUN_6f756c00 callers（对象构造路径）③五个 getter ctor→DB ctor 归属（造物/装饰两库=哪两槽）④FUN_6f6bfd30 体+键名 DAT_6f95956c+0x6f7027c0/0x6f702b50 体（MetaData 装载宿主→DB 注册序）⑤DAT_6fb6a714 浮点常量值 ⑥FUN_6f72d810(x,y) 语义 ⑦FUN_6f71f0c0/FUN_6f7128a0/FUN_6f74d500/FUN_6f750fc0/FUN_6f70e580/FUN_6f74ae00/FUN_6f74c4a0 体。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "search_strings", "args": { "pattern": "TSHashTable" } },
+    { "tool": "search_strings", "args": { "pattern": "?AV.*Doo", "mode": "regex" } },
+    { "tool": "procedure_callers", "args": { "procedure": "FUN_6f756c00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f750fc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6825b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6851a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f682400" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f682ae0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6825f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f6bfd30" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95956c", "length": 16 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7027c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f702b50" } },
+    { "tool": "read_bytes", "args": { "address": "0x6fb6a714", "length": 4 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f72d810" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f71f0c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f7128a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f74d500" } }
+  ]
+}
