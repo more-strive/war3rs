@@ -1,0 +1,36 @@
+{
+ "_comment": "HUD 0-quads 归因刀C（①③ 深层）——A/B 两 job 回读后的定点补录：〔①背板〕处理器/STRSET 的 ECX 面（asm）+Frame 关键字处理器 0x6f074570（泛帧创建体=子帧创建+属性施加宿主）+SetPoint 处理器 0x6f074ad0 对照+CDialog 专有槽体（slot27=0x6f0ac050/slot55=0x6f0a1960）+CButtonFrame 带（slot3=0x6f0aac60/slot27=0x6f0beb60/slot57=0x6f0befb0/ctor=0x6f0aaac0）+CTextButtonFrame ctor 0x6f0b2010〔bd750 caller〕；〔③皮肤〕CSkinCustom 安装者 0x6f68b6d0 体+callers+皮肤带 0x6f325090/0x6f335c50/0x6f35c4c0 体+种族名串块 read_bytes（0x6f965e8c 32B 定位 Orc 精确串）+三串 xrefs。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f080ac0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f08b690" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f080cb0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f074570" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f074ad0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f074570" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0ac050",
+     "0x6f0a1960",
+     "0x6f0aac60",
+     "0x6f0beb60",
+     "0x6f0befb0",
+     "0x6f0aaac0",
+     "0x6f0b2010",
+     "0x6f68b6d0",
+     "0x6f325090",
+     "0x6f335c50",
+     "0x6f35c4c0"
+    ]
+   }
+  },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f68b6d0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f325090" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f335c50" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f965e8c", "length": 40 } },
+  { "tool": "xrefs", "args": { "address": "0x6f965e98" } },
+  { "tool": "xrefs", "args": { "address": "0x6f965ea4" } },
+  { "tool": "xrefs", "args": { "address": "0x6f965eb0" } }
+ ]
+}

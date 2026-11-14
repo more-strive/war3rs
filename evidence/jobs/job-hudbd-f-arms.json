@@ -1,0 +1,14 @@
+{
+ "_comment": "HUD 0-quads 归因刀F（①③ 收口三）——〔③臂级〕read_function_instructions（FUN_6f1cc520 种族 switch 臂/FUN_6f3255d0 五臂/FUN_6f2e5ca0）+inspect_native_instruction（大体内的三 xref 站 0x6f2bd8ba/0x6f2e65ac/0x6f2e5cd7）+0x6f02a5a0 体（CSkinCustom 域 setter 第二 caller）；〔①子帧挂接〕procedure_callees 0x6f07c2b0（Frame 体是否直调 bd750/bd8a0）+read_function_instructions 尾段窗（0x6f07c2b0 前次伪码被截，取 asm 全体太长——改 procedure_info 定长+read_function_instructions 限长读）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_function_instructions", "args": { "procedure": "0x6f1cc520" } },
+  { "tool": "read_function_instructions", "args": { "procedure": "0x6f3255d0" } },
+  { "tool": "read_function_instructions", "args": { "procedure": "0x6f2e5ca0" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2bd8ba" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2e65ac" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2e5cd7" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f02a5a0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f07c2b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f07c2b0" } }
+ ]
+}

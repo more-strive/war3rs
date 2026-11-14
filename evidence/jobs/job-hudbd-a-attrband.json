@@ -1,0 +1,30 @@
+{
+ "_comment": "HUD 0-quads 归因刀A（TR-GLUE/TR-RENDER 交界，增补 e0209/e0177/e0166 不占新号）——DialogBackdrop/ControlBackdrop 运行期布局写方第一层：定义侧 STRSET 存储面（Dialog 带 b700/b730/b760、Control 带 cb0/ce0/d10/da0、共享形 80c80）+ 两带属性处理器体（6f080ac0/6f08b690）+ DIALOG 工厂包装 6f08ef00 + CBackdropFrame ctor 6f0a4700 + 字符串句柄存储原语 6f051310 + 四 vtable 全 dump（CDialog 主 6f95b71c 59 槽/次 6f95b80c、CButtonFrame 主 6f95b318 69 槽/次 6f95b42c、CFrame 基 6f95a760 57 槽——槽位差分定位类专有槽）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f080c80",
+     "0x6f080cb0",
+     "0x6f080ce0",
+     "0x6f080d10",
+     "0x6f080da0",
+     "0x6f08b700",
+     "0x6f08b730",
+     "0x6f08b760"
+    ]
+   }
+  },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f080ac0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f08b690" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f08ef00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a4700" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f051310" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95b71c", "length": 240 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95b80c", "length": 40 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95b318", "length": 280 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95b42c", "length": 40 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95a760", "length": 232 } }
+ ]
+}

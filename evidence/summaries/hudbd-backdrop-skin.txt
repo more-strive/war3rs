@@ -1,0 +1,247 @@
+# hudbd-backdrop-skin.txt — HUD 0-quads 归因刀（TR-GLUE/TR-RENDER 交界）取证摘要
+# 刀面：① DialogBackdrop/ControlBackdrop 运行期布局写方 ② slot55 居中锚 FDF 缺位面级解释
+#       ③ war3skins 种族节选择写方（E-0183①）
+# 目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+#       （14 job 全部结果 subject.digest=e04d1716… 逐份钉同值，零 isError）
+# 方法：共享桥 Ghidra 12.1.4（rea-job.mjs spool 队列，冷导入一次后 14 job 连投）+ 零桥语料
+#       探针 probe_hudbd_corpus.py（summaries/hudbd-corpus.txt）+ 既有 raw 零桥复用
+#       （e0177b GOM slot55 asm / e0220d bd8a0 callers / e0220b bd750 callers）。
+#
+# job/raw 清单（evidence/jobs/ + evidence/raw/，sha256 前 16 位）：
+#   job-hudbd-a-attrband.json        → out-20261114135620-hudbd-a-attrband-1le0.json   8c657c28c313628b
+#   job-skin-a-sections.json         → out-20261114140005-skin-a-sections-w9he.json  4948fca926787a1e
+#   job-hudbd-c-followups.json       → out-20261114141000-hudbd-c-followups-xqfy.json 4a62a72838e42cbb
+#   job-hudbd-d-selectors.json       → out-20261114141137-hudbd-d-selectors-x1bt.json effdfd53c6496433
+#   job-hudbd-e-addchild.json        → out-20261114141315-hudbd-e-addchild-052s.json  543a887cbecf675f
+#   job-hudbd-f-arms.json            → out-20261114141432-hudbd-f-arms-y0y5.json     0729ba71e3c5ef6c
+#   job-hudbd-g-final.json           → out-20261114141732-hudbd-g-final-9hdn.json    44c5ba1f29bd1226
+#   job-hudbd-h-instantiate.json     → out-20261114142126-hudbd-h-instantiate-bd2u.json bfedb6758b8cfc31
+#   job-hudbd-i-factory.json         → out-20261114142351-hudbd-i-factory-gmei.json  c042965f65a2c202
+#   job-hudbd-j-setupband.json       → out-20261114142549-hudbd-j-setupband-zeff.json 90eeb88a2f57b962
+#   job-hudbd-k-setuptable.json      → out-20261114142722-hudbd-k-setuptable-ct1r.json c1413279587102fb
+#   job-hudbd-l-typesetup.json       → out-20261114142840-hudbd-l-typesetup-tocd.json 0fb1dccfc3c32124
+#   job-hudbd-m-typesetup2.json      → out-20261114143117-hudbd-m-typesetup2-fpo8.json cef4843b228fe6ba
+#   job-hudbd-n-fill.json            → out-20261114143205-hudbd-n-fill-2ybz.json     7d4013d1626ed894
+
+## ⓪ 语料面（零桥，hudbd-corpus.txt）
+
+- 全 86 档 FrameDef 语料（生效链 E-0130 CHAIN=War3Patch(8)→War3xLocal(3)→War3x(1)→war3(0)）：
+  **顶层 DIALOG 声明 20/20 全部零 SetPoint、零 SetAllPoints、全带 Width/Height+DialogBackdrop**
+  （dialogwar3/MainMenu 两 QuickReplay/Patch/Connect/OptionsConfirm/Standard/BattleNet 模板/
+  Alliance/GameResult/GameSaveSplash/Script/Suspend/Unresponsive/BattleNet 六 Dialog 全谱）。
+- BACKDROP 声明 490：带 SetPoint=179、带 SetAllPoints=14、带 Width/Height=146——**被
+  DialogBackdrop/Control*Backdrop 点名的背板子帧全部零几何声明**（几何全在代码侧）。
+- EscMenuButtonTemplate（GLUETEXTBUTTON，War3Patch EscMenuTemplates.fdf 16134B
+  sha256 89467e8c1905e089…）：Width 0.228/Height 0.035 + **四态背板四属性各绑一个
+  INHERITS 空体 BACKDROP 子帧**（ControlBackdrop→ButtonBackdropTemplate/
+  ControlPushedBackdrop→ButtonPushedBackdropTemplate/ControlDisabledBackdrop→…/
+  ControlDisabledPushedBackdrop→…，四模板=EscMenuButton{,Pushed,Disabled,DisabledPushed}BackdropTemplate）。
+- war3skins.txt（War3Patch 生效档 43953B sha256 53cedda87d59c6d2）：节结构
+  [Main]/[Human]/[Orc]/[NightElf]/[Undead]/[Default]；**[Main] 单键 Skins=Orc,Human,NightElf,Undead**
+  （皮肤名清单）；四种族节 36/60/61/62 键（Music_V*/VictoryMusic_V*/Widget 全族异值）；
+  [Default] 360 键。→ **E-0156②「[Skins] 节键枚举」勘误=[Main] 节 Skins 键的值表 token 枚举**。
+
+## ① DialogBackdrop/ControlBackdrop 定义侧存储面（job A/C/D）
+
+- 属性处理器两体 asm（ECX=attr token，stack=([EBP+8]=?, [EBP+0xc]=帧对象, [EBP+0x10]=?; RET 0xc）：
+  - CONTROL 带 0x6f080ac0：FUN_6f07f9c0()（ReadString，e0085 RD_STRING 同体）→
+    switch(token−0x147≤3) → STRSET_CLEAR(ECX=帧对象, 串)；尾 FUN_6f07f860(0x2c)（ExpectToken(',')）。
+  - DIALOG 带 0x6f08b690：同形，switch(token 0x153/0x154/0x155)→b700/b760/b730。
+- STRSET_CLEAR 八体同形（asm 逐体 LEA 定偏）：`LEA ESI,[ECX+off]; FUN_6f051310(0) 清;
+  串非空→FUN_6f051310(串)`——**StringHandle 持有者形（+8=句柄，FUN_6f051310=intern+引用计数）**：
+  - ControlBackdrop(0x147)→帧对象 **+0x128**；ControlPushedBackdrop(0x148)→**+0x134**；
+    ControlDisabledBackdrop(0x149)→**+0x140**；ControlDisabledPushedBackdrop(0x14a)→**+0x14c**
+    （CControl 域：0x6f0bddc0=CControl ctor 证 0x1b0 基、CButtonFrame 0x1e4 派生）。
+  - DialogBackdrop(0x153)→CDialog **+0x104**；DialogCancelButton(0x155)→**+0x110**；
+    DialogOkButton(0x154)→**+0x11c**（CDialog 0x16c 基内）。
+- 类表差分（read_bytes 全 dump，vs CFrame 基表 0x6f95a760 57 槽）：
+  - CDialog 主表 0x6f95b71c（59 槽）差异槽恰 {1,3,27,57}：slot3=0x6f0ac020（族共享事件分发）、
+    slot27=0x6f0ac050（渲染态门 FUN_6f0ca010→FUN_6f0ca0f0(3-(this+0xa8==0x2ee),1)→FUN_6f0c9b40(this)
+    +尾 FUN_6f0a1f40；FUN_6f0c9b40=+0x170 子链查 frame==param→FUN_6f09d2b0(0,1,1)+vt[0](0)+FUN_6f04d1f0）、
+    **slot55=0x6f0a1960=纯 `return 1` 空桩**（对话框 FDF 子帧绑定全在派生 slot55）、slot57/58=0x6f0ac000/10 空桩。
+  - CButtonFrame 主表 0x6f95b318（69 槽）差异 23 槽带 0x6f0bea90..0x6f0bf350（方法带全 dump）。
+- **FrameDef 解析真身**：Frame 关键字处理器 0x6f074570→**0x6f07c2b0**（定义节点构建：
+  型名 ReadString→Ordinal_590→FUN_6f07a990 型注册查→FUN_6f07ac70→名串 FUN_6f051310 句柄→
+  定义节点 {+0 hash,+0x14 名,+0x18 型}→INHERITS(0x18a)/WITHCHILDREN(0x18b)→FUN_6f07aae0→
+  ExpectToken('{')→**per 型默认属性表 DAT_6fbb898c+4+type[0xb]*0x430 复制 0x101 dword**→
+  属性环 FUN_6f0785b0(ctx,?,型,默认表,名)→FUN_6f078820→FUN_6f07dc50）——**0x6f07c2b0 callees
+  无 bd750/bd8a0**（定义期零锚写）；子帧=Frame 属性递归（同表 0x117 行）。
+
+## ② slot55 居中锚（定谳+勘误）
+
+- GOM slot55 0x6f395940 头段 asm（e0177b raw 零桥复读+本刀 raw 双证）：
+  `XOR EDX,EDX; LEA ECX,[EDX+1]; CALL 0x6f34f3a0`（CGameUI 惰 getter，ECX=1）→
+  `TEST EAX,EAX; JZ→XOR EAX,EAX（NULL 回落）; ADD EAX,0xb4`（CGameUI 布局基）→
+  `LEA ECX,[ESI+0xb4]（this=CGameResultDialog 的 CLayoutFrame 基）; PUSH 1(inv); 栈 (x=0, y=0x3d4ccccd);
+  PUSH 4(id); PUSH EAX(relative); PUSH 4(slot); CALL 0x6f0bd8a0`。
+- **定谳：居中锚=own 中心槽4 ↔ CGameUI 宿主布局基中心（id4），偏移 (0, +0.05f)，invalidate=1；
+  relative 取不到 CGameUI 时=NULL 回落**（E-0222① 未决1「空 relative 可达性」实证：GLUE 面可达）。
+- **勘误 E-0177 G2**：「0.108f」→汇编字面 0x3d4ccccd=**0.05f**（0.108f=0x3DDD70A4 不在体内）。
+- **FDF 缺位面级解释（定谳）**：非缺档——语料 20/20 DIALOG 全族零 SetPoint=设计不变量
+  「DIALOG 根位置=代码面」；绑定对=(from=own slot4 中心, to=CGameUI+0xb4 的 id4 中心)+(0,0.05f)，
+  写方=派生类 slot55 代码直指针（不走 FUN_6f094fb0 名解析）。E-0222② 中列/中行求值器
+  （bc9c0/bca40）的消费路径由此闭合：仅中锚在场时四边经 derive 反射支全解
+  （c2=mid+h/2、c0=2·mid−c2、c1/c3 同构）——E-0222「两新模板消费方定谳」补完此机制级用途。
+- E-0222③ SetPoint 写链对账：SetupFrame 四施加方（FUN_6f095b20/0964a0/095df0/096610，
+  0x1c 节点 {x,y,from,to,名}）只施加 FDF 声明节点；GameResultDialog.fdf 的 SetPoint
+  全在子帧（GameResultText→DIALOG TOP 等 4 条）；DIALOG 根锚=代码链直写——两写链同入
+  9 槽表，DIALOG 根只有代码链一条。E-0166⑤ 建入端（FUN_6f09fee0/6f09fa70 名注册带）
+  服务的是 slot55 查名（FUN_6f09ef40），非锚写。
+
+## ③ war3skins 种族节选择写方（定谳）
+
+- 种族名常量块（read_bytes 0x6f965e8c 40B）：0x6f965e90=".w3q"、**0x6f965e98="Human"、
+  0x6f965ea0="Orc"（Ghidra 串清单漏收，字节直读）、0x6f965ea4="NightElf"、0x6f965eb0="Undead"、
+  0x6f965eb8="Demon"**（job G read_bytes）。
+- **选择者一站（世界启动期）FUN_6f1cc520**（asm 全录）：`MOVZX EAX,[ECX+0x28]`（u16 玩家/槽序）→
+  `FUN_6f1c3330`→`MOV EAX,[EAX+0x260]`（种族域）→`DEC/CMP 4/JA default`→跳转表 0x6f1cc570
+  （read_bytes 20B：[53d,547,55b,551,565]）→ 臂序=**race1→"Human"、race2→"Orc"、race3→"Undead"、
+  race4→"NightElf"、race5→"Demon"**、race0/>5→default "Human"——每臂 `MOV ECX,<种族名串>;
+  JMP 0x6f3392c0`。callers={0x6f1c58b0, **0x6f1c7fe0=世界启动编排**（J3 刀锚）}。
+- **0x6f3392c0=SetActiveSkin 定性（勘误候选 E-0157 §⑧）**：体= `FUN_6f326230(); ==0→return 0;
+  DAT_6fbe5d88 = in_ECX; return 1;`——**0x6fbe5d88 存的是「活动皮肤名串指针」非注册表宿主对象**
+  （E-0157「REGISTRY_HOST_PTR_VA=0x6fbe5d88 双引用」的宿主定性须按此勘误候选；
+  其 RegistryHost {+0x1c 桶基,+0x24 掩码} 形状实为 profile 域哈希（FUN_6f18b590 读形同构），
+  宿主对象来自 FUN_6f18ae80() 全局（FUN_6f02a5a0 引导：TLS 记录+4 ← 6f18ae80()+FUN_6f18b1d0(0)
+  开 war3skins+FUN_6f022420 域 setter+6f02adb0/6f02b330）。
+- **选择者二站（对局/CGameUI 面）FUN_6f2e5ca0**（asm 全录）：param_1 种族序
+  **1="Orc"/2="Undead"/3="NightElf"/else="Human"**（DEC 链臂序）或 param_1<0 时
+  FUN_6f214220/209810/215030 战役种族回落 → FUN_6f2c0e20(race) → 臂选名 → FUN_6f3392c0 →
+  FUN_6f2c0920/6f2c2720/6f0ca020 CGameUI 域带。callers={0x6f2e2690, 0x6f2ee7a0}。
+- **选择者三站（SetScreen 主体）FUN_6f2e6520**：屏创建（FUN_6f0909c0 by-name）+音乐/资产
+  "%s_V%d" 版本化名解析带（DAT_6fb69048 屏表）内 **MOV ECX,"Human"→FUN_6f3392c0**
+  （0x6f2e65ac 指令直读）——glue 屏恒 Human 装载（E-0155「Default=Human 回退对」机制面闭合）。
+- **读侧 FUN_6f3255d0(name,race)**（asm 全录）：race−1≤4 → `MOV EDX,<种族名串>; JMP 0x6f324ad0`
+  （版本化名解析器，EDX=皮肤域键=E-0124「in_EDX 二分支」的显式域形态）；else →
+  FUN_6f326230 门+FUN_6f332a80 注册表查→node+0x1c。callers 13 站（0x6f33b2e0 音频带/
+  0x6f393890/0x6f3c3c90/0x6f3e4c50/0x6f408bc0/0x6f5682e0 等 0x6f3-0x6f5 对局资产带）。
+- **CLoading slot55 FUN_6f2bd430 内三站**：0x6f2bd8ba="Human"/8c8="Undead"/8cf="NightElf"
+  →`MOV EDX,<名>; JMP/FUN_6f324ad0`——装载屏资产按种族解析（inspect_native_instruction 直读）。
+- **[Skins] 填充体 FUN_6f32a2b0 全伪码**（勘误 E-0156② 语句）：FUN_6f18b1d0(0) 开 war3skins →
+  FUN_6f18afa0("Skins")=**取值表 token 数** → 循环 FUN_6f18afb0("Skins",buf,0x100,i) 逐皮肤名 →
+  Ordinal_590→FUN_6f32d790 GetOrAdd 名节点（+0x18=intern 名）→ **FUN_6f18af20(FUN_6f322220, 节点)
+  按该皮肤名走其节子表逐键值**（FUN_6f18b590=RegistryHost 形哈希查 {+0x1c 桶基,+0x24 掩码}）→
+  FUN_6f322220（CSkinManager.cpp:0x51）insert {键名→值串}（+0x18/+0x1c 双 intern）；末尾
+  **恒注册 "Default"** 同法。FUN_6f18af20=`FUN_6f18b590(EDX)` 取节节点→按 {+0x24 计数,+0x1c 链}
+  步进逐项调回调。
+- **查询链 FUN_6f325090**：FUN_6f022250(域查) 命中→FUN_6f022450 取值；miss→五 CCustomData 域
+  （FUN_6f68ea50/eae0/ec90/ec00/ed20，各配 FUN_6f697ea0 迭代复位+FUN_6f690840 查）→
+  miss→FUN_6f321030(名,buf,0x104) 格式回落+FUN_6f18afa0。CSkinCustom 懒建 FUN_6f32f380
+  唯一 caller=**0x6f68b6d0（CCustomData.cpp:0x298 带：地图自定义皮肤域
+  CCursorData/CCustomItemData 五域装配=E-0212 war3map/war3campaign 皮肤域变体挂载交叉）**。
+
+## ① 运行期消费面（终环定谳，job H–N）
+
+### 每型施加表（PTR_LAB_6f95a4a0，0x6f95a4a0 34 项 dump）
+
+- **FUN_6f095a50(ECX=定义, EDX=运行帧, param_1, param_3)=每型施加 Dispatcher**：
+  `pcVar1 = PTR_LAB_6f95a4a0[*(ECX+0x2c)]`（按定义的帧型号索引）→ 前置 FUN_6f094de0
+  （**def+0x44 子链 consumed 位清零**：逐子 node+8=0，绑定趟每次 setup 重跑的前提）+
+  FUN_6f0a1380（CFrame.cpp:0x264/5 名串+0x160/0x164 装载）→ `(*pcVar1)(EDX, param_1, param_3)`。
+- 表项（型号=e0069 型序）：0=0x6f092a80、1=FRAME 0x6f092a90、2=CONTROL **0x6f092c50**、
+  3=0x6f092e60、4=0x6f092e70、…、7=BACKDROP **0x6f0932b0**、19=MODEL 0x6f0943d0、
+  **20=DIALOG 0x6f094510**、22=0x6f0946d0（bd8a0 已知站）、27–32=0、33=0x6f0949b0。
+- **实例化链重定性（E-0059③ 增补）**：FUN_6f090e30=**FUN_6f092050（39 注册表哈希查）**
+  命中返 node+0x18=工厂/+0x1c；miss 回落 DAT_6fb66230[EDX]——FUN_6f090750 的「构建器
+  惰性解析」=39 注册表查厂（E-0193 事实A 查体即此）；FUN_6f091430=双名查+FUN_6f09d040
+  后步（ctx+8 链 {+8 名,+0xc 名}）。
+
+### FRAME 基施加体 0x6f092a90（型1，DIALOG/CONTROL 施加的首调）=通用施加带
+
+- 序：def+0xb4 门→FUN_6f0998e0；FUN_6f095840（精灵安装：FUN_6f18e390/6f1850d0 双池/
+  FUN_6f186a90/FUN_6f09cd10）；**FUN_6f095b20(param_1,param_2)=SetPoint 施加方#1 内联**
+  （SetupFrame 带）；FUN_6f096a70=**Width/Height 施加**（def+0x50 位1→FUN_6f0bd960(def+0x84)
+  宽 setter/位2→FUN_6f0bd7c0(def+0x88) 高 setter）；FUN_6f0956b0（3D 朝向族）/6f095930
+  （灯列表）/6f095690（光标精灵 def+0x50&8）/6f095ac0（0x40 步层表）/6f0959a0（音效/
+  def+0x50&4→FUN_6f09ce60）/6f0957b0（**子帧实例化趟**）/6f095ab0（def+0x58 旗→运行期
+  +0xc/+0x10 OR）；焦点音频 def+0xa4→FUN_6f09cca0(1,0,0)；TAB 链节点（SetupFrame.cpp
+  :0x23b/0x23c 源锚 intern 双串）。
+- **FUN_6f0957b0=子帧实例化趟**：走 **def+0x44 子链**，`node+8==0（未被绑定趟消费）∧
+  child_def->type[0x48]&2（FRAME 族位）`→FUN_6f090750(0,0,…) 建+施加；尾名查+FUN_6f09d3d0。
+- **FUN_6f096a70 定谳**：FDF Width/Height=bd960/bd7c0 尺度 setter（E-0222④ bd7c0 定性
+  互证）——DIALOG 根 0.336/0.192 即此入链。
+
+### DIALOG 施加体 0x6f094510（型20）＋绑定趟 FUN_6f08b4e0＝DialogBackdrop 消费法定谳
+
+- **FUN_6f08b4e0(ECX=def)（asm+伪码双录）＝DIALOG 子帧绑定趟**：清 def+0x128/0x12c/0x130
+  →走 **def+0x44 子链**，逐子 `Ordinal_508(子名, <DialogBackdrop 串>)==0 ∧ 子型[0x2c]==7
+  （BACKDROP）→ def+0x128=子定义指针`；`==0 ∧ 子型[0x48]&8（按钮族）→ +0x12c（Cancel 串）
+  /+0x130（Ok 串）`；命中子链节点 +8=1（**consumed 标记**）。
+- **0x6f094510 asm 逐行**：`MOV ESI,EDX（运行帧）; MOV EDI,ECX（定义）; CALL 0x6f08b4e0`→
+  FUN_6f092a90（基施加）→ `MOV ECX,[EDI+0x128]; TEST; JZ`→`PUSH EBX(param_3);
+  PUSH [ESI+0x168]（**运行期内建背板帧**）; MOV EDX,ESI; PUSH [EBP+0xc]; CALL 0x6f095a50`
+  （**ECX 仍=背板子定义指针**——按子定义型 7 分发）→ `[EDI+0x12c]`→FUN_6f090750(0,0,…)
+  按名建 Cancel 按钮→`FUN_6f0ac110(ECX=ESI)`（0x40120065 接线，E-0177 定性）；`[EDI+0x130]`
+  →FUN_6f0ac160（0x40120064）。RET 0xc。
+- **BACKDROP 施加体 0x6f0932b0（型7）**：FUN_6f0943d0（型19=MODEL 基施加，CBackdropFrame
+  基类=CModelFrame 互证）→ def 纹理/九宫属性串读（BackdropBackground/CornerFiles/EdgeFile/
+  Insets/TileFlags…）→ **asm 尾段：直写 EBX（=运行期背板对象）+0x1b8/0x1bc/0x1c0/0x1c4/
+  0x1d8 配置域+每写 [EBX+0x1d8]=1 脏标**；纹理安装 FUN_6f0a6490 `MOV ECX,EBX`（运行期背板）。
+- **⇒ DialogBackdrop 机制定谳：FDF 背板子帧不产生独立运行帧**——其定义（纹理/九宫属性）
+  被施加到 **CDialog ctor 内建的 CBackdropFrame（+0x168）**；几何=ctor 的
+  **`FUN_6f0bd750(背板+0xb4, 对话框+0xb4, 1)`=SetAllPoints 填满对话框**（0x6f0abe4a–5d
+  指令级：`LEA EDI,[ESI+0xb4]`→建背板→`PUSH 1; PUSH EDI; LEA ECX,[EAX+0xb4]; MOV
+  [ESI+0x168],EAX; CALL 0x6f0bd750`）。**E-0222③「bd750(param_1+0xb4,1)＝自指」对该站勘误
+  =子填父形**（ECX=子布局基、param_1=父布局基；e0165 转写「FUN_6f0bd750(this+0x2d,1)」
+  系 Ghidra 伪码折叠 ECX 实参的转录伪影）。E-0164③「FUN_6f0bd750(this+0xb4,1)」同勘。
+
+### CONTROL 施加体 0x6f092c50（型2）＋四态背板创建 FUN_6f0be5a0＝ControlBackdrop 消费法定谳
+
+- **0x6f092c50**：FUN_6f080680（CONTROL 子帧绑定趟=FUN_6f08b4e0 同构，体未投=沿留①）
+  →FUN_6f092e70（型4 基施加）→声串 vt+0x100 装载→FUN_6f0be300(def+0x18c)→
+  **四态门 def+0x170/0x174/0x178/0x17c（四 Control*Backdrop 子定义指针）**：
+  `uVar3=FUN_6f0be5a0(1, state); FUN_6f095a50(param_2, uVar3, param_3)`（首态前置
+  FUN_6f0be300(0x20)）→def+0x180/0x184（vt+0x104(0/1) 两高亮）→def+0x188→
+  FUN_6f0bf1a0(…,0x40090069,…)（观察者注册，E-0102 键族）。
+- **FUN_6f0be5a0(1, state)=运行期四态背板创建（CControl.cpp:0x343/34c/355/35e）**：
+  `runtime->state_backdrop[state]==0`→`Ordinal_401(0x1dc,"CControl.cpp",…)`→
+  `FUN_6f0a4700(ECX=control, 0, -1)`（CBackdropFrame ctor，父=控件）→FUN_6f0be020(新)→
+  **`FUN_6f0bd750(ECX=新背板+0xb4, 控件+0xb4, 1)`（伪码折叠形；=SetAllPoints 填满控件，
+  CDialog ctor 同形互证）**→`(**背板vt+0xd0)()`（**隐藏**，E-0177 极性）→存
+  **+0x1bc/0x1c0/0x1c4/0x1c8**（态 0/1/2/3=normal/pushed/disabled/disabled-pushed）。
+- **⇒ ControlBackdrop 机制定谳：按钮四态背板=运行期预建四 CBackdropFrame 子帧
+  （各自 bd750 填满控件+隐藏），FDF 四个 Control*Backdrop 点名子定义分别施加其上**；
+  按钮状态机（CButtonFrame 旗标带 0x6f0be2d0/6f0bf2f0 set/clear）切态时显隐对应态背板。
+  **FDF 背板子帧同样不产生独立运行帧**（ControlBackdrop 值=子定义名→施加源）。
+
+### CButtonFrame 差异槽 16 体定性（job H 批量）
+
+slot10=FUN_6f0be360(1) 门→FUN_6f0a35b0；slot11=0x6f0a3680（E-0070 精灵渲染）；slot12=
+FUN_6f0cb480+thunk；slot14=0x6f0bec20（鼠标旗标态机 0x80/8 门+FUN_6f09cca0 音频+0x2c&3）；slot15=
+0x6f0bedf0（释放态机+FUN_6f0be470/FUN_6f0be3a0）；slot16=0x6f0bedb0（拖入门）；slot19=
+FUN_6f0be530 转发；slot26=0x6f0beba0（失焦旗清+焦点音频）；slot34/35=0x40090066 观察者
+注册对（DAT_6fb664f4/4fc）；slot38=0x4009006a thunk；slot40/44=旗2 set/clear；slot41=
+0x6f0a3500（+0x178 数组×FUN_6f18ed90——精灵轮询）；slot42=FUN_6f0be4b0 门；slot43=
+0x6f099cb0/9d50 分支音频；slot52/53=+0x174/0x178 数组 FUN_6f185450 释放+基 52/53 尾调。
+**零体读 +0x128..+0x14c 句柄**——按钮态机走旗标域，四态背板显隐在施加面（0x6f092c50）
+与基类渲染路，非按钮 vtable 槽。
+
+## ① game_hud 0-quads 归因升级（可修口径，消费窗直接执行面）
+
+1. **删除「DialogBackdrop/ControlBackdrop 点名子帧=独立运行帧」的模型假设**：点名子帧
+   在定义侧被绑定趟标记 consumed（node+8=1），子帧实例化趟（FUN_6f0957b0）跳过它们——
+   **运行期不存在 GameResultBackdrop/ButtonBackdropTemplate 等独立帧**。
+2. **背板几何=宿主内建/预建背板帧**：DIALOG=ctor 内建 CBackdropFrame(+0x168)+
+   `bd750(背板+0xb4, 对话框+0xb4, 1)`（填满对话框矩形）；CONTROL=FUN_6f0be5a0 四态预建
+   （各 bd750 填满控件矩形+默认隐藏）。
+3. **背板纹理/九宫=子定义施加**：BACKDROP 施加体把 BackdropBackground/CornerFlags/
+   CornerSize/BackgroundSize/Insets/EdgeFile/BlendAll 直写运行期背板配置域
+   （+0x1b8..0x1d8，脏标 0x1d8）。
+4. **DIALOG 根矩形=Width/Height（FUN_6f096a70→bd960/bd7c0）+slot55 居中锚
+   （slot4↔CGameUI+0xb4 中心，(0,0.05f)）→ E-0222 中列/中行求值器 derive 反射全解**
+   ——四边全解无需任何 FDF SetPoint。
+5. Ending 动态发射解锁路径：GameResultDialog 定义施加链（FUN_6f095a50 型20）→
+   内建背板纹理域→bd750 填充→对话框矩形→**Ending 期即出纹理 quad**（0.336×0.192×
+   800×600 宿主系）。
+
+## 未决（沿留登记）
+
+1. FUN_6f080680（CONTROL 子帧绑定趟）体未投——与 FUN_6f08b4e0 同构定性（对称+消费面
+   完整），逐句沿留。
+2. E-0157 §⑧「RegistryHost=0x6fbe5d88」勘误候选的完整化：FUN_6f323b70/6f326230 体与
+   真宿主对象全局（FUN_6f18ae80 返回域）未逐体。
+3. FUN_6f1c3330(+0x260 种族域) 的对象身份（玩家槽/会话带）与 FUN_6f1c58b0 上下文。
+4. race5="Demon" 皮肤节在语料无 [Demon] 节（w3skins 无此节=该臂落 Default 回落，语料面）。
+5. BACKDROP 施加体的 inset/corner 逐字段偏移表（+0x1b8..0x1d8 九域→属性名全映射）未逐域
+   对齐（消费窗按需补投）。
+

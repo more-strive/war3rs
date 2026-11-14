@@ -1,0 +1,17 @@
+{
+ "_comment": "HUD 0-quads 归因刀L（① 终环四）——每型施加表两关键项：DIALOG(型20)=0x6f094510 与 CONTROL(型2)=0x6f092c50 伪码+asm（DialogBackdrop/ControlBackdrop 运行期施加体=目标）+型19(0x6f0943d0)/型21(0x6f0945a0)邻位对照（DIALOG 邻型）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f094510",
+     "0x6f092c50",
+     "0x6f0943d0",
+     "0x6f0945a0"
+    ]
+   }
+  },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f094510" } }
+ ]
+}

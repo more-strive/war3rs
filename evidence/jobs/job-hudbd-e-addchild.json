@@ -1,0 +1,24 @@
+{
+ "_comment": "HUD 0-quads 归因刀E（①③ 收口二）——〔①默认填充假设验证〕AddChild 0x6f098390（E-0017 锚）体+callees（查 bd750/bd8a0）+CBackdropFrame 基构 0x6f0a3de0 体+callees+CButtonFrame 基构 0x6f0bddc0 体+callees；〔③种族选择者〕五容器伪码（FUN_6f1cc520/FUN_6f2bd430/FUN_6f2e5ca0/FUN_6f2e6520/FUN_6f3255d0——种族名串三 xref 站点归属）+皮肤段枚举带 FUN_6f18b590 体。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f098390" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f098390" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a3de0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f0a3de0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0bddc0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f0bddc0" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1cc520",
+     "0x6f2bd430",
+     "0x6f2e5ca0",
+     "0x6f2e6520",
+     "0x6f3255d0",
+     "0x6f18b590"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "_comment": "HUD 0-quads 归因刀B（增补 e0183① 不占新号）——war3skins 种族节（Human/Orc/Undead/NightElf）引擎侧选择写方：五短串普查（Human/Orc/Undead/NightElf/CustomSkin）+ profile 节原语两体 callers（6f18afa0 节存在/6f18afb0 键枚举）+ CSkinCustom 懒建 6f32f380 与域 setter 6f022420/6f0222a0 callers + 回调注册链 6f18af20 callers + CSkinManager 带四体伪码（6f32a2b0 [Skins] 节填充全体/6f32f380 懒建/6f322220 节点值写方/6f18af20 回调注册）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_strings", "args": { "pattern": "Human", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "Orc", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "Undead", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "NightElf", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "CustomSkin", "mode": "literal" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f18afa0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f18afb0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f32f380" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f022420" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0222a0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f18af20" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f32a2b0",
+     "0x6f32f380",
+     "0x6f322220",
+     "0x6f18af20"
+    ]
+   }
+  }
+ ]
+}

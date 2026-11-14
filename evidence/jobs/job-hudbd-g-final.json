@@ -1,0 +1,36 @@
+{
+ "_comment": "HUD 0-quads 归因刀G（①③ 终局）——〔①〕bd8a0 类方法带 18 体批量（0x6f0aa8f0/ab550/abbc0/acdf0/adbb0/ae290 已知/ae8e0/b0660/b0a70/b26f0/b2b00/b3430/b40c0/b5c90/ba730/baa00/c2530/c2ba0/c3650——找读 CDialog+0x104/CControl+0x128 句柄并写锚的背板消费法；ab550/abbc0=CDialog ctor 邻位最强候选）；〔③〕种族跳转表 0x6f1cc570 20B（race-id→臂序）+第五名串 0x6f965eb4 32B+三选择者 callers（6f1cc520/6f3255d0/6f2e5ca0）+安装器 0x6f3392c0 体（ECX=种族名语义）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0aa8f0",
+     "0x6f0ab550",
+     "0x6f0abbc0",
+     "0x6f0acdf0",
+     "0x6f0adbb0",
+     "0x6f0ae8e0",
+     "0x6f0b0660",
+     "0x6f0b0a70",
+     "0x6f0b26f0",
+     "0x6f0b2b00",
+     "0x6f0b3430",
+     "0x6f0b40c0",
+     "0x6f0b5c90",
+     "0x6f0ba730",
+     "0x6f0baa00",
+     "0x6f0c2530",
+     "0x6f0c2ba0",
+     "0x6f0c3650"
+    ]
+   }
+  },
+  { "tool": "read_bytes", "args": { "address": "0x6f1cc570", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f965eb4", "length": 32 } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1cc520" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f3255d0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2e5ca0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3392c0" } }
+ ]
+}

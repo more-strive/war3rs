@@ -1,0 +1,16 @@
+{
+ "_comment": "HUD 0-quads 归因刀K（① 终环三）——每型施加表 dump：read_bytes 0x6f95a4a0 136B（PTR_LAB_6f95a4a0 33 项，FUN_6f095a50 按 type[0x2c] 索引）+SetupFrame.cpp 源串 0x6f95a53e xrefs（编译单元全 Ordinal_401 站点）+六已知施加方伪码对照（095b20/0964a0/095df0/096610/0946d0/095300）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f95a4a0", "length": 136 } },
+  { "tool": "xrefs", "args": { "address": "0x6f95a53e" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f094de0",
+     "0x6f0a1380"
+    ]
+   }
+  }
+ ]
+}

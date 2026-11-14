@@ -1,0 +1,27 @@
+{
+ "_comment": "HUD 0-quads 归因刀D（①③ 收口）——〔①〕STRSET 六体 asm（da0/ce0/d10/b700/b730/b760：补全 Control*Backdrop/Dialog* 三属性的字段偏移，cb0 已证=帧对象+0x128）+Frame 语句真身 0x6f07c2b0（0x6f074570 尾调）+CDialog slot27 尾调 0x6f0c9b40（对话框渲染带=背板填充候选）+CButtonFrame slot52/53 覆写体（0x6f0a3430/0x6f0a3ba0）；〔③〕种族串三 xref 站点容器解析（0x6f1cc53d/0x6f2bd8ba/0x6f2e5cd7/0x6f2e65ac/0x6f3255e0）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f080da0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f080ce0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f080d10" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f08b700" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f08b730" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f08b760" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f07c2b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0c9b40" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0a3430",
+     "0x6f0a3ba0"
+    ]
+   }
+  },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cc53d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2bd8ba" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e5cd7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e65ac" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3255e0" } }
+ ]
+}

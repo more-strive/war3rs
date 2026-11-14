@@ -1,0 +1,24 @@
+{
+ "_comment": "HUD 0-quads 归因刀N（① 收尾）——CONTROL 四态背板子帧创建/锚写方 FUN_6f0be5a0 体+CDialog ctor 0x6f0abdc0 asm（bd750 调用站寄存器面=内建背板填充候选）+BACKDROP 施加体 0x6f0932b0 asm（纹理施加目标+锚面）+FRAME 基施加九兄弟批量（0x6f096a70/6f095840/6f0956b0/6f095930/6f095690/6f095ac0/6f0959a0/6f0957b0/6f095ab0——找无锚子帧默认填充步）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0be5a0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0abdc0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0932b0" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f096a70",
+     "0x6f095840",
+     "0x6f0956b0",
+     "0x6f095930",
+     "0x6f095690",
+     "0x6f095ac0",
+     "0x6f0959a0",
+     "0x6f0957b0",
+     "0x6f095ab0"
+    ]
+   }
+  }
+ ]
+}

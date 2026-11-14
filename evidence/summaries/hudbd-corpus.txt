@@ -1,0 +1,646 @@
+# probe_hudbd_corpus.py — HUD 0-quads 归因刀语料面（DIALOG/BACKDROP 几何声明普查+按钮模板全文）
+# 语料=E:\MigratedData\WorkCode\CodeGame\war3rs\testdata\WarcraftIIIFrozenThrone；覆盖序（E-0130）=War3Patch.mpq → War3xLocal.mpq → War3x.mpq → war3.mpq，首个命中的档=生效档
+
+== ① EscMenuTemplates.fdf 生效档全文（按钮/背板模板域） ==
+   winner=War3Patch.mpq size=16134 sha256=89467e8c1905e0894e381195225c5b0d7c7258f900d7018582694ec8193a4ea7
+   ---- 全文（去块注释） ----
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | Frame "BACKDROP" "EscMenuButtonBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuButtonBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuButtonBorder",
+   | }
+   | 
+   | Frame "BACKDROP" "EscMenuButtonPushedBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuButtonPushedBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuButtonPushedBorder",
+   | }
+   | 
+   | Frame "BACKDROP" "EscMenuButtonDisabledBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuButtonDisabledBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuButtonDisabledBorder",
+   | }
+   | 
+   | Frame "BACKDROP" "EscMenuButtonDisabledPushedBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuButtonDisabledPushedBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuButtonDisabledPushedBorder",
+   | }
+   | 
+   | Frame "BACKDROP" "EscMenuControlBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuEditBoxBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuEditBoxBorder",
+   |     BackdropBlendAll,
+   | }
+   | 
+   | Frame "HIGHLIGHT" "EscMenuButtonMouseOverHighlightTemplate" {
+   |     DecorateFileNames,
+   |     HighlightType "FILETEXTURE",
+   |     HighlightAlphaFile "EscMenuButtonMouseOverHighlight",
+   |     HighlightAlphaMode "ADD",
+   | }
+   | 
+   | Frame "GLUETEXTBUTTON" "EscMenuButtonTemplate" {
+   |     Width 0.228,
+   |     Height 0.035,
+   |     ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+   |     ButtonPushedTextOffset 0.002f -0.002f,
+   | 
+   |     ControlBackdrop "ButtonBackdropTemplate",
+   |     Frame "BACKDROP" "ButtonBackdropTemplate" INHERITS "EscMenuButtonBackdropTemplate" {
+   |     }
+   | 
+   |     ControlPushedBackdrop "ButtonPushedBackdropTemplate",
+   |     Frame "BACKDROP" "ButtonPushedBackdropTemplate" INHERITS "EscMenuButtonPushedBackdropTemplate" {
+   |     }
+   | 
+   |     ControlDisabledBackdrop "ButtonDisabledBackdropTemplate",
+   |     Frame "BACKDROP" "ButtonDisabledBackdropTemplate" INHERITS "EscMenuButtonDisabledBackdropTemplate" {
+   |     }
+   | 
+   |     ControlDisabledPushedBackdrop "ButtonDisabledPushedBackdropTemplate",
+   |     Frame "BACKDROP" "ButtonDisabledPushedBackdropTemplate" INHERITS "EscMenuButtonDisabledPushedBackdropTemplate" {
+   |     }
+   | 
+   |     ControlMouseOverHighlight "ButtonMouseOverHighlightTemplate",
+   |     Frame "HIGHLIGHT" "ButtonMouseOverHighlightTemplate" INHERITS "EscMenuButtonMouseOverHighlightTemplate" {
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "TEXT" "EscMenuButtonTextTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "EscMenuTextFont", 0.013, "",
+   |     FontJustificationH JUSTIFYCENTER,
+   |     FontJustificationV JUSTIFYMIDDLE,
+   |     FontJustificationOffset 0.0 -0.002,
+   |     FontFlags "FIXEDSIZE",
+   |     FontColor 0.99 0.827 0.0705 1.0,
+   |     FontHighlightColor 1.0 1.0 1.0 1.0,
+   |     FontDisabledColor 0.5 0.5 0.5 1.0,
+   | 	FontShadowColor 0.0 0.0 0.0 0.9,
+   |     FontShadowOffset 0.002 -0.002,
+   | }
+   | 
+   | Frame "TEXT" "EscMenuInfoTextTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "EscMenuTextFont", 0.011, "",
+   |     FontJustificationH JUSTIFYCENTER,
+   |     FontJustificationV JUSTIFYMIDDLE,
+   |     FontFlags "FIXEDSIZE",
+   |     FontColor 0.99 0.827 0.0705 1.0,
+   |     FontHighlightColor 1.0 1.0 1.0 1.0,
+   |     FontDisabledColor 0.5 0.5 0.5 1.0,
+   | 	FontShadowColor 0.0 0.0 0.0 0.9,
+   |     FontShadowOffset 0.002 -0.002,
+   | }
+   | 
+   | Frame "TEXT" "EscMenuTitleTextTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "EscMenuTextFont", 0.015, "",
+   |     FontJustificationH JUSTIFYLEFT,
+   |     FontJustificationV JUSTIFYMIDDLE,
+   |     FontFlags "FIXEDSIZE",
+   |     FontColor 0.99 0.827 0.0705 1.0,
+   |     FontHighlightColor 1.0 1.0 1.0 1.0,
+   |     FontDisabledColor 0.2 0.2 0.2 1.0,
+   | 	FontShadowColor 0.0 0.0 0.0 0.9,
+   |     FontShadowOffset 0.002 -0.002,
+   | }
+   | 
+   | Frame "TEXT" "EscMenuLabelTextTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "EscMenuTextFont", 0.011, "",
+   |     FontJustificationH JUSTIFYLEFT,
+   |     FontJustificationV JUSTIFYMIDDLE,
+   |     FontFlags "FIXEDSIZE",
+   |     FontColor 0.99 0.827 0.0705 1.0,
+   |     FontHighlightColor 1.0 1.0 1.0 1.0,
+   |     FontDisabledColor 0.2 0.2 0.2 1.0,
+   | 	FontShadowColor 0.0 0.0 0.0 0.9,
+   |     FontShadowOffset 0.002 -0.002,
+   | }
+   | 
+   | 
+   | 
+   | Frame "SLIDER" "EscMenuSliderTemplate" {
+   |     Height 0.012,
+   |     Width 0.139,
+   |     SliderLayoutHorizontal,
+   | 
+   |     ControlBackdrop "EscMenuScrollBarBackdropTemplate",
+   |     Frame "BACKDROP" "EscMenuScrollBarBackdropTemplate" {
+   |         DecorateFileNames,
+   |         BackdropTileBackground,
+   |         BackdropBackground  "EscMenuSliderBackground",
+   |         BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |         BackdropCornerSize  0.006,
+   |         BackdropBackgroundSize 0.006,
+   |         BackdropBackgroundInsets 0.0025 0.0025 0.0025 0.0025,
+   |         BackdropEdgeFile  "EscMenuSliderBorder",
+   |         BackdropBlendAll,
+   |     }
+   | 
+   |     ControlDisabledBackdrop "EscMenuScrollBarDisabledBackdrop",
+   |     Frame "BACKDROP" "EscMenuScrollBarDisabledBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropTileBackground,
+   |         BackdropBackground  "EscMenuSliderBackground",
+   |         BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |         BackdropCornerSize  0.006,
+   |         BackdropBackgroundSize 0.006,
+   |         BackdropBackgroundInsets 0.0025 0.0025 0.0025 0.0025,
+   |         BackdropEdgeFile  "EscMenuSliderDisabledBorder",
+   |         BackdropBlendAll,
+   |     }
+   | 
+   |     SliderThumbButtonFrame "EscMenuThumbButtonTemplate",
+   |     Frame "BUTTON" "EscMenuThumbButtonTemplate" {
+   |         Width 0.016,
+   |         Height 0.016,
+   | 
+   |         ControlBackdrop "EscMenuThumbButtonBackdropTemplate",
+   |         Frame "BACKDROP" "EscMenuThumbButtonBackdropTemplate" {
+   |             DecorateFileNames,
+   |             BackdropBlendAll,
+   |             BackdropBackground  "EscMenuSliderThumbButton",
+   |         }
+   | 
+   |         ControlDisabledBackdrop "EscMenuThumbButtonDisabledBackdrop",
+   |         Frame "BACKDROP" "EscMenuThumbButtonDisabledBackdrop" {
+   |             DecorateFileNames,
+   |             BackdropBlendAll,
+   |             BackdropBackground  "EscMenuSliderDisabledThumbButton",
+   |         }
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "SCROLLBAR" "EscMenuScrollBarTemplate" {
+   |     Width 0.012,
+   |     SliderLayoutVertical,
+   | 
+   |     ControlBackdrop "EscMenuScrollBarBackdrop",
+   |     Frame "BACKDROP" "EscMenuScrollBarBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropTileBackground,
+   |         BackdropBackground  "EscMenuSliderBackground",
+   |         BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |         BackdropCornerSize  0.006,
+   |         BackdropBackgroundSize 0.006,
+   |         BackdropBackgroundInsets 0.0025 0.0025 0.0025 0.0025,
+   |         BackdropEdgeFile  "EscMenuSliderBorder",
+   |         BackdropBlendAll,
+   |     }
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   |     SliderThumbButtonFrame "EscMenuScrollThumbButton",
+   |     Frame "BUTTON" "EscMenuScrollThumbButton" {
+   |         Width 0.016,
+   |         Height 0.016,
+   | 
+   |         ControlBackdrop "EscMenuScrollThumbButtonBackdrop",
+   |         Frame "BACKDROP" "EscMenuScrollThumbButtonBackdrop" {
+   |             DecorateFileNames,
+   |             BackdropBlendAll,
+   |             BackdropBackground  "EscMenuSliderThumbButton",
+   |         }
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "MENU" "EscMenuPopupMenuMenuTemplate" {
+   |     DecorateFileNames,
+   |     Height 0.03,
+   |     FrameFont "EscMenuTextFont",0.011,"",
+   |     MenuTextHighlightColor 1.0 0.0 0,
+   |     MenuItemHeight 0.014,
+   |     MenuBorder 0.009,
+   | 
+   |     ControlBackdrop "EscMenuPopupMenuMenuBackdropTemplate",
+   |     Frame "BACKDROP" "EscMenuPopupMenuMenuBackdropTemplate" INHERITS "EscMenuButtonBackdropTemplate" {
+   |         DecorateFileNames,
+   |         BackdropBackground "EscMenuEditBoxBackground",
+   |     }
+   | }
+   | 
+   | Frame "GLUETEXTBUTTON" "EscMenuPopupMenuTitleTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "EscMenuTextFont",0.011,"",
+   |     ButtonText "EscMenuPopupMenuTitleTextTemplate",
+   |     Frame "TEXT" "EscMenuPopupMenuTitleTextTemplate" {
+   |         FontJustificationOffset 0.01 0.0,
+   |         FontFlags "FIXEDSIZE",
+   |     }
+   | }
+   | 
+   | Frame "BUTTON" "EscMenuPopupMenuArrowTemplate" {
+   |     Height 0.011,
+   |     Width 0.011,
+   |     ControlBackdrop "EscMenuPopupMenuArrowBackdropTemplate",
+   |     Frame "BACKDROP" "EscMenuPopupMenuArrowBackdropTemplate" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground "EscMenuPopupMenuArrow",
+   |     }
+   | }
+   | 
+   | Frame "POPUPMENU" "EscMenuPopupMenuTemplate" {
+   |     Width 0.111875,
+   |     Height 0.03,
+   |     PopupButtonInset 0.01,
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | 
+   | }
+   | 
+   | 
+   | 
+   | Frame "GLUECHECKBOX" "EscMenuCheckBoxTemplate" {
+   |     Width 0.024,
+   |     Height 0.024,
+   | 
+   |     ControlBackdrop "EscMenuCheckBoxBackdrop",
+   |     Frame "BACKDROP" "EscMenuCheckBoxBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuCheckBoxBackground",
+   |     }
+   | 
+   |     ControlDisabledBackdrop "EscMenuDisabledCheckBoxBackdrop",
+   |     Frame "BACKDROP" "EscMenuDisabledCheckBoxBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuDisabledCheckBoxBackground",
+   |     }
+   | 
+   |     ControlPushedBackdrop "EscMenuCheckBoxPushedBackdrop",
+   |     Frame "BACKDROP" "EscMenuCheckBoxPushedBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuCheckBoxPushedBackground",
+   |     }
+   | 
+   |     CheckBoxCheckHighlight "EscMenuCheckHighlightTemplate",
+   |     Frame "HIGHLIGHT" "EscMenuCheckHighlightTemplate" {
+   |         DecorateFileNames,
+   |         HighlightType "FILETEXTURE",
+   |         HighlightAlphaFile "EscMenuCheckBoxCheckHighlight",
+   |         HighlightAlphaMode "BLEND",
+   |     }
+   | 
+   |     CheckBoxDisabledCheckHighlight "EscMenuDisabledCheckHighlightTemplate",
+   |     Frame "HIGHLIGHT" "EscMenuDisabledCheckHighlightTemplate" {
+   |         DecorateFileNames,
+   |         HighlightType "FILETEXTURE",
+   |         HighlightAlphaFile "EscMenuDisabledCheckHighlight",
+   |         HighlightAlphaMode "BLEND",
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "GLUECHECKBOX" "EscMenuRadioButtonTemplate" {
+   |     Width 0.016,
+   |     Height 0.016,
+   | 
+   |     ControlBackdrop "EscMenuRadioButtonBackdrop",
+   |     Frame "BACKDROP" "EscMenuRadioButtonBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuRadioButtonBackground",
+   |     }
+   | 
+   |     ControlDisabledBackdrop "EscMenuRadioButtonDisabledBackdrop",
+   |     Frame "BACKDROP" "EscMenuRadioButtonDisabledBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuRadioButtonDisabledBackground",
+   |     }
+   | 
+   |     ControlPushedBackdrop "EscMenuRadioButtonPushedBackdrop",
+   |     Frame "BACKDROP" "EscMenuRadioButtonPushedBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropBlendAll,
+   |         BackdropBackground  "EscMenuRadioButtonPushedBackground",
+   |     }
+   | 
+   |     CheckBoxCheckHighlight "EscMenuRadioButtonHighlightTemplate",
+   |     Frame "HIGHLIGHT" "EscMenuRadioButtonHighlightTemplate" {
+   |         DecorateFileNames,
+   |         HighlightType "FILETEXTURE",
+   |         HighlightAlphaFile "EscMenuRadioButtonSelectedHighlight",
+   |         HighlightAlphaMode "BLEND",
+   |     }
+   | 
+   |     CheckBoxDisabledCheckHighlight "EscMenuDisabledRadioButtonHighlightTemplate",
+   |     Frame "HIGHLIGHT" "EscMenuDisabledRadioButtonHighlightTemplate" {
+   |         DecorateFileNames,
+   |         HighlightType "FILETEXTURE",
+   |         HighlightAlphaFile "EscMenuDisabledRadioButtonSelectedHighlight",
+   |         HighlightAlphaMode "BLEND",
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "TEXT" "EscMenuEditBoxTextTemplate" {
+   |     DecorateFileNames,
+   |     FrameFont "MasterFont", 0.015, "",
+   |     FontColor 1.0 1.0 1.0,
+   |     FontFlags "FIXEDSIZE",
+   | }
+   | 
+   | Frame "BACKDROP" "EscMenuEditBoxBackdropTemplate" {
+   |     DecorateFileNames,
+   |     BackdropTileBackground,
+   |     BackdropBackground  "EscMenuEditBoxBackground",
+   |     BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |     BackdropCornerSize  0.0125,
+   |     BackdropBackgroundSize  0.256,
+   |     BackdropBackgroundInsets 0.005 0.005 0.005 0.005,
+   |     BackdropEdgeFile  "EscMenuEditBoxBorder",
+   |     BackdropBlendAll,
+   | }
+   | 
+   | Frame "EDITBOX" "EscMenuEditBoxTemplate" {
+   |     Height 0.04,
+   |     EditBorderSize 0.009,
+   |     EditCursorColor 1.0 1.0 1.0,
+   | 
+   |     ControlBackdrop "EscMenuEditBoxBackdrop",
+   |     Frame "BACKDROP" "EscMenuEditBoxBackdrop" INHERITS "EscMenuEditBoxBackdropTemplate" {
+   |     }
+   | }
+   | 
+   | 
+   | 
+   | Frame "TEXTAREA" "EscMenuTextAreaTemplate" {
+   | 
+   | 
+   |     TextAreaLineHeight 0.015,
+   |     TextAreaLineGap 0.0,
+   |     TextAreaInset 0.01,
+   | 
+   |     TextAreaScrollBar "EscMenuTextAreaScrollBarTemplate",
+   |     Frame "SCROLLBAR" "EscMenuTextAreaScrollBarTemplate" INHERITS WITHCHILDREN "EscMenuScrollBarTemplate" {
+   |     }
+   | 
+   |     ControlBackdrop "EscMenuTextAreaBackdropTemplate",
+   |     Frame "BACKDROP" "EscMenuTextAreaBackdropTemplate" INHERITS "EscMenuControlBackdropTemplate" {
+   |     }
+   | }
+   | 
+   | 
+
+== ② 全语料 DIALOG 声明几何普查（顶层 DIALOG 块窗内 SetPoint/SetAllPoints/Width/Height/DialogBackdrop） ==
+   档 | DIALOG 名 | SetPoint | SetAllPoints | Width | Height | DialogBackdrop
+   battlenetchatpanel.fdf | BattleNetHelpDialog | - | - | 0.5 | 0.37375 | HelpDialogBackdrop
+   battlenetclanpane.fdf | BattleNetClanInviteDialog | - | - | 0.5 | 0.45 | InviteDialogBackdrop
+   battlenetcustomjoinpanel.fdf | BattleNetCustomFilterDialog | - | - | 0.5 | 0.325 | CustomFilterDialogBackdrop
+   battlenetprofilepanel.fdf | BattleNetIconSelectDialog | - | - | 0.5 | 0.47 | IconSelectDialogBackdrop
+   battlenetscheduledgame.fdf | BattleNetScheduledGame | - | - | 0.43 | 0.458125 | ScheduledGameDialogBackdrop
+   battlenetteampanel.fdf | BattleNetTeamInviteDialog | - | - | 0.5 | 0.44 | InviteDialogBackdrop
+   battlenettemplates.fdf | BattleNetDialogTemplate | - | - | 0.60 | 0.40 | BattleNetDialogBackdropTemplate
+   dialogwar3.fdf | DialogWar3 | - | - | 0.35 | 0.2 | DialogBackdrop
+   mainmenu.fdf | QuickReplayDialog | - | - | 0.35 | 0.23 | ReplayBackdrop
+   mainmenu.fdf | QuickReplayConfirmDialog | - | - | 0.35 | 0.26 | ReplayConfirmBackdrop
+   mainmenu.fdf | BattleNetPatchDialog | - | - | 0.35 | 0.2 | PatchBackdrop
+   mainmenu.fdf | BattleNetConnectDialog | - | - | 0.35 | 0.2 | ConnectBackdrop
+   optionsmenu.fdf | OptionsConfirmDialog | - | - | 0.5265625 | 0.19 | OptionsConfirmDialogBackdrop
+   standardtemplates.fdf | StandardDialogTemplate | - | - | 0.60 | 0.40 | StandardDialogBackdropTemplate
+   alliancedialog.fdf | AllianceDialog | - | - | 0.576f | 0.48f | AllianceBackdrop
+   gameresultdialog.fdf | GameResultDialog | - | - | 0.336f | 0.192f | GameResultBackdrop
+   gamesavesplashdialog.fdf | GameSaveSplashDialog | - | - | 0.192 | 0.096 | GameSaveSplashBackdrop
+   scriptdialog.fdf | ScriptDialog | - | - | 0.288f | 0.112f | ScriptDialogBackdrop
+   suspenddialog.fdf | SuspendDialog | - | - | 0.336 | 0.432 | SuspendBackdrop
+   unresponsivedialog.fdf | UnresponsiveDialog | - | - | 0.336 | 0.144 | UnresponsiveBackdrop
+   合计 DIALOG 顶层声明=20；带 SetPoint=0；带 SetAllPoints=0；带 Width/Height=20；带 DialogBackdrop=20
+
+== ③ DialogBackdrop / Control*Backdrop 属性逐档出现（档→值清单） ==
+   DialogBackdrop：17 档命中
+     battlenetchatpanel.fdf → HelpDialogBackdrop
+     battlenetclanpane.fdf → InviteDialogBackdrop
+     battlenetcustomjoinpanel.fdf → CustomFilterDialogBackdrop
+     battlenetprofilepanel.fdf → IconSelectDialogBackdrop
+     battlenetscheduledgame.fdf → ScheduledGameDialogBackdrop
+     battlenetteampanel.fdf → InviteDialogBackdrop
+     battlenettemplates.fdf → BattleNetDialogBackdropTemplate
+     dialogwar3.fdf → DialogBackdrop
+     mainmenu.fdf → ReplayBackdrop; ReplayConfirmBackdrop; PatchBackdrop; ConnectBackdrop
+     optionsmenu.fdf → OptionsConfirmDialogBackdrop
+     standardtemplates.fdf → StandardDialogBackdropTemplate
+     alliancedialog.fdf → AllianceBackdrop
+     gameresultdialog.fdf → GameResultBackdrop
+     gamesavesplashdialog.fdf → GameSaveSplashBackdrop
+     scriptdialog.fdf → ScriptDialogBackdrop
+     suspenddialog.fdf → SuspendBackdrop
+     unresponsivedialog.fdf → UnresponsiveBackdrop
+   ControlBackdrop：33 档命中
+     advancedoptionspane.fdf → AdvancedPopupMenuBackdrop
+     battlenetchatactionmenu.fdf → ActionMenuBackdrop
+     battlenetchatpanel.fdf → QuickStandardGameButtonBackdropTemplate; CustomTeamButtonBackdropTemplate; UserGameButtonBackdropTemplate; TournamentButtonBackdropTemplate; LadderButtonBackdropTemplate; ProfileButtonBackdropTemplate
+     battlenetclanpane.fdf → PopupMenuBackdrop; InviteRefreshButtonBackdropTemplate
+     battlenetcustomcreatepanel.fdf → CreateGameSpeedThumbButtonBackdrop
+     battlenetcustomjoinpanel.fdf → FilterPopupMenuBackdrop; GameRefreshButtonBackdropTemplate
+     battlenetcustompanel.fdf → CustomPopupMenuBackdrop; CreateGameSpeedThumbButtonBackdrop
+     battleneticonselectbox.fdf → MapListBoxBackdrop
+     battlenetmain.fdf → PasswordRecoveryButtonBackdropTemplate
+     battlenetprofilepanel.fdf → LadderButtonBackdropTemplate; ClanButtonBackdropTemplate
+     battlenetstandardpanel.fdf → PopupMenuBackdrop
+     battlenetteampanel.fdf → TeamPopupMenuBackdrop; TeamMemberPopupMenuBackdrop; InviteRefreshButtonBackdropTemplate
+     battlenettemplates.fdf → ButtonBackdropTemplate; BorderedButtonBackdropTemplate; StandardScrollBarBackdrop; BattleNetScrollBarIncButtonBackdrop; BattleNetScrollBarDecButtonBackdrop; BattleNetThumbButtonBackdrop; BattleNetThumbButtonBackdropTemplate; BattleNetListBoxBackdropTemplate…
+     checklistbox.fdf → CheckListBoxBackdrop
+     customcampaignmenu.fdf → CampaignPopupMenuBackdropTemplate
+     decoratedmaplistbox.fdf → MapListBoxBackdrop
+     listboxwar3.fdf → ListBoxBackdrop
+     localmultiplayercreate.fdf → GameSpeedThumbButtonBackdrop
+     mainmenu.fdf → RealmButtonBackdropTemplate
+     maplistbox.fdf → MapListBoxBackdrop
+     mappreferencebox.fdf → MapPreferenceBoxBackdrop
+     optionsmenu.fdf → PopupMenuBackdrop
+     playerslot.fdf → PlayerSlotPopupMenuBackdrop; TeamButtonBackdrop; ColorButtonBackdrop; TeamColorMenuBackdrop
+     scorescreen.fdf → ScoreScreenButtonBackdrop; ScoreScreenButtonBackdrop
+     singleplayermenu.fdf → RealmButtonBackdropTemplate
+     skirmish.fdf → PopupMenuBackdrop
+     standardtemplates.fdf → ButtonBackdropTemplate; BorderedButtonBackdropTemplate; SmallButtonBackdropTemplate; CampaignButtonBackdropTemplate; CampaignArrowButtonBackdropTemplate; CampaignCameraButtonBackdropTemplate; StandardScrollBarBackdropTemplate; StandardThumbButtonBackdropTemplate…
+     chatdialog.fdf → EscMenuPopupMenuBackdropTemplate
+     escmenuoptionspanel.fdf → EscOptionsParticlesPopupMenuBackdrop; EscOptionsLightsPopupMenuBackdrop; EscOptionsShadowsPopupMenuBackdrop; EscOptionsOcclusionPopupMenuBackdrop
+     escmenutemplates.fdf → ButtonBackdropTemplate; EscMenuScrollBarBackdropTemplate; EscMenuThumbButtonBackdropTemplate; EscMenuScrollBarBackdrop; EscMenuScrollThumbButtonBackdrop; EscMenuPopupMenuMenuBackdropTemplate; EscMenuPopupMenuArrowBackdropTemplate; EscMenuCheckBoxBackdrop…
+     multiboard.fdf → ButtonBackdropTemplate
+     questdialog.fdf → ButtonBackdropTemplate
+     replaypanel.fdf → ReplayVisionMenuBackdrop; EscMenuPopupMenuMenuBackdropTemplate
+   ControlPushedBackdrop：15 档命中
+     battlenetchatpanel.fdf → QuickStandardGameButtonPushedBackdropTemplate; CustomTeamButtonPushedBackdropTemplate; UserGameButtonPushedBackdropTemplate; TournamentButtonPushedBackdropTemplate; LadderButtonPushedBackdropTemplate; ProfileButtonPushedBackdropTemplate
+     battlenetclanpane.fdf → InviteRefreshButtonPushedBackdropTemplate
+     battlenetcustomjoinpanel.fdf → GameRefreshButtonPushedBackdropTemplate
+     battlenetmain.fdf → PasswordRecoveryButtonPushedBackdropTemplate
+     battlenetprofilepanel.fdf → LadderButtonPushedBackdropTemplate; ClanButtonPushedBackdropTemplate
+     battlenetteampanel.fdf → TeamMemberPopupMenuPushedBackdrop; InviteRefreshButtonPushedBackdropTemplate
+     battlenettemplates.fdf → ButtonPushedBackdropTemplate; BorderedButtonPushedBackdropTemplate; BattleNetRadioButtonPushedBackdrop
+     mainmenu.fdf → RealmButtonPushedBackdropTemplate
+     playerslot.fdf → PlayerSlotPopupMenuPushedBackdrop
+     scorescreen.fdf → ScoreScreenButtonPushedBackdrop
+     singleplayermenu.fdf → RealmButtonPushedBackdropTemplate
+     standardtemplates.fdf → ButtonPushedBackdropTemplate; BorderedButtonPushedBackdropTemplate; SmallButtonPushedBackdropTemplate; CampaignButtonPushedBackdropTemplate; CampaignArrowButtonPushedBackdropTemplate; CampaignCameraButtonPushedBackdropTemplate; StandardCheckBoxPushedBackdrop
+     escmenutemplates.fdf → ButtonPushedBackdropTemplate; EscMenuCheckBoxPushedBackdrop; EscMenuRadioButtonPushedBackdrop
+     multiboard.fdf → ButtonPushedBackdropTemplate
+     questdialog.fdf → ButtonPushedBackdropTemplate
+   ControlDisabledBackdrop：26 档命中
+     advancedoptionspane.fdf → AdvancedPopupMenuDisabledBackdrop
+     battlenetchatpanel.fdf → QuickStandardGameButtonDisabledBackdropTemplate; CustomTeamButtonDisabledBackdropTemplate; UserGameButtonDisabledBackdropTemplate; TournamentButtonDisabledBackdropTemplate; LadderButtonDisabledBackdropTemplate; ProfileButtonDisabledBackdropTemplate
+     battlenetclanpane.fdf → PopupMenuDisabledBackdrop; InviteRefreshButtonDisabledBackdropTemplate
+     battlenetcustomcreatepanel.fdf → CreateGameSpeedThumbButtonDisabledBackdrop
+     battlenetcustomjoinpanel.fdf → FilterPopupMenuDisabledBackdrop; GameRefreshButtonDisabledBackdropTemplate
+     battlenetcustompanel.fdf → CustomPopupMenuDisabledBackdrop; CreateGameSpeedThumbButtonDisabledBackdrop
+     battlenetmain.fdf → PasswordRecoveryButtonDisabledBackdropTemplate
+     battlenetprofilepanel.fdf → LadderButtonDisabledBackdropTemplate; ClanButtonDisabledBackdropTemplate
+     battlenetstandardpanel.fdf → PopupMenuDisabledBackdrop
+     battlenetteampanel.fdf → TeamPopupMenuDisabledBackdrop; TeamMemberPopupMenuDisabledBackdrop; InviteRefreshButtonDisabledBackdropTemplate
+     battlenettemplates.fdf → ButtonDisabledBackdropTemplate; BorderedButtonDisabledBackdropTemplate; BattleNetPopupMenuDisabledBackdropTemplate; BattleNetCheckBoxDisabledBackdrop
+     customcampaignmenu.fdf → CampaignPopupMenuDisabledBackdropTemplate
+     localmultiplayercreate.fdf → GameSpeedThumbButtonDisabledBackdrop
+     mainmenu.fdf → RealmButtonDisabledBackdropTemplate
+     optionsmenu.fdf → PopupMenuDisabledBackdrop
+     playerslot.fdf → PlayerSlotPopupMenuDisabledBackdrop; TeamButtonDisabledBackdrop; ColorButtonDisabledBackdrop
+     scorescreen.fdf → ScoreScreenButtonDisabledBackdrop
+     singleplayermenu.fdf → RealmButtonDisabledBackdropTemplate
+     skirmish.fdf → PopupMenuDisabledBackdrop
+     standardtemplates.fdf → ButtonDisabledBackdropTemplate; BorderedButtonDisabledBackdropTemplate; SmallButtonDisabledBackdropTemplate; CampaignButtonDisabledBackdropTemplate; CampaignArrowButtonDisabledBackdropTemplate; CampaignCameraButtonDisabledBackdropTemplate; StandardThumbButtonDisabledBackdrop; StandardPopupMenuDisabledBackdropTemplate…
+     chatdialog.fdf → EscMenuPopupMenuDisabledBackdropTemplate
+     escmenuoptionspanel.fdf → EscOptionsParticlesPopupMenuDisabledBackdrop; EscOptionsLightsPopupMenuDisabledBackdrop; EscOptionsShadowsPopupMenuDisabledBackdrop; EscOptionsOcclusionPopupMenuDisabledBackdrop
+     escmenutemplates.fdf → ButtonDisabledBackdropTemplate; EscMenuScrollBarDisabledBackdrop; EscMenuThumbButtonDisabledBackdrop; EscMenuDisabledCheckBoxBackdrop; EscMenuRadioButtonDisabledBackdrop
+     multiboard.fdf → ButtonDisabledBackdropTemplate
+     questdialog.fdf → ButtonDisabledBackdropTemplate
+     replaypanel.fdf → ReplayVisionMenuDisabledBackdrop
+   ControlDisabledPushedBackdrop：3 档命中
+     escmenutemplates.fdf → ButtonDisabledPushedBackdropTemplate
+     multiboard.fdf → ButtonDisabledPushedBackdropTemplate
+     questdialog.fdf → ButtonDisabledPushedBackdropTemplate
+
+== ④ BACKDROP 帧声明几何普查（全语料：SetPoint/SetAllPoints/Width/Height 有无） ==
+   BACKDROP 声明总数=490；带 SetPoint=179；带 SetAllPoints=14；带 Width/Height=146
+   带几何声明的 BACKDROP（前 40 行）：
+     battlenetchatpanel.fdf | AdFrame | SetPoint=True SetAllPoints=False W=0.546 H=0.087
+     battlenetchatpanel.fdf | LogoFrame | SetPoint=True SetAllPoints=False W=0.215625 H=0.087
+     battlenetchatpanel.fdf | ChatChannelBackdrop | SetPoint=True SetAllPoints=False W=0.2325 H=0.0525
+     battlenetchatpanel.fdf | UserlistTabBackdrop | SetPoint=True SetAllPoints=False W=0.09083 H=0.02
+     battlenetchatpanel.fdf | FriendsTabBackdrop | SetPoint=True SetAllPoints=False W=0.09083 H=0.02
+     battlenetchatpanel.fdf | ClanTabBackdrop | SetPoint=True SetAllPoints=False W=0.09083 H=0.02
+     battlenetchatpanel.fdf | ChatQuitBattleNetBackdrop | SetPoint=True SetAllPoints=False W=0.275 H=0.053
+     battlenetchatpanel.fdf | JoinChannelBackdrop | SetPoint=True SetAllPoints=False W=0.22 H=-
+     battlenetchatpanel.fdf | BackBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetchatpanel.fdf | UpcomingTournamentSponsorIcon | SetPoint=True SetAllPoints=False W=0.256 H=0.064
+     battlenetchatpanel.fdf | EnterChatBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetchatpanel.fdf | WelcomeQuitBattleNetBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetchatpanel.fdf | HelpOKButtonBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetclanpane.fdf | ClanManagementMOTDBackdrop | SetPoint=True SetAllPoints=False W=0.26475 H=0.11325
+     battlenetclanpane.fdf | InviteCancelButtonBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetclanpane.fdf | InviteButtonBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomcreatepanel.fdf | CreateGameSpeedSliderBackdrop | SetPoint=True SetAllPoints=False W=0.256 H=0.032
+     battlenetcustomcreatepanel.fdf | MapInfoBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomcreatepanel.fdf | AdvancedOptionsBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomcreatepanel.fdf | CreateGameBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustomcreatepanel.fdf | CancelBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustomjoinpanel.fdf | JoinGameBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomjoinpanel.fdf | GameFilterBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomjoinpanel.fdf | CreateGameBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomjoinpanel.fdf | LoadGameBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomjoinpanel.fdf | CancelBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustomjoinpanel.fdf | CustomFilterCancelButtonBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomjoinpanel.fdf | CustomFilterOkButtonBackdrop | SetPoint=True SetAllPoints=False W=- H=-
+     battlenetcustomloadpanel.fdf | OKBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustomloadpanel.fdf | CancelBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustompanel.fdf | CustomPopupMenuBackdropTemplate | SetPoint=False SetAllPoints=False W=0.24 H=-
+     battlenetcustompanel.fdf | JoinGameUpTabBackdrop | SetPoint=True SetAllPoints=False W=0.14125 H=0.036875
+     battlenetcustompanel.fdf | JoinGameDownTabBackdrop | SetPoint=True SetAllPoints=False W=0.14125 H=0.036875
+     battlenetcustompanel.fdf | CreateGameUpTabBackdrop | SetPoint=True SetAllPoints=False W=0.14125 H=0.036875
+     battlenetcustompanel.fdf | CreateGameDownTabBackdrop | SetPoint=True SetAllPoints=False W=0.14125 H=0.036875
+     battlenetcustompanel.fdf | CreateGameSpeedSliderBackdrop | SetPoint=True SetAllPoints=False W=0.38625 H=0.032
+     battlenetcustompanel.fdf | AdvancedOptionsBackdrop | SetPoint=True SetAllPoints=False W=0.29 H=-
+     battlenetcustompanel.fdf | PlayGameBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetcustompanel.fdf | CancelBackdrop | SetPoint=True SetAllPoints=False W=0.24 H=-
+     battlenetmain.fdf | AgreeBackdrop | SetPoint=True SetAllPoints=False W=0.2 H=-
+
+== 断言合计: pass=3 fail=0 ==

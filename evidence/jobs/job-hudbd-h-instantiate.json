@@ -1,0 +1,33 @@
+{
+ "_comment": "HUD 0-quads 归因刀H（① 收口）——实例化面：DIALOG 工厂 0x6f08ef00 callers（工厂只在实例化期被调=实例化驱动定位）+CButtonFrame 工厂 0x6f08e8f0?? 改用 CControl 族工厂 callers（0x6f08e?? 待定——先 0x6f08ef00）+属性驱动 0x6f0785b0 体+定义后处理 0x6f078820 体+CDialog OK/Cancel 动作 0x6f0abf80/0x6f0abfc0 体（句柄→子帧消费模式样本）+CButtonFrame 差异槽 16 体批量（找 Control 四句柄读方）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f08ef00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0785b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f078820" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0abf80" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0abfc0" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bef70",
+     "0x6f0a3590",
+     "0x6f0bec20",
+     "0x6f0bedf0",
+     "0x6f0bedb0",
+     "0x6f0beea0",
+     "0x6f0beba0",
+     "0x6f0beac0",
+     "0x6f0beb10",
+     "0x6f0beec0",
+     "0x6f0bec00",
+     "0x6f0bec10",
+     "0x6f0a3500",
+     "0x6f0bef40",
+     "0x6f0beed0",
+     "0x6f0befa0"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "HUD 0-quads 归因刀I（① 终环）——工厂调用助手 FUN_6f07ac70 体+callees（子帧创建/挂接/默认锚候选）+Frame 体 0x6f07c2b0 全 asm（in_ECX/in_EDX/工厂返回寄存器面）+DIALOG 工厂 0x6f08ef00 asm（父帧实参面）+名节点域设体 FUN_6f078cc0。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f07ac70" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f07ac70" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f07c2b0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f08ef00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f078cc0" } }
+ ]
+}
