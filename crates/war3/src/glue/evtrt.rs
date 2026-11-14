@@ -194,6 +194,11 @@ pub struct EventRuntime {
     pub screens: [Option<ScreenRuntime>; 24],
     /// Options 控件态（OK 写回源：复选位/滑值/三态 id→值；装配面由调用方给）。
     pub ok_values: BTreeMap<u32, i32>,
+    /// Options Cancel 尾分支宿主读数（E-0121 raw e114b `FUN_6f295c20` 尾：
+    /// 档案行索引 `(*(this+0x264)+row)` 与档案表计数 `(*(FUN_6f027ad0()+4))`
+    /// 的界内判定 `(-1<row<count)` 通过才走 `FUN_6f29b6b0(2)`——常态 true；
+    /// false=界外分支（不写延迟切屏，Cancel 停留本屏））。
+    pub options_profile_row_in_range: bool,
     /// Options 三 tab 三段切换序（E-0167①② 消费面；case0/1/2 接线）。
     pub tab_seq: OptionsTabs,
     pub log: Vec<ActionEvent>,
@@ -219,6 +224,7 @@ impl EventRuntime {
             },
             screens: Default::default(),
             ok_values: BTreeMap::new(),
+            options_profile_row_in_range: true,
             tab_seq: OptionsTabs::new(),
             log: Vec::new(),
         }
@@ -595,7 +601,16 @@ impl EventRuntime {
         }
     }
 
-    /// SinglePlayer 槽3（E-0122：五模式选择族；余登记）。
+    /// SinglePlayer 槽3（E-0122：五模式选择族+0x1a 退场路；余登记）。
+    ///
+    /// 导航路由面（本刀收口）：五模式钮/Cancel → [`ActionEvent::ModeSelected`]
+    /// + **模式字段写** `this+0x2c0=id`（[`GlueMgr::request_mode_select`]，
+    /// FUN_6f2e4580 体级定案）；case 0x1a → 离场旗标 `|=1` +
+    /// `SetScreen([esi+0x2c0])`（[`GlueMgr::consume_delayed_single_player`]，
+    /// E-0063 CALLERS host 0x6f2d2a80 行）——模式 id 即目标屏枚举（E-0122
+    /// 未决① 机械闭合，见 [`GlueMgr::request_mode_select`] 档注）。case 0x1a
+    /// 触发源=NonFdf 未注册（E-0122⑤）——**本面不自动在模式选择后触发**，
+    /// 消费步为独立 case 输入（两步承载，与 MainMenu case0/case0x19 同构）。
     fn dispatch_single_player(&mut self, case: u32) {
         match case {
             0x00..=0x04 => {
@@ -607,6 +622,11 @@ impl EventRuntime {
                     _ => 6,
                 };
                 self.log.push(ActionEvent::ModeSelected { id });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 4,
+                    value: id,
+                });
+                let _ = self.mgr.request_mode_select(id);
             }
             0x06 => {
                 self.log.push(ActionEvent::AudioCall {
@@ -614,6 +634,47 @@ impl EventRuntime {
                     arg: 0,
                 });
                 self.log.push(ActionEvent::ModeSelected { id: 2 });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 4,
+                    value: 2,
+                });
+                let _ = self.mgr.request_mode_select(2);
+            }
+            cases::SP_EXIT_CASE => {
+                let from = self.mgr.current;
+                match self.mgr.consume_delayed_single_player() {
+                    Ok(()) => {
+                        if let Some(to) = self.mgr.current {
+                            self.log.push(ActionEvent::ScreenSwitched { from, to });
+                        }
+                    }
+                    Err(crate::glue::screenmgr::BuildError::FieldUnset { field, .. }) => {
+                        // 模式字段未写：构造初值未证（不猜 SetScreen(0) 形）。
+                        self.log.push(ActionEvent::Recorded {
+                            screen: 4,
+                            case,
+                            handler_va: cases::FN_SETSCREEN,
+                            note: "SP case0x1a：模式字段 +0x2c0 未写（构造初值未证，结构化跳过）",
+                        });
+                        let _ = field;
+                    }
+                    Err(crate::glue::screenmgr::BuildError::UnimplementedScreen(i)) => {
+                        // 目标屏（或本屏）未构建——支持域门结构化透传。
+                        self.log.push(ActionEvent::Recorded {
+                            screen: 4,
+                            case,
+                            handler_va: cases::FN_SETSCREEN,
+                            note: "SP case0x1a：SetScreen 目标屏未构建/未扩（装配面门）",
+                        });
+                        let _ = i;
+                    }
+                    Err(other) => {
+                        let _ = other;
+                        unreachable!(
+                            "consume_delayed_single_player 只出 FieldUnset/UnimplementedScreen"
+                        );
+                    }
+                }
             }
             other => {
                 let (va, note) = cases_note(4, other);
@@ -667,6 +728,14 @@ impl EventRuntime {
 
     /// Options Cancel（E-0120②/E-0121④：重读存储偏好+刷新——放弃修改=
     /// 回读存储值；FUN_6f023ed0 比较读+FUN_6f023240 条件重读+FUN_6f0e3290）。
+    ///
+    /// **返回路尾段**（E-0121 raw e114b `FUN_6f295c20` 体尾收口——摘要 A/B
+    /// 节行未录、raw 为准）：档案行界内分支 `(-1<row<count)` 通过 →
+    /// `FUN_6f29b6b0(2)`（音频+清 SUSPEND+延迟切屏 `+0x180=2 MainMenu`）
+    /// ——**Cancel 与 OK 同目标**（=2 MainMenu），case0x16 消费
+    /// `SUSPEND|=1+SetScreen([esi+0x180])` 统一切回。界外分支（宿主读数
+    /// [`EventRuntime::options_profile_row_in_range`]=false）不写延迟字段，
+    /// Cancel 停留本屏（raw 界外支零后续，如实承载）。
     pub fn options_cancel(&mut self) {
         for &id in cases::OPTIONS_PREF_ROLLBACK_SET.iter() {
             let stored = self.prefs.read_int(id); // FUN_6f023ed0 形
@@ -687,6 +756,20 @@ impl EventRuntime {
             });
         }
         self.log.push(ActionEvent::UiRefreshed);
+        // 尾段：界内分支 → FUN_6f29b6b0(2)（OK 流同族三件：音频形+清
+        // SUSPEND+延迟写 +0x180=2）。
+        if self.options_profile_row_in_range {
+            self.log.push(ActionEvent::AudioCall {
+                va: targets::OPTIONS_OK_AUDIO,
+                arg: 2,
+            });
+            self.mgr.suspend = false; // 清 SUSPEND（FUN_6f29b6b0(2) 内）
+            self.log.push(ActionEvent::DelayedWrite {
+                screen: 3,
+                value: 2,
+            });
+            let _ = self.mgr.write_options_ok_delayed();
+        }
     }
 }
 

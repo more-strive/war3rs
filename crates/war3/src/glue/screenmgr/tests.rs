@@ -233,6 +233,98 @@ fn delayed_options_ok_roundtrip() {
     assert_eq!(m.current, Some(2), "SetScreen([esi+0x180]=2 MainMenu)");
 }
 
+/// SP 模式字段→case0x1a 消费闭环（E-0122②⑤ + E-0063 CALLERS host
+/// 0x6f2d2a80 行 ObjectField{esi,0x2c0}）：模式写 → 离场旗标|=1 +
+/// SetScreen([+0x2c0])；字段未写=FieldUnset 结构化；目标未扩=支持域门。
+#[test]
+fn delayed_single_player_mode_roundtrip() {
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    m.build_screen(4, Some(&single_player_defs()))
+        .expect("SP（首批，E-0166 ② 九按钮）");
+    m.build_screen(2, Some(&main_menu_defs())).expect("MM");
+    m.set_screen(4, 0).unwrap();
+    // Cancel（id 2）→ 模式字段写 → case0x1a 消费 → MainMenu。
+    m.request_mode_select(2).unwrap();
+    assert_eq!(
+        m.screen(4)
+            .unwrap()
+            .delayed_value(crate::glue::cases::MODE_ID_FIELD),
+        Some(2),
+        "this+0x2c0=2（FUN_6f2e4580 体级定案）"
+    );
+    m.consume_delayed_single_player().unwrap();
+    assert_eq!(m.current, Some(2), "SetScreen([esi+0x2c0]=2 MainMenu)");
+    assert_eq!(m.leave_flag & 1, 1, "离场旗标 _DAT_6fb662e8|=1（E-0122⑤）");
+    assert!(
+        m.suspend,
+        "位0 同步 suspend（route_case LeaveFlagSet 同口径）"
+    );
+    assert!(m.log.iter().any(|e| matches!(
+        e,
+        ScreenEvent::Ext(ExtEvent::LeaveFlagSet {
+            screen: 4,
+            code: 0x1a,
+            ..
+        })
+    )));
+    // 字段未写 → FieldUnset（构造初值未证不猜——区别于旧 UnimplementedScreen 约定）。
+    let mut fresh = GlueMgr::new();
+    fresh.set_ready();
+    fresh.build_screen(4, Some(&single_player_defs())).unwrap();
+    assert_eq!(
+        fresh.consume_delayed_single_player(),
+        Err(BuildError::FieldUnset {
+            screen: 4,
+            field: crate::glue::cases::MODE_ID_FIELD
+        })
+    );
+    // 目标屏未构建（模式 id=10 LMLoad 未扩屏）→ 支持域门透传。
+    fresh.request_mode_select(10).unwrap();
+    assert_eq!(
+        fresh.consume_delayed_single_player(),
+        Err(BuildError::UnimplementedScreen(10))
+    );
+    // 本屏未构建 → 同门。
+    let mut none = GlueMgr::new();
+    none.set_ready();
+    assert_eq!(
+        none.request_mode_select(2),
+        Err(BuildError::UnimplementedScreen(4))
+    );
+    assert_eq!(
+        none.consume_delayed_single_player(),
+        Err(BuildError::UnimplementedScreen(4))
+    );
+}
+
+/// Cancel 直切原语（FUN_6f2e4xx0(N) 消费端，E-0064③/E-0126③）：DirectSwitch
+/// 登记+switch_to；目标未构建显式错（kbdnav 槽21 N 表/route_case case1 共用）。
+#[test]
+fn direct_switch_primitive() {
+    let mut m = GlueMgr::new();
+    m.set_ready();
+    m.build_screen(13, Some(&main_menu_defs()))
+        .expect("VR（E-0126 合成树域外——任意 FDF 树即可）");
+    m.build_screen(4, Some(&single_player_defs())).expect("SP");
+    m.set_screen(13, 0).unwrap();
+    m.direct_switch(13, 4).unwrap();
+    assert_eq!(m.current, Some(4));
+    assert!(m.screen(13).unwrap().unloaded);
+    assert!(m.log.iter().any(|e| matches!(
+        e,
+        ScreenEvent::Ext(ExtEvent::DirectSwitch {
+            screen: 13,
+            target: 4
+        })
+    )));
+    // 目标未构建 → 显式错（结构化未实现分支）。
+    assert_eq!(
+        m.direct_switch(4, 10),
+        Err(BuildError::UnimplementedScreen(10))
+    );
+}
+
 /// 全局切屏请求（MainMenu case0x16 → DAT_6fb69028=2 → FUN_6f2e2790 形消费）。
 #[test]
 fn global_screen_request() {

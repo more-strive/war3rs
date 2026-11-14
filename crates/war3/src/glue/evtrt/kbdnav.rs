@@ -135,6 +135,29 @@ pub fn key_face(vk: u32) -> KeyFace {
     }
 }
 
+/// ESC 槽21 路由结构化状态（每分支如实分档——「未实现/未证」不伪装执行；
+/// 2026-11-15 导航路由闭合刀定案面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EscStatus {
+    /// 槽21 执行面已落：Options=Cancel 同体（回滚+返回尾段）/SS=case0xd
+    /// 哨兵退场路/N 表直切族（点击音+`FUN_6f2e4xx0(N)` 切屏）。
+    Executed,
+    /// 槽21 语义在册、共享动作执行面未在已证集（MainMenu RealmCancel/
+    /// RealmRelaunch/BnClose 路——case 同函数但体语义沿留，登记不执行）。
+    RoutedNotExecuted,
+    /// MainMenu 四路分流输入未给（realm 态 +0x5d8/对话框栈尾值=宿主态，
+    /// E-0121③ 沿留⑤）。
+    HostInputPending,
+    /// N 表直切目标屏未构建/未扩（[`crate::glue::screenmgr::UNSUPPORTED_SCREENS`]
+    /// 或装配面未建——[`crate::glue::screenmgr::BuildError::UnimplementedScreen`]
+    /// 结构化透传，不切屏）。
+    TargetNotBuilt(u8),
+    /// 屏无槽21 ESC 语义在册（Title 族基线重派发槽4 无 ESC 特化/摘要未列
+    /// N 的屏〔Skirmish·Campaign·GameChatroom·BN 族〕/Loading 特例走 0x201
+    /// 键码非 0x200 ESC 面——证据缺口如实承载，零效果）。
+    NoSemantics,
+}
+
 /// 键盘导航运行期效果（断言面）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum KbdNavEvent {
@@ -164,11 +187,11 @@ pub enum KbdNavEvent {
     ActivateBlocked { control: u32, reason: &'static str },
     /// fire→屏槽3 分发已发生（载荷=case；既有 fire_control 链产物）。
     Dispatched { screen: u8, case: u32 },
-    /// ESC 槽21 路由（E-0167 ⑥；executed=执行面已落，否则仅登记）。
+    /// ESC 槽21 路由（E-0167 ⑥；状态分档见 [`EscStatus`]）。
     EscRouted {
         screen: u8,
         handler_va: u32,
-        executed: bool,
+        status: EscStatus,
     },
 }
 
@@ -446,10 +469,25 @@ impl EventRuntime {
     }
 
     /// ESC 运行期（追加段；E-0167 ⑥ 三段接线 glue 屏段）：键码域 0x200 门
-    /// →槽21 路由。Options=Cancel 同体（cases::OPTIONS_SLOT21_CANCEL_HANDLER
-    /// +点击音 FUN_6f33b500，E-0121 B 尾）；MainMenu 四路共享动作
-    /// （cases::MainMenuSlot21Route，E-0121 ③——路由输入=realm 态/栈尾值
-    /// 宿主读数由调用方给，Exit 路=case 0xc 同函数→退场形状执行面）。
+    /// →槽21 路由。逐屏执行面（2026-11-15 导航路由闭合刀扩域——全部消费
+    /// 已登记证据，零新取证）：
+    /// - **Options(3)**=Cancel 同体（cases::OPTIONS_SLOT21_CANCEL_HANDLER
+    ///   +点击音 FUN_6f33b500，E-0121 B 尾；Cancel 返回尾段=E-0121 raw
+    ///   `FUN_6f295c20` 尾 `FUN_6f29b6b0(2)`——延迟切屏 `+0x180=2` 写入，
+    ///   切屏归 case0x16 消费步）；
+    /// - **MainMenu(2)** 四路共享动作（cases::MainMenuSlot21Route，E-0121 ③
+    ///   ——路由输入=realm 态/栈尾值宿主读数由调用方给，Exit 路=case 0xc
+    ///   同函数→退场形状执行面；E-0064 CANCEL_MAINMENU_DUAL {3,4} 首刀值由
+    ///   E-0121 复验版四路收编沿留，不双消费）；
+    /// - **ScoreScreen(12)**=点击音+FUN_6f2c6d60（=case0xd 同体，E-0126 ⑨
+    ///   slot21 旁证——退场哨兵路经 [`GlueMgr::route_case`]，全局 0x11 哨兵
+    ///   面；门 `(*(this+0x288)+0xb0)&3` 子帧可见族=宿主读数按门开承载）；
+    /// - **N 表直切族**（`overrides::CANCEL_TARGETS` 7 行，E-0064 ③ 槽21
+    ///   `FUN_6f2e4xx0(N)` 切屏族：SP→2/LMJoin→2/LMCreate→8/LMLoad→8/
+    ///   VR→4/LS→4/CC→4——N 即目标屏枚举；点击音+[`GlueMgr::direct_switch`]，
+    ///   目标未构建→[`EscStatus::TargetNotBuilt`] 结构化）。
+    /// 其余屏（Title 族基线/Skirmish/Campaign/GameChatroom/BN 族/Loading
+    /// 0x201 特例面）无槽21 ESC 语义在册→[`EscStatus::NoSemantics`] 零效果。
     /// 非 0x200 键码：0x200 门不过零效果（raw 槽21 早退）。键族分发器门
     /// （DAT_6fb662e8&1 离场旗）与键注册对象查找（FUN_6f099b30）为宿主
     /// 读数——本面按门开承载（沿留④）。ESC 走键族分发器→槽21，**不经**
@@ -469,7 +507,7 @@ impl EventRuntime {
                 out.push(KbdNavEvent::EscRouted {
                     screen: 3,
                     handler_va: cases::SLOT21_OPTIONS_MENU,
-                    executed: true,
+                    status: EscStatus::Executed,
                 });
                 self.log.push(ActionEvent::AudioCall {
                     va: cases::FN_CLICK_SOUND,
@@ -484,7 +522,11 @@ impl EventRuntime {
                     out.push(KbdNavEvent::EscRouted {
                         screen: 2,
                         handler_va: va,
-                        executed,
+                        status: if executed {
+                            EscStatus::Executed
+                        } else {
+                            EscStatus::RoutedNotExecuted
+                        },
                     });
                     if executed {
                         self.log.push(ActionEvent::ExitRequested {
@@ -504,7 +546,7 @@ impl EventRuntime {
                     out.push(KbdNavEvent::EscRouted {
                         screen: 2,
                         handler_va: va,
-                        executed: false,
+                        status: EscStatus::HostInputPending,
                     });
                     self.log.push(ActionEvent::Recorded {
                         screen: 2,
@@ -514,12 +556,60 @@ impl EventRuntime {
                     });
                 }
             },
-            screen => {
+            12 => {
+                // SS 槽21（E-0126 ⑨）：点击音+FUN_6f2c6d60=case0xd 同体——
+                // 退场哨兵路复用 route_case（0x11 哨兵写不切屏：SetScreen
+                // 目标=GlobalMemory 形静态不定值，E-0063）。
                 out.push(KbdNavEvent::EscRouted {
-                    screen,
-                    handler_va: 0,
-                    executed: false,
+                    screen: 12,
+                    handler_va: cases::SLOT21_SCORE_SCREEN,
+                    status: EscStatus::Executed,
                 });
+                self.log.push(ActionEvent::AudioCall {
+                    va: cases::FN_CLICK_SOUND,
+                    arg: 0,
+                });
+                let _ = self.mgr.route_case(12, 0x0d);
+            }
+            screen => {
+                // N 表直切族（E-0064 ③ CANCEL_TARGETS）：点击音+FUN_6f2e4xx0(N)。
+                // 逐屏槽21 体 VA 未逐屏在册（仅 MM/Options/SS 三体有锚）——
+                // handler_va=0 如实；N=目标屏枚举在册即切。
+                if let Some(&(_, target)) = crate::glue::overrides::CANCEL_TARGETS
+                    .iter()
+                    .find(|(s, _)| *s == screen)
+                {
+                    self.log.push(ActionEvent::AudioCall {
+                        va: cases::FN_CLICK_SOUND,
+                        arg: 0,
+                    });
+                    let status = match self.mgr.direct_switch(screen, target as u8) {
+                        Ok(()) => EscStatus::Executed,
+                        Err(crate::glue::screenmgr::BuildError::UnimplementedScreen(t)) => {
+                            EscStatus::TargetNotBuilt(t)
+                        }
+                        Err(other) => {
+                            unreachable!("direct_switch 只出 UnimplementedScreen：{other:?}")
+                        }
+                    };
+                    out.push(KbdNavEvent::EscRouted {
+                        screen,
+                        handler_va: 0,
+                        status,
+                    });
+                } else {
+                    out.push(KbdNavEvent::EscRouted {
+                        screen,
+                        handler_va: if screen == 0 {
+                            // Title 槽21=族基线 0x6f09b9b0（E-0126 勘误定案）：
+                            // 尾跳重派发槽4，无 ESC 特化语义——锚定+零效果。
+                            cases::TITLE_SLOT21_BASELINE
+                        } else {
+                            0
+                        },
+                        status: EscStatus::NoSemantics,
+                    });
+                }
             }
         }
         out

@@ -656,22 +656,42 @@ fn preview_keyboard_focus_chain_composition() {
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 2,
         handler_va: cases::SLOT21_MAIN_MENU,
-        executed: false,
+        status: evtrt::EscStatus::HostInputPending,
     }));
-    // Options ESC=Cancel 同体执行面（E-0121 B 尾）。
+    // Options ESC=Cancel 同体执行面（E-0121 B 尾）+返回路尾段（E-0121 raw
+    // FUN_6f295c20 尾：界内分支 FUN_6f29b6b0(2)——延迟 +0x180=2）。
     let out = rt.escape_key(3, ESC_KEY_CODE, None);
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 3,
         handler_va: cases::SLOT21_OPTIONS_MENU,
-        executed: true,
+        status: evtrt::EscStatus::Executed,
     }));
-    // SP 屏（无槽21 语义表）→只路由不执行。
+    assert!(rt.log.contains(&ActionEvent::DelayedWrite {
+        screen: 3,
+        value: 2
+    }));
+    // case0x16 消费步（E-0121②）→ SetScreen([esi+0x180])=MainMenu。
+    rt.dispatch_case(3, 0x16, 0);
+    assert_eq!(
+        rt.mgr.current,
+        Some(2),
+        "Options ESC→Cancel 尾段→case0x16 切回"
+    );
+    // SP ESC=N 表直切族（E-0064③ CANCEL_TARGETS SP→2）：点击音+FUN_6f2e4xx0(2)。
     let out = rt.escape_key(4, ESC_KEY_CODE, None);
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 4,
         handler_va: 0,
-        executed: false,
+        status: evtrt::EscStatus::Executed,
     }));
+    assert_eq!(rt.mgr.current, Some(2), "SP 槽21 N=2 直切 MainMenu");
+    assert!(rt.mgr.log.iter().any(|e| matches!(
+        e,
+        ScreenEvent::Ext(ExtEvent::DirectSwitch {
+            screen: 4,
+            target: 2
+        })
+    )));
     // 非 ESC 键码=0x200 门不过零效果（E-0167⑥）。
     assert!(rt.escape_key(2, 0x201, None).is_empty());
     // 键面归类只收已证键（预览 key_face 消费面）。

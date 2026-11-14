@@ -178,6 +178,11 @@ pub enum BuildError {
     UnimplementedScreen(u8),
     /// 需要定义树而未提供（FDF 通道屏）。
     FdfRequired(u8),
+    /// 字段驱动的 SetScreen 消费点读到**从未写入**的字段（构造初值未证——
+    /// SP case 0x1a `SetScreen([esi+0x2c0])` 模式字段先写后读闭环的未写
+    /// 分支，结构化承载不猜初值；MainMenu/Options 消费面沿旧约定报
+    /// [`BuildError::UnimplementedScreen`] 不动）。
+    FieldUnset { screen: u8, field: u32 },
 }
 
 // ─────────────────────────
@@ -471,6 +476,65 @@ impl GlueMgr {
             guard_clear: true,
         });
         Ok(())
+    }
+
+    /// SP 模式字段写（FUN_6f2e4580(id) 形，E-0122② 体级定案：子屏清
+    /// FUN_6f2b3160 + `this+0x2c0=id` + `this+0x2c4` 门 + 音频 tag0x11 +
+    /// FUN_6f2ec6b0(0,0)——本面只承载**字段写**（导航路由面）；其余形状归
+    /// [`crate::glue::evtrt::ActionEvent::ModeSelected`] 事件承载，不展开）。
+    ///
+    /// 模式 id 域= [`cases::MODE_IDS`] {7,0xe,0xd,5,6,2}——**E-0122 未决①
+    /// （模式 id 后续屏消费映射）机械闭合**：case 0x1a 消费点
+    /// `SetScreen([esi+0x2c0])`（[`crate::glue::setscreen::CALLERS`] host
+    /// 0x6f2d2a80 行 ObjectField{esi, 0x2c0}，E-0063）以 SetScreen ECX=
+    /// 屏枚举约定（E-0063 调用约定）消费该字段 ⇒ 模式 id **就是**目标屏
+    /// 枚举值（CampaignButton→7 CampaignMenu/…/CancelButton→2 MainMenuFrame，
+    /// 与 [`builders::BUILDERS`] frame_def 名逐值对合，测试钉死）。
+    pub fn request_mode_select(&mut self, id: u32) -> Result<(), BuildError> {
+        let index = 4u8;
+        let guard_clear = self
+            .screen(index)
+            .map(|s| s.delayed_guard_clear)
+            .ok_or(BuildError::UnimplementedScreen(index))?;
+        if let Some(s) = self.screen_mut(index) {
+            s.write_delayed(crate::glue::cases::MODE_ID_FIELD, id);
+        }
+        self.log.push(ScreenEvent::DelayedWrite {
+            screen: index,
+            field: crate::glue::cases::MODE_ID_FIELD,
+            value: id,
+            guard_clear,
+        });
+        Ok(())
+    }
+
+    /// SP 延迟切屏消费（case 0x1a：离场旗标 `_DAT_6fb662e8|=1` +
+    /// `SetScreen([esi+0x2c0])`——E-0122⑤ + E-0063 CALLERS 同址行；与
+    /// Options case0x16 同族的字段驱动退场路）。模式字段未写 →
+    /// [`BuildError::FieldUnset`]（构造初值未证不猜）；目标屏未构建 →
+    /// [`BuildError::UnimplementedScreen`]（支持域门透传）。
+    pub fn consume_delayed_single_player(&mut self) -> Result<(), BuildError> {
+        let index = 4u8;
+        // 离场旗标 |=1（E-0122⑤：E-0120 Options case20/22 同一全局——跨屏
+        // 统一退出门控；位0 同步 suspend，与 route_case LeaveFlagSet 同口径）。
+        self.leave_flag |= 1;
+        if self.leave_flag & 1 != 0 {
+            self.suspend = true;
+        }
+        self.log.push(ScreenEvent::Ext(ExtEvent::LeaveFlagSet {
+            screen: index,
+            code: cases::SP_EXIT_CASE,
+            kind: cases::LeaveKind::Light,
+        }));
+        let value = self
+            .screen(index)
+            .ok_or(BuildError::UnimplementedScreen(index))?
+            .delayed_value(crate::glue::cases::MODE_ID_FIELD)
+            .ok_or(BuildError::FieldUnset {
+                screen: index,
+                field: crate::glue::cases::MODE_ID_FIELD,
+            })?;
+        self.consume_delayed_at(index, crate::glue::cases::MODE_ID_FIELD, value)
     }
 }
 

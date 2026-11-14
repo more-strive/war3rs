@@ -152,6 +152,12 @@ pub const SS_PLAYER_ROW_LIMIT: u32 = 12;
 /// 键族，E-0108），与槽3 的 0x40090064 族事件通道**分离**；事件 1 触发源
 /// 未逐句（基线槽21 转发嫌疑=未决⑤）。
 pub const TITLE_SLOT3_EVENT_EXIT: u32 = 1;
+/// Title 槽21 体 VA（E-0126 勘误定案〔收口注记，E-0162 合扫窗〕：e0126 事实⑩
+/// 「基线槽21=0x6f2ae570」为槽号笔误——0x6f2ae570=族基线**槽1** 析构薄壳；
+/// Title slot21=**0x6f09b9b0**=族基线，尾跳对 fire 入口重派发槽4，非 Title
+/// 专属转发体）。ESC（键码 0x200）在此无特化语义——本常量仅供结构化
+/// 状态面锚定（kbdnav `EscStatus`），不承载行为。
+pub const TITLE_SLOT21_BASELINE: u32 = 0x6f09_b9b0;
 /// Title 槽3 体大小（字节）。
 pub const TITLE_SLOT3_SIZE: u32 = 126;
 

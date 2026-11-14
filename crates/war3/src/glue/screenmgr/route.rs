@@ -151,6 +151,18 @@ const VR_LS_CANCEL_CASE: u32 = 0x01;
 pub const INLINE_EXIT_SWITCH_CASES: [(u8, u32); 2] = [(13, 0x0a), (14, 0x09)];
 
 impl GlueMgr {
+    /// Cancel 直切原语（`FUN_6f2e4xx0(N)` 切屏族消费端，E-0064③/E-0126③）：
+    /// 登记 [`ExtEvent::DirectSwitch`] 后走既有 [`GlueMgr::switch_to`]——
+    /// 目标屏未构建时显式 [`BuildError::UnimplementedScreen`]（支持域门），
+    /// 不静默。VR/LS case1（route_case）与槽21 ESC N 表直切（kbdnav
+    /// escape_key）共用本原语；音频序=AUDIO-TRANSITION-SKIPPED 沿留
+    /// （见 screens.rs 追加段「DirectSwitch 音频序盘点注记」，不猜）。
+    pub fn direct_switch(&mut self, screen: u8, target: u8) -> Result<(), BuildError> {
+        self.log
+            .push(ScreenEvent::Ext(ExtEvent::DirectSwitch { screen, target }));
+        self.switch_to(target)
+    }
+
     /// 扩屏段 case 路由（消费 [`cases`] 既有表；形状级如实建模不展开未证
     /// 行为）。路由序按各 case 行已证内序：哨兵特形 → Cancel 直切 →
     /// 离场旗标 → 模式全局写 → 退场路武装。
@@ -196,10 +208,9 @@ impl GlueMgr {
         // leave_screen 收窄评估锚不闭合——依据与后续取证面见追加段头
         // 「DirectSwitch 音频序盘点注记」，不猜）。
         if (screen == 13 || screen == 14) && code == VR_LS_CANCEL_CASE {
-            let target = cases::CANCEL_SWITCH_TARGET_SCREEN as u8;
-            self.log
-                .push(ScreenEvent::Ext(ExtEvent::DirectSwitch { screen, target }));
-            return self.switch_to(target).map_err(RouteError::from);
+            return self
+                .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
+                .map_err(RouteError::from);
         }
         // 离场旗标（结构表命中行；位面写入 [`GlueMgr::leave_flag`]，位0 同步
         // suspend——既有 SUSPEND 布尔面不动）。

@@ -30,7 +30,7 @@ use war3::glue::cases;
 use war3::glue::ctrlrt::{self, domain_a};
 use war3::glue::evtchain;
 use war3::glue::evtrt::{
-    self, ActionEvent, ActivateGate, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
+    self, ActionEvent, ActivateGate, EscStatus, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
     ListStepInput, SiblingRow, TabRoute, ESC_KEY_CODE,
 };
 use war3::pe::PeImage;
@@ -675,7 +675,7 @@ fn esc_options_same_body_as_cancel() {
         out.contains(&KbdNavEvent::EscRouted {
             screen: 3,
             handler_va: cases::SLOT21_OPTIONS_MENU,
-            executed: true
+            status: EscStatus::Executed
         }),
         "Options 槽21=Cancel 同体执行面（E-0121 B 尾）"
     );
@@ -705,7 +705,7 @@ fn esc_main_menu_routes() {
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 2,
         handler_va: 0x6f05_7820,
-        executed: true
+        status: EscStatus::Executed
     }));
     assert!(rt.log.contains(&ActionEvent::ExitRequested {
         va: evtrt::targets::EXIT_CHAIN
@@ -719,7 +719,7 @@ fn esc_main_menu_routes() {
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 2,
         handler_va: 0x6f2d_abd0,
-        executed: false
+        status: EscStatus::RoutedNotExecuted
     }));
     assert!(rt.log.iter().any(
         |e| matches!(e, ActionEvent::Recorded { handler_va, .. } if *handler_va == 0x6f2d_abd0)
@@ -729,15 +729,349 @@ fn esc_main_menu_routes() {
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 2,
         handler_va: cases::SLOT21_MAIN_MENU,
-        executed: false
+        status: EscStatus::HostInputPending
     }));
-    // 无槽21 语义表的屏 → 只路由不执行。
+    // 无槽21 语义表的屏 → 结构化 NoSemantics + Title 基线锚（E-0126 勘误定案）。
     let out = rt.escape_key(0, ESC_KEY_CODE, None);
     assert!(out.contains(&KbdNavEvent::EscRouted {
         screen: 0,
-        handler_va: 0,
-        executed: false
+        handler_va: cases::TITLE_SLOT21_BASELINE,
+        status: EscStatus::NoSemantics
     }));
+    // 摘要未列 N 的屏（Skirmish/Campaign/GameChatroom）→ NoSemantics 零效果。
+    for s in [5u8, 7, 11, 15] {
+        let out = rt.escape_key(s, ESC_KEY_CODE, None);
+        assert_eq!(
+            out,
+            vec![KbdNavEvent::EscRouted {
+                screen: s,
+                handler_va: 0,
+                status: EscStatus::NoSemantics
+            }],
+            "屏 {s} 无槽21 ESC 语义在册（E-0064③ N 表域外）"
+        );
+        assert!(
+            !rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::AudioCall { .. })),
+            "NoSemantics 屏零点击音零副作用"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ⑤b ESC 槽21 N 表直切族+SS 哨兵路+Options/SP 返回路（2026-11-15 导航路由
+//    闭合刀：E-0064③ CANCEL_TARGETS/E-0126⑨ SLOT21_SCORE_SCREEN/E-0121 raw
+//    Cancel 尾/E-0122②⑤+E-0063 CALLERS SP 行——全部已登记证据消费）
+// ---------------------------------------------------------------------------
+
+fn sp_defs() -> DefNode {
+    DefNode {
+        fdf_kind: None,
+        name: None,
+        children: vec![
+            text_btn("CampaignButton"),
+            text_btn("LoadSavedButton"),
+            text_btn("ViewReplayButton"),
+            text_btn("SkirmishButton"),
+            text_btn("CustomCampaignButton"),
+            text_btn("CancelButton"),
+        ],
+    }
+}
+
+/// mgr 侧 ExtEvent 投影（SS 哨兵路断言用）。
+fn ext_events(m: &war3::glue::screenmgr::GlueMgr) -> Vec<&war3::glue::screenmgr::ExtEvent> {
+    use war3::glue::screenmgr::{ExtEvent, ScreenEvent};
+    m.log
+        .iter()
+        .filter_map(|e| match e {
+            ScreenEvent::Ext(x) => Some(x),
+            _ => None,
+        })
+        .collect::<Vec<&ExtEvent>>()
+}
+
+/// N 表直切族（E-0064③ `overrides::CANCEL_TARGETS`：SP→2/LMJoin→2/
+/// LMCreate→8/LMLoad→8/VR→4/LS→4/CC→4）：点击音+FUN_6f2e4xx0(N) 切屏。
+#[test]
+fn esc_slot21_n_table_direct_switch() {
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    let sp = rt.mgr.build_screen(4, Some(&sp_defs())).unwrap();
+    let vr = rt.mgr.build_screen(13, Some(&opts_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    rt.register_screen(4, FrameId(sp)).unwrap();
+    rt.register_screen(13, FrameId(vr)).unwrap();
+    rt.mgr.set_screen(4, 0).unwrap();
+    // SP ESC → N=2 MainMenu：点击音+直切+旧屏卸载位。
+    let out = rt.escape_key(4, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 4,
+        handler_va: 0,
+        status: EscStatus::Executed
+    }));
+    assert!(rt.log.contains(&ActionEvent::AudioCall {
+        va: cases::FN_CLICK_SOUND,
+        arg: 0
+    }));
+    assert_eq!(rt.mgr.current, Some(2), "SP 槽21 N=2 → MainMenu（E-0064③）");
+    assert!(rt.mgr.screen(4).unwrap().unloaded, "旧屏 slot54 卸载位");
+    // VR ESC → N=4 SP（与 case1 直切族同目标，E-0126③）。
+    rt.mgr.set_screen(13, 0).unwrap();
+    let out = rt.escape_key(13, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 13,
+        handler_va: 0,
+        status: EscStatus::Executed
+    }));
+    assert_eq!(rt.mgr.current, Some(4), "VR 槽21 N=4 → SinglePlayerMenu");
+    // 目标屏未构建 → 结构化 TargetNotBuilt（不切屏不伪装）。
+    let mut fresh = EventRuntime::new();
+    fresh.mgr.set_ready();
+    fresh.mgr.build_screen(4, Some(&sp_defs())).unwrap();
+    fresh.mgr.set_screen(4, 0).unwrap();
+    let out = fresh.escape_key(4, ESC_KEY_CODE, None);
+    assert_eq!(
+        out,
+        vec![KbdNavEvent::EscRouted {
+            screen: 4,
+            handler_va: 0,
+            status: EscStatus::TargetNotBuilt(2)
+        }],
+        "MainMenu 未构建 → TargetNotBuilt(2) 结构化（支持域/装配面门）"
+    );
+    assert_eq!(fresh.mgr.current, Some(4), "切屏未发生");
+    // LMLoad(10)=未扩屏：本屏不可构建，槽21 N=8 直切目标同样未建——
+    // 路由面仍结构化透传（E-0008 门语义）。
+    let out = fresh.escape_key(10, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 10,
+        handler_va: 0,
+        status: EscStatus::TargetNotBuilt(8)
+    }));
+}
+
+/// SS 槽21（E-0126⑨）：ESC=点击音+FUN_6f2c6d60=case0xd 同体——退场哨兵路
+/// （0x11 写不切屏：SetScreen 目标=GlobalMemory 形静态不定值，E-0063）。
+#[test]
+fn esc_score_screen_sentinel_route() {
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    rt.mgr.build_screen(12, Some(&opts_defs())).unwrap();
+    rt.mgr.set_screen(12, 0).unwrap();
+    let out = rt.escape_key(12, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 12,
+        handler_va: cases::SLOT21_SCORE_SCREEN,
+        status: EscStatus::Executed
+    }));
+    assert!(rt.log.contains(&ActionEvent::AudioCall {
+        va: cases::FN_CLICK_SOUND,
+        arg: 0
+    }));
+    assert_eq!(rt.mgr.global_request, Some(cases::GAME_MODE_SENTINEL_IDLE));
+    assert!(
+        ext_events(&rt.mgr).iter().any(|e| matches!(
+            e,
+            war3::glue::screenmgr::ExtEvent::ExitSentinelWritten { screen: 12, .. }
+        )),
+        "case0xd 同体执行：0x11 哨兵写（不切屏）"
+    );
+    assert_eq!(rt.mgr.current, Some(12), "哨兵路不切屏（目标静态不定值）");
+    // 重入门：全局已是 0x11 → guard 阻断。
+    let out = rt.escape_key(12, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 12,
+        handler_va: cases::SLOT21_SCORE_SCREEN,
+        status: EscStatus::Executed
+    }));
+    assert!(
+        ext_events(&rt.mgr).iter().any(|e| matches!(
+            e,
+            war3::glue::screenmgr::ExtEvent::ExitSentinelGuardBlocked { screen: 12 }
+        )),
+        "第二击 guard 阻断（DAT_6fb69028==0x11）"
+    );
+}
+
+/// Options Cancel 返回路尾段（E-0121 raw e114b `FUN_6f295c20` 尾收口）：
+/// 档案行界内分支 → FUN_6f29b6b0(2)（音频+清 SUSPEND+延迟 +0x180=2）——
+/// Cancel 与 OK 同目标；case0x16 消费统一切回。界外分支不写延迟。
+#[test]
+fn options_cancel_returns_via_delayed_tail() {
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    let opt = rt.mgr.build_screen(3, Some(&opts_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    rt.register_screen(3, FrameId(opt)).unwrap();
+    rt.mgr.set_screen(3, 0).unwrap();
+    rt.mgr.set_suspend();
+    rt.ok_values.insert(0x1a, 0);
+    rt.click_control(3, "CancelButton");
+    // 回滚面（既有）+ 尾段三件（本刀）。
+    assert!(rt.log.contains(&ActionEvent::UiRefreshed));
+    assert!(rt.log.contains(&ActionEvent::AudioCall {
+        va: evtrt::targets::OPTIONS_OK_AUDIO,
+        arg: 2
+    }));
+    assert!(!rt.mgr.suspend, "尾段清 SUSPEND（FUN_6f29b6b0(2) 内）");
+    assert!(rt.log.contains(&ActionEvent::DelayedWrite {
+        screen: 3,
+        value: 2
+    }));
+    assert_eq!(
+        rt.mgr
+            .screen(3)
+            .unwrap()
+            .delayed_value(war3::glue::screenmgr::targets::DELAYED_FIELD_OPTIONS),
+        Some(2),
+        "+0x180=2 字段写入"
+    );
+    // case0x16 消费 → SetScreen(2)。
+    rt.dispatch_case(3, 0x16, 0);
+    assert_eq!(rt.mgr.current, Some(2), "Cancel→case0x16→MainMenu 切回");
+    assert!(rt.mgr.suspend, "case0x16 SUSPEND|=1");
+    // 界外分支（宿主读数 false）：不写延迟、停留本屏。
+    let mut out2 = EventRuntime::new();
+    out2.mgr.set_ready();
+    let opt2 = out2.mgr.build_screen(3, Some(&opts_defs())).unwrap();
+    out2.register_screen(3, FrameId(opt2)).unwrap();
+    out2.mgr.set_screen(3, 0).unwrap();
+    out2.options_profile_row_in_range = false;
+    out2.options_cancel();
+    assert!(!out2.log.contains(&ActionEvent::DelayedWrite {
+        screen: 3,
+        value: 2
+    }));
+    assert_eq!(
+        out2.mgr.current,
+        Some(3),
+        "界外分支 Cancel 停留本屏（raw 如实）"
+    );
+}
+
+/// SP 模式字段+case0x1a 返回路（E-0122②⑤+E-0063 CALLERS host 0x6f2d2a80
+/// 行 ObjectField{esi,0x2c0}）：键盘激活→模式字段写→case0x1a 离场旗标+
+/// SetScreen([0x2c0])——模式 id 即屏枚举（E-0122 未决①机械闭合）。
+#[test]
+fn sp_mode_field_and_case_1a_return() {
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    let sp = rt.mgr.build_screen(4, Some(&sp_defs())).unwrap();
+    let camp = rt.mgr.build_screen(7, Some(&sp_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    rt.register_screen(4, FrameId(sp)).unwrap();
+    rt.register_screen(7, FrameId(camp)).unwrap();
+    rt.mgr.set_screen(4, 0).unwrap();
+    // Enter 激活 CampaignButton（case 0）→ ModeSelected{7}+模式字段写。
+    let camp_btn = rt.screens[4]
+        .as_ref()
+        .unwrap()
+        .node("CampaignButton")
+        .unwrap()
+        .frame
+        .0;
+    focus_on(&mut rt, camp_btn);
+    let out = rt.return_key(
+        4,
+        &ActivateGate {
+            flags: 0,
+            obj_type: 10,
+        },
+    );
+    assert!(out.contains(&KbdNavEvent::Dispatched { screen: 4, case: 0 }));
+    assert!(rt.log.contains(&ActionEvent::ModeSelected { id: 7 }));
+    assert!(rt.log.contains(&ActionEvent::DelayedWrite {
+        screen: 4,
+        value: 7
+    }));
+    assert_eq!(
+        rt.mgr
+            .screen(4)
+            .unwrap()
+            .delayed_value(cases::MODE_ID_FIELD),
+        Some(7),
+        "this+0x2c0=7（FUN_6f2e4580 体级定案）"
+    );
+    // case0x1a 消费：离场旗标|=1+SetScreen([esi+0x2c0])→CampaignMenu(7)。
+    rt.dispatch_case(4, cases::SP_EXIT_CASE, 0);
+    assert_eq!(rt.mgr.current, Some(7), "模式 id 7=屏枚举 7 CampaignMenu");
+    assert_eq!(rt.mgr.leave_flag & 1, 1, "_DAT_6fb662e8|=1（E-0122⑤）");
+    assert!(rt.mgr.suspend, "位0 同步 suspend");
+    assert!(rt.log.contains(&ActionEvent::ScreenSwitched {
+        from: Some(4),
+        to: 7
+    }));
+    // Cancel（case 6，携点击音+id 2）→ case0x1a → MainMenu。
+    rt.mgr.set_screen(4, 0).unwrap();
+    rt.dispatch_case(4, 0x06, 0);
+    assert!(rt.log.contains(&ActionEvent::AudioCall {
+        va: evtrt::targets::CLICK_SOUND,
+        arg: 0
+    }));
+    assert_eq!(
+        rt.mgr
+            .screen(4)
+            .unwrap()
+            .delayed_value(cases::MODE_ID_FIELD),
+        Some(2)
+    );
+    rt.dispatch_case(4, cases::SP_EXIT_CASE, 0);
+    assert_eq!(rt.mgr.current, Some(2), "Cancel id 2 → MainMenu 返回路");
+    // 模式字段未写 → 结构化 FieldUnset（构造初值未证不猜）。
+    let mut fresh = EventRuntime::new();
+    fresh.mgr.set_ready();
+    fresh.mgr.build_screen(4, Some(&sp_defs())).unwrap();
+    fresh.mgr.set_screen(4, 0).unwrap();
+    assert_eq!(
+        fresh.mgr.consume_delayed_single_player(),
+        Err(war3::glue::screenmgr::BuildError::FieldUnset {
+            screen: 4,
+            field: cases::MODE_ID_FIELD
+        })
+    );
+    fresh.dispatch_case(4, cases::SP_EXIT_CASE, 0);
+    assert_eq!(fresh.mgr.current, Some(4), "未写字段不切屏");
+    assert!(fresh.log.iter().any(
+        |e| matches!(e, ActionEvent::Recorded { screen: 4, case, note, .. }
+            if *case == cases::SP_EXIT_CASE && note.contains("未写"))
+    ));
+}
+
+/// E-0122 未决①机械闭合钉死：模式 id 值 ⊆ SUPPORTED_SCREENS 且逐值命中
+/// builders frame_def（SetScreen ECX=屏枚举约定，E-0063）。
+#[test]
+fn sp_mode_ids_stay_in_supported_domain() {
+    use war3::glue::builders;
+    use war3::glue::screenmgr::SUPPORTED_SCREENS;
+    let expect = [
+        (2u32, "MainMenuFrame"),
+        (5, "Skirmish"),
+        (6, "CustomCampaignMenu"),
+        (7, "CampaignMenu"),
+        (0xd, "ViewReplayScreen"),
+        (0xe, "LoadSavedGameScreen"),
+    ];
+    for (id, frame) in expect {
+        assert!(
+            cases::MODE_IDS.iter().any(|&(_, v, _)| v == id),
+            "模式 id {id:#x} 在 MODE_IDS"
+        );
+        assert!(
+            SUPPORTED_SCREENS.contains(&(id as u8)),
+            "模式 id {id:#x} 落支持域（导航路由可达）"
+        );
+        assert_eq!(
+            builders::builder(id as usize).unwrap().frame_def,
+            frame,
+            "模式 id {id:#x} → 屏枚举 frame_def（E-0122 未决①机械闭合）"
+        );
+    }
+    assert_eq!(cases::SP_EXIT_CASE, 0x1a);
 }
 
 /// 键面归类只收已证键（E-0102 口径：不在库的键不造）。

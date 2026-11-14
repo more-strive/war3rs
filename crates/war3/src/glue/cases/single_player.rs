@@ -33,6 +33,11 @@ pub const MODE_IDS: [(u32, u32, &str); 6] = [
 /// case0x9 与 case0xd 共块对（LAB_6f2d2dec；可见位测 FUN_6f0be360(1)→FUN_6f2ec620(0)）。
 pub const SHARED_BLOCK_SELECT: (u32, u32) = (0x09, 0x0d);
 
+/// SP 退场路 case 号（0x1a：离场旗标 `_DAT_6fb662e8|=1` + `SetScreen([esi+0x2c0])`
+/// ——分发体内联调用，CALLERS host 0x6f2d2a80 同址行 call_va 0x6f2d2aab，E-0063；
+/// 字段驱动 SetScreen 目标=模式 id（[`MODE_IDS`] 值即屏枚举）。
+pub const SP_EXIT_CASE: u32 = 0x1a;
+
 /// 档案添加 `FUN_6f2c7060`（Ordinal_506 上限判定：0→POPUP 0x200+FUN_6f29e8f0(0x1c)；
 /// 成功→profile 系 FUN_6f214220/…+FUN_6f2ec6b0(1,1)；E-0060/E-0026 互证）。
 pub const PROFILE_ADD_HANDLER: u32 = 0x6f2c_7060;

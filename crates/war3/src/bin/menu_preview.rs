@@ -650,7 +650,9 @@ impl Preview {
             }
             KeyFace::Escape => {
                 // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
-                // 沿留⑤——路由登记不执行）；Options=Cancel 同体执行面。
+                // 沿留⑤——路由登记不执行）；Options=Cancel 同体执行面（含返回
+                // 尾段延迟写）；SS=case0xd 哨兵路；N 表直切族（E-0064③）——
+                // 逐屏分档见 kbdnav escape_key 档注。
                 let out = self.rt.escape_key(cur, ESC_KEY_CODE, None);
                 for e in &out {
                     print_kbdnav(e);
@@ -729,6 +731,14 @@ impl Preview {
                     self.rt.mgr.set_suspend();
                     self.switch_with_audio(value as u8, "delayed-options-0x180");
                     switched = true;
+                }
+                4 => {
+                    // SP 模式字段写（E-0122② +0x2c0）：**消费步 case0x1a 触发链
+                    // 未证**（NonFdf，E-0122⑤）——不自动切屏，结构化登记
+                    // （消费入口=显式 case 输入，两步承载）。
+                    println!(
+                        "MODE-FIELD-WRITTEN screen=4 id={value} (case-0x1a consumption trigger unproven - no auto switch, E-0122)"
+                    );
                 }
                 _ => {}
             }
@@ -829,8 +839,8 @@ fn print_kbdnav(e: &KbdNavEvent) {
         KbdNavEvent::EscRouted {
             screen,
             handler_va,
-            executed,
-        } => println!("ESC-ROUTED screen={screen} handler={handler_va:#x} executed={executed}"),
+            status,
+        } => println!("ESC-ROUTED screen={screen} handler={handler_va:#x} status={status:?}"),
         KbdNavEvent::ModifierProbe { .. } => {}
     }
 }
