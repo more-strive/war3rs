@@ -715,3 +715,58 @@ fn w3u_parse_human01_corpus() {
     });
     assert!(has_str && has_num, "值面两形态应在档");
 }
+
+/// w3u 族解析×DotA 三对象档（TFT 形态：extended 假设在 v2 语的裁决）。
+#[test]
+fn w3u_parse_dota_object_files() {
+    use war3::objdata::parse_w3u;
+    let sample = SAMPLES
+        .iter()
+        .find(|s| s.disp == "custom-DotA683d")
+        .unwrap();
+    let blob = container_bytes(sample);
+    let tmp = std::env::temp_dir().join("objdata_e0229_dota.tmp");
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let mut map = MapArchive::open(&tmp).expect("打开");
+    let _ = std::fs::remove_file(&tmp);
+    for name in ["war3map.w3b", "war3map.w3d", "war3map.w3a"] {
+        let bytes = map.read(name.as_bytes()).expect("DotA 应有 {name}");
+        let mut hits = Vec::new();
+        for ext in [false, true] {
+            if let Ok(f) = parse_w3u(&bytes, ext) {
+                hits.push((ext, f));
+            }
+        }
+        assert_eq!(hits.len(), 1, "{name}: 恰一假设命中");
+        let (ext, file) = hits.pop().unwrap();
+        println!(
+            "W3U-DOTA {name} gate={} ver={} orig={} custom={}",
+            ext,
+            file.version,
+            file.original.len(),
+            file.custom.len()
+        );
+        // 语料钉值登记：TFT 版本；**同版本门不一致=辅对门按对象库类型**
+        // （vt+0x14 各库虚实现不同——语料级发现：w3b 关/w3d·w3a 开）。
+        assert!(
+            file.version >= 2,
+            "{name}: TFT 形态版本 ≥2（实得 {}）",
+            file.version
+        );
+        let expected_gate = match name {
+            "war3map.w3b" => false,
+            _ => true,
+        };
+        assert_eq!(ext, expected_gate, "{name}: 门形态（语料钉值）");
+        let (eo, ec) = match name {
+            "war3map.w3b" => (2, 8),
+            "war3map.w3d" => (29, 4),
+            _ => (1364, 0),
+        };
+        assert_eq!(
+            (file.original.len(), file.custom.len()),
+            (eo, ec),
+            "{name} 双表钉值"
+        );
+    }
+}
