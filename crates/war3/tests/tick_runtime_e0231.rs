@@ -415,6 +415,35 @@ fn pause_flag_blocks_accumulation() {
     assert_eq!(rep.cause.game_ticks, 3);
 }
 
+/// 链级直供形 `apply_pause_flag`（刀8）：before/after 由持久源（链侧
+/// world.clock）计算——草稿滞后位形下极性仍以直供值为准（自读自翻会得出
+/// 相反极性），journal 落档+副本对齐。
+#[test]
+fn apply_pause_flag_takes_chain_supplied_polarity() {
+    let mut rt = make_playing();
+    // 草稿滞后模拟：时钟副本置 1（模拟上一帧残留），持久源视角 before=0。
+    rt.clock.paused_22bc = 1;
+    rt.apply_pause_flag(0, 1);
+    assert_eq!(rt.pause_flag(), 1);
+    // 自读自翻形在此位形会得 0（1→0）——直供形以持久源极性为准。
+    rt.apply_pause_flag(1, 0);
+    assert_eq!(rt.pause_flag(), 0);
+    let ops = ops(&rt);
+    assert_eq!(
+        ops[ops.len() - 2..],
+        [
+            JournalOp::PauseFlagFlip {
+                before: 0,
+                after: 1
+            },
+            JournalOp::PauseFlagFlip {
+                before: 1,
+                after: 0
+            },
+        ]
+    );
+}
+
 /// 存档暂停族：预算 8000 挡恢复站；存档完成按恢复旗回 PLAYING 并派发
 /// CNetEventSaveComplete（宿主钩可审计）。
 #[test]

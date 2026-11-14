@@ -148,3 +148,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **多窗实录**：邻窗=对局前置快照面（world_prelude/entity_store/world_entities）——①本刀 world_entry.rs 编辑被其编辑器覆盖回退一次→原子重放脚本收复；②刀号撞车（其占刀6）→顺延刀7；③信用桥兼容形保其 FullHost 驱动路径（共存 8/8）；④共享文件（lib.rs/world_entry.rs/EVIDENCE.md）hunk 外科提交。
 - **验证结果**：tick_runtime 17/17+entry_cmdqueue 4/4+trigger_events 5/5+worldclock 13/13+worldstart 10/10+netsession 11/11+world_runtime 9/9+jass_runtime 14/14+jass_trigger 5/5+world_entry 8/8（邻窗在途共存）；cargo check -p war3 零警；rustfmt 触及叶 clean。
 - **未决项（沿留）**：观察者→暂停站链（CNetEvent 触发源）；定时器管理器域四族业务+TimerCreate 注册方（新子系统面候选）；IdleTick 二跳两体+FUN_6f36ffb0 体+累加器消费方；E-0211 P①..P④（TriggerEvaluate 产品面仍不实现）；U3 单机环回+批头键→发送者映射（e0219 u3）装配面沿守。
+
+## 轮次 9（写码窗·刀8：正式运行时边界收口——链级持久源+消费者生命周期，2026-11-15；轮次编号勘误注：轮次 8 双占〔刀6/刀7〕，本段取 9）
+
+- **目标**：用户直派任务书——把 E-0231 已闭合的 worldclock/worldstart/netsession/tick_runtime/tick_consumers 接入正式运行时边界，保持不可玩审计红线；四优先项=重复状态源审计/三面收口（outbox 信用桥+HUD 两域+三事件键注册注销生命周期）/三项证据缺口明确（observer→pause、定时器四族、JASS tick）/只接证据边（Playing≠Live、fire 不自动推导暂停恢复）。
+- **证据 ID**：E-0231（事实C/D/F/G/H/I+刀5-7 消费注记）×E-0213 面②（FUN_6f30eb20/6f30e3c0 暂停旗标层）×E-0210（fire 尾/门面语境）×E-0211 M②（TimerEvent 键 0x80204/分发站=JASS tick 落点语境）。零新 REA job（邻窗取证班已投 e0231v-x 四 job=本刀三新缺口取证面，归其窗口）。
+- **实现范围**：src/{world_entry,tick_runtime}.rs+tests/{world_entry_e0231 +2, tick_runtime_e0231 +1, entry_cmdqueue_e0231 调用面改写}+docs 三件（e0231 认领/消费注记、EVIDENCE 行、TRACKS 行）+本台账段。
+- **要点**：①别名桥双副本定谳（world=持久源/ticks clock+record=帧内草稿），撤 `ticks_mut()`（草稿直写下帧被冲=写丢失面）；②链级面 register/unregister_tick_handlers〔FUN_6f3551a0 per-caller 极性未证=恒显式〕+flip_pause_flag/pause_flag〔apply_pause_flag 直供形=极性按持久源，草稿滞后不反极性〕+set_script_hook+clear_tick_journal；③MISSING_INPUTS 6→9；④runtime_host 免新增接缝裁定（GameHost 与链=双宿主形状并存，接入成双组合根/双会话不造）；红线沿守（Playing≠Live/fire 与派发不自动驱动站与旗标/playability 恒假）。
+- **验证结果**：entry_cmdqueue 4/4+tick_runtime 18/18+trigger_events 5/5+world_entry 10/10（主树 no-default-features 档——game_hud.rs/replay.rs 他窗在途破 render 档编译不代修）+回归 worldclock/worldstart/netsession/world_runtime/jass_trigger/jass_runtime 全绿；全量=冻结 worktree war3rs-fz-k8（HEAD 4a666147+本刀五文件单变量）cargo test --workspace --no-fail-fast（结果回填 e0231 消费注记）；rustfmt 五叶 clean。
+- **未决项（沿留）**：定时器四族业务/观察者→站链触发源/JASS per-tick walker——等邻窗 e0231v-x job 登记；暂停旗标 UI 侧写方路径（E-0213 面二 FUN_6f30e9a0 门内）仍显式注入。

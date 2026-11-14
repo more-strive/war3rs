@@ -558,7 +558,8 @@ impl TickRuntime {
 
     // ── 暂停旗标层（与状态机并行的另一层，E-0213 面二/E-0231 勘正③） ──
 
-    /// FUN_6f30eb20：`[env+0x22bc] = ([env+0x22bc]==0)` 异或形翻转。
+    /// FUN_6f30eb20：`[env+0x22bc] = ([env+0x22bc]==0)` 异或形翻转（单副本
+    /// 自读自翻——独立持有 TickRuntime 时的原版调用形状）。
     pub fn flip_pause_flag(&mut self) {
         let before = self.clock.paused_22bc;
         self.clock.paused_22bc = i32::from(before == 0);
@@ -568,6 +569,19 @@ impl TickRuntime {
                 before,
                 after: self.clock.paused_22bc,
             },
+        );
+    }
+
+    /// 链级直供形（[`crate::world_entry::WorldEntryChain`] 用）：翻转值由
+    /// **持久源**（world.clock——链的帧间持有副本）计算。链内本对象的
+    /// clock 副本是 `drive_tick` 帧内草稿（入口被持久源对齐覆盖），草稿
+    /// 滞后于持久源时直读本副本翻转会得出错误极性；本形落 journal+草稿
+    /// 对齐，极性恒以持久源为准。
+    pub fn apply_pause_flag(&mut self, before: i32, after: i32) {
+        self.clock.paused_22bc = after;
+        push(
+            &mut self.journal,
+            JournalOp::PauseFlagFlip { before, after },
         );
     }
 

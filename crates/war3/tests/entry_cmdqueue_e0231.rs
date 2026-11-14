@@ -185,7 +185,7 @@ fn cmdqueue_loopback_fires_pause_without_station_link() {
 
     // frame：预算 25 → 补给步过泵 → fire 0x01 → 信用 1 字节入缓冲
     // （<25 → turn 不消耗——引擎位形：1 字节命令不足一 turn）。
-    chain.ticks_mut().register_tick_handlers();
+    chain.register_tick_handlers();
     let rep = chain.frame(&mut host, 25).expect("走时门开");
     assert_eq!(rep.cause.game_ticks, 0);
     assert_eq!(chain.ticks().record.cmd_buffer_0284, 1);
@@ -295,7 +295,7 @@ fn hud_face_two_domain_projection() {
     assert_eq!(face.snapshot.phase, war3::glue::ingame::Phase::WaitWorld);
 
     // frame 后：drive 缓存+game_ms 推进+闲置累加器（事实G——CGameUI 域）。
-    chain.ticks_mut().register_tick_handlers();
+    chain.register_tick_handlers();
     let _ = chain.flush_outbox(0x1f, 0x42, 0, false);
     let rep = chain.frame(&mut host, 25).expect("帧");
     let face = chain.hud_face();
@@ -314,7 +314,7 @@ fn playability_stays_false_after_cmdqueue_wiring() {
     let mut chain = mk_chain("play");
     let mut host = FullHost::default();
     open_gate(&mut chain, &mut host);
-    chain.ticks_mut().register_tick_handlers();
+    chain.register_tick_handlers();
     let _ = space_tap(&mut chain);
     let _ = chain.flush_outbox(0x1f, 0x42, 0, false);
     for ts in [25, 50, 75, 100] {

@@ -71,8 +71,14 @@
 //!    →泵 fire 尾门拒（E-0210 语义，非本链发明）。
 //! 6. 三事件下游消费者随 `frame` 接线（事实G）：idle 累加器域=Closed（门读数
 //!    经 WorldTickHost 显式供给）；定时器管理器域=收窄 Pending（族对业务
-//!    不实现）。handler 注册面（FUN_6f3551a0 站）=`ticks_mut()::
-//!    register_tick_handlers` 显式动作。
+//!    不实现）。handler 注册/注销面（FUN_6f3551a0 站）=
+//!    [`WorldEntryChain::register_tick_handlers`]/[`WorldEntryChain::unregister_tick_handlers`]
+//!    链级显式动作（原版站内极性=asm 定谳，per-caller 极性未证不自动接线）。
+//! 7. **别名桥持久源纪律（刀8 收口）**：`world`（WorldRuntime）持有帧间
+//!    持久副本（时钟域+slot 0 记录），`ticks` 的 clock/record 是 `drive_tick`
+//!    帧内草稿（入口 world→ticks 对齐、出口整体回写）。链级写面（暂停旗标
+//!    翻转 FUN_6f30eb20/速度档/handler 生命周期/脚本挂点/journal 清理）一律
+//!    经链级方法收口——持久源单一，草稿不外露可变访问（`ticks()` 只读）。
 
 use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
@@ -100,6 +106,9 @@ pub const MISSING_INPUTS: &[&str] = &[
     "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
     "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链永不由世界态映射",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
+    "观察者→暂停站链：泵 fire 0x01/0x02 的 CNetEvent 消费方未证（E-0231 刀7 沿留①）——fire 结果只可观察，暂停/恢复站恒显式注入",
+    "定时器管理器域四族业务（E-0231 取证班移交1）：族对语义/族列表结构/注册方未开——TimerDomainTap 只记调用形状",
+    "JASS tick 执行：落点=定时器管理器域（E-0211 M② 注册族/分发站已闭、键 0x80204）；源侧 per-tick walker 未证（与未决①同体）",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。
@@ -270,8 +279,54 @@ impl WorldEntryChain {
         &self.ticks
     }
 
-    pub fn ticks_mut(&mut self) -> &mut TickRuntime {
-        &mut self.ticks
+    // ── 消费者生命周期/暂停旗标层（链级收口面，刀8；持久源单一，见模块头
+    //    边界 7——帧内草稿不外露可变访问） ──────────────────────────────
+
+    /// 三键 handler 注册站 `FUN_6f3551a0`（ECX!=0 支：三连 FUN_6f30ed20；
+    /// 原版 callers=会话生命周期编排 FUN_6f1c1f20/终止提交 FUN_6f1c2a10/
+    /// 暂停·ESC 恢复 UI 站 FUN_6f284b10/6f284c60——per-caller 站内极性未证
+    /// 〔仅 UI 站=重挂已定谳〕，故**不自动接线**，本面=显式动作）。
+    /// 注册后三事件进各自下游（事实G）：GameTick→定时器管理器域 tap、
+    /// Idle/AsyncIdle→CGameUI 闲置累加器域；未注册=事件仍入记录链
+    /// （EventDispatched 照发）但零 handler 链边。
+    pub fn register_tick_handlers(&mut self) {
+        self.ticks.register_tick_handlers();
+    }
+
+    /// 三键 handler 注销站（同站 ECX==0 支：FUN_6f30f9a0×3）。
+    pub fn unregister_tick_handlers(&mut self) {
+        self.ticks.unregister_tick_handlers();
+    }
+
+    /// JASS 会话挂点登记（FUN_6f7e3200 双回调，E-0231 事实A 第 11 段；
+    /// 重复登记=后到覆盖。执行面=Pending 不承载钩）。
+    pub fn set_script_hook(&mut self, hook: crate::tick_runtime::ScriptHook) {
+        self.ticks.set_script_hook(hook);
+    }
+
+    /// 暂停旗标层翻转 `FUN_6f30eb20`（`[env+0x22bc] = ([env+0x22bc]==0)`；
+    /// 与状态机并行的另一层，E-0213 面二/E-0231 勘正③——只阻断预算累加，
+    /// turn 消耗与 GAME_STATE 不受此旗标影响）。
+    ///
+    /// **持久源单一**：翻转按 `world.clock`（帧间持久副本）计算——`ticks`
+    /// 侧 clock 是 `drive_tick` 帧内草稿，直写会被下帧入口对齐冲掉且草稿
+    /// 滞后时极性错误；journal 落档+草稿对齐由 [`crate::tick_runtime::
+    /// TickRuntime::apply_pause_flag`] 承载。
+    pub fn flip_pause_flag(&mut self) {
+        let before = self.world.clock.paused_22bc;
+        let after = i32::from(before == 0);
+        self.world.clock.paused_22bc = after;
+        self.ticks.apply_pause_flag(before, after);
+    }
+
+    /// 暂停旗标读取（FUN_6f30e3c0 对应面；持久源读数）。
+    pub fn pause_flag(&self) -> i32 {
+        self.world.clock.paused_22bc
+    }
+
+    /// tick journal 清理（长跑压面；时钟域/记录/consumers 状态不动）。
+    pub fn clear_tick_journal(&mut self) {
+        self.ticks.clear_journal();
     }
 
     pub fn input_bus(&self) -> &InputCommandBus {
@@ -531,7 +586,8 @@ impl WorldEntryChain {
             snapshot: self.session.hud_snapshot(),
             drive: self.last_drive,
             game_state: self.world.session_gate_state(),
-            game_ms: self.ticks.clock.game_ms_1c70,
+            // 持久源读数（world.clock；帧后与 ticks 草稿恒等——边界 7 纪律）。
+            game_ms: self.world.clock.game_ms_1c70,
             idle: self.ticks.consumers.idle_ui,
         }
     }
@@ -748,6 +804,9 @@ mod tests {
         assert!(joined.contains("FUN_6f310900"), "开跑站触发源（新沿留）");
         assert!(joined.contains("Live"), "观测门纪律");
         assert!(joined.contains("未决①"), "世界模拟本体");
+        assert!(joined.contains("0x01/0x02"), "观察者→暂停站链（刀7 沿留①）");
+        assert!(joined.contains("四族"), "定时器管理器域四族业务（移交1）");
+        assert!(joined.contains("JASS tick"), "JASS tick 落点（E-0211 M②）");
         assert!(!joined.is_empty());
     }
 

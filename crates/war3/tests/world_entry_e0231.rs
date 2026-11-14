@@ -80,6 +80,8 @@ fn mk_chain(tag: &str) -> WorldEntryChain {
 struct FullHost {
     game_ticks_seen: usize,
     hud_frames: usize,
+    /// 事实G 消费者门读数（CGameUI 在场/定时器门/二跳/批处理门）——默认关。
+    consumer_gates: bool,
 }
 
 impl WorldStartHost for FullHost {
@@ -127,6 +129,21 @@ impl WorldTickHost for FullHost {
     }
     fn command_chain_step(&mut self) -> Option<i32> {
         Some(25) // 记录链信用 25ms/步（有限供给——枯竭断环形态可复现）
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn idle_second_hop_armed(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        self.consumer_gates
     }
     fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
         self.game_ticks_seen += 1;
@@ -651,7 +668,212 @@ fn prelude_entities_are_static_audit_not_operational_units() {
     );
     assert_eq!(
         chain.playability().missing_inputs.len(),
-        6,
-        "MISSING_INPUTS 原样"
+        9,
+        "MISSING_INPUTS 原样（刀8 后=9 缺口）"
+    );
+}
+
+// ===== 刀8：链级收口面（别名桥持久源+消费者生命周期） =====
+
+fn has_op(chain: &WorldEntryChain, f: impl Fn(&JournalOp) -> bool) -> bool {
+    chain.ticks().journal().iter().any(|e| f(&e.op))
+}
+
+/// 暂停旗标层（FUN_6f30eb20 形，链级翻转）：持久源=world.clock——翻转后跨帧
+/// 冻结预算累加（E-0213 面二：+0x22bc 只阻断累加）、GAME_STATE 不动（旗标层
+/// 与状态机两层分立，E-0231 勘正③）、再翻恢复；事件派发/命令泵链**不自动
+/// 翻旗标**（观察者→暂停站链未证红线的同族口径：链上零自动写方）。
+#[test]
+fn pause_flag_surface_is_durable_and_layer_separate() {
+    let mut chain = mk_chain("pflag");
+    let mut host = FullHost::default();
+    chain.begin_world(&mut host, true, 0, 0).unwrap();
+    open_gate(&mut chain, &mut host);
+    assert_eq!(chain.pause_flag(), 0);
+
+    // 红线：事件派发（含命令泵链通知）不自动翻旗标。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let r1 = chain.frame(&mut host, 30).unwrap();
+    assert_eq!(r1.cause.game_ticks, 3);
+    assert_eq!(chain.pause_flag(), 0, "派发/fire 不自动驱动旗标层");
+
+    // 链级翻转：journal 落档+持久源生效。
+    chain.flip_pause_flag();
+    assert_eq!(chain.pause_flag(), 1);
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::PauseFlagFlip {
+            before: 0,
+            after: 1
+        }
+    )));
+
+    // 跨帧持久：暂停门只阻断累加（预算冻结）；GAME_STATE/投影不受旗标影响。
+    let budget_at_flip = chain.world().clock.budget_2250;
+    let _ = chain.frame(&mut host, 60).unwrap();
+    assert_eq!(chain.pause_flag(), 1, "跨帧持久（草稿被入口对齐不回退）");
+    assert_eq!(
+        chain.world().clock.budget_2250,
+        budget_at_flip,
+        "累加被阻断（+0x22bc 层）"
+    );
+    assert_eq!(
+        chain.world().session_gate_state(),
+        state::PLAYING,
+        "旗标层≠状态机层"
+    );
+    assert_eq!(chain.chain_phase(), ChainPhase::Playing);
+
+    // 再翻恢复：累加继续（预算过 25 → turn 消耗 → 3 子步）。
+    chain.flip_pause_flag();
+    assert_eq!(chain.pause_flag(), 0);
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::PauseFlagFlip {
+            before: 1,
+            after: 0
+        }
+    )));
+    let r3 = chain.frame(&mut host, 85).unwrap();
+    assert_eq!(r3.cause.game_ticks, 3, "恢复累加→turn 消耗");
+    // 双副本一致（持久源与帧内草稿对齐——边界 7 纪律的可观测面）。
+    assert_eq!(chain.ticks().clock.paused_22bc, chain.pause_flag());
+}
+
+/// 三键 handler 注册/注销生命周期（FUN_6f3551a0 站，链级面）：注册→三事件
+/// 进下游（HandlerChain/TimerDomainTap/IdleDownstream/AsyncDownstream 落
+/// 档）；注销→零新下游边；**事件入记录链（EventDispatched）不依赖注册**
+/// （引擎侧派发=FUN_6f30ada0 公共入口，与 handler 注册面分立——事实G）；
+/// 脚本挂点登记/journal 清理同收口；GAME_STATE 全程不动。
+#[test]
+fn tick_handler_lifecycle_chain_surface() {
+    let mut chain = mk_chain("hlc");
+    let mut host = FullHost {
+        consumer_gates: true,
+        ..FullHost::default()
+    };
+    chain.begin_world(&mut host, true, 0, 0).unwrap();
+    open_gate(&mut chain, &mut host);
+
+    // 未注册：GameTick 派发照发（EventDispatched）但零 handler 链边。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let _ = chain.frame(&mut host, 30).unwrap();
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::EventDispatched { .. }
+    )));
+    assert!(!has_op(&chain, |op| matches!(
+        op,
+        JournalOp::HandlerChain { .. }
+    )));
+    assert_eq!(
+        chain
+            .ticks()
+            .consumers
+            .handler_for(war3::worldclock::key::GAME_TICK),
+        None
+    );
+
+    // 注册站（FUN_6f3551a0）：journal+三键 handler 表（tick_consumers 单一源）。
+    chain.register_tick_handlers();
+    assert_eq!(
+        chain
+            .ticks()
+            .consumers
+            .handler_for(war3::worldclock::key::GAME_TICK),
+        Some(war3::tick_consumers::va::FN_HANDLER_GAME_TICK)
+    );
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::HandlersRegistered {
+            station_va: 0x6f3551a0
+        }
+    )));
+
+    // turn 帧（delta 25）：GameTick 下游=HandlerChain+TimerDomainTap（门开）。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let _ = chain.frame(&mut host, 55).unwrap();
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::HandlerChain {
+            key: 0x40090092,
+            ..
+        }
+    )));
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::TimerDomainTap { gate_open: true }
+    )));
+    // 空闲事件（Idle/AsyncIdle 与 GameTick 同帧照发——刀5 实测口径）：idle
+    // 下游=闲置累加器域（门读数开 → IdleDownstream/AsyncDownstream 落档）。
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::IdleDownstream { .. }
+    )));
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::AsyncDownstream { .. }
+    )));
+
+    // 注销站（同站 ECX==0 支）：下游零新边；EventDispatched 照发。
+    chain.unregister_tick_handlers();
+    assert!(has_op(&chain, |op| matches!(
+        op,
+        JournalOp::HandlersUnregistered {
+            station_va: 0x6f3551a0
+        }
+    )));
+    let mark = chain.ticks().journal().len();
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let _ = chain.frame(&mut host, 85).unwrap(); // delta 25 → turn 帧
+    let tail = &chain.ticks().journal()[mark..];
+    assert!(
+        tail.iter()
+            .any(|e| matches!(e.op, JournalOp::EventDispatched { .. })),
+        "记录链派发=公共入口，不依赖注册"
+    );
+    for absent in [
+        JournalOp::HandlerChain {
+            handler_va: 0,
+            key: 0,
+        },
+        JournalOp::TimerDomainTap { gate_open: true },
+    ] {
+        assert!(
+            !tail
+                .iter()
+                .any(|e| std::mem::discriminant(&e.op) == std::mem::discriminant(&absent)),
+            "注销后零下游边：{:?}",
+            absent
+        );
+    }
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::IdleDownstream { .. })));
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::AsyncDownstream { .. })));
+
+    // 红线：下游消费全程不动 GAME_STATE（fire→站链未证——恒显式注入）。
+    assert_eq!(chain.world().session_gate_state(), state::PLAYING);
+
+    // 脚本挂点登记+journal 清理（收口面；清理不动注册态/挂点）。
+    chain.set_script_hook(war3::tick_runtime::JASS_SESSION_HOOK);
+    assert_eq!(
+        chain.ticks().script_hook,
+        Some(war3::tick_runtime::JASS_SESSION_HOOK)
+    );
+    let len = chain.ticks().journal().len();
+    assert!(len > 0);
+    chain.clear_tick_journal();
+    assert_eq!(chain.ticks().journal().len(), 0);
+    assert!(
+        !chain.ticks().consumers.handlers_registered,
+        "清理不动注册态"
+    );
+    assert_eq!(
+        chain.ticks().script_hook,
+        Some(war3::tick_runtime::JASS_SESSION_HOOK),
+        "清理不动挂点登记"
     );
 }
