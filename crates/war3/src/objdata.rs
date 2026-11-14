@@ -644,6 +644,157 @@ pub const W3U_RECORD_HEADER_BYTES: usize = 0x18;
 /// apply 相双源钉 0x418=1048B；**文件侧条目布局未证**——FUN_6f6d7c30/
 /// FUN_6f6e2cb0 体未开，沿留）。
 pub const W3U_MOD_ENTRY_BYTES: usize = 0x418;
+
+// ─────────────────────────
+// w3u 文件解析（e0229 增补四/五 消费：相位→24B 头→条目字段级）
+// ─────────────────────────
+
+/// w3u 修改条目值联合体（文件形态按 type 读：0=int／1=real／3=NUL 串
+/// 〔引擎 buf 0x400〕；**type 2 读体 FUN_6f0527b0 未开**=原样 dword 承载）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum W3uValue {
+    Int(u32),
+    Real(f32),
+    /// type=2 原样 dword（读体未证不猜语义）。
+    Code2(u32),
+    Str(String),
+}
+
+/// 修改条目（e0229 I-1：{modId fourCC, type 0..3, 条件辅对, 值, 尾标}）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct W3uMod {
+    pub id: u32,
+    pub vtype: u32,
+    /// 辅对（vt+0x14(store,version) 门——**门语义未证**，由解析实参
+    /// `extended` 承载，语料对拍裁决）；门关时引擎置零=文件不读。
+    pub aux: Option<(u32, u32)>,
+    pub value: W3uValue,
+    /// 尾标 dword（证据直读：首 dword==0 时不读、引擎置零）。
+    pub tail: Option<u32>,
+}
+
+/// 记录（24B 内存头六字段的文件侧形态：{objId, level, modCount, 条目…}）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct W3uRecord {
+    pub obj_id: u32,
+    pub level: u32,
+    pub mods: Vec<W3uMod>,
+}
+
+/// w3u 文件（双段=原版表/修改表，e0229 H-1 双数组形）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct W3uFile {
+    pub version: u32,
+    pub original: Vec<W3uRecord>,
+    pub custom: Vec<W3uRecord>,
+}
+
+/// 解析失败（消费位点+原因——结构化不 panic）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct W3uParseError {
+    pub consumed: usize,
+    pub reason: String,
+}
+
+struct Cursor<'a> {
+    b: &'a [u8],
+    pos: usize,
+}
+
+impl Cursor<'_> {
+    fn u32(&mut self) -> Result<u32, W3uParseError> {
+        if self.pos + 4 > self.b.len() {
+            return Err(W3uParseError {
+                consumed: self.pos,
+                reason: "EOF 读 u32".into(),
+            });
+        }
+        let v = u32::from_le_bytes(self.b[self.pos..self.pos + 4].try_into().unwrap());
+        self.pos += 4;
+        Ok(v)
+    }
+    fn cstr(&mut self) -> Result<String, W3uParseError> {
+        let end = self.b[self.pos..]
+            .iter()
+            .position(|b| *b == 0)
+            .map(|i| self.pos + i)
+            .ok_or(W3uParseError {
+                consumed: self.pos,
+                reason: "字符串无 NUL".into(),
+            })?;
+        let s = String::from_utf8_lossy(&self.b[self.pos..end]).into_owned();
+        self.pos = end + 1;
+        Ok(s)
+    }
+}
+
+/// 解析 w3u 字节流。`extended`=辅对门（vt+0x14 语义未证——语料对拍裁决：
+/// 调用方按版本假设传入，命中精确 EOF 者即语料实证形）。
+pub fn parse_w3u(bytes: &[u8], extended: bool) -> Result<W3uFile, W3uParseError> {
+    let mut c = Cursor { b: bytes, pos: 0 };
+    let version = c.u32()?;
+    let read_record = |c: &mut Cursor| -> Result<W3uRecord, W3uParseError> {
+        let obj_id = c.u32()?;
+        let level = c.u32()?;
+        let mod_count = c.u32()?;
+        let mut mods = Vec::new();
+        for _ in 0..mod_count {
+            let id = c.u32()?;
+            let vtype = c.u32()?;
+            let aux = if extended {
+                Some((c.u32()?, c.u32()?))
+            } else {
+                None
+            };
+            let value = match vtype {
+                0 => W3uValue::Int(c.u32()?),
+                1 => W3uValue::Real(f32::from_bits(c.u32()?)),
+                2 => W3uValue::Code2(c.u32()?),
+                3 => W3uValue::Str(c.cstr()?),
+                other => {
+                    return Err(W3uParseError {
+                        consumed: c.pos,
+                        reason: format!("未知条目类型 {other}"),
+                    })
+                }
+            };
+            let tail = if version != 0 { Some(c.u32()?) } else { None };
+            mods.push(W3uMod {
+                id,
+                vtype,
+                aux,
+                value,
+                tail,
+            });
+        }
+        Ok(W3uRecord {
+            obj_id,
+            level,
+            mods,
+        })
+    };
+    let count_a = c.u32()?;
+    let mut original = Vec::new();
+    for _ in 0..count_a {
+        original.push(read_record(&mut c)?);
+    }
+    let count_b = c.u32()?;
+    let mut custom = Vec::new();
+    for _ in 0..count_b {
+        custom.push(read_record(&mut c)?);
+    }
+    if c.pos != bytes.len() {
+        return Err(W3uParseError {
+            consumed: c.pos,
+            reason: format!("未精确 EOF：{} / {}", c.pos, bytes.len()),
+        });
+    }
+    Ok(W3uFile {
+        version,
+        original,
+        custom,
+    })
+}
 /// 消费环回调（FUN_6f6e8520：**parse/apply 双相位分发**，体仅 6 行）。
 pub const FN_CUSTOM_WALK_CALLBACK: u32 = 0x6f6e_8520;
 /// 回调 EDX≠0 支：apply 相（FUN_6f6e2c20；**未逐体**——未决10）。

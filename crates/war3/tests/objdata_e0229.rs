@@ -644,3 +644,74 @@ fn slk_profile_whitelist_and_w3u_layout_consts() {
     assert_eq!(war3::objdata::W3U_RECORD_HEADER_BYTES, 24);
     assert_eq!(war3::objdata::W3U_MOD_ENTRY_BYTES, 1048);
 }
+
+/// w3u 文件解析×Human01 语料对拍（e0229 增补四/五 消费）。辅对门
+/// （vt+0x14 语义未证）由两假设语料裁决：命中精确 EOF 者为实证形。
+#[test]
+fn w3u_parse_human01_corpus() {
+    use war3::objdata::{parse_w3u, W3uValue};
+    let sample = SAMPLES
+        .iter()
+        .find(|s| s.disp == "roc-campaign-Human01")
+        .expect("Human01 样本");
+    let blob = container_bytes(sample);
+    let tmp = std::env::temp_dir().join("objdata_e0229_w3u.tmp");
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let mut map = MapArchive::open(&tmp).expect("打开");
+    let w3u = map.read(b"war3map.w3u").expect("Human01 应有 war3map.w3u");
+    let _ = std::fs::remove_file(&tmp);
+    // 两假设裁决：extended∈{false,true} 恰一命中精确 EOF。
+    let mut hits = Vec::new();
+    for ext in [false, true] {
+        match parse_w3u(&w3u, ext) {
+            Ok(f) => hits.push((ext, f)),
+            Err(e) => println!(
+                "W3U-HUMAN01 rejected ext={}: consumed={} / {} ({})",
+                ext,
+                e.consumed,
+                w3u.len(),
+                e.reason
+            ),
+        }
+    }
+    assert_eq!(hits.len(), 1, "恰一假设命中（实得 {}）", hits.len());
+    let (ext, file) = hits.pop().unwrap();
+    println!(
+        "W3U-HUMAN01 gate={} version={} orig={} custom={}",
+        ext,
+        file.version,
+        file.original.len(),
+        file.custom.len()
+    );
+    // 结构断言（语料钉值登记：变更语料须复核）。
+    assert_eq!(file.version, 1, "ROC 战役图版本 1");
+    assert_eq!(
+        file.original.len(),
+        11,
+        "原版表 11 记录（Human01 语料钉值）"
+    );
+    assert_eq!(file.custom.len(), 28, "修改表 28 记录（Human01 语料钉值）");
+    for r in file.custom.iter() {
+        assert!(r.mods.iter().all(|m| m.vtype <= 3));
+        // modId/objId fourCC 可打印性（语料机械校验）。
+        for ch in r.obj_id.to_le_bytes() {
+            assert!(ch.is_ascii_graphic(), "objId 非四字符：{:#x}", r.obj_id);
+        }
+        for m in r.mods.iter() {
+            for ch in m.id.to_le_bytes() {
+                assert!(ch.is_ascii_graphic(), "modId 非四字符：{:#x}", m.id);
+            }
+        }
+    }
+    // 值面抽查：至少一条串值与一条数值值在档（语料形态）。
+    let has_str = file
+        .custom
+        .iter()
+        .any(|r| r.mods.iter().any(|m| matches!(m.value, W3uValue::Str(_))));
+    let has_num = file.custom.iter().any(|r| {
+        r.mods
+            .iter()
+            .any(|m| matches!(m.value, W3uValue::Int(_) | W3uValue::Real(_)))
+    });
+    assert!(has_str && has_num, "值面两形态应在档");
+}
