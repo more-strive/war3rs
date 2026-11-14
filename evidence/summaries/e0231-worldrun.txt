@@ -1,0 +1,179 @@
+# E-0231 世界运行链摘要（装载核→世界初始化→时钟启动→首次世界更新）
+# 生成：python -I evidence/parsers/e0231_parse.py（v2，双跑同哈希 1f81678a048b300d1fac863ce89ca61061463729465c2ca7f29796794243b5cc）
+# subject：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每 raw subject 钉此值）
+# 在库复用（不重证）：E-0212（启动链外圈+FUN_6f1c5bb0/6f76e960/6f2848d0/6f1c60a0/6f2856d0 体）
+#   E-0219（FUN_6f30ff00/6f30ade0/6f3098d0/6f310c80 读侧分层）E-0176/E-0206（引擎主循环 FUN_6f05f710/6f05fb10）
+#   E-0164（主泵 FUN_6f0603b0）E-0229（Play 链/通道键族/CTestGameSetup）E-0213（状态域/暂停/平移门）
+#   E-0216（合成编排/层回调/CLoading 逐帧）E-0226（装载进度回调/会话切换 FUN_6f02fcf0 相邻事实）E-0205/0228/0230（运行期谱）
+
+## 一、调用图（[证]=已证静态；[库]=在库既有证据；[动]=动态待验；[空]=静态未闭合沿留）
+
+```
+[发起] Skirmish Play(E-0229)/-loadfile(E-0212 A1) → 请求带 FUN_6f287510 → 装载核 FUN_6f1c60a0
+       （rotate+SHA1+common.j/blizzard.j+旗标折叠→会话+0x38）→ 请求登记 FUN_6f2850c0（尾 FUN_6f30eda0 通道通知）
+[库] 通道键族 0x40090072..81（E-0229 §⑥）→ 会话启动编排宿主 FUN_6f2856d0（param_3 分流）
+       → 尾面板键 0x4009007e ← param_2==0 支送启动体 FUN_6f2848d0
+[证] FUN_6f2848d0（启动体，raw e0212j）：路径门+双校验(FUN_6f1ce0f0/6f1ce170)+FUN_6f051310
+       +FUN_6f2e9790+FUN_6f2e6520 → FUN_6f1c5bb0(旗标&0x80000)
+       成功尾=FUN_6f280340+FUN_6f2816b0+FUN_6f30ed20(0,this+0x10)〔通道通知〕；失败=FUN_6f2816b0
+       +FUN_6f2c0920(0)+FUN_6f0ca020(0)→vt+0xd4 隐帧+FUN_6f2c10f0→FUN_6f2ee740
+[证] FUN_6f1c5bb0（世界启动编排，5041B，raw e0212i 全文本班逐 callee 消费）：
+   1. FUN_6f339520+进度0.01；已有对局→FUN_6f1c1cb0(0,0) 拆除
+   2. FUN_6f023e00/FUN_6f024af0/thunk_6f7e2e40/FUN_6f1e9a50（JASS native 注册带1）
+   3. FUN_6f30ea50()&1=local_898；DAT_6fbe4238==0→FUN_6f026190 建（游戏对象=Data.h:0x74 断言串、
+      per-slot TLS 表 [slot]，callers 11 站=装载核三入口+0x6f1e/0x6f23/0x6f36/0x6f38/0x6f3a 带）
+   4. build=FUN_6f2f20e0→game+0x24；session=game[0xc](+0x30)；game[0xf8]=1；FUN_6f051310(路径)
+   5. 战役支（FUN_6f1bfba0 串非空）→FUN_6f1bb290/6f76dd60/6f214220/6f20e230/6f229da0/6f1bbd70
+   6. FUN_6f76e960(1,0)=世界初始化（.w3e 走查 FUN_6f72f180+w3i 旗标族+上下文 FUN_6f770f50）
+   7. 十体（FUN_6f76ee40/6f632370/6f68b420/6f6aaac0/6f706140/6f76eee0/6f68b6d0/6f691190/6f68edb0/6f632260）
+   8. FUN_6f02fcf0(FUN_6f1c9460)=会话切换体（数据表重建+重入守卫+0x84=1 中调全局复位清扫 FUN_6f1c9460）
+   9. 门 local_898：FUN_6f35c420→game vt+0x14 虚调→session+0x38|=0x80000（param_1）
+  10. FUN_6f76e2d0(0x104) 门→FUN_6f1c6260("war3map")→FUN_6f76e8d0→FUN_6f76f7c0→FUN_6f1cccc0(1,0)
+  11. FUN_6f76e670/FUN_6f1e7790→FUN_6f1c3230→FUN_6f7e3200(FUN_6f2698b0,FUN_6f269860,…)
+      =JASS VM 会话建立（Jass.cpp:0x347/0x369 断言串：per-slot 上下文数组重建+
+      全局对象 +0x2898/+0x28a0 装双回调；FUN_6f269860=事件 0x80268 激发侧）
+  12. build>0x17aa→FUN_6f1c31a0+FUN_6f21e5a0；CGameUI getter FUN_6f34f3a0；game[0xd] vt+0x10 虚调；
+      FUN_6f04d3b0/6f1b8ab0/6f04d460 数据读取段；FUN_6f357ec0/6f3558e0/6f366e10/(build 门)FUN_6f39d7b0；
+      FUN_6f30ea80+FUN_6f35a220 循环+FUN_6f30f6e0（速率档写入 env+0x22a8/0x22ac=abs(DAT_6fb69460[idx])/5.0）
+      +FUN_6f76f860+FUN_6f34ebd0(CGameUI+0x1ac,1,1)+game[0xcd]→FUN_6f1cbf80(game[0xce])
+      +FUN_6f0210a0→session+0x34|=8
+  13. 尾四体：FUN_6f1cd100（对局启动终段编排：game+0x3e0=1+FUN_6f232390/6f3618f0/6f364a40(1)/6f233e90/
+      6f36ffb0+'lga+'(0x2b61676c) 且+0x20==0 对象遍历 FUN_6f630c50+FUN_6f0bd630(1)+FUN_6f1c96b0
+      +FUN_6f7e38c0(JASS)+镜头复位+FUN_6f30e9a0 门→FUN_6f356f30/FUN_6f27cf10+game+0x324=1/+0x3dc=1/+0x3e4=0）
+      →FUN_6f1c3200（game+0x1c 惰建 getter）→FUN_6f266ae0（game+0x3e8=0+发事件 0x80300）
+      →FUN_6f3599f0（CGameUI→FUN_6f354fc0）→FUN_6f1bbf60
+[证] 就绪门闭环（E-0229 §⑥ 自注册+本班体）：FUN_6f30ed20 通道通知 → 键 0x40090081 → FUN_6f2847f0：
+       4×FUN_6f30f9a0 清冲销 → game+0x4c==0→FUN_6f1c2330（开战提交）else FUN_6f1c2a10（终止）
+       → 成功 FUN_6f1c1cb0(0,0)+FUN_6f2e2790 → 尾 FUN_6f155850=DAT_6fb684c8=ECX（空闲回调安装！）
+[证] FUN_6f1c2330（开战提交，game this）：门 game+0x320；会话旗标打包（+0x46&0x1f 移位/+0x38&0xf0ffffff）
+       →FUN_6f1c1f20(0,0)（会话生命周期编排：game+0x3e0=0+拆 0x8026a 平移注册+约 20 对子系统复位
+       +JASS 重注册 6f7e3c20/thunk_6f7e2e40/6f1e9a50；param_1!=0 时 DAT_6fbe4230=GetTickCount()+DAT_6fb68a70=0xff）
+       →FUN_6f30d6f0（拆除写 NONE）→+0x3c8==0 支打包十参 →FUN_6f1cd600（会话字段整包写入
+       +0x24/-0x44 族+statstring ≤0x81；尾 FUN_6f76ed90 门+FUN_6f30eda0(this,0)+FUN_6f30e610 再通知）
+       →game+0x320=0
+[证] 状态机推进：FUN_6f2831b0（逐槽就绪步进，callers=E-0147 在档）：slot+0x270==1∧FUN_6f1c3360(0)==3
+       （=FUN_6f039860()/10）→FUN_6f242830+slot+0x270=2；0xc 屏∧param_1==1 支→FUN_6f1c3200(1)
+       +FUN_6f267760→FUN_6f26dbd0+FUN_6f30f7f0(slot+0x25c)→FUN_6f1c2a10→拆除
+[证] 时钟启动门=会话状态 env+0x278：FUN_6f1cd500=[this+0x278]=param（16B setter，静态 callers 空=间接）；
+       FUN_6f30ff00 开跑门 [env+0x278]<4→return（≥4 才走时）
+[证] 时钟泵驱动链（本班定谳）：
+       boot 主运行段尾 0x6f0280e0 → FUN_6f30e540（网络会话初始化：thunk_6f161340+FUN_6f30fb20
+       +FUN_6f057a90(0,1.0f)×2+FUN_6f057a90(0,0)+LANGID→env+0x22c4）——thunk 0x6f30c8c0 唯二引用站之一
+       （另一=FUN_6f30d640 env 拆除体 delete env）
+       thunk 0x6f30c8c0（36B，未定义代码区手工解码，字节窗在档）：
+         push esi; call 0x6f049550; mov ecx,0xd; call FUN_6f04efb0（TLS 槽 13 访问器）
+         →[eax+0x10]→esi=[eax+0x8]=env 对象; call FUN_6f14cd40（时间戳源，FUN_6f14cbe0 合并边界）
+         →push eax; mov ecx,esi; call FUN_6f30ff00（世界时钟泵）
+       ※ E-0206 四跳链（TLS13）与本 thunk 同源：s13 武装=会话上下文安置，装载进度链的 [+0x34] 前跳
+         与本链 [+0x10]→[+0x8] 尾段并存（两消费链）
+[库+证] FUN_6f30ff00（世界时钟泵，5637B，体在 e2219h=E-0219，本班消费其时钟语义）：
+       开跑门+0x278≥4；帧增量 delta=param_1−[env+0x224c]（[env+0x2248]!=0→delta=0 首帧门）
+       →速度档 [env+0x22b0]←DAT_6f987f14[0..6]={0.25,0.4,2/3,1.0,1.5,2.5,4.0}（本班字节钉值）
+       →未暂停门 [env+0x22bc]==0 → [env+0x2250]+=[env+0x22b4]*delta/[env+0x22b8]（cap 4000）
+       →while 0x18<[env+0x2250]（25ms 粒度）：FUN_6f310f20 补本机命令缓冲 [env+0x284]
+         →状态 4/5：CNetEventGameTick（键 0x40090092）按速率 DAT_6fb69460={3,4,5}[env+0x22a8]
+         ×因子（FUN_6f2877b0/7c0）以 5ms 子步循环经 FUN_6f30ada0 派发；[env+0x1c70]+=5；[env+0x22c0] 环 250
+         →空闲补 CNetEventIdleTick(0x40090093)/CNetEventAsyncIdleTick(0x40090094)
+         →速率≠1∧GetTickCount 距差>200ms→[env+0x2250]=0（防快进失控）
+[库] 首次更新的派发下游（E-0219 事实①+E-0210）：FUN_6f30ada0（记录链派发器）→FUN_6f3098d0
+       （case 0x1e/0x1f→FUN_6f310c80(store,[env+0x610],0/1) turn 计量）→FUN_6f3086a0 命令泵（68 分支）
+       →观察者 fire→世界模拟（模拟本体消费方=[空] 沿留）
+[库] 引擎帧环（E-0176/E-0164/E-0206+E-0216）：EvtSched 调度器线程（FUN_6f05e410 安装）
+       →FUN_6f05f710 主循环（『Engine %x』）→0x102 帧路径：FUN_6f05fca0（帧锚）→FUN_6f0603b0 主泵
+       （TSTimerPriority 堵泵 GetTickCount 到期出锁直调）→[ctx+0x44&2]FUN_6f059b00 第二泵
+       →FUN_6f05fd10/FUN_6f05b080（回调队列 flush+dt 分发 FUN_6f05ae90）/FUN_6f05fc10（dt 秒）/FUN_6f05fcd0
+       →FUN_6f1577e0→[ctx+0x2c]==1→FUN_6f05dce0+FUN_6f05fb10（AUEvtContext 泵）
+       渲染独立链：层回调 FUN_6f09be30 帧率刷新→渲染根槽9→FUN_6f175550 合成（E-0216）；
+       装载屏逐帧=FUN_6f2b3590→FUN_6f2bd430（E-0226）
+[动] 主线程消息泵空闲链（E-0104/E-0117）：Peek==0→门[0x6fb673ec]→FUN_6f155870=DAT_6fb684c8
+       （纯 getter；安装方=就绪门尾 FUN_6f155850，本班体级定谳）/FUN_6f1552e0=DAT_6fbdac04→FUN_6f155860=Sleep
+```
+
+## 二、五问题回答（第一轮）
+
+1. **装载核→世界初始化交接边**＝通道键族：装载核（请求期）→请求登记通知→键 0x4009007e 表派发→
+   启动体 FUN_6f2848d0→FUN_6f1c5bb0（世界启动编排）→第 6 步 FUN_6f76e960（世界初始化）。[证]
+2. **首次更新的调度者/被调者/对象依赖**＝调度者=boot 期 FUN_6f30e540 安装的周期回调 thunk 0x6f30c8c0
+   （TLS13→env→时间戳→FUN_6f30ff00）；被调=CNetEventGameTick 经 FUN_6f30ada0→FUN_6f3098d0→
+   FUN_6f310c80→FUN_6f3086a0；对象依赖=env（TLS13 链）+game（DAT_6fbe4238，Data.h:0x74 per-slot）
+   +session（game+0x30）+CGameUI。世界模拟本体消费方=[空]。[证至泵，模拟体空]
+3. **世界时间**＝env+0x2250 预算（ms）：真实增量×速度（分子 0x22b4/分母 0x22b8，档 0x22b0←7 档表）
+   累加、cap 4000、25ms/tick 消耗、每 tick 派发 GameTick 5ms 子步（[env+0x1c70] 游戏毫秒计数）；
+   启动门=env+0x278≥4（FUN_6f1cd500 写）+首帧门 env+0x2248。时间戳源 FUN_6f14cd40（合并边界细节沿留）。[证]
+4. **三层阻断**：暂停=env+0x22bc（FUN_6f30ff00 停累加；UI/媒体/平移门=E-0213 同旗标族）；
+   窗口激活=WM_ACTIVATEAPP→DAT_6fb673ec（消息泵空闲链门）+s13 武装必要非充分（E-0230 三态）；
+   装载完成=屏枚举 1→0x11+CGameUI 构造（E-0206/E-0228）——断点位于「构造完成→世界开始计时」，
+   静态门=状态机 ≥4+空闲回调安装；断点成因=[动]（他机/用户）。
+5. **已证顺序**＝引擎线程帧内序（⑥节全图）：时钟泵（EvtSched 回调）与渲染（层回调）分链并行；
+   主线程空闲链回调（DAT_6fb684c8，就绪门安装）与 EvtSched 线程环的严格先后=[空]（跨线程序未证）；
+   命令泵在世界 tick 的派发链下游（GameTick→…→FUN_6f3086a0）[证]；脚本经 JASS VM 会话
+   （FUN_6f7e3200 双回调）挂接，逐 tick 执行面=[空]。
+
+## 三、体清单（e0231 a/b raw 直收 60 体+复用 2 体；len=伪码字符数）
+
+6f0210a0 len=796 | uint FUN_6f0210a0(void)
+6f026190 len=778 | undefined4 FUN_6f026190(void)
+6f02fcf0 len=3956 | undefined4 FUN_6f02fcf0(code *param_1)
+6f0308b0 len=67 | void FUN_6f0308b0(void)
+6f05b080 len=2033 | void FUN_6f05b080(void)
+6f05dce0 len=1319 | void FUN_6f05dce0(void)
+6f05de80 len=343 | undefined4 FUN_6f05de80(void)
+6f05ee90 len=3053 | void FUN_6f05ee90(int param_1,uint param_2)
+6f05fc10 len=665 | void FUN_6f05fc10(void)
+6f05fca0 len=289 | undefined4 FUN_6f05fca0(void)
+6f05fcd0 len=317 | void FUN_6f05fcd0(void)
+6f05fd10 len=203 | void FUN_6f05fd10(void)
+6f060500 len=366 | int FUN_6f060500(void)
+6f1552e0 len=67 | undefined4 FUN_6f1552e0(void)
+6f155300 len=135 | void FUN_6f155300(void)
+6f155850 len=100 | void FUN_6f155850(void)
+6f155860 len=87 | void FUN_6f155860(void)
+6f155870 len=67 | undefined4 FUN_6f155870(void)
+6f158940 len=133 | void FUN_6f158940(DWORD param_1)
+6f1648a0 len=160 | void FUN_6f1648a0(void)
+6f186d60 len=100 | void FUN_6f186d60(void)
+6f1b8ab0 len=694 | void FUN_6f1b8ab0(void)
+6f1bbf60 len=647 | void FUN_6f1bbf60(void)
+6f1c1f20 len=3057 | void FUN_6f1c1f20(int param_1,int param_2)
+6f1c2330 len=3343 | undefined4 FUN_6f1c2330(void)
+6f1c3200 len=195 | undefined4 FUN_6f1c3200(void)
+6f1c3230 len=80 | int FUN_6f1c3230(void)
+6f1c3360 len=160 | int FUN_6f1c3360(int param_1)
+6f1c5bb0 len=5041 | void FUN_6f1c5bb0(int param_1)
+6f1cd100 len=3094 | void FUN_6f1cd100(void)
+6f1cd500 len=127 | void FUN_6f1cd500(undefined4 param_1)
+6f1cd600 len=924 | void FUN_6f1cd600(undefined4 param_1,undefined4 param_2,uint param_3,undefined4 param_4,
+6f266ae0 len=121 | void FUN_6f266ae0(void)
+6f269860 len=537 | void FUN_6f269860(int *param_1)
+6f2698b0 len=268 | undefined4 FUN_6f2698b0(undefined4 *param_1)
+6f2831b0 len=1246 | void FUN_6f2831b0(int param_1,int param_2)
+6f2847f0 len=674 | undefined4 FUN_6f2847f0(void)
+6f2877b0 len=67 | void FUN_6f2877b0(void)
+6f2877c0 len=67 | void FUN_6f2877c0(void)
+6f30d610 len=162 | undefined4 FUN_6f30d610(void)
+6f30d640 len=498 | void FUN_6f30d640(void)
+6f30e540 len=568 | void FUN_6f30e540(void)
+6f30f6e0 len=545 | void FUN_6f30f6e0(void)
+6f30ff00 len=5637 | undefined4 FUN_6f30ff00(int param_1)
+6f33a340 len=3564 | void FUN_6f33a340(void)
+6f34ebd0 len=972 | void FUN_6f34ebd0(int param_1,int param_2,int param_3)
+6f3558e0 len=67 | void FUN_6f3558e0(void)
+6f356480 len=4040 | void FUN_6f356480(int param_1,float param_2)
+6f357ec0 len=177 | void FUN_6f357ec0(undefined4 param_1)
+6f3599f0 len=168 | void FUN_6f3599f0(void)
+6f35a220 len=199 | void FUN_6f35a220(void)
+6f35c420 len=882 | void FUN_6f35c420(void)
+6f366e10 len=701 | void FUN_6f366e10(void)
+6f39d7b0 len=266 | void FUN_6f39d7b0(void)
+6f632260 len=105 | void FUN_6f632260(void)
+6f632370 len=143 | void FUN_6f632370(void)
+6f68b6d0 len=1747 | void FUN_6f68b6d0(void)
+6f76e2d0 len=815 | void FUN_6f76e2d0(void)
+6f76e670 len=339 | void FUN_6f76e670(void)
+6f76e8d0 len=807 | bool FUN_6f76e8d0(void)
+6f76ee40 len=521 | void FUN_6f76ee40(void)
+6f76eee0 len=302 | void FUN_6f76eee0(void)
+6f76f7c0 len=225 | void FUN_6f76f7c0(void)
+6f76f860 len=130 | void FUN_6f76f860(void)
+6f7e3200 len=7125 | undefined4 FUN_6f7e3200(undefined4 param_1,undefined4 param_2,undefined4 param_3,uint pa
+6f89d040 len=99 | void FUN_6f89d040(void)

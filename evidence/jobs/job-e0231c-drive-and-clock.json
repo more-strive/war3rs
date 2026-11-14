@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0231 世界运行链 c——驱动源与时钟锚：FUN_6f30ff00（世界时钟泵，体在 e2219h raw）xrefs 找挂接点（E-0219 未决② callers=[]）+游戏对象单例 DAT_6fbe4238 读写面+空闲链全局 0x6fb684c8 写方+速率表 0x6fb69460 语义+gamespeed 表 DAT_6f987f14 字节+GameTick 事件 float DAT_6fbe56e0+关键宿主 callers 复核",
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f30ff00"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbe4238"}},
+  {"tool": "xrefs", "args": {"address": "0x6fb684c8"}},
+  {"tool": "xrefs", "args": {"address": "0x6fb69460"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30ff00"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f026190"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c1f20"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7e3200"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f987f14", "length": 28}},
+  {"tool": "read_bytes", "args": {"address": "0x6fbe56e0", "length": 4}}
+ ]
+}

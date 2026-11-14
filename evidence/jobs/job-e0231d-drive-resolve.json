@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0231 世界运行链 d——驱动源补录：resolve 0x6f30c8de（FUN_6f30ff00 唯一引用站）容器+该容器体+空闲回调安装/调用对（0x6f155850=0x6fb684c8 写读站/0x6f155860 泵空闲链调用体）+速率表 DAT_6fb69460 字节",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30c8de"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f155850"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f155860"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb69460", "length": 16}},
+  {"tool": "xrefs", "args": {"address": "0x6f30bac0"}}
+ ]
+}

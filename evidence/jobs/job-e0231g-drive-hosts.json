@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0231 世界运行链 g——驱动链收官：0x6f30d693/0x6f30e55e（时钟泵 thunk 两引用站）容器+体+thunk 三段字节复核（0x6f30c8c0 36B/0x6f14cd40 24B/0x6f049372 24B）",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30d693"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30e55e"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f30c8c0", "length": 40}},
+  {"tool": "read_bytes", "args": {"address": "0x6f14cd40", "length": 24}},
+  {"tool": "read_bytes", "args": {"address": "0x6f049372", "length": 24}}
+ ]
+}

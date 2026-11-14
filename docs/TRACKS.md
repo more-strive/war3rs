@@ -176,7 +176,7 @@
 
 建档：2026-11-12 P2 对局链取证班（编排窗认领块 0fbbfaa，E-0209..0214；E-0201..0208 已被 P0 收口班线二预分配占用让号）。取证目录=matrix 第 3 节（对局内）。
 
-范围：E-0209（对局 HUD 帧族 39 类）/E-0210（单位选择与操作命令域）/E-0211（JASS 脚本域）/E-0212（地图装载与 war3map 格式）/E-0213（镜头与游戏状态）/E-0214（录像 .w3g 链，受限）/E-0229（SLK/Database 对象数据域+Skirmish Play→启动体）；邻接在库：E-0165/0167/0177/0178/0192/0197/0200。
+范围：E-0209（对局 HUD 帧族 39 类）/E-0210（单位选择与操作命令域）/E-0211（JASS 脚本域）/E-0212（地图装载与 war3map 格式）/E-0213（镜头与游戏状态）/E-0214（录像 .w3g 链，受限）/E-0229（SLK/Database 对象数据域+Skirmish Play→启动体）/E-0231（世界运行链：装载核→世界初始化→时钟启动→首次世界更新）；邻接在库：E-0165/0167/0177/0178/0192/0197/0200。
 
 - 可写刀：—（本班纯取证；P2 写码窗后置）。
 - 待取证：—（六面全部挂号收刀；沿留项见各档未决节）。
@@ -222,6 +222,7 @@
 - **2026-11-14 会话窗·Live 观测门刀（E-0213 面三×E-0206×E-0104 消费，纯消费零新 job）**：`live_state` 新模块——Live 相位进入契约（观测门）：`LiveObservation`{来源,时戳,objects_ready 三域〔judge 口径〕,in_game_mode〔+0x610==1 FUN_6f30e9a0〕,state_tag raw〔+0x2288 经 camstate::state_tag_alive=FUN_6f30e910〕}+`ObservationSource` 来源纪律（他机探针/可见对照/用户证言可注入；**HeadlessSelf 一票否决**——E-0206 断点纪律+E-0104 环判据证伪直消费）+`evaluate`/`enter_live`（转移单一源=glue::ingame `world_start`〔WaitWorld+三域就绪〕不并轨）；接线=`GameSession::advance_to_live`（簿记：相位史/转换/`LiveEntryRecord`{来源,时戳,tag} 可审计；采样路径显式不自动推 Live——模型不得自推断）；Live 内暂停/恢复命令对与离场链照常可达；pending_items 首项改写=「Live 进入端口已建，真实 LiveObservation 采集与逐帧对拍沿留」。测试=tests/game_session_live_e0206_e0213 8 测（WaitWorld→Live 全链簿记/来源拒绝无残留/字段真值表/双 Live 拒/Live 暂停恢复/双轨同向零步/Live 退出三段/裸相位机同门对合）+live_state 内 5 单测；验证=冻结 worktree 单变量（共享树他窗在途振荡；HEAD+本刀 hunks：lib 166+game_session_e0212 8/8+live 8/8+pause_play 8/8+ingame_lifecycle 11/11 全绿）。消费注记=e0104/e0206/e0213 三档尾+EVIDENCE 三行；沿留=LiveObservation 真实采集（他机/可见对照）、世界推进内容（Unsupported 不变）。
 - **2026-11-14 对象接入窗刀1（E-0229 消费·w3u 族→会话只读模型）**：objdata 增语料钉值门表 CORPUS_AUX_GATE（w3u/w3b 关·w3d/w3a 开；w3t/w3h/w3q 零样本不猜）+parse_object_file_auto 双假设裁决四态机（单门命中/零修改条目同构/歧义档拒/双拒保留远面）；game_session 七槽 MapObjectData 只读模型（缺档静默=A12/损坏留结构化错误/在档裁决装载）+run() 接线+ObjectDataRead 转换+pending 三项；Human01 1/7·DotA 3/7·BootyBay 0/7 会话对拍+全前缀截断扫；objdata 14/14+会话新档 4/4。
 - **2026-11-14 对象接入窗刀2（E-0229 消费·w3t 语料解锁）**：War3x 全档探查=Monolith/AzureTowerDefense 两 TFT 样例图载 w3u+w3t+w3a（w3t 首样本）；六档双假设裁决全中——w3t 门关双样本+**w3a v1 带辅对=门≠版本再实证**+w3u 三样本跨 ROC/TFT 全关；w3h/w3q 全档 196 图零命中=零样本终点；CORPUS_AUX_GATE 4→5+Monolith 会话测三族并存；14/14+5/5。
+- **2026-11-14 世界运行链取证班（E-0231 已闭合挂号）**：装载核→世界初始化→时钟启动→首次世界更新全链调用图（已证/未证/动态待验三态）——启动体 FUN_6f2848d0→世界启动编排 FUN_6f1c5bb0 十三段逐 callee（游戏对象=Data.h:0x74 per-slot TLS 表/JASS VM 会话建立 FUN_6f7e3200 双回调/终段编排 FUN_6f1cd100）→就绪门 FUN_6f2847f0→开战提交 FUN_6f1c2330/十参 FUN_6f1cd600→状态机；**世界时钟泵 FUN_6f30ff00 驱动链定谳**（boot 主运行段尾 FUN_6f30e540 装回调 thunk 0x6f30c8c0：TLS13→env→时间戳→泵；E-0219 未决②闭）+时钟语义（env+0x2250 预算 ms/速度七档 {0.25..4.0}/25ms turn/CNetEventGameTick 5ms 子步键 0x40090092/暂停门 +0x22bc/开跑门 +0x278≥4）+空闲回调安装体 FUN_6f155850（E-0117 未决③收口半）；8 job 71 调用零 isError；消费刀四条就绪（env 时钟模型/状态机/JASS 接线/主循环挂点），详见 e0231.md。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

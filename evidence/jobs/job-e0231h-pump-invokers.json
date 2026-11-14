@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0231 世界运行链 h——时钟泵调用收官：FUN_6f30d640（164B）与 FUN_6f30e540（197B）（thunk 0x6f30c8c0 两引用站宿主）体+callers",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30d640"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30e540"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30d640"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30e540"}}
+ ]
+}

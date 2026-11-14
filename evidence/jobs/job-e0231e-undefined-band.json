@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0231 世界运行链 e——未定义代码区补录：0x6f30c8de（FUN_6f30ff00 唯一引用站）前后字节 160B 手工解码用 + 该区段头尾探界（resolve 0x6f30c800/0x6f30c8c0）",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f30c860", "length": 192}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30c800"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30c960"}},
+  {"tool": "xrefs", "args": {"address": "0x6f30c860"}}
+ ]
+}

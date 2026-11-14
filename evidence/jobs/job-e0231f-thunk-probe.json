@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0231 世界运行链 f——时钟泵 thunk 环补录：0x6f30c8c0（36B thunk：TLS13→env→FUN_6f14cd40 时间戳→FUN_6f30ff00）引用面+FUN_6f14cd40（帧驱动时间戳源）体+FUN_6f049372（thunk 首调）体",
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f30c8c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f14cd40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f049372"}},
+  {"tool": "search_bytes", "args": {"pattern": "c0c830066f", "start": "0x6f000000", "end": "0x6fa00000"}}
+ ]
+}
