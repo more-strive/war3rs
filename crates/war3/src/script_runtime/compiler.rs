@@ -58,11 +58,14 @@
 //!   左假/真时短路：右不求值，字面量直落结果 reg（ctor 6f7f3410/47f0：型=8）。
 //!   优先级 or<and<一元（not/负）——`not a and b`=(not a) and b。
 //!
+//! **二元表达式（增补N K② 收口——[`FN_BINARY`]）**：比较/加减乘除模全
+//! 支持（优先级 or<and<not<比较<加减<乘除模<一元负）；发射序=FUN_6f7e9300
+//! （0x13 压左→右→0x14 弹新 reg→`{op,a=新,b=新,c=右}`），op=每类 vt+0x14
+//! getter 常量（0x1a..0x1f 比较/0x20..0x24 算术——0x6f7eb0e0..1c0 恒返表）。
+//!
 //! **明确不支持（结构化 [`CompileUnsupported`]，锚=证据位；界外函数整体不发射
 //! ——回滚到函数头之前，与「不静默忽略」同源）**：数组族（0x06/0x10/0x12
-//! ——0x08 已证=形参声明非数组，见 [`FN_PARAM`] 勘正）、算术/比较二元表达式
-//! （NodeAdd 族 vt+8 桩未定位——eb240/eb280 callers 空=间接调用 xref 盲区在
-//! 档；逻辑 and/or 已闭——见上）、`function` 引用表达式、
+//! ——0x08 已证=形参声明非数组，见 [`FN_PARAM`] 勘正）、
 //! `debug` 前缀、globals 非子集初值。**编译器语义边界**：引擎编译失败=全单元
 //! 产物 0；产品面=子集内函数照常发射+界外构造逐条 [`CompileUnsupported``]——
 //! 非引擎失败语义的复刻。
@@ -121,6 +124,15 @@ pub const FN_PARAM: u32 = 0x6f7e_9cc0;
 /// b=节点+0x10 字节（记录位——装载/解释侧不消费，产品=0）, imm=symref}`；
 /// 解释器 0x0f 臂装 {型:3, 值=FuncAddr 进入字}——触发器动作/条件实参面）。
 pub const FN_CODEREF: u32 = 0x6f7e_9130;
+/// 二元运算共享发射体（FUN_6f7e9300=14 个二元类 NodeCompare×6/NodeAdd·
+/// Sub·Mul·Div·Mod 的 vt+8——vtable 区 0x6fa63d20..0x6fa63fa0 直读定谳，
+/// **K② 收口**：发射序=左 codegen→`0x13,a=左reg`〔压〕→释左→右 codegen→
+/// alloc 新 reg→`0x14,a=新reg`〔弹=左值〕→`{op=vt+0x14(), a=新, b=新,
+/// c=右reg}`→释右；op 常量=每类 getter（0x6f7eb0e0..0x6f7eb1c0 恒返
+/// `mov al, imm8`：0x1a==/0x1b!=/0x1c<=/0x1d>=/0x1e</0x1f>/0x20+/0x21−/
+/// 0x22*/0x23//0x24%；一元 getter 0x25/0x26、and/or 直臂 0x18/0x19 在表
+/// 但其发射体用跳转形）。
+pub const FN_BINARY: u32 = 0x6f7e_9300;
 
 // ===== opcode（jass::stream 契约同值；本模块自持以便 #[path] 双编译） =====
 const OP_END: u8 = 0x01;
@@ -129,6 +141,18 @@ const OP_DECL_LOCAL: u8 = 0x05;
 const OP_DECL_GLOBAL: u8 = 0x07;
 const OP_DECL_PARAM: u8 = 0x08;
 const OP_CODE_REF: u8 = 0x0f;
+const OP_POP_ARG: u8 = 0x14;
+const OP_EQ: u8 = 0x1a;
+const OP_NE: u8 = 0x1b;
+const OP_LE: u8 = 0x1c;
+const OP_GE: u8 = 0x1d;
+const OP_LT: u8 = 0x1e;
+const OP_GT: u8 = 0x1f;
+const OP_ADD: u8 = 0x20;
+const OP_SUB: u8 = 0x21;
+const OP_MUL: u8 = 0x22;
+const OP_DIV: u8 = 0x23;
+const OP_MOD: u8 = 0x24;
 const OP_POP_ARGS: u8 = 0x0b;
 const OP_LITERAL: u8 = 0x0c;
 const OP_COPY: u8 = 0x0d;
@@ -380,6 +404,94 @@ fn lex(src: &str, file: &str, out: &mut Vec<(Tok, usize)>) -> Result<(), Compile
                     out.push((Tok::Int(v as i32), line));
                 }
             }
+            b'\'' => {
+                // 字符字面量（FUN_6f7fb5c0 体级转录）：`'X'`=符号扩展单字符；
+                // `'ABCD'`=四字符打包〔首字符最高位字节；(int)(char) 符号
+                // 扩展+i32 回绕累加〕；`'\…'` 转义〔串集+`\u`/`\U` 四位
+                // 十六进制（A−F/a−f/0−9 三带解码）〕→ token 0x108（整型）。
+                i += 1;
+                if i >= b.len() {
+                    return Err(CompileError::Lex {
+                        line,
+                        what: format!("{file}: 字符字面量未终结"),
+                    });
+                }
+                if b[i] == b'\\' {
+                    i += 1;
+                    let Some(&e) = b.get(i) else {
+                        return Err(CompileError::Lex {
+                            line,
+                            what: format!("{file}: 字符转义截断"),
+                        });
+                    };
+                    if e == b'u' || e == b'U' {
+                        // \u 四位十六进制（+3..+6 位；三带解码×16 累加）。
+                        let mut v: i32 = 0;
+                        for k in 1..=4 {
+                            let Some(&h) = b.get(i + k) else {
+                                return Err(CompileError::Lex {
+                                    line,
+                                    what: format!("{file}: \\u 转义位数不足"),
+                                });
+                            };
+                            let d = match h {
+                                b'A'..=b'F' => (h as i32) - 0x57,
+                                b'a'..=b'f' => (h as i32) - 0x37,
+                                b'0'..=b'9' => (h as i32) - 0x30,
+                                _ => {
+                                    return Err(CompileError::Lex {
+                                        line,
+                                        what: format!("{file}: \\u 非十六进制位"),
+                                    })
+                                }
+                            };
+                            v = v.wrapping_mul(0x10).wrapping_add(d);
+                        }
+                        i += 5;
+                        out.push((Tok::Int(v), line));
+                        continue;
+                    }
+                    let v = match e {
+                        b'"' => 0x22,
+                        b'\'' => 0x27,
+                        b'\\' => 0x5c,
+                        b'b' => 8,
+                        b'f' => 0xc,
+                        b'n' => 10,
+                        b'r' => 0xd,
+                        b't' => 9,
+                        _ => 0,
+                    };
+                    // 收尾：消费闭合 `'`（转义单字符形）。
+                    if b.get(i) == Some(&b'\'') {
+                        i += 1;
+                    }
+                    out.push((Tok::Int(v), line));
+                    continue;
+                }
+                let c1 = (b[i] as i8) as i32;
+                if b.get(i + 1) == Some(&b'\'') {
+                    i += 2;
+                    out.push((Tok::Int(c1), line));
+                    continue;
+                }
+                let mut v = c1;
+                for k in 2..=4 {
+                    let Some(&c) = b.get(i + k - 1) else {
+                        return Err(CompileError::Lex {
+                            line,
+                            what: format!("{file}: 四字符字面量未终结"),
+                        });
+                    };
+                    v = v.wrapping_mul(0x100).wrapping_add((c as i8) as i32);
+                }
+                i += 4;
+                // 收尾：消费闭合 `'`。
+                if b.get(i) == Some(&b'\'') {
+                    i += 1;
+                }
+                out.push((Tok::Int(v), line));
+            }
             b'"' => {
                 i += 1;
                 let mut val = String::new();
@@ -453,6 +565,14 @@ fn lex(src: &str, file: &str, out: &mut Vec<(Tok, usize)>) -> Result<(), Compile
 enum Place {
     Reg(u8),
     Slot0,
+}
+
+/// 二元发射的右操作数层级（[`Parser::emit_binary`] 内部派发）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BinLevel {
+    Add,
+    Mul,
+    Primary,
 }
 
 struct Parser<'a> {
@@ -702,7 +822,7 @@ impl<'a> Parser<'a> {
 
     /// and 级（`a and b and c` 左结合——LR 左assoc 树形同构）。
     fn parse_and(&mut self) -> Result<Result<Place, ()>, CompileError> {
-        let mut acc = self.parse_unary()?;
+        let mut acc = self.parse_not()?;
         while matches!(self.peek(), Some(Tok::Kw("and", _))) {
             self.pos += 1;
             acc = self.emit_shortcircuit(acc, true)?;
@@ -736,7 +856,7 @@ impl<'a> Parser<'a> {
                 self.free(a);
             }
         }
-        let right = self.parse_unary()?;
+        let right = self.parse_not()?;
         Ok(match (acc, right) {
             (Ok(_), Ok(rp)) => {
                 // 本节点 reg=右 reg（引擎 `this->+0x1c = child24->+0x1c`）。
@@ -758,8 +878,125 @@ impl<'a> Parser<'a> {
         })
     }
 
-    /// 一元/主表达式级（字面量/标识符/调用/一元负·非/`function` 引用）。
-    fn parse_unary(&mut self) -> Result<Result<Place, ()>, CompileError> {
+    /// not 级（优先级 or<and<**not**<比较<加减<乘除模<一元负——`not a == b`
+    /// =not(a==b)；JASS 语法形）。发射=0x26 原位（a080 样板+getter 0x26）。
+    fn parse_not(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        if matches!(self.peek(), Some(Tok::Kw("not", _))) {
+            self.pos += 1;
+            let place = self.parse_not()?;
+            match place {
+                Ok(Place::Reg(r)) => {
+                    self.emit(OP_NOT, r, 0, 0, 0);
+                    Ok(Ok(Place::Reg(r)))
+                }
+                Ok(Place::Slot0) => {
+                    self.emit(OP_NOT, 0, 0, 0, 0);
+                    Ok(Ok(Place::Slot0))
+                }
+                Err(()) => Ok(Err(())),
+            }
+        } else {
+            self.parse_cmp()
+        }
+    }
+
+    /// 比较级（==/!=/<=/>=/</>——全左结合；op 码=getter 常量表）。
+    fn parse_cmp(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        let mut acc = self.parse_add()?;
+        loop {
+            let op = match self.peek() {
+                Some(Tok::Op2("==")) => OP_EQ,
+                Some(Tok::Op2("!=")) => OP_NE,
+                Some(Tok::Op2("<=")) => OP_LE,
+                Some(Tok::Op2(">=")) => OP_GE,
+                Some(Tok::Op1('<')) => OP_LT,
+                Some(Tok::Op1('>')) => OP_GT,
+                _ => break,
+            };
+            self.pos += 1;
+            acc = self.emit_binary(acc, op, BinLevel::Add)?;
+        }
+        Ok(acc)
+    }
+
+    /// 加减级。
+    fn parse_add(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        let mut acc = self.parse_mul()?;
+        loop {
+            let op = match self.peek() {
+                Some(Tok::Op1('+')) => OP_ADD,
+                Some(Tok::Op1('-')) => OP_SUB,
+                _ => break,
+            };
+            self.pos += 1;
+            acc = self.emit_binary(acc, op, BinLevel::Mul)?;
+        }
+        Ok(acc)
+    }
+
+    /// 乘除模级。
+    fn parse_mul(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        let mut acc = self.parse_primary()?;
+        loop {
+            let op = match self.peek() {
+                Some(Tok::Op1('*')) => OP_MUL,
+                Some(Tok::Op1('/')) => OP_DIV,
+                Some(Tok::Op1('%')) => OP_MOD,
+                _ => break,
+            };
+            self.pos += 1;
+            acc = self.emit_binary(acc, op, BinLevel::Primary)?;
+        }
+        Ok(acc)
+    }
+
+    /// 二元发射（FUN_6f7e9300 转录）。调用点=已消费运算符、左已求值。
+    /// 发射序：`0x13,a=左reg`〔压〕→释左→〔右求值〕alloc 新 reg→
+    /// `0x14,a=新reg`〔弹=左值〕→`{op, a=新, b=新, c=右reg}`→释右；
+    /// 结果 reg=新 reg（父消费方释放）。任一侧界外→Err（0x13/0x14/发射
+    /// 全跳过——函数 doom 回滚收口）。
+    fn emit_binary(
+        &mut self,
+        left: Result<Place, ()>,
+        op: u8,
+        level: BinLevel,
+    ) -> Result<Result<Place, ()>, CompileError> {
+        let left_a = match left {
+            Ok(Place::Reg(r)) => Some(r),
+            Ok(Place::Slot0) => Some(0),
+            Err(()) => None,
+        };
+        if let Some(a) = left_a {
+            self.emit(OP_PUSH_ARG, a, 0, 0, 0);
+            if a != 0 {
+                self.free(a);
+            }
+        }
+        let right = match level {
+            BinLevel::Add => self.parse_add()?,
+            BinLevel::Mul => self.parse_mul()?,
+            BinLevel::Primary => self.parse_primary()?,
+        };
+        Ok(match (left, right) {
+            (Ok(_), Ok(rp)) => {
+                let new = self.alloc();
+                self.emit(OP_POP_ARG, new, 0, 0, 0);
+                let ra = match rp {
+                    Place::Reg(r) => r,
+                    Place::Slot0 => 0,
+                };
+                self.emit(op, new, new, ra, 0);
+                if ra != 0 {
+                    self.free(ra);
+                }
+                Ok(Place::Reg(new))
+            }
+            _ => Err(()),
+        })
+    }
+
+    /// 一元/主表达式级（字面量/标识符/调用/一元负/`function` 引用）。
+    fn parse_primary(&mut self) -> Result<Result<Place, ()>, CompileError> {
         let line = self.line();
         match self.peek().cloned() {
             Some(Tok::Int(v)) => {
@@ -796,7 +1033,7 @@ impl<'a> Parser<'a> {
             }
             Some(Tok::Op1('-')) => {
                 self.pos += 1;
-                let place = self.parse_unary()?;
+                let place = self.parse_primary()?;
                 match place {
                     Ok(Place::Reg(r)) => {
                         self.emit(OP_NEG, r, 0, 0, 0);
@@ -804,21 +1041,6 @@ impl<'a> Parser<'a> {
                     }
                     Ok(Place::Slot0) => {
                         self.emit(OP_NEG, 0, 0, 0, 0);
-                        Ok(Ok(Place::Slot0))
-                    }
-                    Err(()) => Ok(Err(())),
-                }
-            }
-            Some(Tok::Kw("not", _)) => {
-                self.pos += 1;
-                let place = self.parse_unary()?;
-                match place {
-                    Ok(Place::Reg(r)) => {
-                        self.emit(OP_NOT, r, 0, 0, 0);
-                        Ok(Ok(Place::Reg(r)))
-                    }
-                    Ok(Place::Slot0) => {
-                        self.emit(OP_NOT, 0, 0, 0, 0);
                         Ok(Ok(Place::Slot0))
                     }
                     Err(()) => Ok(Err(())),

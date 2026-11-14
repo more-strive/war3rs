@@ -330,22 +330,24 @@ endfunction
 
 #[test]
 fn unsupported_constructs_structured() {
-    let src = "\
-native AddIndicator takes widget w, real x returns nothing
+    let src = "native AddIndicator takes widget w, real x returns nothing
 function a takes integer n returns nothing
     call SyncSelections(  )
 endfunction
 function b takes nothing returns nothing
-    if 1 < 2 then
-        call SyncSelections(  )
-    endif
+    local integer array arr
+    set arr[0] = 1
 endfunction
 function c takes nothing returns integer
-    return 1 + 2
+    local integer x = arr2[0]
+    return x
 endfunction
 function d takes nothing returns nothing
-    local integer array arr
+    debug call SyncSelections(  )
 endfunction
+globals
+    integer array arr2
+endglobals
 ";
     let opts = CompileOptions {
         is_native: &|_| false,
@@ -357,29 +359,303 @@ endfunction
         }],
         &opts,
     );
-    // 形参 native（声明面记录）+ if 条件二元 + 算术 + 数组：全部结构化
-    // （不 Err）。**函数形参已支持（增补L）**——函数 a（takes integer n）
-    // 正常编译入表。
+    // 数组族（声明/元素读写）+ debug 前缀：结构化（不 Err）。**函数形参
+    // （增补L）与二元/比较/`function` 引用（增补N/M）已支持**——a 编译。
     let out = out.expect("compile");
     let whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
     assert!(whats.contains(&"native 形参声明"), "{whats:?}");
-    assert!(whats.contains(&"if 条件表达式"), "{whats:?}");
-    assert!(whats.contains(&"return 表达式"), "{whats:?}");
     assert!(whats.contains(&"局部数组声明"), "{whats:?}");
+    assert!(whats.contains(&"数组元素赋值"), "{whats:?}");
+    assert!(whats.contains(&"数组元素读"), "{whats:?}");
+    assert!(whats.contains(&"全局数组声明"), "{whats:?}");
+    assert!(whats.contains(&"debug 语句前缀"), "{whats:?}");
     assert!(whats.contains(&"函数体含界外构造"), "{whats:?}");
-    // a 编译入表；界外函数 b/c/d 回滚不入。
+    // a 编译入表；b/c/d 回滚不入。
     let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(names, vec!["a"], "{names:?}");
-    // 锚位对合（if 条件二元记录锚=FUN_6f7e9920；数组声明锚=局部发射体
-    // 9ad0——FUN_6f7e9cc0 勘正后）。
-    assert!(out
-        .unsupported
-        .iter()
-        .any(|u| u.what == "if 条件表达式" && u.anchor == compiler::FN_IF));
+    // 锚位对合（数组声明锚=局部发射体 9ad0——FUN_6f7e9cc0 勘正后）。
     assert!(out
         .unsupported
         .iter()
         .any(|u| u.what == "局部数组声明" && u.anchor == compiler::FN_LOCAL));
+    assert!(out
+        .unsupported
+        .iter()
+        .any(|u| u.what == "全局数组声明" && u.anchor == compiler::FN_GLOBAL));
+}
+
+// ===== 5d) 二元表达式（E-0211 增补N：K② 收口——FUN_6f7e9300 发射序
+// +vt+0x14 getter 常量表 0x6f7eb0e0..1c0） =====
+
+#[test]
+fn binary_emission_exact_sequence() {
+    let src = "function f takes integer a, integer b returns integer
+    return a + b
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // FUN_6f7e9300 发射序：形参 0x08×2 后——0x0e a→r0（b=N−k+1 距离序）；
+    // 0x13,r0（压左）→0x0e b→r1→alloc r2→0x14,r2（弹=左）→0x20{r2,r2,r1}。
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x08, 4, 3, 0, sym(&out, "a")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x08, 4, 2, 0, sym(&out, "b")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0e, 0, 4, 0, sym(&out, "a")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x13, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0e, 1, 4, 0, sym(&out, "b")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x14, 2, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x20, 2, 2, 1, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0d, 0, 2, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    // 执行（经调用方传实参）：f(20, 22)=42。
+    let src = "function f takes integer a, integer b returns integer
+    return a + b
+endfunction
+function call_f takes nothing returns integer
+    return f( 20, 22 )
+endfunction
+";
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "call_f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(42));
+}
+
+#[test]
+fn arithmetic_precedence_and_mixed_ops() {
+    let src = "function p1 takes nothing returns integer
+    return 2 + 3 * 4
+endfunction
+function p2 takes nothing returns integer
+    return ( 2 + 3 ) * 4
+endfunction
+function p3 takes nothing returns integer
+    return 7 / 2
+endfunction
+function p4 takes nothing returns integer
+    return 7 % 2
+endfunction
+function p5 takes nothing returns integer
+    return 10 - 2 - 3
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    for (name, expect) in [("p1", 14), ("p2", 20), ("p3", 3), ("p4", 1), ("p5", 5)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.code, EXIT_COMPLETED, "{name}");
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+}
+
+#[test]
+fn comparisons_and_not_precedence() {
+    let src = "function c1 takes nothing returns integer
+    if 3 > 2 then
+        return 1
+    endif
+    return 0
+endfunction
+function c2 takes nothing returns integer
+    if not 1 == 2 then
+        return 2
+    endif
+    return 0
+endfunction
+function c3 takes nothing returns integer
+    if 1 <= 1 and 2 >= 3 or 4 != 5 then
+        return 3
+    endif
+    return 0
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    // c3: (1<=1 and 2>=3)=假短路 or (4!=5)=真 → 3。
+    for (name, expect) in [("c1", 1), ("c2", 2), ("c3", 3)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+}
+
+#[test]
+fn real_arithmetic_and_epsilon_equality() {
+    let src = "function r1 takes nothing returns real
+    return 1.5 + 2.5
+endfunction
+function r2 takes nothing returns real
+    return 2.5 - 0.25
+endfunction
+function r3 takes nothing returns real
+    return 1.5 * 2.0
+endfunction
+function r4 takes nothing returns boolean
+    return 0.1 + 0.2 == 0.3
+endfunction
+function r5 takes nothing returns boolean
+    return 1.0 == 2.0
+endfunction
+function r6 takes nothing returns boolean
+    return 1.5 < 2.5
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    for (name, expect) in [
+        ("r1", 4.0f32),
+        ("r2", 2.25f32),
+        ("r3", 3.0f32),
+    ] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.code, EXIT_COMPLETED, "{name}");
+        assert_eq!(exit.return_value, Some(expect.to_bits() as i32), "{name}");
+    }
+    // r4：位不等但 |差|<0.001 → 真（FUN_6f03f960 容差语义——位相等会假）。
+    // r5：假；r6：浮直比真。
+    for (name, expect) in [("r4", 1), ("r5", 0), ("r6", 1)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+}
+
+#[test]
+fn string_equality_interned_and_real_div_table_recip() {
+    let src = "function s1 takes nothing returns boolean
+    return \"abc\" == \"abc\"
+endfunction
+function s2 takes nothing returns boolean
+    return \"abc\" != \"abd\"
+endfunction
+function d1 takes nothing returns real
+    return 1.0 / 3.0
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    for (name, expect) in [("s1", 1), ("s2", 1)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+    // real 除=FUN_6f052af0：b×引擎近似倒数（FUN_6f053ff0 表法——增补N 表
+    // 转录后按位保留）。1.0/3.0 → 0x3EAAAAAB（表+一步修正结果；本例与
+    // IEEE 除同位，一般情况下两法有舍入差——按位保留=引擎形）。
+    let outcome = run_named_in(&program, "d1", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(0x3EAA_AAABu32 as i32));
 }
 
 // ===== 5c) 帧栈与 0x16 JASS 调用（E-0211 增补L：FUN_6f7f1810/2fb0/3100/
@@ -466,65 +742,6 @@ endfunction
 }
 
 #[test]
-fn call_expression_jass_with_args() {
-    // 调用表达式实参（0x13 左序压栈）+ JASS 调用（set/call 两位面）。
-    let src = "\
-function add_note takes integer n returns nothing
-    call SyncSelections(  )
-endfunction
-function run takes nothing returns nothing
-    call add_note( 3 )
-endfunction
-";
-    let opts = CompileOptions {
-        is_native: &|n| n == "SyncSelections",
-    };
-    let out = compile_unit(
-        &[SourceFile {
-            name: "t.j",
-            text: src,
-        }],
-        &opts,
-    )
-    .unwrap();
-    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    // 调用方发射：0x0c r0←3 / 0x13 r0 / 0x16 add_note / 0x0b 1。
-    let w = &out.words;
-    let mut i = 0;
-    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
-    i += 2;
-    assert_eq!(decode(w, i), (0x08, 4, 2, 0, sym(&out, "n")));
-    i += 2;
-    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "SyncSelections")));
-    i += 2; // SyncSelections
-            // 找 run 函数体（第二组 0x03）。
-    while decode(w, i).0 != 0x03 {
-        i += 2;
-    }
-    i += 2;
-    assert_eq!(decode(w, i), (0x0c, 0, 4, 0, 3));
-    i += 2;
-    assert_eq!(decode(w, i), (0x13, 0, 0, 0, 0));
-    i += 2;
-    assert_eq!(decode(w, i), (0x16, 0, 0, 0, sym(&out, "add_note")));
-    i += 2;
-    assert_eq!(decode(w, i), (0x0b, 1, 0, 0, 0));
-    i += 2;
-    // 执行：被调方经帧链读实参 n=3（0x08），native 过桥。
-    let program = assemble(&out);
-    let mut bridge = Recorder::new(0.0);
-    let log = bridge.calls.clone();
-    let mut session = VmSession::with_bridge(&mut bridge);
-    let outcome = run_named_in(&program, "run", false, BOOT_OP_LIMIT, &mut session);
-    let ran = match outcome {
-        boot::RunOutcome::Ran { result, .. } => result,
-        other => panic!("{other:?}"),
-    };
-    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
-    assert!(log.borrow().iter().any(|(n, _)| n == "SyncSelections"));
-}
-
-#[test]
 fn recursive_call_frames_terminate() {
     // 递归帧链：布尔翻转到真即返——0x16 深帧+0x27 逐帧回落+槽 0 返回链。
     let src = "\
@@ -607,6 +824,65 @@ endfunction
 // ===== 5b) 控制流：if/elseif/else + loop/exitwhen + and/or 短路 =====
 // （E-0211 增补K④ 逐段转录消费：FUN_6f7e9920/9a50/9650/91d0/9bf0——发射序
 // 逐字断言+真实执行；槽号=单元级计数器自 0 起。）
+
+#[test]
+fn call_expression_jass_with_args() {
+    // 调用表达式实参（0x13 左序压栈）+ JASS 调用（call 语句位）。
+    let src = "\
+function add_note takes integer n returns nothing
+    call SyncSelections(  )
+endfunction
+function run takes nothing returns nothing
+    call add_note( 3 )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| n == "SyncSelections",
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // run 体发射：0x0c r0←3 / 0x13 r0 / 0x16 add_note / 0x0b 1。
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x08, 4, 2, 0, sym(&out, "n")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "SyncSelections")));
+    i += 2;
+    // 找 run 函数体（第二组 0x03）。
+    while decode(w, i).0 != 0x03 {
+        i += 2;
+    }
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 4, 0, 3));
+    i += 2;
+    assert_eq!(decode(w, i), (0x13, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x16, 0, 0, 0, sym(&out, "add_note")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0b, 1, 0, 0, 0));
+    i += 2;
+    // 执行：被调方经帧链读实参 n=3（0x08），native 过桥。
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(0.0);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    let outcome = run_named_in(&program, "run", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
+    assert!(log.borrow().iter().any(|(n, _)| n == "SyncSelections"));
+}
 
 #[test]
 fn if_elseif_else_emission_exact_sequence() {
@@ -1112,8 +1388,11 @@ fn corpus_compile_shape() {
     );
     assert!(names.contains(&"InitGlobals"), "{names:?}");
     assert!(names.contains(&"CreateAllUnits"), "{names:?}");
-    // main=算术/函数引用界外→回滚；config 含 JASS 调用（0x16 发射在案）。
-    assert!(!names.contains(&"main"), "{names:?}");
+    // **增补N 后 main/config 均编译**（算术+比较+fourCC+`function` 引用
+    // 全解锁——main 的算术/函数引用界外面就此闭合）。
+    assert!(names.contains(&"main"), "{names:?}");
+    assert!(names.contains(&"config"), "{names:?}");
+    assert!(out.functions.len() > 400, "{}", out.functions.len());
     let unsupported_whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
     assert!(
         unsupported_whats.contains(&"函数体含界外构造"),

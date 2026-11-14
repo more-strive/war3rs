@@ -1,0 +1,29 @@
+E-0211 增补N 二元表达式与 real/串算术面（K② 收口：二元发射体 vtable 直证+op getter 常量表+软浮点助手体+近似倒数表转录+fourCC 词法）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 Ghidra 12.1.4 driver 18420（J3/K/L/M 同一活桥）；2 job 10 调用 + 3 次 --calls 单发（6 调用）零 isError。
+
+§0 产物清单
+  jobs/job-e0211n-a-binops.json（10 real/串助手体）→ raw out-20261114115210-e0211n-a-binops-5yiu.json
+  --calls 单发（配 job 说明于本档）：①out-20261114114758-job-7p77.json（FUN_6f7e96b0 体+vtable 区 0x6fa63d20 640B 直读）②out-20261114115121-job-lxv2.json（getter 区 0x6f7eb0e0 240B+FUN_6f7f88c0/88d0 体）③out-20261114115732-job-xc9j.json（FUN_6f7fb5c0 字符字面量体）④out-20261114120649-job-curx.json（FUN_6f053ff0 汇编+倒数表 0x6f952fc0 4100B）
+  summaries/e0211n-binops.txt（本档）
+  既有 raw 复用：out-20261114073723-e0211k-c（FUN_6f7e9300 伪码=item3/6f7e9130=item0）+out-20261114051519-e0211j-e（解释器 0x1a..0x24 臂）。
+
+§1 二元发射体定谳（K② 收口——勘正「eb240/eb280 callers 空=盲区」困局：发射体=共享 FUN_6f7e9300，vtable 直读定位）
+  - **vtable 区 0x6fa63d20..0x6fa63fa0**（640B 直读，COL 前置标记分段）：Var(d20)/Code(d38)/…/And/Or/**14 个二元类（vt+8=0x6f7e9300）**/2 个一元类（vt+8=0x6f7ea080）/Bool/Null/String——槽布局 {+0 dtor,+4 check,+8 codegen,+0xc,+0x10}，部分类 +0x14=op getter 槽。
+  - **FUN_6f7e9300（二元共享发射体，汇编级）**：左(+0x20) codegen→`0x13,a=左reg`〔压〕→释左〔reg≠0 守卫〕→右(+0x24) codegen→alloc 新 reg〔ctx+0x24 游标〕→节点 reg=新 reg→`0x14,a=新reg`〔弹=左值〕→`{op=vt+0x14(), a=新, b=新, c=右reg}, imm=0`→释右。**压/弹=寄存器腾挪惯用法（新 reg 承左值）——三地址 a=b op c 语义闭合**。
+  - **op getter 常量表（0x6f7eb0e0..0x6f7eb1c0 直读，全为 `mov al, imm8; ret`）**：eb0e0→0x20(+)/eb100→0x23(÷)/eb110→0x1a(==)/eb120→0x1d(>=)/eb130→0x1f(>)/eb140→0x1c(<=)/eb150→0x1e(<)/eb160→0x24(%)/eb170→0x22(×)/eb180→0x1b(!=)/eb1b0→0x21(−)；一元 eb190→0x26(not)/eb1c0→0x25(负)；and/or vtable 槽 eb0f0→0x18/eb1a0→0x19（直臂码在表但其发射体 91d0/9bf0 用跳转形——getter 槽非其代码生成路径消费）。**FUN_6f7e96b0=NodeFile 发射体**（main 特判 0x03+&"main"——勘正其为「未识别 eb1d0 caller」疑团）。
+§2 real/串算术助手（解释器 0x1a..0x24 臂的消费体）
+  - **FUN_6f0529d0/28b0/7e0=软浮点加/减/乘**（尾数对齐/符号位翻转/定点积——IEEE-754 binary32 标准语义；产品=宿主 f32 同标准）。
+  - **FUN_6f052af0=real 除**：位同（b==c 含 ±0）→恰 0x3f800000(1.0f)；否则 **b × 近似倒数(c)**——**FUN_6f053ff0=表法倒数**（索引=(mant>>13)∈0..1023；EDI=表[i]−(表[i]−表[i+1])×frac 高 32 位−指数域+0x7e800000；符号位或+溢出掩码）——**非 IEEE 除**（近似+一步修正，一般输入与 IEEE 除有舍入差——按位保留）；表=0x6f952fc0 起 1025×u32（read_bytes 直读转录=RECIP_TABLE）。
+  - **FUN_6f03f960=real 相等**：|a−b| < DAT_6fb59398（实测 0x3a83126f=0.001f）——**容差比较非位相等**。
+  - **FUN_6f050c90=串相等**：串对象 +8 域等（intern 同对象=指针等）；产品=symref id 等价（编译器字面量 intern 同串同 id——语义同构）。FUN_6f7eda90=串表解引（id×0x10+表基）。
+  - **FUN_6f050660/0d30=串拼接**（RCString 引用计数族）——产品串堆模型未建，沿留。
+§3 字符字面量（FUN_6f7fb5c0 体级——scanner 类 0x2f）
+  `'X'`=(int)(char) 符号扩展单字符；`'ABCD'`=四字符打包（首字符最高位字节，(int)(char) 符号扩展+i32 回绕累加）；`'\…'` 转义集（" ' \ b f n r t→码位）+`'\u'/'\U'` 四位十六进制（A−F/a−f/0−9 三带解码 ×16 累加）→token 0x108（整型）。收尾闭合 `'` 由 scanner 步进消费（产品=词法收尾显式消费）。
+§4 消费落码（2026-11-14 JASS 运行时窗·刀4）
+  compiler.rs：表达式优先级链 or<and<**not**<比较<加减<乘除模<一元负（`not a == b`=not(a==b)；not 自 parse_unary 迁出）；emit_binary（9300 序转录）+比较/加减/乘除模三级循环；**字符字面量词法**（fourCC/单字符/转义/\u——闭合引号消费）；「算术/比较二元」界外面退役。stream_vm.rs：real +−×=宿主 IEEE 位型；**real 除=b×recip_approx(c) 位保留（RECIP_TABLE 1025 项+6f053ff0 逐指令）+位同→1.0f 快路径**；real 相等=容差 0.001f；串相等=id 等；除零判定仍先行。tests：jass_compiler 22→27（二元发射序逐字/优先级五例/比较与 not 优先级/real 算术+容差相等/串相等+real 除表钉值 0x3EAAAAAB）+jass_stream 两断言按新证据态更新（real 除/相等从 Unsupported→行为钉值；+位同→1.0f 快路径断言）。
+§5 语料里程碑（Booty Bay 三文件单元）
+  编译函数 **102→121→386→618**（K→刀1→刀2→本刀）；**main 与 config 均编译**（算术/比较/fourCC/`function` 引用界外面全闭合）；界外记录 1679→748（余=数组族主体）。
+§6 沿留
+  N① 串拼接（RCString 串堆模型——0x050660/0d30 体已在库，产品面待串堆设计）。N② 近似倒数与 IEEE 除的输入相关舍入差谱（表转录按位保留=引擎形；差异枚举=运行期对照面归他机）。N③ 3 个二元类 vtable 的 +0x14=FUN_6f7f88c0（非恒返 getter——类属/用途未定，疑基类）。N④ 一元第三 vtable（a080+FUN_6f7f88d0——同上）。N⑤ 0x17 装槽（FUN_6f053b90 体未取）。
+── 断言：2 job+3 单发 16 调用零 isError；raw sha256 见 §0 文件名后缀在 evidence/raw/；消费验证=jass_compiler 27/27+jass_trigger 5/5+jass_stream 14/14+域回归全绿+全量 no-fail-fast 1530 过/6 挂=在档白名单（E-0130 1+WARP 5；冻结树 7cf73266 单变量）──

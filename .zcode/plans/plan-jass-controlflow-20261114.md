@@ -56,3 +56,13 @@ docs/evidence/e0211.md 消费注记五+docs/EVIDENCE.md E-0211 行增补 token�
 - 落码：compiler 0x0f 发射（FN_CODEREF）+stream_vm 0x0f 臂+重入排空协议（take_reentrant_calls+压边界帧+独立计数）+trigger_host.rs TriggerHost 模型+script_runtime.rs 挂 mod+tests/jass_trigger_e0211 5 测。
 - 验证（冻结树 7cf73266 单变量）：jass_trigger 5/5+jass_compiler 22/22+域回归全绿+check 零错（本刀文件零警告）+fmt clean；全量 no-fail-fast **1526 过/6 挂=在档白名单**零新增。
 - 交付边界：`set t=CreateTrigger() / call TriggerAddAction(t, function F) / call TriggerExecute(t)` 全链真实执行（F 经重入排空跑完，全局副作用可观测；动作序=添加序）。事件派发（RegisterTimerEvent 等）显式沿留。
+
+## 刀4（同窗续刀）：二元表达式与 real/串算术（K② 收口——循环令扫描）
+
+取证（2 job+3 单发 16 调用）：vtable 区 0x6fa63d20 640B 直读（14 二元类 vt+8=FUN_6f7e9300）+getter 区 0x6f7eb0e0 240B（恒返 op 表）+FUN_6f7fb5c0（fourCC 词法）+FUN_6f053ff0 汇编+倒数表 0x6f952fc0 1025 项+real/串助手 10 体。摘要=evidence/summaries/e0211n-binops.txt。
+
+- **K② 勘正**：eb240/eb280 callers 空非困局——二元发射体=共享 FUN_6f7e9300（vtable 直证）；**FUN_6f7e96b0=NodeFile**。
+- real 除=FUN_6f052af0 b×近似倒数（表法逐指令转录——非 IEEE 除按位保留）；real 相等=容差 0.001f；串相等=intern id 同构；串拼接=串堆沿留。
+- 落码：编译器优先级链+emit_binary+fourCC 词法；VM real 四则+RECIP_TABLE。tests 22→27+jass_stream 两断言新证据态。
+- 验证（冻结树 7cf73266 单变量）：jass_compiler 27/27+trigger 5/5+stream 14/14+域回归全绿+check 零错+fmt clean；全量 no-fail-fast **1530 过/6 挂=在档白名单**零新增。
+- **语料里程碑：Booty Bay 编译函数 102→121→386→618；main 与 config 均编译**；界外 1679→748（余=数组族主体——下一刀候选：数组族 0x06/0x10/0x12）。
