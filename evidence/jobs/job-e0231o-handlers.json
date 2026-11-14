@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0231 o——三事件键注册站汇编（FUN_6f3551a0 三连 ed20 的 EDX 处理器值=GameTick/IdleTick/AsyncIdleTick 消费方）+写方/供给方 callers：速度 setter 6f30f910/getter 6f30e420/复位 6f311f50/CNetData ctor 6f3011e0/键注册站 6f3551a0/装链包装三体 6f306fd0·6f30b8c0·6f30ba60/流投递 6f2f2f30/记录选站 6f312dc0+回合冲刷带成员 6f8409a0·6f851e20 体",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f3551a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30f910"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30e420"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f311f50"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f3011e0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f3551a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f306fd0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30b8c0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30ba60"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2f2f30"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f312dc0", "0x6f8409a0", "0x6f851e20", "0x6f3039f0"]}}
+ ]
+}

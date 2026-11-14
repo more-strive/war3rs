@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0231 t——GameTick 四步扇出体（FUN_6f0325c0/6f032600/6f0325e0/6f032620=世界推进实际步骤）+AsyncIdle 尾 FUN_6f02eef0+门全局 DAT_6fbb82bc 引用面",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0325c0", "0x6f032600", "0x6f0325e0", "0x6f032620", "0x6f02eef0"]}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb82bc"}}
+ ]
+}

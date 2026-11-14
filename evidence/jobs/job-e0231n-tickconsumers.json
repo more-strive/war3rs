@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0231 n——消费面批解：①三事件键消费站 FUN_6f3551a0（GameTick/IdleTick/AsyncIdleTick 唯一消费函数）；②分子分母域四函数 6f3011e0/6f30e420/6f30f910/6f311f50+分母独行 6f1521a0（写方定性）；③记录链第二供给方 0x6f2f2f30+装链新 callers 三体 6f306fd0/6f30b8c0/6f30ba60；④远域命中七体归性（6f4a0400/6f4a0440/6f7c2910/6f7c39b0/6f7c8200/6f7cf7e0/6f7d0230）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f3551a0", "0x6f3011e0", "0x6f30e420", "0x6f30f910", "0x6f311f50", "0x6f1521a0", "0x6f2f2f30", "0x6f306fd0", "0x6f30b8c0", "0x6f30ba60", "0x6f4a0400", "0x6f4a0440", "0x6f7c2910", "0x6f7c39b0", "0x6f7c8200", "0x6f7cf7e0", "0x6f7d0230"]}}
+ ]
+}

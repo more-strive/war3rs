@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0231 u——GameTick 四步真身定性（FUN_6f036e70/6f036f10/6f036fb0/6f037050——定时器管理器域步进体；本班到此收口，本体内部面归新号）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f036e70", "0x6f036f10", "0x6f036fb0", "0x6f037050"]}}
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0231 s——世界推进本体：FUN_6f02efc0 体+info+callers（GameTick handler 6f34d430 桩的直调目标=GameTick 唯一消费体）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f02efc0"]}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f02efc0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f02efc0"}}
+ ]
+}

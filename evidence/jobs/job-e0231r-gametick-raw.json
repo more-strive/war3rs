@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0231 r——GameTick handler 0x6f34d430 未定义区底材（Ghidra 无函数；read_bytes 手工解码）+三 handler 指针 xrefs（注册站外其他引用站）+0x6f34d440/0x6f34d3d0 复核",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f34d430", "length": 128}},
+  {"tool": "read_bytes", "args": {"address": "0x6f34d3d0", "length": 64}},
+  {"tool": "read_bytes", "args": {"address": "0x6f34d440", "length": 64}},
+  {"tool": "xrefs", "args": {"address": "0x6f34d430"}},
+  {"tool": "xrefs", "args": {"address": "0x6f34d440"}},
+  {"tool": "xrefs", "args": {"address": "0x6f34d3d0"}}
+ ]
+}

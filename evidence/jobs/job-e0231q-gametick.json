@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0231 q——GameTick handler 0x6f34d430 伪码空走汇编定谳（世界推进消费方本体）+速度增减观察者 0x6f353560/0x6f3535c0 汇编（num/den 读写算术）+IdleTick/AsyncIdle callee 0x6f361830/0x6f3617d0+0x6f355620 体",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f34d430"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f353560"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f3535c0"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f361830", "0x6f3617d0", "0x6f355620"]}}
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0231 m——键值/分子分母扫描命中站含过程解析：0x6f3551aa/1c1/1d4（CGameUI 域三事件键消费站）+0x6f301482（分子分母成对）+0x6f30e43d+0x6f30f948+0x6f3120ac+0x6f1522e6（分母独行）+0x6f4a0414/0456/0x6f7c294c/7c39dc/7c83e5/7cf89e/7d0465（远域命中疑似误配需归性）",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3551aa"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3551c1"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3551d4"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f301482"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30e43d"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f30f948"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3120ac"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1522e6"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f4a0414"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f4a0456"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7c294c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7c39dc"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7c83e5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7cf89e"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d0465"}}
+ ]
+}

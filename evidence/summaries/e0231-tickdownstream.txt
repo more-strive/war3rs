@@ -1,0 +1,106 @@
+# E-0231 增补摘要——世界推进主链消费面（三事件键消费链+信用闭环+分母写方）2026-11-14 取证班
+# subject: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每 raw subject.digest 逐份复核同值）
+# 10 job 54 调用（isError 1 处=合法负观察：0x6f34d430 无 Ghidra 过程，read_bytes 手工解码补偿）。
+# 详情=docs/evidence/e0231.md 增补节（事实G/H/I）；本摘要自足列锚点。raw 原名在 evidence/raw/，job 在 evidence/jobs/。
+
+## job/raw 清单（SHA-256）
+job-e0231l-tickdownstream.json      f030482ac2103ce6a420918dd4cccc88a72716b8d97c5f9ca66db81a826af84b
+  out-20261114135703-e0231l-tickdownstream-m7dr.json 9c2bb1dfb33b1f338af94f696fd81ef5a3f699b3ee1bfdb2b41d4b1d0b3ce173 (10 调用)
+job-e0231m-resolve.json             50665fc6ea340fe8a40abae1d7fa566ca8fb5fed2ac7a28e4f86abfc3499abf8
+  out-20261114140540-e0231m-resolve-31qm.json        9169530e0be668f88f8af1767de6e4427e214d33326c777c0edddf91ce9df971 (15)
+job-e0231n-tickconsumers.json       7b1d7d37c0589d429dc2be380ca2b8f66f1e66da915c8c0c62f3997a40cb5c34
+  out-20261114140608-e0231n-tickconsumers-9jdy.json  0fee488373b2f88555973a6471b443ad592ed1ffb8aa5c90a59489686efcd4ab (1)
+job-e0231o-handlers.json            c0aa233bba9e53bfc60e33e99e6d2b31c2f3808f82a2d02d4bbf4609fc5c2bbc
+  out-20261114140922-e0231o-handlers-d6rk.json       410759307bf54cde8992039aa0b461a4d29ea788847cd2b248c7f7942c875cd7 (11)
+job-e0231p-handlers-body.json       c0aa233bba9e53bfc60e33e99e6d2b31c2f3808f82a2d02d4bbf4609fc5c2bbc
+  out-20261114141032-e0231p-handlers-body-tib1.json  c9357b349216d40e9d26ace007524b0ca2102337347bffde4c14ceb9f5c2fd68 (1)
+job-e0231q-gametick.json            86b3f278af7b9bc889770ce4ac05c86800e3125af4a0ad23f266480f05a7d4e4
+  out-20261114141132-e0231q-gametick-xmpd.json       30d7a2d9d978002a4afa8b13504dd6d2ede2d73362d2c7e73cb01745cfd2a238 (4, isError@0=0x6f34d430 无过程)
+job-e0231r-gametick-raw.json        8b6f5a7b3047a2150beedadee2967a20ac750f605e97a9601399794fd8f4eca3
+  out-20261114141332-e0231r-gametick-raw-ejgc.json   4918c2a0effc67c1ba00eefdba99f5f21ed7f2b2a58b616d8db1a3658f9b5812 (6)
+job-e0231s-worldbody.json           bcb020647693603c9368b75ccaa2020ac8da3b39da934360d552ce0086df24b7
+  out-20261114141438-e0231s-worldbody-e32t.json      c962ebc340a9b2f9540fe2ff3d6271c6ac01074c8525b1ef52e7a92b68f3c392 (3)
+job-e0231t-ticksteps.json           a5d70bd71f32e3f08ebe3471bae75784decdbcce02f274e8094a694aed70ba5e
+  out-20261114141512-e0231t-ticksteps-p9kj.json      6a88294cdc740d43d3c89b63c3b1fce0fe66083501fe9a610de2e620e3235ede (2)
+job-e0231u-timersteps.json          5b8ba4e6f217fcd81f540683922830b1f16aa982ab8e234812bd479e7032f10a
+  out-20261114141541-e0231u-timersteps-2hwx.json     be08e448053a3bec0218f438fe590f42e35d233e45346d0bbe0a223a02edff57 (1)
+# 注：job-o raw 内 call0（procedure_assembly 0x6f3551a0）成功；job-q raw call0 被拒（0x6f34d430 无 Ghidra 过程）——两 raw 名对应其各自 job。
+
+## 每帧执行序（FUN_6f30ff00 泵，asm 0x6f30ff2a..0x6f3102f0 全量复核）
+1. 泵首走查 FUN_6f30ade0(0)（0x6f30ff2a——先于走时门；mode 0=战网带逐条 FUN_6f307b50 分发，本机带首条只校验/特处理即停）
+2. 出站冲刷门 [env+0x614]==2 ∧ 本机槽记录 state>=4 → FUN_6f312a40（0x6f30ff31）
+3. 走时门 [env+0x278]>=4（0x6f30ff55）
+4. FUN_6f312490 提供者泵（0x6f30ff77，先于首帧处理）
+5. 首帧门 [0x2248]/delta=[ts]-[0x224c]；自适应档支（五计数和/0x2ec/0x2f4 门→档=clamp(((0x225c+0x284-0x2250-3*0x2258/2-delta)/0x2258)+3,0..6)）；0x2258==0 支=1.0f 带符号直传
+6. 未暂停门 [0x22bc]==0 → [0x2250] += [0x22b4]*delta/[0x22b8]（IMUL signed × EDI → DIV unsigned，无零保护）；cap 4000
+7. turn 环（预算>=25）：补给环 FUN_6f310f20 至 [0x284]>=25 → 扣 25/25 → 状态 4/5 构造 CNetEventGameTick（vt 0x6f986aa0/键 0x40090092/载荷 DAT_6fbe56e0）×速率 DAT_6fb69460[tier]×因子 5ms 子步经 FUN_6f30ada0（this=env+8）；[0x1c70]+=5；[0x22c0] 环 250 → 状态 6∧槽==1 回充
+8. turn 尾：状态 5→FUN_6f312740(6)（this=env+8）；[0x1c6c]=1/3=派发种类位
+9. IdleTick(0x40090093,vt 0x6f986aac)/AsyncIdleTick(0x40090094,vt 0x6f986ab8) 派发（载荷=|ms|×0.001f）
+10. 看门狗：武装条件=[0x22b4]>1（勘正①，非「速率≠1」）；距差>200ms→[0x2250]=0
+
+## 事件消费链（未决① 消费面全通）
+注册站 FUN_6f3551a0（asm）：
+  ECX!=0 注册支=FUN_6f30ed20×3：{0x6f34d430,0x40090092}{0x6f34d440,0x40090093}{0x6f34d3d0,0x40090094}
+  ECX==0 注销支=FUN_6f30f9a0×3 同三目标
+  callers={FUN_6f1c1f20, FUN_6f1c2a10, FUN_6f284b10, FUN_6f284c60}
+  三键全 .text 立即数扫描：92=2 站/93=3 站/94=3 站（泵构造+注册站，无第二消费组）
+GameTick  → FUN_6f34d430（9B 桩：ADD ECX,0x14; CALL 0x6f02efc0; RET 1——read_bytes 手工解码）
+          → FUN_6f02efc0：门 [DAT_6fbb82bc+0x38]==0 → 四步 thiscall：
+            6f0325c0→FUN_6f036e70 / 6f032600→FUN_6f036fb0 / 6f0325e0→FUN_6f036f10 / 6f032620→FUN_6f037050
+          → 四步同形（四族时间线）：[timer+0x4c]&1 暂停位门→读→[timer+0x48]<=now 到期→[timer+0x40] 推进
+            →族对调用 {6f035100,6f034f90}/{6f035150,6f034fd0}/{6f0351a0,6f035010}/{6f0351f0,6f035050}
+          → DAT_6fbb82bc=定时器管理器单例（xrefs 233 站，域 0x6f02..0x6f89）；DAT_6fbb81d4/6fbb82d4=族列表头
+          ★ 本体内部=独立子系统面（移交编排窗定新号），本班到四步定性收口
+IdleTick    → FUN_6f34d440：CGameUI 门→FUN_6f361830=+0x238+=载荷→FUN_6f175cf0()==1→FUN_6f175d00
+AsyncIdle   → FUN_6f34d3d0：CGameUI 门→FUN_6f3617d0=+0x23c/+0x384+=载荷，>3.0→FUN_6f36ffb0([game+0x28])+清零
+            → [CGameUI+0x258]==0→FUN_6f02eef0=定时器到期批处理（三步族循环）
+派发终端    FUN_6f30ada0=[this+4]->vt+0x10 ∨ [this+0x10]->vt+0x10（this=env+8）
+记录派发面  ade0 循环=FUN_6f307980 摘链（6f312dc0 出链+槽计数−1）→FUN_6f3098d0 分发→FUN_6f307880 释放
+            （回收+标签 "___AUCNetEvent_CNetData___" 0x18）；slot>=0x40→FUN_6f307b50=CBattleNetEvent 51-case 分发器
+            （case 0x6b→键 0x400900e2 直派）；mode0=战网带逐条+本机带首条停；mode1=本机带逐条+时间记录停
+
+## 信用闭环（事实H）
+信用写入站 FUN_6f310c80（e2219f raw 全文）：
+  consumed=FUN_6f3086a0(泵返回值) → [slot*0x304+0x284]+=consumed、[0x225c]-=consumed
+  mode!=0 → [0x2258]=(0x2258*7+consumed)>>3（EMA 7/8+1/8=泵自适应档输入）
+  [slot+0x2e0] 预算支（max 对减、归零→FUN_6f30b460 SaveComplete）
+  slot==local_slot∧mode → 本机回合收尾带：
+    FUN_6f3023c0=Net::CTurnsSyncStore 构造（CDataStoreCache<1460> 换 vftable+FUN_6f8409a0 5B 头）
+    →FUN_6f304920=写 dword（FUN_6f04e1d0）→FUN_6f840bd0=冲刷发送（[this+0x2b4]→vt+0x44；载荷>0x60 断言 Ordinal_465(0x57)）
+    →FUN_6f3041c0=CDataStoreCache<1460> 析构
+  slot0∧mode∧(录像∨两域) → FUN_6f3130c0=回合哈希（DAT_6fbe40a4 域+rotl3 0x17ab 折叠→[0x1c64]）
+供给三路：
+  (a) 回放/文件流 FUN_6f2f2530 → FUN_6f2f2240 块投递（callers={6f2f2530, FUN_6f2f2f30}）
+  (b) FUN_6f2f2f30=NetGameLoadSource 投递体（callers=[]=间接承载）
+  (c) 活网消息带 0x6f2fda50..0x6f2fe4d0 15 体（stride≈0xc0）+FUN_6f310380(PlayerLeave)+FUN_6f310f50(提供者 0x1f 回灌)
+      → FUN_6f30ba60 → FUN_6f30b940 装链
+  另：FUN_6f30bac0 callers={FUN_6f3098d0, FUN_6f310b70, FUN_6f310f20}（E-0219 未决②收口）
+      b940 包装 FUN_6f306fd0/6f30b8c0（callers=[]=间接承载；tag NONE 门→释放否则装链）
+
+## 分子/分母写方全表（事实I，未决⑨收口）
+.text disp32 扫描（b4 22 00 00 ×6 / b8 22 00 00 ×13）→真实站恰四体：
+  ① FUN_6f3011e0=CNetData ctor：写 1/1 初值（0x6f301482/8c）；同体=记录表 FUN_6f771ab4(this+8,0x304,2,...)
+    +[0x22ac]=|DAT_6fb69464|/5.0+[0x22b0]=1.0f+tag[0x2288]=0x4e4f4e45+CNetEvent 回收池[0x2290]+"net sync events"
+    callers={FUN_6f2ff190, FUN_6f30fb20}
+  ② FUN_6f30f910=setter：num=clamp(ECX,1,8) den=clamp(EDX,1,2)；callers={FUN_6f353560, FUN_6f3535c0}
+  ③ FUN_6f311f50=会话复位编排：param_1==1 支写 1/1+[0x22bc]=0；param_1==0 支=全时钟域复位+记录链头清零
+    +LastReplay.w3g 收尾；callers={FUN_6f30d640, FUN_6f310380}
+  ④ FUN_6f30e420=读取体（出参 num/den；env 缺席回退 0/1）
+  泵内只读（IMUL signed → DIV unsigned）；远域 7 站+0x6f1521a0=字节误配剔除（伪码零 22b4/22b8 访问）
+速度增减观察者（asm）：FUN_6f353560=减速支（num>1→num-1 否则 den<2→den+1）；FUN_6f3535c0=加速支（den>1→den-1 否则 num<8→num+1）
+  →FUN_6f355620!=0→FUN_6f3bae40 通知。比值域=[1/2..8]；七档浮点表（0x22b0）=独立自适应面，两表并存不互写。
+
+## 新沿留（移交编排窗）
+1. 定时器/时间线管理器域=独立子系统面（新号候选）——四族语义/列表节点/注册方未开
+2. 0x6f2fda50 带 15 体归型（活网消息接收带）
+3. GameSpeed 字节命令（0xa0003）消费方
+4. FUN_6f175cf0/6f175d00 二体+[CGameUI+0x258] 门语义
+5. CGameUI+0x238/0x23c/0x384 闲置累加器消费方；[env+0x614]==2 门；6f306fd0/6f30b8c0 间接安装站
+
+## 三态表更新建议（消费窗执行）
+idle-observers: Pending→Closed（CGameUI 闲置累加器链全通）
+world-simulation-body: Pending→Pending 收窄（链全通至定时器域四步；本体内部=新面）
+jass-tick-execution: Pending→Pending 域已定位（定时器管理器域）
+save-flow-observer: Pending 维持
+信用面 command_chain_step 注记: Closed（信用=泵消费字节数，写入站 6f310c80，供给三路）
+Unsupported 四项维持红线。

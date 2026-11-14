@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0231 l——世界推进主链下游 callee 面：①派发终端 FUN_6f30ada0 体+本机回合收尾带四体（6f3023c0/6f304920/6f840bd0/6f3041c0）+记录派发三体（6f307980/6f307880/6f307b50）+6f310c80 条件臂 6f3130c0；②三事件键 0x40090092/93/94 全 .text 立即数扫描（观察者注册/路由站定位）；③速度分子分母 [env+0x22b4]/[0x22b8] disp32 扫描（写方定位，泵内只读在档）；④记录链供给方 callers：FUN_6f2f2240（块投递）/FUN_6f30b940（装链）/FUN_6f30bac0（装填体，E-0219 未决②）/FUN_6f30fb20（网络会话初始化 callee，流宿主绑定）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f30ada0", "0x6f3023c0", "0x6f304920", "0x6f840bd0", "0x6f3041c0", "0x6f307980", "0x6f307880", "0x6f307b50", "0x6f3130c0"]}},
+  {"tool": "search_bytes", "args": {"pattern": "92 00 09 40", "start": "0x6f001000", "end": "0x6f94de9a", "limit": 200}},
+  {"tool": "search_bytes", "args": {"pattern": "93 00 09 40", "start": "0x6f001000", "end": "0x6f94de9a", "limit": 200}},
+  {"tool": "search_bytes", "args": {"pattern": "94 00 09 40", "start": "0x6f001000", "end": "0x6f94de9a", "limit": 200}},
+  {"tool": "search_bytes", "args": {"pattern": "b4 22 00 00", "start": "0x6f001000", "end": "0x6f94de9a", "limit": 200}},
+  {"tool": "search_bytes", "args": {"pattern": "b8 22 00 00", "start": "0x6f001000", "end": "0x6f94de9a", "limit": 200}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2f2240"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30b940"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30bac0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30fb20"}}
+ ]
+}

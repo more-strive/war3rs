@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0231 p——三事件键 handler 批解（GameTick=0x6f34d430/IdleTick=0x6f34d440/AsyncIdleTick=0x6f34d3d0——世界推进消费方本体）+速度 setter callers 0x6f353560/0x6f3535c0+键注册站暂停域 callers 0x6f284b10/0x6f284c60+提供者泵旁体 0x6f310f50+getter 上游 0x6f30ee60",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f34d430", "0x6f34d440", "0x6f34d3d0", "0x6f353560", "0x6f3535c0", "0x6f284b10", "0x6f284c60", "0x6f310f50", "0x6f30ee60"]}}
+ ]
+}
