@@ -1,0 +1,16 @@
+{
+ "calls": [
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeFile::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeFuncs::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeGlobals::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeParam::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeDecl::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeReturn::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeArgList::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeIf::vftable"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "NodeNative::vftable"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7ec2d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e56e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e2fe0"}}
+ ]
+}

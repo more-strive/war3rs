@@ -1,0 +1,616 @@
+//! E-0211 增补K 消费测试：JASS 源→指令流最小编译器+VM 扩臂+boot 会话接线
+//! （证据=`evidence/summaries/e0211k-compilerchain.txt`；发射序锚随断言注记）。
+
+#![allow(dead_code)]
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler;
+
+use compiler::{compile_unit, CompileError, CompileOptions, SourceFile, INIT_FUNC_NAME, KEYWORDS};
+use war3::jass::stream::load_stream;
+use war3::jass::{slot_kind, EXIT_COMPLETED, EXIT_ERROR};
+use war3::mapload::MapArchive;
+use war3::mpq::{Archive, CryptTable};
+use war3::script_runtime::boot::{self, run_named_in, CompiledProgram, FileStore, BOOT_OP_LIMIT};
+use war3::script_runtime::stream_vm::{NativeBridge, Slot, VmSession};
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+// ===== 1) 词法面：关键字表/引擎 token 码锚（零桥 DFA dump 对合） =====
+
+#[test]
+fn keyword_table_engine_token_codes() {
+    assert_eq!(KEYWORDS.len(), 37);
+    let get = |w: &str| {
+        KEYWORDS
+            .iter()
+            .find(|(k, _)| *k == w)
+            .map(|(_, c)| *c)
+            .unwrap()
+    };
+    // FUN_6f7faff0 尾 switch 类码映射（probe_e0211k_tables.py 同锚）。
+    assert_eq!(get("function"), 0x11b);
+    assert_eq!(get("endfunction"), 0x115);
+    assert_eq!(get("call"), 0x110);
+    assert_eq!(get("return"), 0x122);
+    assert_eq!(get("set"), 0x124);
+    assert_eq!(get("local"), 0x11e);
+    assert_eq!(get("native"), 0x120);
+    assert_eq!(get("takes"), 0x125);
+    assert_eq!(get("returns"), 0x123);
+    assert_eq!(get("nothing"), 0x121);
+    assert_eq!(get("integer"), 0x102);
+    assert_eq!(get("real"), 0x104);
+    assert_eq!(get("string"), 0x103);
+    assert_eq!(get("boolean"), 0x101);
+    assert_eq!(get("handle"), 0x107);
+    assert_eq!(get("true"), 0x10d);
+    assert_eq!(get("false"), 0x10e);
+    assert_eq!(get("null"), 0x106);
+}
+
+// ===== 2) 合成链：发射序逐字断言+执行+返回值 =====
+
+/// 解码字对为 (op,a,b,c,imm)。
+fn decode(words: &[u32], i: usize) -> (u32, u32, u32, u32, u32) {
+    (
+        words[i] >> 24,
+        (words[i] >> 16) & 0xff,
+        (words[i] >> 8) & 0xff,
+        words[i] & 0xff,
+        words[i + 1],
+    )
+}
+
+#[test]
+fn synthetic_function_emission_and_run() {
+    let src = "\
+function f takes nothing returns integer
+    local integer x = 41
+    set x = 42
+    return x
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    assert_eq!(out.functions.len(), 1);
+    assert_eq!(out.functions[0].name, "f");
+    assert_eq!(out.functions[0].returns_value, true);
+
+    // 发射序（FUN_6f7e9740/9ad0/4a10/9da0 对读）：
+    // 0x03,sym(f) / 0x05{a=4},sym(x) / 0x0c{a=0,b=4},41 / 0x11{a=0},sym(x)
+    // / 0x0e{a=1,b=4},sym(x) / 0x0d{a=0,b=1},0 / 0x27,0 / 0x0c{a=0,b=0},0
+    // / 0x27,0 / 0x04,0 / 0x01,0
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x05, 4, 0, 0, sym(&out, "x")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 4, 0, 41));
+    i += 2; // 字面量 reg0=槽0（引擎分配器同起）
+    assert_eq!(decode(w, i), (0x11, 0, 0, 0, sym(&out, "x")));
+    i += 2;
+    // set x = 42：reg0 已释放但游标单调→reg1。
+    assert_eq!(decode(w, i), (0x0c, 1, 4, 0, 42));
+    i += 2;
+    assert_eq!(decode(w, i), (0x11, 1, 0, 0, sym(&out, "x")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0e, 2, 4, 0, sym(&out, "x")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0d, 0, 2, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 0, 0, 0));
+    i += 2; // returns 类型默认值
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x04, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x01, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(i, w.len());
+
+    // 装载+执行（编译器侧表 resolver+会话）。
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(42));
+}
+
+fn sym(out: &compiler::CompileOutput, name: &str) -> u32 {
+    out.symbol_names.iter().position(|n| n == name).unwrap() as u32
+}
+
+fn assemble(out: &compiler::CompileOutput) -> CompiledProgram<'_> {
+    let loaded =
+        load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
+    CompiledProgram {
+        words: &out.words,
+        loaded,
+        symbol_names: out.symbol_names.clone(),
+    }
+}
+
+// ===== 3) native 调用桥：记录宿主+全局常量链 =====
+
+/// 记录宿主：NATIVE_TABLE 查 argc/返回型；调用记录（Rc 共享——会话持
+/// `&mut Recorder` 期间断言面走克隆句柄）+固定值回放。
+struct Recorder {
+    calls: std::rc::Rc<RefCell<Vec<(String, Vec<Slot>)>>>,
+    ret: f32,
+}
+
+impl Recorder {
+    fn new(ret: f32) -> Self {
+        Recorder {
+            calls: std::rc::Rc::new(RefCell::new(Vec::new())),
+            ret,
+        }
+    }
+}
+
+/// sig 参数计数（script_runtime 全扫描规则：`;` 跳过、`H`+小写串=1 参、
+/// B/C/I/R/S 各 1 参）。
+fn sig_argc(sig: &str) -> usize {
+    let body = &sig[1..sig.find(')').unwrap()];
+    let b = body.as_bytes();
+    let mut n = 0;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b';' | b' ' => i += 1,
+            b'H' => {
+                i += 1;
+                while i < b.len() && b[i].is_ascii_lowercase() {
+                    i += 1;
+                }
+                n += 1;
+            }
+            b'B' | b'C' | b'I' | b'R' | b'S' | b'V' => {
+                i += 1;
+                n += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    n
+}
+
+fn sig_ret(sig: &str) -> u8 {
+    let r = &sig[sig.find(')').unwrap() + 1..];
+    let r = r.trim_end_matches(';');
+    match r.as_bytes().first() {
+        Some(b'B') => slot_kind::BOOLEAN,
+        Some(b'I') => slot_kind::INTEGER,
+        Some(b'R') => slot_kind::REAL,
+        Some(b'S') => slot_kind::STRING,
+        Some(b'H') | Some(b'C') => slot_kind::HANDLE,
+        _ => 0,
+    }
+}
+
+impl NativeBridge for Recorder {
+    fn info(&self, name: &str) -> Option<(u8, u8)> {
+        war3::jass::native(name).map(|e| (sig_argc(e.sig) as u8, sig_ret(e.sig)))
+    }
+
+    fn call(&mut self, name: &str, args: &[Slot]) -> Slot {
+        self.calls
+            .borrow_mut()
+            .push((name.to_string(), args.to_vec()));
+        Slot {
+            kind: slot_kind::REAL,
+            value: self.ret.to_bits() as i32,
+        }
+    }
+}
+
+#[test]
+fn native_call_chain_and_globals_init() {
+    let src = "\
+globals
+    constant real R = Deg2Rad(2.5)
+    integer g
+endglobals
+function pick takes nothing returns real
+    call SyncSelections(  )
+    return R
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // <init> 在最前（NodeFile 发射序）。
+    assert_eq!(out.functions[0].name, INIT_FUNC_NAME);
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(9.5);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    // config 站位：以 pick 为目标且 run_init=false——<init> 经 init_funcs 由
+    // config 语义驱动；此处直接跑 <init>（等价装载核期初始化面）。
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(matches!(init, boot::RunOutcome::Ran { .. }));
+    // <init> 内 Deg2Rad 已调（全局常量求值=调用落槽 0→0x11 写）。
+    assert!(
+        log.borrow().iter().any(|(n, _)| n == "Deg2Rad"),
+        "{:?}",
+        log.borrow()
+            .iter()
+            .map(|(n, _)| n.clone())
+            .collect::<Vec<_>>()
+    );
+
+    let outcome = run_named_in(&program, "pick", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    // 返回值=全局常量 R（<init> 写入 9.5 的桥回放位型）。
+    assert_eq!(exit.return_value, Some(9.5f32.to_bits() as i32));
+    assert!(log
+        .borrow()
+        .iter()
+        .any(|(n, a)| n == "SyncSelections" && a.is_empty()));
+}
+
+// ===== 4) 未初始化读与 native 未知名（返回码 6/结构化失败） =====
+
+#[test]
+fn uninitialized_read_and_native_unknown() {
+    let src = "\
+function u takes nothing returns integer
+    local integer x
+    return x
+endfunction
+function v takes nothing returns nothing
+    call TotallyUnknownNative(  )
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    // 未注册 native 名=引擎编译错 0x2f 面；产品=发射 0x16 JASS 调用（诚实：
+    // 注册判定由选项供给，本测试恒 false——调用不拒）。
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "u", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    // 0x0e 读未初始化局部→返回码 6（引擎 +0x18==0 同位）。
+    assert_eq!(ran.expect("vm err").code, EXIT_ERROR);
+}
+
+// ===== 5) 界外结构化拒绝 =====
+
+#[test]
+fn unsupported_constructs_structured() {
+    let src = "\
+native AddIndicator takes widget w, real x returns nothing
+function a takes integer n returns nothing
+    call SyncSelections(  )
+endfunction
+function b takes nothing returns nothing
+    if true then
+    endif
+endfunction
+function c takes nothing returns integer
+    return 1 + 2
+endfunction
+function d takes nothing returns nothing
+    local integer array arr
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    );
+    // 形参 native/函数 + if + 算术 + 数组：全部结构化（不 Err）。
+    let out = out.expect("compile");
+    let whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
+    assert!(whats.contains(&"native 形参声明"), "{whats:?}");
+    assert!(whats.contains(&"函数形参"), "{whats:?}");
+    assert!(whats.contains(&"if 语句"), "{whats:?}");
+    assert!(whats.contains(&"return 表达式"), "{whats:?}");
+    assert!(whats.contains(&"局部数组声明"), "{whats:?}");
+    assert!(whats.contains(&"函数体含界外构造"), "{whats:?}");
+    // 界外函数全部回滚：b/c/d/a 不入 functions。
+    assert!(out.functions.is_empty(), "{:?}", out.functions);
+    // 锚位对合。
+    assert!(out
+        .unsupported
+        .iter()
+        .any(|u| u.what == "if 语句" && u.anchor == compiler::FN_IF));
+}
+
+// ===== 6) 词法负例 =====
+
+#[test]
+fn lexer_failures() {
+    let opts = CompileOptions::default();
+    let err = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: "function f\"",
+        }],
+        &opts,
+    );
+    assert!(matches!(err, Err(CompileError::Lex { .. })));
+}
+
+// ===== 7) 真实语料链（Booty Bay 三文件单元） =====
+
+/// 语料装载面：地图档（war3map.j）优先，war3.mpq 兜底（scripts\ 回落）。
+struct CorpusStore {
+    war3: RefCell<Archive>,
+    crypt: CryptTable,
+    map: RefCell<MapArchive>,
+}
+
+impl CorpusStore {
+    fn open_booty_bay(tag: &str) -> (Self, PathBuf) {
+        let corpus = Path::new(CORPUS);
+        let mut arch = Archive::open(&corpus.join("war3.mpq")).expect("缺基准语料 war3.mpq");
+        let crypt = CryptTable::new();
+        let w3m = arch
+            .read_file(&crypt, b"(2)BootyBay.w3m")
+            .expect("war3.mpq 缺 (2)BootyBay.w3m");
+        let tmp = std::env::temp_dir().join(format!("e0211k_bootybay_{tag}.w3m"));
+        std::fs::write(&tmp, &w3m).expect("临时盘写地图失败");
+        let map = MapArchive::open(&tmp).expect("HM3W 开档失败");
+        (
+            Self {
+                war3: RefCell::new(arch),
+                crypt,
+                map: RefCell::new(map),
+            },
+            tmp,
+        )
+    }
+}
+
+impl FileStore for CorpusStore {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        if let Ok(bytes) = self.map.borrow_mut().read(name.as_bytes()) {
+            return Some(bytes);
+        }
+        self.war3
+            .borrow_mut()
+            .read_file(&self.crypt, name.as_bytes())
+            .ok()
+    }
+}
+
+fn corpus_unit(tag: &str) -> (boot::ScriptUnit, PathBuf) {
+    let (store, tmp) = CorpusStore::open_booty_bay(tag);
+    let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元装载");
+    (unit, tmp)
+}
+
+fn compile_corpus(unit: &boot::ScriptUnit) -> compiler::CompileOutput {
+    let common = String::from_utf8(unit.common_j.clone()).expect("common.j utf8");
+    let blizzard = String::from_utf8(unit.blizzard_j.clone()).expect("blizzard.j utf8");
+    let third = String::from_utf8(unit.third.clone()).expect("war3map.j utf8");
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    compile_unit(
+        &[
+            SourceFile {
+                name: "common.j",
+                text: &common,
+            },
+            SourceFile {
+                name: "blizzard.j",
+                text: &blizzard,
+            },
+            SourceFile {
+                name: "war3map.j",
+                text: &third,
+            },
+        ],
+        &opts,
+    )
+    .expect("语料编译")
+}
+
+#[test]
+fn corpus_compile_shape() {
+    let (unit, _tmp) = corpus_unit("shape");
+    let out = compile_corpus(&unit);
+    // native 声明面：common.j 791（boot 前后形态）+ 语料 type 声明。
+    assert!(out.native_decls >= 780, "{}", out.native_decls);
+    assert!(out.type_decls >= 40, "{}", out.type_decls);
+    // 交付目标：Trig_Melee_Initialization_Actions（8 个无参 native 调用）编译。
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    assert!(
+        names.contains(&"Trig_Melee_Initialization_Actions"),
+        "{names:?}"
+    );
+    assert!(names.contains(&"InitGlobals"), "{names:?}");
+    assert!(names.contains(&"CreateAllUnits"), "{names:?}");
+    // main=算术/函数引用界外→回滚；config 含 JASS 调用（0x16 发射在案）。
+    assert!(!names.contains(&"main"), "{names:?}");
+    let unsupported_whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
+    assert!(
+        unsupported_whats.contains(&"函数体含界外构造"),
+        "{unsupported_whats:?}"
+    );
+    // <init> 在首（全局常量 ConvertXxx 调用求值面）。
+    assert_eq!(out.functions[0].name, INIT_FUNC_NAME);
+}
+
+#[test]
+fn corpus_real_function_source_to_return_value() {
+    let (unit, _tmp) = corpus_unit("run1");
+    let out = compile_corpus(&unit);
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(7.5);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+
+    // ① 装载核期等价：跑 <init>（全局常量初始化——ConvertPlayerColor 族
+    // native 调用求值）。
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(
+        matches!(init, boot::RunOutcome::Ran { ref result, .. } if result.as_ref().map(|e| e.code) == Ok(EXIT_COMPLETED)),
+        "{init:?}"
+    );
+
+    // ② 交付边界：真实地图脚本函数 源码→指令流→执行→返回值。
+    //    blizzard.j `GetRandomDirectionDeg`：return GetRandomReal(0, 360)。
+    let outcome = run_named_in(
+        &program,
+        "GetRandomDirectionDeg",
+        false,
+        BOOT_OP_LIMIT,
+        &mut session,
+    );
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(7.5f32.to_bits() as i32));
+    // 桥收到 GetRandomReal(0, 360)：实数实参按位。
+    let snapshot: Vec<(String, Vec<Slot>)> = log.borrow().clone();
+    let (_name, args) = snapshot
+        .iter()
+        .rev()
+        .find(|(n, _)| n == "GetRandomReal")
+        .expect("GetRandomReal 调用在案");
+    assert_eq!(args.len(), 2);
+    assert_eq!(args[0].value, 0);
+    assert_eq!(args[1].value, 360); // 引擎 sig (RR)R：两实参均 real 位型承接——
+                                    // 编译器按字面量型发射（integer 360 位值 360=f32 5.04e-43——整实混传
+                                    // 的编组适配=FUN_6f7ef590 逐参按 sig 字符转换面，产品桥侧未建模，
+                                    // 此处按位对合）。
+
+    // ③ 全局读返回：`QueuedTriggerCountBJ`：return bj_queuedExecTotal
+    //    （blizzard.j 全局，<init> 初始化为 0）。
+    let outcome = run_named_in(
+        &program,
+        "QueuedTriggerCountBJ",
+        false,
+        BOOT_OP_LIMIT,
+        &mut session,
+    );
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(0));
+
+    // ④ 多调用真实函数：CustomDefeatLoadBJ（blizzard.j——PauseGame(true)+
+    // DisplayLoadDialog() 双真 native 调用）全程过桥。
+    let outcome = run_named_in(
+        &program,
+        "CustomDefeatLoadBJ",
+        false,
+        BOOT_OP_LIMIT,
+        &mut session,
+    );
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
+    // 尾部两调用序=源序（PauseGame(true) 先于 DisplayLoadDialog()——
+    // 实参左序 0x13 先压先弹同栈序）。
+    let tail: Vec<String> = log
+        .borrow()
+        .iter()
+        .map(|(n, _)| n.clone())
+        .rev()
+        .take(2)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    assert_eq!(tail, vec!["PauseGame", "DisplayLoadDialog"], "{tail:?}");
+}
+
+#[test]
+fn corpus_config_compiles_and_hits_jass_call_honestly() {
+    let (unit, _tmp) = corpus_unit("cfg");
+    let out = compile_corpus(&unit);
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    assert!(names.contains(&"config"), "{names:?}");
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(0.0);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    // 装载核期序：先 <init>（全局常量初始化），后 config。
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(matches!(init, boot::RunOutcome::Ran { .. }));
+    // config 真实执行推进：编译产物经 run_named 跑至首个 JASS 调用
+    // （InitCustomPlayerSlots——0x16 帧栈模型未决→结构化 UnsupportedOp）。
+    let outcome = run_named_in(&program, "config", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    match ran {
+        Err(war3::script_runtime::stream_vm::VmError::UnsupportedOp { op: 0x16, .. }) => {}
+        other => panic!("预期 0x16 结构化不支持：{other:?}"),
+    }
+    // 此前的 native 调用已真实过桥（SetMapName/SetPlayers/DefineStartLocation…）。
+    let called: Vec<String> = log.borrow().iter().map(|(n, _)| n.clone()).collect();
+    for expect in ["SetMapName", "SetPlayers", "DefineStartLocation"] {
+        assert!(called.iter().any(|n| n == expect), "{called:?}");
+    }
+}

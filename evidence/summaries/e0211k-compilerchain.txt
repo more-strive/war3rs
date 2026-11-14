@@ -1,0 +1,123 @@
+E-0211 增补K 编译器链（scanner DFA 表 dump J②+LR 表族 dump J①+代码生成逐节点体+子集编译器消费）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（开工 sha256sum 复核吻合；每份桥 raw subject 断言同值）
+桥: 共享热桥 Ghidra 12.1.4 driver 18420（零冷启动/零切目标/零 --stop）；5 job（a 构造器批/b 符号定位/c 发射体批/d 文件族+装载/e 双目 callers）54 调用零 isError（e 为 callers 空负结果在档）；零桥=python -I PE 直读（evidence/parsers/probe_e0211k_tables.py 双跑同哈希 28fae6e1…）
+
+§0 产物清单
+  jobs/job-e0211k-a-ctors.json（42 构造器+10 scanner 助手批+6 单发）→ raw out-20261114072444-e0211k-a-ctors-rs92.json a4b9c30c…
+  jobs/job-e0211k-b-codegen-locate.json（eb1d0 callers+vtable xrefs+NodeReturn/3220/3240）→ raw out-20261114072858-e0211k-b-codegen-locate-ief1.json 57222dfc…
+  jobs/job-e0211k-c-codegen.json（28 代码生成体批+3 检查器）→ raw out-20261114073723-e0211k-c-codegen-xrj6.json be64a543…
+  jobs/job-e0211k-d-filefuncs.json（9 vtable xref+ec2d0/56e0/2fe0 体）→ raw out-20261114075014-e0211k-d-filefuncs-39j1.json 726e792e…
+  jobs/job-e0211k-e-binops.json（eb240/eb280 callers=空——间接调用 xref 盲区负结果）→ raw out-20261114075803-e0211k-e-binops-c0ci.json 71fa4031…
+  parsers/probe_e0211k_tables.py v1（J①② 零桥 dump+解码，双跑同哈希 28fae6e1…；断言=37 关键字域/4 运算符/15 形态词/12 token 锚/类型四/单字符七/续链四）
+  summaries/e0211k-compilerchain.txt（本档）
+  既有 raw 复用零新投：out-20261113140329-e0211i-a（LR 主环 34KB 全文）/out-20261113140448-e0211i-b（scanner 5.5KB）/out-20261114050850-e0211j-b（FUN_6f7e97c0/96b0）/out-20261114051519-e0211j-e（解释器全文）/out-20261114052901-e0211j-f（FUN_6f7ef590 等）
+
+§1 J② scanner DFA 定谳（四表+桶，零桥 dump）
+  表族（邻接定界，全部相互印证）：
+    base=0x6fb6e010（232×i32，止于尾匹位图 0x6fb6e3b0）
+    check=0x6fb6d6b0（0x878×i8 有符号）、next=0x6fb6ce38（0x878×u8）
+    default=0x6fb6df28（0xe8×u8；状态域 0..0xe6，死态=0xe7=231）
+    桶界单数组=0x6fb6ca98（0xe8 项；s 桶=[bnd[s],bnd[s+1])，末值 263；桶项数组 0x6fb6c678 264 项，尾 1 项带外）
+    桶项={len<<9|类码}——**实测全 264 项 len=0**（位图回扫 0x6fbefa64×0x6fb6e3b0 为遗留路径，不参与现行词法）
+  算法（FUN_6f7faff0 对读复演）：i=base[s]+ch；0x872<i 或 check[i]!=(char)s → s=default[s] **同字符重试**（压缩 DFA 标准回落——无 default 的直译会走死，实测 'setx' 须回落链达标识符态 0x4e/0x4f）；死态→回扫取首个带桶态桶项低 9 位=类码→switch(类码)→token 码。
+  **起点=态 0**（全态暴力扫描唯一通用起点；'function'→态 0x76 落桶）。0x6fbefa68 初始态字节=[0x94,0x3a,0x9e,0x3a,0xa3,0x3a,0xa8,0x3a]——语境值（注释续行等）未证，常规路径=0。
+  **关键字全表 37**（反向 BFS 词文复原，probe 断言集）：
+    and→0x128 array→0x10f boolean→0x101 call→0x110 code→0x105 constant→0x111
+    debug→0x112 else→0x113 elseif→0x114 endfunction→0x115 endglobals→0x116
+    endif→0x117 endloop→0x118 exitwhen→0x119 extends→0x11a false→0x10e
+    function→0x11b globals→0x11c handle→0x107 if→0x11d integer→0x102
+    local→0x11e loop→0x11f native→0x120 not→0x12f nothing→0x121 null→0x106
+    or→0x129 real→0x104 return→0x122 returns→0x123 set→0x124 string→0x103
+    takes→0x125 then→0x126 true→0x10d type→0x127
+  多字符运算符：==→0x12a !=→0x12b <=→0x12c >=→0x12d；单字符=裸字符 token（类 0x35）。
+  类语义（scanner 助手体级）：0x29=标识符 intern（FUN_6f7fba00：null 终结+FUN_6f7deaf0 intern+查表 0x130/0x133/0x134 语境变体）；0x2a=十进制（(v*5-0x18)*2=*10 折叠）→token 0x108；0x2b=八进制；0x2c='$'hex/0x2d='0x'hex（FUN_6f7fb970(1/2) 十六进制折叠）→0x108；0x2e=real（FUN_6f7fb880 扫到 '.'，f64 串转换族）→0x109；0x2f=字符字面量 '\x'（FUN_6f7fb5c0：四字符打包/\u 转义）→0x108；0x30=串字面量（FUN_6f7fbaf0：intern 内容）→0x10a；0x31=空白；0x32='//' 注释→0x10b（跳过面）；0x35=裸字符。
+  标识符文法：[A-Za-z][A-Za-z0-9_]*（续链经 default 回落；'gg_trg_Melee_Initialization' 实测达 0x4e 类 0x29）。
+  串转义集（RCString 构造器 FUN_6f7f4b00 switch 全录）：\" \' \\ \b \f \n \r \t（default 臂=原样）。
+
+§2 J① LR 表族 dump（行格式未全解=沿留）
+  mapping 0x6fb6ba48（0x36 i16：负 33 项=二级表偏移/非负 22 项=默认归约规则）；二级行区 0x6fb6bab8..0x6fb6bc08；
+  行基 0x6fb6bf20（0x9c i16，非负 156 态）；行内容 0x6fb6bc08（396 i16）；
+  规则右长 0x6fb6c4b0（0xdc 项；规则域=构造器 switch 案例上界 0xdb+1）；
+  goto 行基 0x6fb6c2e8（0xdc i16）、goto 行区 0x6fb6c058。
+  行内容 {token,action} 稠密编码与 goto 列语义未全解（shift 目标=-1-表值 定谳自 state6 行 [91(0x5b'['),-7→态 6]；Ghidra &DAT 指针算术伪影两读法分歧）——全量动作表重建归后续窗。
+  **语义面已闭合**（无需行格式）：rule→节点构造器全映射 42 体（§3），文法结构以构造器实参 arity+语料形态承载。
+
+§3 节点类族（构造器批+PDB 直名）
+  Node 基类布局：+0 vtable/+4 类 id/+8 行（ctx+0xb8）/+c ctx/+10·+14 源跨度/+1c 求值寄存器/+20.. 子节点。
+  42 构造器→类映射（switch 案例号→FUN_→类）：
+    4,5→6f7f3b80 NodeFile；8→6f7f3c40 NodeFunction；0x1a,0x1b→6f7f4a10 NodeSet；
+    0x1e→6f7f3410 NodeAnd；0x1f→6f7f47f0 NodeOr；0x20..0x26→NodeCompare 族（EQ/NE/LE/GE/LT/GT，主环内联 vtable 直名）；
+    0x27→6f7f3310 NodeAdd；0x28→6f7f4cd0 NodeSub；0x29,0x36→6f7f4ea0 NodeVar；
+    0x2d→（内联）NodeArgList；0x2f→6f7f3470 NodeArgList；0x3b→6f7f4dd0 NodeUMinus；
+    0x3d→6f7f4730 NodeNot；0x3f→6f7f4940 NodeReal；0x40→6f7f4260 NodeInt；
+    0x41→6f7f4b00 RCString(NodeString)；0x42→6f7f47a0 NodeNull；0x43,0x44→6f7f3550 NodeBool；
+    0x45→6f7f4500 NodeMod；0x47→6f7f3a60 NodeDiv；0x49→6f7f4560 NodeMul；
+    0x56→6f7f33b0 NodeAddr；0x5b,0x5d..0x61→6f7f4d70 NodeType（类型码 3/7/6/8/5/4=code/handle/string/boolean/real/integer——**与槽型码同表**）；
+    0x72→6f7f4850 NodeParam；0x73,0x75→6f7f48c0 NodeParams；0x83,0x84→6f7f4990 NodeReturn（+6 旗标 1=无值/2=有值）；
+    0x88→6f7f3b30 NodeExitWhen；0x8b→6f7f43f0 NodeLoop；0x99,0x9f→6f7f3f20 NodeIf；
+    0xa4,0xc3→6f7f3d30 NodeGlobal；0xac→6f7f3930 NodeConst；0xae,0xaf→6f7f3db0 NodeGlobalList；
+    0xb3→6f7f3e10 NodeGlobals；0xb8→6f7f3ec0 NodeHandle；0xba→6f7f4630 NodeNative；
+    0xc4,0xc5→6f7f4310 NodeLocal/6f7f4390 NodeLocals；0xcb→6f7f4a90 NodeStartFunc；
+    0xd3,0xd4→6f7f3be0 NodeFuncs；0xd9→6f7f3a00 NodeDecl；0xdb,0xdc→6f7f3e60 NodeGoal；
+    0x6a,0x80,0x8c,0xa0→6f7f39b0 NodeDebug。
+  类→vtable（find_xrefs+零桥读）与 vt+8 代码生成体（见 §4）；vtable 邻接族：Node 0x6fa63a80/Goal b68/File b80/Decl b98/Native bb0/StartFunc bcc/Function be4/Param ca4/Return c8c/If c44/Funcs c14/Call cd8/ArgList d08/Var d20/…/String f94/Int fac/Real fc4/Globals ff4/Local 4070/Set 40a8（.rdata）。
+  47 类 PDB 直名全集（Node/Add/Addr/And/ArgList/Bool/Call/Code/Compare/Const/Debug/Decl/Div/ExitWhen/File/Funcs/Function/Global/GlobalList/Globals/Goal/Handle/If/Int/Local/Locals/Loop/Math/Mod/Mul/Native/Not/Null/Or/Param/Params/Real/Set/StartFunc/String/Sub/Type/UMinus/Unary/Var/VarBase + RCString）。
+
+§4 代码生成发射序（FUN_6f7eb1d0 callers 29 体+vtable 对读）
+  发射器：FUN_6f7eb1d0（块链）；通用三目对 FUN_6f7eb240(op,a,b,c,imm)/双目对 FUN_6f7eb280(op,a,imm)。
+  寄存器分配器（FUN_6f7e99f0 形，各体同构内联）：param+0x24=游标、param+0x25+r=在用位图（0x100B——J3 §3「标志数组」即此）；取游标/标记/游标+1 越过在用；消费方置 0 释放。**重置点未取证**（体级无重置指令；单位级单调与 256 位图矛盾悬置）——产品按函数边界重置（保守对齐）。
+  **发射序全录**（word0=op<<24|a<<16|b<<8|c；word1=imm）：
+    函数头 NodeStartFunc=FUN_6f7e9f70：0x03,a=节点+0x10（源跨度低字节——装载侧仅记录）+imm=symref；后随 +0x28 子（形参记录）。
+    函数尾 NodeFunction=FUN_6f7e9740：〔returns 类型：0x0c,a=0,b=0,imm=0 默认返回值〕0x27,0 → 0x04,0。
+    <init> NodeGlobals=FUN_6f7e97c0：ctx+0x20 非零→0x03+<init> symref+体+0x27,0,0x04,0（全局初始化合成函数）；NodeFile=FUN_6f7e96b0：先 ctx+0x20(<init>) 后 ctx+0x24（类型 4=main 特判：0x03+&"main"+体+尾）。
+    局部 NodeLocal=FUN_6f7e9ad0：0x05|0x06（op=变量节点 vt+0x14 取）,a=型,imm=symref；初值：子表达式→reg 后 0x11,a=reg,imm=symref。
+    全局 NodeGlobal=FUN_6f7e9560：op 固定 0x07,a=型,imm=symref；初值同 0x11。
+    set NodeSet=FUN_6f7e9e10：值表达式→reg；简单量 0x11,a=reg,imm=symref；数组：索引表达式 0x13 压栈→0x14 出栈到新 reg→值表达式→0x12,a=索引reg,b=值reg,imm=symref。
+    调用 NodeCall=FUN_6f7e9450：先 +0x30 实参表（NodeArgList=FUN_6f7e92a0 链式：+0x28 余表先归约后 +0x24 首参——净左序；每参 0x13,a=参reg 后释放）；native（符号 kind 9）0x15,imm=symref（**无 0x0b**）；JASS 0x16,imm=symref〔callee 参数数非 0→0x0b,a=argc〕。**调用表达式不分配寄存器——返回值恒槽 0**（0x15 臂 `*(inst+0x6c)=返回型+FUN_6f7ec660(型,值,0)` 提交槽 0 直证）。
+    形参 NodeParam=FUN_6f7e9300：默认值 0x13/0x14 出栈新 reg/vt+0x14 声明 op（算术未全解——子集外）。
+    return NodeReturn=FUN_6f7e9da0：值表达式→reg；0x0d,**a=0,b=reg**（槽0←reg）→0x27,0（自带尾对）。
+    字面量：NodeInt=FUN_6f7e99f0 0x0c,a=reg,b=4,imm=i32；NodeReal=FUN_6f7e9d40 b=5,imm=f32 位；NodeString=FUN_6f7e9fe0 b=6,imm=symref（thunk 6f0516f0 intern）；NodeBool=FUN_6f7e93f0 b=8；NodeNull=FUN_6f7e9b80 0x0c,a=reg,b=节点+0x10（语境型）,imm=0。
+    变量读 NodeVar=FUN_6f7ea0e0：0x0e,a=reg,b=型,imm=symref；数组：索引→reg 后 0x10,a=reg,b=索引reg,c=型,imm=symref。
+    一元（FUN_6f7ea080 样板：子表达式→reg 后 {op=vt+0x14(),a=reg,imm=0} 原位）：UMinus→0x25、Not→0x26（解释器臂对合——**模式级组合证据**，类→op 桩体经 eb240/eb280 间接未取）。
+    type 声明 NodeType=FUN_6f7e9870：0x09,imm=symref(名) → 0x0a,imm=symref(父)（装载遍 0x09/0x0a=名对登记同位）。
+    控制流（已读未转录=子集外）：if=FUN_6f7e9920（0x2a 条件跳槽+0x2b+0x28 标记）；跳转块=FUN_6f7e9600（槽计数+1：0x02,slot→体→0x28,slot）；loop=FUN_6f7e9bf0/91d0/9a50；exitwhen=FUN_6f7e9650。
+    **0x28=跳转槽标记**（`emit(0x28,slot)`=装载遍把记录后 pc 写入 +0x2870 表；与参数槽同一表——控制流标签与形参共用槽计数器）。
+  symref 编码（J3-① 补强）：FUN_6f7e04a0=id 索引 `*(*(*(inst+8)+8)+id*4)+0x14`（intern 序号）；main 特判 emit &DAT_6f96fbe0（串指针）——id 与指针混用在案；产品=首现序 id+侧表（load_stream resolver 契约解耦）。
+  求值检查 vt+4（构造后立即虚调，返 0→销毁+错误回调 ctx vt+8〔错误码 0x02..0x30 表驱动〕——增补J1 错误表消费路径闭合）。
+
+§5 解释器臂补读（raw e 复用）
+  0x0d：dest=(pbVar2[2]+2)、src=(pbVar2[1]+2) 三字段拷贝——**a←b 定谳**（与 NodeReturn a=0,b=reg 对合）。
+  0x0e：FUN_6f7e04a0→FUN_6f7e5820 双查（局部帧表优先全局回落）；节点 +0x18==0（未初始化）→返 6；值=节点+0x20；槽型=指令 b。
+  0x13：FUN_6f7f30c0(槽 a) 有效性 0→返 6；0x14：FUN_6f7f2f60；0x15：FUN_6f7ef590(值)+FUN_6f7ef740(返回型)→槽 0 提交（+0x6c 型域+FUN_6f7ec660）。
+  FUN_6f7e56e0=符号哈希桶查（Ordinal_590+链比名）；FUN_6f7e2fe0=TLS 宿主→native 表查。
+
+§6 语料事实（Booty Bay 单元=cannon 基准）
+  common.j 113082B/1732 行（native 791 声明+type ~60+globals 常量=ConvertXxx(…) 调用求值）；blizzard.j 296643B/2288 行；war3map.j 21075B/556 行（30 函数全 takes nothing）。
+  **子集落点**：Trig_Melee_Initialization_Actions（8 连无参 native 调用）/InitGlobals/CreateAllUnits（0 参 JASS 调用）/config（字面量+常量读+native 调用+1 个 JASS 调用——编译过，运行至 0x16 结构化停）；GetRandomDirectionDeg（blizzard.j：return GetRandomReal(0,360)——**返回值交付**）；QueuedTriggerCountBJ（return 全局 bj_queuedExecTotal）。main=算术+函数引用→子集外。
+
+§7 未决（沿留）
+  K① LR 行内容/goto 列稠密编码全解（§2；语义面经构造器已闭合）。K② 算术/比较/逻辑类 vt+8 桩（eb240/eb280 callers 空=间接调用盲区；算术发射按解释器臂+操作数约定可推但不宣称）。K③ 寄存器游标重置点（§4）。K④ if/loop/exitwhen 发射体逐段转录（体已读）。K⑤ 形参记录发射体算术（FUN_6f7e9300 CONCAT 伪影）。K⑥ NodeNull 语境型注入方（+0x10 写点）。K⑦ native 调用点编译期 arity/型检查站（引擎错误码 0x2f/0x24/0x25 的检查体——NodeCall vt+4 检查器未逐句）。K⑧ 调用后让出旗标（inst+0x34/+0x3c 置位方）。K⑨ JASS 调用 0x16 帧栈（J3-⑥ 原样）。
+
+── 断言：5 job 54 调用零 isError（e callers 空如实记档）；零桥双跑同哈希；probe 断言组全过 ──
+
+§8 消费落码（2026-11-14 编译器刀·收刀）
+  compiler.rs（script_runtime/，tests #[path] 双编译——文件白名单不含 script_runtime.rs/lib.rs）：
+    词法=§1 全表（37 关键字+引擎 token 码/标识符续链/字面量族/转义集/注释）；发射=§4 全录
+    （寄存器游标+位图/调用表达式恒槽 0/<init> 先行/0x28 无控制流=子集无发射）；子集=函数
+    定义 takes nothing/局部全局标量/set/call/return/字面量/标识符读/调用表达式/一元负非/
+    type·native 声明（0x09/0x0a 记录对+计数）；界外=CompileUnsupported{行,构造,锚,详}——
+    形参/数组族/二元表达式（NodeAdd 族桩盲区）/if·loop·exitwhen/function 引用/debug/
+    括号表达式/控制流残余；**界外函数整函数回滚**（doom 旗——函数体内任何界外记录→回滚
+    到函数头前；globals 域界外=该全局初值截断、声明保留=缺失常量运行期落码 6 诚实面）。
+  stream_vm.rs 扩臂：0x05/0x06/0x07 声明（局部表/会话全局表）、0x0e 读（双查+未初始化→
+    码 6）、0x11 写、0x13 压栈（型 0→码 6）/0x14 出栈/0x0b 弹参、0x15 native（NativeBridge
+    查 argc/返回型→弹参→宿主调用→槽 0 提交）；0x0c 串=symref 直载（旧 Unsupported 勘正
+    ——发射侧证据到位）；VmSession{全局表+桥}跨函数；StreamVm 三生命周期参数。
+  boot.rs：CompiledProgram.symbol_names+compile_product_with_names+run_named_in（会话形）。
+  验证（冻结 worktree HEAD ffb692a5+本刀文件单变量；主树他窗 cframe 在途破编译不代修）：
+    jass_compiler_e0211 9/9（词法锚/合成发射序逐字+运行 42/桥链+全局常量/未初始化码 6/
+    界外结构化/负例/**真实语料：GetRandomDirectionDeg 源→流→执行→返回 real 值+
+    QueuedTriggerCountBJ 全局读返回 0+CustomDefeatLoadBJ 双 native 调用序**；config
+    编译+<init> 571 全局→真 native 过桥至 0x16 结构化停）；回归 jass_stream 14/14（两断言
+    按新证据态更新）+jass_runtime 14/14+jass_e0211 7/7+game_session 8/8+evidence_index_format
+    5/5；本刀文件零警告；rustfmt 五叶 clean。

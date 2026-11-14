@@ -1,0 +1,23 @@
+{
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f7f3b80", "0x6f7f3c40", "0x6f7f3410", "0x6f7f47f0", "0x6f7f4a10",
+    "0x6f7f3310", "0x6f7f4cd0", "0x6f7f4ea0", "0x6f7f35a0", "0x6f7f4d70",
+    "0x6f7f3860", "0x6f7f39b0", "0x6f7f3f20", "0x6f7f3470", "0x6f7f4dd0",
+    "0x6f7f4730", "0x6f7f4940", "0x6f7f4260", "0x6f7f4b00", "0x6f7f47a0",
+    "0x6f7f3550", "0x6f7f4500", "0x6f7f3a60", "0x6f7f4560", "0x6f7f33b0",
+    "0x6f7f4850", "0x6f7f48c0", "0x6f7f3b30", "0x6f7f43f0", "0x6f7f3680",
+    "0x6f7f3d30", "0x6f7f3930", "0x6f7f3db0", "0x6f7f3e10", "0x6f7f3ec0",
+    "0x6f7f4630", "0x6f7f4310", "0x6f7f4390", "0x6f7f4a90", "0x6f7f3be0",
+    "0x6f7f3a00", "0x6f7f3e60"
+  ]}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f7fba00", "0x6f7fb830", "0x6f7fbab0", "0x6f7fb970", "0x6f7fb880",
+    "0x6f7fb5c0", "0x6f7fbaf0", "0x6f7fade0", "0x6f7fbc00", "0x6f7fbd60"
+  ]}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e04a0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7e04a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7eb1d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e85f0"}}
+ ]
+}

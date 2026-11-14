@@ -158,14 +158,17 @@ fn vm_literal_load() {
     res.unwrap();
     assert_eq!(dump[0].0, slot_kind::REAL);
     assert_eq!(f32::from_bits(dump[0].1 as u32), 2.5f32);
-    // 串字面量：未实现（锚 FUN_6f7f1540）。
+    // 串字面量：symref 直载（增补K——发射侧 NodeString FUN_6f7e9fe0 定谳
+    // imm=intern symref；引擎运行期 intern 臂 FUN_6f7f1540 体未取，产品
+    // 承载面=symref id）。
     let words = with_end(funcdef(1, &[], &[ins(0x0c, 0, slot_kind::STRING, 0, 5)]));
-    let (res, _) = run_single(&words, &[], BOOT_OP_LIMIT);
+    let (res, dump) = run_single(&words, &[], BOOT_OP_LIMIT);
     match res {
-        Err(VmError::UnsupportedOp {
-            op: 0x0c, anchor, ..
-        }) => assert_eq!(anchor, 0x6f7f_1540),
-        other => panic!("期望 UnsupportedOp(0x0c/串)，得 {other:?}"),
+        Ok(exit) => {
+            assert_eq!(exit.code, EXIT_COMPLETED);
+            assert_eq!(dump[0], (slot_kind::STRING, 5));
+        }
+        other => panic!("期望串字面量 symref 直载，得 {other:?}"),
     }
 }
 
@@ -387,14 +390,18 @@ fn vm_jumps_and_op_limit() {
     let exit = res.unwrap();
     assert_eq!(exit.return_value, Some(9));
     assert_eq!(exit.dispatched, 9);
-    // 不跳即落下一条：毒指令 0x11（native 装槽臂——证据未闭合）被执行。
+    // 不跳即落下一条：毒指令 0x11（增补K=变量写臂——无 symref 侧表→
+    // UnresolvedSymbol 结构化失败面）被执行。
     let words = with_end(funcdef(
         1,
         &[(RECORD_PARAM, 2)],
         &[ins(0x29, 7, 0, 0, 2), ins(0x11, 0, 0, 0, 0)],
     ));
     let (res, _) = run_single(&words, &[(7, slot_kind::INTEGER, 0)], BOOT_OP_LIMIT);
-    assert!(matches!(res, Err(VmError::UnsupportedOp { op: 0x11, .. })));
+    assert!(matches!(
+        res,
+        Err(VmError::UnresolvedSymbol { op: 0x11, .. })
+    ));
     // op 预算=派发条数：0x2b 无条件跳回=死环；预算 5→返回码 2。
     let words = with_end(funcdef(1, &[(RECORD_PARAM, 2)], &[ins(0x2b, 0, 0, 0, 2)]));
     let (res, _) = run_single(&words, &[], 5);
@@ -556,6 +563,7 @@ fn corpus_boot_chain_booty_bay() {
     let program = CompiledProgram {
         words: &words,
         loaded: LoadedStream::default(),
+        symbol_names: Vec::new(),
     };
     let out = run_named(&program, "config", true, BOOT_OP_LIMIT);
     assert_eq!(out.engine_exit_code(), Some(EXIT_FUNC_NOT_FOUND));

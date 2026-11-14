@@ -152,10 +152,13 @@ pub fn load_script_unit(
     })
 }
 
-/// 已装载指令流+装载遍产物（装配方供给——编译器未实现，J3-②）。
+/// 已装载指令流+装载遍产物。`symbol_names`＝编译器 symref 侧表（增补K——
+/// [`crate::script_runtime::stream_vm::StreamVm`] 运行期名解析供给面；
+/// 手工装配可不供，变量/native 族将落结构化解析失败）。
 pub struct CompiledProgram<'a> {
     pub words: &'a [u32],
     pub loaded: LoadedStream,
+    pub symbol_names: Vec<String>,
 }
 
 /// run-by-name 结果（FUN_6f7f2940 转录）。
@@ -192,11 +195,25 @@ impl RunOutcome {
 ///
 /// `run_init`＝引擎 run_init 旗标（FUN_6f1e99f0 跑 "config" 时置位）；
 /// init 各以 [`BOOT_OP_LIMIT`] 运行，目标函数以 `op_limit` 运行。
+/// 无会话形态（全局表/native 桥悬空——变量/native 族将落结构化失败）。
 pub fn run_named(
     program: &CompiledProgram<'_>,
     name: &str,
     run_init: bool,
     op_limit: u32,
+) -> RunOutcome {
+    let mut session = crate::script_runtime::stream_vm::VmSession::new();
+    run_named_in(program, name, run_init, op_limit, &mut session)
+}
+
+/// 会话形态按名运行（增补K：全局表+native 桥跨函数共享——Instance +0x285c
+/// 同位；`<init>`/config/main 依序共享一会话）。
+pub fn run_named_in(
+    program: &CompiledProgram<'_>,
+    name: &str,
+    run_init: bool,
+    op_limit: u32,
+    session: &mut crate::script_runtime::stream_vm::VmSession<'_>,
 ) -> RunOutcome {
     let Some(target) = program
         .loaded
@@ -212,11 +229,15 @@ pub fn run_named(
     if run_init {
         for &idx in &program.loaded.init_funcs {
             let f = &program.loaded.funcs[idx];
-            let mut vm = StreamVm::new(program.words, &program.loaded, f.entry_word);
+            let mut vm = StreamVm::new(program.words, &program.loaded, f.entry_word)
+                .with_symbols(&program.symbol_names)
+                .with_session(session);
             init_results.push(vm.run(BOOT_OP_LIMIT));
         }
     }
-    let mut vm = StreamVm::new(program.words, &program.loaded, target.entry_word);
+    let mut vm = StreamVm::new(program.words, &program.loaded, target.entry_word)
+        .with_symbols(&program.symbol_names)
+        .with_session(session);
     let result = vm.run(op_limit);
     RunOutcome::Ran {
         init_results,
@@ -258,8 +279,19 @@ pub fn compile_product<'a>(
     words: &'a [u32],
     symbols: &crate::jass::stream::SymbolResolver<'_>,
 ) -> Result<CompiledProgram<'a>, crate::jass::stream::StreamLoadError> {
+    compile_product_with_names(words, symbols, Vec::new())
+}
+
+/// 从字流装载+symref 侧表（增补K：编译器产物的装载接点——`symbol_names`
+/// 供 VM 运行期名解析；编译器模块经 tests `#[path]` 双编译接入）。
+pub fn compile_product_with_names<'a>(
+    words: &'a [u32],
+    symbols: &crate::jass::stream::SymbolResolver<'_>,
+    symbol_names: Vec<String>,
+) -> Result<CompiledProgram<'a>, crate::jass::stream::StreamLoadError> {
     Ok(CompiledProgram {
         words,
         loaded: load_stream(words, symbols)?,
+        symbol_names,
     })
 }
