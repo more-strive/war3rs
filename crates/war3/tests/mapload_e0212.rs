@@ -12,7 +12,8 @@
 //!   explode 在位，六图 wts 全部可读（BootyBay 374B = TRIGSTR_000..004 中文
 //!   回落值实证）——可读取口径矩阵以本测试 MELEE_READABLE 为准；
 //! - EXT 槽表字节实况 4 槽（.w3e/.doo/.w3b/.w3a），e0212.md A5「8 槽」勘正；
-//! - doo 首条目 4CC 位 = @16（@12 为前导 u32 raw）；
+//! - doo 头对位=E-0229 勘误三勘正（@8=子格式版/@12=条目数/首记录@16；
+//!   记录步长 v7=42B/v8=50B+尾 8B 六图钉值）；
 //! - DotA 语料换代：容器壳 326d7ea8…（8218959B）与取证 f7bbaad8…（8230219B）
 //!   并存双身份，嵌套内容 11 文件逐字节全同（本刀零桥实测）。
 
@@ -555,60 +556,61 @@ fn per_file_sha256_all_hits() {
     }
 }
 
-/// 格式头族逐图断言（摘要「格式头字节面」判读行 + version 稳定性表）。
+/// 格式头族逐图断言（摘要「格式头字节面」判读行 + version 稳定性表；
+/// doo 臂=E-0229 勘误三对位勘正后口径：version/sub_format/count/首记录 4CC）。
 type FmtExpect = (
     &'static str,
     (u32, u32, u32),
     (u32, u32, u32),
-    (u32, u32, [u8; 4]),
+    (u32, u32, u32, [u8; 4]),
     (u32, u32),
 );
 
 #[test]
 fn format_headers_six_maps() {
     // (disp, w3e(version,unk08,unk12), w3i(version,lead04,lead08),
-    //  doo(version,count,first_fourcc), wpm(field08,field12))
+    //  doo(version,sub_format,count,first_fourcc), wpm(field08,field12))
     let expect: &[FmtExpect] = &[
         (
             "roc-melee-2p-BootyBay",
             (11, 76, 1536),
             (18, 28, 4422),
-            (7, 9, *b"LTlt"),
+            (7, 9, 2011, *b"LTlt"),
             (768, 384),
         ),
         (
             "roc-melee-8p-Battleground",
             (11, 87, 1536),
             (18, 20, 4428),
-            (7, 9, *b"WTtw"),
+            (7, 9, 4766, *b"WTtw"),
             (640, 640),
         ),
         (
             "roc-campaign-Human01",
             (11, 332, 1536),
             (18, 405, 4448),
-            (7, 9, *b"LTlt"),
+            (7, 9, 2372, *b"LTlt"),
             (384, 384),
         ),
         (
             "tft-melee-4p-LostTemple",
             (11, 73, 2304),
             (25, 77, 6030),
-            (8, 11, *b"WTst"),
+            (8, 11, 4896, *b"WTst"),
             (640, 640),
         ),
         (
             "tft-melee-6p-GnollWood",
             (11, 76, 1536),
             (25, 27, 6031),
-            (8, 11, *b"LTlt"),
+            (8, 11, 5596, *b"LTlt"),
             (640, 640),
         ),
         (
             "custom-DotA683d",
             (11, 323, 2304),
             (25, 23226, 6052),
-            (7, 11, *b"ATtr"),
+            (7, 11, 5198, *b"ATtr"),
             (512, 512),
         ),
     ];
@@ -629,7 +631,22 @@ fn format_headers_six_maps() {
 
         let doo_raw = map.read(b"war3map.doo").unwrap();
         let h = mapload::parse_doo(&doo_raw).expect("doo 头");
-        assert_eq!((h.version, h.count, h.first_fourcc), *doo, "{disp}: doo 头");
+        let (ver, sub, cnt, first4) = *doo;
+        assert_eq!(
+            (h.version, h.sub_format, h.count),
+            (ver, sub, cnt),
+            "{disp}: doo 头（E-0229 勘误三对位：@8=子格式/@12=条目数）"
+        );
+        // 首记录 4CC @16（读体插入键位）+步长/尾区（六图算术钉值）。
+        let file = mapload::parse_doo_file(&doo_raw).expect("doo 全档");
+        assert_eq!(file.records.len(), cnt as usize, "{disp}: 记录数");
+        assert_eq!(file.records[0].type_id, first4, "{disp}: 首记录 4CC");
+        let stride = mapload::doo_record_stride(ver).expect("v7/v8 步长");
+        assert_eq!(
+            16 + cnt as usize * stride + 8,
+            doo_raw.len(),
+            "{disp}: 精确 EOF+尾 8B"
+        );
 
         let wpm_raw = map.read(b"war3map.wpm").unwrap();
         let h = mapload::parse_wpm(&wpm_raw).expect("wpm 头");

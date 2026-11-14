@@ -49,7 +49,11 @@ fn human01_bytes() -> Vec<u8> {
 /// Human01 war3map.w3u（门关=语料钉值，objdata 测试另证）。
 fn human01_w3u() -> W3uFile {
     let blob = human01_bytes();
-    let tmp = std::env::temp_dir().join("world_entities_e0229_h01.tmp");
+    // 临时名带单调序号：套件内并发调用（多测各取 Human01）不再互踩固定名
+    // （2026-11-14 收口班在档 flake 归本窗——本刀收口）。
+    static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("world_entities_e0229_h01_{seq}.tmp"));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开 Human01");
     let _ = std::fs::remove_file(&tmp);
@@ -163,11 +167,11 @@ fn standard_value_entity_hfoo() {
     // —— 来源引用（ObjectDefinition 位相）：原版表+0 键命中、基=自身 ——
     let inst = store.entity(id).expect("实体在档");
     assert_eq!(inst.obj_id, *b"hfoo");
-    assert_eq!(inst.source_table(), ModTable::Original);
-    assert_eq!(inst.source.base_id, *b"hfoo");
-    let rec = &map.original[inst.source.record_index];
+    assert_eq!(inst.source_table(), Some(ModTable::Original));
+    assert_eq!(inst.map_source().unwrap().base_id, *b"hfoo");
+    let rec = &map.original[inst.map_source().unwrap().record_index];
     assert_eq!(rec.obj_id, cc("hfoo"), "来源下标指向原版表 hfoo 记录");
-    assert_eq!(inst.source_ext, ".w3u");
+    assert_eq!(inst.source_file(), ".w3u");
 }
 
 // ---------------------------------------------------------------------------
@@ -185,9 +189,17 @@ fn custom_inheritance_entities() {
         .instantiate(&db, &map, b"hC01", &[cc("uhpm"), cc("ua1b")])
         .expect("hC01 实例化");
     let inst = store.entity(h01).expect("实体在档");
-    assert_eq!(inst.source_table(), ModTable::Custom, "修改表 +4 键命中");
-    assert_eq!(inst.source.base_id, *b"hfoo", "基=+0（事实X-1）");
-    let rec = &map.custom[inst.source.record_index];
+    assert_eq!(
+        inst.source_table(),
+        Some(ModTable::Custom),
+        "修改表 +4 键命中"
+    );
+    assert_eq!(
+        inst.map_source().unwrap().base_id,
+        *b"hfoo",
+        "基=+0（事实X-1）"
+    );
+    let rec = &map.custom[inst.map_source().unwrap().record_index];
     assert_eq!(rec.level, cc("hC01"), "来源下标指向修改表 hC01 记录");
     assert_eq!(rec.obj_id, cc("hfoo"), "记录头基 id=hfoo");
 
@@ -216,7 +228,12 @@ fn custom_inheritance_entities() {
         200
     );
     assert_eq!(
-        store.entity(n00).expect("实体在档").source.base_id,
+        store
+            .entity(n00)
+            .expect("实体在档")
+            .map_source()
+            .unwrap()
+            .base_id,
         *b"nvlk"
     );
     assert_eq!(store.len(), 2);
@@ -256,7 +273,15 @@ fn synthetic_inheritance_chain_and_template_sharing() {
         }
         TemplateField::Unresolved(e) => panic!("uhpm 应解析，实得 {e:?}"),
     }
-    assert_eq!(store.entity(z1).expect("实体在档").source.base_id, *b"hfoo");
+    assert_eq!(
+        store
+            .entity(z1)
+            .expect("实体在档")
+            .map_source()
+            .unwrap()
+            .base_id,
+        *b"hfoo"
+    );
 
     // —— 模板共享：同对象×同字段签名 → 同 TemplateId；不同签名 → 新模板 ——
     let z2 = store

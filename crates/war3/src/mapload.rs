@@ -260,22 +260,46 @@ pub fn w3i_cstrs(buf: &[u8], count: usize) -> Vec<&[u8]> {
     out
 }
 
-/// war3map.doo 头（装饰物）。version：RoC/自定义 7、TFT 8；@8 条目数；
-/// 首条目自 @12（@12 u32 raw + @16 首条目 4CC——摘要 hexdump 字节位）。
+/// war3map.doo 头（放置记录）。对位=读体 FUN_6f7567e0/写体 FUN_6f75b530 镜像
+/// 定谳（E-0229 勘误三；本模块 2026-11-14 勘误消费，旧读「@8 条目数/@12 raw」
+/// 作废——e0212.md 增补段勘正七）：tag 4B→version u32→（v>4）子格式版 u32→
+/// 条目数 u32；**首记录自 @16**。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DooHeader {
-    /// @4：7（RoC/自定义）/8（TFT）。
+    /// @4：7（RoC/自定义）/8（TFT）；六图 {7,7,7,8,8,7}。读体 v==0 拒。
     pub version: u32,
-    /// @8：条目数（六图 9/9/9/11/11/11；UNPROVEN 语义标注沿证据档）。
+    /// @8：子格式版（写体 `(param_2!=0)*2+9` → 9/11；与 version 非一一对应——
+    /// DotA v7 带 11）。仅 v>4 在档。
+    pub sub_format: u32,
+    /// @12：条目数（六图 2011/4766/2372/4896/5596/5198；写体计数=跳过位
+    /// 0x400 与空 id 剔除后的落盘记录数）。
     pub count: u32,
-    /// @12：首条目前导 u32（UNPROVEN raw）。
-    pub unk12: u32,
-    /// @16：首条目 4CC（'LTlt'/'WTtw'/'WTst'/'ATtr'）。
-    pub first_fourcc: [u8; 4],
+}
+
+/// doo 记录步长（字节）。v7/v8 语料算术+全量 4CC 边界核查钉定（六图精确
+/// EOF：v7 四图 16+count×42+8、v8 两图 16+count×50+8）；v<7 分段门
+/// （v>3/v>5/v>6）虽可由读体推演，但语料零样本不落（E-0212 w3e v<11 同例）；
+/// v>8 vt 行区长度未证。
+pub fn doo_record_stride(version: u32) -> Option<usize> {
+    match version {
+        7 => Some(42),
+        8 => Some(50),
+        _ => None,
+    }
+}
+
+/// doo 记录 vt 行区长度（v>6 读体 vt+0x60/写体 vt+0x5c 虚调——体未逐体，
+/// 长度由六图步长算术反钉：v7=1B、v8=9B）。
+fn doo_row_area_len(version: u32) -> Option<usize> {
+    match version {
+        7 => Some(1),
+        8 => Some(9),
+        _ => None,
+    }
 }
 
 pub fn parse_doo(buf: &[u8]) -> Option<DooHeader> {
-    if buf.len() < 20 || buf[..4] != DOO_MAGIC {
+    if buf.len() < 16 || buf[..4] != DOO_MAGIC {
         return None;
     }
     fn u32at(b: &[u8], o: usize) -> Option<u32> {
@@ -283,9 +307,106 @@ pub fn parse_doo(buf: &[u8]) -> Option<DooHeader> {
     }
     Some(DooHeader {
         version: u32at(buf, 4)?,
-        count: u32at(buf, 8)?,
-        unk12: u32at(buf, 12)?,
-        first_fourcc: buf[16..20].try_into().ok()?,
+        sub_format: u32at(buf, 8)?,
+        count: u32at(buf, 12)?,
+    })
+}
+
+/// doo 放置记录（读体 FUN_6f7567e0 记录循环逐读序；字段语义除 type_id 外
+/// 全部 UNPROVEN——按 raw 承载，不猜 x/y/z/角度/生命等命名语义）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct DooRecord {
+    /// 首 u32=类型 fourCC（读体 FUN_6f757030 插入键；语料 @16 4CC 位互证：
+    /// 'LTlt'/'WTtw'/'WTst'/'ATtr'/'NTtw'…）。
+    pub type_id: [u8; 4],
+    /// 第二 u32 raw（变体 id——语义 UNPROVEN，e0229 增补十二注记五）。
+    pub variant: u32,
+    /// 七浮点 raw（写体存记录 +0xc..+0x24；读体 FUN_6f04d520×7 无版本门；
+    /// 逐字段语义 UNPROVEN——六图语料首记录呈「两坐标+高度+恒 4.7123895
+    /// （=3π/2 位形）+三同值」形状，仅登记不作断言）。
+    pub floats: [f32; 7],
+    /// 1B 旗标 raw（v>5；写体合成位 1|2|4——逐位语义 UNPROVEN）。
+    pub flags: u8,
+    /// vt+0x60 行读体区 raw（v>6；v7=1B/v8=9B——体未逐体，内容语义
+    /// UNPROVEN；六图首记录呈 v7=`0x64`/v8=`0x64 ff×4 00×4` 位形）。
+    pub row_area: Box<[u8]>,
+    /// 尾 u32 raw（v>3；读体存记录 +0x158/写体回写同位——语义 UNPROVEN）。
+    pub tail_word: u32,
+}
+
+/// 解析后的 war3map.doo（头+记录区+尾区）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct DooFile {
+    pub header: DooHeader,
+    /// 记录区（count 条，@16 起按步长连续）。
+    pub records: Vec<DooRecord>,
+    /// 记录区后尾字节 raw（写体 FUN_6f73a1d0/读体 FUN_6f72f000——两体未逐体，
+    /// 不解析；六图恒 8B 全零，长度不设门如实承载）。
+    pub tail: Box<[u8]>,
+}
+
+/// doo 解析失败（结构化；不猜测回退）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DooParseError {
+    /// 头不足 16B。
+    TruncatedHeader,
+    /// tag 门失败（读体首 4B 逐字节比对同形）。
+    BadMagic,
+    /// 版本 v∉{7,8}（v==0=读体拒；v<7 语料零样本；v>8 行区长度未证）。
+    UnsupportedVersion(u32),
+    /// 记录区越界（16+count×步长 > 实长）。
+    RecordsOutOfRange { need: usize, have: usize },
+}
+
+/// 解析完整 doo（头+逐记录+尾区 raw）。
+///
+/// 记录内布局（v7/v8）：`type_id u32 | variant u32 | floats f32×7 | flags u8
+/// (v>5) | row_area (v>6：v7 1B/v8 9B) | tail_word u32 (v>3)`——序=读体
+/// 虚调前后位（行虚调在旗标后、尾 u32 前），步长见 [`doo_record_stride`]。
+pub fn parse_doo_file(buf: &[u8]) -> Result<DooFile, DooParseError> {
+    let header = parse_doo(buf).ok_or_else(|| {
+        if buf.len() < 16 {
+            DooParseError::TruncatedHeader
+        } else {
+            DooParseError::BadMagic
+        }
+    })?;
+    let stride = doo_record_stride(header.version)
+        .ok_or(DooParseError::UnsupportedVersion(header.version))?;
+    let row_len = doo_row_area_len(header.version).expect("stride 门内版本同行区门");
+    let count = header.count as usize;
+    let need = 16 + count * stride;
+    if buf.len() < need {
+        return Err(DooParseError::RecordsOutOfRange {
+            need,
+            have: buf.len(),
+        });
+    }
+    let f32at = |o: usize| f32::from_bits(u32::from_le_bytes(buf[o..o + 4].try_into().unwrap()));
+    let mut records = Vec::with_capacity(count);
+    for i in 0..count {
+        let o = 16 + i * stride;
+        let mut floats = [0f32; 7];
+        for (k, f) in floats.iter_mut().enumerate() {
+            *f = f32at(o + 8 + 4 * k);
+        }
+        records.push(DooRecord {
+            type_id: buf[o..o + 4].try_into().unwrap(),
+            variant: u32::from_le_bytes(buf[o + 4..o + 8].try_into().unwrap()),
+            floats,
+            flags: buf[o + 36],
+            row_area: Box::from(&buf[o + 37..o + 37 + row_len]),
+            tail_word: u32::from_le_bytes(
+                buf[o + 37 + row_len..o + 37 + row_len + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+        });
+    }
+    Ok(DooFile {
+        header,
+        records,
+        tail: Box::from(&buf[need..]),
     })
 }
 
