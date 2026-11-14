@@ -1,0 +1,27 @@
+# E-0017③④/E-0163 Storm 零桥探针 v1.1 — D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll
+# Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb size=334312
+# imagebase=0x15000000 sections=['.text', '.rdata', '.data', '.rsrc', '.reloc']
+
+## ③ 0x15041000 区勘误
+  真导入目录 RVA=0x4730c（非 0x41000 起点）
+  desc[0]: Name=MSVCR120.dll
+  desc[1]: Name=VERSION.dll
+  desc[2]: Name=KERNEL32.dll
+  desc[3]: Name=USER32.dll
+  desc[4]: Name=GDI32.dll
+  desc[5]: Name=COMDLG32.dll
+  desc[6]: Name=ADVAPI32.dll
+  导入 DLL 共 7 个（含 ADVAPI32）
+  0x15041000..0x41040 原文 dword：0x00048874 0x00048888 0x0004889c 0x00048864 0x00048856 0x00048846 0x00048834 0x00048824 0x00048812 0x00048804 0x000487f4 0x00000000 0x000487d2 0x00000000 0x000486d6 0x000486e2
+  => 区内容=0x488xx 指针群（指向 .rdata 尾 Reg* 导入名项带）=导入相关数据，非 E9/FF25 thunk 序列——E-0017「provider 表 thunk」勘误：0x15041004/24 系数据字段误读；工装真间接调通道=IAT 槽（RegQueryValueExA@0x150473b0/RegOpenKeyExA@0x150473b8）。
+
+## ④ Ordinal_421 工装 bit7（0x80）消费检查（E-0017 沿留④）
+  工装位测计数: {'0x2': 3, '0x4': 3, '0x10': 3, '0x80': 0}
+  => bit1(2)/bit2(4)/bit4(0x10) 位测在=已证位自洽；bit7(0x80) 计数 0 即负证据：工装不消费 bit7。
+
+## E-0163 Ordinal_590（0x1503aad0）寄存器形窗口
+  bytes@0x1503aad0: 55 8b ec 81 ec 04 04 00 00 a1 00 97 04 15 33 c5 89 45 fc 8b 55 08 56 33
+  bytes@0x1503ba80: 55 8b ec 83 ec 0c 53 8b c2 8b d1 89 45 f8 8b c8
+  （判别=字符串承载寄存器：首窗口指令步进/deref 的寄存器；E-0221 口径=normalize→哈希核 0x9e3779b9）
+
+# 断言全过；双跑须同 sha256。
