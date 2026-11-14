@@ -2034,3 +2034,30 @@ pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
 pub const REGISTRAR_A: (u32, u32, u32, u32) = (0x6f34_a2f5, 0x6fb6_9720, 0x6fbb_9d24, 0x6f09_0bd0);
 pub const REGISTRAR_B: (u32, u32, u32, u32) = (0x6f34_a314, 0x6fb6_9810, 0x6fbb_9d4c, 0x6f09_0c90);
 // (MOV ECX 站点, 表基 VA, 表宿主单例 VA, 装填器 VA)
+
+/// 会话驱动的结果屏动态发射集（E-0177 G1/G2 + E-0193 增补节三/四，2026-11-14
+/// 动态 HUD 班）。
+///
+/// 完整链（对局内路径，E-0177 触发链定案）：
+/// `FUN_6f1c2a90`（对局结束 UI 入口，**one-shot**：this+0x324 未结束直返）
+/// → `FUN_6f34f3a0` 取 CGameUI → 对局内支 → **`FUN_6f34f2c0` 惰性 getter**
+/// （CGameUI+0x22c 空 → `FUN_6f380880` CGameOverMenu ctor——**GameResultDialog
+/// 帧唯一按名创建点**（`FUN_6f0909c0`，父=CGameUI；39 名注册表外的 GOM 链，
+/// E-0193 增补节三事实H 重定性）→ 注册确认/取消投递码 0/1 → 存槽）
+/// → `FUN_6f3b3040(结果码,0,1,1)` → `FUN_6f3b3060` 文案/按钮变体（结果码
+/// 0..3 路由旗帧对 +0x170/+0x174 显隐）→ **`FUN_6f356ac0(GOM,1)` 模态菜单
+/// 切换 → slot9 onActivate `FUN_6f38bd20` → `FUN_6f391970(1)` →
+/// GameResultDialog 帧 `vt+0xd4` 显示**；失活 slot10 `FUN_6f390a60` →
+/// `FUN_6f391970(0)` → `vt+0xd0` 隐藏（极性=「0xd4=显/0xd0=隐」定谳，
+/// 单一源 [`crate::glue::gameover::frame_vt`]；模型承载=arena `flags_c` 位0
+/// 〔cframe `OFF_VISIBLE_GATE` 0xb0 & 3 域，槽9 守卫同源〕）。
+///
+/// 模型差异注记（不冒充原版）：原版帧体 Ending 期才惰建即显示；本表帧在
+/// 结构绑定层恒在场（39 名域），动态面以显示位承载——非 Ending 相位隐藏位
+/// 在身，Ending 相位显示位在身。
+///
+/// **沿留（快照无结果码）**：`FUN_6f3b3060` 的按钮级变体（0=Continue 可用/
+/// 1=Restart 可用/2=两者/3=仅 Quit；旗帧 +0x170/+0x174 显隐+Quit 恒显）需要
+/// 结果码输入——`HudSnapshot` 无该字段（E-0177 未决③：`FUN_6f1c3360` 返回
+/// 域逐值未证），不猜：本表只承载对话框级显隐。
+pub const ENDING_EMISSION: &[&str] = &["GameResultDialog"];

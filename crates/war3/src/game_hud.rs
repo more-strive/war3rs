@@ -44,19 +44,46 @@
 //!   路由普查（[`Slot3Census`]）+ simple 19 类布局域 ctor 形状登记 +
 //!   发射成员宿主矩形注入（[`crate::hudframes::SimpleLayoutRuntime::apply_layout_rect`]）
 //!   ——生效域计数入 [`FirstFrameStats`]。
+//! 4. **动态层（会话驱动·结果状态面，2026-11-14 动态 HUD 班）**：
+//!   [`HudRuntime::apply_snapshot`] 把 [`HudSnapshot`]（对端契约：
+//!   `GameSession::hud_snapshot`）映射到 HUD 帧属性——证据契约四件
+//!   （表=[`crate::hudframes::ENDING_EMISSION`]，链细节在彼处）：
+//!   - **输入状态**：`snapshot.phase == Phase::Ending`（glue::ingame 相位
+//!     语义即「离场中：GOM 已触发」——`Lifecycle::end_game` 后置位）；
+//!   - **更新时机**：对齐原版 one-shot（`FUN_6f1c2a90` 对局结束 UI 入口
+//!     →GOM 惰建+模态显）；模型按「当前快照相位」求值，幂等（同相位重复
+//!     快照结果不变）；失活/离场隐藏（`FUN_6f391970(0)`）；
+//!   - **目标帧/属性**：GameResultDialog 帧显示位（`vt+0xd4`=显示〔清
+//!     +0xb0 位0〕/`vt+0xd0`=隐藏〔置位〕，E-0177 极性定案，模型承载=
+//!     arena `flags_c` 位0——槽9 渲染守卫 `&3` 域同源）；非 Ending 相位
+//!     隐藏位在身；
+//!   - **DrawList 预期**：Ending=发射集含该成员（walk 执行）但子树**零纹理
+//!     quad**——归因钉断言（语料级）：树内纹理面（GameResultBackdrop=
+//!     EscMenuBackground/Border；按钮族 Backdrop）**零 FDF 布局输入**，尺寸
+//!     写方=DIALOG `DialogBackdrop` 属性运行期机制（E-0165 splash 同款；
+//!     framedef 0x153=t20 串属性只落定义侧）与 ControlBackdrop 机制——均
+//!     未证不注入；root 位置锚=slot55 居中锚（`FUN_6f0bd8a0(4,this+0xb4,4,
+//!     0,0.108f,1)`，E-0177 G2+E-0222③ y 原样写入）FDF 侧缺位，同因不注入
+//!     ——DrawList 内容与非 Ending 逐位同值，动态面承载在**发射集成员表+
+//!     帧显示位**；非 Ending=发射集回到 ctor 四帧+隐藏位在身。
+//!   **暂停状态不消费**（显式注记）：E-0213 面②宿主=命令对发射+媒体停+
+//!     `CGameUI+0x25c` 旗写，暂停→HUD 帧属性无直证链（SuspendDialog 族=
+//!     玩家离场路驱动非暂停旗驱动）——不猜。
 //!
 //! 工程承载声明（不冒充原版）：合成根 `hud_root` 是**工程挂点**——原版 39
 //! 帧挂 CGameUI 宿主域（E-0165 §⑤；宿主逐字段归属未证），本模型以一个无
 //! 名 CFrame 根承载 39 名父子拓扑，供遍历/统计；不宣称原版存在同名对象。
 //!
 //! 未决沿留（本刀不闭合，逐条登记）：
-//! ① 首帧发射集全集——**已收口至 ctor 直建 39 域内四帧**（ConsoleUI
+//! ① 首帧发射集全集——ctor 面**已收口至直建 39 域内四帧**（ConsoleUI
 //!   +ResourceBarFrame+UpperButtonBarFrame+CinematicPanel；E-0193 增补
 //!   事实B/F+E-0225 事实③ SIMPLEFRAME 谱系门定谳，2026-11-14）；第五
-//!   直建帧 SimpleConsole 非 39 域；余名（35）发射时机=原版惰建单站
-//!   `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/会话编排刀。
-//! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外，
-//!   首帧 DrawList 不含任何运行期驱动内容。
+//!   直建帧 SimpleConsole 非 39 域；余名（35）中 **GameResultDialog 一名
+//!   已由动态层承载**（Ending 相位会话驱动发射，层 4；其余 34 名）发射
+//!   时机=原版惰建单站 `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/
+//!   会话编排刀。
+//! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外；
+//!   动态层（层 4）只承载**快照可驱动**字段（相位），数值面不进 DrawList。
 //! ③ 布局/动画/alpha 面全部未决项随 frameui 模块选型沿留（E-0216 模块
 //!   文档选型 1-8）。
 //! ④ SimpleBuildTimeIndicator 在 SimpleInfoPanel.fdf 两处同名声明（E-0209
@@ -79,6 +106,10 @@
 //!   [`FirstFrameStats::skins_resolved`]。**沿留**：原版首帧的种族节选择
 //!   写方未证（ctx.skin 为显式输入；语料事实=四裸名键均在 [Default] 节
 //!   〔Human 路径值〕+种族节三缺 EscMenuBlankBackground）。
+//! ⑨ 结果屏按钮级变体（E-0177 G2 文案/按钮变体 `FUN_6f3b3060`：结果码
+//!   0..3 路由旗帧 +0x170/+0x174 显隐、Quit 恒显、`FUN_6f0aa130` SetText
+//!   文案）——**输入缺失**：快照无结果码字段（E-0177 未决③：
+//!   `FUN_6f1c3360` 返回域逐值未证），不猜；动态层只承载对话框级显隐。
 
 use std::path::PathBuf;
 
@@ -89,7 +120,9 @@ use crate::fdf::tree::TreeCompiler;
 use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
-use crate::hudframes::{route_slot3, slot3_dispatch, SimpleLayoutRuntime, Slot3Route};
+use crate::hudframes::{
+    route_slot3, slot3_dispatch, SimpleLayoutRuntime, Slot3Route, ENDING_EMISSION,
+};
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
 use crate::render::frameui::{walk_screen, DrawList};
@@ -337,13 +370,17 @@ pub struct FirstFrameStats {
     /// layout_registered——未发射成员的提交方=拉取式求值触发点未证，不
     /// 伪造提交）。
     pub layout_effective: usize,
+    /// 结果屏显示位（GameResultDialog 帧 `vt+0xd4`/`vt+0xd0` 模型承载=
+    /// arena `flags_c` 位0 取反；动态层·层 4——快照 `phase==Ending` 求值，
+    /// 幂等）。
+    pub result_dialog_visible: bool,
 }
 
 impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -361,6 +398,7 @@ impl FirstFrameStats {
             self.slot3.arms_placeholder,
             self.layout_effective,
             self.layout_registered,
+            self.result_dialog_visible,
         )
     }
 }
@@ -625,7 +663,7 @@ impl HudRuntime {
 
         let snapshot = session.hud_snapshot();
         let ui_built = session.lifecycle().ui_built();
-        Ok(HudRuntime {
+        let mut rt = HudRuntime {
             ctx,
             snapshot,
             ui_built,
@@ -637,7 +675,11 @@ impl HudRuntime {
             archives,
             crypt,
             skins,
-        })
+        };
+        // 绑定期显隐初值=按绑定快照相位求值（动态层·层 4 的同一规则；
+        // 非 Ending 会话——如装载链尾 WaitWorld——结果屏隐藏位在身）。
+        rt.apply_result_visibility();
+        Ok(rt)
     }
 
     /// 绑定期资产上下文。
@@ -687,12 +729,61 @@ impl HudRuntime {
         &self.slot3_layout
     }
 
-    /// 首帧（结构级+布局轨）：发射集逐帧走查（槽9 序，E-0216）合并
+    // ─────────────────────────
+    // 动态层（会话驱动·结果状态面，层 4；E-0177 G1/G2 + E-0193 增补节三/四）
+    // ─────────────────────────
+
+    /// 快照驱动的 HUD 帧属性更新（证据契约见模块文档层 4；契约表=
+    /// [`ENDING_EMISSION`]）。
+    ///
+    /// 当前承载面（结果状态）：`phase==Ending` ⇒ GameResultDialog 显示位
+    /// 在身（`vt+0xd4` 语义=清 +0xb0 位0）；其余相位 ⇒ 隐藏位在身
+    /// （`vt+0xd0` 语义=置位）。幂等：同相位快照重复施加结果不变。
+    pub fn apply_snapshot(&mut self, snap: &HudSnapshot) {
+        self.snapshot = snap.clone();
+        self.apply_result_visibility();
+    }
+
+    /// 会话驱动便捷入口（快照=对端契约 `GameSession::hud_snapshot`）。
+    pub fn update(&mut self, session: &GameSession) {
+        self.apply_snapshot(&session.hud_snapshot());
+    }
+
+    /// 结果屏显示位读取（模型承载=arena `flags_c` 位0 取反；帧不在场=
+    /// false——绑定失败面由报告承载，不猜补）。
+    pub fn result_dialog_visible(&self) -> bool {
+        self.binding("GameResultDialog")
+            .map(|b| self.arena.body(b.frame).flags_c & 1 == 0)
+            .unwrap_or(false)
+    }
+
+    /// 显隐施加（单一规则：按当前快照相位求值；`vt+0xd4`=清位0 显 /
+    /// `vt+0xd0`=置位0 隐——极性定谳 E-0177，位域=+0xb0 & 3 槽9 守卫同源，
+    /// 只动位0 不碰位1〔极性定案只钉位0〕）。
+    fn apply_result_visibility(&mut self) {
+        let shown = matches!(self.snapshot.phase, Phase::Ending);
+        if let Some(frame) = self
+            .bindings
+            .iter()
+            .find(|b| b.name == "GameResultDialog")
+            .map(|b| b.frame)
+        {
+            if shown {
+                self.arena.body_mut(frame).flags_c &= !1u32;
+            } else {
+                self.arena.body_mut(frame).flags_c |= 1;
+            }
+        }
+    }
+
+    /// 首帧（结构级+布局轨+动态层）：发射集逐帧走查（槽9 序，E-0216）合并
     /// DrawList + 39 名槽3 路由普查 + 发射成员宿主矩形注入（仲裁件②
-    /// 裁定「消费」）。发射集外 35 名**不发射**（未决沿留①——非「隐藏」，
-    /// 是证据未及：余名归 `FUN_6f1c2a90` 惰建编排面）。可重复调用（不改
-    /// arena 帧拓扑；`&mut` 仅为布局轨
-    /// 提交与纹理在场核验读档——重复提交同矩形不改生效计数）。
+    /// 裁定「消费」）+ 结果屏动态发射（层 4：显示位在身时
+    /// [`ENDING_EMISSION`] 成员追加发射）。发射集外 34 名**不发射**（未决
+    /// 沿留①——非「隐藏」，是证据未及：余名归 `FUN_6f1c2a90` 惰建编排面；
+    /// GameResultDialog 一名已由动态层承载）。可重复调用（不改 arena 帧拓扑
+    /// 与显隐位；`&mut` 仅为布局轨提交与纹理在场核验读档——重复提交同
+    /// 矩形/同快照不改生效计数）。
     ///
     /// 时序前置：CGameUI 已构造（lifecycle.ui_built，§13 实测构造发生在装载
     /// 屏期内）；未构造的会话（如 Glue 相位）不发射——空 DrawList + 空发射
@@ -736,6 +827,27 @@ impl HudRuntime {
                 // 注入（0x6f0bd920 体序模型）；未登记=非 simple 类，不提交。
                 if self.slot3_layout.state(b.frame).is_some() {
                     self.slot3_layout.apply_layout_rect(b.frame, host.c);
+                }
+            }
+            // 动态发射（会话驱动·结果状态面，层 4）：GameResultDialog 显示位
+            // 在身（Ending 相位 apply_snapshot 已 vt+0xd4 语义清位0）→ 子树
+            // 发射（E-0177：原版=GOM 惰建+模态显 one-shot；模型=结构恒在场，
+            // 以显示位承载动态面——隐藏位在身时 walk 守卫亦会跳过该子树，
+            // 显示位门控与守卫双保险同源）。发射集=ENDING_EMISSION（契约表
+            // 单一源）。
+            if self.result_dialog_visible() {
+                for &name in ENDING_EMISSION {
+                    let Some(b) = self.bindings.iter().find(|b| b.name == name) else {
+                        continue; // 契约成员绑定失败：报告已归因，不猜补
+                    };
+                    let Some(tree) = b.tree.as_ref() else {
+                        continue; // 嵌套声明无独立树（当前契约集无此类，防御性）
+                    };
+                    walked.push(name);
+                    let sub = walk_screen(&self.arena, tree, b.frame, host, scale, |node| {
+                        crate::render::backdrop_background(node).map(str::to_owned)
+                    });
+                    merge_draw_list(&mut list, sub);
                 }
             }
         }
@@ -826,6 +938,7 @@ impl HudRuntime {
             slot3: census,
             layout_registered,
             layout_effective,
+            result_dialog_visible: self.result_dialog_visible(),
         };
         (list, stats)
     }
@@ -945,5 +1058,32 @@ mod tests {
             .copied()
             .find(|p| p.ends_with(archive))
             .unwrap_or_else(|| panic!("档 {archive} 不在域集"))
+    }
+
+    #[test]
+    fn ending_emission_contract_interlocks() {
+        // 动态发射契约表（层 4）：成员 ⊆ 39 名注册表域、有 FDF 映射且在
+        // 域集内（顶层声明——GameResultDialog.fdf 顶层 DIALOG，E-0177 G2）。
+        assert_eq!(ENDING_EMISSION, &["GameResultDialog"]);
+        for name in ENDING_EMISSION {
+            assert!(crate::hudframes::FRAMES.iter().any(|f| f.name == *name));
+            let (archive, _) = crate::hudframes::fdf_archive(name).unwrap();
+            assert!(HUD_FDF_DOMAIN.iter().any(|p| p.ends_with(archive)));
+        }
+        // 显隐极性单一源对拍（glue::gameover::frame_vt；模型承载=flags_c
+        // 位0 取反=显示——0xd4 显/0xd0 隐定谳）。
+        assert_eq!(crate::glue::gameover::frame_vt::SHOW, 0xd4);
+        assert_eq!(crate::glue::gameover::frame_vt::HIDE, 0xd0);
+        // GameResultDialog 槽3=0x6f3a01b0 本类分发器（Own；E-0177 引用既有
+        // 档）——非 simple 布局轨，动态发射不涉布局提交。
+        assert_eq!(
+            crate::hudframes::slot3_kind(
+                crate::hudframes::FRAMES
+                    .iter()
+                    .find(|f| f.name == "GameResultDialog")
+                    .unwrap()
+            ),
+            crate::hudframes::Slot3Kind::Own
+        );
     }
 }

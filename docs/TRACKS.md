@@ -218,6 +218,7 @@
 - **2026-11-14 班5 轮3 零桥刀W2（E-0017③④+E-0163 Ordinal_590 三闭）**：provider 表=数据误读勘误（0x488xx 指针群+真导入目录 0x4730c 七 DLL）+bit7 零位测负证据+Ordinal_590 栈参约定（哈希核 ECX/EDX）；探针 v1.1 双跑同 sha256。
 - **2026-11-14 班5 轮4 微取证（E-0193 GOM 终语义闭）**：FUN_6f3b3060=结果屏双帧显隐编排体（结果码 switch 胜/败旗对→+0x170/+0x174 双帧 vt+0xd4 显/0xd0 隐=E-0177 互证+文案 0x80 对象）；2 调用零 isError。
 - **2026-11-14 班5 轮5 微取证（E-0229 K 值体+G-3 勘正）**：6f17c610=SLK cell 指针写（越界双门 -1005/-1004+引号就地截断）；勘正「.db 写翼在游戏侧」=误读（0x6f17d580 系文本读侧），未决 2 维持沿留。
+- **2026-11-14 HUD 动态班轮1 落码刀（E-0177×E-0193 增补三/四×E-0222③ 消费，纯消费零新 job）**：game_hud 动态层——快照 phase==Ending→GameResultDialog 显隐位（vt+0xd4/0xd0 模型=arena flags_c 位0）+发射集动态成员（hudframes::ENDING_EMISSION 契约表）；apply_snapshot/update API+bind 期初值幂等；**0 quads 归因钉断言**（DialogBackdrop/ControlBackdrop 运行期布局写方未证+slot55 居中锚 FDF 缺位——DrawList 内容零差，动态面承载=发射成员表+显示位）；暂停状态无 HUD 帧直证链不消费；game_hud_e0209 7/7+模块 4/4+回归全绿（冻结 worktree 验收——他窗 game_input.rs 在途中间态不入场）。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

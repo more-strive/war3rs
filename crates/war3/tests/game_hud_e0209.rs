@@ -9,8 +9,9 @@
 //! （hudframes_e0209 同款 corpus 门：缺失 panic 不静默绿）。
 //!
 //! 无法验证而登记的部分（结构级边界）：视觉正确性（像素面归 frameui/
-//! FramePipeline 既有锚）、运行期数值（发射集只含构造期直证成员），
-//! 见 game_hud 模块文档未决①②③。
+//! FramePipeline 既有锚）、运行期数值（发射集=构造期直证成员+动态层
+//! 快照可驱动字段〔结果状态〕，数值面不进 DrawList），见 game_hud 模块
+//! 文档未决①②③⑨。
 
 use std::path::Path;
 
@@ -462,5 +463,151 @@ fn first_frame_skins_domain_gate() {
     assert_eq!(
         get("EscMenuBlankBackground"),
         "UI\\Widgets\\EscMenu\\Human\\blank-background.blp"
+    );
+}
+
+/// 动态层（层 4·结果状态面；E-0177 G1/G2 + E-0193 增补节三/四）：快照
+/// phase→GameResultDialog 显隐位（`vt+0xd4`=显/`vt+0xd0`=隐——模型承载=
+/// arena `flags_c` 位0）→发射集动态成员。**DrawList 预期=内容零差**（子树
+/// 零纹理 quad，归因=DialogBackdrop/ControlBackdrop 运行期布局写方未证+
+/// slot55 居中锚 FDF 缺位——见测试内归因断言块）；动态面承载在发射集成员
+/// 表+帧显示位。
+///
+/// 真会话三段：WaitWorld（隐藏位在身+ctor 四帧基线）→ `submit(ExitToMenu)`
+/// 原子三步穿 Ending（glue::ingame 语义：end_game=「GOM 已触发」）→
+/// BackToGlue（离场闭环=隐藏恢复）。Ending 中间态不可驻留（三步原子），
+/// 按投影规则（Ending→NO_SCREEN）构造该输入态——被测面=快照→帧属性映射，
+/// 输入构造显式注记非运行期数据伪造。
+#[test]
+fn ending_result_dialog_dynamic_emission() {
+    use war3::game_session::{CommandResult, HudSnapshot, SessionCommand};
+    use war3::glue::ingame::screen::NO_SCREEN;
+
+    let mut session = real_session();
+    let mut rt = HudRuntime::bind(&session, HudAssetContext::new(CORPUS)).unwrap();
+
+    // ── 绑定期（WaitWorld）：非 Ending ⇒ 隐藏位在身（vt+0xd0 语义）。──
+    let (base_list, base_stats) = rt.first_frame();
+    assert_eq!(base_stats.phase, Some(Phase::WaitWorld));
+    assert!(!base_stats.result_dialog_visible);
+    assert_eq!(base_stats.emission.len(), 4);
+    assert_eq!(base_stats.quads, CINE_EXPECTED_QUADS, "基线=ctor 四帧");
+    let gr = rt.binding("GameResultDialog").unwrap().frame;
+    assert!(
+        rt.arena().body(gr).flags_c & 1 == 1,
+        "非 Ending 相位隐藏位在身（+0xb0 位0=vt+0xd0）"
+    );
+
+    // ── 真实离场链：ExitToMenu 原子三步，穿 Ending（相位语义即 GOM 触发）。──
+    match session.submit(SessionCommand::ExitToMenu) {
+        CommandResult::Exited(phases) => assert_eq!(
+            phases,
+            vec![Phase::Ending, Phase::ScoreScreen, Phase::BackToGlue],
+            "离场三段（E-0177 GOM→SetScreen(0xc)→回主菜单）"
+        ),
+        other => panic!("离场链应 Exited：{other:?}"),
+    }
+
+    // ── 退出后（BackToGlue）：GOM 失活+SS 退场族收尾 ⇒ 隐藏恢复基线。──
+    rt.update(&session);
+    let (post_list, post_stats) = rt.first_frame();
+    assert_eq!(post_stats.phase, Some(Phase::BackToGlue));
+    assert!(!post_stats.result_dialog_visible);
+    assert_eq!(post_stats.emission, base_stats.emission);
+    assert_eq!(post_stats.quads, base_stats.quads);
+    assert_eq!(post_list, base_list, "隐藏态 DrawList 与基线逐位同值");
+
+    // ── Ending 态（输入构造见上注）：显示位在身+动态发射。──
+    let ending_snap = HudSnapshot {
+        phase: Phase::Ending,
+        screen_enum: NO_SCREEN,
+        ..session.hud_snapshot()
+    };
+    rt.apply_snapshot(&ending_snap);
+    let (end_list, end_stats) = rt.first_frame();
+    assert_eq!(end_stats.phase, Some(Phase::Ending));
+    assert_eq!(end_stats.screen_enum, Some(NO_SCREEN));
+    assert!(
+        end_stats.result_dialog_visible,
+        "Ending ⇒ vt+0xd4 显示位在身"
+    );
+    assert!(rt.arena().body(gr).flags_c & 1 == 0, "显示位=清 +0xb0 位0");
+    assert_eq!(
+        end_stats.emission,
+        vec![
+            "ConsoleUI",
+            "ResourceBarFrame",
+            "UpperButtonBarFrame",
+            "CinematicPanel",
+            "GameResultDialog"
+        ],
+        "ctor 四帧+动态成员（序=ctor 体序在前，动态集在后）"
+    );
+    // ── 0 quads 归因钉断言（结构事实，语料级——沿 ConsoleUI 0-quad 先例）──
+    // GameResultDialog 树内全部纹理面（BackdropBackground 节点）零 FDF 布局
+    // 输入：GameResultBackdrop 尺寸=DIALOG 的 DialogBackdrop 属性**运行期机制**
+    // （E-0165 splash 同款「DialogBackdrop 属性同名绑定」；framedef 0x153=t20
+    // 串属性只落定义侧，不落帧布局）；按钮族 Backdrop=EscMenuButtonTemplate
+    // 空体声明（ControlBackdrop 机制同族）。布局写方未证 ⇒ 求值环哨兵失败 ⇒
+    // 零纹理 quad；root 位置锚=slot55 居中锚（FUN_6f0bd8a0(4,this+0xb4,4,0,
+    // 0.108f,1)，E-0177 G2+E-0222③ y 原样写入）FDF 侧缺位，同因不注入。
+    assert_eq!(
+        end_stats.quads, base_stats.quads,
+        "动态成员子树零纹理 quad（布局写方未证不伪造，归因见上注）"
+    );
+    assert_eq!(end_list, base_list, "DrawList 内容与基线逐位同值（零贡献）");
+    let gr_tree = rt
+        .binding("GameResultDialog")
+        .unwrap()
+        .tree
+        .as_ref()
+        .unwrap();
+    let textured: Vec<_> = gr_tree
+        .nodes()
+        .iter()
+        .filter(|n| war3::render::backdrop_background(n).is_some())
+        .collect();
+    assert!(
+        !textured.is_empty(),
+        "树内应有纹理面（GameResultBackdrop〔EscMenuBackground〕）"
+    );
+    for n in &textured {
+        assert!(
+            n.layout.points.is_empty() && !n.layout.set_all_points,
+            "纹理面 {} 应零 FDF 布局输入（0-quad 归因）",
+            n.name.as_deref().unwrap_or("?")
+        );
+    }
+    assert!(
+        end_stats.missing_textures.is_empty(),
+        "缺失纹理：{:?}",
+        end_stats.missing_textures
+    );
+    // 纹理面：基线纹理全保留（动态成员零贡献 ⇒ 纹理表不变）。
+    for t in &base_list.textures {
+        assert!(end_list.textures.contains(t), "基线纹理 {t} 应保留");
+    }
+    // DrawList 内部自洽：纹理下标都在表内。
+    for q in &end_list.quads {
+        assert!((q.texture as usize) < end_list.textures.len());
+    }
+    // 幂等：同快照重复 first_frame 逐位同值。
+    let (end_list2, end_stats2) = rt.first_frame();
+    assert_eq!(end_list, end_list2);
+    assert_eq!(end_stats, end_stats2);
+
+    // ── 回落：真会话快照再施加（BackToGlue）⇒ 隐藏恢复基线（可逆）。──
+    rt.update(&session);
+    let (back_list, back_stats) = rt.first_frame();
+    assert!(!back_stats.result_dialog_visible);
+    assert!(rt.arena().body(gr).flags_c & 1 == 1);
+    assert_eq!(back_list, base_list);
+    assert_eq!(back_stats.quads, base_stats.quads);
+    println!(
+        "PROBE ENDING-DYNAMIC quads {}->{} textures {}->{} emission 4->5",
+        base_stats.quads,
+        end_stats.quads,
+        base_stats.textures.len(),
+        end_stats.textures.len()
     );
 }
