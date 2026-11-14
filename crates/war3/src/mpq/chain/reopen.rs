@@ -147,5 +147,51 @@ impl ArchiveChain {
         Ok(id) // 恒返 1 @0x231ec
     }
 
+    // -- 嵌套档表解析（产品承载面） ------------------------------------------
+
+    /// 嵌套档装配期双表解析。[`nested_archive_from_mount`] 按 E-0098 只写字段
+    /// （volume=None——原版 293 建档段不解析表，+0x138=0x20 头缓冲即懒解析形态；
+    /// **解析时机未证**，本面以装配期急解析等价承载，如实注记）。
+    ///
+    /// 双表从父卷文件字节读出：base=父卷 `archive_pos`+block 偏移（语料深度 1 时
+    /// 父 pos=0，与 +0x130=[block+0] 直录等值；**深层嵌套的累加口径未证**——
+    /// E-0098 只直录 [block+0]，边界注记）。293 的 0x1ff00 门已拒收压缩族 ⇒
+    /// STORED 嵌套档头在父档字节内原样可读（语料四嵌套实体 T.mpq/War3_low.mpq/
+    /// War3_med.mpq/A.mpq 全 flags=0x80000000，E-0130 面＋块级复核）。成功后
+    /// volume 参与链查档/挂载读（open_path 承载父卷路径——FILEREC 读经
+    /// [卷+0x130]+block 偏移定位，`read_file_rec` 同式）。
+    ///
+    /// 边界：非嵌套档（无父 FILEREC）→ 0x57；父 FILEREC 缺卷/block（合成残形）
+    /// 或头解析失败 → LAST_ERROR_UNREGISTERED（原版懒解析失败面未证，不猜）。
+    pub fn attach_nested_volume(&mut self, id: usize) -> Result<(), StormError> {
+        let parent_file = self.archives[id].parent_file.ok_or(StormError {
+            last_error: LAST_ERROR_INVALID_PARAM,
+        })?;
+        let volume_id = self.files[parent_file].volume.ok_or(StormError {
+            last_error: LAST_ERROR_UNREGISTERED,
+        })?;
+        let slot = self.files[parent_file].block.clone().ok_or(StormError {
+            last_error: LAST_ERROR_UNREGISTERED,
+        })?;
+        let (parent_pos, parent_path) = {
+            let p = &self.archives[volume_id];
+            (p.archive_pos as u64, p.open_path.clone())
+        };
+        if parent_path.as_os_str().is_empty() {
+            // 父卷自身无路径承载（深层嵌套未接，同上边界注记）。
+            return Err(StormError {
+                last_error: LAST_ERROR_UNREGISTERED,
+            });
+        }
+        let volume = Archive::open_at(&parent_path, parent_pos + slot.entry.offset as u64)
+            .map_err(|_| StormError {
+                last_error: LAST_ERROR_UNREGISTERED,
+            })?;
+        let rec = &mut self.archives[id];
+        rec.open_path = parent_path;
+        rec.volume = Some(volume);
+        Ok(())
+    }
+
     // -- 0x21610 / 0x205c0：文件关闭与广播 -----------------------------------
 }

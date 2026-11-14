@@ -84,7 +84,10 @@ impl ArchiveChain {
 
     // -- 268：文件开档三出口 ------------------------------------------------
 
-    /// Storm!268（0x22d20）转录。0x1f850 查找（0x22db6，locale/平台中性）后：
+    /// Storm!268（0x22d20）转录。0x1f850 查找（0x22db6；locale/平台为显式入参
+    /// [`LocaleKey`]——Storm 运行期取 `[0x1504c2f0]`/`[0x1504c2f2]` 缺省，写方未
+    /// 登记故成品显式传参不猜，E-0093 纪律；[`LocaleKey::NEUTRAL`]=四档 existing
+    /// 条目 locale_platform 字全 `0x0` 的 en-US 中性语料定案，E-0130 语言维）后：
     ///
     /// - Miss → SetLastError(链尽 2) 返 0；
     /// - 本地盘命中（E-0098 ret 2）：流式（flags bit2）→ 句柄直出；否则本地盘
@@ -115,11 +118,27 @@ impl ArchiveChain {
 
     /// [`open_file`] 的装配变体：显式给 `[block+0x18]` 扩展字段值（写方未决，
     /// E-0098 未决项——装配层显式给值惯例，同 [`lookup`] 的 Node 视图）。
+    /// locale/平台=中性缺省（语料定案，见 [`open_file`] 注）。
     pub fn open_file_with_block_ext(
         &mut self,
         name: &[u8],
         flags: u32,
         gamedir: &Path,
+        block_ext18: u32,
+    ) -> Result<OpenedFile, StormError> {
+        self.open_file_full(name, flags, gamedir, LocaleKey::NEUTRAL, block_ext18)
+    }
+
+    /// [`open_file`] 的 locale 显式全参形（0x1f850 查找按入参 locale/平台走
+    /// 严格/宽限两级探查，E-0048 批 E/G：中性条目 locale==0/platform==0 对任意
+    /// 查询键宽限命中；非零 locale 条目的严格比对面在合成探查环测试
+    /// `mpq_e0093` 已覆盖，语料无样本）。
+    pub fn open_file_full(
+        &mut self,
+        name: &[u8],
+        flags: u32,
+        gamedir: &Path,
+        locale: LocaleKey,
         block_ext18: u32,
     ) -> Result<OpenedFile, StormError> {
         let outcome = {
@@ -129,7 +148,7 @@ impl ArchiveChain {
                 None,
                 name,
                 flags,
-                LocaleKey::NEUTRAL,
+                locale,
                 &gamedir.to_string_lossy(),
                 &self.crypt,
             )
@@ -178,6 +197,31 @@ impl ArchiveChain {
             }
             other => self.finish_non_archive(other, flags, gamedir),
         }
+    }
+
+    // -- 0x22a90 / Storm!288：mode 派生查询形（E-0181 事实⑤/E-0048 导出锚）------
+
+    /// 0x22a90（mode 派生文件开档包装，内部函数非导出）转录：`mov ecx,[0x1504c44c]`
+    /// → bit0→|1、bit1→|2、链空∧全局 0→|1 兜底（=293 同一派生体，E-0181 事实⑤）
+    /// → `0x22d20(0, flags, name, out)`（268 四参，a1=0 自链头）。locale 面为成品
+    /// 显式入参（同 [`open_file_full`] 注记）。
+    pub fn open_file_derived(
+        &mut self,
+        name: &[u8],
+        gamedir: &Path,
+        locale: LocaleKey,
+    ) -> Result<OpenedFile, StormError> {
+        let flags = self.derive_reopen_mode();
+        self.open_file_full(name, flags, gamedir, locale, 0)
+    }
+
+    /// Storm!288（0x22250，`ret 0x4`）存在性查询形：flags 由 `[0x1504c44c]` bit0/1
+    /// 派生 + 链头空且 mode==0 强置 bit0 兜底、ECX=0 自链头、出参三 NULL → 仅命中
+    /// 布尔（E-0048 导出锚；mode 全局写方=`Storm#263` 唯一 setter，E-0172）。
+    pub fn exists_288(&self, name: &[u8], gamedir: &str, locale: LocaleKey) -> bool {
+        let flags = self.derive_reopen_mode();
+        let views = self.node_views();
+        lookup::query_exists(&views, name, flags, locale, gamedir, &self.crypt)
     }
 
     /// 268 出口合流（0x23032）：LeaveCS 后 `ebx!=0`（成功路径）才调

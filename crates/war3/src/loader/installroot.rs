@@ -32,7 +32,10 @@
 //! - 来源 B（注册表 `InstallPath`）＝调用方显式注入 [`crate::prefs::RegistryStore`]
 //!   才启用（可注入/可关）；命中则优先于 A，未命中回落 A。该优先序是重建侧设计
 //!   决策：注入即选择该路线（`InstallPath` 名义安装位置可与 exe 实际位置不同），
-//!   原版对该值的读取路线未证（上注）。
+//!   原版对该值的读取路线未证（上注）；
+//! - 来源 C（`-datadir` 命令行值）＝**已证面**（E-0039 槽 4/E-0044 勘误②/E-0218
+//!   事实③）：在场非空先于 A/B，经 [`InstallRoot::locate_from_boot`]（boot 归档闸
+//!   消费面）；基线总装见 [`super::baseline`]。
 //!
 //! 校验/失败面次序（P4 §4.1/§4.2）：
 //! 1. 七件在档性（先廉价判定缺失）→ 任一缺失＝安装缺失面（码 3）。三二进制缺失
@@ -151,6 +154,10 @@ pub enum BasePathSource {
     /// B：注册表 `InstallPath`（E-0037 写入面+E-0038 读形状；读路线未运行期证实，
     /// 设计推断分支）。
     Registry,
+    /// C：`-datadir` 命令行值（已证：E-0039 槽 4 选项族/E-0044 勘误②——`0x475b0(4)`
+    /// 读回串**首字节非 0 才 `#270`**；E-0218 事实③ `#270` 非空分支）。boot 定位
+    /// 序中先于 A/B。
+    Datadir,
 }
 
 /// 安装缺失/归档闸失败的具体情形（错误面语义见 [`InstallRootError::ArchiveGate3`]）。
@@ -322,6 +329,30 @@ impl InstallRoot {
                 base: base_from_install_path(&value)?,
                 source: BasePathSource::Registry,
             });
+        }
+        Self::locate_from_exe_path(exe_path)
+    }
+
+    /// boot 定位序（FUN_6f020e20 归档闸段，**已证面** C→A）：
+    ///
+    /// - `-datadir` 在场且串首字节非 0（E-0044 勘误②的门）→ `Storm!270(值)`
+    ///   （#270 非空分支=0x104 容量+缺尾杠补，[`base_from_install_path`] 同形
+    ///   承载）→ 来源 C；
+    /// - 否则（缺省/空串）→ 来源 A。两路径**观测等价**：E-0218 事实④「缺省 →
+    ///   `#270(空串)` → 清 gamedir 缓存 → 相对名解析懒重建=exe 目录」与 E-0044
+    ///   勘误②「空串不带值调 #270、缓存保持空」殊途同归——下次相对解析都重建
+    ///   exe 目录（如实注记，不区分建模）。
+    pub fn locate_from_boot(
+        exe_path: &str,
+        datadir: Option<&str>,
+    ) -> Result<Self, InstallRootError> {
+        if let Some(v) = datadir {
+            if !v.is_empty() {
+                return Ok(Self {
+                    base: base_from_install_path(v)?,
+                    source: BasePathSource::Datadir,
+                });
+            }
         }
         Self::locate_from_exe_path(exe_path)
     }
