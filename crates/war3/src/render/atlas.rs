@@ -308,6 +308,20 @@ impl<'a> TextLayoutMirror<'a> {
     fn solve_frame(&mut self, frame: FrameId) -> Option<LayoutRect> {
         let node = self.node_of_frame(frame)?;
         let inputs = &node.layout;
+        // Button labels and inherited TEXT frames commonly carry only text/font
+        // attributes.  Their rectangle is supplied by the owning control; the
+        // instantiated frame tree keeps that parent relation even when the
+        // expanded node has no local SetPoint/size entries.
+        if !inputs.set_all_points
+            && inputs.points.is_empty()
+            && inputs.width.is_none()
+            && inputs.height.is_none()
+        {
+            return self
+                .arena
+                .parent(frame)
+                .and_then(|parent| self.rect_of_frame(parent));
+        }
         let mut slots = [const { None }; ANCHOR_SLOT_COUNT];
         if inputs.set_all_points {
             let parent = self.arena.parent(frame)?;
@@ -384,7 +398,9 @@ fn emit_frame(
         return;
     }
     // TEXT 帧发射（矩形=帧全矩形，无内衬——文本不受 Backdrop Insets 面）。
-    if solver.arena.body(id).fdf_kind.as_deref() == Some("TEXT") {
+    // TEXTBUTTON/GLUETEXTBUTTON 继承 TEXT；主菜单按钮标签使用这两个派生
+    // 类型，不能只按基类精确匹配，否则整屏按钮会只剩背景 quad、没有文字。
+    if is_text_frame_kind(solver.arena.body(id).fdf_kind.as_deref()) {
         match (solver.node_of_frame(id), solver.rect_of_frame(id)) {
             (Some(node), Some(rect)) => {
                 if let Some(params) = text_params(node, ui_scale, y_scale) {
@@ -421,6 +437,10 @@ fn emit_frame(
     for child in children {
         emit_frame(solver, child, host, ui_scale, y_scale, provider, out);
     }
+}
+
+fn is_text_frame_kind(kind: Option<&str>) -> bool {
+    matches!(kind, Some("TEXT" | "TEXTBUTTON" | "GLUETEXTBUTTON"))
 }
 
 /// TEXT 帧字体参数（E-0224② 运行侧参数面消费；`None`=无文本/无字号——跳过

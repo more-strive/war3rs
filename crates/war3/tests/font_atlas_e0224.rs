@@ -608,7 +608,16 @@ mod real_corpus {
             };
             let mut arena = FrameArena::new();
             let r = arena.build_from_defs(&def_node_from_tree(&tree, tree.root()));
-            let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+            // The production assembler places atlas pages after each screen's
+            // backdrop textures.  Recreate that page base for the repro screen
+            // so the comparison checks glyph geometry/UVs rather than a
+            // screen-local texture-table offset.
+            let page_base = walk_screen(&arena, &tree, r, host, 800.0, |n| {
+                backdrop_background(n).map(str::to_owned)
+            })
+            .textures
+            .len() as u32;
+            let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
             let emit2 = emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider);
             assert_eq!(emit2.quads, first, "命中路径二次发射同值");
         }
@@ -620,7 +629,17 @@ mod real_corpus {
         dfa: &Dfa,
         faces: &ValueFaces,
     ) -> Option<(war3::fdf::tree::FrameTree, war3::fdf::tree::NodeId)> {
-        let name = builders::builder(14).map(|b| b.frame_def).unwrap_or("");
+        // Keep the repro target aligned with the current supported screen
+        // domain; BattleNetMain (15) was added after this test originally
+        // hard-coded LoadSavedGameScreen (14).
+        let index = screenmgr::SUPPORTED_SCREENS
+            .iter()
+            .copied()
+            .filter(|&i| i != 0)
+            .max()?;
+        let name = builders::builder(index as usize)
+            .map(|b| b.frame_def)
+            .unwrap_or("");
         let tree = compiler.build(name, dfa, faces).ok()?;
         let root = tree.root();
         Some((tree, root))
