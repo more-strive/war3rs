@@ -770,3 +770,20 @@ fn w3u_parse_dota_object_files() {
         );
     }
 }
+
+/// HDB CRUD 五体契约常量（e0229 增补十消费；66+ 带估勘正=恰五体）。
+#[test]
+fn hdb_crud_five_body_consts() {
+    use war3::objdata::*;
+    // 五体地址带内单调（Database.cpp CRUD 带 0x6f17bc..0x6f17dd）。
+    let mut vas = [
+        FN_HDBENTRY_WRAP_A,
+        FN_HDBENTRY_WRAP_B,
+        FN_HDB_GETORCREATE_A,
+        FN_HDB_GETORCREATE_B,
+        FN_HDBFIELD_BUILDER,
+    ];
+    vas.sort_unstable();
+    assert!(vas.windows(2).all(|w| w[0] < w[1]), "五体互异");
+    assert!(vas.iter().all(|v| (0x6f17_b000..0x6f17_e000).contains(v)));
+}

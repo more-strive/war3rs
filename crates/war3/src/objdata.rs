@@ -646,6 +646,26 @@ pub const W3U_RECORD_HEADER_BYTES: usize = 0x18;
 pub const W3U_MOD_ENTRY_BYTES: usize = 0x418;
 
 // ─────────────────────────
+// HDB CRUD 契约（e0229 增补十 N-1：五体全链；66+ 带估勘正=恰五体）
+// ─────────────────────────
+
+/// HDBENTRY 构造包装 A（FUN_6f17bc80：CDataAllocator tag "HDBENTRY"→ctor
+/// FUN_6f17ab70→FUN_6f04f1c0 引用计数尾）。
+pub const FN_HDBENTRY_WRAP_A: u32 = 0x6f17_bc80;
+/// HDBENTRY 构造包装 B（FUN_6f17d0c0，param 变体同形）。
+pub const FN_HDBENTRY_WRAP_B: u32 = 0x6f17_d0c0;
+/// GetOrCreate 双合体 A（FUN_6f17bd00：FUN_6f17d6b0(键) 查→miss 则
+/// alloc+ctor(−1)——查询/插入一体）。
+pub const FN_HDB_GETORCREATE_A: u32 = 0x6f17_bd00;
+/// GetOrCreate 双合体 B（FUN_6f17d140，param 变体）。
+pub const FN_HDB_GETORCREATE_B: u32 = 0x6f17_d140;
+/// HDBFIELD 批量构建环（FUN_6f17dca0：vt+0xc 计数→vt+0x14 逐行取名→
+/// 'S' 且 +4 非零门→alloc "HDBFIELD"→CRowOrColumn vftable+{+8 句柄,+9 行号}）。
+pub const FN_HDBFIELD_BUILDER: u32 = 0x6f17_dca0;
+/// 分配标签串（"HDBENTRY"@0x6f964538 桥锚；"HDBFIELD" 在 6f17dca0 体内）。
+pub const STR_HDBENTRY_BRIDGE: u32 = 0x6f96_4538;
+
+// ─────────────────────────
 // w3u 文件解析（e0229 增补四/五 消费：相位→24B 头→条目字段级）
 // ─────────────────────────
 
