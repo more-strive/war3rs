@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0229 增补刀R（对象数据班·轮4）——66 项字段名指针表五簇读取（0x6f98091c 'file' 已证）+两查询锚归属：①read 0x6f98a3e0 0x6c0B（簇：a3e8/a94c/aa54/aa60/aa98）②read 0x6fa4af50 0x20B（簇：af54/af60）③read 0x6fa4d4f0 0x500B（簇下段）④read 0x6fa4da50 0x470B（簇中段）⑤read 0x6fa4dfe0 0x4e0B（簇上段）⑥read 0x6fa51708 0x2a0B（簇：170c..1a94）⑦resolve 0x6f64e9ca（Unit missing from SLKs 错误站→查询函数体）⑧resolve 0x6f68b6d0（消费环入口 caller 站）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f98a3e0", "length": 1728 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa4af50", "length": 32 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa4d4f0", "length": 1280 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa4da50", "length": 1136 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa4dfe0", "length": 1248 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa51708", "length": 672 } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f64e9ca" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f68b6d0" } }
+  ]
+}

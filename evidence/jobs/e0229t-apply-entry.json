@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0229 增补刀T（对象数据班·轮6 施加入口终轮）——轮5 定谳 FUN_6f64e810=单位行构造器（FUN_6f691890(id,slot) 五槽查行=查询入口）、FUN_6f68b6d0=六库编排器（item 尾 FUN_6f6e5ca0=施加入口候选）。①FUN_6f691890（id→行解析：是否查 CCustom*Data=覆盖层问题终裁）②FUN_6f6e5ca0（custom→库施加体）③FUN_6f6996d0（local_34 生产体）④FUN_6f690fd0（行视图构造）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f691890" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6e5ca0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6996d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f690fd0" } }
+  ]
+}

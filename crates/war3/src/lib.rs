@@ -83,6 +83,7 @@ pub mod mapload;
 pub mod mpq;
 pub mod netcmd;
 pub mod objdata;
+pub mod objdb;
 pub mod pe;
 pub mod prefs;
 pub mod profile;

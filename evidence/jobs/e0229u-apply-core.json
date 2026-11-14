@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0229 增补刀U（对象数据班·轮7 施加核心收口）——轮6 定谳 FUN_6f6e5ca0=双表施加体（在库门=FUN_6f6d5740；逐记录施加=FUN_6f6c5990 两相位旗标 0/1）。①FUN_6f6d5740（在库查体：目标库与命中口径）②FUN_6f6c5990（逐记录施加体：mod 条目→库写方=字段覆盖规则终裁）③FUN_6f6e5ca0 callers（六库是否共体）④FUN_6f6cb5e0（修改表新 id 定位体）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6d5740" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c5990" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f6e5ca0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6cb5e0" } }
+  ]
+}

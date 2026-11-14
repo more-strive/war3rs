@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0229 增补刀V（对象数据班·轮8 fourCC 绑定表定位）——语料实证 SLK 列名=HP/manaN/unitUIID（非 fourCC），w3u modId 'uhpm' 必经引擎内绑定表映射：①search_bytes uhpm(7568706d) 全镜像 ②search_bytes umvs(756d7673) ③FUN_6f6961c0（FUN_6f691890/FUN_6f690fd0 共用行查体=自定义覆盖层终裁）④FUN_6f68ec90（槽库解析体）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "search_bytes", "args": { "pattern": "7568706d" } },
+    { "tool": "search_bytes", "args": { "pattern": "756d7673" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6961c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f68ec90" } }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0229 增补刀S（对象数据班·轮5 查询体）——轮4 归属：错误串站→FUN_6f64e810（0x6f64e810..0x6f64fbae 5023B=单位标准库查询体候选）、消费环入口唯一 caller→FUN_6f68b6d0（314B 薄包装）。①②两体伪码全文；③④补读字段名表未解段（0x6fa519a8+0x100 覆盖 19bc..1a94 十指针、0x6fa4dec0+0xd0 覆盖 df7c）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f64e810" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f68b6d0" } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa519a8", "length": 256 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa4dec0", "length": 208 } }
+  ]
+}

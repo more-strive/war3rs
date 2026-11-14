@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0229 增补刀P（对象数据班·轮2）——CCustomUnitData vftable 0x6fa528a0 九槽定位后：①vt+0x1c=0x6f696320（w3u 记录尾钩子）②vt+0x20=0x6f696310（0x418 条目尾钩子）③vt+0x14=0x6f699550（辅对门·语料钉值 w3u=关）④vt+0x00=0x6f6c46c0（首槽=析构/收尾候选=合入宿主候选）⑤FUN_6f6c0380（CUnitDB ctor=0x42 项字段表循环 stride+选择器调用形）⑥read PTR_DAT_6fa50f98（表指针）⑦FUN_6f6c5900 汇编（钉 FUN_6f17c020 调用点 EDX=.slk/.db 旗标）⑧FUN_6f6c0670 汇编（CWEDatabase ctor 同钉）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f696320" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f696310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f699550" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c46c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c0380" } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa50f98", "length": 4 } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f6c5900" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f6c0670" } }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0229 增补刀Q（对象数据班·轮3 合入消费点定位）——轮2 证 vt+0x1c/vt+0x20 对 CCustomUnitData=空桩、apply 相=序列化写，故合入点在 parse 后消费侧：①FUN_6f6bf790（CCustom 基 init=接线候选）②FUN_6f6955f0（类型工厂全文=parse 后步骤）③callers FUN_6f6958a0（消费环入口上游=装载序定位）④xrefs 0x6fa4aec4（错误串 Unit missing from SLKs=标准库查询路径锚）⑤read 0x6fa50f98 0x108B（66 项字段名指针表全文）⑥read 0x6f98091c 0x600B（字段名串区首批）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6bf790" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6955f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f6958a0" } },
+    { "tool": "xrefs", "args": { "address": "0x6fa4aec4" } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa50f98", "length": 264 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f98091c", "length": 1536 } }
+  ]
+}

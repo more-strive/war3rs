@@ -1,0 +1,88 @@
+[PASS] O:调用数=10
+[PASS] O:subject 全钉
+[PASS] O:6f75b530=版本(param_2!=0)+7
+[PASS] O:6f75b530=0x188 步长
+[PASS] O:6f75b530=旗标 0x400 门
+[PASS] O:6f75b530=CDataStore 写原语族
+[PASS] O:6f7567e0=4B tag 门
+[PASS] O:6f7567e0=v>5 读字节门
+[PASS] O:6f7567e0=vt+0x60 行虚调
+[PASS] O:6f75e870=EDX≠0→6f75b530/=0→6f7567e0
+[PASS] O:6f6d8950=0x418 步进
+[PASS] O:6f6d8950=尾 vt+0x1c 钩子
+[PASS] O:6f6d7c30=vt+0x14 门
+[PASS] O:6f6d7c30=switch type
+[PASS] O:6f6d7c30=尾 vt+0x20 钩子
+[PASS] O:vtable 168B complete
+[PASS] O:vt+0x14=0x6f699550
+[PASS] O:vt+0x1c=0x6f696320
+[PASS] O:vt+0x20=0x6f696310
+[PASS] O:vtable 后接 UberTip 串区
+[PASS] O:6f6c5900=辅数组 stride 0x108
+[PASS] O:6f6c0790=CWEDatabaseCustom::vftable
+[PASS] O:6f6c5880=字段数组 stride 0x6c
+[PASS] O:6f053b90=float 位型构造(0x9e)
+[PASS] P:调用数=8
+[PASS] P:subject 全钉
+[PASS] P:vt+0x1c=空桩
+[PASS] P:vt+0x20=空桩
+[PASS] P:vt+0x14=return 0
+[PASS] P:CUnitDB ctor=UnitUI+四辅
+[PASS] P:字段表循环 0x42 项
+[PASS] P:表首指针=0x6f98091c
+[PASS] P:6f6c5900 选择器调用=XOR EDX,EDX
+[PASS] P:6f6c0670 选择器调用=XOR EDX,EDX
+[PASS] Q:调用数=6
+[PASS] Q:subject 全钉
+[PASS] Q:6f6bf790=CCustomObjectData 基 init
+[PASS] Q:工厂七 case+CCustomUnitData vt
+[PASS] Q:工厂尾=.wts 装载+94b0/31f0
+[PASS] Q:6f6958a0 callers={0x6f68b6d0}
+[PASS] Q:错误串唯一引用=0x6f64e9ca
+[PASS] Q:66 指针表
+[PASS] R:调用数=8
+[PASS] R:subject 全钉
+[PASS] R:错误站∈FUN_6f64e810
+[PASS] R:caller 站=独立函数 FUN_6f68b6d0
+[PASS] S:调用数=4
+[PASS] S:subject 全钉
+[PASS] S:6f64e810=五槽查行族
+[PASS] S:missing from SLKs 告警
+[PASS] S:UI 缺=致命门
+[PASS] S:缓存哈希表 DAT_6fbec48c
+[PASS] S:六库编排器=六连 FUN_6f6958a0
+[PASS] S:item 尾=FUN_6f6e5ca0
+[PASS] T:调用数=4
+[PASS] T:subject 全钉
+[PASS] T:6f6e5ca0=双数组(+0xc/+0x1c)步进 0x18
+[PASS] T:在库门 FUN_6f6d5740 双相
+[PASS] T:phase 双旗标 FUN_6f6c5990(,0)/(,1)
+[PASS] T:6f691890=行存在性查(FUN_6f6961c0)
+[PASS] T:6f6996d0=+0x158 域生产体
+[PASS] U:调用数=4
+[PASS] U:subject 全钉
+[PASS] U:phase0=LookupPropId(+0)
+[PASS] U:phase1=FUN_6f6cb5e0(+4)
+[PASS] U:miss=扩容尾插(FUN_6f6dc120)
+[PASS] U:6f6e5ca0 callers 仅 0x6f68b6d0
+[PASS] U:6f6cb5e0=数组 B +4 键线性扫
+[PASS] V:调用数=4
+[PASS] V:subject 全钉
+[PASS] V:7568706d 全镜像零命中
+[PASS] V:756d7673 全镜像零命中
+[PASS] V:6f6961c0=行存在性双门
+[PASS] V:6f68ec90=TLS 惰性库槽(+0x10→+0x30)
+[PASS] W:调用数=2
+[PASS] W:subject 全钉
+[PASS] W:九 MetaData 基名
+[PASS] W:Units\UnitMetaData←0x6f6c0460 恰一引用
+[PASS] W:Units\AbilityMetaData←0x6f6bf480 恰一引用
+[PASS] W:Units\AbilityBuffMetaData←0x6f6bf580 恰一引用
+[PASS] W:Units\DestructableMetaData←0x6f6bf8d0 恰一引用
+[PASS] W:Doodads\DoodadMetaData←0x6f6bfa70 恰一引用
+[PASS] W:Units\UpgradeMetaData←0x6f6c05f0 恰一引用
+[PASS] W:Units\UpgradeEffectMetaData←0x6f6c0560 恰一引用
+[PASS] W:Units\MiscMetaData←0x6f6bfb60 恰一引用
+[PASS] W:UI\SkinMetaData←0x6f6bfde0 恰一引用
+
+=== 断言 86/86 ===

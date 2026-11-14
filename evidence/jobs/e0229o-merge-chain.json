@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0229 增补刀O（对象数据班·标准库→地图修改→有效定义查询 查证批）——①FUN_6f75b530（地图自定义对象合入体=未决10 核心）②FUN_6f7567e0（地图侧回调 EDX==0 支）③FUN_6f75e870（回调体全文）④FUN_6f6d8950（w3u 记录头解析体全文+vt+0x1c 钩子形）⑤FUN_6f6d7c30（0x418 修改条目解析体全文+vt+0x20 钩子形）⑥CCustomUnitData vftable 0x6fa528a0 0xA8 dump（vt+0x14/+0x1c/+0x20/+0x58/+0x68/+0x90 槽定位）⑦FUN_6f6c5900（辅库追加体=选择器旗标实参）⑧FUN_6f6c0790（profile 装载体=选择器旗标实参）⑨FUN_6f6c5880（字段表遍历体=未决12 表形态）⑩FUN_6f053b90（type0 int 计算值体）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f75b530" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7567e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f75e870" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6d8950" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6d7c30" } },
+    { "tool": "read_bytes", "args": { "address": "0x6fa528a0", "length": 168 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c5900" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c0790" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6c5880" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f053b90" } }
+  ]
+}

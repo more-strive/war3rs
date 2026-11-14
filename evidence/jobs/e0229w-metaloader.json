@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0229 增补刀W（对象数据班·轮9 MetaData 装载器定位）——语料侧定谳：七张 MetaData SLK（Unit/Ability/AbilityBuff/Destructable/Doodad/Misc/UpgradeEffect）={ID fourCC→field 列名→slk 目标带→type}，Game.dll 内 fourCC 零字面量（轮8 负证据）⇒引擎运行期装载这些表。①trace_feature 'MetaData'（串→xref→含体全链=装载器定位）②search_strings 'MetaData'（串清单面）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "trace_feature", "args": { "query": "MetaData" } },
+    { "tool": "search_strings", "args": { "pattern": "MetaData" } }
+  ]
+}
