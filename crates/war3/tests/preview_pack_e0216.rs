@@ -7,10 +7,10 @@
 //! - **E-0218**（installroot 定位→七件身份校验→四档开链）：bin 启动链
 //!   `--datadir` 注入安装根，实跑过身份门即 `INSTALL-ROOT ok` 行+退出码 0。
 //! - **E-0008/E-0059/E-0166**（SetScreen 状态机/工厂链/槽55；screenmgr 支持
-//!   域）：支持域 14 屏（首批 4∪扩屏 9∪装载屏 1）全装配——Title=NO-DRAW
-//!   显式行、其余 13 屏 SCREEN-BUILT；支持域外 10 屏装配期
+//!   域）：支持域 15 屏（首批 4∪扩屏 9∪装载屏 1∪BN 主屏 1）全装配——
+//!   Title=NO-DRAW 显式行、其余 14 屏 SCREEN-BUILT；支持域外 9 屏装配期
 //!   `UNSUPPORTED-SCREEN` 显式行（零静默收口，常量消费不另立清单）；
-//!   `SCREENSET supported=` 与 screenmgr 常量同源（14）。
+//!   `SCREENSET supported=` 与 screenmgr 常量同源（15，随常量伸缩）。
 //! - **E-0216①④/E-0223⑤/E-0224③**（帧树呈现/纹理 flags 采样器/6 索引模板
 //!   ——`render::gpu_ui` 直绘路径）：bin 在窗呈现面接线（本刀收口＝e0216
 //!   消费注记三·沿留①）的逐位等价由 `render_direct_e0216.rs` 承载；本档只
@@ -86,7 +86,7 @@ fn headless_assembly_closure_smoke() {
         "FONT ok 行在案（FRIZQT 真档装载+layout_line 探针）"
     );
 
-    // 支持域 14 屏：Title=NO-DRAW 显式行；其余 13 屏 SCREEN-BUILT 全装配。
+    // 支持域 15 屏：Title=NO-DRAW 显式行；其余 14 屏 SCREEN-BUILT 全装配。
     assert!(
         text.contains("NO-DRAW screen=0 reason=pure-code-title"),
         "Title 纯代码屏显式 NO-DRAW 行"
@@ -122,7 +122,7 @@ fn headless_assembly_closure_smoke() {
         "至少一屏 TEXT-EMIT glyph-quads>0（真图集出字实跑）"
     );
 
-    // 支持域外 10 屏装配期显式行（零静默收口，本刀新增面）。
+    // 支持域外 9 屏装配期显式行（零静默收口，本刀新增面）。
     for i in UNSUPPORTED_SCREENS {
         assert!(
             text.contains(&format!("UNSUPPORTED-SCREEN screen={i} ")),

@@ -318,12 +318,13 @@ fn ext_gate_and_factory_chain() {
         2,
         "SS 合成树两实名均绑（ScoreScreenOkButton +0x278 / ElapsedTimeValue +0x28c，E-0166 ③）"
     );
-    // 未扩屏仍显式拒绝：10 LMLoad / 15 BNMain / 17 QuickReplayDialog。
-    for i in [10u8, 15, 17] {
+    // 未扩屏仍显式拒绝：10 LMLoad / 16 BNChatroom（返回路径未闭合）/ 17
+    // QuickReplayDialog。15 BNMain 已随 2026-11-14 刀1 扩入（BNET_MAIN_BATCH）。
+    for i in [10u8, 16, 17] {
         assert_eq!(
             m.build_screen(i, Some(&ext_defs(5))),
             Err(BuildError::UnimplementedScreen(i)),
-            "屏 {i} 在扩屏段外（无已产品化 case 语义表）"
+            "屏 {i} 在扩屏段外（无已产品化 case 语义表或返回路径锚）"
         );
     }
 }
@@ -647,6 +648,7 @@ fn ext_cross_table_consistency() {
         screenmgr::FIRST_BATCH.len()
             + screenmgr::EXTENDED_BATCH.len()
             + screenmgr::LOADING_BATCH.len()
+            + screenmgr::BNET_MAIN_BATCH.len()
     );
 }
 
@@ -966,7 +968,7 @@ fn ext_audio_anchor_constants_e0129() {
 fn screen_root_names_registered_all_supported() {
     // 支持域根名全表字面锚（E-0008 枚举序 × BUILDERS.frame_def 交叉核对；
     // Loading 列于表尾以免插入序打乱既有逐行对照）。
-    const EXPECT: [(u8, &str); 14] = [
+    const EXPECT: [(u8, &str); 15] = [
         (0, "Title"),
         (2, "MainMenuFrame"),
         (3, "OptionsMenu"),
@@ -982,8 +984,10 @@ fn screen_root_names_registered_all_supported() {
         (14, "LoadSavedGameScreen"),
         // P2 纵向一刀·窗 1 补口：装载屏此前两清单皆漏，现入支持域。
         (1, "Loading"),
+        // 2026-11-14 Glue 扩屏班刀1：BN 主屏六面证据闭合扩入（E-0118）。
+        (15, "BattleNetMainFrame"),
     ];
-    // 支持门=全表（14 屏一一对应）。
+    // 支持门=全表（15 屏一一对应）。
     assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), EXPECT.len());
     for (i, name) in EXPECT {
         assert!(screenmgr::SUPPORTED_SCREENS.contains(&i), "屏 {i} 在支持门");

@@ -57,11 +57,11 @@ fn ready_mgr() -> GlueMgr {
     m
 }
 
-/// 支持面 14 屏且含装载屏；`EXTENDED_BATCH` 仍是 9 屏（新增走独立批次，不改旧表义）。
+/// 支持面 15 屏且含装载屏；`EXTENDED_BATCH` 仍是 9 屏（新增走独立批次，不改旧表义）。
 #[test]
 fn loading_screen_enters_supported_set() {
     assert_eq!(screenmgr::LOADING_BATCH, [1]);
-    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), 14);
+    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), 15);
     assert!(screenmgr::SUPPORTED_SCREENS.contains(&1));
     assert_eq!(screenmgr::EXTENDED_BATCH.len(), 9);
     // 支持面严格升序且无重复（构建门线性查表 + 文档口径都依赖此性）。

@@ -21,10 +21,13 @@
 //! **扩屏追加段**（2026-11-13 P1 续班线三，文末）：支持面按已产品化 case 语义
 //! 表族扩至 13 屏（E-0123 四屏/E-0125 两屏/E-0126 三屏——[`EXTENDED_BATCH`]）；
 //! **装载屏补口**（2026-11-13 P2 纵向一刀·窗 1）：`1=Loading` 此前两清单皆漏，
-//! 按 E-0102 屏表 `[1]`（零按钮、零 case）+ E-0193 进度链补入 [`LOADING_BATCH`]，
-//! 支持域 **14 屏**；
+//! 按 E-0102 屏表 `[1]`（零按钮、零 case）+ E-0193 进度链补入 [`LOADING_BATCH`]；
+//! **BN 主屏扩入**（2026-11-14 Glue 扩屏班刀1）：`15=BattleNetMainFrame` 六面
+//! 证据闭合（E-0118 26 case 全表+注册对/E-0124 FDF 在档/E-0063 退场路
+//! SetScreen 调用点行/E-0008 构建器+音频槽/E-0013/E-0166 未对表注记）补入
+//! [`BNET_MAIN_BATCH`]，支持域 **15 屏**；
 //! SetScreen 过渡接 [`crate::audio::AudioDirector`]（audio.rs 本体零改动）；
-//! 余 10 屏仍显式 UnimplementedScreen（[`UNSUPPORTED_SCREENS`]，与支持域互补
+//! 余 9 屏仍显式 UnimplementedScreen（[`UNSUPPORTED_SCREENS`]，与支持域互补
 //! 闭合于 [`ALL_SCREENS`]——三表算术由 `tests/screenmgr_closure_e0008.rs` 钉死）。
 //! **屏根名建入段**（2026-11-13 P1 续三班线B）：[`GlueMgr::build_screen`] 建屏
 //! 时把屏根帧名建入名字注册表（E-0166⑤ 建入端 FUN_6f09fee0 已证锚语义；
@@ -589,18 +592,41 @@ pub const EXTENDED_BATCH: [u8; 9] = [
 /// 归 E-0193（`LoadingBar` 进度链：`FUN_6f04efb0` 暗表按槽查询 / `FUN_6f158a30` 基）。
 pub const LOADING_BATCH: [u8; 1] = [1];
 
+/// BN 主屏扩入段（2026-11-14 Glue 扩屏班刀1：`15=BattleNetMainFrame`）。
+///
+/// 六面证据闭合（逐面核对记录）：
+/// - **builder**：[`builders::BUILDERS`] [15] 行（0x6f2a4730 薄壳→ctor
+///   0x6f2a6cc0，CBattleNetMain 0x2a8B；E-0013/E-0008 描述符 +4 同函数）；
+/// - **根 FDF 名**：`BattleNetMainFrame` → `UI\FrameDef\Glue\BattleNetMain.fdf`
+///   顶层 FRAME 在档（E-0124 顶层帧册 128 名）；
+/// - **case**：E-0118 Main 26 路全表（[`crate::glue::bnet::MAIN_CASES`]
+///   handler 单源 + [`cases::BNET_MAIN_CASES`] 语义元数据 join）；
+/// - **输入**：E-0102 [15] 注册对 9 名（TOS/NewAccount/ChangePassword/
+///   ChangeEmail/Logon/Agree/Disagree/OK/Cancel）+ direct 2；
+/// - **音频槽**：主屏族 0..0x10 有槽（E-0008 描述符 +8；`Screens::audio_for`
+///   数据面，槽名零硬编码）；
+/// - **返回路径**：case 0x19 handler=SetScreen 核心（E-0118）× E-0063
+///   CALLERS host 0x6f2d0db0 行 `esi+0x168` 字段驱动（切战役屏）——
+///   [`ExtEvent::ExitSwitchArmed`] 形承载，静态不定值不切屏。
+///
+/// 槽55 字段域未对表（E-0166 只对 MM/SP/SS 三屏）——名绑定承载，同扩屏段
+/// 8 屏口径。姊妹屏 16 BattleNetChatroom **不随本刀扩入**：其 case 表
+/// （E-0118 8+3 空）与注册面（零控件注册，上冒族）虽在档，但 E-0063
+/// SetScreen 20 调用点**零** host=0x6f2d0270 行——返回路径无锚，未闭合。
+pub const BNET_MAIN_BATCH: [u8; 1] = [15];
+
 /// 全支持屏（首批 [`FIRST_BATCH`] ∪ 扩屏段 [`EXTENDED_BATCH`] ∪ 装载屏
-/// [`LOADING_BATCH`]；构建门用）。
+/// [`LOADING_BATCH`] ∪ BN 主屏 [`BNET_MAIN_BATCH`]；构建门用）。
 ///
 /// 未扩屏清单已从注释升为常量 [`UNSUPPORTED_SCREENS`]（`1=Loading` 漏项正是
 /// 「清单只写在注释里，漏一屏没有任何东西会报错」的后果）；两表与
 /// [`ALL_SCREENS`] 的互补闭合由 `tests/screenmgr_closure_e0008.rs` 钉死。
 ///
 /// 扩屏 9 屏中 SS（12）为 E-0166 槽55 三元组表在案屏，字段域走既有
-/// [`slot55::bind_table_for`]；**其余 8 屏槽55 字段域未对表**（E-0166 摘要
-/// 「余 20 屏未对表=沿留不转录」）——构建时该域留缺省、名绑定承载，证据缺口
-/// 如实注记不补造。
-pub const SUPPORTED_SCREENS: [u8; 14] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14];
+/// [`slot55::bind_table_for`]；**其余扩屏与 BN Main 共 9 屏槽55 字段域未对表**
+/// （E-0166 摘要「余 20 屏未对表=沿留不转录」）——构建时该域留缺省、名绑定
+/// 承载，证据缺口如实注记不补造。
+pub const SUPPORTED_SCREENS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15];
 
 /// 24 屏全集（E-0008 描述符表物理序 = E-0013 [`builders::BUILDERS`] 同序号）。
 ///
@@ -611,15 +637,18 @@ pub const ALL_SCREENS: [u8; 24] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
 ];
 
-/// 未支持屏（`24 − 14 = 10` 屏；构建门显式 `UnimplementedScreen`，不静默）。
+/// 未支持屏（`24 − 15 = 9` 屏；构建门显式 `UnimplementedScreen`，不静默）。
 ///
 /// 逐屏未扩理由（扩屏纪律：不猜未证行为——缺的是 **`cases::CaseEntry` 语义
-/// 表**，不是证据空白；其中 5 屏在 E-0102 已有槽3 **号集**，只是「号→语义」
-/// 未逐条转录，故不进 [`cases`]）：
+/// 表**或**返回路径锚**，不是证据空白；其中 4 屏在 E-0102 已有槽3 **号集**，
+/// 只是「号→语义」未逐条转录，故不进 [`cases`]）：
 /// - 10 LocalMultiplayerLoad：槽3 号集 8 个，无语义表；
-/// - 15 BattleNetMainFrame（26 号）/ 16 BattleNetChatroom（11 号）：BN 族，
-///   行为面归 [`super::bnet`] 静态档，未产品化到屏构建；
-/// - 17 QuickReplayDialog / 18 QuickReplayConfirmDialog：NoSwitch 对话框；
+/// - 16 BattleNetChatroom（11 号，E-0118 表 8+3 空消费在 [`super::bnet`]）：
+///   **返回路径未闭合**——E-0063 SetScreen 20 调用点零 host=0x6f2d0270 行
+///   （姊妹屏 15 已按六面闭合扩入 [`BNET_MAIN_BATCH`]，本屏不随刀）；
+/// - 17 QuickReplayDialog / 18 QuickReplayConfirmDialog：NoSwitch 对话框
+///   （槽3=0x6f0ac020 族共享二分支；入场非 SetScreen 描述符路径在档未证，
+///   E-0008 未决「0x11 哨兵与 17..23 命名空间」沿留）；
 /// - 19 TeamSetup（11 号，委托全局 [`super::events::TEAM_SETUP_GLOBAL_VA`]）/
 ///   20 PlayerSlot（6 号）：对局内子屏，语义未转录；
 /// - 21 TeamColorMenu / 22 LoadingPlayerSlot / 23 MinimapImage：NoSwitch
@@ -627,21 +656,24 @@ pub const ALL_SCREENS: [u8; 24] = [
 ///
 /// 屏名以 [`builders::BUILDERS`] `frame_def` 为准（本表只存枚举号，名字由
 /// 测试跨表对合）。
-pub const UNSUPPORTED_SCREENS: [u8; 10] = [10, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+pub const UNSUPPORTED_SCREENS: [u8; 9] = [10, 16, 17, 18, 19, 20, 21, 22, 23];
 
 /// case 路由查表域（[`GlueMgr::route_case`] 背后 `case_for_screen` 的实际覆盖集）。
 ///
-/// = [`EXTENDED_BATCH`] 9 屏。域面三分（这是第二个「支持域 ≠ 覆盖面」的清单）：
+/// = [`EXTENDED_BATCH`] 9 屏 ∪ [`BNET_MAIN_BATCH`] 1 屏（15 BN Main 走
+/// [`cases::bnet_main_case`] join 表）。域面三分（这是第二个
+/// 「支持域 ≠ 覆盖面」的清单）：
 /// - 2/3/4 首批三屏：case 语义走 [`crate::glue::evtrt`] 事件运行期通道，
 ///   不进 [`case_for_screen`]（既有口径：`route_case(2, _)` 给 `UnknownCase`）；
 /// - 0 Title / 1 Loading：零 case 屏（E-0102 屏表 `registrations=[]` + 槽3
 ///   `NoSwitch`）；
-/// - 5..14（除 10）：本表九屏，逐屏有 `cases::*_CASES` 物理表。
+/// - 5..14（除 10）+ 15：本表十屏，逐屏有 `cases::*_CASES` 物理表
+///   （15 为 bnet handler 单源 join 表）。
 ///
 /// 断言：`case_for_screen` 有表 ⇔ 屏 ∈ 本表。若将来给首批屏接查表而忘登记
 /// 本表（或反之），测试 `screenmgr_closure_e0008::route_domain_matches_
 /// lookup_table` 会挂。
-pub const ROUTE_SCREENS: [u8; 9] = EXTENDED_BATCH;
+pub const ROUTE_SCREENS: [u8; 10] = [5, 6, 7, 8, 9, 11, 12, 13, 14, 15];
 
 /// 扩屏段运行期事件（消费 [`cases`]/[`setscreen`]/[`crate::audio`] 既有面；
 /// E-0008 状态机事件族的扩屏延伸）。
@@ -719,6 +751,7 @@ pub fn case_for_screen(screen: u8, code: u32) -> Option<cases::CaseEntry> {
         12 => cases::score_screen_case(code),
         13 => cases::view_replay_case(code),
         14 => cases::load_saved_case(code),
+        15 => cases::bnet_main_case(code),
         _ => None,
     }
 }
@@ -767,6 +800,7 @@ fn exit_switch_arg_field(screen: u8) -> Option<u32> {
         9 => cases::DISPATCH_LM_CREATE,
         13 => cases::DISPATCH_VIEW_REPLAY,
         14 => cases::DISPATCH_LOAD_SAVED,
+        15 => cases::DISPATCH_BNET_MAIN,
         _ => return None,
     };
     crate::glue::setscreen::CALLERS
