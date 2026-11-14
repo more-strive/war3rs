@@ -67,6 +67,7 @@ pub mod framedef;
 pub mod frametype;
 #[cfg(feature = "render")]
 pub mod game_hud;
+pub mod game_input;
 pub mod game_session;
 pub mod gamemain;
 pub mod glue;
