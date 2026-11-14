@@ -22,6 +22,7 @@ pub mod cframe;
 pub mod dfa;
 pub mod fields;
 pub mod frontend;
+pub mod instantiate;
 pub mod layout;
 pub mod lexer;
 pub mod native;

@@ -176,7 +176,10 @@ impl<'a> Applier<'a> {
                 Entry::Property { name, values } => {
                     // E-0116：0x74ad0/0x74e30 创建点节点，0x75a20 按 count
                     // 复制整个节点数组；不能把多条锚点约束当作同名标量覆盖。
-                    if name == "SetPoint" {
+                    // UseTexture/UseString（Layer 块语句 0x1dc/0x1dd）同理：
+                    // E-0168 事实①逐条 scope 查→逐层带 push（每出现一条推一条），
+                    // 非同名标量覆盖。
+                    if name == "SetPoint" || name == "UseTexture" || name == "UseString" {
                         resolved.entries.push(e.clone());
                         continue;
                     }

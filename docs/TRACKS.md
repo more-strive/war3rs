@@ -69,6 +69,7 @@
 - 已闭合挂号：**E-0225（2026-11-13 静态尾巴班·线E）**：FDF 工厂机制面七面收口——工厂被调（E8 全 .text 零直调+主表 dword 引用+FUN_6f078a00 槽读通道）/IFD→包装桥接（读方唯一 FUN_6f090750 四 caller+DAT_6fb66230 39 槽全景，真无默认包装=BASE/CONTROL/SIMPLEMESSAGEFRAME）/+0x48 掩码 33 型全表（FUN_6f06aef0=名查节点非初始化方）/兜底表=不存在（读侧恒短路）/数组2·3·4 消费方（valB=可重复旗标/valC=死列）/bit==32=位 0 别名；闭 E-0173 未决①后半/E-0052②/E-0059⑥/E-0066②/E-0085 栈副本；勘误候选六条归归属窗，未决六项见档
 - 已落码（消费）：**E-0225 消费刀（2026-11-13 P1 续三班线C 6b1ee54）**——fdf::registry 追加段（33 型掩码全表 raw 字面合成+两表 39 槽+兜底读侧活字节短路序+AttrRowCopy 守卫+位 0 别名+桥接三通道）+frametype 槽读通道+tests/fdf_factory_e0225 11/11（全套 1006 绿白名单外零红）；消费新发现三则归归属窗（摘要掩码六行转写偏差〔BACKDROP 漏 MODEL 位 0x80000+SIMPLE 五行自相矛盾〕/MENU 装配活档槽 20/BUTTON 自槽位相容门=假=新沿留⑦）；沿留七项见 registry.rs 段注
 - 已落码：E-0023/0030/0041/0065（framedef 三层）/0073（属性注册表）/0079/0088（apply）/0091（dfa）/0097（value）/0103（值读法表）/0116/0062（native 语句派发）/0108（controls 静态面）/0085+0100（值→帧字段写面 fdf::fields，f076ba4）。/0086④⑤（解析器前端切换 fdf::frontend，7b7ca3a）
+- **2026-11-14 装载管线桥接刀（E-0019 消费，纯消费零新取证）**：`fdf::instantiate`（+attrs/scope 子模块）——装载顺序（boot 主表+7 派生/会话幂等重建/Frame 语句序）×工厂路由（E-0173 派发三轮+位域门+E-0225 包装三通道）×属性环字段写（E-0073 谱系门/E-0225⑥ 守卫/E-0085④ setter 写面，Width/Height 双归属=Ambiguous 只记）×Layer-Texture-Text-SetPoint 四运行期消费路径（E-0168①/E-0085②/E-0222③，装配期 assemble）；**连带修正**：apply.rs 对 UseTexture/UseString 免同名合并（E-0168① 逐条 push 语义，SetPoint 先例）；tests/fdf_instantiate_e0019 8/8（含 war3.mpq 66 档 MainMenuFrame 端到端：名字登记全量/语料零未知名零违例）；沿留=守卫/同名合并分层裁定归 apply 归属窗+六项见 e0019.md 消费注记。
 - 认领：P1 前端实装班线一 E-0017+E-0070 已落码收班（b612587/dd96b89+收口注记 b654fab，2026-11-12，快照）。
 
 ## TR-GLUE 屏幕族（页面/事件/case）｜P1
