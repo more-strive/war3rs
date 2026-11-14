@@ -348,3 +348,198 @@ fn contract_and_cross_module_identity() {
         war3::camstate::pause_vtables::FN_SEND_UNPAUSE
     );
 }
+
+// ───────── 刀2：镜头平移 tick 命令族（E-0213 面③/面四；本地相机操作面） ─────────
+
+use war3::game_input::{PanCommandRecord, PanFreeze, PanReadings, PanRoute};
+
+fn pan_readings() -> PanReadings {
+    PanReadings {
+        pan_enabled: true,
+        clamp_limit: 4000.0,
+        occupied_user: false,
+        quickpos_ring_empty: false,
+        obj84_getter_zero: false,
+    }
+}
+
+/// 路径①对局内过三门链：0.5s tween 施加（FUN_6f344750 参数面）。
+#[test]
+fn pan_tick_applies_tween_in_game() {
+    let mut session = booty_session("pan_apply");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 100.0,
+            y: -200.0,
+            readings: pan_readings(),
+        },
+    );
+    assert_eq!(rec.family, Family::CameraPanTick);
+    assert_eq!(
+        rec.outcome,
+        Outcome::PanCommand(PanCommandRecord {
+            x: 100.0,
+            y: -200.0,
+            clamped: false,
+            route: PanRoute::Tween {
+                va: war3::camstate::cam_mgr::FN_PAN_TIMED,
+                secs: war3::camstate::PAN_TWEEN_SECS,
+            },
+        })
+    );
+    assert_eq!(war3::camstate::PAN_TWEEN_SECS, 0.5);
+    assert!(rec.summary().contains("非 CNetCommand"));
+}
+
+/// 路径②钳制：DAT_6fb593ec 上限读数供给，超限值对称钳（模型面）。
+#[test]
+fn pan_tick_clamps_to_supplied_limit() {
+    let mut session = booty_session("pan_clamp");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 5000.0,
+            y: -3000.0,
+            readings: PanReadings {
+                clamp_limit: 100.0,
+                ..pan_readings()
+            },
+        },
+    );
+    let Outcome::PanCommand(p) = rec.outcome else {
+        panic!("应施加：{}", rec.summary());
+    };
+    assert_eq!(p.x, 100.0);
+    assert_eq!(p.y, -100.0);
+    assert!(p.clamped);
+}
+
+/// 路径③暂停态：三门链未暂停门断（[gs+0x20]!=0——暂停冻结锚①）。
+#[test]
+fn pan_frozen_while_paused() {
+    let mut session = booty_session("pan_pause");
+    assert!(matches!(
+        session.submit(SessionCommand::Pause),
+        CommandResult::Emitted(_)
+    ));
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 1.0,
+            y: 1.0,
+            readings: pan_readings(),
+        },
+    );
+    assert_eq!(rec.outcome, Outcome::PanFrozen(PanFreeze::Paused));
+    // 恢复后可再施加（配对）。
+    assert!(matches!(
+        session.submit(SessionCommand::Unpause),
+        CommandResult::Emitted(_)
+    ));
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 1.0,
+            y: 1.0,
+            readings: pan_readings(),
+        },
+    );
+    assert!(matches!(rec.outcome, Outcome::PanCommand(_)));
+}
+
+/// 路径④离局：在局门断（FUN_6f30e9a0()==0——非对局不平移）；门序=
+/// 面四（在局门先于未暂停门——离局且暂停旗残留时仍报 NotInGame）。
+#[test]
+fn pan_frozen_not_in_game_takes_gate_order() {
+    let mut session = booty_session("pan_exit");
+    assert!(matches!(
+        session.submit(SessionCommand::Pause),
+        CommandResult::Emitted(_)
+    ));
+    assert!(matches!(
+        session.submit(SessionCommand::ExitToMenu),
+        CommandResult::Exited(_)
+    ));
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 1.0,
+            y: 1.0,
+            readings: pan_readings(),
+        },
+    );
+    assert_eq!(rec.outcome, Outcome::PanFrozen(PanFreeze::NotInGame));
+}
+
+/// 路径⑤使能门断（DAT_6fbe4fd0==0 读数）。
+#[test]
+fn pan_frozen_disabled() {
+    let mut session = booty_session("pan_disabled");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::CameraPanTick {
+            x: 1.0,
+            y: 1.0,
+            readings: PanReadings {
+                pan_enabled: false,
+                ..pan_readings()
+            },
+        },
+    );
+    assert_eq!(rec.outcome, Outcome::PanFrozen(PanFreeze::Disabled));
+}
+
+/// 四臂门链 raw 谓词全组合（FUN_6f27d450 档文原样：或——唯一假组合=
+/// 全零；泵路径会话臂恒真→备用时长支在会话路径不可达）。
+#[test]
+fn pan_apply_tween_predicate_full_domain() {
+    for occupied in [false, true] {
+        for alive in [false, true] {
+            for quickpos_empty in [false, true] {
+                for obj84_zero in [false, true] {
+                    let got = war3::game_input::pan_apply_tween(
+                        occupied,
+                        alive,
+                        quickpos_empty,
+                        obj84_zero,
+                    );
+                    assert_eq!(
+                        got,
+                        occupied || alive || quickpos_empty || obj84_zero,
+                        "({occupied},{alive},{quickpos_empty},{obj84_zero})"
+                    );
+                }
+            }
+        }
+    }
+    assert!(!war3::game_input::pan_apply_tween(
+        false, false, false, false
+    ));
+}
+
+/// 平移族契约行：锚链与 camstate 单一源对合（事件键/tick 门/施加体/
+/// tween 体/第二级）。
+#[test]
+fn pan_contract_row_anchors_camstate() {
+    let row = &war3::game_input::INPUT_CONTRACT[1];
+    assert_eq!(row.family, Family::CameraPanTick);
+    assert_eq!(row.evidence, &["E-0213"]);
+    let vas: Vec<u32> = row.chain.iter().map(|(_, va)| *va).collect();
+    for canon in [
+        war3::camstate::EVT_PAN_TICK,
+        war3::camstate::pan_gates::FN_PAN_TICK_GATE,
+        war3::camstate::pan_gates::FN_PAN_APPLY,
+        war3::camstate::cam_mgr::FN_PAN_TIMED,
+        war3::camstate::pan_gates::FN_PAN_SECOND,
+    ] {
+        assert!(vas.contains(&canon), "缺锚 0x{canon:08x}");
+    }
+    // 在局门（面四首门）与未暂停门归属体在链注记（FN_IN_GAME_GATE 常量在档）。
+    assert_eq!(war3::camstate::pan_gates::FN_IN_GAME_GATE, 0x6f30_e9a0);
+}
