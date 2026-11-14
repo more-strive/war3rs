@@ -48,6 +48,10 @@
 //!   compiler→逐屏 FrameTree→FrameArena→布局→DrawList）。
 //! - **E-0135**（纹理上传/offscreen 光栅）+**E-0083/E-0069**（BackdropBackground
 //!   attr 0x121）——BLP 贴图经 `assetflow::decode_blp_bytes` mip0。
+//! - **E-0233**（主菜单全屏背景层：三层精灵帧资源身份+绘制序，2026-11-15）——
+//!   CGlueMgr 代码建帧三层 `glue::spritelayers::build_layers` 装配线（war3skins
+//!   [Default] 版本化键→全 MDLX 模型；模型渲染面未实现=结构化 Pending，零
+//!   quad 发射；绘制序=清屏→〔本槽位 pending〕→帧树）。
 //! - **E-0150**（FreeType 2 身份+装载序）+**E-0217**（GlyphCache/`layout_line`，
 //!   ac03c93）+**E-0105**（FRIZQT__.TTF 真档双实现互证锚）——装配序照抄
 //!   `tests/fontraster_e0217.rs` 先例。
@@ -170,6 +174,11 @@ const EXTRA_TEMPLATE_PATHS: [&str; 3] = [
 const AUDIO_VERSION: u32 = 1;
 const AUDIO_PICK: i32 = 0;
 const AUDIO_RAND: u32 = 0;
+
+/// 精灵层装配调用方承载值（E-0233②：`DAT_6fb592f0` 供给=回放嗅探〔E-0039：
+/// .w3g 魔数 3RAW≠→0〕∪档案探测合并〔E-0138：War3x.mpq 在档→1〕——TFT 安装
+/// 档案探测缺省 1；与 [`AUDIO_VERSION`] 同源同纪律，不另立猜测）。
+const SPRITE_LAYER_VERSION: u32 = 1;
 
 /// 预览焦点门 hwnd 对（宿主/OS 读数显式承载：winit 键入只投递前台窗＝
 /// `mgr_hwnd==foreground_hwnd` 门开同形；真窗 hwnd 读数归 TR-HARNESS）。
@@ -1071,6 +1080,10 @@ impl PreviewApp {
                 // shell ContentHook「clear→内容」两 pass 结构同形；E-0216①④
                 // painter 序/E-0223⑤ 采样器分流/E-0224③ 6 索引模板由
                 // GpuUiRenderer 承载——见上方 HookGfx 段注记）。
+                // 绘制序（E-0233③）：清屏 0xff000000〔`CLEAR_COLOR` 黑不透明〕
+                // →〔三层精灵帧全屏背景=模型面结构化 Pending，此槽位零发射〕
+                // →帧树 quads（按钮面/边框/文字）——原版序=CGlueMgr 槽11
+                // 渲染覆写（守卫 this+0x190）先于子链遍历。
                 if let Err(e) = hook.ui.render_list_to_view(
                     &gfx.device,
                     &gfx.queue,
@@ -1551,9 +1564,36 @@ fn real_main() -> i32 {
     } else {
         PreviewBackend::Null(NullBackend)
     };
+    // 全屏背景层装配线（E-0233①②③ 消费：CGlueMgr 代码建帧三层精灵帧
+    // `glue::spritelayers::build_layers`——解析走本 bin 既有 war3skins 装载
+    // 资产流；内容全 MDLX 模型、模型渲染面未实现=结构化 Pending，**零 quad
+    // 发射=既有像素锚零变化**；绘制序=清屏→〔本槽位 pending〕→帧树 quads
+    // （E-0233③：CGlueMgr 槽11 渲染覆写先于子链遍历））。
+    let resolver = open_patch_resolver(Path::new(opened.root.base()));
+    let sprite_layers = war3::glue::spritelayers::build_layers(
+        SPRITE_LAYER_VERSION,
+        |name| resolver.resolve(name),
+        true,
+    );
+    println!(
+        "SPRITE-LAYERS version={SPRITE_LAYER_VERSION} count={}",
+        sprite_layers.len()
+    );
+    for layer in &sprite_layers {
+        let (asset, kind) = match &layer.content {
+            war3::glue::spritelayers::SpriteLayerContent::Model { skin_key_path } => {
+                (skin_key_path.as_str(), "model")
+            }
+            war3::glue::spritelayers::SpriteLayerContent::Miss => ("-", "miss"),
+        };
+        println!(
+            "SPRITE-LAYER id={:?} name={} asset={} content={kind} render=pending(model-face) visible={}",
+            layer.id, layer.versioned_name, asset, layer.visible
+        );
+    }
     let director = AudioDirector {
         backend,
-        resolver: open_patch_resolver(Path::new(opened.root.base())),
+        resolver,
         master_flags: audio::master::SCREEN_MUSIC,
         master_alt_gate: true,
         listener: [0.0; 3],

@@ -67,6 +67,7 @@ pub mod netglue;
 pub mod overrides;
 pub mod screenmgr;
 pub mod setscreen;
+pub mod spritelayers;
 pub mod strpool;
 pub mod teamcolor;
 pub mod vtables;

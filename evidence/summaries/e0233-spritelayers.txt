@@ -1,0 +1,67 @@
+E-0233 主菜单全屏背景层语料面（三层精灵帧资源身份 + .mdx 在档性）
+安装根: testdata/WarcraftIIIFrozenThrone
+覆盖序: War3Patch.mpq > War3xLocal.mpq > War3x.mpq > war3.mpq
+
+== ① war3skins 两档哈希与 [Default] 五基名键值全表 ==
+War3Patch.mpq UI\war3skins.txt sha256: 53cedda87d59c6d27ad2d30680d37faa410d37e9917c00b21d473cce9eed70c7
+war3.mpq     UI\war3skins.txt sha256: f5d6a21259d178023172c0c3f1055cac4c01a39e26d2408b0317658c717e83e4
+
+-- 生效档（War3Patch.mpq）版本化键（15 期望全在）
+   GlueSpriteLayerBackground_V0 = UI\Glues\MainMenu\MainMenu3D\MainMenu3D.mdl
+   GlueSpriteLayerBackground_V1 = UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdl
+   GlueSpriteLayerBackground_V1Beta = UI\Glues\MainMenu\MainMenu3D_Beta\MainMenu3D_Beta.mdl
+   GlueSpriteLayerTopLeft_V0 = UI\Glues\SpriteLayers\TopLeftPanel.mdl
+   GlueSpriteLayerTopLeft_V1 = UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdl
+   GlueSpriteLayerTopLeft_V1Beta = UI\Glues\SpriteLayers\TopLeftPanel.mdl
+   GlueSpriteLayerTopRight_V0 = UI\Glues\SpriteLayers\TopRightPanel.mdl
+   GlueSpriteLayerTopRight_V1 = UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdl
+   GlueSpriteLayerTopRight_V1Beta = UI\Glues\SpriteLayers\TopRightPanel.mdl
+   GlueSpriteLayerCenter_V0 = UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdl
+   GlueSpriteLayerCenter_V1 = UI\Glues\BattleNet\BattlenetChatGlue\Expansion\CenterPanel-Expansion.mdl
+   GlueSpriteLayerCenter_V1Beta = UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdl
+   MainMenuLogo_V0 = UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl
+   MainMenuLogo_V1 = UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdl
+   MainMenuLogo_V1Beta = UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_expbeta.mdl
+-- 基档（war3.mpq）裸名键
+   GlueSpriteLayerBackground = UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdl
+   GlueSpriteLayerTopLeft = UI\Glues\SpriteLayers\TopLeftPanel.mdl
+   GlueSpriteLayerTopRight = UI\Glues\SpriteLayers\TopRightPanel.mdl
+   GlueSpriteLayerCenter = <ABSENT>
+   MainMenuLogo = UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl
+
+== ② 键值路径四档在档性（字面 .mdl / .mdx 变体 / 大小写不敏感；胜出档=覆盖序首中） ==
+   GlueSpriteLayerBackground | UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx 2142419B magic=MDLX
+   GlueSpriteLayerBackground_V0 | UI\Glues\MainMenu\MainMenu3D\MainMenu3D.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx 2142419B magic=MDLX
+   GlueSpriteLayerBackground_V1 | UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\MainMenu\MainMenu3d_exp\MainMenu3d_exp.mdx 798240B magic=MDLX
+   GlueSpriteLayerBackground_V1Beta | UI\Glues\MainMenu\MainMenu3D_Beta\MainMenu3D_Beta.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\MainMenu\MainMenu3d_Beta\MainMenu3d_Beta.mdx 1424B magic=MDLX
+   GlueSpriteLayerTopLeft | UI\Glues\SpriteLayers\TopLeftPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopLeftPanel.mdx 344228B magic=MDLX
+   GlueSpriteLayerTopLeft_V0 | UI\Glues\SpriteLayers\TopLeftPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopLeftPanel.mdx 344228B magic=MDLX
+   GlueSpriteLayerTopLeft_V1 | UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx 360016B magic=MDLX
+   GlueSpriteLayerTopLeft_V1Beta | UI\Glues\SpriteLayers\TopLeftPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopLeftPanel.mdx 344228B magic=MDLX
+   GlueSpriteLayerTopRight | UI\Glues\SpriteLayers\TopRightPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopRightPanel.mdx 319376B magic=MDLX
+   GlueSpriteLayerTopRight_V0 | UI\Glues\SpriteLayers\TopRightPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopRightPanel.mdx 319376B magic=MDLX
+   GlueSpriteLayerTopRight_V1 | UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdl | literal=MISS | mdx=[War3Patch.mpq] UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx 339976B magic=MDLX
+   GlueSpriteLayerTopRight_V1Beta | UI\Glues\SpriteLayers\TopRightPanel.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\SpriteLayers\TopRightPanel.mdx 319376B magic=MDLX
+   GlueSpriteLayerCenter_V0 | UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdx 4164B magic=MDLX
+   GlueSpriteLayerCenter_V1 | UI\Glues\BattleNet\BattlenetChatGlue\Expansion\CenterPanel-Expansion.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\BattleNet\BattlenetChatGlue\Expansion\CenterPanel-Expansion.mdx 4164B magic=MDLX
+   GlueSpriteLayerCenter_V1Beta | UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdx 4164B magic=MDLX
+   MainMenuLogo | UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx 1820B magic=MDLX
+   MainMenuLogo_V0 | UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl | literal=MISS | mdx=[war3.mpq] UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx 1820B magic=MDLX
+   MainMenuLogo_V1 | UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx 1820B magic=MDLX
+   MainMenuLogo_V1Beta | UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_expbeta.mdl | literal=MISS | mdx=[War3x.mpq] UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_expbeta.mdx 2552B magic=MDLX
+
+== ③ 断言 ==
+PASS War3Patch war3skins sha256 基线
+PASS war3.mpq war3skins sha256 基线（E-0183 锚同值）
+PASS 生效档 15 版本化键全在
+PASS GlueSpriteLayerBackground_V0 .mdx 在档+MDLX 魔数
+PASS GlueSpriteLayerBackground_V1 .mdx 在档+MDLX 魔数
+PASS GlueSpriteLayerTopLeft_V0 .mdx 在档+MDLX 魔数
+PASS GlueSpriteLayerTopLeft_V1 .mdx 在档+MDLX 魔数
+PASS GlueSpriteLayerTopRight_V0 .mdx 在档+MDLX 魔数
+PASS GlueSpriteLayerTopRight_V1 .mdx 在档+MDLX 魔数
+PASS MainMenuLogo_V0 .mdx 在档+MDLX 魔数
+PASS MainMenuLogo_V1 .mdx 在档+MDLX 魔数
+PASS MainMenuLogo_V1Beta .mdx 在档+MDLX 魔数
+
+总结: eff_keys=15 mdx_hits=19/9
