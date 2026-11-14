@@ -632,3 +632,15 @@ fn six_map_objdata_presence_matrix() {
         let _ = std::fs::remove_file(&tmp);
     }
 }
+
+/// SLK 剖面名白名单与 w3u 布局常量（e0229 增补四 H-1/H-2 消费）。
+#[test]
+fn slk_profile_whitelist_and_w3u_layout_consts() {
+    assert_eq!(war3::objdata::SLK_PROFILE_WHITELIST.len(), 12);
+    assert_eq!(war3::objdata::SLK_PROFILE_WHITELIST[0], "Profile");
+    assert_eq!(war3::objdata::SLK_PROFILE_WHITELIST[11], "UpgradeData");
+    // 与七数据库标准带交叉（CUnitDB 四辅 SLK=UnitData 域互证）。
+    assert!(war3::objdata::SLK_PROFILE_WHITELIST.contains(&"UnitData"));
+    assert_eq!(war3::objdata::W3U_RECORD_HEADER_BYTES, 24);
+    assert_eq!(war3::objdata::W3U_MOD_ENTRY_BYTES, 1048);
+}

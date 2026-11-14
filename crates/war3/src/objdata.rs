@@ -618,6 +618,32 @@ pub const FN_WGC_SERIALIZER: u32 = 0x6f6f_e010;
 /// .mmp 序列化写体（.mmp 支真身，e0229 G-1：+4 计数×**16B 记录** 4 字段，
 /// +0xc 经 FUN_6f04e1d0）。
 pub const FN_MMP_SERIALIZER: u32 = 0x6f70_9e40;
+
+/// SLK 剖面名白名单（e0229 增补四 H-2：0x6fa511d8 十二指针表，首项
+/// 0x6fa51c2c="Profile"；宿主 FUN_6f6cb3b0=校验体——vt+0x14 读串逐
+/// Ordinal_508 比对，失配早退）。
+pub const SLK_PROFILE_WHITELIST: [&str; 12] = [
+    "Profile",
+    "UnitData",
+    "UnitUI",
+    "UnitBalance",
+    "UnitAbilities",
+    "UnitWeapons",
+    "ItemData",
+    "AbilityData",
+    "AbilityBuffData",
+    "DestructableData",
+    "DoodadData",
+    "UpgradeData",
+];
+
+/// w3u 记录头尺寸（e0229 H-1：24B 头{+0 objId,+4 level·variation,+8 cap,
+/// +0xc modCount,+0x10 条目数组,+0x14 粒度}——相位循环 0x18 步进直证）。
+pub const W3U_RECORD_HEADER_BYTES: usize = 0x18;
+/// w3u 修改条目内存尺寸（e0229 H-1：FUN_6f6d8950 parse 相与 FUN_6f6e31b0
+/// apply 相双源钉 0x418=1048B；**文件侧条目布局未证**——FUN_6f6d7c30/
+/// FUN_6f6e2cb0 体未开，沿留）。
+pub const W3U_MOD_ENTRY_BYTES: usize = 0x418;
 /// 消费环回调（FUN_6f6e8520：**parse/apply 双相位分发**，体仅 6 行）。
 pub const FN_CUSTOM_WALK_CALLBACK: u32 = 0x6f6e_8520;
 /// 回调 EDX≠0 支：apply 相（FUN_6f6e2c20；**未逐体**——未决10）。
