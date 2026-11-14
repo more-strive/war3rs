@@ -205,6 +205,7 @@
 - **2026-11-14 班2 轮9 落码微刀（容器站点入表）**：CGAMEUI_CTOR_FRAMES ContainerFactory 携 CALL 站点（0x6f34a797/0x6f34a943）+全链体序单调注记+hudframes_cgameui 锚测补；3/3+回归绿。
 - **2026-11-14 班3 取证刀V（E-0017 增补续，不占新号）**：残沿①⑤⑥批——⑤闭（AddChild 通知体=DAT_6fb662f8 订阅链+fade 双体+0x178/17c/188 三标志语义）+⑥闭（blob 第二 int=网关选中索引初值，勘正）+①方法论收窄（disp32 双扫七体全假阳性/浅拷贝，负证据在档）；2 job+裸调用 23 调用零 isError；摘要 e0017v-residuals。
 - **2026-11-14 班4 取证刀G（E-0229 增补续，不占新号）**：未决 8/3/2 收窄——FUN_6f6d7e70=war3map.wts 装载器定谳（".wts" 拼接+BOM 容忍逐行）+FUN_6f6fe010=.wgc 序列化写体（288B 记录 7 字段 CDataStore 原语）+6f709e40=.mmp 写体（16B 记录）+6f6e8520=parse/apply 分派+词表宿主 6f6cb3b0+S 写侧唯一 caller=0x6f17d580（.db 写翼在游戏侧，方向修正）；6+4 调用零 isError；新沿留四体。
+- **2026-11-14 班4 轮3 取证刀H（E-0229 增补续）**：w3u 相位真体+词表定谳——相位=24B 记录头双数组循环；FUN_6f6d8950=记录头解析（objId/level+容量粒度扩容+逐 0x418 修改条目）；6f6e31b0=apply 发送同形；**0x6fa51c2c=Profile=12 剖面名白名单[0]**（UnitData…UpgradeData），宿主 6f6cb3b0=校验体——未决 3 闭/未决 8 钉两级；8 调用零 isError。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：
