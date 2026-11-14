@@ -716,6 +716,50 @@ fn direct_empty_list_clears() {
     );
 }
 
+/// 空 DrawList 短路（资源生命周期刀A）：quads 空时纹理表在场与否输出帧
+/// 字节全等——bind group 属「创建未绑定」对象，跳过创建不改变像素
+/// （刀A 契约的直接承载：短路分支在纹理表非空下走过）。
+#[test]
+fn direct_empty_list_texture_table_irrelevant() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let empty_with_table = DrawList {
+        quads: vec![],
+        textures: list.textures.clone(),
+        texture_flags: list.texture_flags.clone(),
+    };
+    let render = |list: &DrawList, textures: &[wgpu::Texture]| -> Vec<u8> {
+        let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 32, 32);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("empty-table-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                list,
+                textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("empty render");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    let a = render(&empty_with_table, &textures);
+    let b = render(&DrawList::default(), &[]);
+    assert_eq!(a, b, "空列表：纹理表在场（短路不建 bind group）==缺席，字节全等");
+    // 且为纯清屏帧（背景点=清屏色）。
+    assert!(a.chunks_exact(4).all(|p| p == &[0, 0, 0, 0]), "纯清屏");
+}
+
 /// 缓冲增长：超初始容量的 DrawList（>256 quad）触发重建并仍逐位恒等。
 #[test]
 fn direct_buffer_growth_large_list() {

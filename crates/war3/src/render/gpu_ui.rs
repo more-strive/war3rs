@@ -32,9 +32,11 @@
 //! 超限自动切段。
 //!
 //! **资源策略（帧循环成本面）**：顶点/索引 buffer 为持久资源（容量不足
-//! 时重建增长，帧间复用不重分配）；bind group 每帧按纹理表重建（纹理集
-//! 跨帧稳定时可缓存——wgpu Texture 无廉价稳定 id，缓存键设计未证面，
-//! 登记沿留）；目标格式变化时管线按新格式重建（buffers 保留）。
+//! 时重建增长，帧间复用不重分配）；**空 DrawList 短路**（几何与 bind
+//! group 零创建，pass 结构保持——清屏/Load 语义不变）；bind group 每帧
+//! 按纹理表重建（纹理集跨帧稳定时可缓存——wgpu Texture 无廉价稳定 id，
+//! 缓存键设计未证面，登记沿留）；目标格式变化时管线按新格式重建
+//! （buffers 保留）。
 //!
 //! **限制/未决（不冒充）**：
 //! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
@@ -184,15 +186,26 @@ impl GpuUiRenderer {
         max_quads_per_batch: usize,
     ) -> Result<(), FrameRenderError> {
         let size = view.texture().size();
-        let (verts, indices) = assemble_quad_geometry(list, size.width as f32, size.height as f32);
-        // 空 DrawList：几何零字节，pass 仍开（Load 保持 / Clear 生效）——
-        // 与离屏路径「空列表=清屏帧」行为同形。
+        // 空 DrawList 短路（资源生命周期刀A）：几何与 bind group 零创建，
+        // pass 仍开（Load 保持 / Clear 生效）——与离屏路径「空列表=清屏帧」
+        // 行为同形。像素契约：空列表不发生任何 draw，bind group 属「创建
+        // 未绑定」对象，跳过创建与保留创建的输出帧逐位相同（测试承载：
+        // 纹理表在场/缺席两态空列表字节全等）。
+        let (verts, indices) = if list.quads.is_empty() {
+            (Vec::new(), Vec::new())
+        } else {
+            assemble_quad_geometry(list, size.width as f32, size.height as f32)
+        };
         if !verts.is_empty() {
             self.ensure_buffers(device, (verts.len() * 4) as u64, (indices.len() * 2) as u64);
             queue.write_buffer(&self.vertex_buffer, 0, &vertex_bytes(&verts));
             queue.write_buffer(&self.index_buffer, 0, &index_bytes(&indices));
         }
-        let bind_groups = self.frame.bind_groups_for(device, list, textures)?;
+        let bind_groups = if list.quads.is_empty() {
+            Vec::new()
+        } else {
+            self.frame.bind_groups_for(device, list, textures)?
+        };
         let ops = match clear {
             Some(c) => wgpu::Operations {
                 load: wgpu::LoadOp::Clear(c),
