@@ -1219,6 +1219,26 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 pub fn assemble_quad_geometry(list: &DrawList, vp_w: f32, vp_h: f32) -> (Vec<f32>, Vec<u16>) {
     let mut verts: Vec<f32> = Vec::with_capacity(list.quads.len() * 32);
     let mut indices: Vec<u16> = Vec::with_capacity(list.quads.len() * 6);
+    assemble_quad_geometry_into(list, vp_w, vp_h, &mut verts, &mut indices);
+    (verts, indices)
+}
+
+/// [`assemble_quad_geometry`] 的复用承载面（资源生命周期刀B，纯工程零
+/// 语义改动）：清空并复用调用方缓冲容量（帧循环稳态零堆分配——直绘路径
+/// [`crate::render::gpu_ui::GpuUiRenderer`] 的持久 scratch 消费面）。逐
+/// quad 算术与返回值版**单点同源**（返回值版即本函数包装），输出逐字节
+/// 相等由测试承载。
+pub fn assemble_quad_geometry_into(
+    list: &DrawList,
+    vp_w: f32,
+    vp_h: f32,
+    verts: &mut Vec<f32>,
+    indices: &mut Vec<u16>,
+) {
+    verts.clear();
+    indices.clear();
+    verts.reserve(list.quads.len() * 32);
+    indices.reserve(list.quads.len() * 6);
     for quad in &list.quads {
         debug_assert!(
             verts.len() / 8 <= u16::MAX as usize - 4,
@@ -1241,7 +1261,6 @@ pub fn assemble_quad_geometry(list: &DrawList, vp_w: f32, vp_h: f32) -> (Vec<f32
         }
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
-    (verts, indices)
 }
 
 /// 连续同纹理绘制段（直接绘制路径的批量面）。**painter 序保持**：段按

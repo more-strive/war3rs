@@ -32,11 +32,12 @@
 //! 超限自动切段。
 //!
 //! **资源策略（帧循环成本面）**：顶点/索引 buffer 为持久资源（容量不足
-//! 时重建增长，帧间复用不重分配）；**空 DrawList 短路**（几何与 bind
-//! group 零创建，pass 结构保持——清屏/Load 语义不变）；bind group 每帧
-//! 按纹理表重建（纹理集跨帧稳定时可缓存——wgpu Texture 无廉价稳定 id，
-//! 缓存键设计未证面，登记沿留）；目标格式变化时管线按新格式重建
-//! （buffers 保留）。
+//! 时重建增长，帧间复用不重分配）；CPU 装配载荷与 LE 字节 staging 亦持久
+//! 复用（[`assemble_quad_geometry_into`] 单点同源，稳态帧循环零堆分配）；
+//! **空 DrawList 短路**（几何与 bind group 零创建，pass 结构保持——清屏/
+//! Load 语义不变）；bind group 每帧按纹理表重建（纹理集跨帧稳定时可缓存
+//! ——wgpu Texture 无廉价稳定 id，缓存键设计未证面，登记沿留）；目标格式
+//! 变化时管线按新格式重建（buffers 保留）。
 //!
 //! **限制/未决（不冒充）**：
 //! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
@@ -48,24 +49,26 @@
 //!    binding array 一次 draw）未做——E-0216 层回调每次全树绘制的原版
 //!    批组织（HGEOSET/HMATERIAL）静态面已证但重建侧未消费，归后续刀。
 
-use crate::render::frameui::{assemble_quad_geometry, DrawList, FramePipeline, FrameRenderError};
+use crate::render::frameui::{
+    assemble_quad_geometry_into, DrawList, FramePipeline, FrameRenderError,
+};
 
-/// 顶点字节（f32×8/顶点）。
-fn vertex_bytes(verts: &[f32]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(verts.len() * 4);
-    for f in verts {
-        bytes.extend_from_slice(&f.to_le_bytes());
+/// 顶点字节（f32×8/顶点；容量复用承载面，刀B——`out` 清空后复用容量）。
+fn fill_f32_le(values: &[f32], out: &mut Vec<u8>) {
+    out.clear();
+    out.reserve(values.len() * 4);
+    for f in values {
+        out.extend_from_slice(&f.to_le_bytes());
     }
-    bytes
 }
 
-/// 索引字节（u16 LE）。
-fn index_bytes(indices: &[u16]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(indices.len() * 2);
-    for i in indices {
-        bytes.extend_from_slice(&i.to_le_bytes());
+/// 索引字节（u16 LE；容量复用承载面，刀B）。
+fn fill_u16_le(values: &[u16], out: &mut Vec<u8>) {
+    out.clear();
+    out.reserve(values.len() * 2);
+    for i in values {
+        out.extend_from_slice(&i.to_le_bytes());
     }
-    bytes
 }
 
 /// 初始缓冲容量（256 quad：主菜单 DrawList 实测 8 quad 量级的裕量；
@@ -85,6 +88,13 @@ pub struct GpuUiRenderer {
     /// 当前容量（字节；`write_buffer` 只写 [0, len)，残段不参与绘制）。
     vertex_capacity: u64,
     index_capacity: u64,
+    /// CPU 装配 scratch（刀B：f32/u16 载荷+LE 字节 staging，帧间容量
+    /// 复用——稳态帧循环零堆分配；算术与 [`assemble_quad_geometry`] 单点
+    /// 同源，输出逐字节相等由测试承载）。
+    scratch_verts: Vec<f32>,
+    scratch_indices: Vec<u16>,
+    scratch_vbytes: Vec<u8>,
+    scratch_ibytes: Vec<u8>,
 }
 
 impl GpuUiRenderer {
@@ -113,6 +123,10 @@ impl GpuUiRenderer {
             index_buffer,
             vertex_capacity,
             index_capacity,
+            scratch_verts: Vec::new(),
+            scratch_indices: Vec::new(),
+            scratch_vbytes: Vec::new(),
+            scratch_ibytes: Vec::new(),
         }
     }
 
@@ -191,16 +205,29 @@ impl GpuUiRenderer {
         // 行为同形。像素契约：空列表不发生任何 draw，bind group 属「创建
         // 未绑定」对象，跳过创建与保留创建的输出帧逐位相同（测试承载：
         // 纹理表在场/缺席两态空列表字节全等）。
-        let (verts, indices) = if list.quads.is_empty() {
-            (Vec::new(), Vec::new())
+        let index_count: u32 = if list.quads.is_empty() {
+            0
         } else {
-            assemble_quad_geometry(list, size.width as f32, size.height as f32)
+            // 装配进持久 scratch（刀B：容量复用，稳态零堆分配；算术与
+            // assemble_quad_geometry 单点同源）。
+            assemble_quad_geometry_into(
+                list,
+                size.width as f32,
+                size.height as f32,
+                &mut self.scratch_verts,
+                &mut self.scratch_indices,
+            );
+            self.ensure_buffers(
+                device,
+                (self.scratch_verts.len() * 4) as u64,
+                (self.scratch_indices.len() * 2) as u64,
+            );
+            fill_f32_le(&self.scratch_verts, &mut self.scratch_vbytes);
+            fill_u16_le(&self.scratch_indices, &mut self.scratch_ibytes);
+            queue.write_buffer(&self.vertex_buffer, 0, &self.scratch_vbytes);
+            queue.write_buffer(&self.index_buffer, 0, &self.scratch_ibytes);
+            self.scratch_indices.len() as u32
         };
-        if !verts.is_empty() {
-            self.ensure_buffers(device, (verts.len() * 4) as u64, (indices.len() * 2) as u64);
-            queue.write_buffer(&self.vertex_buffer, 0, &vertex_bytes(&verts));
-            queue.write_buffer(&self.index_buffer, 0, &index_bytes(&indices));
-        }
         let bind_groups = if list.quads.is_empty() {
             Vec::new()
         } else {
@@ -236,7 +263,7 @@ impl GpuUiRenderer {
                 &bind_groups,
                 &self.vertex_buffer,
                 &self.index_buffer,
-                indices.len() as u32,
+                index_count,
                 max_quads_per_batch,
             )?;
         }

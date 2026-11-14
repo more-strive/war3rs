@@ -441,6 +441,33 @@ fn assemble_geometry_shape() {
     );
 }
 
+/// assemble_quad_geometry_into（复用承载面，资源生命周期刀B）：与返回值版
+/// 逐字节同源（单点实现包装的等价锁）+二次复用（长→短）无陈旧尾巴
+/// （clear 语义——scratch 复用的回归面）。
+#[test]
+fn assemble_into_reuse_matches_fresh() {
+    let (list, _) = program_draw_list();
+    let (fresh_v, fresh_i) = assemble_quad_geometry(&list, 64.0, 64.0);
+    let mut v = Vec::new();
+    let mut i = Vec::new();
+    war3::render::assemble_quad_geometry_into(&list, 64.0, 64.0, &mut v, &mut i);
+    assert_eq!(v, fresh_v, "复用版顶点与返回值版逐元素相等");
+    assert_eq!(i, fresh_i, "复用版索引与返回值版逐元素相等");
+    // 复用：先长（8 quad）后短（1 quad）——短输出==fresh（无残留尾巴）。
+    let short = DrawList {
+        quads: vec![list.quads[0]],
+        textures: list.textures.clone(),
+        texture_flags: list.texture_flags.clone(),
+    };
+    war3::render::assemble_quad_geometry_into(&short, 64.0, 64.0, &mut v, &mut i);
+    let (sv, si) = assemble_quad_geometry(&short, 64.0, 64.0);
+    assert_eq!(v, sv, "二次复用（更短列表）无陈旧尾巴");
+    assert_eq!(i, si);
+    // 空：清空语义。
+    war3::render::assemble_quad_geometry_into(&DrawList::default(), 64.0, 64.0, &mut v, &mut i);
+    assert!(v.is_empty() && i.is_empty(), "空列表复用=空输出");
+}
+
 // ── WARP 直绘层 ──
 
 /// 双路径逐位恒等（程序 DrawList：直绘==离屏 render_list_to_rgba8）。

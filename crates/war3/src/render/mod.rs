@@ -50,14 +50,14 @@ pub use adapter::select_adapter_index;
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use frameui::{
-    assemble_quad_geometry, backdrop_background, backdrop_border_pieces, edge_file_band,
-    flip_uv_gate, glyph_advance_e0224, glyph_cache_key, glyph_quad_from_slot_e0224,
-    glyph_quad_indices_e0224, glyph_uv_e0224, modulated_white_color, split_file_band,
-    text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized, texture_runs,
-    walk_screen, BackdropFace, BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline,
-    FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs, TextureRun, BORDER_PIECE_ORDER,
-    GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
-    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
+    backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_advance_e0224, glyph_cache_key,
+    glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224, modulated_white_color,
+    split_file_band, text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized,
+    texture_runs, walk_screen, BackdropFace, BorderPiece, BorderPieceQuad, DrawList, DrawQuad,
+    FramePipeline, FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs, TextureRun,
+    BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH,
+    SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
 pub use params::{
