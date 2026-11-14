@@ -92,3 +92,13 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **实现范围**：src/netsession.rs+tests/netsession_e0231.rs 11 测（新）；src/worldclock.rs+tests 升级（PDB 状态名/PAUSED 转移入模/两钩定性勘正）；未入 lib.rs（同前配方）。
 - **验证结果**：netsession 11/11+worldclock 回归 12/12+worldstart 回归 10/10+guard 5/5（隔离 target）；三套件零警告；rustfmt clean。
 - **未决项**：回调四站 CNetEvent 类名与触发源；FUN_6f30c230/6f3121c0/6f306e60 体；状态 3 业务名。
+
+## 轮次 5（写码窗·刀4：世界 tick 消费链，2026-11-14）
+
+- **目标**：第四子步=第一个真实可观察的 GameTick 消费链（交付边界=「tick 输入→状态变化」可审计链，非复制 worldclock 测试）。证据=E-0231 事实C/D/F+增补段（纯消费）+E-0213 面二/三（暂停旗标层/基址链）+E-0210 事实②④（命令泵链/缓冲门）+E-0229 §⑥⑦（通道键族语境）；零新 REA job。
+- **实现范围**：`src/tick_runtime.rs`（WorldTickHost 宿主接口+TickRuntime〔WorldClock+SessionRecord 持有+同一性桥〕+journal 12 变体+drive 全序+八站包装+flip_pause_flag+JASS 挂点登记）+`src/world_events.rs`（ConsumerStatus{Closed/Pending/Unsupported}+consumers_for 四事件键+host_contracts+12 VA 锚）+`tests/tick_runtime_e0231.rs` 11 测；未入 lib.rs（装配班在途）。不触 GameSession/渲染/脚本模块（接口请求见下）。Pending 项（世界模拟本体/JASS tick 执行/空闲下游/存档观察者）无可执行钩；Unsupported（单位移动/寻路/战斗伤害/AI）不实现。
+- **多窗撞面**：与运行时装配班（world_runtime/session_runtime 晋升，本台账并列段）同档互补——其 advance 与本刀 drive 的别名桥语义同源（env+0x278/+0x284=槽 0 记录域），合一裁定归集成窗；与渲染窗（terrain）零交叠（其 terrain_mesh.rs 瞬态编译错挡主树全量→冻结树配方 #327）。
+- **接口请求（交集成窗）**：①lib.rs 注册 world_events+tick_runtime 两行（装配班已注册 netsession/worldclock/worldstart/world_runtime/session_runtime）；②WorldTickHost::hud_refresh → HudRuntime::update 每帧接线（原版 HUD=渲染分链独立，勿以本钩冒充原版驱动）；③runtime_host（f095987c）WorldRuntime/TickConsumer 零语义接缝适配：TickRuntime 可作 tick 底座（ts 源=宿主帧时钟；本刀不触会话相位机，纪律兼容）；④装配班 world_runtime.advance 与本刀 drive 别名桥合一。
+- **发现**：①缓冲单域纪律——补给步若累加 record 副本而 turn 消耗只在 clock 副本直减，双副本漂移（信用重复计入，测试 grants 3≠5 暴露）；收口=补给只写 clock、drive 收口统一回落 record。②子计数环算术自查：51 子步 255−250=5（初算 205 错，测试红暴露）。③PAUSED 槽 1 回充臂净零回充，turn 环靠命令缓冲枯竭退出——宿主信用供给须有限否则环不退（原版形态如实转录）。
+- **未决项（新登记）**：速度分子/分母 env+0x22b4/0x22b8 写方未证（走时前宿主须初始化，den=0 原版同为异常路径不兜底）；命令缓冲信用量语义=记录链到达节奏外域；IdleTick/AsyncIdleTick 下游消费方未取；世界模拟本体（未决①）仍缺。
+- **验证结果**：tick_runtime_e0231 **11/11**+worldclock 回归 12/12+netsession 11/11+worldstart 10/10+evidence_index_format 5/5（隔离 target；冻结树 HEAD f095987c+本刀三文件单变量）；**共存验证**=换入装配班在途 worldclock/netsession 复跑 11/11；check --all-targets 本刀文件零警（测试双编译域 HEAD 未消费项 4 条 dead_code 以测试侧 mod 声明 #[allow(dead_code)] 吞，源文件彼时他窗在途不跨窗改）+rustfmt 三文件 clean；主树全量未跑（渲染窗在途挡 lib 编译；e0130 白名单红在档，口径同刀1-3）。

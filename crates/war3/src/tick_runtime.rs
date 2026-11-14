@@ -1,0 +1,582 @@
+//! 世界 tick 运行时——第一个可观察的 GameTick 消费链（E-0231 写码刀4）。
+//!
+//! 组合三个已登记模型成一条可审计链：
+//! - [`crate::worldclock::advance`]（刀1/3：FUN_6f30ff00 时钟泵——产出
+//!   GameTick/IdleTick/AsyncIdleTick，25ms turn/5ms 子步，PAUSING→PAUSED
+//!   turn 边界写 env+0x278）；
+//! - [`crate::netsession`]（刀3：CNetSession 状态机九站——env+0x278 走时门
+//!   的唯一写方 SetGameState FUN_6f312740，暂停/恢复/存档/开跑站）；
+//! - 本模块新增的**同一性桥**：E-0213 面三基址链 `env=[[TLS13]+0x10]+8`=
+//!   玩家表基址、元素 stride 0x304——**env+0x278/+0x284 即槽 0 记录域**
+//!   （E-0210 事实④访问形 `+0x278+player*0x304` 同源）。两模型各持一份
+//!   字段副本，本运行时在站写入后 record→clock 落地、turn 尾写后经
+//!   `set_game_state` clock→record 回落（原版该写即 FUN_6f312740(6) 本尊，
+//!   回落路径=原版调用形状），双向均 journal 落档。
+//!
+//! # 可审计链（交付边界）
+//! `drive(ts)` 输入时间戳 → 时钟泵消耗 turn（命令缓冲 25/25，补给=记录链
+//! 推进钩）→ GameTick 5ms 子步派发（命令泵链钩+journal）→ turn 尾状态写
+//! （PAUSING→PAUSED）经状态机落回会话记录 → HUD 快照刷新通知。journal
+//! 逐条单调 seq 落档；测试断言「会话状态确实变化」，不止事件计数。
+//!
+//! # 边界（勿越）
+//! - 不自驱：时间戳显式输入（原版驱动=事实C 回调链，归集成窗接线）。
+//! - Pending/Unsupported 消费项见 [`crate::world_events`]（世界模拟本体=
+//!   未决①；单位移动/寻路/战斗伤害/AI 无证据不实现）——Pending 项无
+//!   可执行钩子，防空钩伪装消费。
+//! - HUD 快照刷新通知=宿主契约（原版 HUD 刷新在渲染分链独立，E-0231
+//!   事实E）——本钩非原版语义断言，接线归集成窗。
+//! - 速度分子/分母（env+0x22b4/0x22b8）写方未证：宿主须在走时前初始化
+//!   （den=0 时累加式除零=原版同样异常路径，本模型不静默兜底）。
+//! - 命令缓冲信用（每次补给步的增量）=记录链到达节奏，引擎外域：由
+//!   [`WorldTickHost::command_chain_step`] 供给，本运行时不猜数值。
+//! - PAUSED 态本机槽==1 时 turn 净零回充，环靠命令缓冲枯竭退出（原版
+//!   形态）——宿主信用供给须有限，否则 turn 环不退（如实转录）。
+//!
+//! 落位：未入 lib.rs（归属约束），tests `#[path]` 双编译（同 worldclock）。
+
+use crate::netsession;
+use crate::world_events;
+use crate::worldclock::{self, ClockEvent, ClockHost, WorldClock, STATE_PLAYING};
+
+/// 暂停旗标层锚（与状态机并行的另一层，E-0213 面二）。
+#[allow(dead_code)] // 锚表=文档面
+pub mod va {
+    /// `FUN_6f30eb20`：`[env+0x22bc] = ([env+0x22bc]==0)` 异或形翻转。
+    pub const FN_FLIP_PAUSE_FLAG: u32 = 0x6f30eb20;
+    /// `FUN_6f30e3c0`：暂停旗标读取（门联动消费站）。
+    pub const FN_READ_PAUSE_FLAG: u32 = 0x6f30e3c0;
+}
+
+/// JASS 会话挂点（登记面；E-0231 事实A 第 11 段双回调）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScriptHook {
+    /// 会话建立体 FUN_6f7e3200。
+    pub session_va: u32,
+    /// 回调 A FUN_6f2698b0。
+    pub callback_a_va: u32,
+    /// 回调 B FUN_6f269860。
+    pub callback_b_va: u32,
+}
+
+/// JASS 会话挂点 canon（单一源=world_events::va）。
+pub const JASS_SESSION_HOOK: ScriptHook = ScriptHook {
+    session_va: world_events::va::FN_JASS_SESSION,
+    callback_a_va: world_events::va::FN_JASS_CB_A,
+    callback_b_va: world_events::va::FN_JASS_CB_B,
+};
+
+/// HUD 快照刷新通知的当帧成因（宿主契约面；见模块头边界注记）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HudRefreshCause {
+    /// 本帧派发的 GameTick 子步数。
+    pub game_ticks: u32,
+    /// 本帧是否派发 IdleTick。
+    pub idle_tick: bool,
+    /// 本帧是否派发 AsyncIdleTick。
+    pub async_idle: bool,
+}
+
+/// journal 行（可审计链载体；seq 单调）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalEntry {
+    pub seq: u32,
+    pub op: JournalOp,
+}
+
+/// journal 操作面（每条=一个可观察边）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum JournalOp {
+    /// drive 入口快照（ts/状态/预算/缓冲）。
+    DriveIn {
+        ts: i32,
+        state: i32,
+        budget: i32,
+        buffer: i32,
+    },
+    /// 走时门未开（state<PLAYING，本帧时钟早退）。
+    GateClosed { state: i32 },
+    /// 会话站调用（VA/名/前后状态；before==after=站内拒绝或空过）。
+    Station {
+        va: u32,
+        name: &'static str,
+        before: i32,
+        after: i32,
+    },
+    /// 暂停旗标翻转（FUN_6f30eb20 形）。
+    PauseFlagFlip { before: i32, after: i32 },
+    /// 命令缓冲补给一步（FUN_6f310f20 记录链推进，信用=宿主供给）。
+    BufferTopUp { credit: i32, buffer_after: i32 },
+    /// 补给枯竭（记录链无记录可补=实际冻结通路，E-0231 增补段）。
+    BufferDepleted,
+    /// 事件经 FUN_6f30ada0 入记录链派发。
+    EventDispatched { event: ClockEvent },
+    /// GameTick 下游命令泵链通知（FUN_6f3098d0→FUN_6f310c80→FUN_6f3086a0）。
+    CommandPumpFrame { event: ClockEvent },
+    /// turn 尾状态写回落（clock→record 经 SetGameState；PAUSING→PAUSED）。
+    StateWriteTurnTail { from: i32, to: i32 },
+    /// 回落被状态机拒绝（模型误用；clock 拉回 record 保单源）。
+    StateMirrorConflict { clock: i32, record: i32 },
+    /// HUD 快照刷新通知（每 drive 一发；宿主契约）。
+    HudRefresh { cause: HudRefreshCause },
+    /// JASS 会话挂点登记（不执行；执行面=Pending）。
+    ScriptHookRegistered { session_va: u32 },
+}
+
+/// tick 消费方宿主接口（TickConsumer；沿 ClockHost/SessionHost 命名惯例，
+/// 与他窗 runtime_host 的零语义 `TickConsumer` 集成接缝不同名不同层——
+/// 适配请求见台账轮次 5）。
+///
+/// 时钟侧/会话站侧未证体=转发钩（默认空/常值，语义不猜）；消费面钩=
+/// Closed 项的接线点。Pending 项（世界模拟本体/JASS tick 执行）**不在本
+/// trait**——见 `world_events` 登记档。
+#[allow(unused_variables)]
+pub trait WorldTickHost {
+    // ── 时钟侧外域（ClockHost 转发） ────────────────────────────────
+    /// FUN_6f30ade0(env,0)：泵首记录链走查。
+    fn record_walk(&mut self) {}
+    /// 本槽对局结果（终局冲刷门输入；默认 0=门恒关）。
+    fn slot_result(&mut self) -> i32 {
+        0
+    }
+    /// FUN_6f310f20 一步：记录链推进并发放缓冲信用（ms）；None=无记录可补
+    /// （缓冲枯竭=实际冻结通路）。信用量=记录链到达节奏，引擎外域。
+    fn command_chain_step(&mut self) -> Option<i32> {
+        None
+    }
+    /// FUN_6f312490 提供者泵（F4 定谳；体已录 raw e0231j）。
+    fn provider_pump(&mut self) {}
+    /// FUN_6f312a40 分块出站冲刷（F4 定谳）。
+    fn outbound_flush(&mut self) {}
+    /// FUN_6f2877b0/7c0 速率因子（默认 1）。
+    fn rate_factor(&mut self) -> i32 {
+        1
+    }
+    /// DAT_6fbe56e0 GameTick float 载荷（运行期全局，映像零；只读面）。
+    fn game_tick_payload(&self) -> f32 {
+        0.0
+    }
+    /// FUN_6f154d30 墙钟（看门狗用；每趟至多两读）。
+    fn now_wall(&mut self) -> u32 {
+        0
+    }
+    // ── 会话站侧外域（SessionHost 转发） ────────────────────────────
+    /// FUN_6f30c230(who)!=0：发起者可暂停判定。
+    fn can_pause(&mut self, who: u8) -> bool {
+        false
+    }
+    /// 暂停计数 +1（暂停站 count 支）。
+    fn bump_pause_counter(&mut self, who: u8) {}
+    /// FUN_6f306e60 网槽字节。
+    fn net_slot(&mut self, a: u8, b: u32) -> u8 {
+        0
+    }
+    /// FUN_6f3121c0 状态 3 站前置体。
+    fn state3_prelude(&mut self) {}
+    /// 存档暂停站尾清理。
+    fn clear_pending_arrays(&mut self) {}
+    /// CNetEventSaveComplete（键 0x40090096）派发。
+    fn dispatch_save_complete(&mut self, slot: i32, param: u32, resumed: i32) {}
+    /// SetGameState 拒绝支日志（FUN_6f3129f0）。
+    fn reject_log(&mut self, from: i32, to: i32) {}
+    /// 回调非 kind==1 支。
+    fn event_else(&mut self) {}
+    /// 复位站尾 FUN_6f30c9d0(0)。
+    fn reset_tail(&mut self) {}
+    // ── 消费面（Closed 项接线点） ───────────────────────────────────
+    /// GameTick 下游命令泵链（FUN_6f3098d0→FUN_6f310c80→FUN_6f3086a0；
+    /// 记录级语义=netcmd 域，宿主按需接 parse/处置）。
+    fn command_pump(&mut self, event: ClockEvent) {}
+    /// HUD 快照刷新通知（宿主契约：每 drive 一发；原版=渲染分链独立，
+    /// 接线归集成窗）。
+    fn hud_refresh(&mut self, cause: HudRefreshCause) {}
+}
+
+/// 世界 tick 运行时（env 时钟域 + 槽 0 会话记录 + journal）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TickRuntime {
+    /// env 世界时钟域（E-0231 事实D 字段）。
+    pub clock: WorldClock,
+    /// 槽 0 会话记录（E-0231 事实F；env 基=玩家表基→记录域即 env 域）。
+    pub record: netsession::SessionRecord,
+    /// JASS 会话挂点（登记面；执行=Pending 不承载）。
+    pub script_hook: Option<ScriptHook>,
+    /// 可审计 journal（seq 单调）。
+    journal: Vec<JournalEntry>,
+}
+
+impl TickRuntime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 事件派发入记录链（FUN_6f30ada0 形；GameTick 追加命令泵链通知）。
+    fn dispatch_event(
+        host: &mut dyn WorldTickHost,
+        journal: &mut Vec<JournalEntry>,
+        event: ClockEvent,
+    ) {
+        push(journal, JournalOp::EventDispatched { event });
+        if matches!(event, ClockEvent::GameTick { .. }) {
+            host.command_pump(event);
+            push(journal, JournalOp::CommandPumpFrame { event });
+        }
+    }
+
+    /// 一次帧驱动：ts 输入 → 时钟泵 → turn 尾状态回落 → HUD 刷新通知。
+    ///
+    /// 返回本帧报告。走时门未开（state<PLAYING）时时钟早退但通知照发
+    /// （HUD 刷新=每帧契约，非走时门函数）。
+    pub fn drive(&mut self, host: &mut dyn WorldTickHost, ts_ms: i32) -> DriveReport {
+        push(
+            &mut self.journal,
+            JournalOp::DriveIn {
+                ts: ts_ms,
+                state: self.record.state_0278,
+                budget: self.clock.budget_2250,
+                buffer: self.record.cmd_buffer_0284,
+            },
+        );
+        // 同一性桥（record→clock）：站写入落地 env 域。
+        self.clock.state_0278 = self.record.state_0278;
+        self.clock.cmd_buffer_0284 = self.record.cmd_buffer_0284;
+        let gate_open = self.clock.state_0278 >= STATE_PLAYING;
+        if !gate_open {
+            push(
+                &mut self.journal,
+                JournalOp::GateClosed {
+                    state: self.clock.state_0278,
+                },
+            );
+        }
+
+        let (cause_parts, top_up_grants) = {
+            let TickRuntime { clock, journal, .. } = self;
+            let mut bridge = ClockBridge {
+                host: &mut *host,
+                journal,
+                cause: HudRefreshCause::default(),
+                top_up_grants: 0,
+            };
+            worldclock::advance(clock, &mut bridge, ts_ms);
+            (bridge.cause, bridge.top_up_grants)
+        };
+        let HudRefreshCause {
+            game_ticks,
+            idle_tick,
+            async_idle,
+        } = cause_parts;
+
+        // 同一性桥（clock→record）：turn 尾状态写经状态机回落（原版=泵内
+        // 直调 FUN_6f312740(6)，本路径=同一调用形状）。
+        if self.clock.state_0278 != self.record.state_0278 {
+            let from = self.record.state_0278;
+            let to = self.clock.state_0278;
+            let mut sbridge = SessionBridge { host };
+            if netsession::set_game_state(&mut self.record, &mut sbridge, to) {
+                push(
+                    &mut self.journal,
+                    JournalOp::StateWriteTurnTail { from, to },
+                );
+            } else {
+                push(
+                    &mut self.journal,
+                    JournalOp::StateMirrorConflict {
+                        clock: self.clock.state_0278,
+                        record: self.record.state_0278,
+                    },
+                );
+                self.clock.state_0278 = self.record.state_0278;
+            }
+        }
+        self.record.cmd_buffer_0284 = self.clock.cmd_buffer_0284;
+
+        let cause = HudRefreshCause {
+            game_ticks,
+            idle_tick,
+            async_idle,
+        };
+        host.hud_refresh(cause);
+        push(&mut self.journal, JournalOp::HudRefresh { cause });
+        DriveReport {
+            gate_open,
+            cause,
+            top_up_grants,
+        }
+    }
+
+    // ── 会话站（包装 netsession；站后镜像落地 env 门并 journal） ──────
+
+    /// 加入站 FUN_6f3107d0/6f310870（双形；E-0231 F3）。
+    pub fn join(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        event_kind: i32,
+        full: bool,
+        descriptor: &[u32; netsession::DESCRIPTOR_DWORDS],
+        net_a: u8,
+        net_b: u32,
+    ) -> bool {
+        self.station(host, netsession::va::FN_JOIN_FULL, "join", |rec, s| {
+            netsession::join(rec, s, event_kind, full, descriptor, net_a, net_b)
+        })
+    }
+
+    /// 状态 3 站 FUN_6f310990。
+    pub fn on_event_state3(&mut self, host: &mut dyn WorldTickHost, event_kind: i32) -> bool {
+        self.station(host, netsession::va::FN_EVENT_STATE3, "state3", |rec, s| {
+            netsession::on_event_state3(rec, s, event_kind)
+        })
+    }
+
+    /// 开跑站 FUN_6f310900（回调 kind==1 置 PLAYING=走时门打开；E-0231 F3）。
+    pub fn on_event_playing(&mut self, host: &mut dyn WorldTickHost, event_kind: i32) -> bool {
+        self.station(
+            host,
+            netsession::va::FN_EVENT_PLAYING,
+            "playing",
+            |rec, s| netsession::on_event_playing(rec, s, event_kind),
+        )
+    }
+
+    /// 暂停站 FUN_6f30d880（→PAUSING；turn 边界由时钟泵推进 PAUSED）。
+    pub fn pause_request(&mut self, host: &mut dyn WorldTickHost, who: u8, count: bool) -> bool {
+        self.station(host, netsession::va::FN_PAUSE, "pause", |rec, s| {
+            netsession::pause_request(rec, s, who, count)
+        })
+    }
+
+    /// 恢复站 FUN_6f30d910（存档预算非零挡恢复）。
+    pub fn unpause(&mut self, host: &mut dyn WorldTickHost) -> bool {
+        self.station(host, netsession::va::FN_UNPAUSE, "unpause", |rec, s| {
+            netsession::unpause(rec, s)
+        })
+    }
+
+    /// 存档暂停站 FUN_6f30ef30（预算 8000ms+恢复旗）。
+    pub fn save_pause(&mut self, host: &mut dyn WorldTickHost, who: u8) -> i32 {
+        let before = self.record.state_0278;
+        let out = self.station_raw(host, |rec, s| netsession::save_pause(rec, s, who));
+        self.finish_station(netsession::va::FN_SAVE_PAUSE, "save_pause", before);
+        out
+    }
+
+    /// 存档完成站 FUN_6f30b460（派发 CNetEventSaveComplete）。
+    pub fn save_complete(&mut self, host: &mut dyn WorldTickHost, slot: i32, param: u32) {
+        let before = self.record.state_0278;
+        self.station_raw(host, |rec, s| {
+            netsession::save_complete(rec, s, slot, param)
+        });
+        self.finish_station(netsession::va::FN_SAVE_COMPLETE, "save_complete", before);
+    }
+
+    /// 记录复位站 FUN_6f311d30（→NONE）。
+    pub fn reset(&mut self, host: &mut dyn WorldTickHost) {
+        let before = self.record.state_0278;
+        self.station_raw(host, |rec, s| netsession::reset(rec, s));
+        self.finish_station(netsession::va::FN_RESET, "reset", before);
+    }
+
+    fn station(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        va: u32,
+        name: &'static str,
+        f: impl FnOnce(&mut netsession::SessionRecord, &mut dyn netsession::SessionHost) -> bool,
+    ) -> bool {
+        let before = self.record.state_0278;
+        let out = self.station_raw(host, f);
+        self.finish_station(va, name, before);
+        out
+    }
+
+    fn station_raw<R>(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        f: impl FnOnce(&mut netsession::SessionRecord, &mut dyn netsession::SessionHost) -> R,
+    ) -> R {
+        let mut sbridge = SessionBridge { host };
+        f(&mut self.record, &mut sbridge)
+    }
+
+    /// 站后收口：journal + 镜像落地 env 门（env 域=记录域同一性）。
+    fn finish_station(&mut self, va: u32, name: &'static str, before: i32) {
+        let after = self.record.state_0278;
+        push(
+            &mut self.journal,
+            JournalOp::Station {
+                va,
+                name,
+                before,
+                after,
+            },
+        );
+        self.clock.state_0278 = after;
+    }
+
+    // ── 暂停旗标层（与状态机并行的另一层，E-0213 面二/E-0231 勘正③） ──
+
+    /// FUN_6f30eb20：`[env+0x22bc] = ([env+0x22bc]==0)` 异或形翻转。
+    pub fn flip_pause_flag(&mut self) {
+        let before = self.clock.paused_22bc;
+        self.clock.paused_22bc = i32::from(before == 0);
+        push(
+            &mut self.journal,
+            JournalOp::PauseFlagFlip {
+                before,
+                after: self.clock.paused_22bc,
+            },
+        );
+    }
+
+    /// 暂停旗标查询（FUN_6f30e3c0 对应面）。
+    pub fn pause_flag(&self) -> i32 {
+        self.clock.paused_22bc
+    }
+
+    // ── JASS 会话挂点登记（不执行；执行面=Pending） ──────────────────
+
+    /// 登记挂点（重复登记=后到覆盖；journal 落档）。
+    pub fn set_script_hook(&mut self, hook: ScriptHook) {
+        self.script_hook = Some(hook);
+        push(
+            &mut self.journal,
+            JournalOp::ScriptHookRegistered {
+                session_va: hook.session_va,
+            },
+        );
+    }
+
+    // ── 观测面 ──────────────────────────────────────────────────────
+
+    /// 不变量：两份状态/缓冲副本一致（公共操作后恒成立）。
+    pub fn states_agree(&self) -> bool {
+        self.clock.state_0278 == self.record.state_0278
+            && self.clock.cmd_buffer_0284 == self.record.cmd_buffer_0284
+    }
+
+    /// journal 只读视图。
+    pub fn journal(&self) -> &[JournalEntry] {
+        &self.journal
+    }
+
+    /// 清空 journal（长跑压面用；状态域不动）。
+    pub fn clear_journal(&mut self) {
+        self.journal.clear();
+    }
+}
+
+/// 一次 drive 的报告。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DriveReport {
+    /// 走时门是否开启（入口状态 ≥PLAYING）。
+    pub gate_open: bool,
+    /// 本帧事件成因。
+    pub cause: HudRefreshCause,
+    /// 补给步发放次数（FUN_6f310f20 成功步）。
+    pub top_up_grants: u32,
+}
+
+fn push(journal: &mut Vec<JournalEntry>, op: JournalOp) {
+    let seq = journal.len() as u32 + 1;
+    journal.push(JournalEntry { seq, op });
+}
+
+/// ClockHost 桥：把时钟泵外域调用路由到 WorldTickHost 并记 journal（缓冲
+/// 单域写 clock 副本，record 由 drive 收口回落）。
+struct ClockBridge<'a> {
+    host: &'a mut dyn WorldTickHost,
+    journal: &'a mut Vec<JournalEntry>,
+    cause: HudRefreshCause,
+    top_up_grants: u32,
+}
+
+impl ClockHost for ClockBridge<'_> {
+    fn walk_records(&mut self, _clock: &mut WorldClock) {
+        self.host.record_walk();
+    }
+    fn slot_result(&mut self, _clock: &mut WorldClock) -> i32 {
+        self.host.slot_result()
+    }
+    fn top_up_command_buffer(&mut self, clock: &mut WorldClock) -> bool {
+        match self.host.command_chain_step() {
+            Some(credit) => {
+                // FUN_6f310f20 补 [env+0x284]——单域：turn 消耗发生在 clock 副本
+                // （advance 内直减），补给同写 clock；record 副本由 drive 收口
+                // 统一回落（同一性桥两个同步点，勿在补给处累加 record）。
+                clock.cmd_buffer_0284 = clock.cmd_buffer_0284.wrapping_add(credit);
+                self.top_up_grants += 1;
+                push(
+                    self.journal,
+                    JournalOp::BufferTopUp {
+                        credit,
+                        buffer_after: clock.cmd_buffer_0284,
+                    },
+                );
+                true
+            }
+            None => {
+                push(self.journal, JournalOp::BufferDepleted);
+                false
+            }
+        }
+    }
+    fn provider_pump(&mut self, _clock: &mut WorldClock) {
+        self.host.provider_pump();
+    }
+    fn outbound_flush(&mut self, _clock: &mut WorldClock) {
+        self.host.outbound_flush();
+    }
+    fn rate_factor(&mut self, _clock: &mut WorldClock) -> i32 {
+        self.host.rate_factor()
+    }
+    fn game_tick_payload(&self, _clock: &WorldClock) -> f32 {
+        self.host.game_tick_payload()
+    }
+    fn now_wall(&mut self, _clock: &mut WorldClock) -> u32 {
+        self.host.now_wall()
+    }
+    fn dispatch(&mut self, _clock: &WorldClock, event: ClockEvent) {
+        match event {
+            ClockEvent::GameTick { .. } => self.cause.game_ticks += 1,
+            ClockEvent::IdleTick { .. } => self.cause.idle_tick = true,
+            ClockEvent::AsyncIdleTick { .. } => self.cause.async_idle = true,
+        }
+        TickRuntime::dispatch_event(self.host, self.journal, event);
+    }
+}
+
+/// SessionHost 桥：会话站外域调用路由到 WorldTickHost。
+struct SessionBridge<'a> {
+    host: &'a mut dyn WorldTickHost,
+}
+
+impl netsession::SessionHost for SessionBridge<'_> {
+    fn can_pause(&mut self, who: u8) -> bool {
+        self.host.can_pause(who)
+    }
+    fn bump_pause_counter(&mut self, who: u8) {
+        self.host.bump_pause_counter(who);
+    }
+    fn net_slot(&mut self, a: u8, b: u32) -> u8 {
+        self.host.net_slot(a, b)
+    }
+    fn state3_prelude(&mut self) {
+        self.host.state3_prelude();
+    }
+    fn clear_pending_arrays(&mut self) {
+        self.host.clear_pending_arrays();
+    }
+    fn dispatch_save_complete(&mut self, slot: i32, param: u32, resumed: i32) {
+        self.host.dispatch_save_complete(slot, param, resumed);
+    }
+    fn reject_log(&mut self, from: i32, to: i32) {
+        self.host.reject_log(from, to);
+    }
+    fn event_else(&mut self) {
+        self.host.event_else();
+    }
+    fn reset_tail(&mut self) {
+        self.host.reset_tail();
+    }
+}
