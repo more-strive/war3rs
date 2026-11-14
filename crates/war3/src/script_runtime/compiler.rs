@@ -63,9 +63,13 @@
 //! （0x13 压左→右→0x14 弹新 reg→`{op,a=新,b=新,c=右}`），op=每类 vt+0x14
 //! getter 常量（0x1a..0x1f 比较/0x20..0x24 算术——0x6f7eb0e0..1c0 恒返表）。
 //!
+//! **数组族（增补O 收口——FUN_6f7ea0e0/6f7e9e10 数组支+解释器 0x10/0x12
+//! 臂+FUN_6f7ed050/6f7ec6e0 体）**：0x06 局部/0x07 全局数组声明（节点形
+//! 与标量同——数组性=运行期惰性存储）；读=索引→`0x10{a,b=索引,c=型}`；
+//! 写=索引压栈→值→`0x14` 弹新 reg→`0x12{a=索引, b=值}`。
+//!
 //! **明确不支持（结构化 [`CompileUnsupported`]，锚=证据位；界外函数整体不发射
-//! ——回滚到函数头之前，与「不静默忽略」同源）**：数组族（0x06/0x10/0x12
-//! ——0x08 已证=形参声明非数组，见 [`FN_PARAM`] 勘正）、
+//! ——回滚到函数头之前，与「不静默忽略」同源）**：
 //! `debug` 前缀、globals 非子集初值。**编译器语义边界**：引擎编译失败=全单元
 //! 产物 0；产品面=子集内函数照常发射+界外构造逐条 [`CompileUnsupported``]——
 //! 非引擎失败语义的复刻。
@@ -141,6 +145,9 @@ const OP_DECL_LOCAL: u8 = 0x05;
 const OP_DECL_GLOBAL: u8 = 0x07;
 const OP_DECL_PARAM: u8 = 0x08;
 const OP_CODE_REF: u8 = 0x0f;
+const OP_DECL_ARRAY: u8 = 0x06;
+const OP_ARRAY_READ: u8 = 0x10;
+const OP_ARRAY_WRITE: u8 = 0x12;
 const OP_POP_ARG: u8 = 0x14;
 const OP_EQ: u8 = 0x1a;
 const OP_NE: u8 = 0x1b;
@@ -1089,26 +1096,51 @@ impl<'a> Parser<'a> {
                         Ok(Ok(Place::Slot0))
                     }
                 } else if matches!(self.peek(), Some(Tok::Op1('['))) {
-                    // 数组元素读（0x10 发射在案但数组域模型未取证）——
-                    // 界外：平衡消费下标域到 `]`。
+                    // 数组元素读（增补O——FUN_6f7ea0e0 数组支转录：索引子
+                    // codegen→alloc 目的 reg→`0x10{a=目的, b=索引reg,
+                    // c=声明型}, imm=symref`）。
                     self.pos += 1;
-                    let mut depth = 1i32;
-                    while let Some(t) = self.peek() {
-                        match t {
-                            Tok::Op1('[') => depth += 1,
-                            Tok::Op1(']') => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    self.pos += 1;
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                        self.pos += 1;
+                    let idx = self.parse_expr()?;
+                    if !self.eat_op1(']') {
+                        self.note_unsupported(
+                            line,
+                            "数组元素读下标",
+                            FN_VAR,
+                            format!("`{name}[…]`"),
+                        );
+                        return Ok(Err(()));
                     }
-                    self.note_unsupported(line, "数组元素读", FN_VAR, format!("`{name}[…]`"));
-                    Ok(Err(()))
+                    let kind = self
+                        .locals
+                        .get(&name)
+                        .copied()
+                        .or_else(|| self.globals.get(&name).map(|(k, _)| *k))
+                        .unwrap_or(0);
+                    let sym = self.symref(&name);
+                    match idx {
+                        Ok(Place::Reg(ir)) => {
+                            let dst = self.alloc();
+                            self.emit(OP_ARRAY_READ, dst, ir, kind, sym);
+                            if ir != 0 {
+                                self.free(ir);
+                            }
+                            Ok(Ok(Place::Reg(dst)))
+                        }
+                        Ok(Place::Slot0) => {
+                            let dst = self.alloc();
+                            self.emit(OP_ARRAY_READ, dst, 0, kind, sym);
+                            Ok(Ok(Place::Reg(dst)))
+                        }
+                        Err(()) => {
+                            self.note_unsupported(
+                                line,
+                                "数组元素读下标",
+                                FN_VAR,
+                                format!("`{name}[…]`"),
+                            );
+                            Ok(Err(()))
+                        }
+                    }
                 } else {
                     // 变量读：局部优先全局回落（0x0e 臂双查同序）。
                     let kind = self
@@ -1308,14 +1340,18 @@ impl<'a> Parser<'a> {
                     };
                     let name = self.ident()?;
                     if is_array {
-                        // `local T array n`——名毕即构造完整（无余量可跳）。
-                        self.note_unsupported(
-                            line,
-                            "局部数组声明",
-                            FN_LOCAL,
-                            format!("`local {tyname} array {name}`"),
-                        );
-                        supported = false;
+                        // `local T array n`（增补O：0x06 声明——NodeLocal 变量
+                        // 节点 vt+0x14 取 op 0x06；数组性=运行期惰性存储，
+                        // 节点形与标量同〔解释器 case 6/7 同臂〕）。
+                        let Some(kind) = self.types.get(&tyname).copied() else {
+                            return Err(CompileError::Parse {
+                                line,
+                                what: format!("{}: 未知局部类型 {tyname}", self.file),
+                            });
+                        };
+                        let sym = self.symref(&name);
+                        self.emit(OP_DECL_ARRAY, kind, 0, 0, sym);
+                        self.locals.insert(name.clone(), kind);
                         continue;
                     }
                     let Some(kind) = self.types.get(&tyname).copied() else {
@@ -1359,14 +1395,77 @@ impl<'a> Parser<'a> {
                     self.pos += 1;
                     let name = self.ident()?;
                     if matches!(self.peek(), Some(Tok::Op1('['))) {
-                        self.note_unsupported(
-                            line,
-                            "数组元素赋值",
-                            FN_SET,
-                            format!("`set {name}[…]`"),
-                        );
-                        self.skip_statement();
-                        supported = false;
+                        // 数组元素赋值（增补O——FUN_6f7e9e10 数组支转录：
+                        // 索引 codegen→`0x13,压`→释→值 codegen→alloc 新 reg
+                        // →`0x14,弹=索引`→`0x12{a=新, b=值reg}, imm=symref`
+                        // →释值）。
+                        self.pos += 1;
+                        let idx = self.parse_expr()?;
+                        if !self.eat_op1(']') {
+                            self.note_unsupported(
+                                line,
+                                "数组元素赋值下标",
+                                FN_SET,
+                                format!("`set {name}[…]`"),
+                            );
+                            self.skip_statement();
+                            supported = false;
+                            continue;
+                        }
+                        let idx_a = match idx {
+                            Ok(Place::Reg(r)) => Some(r),
+                            Ok(Place::Slot0) => Some(0),
+                            Err(()) => None,
+                        };
+                        if let Some(ir) = idx_a {
+                            self.emit(OP_PUSH_ARG, ir, 0, 0, 0);
+                            if ir != 0 {
+                                self.free(ir);
+                            }
+                        }
+                        if !self.eat_op1('=') {
+                            return Err(CompileError::Parse {
+                                line,
+                                what: format!(
+                                    "{}: 数组赋值缺 `=`，见 {:?}",
+                                    self.file,
+                                    self.peek()
+                                ),
+                            });
+                        }
+                        let ok;
+                        match self.parse_expr()? {
+                            Ok(Place::Reg(vr)) => {
+                                let new = self.alloc();
+                                self.emit(OP_POP_ARG, new, 0, 0, 0);
+                                let sym = self.symref(&name);
+                                self.emit(OP_ARRAY_WRITE, new, vr, 0, sym);
+                                if vr != 0 {
+                                    self.free(vr);
+                                }
+                                ok = !self.consume_binary_tail(true);
+                            }
+                            Ok(Place::Slot0) => {
+                                let new = self.alloc();
+                                self.emit(OP_POP_ARG, new, 0, 0, 0);
+                                let sym = self.symref(&name);
+                                self.emit(OP_ARRAY_WRITE, new, 0, 0, sym);
+                                ok = !self.consume_binary_tail(true);
+                            }
+                            Err(()) => {
+                                self.skip_statement();
+                                ok = false;
+                            }
+                        }
+                        if idx_a.is_none() || !ok {
+                            self.note_unsupported(
+                                line,
+                                "数组元素赋值",
+                                FN_SET,
+                                format!("`set {name}[…]`"),
+                            );
+                            supported = false;
+                        }
                         continue;
                     }
                     self.expect_op1('=')?;
@@ -1604,13 +1703,18 @@ fn declare_global(p: &mut Parser<'_>, gline: usize, tyname: &str) -> Result<(), 
     }
     let name = p.ident()?;
     if is_array {
-        // `T array n`——名毕即构造完整（无余量可跳；skip 会吞进下一声明）。
-        p.note_unsupported(
-            gline,
-            "全局数组声明",
-            FN_GLOBAL,
-            format!("`{tyname} array {name}`"),
-        );
+        // `T array n`（增补O：op 固定 0x07——NodeGlobal「op 固定 0x07」，
+        // 标量/数组同形；数组性=运行期惰性存储）。
+        let Some(kind) = p.types.get(tyname).copied() else {
+            return Err(CompileError::Parse {
+                line: gline,
+                what: format!("{}: 未知全局类型 {tyname}", p.file),
+            });
+        };
+        let sym = p.symref(&name);
+        p.globals.insert(name.clone(), (kind, sym));
+        p.init_emit(OP_DECL_GLOBAL, kind, 0, 0, sym);
+        p.init_globals += 1;
         return Ok(());
     }
     let Some(kind) = p.types.get(tyname).copied() else {

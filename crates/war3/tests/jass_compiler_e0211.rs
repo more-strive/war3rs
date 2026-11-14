@@ -331,23 +331,9 @@ endfunction
 #[test]
 fn unsupported_constructs_structured() {
     let src = "native AddIndicator takes widget w, real x returns nothing
-function a takes integer n returns nothing
-    call SyncSelections(  )
-endfunction
-function b takes nothing returns nothing
-    local integer array arr
-    set arr[0] = 1
-endfunction
-function c takes nothing returns integer
-    local integer x = arr2[0]
-    return x
-endfunction
-function d takes nothing returns nothing
+function a takes nothing returns nothing
     debug call SyncSelections(  )
 endfunction
-globals
-    integer array arr2
-endglobals
 ";
     let opts = CompileOptions {
         is_native: &|_| false,
@@ -359,29 +345,14 @@ endglobals
         }],
         &opts,
     );
-    // 数组族（声明/元素读写）+ debug 前缀：结构化（不 Err）。**函数形参
-    // （增补L）与二元/比较/`function` 引用（增补N/M）已支持**——a 编译。
+    // **增补O 后数组族全支持**：余界外=native 声明面记录（形参表不入流）
+    // 与 `debug` 前缀（NodeDebug 未取证）。
     let out = out.expect("compile");
     let whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
     assert!(whats.contains(&"native 形参声明"), "{whats:?}");
-    assert!(whats.contains(&"局部数组声明"), "{whats:?}");
-    assert!(whats.contains(&"数组元素赋值"), "{whats:?}");
-    assert!(whats.contains(&"数组元素读"), "{whats:?}");
-    assert!(whats.contains(&"全局数组声明"), "{whats:?}");
     assert!(whats.contains(&"debug 语句前缀"), "{whats:?}");
     assert!(whats.contains(&"函数体含界外构造"), "{whats:?}");
-    // a 编译入表；b/c/d 回滚不入。
-    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
-    assert_eq!(names, vec!["a"], "{names:?}");
-    // 锚位对合（数组声明锚=局部发射体 9ad0——FUN_6f7e9cc0 勘正后）。
-    assert!(out
-        .unsupported
-        .iter()
-        .any(|u| u.what == "局部数组声明" && u.anchor == compiler::FN_LOCAL));
-    assert!(out
-        .unsupported
-        .iter()
-        .any(|u| u.what == "全局数组声明" && u.anchor == compiler::FN_GLOBAL));
+    assert!(out.functions.is_empty(), "{:?}", out.functions);
 }
 
 // ===== 5d) 二元表达式（E-0211 增补N：K② 收口——FUN_6f7e9300 发射序
@@ -583,11 +554,7 @@ endfunction
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
     let program = assemble(&out);
     let mut session = VmSession::new();
-    for (name, expect) in [
-        ("r1", 4.0f32),
-        ("r2", 2.25f32),
-        ("r3", 3.0f32),
-    ] {
+    for (name, expect) in [("r1", 4.0f32), ("r2", 2.25f32), ("r3", 3.0f32)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
         let ran = match outcome {
             boot::RunOutcome::Ran { result, .. } => result,
@@ -1282,6 +1249,119 @@ endfunction
     );
 }
 
+// ===== 5e) 数组族（E-0211 增补O：FUN_6f7ea0e0/6f7e9e10 数组支+0x10/0x12
+// 臂+FUN_6f7ed050/6f7ec6e0 体——惰性存储/容量界读） =====
+
+#[test]
+fn array_write_read_grow_and_bounds() {
+    let src = "globals
+    integer array g
+endglobals
+function f takes nothing returns integer
+    local integer array a
+    set a[3] = 30
+    set a[1] = 10
+    set g[2] = 20
+    return a[3] + a[1] + g[2] + a[99]
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(matches!(init, boot::RunOutcome::Ran { .. }));
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    // 30+10+20+越界读 0（容量界——FUN_6f7ed050 越界→0）=60。
+    assert_eq!(exit.return_value, Some(60));
+}
+
+#[test]
+fn array_read_before_write_is_zero() {
+    // 未写读=0（引擎存储惰性：null 读→0——非返回码 6 的未初始化面）。
+    let src = "function f takes nothing returns integer
+    local integer array a
+    return a[0]
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(0));
+}
+
+#[test]
+fn array_write_emission_exact_sequence() {
+    // FUN_6f7e9e10 数组支：索引→0x13 压→值→0x14 弹新 reg→0x12{新,值}。
+    let src = "function f takes nothing returns nothing
+    local integer array a
+    set a[2] = 7
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x06, 4, 0, 0, sym(&out, "a")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 4, 0, 2));
+    i += 2; // 索引字面量 2→reg0
+    assert_eq!(decode(w, i), (0x13, 0, 0, 0, 0));
+    i += 2; // 压索引
+    assert_eq!(decode(w, i), (0x0c, 1, 4, 0, 7));
+    i += 2; // 值字面量 7→reg1
+    assert_eq!(decode(w, i), (0x14, 2, 0, 0, 0));
+    i += 2; // 弹=索引→reg2
+    assert_eq!(decode(w, i), (0x12, 2, 1, 0, sym(&out, "a")));
+    i += 2; // a[reg2]=reg1（a=索引 b=值——NodeSet 体对合）
+}
+
 // ===== 6) 词法负例 =====
 
 #[test]
@@ -1392,12 +1472,13 @@ fn corpus_compile_shape() {
     // 全解锁——main 的算术/函数引用界外面就此闭合）。
     assert!(names.contains(&"main"), "{names:?}");
     assert!(names.contains(&"config"), "{names:?}");
-    assert!(out.functions.len() > 400, "{}", out.functions.len());
+    // **增补O 后全语料编译**：数组族闭合——零函数回滚（界外记录只剩
+    // native 声明面形参表 token，非编译阻塞）。
+    assert!(out.functions.len() > 600, "{}", out.functions.len());
     let unsupported_whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
-    assert!(
-        unsupported_whats.contains(&"函数体含界外构造"),
-        "{unsupported_whats:?}"
-    );
+    for w in &unsupported_whats {
+        assert_eq!(w, &"native 形参声明", "非声明面界外残留：{w}");
+    }
     // <init> 在首（全局常量 ConvertXxx 调用求值面）。
     assert_eq!(out.functions[0].name, INIT_FUNC_NAME);
 }
@@ -1508,23 +1589,19 @@ fn corpus_config_runs_jass_call_chain_to_subset_boundary() {
     // 装载核期序：先 <init>（全局常量初始化），后 config。
     let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
     assert!(matches!(init, boot::RunOutcome::Ran { .. }));
-    // **增补L 后 config 真实执行 0x16 调用链**：InitCustomPlayerSlots
-    // （takes nothing JASS 函数）真实进入并执行其体，直至其体内调用
-    // SetPlayerSlotAvailable（blizzard.j BJ 包装——体内数组写=子集外→
-    // 编译期回滚不入登记表）→UnknownFunction 结构化停=当前子集的诚实
-    // 边界（数组族 0x12 未解锁）。
+    // **增补O 后 config 全函数真实执行至完成**（返回码 1）：0x16 调用链
+    // （InitCustomPlayerSlots→SetPlayerSlotAvailable〔数组写已解锁〕→
+    // InitGenericPlayerSlots→InitAllyPriorities）+直发 native 全过桥。
+    // 此前的 UnknownFunction/SetPlayerSlotAvailable 子集边界随数组族
+    // 闭合而消解。
     let outcome = run_named_in(&program, "config", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
         boot::RunOutcome::Ran { result, .. } => result,
         other => panic!("{other:?}"),
     };
-    match ran {
-        Err(war3::script_runtime::stream_vm::VmError::UnknownFunction { name }) => {
-            assert_eq!(name, "SetPlayerSlotAvailable");
-        }
-        other => panic!("预期 UnknownFunction（子集边界）：{other:?}"),
-    }
-    // config 直发 native + InitCustomPlayerSlots 体内 native 均真实过桥。
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED, "config 未完成");
+    // config 直发 + 深链 native 均真实过桥。
     let called: Vec<String> = log.borrow().iter().map(|(n, _)| n.clone()).collect();
     for expect in [
         "SetMapName",

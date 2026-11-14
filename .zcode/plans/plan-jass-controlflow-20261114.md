@@ -66,3 +66,12 @@ docs/evidence/e0211.md 消费注记五+docs/EVIDENCE.md E-0211 行增补 token�
 - 落码：编译器优先级链+emit_binary+fourCC 词法；VM real 四则+RECIP_TABLE。tests 22→27+jass_stream 两断言新证据态。
 - 验证（冻结树 7cf73266 单变量）：jass_compiler 27/27+trigger 5/5+stream 14/14+域回归全绿+check 零错+fmt clean；全量 no-fail-fast **1530 过/6 挂=在档白名单**零新增。
 - **语料里程碑：Booty Bay 编译函数 102→121→386→618；main 与 config 均编译**；界外 1679→748（余=数组族主体——下一刀候选：数组族 0x06/0x10/0x12）。
+
+## 刀5（同窗续刀）：数组族——编译器子集终结（循环令扫描）
+
+取证（1 单发 2 调用+既有 raw 复用）：FUN_6f7ed050/6f7ec6e0 体；NodeSet/NodeVar 数组支与解释器 case 5/6/7、0x10、0x12 原文在库复核。摘要=evidence/summaries/e0211o-arrays.txt。
+
+- 机制：数组性=运行期惰性存储；**J3 摘要 0x12 臂 a/b 倒置勘误**（a=索引 b=值）；越界/null 读→0。
+- 落码：编译器数组声明/读/写三路径（三界外 note 退役）；VM VarCell.array+0x10/0x12 臂。tests 27→30。
+- 验证（冻结树 7cf73266 单变量）：jass_compiler 30/30+域回归全绿+check 零错+fmt clean；全量 no-fail-fast **1527 过/7 挂=在档白名单**（E-0130 1+WARP 5+world_entities flake 1）零新增。
+- **语料终态：Booty Bay 全量编译（界外仅剩 native 声明面 token）；config 全函数真实执行至完成（码 1、746 派发）**。窗口五刀合计：编译函数 102→全量，config 从首个 0x16 结构化停→全链完成。

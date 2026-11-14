@@ -18,11 +18,10 @@
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
 //! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（数组读写 0x10/0x12、0x17、**real 除**
-//! 〔=FUN_6f052af0 x×近似倒数——FUN_6f053ff0 表 0x6f952fc0/fc4 未转录，
-//! 非 IEEE 除的舍入差保持；增补N〕与**串拼接**〔RCString 串堆模型未建〕；
-//! real +−×＝IEEE 软浮点同标准语义、real 相等＝容差 0.001f、串相等＝
-//! intern id 同构——增补N 闭合；0x08/0x16 增补L、0x0f 增补M——见上）。
+//! [`VmError::UnsupportedOp`]（0x17、**串拼接**〔RCString 串堆模型未建〕
+//! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
+//! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；数组读写 0x10/0x12
+//! ＝惰性存储+容量界读——增补O；0x08/0x16 增补L、0x0f 增补M——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
 //! 与解释器对读）：变量声明 0x05/0x06（局部）/0x07（全局）`{a=型,
@@ -219,7 +218,6 @@ fn recip_approx(x: u32) -> u32 {
     mask & ebx
 }
 
-
 use crate::jass::stream::{Instr, LoadedStream, OP_END};
 use crate::jass::{
     slot_kind, EXIT_COMPLETED, EXIT_DIV_BY_ZERO, EXIT_ERROR, EXIT_OP_LIMIT, FN_INTERPRETER,
@@ -298,14 +296,19 @@ fn unsupported(op: u8, anchor: u32, what: &'static str) -> VmError {
 
 // ===== 增补K：变量域/native 桥/会话 =====
 
-/// 变量单元（引擎节点 {+0x18 已提交型〔0=未初始化〕,+0x20 值}的产品面）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// 变量单元（引擎节点 {+0x18 已提交型〔0=未初始化〕,+0x20 值/数组存储
+/// 对象——标量值与数组存储共用 +0x20 域，按声明 op 分野}的产品面）。
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VarCell {
     /// 声明型（0x05/0x06/0x07 的 a 域）。
     pub kind: u8,
     pub value: i32,
     /// 引擎 +0x18==0 ⇒ 0x0e 读→返回码 6。
     pub initialized: bool,
+    /// 数组存储（0x06/0x07 数组声明——引擎 +0x20 存储对象 {+8 容量,+0xc
+    /// 数据}**惰性**：null=未分配〔读→0〕；首写 FUN_6f7f1470(idx+1,1) 生长
+    /// ；元素=无型 32 位值〔型取声明〕）。标量恒 None。
+    pub array: Option<Vec<i32>>,
 }
 
 /// native 调用桥（产品面：引擎 FUN_6f7ef590 按 callee {+0x20 参数数,+0x38
@@ -524,10 +527,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         slot_kind::REAL => {
                             // FUN_6f03f960：|a−b| < DAT_6fb59398（实测
                             // 0x3a83126f=0.001f）——非位相等，容差比较。
-                            let (fb, fc) = (
-                                f32::from_bits(vb as u32),
-                                f32::from_bits(vc as u32),
-                            );
+                            let (fb, fc) = (f32::from_bits(vb as u32), f32::from_bits(vc as u32));
                             (fb - fc).abs() < REAL_EQ_EPSILON
                         }
                         slot_kind::STRING => {
@@ -579,9 +579,9 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                                 // 对齐+移位）——产品=宿主 f32 同标准语义。
                                 self.slots[a] = Slot {
                                     kind: kb,
-                                    value: (f32::from_bits(vb as u32)
-                                        + f32::from_bits(vc as u32))
-                                        .to_bits() as i32,
+                                    value: (f32::from_bits(vb as u32) + f32::from_bits(vc as u32))
+                                        .to_bits()
+                                        as i32,
                                 };
                             }
                             _ => {}
@@ -607,9 +607,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         // FUN_6f0528b0=软减（右操作数符号位翻转后软加）。
                         self.slots[a] = Slot {
                             kind: kb,
-                            value: (f32::from_bits(vb as u32)
-                                - f32::from_bits(vc as u32))
-                                .to_bits() as i32,
+                            value: (f32::from_bits(vb as u32) - f32::from_bits(vc as u32)).to_bits()
+                                as i32,
                         };
                     }
                     _ => {}
@@ -621,8 +620,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         slot_kind::INTEGER => vb.wrapping_mul(vc),
                         slot_kind::REAL => {
                             // FUN_6f0527e0=软乘（定点尾数积+指数和）。
-                            (f32::from_bits(vb as u32) * f32::from_bits(vc as u32))
-                                .to_bits() as i32
+                            (f32::from_bits(vb as u32) * f32::from_bits(vc as u32)).to_bits() as i32
                         }
                         _ => 0,
                     };
@@ -651,8 +649,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                                 0x3f80_0000u32 as i32
                             } else {
                                 let r = recip_approx(vc as u32);
-                                (f32::from_bits(vb as u32) * f32::from_bits(r))
-                                    .to_bits() as i32
+                                (f32::from_bits(vb as u32) * f32::from_bits(r)).to_bits() as i32
                             }
                         }
                         _ => 0,
@@ -741,6 +738,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         kind: i.a,
                         value: 0,
                         initialized: false,
+                        array: None,
                     };
                     if i.op == 0x07 {
                         let Some(session) = self.session.as_deref_mut() else {
@@ -788,6 +786,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             kind: i.a,
                             value,
                             initialized: true,
+                            array: None,
                         },
                     );
                 }
@@ -813,13 +812,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         .frames
                         .last()
                         .and_then(|f| f.locals.get(&name))
-                        .copied()
-                        .or_else(|| {
-                            self.session
-                                .as_deref()
-                                .and_then(|s| s.globals.get(&name))
-                                .copied()
-                        });
+                        .or_else(|| self.session.as_deref().and_then(|s| s.globals.get(&name)))
+                        .cloned();
                     match cell {
                         Some(c) if c.initialized => {
                             self.slots[a] = Slot {
@@ -857,12 +851,86 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             kind: 0,
                             value: 0,
                             initialized: false,
+                            array: None,
                         });
                         cell.value = value;
                         cell.initialized = true;
                     } else {
                         return Err(VmError::NativeBridgeMissing {
                             name: format!("变量写无会话：{name}"),
+                        });
+                    }
+                }
+                0x10 => {
+                    // 数组元素读（解释器 case 0x10：symref→变量双查〔帧局部
+                    // 优先全局〕；存储 null→值 0；否则 FUN_6f7ed050(槽 b 值)
+                    // =容量界内取〔越界→0〕）；slot[a]={型=c, 值}。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let cell = self
+                        .frames
+                        .last()
+                        .and_then(|f| f.locals.get(&name))
+                        .or_else(|| self.session.as_deref().and_then(|s| s.globals.get(&name)));
+                    let value = match cell {
+                        Some(c) => match &c.array {
+                            Some(arr) => {
+                                arr.get(self.slots[b].value as usize).copied().unwrap_or(0)
+                            }
+                            None => 0,
+                        },
+                        None => return Ok(self.exit(EXIT_ERROR, None)),
+                    };
+                    self.slots[a] = Slot { kind: i.c, value };
+                }
+                0x12 => {
+                    // 数组元素写（解释器 case 0x12：**a=索引槽 b=值槽**——
+                    // 与 NodeSet 发射体对合〔J3 摘要「arr[b]←a」a/b 倒置勘误〕；
+                    // FUN_6f7f1470(idx+1,1) 惰性生长存储→FUN_6f7ec6c0(idx,值)
+                    // 写入；引用计数/观察者回调（inst+0x28a0 族）产品未建模）。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let idx = self.slots[a].value as usize;
+                    let value = self.slots[b].value;
+                    let in_locals = self
+                        .frames
+                        .last()
+                        .is_some_and(|f| f.locals.contains_key(&name));
+                    if in_locals {
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let Some(cell) = frame.locals.get_mut(&name) else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let arr = cell.array.get_or_insert_with(Vec::new);
+                        if idx >= arr.len() {
+                            arr.resize(idx + 1, 0);
+                        }
+                        arr[idx] = value;
+                    } else if let Some(session) = self.session.as_deref_mut() {
+                        let cell = session.globals.entry(name).or_insert(VarCell {
+                            kind: 0,
+                            value: 0,
+                            initialized: false,
+                            array: None,
+                        });
+                        let arr = cell.array.get_or_insert_with(Vec::new);
+                        if idx >= arr.len() {
+                            arr.resize(idx + 1, 0);
+                        }
+                        arr[idx] = value;
+                    } else {
+                        return Err(VmError::NativeBridgeMissing {
+                            name: format!("数组写无会话：{name}"),
                         });
                     }
                 }
