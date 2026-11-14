@@ -67,6 +67,20 @@ pub enum InputEvent {
         y: f32,
         readings: PanReadings,
     },
+    /// ESC 键（E-0167⑥ 三段接线——**键码域 0x200 帧族键通道**，非 VK 域）。
+    /// 宿主读数显式供给：`leave_gate_open`=键族分发器离场旗门
+    /// `DAT_6fb662e8&1`；`panel_state`=MainPanel `+0x168` 状态机值（逐态
+    /// 业务名未证=未决②）；`panel_visible`=尾支位测试 `FUN_6f0be360(1)`
+    /// 读数。ESC=对局面板逐状态关闭/回退（UI 域——无会话命令，不进 submit）。
+    Escape {
+        leave_gate_open: bool,
+        panel_state: u32,
+        panel_visible: bool,
+    },
+    /// 取消（E-0167⑤：MainPanel case0xe `ConfirmQuitCancelButton` →
+    /// `FUN_6f39f340` 状态 6→2+退场）。输入=已完成点击事件（press→release→
+    /// click 激活链完成态——上游激活门归调用方）。UI 域——无会话命令。
+    CancelRequest,
     /// 未在库输入族（不造面——显式登记拒绝）。
     Unknown(&'static str),
 }
@@ -97,6 +111,10 @@ pub enum Family {
     PauseToggle,
     /// 镜头平移 tick（事件键 0x8026a → 门链 → 0.5s tween）。
     CameraPanTick,
+    /// ESC 键（键码域 0x200 → MainPanel 状态机逐状态关闭/回退）。
+    EscapeKey,
+    /// 取消（MainPanel case0xe ConfirmQuitCancelButton）。
+    CancelRequest,
     /// 未在库输入。
     UnknownInput,
 }
@@ -172,8 +190,78 @@ pub enum Outcome {
     PanCommand(PanCommandRecord),
     /// 平移冻结（E-0213 面四三门链任一断即冻结——暂停冻结锚）。
     PanFrozen(PanFreeze),
+    /// ESC 已路由（帧族键通道→MainPanel 状态机；UI 域操作——无会话命令，
+    /// 不进 submit。`route=None`=离场旗门关，不派发）。
+    EscRouted {
+        leave_gate_open: bool,
+        route: Option<EscRouteRecord>,
+    },
+    /// 取消已路由（MainPanel case0xe 体；UI 域——无会话命令）。
+    CancelRouted { va: u32, note: &'static str },
     /// 拒绝（结构化原因）。
     Rejected(InputReject),
+}
+
+/// ESC 分流路由记录（MainPanel `FUN_6f3a1d30` 的 `+0x168` 状态机 → case 体；
+/// 路由表单一源=[`crate::glue::cases::ESC_ROUTE_BY_STATE`]，case 名/语义
+/// 与 `ESC_MAIN_CASES` 按 handler VA 反查联表）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EscRouteRecord {
+    /// `+0x168` 状态值（逐态业务名未证=E-0167 未决②）。
+    pub state: u32,
+    /// 转发目标 case 体 VA（0=尾支可见位测不中，零效果）。
+    pub target_va: u32,
+    /// 联表 case 名（`ESC_MAIN_CASES.source` Fdf 名；None=非 FDF 通道）。
+    pub case_name: Option<&'static str>,
+    /// 语义注记（联表 case 行 summary）。
+    pub note: &'static str,
+}
+
+/// ESC 分流路由（E-0167⑤：`FUN_6f3a1d30` 按 `+0x168` 态转发 case 体；
+/// 尾支=位测试(1) 可见→case8 体 `FUN_6f3a59d0`，不中零效果）。
+pub fn esc_state_route(panel_state: u32, panel_visible: bool) -> EscRouteRecord {
+    use crate::glue::cases::{esc_main_case, ESC_ROUTE_BY_STATE};
+    let join = |va: u32| -> (u32, Option<&'static str>, &'static str) {
+        // 按 handler VA 反查 ESC_MAIN_CASES（case9/0xe/0xf/0x10/8 体联表）。
+        for code in [0x09u32, 0x0e, 0x0f, 0x10, 0x08] {
+            if let Some(e) = esc_main_case(code) {
+                if e.handler_va == va {
+                    let name = match e.source {
+                        crate::glue::cases::CaseSource::Fdf(n) => Some(n),
+                        _ => None,
+                    };
+                    return (va, name, e.summary);
+                }
+            }
+        }
+        (va, None, "case 体不在 ESC_MAIN_CASES 联表域")
+    };
+    if let Some(&(_, va)) = ESC_ROUTE_BY_STATE.iter().find(|(s, _)| *s == panel_state) {
+        let (target_va, case_name, note) = join(va);
+        return EscRouteRecord {
+            state: panel_state,
+            target_va,
+            case_name,
+            note,
+        };
+    }
+    // 尾支：FUN_6f0be360(1) 可见位测（E-0163 读谓词；读数供给）→case8 体。
+    if panel_visible {
+        let (target_va, case_name, note) = join(0x6f3a_59d0);
+        EscRouteRecord {
+            state: panel_state,
+            target_va,
+            case_name,
+            note,
+        }
+    } else {
+        EscRouteRecord {
+            state: panel_state,
+            target_va: 0,
+            case_name: None,
+            note: "尾支：可见位测 FUN_6f0be360(1) 不中——零效果",
+        }
+    }
 }
 
 /// 平移冻结原因（面四三门链序：在局门 `FUN_6f30e9a0` → 未暂停门
@@ -260,6 +348,23 @@ impl CommandRecord {
             Outcome::PanFrozen(r) => {
                 format!("#{seq} [{:?}] 平移冻结：{r:?}（面四三门链）", self.family)
             }
+            Outcome::EscRouted {
+                leave_gate_open,
+                route,
+            } => match route {
+                Some(r) => format!(
+                    "#{seq} [{:?}] ESC 路由：态 {}→case 体 0x{:08x}（{}；UI 域无会话命令；门开={leave_gate_open}）",
+                    self.family, r.state, r.target_va, r.note
+                ),
+                None => format!(
+                    "#{seq} [{:?}] ESC 不派发：离场旗门关（DAT_6fb662e8&1=0 读数）",
+                    self.family
+                ),
+            },
+            Outcome::CancelRouted { va, note } => format!(
+                "#{seq} [{:?}] 取消路由：case0xe 体 0x{va:08x}（{note}；UI 域无会话命令）",
+                self.family
+            ),
             Outcome::Rejected(r) => format!("#{seq} [{:?}] 拒绝：{r:?}", self.family),
         }
     }
@@ -338,8 +443,63 @@ pub const CAMERA_PAN_CONTRACT: ContractRow = ContractRow {
     ],
 };
 
+/// ESC 键族契约链（E-0167⑥ 三段接线；帧族键通道域——与 E-0146 OS 输入链
+/// ESC 二段为两条独立 ESC 通路，域分流不混用）。
+pub const ESC_KEY_CONTRACT: ContractRow = ContractRow {
+    family: Family::EscapeKey,
+    evidence: &["E-0167", "E-0162", "E-0094"],
+    chain: &[
+        (
+            "键码域 0x200（事件 +0x10 域=ESC；帧族键通道 0x40060064 入场）",
+            crate::glue::evtrt::ESC_KEY_CODE,
+        ),
+        (
+            "键族分发器 FUN_6f09b490（DAT_6fb662e8&1 离场旗门——读数供给）",
+            0x6f09_b490,
+        ),
+        (
+            "键注册对象查找 FUN_6f099b30(0x200) → vt+0x54=槽21 派发",
+            0x6f09_9b30,
+        ),
+        (
+            "MainPanel 0x40060064 支=ESC(0x200)/0x309 分流体",
+            0x6f3a_1d30,
+        ),
+        (
+            "+0x168 状态机转发（ESC=逐状态关闭/回退；表=ESC_ROUTE_BY_STATE）",
+            crate::glue::cases::ESC_ROUTE_BY_STATE[0].1,
+        ),
+        (
+            "尾支可见位测（FUN_6f0be360(1) 读谓词）→case8 体",
+            crate::glue::ctrlrt::targets::DOM_A_TEST,
+        ),
+    ],
+};
+
+/// 取消族契约链（E-0167⑤：MainPanel case0xe=ConfirmQuitCancelButton）。
+pub const CANCEL_CONTRACT: ContractRow = ContractRow {
+    family: Family::CancelRequest,
+    evidence: &["E-0167", "E-0094"],
+    chain: &[
+        (
+            "MainPanel case0xe ConfirmQuitCancelButton（FDF 名直映）",
+            0x6f39_f340,
+        ),
+        (
+            "状态 setter FUN_6f3b1ea0（6→2 退场；ESC 分流态 3 支同体）",
+            0x6f3b_1ea0,
+        ),
+        ("槽3 分发链（fire→屏槽3；与暂停切换钮同链）", 0x6f05_6340),
+    ],
+};
+
 /// 全部输入族契约表。
-pub const INPUT_CONTRACT: [&ContractRow; 2] = [&PAUSE_TOGGLE_CONTRACT, &CAMERA_PAN_CONTRACT];
+pub const INPUT_CONTRACT: [&ContractRow; 4] = [
+    &PAUSE_TOGGLE_CONTRACT,
+    &CAMERA_PAN_CONTRACT,
+    &ESC_KEY_CONTRACT,
+    &CANCEL_CONTRACT,
+];
 
 // ===== 泵 =====
 
@@ -379,6 +539,32 @@ impl GameInputPump {
         let outcome = match ev {
             InputEvent::Key { vk, kind, gate } => self.key_event(session, vk, kind, &gate),
             InputEvent::CameraPanTick { x, y, readings } => self.pan_tick(session, x, y, &readings),
+            InputEvent::Escape {
+                leave_gate_open,
+                panel_state,
+                panel_visible,
+            } => {
+                // 门关不派发（离场旗门读数关——FUN_6f09b490 头段按门开承载，
+                // evtrt 沿留④同口径）；门开走状态机路由。
+                let route = if leave_gate_open {
+                    Some(esc_state_route(panel_state, panel_visible))
+                } else {
+                    None
+                };
+                Outcome::EscRouted {
+                    leave_gate_open,
+                    route,
+                }
+            }
+            InputEvent::CancelRequest => {
+                // 查表单一源=cases::esc_main_case(0x0e)。
+                let entry =
+                    crate::glue::cases::esc_main_case(0x0e).expect("case0xe 在 ESC_MAIN_CASES 表");
+                Outcome::CancelRouted {
+                    va: entry.handler_va,
+                    note: entry.summary,
+                }
+            }
             InputEvent::Unknown(what) => {
                 Outcome::Rejected(InputReject::NoSessionCommand { note: what })
             }
@@ -390,6 +576,8 @@ impl GameInputPump {
                 Outcome::Rejected(InputReject::KeyFaceUnrouted(_)) => Family::UnknownInput,
                 Outcome::Rejected(InputReject::NoSessionCommand { .. }) => Family::UnknownInput,
                 Outcome::PanCommand(_) | Outcome::PanFrozen(_) => Family::CameraPanTick,
+                Outcome::EscRouted { .. } => Family::EscapeKey,
+                Outcome::CancelRouted { .. } => Family::CancelRequest,
                 _ => Family::PauseToggle,
             },
             outcome,

@@ -543,3 +543,173 @@ fn pan_contract_row_anchors_camstate() {
     // 在局门（面四首门）与未暂停门归属体在链注记（FN_IN_GAME_GATE 常量在档）。
     assert_eq!(war3::camstate::pan_gates::FN_IN_GAME_GATE, 0x6f30_e9a0);
 }
+
+// ───── 刀3：ESC/取消登记面（E-0167⑤⑥；帧族键通道域，UI 域无会话命令） ─────
+
+use war3::game_input::{esc_state_route, EscRouteRecord};
+
+/// 路径①状态机四态路由：+0x168 ∈ {2,3,4,5} → ESC_ROUTE_BY_STATE 表值，
+/// case 名按 handler VA 反查 ESC_MAIN_CASES 联表。
+#[test]
+fn esc_routes_panel_states_via_case_table() {
+    for (state, want_case, want_name) in [
+        (2u32, 0x09u32, "PreviousButton"),
+        (3, 0x0e, "ConfirmQuitCancelButton"),
+        (4, 0x0f, "HelpOKButton"),
+        (5, 0x10, "TipsOKButton"),
+    ] {
+        let r = esc_state_route(state, true);
+        let want_va = war3::glue::cases::ESC_ROUTE_BY_STATE
+            .iter()
+            .find(|(s, _)| *s == state)
+            .map(|(_, va)| *va)
+            .expect("态在表");
+        assert_eq!(r.state, state);
+        assert_eq!(r.target_va, want_va);
+        assert_eq!(r.case_name, Some(want_name), "态 {state}");
+        // 联表语义=ESC_MAIN_CASES 行 summary 单一源。
+        let entry = war3::glue::cases::esc_main_case(want_case).expect("case 在表");
+        assert_eq!(entry.handler_va, want_va);
+        assert_eq!(r.note, entry.summary);
+    }
+}
+
+/// 路径②尾支：默认态+可见位测命中 → case8 体（ReturnButton 退场族）；
+/// 不中 → 零效果（target 0）。
+#[test]
+fn esc_tail_branch_visibility_test() {
+    let r = esc_state_route(1, true);
+    assert_eq!(r.target_va, 0x6f3a_59d0);
+    assert_eq!(r.case_name, Some("ReturnButton"));
+    let r = esc_state_route(1, false);
+    assert_eq!(r.target_va, 0);
+    assert_eq!(r.case_name, None);
+    assert!(r.note.contains("零效果"));
+}
+
+/// 路径③离场旗门关：键族分发器不派发（DAT_6fb662e8&1=0 读数）。
+#[test]
+fn esc_leave_gate_closed_no_dispatch() {
+    let mut session = booty_session("esc_gate");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::Escape {
+            leave_gate_open: false,
+            panel_state: 2,
+            panel_visible: true,
+        },
+    );
+    assert_eq!(rec.family, Family::EscapeKey);
+    assert_eq!(
+        rec.outcome,
+        Outcome::EscRouted {
+            leave_gate_open: false,
+            route: None,
+        }
+    );
+    assert!(rec.summary().contains("不派发"));
+}
+
+/// 路径④门开路由 + 会话零扰动（UI 域不进 submit：相位/暂停旗/退出态不变）。
+#[test]
+fn esc_routes_without_touching_session() {
+    let mut session = booty_session("esc_routed");
+    let phase_before = session.phase();
+    let paused_before = session.lifecycle().paused();
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::Escape {
+            leave_gate_open: true,
+            panel_state: 3,
+            panel_visible: true,
+        },
+    );
+    let Outcome::EscRouted {
+        leave_gate_open: true,
+        route:
+            Some(EscRouteRecord {
+                state: 3,
+                target_va,
+                ..
+            }),
+    } = rec.outcome
+    else {
+        panic!("应路由：{}", rec.summary());
+    };
+    assert_eq!(target_va, 0x6f39_f340, "态 3=case0xe 体（取消同体）");
+    assert_eq!(session.phase(), phase_before);
+    assert_eq!(session.lifecycle().paused(), paused_before);
+    assert!(session.exit_state().is_none());
+}
+
+/// 路径⑤取消：MainPanel case0e 体（状态 6→2+退场）。
+#[test]
+fn cancel_routes_case0e_body() {
+    let mut session = booty_session("cancel");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(&mut session, InputEvent::CancelRequest);
+    assert_eq!(rec.family, Family::CancelRequest);
+    let Outcome::CancelRouted { va, note } = &rec.outcome else {
+        panic!("应路由取消：{}", rec.summary());
+    };
+    let entry = war3::glue::cases::esc_main_case(0x0e).expect("case0xe 在表");
+    assert_eq!(*va, entry.handler_va);
+    assert_eq!(*va, 0x6f39_f340);
+    assert_eq!(*note, entry.summary);
+    assert!(note.contains("6→2"));
+    assert!(session.exit_state().is_none(), "UI 域操作不触发会话退出");
+}
+
+/// 路径⑥VK 域 ESC 键事件：域分流注记拒绝（0x200 键码域独立通道承载）。
+#[test]
+fn esc_via_vk_key_is_domain_split_note() {
+    let mut session = booty_session("esc_vk");
+    let mut pump = GameInputPump::new();
+    let rec = pump.feed(
+        &mut session,
+        InputEvent::Key {
+            vk: war3::window::pump::vk::ESCAPE,
+            kind: KeyKind::Press,
+            gate: war3::game_input::ACTIVATE_GATE_OPEN,
+        },
+    );
+    match rec.outcome {
+        Outcome::Rejected(InputReject::NoSessionCommand { note }) => {
+            assert!(note.contains("0x200"), "note={note}");
+            assert!(note.contains("E-0167"));
+        }
+        other => panic!("VK 域 ESC 应为域分流注记：{other:?}"),
+    }
+}
+
+/// ESC/取消契约行锚（三段接线/状态机表/case0e 体/状态 setter）。
+#[test]
+fn esc_and_cancel_contract_rows() {
+    let rows = war3::game_input::INPUT_CONTRACT;
+    assert_eq!(rows.len(), 4);
+    let esc = rows[2];
+    assert_eq!(esc.family, Family::EscapeKey);
+    let vas: Vec<u32> = esc.chain.iter().map(|(_, va)| *va).collect();
+    for canon in [
+        war3::glue::evtrt::ESC_KEY_CODE,            // 0x200 键码域
+        0x6f09_b490,                                // 键族分发器
+        0x6f09_9b30,                                // 键注册查
+        0x6f3a_1d30,                                // 0x40060064 支分流体
+        war3::glue::cases::ESC_ROUTE_BY_STATE[0].1, // 状态机表首锚
+        war3::glue::ctrlrt::targets::DOM_A_TEST,    // 尾支位测试
+    ] {
+        assert!(vas.contains(&canon), "ESC 契约缺锚 0x{canon:08x}");
+    }
+    assert_eq!(war3::glue::evtrt::ESC_KEY_CODE, 0x200);
+    let cancel = rows[3];
+    assert_eq!(cancel.family, Family::CancelRequest);
+    let vas: Vec<u32> = cancel.chain.iter().map(|(_, va)| *va).collect();
+    assert!(vas.contains(&0x6f39_f340), "case0e 体");
+    assert!(vas.contains(&0x6f3b_1ea0), "状态 setter");
+    // 取消体与 ESC 态 3 同体（E-0167⑤「ESC 分流态 3 支同体」）。
+    assert!(war3::glue::cases::ESC_ROUTE_BY_STATE
+        .iter()
+        .any(|(_, va)| *va == 0x6f39_f340));
+}
