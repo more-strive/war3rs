@@ -79,7 +79,8 @@ E-0203（运行期负证据=嵌套挂载不写档本体）/E-0218（R1 定位序
 ## 验证结果（实际输出）
 
 - 本刀两套：loader_baseline 5/5、mpq_chain_baseline 7/7（共享树绿窗口实跑）。
-- 同域回归：mpq_chain_e0110 16/16、mpq_e0093 15/15、installroot_e0218 9/9、
+- 同域回归：mpq_chain_e0110 16/16、mpq_e0093 14/14（原记 15/15=转录笔误，
+  套件自 d74e23c4 未改动、当轮即 14 测）、installroot_e0218 9/9、
   loadsrc_e0138 14/14。
 - `cargo check -p war3` 绿；本刀文件 check 零警告；rustfmt --edition 2021 --check
   七文件零 diff。
@@ -87,3 +88,31 @@ E-0203（运行期负证据=嵌套挂载不写档本体）/E-0218（R1 定位序
   按协作纪律轮询自愈（poll 3 GREEN）后完成终验；未触碰他窗文件。
 - 登记联动：EVIDENCE 四处（E-0003 开发列/E-0093 增补列/E-0098 增补列/E-0218 补行）
   + e0003/e0218/e0093/e0098 尾注 + TRACKS TR-STORM + matrix 行 16。
+
+## 复验（2026-11-14 再派发窗）
+
+同一任务书再派发；查库定界＝工作已随 d74e23c4（HEAD 祖先）全量入库：窗口文件
+（baseline.rs/chain open·reopen/installroot.rs/loader.rs 挂行/两测试套）对
+d74e23c4 零漂移（其后仅 E-0232 壳窗对 loader.rs 加 `pub mod shelltail;`，无交叠）；
+EVIDENCE 四行/TR-STORM/matrix 行 16 均在档。台账文件原为 d74e23c4 漏 add 孤儿，
+复验期间已由补漏窗 b27f84ec 按原样字节补落；本段＝再派发窗复验记录与
+mpq_e0093 计数勘正随本窗提交。复验实测输出：
+
+- loader_baseline 5/5、mpq_chain_baseline 7/7（含 L4 身份哈希校验＝目标二进制
+  核对；语料锚未漂移）。
+- 同域回归：installroot_e0218 9/9、loadsrc_e0138 15/15（E-0232 壳窗后 14→15）、
+  mpq_chain_e0110 16/16、mpq_e0093 14/14。
+- `cargo check -p war3 --all-targets` 零 error，本窗文件零警告。
+- 全量 `./war3rs.ps1 test`（=cargo test --workspace 无 no-fail-fast）在
+  baseline_corpus_audit 首红中止——该红自述「散文件合计漂移（E-0130 登记 36）
+  →走 E-0130 重登记」＝在档白名单，非本窗面。补跑 `cargo test --workspace
+  --no-fail-fast`：162 套件 1514 过/7 挂，红集逐套归属——
+  baseline_corpus_audit 1（E-0130 语料漂移在档红）+render_e0135 3
+  （request_adapter NotFound=WARP 环境面在档）+game_host_chain_e0212_e0209 2
+  （AdapterUnavailable=WARP 环境面在档）+world_entities_e0229 1
+  （query_interface_stability：human01_w3u 固定临时名+开档即删，套件内并发
+  竞态 flake——单套复跑 3/3 绿；测试卫生项归世界实体窗，非本窗面）。
+  本窗两套件+同域四套件全绿，零可归本窗红。
+
+主树他窗在途（lib.rs/render/runtime_host/script_runtime/world_runtime/
+game_host 测试/terrain_gpu 等）未触碰。
