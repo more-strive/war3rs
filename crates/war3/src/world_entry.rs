@@ -1,0 +1,458 @@
+//! 世界入口链——「主菜单 → 地图装载 → 世界初始化 → GameTick」工程接缝的
+//! 最小纵向组合（E-0231 刀5，纯消费零新取证；装配班接线请求②「宿主侧并行
+//! 持有」形态——不修改 [`crate::game_session`] 本体）。
+//!
+//! # 当前状态链（本链的可审计投影=[`WorldEntryChain::chain_phase`]）
+//!
+//! ```text
+//! Boot(Glue) ─▶ Loading ─▶ WaitWorld ─▶ WorldInitialized ─▶ Playing ⇄ Paused
+//!   菜单/装载 = game_session::LoadSession   │                │          │
+//!                                        begin_world      F3 开跑站    暂停站/turn 尾
+//!                                        （接缝①）      （接缝②）    /恢复站（E-0231 事实F）
+//!                                                                  │
+//! Playing/Live/WaitWorld ──ExitToMenu──▶ Ending ─▶ ScoreScreen ─▶ BackToGlue（=Exited）
+//! ```
+//!
+//! - 接缝①（装载→世界初始化）=[`WorldEntryChain::begin_world`]：前置=会话对局
+//!   相位+未退出（E-0231 五问题①交接边：装载核→键 0x4009007e 派发→启动体
+//!   FUN_6f2848d0→FUN_6f1c5bb0）；体= [`crate::world_runtime::WorldRuntime::
+//! world_start`] 单一源（FUN_6f1c5bb0 十三段，事实A）。
+//! - 接缝②（初始化→走时门开）=[`WorldEntryChain::net_join`]/
+//!   [`net_event_state3`](WorldEntryChain::net_event_state3)/
+//!   [`WorldEntryChain::net_event_playing`]：F3 三站显式事件输入（站体单一源=
+//!   [`crate::session_runtime`] 槽位选址）。**触发源未证**（E-0231 新沿留：回调
+//!   所属 CNetEvent 类名未定）——显式注入不自治，与 live_state 观测门同纪律；
+//!   与 world_start 的先后序静态未闭（world_runtime 档头口径），本链**不强制
+//!   world_start 先行**。
+//! - 接缝③（GameTick 推进）=[`WorldEntryChain::frame`]：显式时间戳输入（原版
+//!   驱动=事实C 回调链 FUN_6f14cd40，体级未证=未决②），经
+//!   [`crate::world_runtime::WorldRuntime::drive_tick`] 别名桥单一源推进
+//!   GameTick/IdleTick（25ms turn/5ms 子步，事实D）。
+//! - 输入接缝=[`WorldEntryChain::feed_input`]：经 [`crate::game_input::
+//! InputCommandBus`] 单一链进三队列（会话命令面 submit / 出站缓冲镜像 /
+//! 镜头暂存）。
+//!
+//! # 边界（勿越）
+//!
+//! 1. **两域分立（Live 纪律）**：glue 相位机（GameSession）与世界相位投影
+//!    （WorldRuntime）互不映射——世界态 `Playing` 永不推导 `Phase::Live`；
+//!    Live 只经 [`crate::live_state`] 观测门注入（E-0206 断点纪律+E-0104
+//!    判据证伪）。[`WorldEntryChain::chain_phase`] 是两域的**派生只读投影**，
+//!    不回写任一域。
+//! 2. **不宣称可玩**：[`WorldEntryChain::playability`] 审计恒列缺口（世界模拟
+//!    本体=Pending〔未决①〕、单位移动/寻路/战斗伤害/AI=Unsupported 不实现）；
+//!    实体快照（[`crate::world_entities`] 放置面）=静态审计对象，永不入 tick。
+//! 3. 时间戳/开跑事件/速度分子分母/命令缓冲信用全部显式输入，本链不自驱、
+//!    无墙钟（缺口清单=[`MISSING_INPUTS`]）。
+//! 4. 不触 render/menu_preview/FDF/runtime_host/game_session 本体；HUD 消费面
+//!    经既有 [`GameSession::hud_snapshot`] 只读投影（[`WorldEntryChain::
+//! hud_snapshot`] 透传）。
+
+use std::num::NonZeroUsize;
+
+use crate::game_input::source::SourcedInput;
+use crate::game_input::{CommandRecord, InputCommandBus};
+use crate::game_session::{GameSession, HudSnapshot};
+use crate::glue::ingame::Phase;
+use crate::netcmd::SendGateReadings;
+use crate::netsession::{SessionHost, DESCRIPTOR_DWORDS};
+use crate::session_runtime::SlotAccessError;
+use crate::tick_runtime::{DriveReport, TickRuntime, WorldTickHost};
+use crate::world_events::{self, ConsumerEntry, ConsumerStatus};
+use crate::world_runtime::{WorldPhase, WorldRuntime};
+use crate::worldstart::{WorldStartFailure, WorldStartHost};
+
+/// 接缝缺口清单（引擎侧输入/写方面未闭合项；审计面=[`WorldEntryChain::playability`]）。
+pub const MISSING_INPUTS: &[&str] = &[
+    "帧驱动时间戳：原版=事实C thunk 链 FUN_6f14cd40 值（体级未证，E-0231 未决②）——frame(ts_ms) 显式输入",
+    "速度分子/分母 [env+0x22b4]/[0x22b8]：写方三站已定谳（事实I）但装载期初始化面未接——链构造按 CNetData ctor 施加 1/1 初值（事实I①）",
+    "开跑站 FUN_6f310900 触发源：回调所属 CNetEvent 类名未证（E-0231 新沿留）——net_event_playing 显式注入",
+    "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
+    "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链永不由世界态映射",
+    "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
+];
+
+/// 入口链相位（两域派生只读投影；见模块头状态链图）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainPhase {
+    /// 会话装载前段（Glue/Loading——接缝未到达）。
+    Loading,
+    /// 会话在局、世界编排未过终门（FUN_6f1c5bb0 local_888）。
+    WaitWorld,
+    /// 世界编排终门已过、走时门（GAME_STATE≥PLAYING）未开。
+    WorldInitialized,
+    /// 走时门开（含 PAUSING——turn 边界前时钟照走，E-0231 事实F）。
+    Playing,
+    /// PAUSED（时钟泵 turn 边界推进至此；恢复站回 PLAYING）。
+    Paused,
+    /// 会话已退出（Ending/ScoreScreen/BackToGlue——离场链三段，E-0177）。
+    Exited,
+}
+
+/// 接缝①（begin_world）结构化拒绝。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryStartError {
+    /// 会话未入对局（Glue/Loading——装载完成是 world_start 的前置交接边）。
+    NotInGame,
+    /// 退出链已完成（对局已终结；runtime_host 宿主级镜像先例）。
+    SessionExited,
+    /// 世界编排短路（E-0231 事实A 六短路点透传；已执行段状态写保留）。
+    Failed(WorldStartFailure),
+}
+
+/// 接缝③（frame）结构化拒绝。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameBlocked {
+    /// 会话未入对局。
+    NotInGame,
+    /// 退出链已完成，世界随会话终结（runtime_host 宿主级镜像先例）。
+    SessionExited,
+    /// 速度分母 [env+0x22b8]==0 位形（E-0231 未决⑨写方语境；原版 `DIV` 无零
+    /// 保护——模型层拒绝，状态零变更；链构造已按 ctor 施加 1/1，此拒绝=调用
+    /// 方显式改零后的守卫）。
+    SpeedDenominatorZero,
+}
+
+/// 可玩性审计（缺口单一源聚合；「离真正可玩还缺什么」的产品面回答）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlayabilityAudit {
+    /// GAME_TICK 事件键消费方登记（单一源=[`world_events::consumers_for`]——
+    /// 本结构零复制，登记档更新即联动）。
+    pub game_tick_consumers: &'static [ConsumerEntry],
+    /// 接缝缺口清单（=[`MISSING_INPUTS`]）。
+    pub missing_inputs: &'static [&'static str],
+}
+
+impl PlayabilityAudit {
+    /// 按名查消费项状态。
+    pub fn status_of(&self, name: &str) -> Option<ConsumerStatus> {
+        self.game_tick_consumers
+            .iter()
+            .find(|e| e.name == name)
+            .map(|e| e.status)
+    }
+
+    /// 是否可宣称可玩：全部 GAME_TICK 消费项 Closed 且零缺口才真——当前恒假
+    /// （世界模拟本体 Pending/Unsupported 在册），不随链推进翻真。
+    pub fn playable(&self) -> bool {
+        self.game_tick_consumers
+            .iter()
+            .all(|e| e.status == ConsumerStatus::Closed)
+            && self.missing_inputs.is_empty()
+    }
+}
+
+/// 世界入口链（组合持有；各部件语义单一源见对应模块，本链只做接缝与投影）。
+#[derive(Debug)]
+pub struct WorldEntryChain {
+    session: GameSession,
+    world: WorldRuntime,
+    ticks: TickRuntime,
+    input: InputCommandBus,
+}
+
+impl WorldEntryChain {
+    /// 采纳一个已装载会话（`LoadSession` 产物；`slots`/`local_slot_0610` 语义=
+    /// [`WorldRuntime::new`]——玩家表长未证=调用方给定，slot 0=env 同体记录）。
+    ///
+    /// 构造时施加 **CNetData ctor 速度初值 1/1**（事实I①：FUN_6f3011e0 位点
+    /// 0x6f301482/8c；callers=boot 段网络会话初始化 FUN_6f30fb20——env 构造
+    /// 先于一切走时）。[`crate::worldclock::WorldClock`] 默认=CRT 零初值，本处
+    /// 按 ctor 位形校正；如需非 1/1 档位，用 [`WorldEntryChain::world_mut`]
+    /// 显式改写（setter 面=事实I② clamp(1..8)/(1..2)）。
+    pub fn new(session: GameSession, slots: NonZeroUsize, local_slot_0610: i32) -> Self {
+        let mut world = WorldRuntime::new(slots, local_slot_0610);
+        world.clock.speed_num_22b4 = 1;
+        world.clock.speed_den_22b8 = 1;
+        WorldEntryChain {
+            session,
+            world,
+            ticks: TickRuntime::new(),
+            input: InputCommandBus::new(),
+        }
+    }
+
+    // ── 部件访问面（显式输入与审计单一出口） ──────────────────────────
+
+    pub fn session(&self) -> &GameSession {
+        &self.session
+    }
+
+    pub fn session_mut(&mut self) -> &mut GameSession {
+        &mut self.session
+    }
+
+    pub fn world(&self) -> &WorldRuntime {
+        &self.world
+    }
+
+    pub fn world_mut(&mut self) -> &mut WorldRuntime {
+        &mut self.world
+    }
+
+    pub fn ticks(&self) -> &TickRuntime {
+        &self.ticks
+    }
+
+    pub fn ticks_mut(&mut self) -> &mut TickRuntime {
+        &mut self.ticks
+    }
+
+    pub fn input_bus(&self) -> &InputCommandBus {
+        &self.input
+    }
+
+    pub fn input_bus_mut(&mut self) -> &mut InputCommandBus {
+        &mut self.input
+    }
+
+    /// HUD 消费面（既有 [`GameSession::hud_snapshot`] 只读透传——HUD/预览侧
+    /// 不必持有会话本体）。
+    pub fn hud_snapshot(&self) -> HudSnapshot {
+        self.session.hud_snapshot()
+    }
+
+    // ── 状态链投影 ───────────────────────────────────────────────────
+
+    /// 入口链相位（两域派生只读；见模块头状态链图）。世界编排与走时门的先后
+    /// 投影沿 world_runtime 口径（初始化优先排序，不声称序）。
+    pub fn chain_phase(&self) -> ChainPhase {
+        match self.session.phase() {
+            Phase::Glue | Phase::Loading => ChainPhase::Loading,
+            Phase::WaitWorld | Phase::Live => match self.world.phase() {
+                WorldPhase::WaitWorld => ChainPhase::WaitWorld,
+                WorldPhase::WorldInitialized => ChainPhase::WorldInitialized,
+                WorldPhase::Playing => ChainPhase::Playing,
+                WorldPhase::Paused => ChainPhase::Paused,
+            },
+            Phase::Ending | Phase::ScoreScreen | Phase::BackToGlue => ChainPhase::Exited,
+        }
+    }
+
+    // ── 接缝①：装载 → 世界初始化 ────────────────────────────────────
+
+    /// 世界启动编排（FUN_6f1c5bb0 十三段，经 `WorldRuntime::world_start`
+    /// 单一源；成功=终门过+速率档施加到时钟域）。
+    ///
+    /// 前置（模型层，交接边证据=五问题①）：会话在对局相位（WaitWorld/Live）且
+    /// 未退出。**不触碰 glue 相位机**——相位机侧的 Live 仍只经 live_state
+    /// 观测门。
+    pub fn begin_world(
+        &mut self,
+        host: &mut dyn WorldStartHost,
+        flag_0x80000: bool,
+        hidden_ecx: u32,
+        hidden_edx: u32,
+    ) -> Result<(), EntryStartError> {
+        if self.session.exit_state().is_some() {
+            return Err(EntryStartError::SessionExited);
+        }
+        if !self.session.phase().is_in_game() {
+            return Err(EntryStartError::NotInGame);
+        }
+        self.world
+            .world_start(host, flag_0x80000, hidden_ecx, hidden_edx)
+            .map_err(EntryStartError::Failed)
+    }
+
+    // ── 接缝②：世界初始化 → 走时门开（F3 站显式事件输入） ─────────────
+
+    /// 加入站 FUN_6f3107d0/6f310870（→JOINED；双形=`full`）。
+    pub fn net_join(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        slot: usize,
+        event_kind: i32,
+        full: bool,
+        descriptor: &[u32; DESCRIPTOR_DWORDS],
+        net_a: u8,
+        net_b: u32,
+    ) -> Result<bool, SlotAccessError> {
+        let mut bridge = SessionHostBridge { host };
+        self.world.session.join(
+            &mut bridge,
+            slot,
+            event_kind,
+            full,
+            descriptor,
+            net_a,
+            net_b,
+        )
+    }
+
+    /// 状态 3 站 FUN_6f310990（→状态 3，名表无专名）。
+    pub fn net_event_state3(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        slot: usize,
+        event_kind: i32,
+    ) -> Result<bool, SlotAccessError> {
+        let mut bridge = SessionHostBridge { host };
+        self.world
+            .session
+            .on_event_state3(&mut bridge, slot, event_kind)
+    }
+
+    /// **开跑站** FUN_6f310900（回调 kind==1 直置 PLAYING=走时门打开；合法链
+    /// NONE→JOINED→3→PLAYING，转移表单一源=netsession）。
+    pub fn net_event_playing(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        slot: usize,
+        event_kind: i32,
+    ) -> Result<bool, SlotAccessError> {
+        let mut bridge = SessionHostBridge { host };
+        self.world
+            .session
+            .on_event_playing(&mut bridge, slot, event_kind)
+    }
+
+    /// 暂停站 FUN_6f30d880（→PAUSING；PAUSED 在时钟泵 turn 边界推进）。
+    pub fn pause_station(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        slot: usize,
+        who: u8,
+        count: bool,
+    ) -> Result<bool, SlotAccessError> {
+        let mut bridge = SessionHostBridge { host };
+        self.world
+            .session
+            .pause_request(&mut bridge, slot, who, count)
+    }
+
+    /// 恢复站 FUN_6f30d910（存档预算非零挡恢复）。
+    pub fn unpause_station(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        slot: usize,
+    ) -> Result<bool, SlotAccessError> {
+        let mut bridge = SessionHostBridge { host };
+        self.world.session.unpause(&mut bridge, slot)
+    }
+
+    // ── 接缝③：GameTick 推进 ────────────────────────────────────────
+
+    /// 一次世界帧（显式时间戳；经 `WorldRuntime::drive_tick` 别名桥单一源推进
+    /// 时钟泵——GameTick 5ms 子步/IdleTick/turn 尾状态回落/journal 落档）。
+    ///
+    /// 拒绝面：退出链完成（世界随会话终结）/未入对局/速度分母零（未决⑨守卫）。
+    /// 退出拒绝=runtime_host 宿主级镜像先例（结构级簿记，非引擎时序断言）。
+    pub fn frame(
+        &mut self,
+        host: &mut dyn WorldTickHost,
+        ts_ms: i32,
+    ) -> Result<DriveReport, FrameBlocked> {
+        if self.session.exit_state().is_some()
+            || matches!(
+                self.session.phase(),
+                Phase::Ending | Phase::ScoreScreen | Phase::BackToGlue
+            )
+        {
+            return Err(FrameBlocked::SessionExited);
+        }
+        if !self.session.phase().is_in_game() {
+            return Err(FrameBlocked::NotInGame);
+        }
+        let Self { world, ticks, .. } = self;
+        world.drive_tick(ticks, host, ts_ms).map_err(|e| match e {
+            crate::world_runtime::AdvanceBlocked::SpeedDenominatorZero => {
+                FrameBlocked::SpeedDenominatorZero
+            }
+        })
+    }
+
+    // ── 输入接缝：输入 → 三队列 ──────────────────────────────────────
+
+    /// 喂入一条来源化输入（经 [`InputCommandBus::feed`] 单一链：会话命令面
+    /// submit+出站缓冲镜像+镜头暂存+总线 ledger）。`send_readings`=发送门
+    /// 读数（宿主显式供给——引擎外域）。
+    pub fn feed_input(
+        &mut self,
+        src: SourcedInput,
+        send_readings: &SendGateReadings,
+    ) -> CommandRecord {
+        let Self { session, input, .. } = self;
+        input.feed(session, src, send_readings)
+    }
+
+    // ── 可玩性审计 ───────────────────────────────────────────────────
+
+    /// 缺口审计（「离真正可玩还缺哪些输入和模拟组件」；登记单一源=
+    /// [`world_events::consumers_for`]，本链零复制）。
+    pub fn playability(&self) -> PlayabilityAudit {
+        PlayabilityAudit {
+            game_tick_consumers: world_events::consumers_for(crate::worldclock::key::GAME_TICK),
+            missing_inputs: MISSING_INPUTS,
+        }
+    }
+}
+
+/// SessionHost → WorldTickHost 桥（会话站外域调用路由到 tick 宿主钩；
+/// tick_runtime 内部桥的同形转发，本链侧公开站面需要一份）。
+struct SessionHostBridge<'a> {
+    host: &'a mut dyn WorldTickHost,
+}
+
+impl SessionHost for SessionHostBridge<'_> {
+    fn can_pause(&mut self, who: u8) -> bool {
+        self.host.can_pause(who)
+    }
+    fn bump_pause_counter(&mut self, who: u8) {
+        self.host.bump_pause_counter(who)
+    }
+    fn net_slot(&mut self, a: u8, b: u32) -> u8 {
+        self.host.net_slot(a, b)
+    }
+    fn state3_prelude(&mut self) {
+        self.host.state3_prelude()
+    }
+    fn clear_pending_arrays(&mut self) {
+        self.host.clear_pending_arrays()
+    }
+    fn dispatch_save_complete(&mut self, slot: i32, param: u32, resumed: i32) {
+        self.host.dispatch_save_complete(slot, param, resumed)
+    }
+    fn reject_log(&mut self, from: i32, to: i32) {
+        self.host.reject_log(from, to)
+    }
+    fn event_else(&mut self) {
+        self.host.event_else()
+    }
+    fn reset_tail(&mut self) {
+        self.host.reset_tail()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_inputs_cover_seam_gaps() {
+        // 缺口清单锚词机械核对（证据 VA/域随文案演进即红，提示同步）。
+        let joined = MISSING_INPUTS.join("\n");
+        assert!(joined.contains("FUN_6f14cd40"), "时间戳源（未决②）");
+        assert!(joined.contains("0x22b4"), "速度分子分母（事实I）");
+        assert!(joined.contains("FUN_6f310900"), "开跑站触发源（新沿留）");
+        assert!(joined.contains("Live"), "观测门纪律");
+        assert!(joined.contains("未决①"), "世界模拟本体");
+        assert!(!joined.is_empty());
+    }
+
+    #[test]
+    fn playability_never_true_while_pending_unsupported() {
+        let audit = PlayabilityAudit {
+            game_tick_consumers: world_events::consumers_for(crate::worldclock::key::GAME_TICK),
+            missing_inputs: MISSING_INPUTS,
+        };
+        assert_eq!(
+            audit.status_of("world-simulation-body"),
+            Some(ConsumerStatus::Pending)
+        );
+        for name in ["unit-movement", "pathing", "combat-damage", "ai"] {
+            assert_eq!(audit.status_of(name), Some(ConsumerStatus::Unsupported));
+        }
+        assert!(!audit.playable(), "缺口在册即不可玩");
+    }
+}

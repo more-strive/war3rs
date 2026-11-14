@@ -1,0 +1,474 @@
+//! 世界入口链验收（E-0231 刀5·纯消费）：「主菜单 → 地图装载 → 世界初始化 →
+//! GameTick」接缝的最小 headless 状态机测试。
+//!
+//! 证据（在库，零新取证）：
+//! - E-0231 事实A（world_start 十三段）/事实D（时钟泵 25ms turn/5ms 子步）/
+//!   事实F（CNetSession 状态机+开跑站 FUN_6f310900 走时门）/事实I①（CNetData
+//!   ctor 速度 1/1 初值）+新沿留（开跑站触发源/时间戳源 FUN_6f14cd40/未决①
+//!   世界模拟本体）；
+//! - E-0212/E-0228（装载链与失败面；Booty Bay 真档语料）；
+//! - E-0213 面②/③（暂停命令对/两域状态面）+E-0206/E-0104（Live 观测纪律）；
+//! - E-0210/E-0219（出站缓冲/命令泵链语境）；
+//! - E-0229（装载门位与 Play 请求形语境）。
+//!
+//! **边界声明**：本套件证明的是**工程接缝**（headless 状态机可推进）——地图
+//! 数据可读、世界初始化可完成、GameTick 可推进、输入命令可入队、不可玩缺口
+//! 在册恒假。不宣称真实对局/可玩：世界模拟本体=Pending、单位移动/寻路/战斗
+//! 伤害/AI=Unsupported（world_events 登记单一源）；实体快照（world_entities
+//! 放置面）=静态审计对象，本链不接入。
+//!
+//! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
+
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+use war3::camstate;
+use war3::game_input::source::{InputOrigin, SourcedInput};
+use war3::game_input::{InputEvent, KeyKind, PanReadings, ACTIVATE_GATE_OPEN};
+use war3::game_session::{self, CommandResult, LoadPolicy, SessionCommand, StartOutcome};
+use war3::glue::ingame::{Phase, PAUSE_EMIT, RESUME_EMIT};
+use war3::netcmd::SendGateReadings;
+use war3::netsession::{state, DESCRIPTOR_DWORDS};
+use war3::tick_runtime::{JournalOp, WorldTickHost};
+use war3::world_entry::{ChainPhase, EntryStartError, FrameBlocked, WorldEntryChain};
+use war3::worldstart::WorldStartHost;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（game_session_live 同法；序号
+/// 唯一路径防并行互踩——dc90daa5 收口口径）。
+fn booty_path(tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("world_entry_booty_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+/// 装载完成的会话（Booty Bay；LoadSession 全链=接缝上游）。
+fn loaded_session(tag: &str) -> game_session::GameSession {
+    let tmp = booty_path(tag);
+    let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        StartOutcome::Started(s) => s,
+        other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+    }
+}
+
+/// 入口链（2 槽、本机槽 1——跳过自适应支；同 world_runtime 测试基线）。
+fn mk_chain(tag: &str) -> WorldEntryChain {
+    WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
+}
+
+/// 合并 host：worldstart 全门放行（rate=0 档）+ tick 宿主信用供给 25/可暂停。
+#[derive(Default)]
+struct FullHost {
+    game_ticks_seen: usize,
+    hud_frames: usize,
+}
+
+impl WorldStartHost for FullHost {
+    fn world_init(&mut self) -> bool {
+        true
+    }
+    fn gate_flag(&mut self) -> bool {
+        true
+    }
+    fn session_switch_reset(&mut self) -> bool {
+        true
+    }
+    fn gate_0x104(&mut self) -> bool {
+        true
+    }
+    fn mapset_ready(&mut self) -> bool {
+        true
+    }
+    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+        true
+    }
+    fn rate_idx_param(&mut self) -> u32 {
+        0 // 速率档 0：每 turn 3 子步（RATE_TABLE[0]=3）
+    }
+    fn probe_0210a0(&mut self) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn in_game_mode(&mut self) -> bool {
+        true
+    }
+    fn gfx_adapter_ok(&mut self) -> bool {
+        true
+    }
+    fn has_pending_result(&mut self) -> bool {
+        false
+    }
+}
+
+impl WorldTickHost for FullHost {
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn command_chain_step(&mut self) -> Option<i32> {
+        Some(25) // 记录链信用 25ms/步（有限供给——枯竭断环形态可复现）
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
+        self.game_ticks_seen += 1;
+    }
+    fn hud_refresh(&mut self, cause: war3::tick_runtime::HudRefreshCause) {
+        self.hud_frames += 1;
+        let _ = cause;
+    }
+}
+
+/// F3 开跑合法链：join→state3→playing（站体单一源；触发源未证=显式注入）。
+fn open_gate(chain: &mut WorldEntryChain, host: &mut FullHost) {
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+    assert!(chain.net_join(host, 0, 1, true, &desc, 1, 7).unwrap());
+    assert!(chain.net_event_state3(host, 0, 1).unwrap());
+    assert!(chain.net_event_playing(host, 0, 1).unwrap());
+    assert!(chain.world().clock_gate_open());
+    assert_eq!(chain.world().session_gate_state(), state::PLAYING);
+}
+
+// ===== 面一：地图数据可读 + 链采纳 =====
+
+/// 装载链产物（真档语料）数据面齐全：元数据/玩家/地形/脚本四读数 + 采纳后
+/// ctor 速度初值 1/1（事实I①）+ 相位 WaitWorld。
+#[test]
+fn map_data_readable_and_chain_adopts_loaded_session() {
+    let chain = mk_chain("adopt");
+    let hud = chain.hud_snapshot();
+    assert_eq!(hud.phase, Phase::WaitWorld);
+    assert_eq!(hud.map_name, "Booty Bay", "HM3W 容器名在档");
+    assert!(hud.player_count > 0, "w3i 玩家项非空");
+    assert!(chain.session().terrain().is_some(), "w3e 地形可读");
+    assert!(chain.session().script().is_some(), "war3map.j 在档");
+    assert_eq!(chain.chain_phase(), ChainPhase::WaitWorld);
+    // CNetData ctor 速度初值（事实I①；CRT 零初值校正）。
+    assert_eq!(chain.world().clock.speed_num_22b4, 1);
+    assert_eq!(chain.world().clock.speed_den_22b8, 1);
+    // 未开任何接缝：世界编排未过终门、走时门关。
+    assert!(!chain.world().world_started());
+    assert!(!chain.world().clock_gate_open());
+    // HUD 消费面=会话快照只读透传。
+    assert_eq!(chain.hud_snapshot(), chain.session().hud_snapshot());
+}
+
+// ===== 面二：世界初始化可完成（接缝①） =====
+
+/// begin_world 过终门=WorldInitialized；**glue 相位机不动**（两域分立）——
+/// 相位史无 Live（Live 恒走 live_state 观测门）；失败面=六短路点透传。
+#[test]
+fn world_init_seam_completes_and_keeps_glue_phase_machine_separate() {
+    let mut chain = mk_chain("init");
+    let mut host = FullHost::default();
+    chain
+        .begin_world(&mut host, true, 0xaa, 0xbb)
+        .expect("全门放行应过终门");
+    assert!(chain.world().world_started());
+    assert_eq!(chain.chain_phase(), ChainPhase::WorldInitialized);
+    // 相位机分立断言：session 相位/相位史零 Live。
+    assert_eq!(chain.session().phase(), Phase::WaitWorld);
+    assert!(!chain.session().phase_history().contains(&Phase::Live));
+    assert!(chain.session().live_entry().is_none());
+    // 速率档施加（第 12 段 FUN_6f30f6e0；rate_param=0）。
+    assert_eq!(chain.world().clock.rate_idx_22a8, 0);
+    assert_eq!(chain.world().clock.rate_scale_22ac, 0.6); // |3|/5.0
+                                                          // 成功写面（worldstart 尾体三旗+旗标位，经 world_runtime 单一源）。
+    assert_eq!(chain.world().game.started_0324, 1);
+    assert_ne!(chain.world().game.session.flags_0038 & 0x80000, 0);
+
+    // 失败面：世界初始化本体返 0（第 6 段短路；已执行段状态写保留）。
+    let mut chain2 = mk_chain("init_fail");
+    struct WorldInitFail;
+    impl WorldStartHost for WorldInitFail {
+        fn world_init(&mut self) -> bool {
+            false
+        }
+    }
+    let mut fh = WorldInitFail;
+    match chain2.begin_world(&mut fh, true, 0, 0) {
+        Err(EntryStartError::Failed(war3::worldstart::WorldStartFailure::WorldInit)) => {}
+        other => panic!("应 WorldInit 短路，得 {other:?}"),
+    }
+    assert_eq!(chain2.chain_phase(), ChainPhase::WaitWorld);
+}
+
+// ===== 面三：GameTick 可推进（接缝②③）+ Paused/Exited =====
+
+/// 走时门开后 frame(ts) 推进 GameTick（5ms 子步×RATE_TABLE[0]=3/turn）、
+/// 暂停站→turn 边界 PAUSED→恢复站回 Playing、退出链后帧拒绝。
+#[test]
+fn game_tick_advances_playing_pause_turn_boundary_exit() {
+    let mut chain = mk_chain("tick");
+    let mut host = FullHost::default();
+
+    // 门关帧：走时门未开，时钟早退（HUD 通知照发=每帧契约）。
+    let r0 = chain.frame(&mut host, 10).unwrap();
+    assert!(!r0.gate_open);
+    assert_eq!(r0.cause.game_ticks, 0);
+    assert_eq!(host.hud_frames, 1);
+
+    // 接缝①+②：初始化过终门后开跑站链开门。
+    chain.begin_world(&mut host, true, 0, 0).unwrap();
+    open_gate(&mut chain, &mut host);
+    assert_eq!(chain.chain_phase(), ChainPhase::Playing);
+    // 两域分立核心断言：世界态 Playing，glue 相位仍 WaitWorld（非 Live）。
+    assert_eq!(chain.session().phase(), Phase::WaitWorld);
+
+    // 帧 1（ts=30）：预算 30=1 turn，缓冲 25→0，3 子步 15ms。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let r1 = chain.frame(&mut host, 30).unwrap();
+    assert!(r1.gate_open);
+    assert_eq!(r1.cause.game_ticks, 3, "RATE_TABLE[0]×因子 1=3 子步/turn");
+    assert_eq!(r1.cause.idle_tick, true);
+    assert_eq!(r1.top_up_grants, 0, "缓冲足额无需补给");
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 15);
+    assert_eq!(host.game_ticks_seen, 3, "命令泵链通知（E-0219 链钩）");
+    // journal 可审计：GameTick 派发+命令泵帧逐边在档。
+    assert!(
+        chain
+            .ticks()
+            .journal()
+            .iter()
+            .filter(|e| matches!(
+                e.op,
+                JournalOp::EventDispatched { .. } | JournalOp::CommandPumpFrame { .. }
+            ))
+            .count()
+            >= 6
+    );
+
+    // 暂停站→PAUSING（投影仍 Playing——turn 边界前时钟照走）。
+    assert!(chain.pause_station(&mut host, 0, 1, true).unwrap());
+    assert_eq!(chain.chain_phase(), ChainPhase::Playing);
+    // 帧 2（ts=60）：PAUSING 臂照派子步，turn 尾 5→6（StateWriteTurnTail）。
+    let r2 = chain.frame(&mut host, 60).unwrap();
+    assert_eq!(
+        r2.cause.game_ticks, 3,
+        "暂停在 turn 边界生效（E-0231 勘正③）"
+    );
+    assert_eq!(r2.top_up_grants, 1, "缓冲枯竭后信用补给一步");
+    assert_eq!(chain.chain_phase(), ChainPhase::Paused);
+    assert!(chain
+        .ticks()
+        .journal()
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::StateWriteTurnTail { from: 5, to: 6 })));
+
+    // 恢复站回 Playing。
+    assert!(chain.unpause_station(&mut host, 0).unwrap());
+    assert_eq!(chain.chain_phase(), ChainPhase::Playing);
+
+    // 退出链（glue 离场三段）→ Exited；接缝拒绝（世界随会话终结）。
+    match chain.session_mut().submit(SessionCommand::ExitToMenu) {
+        CommandResult::Exited(phases) => assert_eq!(
+            phases,
+            vec![Phase::Ending, Phase::ScoreScreen, Phase::BackToGlue]
+        ),
+        other => panic!("应 Exited，得 {other:?}"),
+    }
+    assert_eq!(chain.chain_phase(), ChainPhase::Exited);
+    assert_eq!(chain.frame(&mut host, 90), Err(FrameBlocked::SessionExited));
+    assert_eq!(
+        chain.begin_world(&mut host, true, 0, 0),
+        Err(EntryStartError::SessionExited)
+    );
+}
+
+// ===== 面四：输入命令能进入队列（输入接缝） =====
+
+/// Space 激活链（press→release→click）经总线进**三队列**：会话命令面（submit
+/// 发射+泵记录）、出站缓冲镜像（netcmd 门+条目）、镜头暂存队列（pan 钳制）；
+/// 发射三元组 canon 对合（camstate/ingame 单一源）。
+#[test]
+fn input_commands_enter_session_outbox_and_camera_queues() {
+    let mut chain = mk_chain("input");
+    let readings = SendGateReadings::OPEN;
+
+    // 镜头平移 tick（本地相机操作面，非 CNetCommand）→ 暂存队列（钳制）——
+    // 先于暂停发射喂入（面四三门链：暂停后平移冻结=正确行为，冻结锚随后专测）。
+    let pan = InputEvent::CameraPanTick {
+        x: 3000.0,
+        y: -6000.0,
+        readings: PanReadings {
+            pan_enabled: true,
+            clamp_limit: 5000.0,
+            occupied_user: false,
+            quickpos_ring_empty: false,
+            obj84_getter_zero: false,
+        },
+    };
+    let rec = chain.feed_input(SourcedInput::host(pan), &readings);
+    match &rec.outcome {
+        war3::game_input::Outcome::PanCommand(p) => {
+            assert!(p.clamped, "y=-6000 经上限 5000 对称钳（DAT_6fb593ec 读数）");
+            assert_eq!(p.y, -5000.0);
+        }
+        other => panic!("应 PanCommand，得 {other:?}"),
+    }
+    assert_eq!(chain.input_bus_mut().camera().pending().len(), 1);
+    let drained = chain.input_bus_mut().camera().drain();
+    assert_eq!(drained.len(), 1);
+    assert!(chain.input_bus_mut().camera().pending().is_empty());
+
+    // press=登记（KeyDown，无命令）。
+    let rec = chain.feed_input(
+        SourcedInput::win32_key(0x20, KeyKind::Press, ACTIVATE_GATE_OPEN),
+        &readings,
+    );
+    assert!(matches!(
+        rec.outcome,
+        war3::game_input::Outcome::KeyDown { .. }
+    ));
+    // release=激活完成→切换钮→submit(Pause)（WaitWorld=对局相位，合法窗）。
+    let rec = chain.feed_input(
+        SourcedInput::win32_key(0x20, KeyKind::Release, ACTIVATE_GATE_OPEN),
+        &readings,
+    );
+    match &rec.outcome {
+        war3::game_input::Outcome::ToggleSubmitted {
+            direction, result, ..
+        } => {
+            assert_eq!(*direction, war3::game_input::ToggleDirection::Pause);
+            assert!(matches!(result, CommandResult::Emitted(e) if *e == PAUSE_EMIT));
+        }
+        other => panic!("应 ToggleSubmitted(Pause)，得 {other:?}"),
+    }
+    assert!(chain.session().lifecycle().paused());
+    // 已暂停态平移=面四冻结锚（E-0213：暂停冻结平移 tick 全链门）。
+    let frozen = chain.feed_input(
+        SourcedInput::host(InputEvent::CameraPanTick {
+            x: 10.0,
+            y: 10.0,
+            readings: PanReadings {
+                pan_enabled: true,
+                clamp_limit: 5000.0,
+                occupied_user: false,
+                quickpos_ring_empty: false,
+                obj84_getter_zero: false,
+            },
+        }),
+        &readings,
+    );
+    assert!(matches!(
+        frozen.outcome,
+        war3::game_input::Outcome::PanFrozen(war3::game_input::PanFreeze::Paused)
+    ));
+
+    // 出站缓冲镜像：条目 1=Pause（码/发送核 canon 对合）。
+    assert_eq!(chain.input_bus_mut().outbox().len(), 1);
+    let e0 = &chain.input_bus_mut().outbox().entries()[0];
+    assert_eq!(e0.code, camstate::CMD_PAUSE);
+    assert_eq!(e0.send_core_va, camstate::pause_vtables::FN_SEND_PAUSE);
+    assert_eq!(e0.origin, InputOrigin::Win32Ring.label());
+
+    // 再一轮 press/release：旗已置→Unpause 支（配对语义）。
+    chain.feed_input(
+        SourcedInput::win32_key(0x20, KeyKind::Press, ACTIVATE_GATE_OPEN),
+        &readings,
+    );
+    let rec = chain.feed_input(
+        SourcedInput::win32_key(0x20, KeyKind::Release, ACTIVATE_GATE_OPEN),
+        &readings,
+    );
+    match &rec.outcome {
+        war3::game_input::Outcome::ToggleSubmitted {
+            direction, result, ..
+        } => {
+            assert_eq!(*direction, war3::game_input::ToggleDirection::Unpause);
+            assert!(matches!(result, CommandResult::Emitted(e) if *e == RESUME_EMIT));
+        }
+        other => panic!("应 ToggleSubmitted(Unpause)，得 {other:?}"),
+    }
+    // 会话发射记录+出站缓冲+总线 ledger 三面收口。
+    assert_eq!(
+        chain.session().lifecycle().pause_emits(),
+        &[PAUSE_EMIT, RESUME_EMIT]
+    );
+    assert_eq!(chain.input_bus_mut().outbox().len(), 2);
+    assert_eq!(
+        chain.input_bus_mut().outbox().entries()[1].code,
+        camstate::CMD_UNPAUSE
+    );
+    let ledger = chain.input_bus().ledger();
+    assert_eq!(
+        ledger.len(),
+        6,
+        "pan/press/release(暂停)/frozen/press/release(恢复) 各一行"
+    );
+    assert!(matches!(
+        ledger[0],
+        war3::game_input::BusLedgerRow::PanQueued { .. }
+    ));
+    assert!(matches!(
+        ledger[2],
+        war3::game_input::BusLedgerRow::OutboundEnqueued { .. }
+    ));
+    assert!(matches!(
+        ledger[3],
+        war3::game_input::BusLedgerRow::PanFrozenNoted { .. }
+    ));
+    assert!(matches!(
+        ledger[5],
+        war3::game_input::BusLedgerRow::OutboundEnqueued { .. }
+    ));
+}
+
+// ===== 面五：不可玩审计 + 接缝序独立 =====
+
+/// 可玩性审计=world_events 登记单一源聚合：Pending/Unsupported 在册恒不可玩；
+/// 世界初始化与开跑站**先后序未证**——接缝不强制 world_start 先行（两事实独立
+/// 透出，world_runtime 投影口径）。
+#[test]
+fn playability_audit_and_gate_independence() {
+    let mut chain = mk_chain("audit");
+    let mut host = FullHost::default();
+
+    // 审计：登记档单一源（切片同一）+缺口在册+恒不可玩。
+    let audit = chain.playability();
+    assert_eq!(
+        audit.game_tick_consumers,
+        war3::world_events::consumers_for(war3::worldclock::key::GAME_TICK)
+    );
+    assert!(!audit.playable(), "世界模拟本体 Pending 即不可玩");
+    assert!(!audit.missing_inputs.is_empty());
+    // 即便全接缝走通，审计不翻真（推进满链后复验）。
+    chain.begin_world(&mut host, true, 0, 0).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame(&mut host, 30).unwrap();
+    assert!(!chain.playability().playable());
+
+    // 接缝序独立：新链先开跑站（未 begin_world）——门开事实独立透出。
+    let mut chain2 = mk_chain("indep");
+    let mut host2 = FullHost::default();
+    open_gate(&mut chain2, &mut host2);
+    assert!(chain2.world().clock_gate_open());
+    assert!(
+        !chain2.world().world_started(),
+        "门开≠终门过（序未证不声称）"
+    );
+    assert_eq!(
+        chain2.chain_phase(),
+        ChainPhase::WaitWorld,
+        "投影=初始化优先口径"
+    );
+    // 补 begin_world 后投影到 Playing（门开在档）。
+    chain2.begin_world(&mut host2, true, 0, 0).unwrap();
+    assert_eq!(chain2.chain_phase(), ChainPhase::Playing);
+}

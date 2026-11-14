@@ -121,6 +121,7 @@ pub mod storm;
 pub mod tick_runtime;
 pub mod uidref;
 pub mod window;
+pub mod world_entry;
 pub mod world_events;
 pub mod world_runtime;
 pub mod worldclock;

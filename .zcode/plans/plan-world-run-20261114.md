@@ -118,3 +118,14 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **发现**：①缓冲单域纪律——补给步若累加 record 副本而 turn 消耗只在 clock 副本直减，双副本漂移（信用重复计入，测试 grants 3≠5 暴露）；收口=补给只写 clock、drive 收口统一回落 record。②子计数环算术自查：51 子步 255−250=5（初算 205 错，测试红暴露）。③PAUSED 槽 1 回充臂净零回充，turn 环靠命令缓冲枯竭退出——宿主信用供给须有限否则环不退（原版形态如实转录）。
 - **未决项（新登记）**：速度分子/分母 env+0x22b4/0x22b8 写方未证（走时前宿主须初始化，den=0 原版同为异常路径不兜底）；命令缓冲信用量语义=记录链到达节奏外域；IdleTick/AsyncIdleTick 下游消费方未取；世界模拟本体（未决①）仍缺。
 - **验证结果**：tick_runtime_e0231 **11/11**+worldclock 回归 12/12+netsession 11/11+worldstart 10/10+evidence_index_format 5/5（隔离 target；冻结树 HEAD f095987c+本刀三文件单变量）；**共存验证**=换入装配班在途 worldclock/netsession 复跑 11/11；check --all-targets 本刀文件零警（测试双编译域 HEAD 未消费项 4 条 dead_code 以测试侧 mod 声明 #[allow(dead_code)] 吞，源文件彼时他窗在途不跨窗改）+rustfmt 三文件 clean；主树全量未跑（渲染窗在途挡 lib 编译；e0130 白名单红在档，口径同刀1-3）。
+
+## 轮次 7（写码窗·刀5：世界入口链 world_entry，2026-11-15）
+
+- **目标**：用户直派任务书——检查并补齐「主菜单 → 地图装载 → 世界初始化 → GameTick」工程接缝，明确离可玩缺什么；只实现证据闭合接缝，单位移动/寻路/战斗/AI/JASS tick 保持 Pending。
+- **证据 ID**：E-0231（唯一新增消费源：事实A/D/F/G/H/I+新沿留）+在库邻接 E-0212/E-0213/E-0210/E-0219/E-0229/E-0206（纯消费引用）。零新 REA job。
+- **实现范围**：`src/world_entry.rs`（新）+`src/lib.rs`（一行注册）+`tests/world_entry_e0231.rs`（新 5 测）。不改 render/menu_preview/FDF/runtime_host/game_session 本体；world_entities 实体快照不入 tick（静态审计红线沿守）。
+- **接缝面**：①begin_world（装载→初始化，前置=对局相位+未退出）；②F3 三站显式事件输入+暂停/恢复站（初始化→走时门开；触发源未证=显式注入不自治）；③frame(ts)=drive_tick 别名桥单一源（GameTick 5ms 子步）；④feed_input=InputCommandBus 三队列；⑤ChainPhase 两域派生只读投影；⑥playability() 不可玩审计（world_events 单一源+MISSING_INPUTS 六缺口）。
+- **要点**：世界态 Playing 永不映射 Phase::Live（两域分立，测试钉死）；初始化与开跑站先后序未证=接缝不强制先后（独立透出，测试照证）；CNetData ctor 速度 1/1 初值（事实I①）施加进链构造（WorldClock CRT 零初值偏离修正）；退出链后帧/begin_world 结构化拒绝（runtime_host 宿主级镜像先例）。
+- **多窗撞面**：开工后邻窗进场改菜单键盘导航族（menu_preview/glue::evtrt+screenmgr/cases/ctrlrt_kbdnav/preview_runtime/tests）——零文件交叠；本刀提交带 pathspec 外科收口。lib.rs 归属核对=仅本刀一行 mod。
+- **验证结果**：world_entry_e0231 **5/5**；定向回归 game_session_live 8/8+worldclock 13/13+worldstart 10/10+tick_runtime 11/11+world_entities_doo 8/8+evidence_index_format 5/5（全部带邻窗在途改动共存跑）；`cargo check -p war3` 零警+`--all-targets` 本刀文件零警；rustfmt 两叶 clean（lib.rs 不可整叶 fmt=mod 递归扫他窗文件，只核 diff 归属）。
+- **未决项（沿留）**：时间戳源 FUN_6f14cd40（未决②）/开跑站触发源（新沿留）/世界模拟本体（未决①）=MISSING_INPUTS 在册；命令缓冲信用供给=宿主外域。
