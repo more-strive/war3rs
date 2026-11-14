@@ -1,0 +1,47 @@
+E-0211 增补P trigger 域收尾（M①..M⑥ 逐项处置+TriggerRegister 族全表+分发站链）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 driver 26592（Ghidra 12.1.4；本班首 job 内快照复热 open 583s 付清；此后热探针毫秒级）；4 job 27 调用零 isError。
+既有 raw 复用零重取证: e0211m（13 创建/执行体）/e0211h（聚合器 6f279170+动作环 6f27a5e0+6f279d80）/e0211i-c（0x6f278330..bc30 73 体 band+vt 30 槽 dump）/e0213-state §③（6f039860 pc）/e0211-natives.txt（21 注册族 fn 表+TriggerExecuteWait 对名）。
+
+§0 产物清单
+  jobs/job-e0211p-m136-bodies.json（11 调用）→ raw out-20261114135448-e0211p-m136-bodies-vv2j.json sha256 d17e466940c88cace1855591d07543a3a61a11143eab197441873bf661aee469
+  jobs/job-e0211q-register-family.json（21 体 batch）→ raw out-20261114140437-e0211q-register-family-iw92.json sha256 4edd13659ff233dc5d5acfce9d83f34837bf8aaf3c9db1cd75bc70e3bbe9765c
+  jobs/job-e0211r-fire-dispatch.json（11 调用）→ raw out-20261114141208-e0211r-fire-dispatch-6h00.json sha256 0b04ae6fa3e5687792b0aa9204a3bd8f86c3ad604ab7c741a36cd4d0a4248915
+  jobs/job-e0211s-tick-link.json（4 调用）→ raw out-20261114141440-e0211s-tick-link-h4qf.json sha256 da97a04506b4afeae6410a73e6458b287a697de6c8952fed39d9dbc3d7833280
+  summaries/e0211p-trigger2.txt（本档）
+
+§1 M① TriggerEvaluate 聚合定谳（体级+汇编级）
+  - **FUN_6f278bb0（192B，job-p pc+asm+info）＝单触发器条件全量求值环**：SEH 腰框外，`LEA ESI,[this+0x48]; MOV ECX,ESI; CALL 0x6f039860` 两次（cmp 6/cmp 2）取根算子码 bVar2=（kind∈{2,6}）；环 `for(n=[trig+0x38]; n; n=[n+4])`：wrapper=[n+8]，obj=[wrapper+0x24]，`v = obj? [obj.vt+0x78]()` else 0（boolexpr 求值虚调，槽偏移 0x78）；AND 折累 EBX（初 1，&=v!=0）与 OR 折累 EDI（初 0，|=v!=0）**并行无短路**；尾 `CMOVNZ EDI,EBX`＝kind∈{2,6} 返 AND-fold 否则 OR-fold。
+  - **FUN_6f039860 真身（job-s 汇编定谳，翻案 E-0213「单例+0x78」读法）**：`EDX=[ECX+0xc](tag); ECX=[ECX+0x8](handle); CALL 0x6f037350; EAX=[EAX+0x78]`——**CAgentPtr 智能指针单元（{+8 handle,+0xc tag}）解析+对象 +0x78 字段读**，零空守卫（调用点须保证单元在档）。
+  - **FUN_6f037350（job-r 汇编）＝句柄表查找体**：全局注册表 [0x6fbe40a8]；ECX 最高位选表（表A=[reg+0xc] 界[reg+0x1c]/表B=[reg+0x2c] 界[reg+0x3c]），stride 8，槽值 -2=空；命中取 [槽+4]=对象，末 `[对象+0x18]==EDX(tag)` 校验（CMOVZ 返对象否则 0）。＝Agent2HandleReg 族查表（E-0211 RTTI 面 Agent2HandleReg/Func2AgentReg 对合）。
+  - **勘误候选（归 e0213/e0165/e0196/e0231 归属窗复核）**：E-0213「FUN_6f039860=单例+0x78」应改读「调用点 CAgentPtr 单元解析+被指对象+0x78」；各点既有结论在其单元指向域内仍立（如 FUN_6f1c3360 的 GAME_STATE 读=被指记录对象 +0x78 域），但「无参单例访问器」定性不成立；E-0211 增补M §2「FUN_6f039860() 取算子」同此勘（实为 &[trig+0x48] 单元→根 boolexpr 对象→+0x78 算子码）。
+  - **FUN_6f279170（160B，e0211h pc+job-p asm 复核）＝条件聚合器**：`result=FUN_6f278bb0()`（ECX=trigger 穿线传入）→first=（[trig+0x58]==1）→acc=[trig+0x74]→kind=FUN_6f039860(&trig->f48)→**七槽跳表 @0x6f279210**（JA>6 走默认）：case0·2=直返 result；case1=返 !result；case3=（!first∧acc≠result）返 1；case4·6=（result≠0∧（first∨acc==0））返 1；case5=（result==0∧（first∨acc≠0））返 1；默认=返 0。全支路尾均写 acc=[trig+0x74]=result。
+  - **短路语义定谳：无**（条件环恒走完全表；子树内部求值在 boolexpr 对象 vt+0x78 虚调内，其内部短路未证=沿留 P②）。AND/OR 折算对遍历序不敏感（可交换）；case3/4/5/6 的 acc 组合依赖上次求值结果（[trig+0x74] 持久化，存档序列化在册）。
+  - boolexpr 类型 fourCC（job-r 类型 thunk 体）：And=0x62416e64（"bAnd"）/Or=0x2b624f72（"+bOr"）/Not=0x624e6f74（"bNot"）——InstanceGenerator 注册键（与 0x2b61676c 'lga+' 触发器型门同族字节串约定）。kind 值 0..6↔类型 ctor 写值映射沿留（生成器对象运行期构造，静态一跳不可达=P③）。
+
+§2 M② 事件注册族全表+分发站链（注册侧+通知侧双闭）
+  - **注册链五步同构（job-q 21 体全 ok）**：①FUN_6f1d1410（句柄→CTriggerWar3，'lga+'型门）②逐参解码 thunk 族（FUN_6f1d1xxx/FUN_6f1dcxx/FUN_6f1ddxx）③**事件枚举值域门+键算术（键=0x80200+枚举）**④**族专属订阅体 FUN_6f25cXX/FUN_6f25d0f0**（trigger+参数）⑤FUN_6f278a00（AUEventRegNode 挂 trigger+0x28）→FUN_6f1c3200（game+0x1c 惰建）→FUN_6f2651d0（Hevent 句柄注册，返事件句柄）。
+  - **键/值域表（21 native）**：GameEvent=enum∈{0..0xa,0x100..0x104}→键 0x80200..0x8020a/0x80300..0x80304（另特引 0x8020c）；PlayerEvent=enum<0x100（另 0x8020c 特支）；PlayerUnitEvent=enum∈{0x12..0x32,0x10d..0x117}→0x80212..0x80232/0x8030d..0x80317；UnitEvent/FilterUnitEvent=enum∈{0x3c..0x57,0x11e..0x128}；PlayerStateEvent=state<0x1a；UnitStateEvent=limitop<0x80106；TimerEvent/TimerExpire/Dialog/DialogButton/Death/Alliance/Chat/Variable/UnitInRange/Enter·LeaveRegion/TrackableHit·Track=对象参数族无枚举域门（订阅体直收对象/实参）。
+  - **TimerEvent 订阅体 FUN_6f25cce0＝单行转发 FUN_6f0437e0(timeout,0x80204,trigger,periodic,0)**——定时器事件以**游戏事件键 0x80204** 派发（=GameEvent enum 4 槽位）；**FUN_6f0437e0＝源代理订阅原语**（param_3 空→取 [this+8] 计数+1）：调**源对象 vt 槽2**（(subscriber,value,键,flags…) 五参）挂接；19 callers=全族「向源注册」站（含 0x6f279950 动作环拆栈体、0x6f27b3b0/bc80/be90 trigger 带 wait/queue 族）。
+  - **PlayerUnitEvent 订阅体 FUN_6f25c8e0**：解析玩家对象（FUN_6f037350 句柄查；空/非 'lga+'→槽位写 -1，否则 [player+0x14]/[+0x18]）；事件对象字段［+0x34=键枚举、+0x38/+0x3c=玩家槽位对、+0x48=filter boolexpr（引用计数交换）］；尾**双虚调**：源对象 vt+8（键,键）+事件对象 vt+8（枚举,键,trigger）挂接。
+  - **FUN_6f278a00＝AUEventRegNode 分配挂链体**：Ordinal_401(0xc,"AUEventRegNode"@0x6fb88824)——**事件注册节点 0xcB {+0,+4,+8=事件对象}**，std::list 头插锚 this+0x28（与条件链同构 push-front），node+8=订阅体产物事件对象（引用计数交换）。
+  - **分发站＝FUN_6f27b0b0（CTriggerWar3 vt 槽3，1204B，e0211i-c 在库体本班消费）**：param_1=事件对象{+8=键(0x80200 系),+0xc=源对象}；**FUN_6f037350({handle,tag}) 解析目标触发器**→'lga+' 型门+[+0x20]==0 使能门；**特例键 0x80274→[trig+0x60] 递减 clamp≥0 返 1（不清栈不点火）**；正常路：源有效性门（[[源+0xc]+0x28]&[+0x24]==0xffffffff→0；FUN_6f044150 源→句柄）→**上下文栈四压** FUN_6f26b980(2,trig,0)/(4,源,1)/(5,源句柄,1)+FUN_6f26b920(6,键−0x80200)→**FUN_6f27c020 点火**→四退（(6,0)）。静态 callers=[]（纯虚调进入=事件源 walker 经槽3 达）。
+  - **fire 体 FUN_6f27c020（47B，job-r pc+job-s asm）**：`[trig+0x58]++(求值计数)→LEA ECX,[trig+0x64] 调 6f039860 取 kind→TEST（kind==0 不评估不执行）→FUN_6f279170 评估→TEST→[trig+0x5c]++(执行计数)→FUN_6f279d80(0) 动作环`。**评估门用的是 trigger+0x64 单元**（聚合器两体用 +0x48 单元——**双 CAgentPtr 单元并存**，写方未定位=P④）。
+  - **TriggerExecuteWait=0x6f1f9120**（natives 表 L306 对名）：FUN_6f1d1410→FUN_6f279d30(1)（TriggerExecute=0x6f1f9100 传 0——param=wait 变体位，6f279d30→6f279d80 透传）。
+  - **tick 衔接（任务指定门槛）**：定时器事件键 0x80204 走游戏事件派发族；注册侧=agent vt 槽2（FUN_6f0437e0 族）、通知侧=CTriggerWar3 vt 槽3（FUN_6f27b0b0）——两侧钉死；**源侧 per-tick walker（谁按 tick 扫定时器/事件注册并触发通知）＝世界模拟本体＝E-0231 未决①同体**（CNetEventGameTick 0x40090092→FUN_6f30ada0 派发下游），归 E-0231 线合流，本班不重复取证。
+
+§3 M③/M④ 处置（体级薄壳定谳）
+  - **DestroyTrigger 0x6f1df7d0＝纯派发壳**：FUN_6f1d1410（句柄→对象，空返）→**对象虚调 vt+0x5c（槽23=0x6f0385d0，CAgent/CJassFunc 族共享槽=e0211i-c 在库 band 体）**；Ghidra jumptable 警告=间接跳伪影。销毁语义全在槽23 共享体（注销+引用计数释放链）。
+  - **TriggerClearActions 0x6f1f90a0＝薄壳**：FUN_6f1d1410→**FUN_6f278dc0**（=CTriggerWar3 槽13 三联 reset 族成员 FUN_6f278f70/8dc0/8e90，e0211.md 面2 ctor 段在册；e0211i-c band 覆盖域内）。清动作链语义归槽13 三联族（体在库不重取）。
+  - **M④ 动作环失败传播＝定谳「无中止面」**：FUN_6f27a5e0（e0211h 在库体本班重读）对每动作节点 `FUN_6f27a190`+动作对象**虚调槽7 执行后返回值完全不消费**（`iVar2=[iVar2+4]; while(true)` 无条件续跑；返回值不收集在册）；嵌套 VM 执行码非 1 的中止=产品侧保守选择，原版无对应面（消费注记：产品可改为忽略执行码续跑，属产品自由面）。
+
+§4 M⑤/M⑥ 字段表交付（主归属分离定谳）
+  - **CTriggerWar3 字段表（本班新增/复核）**：+0x20 使能旗标（==0 各门放行）；+0x28 事件注册链锚（AUEventRegNode std::list 头插）；**+0x34/+0x38 条件链 std::list 锚对（S=this+0x34：S.Next@+0x34=首/S.Prev@+0x38=末；AUTriggerConditionNode {+0,_Next 链/+4,链/+8=CTriggerCondition wrapper}；头插+求值环从 +0x38 起沿 +4 走**——遍历向=插入反序向，AND/OR 折算可交换故语义无差）；+0x48 CAgentPtr 单元A（聚合器算子源：{+0x50 handle,+0x54 tag}）；+0x58 求值计数（fire/eval ++；==1 兼作首条件旗）；+0x5c 执行计数；+0x60 待决/等待计数（键 0x80274 递减 clamp≥0）；+0x64 CAgentPtr 单元B（fire 门 kind≠0 源）；+0x74 末次求值结果累加器；+0x78 旗标（存档字段，语义未证沿留）。**存档序列化六字段 {+0x20,+0x58,+0x5c,+0x60,+0x74,+0x78} 与本表精确对合=状态恢复集**。
+  - **JASS 会话侧（动作环 ECX 主归属，勘正 M 摘要混主）**：+0x3c 动作链输入（6f279d80 传参）；+0x5c 会话侧 AUTriggerActionNode 链锚（**与 trig+0x5c 计数同偏移异主**——历史混淆源）；+0x68/+0x6c 装参对；+0x90=1 动作环在环旗；+0x98+i*0x10 参数记录（FUN_6f26b670 在册）。
+  - **boolexpr 对象**：vt+0x78（槽30 偏移）＝求值虚方法（FUN_6f278bb0 逐条件调用）；对象+0x78＝算子码字段（FUN_6f039860 读）——同偏移两义（vtable 槽 vs 实例字段），勿混。
+  - **M⑥ FUN_6f278820 定谳（job-p 体）**：Ordinal_401(0xc,"AUTriggerConditionNode"@0x6fb88824) 分配 **AUTriggerConditionNode 0xcB**（PDB 名串在案）→头插 this+0x34 条件链→FUN_6f0219f0/FUN_6f038b20(会话+0x70 型)/FUN_6f1012b0(1)/[+0x54] 生成器**虚调槽7 建 CTriggerCondition wrapper**（引用计数 [obj+4]++）→**wrapper+0x24=boolexpr（旧值计数−至 0 调虚槽0 释放，新值计数++）**。与 FUN_6f278bb0 读侧 [node+8]→[wrapper+0x24]→vt+0x78 精确对合。产品 Vec 添加序承载=结构近似（头插+反序遍历，语义等价因折算可交换）；如需序保真=头插或逆序遍历，注记消费窗。
+
+§5 沿留（P①..P⑤）
+  P① 源侧 per-tick walker 体（定时器/事件注册扫描→槽3 通知的驱动方）＝E-0231 未决①世界模拟本体同体，归该线合流。P② boolexpr 子树内部求值（各类型 vt+0x78 评估体）短路性未证。P③ kind 值 0..6↔bAnd/+bOr/bNot/叶/比较类 ctor 写值映射（生成器对象运行期构造；可走 RTTI vtable→槽30 评估体反推，后刀）。P④ trigger+0x48/+0x64 双 CAgentPtr 单元写方（疑 TriggerAddCondition 尾/ctor 默认，未定位）。P⑤ trig+0x78 旗标语义项。
+
+── 断言：4 job 27 调用零 isError；raw sha256 在 §0；纯取证零行为代码；既有 raw 复用清单在档头；勘误候选两则（6f039860 定性/增补M §2 算子读法）已留归属窗标记 ──

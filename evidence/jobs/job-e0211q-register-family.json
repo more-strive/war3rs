@@ -1,0 +1,27 @@
+{
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": [
+   "0x6f1fa350",
+   "0x6f1f9d60",
+   "0x6f1f9e20",
+   "0x6f1f9650",
+   "0x6f1f92d0",
+   "0x6f1f9210",
+   "0x6f1f9570",
+   "0x6f1f9b40",
+   "0x6f1f9a20",
+   "0x6f1f9c60",
+   "0x6f1f9880",
+   "0x6f1f9950",
+   "0x6f1fa260",
+   "0x6f1f9140",
+   "0x6f1fa060",
+   "0x6f1f9470",
+   "0x6f1fa170",
+   "0x6f1f9390",
+   "0x6f1f97a0",
+   "0x6f1f9ee0",
+   "0x6f1f9fa0"
+  ]}}
+ ]
+}
