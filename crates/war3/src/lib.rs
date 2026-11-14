@@ -123,6 +123,7 @@ pub mod script_runtime;
 pub mod session_runtime;
 pub mod slk;
 pub mod storm;
+pub mod tick_consumers;
 pub mod tick_runtime;
 pub mod uidref;
 pub mod window;

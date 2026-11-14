@@ -6,13 +6,14 @@
 //!
 //! 状态语义：
 //! - `Closed`：静态证据闭合，且本仓模型已可执行消费（tick_runtime journal
-//!   可审计）。
+//!   可审计；idle 下游=tick_consumers::IdleUi）。
 //! - `Pending`：消费方存在性/链已证，但消费语义体未取（E-0231 未决①=
-//!   下一取证面）。
+//!   下一取证面；2026-11-14 取证班三态表更新建议已执行——world-simulation-body
+//!   收窄至定时器管理器域四步、jass-tick 落点定位）。
 //! - `Unsupported`：无证据面（单位移动/寻路/战斗伤害/AI）——AGENTS 红线
 //!   不实现，不猜回退。
 //!
-//! 落位：未入 lib.rs（归属约束），tests `#[path]` 双编译（同 worldclock）。
+//! 落位：lib.rs 正式注册（刀5 集成）；消费者执行模型=crate::tick_consumers。
 
 use crate::netsession;
 use crate::worldclock;
@@ -26,7 +27,8 @@ pub mod va {
     /// 记录链走查 `FUN_6f30ade0(env,mode)`（mode 0=泵首走查、1=补给步）。
     pub const FN_RECORD_WALK: u32 = 0x6f30ade0;
     /// 命令缓冲补给 `FUN_6f310f20`（=FUN_6f30ade0(1)→FUN_6f30bac0→
-    /// FUN_6f30ade0(1)，e2219h raw；补给=记录链推进，信用量=到达节奏外域）。
+    /// FUN_6f30ade0(1)，e2219h raw；信用=泵消费字节数——事实H 闭环，
+    /// 供给侧=记录链三路，产品面=`netcmd::CommandRecordChain`）。
     pub const FN_BUFFER_TOPUP: u32 = 0x6f310f20;
     /// 补给中段体 `FUN_6f30bac0`（体级语义未逐句=E-0231 增补段只定链形）。
     pub const FN_TOPUP_INNER: u32 = 0x6f30bac0;
@@ -51,6 +53,9 @@ pub mod va {
     pub const FN_RENDER_ROOT: u32 = 0x6f175550;
     /// CGameUI 每帧清理 `FUN_6f352bf0`（E-0213 面三——HUD 帧驱动侧锚）。
     pub const FN_CGAMEUI_FRAME_CLEAN: u32 = 0x6f352bf0;
+    /// 三键 handler 注册/注销站 `FUN_6f3551a0`（E-0231 事实G；详细锚表=
+    /// [`crate::tick_consumers::va`]——消费者模型单一源）。
+    pub const FN_HANDLER_STATION: u32 = 0x6f3551a0;
 }
 
 /// 消费项证据闭合状态。
@@ -101,14 +106,14 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "world-simulation-body",
                 status: ConsumerStatus::Pending,
-                chain: "观察者→世界模拟本体（GameTick 专属分支体未取）",
-                evidence: "E-0231 未决①（下一取证面）",
+                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步同形（walker 6f0325c0/600/5e0/620→6f036e70/6f036fb0/6f036f10/6f037050）；族对业务=新子系统面（取证班移交 1）——无行为实现红线",
+                evidence: "E-0231 事实G+raw u（链全通至四步）；未决①收窄",
             },
             ConsumerEntry {
                 name: "jass-tick-execution",
                 status: ConsumerStatus::Pending,
-                chain: "JASS 会话双回调 FUN_6f2698b0/6f269860（会话建立已证；tick 期执行接线未证）",
-                evidence: "E-0231 事实A 第 11 段+未决①",
+                chain: "落点=定时器管理器域（E-0231 移交 1）；TimerEvent 注册族键 0x80204/分发站已闭（E-0211 M②）；源侧 per-tick walker 未证（与未决①同体）",
+                evidence: "E-0231 事实A 第 11 段+取证班移交 1；E-0211 增补P M②",
             },
             ConsumerEntry {
                 name: "unit-movement",
@@ -144,9 +149,9 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             },
             ConsumerEntry {
                 name: "idle-observers",
-                status: ConsumerStatus::Pending,
-                chain: "空闲事件下游消费方未取",
-                evidence: "E-0231 事实D（派发已证，下游未列）",
+                status: ConsumerStatus::Closed,
+                chain: "FUN_6f34d440→FUN_6f361830（CGameUI+0x238 += 载荷）→FUN_6f175cf0()==1→FUN_6f175d00()（二跳两体未开=沿留 4——调用形状登记）；执行模型=tick_consumers::IdleUi",
+                evidence: "E-0231 事实G+raw n/p（三态表更新建议执行）",
             },
         ],
         worldclock::key::ASYNC_IDLE_TICK => &[
@@ -158,9 +163,9 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             },
             ConsumerEntry {
                 name: "idle-observers",
-                status: ConsumerStatus::Pending,
-                chain: "空闲事件下游消费方未取",
-                evidence: "E-0231 事实D（派发已证，下游未列）",
+                status: ConsumerStatus::Closed,
+                chain: "FUN_6f34d3d0→FUN_6f3617d0（CGameUI+0x23c/+0x384 += 载荷）→>3.0：FUN_6f36ffb0([game+0x28] word)+清零→[CGameUI+0x258]==0→FUN_6f02eef0 到期批处理（批内=定时器管理器域本体 Pending）；执行模型=tick_consumers::IdleUi",
+                evidence: "E-0231 事实G+raw n/p（三态表更新建议执行）",
             },
         ],
         netsession::va::KEY_SAVE_COMPLETE => &[

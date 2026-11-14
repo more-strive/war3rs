@@ -31,6 +31,19 @@
 //! - 输入接缝=[`WorldEntryChain::feed_input`]：经 [`crate::game_input::
 //! InputCommandBus`] 单一链进三队列（会话命令面 submit / 出站缓冲镜像 /
 //! 镜头暂存）。
+//! - 命令队列环回接缝（刀6）=[`WorldEntryChain::flush_outbox`]→
+//!   [`WorldEntryChain::frame`]：出站缓冲→记录链（E-0219 定谳①② 批文法，
+//!   [`crate::netcmd::CommandRecordChain`]）→时钟泵补给钩**直供槽 0 信用**
+//!   （E-0231 事实H 闭环：信用=泵消费字节数，写入站 `FUN_6f310c80
+//!   [slot×0x304+0x284]`）→命令泵按 **E-0210 门面**（实时门/强弃带/发送者
+//!   域——载荷字段与失败门语义单一源=netcmd，本链零复制零放宽）。**泵 fire
+//!   出的 0x01/0x02 与暂停站的接线未证**（观察者→站链=CNetEvent 触发源
+//!   新沿留）——fire 结果只可观察，暂停/恢复站仍显式注入（测试钉死）。
+//! - HUD 快照接缝（刀6）=[`WorldEntryChain::hud_face`]：会话域
+//!   [`GameSession::hud_snapshot`]（E-0209/E-0177/E-0193 的消费侧=game_hud
+//!   既有动态层）+ 世界域 tick 面（GAME_STATE/[env+0x1c70] 游戏毫秒/CGameUI
+//!   闲置累加器——E-0231 事实G）两域字段**并列透出**，不互相改写（Live
+//!   纪律的同族口径：会话 paused 镜像≠世界 GAME_STATE）。
 //! - 前置快照接缝=[`WorldEntryChain::assemble_prelude`]：世界初始化前的静态
 //!   审计面（[`crate::world_prelude`]——地图快照+实体快照〔doo 放置记录→
 //!   静态实例，**非可操作单位**〕+镜头初值/地图尺寸来源+输入链在档盘点）；
@@ -51,7 +64,17 @@
 //! 4. 不触 render/menu_preview/FDF/runtime_host/game_session 本体；HUD 消费面
 //!    经既有 [`GameSession::hud_snapshot`] 只读投影（[`WorldEntryChain::
 //! hud_snapshot`] 透传）。
+//! 5. 出站→记录链环回（[`WorldEntryChain::flush_outbox`]）=**宿主显式装配面**
+//!    （U3 原样保留）：引擎侧供给三路（事实H——回放/文件流、NetGameLoadSource、
+//!    活网消息带），单机直连环回未证。批头键→发送者字节映射（FUN_6f30c590
+//!    机制未证=e0219 u3）由调用方随 flush 供给；未映射键=SENDER_UNSET(0xff)
+//!    →泵 fire 尾门拒（E-0210 语义，非本链发明）。
+//! 6. 三事件下游消费者随 `frame` 接线（事实G）：idle 累加器域=Closed（门读数
+//!    经 WorldTickHost 显式供给）；定时器管理器域=收窄 Pending（族对业务
+//!    不实现）。handler 注册面（FUN_6f3551a0 站）=`ticks_mut()::
+//!    register_tick_handlers` 显式动作。
 
+use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
 
 use crate::entity_store::DooFamilyBands;
@@ -59,7 +82,7 @@ use crate::game_input::source::SourcedInput;
 use crate::game_input::{CommandRecord, InputCommandBus};
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
-use crate::netcmd::SendGateReadings;
+use crate::netcmd::{ChainRecord, CommandPump, CommandRecordChain, GateEnv, SendGateReadings};
 use crate::netsession::{SessionHost, DESCRIPTOR_DWORDS};
 use crate::objdb::UnitObjDb;
 use crate::session_runtime::SlotAccessError;
@@ -149,13 +172,44 @@ impl PlayabilityAudit {
     }
 }
 
+/// HUD 面（两域并列投影；刀6 接线，见模块头「HUD 快照接缝」）。
+///
+/// 会话域字段=[`HudSnapshot`] 单一源（game_hud 动态层既有消费面——E-0209/
+/// E-0177/E-0193）；世界域字段=E-0231 事实D/G 观测面。**两域并列不互写**：
+/// `snapshot.paused`≠`game_state`（暂停=命令对镜像 vs GAME_STATE 状态机，
+/// E-0213 面②/E-0231 事实F 两层）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct HudFace {
+    /// 会话域 HUD 快照（[`GameSession::hud_snapshot`] 透传）。
+    pub snapshot: HudSnapshot,
+    /// 最近一次 frame 驱动报告（HUD 刷新通知成因；None=未驱动）。
+    pub drive: Option<DriveReport>,
+    /// 世界域 GAME_STATE（=slot0 记录 +0x278；名表 netsession::state_name）。
+    pub game_state: i32,
+    /// [env+0x1c70] 游戏毫秒计数（5ms/子步累加）。
+    pub game_ms: i32,
+    /// CGameUI 闲置累加器域（事实G idle-observers——UI 侧消费面）。
+    pub idle: crate::tick_consumers::IdleUi,
+}
+
 /// 世界入口链（组合持有；各部件语义单一源见对应模块，本链只做接缝与投影）。
-#[derive(Debug)]
 pub struct WorldEntryChain {
     session: GameSession,
     world: WorldRuntime,
     ticks: TickRuntime,
     input: InputCommandBus,
+    /// 命令记录链（[env+0xf40] 侧产品面；信用供给侧=事实H 闭环）。
+    chain: CommandRecordChain,
+    /// 命令泵（E-0210 门面单一源；门读数经 [`WorldEntryChain::set_pump_gate_env`]
+    /// 显式供给——默认=正常对局带读数，封锁位 0x2a8=0）。
+    pump: CommandPump,
+    /// 批头键→发送者字节映射（FUN_6f30c590 机制未证=e0219 u3——调用方随
+    /// flush 供给；未映射=SENDER_UNSET）。
+    sender_map: BTreeMap<u8, u8>,
+    /// 最近一次 `frame` 报告（HUD 面投影缓存；None=未驱动）。
+    last_drive: Option<DriveReport>,
+    /// 补给钩内泵错误计数（装配面畸形审计——正常环回路径不可达）。
+    chain_pump_errors: u32,
     /// 对局前置快照（None=未装配；经 [`WorldEntryChain::assemble_prelude`]）。
     prelude: Option<WorldPrelude>,
 }
@@ -173,11 +227,23 @@ impl WorldEntryChain {
         let mut world = WorldRuntime::new(slots, local_slot_0610);
         world.clock.speed_num_22b4 = 1;
         world.clock.speed_den_22b8 = 1;
+        // 命令泵默认门读数=正常对局带（[env+0x2a8]==0——封锁位非零才拦
+        // {0x01,0x02,0x06}；装载/封锁期由调用方显式改写）。
+        let mut pump = CommandPump::new(crate::netcmd::PumpMode::Gated);
+        pump.set_gate_env(GateEnv {
+            idle: true,
+            ..GateEnv::default()
+        });
         WorldEntryChain {
             session,
             world,
             ticks: TickRuntime::new(),
             input: InputCommandBus::new(),
+            chain: CommandRecordChain::new(),
+            pump,
+            sender_map: BTreeMap::new(),
+            last_drive: None,
+            chain_pump_errors: 0,
             prelude: None,
         }
     }
@@ -344,7 +410,9 @@ impl WorldEntryChain {
     // ── 接缝③：GameTick 推进 ────────────────────────────────────────
 
     /// 一次世界帧（显式时间戳；经 `WorldRuntime::drive_tick` 别名桥单一源推进
-    /// 时钟泵——GameTick 5ms 子步/IdleTick/turn 尾状态回落/journal 落档）。
+    /// 时钟泵——GameTick 5ms 子步/IdleTick/turn 尾状态回落/下游消费者/journal
+    /// 落档）。**命令缓冲补给钩直供槽 0 信用**（刀6 接线）：泵补给步由本链
+    /// 持有的 [`CommandRecordChain`] 步进作答（事实H 闭环），其余 host 钩透传。
     ///
     /// 拒绝面：退出链完成（世界随会话终结）/未入对局/速度分母零（未决⑨守卫）。
     /// 退出拒绝=runtime_host 宿主级镜像先例（结构级簿记，非引擎时序断言）。
@@ -364,12 +432,35 @@ impl WorldEntryChain {
         if !self.session.phase().is_in_game() {
             return Err(FrameBlocked::NotInGame);
         }
-        let Self { world, ticks, .. } = self;
-        world.drive_tick(ticks, host, ts_ms).map_err(|e| match e {
-            crate::world_runtime::AdvanceBlocked::SpeedDenominatorZero => {
-                FrameBlocked::SpeedDenominatorZero
-            }
-        })
+        let Self {
+            world,
+            ticks,
+            chain,
+            pump,
+            sender_map,
+            last_drive,
+            chain_pump_errors,
+            ..
+        } = self;
+        let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
+        let mut bridge = ChainHostBridge {
+            host,
+            chain,
+            pump,
+            sender_map: sender_map.clone(),
+            local_slot,
+            pump_errors: chain_pump_errors,
+        };
+        let report = world
+            .drive_tick(ticks, &mut bridge, ts_ms)
+            .map_err(|e| match e {
+                crate::world_runtime::AdvanceBlocked::SpeedDenominatorZero => {
+                    FrameBlocked::SpeedDenominatorZero
+                }
+            })?;
+        *chain_pump_errors = *bridge.pump_errors;
+        *last_drive = Some(report);
+        Ok(report)
     }
 
     // ── 输入接缝：输入 → 三队列 ──────────────────────────────────────
@@ -384,6 +475,70 @@ impl WorldEntryChain {
     ) -> CommandRecord {
         let Self { session, input, .. } = self;
         input.feed(session, src, send_readings)
+    }
+
+    // ── 命令队列环回接缝：出站缓冲 → 记录链 →（frame 内）时钟泵信用 ──
+
+    /// 出站缓冲装配为一条链记录并入链（[`crate::netcmd::CommandOutbox::
+    /// flush_frame`] 显式装配面；0x1e/0x1f 帧文法=E-0219 定谳①②）。
+    ///
+    /// `sender_key`=批头键字节（记录载荷内）；`sender`=该键解析出的发送者
+    /// 字节（FUN_6f30c590 机制未证——**调用方解析**，本链只记映射）；空缓冲
+    /// /非法帧=None（零效果）。环回=宿主显式装配（边界 5），引擎侧供给三路
+    /// 见事实H。
+    pub fn flush_outbox(
+        &mut self,
+        frame: u8,
+        sender_key: u8,
+        sender: u8,
+        pump_flag: bool,
+    ) -> Option<ChainRecord> {
+        let slot = sender; // 记录 +0x14 slot=发送者槽位（归一在 ChainRecord::new）
+        let rec = self
+            .input
+            .outbox()
+            .flush_frame(frame, sender_key, slot, pump_flag)?;
+        self.sender_map.insert(sender_key, sender);
+        self.chain.push(rec.clone());
+        Some(rec)
+    }
+
+    /// 命令记录链（审计面：待步进记录/计量域/journal）。
+    pub fn command_chain(&self) -> &CommandRecordChain {
+        &self.chain
+    }
+
+    /// 命令泵门读数改写（E-0210 失败门语义单一源=netcmd；封锁位 0x2a8/
+    /// admit_all/强弃带读数由调用方显式供给）。
+    pub fn set_pump_gate_env(&mut self, env: GateEnv) {
+        self.pump.set_gate_env(env);
+    }
+
+    /// 补给钩内泵错误计数（装配面畸形审计；正常环回路径不可达）。
+    pub fn chain_pump_errors(&self) -> u32 {
+        self.chain_pump_errors
+    }
+
+    // ── HUD 快照接缝（两域并列投影） ─────────────────────────────────
+
+    /// HUD 面（会话域快照+世界域 tick 面并列；见模块头「HUD 快照接缝」）。
+    ///
+    /// `drive`=None 表示尚未 `frame`；两域字段不互相改写——`snapshot.paused`
+    /// =会话生命周期镜像（E-0213 面② judge 口径），`game_state`=世界
+    /// GAME_STATE（E-0231 事实F），消费方按域各取。
+    pub fn hud_face(&self) -> HudFace {
+        HudFace {
+            snapshot: self.session.hud_snapshot(),
+            drive: self.last_drive,
+            game_state: self.world.session_gate_state(),
+            game_ms: self.ticks.clock.game_ms_1c70,
+            idle: self.ticks.consumers.idle_ui,
+        }
+    }
+
+    /// 最近一次 `frame` 报告（None=未驱动）。
+    pub fn last_drive(&self) -> Option<DriveReport> {
+        self.last_drive
     }
 
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────
@@ -419,6 +574,133 @@ impl WorldEntryChain {
 
 /// SessionHost → WorldTickHost 桥（会话站外域调用路由到 tick 宿主钩；
 /// tick_runtime 内部桥的同形转发，本链侧公开站面需要一份）。
+impl std::fmt::Debug for WorldEntryChain {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WorldEntryChain")
+            .field("session", &self.session)
+            .field("world", &self.world)
+            .field("ticks", &self.ticks)
+            .field("input", &self.input.ledger().len())
+            .field("chain", &self.chain.len())
+            .field("pump", &"(观察者对不承 Debug)")
+            .field("last_drive", &self.last_drive)
+            .field("chain_pump_errors", &self.chain_pump_errors)
+            .field("prelude", &self.prelude.is_some())
+            .finish()
+    }
+}
+
+/// `frame` 内的信用直供桥（刀6）：`command_chain_step` 由本链持有的记录链
+/// 作答（事实H 闭环——信用=FUN_6f3086a0 消费字节数经 FUN_6f310c80 入账
+/// `[slot×0x304+0x284]`；产品面=`CommandRecordChain` 单步），其余钩透传
+/// 调用方 host（含事实G 消费者门读数）。
+struct ChainHostBridge<'a> {
+    host: &'a mut dyn WorldTickHost,
+    chain: &'a mut CommandRecordChain,
+    pump: &'a mut CommandPump,
+    sender_map: BTreeMap<u8, u8>,
+    local_slot: u8,
+    pump_errors: &'a mut u32,
+}
+
+impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
+    fn command_chain_step(&mut self) -> Option<i32> {
+        // 装配兼容：记录链无待步进记录时回落调用方 host 钩（刀4 信用外域面）
+        // ——引擎位形=枯竭即断环；装配层在未接环回（零 flush）时以宿主钩
+        // 兼容既有驱动，接链后（记录在链）以链为准。
+        if self.chain.is_empty() {
+            return self.host.command_chain_step();
+        }
+        let map = self.sender_map.clone();
+        let r = self
+            .chain
+            .command_chain_step(&mut self.pump, self.local_slot, &|k| {
+                map.get(&k).copied().unwrap_or(crate::netcmd::SENDER_UNSET)
+            });
+        match r {
+            Ok(v) => v,
+            Err(_) => {
+                // 装配面畸形（流/解码错）——审计计数+枯竭语义（不中止帧，
+                // 帧内泵语义=信用供给失败断环——E-0231 暂停语义同通路）。
+                *self.pump_errors += 1;
+                None
+            }
+        }
+    }
+    fn record_walk(&mut self) {
+        self.host.record_walk()
+    }
+    fn slot_result(&mut self) -> i32 {
+        self.host.slot_result()
+    }
+    fn provider_pump(&mut self) {
+        self.host.provider_pump()
+    }
+    fn outbound_flush(&mut self) {
+        self.host.outbound_flush()
+    }
+    fn rate_factor(&mut self) -> i32 {
+        self.host.rate_factor()
+    }
+    fn game_tick_payload(&self) -> f32 {
+        self.host.game_tick_payload()
+    }
+    fn now_wall(&mut self) -> u32 {
+        self.host.now_wall()
+    }
+    fn can_pause(&mut self, who: u8) -> bool {
+        self.host.can_pause(who)
+    }
+    fn bump_pause_counter(&mut self, who: u8) {
+        self.host.bump_pause_counter(who)
+    }
+    fn net_slot(&mut self, a: u8, b: u32) -> u8 {
+        self.host.net_slot(a, b)
+    }
+    fn state3_prelude(&mut self) {
+        self.host.state3_prelude()
+    }
+    fn clear_pending_arrays(&mut self) {
+        self.host.clear_pending_arrays()
+    }
+    fn dispatch_save_complete(&mut self, slot: i32, param: u32, resumed: i32) {
+        self.host.dispatch_save_complete(slot, param, resumed)
+    }
+    fn reject_log(&mut self, from: i32, to: i32) {
+        self.host.reject_log(from, to)
+    }
+    fn event_else(&mut self) {
+        self.host.event_else()
+    }
+    fn reset_tail(&mut self) {
+        self.host.reset_tail()
+    }
+    fn command_pump(&mut self, event: crate::worldclock::ClockEvent) {
+        self.host.command_pump(event)
+    }
+    fn hud_refresh(&mut self, cause: crate::tick_runtime::HudRefreshCause) {
+        self.host.hud_refresh(cause)
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.host.cgameui_present()
+    }
+    fn idle_second_hop_armed(&mut self) -> bool {
+        self.host.idle_second_hop_armed()
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        self.host.cgameui_258_zero()
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        self.host.timer_batch_gate_3c()
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        self.host.timer_gate_38()
+    }
+    fn game_word_028(&mut self) -> u16 {
+        self.host.game_word_028()
+    }
+}
+
 struct SessionHostBridge<'a> {
     host: &'a mut dyn WorldTickHost,
 }

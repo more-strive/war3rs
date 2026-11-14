@@ -22,9 +22,12 @@
 //!   函数**；返回值不收集（动作为 takes nothing returns nothing）。
 //! - **明确不支持**：TriggerEvaluate（FUN_6f2798b0→聚合器 FUN_6f279170
 //!   已录但**单条件求值 FUN_6f278bb0/算子取 FUN_6f039860 体未取**——
-//!   聚合序/短路语义未闭合）；DestroyTrigger/TriggerClearActions
-//!   （体未取）；事件注册族（TriggerRegisterXxx——派发=事件源面，独立
-//!   取证门槛）。
+//!   聚合序/短路语义未闭合；增补P M① 已闭其体级语义，但 kind↔ctor 映射
+//!   P③ 未决+子树求值需 VM 执行=P②，本模块评估仍不实现——分发站点火
+//!   路的评估=读数显式供给，见 trigger_events）；DestroyTrigger/TriggerClearActions
+//!   （体未取；增补P M③ 已定性薄壳）；事件注册族（TriggerRegisterXxx——
+//!   **增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
+//!   源侧 per-tick walker=E-0231 未决①同体，不实现）。
 //!
 //! 产品模型：句柄=i32 单调 id（自 0x1000 起——引擎句柄=对象指针位型，
 //! 产品=不透明身份；GetHandleId 恒等语义下自洽）；动作存**进入字**
@@ -65,6 +68,18 @@ pub enum TrigObj {
         conditions: Vec<i32>,
         /// 已挂动作进入字（添加序——动作环执行序）。
         actions: Vec<u32>,
+        /// `[trig+0x20]` 使能旗标（==0 各门放行；E-0211 增补P M⑤ 字段表；
+        /// 写方未在档——默认 0=启用）。
+        flag_020: i32,
+        /// `[trig+0x58]` 求值计数（fire 体 ++；==1 兼作首条件旗）。
+        eval_count_058: u32,
+        /// `[trig+0x5c]` 执行计数（评估过 TEST 后 ++）。
+        exec_count_05c: u32,
+        /// `[trig+0x60]` 待决/等待计数（特例键 0x80274 递减 clamp≥0）。
+        pending_060: i32,
+        /// `[trig+0x74]` 末次求值结果累加器（聚合器全支写；产品侧评估
+        /// 未建模=观测面，默认 0）。
+        last_result_074: i32,
     },
     BoolExpr(BoolExpr),
     /// triggercondition/triggeraction 包装句柄（AddCondition/AddAction 的
@@ -145,6 +160,11 @@ impl TriggerHost {
             "CreateTrigger" => Ok(Some(Self::handle_slot(self.register(TrigObj::Trigger {
                 conditions: Vec::new(),
                 actions: Vec::new(),
+                flag_020: 0,
+                eval_count_058: 0,
+                exec_count_05c: 0,
+                pending_060: 0,
+                last_result_074: 0,
             })))),
             // FUN_6f1db5c0：code→CTriggerCondition 包装。
             "Condition" => {
@@ -244,5 +264,24 @@ impl TriggerHost {
     /// 对账面：boolexpr 树解析（Wrapper 解引）。
     pub fn boolexpr(&self, handle: i32) -> Option<&BoolExpr> {
         self.boolexpr_of(handle)
+    }
+
+    /// 分发站访问面（E-0211 增补P M②/M⑤ 消费，刀6）：触发器对象可变引用
+    /// （非 Trigger 对象/句柄空=None；分发站=`crate::script_runtime::trigger_events`）。
+    pub fn trigger_mut(&mut self, handle: i32) -> Option<&mut TrigObj> {
+        self.trigger_of_mut(handle)
+    }
+
+    /// 分发站点火尾（FUN_6f27c020→FUN_6f279d80(0) 动作环——与 TriggerExecute
+    /// 同一动作环，param_1=0）：把目标触发器动作按添加序推入 pending。
+    /// 返回推入数（句柄空/非触发器=0）。
+    pub fn push_actions_for_fire(&mut self, handle: i32) -> usize {
+        let actions = match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { actions, .. }) => actions.clone(),
+            _ => Vec::new(),
+        };
+        let n = actions.len();
+        self.pending.extend_from_slice(&actions);
+        n
     }
 }

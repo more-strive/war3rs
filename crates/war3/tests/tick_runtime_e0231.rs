@@ -1,9 +1,12 @@
-//! E-0231 世界 tick 消费链场景向量（刀4：tick 输入→状态变化可审计链）。
+//! E-0231 世界 tick 消费链场景向量（刀4：tick 输入→状态变化可审计链；刀6
+//! 扩：三事件下游消费者=事实G 接线）。
 //!
 //! 消费证据：docs/evidence/e0231.md 事实C/D/F+增补段（时钟泵/状态机/turn
-//! 边界）；E-0213 面二/三（暂停旗标层/基址链）；E-0210 事实②④（命令泵
-//! 链/缓冲门）；E-0229 §⑥⑦（通道键族与开战链语境）。模块经 `#[path]`
-//! 双编译（lib.rs 归属约束未接线；worldclock/netsession/world_events 同挂）。
+//! 边界）+事实G（三键 handler 注册站/idle 累加器域/定时器管理器域四步/
+//! 信用闭环——刀6 执行三态表更新建议）；E-0213 面二/三（暂停旗标层/基址
+//! 链）；E-0210 事实②④（命令泵链/缓冲门）；E-0229 §⑥⑦（通道键族与开战
+//! 链语境）。模块经 `#[path]` 双编译（沿刀4 形态；lib 面消费=world_entry
+//! 侧套件）。
 
 // 双编译域吞锚面未消费项的 dead_code（ClockEvent::key/vtable/kind_tag、
 // RECORD_STRIDE/state_name/fake=刀3 档面项，本套件不消费；源文件归属
@@ -11,6 +14,8 @@
 #[allow(dead_code)]
 #[path = "../src/netsession.rs"]
 mod netsession;
+#[path = "../src/tick_consumers.rs"]
+mod tick_consumers;
 #[path = "../src/tick_runtime.rs"]
 mod tick_runtime;
 #[path = "../src/world_events.rs"]
@@ -25,7 +30,8 @@ use world_events::{consumers_for, host_contracts, ConsumerStatus};
 use worldclock::{ClockEvent, PAYLOAD_SCALE, RATE_TABLE, SUB_COUNTER_MOD, SUB_MS, TURN_MS};
 
 /// 记录型宿主：命令缓冲信用按序发放（耗尽=None=记录链枯竭）；钩面计数
-/// 为宿主生命周期累计（跨 drive 不清）。
+/// 为宿主生命周期累计（跨 drive 不清）。刀6 增：事实G 消费者门读数字段
+/// （默认全关=引擎缺席位形）。
 #[derive(Default)]
 struct DriveHost {
     credits: Vec<i32>,
@@ -36,6 +42,13 @@ struct DriveHost {
     rejects: Vec<(i32, i32)>,
     counter_bumps: Vec<u8>,
     can_pause: bool,
+    // ── 事实G 消费者门读数（显式供给面） ──
+    cgameui: bool,
+    second_hop: bool,
+    gate_258: bool,
+    gate_3c: bool,
+    gate_38: bool,
+    word_028: u16,
 }
 
 impl WorldTickHost for DriveHost {
@@ -63,6 +76,24 @@ impl WorldTickHost for DriveHost {
     }
     fn hud_refresh(&mut self, cause: HudRefreshCause) {
         self.hud.push(cause);
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.cgameui
+    }
+    fn idle_second_hop_armed(&mut self) -> bool {
+        self.second_hop
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        self.gate_258
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        self.gate_3c
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        self.gate_38
+    }
+    fn game_word_028(&mut self) -> u16 {
+        self.word_028
     }
 }
 
@@ -548,14 +579,14 @@ fn consumer_registry_pinned() {
         names_status(worldclock::key::IDLE_TICK),
         vec![
             ("record-chain-dispatch", ConsumerStatus::Closed),
-            ("idle-observers", ConsumerStatus::Pending),
+            ("idle-observers", ConsumerStatus::Closed), // 刀6：三态表建议执行
         ]
     );
     assert_eq!(
         names_status(worldclock::key::ASYNC_IDLE_TICK),
         vec![
             ("record-chain-dispatch", ConsumerStatus::Closed),
-            ("idle-observers", ConsumerStatus::Pending),
+            ("idle-observers", ConsumerStatus::Closed), // 刀6：三态表建议执行
         ]
     );
     assert_eq!(
@@ -602,4 +633,271 @@ fn reset_closes_gate() {
     assert!(!rep.gate_open);
     assert!(ops(&rt).contains(&JournalOp::GateClosed { state: 0 }));
     assert!(rt.states_agree());
+}
+
+// ===== 刀6：三事件下游消费者（E-0231 事实G；三态表更新建议执行面） =====
+
+/// 三键 handler 表钉死（FUN_6f3551a0 注册站三连；键单一源=worldclock::key）。
+#[test]
+fn three_key_handler_table_pinned() {
+    assert_eq!(
+        tick_consumers::THREE_KEY_HANDLERS,
+        [
+            (worldclock::key::GAME_TICK, 0x6f34d430),
+            (worldclock::key::IDLE_TICK, 0x6f34d440),
+            (worldclock::key::ASYNC_IDLE_TICK, 0x6f34d3d0),
+        ]
+    );
+    assert_eq!(tick_consumers::va::FN_HANDLER_STATION, 0x6f3551a0);
+    assert_eq!(tick_consumers::va::FN_CHANNEL_REGISTER, 0x6f30ed20);
+    assert_eq!(tick_consumers::va::FN_CHANNEL_UNREGISTER, 0x6f30f9a0);
+    // GameTick 下游四步+族对锚（事实G raw u）。
+    assert_eq!(
+        tick_consumers::TIMER_FOUR_STEPS,
+        [
+            (0x6f0325c0, 0x6f036e70),
+            (0x6f032600, 0x6f036fb0),
+            (0x6f0325e0, 0x6f036f10),
+            (0x6f032620, 0x6f037050),
+        ]
+    );
+    assert_eq!(tick_consumers::TIMER_FAMILY_PAIRS.len(), 4);
+}
+
+/// 未注册=handler 链零 journal 边（注册站=显式动作——默认安静，既有审计
+/// 序不变）；注册后逐事件进 handler 链。
+#[test]
+fn handler_registration_gates_downstream() {
+    let mut rt = make_playing();
+    let mut host = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host, 25);
+    // 未注册：无 HandlerChain/下游边（EventDispatched/CommandPumpFrame 既有面）。
+    assert!(ops(&rt)
+        .iter()
+        .all(|o| !matches!(o, JournalOp::HandlerChain { .. })));
+
+    // 注册站（journal 登记站 VA）→ 同帧全链出现。
+    rt.clear_journal();
+    rt.register_tick_handlers();
+    let mut host2 = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host2, 50);
+    let j = ops(&rt);
+    assert_eq!(
+        j[0],
+        JournalOp::HandlersRegistered {
+            station_va: 0x6f3551a0
+        }
+    );
+    // 每 GameTick 子步：HandlerChain→TimerDomainTap；Idle/AsyncIdle：HandlerChain
+    // →IdleDownstream/AsyncDownstream（CGameUI 在场门开）。
+    let handler_edges = j
+        .iter()
+        .filter(|o| matches!(o, JournalOp::HandlerChain { .. }))
+        .count();
+    assert_eq!(handler_edges, 5); // 3 GameTick + Idle + AsyncIdle
+    assert!(j.contains(&JournalOp::TimerDomainTap { gate_open: true }));
+    assert!(j.iter().any(|o| matches!(
+        o,
+        JournalOp::IdleDownstream {
+            second_hop: false,
+            ..
+        }
+    )));
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::AsyncDownstream { .. })));
+
+    // 注销站：后续帧零 handler 边。
+    rt.unregister_tick_handlers();
+    rt.clear_journal();
+    let mut host3 = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host3, 75);
+    assert!(ops(&rt)
+        .iter()
+        .all(|o| !matches!(o, JournalOp::HandlerChain { .. })));
+}
+
+/// CGameUI 缺席位形：idle handler 头段 getter 门挡——HandlerChain 边在
+/// （handler 已进）但无 IdleDownstream/AsyncDownstream（累积不发生）。
+#[test]
+fn idle_consumers_require_cgameui() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+    let mut host = DriveHost {
+        credits: vec![25],
+        cgameui: false, // FUN_6f34f3a0 getter 门：无 CGameUI
+        gate_38: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host, 25);
+    let j = ops(&rt);
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::HandlerChain { .. })));
+    assert!(j.iter().all(|o| !matches!(
+        o,
+        JournalOp::IdleDownstream { .. } | JournalOp::AsyncDownstream { .. }
+    )));
+    assert_eq!(rt.consumers.idle_ui.idle_secs_238, 0.0);
+    assert_eq!(rt.consumers.idle_ui.async_secs_23c, 0.0);
+}
+
+/// Idle/AsyncIdle 累加器域（Closed）：载荷秒累加 0x238/0x23c；0x384 超 3.0
+/// →3s 周期回调（FUN_6f36ffb0）+清零；到期批处理门开→expiry_batch 边。
+#[test]
+fn idle_accumulators_and_three_sec_callback() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+    // 帧 1：25ms 帧（Idle=0.015s/Async=0.025s）——远未到 3s。
+    let mut host = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host, 25);
+    assert!((rt.consumers.idle_ui.idle_secs_238 - 0.015).abs() < 1e-5);
+    assert!((rt.consumers.idle_ui.async_secs_23c - 0.025).abs() < 1e-5);
+    assert!((rt.consumers.idle_ui.period_accum_384 - 0.025).abs() < 1e-5);
+    assert_eq!(rt.consumers.idle_ui.three_sec_callbacks, 0);
+
+    // 帧 2：Async 2.0s → 0x384=2.025 < 3.0（不触发；预算只累不耗=无信用）。
+    let mut host2 = DriveHost {
+        cgameui: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host2, 2025); // delta 2000ms
+    assert!((rt.consumers.idle_ui.period_accum_384 - 2.025).abs() < 1e-5);
+    assert_eq!(rt.consumers.idle_ui.three_sec_callbacks, 0);
+
+    // 帧 3：Async 1.5s → 0x384=3.525 > 3.0 触发回调+清零；批处理门开
+    // （[CGameUI+0x258]==0 ∧ [管理器+0x3c]==0）→FUN_6f02eef0 形状边。
+    let mut host3 = DriveHost {
+        cgameui: true,
+        gate_258: true,
+        gate_3c: true,
+        word_028: 0x1234,
+        ..Default::default()
+    };
+    rt.drive(&mut host3, 3525); // delta 1500ms
+    assert_eq!(rt.consumers.idle_ui.three_sec_callbacks, 1);
+    assert_eq!(rt.consumers.idle_ui.period_accum_384, 0.0);
+    let j = ops(&rt);
+    let async_edges: Vec<_> = j
+        .iter()
+        .filter_map(|o| match o {
+            JournalOp::AsyncDownstream {
+                three_sec_cb,
+                expiry_batch,
+                ..
+            } => Some((*three_sec_cb, *expiry_batch)),
+            _ => None,
+        })
+        .collect();
+    assert!(async_edges.contains(&(true, true)));
+    // 批处理门关的帧：expiry_batch=false（两读数合取门）。
+    let mut host3b = DriveHost {
+        cgameui: true,
+        gate_258: false,
+        gate_3c: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host3b, 3526);
+    assert!(ops(&rt).iter().any(|o| matches!(
+        o,
+        JournalOp::AsyncDownstream {
+            expiry_batch: false,
+            ..
+        }
+    )));
+    // Idle 二跳（FUN_6f175cf0()==1 读数）：armed 时 second_hop=true
+    // （IdleTick 需 turn 消耗——本帧供信用一发）。
+    let mut host4 = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        second_hop: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host4, 3550);
+    assert!(ops(&rt).iter().any(|o| matches!(
+        o,
+        JournalOp::IdleDownstream {
+            second_hop: true,
+            ..
+        }
+    )));
+}
+
+/// GameTick 下游=定时器管理器域登记（收窄 Pending）：门开=步进形状计数、
+/// 门关=拦截计数；**两侧都不触碰任何状态域**（红线：族对业务不实现，
+/// Pending 项不得借下游翻 Playing/可玩）。
+#[test]
+fn timer_domain_tap_is_registration_only() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+    let mut host = DriveHost {
+        credits: vec![25; 2],
+        cgameui: true,
+        gate_38: false, // [DAT_6fbb82bc+0x38]!=0：FUN_6f02efc0 拦
+        ..Default::default()
+    };
+    rt.drive(&mut host, 25); // 3 子步全拦
+    assert_eq!(rt.consumers.timer_tap.gate_blocks, 3);
+    assert_eq!(rt.consumers.timer_tap.gate_passes, 0);
+    assert_eq!(rt.consumers.timer_tap.step_shapes, 0);
+
+    rt.clear_journal();
+    let mut host2 = DriveHost {
+        credits: vec![25; 2],
+        cgameui: true,
+        gate_38: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host2, 50); // 3 子步全放行
+    assert_eq!(rt.consumers.timer_tap.gate_passes, 3);
+    assert_eq!(rt.consumers.timer_tap.step_shapes, 12); // 3×(4 walker+4 步进体)
+                                                        // 红线：下游零行为——GAME_STATE/预算/记录不被定时器域写动。
+    assert_eq!(rt.record.state_0278, state::PLAYING);
+    assert!(rt.states_agree());
+    // 门关帧也零状态变更。
+    assert_eq!(rt.consumers.timer_tap.gate_blocks, 3);
+}
+
+/// 信用语义注记（事实H 闭环）：`command_chain_step` 钩文档承载「泵消费字节
+/// 数」直供语义；登记档 GAME_TICK 消费项沿三态表更新建议——world-simulation-
+/// body 收窄（链全通至四步）+jass-tick 落点定位。
+#[test]
+fn registry_reflects_fact_g_updates() {
+    let gt = consumers_for(worldclock::key::GAME_TICK);
+    let wsb = gt
+        .iter()
+        .find(|e| e.name == "world-simulation-body")
+        .unwrap();
+    assert_eq!(wsb.status, ConsumerStatus::Pending);
+    assert!(wsb.chain.contains("FUN_6f34d430"), "链收窄至 handler 桩");
+    assert!(wsb.chain.contains("6f037050"), "四步锚在档");
+    let jass = gt.iter().find(|e| e.name == "jass-tick-execution").unwrap();
+    assert_eq!(jass.status, ConsumerStatus::Pending);
+    assert!(jass.chain.contains("0x80204"), "TimerEvent 键落点在档");
+    for key in [worldclock::key::IDLE_TICK, worldclock::key::ASYNC_IDLE_TICK] {
+        let io = consumers_for(key)
+            .iter()
+            .find(|e| e.name == "idle-observers")
+            .unwrap();
+        assert_eq!(io.status, ConsumerStatus::Closed, "三态表建议：idle→Closed");
+    }
 }

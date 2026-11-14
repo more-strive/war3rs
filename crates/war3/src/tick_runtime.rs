@@ -19,6 +19,13 @@
 //! （PAUSING→PAUSED）经状态机落回会话记录 → HUD 快照刷新通知。journal
 //! 逐条单调 seq 落档；测试断言「会话状态确实变化」，不止事件计数。
 //!
+//! # 下游消费者（刀6 接线，E-0231 事实G）
+//! 三事件在 handler 注册面（`FUN_6f3551a0` 站，`register_tick_handlers`
+//! 显式注册）之后进各自下游：GameTick → 定时器管理器域登记（收窄 Pending，
+//! 族对业务不实现）；Idle/AsyncIdle → CGameUI 闲置累加器域（Closed，
+//! [`TickConsumers`]）。门读数（CGameUI 在场/管理器位）经 WorldTickHost
+//! 显式供给，默认关=未注册/缺席时零 journal 边（既有审计序不变）。
+//!
 //! # 边界（勿越）
 //! - 不自驱：时间戳显式输入（原版驱动=事实C 回调链，归集成窗接线）。
 //! - Pending/Unsupported 消费项见 [`crate::world_events`]（世界模拟本体=
@@ -33,9 +40,10 @@
 //! - PAUSED 态本机槽==1 时 turn 净零回充，环靠命令缓冲枯竭退出（原版
 //!   形态）——宿主信用供给须有限，否则 turn 环不退（如实转录）。
 //!
-//! 落位：未入 lib.rs（归属约束），tests `#[path]` 双编译（同 worldclock）。
+//! 落位：lib.rs 正式注册（刀5 集成）；驱动接缝=crate::world_entry。
 
 use crate::netsession;
+use crate::tick_consumers::{self, TickConsumers};
 use crate::world_events;
 use crate::worldclock::{self, ClockEvent, ClockHost, WorldClock, STATE_PLAYING};
 
@@ -121,6 +129,24 @@ pub enum JournalOp {
     HudRefresh { cause: HudRefreshCause },
     /// JASS 会话挂点登记（不执行；执行面=Pending）。
     ScriptHookRegistered { session_va: u32 },
+    /// 三键 handler 注册站 FUN_6f3551a0（E-0231 事实G；会话生命周期侧显式动作）。
+    HandlersRegistered { station_va: u32 },
+    /// 三键 handler 注销站（同站 ECX==0 支）。
+    HandlersUnregistered { station_va: u32 },
+    /// 事件进 handler 链（注册面单一源=tick_consumers::THREE_KEY_HANDLERS）。
+    HandlerChain { handler_va: u32, key: u32 },
+    /// IdleTick 下游（CGameUI+0x238 累加+二跳门读数；事实G idle-observers）。
+    IdleDownstream { secs_238: f32, second_hop: bool },
+    /// AsyncIdleTick 下游（+0x23c/+0x384 累加+3s 周期+到期批处理门；事实G）。
+    AsyncDownstream {
+        secs_23c: f32,
+        accum_384: f32,
+        three_sec_cb: bool,
+        expiry_batch: bool,
+    },
+    /// GameTick 下游定时器管理器域登记（链全通至四步；族对业务=Pending
+    /// 不实现——只记门放行/拦截，E-0231 事实G+raw u）。
+    TimerDomainTap { gate_open: bool },
 }
 
 /// tick 消费方宿主接口（TickConsumer；沿 ClockHost/SessionHost 命名惯例，
@@ -140,7 +166,11 @@ pub trait WorldTickHost {
         0
     }
     /// FUN_6f310f20 一步：记录链推进并发放缓冲信用（ms）；None=无记录可补
-    /// （缓冲枯竭=实际冻结通路）。信用量=记录链到达节奏，引擎外域。
+    /// （缓冲枯竭=实际冻结通路）。**信用语义已闭环**（E-0231 事实H）：信用=
+    /// 命令泵 FUN_6f3086a0 消费字节数，写入站=FUN_6f310c80
+    /// `[slot×0x304+0x284]+=consumed`；供给侧三路（回放/文件流、
+    /// NetGameLoadSource、活网消息带）——产品面=`netcmd::CommandRecordChain::
+    /// command_chain_step`（钩位对合，槽 0 信用即本缓冲）。
     fn command_chain_step(&mut self) -> Option<i32> {
         None
     }
@@ -190,9 +220,35 @@ pub trait WorldTickHost {
     /// HUD 快照刷新通知（宿主契约：每 drive 一发；原版=渲染分链独立，
     /// 接线归集成窗）。
     fn hud_refresh(&mut self, cause: HudRefreshCause) {}
+    // ── 下游消费者门读数（E-0231 事实G；引擎外域读数显式供给，默认关） ──
+    /// CGameUI getter 门（FUN_6f34f3a0；两 idle handler 头段）。默认 false
+    /// =无 CGameUI → idle 下游不消费。
+    fn cgameui_present(&mut self) -> bool {
+        false
+    }
+    /// IdleTick 二跳门 `FUN_6f175cf0()==1` 读数（体未开=沿留 4）。
+    fn idle_second_hop_armed(&mut self) -> bool {
+        false
+    }
+    /// `[CGameUI+0x258]==0` 读数（AsyncIdle 到期批处理门之一）。
+    fn cgameui_258_zero(&mut self) -> bool {
+        false
+    }
+    /// `[DAT_6fbb82bc+0x3c]==0` 读数（到期批处理门之二；管理器单例域）。
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        false
+    }
+    /// `[DAT_6fbb82bc+0x38]==0` 读数（GameTick 定时器步进门 FUN_6f02efc0）。
+    fn timer_gate_38(&mut self) -> bool {
+        false
+    }
+    /// `[game+0x28]` word 读数（FUN_6f36ffb0 3s 周期回调实参；域语义未开）。
+    fn game_word_028(&mut self) -> u16 {
+        0
+    }
 }
 
-/// 世界 tick 运行时（env 时钟域 + 槽 0 会话记录 + journal）。
+/// 世界 tick 运行时（env 时钟域 + 槽 0 会话记录 + 下游消费者 + journal）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TickRuntime {
     /// env 世界时钟域（E-0231 事实D 字段）。
@@ -201,6 +257,8 @@ pub struct TickRuntime {
     pub record: netsession::SessionRecord,
     /// JASS 会话挂点（登记面；执行=Pending 不承载）。
     pub script_hook: Option<ScriptHook>,
+    /// 三事件下游消费者（E-0231 事实G；默认未注册——注册站=显式动作）。
+    pub consumers: TickConsumers,
     /// 可审计 journal（seq 单调）。
     journal: Vec<JournalEntry>,
 }
@@ -210,13 +268,91 @@ impl TickRuntime {
         Self::default()
     }
 
-    /// 事件派发入记录链（FUN_6f30ada0 形；GameTick 追加命令泵链通知）。
+    /// 三键 handler 注册站 `FUN_6f3551a0`（ECX!=0 支：三连 FUN_6f30ed20）。
+    /// 原版 callers=会话生命周期编排 FUN_6f1c1f20 等——本面=显式动作。
+    pub fn register_tick_handlers(&mut self) {
+        self.consumers.handlers_registered = true;
+        push(
+            &mut self.journal,
+            JournalOp::HandlersRegistered {
+                station_va: tick_consumers::va::FN_HANDLER_STATION,
+            },
+        );
+    }
+
+    /// 三键 handler 注销站（同站 ECX==0 支：FUN_6f30f9a0×3）。
+    pub fn unregister_tick_handlers(&mut self) {
+        self.consumers.handlers_registered = false;
+        push(
+            &mut self.journal,
+            JournalOp::HandlersUnregistered {
+                station_va: tick_consumers::va::FN_HANDLER_STATION,
+            },
+        );
+    }
+
+    /// 事件派发入记录链（FUN_6f30ada0 形）+ 下游 handler 链（事实G；注册面
+    /// 单一源=tick_consumers::THREE_KEY_HANDLERS）：
+    /// - GameTick → 命令泵链通知（既有）+ 定时器管理器域登记（门读数供给；
+    ///   族对业务=Pending 不实现）；
+    /// - Idle/AsyncIdle → CGameUI 闲置累加器域（Closed；门读数供给）。
     fn dispatch_event(
         host: &mut dyn WorldTickHost,
         journal: &mut Vec<JournalEntry>,
+        consumers: &mut TickConsumers,
         event: ClockEvent,
     ) {
         push(journal, JournalOp::EventDispatched { event });
+        let key = event.key();
+        if let Some(handler_va) = consumers.handler_for(key) {
+            push(journal, JournalOp::HandlerChain { handler_va, key });
+            match event {
+                ClockEvent::GameTick { .. } => {
+                    // GameTick handler 桩 FUN_6f34d430→FUN_6f02efc0 门→四步
+                    // （定时器管理器域登记；族对业务=Pending 不实现）。
+                    let tap = consumers.timer_tap.on_game_tick(host.timer_gate_38());
+                    push(
+                        journal,
+                        JournalOp::TimerDomainTap {
+                            gate_open: tap.gate_open,
+                        },
+                    );
+                }
+                ClockEvent::IdleTick { seconds } => {
+                    if host.cgameui_present() {
+                        let r = consumers
+                            .idle_ui
+                            .on_idle_tick(seconds, host.idle_second_hop_armed());
+                        push(
+                            journal,
+                            JournalOp::IdleDownstream {
+                                secs_238: r.idle_secs_238,
+                                second_hop: r.second_hop,
+                            },
+                        );
+                    }
+                }
+                ClockEvent::AsyncIdleTick { seconds } => {
+                    if host.cgameui_present() {
+                        let batch_open = host.cgameui_258_zero() && host.timer_batch_gate_3c();
+                        let r = consumers.idle_ui.on_async_idle(
+                            seconds,
+                            batch_open,
+                            host.game_word_028(),
+                        );
+                        push(
+                            journal,
+                            JournalOp::AsyncDownstream {
+                                secs_23c: r.async_secs_23c,
+                                accum_384: r.period_accum_384,
+                                three_sec_cb: r.three_sec_callback,
+                                expiry_batch: r.timer_expiry_batch,
+                            },
+                        );
+                    }
+                }
+            }
+        }
         if matches!(event, ClockEvent::GameTick { .. }) {
             host.command_pump(event);
             push(journal, JournalOp::CommandPumpFrame { event });
@@ -251,10 +387,16 @@ impl TickRuntime {
         }
 
         let (cause_parts, top_up_grants) = {
-            let TickRuntime { clock, journal, .. } = self;
+            let TickRuntime {
+                clock,
+                journal,
+                consumers,
+                ..
+            } = self;
             let mut bridge = ClockBridge {
                 host: &mut *host,
                 journal,
+                consumers,
                 cause: HudRefreshCause::default(),
                 top_up_grants: 0,
             };
@@ -483,10 +625,12 @@ fn push(journal: &mut Vec<JournalEntry>, op: JournalOp) {
 }
 
 /// ClockHost 桥：把时钟泵外域调用路由到 WorldTickHost 并记 journal（缓冲
-/// 单域写 clock 副本，record 由 drive 收口回落）。
+/// 单域写 clock 副本，record 由 drive 收口回落；三事件派发同时路由进下游
+/// 消费者=tick_consumers 事实G 链）。
 struct ClockBridge<'a> {
     host: &'a mut dyn WorldTickHost,
     journal: &'a mut Vec<JournalEntry>,
+    consumers: &'a mut TickConsumers,
     cause: HudRefreshCause,
     top_up_grants: u32,
 }
@@ -542,7 +686,7 @@ impl ClockHost for ClockBridge<'_> {
             ClockEvent::IdleTick { .. } => self.cause.idle_tick = true,
             ClockEvent::AsyncIdleTick { .. } => self.cause.async_idle = true,
         }
-        TickRuntime::dispatch_event(self.host, self.journal, event);
+        TickRuntime::dispatch_event(self.host, self.journal, self.consumers, event);
     }
 }
 

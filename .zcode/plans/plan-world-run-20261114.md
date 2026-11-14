@@ -138,3 +138,13 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **多窗撞面**：邻窗 tick_consumers 刀在途（tick_runtime/world_events/tick_consumers.rs+lib.rs 一行）——冻结树 war3rs-fz-prelude（HEAD 0f67eb9b+本刀文件，lib.rs 外科剔除邻窗行）单变量验证；主树不碰其文件；提交 pathspec 外科+lib.rs hunk 归属核对。
 - **验证结果**：world_entry_e0231 **8/8**+world_entities_e0229 **6/6**+world_entities_doo_e0229 **8/8**+world_runtime_e0231 **9/9**+`cargo check -p war3` 绿；回归 game_session_e0212 8/8+objdata 5/5+mapload 11/11+objdata_e0229 14/14+objdb 4/4+slk 8/8+worldclock 13/worldstart 10/netsession 11/tick_runtime 11+guard 5/5+lib 196/196；--all-targets 本刀文件零警（余警 16=非本刀基线）；rustfmt 十叶 clean。
 - **未决项（沿留）**：镜头初值三未决（档位运行值/'sloc' 起点位=units.doo 未证/SetCameraBounds 施加序）；doo 缺档引擎失败面；实体快照消费归世界模拟本体取证面（E-0231 未决①）后续窗。
+
+## 轮次 8（写码窗·刀7：GameTick 消费链接通——三事件下游+命令队列环回+HUD 面，2026-11-15）
+
+- **目标**：用户直派任务书——从 WorldEntry 门控继续推进 GameTick 消费链，只实现证据闭合的运行时行为；执行取证班三态表更新建议；E-0210 命令码载荷/失败门语义保持；E-0211 只消费已登记注册/分发链；不补单位移动/战斗/AI/完整 JASS 世界模拟；测试证明 Pending 不翻 Playing/可玩。
+- **证据 ID**：E-0231（事实D/F/G/H+三态表建议+取证班移交）×E-0211（增补P M②/M⑤+摘要 e0211p-trigger2）×E-0210/E-0219/E-0213 面②（命令域/文法/暂停命令对语境）×E-0209/E-0177/E-0193（HUD 快照消费侧语境=game_hud 既有）。零新 REA job。
+- **实现范围**：src/{tick_consumers,trigger_events}.rs 新+{world_events,tick_runtime,world_entry}.rs+script_runtime/{trigger_host,script_runtime}.rs+lib.rs 一行；tests/{tick_runtime_e0231 扩+6, entry_cmdqueue_e0231 新 4, trigger_events_e0211 新 5}；docs 四件联动。
+- **要点**：三键 handler 注册站=显式动作（默认未注册零 journal 边=既有审计序不变）；IdleUi 全显式读数（CGameUI 在场/二跳/258/3c/38/[game+0x28] 六钩）；TimerDomainTap=计数-only（族对业务红线）；信用直供桥=链优先/链空回落宿主钩（装配兼容面）；观察者→暂停站链未证=fire 不自动驱动站（测试钉死）；trigger_events 无自主触发面（源侧 walker=未决①同体）。
+- **多窗实录**：邻窗=对局前置快照面（world_prelude/entity_store/world_entities）——①本刀 world_entry.rs 编辑被其编辑器覆盖回退一次→原子重放脚本收复；②刀号撞车（其占刀6）→顺延刀7；③信用桥兼容形保其 FullHost 驱动路径（共存 8/8）；④共享文件（lib.rs/world_entry.rs/EVIDENCE.md）hunk 外科提交。
+- **验证结果**：tick_runtime 17/17+entry_cmdqueue 4/4+trigger_events 5/5+worldclock 13/13+worldstart 10/10+netsession 11/11+world_runtime 9/9+jass_runtime 14/14+jass_trigger 5/5+world_entry 8/8（邻窗在途共存）；cargo check -p war3 零警；rustfmt 触及叶 clean。
+- **未决项（沿留）**：观察者→暂停站链（CNetEvent 触发源）；定时器管理器域四族业务+TimerCreate 注册方（新子系统面候选）；IdleTick 二跳两体+FUN_6f36ffb0 体+累加器消费方；E-0211 P①..P④（TriggerEvaluate 产品面仍不实现）；U3 单机环回+批头键→发送者映射（e0219 u3）装配面沿守。

@@ -1,0 +1,384 @@
+//! E-0211 增补P M② 消费验收（刀6，lib 面）：TriggerRegister 21 注册族
+//! （键算术 0x80200+枚举+值域门）+ 分发站 `FUN_6f27b0b0`（使能门/特例键
+//! 0x80274/点火计数/kind 门/动作环）。**源侧 per-tick walker 未证**——无
+//! 自主触发面（GameTick 驱动不点火，红线测试钉死）。
+//!
+//! 证据（在库，零新取证）：`evidence/summaries/e0211p-trigger2.txt` §2
+//! （注册族五步/键值域表/分发站/点火体）+M⑤ 字段表；E-0231 未决①（源侧
+//! walker=世界模拟本体同体——取证班移交 1）。
+
+use war3::jass::slot_kind;
+use war3::script_runtime::stream_vm::Slot;
+use war3::script_runtime::trigger_events::{
+    dispatch, event_key, registration_native, DispatchOutcome, DomainReject, EventDomain,
+    TriggerEventRegistry, TriggerEventReject, KEY_BASE, KEY_PENDING_DECREMENT, KEY_SPECIAL_020C,
+    KEY_TIMER_EVENT, REGISTRATION_FAMILY,
+};
+use war3::script_runtime::trigger_host::{TrigObj, TriggerHost};
+
+fn handle_slot(h: i32) -> Slot {
+    Slot {
+        kind: slot_kind::HANDLE,
+        value: h,
+    }
+}
+
+fn code_slot(entry: u32) -> Slot {
+    Slot {
+        kind: slot_kind::HANDLE,
+        value: entry as i32,
+    }
+}
+
+/// 建触发器并挂一个动作（进入字=0x77）。
+fn trigger_with_action(host: &mut TriggerHost) -> i32 {
+    let t = match host.call("CreateTrigger", &[]).unwrap() {
+        Some(s) => s.value,
+        _ => panic!("CreateTrigger 句柄"),
+    };
+    host.call("TriggerAddAction", &[handle_slot(t), code_slot(0x77)])
+        .unwrap();
+    t
+}
+
+// ===== 注册族 21 全表 =====
+
+/// 表钉死：21 行、名字/VA/值域（e0211-natives.txt E1 fn 列×摘要 §2 值域表）。
+#[test]
+fn registration_family_table_pinned() {
+    assert_eq!(REGISTRATION_FAMILY.len(), 21);
+    // 名字唯一。
+    let mut names: Vec<_> = REGISTRATION_FAMILY.iter().map(|n| n.name).collect();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 21);
+    // VA 抽查（natives 表 fn 列）。
+    assert_eq!(
+        registration_native("TriggerRegisterTimerEvent").unwrap().va,
+        0x6f1f_9d60
+    );
+    assert_eq!(
+        registration_native("TriggerRegisterGameEvent").unwrap().va,
+        0x6f1f_9570
+    );
+    assert_eq!(
+        registration_native("TriggerRegisterPlayerUnitEvent")
+            .unwrap()
+            .va,
+        0x6f1f_9c60
+    );
+    assert!(registration_native("TriggerRegisterNope").is_none());
+    // 值域分布：七个枚举域族+对象参数族。
+    let gated = REGISTRATION_FAMILY
+        .iter()
+        .filter(|n| n.domain != EventDomain::ObjectParam)
+        .count();
+    assert_eq!(gated, 7);
+}
+
+/// 键算术+值域门（摘要 §2 键/值域表逐行）。
+#[test]
+fn event_key_arithmetic_and_domains() {
+    let ek = |name: &str, v: Option<u32>| event_key(registration_native(name).unwrap(), v);
+    // GameEvent：{0..=0xa, 0x100..=0x104} → 0x80200+enum。
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", Some(0)).unwrap(),
+        Some(0x80200)
+    );
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", Some(0xa)).unwrap(),
+        Some(0x8020a)
+    );
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", Some(0x100)).unwrap(),
+        Some(0x80300)
+    );
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", Some(0x104)).unwrap(),
+        Some(0x80304)
+    );
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", Some(0xb)).unwrap_err(),
+        DomainReject::OutOfDomain {
+            domain: EventDomain::GameEvent,
+            value: 0xb
+        }
+    );
+    // 特引键 0x8020c（enum 0xc=域外特支锚——值域不含，键常量在档）。
+    assert_eq!(KEY_SPECIAL_020C, KEY_BASE + 0xc);
+    // PlayerEvent：<0x100。
+    assert_eq!(
+        ek("TriggerRegisterPlayerEvent", Some(0xff)).unwrap(),
+        Some(0x802ff)
+    );
+    assert!(ek("TriggerRegisterPlayerEvent", Some(0x100)).is_err());
+    // PlayerUnitEvent：{0x12..=0x32, 0x10d..=0x117}。
+    assert_eq!(
+        ek("TriggerRegisterPlayerUnitEvent", Some(0x12)).unwrap(),
+        Some(0x80212)
+    );
+    assert_eq!(
+        ek("TriggerRegisterPlayerUnitEvent", Some(0x117)).unwrap(),
+        Some(0x80317)
+    );
+    assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x11)).is_err());
+    assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x33)).is_err());
+    // UnitEvent/FilterUnitEvent：{0x3c..=0x57, 0x11e..=0x128}。
+    for name in ["TriggerRegisterUnitEvent", "TriggerRegisterFilterUnitEvent"] {
+        assert_eq!(ek(name, Some(0x3c)).unwrap(), Some(0x8023c));
+        assert_eq!(ek(name, Some(0x128)).unwrap(), Some(0x80328));
+        assert!(ek(name, Some(0x58)).is_err());
+    }
+    // PlayerStateEvent：state<0x1a。
+    assert_eq!(
+        ek("TriggerRegisterPlayerStateEvent", Some(0x19)).unwrap(),
+        Some(0x80219)
+    );
+    assert!(ek("TriggerRegisterPlayerStateEvent", Some(0x1a)).is_err());
+    // UnitStateEvent：limitop<0x80106。
+    assert_eq!(
+        ek("TriggerRegisterUnitStateEvent", Some(0x80105)).unwrap(),
+        Some(KEY_BASE + 0x80105)
+    );
+    assert!(ek("TriggerRegisterUnitStateEvent", Some(0x80106)).is_err());
+    // TimerEvent=固定键 0x80204（FUN_6f0437e0 第 2 参——GameEvent enum 4 槽位）。
+    assert_eq!(KEY_TIMER_EVENT, 0x80204);
+    assert_eq!(KEY_TIMER_EVENT, KEY_BASE + 4);
+    assert_eq!(
+        ek("TriggerRegisterTimerEvent", None).unwrap(),
+        Some(KEY_TIMER_EVENT)
+    );
+    // 其他对象参数族：无键承载（源侧）。
+    assert_eq!(ek("TriggerRegisterDeathEvent", None).unwrap(), None);
+    // 枚举域族缺实参=拒绝。
+    assert_eq!(
+        ek("TriggerRegisterGameEvent", None).unwrap_err(),
+        DomainReject::MissingEnum
+    );
+}
+
+// ===== 注册流程（①型门→③值域门→⑤记录） =====
+
+#[test]
+fn registration_flow_with_type_gate() {
+    let mut host = TriggerHost::new();
+    let mut reg = TriggerEventRegistry::new();
+    let t = trigger_with_action(&mut host);
+
+    // TimerEvent 注册（对象参数族；键=0x80204 固定）。
+    let r = reg
+        .register(&host, "TriggerRegisterTimerEvent", t, None)
+        .unwrap();
+    assert_eq!(r.key, Some(KEY_TIMER_EVENT));
+    assert_eq!(r.trigger, t);
+    assert_eq!(r.seq, 1);
+    // 按键对账：键 0x80204 下恰该触发器。
+    assert_eq!(reg.registered_for(KEY_TIMER_EVENT), vec![t]);
+
+    // GameEvent enum 4 → 同键 0x80204（同一槽位两族可并存）。
+    reg.register(&host, "TriggerRegisterGameEvent", t, Some(4))
+        .unwrap();
+    assert_eq!(reg.registered_for(KEY_TIMER_EVENT), vec![t, t]);
+
+    // 型门：句柄空/非触发器对象（boolexpr 句柄）。
+    let bx = host
+        .call("Condition", &[code_slot(9)])
+        .unwrap()
+        .unwrap()
+        .value;
+    assert_eq!(
+        reg.register(&host, "TriggerRegisterGameEvent", bx, Some(0))
+            .unwrap_err(),
+        TriggerEventReject::TriggerNotResolved
+    );
+    assert_eq!(
+        reg.register(&host, "TriggerRegisterGameEvent", 0xdead, Some(0))
+            .unwrap_err(),
+        TriggerEventReject::TriggerNotResolved
+    );
+    // 值域门透传。
+    assert_eq!(
+        reg.register(&host, "TriggerRegisterGameEvent", t, Some(0xb))
+            .unwrap_err(),
+        TriggerEventReject::Domain(DomainReject::OutOfDomain {
+            domain: EventDomain::GameEvent,
+            value: 0xb
+        })
+    );
+    // 未在族表。
+    assert_eq!(
+        reg.register(&host, "GetHandleId", t, None).unwrap_err(),
+        TriggerEventReject::UnknownNative
+    );
+}
+
+// ===== 分发站（FUN_6f27b0b0→FUN_6f27c020） =====
+
+/// 分发站逐门：未解析→使能门→特例键→源门→kind 门→评估门→动作环；
+/// 计数持久（M⑤ +0x58/+0x5c）。
+#[test]
+fn dispatch_station_gates_and_fire() {
+    let mut host = TriggerHost::new();
+    let t = trigger_with_action(&mut host);
+
+    // 未解析（句柄空）。
+    assert_eq!(
+        dispatch(&mut host, 0xdead, KEY_TIMER_EVENT, true, 1, true),
+        DispatchOutcome::TriggerNotResolved
+    );
+    // 使能门（[trig+0x20]!=0）。
+    if let Some(TrigObj::Trigger { flag_020, .. }) = host.trigger_mut(t) {
+        *flag_020 = 1;
+    }
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 1, true),
+        DispatchOutcome::Disabled
+    );
+    if let Some(TrigObj::Trigger { flag_020, .. }) = host.trigger_mut(t) {
+        *flag_020 = 0;
+    }
+    // 特例键 0x80274：待决计数递减 clamp≥0、不点火。
+    assert_eq!(KEY_PENDING_DECREMENT, 0x80274);
+    if let Some(TrigObj::Trigger { pending_060, .. }) = host.trigger_mut(t) {
+        *pending_060 = 2;
+    }
+    assert_eq!(
+        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        DispatchOutcome::PendingDecrement { remaining: 1 }
+    );
+    assert_eq!(
+        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        DispatchOutcome::PendingDecrement { remaining: 0 }
+    );
+    assert_eq!(
+        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        DispatchOutcome::PendingDecrement { remaining: 0 } // clamp≥0
+    );
+    // 计数未动（不点火路径）。
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            eval_count_058,
+            exec_count_05c,
+            ..
+        }) => {
+            assert_eq!(*eval_count_058, 0);
+            assert_eq!(*exec_count_05c, 0);
+        }
+        _ => panic!("触发器在档"),
+    }
+    // 源有效性门（读数供给=false）。
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, false, 1, true),
+        DispatchOutcome::SourceInvalid
+    );
+    // kind==0：+0x64 单元算子码 0 → 不评估不执行（求值计数已 ++）。
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 0, true),
+        DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
+            eval_count_058: 1,
+            kind_gate_open: false,
+            evaluated: false,
+            eval_passed: false,
+            exec_count_05c: 0,
+            actions_queued: 0,
+        })
+    );
+    // kind≠0 ∧ 评估读数=true：执行计数 ++→动作环推入（pending 可取走）。
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 2, true),
+        DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
+            eval_count_058: 2,
+            kind_gate_open: true,
+            evaluated: true,
+            eval_passed: true,
+            exec_count_05c: 1,
+            actions_queued: 1,
+        })
+    );
+    assert_eq!(host.take_pending_action_entries(), vec![0x77]);
+    // kind≠0 ∧ 评估读数=false：评估但不执行。
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 2, false),
+        DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
+            eval_count_058: 3,
+            kind_gate_open: true,
+            evaluated: true,
+            eval_passed: false,
+            exec_count_05c: 1,
+            actions_queued: 0,
+        })
+    );
+    assert!(host.take_pending_action_entries().is_empty());
+}
+
+// ===== 红线：无自主触发面 =====
+
+/// **源侧 per-tick walker 未证**（E-0231 未决①同体）：注册+挂动作后，
+/// GameTick 驱动（tick_runtime 全链、下游消费者全开）不点火任何触发器——
+/// 零计数零 pending。jass-tick-execution 在 world_events 登记档恒 Pending。
+#[test]
+fn no_auto_fire_from_game_tick_drive() {
+    use war3::tick_runtime::{TickRuntime, WorldTickHost};
+    use war3::world_events::{consumers_for, ConsumerStatus};
+    use war3::worldclock::key;
+
+    let mut host = TriggerHost::new();
+    let mut reg = TriggerEventRegistry::new();
+    let t = trigger_with_action(&mut host);
+    reg.register(&host, "TriggerRegisterTimerEvent", t, None)
+        .unwrap();
+
+    // tick 链全开驱动（handler 注册+门读数开+信用充足）。
+    #[derive(Default)]
+    struct OpenHost;
+    impl WorldTickHost for OpenHost {
+        fn command_chain_step(&mut self) -> Option<i32> {
+            Some(25)
+        }
+        fn cgameui_present(&mut self) -> bool {
+            true
+        }
+        fn timer_gate_38(&mut self) -> bool {
+            true
+        }
+    }
+    let mut rt = TickRuntime::new();
+    let mut setup = OpenHost;
+    rt.join(
+        &mut setup,
+        1,
+        true,
+        &[0u32; war3::netsession::DESCRIPTOR_DWORDS],
+        1,
+        0,
+    );
+    rt.on_event_state3(&mut setup, 1);
+    rt.on_event_playing(&mut setup, 1);
+    rt.clock.speed_num_22b4 = 1;
+    rt.clock.speed_den_22b8 = 1;
+    rt.clock.local_slot_0610 = 1;
+    rt.register_tick_handlers();
+    let mut oh = OpenHost;
+    let rep = rt.drive(&mut oh, 25);
+    assert_eq!(rep.cause.game_ticks, 3);
+
+    // 红线：触发器零点火（源侧 walker 不存在）。
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            eval_count_058,
+            exec_count_05c,
+            ..
+        }) => {
+            assert_eq!(*eval_count_058, 0);
+            assert_eq!(*exec_count_05c, 0);
+        }
+        _ => panic!("触发器在档"),
+    }
+    assert!(host.take_pending_action_entries().is_empty());
+    // 登记档：jass-tick-execution 恒 Pending（链收窄+落点定位在档）。
+    let entry = consumers_for(key::GAME_TICK)
+        .iter()
+        .find(|e| e.name == "jass-tick-execution")
+        .unwrap();
+    assert_eq!(entry.status, ConsumerStatus::Pending);
+}
