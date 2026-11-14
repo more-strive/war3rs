@@ -29,6 +29,13 @@
 | 附 | game_hud.rs | 单行 | 刀7 期警告清理漏提交补卷 | a1bb1c71 |
 | 20 | jass.rs | 3652→35 | targets/vm/trigger/compiler/dispatch_node 提升+native_table 外迁（单表例外正身留存）；用户令续拆 | e4ca83a9 |
 | 21 | glue/cases.rs | 2362→147 | 八屏/事件域子模块（main_menu/single_player/skirmish/lmjoin_chatroom/replay_saved_score/escmenu/skirmish_play/bnet_main）；用户令续拆 | b0d881a1 |
+| 22 | framedef.rs | 2908→61 | layers/attr_dispatch/attr_names 三面拆出（ATTR_ENTRIES 表主导文件留存） | 1b42aa2e |
+| 23 | glue/bnet.rs | 1647→61 | classes/cases/semantics+tests 外移 | c9bba46f |
+| 24 | save.rs | 1412→51 | anchors/format/read/write 四域 | f54ff9c1 |
+| 25 | assetreg.rs | 1381→893 | §⑧→host.rs+§⑥s→semantics.rs（根=§①-⑦c 静态契约） | 055e9802 |
+| 26 | fdf/fields.rs | 1077→68 | masks/rcstring/convert 三段（跨段依赖显式化） | 704e642b |
+| 27 | glue/gameover.rs | 1024→780 | tests 外移（主体嵌套 mod 分段已承载） | 5905f7d5 |
+| 28 | dialog.rs | 1681→51 | 刀17 轻拆升全拆：registry/verify/jass_binding/assembly | 381c9ebb |
 
 规范立档收编（前置）：b98a3ba7（PROJECT.md 规范节+PROMPT 接线+/target-audit 忽略行）。
 
@@ -37,6 +44,7 @@
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
 - **例外条款保留（数据域单一/分段命名清楚/测试外置）**：framedef.rs 2908（六面常量表 86%）/glue/bnet.rs 1647（88% 静态表）/save.rs 1412/assetreg.rs 1381（§⑧ 对象模型 23% 超 ~1600 行再拆 host.rs）/fdf/fields.rs 1077/glue/gameover.rs 1024/dialog.rs 1681（超 ~2000 或新增职责再按域续拆）/slot3.rs 1080（ARM_HANDLERS 440 行表主导）/load.rs 536 等拆后子文件同口径。
 - **续班拆出（2026-11-14 用户令「还是很多继续拆」）**：jass.rs 3652→35（刀20）——锚带→targets.rs、vm/trigger/compiler/dispatch_node 四内联 mod 提升、native_table.rs 3186 行=**NATIVE_TABLE 单表例外正身**（名序 binary_search 单源不变式，规范「不得为了凑行数拆散同一张原版表」）；glue/cases.rs 2362→147（刀21）——八屏/事件域子模块，「新增内容应优先按域拆成子模块」由约定升为现状（后续新屏直接落 cases/ 子模块，不再续 append 根文件）。
+- **二续班拆出（2026-11-14 用户令「还有需要拆的吗」）**：刀 22-28 全落库（framedef/bnet/save/assetreg/fields/gameover/dialog）——**>1000 行 src 文件至此清零**（例外正身清单：native_table.rs 3186=NATIVE_TABLE 单表、framedef/attr_dispatch.rs 1274=ATTR_ENTRIES 单表、framedef/layers.rs 1025=三层一体施加链、glue/bnet/classes.rs 865 以下均入规范带）；非拆硬留仅剩=objdata.rs 1092（#[path] 双编译契约）+bin/menu_preview.rs 1602（黑盒 CLI 等价）+hudframes/slot3.rs 1080（E-0209 槽3 域一体：case 表+ARM_HANDLERS+SimpleLayoutRuntime 同面，超 ~1200 再拆）。
 - **bin/menu_preview.rs 1602（沿留·边界登记）**：bin 工程胶水；`preview_pack_e0216` 黑盒消费 CLI 输出，拆 `bin/menu_preview/` 目录模块须保逐字节等价——收益/风险比低；后续新增职责应先入子目录不再续 append（若拆，tests/preview_runtime_e0008_e0094.rs 复刻装配序的注释需同步）。
 - **500-999 带**：A/W 类 32 文件维持（单一证据表/单链刀/收益低者）；仅 pump.rs 与 devchain.rs 两个 B 类已拆（刀 18/19）。
 

@@ -66,6 +66,19 @@ jass.rs 3652（NATIVE_TABLE 一表 3074 行）/framedef.rs 2908（六面常量�
 - [x] 续班终验全量 no-fail-fast 红集与基线恒等（/d/Temp/war3rs-final2-full.log）。
 - 事故一例=cases 拆分驱动首版域边界预计算被前切位移打爆（根未写坏，懒计算版重跑一次过）——与刀 8 promote/range 顺序教训同族，已固化「内容锚懒计算」为驱动标准形。
 
+## 二续班（2026-11-14 同日，用户令「还有需要拆的吗」）
+
+- [x] 刀 22 framedef 2908→61（1b42aa2e：layers/attr_dispatch/attr_names 三面）
+- [x] 刀 23 bnet 1647→61（c9bba46f：classes/cases/semantics+tests）
+- [x] 刀 24 save 1412→51（f54ff9c1：anchors/format/read/write）
+- [x] 刀 25 assetreg 1381→893（055e9802：host/semantics；根=§①-⑦c 静态契约）
+- [x] 刀 26 fields 1077→68（704e642b：masks/rcstring/convert）
+- [x] 刀 27 gameover 1024→780（5905f7d5：tests 外移）
+- [x] 刀 28 dialog 1681→51（381c9ebb：registry/verify/jass_binding/assembly 全拆）
+- **>1000 行 src 文件清零**（例外正身：native_table/attr_dispatch/layers 等单表或一体域文件，阈值在 CODE_AUDIT.md）
+- [x] 二续班终验=冻结 worktree（HEAD=381c9ebb+testdata Junction+独立 CARGO_TARGET_DIR）全量 no-fail-fast 红集与基线恒等——主树同期有并行取证/写码窗在途（plan-gamehost/plan-world-run+E-0229/E-0211j/E-0231 job 与 objdata/gpu_ui/render mod 编辑中），主树全量不可得干净口径，冻结树单变量收口（COLLABORATION 既有配方）。
+- 事故二例（驱动锚生命周期）：dialog 刀域序先切 assembly 毁 jass 终点锚+assembly 终点吞根尾接线块——均根未写坏原地重跑（预定位+按位自下而上切+以根内 wiring 注记为终点锚）。
+
 ## 未决项（移交后续窗口）
 
 - objdata.rs 拆分前置=重构 tests/objdata_e0229.rs 的 #[path] 双编译 harness（拆分方案已备：§⑦ w3u 解析器 640-926 → objdata/w3u.rs+re-export，见刀 4 回滚记录）。
