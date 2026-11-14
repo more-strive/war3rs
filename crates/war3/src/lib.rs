@@ -76,6 +76,7 @@ pub mod harness;
 pub mod hudframes;
 pub mod imports;
 pub mod jass;
+pub mod live_state;
 pub mod loader;
 pub mod loadsrc;
 pub mod mapload;

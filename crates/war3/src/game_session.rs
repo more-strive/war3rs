@@ -30,8 +30,11 @@
 //!
 //! 边界（勿越）：
 //! 1. 不实现真实战斗规则、单位模拟、世界推进；
-//! 2. 不把静态解析器误称为游戏运行——headless 会话上限相位 = [`Phase::WaitWorld`]
-//!    （与 glue::ingame「本机可验到的最高相位」同一口径，Live 无置入口）；
+//! 2. 不把静态解析器误称为游戏运行——headless 会话**自主推进**上限相位 =
+//!    [`Phase::WaitWorld`]（与 glue::ingame「本机可验到的最高相位」同一口径）；
+//!    [`Phase::Live`] 只能经 [`crate::live_state`] 观测门**显式注入**
+//!    （[`GameSession::advance_to_live`]：他机探针/可见对照/用户证言；
+//!    本机自观测与模型自身拒绝——E-0206 断点纪律 + E-0104 环判据证伪）；
 //! 3. 运行期未知行为显式建模为 [`PendingKind::Pending`]（证据在库、headless 不可执行）
 //!    或 [`PendingKind::Unsupported`]（引擎面未定谳/未取证，不得实现），不猜测。
 
@@ -40,7 +43,7 @@ use std::path::{Path, PathBuf};
 use crate::glue::ingame::{self, Lifecycle, PauseEmit, Phase, Sample, Step};
 use crate::mapload::loadchain_flow::{self, Branch, ContainerKind};
 use crate::mapload::{
-    self, MapArchive, MapChecksums, MapFmtError, W3I_SEGMENTS_FULL, W3iInfo, W3iPlayer,
+    self, MapArchive, MapChecksums, MapFmtError, W3iInfo, W3iPlayer, W3I_SEGMENTS_FULL,
 };
 
 /// 默认必需基础文件集（产品面门，任务口径：w3i + j + w3e）。
@@ -208,8 +211,10 @@ pub fn pending_items() -> &'static [PendingItem] {
     const ITEMS: &[PendingItem] = &[
         PendingItem {
             kind: PendingKind::Pending,
-            what: "世界推进/Live 相位：三对象域（镜头/小地图/quickpos）为运行期对象，\
-                   headless 无置入口（glue::ingame 口径），他机/可见对照可置入",
+            what: "世界推进/Live 相位运行期对拍：Live 进入端口=live_state 观测门\
+                   （advance_to_live：他机探针/可见对照/用户证言注入，本机自观测\
+                   拒绝——E-0206 断点纪律+E-0104 环判据证伪）；真实 LiveObservation\
+                   采集未做，采集后逐帧行为对拍沿留",
         },
         PendingItem {
             kind: PendingKind::Unsupported,
@@ -403,6 +408,8 @@ pub struct GameSession {
     phase_history: Vec<Phase>,
     origin: LoadOrigin,
     exit_state: Option<ExitState>,
+    /// Live 进入登记（None=未注入；经 [`GameSession::advance_to_live`]）。
+    live_entry: Option<crate::live_state::LiveEntryRecord>,
     /// 录像记录器（E-0214 事实③ 记录链接点，刀C；None=未开录）。
     recorder: Option<crate::replay::Recorder>,
 }
@@ -641,7 +648,8 @@ impl LoadSession {
 
         // 9. 建会话：数据面初始化 + 相位机时序推进（Glue→Loading→WaitWorld；
         //    construct_ui=时序模型断言〔CGameUI 于装载屏期内构造，§13 实测〕，
-        //    非 UI 实体构造声明；WaitWorld 即 headless 上限，Live 无置入口）。
+        //    非 UI 实体构造声明；WaitWorld 即 headless 自主推进上限，Live 只经
+        //    live_state 观测门显式注入——GameSession::advance_to_live）。
         let players = w3i.segments.players.items.clone();
         let player_count_declared = w3i.segments.players.count;
         let metadata = MapMetadata {
@@ -688,6 +696,7 @@ impl LoadSession {
             phase_history,
             origin,
             exit_state: None,
+            live_entry: None,
             recorder: None,
         })
     }
@@ -805,6 +814,35 @@ impl GameSession {
         self.origin
     }
 
+    /// Live 进入登记（None=未注入）。
+    pub fn live_entry(&self) -> Option<crate::live_state::LiveEntryRecord> {
+        self.live_entry
+    }
+
+    /// WaitWorld → Live：**观测门注入**（2026-11-14 会话窗，纯消费刀）。
+    ///
+    /// 契约单一源=[`crate::live_state`]：门求值（来源纪律——本机自观测/
+    /// 模型自身拒绝〔E-0206 断点纪律+E-0104 环判据证伪〕+ 三引擎判据字段
+    /// 〔objects_ready/in_game_mode/state_tag，canon=camstate〕）→
+    /// [`Lifecycle::world_start`]（转移单一源，前置 WaitWorld 自带兜底）。
+    /// 成功后簿记：相位史/转换记录追加 Live + [`live_entry`] 留存
+    /// （来源与时戳可审计）。
+    ///
+    /// **这不是运行期声明**：Live 置入=「外部观测记录被接受」，会话内没有
+    /// 世界推进内容（tick/单位/规则 Unsupported 在册）；采样路径
+    /// （[`GameSession::absorb_sample`]）**不会**自动推进 Live——模型
+    /// 不得自推断（glue::ingame 边界 1）。
+    pub fn advance_to_live(
+        &mut self,
+        obs: crate::live_state::LiveObservation,
+    ) -> Result<crate::live_state::LiveEntryRecord, crate::live_state::LiveEntryError> {
+        let rec = crate::live_state::enter_live(&mut self.lifecycle, obs)?;
+        self.phase_history.push(Phase::Live);
+        self.transitions.push(Transition::Phase(Phase::Live));
+        self.live_entry = Some(rec);
+        Ok(rec)
+    }
+
     /// 输入面：提交一条会话命令。
     ///
     /// 已支持三面：
@@ -884,17 +922,13 @@ mod tests {
         assert!(items.len() >= 8, "未决面清单不得为空壳");
         // 战斗规则与 war3map.j VM 必须在册（任务边界硬门）。
         assert!(items.iter().any(|i| i.what.contains("战斗规则")));
-        assert!(
-            items
-                .iter()
-                .any(|i| i.what.contains("war3map.j") && i.kind == PendingKind::Unsupported)
-        );
+        assert!(items
+            .iter()
+            .any(|i| i.what.contains("war3map.j") && i.kind == PendingKind::Unsupported));
         // 世界推进=Pending（非 Unsupported：证据在库，headless 不可执行）。
-        assert!(
-            items
-                .iter()
-                .any(|i| i.what.contains("世界推进") && i.kind == PendingKind::Pending)
-        );
+        assert!(items
+            .iter()
+            .any(|i| i.what.contains("世界推进") && i.kind == PendingKind::Pending));
     }
 
     #[test]
