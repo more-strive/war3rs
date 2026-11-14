@@ -377,6 +377,10 @@ impl GpuUiRenderer {
                 }
             }
         } else {
+            // 空 DrawList：runs 一并清空（stale-runs 防御——index_count=0 的
+            // 早退已保证零绘制，此处闭合「空列表不持有可绘制段」契约，防后续
+            // 维护改早退条件时陈旧段误绘；输出逐位不变）。
+            self.scratch_runs.clear();
             self.scratch_binds.clear();
         }
         let ops = match clear {

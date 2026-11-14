@@ -21,6 +21,14 @@
 //!    （FrameDef.toc→MainMenuFrame→布局→DrawList 8 quad+真档 BLP）双路径
 //!    逐位全等+双 run 确定性；语料缺失显式 skip-with-reason，WARP 不可得
 //!    显式环境阻塞登记（不静默绿）。
+//! 6. **纹素恒等**（非空 DrawList 黑屏防回归锚）：已知载荷纹理 1:1 全覆盖
+//!    quad 直绘 read back == 上传载荷逐字节——「quad 像素==textures 下标
+//!    指向的纹素内容」钉到内容级（直绘==离屏恒等族共享 upload/装配/下标
+//!    链，共享错位无法互检；本锚直接对已知数据）。宽高/行填充两支：
+//!    64×32（行 256B 对齐直传）+7×5（行 28B→256B 重排）。
+//! 7. **flags 缺省**：`texture_flags` 长度不足（外部手构列表合法态，
+//!    `DrawList` 文档语义）＝全缺省 0x11（CLAMP_TO_EDGE）——空表==显式
+//!    [0x11] 逐位全等；UV 越界面下与平铺轨 0x1D 可分辨（缺省不落 REPEAT）。
 
 mod common;
 
@@ -905,6 +913,186 @@ fn direct_output_nontrivial() {
         "覆盖像素非单色（distinct={}）",
         distinct.len()
     );
+}
+
+/// 非空 DrawList 纹素级恒等（黑屏链防回归锚，等价承诺 6）：已知内容纹理
+/// 1:1 全覆盖 quad，直绘 read back **逐字节==上传载荷**——把「quad 像素==
+/// `textures` 下标指向的纹素内容」钉到内容级（直绘==离屏恒等族共享
+/// upload/装配/下标链，共享错位无法互检；本锚直接对已知数据）。两尺寸面：
+/// 64×32（行 256B 对齐=直传支）+7×5（行 28B→256B 行填充重排支）。
+#[test]
+fn direct_texel_identity_known_texture() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    for &(w, h) in &[(64u32, 32u32), (7u32, 5u32)] {
+        // 坐标哈希色（自建公式独立于 program_texture——内容已知是本锚前提）。
+        let mut payload = Vec::with_capacity((w * h * 4) as usize);
+        for y in 0..h {
+            for x in 0..w {
+                payload.push((x as u8).wrapping_mul(29).wrapping_add(y as u8));
+                payload.push((x as u8).wrapping_add(y as u8).wrapping_mul(13));
+                payload.push((x as u8) ^ y as u8 ^ 0x5A);
+                payload.push(0xFF);
+            }
+        }
+        let texture = upload_rgba8_mips(&device, &queue, w, h, &[(0, payload.clone())]);
+        let list = DrawList {
+            quads: vec![DrawQuad {
+                dst: [0.0, 0.0, w as f32, h as f32],
+                uv: [0.0, 0.0, 1.0, 1.0],
+                texture: 0,
+                color: [1.0; 4],
+                frame_alpha: 1.0,
+                z: None,
+            }],
+            textures: vec!["identity://t".to_owned()],
+            texture_flags: vec![war3::render::UI_TEXTURE_FLAGS_BASE],
+        };
+        let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, w, h);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("identity-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                &list,
+                std::slice::from_ref(&texture),
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("identity direct");
+        queue.submit(Some(encoder.finish()));
+        let frame = read_target(&device, &queue, &target);
+        assert_eq!(
+            frame, payload,
+            "{w}×{h} 直绘纹素恒等：read back==上传载荷（下标内容/宽高/行填充）"
+        );
+    }
+    // 下标→内容映射面：两纹理内容互异，左右两 quad 各引 0/1——左半==t0
+    // 纹素、右半==t1 纹素（DrawQuad.texture 与 textures 下标错位即挂）。
+    let texel0 = [0x11u8, 0x22, 0x33, 0xFF];
+    let texel1 = [0xEEu8, 0xDD, 0xCC, 0xFF];
+    let p0 = vec![texel0; 4 * 4].concat();
+    let p1 = vec![texel1; 4 * 4].concat();
+    let t0 = upload_rgba8_mips(&device, &queue, 4, 4, &[(0, p0)]);
+    let t1 = upload_rgba8_mips(&device, &queue, 4, 4, &[(0, p1)]);
+    let quad = |x0: f32, x1: f32, t: u32| DrawQuad {
+        dst: [x0, 0.0, x1, 4.0],
+        uv: [0.0, 0.0, 1.0, 1.0],
+        texture: t,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let list = DrawList {
+        quads: vec![quad(0.0, 4.0, 0), quad(4.0, 8.0, 1)],
+        textures: vec!["idx://t0".to_owned(), "idx://t1".to_owned()],
+        texture_flags: vec![war3::render::UI_TEXTURE_FLAGS_BASE; 2],
+    };
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 8, 4);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("identity-idx-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &[t0, t1],
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("identity idx direct");
+    queue.submit(Some(encoder.finish()));
+    let frame = read_target(&device, &queue, &target);
+    for y in 0..4usize {
+        for x in 0..8usize {
+            let px = &frame[(y * 8 + x) * 4..][..4];
+            let want = if x < 4 { texel0 } else { texel1 };
+            assert_eq!(
+                px, &want,
+                "({x},{y}) 左半==t0 纹素/右半==t1 纹素（下标内容映射）"
+            );
+        }
+    }
+}
+
+/// `texture_flags` 长度不足（外部手构列表合法态，`DrawList` 文档语义＝全
+/// 缺省 0x11/CLAMP_TO_EDGE）——backend 建组三处 `.unwrap_or(
+/// UI_TEXTURE_FLAGS_BASE)` 的像素级锁（等价承诺 7）：空 flags==显式 [0x11]
+/// 逐位全等；UV 越界面 [0,0,2,2] 下与平铺轨 0x1D 可分辨（缺省不落 REPEAT）。
+/// 缓存开启路径（刀D 键含 flags）同锁。
+#[test]
+fn direct_flags_default_when_short() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let texture = program_texture(&device, &queue, 4, 4, 5);
+    let mk = |flags: Vec<u8>| DrawList {
+        quads: vec![DrawQuad {
+            dst: [0.0, 0.0, 8.0, 8.0],
+            uv: [0.0, 0.0, 2.0, 2.0], // 越界 UV：REPEAT 环绕 vs CLAMP 边缘延拓可分辨。
+            texture: 0,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        }],
+        textures: vec!["flags://t".to_owned()],
+        texture_flags: flags,
+    };
+    let render = |renderer: &mut GpuUiRenderer, list: &DrawList| -> Vec<u8> {
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("flags-default-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                list,
+                std::slice::from_ref(&texture),
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("flags default render");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    // 逐帧路径（刀C）：空 flags==显式 0x11。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let defaulted = render(&mut renderer, &mk(vec![]));
+    let clamped = render(
+        &mut renderer,
+        &mk(vec![war3::render::UI_TEXTURE_FLAGS_BASE]),
+    );
+    assert_eq!(
+        defaulted, clamped,
+        "texture_flags 长度不足==显式 0x11（缺省 CLAMP_TO_EDGE）逐位全等"
+    );
+    // 可分辨性：同 UV 越界面平铺轨（0x1D）≠钳制轨（REPEAT 环绕 vs 边缘延拓）。
+    let tiled = render(
+        &mut renderer,
+        &mk(vec![war3::render::UI_TEXTURE_FLAGS_BASE | 0xC]),
+    );
+    assert_ne!(clamped, tiled, "缺省不落平铺轨（CLAMP≠REPEAT 可观察）");
+    // 缓存路径（刀D）同锁：同对象同 epoch，缺省 flags 键不漂移。
+    let mut cached = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    cached.set_texture_epoch(3);
+    let cached_default = render(&mut cached, &mk(vec![]));
+    assert_eq!(cached_default, clamped, "缓存路径缺省==0x11 同帧");
 }
 
 /// clear→Load 叠加：pass1 Clear 画前半+pass2 Load 画后半 == 单 pass Clear
