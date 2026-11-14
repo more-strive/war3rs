@@ -143,20 +143,25 @@ fn slotquad_unlocks_mid_anchor_family() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    // 8＝六链式 Backdrop+OK（已证 7）+Cancel（本刀解锁）；纹理表不变
-    // （Cancel 与 OK 同承 StandardMenuSmallButtonBaseBackdrop=SmallBorder）。
+    // 69＝8 基线（六链式 Backdrop+OK+Cancel）+ControlBackdrop 绑定面 61
+    // （E-0069③+E-0223④⑥ 按钮常态面发射，见 frameui_e0216 注记）；Cancel
+    // 与 OK 同承 StandardMenuSmallButtonBaseBackdrop=SmallBorder（末槽）。
     assert_eq!(
         list.quads.len(),
-        8,
-        "解锁后可解 textured 帧数（E-0222② MidX/MidY 模板+反射/半尺寸支）"
+        69,
+        "解锁后可解 textured 帧数（E-0222② MidX/MidY 模板+反射/半尺寸支+绑定面）"
     );
     assert_eq!(
         list.textures,
         vec![
             "UI\\Widgets\\Glues\\GlueScreen-Button1-Border.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button1-BackdropBackground.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button1-BackdropBorder.blp",
+            "UI\\Widgets\\BattleNet\\bnet-mainmenu-options-up.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button2-BackdropBorder.blp",
             "UI\\Widgets\\Glues\\GlueScreen-Button1-SmallBorder.blp",
         ],
-        "纹理表不变（Cancel 归 SmallBorder 槽）"
+        "纹理表（绑定面刀扩 4 槽；Cancel 归 SmallBorder 末槽）"
     );
     let cancel = list
         .quads
@@ -164,14 +169,14 @@ fn slotquad_unlocks_mid_anchor_family() {
         .find(|q| (q.dst[0] - 21.6).abs() < 0.01 && (q.dst[1] - 296.0).abs() < 0.01)
         .expect("RealmSelectCancelBackdrop 应出 quad（E-0216 不可解帧解锁）");
     assert_dst(cancel, [21.6, 296.0, 149.6, 336.0], "CancelBackdrop");
-    assert_eq!(cancel.texture, 1, "SmallBorder 纹理槽");
+    assert_eq!(cancel.texture, 5, "SmallBorder 纹理槽（绑定面刀后=末槽）");
     let ok = list
         .quads
         .iter()
         .find(|q| (q.dst[0] - 165.6).abs() < 0.01 && (q.dst[1] - 296.0).abs() < 0.01)
         .expect("RealmSelectOKBackdrop quad");
     assert_dst(ok, [165.6, 296.0, 293.6, 336.0], "OKBackdrop");
-    assert_eq!(ok.texture, 1);
+    assert_eq!(ok.texture, 5);
     // 同垂直带 + 左侧 16px 间隙（SetPoint 偏移 −0.02×800）。
     assert!(
         (ok.dst[0] - cancel.dst[2] - 16.0).abs() < 0.01,
@@ -201,7 +206,8 @@ fn slotquad_chain_from_to_rect_e0222() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    assert_eq!(list.quads.len(), 8);
+    // 69＝8 基线+ControlBackdrop 绑定面 61（见 slotquad_unlocks_mid_anchor_family）。
+    assert_eq!(list.quads.len(), 69);
     // SP：from=2/to=2 同槽形（已证形，容差内与 E-0216 期望同值）。
     let sp = list
         .quads

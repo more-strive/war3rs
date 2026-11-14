@@ -1466,6 +1466,7 @@ fn real_main() -> i32 {
             &provider,
         );
         let glyph_quads = emit.quads.len();
+        let walk_quads = list.quads.len();
         list.quads.extend(emit.quads);
         for k in 0..provider.page_count() {
             list.textures.push(format!("atlas://frizqt/page{k}"));
@@ -1482,11 +1483,25 @@ fn real_main() -> i32 {
             provider.page_count(),
             provider.placements(),
         );
+        // 非视觉诊断字段（装配期对位核查，防静默降级）：
+        // - walk-quads：walk_screen 期 quad 数（背景/边框面，字形追加前）；
+        // - tex-idx-max / tex-count：全部 quad 纹理下标最大值 vs 纹理表长
+        //   （max < count=索引有效对位）；
+        // - payload-ok/total：载荷字节数==w×h×4 的条数 vs 总数（尺寸一致）。
+        let tex_idx_max = list.quads.iter().map(|q| q.texture).max();
+        let payload_ok = payloads
+            .iter()
+            .filter(|(w, h, p)| p.len() == (*w as usize) * (*h as usize) * 4)
+            .count();
         let class = rt.mgr.screen(i).map(|s| s.class).unwrap_or("?");
         println!(
-            "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={}",
+            "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={} walk-quads={} tex-idx-max={} payload-ok={}/{}",
             list.quads.len(),
-            list.textures.len()
+            list.textures.len(),
+            walk_quads,
+            tex_idx_max.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+            payload_ok,
+            payloads.len()
         );
         slots[i as usize] = Some(ScreenVisual { list, payloads });
     }

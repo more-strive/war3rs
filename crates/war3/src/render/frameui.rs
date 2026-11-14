@@ -23,7 +23,12 @@
 //! - **E-0135**：纹理上传/quad 光栅化件（`upload_rgba8_mips`/最近邻/
 //!   WARP 确定性面），本层 FramePipeline 与 S1 BlitPipeline 同族扩展。
 //! - **E-0083/E-0069**：`BackdropBackground`（attr 0x121，STR，t7
-//!   `FUN_6f0837d0` 串族 setter）＝BACKDROP 帧背景纹理属性字面。
+//!   `FUN_6f0837d0` 串族 setter）＝BACKDROP 帧背景纹理属性字面；
+//!   `ControlBackdrop`（CONTROL 族五连 0x145-0x14a，E-0069 事实③）＝
+//!   CONTROL 帧常态背景面的子帧名绑定——绑定面几何恒取宿主帧矩形
+//!   （E-0223④⑥：片元工厂四锚对宿主/insets、直发轨宿主尺寸驱动；面帧
+//!   FDF 子帧形态不承载布局），Pushed/Disabled/MouseOverHighlight 三态
+//!   绑定=运行态切换面未取证不消费（沿留）。
 //! - **E-0223 事实②③④⑤**（2026-11-13 线E-2 消费刀，纹理面追加段）：
 //!   ②颜色调制链（CSimpleTexture 槽9 `FUN_6f0bf8f0`：宿主+0x88 alpha 字节 ×
 //!   自+0x68 alpha 字节 / 0xFF → 色 quad +0x69..+0x6C；合成非全不透明白 →
@@ -115,6 +120,22 @@ pub fn backdrop_background(node: &Node) -> Option<&str> {
     node.properties
         .iter()
         .find(|p| p.name == "BackdropBackground")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
+}
+
+/// `ControlBackdrop` 绑定名读取（CONTROL 族五连之一，E-0069 事实③
+/// 0x145-0x14a；语料形 `ControlBackdrop "ButtonBackdropTemplate"`——
+/// 按钮常态背景面帧名引用，同族 `ControlPushedBackdrop`/
+/// `ControlDisabledBackdrop`/`ControlMouseOverHighlight`=运行态切换绑定
+/// 〔切换机制未取证，不消费〕）。值取首个字符串字面。
+pub fn control_backdrop(node: &Node) -> Option<&str> {
+    node.properties
+        .iter()
+        .find(|p| p.name == "ControlBackdrop")
         .and_then(|p| p.values.first())
         .and_then(|v| match v {
             crate::fdf::Value::Str(s) => Some(s.as_str()),
@@ -378,7 +399,7 @@ struct FrameWalker<'a, 'b, F> {
     out: &'a mut DrawList,
 }
 
-impl<F: Fn(&Node) -> Option<String>> FrameWalker<'_, '_, F> {
+impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     /// 纹理去重入表（路径+生产端 flags 同下标；首见写入，flags 后见不覆
     /// ——同一贴图异 flags 共用属未证面，登记沿留）。
     fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
@@ -390,6 +411,102 @@ impl<F: Fn(&Node) -> Option<String>> FrameWalker<'_, '_, F> {
                 (self.out.textures.len() - 1) as u32
             }
         }
+    }
+
+    /// 背景片+边框九宫发射（槽11 段共用面）：`node`＝属性承载帧（owner
+    /// 自身或 [`control_backdrop`] 绑定面帧），`frame`＝几何承载帧矩形
+    /// （px 空间）。发射序=背景→BR→TR→BL→TL→B→T→R→L（E-0223④）。
+    fn emit_backdrop(&mut self, node: &Node, frame: PxRect, inset: PxRect, alpha: f32, flip: bool) {
+        let face = BackdropFace::of(node);
+        let scale = self.solver.scale;
+        let size_px = face
+            .background_size
+            .map(|v| v as f32 * scale)
+            .filter(|s| s.is_finite() && *s > 0.0);
+        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全
+        // 矩形/尺寸，E-0223③ `FUN_6f0a4cd0` fStack_100/fc 面）/
+        // 全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
+        if let Some(path) = (self.texture_of)(node) {
+            let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
+            if let Some(dst) = dst {
+                let base_uv = match (face.tile, size_px) {
+                    (true, Some(s)) => [
+                        0.0,
+                        0.0,
+                        (frame[2] - frame[0]) / s,
+                        (frame[3] - frame[1]) / s,
+                    ],
+                    _ => [0.0, 0.0, 1.0, 1.0],
+                };
+                let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
+                let index = self.texture_index(&path, ui_texture_flags(face.tile));
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv,
+                    texture: index,
+                    color: modulated_white_color(alpha, 1.0, None),
+                    frame_alpha: alpha,
+                    z: None, // 帧树 quad z 未证
+                });
+            }
+        }
+        // 边框九宫（E-0223④：尺寸缺席=不发射；片元∩裁剪无效即跳）。
+        if let Some(s) = size_px {
+            if let Some(edge_file_mode) = face.border_mode() {
+                for spec in backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides) {
+                    if !face.piece_enabled(spec.piece) {
+                        continue;
+                    }
+                    let path = if edge_file_mode {
+                        face.edge_file.as_deref()
+                    } else {
+                        face.split_file_path(spec.piece)
+                    };
+                    let Some(path) = path else {
+                        continue; // 分文件缺贴图=该片不发射（未决④承载）
+                    };
+                    let Some(dst) = intersect_px(inset, spec.dst) else {
+                        continue;
+                    };
+                    // 边贴图 repeat 伸缩消费面定谳（E-0223④「边片
+                    // u 向按 repeat 伸缩」）→寻址承载 REPEAT；生产
+                    // 端 c11e0 实参未证（未决④）。
+                    let index = self.texture_index(path, ui_texture_flags(true));
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv: spec.uv,
+                        texture: index,
+                        color: [1.0; 4], // 直发轨恒 0xFFFFFFFF（E-0223②(b)）
+                        frame_alpha: alpha,
+                        z: None,
+                    });
+                }
+            }
+        }
+    }
+
+    /// CONTROL 族 `ControlBackdrop` 绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何）：
+    /// owner 的常态背景面＝属性名引用的**子帧**（FDF 子帧形态不承载布局——
+    /// 原版侧背景面非独立布局帧：片元工厂四锚对宿主 `bd8a0`/insets、直发轨
+    /// `FUN_6f0a4cd0` 宿主矩形尺寸驱动，几何恒取宿主帧矩形）。面帧自身布局
+    /// 可解的罕见形由其自身走查发射（既有通例），此处只补无布局面帧——防
+    /// 双重发射。Pushed/Disabled/MouseOverHighlight 三态绑定=运行态切换面
+    /// （机制未取证）不消费，沿留。
+    fn control_backdrop_face_node(&mut self, id: FrameId) -> Option<&'b Node> {
+        let name = self
+            .solver
+            .node_of_frame(id)
+            .and_then(control_backdrop)
+            .map(str::to_owned)?;
+        let arena = self.solver.arena;
+        let face_frame = arena
+            .children(id)
+            .into_iter()
+            .find(|c| arena.body(*c).fdf_name.as_deref() == Some(name.as_str()))?;
+        if self.solver.rect_of_frame(face_frame).is_some() {
+            return None;
+        }
+        self.solver.node_of_frame(face_frame)
     }
 
     fn frame(&mut self, id: FrameId, clip: PxRect) {
@@ -413,80 +530,15 @@ impl<F: Fn(&Node) -> Option<String>> FrameWalker<'_, '_, F> {
         // 绘制三元组门（flags&3==0；守卫已保证到此处 &3==0，条件照录）。
         if (flags & SLOT9_GUARD_VISIBLE_MASK) == 0 {
             // 槽11 背景子件（FUN_6f18f030 → CSimpleTexture 族派发）+槽13/直发
-            // 轨边框九宫（E-0223②③④ 收口；发射序=背景→BR→TR→BL→TL→B→T→
-            // R→L）。
-            let node = self.solver.node_of_frame(id);
-            if let Some(node) = node {
-                let face = BackdropFace::of(node);
-                let scale = self.solver.scale;
-                let frame_px = bounds.map(|r| layout_to_px(&r, &self.host));
-                let size_px = face
-                    .background_size
-                    .map(|v| v as f32 * scale)
-                    .filter(|s| s.is_finite() && *s > 0.0);
-                if let Some(frame) = frame_px {
-                    // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全
-                    // 矩形/尺寸，E-0223③ `FUN_6f0a4cd0` fStack_100/fc 面）/
-                    // 全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
-                    if let Some(path) = (self.texture_of)(node) {
-                        let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
-                        if let Some(dst) = dst {
-                            let base_uv = match (face.tile, size_px) {
-                                (true, Some(s)) => [
-                                    0.0,
-                                    0.0,
-                                    (frame[2] - frame[0]) / s,
-                                    (frame[3] - frame[1]) / s,
-                                ],
-                                _ => [0.0, 0.0, 1.0, 1.0],
-                            };
-                            let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
-                            let index = self.texture_index(&path, ui_texture_flags(face.tile));
-                            self.out.quads.push(DrawQuad {
-                                dst,
-                                uv,
-                                texture: index,
-                                color: modulated_white_color(alpha, 1.0, None),
-                                frame_alpha: alpha,
-                                z: None, // 帧树 quad z 未证
-                            });
-                        }
-                    }
-                    // 边框九宫（E-0223④：尺寸缺席=不发射；片元∩裁剪无效即跳）。
-                    if let Some(s) = size_px {
-                        if let Some(edge_file_mode) = face.border_mode() {
-                            for spec in
-                                backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides)
-                            {
-                                if !face.piece_enabled(spec.piece) {
-                                    continue;
-                                }
-                                let path = if edge_file_mode {
-                                    face.edge_file.as_deref()
-                                } else {
-                                    face.split_file_path(spec.piece)
-                                };
-                                let Some(path) = path else {
-                                    continue; // 分文件缺贴图=该片不发射（未决④承载）
-                                };
-                                let Some(dst) = intersect_px(inset, spec.dst) else {
-                                    continue;
-                                };
-                                // 边贴图 repeat 伸缩消费面定谳（E-0223④「边片
-                                // u 向按 repeat 伸缩」）→寻址承载 REPEAT；生产
-                                // 端 c11e0 实参未证（未决④）。
-                                let index = self.texture_index(path, ui_texture_flags(true));
-                                self.out.quads.push(DrawQuad {
-                                    dst,
-                                    uv: spec.uv,
-                                    texture: index,
-                                    color: [1.0; 4], // 直发轨恒 0xFFFFFFFF（E-0223②(b)）
-                                    frame_alpha: alpha,
-                                    z: None,
-                                });
-                            }
-                        }
-                    }
+            // 轨边框九宫（E-0223②③④ 收口）；随后 CONTROL 族 ControlBackdrop
+            // 绑定面（E-0223②：CBackdropFrame 槽11 覆写=先 CFrame 槽11 全行为
+            // +背景片——绑定面随宿主绘制段发射）。
+            if let Some(frame) = bounds.map(|r| layout_to_px(&r, &self.host)) {
+                if let Some(node) = self.solver.node_of_frame(id) {
+                    self.emit_backdrop(node, frame, inset, alpha, flip);
+                }
+                if let Some(face_node) = self.control_backdrop_face_node(id) {
+                    self.emit_backdrop(face_node, frame, inset, alpha, flip);
                 }
             }
             // 槽12 基体=空体（FUN_6f09bac0 return）。

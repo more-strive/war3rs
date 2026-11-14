@@ -1441,8 +1441,8 @@ fn real_tree_direct_equals_offscreen() {
     });
     assert_eq!(
         list.quads.len(),
-        8,
-        "E-0222 迁移后 8 quad（frameui_e0216 同锚）"
+        69,
+        "E-0222 迁移后 8 基线+ControlBackdrop 绑定面 61（frameui_e0216 同锚）"
     );
     // 真档贴图上传。
     let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");

@@ -321,12 +321,14 @@ fn border_pieces_geometry_and_uv() {
     assert!(near4(half[7].uv, [0.5, 0.0, 1.0, 2.0]), "HalfSides L 上半");
 }
 
-// ── 真档面：模板属性锚+无边框发射负断言（MainMenu.fdf 语料） ──
+// ── 真档面：模板属性锚+ControlBackdrop 绑定面发射（MainMenu.fdf 语料） ──
 
 /// 真档模板 `ButtonBackdropTemplate`（StandardTemplates.fdf 顶层
 /// StandardButtonBackdropTemplate 经 INHERITS 链入树）承载九宫全属性面；
-/// 无布局模板不出 quad（九宫发射不改变既有 8-quad 模型——E-0216 像素锚
-/// 基线保持）。
+/// 模板无自身布局仍不经自有走查出 quad，但经 **ControlBackdrop 宿主绑定**
+/// （E-0069③+E-0223④⑥ 绑定面刀）以宿主矩形发射：主链 69 quad＝8 基线+
+/// 六主钮×7+RealmButton×5+OK/Cancel×7（每钮=面平铺片+边框片；RealmButton
+/// 小尺寸 2 边片矩形退化不出）。
 #[test]
 fn real_template_face_and_no_emission() {
     let Some((tree, arena, root)) = menu_chain() else {
@@ -350,10 +352,19 @@ fn real_template_face_and_no_emission() {
         .map(|s| s.to_string())
         .collect();
     assert_eq!(face.corner_flags, Some(expect_names), "CornerFlags 八名");
-    // 主链 DrawList 基线：8 quad（E-0222 迁移锚）+无九宫发射+flags 缺省 0x11。
+    // 主链 DrawList：69 quad（8 基线+绑定面 61）；flags 表=首见写入
+    // （面贴图 tile=0x1D/边框贴图 repeat=0x1D/非平铺背景 0x11）。
     let list = walk(&arena, &tree, root);
-    assert_eq!(list.quads.len(), 8, "无布局模板不出 quad");
-    assert_eq!(list.texture_flags, vec![0x11, 0x11], "非平铺帧 flags 缺省");
+    assert_eq!(
+        list.quads.len(),
+        69,
+        "无布局模板经 ControlBackdrop 宿主绑定发射（自身走查仍不出）"
+    );
+    assert_eq!(
+        list.texture_flags,
+        vec![0x11, 0x1D, 0x1D, 0x11, 0x1D, 0x11],
+        "flags 首见写入（绑定面 tile/repeat 位激活）"
+    );
     // 默认白负断言：主链帧 face.value=0（未立值）→ 背景色走缺省白路径。
     for q in &list.quads {
         assert_eq!(

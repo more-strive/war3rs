@@ -115,17 +115,23 @@ fn menu_draw_list(arena: &FrameArena, tree: &FrameTree, root: FrameId) -> DrawLi
 
 // ── 模型层（无 GPU） ──
 
-/// 真档树形状：可解 textured 帧集合（8 quad：六链式 Backdrop + RealmSelectOK
-/// + RealmSelectCancel）。E-0222 消费刀迁移注记：旧 QuadEval 近似模型（匹配键=
-/// to）下 RealmSelectCancel 单锚（from=5/to=3）正交轴无显式锚→哨兵失败不出
+/// 真档树形状：可解 textured 帧集合。基线 8 quad（六链式 Backdrop +
+/// RealmSelectOK + RealmSelectCancel）之上，ControlBackdrop 绑定面刀追加
+/// 按钮常态面发射（E-0069③ CONTROL 族绑定+E-0223④⑥ 宿主矩形几何）：
+/// **69 quad**＝六主钮×8（own Border 背景片+面平铺片+6 边框片）+
+/// BattleNet 内 RealmButton×5（面片 bnet-up+4 边框片〔Button2-Border〕，
+/// 小尺寸下 2 边片矩形退化不出）+OK/Cancel×8（own SmallBorder+面+6 片）。
+/// E-0222 消费刀迁移注记：旧 QuadEval 近似模型（匹配键=to）下
+/// RealmSelectCancel 单锚（from=5/to=3）正交轴无显式锚→哨兵失败不出
 /// quad（E-0216 消费注记「中行/中列锚不可解帧」）；迁移 SlotQuadEval 六求值器
 /// 规范引擎（匹配键=from 槽，E-0222①③）后该帧经 MidX 显式（模板 {2,5,8}∩槽5）
-/// + MidY 显式（模板 {3,4,5}∩槽5）+反射/半尺寸 derive 支解锁出 quad——解锁
+/// +MidY 显式（模板 {3,4,5}∩槽5）+反射/半尺寸 derive 支解锁出 quad——解锁
 /// 由 E-0222② 证据行归因。矩形语义面：from=to 同槽形（SP to=2/OK to=0/Exit
 /// to=8）输出不变；链式四钮（from=2/to=8）矩形按 E-0222②③ 修正＝E-0216
 /// 「约一钮高重叠」动因闭环（E-0222 适用范围节；本测试的 SP/OK 几何锚不受
-/// 影响，链式矩形锚见 frameui_slotquad_e0222）。状态模板 Backdrop 无布局
-/// 仍不可解（如实不出 quad）。
+/// 影响，链式矩形锚见 frameui_slotquad_e0222）。无布局面帧经 ControlBackdrop
+/// 宿主绑定发射（不再「不出 quad」）；未绑定无布局 BACKDROP（如顶层模板
+/// 定义残节点）仍如实不出。
 #[test]
 fn drawlist_real_tree_shape() {
     let Some((tree, arena, root)) = menu_chain() else {
@@ -134,16 +140,20 @@ fn drawlist_real_tree_shape() {
     let list = menu_draw_list(&arena, &tree, root);
     assert_eq!(
         list.quads.len(),
-        8,
-        "可解 textured 帧数（E-0222 迁移解锁+1）"
+        69,
+        "可解 textured 帧数（8 基线+ControlBackdrop 绑定面 61）"
     );
     assert_eq!(
         list.textures,
         vec![
             "UI\\Widgets\\Glues\\GlueScreen-Button1-Border.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button1-BackdropBackground.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button1-BackdropBorder.blp",
+            "UI\\Widgets\\BattleNet\\bnet-mainmenu-options-up.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Button2-BackdropBorder.blp",
             "UI\\Widgets\\Glues\\GlueScreen-Button1-SmallBorder.blp",
         ],
-        "纹理表（首 quad=绘制序首个 Border，次=SmallBorder）"
+        "纹理表（首 quad=绘制序首个 Border；绑定面刀扩 4 槽：面贴图/边框贴图×2/bnet 按钮）"
     );
     // SinglePlayerBackdrop 几何（手算期望：C3=800−0.015×800=788、C1=788−204.8、
     // C2=600−88.5=511.5、C0=511.5−51.2；像素换算 y=600−c）。
@@ -157,6 +167,22 @@ fn drawlist_real_tree_shape() {
     assert_eq!(sp.texture, 0, "Border 纹理槽");
     assert_eq!(sp.color, [1.0; 4], "无调制（未决①）");
     assert_eq!(sp.z, None, "帧树 quad z 未证");
+    // ControlBackdrop 绑定面锚（本刀）：SP 按钮面片=按钮矩形 insets 内缩
+    // （按钮 SetPoint TOPRIGHT SPBackdrop TOPRIGHT −0.012/−0.0165+w0.179/h
+    // 0.031 → [635.2,101.7,778.4,126.5]；insets 0.004×800=3.2 → dst
+    // [638.4,104.9,775.2,123.3]）×Tile 平铺倍数（帧宽/尺寸=143.2/25.6≈
+    // 5.59×0.97，E-0223③）。
+    let sp_face = list
+        .quads
+        .iter()
+        .find(|q| (q.dst[0] - 638.4).abs() < 0.01 && (q.dst[1] - 104.9).abs() < 0.01)
+        .expect("SinglePlayerButton ControlBackdrop 面片 quad");
+    assert!((sp_face.dst[2] - 775.2).abs() < 0.01 && (sp_face.dst[3] - 123.3).abs() < 0.01);
+    assert_eq!(sp_face.texture, 1, "面贴图槽（Button1-BackdropBackground）");
+    assert!(
+        (sp_face.uv[2] - 5.59375).abs() < 0.01 && (sp_face.uv[3] - 0.96875).abs() < 0.01,
+        "Tile 平铺倍数=帧宽/尺寸×帧高/尺寸（E-0223③）"
+    );
     // RealmSelectOKBackdrop：x0=0.207×800=165.6、x1=165.6+128=293.6、
     // c2=600−296=304→y0=296、y1=296+40。
     let ok = list
@@ -165,10 +191,10 @@ fn drawlist_real_tree_shape() {
         .find(|q| (q.dst[0] - 165.6).abs() < 0.01 && (q.dst[1] - 296.0).abs() < 0.01)
         .expect("RealmSelectOKBackdrop quad");
     assert!((ok.dst[2] - 293.6).abs() < 0.01 && (ok.dst[3] - 336.0).abs() < 0.01);
-    assert_eq!(ok.texture, 1, "SmallBorder 纹理槽");
+    assert_eq!(ok.texture, 5, "SmallBorder 纹理槽");
     // 绘制序＝槽9 子链序：ControlLayer（六 Border，逆声明序 Exit→SinglePlayer）
-    // 先于 RealmSelect（OK）——末位 quad 属 RealmSelect。
-    assert_eq!(list.quads.last().unwrap().texture, 1);
+    // 先于 RealmSelect——末位 quad＝OK 钮面边框片（Button1-BackdropBorder）。
+    assert_eq!(list.quads.last().unwrap().texture, 2);
 }
 
 /// 守卫门（+0xb0&3/&0x20 置位→整棵子树跳过）与翻转门（&4∧&8→UV 翻转形）。
@@ -178,14 +204,15 @@ fn guard_and_flip_gates() {
         return;
     };
     let baseline = menu_draw_list(&arena, &tree, root);
-    // 计数 8＝E-0222 迁移解锁（见 drawlist_real_tree_shape 注记）。
-    assert_eq!(baseline.quads.len(), 8);
-    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树全跳（8−1=7）。
+    // 计数 69＝8 基线+ControlBackdrop 绑定面 61（见 drawlist_real_tree_shape）。
+    assert_eq!(baseline.quads.len(), 69);
+    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树（按钮面 7 片）全跳
+    // （69−8=61）。
     let mut arena2 = arena;
     let sp = arena2.find_child("SinglePlayerBackdrop").unwrap();
     arena2.body_mut(sp).flags_c |= 1;
     let gated = menu_draw_list(&arena2, &tree, root);
-    assert_eq!(gated.quads.len(), 7, "守卫位置位→子树跳过");
+    assert_eq!(gated.quads.len(), 61, "守卫位置位→子树跳过");
     // 翻转门：RealmSelectOKBackdrop 置 &4∧&8 → 该 quad UV=[1,1,0,0]。
     let ok = arena2.find_child("RealmSelectOKBackdrop").unwrap();
     arena2.body_mut(ok).flags_c = 4 | 8;
@@ -194,7 +221,7 @@ fn guard_and_flip_gates() {
         .quads
         .iter()
         .find(|q| (q.dst[0] - 165.6).abs() < 0.01)
-        .expect("OK quad");
+        .expect("OK quad（x0=165.6 全列表唯一=OK Backdrop）");
     assert_eq!(ok_quad.uv, [1.0, 1.0, 0.0, 0.0], "翻转门 1.0−u/1.0−v 形");
 }
 
@@ -217,6 +244,65 @@ fn primitives_and_glyph_interface() {
         .is_empty());
     // E-0216 ④：层背景 z=500.0f。
     assert_eq!(LAYER_BACKDROP_Z, 500.0);
+}
+
+/// 定向回归（背景黑屏修复刀，2026-11-15）：MainMenu 至少产生背景
+/// DrawQuad、纹理索引有效、payload 尺寸与字节数一致——真档 testdata
+/// 全链（FrameDef.toc→MainMenuFrame→walk→war3.mpq BLP 逐槽解码）。
+/// 覆盖根因分类六问中的 ①②③④（DrawList 空/纹理表空/链读失败/解码
+/// 尺寸错）——任意一面回退即红；真档 BLP 不可得时显式 skip-with-reason
+/// （语料门同 read_corpus_or_skip 口径）。
+#[test]
+fn mainmenu_backdrop_regression() {
+    let Some((tree, arena, root)) = menu_chain() else {
+        return;
+    };
+    if !Path::new(INSTALL).join("war3.mpq").exists() {
+        println!("skip-with-reason：缺基准语料 war3.mpq（payload 断言不适用）");
+        return;
+    }
+    let list = menu_draw_list(&arena, &tree, root);
+    // ① 至少产生背景 DrawQuad（主链=69：8 own Backdrop+61 绑定面；ControlBackdrop
+    // 面贴图槽在场=绑定面发射的直接证据）。
+    assert!(
+        !list.quads.is_empty(),
+        "MainMenu 背景 DrawQuad 至少 1 条（回退=DrawList 空）"
+    );
+    let face_slot = list
+        .textures
+        .iter()
+        .position(|p| p.ends_with("GlueScreen-Button1-BackdropBackground.blp"))
+        .expect("ControlBackdrop 绑定面贴图槽在场（E-0069③+E-0223④⑥）");
+    assert!(
+        list.quads.iter().any(|q| q.texture as usize == face_slot),
+        "绑定面贴图至少被一条 quad 引用"
+    );
+    // ② 纹理索引有效：全部 quad 下标 < 纹理表长。
+    for q in &list.quads {
+        assert!(
+            (q.texture as usize) < list.textures.len(),
+            "quad 纹理下标 {}/{} 越界（DrawList 与纹理表不对位）",
+            q.texture,
+            list.textures.len()
+        );
+    }
+    // ③+④ 真档 payload：逐槽链读→BLP mip0 解码→RGBA8 载荷字节数==w×h×4。
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let crypt = CryptTable::new();
+    for path in &list.textures {
+        let raw = archive
+            .read_file(&crypt, path.as_bytes())
+            .unwrap_or_else(|e| panic!("chain 读 {path} 失败: {e}"));
+        let s = war3::assetflow::decode_blp_bytes(&raw, 0)
+            .unwrap_or_else(|e| panic!("BLP mip0 解码 {path} 失败: {e:?}"));
+        let payload = war3::render::rgba8_payload(&s.pixels, 0)
+            .unwrap_or_else(|e| panic!("RGBA8 载荷 {path} 失败: {e:?}"));
+        assert_eq!(
+            payload.len(),
+            (s.width as usize) * (s.height as usize) * 4,
+            "{path} payload 字节数与 w×h×4 不一致"
+        );
+    }
 }
 
 // ── WARP offscreen 层 ──
@@ -285,8 +371,8 @@ fn offscreen_real_tree_pixel_anchors() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    // 计数 8＝E-0222 迁移解锁（见 drawlist_real_tree_shape 注记）。
-    assert_eq!(list.quads.len(), 8);
+    // 计数 69＝8 基线+ControlBackdrop 绑定面 61（见 drawlist_real_tree_shape）。
+    assert_eq!(list.quads.len(), 69);
     // 真档贴图：两 BLP mip0 → rgba8 载荷 → 上传。
     let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
     let crypt = CryptTable::new();
@@ -321,9 +407,9 @@ fn offscreen_real_tree_pixel_anchors() {
     assert_eq!(a, b, "双 run 逐位全等（WARP 确定性）");
     assert_eq!(a.len(), 800 * 600 * 4);
 
-    // 覆盖锚：CPU 矩形并集（像素中心覆盖规则）为上界——边框贴图中部纹素
-    // α=0（Border 族=描边图），GPU α>0 覆盖恒小于并集、恒大于并集的三成
-    // （描边四缘不透明）。实测带 [0.3, 1.0)×并集，双跑同值。
+    // 覆盖锚：CPU 矩形并集（像素中心覆盖规则）为上界——Border 族描边贴图
+    // 带 α=0 纹素带；绑定面刀追加的面贴图（BackdropBackground=平铺底纹）
+    // 大面积不透明，覆盖比升高。实测带 [0.3, 1.0)×并集，双跑同值。
     let mut covered = vec![false; 800 * 600];
     for q in &list.quads {
         let x_start = q.dst[0].ceil().max(0.0) as u32;
@@ -355,8 +441,11 @@ fn offscreen_real_tree_pixel_anchors() {
         "Backdrop 左缘外侧=清屏"
     );
 
-    // 纹素锚（真档贴图最近邻 CPU 参考，逐字节）：取 u≈0.06 左缘描边带
-    // （贴图中部 α=0；左缘为不透明边框纹素）。
+    // 纹素锚（真档贴图最近邻 CPU 参考，逐字节）。绑定面刀后 SP/OK Backdrop
+    // 中心被按钮面片覆盖——采样点移至**面片带之外的 Backdrop 自有带**：
+    // SP 取右缘带 (783,114)（面片/边片 x1≤778.4；u≈0.978 右缘=不透明描边带，
+    // 「左 ~1/4 纹素 α=0、中部/右缘不透明」剖面）；OK 取顶带 (260,301)
+    // （面片/边片 y0≥306.4）。
     let sp_dst = [583.2f32, 88.5, 788.0, 139.7];
     let sp = list
         .quads
@@ -365,17 +454,16 @@ fn offscreen_real_tree_pixel_anchors() {
         .expect("SP quad");
     let sp_payload = war3::render::rgba8_payload(&surfaces[sp.texture as usize].pixels, 0).unwrap();
     let s = &surfaces[sp.texture as usize];
-    // 贴图为 512×128、左侧约四分之一纹素 α=0（实测剖面）；中部纹素不透明
-    // ——采样取 quad 中心（(685,113)：u≈0.4995、v≈0.4883，远离纹素边界）。
-    let expect_sp = nearest_texel(&sp_payload, s.width, s.height, sp.dst, 685, 113);
+    // 贴图为 512×128、左侧约四分之一纹素 α=0（实测剖面）；右缘不透明。
+    let expect_sp = nearest_texel(&sp_payload, s.width, s.height, sp.dst, 783, 119);
     assert!(
         expect_sp[3] > 0,
-        "Border 中部参考纹素应不透明（{expect_sp:?}）"
+        "Border 右缘参考纹素应不透明（{expect_sp:?}）"
     );
     assert_eq!(
-        px(&a, 800, 685, 113),
+        px(&a, 800, 783, 119),
         expect_sp,
-        "SinglePlayerBackdrop 中心 == Border mip0 最近邻"
+        "SinglePlayerBackdrop 右缘带 == Border mip0 最近邻"
     );
     let ok = list
         .quads
@@ -384,18 +472,18 @@ fn offscreen_real_tree_pixel_anchors() {
         .expect("OK quad");
     let ok_payload = war3::render::rgba8_payload(&surfaces[ok.texture as usize].pixels, 0).unwrap();
     let s = &surfaces[ok.texture as usize];
-    let expect_ok = nearest_texel(&ok_payload, s.width, s.height, ok.dst, 229, 316);
+    let expect_ok = nearest_texel(&ok_payload, s.width, s.height, ok.dst, 260, 301);
     assert!(
         expect_ok[3] > 0,
-        "SmallBorder 中部参考纹素应不透明（{expect_ok:?}）"
+        "SmallBorder 顶带参考纹素应不透明（{expect_ok:?}）"
     );
     assert_eq!(
-        px(&a, 800, 229, 316),
+        px(&a, 800, 260, 301),
         expect_ok,
-        "RealmSelectOKBackdrop 中心 == SmallBorder mip0 最近邻"
+        "RealmSelectOKBackdrop 顶带 == SmallBorder mip0 最近邻"
     );
     // 采样点纹素边界余量（防最近邻边界抖动；不足则红并提示换点）。
-    for (dst, sx, sy, ti) in [(sp.dst, 685u32, 113u32, 0u32), (ok.dst, 229, 316, 1)] {
+    for (dst, sx, sy, ti) in [(sp.dst, 783u32, 119u32, 0u32), (ok.dst, 260, 301, 5)] {
         let s = &surfaces[ti as usize];
         let u = (sx as f32 + 0.5 - dst[0]) / (dst[2] - dst[0]);
         let v = (sy as f32 + 0.5 - dst[1]) / (dst[3] - dst[1]);
