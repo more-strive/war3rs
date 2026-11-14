@@ -17,6 +17,10 @@
 //!   〔FUN_6f2d8970 9 参请求对象〕接进 [`LoadSession`] 分流前置；装载门位
 //!   0x200 与 mapload `SESSION_GATE_BIT` 跨模块互证锚编译期钉死；通道接收端
 //!   派发环〔未决4〕未证不实现，显式 Pending）。
+//! - E-0211（刀③：JASS 最小运行闭环消费——war3map.j 读取字节喂
+//!   [`crate::script_runtime::ScriptRuntime`] 字节级入口（`from_map_script_bytes`，
+//!   E-0211 消费注记预留接点）；最小面=扫描+native 三态+GetHandleId 唯一
+//!   体级调用；完整 VM（编译器内环/执行器带/触发器=未决②④⑤）仍 Unsupported）。
 //!
 //! 本模块把 [`crate::mapload`]（数据面）与 [`crate::glue::ingame`]（相位机）接成一条
 //! headless 可执行的会话链：定位 → 开档 → 校验读取基础文件 → 双校验 → 建会话
@@ -36,7 +40,7 @@ use std::path::{Path, PathBuf};
 use crate::glue::ingame::{self, Lifecycle, PauseEmit, Phase, Sample, Step};
 use crate::mapload::loadchain_flow::{self, Branch, ContainerKind};
 use crate::mapload::{
-    self, MapArchive, MapChecksums, MapFmtError, W3iInfo, W3iPlayer, W3I_SEGMENTS_FULL,
+    self, MapArchive, MapChecksums, MapFmtError, W3I_SEGMENTS_FULL, W3iInfo, W3iPlayer,
 };
 
 /// 默认必需基础文件集（产品面门，任务口径：w3i + j + w3e）。
@@ -177,7 +181,8 @@ pub struct TerrainInfo {
     pub height: u32,
 }
 
-/// 脚本面（仅字节在档事实；VM 执行 Unsupported）。
+/// 脚本面（仅字节在档事实；最小运行时见 [`GameSession::script_runtime`]，
+/// 完整 VM 执行 Unsupported——见 [`pending_items`]）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScriptInfo {
     /// war3map.j 字节长。
@@ -208,8 +213,9 @@ pub fn pending_items() -> &'static [PendingItem] {
         },
         PendingItem {
             kind: PendingKind::Unsupported,
-            what: "war3map.j 名字构造点与 VM 执行：Game.dll 无字面（E-0212 未决⑦），\
-                   装载核装 common.j/blizzard.j（E-0211 面），本刀只读字节",
+            what: "war3map.j 完整 VM（编译器内环/执行器带/触发器=E-0211 未决②④⑤；\
+                   名字构造点=未决⑦）：最小运行时已接（扫描+native 三态+\
+                   GetHandleId 唯一体级），编译器执行不实现",
         },
         PendingItem {
             kind: PendingKind::Pending,
@@ -387,6 +393,9 @@ pub struct GameSession {
     metadata: MapMetadata,
     terrain: Option<TerrainInfo>,
     script: Option<ScriptInfo>,
+    /// JASS 最小脚本运行时（E-0211 消费刀③接线：装载段字节级入口喂入；
+    /// 未装载政策=empty——`invoke_script_once` 得 NoScript·Absent）。
+    script_runtime: crate::script_runtime::ScriptRuntime,
     players: Vec<W3iPlayer>,
     player_count_declared: Option<u32>,
     lifecycle: Lifecycle,
@@ -496,14 +505,14 @@ impl LoadSession {
             Some(ContainerKind::W3n) => {
                 return StartOutcome::Unsupported {
                     what: "战役支 .w3n（FUN_6f6ec610 w3f 走查壳；E-0212 未决⑩未取证）",
-                }
+                };
             }
             None => {
                 return StartOutcome::Failed(LoadFailure {
                     stage: LoadStage::Open,
                     error: SessionError::NotMapContainer,
                     transitions: tr,
-                })
+                });
             }
         };
         tr.push(Transition::ContainerAccepted(kind));
@@ -516,7 +525,7 @@ impl LoadSession {
                     stage: LoadStage::Open,
                     error: SessionError::ContainerOpen(e.to_string()),
                     transitions: tr,
-                })
+                });
             }
         };
         tr.push(Transition::ContainerOpened);
@@ -530,7 +539,7 @@ impl LoadSession {
                     stage: LoadStage::ReadInfo,
                     error: SessionError::MissingFile("war3map.w3i"),
                     transitions: tr,
-                })
+                });
             }
         };
         let w3i_len = info_raw.len();
@@ -541,7 +550,7 @@ impl LoadSession {
                     stage: LoadStage::ReadInfo,
                     error: SessionError::Format("war3map.w3i", e),
                     transitions: tr,
-                })
+                });
             }
         };
         tr.push(Transition::BaseFileRead {
@@ -557,7 +566,7 @@ impl LoadSession {
                     stage: LoadStage::Checksums,
                     error: SessionError::ContainerOpen(e.to_string()),
                     transitions: tr,
-                })
+                });
             }
         };
         tr.push(Transition::Checksums {
@@ -576,7 +585,7 @@ impl LoadSession {
                         stage: LoadStage::ReadTerrain,
                         error: SessionError::MissingFile("war3map.w3e"),
                         transitions: tr,
-                    })
+                    });
                 }
             };
             let len = raw.len();
@@ -587,7 +596,7 @@ impl LoadSession {
                         stage: LoadStage::ReadTerrain,
                         error: SessionError::Format("war3map.w3e", e),
                         transitions: tr,
-                    })
+                    });
                 }
             };
             terrain = Some(TerrainInfo {
@@ -604,8 +613,11 @@ impl LoadSession {
             });
         }
 
-        // 8. war3map.j（策略必需时；仅字节在档，VM 面 Unsupported——未决⑦）。
+        // 8. war3map.j（策略必需时；字节喂 JASS 最小运行时——E-0211 消费刀③
+        //    接线：from_map_script_bytes 字节级入口〔读取+扫描+native 三态〕；
+        //    完整 VM 面 Unsupported——未决②④⑤⑦）。
         let mut script = None;
+        let mut script_runtime = crate::script_runtime::ScriptRuntime::empty();
         if policy.base_files.contains(&"war3map.j") {
             let raw = match map.read(b"war3map.j") {
                 Ok(b) => b,
@@ -614,9 +626,12 @@ impl LoadSession {
                         stage: LoadStage::ReadScript,
                         error: SessionError::MissingFile("war3map.j"),
                         transitions: tr,
-                    })
+                    });
                 }
             };
+            script_runtime = crate::script_runtime::ScriptRuntime::adopt(
+                crate::script_runtime::ScriptRuntime::from_map_script_bytes(&raw),
+            );
             script = Some(ScriptInfo { len: raw.len() });
             tr.push(Transition::BaseFileRead {
                 name: "war3map.j",
@@ -665,6 +680,7 @@ impl LoadSession {
             metadata,
             terrain,
             script,
+            script_runtime,
             players,
             player_count_declared,
             lifecycle,
@@ -714,6 +730,18 @@ impl GameSession {
 
     pub fn script(&self) -> Option<ScriptInfo> {
         self.script
+    }
+
+    /// JASS 最小脚本运行时（E-0211 消费刀③）：war3map.j 扫描+native 三态+
+    /// 调用分派（唯一体级=GetHandleId）；未装载政策得 empty 运行时。
+    pub fn script_runtime(&self) -> &crate::script_runtime::ScriptRuntime {
+        &self.script_runtime
+    }
+
+    /// 会话单次脚本调用（可记录结果：扫描摘要+受控 GetHandleId 探测；
+    /// 幂等——「调用一次」语义由本会话消费面保证）。
+    pub fn invoke_script_once(&mut self) -> crate::script_runtime::SessionRecord {
+        self.script_runtime.invoke_once()
     }
 
     /// w3i 段玩家项（stride 0x84 解析产物 raw；逐字段语义 UNPROVEN）。
@@ -856,13 +884,17 @@ mod tests {
         assert!(items.len() >= 8, "未决面清单不得为空壳");
         // 战斗规则与 war3map.j VM 必须在册（任务边界硬门）。
         assert!(items.iter().any(|i| i.what.contains("战斗规则")));
-        assert!(items
-            .iter()
-            .any(|i| i.what.contains("war3map.j") && i.kind == PendingKind::Unsupported));
+        assert!(
+            items
+                .iter()
+                .any(|i| i.what.contains("war3map.j") && i.kind == PendingKind::Unsupported)
+        );
         // 世界推进=Pending（非 Unsupported：证据在库，headless 不可执行）。
-        assert!(items
-            .iter()
-            .any(|i| i.what.contains("世界推进") && i.kind == PendingKind::Pending));
+        assert!(
+            items
+                .iter()
+                .any(|i| i.what.contains("世界推进") && i.kind == PendingKind::Pending)
+        );
     }
 
     #[test]

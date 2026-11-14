@@ -81,7 +81,7 @@ fn shape(trs: &[Transition]) -> Vec<&'static str> {
 fn success_path_booty_bay() {
     let tmp = booty_path("ok");
     let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
-    let session = match out {
+    let mut session = match out {
         StartOutcome::Started(s) => s,
         other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
     };
@@ -148,6 +148,27 @@ fn success_path_booty_bay() {
         session.script().is_some(),
         "war3map.j 在档（VM 面 Pending）"
     );
+
+    // JASS 最小运行时接线（E-0211 消费刀③）：装载段字节级入口喂入——
+    // 扫描摘要与 jass_runtime_e0211 语料锚同源（21075B/556 行/0 声明）。
+    {
+        use war3::script_runtime::{ScanSummary, SessionOutcome};
+        let report = session.script_runtime().scan_report().expect("UTF-8 可扫");
+        assert_eq!(report.source_bytes, 21075);
+        assert_eq!(report.lines, 556);
+        assert_eq!(report.declarations.len(), 0);
+        // 会话单次调用：Scanned 摘要+受控 GetHandleId 恒等探测。
+        let rec = session.invoke_script_once();
+        let SessionOutcome::Scanned(sum @ ScanSummary { .. }) = rec.outcome else {
+            panic!("Booty Bay 应得 Scanned 摘要");
+        };
+        assert_eq!(sum.source_bytes, 21075);
+        assert_eq!(sum.lines, 556);
+        assert_eq!(sum.native_declarations, 0);
+        assert_eq!(sum.probe.native, "GetHandleId");
+        assert_eq!(sum.probe.arg, 0);
+        assert_eq!(sum.probe.returned, 0);
+    }
 
     // HUD 快照（HUD/输入窗口消费面）。
     let hud = session.hud_snapshot();
@@ -308,11 +329,24 @@ fn relaxed_policy_starts_dota_without_script() {
         base_files: &["war3map.w3i", "war3map.w3e"],
     };
     let out = game_session::LoadSession::new(dota_path(), policy).run();
-    let session = match out {
+    let mut session = match out {
         StartOutcome::Started(s) => s,
         other => panic!("放宽政策 DotA 应成功，得 {other:?}"),
     };
     assert!(session.script().is_none(), "j 未在必需集");
+    // 未装载政策=empty 运行时：单次调用得 NoScript·Absent（防误读为
+    // 「地图无脚本」——E-0211 消费注记口径）。
+    {
+        use war3::script_runtime::{NoScriptReason, SessionOutcome};
+        let rec = session.invoke_script_once();
+        assert!(matches!(
+            rec.outcome,
+            SessionOutcome::NoScript {
+                reason: NoScriptReason::Absent,
+                bytes: 0
+            }
+        ));
+    }
     let md = session.metadata();
     assert_eq!(md.w3i_version, 25);
     assert_eq!(md.checksums.present.len(), 6);
