@@ -339,6 +339,17 @@ pub enum ModTable {
     Custom,
 }
 
+/// 地图对象记录引用（事实X-1：对象在 war3map.w3u 双表中的解析位；实体来源面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MapRecordRef {
+    /// 命中相位（修改表按 +4 键优先；否则原版表 +0 键）。
+    pub table: ModTable,
+    /// 基 id（修改表对象=+0 基；原版表/标准对象=自身）。
+    pub base_id: [u8; 4],
+    /// 命中记录在表内的下标（last-wins 胜者；施加集语义见 [`UnitObjDb::map_record`]）。
+    pub record_index: usize,
+}
+
 // ---------------------------------------------------------------------------
 // ⑤ 有效定义查询（读侧组合；失败/缺失路径显式）
 // ---------------------------------------------------------------------------
@@ -540,6 +551,54 @@ impl UnitObjDb {
             .map(|(name, _)| *name)
             .ok_or_else(|| QueryError::BandNotLoaded(Box::from(f.slk.as_ref())))?;
         Ok((band_name, f.field.clone(), f.typ.clone()))
+    }
+
+    /// 对象在地图双表中的解析位（事实X-1 语义；[`Self::effective_field`] 同一
+    /// 解析序的产品面——消费方=实体模型来源门，2026-11-14 世界实体刀）。
+    ///
+    /// - 修改表按 +4 键（units 族=新对象 id）：命中=**rev 首个**（FUN_6f6c5990
+    ///   last-wins），`base_id`=+0 基；
+    /// - 否则原版表按 +0 键：命中=**末个**（同键多记录全量贡献 mods、后者覆盖
+    ///   先者——施加集仍含全部同键记录，本引用指向胜者），`base_id`=自身；
+    /// - `None`=对象无地图记录（纯标准库对象——实体面据此拒绝实例化）。
+    pub fn map_record(&self, obj_id: &[u8], map: &W3uFile) -> Option<MapRecordRef> {
+        if let Some((idx, rec)) = map
+            .custom
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(_, r)| r.level.to_le_bytes().as_slice() == obj_id)
+        {
+            return Some(MapRecordRef {
+                table: ModTable::Custom,
+                base_id: le4(rec.obj_id),
+                record_index: idx,
+            });
+        }
+        map.original
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.obj_id.to_le_bytes().as_slice() == obj_id)
+            .map(|(idx, r)| MapRecordRef {
+                table: ModTable::Original,
+                base_id: le4(r.obj_id),
+                record_index: idx,
+            })
+            .last()
+    }
+
+    /// 在库门（[`Self::effective_field`] 门序的独立暴露：基/自身五带全缺=
+    /// [`QueryError::UnknownObject`]；消费方=实体模型定义门）。
+    pub fn library_gate(&self, obj_id: &[u8], map: &W3uFile) -> Result<(), QueryError> {
+        let base = self
+            .map_record(obj_id, map)
+            .map(|r| r.base_id)
+            .unwrap_or_else(|| id4(obj_id));
+        if self.all_query_bands_missing(&base) && self.all_query_bands_missing(obj_id) {
+            Err(self.unknown_object(obj_id))
+        } else {
+            Ok(())
+        }
     }
 
     fn band_or_err(&self, name: &str) -> Result<&StdBand, QueryError> {
