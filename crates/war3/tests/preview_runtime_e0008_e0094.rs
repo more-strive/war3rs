@@ -866,3 +866,173 @@ fn preview_real_fdf_main_menu_runtime() {
         evtchain::ActivationCall::GlobalSwitch { control: sp }
     )));
 }
+
+// ─────────────────────────
+// ⑥ BNetMain 激活→case 路由组合（bin after_activation 门=ROUTE_SCREENS 的
+// 库侧消费面：BN Main 激活分发的 case 同样经 route_case 出 CaseRouted/退场
+// 武装——此前门=EXTENDED_BATCH 漏 15 的内容接缝；纯合成）
+// ─────────────────────────
+
+/// BN Main 合成树（E-0102 [15] 注册对子集：OK/Cancel/Logon/TOS）。
+fn bnet_defs() -> DefNode {
+    defs(&[
+        ("TOSButton", BTN),
+        ("LogonButton", BTN),
+        ("OKButton", BTN),
+        ("CancelButton", BTN),
+    ])
+}
+
+#[test]
+fn preview_bnet_main_activation_routes_cases() {
+    let mut rt = EventRuntime::new();
+    build_and_register(&mut rt, 15, &bnet_defs());
+    rt.mgr.set_screen(15, 0).expect("BN Main 入场（装配步）");
+
+    // 激活链（预览读数）：焦点 OKButton → Enter → fire → 槽3 case 16。
+    let ok = node_id(&rt, 15, "OKButton");
+    focus_on(&mut rt, 15, ok);
+    let out = rt.return_key(15, &PREVIEW_ACTIVATE_GATE);
+    assert!(out.contains(&KbdNavEvent::Dispatched {
+        screen: 15,
+        case: 16
+    }));
+    // Recorded 审计携真 handler（cases join 表单源——cases_note 扩屏消费面）。
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::Recorded {
+            screen: 15,
+            case: 16,
+            ..
+        }
+    )));
+
+    // 路由门组合（bin after_activation 同形）：ROUTE_SCREENS 含 15 →
+    // route_case 消费 join 表行（CaseRouted 原样 handler/confidence/summary）。
+    assert!(screenmgr::ROUTE_SCREENS.contains(&15));
+    assert!(
+        !screenmgr::EXTENDED_BATCH.contains(&15),
+        "旧门漏 15（接缝本体）"
+    );
+    let log0 = rt.mgr.log.len();
+    rt.mgr.route_case(15, 16).expect("BN Main case16 路由");
+    let routed = rt.mgr.log[log0..]
+        .iter()
+        .find_map(|e| match e {
+            ScreenEvent::Ext(ExtEvent::CaseRouted {
+                screen: 15,
+                code: 16,
+                handler_va,
+                ..
+            }) => Some(*handler_va),
+            _ => None,
+        })
+        .expect("CaseRouted 在册");
+    assert_eq!(routed, cases::bnet_main_case(16).unwrap().handler_va);
+
+    // CancelButton（case 17）：焦点+FUN_6f09dd80 非切屏——CaseRouted 即止
+    //（BN Main 退场走 case 0x19，E-0118）。
+    rt.mgr.route_case(15, 17).expect("case17 路由");
+    // case 0x19 退场路：handler=FN_SETSCREEN → ExitSwitchArmed esi+0x168
+    //（E-0063 CALLERS host 0x6f2d0db0 行；静态不定值不切屏）。
+    rt.mgr.route_case(15, 0x19).expect("case0x19 路由");
+    assert!(matches!(
+        ext_events(&rt).last(),
+        Some(ExtEvent::ExitSwitchArmed {
+            screen: 15,
+            arg_field: Some(0x168),
+            ..
+        })
+    ));
+    assert_eq!(rt.mgr.current, Some(15), "武装不切屏（静态不定值不猜）");
+
+    // ESC：BN 族无槽21 ESC 语义在册（kbdnav 档注）——NoSemantics 零效果。
+    let out = rt.escape_key(15, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 15,
+        handler_va: 0,
+        status: evtrt::EscStatus::NoSemantics,
+    }));
+    assert_eq!(rt.mgr.current, Some(15));
+}
+
+// ─────────────────────────
+// ⑦ Options 取消→返回主菜单组合（取消/返回主菜单/音频过渡三面；纯合成）
+// ─────────────────────────
+
+#[test]
+fn preview_options_cancel_returns_to_main_menu_with_audio() {
+    let screens = match game_dll() {
+        Some(_) => screens(),
+        None => {
+            eprintln!("skip-with-reason: 音频过渡段（真档缺失，合成面无音频依赖可验）");
+            // 纯合成段（切屏链）仍可验：AudioDirector 需 Screens——跳过整测。
+            return;
+        }
+    };
+    let mut dir = recording_director(patch_resolver());
+    let mut rt = EventRuntime::new();
+    build_and_register(&mut rt, 2, &first_batch_defs(2));
+    build_and_register(
+        &mut rt,
+        3,
+        &defs(&[
+            ("GameplayButton", BTN),
+            ("VideoButton", BTN),
+            ("SoundButton", BTN),
+            ("OKButton", BTN),
+            ("CancelButton", BTN),
+        ]),
+    );
+    // 装配步入场：MM → Options（音频过渡入口，预览装配序）。
+    rt.mgr
+        .set_screen_with_audio(
+            3,
+            0,
+            &mut dir,
+            &screens,
+            AUDIO_VERSION,
+            AUDIO_PICK,
+            AUDIO_RAND,
+        )
+        .expect("入场过渡");
+    assert_eq!(rt.mgr.current, Some(3));
+
+    // ESC=Cancel 同体执行面（E-0121 B 尾）：点击音+回滚+返回尾段
+    //（界内分支 FUN_6f29b6b0(2)——延迟写 +0x180=2）。
+    let since = rt.log.len();
+    let out = rt.escape_key(3, ESC_KEY_CODE, None);
+    assert!(out.contains(&KbdNavEvent::EscRouted {
+        screen: 3,
+        handler_va: cases::SLOT21_OPTIONS_MENU,
+        status: evtrt::EscStatus::Executed,
+    }));
+    assert!(rt.log[since..].contains(&ActionEvent::DelayedWrite {
+        screen: 3,
+        value: 2
+    }));
+    assert!(rt.log[since..].iter().any(
+        |e| matches!(e, ActionEvent::AudioCall { va, arg: 2 } if *va == evtrt::targets::OPTIONS_OK_AUDIO)
+    ));
+    // pump 过渡（bin pump_batch screen=3 臂同形）：SUSPEND|=1 前置+音频过渡切回。
+    assert!(!rt.mgr.suspend);
+    assert_eq!(
+        preview_pump(&mut rt, since, &mut dir, &screens),
+        Some(2),
+        "延迟消费步=音频过渡入口"
+    );
+    assert_eq!(rt.mgr.current, Some(2), "取消返回主菜单（E-0121②）");
+    assert!(rt.mgr.suspend, "case0x16 消费 SUSPEND|=1 前置");
+    assert!(
+        ext_events(&rt)
+            .iter()
+            .any(|e| matches!(e, ExtEvent::AudioLeft { screen: 3 })),
+        "AUDIO-LEFT screen=3 在册"
+    );
+    assert!(
+        ext_events(&rt)
+            .iter()
+            .any(|e| matches!(e, ExtEvent::AudioEntered { screen: 2, .. })),
+        "AUDIO-ENTERED screen=2 在册"
+    );
+}

@@ -667,11 +667,16 @@ impl Preview {
 
     /// 激活批后置：扩屏 case 路由（E-0123/E-0125/E-0126 退场语义消费——
     /// evtrt 对扩屏只登记形状，路由面走 screenmgr::route_case）。
+    ///
+    /// 路由门=[`screenmgr::ROUTE_SCREENS`]（EXTENDED 9 屏 ∪ BN Main 15——
+    /// BN Main 的 OKButton/CancelButton/TOS 族激活分发同样须经 route_case
+    /// 出 CaseRouted/退场武装事件；此前门=`EXTENDED_BATCH` 漏 15 = 激活分发
+    /// 后无路由的内容接缝）。
     fn after_activation(&mut self, cur: u8, out: &[KbdNavEvent]) {
         for e in out {
             print_kbdnav(e);
         }
-        if screenmgr::EXTENDED_BATCH.contains(&cur) {
+        if screenmgr::ROUTE_SCREENS.contains(&cur) {
             let cases: Vec<u32> = out
                 .iter()
                 .filter_map(|e| match e {
@@ -1241,9 +1246,22 @@ fn run_headless(mut pv: Preview) -> i32 {
     println!("MODE headless=1 (scripted key feed; not a behavior-evidence run)");
     pv.switch_with_audio(0, "boot-entry");
     let neutral = InputReadings::default();
-    // 脚本（工程演示序，非行为证据）：Title→MM（任一导航键面）；TAB 建焦点；
-    // Enter 激活 SinglePlayer→pump 过渡 2→4；SP 上 ESC 槽21 路由登记。
-    for face in [KeyFace::Tab, KeyFace::Tab, KeyFace::Return, KeyFace::Escape] {
+    // 脚本（工程演示序，非行为证据）：Title→MM（任一导航键面）；TAB 建焦点
+    // （SinglePlayerButton）；Enter 激活 case0→pump 过渡 2→4；SP 上 ESC 槽21
+    // N 表直切回 MM；再 TAB×3 步进至 OptionsButton→Enter 过渡入 Options（3）；
+    // Options 上 ESC=Cancel 同体→回滚+返回尾段延迟写 +0x180=2→pump 过渡切回
+    // MM（覆盖：取消/返回主菜单/音频过渡三面冒烟；E-0121 B 尾+E-0121②）。
+    for face in [
+        KeyFace::Tab,    // Title case1 → MainMenu（任一导航键面）
+        KeyFace::Tab,    // 焦点=SinglePlayerButton（注册序首项）
+        KeyFace::Return, // case0 → 延迟 4 → pump 过渡 2→4
+        KeyFace::Escape, // SP 槽21 N=2 直切回 MM（E-0064③）
+        KeyFace::Tab,    // →BattleNetButton
+        KeyFace::Tab,    // →LocalAreaNetworkButton
+        KeyFace::Tab,    // →OptionsButton
+        KeyFace::Return, // case4 → 延迟 3 → pump 过渡 2→3
+        KeyFace::Escape, // Options ESC=Cancel 同体 → 延迟 2 → pump 过渡 3→2
+    ] {
         pv.feed_key(face, &neutral);
     }
     println!("SCREENSET final-current={}", opt_u8(pv.rt.mgr.current));

@@ -500,6 +500,22 @@ impl EventRuntime {
                 });
                 let _ = self.mgr.request_delayed_main_menu(4);
             }
+            // BN 连接初始化（E-0121 raw 摘要 A 节 case1 行【定】：FUN_6f2c8120 =
+            // vt+0x148 查询 + BNET_CONNECT_INIT 串 + 网关格式化 + 注册链
+            // FUN_6f30eda0/6f30e610 + **SUSPEND|=1** + FUN_6f09c700——后续
+            // case 0x1b/0x1f 状态机驱动）。已证执行面=SUSPEND 置位
+            // （[`ActionEvent::SuspendSet`] 档注「case0x01 BN 初始化等置位」）；
+            // 串/注册链/FUN_6f09c700 形状级沿留（Recorded 登记）。
+            0x01 => {
+                self.mgr.set_suspend();
+                self.log.push(ActionEvent::SuspendSet);
+                self.log.push(ActionEvent::Recorded {
+                    screen: 2,
+                    case,
+                    handler_va: 0x6f2c_8120,
+                    note: "BN 连接初始化：SUSPEND|=1 已执行；串/格式化/注册链形状级沿留（E-0121 A 节 case1）",
+                });
+            }
             0x04 => {
                 self.log.push(ActionEvent::DelayedWrite {
                     screen: 2,
@@ -588,6 +604,22 @@ impl EventRuntime {
                         self.write_and_apply_pref(id, v);
                     }
                 }
+            }
+            // tab 三段切换序的 CEventTimer 相位回投（E-0167 事实②：相位即
+            // slot3 case——淡出 tag0xf 到期→case 0xf 隐旧+布防 0x12→
+            // case 0x12 thunk id2+布防 0x11→case 0x11 显新+入场 tag0x10；
+            // E-0170① 到期 thunk→obj 槽3 &CKeyEvent{+8=tag} 定案：**tag 即
+            // case 号**）。消费面=[`OptionsTabs::timer`] 既有相位机。
+            0x0f | 0x11 | 0x12 => {
+                self.tab_seq.timer(case);
+            }
+            // SUSPEND|=1（E-0121 raw 摘要 A/B 节【定】：case 0x10/0x14 共体
+            // inline「SUSPEND|=1; return 1」——FALLTHROUGH_OPTIONS_MENU
+            // (0x10→0x11) 表记录分发结构；0x11 相位续跑按「return 1」口径
+            // 不自动执行，沿留注记）。
+            0x10 | 0x14 => {
+                self.mgr.set_suspend();
+                self.log.push(ActionEvent::SuspendSet);
             }
             other => {
                 let (va, note) = cases_note(3, other);
@@ -791,19 +823,31 @@ fn controls_class(kind: &str) -> Option<&'static str> {
 }
 
 /// cases 语义表登记（执行面外的 case：handler VA + 语义注记原样）。
+///
+/// 扩屏十屏（5..9/11..15）与 [`crate::glue::screenmgr::ROUTE_SCREENS`] 查表域
+/// 同源消费既有 `cases::*_CASES` 物理/join 表（E-0123/E-0125/E-0126/E-0118）
+/// ——Recorded 审计行携带真 handler VA+summary，路由执行面归
+/// [`GlueMgr::route_case`]（既有分工：evtrt 登记形状、screenmgr 路由）。
 fn cases_note(screen: u8, case: u32) -> (u32, &'static str) {
-    match screen {
-        2 => cases::main_menu_case(case)
-            .map(|c| (c.handler_va, c.summary))
-            .unwrap_or((0, "case 语义表外")),
-        3 => cases::options_menu_case(case)
-            .map(|c| (c.handler_va, c.summary))
-            .unwrap_or((0, "case 语义表外")),
-        4 => cases::single_player_case(case)
-            .map(|c| (c.handler_va, c.summary))
-            .unwrap_or((0, "case 语义表外")),
-        _ => (0, "屏级语义表未覆盖（沿留）"),
-    }
+    let entry = match screen {
+        2 => cases::main_menu_case(case),
+        3 => cases::options_menu_case(case),
+        4 => cases::single_player_case(case),
+        5 => cases::skirmish_case(case),
+        6 => cases::custom_campaign_case(case),
+        7 => cases::campaign_case(case),
+        8 => cases::lm_join_case(case),
+        9 => cases::lm_create_case(case),
+        11 => cases::game_chatroom_case(case),
+        12 => cases::score_screen_case(case),
+        13 => cases::view_replay_case(case),
+        14 => cases::load_saved_case(case),
+        15 => cases::bnet_main_case(case),
+        _ => None,
+    };
+    entry
+        .map(|c| (c.handler_va, c.summary))
+        .unwrap_or((0, "case 语义表外"))
 }
 
 #[cfg(test)]

@@ -17,7 +17,10 @@
 //! 互证：E-0192（回发消费方=`FUN_6f0566d0` callers 190 站六带分组——回发
 //! 键域=对局内选项 Panel/GRD/GOM 共消费面）；E-0165（CGameSaveSplashDialog
 //! OK/Cancel 族共享 `0x40120064/65` 纯被动——同族回发，无本类倒计时）；
-//! E-0102（QuickReplayConfirmDialog s3=`FUN_6f0ac020` 同体在档）。
+//! E-0102（QuickReplayConfirmDialog s3=`FUN_6f0ac020` 同体在档）；E-0170
+//! （事实③：CBattleNetPatchDialog slot3 双门体=共享体同身位+确认→观察者
+//! 查询→全局对→槽4 fire⇒宿主 case 0x21 链闭环——[`patch_dialog`] 锚族与
+//! [`ConfirmDialog::slot3`] evt≠0 支消费）。
 //!
 //! 证据契约：
 //! - 输入：倒计时初值（ctor 清零后由开启方写——**写入方未证**，模型以显式
@@ -89,6 +92,44 @@ pub mod echo_key {
     pub const CANCEL: u32 = 0x4012_0065;
 }
 
+/// CBattleNetPatchDialog 类面锚（E-0170 事实③ + E-0162 事实⑤ 收窄定案：
+/// 本类=CDialog 确认框族的可证成员——slot3 覆写为共享双门体，开/确认链
+/// 宿主=MainMenu）。
+///
+/// - **开窗链**（E-0162⑤）：MainMenu BN 状态机 case 0x1b（`event+0x18==0x10`）
+///   → `FUN_6f2f1190`：按名建帧（`0x6f97c3b8` 串，MainMenu.fdf DIALOG@L425
+///   语料）→ 存 `CMainMenu+0x5f8` → **`FUN_6f0ac090(0x21,this,1)` 注册确认
+///   事件**（宿主 case 0x21=确认消费方）→ vt+0xd4 显示 → `+0x5d8=1`
+///   （=槽21 分流的 realm 态读数源，E-0121③）；
+/// - **确认链**（E-0162⑤/E-0170③）：本类 slot3 键 0x40120064→`FUN_6f0abfc0`
+///   /0x40120065→`FUN_6f0abf80` → 观察者查询→全局对→槽4 fire ⇒ 宿主
+///   case 0x21 → `FUN_6f2ce350` 读 `*(对话框+0x16c)` mode 三分支
+///   （mode1=BN 更新握手/mode2=版本化 exe 重启主路 E-0154/mode3=+0x170
+///   错误码 {0x33,0x35} 弹窗）+尾拆除（隐藏对+`FUN_6f2b46c0`+`+0x5d8=0`）。
+///   **mode 写方静态零直写=运行期赋值定案**（E-0179 事实②）——分支选择
+///   不实现不猜；kbdnav 槽21 RealmRelaunch 路（`+0x5d8` 态→同体
+///   `FUN_6f2ce350`）维持 RoutedNotExecuted 档。
+pub mod patch_dialog {
+    /// 主 vtable（59 槽；E-0170③）。
+    pub const VT_VA: u32 = 0x6f98_3948;
+    /// `+0xb4` 次表（9 槽）。
+    pub const SECONDARY_VT_VA: u32 = 0x6f98_3a38;
+    /// 开窗链体（建帧+注册 case 0x21+显示+`+0x5d8=1`；E-0162⑤）。
+    pub const OPEN_CHAIN_VA: u32 = 0x6f2f_1190;
+    /// 宿主确认事件注册体（`(0x21, this, 1)`；E-0162⑤/E-0170③）。
+    pub const HOST_ECHO_REGISTER_VA: u32 = 0x6f0a_c090;
+    /// 宿主确认链体（case 0x21 handler；mode 三分支+尾拆除）。
+    pub const CONFIRM_CHAIN_VA: u32 = 0x6f2c_e350;
+    /// 宿主确认 case 号（MainMenu case 0x21）。
+    pub const HOST_CONFIRM_CASE: u32 = 0x21;
+    /// 对话框帧宿主字段（`CMainMenu+0x5f8`；E-0162⑤）。
+    pub const HOST_FRAME_FIELD: u32 = 0x5f8;
+    /// realm 态字段（`CMainMenu+0x5d8`；开窗置 1/拆除清 0——槽21 分流读数源）。
+    pub const HOST_REALM_STATE_FIELD: u32 = 0x5d8;
+    /// 对话框 mode 字段（`+0x16c`；运行期赋值 E-0179——不猜值域分支）。
+    pub const MODE_FIELD: u32 = 0x16c;
+}
+
 /// slot21 键码（事件 `+0x10` 域；E-0167 事实⑤/未决⑤）。
 pub mod slot21_key {
     /// ESC（已证；`ESC_KEY_CODE` 同值——[`crate::glue::evtrt`] 单一源注记）。
@@ -106,6 +147,8 @@ pub enum ConfirmEvent {
     AutoConfirmed,
     /// slot21 路由：点击音+关闭/确认动作。
     Slot21Routed { key: u32, action_va: u32 },
+    /// slot3 共享双门路由（evt≠0→`FUN_6f0ac020`；E-0170③）。
+    Slot3Routed { key: u32, action_va: u32 },
     /// 回发（键→全局对→槽4 fire CKeyEvent）。
     Echoed { key: u32 },
     /// evt≠0 共享体路由（形状级；QuickReplayConfirm 同体）。
@@ -183,6 +226,51 @@ impl ConfirmDialog {
                 self.log.push(ConfirmEvent::NoEffect {
                     reason: "slot21 未知键码（0x200/0x201 外零效果）",
                 });
+            }
+        }
+    }
+
+    /// slot3 分发（E-0167 事实⑤两支 + E-0170 事实③共享双门体）：
+    /// - **evt0** → evt0 倒计时确认体 `FUN_6f299130`（= [`ConfirmDialog::tick`]
+    ///   序：递减+文本更新→归零复位+拆内嵌 CEventTimer+`FUN_6f0abfc0` 自动确认
+    ///   ——内嵌计时器布防回投驱动）；
+    /// - **evt≠0** → `FUN_6f0ac020` 共享体（=QuickReplayConfirmDialog s3 同体，
+    ///   E-0167⑤/E-0102 在档）双门：键 `0x40120064`（Ok 按钮接线
+    ///   `FUN_6f0ac160`）→`FUN_6f0abfc0` 确认动作；`0x40120065`（Cancel 按钮
+    ///   接线 `FUN_6f0ac110`）→`FUN_6f0abf80` 关闭动作；余键零效果
+    ///   （E-0070/E-0170③ 两分支定案）。
+    ///
+    /// 确认/关闭动作经 [`ConfirmEvent::Echoed`] 承载回发面（全局对+槽4 fire
+    /// ——宿主消费方 per E-0170③ = 注册 case（MainMenu patch 链=case 0x21），
+    /// 见 [`patch_dialog`]）。
+    pub fn slot3(&mut self, evt: u32) {
+        if evt == 0 {
+            self.tick();
+            return;
+        }
+        match evt {
+            echo_key::CONFIRM => {
+                self.log.push(ConfirmEvent::SharedBodyRouted);
+                self.log.push(ConfirmEvent::Slot3Routed {
+                    key: evt,
+                    action_va: targets::DIALOG_CONFIRM_VA,
+                });
+                self.log.push(ConfirmEvent::Echoed { key: evt });
+            }
+            echo_key::CANCEL => {
+                self.log.push(ConfirmEvent::SharedBodyRouted);
+                self.log.push(ConfirmEvent::Slot3Routed {
+                    key: evt,
+                    action_va: targets::DIALOG_CLOSE_VA,
+                });
+                self.log.push(ConfirmEvent::Echoed { key: evt });
+            }
+            other => {
+                self.log.push(ConfirmEvent::SharedBodyRouted);
+                self.log.push(ConfirmEvent::NoEffect {
+                    reason: "共享双门体：0x40120064/65 外零效果",
+                });
+                let _ = other;
             }
         }
     }
@@ -280,6 +368,87 @@ mod tests {
         ));
         d.slot21(0x203);
         assert!(matches!(d.log[4], ConfirmEvent::NoEffect { .. }));
+    }
+
+    #[test]
+    fn slot3_zero_routes_countdown_body() {
+        // E-0167⑤ 两支之首：evt0 → FUN_6f299130 倒计时确认体（=tick 序）。
+        let mut d = ConfirmDialog::new();
+        d.arm(2);
+        d.slot3(0);
+        d.slot3(0);
+        assert_eq!(d.countdown, None, "evt0 两拍到归零复位");
+        assert_eq!(
+            d.log
+                .iter()
+                .filter(|e| matches!(e, ConfirmEvent::TickTextUpdated { .. }))
+                .count(),
+            2
+        );
+        assert!(matches!(
+            d.log[d.log.len() - 1],
+            ConfirmEvent::Echoed {
+                key: echo_key::CONFIRM
+            }
+        ));
+    }
+
+    #[test]
+    fn slot3_shared_body_dual_gate() {
+        // E-0170③ 共享双门体（FUN_6f0ac020）：0x40120064（Ok 按钮）→
+        // FUN_6f0abfc0 确认；0x40120065（Cancel 按钮）→FUN_6f0abf80 关闭；
+        // 余键零效果。
+        let mut d = ConfirmDialog::new();
+        d.slot3(echo_key::CONFIRM);
+        assert!(matches!(d.log[0], ConfirmEvent::SharedBodyRouted));
+        assert!(matches!(
+            d.log[1],
+            ConfirmEvent::Slot3Routed {
+                key: 0x4012_0064,
+                action_va: targets::DIALOG_CONFIRM_VA
+            }
+        ));
+        assert!(matches!(
+            d.log[2],
+            ConfirmEvent::Echoed {
+                key: echo_key::CONFIRM
+            }
+        ));
+        d.slot3(echo_key::CANCEL);
+        assert!(matches!(
+            d.log[d.log.len() - 2],
+            ConfirmEvent::Slot3Routed {
+                key: 0x4012_0065,
+                action_va: targets::DIALOG_CLOSE_VA
+            }
+        ));
+        assert!(matches!(
+            d.log[d.log.len() - 1],
+            ConfirmEvent::Echoed {
+                key: echo_key::CANCEL
+            }
+        ));
+        d.slot3(0x1234);
+        assert!(matches!(d.log.last(), Some(ConfirmEvent::NoEffect { .. })));
+    }
+
+    #[test]
+    fn patch_dialog_class_face_anchors() {
+        // E-0170③/E-0162⑤：CBattleNetPatchDialog 双 vtable + 开/确认链锚 +
+        // mode 运行期赋值（E-0179 定案——分支不实现）。
+        assert_eq!(patch_dialog::VT_VA, 0x6f98_3948);
+        assert_eq!(patch_dialog::SECONDARY_VT_VA, 0x6f98_3a38);
+        assert_eq!(patch_dialog::OPEN_CHAIN_VA, 0x6f2f_1190);
+        assert_eq!(patch_dialog::HOST_ECHO_REGISTER_VA, 0x6f0a_c090);
+        assert_eq!(patch_dialog::CONFIRM_CHAIN_VA, 0x6f2c_e350);
+        assert_eq!(patch_dialog::HOST_CONFIRM_CASE, 0x21);
+        // 宿主 case 0x21 handler 与 cases 表同源（E-0114 case0x21 relaunch 行）。
+        assert_eq!(
+            crate::glue::cases::main_menu_case(patch_dialog::HOST_CONFIRM_CASE)
+                .unwrap()
+                .handler_va,
+            patch_dialog::CONFIRM_CHAIN_VA
+        );
     }
 
     #[test]

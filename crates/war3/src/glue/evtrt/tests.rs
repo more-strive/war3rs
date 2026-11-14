@@ -265,3 +265,100 @@ fn registered_subset_of_cases_first_batch() {
         );
     }
 }
+
+/// Options SUSPEND 行（E-0121 raw 摘要 B 节【定】：case 0x10/0x14 共体 inline
+/// 「SUSPEND|=1; return 1」）。
+#[test]
+fn options_suspend_rows() {
+    let mut rt = boot_menu_chain();
+    let opt = rt.mgr.build_screen(3, Some(&options_defs())).unwrap();
+    rt.register_screen(3, FrameId(opt)).unwrap();
+    for case in [0x10u32, 0x14] {
+        let before = rt.log.len();
+        rt.dispatch_case(3, case, 0);
+        assert!(
+            rt.log[before..]
+                .iter()
+                .any(|e| matches!(e, ActionEvent::SuspendSet)),
+            "case {case:#x} → SUSPEND|=1"
+        );
+    }
+    assert!(rt.mgr.suspend, "旗标位置位（E-0063 同址 0x6fb662e8）");
+}
+
+/// Options tab 三段切换序的 case 驱动闭环（E-0167② 相位即 slot3 case：
+/// case0 前缀+武装 → case 0xf 隐旧+布防 0x12 → case 0x12 布防 0x11 →
+/// case 0x11 显新+入场 tag0x10；E-0170① tag→槽3 &CKeyEvent{+8=tag}）。
+#[test]
+fn options_tab_phases_case_driven() {
+    let mut rt = boot_menu_chain();
+    let opt = rt.mgr.build_screen(3, Some(&options_defs())).unwrap();
+    rt.register_screen(3, FrameId(opt)).unwrap();
+    rt.dispatch_case(3, 0x00, 0); // tab 0 选择
+    assert_eq!(rt.tab_seq.pending, Some(0));
+    rt.dispatch_case(3, 0x0f, 0); // 淡出到位：隐旧+布防 0x12
+    rt.dispatch_case(3, 0x12, 0); // 布防 0x11
+    rt.dispatch_case(3, 0x11, 0); // 显新+入场
+    assert_eq!(rt.tab_seq.current, Some(0), "三段序完成");
+    assert!(rt
+        .tab_seq
+        .log
+        .iter()
+        .any(|e| matches!(e, OptionsTabEvent::NewPanelShown { tab: 0 })));
+    // 相位事件不产生额外 Dispatched/Recorded 审计噪音以外的执行面（tab_seq
+    // 承载），case 0x13（入场 id 0x16）等其他 case 仍走 Recorded 登记。
+    let before = rt.log.len();
+    rt.dispatch_case(3, 0x13, 0);
+    assert!(rt.log[before..].iter().any(|e| matches!(
+        e,
+        ActionEvent::Recorded {
+            screen: 3,
+            case: 0x13,
+            ..
+        }
+    )));
+}
+
+/// MainMenu case1 BN 连接初始化（E-0121 raw 摘要 A 节【定】：FUN_6f2c8120 内
+/// SUSPEND|=1——已证执行面；串/注册链形状级沿留登记）。
+#[test]
+fn main_menu_case1_bn_init_suspend() {
+    let mut rt = boot_menu_chain();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    let before = rt.log.len();
+    rt.dispatch_case(2, 0x01, 0);
+    assert!(rt.log[before..]
+        .iter()
+        .any(|e| matches!(e, ActionEvent::SuspendSet)));
+    assert!(rt.log[before..].iter().any(
+        |e| matches!(e, ActionEvent::Recorded { screen: 2, case: 0x01, handler_va, .. } if *handler_va == 0x6f2c_8120)
+    ));
+    assert!(rt.mgr.suspend);
+}
+
+/// 扩屏十屏 Recorded 审计保真（E-0123/E-0125/E-0126/E-0118 case 表消费：
+/// handler VA+summary 原样，不再「屏级语义表未覆盖」——路由执行面分工归
+/// screenmgr::route_case 不变）。
+#[test]
+fn extended_cases_note_carries_table_semantics() {
+    let mut rt = boot_menu_chain();
+    // (屏, case, 期望 handler VA)——逐屏取已证代表行（VR/LS Cancel、SS 0xd
+    // 哨兵、BN Main 0x19 退场路、Skirmish Cancel 族）。
+    for (screen, case, want_va) in [
+        (5u8, 12u32, cases::skirmish_case(12).unwrap().handler_va),
+        (13, 1, crate::glue::cases::FN_CANCEL_SWITCH_VR),
+        (14, 1, 0x6f2c_8cb0), // LS case1 handler（体内调 FUN_6f2e4290(4)）
+        (12, 0x0d, crate::glue::cases::FN_SS_EXIT_ROUTE),
+        (15, 0x19, cases::FN_SETSCREEN),
+    ] {
+        let before = rt.log.len();
+        rt.dispatch_case(screen, case, 0);
+        assert!(
+            rt.log[before..].iter().any(
+                |e| matches!(e, ActionEvent::Recorded { screen: s, case: c, handler_va, note } if *s == screen && *c == case && *handler_va == want_va && !note.contains("未覆盖"))
+            ),
+            "屏 {screen} case {case:#x} Recorded 携真 handler {want_va:#x}"
+        );
+    }
+}
