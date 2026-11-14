@@ -14,6 +14,7 @@ mod entity_store;
 mod world_entities;
 
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use entity_store::{DooFamilyBands, EntityStore, PlacementDomains};
 use war3::mapload::{
@@ -49,6 +50,12 @@ const MAPS: &[(&str, &str, &str)] = &[
     ("tft-melee-6p-GnollWood", "War3x.mpq", "(6)GnollWood.w3x"),
 ];
 
+// These tests run in parallel.  A fixed temp path lets one test truncate or
+// remove another test's container while MapArchive is still opening it,
+// producing an intermittent UnexpectedEof.  Keep the source label for
+// diagnostics, but make every materialized container path unique.
+static TEMP_SEQ: AtomicU32 = AtomicU32::new(0);
+
 fn container_bytes(mpq_name: &str, inner: &str) -> Vec<u8> {
     let p = Path::new(CORPUS).join(mpq_name);
     assert!(p.exists(), "缺基准语料 {mpq_name}");
@@ -64,7 +71,8 @@ fn map_doo(disp: &str) -> DooFile {
         None => std::fs::read(Path::new(CORPUS).join("../DotA v6.83d.w3x"))
             .unwrap_or_else(|e| panic!("{disp} 读取失败: {e}")),
     };
-    let tmp = std::env::temp_dir().join(format!("world_entities_doo_e0229_{disp}.tmp"));
+    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("world_entities_doo_e0229_{disp}_{seq}.tmp"));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开");
     let _ = std::fs::remove_file(&tmp);
@@ -85,7 +93,8 @@ fn open_families() -> DooFamilyBands {
 /// DotA 对象档（w3b/w3d——双假设裁决；缺席 None）。
 fn dota_object_file(ext: &str) -> Option<W3uFile> {
     let blob = std::fs::read(Path::new(CORPUS).join("../DotA v6.83d.w3x")).expect("DotA 读取");
-    let tmp = std::env::temp_dir().join(format!("world_entities_doo_e0229_dota_{ext}.tmp"));
+    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("world_entities_doo_e0229_dota_{ext}_{seq}.tmp"));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开 DotA");
     let _ = std::fs::remove_file(&tmp);
