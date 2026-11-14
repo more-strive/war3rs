@@ -1,0 +1,38 @@
+# JASS 运行时窗·刀1：控制流（if/loop/exitwhen/and/or）发射收口（2026-11-14）
+
+## 目标（用户任务书优先序 1/2）
+
+在 JASS 子集编译器+stream VM+native 表基础上闭合 war3map.j 控制流：①if/else 条件跳转；②loop/exitwhen。每个 opcode 有 REA 证据；界外函数整体回滚规则保留；先查库命中即消费。
+
+## 证据 ID 与查库结论
+
+- **E-0211 增补K④（raw 已在库，零新 REA job）**：发射体伪码 `evidence/raw/out-20261114073723-e0211k-c-codegen-xrj6.json` items 12/14/9/1/17（if=FUN_6f7e9920、loop=FUN_6f7e9a50、exitwhen=FUN_6f7e9650、and/or=FUN_6f7e91d0/9bf0）；构造器 `out-20261114072444-e0211k-a-ctors-rs92.json` items 12/27/28/2/3（NodeIf 三参 +0x20cond/+0x24then/+0x28else、NodeLoop/NodeExitWhen 单子、NodeAnd/Or +0x20左/+0x24右型 8）；装载遍 `out-20261114050401-e0211j-a-execchain-lccn.json` result[4]（0x03 臂记录扫描贯穿函数体至尾 0x04——体内 0x28 标记全量入跳转表，load_stream 既有 `_ => {}` 臂即此语义，零改动）。
+- **勘正**：K 摘要行 83「loop=9bf0/91d0/9a50」标签错位——91d0=NodeAnd、9bf0=NodeOr（短路跳转形）、9a50=NodeLoop。FN_LOOP 常量 0x6f7e9bf0→0x6f7e9a50。
+- 解释器臂侧 0x02/0x29/0x2a/0x2b/0x28 全部 J3 班已落码（VM 零改动）。
+
+## 实现范围
+
+`crates/war3/src/script_runtime/compiler.rs`：模块 doc 控制流节+五个新锚（FN_EXITWHEN/FN_AND/FN_OR/FN_LOOP_PUSH+FN_LOOP 勘正）；表达式三级优先 or<and<一元+`emit_shortcircuit`（FUN_6f7e91d0/9bf0 序：s1→0x2a|0x29→释→右→s2→0x2b→标→字面量 0|1 型 8→标）；`parse_stmts` 参数化停集+`parse_if`（elseif=else 位嵌套；无 else 支=两相邻标=引擎守卫恒发形）+loop（顶标/回跳/出口标+环栈 push/pop）+exitwhen（`0x29,a,stack[depth-1]`；环外=CompileError::Parse——引擎栈底读 UB 未取证）；槽计数器=单元级单调（编译 ctx 单穿）；括号分组递归下放（42 构造器无括号节点=文法层 `(e)`≡`e`）；语料坑二则：skip_statement 值关键字例外（`set a[i] = true` 悬垂）、consume_to_close_paren 助手。
+`crates/war3/tests/jass_compiler_e0211.rs`：9→17 测（发射序逐字/分支执行/loop 执行回环值/死环预算→码 2/and·or 短路语义〔Mark 永不被调〕/优先级/两结构化 Parse 拒负例）。
+
+## 资源/REA 依赖
+
+零新 REA job（纯消费）。语料=testdata Booty Bay（冻结树 Junction）。
+
+## 未决项
+
+- FUN_6f7eb300 体未读（环出口槽压栈原语——三方算术互证=loop 压调用+尾弹深+exitwhen 读 stack[depth-1]；产品=编译器内环栈，体级归后续取证窗）。
+- K② 算术/比较二元表达式（NodeAdd 族 vt+8 桩 eb240/eb280 callers 空）——用户优先序外最大空洞。
+- 形参（K⑤ FUN_6f7e9300 CONCAT 伪影）→优先序 3；0x16 JASS 调用帧栈（J3-⑥ FUN_6f7f1810 体未取）→优先序 4——**两件的证据均未闭合，写码面维持 CompileUnsupported/UnsupportedOp**，需取证窗投 job 后再开刀。
+- trigger 创建/注册/派发（优先序 5；E-0211 面A/触发器族 RTTI 在库未消费）。
+
+## 验证结果（冻结 worktree 7cf73266+本刀文件单变量；主树他窗 netcmd/chain 在途破 lib 不代修不触碰）
+
+- jass_compiler_e0211 **17/17**；回归 jass_stream_e0211 14/14+jass_runtime_e0211 14/14+jass_e0211 7/7+game_session_e0212 8/8+evidence_index_format 5/5（编辑后 EVIDENCE 复跑）。
+- `cargo check -p war3 --all-targets` 零错；本刀文件零警告；rustfmt clean。
+- `./war3rs.ps1 test`（PowerShell）止于 baseline_corpus_audit 在档红（E-0130 语料漂移白名单，HEAD 台账同形）；`cargo test --workspace --no-fail-fast`=**1516 过/6 挂**，红集=baseline_corpus_audit 1+render_e0135 3+game_host_chain 2（WARP 环境面），全部在档白名单零新增。
+- Booty Bay 语料解锁：编译函数 **102→121**（main 仍 K② 算术界外）；`corpus_config` 仍真 native 过桥至 0x16 结构化停。
+
+## 登记
+
+docs/evidence/e0211.md 消费注记五+docs/EVIDENCE.md E-0211 行增补 token（K④闭）+docs/TRACKS.md TR-BATTLE 已落码段；本档。

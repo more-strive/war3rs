@@ -30,12 +30,37 @@
 //! - 一元负/非（`FUN_6f7ea080` 样板+解释器 0x25/0x26 臂——**模式级组合证据**）：
 //!   `e`→reg，`0x25|0x26,a=reg`（原位）。
 //! - `type X extends Y` [`FN_TYPEDECL`]：`0x09,imm=symref(X)` `0x0a,imm=symref(Y)`。
+//! - **控制流（2026-11-14 增补K④ 逐段转录收口；raw
+//!   `out-20261114073723-e0211k-c-codegen-xrj6.json` items 12/14/9/1/17）**：
+//!   槽号=编译 ctx 计数器（`*param_1`）**单元级单调**（单 ctx 穿全 unit 代码
+//!   生成；与形参记录共用 [`OP_MARK_SLOT`] 跳转槽表——K 摘要 §4 定谳）。
+//!   - `if` [`FN_IF`]＝FUN_6f7e9920：〔cond@+0x20 求值→释 reg〕`s=ctr,ctr+=2`；
+//!     `0x2a,a=condreg,imm=s`〔cond==0→else〕→ then 体 → `0x2b,imm=s+1` →
+//!     `0x28,imm=s`〔else 位〕→ else 体 → `0x28,imm=s+1`〔end〕。then/else
+//!     皆空也发跳转结构（守卫=两分支节点任一非零——语料形恒真）。
+//!     `elseif`=else 位嵌套 [`NodeIf`]（ctor 6f7f3f20：+0x20 cond/+0x24
+//!     then/+0x28 else 三参定谳）。
+//!   - `loop` [`FN_LOOP`]＝FUN_6f7e9a50（**勘正 K 摘要「9bf0/91d0=loop」**：
+//!   实为 NodeOr/NodeAnd——见下）：`s=ctr,ctr+=2`；**压 exit 槽 s+1**（
+//!   FUN_6f7eb300=压栈体未读，三方算术互证=loop 压调用+尾 `param_1[4]-=1`
+//!   弹深+exitwhen 读 `stack[depth-1]`）→ `0x28,imm=s`〔顶标〕→ 体 →
+//!   `0x2b,imm=s`〔回跳〕→ `0x28,imm=s+1`〔出口〕→ 弹深。无限环+exitwhen
+//!   唯一出口=JASS 语法形。
+//!   - `exitwhen` [`FN_EXITWHEN`]＝FUN_6f7e9650：〔cond@+0x20 求值〕
+//!     `0x29,a=condreg,imm=包围环 exit 槽`→释 reg。环外 exitwhen=引擎侧
+//!     栈底读（UB 未取证）——产品面 [`CompileError::Parse`] 结构化拒绝。
+//!   - `and`/`or` [`FN_AND`]/[`FN_OR`]＝FUN_6f7e91d0/9bf0（短路跳转形——
+//!   非解释器 0x18/0x19 直臂）：〔左求值〕`s1=ctr++`；`0x2a|0x29,a=左reg,
+//!   imm=s1`→释→〔右求值〕本节点 reg=右 reg；`s2=ctr++`；`0x2b,imm=s2`；
+//!   `0x28,imm=s1`；`0x0c,a=reg,b=8,imm=0|1`〔false|true〕；`0x28,imm=s2`。
+//!   左假/真时短路：右不求值，字面量直落结果 reg（ctor 6f7f3410/47f0：型=8）。
+//!   优先级 or<and<一元（not/负）——`not a and b`=(not a) and b。
 //!
 //! **明确不支持（结构化 [`CompileUnsupported`]，锚=证据位；界外函数整体不发射
 //! ——回滚到函数头之前，与「不静默忽略」同源）**：形参（记录发射体算术未全解
-//! =FUN_6f7e9300）、数组族（0x06/0x08/0x10/0x12）、算术/比较/逻辑二元表达式
+//! =FUN_6f7e9300）、数组族（0x06/0x08/0x10/0x12）、算术/比较二元表达式
 //! （NodeAdd 族 vt+8 桩未定位——eb240/eb280 callers 空=间接调用 xref 盲区在
-//! 档）、if/loop/exitwhen（发射体已读未逐段转录）、`function` 引用表达式、
+//! 档；逻辑 and/or 已闭——见上）、`function` 引用表达式、
 //! `debug` 前缀、globals 非子集初值。**编译器语义边界**：引擎编译失败=全单元
 //! 产物 0；产品面=子集内函数照常发射+界外构造逐条 [`CompileUnsupported``]——
 //! 非引擎失败语义的复刻。
@@ -67,7 +92,18 @@ pub const FN_INIT: u32 = 0x6f7e_97c0;
 pub const FN_TYPEDECL: u32 = 0x6f7e_9870;
 pub const FN_UNARY: u32 = 0x6f7e_a080;
 pub const FN_IF: u32 = 0x6f7e_9920;
-pub const FN_LOOP: u32 = 0x6f7e_9bf0;
+/// `loop` 发射体（FUN_6f7e9a50——**勘正 K 摘要行 83「loop=9bf0/91d0/9a50」**：
+/// 9bf0=NodeOr、91d0=NodeAnd〔短路跳转形〕，loop 专指 9a50）。
+pub const FN_LOOP: u32 = 0x6f7e_9a50;
+/// `exitwhen` 发射体（FUN_6f7e9650——跳转目标=ctx 环栈 `[depth-1]`）。
+pub const FN_EXITWHEN: u32 = 0x6f7e_9650;
+/// `and` 短路发射体（FUN_6f7e91d0=NodeAnd vt+8；跳转形非 0x18 直臂）。
+pub const FN_AND: u32 = 0x6f7e_91d0;
+/// `or` 短路发射体（FUN_6f7e9bf0=NodeOr vt+8；跳转形非 0x19 直臂）。
+pub const FN_OR: u32 = 0x6f7e_9bf0;
+/// 环出口槽压栈体（FUN_6f7eb300——体未读；三方算术互证=压 s+1〔loop 调用+
+/// 尾弹深+exitwhen 读 stack[depth-1]〕，产品=编译器内环栈）。
+pub const FN_LOOP_PUSH: u32 = 0x6f7e_b300;
 pub const FN_PARAM: u32 = 0x6f7e_9300;
 /// 局部数组声明发射体（FUN_6f7e9cc0——`local T array n`/带尺寸记录）。
 pub const FN_DECL_ARRAY: u32 = 0x6f7e_9cc0;
@@ -91,6 +127,14 @@ const OP_RETURN: u8 = 0x27;
 const OP_FUNCEND: u8 = 0x04;
 const OP_TYPE_NAME: u8 = 0x09;
 const OP_TYPE_PARENT: u8 = 0x0a;
+/// 0x28 跳转槽标记（装载遍把记录后 pc 写入跳转表；解释器无臂=空穿）。
+const OP_MARK_SLOT: u8 = 0x28;
+/// 0x29 条件跳转：a 槽值非 0→跳 imm 槽号。
+const OP_JNZ: u8 = 0x29;
+/// 0x2a 条件跳转：a 槽值==0→跳 imm 槽号。
+const OP_JZ: u8 = 0x2a;
+/// 0x2b 无条件跳转（case 0x02 同臂）。
+const OP_JMP: u8 = 0x2b;
 
 // ===== 槽型码（jass::stream::slot_kind 同值） =====
 pub const KIND_CODE: u8 = 3;
@@ -413,6 +457,15 @@ struct Parser<'a> {
     /// 当前函数局部变量名→型。
     locals: std::collections::HashMap<String, u8>,
     unsupported: Vec<CompileUnsupported>,
+    /// 跳转槽计数器（编译 ctx `*param_1`——**单元级单调**：单 ctx 穿全 unit
+    /// 代码生成〔FUN_6f7e85f0→根 vt+8→全部子节点〕；与形参记录共用 0x28
+    /// 槽表。寄存器游标按函数重置是无重置指令下的保守假设，槽计数器连该
+    /// 假设都无必要——装载遍跳转表全流共享，全局唯一即安全）。
+    jump_slots: u32,
+    /// 环出口槽栈（引擎 ctx+0x1c 数组+ctx+0x10 深度；FUN_6f7eb300 压
+    /// 〔体未读、三方算术互证〕/loop 尾 `param_1[4]-=1` 弹/exitwhen 读
+    /// `stack[depth-1]`——编译期绑定内层环）。
+    loop_exits: Vec<u32>,
     /// 当前函数 doom 旗（函数体内任何界外记录→整函数回滚；globals 域记录
     /// 不回滚 <init>——全局各自独立，缺失常量运行期落返回码 6 诚实面）。
     fn_doomed: bool,
@@ -446,6 +499,8 @@ impl<'a> Parser<'a> {
             globals: std::collections::HashMap::new(),
             locals: std::collections::HashMap::new(),
             unsupported: Vec::new(),
+            jump_slots: 0,
+            loop_exits: Vec::new(),
             fn_doomed: false,
             functions: Vec::new(),
             native_decls: 0,
@@ -617,8 +672,78 @@ impl<'a> Parser<'a> {
     }
 
     // ---- 表达式 ----
+    /// 表达式入口＝or 级（优先级 or < and < 一元〔not/负〕；比较/算术二元
+    /// =K② 界外——语句位由 [`Self::consume_binary_tail`] 消费并记录）。
     /// Ok(Err(()))=界外表达式（调用方记录）；Err(CompileError)=确定性语法错。
     fn parse_expr(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        let mut acc = self.parse_and()?;
+        while matches!(self.peek(), Some(Tok::Kw("or", _))) {
+            self.pos += 1;
+            acc = self.emit_shortcircuit(acc, false)?;
+        }
+        Ok(acc)
+    }
+
+    /// and 级（`a and b and c` 左结合——LR 左assoc 树形同构）。
+    fn parse_and(&mut self) -> Result<Result<Place, ()>, CompileError> {
+        let mut acc = self.parse_unary()?;
+        while matches!(self.peek(), Some(Tok::Kw("and", _))) {
+            self.pos += 1;
+            acc = self.emit_shortcircuit(acc, true)?;
+        }
+        Ok(acc)
+    }
+
+    /// 短路 and/or 发射（FUN_6f7e91d0〔and〕/FUN_6f7e9bf0〔or〕转录）。
+    /// 调用点=已消费 `and`/`or`、左操作数已求值。发射序：
+    /// 〔左已在调用方求值〕`s1=ctr++`；`0x2a|0x29,a=左reg,imm=s1`→释左→
+    /// 〔右求值〕本节点 reg=右 reg；`s2=ctr++`；`0x2b,imm=s2`；`0x28,imm=s1`；
+    /// `0x0c,a=reg,b=8,imm=0|1`；`0x28,imm=s2`。左假/真短路：右不求值、
+    /// 字面量直落结果 reg。任一侧界外→Err（语句位统一记录；发射体回滚随
+    /// 函数 doom）。
+    fn emit_shortcircuit(
+        &mut self,
+        acc: Result<Place, ()>,
+        is_and: bool,
+    ) -> Result<Result<Place, ()>, CompileError> {
+        let left_a = match acc {
+            Ok(Place::Reg(r)) => Some(r),
+            Ok(Place::Slot0) => Some(0),
+            Err(()) => None,
+        };
+        // s1 分配在左求值后、跳转前（引擎序）。
+        let s1 = self.jump_slots;
+        self.jump_slots += 1;
+        if let Some(a) = left_a {
+            self.emit(if is_and { OP_JZ } else { OP_JNZ }, a, 0, 0, s1);
+            if a != 0 {
+                self.free(a);
+            }
+        }
+        let right = self.parse_unary()?;
+        Ok(match (acc, right) {
+            (Ok(_), Ok(rp)) => {
+                // 本节点 reg=右 reg（引擎 `this->+0x1c = child24->+0x1c`）。
+                let ra = match rp {
+                    Place::Reg(r) => r,
+                    Place::Slot0 => 0,
+                };
+                // s2 分配在右求值后（引擎序）。
+                let s2 = self.jump_slots;
+                self.jump_slots += 1;
+                self.emit(OP_JMP, 0, 0, 0, s2);
+                self.emit(OP_MARK_SLOT, 0, 0, 0, s1);
+                // 短路侧字面量：and→false(0)/or→true(1)，型 8 落结果 reg。
+                self.emit(OP_LITERAL, ra, KIND_BOOLEAN, 0, u32::from(!is_and));
+                self.emit(OP_MARK_SLOT, 0, 0, 0, s2);
+                Ok(rp)
+            }
+            _ => Err(()),
+        })
+    }
+
+    /// 一元/主表达式级（字面量/标识符/调用/一元负·非/`function` 引用）。
+    fn parse_unary(&mut self) -> Result<Result<Place, ()>, CompileError> {
         let line = self.line();
         match self.peek().cloned() {
             Some(Tok::Int(v)) => {
@@ -655,7 +780,7 @@ impl<'a> Parser<'a> {
             }
             Some(Tok::Op1('-')) => {
                 self.pos += 1;
-                let place = self.parse_expr()?;
+                let place = self.parse_unary()?;
                 match place {
                     Ok(Place::Reg(r)) => {
                         self.emit(OP_NEG, r, 0, 0, 0);
@@ -670,7 +795,7 @@ impl<'a> Parser<'a> {
             }
             Some(Tok::Kw("not", _)) => {
                 self.pos += 1;
-                let place = self.parse_expr()?;
+                let place = self.parse_unary()?;
                 match place {
                     Ok(Place::Reg(r)) => {
                         self.emit(OP_NOT, r, 0, 0, 0);
@@ -695,6 +820,20 @@ impl<'a> Parser<'a> {
                     format!("`function {name}`"),
                 );
                 Ok(Err(()))
+            }
+            Some(Tok::Op1('(')) => {
+                // 括号分组（LR 文法层——42 构造器表无括号节点=纯分组，
+                // 内表达式按其节点序发射，引擎语义下 `(e)` ≡ `e`）。内表达式
+                // 界外或括号内二元尾→平衡消费到 `)` 后界外返回。
+                self.pos += 1;
+                let inner = self.parse_expr()?;
+                match inner {
+                    Ok(place) if self.eat_op1(')') => Ok(Ok(place)),
+                    _ => {
+                        self.consume_to_close_paren();
+                        Ok(Err(()))
+                    }
+                }
             }
             Some(Tok::Ident(name)) => {
                 self.pos += 1;
@@ -747,27 +886,7 @@ impl<'a> Parser<'a> {
                 }
             }
             _ => {
-                // 界外表达式形态（括号表达式/二元运算头等）：消费本 token；
-                // 括号组平衡到 `)`；交调用方记录。
-                if matches!(self.peek(), Some(Tok::Op1('('))) {
-                    self.pos += 1;
-                    let mut depth = 1i32;
-                    while let Some(t) = self.peek() {
-                        match t {
-                            Tok::Op1('(') => depth += 1,
-                            Tok::Op1(')') => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    self.pos += 1;
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                        self.pos += 1;
-                    }
-                    return Ok(Err(()));
-                }
+                // 界外表达式形态（二元运算头等）：消费本 token；交调用方记录。
                 if self.bump().is_none() {
                     return Err(CompileError::Parse {
                         line,
@@ -802,6 +921,26 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// 括号内界外残余消费：平衡到本层 `)`（含之）；EOF 容忍（调用方已
+    /// 界外返回，语句级消费继续）。
+    fn consume_to_close_paren(&mut self) {
+        let mut depth = 0i32;
+        while let Some(t) = self.peek() {
+            match t {
+                Tok::Op1('(') => depth += 1,
+                Tok::Op1(')') => {
+                    if depth == 0 {
+                        self.pos += 1;
+                        return;
+                    }
+                    depth -= 1;
+                }
+                _ => {}
+            }
+            self.pos += 1;
+        }
+    }
+
     /// 表达式成功求值后的二元运算尾（`a op b`=界外——NodeAdd 族 vt+8 桩
     /// 未定位）：消费运算符+右操作数到边界；返回 true=已消费（调用方记录
     /// CompileUnsupported 并回滚所在函数/语句）。
@@ -822,15 +961,14 @@ impl<'a> Parser<'a> {
         true
     }
 
-    /// 语句头/域尾止（函数体内跳过界外语句）。**遇任何关键字即停**——
-    /// 结构字（array/boolean/then/else 等）同为下一构造的起点，停集不全
-    /// 会把 globals 尾段整吞（`trigger array X` 实测坑）。
+    /// 语句头/域尾止（函数体内跳过界外语句）。**遇关键字即停**——结构字
+    /// （array/boolean/then/else 等）同为下一构造的起点，停集不全会把
+    /// globals 尾段整吞（`trigger array X` 实测坑）；**值关键字例外**
+    /// （true/false/null——`set a[i] = true` 尾部实测：停在那里会留悬垂
+    /// token，语句位再遇值关键字=确定性语法错假阳）。
     fn skip_statement(&mut self) {
-        if matches!(self.peek(), Some(Tok::Kw(..))) {
-            return;
-        }
         while let Some(t) = self.peek() {
-            if matches!(t, Tok::Kw(..)) {
+            if matches!(t, Tok::Kw(k, _) if !matches!(*k, "true" | "false" | "null")) {
                 return;
             }
             self.pos += 1;
@@ -884,20 +1022,25 @@ impl<'a> Parser<'a> {
 
     /// 函数体到 `endfunction`。返回体是否全子集（false=有界外——调用方回滚）。
     fn parse_body(&mut self) -> Result<bool, CompileError> {
+        let ok = self.parse_stmts(&["endfunction"])?;
+        self.expect_kw("endfunction")?;
+        Ok(ok)
+    }
+
+    /// 语句块到 `stops` 任一关键字（**不消费**——调用方按形态分派）。
+    /// 返回块是否全子集（false=有界外）。
+    fn parse_stmts(&mut self, stops: &[&str]) -> Result<bool, CompileError> {
         let mut supported = true;
         loop {
             let line = self.line();
             match self.peek().cloned() {
-                Some(Tok::Kw("endfunction", _)) => {
-                    self.pos += 1;
-                    return Ok(supported);
-                }
                 None => {
                     return Err(CompileError::Parse {
                         line,
-                        what: format!("{}: 函数体未终结", self.file),
+                        what: format!("{}: 语句块未终结（期望 {stops:?}）", self.file),
                     })
                 }
+                Some(Tok::Kw(k, _)) if stops.contains(&k) => return Ok(supported),
                 Some(Tok::Kw("debug", _)) => {
                     self.pos += 1;
                     self.note_unsupported(
@@ -1028,7 +1171,24 @@ impl<'a> Parser<'a> {
                 }
                 Some(Tok::Kw("return", _)) => {
                     self.pos += 1;
-                    if matches!(self.peek(), Some(Tok::Kw("endfunction", _)) | None) {
+                    // 裸 return 判定=下一 token 非表达式头（嵌套块尾
+                    // else/elseif/endif/endloop 均为裸——NodeReturn 旗标 1/2
+                    // 的 parse 期区分）。
+                    let expr_starter = matches!(
+                        self.peek(),
+                        Some(Tok::Ident(_))
+                            | Some(Tok::Int(_))
+                            | Some(Tok::Real(_))
+                            | Some(Tok::Str(_))
+                            | Some(Tok::Op1('-'))
+                            | Some(Tok::Op1('('))
+                            | Some(Tok::Kw("true", _))
+                            | Some(Tok::Kw("false", _))
+                            | Some(Tok::Kw("null", _))
+                            | Some(Tok::Kw("not", _))
+                            | Some(Tok::Kw("function", _))
+                    );
+                    if !expr_starter {
                         self.emit(OP_RETURN, 0, 0, 0, 0);
                         continue;
                     }
@@ -1061,40 +1221,67 @@ impl<'a> Parser<'a> {
                 }
                 Some(Tok::Kw("if", _)) => {
                     self.pos += 1;
-                    self.note_unsupported(line, "if 语句", FN_IF, "发射体已读未逐段转录".into());
-                    self.skip_statement();
-                    supported = false;
+                    supported &= self.parse_if(line)?;
                 }
                 Some(Tok::Kw("loop", _)) => {
                     self.pos += 1;
-                    self.note_unsupported(
-                        line,
-                        "loop 语句",
-                        FN_LOOP,
-                        "发射体已读未逐段转录".into(),
-                    );
-                    self.skip_statement();
-                    supported = false;
+                    // FUN_6f7e9a50：s=ctr,ctr+=2；压 exit 槽 s+1（FUN_6f7eb300）
+                    // →顶标 `0x28,s`→体→回跳 `0x2b,s`→出口标 `0x28,s+1`→弹深。
+                    let s = self.jump_slots;
+                    self.jump_slots += 2;
+                    self.loop_exits.push(s + 1);
+                    self.emit(OP_MARK_SLOT, 0, 0, 0, s);
+                    let ok = self.parse_stmts(&["endloop"])?;
+                    self.expect_kw("endloop")?;
+                    self.emit(OP_JMP, 0, 0, 0, s);
+                    self.emit(OP_MARK_SLOT, 0, 0, 0, s + 1);
+                    self.loop_exits.pop();
+                    supported &= ok;
                 }
                 Some(Tok::Kw("exitwhen", _)) => {
                     self.pos += 1;
-                    self.note_unsupported(
-                        line,
-                        "exitwhen 语句",
-                        0x6f7e_9650,
-                        "循环槽分配未转录".into(),
-                    );
-                    self.skip_statement();
-                    supported = false;
+                    let cond = self.parse_expr()?;
+                    let bin_tail = self.consume_binary_tail(true);
+                    // FUN_6f7e9650：目标=环栈 `[depth-1]`（编译期绑定内层环；
+                    // 栈底读取=引擎 UB 未取证——产品面结构化拒绝）。
+                    let Some(&exit_slot) = self.loop_exits.last() else {
+                        return Err(CompileError::Parse {
+                            line,
+                            what: format!(
+                                "{}: exitwhen 无包围 loop（引擎侧环栈底读取未取证）",
+                                self.file
+                            ),
+                        });
+                    };
+                    match cond {
+                        Ok(Place::Reg(r)) => {
+                            self.emit(OP_JNZ, r, 0, 0, exit_slot);
+                            if r != 0 {
+                                self.free(r);
+                            }
+                        }
+                        Ok(Place::Slot0) => {
+                            self.emit(OP_JNZ, 0, 0, 0, exit_slot);
+                        }
+                        Err(()) => supported = false,
+                    }
+                    if bin_tail {
+                        self.note_unsupported(
+                            line,
+                            "exitwhen 条件表达式",
+                            FN_EXITWHEN,
+                            "二元运算界外（K② 发射桩未定位）".into(),
+                        );
+                        supported = false;
+                    }
                 }
                 Some(Tok::Kw(k, _)) => {
-                    // 结构性关键字落语句位（then/else/elseif/endif 等——
-                    // 界外控制流残余）：吞键+残余条件域到语句头（函数已
-                    // doom，整函数回滚收口）。
-                    self.pos += 1;
-                    self.skip_statement();
-                    self.note_unsupported(line, "控制流残余关键字", FN_IF, format!("`{k}`"));
-                    supported = false;
+                    // 结构性关键字落语句位（then/else/elseif/endif/endloop 残余
+                    // ——if/loop 已消费其合法位，此处=确定性语法错）。
+                    return Err(CompileError::Parse {
+                        line,
+                        what: format!("{}: 语句位意外关键字 `{k}`（期望 {stops:?}）", self.file),
+                    });
                 }
                 other => {
                     return Err(CompileError::Parse {
@@ -1104,6 +1291,63 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+    }
+
+    /// `if` 语句（FUN_6f7e9920 转录；`if`/`elseif` 关键字已由调用方消费——
+    /// elseif=else 位嵌套同形〔引擎 else 子=NodeIf〕）。返回体是否全子集。
+    fn parse_if(&mut self, if_line: usize) -> Result<bool, CompileError> {
+        let mut supported = true;
+        // 条件（or 级）+二元尾消费（K② 界外→语句边界）。
+        let cond = self.parse_expr()?;
+        let bin_tail = self.consume_binary_tail(true);
+        self.expect_kw("then")?;
+        let cond_a = match cond {
+            Ok(Place::Reg(r)) => Some(r),
+            Ok(Place::Slot0) => Some(0),
+            Err(()) => None,
+        };
+        if bin_tail || cond_a.is_none() {
+            supported = false;
+        }
+        // s=ctr,ctr+=2（引擎序：槽分配在跳转发射前）；cond==0→else 位。
+        let s = self.jump_slots;
+        self.jump_slots += 2;
+        if let Some(a) = cond_a {
+            self.emit(OP_JZ, a, 0, 0, s);
+            if a != 0 {
+                self.free(a);
+            }
+        }
+        supported &= self.parse_stmts(&["elseif", "else", "endif"])?;
+        if self.eat_kw("elseif") {
+            // then 尾跳 end+else 位标（引擎序恒发）；else 位=嵌套 if。
+            self.emit(OP_JMP, 0, 0, 0, s + 1);
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s);
+            supported &= self.parse_if(self.line())?;
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s + 1);
+        } else if self.eat_kw("else") {
+            self.emit(OP_JMP, 0, 0, 0, s + 1);
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s);
+            supported &= self.parse_stmts(&["endif"])?;
+            self.expect_kw("endif")?;
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s + 1);
+        } else {
+            self.expect_kw("endif")?;
+            // 无 else 支：引擎守卫=then||else 节点任一非零即发跳转结构——
+            // 语料形（then 列表节点恒建）恒发；空 else 位=两相邻标。
+            self.emit(OP_JMP, 0, 0, 0, s + 1);
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s);
+            self.emit(OP_MARK_SLOT, 0, 0, 0, s + 1);
+        }
+        if bin_tail {
+            self.note_unsupported(
+                if_line,
+                "if 条件表达式",
+                FN_IF,
+                "二元运算界外（K② 发射桩未定位）".into(),
+            );
+        }
+        Ok(supported)
     }
 }
 

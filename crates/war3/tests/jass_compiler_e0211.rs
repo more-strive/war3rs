@@ -336,7 +336,8 @@ function a takes integer n returns nothing
     call SyncSelections(  )
 endfunction
 function b takes nothing returns nothing
-    if true then
+    if 1 < 2 then
+        call SyncSelections(  )
     endif
 endfunction
 function c takes nothing returns integer
@@ -356,22 +357,424 @@ endfunction
         }],
         &opts,
     );
-    // 形参 native/函数 + if + 算术 + 数组：全部结构化（不 Err）。
+    // 形参 native/函数 + if 条件二元 + 算术 + 数组：全部结构化（不 Err）。
     let out = out.expect("compile");
     let whats: Vec<&str> = out.unsupported.iter().map(|u| u.what).collect();
     assert!(whats.contains(&"native 形参声明"), "{whats:?}");
     assert!(whats.contains(&"函数形参"), "{whats:?}");
-    assert!(whats.contains(&"if 语句"), "{whats:?}");
+    assert!(whats.contains(&"if 条件表达式"), "{whats:?}");
     assert!(whats.contains(&"return 表达式"), "{whats:?}");
     assert!(whats.contains(&"局部数组声明"), "{whats:?}");
     assert!(whats.contains(&"函数体含界外构造"), "{whats:?}");
     // 界外函数全部回滚：b/c/d/a 不入 functions。
     assert!(out.functions.is_empty(), "{:?}", out.functions);
-    // 锚位对合。
+    // 锚位对合（if 条件二元记录锚=FUN_6f7e9920）。
     assert!(out
         .unsupported
         .iter()
-        .any(|u| u.what == "if 语句" && u.anchor == compiler::FN_IF));
+        .any(|u| u.what == "if 条件表达式" && u.anchor == compiler::FN_IF));
+}
+
+// ===== 5b) 控制流：if/elseif/else + loop/exitwhen + and/or 短路 =====
+// （E-0211 增补K④ 逐段转录消费：FUN_6f7e9920/9a50/9650/91d0/9bf0——发射序
+// 逐字断言+真实执行；槽号=单元级计数器自 0 起。）
+
+#[test]
+fn if_elseif_else_emission_exact_sequence() {
+    let src = "\
+function f takes nothing returns nothing
+    if true then
+        call A(  )
+    elseif false then
+        call B(  )
+    else
+        call C(  )
+    endif
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| matches!(n, "A" | "B" | "C"),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // FUN_6f7e9920 发射序（外层 if 槽 s=0,1；elseif 嵌套 if 槽 s=2,3）。
+    // 寄存器轨迹：外层 cond true→reg0（a==0 不释放=引擎 `if (reg!=0)` 守卫
+    // 同形）；嵌套 cond false→reg1（游标单调，reg0 在用）。
+    // [true→reg0] 0x2a,a=0,imm=0 → A(0x15,sym=1) → 0x2b,imm=1 → 0x28,imm=0
+    // → [false→reg1] 0x2a,a=1,imm=2 → B(0x15,sym=2) → 0x2b,imm=3
+    // → 0x28,imm=2 → C(0x15,sym=3) → 0x28,imm=3 → 0x28,imm=1 → 0x27/0x04 尾。
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0c, 0, 8, 0, 1));
+    i += 2; // true → reg0
+    assert_eq!(decode(w, i), (0x2a, 0, 0, 0, 0));
+    i += 2; // cond==0→slot0（else 位）
+    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "A")));
+    i += 2; // call A
+    assert_eq!(decode(w, i), (0x2b, 0, 0, 0, 1));
+    i += 2; // then 尾跳 end
+    assert_eq!(decode(w, i), (0x28, 0, 0, 0, 0));
+    i += 2; // else 位标
+    assert_eq!(decode(w, i), (0x0c, 1, 8, 0, 0));
+    i += 2; // 嵌套 cond false → reg1
+    assert_eq!(decode(w, i), (0x2a, 1, 0, 0, 2));
+    i += 2;
+    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "B")));
+    i += 2; // call B
+    assert_eq!(decode(w, i), (0x2b, 0, 0, 0, 3));
+    i += 2;
+    assert_eq!(decode(w, i), (0x28, 0, 0, 0, 2));
+    i += 2;
+    assert_eq!(decode(w, i), (0x15, 0, 0, 0, sym(&out, "C")));
+    i += 2; // call C（嵌套 else 体）
+    assert_eq!(decode(w, i), (0x28, 0, 0, 0, 3));
+    i += 2; // 嵌套 end
+    assert_eq!(decode(w, i), (0x28, 0, 0, 0, 1));
+    i += 2; // 外层 end
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x04, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x01, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(i, w.len());
+}
+
+#[test]
+fn if_execution_branch_selection() {
+    let src = "\
+function t1 takes nothing returns integer
+    if true then
+        return 1
+    else
+        return 2
+    endif
+    return 0
+endfunction
+function t2 takes nothing returns integer
+    if false then
+        return 1
+    else
+        return 2
+    endif
+    return 0
+endfunction
+function which takes nothing returns integer
+    if false then
+        return 1
+    elseif true then
+        return 2
+    else
+        return 3
+    endif
+    return 0
+endfunction
+function empty_then takes nothing returns integer
+    if true then
+    endif
+    return 7
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    for (name, expect) in [("t1", 1), ("t2", 2), ("which", 2), ("empty_then", 7)] {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
+        let ran = match outcome {
+            boot::RunOutcome::Ran { result, .. } => result,
+            other => panic!("{name}: {other:?}"),
+        };
+        let exit = ran.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(exit.code, EXIT_COMPLETED, "{name}");
+        assert_eq!(exit.return_value, Some(expect), "{name}");
+    }
+}
+
+#[test]
+fn loop_exitwhen_emission_and_execution() {
+    let src = "\
+function spin takes nothing returns integer
+    local boolean done = false
+    local integer n = 0
+    loop
+        exitwhen done
+        set done = true
+        set n = 5
+    endloop
+    return n
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // FUN_6f7e9a50/9650 发射序（环槽 s=0,1；exit 槽=s+1=1）：
+    // 0x28,imm=0（顶标）→ [exitwhen cond done→reg2] 0x29,a=2,imm=1 →
+    // …体… → 0x2b,imm=0（回跳）→ 0x28,imm=1（出口）。
+    let w = &out.words;
+    let mut found_top = false;
+    let mut found_back = false;
+    let mut found_exit_cond = false;
+    let mut found_exit_mark = false;
+    let mut i = 0;
+    while i + 1 < w.len() {
+        let (op, a, _b, _c, imm) = decode(w, i);
+        match (op, a, imm) {
+            (0x28, 0, 0) => found_top = true,
+            (0x29, 2, 1) => found_exit_cond = true,
+            (0x2b, 0, 0) => found_back = true,
+            (0x28, 0, 1) => found_exit_mark = true,
+            _ => {}
+        }
+        i += 2;
+    }
+    assert!(found_top && found_back && found_exit_cond && found_exit_mark);
+    // 出口标在回跳之后（发射序=引擎序）。
+    let pos = |op: u32, imm: u32| -> Option<usize> {
+        let mut j = 0;
+        while j + 1 < w.len() {
+            let (o, _a, _b, _c, im) = decode(w, j);
+            if o == op && im == imm {
+                return Some(j);
+            }
+            j += 2;
+        }
+        None
+    };
+    let back = pos(0x2b, 0).expect("回跳");
+    let mark_exit = pos(0x28, 1).expect("出口标");
+    let mark_top = pos(0x28, 0).expect("顶标");
+    assert!(mark_top < back && back < mark_exit);
+
+    // 执行：首轮 done=false 不跳→置 done/n；次轮 0x29 跳出→return 5。
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "spin", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(5));
+}
+
+#[test]
+fn infinite_loop_hits_op_limit() {
+    let src = "\
+function f takes nothing returns nothing
+    loop
+    endloop
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, 64, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    // 死环=预算耗尽返回码 2（引擎 instance+0x44 同位）。
+    assert_eq!(ran.expect("vm err").code, war3::jass::EXIT_OP_LIMIT);
+}
+
+#[test]
+fn and_or_shortcircuit_semantics() {
+    let src = "\
+function sc takes nothing returns integer
+    if false and Mark(  ) then
+        return 1
+    endif
+    if true or Mark(  ) then
+        return 2
+    endif
+    return 3
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| n == "Mark",
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // FUN_6f7e91d0/9bf0 发射序抽查：短路侧字面量夹在两标之间——
+    // and：`0x28,s1`+`0x0c,a=0,b=8,imm=0(false)`+`0x28,s1+1`；
+    // or：同位 `imm=1(true)`（结果 reg=右 reg——调用表达式=槽 0）。
+    let w = &out.words;
+    let mut and_literal = false;
+    let mut or_literal = false;
+    let mut i = 0;
+    while i + 5 < w.len() {
+        let (m1, _, _, _, s1) = decode(w, i);
+        let (lit, a2, b2, _, imm2) = decode(w, i + 2);
+        let (m2, _, _, _, s2) = decode(w, i + 4);
+        if m1 == 0x28 && lit == 0x0c && a2 == 0 && b2 == 8 && m2 == 0x28 && s2 == s1 + 1 {
+            if imm2 == 0 {
+                and_literal = true;
+            }
+            if imm2 == 1 {
+                or_literal = true;
+            }
+        }
+        i += 2;
+    }
+    assert!(and_literal, "and 短路字面量发射形缺失");
+    assert!(or_literal, "or 短路字面量发射形缺失");
+
+    // 执行：短路=Mark 永不被调；返回 2（第二环 then 支）。
+    let program = assemble(&out);
+    let mut bridge = Recorder::new(0.0);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    let outcome = run_named_in(&program, "sc", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(2));
+    assert!(
+        !log.borrow().iter().any(|(n, _)| n == "Mark"),
+        "短路失败：Mark 被调用 {:?}",
+        log.borrow()
+    );
+}
+
+#[test]
+fn and_or_operands_and_precedence() {
+    let src = "\
+function pick takes nothing returns integer
+    local boolean a = true
+    local boolean b = false
+    if a and b then
+        return 1
+    endif
+    if a and not b then
+        return 2
+    endif
+    if b or a then
+        return 3
+    endif
+    return 4
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let program = assemble(&out);
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "pick", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    // true and false → 1 不达；true and not false → 2。
+    assert_eq!(exit.return_value, Some(2));
+}
+
+#[test]
+fn exitwhen_outside_loop_is_parse_error() {
+    let src = "\
+function f takes nothing returns nothing
+    exitwhen true
+endfunction
+";
+    let opts = CompileOptions::default();
+    let err = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    );
+    assert!(
+        matches!(err, Err(CompileError::Parse { .. })),
+        "预期结构化 Parse 拒绝（CompileOutput 无 Debug——枚举位对合）"
+    );
+}
+
+#[test]
+fn stray_endif_is_parse_error() {
+    let src = "\
+function f takes nothing returns nothing
+    if true then
+        call SyncSelections(  )
+    endif
+    endif
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| true,
+    };
+    let err = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    );
+    assert!(
+        matches!(err, Err(CompileError::Parse { .. })),
+        "预期结构化 Parse 拒绝（CompileOutput 无 Debug——枚举位对合）"
+    );
 }
 
 // ===== 6) 词法负例 =====
