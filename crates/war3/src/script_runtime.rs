@@ -16,9 +16,13 @@
 //! 现场编译**（非字节码 VM），故不存在 opcode 面——无字节码解释器可留桩。
 //!
 //! 扫描为 **token 级机械统计**（与 E-0197 测试侧 common.j 声明扫描同级口径），
-//! 非编译器语义分析；引擎编译器错误串带（E-0211 面2 44 条）中本模块消费的
-//! 语义面仅一条："unregistered native function on line %d"（编译器查注册表
-//! 的直接证据）——对应 [`ScanIssue::UnregisteredNative`]。
+//! 非编译器语义分析；引擎编译器错误面（E-0211 面2 44 串带+增补J1 错误指针
+//! 表 0x6fb68ae8×49 行全表，契约在 [`crate::jass::compiler`]）中本模块消费的
+//! 语义面三条：码 0x2f "unregistered native function on line %d"（编译器查
+//! 注册表的直接证据——[`ScanIssue::UnregisteredNative`] 与
+//! [`CallError::UnknownNative`] 同锚）、码 0x24/0x25 调用点参数类/个数检查
+//! （[`CallError::KindMismatch`]/[`CallError::ArityMismatch`] 同锚，见
+//! [`CallError::compile_code`]）。
 //!
 //! 会话接点：[`ScriptRuntime::from_map_script_bytes`]（字节级——供
 //! `game_session` 侧〔P2 纵向窗2 已声明 war3map.j 只读字节+VM Pending〕
@@ -78,6 +82,20 @@ impl JassValue {
             JassValue::Str(_) => "string",
             JassValue::Handle(_) => "handle",
             JassValue::Code => "code",
+        }
+    }
+
+    /// 值类→签名返回类投影（Null=无类——未置值不匹配任何返回类；
+    /// [`CallError::RetMismatch`] 对合面用）。
+    pub fn ret_kind(&self) -> Option<RetKind> {
+        match self {
+            JassValue::Null => None,
+            JassValue::Boolean(_) => Some(RetKind::Boolean),
+            JassValue::Integer(_) => Some(RetKind::Integer),
+            JassValue::Real(_) => Some(RetKind::Real),
+            JassValue::Str(_) => Some(RetKind::Str),
+            JassValue::Handle(_) => Some(RetKind::Handle),
+            JassValue::Code => Some(RetKind::Code),
         }
     }
 }
@@ -307,6 +325,21 @@ pub fn scan_source(src: &str) -> ScanReport {
     }
 }
 
+// ===== 编译器错误码锚（E-0211 增补J1 错误表 0x6fb68ae8×49 行） =====
+
+/// 「native 名不在注册表」的引擎编译错误码（表行[15]：'unregistered
+/// native function on line %d'——编译器查注册表语义面的码锚；本模块
+/// 扫描声明面 [`ScanIssue::UnregisteredNative`] 与调用面
+/// [`CallError::UnknownNative`] 同锚此码）。
+pub const ERR_UNREGISTERED_NATIVE: u32 = 0x2f;
+/// 调用参数类不符的编译器码锚（表行[22]："invalid argument type '%s'
+/// in call on line %d"——编译器调用点参数类检查；本模块
+/// [`CallError::KindMismatch`] 机械对合同语义面）。
+pub const ERR_INVALID_ARGUMENT_TYPE: u32 = 0x24;
+/// 调用参数个数不符的编译器码锚（表行[23]：'invalid number of arguments
+/// in call on line %d'；[`CallError::ArityMismatch`] 同语义面）。
+pub const ERR_INVALID_ARGUMENT_COUNT: u32 = 0x25;
+
 // ===== native 查询三态 =====
 
 /// 未支持原因（两者均有证据锚，见变体 doc）。
@@ -389,6 +422,28 @@ pub enum CallError {
         expected: ParamKind,
         got: &'static str,
     },
+    /// 实现产出值的返回类与注册 sig 返回类不符（**防御面**：注册器把
+    /// 返回型码存入分发表节点 +0x24 即为此类对合的引擎侧锚——正常不可
+    /// 达，白名单 [`SUPPORTED_IMPLS`] 全员测试面钉定不变量）。
+    RetMismatch {
+        name: &'static str,
+        expected: RetKind,
+    },
+}
+
+impl CallError {
+    /// 关联引擎编译错误码（E-0211 增补J1 错误表码锚——编译器调用点检查
+    /// 与本模块机械对合同语义面；防御面 [`CallError::SigUnparsed`] 与
+    /// [`CallError::RetMismatch`] 无引擎对应返 None）。
+    pub fn compile_code(&self) -> Option<u32> {
+        match self {
+            CallError::UnknownNative(_) => Some(ERR_UNREGISTERED_NATIVE),
+            CallError::SigUnparsed(_) => None,
+            CallError::ArityMismatch { .. } => Some(ERR_INVALID_ARGUMENT_COUNT),
+            CallError::KindMismatch { .. } => Some(ERR_INVALID_ARGUMENT_TYPE),
+            CallError::RetMismatch { .. } => None,
+        }
+    }
 }
 
 /// 调用结果：返回值或结构化未支持。
@@ -426,7 +481,7 @@ pub fn call_native(name: &str, args: &[JassValue]) -> Result<CallOutcome, CallEr
             });
         }
     }
-    match entry.name {
+    let outcome = match entry.name {
         // E-0211 面2 定案：FUN_6f1e6ec0 = return param_1（恒等，零转换）。
         // 恒等映射对任意 32 位值成立——不依赖 null handle 语义。
         "GetHandleId" => {
@@ -443,7 +498,18 @@ pub fn call_native(name: &str, args: &[JassValue]) -> Result<CallOutcome, CallEr
                 UnsupportedReason::BodyNotTranscribed
             },
         }),
+    }?;
+    // 返回类对合（防御面：实现产出值类必须匹配注册 sig 返回类；引擎侧
+    // 锚=注册器返回型码入分发表节点 +0x24。白名单扩名时此对合零改生效）。
+    if let CallOutcome::Returned(v) = &outcome {
+        if v.ret_kind() != Some(sig.ret) {
+            return Err(CallError::RetMismatch {
+                name: entry.name,
+                expected: sig.ret,
+            });
+        }
     }
+    Ok(outcome)
 }
 
 // ===== 脚本运行时与会话入口 =====

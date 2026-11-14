@@ -320,3 +320,72 @@ fn native_table_transcription_anchors() {
     );
     assert_eq!(te.ret_code(), Some(7));
 }
+
+// ===== 增补J1 消费：编译错误指针表契约（0x6fb68ae8×49） =====
+
+#[test]
+fn compile_error_table_contract() {
+    use war3::jass::compiler::{
+        error_text, COMPILE_ERROR_TABLE, ERROR_TABLE_BASE, ERROR_TABLE_END, ERROR_TABLE_ROWS,
+        ERROR_TABLE_STRIDE, FN_ERROR_TABLE_LOOKUP,
+    };
+    // 结构：49 行；行址恰为 0x6fb68ae8..0x6fb68d28、stride 0xC 严格单调。
+    assert_eq!(COMPILE_ERROR_TABLE.len(), ERROR_TABLE_ROWS);
+    assert_eq!(ERROR_TABLE_ROWS, 49);
+    assert_eq!(COMPILE_ERROR_TABLE[0].row_va, ERROR_TABLE_BASE);
+    assert_eq!(
+        COMPILE_ERROR_TABLE[ERROR_TABLE_ROWS - 1].row_va,
+        ERROR_TABLE_END
+    );
+    for w in COMPILE_ERROR_TABLE.windows(2) {
+        assert_eq!(w[1].row_va - w[0].row_va, ERROR_TABLE_STRIDE);
+    }
+    // 码域：枚举 0x02..=0x30 每码恰一行 + x=0 行 + 尾哨兵 0x7f800000。
+    let mut codes: Vec<u32> = COMPILE_ERROR_TABLE.iter().map(|e| e.code).collect();
+    codes.sort_unstable();
+    let mut expect: Vec<u32> = (0x02..=0x30).chain([0, 0x7f80_0000]).collect();
+    expect.sort_unstable();
+    assert_eq!(codes, expect);
+    // 查表原语（FUN_6f1e03f0 线性首匹配同序）样本锚。
+    assert_eq!(error_text(0x02), Some("unknown compile error on line %d"));
+    assert_eq!(error_text(0x03), Some("syntax error on line %d"));
+    assert_eq!(
+        error_text(0x2f),
+        Some("unregistered native function on line %d")
+    );
+    assert_eq!(
+        error_text(0x24),
+        Some("invalid argument type '%s' in call on line %d")
+    );
+    assert_eq!(
+        error_text(0x25),
+        Some("invalid number of arguments in call on line %d")
+    );
+    assert_eq!(error_text(0x7f80_0000), Some("line %d error code missing"));
+    assert_eq!(error_text(0x31), None); // 枚举域外
+                                        // x=0 行文本（引擎原文拼写 'opn' 如实转录，不改写）。
+    assert_eq!(
+        COMPILE_ERROR_TABLE[47].text,
+        "variable opn line %d cannot be declared constant"
+    );
+    // 引号原文如实：行[2] 含单引号、行[6] 含双引号、行[8] 尾空格。
+    assert_eq!(COMPILE_ERROR_TABLE[2].text, "unexpected ';' on line %d");
+    assert_eq!(
+        COMPILE_ERROR_TABLE[6].text,
+        "expected keyword \"takes\" on line %d"
+    );
+    assert_eq!(
+        COMPILE_ERROR_TABLE[8].text,
+        "expected type name on line %d "
+    );
+    // aux 域如实：行 21 y=1、哨兵行 y=0x42800000，其余全 0。
+    for (i, e) in COMPILE_ERROR_TABLE.iter().enumerate() {
+        let expect_aux = match i {
+            21 => 1,
+            48 => 0x4280_0000,
+            _ => 0,
+        };
+        assert_eq!(e.aux, expect_aux, "aux mismatch at row {i}");
+    }
+    assert_eq!(FN_ERROR_TABLE_LOOKUP, 0x6f1e_03f0);
+}

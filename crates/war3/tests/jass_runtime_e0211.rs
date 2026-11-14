@@ -462,3 +462,66 @@ fn runtime_call_dispatch_passthrough() {
         Err(CallError::UnknownNative("Nope".to_string()))
     );
 }
+
+// ===== ⑦ 编译器错误码锚与返回类对合（E-0211 增补J1 错误表消费刀） =====
+
+#[test]
+fn call_error_compile_code_anchors() {
+    use war3::script_runtime::{
+        ERR_INVALID_ARGUMENT_COUNT, ERR_INVALID_ARGUMENT_TYPE, ERR_UNREGISTERED_NATIVE,
+    };
+    // 未注册名→0x2f（编译器查注册表语义面；扫描声明面同锚）。
+    let e = call_native("NoSuchNative", &[]).unwrap_err();
+    assert!(matches!(e, CallError::UnknownNative(_)));
+    assert_eq!(e.compile_code(), Some(ERR_UNREGISTERED_NATIVE));
+    // 参数个数不符→0x25（'invalid number of arguments in call'）。
+    let e = call_native("GetHandleId", &[]).unwrap_err();
+    assert!(matches!(e, CallError::ArityMismatch { .. }));
+    assert_eq!(e.compile_code(), Some(ERR_INVALID_ARGUMENT_COUNT));
+    // 参数类不符→0x24（"invalid argument type '%s' in call"）。
+    let e = call_native("GetHandleId", &[JassValue::Integer(1)]).unwrap_err();
+    assert!(matches!(e, CallError::KindMismatch { .. }));
+    assert_eq!(e.compile_code(), Some(ERR_INVALID_ARGUMENT_TYPE));
+    // 三码↔引擎错误表模板闭合（jass::compiler 契约交叉验证）。
+    for code in [
+        ERR_UNREGISTERED_NATIVE,
+        ERR_INVALID_ARGUMENT_TYPE,
+        ERR_INVALID_ARGUMENT_COUNT,
+    ] {
+        let text = jass::compiler::error_text(code).expect("码在 49 行表内");
+        assert!(text.contains("on line %d"), "{text}");
+    }
+    assert_eq!(
+        jass::compiler::error_text(ERR_UNREGISTERED_NATIVE),
+        Some("unregistered native function on line %d")
+    );
+    // 防御面（SigUnparsed/RetMismatch）无引擎码锚=compile_code None：SigUnparsed
+    // 正常不可达（全表 1291 sig 自洽由 ① 钉定），RetMismatch 不变量由下测钉定。
+}
+
+#[test]
+fn supported_impls_ret_kind_invariant() {
+    // 白名单全员：按 sig 机械构造样本参数→调用→返回值类必须匹配 sig 返回类
+    // （RetMismatch 防御面不变量；引擎侧锚=注册器返回型码入分发表节点 +0x24）。
+    fn sample(kind: ParamKind) -> JassValue {
+        match kind {
+            ParamKind::Boolean => JassValue::Boolean(true),
+            ParamKind::Code => JassValue::Code,
+            ParamKind::Handle => JassValue::Handle(0),
+            ParamKind::Integer => JassValue::Integer(0),
+            ParamKind::Real => JassValue::Real(0.0),
+            ParamKind::Str => JassValue::Str("".into()),
+        }
+    }
+    for name in SUPPORTED_IMPLS {
+        let entry = jass::native(name).expect("白名单成员必在注册表");
+        let sig = parse_sig(entry.sig).expect("全表 sig 自洽");
+        let args: Vec<JassValue> = sig.params.iter().map(|k| sample(*k)).collect();
+        match call_native(name, &args) {
+            Ok(CallOutcome::Returned(v)) => {
+                assert_eq!(v.ret_kind(), Some(sig.ret), "{name} 返回类对合");
+            }
+            other => panic!("{name} 白名单调用必须返回值：{other:?}"),
+        }
+    }
+}
