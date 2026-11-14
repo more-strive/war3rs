@@ -214,6 +214,7 @@
 - **2026-11-14 班4 轮10 取证刀K（E-0229 未决 6 部分收口）**：FUN_6f284f90=门链+双路发送体（6f30e9c0 过门发送/6f30f9a0×2 失败尾）；**三址 not_in_procedure=未分析代码区负证据**（仅 EDX 间接可达，体外解码归后续）；4+3 调用 isError 3 如实记档。
 - **2026-11-14 班4 轮11 取证刀L（E-0229 未决 4 接收环闭合）**：FUN_6f3119c0=CNetObserver::CallbackObserver 注册体（RTTI tag+CObserver 基构）+6f311ae0=vt+8 薄分发；callers 闭环——注册侧=键族 30ed20/分发侧=通道通知 30eda0（CGameUI ctor 同站）；4 调用零 isError。
 - **2026-11-14 班4 轮12 取证刀M（E-0229 未决 5 收窄）**：通道端对（30eda0/30ed20）同构 per-player 定位体——TLS slot 13（E-0206 互证）+玩家表 stride 0x304（E-0213 互证）；cb ECX/EDX 源=调用方 this/EDX 透传；cb 体内 lea 域沿留；2 调用零 isError。
+- **2026-11-14 班5 轮1 取证刀N（E-0229 未决 1 CRUD 收口·体数勘正）**：HDBENTRY 九站 resolve=**恰五体**（66+ 带估勘正）——构造包装×2+GetOrCreate 双合体×2+HDBFIELD 批量构建环（S 列驱动 CRowOrColumn）；带首 6f17bc60=断言薄体；C 记录全体确认；13 调用零 isError。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

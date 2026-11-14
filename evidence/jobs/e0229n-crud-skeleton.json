@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0229 增补刀N（班5 轮1·未决 1 CRUD 骨架）——①FUN_6f17bc60（带首）②FUN_6f17d580（C 记录=.db 写翼入口）③xrefs 0x6f964538（HDBENTRY 桥→CRUD 带体单全量）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f17bc60" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f17d580" } },
+  { "tool": "xrefs", "args": { "address": "0x6f964538" } }
+ ]
+}
