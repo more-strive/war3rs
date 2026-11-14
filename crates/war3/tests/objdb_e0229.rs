@@ -16,7 +16,10 @@ use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{W3uFile, W3uMod, W3uRecord, W3uValue};
 use war3::objdb::{EffectChain, FieldValue, ModTable, QueryError, UnitObjDb, EFFECTIVE_CHAIN};
 
-const CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/WarcraftIIIFrozenThrone");
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
 
 /// fourCC 构造（LE）。
 fn cc(s: &str) -> u32 {
@@ -99,7 +102,13 @@ fn effect_chain_priority() {
 fn unit_family_bands_and_meta() {
     let db = open_db();
     // 五带行键在档（hfoo）；键列=列 0 'S' 格（HDBENTRY 寻址）。
-    for band in ["UnitUI", "UnitData", "UnitBalance", "UnitAbilities", "UnitWeapons"] {
+    for band in [
+        "UnitUI",
+        "UnitData",
+        "UnitBalance",
+        "UnitAbilities",
+        "UnitWeapons",
+    ] {
         assert!(
             db.band(band).expect(band).has_row(b"hfoo"),
             "{band} 应有 hfoo 行"
@@ -140,7 +149,10 @@ fn unit_family_bands_and_meta() {
     assert_eq!(ua1b.field.as_ref(), b"dmgplus1");
     assert_eq!(ua1b.slk.as_ref(), b"UnitWeapons");
     // 虚带样例（"Profile"=单位串面）。
-    assert_eq!(meta.field(cc("unam")).expect("unam").slk.as_ref(), b"Profile");
+    assert_eq!(
+        meta.field(cc("unam")).expect("unam").slk.as_ref(),
+        b"Profile"
+    );
     // 未知 fourCC（引擎映射面外）。
     assert!(meta.field(cc("zzzz")).is_none());
 }
@@ -187,7 +199,11 @@ fn effective_human01_acceptance() {
         .expect("hfoo uabi 查询");
     let applied = eff.applied.expect("原版表 uabi 应命中");
     assert_eq!(applied.table, ModTable::Original);
-    assert_eq!(eff.value, FieldValue::Str(Box::from(&b""[..])), "语料值=空串");
+    assert_eq!(
+        eff.value,
+        FieldValue::Str(Box::from(&b""[..])),
+        "语料值=空串"
+    );
 
     // —— nC00（基 nvlk）umvs（spd/UnitBalance/int）：修改 200 ——
     let eff = db

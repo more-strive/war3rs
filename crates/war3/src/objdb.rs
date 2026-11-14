@@ -540,8 +540,14 @@ impl UnitObjDb {
     }
 
     /// MetaData 解析（fourCC→带名+列名+type；Profile 虚带/未知 fourCC 分流）。
-    fn resolve_field(&self, fourcc: u32) -> Result<(&'static str, Box<[u8]>, Box<[u8]>), QueryError> {
-        let f = self.meta.field(fourcc).ok_or(QueryError::UnknownField(fourcc))?;
+    fn resolve_field(
+        &self,
+        fourcc: u32,
+    ) -> Result<(&'static str, Box<[u8]>, Box<[u8]>), QueryError> {
+        let f = self
+            .meta
+            .field(fourcc)
+            .ok_or(QueryError::UnknownField(fourcc))?;
         if f.slk.as_ref() == b"Profile" {
             return Err(QueryError::ProfileBand);
         }
