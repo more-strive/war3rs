@@ -120,9 +120,7 @@ use crate::fdf::tree::TreeCompiler;
 use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
-use crate::hudframes::{
-    route_slot3, slot3_dispatch, SimpleLayoutRuntime, Slot3Route, ENDING_EMISSION,
-};
+use crate::hudframes::{route_slot3, SimpleLayoutRuntime, Slot3Route, ENDING_EMISSION};
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
 use crate::render::frameui::{walk_screen, DrawList};
