@@ -13,9 +13,11 @@
 //! 2. CPU 矩形并集覆盖计数 == GPU α>0 像素计数（像素中心覆盖规则）。
 //! 3. 背景点 (5,5)==清屏 (0,0,0,0) 与四边形左缘外侧点 (582,114)==清屏
 //!    （空间位置锚）。
-//! 4. SinglePlayerBackdrop 中心点 == 真档 Button1-Border.blp mip0 最近邻
-//!    CPU 参考纹素（逐字节）。
-//! 5. RealmSelectOKBackdrop 中心点 == 真档 Button1-SmallBorder.blp 同式。
+//! 4. SinglePlayerBackdrop 右缘带像素 == 真档 Button1-Border.blp mip0
+//!    LINEAR 2×2 邻域逐通道包络〔min,max〕内（E-0223⑤ 采样契约刀锚重制：
+//!    管线过滤已切 LINEAR+单层禁 mip，最近邻逐字节参考作废——GPU 过滤
+//!    算术序不可 CPU 逐位复刻，包络=双线性凸组合的数学必然性承载）。
+//! 5. RealmSelectOKBackdrop 顶带像素 == 真档 Button1-SmallBorder.blp 同式。
 
 mod common;
 
@@ -350,14 +352,41 @@ fn px(frame: &[u8], w: u32, x: u32, y: u32) -> [u8; 4] {
     [frame[i], frame[i + 1], frame[i + 2], frame[i + 3]]
 }
 
-/// CPU 最近邻参考纹素（与管线同规则：像素中心→UV→floor 纹素）。
-fn nearest_texel(payload: &[u8], tw: u32, th: u32, dst: [f32; 4], sx: u32, sy: u32) -> [u8; 4] {
-    let u = ((sx as f32 + 0.5 - dst[0]) / (dst[2] - dst[0])).clamp(0.0, 1.0);
-    let v = ((sy as f32 + 0.5 - dst[1]) / (dst[3] - dst[1])).clamp(0.0, 1.0);
-    let tx = (u * tw as f32).floor().min(tw as f32 - 1.0) as u32;
-    let ty = (v * th as f32).floor().min(th as f32 - 1.0) as u32;
-    let i = ((ty * tw + tx) * 4) as usize;
-    [payload[i], payload[i + 1], payload[i + 2], payload[i + 3]]
+/// CPU LINEAR 采样参考界（E-0223⑤ 采样契约刀锚重制面）：像素中心→UV
+/// （quad UV 域线性映射）→纹素连续坐标，取 2×2 双线性邻域（纹理边缘
+/// ClampToEdge 同形钳制）逐通道 [min,max]——GPU LINEAR 结果=邻域凸组合
+/// （权重和 1、量化单调），字节值必落界内。WARP 过滤算术序不可 CPU 逐位
+/// 复刻（最近邻字节参考随采样器切换作废），包络锚保留确定性（双 run 逐位
+/// 全等另锚）+数学必然性。
+fn linear_texel_bounds(
+    payload: &[u8],
+    tw: u32,
+    th: u32,
+    uv: [f32; 4],
+    dst: [f32; 4],
+    sx: u32,
+    sy: u32,
+) -> ([u8; 4], [u8; 4]) {
+    let fu = ((sx as f32 + 0.5 - dst[0]) / (dst[2] - dst[0])).clamp(0.0, 1.0);
+    let fv = ((sy as f32 + 0.5 - dst[1]) / (dst[3] - dst[1])).clamp(0.0, 1.0);
+    let u = uv[0] + fu * (uv[2] - uv[0]);
+    let v = uv[1] + fv * (uv[3] - uv[1]);
+    let fx = (u * tw as f32 - 0.5).floor().max(0.0) as u32;
+    let fy = (v * th as f32 - 0.5).floor().max(0.0) as u32;
+    let x1 = (fx + 1).min(tw - 1);
+    let y1 = (fy + 1).min(th - 1);
+    let mut lo = [255u8; 4];
+    let mut hi = [0u8; 4];
+    for &y in &[fy, y1] {
+        for &x in &[fx, x1] {
+            let i = ((y * tw + x) * 4) as usize;
+            for c in 0..4 {
+                lo[c] = lo[c].min(payload[i + c]);
+                hi[c] = hi[c].max(payload[i + c]);
+            }
+        }
+    }
+    (lo, hi)
 }
 
 /// 真档全链离屏像素锚：FrameDef.toc→MainMenuFrame→布局→DrawList→真档贴图
@@ -441,11 +470,12 @@ fn offscreen_real_tree_pixel_anchors() {
         "Backdrop 左缘外侧=清屏"
     );
 
-    // 纹素锚（真档贴图最近邻 CPU 参考，逐字节）。绑定面刀后 SP/OK Backdrop
-    // 中心被按钮面片覆盖——采样点移至**面片带之外的 Backdrop 自有带**：
-    // SP 取右缘带 (783,114)（面片/边片 x1≤778.4；u≈0.978 右缘=不透明描边带，
-    // 「左 ~1/4 纹素 α=0、中部/右缘不透明」剖面）；OK 取顶带 (260,301)
-    // （面片/边片 y0≥306.4）。
+    // 纹素锚（真档贴图 LINEAR 2×2 邻域包络，E-0223⑤ 采样契约刀重制——
+    // 管线过滤 LINEAR+单层禁 mip，字节级最近邻参考作废）。绑定面刀后 SP/OK
+    // Backdrop 中心被按钮面片覆盖——采样点移至**面片带之外的 Backdrop 自有
+    // 带**：SP 取右缘带 (783,119)（面片/边片 x1≤778.4；u≈0.978 右缘=不透明
+    // 描边带，「左 ~1/4 纹素 α=0、中部/右缘不透明」剖面）；OK 取顶带
+    // (260,301)（面片/边片 y0≥306.4）。
     let sp_dst = [583.2f32, 88.5, 788.0, 139.7];
     let sp = list
         .quads
@@ -455,16 +485,19 @@ fn offscreen_real_tree_pixel_anchors() {
     let sp_payload = war3::render::rgba8_payload(&surfaces[sp.texture as usize].pixels, 0).unwrap();
     let s = &surfaces[sp.texture as usize];
     // 贴图为 512×128、左侧约四分之一纹素 α=0（实测剖面）；右缘不透明。
-    let expect_sp = nearest_texel(&sp_payload, s.width, s.height, sp.dst, 783, 119);
+    let (lo_sp, hi_sp) =
+        linear_texel_bounds(&sp_payload, s.width, s.height, sp.uv, sp.dst, 783, 119);
     assert!(
-        expect_sp[3] > 0,
-        "Border 右缘参考纹素应不透明（{expect_sp:?}）"
+        hi_sp[3] > 0,
+        "Border 右缘邻域应含不透明纹素（{lo_sp:?}..{hi_sp:?}）"
     );
-    assert_eq!(
-        px(&a, 800, 783, 119),
-        expect_sp,
-        "SinglePlayerBackdrop 右缘带 == Border mip0 最近邻"
-    );
+    let got_sp = px(&a, 800, 783, 119);
+    for c in 0..4 {
+        assert!(
+            got_sp[c] >= lo_sp[c] && got_sp[c] <= hi_sp[c],
+            "SinglePlayerBackdrop 右缘带 {got_sp:?} 通道 {c} 须落 LINEAR 邻域包络 [{lo_sp:?}, {hi_sp:?}]"
+        );
+    }
     let ok = list
         .quads
         .iter()
@@ -472,17 +505,21 @@ fn offscreen_real_tree_pixel_anchors() {
         .expect("OK quad");
     let ok_payload = war3::render::rgba8_payload(&surfaces[ok.texture as usize].pixels, 0).unwrap();
     let s = &surfaces[ok.texture as usize];
-    let expect_ok = nearest_texel(&ok_payload, s.width, s.height, ok.dst, 260, 301);
+    let (lo_ok, hi_ok) =
+        linear_texel_bounds(&ok_payload, s.width, s.height, ok.uv, ok.dst, 260, 301);
     assert!(
-        expect_ok[3] > 0,
-        "SmallBorder 顶带参考纹素应不透明（{expect_ok:?}）"
+        hi_ok[3] > 0,
+        "SmallBorder 顶带邻域应含不透明纹素（{lo_ok:?}..{hi_ok:?}）"
     );
-    assert_eq!(
-        px(&a, 800, 260, 301),
-        expect_ok,
-        "RealmSelectOKBackdrop 顶带 == SmallBorder mip0 最近邻"
-    );
-    // 采样点纹素边界余量（防最近邻边界抖动；不足则红并提示换点）。
+    let got_ok = px(&a, 800, 260, 301);
+    for c in 0..4 {
+        assert!(
+            got_ok[c] >= lo_ok[c] && got_ok[c] <= hi_ok[c],
+            "RealmSelectOKBackdrop 顶带 {got_ok:?} 通道 {c} 须落 LINEAR 邻域包络 [{lo_ok:?}, {hi_ok:?}]"
+        );
+    }
+    // 采样点内侧余量（远离 quad 边/纹理缘：包络邻域不触边缘钳制带、采样点
+    // 稳居 quad 内；不足则红并提示换点）。
     for (dst, sx, sy, ti) in [(sp.dst, 783u32, 119u32, 0u32), (ok.dst, 260, 301, 5)] {
         let s = &surfaces[ti as usize];
         let u = (sx as f32 + 0.5 - dst[0]) / (dst[2] - dst[0]);

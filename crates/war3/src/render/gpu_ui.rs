@@ -26,10 +26,10 @@
 //!
 //! **批量绘制语义（painter 序保持）**：同纹理连续 quad 经 [`texture_runs`]
 //! 合并为一次 `draw_indexed`（段内/段间顺序均不变）——管线混合关闭
-//! （S1 先例：UI quad 混合语义未取证）且无深度缓冲，顺序 draw 的结果与
-//! 逐 quad 绘制逐位等价（等价性由测试双路径恒等断言承载）；纹理交替处
-//! 换绑 bind group 即分段。u16 索引域单批上限 [`MAX_QUADS_PER_BATCH`]，
-//! 超限自动切段。
+//! （AlphaMode 语义在库但方程未证=E-0223 未决⑤，见限制 1）且无深度缓冲，
+//! 顺序 draw 的结果与逐 quad 绘制逐位等价（等价性由测试双路径恒等断言
+//! 承载）；纹理交替处换绑 bind group 即分段。u16 索引域单批上限
+//! [`MAX_QUADS_PER_BATCH`]，超限自动切段。
 //!
 //! **资源策略（帧循环成本面）**：顶点/索引 buffer 为持久资源（容量不足
 //! 时重建增长，帧间复用不重分配）；CPU 装配载荷与 LE 字节 staging 亦持久
@@ -44,11 +44,19 @@
 //! 失效）。
 //!
 //! **限制/未决（不冒充）**：
-//! 1. 过滤承载最近邻、混合关闭、无 z——与 FramePipeline 离屏面完全同款
-//!    （E-0216/E-0135 既有工程选型，LINEAR/混合语义归后续像素锚重制刀）。
-//! 2. 目标格式适配：管线按 view 格式创建；sRGB 变体目标的数值差异未
-//!    消费（WARP 恒等验收在 Rgba8Unorm 同格式下成立，Bgra8Unorm 分量
-//!    交换形状由测试断言承载；真机 surface 格式族归 TR-HARNESS）。
+//! 1. 过滤=LINEAR+`&0x10` 单层禁 mip（E-0223⑤ UI 生产端契约，经
+//!    [`crate::render::texture::ui_sampler_descriptor`] 与 FramePipeline
+//!    离屏面单源）；**混合关闭沿留**——E-0223⑤ AlphaMode 语义在库
+//!    （不透明位→DISABLE/含 α→BLEND），但混合方程消费体=批 flush→GL
+//!    状态面未开（E-0223 未决⑤）且逐纹理不透明度不在
+//!    [`DrawList`](crate::render::frameui::DrawList)（frameui.rs 面），
+//!    两空洞闭合前不猜方程；无 z 沿留。
+//! 2. 目标格式适配：管线按 view 格式创建；**sRGB 变体=写侧 encode 抵消
+//!    变体**（shader 先逆传递再让硬件 encode——原版固定管线无帧缓冲
+//!    gamma，E-0022/E-0106 状态面；gamma=显示 ramp E-0175 设备面）；
+//!    WARP 实测逐通道有界偏差 ≤1/255（写侧 encode 非标准逆式精确反函数，
+//!    逐位全等不成立），有界锚由 render_direct_e0216 承载；Bgra8Unorm
+//!    分量交换形状锚同套件；真机 surface 格式族归 TR-HARNESS。
 //! 3. draw call 合并只做「同纹理连续段」；跨纹理合并（texture array/
 //!    binding array 一次 draw）未做——E-0216 层回调每次全树绘制的原版
 //!    批组织（HGEOSET/HMATERIAL）静态面已证但重建侧未消费，归后续刀。
@@ -292,6 +300,14 @@ impl GpuUiRenderer {
         max_quads_per_batch: usize,
     ) -> Result<(), FrameRenderError> {
         let size = view.texture().size();
+        // 格式配对防御（debug 断言面）：目标纹理格式须与管线格式一致
+        // （surface 重配后忘调 ensure_format 时，此处先于 wgpu 校验器给出
+        // 可读信号；发布档交 wgpu 设备校验兜底）。
+        debug_assert_eq!(
+            view.texture().format(),
+            self.format,
+            "目标视图格式与渲染器管线格式不一致（surface 重配后须先 ensure_format）"
+        );
         // 空 DrawList 短路（资源生命周期刀A）：几何与 bind group 零创建，
         // pass 仍开（Load 保持 / Clear 生效）——与离屏路径「空列表=清屏帧」
         // 行为同形。像素契约：空列表不发生任何 draw，bind group 属「创建

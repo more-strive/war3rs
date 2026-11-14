@@ -28,8 +28,10 @@ use war3::fdf::value::ValueFaces;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
 use war3::render::texture::{
-    sampler_semantics, ui_texture_flags, WrapChoice, UI_TEXTURE_FLAGS_BASE,
+    sampler_semantics, ui_sampler_descriptor, ui_texture_flags, FilterChoice, WrapChoice,
+    UI_TEXTURE_FLAGS_BASE,
 };
+use war3::render::wgpu;
 use war3::render::{
     backdrop_border_pieces, edge_file_band, modulated_white_color, walk_screen, BackdropFace,
     BorderPiece, BORDER_PIECE_ORDER,
@@ -233,6 +235,42 @@ fn band_table_and_producer_flags() {
     let repeat = sampler_semantics(ui_texture_flags(true));
     assert!(matches!(repeat.wrap_s, WrapChoice::Repeat));
     assert!(matches!(repeat.wrap_t, WrapChoice::Repeat));
+}
+
+/// UI 采样器消费面（菜单层合成契约刀，E-0223⑤ 管线切换锚）：flags
+/// `0x11|平铺位` → wgpu 采样器描述——过滤=`&3=1`→LINEAR（min LUT[1]=
+/// 0x2601/mag LUT[1]）、`&0x10` 单层禁 mip→lod 钳 [0,0]（mip 链在场也只采
+/// level 0）、寻址=平铺双轴 REPEAT/缺省双轴 CLAMP_TO_EDGE。与
+/// [`sampler_semantics`] 语义层对表（过滤位/单层位一致），管线面（FramePipeline
+/// 双采样器）单源消费本描述。
+#[test]
+fn ui_sampler_descriptor_contract() {
+    for tile in [false, true] {
+        let d = ui_sampler_descriptor(tile);
+        assert_eq!(d.mag_filter, wgpu::FilterMode::Linear, "&3=1→mag LINEAR");
+        assert_eq!(d.min_filter, wgpu::FilterMode::Linear, "&3=1→min LINEAR");
+        assert_eq!(d.mipmap_filter, wgpu::MipmapFilterMode::Nearest);
+        assert_eq!(
+            (d.lod_min_clamp, d.lod_max_clamp),
+            (0.0, 0.0),
+            "&0x10 单层禁 mip：LOD 钳 [0,0]（mip 链在场只采 level 0）"
+        );
+        let expect_addr = if tile {
+            wgpu::AddressMode::Repeat
+        } else {
+            wgpu::AddressMode::ClampToEdge
+        };
+        assert_eq!(d.address_mode_u, expect_addr);
+        assert_eq!(d.address_mode_v, expect_addr);
+        assert_eq!(d.address_mode_w, expect_addr);
+        assert_eq!(d.compare, None);
+        assert_eq!(d.anisotropy_clamp, 1);
+        // 与语义层对表：flags 过滤位/单层位的一致性（生产端 flags 集封闭）。
+        let sem = sampler_semantics(ui_texture_flags(tile));
+        assert!(matches!(sem.min, FilterChoice::Linear));
+        assert!(matches!(sem.mag, FilterChoice::Linear));
+        assert!(sem.single_layer, "&0x10 在生产端 flags 恒置位");
+    }
 }
 
 // ── 模型层：九宫几何+UV（E-0223④ 直发轨体转录） ──

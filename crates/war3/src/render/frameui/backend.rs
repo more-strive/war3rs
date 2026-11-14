@@ -1,11 +1,13 @@
 //! GPU 呈现后端：WGSL 着色器+几何装配+纹理分批（TextureRun/MAX_QUADS_PER_BATCH）+FramePipeline（E-0216 呈现环）。
 use super::*;
+use crate::render::texture::ui_sampler_descriptor;
 
 // ─────────────────────────
 // 多 quad 批管线（S1 BlitPipeline 同族；WARP 离屏验证 + 在窗内容钩子共用）
 // ─────────────────────────
 
-const SHADER_SRC: &str = r#"
+/// 着色器共享段（顶点+绑定声明；两片段变体拼装，见 [`shader_src`]）。
+const SHADER_HEAD: &str = r#"
 struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
@@ -23,12 +25,48 @@ fn vs(@location(0) pos: vec2f, @location(1) uv: vec2f, @location(2) color: vec4f
 
 @group(0) @binding(0) var tex: texture_2d<f32>;
 @group(0) @binding(1) var samp: sampler;
+"#;
 
+/// 片段变体（非 sRGB 目标）：直通采样×顶点色。
+const SHADER_FS_PLAIN: &str = r#"
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     return textureSample(tex, samp, in.uv) * in.color;
 }
 "#;
+
+/// 片段变体（sRGB 目标补偿）：输出前先做 sRGB→线性逆传递（IEC 61966-2-1
+/// 标准分段式），抵消目标格式写侧的线性→sRGB 硬件 encode——呈现值贴近
+/// 非 sRGB 目标契约（**WARP 实测逐通道有界偏差 ≤1/255**：写侧 encode 的
+/// 硬件实现与标准逆式在 8-bit 量化边界非精确互逆，逐位全等不成立不冒充；
+/// 无补偿偏差可达 ~60/255）。原版固定管线 GL（E-0022/E-0106 状态面）无
+/// 帧缓冲 gamma 转换；gamma 消费在显示 ramp（E-0175：SetDeviceGammaRamp
+/// 设备面），故 sRGB surface 上的忠实呈现=取消逐像素 encode，而非引入它。
+/// 有界锚由 render_direct_e0216 WARP 测试承载；真机 surface 格式族归
+/// TR-HARNESS 沿留。
+const SHADER_FS_SRGB: &str = r#"
+fn srgb_decode(c: f32) -> f32 {
+    return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
+}
+
+@fragment
+fn fs(in: VsOut) -> @location(0) vec4f {
+    let out = textureSample(tex, samp, in.uv) * in.color;
+    return vec4f(srgb_decode(out.r), srgb_decode(out.g), srgb_decode(out.b), out.a);
+}
+"#;
+
+/// 按目标格式取着色器源（sRGB 变体=写侧 encode 抵消，见 [`SHADER_FS_SRGB`]）。
+fn shader_src(srgb_target: bool) -> String {
+    format!(
+        "{SHADER_HEAD}{}",
+        if srgb_target {
+            SHADER_FS_SRGB
+        } else {
+            SHADER_FS_PLAIN
+        }
+    )
+}
 
 /// DrawList → 顶点/索引载荷（CPU 预换算 NDC；像素空间顶行在上）——
 /// [`FramePipeline::render_list_to_rgba8`]（离屏+read back 面）与直接绘制
@@ -178,11 +216,16 @@ pub enum FrameRenderError {
 }
 
 /// 帧树多 quad 批管线：顶点（NDC pos + UV + 顶点色，CPU 预换算）逐 quad
-/// 四角 + 六索引；**寻址按纹理生产端 flags 分流**（E-0223⑤：平铺位 0xC→
-/// 双轴 REPEAT、缺省双轴 CLAMP_TO_EDGE——wgpu 承载与原版扩展活路径同形）；
-/// 过滤承载最近邻（S1 验证口径同款，WARP 逐位确定性先例；LINEAR 生产位
-/// 已在 [`crate::render::texture::sampler_semantics`] 语义层承载，管线面
-/// 切换归后续像素锚重制刀）；混合关闭（S1 先例：UI quad 混合语义未取证）。
+/// 四角 + 六索引；**采样=E-0223⑤ UI 生产端契约**（LINEAR min/mag+`&0x10`
+/// 单层禁 mip→lod 钳 [0,0]，经 [`crate::render::texture::ui_sampler_descriptor`]
+/// 单源；寻址平铺位 0xC→双轴 REPEAT、缺省双轴 CLAMP_TO_EDGE——扩展活路径
+/// 同形）；**sRGB 目标=写侧 encode 抵消变体**（[`SHADER_FS_SRGB`]：原版
+/// 固定管线无帧缓冲 gamma，呈现值不随目标格式 sRGB 性漂移）。
+/// **混合仍关闭（本刀审计登记，不猜方程）**：E-0223⑤ AlphaMode 语义在库
+/// （纹理不透明位→不透明=0 DISABLE/否则=2 BLEND），但 (a) BLEND 的混合
+/// 方程消费体=批 flush→GL 状态面未开（E-0223 未决⑤）；(b) 逐纹理不透明度
+/// 不在 [`DrawList`]（frameui.rs 面，本刀不触）——两空洞闭合前保持关闭，
+/// 登记见消费注记（e0223.md）。
 /// 绘制序＝DrawList 序（painter；无深度缓冲）。
 pub struct FramePipeline {
     pipeline: wgpu::RenderPipeline,
@@ -195,7 +238,7 @@ impl FramePipeline {
     pub fn new(device: &wgpu::Device, _queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-s2-frameui"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(SHADER_SRC)),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb()))),
         });
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-s2-frameui-bgl"),
@@ -258,7 +301,9 @@ impl FramePipeline {
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
-                    blend: None, // 混合关闭（S1 先例：无混合语义取证）
+                    // 混合关闭：AlphaMode 语义在库（E-0223⑤）但方程未证
+                    // （E-0223 未决⑤）——见 FramePipeline 文档登记。
+                    blend: None,
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),
@@ -268,27 +313,10 @@ impl FramePipeline {
             multiview_mask: None,
             cache: None,
         });
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("war3-s2-frameui-nearest"),
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-            ..Default::default()
-        });
-        // E-0223⑤ 平铺位 0xC → 双轴 REPEAT（缺省 CLAMP_TO_EDGE 上面同形）。
-        let sampler_repeat = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("war3-s2-frameui-nearest-repeat"),
-            address_mode_u: wgpu::AddressMode::Repeat,
-            address_mode_v: wgpu::AddressMode::Repeat,
-            address_mode_w: wgpu::AddressMode::Repeat,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-            ..Default::default()
-        });
+        // 采样契约单源：E-0223⑤ UI 生产端 flags（LINEAR+单层禁 mip+寻址分流）。
+        let sampler = device.create_sampler(&ui_sampler_descriptor(false));
+        // 平铺位 0xC → 双轴 REPEAT（缺省 CLAMP_TO_EDGE 同上单源）。
+        let sampler_repeat = device.create_sampler(&ui_sampler_descriptor(true));
         Self {
             pipeline,
             bind_group_layout,
@@ -418,7 +446,10 @@ impl FramePipeline {
 
     /// 把 `list` 光栅化到 `width×height` offscreen 目标并 read back RGBA8
     /// 行主序字节（顶行在前）。`textures` 与 [`DrawList::textures`] 下标对应
-    /// （经 [`upload_rgba8_mips`] 上传）。清屏色透明 (0,0,0,0)。
+    /// （经 [`upload_rgba8_mips`] 上传）。清屏色透明 (0,0,0,0)＝**验证面约定**
+    /// （α>0 覆盖度口径的消费方 runtime_host/game_hud 依赖透明底）；呈现环
+    /// 清屏契约（不透明黑 0xff000000，E-0142⑦）由 shell `CLEAR_COLOR` 承载，
+    /// 直绘路径经 `clear` 参数对拍时取同值。
     ///
     /// 这是**离屏+read back 验证面**（WARP 逐位口径，ADR-0002 审定点②）；
     /// 在窗/任意目标直绘（无 read back）走 [`crate::render::gpu_ui`]。

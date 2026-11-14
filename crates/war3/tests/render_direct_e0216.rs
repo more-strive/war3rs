@@ -17,6 +17,11 @@
 //!    的分段正确性小值验证）。
 //! 4. **Bgra8Unorm 分量交换**：直绘 Bgra8Unorm 目标 buffer 读回 == Rgba8
 //!    Unorm 结果 R/B 交换（非 Rgba 格式适配形状锚）。
+//! 4b. **sRGB 目标补偿**（菜单层合成契约刀）：直绘 Rgba8UnormSrgb 目标
+//!    （写侧 encode 抵消变体）与非 sRGB 结果逐通道有界偏差 ≤1/255——原版
+//!    固定管线无帧缓冲 gamma（E-0022/E-0106 状态面；gamma=显示 ramp
+//!    E-0175 设备面）；WARP 实测写侧 encode 非标准逆式精确反函数（量化
+//!    边界 ±1，见该测试注记），逐位全等不成立不冒充。
 //! 5. **真档主菜单链双路径恒等**（语料在场时）：frameui_e0216 装配先例
 //!    （FrameDef.toc→MainMenuFrame→布局→DrawList 8 quad+真档 BLP）双路径
 //!    逐位全等+双 run 确定性；语料缺失显式 skip-with-reason，WARP 不可得
@@ -55,7 +60,8 @@ const INSTALL: &str = concat!(
 const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
 
 /// 直绘路径清屏色（与离屏路径 render_list_to_rgba8 的 (0,0,0,0) 同值——
-/// 恒等对拍的公共起点）。
+/// 恒等对拍的公共起点；呈现环清屏契约=不透明黑 0xff000000〔E-0142⑦〕由
+/// shell `CLEAR_COLOR` 承载，离屏透明底=α>0 覆盖度口径的验证面约定）。
 const CLEAR: wgpu::Color = wgpu::Color {
     r: 0.0,
     g: 0.0,
@@ -1236,6 +1242,86 @@ fn direct_bgra8_swizzle() {
         .zip(bgra.chunks_exact(4))
         .all(|(r, b)| r[0] == b[2] && r[1] == b[1] && r[2] == b[0] && r[3] == b[3]);
     assert!(swapped_ok, "Bgra8 直绘 == Rgba8 参照的 R/B 交换");
+}
+
+/// sRGB 目标补偿（等价承诺 4b，菜单层合成契约刀）：同一 DrawList 直绘到
+/// Rgba8UnormSrgb 目标（管线走写侧 encode 抵消着色器变体）read back 与
+/// Rgba8Unorm 结果**逐通道有界偏差 ≤1/255**。证据契约：原版固定管线 GL
+/// （E-0022/E-0106 设备状态面）无帧缓冲 gamma 转换，gamma 消费在显示
+/// ramp（E-0175 SetDeviceGammaRamp 设备面）——sRGB surface 的逐像素 encode
+/// 属 wgpu 目标格式机械行为，须抵消以贴近非 sRGB 契约。补偿=shader 输出
+/// 前 sRGB→线性逆传递（IEC 61966-2-1 标准分段式）；**WARP 实测**：写侧
+/// encode 的硬件实现与标准逆式在 8-bit 量化边界存在 ±1/255 偏差（逐位
+/// 全等首次断言红、逐像素差分定界——encode∘decode 数值上非精确互逆），
+/// 无补偿时偏差可达 ~60/255（0.5→sRGB 0.735），补偿面为证据面更忠实
+/// 承载；有界锚=确定性（双 run 同值）+披露边界，不冒充逐位。
+#[test]
+fn direct_srgb_target_matches_unorm() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    // 参照：Rgba8Unorm 直绘。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("srgb-ref-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("unorm ref");
+    queue.submit(Some(encoder.finish()));
+    let unorm = read_target(&device, &queue, &target);
+    // 同渲染器 ensure_format 换 sRGB 管线（surface 重配同机械路径）。
+    renderer.ensure_format(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    assert_eq!(renderer.format(), wgpu::TextureFormat::Rgba8UnormSrgb);
+    let srgb_target = make_target(&device, wgpu::TextureFormat::Rgba8UnormSrgb, 64, 64);
+    let srgb_view = srgb_target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut enc2 = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("srgb-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut enc2,
+            &srgb_view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("srgb direct");
+    queue.submit(Some(enc2.finish()));
+    let srgb = read_target(&device, &queue, &srgb_target);
+    // 有界偏差锚：逐像素逐通道 |Δ| ≤ 1（alpha 恒等）；记录 max 供审计。
+    let mut max_delta = 0i32;
+    let mut alpha_mismatch = 0usize;
+    for (l, r) in srgb.chunks_exact(4).zip(unorm.chunks_exact(4)) {
+        for c in 0..3 {
+            max_delta = max_delta.max((l[c] as i32 - r[c] as i32).abs());
+        }
+        if l[3] != r[3] {
+            alpha_mismatch += 1;
+        }
+    }
+    assert_eq!(alpha_mismatch, 0, "alpha 通道不经 encode，须恒等");
+    assert!(
+        max_delta <= 1,
+        "sRGB 补偿偏差越界（max|Δ|={max_delta} >1/255）——WARP 写侧 encode \
+         与标准逆式的量化边界差超出披露域"
+    );
 }
 
 /// 空 DrawList：Clear 生效（整帧同色清屏）——与离屏路径空列表行为同形。

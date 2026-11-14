@@ -264,3 +264,38 @@ pub const fn ui_texture_flags(tile: bool) -> u8 {
         UI_TEXTURE_FLAGS_BASE
     }
 }
+
+/// UI 纹理采样器描述（E-0223⑤ 生产端 flags 的采样消费面，管线层单源：
+/// [`crate::render::frameui::FramePipeline`] 双采样器）：
+/// - 过滤 = `&3=1` → min LUT[1]=0x2601 / mag LUT[1]=LINEAR（E-0046 LUT）；
+/// - `&0x10` 单层禁 mip → **lod 钳 [0,0]**（单级采样语义：mip 链在场也只采
+///   level 0——GL 单层纹理 LOD 天然钳 0 的 wgpu 承载）。E-0135 未决④的
+///   **通用** flags→采样面仍不推断（[`sampler_descriptor`] 不动）；本函数
+///   只消费 E-0223⑤ 已闭合的 UI 生产端 flags 集（`0x11|0xC`）。
+/// - 寻址 = 平铺位 0xC → 双轴 REPEAT；缺省双轴 CLAMP_TO_EDGE（0x812F 扩展
+///   活路径同形，E-0223⑤ 定谳）。
+pub fn ui_sampler_descriptor(tile: bool) -> wgpu::SamplerDescriptor<'static> {
+    let address = if tile {
+        wgpu::AddressMode::Repeat
+    } else {
+        wgpu::AddressMode::ClampToEdge
+    };
+    wgpu::SamplerDescriptor {
+        label: Some(if tile {
+            "war3-s2-frameui-linear-repeat"
+        } else {
+            "war3-s2-frameui-linear"
+        }),
+        address_mode_u: address,
+        address_mode_v: address,
+        address_mode_w: address,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+        lod_min_clamp: 0.0,
+        lod_max_clamp: 0.0, // &0x10 单层禁 mip（E-0223⑤）
+        compare: None,
+        anisotropy_clamp: 1,
+        border_color: None,
+    }
+}
