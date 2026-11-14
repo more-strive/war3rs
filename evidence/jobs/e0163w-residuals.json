@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0163 沿留刀W（班4 轮8）——①FUN_6f0cc610（扇出项体）②FUN_6f09fa70（GetOrAdd）③FUN_6f09ff60（造）④0x6f95cbf0 区 64B（相邻对象：函数指针+PDB 串区）⑤0x6f95cba0 32B（前置八 dword 复核）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0cc610" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09fa70" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09ff60" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95cbf0", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95cba0", "length": 32 } }
+ ]
+}
