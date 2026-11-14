@@ -16,10 +16,12 @@
 //! （目标=装载遍 pc 表〔槽号→字下标〕）。
 //!
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
-//! 终止字、0x28 参数记录在函数入口起跑时即如此穿过）。本模块区分两类：
+//! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（数组声明/读写 0x08/0x10/0x12、函数引用 0x0f、
-//! JASS 函数调用 0x16〔帧栈模型 J3-⑥ 未决〕、0x17 与 real/串助手臂）。
+//! [`VmError::UnsupportedOp`]（0x17、**串拼接**〔RCString 串堆模型未建〕
+//! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
+//! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；数组读写 0x10/0x12
+//! ＝惰性存储+容量界读——增补O；0x08/0x16 增补L、0x0f 增补M——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
 //! 与解释器对读）：变量声明 0x05/0x06（局部）/0x07（全局）`{a=型,
@@ -35,11 +37,186 @@
 //! 结构化；引擎侧名查失败路径未取证）。重定义（0x05 先探后建的探针用途）
 //! 未取证——产品=覆盖插入。
 //!
+//! **帧栈与 0x16 JASS 调用（增补L 收口 J3-⑥/K⑤/K⑨——FUN_6f7f1810/2fb0/
+//! 3100/3020 体级）**：[`Frame`]＝{实参栈, 局部表, 边界旗标}。运行入口
+//! （run-by-name）压**边界帧**（引擎 +0xb8≠0=运行边界——0x27 于此帧=整次
+//! 运行完成，返回值=槽 0 经 out 参数）。**0x16**＝FUN_6f7f1810：名查→
+//! 进入字（FuncAddr 节点+0x18）；**返回地址槽 `{型:1, 值:pc 字下标}` 压
+//! 调用方实参栈**（FUN_6f7f3020(offset,1)→FUN_6f7f3100 槽三元组压栈）；
+//! 新帧 {实参栈空, 局部表新, +0xb8=0, +4=调用方链} 入栈；pc=进入字。
+//! **0x27**＝解释器：边界帧→返 1（out=槽 0）；否则弹帧（局部表随帧弃
+//! ——引擎侧 FUN_6f7ec780/4b0 引用计数拆除，产品无引用计数=直接 drop）、
+//! 自**新栈顶**（=调用方）弹返回地址槽（FUN_6f7f2fb0：depth−1 读栈
+//! {+0x18,+0x1c,+0x20}）、pc=值。**实参不搬移**：调用方栈原位（0x08 经
+//! 帧链 +4 读 `stack[depth−b]`）；恢复后调用方 `0x0b,argc` 自清。
+//! **槽 0=共享返回寄存器**（Instance 级 256 槽数组跨帧共享；调用方寄存器
+//! 被被调方覆写=引擎同形——0x13 实参先压栈故子集无跨调用活寄存器）。
+//! **0x08 形参声明**＝发射体 FUN_6f7e9cc0（NodeParam vt+8 vtable 直证——
+//! 勘正 K 摘要 9300 标签）：`{a=型, b=栈距, imm=symref}`；b=该形参之后的
+//! 形参数+2（首参 b=N+1、末参 b=2——含返回地址槽的栈顶起算 1 基距；
+//! 引擎经节点 +0x2c/+0x28〔ctor −1 基〕记账，运行期不变式由 0x08 臂+
+//! 实参压栈序钉定）；声明落**被调帧**局部表（初始化=真，值=调用方槽值）。
+//!
 //! op 预算=派发条数（主环 `while 计数 < instance+0x44`；300000=引擎硬编码
-//! 调用值），耗尽→返回码 [`crate::jass::EXIT_OP_LIMIT`]。帧栈模型未决
-//! （J3-⑥）——单帧执行（FUN_6f7f2940 每次运行前压一帧，最小面同形）。
+//! 调用值），耗尽→返回码 [`crate::jass::EXIT_OP_LIMIT`]。
 
 use std::collections::BTreeMap;
+
+/// real 相等容差（DAT_6fb59398 实测位型 0x3a83126f=0.001f；FUN_6f03f960）。
+const REAL_EQ_EPSILON: f32 = 0.001;
+
+/// 近似倒数表（0x6f952fc0 起 1025×u32——FUN_6f053ff0 索引=(mant>>13)∈
+/// 0..1023 并取 idx+1 成对消费〔DAT_6f952fc0 与 +4 的 DAT_6f952fc4 同址
+/// 错位索引〕；read_bytes 直读转录）。
+const RECIP_TABLE: [u32; 1025] = [
+    0x00800000, 0x007fc011, 0x007f8041, 0x007f4091, 0x007f0100, 0x007ec190, 0x007e823e, 0x007e430c,
+    0x007e03fa, 0x007dc506, 0x007d8632, 0x007d477d, 0x007d08e7, 0x007cca70, 0x007c8c17, 0x007c4ddd,
+    0x007c0fc2, 0x007bd1c6, 0x007b93e8, 0x007b5628, 0x007b1887, 0x007adb04, 0x007a9d9f, 0x007a6057,
+    0x007a232e, 0x0079e623, 0x0079a936, 0x00796c66, 0x00792fb4, 0x0078f31f, 0x0078b6a8, 0x00787a4e,
+    0x00783e11, 0x007801f1, 0x0077c5ef, 0x00778a0a, 0x00774e41, 0x00771296, 0x0076d707, 0x00769b95,
+    0x0076603f, 0x00762506, 0x0075e9e9, 0x0075aee9, 0x00757405, 0x0075393d, 0x0074fe92, 0x0074c402,
+    0x0074898f, 0x00744f37, 0x007414fb, 0x0073dadb, 0x0073a0d6, 0x007366ee, 0x00732d20, 0x0072f36e,
+    0x0072b9d8, 0x0072805c, 0x007246fc, 0x00720db7, 0x0071d48d, 0x00719b7e, 0x0071628a, 0x007129b1,
+    0x0070f0f2, 0x0070b84e, 0x00707fc5, 0x00704756, 0x00700f02, 0x006fd6c8, 0x006f9ea9, 0x006f66a3,
+    0x006f2eb8, 0x006ef6e7, 0x006ebf30, 0x006e8793, 0x006e5010, 0x006e18a7, 0x006de157, 0x006daa21,
+    0x006d7305, 0x006d3c02, 0x006d0519, 0x006cce49, 0x006c9792, 0x006c60f5, 0x006c2a71, 0x006bf406,
+    0x006bbdb4, 0x006b877b, 0x006b515b, 0x006b1b54, 0x006ae565, 0x006aaf90, 0x006a79d2, 0x006a442e,
+    0x006a0ea2, 0x0069d92f, 0x0069a3d4, 0x00696e91, 0x00693966, 0x00690454, 0x0068cf5a, 0x00689a78,
+    0x006865ae, 0x006830fb, 0x0067fc61, 0x0067c7df, 0x00679374, 0x00675f21, 0x00672ae6, 0x0066f6c2,
+    0x0066c2b5, 0x00668ec1, 0x00665ae3, 0x0066271d, 0x0065f36e, 0x0065bfd6, 0x00658c55, 0x006558ec,
+    0x00652599, 0x0064f25e, 0x0064bf39, 0x00648c2b, 0x00645934, 0x00642654, 0x0063f38a, 0x0063c0d7,
+    0x00638e3a, 0x00635bb4, 0x00632944, 0x0062f6eb, 0x0062c4a8, 0x0062927b, 0x00626064, 0x00622e64,
+    0x0061fc79, 0x0061caa5, 0x006198e6, 0x0061673e, 0x006135ab, 0x0061042e, 0x0060d2c7, 0x0060a175,
+    0x00607039, 0x00603f13, 0x00600e02, 0x005fdd06, 0x005fac20, 0x005f7b50, 0x005f4a94, 0x005f19ee,
+    0x005ee95d, 0x005eb8e1, 0x005e887b, 0x005e5829, 0x005e27ec, 0x005df7c4, 0x005dc7b1, 0x005d97b3,
+    0x005d67ca, 0x005d37f5, 0x005d0835, 0x005cd889, 0x005ca8f2, 0x005c7970, 0x005c4a02, 0x005c1aa8,
+    0x005beb63, 0x005bbc32, 0x005b8d15, 0x005b5e0d, 0x005b2f18, 0x005b0038, 0x005ad16b, 0x005aa2b3,
+    0x005a740f, 0x005a457e, 0x005a1701, 0x0059e898, 0x0059ba43, 0x00598c02, 0x00595dd4, 0x00592fba,
+    0x005901b3, 0x0058d3c0, 0x0058a5e0, 0x00587814, 0x00584a5a, 0x00581cb5, 0x0057ef22, 0x0057c1a3,
+    0x00579437, 0x005766de, 0x00573998, 0x00570c65, 0x0056df45, 0x0056b238, 0x0056853e, 0x00565856,
+    0x00562b82, 0x0055fec0, 0x0055d211, 0x0055a574, 0x005578ea, 0x00554c73, 0x0055200e, 0x0054f3bc,
+    0x0054c77c, 0x00549b4e, 0x00546f33, 0x0054432a, 0x00541733, 0x0053eb4f, 0x0053bf7d, 0x005393bc,
+    0x0053680e, 0x00533c72, 0x005310e8, 0x0052e56f, 0x0052ba09, 0x00528eb5, 0x00526372, 0x00523841,
+    0x00520d22, 0x0051e214, 0x0051b718, 0x00518c2e, 0x00516155, 0x0051368e, 0x00510bd8, 0x0050e134,
+    0x0050b6a1, 0x00508c1f, 0x005061af, 0x00503750, 0x00500d02, 0x004fe2c5, 0x004fb899, 0x004f8e7f,
+    0x004f6475, 0x004f3a7d, 0x004f1096, 0x004ee6bf, 0x004ebcfa, 0x004e9345, 0x004e69a1, 0x004e400e,
+    0x004e168b, 0x004ded1a, 0x004dc3b8, 0x004d9a68, 0x004d7128, 0x004d47f9, 0x004d1eda, 0x004cf5cc,
+    0x004cccce, 0x004ca3e0, 0x004c7b03, 0x004c5236, 0x004c2979, 0x004c00cd, 0x004bd831, 0x004bafa4,
+    0x004b8729, 0x004b5ebd, 0x004b3661, 0x004b0e15, 0x004ae5d9, 0x004abdad, 0x004a9591, 0x004a6d85,
+    0x004a4589, 0x004a1d9c, 0x0049f5bf, 0x0049cdf2, 0x0049a635, 0x00497e87, 0x004956e9, 0x00492f5a,
+    0x004907db, 0x0048e06b, 0x0048b90b, 0x004891bb, 0x00486a79, 0x00484347, 0x00481c25, 0x0047f511,
+    0x0047ce0d, 0x0047a718, 0x00478033, 0x0047595c, 0x00473295, 0x00470bdc, 0x0046e533, 0x0046be98,
+    0x0046980d, 0x00467191, 0x00464b23, 0x004624c5, 0x0045fe75, 0x0045d834, 0x0045b201, 0x00458bde,
+    0x004565c9, 0x00453fc3, 0x004519cc, 0x0044f3e3, 0x0044ce08, 0x0044a83d, 0x0044827f, 0x00445cd1,
+    0x00443730, 0x0044119e, 0x0043ec1b, 0x0043c6a5, 0x0043a13f, 0x00437be6, 0x0043569c, 0x0043315f,
+    0x00430c31, 0x0042e712, 0x0042c200, 0x00429cfc, 0x00427807, 0x0042531f, 0x00422e46, 0x0042097a,
+    0x0041e4bc, 0x0041c00d, 0x00419b6b, 0x004176d7, 0x00415251, 0x00412dd8, 0x0041096e, 0x0040e511,
+    0x0040c0c1, 0x00409c80, 0x0040784c, 0x00405425, 0x0040300d, 0x00400c01, 0x003fe804, 0x003fc413,
+    0x003fa031, 0x003f7c5b, 0x003f5893, 0x003f34d8, 0x003f112b, 0x003eed8b, 0x003ec9f8, 0x003ea673,
+    0x003e82fb, 0x003e5f90, 0x003e3c32, 0x003e18e1, 0x003df59d, 0x003dd267, 0x003daf3d, 0x003d8c20,
+    0x003d6911, 0x003d460e, 0x003d2319, 0x003d0030, 0x003cdd54, 0x003cba85, 0x003c97c3, 0x003c750d,
+    0x003c5265, 0x003c2fc9, 0x003c0d3a, 0x003beab7, 0x003bc841, 0x003ba5d8, 0x003b837b, 0x003b612b,
+    0x003b3ee8, 0x003b1cb1, 0x003afa86, 0x003ad868, 0x003ab657, 0x003a9451, 0x003a7259, 0x003a506c,
+    0x003a2e8c, 0x003a0cb8, 0x0039eaf1, 0x0039c936, 0x0039a787, 0x003985e4, 0x0039644d, 0x003942c3,
+    0x00392145, 0x0038ffd2, 0x0038de6c, 0x0038bd12, 0x00389bc4, 0x00387a82, 0x0038594c, 0x00383822,
+    0x00381703, 0x0037f5f1, 0x0037d4eb, 0x0037b3f0, 0x00379301, 0x0037721e, 0x00375147, 0x0037307c,
+    0x00370fbc, 0x0036ef08, 0x0036ce5f, 0x0036adc3, 0x00368d32, 0x00366cac, 0x00364c32, 0x00362bc4,
+    0x00360b61, 0x0035eb0a, 0x0035cabe, 0x0035aa7e, 0x00358a49, 0x00356a1f, 0x00354a01, 0x003529ee,
+    0x003509e7, 0x0034e9eb, 0x0034c9fa, 0x0034aa15, 0x00348a3a, 0x00346a6b, 0x00344aa7, 0x00342aef,
+    0x00340b41, 0x0033eb9f, 0x0033cc08, 0x0033ac7b, 0x00338cfa, 0x00336d84, 0x00334e19, 0x00332eb9,
+    0x00330f64, 0x0032f01a, 0x0032d0da, 0x0032b1a6, 0x0032927d, 0x0032735e, 0x0032544a, 0x00323541,
+    0x00321643, 0x0031f750, 0x0031d867, 0x0031b989, 0x00319ab6, 0x00317bee, 0x00315d30, 0x00313e7d,
+    0x00311fd4, 0x00310136, 0x0030e2a3, 0x0030c41a, 0x0030a59c, 0x00308728, 0x003068bf, 0x00304a60,
+    0x00302c0b, 0x00300dc2, 0x002fef82, 0x002fd14d, 0x002fb322, 0x002f9502, 0x002f76ec, 0x002f58e0,
+    0x002f3ade, 0x002f1ce7, 0x002efefa, 0x002ee117, 0x002ec33f, 0x002ea570, 0x002e87ac, 0x002e69f2,
+    0x002e4c42, 0x002e2e9c, 0x002e1100, 0x002df36e, 0x002dd5e7, 0x002db869, 0x002d9af5, 0x002d7d8c,
+    0x002d602c, 0x002d42d6, 0x002d258a, 0x002d0848, 0x002ceb10, 0x002ccde2, 0x002cb0bd, 0x002c93a3,
+    0x002c7692, 0x002c598b, 0x002c3c8e, 0x002c1f9a, 0x002c02b0, 0x002be5d0, 0x002bc8fa, 0x002bac2d,
+    0x002b8f6a, 0x002b72b1, 0x002b5601, 0x002b395b, 0x002b1cbe, 0x002b002b, 0x002ae3a2, 0x002ac722,
+    0x002aaaab, 0x002a8e3e, 0x002a71da, 0x002a5580, 0x002a3930, 0x002a1ce8, 0x002a00aa, 0x0029e476,
+    0x0029c84b, 0x0029ac29, 0x00299010, 0x00297401, 0x002957fb, 0x00293bfe, 0x0029200b, 0x00290421,
+    0x0028e840, 0x0028cc68, 0x0028b099, 0x002894d4, 0x00287917, 0x00285d64, 0x002841ba, 0x00282619,
+    0x00280a81, 0x0027eef2, 0x0027d36c, 0x0027b7ef, 0x00279c7b, 0x00278111, 0x002765af, 0x00274a56,
+    0x00272f06, 0x002713be, 0x0026f880, 0x0026dd4b, 0x0026c21e, 0x0026a6fb, 0x00268be0, 0x002670ce,
+    0x002655c5, 0x00263ac4, 0x00261fcc, 0x002604dd, 0x0025e9f7, 0x0025cf1a, 0x0025b445, 0x00259979,
+    0x00257eb5, 0x002563fb, 0x00254948, 0x00252e9f, 0x002513fe, 0x0024f965, 0x0024ded6, 0x0024c44e,
+    0x0024a9cf, 0x00248f59, 0x002474eb, 0x00245a86, 0x00244029, 0x002425d5, 0x00240b89, 0x0023f146,
+    0x0023d70b, 0x0023bcd8, 0x0023a2ae, 0x0023888c, 0x00236e72, 0x00235461, 0x00233a58, 0x00232057,
+    0x0023065f, 0x0022ec6e, 0x0022d287, 0x0022b8a7, 0x00229ecf, 0x00228500, 0x00226b39, 0x0022517a,
+    0x002237c3, 0x00221e15, 0x0022046e, 0x0021ead0, 0x0021d13a, 0x0021b7ac, 0x00219e26, 0x002184a7,
+    0x00216b31, 0x002151c3, 0x0021385d, 0x00211f00, 0x002105a9, 0x0020ec5b, 0x0020d315, 0x0020b9d7,
+    0x0020a0a1, 0x00208773, 0x00206e4c, 0x0020552e, 0x00203c17, 0x00202308, 0x00200a01, 0x001ff102,
+    0x001fd80a, 0x001fbf1b, 0x001fa633, 0x001f8d53, 0x001f747a, 0x001f5baa, 0x001f42e1, 0x001f2a20,
+    0x001f1166, 0x001ef8b4, 0x001ee00a, 0x001ec768, 0x001eaecd, 0x001e963a, 0x001e7dae, 0x001e652a,
+    0x001e4cad, 0x001e3439, 0x001e1bcb, 0x001e0365, 0x001deb07, 0x001dd2b0, 0x001dba61, 0x001da219,
+    0x001d89d9, 0x001d71a0, 0x001d596f, 0x001d4145, 0x001d2922, 0x001d1107, 0x001cf8f3, 0x001ce0e7,
+    0x001cc8e2, 0x001cb0e4, 0x001c98ee, 0x001c80ff, 0x001c6917, 0x001c5136, 0x001c395d, 0x001c218b,
+    0x001c09c1, 0x001bf1fe, 0x001bda41, 0x001bc28c, 0x001baadf, 0x001b9338, 0x001b7b99, 0x001b6401,
+    0x001b4c70, 0x001b34e6, 0x001b1d63, 0x001b05e8, 0x001aee73, 0x001ad706, 0x001abfa0, 0x001aa840,
+    0x001a90e8, 0x001a7997, 0x001a624d, 0x001a4b0a, 0x001a33ce, 0x001a1c99, 0x001a056a, 0x0019ee43,
+    0x0019d723, 0x0019c00a, 0x0019a8f8, 0x001991ec, 0x00197ae8, 0x001963ea, 0x00194cf3, 0x00193604,
+    0x00191f1b, 0x00190838, 0x0018f15d, 0x0018da89, 0x0018c3bb, 0x0018acf4, 0x00189634, 0x00187f7b,
+    0x001868c8, 0x0018521c, 0x00183b77, 0x001824d9, 0x00180e42, 0x0017f7b1, 0x0017e126, 0x0017caa3,
+    0x0017b426, 0x00179db0, 0x00178740, 0x001770d8, 0x00175a75, 0x0017441a, 0x00172dc5, 0x00171776,
+    0x0017012e, 0x0016eaed, 0x0016d4b2, 0x0016be7e, 0x0016a850, 0x00169229, 0x00167c08, 0x001665ee,
+    0x00164fdb, 0x001639cd, 0x001623c7, 0x00160dc6, 0x0015f7cd, 0x0015e1d9, 0x0015cbec, 0x0015b606,
+    0x0015a026, 0x00158a4c, 0x00157478, 0x00155eab, 0x001548e5, 0x00153324, 0x00151d6a, 0x001507b7,
+    0x0014f209, 0x0014dc62, 0x0014c6c2, 0x0014b127, 0x00149b93, 0x00148605, 0x0014707d, 0x00145afc,
+    0x00144581, 0x0014300c, 0x00141a9d, 0x00140534, 0x0013efd2, 0x0013da76, 0x0013c520, 0x0013afd0,
+    0x00139a86, 0x00138542, 0x00137005, 0x00135acd, 0x0013459c, 0x00133071, 0x00131b4c, 0x0013062d,
+    0x0012f114, 0x0012dc01, 0x0012c6f4, 0x0012b1ed, 0x00129cec, 0x001287f1, 0x001272fc, 0x00125e0e,
+    0x00124925, 0x00123442, 0x00121f65, 0x00120a8e, 0x0011f5bd, 0x0011e0f2, 0x0011cc2d, 0x0011b76d,
+    0x0011a2b4, 0x00118e00, 0x00117953, 0x001164ab, 0x00115009, 0x00113b6d, 0x001126d7, 0x00111247,
+    0x0010fdbc, 0x0010e937, 0x0010d4b9, 0x0010c03f, 0x0010abcc, 0x0010975f, 0x001082f7, 0x00106e95,
+    0x00105a39, 0x001045e2, 0x00103191, 0x00101d46, 0x00100901, 0x000ff4c1, 0x000fe087, 0x000fcc53,
+    0x000fb824, 0x000fa3fb, 0x000f8fd8, 0x000f7bba, 0x000f67a2, 0x000f5390, 0x000f3f83, 0x000f2b7c,
+    0x000f177a, 0x000f037e, 0x000eef88, 0x000edb97, 0x000ec7ab, 0x000eb3c6, 0x000e9fe5, 0x000e8c0b,
+    0x000e7836, 0x000e6466, 0x000e509c, 0x000e3cd7, 0x000e2918, 0x000e155e, 0x000e01aa, 0x000dedfb,
+    0x000dda52, 0x000dc6ae, 0x000db310, 0x000d9f77, 0x000d8be3, 0x000d7855, 0x000d64cc, 0x000d5149,
+    0x000d3dcb, 0x000d2a53, 0x000d16df, 0x000d0371, 0x000cf009, 0x000cdca6, 0x000cc948, 0x000cb5ef,
+    0x000ca29c, 0x000c8f4e, 0x000c7c06, 0x000c68c2, 0x000c5584, 0x000c424b, 0x000c2f18, 0x000c1bea,
+    0x000c08c1, 0x000bf59d, 0x000be27e, 0x000bcf65, 0x000bbc51, 0x000ba942, 0x000b9638, 0x000b8334,
+    0x000b7034, 0x000b5d3a, 0x000b4a45, 0x000b3755, 0x000b246b, 0x000b1185, 0x000afea5, 0x000aebc9,
+    0x000ad8f3, 0x000ac622, 0x000ab356, 0x000aa08f, 0x000a8dcd, 0x000a7b10, 0x000a6859, 0x000a55a6,
+    0x000a42f9, 0x000a3050, 0x000a1dac, 0x000a0b0e, 0x0009f874, 0x0009e5e0, 0x0009d351, 0x0009c0c6,
+    0x0009ae41, 0x00099bc0, 0x00098945, 0x000976ce, 0x0009645c, 0x000951f0, 0x00093f88, 0x00092d25,
+    0x00091ac7, 0x0009086e, 0x0008f61a, 0x0008e3cb, 0x0008d181, 0x0008bf3b, 0x0008acfb, 0x00089abf,
+    0x00088889, 0x00087657, 0x0008642a, 0x00085201, 0x00083fde, 0x00082dbf, 0x00081ba6, 0x00080991,
+    0x0007f781, 0x0007e575, 0x0007d36f, 0x0007c16d, 0x0007af70, 0x00079d78, 0x00078b84, 0x00077995,
+    0x000767ab, 0x000755c6, 0x000743e6, 0x0007320a, 0x00072033, 0x00070e60, 0x0006fc93, 0x0006eaca,
+    0x0006d905, 0x0006c746, 0x0006b58b, 0x0006a3d4, 0x00069223, 0x00068076, 0x00066ecd, 0x00065d2a,
+    0x00064b8b, 0x000639f0, 0x0006285a, 0x000616c9, 0x0006053c, 0x0005f3b4, 0x0005e231, 0x0005d0b2,
+    0x0005bf37, 0x0005adc2, 0x00059c50, 0x00058ae4, 0x0005797c, 0x00056818, 0x000556b9, 0x0005455e,
+    0x00053408, 0x000522b7, 0x0005116a, 0x00050021, 0x0004eedd, 0x0004dd9e, 0x0004cc63, 0x0004bb2c,
+    0x0004a9fa, 0x000498cc, 0x000487a3, 0x0004767e, 0x0004655e, 0x00045442, 0x0004432a, 0x00043217,
+    0x00042108, 0x00040ffe, 0x0003fef8, 0x0003edf6, 0x0003dcf9, 0x0003cc01, 0x0003bb0c, 0x0003aa1c,
+    0x00039930, 0x00038849, 0x00037766, 0x00036687, 0x000355ad, 0x000344d7, 0x00033405, 0x00032338,
+    0x0003126f, 0x000301aa, 0x0002f0e9, 0x0002e02d, 0x0002cf75, 0x0002bec1, 0x0002ae12, 0x00029d67,
+    0x00028cc0, 0x00027c1d, 0x00026b7f, 0x00025ae4, 0x00024a4e, 0x000239bd, 0x0002292f, 0x000218a6,
+    0x00020821, 0x0001f7a0, 0x0001e723, 0x0001d6aa, 0x0001c636, 0x0001b5c5, 0x0001a559, 0x000194f1,
+    0x0001848e, 0x0001742e, 0x000163d3, 0x0001537b, 0x00014328, 0x000132d9, 0x0001228e, 0x00011247,
+    0x00010204, 0x0000f1c5, 0x0000e18b, 0x0000d154, 0x0000c122, 0x0000b0f3, 0x0000a0c9, 0x000090a3,
+    0x00008081, 0x00007062, 0x00006048, 0x00005032, 0x00004020, 0x00003012, 0x00002008, 0x00001002,
+    0x00000000,
+];
+
+/// x 的引擎近似倒数（FUN_6f053ff0 汇编逐指令转录：ECX=(((mant<<6)|
+/// (mant<<19))>>13)|(mant<<19)；EDI=表[i]−(表[i]−表[i+1])×ECX 高 32 位
+/// −指数域；+0x7e800000；符号位或；溢出符号掩码收尾）。
+fn recip_approx(x: u32) -> u32 {
+    let mant = x & 0x7f_ffff;
+    let idx = (mant >> 13) as usize;
+    let a = RECIP_TABLE[idx];
+    let b = RECIP_TABLE[idx + 1];
+    let m19 = mant.wrapping_shl(19);
+    let c = ((((m19 >> 13) | m19) >> 13) | m19) as u32;
+    let high = ((a.wrapping_sub(b)) as u32).wrapping_mul(c) >> 16 >> 16;
+    let mut edi = a.wrapping_sub(high).wrapping_sub(x & 0x7f80_0000);
+    edi = edi.wrapping_add(0x7e80_0000);
+    let ebx = (x & 0x8000_0000) | edi;
+    let mask = (!(((edi.wrapping_add(0xff80_0000)) as i32) >> 31)) as u32;
+    mask & ebx
+}
 
 use crate::jass::stream::{Instr, LoadedStream, OP_END};
 use crate::jass::{
@@ -88,6 +265,9 @@ pub enum VmError {
     NativeUnknown { name: String },
     /// 0x15 无桥（native 调用面未接线）。
     NativeBridgeMissing { name: String },
+    /// 0x16 被调名不在编译登记表（引擎侧编译期已拒；运行期残流=FUN_6f7efbb0
+    /// 返 0 后解引用=UB 未取证——产品面结构化）。
+    UnknownFunction { name: String },
     /// 跳转目标槽无 pc 表项（装载遍记录缺失——引擎侧为表内旧值，
     /// 产品面显式失败）。
     JumpTargetMissing { slot: u32 },
@@ -116,14 +296,19 @@ fn unsupported(op: u8, anchor: u32, what: &'static str) -> VmError {
 
 // ===== 增补K：变量域/native 桥/会话 =====
 
-/// 变量单元（引擎节点 {+0x18 已提交型〔0=未初始化〕,+0x20 值}的产品面）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// 变量单元（引擎节点 {+0x18 已提交型〔0=未初始化〕,+0x20 值/数组存储
+/// 对象——标量值与数组存储共用 +0x20 域，按声明 op 分野}的产品面）。
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VarCell {
     /// 声明型（0x05/0x06/0x07 的 a 域）。
     pub kind: u8,
     pub value: i32,
     /// 引擎 +0x18==0 ⇒ 0x0e 读→返回码 6。
     pub initialized: bool,
+    /// 数组存储（0x06/0x07 数组声明——引擎 +0x20 存储对象 {+8 容量,+0xc
+    /// 数据}**惰性**：null=未分配〔读→0〕；首写 FUN_6f7f1470(idx+1,1) 生长
+    /// ；元素=无型 32 位值〔型取声明〕）。标量恒 None。
+    pub array: Option<Vec<i32>>,
 }
 
 /// native 调用桥（产品面：引擎 FUN_6f7ef590 按 callee {+0x20 参数数,+0x38
@@ -133,6 +318,13 @@ pub trait NativeBridge {
     fn info(&self, name: &str) -> Option<(u8, u8)>;
     /// 调用（args=自参数栈弹出的 argc 个值）；返回值（含型）→槽 0。
     fn call(&mut self, name: &str, args: &[Slot]) -> Slot;
+    /// 同步重入请求（增补M：TriggerExecute 动作环——桥在 `call` 内登记
+    /// 待执行 JASS 函数的**进入字**〔引擎=动作对象持 FuncAddr 进入字，
+    /// 动作环 FUN_6f27a5e0 逐节点虚调槽 7 同步执行〕；VM 于 0x15 返回后
+    /// 立即取走并逐个跑完。默认空=无重入面）。
+    fn take_reentrant_calls(&mut self) -> Vec<u32> {
+        Vec::new()
+    }
 }
 
 /// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥。
@@ -163,8 +355,40 @@ impl Default for VmSession<'_> {
     }
 }
 
-/// 最小解释器：单帧、槽数组、pc（字下标）。增补K：局部变量表+参数栈+
-/// symref 侧表+共享会话（全局表/native 桥）。
+/// 执行帧（JassFrame 产品面：FUN_6f7ecf50 ctor {空域}+FUN_6f7f1810 调用
+/// 帧初始化 {+0x8c=0 实参栈空, +0xb8=0 边界假}；FUN_6f7f2940 运行帧
+/// +0xb8≠0=边界真）。局部表=帧 +0x94 内嵌 ScriptDataTable 同位；实参栈
+/// =帧 +0x8c 深度/+0xc 数组（FUN_6f7f3100 压/FUN_6f7f2fb0 弹）。
+pub struct Frame {
+    /// 实参栈（0x13 压/0x0b 弹/0x16 返回地址槽压/0x27 弹——FUN_6f7f3020
+    /// 经 3100 压 {型:1, 值:pc 字下标}）。
+    pub arg_stack: Vec<Slot>,
+    /// 帧内局部表（0x05/0x06/0x08 声明；0x0e/0x11 先此表后全局表）。
+    pub locals: BTreeMap<String, VarCell>,
+    /// 运行边界帧（0x27 于此帧=整次运行完成返 1——引擎 +0xb8≠0）。
+    pub boundary: bool,
+}
+
+impl Frame {
+    fn boundary_frame() -> Frame {
+        Frame {
+            arg_stack: Vec::new(),
+            locals: BTreeMap::new(),
+            boundary: true,
+        }
+    }
+
+    fn call_frame() -> Frame {
+        Frame {
+            arg_stack: Vec::new(),
+            locals: BTreeMap::new(),
+            boundary: false,
+        }
+    }
+}
+
+/// 最小解释器：槽数组（Instance 级跨帧共享）、pc（字下标）、帧栈。
+/// 增补L：帧栈模型（0x16/0x27/0x08 帧链）+symref 侧表+共享会话。
 pub struct StreamVm<'a, 's, 'h> {
     words: &'a [u32],
     loaded: &'a LoadedStream,
@@ -173,17 +397,16 @@ pub struct StreamVm<'a, 's, 'h> {
     dispatched: u32,
     /// symref id→名（编译器 symbol_names 侧表）。
     symbol_names: Option<&'a [String]>,
-    /// 帧内局部表（引擎=帧 +0x94 内嵌 ScriptDataTable）。
-    locals: BTreeMap<String, VarCell>,
-    /// 实参栈（0x13 压/0x15·0x0b 弹——引擎=帧 +0x8c 循环栈同位）。
-    arg_stack: Vec<Slot>,
+    /// 帧栈（frames[0]=运行边界帧；0x16 压/0x27 弹——Instance +0x2860/64/68
+    /// 侵入链表同位）。
+    frames: Vec<Frame>,
     /// 跨函数会话（全局表+native 桥；'s=本次借用，'h=桥内在期）。
     session: Option<&'s mut VmSession<'h>>,
 }
 
 impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
     /// 从函数入口起跑（FUN_6f7f2940 尾参=节点+0x18 入口的产品面；入口=
-    /// 0x03 头后的声明域首字）。
+    /// 0x03 头后的声明域首字；起跑即压运行边界帧=FUN_6f7f2940 同形）。
     pub fn new(words: &'a [u32], loaded: &'a LoadedStream, entry_word: usize) -> Self {
         // 槽域：引擎寻址 (r+2)*0x28+{0x18,0x1c,0x20}——+2 是 Instance 数组
         // 基对齐（0x50=2*0x28），操作数值即槽下标。
@@ -194,8 +417,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
             pc: entry_word,
             dispatched: 0,
             symbol_names: None,
-            locals: BTreeMap::new(),
-            arg_stack: Vec::new(),
+            frames: vec![Frame::boundary_frame()],
             session: None,
         }
     }
@@ -260,8 +482,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
         }
     }
 
-    /// 运行至退出（op 预算=派发条数上限，引擎 instance+0x44 同位）。
+    /// 运行至退出（op 预算=派发条数上限，引擎 instance+0x44 同位；计数=
+    /// **每次调用独立**——引擎 FUN_6f7f1a20 预算为调用局部参，重入调用各持
+    /// 各的）。frames[0] 边界帧即本次运行的完成哨。
     pub fn run(&mut self, op_limit: u32) -> Result<VmExit, VmError> {
+        self.dispatched = 0;
+        self.dispatch_loop(op_limit)
+    }
+
+    /// 主派发环（run 与重入排空共用；预算按传入 `op_limit` 对 `dispatched`
+    /// 门控——重入方负责计数保存/复位/恢复）。
+    fn dispatch_loop(&mut self, op_limit: u32) -> Result<VmExit, VmError> {
         loop {
             if self.dispatched >= op_limit {
                 return Ok(self.exit(EXIT_OP_LIMIT, None));
@@ -294,18 +525,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // FUN_6f7eda90+FUN_6f050c90；8=非零等价；他=整值直比）。
                     let eq = match kb {
                         slot_kind::REAL => {
-                            return Err(unsupported(
-                                i.op,
-                                0x6f03_f960,
-                                "real 相等比较臂（FUN_6f03f960 体未取）",
-                            ))
+                            // FUN_6f03f960：|a−b| < DAT_6fb59398（实测
+                            // 0x3a83126f=0.001f）——非位相等，容差比较。
+                            let (fb, fc) = (f32::from_bits(vb as u32), f32::from_bits(vc as u32));
+                            (fb - fc).abs() < REAL_EQ_EPSILON
                         }
                         slot_kind::STRING => {
-                            return Err(unsupported(
-                                i.op,
-                                0x6f05_0c90,
-                                "串相等比较臂（FUN_6f7eda90/6f050c90 体未取）",
-                            ))
+                            // FUN_6f050c90=串对象指针等（intern 同对象）；
+                            // 产品=symref id 等价（编译器字面量 intern 同串
+                            // 同 id——intern 语义同构）。运行期拼接串未建
+                            // （串堆沿留）。
+                            vb == vc
                         }
                         slot_kind::BOOLEAN => (vb != 0) == (vc != 0),
                         _ => vb == vc,
@@ -345,11 +575,14 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                                 };
                             }
                             slot_kind::REAL => {
-                                return Err(unsupported(
-                                    i.op,
-                                    0x6f05_29d0,
-                                    "加 real 臂（FUN_6f0529d0 体未取）",
-                                ))
+                                // FUN_6f0529d0=IEEE-754 binary32 软加（尾数
+                                // 对齐+移位）——产品=宿主 f32 同标准语义。
+                                self.slots[a] = Slot {
+                                    kind: kb,
+                                    value: (f32::from_bits(vb as u32) + f32::from_bits(vc as u32))
+                                        .to_bits()
+                                        as i32,
+                                };
                             }
                             _ => {}
                         }
@@ -371,11 +604,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         };
                     }
                     slot_kind::REAL => {
-                        return Err(unsupported(
-                            i.op,
-                            0x6f05_28b0,
-                            "减 real 臂（FUN_6f0528b0 体未取）",
-                        ))
+                        // FUN_6f0528b0=软减（右操作数符号位翻转后软加）。
+                        self.slots[a] = Slot {
+                            kind: kb,
+                            value: (f32::from_bits(vb as u32) - f32::from_bits(vc as u32)).to_bits()
+                                as i32,
+                        };
                     }
                     _ => {}
                 },
@@ -385,11 +619,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     let value = match kc {
                         slot_kind::INTEGER => vb.wrapping_mul(vc),
                         slot_kind::REAL => {
-                            return Err(unsupported(
-                                i.op,
-                                0x6f05_27e0,
-                                "乘 real 臂（FUN_6f0527e0 体未取）",
-                            ))
+                            // FUN_6f0527e0=软乘（定点尾数积+指数和）。
+                            (f32::from_bits(vb as u32) * f32::from_bits(vc as u32)).to_bits() as i32
                         }
                         _ => 0,
                     };
@@ -411,11 +642,15 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             if f32::from_bits(vc as u32) == 0.0f32 {
                                 return Ok(self.exit(EXIT_DIV_BY_ZERO, None));
                             }
-                            return Err(unsupported(
-                                i.op,
-                                0x6f05_2af0,
-                                "除 real 臂（FUN_6f052af0 体未取；除零判定已先行）",
-                            ));
+                            // FUN_6f052af0：位同（含 ±0/相等）→恰 1.0f；
+                            // 否则 b × 引擎近似倒数(c)（FUN_6f053ff0 表法——
+                            // 非 IEEE 除的舍入差按位保留）。
+                            if vb == vc {
+                                0x3f80_0000u32 as i32
+                            } else {
+                                let r = recip_approx(vc as u32);
+                                (f32::from_bits(vb as u32) * f32::from_bits(r)).to_bits() as i32
+                            }
                         }
                         _ => 0,
                     };
@@ -452,9 +687,28 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         value: i32::from(s.value < 1),
                     };
                 }
-                // 返回：返回值=帧槽 0 值（inst+0x70；帧 +0xb8 有返回旗标
-                // =J3-⑥，最小面恒取槽 0）。
-                0x27 => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                // 返回：边界帧→整次运行完成（引擎帧 +0xb8≠0 支：*out=槽 0
+                // 值后返 1）；否则弹帧+自调用方栈弹返回地址槽（FUN_6f7f2fb0：
+                // depth−1 读 {+0x18,+0x1c,+0x20}）→pc=值（字下标；引擎
+                // =展平基+值*4）。局部表随帧弃（引擎侧引用计数拆除=
+                // FUN_6f7ec780/4b0，产品无引用计数=drop）。
+                0x27 => {
+                    let boundary = self.frames.last().is_some_and(|f| f.boundary);
+                    if boundary {
+                        return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value)));
+                    }
+                    self.frames.pop();
+                    let ret = match self.frames.last_mut() {
+                        Some(caller) => caller.arg_stack.pop(),
+                        None => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                    };
+                    match ret {
+                        Some(slot) => {
+                            self.pc = slot.value as usize;
+                        }
+                        None => return Ok(self.exit(EXIT_COMPLETED, Some(self.slots[0].value))),
+                    }
+                }
                 0x29 => {
                     // 条件跳转：a 槽值非 0→跳 word1 槽号。
                     if self.slots[a].value != 0 {
@@ -473,7 +727,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // 变量声明：0x05/0x06 局部（0x05 引擎先 FUN_6f7e5820 探
                     // 存在——探针用途未取证，产品=覆盖插入）/0x07 全局；
                     // {a=声明型, word1=symref}；FUN_6f7e2c30 建 {名,型,值 0}
-                    // ——未初始化直至写。
+                    // ——未初始化直至写。局部落**当前帧**表（帧 +0x94 内嵌）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,
@@ -484,6 +738,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         kind: i.a,
                         value: 0,
                         initialized: false,
+                        array: None,
                     };
                     if i.op == 0x07 {
                         let Some(session) = self.session.as_deref_mut() else {
@@ -493,13 +748,56 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         };
                         session.globals.insert(name, cell);
                     } else {
-                        self.locals.insert(name, cell);
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        frame.locals.insert(name, cell);
                     }
                 }
+                0x08 => {
+                    // 形参声明（FUN_6f7e9cc0 发射体——NodeParam vt+8 vtable
+                    // 直证）：{a=型, b=栈距, word1=symref}；值=**调用方帧**
+                    // 实参栈 `[depth−b]`（帧链 +4——实参不搬移、返回地址槽
+                    // 在栈顶故 b 含其计数）；声明落当前帧局部表（初始化=真）。
+                    // 引擎侧无调用方帧/越界=空指针算术 UB——产品并轨码 6。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let n = self.frames.len();
+                    let value = if n >= 2 {
+                        let caller = &self.frames[n - 2];
+                        let idx = caller.arg_stack.len().wrapping_sub(b);
+                        match caller.arg_stack.get(idx) {
+                            Some(slot) => slot.value,
+                            None => return Ok(self.exit(EXIT_ERROR, None)),
+                        }
+                    } else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    frame.locals.insert(
+                        name,
+                        VarCell {
+                            kind: i.a,
+                            value,
+                            initialized: true,
+                            array: None,
+                        },
+                    );
+                }
                 0x0b => {
-                    // 弹 a 个实参（frame+0x8c -= a）。
-                    let keep = self.arg_stack.len().saturating_sub(a);
-                    self.arg_stack.truncate(keep);
+                    // 弹 a 个实参（当前帧 frame+0x8c -= a——0x16 恢复后
+                    // 调用方自清实参）。
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    let keep = frame.arg_stack.len().saturating_sub(a);
+                    frame.arg_stack.truncate(keep);
                 }
                 0x0e => {
                     // 变量读：局部优先全局回落；未初始化（+0x18==0）→码 6；
@@ -510,12 +808,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             symref: i.imm,
                         });
                     };
-                    let cell = self.locals.get(&name).copied().or_else(|| {
-                        self.session
-                            .as_deref()
-                            .and_then(|s| s.globals.get(&name))
-                            .copied()
-                    });
+                    let cell = self
+                        .frames
+                        .last()
+                        .and_then(|f| f.locals.get(&name))
+                        .or_else(|| self.session.as_deref().and_then(|s| s.globals.get(&name)))
+                        .cloned();
                     match cell {
                         Some(c) if c.initialized => {
                             self.slots[a] = Slot {
@@ -535,7 +833,17 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         });
                     };
                     let value = self.slots[a].value;
-                    if let Some(cell) = self.locals.get_mut(&name) {
+                    let in_locals = self
+                        .frames
+                        .last()
+                        .is_some_and(|f| f.locals.contains_key(&name));
+                    if in_locals {
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let Some(cell) = frame.locals.get_mut(&name) else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
                         cell.value = value;
                         cell.initialized = true;
                     } else if let Some(session) = self.session.as_deref_mut() {
@@ -543,6 +851,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             kind: 0,
                             value: 0,
                             initialized: false,
+                            array: None,
                         });
                         cell.value = value;
                         cell.initialized = true;
@@ -552,20 +861,153 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         });
                     }
                 }
+                0x10 => {
+                    // 数组元素读（解释器 case 0x10：symref→变量双查〔帧局部
+                    // 优先全局〕；存储 null→值 0；否则 FUN_6f7ed050(槽 b 值)
+                    // =容量界内取〔越界→0〕）；slot[a]={型=c, 值}。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let cell = self
+                        .frames
+                        .last()
+                        .and_then(|f| f.locals.get(&name))
+                        .or_else(|| self.session.as_deref().and_then(|s| s.globals.get(&name)));
+                    let value = match cell {
+                        Some(c) => match &c.array {
+                            Some(arr) => {
+                                arr.get(self.slots[b].value as usize).copied().unwrap_or(0)
+                            }
+                            None => 0,
+                        },
+                        None => return Ok(self.exit(EXIT_ERROR, None)),
+                    };
+                    self.slots[a] = Slot { kind: i.c, value };
+                }
+                0x12 => {
+                    // 数组元素写（解释器 case 0x12：**a=索引槽 b=值槽**——
+                    // 与 NodeSet 发射体对合〔J3 摘要「arr[b]←a」a/b 倒置勘误〕；
+                    // FUN_6f7f1470(idx+1,1) 惰性生长存储→FUN_6f7ec6c0(idx,值)
+                    // 写入；引用计数/观察者回调（inst+0x28a0 族）产品未建模）。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let idx = self.slots[a].value as usize;
+                    let value = self.slots[b].value;
+                    let in_locals = self
+                        .frames
+                        .last()
+                        .is_some_and(|f| f.locals.contains_key(&name));
+                    if in_locals {
+                        let Some(frame) = self.frames.last_mut() else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let Some(cell) = frame.locals.get_mut(&name) else {
+                            return Ok(self.exit(EXIT_ERROR, None));
+                        };
+                        let arr = cell.array.get_or_insert_with(Vec::new);
+                        if idx >= arr.len() {
+                            arr.resize(idx + 1, 0);
+                        }
+                        arr[idx] = value;
+                    } else if let Some(session) = self.session.as_deref_mut() {
+                        let cell = session.globals.entry(name).or_insert(VarCell {
+                            kind: 0,
+                            value: 0,
+                            initialized: false,
+                            array: None,
+                        });
+                        let arr = cell.array.get_or_insert_with(Vec::new);
+                        if idx >= arr.len() {
+                            arr.resize(idx + 1, 0);
+                        }
+                        arr[idx] = value;
+                    } else {
+                        return Err(VmError::NativeBridgeMissing {
+                            name: format!("数组写无会话：{name}"),
+                        });
+                    }
+                }
                 0x13 => {
                     // 实参压栈（槽 a；FUN_6f7f30c0 槽有效性检查==0→码 6——
-                    // 两相写模型下型 0=未初始化）。
+                    // 两相写模型下型 0=未初始化；压当前帧 +0xc 栈）。
                     if self.slots[a].kind == 0 {
                         return Ok(self.exit(EXIT_ERROR, None));
                     }
-                    self.arg_stack.push(self.slots[a]);
+                    let Some(frame) = self.frames.last_mut() else {
+                        return Ok(self.exit(EXIT_ERROR, None));
+                    };
+                    frame.arg_stack.push(self.slots[a]);
                 }
                 0x14 => {
-                    // 形参出栈到槽 a。
-                    match self.arg_stack.pop() {
+                    // 形参出栈到槽 a（当前帧循环栈）。
+                    let popped = self.frames.last_mut().and_then(|f| f.arg_stack.pop());
+                    match popped {
                         Some(s) => self.slots[a] = s,
                         None => return Ok(self.exit(EXIT_ERROR, None)),
                     }
+                }
+                0x0f => {
+                    // 函数引用装槽（解释器 case 0xf：FUN_6f7e04a0(symref)→
+                    // FUN_6f7efbb0(名)→节点+0x18=FuncAddr 进入字；
+                    // slot[a]={型:3, 值:进入字}——FUN_6f7ec660(3,进入字,0)）。
+                    // 名不在编译登记表=引擎侧 null 解引用 UB——产品结构化。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let Some(target) = self
+                        .loaded
+                        .funcs
+                        .iter()
+                        .find(|f| f.name.as_deref() == Some(name.as_str()))
+                    else {
+                        return Err(VmError::UnknownFunction { name });
+                    };
+                    let entry = target.entry_word as i32;
+                    self.slots[a] = Slot {
+                        kind: slot_kind::CODE,
+                        value: entry,
+                    };
+                }
+                0x16 => {
+                    // JASS 函数调用（FUN_6f7f1810）：名查→FuncAddr 进入字；
+                    // 返回地址槽 {型:1, 值:pc 字下标} 压**当前帧**实参栈
+                    // （FUN_6f7f3020(offset,1)→3100 压三元组）；新帧（实参
+                    // 栈空+局部表新+非边界）入栈；pc=进入字。槽 0=返回值
+                    // 寄存器（Instance 级共享，被调方写/调用方读）。
+                    let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
+                        return Err(VmError::UnresolvedSymbol {
+                            op: i.op,
+                            symref: i.imm,
+                        });
+                    };
+                    let Some(target) = self
+                        .loaded
+                        .funcs
+                        .iter()
+                        .find(|f| f.name.as_deref() == Some(name.as_str()))
+                    else {
+                        return Err(VmError::UnknownFunction { name });
+                    };
+                    let entry = target.entry_word;
+                    let ret_slot = Slot {
+                        kind: 1,
+                        value: self.pc as i32,
+                    };
+                    if let Some(frame) = self.frames.last_mut() {
+                        frame.arg_stack.push(ret_slot);
+                    }
+                    self.frames.push(Frame::call_frame());
+                    self.pc = entry;
                 }
                 0x15 => {
                     // native 调用：word1=symref→名→桥查 argc/返回型；实参
@@ -587,8 +1029,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     else {
                         return Err(VmError::NativeUnknown { name });
                     };
-                    let start = self.arg_stack.len().saturating_sub(argc);
-                    let args: Vec<Slot> = self.arg_stack.split_off(start);
+                    let arg_source = match self.frames.last_mut() {
+                        Some(frame) => &mut frame.arg_stack,
+                        None => return Ok(self.exit(EXIT_ERROR, None)),
+                    };
+                    let start = arg_source.len().saturating_sub(argc);
+                    let args: Vec<Slot> = arg_source.split_off(start);
                     let ret = match session.bridge.as_deref_mut() {
                         Some(b) => b.call(&name, &args),
                         None => return Err(VmError::NativeBridgeMissing { name }),
@@ -597,6 +1043,36 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         kind: ret_kind,
                         value: ret.value,
                     };
+                    // 0x15 收尾：同步重入排空（增补M：TriggerExecute 动作环
+                    // FUN_6f27a5e0——逐动作节点虚调槽 7=同步执行 JASS 函数；
+                    // 产品协议=桥在 call 内登记待执行进入字，VM 于 0x15 返回
+                    // 后立即逐个压边界帧跑完——时序=引擎形〔动作 native 先于
+                    // 0x15 后续指令〕。每次重入独立 op 预算与计数=
+                    // FUN_6f7f1a20 调用局部计数同形；嵌套非码 1→中止排空
+                    // 原样返回（动作环失败传播未取证——保守面沿留）。
+                    let pending: Vec<u32> = match self.session.as_deref_mut() {
+                        Some(s) => s
+                            .bridge
+                            .as_deref_mut()
+                            .map(|b| b.take_reentrant_calls())
+                            .unwrap_or_default(),
+                        None => Vec::new(),
+                    };
+                    for entry in pending {
+                        let saved_pc = self.pc;
+                        let saved_dispatched = self.dispatched;
+                        self.dispatched = 0;
+                        self.frames.push(Frame::boundary_frame());
+                        self.pc = entry as usize;
+                        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
+                        self.frames.pop();
+                        self.pc = saved_pc;
+                        self.dispatched = saved_dispatched;
+                        match nested {
+                            Ok(exit) if exit.code == EXIT_COMPLETED => {}
+                            other => return other,
+                        }
+                    }
                 }
                 op if engine_has_arm(op) => {
                     return Err(unsupported(

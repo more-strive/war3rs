@@ -38,6 +38,21 @@ use crate::glue::evtrt::{key_face, ActivateGate, KeyFace};
 use crate::netcmd::{self, RealtimeAdmit};
 use crate::window::pump::{is_activate_type, targets::OBJ_FLAGS_NO_ACTIVATE};
 
+// ===== 子模块（输入与命令域窗口·队列刀，2026-11-14） =====
+
+/// 输入→镜头/命令队列总线（出站缓冲镜像+镜头暂存+总线 ledger）。
+pub mod queue;
+/// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
+pub mod source;
+
+pub use queue::{
+    BusLedgerRow, CameraCommandQueue, InputCommandBus, QueuedPan, OUTBOUND_CHAIN_CONTRACT,
+};
+pub use source::{
+    key_kind_from_ring, normalize_ring, pop_normalized, ring_key, winit_key, InputOrigin,
+    NormalizedInput, SourcedInput, WinitKeyInput, FOCUS_LOSS_EFFECTS,
+};
+
 // ===== 输入面 =====
 
 /// 键事件三态（OS 键面：自动重复=按住期重复 KEYDOWN，无 KEYUP）。

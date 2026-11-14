@@ -1,21 +1,20 @@
 //! 运行宿主（`runtime_host`）：自产运行入口的结构级宿主模块——**菜单 Play
 //! 边沿 → 地图装载 → GameSession 会话持有 → HUD DrawList 呈现 → 退出返回**，
-//! 并预留 `WorldRuntime`/`TickConsumer` 世界接缝（**不实现世界模拟**）。
+//! 并持有**正式世界域**（`world_runtime::WorldRuntime`+`tick_runtime::
+//! TickRuntime`，运行时装配班）与旧 `WorldRuntime`/`TickConsumer` 世界接缝
+//! 预留面并存（**不实现世界模拟**）。
 //!
-//! # 晋升与落位（2026-11-14 运行宿主班）
+//! # 晋升与落位（2026-11-14 运行宿主班；接线=同日运行时装配班）
 //!
 //! - 本文件=宿主**唯一源**：自 `tests/game_host/game_host.rs`（d27a5aed 宿主
-//!   装配班产物，彼班验收面全量保留）晋升入 `src/`；彼文件降为 `#[path]`
-//!   适配层（引入本模块+全量 re-export），既有 `game_host_chain` 套件零语义
-//!   改动消费正式模块。
-//! - **lib.rs 未接线（集成窗口归属，本班不触）**：接线=lib.rs 增
-//!   `#[cfg(feature = "render")] pub mod runtime_host;`（依赖 game_hud+render
-//!   面）+ 本文件 `use war3::` 前缀机械改写 `crate::`（crate 自名路径在 lib
-//!   内不可用，实测 E0433，先例见 d27a5aed 台账）。接线请求唯一档=
-//!   `.zcode/plans/plan-runtimehost-20261114.md`（取代
-//!   plan-gamehost-20261114.md §⑤-2 晋升条目，模块名定案 `runtime_host`）。
-//! - 接线前测试经适配层 `#[path]` 双编译（netsession/worldstart 同配方）；
-//!   `render` 在默认 feature 集（`default=["render"]`），默认构建即编。
+//!   装配班产物，彼班验收面全量保留）晋升入 `src/`。
+//! - **lib.rs 已接线（2026-11-14 运行时装配班，按
+//!   `.zcode/plans/plan-runtimehost-20261114.md` §接线请求 1 执行）**：
+//!   `#[cfg(feature = "render")] pub mod runtime_host;` + 本文件 `use war3::`
+//!   前缀机械改写 `crate::`；适配层 `tests/game_host/game_host.rs` 改一行
+//!   `pub use war3::runtime_host::*;`（接线请求 2a），既有
+//!   `game_host_chain` 套件零语义改动。
+//! - `render` 在默认 feature 集（`default=["render"]`），默认构建即编。
 //! - 模块零第三方依赖、零 `unsafe`，行为面全部消费既有库 API。
 //!
 //! # 性质与边界（先读）
@@ -55,8 +54,14 @@
 //! - **E-0005**：缺省分辨率 800×600；**E-0216/E-0135**：walk_screen→DrawList
 //!   与离屏 `FramePipeline` 参照渲染（机械像素验证口径）；
 //! - **E-0130**：MPQ 覆盖序（HUD 资产域四档，链首中生效）；
+//! - **E-0231**：正式世界域全链（运行时装配班接线，纯消费）——事实A 十三段
+//!   世界启动编排（`worldstart`）/事实C 帧驱动时间戳链（显式输入，来源体
+//!   FUN_6f14cd40 未证）/事实D 时钟泵 FUN_6f30ff00（`worldclock`）/事实F
+//!   CNetSession 九转移站（`netsession`·`session_runtime`）/GameTick 消费链
+//!   （`tick_runtime` 刀4）/消费方登记（`world_events`）；台账沿留「世界推进
+//!   本体」仍为 Pending——正式世界域**不含**世界模拟/单位/战斗行为。
 //! - **E-0231 台账沿留**：世界推进本体=「新取证面 GameTick 消费方」未开——
-//!   世界接缝据此定级为预留面（零原版语义承载，见下节）。
+//!   旧世界接缝据此定级为预留面（零原版语义承载，见下节）。
 //!
 //! # 宿主状态与资源生命周期契约
 //!
@@ -73,13 +78,42 @@
 //!   载荷，本缓存只持 HUD 表——两域零共享；接线侧若启用 GpuUiRenderer
 //!   跨帧 bind 缓存，跨域换表须 `set_texture_epoch`（menu_preview 现未启用
 //!   该缓存，无既有义务——接线请求注记）。
-//! - **世界域（预留接缝）**：`WorldRuntime`/`TickConsumer` 仅在持不实现；
-//!   随 `resume_menu` 与会话/HUD/纹理整体释放（对局域资源域）；tick 计数
-//!   跨会话单调保留（审计面，同 epoch 口径）。
+//! - **世界域（正式+接缝双面）**：正式世界域（`world_runtime::WorldRuntime`
+//!   +`tick_runtime::TickRuntime`）与旧接缝（`WorldRuntime`/`TickConsumer`
+//!   Box）都在持；随 `resume_menu` 与会话/HUD/纹理整体释放（对局域资源域）；
+//!   tick/帧计数跨会话单调保留（审计面，同 epoch 口径）。
 //! - **GPU**：惰性 WARP（`force_fallback_adapter`，软件适配器确定性口径=
 //!   game_hud_render_e0209 先例）；呈现路径=离屏 `FramePipeline`
 //!   （`render_list_to_rgba8`，机械像素验证：调用方持读回字节做逐位恒等/
 //!   sha256/覆盖数断言）。
+//!
+//! # 正式世界域（运行时装配班 2026-11-14：本仓正式模型的宿主驱动面）
+//!
+//! 任务链：**GameSession → [`GameHost::world_start`]（=
+//! `world_runtime::WorldRuntime::world_start`，显式输入=旗标/隐藏实参/host 钩）
+//! → SessionRuntime 九站（经 [`GameHost::world_runtime_mut`] 显式驱动：
+//! NONE/JOINED/FAKED/STATE_3/PLAYING/PAUSING/PAUSED/存档暂停/复位——E-0231
+//! 事实F）→ `worldclock::advance`（经 [`crate::world_runtime::WorldRuntime::
+//! drive_tick`] 别名桥单一源= [`crate::tick_runtime::TickRuntime::drive`]
+//! 单一泵，**时间戳显式输入，禁墙钟**）→ HUD 刷新（[`GameHost::hud_frame`]
+//! =HudRuntime 真接口——`hud.update(session)`+`first_frame`+纹理缓存维护，
+//! **非空回调冒充**；`WorldTickHost::hud_refresh` 通知钩与刷新本体分离）
+//! → [`GameHost::world_tick_frame`] 记账**。
+//!
+//! - **Live 纪律（同接缝面，不可绕过）**：`world_tick_frame` 恒不触碰会话
+//!   相位机；[`WorldTickFrame::session_phase`] 逐帧落档=机械审计锚（Live
+//!   观测注入前恒 WaitWorld——模型态 `WorldPhase::Playing` 与 glue
+//!   `Phase::Live` 分属两域，永不由宿主映射）。
+//! - **速度分子/分母显式给值**（E-0231 未决⑨：[env+0x22b4]/[env+0x22b8]
+//!   写方未证）：门开且未暂停时分母零=原版 #DE 位形，[
+//!   `WorldFrameBlocked::SpeedDenominatorZero`] 结构化拒绝（对齐
+//!   `world_runtime::AdvanceBlocked`），不补写不吞错。
+//! - **Pending/Unsupported 显式**：世界模拟本体/JASS tick 执行=Pending、
+//!   单位移动/寻路/战斗伤害/AI=Unsupported（登记单一源=[
+//!   `crate::world_events`]——Pending 项无可执行钩，防空钩伪装消费）。
+//! - 与旧接缝面**并存不互通**：`attach_world`/`world_tick`（无参）仍驱动
+//!   `Box<dyn WorldRuntime>` 伪实现面（既有套件验收锚），正式域计数
+//!   （`world_frames`）与接缝计数（`world_ticks`）分立。
 //!
 //! # 世界接缝（预留面：不实现世界模拟）
 //!
@@ -96,25 +130,26 @@
 //!
 //! # 拆分评估（PROJECT.md 行数规范）
 //!
-//! 本文件>500 行：单一宿主生命周期职责内聚（相位+资源域+接缝），档头契约
-//! 文档占比大；集成窗口接线时若需拆分，按 事件域（HostEvent）/GPU 域
-//! （present 面）/世界域（预留接缝）拆子模块（接线请求注记，非本班阻塞）。
+//! 本文件>500 行：单一宿主生命周期职责内聚（相位+资源域+正式世界域+接缝），
+//! 档头契约文档占比大；后续若需拆分，按 事件域（HostEvent）/GPU 域
+//! （present 面）/世界域（正式域+接缝）拆子模块（非本班阻塞）。
 
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
-use war3::assetflow::decode_blp_bytes;
-use war3::game_hud::{FirstFrameStats, HudAssetContext, HudRuntime};
-use war3::game_input::{CommandRecord, GameInputPump, InputEvent};
-use war3::game_session::{
+use crate::assetflow::decode_blp_bytes;
+use crate::game_hud::{FirstFrameStats, HudAssetContext, HudRuntime};
+use crate::game_input::{CommandRecord, GameInputPump, InputEvent};
+use crate::game_session::{
     CommandResult, GameSession, HudSnapshot, LoadPolicy, LoadSession, LoadStage, PlayRequest,
     SessionCommand, StartOutcome, PLAY_REQUEST_GATE_BIT,
 };
-use war3::glue::ingame::Phase;
-use war3::mapload::loadchain_flow::Branch;
-use war3::render::frameui::DrawList;
-use war3::render::pollster;
-use war3::render::wgpu;
-use war3::render::{rgba8_payload, upload_rgba8_mips, FramePipeline};
+use crate::glue::ingame::Phase;
+use crate::mapload::loadchain_flow::Branch;
+use crate::render::frameui::DrawList;
+use crate::render::pollster;
+use crate::render::wgpu;
+use crate::render::{rgba8_payload, upload_rgba8_mips, FramePipeline};
 
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 pub const HOST_DEFAULT_RESOLUTION: (u32, u32) = (800, 600);
@@ -249,7 +284,8 @@ pub struct ResumeMenuReport {
     pub epoch_released: u64,
     /// 累计会话数。
     pub sessions_total: u32,
-    /// 世界域（WorldRuntime+TickConsumer）是否随本收尾释放（未接入=false）。
+    /// 世界域（正式域 WorldRuntime+TickRuntime，或接缝面 Box）是否随本收尾
+    /// 释放（两域皆未接入=false）。
     pub world_released: bool,
 }
 
@@ -316,6 +352,55 @@ pub enum WorldTickError {
     SessionExited,
 }
 
+// ── 正式世界域（运行时装配班 2026-11-14；纪律见模块头同名节） ────────────
+
+/// 一次正式世界帧的报告（一次显式时间戳驱动的世界域链产物）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorldTickFrame {
+    /// 世界帧序（宿主生命周期内 1 起单调，跨会话不重置=审计面）。
+    pub frame: u64,
+    /// 本帧时间戳（显式输入；本链无墙钟读取）。
+    pub ts_ms: i32,
+    /// 世界相位投影（`world_runtime` 模型面；WaitWorld=编排未过终门）。
+    pub world_phase: crate::world_runtime::WorldPhase,
+    /// 会话相位（glue 相位机只读投影——机械审计锚：Live 观测注入前恒
+    /// WaitWorld，模型态永不映射为 `Phase::Live`）。
+    pub session_phase: Phase,
+    /// tick 消费链报告（走时门/事件成因/补给步；journal 在
+    /// [`GameHost::tick_runtime`] 侧跨帧累积）。
+    pub drive: crate::tick_runtime::DriveReport,
+    /// HUD 刷新是否实跑（经 [`GameHost::hud_frame`]=HudRuntime 真接口）。
+    pub hud_refreshed: bool,
+    /// 刷新帧 quad 数（未刷新=0）。
+    pub hud_quads: usize,
+}
+
+/// 正式世界帧结构化拒绝。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldFrameBlocked {
+    /// 菜单相位无世界域（宿主不持会话）。
+    NotInGame,
+    /// 退出链已完成，世界随会话终结（待 `resume_menu` 释放）。
+    SessionExited,
+    /// 正式世界域未接入（`attach_world_runtime` 空置）。
+    NoWorldRuntime,
+    /// 速度分母 [env+0x22b8]==0 位形（E-0231 未决⑨ 写方未证；对齐
+    /// `world_runtime::AdvanceBlocked`——原版 `DIV` 无零保护，模型层拒绝，
+    /// 状态零变更）。
+    SpeedDenominatorZero,
+}
+
+/// 世界启动编排结构化拒绝（宿主门+编排短路点透传）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldStartError {
+    /// 菜单相位无世界域（宿主不持会话）。
+    NotInGame,
+    /// 正式世界域未接入。
+    NoWorldRuntime,
+    /// 编排短路（E-0231 事实A 六短路点；已执行段状态写保留在 game 域）。
+    Failed(crate::worldstart::WorldStartFailure),
+}
+
 /// GPU 域（惰性建立；FramePipeline 无生命周期参数可整体持有）。
 struct GpuDomain {
     device: wgpu::Device,
@@ -344,6 +429,15 @@ pub struct GameHost {
     world: Option<Box<dyn WorldRuntime>>,
     tick_consumer: Option<Box<dyn TickConsumer>>,
     world_ticks: u64,
+    /// 正式世界域（运行时装配班）：三模型正式持有体（直接持有正式
+    /// `world_runtime::WorldRuntime`——非 trait 接缝）；随 `resume_menu`
+    /// 整体释放。
+    world_rt: Option<crate::world_runtime::WorldRuntime>,
+    /// 正式 tick 消费链（与 `world_rt` 同一 attach 建立/同一收尾释放；
+    /// journal 跨帧累积）。
+    ticks_rt: Option<crate::tick_runtime::TickRuntime>,
+    /// 正式世界帧计数（宿主生命周期单调，跨会话不重置=审计面）。
+    world_frames: u64,
 }
 
 impl GameHost {
@@ -379,6 +473,9 @@ impl GameHost {
             world: None,
             tick_consumer: None,
             world_ticks: 0,
+            world_rt: None,
+            ticks_rt: None,
+            world_frames: 0,
         }
     }
 
@@ -441,6 +538,32 @@ impl GameHost {
     /// 累计世界 tick 数（宿主生命周期单调，跨会话不重置=审计面）。
     pub fn world_ticks(&self) -> u64 {
         self.world_ticks
+    }
+
+    /// 正式世界运行时引用（`attach_world_runtime` 未接入=None）。
+    pub fn world_runtime(&self) -> Option<&crate::world_runtime::WorldRuntime> {
+        self.world_rt.as_ref()
+    }
+
+    /// 正式世界运行时可变引用——站体驱动面（SessionRuntime 九站/时钟域显式
+    /// 给值：速度分子分母写方未证〔E-0231 未决⑨〕，调用方按证据显式置位）。
+    pub fn world_runtime_mut(&mut self) -> Option<&mut crate::world_runtime::WorldRuntime> {
+        self.world_rt.as_mut()
+    }
+
+    /// 正式 tick 消费链引用（journal 审计面；未接入=None）。
+    pub fn tick_runtime(&self) -> Option<&crate::tick_runtime::TickRuntime> {
+        self.ticks_rt.as_ref()
+    }
+
+    /// 正式 tick 消费链可变引用（journal 清理/挂点登记面）。
+    pub fn tick_runtime_mut(&mut self) -> Option<&mut crate::tick_runtime::TickRuntime> {
+        self.ticks_rt.as_mut()
+    }
+
+    /// 累计正式世界帧数（宿主生命周期单调，跨会话不重置=审计面）。
+    pub fn world_frames(&self) -> u64 {
+        self.world_frames
     }
 
     // ── 装载边沿（菜单动作接缝） ─────────────────────────
@@ -726,10 +849,126 @@ impl GameHost {
         Ok(record)
     }
 
+    // ── 正式世界域（运行时装配班：链序与纪律见模块头同名节） ──────────────
+
+    /// 接入正式世界域（后到覆盖=先前实例整体释放）：显式输入=玩家表槽数
+    /// （表长静态未证=调用方给定，slot 0=env 同体记录恒在）+本机槽
+    /// [env+0x610]（「在局模式/本机玩家槽」两读法张力=E-0231 未决⑧；写方
+    /// 未证=显式给值）。任意相位可接入；驱动仅 InGame；随 `resume_menu`
+    /// 与会话/HUD 整体释放。
+    pub fn attach_world_runtime(&mut self, slots: NonZeroUsize, local_slot_0610: i32) {
+        self.world_rt = Some(crate::world_runtime::WorldRuntime::new(
+            slots,
+            local_slot_0610,
+        ));
+        self.ticks_rt = Some(crate::tick_runtime::TickRuntime::new());
+    }
+
+    /// 世界启动编排（E-0231 事实A 十三段，显式输入=旗标 0x80000/两隐藏实参/
+    /// host 钩）：委托持有的 [`crate::world_runtime::WorldRuntime::world_start`]。
+    /// 成功=终门过（速率档施加到时钟域）；失败=六短路点之一（已执行段状态
+    /// 写保留在 game 域）。**不触碰会话相位机**。
+    pub fn world_start(
+        &mut self,
+        host: &mut dyn crate::worldstart::WorldStartHost,
+        flag_0x80000: bool,
+        hidden_ecx: u32,
+        hidden_edx: u32,
+    ) -> Result<(), WorldStartError> {
+        if self.phase != HostPhase::InGame {
+            return Err(WorldStartError::NotInGame);
+        }
+        let Some(world) = self.world_rt.as_mut() else {
+            return Err(WorldStartError::NoWorldRuntime);
+        };
+        world
+            .world_start(host, flag_0x80000, hidden_ecx, hidden_edx)
+            .map_err(WorldStartError::Failed)
+    }
+
+    /// 一次正式世界帧（任务链：SessionRuntime 站态 → `worldclock::advance`
+    /// （经 [`crate::world_runtime::WorldRuntime::drive_tick`] 别名桥单一源=
+    /// `TickRuntime::drive` 单一泵）→ HUD 刷新 → 本记账）。
+    ///
+    /// - **时间戳显式输入**（`ts_ms`；本链无墙钟读取——原版驱动=E-0231
+    ///   事实C 回调链 FUN_6f14cd40 未证，值由调用方给）。
+    /// - **HUD 刷新=HudRuntime 真接口**（内部 [`GameHost::hud_frame`]：
+    ///   `hud.update(session)`+`first_frame`+纹理缓存维护；外域钩
+    ///   `WorldTickHost::hud_refresh` 只是通知，与刷新本体分离）。
+    /// - **恒不触碰会话相位机**：[`WorldTickFrame::session_phase`] 逐帧落档
+    ///   ——Live 观测注入前恒 WaitWorld（**WaitWorld/模型态不被伪装成
+    ///   `Phase::Live`** 的机械审计锚）。
+    /// - 事件面复用 [`HostEvent::WorldTick`]/[`HostEvent::WorldBlocked`]（变体
+    ///   集被既有套件穷举锁定）；结果映射=plan-world-run 台账轮次 6 契约：
+    ///   门关（WaitWorld/WorldInitialized）或无 GameTick=Idle，Playing 且有
+    ///   GameTick=Advanced。
+    pub fn world_tick_frame(
+        &mut self,
+        host: &mut dyn crate::tick_runtime::WorldTickHost,
+        ts_ms: i32,
+    ) -> Result<WorldTickFrame, WorldFrameBlocked> {
+        if self.phase != HostPhase::InGame {
+            let reason = "菜单相位无世界域（宿主不持会话）";
+            self.events.push(HostEvent::WorldBlocked { reason });
+            return Err(WorldFrameBlocked::NotInGame);
+        }
+        if self.session_exited {
+            let reason = "退出链已完成，世界随会话终结（待 resume_menu 释放）";
+            self.events.push(HostEvent::WorldBlocked { reason });
+            return Err(WorldFrameBlocked::SessionExited);
+        }
+        let (Some(world), Some(ticks)) = (self.world_rt.as_mut(), self.ticks_rt.as_mut()) else {
+            let reason = "正式世界域未接入（attach_world_runtime 空置）";
+            self.events.push(HostEvent::WorldBlocked { reason });
+            return Err(WorldFrameBlocked::NoWorldRuntime);
+        };
+        let drive = match world.drive_tick(ticks, host, ts_ms) {
+            Ok(report) => report,
+            Err(crate::world_runtime::AdvanceBlocked::SpeedDenominatorZero) => {
+                let reason =
+                    "速度分母零（E-0231 未决⑨：[env+0x22b8] 写方未证；AdvanceBlocked 拒绝）";
+                self.events.push(HostEvent::WorldBlocked { reason });
+                return Err(WorldFrameBlocked::SpeedDenominatorZero);
+            }
+        };
+        let world_phase = world.phase();
+        // HUD 刷新（HudRuntime 真接口——非空回调；InGame 恒 Some）。
+        let (hud_refreshed, hud_quads) = match self.hud_frame() {
+            Some((_, stats)) => (true, stats.quads),
+            None => (false, 0),
+        };
+        self.world_frames += 1;
+        let session_phase = self
+            .session
+            .as_ref()
+            .expect("InGame 相位 session 恒在（begin_play 契约）")
+            .phase();
+        let outcome = match world_phase {
+            crate::world_runtime::WorldPhase::Playing if drive.cause.game_ticks > 0 => {
+                TickOutcome::Advanced
+            }
+            _ => TickOutcome::Idle,
+        };
+        self.events.push(HostEvent::WorldTick {
+            tick: self.world_frames,
+            outcome,
+        });
+        Ok(WorldTickFrame {
+            frame: self.world_frames,
+            ts_ms,
+            world_phase,
+            session_phase,
+            drive,
+            hud_refreshed,
+            hud_quads,
+        })
+    }
+
     // ── 退出清理面 ─────────────────────────
 
     /// 退出收尾（要求 `ExitToMenu` 已完成）：HUD 运行时+纹理缓存+会话+世界域
-    /// 整体释放，回 Menu。epoch/tick 计数单调不重置（代数可审计）。
+    /// （正式域+接缝面）整体释放，回 Menu。epoch/tick/帧计数单调不重置
+    /// （代数可审计）。
     pub fn resume_menu(&mut self) -> Result<ResumeMenuReport, &'static str> {
         if self.phase != HostPhase::InGame {
             return Err("菜单相位无可收尾");
@@ -737,7 +976,7 @@ impl GameHost {
         if !self.session_exited {
             return Err("退出链未完成（先 submit(ExitToMenu)）");
         }
-        let world_released = self.world.is_some();
+        let world_released = self.world.is_some() || self.world_rt.is_some();
         let report = ResumeMenuReport {
             released_textures: self.cache.len(),
             epoch_released: self.epoch,
@@ -751,6 +990,8 @@ impl GameHost {
         self.session_exited = false;
         self.world = None;
         self.tick_consumer = None;
+        self.world_rt = None;
+        self.ticks_rt = None;
         self.phase = HostPhase::Menu;
         self.events.push(HostEvent::MenuResumed {
             released_textures: report.released_textures,

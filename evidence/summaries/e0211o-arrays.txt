@@ -1,0 +1,21 @@
+E-0211 增补O 数组族（0x06/0x10/0x12——FUN_6f7ed050/6f7ec6e0 体+NodeVar/NodeSet 数组支+解释器臂全解；J3 摘要 0x12 臂 a/b 倒置勘误）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 Ghidra 12.1.4 driver 18420；1 次 --calls 单发 2 调用零 isError；既有 raw 复用（k-c item21/25=NodeSet/NodeVar 体+j-e 解释器全文）。
+
+§0 产物清单
+  --calls 单发（out-20261114123145-job-7imy.json）：FUN_6f7ed050/FUN_6f7ec6e0 伪码。
+  summaries/e0211o-arrays.txt（本档）。既有：out-20261114073723-e0211k-c（item21 NodeSet 全文/item25 NodeVar 全文）、out-20261114051519-e0211j-e（case 5/6/7、case 0x10、case 0x12 全文）。
+
+§1 数组机制定谳
+  - **声明（解释器 case 5/6/7）**：0x06（数组局部）/0x07（全局——NodeGlobal「op 固定 0x07」标量/数组**同形**）与 0x05 同经 FUN_6f7e2c30 建节点 {+0 hash,+0x14 符号,+0x1c 型=a,+0x18=型>8?型:0〔handle 型族〕,+0x20=0}——**数组性=运行期 +0x20 惰性存储**，节点无尺寸/数组标志域；0x05 独有 FUN_6f7e5820 先探（标量局部重定义探针）。
+  - **读（case 0x10）**：symref→变量双查（帧局部优先全局）；**存储 null→值 0**（未分配=读 0 非错误）；否则 FUN_6f7ed050(槽 b 值=索引)=**容量界内取（this+8<=idx→0）**；slot[a]={型=c, 值}。
+  - **写（case 0x12，a/b 定谳=J3 摘要倒置勘误）**：**a=索引槽、b=值槽**（与 NodeSet 发射体对合——J3 摘要「arr[槽 b 值]←slot a 值」a/b 倒置，本刀以解释器臂原文+发射体双侧钉正）：索引=slot a 值→FUN_6f7ed050 取元素；值=slot b（+0x68/+0x70 型·值，handle==2 型适配域）；**FUN_6f7ec6e0(param_1=slot b 型, param_2=索引, param_3=值, param_4=inst+0x48 旗标)**：旗标<1（运行期边界检查开）→**FUN_6f7f1470(idx+1,1)=惰性生长存储**→FUN_6f7ec6c0(idx,值)=写入；引用计数（旧值释放 FUN_6f7ec9b0/新值引用 FUN_6f7edb10——节点型 0xb/0xc 串·句柄族）与观察者回调（inst+0x28a0/0x28a4）产品未建模。
+  - **FUN_6f7ed050**：`this+8<=idx→0；否则 this+0xc 数据[idx]`（this=存储对象 {+8 容量,+0xc 数据}，元素=无型 32 位）。
+  - **发射（k-c raw 全文复核）**：NodeSet（FUN_6f7e9e10）数组支=**索引(+0x28) codegen→`0x13,压`→释→值(+0x2c) codegen→alloc 新 reg→`0x14,弹=索引`（索引节点 reg 复用为新 reg）→`0x12{a=新, b=值reg}, imm=symref`→释值**；简单支=`0x11{a=值reg}`（既有实现同形）。NodeVar（FUN_6f7ea0e0）数组支=**索引子 codegen→alloc 目的 reg→`0x10{a=目的, b=索引reg, c=声明型}, imm=symref`**；简单支=`0x0e{a, b=型}`。
+§2 消费落码（2026-11-14 JASS 运行时窗·刀5）
+  compiler.rs：`local T array n`→0x06；`T array n` 全局→0.07（globals+<init> 登记）；`x[i]` 读→0x10{a,b=索引,c=型}；`set x[i]=v`→NodeSet 序（0x13 压/0x14 弹/0x12{a=索引,b=值}）；数组三界外 note 路径退役。stream_vm.rs：VarCell 增 `array: Option<Vec<i32>>`（Copy→Clone 化）；0x10 臂（双查+null→0+界内取）；0x12 臂（get_or_insert+resize(idx+1)=6f7f1470 生长+写入；引用计数沿留注记）。tests 27→30（读写生长+越界读 0=60 钉值/未写读 0 非码 6/写发射序逐字）。
+§3 语料终态（Booty Bay 三文件单元）
+  编译函数 618→**全量**（界外记录只剩 native 声明面形参表 token——非编译阻塞）；**config 全函数真实执行至完成**（返回码 1，746 派发——InitCustomPlayerSlots→SetPlayerSlotAvailable〔数组写〕→InitGenericPlayerSlots→InitAllyPriorities 全链过桥）；此前的 UnknownFunction/SetPlayerSlotAvailable 子集边界消解。
+§4 沿留
+  O① 元素引用计数与观察者回调（0xb/0xc 串·句柄族——产品无引用计数，值语义按位）。O② inst+0x48 边界检查旗标（产品恒生长=旗标开档；关档=不生长直写 UB 面）。O③ 数组上限（引擎 JassArray 容量策略=生长无上限推定；语料 8192 上限=JASS 语言层未见引擎硬门）。O④ 0x05 先探重定义语义（探针用途未取证——产品覆盖插入沿旧）。
+── 断言：1 单发 2 调用零 isError；消费验证=jass_compiler 30/30+域回归全绿+全量 no-fail-fast 1527 过/7 挂=在档白名单（E-0130 1+WARP 5+world_entities flake 1；冻结树 7cf73266 单变量）──

@@ -6,7 +6,9 @@
 //!   + 玩家记录表 [`SessionRuntime`]（netsession）；
 //! - 推进：[`WorldRuntime::world_start`]（显式输入=旗标 0x80000/隐藏实参；结构化
 //!   失败面透传）与 [`WorldRuntime::advance`]（显式时间输入=帧驱动时间戳，原版经
-//!   E-0231 事实C thunk 的 FUN_6f14cd40 值，来源体未证故由调用方给值）；
+//!   E-0231 事实C thunk 的 FUN_6f14cd40 值，来源体未证故由调用方给值）与
+//!   [`WorldRuntime::drive_tick`]（正式帧驱动=别名桥单一源，经
+//!   [`crate::tick_runtime::TickRuntime::drive`] 单一泵——宿主侧接线面）；
 //! - 别名同步（raw 定谳，见 `session_runtime` 档头）：env==记录表基址，slot 0
 //!   记录与 env 前 0x304 字节同体——时钟泵读的 [env+0x278]/[env+0x284] 就是
 //!   slot 0 记录的 GAME_STATE/命令缓冲。advance 入口以**会话记录为准**覆写时钟
@@ -159,6 +161,43 @@ impl WorldRuntime {
         session.records[0].state_0278 = clock.state_0278;
         session.records[0].cmd_buffer_0284 = clock.cmd_buffer_0284;
         Ok(ret)
+    }
+
+    /// 正式 tick 驱动（2026-11-14 运行时装配班）：**别名桥单一源**——把持有的
+    /// env 时钟域与 slot 0 记录同步进 [`crate::tick_runtime::TickRuntime`]，经其
+    /// `drive`（内部=[`worldclock::advance`] 单一泵：GameTick/IdleTick 派发+turn
+    /// 尾状态回落+journal）推进后整体回写。此前本 `advance` 与
+    /// `tick_runtime::drive` 各持一套桥（台账 plan-world-run 轮次 5 接口请求④），
+    /// 本面合一；宿主侧（`crate::runtime_host::GameHost`）经本面驱动，不自持桥副本。
+    /// 直连 `ClockHost` 的消费方仍可走 [`WorldRuntime::advance`]（两入口共用
+    /// 同一守卫与别名口径）。
+    ///
+    /// 前置分母零拒绝与 [`WorldRuntime::advance`] 同判（E-0231 未决⑨：门开且
+    /// 未暂停且 [env+0x22b8]==0=原版 `DIV` 无保护位形——模型层拒绝，状态零变更）。
+    /// 时间戳=显式输入（无墙钟）；journal/挂点在 `ticks` 侧跨帧累积。
+    pub fn drive_tick(
+        &mut self,
+        ticks: &mut crate::tick_runtime::TickRuntime,
+        host: &mut dyn crate::tick_runtime::WorldTickHost,
+        ts_ms: i32,
+    ) -> Result<crate::tick_runtime::DriveReport, AdvanceBlocked> {
+        if self.session.gate_state() >= STATE_PLAYING
+            && self.clock.paused_22bc == 0
+            && self.clock.speed_den_22b8 == 0
+        {
+            return Err(AdvanceBlocked::SpeedDenominatorZero);
+        }
+        // world→ticks：时钟域全域对齐+slot 0 记录；别名域以会话记录为准
+        // （local_slot 同步=advance 同口径——泵只读 [env+0x610] 不写）。
+        ticks.clock = self.clock.clone();
+        ticks.record = self.session.records[0].clone();
+        ticks.clock.local_slot_0610 = self.session.local_slot_0610;
+        let report = ticks.drive(host, ts_ms);
+        // ticks→world：时钟域整体回持；记录回落（turn 尾 5→6 已在 drive 内经
+        // set_game_state 落账，此处只回写副本）。
+        self.clock = ticks.clock.clone();
+        self.session.records[0] = ticks.record.clone();
+        Ok(report)
     }
 }
 

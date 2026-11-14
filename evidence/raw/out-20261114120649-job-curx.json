@@ -1,0 +1,244 @@
+{
+ "started": "2026-11-14T12:06:50.337Z",
+ "results": [
+  {
+   "call": {
+    "tool": "procedure_assembly",
+    "args": {
+     "procedure": "0x6f053ff0"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_c89b1172ec9ce2f9e45009f16a48b83a81f2896843f77cd7e0a6ec2d49417b38\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_assembly\",\"parameters\":{\"procedure\":\"0x6f053ff0\"},\"raw_result\":null,\"normalized_result\":\"0x6f053ff0: PUSH EBP\\n0x6f053ff1: MOV EBP, ESP\\n0x6f053ff3: PUSH ECX\\n0x6f053ff4: PUSH EBX\\n0x6f053ff5: MOV EBX, dword ptr [EDX]\\n0x6f053ff7: PUSH ESI\\n0x6f053ff8: MOV ESI, EBX\\n0x6f053ffa: MOV dword ptr [EBP + -0x4], ECX\\n0x6f053ffd: AND ESI, 0x7fffff\\n0x6f054003: MOV EDX, ESI\\n0x6f054005: SHL ESI, 0x13\\n0x6f054008: SHR EDX, 0xd\\n0x6f05400b: MOV ECX, ESI\\n0x6f05400d: PUSH EDI\\n0x6f05400e: SHR ECX, 0xd\\n0x6f054011: OR ECX, ESI\\n0x6f054013: MOV EDI, dword ptr [EDX*0x4 + 0x6f952fc0]\\n0x6f05401a: MOV EAX, EDI\\n0x6f05401c: SUB EAX, dword ptr [EDX*0x4 + 0x6f952fc4]\\n0x6f054023: SHR ECX, 0xd\\n0x6f054026: OR ECX, ESI\\n0x6f054028: MUL ECX\\n0x6f05402a: MOV ECX, dword ptr [EBP + -0x4]\\n0x6f05402d: MOV EAX, EBX\\n0x6f05402f: AND EAX, 0x7f800000\\n0x6f054034: SUB EDI, EDX\\n0x6f054036: SUB EDI, EAX\\n0x6f054038: AND EBX, 0x80000000\\n0x6f05403e: ADD EDI, 0x7e800000\\n0x6f054044: OR EBX, EDI\\n0x6f054046: LEA EAX, [EDI + 0xff800000]\\n0x6f05404c: SAR EAX, 0x1f\\n0x6f05404f: NOT EAX\\n0x6f054051: AND EAX, EBX\\n0x6f054053: POP EDI\\n0x6f054054: POP ESI\\n0x6f054055: MOV dword ptr [ECX], EAX\\n0x6f054057: MOV EAX, ECX\\n0x6f054059: POP EBX\\n0x6f05405a: MOV ESP, EBP\\n0x6f05405c: POP EBP\\n0x6f05405d: RET\",\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Assembly is Ghidra Listing text and does not claim textual equivalence with Hopper output.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_c89b1172ec9ce2f9e45009f16a48b83a81f2896843f77cd7e0a6ec2d49417b38",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_assembly",
+     "parameters": {
+      "procedure": "0x6f053ff0"
+     },
+     "raw_result": null,
+     "normalized_result": "0x6f053ff0: PUSH EBP\n0x6f053ff1: MOV EBP, ESP\n0x6f053ff3: PUSH ECX\n0x6f053ff4: PUSH EBX\n0x6f053ff5: MOV EBX, dword ptr [EDX]\n0x6f053ff7: PUSH ESI\n0x6f053ff8: MOV ESI, EBX\n0x6f053ffa: MOV dword ptr [EBP + -0x4], ECX\n0x6f053ffd: AND ESI, 0x7fffff\n0x6f054003: MOV EDX, ESI\n0x6f054005: SHL ESI, 0x13\n0x6f054008: SHR EDX, 0xd\n0x6f05400b: MOV ECX, ESI\n0x6f05400d: PUSH EDI\n0x6f05400e: SHR ECX, 0xd\n0x6f054011: OR ECX, ESI\n0x6f054013: MOV EDI, dword ptr [EDX*0x4 + 0x6f952fc0]\n0x6f05401a: MOV EAX, EDI\n0x6f05401c: SUB EAX, dword ptr [EDX*0x4 + 0x6f952fc4]\n0x6f054023: SHR ECX, 0xd\n0x6f054026: OR ECX, ESI\n0x6f054028: MUL ECX\n0x6f05402a: MOV ECX, dword ptr [EBP + -0x4]\n0x6f05402d: MOV EAX, EBX\n0x6f05402f: AND EAX, 0x7f800000\n0x6f054034: SUB EDI, EDX\n0x6f054036: SUB EDI, EAX\n0x6f054038: AND EBX, 0x80000000\n0x6f05403e: ADD EDI, 0x7e800000\n0x6f054044: OR EBX, EDI\n0x6f054046: LEA EAX, [EDI + 0xff800000]\n0x6f05404c: SAR EAX, 0x1f\n0x6f05404f: NOT EAX\n0x6f054051: AND EAX, EBX\n0x6f054053: POP EDI\n0x6f054054: POP ESI\n0x6f054055: MOV dword ptr [ECX], EAX\n0x6f054057: MOV EAX, ECX\n0x6f054059: POP EBX\n0x6f05405a: MOV ESP, EBP\n0x6f05405c: POP EBP\n0x6f05405d: RET",
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Assembly is Ghidra Listing text and does not claim textual equivalence with Hopper output.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "read_bytes",
+    "args": {
+     "address": "0x6f952fc0",
+     "length": 4100
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_456225d301c03f465d5ad390c06d55a53ce2be77984a1bf66cf118fb8f6637a5\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"read_bytes\",\"parameters\":{\"address\":\"0x6f952fc0\",\"length\":4100},\"raw_result\":null,\"normalized_result\":{\"address\":\"0x6f952fc0\",\"requested_bytes\":4100,\"returned_bytes\":4100,\"bytes_hex\":\"0000800011c07f0041807f0091407f0000017f0090c17e003e827e000c437e00fa037e0006c57d0032867d007d477d00e7087d0070ca7c00178c7c00dd4d7c00c20f7c00c6d17b00e8937b0028567b0087187b0004db7a009f9d7a0057607a002e237a0023e6790036a97900666c7900b42f79001ff37800a8b678004e7a7800113e7800f1017800efc577000a8a7700414e77009612770007d77600959b76003f60760006257600e9e97500e9ae7500057475003d39750092fe740002c474008f897400374f7400fb147400dbda7300d6a07300ee667300202d73006ef37200d8b972005c807200fc467200b70d72008dd471007e9b71008a627100b1297100f2f070004eb87000c57f700056477000020f7000c8d66f00a99e6f00a3666f00b82e6f00e7f66e0030bf6e0093876e0010506e00a7186e0057e16d0021aa6d0005736d00023c6d0019056d0049ce6c0092976c00f5606c00712a6c0006f46b00b4bd6b007b876b005b516b00541b6b0065e56a0090af6a00d2796a002e446a00a20e6a002fd96900d4a36900916e690066396900540469005acf6800789a6800ae656800fb30680061fc6700dfc7670074936700215f6700e62a6700c2f66600b5c26600c18e6600e35a66001d2766006ef36500d6bf6500558c6500ec586500992565005ef2640039bf64002b8c640034596400542664008af36300d7c063003a8e6300b45b630044296300ebf66200a8c462007b92620064606200642e620079fc6100a5ca6100e69861003e676100ab3561002e046100c7d2600075a1600039706000133f6000020e600006dd5f0020ac5f00507b5f00944a5f00ee195f005de95e00e1b85e007b885e0029585e00ec275e00c4f75d00b1c75d00b3975d00ca675d00f5375d0035085d0089d85c00f2a85c0070795c00024a5c00a81a5c0063eb5b0032bc5b00158d5b000d5e5b00182f5b0038005b006bd15a00b3a25a000f745a007e455a0001175a0098e8590043ba5900028c5900d45d5900ba2f5900b3015900c0d35800e0a55800147858005a4a5800b51c580022ef5700a3c1570037945700de66570098395700650c570045df560038b256003e85560056585600822b5600c0fe550011d2550074a55500ea785500734c55000e205500bcf354007cc754004e9b5400336f54002a435400331754004feb53007dbf5300bc9353000e685300723c5300e81053006fe5520009ba5200b58e52007263520041385200220d520014e2510018b751002e8c5100556151008e365100d80b510034e15000a1b650001f8c5000af61500050375000020d5000c5e24f0099b84f007f8e4f0075644f007d3a4f0096104f00bfe64e00fabc4e0045934e00a1694e000e404e008b164e001aed4d00b8c34d00689a4d0028714d00f9474d00da1e4d00ccf54c00cecc4c00e0a34c00037b4c0036524c0079294c00cd004c0031d84b00a4af4b0029874b00bd5e4b0061364b00150e4b00d9e54a00adbd4a0091954a00856d4a0089454a009c1d4a00bff54900f2cd490035a64900877e4900e95649005a2f4900db0749006be048000bb94800bb914800796a480047434800251c480011f547000dce470018a74700338047005c59470095324700dc0b470033e5460098be46000d98460091714600234b4600c524460075fe450034d8450001b24500de8b4500c9654500c33f4500cc194500e3f3440008ce44003da844007f824400d15c4400303744009e1144001bec4300a5c643003fa14300e67b43009c5643005f314300310c430012e7420000c24200fc9c4200077842001f534200462e42007a094200bce441000dc041006b9b4100d776410051524100d82d41006e09410011e54000c1c04000809c40004c784000255440000d304000010c400004e83f0013c43f0031a03f005b7c3f0093583f00d8343f002b113f008bed3e00f8c93e0073a63e00fb823e00905f3e00323c3e00e1183e009df53d0067d23d003daf3d00208c3d0011693d000e463d0019233d0030003d0054dd3c0085ba3c00c3973c000d753c0065523c00c92f3c003a0d3c00b7ea3b0041c83b00d8a53b007b833b002b613b00e83e3b00b11c3b0086fa3a0068d83a0057b63a0051943a0059723a006c503a008c2e3a00b80c3a00f1ea390036c9390087a73900e48539004d643900c342390045213900d2ff38006cde380012bd3800c49b3800827a38004c5938002238380003173800f1f53700ebd43700f0b33700019337001e723700475137007c303700bc0f370008ef36005fce3600c3ad3600328d3600ac6c3600324c3600c42b3600610b36000aeb3500beca35007eaa3500498a35001f6a3500014a3500ee293500e7093500ebe93400fac9340015aa34003a8a34006b6a3400a74a3400ef2a3400410b34009feb330008cc33007bac3300fa8c3300846d3300194e3300b92e3300640f33001af03200dad03200a6b132007d9232005e7332004a543200413532004316320050f7310067d8310089b93100b69a3100ee7b3100305d31007d3e3100d41f310036013100a3e230001ac430009ca5300028873000bf683000604a30000b2c3000c20d300082ef2f004dd12f0022b32f0002952f00ec762f00e0582f00de3a2f00e71c2f00fafe2e0017e12e003fc32e0070a52e00ac872e00f2692e00424c2e009c2e2e0000112e006ef32d00e7d52d0069b82d00f59a2d008c7d2d002c602d00d6422d008a252d0048082d0010eb2c00e2cd2c00bdb02c00a3932c0092762c008b592c008e3c2c009a1f2c00b0022c00d0e52b00fac82b002dac2b006a8f2b00b1722b0001562b005b392b00be1c2b002b002b00a2e32a0022c72a00abaa2a003e8e2a00da712a0080552a0030392a00e81c2a00aa002a0076e429004bc8290029ac29001090290001742900fb572900fe3b29000b2029002104290040e8280068cc280099b02800d494280017792800645d2800ba41280019262800810a2800f2ee27006cd32700efb727007b9c270011812700af652700564a2700062f2700be13270080f826004bdd26001ec22600fba62600e08b2600ce702600c5552600c43a2600cc1f2600dd042600f7e925001acf250045b4250079992500b57e2500fb632500484925009f2e2500fe13250065f92400d6de24004ec42400cfa92400598f2400eb742400865a240029402400d5252400890b240046f123000bd72300d8bc2300aea223008c882300726e230061542300583a2300572023005f0623006eec220087d22200a7b82200cf9e220000852200396b22007a512200c3372200151e22006e042200d0ea21003ad12100acb72100269e2100a7842100316b2100c35121005d382100001f2100a90521005bec200015d32000d7b92000a1a02000738720004c6e20002e552000173c200008232000010a200002f11f000ad81f001bbf1f0033a61f00538d1f007a741f00aa5b1f00e1421f00202a1f0066111f00b4f81e000ae01e0068c71e00cdae1e003a961e00ae7d1e002a651e00ad4c1e0039341e00cb1b1e0065031e0007eb1d00b0d21d0061ba1d0019a21d00d9891d00a0711d006f591d0045411d0022291d0007111d00f3f81c00e7e01c00e2c81c00e4b01c00ee981c00ff801c0017691c0036511c005d391c008b211c00c1091c00fef11b0041da1b008cc21b00dfaa1b0038931b00997b1b0001641b00704c1b00e6341b00631d1b00e8051b0073ee1a0006d71a00a0bf1a0040a81a00e8901a0097791a004d621a000a4b1a00ce331a00991c1a006a051a0043ee190023d719000ac01900f8a81900ec911900e87a1900ea631900f34c1900043619001b1f1900380819005df1180089da1800bbc31800f4ac1800349618007b7f1800c86818001c521800773b1800d9241800420e1800b1f7170026e11700a3ca170026b41700b09d170040871700d8701700755a17001a441700c52d1700761717002e011700edea1600b2d416007ebe160050a8160029921600087c1600ee651600db4f1600cd391600c7231600c60d1600cdf71500d9e11500eccb150006b6150026a015004c8a150078741500ab5e1500e5481500243315006a1d1500b707150009f2140062dc1400c2c6140027b11400939b1400058614007d701400fc5a1400814514000c3014009d1a140034051400d2ef130076da130020c51300d0af1300869a13004285130005701300cd5a13009c451300713013004c1b13002d06130014f1120001dc1200f4c61200edb11200ec9c1200f1871200fc7212000e5e12002549120042341200651f12008e0a1200bdf51100f2e011002dcc11006db71100b4a21100008e110053791100ab641100095011006d3b1100d726110047121100bcfd100037e91000b9d410003fc01000ccab10005f971000f7821000956e1000395a1000e245100091311000461d100001091000c1f40f0087e00f0053cc0f0024b80f00fba30f00d88f0f00ba7b0f00a2670f0090530f00833f0f007c2b0f007a170f007e030f0088ef0e0097db0e00abc70e00c6b30e00e59f0e000b8c0e0036780e0066640e009c500e00d73c0e0018290e005e150e00aa010e00fbed0d0052da0d00aec60d0010b30d00779f0d00e38b0d0055780d00cc640d0049510d00cb3d0d00532a0d00df160d0071030d0009f00c00a6dc0c0048c90c00efb50c009ca20c004e8f0c00067c0c00c2680c0084550c004b420c00182f0c00ea1b0c00c1080c009df50b007ee20b0065cf0b0051bc0b0042a90b0038960b0034830b0034700b003a5d0b00454a0b0055370b006b240b0085110b00a5fe0a00c9eb0a00f3d80a0022c60a0056b30a008fa00a00cd8d0a00107b0a0059680a00a6550a00f9420a0050300a00ac1d0a000e0b0a0074f80900e0e5090051d30900c6c0090041ae0900c09b090045890900ce7609005c640900f0510900883f0900252d0900c71a09006e0809001af60800cbe3080081d108003bbf0800fbac0800bf9a080089880800577608002a64080001520800de3f0800bf2d0800a61b08009109080081f7070075e507006fd307006dc1070070af0700789d0700848b070095790700ab670700c6550700e64307000a32070033200700600e070093fc0600caea060005d9060046c706008bb50600d4a306002392060076800600cd6e06002a5d06008b4b0600f03906005a280600c91606003c050600b4f3050031e20500b2d0050037bf0500c2ad0500509c0500e48a05007c79050018680500b95605005e45050008340500b72205006a11050021000500ddee04009edd040063cc04002cbb0400faa90400cc980400a38704007e7604005e650400425404002a4304001732040008210400fe0f0400f8fe0300f6ed0300f9dc030001cc03000cbb03001caa030030990300498803006677030087660300ad550300d744030005340300382303006f120300aa010300e9f002002de0020075cf0200c1be020012ae0200679d0200c08c02001d7c02007f6b0200e45a02004e4a0200bd3902002f290200a618020021080200a0f7010023e70100aad6010036c60100c5b5010059a50100f19401008e8401002e740100d36301007b53010028430100d93201008e2201004712010004020100c5f100008be1000054d1000022c10000f3b00000c9a00000a3900000818000006270000048600000325000002040000012300000082000000210000000000000\",\"complete\":true},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Bytes reflect Ghidra's initialized memory, including loader fixups. Reads stop at an unmapped or uninitialized byte and report completeness explicitly.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_456225d301c03f465d5ad390c06d55a53ce2be77984a1bf66cf118fb8f6637a5",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "read_bytes",
+     "parameters": {
+      "address": "0x6f952fc0",
+      "length": 4100
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "address": "0x6f952fc0",
+      "requested_bytes": 4100,
+      "returned_bytes": 4100,
+      "bytes_hex": "0000800011c07f0041807f0091407f0000017f0090c17e003e827e000c437e00fa037e0006c57d0032867d007d477d00e7087d0070ca7c00178c7c00dd4d7c00c20f7c00c6d17b00e8937b0028567b0087187b0004db7a009f9d7a0057607a002e237a0023e6790036a97900666c7900b42f79001ff37800a8b678004e7a7800113e7800f1017800efc577000a8a7700414e77009612770007d77600959b76003f60760006257600e9e97500e9ae7500057475003d39750092fe740002c474008f897400374f7400fb147400dbda7300d6a07300ee667300202d73006ef37200d8b972005c807200fc467200b70d72008dd471007e9b71008a627100b1297100f2f070004eb87000c57f700056477000020f7000c8d66f00a99e6f00a3666f00b82e6f00e7f66e0030bf6e0093876e0010506e00a7186e0057e16d0021aa6d0005736d00023c6d0019056d0049ce6c0092976c00f5606c00712a6c0006f46b00b4bd6b007b876b005b516b00541b6b0065e56a0090af6a00d2796a002e446a00a20e6a002fd96900d4a36900916e690066396900540469005acf6800789a6800ae656800fb30680061fc6700dfc7670074936700215f6700e62a6700c2f66600b5c26600c18e6600e35a66001d2766006ef36500d6bf6500558c6500ec586500992565005ef2640039bf64002b8c640034596400542664008af36300d7c063003a8e6300b45b630044296300ebf66200a8c462007b92620064606200642e620079fc6100a5ca6100e69861003e676100ab3561002e046100c7d2600075a1600039706000133f6000020e600006dd5f0020ac5f00507b5f00944a5f00ee195f005de95e00e1b85e007b885e0029585e00ec275e00c4f75d00b1c75d00b3975d00ca675d00f5375d0035085d0089d85c00f2a85c0070795c00024a5c00a81a5c0063eb5b0032bc5b00158d5b000d5e5b00182f5b0038005b006bd15a00b3a25a000f745a007e455a0001175a0098e8590043ba5900028c5900d45d5900ba2f5900b3015900c0d35800e0a55800147858005a4a5800b51c580022ef5700a3c1570037945700de66570098395700650c570045df560038b256003e85560056585600822b5600c0fe550011d2550074a55500ea785500734c55000e205500bcf354007cc754004e9b5400336f54002a435400331754004feb53007dbf5300bc9353000e685300723c5300e81053006fe5520009ba5200b58e52007263520041385200220d520014e2510018b751002e8c5100556151008e365100d80b510034e15000a1b650001f8c5000af61500050375000020d5000c5e24f0099b84f007f8e4f0075644f007d3a4f0096104f00bfe64e00fabc4e0045934e00a1694e000e404e008b164e001aed4d00b8c34d00689a4d0028714d00f9474d00da1e4d00ccf54c00cecc4c00e0a34c00037b4c0036524c0079294c00cd004c0031d84b00a4af4b0029874b00bd5e4b0061364b00150e4b00d9e54a00adbd4a0091954a00856d4a0089454a009c1d4a00bff54900f2cd490035a64900877e4900e95649005a2f4900db0749006be048000bb94800bb914800796a480047434800251c480011f547000dce470018a74700338047005c59470095324700dc0b470033e5460098be46000d98460091714600234b4600c524460075fe450034d8450001b24500de8b4500c9654500c33f4500cc194500e3f3440008ce44003da844007f824400d15c4400303744009e1144001bec4300a5c643003fa14300e67b43009c5643005f314300310c430012e7420000c24200fc9c4200077842001f534200462e42007a094200bce441000dc041006b9b4100d776410051524100d82d41006e09410011e54000c1c04000809c40004c784000255440000d304000010c400004e83f0013c43f0031a03f005b7c3f0093583f00d8343f002b113f008bed3e00f8c93e0073a63e00fb823e00905f3e00323c3e00e1183e009df53d0067d23d003daf3d00208c3d0011693d000e463d0019233d0030003d0054dd3c0085ba3c00c3973c000d753c0065523c00c92f3c003a0d3c00b7ea3b0041c83b00d8a53b007b833b002b613b00e83e3b00b11c3b0086fa3a0068d83a0057b63a0051943a0059723a006c503a008c2e3a00b80c3a00f1ea390036c9390087a73900e48539004d643900c342390045213900d2ff38006cde380012bd3800c49b3800827a38004c5938002238380003173800f1f53700ebd43700f0b33700019337001e723700475137007c303700bc0f370008ef36005fce3600c3ad3600328d3600ac6c3600324c3600c42b3600610b36000aeb3500beca35007eaa3500498a35001f6a3500014a3500ee293500e7093500ebe93400fac9340015aa34003a8a34006b6a3400a74a3400ef2a3400410b34009feb330008cc33007bac3300fa8c3300846d3300194e3300b92e3300640f33001af03200dad03200a6b132007d9232005e7332004a543200413532004316320050f7310067d8310089b93100b69a3100ee7b3100305d31007d3e3100d41f310036013100a3e230001ac430009ca5300028873000bf683000604a30000b2c3000c20d300082ef2f004dd12f0022b32f0002952f00ec762f00e0582f00de3a2f00e71c2f00fafe2e0017e12e003fc32e0070a52e00ac872e00f2692e00424c2e009c2e2e0000112e006ef32d00e7d52d0069b82d00f59a2d008c7d2d002c602d00d6422d008a252d0048082d0010eb2c00e2cd2c00bdb02c00a3932c0092762c008b592c008e3c2c009a1f2c00b0022c00d0e52b00fac82b002dac2b006a8f2b00b1722b0001562b005b392b00be1c2b002b002b00a2e32a0022c72a00abaa2a003e8e2a00da712a0080552a0030392a00e81c2a00aa002a0076e429004bc8290029ac29001090290001742900fb572900fe3b29000b2029002104290040e8280068cc280099b02800d494280017792800645d2800ba41280019262800810a2800f2ee27006cd32700efb727007b9c270011812700af652700564a2700062f2700be13270080f826004bdd26001ec22600fba62600e08b2600ce702600c5552600c43a2600cc1f2600dd042600f7e925001acf250045b4250079992500b57e2500fb632500484925009f2e2500fe13250065f92400d6de24004ec42400cfa92400598f2400eb742400865a240029402400d5252400890b240046f123000bd72300d8bc2300aea223008c882300726e230061542300583a2300572023005f0623006eec220087d22200a7b82200cf9e220000852200396b22007a512200c3372200151e22006e042200d0ea21003ad12100acb72100269e2100a7842100316b2100c35121005d382100001f2100a90521005bec200015d32000d7b92000a1a02000738720004c6e20002e552000173c200008232000010a200002f11f000ad81f001bbf1f0033a61f00538d1f007a741f00aa5b1f00e1421f00202a1f0066111f00b4f81e000ae01e0068c71e00cdae1e003a961e00ae7d1e002a651e00ad4c1e0039341e00cb1b1e0065031e0007eb1d00b0d21d0061ba1d0019a21d00d9891d00a0711d006f591d0045411d0022291d0007111d00f3f81c00e7e01c00e2c81c00e4b01c00ee981c00ff801c0017691c0036511c005d391c008b211c00c1091c00fef11b0041da1b008cc21b00dfaa1b0038931b00997b1b0001641b00704c1b00e6341b00631d1b00e8051b0073ee1a0006d71a00a0bf1a0040a81a00e8901a0097791a004d621a000a4b1a00ce331a00991c1a006a051a0043ee190023d719000ac01900f8a81900ec911900e87a1900ea631900f34c1900043619001b1f1900380819005df1180089da1800bbc31800f4ac1800349618007b7f1800c86818001c521800773b1800d9241800420e1800b1f7170026e11700a3ca170026b41700b09d170040871700d8701700755a17001a441700c52d1700761717002e011700edea1600b2d416007ebe160050a8160029921600087c1600ee651600db4f1600cd391600c7231600c60d1600cdf71500d9e11500eccb150006b6150026a015004c8a150078741500ab5e1500e5481500243315006a1d1500b707150009f2140062dc1400c2c6140027b11400939b1400058614007d701400fc5a1400814514000c3014009d1a140034051400d2ef130076da130020c51300d0af1300869a13004285130005701300cd5a13009c451300713013004c1b13002d06130014f1120001dc1200f4c61200edb11200ec9c1200f1871200fc7212000e5e12002549120042341200651f12008e0a1200bdf51100f2e011002dcc11006db71100b4a21100008e110053791100ab641100095011006d3b1100d726110047121100bcfd100037e91000b9d410003fc01000ccab10005f971000f7821000956e1000395a1000e245100091311000461d100001091000c1f40f0087e00f0053cc0f0024b80f00fba30f00d88f0f00ba7b0f00a2670f0090530f00833f0f007c2b0f007a170f007e030f0088ef0e0097db0e00abc70e00c6b30e00e59f0e000b8c0e0036780e0066640e009c500e00d73c0e0018290e005e150e00aa010e00fbed0d0052da0d00aec60d0010b30d00779f0d00e38b0d0055780d00cc640d0049510d00cb3d0d00532a0d00df160d0071030d0009f00c00a6dc0c0048c90c00efb50c009ca20c004e8f0c00067c0c00c2680c0084550c004b420c00182f0c00ea1b0c00c1080c009df50b007ee20b0065cf0b0051bc0b0042a90b0038960b0034830b0034700b003a5d0b00454a0b0055370b006b240b0085110b00a5fe0a00c9eb0a00f3d80a0022c60a0056b30a008fa00a00cd8d0a00107b0a0059680a00a6550a00f9420a0050300a00ac1d0a000e0b0a0074f80900e0e5090051d30900c6c0090041ae0900c09b090045890900ce7609005c640900f0510900883f0900252d0900c71a09006e0809001af60800cbe3080081d108003bbf0800fbac0800bf9a080089880800577608002a64080001520800de3f0800bf2d0800a61b08009109080081f7070075e507006fd307006dc1070070af0700789d0700848b070095790700ab670700c6550700e64307000a32070033200700600e070093fc0600caea060005d9060046c706008bb50600d4a306002392060076800600cd6e06002a5d06008b4b0600f03906005a280600c91606003c050600b4f3050031e20500b2d0050037bf0500c2ad0500509c0500e48a05007c79050018680500b95605005e45050008340500b72205006a11050021000500ddee04009edd040063cc04002cbb0400faa90400cc980400a38704007e7604005e650400425404002a4304001732040008210400fe0f0400f8fe0300f6ed0300f9dc030001cc03000cbb03001caa030030990300498803006677030087660300ad550300d744030005340300382303006f120300aa010300e9f002002de0020075cf0200c1be020012ae0200679d0200c08c02001d7c02007f6b0200e45a02004e4a0200bd3902002f290200a618020021080200a0f7010023e70100aad6010036c60100c5b5010059a50100f19401008e8401002e740100d36301007b53010028430100d93201008e2201004712010004020100c5f100008be1000054d1000022c10000f3b00000c9a00000a3900000818000006270000048600000325000002040000012300000082000000210000000000000",
+      "complete": true
+     },
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Bytes reflect Ghidra's initialized memory, including loader fixups. Reads stop at an unmapped or uninitialized byte and report completeness explicitly.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-14T12:06:50.355Z"
+}

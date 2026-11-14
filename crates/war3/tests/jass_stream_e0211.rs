@@ -254,8 +254,9 @@ fn vm_div_and_mod_paths() {
         BOOT_OP_LIMIT,
     );
     assert_eq!(res.unwrap().return_value, Some(3));
-    // real 除：除数==0.0f（DAT_6fbb81d4）→7（判定先行）；非零→臂未实现
-    // （FUN_6f052af0 体未取）。
+    // real 除（增补N 表转录后闭合）：除数==0.0f（DAT_6fbb81d4）→7（判定
+    // 先行）；非零=b×引擎近似倒数（FUN_6f052af0/6f053ff0 表法——非 IEEE
+    // 除的舍入差按位保留）。1.0/2.0→0x3f000000。
     let words = with_end(funcdef(1, &[], &[ins(0x23, 0, 5, 6, 0)]));
     let one = 1.0f32.to_bits() as i32;
     let (res, _) = run_single(
@@ -272,12 +273,14 @@ fn vm_div_and_mod_paths() {
         ],
         BOOT_OP_LIMIT,
     );
-    match res {
-        Err(VmError::UnsupportedOp {
-            op: 0x23, anchor, ..
-        }) => assert_eq!(anchor, 0x6f05_2af0),
-        other => panic!("期望 UnsupportedOp(0x23/real)，得 {other:?}"),
-    }
+    assert_eq!(res.unwrap().return_value, Some(0x3f00_0000));
+    // 位同（含相等）→恰 1.0f（FUN_6f052af0 快路径）。
+    let (res, _) = run_single(
+        &words,
+        &[(5, slot_kind::REAL, one), (6, slot_kind::REAL, one)],
+        BOOT_OP_LIMIT,
+    );
+    assert_eq!(res.unwrap().return_value, Some(0x3f80_0000));
 }
 
 #[test]
@@ -334,19 +337,26 @@ fn vm_compare_and_bool_family() {
     assert_eq!(dump[6].1, 1);
     let (_, dump) = run_single(&words, &[(6, slot_kind::INTEGER, 3)], BOOT_OP_LIMIT);
     assert_eq!(dump[6].1, 0);
-    // real 相等比较臂=未实现（FUN_6f03f960 体未取）。
+    // real 相等比较（增补N 闭合）：|a−b|<0.001f（FUN_6f03f960——
+    // DAT_6fb59398=0x3a83126f）非位相等。0.1f+0.2f vs 0.3f：位不等但
+    // 容差内→真（位相等会假）。
     let words = with_end(funcdef(1, &[], &[ins(0x1a, 0, 5, 6, 0)]));
+    let near = 0.1f32 + 0.2f32;
     let (res, _) = run_single(
         &words,
-        &[(5, slot_kind::REAL, 0), (6, slot_kind::REAL, 0)],
+        &[
+            (5, slot_kind::REAL, near.to_bits() as i32),
+            (6, slot_kind::REAL, 0.3f32.to_bits() as i32),
+        ],
         BOOT_OP_LIMIT,
     );
-    match res {
-        Err(VmError::UnsupportedOp {
-            op: 0x1a, anchor, ..
-        }) => assert_eq!(anchor, 0x6f03_f960),
-        other => panic!("期望 UnsupportedOp(0x1a/real)，得 {other:?}"),
-    }
+    assert_eq!(res.unwrap().return_value, Some(1));
+    let (res, _) = run_single(
+        &words,
+        &[(5, slot_kind::REAL, 0), (6, slot_kind::REAL, 0x3f80_0000)],
+        BOOT_OP_LIMIT,
+    );
+    assert_eq!(res.unwrap().return_value, Some(0));
 }
 
 #[test]

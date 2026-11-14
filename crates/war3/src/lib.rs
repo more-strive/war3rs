@@ -61,8 +61,16 @@
 //! `session_runtime`（CNetSession 玩家记录表持有者：env==表基址别名关系 ×
 //! 槽位站选址包装 × 本机槽 [env+0x610] 承载）。
 //! `world_runtime`（世界运行时装配：持有 game/clock/session × advance 别名同步 ×
-//! WaitWorld→WorldInitialized→Playing/Paused 相位投影 × 分母零显式拒绝——
+//! WaitWorld→WorldInitialized→Playing/Paused 相位投影 × 分母零显式拒绝 ×
+//! `drive_tick` 正式帧驱动〔别名桥单一源：经 tick_runtime 单一泵〕——
 //! 不自驱，无自主世界更新）。
+//! `tick_runtime`（世界 tick 消费链：时钟泵驱动 × 会话站包装 × 暂停旗标层 ×
+//! journal 可审计链 × HUD 刷新通知〔宿主契约面〕）。
+//! `world_events`（世界事件消费方登记档：Closed/Pending/Unsupported 三态静态
+//! 清单——Pending/Unsupported 不提供可执行钩，防空钩伪装消费）。
+//! `runtime_host`（render 门：自产运行入口宿主——菜单 Play 边沿→装载→
+//! GameSession→HUD DrawList→退出返回的结构级生命周期 × 正式世界域持有
+//! 〔WorldRuntime+TickRuntime，显式时间戳驱动〕× 旧世界接缝预留面并存）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -103,13 +111,17 @@ pub mod profile;
 pub mod render;
 pub mod replay;
 pub mod rtti;
+#[cfg(feature = "render")]
+pub mod runtime_host;
 pub mod save;
 pub mod script_runtime;
 pub mod session_runtime;
 pub mod slk;
 pub mod storm;
+pub mod tick_runtime;
 pub mod uidref;
 pub mod window;
+pub mod world_events;
 pub mod world_runtime;
 pub mod worldclock;
 pub mod worldstart;
