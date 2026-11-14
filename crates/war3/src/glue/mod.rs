@@ -41,6 +41,8 @@
 //! 宿主对象面，镜头与暂停命令契约仍归 [`crate::camstate`]）。
 //! 游戏结束 [`gameover`]（E-0177/E-0196 消费：CGameOverMenu 11 槽/三 case 去向/
 //! 离场链与结算屏分叉/GRD 四绑定/文案变体/帧显隐极性）。
+//! 队伍颜色 [`teamcolor`]（E-0163②③④/E-0195①②③/E-0194①② 消费：95 槽接口
+//! 六分组/皮肤登记表/键盘门谓词/结算屏↔面板开合链）。
 //! 静态名串池 [`strpool`]（E-0008 未决⑤⑥ 收口刀：`0x6f97c168..0x6f97c3ea` 35 条
 //! 串池全表与边界——「截断字符串区」实为导出面产物，非二进制事实；相邻
 //! `0x6f950d98..0x6f950da8` 五枚浮点常量全映像零引用=死常量组负证）。
@@ -66,6 +68,7 @@ pub mod overrides;
 pub mod screenmgr;
 pub mod setscreen;
 pub mod strpool;
+pub mod teamcolor;
 pub mod vtables;
 
 use crate::pe::PeImage;

@@ -55,6 +55,10 @@ pub mod kbdnav;
 
 pub use kbdnav::*;
 
+pub mod opttabs;
+
+pub use opttabs::*;
+
 pub mod targets;
 
 // ─────────────────────────
@@ -190,6 +194,8 @@ pub struct EventRuntime {
     pub screens: [Option<ScreenRuntime>; 24],
     /// Options 控件态（OK 写回源：复选位/滑值/三态 id→值；装配面由调用方给）。
     pub ok_values: BTreeMap<u32, i32>,
+    /// Options 三 tab 三段切换序（E-0167①② 消费面；case0/1/2 接线）。
+    pub tab_seq: OptionsTabs,
     pub log: Vec<ActionEvent>,
 }
 
@@ -213,6 +219,7 @@ impl EventRuntime {
             },
             screens: Default::default(),
             ok_values: BTreeMap::new(),
+            tab_seq: OptionsTabs::new(),
             log: Vec::new(),
         }
     }
@@ -545,6 +552,8 @@ impl EventRuntime {
                     va: targets::AUDIO_APPLY,
                     arg: 0,
                 });
+                // E-0167①② 三段切换序（前缀 OKButton 显示→淡出→0xf/0x12/0x11）。
+                self.tab_seq.select(case as u8);
             }
             0x03 => self.options_ok(),
             0x04 => self.options_cancel(),

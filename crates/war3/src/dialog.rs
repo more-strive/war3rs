@@ -35,11 +35,13 @@
 // ===== 子模块（2026-11-14 规范一致性重构拆出/续班续拆；crate::dialog::* 经 re-export 路径零变） =====
 
 pub mod assembly;
+pub mod confirm;
 pub mod jass_binding;
 pub mod registry;
 pub mod verify;
 
 pub use assembly::*;
+pub use confirm::*;
 pub use jass_binding::*;
 pub use registry::*;
 pub use verify::*;

@@ -76,11 +76,11 @@ pub const MAIN_MENU_CASES: [CaseEntry; 34] = [
 /// OptionsMenu 槽3 24 case 全表（0..0x18\\{5}；E-0121 B 节逐行转录）。
 pub const OPTIONS_MENU_CASES: [CaseEntry; 24] = [
     fdf(0x00, "GameplayButton", 0x6f29_6cf0, Confidence::Definite,
-        "子面板 tab 0：vt+0x10c(1)+FUN_6f29cb60(0)（tab 核心体未投）"),
+        "子面板 tab 0：前缀 slot67(1)@+0x29c（OKButton 显示）+FUN_6f29cb60(0) 纯 thunk；核心三段切换序=evtrt::opttabs（E-0167①② 勘正「核心体未投」——E-0120 e116b 已收口）"),
     fdf(0x01, "VideoButton", 0x6f29_9420, Confidence::Definite,
-        "子面板 tab 1（同 tab 核心）"),
+        "子面板 tab 1：同 tab 核心（三段切换序；前缀 OKButton 显示）"),
     fdf(0x02, "SoundButton", 0x6f29_8870, Confidence::Definite,
-        "子面板 tab 2（同 tab 核心）"),
+        "子面板 tab 2：同 tab 核心（三段切换序；前缀 OKButton 显示）"),
     fdf(0x03, "OKButton", OPTIONS_OK_HANDLER, Confidence::Definite,
         "OK=应用：控件选择 vs 偏好逐项写回+偏好大清单 FUN_6f29b260+音频应用+FUN_6f29b6b0(2)（清 SUSPEND+延迟切屏 +0x180=2 MainMenu）"),
     fdf(0x04, "CancelButton", OPTIONS_CANCEL_HANDLER, Confidence::Definite,
