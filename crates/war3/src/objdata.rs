@@ -855,7 +855,10 @@ pub const CORPUS_AUX_GATE: [(&str, bool); 5] = [
 
 /// 按扩展名查语料钉值门（`None`=语料零样本/未知扩展名）。
 pub fn corpus_aux_gate(ext: &str) -> Option<bool> {
-    CORPUS_AUX_GATE.iter().find(|(e, _)| *e == ext).map(|(_, g)| *g)
+    CORPUS_AUX_GATE
+        .iter()
+        .find(|(e, _)| *e == ext)
+        .map(|(_, g)| *g)
 }
 
 /// 双假设裁决产物。

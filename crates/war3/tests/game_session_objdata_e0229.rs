@@ -51,7 +51,10 @@ fn dota_path() -> PathBuf {
     let p = Path::new(CORPUS).join("../DotA v6.83d.w3x");
     if !p.exists() {
         // skip-with-reason 门（语料在他机时；不充绿——见文件头注记）。
-        eprintln!("SKIP game_session_objdata：缺语料 DotA v6.83d.w3x（{}）", p.display());
+        eprintln!(
+            "SKIP game_session_objdata：缺语料 DotA v6.83d.w3x（{}）",
+            p.display()
+        );
         // 返回不存在路径会让会话以 MapNotFound 失败——改由调用方 skip。
     }
     p
@@ -101,11 +104,18 @@ fn human01_session_object_data() {
         }
         other => panic!("w3u 槽应 Loaded，得 {other:?}"),
     }
-    assert_eq!(od.slot(".w3u").unwrap().bytes_len, Some(2490), "Human01 w3u 2490B");
+    assert_eq!(
+        od.slot(".w3u").unwrap().bytes_len,
+        Some(2490),
+        "Human01 w3u 2490B"
+    );
     // 其余六槽=缺档静默跳过（非失败）。
     for ext in SEVEN_EXTS.iter().filter(|e| **e != ".w3u") {
         let slot = od.slot(ext).expect("槽在位");
-        assert!(matches!(slot.outcome, ObjectDataOutcome::Absent), "{ext} 应缺档");
+        assert!(
+            matches!(slot.outcome, ObjectDataOutcome::Absent),
+            "{ext} 应缺档"
+        );
         assert!(slot.bytes_len.is_none());
         assert!(od.loaded(ext).is_none());
     }
@@ -227,7 +237,11 @@ fn monolith_session_three_families() {
     assert_eq!(w3t.custom.len(), 1);
     let rec = &w3t.custom[0];
     for ch in rec.obj_id.to_le_bytes() {
-        assert!(ch.is_ascii_graphic(), "w3t objId 非四字符：{:#x}", rec.obj_id);
+        assert!(
+            ch.is_ascii_graphic(),
+            "w3t objId 非四字符：{:#x}",
+            rec.obj_id
+        );
     }
     assert!(!rec.mods.is_empty(), "w3t 自定义物品应有修改条目");
     // 其余四槽缺档。
@@ -293,7 +307,10 @@ fn object_slot_outcomes_pure() {
         } => {
             assert!(gate_indifferent, "零修改条目同构形");
             assert!(!extended);
-            assert_eq!((file.version, file.original.len(), file.custom.len()), (0, 0, 0));
+            assert_eq!(
+                (file.version, file.original.len(), file.custom.len()),
+                (0, 0, 0)
+            );
         }
         other => panic!("应 Loaded，得 {other:?}"),
     }

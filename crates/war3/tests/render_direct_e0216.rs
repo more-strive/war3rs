@@ -475,7 +475,11 @@ fn run_indices_dedup_first_seen() {
     let (list, _) = program_draw_list();
     let mut runs = Vec::new();
     war3::render::texture_runs_into(&list, MAX_QUADS_PER_BATCH, &mut runs);
-    assert_eq!(runs, texture_runs(&list, MAX_QUADS_PER_BATCH), "复用版与返回值版同源");
+    assert_eq!(
+        runs,
+        texture_runs(&list, MAX_QUADS_PER_BATCH),
+        "复用版与返回值版同源"
+    );
     // 纹理序 [0,0,1,0,2,2,2,1] → 首见序 [0,1,2]。
     assert_eq!(war3::render::run_texture_indices(&runs), vec![0, 1, 2]);
     // 复用版清空语义+子集引用（表 5 项，quads 只引 1/3）。
@@ -567,7 +571,7 @@ fn direct_oob_texture_index_errors() {
     let textures = program_textures(&device, &queue, &dims);
     let mut bad = full.clone();
     bad.quads[2].texture = 99; // painter 序首个越界（其前 quads 合法）。
-    // 缓存关闭路径（刀C）与缓存开启路径（刀D）同错误面。
+                               // 缓存关闭路径（刀C）与缓存开启路径（刀D）同错误面。
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
     let view = target.create_view(&wgpu::TextureViewDescriptor::default());
@@ -587,7 +591,10 @@ fn direct_oob_texture_index_errors() {
         )
         .expect_err("直绘越界须报错");
     assert!(
-        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        matches!(
+            err,
+            war3::render::FrameRenderError::TextureMissing { index: 99 }
+        ),
         "直绘错误面：{err:?}"
     );
     renderer.set_texture_epoch(7);
@@ -607,7 +614,10 @@ fn direct_oob_texture_index_errors() {
         )
         .expect_err("缓存路径越界须报错（先检防 bind_cache 越界索引）");
     assert!(
-        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        matches!(
+            err,
+            war3::render::FrameRenderError::TextureMissing { index: 99 }
+        ),
         "缓存路径错误面：{err:?}"
     );
     let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
@@ -615,7 +625,10 @@ fn direct_oob_texture_index_errors() {
         .render_list_to_rgba8(&device, &queue, &bad, &textures, 64, 64)
         .expect_err("离屏越界须报错");
     assert!(
-        matches!(err, war3::render::FrameRenderError::TextureMissing { index: 99 }),
+        matches!(
+            err,
+            war3::render::FrameRenderError::TextureMissing { index: 99 }
+        ),
         "离屏错误面：{err:?}"
     );
 }
@@ -638,30 +651,28 @@ fn direct_bind_cache_epoch_contract() {
         .expect("offscreen");
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     assert_eq!(renderer.texture_epoch(), None, "缺省=缓存关闭");
-    let render_direct = |renderer: &mut GpuUiRenderer,
-                         list: &DrawList,
-                         textures: &[wgpu::Texture]|
-     -> Vec<u8> {
-        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
-        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("cache-enc"),
-        });
-        renderer
-            .render_list_to_view(
-                &device,
-                &queue,
-                &mut encoder,
-                &view,
-                list,
-                textures,
-                Some(CLEAR),
-                MAX_QUADS_PER_BATCH,
-            )
-            .expect("cached render");
-        queue.submit(Some(encoder.finish()));
-        read_target(&device, &queue, &target)
-    };
+    let render_direct =
+        |renderer: &mut GpuUiRenderer, list: &DrawList, textures: &[wgpu::Texture]| -> Vec<u8> {
+            let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+            let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("cache-enc"),
+            });
+            renderer
+                .render_list_to_view(
+                    &device,
+                    &queue,
+                    &mut encoder,
+                    &view,
+                    list,
+                    textures,
+                    Some(CLEAR),
+                    MAX_QUADS_PER_BATCH,
+                )
+                .expect("cached render");
+            queue.submit(Some(encoder.finish()));
+            read_target(&device, &queue, &target)
+        };
     // 1) 同 epoch 二帧：首帧填缓存、二帧全命中——两帧均==离屏。
     renderer.set_texture_epoch(1);
     let f1 = render_direct(&mut renderer, &list, &textures);
@@ -1120,7 +1131,10 @@ fn direct_empty_list_texture_table_irrelevant() {
     };
     let a = render(&empty_with_table, &textures);
     let b = render(&DrawList::default(), &[]);
-    assert_eq!(a, b, "空列表：纹理表在场（短路不建 bind group）==缺席，字节全等");
+    assert_eq!(
+        a, b,
+        "空列表：纹理表在场（短路不建 bind group）==缺席，字节全等"
+    );
     // 且为纯清屏帧（背景点=清屏色）。
     assert!(a.chunks_exact(4).all(|p| p == &[0, 0, 0, 0]), "纯清屏");
 }

@@ -165,7 +165,10 @@ fn bnet_main_table_cross_checks() {
 
     // 分发体三源同址：cases ↔ bnet ↔ events。
     assert_eq!(cases::DISPATCH_BNET_MAIN, bnet::MAIN_SLOT3);
-    assert_eq!(cases::DISPATCH_BNET_MAIN, events::SCREEN_EVENTS[15].slot3_va);
+    assert_eq!(
+        cases::DISPATCH_BNET_MAIN,
+        events::SCREEN_EVENTS[15].slot3_va
+    );
     // E-0063 CALLERS 行：host=分发体 → esi+0x168（返回路径 ECX 字段）。
     let caller = setscreen::CALLERS
         .iter()
@@ -203,7 +206,9 @@ fn bnet_main_build_and_navigation() {
         children: vec![],
     };
     m.build_screen(2, Some(&empty)).expect("MM 构建");
-    let root = m.build_screen(15, Some(&bnet_main_defs())).expect("BN Main 构建");
+    let root = m
+        .build_screen(15, Some(&bnet_main_defs()))
+        .expect("BN Main 构建");
     let s = m.screen(15).unwrap();
     assert_eq!(s.class, "CBattleNetMain");
     assert_eq!(s.object_size, 0x2a8, "E-0013 分配大小");
@@ -229,7 +234,11 @@ fn bnet_main_build_and_navigation() {
     assert_eq!(m.current, Some(15), "Cancel 不切屏");
     assert!(matches!(
         ext_events(&m).last(),
-        Some(ExtEvent::CaseRouted { screen: 15, code: 0x11, .. })
+        Some(ExtEvent::CaseRouted {
+            screen: 15,
+            code: 0x11,
+            ..
+        })
     ));
 
     // case 0x19 退场路：handler==FN_SETSCREEN 行 → ExitSwitchArmed（E-0063
@@ -238,7 +247,11 @@ fn bnet_main_build_and_navigation() {
     assert_eq!(m.current, Some(15), "字段驱动目标静态不定值——模型不切屏");
     assert!(matches!(
         ext_events(&m).last(),
-        Some(ExtEvent::ExitSwitchArmed { screen: 15, code: 0x19, arg_field: Some(0x168) })
+        Some(ExtEvent::ExitSwitchArmed {
+            screen: 15,
+            code: 0x19,
+            arg_field: Some(0x168)
+        })
     ));
 
     // 表内负断言：26 case 全扫零 GameModeWrite/LeaveFlagSet/DirectSwitch
@@ -266,7 +279,10 @@ fn bnet_main_build_and_navigation() {
     // 越界号：26 路=在案全集 → 0x1a 显式 UnknownCase。
     assert_eq!(
         m.route_case(15, 0x1a),
-        Err(RouteError::UnknownCase { screen: 15, code: 0x1a })
+        Err(RouteError::UnknownCase {
+            screen: 15,
+            code: 0x1a
+        })
     );
 
     // 模型级返回：set_screen(2) 回主菜单（引擎侧退场=case 0x19 字段驱动；
@@ -297,7 +313,14 @@ fn bnet_main_domain_and_chatroom_left_out() {
     let mut m = GlueMgr::new();
     m.set_ready();
     assert_eq!(
-        m.build_screen(16, Some(&DefNode { fdf_kind: None, name: None, children: vec![] })),
+        m.build_screen(
+            16,
+            Some(&DefNode {
+                fdf_kind: None,
+                name: None,
+                children: vec![]
+            })
+        ),
         Err(BuildError::UnimplementedScreen(16))
     );
     assert_eq!(
@@ -352,7 +375,8 @@ fn bnet_main_audio_slot_and_transition() {
         children: vec![],
     };
     m.build_screen(2, Some(&empty)).expect("MM");
-    m.build_screen(15, Some(&bnet_main_defs())).expect("BN Main");
+    m.build_screen(15, Some(&bnet_main_defs()))
+        .expect("BN Main");
     // 首屏入场（current=None → 无离屏停）后过渡 2→15。
     m.set_screen_with_audio(2, 0, &mut dir, &screens, 1, 0, 0)
         .expect("首屏 MM 入场");
@@ -373,7 +397,10 @@ fn bnet_main_audio_slot_and_transition() {
         Some(ExtEvent::AudioEntered { screen: 15, .. })
     ));
     match evs.last() {
-        Some(ExtEvent::AudioEntered { screen: 15, outcome }) => {
+        Some(ExtEvent::AudioEntered {
+            screen: 15,
+            outcome,
+        }) => {
             // MissResolver：版本化名解析 miss → NoVariant（编排面事件在案，
             // 槽名内容物真档断言归 ext ⑨ 族）。
             assert_eq!(*outcome, war3::audio::ScreenMusicOutcome::NoVariant);

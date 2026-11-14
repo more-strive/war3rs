@@ -953,8 +953,7 @@ fn w3u_auto_gate_corpus_adjudication() {
         assert!(
             !parsed.gate_indifferent,
             "{}（{}）: 有修改条目非同构形",
-            case.name,
-            case.war3x_name
+            case.name, case.war3x_name
         );
         assert_eq!(
             parsed.file.version, case.ver,
@@ -986,7 +985,10 @@ fn w3u_auto_synthetic_outcomes() {
     let p = parse_object_file_auto(&empty).expect("空档应可裁");
     assert!(p.gate_indifferent);
     assert!(!p.extended, "同构形门值不承载语义（缺省记门关）");
-    assert_eq!((p.file.version, p.file.original.len(), p.file.custom.len()), (0, 0, 0));
+    assert_eq!(
+        (p.file.version, p.file.original.len(), p.file.custom.len()),
+        (0, 0, 0)
+    );
 
     // (b) 歧义档：双门均精确 EOF 且结构相异。构造=ver=1 单记录单 string 条目，
     //     门关读串 "ABCDEFGHhi"（10B+NUL）/门开读辅对 8B+串 "hi"（2B+NUL），
@@ -1014,7 +1016,11 @@ fn w3u_auto_synthetic_outcomes() {
     let trunc = u32s(&[0, 1]);
     let err = parse_object_file_auto(&trunc).expect_err("双拒");
     assert!(err.reason.contains("双门假设皆拒"), "{}", err.reason);
-    assert!(err.reason.contains('8'), "应含两 consumed 位：{}", err.reason);
+    assert!(
+        err.reason.contains('8'),
+        "应含两 consumed 位：{}",
+        err.reason
+    );
 
     // (d) 未知条目类型（门关形，type=5）。
     let bad_type = u32s(&[0, 1, fourcc("hpea"), 1, 1, fourcc("namz"), 5, 0, 0]);

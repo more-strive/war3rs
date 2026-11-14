@@ -348,8 +348,7 @@ impl GpuUiRenderer {
                         .get(i as usize)
                         .copied()
                         .unwrap_or(UI_TEXTURE_FLAGS_BASE);
-                    let hit =
-                        matches!(&self.bind_cache[i as usize], Some(e) if e.flags == flags);
+                    let hit = matches!(&self.bind_cache[i as usize], Some(e) if e.flags == flags);
                     if !hit {
                         let bind =
                             self.frame
