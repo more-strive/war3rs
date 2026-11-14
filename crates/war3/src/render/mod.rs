@@ -47,6 +47,9 @@ pub mod shell;
 // w3e → 地形绘制输入（E-0212 刀15 消费；纯数据零 wgpu，与 GPU UI 分离——
 // 纹理/层级/裁剪/相机链路未证，顶点只承载证据闭合字段）。
 pub mod terrain;
+// w3e → 地形绘制输入·GPU 执行面（E-0212 刀15 消费；wgpu 绘制输入+离屏
+// WARP 字节级验证——诊断编码=验证面非地形视觉，纹理/相机/光照未证不占位）。
+pub mod terrain_gpu;
 pub mod terrain_mesh;
 pub mod texture;
 
