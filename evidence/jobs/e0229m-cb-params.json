@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0229 增补刀M（班4 轮12·未决 5 cb 实参源）——FUN_6f30eda0/FUN_6f30ed20 汇编（cb 三体 usercall ECX/EDX 上游赋值链+lea ecx,[edi+0x19]/[edi+0x34] 域语义）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f30eda0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f30ed20" } }
+ ]
+}
