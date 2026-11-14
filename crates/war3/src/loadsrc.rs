@@ -366,16 +366,23 @@ impl VersionGate {
     /// 保持原值）：
     ///
     /// 1. `Ordinal_289` 查档命中（`archive_hit`）；
-    /// 2. 外门 `group < holder`（版本 holder 兼作组上限——数值域未决沿 E-0132
-    ///    事实C④，holder 由调用方注入）；
-    /// 3. 折叠版本 id ∈ 期望集（非零值比对；`FUN_6f0545c0` 折叠校验算法体未取证，
-    ///    id 为注入输入）；
-    /// 4. 全满足 → 旗标 = `阈值[group] <= holder`。
-    pub fn probe(&mut self, group: usize, archive_hit: bool, holder: u32, folded_version_id: u32) {
+    /// 2. 外门 `group < record_count`（**record_count=记录族到手的条数**：
+    ///    font.gid=rec1、font.exp=rec2，E-0232 事实⑦⑧——原「版本 holder 数值域
+    ///    未决」沿 E-0132 事实C④ 就此定案）；
+    /// 3. 折叠版本 id ∈ 期望集（非零值比对；`FUN_6f0545c0` 折叠提取链已取证
+    ///    E-0232 事实⑨，id 仍为注入输入——位级转录归消费刀）；
+    /// 4. 全满足 → 旗标 = `record_count ≥ 阈值[group]`（CMP/SBB/INC=无符号 ≥）。
+    pub fn probe(
+        &mut self,
+        group: usize,
+        archive_hit: bool,
+        record_count: u32,
+        folded_version_id: u32,
+    ) {
         if !archive_hit {
             return;
         }
-        if (group as u32) >= holder {
+        if (group as u32) >= record_count {
             return;
         }
         let hit = EXPECTED_VERSION_IDS[group]
@@ -384,7 +391,7 @@ impl VersionGate {
         if !hit {
             return;
         }
-        self.flags[group] = VERSION_THRESHOLDS[group] <= holder;
+        self.flags[group] = VERSION_THRESHOLDS[group] <= record_count;
     }
 
     /// `FUN_6f029930` 归并：缓存非 −1 直返不写回；−1 → 两旗标 cmovnz 覆盖扫描

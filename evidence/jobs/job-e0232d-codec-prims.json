@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0232 面B 补录三——解码器原语层六体（e0232c callees 展开）：FUN_6f3155c0（散列上下文初始化）、FUN_6f315530（上下文复位/清理）、FUN_6f315880（吸收 n 字节，FUN_6f315590 以 0x40 调）、FUN_6f3158e0（8 字节块变换核，子密钥表 DAT_6fbe5808+ctx*0x68）、FUN_6f315bf0（16B 密钥编排）、FUN_6f315bb0（收尾）——汇编+伪码+callees，闸门输入解码面原语层铺满。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3155c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3155c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315530" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315530" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315880" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315880" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3158e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3158e0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315bf0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315bf0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315bb0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315bb0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f3155c0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315880" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f3158e0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315bf0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315bb0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315530" } }
+  ]
+}

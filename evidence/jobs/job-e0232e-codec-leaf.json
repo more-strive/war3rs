@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0232 面B 补录四——解码器叶层五体（e0232d callees 展开，解码面 raw 收口）：FUN_6f3154f0（散列 init，SHA-1 常量核验）、FUN_6f3155d0（压缩函数大展开体）、FUN_6f315cd0（16 位旋转助手）、FUN_6f315b30（密钥表清零）、FUN_6f3159e0（密钥编排体）——汇编+伪码。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3154f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3154f0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3155d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3155d0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315cd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315cd0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315b30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315b30" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3159e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3159e0" } }
+  ]
+}

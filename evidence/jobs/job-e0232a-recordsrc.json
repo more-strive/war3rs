@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0232 面B——Game.dll 闸门记录源汇编级（E-0180未决①④/E-0208未决①/E-0132事实C④张力/E-0190同指）：FUN_6f3134d0 伪码丢寄存器实参（Ordinal_279 调用形状=名字来源=记录源身份），补汇编+callees+outgoing refs；FUN_6f313340/FUN_6f314e50（srand(0x150b)+rand 填充缓冲的长度与去向）/FUN_6f313310/FUN_6f3135e0；版本门 FUN_6f029960 汇编（帧混叠张力）；FUN_6f0545c0 汇编（52B 折叠三路输出=0x13 业务名线索）；第三消费方 FUN_6f30e610 伪码。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3134d0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f3134d0" } },
+    { "tool": "procedure_references", "args": { "procedure": "0x6f3134d0", "direction": "outgoing" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3134d0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f313340" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f314e50" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f313310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f313310" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f313310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3135e0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f029960" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0545c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e610" } }
+  ]
+}

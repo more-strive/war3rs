@@ -1,0 +1,128 @@
+# E-0232 面B/面C 记录源与 Storm!279 零桥探针（确定性重生成）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+msvcr120.dll sha256=129f4d54cb4de378e96b32d8cde3a36f053b0e3c443f3b11760206201d614252（伴生运行时，首登）
+
+## ① 调用带 thunk/IAT 归属（Game.dll 导入表直读）
+thunk 0x6f1205ce -> IAT 0x6f94e5c8 = Storm.dll!#403
+thunk 0x6f120634 -> IAT 0x6f94e680 = Storm.dll!#501
+thunk 0x6f12069a -> IAT 0x6f94e6c4 = Storm.dll!#279
+thunk 0x6f1206a6 -> IAT 0x6f94e6cc = Storm.dll!#280
+thunk 0x6f1206dc -> IAT 0x6f94e6f0 = Storm.dll!#289
+thunk 0x6f12070c -> IAT 0x6f94e70c = Storm.dll!#508
+IAT 直调 0x6f94e398 = MSVCR120.dll!srand
+IAT 直调 0x6f94e414 = MSVCR120.dll!rand
+（#279/#280/#501/#403/#508 与桥汇编调用站一一对应；#508=E-0058 已解
+ strncmp 包装、#280=E-0058 已解 unload、#501=串拷贝（E-0033）、#403=释放）
+
+## ② 记录源名字常量与数据表（Game.dll 直读）
+0x6f987fe4: 'font\\font.gid'
+0x6f987ff4: 'font\\font.exp'
+0x6f988004: 'font\\font.clh'
+0x6f988014: 'font\\font.ccd'
+0x6f988024: 'sgubon'
+期望表 0x6fb592d8 = ['0xe', '0xf', '0x10', '0x12', '0x13', '0x0']
+阈值表 0x6fb592c8 = [1, 2]
+档名表 0x6fb592d0 = ['War3.mpq', 'War3X.mpq']
+
+## ③ msvcr120.dll rand 体钉定与 srand(0x150b) 密钥流
+srand RVA=0xa90a4 rand RVA=0xa9083
+rand 体 32B: e8 c8 66 f6 ff 69 48 14 fd 43 03 00 81 c1 c3 9e 26 00 89 48 14 c1 e9 10 81 e1 ff 7f 00 00 8b c1
+rand 体形态：call ptd 获取器 → imul ecx,[ptd+0x14],0x343fd → add ecx,0x269ec3
+→ mov [ptd+0x14],ecx → shr ecx,0x10 → and ecx,0x7fff → ret eax（holdrand=每线程 ptd+0x14；LCG 字节级钉定，非引用公开源）
+srand(0x150b) 密钥流（FUN_6f314e50 产出 0x14B，含尾 NUL）= de 88 2a 14 db 23 e3 8f b3 fb 7b a4 22 eb 34 18 22 15 7a 00
+（FUN_6f314e50：AL=0 字节丢弃、填满 0x13 有效字节后 buf[0x13]=0；解码器本体 FUN_6f314ec0 未转录，密钥流为解码输入侧定案）
+
+## ④ font\font.* 四档 MPQ 在档性（E-0006 哈希直查）
+war3.mpq: font\font.gid slot=13975 block=10704 off=0x23a8063 sz4=72 sz8=72 flags=0x80000000 locale=0x0
+   头部摘录 48B: 04 2b 33 40 2e 8f b5 ab df 03 fe c2 37 bd b1 07 e7 0f 35 25 3e c1 2f f9 1c d4 fc 52 f6 9f 47 42 52 7f b6 80 e1 00 c0 84 68 d5 62 38 4c e8 c5 39
+war3.mpq: font\font.exp MISS
+war3.mpq: font\font.clh slot=12555 block=10705 off=0x23a80ab sz4=72 sz8=72 flags=0x80000000 locale=0x0
+   头部摘录 48B: f6 7a 57 58 db 78 e3 96 6f 83 97 02 60 95 15 1a ca b9 d7 64 b3 75 18 77 f6 af f8 ae a5 fc eb 7c 52 7f b6 80 e1 00 c0 84 68 d5 62 38 4c e8 c5 39
+war3.mpq: font\font.ccd slot=13649 block=10706 off=0x23a80f3 sz4=72 sz8=72 flags=0x80000000 locale=0x0
+   头部摘录 48B: 3f 58 31 1e 61 1b 53 18 72 c5 a5 28 7c 1a 87 af 22 94 b1 51 a1 87 74 f6 c6 cc 3e b5 46 fb e2 bf cd 25 24 6d a6 81 5b 3f a8 45 83 7f b7 60 f5 73
+War3x.mpq: font\font.gid MISS
+War3x.mpq: font\font.exp slot=7426 block=5863 off=0x493d2a2 sz4=72 sz8=72 flags=0x80000000 locale=0x0
+   头部摘录 48B: 16 4f cc 0f af 35 f1 c9 59 4c 7d cf 6d 61 96 d5 51 78 bf c4 f2 a0 3e 3d b5 a0 8c b9 9b ef 94 db 52 7f b6 80 e1 00 c0 84 68 d5 62 38 4c e8 c5 39
+War3x.mpq: font\font.clh MISS
+War3x.mpq: font\font.ccd slot=5457 block=5864 off=0x493d2ea sz4=72 sz8=72 flags=0x80000000 locale=0x0
+   头部摘录 48B: 93 9d 4a e1 f9 dd 8c 6c 3d 96 54 32 f6 35 e4 10 21 68 1e 50 27 e2 06 42 1c 5c 60 35 58 ec 7f 3a 99 78 cb 56 f0 5f 05 ba 89 10 4d 66 f5 2f e5 f4
+War3xLocal.mpq: font\font.gid MISS
+War3xLocal.mpq: font\font.exp MISS
+War3xLocal.mpq: font\font.clh MISS
+War3xLocal.mpq: font\font.ccd MISS
+War3Patch.mpq: font\font.gid slot=1676 block=109 off=0x1e3404 sz4=80 sz8=72 flags=0x80000200 locale=0x0
+   头部摘录 48B: 08 00 00 00 50 00 00 00 04 2b 33 40 2e 8f b5 ab df 03 fe c2 37 bd b1 07 e7 0f 35 25 3e c1 2f f9 1c d4 fc 52 f6 9f 47 42 52 7f b6 80 e1 00 c0 84
+War3Patch.mpq: font\font.exp slot=1282 block=108 off=0x1e33b4 sz4=80 sz8=72 flags=0x80000200 locale=0x0
+   头部摘录 48B: 08 00 00 00 50 00 00 00 16 4f cc 0f af 35 f1 c9 59 4c 7d cf 6d 61 96 d5 51 78 bf c4 f2 a0 3e 3d b5 a0 8c b9 9b ef 94 db 52 7f b6 80 e1 00 c0 84
+War3Patch.mpq: font\font.clh slot=262 block=107 off=0x1e3366 sz4=78 sz8=72 flags=0x80000200 locale=0x0
+   头部摘录 48B: 08 00 00 00 4e 00 00 00 02 18 95 fb 56 15 1e 71 bb e2 f1 b4 fc e6 e9 4c 09 53 45 a5 4e ed bc 9e b2 b9 54 a2 fc db fa 1f eb 96 fe 79 5d 13 54 bf
+War3Patch.mpq: font\font.ccd slot=1361 block=106 off=0x1e3319 sz4=77 sz8=72 flags=0x80000200 locale=0x0
+   头部摘录 48B: 08 00 00 00 4d 00 00 00 02 18 95 9b 3c d7 eb e1 cf bb 3d 39 b6 d3 42 8c be 99 3e 11 50 cc 90 0b 50 7f c4 e6 24 13 93 60 1a f1 a6 de 6a 66 c5 e9
+安装根 font\ 目录存在=False
+
+## ⑤ Storm!279 体零桥解码（面C，E-0049 未决①）
+Storm!279 RVA=0x22660 VA=0x15022660（序号基 101）
+体头 0x40B: 55 8b ec 8b 0d 4c c4 04 15 33 c0 f6 c1 01 ba 01 00 00 00 0f 45 c2 f6 c1 02 74 03 83 c8 02 8b 15 bc 94 04 15 85 d2 7e 02 75 07 85 c9 75 03 83 c8 01 6a 00 ff 75 18 50 ff 75 14 ff 75 10 ff 75 0c
+线性解码（E-0048 共享解码器口径）：
+  0x15022660  push ebp
+  0x15022661  mov ebp, esp
+  0x15022663  mov ecx, [0x1504c44c]
+  0x15022669  xor eax, eax
+  0x1502266b  test cl, 0x1
+  0x1502266e  mov edx, 0x1
+  0x15022673  cmovne eax, edx
+  0x15022676  test cl, 0x2
+  0x15022679  je 0x2267e
+  0x1502267b  or eax, 0x2
+  0x1502267e  mov edx, [0x150494bc]
+  0x15022684  test edx, edx
+  0x15022686  jle 0x2268a
+  0x15022688  jne 0x22691
+  0x1502268a  test ecx, ecx
+  0x1502268c  jne 0x22691
+  0x1502268e  or eax, 0x1
+  0x15022691  push 0x0
+  0x15022693  push [ebp+0x18]
+  0x15022696  push eax
+  0x15022697  push [ebp+0x14]
+  0x1502269a  push [ebp+0x10]
+  0x1502269d  push [ebp+0xc]
+  0x150226a0  push [ebp+0x8]
+  0x150226a3  push 0x0
+  0x150226a5  call 0x226b0
+  0x150226aa  pop ebp
+  0x150226ab  ret 0x14
+  0x150226ae  int3 
+  0x150226af  int3 
+  0x150226b0  push ebp
+  0x150226b1  mov ebp, esp
+  0x150226b3  mov ecx, [ebp+0xc]
+  0x150226b6  mov eax, ecx
+  0x150226b8  neg eax
+  0x150226ba  push ebx
+  0x150226bb  mov ebx, [ebp+0x10]
+  0x150226be  sbb eax, eax
+  0x150226c0  test ebx, ebx
+  0x150226c2  jcc32 0x227db
+  0x150226c8  mov [ebx], 0x0
+  0x150226ce  test eax, eax
+  0x150226d0  jcc32 0x227db
+  0x150226d6  push esi
+  0x150226d7  push edi
+  0x150226d8  mov edi, [ebp+0x14]
+  0x150226db  test edi, edi
+  0x150226dd  je 0x226e5
+  0x150226df  mov [edi], 0x0
+  0x150226e5  lea eax, [ebp+0xc]
+  0x150226e8  mov [ebp+0xc], 0x0
+  0x150226ef  push eax
+  0x150226f0  push [ebp+0x1c]
+  0x150226f3  push ecx
+  0x150226f4  push [ebp+0x8]
+  0x150226f7  call 0x22d20
+  0x150226fc  mov esi, [ebp+0xc]
+  0x150226ff  test eax, eax
+
+PASS=38
+（双跑 sha256 一致为验收；本探针只登记事实，语义结论见 e0232.md）

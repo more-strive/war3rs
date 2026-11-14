@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0232 面B 补录二——解码器 FUN_6f314ec0 内层五体（e0232b callees 全集除 cookie 检查 0x6f771125）：FUN_6f315320（ECX=0/EDX=密钥：状态初始化）、FUN_6f315550（ECX=0/EDX=&20B：状态推进/取摘要）、FUN_6f315590（块后重整，blockIndex&0xf==0 支）、FUN_6f315bd0（8 字节块变换，blockIndex&7==0 支逐 8B）、FUN_6f3150f0（收尾）——汇编+伪码，铺满闸门输入解码面。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315320" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315320" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315550" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315550" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315590" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315590" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f315bd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f315bd0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3150f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3150f0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315320" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315550" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315590" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f315bd0" } }
+  ]
+}

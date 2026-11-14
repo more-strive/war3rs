@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0232 面B 补录——e0232a 定案记录源=font\\font.gid/.exp/.clh/.ccd（语料 72B/件在档）后的两处体级空洞：①就地解码器 FUN_6f314ec0（FUN_6f313310 唯一内层：ECX=buf/EDX=size/栈=密钥，返回解码长度）汇编+伪码+callees+callers；②折叠提取体 FUN_6f0545c0 内层四体（E-0138 记未投）：FUN_6f054450（记录→52B 展开）/FUN_6f0544c0（乘加步）/FUN_6f054770/FUN_6f054500（终化）汇编+伪码。会话已热 Game.dll e04d1716…7b09d0c3a，无 open_binary。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f314ec0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f314ec0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f314ec0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f314ec0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f054450" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f054450" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0544c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0544c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f054770" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f054770" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f054500" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f054500" } }
+  ]
+}
