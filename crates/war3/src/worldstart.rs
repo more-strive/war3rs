@@ -11,13 +11,17 @@
 //! [`clear_timer_fire_event`]/[`cgameui_face`] 内联转录于本模块。
 //!
 //! 边界（勿越）：返回值口径=编排终门 local_888（调用方判 `!=0`；反编译 void 伪影，
-//! 读法注记）；「'lga+' 对象遍历/CGameUI 域写/镜头复位」等外域写=钩不猜；本模块
-//! 不自驱、不触会话对象本体（开战提交面=事实B，另刀）。
+//! 读法注记）——本模块以 [`Result`] 承载：`Ok`=终门非零，`Err` 载短路点诊断
+//! （**模型层派生自静态控制流**，原版不返回该信息）；「'lga+' 对象遍历/CGameUI
+//! 域写/镜头复位」等外域写=钩不猜；本模块不自驱、不触会话对象本体（开战提交面
+//! =事实B，另刀）。[`WorldStartEffects`] 透出第 12 段 FUN_6f30f6e0 的实参
+//! （env+0x22a8/0x22ac 写方输入）供持有方（crate::world_runtime）施加到时钟域
+//! ——也是模型层接线（原版由被调方直接写 env）。
 //!
-//! 落位：未入 lib.rs（归属约束），tests `#[path]` 双编译（objdata_e0229 先例）。
+//! 落位：lib.rs 正式注册（2026-11-14 运行时班）；持有/推进对象=crate::world_runtime。
 
 /// 非交互 callee 地址表（按十三段出现序分组注释；交互钩的 VA 亦在此注明）。
-#[allow(dead_code)] // 锚表=文档面（含交互钩 VA 注记；晋升 lib 后 pub 无警）
+#[allow(dead_code)] // 锚表=文档面（lib pub 域无警；保留=tests `#[path]` 双编译消费方零警）
 pub mod callee {
     pub const F_6F023E00: u32 = 0x6f023e00;
     pub const F_6F024AF0: u32 = 0x6f024af0;
@@ -115,7 +119,7 @@ pub mod callee {
 }
 
 /// 进度回调值位形（FUN_6f2b3590 实参，装载进度回调体=E-0226 字形带⑤）。
-#[allow(dead_code)]
+#[allow(dead_code)] // 同 callee 注
 pub mod progress {
     pub const P0_01: f32 = f32::from_bits(0x3C23_D70A);
     pub const P0_02: f32 = f32::from_bits(0x3CA3_D70A);
@@ -125,7 +129,7 @@ pub mod progress {
 }
 
 /// build 分支门（FUN_6f2f20e0 返回值比较；0x17ab=1.27 构建）。
-#[allow(dead_code)]
+#[allow(dead_code)] // 同 callee 注
 pub mod build_gate {
     pub const POST_17AA: u32 = 0x17aa;
     pub const POST_178A: u32 = 0x178a;
@@ -357,10 +361,40 @@ pub fn cgameui_face(_game: &GameObject, host: &mut dyn WorldStartHost) {
     }
 }
 
+/// 世界启动编排短路点（按控制流出现序；每点=原版一处 `if` 门）。
+///
+/// 双假合取门（段 8 会话门∧切换、段 11 mapset∧JASS）报先读的一侧——原版无此
+/// 诊断，短路点归属是模型层从静态控制流派生的（见档头「边界」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldStartFailure {
+    /// 第 6 段：FUN_6f76e960(1,0) 世界初始化返 0（后续全部止步）。
+    WorldInit,
+    /// 第 8 段：会话门 FUN_6f30ea50()&1==0（切换体 FUN_6f02fcf0 仍已被调用）。
+    SessionGate,
+    /// 第 8 段：FUN_6f02fcf0 会话切换+复位清扫返 0。
+    SessionSwitch,
+    /// 第 10 段：FUN_6f76e2d0(0x104) 返 0（旗标位 0x80000 已先写入会话 +0x38）。
+    Gate0x104,
+    /// 第 11 段：FUN_6f76e8d0 地图集未就绪（JASS 会话 FUN_6f7e3200 仍已被调用）。
+    MapsetNotReady,
+    /// 第 11 段：FUN_6f7e3200 JASS VM 会话建立返 0。
+    JassSession,
+}
+
+/// 成功路径透出（模型层接线面，非原版返回值）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorldStartEffects {
+    /// 第 12 段 FUN_6f30f6e0 的 ECX 实参（[`WorldStartHost::rate_idx_param`]）：
+    /// env+0x22a8/0x22ac 写方输入，持有方施加到时钟域（[`crate::worldclock::set_rate_tier`]）。
+    pub rate_tier_param: u32,
+}
+
 /// 世界启动编排（FUN_6f1c5bb0(旗标&0x80000) 十三段转录）。
 ///
 /// 返回=编排终门 local_888（JASS 会话成功且前序门全过的合取；调用方 FUN_6f2848d0
-/// 判 `!=0`——反编译 void 伪影，返回寄存器读法注记，未决不猜处仅此一处口径）。
+/// 判 `!=0`——反编译 void 伪影，返回寄存器读法注记）：`Ok`=终门非零（载透出面），
+/// `Err`=终门零（载短路点）。失败时已执行段的钩照常发生（`game` 域写保留，
+/// 如段 2 的 running_03e0=1 先于世界初始化门）。
 #[allow(clippy::too_many_lines)]
 pub fn world_start(
     game: &mut GameObject,
@@ -368,7 +402,7 @@ pub fn world_start(
     flag_0x80000: bool,
     _hidden_ecx: u32, // F_6F024AF0/F_6F21E5A0/F_6F366E10/F_6F39D7B0 实参（值面不入观测）
     _hidden_edx: u32, // 第二处 F_6F051310 实参
-) -> bool {
+) -> Result<WorldStartEffects, WorldStartFailure> {
     use callee::*;
     // 第 1 段：拆除已有对局+杂项初始化+JASS native 注册。
     host.progress(progress::P0_01);
@@ -402,7 +436,7 @@ pub fn world_start(
         // 尾随 Ordinal_403 断言面（'AUCampaignScreenButton'）=编译器机制，不入观测。
     }
     // 第 6 段：世界初始化。
-    let mut ok = false;
+    let mut failure = Some(WorldStartFailure::WorldInit);
     if host.world_init() {
         // 第 7 段：十体子系统带。
         host.call(F_6F76EE40);
@@ -418,6 +452,11 @@ pub fn world_start(
         host.call(F_6F632260);
         // 第 8 段：会话切换+复位清扫（原版无条件调用后合取，不可短路）。
         let sw = host.session_switch_reset();
+        failure = Some(if !session_gate {
+            WorldStartFailure::SessionGate
+        } else {
+            WorldStartFailure::SessionSwitch
+        });
         if session_gate & sw {
             // 第 9 段：旗标面。
             host.call(F_6F35C420);
@@ -429,6 +468,7 @@ pub fn world_start(
                 game.session.flags_0038 |= WORLD_START_FLAG;
             }
             // 第 10 段：会话门+"war3map"+SHA-1。
+            failure = Some(WorldStartFailure::Gate0x104);
             if host.gate_0x104() {
                 host.call(F_6F1C6260); // "war3map"
                 host.progress(progress::P0_25);
@@ -439,8 +479,12 @@ pub fn world_start(
                 // 第 11 段：JASS VM 会话建立（原版无条件调用后与 mapset 合取）。
                 let jarg = host.jass_arg(extras_ok);
                 let jass_ok = host.jass_session(jarg, extras_ok);
+                failure = Some(if !mapset_ok {
+                    WorldStartFailure::MapsetNotReady
+                } else {
+                    WorldStartFailure::JassSession
+                });
                 if mapset_ok & jass_ok {
-                    ok = true;
                     // 第 12 段：build 分支+数据读段+速率档+会话旗。
                     if build > build_gate::POST_17AA {
                         host.call(F_6F1C31A0);
@@ -476,7 +520,7 @@ pub fn world_start(
                     for _ in 0..n {
                         host.call(F_6F35A220);
                     }
-                    let _rate = host.rate_idx_param();
+                    let rate_tier_param = host.rate_idx_param();
                     host.call(F_6F30F6E0);
                     host.call(F_6F76F860);
                     host.call(F_6F34EBD0); // (byte,1,1)
@@ -492,9 +536,10 @@ pub fn world_start(
                     clear_timer_fire_event(game, host);
                     cgameui_face(game, host);
                     host.call(F_6F1BBF60);
+                    return Ok(WorldStartEffects { rate_tier_param });
                 }
             }
         }
     }
-    ok
+    Err(failure.unwrap())
 }

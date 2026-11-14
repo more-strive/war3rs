@@ -1,0 +1,203 @@
+//! 世界运行时——worldstart/worldclock/netsession 三模型的正式持有与推进对象
+//! （E-0231 事实A/D/F 装配；2026-11-14 运行时班，纯消费零新取证）。
+//!
+//! 职责（对齐任务边界「正式运行时对象可持有并推进模型」）：
+//! - 持有：世界编排状态 [`GameObject`]（worldstart）+ 世界时钟域 [`WorldClock`]
+//!   + 玩家记录表 [`SessionRuntime`]（netsession）；
+//! - 推进：[`WorldRuntime::world_start`]（显式输入=旗标 0x80000/隐藏实参；结构化
+//!   失败面透传）与 [`WorldRuntime::advance`]（显式时间输入=帧驱动时间戳，原版经
+//!   E-0231 事实C thunk 的 FUN_6f14cd40 值，来源体未证故由调用方给值）；
+//! - 别名同步（raw 定谳，见 `session_runtime` 档头）：env==记录表基址，slot 0
+//!   记录与 env 前 0x304 字节同体——时钟泵读的 [env+0x278]/[env+0x284] 就是
+//!   slot 0 记录的 GAME_STATE/命令缓冲。advance 入口以**会话记录为准**覆写时钟
+//!   副本（state_0278/cmd_buffer_0284/local_slot_0610），出口回写（含泵内
+//!   5→6 PAUSED 直写）。回写是同一 dword 的别名落账，不经 SetGameState 合法性
+//!   判定（合法性属写方；泵内唯一写=5→6 恒合法）。
+//! - 相位投影 [`WorldPhase`]：WaitWorld（编排未过终门）→WorldInitialized（终门
+//!   过、走时门未开）→Playing/Paused（走时门开=slot0 GAME_STATE≥PLAYING；
+//!   PAUSING 归 Playing——原版 PAUSING 期时钟照走，turn 边界才 PAUSED）。
+//!   世界初始化与开跑站的**先后序静态未闭**（开跑站触发源=E-0231 新沿留），
+//!   投影按「初始化优先」排序，不声称序已证；两事实各自独立透出
+//!   （`world_started`/`clock_gate_open`）。
+//!
+//! 边界（勿越）：**不自驱、无自主世界更新**——时间/事件/站体触发都是显式输入，
+//! 不构成可玩或真实 Live；未证外域调用保留为三模块既有 host 钩（钩面单一源=
+//! `WorldStartHost`/`ClockHost`/`SessionHost`，本模块不复制钩表，[`RuntimeHost`]
+//! 仅作合并标记）；累加分母 [env+0x22b8] 写方未证（E-0231 未决⑨），门开且未
+//! 暂停时遇零=原版 `DIV` 无保护（#DE）——运行时以 [`AdvanceBlocked`] 显式拒绝，
+//! 不补写不吞错；暂停旗标 [env+0x22bc]（FUN_6f30eb20 异或翻转=E-0213 面二）的
+//! 写方路径不在本面——运行时不写它，调用方按证据显式置位。
+
+use std::num::NonZeroUsize;
+
+use crate::session_runtime::SessionRuntime;
+use crate::worldclock::{
+    self, ClockEvent, ClockHost, WorldClock, STATE_PAUSED, STATE_PAUSING, STATE_PLAYING,
+};
+use crate::worldstart::{self, GameObject, WorldStartFailure, WorldStartHost};
+
+/// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
+pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
+impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
+
+/// 世界相位投影（派生只读，无独立状态机可失步；见档头「相位投影」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldPhase {
+    /// 世界启动编排未过终门（含从未调用与最近一次失败）。
+    WaitWorld,
+    /// 终门已过、走时门未开（GAME_STATE<PLAYING：NONE/JOINED/FAKED/状态 3）。
+    WorldInitialized,
+    /// 走时门开（PLAYING；PAUSING 归此——turn 边界前时钟照走，原始态经
+    /// [`WorldRuntime::session_gate_state`] 透出）。
+    Playing,
+    /// PAUSED（时钟泵 turn 边界推进至此；恢复站回 PLAYING）。
+    Paused,
+}
+
+/// advance 前置拒绝（模型层，非原版返回值；见档头「累加分母」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdvanceBlocked {
+    /// 走时门开且未暂停，但速度分母 [env+0x22b8]==0：原版 `DIV` 无零保护（asm
+    /// 0x6f310090，#DE）；写方未证（E-0231 未决⑨）——拒绝推进，状态零变更。
+    SpeedDenominatorZero,
+}
+
+/// 世界运行时（构造=env/CRT 零初值；速度分子分母与暂停旗标由调用方显式给值）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldRuntime {
+    /// 世界编排状态（worldstart 写方=FUN_6f1c5bb0 十三段）。
+    pub game: GameObject,
+    /// env 世界时钟域（worldclock；别名域以会话记录为准，advance 时同步）。
+    pub clock: WorldClock,
+    /// 玩家记录表+本机槽（netsession 站体写方）。
+    pub session: SessionRuntime,
+    world_started: bool,
+}
+
+impl WorldRuntime {
+    /// 构造（`slots`≥1=env 同体记录恒在；本机槽 [env+0x610] 初值显式给定）。
+    pub fn new(slots: NonZeroUsize, local_slot_0610: i32) -> Self {
+        WorldRuntime {
+            game: GameObject::default(),
+            clock: WorldClock::default(),
+            session: SessionRuntime::new(slots, local_slot_0610),
+            world_started: false,
+        }
+    }
+
+    /// 最近一次世界启动编排是否过终门（失败调用会翻回 false：拆除钩先行）。
+    pub fn world_started(&self) -> bool {
+        self.world_started
+    }
+
+    /// 走时门（[env+0x278]≥PLAYING；独立事实，与 `world_started` 的先后序未证）。
+    pub fn clock_gate_open(&self) -> bool {
+        self.session.gate_state() >= STATE_PLAYING
+    }
+
+    /// 走时门原始 GAME_STATE（=slot0 记录 +0x278；名表 [`crate::netsession::state_name`]）。
+    pub fn session_gate_state(&self) -> i32 {
+        self.session.gate_state()
+    }
+
+    /// 相位投影。
+    pub fn phase(&self) -> WorldPhase {
+        if !self.world_started {
+            return WorldPhase::WaitWorld;
+        }
+        match self.session.gate_state() {
+            STATE_PLAYING | STATE_PAUSING => WorldPhase::Playing,
+            STATE_PAUSED => WorldPhase::Paused,
+            _ => WorldPhase::WorldInitialized,
+        }
+    }
+
+    /// 世界启动编排（FUN_6f1c5bb0；输入=旗标 0x80000/两隐藏实参〔值面不入观测〕，
+    /// 其余输入经 [`WorldStartHost`] 钩）。成功时施加第 12 段 FUN_6f30f6e0 速率档
+    /// 写到时钟域（env+0x22a8/0x22ac）；失败面/已执行段状态写见
+    /// [`worldstart::world_start`] 档注。
+    pub fn world_start(
+        &mut self,
+        host: &mut dyn WorldStartHost,
+        flag_0x80000: bool,
+        hidden_ecx: u32,
+        hidden_edx: u32,
+    ) -> Result<(), WorldStartFailure> {
+        let r = worldstart::world_start(&mut self.game, host, flag_0x80000, hidden_ecx, hidden_edx);
+        self.world_started = r.is_ok();
+        let effects = r?;
+        worldclock::set_rate_tier(&mut self.clock, effects.rate_tier_param);
+        Ok(())
+    }
+
+    /// 世界时钟泵一次驱动（FUN_6f30ff00；`ts_ms`=帧驱动时间戳，显式输入）。
+    ///
+    /// 别名同步（档头「别名同步」）；恒 `Ok(true)`=原版返回值。拒绝时不触碰状态。
+    pub fn advance(
+        &mut self,
+        host: &mut dyn ClockHost,
+        ts_ms: i32,
+    ) -> Result<bool, AdvanceBlocked> {
+        // 前置（模型层）：分母零+门开+未暂停=原版 #DE 位形，显式拒绝。
+        if self.session.gate_state() >= STATE_PLAYING
+            && self.clock.paused_22bc == 0
+            && self.clock.speed_den_22b8 == 0
+        {
+            return Err(AdvanceBlocked::SpeedDenominatorZero);
+        }
+        let Self { clock, session, .. } = self;
+        // env→时钟副本（别名域以会话记录为准）。
+        clock.state_0278 = session.records[0].state_0278;
+        clock.cmd_buffer_0284 = session.records[0].cmd_buffer_0284;
+        clock.local_slot_0610 = session.local_slot_0610;
+        let mut bridge = ClockBridge {
+            session,
+            inner: host,
+        };
+        let ret = worldclock::advance(clock, &mut bridge, ts_ms);
+        // 时钟→记录回写（同一 dword 的别名落账；泵内唯一状态写=5→6 恒合法）。
+        session.records[0].state_0278 = clock.state_0278;
+        session.records[0].cmd_buffer_0284 = clock.cmd_buffer_0284;
+        Ok(ret)
+    }
+}
+
+/// 时钟钩桥：`slot_result`（终局冲刷门输入）由持有的记录表作答（asm 0x6f30ff3a
+/// 公式单一源），其余钩透传调用方 host；本机槽不在表内时回退 host 钩。
+struct ClockBridge<'a> {
+    session: &'a SessionRuntime,
+    inner: &'a mut dyn ClockHost,
+}
+
+impl ClockHost for ClockBridge<'_> {
+    fn walk_records(&mut self, clock: &mut WorldClock) {
+        self.inner.walk_records(clock);
+    }
+    fn slot_result(&mut self, clock: &mut WorldClock) -> i32 {
+        match self.session.local_state() {
+            Some(v) => v,
+            None => self.inner.slot_result(clock),
+        }
+    }
+    fn provider_pump(&mut self, clock: &mut WorldClock) {
+        self.inner.provider_pump(clock);
+    }
+    fn outbound_flush(&mut self, clock: &mut WorldClock) {
+        self.inner.outbound_flush(clock);
+    }
+    fn top_up_command_buffer(&mut self, clock: &mut WorldClock) -> bool {
+        self.inner.top_up_command_buffer(clock)
+    }
+    fn rate_factor(&mut self, clock: &mut WorldClock) -> i32 {
+        self.inner.rate_factor(clock)
+    }
+    fn game_tick_payload(&self, clock: &WorldClock) -> f32 {
+        self.inner.game_tick_payload(clock)
+    }
+    fn now_wall(&mut self, clock: &mut WorldClock) -> u32 {
+        self.inner.now_wall(clock)
+    }
+    fn dispatch(&mut self, clock: &WorldClock, event: ClockEvent) {
+        self.inner.dispatch(clock, event);
+    }
+}

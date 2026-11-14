@@ -1,10 +1,9 @@
 //! E-0231 CNetSession 游戏状态机场景向量（FUN_6f312740+九转移站转录验收）。
 //!
 //! 消费证据：docs/evidence/e0231.md 事实F+认领块（刀3）；raw e0231j/e0231k。
-//! 模块 `#[path]` 双编译（刀1/2 同配方）。
+//! 模块经 lib 正式面消费（2026-11-14 运行时班起；此前 `#[path]` 双编译）。
 
-#[path = "../src/netsession.rs"]
-mod netsession;
+use war3::netsession;
 
 use netsession::{
     fake, join, on_event_playing, on_event_state3, pause_request, reset, save_complete, save_pause,

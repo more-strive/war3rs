@@ -2,12 +2,11 @@
 //!
 //! 消费证据：docs/evidence/e0231.md 事实D+增补段（raw e0231i 汇编全量定谳 ftol 操作数
 //! 与子步循环递减；e0231i2 常量钉值）；体全文=out-20261112152312-e2219h（E-0219）。
-//! 模块经 `#[path]` 双编译（objdata_e0229 先例，lib.rs 归属约束未接线）。
+//! 模块经 lib 正式面消费（2026-11-14 运行时班起；此前 `#[path]` 双编译）。
 
-#[path = "../src/worldclock.rs"]
-mod worldclock;
+use war3::worldclock;
 
-use worldclock::{advance, ClockEvent, ClockHost, WorldClock};
+use worldclock::{advance, set_rate_tier, ClockEvent, ClockHost, WorldClock};
 
 /// 记录型 host：默认=「无记录可补」世界（top_up 恒 false）。
 #[derive(Default)]
@@ -428,11 +427,15 @@ fn t10_command_buffer_topup_loop() {
     assert_eq!(c.cmd_buffer_0284, 0, "4×25 消耗恰尽");
 }
 
-/// T11 自适应不活跃支：使能全零→速度 0、增量 0、预算不动。
+/// T11 自适应两支（asm 0x6f30ffd8..0x6f310003 极性定谳，勘正先转录）：空闲域
+/// A/B 任一非零且五计数和==0 → 速度 0、增量 0；**全零默认 env**（A=B=和=0）→
+/// 选档支 denom==0 路径=恒 1.0 档、带符号 Δ 直传（增量照常入预算）。
 #[test]
-fn t11_idle_adaptive_zero_speed() {
+fn t11_adaptive_idle_vs_default() {
+    // 空闲支：A 非零（或 B 非零）且和==0 → 速度 0、预算不动。
     let mut c = running();
     c.local_slot_0610 = 0;
+    c.busy_a_02ec = 1;
     let mut h = RecHost::default();
     advance(&mut c, &mut h, 50);
     assert_eq!(c.speed_22b0.to_bits(), 0);
@@ -441,6 +444,21 @@ fn t11_idle_adaptive_zero_speed() {
         .events
         .iter()
         .any(|e| matches!(e, ClockEvent::GameTick { .. } | ClockEvent::IdleTick { .. })));
+    let mut c = running();
+    c.local_slot_0610 = 0;
+    c.busy_b_02f4 = 1;
+    let mut h = RecHost::default();
+    advance(&mut c, &mut h, 50);
+    assert_eq!(c.speed_22b0.to_bits(), 0);
+
+    // 全零默认：选档支+denom==0 → 1.0 档、Δ直传 → 预算 50 → 2 turns。
+    let mut c = running();
+    c.local_slot_0610 = 0;
+    let mut h = RecHost::default();
+    advance(&mut c, &mut h, 50);
+    assert_eq!(c.speed_22b0.to_bits(), 0x3F80_0000, "denom==0 支恒 1.0");
+    assert_eq!(c.budget_2250, 0, "50ms → 2 turns 恰耗尽");
+    assert_eq!(game_ticks(&h.events), 10);
 }
 
 /// T12 常量自洽（位精确钉值=E-0231 增补段 raw e0231i/i2）。
@@ -478,4 +496,28 @@ fn t12_constants_bit_exact() {
     assert_eq!(worldclock::field::BUDGET, 0x2250);
     assert_eq!(worldclock::field::GAME_MS, 0x1c70);
     assert_eq!(worldclock::key::GAME_TICK, 0x40090092);
+}
+
+/// T13 速率档写方 FUN_6f30f6e0（体=e0231a raw）：min(ECX,2) clamp+恒等掩码+
+/// [0x22a8]=idx、[0x22ac]=|速率表[idx]|/5.0（f64 除收窄）。
+#[test]
+fn t13_set_rate_tier() {
+    let mk = |ecx: u32| {
+        let mut c = WorldClock::default();
+        set_rate_tier(&mut c, ecx);
+        c
+    };
+    let c = mk(0);
+    assert_eq!(c.rate_idx_22a8, 0);
+    assert_eq!(
+        c.rate_scale_22ac.to_bits(),
+        ((3.0f64 / 5.0) as f32).to_bits()
+    );
+    let c = mk(1);
+    assert_eq!(c.rate_idx_22a8, 1);
+    assert_eq!(c.rate_scale_22ac, 0.8);
+    let c = mk(7); // clamp 2
+    assert_eq!(c.rate_idx_22a8, 2);
+    assert_eq!(c.rate_scale_22ac, 1.0);
+    assert_eq!(worldclock::field::RATE_SCALE, 0x22ac);
 }

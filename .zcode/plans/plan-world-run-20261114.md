@@ -93,6 +93,22 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **验证结果**：netsession 11/11+worldclock 回归 12/12+worldstart 回归 10/10+guard 5/5（隔离 target）；三套件零警告；rustfmt clean。
 - **未决项**：回调四站 CNetEvent 类名与触发源；FUN_6f30c230/6f3121c0/6f306e60 体；状态 3 业务名。
 
+## 轮次 6（运行时装配班：world_runtime/session_runtime 三模型晋升，2026-11-14；轮次 5=并行窗刀4 tick_runtime，编号互让）
+
+- **目标**：用户直派任务书——把 worldstart/worldclock/netsession 从 tests `#[path]` 专用模型晋升为正式运行时组件：运行时持有三态、advance 接显式时间、状态机接入走时门、结构测试 WaitWorld→WorldInitialized→Playing/Paused；不改 menu_preview/GameHost（接线请求）。
+- **证据 ID**：E-0231（唯一消费源；raw e0231i/j/k 汇编逐站复核别名关系+极性勘正；e0231a raw=FUN_6f30f6e0 体）。零新 REA job。
+- **实现范围**：`src/session_runtime.rs`+`src/world_runtime.rs`（新）+`src/{worldstart,worldclock,netsession}.rs` 修正（见 e0231.md 消费注记：极性勘正/set_rate_tier/Result 失败面/档头勘正）+`src/lib.rs` 五模块注册+三旧套件改 lib 面+`tests/world_runtime_e0231.rs`（新 9 测）+登记四件。
+- **撞面**：并行窗 tick_runtime（GameTick 消费链，自称刀4 未登记）互补不冲突；runtime_host 已入库 f095987c（`trait WorldRuntime`/`TickConsumer`/`TickOutcome` 接缝）——见下接线请求。锚表 `#[allow(dead_code)]` 保留（彼双编译域零警）。
+- **验证结果**：world_runtime 9/9+worldclock 13/13（T11 重写+T13 新增）+worldstart 10/10+netsession 11/11+guard 5/5+check --all-targets 本班文件零警（余警=基线族六处）——全部在冻结 worktree（HEAD f095987c+本班文件单变量；主树被他窗在途 render/terrain_mesh 瞬态破编译挡，不代修）；全量 --no-fail-fast 红集=既有白名单族零新红（e0130 散文件漂移在档）。rustfmt 触及文件 clean。
+- **未决项**：未决⑨ 速度分子/分母写方（#DE 位形=运行时拒绝面）；0x22bc 写方路径未接入；FUN_6f1c1cb0 拆除对记录/时钟的清理写；初始化与开跑站先后序；玩家表长。
+
+## 接线请求（集成窗口执行——本班未动 menu_preview.rs/GameHost/tests/game_host）
+
+1. **runtime_host 世界接缝实施体**（f095987c `trait WorldRuntime{tick(&HudSnapshot)->TickOutcome}`）：适配层建议=新小模块（或 runtime_host 内 impl）持有 `war3::world_runtime::WorldRuntime`+显式时间戳源（tick() 无时参——时间戳供给=适配层职责，勿从墙钟偷读：原版驱动=事实C 回调链 FUN_6f14cd40 未证）；映射=phase WaitWorld/WorldInitialized→`TickOutcome::Idle`、Playing→advance 后按事件有无 Advanced/Idle、`AdvanceBlocked`→`Blocked(reason)`；**不触碰 GameSession 相位机**（接缝纪律=恒 WaitWorld 落档——自建世界模型非合法 Live 观测源，E-0206/E-0104）；速度分子/分母须先取证写方（未决⑨）再接真实驱动，测试/预览态可显式 fixture 供给。
+2. **GameSession 侧挂点**（集成窗口裁量）：`GameSession` 增 `world: Option<world_runtime::WorldRuntime>` 字段或宿主侧并行持有；`WaitWorld→Live` 仍走 live_state 观测门单一源（world_runtime 的 phase 投影是**世界编排面**，不并入 glue 相位机，两域分立已在 R7 测试钉死）。
+3. **menu_preview**：LOADING-SKIP 边沿后世界态呈现如需 tick 面——经 runtime_host 接缝（上 1），不直连 world_runtime（bin 归属=游戏宿主班接线请求，plan-runtimehost 已注记指向更新）。
+4. **别名桥合一裁定**（tick_runtime 刀4 接口请求第④项互指）：本班 `world_runtime::advance` 与刀4 `TickRuntime::drive` 各持一份 env↔记录同步桥（语义同源：env=表基址、slot0 记录=env+0x278/+0x284、turn 尾 5→6 回落）——两实现并存期互不调用；合一方向（单一持有者收编另一侧、或抽公共别名层）由集成窗口按 GameTick 消费方取证面（未决①）定形后裁定，本班不预设。
+
 ## 轮次 5（写码窗·刀4：世界 tick 消费链，2026-11-14）
 
 - **目标**：第四子步=第一个真实可观察的 GameTick 消费链（交付边界=「tick 输入→状态变化」可审计链，非复制 worldclock 测试）。证据=E-0231 事实C/D/F+增补段（纯消费）+E-0213 面二/三（暂停旗标层/基址链）+E-0210 事实②④（命令泵链/缓冲门）+E-0229 §⑥⑦（通道键族语境）；零新 REA job。

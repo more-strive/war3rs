@@ -1,10 +1,10 @@
 //! E-0231 世界初始化序模型场景向量（FUN_6f1c5bb0 十三段+尾四体转录验收）。
 //!
 //! 消费证据：docs/evidence/e0231.md 事实A+认领块（刀2）；编排体全文=E-0212 raw i
-//! （out-20261112083545）；内层 46 体=e0231a raw。模块 `#[path]` 双编译（刀1 同配方）。
+//! （out-20261112083545）；内层 46 体=e0231a raw。模块经 lib 正式面消费
+//! （2026-11-14 运行时班起；此前 `#[path]` 双编译）。
 
-#[path = "../src/worldstart.rs"]
-mod worldstart;
+use war3::worldstart;
 
 use worldstart::{
     callee as ca, cgameui_face, clear_timer_fire_event, finalize_start, lazy_get_001c, GameObject,
@@ -177,7 +177,7 @@ fn c(s: &str) -> String {
 fn t1_full_sequence() {
     let mut g = GameObject::default();
     let mut h = RecHost::full();
-    let ok = worldstart::world_start(&mut g, &mut h, true, 0xaa, 0xbb);
+    let ok = worldstart::world_start(&mut g, &mut h, true, 0xaa, 0xbb).is_ok();
     assert!(ok);
     // 状态面
     assert!(g.exists);
@@ -319,7 +319,7 @@ fn t2_world_init_fail() {
         world_init: false,
         ..RecHost::full()
     };
-    assert!(!worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_err());
     assert_eq!(h.log.last().unwrap(), "h:world_init");
     assert!(!h.log.iter().any(|e| e == &c("6f76ee40")));
 }
@@ -332,7 +332,7 @@ fn t3_session_gate_short_circuit_semantics() {
         gate_flag: false,
         ..RecHost::full()
     };
-    assert!(!worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_err());
     assert!(
         h.log.iter().any(|e| e == "h:session_switch"),
         "原版无条件调用后合取"
@@ -349,7 +349,7 @@ fn t4_session_switch_fail() {
         session_switch: false,
         ..RecHost::full()
     };
-    assert!(!worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_err());
     assert!(!h.log.iter().any(|e| e == &c("6f1c6260")));
 }
 
@@ -361,7 +361,7 @@ fn t5_gate_0x104_fail() {
         gate_0x104: false,
         ..RecHost::full()
     };
-    assert!(!worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_err());
     assert_eq!(g.session.flags_0038, 0x80000, "旗标写入先于该门");
     assert!(!h.log.iter().any(|e| e == "p:0.25"));
 }
@@ -374,7 +374,7 @@ fn t6_jass_conjunction() {
         mapset_ready: false,
         ..RecHost::full()
     };
-    assert!(!worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_err());
     assert_eq!(h.jass_seen, Some((1, true)), "无条件调用后合取");
     assert!(!h.log.iter().any(|e| e == &c("6f89d040")));
 
@@ -384,7 +384,7 @@ fn t6_jass_conjunction() {
         extras_pending: true,
         ..RecHost::full()
     };
-    assert!(worldstart::world_start(&mut g2, &mut h2, true, 0, 0));
+    assert!(worldstart::world_start(&mut g2, &mut h2, true, 0, 0).is_ok());
     assert_eq!(h2.jass_seen, Some((0, false)));
 }
 
@@ -397,7 +397,7 @@ fn t7_build_gates_and_reads() {
         read_u32_vals: vec![0],
         ..RecHost::full()
     };
-    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_ok());
     assert!(h.log.iter().any(|e| e == &c("6f356480")));
     assert!(!h.log.iter().any(|e| e == &c("6f1c31a0")));
     assert!(!h.log.iter().any(|e| e == &c("6f39d7b0")));
@@ -413,7 +413,7 @@ fn t7_build_gates_and_reads() {
         build: 0x17aa,
         ..RecHost::full()
     };
-    assert!(worldstart::world_start(&mut g2, &mut h2, true, 0, 0));
+    assert!(worldstart::world_start(&mut g2, &mut h2, true, 0, 0).is_ok());
     assert!(!h2.log.iter().any(|e| e == &c("6f1c31a0")));
 }
 
@@ -426,7 +426,7 @@ fn t8_campaign_and_teardown() {
         campaign: Some("Human01".into()),
         ..RecHost::full()
     };
-    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0));
+    assert!(worldstart::world_start(&mut g, &mut h, true, 0, 0).is_ok());
     let i_teardown = h.log.iter().position(|e| e == "h:teardown").unwrap();
     assert_eq!(i_teardown, 1, "进度 0.01 后即拆除");
     let want_set = [

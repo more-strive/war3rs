@@ -9,10 +9,11 @@
 //! （E-0231 新沿留）——本模块只转录站体，由调用方按事件接线；FUN_6f30c230/
 //! FUN_6f306e60/FUN_6f3121c0 等体未消费=host 钩。不自驱。
 //!
-//! 落位：未入 lib.rs（归属约束），tests `#[path]` 双编译。
+//! 落位：lib.rs 正式注册（2026-11-14 运行时班）；记录表持有/槽位选址=
+//! crate::session_runtime，三者装配=crate::world_runtime。
 
 /// 站体与数据锚。
-#[allow(dead_code)] // 锚表=文档面
+#[allow(dead_code)] // 锚表=文档面（lib pub 域无警；保留=tests `#[path]` 双编译消费方零警）
 pub mod va {
     /// `CNetData::CNetSession::SetGameState`（this=记录+8，写 [this+0x270]）。
     pub const FN_SET_GAME_STATE: u32 = 0x6f312740;

@@ -52,6 +52,17 @@
 //! `game_hud`（P2 纵向·HUD 首帧结构接线：GameSession→hud_snapshot × FDF 域
 //! 27 档装载 × 39 名 FrameTree/FrameArena 绑定 × ConsoleUI 单成员发射集
 //! DrawList+结构化统计；发射集全集=未决沿留 E-0193）。
+//! `netsession`（CNetSession 游戏状态机：SetGameState 转移表全表 × PDB 状态名 ×
+//! 九转移站〔开跑/暂停/恢复/存档暂停/存档完成/复位等〕× per-player 记录域）。
+//! `worldclock`（世界时钟泵 FUN_6f30ff00：走时门/首帧门 × 速度七档 × 预算累加
+//! cap 4000 × 25ms turn×5ms 子步 GameTick 派发 × 三事件键族 × 速率档写方）。
+//! `worldstart`（世界初始化序 FUN_6f1c5bb0 十三段+尾四体：callee VA 锚表 ×
+//! 进度位形 × build 三门 × GameObject/SessionState 状态域 × 结构化失败面）。
+//! `session_runtime`（CNetSession 玩家记录表持有者：env==表基址别名关系 ×
+//! 槽位站选址包装 × 本机槽 [env+0x610] 承载）。
+//! `world_runtime`（世界运行时装配：持有 game/clock/session × advance 别名同步 ×
+//! WaitWorld→WorldInitialized→Playing/Paused 相位投影 × 分母零显式拒绝——
+//! 不自驱，无自主世界更新）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -82,6 +93,7 @@ pub mod loadsrc;
 pub mod mapload;
 pub mod mpq;
 pub mod netcmd;
+pub mod netsession;
 pub mod objdata;
 pub mod objdb;
 pub mod pe;
@@ -93,7 +105,11 @@ pub mod replay;
 pub mod rtti;
 pub mod save;
 pub mod script_runtime;
+pub mod session_runtime;
 pub mod slk;
 pub mod storm;
 pub mod uidref;
 pub mod window;
+pub mod world_runtime;
+pub mod worldclock;
+pub mod worldstart;

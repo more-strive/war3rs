@@ -9,17 +9,20 @@
 //!   驱动（E-0231 事实C 的回调链）归集成窗。没有自主世界更新，不构成可玩或真实 Live。
 //! - 派发下游（FUN_6f30ada0→FUN_6f3098d0→命令泵）与世界模拟本体（E-0231 未决①）由
 //!   [`ClockHost::dispatch`] 承载，本模块只产出事件与状态变更。
-//! - 未证语义的四个原版调用（溢出检查 FUN_6f312490/终局冲刷 FUN_6f312a40/状态 5 尾钩
-//!   FUN_6f312740/速率因子 FUN_6f2877b0·7c0）= host 钩，默认空实现，不猜。
+//! - 未证语义的原版调用（提供者泵 FUN_6f312490/分块出站冲刷 FUN_6f312a40/速率因子
+//!   FUN_6f2877b0·7c0）= host 钩，默认空实现，不猜；状态 5 尾钩 FUN_6f312740(6)
+//!   已按 E-0231 事实F 入模（5→6 合法转移恒成立直写）。
+//! - 累加分母 [env+0x22b8] 写方未证（E-0231 未决⑨）：原版 `DIV [esi+0x22b8]`
+//!   （asm 0x6f310090）无零保护——门开且未暂停时遇 0 即 #DE。本转录不代写不吞错，
+//!   持有方（[`crate::world_runtime`]）以前置检查显式拒绝。
 //!
-//! 落位：本文件未在 lib.rs 声明（归属约束），tests 侧 `#[path]` 双编译（objdata_e0229
-//! 先例）；零 crate 依赖，晋升=集成窗加一行 `pub mod worldclock;`。
+//! 落位：lib.rs 正式注册（2026-11-14 运行时班）；持有/推进对象=crate::world_runtime。
 //!
 //! 证据：E-0231（docs/evidence/e0231.md 事实C/D+增补段；raw e0231i 汇编全量、
 //! out-20261112152312-e2219h 伪码全文、e0231i2 常量钉值）；字段域 canon 见 E-0213 面三。
 
 /// 泵体与数据锚（Game.dll 1.27，sha256 e04d1716…）。
-#[allow(dead_code)] // 锚表=文档面（晋升 lib 后 pub 无警；tests 双编译域私有）
+#[allow(dead_code)] // 锚表=文档面（lib pub 域无警；保留=tests `#[path]` 双编译消费方零警）
 pub mod va {
     /// 世界时钟泵 FUN_6f30ff00（唯一引用站=未定义区 thunk 0x6f30c8c0）。
     pub const FN_CLOCK_PUMP: u32 = 0x6f30ff00;
@@ -44,7 +47,7 @@ pub mod va {
 }
 
 /// 事件键（会话命令通道键族 0x40090072..81 的对局带延伸，E-0229 §⑥ 邻接）。
-#[allow(dead_code)]
+#[allow(dead_code)] // 同 va 注
 pub mod key {
     /// `CNetEventGameTick`。
     pub const GAME_TICK: u32 = 0x40090092;
@@ -55,7 +58,7 @@ pub mod key {
 }
 
 /// env/会话状态对象域偏移（E-0231 事实C/D；判据族 canon=E-0213 面三）。
-#[allow(dead_code)]
+#[allow(dead_code)] // 同 va 注
 pub mod field {
     /// 会话状态机（FUN_6f1cd500 setter；`<4` 本泵早退）。
     pub const STATE: u32 = 0x278;
@@ -85,6 +88,8 @@ pub mod field {
     pub const CMD_BUFFER: u32 = 0x284;
     /// 速率档索引（写方 FUN_6f30f6e0 clamp 0..2）。
     pub const RATE_IDX: u32 = 0x22a8;
+    /// 速率档换算（|速率表[idx]|/5.0；写方 FUN_6f30f6e0，泵不读=观测面）。
+    pub const RATE_SCALE: u32 = 0x22ac;
     /// 游戏毫秒计数（+5/子步）。
     pub const GAME_MS: u32 = 0x1c70;
     /// 子计数（+5/子步，>250 减 250）。
@@ -198,17 +203,20 @@ pub struct WorldClock {
     pub cmd_buffer_0284: i32,
     /// [env+0x22a8] 速率档索引。
     pub rate_idx_22a8: i32,
+    /// [env+0x22ac] 速率档换算（|速率表[idx]|/5.0；写方 FUN_6f30f6e0，泵不读）。
+    pub rate_scale_22ac: f32,
     /// [env+0x1c70] 游戏毫秒计数。
     pub game_ms_1c70: i32,
     /// [env+0x22c0] 子计数（模 250）。
     pub sub_counter_22c0: u32,
     /// [env+0x1c6c] 派发模式标记（1=GameTick 段、3=Idle 段、0=空闲）。
     pub dispatch_mode_1c6c: i32,
-    /// [env+0x2ec] 自适应使能 A（无符号非零=活跃）。
+    /// [env+0x2ec] 自适应空闲域 A（非零=空闲；asm 0x6f30ffd8 定谳，见 `advance`）。
     pub busy_a_02ec: u32,
-    /// [env+0x2f4] 自适应使能 B（非零=活跃）。
+    /// [env+0x2f4] 自适应空闲域 B（非零=空闲；同上）。
     pub busy_b_02f4: i32,
-    /// [env+0x13fc/0x139c/0x13c4/0x13bc/0x13b8] 五计数和输入（非零=活跃；全零且使能零→速度 0）。
+    /// [env+0x13fc/0x139c/0x13c4/0x13bc/0x13b8] 五计数和输入（非零→选档支；
+    /// 全零且空闲域全零→denom==0 支恒 1.0 档/带符号直传）。
     pub busy_counters: [i32; 5],
 }
 
@@ -277,8 +285,11 @@ pub fn advance(clock: &mut WorldClock, host: &mut dyn ClockHost, ts_ms: i32) -> 
     let mut incr = delta;
     if clock.local_slot_0610 == 0 {
         let sum: i32 = clock.busy_counters.iter().sum();
-        let active = clock.busy_a_02ec > 0 || clock.busy_b_02f4 != 0 || sum != 0;
-        if active {
+        // 汇编定谳（e0231i 0x6f30ffd8..0x6f310003）：空闲域 A/B 全零（或五计数和≠0）
+        // → 选档支；任一空闲域非零且和==0 → 速度 0、增量 0。
+        // （勘正：先转录极性反——「使能非零=活跃」不实，全零默认 env 走 1.0 档。）
+        let select = (clock.busy_a_02ec == 0 && clock.busy_b_02f4 == 0) || sum != 0;
+        if select {
             let denom = clock.adaptive_2258;
             if denom == 0 {
                 clock.speed_22b0 = 1.0;
@@ -398,4 +409,17 @@ pub fn advance(clock: &mut WorldClock, host: &mut dyn ClockHost, ts_ms: i32) -> 
         clock.dispatch_mode_1c6c = 0;
     }
     true
+}
+
+/// 速率档写方 `FUN_6f30f6e0`（世界启动编排第 12 段 callee；体=e0231a raw）：
+/// `idx=min(ECX,2)`（无符号）→ 恒等掩码 `-(idx!=0)&idx`（如实转录，零仍零）→
+/// 写 [env+0x22a8]=idx、[env+0x22ac]=|速率表[idx]|/5.0（f64 除后收窄 f32；
+/// 绝对值经伴随表 ABS_PARTNER_TABLE 形态）。
+pub fn set_rate_tier(clock: &mut WorldClock, ecx: u32) {
+    let mut idx = ecx.min(2);
+    idx &= u32::from(idx != 0).wrapping_neg(); // -(idx!=0)&idx（恒等，原版形态）
+    clock.rate_idx_22a8 = idx as i32;
+    let v = RATE_TABLE[idx as usize] as f64;
+    let partner = if v < 0.0 { 4294967296.0 } else { 0.0 }; // |v| 的伴随表路径
+    clock.rate_scale_22ac = ((v + partner) / 5.0) as f32;
 }
