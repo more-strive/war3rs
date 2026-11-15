@@ -1,0 +1,18 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fV:190-alloc-23c8-datah 尺寸 0x23c8+Data.h 源路径/行 0x74 断言串
+PASS: fV:190-slot-store [env+0x10][slot*4]=记录（am..an 对合）
+PASS: fV:190-ctor-call 失败零记录/成功就地构造
+PASS: fV:190-zero-callers 经 36B thunk 间接（am..an 解码形）
+PASS: fV:fb20-alloc-23c8
+PASS: fV:fb20-slot8-store 槽 8 固定位（=本机槽 override 键族 [8,3,1,0]）
+PASS: fV:fb20-null-on-fail 分配失败槽位置零
+PASS: fV:fb20-caller-boot caller=boot 主运行段尾（E-0219 对合）
+TOTAL PASS 17/17

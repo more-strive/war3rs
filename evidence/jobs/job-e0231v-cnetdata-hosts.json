@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0231 v——CNetData ctor 两 caller 逐体（记录分配宿主链收口）：6f2ff190+6f30fb20 反编译+各自 backward 一跳",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f2ff190", "0x6f30fb20"] }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f2ff190", "direction": "backward" }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f30fb20", "direction": "backward" }
+    }
+  ]
+}
