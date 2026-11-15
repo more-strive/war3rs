@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录续三——尺度根值终跳：FUN_6f0b9fa0（尺度传播体）callers→根设置体（分辨率派生 vs 常量定谳）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0b9fa0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0c0d90" } }
+ ]
+}

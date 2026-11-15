@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录（写码窗消费空洞：ui_scale=800 系工程假设、原版尺度真值未证——主菜单呈现 80% 缩放嫌疑）：CLayoutFrame vtable 0x6f95cb54（E-0140②）LE byte 扫→构造体（+0x60 尺度初值写方）；尺度 setter FUN_6f0bd7e0 直调面。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "54cb956f" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0bd7e0" } }
+ ]
+}

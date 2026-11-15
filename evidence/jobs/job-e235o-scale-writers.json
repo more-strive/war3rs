@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0235 补录续二——尺度根值：尺度写方 caller 三体 FUN_6f0b9fa0/6f0c0d90/6f0c19c0（6f0a26b0 已取=传播体）——定根尺度取值（1.0 vs 1000 vs 分辨率派生）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0b9fa0", "0x6f0c0d90", "0x6f0c19c0"] } }
+ ]
+}

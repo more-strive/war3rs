@@ -158,4 +158,9 @@ required-features = ["render", "fontraster"]
 name = "game_hud_render_e0209"
 required-features = ["render"]
 
-
+[[test]]
+# E-0235 增补·定标面像素回归（主菜单「文字成框框」缺陷诊断刀升格）：
+# 锚1 字形管线形态==FreeType 位图；锚2 gold 顶点色 Rgba8/Bgra8Srgb 直绘同值；
+# 锚3 MainMenu 真树 ui_scale=host_w/0.8 定标带（语料/WARP 缺=skip-with-reason）。
+name = "font_pixels_e0235"
+required-features = ["render", "fontraster"]

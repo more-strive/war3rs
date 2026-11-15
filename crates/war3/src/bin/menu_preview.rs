@@ -205,6 +205,8 @@ Options:
                   (structured lines only; verification entry)
   --audio-backend <b>  null | recording (default null; real device output
                   deferred to TR-HARNESS)
+  --dump-frame <p> write the first presented frame (raw RGBA) to <p>
+                  (engineering diagnostic; window-path parity source)
   -h | --help     this help
 
 Exit codes: 0 ok; 2 usage; 3 install-root fatal (code 3/0x104) or blocked
@@ -225,6 +227,7 @@ struct Args {
     registry: bool,
     headless: bool,
     audio_recording: bool,
+    dump_frame: Option<String>,
 }
 
 fn parse_args() -> Result<Args, i32> {
@@ -240,6 +243,7 @@ fn parse_args() -> Result<Args, i32> {
         registry: false,
         headless: false,
         audio_recording: false,
+        dump_frame: None,
     };
     let mut i = 0;
     while i < argv.len() {
@@ -272,6 +276,13 @@ fn parse_args() -> Result<Args, i32> {
             },
             "--registry" => args.registry = true,
             "--headless" => args.headless = true,
+            "--dump-frame" => match value() {
+                Some(v) if !v.trim().is_empty() => args.dump_frame = Some(v),
+                _ => {
+                    eprintln!("ARG-ERROR: --dump-frame needs a non-empty path\n\n{USAGE}");
+                    return Err(2);
+                }
+            },
             "--audio-backend" => match value().as_deref() {
                 Some("null") => args.audio_recording = false,
                 Some("recording") => args.audio_recording = true,
@@ -417,6 +428,11 @@ const ATLAS_PAGE_SIZE: u32 = 256;
 /// 全局 Y 分辨率缩放承载（DAT_6fbbd358 预览工程值=1.0；E-0224① 行高下限
 /// 2.0/scale 入参面）。
 const PREVIEW_Y_SCALE: f32 = 1.0;
+
+/// UI 定标（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——CinematicPanel
+/// 上下信箱边框对角锚同宽 0.8 的对称满幅语料锚 ⇒ 有效像素尺度=宿主宽/0.8；
+/// 800×600 下=1000。原 `HOST_W`（800）=整体 80% 缩小的工程假设，退役）。
+const UI_SCALE: f32 = HOST_W as f32 / 0.8;
 
 /// Title 是纯代码屏，当前预览没有其代码绘制面（装配日志明确 NO-DRAW）。
 /// 直接进入已装配的 MainMenu，避免可见窗口只显示清屏色。
@@ -979,10 +995,13 @@ struct PreviewApp {
     unrouted_seen: HashSet<u32>,
     error: bool,
     done: bool,
+    /// `--dump-frame` 落盘目标（首帧回读一次；工程诊断面）。
+    dump_frame: Option<String>,
+    dumped: bool,
 }
 
 impl PreviewApp {
-    fn new(pv: Preview, budget: RunBudget) -> Self {
+    fn new(pv: Preview, budget: RunBudget, dump_frame: Option<String>) -> Self {
         Self {
             pv,
             budget,
@@ -997,6 +1016,8 @@ impl PreviewApp {
             unrouted_seen: HashSet::new(),
             error: false,
             done: false,
+            dump_frame,
+            dumped: false,
         }
     }
 
@@ -1100,6 +1121,108 @@ impl PreviewApp {
             }
         }
         gfx.queue.submit([encoder.finish()]);
+        // --dump-frame：首帧呈现纹理回读落盘（工程诊断面——窗口真呈现
+        // 〔surface 格式/DPI/绑定链〕对拍源；直绘==离屏已由
+        // tests/render_direct_e0216 承载，本面捕获窗口侧差分）。
+        if let Some(path) = self.dump_frame.clone().filter(|_| !self.dumped) {
+            let tex = view.texture();
+            let w = tex.size().width;
+            let h = tex.size().height;
+            let bpr = (w * 4).next_multiple_of(256);
+            let readback = gfx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("menu-preview-dump"),
+                size: bpr as u64 * h as u64,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            let mut enc = gfx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("menu-preview-dump-enc"),
+                });
+            enc.copy_texture_to_buffer(
+                wgpu::TexelCopyTextureInfo {
+                    texture: tex,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &readback,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(bpr),
+                        rows_per_image: None,
+                    },
+                },
+                wgpu::Extent3d {
+                    width: w,
+                    height: h,
+                    depth_or_array_layers: 1,
+                },
+            );
+            gfx.queue.submit(Some(enc.finish()));
+            let slice = readback.slice(..);
+            slice.map_async(wgpu::MapMode::Read, |_| {});
+            gfx.device
+                .poll(wgpu::PollType::Wait {
+                    submission_index: None,
+                    timeout: None,
+                })
+                .expect("dump poll");
+            let data = slice.get_mapped_range().expect("dump map");
+            let mut out = Vec::with_capacity(w as usize * h as usize * 4);
+            for row in 0..h as usize {
+                let start = row * bpr as usize;
+                out.extend_from_slice(&data[start..start + w as usize * 4]);
+            }
+            drop(data);
+            readback.unmap();
+            let mut hh = war3::loader::installroot::Sha256::new();
+            hh.update(&out);
+            let digest = hex_lower(&hh.finalize());
+            match std::fs::write(&path, &out) {
+                Ok(()) => println!(
+                    "DUMP-FRAME path={path} {}x{} rgba bytes={} sha256={digest}",
+                    w,
+                    h,
+                    out.len()
+                ),
+                Err(e) => println!("DUMP-FRAME-ERROR path={path} detail={e:?}"),
+            }
+            self.dumped = true;
+            // 三件套诊断（同 dump 门内）：当前屏载荷逐件落盘+DrawList 序列化
+            // （离屏重放对拍源——窗口/离屏差分定界）。
+            if let Some(cur) = self.pv.rt.mgr.current {
+                if let Some(slot) = self.pv.slots.get(cur as usize).and_then(|s| s.as_ref()) {
+                    for (k, (w, h, p)) in slot.payloads.iter().enumerate() {
+                        let _ = std::fs::write(format!("{path}.payload{k}.rgba"), p);
+                        println!("DUMP-PAYLOAD k={k} {w}x{h} bytes={}", p.len());
+                    }
+                    let mut lj = String::from("{\"quads\":[");
+                    for (i, q) in slot.list.quads.iter().enumerate() {
+                        if i > 0 {
+                            lj.push(',');
+                        }
+                        lj.push_str(&format!(
+                            "[{},{},{},{},{:e},{:e},{:e},{:e},{},{:e},{:e},{:e},{:e},{}]",
+                            q.dst[0], q.dst[1], q.dst[2], q.dst[3],
+                            q.uv[0], q.uv[1], q.uv[2], q.uv[3],
+                            q.texture,
+                            q.color[0], q.color[1], q.color[2], q.color[3],
+                            q.frame_alpha
+                        ));
+                    }
+                    lj.push_str("]}");
+                    let _ = std::fs::write(format!("{path}.list.json"), lj);
+                    println!(
+                        "DUMP-LIST quads={} textures={}",
+                        slot.list.quads.len(),
+                        slot.list.textures.len()
+                    );
+                }
+            }
+        }
         drop(view);
         gfx.queue.present(frame);
         self.presented += 1;
@@ -1132,7 +1255,10 @@ impl ApplicationHandler for PreviewApp {
         }
         let attrs = Window::default_attributes()
             .with_title(war3::render::WINDOW_TITLE)
-            .with_inner_size(winit::dpi::LogicalSize::new(
+            // 物理像素窗（E-0235 增补·定标面勘误①：LogicalSize 在缩放 DPI 下
+            // 得 1000×750 物理 surface，而内容按 800×600 像素空间不缩放绘制
+            // =L 形黑带+表观缩小；原版=DPI 无感知物理像素窗）。
+            .with_inner_size(winit::dpi::PhysicalSize::new(
                 f64::from(HOST_W),
                 f64::from(HOST_H),
             ));
@@ -1157,7 +1283,12 @@ impl ApplicationHandler for PreviewApp {
             }
         };
         let (w, h) = clamp_surface_extent(HOST_W.max(1), HOST_H.max(1));
-        let config = derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+        let mut config = derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+        // --dump-frame 诊断面：surface 纹理回读需 COPY_SRC（共享纯函数保持
+        // RENDER_ATTACHMENT 单用途，此门就地处方式承载）。
+        if self.dump_frame.is_some() {
+            config.usage |= wgpu::TextureUsages::COPY_SRC;
+        }
         gfx.surface.configure(&gfx.device, &config);
         self.adapter_label = format!(
             "{} ({:?}, {:?})",
@@ -1197,8 +1328,12 @@ impl ApplicationHandler for PreviewApp {
             WindowEvent::Resized(size) => {
                 if let Some(gfx) = self.gfx.as_mut() {
                     let (w, h) = clamp_surface_extent(size.width.max(1), size.height.max(1));
-                    let config =
+                    let mut config =
                         derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+                    // 同上：dump 诊断门内补 COPY_SRC。
+                    if self.dump_frame.is_some() {
+                        config.usage |= wgpu::TextureUsages::COPY_SRC;
+                    }
                     gfx.surface.configure(&gfx.device, &config);
                 }
             }
@@ -1440,7 +1575,7 @@ fn real_main() -> i32 {
             &tree,
             FrameId(root),
             host,
-            HOST_W as f32,
+            UI_SCALE,
             |n| backdrop_background(n).map(str::to_owned),
         );
         // BLP 载荷预计算（E-0083/E-0069→E-0135 上传归首帧惰性）。语料缺文件/
@@ -1492,7 +1627,7 @@ fn real_main() -> i32 {
             &tree,
             FrameId(root),
             host,
-            HOST_W as f32,
+            UI_SCALE,
             PREVIEW_Y_SCALE,
             &provider,
         );
@@ -1629,7 +1764,7 @@ fn real_main() -> i32 {
         }
     };
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = PreviewApp::new(pv, budget);
+    let mut app = PreviewApp::new(pv, budget, args.dump_frame);
     if event_loop.run_app(&mut app).is_err() {
         println!("BLOCKED stage=window kind=event-loop-run");
         return 3;
