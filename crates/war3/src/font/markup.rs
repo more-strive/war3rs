@@ -334,6 +334,15 @@ pub struct MarkupRow {
 ///
 /// `advance_of` 为字符度量源（栅格缓存/provider advance）；`on_row` 逐发射
 /// 行回调（含空行——空行计行进，消费方据此排 y）。
+///
+/// **kern 对差值内联（2026-11-15 kern 感知刀，E-0234⑦）**：原版测宽
+/// FUN_6f0db5c0 的 advance 链与发射体同源（E-0224③「kerning 同事实③」
+/// ——缓存值=ceil(度量)+FUN_6f0d8370(前字,当前字)）⇒ 预算累计**含**对差值。
+/// 重建侧等价形：行内 kern 累计 `cum += kern_pair_e0234(行内前一发射字形,
+/// 当前字形)`（色码/复位 token 不更新前字——`local_38=local_50` 仅字形
+/// 分支尾；行首无 kern=每行独立执行），**笔位 x=pen+cum**（kern 计入当前
+/// 字形）、预算比较 `x+advance>max_width`、行宽=pen+cum。非 '1'/'l' 相邻
+/// 对 kern=0——既有断行行为零变化（E-0224④ 断行测试期望值维持）。
 pub fn markup_walk(
     text: &str,
     font_flags: u32,
@@ -386,6 +395,9 @@ pub fn markup_walk(
         // 行内状态（E-0224 事实④ FUN_6f0d8e40 扫描态：bVar3/local_14/local_18/local_20）。
         let mut row: Vec<MarkupRowChar> = Vec::new();
         let mut pen = 0.0f32;
+        // 行内 kern 累计（E-0234⑦ kern 感知刀：kernInto 当前字形——行首
+        // 重置=每行独立执行 local_38 自 0 起）。
+        let mut kern_cum = 0.0f32;
         let mut color = base_color;
         let mut saw_space = false; // bVar3：字面空格 0x20（其余空白不置）。
         let mut prev_ws = false; // local_14：前一非色 token 是否 iswspace。
@@ -409,7 +421,7 @@ pub fn markup_walk(
                     if !row.is_empty() {
                         on_row(&MarkupRow {
                             chars: std::mem::take(&mut row),
-                            width: pen,
+                            width: pen + kern_cum,
                         });
                     }
                     return;
@@ -447,7 +459,12 @@ pub fn markup_walk(
                         _ => unreachable!("上分支已分派"),
                     };
                     let advance = advance_of(ch);
-                    if pen + advance > max_width {
+                    // kernInto(当前字形)：相邻发射对（色码 token 不更新前字）。
+                    let kern = match row.last() {
+                        Some(prev) => kern_pair_e0234(prev.ch, ch),
+                        None => 0.0,
+                    };
+                    if pen + kern_cum + kern + advance > max_width {
                         // 首超（预算=row+ch，E-0224 事实④ db5c0 非 CJK 顶部推进）。
                         if saw_space && !ch.is_whitespace() && !nowrap {
                             // 词首站回退：行=站前缀，解析器回拨至站、续行自
@@ -463,10 +480,11 @@ pub fn markup_walk(
                         // 硬切：预算含首超字符并入行（E-0224 事实④ 溢出分支零回退）；
                         // 尾随空白裁后发射，续行行首空白吞除门=bVar3（bVar3 假
                         // 时引擎无吞——d8e40 尾 `if (bVar3)` 门）。
+                        kern_cum += kern;
                         row.push(MarkupRowChar {
                             ch,
                             color,
-                            x: pen,
+                            x: pen + kern_cum,
                             advance,
                         });
                         pen += advance;
@@ -490,10 +508,11 @@ pub fn markup_walk(
                         station = Some((row.len(), tok_start_byte));
                     }
                     prev_ws = ch.is_whitespace();
+                    kern_cum += kern;
                     row.push(MarkupRowChar {
                         ch,
                         color,
-                        x: pen,
+                        x: pen + kern_cum,
                         advance,
                     });
                     pen += advance;
@@ -566,19 +585,10 @@ pub fn kern_pair_e0234(prev: char, cur: char) -> f32 {
 }
 
 /// 行内 kern 对差值施加（E-0234⑦ 消费链：FUN_6f0da870 逐发射字形笔位序
-/// `x(c_i)=x(c_{i-1})+advance(c_{i-1})+kern(c_{i-1},c_i)` 的重建侧等价形
-/// ——第 i 字形位=前序 kern 累计、行宽=尾 kern 累计增量；行首字形无 kern
-/// （每行独立执行、local_38 自 0 起）。走查（[`markup_walk`]）单字 advance
-/// 面不改——断行预算 kern 感知沿留（原版测宽 FUN_6f0db5c0 同样 pair 感知，
-/// 接口面另立刀）；本后处理只移位/加宽，非 '1'/'l' 相邻对零差。
-pub fn apply_row_kern_e0234(chars: &mut [MarkupRowChar], width: &mut f32) {
-    let mut cum = 0.0f32;
-    for i in 1..chars.len() {
-        cum += kern_pair_e0234(chars[i - 1].ch, chars[i].ch);
-        chars[i].x += cum;
-    }
-    *width += cum;
-}
+/// `x(c_i)=x(c_{i-1})+advance(c_{i-1})+kern(c_{i-1},c_i)` 的重建侧等价形）。
+/// **2026-11-15 kern 感知刀迁移**：施加位由消费方行收集后处理迁入
+/// [`markup_walk`] 本体（预算/断行/笔位一体 kern 感知=原版 db5c0 测宽同源
+/// 口径）——后处理形态退役删除（防双施；kern 刀落码的消费注记同步更新）。
 
 #[cfg(test)]
 mod tests {

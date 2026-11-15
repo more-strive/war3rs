@@ -18,33 +18,41 @@
 //! 分档：①②③无门纯逻辑（render 门=frameui 发射面）；④真档
 //! `#[cfg(feature = "fontraster")]` 门内（FRIZQT 语料缺失显式
 //! skip-with-reason；无绝对像素锚——关系量断言）。
+//!
+//! 追加（2026-11-15 kern 感知刀）：kern 施加位由消费方行收集后处理迁入
+//! markup_walk 本体（预算/断行/笔位一体=E-0224③ db5c0 测宽 advance 链
+//! 同源口径）——② 组改为 walk 级断言+断行预算 kern 感知两测。
 
-use war3::font::{
-    apply_row_kern_e0234, kern_pair_e0234, markup_walk, MarkupAlign, MarkupRow, MarkupRowChar,
-    KERN_PAIR_TABLE_E0234,
-};
+use war3::font::{kern_pair_e0234, markup_walk, MarkupAlign, MarkupRow, KERN_PAIR_TABLE_E0234};
 
 #[cfg(feature = "fontraster")]
 mod common;
 
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
-fn row_char(ch: char, x: f32, advance: f32) -> MarkupRowChar {
-    MarkupRowChar {
-        ch,
-        color: WHITE,
-        x,
-        advance,
-    }
+/// 走查收集（advance 恒 1.0、无限宽——kern 已由 walk 内联施加）。
+fn walk_rows(text: &str) -> Vec<MarkupRow> {
+    walk_rows_with(text, |_ch| 1.0)
 }
 
-/// 走查收集（kern 后处理施加前的原始行）。
-fn walk_rows(text: &str) -> Vec<MarkupRow> {
+/// 走查收集（advance 供给参数化、无限宽）。
+fn walk_rows_with(text: &str, adv: impl Fn(char) -> f32 + Copy) -> Vec<MarkupRow> {
     let mut rows = Vec::new();
     {
-        let mut advance_of = |_ch: char| 1.0f32;
+        let mut advance_of = move |ch: char| adv(ch);
         let mut on_row = |row: &MarkupRow| rows.push(row.clone());
         markup_walk(text, 0, WHITE, f32::INFINITY, &mut advance_of, &mut on_row);
+    }
+    rows
+}
+
+/// 走查收集（advance 供给参数化、显式预算——断行面）。
+fn walk_rows_bounded(text: &str, adv: impl Fn(char) -> f32 + Copy, max: f32) -> Vec<MarkupRow> {
+    let mut rows = Vec::new();
+    {
+        let mut advance_of = move |ch: char| adv(ch);
+        let mut on_row = |row: &MarkupRow| rows.push(row.clone());
+        markup_walk(text, 0, WHITE, max, &mut advance_of, &mut on_row);
     }
     rows
 }
@@ -87,44 +95,29 @@ fn kern_pair_lookup_semantics() {
 // ② 行施加等价形（笔位序：kern 计入当前字形、行首无 kern）
 // ─────────────────────────
 
-/// "l1l"（adv 恒 2）：x=[0,2,4]→kern 后 [0,3,6]（c2+=kern('l','1')=1、
-/// c3+=累计 2）、行宽 6→8。
+/// "l1l"（adv 恒 2）：x=[0,3,6]（c2=kern('l','1')=1 计入、c3=累计 2）、
+/// 行宽=pen(6)+cum(2)=8。
 #[test]
 fn row_kern_positions_cumulative() {
-    let mut chars = vec![
-        row_char('l', 0.0, 2.0),
-        row_char('1', 2.0, 2.0),
-        row_char('l', 4.0, 2.0),
-    ];
-    let mut width = 6.0;
-    apply_row_kern_e0234(&mut chars, &mut width);
+    let rows = walk_rows_with("l1l", |_ch| 2.0);
+    assert_eq!(rows.len(), 1);
+    let chars = &rows[0].chars;
     let xs: Vec<f32> = chars.iter().map(|c| c.x).collect();
     assert_eq!(xs, vec![0.0, 3.0, 6.0], "kern 计入当前字形（累计位移）");
-    assert_eq!(width, 8.0, "行宽=尾 kern 累计增量");
+    assert_eq!(rows[0].width, 8.0, "行宽=pen+kern 累计");
 }
 
-/// 非 '1'/'l' 相邻对零差；行首字形恒不位移。
+/// 非 '1'/'l' 相邻对零差；行首字形恒不位移（每行独立执行）。
 #[test]
 fn row_kern_zero_diff_and_row_start() {
-    let mut chars = vec![
-        row_char('1', 0.0, 1.0),
-        row_char('m', 1.0, 1.0),
-        row_char('l', 2.0, 1.0),
-    ];
-    let mut width = 3.0;
-    apply_row_kern_e0234(&mut chars, &mut width);
+    let rows = walk_rows_with("1ml", |_ch| 1.0);
+    let chars = &rows[0].chars;
     let xs: Vec<f32> = chars.iter().map(|c| c.x).collect();
     assert_eq!(xs, vec![0.0, 1.0, 2.0], "非表对零位移");
-    assert_eq!(width, 3.0);
-    // 单字符/空行：无 pair 面。
-    let mut one = vec![row_char('1', 0.0, 1.0)];
-    let mut w = 1.0;
-    apply_row_kern_e0234(&mut one, &mut w);
-    assert_eq!((one[0].x, w), (0.0, 1.0));
-    let mut none: Vec<MarkupRowChar> = Vec::new();
-    let mut w0 = 0.0;
-    apply_row_kern_e0234(&mut none, &mut w0);
-    assert_eq!(w0, 0.0);
+    assert_eq!(rows[0].width, 3.0);
+    // 单字符：无 pair 面。
+    let one = walk_rows_with("1", |_ch| 1.0);
+    assert_eq!((one[0].chars[0].x, one[0].width), (0.0, 1.0));
 }
 
 /// 色码 token 不更新前字（`local_38=local_50` 仅字形分支尾）：`|c…1|r1`
@@ -133,13 +126,47 @@ fn row_kern_zero_diff_and_row_start() {
 fn row_kern_pairs_over_emitted_chars_only() {
     let rows = walk_rows("|cffff00001|r1");
     assert_eq!(rows.len(), 1);
-    let mut chars = rows[0].chars.clone();
-    let mut width = rows[0].width;
-    let pre: Vec<(char, f32)> = chars.iter().map(|c| (c.ch, c.x)).collect();
-    assert_eq!(pre, vec![('1', 0.0), ('1', 1.0)], "走查原始行（无 kern）");
-    apply_row_kern_e0234(&mut chars, &mut width);
-    assert_eq!(chars[1].x, 2.0, "跨色码相邻发射对 kern 计入当前字形");
-    assert_eq!(width, 3.0);
+    let chars = &rows[0].chars;
+    let got: Vec<(char, f32)> = chars.iter().map(|c| (c.ch, c.x)).collect();
+    assert_eq!(
+        got,
+        vec![('1', 0.0), ('1', 2.0)],
+        "跨色码相邻发射对 kern 计入当前字形"
+    );
+    assert_eq!(rows[0].width, 3.0);
+}
+
+/// 断行预算 kern 翻转词首站回退（db5c0 测宽 advance 链同源=E-0224③
+/// 「kerning 同事实③」+E-0234⑦）："a 11"（adv 1.0、预算 4.4）——
+/// kern('1','1')=1 使末字 x+adv=5>4.4 且行内有空格 → 回退两行；无 kern
+/// 时末字 w=4≤4.4 单行不 break。
+#[test]
+fn break_budget_kern_flips_station_rollback() {
+    let rows = walk_rows_bounded("a 11", |_ch| 1.0, 4.4);
+    let texts: Vec<String> = rows
+        .iter()
+        .map(|r| r.chars.iter().map(|c| c.ch).collect())
+        .collect();
+    assert_eq!(
+        texts,
+        vec!["a".to_string(), "11".to_string()],
+        "kern 翻转断行"
+    );
+    // 续行行首空白吞除（站后 ws 串前瞻吞——E-0224④）+续行内 pair kern 照施。
+    assert_eq!(rows[1].chars[0].x, 0.0, "续行行首无 kern");
+    assert_eq!(rows[1].chars[1].x, 2.0, "续行内 kern('1','1') 计入");
+    assert_eq!(rows[1].width, 3.0);
+}
+
+/// 硬切路径 kern 计入预算但行=预算含首超（E-0224④ 溢出分支零回退）：
+/// "a11"（adv 1.0、预算 3.4）——末字 x+adv=4>3.4 且无空格 → 单行并入。
+#[test]
+fn break_budget_kern_hardcut_includes_overshoot() {
+    let rows = walk_rows_bounded("a11", |_ch| 1.0, 3.4);
+    assert_eq!(rows.len(), 1, "硬切单行（预算含首超字符）");
+    let xs: Vec<f32> = rows[0].chars.iter().map(|c| c.x).collect();
+    assert_eq!(xs, vec![0.0, 1.0, 3.0], "kern 计入第三字形笔位");
+    assert_eq!(rows[0].width, 4.0);
 }
 
 // ─────────────────────────

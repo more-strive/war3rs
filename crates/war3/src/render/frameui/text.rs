@@ -122,12 +122,11 @@ pub fn text_markup_quads(
     }
     let mut out = Vec::new();
     for (row_index, (chars, width)) in rows.iter().enumerate() {
-        let mut chars = chars.clone();
-        let mut width = *width;
-        crate::font::apply_row_kern_e0234(&mut chars, &mut width);
-        let start_x = align.start_x(width);
+        // kern 对差值已由 markup_walk 内联施加（E-0234⑦ kern 感知刀——原
+        // 行收集后处理形态退役）。
+        let start_x = align.start_x(*width);
         let row_y = origin[1] + row_index as f32 * line_advance;
-        for rc in &chars {
+        for rc in chars {
             let rect_origin = [origin[0] + start_x + rc.x, row_y];
             if let Some(quad) = provider.glyph_quad(font_size, rc.ch, rect_origin, rc.color) {
                 out.push(quad);
@@ -383,12 +382,8 @@ fn walk_markup_rows_e0224(
             glyph_advance_e0224(base, font_size as f32, char_spacing, o, 1.0, true)
         };
         let mut on_row = |row: &crate::font::MarkupRow| {
-            // kern 对差值施加（E-0234⑦：行收集点——笔位/行宽增量，非 '1'/'l'
-            // 相邻对零差）。
-            let mut chars = row.chars.clone();
-            let mut width = row.width;
-            crate::font::apply_row_kern_e0234(&mut chars, &mut width);
-            rows.push((chars, width));
+            // kern 对差值已由 markup_walk 内联施加（E-0234⑦ kern 感知刀）。
+            rows.push((row.chars.clone(), row.width));
             ordinal.set(0); // 行重启：序数归零（d7e30 行循环形）。
         };
         crate::font::markup_walk(
