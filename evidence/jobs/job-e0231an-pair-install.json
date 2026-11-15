@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0231 an——取证班七终探：CNetData ctor 双调用方 FUN_6f30fb20（网络会话初始化）/FUN_6f2ff190——观察者对 record[0]+0xc/+0x18 运行期安装站判定（§8 差 8 字节勘正收口）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f30fb20", "0x6f2ff190"]}}
+  ]
+}

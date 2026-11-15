@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# E-0231 取证班 v..ad+ae+af..ai+aj..al 轮（定时器管理器域+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
-# v4 2026-11-15：v3+A-I+J（aj..al：GameSpeed 发送侧钉定+0xa0003 位点闭合；桶分发体=在库互证收口）。
+# E-0231 取证班 v..ad..an 轮（定时器管理器域+JASS Timer 面+观察者链+信用写方+GameSpeed 速度面）raw 解析与零桥复算
+# v5 2026-11-15：v4+A-J+K（am..an：GameSpeed 消费臂全链+容器代数/thunk 解码/CNetData 尺寸）。
 #   （E8/E9 相对调用扫描、fn-ptr 立即数扫描、RTTI COL->TD 类名追链、0x284 disp32 带扫描）。
 # 双跑同哈希纪律：本脚本输出确定性文本；断言失败即非零退出。
 
@@ -383,6 +383,52 @@ def main():
     emit('J aj-al 轮：0xa0003 全 .text 恰两站{泵 case3 构造, FUN_6f3ae180 发送侧}；速度档=clamp(min(2,max(0,'
          '[域+0x1f4] float))) 变化门→栈构 CNetCommandGameSpeed(vt 0x6f986d4c 零桥钉定)→发送+[this+0x16c] 缓存'
          '+FUN_6f3b0cc0 档标签体；消费注册键=运行期值（无第三 imm32 站）  PASS')
+
+    # K. am..an 轮：GameSpeed 消费臂全链+容器代数（thunk 手工解码+走时门必要性论证）
+    dam = load('out-20261115021859-e0231am-tier-chain-zceg.json')
+    check_subject(dam, 'am')
+    mb = {it['address']: it.get('pseudocode', '') for it in batch_items(dam)}
+    assert set(mb) == {'0x6f212450', '0x6f351f50', '0x6f351fb0', '0x6f352000', '0x6f1f56c0', '0x6f282fc0'}
+    assert 'FUN_6f30f6e0' in mb['0x6f212450']          # 档核=set_rate_tier
+    assert '+ 0x47' in mb['0x6f212450']                # session+0x47 档缓存
+    assert 'FUN_6f212450' in mb['0x6f351f50'] and 'param_1 + 0x18' in mb['0x6f351f50']
+    assert 'FUN_6f212450' in mb['0x6f351fb0'] and 'FUN_6f212450' in mb['0x6f352000']
+    assert 'DAT_6fbe4238' in mb['0x6f1f56c0'] and '0x4000' in mb['0x6f1f56c0']  # SetGameSpeed native（表 75 号；会话 0x4000 门）
+    asm_b = None
+    for r in results(dam):
+        sc = r['result'].get('structuredContent', {})
+        nr = sc.get('normalized_result')
+        if r['call']['tool'] == 'procedure_assembly':
+            asm_b = nr
+    assert asm_b and '0x6f987010' in asm_b             # record[0] vftable 常量
+    assert 'LEA ECX, [EBX + 0x4]' in asm_b and 'LEA ECX, [EBX + 0x10]' in asm_b
+    assert 'MOV dword ptr [EBX + 0x30], 0x40' in asm_b  # 桶计数 0x40
+    assert '0x6f04d0a0' in asm_b                       # record+0x1c 0x1C 节点分配器
+    # 在库 e102f：FUN_6f056340 桶走查字段代数（mask=[+1] byte/count=[+2] ushort/桶表=[+4]）
+    dz = json.load(open(os.path.join(RAW, 'out-20261111063551-e102f-fire-entry.json'), encoding='utf-8'))
+    holder = []
+    def digz(o):
+        if holder: return
+        if isinstance(o, dict):
+            if o.get('address') == '0x6f056340' and o.get('pseudocode'): holder.append(o['pseudocode']); return
+            for v in o.values(): digz(v)
+        elif isinstance(o, list):
+            for x in o: digz(x)
+    digz(dz)
+    assert holder and 'in_ECX + 2' in holder[0] and 'in_ECX + 4' in holder[0]
+    dan = load('out-20261115022121-e0231an-pair-install-glov.json')
+    check_subject(dan, 'an')
+    nb = {it['address']: it.get('pseudocode', '') for it in batch_items(dan)}
+    assert '0x23c8' in nb['0x6f30fb20'] and '0x23c8' in nb['0x6f2ff190']  # CNetData 尺寸 PDB 断言
+    assert 'in_ECX * 4' in nb['0x6f2ff190']           # per-slot 数组 [X+slot*4]
+    # thunk 0x6f30c8c0 36B 手工解码自证（在库 e0231g raw=本地字节）
+    assert PE[pe_off(0x6f30c8c0):pe_off(0x6f30c8c0) + 6].hex() == '56e88accd3ff'
+    assert PE[pe_off(0x6f30c8c6):pe_off(0x6f30c8c6) + 5].hex() == 'b90d000000'    # mov ecx,0xd
+    assert PE[pe_off(0x6f30c8d0):pe_off(0x6f30c8d0) + 3].hex() == '8b4010'         # mov eax,[eax+0x10]
+    assert PE[pe_off(0x6f30c8d3):pe_off(0x6f30c8d3) + 3].hex() == '8b7008'         # mov esi,[eax+8]
+    emit('K am-an 轮：GameSpeed 消费臂全链{case7=6f351f50 [evt+0x18]→clamp→6f212450{session+0x47+set_rate_tier},'
+         'case8/9=±档,SetGameSpeed native 0x6f1f56c0,装载站 6f282fc0}+record vt=0x6f987010+桶走查字段代数'
+         '+thunk36B{slot13→[+0x10]→[+8]}+[X+slot*4]=CNetData{0x23c8}；观察者对=record+0xc/+0x18 运行期安装（站点沿留）  PASS')
 
     emit()
     emit('all assertions passed')

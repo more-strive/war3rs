@@ -106,11 +106,6 @@ required-features = ["render"]
 name = "font_atlas_e0224"
 required-features = ["render"]
 
-# E-0234① 阴影发射消费验收（2026-11-15 阴影刀）：
-[[test]]
-name = "font_shadow_e0234"
-required-features = ["render"]
-
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

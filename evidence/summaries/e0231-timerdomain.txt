@@ -209,3 +209,33 @@ jobs/raw（subject 钉同值）：
 - **消费注册键=运行期值（负观察定谳）**：0xa0003 无第三 imm32 站点——桶分发消费侧的注册键为计算式（0xa0000|3 形构造）或经通道键族代理；泵侧 fire（FUN_6f30ada0→桶走查键 0xa0003）与发送侧（本班）两端正闭，**中间注册位形=沿留**。
 - 记档：ak 轮 0x6f3acf3b 批请求被 Ghidra 吸附至 FUN_6f3accf0（无关动画插值体）＝地址吸附负观察；aj 窗内 E8 目标手工换算两次错位——**手工 rel32 换算必须以 asm 清单指令地址为准**（勿从窗口偏移推）。
 解析：probe_e0231_timerdomain.py v4（断言 A-J 双跑同输出哈希 60d3646b…76ec3；parser sha 374eb6be…a610d）。
+
+
+## §10 am..an 轮（2026-11-15 取证班七：GameSpeed 消费臂全链+容器代数终谳）
+jobs/raw（subject 钉同值）：
+  job-e0231am-tier-chain.json    out-20261115021859-e0231am-tier-chain-zceg.json    8a862622cd372bd8fa12246eaf110906cba5a889a752fd12c26bbc450101283b
+  job-e0231an-pair-install.json  out-20261115022121-e0231an-pair-install-glov.json  855c9e522a5d97ec3dc84e511daf4e01272c34bd76ce8cf8f9305cd26b396024
+- **GameSpeed 消费臂全链定谳（E8 三级扫描）**：set_rate_tier(FUN_6f30f6e0) 三调用站={世界启动段12(在库), 0x6f212463/47a 相邻对∈FUN_6f212450}；
+  **FUN_6f212450=档位施加核**（this=[game+0x30] 会话域：clamp(param,2)→[this+0x47] 档缓存→set_rate_tier→env+0x22a8/0x22ac）
+  六调用站={**SetGameSpeed native 0x6f1f56c0**（natives 表 75 号 `(Hgamespeed;)V`：DAT_6fbe4238→[+0x30] 会话域→
+  **[session+0x38]&0x4000 门**→FUN_6f212450——JASS 侧速度第三入口，与 PauseGame 对称）, FUN_6f282fc0 装载带双站（初始档）,
+  **CGameUI 槽3 case 7/8/9 三臂**：case 7=FUN_6f351f50（会话 0x4000 门+FUN_6f30e910/9a0 在局门→
+  **tier=clamp(min(2,max(0,[evt+0x18] byte)))→FUN_6f212450**——**GameSpeed 命令字节消费臂定谳**，[evt+0x18]=泵 case3 读域体
+  FUN_6f313680 的字节位）、case 9=FUN_6f351fb0（[session+0x47]−1→核）、case 8=FUN_6f352000（+档同形）}。
+  ⇒ GameSpeed 全链：选项/对局 UI（FUN_6f3ae180 发送侧，§9）→0xa0003 命令→泵 case3→fire→观察者对→
+  （中间跳）→CGameUI 槽3 case7→档核→set_rate_tier；JASS SetGameSpeed native 与装载站为旁路入口。
+- **容器代数终谳**：thunk 0x6f30c8c0 36B 手工解码（在库 e0231g raw=本地字节自证）：`push esi; call 0x6f049550;
+  mov ecx,0xd; call 0x6f04efb0(13)`（per-slot 表）→`mov eax,[eax+0x10]; mov esi,[eax+8]`→call 0x6f14cd40(时间戳)
+  →`push eax; mov ecx,esi; call 0x6f30ff00`。**FUN_6f30fb20/FUN_6f2ff190 双证：[X+slot*4]=CNetData 对象**
+  （per-slot 指针数组；fb20=slot2 安装站「网络会话初始化」真身；**PDB 断言 0x23c8=CNetData 尺寸**+Data.h:0x74 同源）；
+  时钟泵 asm（在库 e0231i）：`CMP [ESI+0x614],2; IMUL EAX,[ESI+0x610],0x304; CMP [EAX+ESI+0x278],4`（本机槽记录门）
+  +`CMP [ESI+0x278],4`（走时门=slot0）——**env=记录表基**（走时门 [env+0x278]=slot0 GAME_STATE 需达 4，
+  运行期必要性论证：env 若=CNetData 则该址=+0x270 就绪域（值域 1→2）恒不可达）。
+- **§8 勘正候选（差 8 字位）**：FUN_6f30ada0 的 this=env+8=record[0]+8 ⇒ **观察者对=[record+0xc]/[record+0x18]**；
+  ctor 基座（FUN_6f3020b0 asm：record vt=**0x6f987010**（CNetObserver::vftable 常量钉定）、双基类 CObserver 子对象
+  于 record+4/+0x10、record+0x1c=FUN_6f04d0a0(0x1c,8) 0x1C 节点分配器、record+0x30=0x40 桶计数、+0x34 桶头数组）
+  在 +0xc/+0x18 **置零**——活动对由运行期安装站写入（fb20 只装 [X+8] 不装记录内域；**安装站未定位=终沿留**）。
+  af..ai §8「观察者对=record[0]+4/+0x10 两枚内嵌 CObserver」按此改读（+4/+0x10=协议桩，活动面=+0xc/+0x18）。
+- **FUN_6f056340 桶走查字段代数（在库 e102f raw 体级复读）**：mask=[this+1] byte、count=[this+2] ushort、
+  **桶表=[this+4] 指针**、桶 index=(mask−1)&key、链走+空桶哨兵插入（遍历安全）。
+解析：probe_e0231_timerdomain.py v5（断言 A-K 双跑同输出哈希 89dd3264…2d2c4；parser sha 5178bf27…ca3e9）。

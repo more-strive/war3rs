@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0231 am——取证班七：FUN_6f3020b0 基座 asm（双子对象构造目标与虚表覆写判定=命令翻译跳定谳）+档位施加核 FUN_6f212450+CGameUI 槽3 case7/8/9 三臂（FUN_6f351f50/6f351fb0/6f352000）+SetGameSpeed native 0x6f1f56c0+装载站 FUN_6f282fc0；2026-11-15",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f3020b0"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f212450", "0x6f351f50", "0x6f351fb0", "0x6f352000", "0x6f1f56c0", "0x6f282fc0"]}}
+  ]
+}
