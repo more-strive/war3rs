@@ -1,0 +1,12 @@
+PASS: digest e04d1716603c075e
+PASS: fN:5200-table-fetch  undefined4 FUN_6f0e5200(int param_1)  {   return *(undefined4 *)(&DAT_6fb66618 
+PASS: dll-digest
+PASS: dll-image-base
+PASS: fN:alpha-ref-table [255, 192, 4, 4, 4, 4]
+PASS: fN:eef40-fog-gate
+PASS: fN:f01e0-byte-scale 字节×scale 归一（GL 1/255 对偶）
+PASS: fN:efd0-nofog-reg Storm#423 族注册表门（E-0138 交叉）
+PASS: fN:ef460-stage-setter vt+0x104 SetTextureStageState+脏域（[0x584] 设备=E-0226）
+PASS: fN:f0120-wrap
+PASS: fN:5220-unit-dirty 纹理单元暂存脏检查（eb230 前置）
+TOTAL PASS 11/11

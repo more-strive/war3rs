@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0234 n——渲染带终批：GL 三域逐参（ead80 光照/eac20 雾/eaa60 深度）+D3D 包装族七体（eef40/ef2d0/f01e0/f0120/efd0/ef460/ef4b0）+alpha ref 表 6f0e5200+双后端共享步 6f0e5200/5220 对",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0e5200", "0x6f0e5220",
+          "0x6f0eef40", "0x6f0ef2d0", "0x6f0f01e0", "0x6f0f0120", "0x6f0eefd0", "0x6f0ef460", "0x6f0ef4b0"
+        ]
+      }
+    }
+  ]
+}
