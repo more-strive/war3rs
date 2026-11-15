@@ -1,0 +1,37 @@
+PASS: e0234g:subject-digest e04d1716603c075e
+PASS: e0234h:subject-digest e04d1716603c075e
+PASS: e0234h:subject-digest e04d1716603c075e
+PASS: e0234i:subject-digest e04d1716603c075e
+PASS: e0234i:subject-digest e04d1716603c075e
+PASS: e0234j:subject-digest e04d1716603c075e
+PASS: e0234j:subject-digest e04d1716603c075e
+PASS: fA:35b0-inc-543c
+PASS: fA:35b0-slot-68
+PASS: fA:3670-dec-543c
+PASS: fA:3670-slot-78
+PASS: fA:3550-inc-5440
+PASS: fA:3550-slot-6c
+PASS: fA:3540-slot-70
+PASS: fA:3640-dec-5440
+PASS: fA:3640-slot-74
+PASS: fA:3520-triple
+PASS: fA:34b0-slot-98
+PASS: fA:1380-loop-8
+PASS: fA:11d0-gate
+PASS: fA:3670-asm-dec
+PASS: fA:3670-asm-jmp
+PASS: fA:3670-asm-ecx-load
+PASS: fB:ftol2-i64-bound
+PASS: fB:ftol2-invalid-path
+PASS: fB:ftol2-xmm0-in
+PASS: fC:name-col TSHashTable<FONTHASHOBJ,HASHKEY_STR>::RTTI_Complete_Object_L
+PASS: fC:bytes32 0000000000000000000000001817b86f3040a76f
+PASS: dll-digest Game.dll sha256
+PASS: dll-image-base 0x6f000000
+PASS: fC:td-name .?AV?$TSHashTable@UFONTHASHOBJ@@VHASHKEY_STR@@@@
+PASS: fC:chd-shape 0,0,1,6fa74040
+PASS: fC:vt-dual-table 0x6f17e710,0x6f17edb0,0x6f0e1cf0,0x6fa7401c,0x6f17edd0,0x6f17ee00,0x6f17e660,0x6f17e980
+PASS: fC:vt-tail-keyfmt %s-%d-%f
+PASS: fD:2da0-callers 0x6f0d1270,0x6f0d9060,0x6f0da870,0x6f13a9b0,0x6f196d20,0x6f2902c0,0x6f394700
+PASS: fD:7370-callers 0x6f0e3ab0,0x6f0ecde0,0x6f0f0a90
+TOTAL PASS 36/36

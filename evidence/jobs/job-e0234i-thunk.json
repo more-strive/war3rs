@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0234 i——渲染提交带残项班·TEXTBLOCK vtable 槽3 thunk 目标（未决 d）：0x6fa7401c 32B 直读+E9/E8 rel32 手工解码备料+address_name 定性",
+  "calls": [
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6fa7401c", "length": 32 }
+    },
+    {
+      "tool": "address_name",
+      "args": { "address": "0x6fa7401c" }
+    }
+  ]
+}

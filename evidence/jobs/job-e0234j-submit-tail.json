@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0234 j——渲染提交带残项班·尾批：6f0e3520 纹理提交三子体（3550/3540/3640）+6f0e11d0 渲染态单步（6f0e1380 八连的单元）+6f0e3670 asm（jumptable 恢复失败补读）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": ["0x6f0e3550", "0x6f0e3540", "0x6f0e3640", "0x6f0e11d0"]
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f0e3670" }
+    }
+  ]
+}

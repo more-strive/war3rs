@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0234 h——渲染提交带残项班·管理器设备带/尺寸字段写方定位（未决 b 前半）：6f0e2da0=管理器快照薄包装（事实⑥）callers=消费方→setup 面候选；6f0e7370=设备尺寸出参真身 callers 同向",
+  "calls": [
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f0e2da0", "direction": "backward" }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f0e7370", "direction": "backward" }
+    }
+  ]
+}
