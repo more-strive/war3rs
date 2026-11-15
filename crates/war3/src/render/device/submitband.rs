@@ -426,3 +426,41 @@ impl RenderStateDirtyE0234 {
         applied
     }
 }
+
+// ---------------------------------------------------------------------------
+// 渲染带终批（E-0234 n 消费——2026-11-16 设备真值六表族收编刀；探针
+// probe_e0234_d3dwrap.py 11/11 双跑同哈希 d808ea20…）
+// ---------------------------------------------------------------------------
+
+/// alpha ref 表（n 事实1：`DAT_6fb66618` 六档零桥钉值 {255,192,4,4,4,4}——
+/// `FUN_6f0e5200(mode)`=`*(表+mode*4)`；与混合表对同域索引：档 0=255/1=192/
+/// 2-5=4。消费点=`eb230` `glAlphaFunc(GL_GREATER, trunc(表值)×1/255)`。
+pub const ALPHA_REF_E0234: [u32; 6] = [255, 192, 4, 4, 4, 4];
+
+/// alpha ref 取值（`6f0e5200` 直转录；域外=Err 不猜——表外索引未证）。
+pub fn alpha_ref_e0234(mode: u32) -> Result<u32, u32> {
+    match mode {
+        0..=5 => Ok(ALPHA_REF_E0234[mode as usize]),
+        other => Err(other),
+    }
+}
+
+/// alpha ref→glAlphaFunc 实参（n 事实1+ m 事实2：`trunc(表值)×0.003921569`；
+/// 域外=Err）。`mode` 与 [`blend_pair_e0234`] 同档域。
+pub fn alpha_test_ref_e0234(mode: u32) -> Result<f32, u32> {
+    alpha_ref_e0234(mode).map(|v| (v as f32) * 0.003_921_569)
+}
+
+/// "Gfx NoFog" 注册表门锚（n 事实2：`efd0` 一次性读
+/// `Ordinal_423("Warcraft III","Gfx NoFog",0,&DAT_6fbc5ee0)`——Storm#423 族
+/// =**E-0138 AllowLocalFiles 同族交叉**；一次性旗 `DAT_6fbc5edc`。偏好键
+/// 语义归 prefs 交叉窗，此处仅 VA/串锚）。
+pub const GFX_NOFOG_GATE_E0234: u32 = 0x6f0e_efd0;
+
+/// D3D 纹理级 setter 形状（n 事实4：`ef460(stage,value)`——脏域门
+/// `[0x1348+stage*8]==-1 ∨ [0x134c+stage*8]!=value`→设备（`[this+0x584]`，
+/// E-0226 对合）`vt+0x104`=IDirect3DDevice9::SetTextureStageState 虚调+
+/// 双脏域写回）。
+pub const D3D_STAGE_SETTER_E0234: u32 = 0x6f0e_f460;
+/// D3D 纹理级 setter 虚表偏移（IDirect3DDevice9::SetTextureStageState）。
+pub const D3D_STAGE_SETTER_VT_OFF_E0234: u32 = 0x104;

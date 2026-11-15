@@ -630,3 +630,39 @@ fn render_state_truths() {
     let got2 = d.flush(|_| {});
     assert_eq!(got2, vec![7]);
 }
+
+// ── 渲染带终批（E-0234 n 消费——设备真值六表族收编） ──
+
+/// alpha ref 表活档锚+取值/alpha 测试实参+终批 VA 锚。
+#[test]
+fn alpha_ref_table_and_final_anchors() {
+    use war3::render::device::{
+        alpha_ref_e0234, alpha_test_ref_e0234, ALPHA_REF_E0234, D3D_STAGE_SETTER_E0234,
+        D3D_STAGE_SETTER_VT_OFF_E0234, GFX_NOFOG_GATE_E0234,
+    };
+    assert_eq!(ALPHA_REF_E0234, [255, 192, 4, 4, 4, 4], "六档钉值");
+    // 活档对合。
+    let data = load();
+    let image = PeImage::parse(&data).expect("PE 头解析失败");
+    let rva = image.va_to_rva(0x6fb6_6618).expect("表 VA 在映射内");
+    for i in 0..6 {
+        assert_eq!(
+            image.read_u32(rva + (i * 4) as u32).expect("可读"),
+            ALPHA_REF_E0234[i],
+            "alpha 表 [{i}] 活档不符"
+        );
+    }
+    // 取值+alpha 测试实参（×1/255）。
+    assert_eq!(alpha_ref_e0234(0), Ok(255));
+    assert_eq!(alpha_ref_e0234(1), Ok(192));
+    assert_eq!(alpha_ref_e0234(2), Ok(4), "档 2 起=4（实读字节为准）");
+    assert_eq!(alpha_ref_e0234(5), Ok(4));
+    assert_eq!(alpha_ref_e0234(6), Err(6), "域外不猜");
+    assert_eq!(alpha_test_ref_e0234(0), Ok(1.0), "255×1/255=1.0");
+    assert_eq!(alpha_test_ref_e0234(1), Ok(192.0 * 0.003_921_569));
+    assert_eq!(alpha_test_ref_e0234(2), Ok(4.0 * 0.003_921_569));
+    // 终批 VA 锚（NoFog 门=D3D 雾域；级 setter vt+0x104）。
+    assert_eq!(GFX_NOFOG_GATE_E0234, 0x6f0e_efd0);
+    assert_eq!(D3D_STAGE_SETTER_E0234, 0x6f0e_f460);
+    assert_eq!(D3D_STAGE_SETTER_VT_OFF_E0234, 0x104);
+}

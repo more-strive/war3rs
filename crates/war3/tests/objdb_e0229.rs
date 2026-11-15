@@ -42,7 +42,9 @@ fn human01_bytes() -> Vec<u8> {
 /// Human01 war3map.w3u（已解析；gate=关为语料钉值，objdata 测试另证）。
 fn human01_w3u() -> W3uFile {
     let blob = human01_bytes();
-    let tmp = std::env::temp_dir().join("objdb_e0229_h01.tmp");
+    // 进程唯一临时名：写后即删型容器在并行 cargo 跑下与同套件第二实例
+    // 互踩固定名（UnexpectedEof 实案 2026-11-15 全量跑）；pid 后缀隔离。
+    let tmp = std::env::temp_dir().join(format!("objdb_e0229_h01_{}.tmp", std::process::id()));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开 Human01");
     let _ = std::fs::remove_file(&tmp);
