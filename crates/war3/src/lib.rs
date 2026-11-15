@@ -107,6 +107,7 @@ pub mod live_state;
 pub mod loader;
 pub mod loadsrc;
 pub mod mapload;
+pub mod model;
 pub mod mpq;
 pub mod netcmd;
 pub mod netsession;
