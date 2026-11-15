@@ -254,6 +254,13 @@ pub struct Model3dRenderer {
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
+    queue: wgpu::Queue,
+    /// 刀10 动画面：骨架+绑定姿态网格快照（CPU 蒙皮逐帧重写顶点缓冲）。
+    skeleton: Option<crate::render::anima::Skeleton>,
+    bind_pose: Vec<[f32; 5]>,
+    /// 逐顶点骨下标（部件基偏移折算前的全局序；与 bind_pose 同长）。
+    bone_of_vertex: Vec<u8>,
+    vertex_stride: u64,
 }
 
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
@@ -271,6 +278,31 @@ impl Model3dRenderer {
         mesh: &ModelMesh,
         camera: &SceneCamera,
         textures: &[TexturePayload],
+    ) -> Self {
+        Self::with_skeleton(
+            device,
+            queue,
+            format,
+            mesh,
+            camera,
+            textures,
+            None,
+            Vec::new(),
+        )
+    }
+
+    /// 刀10 全参构造：骨架在场=CPU 蒙皮逐帧动画（`render_animated`）；
+    /// `bone_of_vertex`=逐顶点骨下标（部件基偏移已折算的全局序）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_skeleton(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        mesh: &ModelMesh,
+        camera: &SceneCamera,
+        textures: &[TexturePayload],
+        skeleton: Option<crate::render::anima::Skeleton>,
+        bone_of_vertex: Vec<u8>,
     ) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-model3d"),
@@ -522,7 +554,37 @@ impl Model3dRenderer {
             uniforms,
             part_ranges,
             part_binds,
+            queue: queue.clone(),
+            skeleton,
+            bind_pose: mesh.vertices.clone(),
+            bone_of_vertex,
+            vertex_stride: 20,
         }
+    }
+
+    /// 刀10：时刻 T（序列毫秒域）姿态重写顶点缓冲（CPU 蒙皮——FUN_6f0f1370
+    /// 蒙皮站同构工程承载；UV/深度不参与）。
+    pub fn render_animated(&mut self, t_ms: f32) {
+        let Some(sk) = &self.skeleton else { return };
+        if self.bone_of_vertex.is_empty() {
+            return;
+        }
+        let period = sk.period_ms.max(1) as f32;
+        let t = t_ms.rem_euclid(period);
+        let world = sk.evaluate(t);
+        let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
+        for (i, v) in self.bind_pose.iter().enumerate() {
+            let b = self.bone_of_vertex.get(i).copied().unwrap_or(0);
+            let p = crate::render::anima::skin_vertex([v[0], v[1], v[2]], b, &world);
+            for f in [p[0], p[1], p[2], v[3], v[4]] {
+                bytes.extend_from_slice(&f.to_le_bytes());
+            }
+        }
+        self.queue.write_buffer(&self.vertex_buffer, 0, &bytes);
+    }
+
+    pub fn has_skeleton(&self) -> bool {
+        self.skeleton.is_some() && !self.bone_of_vertex.is_empty()
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；

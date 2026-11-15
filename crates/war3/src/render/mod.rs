@@ -39,6 +39,7 @@ pub mod adapter;
 pub mod atlas;
 pub mod device;
 pub mod frameui;
+pub mod anima;
 pub mod gpu_ui;
 pub mod model3d;
 pub mod params;
@@ -69,6 +70,7 @@ pub use frameui::{
     SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
+pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 pub use model3d::{
     look_at_z_up, mat_mul, perspective, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
 };

@@ -634,7 +634,12 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         ShadowFace {
             rgb: [f(0), f(1), f(2)],
             offset: last_prop(node, "FontShadowOffset")
-                .map(|v| [prop_f32(v).unwrap_or(0.0), v.get(1).and_then(prop_value_f32).unwrap_or(0.0)])
+                .map(|v| {
+                    [
+                        prop_f32(v).unwrap_or(0.0),
+                        v.get(1).and_then(prop_value_f32).unwrap_or(0.0),
+                    ]
+                })
                 .unwrap_or([0.0, 0.0]),
         }
     });

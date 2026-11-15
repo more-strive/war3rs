@@ -597,6 +597,9 @@ struct Preview {
     model_mesh: Option<war3::render::ModelMesh>,
     /// 背景纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目）。
     model_textures: Vec<war3::render::TexturePayload>,
+    /// 刀10 动画面：骨架+逐顶点骨下标（GNDX 全局序）。
+    model_skeleton: Option<war3::render::Skeleton>,
+    model_bones: Vec<u8>,
 }
 
 impl Preview {
@@ -1113,14 +1116,19 @@ impl PreviewApp {
                         far: 35000.0,
                     },
                 };
-                let renderer = war3::render::Model3dRenderer::new(
+                let mut renderer = war3::render::Model3dRenderer::with_skeleton(
                     &gfx.device,
                     &gfx.queue,
                     fmt,
                     mesh,
                     &cam,
                     &self.pv.model_textures,
+                    self.pv.model_skeleton.clone(),
+                    self.pv.model_bones.clone(),
                 );
+                if renderer.has_skeleton() {
+                    renderer.render_animated(0.0);
+                }
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menu-preview-model3d-depth"),
                     size: view.texture().size(),
@@ -1137,7 +1145,15 @@ impl PreviewApp {
                     depth,
                 });
             }
-            if let Some(st) = &self.model3d {
+            if let Some(st) = &mut self.model3d {
+                if st.renderer.has_skeleton() {
+                    // 刀10 时间轴：启动钟→序列毫秒域（render_animated 内取模）。
+                    let t = self
+                        .started
+                        .map(|s| s.elapsed().as_millis() as f32)
+                        .unwrap_or(0.0);
+                    st.renderer.render_animated(t);
+                }
                 let dv = st
                     .depth
                     .create_view(&wgpu::TextureViewDescriptor::default());
@@ -1834,6 +1850,8 @@ fn real_main() -> i32 {
     });
     let mut model_mesh = None;
     let mut model_textures = Vec::new();
+    let mut model_skeleton = None;
+    let mut model_bones: Vec<u8> = Vec::new();
     match &model_bg {
         Some(m) => {
             let mesh = war3::render::ModelMesh::build(m);
@@ -1882,6 +1900,25 @@ fn real_main() -> i32 {
                 mesh.texture_paths.len(),
                 tex_fail
             );
+            // 刀10 动画面：骨架+逐顶点骨下标（GNDX 按 geoset 声明序串接）。
+            let skeleton = war3::render::Skeleton::build(m);
+            let mut bone_of_vertex: Vec<u8> = Vec::new();
+            for gs in &m.geosets {
+                if gs.positions.is_empty() || gs.indices.is_empty() {
+                    continue;
+                }
+                for k in 0..gs.positions.len() {
+                    bone_of_vertex.push(gs.matrix_indices.get(k).copied().unwrap_or(0));
+                }
+            }
+            println!(
+                "MODEL3D-SKEL ok nodes={} period_ms={} skinned_verts={}",
+                skeleton.node_count(),
+                skeleton.period_ms,
+                bone_of_vertex.len()
+            );
+            model_skeleton = Some(skeleton);
+            model_bones = bone_of_vertex;
             model_mesh = Some(mesh);
         }
         None => println!("MODEL3D-BG-PENDING reason=model-absent"),
@@ -1894,6 +1931,8 @@ fn real_main() -> i32 {
         model_bg,
         model_mesh,
         model_textures,
+        model_skeleton,
+        model_bones,
     };
 
     // 7. 运行（headless=脚本键面；在窗=winit 交互循环+预算）。
