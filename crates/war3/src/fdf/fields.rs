@@ -46,7 +46,8 @@
 
 /// RCString 句柄赋值本体 VA（FUN_6f051310，E-0085 §四 RCASSIGN 行）。
 pub const RC_ASSIGN_VA: u32 = 0x6f05_1310;
-/// CRT float→int64 转换体 VA（FUN_6f7712e0，E-0100 事实②）。
+/// CRT float→int64 转换体 VA（FUN_6f7712e0=`__ftol2`，E-0100 事实②+E-0234
+/// g..j 定谳确认）。
 pub const FLOAT_TO_I64_VA: u32 = 0x6f77_12e0;
 /// CRT 精度回退路径 VA（FUN_6f77147d——NaN/溢出路径，E-0100 事实②）。
 pub const FLOAT_FALLBACK_VA: u32 = 0x6f77_147d;
