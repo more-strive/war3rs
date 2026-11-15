@@ -276,6 +276,13 @@ impl FrameTree {
         self.nodes.get(id.0)
     }
 
+    /// 节点可变访问（运行期布局注入面——DIALOG 内建背板机制的 SetAllPoints
+    /// 施加侧消费〔e0209 消费注记五 机制②，bd750 ctor 模拟〕；FDF 声明面
+    /// 仍以 [`Self::node`] 只读为主）。
+    pub fn node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
+        self.nodes.get_mut(id.0)
+    }
+
     /// 仅按字面枚举所有同名节点；不冒充原版 scope/父帧名字解析器。
     pub fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> + 'a {
         self.nodes

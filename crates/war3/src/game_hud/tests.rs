@@ -144,3 +144,24 @@ fn result_variant_wire_interlocks() {
     assert_eq!(gameover::dialog_height(true, true), 0.8 + 0.112);
     assert_eq!(gameover::dialog_height(false, false), 0.112);
 }
+
+/// 刀C 契约互锁（零语料）：发射根锚表 ⊆ ENDING_EMISSION；锚 y=0.05f 位形
+/// =e0177 增补 asm 字面 `0x3d4ccccd`（勘正 G2 文字 0.108f=0x3DDD70A4 不在体）。
+#[test]
+fn ending_root_anchor_contract() {
+    assert!(!ENDING_ROOT_ANCHOR.is_empty());
+    for (name, y) in ENDING_ROOT_ANCHOR {
+        assert!(
+            ENDING_EMISSION.contains(name),
+            "锚契约成员 {name} 应在动态发射集内"
+        );
+        assert_eq!(
+            y.to_bits(),
+            0x3d4c_cccd,
+            "{name} 锚 y=0.05f 位形（asm 定谳）"
+        );
+    }
+    assert!(ENDING_ROOT_ANCHOR
+        .iter()
+        .any(|(n, _)| *n == "GameResultDialog"));
+}

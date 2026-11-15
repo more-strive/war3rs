@@ -57,15 +57,20 @@
 //!     +0xb0 位0〕/`vt+0xd0`=隐藏〔置位〕，E-0177 极性定案，模型承载=
 //!     arena `flags_c` 位0——槽9 渲染守卫 `&3` 域同源）；非 Ending 相位
 //!     隐藏位在身；
-//!   - **DrawList 预期**：Ending=发射集含该成员（walk 执行）但子树**零纹理
-//!     quad**——归因钉断言（语料级）：树内纹理面（GameResultBackdrop=
-//!     EscMenuBackground/Border；按钮族 Backdrop）**零 FDF 布局输入**，尺寸
-//!     写方=DIALOG `DialogBackdrop` 属性运行期机制（E-0165 splash 同款；
-//!     framedef 0x153=t20 串属性只落定义侧）与 ControlBackdrop 机制——均
-//!     未证不注入；root 位置锚=slot55 居中锚（`FUN_6f0bd8a0(4,this+0xb4,4,
-//!     0,0.108f,1)`，E-0177 G2+E-0222③ y 原样写入）FDF 侧缺位，同因不注入
-//!     ——DrawList 内容与非 Ending 逐位同值，动态面承载在**发射集成员表+
-//!     帧显示位**；非 Ending=发射集回到 ctor 四帧+隐藏位在身。
+//!   - **DrawList 预期（2026-11-15 刀C 起解锁——此前 0-quad 归因档见
+//!     e0209 消费注记四/五）**：Ending=发射集含该成员且子树**出纹理 quad**
+//!     ——e0209 消费注记五 定谳的可修口径五条已落码：
+//!     机制①②③（bind 期 ctor 模拟）＝DIALOG 内建背板帧几何（bd750
+//!     SetAllPoints 宿主）承载 [`apply_dialog_backdrop_mechanism`]——被
+//!     `DialogBackdrop` 属性点名的子定义不产独立运行帧（绑定趟 consumed+
+//!     实例化趟跳过），模型等价承载=该子节点布局置 set_all_points（父=
+//!     对话框根）→ 求值得根矩形 → 纹理/九宫属性（属性面早就在节点上）即
+//!     出 quad；机制④＝发射根矩形 [`ENDING_ROOT_ANCHOR`] 契约（Width/
+//!     Height×scale + slot55 居中锚〔`FUN_6f0bd8a0(4,this+0xb4,4,0,0.05f,1)`，
+//!     e0177 增补 asm 定谳——y 偏移 0x3d4ccccd=0.05f 勘正 0.108f〕+变体高度
+//!     自适应 `FUN_6f0bd7c0((重开+继续)*0.4+0.112)`）；walk px 基=对话框
+//!     矩形，发射后 [`translate_to_host`] 平移回屏坐标系。非 Ending=发射集
+//!     回到 ctor 四帧+隐藏位在身（动态成员不发射）。
 //!   **暂停状态不消费**（显式注记）：E-0213 面②宿主=命令对发射+媒体停+
 //!     `CGameUI+0x25c` 旗写，暂停→HUD 帧属性无直证链（SuspendDialog 族=
 //!     玩家离场路驱动非暂停旗驱动）——不猜。
@@ -114,7 +119,8 @@
 //!   单一源）。**结果码=显式外部输入**：来源 `FUN_6f1c3360` 返回域逐值
 //!   未证（E-0177 未决③）——不进快照字段，不猜产生方。沿留：按钮标签键
 //!   域查（`FUN_6f0b2470`）与 GameResultText SetText 文案内容未证不注入；
-//!   高度值=纯模型输出不注入几何（0-quads 纪律）。
+//!   高度值刀C 起驱动发射根矩形（`FUN_6f0bd7c0` 尺度 setter 写对话框高度
+//!   ——运行期写方已定谳，e0209 注记五④），FDF 布局声明面仍不伪造。
 
 use std::path::PathBuf;
 
@@ -203,6 +209,15 @@ pub const FIRST_FRAME_EMISSION: &[&str] = &[
 /// 事件时序断言（首帧无已证事件生产方），臂级计数另走已证 case 臂
 /// （[`slot3_dispatch`] 表行=证明在档的分发位）逐臂路由。
 pub(crate) const SLOT3_CENSUS_EVT: u32 = 0;
+
+/// Ending 动态发射根矩形锚契约（e0209 消费注记五 机制④；刀C）：
+/// `(成员名, slot55 居中锚 y 偏移)`——GameResultDialog slot55 `FUN_6f395940`
+/// 头段 asm 定谳（e0177 增补）：`bd8a0(own+0xb4, slot=4 中心, relative=
+/// CGameUI+0xb4 中心, id=4, x=0, y=0x3d4ccccd=0.05f, inv=1)`——own 中心 ↔
+/// 宿主中心 + (0, 0.05f)（E-0222③ y 原样写入零符号变换）。**锚值为逐对话框
+/// slot55 证据**（其余 DIALOG 的锚未投取证）——表只录 asm 钉定成员；表外
+/// 成员沿宿主矩形发射（既有通例，不猜锚值）。
+pub const ENDING_ROOT_ANCHOR: &[(&str, f32)] = &[("GameResultDialog", 0.05)];
 
 // ─────────────────────────
 // 槽3 路由普查（布局轨消费刀增）
@@ -402,7 +417,7 @@ impl HudRuntime {
                 }
             }
         }
-        let bindings: Vec<HudFrameBinding> = slots.into_iter().flatten().collect();
+        let mut bindings: Vec<HudFrameBinding> = slots.into_iter().flatten().collect();
         report.frames_bound = bindings.len();
         // arena 总数=合成根+顶层子树帧数（嵌套名的 built_frames 不重复计入）。
         report.arena_frames = 1 + bindings
@@ -410,6 +425,10 @@ impl HudRuntime {
             .filter(|b| !b.nested)
             .map(|b| b.built_frames)
             .sum::<usize>();
+        // DIALOG 背板机制（机制①②③，e0209 消费注记五 定谳；CDialog ctor
+        // bd750 子填父形的 bind 期模拟——CDialog 基构五类全族适用，语料
+        // 不变量「DIALOG 背板子帧零布局输入」为门）。
+        report.dialog_backdrops_applied = apply_dialog_backdrop_mechanism(&mut bindings);
 
         // simple 族 19 类布局域登记（ctor 侧形状：矩形零承载/+0x54 零清——
         // 类级直证=E-0209② 总表 slot3=0x6f0bd920；刀E SimpleLayoutRuntime
@@ -595,12 +614,48 @@ impl HudRuntime {
     }
 
     /// 对话框高度自适应值（E-0177 G2：`FUN_6f0bd7c0((重开+继续)*0.4+0.112)`——
-    /// 纯值模型输出，**不注入几何**：FDF 布局写方未证面沿立〔0-quads 归因〕；
+    /// 变体施加期驱动发射根矩形〔刀C，运行期写方定谳 e0209 注记五④〕；
     /// 未施加=`None`）。
     pub fn result_dialog_height(&self) -> Option<f32> {
         self.result_variant.map(|v| {
             let vis = gameover::variant_visibility(v);
             gameover::dialog_height(vis.restart_button, vis.continue_button)
+        })
+    }
+
+    /// Ending 动态发射根矩形（机制④，e0209 消费注记五；刀C）：
+    /// `Width/Height×scale` 居中于宿主中心 + slot55 锚 y 偏移
+    /// （[`ENDING_ROOT_ANCHOR`] 契约）；高度=变体施加期取
+    /// [`Self::result_dialog_height`]（`FUN_6f0bd7c0` 尺度 setter 运行期
+    /// 写方定谳），未施加取 FDF 声明 Height。锚契约表外成员/根缺
+    /// Width/Height=返回 `None`（沿宿主矩形发射，不猜）。
+    pub fn ending_emission_rect(
+        &self,
+        name: &str,
+        host: LayoutRect,
+        scale: f32,
+    ) -> Option<LayoutRect> {
+        let &(_, anchor_y) = ENDING_ROOT_ANCHOR.iter().find(|(n, _)| *n == name)?;
+        let b = self.bindings.iter().find(|b| b.name == name)?;
+        let tree = b.tree.as_ref()?;
+        let root = tree.node(tree.root())?;
+        let width = root.layout.width? as f32 * scale;
+        let height_factor = match self.result_variant {
+            Some(_) => self.result_dialog_height()?,
+            None => root.layout.height? as f32,
+        };
+        let height = height_factor * scale;
+        // slot55 居中锚：own 中心 ↔ 宿主中心 + (0, y×scale)（E-0222③ 偏移
+        // 原样写入后经求值器 scale 换算——SetPoint 偏移同一约定）。
+        let cx = (host.c[1] + host.c[3]) / 2.0;
+        let cy = (host.c[0] + host.c[2]) / 2.0 + anchor_y * scale;
+        Some(LayoutRect {
+            c: [
+                cy - height / 2.0,
+                cx - width / 2.0,
+                cy + height / 2.0,
+                cx + width / 2.0,
+            ],
         })
     }
 
@@ -647,9 +702,7 @@ impl HudRuntime {
                     continue;
                 };
                 walked.push(name);
-                let sub = walk_screen(&self.arena, tree, b.frame, host, scale, |node| {
-                    crate::render::backdrop_background(node).map(str::to_owned)
-                });
+                let sub = walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
                 merge_draw_list(&mut list, sub);
                 // 布局轨提交：发射成员已登记 simple 族布局域 → 首帧宿主矩形
                 // 注入（0x6f0bd920 体序模型）；未登记=非 simple 类，不提交。
@@ -663,6 +716,10 @@ impl HudRuntime {
             // 以显示位承载动态面——隐藏位在身时 walk 守卫亦会跳过该子树，
             // 显示位门控与守卫双保险同源）。发射集=ENDING_EMISSION（契约表
             // 单一源）。
+            //
+            // 发射根矩形（机制④，刀C）：锚契约成员（[`ENDING_ROOT_ANCHOR`]）
+            // 以对话框矩形为 walk 宿主（根矩形/裁剪/px 基三合一），发射后
+            // [`translate_to_host`] 平移回屏坐标系；表外成员沿宿主矩形。
             if self.result_dialog_visible() {
                 for &name in ENDING_EMISSION {
                     let Some(b) = self.bindings.iter().find(|b| b.name == name) else {
@@ -672,10 +729,19 @@ impl HudRuntime {
                         continue; // 嵌套声明无独立树（当前契约集无此类，防御性）
                     };
                     walked.push(name);
-                    let sub = walk_screen(&self.arena, tree, b.frame, host, scale, |node| {
-                        crate::render::backdrop_background(node).map(str::to_owned)
-                    });
-                    merge_draw_list(&mut list, sub);
+                    match self.ending_emission_rect(name, host, scale) {
+                        Some(rect) => {
+                            let mut sub =
+                                walk_screen(&self.arena, tree, b.frame, rect, scale, bg_resolver);
+                            translate_to_host(&mut sub, &rect, &host);
+                            merge_draw_list(&mut list, sub);
+                        }
+                        None => {
+                            let sub =
+                                walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
+                            merge_draw_list(&mut list, sub);
+                        }
+                    }
                 }
             }
         }
@@ -782,6 +848,88 @@ fn wire_shown(wire: ButtonWire, vis: gameover::Visibility) -> bool {
         ButtonWire::DirectCode(_) => vis.restart_button,
         ButtonWire::Cancel => vis.quit_button,
     }
+}
+
+/// 纹理解析器（walk_screen 统一实参：定义节点 → BackdropBackground 裸名）。
+fn bg_resolver(node: &crate::fdf::tree::Node) -> Option<String> {
+    crate::render::backdrop_background(node).map(str::to_owned)
+}
+
+/// 子 DrawList px 坐标系回平移（walk px 基=传入 host 参数——对话框矩形发射
+/// 的 dst 平移回屏系；dx=左差、dy=顶差，[`crate::render::frameui`] 的
+/// `layout_to_px` 轴换算互逆推导）。
+fn translate_to_host(list: &mut DrawList, from: &LayoutRect, to: &LayoutRect) {
+    let dx = from.c[1] - to.c[1];
+    let dy = to.c[2] - from.c[2];
+    for q in &mut list.quads {
+        q.dst[0] += dx;
+        q.dst[1] += dy;
+        q.dst[2] += dx;
+        q.dst[3] += dy;
+    }
+}
+
+/// DIALOG `DialogBackdrop` 属性值读取（framedef 0x153=t20 串属性只落定义侧；
+/// [`crate::render::frameui::control_backdrop`] 同型访问器）。
+fn dialog_backdrop_name(root: &crate::fdf::tree::Node) -> Option<String> {
+    let crate::fdf::tree::NodeKind::Frame { frame_type } = &root.kind else {
+        return None;
+    };
+    if frame_type != "DIALOG" {
+        return None;
+    }
+    root.properties
+        .iter()
+        .find(|p| p.name == "DialogBackdrop")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.clone()),
+            _ => None,
+        })
+}
+
+/// DIALOG 背板机制施加（机制①②③，e0209 消费注记五 定谳；bind 期=ctor
+/// 模拟）：CDialog ctor 内建背板帧 + `FUN_6f0bd750(背板+0xb4, 对话框+0xb4,1)`
+/// =SetAllPoints 填满对话框——被 `DialogBackdrop` 属性点名的子定义**不产
+/// 独立运行帧**（绑定趟 consumed+实例化趟跳过=机制①），其纹理/九宫属性
+/// 施加到内建背板帧（机制③，属性面已在节点）。模型等价承载=把该子节点
+/// 布局置 `set_all_points`（父=对话框根→求值得根矩形=机制②几何）。
+///
+/// 门：仅当点名子节点为根直接子且**零布局输入**（points/set_all_points/
+/// width/height 全空——语料不变量「DIALOG 背板子帧无布局输入」，86 档
+/// 20/20）；既有布局输入者不覆写（未证形态不碰）。返回施加数（审计面）。
+fn apply_dialog_backdrop_mechanism(bindings: &mut [HudFrameBinding]) -> usize {
+    let mut applied = 0;
+    for b in bindings.iter_mut() {
+        let Some(tree) = b.tree.as_mut() else {
+            continue; // 嵌套声明无独立树（CDialog 族均为顶层声明）
+        };
+        let root_id = tree.root();
+        let Some(name) = tree.node(root_id).and_then(dialog_backdrop_name) else {
+            continue;
+        };
+        let target = tree
+            .nodes()
+            .iter()
+            .find(|n| {
+                n.name.as_deref() == Some(name.as_str())
+                    && n.parent == Some(root_id)
+                    && n.layout.points.is_empty()
+                    && !n.layout.set_all_points
+                    && n.layout.width.is_none()
+                    && n.layout.height.is_none()
+            })
+            .map(|n| n.id);
+        let Some(id) = target else {
+            continue;
+        };
+        tree.node_mut(id)
+            .expect("目标节点刚扫描在树")
+            .layout
+            .set_all_points = true;
+        applied += 1;
+    }
+    applied
 }
 
 /// 结果码变体施加错误（层 4b）。

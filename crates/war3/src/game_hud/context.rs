@@ -88,6 +88,9 @@ pub struct HudBindReport {
     pub frames_failed: Vec<(String, String)>,
     /// arena 内帧对象总数（含合成根；Layer 折叠不建帧）。
     pub arena_frames: usize,
+    /// DIALOG 背板机制施加数（机制①②③ bind 期 ctor 模拟，e0209 消费注记五；
+    /// CDialog 基构五类为期望上界——语料不变量门内实配数）。
+    pub dialog_backdrops_applied: usize,
 }
 
 /// 首帧统计（结构化输出：帧数量/quad 数量/纹理数量/缺失资源）。

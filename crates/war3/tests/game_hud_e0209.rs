@@ -77,6 +77,14 @@ fn bind_full_domain_39_frames() {
         rep.frames_failed
     );
     assert!(rep.arena_frames > 39);
+    // DIALOG 背板机制施加数（刀C 机制①②③ bind 期 ctor 模拟）：39 名域内
+    // DIALOG 型顶层声明恰六处（AllianceDialog/GameSaveSplashDialog/
+    // GameResultDialog/SuspendDialog/UnresponsiveDialog/ScriptDialog——
+    // E-0209② 59+9 CDialog 族+E-0209⑤ 型表）全中语料不变量门。
+    assert_eq!(
+        rep.dialog_backdrops_applied, 6,
+        "DIALOG 型顶层六处 DialogBackdrop 机制全施加"
+    );
 
     // 生效源抽查（§① 权威）：War3xLocal 三档 + War3Patch 代表档。
     let source_of = |suffix: &str| -> String {
@@ -543,19 +551,43 @@ fn ending_result_dialog_dynamic_emission() {
         ],
         "ctor 四帧+动态成员（序=ctor 体序在前，动态集在后）"
     );
-    // ── 0 quads 归因钉断言（结构事实，语料级——沿 ConsoleUI 0-quad 先例）──
-    // GameResultDialog 树内全部纹理面（BackdropBackground 节点）零 FDF 布局
-    // 输入：GameResultBackdrop 尺寸=DIALOG 的 DialogBackdrop 属性**运行期机制**
-    // （E-0165 splash 同款「DialogBackdrop 属性同名绑定」；framedef 0x153=t20
-    // 串属性只落定义侧，不落帧布局）；按钮族 Backdrop=EscMenuButtonTemplate
-    // 空体声明（ControlBackdrop 机制同族）。布局写方未证 ⇒ 求值环哨兵失败 ⇒
-    // 零纹理 quad；root 位置锚=slot55 居中锚（FUN_6f0bd8a0(4,this+0xb4,4,0,
-    // 0.108f,1)，E-0177 G2+E-0222③ y 原样写入）FDF 侧缺位，同因不注入。
+    // ── 解锁钉断言（2026-11-15 刀C：e0209 消费注记五 可修口径五条落码；
+    //    此前 0-quad 归因见 e0209 消费注记四）──
+    // GameResultBackdrop 的 FDF 声明面零布局输入（归因锚：root 位置/尺寸=
+    // 代码面写方）；bind 期机制②注入 set_all_points（bd750 ctor 模拟）+
+    // 机制④发射根矩形（Width/Height×scale+slot55 居中锚 y=0.05f）⇒ 背板
+    // 纹理面即出 quad：1 背景（EscMenuBackground 平铺）+6 边框片
+    // （EscMenuBorder 九宫：4 角+左右边——对话框高 153.6<2×边框尺寸 102.4
+    // ⇒ 上下边缘片无空间不发）。语料结构钉值（变更语料须复核）。
     assert_eq!(
-        end_stats.quads, base_stats.quads,
-        "动态成员子树零纹理 quad（布局写方未证不伪造，归因见上注）"
+        end_stats.quads, 21,
+        "Ending=基线 14+GameResultBackdrop 7（1 背景+6 边框片）"
     );
-    assert_eq!(end_list, base_list, "DrawList 内容与基线逐位同值（零贡献）");
+    // 发射根矩形 px（机制④推导：cx=400, cy=300+0.05×800=340；W=0.336×800
+    // =268.8, H=0.192×800=153.6 → px=[265.6,183.2,534.4,336.8]）。
+    // 逐片钉值（f32 累积舍入 → 0.01 容差；发射序=E-0223④ 背景→BR→TR→
+    // BL→TL→B→T→R→L，B/T 边片在 153.6<2×102.4 下无空间不发）。
+    let close = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01);
+    let expected_dst: [[f32; 4]; 7] = [
+        [273.6, 191.2, 526.4, 328.8],   // 背景片=insets 8 内缩
+        [432.0, 234.4, 534.4, 336.8],   // BR 角（102.4×102.4）
+        [432.0, 183.2, 534.4, 285.6],   // TR 角
+        [265.6, 234.4, 368.0, 336.8],   // BL 角
+        [265.6, 183.2, 368.0, 285.6],   // TL 角
+        [362.88, 234.4, 437.12, 336.8], // 下带边片（角间内带）
+        [362.88, 183.2, 437.12, 285.6], // 上带边片
+    ];
+    for (i, want) in expected_dst.iter().enumerate() {
+        assert!(
+            close(end_list.quads[14 + i].dst, *want),
+            "背板片 {i} dst={:?} 期望 {want:?}",
+            end_list.quads[14 + i].dst
+        );
+    }
+    // 背景片 uv=平铺倍数（252.8/102.4 × 137.6/102.4；BackdropTileBackground
+    // + BackgroundSize 0.128×800）。
+    let uv = end_list.quads[14].uv;
+    assert!(close(uv, [0.0, 0.0, 2.625, 1.5]), "背景片 uv={uv:?}");
     let gr_tree = rt
         .binding("GameResultDialog")
         .unwrap()
@@ -572,21 +604,35 @@ fn ending_result_dialog_dynamic_emission() {
         "树内应有纹理面（GameResultBackdrop〔EscMenuBackground〕）"
     );
     for n in &textured {
-        assert!(
-            n.layout.points.is_empty() && !n.layout.set_all_points,
-            "纹理面 {} 应零 FDF 布局输入（0-quad 归因）",
-            n.name.as_deref().unwrap_or("?")
-        );
+        // 纹理面分两形（归因结构，语料级）：
+        // - 机制②载体（GameResultBackdrop：DialogBackdrop 属性点名子）=
+        //   声明面零 SetPoint + bind 期注入 set_all_points 在身；
+        // - 其余纹理面（按钮族模板 Backdrop 子帧）=零布局输入且机制不施加
+        //   （CONTROL 族 ControlBackdrop 运行期写方沿留）。
+        if n.name.as_deref() == Some("GameResultBackdrop") {
+            assert!(
+                n.layout.points.is_empty() && n.layout.set_all_points,
+                "机制②载体：声明面零 SetPoint 且注入在身"
+            );
+        } else {
+            assert!(
+                n.layout.points.is_empty()
+                    && !n.layout.set_all_points
+                    && n.layout.width.is_none()
+                    && n.layout.height.is_none(),
+                "非载体纹理面 {} 应零布局输入且机制不施加",
+                n.name.as_deref().unwrap_or("?")
+            );
+        }
     }
     assert!(
         end_stats.missing_textures.is_empty(),
         "缺失纹理：{:?}",
         end_stats.missing_textures
     );
-    // 纹理面：基线纹理全保留（动态成员零贡献 ⇒ 纹理表不变）。
-    for t in &base_list.textures {
-        assert!(end_list.textures.contains(t), "基线纹理 {t} 应保留");
-    }
+    // 纹理面：EscMenuBackground/EscMenuBorder 与 ctor 四帧背板共用皮肤键
+    // （CinematicPanel 同款）——纹理表零新增（4 不变）。
+    assert_eq!(end_list.textures, base_list.textures);
     // DrawList 内部自洽：纹理下标都在表内。
     for q in &end_list.quads {
         assert!((q.texture as usize) < end_list.textures.len());
@@ -616,10 +662,10 @@ fn ending_result_dialog_dynamic_emission() {
 /// **结果码=显式外部输入**（来源 `FUN_6f1c3360` 返回域未证=E-0177 未决③，
 /// 不进快照字段）→ 三按钮显隐位（wire 映射单一源=glue::gameover GRD_BUTTONS；
 /// 极性=vt+0xd4 清位0 显/vt+0xd0 置位隐，与层 4 对话框级同一承载）+高度值
-/// 纯模型输出（**不注入几何**——0-quads 归因纪律沿立）。DrawList 预期=
-/// 内容零差（按钮族 Backdrop=EscMenuButtonTemplate 空体声明，ControlBackdrop
-/// 机制未证——变体只动显隐位与发射守卫，不动布局）；码域外=结构化错误
-/// 不猜（switch default 支未在档）。
+/// （刀C 起驱动发射根矩形——`FUN_6f0bd7c0` 尺度 setter 运行期写方定谳）。
+/// DrawList 预期=变体高度为唯一几何差面（按钮族 Backdrop=EscMenuButtonTemplate
+/// 空体声明——变体不动按钮布局）；码域外=结构化错误不猜（switch default
+/// 支未在档）。
 #[test]
 fn ending_result_variant_button_layer() {
     use war3::game_hud::HudVariantError;
@@ -661,6 +707,23 @@ fn ending_result_variant_button_layer() {
         assert_eq!(rt.arena().body(f).flags_c & 1, 0);
     }
 
+    // 发射根矩形（机制④锚数学直证，刀C）：FDF 高 0.192——
+    // cx=400/cy=300+0.05×800=340；W=268.8/H=153.6 → c=[263.2,265.6,416.8,534.4]。
+    use war3::fdf::layout::LayoutRect;
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let close4 = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-4);
+    let rect = rt
+        .ending_emission_rect("GameResultDialog", host, 800.0)
+        .expect("锚契约成员");
+    assert!(
+        close4(rect.c, [263.2, 265.6, 416.8, 534.4]),
+        "FDF 声明高 0.192 矩形：{:?}",
+        rect.c
+    );
+    assert!(rt.ending_emission_rect("ConsoleUI", host, 800.0).is_none());
+
     // ── 变体 3=仅 Quit：Continue/Restart 隐藏（+0x170/+0x174 位0 置位）、
     //    Quit 恒显（+0x178 清位）——E-0177 G2 switch(p1) 3 档。──
     rt.apply_result_variant(3).expect("变体 3");
@@ -678,16 +741,28 @@ fn ending_result_variant_button_layer() {
             off => panic!("未知按钮字段 +{off:#x}（GRD_BUTTONS 表外）"),
         }
     }
-    // 高度自适应值（FUN_6f0bd7c0((0+0)*0.4+0.112)）：纯模型输出。
+    // 高度自适应值（FUN_6f0bd7c0((0+0)*0.4+0.112)）：刀C 起驱动发射根矩形。
     let h = rt.result_dialog_height().unwrap();
+    assert!((h - 0.112).abs() < 1e-6, "QuitOnly 高度=0.112，得 {h}");
+    let rect = rt
+        .ending_emission_rect("GameResultDialog", host, 800.0)
+        .unwrap();
     assert!(
-        (h - 0.112).abs() < f32::EPSILON,
-        "QuitOnly 高度=0.112，得 {h}"
+        close4(rect.c, [295.2, 265.6, 384.8, 534.4]),
+        "QuitOnly 矩形 H=0.112×800=89.6（cy=340 保持）：{:?}",
+        rect.c
     );
-    // DrawList 内容零差（0-quads 纪律：变体不动布局/几何）。
+    // DrawList：矮框仍容 6 边框片（H 89.6<2×102.4 → 上下带不扩张片数），
+    // 背景片 dst 收缩（insets 8；px 带 215.2..304.8）；与基线（FDF 高
+    // 0.192）的差=变体高度唯一驱动面。
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_list, base_list, "变体不注入几何（DrawList 零差）");
-    assert_eq!(v3_stats.quads, base_stats.quads);
+    assert_eq!(v3_stats.quads, 21);
+    assert!(
+        close4(v3_list.quads[14].dst, [273.6, 223.2, 526.4, 296.8]),
+        "QuitOnly 背景片 dst={:?}",
+        v3_list.quads[14].dst
+    );
+    assert_ne!(v3_list, base_list, "变体高度=几何差面（0.192→0.112）");
     assert_eq!(v3_stats.emission, base_stats.emission, "发射集成员表不变");
     assert_eq!(v3_stats.result_variant, Some(Variant::QuitOnly));
     // 幂等：同码重复施加逐位同值。
@@ -702,9 +777,21 @@ fn ending_result_variant_button_layer() {
         assert_eq!(rt.arena().body(f).flags_c & 1, 0, "ContinueAndRestart 全显");
     }
     let h = rt.result_dialog_height().unwrap();
-    assert!((h - 0.912).abs() < f32::EPSILON, "两者高度=0.912，得 {h}");
+    assert!((h - 0.912).abs() < 1e-6, "两者高度=0.912，得 {h}");
+    let rect = rt
+        .ending_emission_rect("GameResultDialog", host, 800.0)
+        .unwrap();
+    assert!(
+        close4(rect.c, [-24.8, 265.6, 704.8, 534.4]),
+        "两者矩形 H=0.912×800=729.6（越屏段归合成器裁剪，不预裁）：{:?}",
+        rect.c
+    );
     let (v2_list, v2_stats) = rt.first_frame();
-    assert_eq!(v2_list, base_list);
+    assert!(
+        close4(v2_list.quads[14].dst, [273.6, -96.8, 526.4, 616.8]),
+        "两者背景片 dst={:?}",
+        v2_list.quads[14].dst
+    );
     assert_eq!(v2_stats.result_variant, Some(Variant::ContinueAndRestart));
 
     // ── 码域外（E-0177 未决③：产生方返回域未证；switch default 支未在档）：
@@ -718,8 +805,9 @@ fn ending_result_variant_button_layer() {
         assert_eq!(rt.arena().body(f).flags_c & 1, 0, "错误施加不改动状态");
     }
 
-    // ── 相位回落（真会话 BackToGlue）：对话框隐藏位在身（层 4）；变体态
-    //    留存（GOM/对话框一次性生命周期，无复位证据不猜复位）。──
+    // ── 相位回落（真会话 BackToGlue）：对话框隐藏位在身（层 4）⇒ 动态成员
+    //    不发射=回到 ctor 四帧基线（14 quads）；变体态留存（GOM/对话框
+    //    一次性生命周期，无复位证据不猜复位）。──
     rt.update(&session);
     let (back_list, back_stats) = rt.first_frame();
     assert!(!back_stats.result_dialog_visible);
@@ -728,10 +816,11 @@ fn ending_result_variant_button_layer() {
         Some(Variant::ContinueAndRestart),
         "变体态不随相位复位"
     );
-    assert_eq!(back_list, base_list, "非 Ending DrawList 与基线逐位同值");
+    assert_eq!(back_stats.quads, 14, "隐藏 ⇒ 回 ctor 四帧基线");
+    assert_eq!(back_list.quads.len(), 14);
 
     println!(
-        "PROBE RESULT-VARIANT quit-only-height=0.112 both-height=0.912 quads {}->{}",
+        "PROBE RESULT-VARIANT fdf-height=0.192 quit-only-height=0.112 both-height=0.912 quads {}->{} bg-dst-y0 191.2->223.2",
         base_stats.quads, v3_stats.quads
     );
 }
