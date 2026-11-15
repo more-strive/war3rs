@@ -215,7 +215,10 @@ pub enum FamilyCallback {
     DispatchStation,
     /// 族2/3：vt+0x48（槽18）虚调（业务身份未开=沿留）。
     VtSlot18,
-    /// 族4：直调 `FUN_6f0fa680`（非 JASS 面；业务身份未开）。
+    /// 族4：直调 `FUN_6f0fa680`——**平铺 id 位集分发器**（E-0231 x..y 身份
+    /// 首批：`[+0x98]` dword 位掩码表×`[+0xa8]` 组数，逐置位位
+    /// `FUN_6f0fa7b0(组×32+位)`；`[+0xb4]` 溢出哨清——实体/玩家类逐 id
+    /// 扇出机制；业务 callee 一跳未逐）。非 JASS 面。
     Direct,
 }
 
