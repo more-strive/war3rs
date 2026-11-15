@@ -1,0 +1,6 @@
+PASS: digest e04d1716603c075e
+PASS: fR:ea2d0-nofog-twin 与 efd0 同构（一次性旗 6fbc5dd8/值 6fbc5ddc）
+PASS: fR:ea4d0-depthmask 位3 真身=DepthMask+影子 [+0x574]
+PASS: fR:ea4d0-returns-prev 返先前影子值
+PASS: fR:eb3c0-bit-cmp ea2a0 双取位（隐寄存器换字：一次暂存/一次影备——Ghidra 隐参损失注记）
+TOTAL PASS 5/5

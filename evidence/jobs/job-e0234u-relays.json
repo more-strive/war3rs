@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0234 u——状态域三中继体补批：ea2d0（0xb60 门读体）/ea4d0（位3 中继体）/eb3c0（位差异比较原语）——m 深读沿留",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f0ea2d0", "0x6f0ea4d0", "0x6f0eb3c0"] }
+    }
+  ]
+}
