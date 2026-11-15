@@ -1,0 +1,16 @@
+{
+  "_comment": "E-0234 k——提交带实现面班：槽 26-30/38 设备实现体三族（基 {5bc0,5bd0,5ba0,5c30,5c50}+共享 5840/GL {f17a0,f18d0,f1750,f1a30,f1b60}/D3D {eea50,ec20,e9f0,eda50→0x6f0eeda0? 按 d3d_shape 表值 eea50/ec20/e9f0/eda0/eea0}/渲染态单元 6f0e38a0——E-0234 g..j 沿留（像素级对拍前置）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0e5bc0", "0x6f0e5bd0", "0x6f0e5ba0", "0x6f0e5c30", "0x6f0e5c50", "0x6f0e5840",
+          "0x6f0f17a0", "0x6f0f18d0", "0x6f0f1750", "0x6f0f1a30", "0x6f0f1b60",
+          "0x6f0eea50", "0x6f0eec20", "0x6f0ee9f0", "0x6f0eeda0", "0x6f0eeea0",
+          "0x6f0e38a0"
+        ]
+      }
+    }
+  ]
+}

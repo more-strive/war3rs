@@ -1,0 +1,26 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fE:26-base-acc
+PASS: fE:27-base-store
+PASS: fE:28-base-prim
+PASS: fE:29-30-noop
+PASS: fF:gl27-stage
+PASS: fF:gl28-drawelements
+PASS: fF:gl28-finish-gate
+PASS: fF:gl30-callback
+PASS: fF:gl26-flush
+PASS: fG:d3d28-dip
+PASS: fG:d3d28-714-718
+PASS: fG:d3d29-30-thunks
+PASS: fG:gl29-thunk
+PASS: fH:formula
+PASS: dll-digest
+PASS: dll-image-base
+PASS: fH:div-table [1, 2, 1, 3, 1, 1]
+PASS: fH:sub-table [0, 0, 1, 0, 2, 2]
+PASS: fH:mode-table [0, 1, 3, 4, 5, 6, 0]
+PASS: fI:gl-predraw-5
+PASS: fI:d3d-predraw-5
+PASS: fI:state-relay
+PASS: fI:pool-reserve-c3vector
+TOTAL PASS 25/25

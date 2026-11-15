@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0234 l——提交带实现面班·尾批：5b70 图元计数 helper/3890 渲染态真身/6f0eaa30 GL predraw/6f0ef910 D3D predraw/6f0d3620 GL 扩容",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": ["0x6f0e5b70", "0x6f0e3890", "0x6f0eaa30", "0x6f0ef910", "0x6f0d3620"]
+      }
+    }
+  ]
+}
