@@ -482,3 +482,53 @@ pub fn text_markup_quads_e0224_anchored(
     let origin = text_anchor_e0224(align, valign, frame_rect_px, line_advance, rows.len());
     emit_markup_rows_e0224(&rows, align, origin, line_advance, font_size, provider)
 }
+
+// ─────────────────────────
+// 阴影发射面（追加段，2026-11-15 E-0234 消费刀：事实① FUN_6f0dc380 提交端
+// + E-0224② 字段域/槽66 折入面——见各条证据注记）
+// ─────────────────────────
+
+/// 影偏相对值→像素位移（E-0234① 消费链：FDF `FontShadowOffset` 两 float〔
+/// 相对单位〕→CTextFrame rt+0x208/+0x20c→影 setter 链→TEXTBLOCK ctx+0x34/
+/// +0x38→`FUN_6f0d6650` dst 拷贝 `+(int)FUN_6f0d0380(x)/+(int)FUN_6f0d0310(y)`
+/// ——0310/0380 **无上下文模式**=`值×DAT_6fbbd354/358 后 FUN_6f0d0430(x)=
+/// 符号×0.5 半元舍入取整`（E-0224① 双模原语；DAT_6fbbd354/358=设备/相对
+/// 比率）。重建侧：`Δpx = trunc(offset × ui_scale + sign×0.5)`（x/y 同一
+/// 尺度=布局选型 6 单 ui_scale 沿留——原版 x/y 比率分轴 800/600，语料
+/// 0.001/−0.001 两读法同值）。**y 轴语义**：FDF 值在 y-up 布局系（语料
+/// −0.001=y 向下），返回 **y-up 位移**——消费方转屏幕 y-down 时取反。
+pub fn shadow_offset_e0234(offset: [f32; 2], ui_scale: f32) -> [f32; 2] {
+    let conv = |v: f32| -> f32 {
+        let scaled = v * ui_scale;
+        let half = if scaled < 0.0 { -0.5 } else { 0.5 };
+        (scaled + half) as i32 as f32
+    };
+    [conv(offset[0]), conv(offset[1])]
+}
+
+/// 阴影 quad 交织发射（E-0234① FUN_6f0dc380 提交序：**逐条目影先主后**——
+/// `entry+0x1c≠0` 门下 `6f0e35b0(…, 色=&CONCAT13(ctx+0x2f 基 alpha 字节,
+/// ctx+0x30 影 RGB), …, entry+0x40)` 先发、主 pass 后发；**影色=单色全条目
+/// 共享**（`|c` 逐顶点色不进影拷贝——主 pass 独有）。
+///
+/// - `delta`＝屏幕系位移（y-down；调用方经 [`shadow_offset_e0234`] 换算并
+///   翻 y）。
+/// - 影 quad=主 quad 的 dst 平移副本（UV/纹理/`frame_alpha` 保真；z 同主）。
+pub fn shadow_quads_e0234(
+    main: &[DrawQuad],
+    delta: [f32; 2],
+    shadow_color: [f32; 4],
+) -> Vec<DrawQuad> {
+    let mut out = Vec::with_capacity(main.len() * 2);
+    for q in main {
+        let mut s = *q;
+        s.dst[0] += delta[0];
+        s.dst[1] += delta[1];
+        s.dst[2] += delta[0];
+        s.dst[3] += delta[1];
+        s.color = shadow_color;
+        out.push(s);
+        out.push(*q);
+    }
+    out
+}
