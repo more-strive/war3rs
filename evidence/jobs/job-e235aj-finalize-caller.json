@@ -1,0 +1,19 @@
+{
+ "_comment": "E-0235 增补·aj：终结体 FUN_6f81dd60 callers（文档对象属主=ctor 候选链）+941cab70 前置。",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f81dd60"
+   }
+  }
+ ]
+}

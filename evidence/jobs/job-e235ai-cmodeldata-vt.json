@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0235 增补·ai：CModelData vtable 直取——双 COL（0x6fa725c0/0x6fa725e8）search_bytes 定 vtable[-1] 命中位（+4=槽 0），槽 0x10c=动画求值体候选；RTTI 配方（TD−8→COL→search_bytes→vtable 链）。",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "c025a76f"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "e825a76f"
+   }
+  }
+ ]
+}

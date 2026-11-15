@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0235 增补·ah：0x6f7c0 管理带 ctor/getter 候选（带头三小体+分派壳邻体 0x6f7c0be0+0x6f7c0ea0）——定位管理器单例与工厂子对象 vtable 安装点（槽 0x10c 动画求值取址第四跳）。",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7c0150",
+     "0x6f7c0170",
+     "0x6f7c01a0",
+     "0x6f7c0be0",
+     "0x6f7c0ea0"
+    ]
+   }
+  }
+ ]
+}
