@@ -31,6 +31,7 @@
 use crate::pe::PeImage;
 
 pub mod codec;
+pub mod keyfold;
 
 // ---------------------------------------------------------------------------
 // 地址锚（Game.dll RVA；image_base 0x6f000000；E-0132 逐址登记）

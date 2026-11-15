@@ -1,0 +1,12 @@
+gid: digits=3003112441103231400021420211400324342134124304310322
+gid: product=0x00000010 public=0x000f4273 private=7efea30f8c01407fd6f7
+exp: digits=3240311303100304442320011402244303321232441131412220
+exp: product=0x00000013 public=0x000f465b private=153ad2bd614b3455f8cb
+
+chain: FUN_6f054450 digits -> 4c0 mul5-add -> 770 sbox -> 500 permute
+driver: product=w0>>10 public=(w0&0x3ff)<<16|w1>>16 private=w1lo16+w2+w3
+tables: chartable sha256=67adc57cc18be950...
+        sbox      sha256=538d10873a47425e...
+consumer: CheckRevision domain (TR-NET dead-code island; not wired)
+
+asserts: PASS 37 / FAIL 0
