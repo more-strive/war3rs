@@ -1,0 +1,21 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: f2:undefined-region
+PASS: digest e04d1716603c075e
+PASS: f1:ref-site-in-6f3011e0
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: f1:cnetdata-vt
+PASS: f1:pair-eh-vector 2×0x304 元素+ctor/dtor 对
+PASS: f1:count-at-4 count=2 @+4
+PASS: f1:save-subcode +0x6d4=SUBCODE_SAVE（刀10 对合）
+PASS: f1:budget-alloc 0x2000 预算族×2
+PASS: f1:ctor-callers ['0x6f2ff190', '0x6f30fb20']
+PASS: dll-digest
+PASS: dll-image-base
+PASS: f2:push-variant-bytes 5668b03f306f8bf1686021306f6a0268040300008d4604c7060200000050e8
+TOTAL PASS 20/20

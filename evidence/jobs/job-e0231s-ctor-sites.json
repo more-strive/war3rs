@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231 s——构造点终段：0x6f2ff3c9/0x6f301210 dword 引用站包含体（6f302160 的真构造点）",
+  "calls": [
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f2ff3c9" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f301210" }
+    }
+  ]
+}

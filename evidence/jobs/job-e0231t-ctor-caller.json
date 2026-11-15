@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231 t——构造点终段二：6f3011e0 反编译+backward（6f302160 真调用者）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f3011e0"] }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f3011e0", "direction": "backward" }
+    }
+  ]
+}
