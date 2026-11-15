@@ -515,3 +515,118 @@ fn draw_station_models() {
     assert_eq!(PredrawChainE0234::D3D[4], 0x6f0e_54f0);
     assert_eq!(PredrawChainE0234::GL.len(), 5);
 }
+
+// ── 渲染态真身面（E-0234 m 消费——2026-11-15 渲染态刀） ──
+
+/// 混合模式表对活档锚+六档语义+域外拒绝（m 事实3）。
+#[test]
+fn blend_tables_and_pair_domain() {
+    use war3::render::device::{blend_pair_e0234, BLEND_DST_E0234, BLEND_SRC_E0234};
+    assert_eq!(
+        BLEND_SRC_E0234,
+        [0x1, 0x302, 0x302, 0x302, 0x306, 0x306],
+        "SRC 表=零桥钉值"
+    );
+    assert_eq!(
+        BLEND_DST_E0234,
+        [0x0, 0x303, 0x303, 0x1, 0x0, 0x300],
+        "DST 表=零桥钉值"
+    );
+    // 活档对合（哈希门内逐值）。
+    let data = load();
+    let image = PeImage::parse(&data).expect("PE 头解析失败");
+    for (va, want) in [
+        (0x6fb6_6c30, &BLEND_SRC_E0234),
+        (0x6fb6_6c48, &BLEND_DST_E0234),
+    ] {
+        let rva = image.va_to_rva(va).expect("表 VA 在映射内");
+        for i in 0..want.len() {
+            assert_eq!(
+                image.read_u32(rva + (i * 4) as u32).expect("可读"),
+                want[i],
+                "混合表 {va:#x}[{i}] 活档不符"
+            );
+        }
+    }
+    // 六档语义：0=不透明/1·2=标准 α/3=加色/4=乘色/5=(DST_COLOR,SRC_COLOR)。
+    assert_eq!(blend_pair_e0234(0), Ok((0x1, 0x0)));
+    assert_eq!(blend_pair_e0234(1), Ok((0x302, 0x303)));
+    assert_eq!(blend_pair_e0234(2), Ok((0x302, 0x303)));
+    assert_eq!(blend_pair_e0234(3), Ok((0x302, 0x1)));
+    assert_eq!(
+        blend_pair_e0234(4),
+        Ok((0x306, 0x0)),
+        "乘色档（阴影调制面）"
+    );
+    assert_eq!(blend_pair_e0234(5), Ok((0x306, 0x300)));
+    // 域外（表值 0x2601/0x800=垫）不猜。
+    assert_eq!(blend_pair_e0234(6), Err(6));
+    assert_eq!(blend_pair_e0234(7), Err(7));
+}
+
+/// 纹理单元 env 三态+裁剪并集+脏机制（m 事实2/4/5/6）。
+#[test]
+fn render_state_truths() {
+    use war3::render::device::{
+        clip_union_e0234, tex_unit_env_e0234, ClipRectE0234, RenderStateDirtyE0234, TexUnitEnvE0234,
+    };
+    // 单元 env：0=禁用/1=MODULATE/其余=DECAL。
+    assert_eq!(tex_unit_env_e0234(0), TexUnitEnvE0234::Disabled);
+    assert_eq!(tex_unit_env_e0234(1), TexUnitEnvE0234::Modulate);
+    assert_eq!(tex_unit_env_e0234(2), TexUnitEnvE0234::Decal);
+    assert_eq!(tex_unit_env_e0234(u32::MAX), TexUnitEnvE0234::Decal);
+    // 裁剪并集：交集钳位合并。
+    let full = ClipRectE0234 {
+        active: false,
+        min_x: 0,
+        min_y: 0,
+        max_x: 800,
+        max_y: 600,
+        full_w: 800,
+        full_h: 600,
+    };
+    let merged = clip_union_e0234(&full, (10, 20, 110, 220));
+    assert_eq!(
+        (
+            merged.active,
+            merged.min_x,
+            merged.min_y,
+            merged.max_x,
+            merged.max_y
+        ),
+        (true, 10, 20, 110, 220),
+        "首次并入=源矩形（并集在空域上）"
+    );
+    // 二次并入：钳位收缩。
+    let merged2 = clip_union_e0234(&merged, (50, 30, 300, 200));
+    assert_eq!(
+        (merged2.min_x, merged2.min_y, merged2.max_x, merged2.max_y),
+        (50, 30, 110, 200),
+        "交集四向钳位"
+    );
+    // 空源（x>=x2）：复位全视口。
+    let reset = clip_union_e0234(&merged2, (100, 100, 100, 400));
+    assert_eq!(
+        (reset.min_x, reset.min_y, reset.max_x, reset.max_y),
+        (0, 0, 800, 600),
+        "空交集=复位全视口"
+    );
+    // 脏机制：stage 置脏（对影子比对——未 flush 前同值重暂存仍脏）；
+    // flush 差异行 apply+影子更新；flush 后同值重暂存不脏、再 flush 空转。
+    let mut d = RenderStateDirtyE0234::default();
+    assert!(d.stage(3, 0x11), "新行=脏");
+    assert!(d.stage(3, 0x11), "影子未更新前恒脏（5840 对影比对）");
+    assert!(d.stage(7, 0x22));
+    let mut applied = Vec::new();
+    let got = d.flush(|i| applied.push(i));
+    assert_eq!(got, vec![7, 3], "逆序遍历（54f0 形）");
+    assert_eq!(applied, vec![7, 3], "槽1 apply 回调按序");
+    // 影子已更新：同值重暂存不脏、flush 空转。
+    assert!(!d.stage(3, 0x11));
+    assert!(!d.stage(7, 0x22));
+    assert!(d.flush(|_| unreachable!("无差异不回调")).is_empty());
+    // 值变更后再 flush：单行差异。
+    assert!(d.stage(7, 0x33));
+    let got2 = d.flush(|_| {});
+    assert_eq!(got2, vec![7]);
+}
