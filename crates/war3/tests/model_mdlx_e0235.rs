@@ -559,6 +559,129 @@ fn invis_ribb_and_archmage_clid_anchors() {
     }
 }
 
+/// 刀12 纹理动画/事件对象/声音通知锚（FUN_6f82a1c0/6f8387e0/6f83c390
+/// 全链——容器节覆盖收尾）。
+#[test]
+fn menuscene_txan_evts_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    // TXAN 2 记录（全 KTAT：一线性一 Bezier）。
+    assert_eq!(model.texture_animations.len(), 2, "TXAN 2 记录（真档锚）");
+    let t0 = model.texture_animations[0]
+        .translation
+        .as_ref()
+        .expect("KTAT");
+    assert_eq!(t0.line_type, 3, "首记录=Bezier（真档锚）");
+    assert_eq!(t0.frames.len(), 2);
+    assert!(model.texture_animations[0].rotation.is_none());
+    let t1 = model.texture_animations[1]
+        .translation
+        .as_ref()
+        .expect("KTAT");
+    assert_eq!(t1.line_type, 1, "第二记录=线性（真档锚）");
+    assert_eq!(t1.frames.len(), 2);
+    assert_eq!(t0.frames[0].tangents.len(), 6, "dim3×2 切线对");
+    // EVTS 15 事件对象（SPN* 族，全 KEVT）。
+    assert_eq!(model.events.len(), 15, "EVTS 15 记录（真档锚）");
+    assert_eq!(model.events[0].node.name, "SPN1INFR");
+    let (gs, times) = model.events[0].event.as_ref().expect("KEVT 在档");
+    assert_eq!(*gs, 0xffff_ffff);
+    assert_eq!(times.len(), 2, "首事件 2 时间帧（真档锚）");
+    assert!(model.events.iter().all(|e| e.event.is_some()));
+    // SNDS：语料零样本=合成面见下。
+}
+
+/// 刀12 合成面（SNDS 定长记录+整除门）。
+#[test]
+fn synthetic_txan_evts_snds_faces() {
+    // SNDS 往返：0x110 定长（路径+f32×2+u32）。
+    let mut rec = Vec::new();
+    let mut path = [0u8; 0x104];
+    path[..5].copy_from_slice(b"sound");
+    rec.extend_from_slice(&path);
+    rec.extend_from_slice(&[0.5f32, 2.5f32].map(f32::to_le_bytes).concat());
+    rec.extend_from_slice(&7u32.to_le_bytes());
+    let mut m = b"MDLXSNDS".to_vec();
+    m.extend_from_slice(&(rec.len() as u32).to_le_bytes());
+    m.extend_from_slice(&rec);
+    let model = parse(&m).expect("SNDS 合成解析");
+    assert_eq!(model.sounds.len(), 1);
+    assert_eq!(model.sounds[0].path, "sound");
+    assert_eq!(model.sounds[0].floats, [0.5, 2.5]);
+    assert_eq!(model.sounds[0].dword, 7);
+    // SNDS 整除门（SNDX 讹拼串面）。
+    let mut bad = b"MDLXSNDS   ".to_vec();
+    bad.truncate(8);
+    let mut bad = b"MDLXSNDS".to_vec();
+    bad.extend_from_slice(&5u32.to_le_bytes());
+    bad.extend_from_slice(&[0u8; 5]);
+    assert!(matches!(
+        parse(&bad),
+        Err(MdlxError::NonIntegralSounds { length: 5 })
+    ));
+    // EVTS：gen+KEVT 最小记录。
+    let mut ev = Vec::new();
+    ev.extend_from_slice(&0x60u32.to_le_bytes());
+    let mut nm = [0u8; 0x50];
+    nm[..2].copy_from_slice(b"EV");
+    ev.extend_from_slice(&nm);
+    ev.extend_from_slice(&[0u32, 0xffff_ffff, 0].map(u32::to_le_bytes).concat());
+    ev.extend_from_slice(b"KEVT");
+    ev.extend_from_slice(&1u32.to_le_bytes());
+    ev.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    ev.extend_from_slice(&1234u32.to_le_bytes());
+    let mut me = b"MDLXEVTS".to_vec();
+    me.extend_from_slice(&(ev.len() as u32).to_le_bytes());
+    me.extend_from_slice(&ev);
+    let model = parse(&me).expect("EVTS 合成解析");
+    assert_eq!(model.events.len(), 1);
+    assert_eq!(model.events[0].node.name, "EV");
+    let (gs, times) = model.events[0].event.as_ref().unwrap();
+    assert_eq!(*gs, 0xffff_ffff);
+    assert_eq!(times, &vec![1234u32]);
+    // SNEM：gen+KSEK 整型值轨最小记录（语料零样本——体级合成验证）。
+    let mut se = Vec::new();
+    se.extend_from_slice(&0x60u32.to_le_bytes());
+    let mut nm2 = [0u8; 0x50];
+    nm2[..2].copy_from_slice(b"SE");
+    se.extend_from_slice(&nm2);
+    se.extend_from_slice(&[0u32, 0xffff_ffff, 0].map(u32::to_le_bytes).concat());
+    se.extend_from_slice(b"KSEK");
+    se.extend_from_slice(&1u32.to_le_bytes());
+    se.extend_from_slice(&1u32.to_le_bytes());
+    se.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    se.extend_from_slice(&10u32.to_le_bytes());
+    se.extend_from_slice(&5u32.to_le_bytes());
+    let mut ms = b"MDLXSNEM".to_vec();
+    ms.extend_from_slice(&(se.len() as u32).to_le_bytes());
+    ms.extend_from_slice(&se);
+    let model = parse(&ms).expect("SNEM 合成解析");
+    assert_eq!(model.sound_emitters.len(), 1);
+    assert_eq!(model.sound_emitters[0].node.name, "SE");
+    let tr = model.sound_emitters[0].sound.as_ref().expect("KSEK");
+    assert_eq!(tr.frames.len(), 1);
+    assert_eq!(tr.frames[0].time, 10);
+    assert_eq!(tr.frames[0].values[0].to_bits(), 5, "整型值按位承载");
+    // TXAN：KTAR dim4 最小记录（节载荷=[incl][子块]）。
+    let mut blk = b"KTAR".to_vec();
+    blk.extend_from_slice(&1u32.to_le_bytes());
+    blk.extend_from_slice(&1u32.to_le_bytes());
+    blk.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    blk.extend_from_slice(&0u32.to_le_bytes());
+    blk.extend_from_slice(&[0.0f32; 4].map(f32::to_le_bytes).concat());
+    let mut tx = b"MDLXTXAN".to_vec();
+    tx.extend_from_slice(&((4 + blk.len()) as u32).to_le_bytes());
+    tx.extend_from_slice(&((4 + blk.len()) as u32).to_le_bytes());
+    tx.extend_from_slice(&blk);
+    let model = parse(&tx).expect("TXAN 合成解析");
+    let r = model.texture_animations[0].rotation.as_ref().expect("KTAR");
+    assert_eq!(r.dim(), 4);
+    assert_eq!(r.frames.len(), 1);
+}
+
 /// 刀8 几何集动画锚（FUN_6f82dd50/6f82bd70 全链；真档 12 记录）。
 #[test]
 fn menuscene_geoset_anim_anchors() {

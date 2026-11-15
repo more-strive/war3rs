@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 补录·刀12 取证班 ac：模型运行期求值带——渲染分派体 6f7c0c20（模型列表逐对象 vt+0x10c 分派；更新先于渲染链候选）+CliffGeoset 准备体 6f749c10（GNDX→骨矩阵应用真身；aa6 仅域锚未反编译）+解析尾三节 TXAN/EVTS/SNDS 节体（分派表直名未在库）+KRTX 整型读体 6f83a360（事实⑦ 全族同构口径验证）。与邻窗并行班（模型装载/注册链）无向量重叠。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f7c0c20", "0x6f749c10", "0x6f82a1c0", "0x6f8387e0", "0x6f83c390", "0x6f83a360"] } }
+  ]
+}
