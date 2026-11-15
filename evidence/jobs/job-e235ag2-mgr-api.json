@@ -1,0 +1,22 @@
+{
+ "_comment": "E-0235 增补·ag 续（ah）：6f748c90 其余双 caller 宿主（0x6f748f5f/0x6f748fcc 带=管理器 API/ctor 候选）——子对象 vtable 安装点=工厂 vt+4 目标。",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f748f5f",
+     "0x6f748fcc"
+    ]
+   }
+  }
+ ]
+}

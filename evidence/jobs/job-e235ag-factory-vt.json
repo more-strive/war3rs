@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 增补·ag：工厂 vtable 取址——FUN_6f748c90（哈希 GetOrInsert）callers→管理器 ctor（子对象 vtable 安装点=工厂 vt+4 目标体入口）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "xrefs", "args": { "address": "0x6f748c90" } }
+  ]
+}
