@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0231 q——中间跳安装站三段：两 vt 写站包含体 6f3020b0/6f303ea0 反编译+backward 调用图（callers=安装站）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f3020b0", "0x6f303ea0"] }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f3020b0", "direction": "backward" }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f303ea0", "direction": "backward" }
+    }
+  ]
+}

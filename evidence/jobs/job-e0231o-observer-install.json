@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231 o——中间跳安装站取证（am..an 终沿留：record[0]+0xc/+0x18 运行期写入方）：record vt=0x6f987010 数据引用定位 ctor→ctor callers=安装站候选",
+  "calls": [
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6f987010" }
+    },
+    {
+      "tool": "address_name",
+      "args": { "address": "0x6f987010" }
+    }
+  ]
+}

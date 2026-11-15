@@ -1,0 +1,41 @@
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231p:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231o:digest e04d1716603c075e
+PASS: e0231p:digest e04d1716603c075e
+PASS: e0231p:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231q:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: e0231r:digest e04d1716603c075e
+PASS: f1:vt-two-refs ['0x6f3020de', '0x6f303ecd']
+PASS: f1:vt-name CNetObserver::vftable
+PASS: f2:ctor-vt-store
+PASS: f2:ctor-bucket-count +0x30=64 桶（§8 对合）
+PASS: f2:ctor-bucket-array +0x34 桶数组 eh_vector
+PASS: f3:dtor-rtti
+PASS: f3:dtor-64-loop
+PASS: f4:full-ctor-chain
+PASS: f4:no-0xc-0x18-writes 全构造无 +0xc/+0x18 成员写（勘正证据）
+PASS: f4:full-ctor-zero-callers 间接构造（零桥扫描候选）
+TOTAL PASS 40/40

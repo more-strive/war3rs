@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231 r——中间跳安装站四段：ctor 唯一 caller 0x6f302160 反编译（record+0xc/+0x18 写方定位）+其 backward 图",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f302160"] }
+    },
+    {
+      "tool": "get_call_graph",
+      "args": { "address": "0x6f302160", "direction": "backward" }
+    }
+  ]
+}

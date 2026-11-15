@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231 p——中间跳安装站二段：0x6f3020de/0x6f303ecd 包含体定位+反编译",
+  "calls": [
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f3020de" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f303ecd" }
+    }
+  ]
+}
