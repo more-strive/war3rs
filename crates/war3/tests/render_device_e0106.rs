@@ -666,3 +666,56 @@ fn alpha_ref_table_and_final_anchors() {
     assert_eq!(D3D_STAGE_SETTER_E0234, 0x6f0e_f460);
     assert_eq!(D3D_STAGE_SETTER_VT_OFF_E0234, 0x104);
 }
+
+// ── 提交带审计面（E-0234 提交带班消费——DrawList→原版提交记账派生） ──
+
+/// 审计派生真值：三 quad 两纹理（A,A,B）→段 {A×2,B×1}；统计域
+/// （绘制 1/图元 6/调用 2）与发射形状（mode=4/索引数×6/0x1403/门两态）。
+#[test]
+fn submit_audit_from_draw_list() {
+    use war3::render::device::PrimKind;
+    use war3::render::frameui::{submit_audit_e0234, DrawList, DrawQuad, MAX_QUADS_PER_BATCH};
+    let mk = |texture: u32| DrawQuad {
+        dst: [0.0, 0.0, 1.0, 1.0],
+        uv: [0.0, 0.0, 1.0, 0.0],
+        texture,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let mut list = DrawList::default();
+    list.quads = vec![mk(0), mk(0), mk(1)]; // 段：tex0×2 + tex1×1
+    let a = submit_audit_e0234(&list, false);
+    assert_eq!(a.stats.draw_acc_05c, 1, "帧一次提交区间");
+    assert_eq!(a.stats.calls_064, 2, "两纹理段=两次纹理提交");
+    assert_eq!(
+        a.stats.prims_acc_060, 6,
+        "图元=（2+1）quad×2 三角=6（六索引模板/3）"
+    );
+    assert_eq!(a.runs.len(), 2);
+    assert_eq!(
+        (
+            a.runs[0].texture,
+            a.runs[0].mode,
+            a.runs[0].index_count,
+            a.runs[0].index_type
+        ),
+        (0, 4, 12, 0x1403),
+        "GL_TRIANGLES+段×6+u16"
+    );
+    assert_eq!((a.runs[1].texture, a.runs[1].index_count), (1, 6));
+    assert!(a.runs[0].finish_gate_open, "flag 关=glFinish 门开");
+    let b = submit_audit_e0234(&list, true);
+    assert!(!b.runs[0].finish_gate_open, "0x504 位 0x20 置=门关");
+    // 空列表=零段零提交（区间进仍计 1——原版帧提交恒开区间）。
+    let empty = submit_audit_e0234(&DrawList::default(), false);
+    assert!(empty.runs.is_empty());
+    assert_eq!((empty.stats.draw_acc_05c, empty.stats.calls_064), (1, 0));
+    // 索引域上限切段（MAX_QUADS_PER_BATCH=16384）：同纹理超限分两段。
+    let mut big = DrawList::default();
+    big.quads = vec![mk(0); MAX_QUADS_PER_BATCH + 1];
+    let c = submit_audit_e0234(&big, false);
+    assert_eq!(c.runs.len(), 2, "u16 顶点域上限切段");
+    assert_eq!(c.runs[0].index_count, MAX_QUADS_PER_BATCH as u32 * 6);
+    let _ = PrimKind::Triangles; // 域枚举引用锚
+}
