@@ -1,4 +1,4 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/6：
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7：
 //! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源全链转录；
 //! 主菜单 3D 背景点亮前置）。
 //!
@@ -20,7 +20,7 @@
 //! - **刀5 相机键轨**（FUN_6f837b10 全链，e235q raw）：定长头 0x78+
 //!   KCTR/KTTR（dim3，FUN_6f81bd40）/KCRL/KCVS（dim1，FUN_6f833320/
 //!   6f826dc0）子块族——KCVS 四字符=asm 常量 0x5356434b 字节序。
-//! - **刀6 光源**（FUN_6f8319f0 节体+FUN_6f831740 读体，e235i/e235q
+//! - **刀7 光源**（FUN_6f8319f0 节体+FUN_6f831740 读体，e235i/e235q
 //!   raw）：`[incl][gen 核][type u32][6×f32][v>699 环境光四元]`+KLAI/
 //!   KLBI（dim1）/KLAC/KLBC（dim3）/KLAS/KLAE/KLAV（dim1）子块族。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
@@ -29,7 +29,7 @@
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS/LITE（刀2/5/6 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/
+//!   GEOS/MTLS/CAMS/LITE（刀2/5/7 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/
 //!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/82dd50/836d80/83b730/
 //!   839920/83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
 //!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
@@ -391,7 +391,7 @@ pub struct MdlxModel {
     /// 刀4 面：骨节点（BONE）/辅助节点（HELP）。
     pub bones: Vec<BoneNode>,
     pub helpers: Vec<GenObject>,
-    /// 刀6 面：光源节点（LITE）。
+    /// 刀7 面：光源节点（LITE）。
     pub lights: Vec<LightNode>,
 }
 

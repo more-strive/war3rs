@@ -321,7 +321,7 @@ fn menuscene_camera_track_anchors() {
     assert!(cam.visibility.is_none());
 }
 
-/// 刀6 光源锚（FUN_6f831740 全链：gen 核+type+6f32+环境光四元+KLA* 族；
+/// 刀7 光源锚（FUN_6f831740 全链：gen 核+type+6f32+环境光四元+KLA* 族；
 /// 真档五灯全 type=0）。
 #[test]
 fn menuscene_light_anchors() {
@@ -373,7 +373,7 @@ fn menuscene_light_anchors() {
     assert!(model.lights[0].visibility.is_none());
 }
 
-/// 刀6 光源合成面（版本门+KLA* 分派+错误门）。
+/// 刀7 光源合成面（版本门+KLA* 分派+错误门）。
 #[test]
 fn synthetic_light_faces() {
     // 光记录=[incl][gen 核 0x60 纯头][type][6f32][四元?][subs]。
