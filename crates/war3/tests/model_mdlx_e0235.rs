@@ -196,6 +196,225 @@ fn menuscene_full_parse_anchors() {
     );
 }
 
+/// 刀4 节点域锚（BONE/HELP+键轨真档；python 外部真值对拍——gen 核
+/// FUN_6f81d7b0/键轨读体族 FUN_6f81bb20·bc30·bd40/BONE FUN_6f82f6e0/
+/// HELP FUN_6f832300 转录面）。
+#[test]
+fn menuscene_node_domain_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    // BONE 374（真档锚）。
+    assert_eq!(model.bones.len(), 374, "BONE 374 节点");
+    let b0 = &model.bones[0];
+    assert_eq!(b0.node.name, "Plane546", "首骨名");
+    assert_eq!(b0.node.object_id, 0);
+    assert_eq!(b0.node.parent_id, 0xffff_ffff, "首骨=根（0xffffffff）");
+    assert_eq!(b0.node.flags, 0x100, "首骨 flags（真档值）");
+    assert!(
+        b0.node.translation.is_none() && b0.node.rotation.is_none() && b0.node.scale.is_none(),
+        "首骨纯头节点（total=0x60 无子块）"
+    );
+    assert_eq!(b0.tail, [0xffff_ffff; 2], "首骨尾双 u32（真档值）");
+    let animated = model
+        .bones
+        .iter()
+        .filter(|b| {
+            b.node.translation.is_some() || b.node.rotation.is_some() || b.node.scale.is_some()
+        })
+        .count();
+    assert_eq!(animated, 371, "371/374 骨带键轨（真档锚）");
+    // HELP 11；objectId 全局带（374 骨+5 LITE 后=379 起，文件域真值）。
+    assert_eq!(model.helpers.len(), 11, "HELP 11 节点");
+    assert_eq!(model.helpers[0].name, "Dummy01");
+    assert_eq!(model.helpers[0].object_id, 379, "HELP 首 id=379（真档锚）");
+    assert_eq!(model.helpers[0].flags, 0);
+    // Box045d KGTR：count=4 lineType=1（线性）gseq=none；首帧 36933=
+    // 「Stand Alternate」区间首界（SEQS 对合）。
+    let box045d = model
+        .bones
+        .iter()
+        .find(|b| b.node.name == "Box045d")
+        .expect("Box045d 在档");
+    let tr = box045d.node.translation.as_ref().expect("Box045d KGTR");
+    assert_eq!(tr.line_type, 1);
+    assert_eq!(tr.global_seq_id, 0xffff_ffff);
+    assert_eq!(tr.frames.len(), 4);
+    assert_eq!(tr.dim(), 3, "KGTR dim3");
+    assert_eq!(tr.frames[0].time, 36933, "首帧=Stand Alternate 首界");
+    assert_eq!(
+        tr.frames[0].values,
+        vec![0.0, 0.0, -363.5159912109375],
+        "首帧位移（真档锚）"
+    );
+    assert!(tr.frames[0].tangents.is_empty(), "lineType=1 无切线");
+    assert_eq!(tr.frames.last().unwrap().time, 69767, "尾帧=Morph 尾界");
+    // grass KGRT：count=30 lineType=2（Hermite 带切线）首帧四元数恒等。
+    let grass = model
+        .bones
+        .iter()
+        .find(|b| b.node.name == "grass")
+        .expect("grass 在档");
+    let rt = grass.node.rotation.as_ref().expect("grass KGRT");
+    assert_eq!(rt.line_type, 2);
+    assert_eq!(rt.frames.len(), 30);
+    assert_eq!(rt.dim(), 4, "KGRT dim4");
+    assert_eq!(rt.frames[0].time, 0);
+    assert_eq!(rt.frames[0].values, vec![0.0, 0.0, 0.0, 1.0], "恒等四元数");
+    assert_eq!(rt.frames[0].tangents.len(), 8, "dim4×2 切线对在档");
+    // Dummy01（HELP）KGTR lineType=3（Bezier）。
+    let dtr = model.helpers[0].translation.as_ref().expect("Dummy01 KGTR");
+    assert_eq!(dtr.line_type, 3);
+    assert_eq!(dtr.frames.len(), 25);
+    assert_eq!(dtr.frames[0].time, 0);
+    // KGSC 存在性（Mesh05 族）+PIVT 覆盖不变式（节点数不越骨架点数）。
+    assert!(
+        model.bones.iter().any(|b| b.node.scale.is_some()),
+        "KGSC 在档"
+    );
+    assert!(
+        model.bones.len() + model.helpers.len() <= model.pivots.len(),
+        "BONE+HELP ≤ PIVT（417）"
+    );
+}
+
+/// 刀4 合成面（错误门+往返；读体三门/越界门/未知子块跳段钳制）。
+#[test]
+fn synthetic_gen_object_faces() {
+    fn node_header(total: u32, name: &str, obj: u32, parent: u32, flags: u32) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(&total.to_le_bytes());
+        let mut nm = [0u8; 0x50];
+        nm[..name.len()].copy_from_slice(name.as_bytes());
+        v.extend_from_slice(&nm);
+        v.extend_from_slice(&obj.to_le_bytes());
+        v.extend_from_slice(&parent.to_le_bytes());
+        v.extend_from_slice(&flags.to_le_bytes());
+        v
+    }
+    fn track_block(tag: &[u8; 4], count: u32, line_type: u32, dim: usize) -> Vec<u8> {
+        let mut v = tag.to_vec();
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(&line_type.to_le_bytes());
+        v.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+        let with_tan = line_type > 1;
+        for i in 0..count {
+            v.extend_from_slice(&(i * 10).to_le_bytes());
+            for d in 0..dim {
+                v.extend_from_slice(&(d as f32 + i as f32).to_le_bytes());
+            }
+            if with_tan {
+                for _ in 0..(dim * 2) {
+                    v.extend_from_slice(&0.25f32.to_le_bytes());
+                }
+            }
+        }
+        v
+    }
+    // 往返：HELP 节=0x60 头+KGTR 线性 2 帧。
+    let blk = track_block(b"KGTR", 2, 1, 3);
+    let mut node = node_header(0x60 + blk.len() as u32, "bone_a", 7, 0xffff_ffff, 0x100);
+    node.extend_from_slice(&blk);
+    let mut m = b"MDLXHELP".to_vec();
+    m.extend_from_slice(&(node.len() as u32).to_le_bytes());
+    m.extend_from_slice(&node);
+    let model = parse(&m).expect("HELP 合成解析");
+    assert_eq!(model.helpers.len(), 1);
+    assert_eq!(model.helpers[0].name, "bone_a");
+    assert_eq!(model.helpers[0].object_id, 7);
+    let tr = model.helpers[0].translation.as_ref().expect("KGTR");
+    assert_eq!(tr.frames.len(), 2);
+    assert_eq!(tr.frames[1].time, 10);
+    assert_eq!(tr.frames[1].values, vec![1.0, 2.0, 3.0]);
+    assert!(tr.frames[1].tangents.is_empty());
+    // 往返：KGRT Hermite（切线对）。
+    let blk4 = track_block(b"KGRT", 2, 2, 4);
+    let mut node4 = node_header(0x60 + blk4.len() as u32, "b4", 0, 0xffff_ffff, 0);
+    node4.extend_from_slice(&blk4);
+    let mut m4 = b"MDLXHELP".to_vec();
+    m4.extend_from_slice(&(node4.len() as u32).to_le_bytes());
+    m4.extend_from_slice(&node4);
+    let model4 = parse(&m4).expect("KGRT 合成解析");
+    let rt = model4.helpers[0].rotation.as_ref().expect("KGRT");
+    assert_eq!(rt.dim(), 4);
+    assert_eq!(rt.frames[0].tangents.len(), 8);
+    assert_eq!(rt.frames[0].tangents, vec![0.25; 8]);
+    // 门 1：count==0=读体返 0 面。
+    let bad = track_block(b"KGSC", 0, 1, 3);
+    let mut nb = node_header(0x60 + 4 + bad.len() as u32, "z", 0, 0xffff_ffff, 0);
+    nb.extend_from_slice(b"KGSC");
+    nb.extend_from_slice(&bad[4..]);
+    let mut mz = b"MDLXHELP".to_vec();
+    mz.extend_from_slice(&(nb.len() as u32).to_le_bytes());
+    mz.extend_from_slice(&nb);
+    assert!(matches!(
+        parse(&mz),
+        Err(MdlxError::GenObjectKeyRead { subtag, .. }) if subtag == 0x4353_474b
+    ));
+    // 门 2：步长×count 越节余量（3 帧声明只留 2 帧字节）。
+    let mut over = node_header(0xffff, "o", 0, 0xffff_ffff, 0);
+    over.extend_from_slice(&track_block(b"KGTR", 3, 1, 3)[..4 + 12 + 2 * 16]);
+    let mut mo = b"MDLXHELP".to_vec();
+    mo.extend_from_slice(&(over.len() as u32).to_le_bytes());
+    mo.extend_from_slice(&over);
+    assert!(matches!(
+        parse(&mo),
+        Err(MdlxError::GenObjectKeyRead { subtag, .. }) if subtag == 0x5254_474b
+    ));
+    // 门 3：子块消费越节点总长（「Genobject keys」）。
+    let mut no = node_header(0x68, "n", 0, 0xffff_ffff, 0);
+    no.extend_from_slice(&track_block(b"KGTR", 2, 1, 3));
+    let mut mn = b"MDLXHELP".to_vec();
+    mn.extend_from_slice(&(no.len() as u32).to_le_bytes());
+    mn.extend_from_slice(&no);
+    assert!(matches!(
+        parse(&mn),
+        Err(MdlxError::GenObjectKeysOverrun { tag, .. }) if tag == 0x504c_4548
+    ));
+    // 门 4：BONE 尾越节长（gen 纯头节点后无 8B 尾空间）。
+    let bone = node_header(0x60, "b", 0, 0xffff_ffff, 0x100);
+    let mut mb = b"MDLXBONE".to_vec();
+    mb.extend_from_slice(&(bone.len() as u32).to_le_bytes());
+    mb.extend_from_slice(&bone);
+    assert!(matches!(
+        parse(&mb),
+        Err(MdlxError::GenObjectSectionOverrun { tag, .. }) if tag == 0x454e_4f42
+    ));
+    // BONE 正常尾：纯头+8B 尾。
+    let mut okb = b"MDLXBONE".to_vec();
+    okb.extend_from_slice(&((bone.len() + 8) as u32).to_le_bytes());
+    okb.extend_from_slice(&bone);
+    okb.extend_from_slice(&[0xff; 8]);
+    let modelb = parse(&okb).expect("BONE 合成解析");
+    assert_eq!(modelb.bones.len(), 1);
+    assert_eq!(modelb.bones[0].tail, [0xffff_ffff; 2]);
+    // 门 5：未知子块跳段钳制（len 越余量→钳到节尾→消费≠总长=越界门）。
+    let mut u = node_header(0x68, "u", 0, 0xffff_ffff, 0);
+    u.extend_from_slice(b"ZZZZ");
+    u.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    u.extend_from_slice(&[0u8; 4]);
+    let mut mu = b"MDLXHELP".to_vec();
+    mu.extend_from_slice(&(u.len() as u32).to_le_bytes());
+    mu.extend_from_slice(&u);
+    assert!(
+        matches!(parse(&mu), Err(MdlxError::GenObjectKeysOverrun { .. })),
+        "钳制跳段后消费≠总长→越界门（不 panic）"
+    );
+    // 未知子块正常跳段（len 自洽）→解析成功、键轨三槽空。
+    let mut u2 = node_header(0x60 + 12, "u2", 0, 0xffff_ffff, 0);
+    u2.extend_from_slice(b"ZZZZ");
+    u2.extend_from_slice(&8u32.to_le_bytes());
+    u2.extend_from_slice(&[9u8; 4]);
+    let mut mu2 = b"MDLXHELP".to_vec();
+    mu2.extend_from_slice(&(u2.len() as u32).to_le_bytes());
+    mu2.extend_from_slice(&u2);
+    let modelu = parse(&mu2).expect("未知子块跳段解析");
+    assert_eq!(modelu.helpers.len(), 1);
+    assert!(modelu.helpers[0].translation.is_none());
+}
+
 /// 错误面（合成档；装载头/分节门语义）。
 #[test]
 fn synthetic_error_faces() {

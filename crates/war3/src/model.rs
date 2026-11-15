@@ -1,7 +1,7 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1：装载头+分派表+
-//! 六节全链转录；主菜单 3D 背景点亮前置）。
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1+刀2+刀4：装载头+
+//! 分派表+六节/几何材质相机/节点域键轨全链转录；主菜单 3D 背景点亮前置）。
 //!
-//! 证据面（零桥消费 e235f/e235i raw）：
+//! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
 //!   「标记 dword+节长 u32」→节长越界门→分派 `FUN_6f81b330(节长,模型,报告器)`
 //!   →总长越界门；错误面四串在库。
@@ -16,10 +16,16 @@
 //!   （0x10c/记录：u32+路径[0x104]+u32）；PIVT `FUN_6f833050`（0xc/记录
 //!   vec3）。原版错误串（含 VERX/TXTX/SEQX/GLBX/MODX 讹拼——原版原文如此）
 //!   在库，本面错误枚举语义等价承载。
+//! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
+//!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
+//!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
+//!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
+//!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS（子读体 `FUN_6f82dc70`）/MTLS（`FUN_6f828d40`）/CAMS
-//!   （`FUN_6f837400`/`6f837b10`）/BONE/HELP/ATCH/GEOA/PRE2/RIBB/CLID/
-//!   LITE/SNDS/EVTS/TXAN/SNEM/PREM。
+//!   GEOS/MTLS/CAMS（刀2 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/LITE/SNEM/PREM
+//!   节体在 e235i raw（FUN_6f832be0/82dd50/836d80/83b730/839920/8319f0/
+//!   83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/82a1c0）
+//!   未在库——各节尾字段序归后续刀逐面展开。
 //!
 //! 原版对象域布局（+0x3a8 版本/+0xdc4 材质数等偏移）不进本面——本面是
 //! **容器+分节数据模型**（产品消费形），运行期对象域归后续刀。
@@ -254,6 +260,69 @@ pub struct Camera {
     pub target: [f32; 3],
 }
 
+// ─────────────────────────
+// 刀4：节点域+键轨（E-0235 事实⑦ 消费；动画面解析半边）
+// ─────────────────────────
+
+/// 浮点族键轨帧（模板族同构转录：`{time u32, dim×f32[, inTan+outTan 当
+/// lineType>1]}`；文件记录步长 dim4=0x14/0x34、dim3=0x10/0x28——
+/// FUN_6f81bb20（KGRT）/6f81bc30（KGSC）/6f81bd40（KGTR）读体）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyFrameF32 {
+    pub time: u32,
+    /// 值（KGTR/KGSC dim3、KGRT dim4）。
+    pub values: Vec<f32>,
+    /// 切线（lineType>1 时 in+out 连排，len=2×dim；否则空）。
+    pub tangents: Vec<f32>,
+}
+
+/// 浮点族键轨（`[count u32][lineType u32][globalSeqId u32]`+帧；
+/// count==0 或步长×count 越节余量=读体返 0→节错误面。运行期帧槽步长
+/// dim4=0xd dword/dim3=10 dword 属分配族 FUN_6f81e5d0/e690/e740，不入
+/// 解析面）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyTrackF32 {
+    pub line_type: u32,
+    /// 0xffffffff=非全局序列；否则 GLBS 下标（消费语义归动画面）。
+    pub global_seq_id: u32,
+    pub frames: Vec<KeyFrameF32>,
+}
+
+impl KeyTrackF32 {
+    /// 维数（首帧值宽；KGTR/KGSC=3、KGRT=4；count==0 为错误面不入产物）。
+    pub fn dim(&self) -> usize {
+        self.frames.first().map_or(0, |f| f.values.len())
+    }
+}
+
+/// 节点（gen-object 核 FUN_6f81d7b0：`[len u32 含自身][name 0x50]
+/// [objectId][parentId][flags]`+子块族{KGSC/KGTR/KGRT/未知跳段}；
+/// HELP/BONE/CLID/SNEM/EVTS/LITE/RIBB/PRE2/PREM/ATCH 十节共用——本刀
+/// 转录 BONE/HELP 面，余节沿留区间承载）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct GenObject {
+    pub name: String,
+    pub object_id: u32,
+    /// 0xffffffff=根（真档首族实测）；父域=节点拓扑。
+    pub parent_id: u32,
+    pub flags: u32,
+    /// KGTR 位移（dim3）。
+    pub translation: Option<KeyTrackF32>,
+    /// KGRT 旋转（dim4 四元数）。
+    pub rotation: Option<KeyTrackF32>,
+    /// KGSC 缩放（dim3）。
+    pub scale: Option<KeyTrackF32>,
+}
+
+/// 骨节点（FUN_6f82f6e0：gen 核+尾双 u32→运行期 bone+0xa4/+0xa8；尾语义
+/// 未证=原样承载；id 表注册面 FUN_6f81d900(index, 0x30000000)）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoneNode {
+    pub node: GenObject,
+    /// 尾双 u32（节体层；真档 MainMenu3d 首骨 [0xffffffff;2]）。
+    pub tail: [u32; 2],
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -271,6 +340,9 @@ pub struct MdlxModel {
     pub geosets: Vec<Geoset>,
     pub materials: Vec<Material>,
     pub cameras: Vec<Camera>,
+    /// 刀4 面：骨节点（BONE）/辅助节点（HELP）。
+    pub bones: Vec<BoneNode>,
+    pub helpers: Vec<GenObject>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -308,6 +380,22 @@ pub enum MdlxError {
     NonIntegralTextures {
         length: u32,
     },
+    /// 键轨读体返 0（「Could not read scale/trans/rot keys in gen object.」
+    /// 族：节余量<8/count==0/步长×count 越节余量）。
+    GenObjectKeyRead {
+        subtag: u32,
+        offset: usize,
+    },
+    /// gen 子块消费越节点总长（「Genobject keys」）。
+    GenObjectKeysOverrun {
+        tag: u32,
+        offset: usize,
+    },
+    /// 节累计越节长（「…section overran read buffer.」族；BONE 尾计入）。
+    GenObjectSectionOverrun {
+        tag: u32,
+        offset: usize,
+    },
 }
 
 impl fmt::Display for MdlxError {
@@ -339,6 +427,18 @@ impl fmt::Display for MdlxError {
             MdlxError::NonIntegralTextures { length } => write!(
                 f,
                 "Invalid TXTX section detected in model -- nonintegral number of textures. length={length}"
+            ),
+            MdlxError::GenObjectKeyRead { subtag, offset } => write!(
+                f,
+                "Could not read gen object keys. subtag=0x{subtag:08x} offset={offset}"
+            ),
+            MdlxError::GenObjectKeysOverrun { tag, offset } => write!(
+                f,
+                "Genobject keys (node length overrun). tag=0x{tag:08x} offset={offset}"
+            ),
+            MdlxError::GenObjectSectionOverrun { tag, offset } => write!(
+                f,
+                "gen object section overran read buffer. tag=0x{tag:08x} offset={offset}"
             ),
         }
     }
@@ -518,6 +618,18 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
             }
             SectionTag::Cams => {
                 parse_cameras(&bytes[start..end], &mut model.cameras)?;
+                cur.pos = end;
+            }
+            SectionTag::Bone => {
+                parse_bones(&bytes[start..end], &mut model.bones)?;
+                cur.pos = end;
+            }
+            SectionTag::Help => {
+                parse_gen_section(
+                    &bytes[start..end],
+                    u32::from_le_bytes(*b"HELP"),
+                    &mut model.helpers,
+                )?;
                 cur.pos = end;
             }
             _ => {
@@ -736,6 +848,165 @@ fn parse_cameras(section: &[u8], out: &mut Vec<Camera>) -> Result<(), MdlxError>
         });
         // 键轨段（KCTR/KTTR/KCRL/KSCV；FUN_6f81bd40 消费面=沿留）按 incl 跳段。
         p = c_end;
+    }
+    Ok(())
+}
+
+// ─────────────────────────
+// 节点域解析（刀4；FUN_6f81d7b0 gen 核+FUN_6f82f6e0/6f832300 节体序）
+// ─────────────────────────
+
+/// 浮点族键轨读体（FUN_6f81bb20/bc30/bd40 同构面）。三门=读体返 0 面：
+/// 节余量<8（头门）、count==0、步长×count 越节余量（帧校验门）。
+fn read_key_track(
+    section: &[u8],
+    p: &mut usize,
+    consumed: &mut usize,
+    dim: usize,
+    subtag: u32,
+) -> Result<KeyTrackF32, MdlxError> {
+    if section.len() - *p < 8 {
+        return Err(MdlxError::GenObjectKeyRead { subtag, offset: *p });
+    }
+    let count = u32_at(section, *p) as u64;
+    *p += 4;
+    *consumed += 4;
+    if count == 0 {
+        return Err(MdlxError::GenObjectKeyRead {
+            subtag,
+            offset: *p - 4,
+        });
+    }
+    let line_type = u32_at(section, *p);
+    *p += 4;
+    *consumed += 4;
+    let global_seq_id = u32_at(section, *p);
+    *p += 4;
+    *consumed += 4;
+    let with_tan = line_type > 1;
+    // 文件记录步长（dim4=0x14/0x34、dim3=0x10/0x28 同式）。
+    let stride = 4 + (dim * 4 * (1 + usize::from(with_tan) * 2)) as u64;
+    let remaining = (section.len() - *p) as u64;
+    if stride * count > remaining {
+        return Err(MdlxError::GenObjectKeyRead { subtag, offset: *p });
+    }
+    let mut frames = Vec::with_capacity(count as usize);
+    for _ in 0..count {
+        let time = u32_at(section, *p);
+        *p += 4;
+        let mut values = Vec::with_capacity(dim);
+        for d in 0..dim {
+            values.push(f32_at(section, *p + d * 4));
+        }
+        *p += dim * 4;
+        let mut tangents = Vec::new();
+        if with_tan {
+            tangents = Vec::with_capacity(dim * 2);
+            for d in 0..(dim * 2) {
+                tangents.push(f32_at(section, *p + d * 4));
+            }
+            *p += dim * 8;
+        }
+        *consumed += stride as usize;
+        frames.push(KeyFrameF32 {
+            time,
+            values,
+            tangents,
+        });
+    }
+    Ok(KeyTrackF32 {
+        line_type,
+        global_seq_id,
+        frames,
+    })
+}
+
+/// gen-object 核（FUN_6f81d7b0 转录：定长头 0x60+KGSC/KGTR/KGRT 子块族+
+/// 未知子块跳段 FUN_6f81e7f0〔len−4 截余量钳制〕；消费计数自 0x60 起，
+/// 越节点总长=「Genobject keys」错误面）。
+fn parse_gen_object(section: &[u8], p: &mut usize, tag: u32) -> Result<GenObject, MdlxError> {
+    let len = section.len();
+    if *p + 0x60 > len {
+        return Err(MdlxError::Truncated { offset: *p });
+    }
+    let total = u32_at(section, *p) as usize;
+    let name = fixed_str_at(section, *p + 4, 0x50);
+    let object_id = u32_at(section, *p + 0x54);
+    let parent_id = u32_at(section, *p + 0x58);
+    let flags = u32_at(section, *p + 0x5c);
+    *p += 0x60;
+    let mut node = GenObject {
+        name,
+        object_id,
+        parent_id,
+        flags,
+        translation: None,
+        rotation: None,
+        scale: None,
+    };
+    let mut consumed = 0x60usize;
+    while consumed < total {
+        if *p + 4 > len {
+            return Err(MdlxError::Truncated { offset: *p });
+        }
+        let subtag = u32_at(section, *p);
+        *p += 4;
+        consumed += 4;
+        match subtag {
+            // KGSC（缩放 dim3）。
+            0x4353_474b => node.scale = Some(read_key_track(section, p, &mut consumed, 3, subtag)?),
+            // KGTR（位移 dim3）。
+            0x5254_474b => {
+                node.translation = Some(read_key_track(section, p, &mut consumed, 3, subtag)?)
+            }
+            // KGRT（旋转 dim4）。
+            0x5452_474b => {
+                node.rotation = Some(read_key_track(section, p, &mut consumed, 4, subtag)?)
+            }
+            // 未知子块跳段（FUN_6f81e7f0：len 含长度域，跳 len−4 钳余量）。
+            _ => {
+                if *p + 4 > len {
+                    return Err(MdlxError::Truncated { offset: *p });
+                }
+                let l = u32_at(section, *p);
+                *p += 4;
+                consumed += 4;
+                let want = l.wrapping_sub(4) as usize;
+                let skip = want.min(len - *p);
+                *p += skip;
+                consumed += skip;
+            }
+        }
+        if consumed > total {
+            return Err(MdlxError::GenObjectKeysOverrun { tag, offset: *p });
+        }
+    }
+    Ok(node)
+}
+
+/// HELP 节（FUN_6f832300 转录：纯 gen 无尾；id 表注册 typeId 0x10000000）。
+fn parse_gen_section(section: &[u8], tag: u32, out: &mut Vec<GenObject>) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    while p < section.len() {
+        out.push(parse_gen_object(section, &mut p, tag)?);
+    }
+    Ok(())
+}
+
+/// BONE 节（FUN_6f82f6e0 转录：gen 核+尾双 u32（累计计入节长）；id 表
+/// 注册 typeId 0x30000000）。
+fn parse_bones(section: &[u8], out: &mut Vec<BoneNode>) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"BONE");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let node = parse_gen_object(section, &mut p, tag)?;
+        if p + 8 > len {
+            return Err(MdlxError::GenObjectSectionOverrun { tag, offset: p });
+        }
+        let tail = [u32_at(section, p), u32_at(section, p + 4)];
+        p += 8;
+        out.push(BoneNode { node, tail });
     }
     Ok(())
 }
