@@ -18,9 +18,10 @@
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
 //! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（0x17、**串拼接**〔RCString 串堆模型未建〕
+//! [`VmError::UnsupportedOp`]（0x17
 //! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
-//! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；数组读写 0x10/0x12
+//! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；**串拼接 0x20＝
+//! 字面量域优先+会话串堆 intern（RCString 族）——增补R**；数组读写 0x10/0x12
 //! ＝惰性存储+容量界读——增补O；0x08/0x16 增补L、0x0f 增补M——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
@@ -327,10 +328,14 @@ pub trait NativeBridge {
     }
 }
 
-/// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥。
+/// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥+
+/// 运行期串堆（E-0211 增补R）。
 pub struct VmSession<'h> {
     pub globals: BTreeMap<String, VarCell>,
     pub bridge: Option<&'h mut dyn NativeBridge>,
+    /// 运行期拼接串堆（引擎=进程级 CStringManager 单例 DAT_6fbb8748
+    /// 共享——会话级承载同形）。
+    pub strings: StringHeap,
 }
 
 impl<'h> VmSession<'h> {
@@ -338,6 +343,7 @@ impl<'h> VmSession<'h> {
         VmSession {
             globals: BTreeMap::new(),
             bridge: None,
+            strings: StringHeap::new(),
         }
     }
 
@@ -345,7 +351,57 @@ impl<'h> VmSession<'h> {
         VmSession {
             globals: BTreeMap::new(),
             bridge: Some(bridge),
+            strings: StringHeap::new(),
         }
+    }
+}
+
+/// 运行期串堆（E-0211 增补R：RCString intern 族产品面）。
+///
+/// 引擎形：RCString 包装 `{vftable, node@+8}`，intern 节点
+/// `{refcount@+4, …, cstr@+0x1c}`（访问器 FUN_6f0516f0）；拼接驱动
+/// FUN_6f050d30（lhs 空→copy rhs/rhs 空→保 lhs）→FUN_6f051130
+/// **4100B 栈缓冲**（首串拷上限 0x1001+次串无界 append——引擎依赖短串，
+/// >4100 为栈溢出 UB 域**不复制**）→intern（FUN_6f0510b0 哈希查
+/// FUN_6f052100/miss 建 FUN_6f051f70）。**intern 表=字面量串表同体**
+/// （FUN_6f7eda90 id×0x10+表基与查建同表）⇒ 拼接产物与既有字面量同
+/// 内容**同 id**——产品=内容寻址：字面量 id 域（编译器 symref 下标）
+/// 优先，新内容入本堆取 `RUNTIME_STRING_BASE` 起 id；等价臂 id 比较语义
+/// 自洽（intern 去重）。refcount 生命周期（6f0512e0/6f050a40/6f0515a0）
+/// 对 VM 可观察语义无涉——会话存续期不回收（注记）。
+#[derive(Default)]
+pub struct StringHeap {
+    entries: Vec<String>,
+    index: std::collections::HashMap<String, i32>,
+}
+
+/// 运行期串 id 基（字面量 symref 下标之上、i32 正域内）。
+pub const RUNTIME_STRING_BASE: i32 = 0x7000_0000;
+
+impl StringHeap {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 内容寻址 intern：同内容返同 id（引擎 intern 去重同构）。
+    pub fn intern(&mut self, s: &str) -> i32 {
+        if let Some(&id) = self.index.get(s) {
+            return id;
+        }
+        let id = RUNTIME_STRING_BASE + self.entries.len() as i32;
+        self.entries.push(s.to_string());
+        self.index.insert(s.to_string(), id);
+        id
+    }
+
+    /// id→内容（仅运行期域；字面量域经编译器 symref 侧表解析）。
+    pub fn get(&self, id: i32) -> Option<&str> {
+        if id < RUNTIME_STRING_BASE {
+            return None;
+        }
+        self.entries
+            .get((id - RUNTIME_STRING_BASE) as usize)
+            .map(String::as_str)
     }
 }
 
@@ -438,6 +494,18 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
         self.symbol_names
             .and_then(|n| n.get(symref as usize))
             .map(|s| s.as_str())
+    }
+
+    /// 串槽 id→内容（E-0211 增补R）：字面量域=symref 侧表、运行期域=
+    /// 会话串堆（id≥RUNTIME_STRING_BASE）。
+    fn string_text(&self, id: i32) -> Option<String> {
+        if id >= RUNTIME_STRING_BASE {
+            self.session
+                .as_ref()
+                .and_then(|s| s.strings.get(id).map(str::to_string))
+        } else {
+            self.name_of(id as u32).map(str::to_string)
+        }
     }
 
     /// 预置槽（测试/装配面；装槽族未转录，外部按臂语义供给）。
@@ -587,11 +655,42 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             _ => {}
                         }
                     } else if kb == slot_kind::STRING && kc == slot_kind::STRING {
-                        return Err(unsupported(
-                            i.op,
-                            0x6f05_0660,
-                            "串拼接臂（FUN_6f050660/6f050d30 体未取）",
-                        ));
+                        // 增补R：拼接驱动 FUN_6f050d30（lhs 空→copy rhs/rhs
+                        // 空→保 lhs——""+x=x 幂等）→FUN_6f051130 栈缓冲拼接
+                        // →intern（6f0510b0 查建对）。**intern 表=字面量串表
+                        // 同体**⇒ 产物先查字面量域（同串同 id），新内容入
+                        // 会话串堆取 RUNTIME_STRING_BASE 起 id；引擎 4100B
+                        // 栈缓冲上限=UB 域不复制（注记）。无会话=结构化拒。
+                        let b_text = self.string_text(vb);
+                        let c_text = self.string_text(vc);
+                        let (Some(b_text), Some(c_text)) = (b_text, c_text) else {
+                            return Err(VmError::UnresolvedSymbol {
+                                op: i.op,
+                                symref: a as u32,
+                            });
+                        };
+                        let combined = format!("{b_text}{c_text}");
+                        let literal = self
+                            .symbol_names
+                            .and_then(|names| names.iter().position(|n| n == &combined))
+                            .map(|idx| idx as i32);
+                        let id = match literal {
+                            Some(id) => id,
+                            None => {
+                                let Some(session) = self.session.as_mut() else {
+                                    return Err(unsupported(
+                                        i.op,
+                                        0x6f05_0d30,
+                                        "串拼接臂（无执行会话）",
+                                    ));
+                                };
+                                session.strings.intern(&combined)
+                            }
+                        };
+                        self.slots[a] = Slot {
+                            kind: slot_kind::STRING,
+                            value: id,
+                        };
                     }
                 }
                 0x21 => match kc {

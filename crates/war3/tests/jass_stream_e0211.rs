@@ -696,3 +696,114 @@ fn run_named_boot_contract_synthetic() {
         other => panic!("期望 Ran，得 {other:?}"),
     }
 }
+
+// ===== 增补R：串拼接 0x20（RCString 串堆族）=====
+
+use war3::script_runtime::stream_vm::{StringHeap, VmSession, RUNTIME_STRING_BASE};
+
+/// 带符号表+会话跑单函数（串拼接臂需要两侧表与运行期串堆）。
+fn run_with_strings(
+    names: &[&str],
+    seed: &[(u8, i32)],
+    body: &[[u32; 2]],
+) -> (
+    Result<war3::script_runtime::stream_vm::VmExit, VmError>,
+    Vec<(u8, i32)>,
+    VmSession<'static>,
+) {
+    let words = with_end(funcdef(1, &[], body));
+    let loaded = load_stream(&words, &|_| None).expect("装载遍失败");
+    let owned: Vec<String> = names.iter().map(|s| s.to_string()).collect();
+    let mut session = VmSession::new();
+    let mut vm = StreamVm::new(&words, &loaded, loaded.funcs[0].entry_word)
+        .with_symbols(&owned)
+        .with_session(&mut session);
+    for &(r, v) in seed {
+        vm.set_slot(r, slot_kind::STRING, v);
+    }
+    let res = vm.run(BOOT_OP_LIMIT);
+    let dump = (0u8..8)
+        .map(|r| (vm.slot(r).kind, vm.slot(r).value))
+        .collect();
+    // 会话借还（串堆内容随会话存活——引擎 CStringManager 进程级同形）。
+    drop(vm);
+    (res, dump, session)
+}
+
+#[test]
+fn string_concat_hits_literal_domain_first() {
+    // intern 表=字面量串表同体（FUN_6f7eda90 id×0x10+表基与 6f0510b0 查建
+    // 同表）⇒ "foo"+"bar" 命中既有字面量 "foobar" → 同 id（等价臂 id 比较
+    // 语义自洽的证据面）。
+    let (res, dump, _) = run_with_strings(
+        &["foo", "bar", "foobar"],
+        &[(1, 0), (2, 1)],
+        &[ins(0x20, 0, 1, 2, 0)],
+    );
+    assert_eq!(res.unwrap().return_value, Some(2), "拼接命中字面量域 id");
+    assert_eq!(dump[0], (slot_kind::STRING, 2));
+}
+
+#[test]
+fn string_concat_runtime_intern_dedup_and_equality() {
+    // 新内容入会话串堆（RUNTIME_STRING_BASE 起）；同内容拼接两次=同 id
+    // （intern 去重）；0x1a id 等价成立。
+    let body = [
+        ins(0x20, 0, 1, 2, 0), // s0 = "a"+"b"
+        ins(0x20, 3, 1, 2, 0), // s3 = "a"+"b"（再拼接）
+        ins(0x1a, 4, 0, 3, 0), // s4 = (s0 == s3)
+    ];
+    let (res, dump, session) = run_with_strings(&["a", "b"], &[(1, 0), (2, 1)], &body);
+    let id = dump[0].1;
+    assert_eq!(
+        res.unwrap().return_value,
+        Some(id),
+        "返回值=帧槽 0=运行期 id"
+    );
+    assert_eq!(dump[3].1, id, "同内容拼接 intern 去重同 id");
+    assert!(id >= RUNTIME_STRING_BASE, "新内容入运行期域");
+    assert_eq!(session.strings.get(id), Some("ab"));
+    assert_eq!(dump[4].1, 1, "0x1a id 等价真");
+}
+
+#[test]
+fn string_concat_empty_identity() {
+    // 引擎空串语义（FUN_6f050d30：lhs 空→copy rhs/rhs 空→保 lhs）在
+    // 同表 intern 下退化为 ""+x==x、x+""==x（字面量 id 幂等）。
+    let (res, dump, _) = run_with_strings(&["", "x"], &[(1, 0), (2, 1)], &[ins(0x20, 0, 1, 2, 0)]);
+    assert_eq!(res.unwrap().return_value, Some(1), "空+x=x");
+    assert_eq!(dump[0], (slot_kind::STRING, 1));
+    let (res, dump, _) = run_with_strings(&["", "x"], &[(1, 1), (2, 0)], &[ins(0x20, 0, 1, 2, 0)]);
+    assert_eq!(res.unwrap().return_value, Some(1), "x+空=x");
+    assert_eq!(dump[0], (slot_kind::STRING, 1));
+}
+
+#[test]
+fn string_concat_without_session_is_structured_reject() {
+    // 无会话=运行期串堆无处安放：结构化 UnsupportedOp（锚=拼接驱动体）。
+    let words = with_end(funcdef(1, &[], &[ins(0x20, 0, 1, 2, 0)]));
+    let loaded = load_stream(&words, &|_| None).unwrap();
+    let names = ["a".to_string(), "b".to_string()];
+    let mut vm = StreamVm::new(&words, &loaded, loaded.funcs[0].entry_word).with_symbols(&names);
+    vm.set_slot(1, slot_kind::STRING, 0);
+    vm.set_slot(2, slot_kind::STRING, 1);
+    match vm.run(BOOT_OP_LIMIT) {
+        Err(VmError::UnsupportedOp { op, anchor, .. }) => {
+            assert_eq!((op, anchor), (0x20, 0x6f05_0d30));
+        }
+        other => panic!("期望 UnsupportedOp，得 {other:?}"),
+    }
+}
+
+#[test]
+fn string_heap_intern_is_content_addressed() {
+    // StringHeap 单元：内容寻址、id 单调、跨域不冲突。
+    let mut h = StringHeap::new();
+    let a = h.intern("hello");
+    let b = h.intern("world");
+    assert_ne!(a, b);
+    assert_eq!(h.intern("hello"), a, "同内容同 id");
+    assert_eq!(h.get(a), Some("hello"));
+    assert_eq!(h.get(b), Some("world"));
+    assert!(h.get(0).is_none(), "字面量域不经本堆解析");
+}
