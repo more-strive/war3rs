@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0231 aa——调度器两全局初始化体定位：0x6f033875/0x6f036d64/0x6f032581/0x6f036170（域槽写站）+0x6f02fb67（管理器槽写站）包含体",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f033875" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f036d64" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f036170" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f032581" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f02fb67" } }
+  ]
+}

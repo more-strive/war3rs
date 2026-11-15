@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ab——调度器初始化体反编译：6f0337f0+6f035f30（域槽写站宿主）+6f02fb10（管理器槽写站宿主——mgr ctor 候选）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f0337f0", "0x6f035f30", "0x6f02fb10"] }
+    }
+  ]
+}

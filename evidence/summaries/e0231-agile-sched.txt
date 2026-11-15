@@ -1,0 +1,26 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: AA:6d64-unproc 未定义区写站（asm 內联/冷体）
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: AA:2581-unproc 未定义区写站（asm 內联/冷体）
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fAB:ipse-alloc 0x978B+Ipse/ipse_thread.h@0x219 源锚
+PASS: fAB:ipse-swap 构造→换装→旧体释放
+PASS: fAB:ipse-ctor
+PASS: fAB:agile-types E-0215 agi+/lga+ agile 类层级同域
+PASS: fAB:agile-ordinal Ordinal 族面（4 处）
+PASS: fAB:mgr-ctor 0x8cB+Agile.cpp@0x5a
+PASS: fAB:mgr-install mgr 槽装
+PASS: fAB:agent-generator 一次性生成器 vftable 直名
+PASS: fAB:mgr-fields [mgr+4]=this
+TOTAL PASS 25/25
