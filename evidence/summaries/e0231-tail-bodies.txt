@@ -1,0 +1,14 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fW:env-getter 全局管理器 [mgr+slot*4] 表
+PASS: fW:elem-dtor-gameresult +0x2fc 内嵌 Net::GAMERESULT
+PASS: fW:elem-dtor-suspendplayer +0x2e8 内嵌 Net::SUSPENDPLAYER
+PASS: fW:elem-dtor-chain 尾段+基 dtor 链
+PASS: fW:bit-extract staged-set∧shadow-clear 位测试（eb3c0 双调=隐寄存器换位）
+PASS: fW:light-matrix 3×4 矩阵×向量（光位眼空间变换）
+PASS: fW:light-flush 光暂存 flush 助手（符号翻转三组）
+TOTAL PASS 13/13

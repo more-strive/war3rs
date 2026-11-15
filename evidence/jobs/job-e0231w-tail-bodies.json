@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0231/0234 w——收尾小批：6f04efb0（env getter 体）+0x6f303fb0（CNetObserver 元素 dtor）+6f0ea2a0（位提取原语）+6f1aa2b0/6f0f0f30（ead80 尾冲矩阵对）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f04efb0", "0x6f303fb0", "0x6f0ea2a0", "0x6f1aa2b0", "0x6f0f0f30"
+        ]
+      }
+    }
+  ]
+}
