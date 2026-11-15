@@ -772,50 +772,61 @@ fn fog_domain_deep_read() {
     assert!(calls2.is_empty() || !calls2.iter().any(|c| matches!(c, FogCallE0234::Mode(_))));
 }
 
-/// 深度/杂项位域解码真值表（位 0-5 映射+位 5 影子恒 0 特例+无差异零发射）。
+/// 深度/杂项位域解码真值表（u 轮勘误后：位0=GL_LIGHTING/位1=FOG 偏好驱
+/// 动/位3=DepthMask；位 5 死支；无差异零发射）。
 #[test]
 fn depth_bits_deep_read() {
     use war3::render::device::{depth_bit_calls_e0234, DepthBitCallE0234};
-    assert!(depth_bit_calls_e0234(0b0, 0b0).is_empty(), "无差异零发射");
-    // 单位翻转真值。
+    assert!(
+        depth_bit_calls_e0234(0b0, 0b0, true).is_empty(),
+        "无差异零发射"
+    );
+    // 位0=GL_LIGHTING（0xb50——u 轮勘误）。
     assert_eq!(
-        depth_bit_calls_e0234(1, 0),
-        vec![DepthBitCallE0234::DepthTest(true)],
-        "位0=DEPTH_TEST 开"
+        depth_bit_calls_e0234(1, 0, true),
+        vec![DepthBitCallE0234::Lighting(true)],
+        "位0=光照总开关开"
     );
     assert_eq!(
-        depth_bit_calls_e0234(0, 1),
-        vec![DepthBitCallE0234::DepthTest(false)]
+        depth_bit_calls_e0234(0, 1, true),
+        vec![DepthBitCallE0234::Lighting(false)]
+    );
+    // 位1=FOG：使能值=NoFog 偏好读数非位值（u 轮定谳——NoFog 实装点）。
+    assert_eq!(
+        depth_bit_calls_e0234(1 << 1, 0, false),
+        vec![DepthBitCallE0234::FogFromPref(false)],
+        "偏好 0=glDisable(GL_FOG)（NoFog 生效）"
     );
     assert_eq!(
-        depth_bit_calls_e0234(1 << 2, 0),
+        depth_bit_calls_e0234(0, 1 << 1, true),
+        vec![DepthBitCallE0234::FogFromPref(true)]
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(1 << 2, 0, true),
         vec![DepthBitCallE0234::DepthFunc(0x207)],
         "位2 值1=GL_ALWAYS"
     );
     assert_eq!(
-        depth_bit_calls_e0234(0, 1 << 2),
+        depth_bit_calls_e0234(0, 1 << 2, true),
         vec![DepthBitCallE0234::DepthFunc(0x203)],
         "位2 值0=GL_LEQUAL"
     );
+    // 位3=DepthMask（ea4d0 真身，u 轮定谳）。
     assert_eq!(
-        depth_bit_calls_e0234(1 << 4, 0),
+        depth_bit_calls_e0234(1 << 3, 0, true),
+        vec![DepthBitCallE0234::DepthMask(true)]
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(1 << 4, 0, true),
         vec![DepthBitCallE0234::CullFace(true)],
         "位4=CULL_FACE"
     );
     // 位 5=本站点死支（原文实参恒 (0,0) 双零字面量→恒无差异不发射）。
     assert!(
-        depth_bit_calls_e0234(1 << 5, 0).is_empty(),
+        depth_bit_calls_e0234(1 << 5, 0, true).is_empty(),
         "位5 翻转零发射（死支——DrawBuffer 分支不可达）"
     );
-    assert!(depth_bit_calls_e0234(0, 1 << 5).is_empty());
-    // 位 1/3=形状承载（枚举可构造即锚）。
-    assert_eq!(
-        depth_bit_calls_e0234(0b110, 0),
-        vec![
-            DepthBitCallE0234::Bit1Gate0xb60(true),
-            DepthBitCallE0234::DepthFunc(0x207)
-        ]
-    );
+    assert!(depth_bit_calls_e0234(0, 1 << 5, true).is_empty());
 }
 
 // ── GL 光照域深读（E-0234 m raw 深读消费——ead80 八灯环） ──
@@ -839,7 +850,7 @@ fn light_domain_deep_read() {
         specular_scale: 2.0,
     };
     // 方向光：xyz 取负后归一（len=5→[−0.6,−0.8,0,0]）。
-    let calls = light_calls_e0234(&l, false, true, false, false);
+    let calls = light_calls_e0234(&l, false, true, false, false, None);
     assert_eq!(
         calls,
         vec![LightCallE0234::PositionDirectional([-0.6, -0.8, 0.0, 0.0])]
@@ -848,18 +859,18 @@ fn light_domain_deep_read() {
     let mut p = l;
     p.w = 1.0;
     assert_eq!(
-        light_calls_e0234(&p, false, true, false, false),
+        light_calls_e0234(&p, false, true, false, false, None),
         vec![LightCallE0234::PositionPositional([3.0, 4.0, 0.0, 1.0])]
     );
     // 已归一向量（len≈1 < epsilon）不重归一：仅取负。
     let mut u = l;
     u.pos = [1.0, 0.0, 0.0];
     assert_eq!(
-        light_calls_e0234(&u, false, true, false, false),
+        light_calls_e0234(&u, false, true, false, false, None),
         vec![LightCallE0234::PositionDirectional([-1.0, 0.0, 0.0, 0.0])]
     );
     // 双层色归一：发射序=[+10,+9,+8,+11]×(scale×1/255)。
-    let d = light_calls_e0234(&l, false, false, true, true);
+    let d = light_calls_e0234(&l, false, false, true, true, None);
     let k = 0.003_921_569f32;
     assert_eq!(
         d,
@@ -875,8 +886,32 @@ fn light_domain_deep_read() {
     );
     // 使能差+全 None 差零发射。
     assert_eq!(
-        light_calls_e0234(&l, true, false, false, false),
+        light_calls_e0234(&l, true, false, false, false, None),
         vec![LightCallE0234::Enable(true)]
     );
-    assert!(light_calls_e0234(&l, false, false, false, false).is_empty());
+    assert!(light_calls_e0234(&l, false, false, false, false, None).is_empty());
+}
+
+/// 衰减对补全（u 轮）：全局对差→逐灯尾段发射（CONSTANT/LINEAR）。
+#[test]
+fn light_attenuation_pair() {
+    use war3::render::device::{light_calls_e0234, LightCallE0234, LightStateE0234};
+    let l = LightStateE0234 {
+        enabled: true,
+        w: 1.0,
+        pos: [0.0, 0.0, 1.0],
+        diffuse: [0; 4],
+        diffuse_scale: 1.0,
+        specular: [0; 4],
+        specular_scale: 1.0,
+    };
+    assert_eq!(
+        light_calls_e0234(&l, false, false, false, false, Some((1.0, 0.09))),
+        vec![
+            LightCallE0234::ConstantAttenuation(1.0),
+            LightCallE0234::LinearAttenuation(0.09)
+        ],
+        "全局对差=逐灯尾段发射（体序）"
+    );
+    assert!(light_calls_e0234(&l, false, false, false, false, None).is_empty());
 }

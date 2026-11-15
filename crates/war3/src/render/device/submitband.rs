@@ -544,28 +544,37 @@ pub fn fog_calls_e0234(staged: &FogParamsE0234, shadow: &FogParamsE0234) -> Vec<
 /// 位差异语义表）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DepthBitCallE0234 {
-    /// 位 0：`glEnable/glDisable(0xb50=GL_DEPTH_TEST)`。
-    DepthTest(bool),
-    /// 位 1：`FUN_6f0ea2d0` 读数门→`0xb60` 开关（目标体未逐=形状承载）。
-    Bit1Gate0xb60(bool),
+    /// 位 0：`glEnable/glDisable(0xb50)`——**0xb50=GL_LIGHTING**（u 轮勘误：
+    /// 刀15 初记 DEPTH_TEST 有误；GL 枚举 0xb50=光照总开关）。
+    Lighting(bool),
+    /// 位 1：`FUN_6f0ea2d0()`=**NoFog 偏好读取体**（u 轮定谳：与 efd0 同构）
+    /// ——值=`"Gfx NoFog"` 注册表读数；`0→glDisable(0xb60=GL_FOG)/≠0→
+    /// glEnable`。**使能值=偏好读数非位值**（NoFog 偏好的 GL 实装点）。
+    FogFromPref(bool),
     /// 位 2：`glDepthFunc((值==0)*4+0x203)`——值 0=GL_LEQUAL(0x203)/
     /// 非 0=GL_ALWAYS(0x207)。
     DepthFunc(u32),
-    /// 位 3：`FUN_6f0ea4d0(值)`（深度掩码族——体未逐=形状承载）。
-    Bit3Relay(u32),
+    /// 位 3：`FUN_6f0ea4d0(值)`=**glDepthMask(值)+影子 `[0x574]`**（u 轮
+    /// 定谳：位 3 真身=深度掩码，返先前影子值）。
+    DepthMask(bool),
     /// 位 4：`glEnable/glDisable(0xb44=GL_CULL_FACE)`。
     CullFace(bool),
-    /// 位 5：`glDrawBuffer(0x404=GL_BACK/0x405=GL_FRONT_AND_BACK)`——
-    /// **原文实参恒 `eb3c0(0,0,5,…)`（双零字面量非暂存/影备）⇒ 位 5 恒无
-    /// 差异=本站点死支**（DrawBuffer 分支不可达；建模保留枚举供位形对照，
-    /// 发射面永不出）。
+    /// 位 5：`glDrawBuffer(0x404=GL_FRONT/0x405=GL_BACK)`（u 轮勘误：
+    /// 刀15 初记 BACK/FRONT_AND_BACK 有误）——**原文实参恒
+    /// `eb3c0(0,0,5,…)`（双零字面量非暂存/影备）⇒ 位 5 恒无差异=本站点
+    /// 死支**（分支不可达；建模保留枚举供位形对照，发射面永不出）。
     DrawBuffer(u32),
 }
 
-/// 渲染态位差异发射（eaa60 直转录；`staged_bits`/`shadow_bits`=位字）。
+/// 渲染态位差异发射（eaa60 直转录；`staged_bits`/`shadow_bits`=位字，
+/// `nofog_pref`=`"Gfx NoFog"` 偏好读数——位 1 的使能值源，u 轮定谳）。
 /// 返回按位序的发射序；**位 5 不参与**——原文实参恒 `(0,0)`（双零字面量）
 /// ⇒ 恒无差异=死支（见 [`DepthBitCallE0234::DrawBuffer`] 注记）。
-pub fn depth_bit_calls_e0234(staged_bits: u32, shadow_bits: u32) -> Vec<DepthBitCallE0234> {
+pub fn depth_bit_calls_e0234(
+    staged_bits: u32,
+    shadow_bits: u32,
+    nofog_pref: bool,
+) -> Vec<DepthBitCallE0234> {
     let mut out = Vec::new();
     for bit in 0..5u32 {
         if (staged_bits >> bit) & 1 == (shadow_bits >> bit) & 1 {
@@ -573,10 +582,10 @@ pub fn depth_bit_calls_e0234(staged_bits: u32, shadow_bits: u32) -> Vec<DepthBit
         }
         let val = (staged_bits >> bit) & 1;
         out.push(match bit {
-            0 => DepthBitCallE0234::DepthTest(val != 0),
-            1 => DepthBitCallE0234::Bit1Gate0xb60(val != 0),
+            0 => DepthBitCallE0234::Lighting(val != 0),
+            1 => DepthBitCallE0234::FogFromPref(nofog_pref),
             2 => DepthBitCallE0234::DepthFunc(if val == 0 { 0x203 } else { 0x207 }),
-            3 => DepthBitCallE0234::Bit3Relay(val),
+            3 => DepthBitCallE0234::DepthMask(val != 0),
             _ => DepthBitCallE0234::CullFace(val != 0),
         });
     }
@@ -627,6 +636,12 @@ pub enum LightCallE0234 {
     Diffuse([f32; 4]),
     /// `glLightfv(0x4000+i, 0x1201, 镜面)`——同构归一。
     Specular([f32; 4]),
+    /// `glLightf(0x4000+i, 0x1208, v)`——GL_CONSTANT_ATTENUATION（u 轮
+    /// 补全：全局对 0x36c/0x370 差时**逐灯**发射；刀16 初记「环境光对」
+    /// 勘正）。
+    ConstantAttenuation(f32),
+    /// `glLightf(0x4000+i, 0x1209, v)`——GL_LINEAR_ATTENUATION。
+    LinearAttenuation(f32),
 }
 
 /// 灯域发射决策（ead80 逐灯转录；`changed_*`=暂存/影子差读数——调用方按
@@ -638,6 +653,7 @@ pub fn light_calls_e0234(
     changed_position: bool,
     changed_diffuse: bool,
     changed_specular: bool,
+    attenuation: Option<(f32, f32)>,
 ) -> Vec<LightCallE0234> {
     let mut out = Vec::new();
     if changed_enable {
@@ -681,6 +697,11 @@ pub fn light_calls_e0234(
             &light.specular,
             light.specular_scale,
         )));
+    }
+    // 衰减对（u 轮补全：发射位于逐灯字段之后——体序尾段）。
+    if let Some((c, l)) = attenuation {
+        out.push(LightCallE0234::ConstantAttenuation(c));
+        out.push(LightCallE0234::LinearAttenuation(l));
     }
     out
 }
