@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0234 b——渲染尾段取证班·主体批：阴影面（E-0224 未决 h 残）配套体 6f0e0490 dst 容量+6f78a220 全局原点三元组+提交端候选 0x6f13bf26（6f0e0490 第四调用站，resolve 含体）；片元矩阵算术叶（E-0223 未决⑥）6f12f2f0 逐片变换+6f12e840/e8b0/e820 矩阵栈+6f12fed0；批 flush 顶点流（E-0223 未决⑤）6f12cfb0+6f12cea0 记录算子；设备带数据源（E-0224 未决 g）6f0e4d00+6f0e3ab0；kerning 对缓存（E-0224 未决 f）6f0d8370；FT 包装带（E-0217 未决②）6f7c1980/6f7c1ac0；TEXTBLOCK vftable VA 经 6f17f6e0 汇编立即数定位",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f13bf26" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f17f6e0" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f13bf26", "0x6f0e0490", "0x6f78a220",
+     "0x6f12f2f0", "0x6f12e840", "0x6f12e8b0", "0x6f12e820", "0x6f12fed0",
+     "0x6f12cfb0", "0x6f12cea0",
+     "0x6f0e4d00", "0x6f0e3ab0",
+     "0x6f0d8370",
+     "0x6f7c1980", "0x6f7c1ac0"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+E-0234 FrameUI 文本/纹理渲染尾段取证班·机械复核摘要（断言 59/59 PASS）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 事实① 阴影提交端 FUN_6f0dc380（E-0224 未决 h 收口）
+影先主后逐条目：entry+0x1c≠0 → 6f0e35b0(0xc, 状态块, 色=&local_18【CONCAT13(ctx+0x2f 基 alpha 字节, ctx+0x30 影色 RGB)】, …, entry+0x40, 8) 先发；主 pass 色=¬(ctx+0x70&8)?entry+0x30 逐顶点色数组(计 4):ctx+0x2c 基色(计 0, FIXEDCOLOR)。
+斜体门：ctx+0x70&0x80 → 渲染态 DAT_6fbc53b8=0x11，否则 0x1f；DAT_6fbc53cc=2。逐字形纹理柄=*(ctx+0x44 + 0x1d0 + 条目序×0x20)→DAT_6fbc53c4（字体对象内嵌页表）。
+## 事实② TEXTBLOCK 绘制体 FUN_6f0dee80+触发族
+6f0dee80=脏 flush(+0x80→6f0d7e30)→设备尺寸 6f0e3ab0→恒等/贴矩形矩阵（6f0d6aa0 缩放 w−x0,h−y0）→6f0d6990（层投影矩阵构建：6f7712e0×4 链+int→float 表 0x6f9517c0 {0.0,2^32} 无符号校正+6f0d30f0——E-0233「投影矩阵」定性对合）→6f0dc380 提交。
+触发族：6f0dfc50(间距)/6f0dfcd0(基色+min alpha 钳)/6f0e0710(+0x28 影偏 z? |=0x2000) 变值→6f0d7e30 重执行；6f0da250=FIXEDSIZE(&4)→6f0cf000+行高=max(+0x18, 2.0/(DAT_6fbbd358+表))；6f0dee20=6f0d6880/6f0dc380/6f0df940 变体。
+## 事实③ 相对单位换算器 FUN_6f78a220
+6f17f6e0 三连调（原点/宽/高）＝x/0.8、y/0.6（800/1000、600/1000 参考分辨率——px→FDF 相对单位除法器）。
+## 事实④ 片元矩阵栈（E-0223 未决⑥ 收口）
+FUN_6f12f2f0=DAT_6fbee648 矩阵栈 push（12 dword 拷至 +0xc 槽并步进）/top 12 dword→this+0x64..0x90/this+0x94 位 4 写/位 0x10 门→FUN_6f12e900（逐片变换路）/FUN_6f12eb70（纯矩阵栈路）/pop −0xc；矩阵算术叶=FUN_6f12e870/FUN_6f780120；顶点池 arena=6f12e840（DAT_6fbc6b78 bump+6f12fe10 扩）；索引基址=6f12e820（DAT_6fbc6b70+i*4）。
+## 事实⑤ 批容器赋值器（E-0223 未决⑤ 结构面）
+6f12cfb0=C3Vector 数组赋值（RTTI 串 6fb7df54，0xc 步进逐顶点拷）；6f12cea0=u16 索引赋值（×2）；6f13beb0=MDL 条带一次性提交+析构（6f0e0490×2 双池扩+×4.0 偏移+索引对 i/i+count+尾 6f13b940/6f1249d0 析构——beam/条带族非文本面，caller=0x6f13b68d 单站）。
+## 事实⑥ 设备带快照（E-0224 未决 g 收窄）
+6f0e2da0=薄包装（已档）；6f0e4d00=管理器字段快照 this+0xac/+0xb0/+0xb4/+0xb8/+0xbc/+0xc0/+0xc4/+0xc8/+0xcc(+0xd0) 10 dword；6f0e3ab0→尾跳 6f0e7370=设备尺寸出参 this+0xe4..0xf8 六 dword——带结构闭合，管理器字段写方沿留。
+## 事实⑦ kerning 对表（E-0224 未决 f 收口）
+FUN_6f0d8370=DAT_6f95d6a0 三槽线性查表（条目 {key1,key2,value} stride 3 dword，≤3 次探查，miss 返 0）。
+## 事实⑧ FT 包装带（E-0217 未决②收口为虚分派桩）
+6f7c1980/6f7c1ac0=纯间接调用桩：face+0x60→+0x14→vtable 槽 0x54/0x58——load/render 旗标在驱动对象 vtable 后不可见（静态面收口）；6f7c1ac0 位图尺寸查询含 +0x20 后 &~0x3F 的 64 字节圆整（param_2 模式门）。
+## 事实⑨ TEXTBLOCK vtable=0x6f9645dc（6f17f6e0 ctor MOV 立即数直证）
+8 槽：[0]6f17e710 标量析构（链 TEXTBLOCK::vftable→6f0cee40→CHandleObject::vftable——类层 CHandleObject←TEXTBLOCK←具体柄）[1]6f17edb0 删除析构 [2]6f0e1cf0 return0 [3]0x6fa7401c（反编译 error=thunk/跨带）[4]6f17edd0 FONTHASHOBJ 释放 [5]6f17ee00 哈希节点插入（Ordinal_401(p+0x24)+链拼接，AUFONTHASHOBJ 断言）[6]6f17e660 [7]6f17e980 复位。无绘制槽——绘制由 6f0dee80 驱动（caller 链 6f0c1500/6f0aa2d0）。vtable 后随 '%s%d%f' 缓存键+'HTEXTFONT'/'HTEXTBLOCK'/'TextBlock.cpp' 串；0x6f964614='HTEXTBLOCK' 注册名串。
+## 调用图/xrefs
+6f0d9180 唯一 caller=6f0d7e30（da630 同步内联执行链）；6f0d6650 恰两站={6f0cea99 影 setter, 0x6f0d8081∈d7e30 尾门}；6f0e0490=共享池扩体十余站（首四={6f0d66f0∈6f0d6650, 6f0decc9/6f0decd3∈6f0dec10 带, 6f13bf26∈6f13beb0}，余布 6f13/6f37/6f6e/6f71 带——条带/粒子族共用顶点池）。
+## 未决（新）
+a) 6f0e35b0/6f0e3520/6f0e3670 提交原语族逐参（本刀面外——GL 顶点流/纹理绑定的参数面）；b) 管理器 +0xac..0xf8 字段写方（设备带生产端）；c) 6f7712e0 三形（e1200 哈希/d7e30 行数/6990 链式 int）一体多用形态；d) 0x6fa7401c thunk 目标；e) entry+0x40 顶点指针与 6f0d6650 dst(+0x20)/src(+0x10) 的指针供给关系（6f0e0490 池位序推断级）。
+## 适用范围
+静态语义面（桥伪码+vtable 字节直读+xrefs/调用图）；运行期（矩阵值/批时序/GL 状态落点）不触及。

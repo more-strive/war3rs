@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0234 c——渲染尾段取证班·收口批：TEXTBLOCK vftable 槽表直读（VA=0x6f9645dc，6f17f6e0 ctor MOV 立即数直证——绘制槽定位后随刀补反编译）+0x6f964614 名址定性（6f17f6e0 第二立即数）+6f13beb0 归类（callers——条带提交器归属面）+6f0e7370 设备尺寸真身（6f0e3ab0 尾跳目标）+6f1249d0/6f13b940 提交尾配套体",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f9645dc", "length": 96 } },
+  { "tool": "address_name", "args": { "address": "0x6f964614" } },
+  { "tool": "xrefs", "args": { "address": "0x6f13beb0" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f0e7370", "0x6f1249d0", "0x6f13b940"]
+   }
+  }
+ ]
+}

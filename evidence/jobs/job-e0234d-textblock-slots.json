@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0234 d——渲染尾段取证班·TEXTBLOCK 槽位批：vftable 0x6f9645dc 八槽全反编译（槽0=0x6f17e710/槽1=0x6f17edb0/槽2=0x6f0e1cf0/槽3=0x6fa7401c/槽4=0x6f17edd0/槽5=0x6f17ee00/槽6=0x6f17e660/槽7=0x6f17e980——E-0224 未决 h 剩余「dst 数组绘制提交端」定位面；vtable 后随 '%s%d%f' 缓存键串+'HTEXTBLOCK'/'TextBlock.cpp' 断言串对合）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f17e710", "0x6f17edb0", "0x6f0e1cf0", "0x6fa7401c",
+     "0x6f17edd0", "0x6f17ee00", "0x6f17e660", "0x6f17e980"
+    ]
+   }
+  }
+ ]
+}

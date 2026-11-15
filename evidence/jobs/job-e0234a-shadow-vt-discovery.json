@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0234 a——FrameUI 文本/纹理渲染尾段取证班·发现批：阴影面收口前置（E-0224 未决 h 剩余=dst 数组绘制提交端体）——TEXTBLOCK vftable 定位（6f17f6e0 体内符号引用，槽表=read_bytes 前置）+索引化尾 6f0d9180 反向调用图（提交站定位）+影拷贝体 6f0d6650/容量体 6f0e0490 xrefs（第二消费组排除）",
+ "calls": [
+  { "tool": "find_xrefs_to_name", "args": { "name": "TEXTBLOCK::`vftable'" } },
+  { "tool": "procedure_address", "args": { "procedure": "TEXTBLOCK::`vftable'" } },
+  { "tool": "search_procedures", "args": { "pattern": "TEXTBLOCK", "mode": "literal" } },
+  { "tool": "get_call_graph", "args": { "address": "0x6f0d9180", "direction": "backward" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0d6650" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0e0490" } }
+ ]
+}

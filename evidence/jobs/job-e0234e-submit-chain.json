@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0234 e——渲染尾段取证班·提交链批：d7e30 其余 caller 五体（0x6f0dee20/0x6f0dee80/0x6f0dfc50/0x6f0dfcd0/0x6f0e0710=执行+提交包装族候选——E-0224 未决 h「dst 数组绘制提交端」定位）+0x6f0da250+结果柄工厂 0x6f0d94f0（6f0cece0 内先建后交 da630 的 HTEXTBLOCK 包装体）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0dee20", "0x6f0dee80", "0x6f0dfc50", "0x6f0dfcd0", "0x6f0e0710",
+     "0x6f0da250", "0x6f0d94f0"
+    ]
+   }
+  }
+ ]
+}
