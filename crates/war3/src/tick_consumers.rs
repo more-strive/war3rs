@@ -206,6 +206,17 @@ impl IdleUi {
 
 // ===== 定时器管理器域形状模型（事实J——四族结构下钻第一批；形状级零业务） =====
 
+/// EvtSched 族基址布局（E-0231 z 轮零桥 asm 解码 6f02efc0）：族 2-4=内嵌
+/// 数组 `[0x6fbc5fb0 槽值]+{0x14,0xBC,0x164}`，**步长恒 0xA8**；族 1=
+/// `[mgr+0x40]` **指针间接**（与内嵌数组分立）。
+pub const TIMER_FAMILY_STRIDE_E0231: u32 = 0xA8;
+/// 族 2/3/4 相对基址（族 1=指针字段无相对基）。
+pub const TIMER_FAMILY_OFFSETS_E0231: [u32; 3] = [0x14, 0xBC, 0x164];
+/// 族 1 指针槽（静态管理器 0x6fbb82bc 对象的 +0x40 字段=0x6fbb82fc）。
+pub const TIMER_FAMILY1_PTR_SLOT_E0231: u32 = 0x6fbb_82fc;
+/// 四族数组基槽（`MOV ESI,[0x6fbc5fb0]`）。
+pub const TIMER_FAMILY_ARRAY_SLOT_E0231: u32 = 0x6fbc_5fb0;
+
 /// 回调形状（fire 体四变体的分派目标；族身份=注册面派生——注册面未开=
 /// 模型输入显式给）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
