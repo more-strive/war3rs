@@ -1,0 +1,21 @@
+E-0235 MDL reader-face probe v1 (deterministic)
+subject: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw q=out-20261115105056-e235q-mdl-readers-adbi.json
+raw r=out-20261115105436-e235r-mdl-readers2-6hip.json
+
+gen-object core 0x6f81d7b0: [len u32][name 0x50][objId][parentId][flags]
+  + KGSC/KGTR/KGRT sub-blocks; fixed header 0x60; overrun err 'Genobject keys'
+key-track template: [count][lineType][globalSeqId] frames={time,dim*float[,2*tan]}
+  KGRT dim4 size 0x14/0x34 stride 0xd; KGSC/KGTR dim3 0x10/0x28 stride 10
+node tails: LITE(v>699 ambient gate)/RIBB/PRE2(byte reads)/GEOA(no gen)/ATCH/PREM
+MTLS: [size u32][renderflags u32][LYRS{count, layers 0x48 stride}]
+GEOS: arrays via table@0x6fb77fc8 + fixed tail + groups 0x1c + UVAS rows
+CAMS: name 0x50 + pos vec3 + 3f + target vec3 + KCTR/KTTR/KCRL/KCSV
+KEVT: frames-only track; KSEK: int-value track; specialized dim1/dim3 family
+loader 6f81ab30: ext probe 6f819e50 (.mdl->0/.mdx->1/other->2);
+  .mdl tail rewrite 'x' -> open .mdx, fallback restore+reopen; 1=binary 0=text
+text path 6f81ad30: line fetch 6f81f010 + statement 6f81b050 loop + finalize
+unknown sub-block skip 6f81e7f0: read len, advance len-4 clamped
+id-table 6f81d900: entries index|typeId @ model+0x250c, count +0x2508 cap +0x2504
+
+asserts: PASS 69 / FAIL 0

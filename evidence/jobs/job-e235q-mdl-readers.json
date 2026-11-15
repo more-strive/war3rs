@@ -1,0 +1,44 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f81d7b0",
+     "0x6f831740",
+     "0x6f83b440",
+     "0x6f836840",
+     "0x6f82bd70",
+     "0x6f832ad0",
+     "0x6f834630",
+     "0x6f828d40",
+     "0x6f82dc70"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f837b10",
+     "0x6f81bb20",
+     "0x6f81bc30",
+     "0x6f81bd40",
+     "0x6f838740",
+     "0x6f83c930",
+     "0x6f81e7f0",
+     "0x6f81d900",
+     "0x6f81ab30"
+    ]
+   }
+  }
+ ]
+}

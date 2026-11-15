@@ -1,0 +1,43 @@
+E-0235 MDL full-corpus section histogram (probe v1, double-run identical)
+corpus: war3.mpq + War3x.mpq + War3xLocal.mpq + War3Patch.mpq, all *.mdx
+walk semantics: FUN_6f819a80 envelope (magic MDLX, [tag][len] walk, no inner parse)
+files exact-EOF=3381 broken=0 non-MDLX=0
+per-archive: War3Patch.mpq 61/61, War3x.mpq 1272/1272, War3xLocal.mpq 0/0, war3.mpq 2048/2048
+
+tag histogram (20/22 present; SNEM+SNDS zero-corpus):
+  MODL          3381
+  VERS          3381
+  SEQS          3379
+  PIVT          3365
+  TEXS          3349
+  MTLS          3190
+  BONE          3169
+  GEOS          3169
+  GEOA          1492
+  HELP          1390
+  PRE2          1195
+  EVTS          1014
+  GLBS           955
+  ATCH           693
+  CAMS           672
+  CLID           546
+  LITE           204
+  RIBB           160
+  TXAN            78
+  PREM            31
+  SNDS             0  (zero-corpus)
+  SNEM             0  (zero-corpus)
+
+closed-section divisibility (present instances all pass):
+  GLBS  955/955
+  MODL  3381/3381
+  PIVT  3365/3365
+  SEQS  3379/3379
+  SNDS  0/0
+  TEXS  3349/3349
+  VERS  3381/3381
+
+verdict: LE dword convention for all 22 dispatch arms confirmed on full corpus;
+SNEM/SNDS never occur in ROC/TFT retail archives (engine capability, zero corpus).
+
+asserts: PASS 20 / FAIL 0
