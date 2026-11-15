@@ -15,12 +15,15 @@
 //! =0x6f987010 恰两引用站——ctor `6f3020b0`（**`[+0x30]=0x40` 桶计数**+`+0x34`
 //! 桶数组 eh_vector 64 元）+全构造 `6f302160`（零初始化域 0x134..0x300，零
 //! Ghidra caller=间接构造）+dtor `6f303ea0`（64 桶逆序释放+**桶行元素=内嵌
-//! CallbackObserver**〔RTTI 串 6fb8c2fc 钉定〕+行 vt 槽1 虚调）。**§8
-//! 「record[0]+0xc/+0x18 写方」读法勘正**：ctor/dtor 全字段清单无此二偏移
-//! 写——观察者对挂点域归属=**CNetData 记录行**（env 表 `[X+slot*4]`，尺寸
-//! 0x23c8）非 CNetObserver 本体；本注记「+4/+0x10 内嵌」为 af..ai 轮
-//! CNetObserver 对象读法（+4/+0x10=**CNetObserver 自身**的两 CObserver），
-//! 与 CNetData 行侧写方链（E-0225 fb20 注册站族）分立不冲突。
+//! CallbackObserver**〔RTTI 串 6fb8c2fc 钉定〕+行 vt 槽1 虚调）。
+//!
+//! **s..t 轮大统一终稿（2026-11-15 取证班十二）**：CNetData ctor
+//! `6f3011e0`=观察者对宿主——**2×CNetObserver 内嵌数组**
+//! （eh_vector(this+8,**0x304×2**, ctor=6f302160)——6f302160 零直接
+//! caller=迭代器调用）。§8「record+0xc/+0x18」与 af..ai「+4/+0x10」
+//! **同一对象两读法**：record+0xc=obs0+4、record+0x18=obs0+0x10（+8
+//! 数组基+首 observer 的两 CObserver 子对象）；写方=**构造期 eh_vector
+//! 初始化**（非运行期安装站）——中间跳沿留全链终闭。
 //!
 //! ae 轮补证：中间跳=观察者对→CGameUI 槽3 键域分发器（0..0x20 跳表
 //! case 3/0xc/5/4 四臂 FUN_6f353180/31b0/3330/353530 调分发体）+六调用站
