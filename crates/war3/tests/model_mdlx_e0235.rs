@@ -99,6 +99,28 @@ fn revive_from_mpq() -> Option<Vec<u8>> {
     Some(data)
 }
 
+/// 第四语料：InvisibilityTarget.mdx（RIBB 面；war3.mpq）。
+fn invis_from_mpq() -> Option<Vec<u8>> {
+    let path = Path::new(INSTALL).join("war3.mpq");
+    if !path.exists() {
+        return None;
+    }
+    let crypt = CryptTable::new();
+    let mut arch = Archive::open(&path).ok()?;
+    let data = arch
+        .read_file(
+            &crypt,
+            b"Abilities\\Spells\\Human\\Invisibility\\InvisibilityTarget.mdx",
+        )
+        .ok()?;
+    assert_eq!(data.len(), 20_087, "InvisibilityTarget.mdx 解出长度");
+    assert_eq!(
+        hex(&sha256(&data)),
+        "b85baadbc3c6dabda6bbde96b4a7ae0036fc115472b4f0236bbf45ea9b774b23"
+    );
+    Some(data)
+}
+
 /// 真档全链锚（分节表+六节字段）。
 #[test]
 fn menuscene_full_parse_anchors() {
@@ -499,6 +521,41 @@ fn archmage_attach_and_revive_prem_anchors() {
         assert_eq!(v.line_type, 0);
         assert_eq!(v.frames.len(), 3);
         assert_eq!(v.dim(), 1);
+    }
+}
+
+/// 刀11 条带发射器+碰撞形状锚（FUN_6f83b730/6f83b440+FUN_6f839920 全链；
+/// 第四语料+CLID 第二语料复用）。
+#[test]
+fn invis_ribb_and_archmage_clid_anchors() {
+    // InvisibilityTarget：RIBB 3 条带。
+    if let Some(data) = invis_from_mpq() {
+        let model = parse(&data).expect("InvisibilityTarget.mdx 解析");
+        assert_eq!(model.ribbon_emitters.len(), 3, "RIBB 3 条带（真档锚）");
+        let r0 = &model.ribbon_emitters[0];
+        assert_eq!(r0.node.name, "BlizRibbon02");
+        assert_eq!(r0.floats7[0], 18.0);
+        assert_eq!(r0.floats7[2], 0.699999988079071, "高度带（真档锚）");
+        assert_eq!(r0.dwords4, [0, 30, 1, 1]);
+        assert_eq!(r0.dword5, 6, "纹理槽数（真档锚）");
+        let v = r0.visibility.as_ref().expect("KRVS 在档");
+        assert_eq!(v.line_type, 0);
+        assert_eq!(v.frames.len(), 2);
+    }
+    // HeroArchMage：CLID 3 碰撞形状（球×2+盒×1）。
+    if let Some(data) = archmage_from_mpq() {
+        let model = parse(&data).expect("HeroArchMage.mdx 解析");
+        assert_eq!(model.collision_shapes.len(), 3, "CLID 3 记录（真档锚）");
+        let c0 = &model.collision_shapes[0];
+        assert_eq!(c0.node.name, "Collision Sphere01");
+        assert_eq!(c0.node.object_id, 79);
+        assert_eq!(c0.shape, 2, "球变体（真档）");
+        assert_eq!(c0.fields[0], 61.96080017089844);
+        assert_eq!(c0.fields[3], 44.64789962768555);
+        let c2 = &model.collision_shapes[2];
+        assert_eq!(c2.node.name, "Collision3");
+        assert_eq!(c2.shape, 0, "盒变体");
+        assert_eq!(c2.fields[5], 117.47799682617188, "盒高角 z（真档锚）");
     }
 }
 

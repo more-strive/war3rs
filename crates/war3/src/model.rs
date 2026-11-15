@@ -1,6 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8/9/10：
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8/9/10/11：
 //! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源/几何集动画/
-//! 粒子发射器 1·2/挂接点全链转录；主菜单 3D 背景点亮前置）。
+//! 粒子发射器 1·2/挂接点/条带/碰撞形状全链转录；主菜单 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -32,16 +32,19 @@
 //!   6f834630，e235i/e235q raw）：ATCH=gen 核+`[路径 0x104][u32]`+
 //!   KATV；PREM=gen 核+284B 尾（4f32+路径 0x104+2f32）+KPLN/KPEE/
 //!   KPEG/KPEL/KPES/KPLT/KPEV（dim1）。
+//! - **刀11 条带/碰撞形状**（FUN_6f83b730/6f83b440+FUN_6f839920，e235i/
+//!   e235q raw）：RIBB=gen 核+52B 尾+KRCO（dim3）/KRHA/KRHB/KRAL/KRVS/
+//!   KRTX（整型族）子块；CLID=**无 incl 无子块**gen 核直读+shape 四型。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS/LITE/GEOA/PRE2/ATCH/PREM（刀2/5/7/8/9/10 已转录）；
-//!   RIBB/CLID/
-//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/83b730/839920/83cf00/
-//!   834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
+//!   GEOS/MTLS/CAMS/LITE/GEOA/PRE2/ATCH/PREM/RIBB/CLID（刀2/5/7/8/9/10/11
+//!   已转录）；
+//!   SNEM 节体在 e235i raw（FUN_6f83cf00），EVTS/SNDS/TXAN 节体
+//!   （FUN_6f8387e0/83c390/
 //!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
 //!
 //! 原版对象域布局（+0x3a8 版本/+0xdc4 材质数等偏移）不进本面——本面是
@@ -469,6 +472,41 @@ pub struct ParticleEmitter1 {
     pub visibility: Option<KeyTrackF32>,
 }
 
+/// 条带发射器（RIBB：FUN_6f83b730 节体+FUN_6f83b440 读体——gen 核+
+/// 52B 尾（7×f32+4×u32+1×u32〔FUN_6f8ae980 读变体〕+1×f32）+KRCO
+/// 「color」（dim3，FUN_6f82ab80）/KRHA「height above」/KRHB「height
+/// below」/KRAL「alpha」（dim1，FUN_6f833320）/KRVS「visibility」（dim1，
+/// FUN_6f826dc0）/KRTX「texture slot keys」（**整型值族** FUN_6f83a360
+/// 经 FUN_6f81d9a0——字节模板与 dim1 同构，值域=int 按位承载）子块族；
+/// id 表注册 typeId 0xa0000000）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RibbonEmitter {
+    pub node: GenObject,
+    pub floats7: [f32; 7],
+    pub dwords4: [u32; 4],
+    /// 第五 u32（FUN_6f8ae980 读变体；真档值 6=纹理槽数带）。
+    pub dword5: u32,
+    pub float8: f32,
+    pub color: Option<KeyTrackF32>,
+    pub height_above: Option<KeyTrackF32>,
+    pub height_below: Option<KeyTrackF32>,
+    pub alpha: Option<KeyTrackF32>,
+    pub visibility: Option<KeyTrackF32>,
+    /// KRTX（整型值按位承载；语义=纹理槽索引族）。
+    pub texture_slot: Option<KeyTrackF32>,
+}
+
+/// 碰撞形状（CLID：FUN_6f839920 节体——**无 incl 无子块族**：gen 核
+/// 直读+`[shape u32]`+四型变体字段；id 表注册 typeId 0x90000000）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct CollisionShape {
+    pub node: GenObject,
+    pub shape: u32,
+    /// 四型变体字段（shape 定有效宽：0=6×f32〔双角〕/1=5×f32/2=4×f32/
+    /// 3=2×f32；余位零填充；语义=真档值域模式注记非断言）。
+    pub fields: [f32; 6],
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -498,6 +536,9 @@ pub struct MdlxModel {
     /// 刀10 面：挂接点（ATCH）/粒子发射器 1（PREM）。
     pub attachments: Vec<AttachmentNode>,
     pub particle_emitters1: Vec<ParticleEmitter1>,
+    /// 刀11 面：条带发射器（RIBB）/碰撞形状（CLID）。
+    pub ribbon_emitters: Vec<RibbonEmitter>,
+    pub collision_shapes: Vec<CollisionShape>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -822,6 +863,14 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                     u32::from_le_bytes(*b"HELP"),
                     &mut model.helpers,
                 )?;
+                cur.pos = end;
+            }
+            SectionTag::Ribb => {
+                parse_ribbon_emitters(&bytes[start..end], &mut model.ribbon_emitters)?;
+                cur.pos = end;
+            }
+            SectionTag::Clid => {
+                parse_collision_shapes(&bytes[start..end], &mut model.collision_shapes)?;
                 cur.pos = end;
             }
             SectionTag::Atch => {
@@ -1791,6 +1840,133 @@ fn parse_particle_emitters1(
         }
         out.push(emitter);
         p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// RIBB 节（FUN_6f83b730/6f83b440 转录：`[incl][gen 核][52B 尾]`+KRCO/
+/// KRHA/KRHB/KRAL/KRVS/KRTX 子块族）。
+fn parse_ribbon_emitters(section: &[u8], out: &mut Vec<RibbonEmitter>) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"RIBB");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, tag)?;
+        consumed += gen_total;
+        if p + 52 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let mut floats7 = [0.0f32; 7];
+        for (i, f) in floats7.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 28;
+        let mut dwords4 = [0u32; 4];
+        for (i, d) in dwords4.iter_mut().enumerate() {
+            *d = u32_at(section, p + i * 4);
+        }
+        p += 16;
+        let dword5 = u32_at(section, p);
+        p += 4;
+        let float8 = f32_at(section, p);
+        p += 4;
+        consumed += 52;
+        let mut ribbon = RibbonEmitter {
+            node,
+            floats7,
+            dwords4,
+            dword5,
+            float8,
+            color: None,
+            height_above: None,
+            height_below: None,
+            alpha: None,
+            visibility: None,
+            texture_slot: None,
+        };
+        // KR* 子块族（FUN_6f83b440 分派：dim1/dim3 读体+未知跳段）。
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            let (dim, field): (usize, &mut Option<KeyTrackF32>) = match subtag {
+                0x4f43_524b => (3, &mut ribbon.color),        // KRCO
+                0x4148_524b => (1, &mut ribbon.height_above), // KRHA
+                0x4248_524b => (1, &mut ribbon.height_below), // KRHB
+                0x4c41_524b => (1, &mut ribbon.alpha),        // KRAL
+                0x5356_524b => (1, &mut ribbon.visibility),   // KRVS
+                0x5854_524b => (1, &mut ribbon.texture_slot), // KRTX
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                    if consumed > incl {
+                        return Err(MdlxError::GenObjectKeysOverrun { tag, offset: p });
+                    }
+                    continue;
+                }
+            };
+            *field = Some(read_key_track(section, &mut p, &mut consumed, dim, subtag)?);
+            if consumed > incl {
+                return Err(MdlxError::GenObjectKeysOverrun { tag, offset: p });
+            }
+        }
+        out.push(ribbon);
+        p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// CLID 节（FUN_6f839920 转录：gen 核直读+shape u32+四型变体；无 incl
+/// 无子块族——记录推进=gen 总长+4+变体宽）。
+fn parse_collision_shapes(section: &[u8], out: &mut Vec<CollisionShape>) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, u32::from_le_bytes(*b"CLID"))?;
+        if p + 4 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let shape = u32_at(section, p);
+        p += 4;
+        // 四型变体宽（switch 无 default——未知 shape=零字段读、原样推进）。
+        let field_count = match shape {
+            0 => 6,
+            1 => 5,
+            2 => 4,
+            3 => 2,
+            _ => 0,
+        };
+        if p + field_count * 4 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let mut fields = [0.0f32; 6];
+        for f in fields.iter_mut().take(field_count) {
+            *f = f32_at(section, p);
+            p += 4;
+        }
+        let _ = gen_total;
+        out.push(CollisionShape {
+            node,
+            shape,
+            fields,
+        });
     }
     Ok(())
 }
