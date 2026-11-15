@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·③班收口：CModel TD 0x6fb7fe88/CModelData TD 0x6fb7fef0 LE byte 扫（COL+0xC 槽）→vtable 链（Render 虚槽定位=下一刀入口）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "88feb76f" } },
+  { "tool": "search_bytes", "args": { "pattern": "f0feb76f" } }
+ ]
+}

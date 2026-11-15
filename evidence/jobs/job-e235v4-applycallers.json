@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·③班续三：材质态施加体 FUN_6f0eb230 callers（=模型绘制走查配对面）+纹理对象体 FUN_6f0eb600 callers。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0eb230" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0eb600" } }
+ ]
+}

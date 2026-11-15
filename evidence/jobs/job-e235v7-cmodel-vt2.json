@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0235 补录·③班终跳：CModel 双 COL（0x6fa724cc/0x6fa724f0）LE 扫→vtable 槽位+读表头（Render 虚槽=下一刀反编译入口）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "cc24a76f" } },
+  { "tool": "search_bytes", "args": { "pattern": "f024a76f" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa724d8", "length": 64 } }
+ ]
+}
