@@ -61,8 +61,11 @@ pub mod va {
 /// **v..ad 勘正（四问②）**：双回调**非 tick 执行站**——回调 A=句柄 id 引用
 /// 计数监视（表 [ctx+0x19c]）、回调 B=名查→[域+0x254]=值+[域+0x24c]=0x80268
 /// →vt 槽4 虚调；调用方=解释器 FUN_6f7f1a20 case 0x11/0x12（**全局变量/数组
-/// 写监视**）。JASS tick 执行链=定时器域（TimerStart 双通道注册→四族→族1
-/// fire vt 槽3→分发站，事实K），与本回调对分立——挂点登记语义不变。
+/// 写监视**）。**af..ai 配对定谳**：0x80268=GameState 事件固定键（订阅带
+/// FUN_6f25c6f0←TriggerRegisterGameStateEvent native 0x6f1f9650〔193 号〕）
+/// ——回调 B 激发→GameStateEvent 订阅族消费（与 TimerEvent 0x80204 同构）。
+/// JASS tick 执行链=定时器域（TimerStart 双通道注册→四族→族1 fire vt 槽3→
+/// 分发站，事实K），与本回调对分立——挂点登记语义不变。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScriptHook {
     /// 会话建立体 FUN_6f7e3200。
@@ -164,6 +167,20 @@ pub enum JournalOp {
         judgment: i32,
         station_called: bool,
         station_accepted: bool,
+        state_before: i32,
+        state_after: i32,
+    },
+    /// Save 观察者臂路由（FUN_6f251820 形状级，E-0231 事实L+e0231ad；
+    /// `save_pause_ret`=存档暂停站返回 was_paused，`fallback`=(ret==0∧
+    /// CGameUI 在场) 的分发体 (1,0xff,1,0,0) UI 本地回退）。
+    ObserverSaveArm {
+        sender: u8,
+        proceed: bool,
+        save_pause_ret: i32,
+        fallback_ui_pause: bool,
+        timer_emission: bool,
+        session_gate_104: bool,
+        sender_bookkeeping: bool,
         state_before: i32,
         state_after: i32,
     },
@@ -294,6 +311,29 @@ pub trait WorldTickHost {
     /// `[CGameUI+0x228]!=0`（尾体 FUN_6f3b2760 门；默认 false）。
     fn cgameui_tail_228(&mut self) -> bool {
         false
+    }
+    // ── Save 观察者臂读数（FUN_6f251820；e0231ad+ae 定谳，默认=臂不动作/
+    //    对象在位位形） ──────────────────────────────────────────────
+    /// `FUN_6f30e090()` 可存档门（默认 false=臂不动作；公式在档
+    /// [slot+0x2e0]==0∧tag∈{POOL,NONE}∨发起者[+0x3c]==0——域外成分多）。
+    fn save_arm_gate(&mut self) -> bool {
+        false
+    }
+    /// `DAT_6fbe4238!=0` game 单例在（默认 true——链上下文 game 恒安置）。
+    fn game_singleton_present(&mut self) -> bool {
+        true
+    }
+    /// `FUN_6f1c3200()!=0` game+0x1c 惰建在（默认 true）。
+    fn game_001c_present(&mut self) -> bool {
+        true
+    }
+    /// `FUN_6f30e9a0()` 在局门 [env+0x610]==1（默认 false → 0x104 面走）。
+    fn in_game_mode_0610(&mut self) -> bool {
+        false
+    }
+    /// `FUN_6f1c3330(sender)!=0` 发送者槽记录选择成功（默认 true）。
+    fn sender_record_ok(&mut self, _sender: u8) -> bool {
+        true
     }
 }
 
@@ -648,6 +688,37 @@ impl TickRuntime {
             &mut self.journal,
             JournalOp::ScriptHookRegistered {
                 session_va: hook.session_va,
+            },
+        );
+    }
+
+    /// Save 观察者臂路由落档（FUN_6f251820 形状级；纯 journal 追加——
+    /// 状态写由执行面〔world_entry〕承载：save_pause 站+game.timer_03e8 清零）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_observer_save_arm(
+        &mut self,
+        sender: u8,
+        proceed: bool,
+        save_pause_ret: i32,
+        fallback_ui_pause: bool,
+        timer_emission: bool,
+        session_gate_104: bool,
+        sender_bookkeeping: bool,
+        state_before: i32,
+        state_after: i32,
+    ) {
+        push(
+            &mut self.journal,
+            JournalOp::ObserverSaveArm {
+                sender,
+                proceed,
+                save_pause_ret,
+                fallback_ui_pause,
+                timer_emission,
+                session_gate_104,
+                sender_bookkeeping,
+                state_before,
+                state_after,
             },
         );
     }

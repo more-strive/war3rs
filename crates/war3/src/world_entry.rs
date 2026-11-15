@@ -111,7 +111,7 @@ pub const MISSING_INPUTS: &[&str] = &[
     "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
     "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链永不由世界态映射",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
-    "观察者分发体读数：观战判定族 FUN_6f30df40/6f30e060/门 FUN_6f249330 体未开（v..ad 沿留8）——WorldTickHost 显式供给；fire→站链已解禁接线（事实L），发送者 0xff=UI 本地暂停不调站",
+    "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
     "定时器管理器域四族业务（v..ad 事实J 下钻：fire 体 FUN_6f0370f0/7140/7190/71e0+最小堆+族1 fire=vt 槽3 分发站；族2/3/4 业务身份未开）——TimerDomainTap 只记调用形状",
     "JASS tick 执行：链全通无独立执行站（v..ad 事实K：TimerStart 双通道注册→四族→族1 fire→分发站→动作环）；VM 双回调=变量/数组写监视（勘正）；执行产品面=Timer native 域（E-0211 Q）未建模",
 ];
@@ -542,6 +542,56 @@ impl WorldEntryChain {
         Ok(report)
     }
 
+    /// Save 观察者臂执行面（FUN_6f251820 逐段）：可存档门→存档暂停站
+    /// （netsession 单一源；返 was_paused）→ret==0∧CGameUI→分发体 UI 本地
+    /// 回退 (1,0xff,1,0,0)（judgment=1 形状——0xff 分支不调站，折入 journal
+    /// 字段不另发 ObserverDispatch 边）→game∧001c→`world.game.timer_03e8=0`
+    /// 真写+0x80303 发射形状（消费方未建模）→在局门==0→0x104 面形状→
+    /// 簿记门→尾体形状。
+    fn drain_save_arm(
+        ticks: &mut TickRuntime,
+        world: &mut WorldRuntime,
+        sender: u8,
+        host: &mut dyn WorldTickHost,
+    ) {
+        let state_before = world.session_gate_state();
+        let readings = crate::cmd_observer::SaveArmReadings {
+            save_gate: host.save_arm_gate(),
+            game_present: host.game_singleton_present(),
+            game_001c_present: host.game_001c_present(),
+            in_game_mode: host.in_game_mode_0610(),
+            sender_record_ok: host.sender_record_ok(sender),
+            gate_2a8_sender: host.observer_gate_2a8(sender),
+        };
+        let mut save_pause_ret = 0;
+        if readings.save_gate {
+            let mut sbridge = SessionHostBridge { host };
+            save_pause_ret = world
+                .session
+                .save_pause(&mut sbridge, 0, sender)
+                .unwrap_or(0);
+        }
+        let plan =
+            crate::cmd_observer::save_arm_plan(&readings, save_pause_ret, host.cgameui_present());
+        if plan.timer_emission {
+            // FUN_6f266b00：[game+0x3e8]=0+GameEvent 0x80303（发射原语消费方
+            // 未建模——计时域清零=真写，发射=journal 形状）。
+            world.game.timer_03e8 = 0;
+        }
+        let state_after = world.session_gate_state();
+        ticks.note_observer_save_arm(
+            sender,
+            plan.proceed,
+            save_pause_ret,
+            plan.fallback_ui_pause,
+            plan.timer_emission,
+            plan.session_gate_104,
+            plan.sender_bookkeeping,
+            state_before,
+            state_after,
+        );
+    }
+
     /// 观察者 pending 排空（FUN_6f354240 形状级执行面）：CGameUI 在场门→
     /// [`crate::cmd_observer::dispatch_plan`] 逐分支决策→站体路由
     /// （SessionRuntime slot 0——站体 this 口径=泵内同体〔turn 尾 5→6〕
@@ -554,6 +604,10 @@ impl WorldEntryChain {
     ) {
         let commands = std::mem::take(&mut *pending.borrow_mut()).commands;
         for (subcode, sender) in commands {
+            if subcode == crate::cmd_observer::SUBCODE_SAVE {
+                Self::drain_save_arm(ticks, world, sender, host);
+                continue;
+            }
             let state_before = world.session_gate_state();
             let body_ran = host.cgameui_present();
             let mut judgment = 0;
@@ -660,6 +714,21 @@ impl WorldEntryChain {
     /// 命令记录链（审计面：待步进记录/计量域/journal）。
     pub fn command_chain(&self) -> &CommandRecordChain {
         &self.chain
+    }
+
+    /// 直装供给面（刀10；E-0231 事实H 供给三路的产品面通用化——出站缓冲
+    /// 路 `flush_outbox` 之外的宿主显式装配：回放/文件流或活网消息带的
+    /// 记录由调用方构造直入链）。空效果=调用方自理（本面零校验零改写）。
+    pub fn push_command_record(&mut self, record: ChainRecord) {
+        self.chain.push(record);
+    }
+
+    /// 批头键→发送者字节注册（直装路配套面；与 [`WorldEntryChain::
+    /// flush_outbox`] 的 `sender` 参数同语义——FUN_6f30c590 解析机制未证
+    /// =调用方解析本链只记映射；未映射键=SENDER_UNSET(0xff)→泵 fire 尾
+    /// 门拒〔E-0210 语义〕）。
+    pub fn set_command_sender(&mut self, key: u8, sender: u8) {
+        self.sender_map.insert(key, sender);
     }
 
     /// 命令泵门读数改写（E-0210 失败门语义单一源=netcmd；封锁位 0x2a8/
@@ -872,6 +941,21 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     fn cgameui_tail_228(&mut self) -> bool {
         self.host.cgameui_tail_228()
     }
+    fn save_arm_gate(&mut self) -> bool {
+        self.host.save_arm_gate()
+    }
+    fn game_singleton_present(&mut self) -> bool {
+        self.host.game_singleton_present()
+    }
+    fn game_001c_present(&mut self) -> bool {
+        self.host.game_001c_present()
+    }
+    fn in_game_mode_0610(&mut self) -> bool {
+        self.host.in_game_mode_0610()
+    }
+    fn sender_record_ok(&mut self, sender: u8) -> bool {
+        self.host.sender_record_ok(sender)
+    }
 }
 
 struct SessionHostBridge<'a> {
@@ -923,11 +1007,12 @@ mod tests {
         assert!(joined.contains("未决①"), "世界模拟本体");
         assert!(
             joined.contains("FUN_6f30df40"),
-            "观察者分发体读数（v..ad 沿留8）"
+            "观察者读数（分发体门 ae 定谳）"
         );
+        assert!(joined.contains("6f30e090"), "Save 臂读数（刀10 五钩）");
         assert!(
             joined.contains("解禁"),
-            "fire→站链已接（事实L 解禁注记在档）"
+            "fire→站/Save 臂链已接（事实L 解禁注记在档）"
         );
         assert!(joined.contains("四族"), "定时器管理器域四族业务（移交1）");
         assert!(joined.contains("JASS tick"), "JASS tick 落点（E-0211 M②）");

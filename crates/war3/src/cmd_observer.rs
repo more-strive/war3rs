@@ -1,9 +1,15 @@
 //! 观察者→暂停/恢复站分发体——E-0231 事实L（v..ad 轮）解禁消费（写码刀9）。
 //!
 //! **解禁链**（四问③ 定谳，raw x/ad）：命令泵 case 1/3 shim→fire 尾
-//! `FUN_6f30ada0`（观察者对 [env+8+4]/[env+8+0x10] vt+0x10——接口类名=沿留 1）
-//! →`FUN_6f354240`（CGameUI thiscall）→站体 `FUN_6f30d880`/`FUN_6f30d910`
-//! →SetGameState(5/4)。刀7 沿留①「fire 不自动驱动站」红线按此证据解禁。
+//! `FUN_6f30ada0`→`FUN_6f354240`（CGameUI thiscall）→站体 `FUN_6f30d880`/
+//! `FUN_6f30d910`→SetGameState(5/4)。刀7 沿留①「fire 不自动驱动站」红线按
+//! 此证据解禁。**af..ai 轮身份定谳**：`FUN_6f30ada0` this=env=record[0]=
+//! **CNetObserver**（Ghidra 直名），观察者对=其 +4/+0x10 两枚内嵌
+//! **CObserver** 子对象（共享 vftable 0x6f95651c）；路由=槽4 `FUN_6f0562e0`
+//! →槽5 多态（基类 `FUN_6f056300`）→**`FUN_6f056340` 桶分发**（键控；回调
+//! 注册表=record[0]+0x40 桶）——暂停族 handler=桶内注册（注册全集=新沿留
+//! 1′）。本模型收集器挂 MemberB=产品面占位（成员=共享基座非「暂停成员」，
+//! af..ai 后此选择语义=占位注记）。
 //!
 //! ae 轮补证：中间跳=观察者对→CGameUI 槽3 键域分发器（0..0x20 跳表
 //! case 3/0xc/5/4 四臂 FUN_6f353180/31b0/3330/353530 调分发体）+六调用站
@@ -63,14 +69,41 @@ pub mod va {
     pub const CGAMEUI_VTABLE: u32 = 0x6f98c3ec;
     /// CGameUI vt 槽3=按键域分发器 `FUN_6f3519c0`（速度对 case 10/0xb 语境）。
     pub const FN_KEY_DISPATCHER: u32 = 0x6f3519c0;
-    /// Save 观察者臂 `FUN_6f251820`（0xa0006→存档暂停站+分发体再入——本刀不接）。
+    /// Save 观察者臂 `FUN_6f251820`（0xa0006→存档暂停站+UI 本地回退+计时域
+    /// 发射——刀10 消费，见 [`save_arm_plan`]）。
     pub const FN_SAVE_OBSERVER_ARM: u32 = 0x6f251820;
+    /// 可存档门 `FUN_6f30e090`（ae 定谳：[slot+0x2e0]==0 ∧ tag∈{POOL,NONE}
+    /// ∨ 发起者 [+0x3c]==0；体成分部分在模型域外=读数供给）。
+    pub const FN_SAVE_GATE: u32 = 0x6f30e090;
+    /// game 单例指针 `DAT_6fbe4238`（worldstart 游戏对象安置锚同体）。
+    pub const DAT_GAME_SINGLETON: u32 = 0x6fbe4238;
+    /// game+0x1c 惰建 getter `FUN_6f1c3200`（worldstart 同体）。
+    pub const FN_GAME_001C_LAZY: u32 = 0x6f1c3200;
+    /// Save 臂发射体 `FUN_6f266b00`（ae 定谳：[game+0x3e8]=0+
+    /// `FUN_6f266e10(0x80303,0)`=FUN_6f266ae0(0x80300) 同族计时域 GameEvent
+    /// 发射对；**实参=cmd+0x18**〔e0231ad 伪码直读〕）。
+    pub const FN_SAVE_EMITTER: u32 = 0x6f266b00;
+    /// 计时域 GameEvent 发射原语 `FUN_6f266e10`（0x80303=Save 面）。
+    pub const FN_GAME_EVENT_EMIT: u32 = 0x6f266e10;
+    /// 在局门 `FUN_6f30e9a0`（[env+0x610]==1）。
+    pub const FN_IN_GAME_MODE: u32 = 0x6f30e9a0;
+    /// 会话门 0x104 面 `FUN_6f2a2070`（在局门==0 支）+尾体 `FUN_6f1cabf0`。
+    pub const FN_SESSION_GATE_104: u32 = 0x6f2a2070;
+    pub const FN_SESSION_GATE_TAIL: u32 = 0x6f1cabf0;
+    /// 发送者簿记对：`FUN_6f30e200`+`FUN_6f30f8a0([cmd+0x10])`。
+    pub const FN_SENDER_BOOKKEEP_A: u32 = 0x6f30e200;
+    pub const FN_SENDER_BOOKKEEP_B: u32 = 0x6f30f8a0;
+    /// Save 臂尾体 `FUN_6f24e510`。
+    pub const FN_SAVE_ARM_TAIL: u32 = 0x6f24e510;
 }
 
 /// 暂停命令子码（E-0210 命令码表单一源=netcmd；此处=分发体路由过滤面）。
 pub const SUBCODE_PAUSE: u8 = 0x01;
 /// 恢复命令子码。
 pub const SUBCODE_UNPAUSE: u8 = 0x02;
+/// Save 命令子码（E-0210 表：CNetCommandSave 0xa0006；与 0x01/0x02 同属
+/// WhenIdle 惰门族——泵 admit 面 {0x01,0x02,0x06}）。
+pub const SUBCODE_SAVE: u8 = 0x06;
 /// 发送者 `0xff`=UI 本地支（不调站——引擎分支转录；=netcmd::SENDER_UNSET
 /// 同值异义：分发体按 param_2 语义消费）。
 pub const SENDER_LOCAL_UI: u8 = 0xff;
@@ -229,6 +262,73 @@ pub fn dispatch_plan(
     plan
 }
 
+// ===== Save 观察者臂（FUN_6f251820，E-0231 事实L+e0231ad raw 全伪码） =====
+
+/// Save 臂读数（体成分在模型域外的经 WorldTickHost 显式供给；公式在档的
+/// 见 [`va::FN_SAVE_GATE`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SaveArmReadings {
+    /// `FUN_6f30e090()` 可存档门（默认 false=臂不动作）。
+    pub save_gate: bool,
+    /// `DAT_6fbe4238!=0` game 单例在（=worldstart 安置锚）。
+    pub game_present: bool,
+    /// `FUN_6f1c3200()!=0` game+0x1c 惰建在。
+    pub game_001c_present: bool,
+    /// `FUN_6f30e9a0()` 在局门（[env+0x610]==1；==0 → 0x104 面走）。
+    pub in_game_mode: bool,
+    /// `FUN_6f1c3330(sender)!=0` 发送者槽记录选择成功。
+    pub sender_record_ok: bool,
+    /// `FUN_6f249330()` 门读（==0 → 簿记对走）。
+    pub gate_2a8_sender: i32,
+}
+
+/// Save 臂决策计划（无副作用；`save_pause_ret`=存档暂停站返回值
+/// 〔was_paused 1/0，不可暂停亦 0——站拒绝与首暂停同返 0，回退门按
+/// 伪码直译不细分〕，`cgameui_present`=FUN_6f34f3a0 门）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SaveArmPlan {
+    /// 可存档门放行（false=臂整体不动作）。
+    pub proceed: bool,
+    /// 站返 0 ∧ CGameUI 在场 → 分发体 (1,0xff,1,0,0) UI 本地暂停回退
+    /// （0xff 分支：judgment=1、**不调站**——只走 CGameUI 域写面形状）。
+    pub fallback_ui_pause: bool,
+    /// game ∧ game+0x1c → 发射体 `FUN_6f266b00(cmd+0x18)`（[game+0x3e8]=0
+    /// +GameEvent 0x80303——消费方未建模=形状锚）。
+    pub timer_emission: bool,
+    /// 在局门==0 → `FUN_6f2a2070(0x104)`+`FUN_6f1cabf0` 形状。
+    pub session_gate_104: bool,
+    /// 选记录成功 ∧ 门==0 → `FUN_6f30e200`+`FUN_6f30f8a0([cmd+0x10])` 形状。
+    pub sender_bookkeeping: bool,
+    /// game 在 → 尾体 `FUN_6f24e510` 形状。
+    pub tail: bool,
+}
+
+/// Save 臂逐段决策（FUN_6f251820 伪码直译）。
+pub fn save_arm_plan(
+    r: &SaveArmReadings,
+    save_pause_ret: i32,
+    cgameui_present: bool,
+) -> SaveArmPlan {
+    if !r.save_gate {
+        return SaveArmPlan {
+            proceed: false,
+            fallback_ui_pause: false,
+            timer_emission: false,
+            session_gate_104: false,
+            sender_bookkeeping: false,
+            tail: false,
+        };
+    }
+    SaveArmPlan {
+        proceed: true,
+        fallback_ui_pause: save_pause_ret == 0 && cgameui_present,
+        timer_emission: r.game_present && r.game_001c_present,
+        session_gate_104: !r.in_game_mode,
+        sender_bookkeeping: r.sender_record_ok && r.gate_2a8_sender == 0,
+        tail: r.game_present,
+    }
+}
+
 /// 观察者成员收集器（挂 [`crate::netcmd`] 泵观察者对=FUN_6f30ada0 产品面
 /// 同步 fire）：泵步内只收集暂停族命令，站体施加=world_entry 帧尾路由
 /// （借用约束的一帧内偏移注记，见 world_entry 模块头）。
@@ -243,7 +343,8 @@ pub struct PauseFamilyPending {
 
 impl NetCommandObserver for PauseFamilyPending {
     fn on_net_command(&mut self, cmd: &CommandDispatch) -> bool {
-        if cmd.subcode == SUBCODE_PAUSE || cmd.subcode == SUBCODE_UNPAUSE {
+        // 惰门族 {0x01,0x02,0x06}（E-0210 WhenIdle——Save 臂刀10 并入）。
+        if matches!(cmd.subcode, SUBCODE_PAUSE | SUBCODE_UNPAUSE | SUBCODE_SAVE) {
             self.commands.push((cmd.subcode, cmd.sender));
         }
         false
@@ -340,6 +441,91 @@ mod tests {
         assert!(!p.outer_gate, "恢复且已恢复态 → 站体段不入");
         assert_eq!(p.station, None);
         assert_eq!(p.minimap, MinimapAction::None);
+    }
+
+    /// Save 臂真值表（FUN_6f251820 伪码直译）：门关全灭；站返 0∧CGameUI→
+    /// UI 回退；game/001c/在局门/簿记门逐段。
+    #[test]
+    fn save_arm_plan_truth_table() {
+        let r = SaveArmReadings {
+            save_gate: false,
+            game_present: true,
+            game_001c_present: true,
+            in_game_mode: true,
+            sender_record_ok: true,
+            gate_2a8_sender: 0,
+        };
+        let p = save_arm_plan(&r, 0, true);
+        assert!(
+            !p.proceed && !p.fallback_ui_pause && !p.tail,
+            "可存档门关=臂不动作"
+        );
+
+        let r = SaveArmReadings {
+            save_gate: true,
+            game_present: true,
+            game_001c_present: true,
+            in_game_mode: true,
+            sender_record_ok: true,
+            gate_2a8_sender: 0,
+        };
+        // 站返 0（首暂停 was_paused=0）∧ CGameUI 在场 → UI 本地回退。
+        let p = save_arm_plan(&r, 0, true);
+        assert!(p.proceed);
+        assert!(
+            p.fallback_ui_pause,
+            "ret==0 ∧ CGameUI → (1,0xff,1,0,0) 回退"
+        );
+        assert!(p.timer_emission && p.tail);
+        assert!(!p.session_gate_104, "在局门==1 → 0x104 面不走");
+        assert!(p.sender_bookkeeping);
+        // 站返 1（原已暂停）→ 无回退。
+        let p = save_arm_plan(&r, 1, true);
+        assert!(!p.fallback_ui_pause);
+        // CGameUI 缺席 → 无回退。
+        let p = save_arm_plan(&r, 0, false);
+        assert!(!p.fallback_ui_pause);
+
+        // game 缺席/001c 缺席：发射对灭、尾体随 game。
+        let mut r2 = r;
+        r2.game_001c_present = false;
+        let p = save_arm_plan(&r2, 1, false);
+        assert!(!p.timer_emission && p.tail);
+        r2.game_present = false;
+        let p = save_arm_plan(&r2, 1, false);
+        assert!(!p.timer_emission && !p.tail);
+
+        // 在局门==0 → 0x104 面；簿记门两成分。
+        let mut r3 = r;
+        r3.in_game_mode = false;
+        let p = save_arm_plan(&r3, 1, false);
+        assert!(p.session_gate_104);
+        r3.gate_2a8_sender = 3;
+        let p = save_arm_plan(&r3, 1, false);
+        assert!(!p.sender_bookkeeping, "门!=0 → 簿记不走");
+        r3.sender_record_ok = false;
+        r3.gate_2a8_sender = 0;
+        let p = save_arm_plan(&r3, 1, false);
+        assert!(!p.sender_bookkeeping, "选记录失败 → 簿记不走");
+    }
+
+    /// 收集器并 0x06（惰门族 {0x01,0x02,0x06}）。
+    #[test]
+    fn collector_takes_idle_gate_family() {
+        let mut c = PauseFamilyPending::default();
+        for (sub, sender) in [(0x01u8, 0u8), (0x02, 1), (0x06, 2), (0x07, 3), (0x68, 4)] {
+            let _ = NetCommandObserver::on_net_command(
+                &mut c,
+                &CommandDispatch {
+                    subcode: sub,
+                    name: "",
+                    code: 0,
+                    sender,
+                    values: Vec::new(),
+                },
+            );
+        }
+        assert_eq!(c.commands, vec![(0x01, 0), (0x02, 1), (0x06, 2)]);
     }
 
     /// param_5 写面与尾体门。

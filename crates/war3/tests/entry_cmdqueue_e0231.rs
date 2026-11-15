@@ -63,6 +63,7 @@ fn mk_chain(tag: &str) -> WorldEntryChain {
 struct FullHost {
     game_ticks: usize,
     pauser_02dd: i8,
+    save_gate: bool,
 }
 
 impl Default for FullHost {
@@ -70,6 +71,7 @@ impl Default for FullHost {
         FullHost {
             game_ticks: 0,
             pauser_02dd: -1,
+            save_gate: false,
         }
     }
 }
@@ -125,6 +127,9 @@ impl WorldTickHost for FullHost {
     }
     fn observer_pauser_02dd(&mut self) -> i8 {
         self.pauser_02dd
+    }
+    fn save_arm_gate(&mut self) -> bool {
+        self.save_gate
     }
     fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
         self.game_ticks += 1;
@@ -459,4 +464,124 @@ fn playability_stays_false_after_cmdqueue_wiring() {
     );
     assert!(!audit.missing_inputs.is_empty());
     assert!(chain.chain_phase() == war3::world_entry::ChainPhase::Playing);
+}
+
+// ===== 刀10：Save 观察者臂（0xa0006→存档暂停站+UI 回退+计时域发射） =====
+
+/// Save 臂主链：直装供给面推 0x06 记录 → frame 泵 fire → 帧尾臂执行：
+/// 可存档门开 → save_pause 站（PLAYING→PAUSING+预算 8000+恢复旗；
+/// ret=was_paused=0 ∧ CGameUI → UI 本地回退形状）→game∧001c→
+/// timer_03e8 真写清零+0x80303 发射形状 → journal 九字段逐项。
+/// 门关位形=臂整体不动作（GAME_STATE/计时域不动）。
+#[test]
+fn save_arm_routes_save_pause_station_with_ui_fallback() {
+    let mut chain = mk_chain("save");
+    let mut host = FullHost {
+        save_gate: true,
+        ..FullHost::default()
+    };
+    open_gate(&mut chain, &mut host);
+    // 计时域预置非零（发射段真写断言锚——FUN_6f266b00 [game+0x3e8]=0）。
+    chain.world_mut().game.timer_03e8 = 5;
+
+    // 直装记录（供给三路之直装路；wire=[sender_key][len u16 LE][0x06]）。
+    let mut payload = vec![0x42u8, 1, 0];
+    payload.push(0x06);
+    chain.push_command_record(war3::netcmd::ChainRecord::new(0x1f, payload, 0, false));
+    chain.set_command_sender(0x42, 0);
+    assert_eq!(chain.command_chain().len(), 1);
+
+    let _ = chain.frame(&mut host, 25).expect("走时门开");
+    // fire 0x06 照发（E-0210 面：Save 零载荷）。
+    assert_eq!(fired_events(&chain).len(), 1);
+    match &fired_events(&chain)[0] {
+        DispatchEvent::Fired(d) => assert_eq!((d.subcode, d.name, d.sender), (0x06, "Save", 0)),
+        other => panic!("应 Fired，得 {other:?}"),
+    }
+    // 站体驱动：PLAYING→PAUSING+预算 8000+恢复旗（netsession 单一源）。
+    assert_eq!(chain.world().session_gate_state(), state::PAUSING);
+    let rec = &chain.world().session.records[0];
+    assert_eq!(rec.save_budget_02e0, 8000);
+    assert_eq!(rec.resume_after_save_02e4, 1, "原未暂停 → 恢复旗");
+    // 计时域发射段：真写清零。
+    assert_eq!(
+        chain.world().game.timer_03e8,
+        0,
+        "FUN_6f266b00 [game+0x3e8]=0"
+    );
+    // journal：ObserverSaveArm 九字段（ret=0 ∧ CGameUI → UI 回退形状在档）。
+    let arm: Vec<&war3::tick_runtime::JournalEntry> = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter(|e| matches!(e.op, JournalOp::ObserverSaveArm { .. }))
+        .collect();
+    assert_eq!(arm.len(), 1);
+    match &arm[0].op {
+        JournalOp::ObserverSaveArm {
+            sender,
+            proceed,
+            save_pause_ret,
+            fallback_ui_pause,
+            timer_emission,
+            session_gate_104,
+            sender_bookkeeping,
+            state_before,
+            state_after,
+        } => {
+            assert_eq!(*sender, 0);
+            assert!(*proceed);
+            assert_eq!(*save_pause_ret, 0, "was_paused=0（原未暂停）");
+            assert!(fallback_ui_pause, "ret==0 ∧ CGameUI → (1,0xff,1,0,0) 回退");
+            assert!(timer_emission, "game∧001c 缺省在 → 发射段走");
+            assert!(sender_bookkeeping);
+            assert!(
+                session_gate_104,
+                "在局门缺省 false（[env+0x610]≠1）→ 0x104 面走"
+            );
+            assert_eq!(
+                (*state_before, *state_after),
+                (state::PLAYING, state::PAUSING)
+            );
+        }
+        other => panic!("应 ObserverSaveArm，得 {other:?}"),
+    }
+
+    // 门关位形：可存档门关 → 臂整体不动作（站不调、计时域不动）。
+    let mut chain2 = mk_chain("saveoff");
+    let mut host2 = FullHost::default(); // save_gate=false
+    open_gate(&mut chain2, &mut host2);
+    chain2.world_mut().game.timer_03e8 = 5;
+    let mut payload = vec![0x42u8, 1, 0];
+    payload.push(0x06);
+    chain2.push_command_record(war3::netcmd::ChainRecord::new(0x1f, payload, 0, false));
+    chain2.set_command_sender(0x42, 0);
+    let _ = chain2.frame(&mut host2, 25).expect("帧");
+    assert_eq!(fired_events(&chain2).len(), 1, "fire 面不依赖臂门");
+    assert_eq!(
+        chain2.world().session_gate_state(),
+        state::PLAYING,
+        "臂不动作"
+    );
+    assert_eq!(chain2.world().game.timer_03e8, 5, "计时域不动");
+    match &chain2
+        .ticks()
+        .journal()
+        .iter()
+        .find(|e| matches!(e.op, JournalOp::ObserverSaveArm { .. }))
+        .expect("落档")
+        .op
+    {
+        JournalOp::ObserverSaveArm {
+            proceed,
+            fallback_ui_pause,
+            state_before,
+            state_after,
+            ..
+        } => {
+            assert!(!proceed && !fallback_ui_pause);
+            assert_eq!(state_before, state_after);
+        }
+        other => panic!("应 ObserverSaveArm，得 {other:?}"),
+    }
 }

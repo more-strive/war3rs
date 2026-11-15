@@ -166,3 +166,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **要点**：分发体纯决策形状（本地 0xff 支不调站/远程支双门/外层门/小地图标记/站实参）；收集器挂泵真观察者对（FUN_6f30ada0 产品面）；帧尾站体路由（一帧内偏移注记）；CGameUI 缺席=站不调位形钉死；ScriptHook 勘正零行为。
 - **验证结果**：entry_cmdqueue 4/4（解禁重写：fire 0x01→PAUSING→PAUSED→fire 0x02 回 PLAYING+缺席位形）+cmd_observer 5 单测+tick_runtime 18/18+world_entry 10/10+trigger_events 5/5+回归 11 套件全绿；全量=冻结树 war3rs-fz-k9（HEAD 3ed63523+本刀文件）〔结果回填 e0231 消费注记〕；rustfmt 触及叶 clean。
 - **未决项（沿留）**：接口对 vt+0x10 翻译跳与类名（沿留 1 维持）；GameSpeed 0xa0003 字节臂（槽3 分发器已证不在）；Save 观察者臂 FUN_6f251820 未接（在档值 (1,0xff,1,0,0) 参照）；族2/3/4 业务身份。
+
+## 轮次 11（写码窗·刀10：Save 观察者臂消费——FUN_6f251820，2026-11-15）
+
+- **目标**：刀9 沿留点名的下刀候选——Save 观察者臂（0xa0006→存档暂停站+UI 回退+计时域发射）。
+- **证据 ID**：E-0231 事实L+e0231ad raw 全伪码（发射实参 cmd+0x18/回退 0xff 不调站两定谳）+ae（可存档门公式/发射对）+**af..ai 9db04cf9 刀中二连**（观察者对身份=CNetObserver 内嵌双 CObserver 桶分发；0x80268=GameState 固定键）。零新 REA job。
+- **实现范围**：src/{cmd_observer,world_entry,tick_runtime,world_events}.rs+tests/{entry_cmdqueue,tick_runtime}_e0231.rs+docs 四件。
+- **要点**：Save 臂纯决策+帧尾执行（save_pause 站+timer_03e8 真写+四形状段）；push_command_record/set_command_sender 供给面（事实H 三路通用化）；收集器并 0x06；红线沿守（0x80303 消费方未建模=形状零行为）。
+- **验证结果**：entry_cmdqueue 5/5+cmd_observer 7 单测+tick_runtime 18/18+world_entry 10/10+trigger 5/5+回归 9 套件+lib 212 全绿；全量=冻结树 war3rs-fz-k10〔结果回填 e0231 消费注记〕。
+- **未决项（沿留）**：新沿留 1′=FUN_6f056340 桶分发体+注册全集（GameSpeed 0xa0003 臂在此闭）；0x80303 消费方；五形状锚体未逐译；站回退不细分注记。

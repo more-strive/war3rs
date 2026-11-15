@@ -203,6 +203,12 @@ pub fn host_contracts() -> &'static [ConsumerEntry] {
             evidence: "E-0231 事实A 第 11 段+事实K 勘正（四问②）",
         },
         ConsumerEntry {
+            name: "observer-save-arm",
+            status: ConsumerStatus::Closed,
+            chain: "泵 fire 0x06→观察者对→FUN_6f251820 Save 臂：FUN_6f30e090 可存档门→FUN_6f30ef30 存档暂停站（ret==0∧CGameUI→分发体 (1,0xff,1,0,0) UI 本地回退不调站）→game∧001c→FUN_6f266b00(cmd+0x18)=[game+0x3e8]=0+FUN_6f266e10(0x80303,0)（GameEvent 消费方未建模=形状）→在局门==0→6f2a2070(0x104)→簿记对→尾体；执行模型=cmd_observer::save_arm_plan+world_entry 帧尾",
+            evidence: "E-0231 事实L+e0231ad raw 全伪码+ae 定谳（刀10 消费）",
+        },
+        ConsumerEntry {
             name: "observer-station-dispatch",
             status: ConsumerStatus::Closed,
             chain: "泵 fire 0x01/0x02→FUN_6f30ada0 观察者对（接口类名=沿留 1）→FUN_6f354240 分发体（CGameUI thiscall：判定 [CGameUI+0x258] 写/站体路由仅 sender≠0xff——0xff=UI 本地暂停只写 CGameUI 域）→FUN_6f30d880(local_170==0)/FUN_6f30d910 站体→SetGameState(5/4)；执行模型=cmd_observer+world_entry 帧尾路由",
