@@ -1,0 +1,14 @@
+PASS: digest e04d1716603c075e
+PASS: AD2:33f0-si-dispatch CSiDispatch<CPrRelation,long>
+PASS: AD2:33f0-priority-q 内嵌优先队列 CSiRequest<T>*
+PASS: AD2:33f0-pair-bodies 族对步进体接线
+PASS: AD2:33f0-alloc-24 0x24 分配
+PASS: AD2:3320-si-dispatch CSiDispatch<CPrBehavior,long>
+PASS: AD2:3320-priority-q 内嵌优先队列 CSiRequest<T>*
+PASS: AD2:3320-pair-bodies 族对步进体接线
+PASS: AD2:3320-alloc-24 0x24 分配
+PASS: AD2:34c0-si-dispatch CSiDispatch<CProximityMap,long>
+PASS: AD2:34c0-priority-q 内嵌优先队列 CSiRequest<T>*
+PASS: AD2:34c0-pair-bodies 族对步进体接线
+PASS: AD2:34c0-alloc-24 0x24 分配
+TOTAL PASS 13/13

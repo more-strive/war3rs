@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ad2——三队列构造原语逐参：6f1033f0（Relation 族）/6f103320（Behavior 族）/6f1034c0（PrMaps 族）——队列对象布局+(l) 双队列语义",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f1033f0", "0x6f103320", "0x6f1034c0"] }
+    }
+  ]
+}
