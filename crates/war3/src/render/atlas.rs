@@ -52,8 +52,14 @@
 //!
 //! ## 未决（沿留，不猜）
 //! - E-0224 未决 a（隐式 ECX 装载）/b（+0x30 字体柄写方）/f（kerning 对差值
-//!   ——`glyph_advance_e0224` 的 `pair_advance`=provider 单字 advance，真对
-//!   步进沿留）均不阻塞本发射面（线E-1 消费注记同口径）。
+//!   ——E-0234⑦ 定谳=三槽表 miss=0，恒等承载即等价）均不阻塞本发射面。
+//! - **阴影面沿留（E-0234① 消费刀登记）**：门=FontShadowColor 声明在场
+//!   （原版门=槽66 `FUN_6f0a9490(4)` 位，位 4 写方推断级；语料色/偏移恒
+//!   成对无反例）；影色 alpha 恒基色（dc380 CONCAT13——声明 A 值不进此路，
+//!   `+0x33=min(影,基)` 钳链消费端未见）；ctor 影偏 float 对 ±1/64 缺省的
+//!   消费面未证（语料无「有色无偏移」反例——缺省零位移承载）；x/y 比率
+//!   分轴（原版 800/600）由布局选型 6 单 ui_scale 承载（语料 0.001/−0.001
+//!   两读法同值）。
 
 use std::cell::RefCell;
 
@@ -62,8 +68,9 @@ use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_CO
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::render::frameui::{
-    font_pixel_height_e0224, glyph_cache_key, text_markup_quads_e0224_anchored, DrawQuad,
-    GlyphEmitSlot, GlyphProvider, MarkupVAlign, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    font_pixel_height_e0224, glyph_cache_key, shadow_offset_e0234, shadow_quads_e0234,
+    text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider, MarkupVAlign,
+    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// 字形图集 GlyphProvider 实装（E-0224③ provider 供给面真身）。
@@ -431,6 +438,17 @@ fn emit_frame(
                         params.char_spacing,
                         provider,
                     );
+                    // 阴影面（E-0234①：影先主后逐字形交织+影色单色+alpha=
+                    // 基色；Δ=相对偏移×ui_scale 半元舍入，FDF y-up→屏幕
+                    // y-down 翻 y）。
+                    let quads = match params.shadow {
+                        Some(sh) => {
+                            let d = shadow_offset_e0234(sh.offset, ui_scale);
+                            let color = [sh.rgb[0], sh.rgb[1], sh.rgb[2], params.color[3]];
+                            shadow_quads_e0234(&quads, [d[0], -d[1]], color)
+                        }
+                        None => quads,
+                    };
                     out.frames_emitted += 1;
                     out.quads.extend(quads);
                 } else {
@@ -450,8 +468,8 @@ fn is_text_frame_kind(kind: Option<&str>) -> bool {
     matches!(kind, Some("TEXT" | "TEXTBUTTON" | "GLUETEXTBUTTON"))
 }
 
-/// TEXT 帧字体参数（E-0224② 运行侧参数面消费；`None`=无文本/无字号——跳过
-/// 计数承载）。属性同名取最后声明（frameui 选型 5 同口径）。
+/// TEXT 帧字体参数（E-0224② 运行侧参数面消费+E-0234① 阴影面；`None`=无
+/// 文本/无字号——跳过计数承载）。属性同名取最后声明（frameui 选型 5 同口径）。
 struct TextParams {
     text: String,
     font_size: u16,
@@ -464,6 +482,22 @@ struct TextParams {
     align_v: MarkupVAlign,
     color: [f32; 4],
     char_spacing: f32,
+    /// 阴影面（E-0234① 消费刀）：`Some`=`FontShadowColor` 声明在场（门=
+    /// 槽66 `FUN_6f0a9490(4)` 位——位 4 写方=影色 APPLY 推断级；**语料实证**
+    /// 主菜单按钮/RealmSelect 文本全带=color+offset 成对声明，无色无影无
+    /// 反例）；`rgb`=影色 RGB（**alpha 恒基色**=FUN_6f0dc380 `CONCAT13(ctx+
+    /// 0x2f, ctx+0x30)`——声明 A 值〔语料 0.9〕不进此路，6f0e06d0/6f0dfcd0
+    /// 的 `+0x33=min(影,基)` 钳链消费端未见=登记沿留）；`offset`=FDF 相对
+    /// 两 float（缺省 None 内 (0,0)——ctor float 对 ±1/64 缺省的消费面
+    /// 未证，语料无反例）。
+    shadow: Option<ShadowFace>,
+}
+
+/// 阴影参数面（E-0234①）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ShadowFace {
+    rgb: [f32; 3],
+    offset: [f32; 2],
 }
 
 /// 属性取值（同名最后声明）。
@@ -584,6 +618,26 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
     let char_spacing = last_prop(node, "FontCharSpacing")
         .and_then(prop_f32)
         .unwrap_or(0.0);
+    // 阴影面（E-0234①）：FontShadowColor 0x173 颜色文法 R G B A（RGB 消费，
+    // alpha 恒基色——见 TextParams.shadow 注记）+ FontShadowOffset 0x174 两
+    // float（MASK_SET2×2=E-0224② def+0x1e0/+0x1e4 对）。缺 offset=零位移
+    // 承载（ctor float 对 ±1/64 消费面未证——语料色/偏移恒成对无反例）。
+    let shadow = last_prop(node, "FontShadowColor").map(|v| {
+        let f = |i: usize| -> f32 {
+            v.get(i)
+                .and_then(|x| match x {
+                    crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+                    _ => None,
+                })
+                .unwrap_or(0.0)
+        };
+        ShadowFace {
+            rgb: [f(0), f(1), f(2)],
+            offset: last_prop(node, "FontShadowOffset")
+                .map(|v| [prop_f32(v).unwrap_or(0.0), v.get(1).and_then(prop_value_f32).unwrap_or(0.0)])
+                .unwrap_or([0.0, 0.0]),
+        }
+    });
     Some(TextParams {
         text: text_node.value.clone(),
         font_size,
@@ -593,5 +647,14 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         align_v,
         color,
         char_spacing,
+        shadow,
     })
+}
+
+/// 单值→f32（FontShadowOffset 第二分量复用）。
+fn prop_value_f32(v: &crate::fdf::Value) -> Option<f32> {
+    match v {
+        crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+        _ => None,
+    }
 }
