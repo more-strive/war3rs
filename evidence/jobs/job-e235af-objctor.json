@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 增补·af：运行期对象创建体 FUN_6f748c90（装载编排 6f748610 内创建站）+工作体 FUN_6f749a00（6f749c10 调用宿主段）——定位对象类 ctor→vtable 安装点，为槽 0x10c（动画求值真身）取址。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f748c90", "0x6f749a00"] } }
+  ]
+}
