@@ -419,3 +419,99 @@ fn submit_band_wrapper_model() {
     assert_eq!(RENDER_STATE_UNIT_E0234, 0x6f0e_11d0);
     let _: SubmitBandWrapper = begin; // 行类型 Copy 形状锚。
 }
+
+// ── 提交带实现面（E-0234 k..l 消费——2026-11-15 绘制站刀） ──
+
+/// 图元计数公式真值表+三表活档对合（零桥钉值：DIV/SUB/MODE @
+/// 0x6fb665e8/0x6fb66600/0x6fb66d8c）。
+#[test]
+fn prim_count_tables_and_formula() {
+    use war3::render::device::{
+        prim_count_e0234, PrimKind, PRIM_DEGENERATE_SUB_E0234, PRIM_GL_MODE_E0234,
+        PRIM_VERTS_PER_E0234,
+    };
+    assert_eq!(PRIM_VERTS_PER_E0234, [1, 2, 1, 3, 1, 1]);
+    assert_eq!(PRIM_DEGENERATE_SUB_E0234, [0, 0, 1, 0, 2, 2]);
+    assert_eq!(PRIM_GL_MODE_E0234, [0, 1, 3, 4, 5, 6]);
+    // 公式：TRIANGLES=÷3；STRIP/FAN=−2；LINE_STRIP=−1；LINES=÷2；POINTS=恒等。
+    assert_eq!(prim_count_e0234(9, PrimKind::Triangles), 3);
+    assert_eq!(prim_count_e0234(10, PrimKind::Triangles), 3, "整除截断");
+    assert_eq!(prim_count_e0234(7, PrimKind::TriangleStrip), 5);
+    assert_eq!(prim_count_e0234(7, PrimKind::TriangleFan), 5);
+    assert_eq!(prim_count_e0234(5, PrimKind::LineStrip), 4);
+    assert_eq!(prim_count_e0234(6, PrimKind::Lines), 3);
+    assert_eq!(prim_count_e0234(4, PrimKind::Points), 4);
+    // 活档三表（哈希门内逐值==编入常量）。
+    let data = load();
+    let image = PeImage::parse(&data).expect("PE 头解析失败");
+    let tables: [(u32, &[i32]); 3] = [
+        (0x6fb6_65e8, &PRIM_VERTS_PER_E0234.map(|v| v as i32)),
+        (0x6fb6_6600, &PRIM_DEGENERATE_SUB_E0234),
+        (0x6fb6_6d8c, &PRIM_GL_MODE_E0234.map(|v| v as i32)),
+    ];
+    for (va, want) in tables {
+        let rva = image.va_to_rva(va).expect("表 VA 在映射内");
+        for i in 0..want.len() {
+            let got = image.read_u32(rva + (i * 4) as u32).expect("表项可读") as i32;
+            assert_eq!(got, want[i], "表 {va:#x}[{i}] 活档不符");
+        }
+    }
+    // 越界垫位（型 6 处 mode=0——k..l 零桥读形）。
+    let rva = image.va_to_rva(0x6fb6_6d8c).unwrap();
+    assert_eq!(image.read_u32(rva + 24).unwrap(), 0, "型 6 越界垫 0");
+}
+
+/// GL/D3D 绘制站+基类统计域（k..l 事实1-3：暂存三元组/glDrawElements 实参
+/// 面+条件 glFinish 门/D3D vt+0x148 形状与 0x584 字段对合注记）。
+#[test]
+fn draw_station_models() {
+    use war3::render::device::{
+        d3d_draw_indexed_primitive_e0234, gl_draw_elements_e0234, GlDrawCallE0234,
+        PredrawChainE0234, SubmitBandStats, GL_UNSIGNED_SHORT_E0234,
+    };
+    // GL：型 4（STRIP）→mode 5；索引型恒 0x1403；glFinish 门=[0x504]&0x20==0。
+    let g = gl_draw_elements_e0234(4, 96, 0x1234_5678, false).expect("域内");
+    assert_eq!(
+        g,
+        GlDrawCallE0234 {
+            mode: 5,
+            count: 96,
+            index_type: GL_UNSIGNED_SHORT_E0234,
+            indices: 0x1234_5678,
+            finish_gate_open: true,
+        }
+    );
+    assert_eq!(GL_UNSIGNED_SHORT_E0234, 0x1403);
+    let g2 = gl_draw_elements_e0234(0, 1, 2, true).expect("域内");
+    assert!(!g2.finish_gate_open, "位 0x20 置→不调 glFinish");
+    assert!(
+        gl_draw_elements_e0234(6, 1, 2, false).is_none(),
+        "型 6 越界不猜"
+    );
+    // D3D：vt+0x148 恒定+0x714/0x718 镜像。
+    let d = d3d_draw_indexed_primitive_e0234(0xdead_beef, 3, 42);
+    assert_eq!(d.device_584, 0xdead_beef);
+    assert_eq!(d.vt_off, 0x148);
+    assert_eq!((d.kind_mirror_714, d.count_mirror_718), (3, 42));
+    // 基类统计域：26 累计+27 暂存+28 图元累计/调用计数（TRIANGLES 9→3）。
+    let mut s = SubmitBandStats::default();
+    s.band_begin_05c(1);
+    s.tex_submit_stage_074_078(3, 9);
+    assert_eq!(s.tex_submit_core_060_064(), Some(3));
+    s.band_begin_05c(1);
+    s.tex_submit_stage_074_078(4, 7); // STRIP 7→5
+    assert_eq!(s.tex_submit_core_060_064(), Some(5));
+    assert_eq!(
+        (s.draw_acc_05c, s.prims_acc_060, s.calls_064),
+        (2, 8, 2),
+        "统计域累计（k..l 事实1 字段对合）"
+    );
+    // 越界暂存=不猜。
+    s.tex_submit_stage_074_078(6, 9);
+    assert_eq!(s.tex_submit_core_060_064(), None);
+    assert_eq!(s.calls_064, 2, "越界不计数");
+    // predraw 链同构：尾步共享 54f0。
+    assert_eq!(PredrawChainE0234::GL[4], 0x6f0e_54f0);
+    assert_eq!(PredrawChainE0234::D3D[4], 0x6f0e_54f0);
+    assert_eq!(PredrawChainE0234::GL.len(), 5);
+}
