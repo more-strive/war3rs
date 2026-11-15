@@ -16,6 +16,11 @@
 mod netsession;
 #[path = "../src/tick_consumers.rs"]
 mod tick_consumers;
+// 双编译域吞锚面未消费项的 dead_code（ObserverDispatch/ObserverSaveArm
+// journal 变体=world_entry 侧套件消费；WorldTickHost 读数默认法+刀9/10
+// note_observer_* 记账法本套件不调用——lib 面零告警，沿 netsession/worldclock
+// 同型 allow 先例）。
+#[allow(dead_code)]
 #[path = "../src/tick_runtime.rs"]
 mod tick_runtime;
 #[path = "../src/world_events.rs"]
