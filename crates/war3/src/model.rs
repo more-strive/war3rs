@@ -551,6 +551,31 @@ pub struct SoundNotification {
     pub dword: u32,
 }
 
+/// 注册节点种类（终结体 FUN_6f81dd60 十臂；GEOA 无注册面不入）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeKind {
+    Helper,
+    Light,
+    Bone,
+    SoundEmitter,
+    Attachment,
+    Emitter1,
+    Event,
+    Emitter2,
+    Collision,
+    Ribbon,
+}
+
+/// 节点注册表条目（id=跨节全局带：注册序=声明序×节内序——终结体解析表
+/// 语义面；id 值即文件 objectId 域）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct NodeRegistryEntry {
+    pub id: u32,
+    pub kind: NodeKind,
+    pub name: String,
+    pub parent_id: u32,
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -589,6 +614,55 @@ pub struct MdlxModel {
     pub events: Vec<EventObject>,
     pub sounds: Vec<SoundNotification>,
     pub sound_emitters: Vec<SoundEmitterNode>,
+}
+
+impl MdlxModel {
+    /// 节点 id 注册表（终结体 FUN_6f81dd60 语义面：id 表=「注册序=声明序×
+    /// 节内序」的跨节全局带；条目 id 即文件 objectId 域，按 id 升序返回）。
+    /// GEOA 无 id 注册面不入（FUN_6f82dd50 无 FUN_6f81d900 调用）。
+    pub fn node_registry(&self) -> Vec<NodeRegistryEntry> {
+        let mut out = Vec::new();
+        let mut push = |kind: NodeKind, id: u32, name: &str, parent: u32| {
+            out.push(NodeRegistryEntry {
+                id,
+                kind,
+                name: name.to_string(),
+                parent_id: parent,
+            });
+        };
+        for b in &self.bones {
+            push(NodeKind::Bone, b.node.object_id, &b.node.name, b.node.parent_id);
+        }
+        for l in &self.lights {
+            push(NodeKind::Light, l.node.object_id, &l.node.name, l.node.parent_id);
+        }
+        for h in &self.helpers {
+            push(NodeKind::Helper, h.object_id, &h.name, h.parent_id);
+        }
+        for a in &self.attachments {
+            push(NodeKind::Attachment, a.node.object_id, &a.node.name, a.node.parent_id);
+        }
+        for e in &self.particle_emitters1 {
+            push(NodeKind::Emitter1, e.node.object_id, &e.node.name, e.node.parent_id);
+        }
+        for e in &self.events {
+            push(NodeKind::Event, e.node.object_id, &e.node.name, e.node.parent_id);
+        }
+        for e in &self.particle_emitters2 {
+            push(NodeKind::Emitter2, e.node.object_id, &e.node.name, e.node.parent_id);
+        }
+        for c in &self.collision_shapes {
+            push(NodeKind::Collision, c.node.object_id, &c.node.name, c.node.parent_id);
+        }
+        for r in &self.ribbon_emitters {
+            push(NodeKind::Ribbon, r.node.object_id, &r.node.name, r.node.parent_id);
+        }
+        for e in &self.sound_emitters {
+            push(NodeKind::SoundEmitter, e.node.object_id, &e.node.name, e.node.parent_id);
+        }
+        out.sort_by_key(|e| e.id);
+        out
+    }
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
