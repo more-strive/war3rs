@@ -321,6 +321,128 @@ fn menuscene_camera_track_anchors() {
     assert!(cam.visibility.is_none());
 }
 
+/// 刀6 光源锚（FUN_6f831740 全链：gen 核+type+6f32+环境光四元+KLA* 族；
+/// 真档五灯全 type=0）。
+#[test]
+fn menuscene_light_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    assert_eq!(model.lights.len(), 5, "LITE 5 灯（真档锚）");
+    let names: Vec<&str> = model.lights.iter().map(|l| l.node.name.as_str()).collect();
+    assert_eq!(
+        names,
+        vec!["Omni01", "Omni02", "Omni03", "Omni05boom", "Omni05"],
+        "五灯名序（真档锚）"
+    );
+    for l in &model.lights {
+        assert_eq!(l.light_type, 0, "全 type=0（真档）");
+        assert_eq!(
+            l.ambient,
+            Some([1.0, 1.0, 1.0, 0.0]),
+            "环境光四元（800 版）"
+        );
+        assert_eq!(l.floats[0], 80.0);
+        assert_eq!(l.floats[1], 200.0);
+    }
+    // Omni01 六 f32 全值锚（语义未证=原样承载）。
+    let o1 = &model.lights[0];
+    assert_eq!(
+        o1.floats,
+        [
+            80.0,
+            200.0,
+            0.17254899442195892,
+            0.35686299204826355,
+            0.23921599984169006,
+            40.0,
+        ],
+        "Omni01 六 f32（python 对拍真值；三色带=44/91/61÷255 字节定标模式）"
+    );
+    // Omni05boom：KLAV 8 帧 lineType=0（None 型——帧值直读无切线）。
+    let boom = &model.lights[3];
+    let vis = boom.visibility.as_ref().expect("Omni05boom KLAV");
+    assert_eq!(vis.line_type, 0, "lineType=0 在档");
+    assert_eq!(vis.frames.len(), 8);
+    assert_eq!(vis.dim(), 1);
+    assert!(vis.frames[0].tangents.is_empty());
+    assert!(boom.intensity.is_none() && boom.color.is_none());
+    // 无 KLA* 的灯：四槽全空。
+    assert!(model.lights[0].visibility.is_none());
+}
+
+/// 刀6 光源合成面（版本门+KLA* 分派+错误门）。
+#[test]
+fn synthetic_light_faces() {
+    // 光记录=[incl][gen 核 0x60 纯头][type][6f32][四元?][subs]。
+    fn light_record(name: &str, ambient: bool, subs: &[u8]) -> Vec<u8> {
+        let incl = 4 + 0x60 + 4 + 24 + if ambient { 16 } else { 0 } + subs.len();
+        let mut v = Vec::new();
+        v.extend_from_slice(&(incl as u32).to_le_bytes());
+        v.extend_from_slice(&0x60u32.to_le_bytes()); // gen 总长=纯头
+        let mut nm = [0u8; 0x50];
+        nm[..name.len()].copy_from_slice(name.as_bytes());
+        v.extend_from_slice(&nm);
+        v.extend_from_slice(&[0u32, 0xffff_ffff, 0].map(u32::to_le_bytes).concat());
+        v.extend_from_slice(&0u32.to_le_bytes()); // type=0
+        v.extend_from_slice(&[1.0f32; 6].map(f32::to_le_bytes).concat());
+        if ambient {
+            v.extend_from_slice(&[0.5f32; 4].map(f32::to_le_bytes).concat());
+        }
+        v.extend_from_slice(subs);
+        v
+    }
+    fn klav(count: u32) -> Vec<u8> {
+        let mut v = b"KLAV".to_vec();
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes()); // lineType=0（None 型）
+        v.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+        for i in 0..count {
+            v.extend_from_slice(&(i * 3).to_le_bytes());
+            v.extend_from_slice(&(i as f32).to_le_bytes());
+        }
+        v
+    }
+    // 版本门：无 VERS 节（运行值 0≤699）→无环境光四元。
+    let rec = light_record("L1", false, &klav(2));
+    let mut m = b"MDLXLITE".to_vec();
+    m.extend_from_slice(&(rec.len() as u32).to_le_bytes());
+    m.extend_from_slice(&rec);
+    let model = parse(&m).expect("无版本光源解析");
+    assert_eq!(model.lights.len(), 1);
+    assert_eq!(model.lights[0].ambient, None, "v≤699 无四元");
+    let vis = model.lights[0].visibility.as_ref().expect("KLAV");
+    assert_eq!(vis.line_type, 0);
+    assert_eq!(vis.frames.len(), 2);
+    assert_eq!(vis.frames[1].values, vec![1.0]);
+    // VERS=800 在前 →四元在读。
+    let mut head = b"MDLXVERS".to_vec();
+    head.extend_from_slice(&4u32.to_le_bytes());
+    head.extend_from_slice(&800u32.to_le_bytes());
+    let rec2 = light_record("L2", true, &[]);
+    let mut sec = b"LITE".to_vec();
+    sec.extend_from_slice(&(rec2.len() as u32).to_le_bytes());
+    sec.extend_from_slice(&rec2);
+    let full = [head, sec].concat();
+    let model2 = parse(&full).expect("800 版光源解析");
+    assert_eq!(model2.lights[0].ambient, Some([0.5; 4]));
+    // 门：KLAC count==0=读体返 0（「color keys」面）。
+    let mut bad = b"KLAC".to_vec();
+    bad.extend_from_slice(&0u32.to_le_bytes());
+    bad.extend_from_slice(&1u32.to_le_bytes());
+    bad.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    let rec3 = light_record("L3", false, &bad);
+    let mut m3 = b"MDLXLITE".to_vec();
+    m3.extend_from_slice(&(rec3.len() as u32).to_le_bytes());
+    m3.extend_from_slice(&rec3);
+    assert!(matches!(
+        parse(&m3),
+        Err(MdlxError::LightKeyRead { subtag, .. }) if subtag == 0x4341_4c4b
+    ));
+}
+
 /// 刀5 相机合成面（记录头 0x78+四轨读写+错误门）。
 #[test]
 fn synthetic_camera_faces() {

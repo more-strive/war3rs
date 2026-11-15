@@ -1,6 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1+刀2+刀4+刀5：
-//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨全链转录；主菜单
-//! 3D 背景点亮前置）。
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/6：
+//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源全链转录；
+//! 主菜单 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -20,16 +20,19 @@
 //! - **刀5 相机键轨**（FUN_6f837b10 全链，e235q raw）：定长头 0x78+
 //!   KCTR/KTTR（dim3，FUN_6f81bd40）/KCRL/KCVS（dim1，FUN_6f833320/
 //!   6f826dc0）子块族——KCVS 四字符=asm 常量 0x5356434b 字节序。
+//! - **刀6 光源**（FUN_6f8319f0 节体+FUN_6f831740 读体，e235i/e235q
+//!   raw）：`[incl][gen 核][type u32][6×f32][v>699 环境光四元]`+KLAI/
+//!   KLBI（dim1）/KLAC/KLBC（dim3）/KLAS/KLAE/KLAV（dim1）子块族。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS（刀2 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/LITE/SNEM/PREM
-//!   节体在 e235i raw（FUN_6f832be0/82dd50/836d80/83b730/839920/8319f0/
-//!   83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/82a1c0）
-//!   未在库——各节尾字段序归后续刀逐面展开。
+//!   GEOS/MTLS/CAMS/LITE（刀2/5/6 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/
+//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/82dd50/836d80/83b730/
+//!   839920/83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
+//!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
 //!
 //! 原版对象域布局（+0x3a8 版本/+0xdc4 材质数等偏移）不进本面——本面是
 //! **容器+分节数据模型**（产品消费形），运行期对象域归后续刀。
@@ -338,6 +341,36 @@ pub struct BoneNode {
     pub tail: [u32; 2],
 }
 
+/// 光源节点（FUN_6f831740 体：gen 核+`[type u32][6×f32][v>699 追加环境光
+/// 四元]`+KLAI/KLBI（dim1「intensity」）/KLAC/KLBC（dim3「color」）/
+/// KLAS/KLAE（dim1「attenstart/attenend」）/KLAV（dim1「visibility」）
+/// 子块族；LITE 节体 FUN_6f8319f0 注册 typeId 0x20000000，运行期槽
+/// 0x178 步长）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct LightNode {
+    pub node: GenObject,
+    pub light_type: u32,
+    /// 六 f32（域序 +0xc0/+0xdc/+0x100/+0xfc/+0xf8/+0x11c；真档模式
+    /// [80,200,r,g,b,强度带]——语义细分未证=原样承载）。
+    pub floats: [f32; 6],
+    /// v>699 环境光四元（零售 800 恒在；真档 [1,1,1,0]）。
+    pub ambient: Option<[f32; 4]>,
+    /// KLAI（dim1；FUN_6f82fd50「intensity keys」）。
+    pub intensity: Option<KeyTrackF32>,
+    /// KLBI（dim1；同读体）。
+    pub intensity_b: Option<KeyTrackF32>,
+    /// KLAC（dim3；FUN_6f82ab80「color keys」）。
+    pub color: Option<KeyTrackF32>,
+    /// KLBC（dim3；同读体）。
+    pub color_b: Option<KeyTrackF32>,
+    /// KLAS（dim1；FUN_6f82fc40「attenstart keys」）。
+    pub atten_start: Option<KeyTrackF32>,
+    /// KLAE（dim1；同读体「attenend keys」）。
+    pub atten_end: Option<KeyTrackF32>,
+    /// KLAV（dim1；FUN_6f826dc0「visibility keys」——与 KCVS 同读体）。
+    pub visibility: Option<KeyTrackF32>,
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -358,6 +391,8 @@ pub struct MdlxModel {
     /// 刀4 面：骨节点（BONE）/辅助节点（HELP）。
     pub bones: Vec<BoneNode>,
     pub helpers: Vec<GenObject>,
+    /// 刀6 面：光源节点（LITE）。
+    pub lights: Vec<LightNode>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -421,6 +456,12 @@ pub enum MdlxError {
     CameraOverrun {
         offset: usize,
     },
+    /// 光源键轨读体返 0（「Error reading light color/intensity/attenstart/
+    /// attenend keys.」族）。
+    LightKeyRead {
+        subtag: u32,
+        offset: usize,
+    },
 }
 
 impl fmt::Display for MdlxError {
@@ -472,6 +513,10 @@ impl fmt::Display for MdlxError {
             MdlxError::CameraOverrun { offset } => {
                 write!(f, "Camera (record length overrun). offset={offset}")
             }
+            MdlxError::LightKeyRead { subtag, offset } => write!(
+                f,
+                "Error reading light keys. subtag=0x{subtag:08x} offset={offset}"
+            ),
         }
     }
 }
@@ -662,6 +707,13 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                     u32::from_le_bytes(*b"HELP"),
                     &mut model.helpers,
                 )?;
+                cur.pos = end;
+            }
+            SectionTag::Lite => {
+                // 版本门：model+0x3a8 运行值>699 追加环境光四元（FUN_6f831740
+                // param_3；VERS 已见值——声明序在前的运行态）。
+                let version = model.version.unwrap_or(0);
+                parse_lights(&bytes[start..end], &mut model.lights, version)?;
                 cur.pos = end;
             }
             _ => {
@@ -1135,6 +1187,121 @@ fn parse_bones(section: &[u8], out: &mut Vec<BoneNode>) -> Result<(), MdlxError>
         let tail = [u32_at(section, p), u32_at(section, p + 4)];
         p += 8;
         out.push(BoneNode { node, tail });
+    }
+    Ok(())
+}
+
+/// LITE 节（FUN_6f8319f0/6f831740 转录：`[incl u32][gen 核][type u32]
+/// [6×f32][v>699 环境光四元][KLA* 子块族]`；消费越 incl=「Lights」/
+/// 「Light」错误面族）。
+fn parse_lights(section: &[u8], out: &mut Vec<LightNode>, version: u32) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"LITE");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        // gen 核（自计总长；消耗量=incl 之内按 gen 总长推进）。
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, tag)?;
+        consumed += gen_total;
+        // 尾字段序（FUN_6f831740 体：type+6×f32+版本门四元）。
+        if p + 28 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let light_type = u32_at(section, p);
+        p += 4;
+        let mut floats = [0.0f32; 6];
+        for (i, f) in floats.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 24;
+        consumed += 28;
+        let ambient = if version > 699 {
+            if p + 16 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let a = [
+                f32_at(section, p),
+                f32_at(section, p + 4),
+                f32_at(section, p + 8),
+                f32_at(section, p + 12),
+            ];
+            p += 16;
+            consumed += 16;
+            Some(a)
+        } else {
+            None
+        };
+        let mut light = LightNode {
+            node,
+            light_type,
+            floats,
+            ambient,
+            intensity: None,
+            intensity_b: None,
+            color: None,
+            color_b: None,
+            atten_start: None,
+            atten_end: None,
+            visibility: None,
+        };
+        // KLA* 子块族（FUN_6f831740 分派：dim1/dim3 读体+未知跳段）。
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            let read = |dim: usize,
+                        light_field: &mut Option<KeyTrackF32>,
+                        p: &mut usize,
+                        consumed: &mut usize|
+             -> Result<(), MdlxError> {
+                let t = read_key_track(section, p, consumed, dim, subtag).map_err(|e| match e {
+                    MdlxError::GenObjectKeyRead { subtag, offset } => {
+                        MdlxError::LightKeyRead { subtag, offset }
+                    }
+                    other => other,
+                })?;
+                *light_field = Some(t);
+                Ok(())
+            };
+            match subtag {
+                // KLAI/KLBI（强度 dim1）。
+                0x4941_4c4b => read(1, &mut light.intensity, &mut p, &mut consumed)?,
+                0x4942_4c4b => read(1, &mut light.intensity_b, &mut p, &mut consumed)?,
+                // KLAC/KLBC（色 dim3）。
+                0x4341_4c4b => read(3, &mut light.color, &mut p, &mut consumed)?,
+                0x4342_4c4b => read(3, &mut light.color_b, &mut p, &mut consumed)?,
+                // KLAS/KLAE（衰减起/止 dim1）。
+                0x5341_4c4b => read(1, &mut light.atten_start, &mut p, &mut consumed)?,
+                0x4541_4c4b => read(1, &mut light.atten_end, &mut p, &mut consumed)?,
+                // KLAV（可见性 dim1）。
+                0x5641_4c4b => read(1, &mut light.visibility, &mut p, &mut consumed)?,
+                // 未知子块跳段（FUN_6f81e7f0 钳制跳段同义）。
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                }
+            }
+            if consumed > incl {
+                return Err(MdlxError::GenObjectSectionOverrun { tag, offset: p });
+            }
+        }
+        out.push(light);
+        p = rec_start + consumed;
     }
     Ok(())
 }
