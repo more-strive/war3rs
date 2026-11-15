@@ -1,5 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1+刀2+刀4：装载头+
-//! 分派表+六节/几何材质相机/节点域键轨全链转录；主菜单 3D 背景点亮前置）。
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1+刀2+刀4+刀5：
+//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨全链转录；主菜单
+//! 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -16,6 +17,9 @@
 //!   （0x10c/记录：u32+路径[0x104]+u32）；PIVT `FUN_6f833050`（0xc/记录
 //!   vec3）。原版错误串（含 VERX/TXTX/SEQX/GLBX/MODX 讹拼——原版原文如此）
 //!   在库，本面错误枚举语义等价承载。
+//! - **刀5 相机键轨**（FUN_6f837b10 全链，e235q raw）：定长头 0x78+
+//!   KCTR/KTTR（dim3，FUN_6f81bd40）/KCRL/KCVS（dim1，FUN_6f833320/
+//!   6f826dc0）子块族——KCVS 四字符=asm 常量 0x5356434b 字节序。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
@@ -247,8 +251,10 @@ pub struct Material {
     pub layers: Vec<MaterialLayer>,
 }
 
-/// 相机（FUN_6f837b10 体：incl+名[0x50]+pos vec3+f32×3+target vec3+
-/// KCTR/KTTR/KCRL/KSCV 键轨段〔跳段承载〕；E-0189 契约=模型相机节点）。
+/// 相机（FUN_6f837b10 体：`[incl][名 0x50][pos vec3][f32×3][target vec3]`
+/// 定长头 0x78+KCTR/KTTR（dim3）/KCRL/KCVS（dim1）子块族+未知跳段〔刀5
+/// 全链转录〕；E-0189 契约=模型相机节点。三 f32=+0x5c/+0x60/+0x64（真档
+/// 0.5403/35000/500；fov=E-0189 定名，余二语义未证原样承载）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Camera {
     pub name: String,
@@ -258,6 +264,15 @@ pub struct Camera {
     pub far_z_hint: f32,
     pub unknown_f32: f32,
     pub target: [f32; 3],
+    /// KCTR 位移键轨（dim3；FUN_6f81bd40 消费面——「translation keys」错串）。
+    pub translation: Option<KeyTrackF32>,
+    /// KTTR 目标位移键轨（dim3——「target translation keys」）。
+    pub target_translation: Option<KeyTrackF32>,
+    /// KCRL roll 键轨（dim1；FUN_6f833320 消费面——「roll keys」）。
+    pub roll: Option<KeyTrackF32>,
+    /// KCVS 可见性键轨（dim1；FUN_6f826dc0 消费面——「visibility keys」；
+    /// 四字符=asm 常量 0x5356434b 的 LE 字节序「KCVS」）。
+    pub visibility: Option<KeyTrackF32>,
 }
 
 // ─────────────────────────
@@ -396,6 +411,16 @@ pub enum MdlxError {
         tag: u32,
         offset: usize,
     },
+    /// 相机键轨读体返 0（「Error reading translation/target translation/
+    /// roll/visibility keys in camera section.」族）。
+    CameraKeyRead {
+        subtag: u32,
+        offset: usize,
+    },
+    /// 相机子块消费越记录长（「Camera」）。
+    CameraOverrun {
+        offset: usize,
+    },
 }
 
 impl fmt::Display for MdlxError {
@@ -440,6 +465,13 @@ impl fmt::Display for MdlxError {
                 f,
                 "gen object section overran read buffer. tag=0x{tag:08x} offset={offset}"
             ),
+            MdlxError::CameraKeyRead { subtag, offset } => write!(
+                f,
+                "Error reading keys in camera section. subtag=0x{subtag:08x} offset={offset}"
+            ),
+            MdlxError::CameraOverrun { offset } => {
+                write!(f, "Camera (record length overrun). offset={offset}")
+            }
         }
     }
 }
@@ -820,6 +852,11 @@ fn parse_cameras(section: &[u8], out: &mut Vec<Camera>) -> Result<(), MdlxError>
     let mut p = 0usize;
     let len = section.len();
     while p < len {
+        // 记录头定长 0x78（越节尾=截断面；原版读原语失败面同义）。
+        if p + 0x78 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let rec_start = p;
         let incl = u32_at(section, p) as usize;
         let c_end = p + incl;
         if c_end > len {
@@ -838,16 +875,91 @@ fn parse_cameras(section: &[u8], out: &mut Vec<Camera>) -> Result<(), MdlxError>
         let far_z_hint = f32_at(section, p + 8);
         p += 12;
         let target = read_vec3(section, &mut p)?;
-        out.push(Camera {
+        let mut cam = Camera {
             name,
             position,
             fov,
             far_z_hint,
             unknown_f32,
             target,
-        });
-        // 键轨段（KCTR/KTTR/KCRL/KSCV；FUN_6f81bd40 消费面=沿留）按 incl 跳段。
-        p = c_end;
+            translation: None,
+            target_translation: None,
+            roll: None,
+            visibility: None,
+        };
+        // 子块族（FUN_6f837b10 定长头 0x78 后循环；dim1/dim3 读体+
+        // 未知跳段 FUN_6f81e7f0；消费越 incl=「Camera」错误面）。
+        let mut consumed = 0x78usize;
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            match subtag {
+                // KCTR（位移 dim3）。
+                0x5254_434b => {
+                    cam.translation = Some(read_camera_track(
+                        section,
+                        &mut p,
+                        &mut consumed,
+                        3,
+                        subtag,
+                    )?)
+                }
+                // KTTR（目标位移 dim3）。
+                0x5254_544b => {
+                    cam.target_translation = Some(read_camera_track(
+                        section,
+                        &mut p,
+                        &mut consumed,
+                        3,
+                        subtag,
+                    )?)
+                }
+                // KCRL（roll dim1）。
+                0x4c52_434b => {
+                    cam.roll = Some(read_camera_track(
+                        section,
+                        &mut p,
+                        &mut consumed,
+                        1,
+                        subtag,
+                    )?)
+                }
+                // KCVS（可见性 dim1；asm 0x5356434b）。
+                0x5356_434b => {
+                    cam.visibility = Some(read_camera_track(
+                        section,
+                        &mut p,
+                        &mut consumed,
+                        1,
+                        subtag,
+                    )?)
+                }
+                // 未知子块跳段（FUN_6f81e7f0 钳制跳段同义）。
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                }
+            }
+            if consumed > incl {
+                return Err(MdlxError::CameraOverrun { offset: p });
+            }
+        }
+        out.push(cam);
+        // 游标=消费计数推进（FUN_6f837b10 成功出口 `*param_2 += local_8`；
+        // 常规 consumed==incl；incl<0x78 退化记录按 0x78 走——原版形）。
+        p = rec_start + consumed;
     }
     Ok(())
 }
@@ -918,6 +1030,22 @@ fn read_key_track(
         line_type,
         global_seq_id,
         frames,
+    })
+}
+
+/// 相机键轨读面（读体族同构；错误面换「camera section」串族）。
+fn read_camera_track(
+    section: &[u8],
+    p: &mut usize,
+    consumed: &mut usize,
+    dim: usize,
+    subtag: u32,
+) -> Result<KeyTrackF32, MdlxError> {
+    read_key_track(section, p, consumed, dim, subtag).map_err(|e| match e {
+        MdlxError::GenObjectKeyRead { subtag, offset } => {
+            MdlxError::CameraKeyRead { subtag, offset }
+        }
+        other => other,
     })
 }
 

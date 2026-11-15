@@ -280,6 +280,150 @@ fn menuscene_node_domain_anchors() {
     );
 }
 
+/// 刀5 相机键轨锚（FUN_6f837b10 全链：定长头 0x78+KCTR/KTTR dim3+
+/// KCRL/KCVS dim1 子块族〔KCVS=asm 0x5356434b 字节序〕；真档 Camera01 三轨）。
+#[test]
+fn menuscene_camera_track_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    assert_eq!(model.cameras.len(), 1);
+    let cam = &model.cameras[0];
+    assert_eq!(cam.name, "Camera01");
+    // 三 f32 序（+0x5c/+0x60/+0x64 真档 0.5403/35000/500）。
+    assert_eq!(cam.fov, 0.5403019785881042);
+    assert_eq!(cam.unknown_f32, 35000.0);
+    assert_eq!(cam.far_z_hint, 500.0);
+    // KCTR：13 帧线性、f0=(0,[0,0,0])、尾帧 69767=Morph 尾界。
+    let kctr = cam.translation.as_ref().expect("KCTR 在档");
+    assert_eq!(kctr.line_type, 1);
+    assert_eq!(kctr.global_seq_id, 0xffff_ffff);
+    assert_eq!(kctr.frames.len(), 13);
+    assert_eq!(kctr.dim(), 3);
+    assert_eq!(kctr.frames[0].time, 0);
+    assert_eq!(kctr.frames[0].values, vec![0.0, 0.0, 0.0]);
+    assert_eq!(kctr.frames.last().unwrap().time, 69767);
+    // KTTR：32 帧 Bezier（lineType=3）、尾帧 85567（越 SEQS 尾界=真档值）。
+    let kttr = cam.target_translation.as_ref().expect("KTTR 在档");
+    assert_eq!(kttr.line_type, 3);
+    assert_eq!(kttr.frames.len(), 32);
+    assert_eq!(kttr.frames[0].tangents.len(), 6, "dim3×2 切线对");
+    assert_eq!(kttr.frames.last().unwrap().time, 85567);
+    // KCRL：11 帧线性 dim1、f0=0。
+    let kcrl = cam.roll.as_ref().expect("KCRL 在档");
+    assert_eq!(kcrl.line_type, 1);
+    assert_eq!(kcrl.frames.len(), 11);
+    assert_eq!(kcrl.dim(), 1);
+    assert_eq!(kcrl.frames[0].values, vec![0.0]);
+    // KCVS：本档无可见性轨。
+    assert!(cam.visibility.is_none());
+}
+
+/// 刀5 相机合成面（记录头 0x78+四轨读写+错误门）。
+#[test]
+fn synthetic_camera_faces() {
+    fn cam_header(name: &[u8; 4], tracks_len: u32) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(&(0x78 + tracks_len).to_le_bytes());
+        let mut nm = [0u8; 0x50];
+        nm[..4].copy_from_slice(name);
+        v.extend_from_slice(&nm);
+        v.extend_from_slice(&[1.0f32; 3].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&[0.5f32, 2.5, 3.5].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&[9.0f32; 3].map(f32::to_le_bytes).concat());
+        v
+    }
+    fn track(tag: &[u8; 4], count: u32, line_type: u32, dim: usize) -> Vec<u8> {
+        let mut v = tag.to_vec();
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(&line_type.to_le_bytes());
+        v.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+        for i in 0..count {
+            v.extend_from_slice(&(i * 5).to_le_bytes());
+            for d in 0..dim {
+                v.extend_from_slice(&(d as f32 * 0.5 + i as f32).to_le_bytes());
+            }
+            if line_type > 1 {
+                for _ in 0..(dim * 2) {
+                    v.extend_from_slice(&0.125f32.to_le_bytes());
+                }
+            }
+        }
+        v
+    }
+    fn wrap(section_payload: &[u8]) -> Vec<u8> {
+        let mut m = b"MDLXCAMS".to_vec();
+        m.extend_from_slice(&(section_payload.len() as u32).to_le_bytes());
+        m.extend_from_slice(section_payload);
+        m
+    }
+    // 往返：KCTR dim3 线性+KCVS dim1 带切线混合。
+    let mut tr = track(b"KCTR", 2, 1, 3);
+    tr.extend_from_slice(&track(b"KCVS", 2, 2, 1));
+    let mut rec = cam_header(b"CamA", tr.len() as u32);
+    rec.extend_from_slice(&tr);
+    let model = parse(&wrap(&rec)).expect("相机合成解析");
+    assert_eq!(model.cameras.len(), 1);
+    let cam = &model.cameras[0];
+    assert_eq!(cam.name, "CamA");
+    assert_eq!(cam.fov, 0.5);
+    assert_eq!(cam.unknown_f32, 2.5);
+    assert_eq!(cam.far_z_hint, 3.5);
+    let t = cam.translation.as_ref().expect("KCTR");
+    assert_eq!(t.frames.len(), 2);
+    assert_eq!(t.frames[1].time, 5);
+    assert_eq!(t.frames[1].values, vec![1.0, 1.5, 2.0]);
+    let vis = cam.visibility.as_ref().expect("KCVS");
+    assert_eq!(vis.dim(), 1);
+    assert_eq!(vis.frames[0].tangents, vec![0.125, 0.125]);
+    assert!(cam.target_translation.is_none() && cam.roll.is_none());
+    // 未知子块（len 自洽）→跳段成功。
+    let mut u = b"ZZZZ".to_vec();
+    u.extend_from_slice(&8u32.to_le_bytes());
+    u.extend_from_slice(&[7u8; 4]);
+    let mut rec2 = cam_header(b"CamU", u.len() as u32);
+    rec2.extend_from_slice(&u);
+    let model2 = parse(&wrap(&rec2)).expect("未知子块相机解析");
+    assert!(model2.cameras[0].translation.is_none());
+    // 门 1：count==0 键轨=读体返 0（「roll keys」面）。
+    let bad = track(b"KCRL", 0, 1, 1);
+    let mut rec3 = cam_header(b"CamZ", bad.len() as u32);
+    rec3.extend_from_slice(&bad);
+    assert!(matches!(
+        parse(&wrap(&rec3)),
+        Err(MdlxError::CameraKeyRead { subtag, .. }) if subtag == 0x4c52_434b
+    ));
+    // 门 2：键轨帧越记录长（读体步长门）——声明 3 帧只留 1 帧字节。
+    let mut short = b"KTTR".to_vec();
+    short.extend_from_slice(&3u32.to_le_bytes());
+    short.extend_from_slice(&1u32.to_le_bytes());
+    short.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    short.extend_from_slice(&track(b"XXXX", 1, 1, 3)[16..]);
+    let mut rec4 = cam_header(b"CamS", short.len() as u32);
+    rec4.extend_from_slice(&short);
+    assert!(matches!(
+        parse(&wrap(&rec4)),
+        Err(MdlxError::CameraKeyRead { subtag, .. }) if subtag == 0x5254_544b
+    ));
+    // 门 3：子块消费越记录长（「Camera」）——记录 1 的键轨跨读记录 2 头字节。
+    let mut r1tr = b"KCTR".to_vec();
+    r1tr.extend_from_slice(&2u32.to_le_bytes());
+    r1tr.extend_from_slice(&1u32.to_le_bytes());
+    r1tr.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    r1tr.extend_from_slice(&track(b"XXXX", 1, 1, 3)[16..]); // 仅 1 帧在记录内
+    let mut r1 = cam_header(b"CamO", r1tr.len() as u32);
+    r1.extend_from_slice(&r1tr);
+    let r2 = cam_header(b"Cam2", 0);
+    let mut section = r1;
+    section.extend_from_slice(&r2);
+    assert!(matches!(
+        parse(&wrap(&section)),
+        Err(MdlxError::CameraOverrun { .. })
+    ));
+}
+
 /// 刀4 合成面（错误门+往返；读体三门/越界门/未知子块跳段钳制）。
 #[test]
 fn synthetic_gen_object_faces() {
