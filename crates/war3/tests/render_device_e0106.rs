@@ -719,3 +719,101 @@ fn submit_audit_from_draw_list() {
     assert_eq!(c.runs[0].index_count, MAX_QUADS_PER_BATCH as u32 * 6);
     let _ = PrimKind::Triangles; // 域枚举引用锚
 }
+
+// ── GL 状态域深读（E-0234 m raw 深读消费——雾全参数+深度位解码） ──
+
+/// 雾模式表活档+域门+逐字段脏检查发射序。
+#[test]
+fn fog_domain_deep_read() {
+    use war3::render::device::{
+        fog_calls_e0234, fog_mode_e0234, FogCallE0234, FogParamsE0234, FOG_MODE_E0234,
+    };
+    assert_eq!(FOG_MODE_E0234, [0x2601, 0x800, 0x801], "LINEAR/EXP/EXP2");
+    let data = load();
+    let image = PeImage::parse(&data).expect("PE 头解析失败");
+    let rva = image.va_to_rva(0x6fb6_6c60).expect("表 VA 在映射内");
+    for i in 0..3 {
+        assert_eq!(
+            image.read_u32(rva + (i * 4) as u32).unwrap(),
+            FOG_MODE_E0234[i]
+        );
+    }
+    assert_eq!(fog_mode_e0234(0), Ok(0x2601));
+    assert_eq!(fog_mode_e0234(2), Ok(0x801));
+    assert_eq!(fog_mode_e0234(3), Err(3), "域外（邻表渗入）不猜");
+    // 逐字段脏检查：全同=零发射；单字段变=单发射（序=mode→density→end→
+    // start→color——eac20 体序）。
+    let sh = FogParamsE0234 {
+        mode: 0,
+        density: 0.1,
+        start: 10.0,
+        end: 100.0,
+        color: [255, 0, 0, 128],
+    };
+    assert!(fog_calls_e0234(&sh, &sh).is_empty(), "全同零发射");
+    let mut st = sh;
+    st.mode = 1;
+    st.density = 0.2;
+    st.color = [200, 0, 0, 128];
+    let calls = fog_calls_e0234(&st, &sh);
+    assert_eq!(
+        calls,
+        vec![
+            FogCallE0234::Mode(0x800),
+            FogCallE0234::Density(0.2),
+            FogCallE0234::Color([200.0 * 0.003_921_569, 0.0, 0.0, 128.0 * 0.003_921_569]),
+        ],
+        "变字段按体序发射（end/start 未变不发射）"
+    );
+    // 模式越界=该字段跳过（其余照常）。
+    let mut bad = sh;
+    bad.mode = 7;
+    let calls2 = fog_calls_e0234(&bad, &sh);
+    assert!(calls2.is_empty() || !calls2.iter().any(|c| matches!(c, FogCallE0234::Mode(_))));
+}
+
+/// 深度/杂项位域解码真值表（位 0-5 映射+位 5 影子恒 0 特例+无差异零发射）。
+#[test]
+fn depth_bits_deep_read() {
+    use war3::render::device::{depth_bit_calls_e0234, DepthBitCallE0234};
+    assert!(depth_bit_calls_e0234(0b0, 0b0).is_empty(), "无差异零发射");
+    // 单位翻转真值。
+    assert_eq!(
+        depth_bit_calls_e0234(1, 0),
+        vec![DepthBitCallE0234::DepthTest(true)],
+        "位0=DEPTH_TEST 开"
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(0, 1),
+        vec![DepthBitCallE0234::DepthTest(false)]
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(1 << 2, 0),
+        vec![DepthBitCallE0234::DepthFunc(0x207)],
+        "位2 值1=GL_ALWAYS"
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(0, 1 << 2),
+        vec![DepthBitCallE0234::DepthFunc(0x203)],
+        "位2 值0=GL_LEQUAL"
+    );
+    assert_eq!(
+        depth_bit_calls_e0234(1 << 4, 0),
+        vec![DepthBitCallE0234::CullFace(true)],
+        "位4=CULL_FACE"
+    );
+    // 位 5=本站点死支（原文实参恒 (0,0) 双零字面量→恒无差异不发射）。
+    assert!(
+        depth_bit_calls_e0234(1 << 5, 0).is_empty(),
+        "位5 翻转零发射（死支——DrawBuffer 分支不可达）"
+    );
+    assert!(depth_bit_calls_e0234(0, 1 << 5).is_empty());
+    // 位 1/3=形状承载（枚举可构造即锚）。
+    assert_eq!(
+        depth_bit_calls_e0234(0b110, 0),
+        vec![
+            DepthBitCallE0234::Bit1Gate0xb60(true),
+            DepthBitCallE0234::DepthFunc(0x207)
+        ]
+    );
+}

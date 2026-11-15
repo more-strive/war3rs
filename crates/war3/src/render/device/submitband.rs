@@ -464,3 +464,121 @@ pub const GFX_NOFOG_GATE_E0234: u32 = 0x6f0e_efd0;
 pub const D3D_STAGE_SETTER_E0234: u32 = 0x6f0e_f460;
 /// D3D 纹理级 setter 虚表偏移（IDirect3DDevice9::SetTextureStageState）。
 pub const D3D_STAGE_SETTER_VT_OFF_E0234: u32 = 0x104;
+
+// ---------------------------------------------------------------------------
+// GL 状态域深读（E-0234 m raw 深读消费——2026-11-15 状态域刀；m 轮签名级
+// 升级为参数级：雾域 eac20 全参数面+深度域 eaa60 渲染态位解码）
+// ---------------------------------------------------------------------------
+
+/// 雾模式表（`DAT_6fb66c60` 前三档零桥钉值：GL_LINEAR/GL_EXP/GL_EXP2；
+/// 域 0..=2——后续 dword 为邻表渗入不入域）。`glFogi(GL_FOG_MODE=0xb65,
+/// 表[模式])`。
+pub const FOG_MODE_E0234: [u32; 3] = [0x2601, 0x800, 0x801];
+
+/// 雾模式查询（域外=Err 不猜）。
+pub fn fog_mode_e0234(mode: u32) -> Result<u32, u32> {
+    match mode {
+        0..=2 => Ok(FOG_MODE_E0234[mode as usize]),
+        other => Err(other),
+    }
+}
+
+/// 雾参数暂存域（m 深读：eac20 暂存/影备偏移对——mode@0x374/density@0x378/
+/// end@0x37c/start@0x380/color RGBA 字节@0x384..0x387；影备 0x4f0..0x500）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FogParamsE0234 {
+    /// `[0x374]` 模式（0..=2）。
+    pub mode: u32,
+    /// `[0x378]` 密度（GL_FOG_DENSITY=0xb63）。
+    pub density: f32,
+    /// `[0x380]` 起点（GL_FOG_START=0xb62）。
+    pub start: f32,
+    /// `[0x37c]` 终点（GL_FOG_END=0xb64）。
+    pub end: f32,
+    /// `[0x384..0x387]` RGBA 字节（GL_FOG_COLOR=0xb66——×1/255 归一发射）。
+    pub color: [u8; 4],
+}
+
+/// 雾域单条 GL 发射（eac20 逐字段脏检查产物）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FogCallE0234 {
+    /// `glFogi(0xb65, 表[mode])`。
+    Mode(u32),
+    /// `glFogf(0xb63, density)`。
+    Density(f32),
+    /// `glFogf(0xb64, end)`。
+    End(f32),
+    /// `glFogf(0xb62, start)`。
+    Start(f32),
+    /// `glFogfv(0xb66, [R,G,B,A]×1/255)`。
+    Color([f32; 4]),
+}
+
+/// 雾域逐字段脏检查（eac20 直转录：字段≠影备才发射；色比较键=色域首字节
+/// `[0x384]` vs 影备 `[0x500]`——同值不发射）。模式越界=该字段跳过（不猜）。
+pub fn fog_calls_e0234(staged: &FogParamsE0234, shadow: &FogParamsE0234) -> Vec<FogCallE0234> {
+    let mut out = Vec::new();
+    if staged.mode != shadow.mode {
+        if let Ok(m) = fog_mode_e0234(staged.mode) {
+            out.push(FogCallE0234::Mode(m));
+        }
+    }
+    if staged.density != shadow.density {
+        out.push(FogCallE0234::Density(staged.density));
+    }
+    if staged.end != shadow.end {
+        out.push(FogCallE0234::End(staged.end));
+    }
+    if staged.start != shadow.start {
+        out.push(FogCallE0234::Start(staged.start));
+    }
+    if staged.color[0] != shadow.color[0] {
+        let n = staged.color.map(|b| b as f32 * 0.003_921_569);
+        out.push(FogCallE0234::Color(n));
+    }
+    out
+}
+
+/// 深度/杂项渲染态位域解码（m 深读：eaa60——暂存位字 `[0x38c]` vs 影备
+/// `[0x508]`，位序经 `FUN_6f0eb3c0(暂存,影备,位序,&出值)` 逐位；本模型=
+/// 位差异语义表）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DepthBitCallE0234 {
+    /// 位 0：`glEnable/glDisable(0xb50=GL_DEPTH_TEST)`。
+    DepthTest(bool),
+    /// 位 1：`FUN_6f0ea2d0` 读数门→`0xb60` 开关（目标体未逐=形状承载）。
+    Bit1Gate0xb60(bool),
+    /// 位 2：`glDepthFunc((值==0)*4+0x203)`——值 0=GL_LEQUAL(0x203)/
+    /// 非 0=GL_ALWAYS(0x207)。
+    DepthFunc(u32),
+    /// 位 3：`FUN_6f0ea4d0(值)`（深度掩码族——体未逐=形状承载）。
+    Bit3Relay(u32),
+    /// 位 4：`glEnable/glDisable(0xb44=GL_CULL_FACE)`。
+    CullFace(bool),
+    /// 位 5：`glDrawBuffer(0x404=GL_BACK/0x405=GL_FRONT_AND_BACK)`——
+    /// **原文实参恒 `eb3c0(0,0,5,…)`（双零字面量非暂存/影备）⇒ 位 5 恒无
+    /// 差异=本站点死支**（DrawBuffer 分支不可达；建模保留枚举供位形对照，
+    /// 发射面永不出）。
+    DrawBuffer(u32),
+}
+
+/// 渲染态位差异发射（eaa60 直转录；`staged_bits`/`shadow_bits`=位字）。
+/// 返回按位序的发射序；**位 5 不参与**——原文实参恒 `(0,0)`（双零字面量）
+/// ⇒ 恒无差异=死支（见 [`DepthBitCallE0234::DrawBuffer`] 注记）。
+pub fn depth_bit_calls_e0234(staged_bits: u32, shadow_bits: u32) -> Vec<DepthBitCallE0234> {
+    let mut out = Vec::new();
+    for bit in 0..5u32 {
+        if (staged_bits >> bit) & 1 == (shadow_bits >> bit) & 1 {
+            continue; // 位无差异不发射。
+        }
+        let val = (staged_bits >> bit) & 1;
+        out.push(match bit {
+            0 => DepthBitCallE0234::DepthTest(val != 0),
+            1 => DepthBitCallE0234::Bit1Gate0xb60(val != 0),
+            2 => DepthBitCallE0234::DepthFunc(if val == 0 { 0x203 } else { 0x207 }),
+            3 => DepthBitCallE0234::Bit3Relay(val),
+            _ => DepthBitCallE0234::CullFace(val != 0),
+        });
+    }
+    out
+}
