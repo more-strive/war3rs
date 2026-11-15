@@ -261,3 +261,117 @@ fn hud_first_frame_offscreen_render() {
         hex(&sha256(&a))
     );
 }
+
+/// Ending 解锁态离屏渲染（刀C 续·纯消费）：Ending 快照（输入构造同
+/// game_hud_e0209 ending 测注记——三步原子不可驻留）→ 21 quads（14+背板
+/// 7）→ 双路径恒等+双 run 确定性；变体高度（QuitOnly 0.192→0.112）=像素
+/// 覆盖差面（结构断言：矮框覆盖严格变小，不造像素级钉值——视觉面禁用，
+/// E-0135 WARP 确定性纪律）。
+#[test]
+fn ending_unlocked_offscreen_render() {
+    use war3::game_session::HudSnapshot;
+    use war3::glue::ingame::screen::NO_SCREEN;
+    use war3::glue::ingame::Phase;
+
+    if !Path::new(DOTA).exists() {
+        eprintln!("SKIP_ENV 缺基准语料 DotA v6.83d.w3x：{DOTA}");
+        return;
+    }
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let session = match LoadSession::new(
+        Path::new(DOTA),
+        LoadPolicy {
+            base_files: &["war3map.w3i"],
+        },
+    )
+    .run()
+    {
+        StartOutcome::Started(s) => s,
+        other => panic!("DotA 会话链应 Started：{other:?}"),
+    };
+    let mut rt = HudRuntime::bind(&session, HudAssetContext::new(INSTALL)).expect("HUD 绑定");
+
+    let snap = HudSnapshot {
+        phase: Phase::Ending,
+        screen_enum: NO_SCREEN,
+        ..session.hud_snapshot()
+    };
+    rt.apply_snapshot(&snap);
+    let (list, stats) = rt.first_frame();
+    assert_eq!(
+        stats.emission.last(),
+        Some(&"GameResultDialog"),
+        "Ending 动态发射成员在列"
+    );
+    assert_eq!(stats.quads, 21, "解锁钉值：14+GameResultBackdrop 7");
+    assert_eq!(list.textures.len(), 4, "纹理表零新增（共用皮肤键）");
+    assert!(stats.missing_textures.is_empty());
+
+    // 逐纹理上传（与首帧测同链）。
+    let mut textures = Vec::new();
+    for path in &list.textures {
+        let raw = rt
+            .read_texture_bytes(path)
+            .unwrap_or_else(|e| panic!("读 {path} 失败：{e}"));
+        let surface = war3::assetflow::decode_blp_bytes(&raw, 0).expect("BLP mip0 解码");
+        let payload = war3::render::rgba8_payload(&surface.pixels, 0).expect("上传载荷");
+        textures.push(upload_rgba8_mips(
+            &device,
+            &queue,
+            surface.width,
+            surface.height,
+            &[(0, payload)],
+        ));
+    }
+
+    let coverage_of = |list: &war3::render::DrawList| -> usize {
+        let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+        let offscreen = pipeline
+            .render_list_to_rgba8(&device, &queue, list, &textures, 800, 600)
+            .expect("offscreen");
+        let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 800, 600);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("hud-ending-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                list,
+                &textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("direct");
+        queue.submit(Some(encoder.finish()));
+        let direct = read_target(&device, &queue, &target);
+        assert_eq!(direct, offscreen, "Ending 双路径逐位全等（21 quads）");
+        direct.chunks(4).filter(|px| px[3] > 0).count()
+    };
+
+    // FDF 声明高 0.192（未施加变体）：双路径恒等（闭包内断言）+确定性（二次）。
+    let cov_fdf = coverage_of(&list);
+    let cov_fdf2 = coverage_of(&list);
+    assert_eq!(cov_fdf, cov_fdf2, "双 run 覆盖确定");
+    assert!(cov_fdf > 0);
+
+    // 变体 3=QuitOnly（高度 0.192→0.112）：矮框覆盖严格变小（高度差=唯一
+    // 差面，像素级为结构断言非钉值）。
+    rt.apply_result_variant(3).expect("变体 3");
+    let (v3_list, v3_stats) = rt.first_frame();
+    assert_eq!(v3_stats.quads, 21);
+    let cov_v3 = coverage_of(&v3_list);
+    assert!(
+        cov_v3 < cov_fdf,
+        "QuitOnly 矮框覆盖 {cov_v3} 应小于 FDF 高覆盖 {cov_fdf}"
+    );
+    println!(
+        "HUD-ENDING-RENDER coverage-fdf={cov_fdf} coverage-quit-only={cov_v3} quads=21 textures=4"
+    );
+}
