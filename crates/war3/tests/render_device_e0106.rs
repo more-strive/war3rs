@@ -817,3 +817,66 @@ fn depth_bits_deep_read() {
         ]
     );
 }
+
+// ── GL 光照域深读（E-0234 m raw 深读消费——ead80 八灯环） ──
+
+/// 光域真值：方向光取负+归一（epsilon 门）/位置光原样+1.0/双层色归一
+/// （字节×scale×1/255，发射序=[+10,+9,+8,+11] 字节洗牌）/全 None 差零发射。
+#[test]
+fn light_domain_deep_read() {
+    use war3::render::device::{
+        light_calls_e0234, LightCallE0234, LightStateE0234, GL_LIGHT0_E0234, LIGHT_COUNT_E0234,
+    };
+    assert_eq!(LIGHT_COUNT_E0234, 8, "八灯环");
+    assert_eq!(GL_LIGHT0_E0234, 0x4000);
+    let l = LightStateE0234 {
+        enabled: true,
+        w: 0.0,
+        pos: [3.0, 4.0, 0.0], // len=5（≠1 → 归一路径）
+        diffuse: [0x64, 0xc8, 0x96, 0xff],
+        diffuse_scale: 1.0,
+        specular: [0xff, 0, 0, 0x80],
+        specular_scale: 2.0,
+    };
+    // 方向光：xyz 取负后归一（len=5→[−0.6,−0.8,0,0]）。
+    let calls = light_calls_e0234(&l, false, true, false, false);
+    assert_eq!(
+        calls,
+        vec![LightCallE0234::PositionDirectional([-0.6, -0.8, 0.0, 0.0])]
+    );
+    // 位置光：原样+1.0。
+    let mut p = l;
+    p.w = 1.0;
+    assert_eq!(
+        light_calls_e0234(&p, false, true, false, false),
+        vec![LightCallE0234::PositionPositional([3.0, 4.0, 0.0, 1.0])]
+    );
+    // 已归一向量（len≈1 < epsilon）不重归一：仅取负。
+    let mut u = l;
+    u.pos = [1.0, 0.0, 0.0];
+    assert_eq!(
+        light_calls_e0234(&u, false, true, false, false),
+        vec![LightCallE0234::PositionDirectional([-1.0, 0.0, 0.0, 0.0])]
+    );
+    // 双层色归一：发射序=[+10,+9,+8,+11]×(scale×1/255)。
+    let d = light_calls_e0234(&l, false, false, true, true);
+    let k = 0.003_921_569f32;
+    assert_eq!(
+        d,
+        vec![
+            LightCallE0234::Diffuse([
+                0x96 as f32 * k,
+                0xc8 as f32 * k,
+                0x64 as f32 * k,
+                0xff as f32 * k
+            ]),
+            LightCallE0234::Specular([0.0, 0.0, 0xff as f32 * 2.0 * k, 0x80 as f32 * 2.0 * k]),
+        ]
+    );
+    // 使能差+全 None 差零发射。
+    assert_eq!(
+        light_calls_e0234(&l, true, false, false, false),
+        vec![LightCallE0234::Enable(true)]
+    );
+    assert!(light_calls_e0234(&l, false, false, false, false).is_empty());
+}

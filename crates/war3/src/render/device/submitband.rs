@@ -582,3 +582,105 @@ pub fn depth_bit_calls_e0234(staged_bits: u32, shadow_bits: u32) -> Vec<DepthBit
     }
     out
 }
+
+// ---------------------------------------------------------------------------
+// GL 光照域深读（E-0234 m raw 深读消费——2026-11-16 光照刀；ead80 131L
+// 参数级：八灯环+方向归一+双层色归一）
+// ---------------------------------------------------------------------------
+
+/// 灯数常量（ead80：`local_58=8` 环计数）。
+pub const LIGHT_COUNT_E0234: usize = 8;
+/// 灯枚举基（`local_68=0x4000`=GL_LIGHT0；灯 i=0x4000+i）。
+pub const GL_LIGHT0_E0234: u32 = 0x4000;
+
+/// 单灯暂存域（ead80 字段族：结构基 this+0x238、stride 0x170——本模型取
+/// 逻辑字段）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LightStateE0234 {
+    /// 使能位（`[-3]`，==0.0 判关）。
+    pub enabled: bool,
+    /// `[-2]` w 分量（==0.0=方向光/否则位置光）。
+    pub w: f32,
+    /// 位置/方向 xyz（`[-1]..[1]`——方向光路径经 **sqrt 归一**）。
+    pub pos: [f32; 3],
+    /// 漫反射 RGBA 字节（GL_DIFFUSE=0x1200）。
+    pub diffuse: [u8; 4],
+    /// 漫反射 scale（`[4]`——色=字节×scale×1/255 双层归一）。
+    pub diffuse_scale: f32,
+    /// 镜面 RGBA 字节（GL_SPECULAR=0x1201——尾段同构）。
+    pub specular: [u8; 4],
+    /// 镜面 scale（`[5]`）。
+    pub specular_scale: f32,
+}
+
+/// 单灯 GL 发射（ead80 逐灯产物；发射条件=对应暂存/影子字段差）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LightCallE0234 {
+    /// `glEnable/glDisable(0x4000+i)`（使能位差）。
+    Enable(bool),
+    /// `glLightfv(0x4000+i, 0x1203, v)`——**方向光**（w==0：xyz 归一化
+    /// （`1/sqrt(x²+y²+z²)`，零向量原样）+w=0）。
+    PositionDirectional([f32; 4]),
+    /// `glLightfv(0x4000+i, 0x1203, v)`——位置光（w≠0：xyz 原样+w=1.0）。
+    PositionPositional([f32; 4]),
+    /// `glLightfv(0x4000+i, 0x1200, 漫反射)`——色=字节×scale×1/255。
+    Diffuse([f32; 4]),
+    /// `glLightfv(0x4000+i, 0x1201, 镜面)`——同构归一。
+    Specular([f32; 4]),
+}
+
+/// 灯域发射决策（ead80 逐灯转录；`changed_*`=暂存/影子差读数——调用方按
+/// 字段差供给，无差=None 不发射）。方向归一：`1/len`（len 与 1.0 差
+/// <2.3841858e-07 时跳过归一——原文 epsilon 门）。
+pub fn light_calls_e0234(
+    light: &LightStateE0234,
+    changed_enable: bool,
+    changed_position: bool,
+    changed_diffuse: bool,
+    changed_specular: bool,
+) -> Vec<LightCallE0234> {
+    let mut out = Vec::new();
+    if changed_enable {
+        out.push(LightCallE0234::Enable(light.enabled));
+    }
+    if changed_position {
+        let [x, y, z] = light.pos;
+        if light.w == 0.0 {
+            // 方向光：xyz **取负**后归一（原文 fVar5=-[0]/fVar8=-[-1]/
+            // fVar9=-[1]；len 与 1 差 <2.3841858e-7 跳过归一）。
+            let (nx, ny, nz) = (-x, -y, -z);
+            let len = nx * nx + ny * ny + nz * nz;
+            let v = if (len - 1.0).abs() >= 2.384_185_8e-7 && len > 0.0 {
+                let inv = 1.0 / len.sqrt();
+                [nx * inv, ny * inv, nz * inv, 0.0]
+            } else {
+                [nx, ny, nz, 0.0]
+            };
+            out.push(LightCallE0234::PositionDirectional(v));
+        } else {
+            out.push(LightCallE0234::PositionPositional([x, y, z, 1.0]));
+        }
+    }
+    let norm = |c: &[u8; 4], s: f32| {
+        let k = s * 0.003_921_569;
+        [
+            c[2] as f32 * k,
+            c[1] as f32 * k,
+            c[0] as f32 * k,
+            c[3] as f32 * k,
+        ]
+    };
+    if changed_diffuse {
+        out.push(LightCallE0234::Diffuse(norm(
+            &light.diffuse,
+            light.diffuse_scale,
+        )));
+    }
+    if changed_specular {
+        out.push(LightCallE0234::Specular(norm(
+            &light.specular,
+            light.specular_scale,
+        )));
+    }
+    out
+}
