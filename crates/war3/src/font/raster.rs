@@ -499,8 +499,13 @@ impl<'a> GlyphCache<'a> {
                 }
             };
             let mut on_row = |row: &crate::font::MarkupRow| {
-                raw_rows.push(row.chars.clone());
-                raw_widths.push(row.width);
+                // kern 对差值施加（E-0234⑦：与 frameui 行收集点同值——两 markup
+                // 消费方一致；非 '1'/'l' 相邻对零差）。
+                let mut chars = row.chars.clone();
+                let mut width = row.width;
+                crate::font::apply_row_kern_e0234(&mut chars, &mut width);
+                raw_rows.push(chars);
+                raw_widths.push(width);
             };
             crate::font::markup_walk(
                 text,

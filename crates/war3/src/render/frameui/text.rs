@@ -122,9 +122,12 @@ pub fn text_markup_quads(
     }
     let mut out = Vec::new();
     for (row_index, (chars, width)) in rows.iter().enumerate() {
-        let start_x = align.start_x(*width);
+        let mut chars = chars.clone();
+        let mut width = *width;
+        crate::font::apply_row_kern_e0234(&mut chars, &mut width);
+        let start_x = align.start_x(width);
         let row_y = origin[1] + row_index as f32 * line_advance;
-        for rc in chars {
+        for rc in &chars {
             let rect_origin = [origin[0] + start_x + rc.x, row_y];
             if let Some(quad) = provider.glyph_quad(font_size, rc.ch, rect_origin, rc.color) {
                 out.push(quad);
@@ -176,7 +179,13 @@ pub fn glyph_uv_e0224(domains: [f32; 4]) -> [f32; 4] {
 /// 设备像素，`scale` 缺省 1.0）。
 ///
 /// - `pair_advance`=对步进（FUN_6f0d76d0 比例缓存/6f0d7870 等宽对表；本面
-///   取 provider 单字 advance——kern 对差值=E-0224 未决 f 沿留）；
+///   取 provider 单字 advance——kern 对差值已由 **E-0234⑦ 收口**：原版
+///   缓存值=`ceil(度量)+FUN_6f0d8370(prev,cur)`〔调用站 0x6f0d7827 字节级
+///   `ECX=param_1=前字, EDX=param_2=当前字`〕，重建侧拆分=本参数〔单字
+///   advance〕+行收集点 [`crate::font::apply_row_kern_e0234`]〔对差值〕，
+///   施加位=发射循环笔位序（计入当前字形）；**E-0217③ 缓存键
+///   「(size<<16)|char」为操作数次序误读**——实为 `(前字<<16)|当前字`
+///   勘误候选归 e0217 归属窗）；
 /// - **表项勘误（2026-11-15 字体度量刀，raw+活档字节定谳）**：`DAT_6f9517c0`
 ///   表**不是 ±0.5 舍入表**——活档字节直读=`{…, 1.0, 1000.0, [−1]=0x42c80000,
 ///   [0]=0.0, [1]=2³², …}`，Ghidra 伪码 `[-(x>>31)]` 实为 `SHR EAX,0x1f`
@@ -374,7 +383,12 @@ fn walk_markup_rows_e0224(
             glyph_advance_e0224(base, font_size as f32, char_spacing, o, 1.0, true)
         };
         let mut on_row = |row: &crate::font::MarkupRow| {
-            rows.push((row.chars.clone(), row.width));
+            // kern 对差值施加（E-0234⑦：行收集点——笔位/行宽增量，非 '1'/'l'
+            // 相邻对零差）。
+            let mut chars = row.chars.clone();
+            let mut width = row.width;
+            crate::font::apply_row_kern_e0234(&mut chars, &mut width);
+            rows.push((chars, width));
             ordinal.set(0); // 行重启：序数归零（d7e30 行循环形）。
         };
         crate::font::markup_walk(

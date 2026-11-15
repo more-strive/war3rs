@@ -111,6 +111,13 @@ required-features = ["render"]
 name = "font_shadow_e0234"
 required-features = ["render"]
 
+# E-0234⑦ kerning 对差值消费验收（2026-11-15 kern 刀）：表锚/查表语义/
+# 行施加/两发射消费方=无门+render 门；真档 layout_markup 接线段
+# =#[cfg(feature = "fontraster")] 门内，语料缺失 skip-with-reason。
+[[test]]
+name = "font_kern_e0234"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

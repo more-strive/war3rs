@@ -528,6 +528,58 @@ fn emit_row(
     *pen = 0.0;
 }
 
+// ─────────────────────────
+// kerning 对差值表（追加段，2026-11-15 E-0234⑦ 消费刀：FUN_6f0d8370 三槽
+// 线性查表+FUN_6f0da870 发射循环 pair 语义——E-0224 未决 f 收口）
+// ─────────────────────────
+
+/// E-0234⑦ kerning 对差值三槽表（**DAT_6f95d6a0 直读字节**：Game.dll sha256
+/// `e04d1716…d0c3a`〔E-0234 基线同档〕`.rdata` 节，VA 0x6f95d6a0→文件偏移
+/// 0x95caa0，36 字节=3 条目×`{u32 key1, u32 key2, f32 value}` 小端，探针
+/// `evidence/parsers/probe_e0234_kerntable.py`）。表内容=数字 `'1'`(0x31)
+/// 与小写 `'l'`(0x6c) 相邻对 +1px——字形区分 kerning（字号链上限 ≤32 ⇒
+/// key 域只能取字符码，E-0224②）。
+pub const KERN_PAIR_TABLE_E0234: [(u32, u32, f32); 3] = [
+    (0x31, 0x31, 1.0), // '1','1'
+    (0x31, 0x6c, 1.0), // '1','l'
+    (0x6c, 0x31, 1.0), // 'l','1'
+];
+
+/// kerning 对差值查表（E-0234⑦ FUN_6f0d8370 体转录：`DAT_6f95d6a0` 起三槽
+/// 线性探查、条目 {key1,key2,value} stride 3 dword，`key1==ECX ∧ key2==EDX`
+/// 命中返 value float、三槽皆 miss 返 0.0）。
+///
+/// **pair 语义**（调用站 0x6f0d7827 字节级：`mov ecx,esi`=FUN_6f0d76d0
+/// param_1、`mov edx,[ebp+0xc]`=param_2；caller FUN_6f0da870 发射循环
+/// `6f0d76d0(local_38=前一字形, local_50=当前字形)`+循环尾 `local_38=local_50`
+/// ——e217a raw 在库）：kern 计入**当前**字形（发射当前字形 quad 前 pen +=
+/// advance(前字)+kern(前字,当前字)）；色码/复位 token 不更新前字
+/// （`local_38=local_50` 仅在字形分支尾）。键取 `char as u32` 码点对合。
+pub fn kern_pair_e0234(prev: char, cur: char) -> f32 {
+    let (k1, k2) = (prev as u32, cur as u32);
+    for &(a, b, v) in &KERN_PAIR_TABLE_E0234 {
+        if a == k1 && b == k2 {
+            return v;
+        }
+    }
+    0.0
+}
+
+/// 行内 kern 对差值施加（E-0234⑦ 消费链：FUN_6f0da870 逐发射字形笔位序
+/// `x(c_i)=x(c_{i-1})+advance(c_{i-1})+kern(c_{i-1},c_i)` 的重建侧等价形
+/// ——第 i 字形位=前序 kern 累计、行宽=尾 kern 累计增量；行首字形无 kern
+/// （每行独立执行、local_38 自 0 起）。走查（[`markup_walk`]）单字 advance
+/// 面不改——断行预算 kern 感知沿留（原版测宽 FUN_6f0db5c0 同样 pair 感知，
+/// 接口面另立刀）；本后处理只移位/加宽，非 '1'/'l' 相邻对零差。
+pub fn apply_row_kern_e0234(chars: &mut [MarkupRowChar], width: &mut f32) {
+    let mut cum = 0.0f32;
+    for i in 1..chars.len() {
+        cum += kern_pair_e0234(chars[i - 1].ch, chars[i].ch);
+        chars[i].x += cum;
+    }
+    *width += cum;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
