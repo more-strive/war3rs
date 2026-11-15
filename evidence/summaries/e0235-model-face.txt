@@ -1,0 +1,69 @@
+E-0235 MDL 模型面取证摘要（probe v1，双跑同哈希）
+目标: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## ① 分派接线（e235a）
+PTR_FUN_6fb662ec[0..1] = 0x6f186a90 / 0x6fb662f4（read_bytes 16B 直读）
+回调表消费点 xrefs = 0x6f09c6ea / 0x6f0a38ec（槽58 体+0xDC）/ 0x6f0bf37e
+FUN_6f765130 callers=[]（函数指针注册形，非直呼）
+FUN_6f18e390=槽58 tokenizer 分配链（0x34B HTOKENIZER→FUN_6f18d180 ctor→*(obj+8)=Ordinal_507()）
+callees=0x6f04f1c0,0x6f120628,0x6f120688,0x6f18d180
+
+## ② RTTI 普查（e235b/e235g）
+MDLHANDLERTYPE 双模板=函数指针 typedef type-info（TD 地址 byte 扫零命中=无 COL/vtable）
+MDLDATAHash 族 RTTI: .?AUMDLDATAHash@@@0x6fb7ff90 / TSExplicitList@0x6fb8006c / TSHashTable<HASHKEY_STRI>@0x6fb8026c
+  → 三 TD byte 扫亦零命中=模板无 vtable 实例化；对象域走分节类名表+处理器体锚
+Tokenizer 子类族: CTokenizer/CButtonTokenizer/CCursorTokenizer/CMinimapTokenizer/CSelectionCircleTokenizer
+.data 0x6fb7f940 区分节类名表: SEQSECTION/MDLSOUNDSECTION/GEOSET__/CGeosetColor → 公共柄 0x6fa5aa9c 成对出现
+
+## ③ MDL 解析核（e235c/e235f/e235i）
+FUN_6f819a80=MDL 二进制装载头：魔数 0x584c444d('MDLX') 门+错误面三串+尾 FUN_6f81dd60 终结
+  循环原语=FUN_6f8ae8d0(dword 读)/FUN_6f8aeaa0(节长读)/FUN_6f8ae880(跳段)；唯一 caller=0x6f81ab30
+FUN_6f81b330=分节分派主循环（唯一 caller=FUN_6f819a80）；未知标记=Warning+跳段继续
+22 等值臂（dword 常量→档内字节序 ASCII→处理器体，26/26 反编译 ok）：
+  0x32455250 PRE2 -> 0x6f836d80 (len=1572)
+  0x414f4547 GEOA -> 0x6f82dd50 (len=1105)
+  0x42424952 RIBB -> 0x6f83b730 (len=1562)
+  0x44494c43 CLID -> 0x6f839920 (len=2934)
+  0x454e4f42 BONE -> 0x6f82f6e0 (len=1848)
+  0x4554494c LITE -> 0x6f8319f0 (len=1572)
+  0x48435441 ATCH -> 0x6f832be0 (len=1340)
+  0x4c444f4d MODL -> 0x6f8227b0 (len=575)
+  0x4d454e53 SNEM -> 0x6f83cf00 (len=1277)
+  0x4d455250 PREM -> 0x6f834910 (len=1570)
+  0x4e415854 TXAN -> 0x6f82a1c0 (len=2350)
+  0x504c4548 HELP -> 0x6f832300 (len=1565)
+  0x53424c47 GLBS -> 0x6f825940 (len=599)
+  0x53444e53 SNDS -> 0x6f83c390 (len=818)
+  0x534c544d MTLS -> 0x6f828f30 (len=1174)
+  0x534d4143 CAMS -> 0x6f837ce0 (len=1478)
+  0x534f4547 GEOS -> 0x6f82df10 (len=1088)
+  0x53514553 SEQS -> 0x6f8259b0 (len=1122)
+  0x53524556 VERS -> 0x6f820240 (len=321)
+  0x53545645 EVTS -> 0x6f8387e0 (len=1278)
+  0x53584554 TEXS -> 0x6f826800 (len=700)
+  0x54564950 PIVT -> 0x6f833050 (len=1523)
+二分枢轴（非标记）：0x42424953 0x4554494d 0x4d454e54 0x504c4549 0x534c544e 0x53514554 0x53584555
+注：SNEM/PREM 为字节序机械转换读法（LE 由 VERS/SEQS/GEOS/MODL 验证），语料校验归写码窗
+另体（chunk 标记字节扫命中、分派体不直连）：FUN_6f820380/6f826200/6f829b00/6f82f170=嵌套子解析器带
+
+## ④ 渲染发射体（e235d/e235h/e235j）
+裸名 xrefs 三连 unresolved（如实）；EXTERNAL 符号=OPENGL32.DLL::glDrawElements@EXTERNAL:0x1ff 等
+glDrawElements xrefs = 0x6f0f177d / 0x6f0f1b41（0x6f0f1xxx 顶点数组发射带）+ 0x6f94e4ac（IAT 槽）
+glVertexPointer xrefs = 0x6f0f139d/0x6f0f1571/0x6f0f1ac7+IAT；glColorPointer = 0x6f0f130d/0x6f0f1aeb+IAT；glTexCoordPointer = 0x6f0f16fd/0x6f0f1afe+IAT
+FUN_6f0d30f0=正交投影矩阵构造体（ECX=dest 4x4；6 参 glOrtho 形）；callers=0x6f0d6990/0x6f175550/0x6f190000
+
+## ⑤ 精灵层帧矩形+子链序（e235k+零桥在库体，E-0233 未决①②）
+FUN_6f2c2d10 体：CSpriteFrame 基构造后即 FUN_6f0bd750(in_ECX+0xb4,1)=层帧对 CGlueMgr 布局子基 SetAllPoints（宿主满屏域）
+  → E-0233 未决①「帧矩形布局面」闭合：层帧矩形=宿主布局域满屏，锚=FUN_6f0bd750(子=glue+0xb4,1)
+建序/存储序定案：Background(+0x190)→TopLeft(+0x194)→TopRight(+0x198)；Background 另做 Color 偏好×3+alpha 0x3f000000+DAT_6fbe548c 两分支
+挂链注册体链（在库零桥复读）：FUN_6f0a2c20→FUN_6f0a0b80(CFrame)→FUN_6f097050(CLayer)；CLayer 内表插入点未逐体（残余，写码窗按需）
+  → E-0233 未决②收窄：建序定案+绘制序已有槽11 守卫锚（E-0233 事实③），挂链向不阻塞
+
+## 沿留
+1. FUN_6f186a90 体（内容装载回调真身）已取（guard 0x400000/ECX[8]/+0x1d 三门），装载→解析链交接写码窗按需展开
+2. FUN_6f81ab30（装载头唯一 caller）体未取
+3. 0x6f0f1xxx 发射带逐体（发射体归属已定，体反编译归写码窗/渲染刀）
+4. SNEM/PREM 语料校验（真档 .mdx 分节直方图归写码窗）
+5. E-0147 未决1（注册表 GetOrAdd）不随刀
+
+断言: PASS 84 / FAIL 0

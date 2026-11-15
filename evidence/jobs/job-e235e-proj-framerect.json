@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0235 刀面④b+⑤——FUN_6f0d30f0 体/callers/callees（E-0233 锚=层投影矩阵非 quad）+FUN_6f0bd750 callers 全点（锚点对装配调用面→glue+0xb4,1 精灵层帧矩形布局点归属，E-0233 未决①）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0d30f0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0d30f0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f0d30f0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0bd750" } }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0235 刀面②——MDLHANDLERTYPE 带猎捕：双模板 RTTI TD（BU 形 TD=0x6fbb6c58/AU 形 TD=0x6fbb6ca0，E-0147⑤ 串锚 0x6fbb6c60/ca8−8）LE 地址 byte 扫找 COL+0xC 槽→COL 链；ABUMDLDATA/MDLDATA/Tokenizer 串普查。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "586cbb6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "a06cbb6f" } },
+  { "tool": "search_strings", "args": { "pattern": "ABUMDLDATA", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "MDLDATA", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "Tokenizer", "mode": "literal" } }
+ ]
+}

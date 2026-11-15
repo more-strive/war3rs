@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0235 刀面②续——MDLDATA 对象域猎捕：三 RTTI TD（MDLDATAHash TD=0x6fb7ff88/TSExplicitList<MDLDATAHash> TD=0x6fb80064/TSHashTable<MDLDATAHash,HASHKEY_STRI> TD=0x6fb80264）LE 地址 byte 扫→COL/vtable 链；.data 模型域静态配置带直读（chunk 名表区 0x6fb7f940/0x6fb7fc70 各 96B，e235c GEOS/SEQS 命中区）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "88ffb76f" } },
+  { "tool": "search_bytes", "args": { "pattern": "6400b76f" } },
+  { "tool": "search_bytes", "args": { "pattern": "6402b76f" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb7f940", "length": 96 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb7fc70", "length": 96 } }
+ ]
+}

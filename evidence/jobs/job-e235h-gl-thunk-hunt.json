@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 刀面④续——GL thunk 命名探针（e235d 名基 xrefs 落空的回落）：search_procedures 'gl' 字面前缀普查+search_strings 'glDrawElements'（导入名串→IAT 解析链锚）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_procedures", "args": { "pattern": "gl", "mode": "literal", "case_sensitive": false } },
+  { "tool": "search_strings", "args": { "pattern": "glDrawElements", "mode": "literal" } }
+ ]
+}

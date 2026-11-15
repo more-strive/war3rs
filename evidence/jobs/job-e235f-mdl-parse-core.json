@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0235 刀面③续——MDL 解析核反编译批：FUN_6f186a90（PTR_FUN_6fb662ec[0] 内容装载回调真身，e235a 点值）体+callers；chunk 分派主循环 FUN_6f81b330（VERS/MTLS/GEOS/SEQS 四标记同体）+callers；MDLX 头处理对 FUN_6f819a80/6f81a860；逐 chunk 处理器四体 FUN_6f820380(VERS)/6f826200(SEQS)/6f829b00(MTLS)/6f82f170(GEOS)。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f186a90" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f186a90" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f81b330" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f819a80", "0x6f81a860", "0x6f81b330", "0x6f820380", "0x6f826200", "0x6f829b00", "0x6f82f170"] } }
+ ]
+}

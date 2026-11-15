@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0235 刀面③收口——分派体 FUN_6f81b330 直连 22 分节处理器全批反编译（HELP 6f832300/LITE 6f8319f0/RIBB 6f83b730/PRE2 6f836d80/GEOA 6f82dd50/CLID 6f839920/BONE 6f82f6e0/SNEM 6f83cf00/ATCH 6f832be0/MODL 6f8227b0/PREM 6f834910/TXAN 6f82a1c0/SEQS 6f8259b0/MTLS 6f828f30/GLBS 6f825940/SNDS 6f83c390/CAMS 6f837ce0/GEOS 6f82df10/TEXS 6f826800/VERS 6f820240/EVTS 6f8387e0/PIVT 6f833050）+读原语三体（6f8ae8d0 dword 读/6f8aeaa0 长度读/6f8ae880 跳段）+终结体 6f81dd60+MDL 装载头 callers。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f832300", "0x6f8319f0", "0x6f83b730", "0x6f836d80", "0x6f82dd50", "0x6f839920", "0x6f82f6e0", "0x6f83cf00", "0x6f832be0", "0x6f8227b0", "0x6f834910"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f82a1c0", "0x6f8259b0", "0x6f828f30", "0x6f825940", "0x6f83c390", "0x6f837ce0", "0x6f82df10", "0x6f826800", "0x6f820240", "0x6f8387e0", "0x6f833050"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f8ae8d0", "0x6f8aeaa0", "0x6f8ae880", "0x6f81dd60"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f819a80" } }
+ ]
+}

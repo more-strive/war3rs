@@ -138,13 +138,14 @@
 
 ## TR-ASSET 资产装载链（精灵/名注册表/播放）｜P1-P2
 
-范围：E-0134/0147/0149/0151/0152/0156/0159/0160（+E-0124 G2 首屏契约互链，G2 门槛判定=满足）。
+范围：E-0134/0147/0149/0151/0152/0156/0159/0160/0235（+E-0124 G2 首屏契约互链，G2 门槛判定=满足）。
 
-- 可写刀：—（静态面首刀 E-0157 已落 assetreg.rs；后续刀=运行期行为面，待取证）。
+- 可写刀：**E-0235 MDL 解析核写码窗**（取证面已铺：MDLX 装载头+22 分节分派表+26 处理器体+读原语在库；按节转录 GEOS/MTLS/SEQS 字段→解析器；SNEM/PREM 语料直方图校验先行）。
 - 待取证：生产者链已闭合（E-0159）；沿留三件已由 **E-0160**〔取证窗T 续刀〕收口：容器=CCampaignListBox 侵入式双链+选择模型〔**+0x1F4=选中项指针，E-0159「队列窥视」定性勘误**〕、mode4 尾段=Mission%d 节循环+扩展名分流、CampaignList 读侧=MPQ 版本化名 CampaignFile_V%d/写侧=存档 Campaigns.w3p 双文件定案；沿留见 e0160.md 未决，运行期面待取证。
 - 已落码：E-0134 部分（精灵最小渲染单元经 E-0135 消费）；**E-0157**（E-0147/0149/0151/0152/0156 静态面产品化——`glue` 旁新模块 `assetreg`：注册表面/插入负缓存三层/双池/cinematic 请求链/CStatus 族+字节锚测试 6/6）。/**E-0159**（请求带生产者链产品化 assetreg §⑥——三站消费者/+0x10e 五位点全集/FUN_6f28b160 全字节锚/三源体/case2·case8 读方/GetOrAdd 五核+未决①队列容器 RTTI 链收口〔CListBoxWar3Node/CCampaignListBox/CCampaignListBoxData〕，2026-11-12 并行窗B 改派 bd77cd2）；**E-0160（容器与源档收尾产品化 assetreg §⑦，21c9769 并行窗U 零桥写码刀）**；**P1 线三①运行期对象模型+消费接线已落码 552445f（assetreg §⑧ RegistryHost/负缓存/双池+assetflow 内容源→%s_V%d→war3skins→DecodedSurface；真档回放 9/9，2026-11-12）**
 - 认领：窗 Q 资产链连投四刀（E-0147/0149/0151/0152 提交序在案）；窗 M 写码刀 E-0157（2026-11-11 23:07 e0147.md 尾认领）；窗B 改派 E-0159 已落码（bd77cd2，2026-11-12）。**P1 前端实装班线三① 资产链接入已落码收班（552445f，2026-11-12，快照；e0159 运行期实验面归 P0 班）**。现状以 git log 为准。
 - **2026-11-15 主菜单全屏背景层刀（E-0233 已闭合挂号，语料零桥+写码同刀）**：三层精灵帧资源身份收口——注册表键空间=war3skins [Default] 版本化键（GlueSpriteLayer{Background,TopLeft,TopRight}×V{0,1,1Beta}+MainMenuLogo×三）→全 MDLX 模型（Background=MainMenu3D 3D 场景/角板；字面 .mdl 全 MISS、.mdx 在档=E-0183③ 现象族）；绘制序登记（CGlueMgr 槽11 FUN_6f2d8110 守卫 this+0x190 先于子链；E-0216④ FUN_6f0d30f0=层正交投影矩阵半收口）；落码 glue/spritelayers+menu_preview 装配线（模型面=结构化 Pending 不造占位）；详见 docs/evidence/e0233.md。
+- **2026-11-15 MDL 模型面取证刀（E-0235 已挂号，主菜单背景点亮前置）**：装载头 FUN_6f819a80（'MDLX' 魔数门+错误面三串+读原语三体）+分派主循环 FUN_6f81b330（22 分节标记→处理器全批 26 体）+分派接线（PTR_FUN_6fb662ec[0]=FUN_6f186a90 真身+18 caller 面）+渲染发射带归属（glDrawElements xrefs=0x6f0f1xxx 两点+IAT；四组 Pointer 调用点）+FUN_6f0d30f0 定案=正交投影矩阵构造体（E-0216④ 收口）+精灵层帧矩形闭合（FUN_6f0bd750(glue+0xb4,1)=层帧 SetAllPoints 宿主域，E-0233 未决①）+建序 B→TL→TR 定案（未决②收窄）；MDLDATAHash/Tokenizer 子类族 RTTI 在档；详见 docs/evidence/e0235.md。
 
 ## TR-SAVE 存档线｜P2
 

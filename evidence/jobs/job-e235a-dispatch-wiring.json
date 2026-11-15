@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0235 刀面①——MDL 分派接线闭环：PTR_FUN_6fb662ec 全局回调表点值直读+引用点（槽58 体内内容装载回调的真身接线）+FUN_6f765130 分派回调被调面+FUN_6f18e390 槽58 tokenizer 分配链体/callees（tokenizer 装载主链）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6fb662ec", "length": 16 } },
+  { "tool": "xrefs", "args": { "address": "0x6fb662ec" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f765130" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18e390" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f18e390" } }
+ ]
+}
