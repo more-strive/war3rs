@@ -1,0 +1,15 @@
+E-0211 R string-heap family (probe v1, double-run deterministic)
+subject sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+RCString model: wrapper {vftable, node@+8}; node {refcount@+4, ..., cstr@+0x1c}
+concat 6f050d30: lhs-null -> copy rhs; rhs-null -> no-op (keep lhs);
+  both -> 6f051130: 4100B stack buf (copy cap 0x1001 + UNBOUNDED append,
+  engine relies on short strings - UB beyond 4100, product must not replicate)
+  -> intern via 6f051310 copy (intern add 6f0510b0: hash 6f052100 / create 6f051f70)
+intern table == literal string table (FUN_6f7eda90 id*0x10 + base, same table)
+empty singleton: node==0 / PTR_vftable_6fb5984c; accessor returns 0
+manager: CStringManager singleton DAT_6fbb8748, 0x28B, RCString.cpp@0x22 (PDB)
+remaining bodies (not taken): 6f0515a0 decrement, 6f052100 hash, 6f051f70 create,
+  6f0504f0 manager ctor - internals not observable via VM semantics
+
+asserts: PASS 19 / FAIL 0
