@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ac——Ipse ctor 逐体：6f103d60（0x978B 就地构造——族 vt 装配/族 2-3 节点类定名关键）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f103d60"] }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fAC:q1-relation 族1=Relation Dispatch
+PASS: fAC:q2-relation-l 族2=Relation (l)
+PASS: fAC:q3-behavior 族3=Behavior Dispatch
+PASS: fAC:q4-behavior-l 族4=Behavior (l)——与 24 位句柄实体通知身份互证
+PASS: fAC:q5-prmaps 第五=PrMaps 优化器（独立）
+PASS: fAC:queue-ctor-pair 三构造原语分族
+PASS: fAC:static-base 队列上下文基（静态）
+PASS: fAC: NIpse::CPoQuery::vftable
+PASS: fAC: NIpse::CRlAgentDef::vftable
+PASS: fAC: NIpse::CPrClusterGroup::vftable
+PASS: fAC: NTempest::CLinkedList<NIpse::CRlAgent>::
+PASS: fAC: NTempest::CLinkedList<NIpse::CRlAgentDef
+TOTAL PASS 23/23
