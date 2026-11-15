@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0235 增补·ad：vt+0x10c 渲染槽猎捕第一跳——6f7c0c20（模型列表渲染分派壳）与 6f749c10（CliffGeoset 静态准备体）的 callers 全表：定位渲染驱动者（管理器 this 语境）与模型装载/准备调用链，为对象 ctor→vtable 槽 0x10c 体（动画求值真身）定位插入站。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "xrefs", "args": { "address": "0x6f7c0c20" } },
+    { "tool": "xrefs", "args": { "address": "0x6f749c10" } }
+  ]
+}

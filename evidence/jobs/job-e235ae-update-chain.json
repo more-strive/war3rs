@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 增补·ad 续（ae）：CliffGeoset 准备体唯一 caller 0x6f748676 的宿主函数体（模型更新/装载链=动画求值候选真身）+渲染分派壳两代表 caller 宿主（首 caller 0x6f285171 与密集带 0x6f2d8751 族各一）——vt+0x10c 槽定位第二跳。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f748676", "0x6f285171", "0x6f2d8751"] } }
+  ]
+}
