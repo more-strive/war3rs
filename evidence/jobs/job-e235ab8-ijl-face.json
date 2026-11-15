@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·刀4 终审：切共享会话目标→ijl15.dll（334aa12f）——FUN_6f7beed0 写入的 JPEG_CORE_PROPERTIES 槽值语义（DIBColor=4/DIBChannels=0 档位=输出色空间）读侧验证：ijl15 导出 4 (ijlRead) 内部 RGB 转换路径采样。目标 ijl15.dll sha256 334aa12f 开头（e0045 锚）。",
+ "calls": [
+  { "tool": "binary_session", "args": {} },
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/ijl15.dll" } }
+ ]
+}
