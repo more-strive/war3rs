@@ -1,0 +1,9 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fAF:c1-getter-text getter+[+8] 串门+SetText 族
+PASS: fAF:c2-mode1-screen 模式 1 屏切族分发（七连调用）
+PASS: fAF:c3-error-dialog 512×2 双串格式化+0xe 错误弹窗
+PASS: fAF:all-consumers 三站全数消费者（+0x10e 生产者残项维持——8 候选零生产者）
+TOTAL PASS 8/8

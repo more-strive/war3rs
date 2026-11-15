@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0152 af——+0x10e 生产者三体反编译：6f2c91f0/6f2cdf10/6f2cdf80（glue 带队列填充方+容器类身份）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f2c91f0", "0x6f2cdf10", "0x6f2cdf80"] }
+    }
+  ]
+}

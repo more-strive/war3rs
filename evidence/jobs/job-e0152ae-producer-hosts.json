@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0152 ae——+0x10e 生产者三站定位：0x6f2c91f0/0x6f2cdf10/0x6f2cdf80 包含体（glue 带队列填充方）",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2c91f0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2cdf10" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2cdf80" } }
+  ]
+}
