@@ -338,8 +338,24 @@ pub fn decode_jpeg_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
             }
             Pixels::Bgra(bgra)
         }
-        // 4 分量（CMYK32 形态）：原样返回，通道语义未证（E-0051 未决③）。
-        PixelFormat::CMYK32 => Pixels::FourChannel(pixels),
+        // 4 分量（CMYK32=Adobe 反相存档形态）：FUN_6f7beed0 IJL 属性面定谳
+        // （E-0235 刀4：DIBChannels=0〔自动〕+DIBColor=4+行宽×4=引擎请求
+        // RGBA 出口，ijl15 内建 CMYK→RGB 变换）——转换公式采 libjpeg/PIL
+        // 同族 Adobe 反相式 R=(255−c)·(255−K)/255（整数域），Python PIL
+        // 独立实现对拍 1024/1024 逐像素零差（Blue_Glow2 锚）。alpha 恒 0xFF
+        // （BGR 面=RGB24 同形；四通道无 alpha 域）。
+        PixelFormat::CMYK32 => {
+            let mut bgra = Vec::with_capacity(pixels.len());
+            for px in pixels.chunks_exact(4) {
+                // Adobe 反相整数域：R=(255−c)·(255−K)/255（通道序 CMYK）。
+                let kk = 255 - px[3] as u16;
+                let r = ((255 - px[0] as u16) * kk / 255) as u8;
+                let g = ((255 - px[1] as u16) * kk / 255) as u8;
+                let b = ((255 - px[2] as u16) * kk / 255) as u8;
+                bgra.extend_from_slice(&[b, g, r, 0xff]);
+            }
+            Pixels::Bgra(bgra)
+        }
         // 灰度：语料未观察到（E-0051 普查）；按等值 BGR + A=0xFF 展开。
         PixelFormat::L8 => {
             let mut bgra = Vec::with_capacity(pixels.len() * 4);

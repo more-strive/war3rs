@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·刀4 续：四通道 JPEG 引擎消费面——FUN_6f7bf990 callers（纹理上传方：CMYK 像素去向/逐像素转换）+FUN_6f6f0260 体（BLP mip 分发第二 caller）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7bf990" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6f0260" } }
+ ]
+}

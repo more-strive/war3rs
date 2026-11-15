@@ -289,3 +289,40 @@ fn layout_constants() {
     assert_eq!(0x5C + MIP_SLOTS * 4, 0x9C, "共享头长紧随长度表");
     assert_eq!(0x9C + 4, 0xA0, "共享 JFIF 头紧随头长");
 }
+/// 四通道（CMYK32=Adobe 反相）→BGRA 转换验收（E-0235 刀4）：Blue_Glow2
+/// 真档 mip0——Python PIL（libjpeg Adobe 路径）独立实现逐像素对拍锚。
+#[test]
+fn cmyk32_blue_glow2_matches_pil_adobe_conversion() {
+    let crypt = CryptTable::new();
+    let mut arch = open("war3.mpq");
+    let raw = match arch.read_file(&crypt, b"Textures\\Blue_Glow2.blp") {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("skip-with-reason: Blue_Glow2.blp extract failed: {e}");
+            return;
+        }
+    };
+    let mip = decode_jpeg_mip(&raw, 0).expect("jpeg mip0");
+    let war3::blp::Pixels::Bgra(bgra) = &mip.pixels else {
+        panic!("四通道应已转 BGRA（刀4 面）");
+    };
+    // 期望值：Python PIL（Adobe 反相公式，独立实现）预计算的 8 点锚
+    // （32×32 图；角落黑/中心暖色调族——probe 双跑同哈希源）。
+    let w = 32usize;
+    let expected: [((usize, usize), [u8; 3]); 8] = [
+        ((0, 0), [1, 0, 2]),
+        ((1, 0), [0, 0, 2]),
+        ((2, 0), [0, 0, 1]),
+        ((16, 16), [137, 95, 97]),
+        ((31, 0), [2, 0, 1]),
+        ((0, 31), [2, 0, 1]),
+        ((31, 31), [1, 0, 1]),
+        ((20, 10), [89, 12, 14]),
+    ];
+    for ((x, y), want) in expected {
+        let off = (y * w + x) * 4;
+        let got = [bgra[off + 2], bgra[off + 1], bgra[off]]; // BGR→RGB
+        assert_eq!(got, want, "pixel ({x},{y}) CMYK→RGB 对拍 PIL");
+        assert_eq!(bgra[off + 3], 0xff, "alpha 恒 0xFF");
+    }
+}

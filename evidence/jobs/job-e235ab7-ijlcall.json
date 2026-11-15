@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·刀4 收口：FUN_6f7beed0 全文复读（e23 raw 在库零桥）+FUN_6f7bf990 体（分发包装：输出缓冲格式/步长）——四通道 ijl 消费（输出类型/dib 步长）终审。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7beed0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7bf990" } }
+ ]
+}

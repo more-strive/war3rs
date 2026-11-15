@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·刀4：ijl15.dll（334aa12f）内部——色空间枚举常量扫描：IJL_RGBA/4 通道 CMYK 转换表与 'CMYK' 串。定位 ijlRead 出口转换路径。",
+ "calls": [
+  { "tool": "search_strings", "args": { "pattern": "CMYK", "mode": "literal" } },
+  { "tool": "search_bytes", "args": { "pattern": "4d594b43" } }
+ ]
+}

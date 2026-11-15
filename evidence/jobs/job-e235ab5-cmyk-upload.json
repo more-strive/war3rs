@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0235 补录·刀4 续二：FUN_6f1957a0（mip 分发唯一上层=纹理装载/上传方）——四通道像素引擎侧去向（ijl 输出槽类型+GL 上传格式）定谳。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1957a0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1957a0" } }
+ ]
+}
