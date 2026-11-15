@@ -11,6 +11,17 @@
 //! 1′）。本模型收集器挂 MemberB=产品面占位（成员=共享基座非「暂停成员」，
 //! af..ai 后此选择语义=占位注记）。
 //!
+//! **o..r 轮构造图谱对合（2026-11-15 取证班十一）**：CNetObserver::vftable
+//! =0x6f987010 恰两引用站——ctor `6f3020b0`（**`[+0x30]=0x40` 桶计数**+`+0x34`
+//! 桶数组 eh_vector 64 元）+全构造 `6f302160`（零初始化域 0x134..0x300，零
+//! Ghidra caller=间接构造）+dtor `6f303ea0`（64 桶逆序释放+**桶行元素=内嵌
+//! CallbackObserver**〔RTTI 串 6fb8c2fc 钉定〕+行 vt 槽1 虚调）。**§8
+//! 「record[0]+0xc/+0x18 写方」读法勘正**：ctor/dtor 全字段清单无此二偏移
+//! 写——观察者对挂点域归属=**CNetData 记录行**（env 表 `[X+slot*4]`，尺寸
+//! 0x23c8）非 CNetObserver 本体；本注记「+4/+0x10 内嵌」为 af..ai 轮
+//! CNetObserver 对象读法（+4/+0x10=**CNetObserver 自身**的两 CObserver），
+//! 与 CNetData 行侧写方链（E-0225 fb20 注册站族）分立不冲突。
+//!
 //! ae 轮补证：中间跳=观察者对→CGameUI 槽3 键域分发器（0..0x20 跳表
 //! case 3/0xc/5/4 四臂 FUN_6f353180/31b0/3330/353530 调分发体）+六调用站
 //! （PauseGame native 0x6f1f1ad0/Save 臂/四臂）——本模型把该跳折叠为
