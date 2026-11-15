@@ -1,6 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8/9：
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8/9/10：
 //! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源/几何集动画/
-//! 粒子发射器 2 全链转录；主菜单 3D 背景点亮前置）。
+//! 粒子发射器 1·2/挂接点全链转录；主菜单 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -28,13 +28,18 @@
 //!   KGAC（dim3）/KGAO（dim1）子块族（读体调用点原版不检返 0）。
 //! - **刀9 粒子发射器 2**（FUN_6f836d80 节体+FUN_6f836840 读体，e235i/
 //!   e235q raw）：gen 核+171B 尾+KP2R/L/E/G/N/S/W/V（dim1）子块族。
+//! - **刀10 挂接点/粒子发射器 1**（FUN_6f832be0/6f832ad0+FUN_6f834910/
+//!   6f834630，e235i/e235q raw）：ATCH=gen 核+`[路径 0x104][u32]`+
+//!   KATV；PREM=gen 核+284B 尾（4f32+路径 0x104+2f32）+KPLN/KPEE/
+//!   KPEG/KPEL/KPES/KPLT/KPEV（dim1）。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS/LITE/GEOA/PRE2（刀2/5/7/8/9 已转录）；ATCH/RIBB/CLID/
+//!   GEOS/MTLS/CAMS/LITE/GEOA/PRE2/ATCH/PREM（刀2/5/7/8/9/10 已转录）；
+//!   RIBB/CLID/
 //!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/83b730/839920/83cf00/
 //!   834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
 //!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
@@ -429,6 +434,41 @@ pub struct ParticleEmitter2 {
     pub visibility: Option<KeyTrackF32>,
 }
 
+/// 挂接点（ATCH：FUN_6f832be0 节体+FUN_6f832ad0 读体——gen 核+`[路径
+/// 0x104][u32]`+KATV（dim1 可见性）子块族；id 表注册 typeId
+/// 0x50000000；越界面「Attachment visKeys/Attachment」）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttachmentNode {
+    pub node: GenObject,
+    /// 路径（0x104 定长串；语料两形在档：挂接点名族=空串、发射器族=
+    /// `.MDL` 大写形——E-0183 装载链改写 'x' 机制的输入面）。
+    pub path: String,
+    /// 尾 u32（真档 HeroArchMage=0..15 顺列挂接位；语义细分未证）。
+    pub residual: u32,
+    /// KATV（dim1；FUN_6f826dc0「visibility keys in attachment」）。
+    pub visibility: Option<KeyTrackF32>,
+}
+
+/// 粒子发射器 1（PREM：FUN_6f834910 节体+FUN_6f834630 读体——gen 核+
+/// `[4×f32][路径 0x104][2×f32]`+KPLN「longitude」/KPEE「emission rate」/
+/// KPEG「gravity」/KPEL「particle life」/KPES「particle speed」/KPLT
+/// 「latitude」（dim1，FUN_6f833320）/KPEV「visibility」（dim1，
+/// FUN_6f826dc0）子块族；id 表注册 typeId 0x60000000）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParticleEmitter1 {
+    pub node: GenObject,
+    pub floats4: [f32; 4],
+    pub path: String,
+    pub floats2: [f32; 2],
+    pub longitude: Option<KeyTrackF32>,
+    pub emission_rate: Option<KeyTrackF32>,
+    pub gravity: Option<KeyTrackF32>,
+    pub particle_life: Option<KeyTrackF32>,
+    pub speed: Option<KeyTrackF32>,
+    pub latitude: Option<KeyTrackF32>,
+    pub visibility: Option<KeyTrackF32>,
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -455,6 +495,9 @@ pub struct MdlxModel {
     pub geoset_animations: Vec<GeosetAnimation>,
     /// 刀9 面：粒子发射器 2（PRE2）。
     pub particle_emitters2: Vec<ParticleEmitter2>,
+    /// 刀10 面：挂接点（ATCH）/粒子发射器 1（PREM）。
+    pub attachments: Vec<AttachmentNode>,
+    pub particle_emitters1: Vec<ParticleEmitter1>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -779,6 +822,14 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                     u32::from_le_bytes(*b"HELP"),
                     &mut model.helpers,
                 )?;
+                cur.pos = end;
+            }
+            SectionTag::Atch => {
+                parse_attachments(&bytes[start..end], &mut model.attachments)?;
+                cur.pos = end;
+            }
+            SectionTag::Prem => {
+                parse_particle_emitters1(&bytes[start..end], &mut model.particle_emitters1)?;
                 cur.pos = end;
             }
             SectionTag::Pre2 => {
@@ -1584,6 +1635,158 @@ fn parse_particle_emitters2(
             }
             if consumed > incl {
                 return Err(MdlxError::GenObjectSectionOverrun { tag, offset: p });
+            }
+        }
+        out.push(emitter);
+        p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// ATCH 节（FUN_6f832be0/6f832ad0 转录：`[incl][gen 核][路径 0x104]
+/// [u32]`+KATV 子块族）。
+fn parse_attachments(section: &[u8], out: &mut Vec<AttachmentNode>) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"ATCH");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, tag)?;
+        consumed += gen_total;
+        if p + 0x108 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let path = fixed_str_at(section, p, 0x104);
+        p += 0x104;
+        let residual = u32_at(section, p);
+        p += 4;
+        consumed += 0x108;
+        let mut att = AttachmentNode {
+            node,
+            path,
+            residual,
+            visibility: None,
+        };
+        // KATV 子块族（FUN_6f832ad0 分派：dim1 读体+未知跳段）。
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            match subtag {
+                // KATV（可见性 dim1）。
+                0x5654_414b => {
+                    att.visibility =
+                        Some(read_key_track(section, &mut p, &mut consumed, 1, subtag)?)
+                }
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                }
+            }
+            if consumed > incl {
+                return Err(MdlxError::GenObjectKeysOverrun { tag, offset: p });
+            }
+        }
+        out.push(att);
+        p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// PREM 节（FUN_6f834910/6f834630 转录：`[incl][gen 核][4×f32][路径
+/// 0x104][2×f32]`〔尾 0x11c=284B〕+KPE 族子块族）。
+fn parse_particle_emitters1(
+    section: &[u8],
+    out: &mut Vec<ParticleEmitter1>,
+) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"PREM");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, tag)?;
+        consumed += gen_total;
+        if p + 0x11c > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let mut floats4 = [0.0f32; 4];
+        for (i, f) in floats4.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 16;
+        let path = fixed_str_at(section, p, 0x104);
+        p += 0x104;
+        let floats2 = [f32_at(section, p), f32_at(section, p + 4)];
+        p += 8;
+        consumed += 0x11c;
+        let mut emitter = ParticleEmitter1 {
+            node,
+            floats4,
+            path,
+            floats2,
+            longitude: None,
+            emission_rate: None,
+            gravity: None,
+            particle_life: None,
+            speed: None,
+            latitude: None,
+            visibility: None,
+        };
+        // KPE 子块族（FUN_6f834630 分派：dim1 读体+未知跳段）。
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            let field = match subtag {
+                0x4e4c_504b => &mut emitter.longitude,     // KPLN
+                0x4545_504b => &mut emitter.emission_rate, // KPEE
+                0x4745_504b => &mut emitter.gravity,       // KPEG
+                0x4c45_504b => &mut emitter.particle_life, // KPEL
+                0x5345_504b => &mut emitter.speed,         // KPES
+                0x544c_504b => &mut emitter.latitude,      // KPLT
+                0x5645_504b => &mut emitter.visibility,    // KPEV
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                    if consumed > incl {
+                        return Err(MdlxError::GenObjectKeysOverrun { tag, offset: p });
+                    }
+                    continue;
+                }
+            };
+            *field = Some(read_key_track(section, &mut p, &mut consumed, 1, subtag)?);
+            if consumed > incl {
+                return Err(MdlxError::GenObjectKeysOverrun { tag, offset: p });
             }
         }
         out.push(emitter);

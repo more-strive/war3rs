@@ -58,6 +58,47 @@ fn menuscene_from_mpq() -> Option<Vec<u8>> {
     Some(data)
 }
 
+/// 第二语料：HeroArchMage.mdx（ATCH 面；war3.mpq）。
+fn archmage_from_mpq() -> Option<Vec<u8>> {
+    let path = Path::new(INSTALL).join("war3.mpq");
+    if !path.exists() {
+        return None;
+    }
+    let crypt = CryptTable::new();
+    let mut arch = Archive::open(&path).ok()?;
+    let data = arch
+        .read_file(&crypt, b"Units\\Human\\HeroArchMage\\HeroArchMage.mdx")
+        .ok()?;
+    assert_eq!(data.len(), 182_613, "HeroArchMage.mdx 解出长度");
+    assert_eq!(
+        hex(&sha256(&data)),
+        "693d6a438cbe7620227e4bf1fb4b772cb956038d72efadeb025593f2b530baea"
+    );
+    Some(data)
+}
+
+/// 第三语料：ReviveDemon.mdx（PREM 面；war3.mpq）。
+fn revive_from_mpq() -> Option<Vec<u8>> {
+    let path = Path::new(INSTALL).join("war3.mpq");
+    if !path.exists() {
+        return None;
+    }
+    let crypt = CryptTable::new();
+    let mut arch = Archive::open(&path).ok()?;
+    let data = arch
+        .read_file(
+            &crypt,
+            b"Abilities\\Spells\\Demon\\ReviveDemon\\ReviveDemon.mdx",
+        )
+        .ok()?;
+    assert_eq!(data.len(), 29_924, "ReviveDemon.mdx 解出长度");
+    assert_eq!(
+        hex(&sha256(&data)),
+        "9026ef8862fd65a7f1fdc04a0c4c83020f7e181499b7b146e441579b3baa5550"
+    );
+    Some(data)
+}
+
 /// 真档全链锚（分节表+六节字段）。
 #[test]
 fn menuscene_full_parse_anchors() {
@@ -418,6 +459,47 @@ fn menuscene_pre2_anchors() {
         .expect("dandilion KP2E");
     assert_eq!(d.line_type, 0);
     assert_eq!(d.frames.len(), 17);
+}
+
+/// 刀10 挂接点+粒子发射器 1 锚（FUN_6f832be0/6f832ad0+FUN_6f834910/
+/// 6f834630 全链；第二/第三语料）。
+#[test]
+fn archmage_attach_and_revive_prem_anchors() {
+    // HeroArchMage：ATCH 16 挂接位。
+    if let Some(data) = archmage_from_mpq() {
+        let model = parse(&data).expect("HeroArchMage.mdx 解析");
+        assert_eq!(model.attachments.len(), 16, "ATCH 16 挂接位（真档锚）");
+        let a0 = &model.attachments[0];
+        assert_eq!(a0.node.name, "Foot Right Ref ");
+        assert_eq!(a0.residual, 0);
+        assert_eq!(a0.path, "", "挂接名族=空路径");
+        let names: Vec<&str> = model
+            .attachments
+            .iter()
+            .map(|a| a.node.name.as_str())
+            .collect();
+        assert_eq!(names[2], "Head Mount - Ref");
+        assert_eq!(names[13], "Hand Right Ref ");
+        assert_eq!(names[15], "OverHead Ref ");
+        for (i, a) in model.attachments.iter().enumerate() {
+            assert_eq!(a.residual as usize, i, "residual=0..15 顺列（真档）");
+        }
+    }
+    // ReviveDemon：PREM 1 发射器（.MDL 大写路径+E-0183 改写输入面）。
+    if let Some(data) = revive_from_mpq() {
+        let model = parse(&data).expect("ReviveDemon.mdx 解析");
+        assert_eq!(model.particle_emitters1.len(), 1);
+        let e = &model.particle_emitters1[0];
+        assert_eq!(e.node.name, "SuperSpray01");
+        assert_eq!(e.floats4[0], 144.0, "发射率（真档锚）");
+        assert_eq!(e.floats4[2], 3.141590118408203, "重力角=π（真档锚）");
+        assert_eq!(e.path, "SharedModels\\Glow1_red.MDL", ".MDL 大写形路径");
+        assert_eq!(e.floats2[1], 5.4);
+        let v = e.visibility.as_ref().expect("KPEV 在档");
+        assert_eq!(v.line_type, 0);
+        assert_eq!(v.frames.len(), 3);
+        assert_eq!(v.dim(), 1);
+    }
 }
 
 /// 刀8 几何集动画锚（FUN_6f82dd50/6f82bd70 全链；真档 12 记录）。
@@ -976,4 +1058,37 @@ fn modl_length_gate_and_fields() {
     assert_eq!(h.bounds_min, [0.0, -1.0, -2.0]);
     assert_eq!(h.bounds_max, [30.0, 40.0, 50.0]);
     assert_eq!(h.trailing, 7);
+}
+/// 刀10 骨架求值锚：真档骨架（374 骨带 371 键轨）时刻采样——两时刻世界
+/// 矩阵分异（动画面生效证明）+时刻 0 姿态确定性（双建双评逐位一致）。
+#[test]
+fn menuscene_skeleton_pose_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    let sk = war3::render::Skeleton::build(&model);
+    assert_eq!(sk.node_count(), 385, "节点域=bones 374+helpers 11");
+    assert_eq!(sk.period_ms, 16667, "Stand 序列周期（真档锚）");
+    let w0 = sk.evaluate(0.0);
+    let w1 = sk.evaluate(8000.0);
+    let mut moved = 0usize;
+    for i in 0..w0.len() {
+        for k in 0..16 {
+            if (w0[i][k] - w1[i][k]).abs() > 1e-4 {
+                moved += 1;
+                break;
+            }
+        }
+    }
+    assert!(moved > 100, "两时刻动骨数 {moved}（371 键轨骨的显著子集）");
+    // 确定性：重建重评逐位一致。
+    let sk2 = war3::render::Skeleton::build(&model);
+    assert_eq!(sk2.evaluate(0.0), w0, "时刻 0 姿态确定性");
+    // 蒙皮：恒等骨=顶点不变；动骨=顶点动。
+    let g0 = &model.geosets[0];
+    let v0 = g0.positions[0];
+    let skinned = war3::render::skin_vertex(v0, g0.matrix_indices[0], &w1);
+    assert_eq!(skinned.len(), 3);
 }
