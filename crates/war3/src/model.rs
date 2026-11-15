@@ -201,12 +201,23 @@ pub struct Geoset {
     /// MTGC/MATS：矩阵组计数族（u32；语义细分未证=原样承载）。
     pub matrix_group_counts: Vec<u32>,
     pub material_slots: Vec<u32>,
-    /// 尾直读段（FUN_6f82dc70 体：u32×3+f32+vec3×2；字段语义未证=原样）。
+    /// 尾直读段（FUN_6f82dc70 体：u32×3+f32+vec3×2）。**首 u32=材质索引**
+    /// （写域 +0x90；三源定谳：消费体 FUN_6f749c10 `geoset[+0x90]×0xa4+
+    /// 材质数组`+ROC 档 33 集 {0..30}<31 材质+_exp 档 18 集全<14——
+    /// E-0235 刀3 定谳；早前「≠materialId 证伪」系快查脚本漏跳 MATS 载荷
+    /// 的勘误在案）。
     pub tail: ([u32; 3], f32, [f32; 3], [f32; 3]),
     /// 组范围段（FUN_6f82bd00：count+n×(f32+vec3+vec3)）。
     pub group_extents: Vec<(f32, [f32; 3], [f32; 3])>,
     /// UVAS：每集 UV（f32×2/顶点；FUN_6f8aeb40 读体+真档 3024=378×8 定宽）。
     pub uv_sets: Vec<Vec<[f32; 2]>>,
+}
+
+impl Geoset {
+    /// 材质索引（尾首 u32；三源定谳见 `tail` 注记）。
+    pub fn material_index(&self) -> u32 {
+        self.tail.0[0]
+    }
 }
 
 /// 材质层（FUN_6f828c60 体转录：incl+6 字段+KMTA/KMTF 键轨段〔键轨体

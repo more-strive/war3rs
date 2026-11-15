@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0235 补录·刀3 续三：0x6f7c0 管理带普查（render-all/materialize-all 的邻居=register/unregister→渲染对象构造与类身份）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_procedures", "args": { "pattern": "FUN_6f7c0", "mode": "literal" } }
+ ]
+}

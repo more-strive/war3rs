@@ -593,6 +593,10 @@ struct Preview {
     slots: Vec<Option<ScreenVisual>>,
     /// 背景层模型（E-0233① 资产身份=E-0235 解析面；Expansion 变体优先）。
     model_bg: Option<war3::model::MdlxModel>,
+    /// 背景网格（CPU 展开；刀3 纹理配对三源定谳消费面）。
+    model_mesh: Option<war3::render::ModelMesh>,
+    /// 背景纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目）。
+    model_textures: Vec<war3::render::TexturePayload>,
 }
 
 impl Preview {
@@ -1094,7 +1098,11 @@ impl PreviewApp {
                 None => true,
             };
             if need {
-                let mesh = war3::render::ModelMesh::build(model);
+                let mesh = self
+                    .pv
+                    .model_mesh
+                    .as_ref()
+                    .expect("model_mesh 与 model_bg 同生（装载段成对建立）");
                 let cam = match model.cameras.first() {
                     Some(c) => war3::render::SceneCamera::from_first(c),
                     None => war3::render::SceneCamera {
@@ -1105,8 +1113,14 @@ impl PreviewApp {
                         far: 35000.0,
                     },
                 };
-                let renderer =
-                    war3::render::Model3dRenderer::new(&gfx.device, &gfx.queue, fmt, &mesh, &cam);
+                let renderer = war3::render::Model3dRenderer::new(
+                    &gfx.device,
+                    &gfx.queue,
+                    fmt,
+                    mesh,
+                    &cam,
+                    &self.pv.model_textures,
+                );
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menu-preview-model3d-depth"),
                     size: view.texture().size(),
@@ -1124,8 +1138,10 @@ impl PreviewApp {
                 });
             }
             if let Some(st) = &self.model3d {
-                let dv = st.depth.create_view(&wgpu::TextureViewDescriptor::default());
-                st.renderer.render(&gfx.device, &mut encoder, &view, &dv);
+                let dv = st
+                    .depth
+                    .create_view(&wgpu::TextureViewDescriptor::default());
+                st.renderer.render(&mut encoder, &view, &dv);
             }
         }
         // 当前屏呈现（无视觉槽屏＝空帧承载；NO-DRAW 行已在装配时打）。
@@ -1262,10 +1278,19 @@ impl PreviewApp {
                         }
                         lj.push_str(&format!(
                             "[{},{},{},{},{:e},{:e},{:e},{:e},{},{:e},{:e},{:e},{:e},{}]",
-                            q.dst[0], q.dst[1], q.dst[2], q.dst[3],
-                            q.uv[0], q.uv[1], q.uv[2], q.uv[3],
+                            q.dst[0],
+                            q.dst[1],
+                            q.dst[2],
+                            q.dst[3],
+                            q.uv[0],
+                            q.uv[1],
+                            q.uv[2],
+                            q.uv[3],
                             q.texture,
-                            q.color[0], q.color[1], q.color[2], q.color[3],
+                            q.color[0],
+                            q.color[1],
+                            q.color[2],
+                            q.color[3],
                             q.frame_alpha
                         ));
                     }
@@ -1626,14 +1651,9 @@ fn real_main() -> i32 {
             println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
             return 3;
         }
-        let mut list = walk_screen(
-            &rt.mgr.arena,
-            &tree,
-            FrameId(root),
-            host,
-            UI_SCALE,
-            |n| backdrop_background(n).map(str::to_owned),
-        );
+        let mut list = walk_screen(&rt.mgr.arena, &tree, FrameId(root), host, UI_SCALE, |n| {
+            backdrop_background(n).map(str::to_owned)
+        });
         // BLP 载荷预计算（E-0083/E-0069→E-0135 上传归首帧惰性）。语料缺文件/
         // 解码失败＝逐贴图结构化降级（1×1 透明占位保持 DrawList 贴图索引对位；
         // 预览工程选择，不静默）——预览不因单贴图缺档致命。
@@ -1812,15 +1832,58 @@ fn real_main() -> i32 {
             None
         }
     });
+    let mut model_mesh = None;
+    let mut model_textures = Vec::new();
     match &model_bg {
-        Some(m) => println!(
-            "MODEL3D-BG ok geosets={} materials={} cameras={} verts={} tris_src={}",
-            m.geosets.len(),
-            m.materials.len(),
-            m.cameras.len(),
-            m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
-            m.geosets.iter().map(|g| g.indices.len()).sum::<usize>()
-        ),
+        Some(m) => {
+            let mesh = war3::render::ModelMesh::build(m);
+            // TEXS 路径→BLP mip0→RGBA8（刀3 纹理化；缺档/解码失败=该部件
+            // 灰阶回退——texture_slot 对位由 mesh.texture_paths 下标承载）。
+            let mut tex_fail = 0usize;
+            for path in &mesh.texture_paths {
+                match chain_read(&mut chain, &gamedir, path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|raw| {
+                        war3::assetflow::decode_blp_bytes(&raw, 0).map_err(|e| format!("{e:?}"))
+                    })
+                    .and_then(|surface| {
+                        let w = surface.width;
+                        let h = surface.height;
+                        war3::render::rgba8_payload(&surface.pixels, 0)
+                            .map(move |rgba| (w, h, rgba))
+                            .map_err(|e| format!("{e:?}"))
+                    }) {
+                    Ok((w, h, rgba)) => model_textures.push(war3::render::TexturePayload {
+                        width: w,
+                        height: h,
+                        rgba,
+                    }),
+                    Err(e) => {
+                        tex_fail += 1;
+                        println!("MODEL3D-TEX-FAIL path={path} detail={e}");
+                        // 对位垫（1×1 白）：texture_slot=texture_paths 下标——
+                        // 失败跳推会让后续 slot 错位，垫件保持索引对齐（=灰回退）。
+                        model_textures.push(war3::render::TexturePayload {
+                            width: 1,
+                            height: 1,
+                            rgba: vec![255, 255, 255, 255],
+                        });
+                    }
+                }
+            }
+            println!(
+                "MODEL3D-BG ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={}",
+                m.geosets.len(),
+                m.materials.len(),
+                m.cameras.len(),
+                m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
+                m.geosets.iter().map(|g| g.indices.len()).sum::<usize>(),
+                mesh.parts.len(),
+                mesh.texture_paths.len(),
+                tex_fail
+            );
+            model_mesh = Some(mesh);
+        }
         None => println!("MODEL3D-BG-PENDING reason=model-absent"),
     }
     let pv = Preview {
@@ -1829,6 +1892,8 @@ fn real_main() -> i32 {
         director,
         slots,
         model_bg,
+        model_mesh,
+        model_textures,
     };
 
     // 7. 运行（headless=脚本键面；在窗=winit 交互循环+预算）。

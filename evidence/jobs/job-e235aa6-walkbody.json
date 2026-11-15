@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0235 补录·刀3 定谳：geoset 渲染走查体（+0x1bb0 计数×2/+0x1bb4 数组×10/+0xdc8 材质数组×3 离线 disp32 扫锁定 0x6f749c..f 区）——宿主解析+反编译=配对机制定谳。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f749c28" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f749e53" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f749cb5" } }
+ ]
+}

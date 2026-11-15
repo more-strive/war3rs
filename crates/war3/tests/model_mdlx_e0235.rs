@@ -163,6 +163,15 @@ fn menuscene_full_parse_anchors() {
     assert_eq!(g0.uv_sets.len(), 1);
     assert_eq!(g0.uv_sets[0].len(), 378);
     assert_eq!(g0.primitive_types, vec![4], "PTYP=4=条带（E-0234 表同域）");
+    // 刀3 配对锚（三源定谳：消费体 FUN_6f749c10+双档越界零反例）。
+    for (i, g) in model.geosets.iter().enumerate() {
+        assert!(
+            (g.material_index() as usize) < model.materials.len(),
+            "geoset#{i} 材质索引 {} 越界（配对回归）",
+            g.material_index()
+        );
+    }
+    assert_eq!(g0.material_index(), 1, "g0 材质 1（真档尾值锚；Dirt1 链）");
     assert_eq!(model.materials.len(), 31, "MTLS 31 材质（48B/件精确）");
     assert!(model.materials.iter().all(|m| m.layers.len() == 1));
     assert_eq!(model.materials[0].layers[0].texture_id, 0);

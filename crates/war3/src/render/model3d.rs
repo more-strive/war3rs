@@ -1,4 +1,4 @@
-//! 模型 3D 首点灯（E-0235 刀2·消费面：主菜单全屏背景层几何呈现）。
+//! 模型 3D 渲染（E-0235 刀2 几何首点灯+刀3 纹理化）。
 //!
 //! **工程承载声明（未证处不实现——沿留登记）**：
 //! - 静态绑定姿态：GEOS 顶点=绑定空间原值直绘（蒙皮站 FUN_6f0f1370 已证
@@ -7,38 +7,54 @@
 //!   承载：fov=垂直视场弧度工程假设、far=尾字段 35000 当远裁剪承载）。
 //! - PTYP=4→GL_TRIANGLE_STRIP（语料全档恒 4；E-0234 PrimKind 表同域）——
 //!   CPU 展开条带为三角形，绕序未证=关剔除。
-//! - 深度灰阶着色：**零外观声明**（geoset↔material 配对机制未证=不绑
-//!   纹理；近亮远暗雾形 ramp）——材质配对/灯光/动画=③班。
+//! - **刀3 纹理化**：配对=geoset.material_index()→材质→层0 textureId→
+//!   TEXS 路径（三源定谳：消费体 FUN_6f749c10〔`geoset[+0x90]×0xa4+材质
+//!   数组`+层 `+8` 域×0x10c TEXS 域+replaceable 分流〕+双档语料越界零
+//!   反例）。着色=纹理色×深度 ramp——**光照面未证不实现**（LITE 节点域/
+//!   灯链=后续刀）；replaceable 贴图（replaceable≠0）换色域未取=灰阶
+//!   回退；uv 槽选择（层 uvSlot）=缺省 0 承载。
 //!
-//! 证据：E-0235 事实③（GEOS 线格式）+提交站 FUN_6f0f1370（顶点/法线数组
-//! 路径+GNDX 字节索引蒙皮实证）+E-0234 PrimKind 表。
+//! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370。
 
 use std::borrow::Cow;
 
-use crate::model::Camera;
-use crate::model::MdlxModel;
+use crate::model::{Camera, MdlxModel};
 use crate::render::wgpu;
 
-/// 展开后的三角网格（全 geoset 合批；条带→三角形 CPU 展开）。
+/// 网格部件（一 geoset 一部件；索引区间进共享索引缓冲；纹理槽 None=灰阶）。
+pub struct MeshPart {
+    pub index_range: (u32, u32),
+    /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
+    pub texture_slot: Option<usize>,
+}
+
+/// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；条带→三角形 CPU 展开）。
 pub struct ModelMesh {
-    pub vertices: Vec<[f32; 3]>,
-    /// 展开后的三角形索引（u32；每 geoset 基偏移折算）。
+    pub vertices: Vec<[f32; 5]>,
     pub indices: Vec<u32>,
+    pub parts: Vec<MeshPart>,
+    /// 唯一 TEXS 路径表（部件 texture_slot 解引用源；原样大小写）。
+    pub texture_paths: Vec<String>,
 }
 
 impl ModelMesh {
-    /// 从解析产物构建（PTYP==4 条带展开；其他型按三角列表承载=未证沿留
-    /// 登记，语料无出现）。
     pub fn build(model: &MdlxModel) -> Self {
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
+        let mut parts = Vec::new();
+        let mut texture_paths: Vec<String> = Vec::new();
         for gs in &model.geosets {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
             let base = vertices.len() as u32;
-            vertices.extend_from_slice(&gs.positions);
+            let uv = gs.uv_sets.first();
+            for (i, p) in gs.positions.iter().enumerate() {
+                let t = uv.and_then(|s| s.get(i)).copied().unwrap_or([0.0, 0.0]);
+                vertices.push([p[0], p[1], p[2], t[0], t[1]]);
+            }
             let strip = gs.primitive_types.first().map(|&t| t == 4).unwrap_or(false);
+            let start = indices.len() as u32;
             if strip {
                 for i in 0..gs.indices.len().saturating_sub(2) {
                     indices.extend_from_slice(&[
@@ -56,8 +72,34 @@ impl ModelMesh {
                     ]);
                 }
             }
+            // 配对（三源定谳）：材质索引→层0 textureId→TEXS；replaceable≠0
+            // =换色域未取→灰阶回退；层缺席=回退。
+            let texture_slot = model
+                .materials
+                .get(gs.material_index() as usize)
+                .and_then(|m| m.layers.first())
+                .and_then(|layer| {
+                    let tex = model.textures.get(layer.texture_id as usize)?;
+                    (tex.replaceable == 0).then(|| {
+                        if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
+                            pos
+                        } else {
+                            texture_paths.push(tex.path.clone());
+                            texture_paths.len() - 1
+                        }
+                    })
+                });
+            parts.push(MeshPart {
+                index_range: (start, indices.len() as u32),
+                texture_slot,
+            });
         }
-        Self { vertices, indices }
+        Self {
+            vertices,
+            indices,
+            parts,
+            texture_paths,
+        }
     }
 }
 
@@ -172,39 +214,53 @@ struct Uniforms {
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(1) var tex: texture_2d<f32>;
+@group(0) @binding(2) var samp: sampler;
 
 struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) depth: f32,
+    @location(1) uv: vec2f,
 };
 
 @vertex
-fn vs(@location(0) position: vec3f) -> VsOut {
+fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
     var out: VsOut;
     let clip = u.mvp * vec4f(position, 1.0);
     out.pos = clip;
     out.depth = clip.w;
+    out.uv = uv;
     return out;
 }
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // 深度灰阶 ramp（零外观声明：近 0.88 远 0.06）。
+    // 纹理色 × 深度灰阶 ramp（光照面未证不实现——模块头声明；灰部件绑
+    // 1×1 白贴图=同形退化）。
     let t = clamp((in.depth - u.tone_near) / max(u.tone_far - u.tone_near, 1.0), 0.0, 1.0);
-    let v = 0.88 - t * 0.82;
-    return vec4f(v, v, v, 1.0);
+    let shade = 0.88 - t * 0.82;
+    let texel = textureSample(tex, samp, in.uv);
+    return vec4f(texel.rgb * shade, 1.0);
 }
 "#;
 
-/// 模型 3D 首点灯渲染器（几何深度着色；模块头工程承载声明）。
+/// 纹理化模型渲染器（部件级换绑；灰部件=1×1 白贴图）。
 pub struct Model3dRenderer {
     pipeline: wgpu::RenderPipeline,
     bgl: wgpu::BindGroupLayout,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
-    index_count: u32,
     uniforms: wgpu::Buffer,
-    bind: wgpu::BindGroup,
+    /// 部件索引区间（与 `part_binds` 同序）。
+    part_ranges: Vec<(u32, u32)>,
+    part_binds: Vec<wgpu::BindGroup>,
+}
+
+/// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
+pub struct TexturePayload {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
 }
 
 impl Model3dRenderer {
@@ -214,6 +270,7 @@ impl Model3dRenderer {
         format: wgpu::TextureFormat,
         mesh: &ModelMesh,
         camera: &SceneCamera,
+        textures: &[TexturePayload],
     ) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-model3d"),
@@ -221,16 +278,34 @@ impl Model3dRenderer {
         });
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-model3d-bgl"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
                 },
-                count: None,
-            }],
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
         });
         let pll = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("war3-model3d-pll"),
@@ -244,13 +319,20 @@ impl Model3dRenderer {
                 module: &module,
                 entry_point: Some("vs"),
                 buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: 12,
+                    array_stride: 20,
                     step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &[wgpu::VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x3,
-                        offset: 0,
-                        shader_location: 0,
-                    }],
+                    attributes: &[
+                        wgpu::VertexAttribute {
+                            format: wgpu::VertexFormat::Float32x3,
+                            offset: 0,
+                            shader_location: 0,
+                        },
+                        wgpu::VertexAttribute {
+                            format: wgpu::VertexFormat::Float32x2,
+                            offset: 12,
+                            shader_location: 1,
+                        },
+                    ],
                 })],
                 compilation_options: Default::default(),
             },
@@ -280,17 +362,29 @@ impl Model3dRenderer {
             multiview_mask: None,
             cache: None,
         });
-        let vertex_buffer = device.create_buffer_init(
+        let mut vbytes = Vec::with_capacity(mesh.vertices.len() * 20);
+        for v in &mesh.vertices {
+            for f in v {
+                vbytes.extend_from_slice(&f.to_le_bytes());
+            }
+        }
+        let mut ibytes = Vec::with_capacity(mesh.indices.len() * 4);
+        for n in &mesh.indices {
+            ibytes.extend_from_slice(&n.to_le_bytes());
+        }
+        let vertex_buffer = make_buffer(
+            device,
             queue,
             "war3-model3d-vb",
             wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            &bytemesh(&mesh.vertices),
+            &vbytes,
         );
-        let index_buffer = device.create_buffer_init(
+        let index_buffer = make_buffer(
+            device,
             queue,
             "war3-model3d-ib",
             wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
-            &mesh_indices(&mesh.indices),
+            &ibytes,
         );
         let mvp = mat_mul(
             &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
@@ -300,44 +394,145 @@ impl Model3dRenderer {
         for f in mvp {
             udata.extend_from_slice(&f.to_le_bytes());
         }
-        // 结构体对齐：mat4x4f(64)+f32×2+pad(8)=80。
         udata.extend_from_slice(&camera.near.to_le_bytes());
         udata.extend_from_slice(&camera.far.to_le_bytes());
         udata.extend_from_slice(&[0u8; 8]);
-        let uniforms = device.create_buffer_init(
+        let uniforms = make_buffer(
+            device,
             queue,
             "war3-model3d-ub",
             wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             &udata,
         );
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("war3-model3d-bg"),
-            layout: &bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniforms.as_entire_binding(),
-            }],
+        // 采样：TEXS flags=3=双轴 wrap（E-0235 事实⑩ wrap 表域）→ REPEAT；
+        // LINEAR（lod 单层）。
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("war3-model3d-samp"),
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
         });
+        let mut tex_views: Vec<wgpu::TextureView> = Vec::new();
+        for t in textures {
+            let tex = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("war3-model3d-tex"),
+                size: wgpu::Extent3d {
+                    width: t.width,
+                    height: t.height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &tex,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &t.rgba,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(t.width * 4),
+                    rows_per_image: Some(t.height),
+                },
+                wgpu::Extent3d {
+                    width: t.width,
+                    height: t.height,
+                    depth_or_array_layers: 1,
+                },
+            );
+            tex_views.push(tex.create_view(&wgpu::TextureViewDescriptor::default()));
+        }
+        // 白贴图垫（灰部件退化=纯深度 ramp）。
+        let white = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("war3-model3d-white"),
+            size: wgpu::Extent3d {
+                width: 1,
+                height: 1,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &white,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &[255u8, 255, 255, 255],
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4),
+                rows_per_image: Some(1),
+            },
+            wgpu::Extent3d {
+                width: 1,
+                height: 1,
+                depth_or_array_layers: 1,
+            },
+        );
+        let white_view = white.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut part_ranges = Vec::new();
+        let mut part_binds = Vec::new();
+        for part in &mesh.parts {
+            let view = match part.texture_slot {
+                Some(s) => tex_views.get(s).unwrap_or(&white_view),
+                None => &white_view,
+            };
+            part_ranges.push(part.index_range);
+            part_binds.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("war3-model3d-bg"),
+                layout: &bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniforms.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::Sampler(&sampler),
+                    },
+                ],
+            }));
+        }
         Self {
             pipeline,
             bgl,
             vertex_buffer,
             index_buffer,
-            index_count: mesh.indices.len() as u32,
             uniforms,
-            bind,
+            part_ranges,
+            part_binds,
         }
     }
 
-    /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图）。
+    /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
+    /// 部件序绘制=逐部件换绑+draw_indexed）。
     pub fn render(
         &self,
-        device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         depth: &wgpu::TextureView,
     ) {
-        let _ = device;
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("war3-model3d-pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -362,64 +557,34 @@ impl Model3dRenderer {
             multiview_mask: None,
         });
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.bind, &[]);
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        pass.draw_indexed(0..self.index_count, 0, 0..1);
-    }
-}
-
-fn bytemesh(v: &[[f32; 3]]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(v.len() * 12);
-    for p in v {
-        for c in p {
-            out.extend_from_slice(&c.to_le_bytes());
+        for (range, bind) in self.part_ranges.iter().zip(&self.part_binds) {
+            pass.set_bind_group(0, bind, &[]);
+            pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
     }
-    out
 }
 
-fn mesh_indices(i: &[u32]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(i.len() * 4);
-    for n in i {
-        out.extend_from_slice(&n.to_le_bytes());
+fn make_buffer(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    usage: wgpu::BufferUsages,
+    data: &[u8],
+) -> wgpu::Buffer {
+    let buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size: data.len().max(1) as u64,
+        usage,
+        mapped_at_creation: false,
+    });
+    if !data.is_empty() {
+        queue.write_buffer(&buf, 0, data);
     }
-    out
+    buf
 }
 
-// buffer 创建便捷（wgpu 30 无 init 工具面时手写双段）。
-trait BufferInit {
-    fn create_buffer_init(
-        &self,
-        queue: &wgpu::Queue,
-        label: &str,
-        usage: wgpu::BufferUsages,
-        data: &[u8],
-    ) -> wgpu::Buffer;
-}
-
-impl BufferInit for wgpu::Device {
-    fn create_buffer_init(
-        &self,
-        queue: &wgpu::Queue,
-        label: &str,
-        usage: wgpu::BufferUsages,
-        data: &[u8],
-    ) -> wgpu::Buffer {
-        let buf = self.create_buffer(&wgpu::BufferDescriptor {
-            label: Some(label),
-            size: data.len().max(1) as u64,
-            usage,
-            mapped_at_creation: false,
-        });
-        if !data.is_empty() {
-            queue.write_buffer(&buf, 0, data);
-        }
-        buf
-    }
-}
-
-// bgl 持有面（渲染器存活期布局引用）——字段保留供扩展。
 impl Model3dRenderer {
     #[allow(dead_code)]
     pub fn layout(&self) -> &wgpu::BindGroupLayout {
