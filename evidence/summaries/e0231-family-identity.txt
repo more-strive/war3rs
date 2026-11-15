@@ -1,0 +1,21 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fX:sub-default-src 缺省源=this[2]（refcount++）
+PASS: fX:sub-vt2-delegate vt 槽2 委派订阅（5+1 实参）
+PASS: fX:sub-refcount-wrap
+PASS: fX:gate-38
+PASS: fX:four-walkers
+PASS: Y:relay-25c0
+PASS: Y:relay-2600
+PASS: Y:relay-25e0
+PASS: Y:relay-2620
+PASS: fY:f4-bitset-table 位掩码表+组数
+PASS: fY:f4-flat-id 平铺 id=组×32+位
+PASS: fY:f4-overflow-clear 溢出哨清
+PASS: fY:src-wrap-vt7 vt 槽7 有效性查+refcount 交换
+TOTAL PASS 20/20
