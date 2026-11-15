@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 z——族4 业务体：6f0fa7b0（平铺 id 位集分发的逐位 callee——族4 业务身份收口）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f0fa7b0"] }
+    }
+  ]
+}

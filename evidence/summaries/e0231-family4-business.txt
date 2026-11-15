@@ -1,0 +1,15 @@
+PASS: digest e04d1716603c075e
+PASS: digest e04d1716603c075e
+PASS: fZ:24bit-chain per-id 槽头+节点表 stride 8+24 位链（0xffffff 终止）
+PASS: fZ:gen-counters 代计数 0xB4+对象代 0x38/0x3c
+PASS: fZ:lru-track LRU 对 0xAC/0xB0
+PASS: fZ:tag-dispatch 8 位 tag 双值分派
+PASS: dll-digest
+PASS: dll-image-base
+PASS: fZ:esi-global MOV ESI,[0x6fbc5fb0]（四族数组基槽）
+PASS: fZ:fam2-off14 族2=LEA ECX,[ESI+0x14]
+PASS: fZ:fam3-offbc 族3=LEA ECX,[ESI+0xBC]
+PASS: fZ:fam4-off164 族4=LEA ECX,[ESI+0x164]
+PASS: fZ:stride-a8 族步长恒 0xA8
+PASS: fZ:fam1-mgr40 族1=MOV ECX,[mgr+0x40]（指针字段）
+TOTAL PASS 14/14
