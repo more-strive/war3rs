@@ -217,12 +217,13 @@ pub const TIMER_FAMILY1_PTR_SLOT_E0231: u32 = 0x6fbb_82fc;
 /// 四族数组基槽（`MOV ESI,[0x6fbc5fb0]`）。
 pub const TIMER_FAMILY_ARRAY_SLOT_E0231: u32 = 0x6fbc_5fb0;
 
-/// 回调形状（fire 体四变体的分派目标）。**族名终局（E-0231 ac 轮，Ipse ctor
-/// 调试名直出）**：四族=Ipse/Relation Dispatch、Relation (l)、Behavior
-/// Dispatch、Behavior (l)（第五 Ipse/PrMaps Optimizer=独立优化器队列非四
-/// walker 族）——族1=Relation（JASS trigger=Ipse 关系域对合）/
-/// 族4=Behavior (l)（24 位句柄逐实体通知对合）；"(l)"=伴生队列（低优先/
-/// 本地两读法未定）。
+/// 回调形状（fire 体四变体的分派目标）。**模板格架终稿（E-0231 ad2 轮）**：
+/// 队列=`NIpse::CSiDispatch<T,long>` 三实例——T=**CPrRelation/CPrBehavior/
+/// CProximityMap**（PrMaps=ProximityMap 谜底）；族最小堆=`NTempest::
+/// CPriorityQ<CSiRequest<T>*>`；**三层命名=Si 调度层×Pr 记录层×Tempest
+/// 容器层**，族节点类=CSiRequest<T>。四族=Relation Dispatch、Relation (l)、
+/// Behavior Dispatch、Behavior (l)（ac 轮调试名；族1=Relation〔JASS
+/// trigger 对合〕/族4=Behavior (l)〔24 位句柄实体通知对合〕）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FamilyCallback {
     /// 族1（Relation Dispatch）：`[node+0x18]` vt+0xc（槽3）虚调=
