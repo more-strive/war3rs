@@ -628,11 +628,12 @@ fn hud_present_dual_path_bit_identity_dota() {
     assert_eq!(stats.textures.len(), 4, "解析重映射后 4 真实路径");
 
     // 宿主离屏呈现（present 内部取新帧=last_draw_list 同帧）。覆盖钉值
-    // 38526=WARP 在场实跑回填（2026-11-14 本窗，双 run 逐位恒等前提下；
-    // Booty/DotA 同值=HUD 发射集地图无关的实测确认）。
+    // 39828=重钉（2026-11-15：f34aea32 sRGB 写侧 encode 补偿晚于原钉
+    // 38526〔2026-11-14 runtime_host 窗双 run 回填〕；三跑同值+f34aea32
+    // 渲染契约对齐为值变源——跨窗重钉记档不 bisect）。
     let (proof, px_host) = host.present_hud().expect("呈现");
     assert_eq!(proof.quads, 14);
-    assert_eq!(proof.coverage, 38526, "覆盖语料钉值（WARP 在场回填）");
+    assert_eq!(proof.coverage, 39828, "覆盖语料钉值（WARP 在场回填）");
 
     // 直绘对拍：宿主同帧 DrawList+同缓存载荷 → GpuUiRenderer。
     let list = host.last_draw_list().expect("同帧 DrawList").clone();
