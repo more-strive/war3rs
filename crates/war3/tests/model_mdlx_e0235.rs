@@ -373,6 +373,98 @@ fn menuscene_light_anchors() {
     assert!(model.lights[0].visibility.is_none());
 }
 
+/// 刀8 几何集动画锚（FUN_6f82dd50/6f82bd70 全链；真档 12 记录）。
+#[test]
+fn menuscene_geoset_anim_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    assert_eq!(model.geoset_animations.len(), 12, "GEOA 12 记录（真档锚）");
+    let a0 = &model.geoset_animations[0];
+    assert_eq!(a0.alpha, 1.0);
+    assert_eq!(a0.flags, 2, "flags=2（真档全档同值）");
+    assert_eq!(
+        a0.color,
+        [0.5058820247650146, 0.7960789799690247, 0.9960780143737793],
+        "首记录静态色（129/203/254÷255 字节定标）"
+    );
+    assert_eq!(a0.geoset_id, 5);
+    assert!(a0.color_track.is_none() && a0.alpha_track.is_none());
+    // 全记录：geoset_id 落界内+alpha 恒 1.0。
+    for a in &model.geoset_animations {
+        assert_eq!(a.alpha, 1.0);
+        assert!(
+            (a.geoset_id as usize) < model.geosets.len(),
+            "geoset_id {} 落界（配对不变式）",
+            a.geoset_id
+        );
+    }
+    // 尾三记录（geoset 30/31/32）带 KGAO 8 帧 lineType=0 alpha 轨。
+    let ids: Vec<u32> = model
+        .geoset_animations
+        .iter()
+        .map(|a| a.geoset_id)
+        .collect();
+    assert_eq!(&ids[..5], &[5, 6, 13, 14, 15]);
+    assert_eq!(&ids[9..], &[30, 31, 32]);
+    for a in &model.geoset_animations[9..] {
+        let t = a.alpha_track.as_ref().expect("KGAO 在档");
+        assert_eq!(t.line_type, 0);
+        assert_eq!(t.frames.len(), 8);
+        assert_eq!(t.dim(), 1);
+    }
+}
+
+/// 刀8 几何集动画合成面（KGAC/KGAO 分派+门）。
+#[test]
+fn synthetic_geoset_anim_faces() {
+    // 记录=[incl][alpha][flags][color 3f][geosetId]+subs。
+    fn rec(subs: &[u8]) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(&((28 + subs.len()) as u32).to_le_bytes());
+        v.extend_from_slice(&0.75f32.to_le_bytes());
+        v.extend_from_slice(&2u32.to_le_bytes());
+        v.extend_from_slice(&[0.25f32; 3].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&7u32.to_le_bytes());
+        v.extend_from_slice(subs);
+        v
+    }
+    let mut kgo = b"KGAO".to_vec();
+    kgo.extend_from_slice(&2u32.to_le_bytes());
+    kgo.extend_from_slice(&0u32.to_le_bytes());
+    kgo.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    for (t, v) in [(0u32, 1.0f32), (50, 0.0)] {
+        kgo.extend_from_slice(&t.to_le_bytes());
+        kgo.extend_from_slice(&v.to_le_bytes());
+    }
+    let r = rec(&kgo);
+    let mut m = b"MDLXGEOA".to_vec();
+    m.extend_from_slice(&(r.len() as u32).to_le_bytes());
+    m.extend_from_slice(&r);
+    let model = parse(&m).expect("GEOA 合成解析");
+    let a = &model.geoset_animations[0];
+    assert_eq!(a.alpha, 0.75);
+    assert_eq!(a.geoset_id, 7);
+    let t = a.alpha_track.as_ref().expect("KGAO");
+    assert_eq!(t.frames.len(), 2);
+    assert_eq!(t.frames[1].values, vec![0.0]);
+    // 门：KGAO count==0（读体返 0——原版调用点不检、本面结构化拒绝）。
+    let mut bad = b"KGAO".to_vec();
+    bad.extend_from_slice(&0u32.to_le_bytes());
+    bad.extend_from_slice(&0u32.to_le_bytes());
+    bad.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    let r2 = rec(&bad);
+    let mut m2 = b"MDLXGEOA".to_vec();
+    m2.extend_from_slice(&(r2.len() as u32).to_le_bytes());
+    m2.extend_from_slice(&r2);
+    assert!(matches!(
+        parse(&m2),
+        Err(MdlxError::GenObjectKeyRead { subtag, .. }) if subtag == 0x4f41_474b
+    ));
+}
+
 /// 刀7 光源合成面（版本门+KLA* 分派+错误门）。
 #[test]
 fn synthetic_light_faces() {

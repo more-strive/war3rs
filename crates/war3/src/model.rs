@@ -1,6 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7：
-//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源全链转录；
-//! 主菜单 3D 背景点亮前置）。
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8：
+//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源/几何集动画
+//! 全链转录；主菜单 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -23,15 +23,18 @@
 //! - **刀7 光源**（FUN_6f8319f0 节体+FUN_6f831740 读体，e235i/e235q
 //!   raw）：`[incl][gen 核][type u32][6×f32][v>699 环境光四元]`+KLAI/
 //!   KLBI（dim1）/KLAC/KLBC（dim3）/KLAS/KLAE/KLAV（dim1）子块族。
+//! - **刀8 几何集动画**（FUN_6f82dd50 节体+FUN_6f82bd70 读体，e235i/
+//!   e235q raw）：无 gen 核 `[incl][alpha][flags][color][geosetId]`+
+//!   KGAC（dim3）/KGAO（dim1）子块族（读体调用点原版不检返 0）。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS/LITE（刀2/5/7 已转录）；ATCH/GEOA/PRE2/RIBB/CLID/
-//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/82dd50/836d80/83b730/
-//!   839920/83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
+//!   GEOS/MTLS/CAMS/LITE/GEOA（刀2/5/7/8 已转录）；ATCH/PRE2/RIBB/CLID/
+//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/836d80/83b730/839920/
+//!   83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
 //!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
 //!
 //! 原版对象域布局（+0x3a8 版本/+0xdc4 材质数等偏移）不进本面——本面是
@@ -371,6 +374,25 @@ pub struct LightNode {
     pub visibility: Option<KeyTrackF32>,
 }
 
+/// 几何集动画（GEOA：FUN_6f82dd50 节体+FUN_6f82bd70 读体——**无 gen 核**：
+/// `[incl][alpha f32][flags u32][color vec3][geosetId u32]`+KGAC（dim3
+/// 色，FUN_6f82ab80=与 KLAC 同读体）/KGAO（dim1 alpha，FUN_6f826dc0=与
+/// KCVS/KLAV 同读体）子块族。原版对键轨读体返 0 调用点不检（无逐键错误
+/// 串）——本面按结构化错误等价承载（有效档行为恒等）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct GeosetAnimation {
+    pub alpha: f32,
+    pub flags: u32,
+    /// 静态色（真档字节定标带：0.505882=129/255 等——模式注记非断言）。
+    pub color: [f32; 3],
+    /// 关联几何集下标（真档 5..32<33 全落界内）。
+    pub geoset_id: u32,
+    /// KGAC 色键轨（dim3）。
+    pub color_track: Option<KeyTrackF32>,
+    /// KGAO alpha 键轨（dim1）。
+    pub alpha_track: Option<KeyTrackF32>,
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -393,6 +415,8 @@ pub struct MdlxModel {
     pub helpers: Vec<GenObject>,
     /// 刀7 面：光源节点（LITE）。
     pub lights: Vec<LightNode>,
+    /// 刀8 面：几何集动画（GEOA）。
+    pub geoset_animations: Vec<GeosetAnimation>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -707,6 +731,10 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                     u32::from_le_bytes(*b"HELP"),
                     &mut model.helpers,
                 )?;
+                cur.pos = end;
+            }
+            SectionTag::Geoa => {
+                parse_geoset_animations(&bytes[start..end], &mut model.geoset_animations)?;
                 cur.pos = end;
             }
             SectionTag::Lite => {
@@ -1301,6 +1329,85 @@ fn parse_lights(section: &[u8], out: &mut Vec<LightNode>, version: u32) -> Resul
             }
         }
         out.push(light);
+        p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// GEOA 节（FUN_6f82dd50/6f82bd70 转录：`[incl][alpha][flags][color]
+/// [geosetId]`+KGAC/KGAO 子块族；消费越 incl=「GeosetAnim keys」面）。
+fn parse_geoset_animations(
+    section: &[u8],
+    out: &mut Vec<GeosetAnimation>,
+) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        if p + 24 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let alpha = f32_at(section, p);
+        let flags = u32_at(section, p + 4);
+        let color = [
+            f32_at(section, p + 8),
+            f32_at(section, p + 12),
+            f32_at(section, p + 16),
+        ];
+        let geoset_id = u32_at(section, p + 20);
+        p += 24;
+        consumed += 24;
+        let mut anim = GeosetAnimation {
+            alpha,
+            flags,
+            color,
+            geoset_id,
+            color_track: None,
+            alpha_track: None,
+        };
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            match subtag {
+                // KGAC（色 dim3）。
+                0x4341_474b => {
+                    anim.color_track =
+                        Some(read_key_track(section, &mut p, &mut consumed, 3, subtag)?)
+                }
+                // KGAO（alpha dim1）。
+                0x4f41_474b => {
+                    anim.alpha_track =
+                        Some(read_key_track(section, &mut p, &mut consumed, 1, subtag)?)
+                }
+                // 未知子块跳段（FUN_6f81e7f0 钳制跳段同义）。
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                }
+            }
+            if consumed > incl {
+                return Err(MdlxError::GenObjectKeysOverrun {
+                    tag: u32::from_le_bytes(*b"GEOA"),
+                    offset: p,
+                });
+            }
+        }
+        out.push(anim);
         p = rec_start + consumed;
     }
     Ok(())
