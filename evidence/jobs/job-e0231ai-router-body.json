@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0231 ai——取证班五终体：CObserver::vftable=0x6f95651c 槽位体（槽4=FUN_6f0562e0 观察者对 vt+0x10 路由体=FUN_6f30ada0 调用目标；槽1/3/5 陪体）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f0562e0", "0x6f055f10", "0x6f021bb0", "0x6f056300"]}}
+  ]
+}

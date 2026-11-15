@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0231 ah——取证班五末层：CObserver 基构 FUN_6f055c90（观察者对两内嵌子对象 vtable 安装——record[0]=CNetObserver 已 Ghidra 直名定谳）+桶数组元素 ctor/dtor（FUN_6f2ff7c0/FUN_6f303050）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f055c90", "0x6f2ff7c0", "0x6f303050"]}}
+  ]
+}

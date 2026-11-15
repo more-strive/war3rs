@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 ag——取证班五续：记录基座初始化 FUN_6f3020b0/析构 FUN_6f303ea0（观察者对内嵌子对象 vtable 安装层——[record0+4]/[+0x10] vt+0x10 调用形已 asm 钉定）+0x80268 订阅带三体 callers（FUN_6f25c6f0/6f26c4c0/6f69d910——固定键业务名）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3020b0", "0x6f303ea0"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f25c6f0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f26c4c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f69d910"}}
+  ]
+}

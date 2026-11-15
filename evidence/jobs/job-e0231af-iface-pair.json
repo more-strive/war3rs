@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0231 af——取证班五：观察者接口对身份（记录构造体 FUN_6f302160/析构 FUN_6f303fb0——[record0+4]/[+0x10] 接口安装点候选；容器代数=env 记录表基）+FUN_6f30ada0/FUN_6f22c070 asm（钉双接口读取形与 [timer+0x44] 调用形）+到期上下文解析对（FUN_6f1d0a10/FUN_6f1cf390）+0x80268 imm32 全 .text 消费方扫描；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f302160", "0x6f303fb0", "0x6f1d0a10", "0x6f1cf390"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f30ada0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f22c070"}},
+    {"tool": "search_bytes", "args": {"pattern": "68 02 08 00", "start": "0x6f021000", "end": "0x6f8fffff", "limit": 50}}
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# E-0231 取证班 v..ad+ae 轮（定时器管理器域四族对+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
-# v2 2026-11-15：v1（9 份 raw 断言 A-G）+ae 轮断言 H（观察者路由收窄+Timer 对象域+观战族）。
+# E-0231 取证班 v..ad+ae+af..ai 轮（定时器管理器域+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
+# v3 2026-11-15：v2+A-G+H（ae）+I（af..ai：观察者接口对身份闭合+0x80268 配对+timer 内嵌子对象勘正）。
 #   （E8/E9 相对调用扫描、fn-ptr 立即数扫描、RTTI COL->TD 类名追链、0x284 disp32 带扫描）。
 # 双跑同哈希纪律：本脚本输出确定性文本；断言失败即非零退出。
 
@@ -290,6 +290,60 @@ def main():
     assert PE[pe_off(0x6f771ad6):pe_off(0x6f771ad6) + 3].hex() == '8b450c'
     emit('H ae 轮：6f354240 六调用站{PauseGame native 0x6f1f1ad0,Save 臂,CGameUI 槽3 case3/4/5/c 四臂}+ctx 槽4/5 读回对'
          '+timer+0x24 setter/[timer+0] 惰建+0x80303 发射+观战族三体+6f771ab4=5 参模板（asm 全量+字节锚自证）  PASS')
+
+    # I. af..ai 轮：观察者接口对身份闭合+0x80268 配对+timer 内嵌子对象勘正
+    daf = load('out-20261115003956-e0231af-iface-pair-k0zg.json')
+    check_subject(daf, 'af')
+    fb = {it['address']: it.get('pseudocode', '') for it in batch_items(daf)}
+    assert set(fb) == {'0x6f302160', '0x6f303fb0', '0x6f1d0a10', '0x6f1cf390'}
+    assert '0x278) = 1' in fb['0x6f302160']            # 记录 ctor（E-0213 未决3 旧锚）
+    asm = {}
+    m68 = None
+    for r in results(daf):
+        sc = r['result'].get('structuredContent', {})
+        nr = sc.get('normalized_result')
+        if r['call']['tool'] == 'procedure_assembly':
+            assert isinstance(nr, str) and nr
+            asm[r['call']['args']['procedure']] = nr
+        elif r['call']['tool'] == 'search_bytes':
+            m68 = nr.get('matches', [])
+    a = asm['0x6f30ada0']
+    assert 'MOV EAX, dword ptr [EDI + 0x4]' in a and 'CALL dword ptr [EAX + 0x10]' in a
+    assert 'MOV EDX, dword ptr [EDI + 0x10]' in a     # 双内嵌子对象 vt+0x10 调用形
+    b = asm['0x6f22c070']
+    assert 'CALL dword ptr [EAX]' in b                 # [timer+0x44] 子对象 vt 槽0
+    assert 'CALL 0x6f0437e0' in b and 'PUSH 0x80204' in b  # 自订阅原语+固定键
+    assert 'PUSH dword ptr [EBP + 0xc]' in b           # periodic 实参走线
+    procs68 = sorted(set((m.get('procedure') or {}).get('address', '?') for m in m68))
+    assert '0x6f269860' in procs68 and len(m68) == 10  # 0x80268 十站（含生产者回调B）
+    dag = load('out-20261115004227-e0231ag-recbase-80268-f05z.json')
+    check_subject(dag, 'ag')
+    gb = {it['address']: it.get('pseudocode', '') for it in batch_items(dag)}
+    assert 'CNetObserver::vftable' in gb['0x6f3020b0']  # 记录基座=CNetObserver 直名
+    assert '0x40' in gb['0x6f3020b0'] and 'FUN_6f771ab4' in gb['0x6f3020b0']  # 0x40 桶数组
+    assert 'CallbackObserver' in gb['0x6f303ea0']       # 析构 RTTI 串释放
+    dah = load('out-20261115004315-e0231ah-cobserver-base-3whz.json')
+    check_subject(dah, 'ah')
+    hb = {it['address']: it.get('pseudocode', '') for it in batch_items(dah)}
+    assert hb['0x6f055c90'].count('CObserver::vftable') == 1
+    assert not hb.get('0x6f2ff7c0') and not hb.get('0x6f303050')  # 两 thunk 标签 invalid_input 负观察
+    dai = load('out-20261115004357-e0231ai-router-body-hmv4.json')
+    check_subject(dai, 'ai')
+    ib = {it['address']: it.get('pseudocode', '') for it in batch_items(dai)}
+    assert '*in_ECX + 0x14' in ib['0x6f0562e0']         # 槽4 转发槽5（多态点）
+    assert 'FUN_6f056340' in ib['0x6f056300']           # 基类槽5→桶分发
+    # 零桥自证：CObserver::vftable=0x6f95651c 槽4=0x6f0562e0/槽2=0x6f056af0/类名
+    assert PE[pe_off(0x6f055c90):pe_off(0x6f055c90) + 2].hex() == 'c741'   # mov [ecx+4],0
+    assert PE[pe_off(0x6f055c99):pe_off(0x6f055c99) + 2].hex() == 'c701'   # mov [ecx],imm32
+    assert struct.unpack('<I', PE[pe_off(0x6f055c9b):pe_off(0x6f055c9b) + 4])[0] == 0x6f95651c
+    assert pe_rd32(0x6f95651c + 0x10) == 0x6f0562e0     # 槽4=路由转发体
+    assert pe_rd32(0x6f95651c + 0x14) == 0x6f056300     # 槽5=基类门+桶分发
+    assert pe_rd32(0x6f95651c + 0x08) == 0x6f056af0     # 槽2=共享哈希桶查
+    assert td_class_of_vt(0x6f95651c) == '.?AVCObserver@@'
+    emit('I af-ai 轮：观察者对=record[0](CNetObserver)+4/+0x10 两枚基类 CObserver（vftable 0x6f95651c）'
+         '；路由=槽4 FUN_6f0562e0→槽5 多态点→基类 FUN_6f056300→FUN_6f056340 桶分发；0x40 桶注册表@record+0x34'
+         '+CallbackObserver 析构串；0x80268 十站=TriggerRegisterGameStateEvent(0x6f1f9650) 配对；timer+0x40/44 内嵌子对象'
+         '（handlerFunc@[[timer+0x40]+0x24] 勘正+vt 槽0 排程）  PASS')
 
     emit()
     emit('all assertions passed')

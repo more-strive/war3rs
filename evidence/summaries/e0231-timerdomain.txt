@@ -159,3 +159,42 @@ job-e0231ae-route-timerctx.json → raw out-20261114234931-e0231ae-route-timerct
   （CALL [EBP+0x14] fn ptr+stride 推进）+尾 CALL FUN_6f771b02（EAX==0 门→四参 {ptr,stride,count,arg5} 转发
   **0x6f771b9e**）+CALL 0x6f7723f5——**记录表就地构造确认，观察者对接口安装不在其中**（§6-1 沿留维持）。
 解析：probe_e0231_timerdomain.py v2（断言 A-H 双跑同输出哈希 56dae264…16e29e0；parser sha 6e6ae79b…aba49c2）。
+
+## §8 af..ai 轮（2026-11-15 取证班五：观察者接口对身份闭合+0x80268 配对+timer 内嵌子对象勘正）
+jobs/raw（subject 逐份钉同值）：
+  job-e0231af-iface-pair.json      out-20261115003956-e0231af-iface-pair-k0zg.json      ff4b9fade2804ad1ce658d8dbcd8175daf82e141c2587273e8bada1b0349d20b
+  job-e0231ag-recbase-80268.json   out-20261115004227-e0231ag-recbase-80268-f05z.json   2603d4fa52dd4fe93c06d33a466e58be911a7dcec4d2a8a34d28ff3aa69fa9d7
+  job-e0231ah-cobserver-base.json  out-20261115004315-e0231ah-cobserver-base-3whz.json  8c8b5a9730827bea581653b913c9211438ea0c3a9707dfaaac4eb20c86f45585
+  job-e0231ai-router-body.json     out-20261115004357-e0231ai-router-body-hmv4.json     e6bb4fb5761ef9323bf01b9449662e8f65bbf780c36f57170f3cd57fe25d2fac
+- **容器代数终谳**：env=记录表基（CNetData ctor this+8 起 0x304×2）；**FUN_6f30ada0 的 this=env=record[0] 起点**
+  （asm：EDI=ECX；EAX=[EDI+4]→CALL [EAX+0x10] with ECX=EDI+4；EDX=[EDI+0x10]→CALL [EDX+0x10] with ECX=EDI+0x10；
+  RET 4）——**观察者对=record[0]（CNetObserver）内 +4/+0x10 两枚内嵌子对象，非指针间接层**。
+- **record[0]=CNetObserver**（FUN_6f3020b0 基座：`*in_ECX=CNetObserver::vftable` Ghidra 直名+**FUN_6f055c90×2**
+  构造两子对象+FUN_6f04d0a0(0x1c,8)+[+0xc]=0x40+**FUN_6f771ab4(+0x34,4,0x40,thunk,thunk)=0x40 桶回调注册表**+
+  [+8]/[+0x14] 各 ++（=两子对象 +4 计数））。记录 ctor FUN_6f302160（E-0213 未决3 旧锚：[+0x270/0x274]=0/[+0x278]=1）
+  尾调 FUN_6f311d30 复位站；dtor FUN_6f303fb0=复位站+两串释放+AUGAMERESULT/AUSUSPENDPLAYER+FUN_6f304060+基座析构
+  FUN_6f303ea0（**逐 0x40 桶释放 CallbackObserver 节点**：[node+0xc] 摘链+FUN_6f056e00+虚槽1 释放+FUN_6f04d1f0；
+  尾 `s___AVCallbackObserver_CNetObserve` RTTI 串释放——E-0229 事实L CallbackObserver 同设施定谳）。
+- **两子对象=基类 CObserver 实例**（FUN_6f055c90：`*in_ECX=CObserver::vftable`+{+4=0,+8=0}；
+  **CObserver::vftable=0x6f95651c**（ctor 字节 c701 imm32 零桥钉定；类名 .?AVCObserver@@ RTTI 自证）：
+  槽0=0x6f031fb0（共享析构转发=CGameUI slot0 同体）、槽1=FUN_6f055f10（FUN_6f055de0+param&1 释放门）、
+  **槽2=FUN_6f056af0（共享哈希桶查=CTriggerWar3/CGameUI 同槽——CObserver=三族共同基座）**、槽3=0x6f021bb0（空体返 0）、
+  **槽4（vt+0x10）=FUN_6f0562e0**、槽5=FUN_6f056300；+0x18 起为数据（0/0x7f800000/π））。
+- **路由定谳**：槽4 FUN_6f0562e0=**`this->vt[5]([evt+8]=键, evt)` 转发**（vt+0x14 槽5=**多态覆写点**）；
+  基类槽5 FUN_6f056300=[this+8]!=0 门+引用计数护栏→**FUN_6f056340(键,事件)=桶分发真身**（沿留 1′：体未逐）。
+  ⇒ FUN_6f30ada0 双子对象同 vtable=同一基类路由；派生类（含 CNetObserver 派生）经槽5 覆写定制——
+  record[0] 头两子对象未覆写（基座仅基类构造）=走基类桶分发。
+- **0x80268 消费方配对（沿留7 收口）**：imm32 全 .text 十站（含生产者 FUN_6f269860）——订阅带
+  {FUN_6f25c6f0←**0x6f1f9650=TriggerRegisterGameStateEvent native（natives 表 193 号）**+FUN_6f25c2d0、
+  FUN_6f26c4c0←{FUN_6f25d0f0,FUN_6f269d40}、FUN_6f25ed00/FUN_6f25f8b0/FUN_6f262a60/0x6f262d6c(未定义区)/FUN_6f26ce70/
+  FUN_6f69d910(callers 空=间接)}——**0x80268=GameState 事件固定键**：VM 变量/数组写监视回调 B 激发→
+  TriggerRegisterGameStateEvent 订阅族消费（与 TimerEvent 0x80204 同构配对）。
+- **timer 对象布局勘正（ae 轮 6f1f5650 读法）**：FUN_6f22c070 asm——`[timer+0x40]==0→FUN_6f20d9a0(ECX=timer+0x40)`
+  （**子对象就地构造于 +0x40**，非 [timer+0] 惰建）；`MOV ECX,[EDI+0x40]; CALL 0x6f1f5650`（**handlerFunc 落
+  [子对象+0x24]**——ae 轮「[timer+0x24]」读法勘正）；`EAX=[EDI+0x44]; ECX=EDI+0x44; CALL [EAX]`（**+0x44=第二内嵌
+  子对象，vt 槽0=引擎排程(timeout,1)**——[timer+0x44] 非函数指针）；`LEA ECX,[EDI+0x24]`+PUSH {timeout,0x80204,
+  timer,periodic,0}→FUN_6f0437e0（**timer+0x24=订阅链锚**，非 handlerFunc 槽）。
+- **FUN_6f1d0a10/FUN_6f1cf390**（5d70/5db0 解析伴体）=ctx 参槽对象的引用计数解析器（FUN_6f268380 取→FUN_6f037350
+  句柄查→'lga+' 型门 [+0x20]==0→计数 ±→耗尽虚槽0 释放）——GetTrigger* 族取对象伴体。
+- 负观察：FUN_6f2ff7c0/FUN_6f303050（桶数组元素 thunk 标签）batch invalid_input（&LAB 数据桩非函数）。
+解析：probe_e0231_timerdomain.py v3（断言 A-I 双跑同输出哈希 a6b4d7c4…351e1；parser sha 29fc958e…842fa）。
