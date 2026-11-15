@@ -156,6 +156,14 @@ pub enum JournalOp {
     /// GameTick 下游定时器管理器域登记（链全通至四步；族对业务=Pending
     /// 不实现——只记门放行/拦截，E-0231 事实G+raw u）。
     TimerDomainTap { gate_open: bool },
+    /// 定时器域 fire（事实J fire 体四变体形状；族1 回调=分发站调用形状
+    /// ——trigger 评估不实现）。
+    TimerFired {
+        family: u8,
+        rearmed: bool,
+        freed_to_freelist: bool,
+        dispatch_station_shape: bool,
+    },
     /// 观察者→站分发体路由（FUN_6f354240 形状级，E-0231 事实L 解禁；执行面=
     /// world_entry 帧尾，见彼模块头偏移注记）。`body_ran`=CGameUI 在场门；
     /// `proceed`=判定支放行（false=拒绝支零写面）；`state_*`=站前后 GAME_STATE。
@@ -312,6 +320,17 @@ pub trait WorldTickHost {
     fn cgameui_tail_228(&mut self) -> bool {
         false
     }
+    // ── 定时器管理器域读数（事实J 四步体：[timer+0x4c]&1 暂停位与 +0x48
+    //    每步刷新值源——读数显式供给，默认=不暂停+0.0〔空转零 fire〕） ──
+    /// `[timer+0x4c]&1` 暂停位（四步步进体门）。
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        false
+    }
+    /// `[timer+0x48]` 每步刷新值源（推进 [0x40]；单位=秒域 float——与
+    /// GameTick 载荷 |ms|×0.001 同单位族，值=读数供给）。
+    fn timer_refresh_048(&mut self) -> f32 {
+        0.0
+    }
     // ── Save 观察者臂读数（FUN_6f251820；e0231ad+ae 定谳，默认=臂不动作/
     //    对象在位位形） ──────────────────────────────────────────────
     /// `FUN_6f30e090()` 可存档门（默认 false=臂不动作；公式在档
@@ -406,6 +425,30 @@ impl TickRuntime {
                             gate_open: tap.gate_open,
                         },
                     );
+                    if tap.gate_open {
+                        // 四步驱动（事实J 步进体同形）：读数供给（暂停位/
+                        // 值源），fire 逐条落档；默认读数=空转零 fire。
+                        let paused = host.timer_pause_bit_04c();
+                        let now = host.timer_refresh_048();
+                        for family in 0..4usize {
+                            let report = consumers.timer_domain.step_family(family, paused, now);
+                            for f in report.fired {
+                                // 使能门拦截（callback=None）=零可观察 fire，不落边。
+                                if let Some(cb) = f.callback {
+                                    push(
+                                        journal,
+                                        JournalOp::TimerFired {
+                                            family: family as u8,
+                                            rearmed: f.rearmed,
+                                            freed_to_freelist: f.freed_to_freelist,
+                                            dispatch_station_shape: cb
+                                                == tick_consumers::FamilyCallback::DispatchStation,
+                                        },
+                                    );
+                                }
+                            }
+                        }
+                    }
                 }
                 ClockEvent::IdleTick { seconds } => {
                     if host.cgameui_present() {

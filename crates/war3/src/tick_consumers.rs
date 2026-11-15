@@ -73,6 +73,16 @@ pub mod va {
     pub const DAT_FAMILY_LIST_A: u32 = 0x6fbb81d4;
     /// 族列表头 B `DAT_6fbb82d4`。
     pub const DAT_FAMILY_LIST_B: u32 = 0x6fbb82d4;
+    /// 弹出体四变体 `FUN_6f031fc0/6f0320d0/6f0321e0/6f0322f0`（二元最小堆
+    /// pop+sift-down；键=[node+4] float 平键按 [node+0x14]——事实J）。
+    pub const FN_HEAP_POP: [u32; 4] = [0x6f031fc0, 0x6f0320d0, 0x6f0321e0, 0x6f0322f0];
+    /// fire 体四变体 `FUN_6f0370f0/7140/7190/71e0`（族1=槽3 分发站/族2·3=
+    /// 槽18/族4=直调 6f0fa680——事实J）。
+    pub const FN_FIRE: [u32; 4] = [0x6f0370f0, 0x6f037140, 0x6f037190, 0x6f0371e0];
+    /// 重臂体四 `FUN_6f036450/4c0/530/5a0`（周期重排；体语义未逐=形状）。
+    pub const FN_REARM: [u32; 4] = [0x6f036450, 0x6f0364c0, 0x6f036530, 0x6f0365a0];
+    /// 族4 直调回调 `FUN_6f0fa680`（非 JASS 面；业务身份未开）。
+    pub const FN_FAMILY4_DIRECT: u32 = 0x6f0fa680;
 }
 
 /// GameTick 下游四步（walker → 步进体；事实G 同形族）。
@@ -194,6 +204,209 @@ impl IdleUi {
     }
 }
 
+// ===== 定时器管理器域形状模型（事实J——四族结构下钻第一批；形状级零业务） =====
+
+/// 回调形状（fire 体四变体的分派目标；族身份=注册面派生——注册面未开=
+/// 模型输入显式给）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FamilyCallback {
+    /// 族1：`[node+0x18]` vt+0xc（槽3）虚调=CTriggerWar3 分发站调用形状
+    /// （FUN_6f27b0b0 同槽——**trigger 评估/动作环不实现**，E-0211 P②/P③ 未闭）。
+    DispatchStation,
+    /// 族2/3：vt+0x48（槽18）虚调（业务身份未开=沿留）。
+    VtSlot18,
+    /// 族4：直调 `FUN_6f0fa680`（非 JASS 面；业务身份未开）。
+    Direct,
+}
+
+/// 定时器节点（事实J 节点布局——字段=引擎偏移注记）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TimerNode {
+    /// `[node+4]` 到期时刻（float，比较键）。
+    pub due_04: f32,
+    /// `[node+0x10]` 旗标：bit0=周期、bit16(0x20000)=在队。
+    pub flags_010: u32,
+    /// `[node+0x12]` 使能位（fire 门 bit0）。
+    pub enabled_012: u16,
+    /// `[node+0x14]` 序号（堆平键 tiebreak）。
+    pub seq_014: u32,
+    /// 族身份（模型输入：引擎侧由注册面派生——注册面未开=沿留）。
+    pub callback: FamilyCallback,
+    /// 周期（重臂用；**引擎 period 存储位未证**=模型输入注记）。
+    pub period: f32,
+}
+
+/// 节点是否周期（bit0 ∧ ~bit16=0x20000——fire 体周期位判定）。
+pub fn node_is_periodic(n: &TimerNode) -> bool {
+    n.flags_010 & 0x1 != 0 && n.flags_010 & 0x2_0000 == 0
+}
+
+/// 节点使能门（`[+0x12]` bit0）。
+pub fn node_enabled(n: &TimerNode) -> bool {
+    n.enabled_012 & 0x1 != 0
+}
+
+/// 堆序比较（键=due_04 float；平键按 seq_014）。
+fn heap_less(a: &TimerNode, b: &TimerNode) -> bool {
+    if a.due_04 != b.due_04 {
+        a.due_04 < b.due_04
+    } else {
+        a.seq_014 < b.seq_014
+    }
+}
+
+/// 族对象状态（事实J 族对象布局的可执行子集）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TimerFamilyState {
+    /// `[+0xc]` 最小堆数组（弹出体四变体同形：二元堆 pop+sift-down）。
+    pub heap: Vec<TimerNode>,
+    /// `[+0x40]` 当前时刻（步进推进：`[0x40]=[0x48]`）。
+    pub now_040: f32,
+    /// `[+0x44]` tick 计数（每步++）。
+    pub tick_count_044: u32,
+}
+
+/// 一次 fire 的可观察报告。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FireReport {
+    /// 回调形状（使能门已过才有值）。
+    pub callback: Option<FamilyCallback>,
+    /// 周期重臂（重臂体形状——新 due=now+period 模型输入）。
+    pub rearmed: bool,
+    /// 单发入自由链（[+0x38] 头插+[+0x3c]++ 计数形状）。
+    pub freed_to_freelist: bool,
+}
+
+/// 定时器管理器域（四族；GameTick→FUN_6f02efc0 门→四步驱动——形状级）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TimerDomain {
+    /// 四族状态（族列表头 A/B 门=批处理体读数，此处按族全量持有）。
+    pub families: [TimerFamilyState; 4],
+    /// 自由链计数 `[+0x3c]`（单发回收++）。
+    pub free_list_count: u32,
+    /// fire 总数（观测面）。
+    pub fires: u32,
+}
+
+/// 一次族步进的报告。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FamilyStepReport {
+    /// fire 序列（到期序）。
+    pub fired: Vec<FireReport>,
+}
+
+impl TimerDomain {
+    /// 插入面（注册面未开=模型/宿主显式输入；二元堆 sift-up 保持堆序）。
+    pub fn insert(&mut self, family: usize, node: TimerNode) {
+        let heap = &mut self.families[family].heap;
+        heap.push(node);
+        let mut i = heap.len() - 1;
+        while i > 0 {
+            let parent = (i - 1) / 2;
+            if heap_less(&heap[i], &heap[parent]) {
+                heap.swap(i, parent);
+                i = parent;
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// 弹出体（FUN_6f031fc0 族四变体同形）：pop+sift-down。
+    fn heap_pop(heap: &mut Vec<TimerNode>) -> Option<TimerNode> {
+        if heap.is_empty() {
+            return None;
+        }
+        let top = heap[0];
+        let last = heap.pop().expect("非空");
+        if !heap.is_empty() {
+            heap[0] = last;
+            let mut i = 0;
+            loop {
+                let l = 2 * i + 1;
+                let r = l + 1;
+                let mut m = i;
+                if l < heap.len() && heap_less(&heap[l], &heap[m]) {
+                    m = l;
+                }
+                if r < heap.len() && heap_less(&heap[r], &heap[m]) {
+                    m = r;
+                }
+                if m == i {
+                    break;
+                }
+                heap.swap(i, m);
+                i = m;
+            }
+        }
+        Some(top)
+    }
+
+    /// fire 体四变体（FUN_6f0370f0 族）：使能门→回调形状→周期位（重臂返）
+    /// →否则单发入自由链。
+    fn fire_one(&mut self, node: TimerNode) -> FireReport {
+        if !node_enabled(&node) {
+            // 使能门不过：不 fire。回收位形未证=不猜（既不重臂也不入链）。
+            return FireReport {
+                callback: None,
+                rearmed: false,
+                freed_to_freelist: false,
+            };
+        }
+        self.fires += 1;
+        if node_is_periodic(&node) {
+            FireReport {
+                callback: Some(node.callback),
+                rearmed: true,
+                freed_to_freelist: false,
+            }
+        } else {
+            self.free_list_count += 1;
+            FireReport {
+                callback: Some(node.callback),
+                rearmed: false,
+                freed_to_freelist: true,
+            }
+        }
+    }
+
+    /// 四步步进体（FUN_6f036e70 族同形）：`[timer+0x4c]&1` 暂停位门→值源读
+    /// （+0x48 每步刷新）→推进 `[0x40]=[0x48]`→族对调用（到期弹出+fire
+    /// 循环）→尾推。`now`=值源读数（读数供给）。
+    pub fn step_family(
+        &mut self,
+        family: usize,
+        paused_bit_04c: bool,
+        now: f32,
+    ) -> FamilyStepReport {
+        let fam = &mut self.families[family];
+        fam.now_040 = now; // 推进 [0x40]=[0x48]（尾推同值）
+        fam.tick_count_044 += 1;
+        if paused_bit_04c {
+            return FamilyStepReport { fired: Vec::new() };
+        }
+        let mut fired = Vec::new();
+        loop {
+            let due = self.families[family].heap.first().map(|n| n.due_04);
+            let Some(due) = due else { break };
+            if due > now {
+                break;
+            }
+            // 到期：弹出→fire→重臂（周期位）重插 / 单发回收。
+            let node = Self::heap_pop(&mut self.families[family].heap).expect("首元素恒在");
+            let r = self.fire_one(node);
+            let rearmed = r.rearmed;
+            fired.push(r);
+            if rearmed {
+                let mut n = node;
+                n.due_04 = now + n.period; // 重臂体形状（语义未逐=模型输入）
+                self.insert(family, n);
+            }
+        }
+        FamilyStepReport { fired }
+    }
+}
+
 /// 定时器管理器域登记面（GameTick 下游——收窄 Pending）。
 ///
 /// 链已全通（桩→门→四步同形）但族对业务语义未开（取证班新沿留 1＝世界
@@ -230,7 +443,7 @@ impl TimerDomainTap {
 }
 
 /// 三事件下游消费者聚合（[`crate::tick_runtime::TickRuntime`] 持有）。
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct TickConsumers {
     /// 三键 handler 是否已注册（FUN_6f3551a0 注册站翻转；默认未注册=会话
     /// 生命周期编排 FUN_6f1c1f20 侧的显式动作）。
@@ -239,6 +452,8 @@ pub struct TickConsumers {
     pub idle_ui: IdleUi,
     /// 定时器管理器域登记面（GameTick 下游——收窄 Pending）。
     pub timer_tap: TimerDomainTap,
+    /// 定时器管理器域形状模型（事实J——四族/最小堆/fire 形状；零业务）。
+    pub timer_domain: TimerDomain,
 }
 
 impl TickConsumers {

@@ -175,3 +175,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **要点**：Save 臂纯决策+帧尾执行（save_pause 站+timer_03e8 真写+四形状段）；push_command_record/set_command_sender 供给面（事实H 三路通用化）；收集器并 0x06；红线沿守（0x80303 消费方未建模=形状零行为）。
 - **验证结果**：entry_cmdqueue 5/5+cmd_observer 7 单测+tick_runtime 18/18+world_entry 10/10+trigger 5/5+回归 9 套件+lib 212 全绿；全量=冻结树 war3rs-fz-k10〔结果回填 e0231 消费注记〕。
 - **未决项（沿留）**：新沿留 1′=FUN_6f056340 桶分发体+注册全集（GameSpeed 0xa0003 臂在此闭）；0x80303 消费方；五形状锚体未逐译；站回退不细分注记。
+
+## 轮次 12（写码窗·刀11：定时器管理器域形状模型——事实J 消费，2026-11-15）
+
+- **目标**：消费 v..ad 事实J 全段（四族结构下钻第一批）——TimerDomainTap 计数面升级为 TimerDomain 形状模型（零业务）。
+- **证据 ID**：E-0231 事实J（节点/族对象布局、弹出体四变体、fire 四变体、重臂/自由链）+事实K 执行边界（JASS 骑 GameTick）。零新 REA job。
+- **实现范围**：src/{tick_consumers,tick_runtime,world_entry,world_events}.rs+tests/tick_runtime_e0231.rs+docs 四件。
+- **要点**：族1 回调=分发站**调用形状**（trigger 评估不实现红线）；注册面未开=模型输入；读数钩默认=空转零 fire；使能门拦截不落 journal 边；TimerStart natives 面=下刀候选。
+- **验证结果**：tick_runtime 21/21（新 2）+lib 212+entry 5+world_entry 10+trigger 5+回归 13 套件全绿；全量=冻结树 war3rs-fz-k11〔结果回填 e0231〕。
+- **未决项（沿留）**：注册面（TimerCreate 带+TimerStart 双通道 natives——事实K+E-0211 Q=下刀候选）；族2/3/4 业务身份；+0x4c/+0x48 域归属体。

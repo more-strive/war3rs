@@ -44,6 +44,8 @@ struct DriveHost {
     can_pause: bool,
     // ── 事实G 消费者门读数（显式供给面） ──
     cgameui: bool,
+    timer_now: f32,
+    timer_paused: bool,
     second_hop: bool,
     gate_258: bool,
     gate_3c: bool,
@@ -88,6 +90,12 @@ impl WorldTickHost for DriveHost {
     }
     fn timer_batch_gate_3c(&mut self) -> bool {
         self.gate_3c
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.timer_now
+    }
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        self.timer_paused
     }
     fn timer_gate_38(&mut self) -> bool {
         self.gate_38
@@ -934,4 +942,146 @@ fn registry_reflects_fact_g_updates() {
             .unwrap();
         assert_eq!(io.status, ConsumerStatus::Closed, "三态表建议：idle→Closed");
     }
+}
+
+// ===== 刀11：定时器管理器域形状模型（事实J） =====
+
+use tick_consumers::{FamilyCallback, TimerDomain, TimerNode};
+
+fn node(due: f32, seq: u32, periodic: bool, enabled: bool, cb: FamilyCallback) -> TimerNode {
+    TimerNode {
+        due_04: due,
+        flags_010: if periodic { 0x1 } else { 0 },
+        enabled_012: if enabled { 1 } else { 0 },
+        seq_014: seq,
+        callback: cb,
+        period: 2.0,
+    }
+}
+
+/// 最小堆序：键=due float 平键按 seq；fire 形状=使能门/周期重臂/单发回收。
+#[test]
+fn timer_domain_heap_order_and_fire_shapes() {
+    let mut d = TimerDomain::default();
+    // 平键 tiebreak：due=1.0 三节点，seq 2/0/1 插入乱序 → 弹出序 0,1,2。
+    d.insert(
+        0,
+        node(1.0, 2, false, true, FamilyCallback::DispatchStation),
+    );
+    d.insert(0, node(0.5, 9, false, true, FamilyCallback::Direct));
+    d.insert(0, node(1.0, 0, false, true, FamilyCallback::VtSlot18));
+    d.insert(0, node(1.0, 1, false, true, FamilyCallback::VtSlot18));
+    let r = d.step_family(0, false, 1.0);
+    assert_eq!(r.fired.len(), 4, "全部到期");
+    // 序：due 0.5 先（seq9 但键小）→平键 1.0 按 seq 0,1,2。
+    assert_eq!(d.families[0].now_040, 1.0);
+    assert_eq!(d.families[0].tick_count_044, 1);
+    assert_eq!(d.free_list_count, 4, "单发全回收");
+    assert_eq!(d.fires, 4);
+
+    // 周期重臂：due=now+period 重插。
+    let mut d2 = TimerDomain::default();
+    d2.insert(1, node(1.0, 0, true, true, FamilyCallback::DispatchStation));
+    let r = d2.step_family(1, false, 2.0);
+    assert_eq!(r.fired.len(), 1);
+    assert!(r.fired[0].rearmed && !r.fired[0].freed_to_freelist);
+    assert_eq!(d2.families[1].heap.len(), 1, "重臂重插");
+    assert_eq!(
+        d2.families[1].heap[0].due_04, 4.0,
+        "新 due=now+period=2.0+2.0"
+    );
+    assert_eq!(d2.free_list_count, 0);
+    // 下一拍（now=4.0）再次到期。
+    let r = d2.step_family(1, false, 4.0);
+    assert_eq!(r.fired.len(), 1);
+
+    // 使能门不过：不 fire、不回收（回收位形未证不猜）。
+    let mut d3 = TimerDomain::default();
+    d3.insert(0, node(0.0, 0, false, false, FamilyCallback::Direct));
+    let r = d3.step_family(0, false, 1.0);
+    assert_eq!(r.fired.len(), 1);
+    assert_eq!(r.fired[0].callback, None);
+    assert_eq!(d3.fires, 0);
+    assert_eq!(d3.free_list_count, 0);
+
+    // 暂停位门：推进+tick 计数照走、零 fire。
+    let mut d4 = TimerDomain::default();
+    d4.insert(0, node(0.0, 0, false, true, FamilyCallback::Direct));
+    let r = d4.step_family(0, true, 1.0);
+    assert!(r.fired.is_empty());
+    assert_eq!(d4.families[0].now_040, 1.0, "[0x40]=[0x48] 推进照走");
+    assert_eq!(d4.families[0].tick_count_044, 1);
+    // 解除后一拍全到期。
+    let r = d4.step_family(0, false, 1.0);
+    assert_eq!(r.fired.len(), 1);
+}
+
+/// 帧驱动集成：handler 注册+读数供给（值源 now）→ GameTick 子步四族步进 →
+/// journal TimerFired 边（族1=分发站形状旗/周期重臂/族4 直调回收）。
+#[test]
+fn timer_domain_fires_through_game_tick_dispatch() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+    // 注入：族0 分发站周期（due 0.0≤now 必到期）；族3 直调单发；族1 使能关。
+    rt.consumers
+        .timer_domain
+        .insert(0, node(0.0, 0, true, true, FamilyCallback::DispatchStation));
+    rt.consumers
+        .timer_domain
+        .insert(3, node(0.0, 0, false, true, FamilyCallback::Direct));
+    rt.consumers
+        .timer_domain
+        .insert(1, node(0.0, 0, false, false, FamilyCallback::VtSlot18));
+
+    let mut host = DriveHost {
+        credits: vec![25],
+        gate_38: true,
+        timer_now: 0.075,
+        ..Default::default()
+    };
+    let rep = rt.drive(&mut host, 25);
+    assert_eq!(rep.cause.game_ticks, 3, "信用 25 → 一 turn 三子步");
+    let fired: Vec<&JournalOp> = rt
+        .journal()
+        .iter()
+        .map(|e| &e.op)
+        .filter(|op| matches!(op, JournalOp::TimerFired { .. }))
+        .collect();
+    // 值源 now 恒 0.075：族0 周期节点首子步 fire 后重臂 due=2.075>now 不再
+    // 到期（恰 1 次）；族3 单发首子步回收（1 次）；族1 使能关=拦截零边。
+    assert_eq!(
+        fired.len(),
+        2,
+        "族0（周期重臂×1）+族3（单发回收×1）；族1 拦截不落边"
+    );
+    match fired[0] {
+        JournalOp::TimerFired {
+            family,
+            rearmed,
+            freed_to_freelist,
+            dispatch_station_shape,
+        } => {
+            assert_eq!(*family, 0);
+            assert!(*rearmed && !freed_to_freelist);
+            assert!(dispatch_station_shape, "族1=分发站调用形状旗");
+        }
+        other => panic!("应 TimerFired，得 {other:?}"),
+    }
+    match fired[1] {
+        JournalOp::TimerFired {
+            family,
+            rearmed,
+            freed_to_freelist,
+            dispatch_station_shape,
+        } => {
+            assert_eq!(*family, 3);
+            assert!(!*rearmed && *freed_to_freelist, "单发回收");
+            assert!(!dispatch_station_shape, "族4=直调形状");
+        }
+        other => panic!("应 TimerFired，得 {other:?}"),
+    }
+    // 域状态：重臂节点在堆（due=now+period）；自由链 1。
+    assert_eq!(rt.consumers.timer_domain.families[0].heap.len(), 1);
+    assert_eq!(rt.consumers.timer_domain.families[0].heap[0].due_04, 2.075);
+    assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
 }

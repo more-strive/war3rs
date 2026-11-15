@@ -107,8 +107,8 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "world-simulation-body",
                 status: ConsumerStatus::Pending,
-                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步（walker 6f0325c0/600/5e0/620→6f036e70/6f036fb0/6f036f10/6f037050）→四族 fire 体 FUN_6f0370f0/7140/7190/71e0（v..ad 事实J：族1 [node+0x18] vt 槽3=CTriggerWar3 分发站/族2·3 vt 槽18/族4 直调 6f0fa680；最小堆键 [node+4] float）；族2/3/4 业务身份与订阅对象族未开（沿留 3）——无行为实现红线",
-                evidence: "E-0231 事实G+raw u；v..ad 事实J（扇出下钻一级）",
+                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步（6f036e70/6f036fb0/6f036f10/6f037050）→四族 fire 体 FUN_6f0370f0/7140/7190/71e0——**四族结构/最小堆/fire 形状已建模（tick_consumers::TimerDomain，形状级零业务：族1 回调=分发站调用形状、trigger 评估不实现）**；注册面（TimerCreate 带）与族2/3/4 业务身份未开（沿留）——无行为实现红线",
+                evidence: "E-0231 事实G+raw u；v..ad 事实J（刀11 形状建模）",
             },
             ConsumerEntry {
                 name: "jass-tick-execution",
