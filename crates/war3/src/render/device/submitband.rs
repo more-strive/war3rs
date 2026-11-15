@@ -568,6 +568,9 @@ pub enum DepthBitCallE0234 {
 
 /// 渲染态位差异发射（eaa60 直转录；`staged_bits`/`shadow_bits`=位字，
 /// `nofog_pref`=`"Gfx NoFog"` 偏好读数——位 1 的使能值源，u 轮定谳）。
+/// 位比较原语=`FUN_6f0eb3c0`→`FUN_6f0ea2a0`（w 轮真身：
+/// `(1<<(bit&0x1f) & ~shadow & staged)!=0`——staged-set∧shadow-clear；
+/// eb3c0 双调=隐寄存器换位 XOR）。
 /// 返回按位序的发射序；**位 5 不参与**——原文实参恒 `(0,0)`（双零字面量）
 /// ⇒ 恒无差异=死支（见 [`DepthBitCallE0234::DrawBuffer`] 注记）。
 pub fn depth_bit_calls_e0234(
