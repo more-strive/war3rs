@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# E-0231 取证班 v..ad+ae+af..ai 轮（定时器管理器域+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
-# v3 2026-11-15：v2+A-G+H（ae）+I（af..ai：观察者接口对身份闭合+0x80268 配对+timer 内嵌子对象勘正）。
+# E-0231 取证班 v..ad+ae+af..ai+aj..al 轮（定时器管理器域+JASS Timer 面+观察者链+信用写方）raw 解析与零桥复算
+# v4 2026-11-15：v3+A-I+J（aj..al：GameSpeed 发送侧钉定+0xa0003 位点闭合；桶分发体=在库互证收口）。
 #   （E8/E9 相对调用扫描、fn-ptr 立即数扫描、RTTI COL->TD 类名追链、0x284 disp32 带扫描）。
 # 双跑同哈希纪律：本脚本输出确定性文本；断言失败即非零退出。
 
@@ -344,6 +344,45 @@ def main():
          '；路由=槽4 FUN_6f0562e0→槽5 多态点→基类 FUN_6f056300→FUN_6f056340 桶分发；0x40 桶注册表@record+0x34'
          '+CallbackObserver 析构串；0x80268 十站=TriggerRegisterGameStateEvent(0x6f1f9650) 配对；timer+0x40/44 内嵌子对象'
          '（handlerFunc@[[timer+0x40]+0x24] 勘正+vt 槽0 排程）  PASS')
+
+    # J. aj..al 轮：GameSpeed 发送侧钉定+0xa0003 位点闭合（桶分发体=E-0094/0101/0102 在库互证）
+    daj = load('out-20261115020927-e0231aj-gamespeed-arm-lqd8.json')
+    check_subject(daj, 'aj')
+    for r in results(daj):
+        sc = r['result'].get('structuredContent', {})
+        nr = sc.get('normalized_result')
+        if r['call']['tool'] == 'resolve_containing_procedure':
+            assert nr['found'] and nr['procedure']['address'] == '0x6f3ae180'
+        else:
+            assert isinstance(nr, dict) and nr.get('bytes_hex', '').startswith('8bcee829')
+    pat3 = struct.pack('<I', 0xa0003)
+    offs, i = [], 0x400
+    end = 0x400 + 0x94d000
+    while True:
+        j = PE.find(pat3, i, end)
+        if j < 0: break
+        offs.append(0x6f000C00 + j); i = j + 1
+    assert offs == [0x6f2fa223, 0x6f3ae296], [hex(x) for x in offs]
+    win = PE[pe_off(0x6f3ae240):pe_off(0x6f3ae240) + 176]
+    assert bytes.fromhex('c745dc03000a00') in win      # mov [ebp-0x24],0xa0003（imm@0x6f3ae296）
+    assert bytes.fromhex('c745d44c6d986f') in win      # mov [ebp-0x2c],0x6f986d4c（栈构 vt）
+    dak = load('out-20261115021013-e0231ak-speed-setter-vtxk.json')
+    check_subject(dak, 'ak')
+    kb = {it['address']: it.get('pseudocode', '') for it in batch_items(dak)}
+    assert '+ 0x16c' in kb['0x6f3ae180']     # 档缓存门与写
+    assert 'FUN_6f3b0cc0' in kb['0x6f3ae180']
+    dal = load('out-20261115021046-e0231al-tier-apply-npaq.json')
+    check_subject(dal, 'al')
+    lb = {it['address']: it.get('pseudocode', '') for it in batch_items(dal)}
+    assert 'FUN_6f090b00(0x20)' in lb['0x6f3b0cc0']  # 档标签体（frame 0x20+SetText 形）
+    cl = None
+    for r in results(dal):
+        if r['call']['tool'] == 'procedure_callers':
+            cl = r['result'].get('structuredContent', {}).get('normalized_result')
+    assert cl == ['0x6f39d810', '0x6f3a0e00', '0x6f3ae180']
+    emit('J aj-al 轮：0xa0003 全 .text 恰两站{泵 case3 构造, FUN_6f3ae180 发送侧}；速度档=clamp(min(2,max(0,'
+         '[域+0x1f4] float))) 变化门→栈构 CNetCommandGameSpeed(vt 0x6f986d4c 零桥钉定)→发送+[this+0x16c] 缓存'
+         '+FUN_6f3b0cc0 档标签体；消费注册键=运行期值（无第三 imm32 站）  PASS')
 
     emit()
     emit('all assertions passed')

@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0231 al——取证班六收尾：FUN_6f3b0cc0 速度档施加体（FUN_6f3ae180 帧同步体尾调，tier 变化触发——0xa0003 构造/发送链收口）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3b0cc0"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3b0cc0"}}
+  ]
+}

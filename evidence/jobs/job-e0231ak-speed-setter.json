@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0231 ak——取证班六终批：FUN_6f3ae180 速度设置体全body+施加体 0x6f3acf3b（0xa0003 发送链收口）；2026-11-15",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3ae180", "0x6f3acf3b"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3ae180"}}
+  ]
+}

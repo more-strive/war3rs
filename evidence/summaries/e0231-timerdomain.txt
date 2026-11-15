@@ -198,3 +198,14 @@ jobs/raw（subject 逐份钉同值）：
   句柄查→'lga+' 型门 [+0x20]==0→计数 ±→耗尽虚槽0 释放）——GetTrigger* 族取对象伴体。
 - 负观察：FUN_6f2ff7c0/FUN_6f303050（桶数组元素 thunk 标签）batch invalid_input（&LAB 数据桩非函数）。
 解析：probe_e0231_timerdomain.py v3（断言 A-I 双跑同输出哈希 a6b4d7c4…351e1；parser sha 29fc958e…842fa）。
+
+## §9 aj..al 轮（2026-11-15 取证班六：桶分发体在库互证收口+GameSpeed 发送侧钉定）
+jobs/raw（subject 钉同值）：
+  job-e0231aj-gamespeed-arm.json  out-20261115020927-e0231aj-gamespeed-arm-lqd8.json  a0d53e8ec6290deebe3e78d549c7e7699e832dc7681c876600482b7a15260935
+  job-e0231ak-speed-setter.json   out-20261115021013-e0231ak-speed-setter-vtxk.json   fa675a31d3333fe889c63b2ef474ac5e901619f20dc4115f3da2b6e66c7be6f8
+  job-e0231al-tier-apply.json     out-20261115021046-e0231al-tier-apply-npaq.json     5655bd35faa564a8d6670e2d679f96433ed9849b85cb56e2045678c54fae89ca
+- **沿留 1′ 就地消解（查库互证，零新投）**：FUN_6f056340 桶分发体**已在库三档**——E-0094 事实①（桶表 this+4、桶键 `事件键&(this[1]-1)`、计数 this+2 ushort、逐节点派发；槽4 桥体 FUN_6f0991f0=`*(event+0xC)=this` 登记+FUN_6f0562e0→槽5——与 af..ai 槽位链同体）、E-0101 事实③（node 布局 {[1]=类别键,[2]=观察者,[3]=载荷}；命中→**event+8=node[3] 载荷覆写**→node[2] vt 槽3 回调非 0 置 consumed）、E-0102 事实⑤（fire 公共入口=槽4 纯虚入口→FUN_6f056340 唯一调用边）。⇒ af..ai 摘要 §8 沿留 1′ 改读：**桶机制已全解（在库），未开的只剩 CNetObserver 域桶注册全集**。
+- **GameSpeed 0xa0003 位点闭合（零桥全 .text 扫）**：恰两站——泵 case 3 shim 构造位（0x6f2fa223，在库）+**0x6f3ae296∈FUN_6f3ae180 发送侧**。**FUN_6f3ae180=速度档 UI 帧同步体**：七连 FUN_6f025a70(idx,值)（0x27/0x28/0x29/0x2a/0x3b/0x2b/0x2d=widget 值推送）→**速度档=clamp(min(2,max(0,[ [[this+0x190]+0x1f4] ] float→int)))**（域链读档）→**变化门 bVar3≠[this+0x16c]**→FUN_6f37cf50→**栈构 CNetCommandGameSpeed{vt=0x6f986d4c（零桥字节钉定）,+8=0xa0003,+0x10=2,+0x14 word=3,+0x15=档字节}→发送体调用**→[this+0x16c]=bVar3 档缓存→FUN_6f3b0cc0（档标签体：FUN_6f090b00(0x20) 取帧+FUN_6f0aa130 SetText 形——callers={0x6f39d810,0x6f3a0e00,0x6f3ae180} 三 UI 站）。
+- **消费注册键=运行期值（负观察定谳）**：0xa0003 无第三 imm32 站点——桶分发消费侧的注册键为计算式（0xa0000|3 形构造）或经通道键族代理；泵侧 fire（FUN_6f30ada0→桶走查键 0xa0003）与发送侧（本班）两端正闭，**中间注册位形=沿留**。
+- 记档：ak 轮 0x6f3acf3b 批请求被 Ghidra 吸附至 FUN_6f3accf0（无关动画插值体）＝地址吸附负观察；aj 窗内 E8 目标手工换算两次错位——**手工 rel32 换算必须以 asm 清单指令地址为准**（勿从窗口偏移推）。
+解析：probe_e0231_timerdomain.py v4（断言 A-J 双跑同输出哈希 60d3646b…76ec3；parser sha 374eb6be…a610d）。

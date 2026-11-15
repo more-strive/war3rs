@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0231 aj——取证班六：0xa0003 GameSpeed 第二站点 0x6f3ae296 容器与上下文（对局输入带——注册/发送侧判定）+E-0094/0101/0102 在库桶机制与 af..ai 路由链互证收口沿留 1′；2026-11-15",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3ae296"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f3ae240", "length": 176}}
+  ]
+}
