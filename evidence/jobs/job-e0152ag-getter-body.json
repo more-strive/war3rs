@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0152 ag——队列 getter 本体：6f291d50（容器类身份=生产者定位的直读向量）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f291d50"] }
+    }
+  ]
+}
