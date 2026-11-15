@@ -217,19 +217,24 @@ pub const TIMER_FAMILY1_PTR_SLOT_E0231: u32 = 0x6fbb_82fc;
 /// 四族数组基槽（`MOV ESI,[0x6fbc5fb0]`）。
 pub const TIMER_FAMILY_ARRAY_SLOT_E0231: u32 = 0x6fbc_5fb0;
 
-/// 回调形状（fire 体四变体的分派目标；族身份=注册面派生——注册面未开=
-/// 模型输入显式给）。
+/// 回调形状（fire 体四变体的分派目标）。**族名终局（E-0231 ac 轮，Ipse ctor
+/// 调试名直出）**：四族=Ipse/Relation Dispatch、Relation (l)、Behavior
+/// Dispatch、Behavior (l)（第五 Ipse/PrMaps Optimizer=独立优化器队列非四
+/// walker 族）——族1=Relation（JASS trigger=Ipse 关系域对合）/
+/// 族4=Behavior (l)（24 位句柄逐实体通知对合）；"(l)"=伴生队列（低优先/
+/// 本地两读法未定）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FamilyCallback {
-    /// 族1：`[node+0x18]` vt+0xc（槽3）虚调=CTriggerWar3 分发站调用形状
-    /// （FUN_6f27b0b0 同槽——**trigger 评估/动作环不实现**，E-0211 P②/P③ 未闭）。
+    /// 族1（Relation Dispatch）：`[node+0x18]` vt+0xc（槽3）虚调=
+    /// CTriggerWar3 分发站调用形状（FUN_6f27b0b0 同槽——**trigger 评估/
+    /// 动作环不实现**，E-0211 P②/P③ 未闭）。
     DispatchStation,
-    /// 族2/3：vt+0x48（槽18）虚调（业务身份未开=沿留）。
+    /// 族2（Relation Dispatch (l)）/族3（Behavior Dispatch）：vt+0x48
+    /// （槽18）虚调（宿主类=NIpse::CRlAgent 域候选——节点类定名归后续）。
     VtSlot18,
-    /// 族4：直调 `FUN_6f0fa680`——**平铺 id 位集分发器**（E-0231 x..y 身份
-    /// 首批：`[+0x98]` dword 位掩码表×`[+0xa8]` 组数，逐置位位
-    /// `FUN_6f0fa7b0(组×32+位)`；`[+0xb4]` 溢出哨清——实体/玩家类逐 id
-    /// 扇出机制；业务 callee 一跳未逐）。非 JASS 面。
+    /// 族4（Behavior Dispatch (l)）：直调 `FUN_6f0fa680`——平铺 id 位集
+    /// 分发器+`FUN_6f0fa7b0`=24 位句柄链实体通知域（E-0231 x..z 全解）。
+    /// 非 JASS 面。
     Direct,
 }
 
