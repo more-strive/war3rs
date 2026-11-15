@@ -164,6 +164,99 @@ pub fn slot_class(slot: usize) -> SlotClass {
 }
 
 // ---------------------------------------------------------------------------
+// 提交带原语包装族（E-0234 g..j 事实A 消费——2026-11-15 提交带消费刀；
+// 探针 probe_e0234_submitband.py 36/36 双跑同哈希 54b9afe7…）
+// ---------------------------------------------------------------------------
+
+/// 槽26（vt+0x68）：提交区间进——包装 `FUN_6f0e35b0`（`[0x6fbc543c]++`＋当前
+/// 设备（`DAT_6fbc5420`）虚槽 26 尾跳；阴影提交端 6f0dc380 首调）。设备侧
+/// 实现体（基 0x6f0e5bc0/GL 0x6f0f17a0/D3D 0x6f0eea50）**未逐**——槽语义=
+/// 包装调用面证据级。
+pub const SLOT_SUBMIT_BAND_BEGIN: usize = 26;
+/// 槽27（vt+0x6c）：纹理提交进——包装 `FUN_6f0e3550`（`[0x6fbc5440]++`＋尾跳
+/// 槽 27；参数=纹理柄，`FUN_6f0e3520(param)` 三连之首）。
+pub const SLOT_TEX_SUBMIT_BEGIN: usize = 27;
+/// 槽28（vt+0x70）：纹理提交核心——包装 `FUN_6f0e3540`（纯尾跳无计数；三连
+/// 中位）。
+pub const SLOT_TEX_SUBMIT_CORE: usize = 28;
+/// 槽29（vt+0x74）：纹理提交出——包装 `FUN_6f0e3640`（`[0x6fbc5440]--`＋尾跳
+/// 槽 29；三连尾位）。
+pub const SLOT_TEX_SUBMIT_END: usize = 29;
+/// 槽30（vt+0x78）：提交区间出——包装 `FUN_6f0e3670`（asm 定谳：`MOV ECX,
+/// [0x6fbc5420]; DEC [0x6fbc543c]; MOV EAX,[ECX]; JMP [EAX+0x78]`——尾跳非
+/// call）。
+pub const SLOT_SUBMIT_BAND_END: usize = 30;
+/// 槽38（vt+0x98）：绑定辅助——包装 `FUN_6f0e34b0`（纯尾跳；阴影提交端
+/// `DAT_6fbc53c4`+绑定对之一）。三表同值 0x6f0e5840（[`SHARED_SLOTS`] 成员）。
+pub const SLOT_TEX_BIND_AUX: usize = 38;
+
+/// 提交带包装体行（E-0234 g..j 事实A：薄包装=「全局计数器配对 ++/−−＋当前
+/// 设备虚槽尾跳」形；双计数器 543c（区间对 35b0/3670）/5440（纹理提交对
+/// 3550/3640）=提交嵌套深度）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SubmitBandWrapper {
+    /// 包装体 VA。
+    pub va: u32,
+    /// 目标设备虚槽。
+    pub slot: usize,
+    /// 计数器写（`(地址, ±1)`；None=纯尾跳无计数）。
+    pub counter: Option<(u32, i32)>,
+}
+
+/// 提交带包装族六行（E-0234 g/j raw 逐体；6f0e3520=纹理提交三连编排
+/// {3550→3540→3640}，非独立包装不入表）。
+pub const SUBMIT_BAND_WRAPPERS_E0234: [SubmitBandWrapper; 6] = [
+    SubmitBandWrapper {
+        va: 0x6f0e_35b0,
+        slot: SLOT_SUBMIT_BAND_BEGIN,
+        counter: Some((0x6fbc_543c, 1)),
+    },
+    SubmitBandWrapper {
+        va: 0x6f0e_3670,
+        slot: SLOT_SUBMIT_BAND_END,
+        counter: Some((0x6fbc_543c, -1)),
+    },
+    SubmitBandWrapper {
+        va: 0x6f0e_3550,
+        slot: SLOT_TEX_SUBMIT_BEGIN,
+        counter: Some((0x6fbc_5440, 1)),
+    },
+    SubmitBandWrapper {
+        va: 0x6f0e_3640,
+        slot: SLOT_TEX_SUBMIT_END,
+        counter: Some((0x6fbc_5440, -1)),
+    },
+    SubmitBandWrapper {
+        va: 0x6f0e_3540,
+        slot: SLOT_TEX_SUBMIT_CORE,
+        counter: None,
+    },
+    SubmitBandWrapper {
+        va: 0x6f0e_34b0,
+        slot: SLOT_TEX_BIND_AUX,
+        counter: None,
+    },
+];
+
+/// 包装体 VA → 行查询（E-0234 g..j 消费面：调用站按 VA 归型）。
+pub fn submit_band_wrapper(va: u32) -> Option<SubmitBandWrapper> {
+    SUBMIT_BAND_WRAPPERS_E0234
+        .iter()
+        .copied()
+        .find(|w| w.va == va)
+}
+
+/// 纹理提交三连编排体（`FUN_6f0e3520(param)`：3550(param)→3540→3640——
+/// E-0234 g raw；独立常量供调用站对合）。
+pub const TEX_SUBMIT_RELAY_E0234: u32 = 0x6f0e_3520;
+
+/// 渲染态八连体（`FUN_6f0e1380`=8×`FUN_6f0e11d0`；单元=条件门
+/// `[ECX+8]≠0 ∧ [ECX]≠0`→`FUN_6f0e38a0(0,0x100,0x100)`——E-0234 j raw；
+/// ECX 对象域未定性=沿留）。
+pub const RENDER_STATE_OCTET_E0234: u32 = 0x6f0e_1380;
+pub const RENDER_STATE_UNIT_E0234: u32 = 0x6f0e_11d0;
+
+// ---------------------------------------------------------------------------
 // 后端选择器契约（E-0142 事实B 形状级；纯函数体=devchain 同源转发）
 // ---------------------------------------------------------------------------
 

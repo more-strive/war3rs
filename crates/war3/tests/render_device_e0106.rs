@@ -22,7 +22,9 @@ use war3::render::device::{
     backend_factory, backend_obj_size, backend_vtable_va, select_backend, slot_class, slot_offset,
     CGxDevice, SlotClass, BASE_PLACEHOLDER_SLOTS, BASE_PLACEHOLDER_VA, BASE_VTABLE_SLOTS,
     GL_INHERIT_BASE_SLOTS, SHARED_SLOTS, SLOT_ASSEMBLE, SLOT_CLEAR, SLOT_FRAME, SLOT_GAMMA,
-    SLOT_MODE_RESWITCH, SLOT_RENDER_STATE_APPLY, SLOT_TEX_UPLOAD,
+    SLOT_MODE_RESWITCH, SLOT_RENDER_STATE_APPLY, SLOT_SUBMIT_BAND_BEGIN, SLOT_SUBMIT_BAND_END,
+    SLOT_TEX_BIND_AUX, SLOT_TEX_SUBMIT_BEGIN, SLOT_TEX_SUBMIT_CORE, SLOT_TEX_SUBMIT_END,
+    SLOT_TEX_UPLOAD,
 };
 
 const GAME_DLL: &str = concat!(
@@ -324,4 +326,96 @@ fn live_vtable_cross_check() {
     // COL VA 在映射内（表头−4 链形状）。
     assert!(image.va_to_rva(D3D_COL_VA).is_some());
     assert_eq!(D3D_CTOR, devchain::FN_D3D_CTOR);
+}
+
+// ── 提交带包装族（E-0234 g..j 事实A 消费——2026-11-15 提交带消费刀） ──
+
+/// 三表槽 26-30/38 活档值==编入表（E-0174 三表×E-0234 包装族虚调槽对合：
+/// 包装体尾跳落点=当前设备表对应槽）。
+#[test]
+fn submit_band_slots_alive_anchor() {
+    let data = load();
+    let image = PeImage::parse(&data).expect("PE 头解析失败");
+    let base_rva = image
+        .va_to_rva(devchain::CGX_BASE_VTABLE_VA)
+        .expect("基表 VA 不在映射内");
+    let ogl_rva = image.va_to_rva(GL_VTABLE_VA).expect("GL 表 VA 不在映射内");
+    let d3d_rva = image
+        .va_to_rva(D3D_VTABLE_VA)
+        .expect("D3D 表 VA 不在映射内");
+    for s in [
+        SLOT_SUBMIT_BAND_BEGIN,
+        SLOT_TEX_SUBMIT_BEGIN,
+        SLOT_TEX_SUBMIT_CORE,
+        SLOT_TEX_SUBMIT_END,
+        SLOT_SUBMIT_BAND_END,
+        SLOT_TEX_BIND_AUX,
+    ] {
+        assert_eq!(
+            image.read_u32(base_rva + slot_offset(s)),
+            Some(BASE_VTABLE_SLOTS[s]),
+            "基表槽 {s} 活档不符"
+        );
+        assert_eq!(
+            image.read_u32(ogl_rva + slot_offset(s)),
+            Some(OGL_VTABLE_SLOTS[s]),
+            "GL 表槽 {s} 活档不符"
+        );
+        assert_eq!(
+            image.read_u32(d3d_rva + slot_offset(s)),
+            Some(D3D_VTABLE_SLOTS[s]),
+            "D3D 表槽 {s} 活档不符"
+        );
+    }
+    // 槽 38 三表同值（SHARED_SLOTS 成员——提交带槽与既有分类自洽）。
+    assert!(SHARED_SLOTS.contains(&SLOT_TEX_BIND_AUX));
+    assert_eq!(slot_class(SLOT_TEX_BIND_AUX), SlotClass::SharedDefault);
+    assert_eq!(
+        slot_class(SLOT_SUBMIT_BAND_BEGIN),
+        SlotClass::DerivedSpecialized,
+        "槽 26-30 双后端各自特化"
+    );
+}
+
+/// 包装族表形状：六行 VA/槽/计数器配对（E-0234 g/j raw 逐体；双计数器
+/// 543c/5440 区间对配 ++/−−；3540/34b0 纯尾跳无计数）+查询面+编排/八连体
+/// 常量锚。
+#[test]
+fn submit_band_wrapper_model() {
+    use war3::render::device::{
+        submit_band_wrapper, submit_band_wrapper as sbw, SubmitBandWrapper,
+        RENDER_STATE_OCTET_E0234, RENDER_STATE_UNIT_E0234, SUBMIT_BAND_WRAPPERS_E0234,
+        TEX_SUBMIT_RELAY_E0234,
+    };
+    // 区间对 543c：进++/出--。
+    let begin = sbw(0x6f0e_35b0).expect("35b0 在表");
+    let end = sbw(0x6f0e_3670).expect("3670 在表");
+    assert_eq!(
+        (begin.counter, end.counter),
+        (Some((0x6fbc_543c, 1)), Some((0x6fbc_543c, -1))),
+        "提交区间计数器配对"
+    );
+    assert_eq!(begin.slot, SLOT_SUBMIT_BAND_BEGIN);
+    assert_eq!(end.slot, SLOT_SUBMIT_BAND_END);
+    // 纹理提交对 5440。
+    let tb = sbw(0x6f0e_3550).expect("3550 在表");
+    let te = sbw(0x6f0e_3640).expect("3640 在表");
+    assert_eq!(
+        (tb.counter, te.counter),
+        (Some((0x6fbc_5440, 1)), Some((0x6fbc_5440, -1)))
+    );
+    // 纯尾跳两体无计数。
+    for va in [0x6f0e_3540u32, 0x6f0e_34b0] {
+        assert_eq!(sbw(va).expect("在表").counter, None, "{va:#x} 纯尾跳");
+    }
+    // 槽互异（六包装→五槽：27/28/29 各一+26/30+38）。
+    let slots: std::collections::HashSet<usize> =
+        SUBMIT_BAND_WRAPPERS_E0234.iter().map(|w| w.slot).collect();
+    assert_eq!(slots.len(), 6, "六包装六槽一一对应");
+    // 非 包装 VA 查询 None。
+    assert_eq!(submit_band_wrapper(0x6f0e_3520), None, "3520=编排体非包装");
+    assert_eq!(TEX_SUBMIT_RELAY_E0234, 0x6f0e_3520);
+    assert_eq!(RENDER_STATE_OCTET_E0234, 0x6f0e_1380);
+    assert_eq!(RENDER_STATE_UNIT_E0234, 0x6f0e_11d0);
+    let _: SubmitBandWrapper = begin; // 行类型 Copy 形状锚。
 }
