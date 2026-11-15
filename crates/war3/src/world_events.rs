@@ -43,10 +43,11 @@ pub mod va {
     /// JASS VM 会话建立 `FUN_6f7e3200`（Jass.cpp:0x347/0x369；per-slot 上下文
     /// 重建+双回调装配，E-0231 事实A 第 11 段）。
     pub const FN_JASS_SESSION: u32 = 0x6f7e3200;
-    /// JASS 会话回调 A `FUN_6f2698b0`。
+    /// JASS 会话回调 A `FUN_6f2698b0`（v..ad 勘正：写监视——句柄 id 引用
+    /// 计数 ±，表 [ctx+0x19c]；调用方=解释器 case 0x11/0x12）。
     pub const FN_JASS_CB_A: u32 = 0x6f2698b0;
-    /// JASS 会话回调 B `FUN_6f269860`（写 [game+0x254 镜像域]+0x24c=0x80268
-    /// 并虚调激发）。
+    /// JASS 会话回调 B `FUN_6f269860`（写监视：名查→[域+0x254]=值+
+    /// [域+0x24c]=0x80268→vt 槽4 虚调；同上非 tick 执行站）。
     pub const FN_JASS_CB_B: u32 = 0x6f269860;
     /// 渲染根 `FUN_6f175550`（层回调挂接=E-0216；原版 HUD 刷新面——渲染分链
     /// 独立于时钟泵，E-0231 事实E）。
@@ -106,14 +107,14 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "world-simulation-body",
                 status: ConsumerStatus::Pending,
-                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步同形（walker 6f0325c0/600/5e0/620→6f036e70/6f036fb0/6f036f10/6f037050）；族对业务=新子系统面（取证班移交 1）——无行为实现红线",
-                evidence: "E-0231 事实G+raw u（链全通至四步）；未决①收窄",
+                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步（walker 6f0325c0/600/5e0/620→6f036e70/6f036fb0/6f036f10/6f037050）→四族 fire 体 FUN_6f0370f0/7140/7190/71e0（v..ad 事实J：族1 [node+0x18] vt 槽3=CTriggerWar3 分发站/族2·3 vt 槽18/族4 直调 6f0fa680；最小堆键 [node+4] float）；族2/3/4 业务身份与订阅对象族未开（沿留 3）——无行为实现红线",
+                evidence: "E-0231 事实G+raw u；v..ad 事实J（扇出下钻一级）",
             },
             ConsumerEntry {
                 name: "jass-tick-execution",
                 status: ConsumerStatus::Pending,
-                chain: "落点=定时器管理器域（E-0231 移交 1）；TimerEvent 注册族键 0x80204/分发站已闭（E-0211 M②）；源侧 per-tick walker 未证（与未决①同体）",
-                evidence: "E-0231 事实A 第 11 段+取证班移交 1；E-0211 增补P M②",
+                chain: "链全通无独立执行站（v..ad 事实K：TimerStart 0x6f1f8fe0→FUN_6f22c070 双通道注册〔handlerFunc+[timer+0x44]+FUN_6f0437e0(timeout,0x80204,timer,periodic,0) 自订阅〕→四族到期→族1 fire vt 槽3→分发站 FUN_6f27b0b0→fire FUN_6f27c020→动作环；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕）；执行产品面=Timer native 域（E-0211 Q）未建模",
+                evidence: "E-0231 事实K+四问②；E-0211 增补Q",
             },
             ConsumerEntry {
                 name: "unit-movement",
@@ -198,8 +199,14 @@ pub fn host_contracts() -> &'static [ConsumerEntry] {
         ConsumerEntry {
             name: "jass-session-hook-registration",
             status: ConsumerStatus::Closed,
-            chain: "挂点登记（FUN_6f7e3200 双回调登记可查询；tick 期执行=Pending，见 GAME_TICK 表）",
-            evidence: "E-0231 事实A 第 11 段",
+            chain: "挂点登记（FUN_6f7e3200 双回调登记可查询；v..ad 勘正：回调=解释器 case 0x11/0x12 变量/数组写监视，非 tick 执行站——tick 期执行仍 Pending，见 GAME_TICK 表）",
+            evidence: "E-0231 事实A 第 11 段+事实K 勘正（四问②）",
+        },
+        ConsumerEntry {
+            name: "observer-station-dispatch",
+            status: ConsumerStatus::Closed,
+            chain: "泵 fire 0x01/0x02→FUN_6f30ada0 观察者对（接口类名=沿留 1）→FUN_6f354240 分发体（CGameUI thiscall：判定 [CGameUI+0x258] 写/站体路由仅 sender≠0xff——0xff=UI 本地暂停只写 CGameUI 域）→FUN_6f30d880(local_170==0)/FUN_6f30d910 站体→SetGameState(5/4)；执行模型=cmd_observer+world_entry 帧尾路由",
+            evidence: "E-0231 事实L（v..ad 轮）+raw x/ad；刀7 沿留①解禁",
         },
     ]
 }

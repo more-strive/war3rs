@@ -66,6 +66,8 @@
 //! 不自驱，无自主世界更新）。
 //! `tick_runtime`（世界 tick 消费链：时钟泵驱动 × 会话站包装 × 暂停旗标层 ×
 //! journal 可审计链 × HUD 刷新通知〔宿主契约面〕）。
+//! `cmd_observer`（观察者→暂停/恢复站分发体 FUN_6f354240：逐分支纯决策 ×
+//! 泵观察者成员收集器——E-0231 事实L 解禁，站体施加=world_entry 帧尾）。
 //! `world_events`（世界事件消费方登记档：Closed/Pending/Unsupported 三态静态
 //! 清单——Pending/Unsupported 不提供可执行钩，防空钩伪装消费）。
 //! `world_entities`/`entity_store`（世界实体模型：对象表/放置两路径两段门 ×
@@ -82,6 +84,7 @@ pub mod audio;
 pub mod blp;
 pub mod boot;
 pub mod camstate;
+pub mod cmd_observer;
 pub mod devchain;
 pub mod dialog;
 pub mod entity_store;

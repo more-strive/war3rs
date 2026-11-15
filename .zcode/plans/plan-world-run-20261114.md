@@ -157,3 +157,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **要点**：①别名桥双副本定谳（world=持久源/ticks clock+record=帧内草稿），撤 `ticks_mut()`（草稿直写下帧被冲=写丢失面）；②链级面 register/unregister_tick_handlers〔FUN_6f3551a0 per-caller 极性未证=恒显式〕+flip_pause_flag/pause_flag〔apply_pause_flag 直供形=极性按持久源，草稿滞后不反极性〕+set_script_hook+clear_tick_journal；③MISSING_INPUTS 6→9；④runtime_host 免新增接缝裁定（GameHost 与链=双宿主形状并存，接入成双组合根/双会话不造）；红线沿守（Playing≠Live/fire 与派发不自动驱动站与旗标/playability 恒假）。
 - **验证结果**：entry_cmdqueue 4/4+tick_runtime 18/18+trigger_events 5/5+world_entry 10/10（主树 no-default-features 档——game_hud.rs/replay.rs 他窗在途破 render 档编译不代修）+回归 worldclock/worldstart/netsession/world_runtime/jass_trigger/jass_runtime 全绿；全量=冻结 worktree war3rs-fz-k8（HEAD 4a666147+本刀五文件单变量）cargo test --workspace --no-fail-fast（结果回填 e0231 消费注记）；rustfmt 五叶 clean。
 - **未决项（沿留）**：定时器四族业务/观察者→站链触发源/JASS per-tick walker——等邻窗 e0231v-x job 登记；暂停旗标 UI 侧写方路径（E-0213 面二 FUN_6f30e9a0 门内）仍显式注入。
+
+## 轮次 10（写码窗·刀9：观察者→暂停/恢复站链解禁——v..ad 事实L+ae 精化，2026-11-15）
+
+- **目标**：执行 v..ad 三态表更新建议「观察者→暂停站红线证据已闭合可解禁——解禁实施归写码窗」；刀7 沿留①红线按新证据翻案（fire 0x01/0x02 经泵→观察者对→分发体→站体）。
+- **证据 ID**：E-0231 事实L（raw x/ad）+e0231ad raw 全伪码直读（站体 0xff 门+实参 local_170==0 两定谳）+**ae 轮 3ed63523 刀中精化**（读数语义：6f30df40=观察槽发起者字节 [slot+0x2dd]、6f30e060=速率档门 tier≤2、六调用站/槽3 中跳折叠注记）+事实M（信用复位清零复核=零码改确认）。零新 REA job。
+- **实现范围**：src/cmd_observer.rs（新）+src/{world_entry,tick_runtime,world_events,lib}.rs+tests/entry_cmdqueue_e0231.rs+docs 四件。
+- **要点**：分发体纯决策形状（本地 0xff 支不调站/远程支双门/外层门/小地图标记/站实参）；收集器挂泵真观察者对（FUN_6f30ada0 产品面）；帧尾站体路由（一帧内偏移注记）；CGameUI 缺席=站不调位形钉死；ScriptHook 勘正零行为。
+- **验证结果**：entry_cmdqueue 4/4（解禁重写：fire 0x01→PAUSING→PAUSED→fire 0x02 回 PLAYING+缺席位形）+cmd_observer 5 单测+tick_runtime 18/18+world_entry 10/10+trigger_events 5/5+回归 11 套件全绿；全量=冻结树 war3rs-fz-k9（HEAD 3ed63523+本刀文件）〔结果回填 e0231 消费注记〕；rustfmt 触及叶 clean。
+- **未决项（沿留）**：接口对 vt+0x10 翻译跳与类名（沿留 1 维持）；GameSpeed 0xa0003 字节臂（槽3 分发器已证不在）；Save 观察者臂 FUN_6f251820 未接（在档值 (1,0xff,1,0,0) 参照）；族2/3/4 业务身份。

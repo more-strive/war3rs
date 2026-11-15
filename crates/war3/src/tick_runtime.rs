@@ -57,13 +57,19 @@ pub mod va {
 }
 
 /// JASS 会话挂点（登记面；E-0231 事实A 第 11 段双回调）。
+///
+/// **v..ad 勘正（四问②）**：双回调**非 tick 执行站**——回调 A=句柄 id 引用
+/// 计数监视（表 [ctx+0x19c]）、回调 B=名查→[域+0x254]=值+[域+0x24c]=0x80268
+/// →vt 槽4 虚调；调用方=解释器 FUN_6f7f1a20 case 0x11/0x12（**全局变量/数组
+/// 写监视**）。JASS tick 执行链=定时器域（TimerStart 双通道注册→四族→族1
+/// fire vt 槽3→分发站，事实K），与本回调对分立——挂点登记语义不变。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScriptHook {
     /// 会话建立体 FUN_6f7e3200。
     pub session_va: u32,
-    /// 回调 A FUN_6f2698b0。
+    /// 回调 A FUN_6f2698b0（写监视：句柄 id 引用计数 ±）。
     pub callback_a_va: u32,
-    /// 回调 B FUN_6f269860。
+    /// 回调 B FUN_6f269860（写监视：名查→域写+vt 槽4）。
     pub callback_b_va: u32,
 }
 
@@ -147,6 +153,20 @@ pub enum JournalOp {
     /// GameTick 下游定时器管理器域登记（链全通至四步；族对业务=Pending
     /// 不实现——只记门放行/拦截，E-0231 事实G+raw u）。
     TimerDomainTap { gate_open: bool },
+    /// 观察者→站分发体路由（FUN_6f354240 形状级，E-0231 事实L 解禁；执行面=
+    /// world_entry 帧尾，见彼模块头偏移注记）。`body_ran`=CGameUI 在场门；
+    /// `proceed`=判定支放行（false=拒绝支零写面）；`state_*`=站前后 GAME_STATE。
+    ObserverDispatch {
+        subcode: u8,
+        sender: u8,
+        body_ran: bool,
+        proceed: bool,
+        judgment: i32,
+        station_called: bool,
+        station_accepted: bool,
+        state_before: i32,
+        state_after: i32,
+    },
 }
 
 /// tick 消费方宿主接口（TickConsumer；沿 ClockHost/SessionHost 命名惯例，
@@ -245,6 +265,35 @@ pub trait WorldTickHost {
     /// `[game+0x28]` word 读数（FUN_6f36ffb0 3s 周期回调实参；域语义未开）。
     fn game_word_028(&mut self) -> u16 {
         0
+    }
+    // ── 观察者→站分发体读数（E-0231 事实L；ae 轮定谳三体语义在档，
+    //    引擎外域读数显式供给，默认=缺席位形） ─────────────────────────
+    /// `FUN_6f249330()` 门读数（`selected`=FUN_6f1c3330 已选的槽——发送者
+    /// 或观战者；默认 0）。
+    fn observer_gate_2a8(&mut self, selected: u8) -> i32 {
+        let _ = selected;
+        0
+    }
+    /// `FUN_6f30df40()` 观察槽发起者字节 [slot+0x2dd]（ae 轮定谳；默认
+    /// -1=无发起者在档——暂停支放行位形）。
+    fn observer_pauser_02dd(&mut self) -> i8 {
+        -1
+    }
+    /// `FUN_6f30e060()` 速率档门 tier≤2（ae 轮定谳；默认 true=放行）。
+    fn observer_rate_tier_gate(&mut self) -> bool {
+        true
+    }
+    /// `[CGameUI+0x260]` 当前值（外层门恢复侧；默认 0=已恢复态）。
+    fn cgameui_0260(&mut self) -> i32 {
+        0
+    }
+    /// `[CGameUI+0x3bc]!=0`（小地图对象在场；默认 false）。
+    fn cgameui_minimap_present(&mut self) -> bool {
+        false
+    }
+    /// `[CGameUI+0x228]!=0`（尾体 FUN_6f3b2760 门；默认 false）。
+    fn cgameui_tail_228(&mut self) -> bool {
+        false
     }
 }
 
@@ -599,6 +648,37 @@ impl TickRuntime {
             &mut self.journal,
             JournalOp::ScriptHookRegistered {
                 session_va: hook.session_va,
+            },
+        );
+    }
+
+    /// 观察者→站分发体路由落档（E-0231 事实L 解禁；纯 journal 追加——
+    /// 状态写由执行面〔world_entry〕经 SessionRuntime 承载，本对象不复制）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_observer_dispatch(
+        &mut self,
+        subcode: u8,
+        sender: u8,
+        body_ran: bool,
+        proceed: bool,
+        judgment: i32,
+        station_called: bool,
+        station_accepted: bool,
+        state_before: i32,
+        state_after: i32,
+    ) {
+        push(
+            &mut self.journal,
+            JournalOp::ObserverDispatch {
+                subcode,
+                sender,
+                body_ran,
+                proceed,
+                judgment,
+                station_called,
+                station_accepted,
+                state_before,
+                state_after,
             },
         );
     }

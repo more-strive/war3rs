@@ -36,9 +36,14 @@
 //!   [`crate::netcmd::CommandRecordChain`]）→时钟泵补给钩**直供槽 0 信用**
 //!   （E-0231 事实H 闭环：信用=泵消费字节数，写入站 `FUN_6f310c80
 //!   [slot×0x304+0x284]`）→命令泵按 **E-0210 门面**（实时门/强弃带/发送者
-//!   域——载荷字段与失败门语义单一源=netcmd，本链零复制零放宽）。**泵 fire
-//!   出的 0x01/0x02 与暂停站的接线未证**（观察者→站链=CNetEvent 触发源
-//!   新沿留）——fire 结果只可观察，暂停/恢复站仍显式注入（测试钉死）。
+//!   域——载荷字段与失败门语义单一源=netcmd，本链零复制零放宽）。
+//! - 观察者→站接缝（刀9，事实L **解禁**）：泵 fire 0x01/0x02→观察者成员
+//!   （[`crate::netcmd`] 泵真观察者对=FUN_6f30ada0 产品面同步 fire）→
+//!   [`crate::cmd_observer`] 分发体 FUN_6f354240 逐分支决策→**站体路由**
+//!   （SessionRuntime slot 0；仅发送者≠0xff 分支——0xff=UI 本地暂停只写
+//!   CGameUI 域不进状态机，引擎分支转录）。施加点=帧尾（引擎=泵步内同步；
+//!   借用约束的一帧内偏移注记——站写落 world.session，下一帧 drive 入口
+//!   对齐生效）。观战判定/门读数经 WorldTickHost 显式供给（体未开=沿留 8）。
 //! - HUD 快照接缝（刀6）=[`WorldEntryChain::hud_face`]：会话域
 //!   [`GameSession::hud_snapshot`]（E-0209/E-0177/E-0193 的消费侧=game_hud
 //!   既有动态层）+ 世界域 tick 面（GAME_STATE/[env+0x1c70] 游戏毫秒/CGameUI
@@ -106,9 +111,9 @@ pub const MISSING_INPUTS: &[&str] = &[
     "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
     "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链永不由世界态映射",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
-    "观察者→暂停站链：泵 fire 0x01/0x02 的 CNetEvent 消费方未证（E-0231 刀7 沿留①）——fire 结果只可观察，暂停/恢复站恒显式注入",
-    "定时器管理器域四族业务（E-0231 取证班移交1）：族对语义/族列表结构/注册方未开——TimerDomainTap 只记调用形状",
-    "JASS tick 执行：落点=定时器管理器域（E-0211 M② 注册族/分发站已闭、键 0x80204）；源侧 per-tick walker 未证（与未决①同体）",
+    "观察者分发体读数：观战判定族 FUN_6f30df40/6f30e060/门 FUN_6f249330 体未开（v..ad 沿留8）——WorldTickHost 显式供给；fire→站链已解禁接线（事实L），发送者 0xff=UI 本地暂停不调站",
+    "定时器管理器域四族业务（v..ad 事实J 下钻：fire 体 FUN_6f0370f0/7140/7190/71e0+最小堆+族1 fire=vt 槽3 分发站；族2/3/4 业务身份未开）——TimerDomainTap 只记调用形状",
+    "JASS tick 执行：链全通无独立执行站（v..ad 事实K：TimerStart 双通道注册→四族→族1 fire→分发站→动作环）；VM 双回调=变量/数组写监视（勘正）；执行产品面=Timer native 域（E-0211 Q）未建模",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。
@@ -219,6 +224,8 @@ pub struct WorldEntryChain {
     last_drive: Option<DriveReport>,
     /// 补给钩内泵错误计数（装配面畸形审计——正常环回路径不可达）。
     chain_pump_errors: u32,
+    /// 观察者成员收集柄（订阅在 `pump` 观察者对上；drain 面=帧尾路由）。
+    observer_pending: std::rc::Rc<std::cell::RefCell<crate::cmd_observer::PauseFamilyPending>>,
     /// 对局前置快照（None=未装配；经 [`WorldEntryChain::assemble_prelude`]）。
     prelude: Option<WorldPrelude>,
 }
@@ -243,6 +250,18 @@ impl WorldEntryChain {
             idle: true,
             ..GateEnv::default()
         });
+        // 观察者成员订阅（刀9 解禁：泵 fire→观察者对=FUN_6f30ada0 产品面
+        // 同步收集；站体施加=帧尾路由）。成员位形未证（沿留 1）——产品面选
+        // MemberB（this+0x10）注记；handled 位恒不拦截。
+        let observer_pending = std::rc::Rc::new(std::cell::RefCell::new(
+            crate::cmd_observer::PauseFamilyPending::default(),
+        ));
+        pump.observers_mut().subscribe(
+            crate::netcmd::ObserverSlot::MemberB,
+            Box::new(crate::netcmd::SharedObserver(std::rc::Rc::clone(
+                &observer_pending,
+            ))),
+        );
         WorldEntryChain {
             session,
             world,
@@ -253,6 +272,7 @@ impl WorldEntryChain {
             sender_map: BTreeMap::new(),
             last_drive: None,
             chain_pump_errors: 0,
+            observer_pending,
             prelude: None,
         }
     }
@@ -495,6 +515,7 @@ impl WorldEntryChain {
             sender_map,
             last_drive,
             chain_pump_errors,
+            observer_pending,
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
@@ -514,8 +535,86 @@ impl WorldEntryChain {
                 }
             })?;
         *chain_pump_errors = *bridge.pump_errors;
+        // 观察者→站路由（刀9 解禁，事实L）：泵步内收集的 fire 0x01/0x02 在
+        // 帧尾经分发体 FUN_6f354240 决策后施加站体（一帧内偏移注记见模块头）。
+        Self::drain_observer_pending(ticks, world, observer_pending, host);
         *last_drive = Some(report);
         Ok(report)
+    }
+
+    /// 观察者 pending 排空（FUN_6f354240 形状级执行面）：CGameUI 在场门→
+    /// [`crate::cmd_observer::dispatch_plan`] 逐分支决策→站体路由
+    /// （SessionRuntime slot 0——站体 this 口径=泵内同体〔turn 尾 5→6〕
+    /// 注记；站拒绝=剩余尾段跳过〔LAB_6f354662〕）。每条 journal 落档。
+    fn drain_observer_pending(
+        ticks: &mut TickRuntime,
+        world: &mut WorldRuntime,
+        pending: &std::rc::Rc<std::cell::RefCell<crate::cmd_observer::PauseFamilyPending>>,
+        host: &mut dyn WorldTickHost,
+    ) {
+        let commands = std::mem::take(&mut *pending.borrow_mut()).commands;
+        for (subcode, sender) in commands {
+            let state_before = world.session_gate_state();
+            let body_ran = host.cgameui_present();
+            let mut judgment = 0;
+            let mut proceed = false;
+            let mut station_called = false;
+            let mut station_accepted = false;
+            if body_ran {
+                // 读数采集序=引擎伪码序：选发送者记录→门读（local_170）→
+                // 发起者字节（6f30df40）→恢复支才选发起者槽记录读第二门。
+                let gate_sender = host.observer_gate_2a8(sender);
+                let pauser = host.observer_pauser_02dd();
+                let gate_pauser = if pauser >= 0 {
+                    host.observer_gate_2a8(pauser as u8)
+                } else {
+                    0
+                };
+                let readings = crate::cmd_observer::DispatchReadings {
+                    gate_2a8_sender: gate_sender,
+                    gate_2a8_pauser: gate_pauser,
+                    pauser_02dd: pauser,
+                    rate_tier_gate: host.observer_rate_tier_gate(),
+                    cgameui_0260: host.cgameui_0260(),
+                    minimap_present: host.cgameui_minimap_present(),
+                    tail_228: host.cgameui_tail_228(),
+                };
+                let plan = crate::cmd_observer::dispatch_plan(
+                    subcode == crate::cmd_observer::SUBCODE_PAUSE,
+                    sender,
+                    false, // param_3（调用方实参未证=沿留 1；Save 臂在档值参照）
+                    false, // param_5
+                    &readings,
+                );
+                proceed = plan.proceed;
+                judgment = plan.judgment_0258;
+                if let Some(call) = plan.station {
+                    station_called = true;
+                    let mut sbridge = SessionHostBridge { host };
+                    station_accepted = match call {
+                        crate::cmd_observer::StationCall::Pause { count } => world
+                            .session
+                            .pause_request(&mut sbridge, 0, sender, count)
+                            .unwrap_or(false),
+                        crate::cmd_observer::StationCall::Unpause => {
+                            world.session.unpause(&mut sbridge, 0).unwrap_or(false)
+                        }
+                    };
+                }
+            }
+            let state_after = world.session_gate_state();
+            ticks.note_observer_dispatch(
+                subcode,
+                sender,
+                body_ran,
+                proceed,
+                judgment,
+                station_called,
+                station_accepted,
+                state_before,
+                state_after,
+            );
+        }
     }
 
     // ── 输入接缝：输入 → 三队列 ──────────────────────────────────────
@@ -755,6 +854,24 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     fn game_word_028(&mut self) -> u16 {
         self.host.game_word_028()
     }
+    fn observer_gate_2a8(&mut self, selected: u8) -> i32 {
+        self.host.observer_gate_2a8(selected)
+    }
+    fn observer_pauser_02dd(&mut self) -> i8 {
+        self.host.observer_pauser_02dd()
+    }
+    fn observer_rate_tier_gate(&mut self) -> bool {
+        self.host.observer_rate_tier_gate()
+    }
+    fn cgameui_0260(&mut self) -> i32 {
+        self.host.cgameui_0260()
+    }
+    fn cgameui_minimap_present(&mut self) -> bool {
+        self.host.cgameui_minimap_present()
+    }
+    fn cgameui_tail_228(&mut self) -> bool {
+        self.host.cgameui_tail_228()
+    }
 }
 
 struct SessionHostBridge<'a> {
@@ -804,7 +921,14 @@ mod tests {
         assert!(joined.contains("FUN_6f310900"), "开跑站触发源（新沿留）");
         assert!(joined.contains("Live"), "观测门纪律");
         assert!(joined.contains("未决①"), "世界模拟本体");
-        assert!(joined.contains("0x01/0x02"), "观察者→暂停站链（刀7 沿留①）");
+        assert!(
+            joined.contains("FUN_6f30df40"),
+            "观察者分发体读数（v..ad 沿留8）"
+        );
+        assert!(
+            joined.contains("解禁"),
+            "fire→站链已接（事实L 解禁注记在档）"
+        );
         assert!(joined.contains("四族"), "定时器管理器域四族业务（移交1）");
         assert!(joined.contains("JASS tick"), "JASS tick 落点（E-0211 M②）");
         assert!(!joined.is_empty());

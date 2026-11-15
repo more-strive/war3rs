@@ -17,7 +17,7 @@ use war3::game_input::{KeyKind, ACTIVATE_GATE_OPEN};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netcmd::{DispatchEvent, GateEnv, SendGateReadings, SuppressReason};
 use war3::netsession::{state, DESCRIPTOR_DWORDS};
-use war3::tick_runtime::WorldTickHost;
+use war3::tick_runtime::{JournalOp, WorldTickHost};
 use war3::world_entry::WorldEntryChain;
 use war3::worldstart::WorldStartHost;
 
@@ -58,10 +58,20 @@ fn mk_chain(tag: &str) -> WorldEntryChain {
     WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
 }
 
-/// 合并 host：worldstart 全门放行 + 下游门读数全开（事实G 消费者面）。
-#[derive(Default)]
+/// 合并 host：worldstart 全门放行 + 下游门读数全开（事实G 消费者面）+
+/// 观察者分发体发起者读数（默认 -1=暂停支放行位形；恢复支需测试改非 -1）。
 struct FullHost {
     game_ticks: usize,
+    pauser_02dd: i8,
+}
+
+impl Default for FullHost {
+    fn default() -> Self {
+        FullHost {
+            game_ticks: 0,
+            pauser_02dd: -1,
+        }
+    }
 }
 
 impl WorldStartHost for FullHost {
@@ -113,6 +123,9 @@ impl WorldTickHost for FullHost {
     fn timer_gate_38(&mut self) -> bool {
         true
     }
+    fn observer_pauser_02dd(&mut self) -> i8 {
+        self.pauser_02dd
+    }
     fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
         self.game_ticks += 1;
     }
@@ -120,7 +133,7 @@ impl WorldTickHost for FullHost {
 
 /// 开门链（接缝①+②：begin_world 过终门 → F3 合法序；站体=显式注入——
 /// 触发源未证。投影按「初始化优先」——Playing 需两接缝都过）。
-fn open_gate(chain: &mut WorldEntryChain, host: &mut FullHost) {
+fn open_gate(chain: &mut WorldEntryChain, host: &mut (impl WorldStartHost + WorldTickHost)) {
     chain
         .begin_world(host, true, 0xaa, 0xbb)
         .expect("全门放行过终门");
@@ -156,12 +169,14 @@ fn fired_events(chain: &WorldEntryChain) -> Vec<&DispatchEvent> {
 
 // ===== 命令队列环回：输入 → 出站 → 记录链 → 信用 → E-0210 fire =====
 
-/// 环回主链：Space 激活 → submit(Pause)+出站镜像 0xa0001 → flush 装配
-/// 记录 → frame 内时钟泵补给步过泵 fire（载荷/命令码 canon 对合）→ 信用
-/// 入命令缓冲。**观察者→暂停站链未证**：fire 后 GAME_STATE 仍 PLAYING——
-/// 暂停必须显式站注入（下一断言）。
+/// 环回主链（刀9 解禁，事实L）：Space 激活 → submit(Pause)+出站 0xa0001 →
+/// flush 装配 → frame 内泵 fire 0x01 → 观察者成员（FUN_6f30ada0 产品面同步
+/// 收集）→帧尾分发体 FUN_6f354240（远程发送者支：观战判定门放行，判定写
+/// [CGameUI+0x258]=1）→**暂停站自动驱动** PAUSING——刀7「fire 不驱动站」
+/// 红线按 v..ad 证据翻案 → 直接注信用过 turn：turn 尾 PAUSED → Unpause
+/// fire 0x02（观战者读数位形 specA=0）→恢复站 6→4 回 PLAYING。
 #[test]
-fn cmdqueue_loopback_fires_pause_without_station_link() {
+fn cmdqueue_observer_dispatch_drives_pause_station() {
     let mut chain = mk_chain("loop");
     let mut host = FullHost::default();
     open_gate(&mut chain, &mut host);
@@ -183,8 +198,6 @@ fn cmdqueue_loopback_fires_pause_without_station_link() {
     assert_eq!(record.frame, 0x1f);
     assert_eq!(chain.command_chain().len(), 1);
 
-    // frame：预算 25 → 补给步过泵 → fire 0x01 → 信用 1 字节入缓冲
-    // （<25 → turn 不消耗——引擎位形：1 字节命令不足一 turn）。
     chain.register_tick_handlers();
     let rep = chain.frame(&mut host, 25).expect("走时门开");
     assert_eq!(rep.cause.game_ticks, 0);
@@ -203,27 +216,145 @@ fn cmdqueue_loopback_fires_pause_without_station_link() {
         }
         other => panic!("应 Fired，得 {other:?}"),
     }
-    // 记录链排空。
-    assert_eq!(chain.command_chain().len(), 0);
+    assert_eq!(chain.command_chain().len(), 0, "记录链排空");
 
-    // **红线**：观察者→暂停站链未证——fire 不自动驱动站，GAME_STATE 不动。
-    assert_eq!(chain.world().session_gate_state(), state::PLAYING);
-    assert_eq!(chain.chain_phase(), war3::world_entry::ChainPhase::Playing);
-
-    // 显式站注入后才走暂停：PAUSING →（下一 turn 边界）PAUSED。
-    assert!(chain.pause_station(&mut host, 0, 2, false).unwrap());
+    // **解禁断言**：fire 经观察者→分发体自动驱动暂停站（远程发送者支）——
+    // GAME_STATE=PAUSING（原「不驱动站」红线按事实L 翻案）。
     assert_eq!(chain.world().session_gate_state(), state::PAUSING);
-    // 补足信用过一 turn（26 条命令=26 字节 ≥25）——PAUSING 臂照派后 turn 尾
-    // 5→6。信用来源：宿主钩回落（链已空）——本 host 不供 → 枯竭；直接给链
-    // 装一条大记录更贴近引擎（多命令单批）。
-    for _ in 0..26 {
-        let _ = space_tap(&mut chain); // 交替 Pause/Unpause 全过 submit
+    assert_eq!(
+        chain.chain_phase(),
+        war3::world_entry::ChainPhase::Playing,
+        "PAUSING 归 Playing 投影"
+    );
+    // journal：ObserverDispatch 边（判定 1/站调/站收/前后状态）。
+    let obs: Vec<&war3::tick_runtime::JournalEntry> = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter(|e| matches!(e.op, JournalOp::ObserverDispatch { .. }))
+        .collect();
+    assert_eq!(obs.len(), 1);
+    match &obs[0].op {
+        JournalOp::ObserverDispatch {
+            subcode,
+            sender,
+            body_ran,
+            proceed,
+            judgment,
+            station_called,
+            station_accepted,
+            state_before,
+            state_after,
+        } => {
+            assert_eq!((*subcode, *sender), (0x01, 0));
+            assert!(*body_ran && *proceed, "CGameUI 在场+判定放行");
+            assert_eq!(*judgment, 1, "[CGameUI+0x258]=1");
+            assert!(*station_called && *station_accepted);
+            assert_eq!(
+                (*state_before, *state_after),
+                (state::PLAYING, state::PAUSING)
+            );
+        }
+        other => panic!("应 ObserverDispatch，得 {other:?}"),
     }
-    assert!(chain.flush_outbox(0x1f, 0x42, 0, false).is_some());
+
+    // PAUSING→PAUSED：直接注入信用过一 turn（避免混合命令批的观察者序列
+    // 干扰——帧内 PAUSING 臂照派，turn 尾 5→6）。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 30;
     let rep = chain.frame(&mut host, 50).expect("走时门开");
-    assert!(rep.cause.game_ticks > 0, "26 字节信用 ≥25 → turn 消耗");
+    assert!(rep.cause.game_ticks > 0, "30 字节信用 ≥25 → turn 消耗");
     assert_eq!(chain.world().session_gate_state(), state::PAUSED);
     assert_eq!(chain.chain_phase(), war3::world_entry::ChainPhase::Paused);
+
+    // 解禁恢复路：再 tap=Unpause 提交（0xa0002）→ fire 0x02 → 帧尾分发体
+    // 恢复支（发起者读数位形=0：恢复支要求 ≠-1）→恢复站 6→4。
+    host.pauser_02dd = 0;
+    let _ = space_tap(&mut chain);
+    let entries = chain.input_bus_mut().outbox().entries();
+    assert_eq!(entries[0].code, 0x000a_0002, "切换钮：Pause→Unpause");
+    assert!(chain.flush_outbox(0x1f, 0x42, 0, false).is_some());
+    let _ = chain.frame(&mut host, 75).expect("走时门开");
+    assert_eq!(
+        chain.world().session_gate_state(),
+        state::PLAYING,
+        "fire 0x02 经分发体驱动恢复站（6→4）"
+    );
+    let obs: Vec<&war3::tick_runtime::JournalEntry> = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter(|e| matches!(e.op, JournalOp::ObserverDispatch { .. }))
+        .collect();
+    assert_eq!(obs.len(), 2);
+    match &obs[1].op {
+        JournalOp::ObserverDispatch {
+            subcode,
+            station_accepted,
+            state_after,
+            ..
+        } => {
+            assert_eq!(*subcode, 0x02);
+            assert!(*station_accepted);
+            assert_eq!(*state_after, state::PLAYING);
+        }
+        other => panic!("应 ObserverDispatch，得 {other:?}"),
+    }
+
+    // 未装观察者位形（CGameUI 缺席）：fire 照发（E-0210 面）但分发体不执行
+    // ——站不调、GAME_STATE 不动（body_ran=false 落档）。
+    let mut chain2 = mk_chain("noobs");
+    struct NoUiHost;
+    impl WorldStartHost for NoUiHost {
+        fn world_init(&mut self) -> bool {
+            true
+        }
+        fn gate_flag(&mut self) -> bool {
+            true
+        }
+        fn session_switch_reset(&mut self) -> bool {
+            true
+        }
+        fn gate_0x104(&mut self) -> bool {
+            true
+        }
+        fn mapset_ready(&mut self) -> bool {
+            true
+        }
+        fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+            true
+        }
+    }
+    impl WorldTickHost for NoUiHost {}
+    open_gate(&mut chain2, &mut NoUiHost);
+    let _ = space_tap(&mut chain2);
+    assert!(chain2.flush_outbox(0x1f, 0x42, 0, false).is_some());
+    let _ = chain2.frame(&mut NoUiHost, 25).expect("帧");
+    assert_eq!(fired_events(&chain2).len(), 1, "fire 面不依赖 CGameUI");
+    assert_eq!(
+        chain2.world().session_gate_state(),
+        state::PLAYING,
+        "分发体=CGameUI 方法——缺席位形站不调"
+    );
+    match &chain2
+        .ticks()
+        .journal()
+        .iter()
+        .find(|e| matches!(e.op, JournalOp::ObserverDispatch { .. }))
+        .expect("落档")
+        .op
+    {
+        JournalOp::ObserverDispatch {
+            body_ran,
+            station_called,
+            state_before,
+            state_after,
+            ..
+        } => {
+            assert!(!*body_ran && !*station_called);
+            assert_eq!(state_before, state_after);
+        }
+        other => panic!("应 ObserverDispatch，得 {other:?}"),
+    }
 }
 
 /// E-0210 失败门语义保持：封锁位（[env+0x2a8]≠0 → idle=false）时 0x01 被

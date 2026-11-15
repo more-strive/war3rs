@@ -628,11 +628,15 @@ fn consumer_registry_pinned() {
     assert_eq!(consumers_for(0x4009_0000), &[]);
 
     let contracts = host_contracts();
-    assert_eq!(contracts.len(), 2);
+    // 刀9：+observer-station-dispatch（事实L 解禁 Closed）=3 条。
+    assert_eq!(contracts.len(), 3);
     assert!(contracts.iter().all(|e| e.status == ConsumerStatus::Closed));
     assert!(contracts
         .iter()
         .any(|e| e.name == "hud-refresh-notification"));
+    assert!(contracts
+        .iter()
+        .any(|e| e.name == "observer-station-dispatch"));
     // 每条登记都带证据出处（可追溯下限）。
     for key in [
         worldclock::key::GAME_TICK,
