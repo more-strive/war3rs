@@ -1,0 +1,31 @@
+PASS: digest e04d1716603c075e
+PASS: fJ:gl-light
+PASS: fJ:gl-fog
+PASS: fJ:gl-depth
+PASS: fJ:gl-texblend
+PASS: fJ:d3d-fb60-no-gl 0x6f0efb60
+PASS: fJ:d3d-fac0-no-gl 0x6f0efac0
+PASS: fJ:d3d-f940-no-gl 0x6f0ef940
+PASS: fJ:d3d-fe30-no-gl 0x6f0efe30
+PASS: fJ:d3d-efe30-shares-5200 与 GL eb230 共享 5200（alpha ref 域）
+PASS: fK:unit-loop
+PASS: fK:env-mode ENV/ENV_MODE/MODULATE 基址
+PASS: fK:blend-tables
+PASS: fK:alpha-1255 ×1/255 byte 归一+GL_GREATER
+PASS: fK:blend-off GL_BLEND/GL_ALPHA_TEST
+PASS: dll-digest
+PASS: dll-image-base
+PASS: fK:blend-src-table [1, 770, 770, 770, 774, 774]
+PASS: fK:blend-dst-table [0, 771, 771, 1, 0, 768]
+PASS: fL:clip-active
+PASS: fL:clip-clamp 四向钳位写回
+PASS: fL:clip-reset 空交集=复位全视口 {0,0,[6]w,[5]h}
+PASS: fM:dirty-loop
+PASS: fM:row-52c 值源行 0x52c+idx*0x14（E-0106 §⑨）
+PASS: fM:shadow-538 影子 0x538+idx*0xc
+PASS: fM:slot1-apply 差异→设备槽1 apply
+PASS: fM:flag-clear
+PASS: fN:stage-38c 暂存域 0x38c..0x39c
+PASS: fN:shadow-508
+PASS: fN:dirty-520
+TOTAL PASS 30/30

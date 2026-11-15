@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0234 m——predraw 链+渲染态真身班：GL 五体 {6f0ead80,6f0eac20,6f0eaa60,6f0eb230,6f0e54f0}+D3D 四体 {6f0efb60,6f0efac0,6f0ef940,6f0efe30}+渲染态真身 6f0e6bc0+槽38 共享体 6f0e5840 补读（k 轮 799B 概览深读）",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0ead80", "0x6f0eac20", "0x6f0eaa60", "0x6f0eb230", "0x6f0e54f0",
+          "0x6f0efb60", "0x6f0efac0", "0x6f0ef940", "0x6f0efe30",
+          "0x6f0e6bc0", "0x6f0e5840"
+        ]
+      }
+    }
+  ]
+}
