@@ -1085,3 +1085,143 @@ fn timer_domain_fires_through_game_tick_dispatch() {
     assert_eq!(rt.consumers.timer_domain.families[0].heap[0].due_04, 2.075);
     assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
 }
+
+// ===== 刀12：Timer native 注册/读回面（事实K——CreateTimer/TimerStart/
+// GetExpiredTimer/TimerGetElapsed/DestroyTimer 五体；形状级零 VM） =====
+
+/// native 表锚：五行 VA=事实K 地址对合互锁（jass::native_table 主带行——
+/// 与 tick_consumers 注册面同源）。
+#[test]
+fn timer_native_table_anchor_e0231() {
+    let expect: &[(&str, &str, u32)] = &[
+        ("CreateTimer", "()Htimer;", 0x6f1d_eab0),
+        ("GetExpiredTimer", "()Htimer;", 0x6f1e_2410),
+        ("DestroyTimer", "(Htimer;)V", 0x6f1d_f790),
+        ("TimerGetElapsed", "(Htimer;)R", 0x6f1f_8f50),
+        ("TimerStart", "(Htimer;RBC)V", 0x6f1f_8fe0),
+    ];
+    for (name, sig, va) in expect {
+        let e = war3::jass::native_table::native(name).unwrap_or_else(|| panic!("{name} 在表"));
+        assert_eq!(e.fn_va, *va, "{name} fn_va=事实K 地址");
+        assert_eq!(e.sig, *sig, "{name} 签名");
+        assert!(!e.ai_only, "{name}=主带行");
+    }
+}
+
+/// CreateTimer 注册形状（类型 1 句柄注册——与 GetExpiredTimer 重注册
+/// 类型 0 对偶）+DestroyTimer 槽23 共享销毁形状。
+#[test]
+fn timer_create_destroy_faces_e0231() {
+    let c = tick_consumers::create_timer_e0231(0x1004);
+    assert!(c.generator_slot7 && c.refcount_inc && c.handle_registered_type_1);
+    assert!(c.balanced_release, "计数平衡释放（尾段）");
+    assert_eq!(c.handle, 0x1004, "注册产物句柄透传");
+    let d = tick_consumers::destroy_timer_e0231();
+    assert!(
+        d.shared_slot23_destroy,
+        "vt+0x5c 槽23 共享销毁（DestroyTrigger 同槽）"
+    );
+}
+
+/// TimerStart 四步注册真值：惰建门两态+自订阅键（=TriggerRegisterTimerEvent
+/// 同键 0x80204——与 trigger_events_e0211.rs:145 的 KEY_TIMER_EVENT 锁传递
+/// 对合）+注册产物节点（族1/DispatchStation、due=now+timeout、periodic=bit0）。
+#[test]
+fn timer_start_registration_face_e0231() {
+    let first = tick_consumers::timer_start_e0231(10.0, 2.0, true, 7, false);
+    assert!(first.lazy_init_040, "①[timer+0x40]==0→惰建");
+    assert!(first.jass_handler_registered, "②FUN_6f1f5650(handlerFunc)");
+    assert!(first.engine_schedule_044, "③[timer+0x44](timeout,1)");
+    assert_eq!(
+        first.self_subscription_key,
+        tick_consumers::TIMER_SELF_SUBSCRIPTION_KEY_E0231
+    );
+    assert_eq!(tick_consumers::TIMER_SELF_SUBSCRIPTION_KEY_E0231, 0x80204);
+    let n = first.node;
+    assert_eq!(n.due_04, 12.0, "due=now+timeout");
+    assert_eq!(n.flags_010, 0x1, "periodic=bit0（bit16 在队未证不落码）");
+    assert_eq!(n.enabled_012, 1);
+    assert_eq!(n.seq_014, 7);
+    assert_eq!(n.period, 2.0);
+    assert_eq!(
+        n.callback,
+        tick_consumers::FamilyCallback::DispatchStation,
+        "族1=分发站调用形状"
+    );
+    let again = tick_consumers::timer_start_e0231(10.0, 2.0, false, 8, true);
+    assert!(!again.lazy_init_040, "已初始化→惰建步不触发");
+    assert_eq!(again.node.flags_010, 0, "单发");
+    assert_eq!(again.node.due_04, 12.0);
+}
+
+/// GetExpiredTimer 双路：到期上下文（重注册类型 0）/会话参槽 5（解析门→
+/// 槽值或 0）。
+#[test]
+fn timer_get_expired_dual_path_e0231() {
+    use tick_consumers::GetExpiredTimerOutcome;
+    assert_eq!(
+        tick_consumers::get_expired_timer_e0231(Some(0x1004), 0, false),
+        GetExpiredTimerOutcome::ExpiredContext {
+            timer: 0x1004,
+            reregistered: true,
+        },
+        "FUN_6f1e5d70 到期域非 0→[结果+0x20]+FUN_6f2651d0(esi,0) 重注册"
+    );
+    assert_eq!(
+        tick_consumers::get_expired_timer_e0231(None, 0x1004, true),
+        GetExpiredTimerOutcome::SessionSlot5 { value: 0x1004 },
+        "域 0→FUN_6f26b670(ctx,5) 槽读+解析门过→槽值"
+    );
+    assert_eq!(
+        tick_consumers::get_expired_timer_e0231(None, 0x1004, false),
+        GetExpiredTimerOutcome::SessionSlot5 { value: 0 },
+        "解析门拒→0"
+    );
+    // TimerGetElapsed：解析值透传（FUN_6f2148d0 体未逐=不产计算）。
+    assert_eq!(
+        tick_consumers::timer_get_elapsed_e0231(Some(3.5)),
+        Some(3.5)
+    );
+    assert_eq!(tick_consumers::timer_get_elapsed_e0231(None), None);
+}
+
+/// 端到端：TimerStart 注册产物入族1（模型 families[0]）→drive→TimerFired
+/// 分发站形状边（JASS 定时器执行=骑 GameTick 四族——无独立执行站）。
+#[test]
+fn timer_start_face_feeds_domain_fire_e0231() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+    let face = tick_consumers::timer_start_e0231(0.0, 0.0, false, 1, false);
+    rt.consumers.timer_domain.insert(0, face.node);
+    let mut host = DriveHost {
+        credits: vec![25],
+        gate_38: true,
+        timer_now: 0.075,
+        ..Default::default()
+    };
+    let rep = rt.drive(&mut host, 25);
+    assert_eq!(rep.cause.game_ticks, 3, "信用 25→一 turn 三子步");
+    let fired: Vec<&JournalOp> = rt
+        .journal()
+        .iter()
+        .map(|e| &e.op)
+        .filter(|op| matches!(op, JournalOp::TimerFired { .. }))
+        .collect();
+    assert_eq!(fired.len(), 1, "due 0.0≤now 单发恰一次");
+    match fired[0] {
+        JournalOp::TimerFired {
+            family,
+            rearmed,
+            dispatch_station_shape,
+            ..
+        } => {
+            assert_eq!(*family, 0, "族1（0 基索引 0）");
+            assert!(!*rearmed, "单发不重臂");
+            assert!(dispatch_station_shape, "JASS 定时器 fire=分发站调用形状");
+        }
+        other => panic!("应 TimerFired，得 {other:?}"),
+    }
+    // 单发回收：自由链 +1、堆空。
+    assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
+    assert!(rt.consumers.timer_domain.families[0].heap.is_empty());
+}

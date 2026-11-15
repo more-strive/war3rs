@@ -184,3 +184,12 @@ job-e0231a/b/c（evidence/jobs/，批量 batch_decompile+xrefs+callers）；raw/
 - **要点**：族1 回调=分发站**调用形状**（trigger 评估不实现红线）；注册面未开=模型输入；读数钩默认=空转零 fire；使能门拦截不落 journal 边；TimerStart natives 面=下刀候选。
 - **验证结果**：tick_runtime 21/21（新 2）+lib 212+entry 5+world_entry 10+trigger 5+回归 13 套件全绿；全量=冻结树 war3rs-fz-k11〔结果回填 e0231〕。
 - **未决项（沿留）**：注册面（TimerCreate 带+TimerStart 双通道 natives——事实K+E-0211 Q=下刀候选）；族2/3/4 业务身份；+0x4c/+0x48 域归属体。
+
+## 刀12（2026-11-15 写码窗·E-0231 Timer native 注册/读回面）
+
+- **目标**：消费事实K 五体（CreateTimer/TimerStart/GetExpiredTimer/TimerGetElapsed/DestroyTimer）——刀11 沿留点名的注册面下刀候选（JASS native 表接线面）。
+- **证据 ID**：E-0231 事实K（摘要 §2+raw v 在库）+E-0211 Q/native 表既有行。零新 REA job。
+- **实现范围**：src/{tick_consumers,world_entry,world_events}.rs+tests/tick_runtime_e0231.rs+docs 四件。
+- **要点**：TimerStart 四步决策（惰建门/回调登记/引擎排程/自订阅 0x80204=与 TriggerRegisterTimerEvent 同键传递对合）；注册产物=族1 DispatchStation 节点喂 TimerDomain（bit16 在队未证沿刀11 不落码）；GetExpiredTimer 双路（重注册类型 0 与 CreateTimer 类型 1 对偶/会话参槽 5 解析门）；Elapsed 计算体 FUN_6f2148d0 未逐=透传；native 表五行 VA 互锁锚测；VM 调用面红线沿守（trigger 评估/动作环不实现）。
+- **验证结果**：tick_runtime 25/25（新 5）+lib 212+entry_cmdqueue 5+world_entry 10+trigger_events 5；全套唯一红=game_host_chain 在册已知（非本刀）。
+- **未决项（沿留）**：FUN_6f2148d0/6f20d9a0/6f1f5650 三体未逐；分发站 ctx 槽5 压栈位形=读回供给面（输入承载）；族2/3/4 业务身份；+0x4c/+0x48 域归属体。

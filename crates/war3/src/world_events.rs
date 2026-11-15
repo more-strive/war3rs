@@ -113,7 +113,7 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "jass-tick-execution",
                 status: ConsumerStatus::Pending,
-                chain: "链全通无独立执行站（v..ad 事实K：TimerStart 0x6f1f8fe0→FUN_6f22c070 双通道注册〔handlerFunc+[timer+0x44]+FUN_6f0437e0(timeout,0x80204,timer,periodic,0) 自订阅〕→四族到期→族1 fire vt 槽3→分发站 FUN_6f27b0b0→fire FUN_6f27c020→动作环；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕）；执行产品面=Timer native 域（E-0211 Q）未建模",
+                chain: "链全通无独立执行站（v..ad 事实K：TimerStart 0x6f1f8fe0→FUN_6f22c070 双通道注册〔handlerFunc+[timer+0x44]+FUN_6f0437e0(timeout,0x80204,timer,periodic,0) 自订阅〕→四族到期→族1 fire vt 槽3→分发站 FUN_6f27b0b0→fire FUN_6f27c020→动作环；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕）；Timer native 五体注册/读回面已建模（事实K 刀12——TimerStart 自订阅 0x80204 与 TriggerRegisterTimerEvent 同键跨模块对合；TimerGetElapsed 计算体未逐=透传）；VM 调用面=E-0211 P②/P③ 未闭",
                 evidence: "E-0231 事实K+四问②；E-0211 增补Q",
             },
             ConsumerEntry {

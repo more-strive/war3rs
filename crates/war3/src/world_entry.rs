@@ -113,7 +113,7 @@ pub const MISSING_INPUTS: &[&str] = &[
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
     "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
     "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与 +0x48 值源=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；族2/3/4 业务身份未开零行为",
-    "JASS tick 执行：链全通无独立执行站（v..ad 事实K：TimerStart 双通道注册→四族→族1 fire→分发站→动作环）；VM 双回调=变量/数组写监视（勘正）；执行产品面=Timer native 域（E-0211 Q）未建模",
+    "JASS tick 执行：链全通无独立执行站（v..ad 事实K：TimerStart 双通道注册→四族→族1 fire→分发站→动作环）；VM 双回调=变量/数组写监视（勘正）；Timer native 五体注册/读回面已建模（事实K 刀12：CreateTimer/TimerStart/GetExpiredTimer/TimerGetElapsed/DestroyTimer——TimerGetElapsed 计算体 FUN_6f2148d0 未逐=透传承载）；VM 调用面=E-0211 P②/P③ 未闭不实现",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。

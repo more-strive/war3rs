@@ -462,3 +462,146 @@ impl TickConsumers {
         handler_for(self.handlers_registered, key)
     }
 }
+
+// ===== Timer native 注册/读回面（事实K——JASS native 五体；形状级零 VM） =====
+
+/// TimerStart 自订阅键（事实K：FUN_6f0437e0(timeout,**0x80204**,timer,
+/// periodic,0)——与 TriggerRegisterTimerEvent 的 FUN_6f25cce0 同原语同键）。
+/// =`script_runtime::trigger_events::KEY_TIMER_EVENT` 的本模块钉值对合常量
+/// （`#[path]` 双编译域无 crate 根就地产值；两侧各自测试锁 0x80204=传递对合）。
+pub const TIMER_SELF_SUBSCRIPTION_KEY_E0231: u32 = 0x80204;
+
+/// CreateTimer（0x6f1deab0）注册形状：SEH+FUN_6f0219f0→[+0x70] 虚域→
+/// FUN_6f038b20/FUN_6f1012b0(1)→生成器 [ctx+0x54] 虚调槽7→FUN_6f02fbf0 门→
+/// 引用计数 [gen+4]++→FUN_6f1c3200（game+0x1c 惰建）→**FUN_6f2651d0(gen,1)
+/// 句柄注册类型 1**→计数平衡释放。`handle`=注册产物句柄 id（模型输入——
+/// 引擎侧由句柄表分配，分配序未证）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CreateTimerFace {
+    /// 生成器 [ctx+0x54] vt 槽7 虚调形状（与 M⑥ wrapper 同构）。
+    pub generator_slot7: bool,
+    /// 引用计数 [gen+4]++。
+    pub refcount_inc: bool,
+    /// FUN_6f2651d0(gen, **1**)——句柄注册类型 1（GetExpiredTimer 重注册=0 对偶）。
+    pub handle_registered_type_1: bool,
+    /// 计数平衡释放（尾段）。
+    pub balanced_release: bool,
+    /// 注册产物句柄 id（透传）。
+    pub handle: u32,
+}
+
+/// CreateTimer native（0x6f1deab0）决策面。
+pub fn create_timer_e0231(handle: u32) -> CreateTimerFace {
+    CreateTimerFace {
+        generator_slot7: true,
+        refcount_inc: true,
+        handle_registered_type_1: true,
+        balanced_release: true,
+        handle,
+    }
+}
+
+/// TimerStart（0x6f1f8fe0(timeout,periodic,handlerFunc)→FUN_6f22c070）四步
+/// 注册决策：①`[timer+0x40]==0`→FUN_6f20d9a0(0,0,0) 惰建（输入
+/// `already_initialized`）；②FUN_6f1f5650(handlerFunc) JASS 回调登记；
+/// ③`([timer+0x44])(timeout,1)` 引擎排程；④FUN_6f0437e0(timeout,**0x80204**,
+/// timer,periodic,0) 自订阅——**与 TriggerRegisterTimerEvent 的
+/// FUN_6f25cce0 同原语同键**（跨模块对合常量
+/// [`TIMER_SELF_SUBSCRIPTION_KEY_E0231`]）。
+///
+/// 注册产物=**族1 节点**（callback=DispatchStation——事实K：JASS 定时器
+/// 执行骑四族到期→族1 fire vt 槽3→分发站）；due=now+timeout、periodic=
+/// bit0（bit16 在队生命周期未证=不落码，沿刀11 约定）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TimerStartFace {
+    /// ① 惰建步触发（[timer+0x40]==0 时）。
+    pub lazy_init_040: bool,
+    /// ② JASS 回调登记（FUN_6f1f5650）。
+    pub jass_handler_registered: bool,
+    /// ③ 引擎排程（[timer+0x44](timeout,1)）。
+    pub engine_schedule_044: bool,
+    /// ④ 自订阅键（FUN_6f0437e0(timeout,key,timer,periodic,0)——恒
+    /// 0x80204=KEY_TIMER_EVENT）。
+    pub self_subscription_key: u32,
+    /// 注册产物节点（族1/DispatchStation）。
+    pub node: TimerNode,
+}
+
+/// TimerStart native（0x6f1f8fe0）决策面。`seq`=节点序号（模型输入——
+/// 引擎侧序号源未证）。
+pub fn timer_start_e0231(
+    now: f32,
+    timeout: f32,
+    periodic: bool,
+    seq: u32,
+    already_initialized: bool,
+) -> TimerStartFace {
+    TimerStartFace {
+        lazy_init_040: !already_initialized,
+        jass_handler_registered: true,
+        engine_schedule_044: true,
+        self_subscription_key: TIMER_SELF_SUBSCRIPTION_KEY_E0231,
+        node: TimerNode {
+            due_04: now + timeout,
+            flags_010: if periodic { 0x1 } else { 0 },
+            enabled_012: 1,
+            seq_014: seq,
+            callback: FamilyCallback::DispatchStation,
+            period: timeout,
+        },
+    }
+}
+
+/// GetExpiredTimer（0x6f1e2410，96B 手工解码）双路决策：FUN_6f1e5d70 到期
+/// 上下文查询非 0→`[结果+0x20]` 到期定时器+**FUN_6f2651d0(esi,0) 重注册**
+/// （类型 0——与 CreateTimer 的类型 1 对偶）；0→FUN_6f26b670(ctx,**5**) 会话
+/// 参槽 5 读（=分发站 ctx 四压 {2,4,5=源句柄,6} 的槽 5——JASS 侧读回本次
+/// fire 的定时器句柄）→FUN_6f1c0dd0 解析门→槽值/0。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GetExpiredTimerOutcome {
+    /// 到期上下文路：到期定时器句柄+重注册（类型 0）。
+    ExpiredContext { timer: u32, reregistered: bool },
+    /// 会话参槽 5 路：解析门过=槽值 / 门拒或无槽=0。
+    SessionSlot5 { value: u32 },
+}
+
+/// GetExpiredTimer native（0x6f1e2410）决策面。`expired_timer`=FUN_6f1e5d70
+/// 到期域产物（None=域 0）；`slot5_value`/`slot5_resolves`=参槽 5 读值与
+/// FUN_6f1c0dd0 解析门读数。
+pub fn get_expired_timer_e0231(
+    expired_timer: Option<u32>,
+    slot5_value: u32,
+    slot5_resolves: bool,
+) -> GetExpiredTimerOutcome {
+    match expired_timer {
+        Some(timer) => GetExpiredTimerOutcome::ExpiredContext {
+            timer,
+            reregistered: true,
+        },
+        None => GetExpiredTimerOutcome::SessionSlot5 {
+            value: if slot5_resolves { slot5_value } else { 0 },
+        },
+    }
+}
+
+/// TimerGetElapsed（0x6f1f8f50）决策面：解析门→FUN_6f2148d0(local)→返
+/// `*[结果]`——**FUN_6f2148d0 体未逐**（摘要 §2 只登记调用形）：本面=解析
+/// 值透传，不产 elapsed 计算（计算体补证沿留）。
+pub fn timer_get_elapsed_e0231(resolved: Option<f32>) -> Option<f32> {
+    resolved
+}
+
+/// DestroyTimer（0x6f1df790）决策面：解析门→**vt+0x5c（槽23 共享体
+/// 0x6f0385d0）虚调**=DestroyTrigger 同槽（CAgent 族销毁链形状）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DestroyTimerFace {
+    /// 槽23 共享销毁体虚调形状（vt+0x5c）。
+    pub shared_slot23_destroy: bool,
+}
+
+/// DestroyTimer native（0x6f1df790）决策面。
+pub fn destroy_timer_e0231() -> DestroyTimerFace {
+    DestroyTimerFace {
+        shared_slot23_destroy: true,
+    }
+}
