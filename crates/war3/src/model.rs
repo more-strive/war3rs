@@ -1,6 +1,6 @@
-//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8：
-//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源/几何集动画
-//! 全链转录；主菜单 3D 背景点亮前置）。
+//! MDL/MDLX 二进制模型容器与分节解析（E-0235 消费刀·刀1/2/4/5/7/8/9：
+//! 装载头+分派表+六节/几何材质相机/节点域键轨/相机键轨/光源/几何集动画/
+//! 粒子发射器 2 全链转录；主菜单 3D 背景点亮前置）。
 //!
 //! 证据面（零桥消费 e235f/e235i/e235q raw）：
 //! - **装载头 `FUN_6f819a80`**：魔数 `0x584c444d`（'MDLX' LE）门；循环读
@@ -26,15 +26,17 @@
 //! - **刀8 几何集动画**（FUN_6f82dd50 节体+FUN_6f82bd70 读体，e235i/
 //!   e235q raw）：无 gen 核 `[incl][alpha][flags][color][geosetId]`+
 //!   KGAC（dim3）/KGAO（dim1）子块族（读体调用点原版不检返 0）。
+//! - **刀9 粒子发射器 2**（FUN_6f836d80 节体+FUN_6f836840 读体，e235i/
+//!   e235q raw）：gen 核+171B 尾+KP2R/L/E/G/N/S/W/V（dim1）子块族。
 //! - **刀4 节点域**（E-0235 事实⑦/e235q raw）：gen-object 核
 //!   `FUN_6f81d7b0`（定长头 0x60+KGSC/KGTR/KGRT 子块族+未知跳段）；键轨
 //!   读体族 `FUN_6f81bb20`（KGRT dim4）/`6f81bc30`（KGSC dim3）/`6f81bd40`
 //!   （KGTR dim3）；BONE `FUN_6f82f6e0`（gen+尾双 u32）/HELP `FUN_6f832300`
 //!   （纯 gen）。
 //! - **容器级节**（子读体未取证=E-0235 沿留，载荷区间如实保留不猜字段）：
-//!   GEOS/MTLS/CAMS/LITE/GEOA（刀2/5/7/8 已转录）；ATCH/PRE2/RIBB/CLID/
-//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/836d80/83b730/839920/
-//!   83cf00/834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
+//!   GEOS/MTLS/CAMS/LITE/GEOA/PRE2（刀2/5/7/8/9 已转录）；ATCH/RIBB/CLID/
+//!   SNEM/PREM 节体在 e235i raw（FUN_6f832be0/83b730/839920/83cf00/
+//!   834910），EVTS/SNDS/TXAN 节体（FUN_6f8387e0/83c390/
 //!   82a1c0）未在库——各节尾字段序归后续刀逐面展开。
 //!
 //! 原版对象域布局（+0x3a8 版本/+0xdc4 材质数等偏移）不进本面——本面是
@@ -393,6 +395,40 @@ pub struct GeosetAnimation {
     pub alpha_track: Option<KeyTrackF32>,
 }
 
+/// 粒子发射器 2（PRE2：FUN_6f836d80 节体+FUN_6f836840 读体——gen 核+
+/// 171B 尾（8×f32+4×u32+11×f32〔2 独立+3×vec3〕+3 字节+3×f32+12×u32+
+/// 4×u32）+KP2R「variation」/KP2L「latitude」/KP2E「emission rate」/
+/// KP2G「gravity」/KP2N「length」/KP2S「speed」/KP2W「width」（均 dim1，
+/// FUN_6f833320）/KP2V「visibility」（dim1，FUN_6f826dc0）子块族；id 表
+/// 注册 typeId 0x80000000。尾字段语义细分未证=原样承载。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParticleEmitter2 {
+    pub node: GenObject,
+    pub floats8: [f32; 8],
+    pub dwords4: [u32; 4],
+    pub floats11: [f32; 11],
+    pub bytes3: [u8; 3],
+    pub floats3: [f32; 3],
+    pub dwords12: [u32; 12],
+    pub dwords4b: [u32; 4],
+    /// KP2R（dim1「variation portion」）。
+    pub variation: Option<KeyTrackF32>,
+    /// KP2L（dim1「latitude portion」）。
+    pub latitude: Option<KeyTrackF32>,
+    /// KP2E（dim1「emission rate portion」）。
+    pub emission_rate: Option<KeyTrackF32>,
+    /// KP2G（dim1「gravity portion」）。
+    pub gravity: Option<KeyTrackF32>,
+    /// KP2N（dim1「length keys portion」）。
+    pub length: Option<KeyTrackF32>,
+    /// KP2S（dim1「speed portion」）。
+    pub speed: Option<KeyTrackF32>,
+    /// KP2W（dim1「width keys portion」）。
+    pub width: Option<KeyTrackF32>,
+    /// KP2V（dim1「visibility keys portion」）。
+    pub visibility: Option<KeyTrackF32>,
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -417,6 +453,8 @@ pub struct MdlxModel {
     pub lights: Vec<LightNode>,
     /// 刀8 面：几何集动画（GEOA）。
     pub geoset_animations: Vec<GeosetAnimation>,
+    /// 刀9 面：粒子发射器 2（PRE2）。
+    pub particle_emitters2: Vec<ParticleEmitter2>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -486,6 +524,12 @@ pub enum MdlxError {
         subtag: u32,
         offset: usize,
     },
+    /// 粒子发射器 2 键轨读体返 0（「Error reading … portion of
+    /// ParticleEmitter2.」族）。
+    Emitter2KeyRead {
+        subtag: u32,
+        offset: usize,
+    },
 }
 
 impl fmt::Display for MdlxError {
@@ -540,6 +584,10 @@ impl fmt::Display for MdlxError {
             MdlxError::LightKeyRead { subtag, offset } => write!(
                 f,
                 "Error reading light keys. subtag=0x{subtag:08x} offset={offset}"
+            ),
+            MdlxError::Emitter2KeyRead { subtag, offset } => write!(
+                f,
+                "Error reading ParticleEmitter2 portion. subtag=0x{subtag:08x} offset={offset}"
             ),
         }
     }
@@ -731,6 +779,10 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                     u32::from_le_bytes(*b"HELP"),
                     &mut model.helpers,
                 )?;
+                cur.pos = end;
+            }
+            SectionTag::Pre2 => {
+                parse_particle_emitters2(&bytes[start..end], &mut model.particle_emitters2)?;
                 cur.pos = end;
             }
             SectionTag::Geoa => {
@@ -1408,6 +1460,133 @@ fn parse_geoset_animations(
             }
         }
         out.push(anim);
+        p = rec_start + consumed;
+    }
+    Ok(())
+}
+
+/// PRE2 节（FUN_6f836d80/6f836840 转录：`[incl][gen 核][171B 尾]`+KP2
+/// 子块族；消费越 incl=「ParticleEmitters2」面）。
+fn parse_particle_emitters2(
+    section: &[u8],
+    out: &mut Vec<ParticleEmitter2>,
+) -> Result<(), MdlxError> {
+    let tag = u32::from_le_bytes(*b"PRE2");
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let rec_start = p;
+        p += 4;
+        let mut consumed = 4usize;
+        let gen_total = u32_at(section, p) as usize;
+        let node = parse_gen_object(section, &mut p, tag)?;
+        consumed += gen_total;
+        if p + 171 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let mut floats8 = [0.0f32; 8];
+        for (i, f) in floats8.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 32;
+        let mut dwords4 = [0u32; 4];
+        for (i, d) in dwords4.iter_mut().enumerate() {
+            *d = u32_at(section, p + i * 4);
+        }
+        p += 16;
+        let mut floats11 = [0.0f32; 11];
+        for (i, f) in floats11.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 44;
+        let bytes3 = [section[p], section[p + 1], section[p + 2]];
+        p += 3;
+        let mut floats3 = [0.0f32; 3];
+        for (i, f) in floats3.iter_mut().enumerate() {
+            *f = f32_at(section, p + i * 4);
+        }
+        p += 12;
+        let mut dwords12 = [0u32; 12];
+        for (i, d) in dwords12.iter_mut().enumerate() {
+            *d = u32_at(section, p + i * 4);
+        }
+        p += 48;
+        let mut dwords4b = [0u32; 4];
+        for (i, d) in dwords4b.iter_mut().enumerate() {
+            *d = u32_at(section, p + i * 4);
+        }
+        p += 16;
+        consumed += 171;
+        let mut emitter = ParticleEmitter2 {
+            node,
+            floats8,
+            dwords4,
+            floats11,
+            bytes3,
+            floats3,
+            dwords12,
+            dwords4b,
+            variation: None,
+            latitude: None,
+            emission_rate: None,
+            gravity: None,
+            length: None,
+            speed: None,
+            width: None,
+            visibility: None,
+        };
+        // KP2 子块族（FUN_6f836840 分派：dim1 读体+未知跳段）。
+        let read_dim1 = |field: &mut Option<KeyTrackF32>,
+                         p: &mut usize,
+                         consumed: &mut usize,
+                         subtag: u32|
+         -> Result<(), MdlxError> {
+            let t = read_key_track(section, p, consumed, 1, subtag).map_err(|e| match e {
+                MdlxError::GenObjectKeyRead { subtag, offset } => {
+                    MdlxError::Emitter2KeyRead { subtag, offset }
+                }
+                other => other,
+            })?;
+            *field = Some(t);
+            Ok(())
+        };
+        while consumed < incl {
+            if p + 4 > len {
+                return Err(MdlxError::Truncated { offset: p });
+            }
+            let subtag = u32_at(section, p);
+            p += 4;
+            consumed += 4;
+            match subtag {
+                0x5232_504b => read_dim1(&mut emitter.variation, &mut p, &mut consumed, subtag)?, // KP2R
+                0x4c32_504b => read_dim1(&mut emitter.latitude, &mut p, &mut consumed, subtag)?, // KP2L
+                0x4532_504b => {
+                    read_dim1(&mut emitter.emission_rate, &mut p, &mut consumed, subtag)?
+                } // KP2E
+                0x4732_504b => read_dim1(&mut emitter.gravity, &mut p, &mut consumed, subtag)?, // KP2G
+                0x4e32_504b => read_dim1(&mut emitter.length, &mut p, &mut consumed, subtag)?, // KP2N
+                0x5332_504b => read_dim1(&mut emitter.speed, &mut p, &mut consumed, subtag)?, // KP2S
+                0x5732_504b => read_dim1(&mut emitter.width, &mut p, &mut consumed, subtag)?, // KP2W
+                0x5632_504b => read_dim1(&mut emitter.visibility, &mut p, &mut consumed, subtag)?, // KP2V
+                _ => {
+                    if p + 4 > len {
+                        return Err(MdlxError::Truncated { offset: p });
+                    }
+                    let l = u32_at(section, p);
+                    p += 4;
+                    consumed += 4;
+                    let want = l.wrapping_sub(4) as usize;
+                    let skip = want.min(len - p);
+                    p += skip;
+                    consumed += skip;
+                }
+            }
+            if consumed > incl {
+                return Err(MdlxError::GenObjectSectionOverrun { tag, offset: p });
+            }
+        }
+        out.push(emitter);
         p = rec_start + consumed;
     }
     Ok(())

@@ -373,6 +373,53 @@ fn menuscene_light_anchors() {
     assert!(model.lights[0].visibility.is_none());
 }
 
+/// 刀9 粒子发射器 2 锚（FUN_6f836d80/6f836840 全链；真档 12 发射器）。
+#[test]
+fn menuscene_pre2_anchors() {
+    let data = match menuscene_from_mpq() {
+        Some(d) => d,
+        None => return,
+    };
+    let model = parse(&data).expect("MainMenu3d.mdx 解析");
+    assert_eq!(
+        model.particle_emitters2.len(),
+        12,
+        "PRE2 12 发射器（真档锚）"
+    );
+    let e0 = &model.particle_emitters2[0];
+    assert_eq!(e0.node.name, "BlizParticle01");
+    // 尾字段全值锚（python 对拍；语义细分未证=原样承载）。
+    assert_eq!(e0.floats8[2], 37.5);
+    assert_eq!(e0.floats8[6], 2000.0);
+    assert_eq!(e0.dwords4, [1, 1, 1, 0]);
+    assert_eq!(e0.floats11[0], 1.0);
+    assert_eq!(e0.bytes3, [0, 255, 0]);
+    assert_eq!(e0.floats3, [500.0; 3]);
+    assert_eq!(e0.dwords12[2], 1);
+    assert_eq!(e0.dwords4b[0], 11);
+    // KP2V 58 帧线性可见性轨。
+    let v = e0.visibility.as_ref().expect("KP2V 在档");
+    assert_eq!(v.line_type, 0);
+    assert_eq!(v.frames.len(), 58);
+    assert_eq!(v.dim(), 1);
+    // 名单+键轨种（真档：rain 对=lineType=3 Bezier 发射率轨）。
+    assert_eq!(model.particle_emitters2[3].node.name, "BlizParticle02rain");
+    let er = model.particle_emitters2[3]
+        .emission_rate
+        .as_ref()
+        .expect("rain KP2E");
+    assert_eq!(er.line_type, 3, "rain 发射率=Bezier（真档）");
+    assert_eq!(er.frames.len(), 8);
+    assert_eq!(er.frames[0].tangents.len(), 2);
+    // dandilion：KP2E 17 帧线性。
+    let d = model.particle_emitters2[2]
+        .emission_rate
+        .as_ref()
+        .expect("dandilion KP2E");
+    assert_eq!(d.line_type, 0);
+    assert_eq!(d.frames.len(), 17);
+}
+
 /// 刀8 几何集动画锚（FUN_6f82dd50/6f82bd70 全链；真档 12 记录）。
 #[test]
 fn menuscene_geoset_anim_anchors() {
@@ -415,6 +462,65 @@ fn menuscene_geoset_anim_anchors() {
         assert_eq!(t.frames.len(), 8);
         assert_eq!(t.dim(), 1);
     }
+}
+
+/// 刀9 粒子发射器 2 合成面（171B 尾+KP2 分派+门）。
+#[test]
+fn synthetic_pre2_faces() {
+    // 记录=[incl][gen 0x60 纯头][171B 尾]+subs。
+    fn pre2_record(subs: &[u8]) -> Vec<u8> {
+        let incl = 4 + 0x60 + 171 + subs.len();
+        let mut v = Vec::new();
+        v.extend_from_slice(&(incl as u32).to_le_bytes());
+        v.extend_from_slice(&0x60u32.to_le_bytes());
+        let mut nm = [0u8; 0x50];
+        nm[..2].copy_from_slice(b"P2");
+        v.extend_from_slice(&nm);
+        v.extend_from_slice(&[0u32, 0xffff_ffff, 0].map(u32::to_le_bytes).concat());
+        v.extend_from_slice(&[0.5f32; 8].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&[1u32; 4].map(u32::to_le_bytes).concat());
+        v.extend_from_slice(&[1.0f32; 11].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&[7u8; 3]);
+        v.extend_from_slice(&[2.0f32; 3].map(f32::to_le_bytes).concat());
+        v.extend_from_slice(&[0u32; 12].map(u32::to_le_bytes).concat());
+        v.extend_from_slice(&[9u32; 4].map(u32::to_le_bytes).concat());
+        v.extend_from_slice(subs);
+        v
+    }
+    let mut kp2e = b"KP2E".to_vec();
+    kp2e.extend_from_slice(&2u32.to_le_bytes());
+    kp2e.extend_from_slice(&1u32.to_le_bytes());
+    kp2e.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    for i in 0..2u32 {
+        kp2e.extend_from_slice(&(i * 4).to_le_bytes());
+        kp2e.extend_from_slice(&(i as f32 * 3.0).to_le_bytes());
+    }
+    let r = pre2_record(&kp2e);
+    let mut m = b"MDLXPRE2".to_vec();
+    m.extend_from_slice(&(r.len() as u32).to_le_bytes());
+    m.extend_from_slice(&r);
+    let model = parse(&m).expect("PRE2 合成解析");
+    let e = &model.particle_emitters2[0];
+    assert_eq!(e.node.name, "P2");
+    assert_eq!(e.floats8[0], 0.5);
+    assert_eq!(e.bytes3, [7; 3]);
+    assert_eq!(e.dwords4b, [9; 4]);
+    let er = e.emission_rate.as_ref().expect("KP2E");
+    assert_eq!(er.frames.len(), 2);
+    assert_eq!(er.frames[1].values, vec![3.0]);
+    // 门：KP2S count==0=读体返 0（「speed portion」面）。
+    let mut bad = b"KP2S".to_vec();
+    bad.extend_from_slice(&0u32.to_le_bytes());
+    bad.extend_from_slice(&1u32.to_le_bytes());
+    bad.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+    let r2 = pre2_record(&bad);
+    let mut m2 = b"MDLXPRE2".to_vec();
+    m2.extend_from_slice(&(r2.len() as u32).to_le_bytes());
+    m2.extend_from_slice(&r2);
+    assert!(matches!(
+        parse(&m2),
+        Err(MdlxError::Emitter2KeyRead { subtag, .. }) if subtag == 0x5332_504b
+    ));
 }
 
 /// 刀8 几何集动画合成面（KGAC/KGAO 分派+门）。
