@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0152 ah——sink 初始化双大件：6f2902c0（9089ch）+6f292420（4415ch）——+0x1f4 队列创建/生产者接线候选",
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": { "addresses": ["0x6f2902c0", "0x6f292420"] }
+    }
+  ]
+}
