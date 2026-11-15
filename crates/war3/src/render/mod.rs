@@ -40,6 +40,7 @@ pub mod atlas;
 pub mod device;
 pub mod frameui;
 pub mod gpu_ui;
+pub mod model3d;
 pub mod params;
 pub mod present;
 pub mod quad;
@@ -68,6 +69,7 @@ pub use frameui::{
     SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
+pub use model3d::{look_at_z_up, mat_mul, perspective, Model3dRenderer, ModelMesh, SceneCamera};
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
     read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER, PREF_ID_COLORDEPTH,

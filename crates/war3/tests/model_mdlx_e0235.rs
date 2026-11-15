@@ -150,6 +150,37 @@ fn menuscene_full_parse_anchors() {
     assert_eq!(model.textures[0].flags, 3, "贴图旗=3（平铺族；真档锚）");
     // PIVT 417。
     assert_eq!(model.pivots.len(), 417, "PIVT 417（真档锚）");
+    // 刀2 面（GEOS/MTLS/CAMS 全链；真档锚）。
+    assert_eq!(model.geosets.len(), 33, "GEOS 33 集");
+    let tot_v: usize = model.geosets.iter().map(|g| g.positions.len()).sum();
+    let tot_i: usize = model.geosets.iter().map(|g| g.indices.len()).sum();
+    assert_eq!(tot_v, 9307, "顶点总数（真档锚）");
+    assert_eq!(tot_i, 27324, "条带索引总数（真档锚）");
+    let g0 = &model.geosets[0];
+    assert_eq!(g0.positions.len(), 378);
+    assert_eq!(g0.indices.len(), 2040);
+    assert_eq!(g0.matrix_indices.len(), 378, "GNDX=每顶点骨索引（真档锚）");
+    assert_eq!(g0.uv_sets.len(), 1);
+    assert_eq!(g0.uv_sets[0].len(), 378);
+    assert_eq!(g0.primitive_types, vec![4], "PTYP=4=条带（E-0234 表同域）");
+    assert_eq!(model.materials.len(), 31, "MTLS 31 材质（48B/件精确）");
+    assert!(model.materials.iter().all(|m| m.layers.len() == 1));
+    assert_eq!(model.materials[0].layers[0].texture_id, 0);
+    assert_eq!(model.materials[0].layers[0].alpha_f32, 1.0);
+    assert_eq!(model.materials[0].layers[0].uv_slot, 0xffff_ffff);
+    assert_eq!(model.cameras.len(), 1);
+    let cam = &model.cameras[0];
+    assert_eq!(cam.name, "Camera01");
+    assert_eq!(cam.fov, 0.5403019785881042);
+    assert_eq!(cam.unknown_f32, 35000.0);
+    assert_eq!(
+        cam.position,
+        [3119.43994140625, 139.8249969482422, 157.781005859375]
+    );
+    assert_eq!(
+        cam.target,
+        [1241.800048828125, 104.37100219726562, 140.00599670410156]
+    );
     assert_eq!(
         model.pivots[0],
         [-618.7739868164062, 395.0350036621094, -35.410499572753906]

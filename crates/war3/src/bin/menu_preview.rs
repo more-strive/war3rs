@@ -591,6 +591,8 @@ struct Preview {
     screens: Screens<'static>,
     director: AudioDirector<PreviewBackend, PatchResolver>,
     slots: Vec<Option<ScreenVisual>>,
+    /// 背景层模型（E-0233① 资产身份=E-0235 解析面；Expansion 变体优先）。
+    model_bg: Option<war3::model::MdlxModel>,
 }
 
 impl Preview {
@@ -998,6 +1000,15 @@ struct PreviewApp {
     /// `--dump-frame` 落盘目标（首帧回读一次；工程诊断面）。
     dump_frame: Option<String>,
     dumped: bool,
+    /// 背景层 3D 首点灯态（`render::model3d`；格式跟踪=surface 重配重建）。
+    model3d: Option<Model3dState>,
+}
+
+/// 背景层渲染态（格式+渲染器+深度附着）。
+struct Model3dState {
+    format: wgpu::TextureFormat,
+    renderer: war3::render::Model3dRenderer,
+    depth: wgpu::Texture,
 }
 
 impl PreviewApp {
@@ -1018,6 +1029,7 @@ impl PreviewApp {
             done: false,
             dump_frame,
             dumped: false,
+            model3d: None,
         }
     }
 
@@ -1071,6 +1083,50 @@ impl PreviewApp {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
+        }
+        // 背景层首点灯（E-0233③ 绘制序：清屏→〔三层精灵帧=模型层〕→帧树；
+        // 几何深度着色=工程承载声明见 render::model3d 模块头——材质配对/
+        // 动画/灯光未证不实现）。
+        if let Some(model) = self.pv.model_bg.as_ref() {
+            let fmt = view.texture().format();
+            let need = match &self.model3d {
+                Some(st) => st.format != fmt,
+                None => true,
+            };
+            if need {
+                let mesh = war3::render::ModelMesh::build(model);
+                let cam = match model.cameras.first() {
+                    Some(c) => war3::render::SceneCamera::from_first(c),
+                    None => war3::render::SceneCamera {
+                        eye: [0.0, -1000.0, 400.0],
+                        at: [0.0, 0.0, 0.0],
+                        fov: 0.54,
+                        near: 1.0,
+                        far: 35000.0,
+                    },
+                };
+                let renderer =
+                    war3::render::Model3dRenderer::new(&gfx.device, &gfx.queue, fmt, &mesh, &cam);
+                let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("menu-preview-model3d-depth"),
+                    size: view.texture().size(),
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Depth24Plus,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[],
+                });
+                self.model3d = Some(Model3dState {
+                    format: fmt,
+                    renderer,
+                    depth,
+                });
+            }
+            if let Some(st) = &self.model3d {
+                let dv = st.depth.create_view(&wgpu::TextureViewDescriptor::default());
+                st.renderer.render(&gfx.device, &mut encoder, &view, &dv);
+            }
         }
         // 当前屏呈现（无视觉槽屏＝空帧承载；NO-DRAW 行已在装配时打）。
         if let Some(cur) = self.pv.rt.mgr.current {
@@ -1741,11 +1797,38 @@ fn real_main() -> i32 {
         music_load_failed: false,
         session_present: false,
     };
+    // 背景层模型装载（E-0233① 版本化键→资产：Expansion 变体优先/ROC 兜底；
+    // .mdx 扩展名=E-0183③ 双串现象族；E-0235 解析面消费）。
+    let model_bg = [
+        "UI\\Glues\\MainMenu\\MainMenu3d_exp\\MainMenu3d_exp.mdx",
+        "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
+    ]
+    .iter()
+    .find_map(|p| chain_read(&mut chain, &gamedir, p).ok())
+    .and_then(|bytes| match war3::model::parse(&bytes) {
+        Ok(m) => Some(m),
+        Err(e) => {
+            println!("MODEL3D-BG-ERROR kind=parse detail={e}");
+            None
+        }
+    });
+    match &model_bg {
+        Some(m) => println!(
+            "MODEL3D-BG ok geosets={} materials={} cameras={} verts={} tris_src={}",
+            m.geosets.len(),
+            m.materials.len(),
+            m.cameras.len(),
+            m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
+            m.geosets.iter().map(|g| g.indices.len()).sum::<usize>()
+        ),
+        None => println!("MODEL3D-BG-PENDING reason=model-absent"),
+    }
     let pv = Preview {
         rt,
         screens: screens_tbl,
         director,
         slots,
+        model_bg,
     };
 
     // 7. 运行（headless=脚本键面；在窗=winit 交互循环+预算）。

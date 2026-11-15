@@ -178,6 +178,71 @@ pub struct SectionSpan {
     pub end: usize,
 }
 
+// ─────────────────────────
+// 刀2：GEOS/MTLS/CAMS 全链转录（E-0235 补录 q..u 消费；主菜单场景首点灯前置）
+// ─────────────────────────
+
+/// 几何集（GEOS 内块族转录：FUN_6f82dc70→6f82de30 子块表→五读体+
+/// FUN_6f82bd00 组段+FUN_6f82be60 UVAS；真档 MainMenu3d.mdx 33 集精确耗尽验证）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Geoset {
+    /// VRTX：顶点位置（n×vec3）。
+    pub positions: Vec<[f32; 3]>,
+    /// NRMS：法线（n×vec3；与顶点等长）。
+    pub normals: Vec<[f32; 3]>,
+    /// PTYP：图元类型表（FUN_6f0f1370 提交站 case 0..5 消费面）。
+    pub primitive_types: Vec<u32>,
+    /// PCNT：每组索引数。
+    pub primitive_counts: Vec<u32>,
+    /// PVTX：面索引（u16；FUN_6f828d40 族 a980=×2 读体）。
+    pub indices: Vec<u16>,
+    /// GNDX：每顶点矩阵（骨）索引 u8（FUN_6f0f1370 蒙皮站字节消费实证）。
+    pub matrix_indices: Vec<u8>,
+    /// MTGC/MATS：矩阵组计数族（u32；语义细分未证=原样承载）。
+    pub matrix_group_counts: Vec<u32>,
+    pub material_slots: Vec<u32>,
+    /// 尾直读段（FUN_6f82dc70 体：u32×3+f32+vec3×2；字段语义未证=原样）。
+    pub tail: ([u32; 3], f32, [f32; 3], [f32; 3]),
+    /// 组范围段（FUN_6f82bd00：count+n×(f32+vec3+vec3)）。
+    pub group_extents: Vec<(f32, [f32; 3], [f32; 3])>,
+    /// UVAS：每集 UV（f32×2/顶点；FUN_6f8aeb40 读体+真档 3024=378×8 定宽）。
+    pub uv_sets: Vec<Vec<[f32; 2]>>,
+}
+
+/// 材质层（FUN_6f828c60 体转录：incl+6 字段+KMTA/KMTF 键轨段〔键轨体
+/// FUN_6f81bd40 消费面=沿留，载荷按 incl 跳段〕）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MaterialLayer {
+    pub filter_mode: u32,
+    pub shading_flags: u32,
+    /// TEXS 贴图下标。
+    pub texture_id: u32,
+    pub uv_slot: u32,
+    pub alpha_u32: u32,
+    pub alpha_f32: f32,
+}
+
+/// 材质（FUN_6f828d40 体：incl+2 字段+LYRS{count,n×层}；层内非键轨块跳段）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Material {
+    pub priority: u32,
+    pub flags1: u32,
+    pub layers: Vec<MaterialLayer>,
+}
+
+/// 相机（FUN_6f837b10 体：incl+名[0x50]+pos vec3+f32×3+target vec3+
+/// KCTR/KTTR/KCRL/KSCV 键轨段〔跳段承载〕；E-0189 契约=模型相机节点）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Camera {
+    pub name: String,
+    pub position: [f32; 3],
+    /// 视场角（E-0189 FieldOfView 域）。
+    pub fov: f32,
+    pub far_z_hint: f32,
+    pub unknown_f32: f32,
+    pub target: [f32; 3],
+}
+
 /// 解析产物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MdlxModel {
@@ -191,6 +256,10 @@ pub struct MdlxModel {
     pub pivots: Vec<[f32; 3]>,
     /// 全分节表（含已转录节的载荷区间；声明序）。
     pub sections: Vec<SectionSpan>,
+    /// 刀2 面：几何集/材质/相机。
+    pub geosets: Vec<Geoset>,
+    pub materials: Vec<Material>,
+    pub cameras: Vec<Camera>,
 }
 
 /// 解析错误（装载头/分节错误面语义等价承载；原版串含讹拼在库不复制）。
@@ -428,6 +497,18 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
                 // 不足 0xc 的尾零头：区间保留（原版循环以 0xc 步进消费）。
                 cur.pos = end;
             }
+            SectionTag::Geos => {
+                parse_geosets(&bytes[start..end], &mut model.geosets)?;
+                cur.pos = end;
+            }
+            SectionTag::Mtls => {
+                parse_materials(&bytes[start..end], &mut model.materials)?;
+                cur.pos = end;
+            }
+            SectionTag::Cams => {
+                parse_cameras(&bytes[start..end], &mut model.cameras)?;
+                cur.pos = end;
+            }
             _ => {
                 // 容器级/未知：跳段（FUN_6f8ae880 同义；游标直达节尾）。
                 cur.pos = end;
@@ -440,4 +521,240 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
         return Err(MdlxError::FileOverrun { end: walked, total });
     }
     Ok(model)
+}
+
+// ─────────────────────────
+// GEOS/MTLS/CAMS 节解析（局部游标；线格式=真档精确耗尽验证形）
+// ─────────────────────────
+
+fn parse_geosets(section: &[u8], out: &mut Vec<Geoset>) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        if p + 4 > len {
+            return Err(MdlxError::Truncated { offset: p });
+        }
+        let incl = u32_at(section, p) as usize;
+        let gs_end = p + incl;
+        if gs_end > len {
+            return Err(MdlxError::SectionLengthOverrun {
+                tag: u32::from_le_bytes(*b"GEOS"),
+                offset: p,
+                length: incl as u32,
+            });
+        }
+        p += 4;
+        let mut gs = Geoset::default();
+        while p + 8 <= gs_end {
+            let tag = &section[p..p + 4];
+            let count = u32_at(section, p + 4) as usize;
+            p += 8;
+            match tag {
+                b"VRTX" => {
+                    for _ in 0..count {
+                        gs.positions.push(read_vec3(section, &mut p)?);
+                    }
+                }
+                b"NRMS" => {
+                    for _ in 0..count {
+                        gs.normals.push(read_vec3(section, &mut p)?);
+                    }
+                }
+                b"PTYP" => {
+                    for _ in 0..count {
+                        gs.primitive_types.push(u32_at(section, p));
+                        p += 4;
+                    }
+                }
+                b"PCNT" => {
+                    for _ in 0..count {
+                        gs.primitive_counts.push(u32_at(section, p));
+                        p += 4;
+                    }
+                }
+                b"PVTX" => {
+                    for _ in 0..count {
+                        gs.indices
+                            .push(u16::from_le_bytes([section[p], section[p + 1]]));
+                        p += 2;
+                    }
+                }
+                b"GNDX" => {
+                    for _ in 0..count {
+                        gs.matrix_indices.push(section[p]);
+                        p += 1;
+                    }
+                }
+                b"MTGC" => {
+                    for _ in 0..count {
+                        gs.matrix_group_counts.push(u32_at(section, p));
+                        p += 4;
+                    }
+                }
+                // MATS 后跟尾直读段+组范围段（FUN_6f82dc70/bd00 体序）。
+                b"MATS" => {
+                    for _ in 0..count {
+                        gs.material_slots.push(u32_at(section, p));
+                        p += 4;
+                    }
+                    let a = [
+                        u32_at(section, p),
+                        u32_at(section, p + 4),
+                        u32_at(section, p + 8),
+                    ];
+                    let f = f32_at(section, p + 12);
+                    p += 16;
+                    let bmin = read_vec3(section, &mut p)?;
+                    let bmax = read_vec3(section, &mut p)?;
+                    gs.tail = (a, f, bmin, bmax);
+                    let m = u32_at(section, p) as usize;
+                    p += 4;
+                    for _ in 0..m {
+                        let gf = f32_at(section, p);
+                        p += 4;
+                        let gmin = read_vec3(section, &mut p)?;
+                        let gmax = read_vec3(section, &mut p)?;
+                        gs.group_extents.push((gf, gmin, gmax));
+                    }
+                }
+                b"UVAS" => {
+                    for _ in 0..count {
+                        if &section[p..p + 4] != b"UVBS" {
+                            return Err(MdlxError::Truncated { offset: p });
+                        }
+                        let n = u32_at(section, p + 4) as usize;
+                        p += 8;
+                        let mut set = Vec::with_capacity(n);
+                        for _ in 0..n {
+                            set.push([f32_at(section, p), f32_at(section, p + 4)]);
+                            p += 8;
+                        }
+                        gs.uv_sets.push(set);
+                    }
+                }
+                // GNAM 等未知内块：计数字段按字节长跳段（语料无出现；
+                // FUN_6f81e7f0 跳段原语同义）。
+                _ => p += count,
+            }
+        }
+        p = gs_end;
+        out.push(gs);
+    }
+    Ok(())
+}
+
+fn parse_materials(section: &[u8], out: &mut Vec<Material>) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let m_end = p + incl;
+        if m_end > len {
+            return Err(MdlxError::SectionLengthOverrun {
+                tag: u32::from_le_bytes(*b"MTLS"),
+                offset: p,
+                length: incl as u32,
+            });
+        }
+        p += 4;
+        let priority = u32_at(section, p);
+        let flags1 = u32_at(section, p + 4);
+        p += 8;
+        let mut mat = Material {
+            priority,
+            flags1,
+            layers: Vec::new(),
+        };
+        while p + 8 <= m_end {
+            let tag = &section[p..p + 4];
+            let count = u32_at(section, p + 4) as usize;
+            p += 8;
+            if tag == b"LAYS" {
+                for _ in 0..count {
+                    let lincl = u32_at(section, p) as usize;
+                    let layer = MaterialLayer {
+                        filter_mode: u32_at(section, p + 4),
+                        shading_flags: u32_at(section, p + 8),
+                        texture_id: u32_at(section, p + 12),
+                        uv_slot: u32_at(section, p + 16),
+                        alpha_u32: u32_at(section, p + 20),
+                        alpha_f32: f32_at(section, p + 24),
+                    };
+                    mat.layers.push(layer);
+                    p += lincl;
+                }
+            } else {
+                p += count;
+            }
+        }
+        p = m_end;
+        out.push(mat);
+    }
+    Ok(())
+}
+
+fn parse_cameras(section: &[u8], out: &mut Vec<Camera>) -> Result<(), MdlxError> {
+    let mut p = 0usize;
+    let len = section.len();
+    while p < len {
+        let incl = u32_at(section, p) as usize;
+        let c_end = p + incl;
+        if c_end > len {
+            return Err(MdlxError::SectionLengthOverrun {
+                tag: u32::from_le_bytes(*b"CAMS"),
+                offset: p,
+                length: incl as u32,
+            });
+        }
+        p += 4;
+        let name = fixed_str_at(section, p, 0x50);
+        p += 0x50;
+        let position = read_vec3(section, &mut p)?;
+        let fov = f32_at(section, p);
+        let unknown_f32 = f32_at(section, p + 4);
+        let far_z_hint = f32_at(section, p + 8);
+        p += 12;
+        let target = read_vec3(section, &mut p)?;
+        out.push(Camera {
+            name,
+            position,
+            fov,
+            far_z_hint,
+            unknown_f32,
+            target,
+        });
+        // 键轨段（KCTR/KTTR/KCRL/KSCV；FUN_6f81bd40 消费面=沿留）按 incl 跳段。
+        p = c_end;
+    }
+    Ok(())
+}
+
+fn u32_at(b: &[u8], off: usize) -> u32 {
+    u32::from_le_bytes([b[off], b[off + 1], b[off + 2], b[off + 3]])
+}
+
+fn f32_at(b: &[u8], off: usize) -> f32 {
+    f32::from_bits(u32_at(b, off))
+}
+
+fn read_vec3(b: &[u8], p: &mut usize) -> Result<[f32; 3], MdlxError> {
+    if *p + 12 > b.len() {
+        return Err(MdlxError::Truncated { offset: *p });
+    }
+    let v = [f32_at(b, *p), f32_at(b, *p + 4), f32_at(b, *p + 8)];
+    *p += 12;
+    Ok(v)
+}
+
+fn fixed_str_at(b: &[u8], off: usize, n: usize) -> String {
+    b.get(off..off + n)
+        .map(|s| {
+            s.split(|&c| c == 0)
+                .next()
+                .unwrap_or(&[])
+                .iter()
+                .map(|&c| c as char)
+                .collect()
+        })
+        .unwrap_or_default()
 }
