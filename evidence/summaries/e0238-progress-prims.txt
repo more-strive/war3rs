@@ -1,0 +1,356 @@
+# E-0238 e0238-progress-prims（job-e0238g-primitives.json 摘要）
+
+raw = evidence/raw/out-20261116070915-e0238g-primitives-a4q8.json
+raw sha256 = 7bdbd9fb992a83b09eb5066b731eb1f5fb5d9f954c928be47b65bf7c62be3ede
+job = evidence/jobs/job-e0238g-primitives.json
+目标 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+调用数 = 7
+==============================================================================
+## 1. procedure_pseudo_code 0x6f186590
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+
+uint FUN_6f186590(undefined4 param_1,uint param_2)
+
+{
+  int *piVar1;
+  int iVar2;
+  byte bVar3;
+  uint in_EAX;
+  uint *puVar4;
+  uint uVar5;
+  uint uVar6;
+  uint *puVar7;
+  int *in_ECX;
+  uint *in_EDX;
+  uint local_14;
+  uint local_10;
+  
+  if (in_ECX[0xc] == 0) {
+    return in_EAX;
+  }
+  uVar6 = param_2 & 0xffffff;
+  local_14 = 0;
+  if (((char)in_ECX[0xd] != '\0') &&
+     (iVar2 = in_ECX[0x10] + (uint)*(byte *)((int)in_ECX + 0x36) * 0x1c, iVar2 != 0)) {
+    local_14 = ~*(uint *)(*(int *)(in_ECX[0xc] + 0x24) + 0x10 + **(int **)(iVar2 + 0x10) * 0x1c) & 1
+    ;
+  }
+  local_10 = 0;
+  if (((char)in_ECX[0xd] != '\0') &&
+     (puVar7 = (uint *)(in_ECX[0x10] + (uint)*(byte *)((int)in_ECX + 0x35) * 0x1c),
+     puVar7 != (uint *)0x0)) {
+    local_10 = *puVar7 & 0x1000000;
+  }
+  puVar4 = (uint *)FUN_6f1837e0();
+  *puVar4 = param_2 & 0xfc0;
+  puVar7 = puVar4 + 2;
+  puVar4[1] = *in_EDX;
+  FUN_6f182ce0(param_1,in_EDX,param_2 & 4,puVar7);
+  if (puVar4[3] != 0) {
+    if ((param_2 & 0x30) != 0) {
+      FUN_6f1a2300(param_2 & 0x10,puVar7);
+    }
+    if ((param_2 & 8) != 0) {
+      if ((puVar4[3] == 0) && (*puVar7 == 0)) {
+        FUN_6f183f40(1);
+      }
+      puVar4[3] = 1;
+    }
+    uVar6 = *(uint *)(in_ECX[0xc] + 0x24);
+    if ((param_2 & 3) == 0) {
+      if ((param_2 & 0x1000) == 0) {
+        bVar3 = *(byte *)(in_ECX + 0xd);
+        while (1 < bVar3) {
+          piVar1 = in_ECX + 0xd;
+          *(char *)piVar1 = (char)*piVar1 + -1;
+          if ((char)*piVar1 == '\0') {
+            *(undefined2 *)((int)in_ECX + 0x35) = 0;
+          }
+          else {
+            *(char *)((int)in_ECX + 0x35) =
+                 (char)((*(byte *)((int)in_ECX + 0x35) + 1) % (uint)in_ECX[0xf]);
+          }
+          bVar3 = *(byte *)(in_ECX + 0xd);
+        }
+      }
+      else {
+        if ((char)in_ECX[0xd] == '\0') {
+          puVar7 = (uint *)0x0;
+        }
+        else {
+          puVar7 = (uint *)(in_ECX[0x10] + (uint)*(byte *)((int)in_ECX + 0x35) * 0x1c);
+        }
+        if (puVar4 != puVar7) {
+          uVar6 = *puVar7;
+          FUN_6f1816a0(puVar4);
+          *puVar7 = uVar6;
+          FUN_6f184260();
+        }
+      }
+      *(undefined2 *)(in_ECX + 0xb) = 0xfffe;
+      uVar6 = (**(code **)(*in_ECX + 0x40))();
+      if (*in_EDX != uVar6) {
+        uVar6 = (**(code **)(*in_ECX + 0x20))(0xffffffff);
+      }
+    }
+    else {
+      if (local_10 != 0) {
+        piVar1 = in_ECX + 0xd;
+        *(char *)piVar1 = (char)*piVar1 + -1;
+        if ((char)*piVar1 == '\0') {
+          *(undefined2 *)((int)in_ECX + 0x35) = 0;
+        }
+        else {
+          *(char *)((int)in_ECX + 0x35) =
+               (char)((*(byte *)((int)in_ECX + 0x35) + 1) % (uint)in_ECX[0xf]);
+        }
+        *(undefined2 *)(in_ECX + 0xb) = 0xfffe;
+        uVar6 = (**(code **)(*in_ECX + 0x20))(0xffffffff);
+      }
+      if ((local_14 != 0) && ((param_2 & 2) == 0)) {
+        uVar6 = FUN_6f184260();
+        return uVar6;
+      }
+    }
+    return uVar6;
+  }
+  piVar1 = in_ECX + 0xd;
+  *(char *)piVar1 = (char)*piVar1 + -1;
+  if ((char)*piVar1 == '\0') {
+    *(undefined2 *)((int)in_ECX + 0x35) = 0;
+  }
+  else {
+    *(char *)((int)in_ECX + 0x36) =
+         (char)(((*(byte *)((int)in_ECX + 0x36) - 1) + in_ECX[0xf]) % (uint)in_ECX[0xf]);
+  }
+  if ((param_2 & 3) == 0) {
+    bVar3 = *(byte *)(in_ECX + 0xd);
+    while (1 < bVar3) {
+      piVar1 = in_ECX + 0xd;
+      *(char *)piVar1 = (char)*piVar1 + -1;
+      if ((char)*piVar1 == '\0') {
+        *(undefined2 *)((int)in_ECX + 0x35) = 0;
+      }
+      else {
+        uVar5 = (*(byte *)((int)in_ECX + 0x36) - 1) + in_ECX[0xf];
+        uVar6 = uVar5 / (uint)in_ECX[0xf];
+        *(char *)((int)in_ECX + 0x36) = (char)(uVar5 % (uint)in_ECX[0xf]);
+      }
+      bVar3 = *(byte *)(in_ECX + 0xd);
+    }
+  }
+  return uVar6;
+}
+
+
+
+==============================================================================
+## 2. procedure_pseudo_code 0x6f18ed70
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+
+void FUN_6f18ed70(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  FUN_6f18ecd0(param_1,param_2,param_3,6);
+  return;
+}
+
+
+
+==============================================================================
+## 3. procedure_assembly 0x6f2e72b0
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+0x6f2e72b0: PUSH EBP
+0x6f2e72b1: MOV EBP, ESP
+0x6f2e72b3: SUB ESP, 0x88
+0x6f2e72b9: MOV EAX, [0x6fb6a774]
+0x6f2e72be: XOR EAX, EBP
+0x6f2e72c0: MOV dword ptr [EBP + -0x4], EAX
+0x6f2e72c3: PUSH EBX
+0x6f2e72c4: MOV EBX, dword ptr [EBP + 0x8]
+0x6f2e72c7: PUSH ESI
+0x6f2e72c8: PUSH EDI
+0x6f2e72c9: MOV EDI, ECX
+0x6f2e72cb: MOV ECX, dword ptr [EDI + 0x18c]
+0x6f2e72d1: MOV dword ptr [EDI + 0x168], EBX
+0x6f2e72d7: CALL 0x6f0a3300
+0x6f2e72dc: MOV ESI, EAX
+0x6f2e72de: CMP EBX, 0x4
+0x6f2e72e1: JA 0x6f2e7494
+0x6f2e72e7: JMP dword ptr [EBX*0x4 + 0x6f2e74a8]
+0x6f2e72ee: PUSH 0x80
+0x6f2e72f3: LEA EDX, [EBP + 0xffffff7c]
+0x6f2e72f9: MOV ECX, 0x6f984ec8
+0x6f2e72fe: CALL 0x6f090b00
+0x6f2e7303: MOV ECX, dword ptr [EDI + 0x190]
+0x6f2e7309: LEA EAX, [EBP + 0xffffff7c]
+0x6f2e730f: PUSH EAX
+0x6f2e7310: CALL 0x6f0aa130
+0x6f2e7315: TEST ESI, ESI
+0x6f2e7317: JZ 0x6f2e7494
+0x6f2e731d: PUSH ECX
+0x6f2e731e: MOV dword ptr [ESP], 0x0
+0x6f2e7325: XOR EDX, EDX
+0x6f2e7327: PUSH EDI
+0x6f2e7328: PUSH 0x6f2aec90
+0x6f2e732d: MOV ECX, ESI
+0x6f2e732f: CALL 0x6f18ed70
+0x6f2e7334: PUSH 0x4
+0x6f2e7336: PUSH 0x1
+0x6f2e7338: LEA EDX, [EBP + 0xffffff78]
+0x6f2e733e: MOV dword ptr [EBP + 0xffffff78], 0x0
+0x6f2e7348: MOV ECX, ESI
+0x6f2e734a: CALL 0x6f186590
+0x6f2e734f: POP EDI
+0x6f2e7350: POP ESI
+0x6f2e7351: FSTP float ptr [0x6fbe56bc]
+0x6f2e7357: POP EBX
+0x6f2e7358: MOV ECX, dword ptr [EBP + -0x4]
+0x6f2e735b: XOR ECX, EBP
+0x6f2e735d: CALL 0x6f771125
+0x6f2e7362: MOV ESP, EBP
+0x6f2e7364: POP EBP
+0x6f2e7365: RET 0x4
+0x6f2e7368: PUSH 0x80
+0x6f2e736d: LEA EDX, [EBP + 0xffffff7c]
+0x6f2e7373: MOV ECX, 0x6f984ed8
+0x6f2e7378: CALL 0x6f090b00
+0x6f2e737d: MOV ECX, dword ptr [EDI + 0x190]
+0x6f2e7383: LEA EAX, [EBP + 0xffffff7c]
+0x6f2e7389: PUSH EAX
+0x6f2e738a: CALL 0x6f0aa130
+0x6f2e738f: TEST ESI, ESI
+0x6f2e7391: JZ 0x6f2e7494
+0x6f2e7397: PUSH ECX
+0x6f2e7398: MOV dword ptr [ESP], 0x0
+0x6f2e739f: XOR EDX, EDX
+0x6f2e73a1: PUSH 0x0
+0x6f2e73a3: PUSH 0x0
+0x6f2e73a5: MOV ECX, ESI
+0x6f2e73a7: CALL 0x6f18ed70
+0x6f2e73ac: PUSH 0x0
+0x6f2e73ae: PUSH 0x1
+0x6f2e73b0: LEA EDX, [EBP + 0xffffff78]
+0x6f2e73b6: MOV dword ptr [EBP + 0xffffff78], 0x4
+0x6f2e73c0: MOV ECX, ESI
+0x6f2e73c2: CALL 0x6f186590
+0x6f2e73c7: POP EDI
+0x6f2e73c8: POP ESI
+0x6f2e73c9: FSTP ST0
+0x6f2e73cb: POP EBX
+0x6f2e73cc: MOV ECX, dword ptr [EBP + -0x4]
+0x6f2e73cf: XOR ECX, EBP
+0x6f2e73d1: CALL 0x6f771125
+0x6f2e73d6: MOV ESP, EBP
+0x6f2e73d8: POP EBP
+0x6f2e73d9: RET 0x4
+0x6f2e73dc: CALL 0x6f30e910
+0x6f2e73e1: TEST EAX, EAX
+0x6f2e73e3: JZ 0x6f2e7403
+0x6f2e73e5: PUSH 0x80
+0x6f2e73ea: LEA EDX, [EBP + 0xffffff7c]
+0x6f2e73f0: MOV ECX, 0x6f984eec
+0x6f2e73f5: CALL 0x6f090b00
+0x6f2e73fa: LEA EAX, [EBP + 0xffffff7c]
+0x6f2e7400: PUSH EAX
+0x6f2e7401: JMP 0x6f2e7408
+0x6f2e7403: PUSH 0x6f950d90
+0x6f2e7408: MOV ECX, dword ptr [EDI + 0x190]
+0x6f2e740e: CALL 0x6f0aa130
+0x6f2e7413: TEST ESI, ESI
+0x6f2e7415: JZ 0x6f2e7494
+0x6f2e7417: PUSH ECX
+0x6f2e7418: MOV dword ptr [ESP], 0x0
+0x6f2e741f: XOR EDX, EDX
+0x6f2e7421: PUSH 0x0
+0x6f2e7423: PUSH 0x0
+0x6f2e7425: MOV ECX, ESI
+0x6f2e7427: CALL 0x6f18ed70
+0x6f2e742c: PUSH 0x0
+0x6f2e742e: PUSH 0x1
+0x6f2e7430: LEA EDX, [EBP + 0xffffff78]
+0x6f2e7436: MOV dword ptr [EBP + 0xffffff78], 0x4
+0x6f2e7440: MOV ECX, ESI
+0x6f2e7442: CALL 0x6f186590
+0x6f2e7447: POP EDI
+0x6f2e7448: POP ESI
+0x6f2e7449: FSTP ST0
+0x6f2e744b: POP EBX
+0x6f2e744c: MOV ECX, dword ptr [EBP + -0x4]
+0x6f2e744f: XOR ECX, EBP
+0x6f2e7451: CALL 0x6f771125
+0x6f2e7456: MOV ESP, EBP
+0x6f2e7458: POP EBP
+0x6f2e7459: RET 0x4
+0x6f2e745c: MOV ECX, dword ptr [EDI + 0x190]
+0x6f2e7462: PUSH 0x6f950d90
+0x6f2e7467: CALL 0x6f0aa130
+0x6f2e746c: TEST ESI, ESI
+0x6f2e746e: JZ 0x6f2e7494
+0x6f2e7470: PUSH ECX
+0x6f2e7471: XOR EDX, EDX
+0x6f2e7473: MOV dword ptr [ESP], 0x0
+0x6f2e747a: MOV ECX, ESI
+0x6f2e747c: CALL 0x6f18ed50
+0x6f2e7481: PUSH 0x0
+0x6f2e7483: PUSH ECX
+0x6f2e7484: XOR EDX, EDX
+0x6f2e7486: MOV dword ptr [ESP], 0x0
+0x6f2e748d: MOV ECX, ESI
+0x6f2e748f: CALL 0x6f184f00
+0x6f2e7494: MOV ECX, dword ptr [EBP + -0x4]
+0x6f2e7497: POP EDI
+0x6f2e7498: POP ESI
+0x6f2e7499: XOR ECX, EBP
+0x6f2e749b: POP EBX
+0x6f2e749c: CALL 0x6f771125
+0x6f2e74a1: MOV ESP, EBP
+0x6f2e74a3: POP EBP
+0x6f2e74a4: RET 0x4
+
+==============================================================================
+## 4. read_bytes 0x6f95be1c
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+address=0x6f95be1c returned=8B
+hex=0ad7233c28f5a66f
+小端解码：
+  +00: 0ad7233c  u32=0x3c23d70a  f32=0.009999999776482582
+  +04: 28f5a66f  u32=0x6fa6f528  f32=1.0334177470161636e+29
+
+==============================================================================
+## 5. read_bytes 0x6f956678
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+address=0x6f956678 returned=8B
+hex=6f12833a45767454
+小端解码：
+  +00: 6f12833a  u32=0x3a83126f  f32=0.0010000000474974513
+  +04: 45767454  u32=0x54747645  f32=4199825014784.0
+
+==============================================================================
+## 6. read_bytes 0x6f950d8c
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+address=0x6f950d8c returned=8B
+hex=0000803f00000000
+小端解码：
+  +00: 0000803f  u32=0x3f800000  f32=1.0
+  +04: 00000000  u32=0x00000000  f32=0.0
+
+==============================================================================
+## 7. read_bytes 0x6f95fe80
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+address=0x6f95fe80 returned=8B
+hex=0000a040db0fc940
+小端解码：
+  +00: 0000a040  u32=0x40a00000  f32=5.0
+  +04: db0fc940  u32=0x40c90fdb  f32=6.2831854820251465
+
+==============================================================================
+汇总：7 调用，失败 0，成功 7

@@ -1,0 +1,90 @@
+# E-0238 e0238-progress-host2（job-e0238i-stationowner2.json 摘要）
+
+raw = evidence/raw/out-20261116071219-e0238i-stationowner2-6ehd.json
+raw sha256 = f96741d6ea9c6cae511ed22016b41e55a2f0454a397a8cb4c4dc1e404e4fc9a6
+job = evidence/jobs/job-e0238i-stationowner2.json
+目标 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+调用数 = 2
+==============================================================================
+## 1. resolve_containing_procedure 0x6f1cd134
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+{
+ "query_address": "0x6f1cd134",
+ "found": true,
+ "procedure": {
+  "address": "0x6f1cd100",
+  "name": "FUN_6f1cd100",
+  "symbol": {
+   "primary": true,
+   "dynamic": false,
+   "external": false,
+   "type": "function",
+   "source": "default"
+  },
+  "classification": {
+   "external": false,
+   "thunk": false,
+   "thunk_target": null,
+   "provenance": "ghidra-function-manager"
+  },
+  "body": {
+   "available": true,
+   "provenance": "ghidra-function-body-address-set",
+   "ranges": [
+    {
+     "start": "0x6f1cd100",
+     "end": "0x6f1cd3d6"
+    }
+   ],
+   "total_bytes": 727,
+   "span_bytes": 727,
+   "non_contiguous": false,
+   "contains_entry": true
+  }
+ }
+}
+
+==============================================================================
+## 2. resolve_containing_procedure 0x6f76ec0f
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+{
+ "query_address": "0x6f76ec0f",
+ "found": true,
+ "procedure": {
+  "address": "0x6f76e960",
+  "name": "FUN_6f76e960",
+  "symbol": {
+   "primary": true,
+   "dynamic": false,
+   "external": false,
+   "type": "function",
+   "source": "default"
+  },
+  "classification": {
+   "external": false,
+   "thunk": false,
+   "thunk_target": null,
+   "provenance": "ghidra-function-manager"
+  },
+  "body": {
+   "available": true,
+   "provenance": "ghidra-function-body-address-set",
+   "ranges": [
+    {
+     "start": "0x6f76e960",
+     "end": "0x6f76ec77"
+    }
+   ],
+   "total_bytes": 792,
+   "span_bytes": 792,
+   "non_contiguous": false,
+   "contains_entry": true
+  }
+ }
+}
+
+==============================================================================
+汇总：2 调用，失败 0，成功 2

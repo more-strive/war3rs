@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0238 job9（0x6f1cd1xx 站宿主补型）——job8 已证三宿主（0x6f1c7fe0/0x6f1cc590/0x6f76e960），0x6f1cc590 体 764B 只覆盖到 0x6f1cc88c，故 0x6f1cd134..0x6f1cd32d 五站另有宿主。本批只解析该宿主身份。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cd134" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f76ec0f" } }
+ ]
+}

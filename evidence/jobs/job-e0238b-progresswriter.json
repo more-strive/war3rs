@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0238 job2（进度值生产方·写方定位批）——job1 已证：FUN_6f30f560=取值器（FUN_6f04efb0()→[+0x10]→[+8]→[+0x610]，13 站 xref）；FUN_6f30eda0=FUN_6f04efb0+FUN_6f311ae0（vtable 派发薄壳）；FUN_6f2b4fd0(float)=帧泵+帧时累加器（5378 高水位/537c 累加，非百分比）；FUN_6f2b3590(0.01/0.1/0.25f)=就绪位门控的时间片泵；FUN_6f02fcf0(回调)=会话切换体（0.01/0.1/0.03/0.1 时间片+装载清单循环）。本批只问：①0x6f30f6e0 是否 +0x610 写方（同族 setter 候选，FUN_6f1c5bb0 尾调用站）②CLoading 槽55 体 FUN_6f2bd430（进度分母 3.0+Σ×0.1 cap300 与取值器消费形状）③取值器 13 站宿主（含 0x6f2d43b4/0x6f352264/0x6f2817da 三代表）④FUN_6f1c6260（war3map 装载体）是否进度写方。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30f6e0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f30f6e0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f30f6e0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2bd430" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c6260" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2d43b4" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f352264" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2817da" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3a415f" } }
+ ]
+}

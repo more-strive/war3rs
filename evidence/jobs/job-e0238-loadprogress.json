@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0238 P0 尾项 D-Loading 进度值生产方（静态收口批）——已查库：E-0193/E-0206/E-0226 已钉 CLoading 槽11 刷新支 FUN_6f30f170=TLS13 四跳→FUN_6f0579b0(ECX=0x6f30eb80)/FUN_6f0579b0=观察者分发器/槽55 FUN_6f2bd430 体含『装载文本三段长度和→this+0x1f0=3.0+Σ×0.1 cap300』+尾部 FUN_6f30eda0(this,FUN_6f30f560)/FUN_6f2b3590=装载进度回调体(0.01/0.1/0.25f 三段)/FUN_6f02fcf0=会话切换体(回调 0.01/0.1/0.3f+装载清单循环 FUN_6f04d4f0+DAT_6fbe40a8)。本 job 只问剩余空洞：①FUN_6f30f560 体（槽55 尾部注册的回调实体=进度写方候选）②FUN_6f2b4fd0 体（回调链第二跳：param_1 是否写条值/文本）③FUN_6f2b3590 asm（32B 定形）④FUN_6f02fcf0 体（分段常量与逐项推进公式）⑤FUN_6f30eda0/FUN_6f311ae0（注册/通道原语）⑥FUN_6f2b3590 xrefs（其余触发站）⑦FUN_6f1c5bb0 体（调用点常量与循环体）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30f560" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b4fd0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2b3590" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f02fcf0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30eda0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f311ae0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f2b3590" } },
+  { "tool": "xrefs", "args": { "address": "0x6f30f560" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c5bb0" } }
+ ]
+}

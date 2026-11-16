@@ -1,0 +1,303 @@
+# E-0238 e0238-progress-site（job-e0238f-barsite.json 摘要）
+
+raw = evidence/raw/out-20261116070852-e0238f-barsite-h3hq.json
+raw sha256 = 6d3fca146e6634900b76c1b21c983299ac3ef4c3cb591254d624b073c8c2cef0
+job = evidence/jobs/job-e0238f-barsite.json
+目标 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+调用数 = 5
+==============================================================================
+## 1. read_bytes 0x6f2aec70
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+address=0x6f2aec70 returned=176B
+hex=85d274078bcae8857e0100b801000000c3cccccccccccccccccccccccccccccc568bf285c97506890e5ec20400e8be260100d91e5ec20400cccccccccccccccc558bec83ec10568bf1c745fc010000006a006a018b8ed0020000e83146dfff8d55fc8bc8e8b778edff8b86a4030000ddd883e800741848740c487519c745f013000000eb10c745f010000000eb07c745f00d0000006a006a006a006a028d55f0c745f401000000b904000000e83fa903
+小端解码：
+  +00: 85d27407  u32=0x0774d285  f32=1.8418385912371374e-34
+  +04: 8bcae885  u32=0x85e8ca8b  f32=-2.189157768737553e-35
+  +08: 7e0100b8  u32=0xb800017e  f32=-3.051896783290431e-05
+  +0c: 01000000  u32=0x00000001  f32=1.401298464324817e-45
+  +10: c3cccccc  u32=0xccccccc3  f32=-107374104.0
+  +14: cccccccc  u32=0xcccccccc  f32=-107374176.0
+  +18: cccccccc  u32=0xcccccccc  f32=-107374176.0
+  +1c: cccccccc  u32=0xcccccccc  f32=-107374176.0
+  +20: 568bf285  u32=0x85f28b56  f32=-2.2808754571731292e-35
+  +24: c9750689  u32=0x890675c9  f32=-1.618504559855614e-33
+  +28: 0e5ec204  u32=0x04c25e0e  f32=4.569555640083023e-36
+  +2c: 00e8be26  u32=0x26bee800  f32=1.3246782143427893e-15
+  +30: 0100d91e  u32=0x1ed90001  f32=2.297577030986003e-20
+  +34: 5ec20400  u32=0x0004c25e  f32=4.370677936198391e-40
+  +38: cccccccc  u32=0xcccccccc  f32=-107374176.0
+  +3c: cccccccc  u32=0xcccccccc  f32=-107374176.0
+  +40: 558bec83  u32=0x83ec8b55  f32=-1.3902822405254354e-36
+  +44: ec10568b  u32=0x8b5610ec  f32=-4.122763141370625e-32
+  +48: f1c745fc  u32=0xfc45c7f1  f32=-4.1077510985186147e+36
+  +4c: 01000000  u32=0x00000001  f32=1.401298464324817e-45
+  +50: 6a006a01  u32=0x016a006a  f32=4.2979309277214324e-38
+  +54: 8b8ed002  u32=0x02d08e8b  f32=3.064466877299816e-37
+  +58: 0000e831  u32=0x31e80000  f32=6.752088665962219e-09
+  +5c: 46dfff8d  u32=0x8dffdf46  f32=-1.5769339471083285e-30
+  +60: 55fc8bc8  u32=0xc88bfc55  f32=-286690.65625
+  +64: e8b778ed  u32=0xed78b7e8  f32=-4.8109132156066925e+27
+  +68: ff8b86a4  u32=0xa4868bff  f32=-5.835039905300934e-17
+  +6c: 030000dd  u32=0xdd000003  f32=-5.764609584618537e+17
+  +70: d883e800  u32=0x00e883d8  f32=2.1353131734421852e-38
+  +74: 74184874  u32=0x74481874  f32=6.341280151393462e+31
+  +78: 0c487519  u32=0x1975480c  f32=1.2680752880254133e-23
+  +7c: c745f013  u32=0x13f045c7  f32=6.0653323294166885e-27
+  +80: 000000eb  u32=0xeb000000  f32=-1.5474250491067253e+26
+  +84: 10c745f0  u32=0xf045c710  f32=-2.4483679492308806e+29
+  +88: 10000000  u32=0x00000010  f32=2.2420775429197073e-44
+  +8c: eb07c745  u32=0x45c707eb  f32=6368.98974609375
+  +90: f00d0000  u32=0x00000df0  f32=4.999832920710947e-42
+  +94: 006a006a  u32=0x6a006a00  f32=3.881076893946418e+25
+  +98: 006a006a  u32=0x6a006a00  f32=3.881076893946418e+25
+  +9c: 028d55f0  u32=0xf0558d02  f32=-2.643631003089805e+29
+  +a0: c745f401  u32=0x01f445c7  f32=8.973156982807236e-38
+  +a4: 000000b9  u32=0xb9000000  f32=-0.0001220703125
+  +a8: 04000000  u32=0x00000004  f32=5.605193857299268e-45
+  +ac: e83fa903  u32=0x03a93fe8  f32=9.947599419889196e-37
+
+==============================================================================
+## 2. inspect_native_instruction 0x6f2aec9d
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+{
+ "address": "0x6f2aec9d",
+ "status": "decoded",
+ "procedure": null,
+ "architecture": "x86:LE:32:default",
+ "mode": "default",
+ "bytes": "e8be260100",
+ "length": 5,
+ "mnemonic": "CALL",
+ "raw_disassembly": "CALL 0x6f2c1360",
+ "operands": [
+  {
+   "index": 0,
+   "raw": "0x6f2c1360",
+   "provider_type": 8256,
+   "components": [
+    {
+     "kind": "address",
+     "text": "6f2c1360",
+     "value": "0x6f2c1360",
+     "bit_width": null
+    }
+   ],
+   "memory_addressing": "unavailable"
+  }
+ ],
+ "flow": {
+  "kind": "call",
+  "conditional": false,
+  "computed": false,
+  "direct_destinations": [
+   "0x6f2c1360"
+  ],
+  "classification_evidence": [
+   {
+    "source": "ghidra-listing-flow-type",
+    "value": "UNCONDITIONAL_CALL"
+   }
+  ]
+ },
+ "references": [
+  {
+   "target_address": "0x6f2c1360",
+   "type": "UNCONDITIONAL_CALL",
+   "call": true,
+   "jump": false,
+   "indirect": false,
+   "computed": false,
+   "operand_index": 0,
+   "source_address": "0x6f2aec9d",
+   "data": false,
+   "read": false,
+   "write": false,
+   "primary": true,
+   "provenance": "ghidra-reference-manager",
+   "source": "default"
+  }
+ ],
+ "incoming_references": [
+  {
+   "target_address": "0x6f2aec9d",
+   "type": "CONDITIONAL_JUMP",
+   "call": false,
+   "jump": true,
+   "indirect": false,
+   "computed": false,
+   "operand_index": 0,
+   "source_address": "0x6f2aec95",
+   "data": false,
+   "read": false,
+   "write": false,
+   "primary": true,
+   "provenance": "ghidra-reference-manager",
+   "source": "default"
+  }
+ ],
+ "limitations": [
+  "Operand components are Ghidra Listing decoder tokens; effective memory base/index/displacement roles and per-instruction context mode are unavailable. The mode field is the program language variant."
+ ]
+}
+
+==============================================================================
+## 3. inspect_native_instruction 0x6f2aeca2
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+{
+ "address": "0x6f2aeca2",
+ "status": "decoded",
+ "procedure": null,
+ "architecture": "x86:LE:32:default",
+ "mode": "default",
+ "bytes": "d91e",
+ "length": 2,
+ "mnemonic": "FSTP",
+ "raw_disassembly": "FSTP float ptr [ESI]",
+ "operands": [
+  {
+   "index": 0,
+   "raw": "float ptr [ESI]",
+   "provider_type": 4194304,
+   "components": [
+    {
+     "kind": "register",
+     "text": "ESI",
+     "value": "ESI",
+     "bit_width": 32
+    }
+   ],
+   "memory_addressing": "unavailable"
+  }
+ ],
+ "flow": {
+  "kind": "fallthrough",
+  "conditional": false,
+  "computed": false,
+  "direct_destinations": [],
+  "classification_evidence": [
+   {
+    "source": "ghidra-listing-flow-type",
+    "value": "FALL_THROUGH"
+   }
+  ]
+ },
+ "references": [],
+ "incoming_references": [],
+ "limitations": [
+  "Operand components are Ghidra Listing decoder tokens; effective memory base/index/displacement roles and per-instruction context mode are unavailable. The mode field is the program language variant."
+ ]
+}
+
+==============================================================================
+## 4. inspect_native_instruction 0x6f2aeca7
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+{
+ "address": "0x6f2aeca7",
+ "status": "not-instruction-boundary",
+ "procedure": null,
+ "architecture": "x86:LE:32:default",
+ "mode": "default",
+ "bytes": null,
+ "length": null,
+ "mnemonic": null,
+ "raw_disassembly": null,
+ "operands": [],
+ "flow": {
+  "kind": "unavailable",
+  "conditional": false,
+  "computed": false,
+  "direct_destinations": [],
+  "classification_evidence": []
+ },
+ "references": [],
+ "incoming_references": [],
+ "limitations": [
+  "Operand components are Ghidra Listing decoder tokens; effective memory base/index/displacement roles and per-instruction context mode are unavailable. The mode field is the program language variant."
+ ]
+}
+
+==============================================================================
+## 5. procedure_pseudo_code 0x6f2e72b0
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f2e72b0(undefined4 param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  float10 fVar3;
+  undefined1 *puVar4;
+  undefined4 uVar5;
+  undefined1 local_88 [128];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  *(undefined4 *)(in_ECX + 0x168) = param_1;
+  iVar1 = FUN_6f0a3300();
+  switch(param_1) {
+  case 0:
+    FUN_6f090b00(0x80);
+    FUN_6f0aa130(local_88);
+    if (iVar1 != 0) {
+      FUN_6f18ed70(&LAB_6f2aec90,in_ECX,0);
+      uVar5 = 0;
+      fVar3 = (float10)FUN_6f186590(1,4);
+      _DAT_6fbe56bc = (float)fVar3;
+      FUN_6f771125(uVar5);
+      return;
+    }
+    break;
+  case 1:
+    FUN_6f090b00(0x80);
+    FUN_6f0aa130(local_88);
+    if (iVar1 != 0) {
+      FUN_6f18ed70(0,0,0);
+      uVar5 = 4;
+      FUN_6f186590(1,0);
+      FUN_6f771125(uVar5);
+      return;
+    }
+    break;
+  case 2:
+    iVar2 = FUN_6f30e910();
+    if (iVar2 == 0) goto switchD_6f2e72e7_caseD_3;
+    FUN_6f090b00(0x80);
+    puVar4 = local_88;
+    goto LAB_6f2e7408;
+  case 3:
+switchD_6f2e72e7_caseD_3:
+    puVar4 = &DAT_6f950d90;
+LAB_6f2e7408:
+    FUN_6f0aa130(puVar4);
+    if (iVar1 != 0) {
+      FUN_6f18ed70(0,0,0);
+      uVar5 = 4;
+      FUN_6f186590(1,0);
+      FUN_6f771125(uVar5);
+      return;
+    }
+    break;
+  case 4:
+    FUN_6f0aa130(&DAT_6f950d90);
+    if (iVar1 != 0) {
+      FUN_6f18ed50(0);
+      FUN_6f184f00(0,0);
+    }
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+
+==============================================================================
+汇总：5 调用，失败 0，成功 5

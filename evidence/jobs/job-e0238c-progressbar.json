@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0238 job3（进度条值写方批）——job2 已证：CLoading 槽55 FUN_6f2bd430 尾段把三维装载文本 strlen 和换算成时间预算 +0x1f0=(Σlen)*0.1+3.0（cap 300.0）、清零 DAT_6fbe5378/537c、置就绪位 DAT_6fbe5380、+0x1f4=[+0x610] 快照并经 FUN_6f30eda0 注册；FUN_6f30f6e0=难度写方（+0x22a8/0x22ac）非进度。本批问：①DAT_6fbe537c/5378 全部读写站（进度累加值消费方=条值写方定位）②CLoading 槽3 所在 FUN_6f2d4240 体（取值器读取站 0x6f2d43b4 宿主）③CLoading 槽11 直通体 FUN_6f2d82e0 复核。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "xrefs", "args": { "address": "0x6fbe537c" } },
+  { "tool": "xrefs", "args": { "address": "0x6fbe5378" } },
+  { "tool": "xrefs", "args": { "address": "0x6fbe5380" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d4240" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d82e0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c1360" } }
+ ]
+}

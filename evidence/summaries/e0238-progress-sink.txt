@@ -1,0 +1,152 @@
+# E-0238 e0238-progress-sink（job-e0238d-barsink.json 摘要）
+
+raw = evidence/raw/out-20261116070805-e0238d-barsink-ad5d.json
+raw sha256 = 2b167b3b6e7cdf8678fbc08eccf02961b8eab96c44dc715618f9826f192f61ea
+job = evidence/jobs/job-e0238d-barsink.json
+目标 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+调用数 = 5
+==============================================================================
+## 1. xrefs 0x6f2c1360
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+[
+ "0x6f2aec9d",
+ "0x6f2b505e"
+]
+
+==============================================================================
+## 2. xrefs 0x6fbe56bc
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+[
+ "0x6f2c13b7",
+ "0x6f2c13c9",
+ "0x6f2e7351"
+]
+
+==============================================================================
+## 3. procedure_assembly 0x6f2b4fd0
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+0x6f2b4fd0: PUSH EBP
+0x6f2b4fd1: MOV EBP, ESP
+0x6f2b4fd3: MOVSS XMM1, dword ptr [EBP + 0x8]
+0x6f2b4fd8: XORPS XMM0, XMM0
+0x6f2b4fdb: UCOMISS XMM1, XMM0
+0x6f2b4fde: LAHF
+0x6f2b4fdf: TEST AH, 0x44
+0x6f2b4fe2: JNP 0x6f2b5009
+0x6f2b4fe4: MOVSS XMM0, dword ptr [0x6fbe537c]
+0x6f2b4fec: COMISS XMM0, dword ptr [0x6fbe5378]
+0x6f2b4ff3: JBE 0x6f2b4ffd
+0x6f2b4ff5: MOVSS dword ptr [0x6fbe5378], XMM0
+0x6f2b4ffd: ADDSS XMM0, XMM1
+0x6f2b5001: MOVSS dword ptr [0x6fbe537c], XMM0
+0x6f2b5009: CALL 0x6f145150
+0x6f2b500e: CALL 0x6f049550
+0x6f2b5013: XOR ECX, ECX
+0x6f2b5015: CALL 0x6f057470
+0x6f2b501a: CALL 0x6f154d30
+0x6f2b501f: MOV ECX, EAX
+0x6f2b5021: CALL 0x6f154940
+0x6f2b5026: CALL 0x6f0e2df0
+0x6f2b502b: TEST EAX, EAX
+0x6f2b502d: JZ 0x6f2b5054
+0x6f2b502f: MOV ECX, 0x1
+0x6f2b5034: CALL 0x6f145880
+0x6f2b5039: PUSH ECX
+0x6f2b503a: MOV dword ptr [ESP], 0x0
+0x6f2b5041: CALL 0x6f099920
+0x6f2b5046: MOV ECX, 0x1
+0x6f2b504b: CALL 0x6f0e3770
+0x6f2b5050: POP EBP
+0x6f2b5051: RET 0x4
+0x6f2b5054: MOV ECX, dword ptr [0x6fbe5380]
+0x6f2b505a: TEST ECX, ECX
+0x6f2b505c: JZ 0x6f2b5065
+0x6f2b505e: CALL 0x6f2c1360
+0x6f2b5063: FSTP ST0
+0x6f2b5065: XOR ECX, ECX
+0x6f2b5067: CALL 0x6f145880
+0x6f2b506c: POP EBP
+0x6f2b506d: RET 0x4
+
+==============================================================================
+## 4. procedure_assembly 0x6f2c1360
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+0x6f2c1360: PUSH EBP
+0x6f2c1361: MOV EBP, ESP
+0x6f2c1363: PUSH ECX
+0x6f2c1364: CMP dword ptr [ECX + 0x168], 0x4
+0x6f2c136b: JNZ 0x6f2c1373
+0x6f2c136d: FLDZ
+0x6f2c136f: MOV ESP, EBP
+0x6f2c1371: POP EBP
+0x6f2c1372: RET
+0x6f2c1373: MOVSS XMM0, dword ptr [0x6fbe537c]
+0x6f2c137b: MOVSS XMM1, dword ptr [0x6fbe5378]
+0x6f2c1383: MOVSS XMM2, dword ptr [0x6f95be1c]
+0x6f2c138b: SUBSS XMM0, XMM1
+0x6f2c138f: COMISS XMM0, XMM2
+0x6f2c1392: JBE 0x6f2c139a
+0x6f2c1394: ADDSS XMM1, XMM2
+0x6f2c1398: JMP 0x6f2c13a2
+0x6f2c139a: ADDSS XMM1, dword ptr [0x6f956678]
+0x6f2c13a2: MOVSS XMM0, dword ptr [0x6f950d8c]
+0x6f2c13aa: COMISS XMM0, XMM1
+0x6f2c13ad: MOVSS dword ptr [0x6fbe5378], XMM1
+0x6f2c13b5: JBE 0x6f2c13c9
+0x6f2c13b7: FLD float ptr [0x6fbe56bc]
+0x6f2c13bd: MOVSS dword ptr [EBP + -0x4], XMM1
+0x6f2c13c2: FMUL float ptr [EBP + -0x4]
+0x6f2c13c5: MOV ESP, EBP
+0x6f2c13c7: POP EBP
+0x6f2c13c8: RET
+0x6f2c13c9: FLD float ptr [0x6fbe56bc]
+0x6f2c13cf: MOV dword ptr [EBP + -0x4], 0x3f800000
+0x6f2c13d6: FMUL float ptr [EBP + -0x4]
+0x6f2c13d9: MOV ESP, EBP
+0x6f2c13db: POP EBP
+0x6f2c13dc: RET
+
+==============================================================================
+## 5. procedure_pseudo_code 0x6f2e7960
+subject.sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  来源 = normalized_result  判定 = OK
+
+
+void FUN_6f2e7960(void)
+
+{
+  byte bVar1;
+  uint uVar2;
+  uint uVar3;
+  int in_ECX;
+  uint uVar4;
+  uint uVar5;
+  
+  if (((*(int *)(in_ECX + 0x1e4) == 0) && (uVar2 = *(uint *)(in_ECX + 0x1d4), uVar2 != 0)) &&
+     (uVar4 = *(uint *)(in_ECX + 0x1cc), uVar4 < uVar2)) {
+    uVar3 = *(uint *)(in_ECX + 0x1c0);
+    for (; uVar4 < uVar2; uVar4 = uVar4 + 1) {
+      uVar5 = 0;
+      bVar1 = *(byte *)(uVar4 + *(int *)(in_ECX + 0x1d8));
+      if (uVar3 != 0) {
+        do {
+          if ((uint)bVar1 == *(uint *)(*(int *)(*(int *)(in_ECX + 0x1c4) + uVar5 * 4) + 0x178)) {
+            FUN_6f2e8b10(1);
+          }
+          uVar5 = uVar5 + 1;
+        } while (uVar5 < uVar3);
+      }
+    }
+    *(uint *)(in_ECX + 0x1cc) = uVar2;
+  }
+  return;
+}
+
+
+
+==============================================================================
+汇总：5 调用，失败 0，成功 5

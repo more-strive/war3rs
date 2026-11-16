@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0238 job8（时间片站宿主归型批）——.text 全镜像扫描『51 c7 04 24 <imm32> e8 rel32→0x6f2b3590』得 36 站（站表见摘要）。本批只解析四组宿主函数身份：0x6f1c8075（0.2f 组）/0x6f1cc5f3（0.02f 组）/0x6f76e9fd（0.0f 组）三代表+复核 0x6f1c5bed 宿主。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c8075" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cc5f3" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f76e9fd" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c5bed" } }
+ ]
+}

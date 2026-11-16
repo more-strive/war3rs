@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0238 job6（条值写站字节级定位批）——0x6f2aec9d 为 FUN_6f2c1360 返回值唯一消费站但 Ghidra 未归函数（not_in_procedure）。本批读该站邻域字节+单指令（解码调用后续：FSTP/存储/虚槽调用形状），并读 FUN_6f2e72b0 体（DAT_6fbe56bc 满标度写方）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f2aec70", "length": 176 } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2aec9d" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2aeca2" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2aeca7" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e72b0" } }
+ ]
+}

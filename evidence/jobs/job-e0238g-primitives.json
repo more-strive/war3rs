@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0238 job7（原语与常量定值批）——job6 已证 FUN_6f2e72b0 case0 经 FUN_6f18ed70(&LAB_6f2aec90,this,0) 注册条值回调（体在 0x6f2aec90：this==0 写 0，否则 CALL 0x6f2c1360→FSTP [EDX out]）+满标度 _DAT_6fbe56bc=FUN_6f186590(1,4)。本批问：①FUN_6f186590 体（满标度语义）②FUN_6f18ed70 体（注册机制/回调调用约定）③补间两常量与 1.0f 钉值（0x6f95be1c/0x6f956678/0x6f950d8c）④FUN_6f2e72b0 汇编（case0 实参序复核）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f186590" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18ed70" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2e72b0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95be1c", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f956678", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f950d8c", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95fe80", "length": 8 } }
+ ]
+}

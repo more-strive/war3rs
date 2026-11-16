@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0238 job5（条值消费站+满标度来源定位批）——job4 已证 FUN_6f2c1360 两调用站：0x6f2b505e（泵体内，返回值 FSTP ST0 丢弃=纯补间推进）与 0x6f2aec9d（唯一消费返回值站候选=条值写方）。DAT_6fbe56bc 三站：0x6f2c13b7/0x6f2c13c9（补间体内读）+0x6f2e7351（写方候选=满标度）。本批问两宿主身份与其体（条值写方形状+满标度写方）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2aec9d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e7351" } }
+ ]
+}

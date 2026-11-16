@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0238 job4（条值消费端定形批）——job3 已证 FUN_6f2c1360=进度补间体：target=DAT_6fbe537c（FUN_6f2b4fd0 按时间片累加）、displayed=DAT_6fbe5378（差值<=0.01 步进 0.001 否则 0.01，封顶 1.0）、返回值=_DAT_6fbe56bc*displayed、this+0x168==4 早退返 0。本批问：①FUN_6f2c1360 调方全集（返回值消费端=条值写方）②DAT_6fbe56bc 读写站（满标度来源）③FUN_6f2b4fd0 汇编（返回值是否消费）④FUN_6f2c1360 汇编（浮点返回路径）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "xrefs", "args": { "address": "0x6f2c1360" } },
+  { "tool": "xrefs", "args": { "address": "0x6fbe56bc" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2b4fd0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c1360" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e7960" } }
+ ]
+}
