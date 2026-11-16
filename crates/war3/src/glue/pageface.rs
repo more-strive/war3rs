@@ -87,6 +87,23 @@ pub struct PageFace {
     pub runtime_faces: &'static [(&'static str, FaceState)],
 }
 
+/// 纵向补充三面（按钮接线 / 状态机 / 返回路径）。
+///
+/// 任务口径的 11 面 = [`PageFace`] 八面 + 本表三面（其中
+/// [`PageFace::fail_return`] 即失败面）。三面按屏序与 [`PAGES`] 一一对应，
+/// `pageface` 单测 `flow_faces_match_pages` 钉死同序同集；不把三面塞进
+/// `PageFace` 是为了让八面表保持稳定（既有消费方按八面读取）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PageFlowFace {
+    pub screen: u8,
+    /// 按钮接线（注册对名→事件号、槽55 字段对表——可点到过的按钮集）。
+    pub buttons: FaceState,
+    /// 状态切换（case 表/延迟字段/模式字段/退场哨兵——状态机本体）。
+    pub state_machine: FaceState,
+    /// 返回路径（Cancel/Back/退场链的去向；目标未证=结构化 Unsupported）。
+    pub return_path: FaceState,
+}
+
 // ─────────────────────────
 // 共性面构造（单一源；行内差异化用 FaceState 字面量）
 // ─────────────────────────
@@ -551,6 +568,267 @@ pub const PAGES: [PageFace; 15] = [
     },
 ];
 
+/// 纵向补充三面登记表（屏序与 [`PAGES`] 一一对应；2026-11-16 P1 页面纵向班）。
+///
+/// 逐屏依据（全部既有证据，纯消费）：
+/// - **0 Title**：零按钮（E-0102[0]）；槽3 单事件 1→SetScreen(2)（E-0126⑩）；
+///   首屏无返回。
+/// - **1 Loading**：零按钮/零 case（E-0102[1]）；状态机=装载流自管
+///   （`this+0x168` 装载态门族，E-0064/E-0165）；无用户返回（失败=弃装，
+///   E-0193 运行期）。
+/// - **2 MainMenu**：8 名对+direct 2（E-0102）+槽55 13 名（E-0166①）；
+///   34 case+延迟 `+0x250` 闭环（E-0114/E-0121）；退出链 case0xc/0xd+
+///   slot21（E-0114/E-0121③，终结链形状）。
+/// - **3 Options**：5 名对（E-0102；槽55 字段域未对表=名绑定承载）；24 case+
+///   三 tab 相位+OK/Cancel 写读 `+0x180`（E-0120/E-0121/E-0167①②）；
+///   返回=Cancel/OK 同目标 2 + case0x16 消费（ESC=Cancel 同体）。
+/// - **4 SinglePlayer**：9 名对+direct 5（E-0102）+槽55 19 名（E-0166②）；
+///   27 case+模式字段 `+0x2c0`（E-0122）；Cancel=模式 id 2→case0x1a 消费。
+/// - **5/6/7/11**：名对（E-0102）+ case 路由（E-0123/E-0125/E-0158）；
+///   返回=Cancel/BackButton 路由命中（目标=case 行已证形状）。
+/// - **8 LMJoin**：4 名对（Create/Load/Join/Cancel）+14 case（E-0125）；
+///   返回=case0x0d 退场路（置位武装，目标字段驱动）；Create/Load 的
+///   「装载准备」路无 SetScreen 调用点证据=不实现。
+/// - **9 LMCreate**：4 名对+15 case（E-0123）；返回=Cancel case1
+///   `FUN_6f2e42f0(8)` 直切 LMJoin（实参 8=屏枚举，已证）+退场 0x0a/0x0d
+///   旗标路。
+/// - **12 SS**：注册 13 件+15 case（E-0102/E-0126/E-0194）；返回=case0xd
+///   哨兵 0x11→主菜单族。
+/// - **13/14 VR/LS**：OK/Cancel+10 case（E-0126）；返回=Cancel case1 直切 4
+///   +退场 mode=4。
+/// - **15 BN Main**：9 名对+direct 2+26 case（E-0118）；返回=case0x19
+///   `SetScreen` 字段驱动 `esi+0x168`（静态不定值=武装不切）。
+pub const FLOW_FACES: [PageFlowFace; 15] = [
+    PageFlowFace {
+        screen: 0,
+        buttons: FaceState::Closed {
+            surface: "零按钮（纯代码屏，注册表空）",
+            evidence: "E-0102[0]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "槽3 单事件 1→SetScreen(2)（无 switch 表）",
+            evidence: "E-0126⑩/E-0063",
+        },
+        return_path: FaceState::Unsupported {
+            reason: "启动首屏无返回/失败路径（E-0126⑩ 仅事件1）",
+        },
+    },
+    PageFlowFace {
+        screen: 1,
+        buttons: FaceState::Closed {
+            surface: "零按钮（槽55 预载链不注册控件）",
+            evidence: "E-0102[1]/E-0165",
+        },
+        state_machine: FaceState::Closed {
+            surface: "零 case；装载态门 this+0x168 由装载流自管（进度值=运行期 Pending）",
+            evidence: "E-0102[1]/E-0064/E-0165",
+        },
+        return_path: FaceState::Unsupported {
+            reason: "无用户返回路径；装载失败=弃装/回退归运行期（E-0193 进度链内层）",
+        },
+    },
+    PageFlowFace {
+        screen: 2,
+        buttons: FaceState::Closed {
+            surface: "8 名对+direct 2 + 槽55 13 名三元组",
+            evidence: "E-0102[2]/E-0166①",
+        },
+        state_machine: FaceState::Closed {
+            surface: "34 case + 延迟字段 +0x250 写/消费闭环 + 全局请求 2",
+            evidence: "E-0114/E-0121②",
+        },
+        return_path: FaceState::Closed {
+            surface: "退出链 case0xc/0xd + slot21 四路（终结链形状；FUN_6f057820 终局沿留）",
+            evidence: "E-0114/E-0121③",
+        },
+    },
+    PageFlowFace {
+        screen: 3,
+        buttons: FaceState::Closed {
+            surface: "5 名对（Gameplay/Video/Sound/OK/Cancel；槽55 字段域未对表=名绑定）",
+            evidence: "E-0102[3]/E-0166 沿留",
+        },
+        state_machine: FaceState::Closed {
+            surface: "24 case + 三 tab 三相位（0xf/0x12/0x11）+ OK/Cancel 写读 +0x180",
+            evidence: "E-0120/E-0121/E-0167①②",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel/OK 同目标 2（+0x180=2）→ case0x16 消费；ESC=Cancel 同体",
+            evidence: "E-0120②/E-0121②③/E-0167⑥",
+        },
+    },
+    PageFlowFace {
+        screen: 4,
+        buttons: FaceState::Closed {
+            surface: "9 名对+direct 5 + 槽55 19 名三元组",
+            evidence: "E-0102[4]/E-0166②",
+        },
+        state_machine: FaceState::Closed {
+            surface: "27 case + 模式字段 +0x2c0 写（FUN_6f2e4580）/case0x1a 消费",
+            evidence: "E-0122②⑤/E-0063",
+        },
+        return_path: FaceState::Closed {
+            surface: "CancelButton=模式 id 2 → case0x1a → MainMenu",
+            evidence: "E-0122②/E-0122⑤",
+        },
+    },
+    PageFlowFace {
+        screen: 5,
+        buttons: FaceState::Closed {
+            surface: "4 名对（PlayGame/Cancel/MapInfo/AdvancedOptions）",
+            evidence: "E-0102[5]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "15 case 路由（Play/AdvOpt/MapInfo/Cancel）",
+            evidence: "E-0123/E-0229",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case0x0c 路由命中（目标=case 行形状；退场目沿留）",
+            evidence: "E-0123 事实⑤",
+        },
+    },
+    PageFlowFace {
+        screen: 6,
+        buttons: FaceState::Closed {
+            surface: "2 名对（OK/Cancel）",
+            evidence: "E-0102[6]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "10 case 路由（OK 列表装载/Cancel）",
+            evidence: "E-0123",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case1→切屏 4（形状级）",
+            evidence: "E-0123 事实⑤",
+        },
+    },
+    PageFlowFace {
+        screen: 7,
+        buttons: FaceState::Closed {
+            surface: "1 名对（BackButton）",
+            evidence: "E-0102[7]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "11 case 路由（难度分支 {1,3,4}/教程标记/场景装载）",
+            evidence: "E-0123/E-0191",
+        },
+        return_path: FaceState::Closed {
+            surface: "BackButton case0 + case0x10/0x14 全清退场（DAT_6fb69028=7）",
+            evidence: "E-0123 事实②",
+        },
+    },
+    PageFlowFace {
+        screen: 8,
+        buttons: FaceState::Closed {
+            surface: "4 名对（Create/Load/Join/Cancel）",
+            evidence: "E-0102[8]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "14 case 路由；Create/Load=装载准备族（无 SetScreen 调用点证据=不实现）",
+            evidence: "E-0125/E-0063",
+        },
+        return_path: FaceState::Closed {
+            surface: "case0x0d 退场路（|=1+SetScreen 武装；目标字段驱动不切）",
+            evidence: "E-0125/E-0063",
+        },
+    },
+    PageFlowFace {
+        screen: 9,
+        buttons: FaceState::Closed {
+            surface: "4 名对（Play/Cancel/AdvancedOptions/MapInfo）",
+            evidence: "E-0102[9]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "15 case 路由；退场旗标 0x07/0x0a/0x0d（|=1 轻退场）",
+            evidence: "E-0123/E-0123 事实②",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case1=FUN_6f2e42f0(8) 直切 LocalMultiplayerJoin（实参 8=屏枚举）",
+            evidence: "E-0123（cases::LM_CREATE_CASES 0x01 同址）/E-0064③",
+        },
+    },
+    PageFlowFace {
+        screen: 11,
+        buttons: FaceState::Closed {
+            surface: "2 名对（StartGame/Cancel）",
+            evidence: "E-0102[11]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "19 case 路由（聊天/队伍/网络族形状级）",
+            evidence: "E-0125/E-0158",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case1（FUN_6f2e4220+FUN_6f30d770 形状级）",
+            evidence: "E-0158",
+        },
+    },
+    PageFlowFace {
+        screen: 12,
+        buttons: FaceState::Closed {
+            surface: "注册 13 件（tab×4+列×5×2+direct）",
+            evidence: "E-0102[12]/E-0136/E-0126",
+        },
+        state_machine: FaceState::Closed {
+            surface: "15 case（tab 0..4/排序 5..9/方向/退场 0xd/TeamColor 0xe）",
+            evidence: "E-0126/E-0194",
+        },
+        return_path: FaceState::Closed {
+            surface: "case0xd 哨兵 0x11→主菜单族（guard !=0x11）",
+            evidence: "E-0126①②",
+        },
+    },
+    PageFlowFace {
+        screen: 13,
+        buttons: FaceState::Closed {
+            surface: "2 名对（OK/Cancel）",
+            evidence: "E-0102[13]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "10 case 路由（OK 装载/Cancel/退场 mode=4）",
+            evidence: "E-0126",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case1 直切 4 + 退场 mode=4 旗 |=1",
+            evidence: "E-0126①②③",
+        },
+    },
+    PageFlowFace {
+        screen: 14,
+        buttons: FaceState::Closed {
+            surface: "2 名对（OK/Cancel）",
+            evidence: "E-0102[14]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "10 case 路由（OK 装载/Cancel/退场 mode=4）",
+            evidence: "E-0126",
+        },
+        return_path: FaceState::Closed {
+            surface: "Cancel case1 直切 4 + 退场 mode=4 旗 |=1",
+            evidence: "E-0126①②③",
+        },
+    },
+    PageFlowFace {
+        screen: 15,
+        buttons: FaceState::Closed {
+            surface: "9 名对+direct 2",
+            evidence: "E-0102[15]/E-0118",
+        },
+        state_machine: FaceState::Closed {
+            surface: "26 case 路由（连接初始化 S1 状态机驱动属 P3）",
+            evidence: "E-0118",
+        },
+        return_path: FaceState::Closed {
+            surface: "case0x19 SetScreen 字段驱动 esi+0x168（静态不定值=武装不切）",
+            evidence: "E-0118/E-0063",
+        },
+    },
+];
+
+/// 按屏枚举查纵向三面。
+pub fn flow(screen: u8) -> Option<&'static PageFlowFace> {
+    FLOW_FACES.iter().find(|f| f.screen == screen)
+}
+
 /// 按屏枚举查页登记。
 pub fn page(screen: u8) -> Option<&'static PageFace> {
     PAGES.iter().find(|p| p.screen == screen)
@@ -569,6 +847,30 @@ impl PageFace {
         super::vtables::screen_vtable(self.screen as usize)
             .map(|v| v.class)
             .unwrap_or("")
+    }
+
+    /// 纵向三面（按钮/状态机/返回路径；同屏行在 [`FLOW_FACES`]）。
+    pub fn flow(&self) -> &'static PageFlowFace {
+        flow(self.screen).expect("FLOW_FACES 与 PAGES 同屏集（flow_faces_match_pages 钉死）")
+    }
+
+    /// 11 面视图（本表 8 面 + 纵向 3 面；顺序固定=任务口径顺序）。
+    ///
+    /// 面名仅作机械审计标签，不替代各面 `surface`/`evidence` 字段。
+    pub fn faces(&self) -> [(&'static str, FaceState); 11] {
+        [
+            ("resource", self.resource),
+            ("layout", self.layout),
+            ("text_texture", self.text_texture),
+            ("buttons", self.flow().buttons),
+            ("focus", self.focus),
+            ("hit_area", self.hit_area),
+            ("input_state", self.input_state),
+            ("audio", self.audio),
+            ("state_machine", self.flow().state_machine),
+            ("return_path", self.flow().return_path),
+            ("failure", self.fail_return),
+        ]
     }
 
     /// 本页弹窗请求行（popupface 派生，不在本表复制）。
@@ -627,5 +929,60 @@ mod tests {
             _ => panic!("Title 资源面闭合"),
         };
         assert!(surface.contains("纯代码屏"), "Title 资源面=纯代码屏口径");
+    }
+
+    /// 纵向三面表与八面表同屏集同序（两表单一源，缺一屏即红）。
+    #[test]
+    fn flow_faces_match_pages() {
+        let eight: Vec<u8> = PAGES.iter().map(|p| p.screen).collect();
+        let three: Vec<u8> = FLOW_FACES.iter().map(|f| f.screen).collect();
+        assert_eq!(three, eight, "FLOW_FACES 与 PAGES 同屏同序");
+        for p in PAGES.iter() {
+            assert_eq!(p.flow().screen, p.screen);
+        }
+    }
+
+    /// 11 面视图逐面有登记；命中面仍恒 Pending（鼠标解析链缺口不外溢）。
+    #[test]
+    fn eleven_face_view_complete() {
+        for p in PAGES.iter() {
+            let faces = p.faces();
+            assert_eq!(faces.len(), 11);
+            for (name, state) in faces {
+                match state {
+                    FaceState::Pending { blocker, hole } => {
+                        assert!(!blocker.is_empty() && !hole.is_empty(), "{name} 空洞须有因有据");
+                    }
+                    FaceState::Closed { surface, evidence } => {
+                        assert!(!surface.is_empty() && !evidence.is_empty(), "{name} 闭合须有面有据");
+                    }
+                    FaceState::Unsupported { reason } => {
+                        assert!(!reason.is_empty(), "{name} 不支持须有理由");
+                    }
+                }
+            }
+        }
+    }
+
+    /// 任务七页（Title/Loading/MainMenu/SinglePlayer/LMJoin/LMCreate/Options）
+    /// 的按钮与状态机面必须闭合——「实现过的页」不允许以 Pending 冒充。
+    #[test]
+    fn task_pages_button_and_state_faces_closed() {
+        for screen in [0u8, 1, 2, 3, 4, 8, 9] {
+            let p = page(screen).unwrap_or_else(|| panic!("屏 {screen} 页登记"));
+            let f = p.flow();
+            assert!(
+                matches!(f.buttons, FaceState::Closed { .. }),
+                "屏 {screen} 按钮面必须闭合"
+            );
+            assert!(
+                matches!(f.state_machine, FaceState::Closed { .. }),
+                "屏 {screen} 状态机面必须闭合"
+            );
+            assert!(
+                !matches!(f.return_path, FaceState::Pending { .. }),
+                "屏 {screen} 返回面不得留空洞（闭合或显式 Unsupported）"
+            );
+        }
     }
 }

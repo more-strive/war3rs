@@ -62,6 +62,14 @@ pub enum ExtEvent {
         empty_gate: bool,
         players_cleaned: u32,
     },
+    /// 弹窗请求（失败/确认面；[`crate::glue::popupface`] 调用点表命中）。
+    /// `window_type=None`=窗型不可辨（SHAPE_ONLY 行）；显示面=结构化
+    /// Unsupported（[`crate::glue::popupface::DISPLAY_PENDING`]）。
+    PopupRequested {
+        screen: u8,
+        case: Option<u32>,
+        window_type: Option<u32>,
+    },
 }
 
 /// case 路由失败。
@@ -150,6 +158,12 @@ fn exit_switch_arg_field(screen: u8) -> Option<u32> {
 const SS_EXIT_CASE: u32 = 0x0d;
 /// VR/LS Cancel 直切 case 号（两屏 case1；参数 4 已证目标）。
 const VR_LS_CANCEL_CASE: u32 = 0x01;
+/// LMCreate Cancel case 号（case1=`FUN_6f2e42f0(8)`）。
+const LM_CREATE_CANCEL_CASE: u32 = 0x01;
+/// LMCreate Cancel 直切目标：实参 8 = `LocalMultiplayerJoin`（E-0008 描述符表
+/// 物理序 = builders[8]，与 VR/LS Cancel 参数 4=`SinglePlayerMenu` 同族口径：
+/// `FUN_6f2e4xx0(N)` 的 N 即目标屏枚举）。
+pub const LM_CREATE_CANCEL_TARGET: u8 = 8;
 
 /// 退场路 SetScreen 消费 case——inline 形行（`handler_va==0` 的退场路行，
 /// 但 E-0126 事实③明断言其为 FUN_6f2e6520 消费点：「SetScreen 消费点四处：
@@ -188,6 +202,17 @@ impl GlueMgr {
             source: entry.source,
             summary: entry.summary,
         }));
+        // 弹窗请求不在路由面自动发出：调用点行挂在失败/确认分支体内（如
+        // Credits 装载失败、Skirmish Play 装载失败），路由本身不判失败。
+        // 失败支由持有失败条件的调用方走 [`GlueMgr::request_popup`]（结构化
+        // 请求 + 显示面 Unsupported）。
+        // LMCreate Cancel 直切族（case1=FUN_6f2e42f0(8)——实参 8 即目标屏
+        // 枚举 LocalMultiplayerJoin；与 VR/LS Cancel 参数 4 同族）。
+        if screen == 9 && code == LM_CREATE_CANCEL_CASE {
+            return self
+                .direct_switch(screen, LM_CREATE_CANCEL_TARGET)
+                .map_err(RouteError::from);
+        }
         // SS 退场/再战路特形（E-0126 事实①②③：DAT_6fbe4238 门两路收敛退场族
         // FUN_6f2e2790——门体形状级在 handler 锚；全局哨兵面已证：guard
         // `!=0x11` → … → SetScreen → 写 0x11。哨兵写不切屏——退场族 SetScreen
@@ -259,6 +284,31 @@ impl GlueMgr {
             }));
         }
         Ok(())
+    }
+
+    /// 弹窗请求原语（失败/确认面的**执行入口**：[`crate::glue::popupface`]
+    /// 调用点表纯查表，命中才落 [`ExtEvent::PopupRequested`]）。
+    ///
+    /// 返回 `None` = 该（屏, case）没有已登记弹窗行——不解释成「一定没有
+    /// 弹窗」，只表示本表无行可报。窗型语义与显示链均未证，本原语**不创建
+    /// 任何 UI 帧**，只把请求交给调用方/测试断言；显示面 Unsupported 依据
+    /// [`crate::glue::popupface::DISPLAY_PENDING`]。
+    pub fn request_popup(&mut self, screen: u8, case: Option<u32>) -> Option<PopupRequest> {
+        let outcome = crate::glue::popupface::outcome_at(screen, case)?;
+        let window_type = match outcome {
+            crate::glue::popupface::PopupOutcome::Window(w) => Some(w),
+            crate::glue::popupface::PopupOutcome::ShapeOnly => None,
+        };
+        self.log.push(ScreenEvent::Ext(ExtEvent::PopupRequested {
+            screen,
+            case,
+            window_type,
+        }));
+        Some(PopupRequest {
+            screen,
+            case,
+            window_type,
+        })
     }
 
     /// SS case0xe 执行形（E-0194 事实②：case 体 `FUN_6f2ef090` 四内层序）。

@@ -1625,9 +1625,10 @@ mod tests {
     #[test]
     fn wall_cadence_monotonic_frame_input() {
         let mut c = WallCadence::new();
-        let a = c.next();
-        let b = c.next();
-        assert!(b.ts_ms >= a.ts_ms, "墙钟时间戳非单调：{a:?} → {b:?}");
+        let a = c.next_ts();
+        let b = c.next_ts();
+        assert!(b >= a, "墙钟时间戳非单调：{a} → {b}");
+        assert!(a >= 0 && b >= 0, "时间戳非负：{a} → {b}");
     }
 
     #[test]

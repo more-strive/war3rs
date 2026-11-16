@@ -44,6 +44,38 @@ pub enum PopupDomain {
     InGameEsc,
 }
 
+/// 一次弹窗请求的**可证程度**（窗型语义仍未证——见 [`DISPLAY_PENDING`]）。
+///
+/// 两态不是「实现进度」，而是证据状态：调用行在档且窗型实参可读= `Window`；
+/// 只在摘要里记「弹窗」而窗型未录= `ShapeOnly`。显示面在两种状态下都是
+/// Unsupported（FUN_6f090b00 逐体未取），本枚举只区分**请求能不能报出窗型**。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupOutcome {
+    /// 窗型实参在档（[`REQUEST_SITES`] 命中行）。
+    Window(u32),
+    /// 窗型不可辨（[`SHAPE_ONLY_SITES`] 命中行）。
+    ShapeOnly,
+}
+
+/// 屏域弹窗请求解析（纯查表；`case=None` 匹配非 case 通道行——Options 槽11/
+/// Loading 槽55 体）。
+///
+/// 查表序：窗型可辨行优先（`REQUEST_SITES`），其次窗型不可辨行
+/// （`SHAPE_ONLY_SITES`）；两表都不命中=`None`（该 case 无弹窗请求，或请求
+/// 面未登记——调用方不得把 `None` 解释成「没有弹窗」以外的语义）。
+pub fn outcome_at(screen: u8, case: Option<u32>) -> Option<PopupOutcome> {
+    if let Some(site) = REQUEST_SITES
+        .iter()
+        .find(|s| s.domain == PopupDomain::Screen(screen) && s.case == case)
+    {
+        return Some(PopupOutcome::Window(site.window_type));
+    }
+    SHAPE_ONLY_SITES
+        .iter()
+        .find(|s| s.domain == PopupDomain::Screen(screen) && s.case == case)
+        .map(|_| PopupOutcome::ShapeOnly)
+}
+
 /// 一条弹窗调用点（窗型可辨行）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PopupCallSite {
@@ -194,7 +226,12 @@ pub const REQUEST_SITES: [PopupCallSite; 16] = [
 ];
 
 /// 窗型不可辨提及行（取证定点清单）。
-pub const SHAPE_ONLY_SITES: [ShapeOnlySite; 3] = [
+///
+/// 2026-11-16 P1 页面纵向班补登四行（LMJoin/LMCreate 失败面）：
+/// E-0125 的 Create/Load/退场族行与 E-0123 的 LMCreate case6 行都只记「弹窗+
+/// 注销/装载准备」，**窗型实参未在摘要**——按本表口径逐条登记，不并入
+/// [`REQUEST_SITES`]（不猜窗型）。
+pub const SHAPE_ONLY_SITES: [ShapeOnlySite; 7] = [
     ShapeOnlySite {
         domain: PopupDomain::Screen(7),
         case: Some(0x0f),
@@ -203,11 +240,39 @@ pub const SHAPE_ONLY_SITES: [ShapeOnlySite; 3] = [
         source: "E-0123 事实③",
     },
     ShapeOnlySite {
+        domain: PopupDomain::Screen(8),
+        case: Some(0x00),
+        handler_va: 0x6f2c_d240,
+        note: "LMJoin Create 路弹窗（装载准备 FUN_6f2e4350+FUN_6f29e8f0 回退族）",
+        source: "E-0125（cases::LM_JOIN_CASES 行 0x00 同址）",
+    },
+    ShapeOnlySite {
+        domain: PopupDomain::Screen(8),
+        case: Some(0x01),
+        handler_va: 0x6f2d_8570,
+        note: "LMJoin Load 路弹窗（装载准备 FUN_6f2e4350）",
+        source: "E-0125（cases::LM_JOIN_CASES 行 0x01 同址）",
+    },
+    ShapeOnlySite {
+        domain: PopupDomain::Screen(8),
+        case: Some(0x06),
+        handler_va: 0x6f2d_4db0,
+        note: "LMJoin 退场族弹窗（注销链 FUN_6f30fa20/30ecd0+FUN_6f7c0e00）",
+        source: "E-0125（cases::LM_JOIN_CASES 行 0x06 同址）",
+    },
+    ShapeOnlySite {
         domain: PopupDomain::Screen(9),
         case: Some(0x04),
         handler_va: 0x6f2e_6440,
         note: "LMCreate case4 弹窗（219B 体；窗型未在摘要）",
         source: "E-0123 事实⑤",
+    },
+    ShapeOnlySite {
+        domain: PopupDomain::Screen(9),
+        case: Some(0x06),
+        handler_va: 0x6f2d_4040,
+        note: "LMCreate case6 弹窗+注销（525B；Cancel 弹窗族，窗型未在摘要）",
+        source: "E-0123（cases::LM_CREATE_CASES 行 0x06 同址）",
     },
     ShapeOnlySite {
         domain: PopupDomain::Screen(15),
@@ -411,5 +476,48 @@ mod tests {
             (result.handler_va, result.twin_pair),
             (TWIN_POPUP_RESULT_VR_LS.0, Some(TWIN_POPUP_RESULT_VR_LS.1))
         );
+    }
+
+    /// 请求解析：窗型可辨行/不可辨行/无行三态（本班执行面入口）。
+    #[test]
+    fn outcome_at_three_states() {
+        assert_eq!(outcome_at(2, Some(0x05)), Some(PopupOutcome::Window(0x200)));
+        assert_eq!(outcome_at(2, Some(0x15)), Some(PopupOutcome::Window(0x100)));
+        // 非 case 通道行（Loading 槽55 体 / Options 槽11 渲染覆写）。
+        assert_eq!(outcome_at(1, None), Some(PopupOutcome::Window(0x80)));
+        assert_eq!(outcome_at(3, None), Some(PopupOutcome::Window(0x200)));
+        // 窗型不可辨行（本班补登的 LM 两屏）。
+        assert_eq!(outcome_at(8, Some(0x00)), Some(PopupOutcome::ShapeOnly));
+        assert_eq!(outcome_at(8, Some(0x06)), Some(PopupOutcome::ShapeOnly));
+        assert_eq!(outcome_at(9, Some(0x06)), Some(PopupOutcome::ShapeOnly));
+        // 无弹窗行。
+        assert_eq!(outcome_at(2, Some(0x00)), None);
+        assert_eq!(outcome_at(1, Some(0x00)), None);
+        // 对局内 ESC 域不出现在屏域解析（域隔离）。
+        assert_eq!(outcome_at(4, Some(0x01)), None);
+    }
+
+    /// 不可辨行与 cases 表 handler 同址（跨表单一源）。
+    #[test]
+    fn shape_only_handlers_match_cases() {
+        use crate::glue::cases::{lm_create_case, lm_join_case};
+        for site in SHAPE_ONLY_SITES.iter() {
+            if let PopupDomain::Screen(8) = site.domain {
+                let code = site.case.expect("LMJoin 行均带 case");
+                assert_eq!(
+                    lm_join_case(code).map(|c| c.handler_va),
+                    Some(site.handler_va),
+                    "屏 8 case {code:#x} 弹窗行 handler 与 cases 表同址"
+                );
+            }
+            if let PopupDomain::Screen(9) = site.domain {
+                let code = site.case.expect("LMCreate 行均带 case");
+                assert_eq!(
+                    lm_create_case(code).map(|c| c.handler_va),
+                    Some(site.handler_va),
+                    "屏 9 case {code:#x} 弹窗行 handler 与 cases 表同址"
+                );
+            }
+        }
     }
 }

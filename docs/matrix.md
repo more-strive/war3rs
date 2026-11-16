@@ -151,6 +151,18 @@ E-0158）——运行期/网络态面后置（P3，E-0199/E-0200）。
 - **A3 BN 主屏**（15）：join 表路由+六面闭合——账号面板深语义=P3；
 - **A4 装载屏**（1）：零 case 最小行为面——进度值生产方=运行期阻塞项。
 
+**A 类纵向收口（2026-11-16 P1 页面纵向班·刀3，纯消费零新 REA job）**：七页
+（0/1/2/3/4/8/9）逐页 11 面机器视图= `glue::pageface::FLOW_FACES`（八面表 +
+纵向三面 buttons/state_machine/return_path）；相位状态机=`glue::pageflow`
+（Absent→Built→Registered→Active→Armed→Exited，从 `mgr.log` 重放，表外转换=
+违规；未证分支集中 `UNSUPPORTED_BRANCHES`）；失败面执行入口=
+`GlueMgr::request_popup`（窗型可辨=值/不可辨=None；显示链仍 Unsupported）。
+本班唯一新增已证切换=**LMCreate Cancel case1 `FUN_6f2e42f0(8)`→
+LocalMultiplayerJoin 直切**（实参 8=屏枚举）。LMJoin Create/Load 装载准备路、
+LMCreate Play、Loading 进度值、各页弹窗显示链=结构化 Unsupported（不实现）。
+测试=`tests/p1_page_flow_state.rs`（七页各一条状态转换测试+11 面闭合+失败/
+返回聚合）。
+
 **B 类=行为面部分落码、屏级构建沿留**：21 TeamColor（teamcolor 开合链已落码；
 NoSwitch 控件级屏不进 SetScreen 族，随 SS case0xe 通道实装）。
 

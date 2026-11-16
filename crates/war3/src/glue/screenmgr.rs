@@ -194,6 +194,21 @@ pub enum BuildError {
     FieldUnset { screen: u8, field: u32 },
 }
 
+/// 一次弹窗请求的运行期载体（失败/确认面；E-0064/E-0114/E-0118/E-0123/
+/// E-0125/E-0126/E-0165 调用点表 [`crate::glue::popupface`] 的执行面）。
+///
+/// 窗型**只登记不解释**：`Some(v)` = 调用点行在档实参，`None` = 摘要只记
+/// 「弹窗」而窗型未录（[`crate::glue::popupface::PopupOutcome::ShapeOnly`]）。显示链
+/// （FUN_6f090b00 逐体）未证——[`crate::glue::popupface::DISPLAY_PENDING`] 是结构化
+/// Unsupported 声明，本结构不冒充弹窗 UI 已实现。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PopupRequest {
+    pub screen: u8,
+    /// case 号；`None`=非 case 通道（Options 槽11 渲染覆写/Loading 槽55 体）。
+    pub case: Option<u32>,
+    pub window_type: Option<u32>,
+}
+
 // ─────────────────────────
 // GlueMgr 单例模型
 // ─────────────────────────

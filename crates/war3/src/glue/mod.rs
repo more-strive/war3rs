@@ -50,8 +50,12 @@
 //! 离场回 glue 的相位机；`0x11` 不判失败、采样跳步必记、`Live` 仅他机可置入）。
 //! 页面纵向登记 [`pageface`]（P1 页面纵向班·刀1：支持域 15 屏逐页八面
 //! 机器闭合视图——docs/matrix.md §2c 的代码面承载；鼠标命中面全页共性
-//! Pending=E-0101 未决⑥）与弹窗族 [`popupface`]（刀2：FUN_6f090b00 调用点
-//! 登记+响应分支形状=E-0126⑦；显示面=结构化 Pending）。
+//! Pending=E-0101 未决⑥；刀3 补纵向三面 [`pageface::FLOW_FACES`] 按钮/
+//! 状态机/返回路径=任务 11 面口径）、弹窗族 [`popupface`]（刀2：FUN_6f090b00
+//! 调用点登记+响应分支形状=E-0126⑦；刀3 增 [`popupface::outcome_at`] 请求
+//! 解析三态，显示面=结构化 Pending）与页面状态机 [`pageflow`]（刀3：从
+//! `mgr.log` 重放逐屏相位轨迹，表外转换=违规；未证分支集中
+//! [`pageflow::UNSUPPORTED_BRANCHES`]）。
 
 pub mod bnet;
 pub mod builders;
@@ -70,6 +74,7 @@ pub mod ingame;
 pub mod netglue;
 pub mod overrides;
 pub mod pageface;
+pub mod pageflow;
 pub mod popupface;
 pub mod screenmgr;
 pub mod setscreen;
