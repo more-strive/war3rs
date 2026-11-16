@@ -41,11 +41,13 @@
 // ===== 子模块（2026-11-14 规范一致性重构续班拆出；crate::save::* 经 re-export 路径零变） =====
 
 pub mod anchors;
+pub mod content;
 pub mod format;
 pub mod read;
 pub mod write;
 
 pub use anchors::*;
+pub use content::*;
 pub use format::*;
 pub use read::*;
 pub use write::*;
