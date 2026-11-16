@@ -1,0 +1,142 @@
+ev-p2-crossnotify 主摘要（E-0247/E-0248 消费前置窗，纯取证零行为代码）——tvfg/浮线 notify/生命≤0 判定体三未决收口
+target: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（每份 raw subject.digest 同值断言）。共享热桥 driver 24588（Ghidra 12.1.4 + game127.snapshot，热探针零冷启动）。
+承接 E-0248（未决①②③⑤⑥）+E-0247（沿留①=未决⑥ 同断点）+互证③（赏金写格选址）。零桥复用：e0247/e0248/damage
+三窗 raw dump 提取（FUN_6f656da0 赏金支全文/FUN_6f10d800 走查体/FUN_6f039900·6f2676f0·6f2676d0 选址体/监听器 vtable 带
+0x6f9528ec·0x6f952668 直读 64B/0xd019f 十站点搜索结果/FUN_6f672d60 switch 全文等）——查库优先零重采。
+
+## §0 job/raw 清单（SHA-256 前 16；12 班全收零 isError）
+jobs/ev-p2-crossnotify-a-tvfg.json → raw/out-20261116233304-…-a-tvfg-a21f.json 5d4a047755309ce8
+  （CFloatEventReg ctor asm 钉 vftable+callers/生成器 xrefs/tvfg tag 正确 LE 模式全域搜/激发原语+赏金前置+监听器
+  slot2·6·7 体/0xd019f 十站函数全量）
+jobs/ev-p2-crossnotify-b-band.json → out-…233608-…-b-band-982b.json 65f516d411c25223
+  （CFloatEventReg vtable 0x98 槽带/tvfg 静态初始化+两 caller（RTTI 串 AVCFloatEventReg）/[+0x64] 插入族 6 体/
+  域解析 FUN_6f037350/桶注册 FUN_6f043700/判定宿主 notify 门 2 体+挂接体 callers+DAT_6fb593e0）
+jobs/ev-p2-crossnotify-c-notify.json → out-…233752-…-c-notify-aawh.json 0ad4822335a39a92
+  （tvfg slot3 notify 全文/slot7/单例 ctor 候选/监听器挂接插入族 4 体/判定宿主构造站 2 体/单例 DAT 直读）
+jobs/ev-p2-crossnotify-d-settle.json → out-…234140-…-d-settle-meqb.json 37cbd9b94838a584
+  （静态初始化双 asm（tvfg/tvsg）+三单例 ctor 候选+第三 tvfg 站/FUN_6f10a8b0·6f10a920 asm（[+0x64] 布线定谳）/
+  Float stat slot1·守卫再检 FUN_6f470310·unlink 族/ε 常量 DAT_6fb59398）
+jobs/ev-p2-crossnotify-e-adapter.json → out-…234427-…-e-adapter-nylw.json f8b3139ccfe2845a
+  （CFloatEventReg slot8=FUN_6f0385c0/激发分派 FUN_6f674730/工厂双体 FUN_6f03aeb0·6f039880/dir·limit 写入体/arm 族 4 体）
+jobs/ev-p2-crossnotify-f-subattach.json → out-…234617-…-f-subattach-ztcz.json e2c9b85f7bc395dd
+  （CFloatEventReg slot6=FUN_6f038eb0=按属性 tag 绑定分派体+同族 slot11·12/分派候选 FUN_6f039440/slot6 asm）
+jobs/ev-p2-crossnotify-g-bind.json → out-…234656-…-g-bind-0232.json 4a11e4e868c6917b
+  （FUN_6f044fb0 asm=实参流定谳（域解析取 [param_2+8/+0xc] 槽对；this 全程=watcher）/绑定代表体 FUN_6f038740·6f038660/
+  FUN_6f10a810）
+jobs/ev-p2-crossnotify-h-vtslots.json → out-…234826-…-h-vtslots-11d9.json 9fc956fdaf7b1d8a
+  （三 vtable 引用位回读（格点错位=负观察）+xrefs FUN_6f672d60→CUnit vtable slot3=0x6fa4a710）
+jobs/ev-p2-crossnotify-i-cunitvt.json → out-…234912-…-i-cunitvt-110j.json 1e56881d97dd42a2（CUnit vtable 头带 0x28）
+jobs/ev-p2-crossnotify-j-cuslot8.json → out-…234937-…-j-cuslot8-w7ve.json 75e60e6c07136314（slot8=FUN_6f65acc0/slot7）
+jobs/ev-p2-crossnotify-k-gsslot8.json → out-…235019-…-k-gsslot8-fbqh.json 1e86be981b7ef76b（CGameState slot8 指针）
+jobs/ev-p2-crossnotify-l-gsrecv.json → out-…235033-…-l-gsrecv-fjt2.json 3d2e95096bbd5a0b（slot8 指针越表负观察）
+注：i-l 四班为 --calls 一次性投递（原 spool 名 job-110j/w7ve/fbqh/fjt2），按窗命名归档，job JSON 补录。
+
+## §1 面1：tvfg 类身份与浮线 notify 承接体（E-0248 未决①②③ 全闭合）
+- **类身份三重直证**：CFloatEventReg::vftable=**0x6F973B78**（ctor FUN_6f254eb0 asm `MOV [ESI],0x6f973b78`）；
+  RTTI 串 `.?AVCFloatEventReg@@`@0x6fb87288（分配 ctor FUN_6f25a4f0/0x6f25aff0=FUN_6f04d150(…,RTTI,…)+FUN_6f254eb0）；
+  vtable 表尾紧邻类名字符串 "CFloatEventReg"@0x6f973bf4。ctor：基 CVariableEventReg（0x6f9734e8 asm 对合 §2 已钉值）→
+  **FloatMini::vftable=0x6f96fd80 存 [obj+0x38]**（值 [obj+0x3c]=DAT_6fbb81d4=0.0f）→ 覆写 0x6F973B78+辅助注册
+  FUN_6f771ab4(obj+0x44,4,2,&LAB_6f2570c0,FUN_6f03ab50)。
+- **槽带（0x98 直读）**：表界=**31 槽**（+0x7c 起为类名串非指针）；slot3=**0x6f25e970**（notify）、slot7=0x6f25c190
+  （族 tag getter 返 "tvef"=0x66657674）、slot30=**0x6f25a100**（与 CVariable/CStateEventReg 共享比较体对合）、
+  slot6=**0x6f038eb0**（属性绑定分派，与 CUnit 同槽共享）、slot8=**0x6f0385c0=空桩（return 0）**。
+- **tag↔类映射=静态初始化双 tag 注册**：FUN_6f260480 asm `PUSH DAT_6fbe4cc0(单例); CALL FUN_6f25bbb0(返"tvef"族tag);
+  MOV EDX,EAX; MOV ECX,0x67667674("tvfg"); CALL FUN_6f0308c0(注册)`——行 tag（tvfg）→族 tag（tvef）→单例
+  DAT_6fbe4cc0；tvsg 同构（FUN_6f2604e0：DAT_6fbe4d20+ECX=0x67737674）、tveu（FUN_6f260680：DAT_6fbe4e10）。
+  单例 .data 镜像全零（装载期构造）。tvfg tag 正确 LE 模式 `74766667` 全域三站全中（FUN_6f25bbc0/6f25c1a0/6f260480，
+  全 .text）——**勘误 E-0248 §0「tvfg 零 .text imm」：系旧搜索模式字节序笔误（74667674），零命中不可依**；
+  无 .data tag 表（tvsg/tveu 同态三站）。
+- **notify 承接体=CFloatEventReg::slot3=FUN_6f25e970（全文在档）**：门 `switch([evt+8])∈{0x80101,0x80102,0x80104,
+  0x80105}`——非 EQUAL（[this+0x34]≠0x80103）任意支：直发 **CScriptEvent{键=[this+0x30]}** 经 this->vt slot4（返回 0）；
+  EQUAL 支：释放换向侧监听（[this+0x44]↔[this+0x48]）→FUN_6f25baf0→**工厂 FUN_6f03aeb0 重挂反向臂**
+  （dir=1 键 0x80104 ↔ dir=0 键 0x80102，limit=[this+0x3c]=FloatMini 盒值）→ε 比较 `|值|<DAT_6fb59398(0x3a83126f≈
+  9.77e-4)` 通过才发射（=注册期定向后运行期 EQUAL 的维持判定）。**双桶裁决（未决③）**：发射键=[this+0x30]
+  （gs==2 时 wrapper 覆写 0x80106）⇒ **trigger 承接桶=填充尾挂桶 [obj+0x30]；0x80203 追加桶不经此发射**
+  （0x80101+limitop 直读线二段键亦=[obj+0x30]=[obj+0x34] 缺省承接）。
+
+## §2 面2：差报节点类与生命≤0 判定站（E-0247 沿留①=E-0248 未决⑥）
+- **[+0x64] 链布线（asm 级定谳）**：插入原语 **FUN_6f10a8b0(node)**——`[node]=anchor; [node+4]=旧尾; [旧尾]=node;
+  [anchor+4]=node`：锚=**stat 对象内嵌于 域+0x60**（`[域+0x64]`=链尾），节点=**watcher 对象内嵌臂**（臂1@watcher+0x34
+  经 FUN_6f10a920（目标域存 [watcher+0x40]）；臂2@watcher+0x24 经 FUN_6f10a8d0（目标存 [watcher+0x30]，anchor=
+  观测位+0xa8 侧）；旗标 [watcher+0x4c]（0x2000/0x1000=直投支 FUN_6f10ade0（tag 0x5e202b6c 差报直发
+  [[watcher+0x40]]->vt+0x20）；0x200000=armed））。走查体 FUN_6f10d800 从 [stat+0x64] 沿 node+4（旧向）迭代调
+  `[node+8]` 指针的 **vt+0x20(36B 差报)**——**原「节点=包装类」假设证伪收口（未决⑥）**：节点为 watcher 内嵌双臂
+  （无独立类），[node+8]=watcher+0x3c/+0x2c 字段=接收者指针位；CFloatEventReg slot8=空桩 ⇒ **该类不经 vt+0x20
+  承接差报**（其触发走监听器键线）。
+- **watcher 挂接机制（共享虚槽面）**：watcher->vt slot6=**FUN_6f038eb0=按属性 tag 绑定分派体**（tag 族
+  {0x63702661,0x63702678,0x6370266f..71,0x63702677,0x706a7e65,0x6070656f,0x60706965,0x6072746c,0x6066636c,
+  0x606c6b6c}→绑定族 FUN_6f0386xx/7xx/8xx/9xx；代表体 FUN_6f038740/0x6f038660=向全局观察表 PTR_vftable_6fb59748/
+  6fb5976c 注册+FUN_6f038870）；工厂链 asm（FUN_6f044fb0）：域=FUN_6f037350([watcher+8],[watcher+0xc] 槽对)→
+  FUN_6f044dc0（池 ctx；[watcher+8/+0xc]=ctx+0x14/+0x18 槽对；**[ctx+0x48]=通知键**；watcher->vt slot7(域匹配,ctx)）→
+  **watcher->vt slot6(域)**→FUN_6f045060（[watcher+0x54]=dir、[watcher+0x50]=limit）→FUN_6f039070([watcher+8],键,槽)。
+- **监听器令牌（小对象非节点宿主）**：FloatListener=0x10B {vt=0x6F9528EC,refcnt,+8,+0xc}，工厂 FUN_6f03aeb0
+  （调试串 **"FloatProp.cpp:0x69"**，Ordinal_401 分配）；IntegerListener 同构 FUN_6f039880（**"Integer.cpp:0x2b"**）。
+  **勘误 E-0248 §4 槽位标注**：直读带（64B）真 slot6=0x6f044510/slot7=0x6f0443f0，原「slot7=FUN_6f0430f0」不成立
+  （该体为同族挂接体但非本表槽位）。
+- **生命≤0 判定站（E-0247 未决①闭合）**：死亡判定=**FloatListener(key=0xd019f, dir=0 下界跨越)** 双变体——
+  ①**FUN_6f6bb450(param_1=归因源,param_2=stat)**：FUN_6f03afb0(param_2) 初写→FUN_6f03af40 属性设置→工厂
+  `FUN_6f03aeb0(&out,0,&DAT_6fbb81d4(0.0f),0xd019f,owner,0)` 臂存 [owner+0x40]（caller FUN_6f50bb70=监视族 ctor，
+  同 ctor 兼挂 0xd01c1 延迟键臂 [owner+0x44]（limit=DAT_6fbe90fc 运行期）——E-0247 未决⑤ 增益监视族实态）；
+  ②**FUN_6f67ad90**（caller FUN_6f671400=CUnit 方法：先 [+0x254/+0x250]=-1 归因复位）：工厂
+  `FUN_6f03aeb0(&out,0,&DAT_6fb593e0(0.1f),0xd019f,unit,0)` 臂存 unit+0xa8（[unit+0x2a] 门判重）——**单位自挂下界
+  0.1f 早警臂**。
+- **0xd019f 十 imm 站全分类（h-judge 搜索+班A 全量反编译）**：工厂 2（上述）+桶注册 5（FUN_6f043700(&x,key,owner,
+  0,0)=经 owner->vt slot2 挂 owner 入键桶：FUN_6f5cb650（buff ctor 尾三连挂 0xd01c1/0xd01c3/0xd019f）、FUN_6f6b3550
+  （**"BulletDeathTime" 串=投射物死亡时间监视**）、FUN_6f6bbf80/6f6bc120/6f6bc250（监视族变体））+notify 门 2
+  （**FUN_6f6bb960**：`[evt+8]==0xd019f→this->vt+0x9c()`∪`==0xd01c4→FUN_6f0434f0()+this->vt+0x5c()`；
+  **FUN_6f6bb9b0**：`[evt+8]==0xd019f→this->vt+0x78()`）+CEvent 构造 1（FUN_6f5cb480 `[ECX+0x15c]=…{0xd019f}`）。
+- **守卫再检**：FUN_6f65c480（CUnit slot3 case 0xd019f 守卫执行体）的 `FUN_6f470310()==0` 支=阻死效应判定——
+  1..4 轮迭代观察者链（FUN_6f044150 walker；门 [this+0x1dc]&[this+0x1e0]）调各观察者 vt+0x274（族 id）/vt+0x278
+  （谓词）匹配即返 1（有阻死效果）；0 支才 FUN_6f671540→[+0x5c]|=0x100∪|=0x20→死亡全序。
+- **激发原语链（新体）**：FUN_6f6747f0(键)=池对象（FUN_6f1012b0(1)）{[obj+0x24]=键,[+0x28/+0x2c]=-1/-1}→
+  FUN_6f674730(obj)=归因印记（域 tag 0x2b61676c 匹配→[evt+0x24/+0x28]=[域+0x14/+0x18]、[unit+0x174/+0x178] 同步）；
+  FUN_6f039440(unit)（分派候选，体在班F）。
+- **CUnit vtable=0x6fa4a704**（对合 E-0240 已钉值；本窗 xrefs slot3=FUN_6f672d60@0x6fa4a710 反推+头带直读）：
+  slot0=6f0218c0/slot1=6f64a630/
+  slot2=6f056af0（标准桶注册）/slot3=6f672d60（内键 switch）/slot4=6f0562e0（标准分发）/slot5=6f056300/
+  **slot6=6f038eb0（属性 tag 绑定分派=与 CFloatEventReg 共享槽）**/slot7=6f66adb0（族 tag getter "u3w+"）/
+  slot8=6f65acc0（stat 束初始化体，非差报承接）/slot9=6f64e030。
+- **末环沿留（负观察在档）**：跨越→CEvent{键} 转换的域侧承接体（哪一类的真 vt+0x20 消费差报并换键发射）未定位：
+  CGameState::vftable=0x6f974908 的 +0x20 值 0x6f636320 解析入 FUN_6f6360d0 体中段（**表界<8 槽、+0x20=邻数据
+  非槽**）；班H 三 vtable 引用位回读格点错位（FUN_6f6bb960 的三个 .rdata 引用位非 +0x20 槽格）。下一刀：
+  以 FUN_6f6bb960 xref 位为锚回扫真 vtable 基址（-0x100..0 窗口找 COL@[-4] 格点）→读真 vt+0x20→反编译。
+
+## §3 面3（互证③）：赏金整数 GameState 写的格选址（对 E-0248 §4）
+- **死亡处理器赏金支（FUN_6f656da0 全文在库零重采）**：`[unit+0x64]&0x800`→iVar4=FUN_6f662900()（**单位赏金
+  哈希表读**：DAT_6fbec48c 表、0xc 步长桶、`[entry]==unit_id∧[entry+5]==ECX` 匹配返 [entry+0x18]——**非格选址**）→
+  iVar5=**FUN_6f039860()=*[FUN_6f037350()+0x78]**（当前值读）→**FUN_6f039900(差值)**。
+- **FUN_6f039900 体（在库）**：`FUN_6f037350()` 槽域解析 stat→旧=[stat+0x78]→直存→整数差报 FUN_6f10d5d0(旧,0)
+  ——**体内零 id*0x10 算术**。**FUN_6f2676f0=id*0x10+this+0x3c / FUN_6f2676d0=id*0x10+this+8**（native Get/Set
+  路径的容器内格选址助手，体在库）。
+- **FUN_6f037350=槽域解析原语（E-0248 未决⑤闭合）**：全局域注册表 DAT_6fbe40a8——正槽表@[+0xc]（界 [+0x1c]）/
+  负槽表@[+0x2c]（界 [+0x3c]），8B 条目 {obj,辅助}，条目[0]==-2 哨兵门，**[obj+0x18]==EDX 二级键匹配**返回域对象。
+- **裁决**：引擎内消费（赏金）与 native 写（SetIntegerGameState）**同落 [stat+0x78] 存储**，但**引擎内路径不经
+  0x10 步长格选址器**——以当前 watcher 槽对（[watcher+8/+0xc]）经 FUN_6f037350 解析 stat；0x10 步长仅 native
+  显式 gamestate id →容器内偏移的换算。两机制在黄金格上收敛（机械闭合，无矛盾）。
+
+## §4 勘误汇总（对在档证据）
+1. E-0248 §0/§8：「tvfg tag 0x67667674 全 .text 零命中」→ 搜索模式字节序笔误（74667674）；正确 LE 序 74766667
+   三站全中（FUN_6f25bbc0/6f25c1a0/6f260480）。映射机制=双 tag 静态注册非「生成器注册=数据位」。
+2. E-0248 §4 监听器槽位：「slot7=FUN_6f0430f0」→ 直读带真值 slot6=0x6f044510/slot7=0x6f0443f0（FUN_6f0430d0
+   体真实但非该表槽位）。
+3. E-0248 §6「浮点线 notify 体未定位/tvfg 类 vtable 未证」→ 本窗全闭合（§1）。
+4. E-0247 §7 未决①「节点=包装类未证」→ 证伪收口：节点=watcher 内嵌双臂（§2）。
+
+## §5 沿留（精确断点）
+① 跨越→CEvent{键} 的域侧真 vt+0x20 承接体（§2 末环；下一刀=FUN_6f6bb960 xref 位锚定回扫 vtable 基址）。
+② FUN_6f039440/FUN_6f6747f0 池对象析构内的 CUnit slot3 投递内核（归因印记已证，分派槽未逐）。
+③ E-0248 未决④（FUN_6f256c10 EQUAL 重挂臂注册侧）⑦（FUN_6f6f26b670 ctx 槽访问器）⑧（GAME_STATE_* 语料名）
+   承接不变；E-0247 未决②③④⑥ 承接不变，未决⑤ 已推进为「FUN_6f50bb70 ctor 族+BulletDeathTime 监视」实态
+   （类名仍未证）。
+
+## §6 验收输入/预期（写码窗契约）
+- 浮线：TriggerRegisterGameStateEvent(t,gs=2,op,limit) ⇒ sub{类 CFloatEventReg,vt 0x6F973B8? —正确值 0x6F973B78,
+  [obj+0x30]=0x80106,[obj+0x34]=op+0x80101,FloatMini@[+0x38] 值@[+0x3c]=limit}；notify：evt.key∈{0x80101,0x80102,
+  0x80104,0x80105}→非 EQUAL 直发 CScriptEvent{[obj+0x30]}；EQUAL=换向重挂+|值|<9.77e-4 ε 门再发。
+- 死亡判定：单位建即挂 0xd019f 下界臂（limit=0.1f unit+0xa8；监视物 0.0f@[owner+0x40]）；生命差报走 [stat+0x64]
+  内嵌臂链；跨越→CEvent{0xd019f}→FUN_6f6bb960 族门/CUnit 内键 switch case 0xd019f→FUN_6f65c480（0x100 门+
+  FUN_6f470310 阻死观察者 1..4 轮再检）→[+0x5c]|=0x100∪|=0x20→死亡全序。
+- 赏金：死亡处理器 [+0x64]&0x800 支=FUN_6f662900（哈希读）与 FUN_6f039860（[域+0x78] 读）差值经 FUN_6f039900
+  通用整数写（域解析制，非 0x10 选址）。
+── 断言：12 班全收零 isError；每份 raw subject.digest=e04d1716…同值；本窗纯取证零写码 ──

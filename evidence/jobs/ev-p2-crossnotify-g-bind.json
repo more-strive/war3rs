@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班G（节点链终证班）：①FUN_6f044fb0 asm（vt+0x18 调用实参流定谳——slot6 绑定分派体的 tag 实参来源）；②绑定代表体 FUN_6f038740/FUN_6f038660（sub→属性节点插入+[node+8] obj 指针落位=vt+0x20 通知承接终环）；③FUN_6f10a810（tag→属性对象解析体）。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f044fb0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f038740", "0x6f038660", "0x6f10a810"] } }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班H（通知门槽位终证班）：①三 vtable 引用位回读 0x6f996c64/0x6f99e910/0x6fa50b4c 各 -0x20 起 0x28 字节（若 FUN_6f6bb960 恰落 +0x20=差报通知门槽位则 buff 监视类 vt+0x20 承接体定谳）；②xrefs FUN_6f672d60（CUnit slot3）→CUnit vtable 定位（slot8=vt+0x20 候选=单位侧差报承接位）。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f996c44", "length": 40 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f99e8f0", "length": 40 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa50b2c", "length": 40 } },
+  { "tool": "xrefs", "args": { "address": "0x6f672d60" } }
+ ]
+}

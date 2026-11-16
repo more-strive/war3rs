@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班A：①tvfg 类身份——CFloatEventReg ctor FUN_6f254eb0 asm 取 vftable imm32+callers（静态单例站）；CStateEventReg ctor FUN_6f25b620 asm 对合 §2 已钉槽界；tvfg 生成器 FUN_6f25bbc0 xrefs（注册面）；dedw 生成器 0x6f25bb40 xrefs 对表格式；tvfg tag 正确 LE 模式 74766667 全域搜（b-containers 旧模式 74667674 为字节序笔误零命中不可依）。②互证③——赏金前置 FUN_6f662900/FUN_6f039860 体（0x10 步长格选址核）+激发原语 FUN_6f6747f0。③差报节点链——FloatListener vtable 真实 slot6=0x6f044510/slot7=0x6f0443f0（b-containers 直读带勘误：旧记 slot7=FUN_6f0430f0 不成立）+slot2=0x6f0444e0 三体。④0xd019f 十站点函数全量（判定站分类：激发/注册/比较）。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f254eb0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f25b620" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f254eb0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25bbc0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25bb40" } },
+  { "tool": "search_bytes", "args": { "pattern": "74766667", "limit": 50 } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6747f0", "0x6f662900", "0x6f039860"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f044510", "0x6f0443f0", "0x6f0444e0"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f5cb480", "0x6f5cb650", "0x6f67ad90", "0x6f6b3550", "0x6f6bb450", "0x6f6bb960", "0x6f6bb9b0", "0x6f6bbf80", "0x6f6bc120", "0x6f6bc250"] } }
+ ]
+}

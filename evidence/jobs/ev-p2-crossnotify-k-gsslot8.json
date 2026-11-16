@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班K：CGameState::vftable=0x6f974908 的 slot8（+0x20=0x6f974928）承接位指针直读。原 spool 名 out-20261116235019-job-fbqh.json。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f974928", "length": 4 } }
+ ]
+}

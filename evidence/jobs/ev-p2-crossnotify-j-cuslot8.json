@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班J：CUnit slot8（vt+0x20 候选=差报承接位）0x6f65acc0 与 slot7 0x6f66adb0 体。原 spool 名 out-20261116234937-job-w7ve.json。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f65acc0", "0x6f66adb0"] } }
+ ]
+}

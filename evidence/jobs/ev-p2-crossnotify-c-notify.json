@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班C：①tvfg notify 承接体=CFloatEventReg slot3 0x6f25e970（班B 槽带钉）+slot7 注册体 0x6f25c190+tvfg 单例 ctor FUN_6f25bbb0（DAT_6fbe4cc0 布局默认值=双桶承接裁决面）；②监听器挂接插入族——FUN_6f10ad60/FUN_6f10a8b0/FUN_6f10ade0/FUN_6f10afe0（slot6 挂接步内部，[+0x64] 节点类与 vt+0x20 通知体收口）；③判定宿主构造站=FUN_6f6bb450 caller 0x6f50bb70+FUN_6f67ad90 caller 0x6f671400（类身份 RTTI 串+vt+0x9c 反应体入口）；④tvfg 单例 DAT_6fbe4cc0 直读 0x50。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25e970", "0x6f25c190", "0x6f25bbb0"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f10ad60", "0x6f10a8b0", "0x6f10ade0", "0x6f10afe0"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f50bb70", "0x6f671400"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbe4cc0", "length": 80 } }
+ ]
+}

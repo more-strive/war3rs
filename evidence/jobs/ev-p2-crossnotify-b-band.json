@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班B：①tvfg vtable 槽带直读 CFloatEventReg::vftable=0x6F973B78（班A ctor asm 钉）0x98=37 槽界检；tvfg 静态初始化 FUN_6f260480 体（单例 DAT 地址）+ctor callers 0x6f25a4f0/0x6f25aff0（生成注册面）。②差报节点链收口——FloatListener slot6 调用的 FUN_6f10a920（域+0x60 插入体）+属性侧 FUN_6f10aa60（节点 ctor/vtable→vt+0x20 通知体）+域解析 FUN_6f037350（E-0248 未决⑤）+桶注册原语 FUN_6f043700；判定宿主类身份——notify 门 FUN_6f6bb960/0x6f6bb9b0 体+xrefs（vtable 反扫）；挂接体 callers=FUN_6f6bb450（生命属性归属核）/FUN_6f67ad90。③DAT_6fb593e0 直读（运行期 limit 变体）。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f973b78", "length": 160 } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f260480", "0x6f25a4f0", "0x6f25aff0"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f10a920", "0x6f10aa60", "0x6f037350", "0x6f043700", "0x6f6bb960", "0x6f6bb9b0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6bb450" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f67ad90" } },
+  { "tool": "xrefs", "args": { "address": "0x6f6bb960" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb593e0", "length": 8 } }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班E（收尾班）：①通知适配体=CFloatEventReg slot8 vt+0x20=FUN_6f0385c0（走查体 [node+8]obj->vt+0x20 的承接体，转 slot3 notify 的最后一环）；②内部键激发分派体 FUN_6f674730（FUN_6f6747f0 尾调用——0xd0164/0xd019f 到 CUnit slot3 的投递槽位定谳）；③监听器工厂双体 FUN_6f03aeb0/FUN_6f039880 伪码（字段定装：+0x3c sub 指针/dir/limit 落位）+FUN_6f10e5b0/FUN_6f10e660（dir/limit 写入体）；④arm 族补体 FUN_6f10ae60/FUN_6f10af80/FUN_6f10af00/FUN_6f10ace0。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0385c0", "0x6f674730", "0x6f03aeb0", "0x6f039880", "0x6f10e5b0", "0x6f10e660", "0x6f10ae60", "0x6f10af80", "0x6f10af00", "0x6f10ace0"] } }
+ ]
+}

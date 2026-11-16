@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班L：CGameState slot8 指针值 0x6f636320 反编译（解析入包含函数 FUN_6f6360d0=0x6f636320 为函数体中段 ⇒ CGameState vtable 表界<8 槽、+0x20 为邻数据非槽——末环承接体定位负观察）。原 spool 名 out-20261116235033-job-fjt2.json。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f636320"] } }
+ ]
+}

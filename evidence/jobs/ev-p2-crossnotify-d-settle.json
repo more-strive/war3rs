@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班D（定谳班）：①tvfg 单例归属——FUN_6f260480/FUN_6f2604e0 asm（真实 call 目标与 tvfg imm 落点；班C 伪码将 FUN_6f25bbb0 显示为 6 字节 tvef getter 与静态初始化语义矛盾须 asm 裁决）+三单例 ctor 候选 FUN_6f25bba0/6f25bbb0/6f25bbe0 体+第三 tvfg 站 FUN_6f25c1a0 体。②[+0x64] 节点布线——FUN_6f10a8b0/FUN_6f10a920 asm（链锚点 +4 vs +0x64 定谳）+Float stat vtable slot1=0x6f209380 体（stat 侧挂接候选）+FUN_6f10a8d0/FUN_6f10a380 体。③判定语义补——FUN_6f470310（守卫执行体再检条件）+DAT_6fb59398 ε 常量直读。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f260480" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2604e0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25bba0", "0x6f25bbb0", "0x6f25bbe0", "0x6f25c1a0"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f10a8b0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f10a920" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f209380", "0x6f470310", "0x6f10a8d0", "0x6f10a380"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb59398", "length": 8 } }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班F（终环班）：①CFloatEventReg::slot6=FUN_6f038eb0（sub 侧挂接体——FUN_6f044fb0 以 this=sub 调 vt+0x18，含 +0x34 内嵌节点/+0x40 目标/+0x4c 旗标的大对象即 sub 本体；[+0x64] 链 obj 指针落位与 vt+0x20 通知承接的最后一环）+asm；②同族 slot11/slot12=FUN_6f038bb0/FUN_6f038ba0（整数侧对应物候选）；③FUN_6f039440（FUN_6f6747f0 激发序首调用=分派候选体）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f038eb0", "0x6f038bb0", "0x6f038ba0", "0x6f039440"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038eb0" } }
+ ]
+}

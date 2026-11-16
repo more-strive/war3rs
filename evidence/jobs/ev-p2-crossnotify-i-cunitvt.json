@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247/E-0248 消费前置窗（ev-p2-crossnotify）班I：CUnit vtable 头带直读 0x6fa4a704（班H xrefs FUN_6f672d60=slot3@0x6fa4a710 反推 vtable 基址）。原 spool 名 out-20261116234912-job-110j.json，--calls 一次性投递后按窗命名归档。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6fa4a704", "length": 40 } }
+ ]
+}
