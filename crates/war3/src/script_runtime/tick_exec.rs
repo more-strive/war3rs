@@ -20,6 +20,15 @@
 //! op 预算=FUN_6f7f1a20 调用局部计数同形）；动作内 GetExpiredTimer 经
 //! **ctx 槽 5 读回**（0x6f1e2410 双路的会话参槽路——E-0231 事实K）。
 //!
+//! **注册族 21 全桥（增补P M②）**：其余 20 名走 registry 注册链 ①型门/
+//! ③值域门（枚举实参位按 NATIVE_TABLE 签名机械定位——`enum_arg_index`）/
+//! ⑤记录，返回 Hevent 句柄（`FUN_6f2651d0` 产品面=基+注册序）；②④步源
+//! 对象挂接（`FUN_6f0437e0` 源 vt 槽2——源域未建模）不实现=注册记录形。
+//! GameStateEvent 固定键 0x80268（E-0231 §8：VM 写监视回调 B 激发）与
+//! TimerEvent 0x80204 同构配对；其余对象参数族键=源侧对象。分发仍
+//! **只显式**（无自主触发面）；TriggerExecuteWait 与 TriggerExecute 同体
+//! （wait 位参落 [会话+0x6c]，消费方 FUN_6f27a190 未逐=沿留）。
+//!
 //! **无独立 JASS tick 执行站**（E-0231 事实K 四问之二定谳）——本域即该
 //! 结论的产品承载：定时器执行完全骑 GameTick→四族→族1 fire 链。
 //!
@@ -41,7 +50,8 @@ use crate::script_runtime::stream_vm::{
     NativeBridge, NativeUnsupported, Slot, StreamVm, StringHeap, VarCell, VmError, VmSession,
 };
 use crate::script_runtime::trigger_events::{
-    dispatch, DispatchOutcome, EvalInput, TriggerEventRegistry, TriggerEventReject, KEY_TIMER_EVENT,
+    dispatch, enum_arg_index, registration_native, DispatchOutcome, EvalInput,
+    TriggerEventRegistry, TriggerEventReject, KEY_TIMER_EVENT,
 };
 use crate::script_runtime::trigger_host::TriggerHost;
 use crate::tick_consumers::{
@@ -73,6 +83,11 @@ pub mod va {
 /// Timer 对象句柄基（产品面区分：0x1000 起为触发器域句柄——引擎句柄=
 /// 对象指针位型，产品=不透明身份分域）。
 pub const TIMER_HANDLE_BASE: i32 = 0x4000_0000;
+
+/// 事件句柄基（注册链第⑤步 `FUN_6f2651d0` Hevent 注册的产品面身份）：
+/// 值=`基+注册序`（注册序=registry 记录 seq——HandleId 语义下仅需不透明
+/// 唯一）。
+pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
 
 /// 族1 订阅目标（[node+0x18] 分发站宿主对象的产品面——E-0231 事实J：
 /// 族1 fire 虚调 vt 槽3=CTriggerWar3 分发站同槽）。
@@ -146,6 +161,7 @@ const TRIGGER_DOMAIN: &[&str] = &[
     "TriggerAddCondition",
     "TriggerAddAction",
     "TriggerExecute",
+    "TriggerExecuteWait",
     "TriggerEvaluate",
     "DestroyTrigger",
     "TriggerClearActions",
@@ -294,6 +310,36 @@ impl NativeBridge for TickExecCore {
                 );
                 self.timer_domain.insert(0, face.node);
                 Ok(handle_slot(source))
+            }
+            // 注册族其余 20 名（e0211p §2 五步同构）：①型门/③值域门经
+            // registry（枚举实参按签名机械定位——enum_arg_index，缺参
+            // 以 0xFFFF_FFFF 落值域外拒）；⑤记录；②④步=源对象挂接
+            // （FUN_6f0437e0 源 vt 槽2——源域未建模）→产品面=注册记录+
+            // Hevent 句柄（FUN_6f2651d0）。无自主触发面（沿守）。
+            _ if registration_native(name).is_some() => {
+                let nat = registration_native(name).expect("守内");
+                let t = handle_arg(args, 0);
+                let enum_value = enum_arg_index(nat)
+                    .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
+                let rec = self
+                    .registry
+                    .register(&self.host, name, t, enum_value)
+                    .map_err(|e| {
+                        unsupported(
+                            name,
+                            match e {
+                                TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
+                                TriggerEventReject::TriggerNotResolved => {
+                                    "注册链①型门拒（FUN_6f1d1410——引擎侧失败返面未取证）"
+                                }
+                                TriggerEventReject::Domain(_) => {
+                                    "注册链③值域门拒（枚举实参在值域外/缺失——引擎侧失败返面未取证）"
+                                }
+                            },
+                            nat.va,
+                        )
+                    })?;
+                Ok(handle_slot(HEVENT_HANDLE_BASE + rec.seq as i32))
             }
             // FUN_6f1deab0（E-0231 K）：生成器槽7+句柄注册类型 1。
             "CreateTimer" => {

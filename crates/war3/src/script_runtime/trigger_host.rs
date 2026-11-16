@@ -20,6 +20,9 @@
 //!   **动作环 FUN_6f27a5e0**：走 param_1+8 链表逐节点→TriggerActionNode
 //!   分配（15 参槽编组 FUN_6f27a3f0）→**动作对象虚调槽 7=同步执行 JASS
 //!   函数**；返回值不收集（动作为 takes nothing returns nothing）。
+//!   **TriggerExecuteWait**（0x6f1f9120）同链仅 wait 位参 0→1——位参经
+//!   FUN_6f279d80 透传落 [会话+0x6c]（6f27a5e0 首段体证）；消费方
+//!   FUN_6f27a190 未逐=沿留，产品面与 TriggerExecute 同体。
 //! - **TriggerEvaluate**（FUN_6f2798b0→聚合器）：增补P M① 已闭折算环
 //!   FUN_6f278bb0+聚合器 FUN_6f279170 体级语义——本模块**真执行**
 //!   [`TriggerHost::aggregate`]（AND/OR 并行折无短路+七槽表+acc 持久化）；
@@ -258,8 +261,12 @@ impl TriggerHost {
             }
             // FUN_6f1f9100→FUN_6f279d30→动作环 FUN_6f27a5e0：动作按添加序
             // 同步执行（产品=推入 pending，由 VM 0x15 收尾排空——时序等价：
-            // 动作 native 先于 0x15 后续指令）。
-            "TriggerExecute" => {
+            // 动作 native 先于 0x15 后续指令）。TriggerExecuteWait
+            // （0x6f1f9120）与 TriggerExecute 同体、仅 wait 位参不同：
+            // FUN_6f279d30(1)→FUN_6f279d80(param)→FUN_6f27a5e0 首段把位参
+            // 落 [会话+0x6c]（6f27a5e0 体直证；**消费方 FUN_6f27a190 未逐**
+            // ——本产品无会话对象，wait 位不建模；动作环执行面同体）。
+            "TriggerExecute" | "TriggerExecuteWait" => {
                 let t = args.first().map(|s| s.value).unwrap_or(0);
                 let actions = match self.trigger_of(t) {
                     Some(TrigObj::Trigger { actions, .. }) => actions.clone(),

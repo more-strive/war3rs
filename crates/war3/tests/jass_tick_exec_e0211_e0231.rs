@@ -467,3 +467,143 @@ fn key_and_layout_anchors() {
     assert_eq!(r.fired[0].seq, 7);
     assert_eq!(r.fired[0].due, 0.5);
 }
+
+// ===== 7) 注册族 21 全桥 + GameState 固定键 + TriggerExecuteWait（2026-11-16 刀） =====
+
+fn h_slot(h: i32) -> war3::script_runtime::stream_vm::Slot {
+    war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::HANDLE,
+        value: h,
+    }
+}
+
+/// 21 名逐行过桥（①型门/③值域门/⑤Hevent 记录）：键对合=Enum→0x80200+值、
+/// TimerEvent 0x80204、GameStateEvent 0x80268、其余对象参数族 None；句柄=
+/// Hevent 基+注册序（TimerEvent=源句柄·timer 域）。
+#[test]
+fn registration_family_bridge_all_21() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{sig_argc, HEVENT_HANDLE_BASE};
+    use war3::script_runtime::trigger_events::{
+        enum_arg_index, EventDomain, KEY_BASE, KEY_GAME_STATE_EVENT, REGISTRATION_FAMILY,
+    };
+
+    let mut core = TickExecCore::new();
+    let t = core.try_call("CreateTrigger", &[]).unwrap().value;
+    for nat in REGISTRATION_FAMILY.iter() {
+        let enum_v = match nat.domain {
+            EventDomain::GameEvent => Some(0xa),
+            EventDomain::PlayerEvent => Some(0xff),
+            EventDomain::PlayerUnitEvent => Some(0x12),
+            EventDomain::UnitEvent => Some(0x3c),
+            EventDomain::PlayerStateEvent => Some(0x19),
+            EventDomain::UnitStateEvent => Some(0x80105),
+            EventDomain::ObjectParam => None,
+        };
+        let argc = sig_argc(war3::jass::native(nat.name).unwrap().sig);
+        let mut args = vec![Slot { kind: 0, value: 0 }; argc];
+        args[0] = h_slot(t);
+        if let (Some(i), Some(v)) = (enum_arg_index(nat), enum_v) {
+            args[i] = Slot {
+                kind: slot_kind::HANDLE,
+                value: v as i32,
+            };
+        }
+        let out = core
+            .try_call(nat.name, &args)
+            .unwrap_or_else(|e| panic!("{}: {e:?}", nat.name));
+        assert_eq!(out.kind, slot_kind::HANDLE, "{}", nat.name);
+        assert_ne!(out.value, 0, "{}", nat.name);
+        let rec = *core.registry.registrations().last().unwrap();
+        assert_eq!(rec.native.name, nat.name);
+        assert_eq!(rec.trigger, t);
+        let expect_key = match (nat.domain, enum_v) {
+            (EventDomain::ObjectParam, _) => match nat.name {
+                "TriggerRegisterTimerEvent" => Some(war3::script_runtime::trigger_events::KEY_TIMER_EVENT),
+                "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
+                _ => None,
+            },
+            (_, Some(v)) => Some(KEY_BASE + v),
+            (_, None) => unreachable!(),
+        };
+        assert_eq!(rec.key, expect_key, "{}", nat.name);
+        if nat.name == "TriggerRegisterTimerEvent" {
+            assert!(
+                (TIMER_HANDLE_BASE..HEVENT_HANDLE_BASE).contains(&out.value),
+                "TimerEvent=源句柄域：{:#x}",
+                out.value
+            );
+        } else {
+            assert_eq!(out.value, HEVENT_HANDLE_BASE + rec.seq as i32);
+        }
+    }
+    assert_eq!(core.registry.registrations().len(), 21);
+    // GameState 固定键索引：该键下恰本触发器一条。
+    assert_eq!(
+        core.registry.registered_for(KEY_GAME_STATE_EVENT),
+        vec![t]
+    );
+}
+
+/// 注册门结构化拒（禁静默 0 槽）：③值域门外/缺枚举→锚=注册 native fn VA；
+/// ①型门（非触发器句柄）→同锚；被拒=零记录。
+#[test]
+fn registration_bridge_rejects_structured() {
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+
+    let mut core = TickExecCore::new();
+    let t = core.try_call("CreateTrigger", &[]).unwrap().value;
+    let err = core
+        .try_call("TriggerRegisterGameEvent", &[h_slot(t), h_slot(0xb)])
+        .unwrap_err();
+    assert_eq!(err.name, "TriggerRegisterGameEvent");
+    assert_eq!(err.anchor, 0x6f1f_9570, "natives 表 fn VA");
+    assert!(err.what.contains("值域门"), "{}", err.what);
+    let err = core
+        .try_call("TriggerRegisterPlayerEvent", &[h_slot(t)])
+        .unwrap_err();
+    assert_eq!(err.anchor, 0x6f1f_9a20);
+    let err = core
+        .try_call(
+            "TriggerRegisterGameStateEvent",
+            &[
+                h_slot(0xdead),
+                h_slot(0),
+                h_slot(0),
+                Slot {
+                    kind: war3::jass::slot_kind::REAL,
+                    value: 0,
+                },
+            ],
+        )
+        .unwrap_err();
+    assert_eq!(err.anchor, 0x6f1f_9650);
+    assert!(err.what.contains("型门"), "{}", err.what);
+    assert!(core.registry.registrations().is_empty(), "被拒=零记录");
+}
+
+/// TriggerExecuteWait（FUN_6f1f9120）与 TriggerExecute 同体：动作进入字
+/// 按添加序入重入排空队列（wait 位参落 [会话+0x6c]——消费方未逐=沿留）。
+#[test]
+fn trigger_execute_wait_shares_action_ring() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+
+    let mut core = TickExecCore::new();
+    let t = core.try_call("CreateTrigger", &[]).unwrap().value;
+    core.try_call(
+        "TriggerAddAction",
+        &[
+            h_slot(t),
+            Slot {
+                kind: slot_kind::CODE,
+                value: 0x77,
+            },
+        ],
+    )
+    .unwrap();
+    let out = core.try_call("TriggerExecuteWait", &[h_slot(t)]).unwrap();
+    assert_eq!(out.value, 0);
+    assert_eq!(core.take_reentrant_calls(), vec![0x77]);
+}

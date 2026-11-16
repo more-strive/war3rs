@@ -10,9 +10,10 @@
 use war3::jass::slot_kind;
 use war3::script_runtime::stream_vm::Slot;
 use war3::script_runtime::trigger_events::{
-    dispatch, event_key, registration_native, DispatchOutcome, DomainReject, EvalInput,
-    EventDomain, TriggerEventRegistry, TriggerEventReject, KEY_BASE, KEY_PENDING_DECREMENT,
-    KEY_SPECIAL_020C, KEY_TIMER_EVENT, REGISTRATION_FAMILY,
+    dispatch, enum_arg_index, event_key, registration_native, DispatchOutcome, DomainReject,
+    EvalInput, EventDomain, TriggerEventRegistry, TriggerEventReject, KEY_BASE,
+    KEY_GAME_STATE_EVENT, KEY_PENDING_DECREMENT, KEY_SPECIAL_020C, KEY_TIMER_EVENT,
+    REGISTRATION_FAMILY,
 };
 use war3::script_runtime::trigger_host::{TrigObj, TriggerHost};
 
@@ -155,6 +156,70 @@ fn event_key_arithmetic_and_domains() {
         ek("TriggerRegisterGameEvent", None).unwrap_err(),
         DomainReject::MissingEnum
     );
+}
+
+// ===== 固定键第二枚 + 枚举实参位（2026-11-16 刀：21 名全桥消费） =====
+
+/// GameStateEvent 固定键 0x80268（E-0231 §8：VM 写监视回调 B 激发；订阅带
+/// FUN_6f25c6f0←native 0x6f1f9650）——不随 gamestate 枚举算术。
+#[test]
+fn game_state_event_fixed_key() {
+    assert_eq!(KEY_GAME_STATE_EVENT, 0x80268);
+    let nat = registration_native("TriggerRegisterGameStateEvent").unwrap();
+    assert_eq!(nat.va, 0x6f1f_9650, "natives #193");
+    assert_eq!(nat.domain, EventDomain::ObjectParam);
+    assert_eq!(event_key(nat, None).unwrap(), Some(KEY_GAME_STATE_EVENT));
+    // 其余对象参数族仍无键承载。
+    for name in [
+        "TriggerRegisterTimerExpireEvent",
+        "TriggerRegisterVariableEvent",
+        "TriggerRegisterDeathEvent",
+        "TriggerRegisterDialogEvent",
+    ] {
+        assert_eq!(
+            event_key(registration_native(name).unwrap(), None).unwrap(),
+            None,
+            "{name}"
+        );
+    }
+}
+
+/// 枚举实参位（注册链第②步）按 NATIVE_TABLE 签名 token 机械定位——
+/// GameEvent@1；Player/PlayerUnit/Unit/PlayerState/UnitState 全@2；
+/// 对象参数族=None。
+#[test]
+fn enum_arg_index_from_signature() {
+    let idx = |name: &str| enum_arg_index(registration_native(name).unwrap());
+    assert_eq!(idx("TriggerRegisterGameEvent"), Some(1));
+    assert_eq!(idx("TriggerRegisterPlayerEvent"), Some(2));
+    assert_eq!(idx("TriggerRegisterPlayerUnitEvent"), Some(2));
+    assert_eq!(idx("TriggerRegisterUnitEvent"), Some(2));
+    assert_eq!(idx("TriggerRegisterFilterUnitEvent"), Some(2));
+    assert_eq!(idx("TriggerRegisterPlayerStateEvent"), Some(2));
+    assert_eq!(idx("TriggerRegisterUnitStateEvent"), Some(2));
+    // 对象参数族（含两枚固定键族）。
+    for name in [
+        "TriggerRegisterTimerEvent",
+        "TriggerRegisterGameStateEvent",
+        "TriggerRegisterDeathEvent",
+        "TriggerRegisterUnitInRange",
+    ] {
+        assert_eq!(idx(name), None, "{name}");
+    }
+    // 7 枚域族恰有实参位；14 枚对象参数族无。
+    let gated = REGISTRATION_FAMILY
+        .iter()
+        .filter(|n| enum_arg_index(n).is_some())
+        .count();
+    assert_eq!(gated, 7);
+    // 实参位与签名 argc 自洽（位序 < 参数数）。
+    for nat in REGISTRATION_FAMILY.iter() {
+        if let Some(i) = enum_arg_index(nat) {
+            let sig = war3::jass::native(nat.name).unwrap().sig;
+            let argc = war3::script_runtime::tick_exec::sig_argc(sig);
+            assert!(i < argc, "{}", nat.name);
+        }
+    }
 }
 
 // ===== 注册流程（①型门→③值域门→⑤记录） =====

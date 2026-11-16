@@ -7,6 +7,10 @@
 //! `FUN_6f25cXX`（TimerEvent=`FUN_6f25cce0` 单行转发 `FUN_6f0437e0(timeout,
 //! 0x80204,trigger,periodic,0)`=源代理订阅原语·源 vt 槽2）⑤`FUN_6f278a00`
 //! （AUEventRegNode 挂 trigger+0x28）→`FUN_6f2651d0`（Hevent 句柄注册）。
+//! 对象参数族两枚**固定键**：TimerEvent 0x80204 / GameStateEvent 0x80268
+//! （订阅带 FUN_6f25c6f0，激发=VM 写监视回调 B FUN_6f269860——E-0231 §8）；
+//! 其余对象参数族键=源侧对象。21 名全桥接线=`tick_exec`（枚举实参位经
+//! [`enum_arg_index`] 机械定位）。
 //!
 //! **分发站=`FUN_6f27b0b0`（CTriggerWar3 vt 槽3）**：事件对象{+8 键,+0xc 源}
 //! →FUN_6f037350 解析目标触发器→'lga+' 型门+`[+0x20]==0` 使能门→**特例键
@@ -72,6 +76,12 @@ pub const KEY_TIMER_EVENT: u32 = 0x80204;
 pub const KEY_PENDING_DECREMENT: u32 = 0x80274;
 /// GameEvent/PlayerEvent 特引键 0x8020c（两族特支锚）。
 pub const KEY_SPECIAL_020C: u32 = 0x8020c;
+/// GameStateEvent 固定键 0x80268（E-0231 §8/增补 af..ai）：订阅带
+/// `FUN_6f25c6f0`←`TriggerRegisterGameStateEvent`（native 0x6f1f9650）；
+/// 激发=VM 变量/数组写监视回调 B `FUN_6f269860`（名查→[域+0x254]=值+
+/// [域+0x24c]=0x80268→vt 槽4）——与 TimerEvent 0x80204 同构配对（不随
+/// gamestate 枚举算术）。
+pub const KEY_GAME_STATE_EVENT: u32 = 0x80268;
 
 /// 事件枚举值域（摘要 §2 键/值域表逐行）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,19 +124,21 @@ impl EventDomain {
     }
 }
 
-/// 事件键计算（键算术=0x80200+枚举；对象参数族无键承载）。
+/// 事件键计算（键算术=0x80200+枚举；对象参数族直收实参）。
 ///
-/// Err=值域门外（注册链第③步拒绝形态）；TimerEvent=固定键 0x80204（第④步
-/// 订阅体直收 timeout/periodic，枚举槽位=4）。
+/// Err=值域门外（注册链第③步拒绝形态）。对象参数族两枚固定键：
+/// TimerEvent 0x80204（第④步订阅体直收 timeout/periodic，枚举槽位=4）/
+/// GameStateEvent 0x80268（VM 写监视回调 B 激发）；其余对象参数族无键
+/// 承载（键=源侧对象）。
 pub fn event_key(
     native: &RegistrationNative,
     enum_value: Option<u32>,
 ) -> Result<Option<u32>, DomainReject> {
     if native.domain == EventDomain::ObjectParam {
-        return Ok(if native.name == "TriggerRegisterTimerEvent" {
-            Some(KEY_TIMER_EVENT)
-        } else {
-            None
+        return Ok(match native.name {
+            "TriggerRegisterTimerEvent" => Some(KEY_TIMER_EVENT),
+            "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
+            _ => None,
         });
     }
     let Some(v) = enum_value else {
@@ -189,6 +201,57 @@ pub const REGISTRATION_FAMILY: [RegistrationNative; 21] = [
 /// 按名查注册族行（缺席=None）。
 pub fn registration_native(name: &str) -> Option<&'static RegistrationNative> {
     REGISTRATION_FAMILY.iter().find(|n| n.name == name)
+}
+
+/// 枚举实参位（注册链第②步逐参解码 thunk 的产品面定位）：按 NATIVE_TABLE
+/// 签名（E1 表 sig 列）内该族枚举型 handle token 的首次出现序号机械定位
+/// ——GameEvent=`Hgameevent`@1；PlayerEvent=`Hplayerevent`@2；
+/// PlayerUnitEvent=`Hplayerunitevent`@2；UnitEvent/FilterUnitEvent=
+/// `Hunitevent`@2；PlayerStateEvent=`Hplayerstate`@2；
+/// UnitStateEvent=`Hunitstate`@2。对象参数族（含 TimerEvent/
+/// GameStateEvent 两枚固定键族）无枚举实参=None。
+pub fn enum_arg_index(native: &RegistrationNative) -> Option<usize> {
+    let token = match native.domain {
+        EventDomain::GameEvent => "gameevent",
+        EventDomain::PlayerEvent => "playerevent",
+        EventDomain::PlayerUnitEvent => "playerunitevent",
+        EventDomain::UnitEvent => "unitevent",
+        EventDomain::PlayerStateEvent => "playerstate",
+        EventDomain::UnitStateEvent => "unitstate",
+        EventDomain::ObjectParam => return None,
+    };
+    let sig = crate::jass::native(native.name)?.sig;
+    handle_token_index(sig, token)
+}
+
+/// 签名内 `H<token>` 形参序号（0 基；`;`/空格跳过、单字母各一参——与
+/// `tick_exec::sig_argc` 同文法）。
+fn handle_token_index(sig: &str, token: &str) -> Option<usize> {
+    let body = &sig[1..sig.find(')')?];
+    let b = body.as_bytes();
+    let (mut idx, mut i) = (0usize, 0usize);
+    while i < b.len() {
+        match b[i] {
+            b';' | b' ' => i += 1,
+            b'H' => {
+                let start = i + 1;
+                i = start;
+                while i < b.len() && b[i].is_ascii_lowercase() {
+                    i += 1;
+                }
+                if &body[start..i] == token {
+                    return Some(idx);
+                }
+                idx += 1;
+            }
+            b'B' | b'C' | b'I' | b'R' | b'S' | b'V' => {
+                i += 1;
+                idx += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
 }
 
 /// 一条注册记录（注册链五步的产品面产物：键+触发器+序号）。

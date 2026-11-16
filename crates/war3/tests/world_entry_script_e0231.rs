@@ -716,3 +716,88 @@ fn bin_script_lane_double_run() {
     assert!(first.contains("sess=WaitWorld"));
     assert!(first.contains("playable=false"));
 }
+
+// ===== 8) 真实语料 × 注册族 21 全桥（2026-11-16 刀：语料引用面回归） =====
+
+/// 三文件文本（Booty Bay 真档链：common.j/blizzard.j 自 war3.mpq `scripts\`
+/// 回落，第三名自地图档——与 §6 冒烟同一装载链）。
+fn booty_three_file_texts() -> [String; 3] {
+    let corpus = Path::new(CORPUS);
+    let mut arch = Archive::open(&corpus.join("war3.mpq")).expect("缺基准语料 war3.mpq");
+    let crypt = CryptTable::new();
+    let w3m = arch
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("war3.mpq 缺 (2)BootyBay.w3m");
+    let tmp = std::env::temp_dir().join("entry_script_corpus_inventory.w3m");
+    std::fs::write(&tmp, &w3m).expect("临时盘写地图失败");
+    let store = LaneStore {
+        war3: RefCell::new(arch),
+        crypt,
+        map: RefCell::new(MapArchive::open(&tmp).expect("HM3W 开档失败")),
+    };
+    let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元");
+    drop(store);
+    let _ = std::fs::remove_file(&tmp);
+    let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
+    [text(&unit.common_j), text(&unit.blizzard_j), text(&unit.third)]
+}
+
+/// 语料引用面回归：三文件内全部 `TriggerRegister*` 引用落在
+/// `REGISTRATION_FAMILY` 21 表（无未建模注册名）；枚举域族与对象参数族均有
+/// 真实引用；全部引用过桥一律 Ok 或结构化 Err（锚≠0——禁静默槽/禁零锚）。
+#[test]
+fn corpus_native_bridge_structured_inventory() {
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{sig_argc, TickExecCore};
+    use war3::script_runtime::trigger_events::{registration_native, EventDomain};
+    use war3::script_runtime::scan_source;
+
+    let texts = booty_three_file_texts();
+    let mut reg_refs: Vec<&'static str> = Vec::new();
+    let mut all_refs: Vec<&'static str> = Vec::new();
+    for text in &texts {
+        for r in scan_source(text).native_refs {
+            let name = r.entry.name;
+            if !all_refs.contains(&name) {
+                all_refs.push(name);
+            }
+            if name.starts_with("TriggerRegister") {
+                assert!(
+                    registration_native(name).is_some(),
+                    "注册名不在 21 族表：{name}"
+                );
+                if !reg_refs.contains(&name) {
+                    reg_refs.push(name);
+                }
+            }
+        }
+    }
+    assert!(!all_refs.is_empty(), "语料 native 引用面非空");
+    assert!(!reg_refs.is_empty(), "语料应引用注册族（blizzard.j 包装体）");
+    // 两族形态皆有真实引用（枚举域族+对象参数族）。
+    use war3::script_runtime::trigger_events::REGISTRATION_FAMILY;
+    for gated in [true, false] {
+        assert!(
+            REGISTRATION_FAMILY
+                .iter()
+                .any(|n| (n.domain != EventDomain::ObjectParam) == gated
+                    && reg_refs.contains(&n.name)),
+            "注册族引用缺形态（gated={gated}）：{reg_refs:?}"
+        );
+    }
+    // 桥面：全引用零参过桥——Ok 或结构化 Err（锚≠0）。
+    let mut core = TickExecCore::new();
+    let mut ok = 0usize;
+    for name in &all_refs {
+        let entry = war3::jass::native(name).expect("引用名必在表");
+        let args = vec![Slot { kind: 0, value: 0 }; sig_argc(entry.sig)];
+        match core.try_call(name, &args) {
+            Ok(_) => ok += 1,
+            Err(e) => {
+                assert_eq!(e.name, *name);
+                assert_ne!(e.anchor, 0, "{name} 结构化拒缺锚：{e:?}");
+            }
+        }
+    }
+    assert!(ok >= 5, "实现面引用应非空（桥在档族）：Ok={ok}");
+}
