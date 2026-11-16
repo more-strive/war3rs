@@ -20,8 +20,8 @@ use super::source::{
     class_of_event, class_of_normalized, InputClass, InputOrigin, ModifierSnapshot,
     NormalizedInput, SourcedInput, StampedInput,
 };
-use super::{CommandRecord, GameInputPump, Outcome, PanCommandRecord, ToggleDirection};
-use crate::camstate::pause_vtables;
+use super::{CommandRecord, GameInputPump, Outcome, PanCommandRecord, PanRoute, ToggleDirection};
+use crate::camstate::{pause_vtables, GameCamera, PanOutcome};
 use crate::game_session::{CommandResult, GameSession};
 use crate::glue::evtrt::ActivateGate;
 use crate::netcmd::{CommandOutbox, OutboundEntry, OutboxReject, SendGateReadings};
@@ -446,6 +446,49 @@ impl InputCommandBus {
             order_ok,
         }
     }
+
+    // ── 平移施加面（P2 摄像机刀 2026-11-16：暂存队列→GameCamera） ──
+
+    /// 平移暂存队列施加到镜头状态机：每条 `PanCommand` 按 FUN_6f27d450
+    /// 尾段 `FUN_6f344750(x,y,0.5f,0,0)` 形状调用 [`GameCamera::pan_timed`]
+    /// （0.5s tween=[`crate::camstate::PAN_TWEEN_SECS`] 单一源）。
+    /// `FallbackDuration` 支（`DAT_6fbb81cc` 值未证）→结构化跳过登记不施加。
+    /// 与 [`Self::tick_read`] 同源 drain（先到先得——两读取空 pending）。
+    pub fn apply_pans_to_camera(&mut self, cam: &mut GameCamera) -> Vec<PanApply> {
+        self.camera
+            .drain()
+            .into_iter()
+            .map(|q| {
+                let outcome = match q.record.route {
+                    PanRoute::Tween { .. } => cam.pan_timed(
+                        q.record.x,
+                        q.record.y,
+                        crate::camstate::PAN_TWEEN_SECS,
+                        0.0,
+                        false,
+                    ),
+                    PanRoute::FallbackDuration { .. } => PanOutcome::Settled, // 未施加承载位
+                };
+                let applied = matches!(q.record.route, PanRoute::Tween { .. });
+                PanApply {
+                    seq: q.seq,
+                    applied,
+                    outcome,
+                }
+            })
+            .collect()
+    }
+}
+
+/// 平移施加行（总线序号+施加判定）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PanApply {
+    /// 总线序号（=泵 `CommandRecord.seq`）。
+    pub seq: u32,
+    /// true=已按 tween 施加；false=备用时长支（DAT 值未证——未施加登记）。
+    pub applied: bool,
+    /// 施加结果（未施加行为 `Settled` 占位）。
+    pub outcome: PanOutcome,
 }
 
 // ===== 队列契约表（审计锚；形状独立于 INPUT_CONTRACT 不动他窗面） =====

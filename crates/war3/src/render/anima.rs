@@ -52,7 +52,8 @@ fn mul(a: &Xform, b: &Xform) -> Xform {
 }
 
 /// 线性插值键轨采样（lineType>1 切线域未消费=线性承载，模块头声明）。
-fn sample_track(track: &KeyTrackF32, t: f32) -> Vec<f32> {
+/// crate 内公开=相机键轨（KCTR/KTTR/KCRL）镜头动画面复用（P2 摄像机刀）。
+pub(crate) fn sample_track(track: &KeyTrackF32, t: f32) -> Vec<f32> {
     let frames = &track.frames;
     if frames.is_empty() {
         return Vec::new();

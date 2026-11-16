@@ -53,7 +53,7 @@ pub mod source;
 pub mod winit_host;
 
 pub use queue::{
-    BusLedgerRow, CameraCommandQueue, InputCommandBus, QueuedPan, StampDisposition,
+    BusLedgerRow, CameraCommandQueue, InputCommandBus, PanApply, QueuedPan, StampDisposition,
     StampedAuditRow, TickCommandRead, OUTBOUND_CHAIN_CONTRACT,
 };
 pub use route::{

@@ -184,6 +184,13 @@ fn constants_coherence() {
         .all(|f| *f < CAMERA_FIELD_COUNT));
     assert!(camera_field_is_angle(2) && camera_field_is_angle(4) && camera_field_is_angle(5));
     assert!(!camera_field_is_angle(0) && !camera_field_is_angle(1));
+    // 角度域勘正（P2 摄像机刀 2026-11-16）：{2,3,4,5,9} 全集——原 [2,4,5]
+    // 为 float-case 字面量部分读；域 9 timed 无 wrap、域 6/7/8 plain。
+    assert!(camera_field_is_angle(3) && camera_field_is_angle(9));
+    assert!(
+        !camera_field_is_angle(6) && !camera_field_is_angle(7) && !camera_field_is_angle(8),
+        "域 6/7/8=plain（「域 7 同形」系 7.00649e-45=float(int 5) 误读）"
+    );
     // 命令码=0xa0000|子码 形态（E-0210 对象+8 dword 域同构）。
     assert_eq!(CMD_PAUSE, 0x0a_0000 | 1);
     assert_eq!(CMD_UNPAUSE, 0x0a_0000 | 2);

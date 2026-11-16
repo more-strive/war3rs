@@ -203,6 +203,56 @@ impl SceneCamera {
             },
         }
     }
+
+    /// 按时间采样模型相机键轨（P2 摄像机刀·镜头动画面：E-0235 刀5 消费——
+    /// KCTR/KTTR dim3 位移键轨线性采样〔f0=[0,0,0] 语料互证=相对偏移加法
+    /// 承载；lineType>1 切线域未消费=线性承载，anima 同纪律〕，KCRL/KCVS
+    /// dim1 只读投影进 [`CameraAnimFace`]——roll 无矩阵消费面（未证），
+    /// KCVS 语料零样本）。t=毫秒（KeyFrameF32.time u32 域）。
+    pub fn animated_from(cam: &Camera, t_ms: f32) -> (Self, CameraAnimFace) {
+        let mut eye = cam.position;
+        let mut at = cam.target;
+        let mut face = CameraAnimFace::default();
+        if let Some(k) = &cam.translation {
+            if let Some(v) = crate::render::anima::sample_track(k, t_ms).get(0..3) {
+                for i in 0..3 {
+                    eye[i] += v[i];
+                }
+                face.translation_sampled = true;
+            }
+        }
+        if let Some(k) = &cam.target_translation {
+            if let Some(v) = crate::render::anima::sample_track(k, t_ms).get(0..3) {
+                for i in 0..3 {
+                    at[i] += v[i];
+                }
+                face.target_translation_sampled = true;
+            }
+        }
+        face.roll = cam
+            .roll
+            .as_ref()
+            .and_then(|k| crate::render::anima::sample_track(k, t_ms).first().copied());
+        face.visibility = cam
+            .visibility
+            .as_ref()
+            .and_then(|k| crate::render::anima::sample_track(k, t_ms).first().copied());
+        let mut s = Self::from_first(cam);
+        s.eye = eye;
+        s.at = at;
+        (s, face)
+    }
+}
+
+/// 相机键轨动画投影（KCRL/KCVS dim1——矩阵消费面未证，只读承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct CameraAnimFace {
+    /// KCRL roll 采样值（无键轨=None）。
+    pub roll: Option<f32>,
+    /// KCVS 可见性采样值（语料零样本——通道承载）。
+    pub visibility: Option<f32>,
+    pub translation_sampled: bool,
+    pub target_translation_sampled: bool,
 }
 
 const SHADER: &str = r#"
