@@ -62,6 +62,28 @@
 //! （TimerEvent=唯一 Closed 源；GameState/GameEvent/玩家/对话域=Pending
 //! 无自主激发；单位/区域/交互域=Unsupported 红线）。
 
+//! **config/main 体面十一名（E-0211 增补V，2026-11-16 JASS native 扩展刀）**：
+//! 宿主单例 DAT_6fbe4238 五体共域定谳（+0x30 地图信息对象〔name@+0x4/
+//! description@+0x10/placement@+0x48 byte〕/+0x44 玩家数 dword 直写/
+//! +0x58 玩家槽数组/+0x98 队伍数组子域〔FUN_6f1cbb20 重定尺寸器〕/起始
+//! 位置记录 host+index*0x2c〔x@+0xac/y@+0xb0/已定义旗@+0xd0〕）；Player=
+//! 槽表读（无门）+FUN_6f1c3200（句柄表惰建 getter）+**FUN_6f2651d0 幂等
+//! 句柄注册**（哈希查同对象返既有句柄——同槽恒同句柄；引擎句柄值基=
+//! 0x100000，产品=身份分域基维持）；GetCameraMargin=偏好 int
+//! ("CameraMargins",left/right/top/bottom,缺省 0)×128.0（四键串带读
+//! 0x6f967050 定谳+跳表四项+常量 0x6f95d80c=128.0f；t>3 default 臂 EAX=0
+//! →0.0）；SetCameraBounds=8 输入浮点记录面（四角变换 FUN_6f347ae0→
+//! FUN_6f347b80=**运行期角度矩阵覆写**〔DAT_6fb696f8=π/2−θ_运行期〕
+//! 静态不可折算——min/max 折叠沿留）；SetDayNightModels/SetMapMusic=
+//! 呈现域记录面（FUN_6f366f10 光照回调族/FUN_6f33ce60=DAT_6fbe5d80
+//! fadeRate 直写+播放链 E-0129 域——运行期域不建模；SetMapMusic
+//! random≠0→fade 位型 0xFFFFFFFF〔asm CMOVNZ〕）。Booty Bay e2e 停点：
+//! config SetMapName→**SetPlayerStartLocation@0x6f1f6300**
+//! （SetPlayerSlotAvailable 不在 1291 表=负观察）；main GetCameraMargin→
+//! SetCameraBounds/SetDayNightModels 全量执行后停 **CreateMIDISound@
+//! 0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内首个表内
+//! native——BJ 函数非 native 面；SetMapMusic 其后未及）。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -196,6 +218,113 @@ pub enum TriggerJournalOp {
     },
 }
 
+// ===== config/main 体面状态域（E-0211 增补V） =====
+
+/// player 句柄基（Player native 产品面身份——引擎=host+0x58 槽表读+FUN_6f2651d0
+/// 幂等注册：同对象返既有句柄〔哈希查体级钉定〕，句柄值基 0x100000；产品=
+/// 稳定身份分域，同槽幂等=PLAYER_HANDLE_BASE+index）。
+pub const PLAYER_HANDLE_BASE: i32 = 0x3000_0000;
+
+/// 起始位置记录（FUN_6f1cd480 体：记录基=host+index*0x2c——x@+0xac/
+/// y@+0xb0（real 位型间接读）/已定义旗@+0xd0=1）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StartLocationRecord {
+    pub x: f32,
+    pub y: f32,
+    /// `[base+0xd0]=1`（DefineStartLocation 写 1——"已定义"旗如实承载）。
+    pub defined: bool,
+}
+
+/// 会话宿主单例 `DAT_6fbe4238` 产品面（增补V 五体共域定谳：SetPlayers/
+/// Player/SetTeams/DefineStartLocation/SetMapName 族同宿主 thiscall）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct MapHostState {
+    /// host+0x44 dword（SetPlayers 0x6f1f64a0 直写——字节消歧 24B）。
+    pub players: Option<i32>,
+    /// host+0x98 队伍数组子域计数（SetTeams 0x6f1f6b70→FUN_6f1cbb20 重定
+    /// 尺寸器 this[1]——增=新槽 0x10 步进清零/减=FUN_6f1bbec0 逐槽析构；
+    /// 产品=计数承载，容器机械不建模）。
+    pub teams: Option<i32>,
+    /// 地图信息对象（*(host+0x30)）+0x48 **byte**（SetGamePlacement
+    /// 0x6f1f56a0：`mov al,[ebp+8]; mov [ecx+0x48],al`——低字节承载）。
+    pub placement: Option<i32>,
+    /// 地图信息对象+0x4（SetMapName 0x6f1f5f20：串 id→FUN_6f1fba20 解析链
+    /// →FUN_6f051310 RCString 引用赋值 setter）。**产品=实参串 id 原样**：
+    /// 引擎存解析后节点（TRIGSTR_ 前缀→FUN_6f6d0fa0 atoi 后缀→FUN_6f6d0ca0
+    /// wts 表查，miss→DAT_6f950d90=空串；非 TRIGSTR→原 cstr）——解析链与
+    /// wts 表域归 mapload 串表面（本刀白名单外），文本经
+    /// [`TickExecDomain::string_text`] 消费侧解析。
+    pub name_id: Option<i32>,
+    /// 地图信息对象+0x10（SetMapDescription 0x6f1f5e90 同形双体）。
+    pub description_id: Option<i32>,
+    /// 起始位置记录表（FUN_6f1cd480——无界检查如实：引擎索引越界=host
+    /// 域外原始写 UB，产品=BTreeMap 承载任意 index）。
+    pub start_locations: BTreeMap<i32, StartLocationRecord>,
+}
+
+/// GetCameraMargin 偏好输入（FUN_6f02a380 偏好 int getter 双路的产品面：
+/// 内存覆盖表路 FUN_6f022250/偏好读路 FUN_6f18aff0——运行期用户配置，
+/// 静态无值=显式输入；缺省 0〔asm `PUSH 0x0`〕）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct CameraMarginsPrefs {
+    /// 键 "left"@0x6f967050（t=0 臂——common.j CAMERA_MARGIN_LEFT=0）。
+    pub left: Option<i32>,
+    /// 键 "right"@0x6f967068（t=1）。
+    pub right: Option<i32>,
+    /// 键 "top"@0x6f967070（t=2）。
+    pub top: Option<i32>,
+    /// 键 "bottom"@0x6f967074（t=3）。
+    pub bottom: Option<i32>,
+}
+
+impl CameraMarginsPrefs {
+    /// GetCameraMargin(t)（0x6f1e1a20）：四臂跳表@0x6f1e1a74 读键串→
+    /// FUN_6f02a380(section="CameraMargins"@0x6f967058, 键, 缺省 0)→
+    /// `CVTDQ2PS × MULSS [0x6f95d80c=128.0f]`；t>3 default 臂 EAX=0（XOR
+    /// 先行）→0.0。
+    pub fn margin(self, margin_type: i32) -> f32 {
+        let v = match margin_type {
+            0 => self.left,
+            1 => self.right,
+            2 => self.top,
+            3 => self.bottom,
+            _ => Some(0), // default 臂：EAX 已 XOR 清零——×128.0=0.0。
+        }
+        .unwrap_or(0);
+        (v as f32) * 128.0
+    }
+}
+
+/// SetMapMusic 记录（0x6f1f5ef0→JMP FUN_6f33ce60：`DAT_6fbe5d80=fadeRate`
+/// 直写+Ordinal_501("Music") 域 intern；播放链=E-0129 事实④ FUN_6f33b540
+/// 环——运行期域不建模）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MapMusicState {
+    /// music 串 id（FUN_6f0516f0 访问前实参）。
+    pub music_id: i32,
+    /// random 位（`CMP [EBP+0xc],0`）。
+    pub random: bool,
+    /// fadeRate **位型**（random≠0→`CMOVNZ ESI,-1`=0xFFFFFFFF；否则=
+    /// fadeInInterval 实参位型——DAT_6fbe5d80 直写值）。
+    pub fade_bits: u32,
+}
+
+/// 呈现域记录面（SetDayNightModels/SetMapMusic/SetCameraBounds——引擎
+/// 深层域=光照回调族/播放链/相机运行期矩阵，均不建模=记录面沿守）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct PresentationState {
+    /// day 模型串 id（FUN_6f366f10 param_1 非 0 支——[game+0x3bc] 光照域
+    /// [+0x338] 惰建+回调对 FUN_6f18ed70/6f18ecb0 安装）。
+    pub day_model_id: Option<i32>,
+    /// night 模型串 id（对称支 [+0x33c]）。
+    pub night_model_id: Option<i32>,
+    pub music: Option<MapMusicState>,
+    /// SetCameraBounds 8 输入浮点（FUN_6f345420：四角 FUN_6f347ae0 变换→
+    /// min/max 折叠存 +0x4cc..+0x4d8+四角 +0x550..+0x56c——变换=运行期
+    /// 角度矩阵〔FUN_6f347b80：π/2−θ 覆写〕静态不可折算，产品=输入记录）。
+    pub camera_bounds: Option<[f32; 8]>,
+}
+
 /// Convert* 恒等族块界（E-0211 增补T：0x6f1db6d0..0x6f1db9f0 连续 44 个
 /// native 全域 `return param_1`——块字节读 `55 8B EC 8B 45 08 5D C3` 每
 /// 0x10 对齐 0xCC 填充 + 44 体伪码全等；块界内 NATIVE_TABLE 条目即本族）。
@@ -310,6 +439,16 @@ pub struct TickExecCore {
     next_group_handle: i32,
     /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
     journal: Vec<TriggerJournalEntry>,
+    /// 会话宿主单例产品面（增补V——config 体面写域）。
+    map_host: MapHostState,
+    /// GetCameraMargin 偏好输入（增补V——显式输入，缺省全 None→0.0）。
+    camera_margins: CameraMarginsPrefs,
+    /// 呈现域记录面（增补V——main 体面写域）。
+    presentation: PresentationState,
+    /// CGameUI 单例在场读数（增补V——SetDayNightModels 的 FUN_6f34f3a0(1,0)
+    /// TEST/JZ 零门：创建形参 (1,0)=缺则建，零返仅分配失败域；生命周期
+    /// 静态未钉=显式输入，缺省 true）。
+    game_ui_alive: bool,
 }
 
 impl TickExecCore {
@@ -325,7 +464,27 @@ impl TickExecCore {
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
             journal: Vec::new(),
+            map_host: MapHostState::default(),
+            camera_margins: CameraMarginsPrefs::default(),
+            presentation: PresentationState::default(),
+            game_ui_alive: true,
         }
+    }
+
+    /// 会话宿主单例读面（config 体面写域——players/teams/placement/
+    /// name/description/起始位置表）。
+    pub fn map_host(&self) -> &MapHostState {
+        &self.map_host
+    }
+
+    /// 呈现域读面（main 体面写域——day/night 模型/music/camera bounds）。
+    pub fn presentation(&self) -> &PresentationState {
+        &self.presentation
+    }
+
+    /// GetCameraMargin 偏好输入写面（显式输入——运行期用户配置的产品注入口）。
+    pub fn camera_margins_mut(&mut self) -> &mut CameraMarginsPrefs {
+        &mut self.camera_margins
     }
 
     /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
@@ -596,6 +755,109 @@ impl NativeBridge for TickExecCore {
                 "槽23 共享销毁链体未转录（FUN_6f0385d0）",
                 va::FN_SLOT23_DESTROY,
             )),
+            // ===== E-0211 增补V：config/main 体面（宿主单例+呈现域记录） =====
+            // FUN_6f1f5f20：ECX=串 id→FUN_6f1fba20 解析链→地图信息对象
+            // （[host+0x30]）+0x4 经 FUN_6f051310 RCString 引用赋值。产品=
+            // 实参串 id 原样（TRIGSTR/wts 解析链归 mapload 窗——锚注记）。
+            "SetMapName" => {
+                self.map_host.name_id = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1f5e90 同形双体：+0x10（Description 字段 setter）。
+            "SetMapDescription" => {
+                self.map_host.description_id = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1f64a0：`mov eax,[0x6fbe4238]; mov [eax+0x44],ecx`
+            // ——host+0x44 dword 直写（24B 字节消歧）。
+            "SetPlayers" => {
+                self.map_host.players = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1f6b70：`mov ecx,[host]; lea ecx,[ecx+0x98];
+            // call FUN_6f1cbb20(param)`——队伍数组重定尺寸器（增=清零新
+            // 槽/减=逐槽析构，终途 this[1]=param）。产品=计数承载。
+            "SetTeams" => {
+                self.map_host.teams = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1f56a0：`mov al,[ebp+8]; mov [ecx+0x48],al`——地图
+            // 信息对象+0x48 **byte** 写（低 8 位承载）。
+            "SetGamePlacement" => {
+                self.map_host.placement = Some(handle_arg(args, 0) & 0xff);
+                Ok(null_slot())
+            }
+            // FUN_6f1df300→FUN_6f1cd480（host thiscall）：记录基=host+
+            // index*0x2c；x@+0xac/y@+0xb0（间接读 real 位型）、旗@+0xd0=1。
+            // 无界检查如实（引擎越界=域外原始写 UB；产品=BTreeMap 任意 index）。
+            "DefineStartLocation" => {
+                let index = handle_arg(args, 0);
+                self.map_host.start_locations.insert(
+                    index,
+                    StartLocationRecord {
+                        x: real_arg(args, 1),
+                        y: real_arg(args, 2),
+                        defined: true,
+                    },
+                );
+                Ok(null_slot())
+            }
+            // FUN_6f1f1e70：`mov ecx,[host]; push index; call FUN_6f1c3330`
+            // （=`*(host+0x58+index*4)` 槽表读，无门）→FUN_6f1c3200（句柄表
+            // 惰建 getter）→FUN_6f2651d0(obj,0) **幂等**注册（同对象返既有
+            // 句柄——体级钉定）。产品=PLAYER_HANDLE_BASE+index 稳定句柄。
+            "Player" => Ok(handle_slot(
+                PLAYER_HANDLE_BASE.wrapping_add(handle_arg(args, 0)),
+            )),
+            // FUN_6f1e1a20：四臂跳表@0x6f1e1a74→键串 {left,right,top,bottom}
+            // →FUN_6f02a380(section "CameraMargins", 键, 缺省 0)→int×128.0f
+            // （0x6f95d80c）；t>3 default 臂=0.0。返回 real 位型。
+            "GetCameraMargin" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: (self.camera_margins.margin(handle_arg(args, 0)).to_bits()) as i32,
+            }),
+            // FUN_6f1f4090：8 参按 `*param_N` 间接读（real 位型）拷 8×4B 栈块
+            // →FUN_6f34f3a0(CGameUI getter)→FUN_6f34da20（[+0x254] 相机
+            // 管理器）→FUN_6f345420 bounds 方法（四角变换+min/max 折叠存
+            // +0x4cc..0x4d8——E-0213 体）→[CGameUI+0x3c0]≠0→FUN_6f3913b0
+            // （监听器复位带）。变换=运行期角度矩阵（FUN_6f347b80：
+            // DAT_6fb696f8=π/2−θ 覆写）静态不可折算——产品=8 输入记录面。
+            "SetCameraBounds" => {
+                let mut bounds = [0.0f32; 8];
+                for (i, b) in bounds.iter_mut().enumerate() {
+                    *b = real_arg(args, i);
+                }
+                self.presentation.camera_bounds = Some(bounds);
+                Ok(null_slot())
+            }
+            // FUN_6f1f4940：FUN_6f34f3a0(1,0) 游戏对象门（TEST/JZ——零返仅
+            // 分配失败域=显式输入 game_ui_alive）→[game+0x3bc] 光照域
+            // FUN_6f366f10(day,night)：各自 [+0x338]/[+0x33c] 惰建+回调对
+            // 安装（FUN_6f36ea90/6f362650 体未取=光照运行期域不建模）。
+            "SetDayNightModels" => {
+                if self.game_ui_alive {
+                    self.presentation.day_model_id = Some(handle_arg(args, 0));
+                    self.presentation.night_model_id = Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f5ef0：`ECX=串 id; CMP random,0; CMOVNZ fade,-1;
+            // CALL FUN_6f0516f0; JMP FUN_6f33ce60`（=DAT_6fbe5d80=fadeRate
+            // 直写+Ordinal_501("Music") 域 intern——播放链 E-0129 域不建模）。
+            "SetMapMusic" => {
+                let random = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                let fade_bits = if random {
+                    0xFFFF_FFFF
+                } else {
+                    args.get(2).map(|s| s.value as u32).unwrap_or(0)
+                };
+                self.presentation.music = Some(MapMusicState {
+                    music_id: handle_arg(args, 0),
+                    random,
+                    fade_bits,
+                });
+                Ok(null_slot())
+            }
             _ => {
                 // 表内其余 native：fn 在档但实现体未取证——结构化拒（fn_va
                 // 透出）；表外=未注册名。
@@ -695,6 +957,19 @@ impl TickExecDomain {
     /// 单元照原样透出——调用方按 `initialized` 判）。
     pub fn global(&self, name: &str) -> Option<&VarCell> {
         self.globals.get(name)
+    }
+
+    /// 串 id→文本（增补V 消费面）：字面量域=编译器 symref 侧表（intern 表
+    /// =字面量串表同体——增补R；[`StreamVm`] 私有 `string_text` 同形公共化，
+    /// symtab 由调用方〔编译产物〕供给）；运行期域=会话串堆。引擎侧
+    /// SetMapName 存 FUN_6f1fba20 解析后节点（TRIGSTR→wts 表）——解析链
+    /// 归 mapload 窗，本面=产品消费侧文本解析。
+    pub fn string_text(&self, symtab: &[String], id: i32) -> Option<String> {
+        if id >= crate::script_runtime::stream_vm::RUNTIME_STRING_BASE {
+            self.strings.get(id).map(str::to_string)
+        } else {
+            symtab.get(id as usize).cloned()
+        }
     }
 
     /// 会话形态按名运行（宿主推进面——`<init>`/config/main/arming 函数；

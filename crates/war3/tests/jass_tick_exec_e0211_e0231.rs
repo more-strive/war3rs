@@ -673,3 +673,223 @@ fn convert_identity_family_and_create_group() {
     let out = core.try_call("CreateGroup", &[]).unwrap();
     assert_eq!(out.value, GROUP_HANDLE_BASE + 1, "递增不透明身份");
 }
+
+// ===== E-0211 增补V（2026-11-16）：config/main 体面十一名 =====
+
+/// 真实 Booty Bay war3map.j config 片段（真档 21075B/556 行 539-556 行原文
+/// 转录——SetGamePlacement 实参 MAP_PLACEMENT_TEAMS_TOGETHER=ConvertPlacement(1)
+/// 按 common.j 常量带展开形）：SetMapName→SetMapDescription→SetPlayers→
+/// SetTeams→SetGamePlacement→DefineStartLocation×2 全量执行后停
+/// **SetPlayerStartLocation@0x6f1f6300**（表内未转录体=结构化停；其后的
+/// SetPlayerSlotAvailable 不在 1291 表=负观察在档）。宿主域状态逐字段对账
+/// （E-0211 增补V 五体共域：+0x44/+0x98/+0x30+0x48/起始位置记录 index*0x2c）。
+#[test]
+fn cfgmain_config_fragment_real_corpus() {
+    let src = r#"
+function config takes nothing returns nothing
+    call SetMapName( "TRIGSTR_003" )
+    call SetMapDescription( "TRIGSTR_005" )
+    call SetPlayers( 2 )
+    call SetTeams( 2 )
+    call SetGamePlacement( ConvertPlacement(1) )
+
+    call DefineStartLocation( 0, -8384.0, 1792.0 )
+    call DefineStartLocation( 1, 8448.0, 2048.0 )
+
+    // Player setup
+    call SetPlayerStartLocation( Player(0), 0 )
+endfunction
+"#;
+    let out = compile(src);
+    let asm = assemble(&out);
+    let program = asm.program();
+    // 真档 config 无 globals（〈init〉=common.j 常量带产物——语料链面在
+    // world_entry_script §6）；片段直跑 config。
+    let mut domain = TickExecDomain::new();
+    match domain.run_named(&program, "config") {
+        boot::RunOutcome::Ran { result, .. } => match result {
+            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
+                name,
+                anchor,
+                ..
+            }) => {
+                assert_eq!(name, "SetPlayerStartLocation", "新停点（表内未转录体）");
+                assert_eq!(anchor, 0x6f1f_6300, "natives 表 fn VA");
+            }
+            other => panic!("config 应结构化停 SetPlayerStartLocation，得 {other:?}"),
+        },
+        other => panic!("config 应可运行：{other:?}"),
+    }
+    // 宿主域状态（停点前全部写域对账）。
+    let host = domain.core.map_host();
+    assert_eq!(host.players, Some(2), "host+0x44 dword 直写");
+    assert_eq!(host.teams, Some(2), "host+0x98 队伍数组计数");
+    assert_eq!(
+        host.placement,
+        Some(1),
+        "地图信息对象+0x48（ConvertPlacement(1) 恒等）"
+    );
+    let sl0 = host.start_locations.get(&0).expect("起始位置 0");
+    assert_eq!(sl0.x, -8384.0f32);
+    assert_eq!(sl0.y, 1792.0f32);
+    assert!(sl0.defined, "[base+0xd0]=1");
+    let sl1 = host.start_locations.get(&1).expect("起始位置 1");
+    assert_eq!(sl1.x, 8448.0f32);
+    assert_eq!(sl1.y, 2048.0f32);
+    assert_eq!(host.start_locations.len(), 2);
+    // 串 id 记录面+消费侧文本解析（字面量域=symref 侧表——intern 表同体）。
+    let name_id = host.name_id.expect("SetMapName 已执行");
+    assert_eq!(
+        domain.string_text(asm.symbols, name_id).as_deref(),
+        Some("TRIGSTR_003")
+    );
+    let desc_id = host.description_id.expect("SetMapDescription 已执行");
+    assert_eq!(
+        domain.string_text(asm.symbols, desc_id).as_deref(),
+        Some("TRIGSTR_005")
+    );
+}
+
+/// 真实 Booty Bay war3map.j main 首三调用片段（真档 520-523 行原文转录——
+/// CAMERA_MARGIN_* 四常量按 common.j 原文带入 globals）：SetCameraBounds
+/// （GetCameraMargin×8 参计算）→SetDayNightModels→SetMapMusic **全量执行至
+/// 完成**（码 1）；偏好注入（left=1/bottom=2）⇒ 对应臂 128.0/256.0 位移；
+/// SetMapMusic random 位 CMOVNZ 两态（true→fade_bits=0xFFFFFFFF/false→
+/// 实参位型）。
+#[test]
+fn cfgmain_main_fragment_camera_and_presentation() {
+    let src = r#"
+globals
+    constant integer CAMERA_MARGIN_LEFT = 0
+    constant integer CAMERA_MARGIN_RIGHT = 1
+    constant integer CAMERA_MARGIN_TOP = 2
+    constant integer CAMERA_MARGIN_BOTTOM = 3
+endglobals
+
+function mainlike takes nothing returns nothing
+    call SetCameraBounds( -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+    call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+    call SetMapMusic( "Music", true, 0 )
+endfunction
+
+function musicpass takes nothing returns nothing
+    call SetMapMusic( "Music", false, 0.5 )
+endfunction
+"#;
+    let out = compile(src);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+
+    // 偏好注入先于运行（GetCameraMargin=运行期用户配置——显式输入面）。
+    {
+        let prefs = domain.core.camera_margins_mut();
+        prefs.left = Some(1);
+        prefs.bottom = Some(2);
+    }
+    let exit = run_fn(&mut domain, &program, "mainlike");
+    assert_eq!(
+        exit.code, EXIT_COMPLETED,
+        "main 片段全量执行（增补V 十一名闭合）"
+    );
+    let pres = domain.core.presentation();
+    // left=1→128.0/bottom=2→256.0；right/top 缺省 0.0。
+    let bounds = pres.camera_bounds.expect("SetCameraBounds 已执行");
+    let want = [
+        -10240.0f32 + 128.0,
+        -5376.0f32 + 256.0,
+        10240.0f32,
+        3840.0f32,
+        -10240.0f32 + 128.0,
+        3840.0f32,
+        10240.0f32,
+        -5376.0f32 + 256.0,
+    ];
+    assert_eq!(bounds, want, "GetCameraMargin 参计算（偏好臂×128.0）");
+    // day/night 串 id+文本（真档 DNC 路径——JASS \\ 转义=单反斜杠值）。
+    let day_id = pres.day_model_id.expect("day 模型");
+    assert_eq!(
+        domain.string_text(asm.symbols, day_id).as_deref(),
+        Some("Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl")
+    );
+    let night_id = pres.night_model_id.expect("night 模型");
+    assert_eq!(
+        domain.string_text(asm.symbols, night_id).as_deref(),
+        Some("Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl")
+    );
+    // SetMapMusic random=true→CMOVNZ fade_bits=0xFFFFFFFF。
+    let music = pres.music.expect("SetMapMusic 已执行");
+    assert_eq!(
+        domain.string_text(asm.symbols, music.music_id).as_deref(),
+        Some("Music")
+    );
+    assert!(music.random);
+    assert_eq!(
+        music.fade_bits, 0xFFFF_FFFF,
+        "random≠0→-1 缺省（asm CMOVNZ）"
+    );
+    // 第二态：random=false→fade=实参位型（0.5f32=0x3F000000）。
+    let _ = run_fn(&mut domain, &program, "musicpass");
+    let music = domain.core.presentation().music.expect("覆写");
+    assert!(!music.random);
+    assert_eq!(music.fade_bits, 0x3F00_0000, "0.5f32 位型直传");
+}
+
+/// Player 稳定句柄（FUN_6f2651d0 幂等注册体级钉定——同槽恒同句柄）+
+/// GetCameraMargin 四臂/default 臂+byte 写承载+结构化 Unsupported 沿守
+/// （表内未转录/表外负观察/组操作族——禁静默 0 槽红线）。
+#[test]
+fn cfgmain_player_margins_and_structured_guards() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
+
+    let i = |v: i32| Slot {
+        kind: slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+    let p0a = core.try_call("Player", &[i(0)]).unwrap();
+    let p0b = core.try_call("Player", &[i(0)]).unwrap();
+    assert_eq!(p0a, p0b, "同槽幂等（哈希查返既有句柄——增补V B 体）");
+    assert_eq!(p0a.kind, slot_kind::HANDLE);
+    assert_eq!(p0a.value, PLAYER_HANDLE_BASE);
+    let p5 = core.try_call("Player", &[i(5)]).unwrap();
+    assert_eq!(p5.value, PLAYER_HANDLE_BASE + 5);
+    let hid = core.try_call("GetHandleId", &[p0a]).unwrap();
+    assert_eq!(hid.value, p0a.value, "GetHandleId 恒等");
+
+    // GetCameraMargin：缺省全 None→0×128.0=0.0（asm PUSH 0 缺省）；t>3
+    // default 臂 EAX=0→0.0。
+    for t in 0..=4 {
+        let out = core.try_call("GetCameraMargin", &[i(t)]).unwrap();
+        assert_eq!(out.kind, slot_kind::REAL, "sig (I)R");
+        assert_eq!(f32::from_bits(out.value as u32), 0.0, "t={t} 缺省 0");
+    }
+    // 偏好注入（mut 写面——行为面由下臂循环对账）。
+    core.camera_margins_mut().left = Some(1);
+    core.camera_margins_mut().top = Some(2);
+    for (t, expect) in [(0i32, 128.0f32), (1, 0.0), (2, 256.0), (3, 0.0), (4, 0.0)] {
+        let out = core.try_call("GetCameraMargin", &[i(t)]).unwrap();
+        assert_eq!(f32::from_bits(out.value as u32), expect, "t={t}");
+    }
+
+    // SetGamePlacement byte 承载（mov al/[ecx+0x48],al——低 8 位）。
+    core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
+    assert_eq!(core.map_host().placement, Some(0xAA));
+
+    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出）/表外名（负观察
+    // anchor=0）/组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
+    let err = core
+        .try_call("SetPlayerStartLocation", &[p0a, i(0)])
+        .unwrap_err();
+    assert_eq!(err.anchor, 0x6f1f_6300);
+    let err = core
+        .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
+        .unwrap_err();
+    assert_eq!(err.anchor, 0, "不在 NATIVE_TABLE 1291（负观察在档）");
+    let err = core
+        .try_call("FirstOfGroup", &[i(0x6000_0000)])
+        .unwrap_err();
+    assert_ne!(err.anchor, 0, "组操作族 fn 在档=结构化拒（非静默）");
+}

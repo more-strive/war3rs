@@ -1,0 +1,69 @@
+E-0211 增补V 自足摘要：config/main 体面 callee 链十一体+操作数消歧+GetCameraMargin 四全局带
+（写码窗补录 job，2026-11-16；目标 Game.dll sha256 e04d1716… 开工复核吻合；
+共享热桥 driver 24588）
+
+## 产物清单
+
+| 类别 | 文件 | SHA-256 |
+|---|---|---|
+| job | `evidence/jobs/job-e0211v-cfgmain-callees.json`（11 体 batch_decompile+8 read_bytes） | — |
+| raw | `evidence/raw/out-20261116102515-e0211v-cfgmain-callees-tlrk.json`（11 体+8 读全 ok） | e061fc850315009e0bdf6880172828ed9de1a7b88f9d4cfe55c313b41a206dee |
+| raw | `evidence/raw/out-20261116104600-e0211v-followup-w5f6.json`（FUN_6f347b80/6f6d0fa0/6f6d0ca0 三体+SetTeams 24B） | 8b4834974522842fdbfd2034a134a64692949779e52d5c556939c0e1b603ca50 |
+| raw | `evidence/raw/out-20261116104712-e0211v-consts-j5ao.json`（0x6f950d90×16B+0x6fb696f8×4B） | ec6f24116ff4762dfc4e6f109ba3f6c09cda6e3f5976281f7a24264c0c73b075 |
+| raw | `evidence/raw/out-20261116102323-e0211v-cfgmain-callees-7dzb.json`（首投 target_unavailable=冷启动竞速，19 调用全错如实记档） | 2c32d4409981f9efa1cf49fc45bacddf17ffd5bd2371234c4d3216c2061368c5 |
+
+## 事实面（消费锚）
+
+### A. 宿主域 DAT_6fbe4238（会话宿主单例——五体共域定谳）
+
+- SetPlayers 0x6f1f64a0 字节（24B）：`mov eax,[0x6fbe4238]; mov ecx,[ebp+8]; mov [eax+0x44],ecx` ⇒ **host+0x44=dword 直写**（玩家数）。
+- Player 0x6f1f1e70 字节（32B）：`mov ecx,[0x6fbe4238]; push [ebp+8]; call FUN_6f1c3330`（玩家槽表读）→`mov ecx,[0x6fbe4238]; mov esi,eax; call FUN_6f1c3200`（句柄表惰建 getter：[this+0x1c]==0→FUN_6f1c1380+FUN_6f268720，返 [this+0x1c]）→`push 0; call FUN_6f2651d0`（截断前）⇒ **三 callee 全 host thiscall**。
+- **FUN_6f1c3330 体**（E-0213 raw b 复核同源）：`return *(in_ECX + 0x58 + param_1*4)` ⇒ **host+0x58=玩家槽数组**（dword/槽，无界检查如实）。
+- SetTeams 0x6f1f6b70 字节（24B 全）：`mov ecx,[0x6fbe4238]; push [ebp+8]; lea ecx,[ecx+0x98]; call FUN_6f1cbb20` ⇒ **host+0x98=队伍数组子域**。
+- **FUN_6f1cbb20 体**（数组重定尺寸器，this=host+0x98）：this[1]=计数（+4）/this[0]=容量（+0）/this[3]=增长步（+0xc，0→FUN_6f1bfa40(param) 缺省步）/this[2]=基址（+8）。增：容量不足→步长上取整 FUN_6f1c9080(newcap) 扩容→新槽 4-dword（0x10 步进）清零→计数=param；减：FUN_6f1bbec0() 逐槽析构；终途 this[1]=param。⇒ **SetTeams(n)=队伍数组重定尺寸为 n**。
+- DefineStartLocation 0x6f1df300 字节（24B）：`push [ebp+0x10](y); mov ecx,[0x6fbe4238]; push [ebp+0xc](x); push [ebp+8](index); call FUN_6f1cd480`。
+- **FUN_6f1cd480 体**（host thiscall）：`base = host + index*0x2c`（**步长 0x2C=44B/起始位置记录**）；`[base+0xac]=x`（间接读 *param_2=real 位型）、`[base+0xb0]=y`、`[base+0xd0]=1`（已定义旗）⇒ **DefineStartLocation(i,x,y)=起始位置记录写**（无界检查如实——索引越界=引擎 UB 域）。
+
+### B. FUN_6f2651d0 句柄注册体（Player/CreateTimer/CreateGroup/Hevent 共原语）
+
+- 对象非空门+会话域门（FUN_6f037350 tag 0x2b61676c+0x20==0）→ **幂等查**：哈希桶 [this+0x1c0]+(mask&obj_id)*0xc 链走（obj_id=[obj+0x10]），命中且句柄表 [this+0x19c]+handle*0xc 处对象==obj → **返既有句柄**（同对象恒同句柄）。
+- miss 分配：空闲链 [this+0x188] 空 → **新句柄=[this+0x198]+0x100000**（**引擎句柄值基=0x100000**）；否则弹空闲链。插入节点 {+0 id,+0x18 handle,+0x1c obj_id}+事件 0x80267（FUN_6f039050）+FUN_6f0380b0。
+- 产品面对齐：既有产品句柄基（TIMER/HEVENT/GROUP 分域）=身份分域面维持；**同对象幂等**（Player(i) 重复调用同句柄）=体级钉定。
+
+### C. GetCameraMargin 链全闭（增补U 未决② 收口）
+
+- 四全局带读 0x6f967050×0x40B：`"left"\0`@0x6f967050、**`"CameraMargins"\0`@0x6f967058**、`"right"\0`@0x6f967068、`"top"\0`@0x6f967070、`"bottom"\0`@0x6f967074（其后 0x6f967080="JassWar3.cpp" 面2 锚）——四臂=**Storm 偏好注册表键**（section="CameraMargins"）。
+- 跳表 0x6f1e1a74 四项={0x6f1e1a34,0x6f1e1a3b,0x6f1e1a42,0x6f1e1a49}（与增补U asm 对合）；常量 0x6f95d80c=0x43000000=**128.0f**。
+- **FUN_6f02a380 体**=偏好 int getter 双路：内存覆盖表（FUN_6f021fb0 域 [iVar2+4]/[iVar2+8] 非零门+FUN_6f022250 查）命中→FUN_6f022080(段,键,缺省)；否则偏好读 FUN_6f18aff0(键,&out,缺省)（[会话+4] 非零先 FUN_6f18b1a0）→out。**缺省=压栈 0**（asm `PUSH 0x0`）。
+- ⇒ **GetCameraMargin(t)=偏好 int("CameraMargins",key[t],缺省 0)×128.0**；t>3 落 default 臂 EAX=0（XOR 先行）→0.0。无偏好配置=0.0。common.j 常量对合：CAMERA_MARGIN_LEFT=0/RIGHT=1/TOP=2/BOTTOM=3（war3x.mpq common.j 646-649 行）。
+
+### D. SetMapName/SetMapDescription 串链（增补U 未决① 收口）
+
+- SetMapName asm（增补U）：ECX=串 id→FUN_6f1fba20→ECX=[host+0x30]（地图信息对象）+0x4 经 FUN_6f051310（RCString 引用赋值拷贝=增补R 体）setter；SetMapDescription 同形 +0x10。
+- **FUN_6f1fba20 体**=串解析链：host==0→返 0；FUN_6f1c35b0(1)（域绑定）→FUN_6f0516f0（RCString→cstr）→空串→返 0；非空→**FUN_6f6d0fa0**（TRIGSTR 解析：Ordinal_506("TRIGSTR_")=strlen 前缀长〔E-0236 Storm!506=strlen〕+Ordinal_508 前缀比+Ordinal_575=atoi 后缀；非 TRIGSTR 形→-1）→≠-1 走 **FUN_6f6d0ca0**（FUN_6f6cc7c0(索引) 表查==-1→返 **DAT_6f950d90=空串**（0x6f950d90 带 16B 读=全零——wts 表 miss 缺省）；命中→[基+槽*0x144+0x10] 文本）；==-1 返原 cstr。
+- ⇒ 引擎存**解析后节点**；产品面（白名单约束）=存实参串 id 原样+解析链锚注记（wts 表域 FUN_6f6cc7c0/基址 [this+8] 归 mapload 串表面——本刀白名单外）。
+
+### E. SetCameraBounds 链（增补U 未决⑥ 部分收口）
+
+- 链定谳：FUN_6f34f3a0()（CGameUI getter：DAT_6fbe6350 单例惰建——Ordinal_401(0x454,"CGameUI.cpp")+FUN_6f349fa0）→**FUN_6f34da20 体=`return *(ECX+0x254)`**（相机管理器 getter，E-0184/E-0213 三源同值）→FUN_6f345420(bounds 方法体在 E-0213)→`[CGameUI+0x3c0]!=0`→FUN_6f3913b0（监听器复位带——体在 E-0213：+0x17c..+0x19c 五指针逐清）。SetCameraBounds **无 CGameUI 零门**（对比 SetDayNightModels 有 TEST/JZ）。
+- **FUN_6f347ae0 体**（四角变换，thiscall）：param_4==0→读 [this+0x4c4]/[this+0x4c8]；**SetCameraBounds 路 param_4==1→(0,0)**→FUN_6f347b80(0,0) 取矩阵→`out=(m[3]*y+x*m[0]+m[6], m[4]*y+m[1]*x+m[7])`。
+- **FUN_6f347b80 体**（矩阵 getter，this=相机管理器）：3x3 写 [this+0x504..0x524]（单位阵骨架+[0x51c]/[0x520]=param^0x80000000）→**运行期角度矩阵覆写**：FUN_6f045740(&angle)（运行期读数）→FUN_6f1a93f0(**DAT_6fb696f8−angle**,1)→FUN_6f1a8140 3x3。**DAT_6fb696f8=0x3fc90fdb=π/2**（带读定值）。
+- ⇒ 变换=运行期角度（π/2−θ_运行期）矩阵——**静态不可折算**（θ 源 FUN_6f045740/矩阵构造 FUN_6f1a93f0/6f1a8140 体未取+运行期态）。产品=8 输入浮点记录面+min/max 折叠（+0x4cc..0x4d8）与四角存储（+0x550..0x56c）依赖变换后角=沿留。
+
+### F. SetDayNightModels/SetMapMusic 尾体（增补U 未决⑦ 收口）
+
+- **FUN_6f366f10 体**（thiscall ECX=[game+0x3bc] 地表光照域）：day 参数非 0→[this+0x338]==0 惰建（FUN_6f1850d0）→FUN_6f6a7700(0,0,0)+FUN_6f186a90(·,0,0,0)+**装回调对 FUN_6f18ed70(FUN_6f36ea90,this,0)/FUN_6f18ecb0(FUN_6f362650,this,0)**+FUN_6f186590(1,0)；night 对称（+0x33c）。⇒ 回调族=光照运行期域（FUN_6f36ea90/6f362650 体未取）；产品=day/night 串 id 记录面+惰建/回调链锚注记。SetDayNightModels 本体有 **CGameUI 零门**（TEST EAX/JZ 跳过——FUN_6f34f3a0(1,0)）。
+- **FUN_6f33ce60 体**（SetMapMusic JMP 尾）：`FUN_6f320590(); Ordinal_501("Music"@0x6fb69510); DAT_6fbe5d80=in_EDX(fadeRate)` ⇒ **直写面=全局 DAT_6fbe5d80=fadeRate**+Music 域 intern；播放链（变体枚举/随机选）=E-0129 事实④ FUN_6f33b540 环。SetMapMusic 本体 asm：random≠0→CMOVNZ fadeRate=-1（0xFFFFFFFF 位型）；ECX=串 id 经 FUN_6f0516f0。
+- ⇒ 产品=音乐域记录面 {music 串 id, random, fade 位型（random≠0→0xFFFFFFFF）}+DAT_6fbe5d80 直写锚。
+
+## 未决（增补V 新增）
+
+- E-SetTeams 容器族 FUN_6f1bfa40（缺省增长步）/FUN_6f1c9080（扩容）/FUN_6f1bbec0（槽析构）体=容器机械（产品=计数承载，不依赖）。
+- E-相机变换运行期族：FUN_6f045740（θ 源）/FUN_6f1a93f0/FUN_6f1a8140（矩阵构造）——SetCameraBounds 折算解锁前置。
+- E-wts 表域：FUN_6f6cc7c0（表查体）+基址 [this+8]+装载方（归 mapload 串表面）。
+- E-DNC 回调族：FUN_6f36ea90/FUN_6f362650（光照运行期）。
+- E-FUN_6f1c35b0(1)（FUN_6f1fba20 域绑定步）体。
+
+## 适用范围
+
+静态伪码/字节面（共享热桥 Ghidra 12.1.4；19+4+2 调用零 isError——首投 7dzb 冷启动竞速 19 错在档）。不含运行期偏好实值、wts 表内容、光照/播放运行期行为。

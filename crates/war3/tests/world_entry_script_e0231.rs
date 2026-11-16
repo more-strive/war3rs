@@ -616,7 +616,9 @@ fn booty_bay_corpus_lane_smoke() {
     // 面 ≥780；`unsupported` 列表承载 native 形参声明等**记录性 note**（消费
     // 到 returns 尾——非失败面，勿按空断言）。
     assert!(out.native_decls >= 780, "{}", out.native_decls);
-    // 车道装载（装载遍=真档字流）。
+    // 车道装载（装载遍=真档字流；symtab 克隆留驻——增补V 串 id 消费侧
+    // 解析面对账用）。
+    let symbols = out.symbol_names.clone();
     let mut chain = mk_chain("corpus");
     chain
         .install_script_lane(out.words, out.symbol_names)
@@ -656,8 +658,10 @@ fn booty_bay_corpus_lane_smoke() {
         .expect("bj_lastStartedTimer");
     assert!(timer.initialized && timer.value != 0, "CreateTimer 句柄");
     // config 引导（引擎形 run_init=true——E-0211 J3 FUN_6f1e99f0）：〈init〉
-    // 完成后真档 config 首个未支持 native=SetMapName（E-0211 增补U：体读在
-    // 档未转录=结构化停，fn_va 锚=注册面单一源）。
+    // 完成后真档 config 序 SetMapName→…→DefineStartLocation×2 全量执行
+    // （增补V 十一名落码），停 InitCustomPlayerSlots 首行
+    // **SetPlayerStartLocation@0x6f1f6300**（表内未转录体；其后
+    // SetPlayerSlotAvailable 不在 1291 表=负观察在档）。
     match chain.script_boot_config() {
         Some(RunOutcome::Ran { result, .. }) => match result {
             Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
@@ -665,13 +669,40 @@ fn booty_bay_corpus_lane_smoke() {
                 anchor,
                 ..
             }) => {
-                assert_eq!(name, "SetMapName");
-                assert_eq!(anchor, 0x6f1f_5f20, "natives 表 fn VA");
+                assert_eq!(name, "SetPlayerStartLocation");
+                assert_eq!(anchor, 0x6f1f_6300, "natives 表 fn VA");
             }
             Err(other) => panic!("预期 NativeUnsupported，得 {other:?}"),
             Ok(exit) => panic!("真档 config 预期结构化停（未支持 native），得完成 {exit:?}"),
         },
         other => panic!("config 应可运行：{other:?}"),
+    }
+    // 宿主域钉值（真档 config 序前六写域——增补V 五体共域）。
+    {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let host = exec.core.map_host();
+        assert_eq!(host.players, Some(2));
+        assert_eq!(host.teams, Some(2));
+        assert_eq!(
+            host.placement,
+            Some(3),
+            "MAP_PLACEMENT_TEAMS_TOGETHER=ConvertPlacement(3)（common.j 原文）"
+        );
+        let sl0 = host.start_locations.get(&0).expect("起始位置 0");
+        assert_eq!(sl0.x, -8384.0f32);
+        assert_eq!(sl0.y, 1792.0f32);
+        assert!(sl0.defined);
+        let sl1 = host.start_locations.get(&1).expect("起始位置 1");
+        assert_eq!(sl1.x, 8448.0f32);
+        assert_eq!(sl1.y, 2048.0f32);
+        assert_eq!(host.start_locations.len(), 2);
+        // 串 id 记录面+文本（TRIGSTR_003=真档 SetMapName 实参——symtab=
+        // 本测编译产物 symref 侧表）。
+        let name_id = host.name_id.expect("SetMapName 已执行");
+        assert_eq!(
+            exec.string_text(&symbols, name_id).as_deref(),
+            Some("TRIGSTR_003")
+        );
     }
     let _ = std::fs::remove_file(&tmp);
 }
@@ -682,10 +713,13 @@ fn booty_bay_corpus_lane_smoke() {
 /// begin_world → 〈init〉/config/main 引导（结构化停如实报告——禁静默红线）
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
 /// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
-/// E-0211 增补T 恒等族落码后）：〈init〉至完成（码 1——全局常量带全量执行）；
-/// config 停 SetMapName@0x6f1f5f20（增补U 体读在档未转录）；main 停
-/// GetCameraMargin@0x6f1e1a20（首 native 参计算——旧码 6 null 槽退场解除）；
-/// 零 fire（main 未及 arming——如实）。
+/// E-0211 增补T 恒等族+增补V config/main 十一名落码后）：〈init〉至完成
+/// （码 1——全局常量带全量执行）；config 序前六全量执行后停
+/// SetPlayerStartLocation@0x6f1f6300（表内未转录体）；main 序
+/// SetCameraBounds/SetDayNightModels 全量执行后停 **CreateMIDISound@
+/// 0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内首个表内
+/// native——SetAmbientDaySound 本身=BJ 函数非 native；SetMapMusic 在其后
+/// 未及）；零 fire（main 未及 arming——如实）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -718,8 +752,8 @@ fn bin_script_lane_double_run() {
     for needle in [
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
-        "script config: stop SetMapName @ 0x6f1f5f20",
-        "script main: stop GetCameraMargin @ 0x6f1e1a20",
+        "script config: stop SetPlayerStartLocation @ 0x6f1f6300",
+        "script main: stop CreateMIDISound @ 0x6f1de400",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {
