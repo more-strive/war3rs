@@ -298,14 +298,14 @@ fn ext_gate_and_factory_chain() {
         })
         .collect();
     assert_eq!(built.len(), 9, "九屏 ScreenBuilt 事件");
-    // 槽55 字段域：只 SS（12）在 E-0166 表（合成树名稀疏——命中其一名）；
-    // 其余八屏未对表=字段域缺省（名绑定承载，证据缺口如实注记）。
+    // 槽55 字段域：SS（12）E-0166 表+扩屏八页 E-0243 扩表（2026-11-17 消费
+    // 刀接入——合成树名稀疏，命中数按树内容；对表在案=装载通道激活，逐屏
+    // 绑定语义归 tests/slot55_ext_e0243.rs 真档面）。
     for i in [5u8, 6, 7, 8, 9, 11, 13, 14] {
         let s = m.screen(i).unwrap();
-        assert_eq!(
-            s.field_domain.bound_count(),
-            0,
-            "屏 {i} 槽55 字段域缺省（E-0166 未对表屏）"
+        assert!(
+            war3::fdf::slot55::bind_table_for(i).is_some(),
+            "屏 {i} E-0243 扩表在案"
         );
         assert!(
             !s.name_bindings.is_empty(),

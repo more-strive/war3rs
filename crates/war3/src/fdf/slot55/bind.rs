@@ -2,6 +2,10 @@
 use super::tables::{
     BindRow, BindTable, ExpandedRow, MAIN_MENU_TABLE, SCORE_SCREEN_TABLE, SINGLE_PLAYER_TABLE,
 };
+use super::tables_ext::{
+    CAMPAIGN_TABLE, CHATROOM_TABLE, CUSTOM_CAMPAIGN_TABLE, LM_CREATE_TABLE, LM_JOIN_TABLE,
+    LOAD_SAVED_TABLE, SKIRMISH_TABLE, VIEW_REPLAY_TABLE,
+};
 use super::targets;
 use crate::fdf::cframe::{FrameArena, FrameId};
 
@@ -212,12 +216,21 @@ pub fn loading_visibility_calls(custom_present: bool) -> &'static [LoadingVtCall
     }
 }
 
-/// 四屏表集合（E-0166 三屏 + E-0165 CLoading；余 20 屏未对表=沿留不转录）。
-pub const BIND_TABLES: [BindTable; 4] = [
+/// 十二屏表集合（E-0166 三屏 + E-0165 CLoading + E-0243 扩屏八页；余屏未
+/// 对表=沿留不转录）。
+pub const BIND_TABLES: [BindTable; 12] = [
     MAIN_MENU_TABLE,
     SINGLE_PLAYER_TABLE,
     SCORE_SCREEN_TABLE,
     LOADING_TABLE,
+    SKIRMISH_TABLE,
+    CUSTOM_CAMPAIGN_TABLE,
+    CAMPAIGN_TABLE,
+    LM_JOIN_TABLE,
+    LM_CREATE_TABLE,
+    CHATROOM_TABLE,
+    VIEW_REPLAY_TABLE,
+    LOAD_SAVED_TABLE,
 ];
 
 /// 按屏枚举取装载表。
