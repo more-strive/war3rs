@@ -27,7 +27,7 @@ use war3::fdf::value::ValueFaces;
 use war3::glue::cases;
 use war3::glue::evtrt::{ActionEvent, EventRuntime};
 use war3::glue::pageface::{self, FaceState};
-use war3::glue::popupface::{self, PopupDomain};
+use war3::glue::popupface::{self, DisplayLink, PopupDomain};
 use war3::glue::screenmgr::{self, ExtEvent, RouteError, ScreenEvent};
 use war3::glue::Screens;
 use war3::mpq::{crypt::CryptTable, Archive};
@@ -290,7 +290,11 @@ fn leg_c_single_player_skirmish_options() {
     let play_popup = popupface::requests_for_screen(5)
         .find(|s| s.case == Some(0x0b))
         .expect("Play 失败面弹窗行");
-    assert_eq!(play_popup.window_type, 0x200, "E-0229⑤ Play 失败窗型");
+    assert_eq!(
+        play_popup.buffer_size,
+        Some(0x200),
+        "E-0229⑤ Play 失败取串站缓冲容量"
+    );
     rt.mgr.route_case(5, 0x0c).expect("Skirmish Cancel 路由");
 
     // Options OK 回环（独立干线）：MM case4→3→OK（case3）→case0x16 消费→2。
@@ -347,10 +351,13 @@ fn leg_d_vr_ls_failure_and_cancel_paths() {
     assert_eq!(routed_va, 0x6f2c_d490, "VR OK handler");
     let vr_popup = popupface::requests_for_screen(13)
         .find(|s| s.case == Some(0))
-        .expect("VR OK 失败弹窗行");
-    assert_eq!(vr_popup.window_type, 0x200);
-    // 显示面边界（popupface DISPLAY_PENDING 声明——失败路径不冒充弹窗 UI）。
-    assert!(popupface::DISPLAY_PENDING.contains("FUN_6f090b00"));
+        .expect("VR OK 失败取串站行");
+    // VR c0 勘正（E-0246 §B/D5）：size=None（PUSH 0x10 跨分支提升变体）+
+    // 显示链=TextOnly（取串→strncpy 屏字段→SetText 零弹窗环节）。
+    assert_eq!(vr_popup.buffer_size, None);
+    assert_eq!(vr_popup.display, DisplayLink::TextOnly);
+    // 显示面边界（popupface DISPLAY_UI_PENDING 声明——弹窗 UI 不冒充）。
+    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
 
     // Cancel 直切族（VR case1/LS case1 → SP 屏 4；E-0126③）。
     rt.mgr.route_case(13, 0x01).expect("VR Cancel 直切");

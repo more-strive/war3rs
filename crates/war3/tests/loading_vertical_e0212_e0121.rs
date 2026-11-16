@@ -263,7 +263,7 @@ fn leg_load_failure_keeps_main_menu() {
     );
     // 页登记面：Loading 失败路径=弹窗请求行（popupface 屏1 行 0x80）+显示 Pending。
     let row = war3::glue::popupface::requests_for_screen(1)
-        .find(|s| s.window_type == 0x80)
+        .find(|s| s.buffer_size == Some(0x80))
         .expect("CLoading 装载态门弹窗行");
     assert_eq!(row.case, None, "槽55 体通道非 case 行");
 }

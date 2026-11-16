@@ -873,8 +873,9 @@ impl PageFace {
         ]
     }
 
-    /// 本页弹窗请求行（popupface 派生，不在本表复制）。
-    pub fn popup_requests(&self) -> impl Iterator<Item = &'static popupface::PopupCallSite> {
+    /// 本页取串站点行（popupface 派生，不在本表复制——E-0246 消费改写后
+    /// 语义=按名取串调用点，非弹窗请求全集）。
+    pub fn popup_requests(&self) -> impl Iterator<Item = &'static popupface::StringFetchSite> {
         popupface::requests_for_screen(self.screen)
     }
 }
@@ -951,10 +952,16 @@ mod tests {
             for (name, state) in faces {
                 match state {
                     FaceState::Pending { blocker, hole } => {
-                        assert!(!blocker.is_empty() && !hole.is_empty(), "{name} 空洞须有因有据");
+                        assert!(
+                            !blocker.is_empty() && !hole.is_empty(),
+                            "{name} 空洞须有因有据"
+                        );
                     }
                     FaceState::Closed { surface, evidence } => {
-                        assert!(!surface.is_empty() && !evidence.is_empty(), "{name} 闭合须有面有据");
+                        assert!(
+                            !surface.is_empty() && !evidence.is_empty(),
+                            "{name} 闭合须有面有据"
+                        );
                     }
                     FaceState::Unsupported { reason } => {
                         assert!(!reason.is_empty(), "{name} 不支持须有理由");

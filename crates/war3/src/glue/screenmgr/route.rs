@@ -62,13 +62,14 @@ pub enum ExtEvent {
         empty_gate: bool,
         players_cleaned: u32,
     },
-    /// 弹窗请求（失败/确认面；[`crate::glue::popupface`] 调用点表命中）。
-    /// `window_type=None`=窗型不可辨（SHAPE_ONLY 行）；显示面=结构化
-    /// Unsupported（[`crate::glue::popupface::DISPLAY_PENDING`]）。
+    /// 弹窗请求（失败/确认面；[`crate::glue::popupface::FETCH_SITES`] 站点
+    /// 命中）。`buffer_size`=取串缓冲容量（旧「窗型」列勘正——E-0246）；
+    /// 弹窗 UI 帧树构建未实现=结构化声明
+    /// （[`crate::glue::popupface::DISPLAY_UI_PENDING`]）。
     PopupRequested {
         screen: u8,
         case: Option<u32>,
-        window_type: Option<u32>,
+        buffer_size: Option<u32>,
     },
 }
 
@@ -287,27 +288,25 @@ impl GlueMgr {
     }
 
     /// 弹窗请求原语（失败/确认面的**执行入口**：[`crate::glue::popupface`]
-    /// 调用点表纯查表，命中才落 [`ExtEvent::PopupRequested`]）。
+    /// 取串站点表纯查表，命中才落 [`ExtEvent::PopupRequested`]）。
     ///
-    /// 返回 `None` = 该（屏, case）没有已登记弹窗行——不解释成「一定没有
-    /// 弹窗」，只表示本表无行可报。窗型语义与显示链均未证，本原语**不创建
-    /// 任何 UI 帧**，只把请求交给调用方/测试断言；显示面 Unsupported 依据
-    /// [`crate::glue::popupface::DISPLAY_PENDING`]。
+    /// 返回 `None` = 该（屏, case）没有已登记站点行——不解释成「一定没有
+    /// 弹窗」，只表示本表无行可报。E-0246 后：值域=取串缓冲容量（非窗型）、
+    /// 显示链证据闭合但 UI 帧树构建未实现，本原语**不创建任何 UI 帧**，
+    /// 只把请求交给调用方/测试断言；依据
+    /// [`crate::glue::popupface::DISPLAY_UI_PENDING`]。
     pub fn request_popup(&mut self, screen: u8, case: Option<u32>) -> Option<PopupRequest> {
-        let outcome = crate::glue::popupface::outcome_at(screen, case)?;
-        let window_type = match outcome {
-            crate::glue::popupface::PopupOutcome::Window(w) => Some(w),
-            crate::glue::popupface::PopupOutcome::ShapeOnly => None,
-        };
+        let site = crate::glue::popupface::outcome_at(screen, case)?;
+        let buffer_size = site.buffer_size;
         self.log.push(ScreenEvent::Ext(ExtEvent::PopupRequested {
             screen,
             case,
-            window_type,
+            buffer_size,
         }));
         Some(PopupRequest {
             screen,
             case,
-            window_type,
+            buffer_size,
         })
     }
 

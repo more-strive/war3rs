@@ -35,19 +35,25 @@ const fn shape(case_id: u32, shape: &'static str) -> ChatPanelCaseSemantics {
 
 /// ChatPanel 67 路语义全表（序=case 号升序，与摘要行序一致；每行可追溯到
 /// `evidence/summaries/e0118-case-semantics.txt` ChatPanel 节）。
+///
+/// **E-0246 消费勘正（2026-11-17）**：FUN_6f090b00=按名取串原语（非弹窗
+/// 构造）——本表行名/形状串中该函数一律按「取串」读；case 1/2/0xc/0xe
+/// 「弹窗+…」标签**证伪**（体内零调用——实为状态写+FUN_6f0b0450 音频族+
+/// FUN_6f2ddbd0）；0x2a/0x2d=取串站点钉值（0x40/BNET_NEWS_NEW_ITEM_COUNT、
+/// 0x80/BNET_CHAT_INVITE_MESSAGE）。
 pub const CHATPANEL_CASE_SEMANTICS: [ChatPanelCaseSemantics; 67] = [
     shape(0x00, "FUN_6f2e3c40 回调族（8 行）"),
-    named(0x01, "弹窗+连接门族", "FUN_6f090b00+FUN_6f29e8f0+GlueData+FUN_6f2ee230"),
-    named(0x02, "弹窗+连接门族", "FUN_6f090b00+FUN_6f29e8f0+GlueData+FUN_6f2e3c40"),
+    named(0x01, "状态写+音频族", "状态写+FUN_6f0b0450 音频+FUN_6f2ddbd0（E-0246 证伪：体内零取串/零弹窗调用）"),
+    named(0x02, "状态写+音频族", "状态写+FUN_6f0b0450 音频+FUN_6f2ddbd0（E-0246 证伪：体内零取串/零弹窗调用）"),
     shape(0x03, "FUN_6f2e3c40 回调族（8 行）"),
     named(0x04, "偏好读+硬件探测弹窗族", "FUN_6f023e00/6f023ed0+FUN_6f025a70 硬件首配播种（E-0161）+弹窗"),
     named(0x07, "偏好读+硬件探测弹窗族", "同 case4 带形（FUN_6f025a70 消费实证）"),
     named(0x08, "GlueData 挂件族", "FUN_6f2c07c0+FUN_6f2c1880+FUN_6f2e3c40"),
     shape(0x0a, "FUN_6f2e8380 回调族（8 行）"),
     shape(0x0b, "FUN_6f2e8380 回调族（8 行）"),
-    named(0x0c, "弹窗+连接门族", "FUN_6f090b00+FUN_6f29e8f0+GlueData+FUN_6f2e3c40"),
+    named(0x0c, "状态写+音频族", "状态写+FUN_6f0b0450 音频+FUN_6f2ddbd0（E-0246 证伪：体内零取串/零弹窗调用）"),
     shape(0x0d, "FUN_6f2ebda0 回调族（8 行）"),
-    named(0x0e, "弹窗+查名带族", "FUN_6f090b00+FUN_6f2a2300+FUN_6f2c4180+FUN_6f2e8380+Ordinal_查名带"),
+    named(0x0e, "状态写+查名带", "状态写+查名带（E-0246 证伪：体内零取串/零弹窗调用）"),
     shape(0x0f, "FUN_6f2e8380 回调族（15 行）"),
     named(
         0x10,
@@ -99,10 +105,10 @@ pub const CHATPANEL_CASE_SEMANTICS: [ChatPanelCaseSemantics; 67] = [
     named(0x27, "好友添加命令", "串锚 \"/f a %s\"（FUN_6f2b0270）"),
     named(0x28, "收尾组合体", "尾调 case1/2/0xc 同族三连"),
     shape(0x29, "FUN_6f2b0810 消费带（13 行）"),
-    named(0x2a, "弹窗+查名带族", "FUN_6f090b00+FUN_6f28c3a0+SetText（Ordinal_578）"),
+    named(0x2a, "取串+查名带族", "FUN_6f090b00(0x40/BNET_NEWS_NEW_ITEM_COUNT)+FUN_6f28c3a0+SetText（E-0246 §B 钉值）"),
     named(0x2b, "网络注册族", "GlueData+FUN_6f30fa20（net 注册）"),
     shape(0x2c, "FUN_6f29c860/6f2aeaa0/6f2b3530/6f2d6650/6f2e1d50/6f2f10b0 六调带（43 行）"),
-    named(0x2d, "弹窗+音带族", "FUN_6f090b00+FUN_6f0b5a40+FUN_6f2c3e70+FUN_6f2eaac0+FUN_6f33bc20（屏乐变体枚举）"),
+    named(0x2d, "取串+音带族", "FUN_6f090b00(0x80/BNET_CHAT_INVITE_MESSAGE)+FUN_6f0b5a40+FUN_6f2c3e70+FUN_6f2eaac0+FUN_6f33bc20（E-0246 §B 钉值）"),
     shape(0x2e, "FUN_6f0b5170+FUN_6f2eaac0 消费带（50 行）"),
     shape(0x2f, "FUN_6f2e9a90 消费带（13 行）"),
     named(0x30, "弹窗+音带族", "同 case2d 带形+FUN_6f2ea160+FUN_6f30d990"),

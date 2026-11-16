@@ -38,9 +38,9 @@ pub const FN_PLAY_MAP_GATE_INNER: u32 = 0x6f29_1e10;
 /// 地图项 mode 偏移（`+0x48`）与拒绝值集（∈{5,6} 拒）。
 pub const PLAY_MAP_GATE_MODE_OFF: u32 = 0x48;
 pub const PLAY_MAP_GATE_REJECT: [u32; 2] = [5, 6];
-/// Play 失败面（E-0229 ⑤：弹窗 FUN_6f090b00(0x200)+错误框
-/// FUN_6f29e8f0(0,0,0,4,1)——E-0144 Options/E-0123 VR OK 同族）。
-pub const FN_PLAY_POPUP: u32 = 0x6f09_0b00;
+/// Play 失败面取串站（E-0229 ⑤+E-0246 勘正：FUN_6f090b00=按名取串原语
+/// （0x200=缓冲容量）+错误框显示 FUN_6f29e8f0(0,0,0,4,1)）。
+pub const FN_PLAY_GET_STRING: u32 = 0x6f09_0b00;
 pub const FN_PLAY_ERROR_BOX: u32 = 0x6f29_e8f0;
 
 /// Play 旗标打包器 FUN_6f2c1510（E-0229 ⑤；callers={FUN_6f2cd000 LMCreate

@@ -25,7 +25,7 @@ use war3::glue::cases;
 use war3::glue::evtrt::{ActionEvent, EventRuntime};
 use war3::glue::pageface::{self, FaceState};
 use war3::glue::pageflow::{PageFlow, PagePhase};
-use war3::glue::popupface::{self, PopupOutcome};
+use war3::glue::popupface::{self, DisplayLink};
 use war3::glue::screenmgr::{self, BuildError, ExtEvent, RouteError, ScreenEvent};
 use war3::glue::Screens;
 use war3::mpq::{crypt::CryptTable, Archive};
@@ -121,11 +121,7 @@ fn ext_events(rt: &EventRuntime) -> Vec<&ExtEvent> {
 /// 重放并断言零违规（每页测试的统一收尾）。
 fn assert_clean(rt: &EventRuntime) -> PageFlow {
     let flow = PageFlow::of(rt);
-    assert!(
-        flow.clean(),
-        "表外相位转换：{:?}",
-        flow.violations
-    );
+    assert!(flow.clean(), "表外相位转换：{:?}", flow.violations);
     flow
 }
 
@@ -204,18 +200,18 @@ fn page_loading_state_machine() {
     assert!(war3::fdf::slot55::bind_table_for(1).is_some());
     assert_eq!(rt.mgr.screen(1).unwrap().field_domain.bound_count(), 13);
 
-    // 失败面：装载态门 setter 弹窗（窗型 0x80 可辨；显示链 Unsupported）。
-    let req = rt.mgr.request_popup(1, None).expect("Loading 弹窗请求行");
-    assert_eq!(req.window_type, Some(0x80));
+    // 失败面：装载态门 setter 取串站（缓冲容量 0x80 在档；弹窗 UI=Pending）。
+    let req = rt.mgr.request_popup(1, None).expect("Loading 取串站行");
+    assert_eq!(req.buffer_size, Some(0x80));
     assert!(ext_events(&rt).iter().any(|e| matches!(
         e,
         ExtEvent::PopupRequested {
             screen: 1,
             case: None,
-            window_type: Some(0x80)
+            buffer_size: Some(0x80)
         }
     )));
-    assert!(popupface::DISPLAY_PENDING.contains("FUN_6f090b00"));
+    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
 
     // 装载完成 → 屏 2（本模型只承载 glue 侧切屏；对局交接归 P2/E-0212）。
     rt.mgr.switch_screen(2).expect("装载完成切 MainMenu");
@@ -257,14 +253,20 @@ fn page_main_menu_state_machine() {
     }
     let flow = assert_clean(&rt);
     assert_eq!(flow.phase(2), PagePhase::Active);
-    assert!(flow.trajectory(2).contains(&PagePhase::Registered), "注册相位在轨迹");
+    assert!(
+        flow.trajectory(2).contains(&PagePhase::Registered),
+        "注册相位在轨迹"
+    );
 
     // SinglePlayerButton → case0 → +0x250=4（Armed）→ case0x19 消费 → SP。
     rt.click_control(2, "SinglePlayerButton");
-    assert!(rt
-        .log
-        .iter()
-        .any(|e| matches!(e, ActionEvent::DelayedWrite { screen: 2, value: 4 })));
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::DelayedWrite {
+            screen: 2,
+            value: 4
+        }
+    )));
     let flow = assert_clean(&rt);
     assert_eq!(flow.phase(2), PagePhase::Armed, "延迟写后悬置");
 
@@ -293,14 +295,18 @@ fn page_main_menu_state_machine() {
 
     // 失败面：Credits 装载失败 0x200 / kind 分流 0x100（显示链 Unsupported）。
     assert_eq!(
-        rt.mgr.request_popup(2, Some(0x05)).map(|r| r.window_type),
+        rt.mgr.request_popup(2, Some(0x05)).map(|r| r.buffer_size),
         Some(Some(0x200))
     );
     assert_eq!(
-        rt.mgr.request_popup(2, Some(0x15)).map(|r| r.window_type),
+        rt.mgr.request_popup(2, Some(0x15)).map(|r| r.buffer_size),
         Some(Some(0x100))
     );
-    assert_eq!(rt.mgr.request_popup(2, Some(0x00)).map(|r| r.window_type), None, "case0 无弹窗行");
+    assert_eq!(
+        rt.mgr.request_popup(2, Some(0x00)).map(|r| r.buffer_size),
+        None,
+        "case0 无站点行"
+    );
     assert_clean(&rt);
     assert_eq!(PageFlow::unsupported(2).count(), 2);
 }
@@ -338,7 +344,11 @@ fn page_single_player_state_machine() {
     // CustomCampaignButton 只在 War3xLocal 生效档增补（E-0166② 44 声明）；
     // 基档 war3.mpq 缺席 → 注册序 NameMissed（证据事实，不补造帧）。
     assert!(
-        rt.screens[4].as_ref().unwrap().node("CustomCampaignButton").is_none(),
+        rt.screens[4]
+            .as_ref()
+            .unwrap()
+            .node("CustomCampaignButton")
+            .is_none(),
         "基档无 CustomCampaignButton"
     );
     assert!(rt.log.iter().any(|e| matches!(
@@ -384,11 +394,11 @@ fn page_single_player_state_machine() {
 
     // 档案失败面：添加上限/删除确认两行（窗型 0x200）。
     assert_eq!(
-        rt.mgr.request_popup(4, Some(0x07)).map(|r| r.window_type),
+        rt.mgr.request_popup(4, Some(0x07)).map(|r| r.buffer_size),
         Some(Some(0x200))
     );
     assert_eq!(
-        rt.mgr.request_popup(4, Some(0x08)).map(|r| r.window_type),
+        rt.mgr.request_popup(4, Some(0x08)).map(|r| r.buffer_size),
         Some(Some(0x200))
     );
     assert_eq!(PageFlow::unsupported(4).count(), 1);
@@ -409,7 +419,13 @@ fn page_options_state_machine() {
         build_fdf_screen(&mut rt, &compiler, &dfa, &faces, i);
     }
     rt.mgr.switch_screen(3).expect("入场 Options");
-    for name in ["GameplayButton", "VideoButton", "SoundButton", "OKButton", "CancelButton"] {
+    for name in [
+        "GameplayButton",
+        "VideoButton",
+        "SoundButton",
+        "OKButton",
+        "CancelButton",
+    ] {
         assert!(
             rt.screens[3].as_ref().unwrap().node(name).is_some(),
             "Options 注册控件 {name} 不在帧树"
@@ -422,7 +438,11 @@ fn page_options_state_machine() {
         rt.dispatch_case(3, phase, 0);
     }
     assert_eq!(rt.tab_seq.current, Some(0), "三段序完成");
-    assert_eq!(assert_clean(&rt).phase(3), PagePhase::Active, "tab 切换不是屏相位");
+    assert_eq!(
+        assert_clean(&rt).phase(3),
+        PagePhase::Active,
+        "tab 切换不是屏相位"
+    );
 
     // OK：写偏好+延迟 +0x180=2（Armed）→ case0x16 消费 → MM。
     rt.click_control(3, "OKButton");
@@ -439,9 +459,7 @@ fn page_options_state_machine() {
     assert_eq!(rt.mgr.current, Some(2));
     let flow = assert_clean(&rt);
     assert_eq!(flow.phase(3), PagePhase::Exited);
-    assert!(flow
-        .trajectory(3)
-        .contains(&PagePhase::Armed));
+    assert!(flow.trajectory(3).contains(&PagePhase::Armed));
 
     // Cancel：回滚读+同目标延迟写 2（E-0121④）；ESC=Cancel 同体（E-0167⑥）。
     rt.mgr.switch_screen(3).expect("回 Options");
@@ -454,9 +472,9 @@ fn page_options_state_machine() {
     rt.dispatch_case(3, 0x16, 0);
     assert_eq!(rt.mgr.current, Some(2), "Cancel 与 OK 同目标");
 
-    // 设备判定弹窗（槽11 渲染覆写，非 case 通道）：窗型 0x200。
+    // 设备判定取串站（槽11 渲染覆写，非 case 通道）：缓冲容量 0x200。
     assert_eq!(
-        rt.mgr.request_popup(3, None).map(|r| r.window_type),
+        rt.mgr.request_popup(3, None).map(|r| r.buffer_size),
         Some(Some(0x200))
     );
     assert_eq!(PageFlow::unsupported(3).count(), 1);
@@ -519,20 +537,24 @@ fn page_lm_join_state_machine() {
         .iter()
         .any(|e| matches!(e, ExtEvent::CaseRouted { code: 0x00, .. })));
 
-    // 失败面：Create 弹窗窗型未录 → ShapeOnly（window_type=None）。
-    let req = rt.mgr.request_popup(8, Some(0x00)).expect("Create 弹窗行");
-    assert_eq!(req.window_type, None, "窗型不可辨");
+    // 失败面：Create 路取串站（E-0246 §B/F1 补齐三元组——0x200/
+    // NETERROR_NOPLAYERNAMESPECIFIED+DialogChain 显示链关联）。
+    let req = rt
+        .mgr
+        .request_popup(8, Some(0x00))
+        .expect("Create 取串站行");
+    assert_eq!(req.buffer_size, Some(0x200), "E-0246 钉值");
     assert!(ext_events(&rt).iter().any(|e| matches!(
         e,
         ExtEvent::PopupRequested {
             screen: 8,
             case: Some(0x00),
-            window_type: None
+            buffer_size: Some(0x200)
         }
     )));
     assert_eq!(
-        popupface::outcome_at(8, Some(0x00)),
-        Some(PopupOutcome::ShapeOnly)
+        popupface::outcome_at(8, Some(0x00)).map(|s| s.display),
+        Some(DisplayLink::DialogChain)
     );
     assert_clean(&rt);
     assert_eq!(PageFlow::unsupported(8).count(), 2);
@@ -553,7 +575,12 @@ fn page_lm_create_state_machine() {
         build_fdf_screen(&mut rt, &compiler, &dfa, &faces, i);
     }
     rt.mgr.switch_screen(9).expect("入场 LMCreate");
-    for name in ["PlayButton", "CancelButton", "AdvancedOptionsButton", "MapInfoButton"] {
+    for name in [
+        "PlayButton",
+        "CancelButton",
+        "AdvancedOptionsButton",
+        "MapInfoButton",
+    ] {
         assert!(
             rt.screens[9].as_ref().unwrap().node(name).is_some(),
             "LMCreate 注册控件 {name} 不在帧树"
@@ -562,7 +589,8 @@ fn page_lm_create_state_machine() {
 
     // Cancel：参数 8=LocalMultiplayerJoin（单源常量与构建器名对合）。
     assert_eq!(
-        screenmgr::route::LM_CREATE_CANCEL_TARGET, 8,
+        screenmgr::route::LM_CREATE_CANCEL_TARGET,
+        8,
         "直切实参=屏枚举"
     );
     assert_eq!(
@@ -586,17 +614,18 @@ fn page_lm_create_state_machine() {
     assert_eq!(assert_clean(&rt).phase(9), PagePhase::Armed);
     assert_eq!(rt.mgr.current, Some(9));
 
-    // Play/弹窗：Unsupported（Play 归 P3；弹窗窗型未录）。
+    // Play/弹窗：Unsupported（Play 归 P3；LMC c4 站 size 未录→buffer=None）。
     rt.mgr.route_case(9, 0x00).expect("Play 路由");
     assert_eq!(rt.mgr.current, Some(9), "Play 不在此模型切屏");
     assert_eq!(
-        rt.mgr.request_popup(9, Some(0x04)).map(|r| r.window_type),
+        rt.mgr.request_popup(9, Some(0x04)).map(|r| r.buffer_size),
         Some(None),
-        "case4 窗型不可辨"
+        "case4 站 size 未录（key=SLOW——E-0246 §B）"
     );
     assert_eq!(
-        rt.mgr.request_popup(9, Some(0x06)).map(|r| r.window_type),
-        Some(None)
+        rt.mgr.request_popup(9, Some(0x06)).map(|r| r.buffer_size),
+        Some(Some(0x200)),
+        "case6=0x200/NETERROR_DEFAULTERROR+ERROR_ID_GAMENOTFOUND（E-0246 §B）"
     );
     assert_clean(&rt);
     assert_eq!(PageFlow::unsupported(9).count(), 2);
@@ -617,10 +646,16 @@ fn task_pages_eleven_faces_closed() {
         for (name, state) in faces {
             match state {
                 FaceState::Pending { blocker, hole } => {
-                    assert!(!blocker.is_empty() && !hole.is_empty(), "屏 {screen} {name}")
+                    assert!(
+                        !blocker.is_empty() && !hole.is_empty(),
+                        "屏 {screen} {name}"
+                    )
                 }
                 FaceState::Closed { surface, evidence } => {
-                    assert!(!surface.is_empty() && !evidence.is_empty(), "屏 {screen} {name}")
+                    assert!(
+                        !surface.is_empty() && !evidence.is_empty(),
+                        "屏 {screen} {name}"
+                    )
                 }
                 FaceState::Unsupported { reason } => {
                     assert!(!reason.is_empty(), "屏 {screen} {name}")
@@ -631,10 +666,7 @@ fn task_pages_eleven_faces_closed() {
             matches!(page.hit_area, FaceState::Pending { .. }),
             "屏 {screen} 命中面必须 Pending（E-0101 未决⑥）"
         );
-        assert!(matches!(
-            page.flow().buttons,
-            FaceState::Closed { .. }
-        ));
+        assert!(matches!(page.flow().buttons, FaceState::Closed { .. }));
         assert!(matches!(
             page.flow().state_machine,
             FaceState::Closed { .. }
@@ -666,11 +698,11 @@ fn failure_and_return_are_structured() {
         Err(RouteError::ScreenUnsupported(16))
     );
     // 弹窗显示面=结构化 Unsupported（常量承载，无 UI 实现）。
-    assert!(popupface::DISPLAY_PENDING.contains("FUN_6f090b00"));
-    assert!(popupface::DISPLAY_PENDING.contains("不实现"));
+    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
+    assert!(popupface::DISPLAY_UI_PENDING.contains("未实现"));
     // LMJoin Create 屏切换与 LMCreate Play 分支逐条登记（不是注释）。
     for screen in [8u8, 9] {
-        assert!(PageFlow::unsupported(screen).any(|b| b.branch.contains("屏切换")
-            || b.branch.contains("Play")));
+        assert!(PageFlow::unsupported(screen)
+            .any(|b| b.branch.contains("屏切换") || b.branch.contains("Play")));
     }
 }

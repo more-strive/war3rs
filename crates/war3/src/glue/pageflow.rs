@@ -396,12 +396,12 @@ impl PageFlow {
                 ScreenEvent::Ext(ExtEvent::PopupRequested {
                     screen,
                     case,
-                    window_type,
+                    buffer_size,
                 }) => {
                     flow.popups.push(PopupRequest {
                         screen: *screen,
                         case: *case,
-                        window_type: *window_type,
+                        buffer_size: *buffer_size,
                     });
                 }
                 _ => {}
@@ -459,7 +459,9 @@ impl PageFlow {
 
     /// 一屏的未证分支（结构化 Unsupported 视图）。
     pub fn unsupported(screen: u8) -> impl Iterator<Item = &'static UnsupportedBranch> {
-        UNSUPPORTED_BRANCHES.iter().filter(move |b| b.screen == screen)
+        UNSUPPORTED_BRANCHES
+            .iter()
+            .filter(move |b| b.screen == screen)
     }
 }
 
