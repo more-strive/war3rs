@@ -116,6 +116,12 @@ pub enum Transition {
 pub struct MapMetadata {
     /// HM3W 容器名（@8 z-string，六图锚）。
     pub container_name: Vec<u8>,
+    /// HM3W 名后第一 u32 flags（E-0229 增补面3②；写翼源=w3i +0x440——语料
+    /// 六图与 [`MapMetadata::w3i_flags`] 对拍，位语义未证）。
+    pub hm3w_flags: u32,
+    /// HM3W 名后第二 u32 玩家槽计数（FUN_6f6f0d20 对 w3i 玩家 `[+4]==1`
+    /// 计数；战役支恒 1）——声明面=装载核写入值。
+    pub hm3w_player_slots: u32,
     /// w3i 版本（版本门 ≤25 已过）。
     pub w3i_version: u32,
     /// w3i 首串域 `cstr_08`（@+8 max 0x6d）raw——**语义 UNPROVEN**（地图名候选，
@@ -548,6 +554,8 @@ impl LoadSession {
         let player_count_declared = w3i.segments.players.count;
         let metadata = MapMetadata {
             container_name: map.header.map_name.clone(),
+            hm3w_flags: map.header.flags,
+            hm3w_player_slots: map.header.player_slot_count,
             w3i_version: w3i.version,
             w3i_name_cstr: w3i.cstr_08.clone(),
             w3i_flags: w3i.flags,

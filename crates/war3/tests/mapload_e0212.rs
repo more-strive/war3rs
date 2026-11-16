@@ -51,7 +51,10 @@ struct Sample {
     /// 第三版出现=新身份未登记，正确红）。
     container_sha256_alt: Option<&'static str>,
     hm3w_name: &'static [u8],
-    unk18: u32,
+    /// 名 cstr 后第一 u32（flags；E-0229 增补面3② 变长偏移读点）。
+    hm3w_flags: u32,
+    /// 名 cstr 后第二 u32（玩家槽计数；同增补面，六图真值）。
+    hm3w_slots: u32,
     hash_slots: u32,
     block_entries: u32,
     sector: u32,
@@ -367,7 +370,8 @@ const SAMPLES: &[Sample] = &[
         src: Some(("war3.mpq", "(2)BootyBay.w3m")),
         container_sha256: "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
         hm3w_name: b"Booty Bay",
-        unk18: 0,
+        hm3w_flags: 0x1c14,
+        hm3w_slots: 2,
         hash_slots: 64,
         block_entries: 17,
         sector: 0x1000,
@@ -380,7 +384,8 @@ const SAMPLES: &[Sample] = &[
         src: Some(("war3.mpq", "(8)Battleground.w3m")),
         container_sha256: "6cae07fe5eef09e40fb52083b2f0cdfa12993d6d63a59a127520c1f0ba84f40c",
         hm3w_name: b"Battleground",
-        unk18: 0x800,
+        hm3w_flags: 0x1c16,
+        hm3w_slots: 8,
         hash_slots: 64,
         block_entries: 17,
         sector: 0x1000,
@@ -393,7 +398,8 @@ const SAMPLES: &[Sample] = &[
         src: Some(("war3.mpq", "Maps\\Campaign\\Human01.w3m")),
         container_sha256: "641a31e689ad9381e84de5cf748857cb72f5f78f6077621f572987a8ecc1c081",
         hm3w_name: "人类01".as_bytes(),
-        unk18: 0,
+        hm3w_flags: 0x1c69,
+        hm3w_slots: 1,
         hash_slots: 64,
         block_entries: 19,
         sector: 0x1000,
@@ -406,7 +412,8 @@ const SAMPLES: &[Sample] = &[
         src: Some(("War3x.mpq", "(4)LostTemple.w3x")),
         container_sha256: "158fa3387db9f734f03f140f3ff97fe7b3989a4f52bacb004dae850434391d2c",
         hm3w_name: b"Lost Temple",
-        unk18: 4,
+        hm3w_flags: 0xdc16,
+        hm3w_slots: 4,
         hash_slots: 64,
         block_entries: 18,
         sector: 0x1000,
@@ -419,7 +426,8 @@ const SAMPLES: &[Sample] = &[
         src: Some(("War3x.mpq", "(6)GnollWood.w3x")),
         container_sha256: "9453cabe0a3a536a392399b77788482abfc662f44ddc180f3a43e26f4f9e87a4",
         hm3w_name: b"Gnoll Wood",
-        unk18: 0,
+        hm3w_flags: 0xdc16,
+        hm3w_slots: 6,
         hash_slots: 64,
         block_entries: 18,
         sector: 0x1000,
@@ -434,7 +442,8 @@ const SAMPLES: &[Sample] = &[
         src: None,
         container_sha256: "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
         hm3w_name: b"DotA v6.83d",
-        unk18: 10,
+        hm3w_flags: 0x15c78,
+        hm3w_slots: 10,
         hash_slots: 2048,
         block_entries: 1298,
         sector: 0x100_0000,
@@ -481,7 +490,16 @@ fn containers_headers_and_nested_mpq() {
         let header = mapload::parse_hm3w(&blob).expect("HM3W 头解析");
         assert_eq!(header.unk04, 0, "{}: @4 应为 0（六图一致）", s.disp);
         assert_eq!(header.map_name, s.hm3w_name, "{}: @8 地图名", s.disp);
-        assert_eq!(header.unk18, s.unk18, "{}: @0x18 raw", s.disp);
+        assert_eq!(
+            header.flags, s.hm3w_flags,
+            "{}: 名后 flags（变长偏移）",
+            s.disp
+        );
+        assert_eq!(
+            header.player_slot_count, s.hm3w_slots,
+            "{}: 名后玩家槽计数（E-0229 增补面3②）",
+            s.disp
+        );
 
         let tmp = std::env::temp_dir().join(format!("mapload_e0212_{}.tmp", s.disp));
         std::fs::write(&tmp, &blob).expect("临时容器写盘");

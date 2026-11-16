@@ -6,8 +6,9 @@
 //! （w3e/w3i 版本门/doo/wpm/对象族通用）× 名表常量（24 探查名/9 名对战基线/
 //! 8 扩展名校验集）× 装载序静态契约（事实A 地址锚，运行期编排不在本刀）。
 //!
-//! UNPROVEN 字段（e0212.md 未决①-④：w3e @8..@16、HM3W @0x18、w3i @4/@8、
-//! wpm @4）以 raw 值透出并显式标注，不猜语义。
+//! UNPROVEN 字段（e0212.md 未决①-④：w3e @8..@16、w3i @4/@8、wpm @4）以 raw
+//! 值透出并显式标注，不猜语义。HM3W 头尾部双 u32 已由 E-0229 增补面3② 定谳
+//! （固定 @0x18 读点证伪：名 cstr 后变长偏移 = flags + 玩家槽计数）。
 
 use std::io;
 use std::path::Path;
@@ -94,19 +95,26 @@ pub const CONTAINER_MAGIC: [u8; 4] = *b"HM3W";
 /// 运行期面沿留 E-0181——本值是语料字节面事实）。
 pub const NESTED_MPQ_OFFSET: u64 = 0x200;
 
-/// HM3W 外层头机械读（@8 z-string 地图名占 16B 域）。`unk04`/`unk18` 语义
-/// UNPROVEN（e0212.md 未决②：@0x18 值 {0,0x800,0,4,0,10} 跨图不稳）。
+/// HM3W 外层头（读门 FUN_6f6f0e30 序：magic → @4 必须 0 → 名 cstr ≤0x6d →
+/// flags → 玩家槽计数；E-0229 增补面3② 定谳——固定 @0x18 读点证伪，后双 u32
+/// 位于 `8+strlen(name)+1` 变长偏移）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hm3wHeader {
-    /// @4：六图全 0。
+    /// @4：读门第二门要求 0（六图一致）。
     pub unk04: u32,
     /// @8：z-string 地图名（'Booty Bay'/'DotA v6.83d'/人类01 等）。
     pub map_name: Vec<u8>,
-    /// @0x18：UNPROVEN raw。
-    pub unk18: u32,
+    /// 名后第一 u32：flags（写翼源=w3i ctx+0x440——语料六图与 w3i flags 对拍；
+    /// 位语义未证，raw 透出）。
+    pub flags: u32,
+    /// 名后第二 u32：玩家槽计数（FUN_6f6f0d20 对 w3i 玩家数组 stride 0x84 逐槽
+    /// 计 `[+4]==1`；战役支恒 1——[`crate::mapload::w3i::W3iPlayer::fields_a`]
+    /// 下标 1 同口径）。
+    pub player_slot_count: u32,
 }
 
-/// 解析 HM3W 头（buf ≥ 0x1c；magic 不符返回 None）。
+/// 解析 HM3W 头（magic 不符/名域无 NUL 返回 None；名域上限 0x6d 同引擎
+/// cstr 读门）。
 pub fn parse_hm3w(buf: &[u8]) -> Option<Hm3wHeader> {
     if buf.len() < 0x1c || buf[..4] != CONTAINER_MAGIC {
         return None;
@@ -114,11 +122,15 @@ pub fn parse_hm3w(buf: &[u8]) -> Option<Hm3wHeader> {
     fn u32at(b: &[u8], o: usize) -> Option<u32> {
         Some(u32::from_le_bytes(b.get(o..o + 4)?.try_into().ok()?))
     }
-    let name_end = buf[8..0x18].iter().position(|&b| b == 0).unwrap_or(16) + 8;
+    let name_start = 8;
+    let name_limit = (name_start + 0x6d).min(buf.len());
+    let name_end = name_start + buf[name_start..name_limit].iter().position(|&b| b == 0)?;
+    let after = name_end + 1;
     Some(Hm3wHeader {
         unk04: u32at(buf, 4)?,
-        map_name: buf[8..name_end].to_vec(),
-        unk18: u32at(buf, 0x18)?,
+        map_name: buf[name_start..name_end].to_vec(),
+        flags: u32at(buf, after)?,
+        player_slot_count: u32at(buf, after + 4)?,
     })
 }
 

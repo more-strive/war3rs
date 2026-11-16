@@ -159,6 +159,19 @@ pub enum EntryStartError {
     Failed(WorldStartFailure),
 }
 
+/// Live 注入记录（观测门通过后的链级审计；不含任何世界推进声明）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LiveChainRecord {
+    /// 会话 Live 登记（来源/时戳/状态 tag）。
+    pub live: crate::live_state::LiveEntryRecord,
+    /// 本次注入的完整观测（四判据字段+来源，审计可回溯）。
+    pub observation: crate::live_state::LiveObservation,
+    /// 注入前 glue 相位（门通过恒 WaitWorld）。
+    pub session_phase_before: Phase,
+    /// 注入时世界相位投影（审计快照；不参与门判定）。
+    pub world_phase_at_entry: WorldPhase,
+}
+
 /// 接缝③（frame）结构化拒绝。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrameBlocked {
@@ -274,6 +287,8 @@ pub struct WorldEntryChain {
     observer_pending: std::rc::Rc<std::cell::RefCell<crate::cmd_observer::PauseFamilyPending>>,
     /// 对局前置快照（None=未装配；经 [`WorldEntryChain::assemble_prelude`]）。
     prelude: Option<WorldPrelude>,
+    /// 本地选择模型（模型层；`0x16/0x17` 数组域未逐句——不编码不上线）。
+    selection: crate::world_state::SelectionModel,
     /// 脚本执行车道（None=未安装——GameTick 走 tick_runtime 形状面）。
     script: Option<ScriptLane>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
@@ -324,6 +339,7 @@ impl WorldEntryChain {
             chain_pump_errors: 0,
             observer_pending,
             prelude: None,
+            selection: crate::world_state::SelectionModel::default(),
             script: None,
             script_ticks: Vec::new(),
         }
@@ -530,6 +546,31 @@ impl WorldEntryChain {
         self.world
             .world_start(host, flag_0x80000, hidden_ecx, hidden_edx)
             .map_err(EntryStartError::Failed)
+    }
+
+    /// 会话 WaitWorld → **Live 观测门注入**（2026-11-16 P2 世界模拟刀面）。
+    ///
+    /// 契约单一源=[`crate::live_state::enter_live`]：来源纪律（本机/模型自观测
+    /// 拒——E-0206 断点+E-0104 判据证伪）+三引擎判据门（objects_ready/
+    /// +0x610/+0x2288）→ glue 相位机 `world_start`（转移单一源）。
+    ///
+    /// 与 [`WorldEntryChain::begin_world`] **正交**：本面不推进世界编排
+    /// （WorldRuntime），世界态 Playing 也不推导 Live（边界 1 两域分立）。
+    /// 返回记录含注入前后相位与世界相位快照——**审计面**，不是序声明
+    /// （world_start 与到 Live 的先后序静态未闭）。
+    pub fn enter_live(
+        &mut self,
+        obs: crate::live_state::LiveObservation,
+    ) -> Result<LiveChainRecord, crate::live_state::LiveEntryError> {
+        let session_phase_before = self.session.phase();
+        let world_phase_at_entry = self.world.phase();
+        let live = self.session.advance_to_live(obs)?;
+        Ok(LiveChainRecord {
+            live,
+            observation: obs,
+            session_phase_before,
+            world_phase_at_entry,
+        })
     }
 
     // ── 接缝②：世界初始化 → 走时门开（F3 站显式事件输入） ─────────────
@@ -848,6 +889,41 @@ impl WorldEntryChain {
         &self.chain
     }
 
+    /// **单位命令提交接缝**（E-0210 0x10/0x11 载荷；见 [`crate::world_order`]）。
+    ///
+    /// 编码 → 出站门（发送门三条件+0x400 数据量门，`netcmd` 单一源）→ 出站
+    /// 缓冲。上线仍由调用方显式 [`WorldEntryChain::flush_outbox`]（帧文法
+    /// 0x1e/0x1f）并在 [`WorldEntryChain::frame`] 内过泵——本面**零执行**
+    /// （移动/寻路/战斗/AI=Unsupported 在册）；选择族 0x16/0x17 因数组域未
+    /// 逐句不提供编码。
+    pub fn submit_unit_order(
+        &mut self,
+        order: crate::world_order::UnitOrder,
+        readings: &SendGateReadings,
+    ) -> Result<crate::world_order::OrderReceipt, crate::world_order::OrderSubmitError> {
+        use crate::world_order::OrderSubmitError;
+        let payload = order.encode().map_err(OrderSubmitError::Wire)?;
+        let entry = self
+            .input
+            .outbox()
+            .enqueue(
+                order.subcode(),
+                &payload,
+                crate::world_order::ORDER_ORIGIN,
+                crate::world_order::ORDER_PATH,
+                crate::netcmd::FN_SEND,
+                readings,
+            )
+            .map_err(OrderSubmitError::Outbox)?;
+        Ok(crate::world_order::OrderReceipt {
+            seq: entry.seq,
+            subcode: entry.subcode,
+            code: entry.code,
+            name: entry.name,
+            payload: entry.payload,
+        })
+    }
+
     /// 直装供给面（刀10；E-0231 事实H 供给三路的产品面通用化——出站缓冲
     /// 路 `flush_outbox` 之外的宿主显式装配：回放/文件流或活网消息带的
     /// 记录由调用方构造直入链）。空效果=调用方自理（本面零校验零改写）。
@@ -895,6 +971,46 @@ impl WorldEntryChain {
     /// 最近一次 `frame` 报告（None=未驱动）。
     pub fn last_drive(&self) -> Option<DriveReport> {
         self.last_drive
+    }
+
+    // ── 世界状态快照接缝（P2 世界模拟刀面） ──────────────────────────
+
+    /// 世界状态快照（[`crate::world_state::assemble`] 单一源）：HUD/时钟/
+    /// 地形/玩家槽/实体/选择模型一表透出。纯读——不推进任何域。
+    ///
+    /// 实体面依赖 [`WorldEntryChain::assemble_prelude`] 产物（None=空档）。
+    pub fn world_state(&self) -> crate::world_state::WorldStateSnapshot {
+        crate::world_state::assemble(
+            &self.session,
+            &self.world,
+            self.chain_phase(),
+            self.prelude.as_ref(),
+            &self.selection,
+        )
+    }
+
+    /// 本地选择模型：单选一实体（存在性门=前置快照实体仓；未装配/未命中
+    /// 返回 false）。**模型层簿记**——不编码 0x16/0x17、不映射引擎选择状态
+    /// （数组域未逐句，E-0210 未决④）。
+    pub fn select_entity(&mut self, id: crate::world_entities::EntityId) -> bool {
+        let exists = self
+            .prelude
+            .as_ref()
+            .is_some_and(|p| p.entities.instance(id).is_some());
+        if exists {
+            self.selection.select_only(id);
+        }
+        exists
+    }
+
+    /// 选择模型清空（模型层）。
+    pub fn clear_selection(&mut self) {
+        self.selection.clear();
+    }
+
+    /// 选择模型只读（模型层快照）。
+    pub fn selection(&self) -> &crate::world_state::SelectionModel {
+        &self.selection
     }
 
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────
