@@ -50,6 +50,18 @@
 //! bj_lastCreatedGroup）——Booty Bay 〈init〉结构化停（ConvertPlayerColor）
 //! 解除。
 
+//! **触发器事件 journal+回放（2026-11-16 刀16 触发器事件源班）**：执行域
+//! =事件链唯一落档点——注册（注册链⑤ Hevent）/族1 监听挂载（FUN_6f0437e0
+//! 双通道）/GameTick 泵入口（门/暂停/时刻读数）/族 fire（四族到期序）/
+//! 分发站逐门/动作环逐条（fire 通路+TimerStart handlerFunc 通路+0x15 尾
+//! 嵌套重入排空）/宿主按名运行——[`TriggerJournalEntry`] 单调 seq 逐边；
+//! [`replay`] 输入带（宿主运行+泵读数全显式=不自驱沿守）同程序同带 ⇒ 同
+//! journal=回放确定性断言面。**顺序纪律只按证据序**：族最小堆（到期时刻
+//! [node+4]+注册序 [node+0x14] 平键——E-0231 事实J）+动作添加序——不以
+//! JASS API 名序断言。源侧三态登记档=[`crate::world_events::trigger_sources`]
+//! （TimerEvent=唯一 Closed 源；GameState/GameEvent/玩家/对话域=Pending
+//! 无自主激发；单位/区域/交互域=Unsupported 红线）。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -101,6 +113,88 @@ pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
 /// →+0x54〕+`FUN_6f2651d0(obj,0)` 注册〔E-0211 增补U 体读〕；产品=不透明
 /// 唯一身份，与 timer/hevent 分域；组操作族未实现=结构化拒）。
 pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
+
+// ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
+
+/// journal 行（单调 seq——[`crate::tick_runtime`] 世界 journal 的执行域
+/// 细粒度配对：注册→监听→fire→分发站→点火→动作环→帧栈执行全链）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct TriggerJournalEntry {
+    pub seq: u32,
+    pub op: TriggerJournalOp,
+}
+
+/// journal 边（每条=一个可观察事件；行序=证据序：泵读数→族到期序（堆
+/// 平键=注册序 tiebreak，E-0231 事实J）→分发站逐门→动作添加序）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum TriggerJournalOp {
+    /// 注册族 native 过桥成功（注册链⑤ `FUN_6f2651d0` Hevent 记录）：
+    /// native/事件键（对象参数族 None=源侧承载）/目标触发器/返回句柄
+    /// （TimerEvent=源句柄·timer 域；其余=Hevent 基+注册序）。
+    Registered {
+        native: &'static str,
+        key: Option<u32>,
+        trigger: i32,
+        handle: i32,
+    },
+    /// 注册族结构化拒（①型门 FUN_6f1d1410/③值域门——锚=native fn VA；
+    /// 引擎侧失败返面未取证=产品结构化拒）。
+    RegistrationRejected { native: &'static str, va: u32 },
+    /// 族1 监听挂载（`FUN_6f0437e0` 源代理订阅两通道——TimerStart ④自
+    /// 订阅/TriggerRegisterTimerEvent 订阅体 FUN_6f25cce0）：节点序/到期
+    /// （=族当前时刻+timeout）/周期位。
+    Family1Armed {
+        node_seq: u32,
+        due: f32,
+        periodic: bool,
+    },
+    /// GameTick 泵入口（桩 FUN_6f34d430→FUN_6f02efc0 门读数三参数）。
+    Tick {
+        gate_open: bool,
+        paused: bool,
+        now: f32,
+    },
+    /// 族 fire（四族到期序；family 0=族1 Relation Dispatch=JASS 面，
+    /// 2/3/4=非 JASS 面形状行）。
+    TimerFire {
+        family: u8,
+        node_seq: u32,
+        due: f32,
+        rearmed: bool,
+        freed: bool,
+    },
+    /// 分发站 `FUN_6f27b0b0` 逐门结果（键+目标触发器+完整 outcome——
+    /// Disabled/PendingDecrement/SourceInvalid/Fired/EvalBlocked）。
+    Dispatched {
+        trigger: i32,
+        key: u32,
+        outcome: DispatchOutcome,
+    },
+    /// 动作环单条执行（`FUN_6f279d80(0)`→`FUN_6f27a5e0` 虚调槽 7——fire
+    /// 通路的 pending 弹取执行；进入字→结果）。
+    ActionRun {
+        entry: u32,
+        outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    },
+    /// TimerStart 通路 handlerFunc 直执行（E-0231 事实K：timer 对象域
+    /// 分发站/fire 门未转录〔未决⑨〕→handler 直执行=动作环等位）。
+    TimerHandlerRun {
+        handle: i32,
+        entry: u32,
+        outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    },
+    /// VM 0x15 尾重入排空（嵌套 TriggerExecute 动作环——引擎嵌套动作
+    /// 环形；条目成功与否由外层运行结果承载〔失败传播〕）。
+    ReentrantDrain { entries: Vec<u32> },
+    /// 宿主侧按名运行（`run_named` 面——〈init〉/config/main/arming）。
+    HostRun {
+        name: String,
+        /// Ran=false=FuncNotFound（引擎返回码 5）。
+        ran: bool,
+        /// 运行结果（Ran 时 Some；Err=结构化失败——NativeUnsupported 等）。
+        outcome: Option<Result<crate::script_runtime::stream_vm::VmExit, VmError>>,
+    },
+}
 
 /// Convert* 恒等族块界（E-0211 增补T：0x6f1db6d0..0x6f1db9f0 连续 44 个
 /// native 全域 `return param_1`——块字节读 `55 8B EC 8B 45 08 5D C3` 每
@@ -214,6 +308,8 @@ pub struct TickExecCore {
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
     /// bj_lastCreatedGroup 等消费）。
     next_group_handle: i32,
+    /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
+    journal: Vec<TriggerJournalEntry>,
 }
 
 impl TickExecCore {
@@ -228,7 +324,25 @@ impl TickExecCore {
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
+            journal: Vec::new(),
         }
+    }
+
+    /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
+    /// 的执行域细粒度配对）。
+    pub fn trigger_journal(&self) -> &[TriggerJournalEntry] {
+        &self.journal
+    }
+
+    /// 清空 journal（长跑压面用；状态域不动）。
+    pub fn clear_trigger_journal(&mut self) {
+        self.journal.clear();
+    }
+
+    /// 落档一 edge（本模块内私有——domain 与桥共用）。
+    fn journal_push(&mut self, op: TriggerJournalOp) {
+        let seq = self.journal.len() as u32 + 1;
+        self.journal.push(TriggerJournalEntry { seq, op });
     }
 
     fn alloc_timer_handle(&mut self) -> i32 {
@@ -330,21 +444,26 @@ impl NativeBridge for TickExecCore {
                 let t = handle_arg(args, 0);
                 let timeout = real_arg(args, 1);
                 let periodic = args.get(2).map(|s| s.value != 0).unwrap_or(false);
-                self.registry
-                    .register(&self.host, name, t, None)
-                    .map_err(|e| {
-                        unsupported(
+                let rec = match self.registry.register(&self.host, name, t, None) {
+                    Ok(rec) => rec,
+                    Err(_) => {
+                        // 拒因映射沿既有文案（本名恒在表——UnknownNative 不可达；
+                        // 引擎侧失败返面未取证=结构化拒）。
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: "TriggerRegisterTimerEvent",
+                            va: va::FN_SUB_TIMER_EVENT,
+                        });
+                        return Err(unsupported(
                             name,
-                            match e {
-                                TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
-                                _ => "注册链门拒（型门 FUN_6f1d1410/值域门——引擎侧失败返面未取证）",
-                            },
+                            "注册链门拒（型门 FUN_6f1d1410/值域门——引擎侧失败返面未取证）",
                             va::FN_SUB_TIMER_EVENT,
-                        )
-                    })?;
+                        ));
+                    }
+                };
                 let source = self.alloc_timer_handle();
                 let seq = self.next_node_seq();
                 let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, true);
+                let due = face.node.due_04;
                 self.targets.insert(
                     seq,
                     FireTarget::Trigger {
@@ -353,6 +472,17 @@ impl NativeBridge for TickExecCore {
                     },
                 );
                 self.timer_domain.insert(0, face.node);
+                self.journal_push(TriggerJournalOp::Registered {
+                    native: "TriggerRegisterTimerEvent",
+                    key: rec.key,
+                    trigger: t,
+                    handle: source,
+                });
+                self.journal_push(TriggerJournalOp::Family1Armed {
+                    node_seq: seq,
+                    due,
+                    periodic,
+                });
                 Ok(handle_slot(source))
             }
             // 注册族其余 20 名（e0211p §2 五步同构）：①型门/③值域门经
@@ -365,11 +495,14 @@ impl NativeBridge for TickExecCore {
                 let t = handle_arg(args, 0);
                 let enum_value = enum_arg_index(nat)
                     .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
-                let rec = self
-                    .registry
-                    .register(&self.host, name, t, enum_value)
-                    .map_err(|e| {
-                        unsupported(
+                let rec = match self.registry.register(&self.host, name, t, enum_value) {
+                    Ok(rec) => rec,
+                    Err(e) => {
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: nat.name,
+                            va: nat.va,
+                        });
+                        return Err(unsupported(
                             name,
                             match e {
                                 TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
@@ -381,9 +514,17 @@ impl NativeBridge for TickExecCore {
                                 }
                             },
                             nat.va,
-                        )
-                    })?;
-                Ok(handle_slot(HEVENT_HANDLE_BASE + rec.seq as i32))
+                        ));
+                    }
+                };
+                let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
+                self.journal_push(TriggerJournalOp::Registered {
+                    native: nat.name,
+                    key: rec.key,
+                    trigger: t,
+                    handle,
+                });
+                Ok(handle_slot(handle))
             }
             // FUN_6f1deab0（E-0231 K）：生成器槽7+句柄注册类型 1。
             "CreateTimer" => {
@@ -414,8 +555,15 @@ impl NativeBridge for TickExecCore {
                 timer.started = true;
                 let seq = self.next_node_seq();
                 let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, already);
+                let due = face.node.due_04;
                 self.targets.insert(seq, FireTarget::Timer { handle: h });
                 self.timer_domain.insert(0, face.node);
+                // 监听挂载落档（④自订阅通道——FUN_6f0437e0 同原语）。
+                self.journal_push(TriggerJournalOp::Family1Armed {
+                    node_seq: seq,
+                    due,
+                    periodic,
+                });
                 Ok(null_slot())
             }
             // FUN_6f1e2410 双路（E-0231 K）：到期域路 [域+0x20] 写方未证
@@ -476,7 +624,15 @@ impl NativeBridge for TickExecCore {
     }
 
     fn take_reentrant_calls(&mut self) -> Vec<u32> {
-        self.host.take_pending_action_entries()
+        let entries = self.host.take_pending_action_entries();
+        if !entries.is_empty() {
+            // 0x15 尾重入排空（嵌套 TriggerExecute 动作环）——非空才落档
+            // （每次 native 调用尾都会询问，空=零边）。
+            self.journal_push(TriggerJournalOp::ReentrantDrain {
+                entries: entries.clone(),
+            });
+        }
+        entries
     }
 }
 
@@ -577,6 +733,18 @@ impl TickExecDomain {
         } = session;
         self.globals = globals;
         self.strings = strings;
+        // 宿主运行落档（journal——刀16）。
+        let (ran, outcome) = match &out {
+            crate::script_runtime::boot::RunOutcome::Ran { result, .. } => {
+                (true, Some(result.clone()))
+            }
+            crate::script_runtime::boot::RunOutcome::FuncNotFound { .. } => (false, None),
+        };
+        self.core.journal_push(TriggerJournalOp::HostRun {
+            name: name.to_string(),
+            ran,
+            outcome,
+        });
         out
     }
 
@@ -594,6 +762,12 @@ impl TickExecDomain {
         paused: bool,
         now: f32,
     ) -> TickExecReport {
+        // 泵入口落档（门/暂停/时刻读数三参数——含门关帧）。
+        self.core.journal_push(TriggerJournalOp::Tick {
+            gate_open,
+            paused,
+            now,
+        });
         if !gate_open {
             return TickExecReport {
                 gate_open: false,
@@ -604,6 +778,14 @@ impl TickExecDomain {
         for family in 0..4usize {
             let step = self.core.timer_domain.step_family(family, paused, now);
             for f in step.fired {
+                // 族 fire 落档（到期序——堆平键=注册序 tiebreak，事实J）。
+                self.core.journal_push(TriggerJournalOp::TimerFire {
+                    family: family as u8,
+                    node_seq: f.seq,
+                    due: f.due,
+                    rearmed: f.rearmed,
+                    freed: f.freed_to_freelist,
+                });
                 if family == 0 {
                     // execute_family1_fire 内建 family=0（族1 JASS 面）。
                     fires.push(self.execute_family1_fire(program, &f));
@@ -663,6 +845,12 @@ impl TickExecDomain {
                     true, // 源有效性门读数：本域注册源在档（引擎内部域未建模）。
                     EvalInput::Real,
                 );
+                // 分发站逐门结果落档（journal——刀16）。
+                self.core.journal_push(TriggerJournalOp::Dispatched {
+                    trigger,
+                    key: KEY_TIMER_EVENT,
+                    outcome,
+                });
                 if let DispatchOutcome::Fired(report) = &outcome {
                     if report.eval_passed {
                         record.action_runs = self.drain_action_entries(program);
@@ -684,6 +872,13 @@ impl TickExecDomain {
                 self.core.ctx_slot5 = Some(handle);
                 if entry != 0 {
                     let r = self.run_entry(program, entry);
+                    // handlerFunc 直执行落档（TimerStart 通路——与 fire 通路
+                    // ActionRun 分边可辨）。
+                    self.core.journal_push(TriggerJournalOp::TimerHandlerRun {
+                        handle,
+                        entry,
+                        outcome: r.clone(),
+                    });
                     record.action_runs.push((entry, r));
                 }
                 self.core.ctx_slot5 = None;
@@ -708,6 +903,11 @@ impl TickExecDomain {
         let mut runs = Vec::new();
         while let Some(entry) = self.core.host.pop_pending_action_entry() {
             let r = self.run_entry(program, entry);
+            // 动作环单条执行落档（journal——刀16）。
+            self.core.journal_push(TriggerJournalOp::ActionRun {
+                entry,
+                outcome: r.clone(),
+            });
             runs.push((entry, r));
         }
         runs
@@ -738,4 +938,63 @@ impl TickExecDomain {
         self.strings = strings;
         result
     }
+}
+
+// ===== 回放面（刀16：输入带→journal 确定性断言） =====
+
+/// 回放输入带步骤（确定性驱动面）：宿主推进（按名运行）+泵推进（门/暂停/
+/// 时刻读数）+产品侧显式输入三类——时间戳与读数全显式=不自驱红线沿守。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ReplayStep<'a> {
+    /// 宿主侧按名运行（〈init〉/config/main/arming 函数——`run_named` 面，
+    /// journal 落 [`TriggerJournalOp::HostRun`]）。
+    Call { name: &'a str },
+    /// GameTick 泵（`on_game_tick` 三读数——journal 落
+    /// [`TriggerJournalOp::Tick`]）。
+    Tick {
+        gate_open: bool,
+        paused: bool,
+        now: f32,
+    },
+    /// 产品侧显式输入（P③/P④ 边界：+0x64 门 kind/+0x48 折算 kind 的引擎
+    /// 写方未证——宿主/测试显式供给不推导；非引擎事件=不落 journal）。
+    SetEvalKinds {
+        trigger: i32,
+        gate_kind_064: u8,
+        eval_kind_048: u8,
+    },
+}
+
+/// 回放：全新 [`TickExecDomain`] 顺序消费输入带，返回执行域（调用方经
+/// [`TickExecCore::trigger_journal`] 取全量 journal 对账）。
+///
+/// **回放契约**：同程序+同带 ⇒ 同 journal（逐行相等）+同域状态——域内
+/// 无墙钟/无随机/无隐式输入（时间戳/门/暂停/时刻/双 kind=带内显式值），
+/// 回放测试以此断言（与 tick_runtime「会话状态确实变化」同审计口径的
+/// 执行域版）。带内非法位形（门关帧/暂停帧/结构化拒）照实落档不中止。
+pub fn replay(program: &CompiledProgram<'_>, tape: &[ReplayStep<'_>]) -> TickExecDomain {
+    let mut domain = TickExecDomain::new();
+    for step in tape {
+        match *step {
+            ReplayStep::Call { name } => {
+                domain.run_named(program, name);
+            }
+            ReplayStep::Tick {
+                gate_open,
+                paused,
+                now,
+            } => {
+                domain.on_game_tick(program, gate_open, paused, now);
+            }
+            ReplayStep::SetEvalKinds {
+                trigger,
+                gate_kind_064,
+                eval_kind_048,
+            } => domain
+                .core
+                .host
+                .set_eval_kinds(trigger, gate_kind_064, eval_kind_048),
+        }
+    }
+    domain
 }

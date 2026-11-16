@@ -97,7 +97,9 @@ pub struct HudRefreshCause {
 /// 一次 GameTick 子步的**真实脚本执行**摘要（执行域车道在场时逐子步落档；
 /// E-0231 事实G/J/K 执行链——门→四步→族1 fire→分发站→点火→动作环→JASS
 /// 帧栈。执行域本体=[`crate::script_runtime::tick_exec::TickExecDomain`]，
-/// 由宿主车道供给；本运行时不依赖其类型——journal 只承载摘要）。
+/// 由宿主车道供给；本运行时不依赖其类型——journal 只承载摘要；**逐 fire
+/// 明细与触发器事件逐边 journal=执行域侧**（`TickExecCore::trigger_journal`
+/// ——注册/监听/fire/分发站/动作环单调 seq+回放面，刀16））。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ScriptTickSummary {
     /// 族1 fire 总数（JASS 面）。

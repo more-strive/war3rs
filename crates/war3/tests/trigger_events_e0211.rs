@@ -411,7 +411,8 @@ fn dispatch_station_gates_and_fire() {
             actions_queued: 0,
         })
     );
-    // kind≠0 ∧ 评估读数=true：执行计数 ++→动作环推入（pending 可取走）。
+    // kind≠0 ∧ 评估读数=true：执行计数 ++→动作环推入（fire 环可弹走——
+    // 刀16 两队列勘正：fire 环与 TriggerExecute 嵌套环分立）。
     assert_eq!(
         dispatch(
             &mut host,
@@ -432,7 +433,8 @@ fn dispatch_station_gates_and_fire() {
             actions_queued: 1,
         })
     );
-    assert_eq!(host.take_pending_action_entries(), vec![0x77]);
+    assert_eq!(host.pop_pending_action_entry(), Some(0x77));
+    assert_eq!(host.pop_pending_action_entry(), None, "fire 环取尽");
     // kind≠0 ∧ 评估读数=false：评估但不执行。
     assert_eq!(
         dispatch(
@@ -454,7 +456,10 @@ fn dispatch_station_gates_and_fire() {
             actions_queued: 0,
         })
     );
-    assert!(host.take_pending_action_entries().is_empty());
+    assert!(
+        host.pop_pending_action_entry().is_none(),
+        "评估不过→fire 环零推入"
+    );
 }
 
 // ===== 红线：无自主触发面 =====
@@ -520,7 +525,10 @@ fn no_auto_fire_from_game_tick_drive() {
         }
         _ => panic!("触发器在档"),
     }
-    assert!(host.take_pending_action_entries().is_empty());
+    assert!(
+        host.pop_pending_action_entry().is_none(),
+        "零点火→fire 环空"
+    );
     // 登记档：jass-tick-execution=Closed（tick_exec 接线泵刀——链级已接线真
     // 执行，执行域归 world_entry 车道）；本测试红线沿守=无车道驱动零点火。
     let entry = consumers_for(key::GAME_TICK)
@@ -647,7 +655,10 @@ fn dispatch_real_condition_blocked_p2() {
         }
         _ => panic!("触发器在档"),
     }
-    assert!(host.take_pending_action_entries().is_empty());
+    assert!(
+        host.pop_pending_action_entry().is_none(),
+        "评估停→fire 环零推入"
+    );
 }
 
 /// TriggerEvaluate native（FUN_6f2798b0→聚合器真执行）：空条件+kind=2 →

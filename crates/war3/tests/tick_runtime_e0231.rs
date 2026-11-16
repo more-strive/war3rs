@@ -14,6 +14,10 @@
 #[allow(dead_code)]
 #[path = "../src/netsession.rs"]
 mod netsession;
+// 双编译域吞族布局锚常量未消费项的 dead_code（TIMER_FAMILY_STRIDE/
+// OFFSETS/ARRAY_SLOT/PTR_SLOT=z 轮文档面锚，本套件仅消费 PAIRS——lib 面
+// 消费方=jass_tick_exec 套件）。
+#[allow(dead_code)]
 #[path = "../src/tick_consumers.rs"]
 mod tick_consumers;
 // 双编译域吞锚面未消费项的 dead_code（ObserverDispatch/ObserverSaveArm
@@ -23,6 +27,9 @@ mod tick_consumers;
 #[allow(dead_code)]
 #[path = "../src/tick_runtime.rs"]
 mod tick_runtime;
+// 双编译域吞源侧三态档未消费项的 dead_code（trigger_sources=刀16 新面，
+// 本套件钉消费侧三态；源侧钉死面=trigger_journal 套件）。
+#[allow(dead_code)]
 #[path = "../src/world_events.rs"]
 mod world_events;
 #[allow(dead_code)]

@@ -14,6 +14,8 @@
 //!   不实现，不猜回退。
 //!
 //! 落位：lib.rs 正式注册（刀5 集成）；消费者执行模型=crate::tick_consumers。
+//! 触发器事件**源侧**三态档=[`trigger_sources`]（刀16：注册族 21 行——
+//! TimerEvent 唯一 Closed 源/Pending 无自主激发/Unsupported 红线）。
 
 use crate::netsession;
 use crate::worldclock;
@@ -113,8 +115,8 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "jass-tick-execution",
                 status: ConsumerStatus::Closed,
-                chain: "链级已接线真执行（tick_exec 接线泵刀：world_entry ScriptLane 车道→tick_runtime GameTick 子步钩 script_game_tick→TickExecDomain 泵——门→四步→族1 fire FUN_6f0370f0→分发站 FUN_6f27b0b0→点火 FUN_6f27c020→动作环→JASS 帧栈；TimerStart 双通道/TriggerRegisterTimerEvent 同键 **0x80204** 注册面在 tick_exec 执行域；**无独立执行站**=事实K 定谳承载；单一定时器管理器域〔车道在场=形状域不双步〕；native 覆盖边界=触发器域+Timer 五体+GetHandleId 恒等，其余 Unsupported{fn_va} 禁静默；条件评估受 E-0211 P②/P③ 约束=结构化停；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕；TimerGetElapsed 计算体未逐=结构化拒）",
-                evidence: "E-0231 事实G/J/K+四问②；E-0211 增补P/Q；tick_exec 班 f65c3ce0+接线泵刀",
+                chain: "链级已接线真执行（tick_exec 接线泵刀：world_entry ScriptLane 车道→tick_runtime GameTick 子步钩 script_game_tick→TickExecDomain 泵——门→四步→族1 fire FUN_6f0370f0→分发站 FUN_6f27b0b0→点火 FUN_6f27c020→动作环→JASS 帧栈；TimerStart 双通道/TriggerRegisterTimerEvent 同键 **0x80204** 注册面在 tick_exec 执行域；**无独立执行站**=事实K 定谳承载；单一定时器管理器域〔车道在场=形状域不双步〕；native 覆盖边界=触发器域+Timer 五体+GetHandleId 恒等，其余 Unsupported{fn_va} 禁静默；条件评估受 E-0211 P②/P③ 约束=结构化停；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕；TimerGetElapsed 计算体未逐=结构化拒；**触发器事件 journal=tick_exec 域逐边落档〔注册/监听挂载/fire/分发站/动作环——单调 seq+回放确定性在测，刀16〕**）",
+                evidence: "E-0231 事实G/J/K+四问②；E-0211 增补P/Q；tick_exec 班 f65c3ce0+接线泵刀+刀16 journal",
             },
             ConsumerEntry {
                 name: "unit-movement",
@@ -213,6 +215,160 @@ pub fn host_contracts() -> &'static [ConsumerEntry] {
             status: ConsumerStatus::Closed,
             chain: "泵 fire 0x01/0x02→FUN_6f30ada0 观察者对（接口类名=沿留 1）→FUN_6f354240 分发体（CGameUI thiscall：判定 [CGameUI+0x258] 写/站体路由仅 sender≠0xff——0xff=UI 本地暂停只写 CGameUI 域）→FUN_6f30d880(local_170==0)/FUN_6f30d910 站体→SetGameState(5/4)；执行模型=cmd_observer+world_entry 帧尾路由",
             evidence: "E-0231 事实L（v..ad 轮）+raw x/ad；刀7 沿留①解禁",
+        },
+    ]
+}
+
+/// 触发器事件**源侧**三态登记（2026-11-16 刀16 触发器事件源班；与
+/// [`consumers_for`] 的消费侧登记分立）。
+///
+/// 注册侧 21 native 五步链全闭（E-0211 增补P M②：①型门→②解码 thunk→
+/// ③值域门+键算术（键=0x80200+枚举）→④族专属订阅体 FUN_6f25cXX→
+/// ⑤AUEventRegNode 挂 trigger+0x28+Hevent 注册；产品面=
+/// `crate::script_runtime::trigger_events::REGISTRATION_FAMILY`）。本表
+/// 回答另一侧——「每个注册族的事件**从哪里来**」：
+/// - `Closed`：源已证且产品已接线（**唯一**=TimerEvent：族1 fire 体
+///   FUN_6f0370f0〔[node+0x18] vt 槽3=分发站——增补Q P① 定谳〕骑
+///   GameTick，双通道〔订阅体 FUN_6f25cce0/TimerStart ④自订阅
+///   FUN_6f22c070〕，`tick_exec` 域真执行+journal 落档）；
+/// - `Pending`：发射/激发链或所属域**静态在档**但消费语义未取（产品
+///   **无自主激发面**——注册+显式分发 only）；
+/// - `Unsupported`：源=无证据域（单位行为/区域进出判定/世界交互——与
+///   GAME_TICK 表 Unsupported 四项同源红线），不实现不猜。
+///
+/// **顺序纪律**：触发顺序只按证据序——族最小堆（到期 [node+4]+注册序
+/// [node+0x14] 平键 tiebreak，E-0231 事实J）+动作添加序（动作环走序）；
+/// **不以 JASS API 名序或经验序断言**（任务红线）。
+pub fn trigger_sources() -> &'static [ConsumerEntry] {
+    &[
+        // ── Pending：VM 写监视激发面在档、匹配语义未证 ──────────────
+        ConsumerEntry {
+            name: "TriggerRegisterVariableEvent",
+            status: ConsumerStatus::Pending,
+            chain: "对象参数族；激发面=VM 变量/数组写监视回调 B FUN_6f269860（解释器 case 0x11/0x12 调用——名查→[域+0x254]=值+[域+0x24c]=键→vt 槽4 虚调）静态在档；变量名匹配/界限语义与运行期面未证——无自主激发",
+            evidence: "E-0231 v..ad 四问②勘正+增补 af..ai §8；E-0211 增补P M②/Q 沿留",
+        },
+        // ── Closed：唯一已证且已接线源 ─────────────────────────────
+        ConsumerEntry {
+            name: "TriggerRegisterTimerEvent",
+            status: ConsumerStatus::Closed,
+            chain: "族1 fire 体 FUN_6f0370f0（[node+0x18] vt 槽3=分发站 FUN_6f27b0b0——源侧 walker 定谳）←FUN_6f0437e0(timeout,0x80204,trigger,periodic,0) 订阅原语；执行链=GameTick 泵→四步→族1 fire→分发站→点火→动作环（tick_exec 域真执行+触发器事件 journal）",
+            evidence: "E-0211 增补Q（P①）/增补P M②；E-0231 事实J/K；tick_exec 班+刀16 journal",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterTimerExpireEvent",
+            status: ConsumerStatus::Pending,
+            chain: "对象参数族（timer 到期挂接）；订阅体源侧未逐——族1 walker 定谳仅证 TimerEvent 键 0x80204 双通道，本族激发路未证",
+            evidence: "E-0211 增补P M②（订阅体族 FUN_6f25cXX 未逐体）；增补Q",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterGameStateEvent",
+            status: ConsumerStatus::Pending,
+            chain: "固定键 0x80268（订阅带 FUN_6f25c6f0）；激发链静态在档=VM 写监视回调 B FUN_6f269860（名查→[域+0x254]=值+[域+0x24c]=0x80268→vt 槽4 虚调）；匹配语义（名查表/limitop 评估）与运行期面未证——无自主激发",
+            evidence: "E-0231 增补 af..ai §8-2/v..ad 四问②；E-0211 增补Q 续二",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterDialogEvent",
+            status: ConsumerStatus::Pending,
+            chain: "源=对话框 UI 交互（E-0089 对话框域在档——确认弹窗族）；事件发射体未取",
+            evidence: "E-0089/E-0121；E-0211 增补P M②（源侧未开）",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterDialogButtonEvent",
+            status: ConsumerStatus::Pending,
+            chain: "源=对话框按钮点击（同上 UI 域）；发射体未取",
+            evidence: "E-0089；E-0211 增补P M②（源侧未开）",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterGameEvent",
+            status: ConsumerStatus::Pending,
+            chain: "键=0x80200+枚举（域 {0..=0xa,0x100..=0x104}）；已证发射站两处=FUN_6f266ae0〔发 0x80300=+0x100，世界启动尾段 game+0x3e8 清零伴发〕+FUN_6f266b00→FUN_6f266e10(0x80303,0)〔Save 臂〕——发射→订阅触发器派发的消费链未建模",
+            evidence: "E-0231 事实A 尾四体/ae 定谳 4/刀10；E-0211 增补P M②",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterPlayerStateEvent",
+            status: ConsumerStatus::Pending,
+            chain: "注册链已闭（state<0x1a 值域门）；玩家状态变更发射面未取证（订阅体源域未建模）",
+            evidence: "E-0211 增补P M②；源侧未开",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterPlayerEvent",
+            status: ConsumerStatus::Pending,
+            chain: "注册链已闭（enum<0x100 值域门）；玩家对象事件发射面未取证（订阅体 FUN_6f25cXX 源域未建模）",
+            evidence: "E-0211 增补P M②；源侧未开",
+        },
+        // ── Unsupported：源=无证据域（单位行为/交互——红线不实现） ──
+        ConsumerEntry {
+            name: "TriggerRegisterPlayerUnitEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位域事件（世界模拟本体未决①+单位行为域零证据——GAME_TICK 表 Unsupported 四项同源）",
+            evidence: "E-0231 未决①；world_events GAME_TICK 表",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterPlayerAllianceChange",
+            status: ConsumerStatus::Pending,
+            chain: "源=联盟变更（玩家域命令/逻辑）；发射面未取证",
+            evidence: "E-0211 增补P M②（源侧未开）",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterPlayerChatEvent",
+            status: ConsumerStatus::Pending,
+            chain: "源=玩家聊天命令（网络命令域：泵 68 分支表在档）；聊天文本→订阅族分发链未取",
+            evidence: "E-0210 事实②；E-0211 增补P M②",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterUnitStateEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位状态变更（单位域零证据）",
+            evidence: "E-0231 未决①；world_events GAME_TICK 表",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterDeathEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位死亡（combat-damage 域零证据）",
+            evidence: "E-0231 未决①；world_events combat-damage Unsupported",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterUnitEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位域事件（世界模拟本体未决①+单位行为域零证据）",
+            evidence: "E-0231 未决①；world_events GAME_TICK 表",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterFilterUnitEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位域事件（同 TriggerRegisterUnitEvent——过滤器形同域）",
+            evidence: "E-0231 未决①；world_events GAME_TICK 表",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterUnitInRange",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位位置/接近判定（unit-movement 域零证据）",
+            evidence: "E-0231 未决①；world_events unit-movement Unsupported",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterEnterRegion",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位进出区域判定（unit-movement 域零证据）",
+            evidence: "E-0231 未决①；world_events unit-movement Unsupported",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterLeaveRegion",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=单位进出区域判定（unit-movement 域零证据）",
+            evidence: "E-0231 未决①；world_events unit-movement Unsupported",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterTrackableHitEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=世界交互（trackable 域零证据）",
+            evidence: "E-0231 未决①；AGENTS 红线（无证据不实现）",
+        },
+        ConsumerEntry {
+            name: "TriggerRegisterTrackableTrackEvent",
+            status: ConsumerStatus::Unsupported,
+            chain: "源=世界交互（trackable 域零证据）",
+            evidence: "E-0231 未决①；AGENTS 红线（无证据不实现）",
         },
     ]
 }
