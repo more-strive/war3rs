@@ -56,6 +56,11 @@ pub mod movement;
 /// 并行分立，详见 [`combat_rules::COMBAT_MODEL_DECLARATIONS`]）。
 pub mod combat_rules;
 
+/// P2 伤害 native 入口契约（E-0240 消费；UnitDamageTarget/UnitDamagePoint
+/// 参数门×解析短路×WidgetDamageData 构造×Point 双域分派——承伤管线/空间
+/// 枚举/延迟激发归窄宿主接口 [`damage::DamageHost`]，零 Pending 壳）。
+pub mod damage;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
