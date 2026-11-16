@@ -10,9 +10,9 @@
 use war3::jass::slot_kind;
 use war3::script_runtime::stream_vm::Slot;
 use war3::script_runtime::trigger_events::{
-    dispatch, event_key, registration_native, DispatchOutcome, DomainReject, EventDomain,
-    TriggerEventRegistry, TriggerEventReject, KEY_BASE, KEY_PENDING_DECREMENT, KEY_SPECIAL_020C,
-    KEY_TIMER_EVENT, REGISTRATION_FAMILY,
+    dispatch, event_key, registration_native, DispatchOutcome, DomainReject, EvalInput,
+    EventDomain, TriggerEventRegistry, TriggerEventReject, KEY_BASE, KEY_PENDING_DECREMENT,
+    KEY_SPECIAL_020C, KEY_TIMER_EVENT, REGISTRATION_FAMILY,
 };
 use war3::script_runtime::trigger_host::{TrigObj, TriggerHost};
 
@@ -223,7 +223,16 @@ fn dispatch_station_gates_and_fire() {
 
     // 未解析（句柄空）。
     assert_eq!(
-        dispatch(&mut host, 0xdead, KEY_TIMER_EVENT, true, 1, true),
+        dispatch(
+            &mut host,
+            0xdead,
+            KEY_TIMER_EVENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::TriggerNotResolved
     );
     // 使能门（[trig+0x20]!=0）。
@@ -231,7 +240,16 @@ fn dispatch_station_gates_and_fire() {
         *flag_020 = 1;
     }
     assert_eq!(
-        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 1, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_TIMER_EVENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::Disabled
     );
     if let Some(TrigObj::Trigger { flag_020, .. }) = host.trigger_mut(t) {
@@ -243,15 +261,42 @@ fn dispatch_station_gates_and_fire() {
         *pending_060 = 2;
     }
     assert_eq!(
-        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_PENDING_DECREMENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::PendingDecrement { remaining: 1 }
     );
     assert_eq!(
-        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_PENDING_DECREMENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::PendingDecrement { remaining: 0 }
     );
     assert_eq!(
-        dispatch(&mut host, t, KEY_PENDING_DECREMENT, true, 1, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_PENDING_DECREMENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::PendingDecrement { remaining: 0 } // clamp≥0
     );
     // 计数未动（不点火路径）。
@@ -268,12 +313,30 @@ fn dispatch_station_gates_and_fire() {
     }
     // 源有效性门（读数供给=false）。
     assert_eq!(
-        dispatch(&mut host, t, KEY_TIMER_EVENT, false, 1, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_TIMER_EVENT,
+            false,
+            EvalInput::Reading {
+                gate_kind: 1,
+                result: true
+            }
+        ),
         DispatchOutcome::SourceInvalid
     );
     // kind==0：+0x64 单元算子码 0 → 不评估不执行（求值计数已 ++）。
     assert_eq!(
-        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 0, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_TIMER_EVENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 0,
+                result: true
+            }
+        ),
         DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
             eval_count_058: 1,
             kind_gate_open: false,
@@ -285,7 +348,16 @@ fn dispatch_station_gates_and_fire() {
     );
     // kind≠0 ∧ 评估读数=true：执行计数 ++→动作环推入（pending 可取走）。
     assert_eq!(
-        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 2, true),
+        dispatch(
+            &mut host,
+            t,
+            KEY_TIMER_EVENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 2,
+                result: true
+            }
+        ),
         DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
             eval_count_058: 2,
             kind_gate_open: true,
@@ -298,7 +370,16 @@ fn dispatch_station_gates_and_fire() {
     assert_eq!(host.take_pending_action_entries(), vec![0x77]);
     // kind≠0 ∧ 评估读数=false：评估但不执行。
     assert_eq!(
-        dispatch(&mut host, t, KEY_TIMER_EVENT, true, 2, false),
+        dispatch(
+            &mut host,
+            t,
+            KEY_TIMER_EVENT,
+            true,
+            EvalInput::Reading {
+                gate_kind: 2,
+                result: false
+            }
+        ),
         DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
             eval_count_058: 3,
             kind_gate_open: true,
@@ -381,4 +462,168 @@ fn no_auto_fire_from_game_tick_drive() {
         .find(|e| e.name == "jass-tick-execution")
         .unwrap();
     assert_eq!(entry.status, ConsumerStatus::Pending);
+}
+
+// ===== Real 评估通道（M① 折算环+聚合器真执行——2026-11-16 刀1） =====
+
+/// 七槽表全谱（空条件表：fold=kind∈{2,6}?AND(1):OR(0)；first=首火）+
+/// acc 持久化 + P② 结构化停（条件在档）+ kind==0 门。
+#[test]
+fn dispatch_real_evaluation_seven_slot_table() {
+    // (kind, 首火 out, 次火 out)——次火时 acc=首火 fold。
+    let table: &[(u8, bool, bool)] = &[
+        (0, false, false), // kind==0：门关不评估（evaluated=false 面）
+        (1, true, true),   // 取反：fold=0→!0=1
+        (2, true, true),   // 直返 AND fold=1
+        (3, false, false), // !first∧acc≠fold：首火 first=true→0；次火 first=false,acc=0=fold→0
+        (4, false, false), // result∧(first∨acc==0)：fold=0→0
+        (5, true, false),  // !result∧(first∨acc≠0)：首火 first→1；次火 first=false,acc=0==fold→0
+        (6, true, false),  // AND 族升（上升沿）：首火 fold=1∧first→1；次火 acc=1≠0 且 first=false→0
+        (7, false, false), // 默认臂=0（域外 kind）
+    ];
+    for &(kind, first_out, second_out) in table {
+        let mut host = TriggerHost::new();
+        let t = trigger_with_action(&mut host);
+        host.set_eval_kinds(t, kind, kind);
+        let expect = |out: bool, n: u32, exec_before: u32| {
+            if kind == 0 {
+                DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
+                    eval_count_058: n,
+                    kind_gate_open: false,
+                    evaluated: false,
+                    eval_passed: false,
+                    exec_count_05c: exec_before,
+                    actions_queued: 0,
+                })
+            } else {
+                DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
+                    eval_count_058: n,
+                    kind_gate_open: true,
+                    evaluated: true,
+                    eval_passed: out,
+                    exec_count_05c: exec_before + u32::from(out),
+                    actions_queued: usize::from(out),
+                })
+            }
+        };
+        let exec0 = u32::from(kind != 0 && first_out);
+        assert_eq!(
+            dispatch(&mut host, t, KEY_TIMER_EVENT, true, EvalInput::Real),
+            expect(first_out, 1, 0),
+            "kind={kind} 首火"
+        );
+        assert_eq!(
+            dispatch(&mut host, t, KEY_TIMER_EVENT, true, EvalInput::Real),
+            expect(second_out, 2, exec0),
+            "kind={kind} 次火（acc=首火 fold）"
+        );
+        // 聚合器全支写 [+0x74]=fold（kind≠0 面皆评估皆写）。
+        if kind != 0 {
+            let fold = matches!(kind, 2 | 6);
+            match host.object(t) {
+                Some(TrigObj::Trigger {
+                    last_result_074, ..
+                }) => assert_eq!(*last_result_074, i32::from(fold)),
+                _ => panic!("触发器在档"),
+            }
+        }
+        if kind != 0 {
+            host.take_pending_action_entries();
+        }
+    }
+}
+
+/// P② 结构化停：条件在档 → EvalBlocked（锚=折算环），计数 ++ 已按引擎序
+/// 先行落账；动作不点火。
+#[test]
+fn dispatch_real_condition_blocked_p2() {
+    let mut host = TriggerHost::new();
+    let t = trigger_with_action(&mut host);
+    host.set_eval_kinds(t, 2, 2);
+    // 挂一个条件（boolexpr vt+0x78 求值体未取=P②）。
+    let cond = host
+        .call(
+            "Condition",
+            &[Slot {
+                kind: slot_kind::CODE,
+                value: 0x99,
+            }],
+        )
+        .unwrap()
+        .unwrap();
+    host.call(
+        "TriggerAddCondition",
+        &[
+            Slot {
+                kind: slot_kind::HANDLE,
+                value: t,
+            },
+            cond,
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        dispatch(&mut host, t, KEY_TIMER_EVENT, true, EvalInput::Real),
+        DispatchOutcome::EvalBlocked {
+            what: "boolexpr vt+0x78 子树求值体未取（P②——条件在档触发器评估）",
+            anchor: 0x6f27_8bb0,
+        }
+    );
+    // 引擎序：点火头 ++ 先于评估——计数已落账。
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            eval_count_058,
+            exec_count_05c,
+            ..
+        }) => {
+            assert_eq!(*eval_count_058, 1);
+            assert_eq!(*exec_count_05c, 0, "评估停→不执行");
+        }
+        _ => panic!("触发器在档"),
+    }
+    assert!(host.take_pending_action_entries().is_empty());
+}
+
+/// TriggerEvaluate native（FUN_6f2798b0→聚合器真执行）：空条件+kind=2 →
+/// true；条件在档 → 结构化拒（锚=折算环）；句柄不解析 → false。
+#[test]
+fn trigger_evaluate_native_real() {
+    let mut host = TriggerHost::new();
+    let t = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
+    // kind 默认 0：聚合器 kind=0 → 直返 fold（OR 空=0）→false。
+    let v = host
+        .call(
+            "TriggerEvaluate",
+            &[Slot {
+                kind: slot_kind::HANDLE,
+                value: t,
+            }],
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(v.value, 0, "kind=0 面：OR 折空表=0（无点火头 ++ 面）");
+    host.set_eval_kinds(t, 0, 2);
+    let v = host
+        .call(
+            "TriggerEvaluate",
+            &[Slot {
+                kind: slot_kind::HANDLE,
+                value: t,
+            }],
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(v.value, 1, "eval kind=2：AND 折空表=1");
+    // 句柄不解析 → false（FUN_6f1d1410 失败路）。
+    let v = host
+        .call(
+            "TriggerEvaluate",
+            &[Slot {
+                kind: slot_kind::HANDLE,
+                value: 0xdead,
+            }],
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(v.value, 0);
 }

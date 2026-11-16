@@ -16,12 +16,14 @@
 //! FUN_6f279d80(0) 动作环）→四退。
 //!
 //! **边界（勿越）**：
-//! - **源侧 per-tick walker 未证**（定时器/事件注册扫描→槽3 通知的驱动方=
-//! E-0231 未决①世界模拟本体同体，取证班移交 1）——本域**无自主触发面**：
-//! 注册与分发全是显式调用，GameTick 推进不会自动点火（测试钉死）。
-//! - 评估读数（FUN_6f279170 返回值）与 +0x64 单元 kind 值=显式输入：M① 已
-//!   闭聚合器体级语义，但 kind↔ctor 映射（P③）与 boolexpr 子树求值（P②，
-//!   需 VM 执行条件函数）未闭合——本模型不实现评估，只按读数走门。
+//! - **源侧 per-tick walker=E-0231 增补Q 定谳**（FUN_6f0370f0=族1 fire 体，
+//!   [node+0x18] vt 槽3=分发站同槽）——本域仍**无自主触发面**：注册与分发
+//!   全是显式调用；执行链接线（GameTick→四族→族1 fire→本域）=
+//!   `crate::script_runtime::tick_exec`。
+//! - 评估双通道：`EvalInput::Real`＝M① 真执行（折算环+七槽表）；kind↔ctor
+//!   映射（P③）与双单元写方（P④）未闭——kind=触发器显式字段；boolexpr
+//!   子树求值（P②，vt+0x78 各类型体未取）——条件在档=结构化
+//!   [`DispatchOutcome::EvalBlocked`]。`EvalInput::Reading`＝读数面（既有）。
 //! - 源有效性门公式（`[[源+0xc]+0x28]&[+0x24]==0xffffffff→0`）=源对象内部
 //!   域未建模——读数显式供给。
 
@@ -283,6 +285,9 @@ pub enum DispatchOutcome {
     SourceInvalid,
     /// 点火完成（FUN_6f27c020 全序）。
     Fired(FireReport),
+    /// 真评估结构化停（P② boolexpr vt+0x78 求值体未取；计数 ++ 已按引擎序
+    /// 先行落账——点火头 ++ 先于评估）。
+    EvalBlocked { what: &'static str, anchor: u32 },
 }
 
 /// 点火报告（FUN_6f27c020 计数/门/动作环）。
@@ -290,11 +295,12 @@ pub enum DispatchOutcome {
 pub struct FireReport {
     /// [trig+0x58] 求值计数（点火头 ++ 后）。
     pub eval_count_058: u32,
-    /// +0x64 单元 kind≠0 门（读数供给；false=不评估不执行）。
+    /// +0x64 单元 kind≠0 门（Real=触发器 `gate_kind_064` 字段；false=不评估
+    /// 不执行）。
     pub kind_gate_open: bool,
     /// FUN_6f279170 评估是否执行（kind 门开才走）。
     pub evaluated: bool,
-    /// 评估结果读数（TEST 位；true=过执行门）。
+    /// 评估结果（TEST 位；true=过执行门）。
     pub eval_passed: bool,
     /// [trig+0x5c] 执行计数（TEST 过后 ++）。
     pub exec_count_05c: u32,
@@ -302,31 +308,49 @@ pub struct FireReport {
     pub actions_queued: usize,
 }
 
+/// 点火体评估输入（FUN_6f27c020 的 kind 门+FUN_6f279170 评估供给面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvalInput {
+    /// 读数供给（宿主/既有测试面）：`gate_kind`=[trig+0x64] 单元算子码读数
+    /// （P③ 未决不推导）；`result`=聚合器返回值读数。
+    Reading { gate_kind: u8, result: bool },
+    /// 真评估（M① 已闭）：gate kind=触发器 `gate_kind_064` 字段；评估=
+    /// [`TriggerHost::aggregate`]（FUN_6f278bb0 折算环+FUN_6f279170 七槽表
+    /// 真执行；条件在档=P② 结构化停）。
+    Real,
+}
+
 /// 分发站（FUN_6f27b0b0→FUN_6f27c020 可执行转录）。
 ///
-/// 门读数显式供给：`source_valid`=源有效性门读数；`root_kind`=[trig+0x64]
-/// 单元算子码读数（P③ 未决不推导）；`eval_result`=FUN_6f279170 返回值读数
-/// （P② 子树求值需 VM 执行，不实现）。**无自主触发面**——本函数只被显式
-/// 调用（源侧 walker=E-0231 未决①）。
+/// `source_valid`=源有效性门读数（源对象内部域未建模——读数供给）。
+/// **无自主触发面**——本函数只被显式调用（源侧 walker=E-0231 增补Q 定谳
+/// FUN_6f0370f0；消费接线=`crate::script_runtime::tick_exec`）。
 pub fn dispatch(
     host: &mut TriggerHost,
     target_trigger: i32,
     event_key: u32,
     source_valid: bool,
-    root_kind: u8,
-    eval_result: bool,
+    eval: EvalInput,
 ) -> DispatchOutcome {
     // 解析+型门（FUN_6f037350→'lga+'）——读面一次绑定。
-    let (flag_020, pending_060, eval_count, exec_count) = match host.trigger_mut(target_trigger) {
-        Some(TrigObj::Trigger {
-            flag_020,
-            pending_060,
-            eval_count_058,
-            exec_count_05c,
-            ..
-        }) => (*flag_020, *pending_060, *eval_count_058, *exec_count_05c),
-        _ => return DispatchOutcome::TriggerNotResolved,
-    };
+    let (flag_020, pending_060, eval_count, exec_count, gate_kind_field) =
+        match host.trigger_mut(target_trigger) {
+            Some(TrigObj::Trigger {
+                flag_020,
+                pending_060,
+                gate_kind_064,
+                eval_count_058,
+                exec_count_05c,
+                ..
+            }) => (
+                *flag_020,
+                *pending_060,
+                *eval_count_058,
+                *exec_count_05c,
+                *gate_kind_064,
+            ),
+            _ => return DispatchOutcome::TriggerNotResolved,
+        };
     // 使能门（[+0x20]==0 放行）。
     if flag_020 != 0 {
         return DispatchOutcome::Disabled;
@@ -344,36 +368,58 @@ pub fn dispatch(
         return DispatchOutcome::SourceInvalid;
     }
     // 上下文栈四压 {2,trig,0}/{4,源,1}/{5,源句柄,1}/{6,键−0x80200}（形状
-    // 登记；栈域未建模）→ 点火体 FUN_6f27c020。
-    let _ctx_key_arg = event_key.wrapping_sub(KEY_BASE);
+    // 登记；栈域未建模；槽 5 读回消费=GetExpiredTimer——tick_exec 承载）
+    // → 点火体 FUN_6f27c020：**[+0x58]++ 先行**（引擎序：++→kind 门→评估）。
     let new_eval_count = eval_count + 1;
-    let kind_gate_open = root_kind != 0;
+    if let Some(TrigObj::Trigger { eval_count_058, .. }) = host.trigger_mut(target_trigger) {
+        *eval_count_058 = new_eval_count;
+    }
+    let (gate_kind, eval_result) = match eval {
+        EvalInput::Reading { gate_kind, result } => (gate_kind, result),
+        EvalInput::Real => {
+            if gate_kind_field != 0 {
+                match host.aggregate(target_trigger, new_eval_count) {
+                    Ok(result) => (gate_kind_field, result),
+                    Err(e) => {
+                        return DispatchOutcome::EvalBlocked {
+                            what: e.what,
+                            anchor: e.anchor,
+                        }
+                    }
+                }
+            } else {
+                (gate_kind_field, false)
+            }
+        }
+    };
+    let kind_gate_open = gate_kind != 0;
     let (evaluated, eval_passed) = if kind_gate_open {
-        // FUN_6f279170 评估（读数）；TEST 位=执行门。
+        // FUN_6f279170 评估；TEST 位=执行门。
         (true, eval_result)
     } else {
         (false, false)
     };
+    // 聚合器全支写 [trig+0x74]=result（M①；勘正：原实现仅 TEST 过写——评估
+    // 执行即写）。Real 面 aggregate 内已写；Reading 面在此补写。
+    if evaluated {
+        if matches!(eval, EvalInput::Reading { .. }) {
+            if let Some(TrigObj::Trigger {
+                last_result_074, ..
+            }) = host.trigger_mut(target_trigger)
+            {
+                *last_result_074 = i32::from(eval_result);
+            }
+        }
+    }
     let mut new_exec_count = exec_count;
     let mut actions_queued = 0;
     if evaluated && eval_passed {
         new_exec_count += 1;
-        if let Some(TrigObj::Trigger {
-            eval_count_058,
-            exec_count_05c,
-            last_result_074,
-            ..
-        }) = host.trigger_mut(target_trigger)
-        {
-            *eval_count_058 = new_eval_count;
+        if let Some(TrigObj::Trigger { exec_count_05c, .. }) = host.trigger_mut(target_trigger) {
             *exec_count_05c = new_exec_count;
-            // 聚合器全支写 [trig+0x74]=result（M①）；评估读数非零=True 面。
-            *last_result_074 = i32::from(eval_result);
         }
         // 动作环 FUN_6f279d80(0)——与 TriggerExecute 同环（pending 推入）。
         actions_queued = host.push_actions_for_fire(target_trigger);
-    } else if let Some(TrigObj::Trigger { eval_count_058, .. }) = host.trigger_mut(target_trigger) {
-        *eval_count_058 = new_eval_count;
     }
     DispatchOutcome::Fired(FireReport {
         eval_count_058: new_eval_count,

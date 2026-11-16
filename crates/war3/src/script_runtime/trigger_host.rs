@@ -20,14 +20,17 @@
 //!   **动作环 FUN_6f27a5e0**：走 param_1+8 链表逐节点→TriggerActionNode
 //!   分配（15 参槽编组 FUN_6f27a3f0）→**动作对象虚调槽 7=同步执行 JASS
 //!   函数**；返回值不收集（动作为 takes nothing returns nothing）。
-//! - **明确不支持**：TriggerEvaluate（FUN_6f2798b0→聚合器 FUN_6f279170
-//!   已录但**单条件求值 FUN_6f278bb0/算子取 FUN_6f039860 体未取**——
-//!   聚合序/短路语义未闭合；增补P M① 已闭其体级语义，但 kind↔ctor 映射
-//!   P③ 未决+子树求值需 VM 执行=P②，本模块评估仍不实现——分发站点火
-//!   路的评估=读数显式供给，见 trigger_events）；DestroyTrigger/TriggerClearActions
-//!   （体未取；增补P M③ 已定性薄壳）；事件注册族（TriggerRegisterXxx——
-//!   **增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
-//!   源侧 per-tick walker=E-0231 未决①同体，不实现）。
+//! - **TriggerEvaluate**（FUN_6f2798b0→聚合器）：增补P M① 已闭折算环
+//!   FUN_6f278bb0+聚合器 FUN_6f279170 体级语义——本模块**真执行**
+//!   [`TriggerHost::aggregate`]（AND/OR 并行折无短路+七槽表+acc 持久化）；
+//!   boolexpr 子树求值（vt+0x78 各类型体）=P② 未闭：**条件在档=结构化停**
+//!   （空条件表折算闭：AND=1/OR=0）；上下文推退（FUN_6f26b980(2,·,0)/
+//!   FUN_6f26b710(2,1)）=栈域未建模注记。
+//! - **明确不支持**：DestroyTrigger/TriggerClearActions（增补P M③ 已定性
+//!   薄壳——槽23/槽13 共享销毁链体未转录）；事件注册族（TriggerRegisterXxx
+//!   ——**增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
+//!   源侧 walker=E-0231 增补Q 定谳 FUN_6f0370f0，执行链接线=
+//!   `crate::script_runtime::tick_exec`）。
 //!
 //! 产品模型：句柄=i32 单调 id（自 0x1000 起——引擎句柄=对象指针位型，
 //! 产品=不透明身份；GetHandleId 恒等语义下自洽）；动作存**进入字**
@@ -39,6 +42,23 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::stream_vm::Slot;
+
+/// 条件评估证据边界（结构化——锚=证据位）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EvalUnsupported {
+    pub what: &'static str,
+    pub anchor: u32,
+}
+
+/// 评估链锚（E-0211 增补P M①；与 trigger_events::va 同值——本模块内聚）。
+pub mod va {
+    /// 折算环 `FUN_6f278bb0`（192B；AND/OR 并行折无短路）。
+    pub const FN_EVAL_LOOP: u32 = 0x6f27_8bb0;
+    /// 聚合器 `FUN_6f279170`（160B；七槽跳表 @0x6f279210+0xa0）。
+    pub const FN_EVAL_AGGREGATOR: u32 = 0x6f27_9170;
+    /// 点火体 `FUN_6f27c020`（47B；计数→kind 门→评估→TEST→动作环）。
+    pub const FN_FIRE: u32 = 0x6f27_c020;
+}
 
 /// 句柄起点（0..0x1000 保留给槽号域——产品面区分面，引擎无此约束）。
 const HANDLE_BASE: i32 = 0x1000;
@@ -66,19 +86,27 @@ pub enum TrigObj {
     Trigger {
         /// 已挂 boolexpr 句柄（添加序）。
         conditions: Vec<i32>,
-        /// 已挂动作进入字（添加序——动作环执行序）。
+        /// 已挂动作进入字（添加序——动作环执行序；**插入位未证**：挂接体
+        /// FUN_6f278690 未取，走序（节点+4=next）闭——产品=添加序承载）。
         actions: Vec<u32>,
         /// `[trig+0x20]` 使能旗标（==0 各门放行；E-0211 增补P M⑤ 字段表；
         /// 写方未在档——默认 0=启用）。
         flag_020: i32,
+        /// `[trig+0x64]` CAgentPtr 单元 B 指向 boolexpr 的算子码（fire 体
+        /// kind≠0 门读数——FUN_6f039860 经单元解析被指对象 +0x78）。
+        /// **写方未定位=P④、值↔ctor 映射未证=P③**：显式输入，默认 0=
+        /// 引擎 kind==0「不评估不执行」门（FUN_6f27c020 TEST 定谳）。
+        gate_kind_064: u8,
+        /// `[trig+0x48]` CAgentPtr 单元 A 同上读数（折算环+聚合器的 kind 源
+        /// ——FUN_6f278bb0/6f279170 均经 +0x48 单元）。P③/P④ 边界同上。
+        eval_kind_048: u8,
         /// `[trig+0x58]` 求值计数（fire 体 ++；==1 兼作首条件旗）。
         eval_count_058: u32,
         /// `[trig+0x5c]` 执行计数（评估过 TEST 后 ++）。
         exec_count_05c: u32,
         /// `[trig+0x60]` 待决/等待计数（特例键 0x80274 递减 clamp≥0）。
         pending_060: i32,
-        /// `[trig+0x74]` 末次求值结果累加器（聚合器全支写；产品侧评估
-        /// 未建模=观测面，默认 0）。
+        /// `[trig+0x74]` 末次求值结果累加器（聚合器全支写——M①）。
         last_result_074: i32,
     },
     BoolExpr(BoolExpr),
@@ -143,6 +171,13 @@ impl TriggerHost {
         Slot { kind: 0, value: 0 }
     }
 
+    fn bool_slot(v: bool) -> Slot {
+        Slot {
+            kind: crate::jass::slot_kind::BOOLEAN,
+            value: i32::from(v),
+        }
+    }
+
     fn handle_slot(h: i32) -> Slot {
         Slot {
             kind: crate::jass::slot_kind::HANDLE,
@@ -161,6 +196,8 @@ impl TriggerHost {
                 conditions: Vec::new(),
                 actions: Vec::new(),
                 flag_020: 0,
+                gate_kind_064: 0,
+                eval_kind_048: 0,
                 eval_count_058: 0,
                 exec_count_05c: 0,
                 pending_060: 0,
@@ -231,13 +268,23 @@ impl TriggerHost {
                 self.pending.extend_from_slice(&actions);
                 Ok(Some(Self::null_slot()))
             }
-            // FUN_6f2798b0→聚合器 FUN_6f279170 已录，但单条件求值
-            // FUN_6f278bb0 与算子取 FUN_6f039860 体未取——聚合序/短路
-            // 语义未闭合，结构化拒绝。
-            "TriggerEvaluate" => Err(TriggerUnsupported {
-                what: "TriggerEvaluate 条件聚合（FUN_6f278bb0/6f039860 体未取）",
-                anchor: 0x6f27_8bb0,
-            }),
+            // FUN_6f2798b0→聚合器 FUN_6f279170（增补P M① 体级闭合）：
+            // 真折算+七槽表；句柄解析门失败=返 false（FUN_6f1d1410 失败路）。
+            // 条件在档=P② 结构化停；本 native 无点火头 ++（面2 序）。
+            "TriggerEvaluate" => {
+                let t = args.first().map(|s| s.value).unwrap_or(0);
+                let count = match self.trigger_of(t) {
+                    Some(TrigObj::Trigger { eval_count_058, .. }) => *eval_count_058,
+                    _ => return Ok(Some(Self::bool_slot(false))),
+                };
+                match self.aggregate(t, count) {
+                    Ok(v) => Ok(Some(Self::bool_slot(v))),
+                    Err(e) => Err(TriggerUnsupported {
+                        what: e.what,
+                        anchor: e.anchor,
+                    }),
+                }
+            }
             // FUN_6f1df7d0/FUN_6f1f90a0 体未取（引用计数释放/清链语义）。
             "DestroyTrigger" => Err(TriggerUnsupported {
                 what: "DestroyTrigger（FUN_6f1df7d0 体未取）",
@@ -256,6 +303,81 @@ impl TriggerHost {
         std::mem::take(&mut self.pending)
     }
 
+    /// 弹出单条待执行动作进入字（分发站点火→泵逐条执行面；嵌套
+    /// TriggerExecute 在 VM 0x15 尾由重入协议即时排空=引擎嵌套动作环形）。
+    pub fn pop_pending_action_entry(&mut self) -> Option<u32> {
+        if self.pending.is_empty() {
+            None
+        } else {
+            Some(self.pending.remove(0))
+        }
+    }
+
+    /// 条件评估（E-0211 增补P M① 体级转录——FUN_6f278bb0+FUN_6f279170）。
+    ///
+    /// **折算环**：走条件链（链锚 +0x34/+0x38、节点 +4=next——遍历向与插入
+    /// 反序，折算可交换故语义无差），逐条件 `v = obj ? obj.vt+0x78() : 0`；
+    /// AND 折累（初 1，&=v≠0）与 OR 折累（初 0，|=v≠0）**并行无短路**；
+    /// kind∈{2,6} 返 AND 折否则 OR 折（尾 CMOVNZ）。**空条件表**：AND=1/
+    /// OR=0（初值直落——闭语义）。
+    ///
+    /// **聚合器**（FUN_6f279170）：first=[+0x58]==1（`first_flag_count`=
+    /// 计数当前值——点火体 ++ 后传入/TriggerEvaluate 原值传入）；acc=
+    /// [+0x74] 旧值；kind=+0x48 单元算子码（`TrigObj::Trigger` 的
+    /// `eval_kind_048` 字段）；七槽表 case0·2=直返折算/1=取反/3=!first∧
+    /// acc≠result/4·6=result∧(first∨acc==0)/5=!result∧(first∨acc≠0)/
+    /// 默认=0；**全支写** [+0x74]=result。
+    ///
+    /// **P② 边界**：boolexpr 各类型 vt+0x78 求值体未取——条件在档=结构化
+    /// 停（不猜值）；kind↔ctor 写值映射未证=P③（kind=显式输入）。
+    pub fn aggregate(
+        &mut self,
+        handle: i32,
+        first_flag_count: u32,
+    ) -> Result<bool, EvalUnsupported> {
+        let Some(TrigObj::Trigger {
+            conditions,
+            eval_kind_048,
+            last_result_074,
+            ..
+        }) = self.objects.get_mut(&handle)
+        else {
+            // 句柄不解析=无聚合面（调用方按门形处理；TriggerEvaluate 返 false）。
+            return Ok(false);
+        };
+        let kind = *eval_kind_048;
+        // 折算环 FUN_6f278bb0：AND/OR 并行折无短路——**初值即空表结果**
+        // （AND 折累初 1/OR 折累初 0，闭语义）；条件在档=首条件即结构化停
+        // （引擎恒走完全表，产品不猜单条件值——累计形随 P② 闭合恢复）。
+        let (and_acc, or_acc) = (true, false);
+        for &cond in conditions.iter() {
+            // P②：该条件的 boolexpr vt+0x78 求值体未取。树在档性不改变边界。
+            let _ = self.boolexpr_of(cond);
+            return Err(EvalUnsupported {
+                what: "boolexpr vt+0x78 子树求值体未取（P②——条件在档触发器评估）",
+                anchor: va::FN_EVAL_LOOP,
+            });
+        }
+        let fold = if kind == 2 || kind == 6 {
+            and_acc
+        } else {
+            or_acc
+        };
+        // 聚合器 FUN_6f279170 七槽表（acc=旧值读先于写）。
+        let first = first_flag_count == 1;
+        let acc = *last_result_074;
+        let out = match kind {
+            0 | 2 => fold,
+            1 => !fold,
+            3 => !first && acc != fold as i32,
+            4 | 6 => fold && (first || acc == 0),
+            5 => !fold && (first || acc != 0),
+            _ => false,
+        };
+        *last_result_074 = fold as i32;
+        Ok(out)
+    }
+
     /// 对账面：句柄→对象查询。
     pub fn object(&self, handle: i32) -> Option<&TrigObj> {
         self.objects.get(&handle)
@@ -270,6 +392,20 @@ impl TriggerHost {
     /// （非 Trigger 对象/句柄空=None；分发站=`crate::script_runtime::trigger_events`）。
     pub fn trigger_mut(&mut self, handle: i32) -> Option<&mut TrigObj> {
         self.trigger_of_mut(handle)
+    }
+
+    /// 双 kind 单元写面（P③/P④ 边界的产品输入：+0x64 门 kind 与 +0x48 折算/
+    /// 聚合 kind 的写方未定位——宿主/测试显式供给，不推导）。非触发器=No-op。
+    pub fn set_eval_kinds(&mut self, handle: i32, gate_kind_064: u8, eval_kind_048: u8) {
+        if let Some(TrigObj::Trigger {
+            gate_kind_064: g,
+            eval_kind_048: e,
+            ..
+        }) = self.trigger_of_mut(handle)
+        {
+            *g = gate_kind_064;
+            *e = eval_kind_048;
+        }
     }
 
     /// 分发站点火尾（FUN_6f27c020→FUN_6f279d80(0) 动作环——与 TriggerExecute

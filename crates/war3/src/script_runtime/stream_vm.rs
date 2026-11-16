@@ -264,6 +264,13 @@ pub enum VmError {
     UnresolvedSymbol { op: u8, symref: u32 },
     /// 0x15 native 名不在桥注册表（引擎侧 FUN_6f7e2fe0 查空路径未取证）。
     NativeUnknown { name: String },
+    /// 0x15 桥结构化拒绝（NativeBridge::try_call——证据边界/未转录体；
+    /// 锚=引擎 fn/证据位 VA）。
+    NativeUnsupported {
+        name: String,
+        what: &'static str,
+        anchor: u32,
+    },
     /// 0x15 无桥（native 调用面未接线）。
     NativeBridgeMissing { name: String },
     /// 0x16 被调名不在编译登记表（引擎侧编译期已拒；运行期残流=FUN_6f7efbb0
@@ -312,6 +319,14 @@ pub struct VarCell {
     pub array: Option<Vec<i32>>,
 }
 
+/// native 结构化拒绝（锚=证据位；产品面——禁静默 0 槽替代执行）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NativeUnsupported {
+    pub name: String,
+    pub what: &'static str,
+    pub anchor: u32,
+}
+
 /// native 调用桥（产品面：引擎 FUN_6f7ef590 按 callee {+0x20 参数数,+0x38
 /// 返回型} 编组 cdecl 直调——本机禁跑，产品以宿主回调承载）。
 pub trait NativeBridge {
@@ -319,6 +334,13 @@ pub trait NativeBridge {
     fn info(&self, name: &str) -> Option<(u8, u8)>;
     /// 调用（args=自参数栈弹出的 argc 个值）；返回值（含型）→槽 0。
     fn call(&mut self, name: &str, args: &[Slot]) -> Slot;
+    /// 结构化失败通道（默认=委派 `call` 恒成功——既有桥零改兼容）：
+    /// 域内已实现面的证据边界（P② 等）与未转录 native（fn_va 在档）经
+    /// 此返回 [`NativeUnsupported`]，VM 0x15 转 [`VmError::NativeUnsupported`]
+    /// 中止运行（引擎侧对应失败面未取证——产品不吞错不静默 0 槽）。
+    fn try_call(&mut self, name: &str, args: &[Slot]) -> Result<Slot, NativeUnsupported> {
+        Ok(self.call(name, args))
+    }
     /// 同步重入请求（增补M：TriggerExecute 动作环——桥在 `call` 内登记
     /// 待执行 JASS 函数的**进入字**〔引擎=动作对象持 FuncAddr 进入字，
     /// 动作环 FUN_6f27a5e0 逐节点虚调槽 7 同步执行〕；VM 于 0x15 返回后
@@ -1135,8 +1157,18 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     let start = arg_source.len().saturating_sub(argc);
                     let args: Vec<Slot> = arg_source.split_off(start);
                     let ret = match session.bridge.as_deref_mut() {
-                        Some(b) => b.call(&name, &args),
+                        Some(b) => b.try_call(&name, &args),
                         None => return Err(VmError::NativeBridgeMissing { name }),
+                    };
+                    let ret = match ret {
+                        Ok(slot) => slot,
+                        Err(e) => {
+                            return Err(VmError::NativeUnsupported {
+                                name: e.name,
+                                what: e.what,
+                                anchor: e.anchor,
+                            })
+                        }
                     };
                     self.slots[0] = Slot {
                         kind: ret_kind,
