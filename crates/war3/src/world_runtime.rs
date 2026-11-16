@@ -38,6 +38,12 @@ use crate::worldclock::{
 };
 use crate::worldstart::{self, GameObject, WorldStartFailure, WorldStartHost};
 
+/// P2 寻路/地形阻挡数据模型（E-0212/E-0210/E-0231 消费；零执行）。
+///
+/// 独立子模块——与运行时时钟/会话同域，但**不接任何推进钩**：查询恒 Pending、
+/// 命令只回执不执行（详见 [`pathing::PATHING_PENDING`] 边界清单）。
+pub mod pathing;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
