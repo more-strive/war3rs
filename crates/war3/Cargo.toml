@@ -140,6 +140,14 @@ required-features = ["render", "fontraster"]
 # feature 门（零渲染依赖，默认构建即编）。
 name = "war3_game"
 
+[[bin]]
+# 正式 game 入口（2026-11-16 game_client 班）：frame_driver × render 呈现面的
+# 组合根——winit/wgpu Surface（窗口化）或 WARP 离屏（无头）× WorldEntryChain
+# × FrameDriver × RenderFrame（HUD DrawList 直绘/离屏）→ present → 退出链；
+# 门=render（winit/wgpu/pollster）。
+name = "game_client"
+required-features = ["render"]
+
 # 对局 HUD 首帧结构接线验收（P2 纵向·HUD 面，2026-11-13）：FDF 域 27 档
 # 装载（覆盖序首中）+39 名 FrameTree/FrameArena 绑定+ConsoleUI 发射集
 # DrawList/结构化统计（game_session 接口消费；语料缺失 panic 不静默绿，
