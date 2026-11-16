@@ -19,10 +19,15 @@ use crate::mpq::{Archive, CryptTable};
 //（loadchain/w3e_engine/loadchain_flow 三 mod 在原段位声明。）
 
 pub mod fmt;
+pub mod units_doo;
 pub mod w3e;
 pub mod w3i;
 
 pub use fmt::{FmtCursor, MapFmtError};
+pub use units_doo::{
+    base_record_len, parse_units_doo_file, UnitsAttachment, UnitsDooError, UnitsDooFile,
+    UnitsDooRecord, UnitsGroupA, UnitsKindPayload, SUPPORTED_VERSIONS,
+};
 pub use w3e::{
     parse_w3e_terrain, W3eTerrain, W3eTileV11, W3E_TILE_STRIDE_V11, W3E_VERSION_MAX,
     W3E_VERSION_MIN,
