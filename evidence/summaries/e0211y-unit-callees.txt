@@ -1,0 +1,71 @@
+E-0211 增补Y 自足摘要：单位面六体（JASS 执行闭环班·刀三，2026-11-16；
+目标 Game.dll sha256 e04d1716… 开工复核吻合；共享热桥 driver 35796 热 70ms）
+
+## 产物清单
+
+| 类别 | 文件 |
+|---|---|
+| job | `evidence/jobs/job-e0211y-unit-callees.json`（6 体 batch_decompile） |
+| raw | `out-20261116141809-e0211y-unit-callees-9gv9.json`（6/6 全成） |
+
+## 事实面（消费锚）
+
+### A. CreateUnit 0x6f1deef0（Hplayer;IRRR)Hunit
+
+FUN_6f1fba70 门→**玩家解析 FUN_6f1d03d0**（ECX 折叠——同增补W 解析器）失败**返
+null 短路**（无单位无错）→FUN_6f0527e0(&DAT_6fb5943c)（fourCC 键域）→工厂
+**FUN_6f630f20(x,y,face 局部栈)**→FUN_6f1c3200（句柄表）→**FUN_6f2651d0(unit,0)
+句柄注册**→EAX=句柄。⇒ 产品=新单位句柄+记录 {owner 槽, unit_id, x, y, face}。
+
+### B. setter 族（FUN_6f1d1550=单位句柄解析器——失败静默 no-op）
+
+| native | VA | 语义 |
+|---|---|---|
+| SetUnitAcquireRange | 0x6f1f7210 | 解析→FUN_6f67a770(range) |
+| SetUnitState | 0x6f1f7a80 | **param<4 门**（unitstate 枚举域 0..3）→FUN_6f67c2b0(state,value) |
+| SetResourceAmount | 0x6f1f65e0 | 单位解析+会话 tag 门（FUN_6f037350 0x2b61676c+0x20==0）+FUN_6f66e8f0 类型门→FUN_6f67bc50(amount) |
+| IssueImmediateOrder | 0x6f1e9080 | FUN_6f1f1900 串→单查（**miss 返 0**）→FUN_6f1e90a0（=IssueImmediateOrderById 0x6f1e90a0 尾）——订单查表域=E-0210 边界 |
+
+### C. TriggerRegisterUnitEvent 0x6f1fa060（Htrigger;Hunit;Hunitevent)Hevent
+
+型门 FUN_6f1d1410+单位解析 FUN_6f1d1550（任一失败**返 0 非错**）→**unitevent
+值域门**（双段范围检查直读：param<0x100 分支 {0x34..0x3a ∪ 0x3b}∪{0x3c..0x57 ∪
+0x58}；≥0x100 分支 {0x119..0x11c ∪ 0x11d}∪{0x11e..0x128 ∪ 0x129} ⇒
+**0x34..=0x58 ∪ 0x119..=0x129**）→FUN_6f1dd640(0,0,0)→**FUN_6f25ce40(trigger,
+unit,event+0x80200,0)**（M② 注册族同构键式直证）→FUN_6f278a00→FUN_6f1c3200→
+**FUN_6f2651d0(0,1)**→返事件句柄。
+
+**勘误（M② 表扫域过窄）**：trigger_events 登记域 0x3c..=0x57∪0x11e..=0x128 →
+体级勘正 **0x34..=0x58∪0x119..=0x129**（漏 0x34..0x3b/0x58/0x119..0x11d/0x129；
+common.j EVENT_UNIT_DEATH=ConvertUnitEvent(53)=0x35 即在补入带——Booty Bay
+CreateNeutralHostile 首注册即撞此带）。
+
+## 消费面（同刀落码 tick_exec 六臂+域勘正）
+
+UNIT_HANDLE_BASE=0x8000_0000（timer 0x4000/hevent 0x5000/player 0x3000/group
+0x6000/sound 0x7000 之外新分域）+UnitRecord（工厂 5 域+四 setter 记录域）+
+units 表/next_unit_handle+六臂（CreateUnit 玩家域外返 null/三 setter 域内改写
+域外静默/SetUnitState <4 门/IssueImmediateOrder 记录恒真〔查表域未建模〕/
+TriggerRegisterUnitEvent 专臂置于注册族 catch-all 之前——值域门体级域+返 0 面；
+单位解析失败面=世界单位域缺席不建模 Y-②，源句柄不验证与 catch-all 记录面同形）
++trigger_events::EventDomain::UnitEvent 域勘正（双带补全）。
+
+**e2e 推进**：main 序 CreateAllUnits **全量执行**（CreateNeutralPassiveBuildings
+金矿族 SetResourceAmount/CreateNeutralHostile·Passive 的 CreateUnit+
+SetUnitAcquireRange×20+TriggerRegisterUnitEvent×12+TriggerAddAction+SetUnitState+
+IssueImmediateOrder×14 全过）——**main 停点 TriggerRegisterUnitEvent@0x6f1fa060
+→ SetPlayerAlliance@0x6f1f6030**（blizzard.j 初始化带；InitBlizzard 面下一刀）。
+
+## 未决
+
+- Y-① CreateUnit 工厂体（FUN_6f630f20）/setter 派发体（FUN_6f67a770/6f67c2b0/
+  6f67bc50）=世界模拟域边界（Pending/Unsupported 红线不越——记录承载）。
+- Y-② FUN_6f1d1550（单位句柄解析）体未逐；世界单位域缺席=解析失败面不建模。
+- Y-③ IssueImmediateOrder 订单查表域（FUN_6f1f1900）=E-0210 边界（miss 返 false
+  面未建模，恒 true 注记）。
+- Y-④ SetResourceAmount 类型门（FUN_6f66e8f0）体未取（记录承载不区分类型）。
+
+## 适用范围
+
+静态伪码面（共享热桥 Ghidra 12.1.4；6 调用零 isError）。不含：单位工厂内部、
+世界模拟、订单表。

@@ -124,11 +124,16 @@ fn event_key_arithmetic_and_domains() {
     );
     assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x11)).is_err());
     assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x33)).is_err());
-    // UnitEvent/FilterUnitEvent：{0x3c..=0x57, 0x11e..=0x128}。
+    // UnitEvent/FilterUnitEvent：{0x34..=0x58, 0x119..=0x129}（E-0211 增补Y
+    // 体级勘正 0x6f1fa060 直读——M② 表扫域过窄）。
     for name in ["TriggerRegisterUnitEvent", "TriggerRegisterFilterUnitEvent"] {
-        assert_eq!(ek(name, Some(0x3c)).unwrap(), Some(0x8023c));
-        assert_eq!(ek(name, Some(0x128)).unwrap(), Some(0x80328));
-        assert!(ek(name, Some(0x58)).is_err());
+        assert_eq!(ek(name, Some(0x34)).unwrap(), Some(0x80234));
+        assert_eq!(ek(name, Some(0x129)).unwrap(), Some(0x80329));
+        assert_eq!(ek(name, Some(0x58)).unwrap(), Some(0x80258));
+        assert!(ek(name, Some(0x33)).is_err());
+        assert!(ek(name, Some(0x59)).is_err());
+        assert!(ek(name, Some(0x118)).is_err());
+        assert!(ek(name, Some(0x12a)).is_err());
     }
     // PlayerStateEvent：state<0x1a。
     assert_eq!(

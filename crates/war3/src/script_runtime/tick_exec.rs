@@ -143,6 +143,36 @@ pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
 /// 分域）。
 pub const SOUND_HANDLE_BASE: i32 = 0x7000_0000;
 
+/// unit 句柄基（E-0211 增补Y：CreateUnit 0x6f1deef0——玩家解析
+/// 〔FUN_6f1d03d0〕→单位工厂 FUN_6f630f20→`FUN_6f2651d0(uVar2,0)` 句柄
+/// 注册；setter 族解析器=`FUN_6f1d1550`。产品=不透明唯一身份新分域；
+/// 世界实体域=另立面〔E-0229/E-0231〕不混同）。
+pub const UNIT_HANDLE_BASE: i32 = 0x8000_0000_u32 as i32;
+
+/// 单位对象记录面（E-0211 增补Y——工厂+四 setter 全记录承载；世界模拟
+/// 域=Pending/Unsupported 红线不越）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct UnitRecord {
+    /// CreateUnit 实参（owner=玩家槽；unit_id=fourCC 位型；x/y/face）。
+    pub owner: i32,
+    pub unit_id: i32,
+    pub x: f32,
+    pub y: f32,
+    pub face: f32,
+    /// SetUnitAcquireRange 0x6f1f7210（FUN_6f1d1550 解析→FUN_6f67a770）。
+    pub acquire_range: Option<f32>,
+    /// SetUnitState 0x6f1f7a80（**param<4 门**〔unitstate 枚举域〕→
+    /// FUN_6f67c2b0(state,value)）；键=state 枚举值。
+    pub states: BTreeMap<i32, f32>,
+    /// SetResourceAmount 0x6f1f65e0（单位解析+会话 tag 门+FUN_6f66e8f0
+    /// 类型门→FUN_6f67bc50）。
+    pub resource_amount: Option<i32>,
+    /// IssueImmediateOrder 0x6f1e9080（FUN_6f1f1900 串→单查 miss 返 0→
+    /// FUN_6f1e90a0=ById 尾）——产品记录 {串 id, 返值}；订单表域=E-0210
+    /// 边界（查表 miss 面未建模 Y-③，恒 true 注记）。
+    pub immediate_orders: Vec<(i32, bool)>,
+}
+
 /// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
 /// 承载；Miles 播放链=E-0129 域不建模）。
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -520,6 +550,10 @@ pub struct TickExecCore {
     sounds: BTreeMap<i32, SoundRecord>,
     /// CreateMIDISound/CreateSoundFromLabel 产物序（SOUND_HANDLE_BASE 起）。
     next_sound_handle: i32,
+    /// 单位域记录面（增补Y——键=句柄）。
+    units: BTreeMap<i32, UnitRecord>,
+    /// CreateUnit 产物序（UNIT_HANDLE_BASE 起）。
+    next_unit_handle: i32,
     /// GetFloatGameState 0x6f1e2500：**param==2 特例**（GAME_STATE_TIME_OF_DAY
     /// =ConvertFGameState(2)——common.j 常量对合）→FUN_6f2676d0(2) 槽取
     /// +FUN_6f03adf0 float 读；param≠2 恒 0。值源=运行期游戏状态——显式
@@ -552,6 +586,8 @@ impl TickExecCore {
             game_ui_alive: true,
             sounds: BTreeMap::new(),
             next_sound_handle: SOUND_HANDLE_BASE,
+            units: BTreeMap::new(),
+            next_unit_handle: UNIT_HANDLE_BASE,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
         }
@@ -576,6 +612,11 @@ impl TickExecCore {
     /// 声音域读面（增补X——创建/运行记录）。
     pub fn sounds(&self) -> &BTreeMap<i32, SoundRecord> {
         &self.sounds
+    }
+
+    /// 单位域读面（增补Y——创建/四 setter 记录）。
+    pub fn units(&self) -> &BTreeMap<i32, UnitRecord> {
+        &self.units
     }
 
     /// GetFloatGameState 显式输入注入口（增补X——键=fgamestate 枚举值，
@@ -761,6 +802,50 @@ impl NativeBridge for TickExecCore {
                 Ok(handle_slot(source))
             }
             // 注册族其余 20 名（e0211p §2 五步同构）：①型门/③值域门经
+            // FUN_6f1fa060（Htrigger;Hunit;Hunitevent)Hevent：型门（单位解析
+            // FUN_6f1d1550 失败返 0 面=世界单位域缺席不建模 Y-②——源句柄
+            // 不验证，与 catch-all 其余注册族记录面同形）
+            // FUN_6f1d1410+单位解析 FUN_6f1d1550（失败**返 0 非错**）→
+            // **unitevent 值域门**（0x34..=0x58 ∪ 0x119..=0x129——体级范围
+            // 转录；common.j EVENT_UNIT_DEATH=53/ATTACKED=62 域内对合）→
+            // FUN_6f25ce40(trigger,unit,**event+0x80200**,0)（=M② 注册族
+            // 同构键式）→FUN_6f278a00+FUN_6f2651d0(0,1)——返事件句柄。
+            "TriggerRegisterUnitEvent" => {
+                let t = handle_arg(args, 0);
+                let u = handle_arg(args, 1);
+                let event = handle_arg(args, 2);
+                let _ = u;
+                let in_domain = (0x34..=0x58).contains(&event) || (0x119..=0x129).contains(&event);
+                if !in_domain {
+                    return Ok(handle_slot(0));
+                }
+                match self
+                    .registry
+                    .register(&self.host, name, t, Some(event as u32))
+                {
+                    Ok(rec) => {
+                        let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
+                        self.journal_push(TriggerJournalOp::Registered {
+                            native: "TriggerRegisterUnitEvent",
+                            key: rec.key,
+                            trigger: t,
+                            handle,
+                        });
+                        Ok(handle_slot(handle))
+                    }
+                    Err(_) => {
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: "TriggerRegisterUnitEvent",
+                            va: va::FN_SUB_TIMER_EVENT,
+                        });
+                        Err(unsupported(
+                            name,
+                            "注册链门拒（型门 FUN_6f1d1410——触发器句柄未解析）",
+                            va::FN_SUB_TIMER_EVENT,
+                        ))
+                    }
+                }
+            }
             // registry（枚举实参按签名机械定位——enum_arg_index，缺参
             // 以 0xFFFF_FFFF 落值域外拒）；⑤记录；②④步=源对象挂接
             // （FUN_6f0437e0 源 vt 槽2——源域未建模）→产品面=注册记录+
@@ -1132,6 +1217,70 @@ impl NativeBridge for TickExecCore {
                 kind: slot_kind::REAL,
                 value: self.camera_fold(3).to_bits() as i32,
             }),
+            // ===== E-0211 增补Y 单位面（2026-11-16 JASS 执行闭环班·刀三；
+            // 体级取证 e0211y-unit-callees；世界模拟域=红线不越，全记录面）=====
+            // FUN_6f1deef0（Hplayer;IRRR)Hunit：FUN_6f1fba70 门→玩家解析
+            // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错）→
+            // FUN_6f0527e0(fourCC 键)→工厂 FUN_6f630f20(x,y,face)→
+            // FUN_6f2651d0(unit,0) 句柄注册——产品=新单位句柄+记录面。
+            "CreateUnit" => {
+                let Some(owner) = player_slot_of(handle_arg(args, 0)) else {
+                    return Ok(handle_slot(0));
+                };
+                let h = self.next_unit_handle;
+                self.next_unit_handle += 1;
+                self.units.insert(
+                    h,
+                    UnitRecord {
+                        owner,
+                        unit_id: handle_arg(args, 1),
+                        x: real_arg(args, 2),
+                        y: real_arg(args, 3),
+                        face: real_arg(args, 4),
+                        ..UnitRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f7210：FUN_6f1d1550 单位解析→FUN_6f67a770(range)。
+            "SetUnitAcquireRange" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.acquire_range = Some(real_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f7a80：**param<4 门**（unitstate 枚举域 0..3）→解析→
+            // FUN_6f67c2b0(state,value)。
+            "SetUnitState" => {
+                let state = handle_arg(args, 1);
+                if (0..4).contains(&state) {
+                    if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                        rec.states.insert(state, real_arg(args, 2));
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f65e0：解析+会话 tag 门+FUN_6f66e8f0 类型门→
+            // FUN_6f67bc50(amount)——门体产品面=记录承载（类型域沿留 Y-②）。
+            "SetResourceAmount" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.resource_amount = Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e9080（Hunit;S)B：FUN_6f1f1900 串→单查（miss 返 0）→
+            // FUN_6f1e90a0（=IssueImmediateOrderById 尾）——订单查表域=
+            // E-0210 边界未建模（Y-③）：产品记录 (串 id, 恒 true)。
+            "IssueImmediateOrder" => {
+                let order_id = handle_arg(args, 1);
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.immediate_orders.push((order_id, true));
+                }
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: 1,
+                })
+            }
             // FUN_6f1e1a20：四臂跳表@0x6f1e1a74→键串 {left,right,top,bottom}
             // →FUN_6f02a380(section "CameraMargins", 键, 缺省 0)→int×128.0f
             // （0x6f95d80c）；t>3 default 臂=0.0。返回 real 位型。
