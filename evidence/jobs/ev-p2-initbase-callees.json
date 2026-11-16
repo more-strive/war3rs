@@ -1,0 +1,25 @@
+{"calls": [
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f23de10",
+    "0x6f226de0",
+    "0x6f209b80",
+    "0x6f24d8a0",
+    "0x6f24d7b0",
+    "0x6f1cf750",
+    "0x6f209e40",
+    "0x6f227080",
+    "0x6f1cec10",
+    "0x6f211270",
+    "0x6f21cd80",
+    "0x6f1d0790",
+    "0x6f21a6f0",
+    "0x6f1cbea0",
+    "0x6f24d360",
+    "0x6f3599f0",
+    "0x6f248ab0",
+    "0x6f266f90"
+  ]}},
+  {"tool": "read_bytes", "args": {"address": "0x6fbb81d4", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb592f0", "length": 4}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f6320"}}
+]}

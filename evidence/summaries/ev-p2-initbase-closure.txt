@@ -1,0 +1,460 @@
+scripts\common.j War3Patch.mpq: HIT block=328 (read ok)
+scripts\common.j War3xLocal.mpq: miss
+scripts\common.j War3x.mpq: HIT block=2311
+scripts\common.j war3.mpq: HIT block=4798
+source=War3Patch.mpq path=scripts\common.j size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+scripts\blizzard.j War3Patch.mpq: HIT block=326 (read ok)
+scripts\blizzard.j War3xLocal.mpq: miss
+scripts\blizzard.j War3x.mpq: HIT block=2308
+scripts\blizzard.j war3.mpq: HIT block=4795
+source=War3Patch.mpq path=scripts\blizzard.j size=451847 sha256=d290865bd673f8394f4e6fb7b4d6720412fed3a447877523cec9e54e65b8e62c
+source=war3.mpq path=(2)BootyBay.w3m\war3map.j size=21075 sha256=e040822df5c90880dce47c9a22b6943089f3019e52cc40d3a2c45923b93c7b10
+map HM3W sha256=6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d size=122933
+common.j native 声明数=1160
+common.j 函数定义数=0
+blizzard.j 函数定义数=923
+war3map.j 函数定义数=28
+编译单元函数总数=951
+停点 native 调用方: blizzard.j :: SetPlayerAllianceBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, whichAllianceSetting, value)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateAllyBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_PASSIVE,       flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateAllyBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_HELP_REQUEST,  flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateAllyBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_HELP_RESPONSE, flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateAllyBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_SHARED_XP,     flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateAllyBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_SHARED_SPELLS, flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateVisionBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_SHARED_VISION, flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateControlBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_SHARED_CONTROL, flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateFullControlBJ -> call SetPlayerAlliance(sourcePlayer, otherPlayer, ALLIANCE_SHARED_ADVANCED_CONTROL, flag)
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateBJ -> call SetPlayerAlliance( sourcePlayer, otherPlayer, ALLIANCE_PASSIVE, true )
+停点 native 调用方: blizzard.j :: SetPlayerAllianceStateBJ -> call SetPlayerAlliance( sourcePlayer, otherPlayer, ALLIANCE_PASSIVE, true )
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeamAI -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_VISION, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeamAI -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_CONTROL, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeamAI -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_ADVANCED_CONTROL, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeam -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_VISION, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeam -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_CONTROL, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeam -> call SetPlayerAlliance(indexPlayer, whichPlayer, ALLIANCE_SHARED_CONTROL, true)
+停点 native 调用方: blizzard.j :: ShareEverythingWithTeam -> call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_ADVANCED_CONTROL, true)
+停点 native 调用方: blizzard.j :: ConfigureNeutralVictim -> call SetPlayerAlliance(neutralVictim, indexPlayer, ALLIANCE_PASSIVE, true)
+停点 native 调用方: blizzard.j :: ConfigureNeutralVictim -> call SetPlayerAlliance(indexPlayer, neutralVictim, ALLIANCE_PASSIVE, false)
+停点 native 调用方: blizzard.j :: ConfigureNeutralVictim -> call SetPlayerAlliance(neutralVictim, indexPlayer, ALLIANCE_PASSIVE, true)
+停点 native 调用方: blizzard.j :: ConfigureNeutralVictim -> call SetPlayerAlliance(indexPlayer, neutralVictim, ALLIANCE_PASSIVE, true)
+main 闭包条目数=263（含语句行）
+停点索引=160（闭包内首现 SetPlayerAlliance）
+停点后 native 调用总次数=103 去重数=33
+---- 停点后 native 序列（逐条：名 [调用路径]）----
+NATV SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATV SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATV Player  [main/InitBlizzard/ConfigureNeutralVictim/Player]
+NATV SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATV SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATV SetPlayerState  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerState]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATV CreateForce  [main/InitBlizzard/InitBlizzardGlobals/CreateForce]
+NATV ForceAddPlayer  [main/InitBlizzard/InitBlizzardGlobals/ForceAddPlayer]
+NATV Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATV CreateForce  [main/InitBlizzard/InitBlizzardGlobals/CreateForce]
+NATV ForceEnumPlayers  [main/InitBlizzard/InitBlizzardGlobals/ForceEnumPlayers]
+NATV GetGameSpeed  [main/InitBlizzard/InitBlizzardGlobals/GetGameSpeed]
+NATV IsFogEnabled  [main/InitBlizzard/InitBlizzardGlobals/IsFogEnabled]
+NATV IsFogMaskEnabled  [main/InitBlizzard/InitBlizzardGlobals/IsFogMaskEnabled]
+NATV GetPlayerController  [main/InitBlizzard/InitBlizzardGlobals/GetPlayerController]
+NATV Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATV GetPlayerSlotState  [main/InitBlizzard/InitBlizzardGlobals/GetPlayerSlotState]
+NATV Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATV CreateTrigger  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/CreateTrigger]
+NATV TriggerRegisterTimerExpireEvent  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/TriggerRegisterTimerExpireEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/TriggerAddAction]
+NATV VersionGet  [main/InitBlizzard/InitBlizzardGlobals/VersionGet]
+NATV CreateTrigger  [main/InitBlizzard/InitQueuedTriggers/CreateTrigger]
+NATV TriggerRegisterTimerExpireEvent  [main/InitBlizzard/InitQueuedTriggers/TriggerRegisterTimerExpireEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitQueuedTriggers/TriggerAddAction]
+NATV GetPlayerController  [main/InitBlizzard/InitRescuableBehaviorBJ/GetPlayerController]
+NATV Player  [main/InitBlizzard/InitRescuableBehaviorBJ/Player]
+NATV CreateTrigger  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/CreateTrigger]
+NATV TriggerRegisterPlayerUnitEvent  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/TriggerRegisterPlayerUnitEvent]
+NATV Player  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/Player]
+NATV TriggerAddAction  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/TriggerAddAction]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitDNCSounds/CreateSoundFromLabel]
+NATV CreateSoundFromLabel  [main/InitBlizzard/InitDNCSounds/CreateSoundFromLabel]
+NATV CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATV CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATV CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATV CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATV TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATV Rect  [main/InitBlizzard/InitMapRects/Rect]
+NATV GetCameraBoundMinX  [main/InitBlizzard/InitMapRects/GetCameraBoundMinX]
+NATV GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATV GetCameraBoundMinY  [main/InitBlizzard/InitMapRects/GetCameraBoundMinY]
+NATV GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATV GetCameraBoundMaxX  [main/InitBlizzard/InitMapRects/GetCameraBoundMaxX]
+NATV GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATV GetCameraBoundMaxY  [main/InitBlizzard/InitMapRects/GetCameraBoundMaxY]
+NATV GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATV Rect  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/Rect]
+NATV GetCameraBoundMinX  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMinX]
+NATV GetCameraBoundMinY  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMinY]
+NATV GetCameraBoundMaxX  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMaxX]
+NATV GetCameraBoundMaxY  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMaxY]
+NATV GetPlayerTechResearched  [main/InitBlizzard/InitSummonableCaps/GetPlayerTechResearched]
+NATV Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATV SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATV Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATV GetPlayerTechResearched  [main/InitBlizzard/InitSummonableCaps/GetPlayerTechResearched]
+NATV Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATV SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATV Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATV SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATV Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATV SetAllItemTypeSlots  [main/InitBlizzard/InitNeutralBuildings/SetAllItemTypeSlots]
+NATV SetAllUnitTypeSlots  [main/InitBlizzard/InitNeutralBuildings/SetAllUnitTypeSlots]
+NATV CreateTimer  [main/InitBlizzard/InitNeutralBuildings/CreateTimer]
+NATV TimerStart  [main/InitBlizzard/InitNeutralBuildings/TimerStart]
+NATV CreateTrigger  [main/InitBlizzard/InitNeutralBuildings/CreateTrigger]
+NATV TriggerRegisterPlayerUnitEvent  [main/InitBlizzard/InitNeutralBuildings/TriggerRegisterPlayerUnitEvent]
+NATV Player  [main/InitBlizzard/InitNeutralBuildings/Player]
+NATV TriggerAddAction  [main/InitBlizzard/InitNeutralBuildings/TriggerAddAction]
+NATV CreateTimer  [main/InitBlizzard/DetectGameStarted/CreateTimer]
+NATV TimerStart  [main/InitBlizzard/DetectGameStarted/TimerStart]
+NATV CreateTrigger  [main/InitCustomTriggers/InitTrig_Melee_Initialization/CreateTrigger]
+NATV TriggerAddAction  [main/InitCustomTriggers/InitTrig_Melee_Initialization/TriggerAddAction]
+NATV TriggerEvaluate  [main/RunInitializationTriggers/ConditionalTriggerExecute/TriggerEvaluate]
+NATV TriggerExecute  [main/RunInitializationTriggers/ConditionalTriggerExecute/TriggerExecute]
+---- 未解析/环名（人工归域）----
+---- 函数体原文（机械带出）----
+== function main ==
+|     call SetCameraBounds( -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+|     call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+|     call SetAmbientDaySound( "LordaeronSummerDay" )
+|     call SetAmbientNightSound( "LordaeronSummerNight" )
+|     call SetMapMusic( "Music", true, 0 )
+|     call CreateAllUnits(  )
+|     call InitBlizzard(  )
+|     call InitGlobals(  )
+|     call InitCustomTriggers(  )
+|     call RunInitializationTriggers(  )
+| 
+== function InitBlizzard ==
+|     // Set up the Neutral Victim player slot, to torture the abandoned units
+|     // of defeated players.  Since some triggers expect this player slot to
+|     // exist, this is performed for all maps.
+|     call ConfigureNeutralVictim()
+| 
+|     call InitBlizzardGlobals()
+|     call InitQueuedTriggers()
+|     call InitRescuableBehaviorBJ()
+|     call InitDNCSounds()
+|     call InitMapRects()
+|     call InitSummonableCaps()
+|     call InitNeutralBuildings()
+|     call DetectGameStarted()
+== function ConfigureNeutralVictim ==
+|     local integer index
+|     local player indexPlayer
+|     local player neutralVictim = Player(bj_PLAYER_NEUTRAL_VICTIM)
+| 
+|     set index = 0
+|     loop
+|         set indexPlayer = Player(index)
+| 
+|         call SetPlayerAlliance(neutralVictim, indexPlayer, ALLIANCE_PASSIVE, true)
+|         call SetPlayerAlliance(indexPlayer, neutralVictim, ALLIANCE_PASSIVE, false)
+| 
+|         set index = index + 1
+|         exitwhen index == bj_MAX_PLAYERS
+|     endloop
+| 
+|     // Neutral Victim and Neutral Aggressive should not fight each other.
+|     set indexPlayer = Player(PLAYER_NEUTRAL_AGGRESSIVE)
+|     call SetPlayerAlliance(neutralVictim, indexPlayer, ALLIANCE_PASSIVE, true)
+|     call SetPlayerAlliance(indexPlayer, neutralVictim, ALLIANCE_PASSIVE, true)
+| 
+|     // Neutral Victim does not give bounties.
+|     call SetPlayerState(neutralVictim, PLAYER_STATE_GIVES_BOUNTY, 0)
+== function InitBlizzardGlobals ==
+|     local integer index
+|     local integer userControlledPlayers
+|     local version v
+| 
+|     // Init filter function vars
+|     set filterIssueHauntOrderAtLocBJ = Filter(function IssueHauntOrderAtLocBJFilter)
+|     set filterEnumDestructablesInCircleBJ = Filter(function EnumDestructablesInCircleBJFilter)
+|     set filterGetUnitsInRectOfPlayer = Filter(function GetUnitsInRectOfPlayerFilter)
+|     set filterGetUnitsOfTypeIdAll = Filter(function GetUnitsOfTypeIdAllFilter)
+|     set filterGetUnitsOfPlayerAndTypeId = Filter(function GetUnitsOfPlayerAndTypeIdFilter)
+|     set filterMeleeTrainedUnitIsHeroBJ = Filter(function MeleeTrainedUnitIsHeroBJFilter)
+|     set filterLivingPlayerUnitsOfTypeId = Filter(function LivingPlayerUnitsOfTypeIdFilter)
+| 
+|     // Init force presets
+|     set index = 0
+|     loop
+|         exitwhen index == bj_MAX_PLAYER_SLOTS
+|         set bj_FORCE_PLAYER[index] = CreateForce()
+|         call ForceAddPlayer(bj_FORCE_PLAYER[index], Player(index))
+|         set index = index + 1
+|     endloop
+| 
+|     set bj_FORCE_ALL_PLAYERS = CreateForce()
+|     call ForceEnumPlayers(bj_FORCE_ALL_PLAYERS, null)
+| 
+|     // Init Cinematic Mode history
+|     set bj_cineModePriorSpeed = GetGameSpeed()
+|     set bj_cineModePriorFogSetting = IsFogEnabled()
+|     set bj_cineModePriorMaskSetting = IsFogMaskEnabled()
+| 
+|     // Init Trigger Queue
+|     set index = 0
+|     loop
+|         exitwhen index >= bj_MAX_QUEUED_TRIGGERS
+|         set bj_queuedExecTriggers[index] = null
+|         set bj_queuedExecUseConds[index] = false
+|         set index = index + 1
+|     endloop
+| 
+|     // Init singleplayer check
+|     set bj_isSinglePlayer = false
+|     set userControlledPlayers = 0
+|     set index = 0
+|     loop
+|         exitwhen index >= bj_MAX_PLAYERS
+|         if (GetPlayerController(Player(index)) == MAP_CONTROL_USER and GetPlayerSlotState(Player(index)) == PLAYER_SLOT_STATE_PLAYING) then
+|             set userControlledPlayers = userControlledPlayers + 1
+|         endif
+|         set index = index + 1
+|     endloop
+|     set bj_isSinglePlayer = (userControlledPlayers == 1)
+| 
+|     // Init sounds
+|     //set bj_pingMinimapSound = CreateSoundFromLabel("AutoCastButtonClick", false, false, false, 10000, 10000)
+|     set bj_rescueSound = CreateSoundFromLabel("Rescue", false, false, false, 10000, 10000)
+|     set bj_questDiscoveredSound = CreateSoundFromLabel("QuestNew", false, false, false, 10000, 10000)
+|     set bj_questUpdatedSound = CreateSoundFromLabel("QuestUpdate", false, false, false, 10000, 10000)
+|     set bj_questCompletedSound = CreateSoundFromLabel("QuestCompleted", false, false, false, 10000, 10000)
+|     set bj_questFailedSound = CreateSoundFromLabel("QuestFailed", false, false, false, 10000, 10000)
+|     set bj_questHintSound = CreateSoundFromLabel("Hint", false, false, false, 10000, 10000)
+|     set bj_questSecretSound = CreateSoundFromLabel("SecretFound", false, false, false, 10000, 10000)
+|     set bj_questItemAcquiredSound = CreateSoundFromLabel("ItemReward", false, false, false, 10000, 10000)
+|     set bj_questWarningSound = CreateSoundFromLabel("Warning", false, false, false, 10000, 10000)
+|     set bj_victoryDialogSound = CreateSoundFromLabel("QuestCompleted", false, false, false, 10000, 10000)
+|     set bj_defeatDialogSound = CreateSoundFromLabel("QuestFailed", false, false, false, 10000, 10000)
+| 
+|     // Init corpse creation triggers.
+|     call DelayedSuspendDecayCreate()
+| 
+|     // Init version-specific data
+|     set v = VersionGet()
+|     if (v == VERSION_REIGN_OF_CHAOS) then
+|         set bj_MELEE_MAX_TWINKED_HEROES = bj_MELEE_MAX_TWINKED_HEROES_V0
+|     else
+|         set bj_MELEE_MAX_TWINKED_HEROES = bj_MELEE_MAX_TWINKED_HEROES_V1
+|     endif
+== function DelayedSuspendDecayCreate ==
+|     set bj_delayedSuspendDecayTrig = CreateTrigger()
+|     call TriggerRegisterTimerExpireEvent(bj_delayedSuspendDecayTrig, bj_delayedSuspendDecayTimer)
+|     call TriggerAddAction(bj_delayedSuspendDecayTrig, function DelayedSuspendDecay)
+== function InitQueuedTriggers ==
+|     set bj_queuedExecTimeout = CreateTrigger()
+|     call TriggerRegisterTimerExpireEvent(bj_queuedExecTimeout, bj_queuedExecTimeoutTimer)
+|     call TriggerAddAction(bj_queuedExecTimeout, function QueuedTriggerDoneBJ)
+== function InitRescuableBehaviorBJ ==
+|     local integer index
+| 
+|     set index = 0
+|     loop
+|         // If at least one player slot is "Rescuable"-controlled, init the
+|         // rescue behavior triggers.
+|         if (GetPlayerController(Player(index)) == MAP_CONTROL_RESCUABLE) then
+|             call TryInitRescuableTriggersBJ()
+|             return
+|         endif
+|         set index = index + 1
+|         exitwhen index == bj_MAX_PLAYERS
+|     endloop
+== function TryInitRescuableTriggersBJ ==
+|     local integer index
+| 
+|     if (bj_rescueUnitBehavior == null) then
+|         set bj_rescueUnitBehavior = CreateTrigger()
+|         set index = 0
+|         loop
+|             call TriggerRegisterPlayerUnitEvent(bj_rescueUnitBehavior, Player(index), EVENT_PLAYER_UNIT_RESCUED, null)
+|             set index = index + 1
+|             exitwhen index == bj_MAX_PLAYER_SLOTS
+|         endloop
+|         call TriggerAddAction(bj_rescueUnitBehavior, function TriggerActionUnitRescuedBJ)
+|     endif
+== function InitDNCSounds ==
+|     // Create sounds to be played at dawn and dusk.
+|     set bj_dawnSound = CreateSoundFromLabel("RoosterSound", false, false, false, 10000, 10000)
+|     set bj_duskSound = CreateSoundFromLabel("WolfSound", false, false, false, 10000, 10000)
+| 
+|     // Set up triggers to respond to dawn and dusk.
+|     set bj_dncSoundsDawn = CreateTrigger()
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsDawn, GAME_STATE_TIME_OF_DAY, EQUAL, bj_TOD_DAWN)
+|     call TriggerAddAction(bj_dncSoundsDawn, function SetDNCSoundsDawn)
+| 
+|     set bj_dncSoundsDusk = CreateTrigger()
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsDusk, GAME_STATE_TIME_OF_DAY, EQUAL, bj_TOD_DUSK)
+|     call TriggerAddAction(bj_dncSoundsDusk, function SetDNCSoundsDusk)
+| 
+|     // Set up triggers to respond to changes from day to night or vice-versa.
+|     set bj_dncSoundsDay = CreateTrigger()
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsDay,   GAME_STATE_TIME_OF_DAY, GREATER_THAN_OR_EQUAL, bj_TOD_DAWN)
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsDay,   GAME_STATE_TIME_OF_DAY, LESS_THAN,             bj_TOD_DUSK)
+|     call TriggerAddAction(bj_dncSoundsDay, function SetDNCSoundsDay)
+| 
+|     set bj_dncSoundsNight = CreateTrigger()
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsNight, GAME_STATE_TIME_OF_DAY, LESS_THAN,             bj_TOD_DAWN)
+|     call TriggerRegisterGameStateEvent(bj_dncSoundsNight, GAME_STATE_TIME_OF_DAY, GREATER_THAN_OR_EQUAL, bj_TOD_DUSK)
+|     call TriggerAddAction(bj_dncSoundsNight, function SetDNCSoundsNight)
+== function InitMapRects ==
+|     set bj_mapInitialPlayableArea = Rect(GetCameraBoundMinX()-GetCameraMargin(CAMERA_MARGIN_LEFT), GetCameraBoundMinY()-GetCameraMargin(CAMERA_MARGIN_BOTTOM), GetCameraBoundMaxX()+GetCameraMargin(CAMERA_MARGIN_RIGHT), GetCameraBoundMaxY()+GetCameraMargin(CAMERA_MARGIN_TOP))
+|     set bj_mapInitialCameraBounds = GetCurrentCameraBoundsMapRectBJ()
+== function GetCurrentCameraBoundsMapRectBJ ==
+|     return Rect(GetCameraBoundMinX(), GetCameraBoundMinY(), GetCameraBoundMaxX(), GetCameraBoundMaxY())
+== function InitSummonableCaps ==
+|     local integer index
+| 
+|     set index = 0
+|     loop
+|         // upgraded units
+|         // Note: Only do this if the corresponding upgrade is not yet researched
+|         // Barrage - Siege Engines
+|         if (not GetPlayerTechResearched(Player(index), 'Rhrt', true)) then
+|             call SetPlayerTechMaxAllowed(Player(index), 'hrtt', 0)
+|         endif
+| 
+|         // Berserker Upgrade - Troll Berserkers
+|         if (not GetPlayerTechResearched(Player(index), 'Robk', true)) then
+|             call SetPlayerTechMaxAllowed(Player(index), 'otbk', 0)
+|         endif
+| 
+|         // max skeletons per player
+|         call SetPlayerTechMaxAllowed(Player(index), 'uske', bj_MAX_SKELETONS)
+| 
+|         set index = index + 1
+|         exitwhen index == bj_MAX_PLAYERS
+|     endloop
+== function InitNeutralBuildings ==
+|     local integer iLevel
+| 
+|     // Chart of allowed stock items.
+|     set iLevel = 0
+|     loop
+|         set bj_stockAllowedPermanent[iLevel] = false
+|         set bj_stockAllowedCharged[iLevel] = false
+|         set bj_stockAllowedArtifact[iLevel] = false
+|         set iLevel = iLevel + 1
+|         exitwhen iLevel > bj_MAX_ITEM_LEVEL
+|     endloop
+| 
+|     // Limit stock inventory slots.
+|     call SetAllItemTypeSlots(bj_MAX_STOCK_ITEM_SLOTS)
+|     call SetAllUnitTypeSlots(bj_MAX_STOCK_UNIT_SLOTS)
+| 
+|     // Arrange the first update.
+|     set bj_stockUpdateTimer = CreateTimer()
+|     call TimerStart(bj_stockUpdateTimer, bj_STOCK_RESTOCK_INITIAL_DELAY, false, function StartStockUpdates)
+| 
+|     // Set up a trigger to fire whenever an item is sold.
+|     set bj_stockItemPurchased = CreateTrigger()
+|     call TriggerRegisterPlayerUnitEvent(bj_stockItemPurchased, Player(PLAYER_NEUTRAL_PASSIVE), EVENT_PLAYER_UNIT_SELL_ITEM, null)
+|     call TriggerAddAction(bj_stockItemPurchased, function RemovePurchasedItem)
+== function DetectGameStarted ==
+|     set bj_gameStartedTimer = CreateTimer()
+|     call TimerStart(bj_gameStartedTimer, bj_GAME_STARTED_THRESHOLD, false, function MarkGameStarted)
+== function InitTrig_Melee_Initialization ==
+|     set gg_trg_Melee_Initialization = CreateTrigger(  )
+|     call TriggerAddAction( gg_trg_Melee_Initialization, function Trig_Melee_Initialization_Actions )
+== function ConditionalTriggerExecute ==
+|     if TriggerEvaluate(trig) then
+|         call TriggerExecute(trig)
+|     endif
+---- common.j 族常量原文（值=Convert* 恒等实参，增补T 定谳）----
+CONST[c] constant integer            PLAYER_NEUTRAL_PASSIVE          = 15
+CONST[c] constant integer            PLAYER_NEUTRAL_AGGRESSIVE       = 12
+CONST[c] constant alliancetype       ALLIANCE_PASSIVE                = ConvertAllianceType(0)
+CONST[c] constant alliancetype       ALLIANCE_HELP_REQUEST           = ConvertAllianceType(1)
+CONST[c] constant alliancetype       ALLIANCE_HELP_RESPONSE          = ConvertAllianceType(2)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_XP              = ConvertAllianceType(3)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_SPELLS          = ConvertAllianceType(4)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_VISION          = ConvertAllianceType(5)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_CONTROL         = ConvertAllianceType(6)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_ADVANCED_CONTROL= ConvertAllianceType(7)
+CONST[c] constant alliancetype       ALLIANCE_RESCUABLE              = ConvertAllianceType(8)
+CONST[c] constant alliancetype       ALLIANCE_SHARED_VISION_FORCED   = ConvertAllianceType(9)
+CONST[c] constant version            VERSION_REIGN_OF_CHAOS          = ConvertVersion(0)
+CONST[c] constant version            VERSION_FROZEN_THRONE           = ConvertVersion(1)
+CONST[c] constant mapcontrol         MAP_CONTROL_USER                    = ConvertMapControl(0)
+CONST[c] constant mapcontrol         MAP_CONTROL_COMPUTER                = ConvertMapControl(1)
+CONST[c] constant mapcontrol         MAP_CONTROL_RESCUABLE               = ConvertMapControl(2)
+CONST[c] constant mapcontrol         MAP_CONTROL_NEUTRAL                 = ConvertMapControl(3)
+CONST[c] constant mapcontrol         MAP_CONTROL_CREEP                   = ConvertMapControl(4)
+CONST[c] constant mapcontrol         MAP_CONTROL_NONE                    = ConvertMapControl(5)
+CONST[c] constant mapflag            MAP_LOCK_ALLIANCE_CHANGES           = ConvertMapFlag(1024)
+CONST[c] constant mapflag            MAP_ALLIANCE_CHANGES_HIDDEN         = ConvertMapFlag(2048)
+CONST[c] constant gamespeed          MAP_SPEED_SLOWEST                   = ConvertGameSpeed(0)
+CONST[c] constant gamespeed          MAP_SPEED_SLOW                      = ConvertGameSpeed(1)
+CONST[c] constant gamespeed          MAP_SPEED_NORMAL                    = ConvertGameSpeed(2)
+CONST[c] constant gamespeed          MAP_SPEED_FAST                      = ConvertGameSpeed(3)
+CONST[c] constant gamespeed          MAP_SPEED_FASTEST                   = ConvertGameSpeed(4)
+CONST[c] constant playerslotstate    PLAYER_SLOT_STATE_EMPTY             = ConvertPlayerSlotState(0)
+CONST[c] constant playerslotstate    PLAYER_SLOT_STATE_PLAYING           = ConvertPlayerSlotState(1)
+CONST[c] constant playerslotstate    PLAYER_SLOT_STATE_LEFT              = ConvertPlayerSlotState(2)
+CONST[c] constant playerstate PLAYER_STATE_GAME_RESULT               = ConvertPlayerState(0)
+CONST[c] constant playerstate PLAYER_STATE_RESOURCE_GOLD             = ConvertPlayerState(1)
+CONST[c] constant playerstate PLAYER_STATE_RESOURCE_LUMBER           = ConvertPlayerState(2)
+CONST[c] constant playerstate PLAYER_STATE_RESOURCE_HERO_TOKENS      = ConvertPlayerState(3)
+CONST[c] constant playerstate PLAYER_STATE_RESOURCE_FOOD_CAP         = ConvertPlayerState(4)
+CONST[c] constant playerstate PLAYER_STATE_RESOURCE_FOOD_USED        = ConvertPlayerState(5)
+CONST[c] constant playerstate PLAYER_STATE_FOOD_CAP_CEILING          = ConvertPlayerState(6)
+CONST[c] constant playerstate PLAYER_STATE_GIVES_BOUNTY              = ConvertPlayerState(7)
+CONST[c] constant playerstate PLAYER_STATE_ALLIED_VICTORY            = ConvertPlayerState(8)
+CONST[c] constant playerstate PLAYER_STATE_PLACED                    = ConvertPlayerState(9)
+CONST[c] constant playerstate PLAYER_STATE_OBSERVER_ON_DEATH         = ConvertPlayerState(10)
+CONST[c] constant playerstate PLAYER_STATE_OBSERVER                  = ConvertPlayerState(11)
+CONST[c] constant playerstate PLAYER_STATE_UNFOLLOWABLE              = ConvertPlayerState(12)
+CONST[c] constant playerstate PLAYER_STATE_GOLD_UPKEEP_RATE          = ConvertPlayerState(13)
+CONST[c] constant playerstate PLAYER_STATE_LUMBER_UPKEEP_RATE        = ConvertPlayerState(14)
+CONST[c] constant playerstate PLAYER_STATE_GOLD_GATHERED             = ConvertPlayerState(15)
+CONST[c] constant playerstate PLAYER_STATE_LUMBER_GATHERED           = ConvertPlayerState(16)
+CONST[c] constant playerstate PLAYER_STATE_NO_CREEP_SLEEP            = ConvertPlayerState(25)
+CONST[c] constant playerevent EVENT_PLAYER_STATE_LIMIT               = ConvertPlayerEvent(11)
+CONST[c] constant playerevent EVENT_PLAYER_ALLIANCE_CHANGED          = ConvertPlayerEvent(12)
+CONST[b] constant integer   bj_MAX_PLAYERS                   =  12
+CONST[b] constant integer   bj_PLAYER_NEUTRAL_VICTIM         =  13
+CONST[b] constant integer   bj_PLAYER_NEUTRAL_EXTRA          =  14
+CONST[b] constant integer   bj_MAX_PLAYER_SLOTS              =  16
+CONST[b] constant gamespeed bj_CINEMODE_GAMESPEED            = MAP_SPEED_NORMAL
+CONST[b] constant integer   bj_ALLIANCE_UNALLIED        = 0
+CONST[b] constant integer   bj_ALLIANCE_UNALLIED_VISION = 1
+CONST[b] constant integer   bj_ALLIANCE_ALLIED          = 2
+CONST[b] constant integer   bj_ALLIANCE_ALLIED_VISION   = 3
+CONST[b] constant integer   bj_ALLIANCE_ALLIED_UNITS    = 4
+CONST[b] constant integer   bj_ALLIANCE_ALLIED_ADVUNITS = 5
+CONST[b] constant integer   bj_ALLIANCE_NEUTRAL         = 6
+CONST[b] constant integer   bj_ALLIANCE_NEUTRAL_VISION  = 7
