@@ -120,7 +120,7 @@ fn archmage_model() -> Option<ModelFace> {
 // ── WARP 门（render_frame3d 同款；SKIP_ENV 不空转绿） ──
 
 fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

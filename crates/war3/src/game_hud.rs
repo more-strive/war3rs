@@ -935,6 +935,10 @@ impl HudRuntime {
         // 纹理在场核验：链四档直查 → 未中者经裸名解析域回落（E-0183①：
         // FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=
         // ctx.skin）。读出即弃，只做在场性；解析命中记录 (裸名→变体路径)。
+        // 键序=先原样再补名逆形式：DrawList 纹理名经 frameui 入表端补名
+        // （E-0223⑤：名缺 '.' 补 '.blp'）后携带完成名，而 war3skins 键空间
+        // =裸名（E-0183① 三样例直等实证）——两域键形不同，完成名 miss 后
+        // 按 '.blp' 剥离（仅剥离后无点的形，=补名规则的逆）再查一次。
         let mut missing_textures = Vec::new();
         let mut skins_resolved: Vec<(String, String)> = Vec::new();
         for path in &list.textures {
@@ -947,7 +951,16 @@ impl HudRuntime {
             }
             if !hit {
                 if let Some(flow) = self.skins.as_mut() {
-                    if let crate::assetreg::ResolveOutcome::Hit(value) = flow.resolve(path) {
+                    let mut outcome = flow.resolve(path);
+                    if matches!(outcome, crate::assetreg::ResolveOutcome::Miss) {
+                        if let Some(bare) = path
+                            .strip_suffix(".blp")
+                            .filter(|s| !s.is_empty() && !s.contains('.'))
+                        {
+                            outcome = flow.resolve(bare);
+                        }
+                    }
+                    if let crate::assetreg::ResolveOutcome::Hit(value) = outcome {
                         for variant in crate::assetflow::AssetFlow::split_variants(&value) {
                             let mut vhit = false;
                             for (_source, arc) in self.archives.iter_mut() {

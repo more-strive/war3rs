@@ -171,7 +171,7 @@ pub(crate) struct Gfx {
 
 impl Gfx {
     pub(crate) fn new(window: Arc<Window>) -> Result<Self, ShellError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = crate::render::headless_instance();
         // SurfaceTarget 的 blanket From 覆盖 Arc<Window>（HasWindowHandle +
         // HasDisplayHandle + Send/Sync）→ Surface<'static> 持有句柄，活壳另持
         // 同一 Arc 供 request_redraw/id。

@@ -701,7 +701,7 @@ struct OffscreenGfx {
 }
 
 fn offscreen_gfx() -> Result<OffscreenGfx, String> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     let adapter =
         war3::render::pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::None,
@@ -1064,7 +1064,7 @@ struct WindowGfx {
 /// 三段适配器请求（ADR-0002 §3；menu_preview `preview_gfx` 同源复制——shell
 /// `Gfx` 为 crate 私有，工程胶水档头注记）。
 fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     let surface = instance
         .create_surface(window.clone())
         .map_err(|e| format!("create_surface: {e:?}"))?;

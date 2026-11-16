@@ -374,8 +374,8 @@ fn gate_pause_and_non_jass_families() {
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
 /// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （SetPlayerColor）/表外名——四类全部结构化拒（fn_va 锚透出），运行中止
-/// 非静默 0。
+/// （SetPlayerAlliance——main 停点，InitBlizzard 面下一刀）/表外名——四类全部结构化拒
+/// （fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -385,10 +385,12 @@ fn unsupported_natives_fail_structured() {
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
-    let err = core.try_call("SetPlayerColor", &[h, h]).unwrap_err();
+    let err = core
+        .try_call("SetPlayerAlliance", &[h, h, h, h])
+        .unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("SetPlayerColor").unwrap().fn_va,
+        war3::jass::native("SetPlayerAlliance").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -649,7 +651,7 @@ fn convert_identity_family_and_create_group() {
         .try_call(
             "ConvertPlayerColor",
             &[Slot {
-                kind: slot_kind::INTEGER,
+                kind: war3::jass::slot_kind::INTEGER,
                 value: 3,
             }],
         )
@@ -660,7 +662,7 @@ fn convert_identity_family_and_create_group() {
         .try_call(
             "ConvertRace",
             &[Slot {
-                kind: slot_kind::INTEGER,
+                kind: war3::jass::slot_kind::INTEGER,
                 value: 7,
             }],
         )
@@ -704,19 +706,14 @@ endfunction
     let asm = assemble(&out);
     let program = asm.program();
     // 真档 config 无 globals（〈init〉=common.j 常量带产物——语料链面在
-    // world_entry_script §6）；片段直跑 config。
+    // world_entry_script §6）；片段直跑 config。增补W 落码后
+    // SetPlayerStartLocation=已实现（0x6f1f6300 体：解析→obj+0x274 写）
+    // ——config **至完成**（码 1）。
     let mut domain = TickExecDomain::new();
     match domain.run_named(&program, "config") {
         boot::RunOutcome::Ran { result, .. } => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name,
-                anchor,
-                ..
-            }) => {
-                assert_eq!(name, "SetPlayerStartLocation", "新停点（表内未转录体）");
-                assert_eq!(anchor, 0x6f1f_6300, "natives 表 fn VA");
-            }
-            other => panic!("config 应结构化停 SetPlayerStartLocation，得 {other:?}"),
+            Ok(exit) => assert_eq!(exit.code, 1, "config 完成码"),
+            other => panic!("config 应完成（增补W 后无未支持 native），得 {other:?}"),
         },
         other => panic!("config 应可运行：{other:?}"),
     }
@@ -737,6 +734,9 @@ endfunction
     assert_eq!(sl1.x, 8448.0f32);
     assert_eq!(sl1.y, 2048.0f32);
     assert_eq!(host.start_locations.len(), 2);
+    // 玩家域（增补W：SetPlayerStartLocation 0x6f1f6300=解析→obj+0x274）。
+    let p0 = host.players_state.get(&0).expect("玩家槽 0 写域");
+    assert_eq!(p0.start_location, 0, "+0x274=startLocIndex");
     // 串 id 记录面+消费侧文本解析（字面量域=symref 侧表——intern 表同体）。
     let name_id = host.name_id.expect("SetMapName 已执行");
     assert_eq!(
@@ -845,7 +845,7 @@ fn cfgmain_player_margins_and_structured_guards() {
     use war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
 
     let i = |v: i32| Slot {
-        kind: slot_kind::INTEGER,
+        kind: war3::jass::slot_kind::INTEGER,
         value: v,
     };
     let mut core = TickExecCore::new();
@@ -878,12 +878,13 @@ fn cfgmain_player_margins_and_structured_guards() {
     core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
     assert_eq!(core.map_host().placement, Some(0xAA));
 
-    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出）/表外名（负观察
-    // anchor=0）/组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
+    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——SetPlayerAlliance=
+    // main 停点，InitBlizzard 面下一刀）/表外名（负观察 anchor=0）/组操作族
+    // （增补U 未决⑧ 全 Unsupported 沿守）。
     let err = core
-        .try_call("SetPlayerStartLocation", &[p0a, i(0)])
+        .try_call("SetPlayerAlliance", &[p0a, i(0), i(0), i(0)])
         .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f_6300);
+    assert_eq!(err.anchor, 0x6f1f6030);
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -892,4 +893,186 @@ fn cfgmain_player_margins_and_structured_guards() {
         .try_call("FirstOfGroup", &[i(0x6000_0000)])
         .unwrap_err();
     assert_ne!(err.anchor, 0, "组操作族 fn 在档=结构化拒（非静默）");
+}
+
+// ===== 9) 音频+相机界面（增补X：创建两工厂/运行三派发/状态特例/折叠域） =====
+
+use war3::script_runtime::stream_vm::NativeBridge;
+use war3::script_runtime::tick_exec::{SoundRecord, SOUND_HANDLE_BASE};
+
+/// 增补X 十臂：CreateMIDISound/CreateSoundFromLabel 记录面（句柄域
+/// 0x7000_0000 起）+StartSound/StopSound/KillSoundWhenDone 域内改写域外
+/// 静默+GetFloatGameState **==2 特例**+GetCameraBound 四臂折叠域显式输入
+/// （缺省 0.0）。
+#[test]
+fn audio_and_camera_bound_faces() {
+    let i = |v: i32| war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+    let day = core
+        .try_call("CreateMIDISound", &[i(0x11), i(20), i(20)])
+        .expect("CreateMIDISound 在档");
+    assert_eq!(day.value, SOUND_HANDLE_BASE, "声音句柄基+序");
+    let night = core
+        .try_call("CreateMIDISound", &[i(0x22), i(20), i(20)])
+        .expect("第二个 MIDI");
+    assert_eq!(night.value, SOUND_HANDLE_BASE + 1, "产物序单调");
+    let rooster = core
+        .try_call(
+            "CreateSoundFromLabel",
+            &[i(0x33), i(1), i(0), i(1), i(10000), i(10000)],
+        )
+        .expect("CreateSoundFromLabel 在档");
+    assert_eq!(rooster.value, SOUND_HANDLE_BASE + 2);
+    // 记录面（创建侧）。
+    assert_eq!(
+        core.sounds().get(&SOUND_HANDLE_BASE),
+        Some(&SoundRecord {
+            midi: true,
+            label_id: 0x11,
+            fade_in: 20,
+            fade_out: 20,
+            ..SoundRecord::default()
+        })
+    );
+    assert_eq!(
+        core.sounds().get(&(SOUND_HANDLE_BASE + 2)),
+        Some(&SoundRecord {
+            midi: false,
+            label_id: 0x33,
+            looping: true,
+            stop_when_done: true,
+            fade_in: 10000,
+            fade_out: 10000,
+            ..SoundRecord::default()
+        })
+    );
+    // 运行侧三派发：域内改写/域外静默（FUN_6f1d0b50 解析失败 no-op）。
+    core.try_call("StartSound", &[night]).expect("StartSound");
+    core.try_call("StopSound", &[day, i(1), i(1)])
+        .expect("StopSound");
+    core.try_call("KillSoundWhenDone", &[rooster])
+        .expect("KillSoundWhenDone");
+    core.try_call("StartSound", &[i(0x7fff_0000)])
+        .expect("域外句柄静默");
+    let s = |c: &TickExecCore, h: i32| c.sounds().get(&h).unwrap().clone();
+    let sn = s(&core, SOUND_HANDLE_BASE + 1);
+    assert!(sn.started, "night StartSound（GetTimeOfDay 0.0<DAWN 臂）");
+    assert!(!sn.stop_fadeout && !sn.stop_kill);
+    let sd = s(&core, SOUND_HANDLE_BASE);
+    assert!(!sd.started);
+    assert!(sd.stop_fadeout && sd.stop_kill, "StopSound(fadeout,kill)");
+    assert!(s(&core, SOUND_HANDLE_BASE + 2).kill_when_done);
+    assert_eq!(core.sounds().len(), 3);
+    // GetFloatGameState：param==2 特例（GAME_STATE_TIME_OF_DAY=ConvertFGameState
+    // (2)）——显式注入读回；miss 与 param≠2 同为 0.0。
+    core.set_float_game_state(2, 12.5);
+    let v = |c: &mut TickExecCore, st: i32| {
+        let out = c.try_call("GetFloatGameState", &[i(st)]).unwrap();
+        f32::from_bits(out.value as u32)
+    };
+    assert_eq!(v(&mut core, 2), 12.5, "==2 特例读槽");
+    assert_eq!(v(&mut core, 1), 0.0, "≠2 恒 0");
+    // GetCameraBound 四臂：折叠域显式输入〔MinY,MinX,MaxY,MaxX〕=管理器
+    // +0x4cc/+0x4d0/+0x4d4/+0x4d8（布局钉定）；缺省 0.0。
+    let f0 = |c: &mut TickExecCore, n: &str| {
+        let out = c.try_call(n, &[]).unwrap();
+        f32::from_bits(out.value as u32)
+    };
+    for n in [
+        "GetCameraBoundMinY",
+        "GetCameraBoundMinX",
+        "GetCameraBoundMaxY",
+        "GetCameraBoundMaxX",
+    ] {
+        assert_eq!(f0(&mut core, n), 0.0, "{n} 缺省 0（W-⑤）");
+    }
+    core.set_camera_bound_folds([-5376.0, -10240.0, 3840.0, 10240.0]);
+    assert_eq!(f0(&mut core, "GetCameraBoundMinY"), -5376.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMinX"), -10240.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMaxY"), 3840.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMaxX"), 10240.0);
+}
+
+// ===== 10) 单位面（增补Y：CreateUnit 工厂+四 setter+注册族臂） =====
+
+/// 增补Y 六臂：CreateUnit 记录面（玩家解析失败**返 null**）+四 setter 域内
+/// 改写域外静默+SetUnitState **<4 门**+IssueImmediateOrder 记录恒真+
+/// TriggerRegisterUnitEvent 值域门（体级勘正域 0x34..=0x58∪0x119..=0x129）
+/// 与单位域门（双门任一不过返 0 非错）。
+#[test]
+fn unit_faces_and_unit_event_registration() {
+    use war3::script_runtime::tick_exec::{UnitRecord, PLAYER_HANDLE_BASE, UNIT_HANDLE_BASE};
+    let i = |v: i32| war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+    // CreateUnit：玩家域内→新句柄+记录；域外（非玩家句柄）→0（无错）。
+    let p0 = PLAYER_HANDLE_BASE + 0;
+    let u = core
+        .try_call(
+            "CreateUnit",
+            &[
+                i(p0),
+                i(0x6e67_6e73),
+                i(2.0f32.to_bits() as i32),
+                i(3.0f32.to_bits() as i32),
+                i(90.0f32.to_bits() as i32),
+            ],
+        )
+        .expect("CreateUnit 在档");
+    assert_eq!(u.value, UNIT_HANDLE_BASE, "单位句柄基+序");
+    let null = core
+        .try_call("CreateUnit", &[i(0x1234_5678), i(0), i(0), i(0), i(0)])
+        .expect("域外玩家静默形（返 0 非错）");
+    assert_eq!(null.value, 0, "玩家解析失败=FUN_6f1d03d0 返 0 短路");
+    let rec = core.units().get(&UNIT_HANDLE_BASE).unwrap();
+    assert_eq!(
+        rec,
+        &UnitRecord {
+            owner: 0,
+            unit_id: 0x6e67_6e73,
+            x: 2.0,
+            y: 3.0,
+            face: 90.0,
+            ..UnitRecord::default()
+        }
+    );
+    // 四 setter。
+    core.try_call("SetUnitAcquireRange", &[u, i(200.0f32.to_bits() as i32)])
+        .unwrap();
+    core.try_call("SetUnitState", &[u, i(0), i(999.0f32.to_bits() as i32)])
+        .unwrap();
+    core.try_call("SetUnitState", &[u, i(4), i(1.0f32.to_bits() as i32)])
+        .unwrap(); // <4 门外=静默
+    core.try_call("SetResourceAmount", &[u, i(12500)]).unwrap();
+    core.try_call("IssueImmediateOrder", &[u, i(0x77)]).unwrap();
+    core.try_call("SetUnitAcquireRange", &[i(0x7fff_0000), i(1)])
+        .unwrap(); // 单位域外静默
+    let rec = core.units().get(&UNIT_HANDLE_BASE).unwrap();
+    assert_eq!(rec.acquire_range, Some(200.0));
+    assert_eq!(rec.states.get(&0), Some(&999.0), "state 0 写入");
+    assert!(!rec.states.contains_key(&4), "<4 门（unitstate 枚举域）");
+    assert_eq!(rec.resource_amount, Some(12500));
+    assert_eq!(rec.immediate_orders, vec![(0x77, true)]);
+    assert_eq!(core.units().len(), 1);
+    // TriggerRegisterUnitEvent：触发器经 CreateTrigger（TRIGGER_DOMAIN 域）。
+    let t = core.try_call("CreateTrigger", &[]).unwrap();
+    // 域内（EVENT_UNIT_DEATH=53=0x35——体级勘正补入带）→注册成功+Hevent 句柄。
+    let ev = core
+        .try_call("TriggerRegisterUnitEvent", &[t, u, i(53)])
+        .expect("域内注册成功");
+    assert!(ev.value != 0, "返事件句柄");
+    // 值域门外（0x33/0x59/0x118/0x12a）与单位域外→返 0 非错。
+    for bad in [0x33, 0x59, 0x118, 0x12a] {
+        let out = core
+            .try_call("TriggerRegisterUnitEvent", &[t, u, i(bad)])
+            .unwrap();
+        assert_eq!(out.value, 0, "值域外 {bad:#x} 静默 0");
+    }
+    // 单位解析失败面（FUN_6f1d1550 返 0）=世界单位域缺席不建模（Y-②）：
+    // 源句柄不验证，与注册族记录面同形（域内恒注册成功）。
 }

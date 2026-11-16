@@ -1,0 +1,35 @@
+raw: raw/out-20261116142203-parallel-ev-damage-20261116_l-difftail-5da7.json
+
+==============================================================================
+TOOL batch_decompile args={"addresses": ["0x6f10d800", "0x6f10d7e0"]} evidence_id=ev_c17026e86a087b736a0d7d22f824408ceadf8c82318732243348d10899e02f2b
+
+------------------------------------------------------------------------------
+## 0x6f10d800  status=ok entry=0x6f10d800
+
+void FUN_6f10d800(undefined4 param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  for (iVar1 = *(int *)(in_ECX + 100); iVar1 != 0; iVar1 = *(int *)(iVar1 + 4)) {
+    (**(code **)(**(int **)(iVar1 + 8) + 0x20))(param_1);
+  }
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f10d7e0  status=ok entry=0x6f10d7e0
+
+void FUN_6f10d7e0(void)
+
+{
+  int in_ECX;
+  
+  FUN_6f108e40(in_ECX,in_ECX + 0x70,in_ECX + 0x74);
+  return;
+}
+
+==============================================================================
+TOOL procedure_callees args={"procedure": "0x6f10d800"} evidence_id=ev_ea7fe61d5b3b95af4137efb52b13d8a2ce3999cad5528d48b0ca7379ecc580c9
+
+callees: []

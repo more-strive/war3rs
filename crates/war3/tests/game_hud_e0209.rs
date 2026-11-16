@@ -230,10 +230,13 @@ fn first_frame_structural() {
     for q in &list.quads {
         assert!((q.texture as usize) < list.textures.len());
     }
-    // 裸名纹理（EscMenu 族模板名，非文件路径）：直查不中→经 war3skins.txt
-    // 解析域回落（E-0183① 映射链；生效档=链首中 War3Patch.mpq 副本，E-0130/
-    // E-0040）。四键均在 [Default] 节（Human 路径值；CinematicBorder/EscMenuBorder
-    // 与 E-0183 Border 族钉值吻合）——门关（skin=None）即全解析，缺失清单空。
+    // 裸名纹理（EscMenu 族模板名，非文件路径）：DrawList 经 frameui 入表端
+    // 补名（E-0223⑤：名缺 '.' 补 '.blp'）携带完成名 → 链四档直查不中→经
+    // war3skins.txt 解析域回落（E-0183① 映射链，键空间=裸名——完成名 miss 后
+    // 按补名逆形式查询；生效档=链首中 War3Patch.mpq 副本，E-0130/E-0040）。
+    // 四键均在 [Default] 节（Human 路径值；CinematicBorder/EscMenuBorder 与
+    // E-0183 Border 族钉值吻合）——门关（skin=None）即全解析，缺失清单空；
+    // 重映射键形=DrawList 完成名（'.blp'），值=皮肤路径不变。
     assert!(
         stats.missing_textures.is_empty(),
         "缺失纹理：{:?}",
@@ -243,19 +246,19 @@ fn first_frame_structural() {
         stats.skins_resolved,
         vec![
             (
-                "EscMenuBackground".to_string(),
+                "EscMenuBackground.blp".to_string(),
                 "UI\\Widgets\\EscMenu\\Human\\human-options-menu-background.blp".to_string()
             ),
             (
-                "CinematicBorder".to_string(),
+                "CinematicBorder.blp".to_string(),
                 "UI\\Widgets\\EscMenu\\Human\\human-cinematic-border.blp".to_string()
             ),
             (
-                "EscMenuBlankBackground".to_string(),
+                "EscMenuBlankBackground.blp".to_string(),
                 "UI\\Widgets\\EscMenu\\Human\\blank-background.blp".to_string()
             ),
             (
-                "EscMenuBorder".to_string(),
+                "EscMenuBorder.blp".to_string(),
                 "UI\\Widgets\\EscMenu\\Human\\human-options-menu-border.blp".to_string()
             ),
         ],
@@ -456,20 +459,21 @@ fn first_frame_skins_domain_gate() {
             .clone()
     };
     // [Orc] 节三键（orc 路径值）+ EscMenuBlankBackground 缺键回落 [Default]。
+    // 键形=DrawList 完成名（E-0223⑤ 补名；解析查询键=补名逆形式裸名）。
     assert_eq!(
-        get("CinematicBorder"),
+        get("CinematicBorder.blp"),
         r"UI\Widgets\EscMenu\Orc\orc-cinematic-border.blp"
     );
     assert_eq!(
-        get("EscMenuBorder"),
+        get("EscMenuBorder.blp"),
         r"UI\Widgets\EscMenu\Orc\orc-options-menu-border.blp"
     );
     assert_eq!(
-        get("EscMenuBackground"),
+        get("EscMenuBackground.blp"),
         r"UI\Widgets\EscMenu\Orc\orc-options-menu-background.blp"
     );
     assert_eq!(
-        get("EscMenuBlankBackground"),
+        get("EscMenuBlankBackground.blp"),
         "UI\\Widgets\\EscMenu\\Human\\blank-background.blp"
     );
 }

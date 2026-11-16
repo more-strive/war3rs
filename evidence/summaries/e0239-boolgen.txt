@@ -1,0 +1,184 @@
+E-0239 boolexpr 类型注册与生成器静态面（parallel-ev-booltype-20261116 窗）
+==========================================================================
+日期：2026-11-16（取证窗，纯取证零行为代码）。目标 Game.dll 1.27 sha256
+e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（开工+每份
+raw subject 断言同值）。共享热桥 driver 35796（game127.snapshot 复热，7 job
+全 ok 零 isError，秒级）。查库先行：E-0211 增补S/M/P、E-0231 班十八/十九、
+e0211i vtable 族、e0231ac Ipse ctor raw 复用零重投。
+
+§0 产物清单
+--------------------------------------------------------------------
+jobs: evidence/jobs/job-e0239-{a-boolgen,b-vtread,c-genchain,d-slot7,
+  e-igen,f-domobj,g-adfdomain}.json（七份）
+raws（evidence/raw/，sha256）:
+  out-20261116134637-e0239-a-boolgen-6gr4.json   1f3f6eb26f64d35bb017e22e6d03914d1b5d4f2c3519415bf55584f581fdb8a9
+  out-20261116134910-e0239-b-vtread-k6bl.json    c4802edec2e624fe165768bb8502ea4b0f110cc83c6925baf7e1d8c35ecacd40
+  out-20261116135348-e0239-c-genchain-x2lz.json  3c44bab771acb87b6121a29e503797e23b019df05d30d1655625a1cc34f6d73c
+  out-20261116135620-e0239-d-slot7-ey6j.json     315cace76a818ca758c37ea9e554817a46c2956112fc00e64b7e3a2e6d6beb0f
+  out-20261116135723-e0239-e-igen-1iu3.json      3204dc42307aa65aaf5d8303c3f4aa1f8d91d3d11249da9213d37197dc2e564a
+  out-20261116135921-e0239-f-domobj-67ej.json    a4cd06302f823298b0cd93002cddb843e52073c6a86ea30382dbe3c2e6a461b6
+  out-20261116140147-e0239-g-adfdomain-3umc.json 251a2ba966ceeb1577972a7386fec766e6631c075506d85540cf255450d34e31
+零桥脚本（evidence/parsers/，本窗）：ev_booltype_20261116_extract.py（raw
+  定点提取器）/ev_booltype_20261116_vtread.py（PE 直读 vtable 槽+分类）/
+  ev_booltype_20261116_colscan.py（COL 指针扫→vtable 定位）/
+  ev_booltype_20261116_extract.py 亦含字节级 E8 目标自证用法（见 §6）。
+
+§1 类型注册子系统（Agile 域真名）
+--------------------------------------------------------------------
+- **FUN_6f02cf00 = AGILE_DATA 构造体**（Ghidra 直名，raw-c）：`*this =
+  AGILE_DATA::vftable`；`this[3]（+0xc）= TAllocatorHashTable<AGILE_TYPE_DATA,
+  HASHKEY_4CC,64>::vftable`（**PDB 模板名直出：类型注册哈希表类=AGILE_TYPE_DATA，
+  键=HASHKEY_4CC，64 桶**）；循环分配 0x48B AgileAgentQuery（Agile.cpp@0x15f，
+  门 [this+0x5c]==0x10 装 0x10 个）。Agile mgr 单例槽=DAT_6fbb82bc（6f02fb10 装）。
+- **FUN_6f17a710 = fourCC 哈希体**（raw-b）：thiscall（this=&tag 栈槽），
+  查表 DAT_6f964420（十六叉）逐字节（*this 低字节起 >>8 递进至 0）混合
+  0x7fed7fed/−0x11111112——**tag 以四字节值为键**，节点 {+4=此哈希}。
+- **FUN_6f0308c0 = 注册站**（体在库 e0211s-typedesc；本窗汇编钉实流，raw-b）：
+  调用形 param_1=栈参（对象引用）、**ECX=own tag、EDX=父 tag**；哈希键=
+  tag 值（[EBP-4]=ECX；6f17a710(&tag)）；查 {+4==哈希 && +0x18==ECX}（表=
+  mgr+0xc 宿主的 [+0x1c] 桶数组/[+0x24] 掩码，即 mgr+0x28/+0x30）；miss→
+  FUN_6f0341e0(哈希,0,0) 建节点写 {+4,+0x18}；统一尾 **[+0x7c]=1、[+0x78]=EDX**。
+  6f0341e0=通用桶节点分配体（桶头插，[桶分配器 [this] vt+4] 虚调分配新桶）。
+- **FUN_6f0219f0 = 按 tag 查注册节点**（raw-a，体+汇编）：**ECX=tag**
+  （勘误增补S「EAX 隐传」；And native 0x6f1da74a `8B C8` 转送）；同款双键
+  查；命中返节点；miss→Ordinal_465(0x57)（致命断言族）返 0。
+- **FUN_6f038a60 = 节点→[+0x6c] 惰性类型数据对象**（raw-b）：同款哈希查→
+  节点；[+0x6c]≠0 直接返；==0→FUN_6f038e50 创建并缓存。
+  **FUN_6f038e50（raw-c/g）**：MOVDQA 拷 16B 模板 @0x6f952630（零桥读：
+  {0x5e616466,0x5e616466,0,0}="fda^fda^"）构造栈上下文→6f1012b0(EDX=1,push 1)
+  →6f771125（栈 cookie 收尾）——**^adf（LE"fda^"）域上下文**。
+- **FUN_6f038b20 = +agl 上下文构造体**（raw-a 汇编钉死）：调用形
+  **ECX=目标缓冲（And 链=栈 [EBP-0x3c]）、EDX=tag、param_1（RET 4 栈参）=
+  [注册节点+0x70]**；写入 {+0=0x2b61676c('+agl'), +4=tag, +8=0,
+  +0xc=6f038a60(tag,1)=[节点+0x6c] 类型数据对象, +0x10=param_1,
+  +0x14..+0x20=0, +0x24=+0x28=-1}。
+  **勘误增补M「类型门 FUN_6f038b20(会话+0x70 型)」**：+0x70 是注册节点域
+  （param_1 来源），非会话字段；构造目标是栈上下文非会话。
+- **boot 注册形复核**（6f02fb10 汇编，raw-a）：
+  `MOV [0x6fbb82d8],0x6f952338`（一次性装）→第一注册
+  6f0308c0(param_1=&6fbb82d8, ECX=0x2b616761'aga+', EDX=0x2b616761)（**+aga
+  自环=根**）→第二注册 6f0308c0(param_1=&6fbb830c, ECX=0x2b616772'agr+',
+  EDX=aga+)（**+agr 父=+aga**）。FUN_6f038ad0=`return 0x2b616761`（aga+
+  getter，E-0231 班十八「注册体」读法修正=常量 getter）。
+  6fbb82d8/6fbb830c read_bytes 空=BSS 运行期填充（如实记，静态不可读）。
+
+§2 生成器/域对象与实例借出链（And native 字节级全对合）
+--------------------------------------------------------------------
+And 0x6f1da700 汇编（raw-c；零桥 E8 目标逐条自证一致——§6）：
+  CALL 6f1e2ac0（bAnd getter，EAX=0x62416e64）→MOV EBX,EAX; MOV ECX,EAX;
+  CALL **6f0219f0**（ECX=tag→注册节点 EAX）→MOV EDX,EBX(tag);
+  LEA ECX,[EBP-0x3c]; PUSH [EAX+0x70]; CALL **6f038b20**（栈 +agl 上下文）
+  →PUSH 1; LEA EDX,[ESI+1](=1); LEA ECX,[EBP-0x3c]; CALL **6f1012b0**
+  →**MOV EDI,[EAX+0x54]**（域对象+0x54=实例）→TEST EDI; JZ skip;
+  MOV EAX,[EDI]; MOV ECX,EDI; **CALL [EAX+0x1c]**（实例 vt 槽7）
+  →MOV EDX,EBX(tag); MOV ECX,EAX; CALL **6f02fbf0**（校验门）
+  →TEST EAX; JZ skip; **INC [EDI+4]**（实例引用计数）; ESI=EDI
+  →…6f1e7590(操作数)/6f1c3200/**6f2651d0(ESI,0)**（句柄注册=实例）→尾 DEC/释放。
+- **FUN_6f1012b0 = 域会话获取体**（raw-c 汇编）：`MOV EAX,[0x6fbc5fb0]`
+  （E-0231 Ipse 调度器域槽）；`EBX=ECX`（保存上下文）；`EAX=[EAX+0x10]`
+  （直函数指针）；`XOR EDX,EDX`；CALL EAX（ECX=上下文穿透）→EDI=域对象；
+  EDX 入参≠0→域对象 vt **槽3**(EDI,&上下文)；param_1≠0→域对象 vt **槽17**
+  (+0x44)(EDI,&上下文)；返回域对象。
+- **[Ipse+0x10]=FUN_6f102450**（e0231ac raw 290 行在库+班 f 复核）：Ipse ctor
+  尾部最终写，无覆写。**FUN_6f102450（raw-f）=^子系统^ 双 fourCC 分派器**：
+  读上下文头两 dword 匹配 16 分支（LE 键）：fda^fda^→6f0fb7a0、nga^nga^→
+  6f0fb770、orp^/ler`、dom^/mrc`、dom^/mpm`、sil^/ltr`、orp^/sop`、dom^/mpv`、
+  sil^/lip`、orp^/pbh`、orp^/puc`、orp^/glf`、dom^/mpf`、sil^/lcf`、
+  orp^/lkn`、sil^/lkl`；无匹配→返 0。分支体形=FUN_6f0fbXXX(EDX=完整上下文,
+  ECX=&输出)（6f0fb7a0→FUN_6f0fde10 域获取）。
+- **静态边界（沿留①）**：And 链上下文头={+agl,tag} 不匹配 6f102450 任何
+  分支（键全为 '^'/'`' 前缀子系统对）→若 [0x6fbc5fb0] 运行期为 FUN_6f103d60
+  构造的 Ipse，则返回 0 而 [0+0x54] 必崩——故 JASS 期生效写站必为
+  **0x6fbc5fb0 三写站中未定义区两枚之一（0x6f036d64/0x6f032581，
+  resolve not_in_procedure，e0231aa 在库）**，其对象的 +0x10=+agl 上下文
+  获取器——运行期身份静态不可钉（需运行期 dump 或未定义区写站取证）。
+- **实例借出模型**（以上合成）：域对象 vt 槽3/槽17 吃 +agl 上下文→
+  [域对象+0x54]=借出实例（boolexpr/trigger 族对象）；实例 [4]=引用计数；
+  句柄注册实体=实例本身。
+
+§3 vt 槽7=tag getter 全景定谳（七类体级，raw-d/e）
+--------------------------------------------------------------------
+  CTriggerWar3    vt 0x6f975340 槽7 0x6f27a2e0 = `return 0x2b747267`（'+trg'）
+  CTriggerCondition 0x6f9752a0 槽7 0x6f27a2c0 = `return 0x74636e64`（'tcnd'）
+  CTriggerAction  vt 0x6f975188 槽7 0x6f27a2b0 = `return 0x2b746163`（'+tac'）
+  CTriggerExecution 0x6f975214 槽7 0x6f27a2d0 = `return 0x2b746578`（'+tex'）
+  CJassFunc       vt 0x6f966c7c 槽7 0x6f1e7310 = `return 0x68646c72`（LE'rhdl'，
+    字节序读='hdlr' handle 域候选——命名候选非定谳）
+  CAgent          vt 0x6f950bd0 槽7 0x6f038b90 = `return 0x2b616761`（'aga+'）
+    ——**CAgent 基类=+aga 根 tag，与 6f02fb10 自环根注册同值对合**。
+  **勘误（E-0211 增补M §1/增补S §2「生成器虚调槽7 建对象」）**：槽7=对象
+  自证 fourCC 的 getter；And 链中其返回值交 6f02fbf0 作类型校验，非创建体。
+- **FUN_6f02fbf0 = 类型校验门**（raw-d）：(EDX≠+aga)&&(ECX≠EDX)→
+  FUN_6f02fc20(EDX)；否则返 1。**+aga=根通配**（期望+aga 恒通过）。
+- **FUN_6f02fc20 = 父链递归判定**（raw-e）：期望≠实际→查注册节点，
+  **[节点+0x78]==期望→通过**（is-a）；否则查/建 {+0=哈希,+0x14=期望,
+  +0x18=递归父判定} 缓存返其值——**+0x78 父 tag 域读侧消费闭环**
+  （写侧 6f0308c0，本窗 §1）。
+- **InstanceGenerator<T> = 类型生命周期原语（非创建体）**（raw-e；零桥
+  COL 扫 vtable）：COL 0x6fa7deb8→vt=0x6f975330 **仅 3 槽**
+  {0x6f279f00, 0x6f2795a0, 0x6f279150}：
+  槽0 0x6f279f00=FUN_6f27a240 预调+**FUN_6f04d150(0,".?AVCTriggerWar3@@",-2)**
+  非零→FUN_6f277600（**RTTI 名串直出 s___AVCTriggerWar3___6fb888a8**）；
+  槽2 0x6f279150=FUN_6f27a240+**FUN_6f04d0f0(名串,-2,1)**；槽1 0x6f2795a0=
+  析构路径（vt+4 虚调+6f27a240+6f04d1f0）。四枚 InstanceGenerator COL
+  （War3/Condition/Execution/CFilterFunc，e0211i S1e）同构推定（未逐体）。
+
+§4 0x6f952338 结构勘正（E-0231 班十八「CAgentGenerator::vftable」）
+--------------------------------------------------------------------
+零桥直读（ev_booltype_20261116_vtread.py）：槽 0/1/2/4/6/8/10=.text 函数
+（0x6f032a70/0x6f031eb0/0x6f031ab0/0x6f02e7f0/0x6f02e6f0/0x6f02e8c0/
+0x6f02e8f0），槽 3/5/7/9=.rdata 记录指针（0x6fa6bc6c 等，指向
+{0,0,0,head,tail,0,0,0,count,next} 链描述记录），槽 11 起内联串
+"Agile/Timer Dispatcher/Signals\0Agile/Timer Dispatcher…"——**函数组+记录
+链+内联域名的静态子系统结构，非纯 vtable；其 +0x1c（"槽7"）=记录指针
+非函数，不可作虚调目标**。Ghidra RTTI 标注（.?AVCAgentGenerator@…）保留
+类名锚；会话+0x54 实例的 vtable 与本结构无涉（§2 借出链）。
+（Ghidra read_bytes @0x6f952338 空返回=区域无定义内存，零桥直读补齐。）
+
+§5 P④（+0x48/+0x64 写方）与 P②（eval vt+0x78）状态
+--------------------------------------------------------------------
+- P④：挂接通路已排除（增补S §4 沿守）；本窗新增排除面——**CTriggerWar3
+  (vt 0x6f975340 LE 4053976f)/CTriggerCondition(0x6f9752a0 LE a052976f)
+  vtable 立即数 .text 扫描全零命中**（search_bytes raw-d）=ctor 不以静态
+  vt 立即数装配；实例构造在域对象借出链（§2 沿留①）运行期。**P④ 维持
+  沿留**（ctor 默认/专用 setter 未定位）。
+- P②：增补S 定谳维持并强化——「vt+0x78」读法=**对象+0x78 域**；本窗
+  证明**类型注册节点（AGILE_TYPE_DATA）+0x78=父 tag**（§1 写侧/§3 读侧
+  全闭环）≠ **boolexpr 实例+0x78**（算子/旗标域，运行期写方=域借出体，
+  静态不可达）——**两层 +0x78 不同对象不同语义，不得合并**（任务红线）。
+  eval 体（6f278bb0 侧）虚目标=实例 vt+0x78 的读法修正候选维持增补S §5。
+
+§6 一致性与自证
+--------------------------------------------------------------------
+- And 链零桥字节级自证（ev_booltype_20261116_extract.py 的 rd() 用法，内联
+  于本窗 bash 记录）：0x6f1da743..0x6f1da78e E8 目标
+  {6f1e2ac0,6f0219f0,6f038b20,6f1012b0,6f02fbf0,6f1e7590,6f2651d0} 与
+  Ghidra 汇编逐条一致；槽7 间接调用字节 `ff 50 1c`（CALL [EAX+0x1c]）；
+  6f038b20 头 `c7 07 6c 67 61 2b`（MOV [EDI],0x2b61676c）。
+- 零桥三脚本对同一 Game.dll（sha e04d1716…）全读；COL 扫描结果与
+  e0211i S1（CTriggerWar3 vt 0x6f975340 等）精确对合（vt-1 槽定位交叉验证）。
+- read_bytes @0x6fbb82d8/0x6fbb830c/0x6f952338 空返回=未定义内存/BSS，
+  以零桥直读替代（0x6f952338）或如实记空（BSS 两槽）。
+
+§7 沿留（本窗未闭合，静态边界）
+--------------------------------------------------------------------
+①0x6fbc5fb0 JASS 期生效写站（未定义区 0x6f036d64/0x6f032581 之一）与
+  其 +0x10（+agl 上下文获取器）——运行期 dump 或未定义区取证刀候选。
+②域对象 vt 槽3/槽17（借出体）与实例创建/kind 写入——被①阻塞。
+③P④ +0x48/+0x64 默认值写方（ctor 未定位，vt 立即数路径已排除）。
+④P②/P③ 维持增补S 边界（eval 虚目标=运行期；kind 值谱=运行期域）。
+⑤四枚 InstanceGenerator<T>（Condition/Execution/CFilterFunc）未逐体
+  （War3 版同构推定）；0x6f04d150/0x6f04d0f0/0x6f04d1f0 注册原语族未逐体。
+⑥CJassFunc 槽7 值 0x68646c72 命名（'hdlr' 读法）=候选非定谳。
+
+§8 勘误清单（对既有证据，登记于各原条目）
+--------------------------------------------------------------------
+- E-0211 增补M §1/增补S §2：「生成器虚调槽7 建 X」→槽7=tag getter
+  （七类体级）；实例借出=域对象 vt 槽3/槽17（6f1012b0 通路）。
+- E-0211 增补S §2：「FUN_6f0219f0 tag 经 EAX 隐传」→ECX 传 tag；
+  「[+0x70]=类型对象」→[注册节点+0x70]=域对象引用（6f038b20 param_1）。
+- E-0211 增补M：「类型门 FUN_6f038b20(会话+0x70 型)」→+agl 栈上下文
+  构造体（ECX=栈缓冲、EDX=tag、param_1=[节点+0x70]）。
+- E-0231 班十八：「FUN_6f038ad0 注册」→aga+ 常量 getter；「CAgentGenerator::
+  vftable 装」→0x6f952338=函数+记录链+内联串混合静态结构（§4），且其
+  注册 tag 对=（+aga 自环根/+agr 父+aga）。

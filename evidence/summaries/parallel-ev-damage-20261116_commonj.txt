@@ -1,0 +1,13 @@
+War3Patch.mpq: HIT block=328
+War3xLocal.mpq: miss
+War3x.mpq: HIT block=2311
+war3.mpq: HIT block=4798
+source=War3Patch.mpq path=scripts\common.j size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+DECL: native  GetWidgetLife   takes widget whichWidget returns real
+DECL: native  SetWidgetLife   takes widget whichWidget, real newLife returns nothing
+DECL: native          KillUnit            takes unit whichUnit returns nothing
+DECL: native          SetUnitState        takes unit whichUnit, unitstate whichUnitState, real newVal returns nothing
+DECL: constant native GetUnitState        takes unit whichUnit, unitstate whichUnitState returns real
+DECL: native UnitApplyTimedLife           takes unit whichUnit, integer buffId, real duration returns nothing
+DECL: native UnitDamagePoint              takes unit whichUnit, real delay, real radius, real x, real y, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns boolean
+DECL: native UnitDamageTarget             takes unit whichUnit, widget target, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns boolean

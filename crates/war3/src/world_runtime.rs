@@ -44,6 +44,18 @@ use crate::worldstart::{self, GameObject, WorldStartFailure, WorldStartHost};
 /// 命令只回执不执行（详见 [`pathing::PATHING_PENDING`] 边界清单）。
 pub mod pathing;
 
+/// 单位移动请求/寻路查询三态边界层（E-0212/E-0231 消费；纯求值零执行）。
+///
+/// 独立子模块——消费 [`pathing`] 数据模型，**不接任何推进钩、不入
+/// GameTick**：Closed/Pending/Unsupported 三态，无可行路径变体（见模块档）。
+pub mod movement;
+
+/// P2 战斗规则独立模型（E-0211 注册锚/E-0231 GameTick 消费链消费；零伤害
+/// 公式、零自动事件——生命周期七类转移×战斗意图×Pending 事件，全部显式
+/// 输入；与 `entity_store` 战斗子层/`tick_consumers::BattleTickDomain`
+/// 并行分立，详见 [`combat_rules::COMBAT_MODEL_DECLARATIONS`]）。
+pub mod combat_rules;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

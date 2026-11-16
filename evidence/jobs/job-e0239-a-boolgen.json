@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0239 班1（parallel-ev-booltype-20261116 窗）——boolexpr 类型注册/生成器子系统空洞体级：①FUN_6f0219f0 会话解析体（EAX 隐传 tag→[+0x70] 类型对象路径）；②FUN_6f038b20 类型门体（E-0215 锚 0x6f038b3a 在其内）；③FUN_6f038ad0（6f02fb10 内 &DAT_6fbb82d8 前置调用体——ECX/EDX 流出）；④FUN_6f02fb10 汇编=CAgentGenerator::vftable 装载立即数（mov [6fbb82d8],imm32 的 imm=vt 本体 VA）；⑤双生成器槽静态初值 read；⑥FUN_6f0341e0 注册节点创建体（6f0308c0 miss 臂）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0219f0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0219f0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f038b20" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038b20" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f038ad0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038ad0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f02fb10" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb82d8", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb830c", "length": 16 } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0341e0" } }
+ ]
+}

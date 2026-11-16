@@ -115,7 +115,11 @@ impl EventDomain {
                 (0x12..=0x32).contains(&value) || (0x10d..=0x117).contains(&value)
             }
             EventDomain::UnitEvent => {
-                (0x3c..=0x57).contains(&value) || (0x11e..=0x128).contains(&value)
+                // E-0211 增补Y 体级勘正（0x6f1fa060 伪码双段范围检查直读）：
+                // 引擎门=0x34..=0x58 ∪ 0x119..=0x129（M② 表扫域 0x3c..=0x57
+                // ∪ 0x11e..=0x128 过窄——漏 0x34..0x3b/0x58/0x119..0x11d/
+                // 0x129；common.j EVENT_UNIT_DEATH=53 即在补入带内）。
+                (0x34..=0x58).contains(&value) || (0x119..=0x129).contains(&value)
             }
             EventDomain::PlayerStateEvent => value < 0x1a,
             EventDomain::UnitStateEvent => value < 0x80106,

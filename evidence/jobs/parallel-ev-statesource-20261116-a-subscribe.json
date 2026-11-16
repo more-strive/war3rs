@@ -1,0 +1,17 @@
+{
+ "_comment": "parallel-ev-statesource-20261116 窗 Job A——VariableEvent/GameStateEvent 订阅带+0x80268 发射族+读回体。空洞依据：af..ai 只配对 caller，订阅带五体+共享原语+发射族五体+GetEventGameState 零体级；名查体三直调 caller 之一 0x6f26e8bc 容器未定。问：①FUN_6f25d0f0(Variable 订阅)/FUN_6f25c6f0+670(GameState 订阅)字段与注册产物；②FUN_6f26c4c0 共享原语（push 0x80268+调名查）的注册表结构；③FUN_6f25ed00/25f8b0/262a60/26ce70/69d910 的 0x80268 消费形状（GameState 值写侧候选）；④FUN_6f1e22b0 GetEventGameState 读回；⑤三解码 thunk。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25d0f0", "0x6f25c6f0", "0x6f25c670", "0x6f25c2d0", "0x6f26c4c0", "0x6f269d40", "0x6f25ed00", "0x6f25f8b0", "0x6f262a60", "0x6f26ce70", "0x6f69d910", "0x6f1e22b0", "0x6f1dd850", "0x6f1dc5c0", "0x6f1dc0f0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25c2d0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25ed00" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25f8b0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f262a60" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f26ce70" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f69d910" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f269d40" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f26e8bc" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f262c30" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f262d6c" } }
+ ]
+}

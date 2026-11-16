@@ -129,3 +129,26 @@ pub use wgpu::{
 // 整 crate 再导出（`war3::render::wgpu`），上游依赖面仍只挂 war3。
 pub use pollster;
 pub use wgpu;
+
+/// 无头/呈现通用 wgpu Instance 单一源（E-0107 适配器归因链环境级修复，
+/// 2026-11-16 编排窗裁决落地）：dx12 shader 编译器显式钉 [`wgpu::Dx12Compiler::Fxc`]。
+///
+/// 归因（e0107.md:106 实证）：`Dx12Compiler::Auto` 在 PATH 含 Windows Kits
+/// 旧版 `dxcompiler.dll` 的机器上 LoadLibrary 成功但 `DxcCreateInstance`
+/// E_NOINTERFACE → dx12 后端整体 InstanceError → **WARP（仅 DX12 有）不可
+/// 枚举**——全量门禁随 PATH 漂移红绿不定（「PATH 剥 Windows Kits」配方即
+/// 手工等效 FXC 兜底）。FXC 无外部 dll 依赖，且库内全部 WARP 帧哈希锚
+/// 均按 FXC 路径（配方）钉值——显式钉死后各机不再依赖 PATH 状态，锚值
+/// 不变。display=None 形与 `new_without_display_handle()` 同域。
+pub fn headless_instance() -> wgpu::Instance {
+    wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backend_options: wgpu::BackendOptions {
+            dx12: wgpu::Dx12BackendOptions {
+                shader_compiler: wgpu::Dx12Compiler::Fxc,
+                ..wgpu::Dx12BackendOptions::default()
+            },
+            ..wgpu::BackendOptions::default()
+        },
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    })
+}

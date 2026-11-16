@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0240 班A（parallel-ev-damage-20261116 窗）——伤害 native→生命值变化子系统·三入口+读写面体级：①UnitDamageTarget 0x6f1fab70/UnitDamagePoint 0x6f1faa80/SetUnitState 0x6f1f7a80 三表入口体（参数解码/handle 校验/返回值/拒绝条件）；②SetWidgetLife 0x6f1f7db0/GetUnitState 0x6f1e6600/GetWidgetLife 0x6f1e6730 生命值读写面（写入对象/字段/单位态枚举分派）；③KillUnit 0x6f1efcd0 致死 native 体（致死分支边界）；④三入口 callee 面（伤害分派链候选）。注册面签名=evidence/summaries/e0211-natives.txt 行 434/546/547/361/362/394/499。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f1fab70", "0x6f1faa80", "0x6f1f7a80", "0x6f1f7db0", "0x6f1e6600", "0x6f1e6730", "0x6f1efcd0"
+  ]} },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f1fab70" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f1faa80" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f1f7a80" } }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0240 班H（parallel-ev-damage-20261116 窗）——vtable 槽目标体级（班G 钉值）：CWidget vt 0x6fa49f4c：+0x120=0x6f6364f0 承伤/+0x124=0x6f636020 生命写/+0x128=0x6f632fe0 治疗/+0x12C=0x6f634de0 生命读/+0x130=0x6f634e00 state1 读；CUnit vt 0x6fa4a704：+0x120=0x6f67dc40 承伤/+0x124=0x6f67b310 生命写/+0x128=0x6f652e30 治疗/+0x12C=0x6f667a40 生命读/+0x130=0x6f667b40。目标：伤害→生命值写入字段/调用序+致死分支→死亡处理+attack/damage/weapontype 消费点（护甲公式仅在实际调用链闭合后登记）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f6364f0", "0x6f636020", "0x6f632fe0", "0x6f634de0", "0x6f634e00",
+    "0x6f67dc40", "0x6f67b310", "0x6f652e30", "0x6f667a40", "0x6f667b40"
+  ]} }
+ ]
+}

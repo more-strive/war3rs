@@ -41,10 +41,19 @@ fn human01_bytes() -> Vec<u8> {
 
 /// Human01 war3map.w3u（已解析；gate=关为语料钉值，objdata 测试另证）。
 fn human01_w3u() -> W3uFile {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static TMP_SEQ: AtomicU32 = AtomicU32::new(0);
     let blob = human01_bytes();
-    // 进程唯一临时名：写后即删型容器在并行 cargo 跑下与同套件第二实例
-    // 互踩固定名（UnexpectedEof 实案 2026-11-15 全量跑）；pid 后缀隔离。
-    let tmp = std::env::temp_dir().join(format!("objdb_e0229_h01_{}.tmp", std::process::id()));
+    // 调用唯一临时名：写后即删型容器在并行 cargo 跑下互踩固定名——
+    // 2026-11-15 全量跑实案（UnexpectedEof）以 pid 后缀隔离了跨进程第二
+    // 实例；2026-11-16 门禁复跑暴露**同进程内多测试线程**共用 pid 名仍互踩
+    // （并发 write/open/delete 交错 → 半态文件 EOF），补原子序号做到每次
+    // 调用唯一（pid×seq 两维隔离）。
+    let tmp = std::env::temp_dir().join(format!(
+        "objdb_e0229_h01_{}_{}.tmp",
+        std::process::id(),
+        TMP_SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开 Human01");
     let _ = std::fs::remove_file(&tmp);

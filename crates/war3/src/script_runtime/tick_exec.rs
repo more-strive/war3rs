@@ -136,6 +136,68 @@ pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
 /// 唯一身份，与 timer/hevent 分域；组操作族未实现=结构化拒）。
 pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
 
+/// sound 句柄基（E-0211 增补X：CreateMIDISound 0x6f1de400/
+/// CreateSoundFromLabel 0x6f1de980——会话域→声音系统派发→工厂
+/// （FUN_6f21a980/6f21a720=E-0129 Miles 运行期域不建模）→`FUN_6f2651d0`
+/// 句柄注册〔同幂等原语〕；产品=不透明唯一身份，与 timer/hevent/group
+/// 分域）。
+pub const SOUND_HANDLE_BASE: i32 = 0x7000_0000;
+
+/// unit 句柄基（E-0211 增补Y：CreateUnit 0x6f1deef0——玩家解析
+/// 〔FUN_6f1d03d0〕→单位工厂 FUN_6f630f20→`FUN_6f2651d0(uVar2,0)` 句柄
+/// 注册；setter 族解析器=`FUN_6f1d1550`。产品=不透明唯一身份新分域；
+/// 世界实体域=另立面〔E-0229/E-0231〕不混同）。
+pub const UNIT_HANDLE_BASE: i32 = 0x8000_0000_u32 as i32;
+
+/// 单位对象记录面（E-0211 增补Y——工厂+四 setter 全记录承载；世界模拟
+/// 域=Pending/Unsupported 红线不越）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct UnitRecord {
+    /// CreateUnit 实参（owner=玩家槽；unit_id=fourCC 位型；x/y/face）。
+    pub owner: i32,
+    pub unit_id: i32,
+    pub x: f32,
+    pub y: f32,
+    pub face: f32,
+    /// SetUnitAcquireRange 0x6f1f7210（FUN_6f1d1550 解析→FUN_6f67a770）。
+    pub acquire_range: Option<f32>,
+    /// SetUnitState 0x6f1f7a80（**param<4 门**〔unitstate 枚举域〕→
+    /// FUN_6f67c2b0(state,value)）；键=state 枚举值。
+    pub states: BTreeMap<i32, f32>,
+    /// SetResourceAmount 0x6f1f65e0（单位解析+会话 tag 门+FUN_6f66e8f0
+    /// 类型门→FUN_6f67bc50）。
+    pub resource_amount: Option<i32>,
+    /// IssueImmediateOrder 0x6f1e9080（FUN_6f1f1900 串→单查 miss 返 0→
+    /// FUN_6f1e90a0=ById 尾）——产品记录 {串 id, 返值}；订单表域=E-0210
+    /// 边界（查表 miss 面未建模 Y-③，恒 true 注记）。
+    pub immediate_orders: Vec<(i32, bool)>,
+}
+
+/// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
+/// 承载；Miles 播放链=E-0129 域不建模）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct SoundRecord {
+    /// 工厂二态（FUN_6f21a980=MIDI/FUN_6f21a720=Label）。
+    pub midi: bool,
+    /// label 串 id（FUN_6f0516f0 RCString→cstr 消费链——产品存实参 id）。
+    pub label_id: i32,
+    /// fadeIn/fadeOut（MIDI 双参/Label 后二参同位）。
+    pub fade_in: i32,
+    pub fade_out: i32,
+    /// Label 工厂三旗（SBBBII 中三 B）。
+    pub looping: bool,
+    pub is_3d: bool,
+    pub stop_when_done: bool,
+    /// StartSound 0x6f1f8180（FUN_6f1d0b50 解析成功→FUN_6f30ee60 门→
+    /// FUN_6f222a00 派发）——记录面。
+    pub started: bool,
+    /// StopSound 0x6f1f8200（解析成功→FUN_6f22c100(fadeout, kill)）。
+    pub stop_fadeout: bool,
+    pub stop_kill: bool,
+    /// KillSoundWhenDone 0x6f1efcb0（解析→FUN_6f21d3d0）。
+    pub kill_when_done: bool,
+}
+
 // ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
 
 /// journal 行（单调 seq——[`crate::tick_runtime`] 世界 journal 的执行域
@@ -227,12 +289,39 @@ pub const PLAYER_HANDLE_BASE: i32 = 0x3000_0000;
 
 /// 起始位置记录（FUN_6f1cd480 体：记录基=host+index*0x2c——x@+0xac/
 /// y@+0xb0（real 位型间接读）/已定义旗@+0xd0=1）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct StartLocationRecord {
     pub x: f32,
     pub y: f32,
     /// `[base+0xd0]=1`（DefineStartLocation 写 1——"已定义"旗如实承载）。
     pub defined: bool,
+    /// 记录 +0xbc prio 数组条目数（SetStartLocPrioCount 0x6f1f6b40→
+    /// FUN_6f1cbf10〔ECX 折叠〕→FUN_6f1cb550 重定尺寸器——容器机械沿留
+    /// W-③，产品=计数承载，同 SetTeams 重定尺寸器先例）。
+    pub prio_count: Option<i32>,
+    /// 记录 +0xbc 指针数组 8B 条目 {对方槽, 优先级}（FUN_6f1cbf30：
+    /// entry=[rec+0xbc]+index*8；native 级门=四参 <0xc,<0xc,<0xc,<3）。
+    pub prio: Vec<(i32, i32)>,
+}
+
+/// 玩家槽对象写域记录面（E-0211 增补W B 表：FUN_6f1d03d0 解析成功前提
+/// 下的对象偏移承载；解析失败=静默 no-op——产品=玩家句柄域判别近似 W-④）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PlayerSlotRecord {
+    /// 对象 +0x274（SetPlayerStartLocation 0x6f1f6300）。
+    pub start_location: i32,
+    /// 对象 +0x264（SetPlayerColor 0x6f1f60d0）。
+    pub color: i32,
+    /// 对象 +0x268（SetPlayerController 0x6f1f60f0；尾调 FUN_6f24d8a0
+    /// 会话聚合位掩码源未取=W-② 沿留不建模）。
+    pub controller: i32,
+    /// 对象 +0x25c（SetPlayerRacePreference 0x6f1f62a0 位合并
+    /// `(old^new)&0x40^new`——bit6=RACE_PREF_USER_SELECTABLE(64) 取旧值
+    /// 保留；SetPlayerRaceSelectable 0x6f1f62d0 独占写 bit6）。
+    pub race_flags: u32,
+    /// SetPlayerTeam 0x6f1f63e0→FUN_6f1bf6b0(team, 槽字节)——队伍成员
+    /// 登记容器体沿留 W-③，产品=记录承载。
+    pub team: Option<i32>,
 }
 
 /// 会话宿主单例 `DAT_6fbe4238` 产品面（增补V 五体共域定谳：SetPlayers/
@@ -260,6 +349,14 @@ pub struct MapHostState {
     /// 起始位置记录表（FUN_6f1cd480——无界检查如实：引擎索引越界=host
     /// 域外原始写 UB，产品=BTreeMap 承载任意 index）。
     pub start_locations: BTreeMap<i32, StartLocationRecord>,
+    /// 玩家槽写域（E-0211 增补W：键=槽号；FUN_6f1d03d0 解析+对象偏移记录面）。
+    pub players_state: BTreeMap<i32, PlayerSlotRecord>,
+    /// host+0x30 地图信息对象+0x34（GetGameTypeSelected 0x6f1e2790 字节
+    /// 直读：`mov eax,[host]; mov eax,[eax+0x30]; mov eax,[eax+0x34];
+    /// and eax,~8`——GAME_TYPE_BLIZ=8 位被剥；+0x34 写方=map load 域未取
+    /// W-①，产品=显式输入，缺省 0〔六分支无一命中→InitGenericPlayerSlots
+    /// else 空〕）。
+    pub game_type_selected: Option<i32>,
 }
 
 /// GetCameraMargin 偏好输入（FUN_6f02a380 偏好 int getter 双路的产品面：
@@ -449,6 +546,25 @@ pub struct TickExecCore {
     /// TEST/JZ 零门：创建形参 (1,0)=缺则建，零返仅分配失败域；生命周期
     /// 静态未钉=显式输入，缺省 true）。
     game_ui_alive: bool,
+    /// 声音域记录面（增补X——键=句柄）。
+    sounds: BTreeMap<i32, SoundRecord>,
+    /// CreateMIDISound/CreateSoundFromLabel 产物序（SOUND_HANDLE_BASE 起）。
+    next_sound_handle: i32,
+    /// 单位域记录面（增补Y——键=句柄）。
+    units: BTreeMap<i32, UnitRecord>,
+    /// CreateUnit 产物序（UNIT_HANDLE_BASE 起）。
+    next_unit_handle: i32,
+    /// GetFloatGameState 0x6f1e2500：**param==2 特例**（GAME_STATE_TIME_OF_DAY
+    /// =ConvertFGameState(2)——common.j 常量对合）→FUN_6f2676d0(2) 槽取
+    /// +FUN_6f03adf0 float 读；param≠2 恒 0。值源=运行期游戏状态——显式
+    /// 输入（缺省 miss→0.0）。
+    float_game_states: BTreeMap<i32, f32>,
+    /// GetCameraBoundMinY/MinX/MaxY/MaxX 0x6f1e1810..8a0：相机管理器
+    /// 〔CGameUI+0x254〕**+0x4cc=MinY/+0x4d0=MinX/+0x4d4=MaxY/+0x4d8=MaxX**
+    /// （=SetCameraBounds min/max 折叠域四字段——增补V「折叠沿留」的布局
+    /// 钉定）。折叠值=四角运行期角度矩阵变换后 min/max（FUN_6f347b80 静态
+    /// 不可折算）——显式输入；缺省 None→各 0.0（管理器 ctor 初值未证 W-⑤）。
+    camera_bound_folds: Option<[f32; 4]>,
 }
 
 impl TickExecCore {
@@ -468,6 +584,12 @@ impl TickExecCore {
             camera_margins: CameraMarginsPrefs::default(),
             presentation: PresentationState::default(),
             game_ui_alive: true,
+            sounds: BTreeMap::new(),
+            next_sound_handle: SOUND_HANDLE_BASE,
+            units: BTreeMap::new(),
+            next_unit_handle: UNIT_HANDLE_BASE,
+            float_game_states: BTreeMap::new(),
+            camera_bound_folds: None,
         }
     }
 
@@ -485,6 +607,33 @@ impl TickExecCore {
     /// GetCameraMargin 偏好输入写面（显式输入——运行期用户配置的产品注入口）。
     pub fn camera_margins_mut(&mut self) -> &mut CameraMarginsPrefs {
         &mut self.camera_margins
+    }
+
+    /// 声音域读面（增补X——创建/运行记录）。
+    pub fn sounds(&self) -> &BTreeMap<i32, SoundRecord> {
+        &self.sounds
+    }
+
+    /// 单位域读面（增补Y——创建/四 setter 记录）。
+    pub fn units(&self) -> &BTreeMap<i32, UnitRecord> {
+        &self.units
+    }
+
+    /// GetFloatGameState 显式输入注入口（增补X——键=fgamestate 枚举值，
+    /// 引擎仅 param==2 特例 wired）。
+    pub fn set_float_game_state(&mut self, state: i32, value: f32) {
+        self.float_game_states.insert(state, value);
+    }
+
+    /// GetCameraBound* 折叠域显式输入注入口（增补X——[MinY,MinX,MaxY,MaxX]
+    /// 对应管理器 +0x4cc/+0x4d0/+0x4d4/+0x4d8）。
+    pub fn set_camera_bound_folds(&mut self, folds: [f32; 4]) {
+        self.camera_bound_folds = Some(folds);
+    }
+
+    /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
+    fn camera_fold(&self, idx: usize) -> f32 {
+        self.camera_bound_folds.map(|f| f[idx]).unwrap_or(0.0)
     }
 
     /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
@@ -530,6 +679,14 @@ impl TickExecCore {
     pub fn fire_target(&self, seq: u32) -> Option<FireTarget> {
         self.targets.get(&seq).copied()
     }
+}
+
+/// 玩家句柄→槽号（E-0211 增补W：FUN_6f1d03d0 解析器=句柄表查找+tag 门
+/// 0x2b61676c——产品近似=PLAYER_HANDLE_BASE+slot 稳定句柄域判别〔W-④〕；
+/// 域外=None ⇒ setter 静默 no-op / GetPlayerId 返 0，与解析失败返 0 同形）。
+fn player_slot_of(handle: i32) -> Option<i32> {
+    let slot = handle.checked_sub(PLAYER_HANDLE_BASE)?;
+    (0..0x1000).contains(&slot).then_some(slot)
 }
 
 fn real_arg(args: &[Slot], idx: usize) -> f32 {
@@ -645,6 +802,50 @@ impl NativeBridge for TickExecCore {
                 Ok(handle_slot(source))
             }
             // 注册族其余 20 名（e0211p §2 五步同构）：①型门/③值域门经
+            // FUN_6f1fa060（Htrigger;Hunit;Hunitevent)Hevent：型门（单位解析
+            // FUN_6f1d1550 失败返 0 面=世界单位域缺席不建模 Y-②——源句柄
+            // 不验证，与 catch-all 其余注册族记录面同形）
+            // FUN_6f1d1410+单位解析 FUN_6f1d1550（失败**返 0 非错**）→
+            // **unitevent 值域门**（0x34..=0x58 ∪ 0x119..=0x129——体级范围
+            // 转录；common.j EVENT_UNIT_DEATH=53/ATTACKED=62 域内对合）→
+            // FUN_6f25ce40(trigger,unit,**event+0x80200**,0)（=M② 注册族
+            // 同构键式）→FUN_6f278a00+FUN_6f2651d0(0,1)——返事件句柄。
+            "TriggerRegisterUnitEvent" => {
+                let t = handle_arg(args, 0);
+                let u = handle_arg(args, 1);
+                let event = handle_arg(args, 2);
+                let _ = u;
+                let in_domain = (0x34..=0x58).contains(&event) || (0x119..=0x129).contains(&event);
+                if !in_domain {
+                    return Ok(handle_slot(0));
+                }
+                match self
+                    .registry
+                    .register(&self.host, name, t, Some(event as u32))
+                {
+                    Ok(rec) => {
+                        let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
+                        self.journal_push(TriggerJournalOp::Registered {
+                            native: "TriggerRegisterUnitEvent",
+                            key: rec.key,
+                            trigger: t,
+                            handle,
+                        });
+                        Ok(handle_slot(handle))
+                    }
+                    Err(_) => {
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: "TriggerRegisterUnitEvent",
+                            va: va::FN_SUB_TIMER_EVENT,
+                        });
+                        Err(unsupported(
+                            name,
+                            "注册链门拒（型门 FUN_6f1d1410——触发器句柄未解析）",
+                            va::FN_SUB_TIMER_EVENT,
+                        ))
+                    }
+                }
+            }
             // registry（枚举实参按签名机械定位——enum_arg_index，缺参
             // 以 0xFFFF_FFFF 落值域外拒）；⑤记录；②④步=源对象挂接
             // （FUN_6f0437e0 源 vt 槽2——源域未建模）→产品面=注册记录+
@@ -798,6 +999,7 @@ impl NativeBridge for TickExecCore {
                         x: real_arg(args, 1),
                         y: real_arg(args, 2),
                         defined: true,
+                        ..StartLocationRecord::default()
                     },
                 );
                 Ok(null_slot())
@@ -809,6 +1011,276 @@ impl NativeBridge for TickExecCore {
             "Player" => Ok(handle_slot(
                 PLAYER_HANDLE_BASE.wrapping_add(handle_arg(args, 0)),
             )),
+            // ===== E-0211 增补W config 路径十名（2026-11-16 JASS 执行闭环
+            // 班；体级取证 e0211w-cfgpath-callees.txt；公共前缀=FUN_6f1d03d0
+            // 玩家句柄解析器——解析失败静默 no-op，产品=玩家句柄域判别）=====
+            // FUN_6f1f6300：解析→obj+0x274 = startLocIndex。
+            "SetPlayerStartLocation" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host
+                        .players_state
+                        .entry(slot)
+                        .or_default()
+                        .start_location = handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f60d0：obj+0x264 = color。
+            "SetPlayerColor" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host.players_state.entry(slot).or_default().color =
+                        handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f60f0：obj+0x268 = control；尾调 FUN_6f24d8a0（会话
+            // +0x20 bit1 聚合——掩码源 FUN_6f039860/6f215590 未取 W-② 沿留）。
+            "SetPlayerController" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host
+                        .players_state
+                        .entry(slot)
+                        .or_default()
+                        .controller = handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f62a0：obj+0x25c = (old^new)&0x40 ^ new——bit6（=
+            // RACE_PREF_USER_SELECTABLE 64）取旧值保留，余位=新值。
+            "SetPlayerRacePreference" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let new = handle_arg(args, 1) as u32;
+                    let rec = self.map_host.players_state.entry(slot).or_default();
+                    rec.race_flags = (rec.race_flags ^ new) & 0x40 ^ new;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f62d0：+0x25c bit6 独占写（真→|=0x40 / 假→&=!0x40）。
+            "SetPlayerRaceSelectable" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let rec = self.map_host.players_state.entry(slot).or_default();
+                    if args.get(1).map(|s| s.value != 0).unwrap_or(false) {
+                        rec.race_flags |= 0x40;
+                    } else {
+                        rec.race_flags &= !0x40;
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f63e0：FUN_6f1bf6b0(team, obj+0x30 槽字节)——队伍成员
+            // 登记容器体沿留 W-③，产品=记录面。
+            "SetPlayerTeam" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host.players_state.entry(slot).or_default().team =
+                        Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e3d20：读 obj+0x30 槽字节（解析失败返 0）。
+            "GetPlayerId" => Ok(Slot {
+                kind: slot_kind::INTEGER,
+                value: player_slot_of(handle_arg(args, 0)).unwrap_or(0),
+            }),
+            // FUN_6f1e2790（Ghidra 未分析体——字节直读定谳）：host+0x30 地图
+            // 信息对象+0x34 清 bit3（GAME_TYPE_BLIZ=8）。+0x34 写方=map load
+            // 域未取 W-①——显式输入缺省 0。
+            "GetGameTypeSelected" => Ok(handle_slot(
+                self.map_host.game_type_selected.unwrap_or(0) & !0x8,
+            )),
+            // FUN_6f1f6b40：门=host≠0 ∧ which<0xc ∧ count<0xc →FUN_6f1cbf10
+            // →FUN_6f1cb550 重定尺寸（容器沿留 W-③——计数承载+数组同步）。
+            "SetStartLocPrioCount" => {
+                let (which, count) = (handle_arg(args, 0), handle_arg(args, 1));
+                if (0..0xc).contains(&which) && (0..0xc).contains(&count) {
+                    let rec = self.map_host.start_locations.entry(which).or_default();
+                    rec.prio_count = Some(count);
+                    rec.prio.resize(count as usize, (0, 0));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f6b00→FUN_6f1cbf30：门=which<0xc ∧ index<0xc ∧ other<0xc
+            // ∧ prio<3；entry=[rec+0xbc]+index*8={other, prio}（原生数组越
+            // 界写形态=容量外写由 Count 先行保证，产品=Vec 索引安全承载）。
+            "SetStartLocPrio" => {
+                let (which, index, other, prio) = (
+                    handle_arg(args, 0),
+                    handle_arg(args, 1),
+                    handle_arg(args, 2),
+                    handle_arg(args, 3),
+                );
+                if (0..0xc).contains(&which)
+                    && (0..0xc).contains(&index)
+                    && (0..0xc).contains(&other)
+                    && (0..3).contains(&prio)
+                {
+                    let rec = self.map_host.start_locations.entry(which).or_default();
+                    if rec.prio.len() <= index as usize {
+                        rec.prio.resize(index as usize + 1, (0, 0));
+                    }
+                    rec.prio[index as usize] = (other, prio);
+                }
+                Ok(null_slot())
+            }
+            // ===== E-0211 增补X 音频+相机界面（2026-11-16 JASS 执行闭环班·
+            // 刀二；体级取证见 e0211x 摘要；Miles 播放链=E-0129 域不建模，
+            // 全记录面）=====
+            // FUN_6f1de400（SII)Hsound：会话域→声音系统〔session+0x54〕
+            // vt+0x1c 派发→FUN_6f02fbf0 门→FUN_6f0516f0(label)→工厂
+            // FUN_6f21a980→FUN_6f2651d0 注册——产品=新声音句柄+MIDI 记录。
+            "CreateMIDISound" => {
+                let h = self.next_sound_handle;
+                self.next_sound_handle += 1;
+                self.sounds.insert(
+                    h,
+                    SoundRecord {
+                        midi: true,
+                        label_id: handle_arg(args, 0),
+                        fade_in: handle_arg(args, 1),
+                        fade_out: handle_arg(args, 2),
+                        ..SoundRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1de980（SBBBII)Hsound：同形（工厂 FUN_6f21a720+三旗）。
+            "CreateSoundFromLabel" => {
+                let h = self.next_sound_handle;
+                self.next_sound_handle += 1;
+                self.sounds.insert(
+                    h,
+                    SoundRecord {
+                        midi: false,
+                        label_id: handle_arg(args, 0),
+                        looping: args.get(1).map(|s| s.value != 0).unwrap_or(false),
+                        is_3d: args.get(2).map(|s| s.value != 0).unwrap_or(false),
+                        stop_when_done: args.get(3).map(|s| s.value != 0).unwrap_or(false),
+                        fade_in: handle_arg(args, 4),
+                        fade_out: handle_arg(args, 5),
+                        ..SoundRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f8180：FUN_6f1d0b50 解析（声音句柄域）→FUN_6f30ee60
+            // 门→FUN_6f222a00 派发——记录面 started（域外句柄静默 no-op）。
+            "StartSound" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.started = true;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f8200：解析→FUN_6f22c100(fadeout, kill)——记录面。
+            "StopSound" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.stop_fadeout = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                    rec.stop_kill = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1efcb0：解析→FUN_6f21d3d0——记录面。
+            "KillSoundWhenDone" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.kill_when_done = true;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e2500（Hfgamestate)R：**param==2 特例**（=
+            // GAME_STATE_TIME_OF_DAY）→槽取+float 读；param≠2 恒 0.0。
+            "GetFloatGameState" => {
+                let state = handle_arg(args, 0);
+                let v = if state == 2 {
+                    self.float_game_states.get(&state).copied().unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
+            }
+            // FUN_6f1e18a0/870/840/810：相机管理器 +0x4cc/+0x4d0/+0x4d4/
+            // +0x4d8（=SetCameraBounds 折叠域四字段布局钉定）——折叠值=
+            // 运行期矩阵后 min/max 静态不可折算，显式输入缺省 0.0（W-⑤）。
+            "GetCameraBoundMinY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(0).to_bits() as i32,
+            }),
+            "GetCameraBoundMinX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(1).to_bits() as i32,
+            }),
+            "GetCameraBoundMaxY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(2).to_bits() as i32,
+            }),
+            "GetCameraBoundMaxX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(3).to_bits() as i32,
+            }),
+            // ===== E-0211 增补Y 单位面（2026-11-16 JASS 执行闭环班·刀三；
+            // 体级取证 e0211y-unit-callees；世界模拟域=红线不越，全记录面）=====
+            // FUN_6f1deef0（Hplayer;IRRR)Hunit：FUN_6f1fba70 门→玩家解析
+            // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错）→
+            // FUN_6f0527e0(fourCC 键)→工厂 FUN_6f630f20(x,y,face)→
+            // FUN_6f2651d0(unit,0) 句柄注册——产品=新单位句柄+记录面。
+            "CreateUnit" => {
+                let Some(owner) = player_slot_of(handle_arg(args, 0)) else {
+                    return Ok(handle_slot(0));
+                };
+                let h = self.next_unit_handle;
+                self.next_unit_handle += 1;
+                self.units.insert(
+                    h,
+                    UnitRecord {
+                        owner,
+                        unit_id: handle_arg(args, 1),
+                        x: real_arg(args, 2),
+                        y: real_arg(args, 3),
+                        face: real_arg(args, 4),
+                        ..UnitRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f7210：FUN_6f1d1550 单位解析→FUN_6f67a770(range)。
+            "SetUnitAcquireRange" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.acquire_range = Some(real_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f7a80：**param<4 门**（unitstate 枚举域 0..3）→解析→
+            // FUN_6f67c2b0(state,value)。
+            "SetUnitState" => {
+                let state = handle_arg(args, 1);
+                if (0..4).contains(&state) {
+                    if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                        rec.states.insert(state, real_arg(args, 2));
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f65e0：解析+会话 tag 门+FUN_6f66e8f0 类型门→
+            // FUN_6f67bc50(amount)——门体产品面=记录承载（类型域沿留 Y-②）。
+            "SetResourceAmount" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.resource_amount = Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e9080（Hunit;S)B：FUN_6f1f1900 串→单查（miss 返 0）→
+            // FUN_6f1e90a0（=IssueImmediateOrderById 尾）——订单查表域=
+            // E-0210 边界未建模（Y-③）：产品记录 (串 id, 恒 true)。
+            "IssueImmediateOrder" => {
+                let order_id = handle_arg(args, 1);
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.immediate_orders.push((order_id, true));
+                }
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: 1,
+                })
+            }
             // FUN_6f1e1a20：四臂跳表@0x6f1e1a74→键串 {left,right,top,bottom}
             // →FUN_6f02a380(section "CameraMargins", 键, 缺省 0)→int×128.0f
             // （0x6f95d80c）；t>3 default 臂=0.0。返回 real 位型。

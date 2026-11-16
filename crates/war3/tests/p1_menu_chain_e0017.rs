@@ -469,7 +469,7 @@ fn leg6_batch_apply_after_ok() {
 /// 阻塞面以显式输出登记并断言阻塞原因可观察。
 #[test]
 fn leg7_render_quad_smoke_or_env_block() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     let tried = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

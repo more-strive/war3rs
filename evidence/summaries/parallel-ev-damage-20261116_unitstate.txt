@@ -1,0 +1,6 @@
+source=War3Patch.mpq path=scripts\common.j size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+DECL: constant native ConvertUnitState            takes integer i returns unitstate
+DECL: constant unitstate UNIT_STATE_LIFE                          = ConvertUnitState(0)
+DECL: constant unitstate UNIT_STATE_MAX_LIFE                      = ConvertUnitState(1)
+DECL: constant unitstate UNIT_STATE_MANA                          = ConvertUnitState(2)
+DECL: constant unitstate UNIT_STATE_MAX_MANA                      = ConvertUnitState(3)

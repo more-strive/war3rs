@@ -1,0 +1,247 @@
+{
+ "_comment": "E-0241 班F（parallel-ev-unitdoo-20261116 窗）——units 名构造/宿主静态缺席否定面合并批（12 个 --calls 增量投递的合并重投配方；原始 12 份 raw 逐一入档，调用参数与 raw results[].call 全等）。面：①Units.doo/.doo/Units 字面域与 0x6f965e68『.doo』池串引用全集；②FUN_6f1c07e0/FUN_6f1cce00『war3map』+『.doo』snprintf 构名链（%s%s@0x6f952d1c）；③扩展名池 0x6f965e60 {\".wpm\",\".doo\",\".w3u\",\".w3b\",\".w3d\",\".w3a\"}；④『war3map』字面 15 引用站+FUN_6f702d60 走查原语 asm（strncpy(ECX=基名)+strncat(EDX=扩展) usercall 钉定）；⑤『war3mapUnits』/『Units.doo』/『Units\u0000』全镜像字节搜索（负结论）；⑥mov eax,2;ret thunk 全域 64 命中零 doo 带；⑦CWorldObjects/CBlightPuffs/CDoodads RTTI COL→TD→名链。目标 Game.dll e04d1716…（共享会话复用）。",
+ "calls": [
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "Units.doo",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": ".doo",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "685e966f",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 20
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f1c07e0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f1cce00"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f1c07e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f1cce00"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f1c0710"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f1ccd70"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f952d1c",
+    "length": 16
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "Units",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f965e60",
+    "length": 48
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "2573556e6974732573",
+    "start": "0x6f940000",
+    "end": "0x6fa00000",
+    "limit": 10
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "556e697473",
+    "start": "0x6f940000",
+    "end": "0x6fa00000",
+    "limit": 30
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f74bf70"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f74a7e0"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "776172336d6170556e697473",
+    "limit": 20
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "340d956f",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 30
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f702d60"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "556e69747300",
+    "limit": 20
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f76e960"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f76e2d0"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "b802000000c3",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 500
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "556e6974732e646f6f",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 20
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6facbd24",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6facbcd4",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59c78",
+    "length": 4
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb4478",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb4494",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6facbc4c",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59aa8",
+    "length": 4
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb4480",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb449c",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb4468",
+    "length": 32
+   }
+  }
+ ]
+}

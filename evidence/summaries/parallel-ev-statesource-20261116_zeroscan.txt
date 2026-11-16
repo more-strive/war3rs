@@ -1,0 +1,80 @@
+# parallel-ev-statesource-20261116 zero-bridge scan
+# file: E:\MigratedData\WorkCode\CodeGame\war3rs\testdata\WarcraftIIIFrozenThrone\Game.dll
+# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# image_base=6F000000
+# .text VA=6F001000..6F94DE9A
+[scan:disp32_0x28a0] .text hits=11
+  6F7DAF82 prev=00 C7 83 other                 
+  6F7E34D8 prev=00 89 86 other                 
+  6F7E38F0 prev=08 89 B0 other                 
+  6F7E7768 prev=08 89 81 other                 
+  6F7EC953 prev=08 8B B0 other                 
+  6F7ECDBE prev=00 8B 86 other                 
+  6F7ECDC4 prev=00 89 81 other                 
+  6F7ED082 prev=CC 8B 81 other                 
+  6F7EDAD3 prev=08 8B B0 other                 
+  6F7F1E7B prev=56 8B 83 other                   <IN-INTERP>
+  6F7F1EEC prev=FF 8B BB other                   <IN-INTERP>
+[scan:disp32_0x2898] .text hits=9
+  6F1E34F4 prev=33 F6 E8 other                 
+  6F7DAF6E prev=00 C7 83 other                 
+  6F7E34C2 prev=14 89 86 other                 
+  6F7E38D0 prev=08 89 B0 other                 
+  6F7E7738 prev=08 89 81 other                 
+  6F7ECDA6 prev=00 8B 86 other                 
+  6F7ECDAC prev=00 89 81 other                 
+  6F7F1DA4 prev=FF 8B B3 other                   <IN-INTERP>
+  6F7F1F40 prev=FF 8B 83 other                   <IN-INTERP>
+[scan:imm32_0x80268] all-file hits:
+  off=0025BB3E sec=.text va=6F25C73E prev=56 68 other
+  off=0025C515 sec=.text va=6F25D115 prev=56 68 other
+  off=0025E12E sec=.text va=6F25ED2E prev=78 08 other
+  off=0025ECDE sec=.text va=6F25F8DE prev=79 08 other
+  off=00262030 sec=.text va=6F262C30 prev=00 00 other
+  off=0026216C sec=.text va=6F262D6C prev=41 08 other
+  off=00268C88 sec=.text va=6F269888 prev=00 00 other
+  off=0026B9A9 sec=.text va=6F26C5A9 prev=01 68 other
+  off=0026C45E sec=.text va=6F26D05E prev=FF 68 other
+  off=0069CEF7 sec=.text va=6F69DAF7 prev=00 53 other
+[scan:e8e9] call/jmp targets:
+  callbackB 6F269860 hits=0 []
+  namelookup 6F26B810 hits=3 [(1864800371, 'call'), (1864811765, 'call'), (1864820924, 'call')]
+  installer_2898 6F7E38C0 hits=2 [(1864139419, 'call'), (1864160023, 'call')]
+  installer_28a0 6F7E38E0 hits=1 [(1864144575, 'call')]
+[scan:interp-windows]
+  -- site 6F7F1E7B (28a0) window 007F120B..007F128B
+    6F7F1E0B  00 00 00 85 F6 75 09 E8 09 3A FF FF 8B F0 EB 0C  .....u...:......
+    6F7F1E1B  C7 45 E8 01 00 00 00 E8 F9 39 FF FF 0F B6 47 02  .E.......9....G.
+    6F7F1E2B  8B 4E 20 8D 04 80 8B 44 C3 70 89 45 E0 85 C9 75  .N ....D.p.E...u
+    6F7F1E3B  07 33 D2 89 55 DC EB 0B 50 E8 07 B2 FF FF 8B D0  .3..U...P.......
+    6F7F1E4B  89 45 DC 0F B6 47 01 8D 04 80 8B 7C C3 68 8B 44  .E...G.....|.h.D
+    6F7F1E5B  C3 70 89 45 10 83 FF 02 75 06 8B 7E 18 83 EF 05  .p.E....u..~....
+    6F7F1E6B  33 C9 3B D0 0F 95 C1 89 4D E4 85 C9 74 56 8B 83  3.;.....M...tV..
+    6F7F1E7B  A0 28 00 00 89 45 C0 85 C0 74 2A 8B 46 18 83 F8  .(...E...t*.F...
+  -- site 6F7F1EEC (28a0) window 007F127C..007F12FC
+    6F7F1E7C  28 00 00 89 45 C0 85 C0 74 2A 8B 46 18 83 F8 09  (...E...t*.F....
+    6F7F1E8C  7C 22 83 C0 FB 33 C9 83 F8 07 0F 94 C1 85 C9 74  |"...3.........t
+    6F7F1E9C  13 FF B3 A4 28 00 00 8B 4D DC BA 01 00 00 00 FF  ....(...M.......
+    6F7F1EAC  55 C0 EB 1F 8B 46 18 83 F8 09 7C 17 83 C0 FB 33  U....F....|....3
+    6F7F1EBC  C9 83 F8 06 0F 94 C1 85 C9 74 08 52 8B CB E8 E1  .........t.R....
+    6F7F1ECC  AA FF FF FF 73 48 8B CE FF 75 10 FF 75 E0 57 E8  ....sH...u..u.W.
+    6F7F1EDC  00 A8 FF FF 83 7D E4 00 0F 84 50 FD FF FF 8B BB  .....}....P.....
+    6F7F1EEC  A0 28 00 00 85 FF 74 28 8B 46 18 83 F8 09 7C 20  .(....t(.F....| 
+  -- site 6F7F1DA4 (2898) window 007F1134..007F11B4
+    6F7F1D34  85 F6 52 0F 4E F0 E8 61 E7 FE FF 50 8D 8E 90 00  ..R.N..a...P....
+    6F7F1D44  00 00 89 45 10 E8 D2 3A FF FF FF 75 10 8B 8B 5C  ...E...:...u...\
+    6F7F1D54  28 00 00 8B F0 C7 45 EC 00 00 00 00 85 F6 75 09  (.....E.......u.
+    6F7F1D64  E8 B7 3A FF FF 8B F0 EB 0C C7 45 EC 01 00 00 00  ..:.......E.....
+    6F7F1D74  E8 A7 3A FF FF 85 F6 0F 84 B9 FE FF FF 0F B6 47  ..:............G
+    6F7F1D84  02 8D 04 80 8B 4C C3 68 8B 7C C3 70 83 F9 02 75  .....L.h.|.p...u
+    6F7F1D94  03 8B 4E 1C 53 57 51 8B CE E8 BE A8 FF FF 8B B3  ..N.SWQ.........
+    6F7F1DA4  98 28 00 00 85 F6 0F 84 8A FE FF FF 85 C0 0F 84  .(..............
+  -- site 6F7F1F40 (2898) window 007F12D0..007F1350
+    6F7F1ED0  73 48 8B CE FF 75 10 FF 75 E0 57 E8 00 A8 FF FF  sH...u..u.W.....
+    6F7F1EE0  83 7D E4 00 0F 84 50 FD FF FF 8B BB A0 28 00 00  .}....P......(..
+    6F7F1EF0  85 FF 74 28 8B 46 18 83 F8 09 7C 20 83 C0 FB 33  ..t(.F....| ...3
+    6F7F1F00  C9 83 F8 07 0F 94 C1 85 C9 74 11 FF B3 A4 28 00  .........t....(.
+    6F7F1F10  00 8B 75 10 33 D2 8B CE FF D7 EB 22 8B 46 18 8B  ..u.3......".F..
+    6F7F1F20  75 10 83 F8 09 7C 17 83 C0 FB 33 C9 83 F8 06 0F  u....|....3.....
+    6F7F1F30  94 C1 85 C9 74 08 56 8B CB E8 D2 BB FF FF 8B 83  ....t.V.........
+    6F7F1F40  98 28 00 00 85 C0 0F 84 EE FC FF FF 83 7D E8 00  .(...........}..
