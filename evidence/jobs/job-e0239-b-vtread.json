@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0239 班2（parallel-ev-booltype-20261116 窗）——①CAgentGenerator::vftable 本体 0x6f952338（班1 6f02fb8e mov imm 定谳）全槽 read：槽7(+0x1c)=创建体 VA；②FUN_6f0308c0 汇编=param_1 与 6f17a710 实流（伪码折叠钉死——哈希源=param_1 还是 tag）；③FUN_6f17a710 哈希体两形（thiscall 形态）；④FUN_6f02cf00 Agile mgr 构造体（+0x28/+0x30/+0x84 域构造——E-0231 班十八沿留）；⑤FUN_6f038a60（6f038b20 内 callee：ECX=tag、EDX=1→[node+0xc]）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f952338", "length": 96 } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0308c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f17a710" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f17a710" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f02cf00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f038a60" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038a60" } }
+ ]
+}

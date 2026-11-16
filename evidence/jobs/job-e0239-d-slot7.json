@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0239 班4（parallel-ev-booltype-20261116 窗）——槽7 方法形态+校验体+ctor 定位：①0x6f27a2c0（CTriggerCondition vt 槽7——tcnd wrapper 生成器槽7 形态，增补S §2 Condition 叶通路消费）；②0x6f27a2e0（CTriggerWar3 vt 槽7——同机制 trigger 域样本）；③FUN_6f02fbf0（And 链校验体：ECX=槽7 返回值、EDX=tag 的非零门——揭示槽7 返回对象与 tag 校验域）；④search CTriggerWar3 vtable 立即数 LE 4053976f（vt 0x6f975340 装载点=ctor 候选——P④ +0x48/+0x64 写方入口）；⑤search CTriggerCondition vtable 立即数 a052976f（vt 0x6f9752a0 装载点）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f27a2c0", "0x6f27a2e0", "0x6f02fbf0"] } },
+  { "tool": "search_bytes", "args": { "pattern": "4053976f" } },
+  { "tool": "search_bytes", "args": { "pattern": "a052976f" } }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0239 班5（parallel-ev-booltype-20261116 窗）——①InstanceGenerator<CTriggerWar3> vtable 三槽全解（0x6f279f00/0x6f2795a0/0x6f279150——零桥 COL 扫定 vtable=0x6f975330 仅 3 槽；槽0=创建体候选→实例 ctor→P④ +0x48/+0x64 默认值）；②四类槽7 tag getter 补全（CTriggerAction 0x6f27a2b0/CTriggerExecution 0x6f27a2d0/CJassFunc 0x6f1e7310/CAgent 0x6f038b90——vt 槽7=自证 fourCC 全景）；③FUN_6f02fc20（6f02fbf0 失配臂）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f279f00", "0x6f2795a0", "0x6f279150"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f27a2b0", "0x6f27a2d0", "0x6f1e7310", "0x6f038b90"] } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f02fc20" } }
+ ]
+}

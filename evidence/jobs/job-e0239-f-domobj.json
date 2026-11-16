@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0239 班6（parallel-ev-booltype-20261116 窗）——FUN_6f102450=Ipse+0x10 直指针（e0231ac raw 290 行定谳）=按 +agl 类型上下文取域对象体（6f1012b0 首虚调目标）；揭示域对象类/vtable/借出槽——+0x54 实例借出（vt 槽3/槽17）与 boolexpr 实例创建/kind 写入/P④ +0x48/+0x64 默认值的上游",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f102450" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f102450" } }
+ ]
+}

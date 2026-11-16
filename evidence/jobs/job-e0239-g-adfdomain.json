@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0239 班7（parallel-ev-booltype-20261116 窗）——And 链域对象获取定性收口：①FUN_6f038e50 汇编（伪码序骗容差——'fda^fda^' 8 字节是否先构造成栈上下文再经 ECX 调 6f1012b0=^adf 域对偶样本）；②FUN_6f0fb7a0（6f102450 '^adf^adf' 分支获取器——域对象身份与 +0x54 借出槽可见性）；③FUN_6f0fb770（'^nga^nga' 分支获取器——对照组）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038e50" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0fb7a0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0fb770" } }
+ ]
+}

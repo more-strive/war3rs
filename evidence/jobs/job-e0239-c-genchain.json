@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0239 班3（parallel-ev-booltype-20261116 窗）——生成器调用链实流钉死：①And native 0x6f1da700 汇编=6f038b20 的 ECX/EDX 实参（in-place 会话+0x70?）+[会话+0x54] 读取+vt+0x1c 虚调目标流；②FUN_6f038e50（6f038a60 惰性臂=AGILE_TYPE_DATA 节点+0x6c 类型数据对象创建体——生成器对象布局关键）；③FUN_6f1012b0（native 链会话获取体——+0x54 域语义）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1da700" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f038e50" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f038e50" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1012b0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1012b0" } }
+ ]
+}
