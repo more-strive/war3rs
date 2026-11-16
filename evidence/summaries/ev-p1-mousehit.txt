@@ -1,0 +1,262 @@
+E-0244 前端鼠标命中与控件激活静态链——ev-p1-mousehit 探针摘要
+==============================================================================
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+输入 raw（11 份，subject 逐份全等；sha256 见下）：
+  [a] evidence/raw/out-20261116152401-ev-p1-mousehit-a-dispatch-qk9t.json
+       sha256 d71dad52bc1568929f3638ba71ae22bd0efa17c001c3c92a92b6d09ec205cda8
+  [b] evidence/raw/out-20261116152411-ev-p1-mousehit-b-keydispatch-wkqx.json
+       sha256 59e66a5036ea906cef970d275262e2149df66a172d26bca73435132dfcc46e1c
+  [c] evidence/raw/out-20261116152412-ev-p1-mousehit-c-primitive-callers-hyyl.json
+       sha256 82fce7fb354d10926d894575981f0e52a29c9391e3623397c30587f577290fce
+  [d] evidence/raw/out-20261116152802-ev-p1-mousehit-d-walker-2dal.json
+       sha256 80ba63722bf7705106b41be8f1758aaa1da739c5775aafc4bf89fd97a0270d39
+  [e] evidence/raw/out-20261116153132-ev-p1-mousehit-e-routers-psxp.json
+       sha256 e18fe58523ea6967d0890eee8a13fb9ea369f459f6a5913949854995345d4489
+  [f] evidence/raw/out-20261116153243-ev-p1-mousehit-f-installers-q83p.json
+       sha256 9bb619b837c1303b8467652eebe726282d9feb4457a37dcf2c5e90e016868036
+  [g] evidence/raw/out-20261116153733-ev-p1-mousehit-g-cliobserver-isbv.json
+       sha256 0363267bb7dd69d6b93a49ecda5b11bab16a7a5884228c7ea24c693fdbb49acc
+  [h] evidence/raw/out-20261116153908-ev-p1-mousehit-h-buttonpath-jx9h.json
+       sha256 d88f63ac949cde63f1270bd6b05576472689572df63053f7d2a1eea1d53da76e
+  [i] evidence/raw/out-20261116154217-ev-p1-mousehit-i-bases-uxi2.json
+       sha256 c6761f161fe93553ac3e81d2c54ce96c0a1b8a0f56db0cf5ec258fd15d99d07b
+  [j] evidence/raw/out-20261116154405-ev-p1-mousehit-j-walkfinal-2zr1.json
+       sha256 63afc2645100b3980b5e9ffbbfebd34cd9b39be05f5e856be4da7af9792d3701
+  [k] evidence/raw/out-20261116154603-ev-p1-mousehit-k-framewalk-1605.json
+       sha256 9cf85e3cf0028a77607a1354e1867d9633d75242de59aff477f2b72fe17f81e5
+  [e162a] evidence/raw/out-20261112000340-e162a-title-trigger-8sm8.json
+       sha256 3d07d34ce86d6076bea62d4ce4087f0327fbb52f35a2da34bf7cd8fec70049fc
+零桥：Game.dll 活档（节表/RTTI COL/vtable 槽值/立即数普查/数据域定位）。
+断言：94/94 PASS（双跑同哈希）。
+
+## §1 链路总图（点→候选→门控→捕获/释放→激活→fire）
+
+物理层（E-0174 D7 已证，本刀只复述接口）：wndproc FUN_6f153710 → 掩码门 FUN_6f152d00
+（201/202→1、204/205→4、207/208→2、20b/20c→8/0x10）→ 环压入 FUN_6f153650（基 0x6fbdaa38，
+stride 0x14 五字段）+SetCapture/ReleaseCapture（DAT_6fbdaa34）+位置缓存 FUN_6f153df0。
+
+①环读：引擎主循环 FUN_6f05f710（[ctx+0x44]&2 门）→ 第二泵驱动 FUN_6f059b00：
+  while FUN_6f1532b0(三出参)≠0 → FUN_6f05a310(事件分派体) switch(edx=记录 kind)。
+②事件合成（case 臂，体逐条在档）：
+  case7 FUN_6f059e90=按钮按下：DAT_6fbb88f8 |= 1<<btn（btn<3）；节点{掩码,参数1,参数2}→FUN_6f05ae90。
+  case8 FUN_6f059f00=按钮抬起：DAT_6fbb88f8 &= ~(1<<btn)；同上投递。
+  case9 FUN_6f059f70=移动：FUN_6f0598f0 把 ECX/EDX 浮点坐标钳制到视口
+    [DAT_6fbb8904..0x6fbb8910]（边界 ±1.0）后入节点；节点含类型 DAT_6fbb8900/标志
+    DAT_6fbb88f4/掩码 DAT_6fbb88f8/FUN_6f059a50()（=DAT_6fbb8900==1?2:0 模式位）。
+  case12 FUN_6f05a0e0=滚轮：param→float 增量+坐标；case6 FUN_6f059e10=状态清零
+    （FUN_6f05a4a0：DAT_6fbb88f4/88f8 清）；case5=钩子 DAT_6fbb88ec（FUN_6f059890）。
+③投递原语 FUN_6f05ae90：ECX=sink；FUN_6f05c230 按节点型预处理（型2=FUN_6f05beb0、
+  型8/9=AUEvtKeyDown 键表 FUN_6f05c0c0（sink+0x1c8 键处理链、型8命中升10）、
+  型0xb/0xe=FUN_6f05c210 置/清 sink+0x1c4 位）；随后侵入链 splice（sink+0x5c 起、
+  步长 0xc）+顺序回调 [entry+8]()，**返回非 0 即停=候选优先序按注册序先到先consume**。
+④路由安装：glue 输入面初始化 FUN_6f09a430（FUN_6f1759d0(1.0f 层,0,FUN_6f09be30,
+  &DAT_6fbb9e20)+FUN_6f099ba0+FUN_6f09c680 十三连装+FUN_6f09c6e0）；13 安装器
+  0x6f0590c0..0x6f059480 同形：FUN_6f058990(键) 取/建 per-键处理器→FUN_6f0566d0(键) 查询→
+  缺则 FUN_6f057a90 建→根对象->槽2(键,键) 注册；15 键环 0x40060064..68→0x400500c8..cd→
+  0x40040064/65（E-0164/E-0170⑤ 键域对合）。
+⑤路由器=CLayerInputObserver（RTTI .?AVCLayerInputObserver@@，vtable 0x6f95a6ac，11 槽；
+  表后即 "CLayer.cpp" PDB 串；槽3=FUN_6f09b490 零代码 caller、唯一数据引用 0x6f95a6b8
+  =本表 slot3——安装式观察者回调；槽7/8=AUKEYINPUTKEYCODE 注册表插/毁（FUN_6f09a760/)
+  FUN_6f09a630，串 0x6fb7cd00）；单例全局 DAT_6fbb88e8，输入状态域 +0xc/+0x10/+0x18/+0x1c..
+  =DAT_6fbb88f4(标志)/88f8(钮掩码)/8900(型)/8904..8910(视口浮点四至)。
+⑥帧族键分发器 FUN_6f09b490（=CLayerInputObserver 槽3；e162a 体本刀全臂定谳）：
+  0x40040064：FUN_6f0cf660+FUN_6f099980(=DAT_6fbb9d88)→FUN_6f0996a0；
+  0x40040065：FUN_6f099980→**槽4 fire**（vt+0x10）；
+  0x400500c8 族（&2 离场门 DAT_6fb662e8）：c8→FUN_6f09bb60、c9→FUN_6f09bcc0、
+  ca→FUN_6f09bc10（**事件镜像 0x6fb6630c..338+坐标对 DAT_6fbb9e04/08**）、
+  cb→FUN_6f09bc80、cc→FUN_6f09bbd0、cd→FUN_6f09bd40；
+  0x4006006x 族（&1 门）：64 主臂=FUN_6f099b70 当前对象→槽50 查询→**槽21**；
+  槽49/模态 FUN_6f0576f0+FUN_6f09bd80（接管者槽42）→键码查找 FUN_6f099b30(param+0x10)
+  →槽21；0x203 双击→FUN_6f09bdb0；65→键码查找→槽22；66→键码查找→槽23；
+  67/68→当前对象→槽20/槽24。
+  **查找链（FUN_6f099e00→FUN_6f099b30/FUN_6f099b70）：模态键表（基 DAT_6fbb9dc0/掩码
+  DAT_6fbb9dc8、节点步 0xc、node[0]==键码→node[6]）→DAT_6fbb9d7c→DAT_6fbb9d98(焦点)
+  →DAT_6fbb9d88→DAT_6fbb9d94。**
+⑦鼠标族投递目标（FUN_6f09bb60/bc10/bc80/bbd0/bd40 五臂同构）：**DAT_6fbb9d80→
+  DAT_6fbb9d8c(接管者)→DAT_6fbb9d90(活动控件) 三级优先**，命中者收虚拟调用：
+  c8 臂守卫 (事件+0x18 & ~事件+0x14)==0（无新按下）且 DAT_6fbb9d90==0∧掩码≠0∧接管者≠0
+  时 → **接管者->槽7(1)（激活）**；随后目标->**槽14**（按下）；ca→**槽16**（按住/移动）、
+  cb/cd→槽17/槽19、cc→槽18。
+⑧控件接收面（零桥槽值+体级）：CControl 槽14/15/16=**0x6f0bec20/0x6f0bedf0/0x6f0bedb0**
+  （命中按下/抬起点击/按住跟踪；CButtonFrame/CGlueButtonWar3/CGlueTextButtonWar3/
+  CGlueCheckBoxWar3 全部继承不改写）；槽14 门=事件+0x14 钮掩码 & this+0x1e0(接受钮集)
+  ∧this+0x1dc==0(未按住)∧this+0x1d4 字节 bit0(使能)→置域A(4)+焦点舞步
+  （FUN_6f09cca0：DAT_6fbb9d9c==0 时旧焦点槽44(DAT_6fbb9d98->vt+0xb0)、新焦点槽43
+  查询 vt+0xac 通过才落 DAT_6fbb9d98）；槽15=clear 域A(4)→域B bit2→FUN_6f0be470
+  (0x40090065 通知)→**点击门=事件+0x14==this+0x1dc(按下钮=抬起钮=捕获语义)**∧域B bit1==0
+  →域A(0x10)∧域A(1)→**槽59(vt+0xec 点击音/CMouseEvent)**→FUN_6f0be3a0(钮) ；
+  槽16=域B(8)∧域A(8)→FUN_6f0be3e0(**拖跟 0x40090067 事件：坐标+0x24/+0x28+三字段镜像
+  0x6fb6645c 组**)。CEditBox/CGlueEditBoxWar3/CSlashChatBox/CBattleNetChatEditBox/
+  CChatEditBox 五类覆写 14/15/16=0x6f0afa70/0x6f0afac0/0x6f0afab0（基调用+插字符定位
+  +0x1f8/+0x1fc 按下 x 载荷+弹层显隐 FUN_6f0b0260）。CSimpleFrame 槽14=0x6f0b9b50
+  （事件+0x24/+0x28 坐标→**本对象槽10**）；槽10=0x6f0ba1a0 rect 自测（this+0x98..+0xa4、
+  门 this+0x54）；槽15=0x6f0b9950 **逐钮子链 fan-out**（this+0xb8+btn*4 头数组+
+  this+0xe4+btn*0xc 链，逐子 vt+0x30=槽12）。CFrame 槽10=0x6f0a22b0：**this+0x108 命中区
+  对象非空门**→事件坐标→FUN_6f0bd460；槽14-24=CFrame 族基表别名 thunk（0x6f09ba20 族，
+  尾跳本对象槽4=fire 重派发）。
+⑨矩形谓词 FUN_6f0bd460：this+0x54 门→[+0x48,+0x50]×[+0x44,+0x4c] 闭区间包含测试，
+  点源=DAT_6fbb9e04/08（ca 臂坐标缓存）；14 调用站=0x6f0a19d0（rect 命中→坐标归一
+  (x−+0x130)/(+0x138−+0x130)→FUN_6f18fd70；caller=0x6f0a35b0 Button 槽10 基座+0x6f366950）、
+  0x6f0a22b0（CFrame 槽10）、0x6f0a3d20、0x6f0b3240/0x6f0b3c40/0x6f0b3e60（PopupMenu
+  命中/取消/列表选）、0x6f291470/0x6f297a70/0x6f2d7aa0（glue 带）、0x6f3683f0/0x6f36d5c0/
+  0x6f36d700/0x6f36d870（对局带）、0x6f3c2a90。
+⑩fire：FUN_6f0be3a0=**点击通知 fire**——FUN_6f0566d0(0x40090064) 查询→静态事件件
+  0x6fb66424 组{_DAT_6fb6642c=0x40090064、_DAT_6fb66434=钮、_DAT_6fb66438=this}→
+  **this->槽4(vt+0x10) fire**→观察者桶走查（E-0101③ 屏槽3 case，槽55 注册对载荷）。
+  平行件：FUN_6f0be470→0x6fb6643c 组（0x40090065）；FUN_6f0be3e0→0x6fb6645c 组
+  （0x40090067 拖跟）。Button 槽3（0x6f0aac60）=**键盘/按下伴生面**：键 0x40060064
+  param∈{0x20(Space),0x201(WM_LBUTTONDOWN)} 或 0x40090069→栈组 CMouseEvent
+  {vftable,0,0xffffffff,1,0.5f,0.5f}→槽59→FUN_6f0be3a0(1)；CheckBox 槽3（0x6f0ac500）
+  同形仅 0x20。
+⑪激活（槽7/DAT_6fbb9d90）：DAT_6fbb9d90 写站全集={FUN_6f09cfd0/FUN_6f09d000（槽7 体，
+  键盘 RETURN 域=E-0101④）}+FUN_6f098f50（拆除，caller=槽54 FUN_6f0a1870）；鼠标侧触发=
+  ①c8 臂「无活动控件+钮按下+接管者在」→接管者->槽7(1)；②FUN_6f2ed9d0 型帧自激活
+  （FUN_6f2e72b0(1) 音频+FUN_6f09c6f0(DAT_6fbb9d7c=this)+槽7(1)+0.15s CEventTimer）。
+  路由捕获：FUN_6f09c6f0/FUN_6f09c750=DAT_6fbb9d7c/DAT_6fbb9d80 赋值体；调用方=
+  PopupMenu 槽3（0x6f0b3c40 激活路）、FUN_6f29eac0/FUN_6f29e8f0/FUN_6f2ec950/
+  FUN_6f2ed9d0/FUN_6f28db50（glue 屏带捕获/悬停安装/延迟写族）、FUN_6f2ec430
+  （FUN_6f2e0a00+FUN_6f2e4bd0+槽53 显+FUN_6f09c750=接管鼠标目标）。
+
+## §2 普通菜单按钮首条完整路径（交付件）
+
+MainMenu 按钮 B（CButtonFrame 系，槽14/15/16 继承基座；观察者=屏经槽55 注册对）：
+1. 用户左键按下：wndproc 0x201→掩码门→环记录；主循环第二泵弹出→FUN_6f05a310 case7
+   →DAT_6fbb88f8|=1→节点投递 FUN_6f05ae90→sink 链 consume-stop。
+2. sink 键处理器（0x400500c8 族安装件）→CLayerInputObserver 单例 fire→槽3=
+   FUN_6f09b490 c8 臂 FUN_6f09bb60：无新钮门过→目标三级链 DAT_6fbb9d80→8c→90
+   （无捕获/接管时=DAT_6fbb9d90 活动控件，其由 hover/键盘域设置）→B->槽14。
+   【游走空洞见未决①：目标解析中的逐子 slot10 矩形游走体未在本刀定位）
+3. B->槽14=0x6f0bec20：使能门(+0x1d4 bit0)+接受钮门(+0x1e0)&掩码+未按住(+0x1dc==0)
+   →置域A(4) 按下位+焦点舞步（DAT_6fbb9d98 焦点持有者迁移 FUN_6f09cca0）。
+4. 移动/拖出：ca 臂→B->槽16=0x6f0bedb0：域B(8)∧域A(8)→FUN_6f0be3e0 拖跟事件
+   0x40090067（坐标镜像）→fire；拖出范围行为由屏级消费（未逐句=未决②）。
+5. 左键抬起：case8→掩码清→c8/cd 臂→B->槽15=0x6f0bedf0：clear 按下位→点击门
+   （+0x14 钮==+0x1dc 按下钮=捕获校验+域B 门）→域A(0x10)∧(1)→槽59 点击音
+   →FUN_6f0be3a0(钮)→**this->槽4 fire 0x40090064/钮**→屏槽3 case（槽55 注册的事件号）
+   →屏 case 动作（切屏/音频/偏好——E-0114/E-0121 case 表已产品化）。
+6. 键盘平行面：Space(0x20)/Enter 经 0x40060064 族→当前对象/键码查找→槽21/槽7 激活链
+   （E-0094④/E-0167⑥ 已证）；Button 槽3 伴生 0x201 音效面。
+
+## §3 验收输入/预期（供后续实现窗）
+
+输入形（事件节点，字段序按 case7/8/9 臂）：{钮索引/掩码、坐标 x/y(float，视口钳制±1.0)、
+标志、型}；目标解析：DAT_6fbb9d80(捕获)→DAT_6fbb9d8c(接管)→DAT_6fbb9d90(活动) 三级。
+预期序（按钮）：按下=域A(4)+焦点迁移；抬起同钮=点击（域A(4)清→槽59→fire 0x40090064）；
+抬起异钮/域B 门=无点击；移动按住=0x40090067 拖跟；无活动控件+钮按下+接管者在=接管者激活。
+坐标谓词：FUN_6f0bd460 闭区间 [l,r]×[t,b]（this+0x48/+0x50/+0x44/+0x4c），门 this+0x54；
+CFrame 槽10 前置门 this+0x108；CSimpleFrame rect=+0x98..+0xa4、门 +0x54。
+
+## §4 未决项（不造替代实现）
+
+① **逐子命中游走体**：谁递归遍历子链调 slot10/slot34（MouseEnter/Leave 维护、hover→
+  DAT_6fbb9d90/DAT_6fbb9d7c 设置的通用游走）未定位——候选=屏级槽16/34 覆写带
+  （0x6f2970e0..0x6f297440 MouseEnter/Leave 调用站=Options 带覆写、FUN_6f2ec950 悬停安装、
+  FUN_6f29eac0/FUN_6f2ec430 捕获带）或 sink 链内处理器；键盘域对照=FUN_6f149710 逐子
+  槽19（E-0094⑤，已证非鼠标路径）。本刀证到：坐标→ca 臂缓存 DAT_6fbb9e04/08→逐帧
+  FUN_6f0bd460/slot10 自测调用站 14 处（分带在档），但通用树游走循环体未取得。
+② 拖出/取消逐句：slot15 域B(8) 分支=FUN_6f0be3e0（拖跟）已证，取消（cancel）路径
+  未逐句；SetCapture/ReleaseCapture 与 DAT_6fbb9d80 捕获释放（FUN_6f09ddf0 清除）联动
+  的运行期时序归运行期面。
+③ DAT_6fbb9d8c（接管者）鼠标侧设置点全集未枚举（E-0059 广播③语义在档）。
+④ CLayerInputObserver 表后 15 槽表（0x6f95a6e4，无邻接 COL，xrefs 空）归属未定。
+⑤ CMouseEvent::vftable（0x6fb66424 组）类名与虚槽未单独取证（静态事件件组三件在档）。
+⑥ 0x40060064 立即数 46 站中 0x6f1e0eca/0x6f1e0f8e/0x6f34a4fa/0x6f3578xx/0x6f39f-0x6f3a0
+  带对局内逐站归属未展开（对局 UI 归后续窗）。
+
+## §5 断言清单
+
+[ok] raw[a] subject 全等 Game.dll（16/16 调用非空）
+[ok] raw[b] subject 全等 Game.dll（15/15 调用非空）
+[ok] raw[c] subject 全等 Game.dll（6/6 调用非空）
+[ok] raw[d] subject 全等 Game.dll（22/22 调用非空）
+[ok] raw[e] subject 全等 Game.dll（15/15 调用非空）
+[ok] raw[f] subject 全等 Game.dll（24/24 调用非空）
+[ok] raw[g] subject 全等 Game.dll（10/10 调用非空）
+[ok] raw[h] subject 全等 Game.dll（13/13 调用非空）
+[ok] raw[i] subject 全等 Game.dll（15/15 调用非空）
+[ok] raw[j] subject 全等 Game.dll（10/10 调用非空）
+[ok] raw[k] subject 全等 Game.dll（6/6 调用非空）
+[ok] raw[e162a] subject 全等 Game.dll（9/9 调用非空）
+[ok] Game.dll sha256
+[ok] RTTI[CLayerInputObserver] COL 名串 == .?AVCLayerInputObserver@@
+[ok] RTTI[CFrame] COL 名串 == .?AVCFrame@@
+[ok] RTTI[CSimpleFrame] COL 名串 == .?AVCSimpleFrame@@
+[ok] RTTI[CScreenFrame] COL 名串 == .?AVCScreenFrame@@
+[ok] RTTI[CControl] COL 名串 == .?AVCControl@@
+[ok] RTTI[CButtonFrame] COL 名串 == .?AVCButtonFrame@@
+[ok] RTTI[CListBoxWar3] COL 名串 == .?AVCListBoxWar3@@
+[ok] RTTI[CEditBox] COL 名串 == .?AVCEditBox@@
+[ok] RTTI[CGlueButtonWar3] COL 名串 == .?AVCGlueButtonWar3@@
+[ok] RTTI[CGlueEditBoxWar3] COL 名串 == .?AVCGlueEditBoxWar3@@
+[ok] RTTI[CSlashChatBox] COL 名串 == .?AVCSlashChatBox@@
+[ok] RTTI[CBattleNetChatEditBox] COL 名串 == .?AVCBattleNetChatEditBox@@
+[ok] RTTI[CChatEditBox] COL 名串 == .?AVCChatEditBox@@
+[ok] CLayerInputObserver slot3 == 0x6f09b490（帧族键分发器=路由器观察者回调）
+[ok] CLayerInputObserver slot2 == 0x6f056af0（CObserver 注册）
+[ok] CControl 槽14/15/16 == 0x6f0bec20/0x6f0bedf0/0x6f0bedb0
+[ok] CButtonFrame 槽14/15/16 == 0x6f0bec20/0x6f0bedf0/0x6f0bedb0
+[ok] CGlueButtonWar3 槽14/15/16 == 0x6f0bec20/0x6f0bedf0/0x6f0bedb0
+[ok] CFrame 槽14/16 == 别名 thunk 0x6f09ba20/0x6f09ba40
+[ok] CScreenFrame 槽14/16 == 别名 thunk 0x6f09ba20/0x6f09ba40
+[ok] CFrame 槽10 == 0x6f0a22b0（命中自测基座：+0x108 门→坐标→FUN_6f0bd460）
+[ok] CSimpleFrame 槽10 == 0x6f0ba1a0（rect 自测 +0x98..+0xa4）且槽3 == 0x6f0bd920（E-0209③ 同址）
+[ok] CSimpleFrame 槽14 == 0x6f0b9b50（坐标委派槽10）
+[ok] CEditBox/CGlueEditBoxWar3/CSlashChatBox/CBattleNetChatEditBox/CChatEditBox 槽14 == 0x6f0afa70
+[ok] CEditBox 槽15/16 == 0x6f0afac0/0x6f0afab0
+[ok] 数据址 0x6fbb88e8 落已初始化节内
+[ok] 数据址 0x6fbb88ec 落已初始化节内
+[ok] 数据址 0x6fbb88f4 落已初始化节内
+[ok] 数据址 0x6fbb88f8 落已初始化节内
+[ok] 数据址 0x6fbb8900 落已初始化节内
+[ok] 数据址 0x6fbb8904 落已初始化节内
+[ok] 数据址 0x6fbb8908 落已初始化节内
+[ok] 数据址 0x6fbb890c 落已初始化节内
+[ok] 数据址 0x6fbb8910 落已初始化节内
+[ok] 数据址 0x6fbb9d7c 落已初始化节内
+[ok] 数据址 0x6fbb9d80 落已初始化节内
+[ok] 数据址 0x6fbb9d88 落已初始化节内
+[ok] 数据址 0x6fbb9d8c 落已初始化节内
+[ok] 数据址 0x6fbb9d90 落已初始化节内
+[ok] 数据址 0x6fbb9d94 落已初始化节内
+[ok] 数据址 0x6fbb9d98 落已初始化节内
+[ok] 数据址 0x6fbb9dc0 落已初始化节内
+[ok] 数据址 0x6fbb9dc8 落已初始化节内
+[ok] 数据址 0x6fbb9e04 落已初始化节内
+[ok] 数据址 0x6fbb9e08 落已初始化节内
+[ok] 数据址 0x6fb6630c 落已初始化节内
+[ok] 数据址 0x6fb66424 落已初始化节内
+[ok] 数据址 0x6fb6643c 落已初始化节内
+[ok] 数据址 0x6fb6645c 落已初始化节内
+[ok] 数据址 0x6fbdab80 落已初始化节内
+[ok] 0x40060064 立即数本地计数 == Ghidra search_bytes 46 命中
+[ok] 指纹 0x6f059e90 含「DAT_6fbb88f8 = DAT_6fbb88f8 | 1 <<」
+[ok] 指纹 0x6f059f00 含「DAT_6fbb88f8 = DAT_6fbb88f8 & ~」
+[ok] 指纹 0x6f09b490 含「0x400500c8」
+[ok] 指纹 0x6f09b490 含「0x40060068」
+[ok] 指纹 0x6f09bb60 含「DAT_6fbb9d8c」
+[ok] 指纹 0x6f09bc10 含「_DAT_6fb6630c」
+[ok] 指纹 0x6f099b70 含「DAT_6fbb9d7c」
+[ok] 指纹 0x6f099b30 含「DAT_6fbb9d98」
+[ok] 指纹 0x6f0598f0 含「DAT_6fbb8910」
+[ok] 指纹 0x6f059160 含「0x40060064」
+[ok] 指纹 0x6f09c6f0 含「DAT_6fbb9d7c = in_ECX」
+[ok] 指纹 0x6f09c750 含「DAT_6fbb9d80 = in_ECX」
+[ok] 指纹 0x6f0bec20 含「FUN_6f0be2d0(4)」
+[ok] 指纹 0x6f0bedf0 含「FUN_6f0be3a0」
+[ok] 指纹 0x6f0bedb0 含「FUN_6f0be3e0」
+[ok] 指纹 0x6f0bd460 含「0x50)」
+[ok] 指纹 0x6f0aac60 含「0x40090069」
+[ok] 指纹 0x6f0be3a0 含「_DAT_6fb6642c = 0x40090064」
+[ok] 指纹 0x6f0be3e0 含「_DAT_6fb6645c = 0x40090067」
+[ok] 指纹 0x6f0a22b0 含「0x108」
+[ok] 指纹 0x6f0ba1a0 含「0x54)」
+[ok] FUN_6f0bec20 callers == [0x6f0afa70]（CEditBox 槽14 覆写唯一 caller）
+[ok] FUN_6f0bedf0 callers == [0x6f0afac0]
+[ok] FUN_6f0bedb0 callers == [0x6f0afab0]
+[ok] FUN_6f09b490 callers 空（纯虚槽安装位=数据引用 0x6f95a6b8=CLayerInputObserver slot3）
+[ok] FUN_6f153df0 callers ⊆ {0x6f153490,0x6f153550,0x6f153710}
+[ok] DAT_6fbb9d80 xrefs 含写方站 0x6f09c750/0x6f09ddf0
+[ok] FUN_6f0bd460 callers 14 站含 CFrame 槽10 带（0x6f0a19d0/0x6f0a22b0/0x6f0a3d20）
+[ok] DAT_6fbb9d90 写站仅 slot7 族+拆除（0x6f09cfd3/0x6f09d009/0x6f099081/0x6f099093）
+[ok] 0x6f0ac216 归属 FUN_6f0ac180=CCheckBox ctor（E-0108 事实② 同址）
+

@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit h——按钮路径收口：Button 槽3 0x6f0aac60/CheckBox 槽3 0x6f0ac500/PopupMenu 槽3 0x6f0b3c40+槽14 0x6f0b3e60 命中体/光标点读 FUN_6f0bd460 体；DAT_6fbb9d7c/9d80 写方调用站归属 resolve（0x6f29eac0/0x6f2ec430/0x6f29e8f0/0x6f2ec950/0x6f2ed9d0/0x6f28db50/0x6f0b3c40）；0x40060064 立即数全 .text 普查=search_bytes（事件构造/fire 站全集）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0aac60"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ac500"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b3c40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b3e60"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0bd460"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29eac0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2ec430"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29e8f0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2ec950"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2ed9d0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f28db50"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0b3c40"}},
+  {"tool": "search_bytes", "args": {"pattern": "64 00 06 40", "start": "0x6f001000", "end": "0x6f94d000", "limit": 200}}
+ ]
+}

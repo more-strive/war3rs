@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit b——帧族键分发器 FUN_6f09b490（体已在 e162a 零桥）helper 族与臂体全批：键码查找 FUN_6f099b30/当前对象 FUN_6f099b70/查表 FUN_6f099e00/FUN_6f099980、模态查询 FUN_6f0576f0、0x40060064 臂内层 FUN_6f09bd80/双击 FUN_6f09bdb0、0x400500c8 族臂 FUN_6f09bb60/bc10/bc80/bbd0/bd40、0x40040064 臂 FUN_6f0cf660/FUN_6f0996a0；分发器 callers",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f099b30"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f099b70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f099e00"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f099980"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0576f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bd80"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bdb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bb60"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bc10"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bc80"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bbd0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09bd40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0cf660"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0996a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09b490"}}
+ ]
+}

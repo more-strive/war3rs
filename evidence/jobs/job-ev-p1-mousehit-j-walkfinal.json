@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit j——游走收尾：CSimpleFrame 槽10 真身 0x6f0ba1a0（slot14 坐标委派目标=命中游走）+槽12/13（0x6f0b9ad0/0x6f0b9b80）+点击状态写/fire 体 FUN_6f0be3a0+拖跟 FUN_6f0be3e0+通知 FUN_6f0be470+焦点对 FUN_6f09cca0/FUN_6f09aa40；矩形谓词 FUN_6f0bd460 callers=命中测站点全集；DAT_6fbb9d90 活动控件 xrefs（鼠标侧写方）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ba1a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b9ad0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b9b80"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0be3a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0be3e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0be470"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09cca0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09aa40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0bd460"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb9d90"}}
+ ]
+}

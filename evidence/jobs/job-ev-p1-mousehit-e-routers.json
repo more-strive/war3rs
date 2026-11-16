@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit e——游走调用方与路由全局写方：槽56 命中/坐标换算 FUN_6f0a2040 callers + 槽51 全局点读取 FUN_6f099a50 callers；路由全局写站归属 resolve（DAT_6fbb9d7c 写 0x6f09dd80/dd96/DAT_6fbb9d80 写 0x6f09ddf0/ddfc/读改站 0x6f09c6f0/c750、DAT_6fbb9d94 写 0x6f09909d/090af/0x6f09cee3/cef9/cf19）；按下命中后助手 FUN_6f0b0260 体；投递汇锁取 FUN_6f05c230 体",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0a2040"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f099a50"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09dd80"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09dd96"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09ddf0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09ddfc"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09c6f0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09c750"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09909d"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0990af"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09cee3"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09cef9"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09cf19"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b0260"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05c230"}}
+ ]
+}

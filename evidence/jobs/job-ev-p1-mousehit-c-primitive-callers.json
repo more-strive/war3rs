@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit c——命中/按下/悬停原语 callers 池（E-0169 只证位语义，未枚举调用方=游走体）：FUN_6f0bec20 命中按下 set、FUN_6f0bedf0 抬起/点击链、FUN_6f0bedb0 按住跟踪、FUN_6f0beac0 MouseEnter、FUN_6f0beb10 MouseLeave、FUN_6f0be3a0 状态写",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0bec20"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0bedf0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0bedb0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0beac0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0beb10"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0be3a0"}}
+ ]
+}

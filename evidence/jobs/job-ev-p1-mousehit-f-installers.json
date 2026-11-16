@@ -1,0 +1,29 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit f——键路由层：CInputObserver 十三连装全批 0x6f0590c0..0x6f059480 + glue 输入面总装 FUN_6f09a430 体 + 路由全局写方七体（FUN_6f09dd80/ddf0 DAT_6fbb9d7c/9d80 写、FUN_6f09c6f0/c750、FUN_6f098f50 DAT_6fbb9d94 写、FUN_6f09cee0/FUN_6f09cf10）+ 汇侧节点型预处理三体 FUN_6f05beb0/FUN_6f05c0c0/FUN_6f05c210",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0590c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059110"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059160"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0591b0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059200"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059250"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0592a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0592f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059340"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059390"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0593e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059430"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059480"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09a430"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09dd80"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09ddf0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09c6f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09c750"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f098f50"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09cee0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09cf10"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05beb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05c0c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05c210"}}
+ ]
+}

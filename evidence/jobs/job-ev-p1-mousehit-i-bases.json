@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit i——基座三体逐字（CControl 槽14/15/16=0x6f0bec20/0x6f0bedf0/0x6f0bedb0）+ 路由目标写方六体（FUN_6f29eac0/FUN_6f2ec430=DAT_6fbb9d80 写、FUN_6f29e8f0/FUN_6f2ec950/FUN_6f2ed9d0/FUN_6f28db50=DAT_6fbb9d7c 写方 caller）+ CSimpleFrame 槽14/15/16 三体（0x6f0b9b50/0x6f0b9950/0x6f0b9a60）+ 0x40060064 事件构造站归属三址 resolve（0x6f2d7295/0x6f0b7ab1/0x6f0ac216）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0bec20"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0bedf0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0bedb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f29eac0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2ec430"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f29e8f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2ec950"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2ed9d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f28db50"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b9b50"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b9950"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b9a60"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2d7295"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0b7ab1"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0ac216"}}
+ ]
+}

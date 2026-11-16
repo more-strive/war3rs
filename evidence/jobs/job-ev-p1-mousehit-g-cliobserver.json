@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit g——CLayerInputObserver 槽 1/7/8/9/10 体（vtable 0x6f95a6ac 零桥槽值直读）+ 路由全局 setter callers（FUN_6f09c6f0=DAT_6fbb9d7c 写/FUN_6f09c750=DAT_6fbb9d80 写/FUN_6f09cee0=DAT_6fbb9d94 写/FUN_6f098f50=树 walkers）+ Table B（0x6f95a6e4 起 15 槽）归属 xrefs",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f098240"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09a630"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09a760"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f098180"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f098ed0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09c6f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09c750"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09cee0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f098f50"}},
+  {"tool": "xrefs", "args": {"address": "0x6f95a6e4"}}
+ ]
+}

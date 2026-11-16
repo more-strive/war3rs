@@ -1,0 +1,21 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit a——环读侧→事件合成：第二泵驱动 FUN_6f059b00 + 事件分派体 FUN_6f05a310 + case 0..0xd 十四臂全批（E-0176④仅地址清单）；坐标读者 FUN_6f153df0 callers（鼠标缓存 DAT_6fbdab80/84/88 消费方）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059b00"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a310"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059d70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059dc0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a2a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059e40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a270"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059e10"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059e90"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059f00"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f059f70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a060"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a1f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a0e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05a160"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f153df0"}}
+ ]
+}

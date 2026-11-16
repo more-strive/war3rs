@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0244 ev-p1-mousehit k——CFrame 带游走收尾：槽10 基体 0x6f0a22b0（命中自测基座）+0x6f0a19d0/0x6f0a3d20（CFrame.cpp 带矩形谓词消费方=游走候选）+0x6f2d7aa0（glue 带）+0x6f0a19d0 callers；悬停活动控件链=0x6f2d6c10 体（MouseEnter 第九 caller）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0a22b0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0a19d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0a3d20"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2d7aa0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2d6c10"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0a19d0"}}
+ ]
+}
