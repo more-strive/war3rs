@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0240 班G（parallel-ev-damage-20261116 窗）——vtable 槽区直读：CWidget vtable=0x6fa49f4c（COL 0x6fac2854 元槽 0x6fa49f48+4）/CUnit vtable=0x6fa4a704（COL 0x6fac2c58 元槽 0x6fa4a700+4）。读两表 +0x118..+0x138 槽带（覆盖承伤 +0x120/生命写 +0x124/治疗 +0x128/生命读 +0x12C·+0x130 五槽），解析后反编译槽目标。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6fa4a064", "length": 48 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa4a81c", "length": 48 } }
+ ]
+}

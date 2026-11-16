@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0240 班J（parallel-ev-damage-20261116 窗，收口班）——生命值字段终端+死亡事件注册站：①FUN_6f10d790/FUN_6f10e2c0=FUN_6f03afb0（生命 setter）首尾原语（字段级读/写终端候选——范围②最终锚）；②FUN_6f25c350=TriggerRegisterDeathEvent 注册站（死亡事件键+挂接形状——范围④事件来源接口）；③FUN_6f278a00=注册链次站；④FUN_6f64cc20=承伤通知终端（min(amount,life) 封顶）；⑤FUN_6f65e010=通知前置；⑥FUN_6f662d60=治疗 else 支助手；⑦FUN_6f02a4b0=GamePlay 常量 getter（DamageBonus*/DefenseArmor/EtherealHealBonus/CallForHelp 键族读取器）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f10d790", "0x6f10e2c0", "0x6f25c350", "0x6f278a00", "0x6f64cc20",
+    "0x6f65e010", "0x6f662d60", "0x6f02a4b0"
+  ]} }
+ ]
+}

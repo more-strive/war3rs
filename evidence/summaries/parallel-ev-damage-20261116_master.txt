@@ -1,0 +1,214 @@
+# E-0240 主摘要：伤害 native→生命值变化静态链（parallel-ev-damage-20261116 窗）
+
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+共享热桥 driver 35796（Ghidra 12.1.4，game127.snapshot）。登记日 2026-11-16。
+本摘要自足（消费窗不回读 raw 可开写契约）；逐体全文见同前缀分班摘要与本行 raw。
+
+## raw 清单（12 件，全 batch_decompile/assembly/search/read 零 isError，除班C 0x6f6af6b0 一项 invalid_request=非过程地址如实记档）
+
+a-entries 2d6f3a8886b0d913777a4c2bbc8badc24ed8a64f27f1d3ba4b8c613f0ee2222a
+b-core    121554b7f24f6c9dfe79e40f59891141e162555740645e9811426f37866b4ab1
+c-apply   a1f6a419187dcb00821c55f45e0107778a59430e93d3391a7a941eefb7e3b413
+d-defer   5115b393024847c7c54de9ff0efbe281b1fc9aa983b3aa2e3b12912f7b955381
+e-vt      1fae1c2d6976f8e204e5a1f77b971161f6d53f50e12c1c63a7fc0bb83bbfce22
+f-vtslot  671462cae2362add64f2a38cefa7887e63ce1a59b54431461c286399ce61efca
+g-vtdump  96bc366dc9958563d4c6723f4ffc1d45ca79996ea17ae2db066a63d41103b4a0
+h-slots   6eef6a0a6f07bb991b6e1e8b1c8eb03ed19252bade1c820b9cd0fe933e674e26
+i-lethal  444e60792163753f689a13ce9a740de2450d309de75d91343abb605438f20e45
+j-field   ea1f83d9ff7859178cb3ef1d715a2a51e442ac0ade98dcc65e050ed4cce64f8a
+k-deathgate 2377be00a96ab8d995a2dbaa9b24d5ab8e1ef92f07894977bf9b4b727889d0cd
+l-difftail 6c1a0f93d9a0eafe9c4cfe3c93016fae34edf0547c03e2105c828ca00bcf10de
+（文件名前缀 out-<时间戳>-，入库 evidence/raw/）
+
+语料：scripts\common.j 生效档=War3Patch.mpq 命中（War3xLocal miss；War3x/war3 亦 HIT 但
+覆盖序让位）size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+（探针 parallel-ev-damage-20261116_commonj.py，v1 扫描四档命中序+双形态扇区偏移表自适应）
+
+## ① 三入口体级（班A+B，汇编钉实参传递=thiscall ECX 折叠伪影在案）
+
+- UnitDamageTarget 0x6f1fab70（sig (Hunit;Hwidget;RBB Hattacktype;Hdamagetype;Hweapontype;)B
+  =e0211-natives.txt:547）。栈序：unit/widget/amount(指针形)/B attack/B ranged/attacktype/
+  damagetype/weapontype。
+  汇编序：ECX=[EBP+8]→FUN_6f1d1550 单位解析（null→EAX=0 返）；ECX=[EBP+0xc]→FUN_6f1d17d0
+  widget 解析（null→返 0）；damagetype CMP 0x80000000 JA→返 0（域 [0,0x80000000]）；
+  attacktype CMP 7 JA→返 0（域 0..7）；weapontype CMP 0x18 JA→返 0（域 0..24）。
+  flags=(attack?0x100:0)|(ranged?1:0)；EAX=1<<CL（CL=damagetype 低5位）；
+  FUN_6f685690(amount,dt位掩码,单位对象,flags,weapontype) 建 9 dword WidgetDamageData；
+  再目标 vt+0x120(&0x100常, &结构, 0, 0)；返 1。成功路径恒返 1（无中段拒绝）。
+- UnitDamagePoint 0x6f1faa80（sig (Hunit;RRRRRBB Hattacktype;Hdamagetype;Hweapontype;)B
+  =:546）。参数名 common.j 原文（War3Patch 生效档）：
+  (whichUnit, delay, radius, x, y, amount, attack, ranged, attackType, damageType, weaponType)。
+  同三类型门+单位解析门。分岔=首实参 delay：
+  *delay>0（COMISS 0.0 JC）→FUN_6f1df4d0(y_ptr, radius_ptr, amount_ptr, dt位掩码, flags,
+   attacktype, 0xfdd1f00e, 单位, -1, 0)（ECX=delay_ptr/EDX=x_ptr 寄存器形透传）→
+   FUN_6f6b3250：*ECX(delay)≤0 不会发生（入口已>0）→延迟域：FUN_6f6b47e0 返 0x64646d67
+   fourCC 分配标签、池对象 FUN_6f1012b0(1)→+0x54 摘取+引用计数、
+   FUN_6f6b5b10 填充（+0x90 计数 cap4/+0x94..+0xa0 参数/+0xa4/+0xa8 源玩家归因/
+   +0xb0 vt+0xec 归因/+0xb4/+0xb8 第二归因）+FUN_6f043700(param_1, 0xd01c1, obj, 0, 0)
+   订阅入队（键 0xd01c1）。
+  *delay≤0→FUN_6f6b19e0 即时域（ECX=x_ptr/EDX=y_ptr 寄存器形；param_1=&{radius,amount} 对
+   count=1；dt 位掩码/flags/attacktype/0xfdd1f00e/单位/-1/null 过滤器/0/1/0）。
+  返 1 同上。
+- SetUnitState 0x6f1f7a80（(Hunit;Hunitstate;R)V=:434）：unitstate 有符 <4 双检（域 0..3；
+  common.j unitstate=0 LIFE/1 MAX_LIFE/2 MANA/3 MAX_MANA）；单位解析 null→静默返；
+  FUN_6f67c2b0(state, value)：case0→vt+0x124(value)（生命写槽）；case2→FUN_6f03afb0(value)
+  直调（法力写）；case1/3→无操作（MAX_LIFE/MAX_MANA 不可写）。
+
+## ② 句柄解析器对（班B）
+
+FUN_6f1d1550（单位，ECX=句柄）/FUN_6f1d17d0（widget，ECX=句柄）同形：
+FUN_6f1c3200(cookie^栈)→ECX==0 返 0→FUN_6f268380(句柄)=句柄表查找
+（门：句柄≥0x100000；表基 [mgr+0x19c]+(handle*0xc−0xbffffc) 步长 0xC）→
+分型获取 FUN_6f1b9690（单位）/FUN_6f1d5720（widget）→会话域门 FUN_6f037350()（per-slot 表
+DAT_6fbe40a8：正域 +0xc 表/负域&0x7fffffff +0x2c 表，条目==-2 存在、+0x18==EDX 键比对）
+且 *(obj+0xc)==0x2b61676c（会话 tag，E-0211 增补W 玩家解析器同 tag）且 *(obj+0x20)==0 →
+引用计数 +1 返对象；任一门失败返 0（引用计数对称释放）。
+
+## ③ 即时域伤害应用（班C）
+
+FUN_6f6b19e0：count cap4；源单位 vt+0x1c 存在检查+FUN_6f02fbf0；ECX/EDX 点对（x,y）解引用；
+max(逐对首 float)=有效半径；源 vt+0xb8 取源位置==(x,y) 则 local_60=1；
+flags|=0x40；(param_6&0x7e0)==0（0xfdd1f00e 恒真）→FUN_6f661060(LAB_6f6af6b0, &ctx, 0xb,
+半径, x, y, 0x1d, param_6, 源, -1, 0x1f)=空间枚举请求（case 0xb 带点+半径；0x6f661060=
+通用枚举请求构造器，请求结构 0x18 dword，超本窗范围只记注入点）；
+逐收集目标（12B 条目 {widget,+4 float}）：过滤器 null→FUN_6f6af530(&ctx, 1)；
+源在场尾段 FUN_6f662780(64B 掩码汇总)→FUN_6f6510a0（"CallForHelp" 配置键+16 玩家遍历
+FUN_6f1c3330/FUN_6f23de10=援助通知面）；AUWidgetDamageData 数组 Ordinal_403 释放。
+
+FUN_6f6af530（逐目标应用；ECX=目标 widget/EDX=amount 指针/param_1=ctx）：
+amount≥0.0（DAT_6fbb81d4=0.0f 八字节钉值）→amount==0.0 加 0x10 位；
+FUN_6f685690(EDX, ctx+0x50=dt 位掩码, ctx+0x5c=源, flags|ctx+0x54, 0) 建目标侧结构；
+目标 vt+0x120(&param_2, 结构, flags&0x100, ctx+0x68)（承伤虚槽）。
+amount<0.0（治疗形）→目标 vt+0x1c 与 FUN_6f667470 比对（同侧判定）+FUN_6f1b9690：
+非同侧→param_2=-*EDX 取反→vt+0x128(&param_2)（治疗槽）；
+同侧特例→(param_2==0.0||ECX[0x56]<1)→FUN_6f662d60(-amount)；else
+FUN_6f02a4b0("EtherealHealBonus",0) 读配置+*EDX^0x80000000 取反+FUN_6f0527e0/6f662d60。
+尾段 FUN_6f667a80()（池+0x54 摘取）非空→vt+0xec（归因 id）→ctx+0x6c+id*4=该对象（击杀功劳簿）。
+
+## ④ CWidget/CUnit vtable（班E/F/G）
+
+RTTI 名串 .?AVCWidget@@@0x6fbad934/.?AVCUnit@@@0x6fbadc24（TD=名−8：0x6fbad92c/0x6fbadc1c）。
+TD 绝对指针反扫：0x6fac280c/0x6fac2860（Widget）、0x6fac2c64/0x6fac2ca0（Unit）。
+判读：0x6fac280c/0x6fac2ca0 为 Base Class Descriptor（{TD,numContained,PMD} 形）；真 COL=
+0x6fac2854（CWidget，offset 0，CHD=0x6fac2828）/0x6fac2c58（CUnit，offset 0，CHD=0x6fac2c6c）。
+COL 地址反扫元槽：0x6fa49f48/0x6fa4a700 ⇒
+CWidget vtable=0x6fa49f4c；CUnit vtable=0x6fa4a704。
+槽带（相对表基）：Widget +0x120=0x6f6364f0 承伤/+0x124=0x6f636020 生命写（空 no-op）/
++0x128=0x6f632fe0 治疗（*out=0.0）/+0x12C=0x6f634de0 读（0.0）/+0x130=0x6f634e00 读（0.0）；
+Unit +0x120=0x6f67dc40 承伤/+0x124=0x6f67b310 生命写/+0x128=0x6f652e30 治疗/
++0x12C=0x6f667a40 生命读/+0x130=0x6f667b40 max 读。
+基类 CWidget 五槽=平凡默认（承伤=amount^0x80000000 取反转治疗槽），单位行为全在 CUnit 覆写。
+
+## ⑤ CUnit 承伤/生命写/治疗体（班H+J）
+
+CUnit::ReceiveDamage 0x6f67dc40（ECX=单位，param_1=返值指针，param_2=WidgetDamageData*，
+param_3=attack 旗，param_4=float）：
+- 免疫门：unit+0x5c（[0x17] dword）&0x100→*out=0.0 返（完全格挡）。
+- dt 位掩码（ctx+0x14）按 float 位型比对四魔数（0x2/0x4/0x800000/0x10000 位）+FUN_6f02a380(0)
+  配置门→bVar1/bVar2 两类判定；对应豁免链 vt+0x11c/[0x57]/[0x56] 命中→*out=0.0 返。
+- 邻接触发：unit+0x5c&4 且源在场且源 ctx 旗&4==0→FUN_6f677900（近战反击域）。
+- 修正器链：unit+0x1dc/0x1e0 掩码对非全 1→FUN_6f044150（侵入链表 walker）逐节点 vt+0xf8
+  （类别）→==1 直接 vt+0xfc(ctx)（原地修改 ctx）；否则按类别置位 local_8，二轮 1..8 重放
+  vt+0xfc；ctx 旗（ctx+0xc dword）&4→格挡返 0；&2==0→FUN_6f3585d0/FUN_6f650fd0 通知；
+  &0x10→FUN_6f67f340(&0.0,attack)→*out=0.0 返。
+- FUN_6f6357c0(ctx)=终算步：目标 vt+0xb8 位置+FUN_6f03b720；vt+0xe4(−1,0,0) 取值入 ctx；
+  ctx 源在场且 DAT_6fbe4238 非空→FUN_6f8806f0+三连 FUN_6f053b90+FUN_6f1c0130(&x,0,4,0)
+  非 0→vt+0x17c(位置)+FUN_6f33b420（伤害定位域）。
+- ctx+0x10 amount==0.0（或 unit+0x20&8 且 ctx 旗&0x20==0）→格挡返 0。
+- 夹取：amount<0 且 ctx+0x20≠0→amount=0；上限夹 DAT_6fbb81d8（静态镜像 0=运行期初始化域，
+  值未证）。
+- 反馈：local_18（[0x17]&0x2000000 FUN_6f66ea60(1) 门）+dt 位 0x2 支→FUN_6f64fbf0
+  （"DefenseArmor" 两模式护甲，见⑥）+FUN_6f6971c0（ctx+0x10/+0x18 记账）；
+  FUN_6f64d7f0(armor_idx)（DamageBonus 表，见⑥）→local_24≠DAT_6fbb81d8→FUN_6f6971c0；
+  源在场&&[0x56]>0&&表值≠0→FUN_6f6971c0(&DAT_6fbec34c+attacktype*4)（攻击类型音效带，
+  运行期初始化）。
+- 归因：min(amount, clamp) 后 FUN_6f04efb0 会话门+slot 记录旗&2→FUN_6f668890()+0x268 域
+  切换→FUN_6f0527e0(&DAT_6fbb8248)（运行期值）。
+- FUN_6f67f340(&final, attack)=承伤通知：FUN_6f65e010（键 0x80234 在册才发：池对象+归因+
+  vt+0x2c(值,1)+FUN_6f67c1e0+FUN_6f65d6e0(0x80234,obj)=承伤触发器事件族 0x80200+0x34）+
+  attack 旗&&源在场→min(final, vt+300 生命) 封顶→FUN_6f64cc20（unit+0x1dc/0x1e0 掩码→
+  链表 vt+0x170(目标,源,封顶值)=对象级承伤监听通知）。
+- 落血：param_4=-final_amount→vt+0x128（自家治疗槽=HP 唯一变更咽喉）→返实际；
+  *out=-实际应用值；事件：观察者位（[0x95]&[0x94]==-1 或无链表）→FUN_6f206680(源)
+  （源玩家归因写 +0x34/+0x38 或 -1）；0x80234 位门复置。
+
+CUnit::SetLife 0x6f67b310（vt+0x124）：max(value,0.0)→FUN_6f03afb0（生命 setter）→
+FUN_6f6337a0。KillUnit 0x6f1efcd0=ECX 句柄→FUN_6f1d1550→vt+0x124(&DAT_6fbb81d4=&0.0f)
+（汇编钉）——致死 native≡SetLife(0.0)。
+CUnit::Heal 0x6f652e30（vt+0x128）：FUN_6f03adf0 读现值→FUN_6f0529d0 软浮点加→
+FUN_6f03afb0 写→FUN_6f6337a0→FUN_6f0528b0 夹取返实际。
+（FUN_6f03adf0=生命 getter/FUN_6f03ae60=max 生命 getter/FUN_6f03afb0=生命 setter——
+GetUnitState case2/3 直调同体，CUnit 槽 +0x12C/+0x130 为其薄包装；法力族在 SetUnitState
+case2 直调 6f03afb0 的 ECX 隐参差异=生命/法力域分流，域归属未逐（未决④）。）
+
+FUN_6f6337a0（SetLife/Heal 共同尾钩）：栈建 CEvent（CEvent::vftable）key=0xd01e6→
+unit vt+0x10(&event, cookie)（观察者通道）=生命变化内部事件。
+生命字段写终端 FUN_6f10e2c0（setter 尾）：stat 块（ECX）+0x78=当前生命，软浮点加，
+夹取 [+0x80,+0x84]（min/max 带），写 +0x78，尾调 FUN_6f10e820(&新,&旧,监听者)：
+监听者非空→其 vt+0x20(36B 差报{12B tag 原样,新,0,0,旧,0,0,-1,-1})；null→FUN_6f10d800
+（[ECX+0x64] 监听者链表逐个 vt+0x20(差报)）。
+**致死判定不在生命写入链内**——链止于差报分发+CEvent 0xd01e6；死亡处理=差报监听者域
+（未取证，沿留）。
+
+## ⑥ 护甲/伤害公式面（实际调用链已闭合，按范围⑤登记）
+
+- FUN_6f64fbf0（DefenseArmor 支）：EDX 点 float≥0→FUN_6f02a4b0("DefenseArmor",0)+
+  FUN_6f0527e0/6f0529d0/6f052af0（软浮点乘除族，6f052af0=倒数表除法 E-0211 N 在档）；
+  否则 FUN_6f052f30→i 取负，i∉(-0x14..0x14) 夹 0x14→DAT_6fbec2f8[i]*4 表读。
+- FUN_6f64d7f0（DamageBonus 表）：DAT_6fb69e6c 一次性惰初始化——七攻击类
+  {"DamageBonusSpells","DamageBonusNormal","DamageBonusPierce","DamageBonusSiege",
+  "DamageBonusMagic","DamageBonusChaos","DamageBonusHero"}×8 项写各基表
+  （0x6fbec328/348/368/388/3a8/3c8/3e8 +0x40..0x5c 带即各表后 8 项）+
+  "EtherealDamageBonus"×7→0x6fbec34c/350/354/358/35c/360/364；查表
+  *out=(&DAT_6fbec368)[armor_idx+attack_class*8]。
+- FUN_6f02a4b0=GamePlay 常量 getter：FUN_6f04efb0 管理器+FUN_6f021fb0 自定义表在场
+  （+4/+8 非零）→FUN_6f022250/FUN_6f0221d0 地图自定义读；否则 FUN_6f18b1a0/
+  FUN_6f18b070 默认表读（缺省 DAT_6fbb81d4=0.0）。
+- 上下文结构 WidgetDamageData（9 dword，FUN_6f685690 单一构造源）：
+  +0x00 源对象/+0x04 weapontype/+0x0c flags(0x100|1|0x10|0x40|修改器位)/+0x10 amount/
+  +0x14 dt 位掩码(1<<(dt&31))/+0x18 float 槽 0.0/+0x1c 0/+0x20 attacktype（汇编后写）。
+  weapontype 在 CUnit::ReceiveDamage 可见体内无消费点（修正器链/下层未证=未决③）。
+
+## ⑦ 事件来源接口（只记接口，不展开 trigger 求值）
+
+- TriggerRegisterDeathEvent 0x6f1f9140：FUN_6f1d1410 触发器句柄解析+FUN_6f1d17d0 widget
+  解析（与伤害域同解析器）→FUN_6f25c350(trigger, widget)=注册站：源玩家归因写
+  (+0x34/+0x38 dword [0xd]/[0xe])→FUN_6f635580(1)→widget vt+8(0x80259, 0x80259, trigger)
+  ——**死亡事件键 0x80259**（0x80200+0x59 枚举形，E-0211 增补P 键算术对合）；
+  次站 FUN_6f278a00=AUEventRegNode（s___AUEventRegNode___6fb88808）侵入链表插入 [ECX+0x28]；
+  终 FUN_6f2651d0(0,1) 句柄注册返 Hevent。
+- 承伤触发器族键 0x80234（FUN_6f65e010 发射侧+FUN_6f0566d0 在册检查原语 FUN_6f056710）。
+- 生命变化内部事件键 0xd01e6（FUN_6f6337a0，CEvent vt+0x10 通道）。
+- 延迟伤害订阅键 0xd01c1（FUN_6f043700 入队）。
+- 对象级承伤监听 vt+0x170（FUN_6f64cc20 三参通知）。
+
+## 未决项（收刀口径）
+
+① 死亡处理体=生命差报监听者域（FUN_6f10e820/6f10d800 的 vt+0x20 监听者实现零取证；
+  键 0x80259 的激发站未定位——推断在监听者内，未证）。
+② DAT_6fbb81d8/DAT_6fbec34c 带/DAT_6fbb8248/DAT_6fbec2f8·328 族静态镜像全 0=运行期
+  初始化域；写方=FUN_6f64d7f0 惰初始化（Bonus 族）已证，DefenseArmor 表 0x6fbec2f8 与
+  夹取上限 6fbb81d8 写方未证。
+③ weapontype 消费点未定位（ctx+0x04 写入已证、读取未证）。
+④ 生命/法力域归属：FUN_6f03afb0/adf0/ae60 的 ECX 隐参分流（stat 块选址）未逐；
+  SetUnitState case2 直调与 vt+0x124 包装同体异参张力如实登记。
+⑤ FUN_6f661060 枚举请求构造器（0x18 dword 请求结构+case 0..0xb）与收集回调
+  LAB_6f6af6b0（invalid_request=非过程地址）零体级——空间查询子系统独立面。
+⑥ 延迟域 FUN_6f6b5b10 对象的到期激发体（0xd01c1 订阅的消费者）未取证。
+⑦ FUN_6f677900 邻接触发/FUN_6f33b420 定位域/FUN_6f67c1e0 等 ReceiveDamage 内 12+ 小体
+  未逐（伤害域邻接面）。
+⑧ 护甲值源 unit+0xE4（[0x39]）字段写方与语义（防御值）未证——仅读取点在档。
+
+## 可写码契约（消费窗输入/预期）
+
+契约A（入口参数门）：三 native 参数域/拒绝条件如①；验收输入=越域参数逐例
+（attacktype=8/damagetype=0x80000001/weapontype=25/unitstate=4/句柄 0）预期返回 0 或静默。
+契约B（Target 分派）：有效参数→WidgetDamageData 九域构造（+flags 公式+dt 位掩码）→
+目标承伤槽调用形状（四实参）；amount 指针形（JASS real 传指针）。
+契约C（Point 分岔）：delay>0→延迟域入队形状（0x64646d67 池对象+键 0xd01c1）；
+delay≤0→即时域（(x,y) 点对+{radius,amount} 对+枚举注入+逐目标应用）。
+契约D（生命写）：唯一变更咽喉=治疗槽（软浮点加+夹取 [stat+0x80,stat+0x84] 写 stat+0x78）；
+SetLife=max(val,0)；KillUnit≡SetLife(0.0)；每次写发 CEvent 0xd01e6+差报分发。
+契约E（护甲面）：DefenseArmor 双模式+七类 DamageBonus 表+attack_class*8+armor_idx 索引
+（表内容=运行期 GamePlay 常量，静态零——产品面常量值不得伪造）。
+契约F（事件接口）：死亡注册键 0x80259/承伤族 0x80234/生命变化 0xd01e6/延迟订阅 0xd01c1。

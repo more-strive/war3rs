@@ -1,0 +1,460 @@
+raw: raw/out-20261116141806-parallel-ev-damage-20261116_i-lethal-smp7.json
+
+==============================================================================
+TOOL batch_decompile args={"addresses": ["0x6f6337a0", "0x6f6357c0", "0x6f64d7f0", "0x6f67f340", "0x6f6971c0", "0x6f64fbf0", "0x6f650fd0", "0x6f206680", "0x6f66e630", "0x6f668890", "0x6f0529d0", "0x6f0528b0"]} evidence_id=ev_350fad8d0944938afc2b1b2c3a0b156e1754572c3ea835ecbcf1798dcd3becfb
+
+------------------------------------------------------------------------------
+## 0x6f6337a0  status=ok entry=0x6f6337a0
+
+void FUN_6f6337a0(void)
+
+{
+  int *in_ECX;
+  undefined **local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f924238;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_1c = 0;
+  local_20 = CEvent::vftable;
+  local_18 = 0xd01e6;
+  local_8 = 0;
+  (**(code **)(*in_ECX + 0x10))(&local_20,DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  ExceptionList = local_10;
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f6357c0  status=ok entry=0x6f6357c0
+
+void FUN_6f6357c0(int param_1)
+
+{
+  int iVar1;
+  int *in_ECX;
+  float10 fVar2;
+  undefined4 *puVar3;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  float local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  float local_8;
+  
+  puVar3 = &local_28;
+  (**(code **)(*in_ECX + 0xb8))(puVar3);
+  FUN_6f03b720(puVar3);
+  local_10 = local_28;
+  local_c = local_24;
+  local_20 = 0;
+  fVar2 = (float10)(**(code **)(*in_ECX + 0xe4))(&local_28,0xffffffff,0,0);
+  local_1c = local_10;
+  local_18 = local_c;
+  local_14 = (float)fVar2;
+  if ((param_1 != 0) && (DAT_6fbe4238 != 0)) {
+    local_8 = local_14;
+    FUN_6f8806f0(&local_1c);
+    FUN_6f053b90();
+    FUN_6f053b90();
+    FUN_6f053b90();
+    iVar1 = FUN_6f1c0130(&local_10,0,4,0);
+    if (iVar1 != 0) {
+      puVar3 = &local_1c;
+      (**(code **)(*in_ECX + 0x17c))(puVar3);
+      FUN_6f33b420(puVar3);
+    }
+  }
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f64d7f0  status=ok entry=0x6f64d7f0
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 * FUN_6f64d7f0(int param_1)
+
+{
+  undefined4 *in_ECX;
+  int in_EDX;
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  if (DAT_6fb69e6c != 0) {
+    uVar1 = 0;
+    do {
+      iVar3 = 0;
+      uVar2 = 0x40;
+      do {
+        switch(uVar1) {
+        case 0:
+          FUN_6f02a4b0("DamageBonusSpells",iVar3);
+          *(undefined4 *)(&DAT_6fbec328 + uVar2) = local_8;
+          break;
+        case 1:
+          FUN_6f02a4b0("DamageBonusNormal",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec348 + uVar2) = local_c;
+          break;
+        case 2:
+          FUN_6f02a4b0("DamageBonusPierce",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec368 + uVar2) = local_10;
+          break;
+        case 3:
+          FUN_6f02a4b0("DamageBonusSiege",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec388 + uVar2) = local_14;
+          break;
+        case 4:
+          FUN_6f02a4b0("DamageBonusMagic",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3a8 + uVar2) = local_18;
+          break;
+        case 5:
+          FUN_6f02a4b0("DamageBonusChaos",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3c8 + uVar2) = local_1c;
+          break;
+        case 6:
+          FUN_6f02a4b0("DamageBonusHero",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3e8 + uVar2) = local_20;
+        }
+        uVar2 = uVar2 + 4;
+        iVar3 = iVar3 + 1;
+      } while (uVar2 < 0x60);
+      uVar1 = uVar1 + 1;
+    } while (uVar1 < 7);
+    FUN_6f02a4b0("EtherealDamageBonus",0);
+    _DAT_6fbec350 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",1);
+    _DAT_6fbec354 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",2);
+    _DAT_6fbec358 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",3);
+    _DAT_6fbec35c = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",4);
+    _DAT_6fbec360 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",5);
+    _DAT_6fbec34c = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",6);
+    _DAT_6fbec364 = local_20;
+    DAT_6fb69e6c = 0;
+  }
+  *in_ECX = (&DAT_6fbec368)[param_1 + in_EDX * 8];
+  return in_ECX;
+}
+------------------------------------------------------------------------------
+## 0x6f67f340  status=ok entry=0x6f67f340
+
+void FUN_6f67f340(float *param_1,int param_2)
+
+{
+  float fVar1;
+  float *pfVar2;
+  float *pfVar3;
+  undefined4 *puVar4;
+  int *in_ECX;
+  int *in_EDX;
+  undefined1 local_c [4];
+  undefined1 local_8 [4];
+  
+  pfVar2 = param_1;
+  FUN_6f65e010(param_1,*in_EDX);
+  if ((param_2 != 0) && (*in_EDX != 0)) {
+    pfVar3 = (float *)(**(code **)(*in_ECX + 300))(local_8);
+    fVar1 = *pfVar2;
+    if (fVar1 < *pfVar3 || fVar1 == *pfVar3) {
+      param_1 = (float *)*pfVar2;
+      puVar4 = &param_1;
+    }
+    else {
+      puVar4 = (undefined4 *)(**(code **)(*in_ECX + 300))(local_c);
+    }
+    param_2 = *puVar4;
+    FUN_6f64cc20(in_ECX,in_EDX,&param_2);
+  }
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f6971c0  status=ok entry=0x6f6971c0
+
+void FUN_6f6971c0(undefined4 param_1)
+
+{
+  undefined4 *puVar1;
+  int in_ECX;
+  
+  puVar1 = (undefined4 *)FUN_6f0527e0(param_1);
+  *(undefined4 *)(in_ECX + 0x10) = *puVar1;
+  puVar1 = (undefined4 *)FUN_6f0527e0(param_1);
+  *(undefined4 *)(in_ECX + 0x18) = *puVar1;
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f64fbf0  status=ok entry=0x6f64fbf0
+
+void FUN_6f64fbf0(void)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  undefined4 *in_ECX;
+  float *in_EDX;
+  undefined1 local_c [4];
+  undefined1 local_8 [4];
+  
+  if (DAT_6fbb81d4 <= *in_EDX) {
+    FUN_6f02a4b0("DefenseArmor",0);
+    FUN_6f0527e0(local_c);
+    uVar1 = FUN_6f0529d0(local_8);
+    FUN_6f052af0(uVar1);
+    return;
+  }
+  iVar2 = FUN_6f052f30();
+  iVar3 = -iVar2;
+  if (iVar2 != -0x14 && 0x13 < iVar3) {
+    iVar3 = 0x14;
+  }
+  *in_ECX = *(undefined4 *)(&DAT_6fbec2f8 + iVar3 * 4);
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f650fd0  status=ok entry=0x6f650fd0
+
+void FUN_6f650fd0(int param_1,undefined4 param_2)
+
+{
+  undefined4 *puVar1;
+  undefined4 uVar2;
+  int *in_ECX;
+  undefined4 local_1c;
+  undefined4 local_18;
+  int local_10 [2];
+  undefined4 local_8;
+  
+  if (((param_1 != 0) && ((*(byte *)(in_ECX + 0x17) & 0x40) == 0)) &&
+     ((*(byte *)(in_ECX + 8) & 1) == 0)) {
+    local_8 = param_2;
+    puVar1 = &local_1c;
+    local_10[0] = param_1;
+    (**(code **)(*in_ECX + 0xb8))(puVar1);
+    FUN_6f03b720(puVar1);
+    puVar1 = (undefined4 *)FUN_6f66a930();
+    uVar2 = (**(code **)(*in_ECX + 0xec))(0xb,*puVar1,local_1c,local_18,0x1f);
+    uVar2 = (**(code **)(*in_ECX + 0xec))(0x17,uVar2);
+    FUN_6f661060(FUN_6f6512b0,local_10,0x16,uVar2);
+    FUN_6f67f0d0();
+    in_ECX[0x17] = in_ECX[0x17] | 0x40;
+    puVar1 = &DAT_6fb593ec;
+    if ((*(byte *)(in_ECX + 0x17) & 4) == 0) {
+      puVar1 = &DAT_6fbb81e0;
+    }
+    FUN_6f043700(puVar1,0xd01b3,in_ECX,0,0);
+  }
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f206680  status=ok entry=0x6f206680
+
+void FUN_6f206680(int param_1)
+
+{
+  int iVar1;
+  undefined4 *in_ECX;
+  int iVar2;
+  
+  if (param_1 != 0) {
+    iVar1 = FUN_6f037350();
+    if (iVar1 != 0) {
+      iVar2 = 0;
+      if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+        iVar2 = iVar1;
+      }
+      if (iVar2 != 0) {
+        *in_ECX = *(undefined4 *)(iVar2 + 0x14);
+        in_ECX[1] = *(undefined4 *)(iVar2 + 0x18);
+        return;
+      }
+    }
+  }
+  in_ECX[1] = 0xffffffff;
+  *in_ECX = 0xffffffff;
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f66e630  status=ok entry=0x6f66e630
+
+bool FUN_6f66e630(undefined4 param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f1c5010(*(undefined4 *)(in_ECX + 0x58),param_1);
+  return iVar1 == 0;
+}
+------------------------------------------------------------------------------
+## 0x6f668890  status=ok entry=0x6f668890
+
+undefined4 FUN_6f668890(void)
+
+{
+  undefined4 uVar1;
+  int *in_ECX;
+  
+  if (DAT_6fbe4238 == 0) {
+    return 0;
+  }
+  uVar1 = (**(code **)(*in_ECX + 0xec))();
+  uVar1 = FUN_6f1c3330(uVar1);
+  return uVar1;
+}
+------------------------------------------------------------------------------
+## 0x6f0529d0  status=ok entry=0x6f0529d0
+
+void FUN_6f0529d0(uint *param_1)
+
+{
+  uint uVar1;
+  byte bVar2;
+  uint *in_ECX;
+  uint uVar3;
+  uint uVar4;
+  uint *in_EDX;
+  int iVar5;
+  uint uVar6;
+  int iVar7;
+  int iVar8;
+  uint uVar9;
+  
+  uVar1 = *in_EDX;
+  uVar6 = uVar1 & 0x7f800000;
+  if (uVar6 == 0) {
+LAB_6f052ad0:
+    *in_ECX = *param_1;
+    return;
+  }
+  uVar9 = *param_1;
+  uVar3 = uVar9 & 0x7f800000;
+  if (uVar3 == 0) {
+LAB_6f052ac3:
+    *in_ECX = uVar1;
+    return;
+  }
+  uVar4 = uVar3 - uVar6;
+  iVar7 = ((uVar1 & 0x7fffff | 0x800000) * 2 ^ (int)uVar1 >> 0x1f) - ((int)uVar1 >> 0x1f);
+  iVar5 = ((uVar9 & 0x7fffff | 0x800000) * 2 ^ (int)uVar9 >> 0x1f) - ((int)uVar9 >> 0x1f);
+  if ((int)uVar4 < 1) {
+    if ((int)uVar4 < -0xb7fffff) goto LAB_6f052ac3;
+    iVar5 = iVar5 >> ((byte)(uVar6 - uVar3 >> 0x17) & 0x1f);
+  }
+  else {
+    if (0xb7fffff < (int)uVar4) goto LAB_6f052ad0;
+    iVar7 = iVar7 >> ((byte)(uVar4 >> 0x17) & 0x1f);
+    uVar6 = uVar3;
+  }
+  uVar1 = iVar5 + iVar7;
+  if (uVar1 != 0) {
+    iVar8 = (uVar1 ^ (int)uVar1 >> 0x1f) - ((int)uVar1 >> 0x1f);
+    iVar5 = FUN_6f052b50();
+    iVar7 = -iVar5 + 8;
+    bVar2 = (byte)iVar7;
+    if (iVar7 < 0) {
+      uVar9 = iVar8 << (-bVar2 & 0x1f);
+    }
+    else {
+      uVar9 = iVar8 >> (bVar2 & 0x1f);
+    }
+    *in_ECX = (-iVar5 + 7) * 0x800000 + uVar6 | uVar9 & 0x7fffff | uVar1 & 0x80000000;
+    return;
+  }
+  *in_ECX = 0;
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f0528b0  status=ok entry=0x6f0528b0
+
+void FUN_6f0528b0(uint *param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  byte bVar3;
+  uint *in_ECX;
+  uint uVar4;
+  uint uVar5;
+  uint *in_EDX;
+  int iVar6;
+  uint uVar7;
+  int iVar8;
+  int iVar9;
+  
+  uVar1 = *in_EDX;
+  uVar2 = *param_1 ^ 0x80000000;
+  uVar4 = uVar1 & 0x7f800000;
+  if (uVar4 != 0) {
+    uVar7 = uVar2 & 0x7f800000;
+    if (uVar7 == 0) {
+LAB_6f0529a7:
+      *in_ECX = uVar1;
+      return;
+    }
+    iVar6 = ((uVar1 & 0x7fffff | 0x800000) * 2 ^ (int)uVar1 >> 0x1f) - ((int)uVar1 >> 0x1f);
+    iVar8 = ((uVar2 & 0x7fffff | 0x800000) * 2 ^ (int)uVar2 >> 0x1f) - ((int)uVar2 >> 0x1f);
+    uVar5 = uVar7 - uVar4;
+    if ((int)uVar5 < 1) {
+      if ((int)uVar5 < -0xb7fffff) goto LAB_6f0529a7;
+      iVar8 = iVar8 >> ((byte)(uVar4 - uVar7 >> 0x17) & 0x1f);
+    }
+    else {
+      if (0xb7fffff < (int)uVar5) goto LAB_6f052997;
+      iVar6 = iVar6 >> ((byte)(uVar5 >> 0x17) & 0x1f);
+      uVar4 = uVar7;
+    }
+    uVar1 = iVar8 + iVar6;
+    if (uVar1 == 0) {
+      *in_ECX = 0;
+      return;
+    }
+    iVar9 = (uVar1 ^ (int)uVar1 >> 0x1f) - ((int)uVar1 >> 0x1f);
+    iVar6 = FUN_6f052b50();
+    iVar8 = -iVar6 + 8;
+    bVar3 = (byte)iVar8;
+    if (iVar8 < 0) {
+      uVar2 = iVar9 << (-bVar3 & 0x1f);
+    }
+    else {
+      uVar2 = iVar9 >> (bVar3 & 0x1f);
+    }
+    uVar2 = (-iVar6 + 7) * 0x800000 + uVar4 | uVar2 & 0x7fffff | uVar1 & 0x80000000;
+  }
+LAB_6f052997:
+  *in_ECX = uVar2;
+  return;
+}
+
+==============================================================================
+TOOL read_bytes args={"address": "0x6fbb81d8", "length": 8} evidence_id=ev_3be481ba33ab1216d82b4a7e13170fd8371561af08a00bf6973f17fd613e4b2b
+
+read_bytes: {"address": "0x6fbb81d8", "requested_bytes": 8, "returned_bytes": 8, "bytes_hex": "0000000000000000", "complete": true}
+
+==============================================================================
+TOOL read_bytes args={"address": "0x6fbec34c", "length": 64} evidence_id=ev_bb94e364b91dc516c34115a0821248eadec9187bc777869de90d7324dc228ad4
+
+read_bytes: {"address": "0x6fbec34c", "requested_bytes": 64, "returned_bytes": 64, "bytes_hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "complete": true}
+
+==============================================================================
+TOOL read_bytes args={"address": "0x6fbb8248", "length": 8} evidence_id=ev_153a8a178bbfc7b37a8425e780028f78a6fd33f729d282a563e52ae8c6d8aea1
+
+read_bytes: {"address": "0x6fbb8248", "requested_bytes": 8, "returned_bytes": 8, "bytes_hex": "0000000000000000", "complete": true}

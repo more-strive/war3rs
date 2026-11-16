@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0240 班I（parallel-ev-damage-20261116 窗）——致死尾钩+护甲+事件源体级：①FUN_6f6337a0=SetLife/Heal 共同尾钩（死亡转移候选=范围④核心）；②FUN_6f6357c0=承伤首步（基槽同调）；③FUN_6f64d7f0=护甲施加（实参=unit+0xE4 或 4）；④FUN_6f67f340=伤害通知（&终值,attack 旗）；⑤FUN_6f6971c0=伤害数值反馈；⑥FUN_6f64fbf0/FUN_6f650fd0=攻击类型支/通知；⑦FUN_6f206680=事件源候选（观察者注册门后携源对象调）；⑧FUN_6f66e630/FUN_6f668890=免疫判定/域 getter；⑨FUN_6f0529d0/FUN_6f0528b0=heal 加法/夹取；⑩read DAT_6fbb81d8（上限夹取值）/DAT_6fbec34c 表 0x40B（attacktype 索引带）/DAT_6fbb8248。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f6337a0", "0x6f6357c0", "0x6f64d7f0", "0x6f67f340", "0x6f6971c0",
+    "0x6f64fbf0", "0x6f650fd0", "0x6f206680", "0x6f66e630", "0x6f668890",
+    "0x6f0529d0", "0x6f0528b0"
+  ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb81d8", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbec34c", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb8248", "length": 8 } }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0240 班E（parallel-ev-damage-20261116 窗）——CWidget/CUnit vtable 链猎捕（TD→COL→vtable，配方=vtable-hunt-rtti-chain-recipe 先例）：班D 已定位 RTTI 名串 .?AVCWidget@@@0x6fbad934（TD=0x6fbad92c）与 .?AVCUnit@@@0x6fbadc24（TD=0x6fbadc1c）。本班：①search_bytes 扫绝对指针形态（TD 地址 LE）——命中即 COL+0xC；②零命中备选=image 相对偏移形态（TD−0x6f000000 LE）。命中后下一班 read COL/vtable 槽 +0x110..+0x138 再反编译槽目标（承伤 vt+0x120/生命写 vt+0x124/治疗 vt+0x128/生命读 vt+0x12C·+0x130）。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "2cd9ba6f", "limit": 20 } },
+  { "tool": "search_bytes", "args": { "pattern": "1cdcba6f", "limit": 20 } },
+  { "tool": "search_bytes", "args": { "pattern": "2cd9ba00", "limit": 20 } },
+  { "tool": "search_bytes", "args": { "pattern": "1cdcba00", "limit": 20 } }
+ ]
+}

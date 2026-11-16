@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0240 班F（parallel-ev-damage-20261116 窗）——COL→vtable 元槽反扫+结构直读：班E 命中 CWidget 两 COL=0x6fac2800/0x6fac2854（TD 0x6fbad92c）、CUnit 两 COL=0x6fac2c58/0x6fac2c94（TD 0x6fbadc1c）。本班：①四 COL 地址 LE 反扫（命中=vtable−4 元槽）；②COL 区直读 2×32B 验结构（signature/offset/cdOffset/TD/classHierarchyDescriptor）；③vtable 邻域窗口 0x600B 直读（元槽后即函数指针表，槽 +0x120/+0x124/+0x128/+0x12C/+0x130 目标将在解析后定）。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "0028ac6f", "limit": 10 } },
+  { "tool": "search_bytes", "args": { "pattern": "5428ac6f", "limit": 10 } },
+  { "tool": "search_bytes", "args": { "pattern": "582cac6f", "limit": 10 } },
+  { "tool": "search_bytes", "args": { "pattern": "942cac6f", "limit": 10 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fac2800", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fac2854", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fac2c58", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fac2c94", "length": 32 } }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0240 班C（parallel-ev-damage-20261116 窗）——伤害应用下游+读写助手体级：①FUN_6f6af530=路径A逐目标伤害应用（HP 写候选）；②FUN_6f661060/FUN_6f633a40=两终端分派（枚举回调注入）；③FUN_6f6af6b0/FUN_6f6af6c0=两枚举回调（目标收集）；④FUN_6f6b3250=UnitDamagePoint 投射链核（路径B）；⑤FUN_6f6510a0=路径A尾段（ECX/EDX=点+max amount，浮动文字/音效候选不预设）；⑥FUN_6f1b9690/FUN_6f1d5720=单位/widget 对象获取（分型门）；⑦FUN_6f268380=句柄表查找；⑧FUN_6f037350=会话对象 getter；⑨FUN_6f03afb0/FUN_6f03adf0/FUN_6f03ae60=state 2 写/state 2·3 读助手（SetUnitState/GetUnitState case 2/3 后续）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f6af530", "0x6f661060", "0x6f633a40", "0x6f6b3250", "0x6f6af6b0", "0x6f6af6c0",
+    "0x6f6510a0", "0x6f1b9690", "0x6f1d5720", "0x6f268380", "0x6f037350",
+    "0x6f03afb0", "0x6f03adf0", "0x6f03ae60"
+  ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb1e7c", "length": 32 } }
+ ]
+}

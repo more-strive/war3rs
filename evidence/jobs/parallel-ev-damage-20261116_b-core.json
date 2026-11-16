@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0240 班B（parallel-ev-damage-20261116 窗）——伤害分派核与解析器体级：①FUN_6f1d1550 单位句柄解析器/FUN_6f1d17d0 widget 句柄解析器（班A 三入口共同前置；E-0211 增补W 先例 FUN_6f1d03d0=玩家版——同族不同 tag 待证）；②FUN_6f685690=UnitDamageTarget 分派核（amount,1<<(damagetype&31),会话,flags,weapontype）；③FUN_6f6b19e0/FUN_6f1df4d0=UnitDamagePoint 两路（魔数 0xfdd1f00e）；④FUN_6f67c2b0=SetUnitState 写核（unitstate<4 域）；⑤FUN_6f669b40=GetUnitState 读核；⑥三入口汇编钉 thiscall/ECX 折叠实参传递（伪码可见参数少于实际=在案伪影先例）；⑦DAT_6fbb81d4 默认浮点钉值。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f1d1550", "0x6f1d17d0", "0x6f685690", "0x6f6b19e0", "0x6f1df4d0", "0x6f67c2b0", "0x6f669b40"
+  ]} },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1fab70" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1faa80" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1f7a80" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1efcd0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb81d4", "length": 8 } }
+ ]
+}

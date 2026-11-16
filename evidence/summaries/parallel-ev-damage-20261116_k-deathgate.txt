@@ -1,0 +1,87 @@
+raw: raw/out-20261116142108-parallel-ev-damage-20261116_k-deathgate-lor3.json
+
+==============================================================================
+TOOL batch_decompile args={"addresses": ["0x6f10e820", "0x6f10ea90", "0x6f0566d0"]} evidence_id=ev_fc7f6b318367ec51d6e674d18491d8e2e898dc7fca02a330ddd8be4f8b683178
+
+------------------------------------------------------------------------------
+## 0x6f10e820  status=ok entry=0x6f10e820
+
+void FUN_6f10e820(undefined4 *param_1,undefined4 *param_2,int *param_3)
+
+{
+  int in_ECX;
+  undefined4 local_34;
+  undefined4 local_30;
+  undefined4 local_2c;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if ((*(byte *)(in_ECX + 0x4f) & 1) == 0) {
+    local_34 = 0x5e70726f;
+    local_30 = 0x6072656c;
+    local_2c = 0x60726c64;
+    local_24 = *param_1;
+    local_1c = 0;
+    local_18 = 0;
+    local_20 = *param_2;
+    local_14 = 0;
+    local_c = 0xffffffff;
+    local_10 = 0xffffffff;
+    if (param_3 != (int *)0x0) {
+      (**(code **)(*param_3 + 0x20))(&local_34);
+      FUN_6f771125();
+      return;
+    }
+    FUN_6f10d800(&local_34);
+  }
+  FUN_6f771125();
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f10ea90  status=ok entry=0x6f10ea90
+
+void FUN_6f10ea90(void)
+
+{
+  float fVar1;
+  undefined4 uVar2;
+  float *pfVar3;
+  int in_ECX;
+  float *pfVar4;
+  undefined1 local_8 [4];
+  
+  uVar2 = FUN_6f10d790(local_8);
+  uVar2 = FUN_6f0527e0(uVar2);
+  pfVar3 = (float *)FUN_6f0529d0(uVar2);
+  fVar1 = *pfVar3;
+  pfVar4 = (float *)(in_ECX + 0x80);
+  if ((*(float *)(in_ECX + 0x80) <= fVar1) &&
+     (pfVar4 = pfVar3, *(float *)(in_ECX + 0x84) <= fVar1 && fVar1 != *(float *)(in_ECX + 0x84))) {
+    pfVar4 = (float *)(in_ECX + 0x84);
+  }
+  *(float *)(in_ECX + 0x78) = *pfVar4;
+  FUN_6f10d7e0();
+  return;
+}
+------------------------------------------------------------------------------
+## 0x6f0566d0  status=ok entry=0x6f0566d0
+
+undefined4 FUN_6f0566d0(undefined4 param_1)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 8) != 0) {
+    uVar1 = FUN_6f056710(param_1,0);
+    return uVar1;
+  }
+  return 0;
+}

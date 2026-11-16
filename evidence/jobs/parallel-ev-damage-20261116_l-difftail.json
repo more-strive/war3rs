@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0240 班L（parallel-ev-damage-20261116 窗，真·收口微班）：①FUN_6f10d800=生命差报尾消费（6f10e820 null 监听者支）——死亡处理判定；②FUN_6f10d7e0=6f10ea90 尾调。此后收刀登记。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f10d800", "0x6f10d7e0"] } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f10d800" } }
+ ]
+}

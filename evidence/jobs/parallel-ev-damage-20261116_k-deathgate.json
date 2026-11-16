@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0240 班K（parallel-ev-damage-20261116 窗，致死门收口微班）：①FUN_6f10e820=生命字段写后尾钩（新值,旧值,0）——死亡判定候选（范围④最后锚）；②FUN_6f10ea90=6f10e2c0 首调前置；③FUN_6f0566d0=事件键在册检查原语（0x80234/0x80259 门）。此后登记收刀。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f10e820", "0x6f10ea90", "0x6f0566d0"
+  ]} }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0240 班D（parallel-ev-damage-20261116 窗）——延迟域+尾段副作用+死亡事件源+类 vtable 猎捕前置：①FUN_6f6b5b10=UnitDamagePoint delay>0 延迟排程体（ECX=delay/EDX=x/param=y+{radius,amount}）；②FUN_6f6510a0=即时域伤害后尾段（ECX/EDX=点+max amount——副作用不预设）；③FUN_6f662780=其前置 64B 结构初始化；④FUN_6f6b47e0=延迟域分配前置；⑤FUN_6f1f9140=TriggerRegisterDeathEvent native 体（死亡事件来源接口；注册族机制=E-0211 增补P 在档只补体）；⑥search_strings 定位 .?AVCWidget@@/.?AVCUnit@@ RTTI 名串（vtable 猎捕 TD→COL→vtable 链前置，配方=vtable-hunt-rtti-chain-recipe）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f6b5b10", "0x6f6510a0", "0x6f662780", "0x6f6b47e0", "0x6f1f9140"
+  ]} },
+  { "tool": "search_strings", "args": { "pattern": ".?AVCWidget@@", "mode": "literal", "case_sensitive": true } },
+  { "tool": "search_strings", "args": { "pattern": ".?AVCUnit@@", "mode": "literal", "case_sensitive": true } }
+ ]
+}
