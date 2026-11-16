@@ -150,6 +150,12 @@ required-features = ["render"]
 name = "render_game_frame"
 required-features = ["render"]
 
+# E-0212 地形纹理呈现验收（2026-11-16）：原版 Terrain.slk→tileset BLP
+# 路径装配+真档双跑+错误面+WARP 纹理采样/层间差异；门=render。
+[[test]]
+name = "render_terrain_texture_e0212"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

@@ -36,6 +36,7 @@ use crate::model::{parse as parse_mdlx, MdlxError, MdlxModel};
 use crate::render::anima::Skeleton;
 use crate::render::model3d::{Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
 use crate::render::terrain::{TerrainDataError, TerrainRenderData};
+use crate::render::terrain_art::TerrainTextureAssembly;
 use crate::render::terrain_gpu::TerrainGpu;
 use crate::render::terrain_mesh::{build_terrain_mesh, TerrainMesh, TerrainMeshError, TileLayout};
 use crate::render::wgpu;
@@ -114,6 +115,31 @@ impl TerrainFace {
             TerrainRenderData::from_w3e(&parsed, raw.len()).map_err(TerrainFaceError::Data)?;
         let mesh = build_terrain_mesh(&data, layout).map_err(TerrainFaceError::Mesh)?;
         Ok(TerrainFace { data, mesh })
+    }
+}
+
+/// 真档地形资源装配（w3e 结构 + tileset→地块纹理逐槽结果）。
+///
+/// 资源读取闭包由调用方按原版覆盖序注入（`AssetFlow::read_asset` 等）；
+/// 纹理失败不是硬失败——错误逐槽留在 [`TerrainTextureAssembly`]，供上层
+/// 决定上报/降级，绝不静默跳过槽或白垫冒充。
+pub struct TerrainAssetFace {
+    /// w3e → 结构层 → 网格（既有 [`TerrainFace`]，零字段重实现）。
+    pub terrain: TerrainFace,
+    /// tileset id 表序对应的逐槽纹理装配结果。
+    pub textures: TerrainTextureAssembly,
+}
+
+impl TerrainAssetFace {
+    /// 从地图容器 + 资源读取闭包装配（Booty Bay 真档验收入口）。
+    pub fn from_map_file(
+        map_path: &Path,
+        layout: TileLayout,
+        read: &mut impl FnMut(&str) -> io::Result<Vec<u8>>,
+    ) -> Result<Self, TerrainFaceError> {
+        let terrain = TerrainFace::from_map_file(map_path, layout)?;
+        let textures = TerrainTextureAssembly::from_reader(&terrain.data, read);
+        Ok(Self { terrain, textures })
     }
 }
 

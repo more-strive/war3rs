@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0231 增补刀N③（P2 世界运行闭环刀面）——①派发站调用点寄存器确认：FUN_6f3098d0 内 FUN_6f2f7a40/6f2f7850 调用点的 ECX/EDX（事件 +0x10 槽位与 +0x14 kind 来源闭合）；②时间戳真身 FUN_6f154d40（thunk 0x6f30c8c0 call 目标，前档 6f14cd40 系误读）体+callees；③流错误体 FUN_6f310e40 语义；④事件派发 FUN_6f30ada0 形。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f3098d0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f154d40" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f154d40" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f154d40" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f154d40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f310e40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30ada0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f154d40" } }
+ ]
+}

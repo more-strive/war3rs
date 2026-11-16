@@ -63,10 +63,16 @@ pub mod shell;
 // w3e → 地形绘制输入（E-0212 刀15 消费；纯数据零 wgpu，与 GPU UI 分离——
 // 纹理/层级/裁剪/相机链路未证，顶点只承载证据闭合字段）。
 pub mod terrain;
+// tileset → 地块纹理装配（原版 Terrain.slk 字段解析 + BLP 上传载荷；
+// 缺档/坏档/未证像素形态逐槽结构化，不静默白垫）。
+pub mod terrain_art;
 // w3e → 地形绘制输入·GPU 执行面（E-0212 刀15 消费；wgpu 绘制输入+离屏
 // WARP 字节级验证——诊断编码=验证面非地形视觉，纹理/相机/光照未证不占位）。
 pub mod terrain_gpu;
 pub mod terrain_mesh;
+// TerrainGpu 纹理/层混合扩展：数组纹理采样 + level_nibble 层筛选 +
+// E-0234 设备混合档映射（原版地形混合公式未证，层→档由调用方声明）。
+pub mod terrain_textured;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

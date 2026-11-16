@@ -2,9 +2,10 @@
 //! 未稳前的确定性 driver 入口——地图装载 → 世界入口链 → 固定节拍连续帧
 //! 驱动 → stdout 逐帧/汇总报告（无墙钟、双跑同输出）。
 //!
-//! 边界（与 `war3::frame_driver` 同源）：不把 WaitWorld 变 Live、世界模拟
-//! Pending 不空转、开跑站/时间戳全部显式输入（`--open-gate`=F3 三站显式
-//! 注入，触发源未证=E-0231 新沿留注记）。真窗口/呈现入口归 render 侧后续窗。
+//! 边界（与 `war3::frame_driver` 同源）：世界模拟 Pending 不空转、开跑站/
+//! 时间戳全部显式输入（`--open-gate`=F3 三站显式注入；`--net-stream`=记录流
+//! 0x10/0x1b/0x1c 真站路由——e0231n 取证班廿一消费，0x1b GameStart 记录经
+//! 世界启动请求两段式进 Live）。真窗口/呈现入口归 render 侧后续窗。
 //!
 //! 脚本车道（bin 级真档 e2e 刀，E-0231 刀14 消费）：`--script`+`--corpus`
 //! =三文件单元编译（E-0211 J3 装载序：common.j/blizzard.j 经 scripts\ 回落
@@ -15,12 +16,18 @@
 //! （写方未证=E-0231 未决⑧——ts 算术秒，与 GameTick 载荷 |ms|×0.001 同
 //! 单位族；**非引擎语义断言**）。
 //!
+//! 记录流（`--net-stream <file>`，waitworld→live 闭合刀）：每行一条记录
+//! `frame=<hex> pump=<0|1> slot=<hex> [flags=<hex>] data=<hex>`（每帧喂一条，
+//! 到达节奏=显式输入）。世界启动不再由 bin 前置调用：0x1b GameStart 记录
+//! 入队请求→帧末 `service_world_start_request` 走 begin_world+链级 Live。
+//!
 //! 用法：
 //!
 //! ```text
 //! war3_game --map <path.w3m> [--frames N] [--start-ts ms] [--step-ms ms]
 //!           [--slots N] [--local-slot N] [--buffer ms] [--credit N]
-//!           [--open-gate] [--script --corpus <dir>] [--timer-clock ts]
+//!           [--open-gate] [--net-stream <file>]
+//!           [--script --corpus <dir>] [--timer-clock ts]
 //! ```
 
 use std::num::NonZeroUsize;
@@ -129,6 +136,8 @@ struct Args {
     buffer: i32,
     credit: u32,
     open_gate: bool,
+    net_stream: Option<String>,
+    chain_join: bool,
     script: bool,
     corpus: Option<String>,
     timer_clock: bool,
@@ -141,7 +150,7 @@ fn parse_args() -> Result<Args, i32> {
         println!(
             "--map <path.w3m> [--frames N=600] [--start-ts ms=0] [--step-ms ms=25] \
              [--slots N=2] [--local-slot N=1] [--buffer ms=25] [--credit N=10000] [--open-gate] \
-             [--script --corpus <dir>] [--timer-clock ts]"
+             [--net-stream <file>] [--script --corpus <dir>] [--timer-clock ts]"
         );
         return Err(0);
     }
@@ -154,6 +163,8 @@ fn parse_args() -> Result<Args, i32> {
     let mut buffer: i32 = 25;
     let mut credit: u32 = 10_000;
     let mut open_gate = false;
+    let mut net_stream: Option<String> = None;
+    let mut chain_join = false;
     let mut script = false;
     let mut corpus: Option<String> = None;
     let mut timer_clock = false;
@@ -172,6 +183,8 @@ fn parse_args() -> Result<Args, i32> {
             "--buffer" => buffer = take().and_then(|s| s.parse().ok()).unwrap_or(buffer),
             "--credit" => credit = take().and_then(|s| s.parse().ok()).unwrap_or(credit),
             "--open-gate" => open_gate = true,
+            "--net-stream" => net_stream = take().map(str::to_owned),
+            "--chain-join" => chain_join = true,
             "--script" => script = true,
             "--corpus" => corpus = take().map(str::to_owned),
             "--timer-clock" => match take() {
@@ -205,10 +218,56 @@ fn parse_args() -> Result<Args, i32> {
         buffer,
         credit,
         open_gate,
+        net_stream,
+        chain_join,
         script,
         corpus,
         timer_clock,
     })
+}
+
+/// 记录流文件解析（每行一条：`frame=<hex> pump=<0|1> slot=<hex> [flags=<hex>]
+/// data=<hex>`；数值一律十六进制，`0x` 前缀可省）。非法行=结构化错。
+fn parse_net_stream(path: &str) -> Result<Vec<war3::netcmd::ChainRecord>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let hex = |v: &str| -> Result<u64, String> {
+            u64::from_str_radix(v.strip_prefix("0x").unwrap_or(v), 16)
+                .map_err(|e| format!("第 {} 行数值 {:?}: {e}", i + 1, v))
+        };
+        let (mut frame, mut pump, mut slot, mut flags) = (None, false, 0u8, 0u32);
+        let mut data = Vec::new();
+        for tok in line.split_whitespace() {
+            let (k, v) = tok
+                .split_once('=')
+                .ok_or_else(|| format!("第 {} 行字段 {:?} 缺 '='", i + 1, tok))?;
+            match k {
+                "frame" => frame = Some(hex(v)? as u8),
+                "pump" => pump = hex(v)? != 0,
+                "slot" => slot = hex(v)? as u8,
+                "flags" => flags = hex(v)? as u32,
+                "data" => {
+                    if v.len() % 2 != 0 {
+                        return Err(format!("第 {} 行 data 长度非偶", i + 1));
+                    }
+                    data = (0..v.len())
+                        .step_by(2)
+                        .map(|j| u8::from_str_radix(&v[j..j + 2], 16))
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(|e| format!("第 {} 行 data: {e}", i + 1))?;
+                }
+                other => return Err(format!("第 {} 行未知字段 {:?}", i + 1, other)),
+            }
+        }
+        let frame = frame.ok_or_else(|| format!("第 {} 行缺 frame", i + 1))?;
+        out.push(war3::netcmd::ChainRecord::new(frame, data, slot, pump).with_event_flags(flags));
+    }
+    Ok(out)
 }
 
 /// 语料供给（jass_stream CorpusStore 同纪律：地图档优先，war3.mpq 兜底；
@@ -260,6 +319,16 @@ fn real_main() -> i32 {
         Err(code) => return code,
     };
     let slots = NonZeroUsize::new(args.slots.max(1)).expect("slots≥1");
+    let net_records: Vec<war3::netcmd::ChainRecord> = match &args.net_stream {
+        Some(p) => match parse_net_stream(p) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("记录流解析失败：{e}");
+                return 2;
+            }
+        },
+        None => Vec::new(),
+    };
 
     // 装载链（LoadSession 单一源；失败面结构化透出）。
     let session = match LoadSession::new(&args.map, LoadPolicy::default()).run() {
@@ -357,11 +426,26 @@ fn real_main() -> i32 {
     };
     let mut driver = FrameDriver::new(WorldEntryChain::new(session, slots, args.local_slot), host);
 
-    // 世界启动编排（显式；失败面=E-0231 事实A 六短路点透传）。
-    let started = driver.act(|chain, host| chain.begin_world(host, true, 0, 0));
-    if let Err(e) = started {
-        eprintln!("begin_world 失败：{e:?}");
-        return 4;
+    // 世界启动编排（显式；`--net-stream`=0x1b GameStart 记录驱动，不前置启动
+    // ——失败面=E-0231 事实A 六短路点透传）。
+    if args.net_stream.is_none() {
+        let started = driver.act(|chain, host| chain.begin_world(host, true, 0, 0));
+        if let Err(e) = started {
+            eprintln!("begin_world 失败：{e:?}");
+            return 4;
+        }
+    }
+    if args.chain_join {
+        // join 参数接缝披露：事件 +0x34 描述符布局未证（e0231n 未决③），
+        // 零域描述符=模型显式输入（net_group 面站体形状演示），非引擎真值。
+        driver.act(|chain, _| {
+            chain.set_chain_join(war3::world_entry::ChainJoin {
+                descriptor: [0u32; DESCRIPTOR_DWORDS],
+                net_a: 1,
+                net_b: 7,
+            })
+        });
+        println!("chain-join: descriptor=zero-seam net_a=1 net_b=7");
     }
 
     // 脚本车道安装+引导（引擎序=E-0211 J3：〈init〉→config〔Instance 建立场
@@ -430,13 +514,36 @@ fn real_main() -> i32 {
 
     // 固定节拍连续帧驱动（无墙钟；时间戳=算术序列）。`--timer-clock ts`：
     // 逐帧供给族 +0x48 读数（策略声明见模块头）+执行域 fire 统计累计。
+    // `--net-stream`：每帧喂一条记录（到达节奏=显式输入），帧末消费世界
+    // 启动请求（0x1b GameStart 两段式第二段——begin_world+链级 Live）。
     let batch = fixed_cadence(args.start_ts, args.step_ms, args.frames);
     let (mut s_fires, mut s_actions, mut s_errors) = (0u64, 0u64, 0u64);
-    for input in batch {
+    for (i, input) in batch.into_iter().enumerate() {
+        if let Some(rec) = net_records.get(i) {
+            driver.act(|chain, _| chain.push_command_record(rec.clone()));
+        }
         if args.timer_clock {
             driver.host_mut().now_sec = input.ts_ms as f32 / 1000.0;
         }
+        let ts = input.ts_ms;
         driver.push_frame(input);
+        if args.net_stream.is_some() {
+            let served =
+                driver.act(|chain, host| chain.service_world_start_request(host, true, 0, 0));
+            match served {
+                Some(Ok(rec)) => println!(
+                    "world-start ts={} phase={:?}->Live src={} world={:?} latch={} tag={:?}",
+                    ts,
+                    rec.session_phase_before,
+                    rec.live.source.label(),
+                    rec.world_phase_at_entry,
+                    rec.observation.in_game_0610,
+                    rec.observation.state_tag
+                ),
+                Some(Err(e)) => println!("world-start-refused ts={} {:?}", ts, e),
+                None => {}
+            }
+        }
         if args.script {
             for t in driver.chain().last_script_ticks() {
                 for f in &t.fires {
@@ -483,6 +590,19 @@ fn real_main() -> i32 {
         println!(
             "script_ticks fires={} actions={} errors={}",
             s_fires, s_actions, s_errors
+        );
+    }
+    if args.net_stream.is_some() {
+        println!(
+            "chain: records={} routes={} latch={} live={:?}",
+            net_records.len(),
+            driver.chain().chain_routes().len(),
+            driver.chain().in_game_0610(),
+            driver
+                .chain()
+                .session()
+                .live_entry()
+                .map(|e| e.source.label())
         );
     }
     0

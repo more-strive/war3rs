@@ -27,6 +27,14 @@
 //!   「一步一记录」承载；
 //! - U6 发送门 `+0x278>2` 方向勘误候选仍归 camstate 归属窗：本模块消费
 //!   raw 形（[`crate::camstate::send_gate_proceeds`]）并注记，不裁决。
+//!
+//! # 记录流分发（waitworld→live 闭合刀，e0231n 取证班廿一消费）
+//!
+//! 非 0x1e/0x1f 帧不再「记账即出」：走查体 `FUN_6f3098d0` 的分发面产品化——
+//! 跳表 `0x6f30acd0`（frame-1 索引）判定站请求，段 B（0x10/0x15/0x1b 专属，
+//! 门 `[env+EDI*0x304+0x278]`，`EDI=泵旗?[env+0x610]:0`）产 latch 与 tag
+//! 审计，kind=载荷首 dword（不足 4 字节=ParseError 形，[`ChainEventOutcome`]）。
+//! 站体执行=world_entry 帧尾排空（两段式：本模块只产事件+审计，不写会话）。
 
 use std::collections::BTreeMap;
 
@@ -270,7 +278,8 @@ impl CommandOutbox {
 
 // ===== 记录链（[env+0xf40] 记录族 + FUN_6f310c80 回合计量） =====
 
-/// 链记录（E-0219 事实① 记录对象 `{+8 数据,+0xc 长,+0x14 slot,+0x15 泵旗标}`）。
+/// 链记录（E-0219 事实① 记录对象 `{+8 数据,+0xc 长,+0x14 slot,+0x15 泵旗标}`；
+/// `+0x14` 分发字节 clamp 见 [`ChainRecord::new`]）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChainRecord {
     /// 帧子码（0x1e=单条断链/0x1f=续链；mode 源=泵驱动对 case 表）。
@@ -281,23 +290,139 @@ pub struct ChainRecord {
     pub slot: u8,
     /// 记录 `+0x15` 泵旗标（A 段：非零→泵 param_2 取本机槽，否则 0）。
     pub pump_flag: bool,
+    /// 解析结果标志位（`TEST [EBP-0x94],0x100` 的模型输入；来源=解析器
+    /// FUN_6f83e290 内部置位条件未证=显式接缝，默认 0）。
+    pub event_flags: u32,
 }
 
+/// 分发字节 clamp 目标（走查体 `record+0x14 >= 0x40 → 0x32`，e0231n）。
+pub const DISPATCH_CLAMP: u8 = 0x32;
+/// 解析结果标志位「事件已解析」（走查体 0x10/0x15 段 B latch 条件）。
+pub const EVENT_FLAG_PARSED: u32 = 0x1_00;
+/// GameStart 事件类键（包装 FUN_6f2f7a40 写入；E-0212 raw j/E-0229 消费链）。
+pub const EVENT_KEY_START: u32 = 0x4009_007e;
+/// GameReady 事件类键（包装 FUN_6f2f7850 写入）。
+pub const EVENT_KEY_READY: u32 = 0x4009_007f;
+
 impl ChainRecord {
-    /// 入链构造（slot 归一：`>0x3f → 0x32`，E-0219 事实①/E-0210 刀G）。
+    /// 入链构造（slot 归一：`>0x3f → 0x32`，E-0219 事实①/E-0210 刀G）；
+    /// 分发字节 clamp：`frame >= 0x40 → 0x32`（FUN_6f3098d0 走查前归一，
+    /// e0231n）。
     pub fn new(frame: u8, data: Vec<u8>, slot: u8, pump_flag: bool) -> Self {
         ChainRecord {
-            frame,
+            frame: if frame >= 0x40 { DISPATCH_CLAMP } else { frame },
             data,
             slot: upstream_record::normalize_slot(slot),
             pump_flag,
+            event_flags: 0,
         }
+    }
+
+    /// 附解析结果标志位（0x100=已解析——0x10/0x15 段 B latch 的显式输入）。
+    pub fn with_event_flags(mut self, flags: u32) -> Self {
+        self.event_flags = flags;
+        self
     }
 
     /// 泵驱动 mode（PUMP_DRIVE_CASES：0x1e→0 / 0x1f→1；他子码=None）。
     pub fn mode(&self) -> Option<u8> {
         pump_drive_mode(self.frame)
     }
+}
+
+/// 分发站请求（跳表 `0x6f30acd0` 四行在档：类名+宿主包装+回调；站体=
+/// world_entry 帧尾路由）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainStation {
+    /// 0x10 CNetEventGameCreate（cb 0x6f3107d0，join full）/0x15 CNetEventGameJoin
+    /// （cb 0x6f310870，join !full）→ GAME_STATE_JOINED。
+    Join { full: bool },
+    /// 0x1b CNetEventGameStart（cb 0x6f310990）→ 状态 3；类键 0x4009007e =
+    /// 世界启动真输入（FUN_6f2848d0）。
+    State3,
+    /// 0x1c CNetEventGameReady（cb 0x6f310900）→ GAME_STATE_PLAYING（走时门开）。
+    State4,
+}
+
+/// 帧→站（仅四站帧在档定名；余帧=Unsupported）。
+pub fn station_of(frame: u8) -> Option<ChainStation> {
+    match frame {
+        0x10 => Some(ChainStation::Join { full: true }),
+        0x15 => Some(ChainStation::Join { full: false }),
+        0x1b => Some(ChainStation::State3),
+        0x1c => Some(ChainStation::State4),
+        _ => None,
+    }
+}
+
+/// 帧→事件类名（跳表块内类键串；仅四站帧类名已登记，余帧=None 不猜）。
+pub fn frame_class(frame: u8) -> Option<&'static str> {
+    match frame {
+        0x10 => Some("CNetEventGameCreate"),
+        0x15 => Some("CNetEventGameJoin"),
+        0x1b => Some("CNetEventGameStart"),
+        0x1c => Some("CNetEventGameReady"),
+        _ => None,
+    }
+}
+
+/// 帧→事件类键（0x1b/0x1c 在档；余帧未登记）。
+pub fn event_key(frame: u8) -> Option<u32> {
+    match frame {
+        0x1b => Some(EVENT_KEY_START),
+        0x1c => Some(EVENT_KEY_READY),
+        _ => None,
+    }
+}
+
+/// 段 B 执行审计（0x10/0x15/0x1b 专属；门 `[env+EDI*0x304+0x278]`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainSegmentB {
+    /// `EDI == [env+0x610]`（`EDI=泵旗?本机槽:0`），latch 后非泵记录不再进段 B。
+    pub executed: bool,
+    /// 门读数（`[env+EDI*0x304+0x278]`；槽不在读数内=0）。
+    pub gate_state: u32,
+    /// 门开（0x10/0x15：`<1`；0x1b：`==1`）。
+    pub gate_open: bool,
+    /// 0x10 tag 判定 `[env+0x1c74]`（NONE/POOL→0 否则 1；None=tag 未观测）。
+    pub tag_alive: Option<u8>,
+    /// 解析标志 0x100 置位 → `[env+0x610]=1`（0x6f309c07）。
+    pub latched: bool,
+}
+
+/// 分发事件结果（站请求/未建模/解析失败三形）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainEventOutcome {
+    /// 站请求（帧尾路由）。
+    Station(ChainStation),
+    /// 站体未建模（在库仅跳表地址）——结构化 Unsupported。
+    Unsupported,
+    /// 载荷不足 4 字节=kind 缺席（解析失败站 FUN_6f310e40，不回调）。
+    ParseError { len: usize },
+}
+
+/// 一条分发事件（走查体产品面；`kind`=载荷首 dword，类键见 [`event_key`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainEvent {
+    pub frame: u8,
+    pub class: Option<&'static str>,
+    pub event_key: Option<u32>,
+    pub record_slot: u8,
+    /// 分发泵槽（包装 `+0x10`；段 B latch 当轮改 1）。
+    pub pump_slot: u8,
+    /// 载荷首 dword（LE；None=不足 4 字节）。
+    pub kind: Option<u32>,
+    pub event_flags: u32,
+    pub outcome: ChainEventOutcome,
+    pub segment_b: Option<ChainSegmentB>,
+}
+
+/// 分发门读数（显式输入；`slot_states[slot]`=`[env+slot*0x304+0x278]`）。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ChainDispatchEnv<'a> {
+    pub slot_states: &'a [u32],
+    /// 状态 tag `[env+0x2288]`（None=未观测；0x10 段 B tag 分支审计用）。
+    pub state_tag: Option<u32>,
 }
 
 /// 回合计量域（FUN_6f310c80，e2219f 全文+E-0210 刀G 定谳）。
@@ -363,14 +488,24 @@ pub struct ChainStepReport {
     /// 本步预算归零→SaveComplete 站请求已入 pending（FUN_6f30b460
     /// 触发锚；站体调用=帧尾 world_entry 排空面）。
     pub save_complete_fired: bool,
+    /// 本步分发事件（非泵帧；None=0x1e/0x1f 泵帧或未产事件）。
+    pub chain_event: Option<ChainEvent>,
 }
 
-/// 命令记录链（FIFO；步进=泵+计量+journal）。
+/// 命令记录链（FIFO；步进=泵+计量+分发+journal）。
 #[derive(Debug, Default)]
 pub struct CommandRecordChain {
     records: Vec<ChainRecord>,
     metering: ChainMetering,
     journal: Vec<ChainStepReport>,
+    /// 待路由分发事件（帧尾 `take_events`；保序）。
+    events: Vec<ChainEvent>,
+    /// 分发事件全量 journal（审计）。
+    event_journal: Vec<ChainEvent>,
+    /// `[env+0x610]` latch 现值（0=未在局；0x10/0x15 段 B 置 1）。
+    latch_0610: i32,
+    /// latch 排空待办（帧尾写会话语义域）。
+    latch_pending: Option<i32>,
 }
 
 /// turn 粒度（E-0231 事实D：补至 ≥0x19，25ms/turn）。
@@ -418,6 +553,26 @@ impl CommandRecordChain {
         std::mem::take(&mut self.metering.save_completions)
     }
 
+    /// 帧尾排空分发事件（FUN_6f3098d0 跳表象产品面；world_entry 路由站体）。
+    pub fn take_events(&mut self) -> Vec<ChainEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// 分发事件 journal（全量审计，保序）。
+    pub fn event_journal(&self) -> &[ChainEvent] {
+        &self.event_journal
+    }
+
+    /// `[env+0x610]` latch 现值。
+    pub fn latch_0610(&self) -> i32 {
+        self.latch_0610
+    }
+
+    /// latch 排空（Some=本帧新 latch；world_entry 写会话槽位与 Live 门读数）。
+    pub fn take_latch_0610(&mut self) -> Option<i32> {
+        self.latch_pending.take()
+    }
+
     /// 待步进快照（保序）。
     pub fn records(&self) -> &[ChainRecord] {
         &self.records
@@ -445,15 +600,107 @@ impl CommandRecordChain {
         n
     }
 
+    /// 分发事件产品化（走查体 `FUN_6f3098d0` 单记录形态）：段 B 门/latch/tag
+    /// 审计 + 跳表站判定 + kind 取载荷首 dword；事件入 pending+journal。
+    fn dispatch_event(
+        &mut self,
+        record: &ChainRecord,
+        local_slot: u8,
+        env: &ChainDispatchEnv<'_>,
+    ) -> ChainEvent {
+        let edi = if record.pump_flag { local_slot } else { 0 };
+        let mut segment_b = None;
+        if matches!(record.frame, 0x10 | 0x15 | 0x1b) {
+            let executed = edi == self.latch_0610.clamp(0, u8::MAX as i32) as u8;
+            let gate_state = env.slot_states.get(edi as usize).copied().unwrap_or(0);
+            let gate_open = executed
+                && match record.frame {
+                    0x1b => gate_state == 1,
+                    _ => gate_state < 1,
+                };
+            let tag_alive = if executed && gate_open && record.frame == 0x10 {
+                env.state_tag
+                    .map(|t| u8::from(crate::camstate::state_tag_alive(t)))
+            } else {
+                None
+            };
+            let latched = executed
+                && gate_open
+                && matches!(record.frame, 0x10 | 0x15)
+                && record.event_flags & EVENT_FLAG_PARSED != 0;
+            if latched {
+                // 0x6f309c07：[env+0x610]=1；本块后续 EDI=1（分发包槽随改）。
+                self.latch_0610 = 1;
+                self.latch_pending = Some(1);
+            }
+            segment_b = Some(ChainSegmentB {
+                executed,
+                gate_state,
+                gate_open,
+                tag_alive,
+                latched,
+            });
+        }
+        let pump_slot = if segment_b.is_some_and(|s| s.latched) {
+            1
+        } else {
+            edi
+        };
+        let kind = (record.data.len() >= 4).then(|| {
+            u32::from_le_bytes([
+                record.data[0],
+                record.data[1],
+                record.data[2],
+                record.data[3],
+            ])
+        });
+        let outcome = match (station_of(record.frame), kind) {
+            (Some(station), Some(_)) => ChainEventOutcome::Station(station),
+            (Some(_), None) => ChainEventOutcome::ParseError {
+                len: record.data.len(),
+            },
+            (None, _) => ChainEventOutcome::Unsupported,
+        };
+        let event = ChainEvent {
+            frame: record.frame,
+            class: frame_class(record.frame),
+            event_key: event_key(record.frame),
+            record_slot: record.slot,
+            pump_slot,
+            kind,
+            event_flags: record.event_flags,
+            outcome,
+            segment_b,
+        };
+        self.events.push(event);
+        self.event_journal.push(event);
+        event
+    }
+
     /// 步进一条记录（FUN_6f310f20 形→FUN_6f3098d0→FUN_6f310c80→FUN_6f3086a0）：
     /// 记录体内批次逐条过泵（`sender_of`=FUN_6f30c590 批头键→发送者字节的
     /// 产品侧等价面，机制未证 e0219 u3——调用方承载），随后回合计量。
     /// 空链=Ok(None)（枯竭=时钟泵断环通路，E-0231 暂停语义新发现）；
     /// 流/解码错误=Err（装配面畸形——结构化上抛不静默）。
+    ///
+    /// 非帧族记录（0x1e/0x1f 之外）不再「记账即出」：走查体分发面产事件
+    /// （站请求/Unsupported/ParseError），泵不跑、计量不动（e0231n）。
     pub fn step(
         &mut self,
         pump: &mut CommandPump,
         local_slot: u8,
+        sender_of: &dyn Fn(u8) -> u8,
+    ) -> Result<Option<ChainStepReport>, PumpError> {
+        self.step_gated(pump, local_slot, &ChainDispatchEnv::default(), sender_of)
+    }
+
+    /// 带分发门读数的步进（段 B 门 `[env+slot*0x304+0x278]` 与状态 tag
+    /// 由调用方显式供给——`step`=零读数形）。
+    pub fn step_gated(
+        &mut self,
+        pump: &mut CommandPump,
+        local_slot: u8,
+        env: &ChainDispatchEnv<'_>,
         sender_of: &dyn Fn(u8) -> u8,
     ) -> Result<Option<ChainStepReport>, PumpError> {
         if self.records.is_empty() {
@@ -462,11 +709,12 @@ impl CommandRecordChain {
         let record = self.records.remove(0);
         if record.mode().is_none() {
             // 非帧族记录不驱动泵（0x1e/0x1f 之外子码=单条即出，E-0219 定谳①）；
-            // 记账后原样步出（consumed=0、不进计量、不进预算支——泵未跑）。
+            // 走查体分发面产事件，泵未跑（consumed=0、不进计量、不进预算支）。
+            let event = self.dispatch_event(&record, local_slot, env);
             let report = ChainStepReport {
                 frame: record.frame,
                 record_slot: record.slot,
-                pump_slot: record.slot,
+                pump_slot: event.pump_slot,
                 consumed: 0,
                 round_bumped: false,
                 local_credit: 0,
@@ -474,6 +722,7 @@ impl CommandRecordChain {
                 stop: None,
                 save_budget_after: self.metering.save_budget_02e0_draft,
                 save_complete_fired: false,
+                chain_event: Some(event),
             };
             self.journal.push(report.clone());
             return Ok(Some(report));
@@ -541,6 +790,7 @@ impl CommandRecordChain {
             stop,
             save_budget_after,
             save_complete_fired,
+            chain_event: None,
         };
         self.journal.push(report.clone());
         Ok(Some(report))

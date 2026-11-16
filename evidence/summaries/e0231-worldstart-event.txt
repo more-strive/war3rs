@@ -1,0 +1,74 @@
+E-0231 取证班廿一（2026-11-16，jobs e0231n/n2/n3）——世界启动记录流真输入闭合
+=================================================================================
+
+问题：WaitWorld→Live 原是外部观测注入；需要世界启动(F3/开战)在记录流中的真实输入。
+
+结论（定谳）
+1. 记录流走查体 FUN_6f3098d0（Game.dll sha256 e04d1716...）
+   记录布局：+0x8 data 指针 / +0xc len / +0x14 分发字节 / +0x15 泵旗(byte)
+   分发字节 clamp：>=0x40 → 0x32（记录类构造期归一并同步走查侧）
+   EDI = 泵旗 ? [env+0x610] : 0；段 B（0x10/0x15/0x1b 专属）仅 EDI == [env+0x610]
+   段 B 后： [env+0x1c6c]=2；若 0xbe4==1 且帧∈0x17..0x2f → FUN_6f311750（回放重序列化）
+   跳表 0x6f30acd0，索引 = frame-1（<=0x30）。
+   每块序：PUSH 0 / PUSH [env+0x1c68] / LEA ECX,[env+8] / EDX=EDI / PUSH log_gate /
+           PUSH 0 / PUSH 0 / PUSH cb / PUSH 类键串 / PUSH &stream / IMUL EAX,EDI,0x304 / ADD / CALL 包装
+   包装：事件 {vt, +4=0, +8=类键, +0xc=0, +0x10=pump 槽(EDX), +0x14=kind}
+   解析 0x6f83e410 写 kind=载荷首 dword；返回!=0 → FUN_6f310e40 (ParseError) 且不回调
+   回调 cb(event,0) 后 FUN_6f30ada0 观察者分发
+   尾 0x6f30aa8d 复位 [env+0x1c6c]=0
+
+2. 段 B 门与 latch
+   0x10 CNetEventGameCreate：门 [env+EDI*0x304+0x278] < 1
+        tag=[env+0x2288]；0x4e4f4e45 "NONE" / 0x4c4f4f50 "POOL" → alive=0 否则 1 → [env+0x1c74]
+   0x15 CNetEventGameJoin：门同上；FUN_6f30cd70(env) → [env+0x1c74]；解析缺位 → FUN_6f02e300
+   0x1b CNetEventGameStart：门 [env+EDI*0x304+0x278] == 1
+        EDI==0 : FUN_6f3128d0(1) + [env+0xbe0] + vt[env+0xbe8]+0x1c
+        EDI!=0 : [EAX+0x288]!=0 →
+                 FUN_6f312930(2) + [env+0xac8]=0 +
+                   ([EAX+0x2d8]==1 → [env+0xacc]=[env+0x628], FUN_6f30bac0, [env+0xad4]=0)
+                 else FUN_6f312930(3) + vt[env+0x618]+0x1c
+        [env+0x2270]!=0 → FUN_6f3128d0(1)+vt[env+0xbe8]+0x1c
+        [env+0xbe0]==0 && FUN_6f311b60()!=0 → 事件(0x1b, 0x17ab|([env+0x1c74]?0x80000000)) → FUN_6f2f3000
+   0x10/0x15 解析结果标志位 0x100 (TEST [EBP-0x94],0x100) 置位 →
+        latch：[env+0x610]=1；EDI=1（0x6f309c07）；同时 [env+0x1c74]=[env+0xac4]
+   0x100 内部置位条件未证 → 模型以记录侧显式 event_flags 承载
+
+3. 跳表 0x6f30acd0（frame → 类名 → 包装 → 回调），全部 32 项：
+   0x10 GameCreate  → 0x6f2f6f50 → cb 0x6f3107d0 (join full)
+   0x15 GameJoin    → 0x6f2f71a0 → cb 0x6f310870 (join !full)
+   0x1b GameStart   → 0x6f2f7a40 → cb 0x6f310990 (→state 3)
+   0x1c GameReady   → 0x6f2f7850 → cb 0x6f310900 (→state 4 PLAYING)
+   0x16 → cb 0x6f310ac0；0x17 → 0x6f310380；0x19 → 0x6f310940；
+   0x1e/0x1f → 0x6f310c80（回合计量）；0x21 → 0x6f310b40；
+   0x22 → 0x6f310e40（ParseError）；0x23 → 0x6f02e300；
+   0x24 → 0x6f3109d0；0x25 → 0x6f3106e0；0x26 → 0x6f310b00；
+   0x28 → 0x6f310790；0x2e → 0x6f310a30；其余帧 cb=0（观察者分发 only）
+   类键：0x4009007e GameStart / 0x4009007f GameReady
+
+4. 世界启动真输入 = 0x1b GameStart 记录（类键 0x4009007e）
+   → 在库 E-0212 raw j / E-0229 启动段：
+     FUN_6f2848d0（路径门 + 8 文件双校验 + SetScreen(1 Loading) + FUN_6f1c5bb0 世界启动）
+     → FUN_6f76e960 世界初始化
+
+5. 时间戳：thunk 0x6f30c8c0 → FUN_6f154d40（QPC×[0x6fbdabf0]，否则 GetTickCount）
+   模型沿 frame(ts_ms) 显式输入，不引入隐式墙钟语义。
+
+6. 时钟门复核（e0231i）：0x6f30ff55 读 [env+0x278]（slot 0 记录 GAME_STATE >= 4 开泵）；
+   0x6f30ff3a 终局冲刷读 [env+[env+0x610]*0x304+0x278]（本机槽）——
+   latch [0x610]=1 后开跑门与读槽一致迁移，与 EDI 语义对合。
+
+未决项（Pending/Unsupported）
+① 解析标志位 0x100 置位条件（0x6f83e290 全形）；
+② 0x10/0x15 段 B 体（FUN_6f30cd70 / [env+0xac8..0xad4]）；
+③ join 描述符 0x2e dword 与事件 +0x34 (net_a) / +0x18,+0x19 (net_b) 布局；
+④ 状态 tag [env+0x2288] 初值/写方；
+⑤ 0x1b TempReplay 自启 FUN_6f2f3000；
+⑥ 其余 0x2d 帧站体（类名已识别，站体未建模 = 结构化 Unsupported）；
+⑦ ui 三指针域 camera/minimap/quickpos 的 headless 等价源（现只有探针读数）。
+
+原始输入
+raw/out-20261116084011-e0231n-live-close-oakd.json          40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+raw/out-20261116084121-e0231n2-live-close-bytes-jfrq.json   35fb80e9e0c22851bbe266493d201d7480e266217fc7270a18c3e09da309c7ba
+raw/out-20261116084210-e0231n3-live-close-callsite-m5s5.json bdb7a2d1bb7c14910da9d82cd9085c9cb97159e7a294b9a7c82823ae73ef5f3c
+jobs/job-e0231n-live-close.json、job-e0231n2-live-close-bytes.json、job-e0231n3-live-close-callsite.json
+汇编转储 .zcode/tmp/walker-asm.txt（1343 行，同上三 job 同源）

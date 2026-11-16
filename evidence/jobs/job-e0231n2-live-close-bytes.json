@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0231 增补刀N②（P2 世界运行闭环刀面）——刀N 遗留两问的字节级消歧：①事件包装体 FUN_6f2f7a40/6f2f7850 的 store vt+0x18 调用实参与回调 ECX 装填（伪码 ordinal/虚调用省略实参，须字节定参；回调体 in_ECX+0x14==1 的 this 归属）；②时间戳『FUN_6f14cd40』实为 FUN_6f14cbe0（WndProc 合并域）体内地址——重取 thunk 0x6f30c8c0 字节与真实 call 目标。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2f7a40" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2f7850" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f310990" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f310900" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f30c8c0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f30c8b0", "length": 80 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f14cd20", "length": 64 } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f14cd40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f04efb0" } }
+ ]
+}

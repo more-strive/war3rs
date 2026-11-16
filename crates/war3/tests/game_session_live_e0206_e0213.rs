@@ -100,7 +100,7 @@ fn wait_world_to_live_happy_path() {
     );
     let entry = session.live_entry().expect("进入登记应留存");
     assert_eq!((entry.source, entry.t_ms), (rec.source, rec.t_ms));
-    assert_eq!(entry.state_tag, ok_obs().state_tag);
+    assert_eq!(entry.state_tag, Some(ok_obs().state_tag));
     // HUD 投影：Live→无屏哨兵（对局期正常终态）、未暂停。
     let hud = session.hud_snapshot();
     assert_eq!(hud.phase, Phase::Live);

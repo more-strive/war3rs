@@ -68,9 +68,10 @@
 //!
 //! 1. **两域分立（Live 纪律）**：glue 相位机（GameSession）与世界相位投影
 //!    （WorldRuntime）互不映射——世界态 `Playing` 永不推导 `Phase::Live`；
-//!    Live 只经 [`crate::live_state`] 观测门注入（E-0206 断点纪律+E-0104
-//!    判据证伪）。[`WorldEntryChain::chain_phase`] 是两域的**派生只读投影**，
-//!    不回写任一域。
+//!    Live 只经 [`crate::live_state`] 两路门进入：外部观测注入（原纪律不变）
+//!    或**记录流开战链**（0x1b GameStart 记录→世界启动成功+UI 已建+
+//!    `[env+0x610]` latch——引擎内真实输入，e0231n 取证班廿一）。
+//!    [`WorldEntryChain::chain_phase`] 是两域的**派生只读投影**，不回写任一域。
 //! 2. **不宣称可玩**：[`WorldEntryChain::playability`] 审计恒列缺口（世界模拟
 //!    本体=Pending〔未决①〕、单位移动/寻路/战斗伤害/AI=Unsupported 不实现）；
 //!    实体快照（[`crate::world_entities`] 放置面）=静态审计对象，永不入 tick。
@@ -106,7 +107,10 @@ use crate::glue::ingame::Phase;
 use crate::jass::stream::{
     load_stream, LoadedStream, StreamLoadError, CONFIG_FUNC_NAME, MAIN_FUNC_NAME,
 };
-use crate::netcmd::{ChainRecord, CommandPump, CommandRecordChain, GateEnv, SendGateReadings};
+use crate::netcmd::{
+    ChainDispatchEnv, ChainEventOutcome, ChainRecord, ChainStation, CommandPump,
+    CommandRecordChain, GateEnv, SendGateReadings, EVENT_KEY_START,
+};
 use crate::netsession::{SessionHost, DESCRIPTOR_DWORDS};
 use crate::objdb::UnitObjDb;
 use crate::script_runtime::boot::{CompiledProgram, RunOutcome, BOOT_OP_LIMIT};
@@ -122,9 +126,9 @@ use crate::worldstart::{WorldStartFailure, WorldStartHost};
 pub const MISSING_INPUTS: &[&str] = &[
     "帧驱动时间戳：原版=事实C thunk 链 FUN_6f14cd40 值（体级未证，E-0231 未决②）——frame(ts_ms) 显式输入",
     "速度分子/分母 [env+0x22b4]/[0x22b8]：写方三站已定谳（事实I）但装载期初始化面未接——链构造按 CNetData ctor 施加 1/1 初值（事实I①）",
-    "开跑站 FUN_6f310900 触发源：回调所属 CNetEvent 类名未证（E-0231 新沿留）——net_event_playing 显式注入",
+    "开跑站 FUN_6f310900 触发源：已闭合=记录流 0x1c GameReady（类键 0x4009007f）；net_event_playing 保留为同站显式注入面",
     "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
-    "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链永不由世界态映射",
+    "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链不经世界态映射；记录流路=0x1b GameStart+启动成功+UI 已建+[0x610] latch 门",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
     "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
     "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与 +0x48 值源=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；族2/3/4 业务身份未开零行为",
@@ -170,6 +174,78 @@ pub struct LiveChainRecord {
     pub session_phase_before: Phase,
     /// 注入时世界相位投影（审计快照；不参与门判定）。
     pub world_phase_at_entry: WorldPhase,
+}
+
+/// 记录流 join 参数接缝（0x10/0x15 站体入参；事件 +0x34/+0x18/+0x19 布局
+/// 未证——调用方显式供给，缺失=结构化拒）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainJoin {
+    /// 加入描述符 0x2e dword（记录 +0x13c 域）。
+    pub descriptor: [u32; DESCRIPTOR_DWORDS],
+    /// 网槽字节入参 a（FUN_6f306e60 第一参）。
+    pub net_a: u8,
+    /// 网槽字节入参 b（FUN_6f306e60 第二参）。
+    pub net_b: u32,
+}
+
+/// 记录流站路由结果（帧尾审计行；每条分发事件一行）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainRouteOutcome {
+    /// 加入站（full=0x10/!full=0x15）。
+    Join { full: bool, accepted: bool },
+    /// join 参数接缝缺席（站体未调，状态零变更）。
+    JoinParamsMissing,
+    /// 状态 3 站；`world_start_queued`=类键 0x4009007e 世界启动请求入队。
+    State3 {
+        accepted: bool,
+        world_start_queued: bool,
+    },
+    /// 开跑站（→PLAYING）。
+    Playing { accepted: bool },
+    /// 站体未建模（结构化 Unsupported）。
+    Unsupported,
+    /// 载荷<4 字节（kind 缺席——解析失败站形，不回调）。
+    ParseError { len: usize },
+    /// 槽位不在表内（站体选址失败）。
+    SlotError,
+}
+
+/// 一条站路由审计（`frame/class/kind`+前后 GAME_STATE）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainRoute {
+    pub frame: u8,
+    pub class: Option<&'static str>,
+    pub kind: Option<u32>,
+    /// 事件 +0x10 泵槽（审计读数；**站体槽恒 0**——走查体回调实参
+    /// `cb(event, 0)` 第二参为字面 0，e0231n raw）。
+    pub slot: u8,
+    pub outcome: ChainRouteOutcome,
+    pub state_before: i32,
+    pub state_after: i32,
+}
+
+/// 记录流世界启动/链级 Live 的链记录（审计）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainLiveChainRecord {
+    /// 会话 Live 登记（来源=记录流开战链）。
+    pub live: crate::live_state::LiveEntryRecord,
+    /// 链级 Live 门读数。
+    pub observation: crate::live_state::ChainObservation,
+    /// 注入前 glue 相位。
+    pub session_phase_before: Phase,
+    /// 世界相位投影（审计）。
+    pub world_phase_at_entry: WorldPhase,
+    /// 世界启动编排是否过终门（begin_world 成功）。
+    pub world_initialized: bool,
+}
+
+/// 记录流世界启动/链级 Live 结构化拒因。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainStartError {
+    /// 世界启动编排拒绝（入口链前置/十三段短路）。
+    Entry(EntryStartError),
+    /// 链级 Live 门拒绝（世界未初始化/UI 未建/+0x610 未 latch/tag 非活/相位机）。
+    Live(crate::live_state::ChainLiveError),
 }
 
 /// 接缝③（frame）结构化拒绝。
@@ -293,6 +369,18 @@ pub struct WorldEntryChain {
     script: Option<ScriptLane>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
+    /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
+    chain_routes: Vec<ChainRoute>,
+    /// `[env+0x610]` latch 现值（走查体 0x10/0x15 段 B 写入；0=未 latch）。
+    in_game_0610: i32,
+    /// 世界启动请求（0x1b GameStart 类键 0x4009007e；ts 保序——两段式：
+    /// 帧尾入队，调用方 `service_world_start_request` 显式消费）。
+    world_start_requests: Vec<u32>,
+    /// 记录流 join 参数接缝（None=未供给——0x10/0x15 站结构化拒）。
+    chain_join: Option<ChainJoin>,
+    /// 状态 tag `[env+0x2288]` 显式读数（None=未观测；0x10 段 B tag 分支与
+    /// 链级 Live 审计共用——来源未证不猜）。
+    state_tag_reading: Option<u32>,
 }
 
 impl WorldEntryChain {
@@ -342,6 +430,11 @@ impl WorldEntryChain {
             selection: crate::world_state::SelectionModel::default(),
             script: None,
             script_ticks: Vec::new(),
+            chain_routes: Vec::new(),
+            in_game_0610: 0,
+            world_start_requests: Vec::new(),
+            chain_join: None,
+            state_tag_reading: None,
         }
     }
 
@@ -573,6 +666,87 @@ impl WorldEntryChain {
         })
     }
 
+    // ── 记录流开战链：WaitWorld → 世界启动 → Live（e0231n 消费） ──────
+
+    /// 记录流在局 latch 读数（`[env+0x610]`；0=未 latch）。
+    pub fn in_game_0610(&self) -> i32 {
+        self.in_game_0610
+    }
+
+    /// 待消费世界启动请求数（0x1b GameStart 入队）。
+    pub fn world_start_requests(&self) -> usize {
+        self.world_start_requests.len()
+    }
+
+    /// join 参数接缝（0x10/0x15 站体入参；事件 +0x34 布局未证）。
+    pub fn set_chain_join(&mut self, join: ChainJoin) {
+        self.chain_join = Some(join);
+    }
+
+    /// 状态 tag 读数（`[env+0x2288]`；来源未证——None=未观测）。
+    pub fn set_state_tag_reading(&mut self, tag: Option<u32>) {
+        self.state_tag_reading = tag;
+    }
+
+    /// 记录流站路由审计（帧尾逐事件；保序累计）。
+    pub fn chain_routes(&self) -> &[ChainRoute] {
+        &self.chain_routes
+    }
+
+    /// **记录流世界启动**（0x1b GameStart 真输入链的产品面）：先走
+    /// [`WorldEntryChain::begin_world`]（FUN_6f1c5bb0 十三段），再求链级
+    /// Live 门（[`crate::live_state::enter_live_from_chain`]：世界初始化成功
+    /// ∧ UI 已建 ∧ `[env+0x610]==1` ∧ tag 若已观测须活）→ glue 相位机 Live。
+    ///
+    /// 世界启动与 Live 正交：latch 未置时世界照常启动、Live 门结构化拒
+    /// （引擎侧世界启动不要求 +0x610——walkers 段 B 只写该字段）。
+    pub fn start_world_from_chain(
+        &mut self,
+        host: &mut dyn WorldStartHost,
+        t_ms: u32,
+        flag_0x80000: bool,
+        hidden_ecx: u32,
+        hidden_edx: u32,
+    ) -> Result<ChainLiveChainRecord, ChainStartError> {
+        self.begin_world(host, flag_0x80000, hidden_ecx, hidden_edx)
+            .map_err(ChainStartError::Entry)?;
+        let session_phase_before = self.session.phase();
+        let world_phase_at_entry = self.world.phase();
+        let obs = crate::live_state::ChainObservation {
+            t_ms,
+            world_initialized: self.world.world_started(),
+            ui_built: self.session.lifecycle().ui_built(),
+            in_game_0610: self.in_game_0610,
+            state_tag: self.state_tag_reading,
+        };
+        let live = self
+            .session
+            .advance_to_live_from_chain(obs)
+            .map_err(ChainStartError::Live)?;
+        Ok(ChainLiveChainRecord {
+            live,
+            observation: obs,
+            session_phase_before,
+            world_phase_at_entry,
+            world_initialized: obs.world_initialized,
+        })
+    }
+
+    /// 消费一条世界启动请求（两段式第二段；None=无请求）。
+    pub fn service_world_start_request(
+        &mut self,
+        host: &mut dyn WorldStartHost,
+        flag_0x80000: bool,
+        hidden_ecx: u32,
+        hidden_edx: u32,
+    ) -> Option<Result<ChainLiveChainRecord, ChainStartError>> {
+        if self.world_start_requests.is_empty() {
+            return None;
+        }
+        let t_ms = self.world_start_requests.remove(0);
+        Some(self.start_world_from_chain(host, t_ms, flag_0x80000, hidden_ecx, hidden_edx))
+    }
+
     // ── 接缝②：世界初始化 → 走时门开（F3 站显式事件输入） ─────────────
 
     /// 加入站 FUN_6f3107d0/6f310870（→JOINED；双形=`full`）。
@@ -685,6 +859,11 @@ impl WorldEntryChain {
             observer_pending,
             script,
             script_ticks,
+            chain_routes,
+            in_game_0610,
+            world_start_requests,
+            chain_join,
+            state_tag_reading,
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
@@ -693,6 +872,14 @@ impl WorldEntryChain {
         // 引擎位形=[env+0x610] 槽位记录=chain.rs 预算支注记）。草稿每帧
         // 整体重同步，防跨帧漂移。
         chain.sync_save_budget(world.session.records[0].save_budget_02e0);
+        // 分发门读数帧头快照（[env+slot*0x304+0x278]；站写在帧尾，帧内读数
+        // 恒定——引擎同步序的产品面一帧偏移注记）。
+        let slot_states: Vec<u32> = world
+            .session
+            .records
+            .iter()
+            .map(|r| r.state_0278.max(0) as u32)
+            .collect();
         let mut bridge = ChainHostBridge {
             host,
             chain,
@@ -702,7 +889,12 @@ impl WorldEntryChain {
             pump_errors: chain_pump_errors,
             lane: script.as_mut(),
             script_ticks: Vec::new(),
+            slot_states,
+            state_tag: *state_tag_reading,
         };
+        // 帧前事件走查（FUN_6f30ade0(env,0)；走时门早退前的站事件分发——
+        // 0x10/0x15/0x1b/0x1c 不依赖门，0x1e/0x1f 仍归门内信用环）。
+        bridge.walk_event_records();
         let report = world
             .drive_tick(ticks, &mut bridge, ts_ms)
             .map_err(|e| match e {
@@ -726,6 +918,19 @@ impl WorldEntryChain {
         // 观察者→站路由（刀9 解禁，事实L）：泵步内收集的 fire 0x01/0x02 在
         // 帧尾经分发体 FUN_6f354240 决策后施加站体（一帧内偏移注记见模块头）。
         Self::drain_observer_pending(ticks, world, observer_pending, host);
+        // 记录流站路由（e0231n）：latch 排空→[env+0x610] 写会话槽位域；
+        // 0x10/0x15/0x1b/0x1c 事件→站体（引擎=泵步内同步，产品面帧尾
+        // 一帧内偏移注记同观察者面）。
+        Self::drain_chain_events(
+            chain,
+            world,
+            host,
+            chain_routes,
+            in_game_0610,
+            world_start_requests,
+            chain_join,
+            ts_ms.max(0) as u32,
+        );
         for trigger_slot in completions {
             let state_before = world.session_gate_state();
             let mut sbridge = SessionHostBridge { host };
@@ -735,6 +940,93 @@ impl WorldEntryChain {
         }
         *last_drive = Some(report);
         Ok(report)
+    }
+
+    /// 记录流站路由排空（FUN_6f3098d0 跳表产品面）：latch→`[env+0x610]` 写
+    /// 会话槽位域；0x10/0x15 join（参数接缝缺席=结构化拒）、0x1b 状态 3+
+    /// 世界启动请求入队（类键 0x4009007e）、0x1c 开跑站、余帧 Unsupported、
+    /// 载荷<4 字节=ParseError 形（不回调）。每条落档 [`ChainRoute`]。
+    #[allow(clippy::too_many_arguments)]
+    fn drain_chain_events(
+        chain: &mut CommandRecordChain,
+        world: &mut WorldRuntime,
+        host: &mut dyn WorldTickHost,
+        routes: &mut Vec<ChainRoute>,
+        in_game_0610: &mut i32,
+        world_start_requests: &mut Vec<u32>,
+        join: &Option<ChainJoin>,
+        ts_ms: u32,
+    ) {
+        if let Some(latch) = chain.take_latch_0610() {
+            *in_game_0610 = latch;
+            // [env+0x610] 唯一已证写方（0x6f309c07）：时钟泵局部槽读数随之。
+            world.session.local_slot_0610 = latch;
+        }
+        for ev in chain.take_events() {
+            let state_before = world.session_gate_state();
+            // 站体槽=0：走查体回调实参 `cb(event, 0)` 第二参为字面 0（e0231n
+            // raw）；事件 +0x10 泵槽（[`ChainEvent::pump_slot`]）仅记录流槽
+            // 选择/计量审计，不作站体槽。
+            let slot = 0usize;
+            let kind = ev.kind.unwrap_or(0) as i32;
+            let outcome = match ev.outcome {
+                ChainEventOutcome::Station(ChainStation::Join { full }) => match join {
+                    None => ChainRouteOutcome::JoinParamsMissing,
+                    Some(j) => {
+                        let mut bridge = SessionHostBridge { host };
+                        match world.session.join(
+                            &mut bridge,
+                            slot,
+                            kind,
+                            full,
+                            &j.descriptor,
+                            j.net_a,
+                            j.net_b,
+                        ) {
+                            Ok(accepted) => ChainRouteOutcome::Join { full, accepted },
+                            Err(_) => ChainRouteOutcome::SlotError,
+                        }
+                    }
+                },
+                ChainEventOutcome::Station(ChainStation::State3) => {
+                    let mut bridge = SessionHostBridge { host };
+                    let accepted = world
+                        .session
+                        .on_event_state3(&mut bridge, slot, kind)
+                        .unwrap_or(false);
+                    // 世界启动真输入=GameStart 类键（观察者分发面，E-0212 raw j）：
+                    // 两段式入队，调用方 service_world_start_request 消费。
+                    let world_start_queued = ev.event_key == Some(EVENT_KEY_START);
+                    if world_start_queued {
+                        world_start_requests.push(ts_ms);
+                    }
+                    ChainRouteOutcome::State3 {
+                        accepted,
+                        world_start_queued,
+                    }
+                }
+                ChainEventOutcome::Station(ChainStation::State4) => {
+                    let mut bridge = SessionHostBridge { host };
+                    let accepted = world
+                        .session
+                        .on_event_playing(&mut bridge, slot, kind)
+                        .unwrap_or(false);
+                    ChainRouteOutcome::Playing { accepted }
+                }
+                ChainEventOutcome::Unsupported => ChainRouteOutcome::Unsupported,
+                ChainEventOutcome::ParseError { len } => ChainRouteOutcome::ParseError { len },
+            };
+            let state_after = world.session_gate_state();
+            routes.push(ChainRoute {
+                frame: ev.frame,
+                class: ev.class,
+                kind: ev.kind,
+                slot: ev.pump_slot,
+                outcome,
+                state_before,
+                state_after,
+            });
+        }
     }
 
     /// Save 观察者臂执行面（FUN_6f251820 逐段）：可存档门→存档暂停站
@@ -1101,6 +1393,41 @@ struct ChainHostBridge<'a> {
     lane: Option<&'a mut ScriptLane>,
     /// 本帧逐子步执行报告（车道侧收集，frame 收口整体回写链）。
     script_ticks: Vec<TickExecReport>,
+    /// 分发段 B 门读数快照（帧头；index=slot）。
+    slot_states: Vec<u32>,
+    /// 状态 tag 显式读数（None=未观测）。
+    state_tag: Option<u32>,
+}
+
+impl ChainHostBridge<'_> {
+    /// 泵首记录链走查（`FUN_6f30ade0(env,0)` 产品面，tick_runtime
+    /// `WorldTickHost::record_walk` 注）：步进队首**非帧族**记录（0x10/0x15/
+    /// 0x1b/0x1c 等站事件）——该族 consumed 恒 0、不补命令缓冲，故不走走时门
+    /// 内补给环；0x1e/0x1f 计量记录仍归 [`ChainHostBridge::command_chain_step`]
+    /// 信用环（走时门开才步）。帧前调用=引擎序（走时门早退前已完成事件分发）。
+    fn walk_event_records(&mut self) {
+        let map = self.sender_map.clone();
+        while self
+            .chain
+            .records()
+            .first()
+            .is_some_and(|r| r.mode().is_none())
+        {
+            let env = ChainDispatchEnv {
+                slot_states: &self.slot_states,
+                state_tag: self.state_tag,
+            };
+            let r = self
+                .chain
+                .step_gated(&mut *self.pump, self.local_slot, &env, &|k| {
+                    map.get(&k).copied().unwrap_or(crate::netcmd::SENDER_UNSET)
+                });
+            if r.is_err() {
+                *self.pump_errors += 1;
+                break;
+            }
+        }
+    }
 }
 
 impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
@@ -1112,20 +1439,24 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
             return self.host.command_chain_step();
         }
         let map = self.sender_map.clone();
+        let env = ChainDispatchEnv {
+            slot_states: &self.slot_states,
+            state_tag: self.state_tag,
+        };
         let r = self
             .chain
-            .command_chain_step(&mut self.pump, self.local_slot, &|k| {
+            .step_gated(&mut self.pump, self.local_slot, &env, &|k| {
                 map.get(&k).copied().unwrap_or(crate::netcmd::SENDER_UNSET)
             });
-        match r {
-            Ok(v) => v,
-            Err(_) => {
+        r.map_or_else(
+            |_| {
                 // 装配面畸形（流/解码错）——审计计数+枯竭语义（不中止帧，
                 // 帧内泵语义=信用供给失败断环——E-0231 暂停语义同通路）。
                 *self.pump_errors += 1;
                 None
-            }
-        }
+            },
+            |report| report.map(|r| r.local_credit as i32),
+        )
     }
     fn record_walk(&mut self) {
         self.host.record_walk()

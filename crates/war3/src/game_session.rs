@@ -247,6 +247,23 @@ impl GameSession {
         Ok(rec)
     }
 
+    /// WaitWorld → Live：**记录流开战链**（e0231n 消费；0x1b GameStart→
+    /// 世界启动成功+UI 已建+`[env+0x610]` latch 的真实输入路径）。
+    ///
+    /// 契约单一源=[`crate::live_state::enter_live_from_chain`]（门：世界启动
+    /// 终门/UI 构造域/latch/tag 若已观测）；其余簿记同 [`GameSession::
+    /// advance_to_live`]。观测注入路（外部探针/证言）不受影响。
+    pub fn advance_to_live_from_chain(
+        &mut self,
+        obs: crate::live_state::ChainObservation,
+    ) -> Result<crate::live_state::LiveEntryRecord, crate::live_state::ChainLiveError> {
+        let rec = crate::live_state::enter_live_from_chain(&mut self.lifecycle, obs)?;
+        self.phase_history.push(Phase::Live);
+        self.transitions.push(Transition::Phase(Phase::Live));
+        self.live_entry = Some(rec);
+        Ok(rec)
+    }
+
     /// 输入面：提交一条会话命令。
     ///
     /// 已支持三面：

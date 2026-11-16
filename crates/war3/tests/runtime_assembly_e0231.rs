@@ -689,13 +689,12 @@ fn world_events_registry_pending_unsupported_explicit() {
         status_of(gt, "session-state-turn-tail"),
         ConsumerStatus::Closed
     );
+    // tick_exec 接线泵刀（20d48ef3）已把 JASS tick 执行域接为 Closed
+    // （注册单一源=`world_events`；本断言曾与前者漂移，2026-11-16 勘正）。
+    assert_eq!(status_of(gt, "jass-tick-execution"), ConsumerStatus::Closed);
     // Pending（消费方存在性已证、语义体未取——无可执行钩）。
     assert_eq!(
         status_of(gt, "world-simulation-body"),
-        ConsumerStatus::Pending
-    );
-    assert_eq!(
-        status_of(gt, "jass-tick-execution"),
         ConsumerStatus::Pending
     );
     // Unsupported（无证据面——单位移动/寻路/战斗伤害/AI 红线不实现）。

@@ -1,0 +1,22 @@
+{
+ "_comment": "E-0231 增补刀N（P2 世界运行闭环刀面）——未决②④ 收口：①事件构造体 FUN_6f2f7a40(CNetEventGameStart)/FUN_6f2f7850(CNetEventGameReady)/FUN_6f2f6f50(CNetEventGameCreate)/FUN_6f2f71a0(CNetEventGameJoin)/FUN_6f2f7d00(PlayerJoin)/FUN_6f2f7ed0(PlayerReady)+callers/callees——决定回调体内 [evt+0x14]==1 的写入来源（uVar2 第 5 参与 payload 字段消歧；E-0210g 派发表已定 7 参形）；②时间戳源 FUN_6f14cd40 体+与 FUN_6f14cbe0 合并边界消歧（E-0231 未决②）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（共享会话未切，首投不带 open_binary）。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f7a40" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f2f7a40" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2f7a40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f7850" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2f7850" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f6f50" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2f6f50" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f71a0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2f71a0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f7d00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f7ed0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f14cd40" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f14cd40" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f14cd40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f14cbe0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f14cd40" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f14cd40" } }
+ ]
+}

@@ -41,6 +41,11 @@ pub enum ObservationSource {
     VisibleCounterpart,
     /// 用户证言（用户当面确认世界已推进）。
     UserAttestation,
+    /// **记录流开战链**（e0231n 取证班廿一）：0x1b GameStart 记录→世界启动
+    /// 成功+UI 已建+`[env+0x610]` latch——引擎内真实输入转移，非外部观测
+    /// 亦非模型自推断（与 [`ObservationSource::HeadlessSelf`] 判据不同：
+    /// 门字段全部来自记录流/世界启动编排，模型不造值）。
+    ChainGameStart,
     /// 本机/模型自观测（headless 模型自身或本机离屏探针）——**Live 进入
     /// 拒绝**：本机四读数全零（E-0206/E-0104），「构造完成→世界计时」
     /// 断点原因本机不可读。
@@ -59,6 +64,7 @@ impl ObservationSource {
             ObservationSource::OtherMachineProbe => "他机只读探针",
             ObservationSource::VisibleCounterpart => "可见对照",
             ObservationSource::UserAttestation => "用户证言",
+            ObservationSource::ChainGameStart => "记录流开战链",
             ObservationSource::HeadlessSelf => "本机/模型自观测",
         }
     }
@@ -133,12 +139,67 @@ impl LiveEntryError {
 /// Live 进入登记（成功后被 [`crate::game_session::GameSession`] 簿记的记录）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LiveEntryRecord {
-    /// 观测时刻（透传 [`LiveObservation::t_ms`]）。
+    /// 观测时刻（透传 [`LiveObservation::t_ms`] / 记录流帧时刻）。
     pub t_ms: u32,
     /// 观测来源。
     pub source: ObservationSource,
-    /// 进入时状态 tag 原始 dword（审计面：进入证据可回溯）。
-    pub state_tag: u32,
+    /// 进入时状态 tag 原始 dword（审计面；None=未观测——记录流路 tag 来源
+    /// 未证，不造值）。
+    pub state_tag: Option<u32>,
+}
+
+/// 记录流开战链的 Live 门读数（e0231n；字段全部来自引擎内真实输入）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainObservation {
+    /// 世界启动请求所在帧时间戳（ms，显式输入）。
+    pub t_ms: u32,
+    /// 世界启动编排已过终门（FUN_6f1c5bb0——`WorldRuntime::world_started`）。
+    pub world_initialized: bool,
+    /// CGameUI 构造域已建（glue 相位机 `ui_built`；E-0193 ctor 时序）。
+    pub ui_built: bool,
+    /// `[env+0x610]`（0x10/0x15 段 B latch 写方 0x6f309c07）。
+    pub in_game_0610: i32,
+    /// 状态 tag `[env+0x2288]`（None=未观测——不参与门）。
+    pub state_tag: Option<u32>,
+}
+
+/// 记录流 Live 门拒因。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainLiveError {
+    /// 世界启动编排未过终门。
+    WorldNotInitialized,
+    /// CGameUI 构造域未建（ui_built=false）。
+    UiNotBuilt,
+    /// `[env+0x610] != 1`（latch 未置/未在局）。
+    NotInGameMode { value: i32 },
+    /// tag 已观测且 ∈ {NONE, POOL}（FUN_6f30e910 不成立）。
+    StateTagNotAlive { tag: u32 },
+    /// 相位机序违例（非 WaitWorld/已 Live——`world_start` 透传）。
+    PhaseMachine(&'static str),
+}
+
+impl ChainLiveError {
+    /// 拒因说明（断言消息/日志直用；每条带证据锚）。
+    pub fn reason(&self) -> String {
+        match self {
+            ChainLiveError::WorldNotInitialized => {
+                "世界启动编排未过终门（FUN_6f1c5bb0 十三段——WorldRuntime::world_started=false）"
+                    .into()
+            }
+            ChainLiveError::UiNotBuilt => {
+                "CGameUI 构造域未建（glue ui_built=false——E-0193 ctor 时序）".into()
+            }
+            ChainLiveError::NotInGameMode { value } => format!(
+                "状态对象 +0x{STATE_IN_GAME_OFFSET:x}={value} != 1（latch 未置；\
+                 0x6f309c07 写方未触发）"
+            ),
+            ChainLiveError::StateTagNotAlive { tag } => format!(
+                "状态 tag +0x{STATE_TAG_OFFSET:x}=0x{tag:08x} ∈ {{NONE, POOL}}\
+                 （FUN_6f30e910「对局活」不成立）"
+            ),
+            ChainLiveError::PhaseMachine(r) => format!("相位机违例：{r}"),
+        }
+    }
 }
 
 /// 纯门求值（无副作用；先判来源，再判三个引擎判据字段——
@@ -177,6 +238,45 @@ pub fn enter_live(
     Ok(LiveEntryRecord {
         t_ms: obs.t_ms,
         source: obs.source,
+        state_tag: Some(obs.state_tag),
+    })
+}
+
+/// 记录流 Live 门纯求值（检查序=报告序；tag 仅在已观测时参与）。
+pub fn evaluate_chain(obs: &ChainObservation) -> Result<(), ChainLiveError> {
+    if !obs.world_initialized {
+        return Err(ChainLiveError::WorldNotInitialized);
+    }
+    if !obs.ui_built {
+        return Err(ChainLiveError::UiNotBuilt);
+    }
+    if obs.in_game_0610 != 1 {
+        return Err(ChainLiveError::NotInGameMode {
+            value: obs.in_game_0610,
+        });
+    }
+    if let Some(tag) = obs.state_tag {
+        if !camstate::state_tag_alive(tag) {
+            return Err(ChainLiveError::StateTagNotAlive { tag });
+        }
+    }
+    Ok(())
+}
+
+/// 记录流开战链 Live 进入：门求值 → `mark_objects_ready(true)`（CGameUI
+/// 构造域=ui_built 已过门）→ [`Lifecycle::world_start`]（转移单一源）。
+pub fn enter_live_from_chain(
+    lifecycle: &mut Lifecycle,
+    obs: ChainObservation,
+) -> Result<LiveEntryRecord, ChainLiveError> {
+    evaluate_chain(&obs)?;
+    lifecycle.mark_objects_ready(true);
+    lifecycle
+        .world_start()
+        .map_err(|v| ChainLiveError::PhaseMachine(v.reason()))?;
+    Ok(LiveEntryRecord {
+        t_ms: obs.t_ms,
+        source: ObservationSource::ChainGameStart,
         state_tag: obs.state_tag,
     })
 }
@@ -280,5 +380,62 @@ mod tests {
         assert!(!camstate::state_tag_alive(camstate::STATE_TAG_NONE));
         assert!(!camstate::state_tag_alive(camstate::STATE_TAG_POOL));
         assert!(camstate::state_tag_alive(0));
+    }
+
+    fn ok_chain() -> ChainObservation {
+        ChainObservation {
+            t_ms: 800,
+            world_initialized: true,
+            ui_built: true,
+            in_game_0610: 1,
+            state_tag: None,
+        }
+    }
+
+    #[test]
+    fn chain_gate_truth_table() {
+        assert!(evaluate_chain(&ok_chain()).is_ok());
+        let mut obs = ok_chain();
+        obs.world_initialized = false;
+        assert_eq!(
+            evaluate_chain(&obs),
+            Err(ChainLiveError::WorldNotInitialized)
+        );
+        let mut obs = ok_chain();
+        obs.ui_built = false;
+        assert_eq!(evaluate_chain(&obs), Err(ChainLiveError::UiNotBuilt));
+        let mut obs = ok_chain();
+        obs.in_game_0610 = 0;
+        assert_eq!(
+            evaluate_chain(&obs),
+            Err(ChainLiveError::NotInGameMode { value: 0 })
+        );
+        // tag 已观测才参与；NONE/POOL 拒，其他活。
+        for tag in [camstate::STATE_TAG_NONE, camstate::STATE_TAG_POOL] {
+            let mut obs = ok_chain();
+            obs.state_tag = Some(tag);
+            assert_eq!(
+                evaluate_chain(&obs),
+                Err(ChainLiveError::StateTagNotAlive { tag })
+            );
+        }
+        let mut obs = ok_chain();
+        obs.state_tag = Some(0x47414c46);
+        assert!(evaluate_chain(&obs).is_ok());
+        assert_eq!(ObservationSource::ChainGameStart.label(), "记录流开战链");
+        assert!(ObservationSource::ChainGameStart.may_enter_live());
+    }
+
+    #[test]
+    fn chain_enter_live_happy_and_second_call() {
+        let mut lc = wait_world();
+        let rec = enter_live_from_chain(&mut lc, ok_chain()).expect("合法链门应进 Live");
+        assert_eq!(rec.source, ObservationSource::ChainGameStart);
+        assert_eq!(rec.t_ms, 800);
+        assert_eq!(rec.state_tag, None, "tag 未观测不造值");
+        assert_eq!(lc.phase(), Phase::Live);
+        let err = enter_live_from_chain(&mut lc, ok_chain()).unwrap_err();
+        assert!(matches!(err, ChainLiveError::PhaseMachine(_)));
+        assert!(err.reason().contains("WaitWorld"));
     }
 }
