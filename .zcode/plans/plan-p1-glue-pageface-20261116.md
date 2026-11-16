@@ -96,3 +96,8 @@
   全绿（主树，他窗 e0096/e0217/e0224 docs 在途未触）；clippy 零新警
   （route.rs 8 参警告=既有未触）；rustfmt clean。
 - 消费注记：e0194.md 档尾。
+
+- **刀6 微刀（同班收尾）**：MM 延迟写前置序执行形状——
+  ScreenEvent::DelayedPreamble（守卫门开→注销×4+音频 fire 0x17→写字段，
+  E-0121② FUN_6f2e4470 内序；targets 既有锚消费，此前仅 `let _` 占位）；
+  pages_vertical leg_e（恰一次+先于 DelayedWrite 次序）。

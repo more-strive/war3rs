@@ -369,3 +369,58 @@ fn leg_d_vr_ls_failure_and_cancel_paths() {
     rt.mgr.route_case(14, 0x01).expect("LS Cancel 直切");
     assert_eq!(rt.mgr.current, Some(4), "LS Cancel→4");
 }
+
+// ── leg E：MM 延迟写前置序（FUN_6f2e4470 内序执行形状）──
+
+#[test]
+fn leg_e_delayed_write_preamble() {
+    let (dfa, faces, compiler, _defs, _game) = corpus();
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    build_fdf_screen(&mut rt, &compiler, &dfa, &faces, 2);
+    rt.mgr.switch_screen(2).expect("入场 MM");
+    // case0（SinglePlayerButton 面）触发延迟写：守卫开 → 前置序
+    // （注销×4+音频 fire 0x17）→ 写 +0x250=4（E-0121② 内序）。
+    rt.dispatch_case(2, 0x00, 0);
+    let pre: Vec<&ScreenEvent> = rt
+        .mgr
+        .log
+        .iter()
+        .filter(|e| matches!(e, ScreenEvent::DelayedPreamble { .. }))
+        .collect();
+    assert_eq!(pre.len(), 1, "前置序恰一次");
+    assert!(
+        matches!(
+            pre[0],
+            ScreenEvent::DelayedPreamble {
+                screen: 2,
+                unregisters: 4,
+                audio_fire_event: 0x17
+            }
+        ),
+        "注销×4+音频 fire 0x17（E-0121②）"
+    );
+    // 次序：前置序先于 DelayedWrite 落档。
+    let pos_pre = rt
+        .mgr
+        .log
+        .iter()
+        .position(|e| matches!(e, ScreenEvent::DelayedPreamble { .. }))
+        .unwrap();
+    let pos_write = rt
+        .mgr
+        .log
+        .iter()
+        .position(|e| {
+            matches!(
+                e,
+                ScreenEvent::DelayedWrite {
+                    screen: 2,
+                    value: 4,
+                    ..
+                }
+            )
+        })
+        .unwrap();
+    assert!(pos_pre < pos_write, "前置序先于写字段");
+}

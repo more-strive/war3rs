@@ -154,6 +154,15 @@ pub enum ScreenEvent {
         value: u32,
         guard_clear: bool,
     },
+    /// 延迟写前置序（FUN_6f2e4470 内序执行形状：守卫门开 → 注销
+    /// FUN_6f30fa20(0)×4 → 音频浮点 fire 0x17 → 写字段——E-0121②；
+    /// 守卫位在 [`ScreenEvent::DelayedWrite::guard_clear`] 承载，
+    /// 本事件只落注销+fire 两步）。
+    DelayedPreamble {
+        screen: u8,
+        unregisters: u32,
+        audio_fire_event: u32,
+    },
     /// 延迟切屏读消费（case0x19/case0x16 形）。
     DelayedConsumed { screen: u8, value: u32 },
     /// 延迟值==1 → Loading 跳过（载入流自管；E-0121 事实②）。
@@ -407,8 +416,16 @@ impl GlueMgr {
             .screen(index)
             .map(|s| s.delayed_guard_clear)
             .ok_or(BuildError::UnimplementedScreen(index))?;
-        let _ = targets::DELAYED_UNREGISTER;
-        let _ = targets::DELAYED_AUDIO_FIRE_EVENT;
+        // FUN_6f2e4470 内序前置两步（E-0121②）：注销 FUN_6f30fa20(0)×4 +
+        // 音频浮点 fire 0x17（事件 → +0x21c/0x10 → +0x220）；守卫门开才走
+        // （关=体首早退，前置步同样跳过——形状级如实）。
+        if guard_clear {
+            self.log.push(ScreenEvent::DelayedPreamble {
+                screen: index,
+                unregisters: 4,
+                audio_fire_event: targets::DELAYED_AUDIO_FIRE_EVENT,
+            });
+        }
         if let Some(s) = self.screen_mut(index) {
             s.write_delayed(targets::DELAYED_FIELD_MAIN, value);
         }
