@@ -22,3 +22,13 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# 多窗并发防卡顿（2026-11-16 工程配置刀 C）：test 全家（含依赖）调试信息从
+# 完整 PDB 降为行号表——crates/war3/tests 216 个测试二进制在任一 src 改动后
+# 全量重链，PDB 写量是多窗并发时的 IO 洪峰大头；瘦身后链接更快、target/debug
+# 增速更慢。panic 位置与 backtrace 行号保留（验收只消费 test result/finished-in
+# 行，不依赖变量级调试信息）。代价：本刀落地即全量指纹失效一次（付一遍全量
+# 重编+LNK1104 重试）；release 不受影响（profile.test 不进 release 链）。
+# 口径同上刀：不改变 ./war3rs.ps1 test 的调用面与验收语义，纯构建配置。
+[profile.test]
+debug = "line-tables-only"

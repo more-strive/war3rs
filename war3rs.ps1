@@ -13,9 +13,33 @@ Push-Location $PSScriptRoot
 try {
     $cargo = Get-Command cargo -ErrorAction SilentlyContinue
     if (-not $cargo) { Write-Error 'cargo 不在 PATH'; exit 127 }
+
+    # 多窗并发防卡顿（2026-11-16 工程配置刀 B）：cargo 全链（rustc/link.exe/
+    # 测试进程，优先级子进程继承）以 BelowNormal 运行——CPU 满载时前台/UI 让路。
+    # E-0028 纪律不变：退出码经 $p.ExitCode 原样写回 $LASTEXITCODE，不吞错、
+    # 不改退出码、不跳过任何失败。坑注：Start-Process -ArgumentList 不自动加
+    # 引号，含空格实参（如 --features 的值）必须显式包引号（Quote-CargoArg）。
+    function Quote-CargoArg([string]$Arg) {
+        if ($Arg -match '\s') { return '"{0}"' -f $Arg } else { return $Arg }
+    }
+    function Invoke-Cargo {
+        param([string[]]$CargoArgs)
+        $p = Start-Process -FilePath $cargo.Source -ArgumentList ($CargoArgs | ForEach-Object { Quote-CargoArg $_ }) -NoNewWindow -PassThru
+        if (-not $p) { Write-Error "Invoke-Cargo: 启动失败: $($cargo.Source)"; $script:LASTEXITCODE = 127; return }
+        # PS 5.1 坑：-PassThru 不带 -Wait 时进程对象不保留句柄，退出后 ExitCode
+        # 读出为空（实测吞掉 cargo 真实 101 变假绿 0）——启动后立刻摸 Handle 保住。
+        $null = $p.Handle
+        # 优先级设置与极快退出存在竞态，失败不影响成败判定（仅影响让路效果）。
+        try { $p.PriorityClass = 'BelowNormal' } catch { }
+        $p.WaitForExit()
+        $rc = $p.ExitCode
+        # E-0028 纪律：退出码不可读=响红（125），绝不静默当 0（假绿比失败更危险）。
+        if ($rc -isnot [int]) { Write-Error "Invoke-Cargo: 退出码不可读: $($cargo.Source) $($CargoArgs -join ' ')"; $rc = 125 }
+        $script:LASTEXITCODE = $rc
+    }
     switch ($Command) {
-        'test' { & $cargo.Source test --workspace }
-        'build' { & $cargo.Source build --workspace --release }
+        'test' { Invoke-Cargo @('test', '--workspace') }
+        'build' { Invoke-Cargo @('build', '--workspace', '--release') }
         'package' {
             throw '尚无经 REA 与资源解析重新验收的独立游戏入口，不能生成游戏成品包。见 docs/PROJECT.md P4。'
         }
@@ -24,7 +48,7 @@ try {
             # docs/P4_PACK_RESEARCH.md §7 设计）：产物=重建程序+自述清单，
             # 范围=主菜单预览·非成品。成败一律由 $LASTEXITCODE 判定（E-0028 纪律，
             # 不吞错、不改退出码、不跳过任何失败）。
-            & $cargo.Source build --release -p war3 --features "render fontraster" --bin menu_preview
+            Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster', '--bin', 'menu_preview')
             if ($LASTEXITCODE -ne 0) { Write-Error "package-milestone: cargo build failed (exit=$LASTEXITCODE)"; exit $LASTEXITCODE }
             $exe = Join-Path $PSScriptRoot 'target\release\menu_preview.exe'
             if (-not (Test-Path -LiteralPath $exe)) { Write-Error "package-milestone: artifact missing: $exe"; exit 1 }
