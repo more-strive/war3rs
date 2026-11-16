@@ -41,6 +41,10 @@ pub mod device;
 // 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
 // encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+// 实体→模型渲染生命周期（E-0235 消费·实体渲染刀：EntityId 绑定→动画快照
+// →销毁释放，三失败面结构化；2026-11-16 渲染链接线收口刀晋升入 lib——
+// 前形态=tests #[path] 双编译，见 plan-entity-render-20261116.md 尾）。
+pub mod entity_render;
 pub mod frame3d;
 pub mod frameui;
 pub mod gpu_ui;
@@ -62,6 +66,10 @@ pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
+pub use entity_render::{
+    BindError, BindReport, BindingAudit, EntityPartSnapshot, EntityRenderRegistry,
+    EntityRenderSnapshot, EntitySnapshotStats, ModelResource, PartTexture,
+};
 pub use frame3d::{Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame};
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,

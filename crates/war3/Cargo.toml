@@ -118,6 +118,12 @@ required-features = ["render"]
 name = "font_kern_e0234"
 required-features = ["render"]
 
+# E-0235 消费·实体渲染生命周期验收（2026-11-16 实体渲染刀；模块已晋升 lib
+# ——2026-11-16 渲染链接线收口刀，前 #[path] 双编译形态退役）。
+[[test]]
+name = "entity_render_e0235"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

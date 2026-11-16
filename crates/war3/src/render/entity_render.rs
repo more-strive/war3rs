@@ -1,12 +1,12 @@
 //! 实体→模型渲染生命周期（E-0235 消费·实体渲染刀；2026-11-16）。
 //!
 //! 契约=`.zcode/plans/plan-entity-render-20261116.md`。消费面：
-//! - **E-0235 刀10·⑤班**（[`war3::render::anima`] 骨架求值+CPU 蒙皮承载）——
+//! - **E-0235 刀10·⑤班**（[`crate::render::anima`] 骨架求值+CPU 蒙皮承载）——
 //!   其工程承载声明（线性插值承载/四元数 wxyz 布局未证/GNDX 单骨刚性/
 //!   序列选一=首循环）全部继承，本模块不新增承载、不开新语义；
-//! - **E-0235 刀2/刀3**（[`war3::render::model3d::ModelMesh`] GEOS 合批+材质
+//! - **E-0235 刀2/刀3**（[`crate::render::model3d::ModelMesh`] GEOS 合批+材质
 //!   配对三源定谳+纹理槽解析；灰部件白贴图回退=刀3 既有承载）；
-//! - **E-0229 增补十二**（[`war3::world_entities::EntityId`] 实体锚；实体=静态
+//! - **E-0229 增补十二**（[`crate::world_entities::EntityId`] 实体锚；实体=静态
 //!   审计对象零行为——本模块只挂渲染绑定，不越界）；
 //! - **E-0231/E-0212 tick 纪律**：动画时间=**显式入参**（帧驱动时间戳同族
 //!   `i32` 毫秒），本模块零墙钟（不读任何系统时钟）。
@@ -24,14 +24,14 @@
 //! 动画求值体=E-0235 ah/ai/aj 沿留①）；实体级序列选择（单位行为面）；缺纹理
 //! 引擎行为。
 //!
-//! **模块承载状态**：未经 lib 注册（`render/mod.rs` 归属他窗——接线请求在
-//! 计划文件），由 `tests/entity_render_e0235.rs` 经 `#[path]` 双编译承载；
-//! 内部 `war3::` 前缀=外置形态，晋升 lib 时改写 `crate::`（宿主装配班先例）。
+//! **模块承载状态**：已入 lib（`render/mod.rs` 注册，2026-11-16 渲染链接线
+//! 收口刀执行 `plan-entity-render-20261116.md` 尾晋升请求；前 `#[path]`
+//! 双编译形态退役，测试经 `war3::render::entity_render` 正式引用）。
 
-use war3::model::MdlxModel;
-use war3::render::anima::{skin_vertex, Skeleton, Xform};
-use war3::render::model3d::ModelMesh;
-use war3::world_entities::EntityId;
+use crate::model::MdlxModel;
+use crate::render::anima::{skin_vertex, Skeleton, Xform};
+use crate::render::model3d::ModelMesh;
+use crate::world_entities::EntityId;
 
 /// 模型资源（绑定输入；模型缺失面显式承载——解析失败/缺档由调用侧归并为
 /// [`ModelResource::Missing`]，本模块不接触装载链）。
@@ -121,7 +121,7 @@ pub struct EntityPartSnapshot {
 }
 
 /// 实体渲染快照（CPU 面；自含顶点/索引/部件，GPU 上传层可直接消费——
-/// 顶点 `{pos3,uv2}` 与 [`war3::render::model3d`] 20B 步长同形）。
+/// 顶点 `{pos3,uv2}` 与 [`crate::render::model3d`] 20B 步长同形）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct EntityRenderSnapshot {
     pub entity: EntityId,

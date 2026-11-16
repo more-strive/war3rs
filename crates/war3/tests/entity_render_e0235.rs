@@ -4,8 +4,8 @@
 //! 消费证据：E-0235 刀2/刀3（`ModelMesh` 合批+配对+纹理槽）/刀4（BONE=374+
 //! HELP=11 节点锚）/刀10·⑤班（`render/anima.rs` 骨架+CPU 蒙皮承载+真档
 //! MODEL3D-SKEL 口径）+E-0229 增补十二（EntityId 锚）+E-0231/E-0212 tick
-//! 纪律（显式时间戳零墙钟）。模块经 `#[path]` 双编译承载（未入 lib——接线
-//! 请求在计划文件）。
+//! 纪律（显式时间戳零墙钟）。模块已入 lib（2026-11-16 渲染链接线收口刀
+//! 晋升；前 `#[path]` 双编译形态退役）。
 //!
 //! 两层向量：
 //! 1. 真档层（`war3.mpq` `MainMenu3d.mdx`，缺席=skip-with-reason）：绑定锚
@@ -13,21 +13,16 @@
 //! 2. 合成层（直构 `MdlxModel`）：三失败面+静态 bind pose+蒙皮位移真值+
 //!    生命周期闭环。
 
-// 双编译域吞审计面未消费项（is_empty=仓清空审计，套件经 len 消费）。
-#[allow(dead_code)]
-#[path = "../src/render/entity_render.rs"]
-mod entity_render;
-
 mod common;
 
 use std::path::Path;
 
-use entity_render::{BindError, EntityRenderRegistry, ModelResource, PartTexture};
 use war3::model::{
     parse, BoneNode, GenObject, Geoset, KeyFrameF32, KeyTrackF32, Material, MaterialLayer,
     MdlxModel, Sequence,
 };
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::render::entity_render::{BindError, EntityRenderRegistry, ModelResource, PartTexture};
 use war3::render::model3d::ModelMesh;
 use war3::render::Skeleton;
 use war3::world_entities::EntityId;

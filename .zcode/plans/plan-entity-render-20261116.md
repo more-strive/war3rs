@@ -122,3 +122,7 @@ sha256 `cc2f5bc7…89bf6a`，缺席=skip-with-reason 沿惯例）：
   挡 lib——非本刀面（本刀文件不入 lib 编译图），按冻结树配方收口。
 - 提交清单（三文件）：`crates/war3/src/render/entity_render.rs`、
   `crates/war3/tests/entity_render_e0235.rs`、本计划文件。
+
+## 收口注记（2026-11-16 渲染链接线收口刀）
+
+尾节「接线请求（本窗不改，归 lib/render 归属窗）」已由渲染链归属窗执行：`render/mod.rs` 增 `pub mod entity_render;`+再导出（BindError/BindReport/BindingAudit/EntityPartSnapshot/EntityRenderRegistry/EntityRenderSnapshot/EntitySnapshotStats/ModelResource/PartTexture），模块内 `war3::` 前缀改写 `crate::`，`tests/entity_render_e0235.rs` 撤 `#[path]` 双编译改 `war3::render::entity_render` 正式引用，Cargo.toml `[[test]]` 注册（required-features=["render"]）。语义零改动；冻结 worktree 验证 entity_render_e0235 8/8（真档层+合成层照旧）+同域回归全绿（见 plan-render-wiring-20261116.md）。U-ER-1..4 沿留不变。

@@ -104,7 +104,10 @@
 //! - 安装根/语料/字体启动行；`SCREEN-BUILT`/`FRAMEDEF-MISSING`/`SCREEN-SWITCHED`
 //!   /`AUDIO-LEFT`/`AUDIO-ENTERED`/`FOCUS-TRANSFER`/`CASE-DISPATCHED`/
 //!   `ESC-ROUTED`/`UNIMPLEMENTED-SCREEN`/`UNSUPPORTED-SCREEN`/`AUDIO-TRANSITION-
-//!   SKIPPED` 等结构化行；`SUMMARY frames=… elapsed_ms=… budget_reached=…
+//!   SKIPPED` 等结构化行；在窗路径每呈现帧 `SUBMIT-AUDIT screen=… quads=…
+//!   … texture-epoch=…` 行（E-0234 提交带审计=DrawList 派生原版记账，
+//!   2026-11-16 渲染链接线收口刀接线；glFinish 门列=工程承载输入非观测）；
+//!   `SUMMARY frames=… elapsed_ms=… budget_reached=…
 //!   adapter=…`；`--audio-backend recording` 时逐条 `AUDIO-CALL` 行。
 //! - 失败：`INSTALL-ROOT-ERROR`/`BLOCKED` 结构化行+退出码 3（fatal_code 语义）；
 //!   用法错误退出码 2。
@@ -140,6 +143,7 @@ use war3::loader::installroot::{
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
+use war3::render::frameui::submit_audit_e0234;
 use war3::render::shell::{RunBudget, CLEAR_COLOR};
 use war3::render::{
     backdrop_background, clamp_surface_extent, derive_present_mode, derive_surface_config,
@@ -1009,6 +1013,11 @@ struct PreviewApp {
     dumped: bool,
     /// 背景层 3D 首点灯态（`render::model3d`；格式跟踪=surface 重配重建）。
     model3d: Option<Model3dState>,
+    /// GpuUiRenderer 纹理 epoch 计数（屏切=纹理表切换边界，E-0216 刀D 沿留
+    /// 接线；2026-11-16 渲染链接线收口刀）。
+    ui_epoch: u64,
+    /// epoch 已锚定的屏号（`None`=首帧未锚定；`GlueMgr::current` 同型 `u8`）。
+    ui_screen: Option<u8>,
 }
 
 /// 背景层渲染态（格式+渲染器+深度附着）。
@@ -1037,6 +1046,8 @@ impl PreviewApp {
             dump_frame,
             dumped: false,
             model3d: None,
+            ui_epoch: 0,
+            ui_screen: None,
         }
     }
 
@@ -1184,7 +1195,45 @@ impl PreviewApp {
                     .get_or_insert_with(|| HookGfx::init(&gfx.device, &gfx.queue, format));
                 // surface 重配后格式变化→原地换管线（buffers 保留；同格式零动作）。
                 hook.ui.ensure_format(&gfx.device, &gfx.queue, format);
+                // 纹理 epoch 边界（E-0216 刀D 沿留「归其单写者窗」接线收口）：
+                // 屏切=纹理表切换（每屏 `slot.list.textures`+`tex_cache[cur]`
+                // 上传物屏内恒定、跨屏必变；同表长异内容是真实位形=epoch 契约
+                // 防御目标），换屏必 bump——重访旧屏复用 tex_cache 但 GpuUiRenderer
+                // 缓存来自他屏表，同样越界清空；首帧（None→Some）即启用缓存。
+                // `ensure_format` 换管线自带全清（E-0216 刀E 既有面，零触及）。
+                if self.ui_screen != Some(cur) {
+                    self.ui_epoch += 1;
+                    hook.ui.set_texture_epoch(self.ui_epoch);
+                    self.ui_screen = Some(cur);
+                }
                 let texs = self.tex_cache[cur as usize].as_ref().unwrap();
+                // 提交带审计行（E-0234 审计刀沿留「消费方接线归呈现窗」收口）：
+                // 每呈现帧对当前屏 DrawList 派生原版提交记账等价形状（统计域
+                // +0x5c/+0x60/+0x64+逐纹理段发射）。glFinish 门列=原版设备域
+                // 读数（this+0x504 位 0x20，E-0012/E-0234 k..l），wgpu 呈现路径
+                // 无重建侧读数源——工程承载恒 false（位清=门开=glFinish 支），
+                // 行值如实反映该输入非观测；`texture-epoch` 列=epoch 接线
+                // 可观测面（`None`=缓存关闭）。
+                const FINISH_GATE_FLAG_504_20: bool = false;
+                let gate_label = if FINISH_GATE_FLAG_504_20 {
+                    "closed"
+                } else {
+                    "open"
+                };
+                let audit = submit_audit_e0234(&slot.list, FINISH_GATE_FLAG_504_20);
+                println!(
+                    "SUBMIT-AUDIT screen={} quads={} textures={} runs={} draws={} prims={} \
+                     calls={} gl-finish-gate={} texture-epoch={:?}",
+                    cur,
+                    slot.list.quads.len(),
+                    slot.list.textures.len(),
+                    audit.runs.len(),
+                    audit.stats.draw_acc_05c,
+                    audit.stats.prims_acc_060,
+                    audit.stats.calls_064,
+                    gate_label,
+                    hook.ui.texture_epoch(),
+                );
                 // 内容面直绘单 pass（clear 已先行→`None`=LoadOp::Load 叠加，
                 // shell ContentHook「clear→内容」两 pass 结构同形；E-0216①④
                 // painter 序/E-0223⑤ 采样器分流/E-0224③ 6 索引模板由
