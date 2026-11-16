@@ -374,7 +374,7 @@ fn gate_pause_and_non_jass_families() {
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
 /// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （CreateMIDISound——main 停点，音频面下一刀）/表外名——四类全部结构化拒
+/// （CreateUnit——main 停点，单位面下一刀）/表外名——四类全部结构化拒
 /// （fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
@@ -385,10 +385,10 @@ fn unsupported_natives_fail_structured() {
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
-    let err = core.try_call("CreateMIDISound", &[h, h, h]).unwrap_err();
+    let err = core.try_call("CreateUnit", &[h, h, h, h, h]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("CreateMIDISound").unwrap().fn_va,
+        war3::jass::native("CreateUnit").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -649,7 +649,7 @@ fn convert_identity_family_and_create_group() {
         .try_call(
             "ConvertPlayerColor",
             &[Slot {
-                kind: slot_kind::INTEGER,
+                kind: war3::jass::slot_kind::INTEGER,
                 value: 3,
             }],
         )
@@ -660,7 +660,7 @@ fn convert_identity_family_and_create_group() {
         .try_call(
             "ConvertRace",
             &[Slot {
-                kind: slot_kind::INTEGER,
+                kind: war3::jass::slot_kind::INTEGER,
                 value: 7,
             }],
         )
@@ -843,7 +843,7 @@ fn cfgmain_player_margins_and_structured_guards() {
     use war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
 
     let i = |v: i32| Slot {
-        kind: slot_kind::INTEGER,
+        kind: war3::jass::slot_kind::INTEGER,
         value: v,
     };
     let mut core = TickExecCore::new();
@@ -876,13 +876,13 @@ fn cfgmain_player_margins_and_structured_guards() {
     core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
     assert_eq!(core.map_host().placement, Some(0xAA));
 
-    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——CreateMIDISound=
-    // main 停点，音频面下一刀）/表外名（负观察 anchor=0）/组操作族
+    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——CreateUnit=
+    // main 停点，单位面下一刀）/表外名（负观察 anchor=0）/组操作族
     // （增补U 未决⑧ 全 Unsupported 沿守）。
     let err = core
-        .try_call("CreateMIDISound", &[p0a, i(0), i(0)])
+        .try_call("CreateUnit", &[p0a, i(0), i(0), i(0), i(0)])
         .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1de400);
+    assert_eq!(err.anchor, 0x6f1deef0);
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -891,4 +891,105 @@ fn cfgmain_player_margins_and_structured_guards() {
         .try_call("FirstOfGroup", &[i(0x6000_0000)])
         .unwrap_err();
     assert_ne!(err.anchor, 0, "组操作族 fn 在档=结构化拒（非静默）");
+}
+
+// ===== 9) 音频+相机界面（增补X：创建两工厂/运行三派发/状态特例/折叠域） =====
+
+use war3::script_runtime::stream_vm::NativeBridge;
+use war3::script_runtime::tick_exec::{SoundRecord, SOUND_HANDLE_BASE};
+
+/// 增补X 十臂：CreateMIDISound/CreateSoundFromLabel 记录面（句柄域
+/// 0x7000_0000 起）+StartSound/StopSound/KillSoundWhenDone 域内改写域外
+/// 静默+GetFloatGameState **==2 特例**+GetCameraBound 四臂折叠域显式输入
+/// （缺省 0.0）。
+#[test]
+fn audio_and_camera_bound_faces() {
+    let i = |v: i32| war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+    let day = core
+        .try_call("CreateMIDISound", &[i(0x11), i(20), i(20)])
+        .expect("CreateMIDISound 在档");
+    assert_eq!(day.value, SOUND_HANDLE_BASE, "声音句柄基+序");
+    let night = core
+        .try_call("CreateMIDISound", &[i(0x22), i(20), i(20)])
+        .expect("第二个 MIDI");
+    assert_eq!(night.value, SOUND_HANDLE_BASE + 1, "产物序单调");
+    let rooster = core
+        .try_call(
+            "CreateSoundFromLabel",
+            &[i(0x33), i(1), i(0), i(1), i(10000), i(10000)],
+        )
+        .expect("CreateSoundFromLabel 在档");
+    assert_eq!(rooster.value, SOUND_HANDLE_BASE + 2);
+    // 记录面（创建侧）。
+    assert_eq!(
+        core.sounds().get(&SOUND_HANDLE_BASE),
+        Some(&SoundRecord {
+            midi: true,
+            label_id: 0x11,
+            fade_in: 20,
+            fade_out: 20,
+            ..SoundRecord::default()
+        })
+    );
+    assert_eq!(
+        core.sounds().get(&(SOUND_HANDLE_BASE + 2)),
+        Some(&SoundRecord {
+            midi: false,
+            label_id: 0x33,
+            looping: true,
+            stop_when_done: true,
+            fade_in: 10000,
+            fade_out: 10000,
+            ..SoundRecord::default()
+        })
+    );
+    // 运行侧三派发：域内改写/域外静默（FUN_6f1d0b50 解析失败 no-op）。
+    core.try_call("StartSound", &[night]).expect("StartSound");
+    core.try_call("StopSound", &[day, i(1), i(1)])
+        .expect("StopSound");
+    core.try_call("KillSoundWhenDone", &[rooster])
+        .expect("KillSoundWhenDone");
+    core.try_call("StartSound", &[i(0x7fff_0000)])
+        .expect("域外句柄静默");
+    let s = |c: &TickExecCore, h: i32| c.sounds().get(&h).unwrap().clone();
+    let sn = s(&core, SOUND_HANDLE_BASE + 1);
+    assert!(sn.started, "night StartSound（GetTimeOfDay 0.0<DAWN 臂）");
+    assert!(!sn.stop_fadeout && !sn.stop_kill);
+    let sd = s(&core, SOUND_HANDLE_BASE);
+    assert!(!sd.started);
+    assert!(sd.stop_fadeout && sd.stop_kill, "StopSound(fadeout,kill)");
+    assert!(s(&core, SOUND_HANDLE_BASE + 2).kill_when_done);
+    assert_eq!(core.sounds().len(), 3);
+    // GetFloatGameState：param==2 特例（GAME_STATE_TIME_OF_DAY=ConvertFGameState
+    // (2)）——显式注入读回；miss 与 param≠2 同为 0.0。
+    core.set_float_game_state(2, 12.5);
+    let v = |c: &mut TickExecCore, st: i32| {
+        let out = c.try_call("GetFloatGameState", &[i(st)]).unwrap();
+        f32::from_bits(out.value as u32)
+    };
+    assert_eq!(v(&mut core, 2), 12.5, "==2 特例读槽");
+    assert_eq!(v(&mut core, 1), 0.0, "≠2 恒 0");
+    // GetCameraBound 四臂：折叠域显式输入〔MinY,MinX,MaxY,MaxX〕=管理器
+    // +0x4cc/+0x4d0/+0x4d4/+0x4d8（布局钉定）；缺省 0.0。
+    let f0 = |c: &mut TickExecCore, n: &str| {
+        let out = c.try_call(n, &[]).unwrap();
+        f32::from_bits(out.value as u32)
+    };
+    for n in [
+        "GetCameraBoundMinY",
+        "GetCameraBoundMinX",
+        "GetCameraBoundMaxY",
+        "GetCameraBoundMaxX",
+    ] {
+        assert_eq!(f0(&mut core, n), 0.0, "{n} 缺省 0（W-⑤）");
+    }
+    core.set_camera_bound_folds([-5376.0, -10240.0, 3840.0, 10240.0]);
+    assert_eq!(f0(&mut core, "GetCameraBoundMinY"), -5376.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMinX"), -10240.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMaxY"), 3840.0);
+    assert_eq!(f0(&mut core, "GetCameraBoundMaxX"), 10240.0);
 }

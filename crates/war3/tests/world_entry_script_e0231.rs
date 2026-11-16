@@ -769,7 +769,7 @@ fn bin_script_lane_double_run() {
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
-        "script main: stop CreateMIDISound @ 0x6f1de400",
+        "script main: stop CreateUnit @ 0x6f1deef0",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {

@@ -213,7 +213,7 @@ fn 列内容_开发增补单段上限() {
                 "{} 开发列单段 {} 字超 45（刀面/验证/日期叙述入详情档消费注记）: {}…",
                 r.id,
                 seg.chars().count(),
-                &seg[..seg.len().min(30)]
+                seg.chars().take(30).collect::<String>()
             );
         }
         for seg in split_top_segments(&r.cells[5]) {
@@ -223,7 +223,7 @@ fn 列内容_开发增补单段上限() {
                 "{} 增补列单段 {} 字超 50（事实与经过入详情档增补段，索引只留引用 token）: {}…",
                 r.id,
                 seg.chars().count(),
-                &seg[..seg.len().min(30)]
+                seg.chars().take(30).collect::<String>()
             );
         }
     }

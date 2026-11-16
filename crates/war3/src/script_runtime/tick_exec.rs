@@ -136,6 +136,38 @@ pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
 /// 唯一身份，与 timer/hevent 分域；组操作族未实现=结构化拒）。
 pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
 
+/// sound 句柄基（E-0211 增补X：CreateMIDISound 0x6f1de400/
+/// CreateSoundFromLabel 0x6f1de980——会话域→声音系统派发→工厂
+/// （FUN_6f21a980/6f21a720=E-0129 Miles 运行期域不建模）→`FUN_6f2651d0`
+/// 句柄注册〔同幂等原语〕；产品=不透明唯一身份，与 timer/hevent/group
+/// 分域）。
+pub const SOUND_HANDLE_BASE: i32 = 0x7000_0000;
+
+/// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
+/// 承载；Miles 播放链=E-0129 域不建模）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct SoundRecord {
+    /// 工厂二态（FUN_6f21a980=MIDI/FUN_6f21a720=Label）。
+    pub midi: bool,
+    /// label 串 id（FUN_6f0516f0 RCString→cstr 消费链——产品存实参 id）。
+    pub label_id: i32,
+    /// fadeIn/fadeOut（MIDI 双参/Label 后二参同位）。
+    pub fade_in: i32,
+    pub fade_out: i32,
+    /// Label 工厂三旗（SBBBII 中三 B）。
+    pub looping: bool,
+    pub is_3d: bool,
+    pub stop_when_done: bool,
+    /// StartSound 0x6f1f8180（FUN_6f1d0b50 解析成功→FUN_6f30ee60 门→
+    /// FUN_6f222a00 派发）——记录面。
+    pub started: bool,
+    /// StopSound 0x6f1f8200（解析成功→FUN_6f22c100(fadeout, kill)）。
+    pub stop_fadeout: bool,
+    pub stop_kill: bool,
+    /// KillSoundWhenDone 0x6f1efcb0（解析→FUN_6f21d3d0）。
+    pub kill_when_done: bool,
+}
+
 // ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
 
 /// journal 行（单调 seq——[`crate::tick_runtime`] 世界 journal 的执行域
@@ -484,6 +516,21 @@ pub struct TickExecCore {
     /// TEST/JZ 零门：创建形参 (1,0)=缺则建，零返仅分配失败域；生命周期
     /// 静态未钉=显式输入，缺省 true）。
     game_ui_alive: bool,
+    /// 声音域记录面（增补X——键=句柄）。
+    sounds: BTreeMap<i32, SoundRecord>,
+    /// CreateMIDISound/CreateSoundFromLabel 产物序（SOUND_HANDLE_BASE 起）。
+    next_sound_handle: i32,
+    /// GetFloatGameState 0x6f1e2500：**param==2 特例**（GAME_STATE_TIME_OF_DAY
+    /// =ConvertFGameState(2)——common.j 常量对合）→FUN_6f2676d0(2) 槽取
+    /// +FUN_6f03adf0 float 读；param≠2 恒 0。值源=运行期游戏状态——显式
+    /// 输入（缺省 miss→0.0）。
+    float_game_states: BTreeMap<i32, f32>,
+    /// GetCameraBoundMinY/MinX/MaxY/MaxX 0x6f1e1810..8a0：相机管理器
+    /// 〔CGameUI+0x254〕**+0x4cc=MinY/+0x4d0=MinX/+0x4d4=MaxY/+0x4d8=MaxX**
+    /// （=SetCameraBounds min/max 折叠域四字段——增补V「折叠沿留」的布局
+    /// 钉定）。折叠值=四角运行期角度矩阵变换后 min/max（FUN_6f347b80 静态
+    /// 不可折算）——显式输入；缺省 None→各 0.0（管理器 ctor 初值未证 W-⑤）。
+    camera_bound_folds: Option<[f32; 4]>,
 }
 
 impl TickExecCore {
@@ -503,6 +550,10 @@ impl TickExecCore {
             camera_margins: CameraMarginsPrefs::default(),
             presentation: PresentationState::default(),
             game_ui_alive: true,
+            sounds: BTreeMap::new(),
+            next_sound_handle: SOUND_HANDLE_BASE,
+            float_game_states: BTreeMap::new(),
+            camera_bound_folds: None,
         }
     }
 
@@ -520,6 +571,28 @@ impl TickExecCore {
     /// GetCameraMargin 偏好输入写面（显式输入——运行期用户配置的产品注入口）。
     pub fn camera_margins_mut(&mut self) -> &mut CameraMarginsPrefs {
         &mut self.camera_margins
+    }
+
+    /// 声音域读面（增补X——创建/运行记录）。
+    pub fn sounds(&self) -> &BTreeMap<i32, SoundRecord> {
+        &self.sounds
+    }
+
+    /// GetFloatGameState 显式输入注入口（增补X——键=fgamestate 枚举值，
+    /// 引擎仅 param==2 特例 wired）。
+    pub fn set_float_game_state(&mut self, state: i32, value: f32) {
+        self.float_game_states.insert(state, value);
+    }
+
+    /// GetCameraBound* 折叠域显式输入注入口（增补X——[MinY,MinX,MaxY,MaxX]
+    /// 对应管理器 +0x4cc/+0x4d0/+0x4d4/+0x4d8）。
+    pub fn set_camera_bound_folds(&mut self, folds: [f32; 4]) {
+        self.camera_bound_folds = Some(folds);
+    }
+
+    /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
+    fn camera_fold(&self, idx: usize) -> f32 {
+        self.camera_bound_folds.map(|f| f[idx]).unwrap_or(0.0)
     }
 
     /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
@@ -963,6 +1036,102 @@ impl NativeBridge for TickExecCore {
                 }
                 Ok(null_slot())
             }
+            // ===== E-0211 增补X 音频+相机界面（2026-11-16 JASS 执行闭环班·
+            // 刀二；体级取证见 e0211x 摘要；Miles 播放链=E-0129 域不建模，
+            // 全记录面）=====
+            // FUN_6f1de400（SII)Hsound：会话域→声音系统〔session+0x54〕
+            // vt+0x1c 派发→FUN_6f02fbf0 门→FUN_6f0516f0(label)→工厂
+            // FUN_6f21a980→FUN_6f2651d0 注册——产品=新声音句柄+MIDI 记录。
+            "CreateMIDISound" => {
+                let h = self.next_sound_handle;
+                self.next_sound_handle += 1;
+                self.sounds.insert(
+                    h,
+                    SoundRecord {
+                        midi: true,
+                        label_id: handle_arg(args, 0),
+                        fade_in: handle_arg(args, 1),
+                        fade_out: handle_arg(args, 2),
+                        ..SoundRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1de980（SBBBII)Hsound：同形（工厂 FUN_6f21a720+三旗）。
+            "CreateSoundFromLabel" => {
+                let h = self.next_sound_handle;
+                self.next_sound_handle += 1;
+                self.sounds.insert(
+                    h,
+                    SoundRecord {
+                        midi: false,
+                        label_id: handle_arg(args, 0),
+                        looping: args.get(1).map(|s| s.value != 0).unwrap_or(false),
+                        is_3d: args.get(2).map(|s| s.value != 0).unwrap_or(false),
+                        stop_when_done: args.get(3).map(|s| s.value != 0).unwrap_or(false),
+                        fade_in: handle_arg(args, 4),
+                        fade_out: handle_arg(args, 5),
+                        ..SoundRecord::default()
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f8180：FUN_6f1d0b50 解析（声音句柄域）→FUN_6f30ee60
+            // 门→FUN_6f222a00 派发——记录面 started（域外句柄静默 no-op）。
+            "StartSound" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.started = true;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f8200：解析→FUN_6f22c100(fadeout, kill)——记录面。
+            "StopSound" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.stop_fadeout = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                    rec.stop_kill = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1efcb0：解析→FUN_6f21d3d0——记录面。
+            "KillSoundWhenDone" => {
+                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                    rec.kill_when_done = true;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e2500（Hfgamestate)R：**param==2 特例**（=
+            // GAME_STATE_TIME_OF_DAY）→槽取+float 读；param≠2 恒 0.0。
+            "GetFloatGameState" => {
+                let state = handle_arg(args, 0);
+                let v = if state == 2 {
+                    self.float_game_states.get(&state).copied().unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
+            }
+            // FUN_6f1e18a0/870/840/810：相机管理器 +0x4cc/+0x4d0/+0x4d4/
+            // +0x4d8（=SetCameraBounds 折叠域四字段布局钉定）——折叠值=
+            // 运行期矩阵后 min/max 静态不可折算，显式输入缺省 0.0（W-⑤）。
+            "GetCameraBoundMinY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(0).to_bits() as i32,
+            }),
+            "GetCameraBoundMinX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(1).to_bits() as i32,
+            }),
+            "GetCameraBoundMaxY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(2).to_bits() as i32,
+            }),
+            "GetCameraBoundMaxX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.camera_fold(3).to_bits() as i32,
+            }),
             // FUN_6f1e1a20：四臂跳表@0x6f1e1a74→键串 {left,right,top,bottom}
             // →FUN_6f02a380(section "CameraMargins", 键, 缺省 0)→int×128.0f
             // （0x6f95d80c）；t>3 default 臂=0.0。返回 real 位型。
