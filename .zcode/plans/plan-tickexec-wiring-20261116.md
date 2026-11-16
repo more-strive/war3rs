@@ -117,3 +117,12 @@ jass_runtime+jass_e0211+frame_driver+game_session+index_format+lib；
 - **登记**：e0211s-booltype.txt 摘要+raw×10+jobs×10 入库；e0211.md 增补S+
   EVIDENCE 行段+TRACKS 行；index 锁 4/5=唯一红 E-0236 他窗在途行（归属
   fontwriter 窗，e937c8b3 在案）——本刀行全规则过。
+
+## bin 刀记录（2026-11-16 同窗第三刀：bin 级真档 e2e）
+
+- war3_game `--script`/`--corpus`/`--timer-clock ts`：三文件编译（#[path] 双编译）
+  →车道安装→begin_world 后 J3 序引导→逐帧 now 供给+fire 统计；无旗标=输出不变。
+- 真档钉值：words=45226/symbols=2241/notes=670；init 停 ConvertPlayerColor@0x6f1db850；
+  config 停 SetMapName@0x6f1f5f20；main 引擎码 6 退（null 槽门）；fires=0 如实。
+- 验证：bin_script_lane_double_run（双跑同输出+六钉值行+Live/playable 红线）
+  7/7+lib 228+域回归 60+fmt clean；主树实跑（lib 已被他窗修复后）+双跑 sha 同。

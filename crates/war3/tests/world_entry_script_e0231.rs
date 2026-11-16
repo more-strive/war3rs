@@ -660,3 +660,59 @@ fn booty_bay_corpus_lane_smoke() {
     }
     let _ = std::fs::remove_file(&tmp);
 }
+
+// ===== 7) bin 级真档 e2e：war3_game --script 车道双跑同输出（钉值） =====
+
+/// 正式 headless 入口实跑：Booty Bay 真档 → 车道编译安装（三文件单元）→
+/// begin_world → 〈init〉/config/main 引导（结构化停如实报告——禁静默红线）
+/// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
+/// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口）：
+/// 〈init〉停 ConvertPlayerColor@0x6f1db850（playercolor 常量族）；config 停
+/// SetMapName@0x6f1f5f20；main 以引擎码 6 退（〈init〉部分初始化→null 槽
+/// 有效性门——J3 码 6 语义复演，非本仓错误面）；零 fire（main 未及 arming）。
+#[test]
+fn bin_script_lane_double_run() {
+    let map = booty_path("binscript");
+    let exe = env!("CARGO_BIN_EXE_war3_game");
+    let corpus = Path::new(CORPUS);
+    assert!(corpus.join("war3.mpq").exists(), "缺基准语料 war3.mpq");
+    let run = || {
+        let out = std::process::Command::new(exe)
+            .arg("--map")
+            .arg(&map)
+            .arg("--frames")
+            .arg("6")
+            .arg("--open-gate")
+            .arg("--credit")
+            .arg("100")
+            .arg("--script")
+            .arg("--corpus")
+            .arg(corpus)
+            .arg("--timer-clock")
+            .arg("ts")
+            .output()
+            .expect("bin 启动");
+        assert!(out.status.success(), "bin 应 exit 0：{:?}", out.status);
+        String::from_utf8(out.stdout).expect("stdout UTF-8")
+    };
+    let first = run();
+    let second = run();
+    let _ = std::fs::remove_file(&map);
+    assert_eq!(first, second, "双跑 stdout 逐字节相等（无墙钟确定性）");
+    for needle in [
+        "script: lane=installed words=45226 symbols=2241 notes=670",
+        "script <init>: stop ConvertPlayerColor @ 0x6f1db850",
+        "script config: stop SetMapName @ 0x6f1f5f20",
+        "script main: ok code=6 ret=-",
+        "script_ticks fires=0 actions=0 errors=0",
+        "game_ticks_pumped=15",
+    ] {
+        assert!(
+            first.lines().any(|l| l.contains(needle)),
+            "缺行「{needle}」：\n{first}"
+        );
+    }
+    // Live 纪律+不可玩红线沿守（bin 报告面）。
+    assert!(first.contains("sess=WaitWorld"));
+    assert!(first.contains("playable=false"));
+}
