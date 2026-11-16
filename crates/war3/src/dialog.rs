@@ -36,6 +36,7 @@
 
 pub mod assembly;
 pub mod confirm;
+pub mod face;
 pub mod jass_binding;
 pub mod registry;
 pub mod verify;
