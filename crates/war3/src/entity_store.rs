@@ -1,6 +1,8 @@
 //! 实体仓与查询接口（E-0229 增补十二 消费·世界实体刀；GameTick 前置稳定面；
 //! 2026-11-14 实体实例化窗：增 doo 放置路径；2026-11-16 实体状态层第一轮：
-//! [`EntityStateLayer`]——WorldPrelude→GameTick 消费桥）。
+//! [`EntityStateLayer`]——WorldPrelude→GameTick 消费桥；第二轮：
+//! [`EntityStateLayer::observe_engine_flat_id`] 引擎平铺 id 观察位——
+//! E-0231 z2 族4 通知域消费）。
 //!
 //! 消费链两路：
 //! - **对象数据表路径**：`UnitObjDb::effective_field`（有效定义）×地图对象双表
@@ -36,9 +38,10 @@ use crate::mapload::DooFile;
 use crate::objdata::W3uFile;
 use crate::objdb::{EffectChain, QueryError, StdBand, UnitObjDb};
 use crate::world_entities::{
-    DooDefinitionRef, DooFamily, EntityAuditState, EntityId, EntityInstance, EntityJournalEntry,
-    EntityJournalOp, EntitySource, EntityStateSnapshot, EntityTemplate, InstantiateError,
-    PlacementError, PlacementFields, StateOrigin, TemplateField, TemplateId, ENTITY_SOURCE_EXT,
+    DooDefinitionRef, DooFamily, EngineFlatId, EntityAuditState, EntityId, EntityInstance,
+    EntityJournalEntry, EntityJournalOp, EntitySource, EntityStateSnapshot, EntityTemplate,
+    InstantiateError, PlacementError, PlacementFields, StateOrigin, TemplateField, TemplateId,
+    ENTITY_SOURCE_EXT,
 };
 
 fn id4(b: &[u8]) -> [u8; 4] {
@@ -392,6 +395,19 @@ pub enum EntityAnomaly {
     },
 }
 
+/// 引擎平铺 id 观察注入报告（第二轮闭合的转移可观察面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlatIdObservation {
+    /// 被观察实体。
+    pub entity: EntityId,
+    /// 注入的平铺 id（回显）。
+    pub flat_id: EngineFlatId,
+    /// 观察时层 tick 计数（观察**不推进** tick——非 GameTick 事件）。
+    pub tick: u32,
+    /// 观察时戳（显式输入回显）。
+    pub ts_ms: i32,
+}
+
 /// GameTick 审计戳报告（一次 [`EntityStateLayer::on_game_tick`] 的可观察面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TickAuditReport {
@@ -409,10 +425,12 @@ pub struct TickAuditReport {
 /// +逐实体快照（`states` 与仓实例同序，[`EntityId`] 索引直查）+层审计
 /// （tick 计数/时戳/journal/共享 seq）+异常台账四类。
 ///
-/// **唯一闭合的状态转移（第一轮）=[`Self::on_game_tick`]**：tick++/时戳/
-/// 来源→GameTick/层+逐实体 journal 追加 `TickObserved`。静态面（对象 id/
-/// 模板/未决清单/字段绑定）tick 侧零改动——零行为红线（E-0231 事实G 的
-/// GAME_TICK 链止于定时器域，实体不在链上；本层=我方审计承载非引擎复刻）。
+/// **已闭合的状态转移（逐轮登记）**：第一轮=[`Self::on_game_tick`]（tick++/
+/// 时戳/来源→GameTick/层+逐实体 journal 追加 `TickObserved`）；第二轮=
+/// [`Self::observe_engine_flat_id`]（引擎平铺 id 观察位——E-0231 z2 消费，
+/// 宿主注入不推进 tick）。静态面（对象 id/模板/未决清单/字段绑定）两侧
+/// 零改动——零行为红线（E-0231 事实G 的 GAME_TICK 链止于定时器域，实体
+/// 不在链上；本层=我方审计承载非引擎复刻）。
 ///
 /// 零行为边界：无移动/寻路/战斗/AI/动画/生命值变更面——不设方法不设字段
 /// （movement/pathing/combat-damage/ai=world_events Unsupported 在册）。
@@ -442,6 +460,7 @@ impl EntityStateLayer {
                     template_id: inst.template_id,
                     source_file: inst.source_file(),
                     unresolved: inst.unresolved.clone(),
+                    engine_flat_id: None,
                     audit: EntityAuditState::assembled(seq),
                 }
             })
@@ -500,6 +519,43 @@ impl EntityStateLayer {
             ts_ms,
             stamped: self.states.len(),
         }
+    }
+
+    /// 引擎平铺 id 观察注入（第二轮唯一闭合的转移；E-0231 z2 消费）。
+    ///
+    /// 只动两处：`engine_flat_id` 观察位（last-wins，重复注入逐次落 journal）
+    /// 与审计字段（origin→HostObservation/last_tick=层当前值**不推进**/
+    /// last_ts_ms=显式输入/journal 追加 `EngineIdObserved`）。静态面与层
+    /// journal 零改动；未知实体 id=None 无副作用。**不对我方实体派生引擎
+    /// id**——值=宿主观察通道（他机探针/对照）产物，分配序未证不猜
+    /// （[`EngineFlatId`] 档）。
+    pub fn observe_engine_flat_id(
+        &mut self,
+        id: EntityId,
+        flat_id: EngineFlatId,
+        ts_ms: i32,
+    ) -> Option<FlatIdObservation> {
+        let seq_next = self.seq.wrapping_add(1);
+        let st = self.states.get_mut(id.get() as usize)?;
+        self.seq = seq_next;
+        st.engine_flat_id = Some(flat_id);
+        st.audit.origin = StateOrigin::HostObservation;
+        st.audit.last_tick = Some(self.tick);
+        st.audit.last_ts_ms = Some(ts_ms);
+        st.audit.journal.push(EntityJournalEntry {
+            seq: seq_next,
+            op: EntityJournalOp::EngineIdObserved {
+                flat_id: flat_id.get(),
+                tick: self.tick,
+                ts_ms,
+            },
+        });
+        Some(FlatIdObservation {
+            entity: id,
+            flat_id,
+            tick: self.tick,
+            ts_ms,
+        })
     }
 
     /// 静态仓投影（只读；字段查询单一源=[`EntityStore::field`]）。

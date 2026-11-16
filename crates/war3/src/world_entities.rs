@@ -1,6 +1,7 @@
 //! 世界实体模型（E-0229 增补十二 消费·世界实体刀：有效对象定义→可审计实体实例；
 //! 2026-11-14 实体实例化窗扩刀：地图放置记录→实体实例快照；2026-11-16 实体
-//! 状态层第一轮：[`EntityStateSnapshot`] 审计模型——GameTick 消费单元）。
+//! 状态层第一轮：[`EntityStateSnapshot`] 审计模型——GameTick 消费单元；第二轮：
+//! [`EngineFlatId`] 引擎平铺 id 观察位——E-0231 z2 族4 通知域身份键）。
 //!
 //! 证据（全部在库，纯消费零新取证）：
 //! - `docs/evidence/e0229.md` 增补十二——有效定义查询=读侧组合（标准 SLK 值+
@@ -289,13 +290,46 @@ impl EntityInstance {
 //   ——`TickObserved` 是消费方打审计戳的形状，不是「引擎 tick 逐实体推进」
 //   的复刻；时戳口径=world_runtime `ts_ms: i32` 显式输入零墙钟。
 
-/// 实体状态变更来源（审计面；装配=快照建立，GameTick=tick 侧审计推进）。
+/// 引擎平铺 id（E-0231 z2 族4 通知域的实体身份键——模型输入承载）。
+///
+/// 证据锚（e0231.md 增补十七 z 轮定谳 2）：分发器 `FUN_6f0fa680` 平铺 id
+/// 位集扇出（`[this+0x98]` dword 位掩码×`[this+0xa8]` 组数→逐置位位
+/// `FUN_6f0fa7b0(组×32+位)`）；通知域 `[this+0x28]` per-id 槽头=24 位 next+
+/// 8 位 tag、节点表 `[this+0x78]` stride 8（tag 0x01<<24=实体对象在场/
+/// 0x02<<24=无实体，代数对 +0x38/+0x3c）、链终止 0xffffff、`[+0xB4]` 代计数
+/// +LRU 对 `[+0xAC]/[+0xB0]`；族4=Behavior Dispatch (l)=逐实体通知/失效
+/// 扇出（单位域更新面）。
+///
+/// **模型输入注记（不猜分配）**：我方 [`EntityId`]（仓单调分配）↔引擎平铺
+/// id 的映射（引擎侧分配序）**未证**——本类型只承载宿主观察注入的值
+/// （默认 None；观察面=[`crate::entity_store::EntityStateLayer::
+/// observe_engine_flat_id`]），不对我方实体派生引擎 id。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct EngineFlatId(u32);
+
+impl EngineFlatId {
+    /// 原始值构造（观察注入面；组数=运行期值，无静态上界——不加臆造钳制）。
+    pub fn new(v: u32) -> Self {
+        EngineFlatId(v)
+    }
+
+    /// 原始值（审计面）。
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
+
+/// 实体状态变更来源（审计面；装配=快照建立，GameTick=tick 侧审计推进，
+/// HostObservation=宿主观察注入——引擎身份位专用）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StateOrigin {
     /// 装配期物化（WorldPrelude→状态层桥建立快照）。
     Assembly,
     /// GameTick 审计戳（[`crate::entity_store::EntityStateLayer::on_game_tick`]）。
     GameTick,
+    /// 宿主观察注入（第二轮：引擎平铺 id 观察位——他机探针/对照通道产物，
+    /// 非引擎语义断言）。
+    HostObservation,
 }
 
 /// 实体 journal 操作面（每条=一个可观察审计边；零行为语义）。
@@ -303,8 +337,11 @@ pub enum StateOrigin {
 pub enum EntityJournalOp {
     /// 装配期物化（快照建立；seq=层共享单调序）。
     Materialized,
-    /// GameTick 观察审计戳（本刀唯一闭合的状态转移：只动审计四字段）。
+    /// GameTick 观察审计戳（第一轮闭合的转移：只动审计四字段）。
     TickObserved { tick: u32, ts_ms: i32 },
+    /// 引擎平铺 id 观察注入（第二轮闭合的转移：只动身份观察位+审计；
+    /// last-wins，journal 逐次落档）。
+    EngineIdObserved { flat_id: u32, tick: u32, ts_ms: i32 },
 }
 
 /// 实体 journal 行（层共享 seq 单调；与 tick_runtime journal 同形纪律）。
@@ -352,7 +389,9 @@ impl EntityAuditState {
 /// （四族族对业务语义未开=E-0231 新沿留 1；movement/pathing/combat/ai=
 /// [`crate::world_events`] Unsupported 在册）。静态面=物化时点事实的只读投影：
 /// [`Self::unresolved`] 原样保持（Unresolved 不因 tick 消解），字段值单一源
-/// 仍在模板（查询走 [`crate::entity_store::EntityStore::field`]）。
+/// 仍在模板（查询走 [`crate::entity_store::EntityStore::field`]）。唯一例外=
+/// [`Self::engine_flat_id`] **身份观察位**（非行为域：默认 None+宿主注入，
+/// 引擎侧分配序未证不猜——见其档）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntityStateSnapshot {
     /// 实体 ID（与仓实例同锚）。
@@ -365,6 +404,9 @@ pub struct EntityStateSnapshot {
     pub source_file: &'static str,
     /// 未决字段 fourCC 清单（原样保持；tick 侧不消解不猜测）。
     pub unresolved: Box<[u32]>,
+    /// 引擎平铺 id 观察位（第二轮；[`EngineFlatId`] 档——默认 None=映射未证
+    /// 不猜，宿主观察注入 last-wins；tick 戳不清除）。
+    pub engine_flat_id: Option<EngineFlatId>,
     /// 审计字段（唯一可变域——经层 [`crate::entity_store::EntityStateLayer`]）。
     pub audit: EntityAuditState,
 }

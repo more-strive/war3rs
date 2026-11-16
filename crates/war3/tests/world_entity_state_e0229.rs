@@ -1,12 +1,15 @@
-//! 实体状态层第一轮消费测试（2026-11-16：EntityStateSnapshot+TickObserved
-//! 审计转移+异常台账四类；GameTick 可消费桥）。
+//! 实体状态层消费测试（2026-11-16 第一轮：EntityStateSnapshot+TickObserved
+//! 审计转移+异常台账四类；第二轮：引擎平铺 id 观察位——E-0231 z2 族4
+//! 通知域消费；GameTick 可消费桥）。
 //!
 //! 预期权威（全部在库，零新取证）：
 //! - `docs/evidence/e0229.md` 增补十二（模板有效定义/Unresolved 保持）+
 //!   勘误三/消费注记五·六（doo 放置面 raw 承载——静态投影零语义升级）；
 //! - `docs/evidence/e0231.md` 事实G（GAME_TICK 下游链止于定时器管理器域四步，
 //!   **实体不在该链上**——状态层=我方审计承载，TickObserved 是审计戳非引擎
-//!   逐实体推进的复刻）；
+//!   逐实体推进的复刻）；增补十七 z 轮定谳 2（族4 业务体=24 位句柄链实体
+//!   通知域：分发器 6f0fa680 平铺 id 位集扇出→6f0fa7b0(组×32+位)、per-id
+//!   槽头/节点表/tag 0x01=实体对象在场——第二轮观察位锚）；
 //! - 行为红线：movement/pathing/combat-damage/ai=world_events Unsupported
 //!   在册——状态层零行为面（不设位置/生命/朝向字段，不设行为方法）。
 //!
@@ -21,7 +24,8 @@ use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{W3uFile, W3uRecord};
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::world_entities::{
-    EntityJournalOp, EntitySource, StateOrigin, TemplateField, PLACEMENT_PENDING_FIELDS,
+    EngineFlatId, EntityJournalOp, EntitySource, StateOrigin, TemplateField,
+    PLACEMENT_PENDING_FIELDS,
 };
 use war3::world_prelude::{behavior_audit, DooOutcomeKind, EntitySnapshot, PlacementReject};
 
@@ -67,8 +71,10 @@ fn synth_doo() -> DooFile {
 }
 
 /// Booty Bay war3map.doo（容器字节→MapArchive→按名读取→parse_doo_file；
-/// 唯一容器路径=套件内串行使用，无并发互踩面）。
+/// 临时容器路径带单调序号——并发调用/跨套件并行不互踩，doo 套件同配方）。
 fn booty_bay_doo() -> DooFile {
+    static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let p = Path::new(CORPUS).join("war3.mpq");
     assert!(p.exists(), "缺基准语料 war3.mpq");
     let mut archive = Archive::open(&p).expect("war3.mpq 打开");
@@ -76,7 +82,7 @@ fn booty_bay_doo() -> DooFile {
     let blob = archive
         .read_file(&crypt, b"(2)BootyBay.w3m")
         .expect("BootyBay 提取");
-    let tmp = std::env::temp_dir().join("world_entity_state_e0229_bb.tmp");
+    let tmp = std::env::temp_dir().join(format!("world_entity_state_e0229_bb_{seq}.tmp"));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     let mut map = MapArchive::open(&tmp).expect("打开 BootyBay");
     let _ = std::fs::remove_file(&tmp);
@@ -422,4 +428,131 @@ fn unresolved_fields_preserved_across_ticks_w3u_path() {
         Some(TemplateField::Effective(_))
     ));
     assert_eq!(layer.state(id).unwrap().audit.last_tick, Some(2));
+}
+
+// ---------------------------------------------------------------------------
+// ④ 第二轮：引擎平铺 id 观察位（E-0231 z2 族4 通知域——一个字段+一个转移）
+// ---------------------------------------------------------------------------
+
+/// 单实体层装配方（观察面测试共用）。
+fn single_entity_layer() -> (
+    war3::entity_store::EntityStateLayer,
+    war3::world_entities::EntityId,
+) {
+    let db = open_db();
+    let families = open_families();
+    let doo = synth_doo();
+    let domains = PlacementDomains {
+        db: &db,
+        families: &families,
+        w3b: None,
+        w3d: None,
+    };
+    let mut store = EntityStore::new();
+    let id = store
+        .instantiate_placement(&domains, &doo, 0)
+        .expect("物化");
+    (
+        snapshot_of(store, DooOutcomeKind::Loaded, vec![]).state_layer(),
+        id,
+    )
+}
+
+#[test]
+fn engine_flat_id_observation_injection_and_journal() {
+    let (mut layer, id) = single_entity_layer();
+
+    // 注入：观察位+审计字段+journal；tick 计数与层 journal 不动。
+    let r = layer
+        .observe_engine_flat_id(id, EngineFlatId::new(37), 500)
+        .expect("在档实体应可观察");
+    assert_eq!(
+        (r.entity, r.flat_id.get(), r.tick, r.ts_ms),
+        (id, 37, 0, 500),
+        "观察报告回显；tick=层当前值 0（观察不推进）"
+    );
+    let st = layer.state(id).unwrap();
+    assert_eq!(st.engine_flat_id, Some(EngineFlatId::new(37)));
+    assert_eq!(st.audit.origin, StateOrigin::HostObservation);
+    assert_eq!(st.audit.last_tick, Some(0), "层当前 tick 回填非推进");
+    assert_eq!(st.audit.last_ts_ms, Some(500));
+    assert_eq!(
+        st.audit.journal,
+        vec![
+            war3::world_entities::EntityJournalEntry {
+                seq: 1,
+                op: EntityJournalOp::Materialized,
+            },
+            war3::world_entities::EntityJournalEntry {
+                seq: 3,
+                op: EntityJournalOp::EngineIdObserved {
+                    flat_id: 37,
+                    tick: 0,
+                    ts_ms: 500,
+                },
+            },
+        ],
+        "层装配行 seq2、首观察 seq3（层共享 seq 续接）"
+    );
+    assert_eq!(layer.tick(), 0, "观察≠GameTick：层计数不推进");
+    assert_eq!(
+        layer.journal().len(),
+        1,
+        "层 journal 只记层级事件（装配行）"
+    );
+
+    // last-wins 重注入：字段覆盖、journal 逐次落档。
+    layer
+        .observe_engine_flat_id(id, EngineFlatId::new(41), 510)
+        .expect("重观察");
+    let st = layer.state(id).unwrap();
+    assert_eq!(st.engine_flat_id, Some(EngineFlatId::new(41)));
+    assert_eq!(st.audit.journal.len(), 3);
+    assert_eq!(st.audit.journal[2].seq, 4, "层共享 seq 续接（重注入序=4）");
+
+    // 未知实体：None 无副作用。
+    let ghost = war3::world_entities::EntityId::new(99);
+    assert!(layer
+        .observe_engine_flat_id(ghost, EngineFlatId::new(1), 0)
+        .is_none());
+    assert_eq!(layer.states().len(), 1);
+    assert_eq!(
+        layer.state(id).unwrap().engine_flat_id,
+        Some(EngineFlatId::new(41))
+    );
+}
+
+#[test]
+fn engine_flat_id_survives_tick_stamps_and_static_face_holds() {
+    let (mut layer, id) = single_entity_layer();
+    layer
+        .observe_engine_flat_id(id, EngineFlatId::new(37), 500)
+        .expect("观察");
+    let before = layer.state(id).unwrap().clone();
+
+    // tick 戳后：观察位保留、来源翻 GameTick、审计推进。
+    layer.on_game_tick(600);
+    let st = layer.state(id).unwrap();
+    assert_eq!(
+        st.engine_flat_id,
+        Some(EngineFlatId::new(37)),
+        "tick 戳不清除观察位"
+    );
+    assert_eq!(st.audit.origin, StateOrigin::GameTick);
+    assert_eq!(st.audit.last_tick, Some(1));
+    assert_eq!(st.audit.last_ts_ms, Some(600));
+    assert_eq!(st.audit.journal.len(), 3, "Materialized+观察+tick 戳");
+
+    // 静态面双转移后不变（零行为红线回执）。
+    assert_eq!(st.obj_id, before.obj_id);
+    assert_eq!(st.template_id, before.template_id);
+    assert_eq!(st.source_file, before.source_file);
+    assert_eq!(st.unresolved, before.unresolved);
+    assert_eq!(layer.store().len(), 1);
+    assert!(behavior_audit().all_unsupported());
+    assert_eq!(
+        EngineFlatId::new(37).get(),
+        37,
+        "新类型往返（构造面仅审计承载，无派生语义）"
+    );
 }
