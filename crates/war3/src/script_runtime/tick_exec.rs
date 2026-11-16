@@ -42,6 +42,14 @@
 //! GameTick 载荷同域，worldclock::PAYLOAD_SCALE 单位族）；分发站源有效
 //! 性门（`[[源+0xc]+0x28]&[+0x24]==0xffffffff`）=本域注册源在档即 true。
 
+//! **Convert* 恒等族+CreateGroup（E-0211 增补T/U，2026-11-16）**：块
+//! 0x6f1db6d0..0x6f1db9f0 连续 44 native 全域 `return param_1`（字节形
+//! `55 8B EC 8B 45 08 5D C3` ×0x10 对齐+44 伪码全等）——枚举句柄值=实参
+//! 整值（无界检查=如实转录）；CreateGroup=池对象+FUN_6f2651d0 注册的产品
+//! 句柄。解锁〈init〉全局常量带（common.j 33 名 Convert 引用面+blizzard.j
+//! bj_lastCreatedGroup）——Booty Bay 〈init〉结构化停（ConvertPlayerColor）
+//! 解除。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -88,6 +96,24 @@ pub const TIMER_HANDLE_BASE: i32 = 0x4000_0000;
 /// 值=`基+注册序`（注册序=registry 记录 seq——HandleId 语义下仅需不透明
 /// 唯一）。
 pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
+
+/// group 句柄基（CreateGroup 产品面身份——引擎=池对象〔FUN_6f1012b0(1)
+/// →+0x54〕+`FUN_6f2651d0(obj,0)` 注册〔E-0211 增补U 体读〕；产品=不透明
+/// 唯一身份，与 timer/hevent 分域；组操作族未实现=结构化拒）。
+pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
+
+/// Convert* 恒等族块界（E-0211 增补T：0x6f1db6d0..0x6f1db9f0 连续 44 个
+/// native 全域 `return param_1`——块字节读 `55 8B EC 8B 45 08 5D C3` 每
+/// 0x10 对齐 0xCC 填充 + 44 体伪码全等；块界内 NATIVE_TABLE 条目即本族）。
+pub const CONVERT_BLOCK_LO: u32 = 0x6f1d_b6d0;
+/// 块尾开区间（0x6f1db9f0=CopySaveGame，非本族）。
+pub const CONVERT_BLOCK_HI: u32 = 0x6f1d_b9f0;
+
+/// 名→块内恒等族判定（机械推导=NATIVE_TABLE fn_va 落块界；表内该带 44 条
+/// sig 全形 `(I)H*;`——枚举句柄值即整值本身）。
+pub fn is_convert_identity(name: &str) -> bool {
+    jass::native(name).is_some_and(|e| e.fn_va >= CONVERT_BLOCK_LO && e.fn_va < CONVERT_BLOCK_HI)
+}
 
 /// 族1 订阅目标（[node+0x18] 分发站宿主对象的产品面——E-0231 事实J：
 /// 族1 fire 虚调 vt 槽3=CTriggerWar3 分发站同槽）。
@@ -185,6 +211,9 @@ pub struct TickExecCore {
     ctx_slot5: Option<i32>,
     next_seq: u32,
     next_timer_handle: i32,
+    /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
+    /// bj_lastCreatedGroup 等消费）。
+    next_group_handle: i32,
 }
 
 impl TickExecCore {
@@ -198,6 +227,7 @@ impl TickExecCore {
             ctx_slot5: None,
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
+            next_group_handle: GROUP_HANDLE_BASE,
         }
     }
 
@@ -278,6 +308,20 @@ impl NativeBridge for TickExecCore {
                 kind: slot_kind::INTEGER,
                 value: args.first().map(|s| s.value).unwrap_or(0),
             }),
+            // Convert* 恒等族（E-0211 增补T）：块 0x6f1db6d0..0x6f1db9f0
+            // 44 体全 `return param_1`（cdecl 字节形 55 8B EC 8B 45 08 5D C3
+            // ×0x10 对齐）——枚举句柄值=实参整值原样；返回型按 sig=H*。
+            // 〈init〉common.j 全局常量带（PLAYER_COLOR_RED..=BROWN 等 33 名
+            // 引用面）由此解锁；无界检查（引擎体无界检查=如实转录）。
+            _ if is_convert_identity(name) => Ok(handle_slot(handle_arg(args, 0))),
+            // CreateGroup（E-0211 增补U 体读）：池对象+FUN_6f2651d0 注册——
+            // 产品=新 group 句柄（组操作族未实现=结构化拒；blizzard.j 全局
+            // 带 bj_lastCreatedGroup 消费）。
+            "CreateGroup" => {
+                let h = self.next_group_handle;
+                self.next_group_handle += 1;
+                Ok(handle_slot(h))
+            }
             // FUN_6f25cce0→FUN_6f0437e0(timeout,0x80204,trigger,periodic,0)
             // （增补P M②）：注册链五步中的①型门/③值域门经 registry；
             // ②④步=引擎源对象挂接——产品面=族1 节点+隐式源句柄（注册产物
@@ -489,6 +533,12 @@ impl TickExecDomain {
             globals: BTreeMap::new(),
             strings: StringHeap::new(),
         }
+    }
+
+    /// 全局变量读面（〈init〉产物对账：PLAYER_COLOR_RED 等常量带；未初始化
+    /// 单元照原样透出——调用方按 `initialized` 判）。
+    pub fn global(&self, name: &str) -> Option<&VarCell> {
+        self.globals.get(name)
     }
 
     /// 会话形态按名运行（宿主推进面——`<init>`/config/main/arming 函数；

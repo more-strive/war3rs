@@ -1,0 +1,316 @@
+===== 0x6f1e8cc0 =====
+
+uint FUN_6f1e8cc0(undefined4 param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  int iVar2;
+  uint uVar3;
+  
+  piVar1 = (int *)FUN_6f1d1550();
+  if (piVar1 != (int *)0x0) {
+    switch(param_2) {
+    case 0:
+      uVar3 = FUN_6f1e7af0();
+      return uVar3;
+    case 1:
+                    /* WARNING: Could not recover jumptable at 0x6f1e8cf8. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+      uVar3 = (**(code **)(*piVar1 + 0x13c))();
+      return uVar3;
+    case 2:
+      uVar3 = FUN_6f66ea60(0);
+      return uVar3;
+    case 3:
+      return piVar1[0x7f] & 2;
+    case 4:
+      return piVar1[0x7f] & 0xd;
+    case 5:
+      if ((piVar1[0x7a] != 0) && (iVar2 = FUN_6f47b960(), iVar2 != 0)) {
+        return 1;
+      }
+      break;
+    case 6:
+      if ((piVar1[0x7a] != 0) && (iVar2 = FUN_6f47b9b0(), iVar2 != 0)) {
+        return 1;
+      }
+      break;
+    case 7:
+      if ((piVar1[0x7a] != 0) && (iVar2 = FUN_6f47ba00(), iVar2 != 0)) {
+        return 1;
+      }
+      break;
+    case 8:
+      if ((piVar1[0x7a] != 0) && (iVar2 = FUN_6f47ba90(), iVar2 != 0)) {
+        return 1;
+      }
+      break;
+    case 9:
+    case 10:
+    case 0xe:
+    case 0xf:
+    case 0x10:
+    case 0x11:
+    case 0x12:
+    case 0x13:
+    case 0x14:
+      uVar3 = FUN_6f1daf80();
+      return uVar3 & piVar1[0x92];
+    case 0xb:
+      uVar3 = FUN_6f470b80();
+      return uVar3;
+    case 0xc:
+      uVar3 = FUN_6f470920();
+      return uVar3;
+    case 0xd:
+      uVar3 = FUN_6f470b20();
+      return uVar3;
+    case 0x15:
+      uVar3 = FUN_6f470980();
+      return uVar3;
+    case 0x16:
+      uVar3 = FUN_6f4709e0();
+      return uVar3;
+    case 0x17:
+      uVar3 = FUN_6f470ac0();
+      return uVar3;
+    case 0x18:
+      uVar3 = FUN_6f470a60();
+      return uVar3;
+    case 0x19:
+      return (uint)(0 < piVar1[0x56]);
+    case 0x1a:
+      return (uint)(0 < piVar1[0x57]);
+    }
+  }
+  return 0;
+}
+
+
+===== 0x6f1de080 =====
+
+void FUN_6f1de080(void)
+
+{
+  int *piVar1;
+  int iVar2;
+  int *piVar3;
+  undefined4 uVar4;
+  int *piVar5;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c0170;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  piVar5 = (int *)0x0;
+  local_8 = 1;
+  FUN_6f214c40(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  iVar2 = FUN_6f0219f0();
+  uVar4 = *(undefined4 *)(iVar2 + 0x70);
+  FUN_6f214c40(uVar4);
+  FUN_6f038b20(uVar4);
+  iVar2 = FUN_6f1012b0(1);
+  piVar1 = *(int **)(iVar2 + 0x54);
+  piVar3 = (int *)0x0;
+  if (piVar1 != (int *)0x0) {
+    FUN_6f214c40();
+    (**(code **)(*piVar1 + 0x1c))();
+    iVar2 = FUN_6f02fbf0();
+    if (iVar2 != 0) {
+      piVar1[1] = piVar1[1] + 1;
+      piVar3 = piVar1;
+      piVar5 = piVar1;
+    }
+  }
+  FUN_6f1c3200();
+  FUN_6f2651d0(piVar3,0);
+  local_8 = 0xffffffff;
+  if (piVar3 != (int *)0x0) {
+    piVar1 = piVar3 + 1;
+    *piVar1 = *piVar1 + -1;
+    if (*piVar1 == 0) {
+      (**(code **)*piVar3)();
+    }
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(piVar5);
+  return;
+}
+
+
+===== 0x6f1f1e70 =====
+
+void FUN_6f1f1e70(undefined4 param_1)
+
+{
+  undefined4 uVar1;
+  
+  uVar1 = FUN_6f1c3330(param_1);
+  FUN_6f1c3200();
+  FUN_6f2651d0(uVar1,0);
+  return;
+}
+
+
+===== 0x6f1f5f20 =====
+
+void FUN_6f1f5f20(void)
+
+{
+  undefined4 uVar1;
+  
+  uVar1 = FUN_6f1fba20();
+  FUN_6f051310(uVar1);
+  return;
+}
+
+
+===== 0x6f1f5e90 =====
+
+void FUN_6f1f5e90(void)
+
+{
+  undefined4 uVar1;
+  
+  uVar1 = FUN_6f1fba20();
+  FUN_6f051310(uVar1);
+  return;
+}
+
+
+===== 0x6f1f64a0 =====
+
+void FUN_6f1f64a0(undefined4 param_1)
+
+{
+  *(undefined4 *)(DAT_6fbe4238 + 0x44) = param_1;
+  return;
+}
+
+
+===== 0x6f1f6b70 =====
+
+void FUN_6f1f6b70(undefined4 param_1)
+
+{
+  FUN_6f1cbb20(param_1);
+  return;
+}
+
+
+===== 0x6f1f56a0 =====
+
+void FUN_6f1f56a0(undefined1 param_1)
+
+{
+  *(undefined1 *)(*(int *)(DAT_6fbe4238 + 0x30) + 0x48) = param_1;
+  return;
+}
+
+
+===== 0x6f1df300 =====
+
+void FUN_6f1df300(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  FUN_6f1cd480(param_1,param_2,param_3);
+  return;
+}
+
+
+===== 0x6f1f4090 =====
+
+void FUN_6f1f4090(undefined4 *param_1,undefined4 *param_2,undefined4 *param_3,undefined4 *param_4,
+                 undefined4 *param_5,undefined4 *param_6,undefined4 *param_7,undefined4 *param_8)
+
+{
+  int iVar1;
+  undefined4 *puVar2;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  iVar1 = FUN_6f34f3a0();
+  local_28 = *param_1;
+  local_24 = *param_2;
+  local_20 = *param_3;
+  local_1c = *param_4;
+  local_18 = *param_5;
+  local_14 = *param_6;
+  local_10 = *param_7;
+  local_c = *param_8;
+  puVar2 = &local_28;
+  FUN_6f34da20(puVar2);
+  FUN_6f345420(puVar2);
+  if (*(int *)(iVar1 + 0x3c0) != 0) {
+    FUN_6f3913b0();
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+===== 0x6f1e1a20 =====
+
+float FUN_6f1e1a20(undefined4 param_1)
+
+{
+  int iVar1;
+  
+  iVar1 = 0;
+  switch(param_1) {
+  case 0:
+    break;
+  case 1:
+    break;
+  case 2:
+    break;
+  case 3:
+    break;
+  default:
+    goto switchD_6f1e1a2d_default;
+  }
+  iVar1 = FUN_6f02a380(0);
+switchD_6f1e1a2d_default:
+  return (float)iVar1 * 128.0;
+}
+
+
+===== 0x6f1f4940 =====
+
+void FUN_6f1f4940(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  
+  iVar1 = FUN_6f34f3a0();
+  if (iVar1 != 0) {
+    uVar2 = FUN_6f0516f0();
+    uVar3 = FUN_6f0516f0(uVar2);
+    FUN_6f366f10(uVar3,uVar2);
+  }
+  return;
+}
+
+
+===== 0x6f1f5ef0 =====
+
+void FUN_6f1f5ef0(void)
+
+{
+  FUN_6f0516f0();
+  FUN_6f33ce60();
+  return;
+}
+

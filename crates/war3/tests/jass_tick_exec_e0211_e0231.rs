@@ -520,7 +520,9 @@ fn registration_family_bridge_all_21() {
         assert_eq!(rec.trigger, t);
         let expect_key = match (nat.domain, enum_v) {
             (EventDomain::ObjectParam, _) => match nat.name {
-                "TriggerRegisterTimerEvent" => Some(war3::script_runtime::trigger_events::KEY_TIMER_EVENT),
+                "TriggerRegisterTimerEvent" => {
+                    Some(war3::script_runtime::trigger_events::KEY_TIMER_EVENT)
+                }
                 "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
                 _ => None,
             },
@@ -540,10 +542,7 @@ fn registration_family_bridge_all_21() {
     }
     assert_eq!(core.registry.registrations().len(), 21);
     // GameState 固定键索引：该键下恰本触发器一条。
-    assert_eq!(
-        core.registry.registered_for(KEY_GAME_STATE_EVENT),
-        vec![t]
-    );
+    assert_eq!(core.registry.registered_for(KEY_GAME_STATE_EVENT), vec![t]);
 }
 
 /// 注册门结构化拒（禁静默 0 槽）：③值域门外/缺枚举→锚=注册 native fn VA；
@@ -606,4 +605,71 @@ fn trigger_execute_wait_shares_action_ring() {
     let out = core.try_call("TriggerExecuteWait", &[h_slot(t)]).unwrap();
     assert_eq!(out.value, 0);
     assert_eq!(core.take_reentrant_calls(), vec![0x77]);
+}
+
+// ===== E-0211 增补T/U（2026-11-16）：Convert* 恒等族+CreateGroup =====
+
+/// 恒等族机械推导与调用面：块界=NATIVE_TABLE fn_va 落
+/// [0x6f1db6d0, 0x6f1db9f0)（E-0211 增补T：44 体 `return param_1`）；调用
+/// 返回=句柄型槽、值=实参整值原样（无界检查=引擎体如实转录）；CreateGroup
+/// 产物=GROUP_HANDLE_BASE 起递增不透明句柄。
+#[test]
+fn convert_identity_family_and_create_group() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{
+        is_convert_identity, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO, GROUP_HANDLE_BASE,
+    };
+
+    // 机械推导：块界内 NATIVE_TABLE 条目=恒等族（44 条），块界外知名 native
+    // 不入族；sig 全形 `(I)H*;`。
+    let in_block: Vec<&str> = war3::jass::natives()
+        .filter(|e| e.fn_va >= CONVERT_BLOCK_LO && e.fn_va < CONVERT_BLOCK_HI)
+        .map(|e| e.name)
+        .collect();
+    assert_eq!(in_block.len(), 44, "块界内条目数（E-0211 增补T 块读）");
+    for e in war3::jass::natives() {
+        if e.fn_va >= CONVERT_BLOCK_LO && e.fn_va < CONVERT_BLOCK_HI {
+            assert!(
+                e.sig.starts_with("(I)H") && e.sig.ends_with(';'),
+                "{} sig 应为 (I)H*; 形：{}",
+                e.name,
+                e.sig
+            );
+        }
+    }
+    assert!(is_convert_identity("ConvertPlayerColor"));
+    assert!(is_convert_identity("ConvertRace"));
+    assert!(!is_convert_identity("SetMapName"));
+    assert!(!is_convert_identity("GetHandleId"));
+
+    // 调用面：句柄值=实参整值。
+    let mut core = TickExecCore::new();
+    let out = core
+        .try_call(
+            "ConvertPlayerColor",
+            &[Slot {
+                kind: slot_kind::INTEGER,
+                value: 3,
+            }],
+        )
+        .unwrap();
+    assert_eq!(out.kind, slot_kind::HANDLE);
+    assert_eq!(out.value, 3);
+    let out = core
+        .try_call(
+            "ConvertRace",
+            &[Slot {
+                kind: slot_kind::INTEGER,
+                value: 7,
+            }],
+        )
+        .unwrap();
+    assert_eq!(out.kind, slot_kind::HANDLE);
+    assert_eq!(out.value, 7);
+    let out = core.try_call("CreateGroup", &[]).unwrap();
+    assert_eq!(out.kind, slot_kind::HANDLE);
+    assert_eq!(out.value, GROUP_HANDLE_BASE);
+    let out = core.try_call("CreateGroup", &[]).unwrap();
+    assert_eq!(out.value, GROUP_HANDLE_BASE + 1, "递增不透明身份");
 }

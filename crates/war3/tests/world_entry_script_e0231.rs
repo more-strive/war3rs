@@ -621,26 +621,43 @@ fn booty_bay_corpus_lane_smoke() {
     chain
         .install_script_lane(out.words, out.symbol_names)
         .expect("真档装载遍");
-    // 〈init〉引导（引擎形 Instance 建立场）：真档全局初始化带 native 调用面
-    // （playercolor 常量族）——首个未支持 native 处**结构化停**（禁静默槽
-    // 红线；fn_va 锚=注册面单一源；钉值=语料确定性）。
+    // 〈init〉引导（引擎形 Instance 建立场）：E-0211 增补T 恒等族落码后
+    // 真档全局常量带（common.j 33 名 Convert 引用面+blizzard.j CreateTimer/
+    // CreateGroup）全量执行至完成（码 1）。
     match chain.script_run_named("<init>", false) {
         Some(RunOutcome::Ran { result, .. }) => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name,
-                anchor,
-                ..
-            }) => {
-                assert_eq!(name, "ConvertPlayerColor");
-                assert_eq!(anchor, 0x6f1d_b850, "natives 表 fn VA");
+            Ok(exit) => {
+                assert_eq!(exit.code, EXIT_COMPLETED, "〈init〉应至完成：{exit:?}");
             }
-            other => panic!("〈init〉预期结构化停（未支持 native），得 {other:?}"),
+            Err(other) => panic!("〈init〉应完成（恒等族+CreateGroup 已落码），得 {other:?}"),
         },
         other => panic!("〈init〉应可运行：{other:?}"),
     }
-    // config 引导（引擎形 run_init=true——E-0211 J3 FUN_6f1e99f0）。真档
-    // config 即刻调用未支持 native（注册面在档实现体未取证）→**结构化停**
-    // （VmError::NativeUnsupported 禁静默槽——红线沿守，非回退）。
+    // 常量带对账（E-0211 增补T：句柄值=实参整值——common.j globals 原文
+    // ConvertPlayerColor(0)/…(11) 与 ConvertRace(1)/…(7)）。
+    let exec = chain.script_exec_mut().expect("车道在场");
+    for (name, value) in [
+        ("PLAYER_COLOR_RED", 0),
+        ("PLAYER_COLOR_BROWN", 11),
+        ("RACE_HUMAN", 1),
+        ("RACE_OTHER", 7),
+    ] {
+        let cell = exec.global(name).expect("全局常量应已初始化");
+        assert!(cell.initialized, "{name} 未初始化");
+        assert_eq!(cell.value, value, "{name} 恒等族句柄值");
+    }
+    // blizzard.j 全局带（CreateTimer ×3+CreateGroup ×1 消费面）。
+    let group = exec
+        .global("bj_lastCreatedGroup")
+        .expect("bj_lastCreatedGroup");
+    assert!(group.initialized && group.value != 0, "CreateGroup 句柄");
+    let timer = exec
+        .global("bj_lastStartedTimer")
+        .expect("bj_lastStartedTimer");
+    assert!(timer.initialized && timer.value != 0, "CreateTimer 句柄");
+    // config 引导（引擎形 run_init=true——E-0211 J3 FUN_6f1e99f0）：〈init〉
+    // 完成后真档 config 首个未支持 native=SetMapName（E-0211 增补U：体读在
+    // 档未转录=结构化停，fn_va 锚=注册面单一源）。
     match chain.script_boot_config() {
         Some(RunOutcome::Ran { result, .. }) => match result {
             Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
@@ -648,10 +665,8 @@ fn booty_bay_corpus_lane_smoke() {
                 anchor,
                 ..
             }) => {
-                // 未支持 native 结构化停（fn_va 锚=注册面单一源）。
-                assert!(!name.is_empty());
-                assert_ne!(anchor, 0, "锚=注册表 fn VA");
-                eprintln!("booty config structured stop: {name} @ {anchor:#x}");
+                assert_eq!(name, "SetMapName");
+                assert_eq!(anchor, 0x6f1f_5f20, "natives 表 fn VA");
             }
             Err(other) => panic!("预期 NativeUnsupported，得 {other:?}"),
             Ok(exit) => panic!("真档 config 预期结构化停（未支持 native），得完成 {exit:?}"),
@@ -666,10 +681,11 @@ fn booty_bay_corpus_lane_smoke() {
 /// 正式 headless 入口实跑：Booty Bay 真档 → 车道编译安装（三文件单元）→
 /// begin_world → 〈init〉/config/main 引导（结构化停如实报告——禁静默红线）
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
-/// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口）：
-/// 〈init〉停 ConvertPlayerColor@0x6f1db850（playercolor 常量族）；config 停
-/// SetMapName@0x6f1f5f20；main 以引擎码 6 退（〈init〉部分初始化→null 槽
-/// 有效性门——J3 码 6 语义复演，非本仓错误面）；零 fire（main 未及 arming）。
+/// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
+/// E-0211 增补T 恒等族落码后）：〈init〉至完成（码 1——全局常量带全量执行）；
+/// config 停 SetMapName@0x6f1f5f20（增补U 体读在档未转录）；main 停
+/// GetCameraMargin@0x6f1e1a20（首 native 参计算——旧码 6 null 槽退场解除）；
+/// 零 fire（main 未及 arming——如实）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -701,9 +717,9 @@ fn bin_script_lane_double_run() {
     assert_eq!(first, second, "双跑 stdout 逐字节相等（无墙钟确定性）");
     for needle in [
         "script: lane=installed words=45226 symbols=2241 notes=670",
-        "script <init>: stop ConvertPlayerColor @ 0x6f1db850",
+        "script <init>: ok code=1 ret=0",
         "script config: stop SetMapName @ 0x6f1f5f20",
-        "script main: ok code=6 ret=-",
+        "script main: stop GetCameraMargin @ 0x6f1e1a20",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {
@@ -739,7 +755,11 @@ fn booty_three_file_texts() -> [String; 3] {
     drop(store);
     let _ = std::fs::remove_file(&tmp);
     let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
-    [text(&unit.common_j), text(&unit.blizzard_j), text(&unit.third)]
+    [
+        text(&unit.common_j),
+        text(&unit.blizzard_j),
+        text(&unit.third),
+    ]
 }
 
 /// 语料引用面回归：三文件内全部 `TriggerRegister*` 引用落在
@@ -747,10 +767,10 @@ fn booty_three_file_texts() -> [String; 3] {
 /// 真实引用；全部引用过桥一律 Ok 或结构化 Err（锚≠0——禁静默槽/禁零锚）。
 #[test]
 fn corpus_native_bridge_structured_inventory() {
+    use war3::script_runtime::scan_source;
     use war3::script_runtime::stream_vm::{NativeBridge, Slot};
     use war3::script_runtime::tick_exec::{sig_argc, TickExecCore};
     use war3::script_runtime::trigger_events::{registration_native, EventDomain};
-    use war3::script_runtime::scan_source;
 
     let texts = booty_three_file_texts();
     let mut reg_refs: Vec<&'static str> = Vec::new();
@@ -773,7 +793,10 @@ fn corpus_native_bridge_structured_inventory() {
         }
     }
     assert!(!all_refs.is_empty(), "语料 native 引用面非空");
-    assert!(!reg_refs.is_empty(), "语料应引用注册族（blizzard.j 包装体）");
+    assert!(
+        !reg_refs.is_empty(),
+        "语料应引用注册族（blizzard.j 包装体）"
+    );
     // 两族形态皆有真实引用（枚举域族+对象参数族）。
     use war3::script_runtime::trigger_events::REGISTRATION_FAMILY;
     for gated in [true, false] {

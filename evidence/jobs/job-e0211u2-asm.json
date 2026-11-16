@@ -1,0 +1,8 @@
+{"calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e1a20"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f5f20"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f5e90"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f5ef0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f4940"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f1de080", "length": 120}}
+]}

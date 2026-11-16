@@ -1,0 +1,12 @@
+===== asm 0x6f1e1a20 =====
+"0x6f1e1a20: PUSH EBP\n0x6f1e1a21: MOV EBP, ESP\n0x6f1e1a23: MOV ECX, dword ptr [EBP + 0x8]\n0x6f1e1a26: XOR EAX, EAX\n0x6f1e1a28: CMP ECX, 0x3\n0x6f1e1a2b: JA 0x6f1e1a5a\n0x6f1e1a2d: JMP dword ptr [ECX*0x4 + 0x6f1e1a74]\n0x6f1e1a34: MOV EDX, 0x6f967050\n0x6f1e1a39: JMP 0x6f1e1a4e\n0x6f1e1a3b: MOV E
+===== asm 0x6f1f5f20 =====
+"0x6f1f5f20: PUSH EBP\n0x6f1f5f21: MOV EBP, ESP\n0x6f1f5f23: MOV ECX, dword ptr [EBP + 0x8]\n0x6f1f5f26: PUSH ESI\n0x6f1f5f27: MOV ESI, dword ptr [0x6fbe4238]\n0x6f1f5f2d: CALL 0x6f1fba20\n0x6f1f5f32: MOV ECX, dword ptr [ESI + 0x30]\n0x6f1f5f35: PUSH EAX\n0x6f1f5f36: ADD ECX, 0x4\n0x6f1f5f39: CALL 0
+===== asm 0x6f1f5e90 =====
+"0x6f1f5e90: PUSH EBP\n0x6f1f5e91: MOV EBP, ESP\n0x6f1f5e93: MOV ECX, dword ptr [EBP + 0x8]\n0x6f1f5e96: PUSH ESI\n0x6f1f5e97: MOV ESI, dword ptr [0x6fbe4238]\n0x6f1f5e9d: CALL 0x6f1fba20\n0x6f1f5ea2: MOV ECX, dword ptr [ESI + 0x30]\n0x6f1f5ea5: PUSH EAX\n0x6f1f5ea6: ADD ECX, 0x10\n0x6f1f5ea9: CALL 
+===== asm 0x6f1f5ef0 =====
+"0x6f1f5ef0: PUSH EBP\n0x6f1f5ef1: MOV EBP, ESP\n0x6f1f5ef3: MOV ECX, dword ptr [EBP + 0x8]\n0x6f1f5ef6: OR EAX, 0xffffffff\n0x6f1f5ef9: CMP dword ptr [EBP + 0xc], 0x0\n0x6f1f5efd: PUSH ESI\n0x6f1f5efe: MOV ESI, dword ptr [EBP + 0x10]\n0x6f1f5f01: CMOVNZ ESI, EAX\n0x6f1f5f04: CALL 0x6f0516f0\n0x6f1f
+===== asm 0x6f1f4940 =====
+"0x6f1f4940: PUSH EBP\n0x6f1f4941: MOV EBP, ESP\n0x6f1f4943: XOR EDX, EDX\n0x6f1f4945: LEA ECX, [EDX + 0x1]\n0x6f1f4948: CALL 0x6f34f3a0\n0x6f1f494d: TEST EAX, EAX\n0x6f1f494f: JZ 0x6f1f4972\n0x6f1f4951: MOV ECX, dword ptr [EBP + 0xc]\n0x6f1f4954: PUSH ESI\n0x6f1f4955: MOV ESI, dword ptr [EAX + 0x3b
+===== read_bytes 0x6f1de080 complete=true =====
+558bec6aff6870018c6f64a1000000005083ec34a174a7b66f33c58945f0535657508d45f464a30000000033f68975c0c745fc01000000e8846b03008bc8e82d39e4ffff7070e8756b03008bd08d4dc4e84baae5ff6a018d5601c745e8ffffffff8d4dc4e8c731f2ff8b585485db7423e84b6b03008b138b
