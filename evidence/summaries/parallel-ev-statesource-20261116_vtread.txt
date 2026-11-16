@@ -1,0 +1,157 @@
+# parallel-ev-statesource-20261116 zero-bridge vtread
+# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# .text 6F001000..6F94DE9A .rdata ('0x6f94e000', '0x6fb5825a', '0x94d400', '0xb57800')
+# RTTI calib: 6FA6F0F4 -> TD 0x6fb7d214 name .?AVCDialogEvent@@
+[vt-hunt:6F25F8B0]
+  hit 6F9734F4 -> vt_base 6F9734E8 slot 3 rtti .?AVCVariableEventReg@@
+  hit 6F973584 -> vt_base 6F973578 slot 3 rtti .?AVCStateEventReg@@
+  -- vt 6F9734E8 slots 0..31
+    slot  0 +0x00 : 6F0218C0
+    slot  1 +0x04 : 6F257EF0
+    slot  2 +0x08 : 6F056AF0
+    slot  3 +0x0c : 6F25F8B0
+    slot  4 +0x10 : 6F0562E0
+    slot  5 +0x14 : 6F056300
+    slot  6 +0x18 : 6F038EB0
+    slot  7 +0x1c : 6F25C2C0
+    slot  8 +0x20 : 6F0385C0
+    slot  9 +0x24 : 6F258080
+    slot 10 +0x28 : 6F2581D0
+    slot 11 +0x2c : 6F038BB0
+    slot 12 +0x30 : 6F038BA0
+    slot 13 +0x34 : 6F2597C0
+    slot 14 +0x38 : 6F261310
+    slot 15 +0x3c : 6F25DE80
+    slot 16 +0x40 : 6F021BC0
+    slot 17 +0x44 : 6F2586B0
+    slot 18 +0x48 : 6F2616F0
+    slot 19 +0x4c : 6F25E3D0
+    slot 20 +0x50 : 6F039300
+    slot 21 +0x54 : 6F038DA0
+    slot 22 +0x58 : 6F25BF10
+    slot 23 +0x5c : 6F0385D0
+    slot 24 +0x60 : 6F021A90
+    slot 25 +0x64 : 6F0219D0
+    slot 26 +0x68 : 6F021760
+    slot 27 +0x6c : 6F021740
+    slot 28 +0x70 : 6F0217E0
+    slot 29 +0x74 : 6F0217C0
+    slot 30 +0x78 : 6F25A100
+    slot 31 +0x7c : 6FA7BBE8
+  -- vt 6F973578 slots 0..31
+    slot  0 +0x00 : 6F0218C0
+    slot  1 +0x04 : 6F257AF0
+    slot  2 +0x08 : 6F056AF0
+    slot  3 +0x0c : 6F25F8B0
+    slot  4 +0x10 : 6F0562E0
+    slot  5 +0x14 : 6F056300
+    slot  6 +0x18 : 6F038EB0
+    slot  7 +0x1c : 6F25C250
+    slot  8 +0x20 : 6F0385C0
+    slot  9 +0x24 : 6F258050
+    slot 10 +0x28 : 6F258190
+    slot 11 +0x2c : 6F038BB0
+    slot 12 +0x30 : 6F038BA0
+    slot 13 +0x34 : 6F2597C0
+    slot 14 +0x38 : 6F261310
+    slot 15 +0x3c : 6F25DE80
+    slot 16 +0x40 : 6F021BC0
+    slot 17 +0x44 : 6F2585C0
+    slot 18 +0x48 : 6F261610
+    slot 19 +0x4c : 6F25E310
+    slot 20 +0x50 : 6F039300
+    slot 21 +0x54 : 6F038DA0
+    slot 22 +0x58 : 6F25BEA0
+    slot 23 +0x5c : 6F0385D0
+    slot 24 +0x60 : 6F25CCD0
+    slot 25 +0x64 : 6F0219D0
+    slot 26 +0x68 : 6F021760
+    slot 27 +0x6c : 6F021740
+    slot 28 +0x70 : 6F0217E0
+    slot 29 +0x74 : 6F0217C0
+    slot 30 +0x78 : 6F25A100
+    slot 31 +0x7c : 6FA7BCF4
+[vt-hunt:6F25E560]
+  hit 6F9736A8 -> vt_base 6F97369C slot 3 rtti .?AVCAllianceEventReg@@
+  -- vt 6F97369C slots 0..31
+    slot  0 +0x00 : 6F0218C0
+    slot  1 +0x04 : 6F2570D0
+    slot  2 +0x08 : 6F056AF0
+    slot  3 +0x0c : 6F25E560
+    slot  4 +0x10 : 6F0562E0
+    slot  5 +0x14 : 6F056300
+    slot  6 +0x18 : 6F038EB0
+    slot  7 +0x1c : 6F25C110
+    slot  8 +0x20 : 6F0385C0
+    slot  9 +0x24 : 6F258010
+    slot 10 +0x28 : 6F258090
+    slot 11 +0x2c : 6F038BB0
+    slot 12 +0x30 : 6F038BA0
+    slot 13 +0x34 : 6F259850
+    slot 14 +0x38 : 6F2606E0
+    slot 15 +0x3c : 6F25D2C0
+    slot 16 +0x40 : 6F021BC0
+    slot 17 +0x44 : 6F2583B0
+    slot 18 +0x48 : 6F2613A0
+    slot 19 +0x4c : 6F25DF10
+    slot 20 +0x50 : 6F039300
+    slot 21 +0x54 : 6F038DA0
+    slot 22 +0x58 : 6F25BD60
+    slot 23 +0x5c : 6F0385D0
+    slot 24 +0x60 : 6F25CCD0
+    slot 25 +0x64 : 6F0219D0
+    slot 26 +0x68 : 6F021760
+    slot 27 +0x6c : 6F021740
+    slot 28 +0x70 : 6F0217E0
+    slot 29 +0x74 : 6F0217C0
+    slot 30 +0x78 : 6F259E60
+    slot 31 +0x7c : 6F25BCF0
+[known-vt:CVariableEventReg 6F9734E8]
+  rtti: .?AVCVariableEventReg@@
+  -- vt 6F9734E8 slots 0..31
+    slot  0 +0x00 : 6F0218C0
+    slot  1 +0x04 : 6F257EF0
+    slot  2 +0x08 : 6F056AF0
+    slot  3 +0x0c : 6F25F8B0
+    slot  4 +0x10 : 6F0562E0
+    slot  5 +0x14 : 6F056300
+    slot  6 +0x18 : 6F038EB0
+    slot  7 +0x1c : 6F25C2C0
+    slot  8 +0x20 : 6F0385C0
+    slot  9 +0x24 : 6F258080
+    slot 10 +0x28 : 6F2581D0
+    slot 11 +0x2c : 6F038BB0
+    slot 12 +0x30 : 6F038BA0
+    slot 13 +0x34 : 6F2597C0
+    slot 14 +0x38 : 6F261310
+    slot 15 +0x3c : 6F25DE80
+    slot 16 +0x40 : 6F021BC0
+    slot 17 +0x44 : 6F2586B0
+    slot 18 +0x48 : 6F2616F0
+    slot 19 +0x4c : 6F25E3D0
+    slot 20 +0x50 : 6F039300
+    slot 21 +0x54 : 6F038DA0
+    slot 22 +0x58 : 6F25BF10
+    slot 23 +0x5c : 6F0385D0
+    slot 24 +0x60 : 6F021A90
+    slot 25 +0x64 : 6F0219D0
+    slot 26 +0x68 : 6F021760
+    slot 27 +0x6c : 6F021740
+    slot 28 +0x70 : 6F0217E0
+    slot 29 +0x74 : 6F0217C0
+    slot 30 +0x78 : 6F25A100
+    slot 31 +0x7c : 6FA7BBE8
+[bytes:6F1E22B0 +96]
+  6F1E22B0  E8 DB 3A 00 00 05 00 02 08 00 3D 03 02 08 00 74
+  6F1E22C0  03 33 C0 C3 E8 E7 3A 00 00 85 C0 74 F4 8B 48 40
+  6F1E22D0  83 F9 02 72 07 8D 41 FE 85 C0 75 E5 8B C1 C3 CC
+  6F1E22E0  E8 AB 3A 00 00 05 00 02 08 00 3D 60 02 08 00 74
+  6F1E22F0  03 33 C0 C3 E8 B7 3A 00 00 85 C0 74 F4 E8 6E 3A
+  6F1E2300  00 00 85 C0 74 EB 8D 48 2C E8 E2 F3 E6 FF 8B C8
+[bytes:6F1DB750 +16]
+  6F1DB750  55 8B EC 8B 45 08 5D C3 CC CC CC CC CC CC CC CC
+[bytes:6F1DB7B0 +16]
+  6F1DB7B0  55 8B EC 8B 45 08 5D C3 CC CC CC CC CC CC CC CC
+[bytes:6F262D6C +32]
+  6F262D6C  68 02 08 00 C7 41 0C 00 00 00 00 C7 01 18 47 97
+  6F262D7C  6F C3 CC CC 55 8B EC 6A FF 68 F8 BC 8C 6F 64 A1

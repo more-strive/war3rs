@@ -1,0 +1,9 @@
+{
+ "_comment": "parallel-ev-statesource-20261116 窗 Job D——比较器+gamestate==2 填充体收口。vtread 已定：CVariableEventReg/CStateEventReg 槽30(+0x78)=FUN_6f25A100=比较器、槽3=notify；GetEventGameState=槽6 键==3 门+源对象+0x40（零桥手工解码）。问：①FUN_6f25A100 比较体（limitop 六值×limit 读写法、返回域）；②FUN_6f25c4c0=gamestate==2 填充体（Float 侧）字段写；③FUN_6f056c60=0x80268 桶清理原语形状（FUN_6f26ce70 会话重建内用）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f25a100" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f25c4c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f056c60" } }
+ ]
+}

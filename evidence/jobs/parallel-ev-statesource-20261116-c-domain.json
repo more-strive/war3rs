@@ -1,0 +1,12 @@
+{
+ "_comment": "parallel-ev-statesource-20261116 窗 Job C——域对象身份+读回+类族收口。前两轮已定：CGameState ctor=FUN_6f262a60（CAgent 基类；+0x21c 名注册表/+0x244 CGameVarChangedEvent{+8=0x80268,+0x10=值}/三 CAgentTimer/+0x1a4 Agent2HandleReg 表）；安装 cookie=[[game+8]+0x1c]（FUN_6f1c96b0）。问：①FUN_6f1c3200 惰建 getter 体（域指针路径+CGameState 创建挂点）；②GetEventGameState 0x6f1e22b0 伪码空=汇编读；③FUN_6f26e8b0（39B 名查第三 caller）；④FUN_6f269500 名节点创建体（节点布局）；⑤FUN_6f039880 GameState 填充体所用键值注册原语；⑥三订阅类 ctor（vtable/对象身份）；⑦FUN_6f25e560（FUN_6f25ed00 唯一 caller=GameState 订阅类槽3 体候选）；⑧FUN_6f262710（CGameVarChangedEvent 伴随初始化）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c3200" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1e22b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f26e8b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f269500" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f039880" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25bce0", "0x6f25bbf0", "0x6f25bbc0", "0x6f25e560", "0x6f262710"] } }
+ ]
+}

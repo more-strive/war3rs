@@ -1,0 +1,181 @@
+E-0242 主摘要（parallel-ev-statesource-20261116 窗，纯取证零行为代码）——VariableEvent/GameStateEvent 源侧静态链
+target: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject 断言同值）
+桥: 共享热桥 driver 35796（game127.snapshot，Ghidra 12.1.4；全程热探针毫秒级，零冷启动/零 --stop/零切目标）。
+
+## §0 job/raw/脚本清单（SHA-256）
+jobs/parallel-ev-statesource-20261116-a-subscribe.json 6165ab2bf6b9bcf4d5fc6b3ef93718e100030ccdb2bbb4a3049a7c6fbf1de51c
+  → raw/out-20261116141247-parallel-ev-statesource-20261116-a-subscribe-cm1h.json 259357158e03dbec7dce0fb05c8f436d5dbf05f75533154dcf1be05918b4860e
+jobs/parallel-ev-statesource-20261116-b-write-emit.json afdbefff5c00d0ab52d050e18aa6dfe684aac7fb0f8ea3a06cd635b24ff8922f
+  → raw/out-20261116141302-parallel-ev-statesource-20261116-b-write-emit-xon3.json c7b7711dad7037f838a0ad2b94e634272dc52811474416e0abaf5a7c367ffa5a
+jobs/parallel-ev-statesource-20261116-c-domain.json 441be4b32c7a7ededf9c894030379fc46f2f571b8a4ade64e46fc1bd57394dd6
+  → raw/out-20261116142050-parallel-ev-statesource-20261116-c-domain-goa4.json a186f3363fb96404996fead24d419b8f8c8b07e0ddb4306ac24d4e528b8dbfa6
+jobs/parallel-ev-statesource-20261116-d-compare.json d89b807cbf0011af900472bb28776d6c60a110dfbcc88f16e7060502a3378276
+  → raw/out-20261116142502-parallel-ev-statesource-20261116-d-compare-mqjd.json acd4775fba200751ecae710831766cb1305d67982ba44ccebdd30849a610cf0b
+jobs/parallel-ev-statesource-20261116-e-cmpcore.json f56faabad009ed4e8a48e6446047eff9f3ae4daa6963ee94623c201d18b3ed1e
+  → raw/out-20261116142644-parallel-ev-statesource-20261116-e-cmpcore-lm7i.json d96d92cff21f1557cee859689ac41e554db164ba0809935eac60ead9c2725d74
+零桥（本地字节直读，双跑同哈希）:
+  parsers/parallel-ev-statesource-20261116_scan.py aa8ddb64148ccb0848cb10642ad6539c076818b4d068564fa3e013726e9a611f
+    → summaries/parallel-ev-statesource-20261116_zeroscan.txt 8b84802c8b4414d307d00955b44a8d1cdef1dd2c878d35b2c6a71129c75d4508
+  parsers/parallel-ev-statesource-20261116_vtread.py 089373a77320de1fb16f9560e8aa528d3ffb5026203b6f2cd532b0514f09189b
+    → summaries/parallel-ev-statesource-20261116_vtread.txt 2880a0f815e8e4b2b73fffdd6519c4e214d5489d194d0629758a905fdc9ceeef
+既有 raw 复用零重取证: e0211q（21 注册族体——两 native 体在库）、e0231a（回调A/B 体）、e0231w（名查/安装体/回调 callers）、
+  e0231z（FUN_6f7e38e0 体）、e0211j-e（解释器全伪码）、e0211i-c（CTriggerWar3 vtable）、e0211r（FUN_6f0516f0 体）、
+  e0083（CVariableEventReg vt 0x6f9734e8 带定位）。
+isError/负观察如实记档: procedure_assembly 0x6f1e22b0 invalid_input（Ghidra 无过程）→ 零桥 96B 手工解码补偿；
+  E8 扫描 callbackB=6f269860 零直调（间接可达）；procedure_callers {6f25f8b0,6f26ce70,6f69d910,6f269d40} 静态空（纯虚分派/间接）。
+
+## §1 域对象=CGameState（0x80268 事件的宿主）
+- **FUN_6f262a60 = CGameState 构造器**（Ghidra 直名 `CGameState::vftable`，CAgent 基类先行 FUN_6f055c90=CObserver 基构）。
+  布局（ctor 逐字段，in_ECX[N]=this+N*4）：
+  +0x28/+0x3c/+0x94 三张 FUN_6f771ab4 桶注册表（0x10 容量 ×1/×2/×0xf，回调对 {&LAB_6f201c20,FUN_6f205e00}/{&LAB_6f201e30,FUN_6f205f60}/{FUN_6f262990,&LAB_6f263dd0}）
+  +0x5c 内嵌 Float（Float::vftable，{vt,0,-1,-1}）；+0x80 内嵌 Integer（Integer::vftable 同形）
+  +0x1a4 TAllocatorHashTable<Agent2HandleReg,HASHKEY_NONE,256>（FUN_6f262510 构建——**Hevent 句柄注册表=FUN_6f2651d0 宿主**，M②⑤ 挂点对合）
+  **+0x21c TSHashTable<HERONAMESUSED,HASHKEY_NONE>**（FUN_6f262710 构建，PDB 直名——被写监视名注册表；{表+0x1c 桶表,+0x24 掩码==-1 空}）
+  **+0x244 内嵌 CGameVarChangedEvent**（`CGameVarChangedEvent::vftable`=**0x6F974718**（ctor 内 imm32@0x6F262C44 零桥钉定；RTTI .?AVCGameVarChangedEvent@@ 自证；
+    槽表 {0:6F031FB0,1:6F264E60,3:6F267300,4:6F2664D0,5:6F2658E0}）；**+0x24c=0x80268（键，evt+8）、+0x254=值（evt+0x10）**——ctor 预置键 0x80268）
+  +0x280/+0x294/+0x2a8 三内嵌 CAgentTimer；尾 FUN_6f26cad0。
+- **FUN_6f1c3200 = 域惰建 getter**：`[this+0x1c]==0 → FUN_6f1c1380+FUN_6f268720 建`，返 [this+0x1c]。this=[game+8] 对象
+  （安装链定谳：FUN_6f1c7fe0/FUN_6f1cd100（世界启动尾段）`FUN_6f1c96b0([game+8])` → FUN_6f1c96b0=薄壳 `FUN_6f7e38e0(this+0x1c)`）。
+  **⇒ 域=*([[game+8]+0x1c])=CGameState 实例**；回调A cookie=FUN_6f7e38c0(game+0x1c)（另一对象，句柄计数域）。
+- **FUN_6f262a60 callers={FUN_6f2671f0,FUN_6f2674c0}**（placement 包装）——惰建挂点。
+- **FUN_6f26ce70 = CGameState 会话重建**：FUN_6f0390d0 头+值格再分配（vt 槽20 `(param,id,尺寸级)`：0xd0000..0xd0400×0x400、
+  0xd01a6×0x400、0x80264/65/66×0x2000、0x80201×0x400、0x80204×0x2000、0x80209/0x8020a/0x80300/0x80303×0x400）
+  +名注册表清理（遍历 [this+0x228] 桶带，逐 [entry+0x18] 对象 FUN_6f055ce0 释放+**FUN_6f056c60(0x80268)**=键 0x80268 桶游标复位
+  ——游标体：[this]=表、[this+0xc]/[+0x10]=键、桶=(count−1)&键、[this+4]=桶、[this+8]=链头=槽2 机制的迭代侧）。
+- FUN_6f269d40=引擎侧同原语消费站（15K 体：读 0x800 缓冲清单→逐条 thunk_FUN_6f0516f0 取串文→**FUN_6f26c4c0 注册 watch**；
+  另 DAT_6fbe4234={键 0x80209,this} 8B 全局+DAT_6fbe4228 CSaveGame.h 0xcB {0x1182,-1,ptr}；业务身份未逐=沿留）。
+
+## §2 VariableEvent 注册链（TriggerRegisterVariableEvent 0x6f1fa350，natives 190 号 `(Htrigger;SHlimitop;R)Hevent;`）
+五步同构（M② 框架内逐体）：①FUN_6f1d1410 句柄→CTriggerWar3；②**FUN_6f1dd850 解码 thunk**（先 **FUN_6f25bce0=tag getter
+返 0x76657674（内存序 "tvev"）**，后会话生成器 [ctx+0x54] 槽7 经 FUN_6f0219f0/FUN_6f038b20/FUN_6f1012b0(1) 建订阅对象，
+引用计数换装 [ECX]=新对象——三个兄弟 thunk FUN_6f1dd850/6f1dc5c0/6f1dc0f0 仅 tag getter 不同（见 §4））；
+③值域门（native 体无枚举门=对象参数族）；④**FUN_6f25d0f0 填充体**（thiscall，this=订阅对象）：
+  - [obj+0x34] = limitop + 0x80101（比较键编码；M② "UnitStateEvent=limitop<0x80106" 之界=本族键域上界+1）
+  - [obj+0x38] FloatMini.set(value,1)（E-0083 内嵌 FloatMini@+0x38——存 limit）
+  - FUN_6f1c3200() 域确保
+  - **FUN_6f26c4c0(nameText, 0x80268, this)**＝名注册原语（见 §3）
+  - this->vt 槽2 (**0x80202, 0x80202, trigger**)——订阅对象自身桶注册，trigger 挂本对象 0x80202 桶
+⑤FUN_6f278a00（AUEventRegNode 0xcB {+0,+4,+8=事件对象} 头插 trig+0x28）→FUN_6f1c3200→FUN_6f2651d0（Hevent 句柄，值基 0x100000）→返回句柄。
+- **varName 串解**：native 内 `FUN_6f0516f0(param_2)`（e0211r 体：ECX=串对象，返 [[ECX+8]+0x1c]=串文 char*——thiscall 折叠伪影钉正）。
+
+## §3 名注册表与 watch 节点（Variable 侧索引）
+- **FUN_6f26b810(名, this=域+0x21c)**（e0231w 体+本班 asm ABI 钉正）：[this+0x24]==-1 → 空 返 0；Ordinal_590(名)=哈希
+  （call 0x6f120694=Storm!590 thunk）；桶=[this+0x1c]+(哈希 & [this+0x24])*0xc，桶+8=首节点；链走 桶+4+node；
+  命中=node[0]==哈希 ∧ Ordinal_509(node[5], 名, 0x7fffffff)==0（Storm!509=串比较）。
+- **FUN_6f269500(哈希,..)=节点创建**：掩码 -1→FUN_6f268660 建表；FUN_6f26ab80 分配桶格；this->vt 槽1 插入
+  （[this+0x1c]+桶*0xc）；自由链摘除+头插（[this+8] 空闲链）——TAllocator 哈希插入形。
+- **FUN_6f26c4c0(名, 键 0x80268, 订阅对象)＝find-or-create+挂接**（PDB 串 "CGameState.cpp:0x2a5"）：
+  ①FUN_6f26b810 查；miss→②FUN_6f269500 建 node{+0=哈希,+0x14=Ordinal_507(名) intern 副本（stpl.h:0xad7/0xad8 断言对）,
+  **+0x18=新 CObserver 族事件源对象**（Ordinal_401(0xc,"CGameState.cpp:0x2a5")分配+FUN_6f055c90 基构，引用计数 [obj+4]++，
+  旧值 -1→0 虚槽0 释放）}；③`node[+0x18]对象->vt 槽2(0x80268, 0x80268, 订阅对象)`——订阅挂入名节点事件源桶。
+- **FUN_6f26e8b0(名,p2,p3)=39B 注销 thunk**：FUN_6f26b810 命中→FUN_6f056e00(p2,p3)（摘链原语）；caller 未证=沿留。
+
+## §4 三个订阅类（tag↔类映射=生成器注册表数据位，类面已定）
+tag getter（解码 thunk 内首调，返回 4cc）：
+  FUN_6f25bce0=0x76657674 "tvev"（Variable 线=FUN_6f1dd850）
+  FUN_6f25bbf0=0x67737674 "tvsg"（GameState<2 线=FUN_6f1dc5c0）
+  FUN_6f25bbc0=0x67667674 "tvfg"（GameState==2 线=FUN_6f1dc0f0）
+  （Alliance 线 native 0x6f1f9880→FUN_6f1dbb70 thunk→FUN_6f25c2d0（见 §6））
+vtable（零桥 abs32 回扫+RTTI，vtread 双跑同哈希）：
+  **CVariableEventReg vt 0x6F9734E8**（31 槽，e0083 带互证）：槽3=FUN_6f25f8b0（notify）、槽30(+0x78)=FUN_6f25A100（比较转发）、
+    槽2=6F056AF0/槽4=6F0562E0/槽5=6F056300（CObserver 基座共享）、槽1=6F257EF0（类专属 dtor 变体）
+  **CStateEventReg vt 0x6F973578**（31 槽，RTTI 新名）：槽3=FUN_6f25f8b0（与 CVariableEventReg 同体）、槽30=FUN_6f25A100、
+    槽24=6F25CCD0（vs CVariableEventReg 6F021A90——类差位）
+  **CAllianceEventReg vt 0x6F97369C**：槽3=**FUN_6f25e560**（专属 notify）、槽30=FUN_6f25A100
+  （槽31(+0x7c) 越表=相邻 .rdata 指针非槽——31 槽表界互证；FUN_6f25ed00 中 vt+0x7c 调用读法存疑=沿留）
+
+## §5 写侧：VM 写监视（解释器 FUN_6f7f1a20 体在库 e0211j-e 伪码+本班零桥 asm 窗双证）
+- **case 0x11（标量全局写）**：只调回调A [Instance+0x2898]（条件：非空∧对象非零∧新键 local_18==0）——
+  **标量写不触发回调B=VariableEvent 不因标量全局写激发（体级负观察）**。
+- **case 0x12（数组元素写）**：local_20=(旧值!=新值)；变化时——
+  前置（存前）: 元素型 [符号对象+0x18]==0xc（串，经 -5∈[4..7] 判）→ **回调B(ECX=旧串值, EDX=1)**；型 0xb（句柄）→FUN_6f7ec9b0
+  后置（存后）: 同门 → **回调B(ECX=新串值, EDX=0)**；型 0xb→FUN_6f7edb10；随后回调A（新键门）
+  （零桥 asm 窗：前置站 0x6F7F1E9C `push [ebx+0x28a4]; mov ecx,[ebp-0x24]; mov edx,1; call [ebp-0x40]`；
+   后置站 0x6F7F1F03 `push [ebx+0x28a4]; mov esi,[ebp+0x10]; xor edx,edx; mov ecx,esi; call edi`）
+- **回调B FUN_6f269860 ABI（asm 全文定谳）**：`ESI=*cookie(=CGameState 域)；EDI=EDX；LEA ECX,[ESI+0x21c](名注册表)；
+  CALL FUN_6f26b810(名=进线 ECX 串值)；命中→[ESI+0x254]=EDI(1=旧串被替换出/0=新串写入)、[ESI+0x24c]=0x80268、
+  ECX=[node+0x18]、EAX=ESI+0x244(evt)、栈参改写为 evt、JMP [vt+0x10]（尾跳槽4）`。
+  ⇒ **evt=域+0x244 CGameVarChangedEvent{evt+8=0x80268 键, evt+0x10=0/1 值}**；通知走名节点事件源对象
+  （CObserver 基座）槽4=FUN_6f0562e0 → 槽5=FUN_6f056300 → **FUN_6f056340(0x80268, evt) 桶分发**（E-0094①/E-0101③/E-0102⑤ 在库同设施）
+  → 遍历名节点桶内订阅对象 → 各自槽3 notify。
+- 0x28a0/0x2898 全 .text 读方复核（zeroscan 独立双证）：0x28a0 11 站/0x2898 9 站，解释器内恰 4 站（2+2）
+  ——v..ad「读方全集」清单独立复核一致（其余站=6f7dab50/6f7e34c2-e0/6f7e7738-68/6f7ec9a6-be/6f7ecda6-ac/6f7ed082/6f7edad3/6f1e34f2）。
+
+## §6 notify/比较/二段分发
+- **FUN_6f25f8b0（CVariableEventReg/CStateEventReg 槽3 notify）**：门 [evt+8]≠0x80268→返 0；
+  槽30 比较（入参 evt+0x10 值与 limit——操作数指针经 ECX/EDX 传入，见 FUN_6f1e0540）→真→
+  栈构 **CEvent** {…, local_18=**0x80202**} → this->vt 槽4(evt') → 槽5 → FUN_6f056340(0x80202, evt')
+  → 本订阅对象桶 0x80202 内 **trigger（注册面 §2 槽2 所挂）** → CTriggerWar3 槽3=**FUN_6f27b0b0 分发站**
+  → FUN_6f27c020 fire（[trig+0x58]++/聚合评估/[trig+0x5c]++/动作环——M②/增补P 既有）。
+- **槽30=FUN_6f25A100=转发壳 `FUN_6f1e0540([this+0x34])`**；**FUN_6f1e0540=比较核**（param_1=limitop 键；ECX/EDX=两浮点操作数指针）：
+  0x80101: *ECX<*EDX（≤∧≠）→1        LESS_THAN
+  0x80102: *ECX≤*EDX→1               LESS_THAN_OR_EQUAL
+  0x80103: |a−b|<**DAT_6fb59468**→1  EQUAL（ε=**2.0000000233721948e-07**，零桥直读 raw 0x3456BF95）
+  0x80104: *EDX≤*ECX→1               GREATER_THAN_OR_EQUAL
+  0x80105: *EDX<*ECX→1               GREATER_THAN
+  0x80106: |a−b|≥**DAT_6fb59398**→1  NOT_EQUAL（阈值=**0.0010000000474974513** raw 0x3A83126F——E-0211 N 实相等 ε 同值互证）
+  （操作数来源映射：值=evt+0x10/limit=[obj+0x38] FloatMini——按调用形对位=推导级注记；六键语义体级）
+- **FUN_6f25ed00（GameState 族共享 notify 辅体，caller=0x6f25e560）**：门 [evt+8]==0x80268→vt 槽31(+0x7c 越表存疑)+
+  FUN_6f039860（CAgentPtr 解析）+槽30 比较→真→栈构 **CScriptEvent** {…, [this+0x34] 键} →槽4 分发（键=注册键）。
+- **FUN_6f25e560（CAllianceEventReg 槽3）**：门 [evt+8]==**0x80106**（Alliance 填充 limitop=5 键）→玩家句柄 FUN_6f044150+
+  联盟状态 FUN_6f23fa30/FUN_6f24d0b0→CScriptEvent{键 **0x8020c**}→槽4 分发（M② "另特引 0x8020c" 之家庭位）。
+
+## §7 GameStateEvent 注册链（TriggerRegisterGameStateEvent 0x6f1f9650，193 号 `(Htrigger;Hgamestate;Hlimitop;R)Hevent;`）
+- **值域门**：gamestate<2→FUN_6f1dc5c0("tvsg")+**FUN_6f25c6f0 填充体**；==2→FUN_6f1dc0f0("tvfg")+**FUN_6f25c4c0 填充体**；
+  **>2→返 0 拒注册**（Hgamestate 全域={0,1}∪{2}，三值；ConvertIGameState 0x6f1db7b0/ConvertFGameState 0x6f1db750=
+  恒等族 `55 8B EC 8B 45 08 5D C3` 字节钉定——句柄值=原始枚举整值，增补T 块内）。
+- **FUN_6f25c6f0 整数线填充**（this=订阅对象；亦被 Alliance 复用）：[obj+0x40]=gamestate/alliancetype、[obj+0x34]=limitop+0x80101、
+  [obj+0x38] FloatMini(value)；**FUN_6f039880(&out,-1,0x80268,this,0)=IntegerListener 工厂**
+  （Ordinal_401(0x10,"**Integer.cpp:0x2b**")分配 {**IntegerListener::vftable**,0,-1,-1}；slot5 取值容器；
+  FUN_6f0448f0(容器,this,dir,limit,键,sub,0) 注册）→[obj+0x44]=listener 节点（引用计数换装，旧 -1→0 虚槽0 释放）；
+  自身槽2 ([obj+0x34] 键,×2, trigger)。
+- **FUN_6f25c4c0 浮点线填充（gamestate==2）**：[obj+0x40]=2、[obj+0x34]=limitop+0x80101、[obj+0x30]=（缺省 -1 时）[obj+0x34]；
+  **注册期读当前值**（FUN_6f25baf0/FUN_6f03adf0/FUN_6f258950）；switch(键) 注册 **FUN_6f03aeb0=FloatListener 工厂**
+  （Ordinal_401(0x10,"**FloatProp.cpp:0x69**") {**FloatListener::vftable**,0,-1,-1}；FUN_6f044fb0(容器,this,dir,limit,键,sub,0)）：
+  键 0x80101/0x80102 → dir=0 注册；**键 0x80103 → 当前值≤limit ? 注册 0x80104 上界监听(dir=1) : 注册 0x80102 下界监听(dir=0)
+  （BETWEEN 型方向自适应，按注册时当前值定向）**；键 0x80104/0x80105(+) → dir=1 注册；
+  自身槽2 (**0x80203**,×2, trigger)。
+- **写侧 natives（GameStateEvent 值变更入口）**：SetIntegerGameState 0x6f1f5ac0 `(Higamestate;I)V` /
+  SetFloatGameState 0x6f1f4da0 `(Hfgamestate;R)V`（Get 对 0x6f1e2b30/0x6f1e2500；natives 661-664 号）
+  → CGameState 内嵌 Integer(+0x80)/Float(+0x5c) 容器 → **界限跨越激发由 IntegerListener/FloatListener 承载**
+  （容器→listener 通知体与引擎内部写站（time-of-day 等）未逐=沿留）。
+- **GetEventGameState 0x6f1e22b0（零桥 96B 手工解码，Ghidra 无过程）**：
+  `call 0x6f1e5d90（ctx 槽读）；add eax,0x8000200; cmp eax,0x8000203（⇔槽值==3=键 0x80203−0x80200，M② ctx 六压键算术）；
+  ≠→xor eax,eax; ret；=→call 0x6f1e5db0（源对象读）；空→0；非空→mov ecx,[eax+**0x40**]（订阅对象 gamestate 域）；
+  <2 直返 / ==2 返 2 / >2 返 0`——读回=本事件订阅对象的 gamestate 域，值域 {0,1,2} 与注册门一致。
+- **AllianceEvent 同族（对照）**：TriggerRegisterPlayerAllianceChange 0x6f1f9880（264 号）→FUN_6f1d03d0 玩家解析+
+  FUN_6f25c2d0：[obj+0x48]/[obj+0x4c]=[player+0x14]/[+0x18]（缺席 -1/-1）→**复用 FUN_6f25c6f0(游戏态=alliancetype,
+  limitop=5, value=&DAT_6fbb81d4 常量浮点)**→自身槽2 (**0x8020c**,×2,trigger)。
+
+## §8 两类事件闭合度判定
+**VariableEvent：链闭合（注册→订阅→写入→比较→发射→分发入口全环体级）**——
+  注册（native+填充+名注册表+双桶挂接）/写侧（case 0x12 串数组写、前置 EDX=1+后置 EDX=0、case 0x11 负观察）/
+  发射（回调B asm+名查+域写+CGameVarChangedEvent 载体）/比较（槽30→FUN_6f1e0540 六键+双 ε 钉值）/
+  分发（槽4→FUN_6f056340(0x80268)→订阅槽3→再分发 0x80202→CTriggerWar3 槽3 分发站→fire 动作环）。
+  语义注记：watch 按**串值内容**匹配（注册名=varName 串文本 vs 被写串值），触发值域 {0=写入,1=替换出}。
+**GameStateEvent：主链闭合、写侧激发体沿留**——注册（值域门三值+双线填充+Integer/FloatListener 工厂+0x80103 方向自适应）/
+  读回（GetEventGameState 手工解码）/比较核共用（FUN_6f1e0540）；**沿留=容器→listener 跨越通知体与引擎写站**
+  （Set/Get Integer/Float GameState natives 已锚、内部写方未逐）+**notify 再分发键张力**（CStateEventReg 槽3 共享体
+  FUN_6f25f8b0 硬编码 0x80202 vs 填充体注册键 0x80101+limitop/0x80203——槽2 三参 (k,k,x) 桶键读法或 GameState 通知另有入口，
+  消费窗开工前须闭）。
+
+## §9 验收输入/预期（供写码窗）
+- VariableEvent：注册 `TriggerRegisterVariableEvent(trig,"W",LESS_THAN,0.5)` ⇒ 订阅记录 {varName="W"(串值匹配),
+  op=0x80101, limit=0.5, 二段键 0x80202}；写 `set arr[0]="W"`（串数组、旧值≠"W"）⇒ 后置监视命中 ⇒ 事件值=0 ⇒ 0<0.5 真 ⇒
+  触发器 fire；`set arr[0]="X"`（旧值="W"）⇒ 前置监视命中 ⇒ 值=1 ⇒ 1<0.5 假 ⇒ 不 fire；
+  标量 `set s="W"` ⇒ 零监视调用（负观察钉死）。同串多次注册 ⇒ 名节点单例、订阅并列桶内。
+- GameStateEvent：`TriggerRegisterGameStateEvent(trig,GAME_STATE(2),LESS_THAN_OR_EQUAL,12.0)` ⇒ 浮点线订阅
+  {gamestate=2, op=0x80102, limit=12.0, 键 0x80203}；gamestate∈{0,1} ⇒ 整数线+键 0x80101+limitop；
+  gamestate>2 ⇒ 返 0（无 Hevent）；GetEventGameState ⇒ 源订阅 [obj+0x40] ∈{0,1,2}。
+- 比较真值表（六键×(a,b) 逐键按 §6 公式；ε=2e-7/0.001 钉值）。
+
+## §10 未决项
+1. tag↔vtable 映射（"tvev"/"tvsg"/"tvfg"→CVariableEventReg/CStateEventReg/…）=生成器注册表数据位，未直读。
+2. GameState notify 再分发键张力（§8）——槽2 (k,k,x) 三参桶键语义或 GameState 通知独立入口未逐。
+3. 容器→listener 跨越通知体（FloatProp/Integer 内部）与引擎写站（time-of-day 等）未逐；SetInteger/FloatGameState 体未反编译。
+4. FUN_6f269d40 引擎侧 watch 清单业务身份（0x800 缓冲内容源）；0x6f262d6c 未定义区微 ctor（CGameVarChangedEvent vtable
+   复引用片段）归属函数未定。
+5. FUN_6f26e8b0 注销 thunk caller；订阅对象析构链（槽1 类专属 dtor 变体）与 trigger 销毁联动（M③ 槽23 共享体承接面）未逐体。
+6. FUN_6f25ed00 的 vt+0x7c（越 31 槽表界）调用读法存疑。
+7. gamestate 常量名（GAME_STATE_*）=common.j 语料位（仓库无提取副本；E-0240 窗 common.j 探针可复用）。
+── 断言：5 job 全收零 isError（除记档 invalid_input×1）；零桥双跑同哈希×2；本窗纯取证零写码 ──

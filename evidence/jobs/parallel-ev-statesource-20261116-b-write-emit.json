@@ -1,0 +1,14 @@
+{
+ "_comment": "parallel-ev-statesource-20261116 窗 Job B——写侧 ABI+安装站归属。零桥扫描（parallel-ev-statesource-20261116_scan.py 双跑同哈希）定谳：解释器 case 0x12 前置调用 ECX=[ebp-0x24] 旧值/EDX=1、后置 ECX=新值/EDX=0（元素型==0xc 门）；名查体 FUN_6f26b810 恰三直调 caller {0x6f269873(回调B 内),0x6f26c4c5(共享原语内),0x6f26e8bc}；安装体 caller {0x6f1c829b,0x6f1cd317→FUN_6f7e38c0；0x6f1c96bf→FUN_6f7e38e0}。问：①回调B/名查体 ABI（ECX/EDX/栈参真值——thiscall 折叠伪影钉正）；②三安装站容器函数+param_1（域指针）来源。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f269860" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f26b810" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c829b" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cd317" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c96bf" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c829b" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1cd317" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c96bf" } }
+ ]
+}

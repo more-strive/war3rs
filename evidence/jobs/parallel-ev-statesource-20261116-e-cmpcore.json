@@ -1,0 +1,8 @@
+{
+ "_comment": "parallel-ev-statesource-20261116 窗 Job E——比较核收口。Job D 定谳：槽30=FUN_6f25A100=转发壳→FUN_6f1e0540（真比较体，零在库）；FUN_6f25c4c0 内 FUN_6f03aeb0=Float/Integer 界限监听注册原语（limitop 0x80103=按当前值≤limit 二选 0x80104/0x80102 自适应）。问：①FUN_6f1e0540 比较核（limitop 六键×limit×当前值读法与返回域=Variable/GameState 共用比较语义）；②FUN_6f03aeb0 界限监听注册原语体（越界激发方向）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e0540" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f03aeb0" } }
+ ]
+}
