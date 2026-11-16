@@ -1,0 +1,541 @@
+# ev-p0-pagebind 扩屏九页槽55 字段绑定（零桥提取；断言清单见文末）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== ① 主表真入口（57 槽主 vtable+0xdc 零桥直读；12 SS=E-0166 已闭仅核对） ==
+  屏5  CSkirmish                vt=0x6f9843a4 +0xdc→0x6f2bfcd0 OK
+  屏6  CCustomCampaignMenu      vt=0x6f9840d4 +0xdc→0x6f2bca60 OK
+  屏7  CCampaignMenu            vt=0x6f982ca0 +0xdc→0x6f2bc760 OK
+  屏8  CLocalMultiplayerJoin    vt=0x6f98450c +0xdc→0x6f2bdd90 OK
+  屏9  CLocalMultiplayerCreate  vt=0x6f984674 +0xdc→0x6f2bda90 OK
+  屏11 CGameChatroom            vt=0x6f982f7c +0xdc→0x6f2bcd60 OK
+  屏12 CScoreScreen             vt=0x6f984aac +0xdc→0x6f2bed30 OK
+  屏13 CViewReplayScreen        vt=0x6f983f58 +0xdc→0x6f2bffd0 OK
+  屏14 CLoadSavedGameScreen     vt=0x6f98423c +0xdc→0x6f2bd290 OK
+
+== ② 八屏槽55 逐字段绑定表（序=汇编序；helper=查名+注册+音频挂接薄包装；bare=裸查名） ==
+
+-- 屏5 Skirmish／CSkirmish 槽55=0x6f2bfcd0 基址寄存器 ESI --
+   helper=FUN_6f2c3900(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x2d4)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [helper] PlayGameButton               id=0xb  → this+0x300
+   [helper] CancelButton                 id=0xc  → this+0x304
+   [bare]   TeamSetupContainer           @0x6f983218 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2e4
+   [bare]   MapListContainer             @0x6f980008 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2e0
+   [bare]   MapInfoPanel                 @0x6f98001c → +0x2e8
+   [helper] MapInfoButton                id=0xa  → this+0x2f0
+   [bare]   AdvancedOptionsPanel         @0x6f98003c → +0x2f4
+   [helper] AdvancedOptionsButton        id=0x9  → this+0x2fc
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2ec
+   [bare]   AdvancedOptionsPaneContainer @0x6f980084 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2f8
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2e0
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2e4
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2ec
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2f8
+   直接注册对: FUN_6f29aa70(id=0x8,this,1); FUN_6f29a980(id=0xb,this,1)
+   音频挂接宿主: this+0x2d4
+
+-- 屏6 CustomCampaignMenu／CCustomCampaignMenu 槽55=0x6f2bca60 基址寄存器 ESI --
+   helper=FUN_6f2c36c0(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x1a8)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   GameSettingsPanel            @0x6f9807f4 → +0x330
+   [bare]   FileListFrame                @0x6f980808 → temp 寄存器暂存（EDI，跨调用消费）
+   [bare]   DifficultyPanel              @0x6f9861f8 → +0x334
+   [bare]   DifficultySelect             @0x6f982e4c → +0x338
+   [bare]   CampaignInfoPane             @0x6f986208 → +0x33c
+   [bare]   AuthIcon                     @0x6f9857f8 → +0x340
+   [bare]   CampaignNameValue            @0x6f98621c → +0x344
+   [bare]   MinimapImage                 @0x6f97c350 → +0x348
+   [bare]   AuthorLabel                  @0x6f986230 → +0x34c
+   [bare]   AuthorValue                  @0x6f98623c → +0x350
+   [bare]   DifficultyLabel              @0x6f986248 → +0x354
+   [bare]   DifficultyValue              @0x6f986258 → +0x358
+   [bare]   NumMissionsLabel             @0x6f986268 → +0x35c
+   [bare]   NumMissionsValue             @0x6f98627c → +0x360
+   [bare]   MapDescLabel                 @0x6f985884 → +0x364
+   [bare]   MapDescValue                 @0x6f9858cc → +0x368
+   [helper] OKButton                     id=0x0  → this+0x36c
+   [helper] CancelButton                 id=0x1  → this+0x370
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x32c
+   直接注册对: FUN_6f29aa70(id=0x2,this,1); FUN_6f29a980(id=0x0,this,1)
+   音频挂接宿主: this+0x1a8; this+0x1a8
+
+-- 屏7 CampaignMenu／CCampaignMenu 槽55=0x6f2bc760 基址寄存器 EDI --
+   helper=FUN_6f2c3680(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x168)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [helper] BackButton                   id=0x0  → this+0x3f8
+   [bare]   SlidingDoors                 @0x6f982e10 → temp 寄存器暂存（ESI，跨调用消费）
+   [bare]   CampaignSelectFrame          @0x6f982e20 → +0x3e0
+   [bare]   DifficultySelectLabel        @0x6f982e34 → 音频挂接实参（宿主 this+0x168）
+   [bare]   DifficultySelect             @0x6f982e4c → +0x3f0
+   [bare]   MissionSelectFrame           @0x6f982e68 → +0x3e4
+   [bare]   MissionName                  @0x6f982e7c → +0x3e8
+   [bare]   MissionNameHeader            @0x6f982e88 → +0x3ec
+   [bare]   CampaignBackdrop             @0x6f982e9c → temp 寄存器暂存（ESI，跨调用消费）
+   [bare]   WarCraftIIILogo              @0x6f982eb0 → +0x3fc
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x3dc
+   直接注册对: FUN_6f29aa70(id=0x2,this,1)
+   音频挂接宿主: this+0x168; this+0x168; this+0x168
+
+-- 屏8 LocalMultiplayerJoin／CLocalMultiplayerJoin 槽55=0x6f2bdd90 基址寄存器 EDI --
+   helper=FUN_6f2c37c0(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x170)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   PlayerNameEditBox            @0x6f98507c → +0x1c4
+   [bare]   GameListPanel                @0x6f985090 → +0x1cc
+   [bare]   GameListContainer            @0x6f9850a0 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1c8
+   [bare]   GameCreatorLabel             @0x6f980540 → +0x1d4
+   [bare]   GameCreatorValue             @0x6f98056c → +0x1d8
+   [bare]   GameSpeedValue               @0x6f980580 → +0x1dc
+   [bare]   GameSummaryPanel             @0x6f9850b4 → +0x1e4
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1d0
+   [bare]   AdvancedOptionsContainer     @0x6f9805a8 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1e0
+   [helper] CreateButton                 id=0x0  → this+0x1f0
+   [helper] LoadButton                   id=0x1  → this+0x1f4
+   [helper] JoinButton                   id=0x2  → this+0x1e8
+   [helper] CancelButton                 id=0x3  → this+0x1ec
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1c8
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1d0
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1e0
+   直接注册对: FUN_6f29aa70(id=0x4,this,1); FUN_6f29a980(id=0x2,this,1)
+   音频挂接宿主: this+0x170
+
+-- 屏9 LocalMultiplayerCreate／CLocalMultiplayerCreate 槽55=0x6f2bda90 基址寄存器 ESI --
+   helper=FUN_6f2c3780(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x168)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   GameSpeedValue               @0x6f980580 → +0x1d8
+   [bare]   GameSpeedSlider              @0x6f984fa0 → +0x1dc
+   [bare]   GameSettingsPanel            @0x6f9807f4 → +0x1e4
+   [bare]   MapListContainer             @0x6f980008 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1e0
+   [bare]   MapInfoPanel                 @0x6f98001c → +0x1e8
+   [helper] MapInfoButton                id=0x3  → this+0x1f0
+   [bare]   AdvancedOptionsPanel         @0x6f98003c → +0x1f4
+   [helper] AdvancedOptionsButton        id=0x2  → this+0x1fc
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1ec
+   [bare]   AdvancedOptionsPaneContainer @0x6f980084 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1f8
+   [helper] PlayButton                   id=0x0  → this+0x200
+   [helper] CancelButton                 id=0x1  → this+0x204
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1e0
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1ec
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1f8
+   直接注册对: FUN_6f29aa70(id=0x5,this,1); FUN_6f29a980(id=0x0,this,1)
+   音频挂接宿主: this+0x168
+
+-- 屏11 GameChatroom／CGameChatroom 槽55=0x6f2bcd60 基址寄存器 EDI --
+   helper=FUN_6f2c3700(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x16c)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   TeamSetupContainer           @0x6f983218 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x1f8
+   [bare]   ChatTextArea                 @0x6f97ef70 → +0x1fc
+   [bare]   ChatEditBox                  @0x6f98322c → +0x200
+   [bare]   GameNameLabel                @0x6f983260 → +0x204
+   [bare]   GameNameValue                @0x6f983270 → +0x208
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x20c
+   [bare]   AdvancedOptionsContainer     @0x6f9805a8 → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x21c
+   [helper] StartGameButton              id=0x0  → this+0x214
+   [helper] CancelButton                 id=0x1  → this+0x218
+   [bare]   StartGameBackdrop            @0x6f983290 → +0x210
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x1f8
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x20c
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x21c
+
+-- 屏13 ViewReplayScreen／CViewReplayScreen 槽55=0x6f2bffd0 基址寄存器 ESI --
+   helper=FUN_6f2c3940(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x168)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   GameSettingsPanel            @0x6f9807f4 → +0x2f0
+   [bare]   FileListFrame                @0x6f980808 → temp 寄存器暂存（EDI，跨调用消费）
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2f4
+   [bare]   NumPlayersValue              @0x6f9861c0 → +0x2f8
+   [helper] OKButton                     id=0x0  → this+0x2fc
+   [helper] CancelButton                 id=0x1  → this+0x300
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2ec
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2f4
+   直接注册对: FUN_6f29aa70(id=0x2,this,1); FUN_6f29a980(id=0x0,this,1)
+   音频挂接宿主: this+0x168
+
+-- 屏14 LoadSavedGameScreen／CLoadSavedGameScreen 槽55=0x6f2bd290 基址寄存器 ESI --
+   helper=FUN_6f2c3740(名,id)〔查名 FUN_6f09ef40→音频挂接 FUN_6f7c0920(this+0x168)→注册 FUN_6f0bf020(id,this,1)→返帧〕
+   [bare]   GameSettingsPanel            @0x6f9807f4 → +0x2f0
+   [bare]   FileListFrame                @0x6f980808 → temp 寄存器暂存（EDI，跨调用消费）
+   [bare]   MapInfoPaneContainer         @0x6f98006c → temp 锚点装配 FUN_6f0bd750(帧+0xb4,1)→宿主 this+0x2f4
+   [helper] OKButton                     id=0x0  → this+0x310
+   [helper] CancelButton                 id=0x1  → this+0x314
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2ec
+   [subscreen] FUN_6f0909c0(0,0,0) → this+0x2f4
+   直接注册对: FUN_6f29aa70(id=0x2,this,1); FUN_6f29a980(id=0x0,this,1)
+   音频挂接宿主: this+0x168
+
+== ③ 生效 FDF 对照（E-0130 链 8>3>1>0；帧声明=Frame "TYPE" "NAME" 逐深度） ==
+
+-- 屏5 Skirmish.fdf 生效档=War3Patch.mpq 5077B sha256=5065a84925aa43b6 声明 26 帧；基档 内容与生效档逐字节一致；逐档：War3Patch.mpq=5077B sha=5065a84925aa | war3.mpq=5077B sha=5065a84925aa --
+   PlayGameButton               ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+   TeamSetupContainer           ∈ FDF FRAME depth1
+   MapListContainer             ∈ FDF FRAME depth1
+   MapInfoPanel                 ∈ FDF FRAME depth1
+   MapInfoButton                ∈ FDF GLUETEXTBUTTON depth3
+   AdvancedOptionsPanel         ∈ FDF FRAME depth1
+   AdvancedOptionsButton        ∈ FDF GLUETEXTBUTTON depth3
+   MapInfoPaneContainer         ∈ FDF FRAME depth2
+   AdvancedOptionsPaneContainer ∈ FDF FRAME depth2
+
+-- 屏6 CustomCampaignMenu.fdf 生效档=War3xLocal.mpq 7702B sha256=804c9d191f28f84d 声明 32 帧；基档 无此档（生效档为唯一来源）；逐档：War3xLocal.mpq=7702B sha=804c9d191f28 --
+   GameSettingsPanel            ∈ FDF FRAME depth1
+   FileListFrame                ∈ FDF FRAME depth2
+   DifficultyPanel              ∈ FDF FRAME depth2
+   DifficultySelect             ∈ FDF POPUPMENU depth3
+   CampaignInfoPane             ∈ FDF FRAME depth1
+   AuthIcon                     ∈ FDF BACKDROP depth2
+   CampaignNameValue            ∈ FDF TEXT depth2
+   MinimapImage                 ∈ FDF SPRITE depth2
+   AuthorLabel                  ∈ FDF TEXT depth2
+   AuthorValue                  ∈ FDF TEXT depth2
+   DifficultyLabel              ∈ FDF TEXT depth2
+   DifficultyValue              ∈ FDF TEXT depth2
+   NumMissionsLabel             ∈ FDF TEXT depth2
+   NumMissionsValue             ∈ FDF TEXT depth2
+   MapDescLabel                 ∈ FDF TEXT depth2
+   MapDescValue                 ∈ FDF TEXT depth2
+   OKButton                     ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+
+-- 屏7 CampaignMenu.fdf 生效档=War3xLocal.mpq 3040B sha256=64466afbcc55cfa1 声明 14 帧；基档 16778B sha=44c78b4e00bd ≠ 生效档；逐档：War3xLocal.mpq=3040B sha=64466afbcc55 | war3.mpq=16778B sha=44c78b4e00bd --
+   BackButton                   ∈ FDF GLUETEXTBUTTON depth1
+   SlidingDoors                 ∈ FDF SPRITE depth1
+   CampaignSelectFrame          ∈ FDF FRAME depth1
+   DifficultySelectLabel        ∈ FDF TEXT depth3
+   DifficultySelect             ∈ FDF POPUPMENU depth3
+   MissionSelectFrame           ∈ FDF FRAME depth1
+   MissionName                  ∈ FDF TEXT depth2
+   MissionNameHeader            ∈ FDF TEXT depth2
+   CampaignBackdrop             ∈ FDF SPRITE depth1
+   WarCraftIIILogo              ∈ FDF SPRITE depth2
+
+-- 屏8 LocalMultiplayerJoin.fdf 生效档=War3Patch.mpq 6196B sha256=7484806498906d94 声明 28 帧；基档 内容与生效档逐字节一致；逐档：War3Patch.mpq=6196B sha=748480649890 | war3.mpq=6196B sha=748480649890 --
+   PlayerNameEditBox            ∈ FDF EDITBOX depth2
+   GameListPanel                ∈ FDF FRAME depth1
+   GameListContainer            ∈ FDF FRAME depth2
+   GameCreatorLabel             ∈ FDF TEXT depth2
+   GameCreatorValue             ∈ FDF TEXT depth2
+   GameSpeedValue               ∈ FDF TEXT depth2
+   GameSummaryPanel             ∈ FDF FRAME depth1
+   MapInfoPaneContainer         ∈ FDF FRAME depth2
+   AdvancedOptionsContainer     ∈ FDF FRAME depth2
+   CreateButton                 ∈ FDF GLUETEXTBUTTON depth2
+   LoadButton                   ∈ FDF GLUETEXTBUTTON depth2
+   JoinButton                   ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+
+-- 屏9 LocalMultiplayerCreate.fdf 生效档=War3Patch.mpq 6443B sha256=bda5d5e61571692c 声明 28 帧；基档 内容与生效档逐字节一致；逐档：War3Patch.mpq=6443B sha=bda5d5e61571 | war3.mpq=6443B sha=bda5d5e61571 --
+   GameSpeedValue               ∈ FDF TEXT depth2
+   GameSpeedSlider              ∈ FDF SLIDER depth3
+   GameSettingsPanel            ∈ FDF FRAME depth1
+   MapListContainer             ∈ FDF FRAME depth2
+   MapInfoPanel                 ∈ FDF FRAME depth1
+   MapInfoButton                ∈ FDF GLUETEXTBUTTON depth3
+   AdvancedOptionsPanel         ∈ FDF FRAME depth1
+   AdvancedOptionsButton        ∈ FDF GLUETEXTBUTTON depth3
+   MapInfoPaneContainer         ∈ FDF FRAME depth2
+   AdvancedOptionsPaneContainer ∈ FDF FRAME depth2
+   PlayButton                   ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+
+-- 屏11 GameChatroom.fdf 生效档=War3xLocal.mpq 3520B sha256=7e804da845147666 声明 16 帧；基档 3515B sha=5f4a7d5626f5 ≠ 生效档；逐档：War3xLocal.mpq=3520B sha=7e804da84514 | war3.mpq=3515B sha=5f4a7d5626f5 --
+   TeamSetupContainer           ∈ FDF FRAME depth1
+   ChatTextArea                 ∈ FDF TEXTAREA depth1
+   ChatEditBox                  ∈ FDF SLASHCHATBOX depth1
+   GameNameLabel                ∈ FDF TEXT depth2
+   GameNameValue                ∈ FDF TEXT depth2
+   MapInfoPaneContainer         ∈ FDF FRAME depth2
+   AdvancedOptionsContainer     ∈ FDF FRAME depth2
+   StartGameButton              ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+   StartGameBackdrop            ∈ FDF BACKDROP depth1
+
+-- 屏13 ViewReplayScreen.fdf 生效档=War3Patch.mpq 3195B sha256=6bec0f4958f3788f 声明 13 帧；基档 内容与生效档逐字节一致；逐档：War3Patch.mpq=3195B sha=6bec0f4958f3 | war3.mpq=3195B sha=6bec0f4958f3 --
+   GameSettingsPanel            ∈ FDF FRAME depth1
+   FileListFrame                ∈ FDF FRAME depth2
+   MapInfoPaneContainer         ∈ FDF FRAME depth1
+   NumPlayersValue              ∈ FDF TEXT depth1
+   OKButton                     ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+
+-- 屏14 LoadSavedGameScreen.fdf 生效档=War3Patch.mpq 2535B sha256=3e0cfdc7a808da86 声明 11 帧；基档 内容与生效档逐字节一致；逐档：War3Patch.mpq=2535B sha=3e0cfdc7a808 | war3.mpq=2535B sha=3e0cfdc7a808 --
+   GameSettingsPanel            ∈ FDF FRAME depth1
+   FileListFrame                ∈ FDF FRAME depth2
+   MapInfoPaneContainer         ∈ FDF FRAME depth1
+   OKButton                     ∈ FDF GLUETEXTBUTTON depth2
+   CancelButton                 ∈ FDF GLUETEXTBUTTON depth2
+
+== ⑤ 初始化顺序与尾步（e64a 伪码调用序；helper/bare=绑定、注册对=事件、尾步=初始化/默认值） ==
+-- 屏5 Skirmish --
+   FUN_6f09c700(); FUN_6f2c3900("PlayGameButton",0xb); FUN_6f2c3900("CancelButton",0xc); FUN_6f0909c0(0,0,0); FUN_6f0bd750(iVar1,1); FUN_6f29aa70(8,in_ECX,1); FUN_6f29a980(0xb,in_ECX,1); FUN_6f7c0920(in_ECX[0xb8]); FUN_6f2c3900("MapInfoButton",10); FUN_6f2c3900("AdvancedOptionsButton",9); FUN_6f2b4730(5,0); FUN_6f2b4730(3,0); FUN_6f09ca50(0,0); FUN_6f09d040(in_ECX[0xb8]); FUN_6f09d040(in_ECX[0xc0]); FUN_6f2a16f0(uVar2 + 0x42,1,0)
+-- 屏6 CustomCampaignMenu --
+   FUN_6f09c700(); FUN_6f0909c0(0,0,0); FUN_6f29e5b0(3); FUN_6f0bd750(iVar1,1); FUN_6f29aa70(2,in_ECX,1); FUN_6f29a980(0,in_ECX,1); FUN_6f7c0920(in_ECX[0xcb]); FUN_6f7c0920(iVar1); FUN_6f2c36c0("OKButton",0); FUN_6f2c36c0("CancelButton",1); FUN_6f09ca50(0,0); FUN_6f09d040(in_ECX[0xcb]); FUN_6f09d040(in_ECX[0xdb])
+-- 屏7 CampaignMenu --
+   FUN_6f30d6f0(); FUN_6f09c700(); FUN_6f2c3680("BackButton",0); FUN_6f0909c0(0,0,0); FUN_6f0bd960(0x3e8f5c29); FUN_6f0bd7c0(0x3ec00000); FUN_6f0bd8a0(5,in_ECX + 0xb4,5,0xbc23d70a,0x3c4ccccd,1); FUN_6f29aa70(2,in_ECX,1); FUN_6f7c0920(*(undefined4 *); FUN_6f7c0920(uVar4); FUN_6f090b00(0x100); FUN_6f0b3af0(local_108,0xfffffffe); FUN_6f214220(); FUN_6f209810(); FUN_6f214880(); FUN_6f0b41a0(uVar4); FUN_6f214670(); Ordinal_578(local_208,0x100,"%s_V%d","MainMenuLogo",DAT_6fb592f0); FUN_6f324ad0(0xffffffff,0); FUN_6f771125()
+-- 屏8 LocalMultiplayerJoin --
+   FUN_6f09c700(); FUN_6f0909c0(0,0,0); FUN_6f0bd750(iVar2,1); FUN_6f29aa70(4,in_ECX,1); FUN_6f29a980(2,in_ECX,1); FUN_6f7c0920(in_ECX[0x72]); FUN_6f0b05f0(0xf); FUN_6f2c37c0("CreateButton",0); FUN_6f2c37c0("LoadButton",1); FUN_6f2c37c0("JoinButton",2); FUN_6f2c37c0("CancelButton",3); FUN_6f023e00(); FUN_6f023e60(0x41,local_1008,0x1000); FUN_6f0b0450(local_1008,1); FUN_6f023ed0(0x2f,local_100c); FUN_6f840df0(); FUN_6f09ca50(0,0); FUN_6f09d040(in_ECX[0x72]); FUN_6f09d040(in_ECX[0x7d]); FUN_6f771125()
+-- 屏9 LocalMultiplayerCreate --
+   FUN_6f09c700(); FUN_6f0909c0(0,0,0); FUN_6f0bd750(iVar1,1); FUN_6f29aa70(5,in_ECX,1); FUN_6f29a980(0,in_ECX,1); FUN_6f7c0920(in_ECX[0x78]); FUN_6f0ab340(4,in_ECX); FUN_6f2e6440(); FUN_6f2c3780("MapInfoButton",3); FUN_6f2c3780("AdvancedOptionsButton",2); FUN_6f0be300(0x80); FUN_6f2c3780("PlayButton",0); FUN_6f2c3780("CancelButton",1); FUN_6f09d040(in_ECX[0x78]); FUN_6f09d040(in_ECX[0x80]); FUN_6f2a16f0(uVar2 + 0x44,1,0); FUN_6f09ca50(0,0)
+-- 屏11 GameChatroom --
+   FUN_6f09c700(); FUN_6f30f560(); FUN_6f30ecd0(); FUN_6f30d770(); FUN_6f0909c0(0,0,0); FUN_6f0bd750(iVar2,1); FUN_6f2a1f40(); FUN_6f02a2f0(0); FUN_6f0b0350(local_1ac,local_3b0,0); FUN_6f0b0130(5,in_ECX,1); FUN_6f0b0170(4,in_ECX,1); FUN_6f0b05f0(0xfe); FUN_6f0be300(0x80); FUN_6f09ce60(local_1ac,local_3b0,0); FUN_6f2c3700("StartGameButton",0); FUN_6f2c3700("CancelButton",1); FUN_6f30e890(); FUN_6f09ca50(0,0); FUN_6f2e1af0(); FUN_6f282140(); FUN_6f28c6d0((local_21c & 0x400010); FUN_6f295bc0(local_21c >> 0x16 & 1); FUN_6f30da70(); FUN_6f283400(); FUN_6f0a99e0(local_a8,0x80,0); FUN_6f0999d0(pfVar7,0,0); Ordinal_506(puVar5,fVar6); FUN_6f0999b0(uVar3); FUN_6f17fb90(uVar3,puVar5,fVar6,pfVar7,uVar8); FUN_6f0999d0(puVar5,0x20); FUN_6f0999b0(fVar6); FUN_6f2a2540(local_3b0,fVar6,puVar5,uVar3); FUN_6f0aa130(local_28); FUN_6f0bd6b0(); FUN_6f29a520(); FUN_6f2e1400(); FUN_6f2b0650(); FUN_6f30e2d0(); FUN_6f2c07c0(); FUN_6f2af9d0(); FUN_6f771125()
+-- 屏13 ViewReplayScreen --
+   FUN_6f09c700(); FUN_6f0909c0(0,0,0); FUN_6f29e5b0(2); FUN_6f0bd750(iVar2,1); FUN_6f29aa70(2,in_ECX,1); FUN_6f29a980(0,in_ECX,1); FUN_6f7c0920(in_ECX[0xbb]); FUN_6f2c3940("OKButton",0); FUN_6f2c3940("CancelButton",1); FUN_6f09ca50(0,0); FUN_6f09d040(in_ECX[0xbb]); FUN_6f09d040(in_ECX[0xbf])
+-- 屏14 LoadSavedGameScreen --
+   FUN_6f09c700(); FUN_6f0909c0(0,0,0); FUN_6f29e5b0(1); FUN_6f0bd750(iVar1,1); FUN_6f29aa70(2,in_ECX,1); FUN_6f29a980(0,in_ECX,1); FUN_6f7c0920(in_ECX[0xbb]); FUN_6f2e6fd0(1); FUN_6f2c3740("OKButton",0); FUN_6f2c3740("CancelButton",1); FUN_6f09ca50(0,0); FUN_6f09d040(in_ECX[0xbb]); FUN_6f09d040(in_ECX[0xc4])
+
+== ⑥ 绑定路径 helper 语义分族（job B 伪码；token 断言锁定） ==
+   FUN_6f29e5b0  文件列表屏共享后置步（this+0x658=列表 id；0x104 串装载→this+0x348；空串 intern→this+0x44c；复位 +0x550/+0x23c/+0x210/+0x214=1；CC/VR/LS 三屏共用）
+   FUN_6f2a16f0  版本化偏好目录装载（this+0x65c=id 门；<0x4f=79 项偏好域；FUN_6f023e00/60 读串→FUN_6f29ba20 装载；Skirmish 用版本+0x42/LMCreate 版本+0x44）
+   FUN_6f2b4730  Skirmish 七对帧 vt+0x10c 使能开关（+0x168/+0x184 … +0x180/+0x19c 七对；域外字段族）
+   FUN_6f0b3af0  CPopupMenu 项选择内层（this+0x1ec 弹出宿主/+0x1f0 选择位；0x100 门+Set 双发 FUN_6f0b2470/6f0aa130）
+   FUN_6f0b41a0  CPopupMenu 选择写方（断言锚 CPopupMenu.cpp:0xaf；-1→空串；FUN_6f0b32f0 取项）
+   FUN_6f0bd7c0  单字段 setter（this+0x5c）+FUN_6f0bd630 脏通知（E-0070 锚装配族第四体）
+   FUN_6f30d6f0  Campaign 尾步（全局对象 +0x10→+8→+0x2288 写 0x4e4f4e45='NONE'+0x228c=0）
+   FUN_6f30f560  全局装载就绪位读方（+0x10→+8→+0x610；E-0125 CLoading 面/Chatroom 共用）
+   FUN_6f2e1400  GameChatroom TeamSetup 编排（FUN_6f2820b0==4 对局型门→FUN_6f2e4d20；失败支弹窗 0x200+FUN_6f29e8f0 回退族）
+   FUN_6f2e1af0  GameChatroom 聊天态刷新（FUN_6f30eda0×3/ee00 段+0x424e4554 fourCC 分支）
+   FUN_6f282140  聊天域单例门（DAT_6fbe5358；+0x348 环 0x29 步进；FUN_6f30f560/da70/283400 链）
+   FUN_6f283400  bool 门（FUN_6f842750+域字节 +0x31/+0x54/+0x8a）
+   FUN_6f28c6d0  单字段 setter（this+0x188）
+   FUN_6f295bc0  单字段 setter（this+0x18c）
+   FUN_6f29a520  聊天行构造（FUN_6f2821e0/282b30/287280/282df0 域）
+   FUN_6f2a1f40  偏好 0x4e 串→FUN_6f324ad0 版本化资产查找（Chatroom 名牌面）
+   FUN_6f2a2540  聊天文本格式化（512×2 栈缓冲+FUN_6f0cf0a0 消费链）
+   FUN_6f2af9d0  弹窗 0x200 +FUN_6f2a1ba0/0x12 默认行（Chatroom 失败面）
+   FUN_6f2b0650  Chatroom 状态机（FUN_6f281910 值 0x2c/0x33..0x37 switch+FUN_6f29e8f0 回退族）
+   FUN_6f17fb90  文本度量四参与（FUN_6f78a220 相对单位+FUN_6f0cf0a0）
+   FUN_6f02a2f0  浮点标度读（FUN_6f021fb0/022250/022010 链）
+   FUN_6f0999b0  帧标度链查（+0x30 自身→+0x20 父链→FUN_6f175f00 兜底）
+   FUN_6f0999d0  帧标度求值（+0x34 float→FUN_6f17fb40/父链递归）
+   FUN_6f0a99e0  CTextFrame intern 串读（+0x1e8/+0x1ec 双槽=E-0166 SetText 写站对；Ordinal_501 拷出）
+   FUN_6f0bd6b0  列表 flush 环（DAT_6fb66420>0→FUN_6f0bd280 步进）
+   FUN_6f0be300  位或写（this+0x1cc|=this+0x1d0→vt+0xf4 通知=E-0169 位族）
+   FUN_6f023e00  CPreferencesWar3 单例确保（断言串 CPreferencesWar3.cpp:0xe1）
+   FUN_6f023e60  偏好串读（id≤0x4e；+0x1c/+0x24 桶=E-0161 TSHashTable）
+   FUN_6f023ed0  偏好读（id≤0x4e；+0x44/+0x4c 第二表）
+   FUN_6f840df0  虚调 vt+0x5c（FUN_6f04efb0 对象域；缺省 5）
+
+== ④ 跨屏共享（同名绑定 ≥2 屏）与独占名 ==
+   AdvancedOptionsButton        ×2 屏 [5, 9]
+   AdvancedOptionsContainer     ×2 屏 [8, 11]
+   AdvancedOptionsPaneContainer ×2 屏 [5, 9]
+   AdvancedOptionsPanel         ×2 屏 [5, 9]
+   CancelButton                 ×7 屏 [5, 6, 8, 9, 11, 13, 14]
+   DifficultySelect             ×2 屏 [6, 7]
+   FileListFrame                ×3 屏 [6, 13, 14]
+   GameSettingsPanel            ×4 屏 [6, 9, 13, 14]
+   GameSpeedValue               ×2 屏 [8, 9]
+   MapInfoButton                ×2 屏 [5, 9]
+   MapInfoPaneContainer         ×6 屏 [5, 8, 9, 11, 13, 14]
+   MapInfoPanel                 ×2 屏 [5, 9]
+   MapListContainer             ×2 屏 [5, 9]
+   OKButton                     ×3 屏 [6, 13, 14]
+   TeamSetupContainer           ×2 屏 [5, 11]
+
+== 断言（213 项） ==
+  [ok] Game.dll sha256=e04d1716…（e04d1716603c075e）
+  [ok] a 0x6f2bfcd0 subject 钉 Game.dll
+  [ok] a 0x6f2bca60 subject 钉 Game.dll
+  [ok] a 0x6f2bc760 subject 钉 Game.dll
+  [ok] a 0x6f2bdd90 subject 钉 Game.dll
+  [ok] a 0x6f2bda90 subject 钉 Game.dll
+  [ok] a 0x6f2bcd60 subject 钉 Game.dll
+  [ok] a 0x6f2bffd0 subject 钉 Game.dll
+  [ok] a 0x6f2bd290 subject 钉 Game.dll
+  [ok] a 0x6f2c36c0 subject 钉 Game.dll
+  [ok] a 0x6f2c36c0 subject 钉 Game.dll
+  [ok] a 0x6f2c3700 subject 钉 Game.dll
+  [ok] a 0x6f2c3700 subject 钉 Game.dll
+  [ok] a 0x6f2c37c0 subject 钉 Game.dll
+  [ok] a 0x6f2c37c0 subject 钉 Game.dll
+  [ok] b 0x6f29e5b0 subject 钉 Game.dll
+  [ok] b 0x6f2a16f0 subject 钉 Game.dll
+  [ok] b 0x6f2b4730 subject 钉 Game.dll
+  [ok] b 0x6f0b3af0 subject 钉 Game.dll
+  [ok] b 0x6f0b41a0 subject 钉 Game.dll
+  [ok] b 0x6f0bd7c0 subject 钉 Game.dll
+  [ok] b 0x6f30d6f0 subject 钉 Game.dll
+  [ok] b 0x6f30f560 subject 钉 Game.dll
+  [ok] b 0x6f2e1400 subject 钉 Game.dll
+  [ok] b 0x6f2e1af0 subject 钉 Game.dll
+  [ok] b 0x6f282140 subject 钉 Game.dll
+  [ok] b 0x6f283400 subject 钉 Game.dll
+  [ok] b 0x6f28c6d0 subject 钉 Game.dll
+  [ok] b 0x6f295bc0 subject 钉 Game.dll
+  [ok] b 0x6f29a520 subject 钉 Game.dll
+  [ok] b 0x6f2a1f40 subject 钉 Game.dll
+  [ok] b 0x6f2a2540 subject 钉 Game.dll
+  [ok] b 0x6f2af9d0 subject 钉 Game.dll
+  [ok] b 0x6f2b0650 subject 钉 Game.dll
+  [ok] b 0x6f17fb90 subject 钉 Game.dll
+  [ok] b 0x6f02a2f0 subject 钉 Game.dll
+  [ok] b 0x6f0999b0 subject 钉 Game.dll
+  [ok] b 0x6f0999d0 subject 钉 Game.dll
+  [ok] b 0x6f0a99e0 subject 钉 Game.dll
+  [ok] b 0x6f0bd6b0 subject 钉 Game.dll
+  [ok] b 0x6f0be300 subject 钉 Game.dll
+  [ok] b 0x6f023e00 subject 钉 Game.dll
+  [ok] b 0x6f023e60 subject 钉 Game.dll
+  [ok] b 0x6f023ed0 subject 钉 Game.dll
+  [ok] b 0x6f840df0 subject 钉 Game.dll
+  [ok] c 0x6f2c3680 subject 钉 Game.dll
+  [ok] c 0x6f2c3740 subject 钉 Game.dll
+  [ok] c 0x6f2c3780 subject 钉 Game.dll
+  [ok] c 0x6f2c3900 subject 钉 Game.dll
+  [ok] c 0x6f2c3940 subject 钉 Game.dll
+  [ok] e64a 0x6f28af10 subject 钉 Game.dll
+  [ok] e64a 0x6f28af40 subject 钉 Game.dll
+  [ok] e64a 0x6f28b030 subject 钉 Game.dll
+  [ok] e64a 0x6f2902c0 subject 钉 Game.dll
+  [ok] e64a 0x6f290c90 subject 钉 Game.dll
+  [ok] e64a 0x6f2910c0 subject 钉 Game.dll
+  [ok] e64a 0x6f296850 subject 钉 Game.dll
+  [ok] e64a 0x6f296ae0 subject 钉 Game.dll
+  [ok] e64a 0x6f296bb0 subject 钉 Game.dll
+  [ok] e64a 0x6f297540 subject 钉 Game.dll
+  [ok] e64a 0x6f297560 subject 钉 Game.dll
+  [ok] e64a 0x6f2975a0 subject 钉 Game.dll
+  [ok] e64a 0x6f297900 subject 钉 Game.dll
+  [ok] e64a 0x6f297b70 subject 钉 Game.dll
+  [ok] e64a 0x6f298040 subject 钉 Game.dll
+  [ok] e64a 0x6f2ad750 subject 钉 Game.dll
+  [ok] e64a 0x6f2adb10 subject 钉 Game.dll
+  [ok] e64a 0x6f2add80 subject 钉 Game.dll
+  [ok] e64a 0x6f2ade10 subject 钉 Game.dll
+  [ok] e64a 0x6f2adf10 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae030 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae0c0 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae170 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae1a0 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae240 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae2d0 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae300 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae4e0 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae510 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae540 subject 钉 Game.dll
+  [ok] e64a 0x6f2ae5a0 subject 钉 Game.dll
+  [ok] e64a 0x6f2b85a0 subject 钉 Game.dll
+  [ok] e64a 0x6f2b9d60 subject 钉 Game.dll
+  [ok] e64a 0x6f2bc760 subject 钉 Game.dll
+  [ok] e64a 0x6f2bca60 subject 钉 Game.dll
+  [ok] e64a 0x6f2bcd60 subject 钉 Game.dll
+  [ok] e64a 0x6f2bd290 subject 钉 Game.dll
+  [ok] e64a 0x6f2bd430 subject 钉 Game.dll
+  [ok] e64a 0x6f2bda00 subject 钉 Game.dll
+  [ok] e64a 0x6f2bda90 subject 钉 Game.dll
+  [ok] e64a 0x6f2bdd90 subject 钉 Game.dll
+  [ok] e64a 0x6f2be0e0 subject 钉 Game.dll
+  [ok] e64a 0x6f2be270 subject 钉 Game.dll
+  [ok] e64a 0x6f2bed30 subject 钉 Game.dll
+  [ok] e64a 0x6f2bf6c0 subject 钉 Game.dll
+  [ok] e64a 0x6f2bfcd0 subject 钉 Game.dll
+  [ok] e64a 0x6f2bffd0 subject 钉 Game.dll
+  [ok] e64a 0x6f2d0270 subject 钉 Game.dll
+  [ok] e64a 0x6f2d0db0 subject 钉 Game.dll
+  [ok] e64a 0x6f2d1770 subject 钉 Game.dll
+  [ok] e64a 0x6f2d19e0 subject 钉 Game.dll
+  [ok] e70b 0x6f09ef40 subject 钉 Game.dll
+  [ok] e70b 0x6f09c700 subject 钉 Game.dll
+  [ok] e70b 0x6f0bd750 subject 钉 Game.dll
+  [ok] e70b 0x6f0bd8a0 subject 钉 Game.dll
+  [ok] e70b 0x6f0bd960 subject 钉 Game.dll
+  [ok] e70b 0x6f29aa70 subject 钉 Game.dll
+  [ok] e70b 0x6f29a980 subject 钉 Game.dll
+  [ok] e70b 0x6f2922d0 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3590 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3680 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3740 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3780 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3800 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3840 subject 钉 Game.dll
+  [ok] e70b 0x6f2c38c0 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3900 subject 钉 Game.dll
+  [ok] e70b 0x6f2c3940 subject 钉 Game.dll
+  [ok] 屏5 CSkirmish 主表+0xdc=0x6f2bfcd0==FDF_LOADS 槽55
+  [ok] 屏6 CCustomCampaignMenu 主表+0xdc=0x6f2bca60==FDF_LOADS 槽55
+  [ok] 屏7 CCampaignMenu 主表+0xdc=0x6f2bc760==FDF_LOADS 槽55
+  [ok] 屏8 CLocalMultiplayerJoin 主表+0xdc=0x6f2bdd90==FDF_LOADS 槽55
+  [ok] 屏9 CLocalMultiplayerCreate 主表+0xdc=0x6f2bda90==FDF_LOADS 槽55
+  [ok] 屏11 CGameChatroom 主表+0xdc=0x6f2bcd60==FDF_LOADS 槽55
+  [ok] 屏12 CScoreScreen 主表+0xdc=0x6f2bed30==FDF_LOADS 槽55
+  [ok] 屏13 CViewReplayScreen 主表+0xdc=0x6f2bffd0==FDF_LOADS 槽55
+  [ok] 屏14 CLoadSavedGameScreen 主表+0xdc=0x6f2bd290==FDF_LOADS 槽55
+  [ok] 屏5 槽55 汇编在档
+  [ok] 屏5 汇编裸查 6==伪码裸查 6
+  [ok] 屏5 helper(名,id)=4 对==events.rs named 集
+  [ok] 屏5 助手 FUN_6f2c3900 音频挂接宿主偏移在档
+  [ok] 屏5 裸查消费全归类（未归类 0）
+  [ok] 屏6 槽55 汇编在档
+  [ok] 屏6 汇编裸查 16==伪码裸查 16
+  [ok] 屏6 helper(名,id)=2 对==events.rs named 集
+  [ok] 屏6 助手 FUN_6f2c36c0 音频挂接宿主偏移在档
+  [ok] 屏6 裸查消费全归类（未归类 0）
+  [ok] 屏7 槽55 汇编在档
+  [ok] 屏7 汇编裸查 9==伪码裸查 9
+  [ok] 屏7 helper(名,id)=1 对==events.rs named 集
+  [ok] 屏7 助手 FUN_6f2c3680 音频挂接宿主偏移在档
+  [ok] 屏7 裸查消费全归类（未归类 0）
+  [ok] 屏8 槽55 汇编在档
+  [ok] 屏8 汇编裸查 9==伪码裸查 9
+  [ok] 屏8 helper(名,id)=4 对==events.rs named 集
+  [ok] 屏8 助手 FUN_6f2c37c0 音频挂接宿主偏移在档
+  [ok] 屏8 裸查消费全归类（未归类 0）
+  [ok] 屏9 槽55 汇编在档
+  [ok] 屏9 汇编裸查 8==伪码裸查 8
+  [ok] 屏9 helper(名,id)=4 对==events.rs named 集
+  [ok] 屏9 助手 FUN_6f2c3780 音频挂接宿主偏移在档
+  [ok] 屏9 裸查消费全归类（未归类 0）
+  [ok] 屏11 槽55 汇编在档
+  [ok] 屏11 汇编裸查 8==伪码裸查 8
+  [ok] 屏11 helper(名,id)=2 对==events.rs named 集
+  [ok] 屏11 助手 FUN_6f2c3700 音频挂接宿主偏移在档
+  [ok] 屏11 裸查消费全归类（未归类 0）
+  [ok] 屏13 槽55 汇编在档
+  [ok] 屏13 汇编裸查 4==伪码裸查 4
+  [ok] 屏13 helper(名,id)=2 对==events.rs named 集
+  [ok] 屏13 助手 FUN_6f2c3940 音频挂接宿主偏移在档
+  [ok] 屏13 裸查消费全归类（未归类 0）
+  [ok] 屏14 槽55 汇编在档
+  [ok] 屏14 汇编裸查 3==伪码裸查 3
+  [ok] 屏14 helper(名,id)=2 对==events.rs named 集
+  [ok] 屏14 助手 FUN_6f2c3740 音频挂接宿主偏移在档
+  [ok] 屏14 裸查消费全归类（未归类 0）
+  [ok] 屏5 生效档 UI\FrameDef\Glue\Skirmish.fdf 在链命中（War3Patch.mpq）
+  [ok] 屏5 生效档花括号平衡
+  [ok] 屏6 生效档 UI\FrameDef\Glue\CustomCampaignMenu.fdf 在链命中（War3xLocal.mpq）
+  [ok] 屏6 生效档花括号平衡
+  [ok] 屏7 生效档 UI\FrameDef\Glue\CampaignMenu.fdf 在链命中（War3xLocal.mpq）
+  [ok] 屏7 生效档花括号平衡
+  [ok] 屏8 生效档 UI\FrameDef\Glue\LocalMultiplayerJoin.fdf 在链命中（War3Patch.mpq）
+  [ok] 屏8 生效档花括号平衡
+  [ok] 屏9 生效档 UI\FrameDef\Glue\LocalMultiplayerCreate.fdf 在链命中（War3Patch.mpq）
+  [ok] 屏9 生效档花括号平衡
+  [ok] 屏11 生效档 UI\FrameDef\Glue\GameChatroom.fdf 在链命中（War3xLocal.mpq）
+  [ok] 屏11 生效档花括号平衡
+  [ok] 屏13 生效档 UI\FrameDef\Glue\ViewReplayScreen.fdf 在链命中（War3Patch.mpq）
+  [ok] 屏13 生效档花括号平衡
+  [ok] 屏14 生效档 UI\FrameDef\Glue\LoadSavedGameScreen.fdf 在链命中（War3Patch.mpq）
+  [ok] 屏14 生效档花括号平衡
+  [ok] helper 0x6f29e5b0 体含锚 0x658
+  [ok] helper 0x6f2a16f0 体含锚 0x4f
+  [ok] helper 0x6f2b4730 体含锚 switch
+  [ok] helper 0x6f0b3af0 体含锚 0x1f0
+  [ok] helper 0x6f0b41a0 体含锚 CPopupMenu.cpp
+  [ok] helper 0x6f0bd7c0 体含锚 0x5c
+  [ok] helper 0x6f30d6f0 体含锚 0x4e4f4e45
+  [ok] helper 0x6f30f560 体含锚 0x610
+  [ok] helper 0x6f2e1400 体含锚 6f2820b0
+  [ok] helper 0x6f2e1af0 体含锚 0x424e4554
+  [ok] helper 0x6f282140 体含锚 6fbe5358
+  [ok] helper 0x6f283400 体含锚 0x31
+  [ok] helper 0x6f28c6d0 体含锚 0x188
+  [ok] helper 0x6f295bc0 体含锚 0x18c
+  [ok] helper 0x6f29a520 体含锚 6f282b30
+  [ok] helper 0x6f2a1f40 体含锚 0x4e
+  [ok] helper 0x6f2a2540 体含锚 512
+  [ok] helper 0x6f2af9d0 体含锚 0x200
+  [ok] helper 0x6f2b0650 体含锚 0x2c
+  [ok] helper 0x6f17fb90 体含锚 6f78a220
+  [ok] helper 0x6f02a2f0 体含锚 6f022250
+  [ok] helper 0x6f0999b0 体含锚 0x30
+  [ok] helper 0x6f0999d0 体含锚 0x34
+  [ok] helper 0x6f0a99e0 体含锚 0x1ec
+  [ok] helper 0x6f0bd6b0 体含锚 6fb66420
+  [ok] helper 0x6f0be300 体含锚 0xf4
+  [ok] helper 0x6f023e00 体含锚 CPreferencesWar3.cpp
+  [ok] helper 0x6f023e60 体含锚 0x4e
+  [ok] helper 0x6f023ed0 体含锚 0x4e
+  [ok] helper 0x6f840df0 体含锚 0x5c
+断言 213/213 通过

@@ -1,0 +1,10 @@
+{
+  "_comment": "ev-p0-pagebind 刀C：屏按钮助手族音频挂接宿主偏移补齐——e70b 仅伪码的五体（FUN_6f2c3680 Campaign/6f2c3740 LoadSaved/6f2c3780 LMCreate/6f2c3900 Skirmish/6f2c3940 ViewReplay）取汇编，LEA ECX,[this+off] 音频挂接宿主偏移统一面（5 calls）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3680" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3740" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3780" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3900" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3940" } }
+  ]
+}

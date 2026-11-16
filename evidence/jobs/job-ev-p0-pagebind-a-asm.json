@@ -1,0 +1,19 @@
+{
+  "_comment": "ev-p0-pagebind 刀A：扩屏九页槽55 字段绑定取证（八屏汇编）——5 Skirmish/6 CustomCampaign/7 Campaign/8 LMJoin/9 LMCreate/11 GameChatroom/13 ViewReplay/14 LoadSaved 槽55 体汇编（恢复裸 FUN_6f09ef40 调用的 ECX 名字串址、字段写站与初始化顺序；12 SS=E-0166 已闭不重证）+ 三个未证屏助手 FUN_6f2c36c0/6f2c3700/6f2c37c0（e70b 缺）伪码+汇编（14 calls）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bfcd0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bca60" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bc760" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bdd90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bda90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bcd60" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bffd0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bd290" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c36c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c36c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c3700" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3700" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c37c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c37c0" } }
+  ]
+}
