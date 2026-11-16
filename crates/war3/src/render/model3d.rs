@@ -311,8 +311,9 @@ pub struct Model3dRenderer {
     /// 刀10 动画面：骨架+绑定姿态网格快照（CPU 蒙皮逐帧重写顶点缓冲）。
     skeleton: Option<crate::render::anima::Skeleton>,
     bind_pose: Vec<[f32; 5]>,
-    /// 逐顶点骨下标（部件基偏移折算前的全局序；与 bind_pose 同长）。
-    bone_of_vertex: Vec<u8>,
+    /// 逐顶点节点带下标（组链解析产物——部件基偏移折算前的全局序；与
+    /// bind_pose 同长）。
+    bone_of_vertex: Vec<u16>,
     /// 管线目标格式（frame3d 组合层格式前置检消费）。
     format: wgpu::TextureFormat,
     /// 部件纹理槽表（frame3d 组合层缺纹理前置检消费；None=灰部件）。
@@ -353,7 +354,8 @@ impl Model3dRenderer {
     }
 
     /// 刀10 全参构造：骨架在场=CPU 蒙皮逐帧动画（`render_animated`）；
-    /// `bone_of_vertex`=逐顶点骨下标（部件基偏移已折算的全局序）。
+    /// `bone_of_vertex`=逐顶点节点带下标（组链解析产物，部件基偏移已折算
+    /// 的全局序）。
     #[allow(clippy::too_many_arguments)]
     pub fn with_skeleton(
         device: &wgpu::Device,
@@ -363,7 +365,7 @@ impl Model3dRenderer {
         camera: &SceneCamera,
         textures: &[TexturePayload],
         skeleton: Option<crate::render::anima::Skeleton>,
-        bone_of_vertex: Vec<u8>,
+        bone_of_vertex: Vec<u16>,
     ) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-model3d"),

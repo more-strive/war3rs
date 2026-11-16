@@ -688,7 +688,7 @@ fn animation_flows_through_composition() {
         &cover_camera(),
         &model_textures(),
         Some(sk),
-        vec![0u8; 4],
+        vec![0u16; 4],
     );
     assert!(model.has_skeleton());
     let empty = empty_hud();

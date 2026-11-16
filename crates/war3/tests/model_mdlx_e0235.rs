@@ -1267,9 +1267,36 @@ fn menuscene_skeleton_pose_anchors() {
     // 确定性：重建重评逐位一致。
     let sk2 = war3::render::Skeleton::build(&model);
     assert_eq!(sk2.evaluate(0.0), w0, "时刻 0 姿态确定性");
-    // 蒙皮：恒等骨=顶点不变；动骨=顶点动。
+    // 蒙皮（组链消费刀）：GNDX=组下标→组员节点带下标。
+    // 集0=静态集（组0=[0] 单员根骨，GNDX 全 0）；集4=126 组非恒等带（组0=
+    // [255]、组1=[255,256] 多骨组——直寻承载的错骨面）。
     let g0 = &model.geosets[0];
     let v0 = g0.positions[0];
-    let skinned = war3::render::skin_vertex(v0, g0.matrix_indices[0], &w1);
+    assert_eq!(
+        g0.matrix_groups().expect("集0 组表"),
+        &[&[0u32][..]],
+        "集0=静态根骨组"
+    );
+    let g4 = &model.geosets[4];
+    let groups4 = g4.matrix_groups().expect("集4 组表");
+    assert_eq!(groups4.len(), 126, "集4 组数（真档锚）");
+    assert_eq!(groups4[0], &[255], "集4 组0 员=[255]（非恒等映射锚）");
+    assert_eq!(groups4[1], &[255, 256], "集4 组1=[255,256]（多骨组锚）");
+    let map = war3::render::anima::resolve_vertex_nodes(&model, &sk).expect("组链解析");
+    assert_eq!(map.node_of_vertex[0], 0, "集0 首顶点=组0 员 node0");
+    // 集4 首顶点：偏移=前四集顶点和；期望=其 GNDX 组的首员（非恒等域）。
+    let off4: usize = model.geosets[..4].iter().map(|g| g.positions.len()).sum();
+    let g4_first = g4.matrix_indices[0] as usize;
+    assert_eq!(
+        map.node_of_vertex[off4], groups4[g4_first][0] as u16,
+        "集4 首顶点=组{g4_first} 首员（带下标==id 零跳带）"
+    );
+    assert_ne!(map.node_of_vertex[off4], g4_first as u16, "非恒等域在档");
+    assert!(map.multi_group_vertices > 0, "多骨组顶点在档（审计面）");
+    let skinned = war3::render::skin_vertex(v0, map.node_of_vertex[0], &w1);
     assert_eq!(skinned.len(), 3);
+    // 全集不变式：sum(MTGC)==MATS 数（33 集；语料普查 54/54 的库内侧）。
+    for (gi, gs) in model.geosets.iter().enumerate() {
+        assert!(gs.matrix_groups().is_some(), "集{gi} 组表自洽（sum==MATS）");
+    }
 }

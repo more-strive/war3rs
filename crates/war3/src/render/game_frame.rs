@@ -154,6 +154,8 @@ pub enum ModelFaceError {
     Read(io::Error),
     /// MDLX 解析失败（22 分节错误面）。
     Parse(MdlxError),
+    /// GNDX→MTGC/MATS 组链解析失败（组链消费刀新增；语料零命中=档损面）。
+    SkinGroups(crate::render::anima::VertexNodeMapError),
 }
 
 impl std::fmt::Display for ModelFaceError {
@@ -161,6 +163,7 @@ impl std::fmt::Display for ModelFaceError {
         match self {
             Self::Read(e) => write!(f, "模型读取失败：{e}"),
             Self::Parse(e) => write!(f, "MDLX 解析失败：{e}"),
+            Self::SkinGroups(e) => write!(f, "蒙皮组链解析失败：{e:?}"),
         }
     }
 }
@@ -183,9 +186,9 @@ pub struct ModelFace {
     pub mesh: ModelMesh,
     /// 骨架（零节点模型=None——bind pose 承载）。
     pub skeleton: Option<Skeleton>,
-    /// 逐顶点骨下标（GNDX 按 geoset 声明序串接，与 `mesh.vertices` 同序；
-    /// 零节点=空表）。
-    pub bone_of_vertex: Vec<u8>,
+    /// 逐顶点节点带下标（GNDX→MTGC/MATS 组链解析产物，与 `mesh.vertices`
+    /// 同序；零节点=空表）。
+    pub bone_of_vertex: Vec<u16>,
     /// 纹理载荷（TEXS 路径序；失败位=白垫）。
     pub textures: Vec<TexturePayload>,
     /// 读档/解码失败路径软记录（与白垫位对齐）。
@@ -230,20 +233,12 @@ impl ModelFace {
                 }
             }
         }
-        // 骨架+逐顶点骨下标（GNDX 按 geoset 声明序串接——entity_render
-        // `EntityRenderRegistry::bind` 同源串接序；空 geoset 跳过）。
+        // 骨架+逐顶点节点带下标（组链解析单一源——entity_render
+        // `EntityRenderRegistry::bind`/menu_preview 同源；空 geoset 跳过）。
         let skeleton = Skeleton::build(&model);
-        let mut bone_of_vertex: Vec<u8> = Vec::new();
-        if skeleton.node_count() > 0 {
-            for gs in &model.geosets {
-                if gs.positions.is_empty() || gs.indices.is_empty() {
-                    continue;
-                }
-                for k in 0..gs.positions.len() {
-                    bone_of_vertex.push(gs.matrix_indices.get(k).copied().unwrap_or(0));
-                }
-            }
-        }
+        let bone_of_vertex = crate::render::anima::resolve_vertex_nodes(&model, &skeleton)
+            .map_err(ModelFaceError::SkinGroups)?
+            .node_of_vertex;
         // 场景相机：CAMS[0] 证据形；无相机=menu_preview 同形工程回退承载。
         let (scene, camera_from_model) = match model.cameras.first() {
             Some(c) => (SceneCamera::from_first(c), true),

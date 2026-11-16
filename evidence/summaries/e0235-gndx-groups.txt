@@ -1,0 +1,20 @@
+E-0235 GNDX->MTGC/MATS matrix-group chain census (probe v1)
+semantic source: FUN_6f749c10 (e235ac raw, in repo)
+models=3
+MainMenu3d: geosets=33 groups=529 multi_groups=224 non_identity=509 mats_max=373
+  MainMenu3d non-identity: geoset=4 group=0 members=[255]
+  MainMenu3d non-identity: geoset=4 group=1 members=[255, 256]
+  MainMenu3d non-identity: geoset=4 group=2 members=[255, 257]
+  MainMenu3d non-identity: geoset=4 group=3 members=[256]
+MainMenu3D_exp: geosets=18 groups=367 multi_groups=299 non_identity=356 mats_max=162
+  MainMenu3D_exp non-identity: geoset=0 group=0 members=[109]
+  MainMenu3D_exp non-identity: geoset=0 group=1 members=[109, 110]
+  MainMenu3D_exp non-identity: geoset=0 group=2 members=[109, 110, 111]
+  MainMenu3D_exp non-identity: geoset=0 group=3 members=[109, 110, 116]
+HeroArchMage: geosets=3 groups=92 multi_groups=67 non_identity=92 mats_max=43
+  HeroArchMage non-identity: geoset=0 group=0 members=[1, 2]
+  HeroArchMage non-identity: geoset=0 group=1 members=[1, 2, 13, 14]
+  HeroArchMage non-identity: geoset=0 group=2 members=[1, 2, 14]
+  HeroArchMage non-identity: geoset=0 group=3 members=[1, 2, 17, 18]
+TOTAL geosets=54 groups=988 multi=590 non_identity=957
+VERDICT PASS

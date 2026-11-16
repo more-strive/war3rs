@@ -371,7 +371,10 @@ fn synth_boned_model() -> MdlxModel {
     gs.positions = vec![[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     gs.indices = vec![0, 1, 2];
     gs.primitive_types = vec![0];
+    // 组链（GNDX=组下标）：单组单员=node0（FUN_6f749c10 语义）。
     gs.matrix_indices = vec![0, 0, 0];
+    gs.matrix_group_counts = vec![1];
+    gs.matrix_nodes = vec![0];
     gs.uv_sets.push(vec![[0.0, 0.0], [1.0, 0.0], [0.5, 1.0]]);
     m.geosets.push(gs);
     m.materials.push(Material {
@@ -457,9 +460,11 @@ fn er_failure_surfaces() {
     assert!(matches!(err, BindError::ModelMissing { .. }));
     assert_eq!(err.reason(), "模型资源缺失（来源门）");
     assert!(!reg.is_bound(e), "拒绝后无绑定残留");
-    // 节点缺失：GNDX=5 越单骨域。
+    // 节点缺失（组员 id 越带）：组 1 员=node5 越单骨带。
     let mut model = synth_boned_model();
-    model.geosets[0].matrix_indices = vec![0, 5, 0];
+    model.geosets[0].matrix_indices = vec![0, 1, 0];
+    model.geosets[0].matrix_group_counts = vec![1, 1];
+    model.geosets[0].matrix_nodes = vec![0, 5];
     let err = reg
         .bind(e, *b"test", ModelResource::Present(model), &[])
         .unwrap_err();
@@ -471,7 +476,37 @@ fn er_failure_surfaces() {
             node_count: 1,
         }
     );
-    assert_eq!(err.reason(), "骨下标越节点域（节点门）");
+    assert_eq!(err.reason(), "组员节点越带域（节点门）");
+    // 组下标越组数：GNDX=5 越两组域。
+    let mut model = synth_boned_model();
+    model.geosets[0].matrix_indices = vec![0, 5, 0];
+    let err = reg
+        .bind(e, *b"test", ModelResource::Present(model), &[])
+        .unwrap_err();
+    assert_eq!(
+        err,
+        BindError::GroupIndexOutOfRange {
+            entity: e,
+            group: 5,
+            group_count: 1,
+        }
+    );
+    assert_eq!(err.reason(), "GNDX 越组数（组门）");
+    // MTGC/MATS 失配：sum(2)≠MATS(1)。
+    let mut model = synth_boned_model();
+    model.geosets[0].matrix_group_counts = vec![1, 1];
+    let err = reg
+        .bind(e, *b"test", ModelResource::Present(model), &[])
+        .unwrap_err();
+    assert_eq!(
+        err,
+        BindError::GroupTableMismatch {
+            entity: e,
+            sum: 2,
+            mats: 1,
+        }
+    );
+    assert_eq!(err.reason(), "MTGC/MATS 表失配（组门）");
     // 生命周期门：双绑。
     reg.bind(
         e,

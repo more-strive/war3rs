@@ -54,12 +54,24 @@ pub enum BindError {
         path: String,
         reason: &'static str,
     },
-    /// 节点缺失（GNDX 骨下标越骨架节点域——`node`≥`node_count`；绑定拒绝。
-    /// 零节点模型的 GNDX 不消费=bind pose 承载，不入本面）。
+    /// 节点缺失（组链组员节点 id 越骨架节点域——`node`≥`node_count`；绑定
+    /// 拒绝。零节点模型的 GNDX 不消费=bind pose 承载，不入本面）。
     NodeMissing {
         entity: EntityId,
         node: u32,
         node_count: usize,
+    },
+    /// 组下标越组数（GNDX≥组数——组链消费刀新增失败面；绑定拒绝）。
+    GroupIndexOutOfRange {
+        entity: EntityId,
+        group: u8,
+        group_count: usize,
+    },
+    /// MTGC/MATS 表失配（sum≠MATS 数——结构化拒绝）。
+    GroupTableMismatch {
+        entity: EntityId,
+        sum: usize,
+        mats: usize,
     },
     /// 生命周期面：实体已有绑定（须先 `destroy`）。
     AlreadyBound { entity: EntityId },
@@ -72,7 +84,9 @@ impl BindError {
     pub fn reason(&self) -> &'static str {
         match self {
             BindError::ModelMissing { .. } => "模型资源缺失（来源门）",
-            BindError::NodeMissing { .. } => "骨下标越节点域（节点门）",
+            BindError::NodeMissing { .. } => "组员节点越带域（节点门）",
+            BindError::GroupIndexOutOfRange { .. } => "GNDX 越组数（组门）",
+            BindError::GroupTableMismatch { .. } => "MTGC/MATS 表失配（组门）",
             BindError::AlreadyBound { .. } => "实体已有渲染绑定（生命周期门）",
             BindError::EntityNotBound { .. } => "实体无渲染绑定（生命周期门）",
         }
@@ -187,8 +201,9 @@ struct EntityBinding {
     obj_id: [u8; 4],
     mesh: ModelMesh,
     skeleton: Skeleton,
-    /// 逐顶点骨下标（与 `mesh.vertices` 同序；零节点模型=空表）。
-    bone_of_vertex: Vec<u8>,
+    /// 逐顶点节点带下标（组链解析产物，与 `mesh.vertices` 同序；零节点
+    /// 模型=空表）。
+    bone_of_vertex: Vec<u16>,
     missing_textures: Vec<String>,
     animated: bool,
     /// 绑定来源两分（显式语料 vs 实体驱动未证）。
@@ -349,27 +364,31 @@ impl EntityRenderRegistry {
         let mesh = ModelMesh::build(&model);
         let skeleton = Skeleton::build(&model);
         let nodes = skeleton.node_count();
-        // 逐顶点骨下标（GNDX 按 geoset 声明序串接，空集跳过——与
-        // `ModelMesh::build` 顶点序对齐；menu_preview 装配方同形，此处=正源）。
-        let mut bone_of_vertex: Vec<u8> = Vec::new();
-        if nodes > 0 {
-            for gs in &model.geosets {
-                if gs.positions.is_empty() || gs.indices.is_empty() {
-                    continue;
-                }
-                for k in 0..gs.positions.len() {
-                    let b = gs.matrix_indices.get(k).copied().unwrap_or(0);
-                    if b as usize >= nodes {
-                        return Err(BindError::NodeMissing {
-                            entity,
-                            node: u32::from(b),
-                            node_count: nodes,
-                        });
+        // 逐顶点节点带下标（GNDX→MTGC/MATS 组链解析——`resolve_vertex_nodes`
+        // 单一源；空集跳过=与 `ModelMesh::build` 顶点序对齐）。
+        let vertex_nodes =
+            crate::render::anima::resolve_vertex_nodes(&model, &skeleton).map_err(|e| match e {
+                crate::render::anima::VertexNodeMapError::GroupIndexOutOfRange {
+                    group,
+                    group_count,
+                    ..
+                } => BindError::GroupIndexOutOfRange {
+                    entity,
+                    group,
+                    group_count,
+                },
+                crate::render::anima::VertexNodeMapError::NodeOutOfBand { node, .. } => {
+                    BindError::NodeMissing {
+                        entity,
+                        node,
+                        node_count: nodes,
                     }
-                    bone_of_vertex.push(b);
                 }
-            }
-        }
+                crate::render::anima::VertexNodeMapError::GroupTableMismatch {
+                    sum, mats, ..
+                } => BindError::GroupTableMismatch { entity, sum, mats },
+            })?;
+        let bone_of_vertex = vertex_nodes.node_of_vertex;
         let animated = nodes > 0 && !bone_of_vertex.is_empty();
         let missing_textures: Vec<String> = mesh
             .texture_paths

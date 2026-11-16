@@ -603,7 +603,7 @@ struct Preview {
     model_textures: Vec<war3::render::TexturePayload>,
     /// 刀10 动画面：骨架+逐顶点骨下标（GNDX 全局序）。
     model_skeleton: Option<war3::render::Skeleton>,
-    model_bones: Vec<u8>,
+    model_bones: Vec<u16>,
 }
 
 impl Preview {
@@ -1900,7 +1900,7 @@ fn real_main() -> i32 {
     let mut model_mesh = None;
     let mut model_textures = Vec::new();
     let mut model_skeleton = None;
-    let mut model_bones: Vec<u8> = Vec::new();
+    let mut model_bones: Vec<u16> = Vec::new();
     match &model_bg {
         Some(m) => {
             let mesh = war3::render::ModelMesh::build(m);
@@ -1949,25 +1949,23 @@ fn real_main() -> i32 {
                 mesh.texture_paths.len(),
                 tex_fail
             );
-            // 刀10 动画面：骨架+逐顶点骨下标（GNDX 按 geoset 声明序串接）。
+            // 刀10 动画面：骨架+逐顶点节点带下标（GNDX→MTGC/MATS 组链解析
+            // 单一源——组链消费刀；失败=结构化 PENDING 行不静默降级）。
             let skeleton = war3::render::Skeleton::build(m);
-            let mut bone_of_vertex: Vec<u8> = Vec::new();
-            for gs in &m.geosets {
-                if gs.positions.is_empty() || gs.indices.is_empty() {
-                    continue;
+            match war3::render::anima::resolve_vertex_nodes(m, &skeleton) {
+                Ok(vertex_nodes) => {
+                    println!(
+                        "MODEL3D-SKEL ok nodes={} period_ms={} skinned_verts={} multi_group_verts={}",
+                        skeleton.node_count(),
+                        skeleton.period_ms,
+                        vertex_nodes.node_of_vertex.len(),
+                        vertex_nodes.multi_group_vertices
+                    );
+                    model_bones = vertex_nodes.node_of_vertex;
+                    model_skeleton = Some(skeleton);
                 }
-                for k in 0..gs.positions.len() {
-                    bone_of_vertex.push(gs.matrix_indices.get(k).copied().unwrap_or(0));
-                }
+                Err(e) => println!("MODEL3D-SKEL-PENDING reason=group-resolve:{e:?}"),
             }
-            println!(
-                "MODEL3D-SKEL ok nodes={} period_ms={} skinned_verts={}",
-                skeleton.node_count(),
-                skeleton.period_ms,
-                bone_of_vertex.len()
-            );
-            model_skeleton = Some(skeleton);
-            model_bones = bone_of_vertex;
             model_mesh = Some(mesh);
         }
         None => println!("MODEL3D-BG-PENDING reason=model-absent"),

@@ -18,14 +18,16 @@
 //!   前段、helper 自身带位偏移——本刀修复）。**带序≠拓扑序（真档
 //!   实测）**：全带含后向父链（子 id<父 id），求值=备忘录递归非声明序
 //!   单遍（旧「声明序=拓扑序」为双节拼接下的推论，全带面证伪）。
-//! - GNDX=每顶点 u8 **矩阵组下标**（提交站字节消费实证）；直寻带承载
-//!   =刀10·⑤班既有 carry（GNDX→MTGC/MATS→节点 id 间接链未证=沿留④）。
-//!   **带升级刀语料普查佐证（MainMenu3d.mdx）**：逐 geoset GNDX max
-//!   ∈{0..129}（全部 ≪ u8 域上限 255），MTGC 首 dword 串呈
-//!   `[组员数,骨 id,…]` 扁平形候选——u8 值域与「扁平矩阵表下标」候选
-//!   相容、与「全局骨 id 直寻」在 >256 骨模型上不相容；间接链真身
-//!   （FUN_6f749c10「矩阵组 u16 展开」体）=沿留④ 下一取证向量，本刀
-//!   不改承载语义（直寻带=组带前段重合域，两假说在同值域内输出一致）。
+//! - GNDX=每顶点 u8 **矩阵组下标**（提交站字节消费实证）；**组链消费刀
+//!   （E-0235 ac 班 raw 直读）定谳**：FUN_6f749c10 逐组循环——组尺寸读
+//!   `doc+0x58`（MTGC，×4 步）+运行偏移 `local_14` 步进，`Ordinal_405(旧,
+//!   组尺寸×2)` u16 数组+逐 u16 拷贝 `MATS[off+i]`（源=`doc+0x68`）——
+//!   **GNDX→组→组员节点 id 表**三段间接链（旧「直寻带」承载退役）。语料
+//!   普查（三模型 54 集）：sum(MTGC)==MATS 数 54/54、GNDX max<组数全过、
+//!   非恒等映射常态（MainMenu3d 509/529 组——组 0=[255]、组 1=[255,256]）、
+//!   节点 id 域越 u8（mats_max=373——引擎 u16 数组同证，本面 `u16` 域）。
+//!   **多骨组组合语义未证**（等权/加权混合沿留 vt+0x10c 求值真身取证）：
+//!   首组员刚性承载+`multi_group_vertices` 审计计数，不宣称原版行为。
 //! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
 //!   保持（Morph Alternate 形态不进首程）。
 
@@ -364,15 +366,119 @@ impl Skeleton {
     }
 }
 
-/// 顶点蒙皮（GNDX 单骨刚性承载——权重顶点组〔多骨平滑〕语料面未证沿留：
-/// 真档 GNDX 逐顶点单值+MTGC 分组，FUN_6f0f1370 蒙皮站亦单矩阵路径）。
-pub fn skin_vertex(v: [f32; 3], bone_idx: u8, world: &[Xform]) -> [f32; 3] {
-    let m = world.get(bone_idx as usize).copied().unwrap_or(IDENTITY);
+/// 顶点蒙皮（组链消费刀后：`node`=**节点带下标**〔经 GNDX→组→组员解析，
+/// u16 域〕；单骨组=证据闭合，多骨组=首组员刚性承载——组合语义未证沿留
+/// vt+0x10c 求值真身，`FUN_6f0f1370 蒙皮站亦单矩阵路径`）。
+pub fn skin_vertex(v: [f32; 3], node: u16, world: &[Xform]) -> [f32; 3] {
+    let m = world.get(node as usize).copied().unwrap_or(IDENTITY);
     [
         m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12],
         m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13],
         m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14],
     ]
+}
+
+// —————————————————
+// GNDX→MTGC/MATS 组链解析（E-0235 ac 班 FUN_6f749c10 消费·组链刀）
+// —————————————————
+
+/// 逐顶点节点带下标表（`ModelMesh::build` 顶点序对齐——非空几何集按
+/// 声明序串接；零骨架/零组几何集不消费=bind pose 承载）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VertexNodeMap {
+    /// 逐顶点节点带下标（GNDX 组链解析产物——单骨组=组员 id；多骨组=首
+    /// 组员〔组合语义未证的首程承载〕）。
+    pub node_of_vertex: Vec<u16>,
+    /// 多骨组顶点计数（首组员承载的审计面——vt+0x10c 取证前不宣称原版）。
+    pub multi_group_vertices: usize,
+}
+
+/// 组链解析失败面（结构化拒绝——语料零命中，档损承载）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VertexNodeMapError {
+    /// GNDX 越组数（组下标域外）。
+    GroupIndexOutOfRange {
+        geoset: usize,
+        group: u8,
+        group_count: usize,
+    },
+    /// 组员节点 id 越骨架带（带 id→下标解析 miss）。
+    NodeOutOfBand {
+        geoset: usize,
+        node: u32,
+        band_size: usize,
+    },
+    /// MTGC/MATS 表失配（sum ≠ MATS 数——引擎越界读信任域，产品侧结构化拒）。
+    GroupTableMismatch {
+        geoset: usize,
+        sum: usize,
+        mats: usize,
+    },
+}
+
+/// GNDX→组→组员节点带下标解析（单一源：entity_render/game_frame/
+/// menu_preview 三装配方同源；`matrix_indices.get(k).copied().unwrap_or(0)`
+/// 直寻旧承载全数退役——非恒等映射常态下直寻=错骨）。
+pub fn resolve_vertex_nodes(
+    model: &MdlxModel,
+    skeleton: &Skeleton,
+) -> Result<VertexNodeMap, VertexNodeMapError> {
+    let band_size = skeleton.node_count();
+    if band_size == 0 {
+        return Ok(VertexNodeMap::default());
+    }
+    // 带 id→带下标（零跳带=恒等；带外 id 带（语料零样本）经查表不误映射）。
+    let mut id_to_index = std::collections::HashMap::with_capacity(band_size);
+    for (i, &id) in skeleton.band_ids().iter().enumerate() {
+        id_to_index.entry(id).or_insert(i as u16);
+    }
+    let mut map = VertexNodeMap::default();
+    for (gi, gs) in model.geosets.iter().enumerate() {
+        if gs.positions.is_empty() || gs.indices.is_empty() {
+            continue;
+        }
+        let groups = gs
+            .matrix_groups()
+            .ok_or(VertexNodeMapError::GroupTableMismatch {
+                geoset: gi,
+                sum: gs.matrix_group_counts.iter().map(|&c| c as usize).sum(),
+                mats: gs.matrix_nodes.len(),
+            })?;
+        for k in 0..gs.positions.len() {
+            let g = gs.matrix_indices.get(k).copied().unwrap_or(0);
+            let members =
+                groups
+                    .get(g as usize)
+                    .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
+                        geoset: gi,
+                        group: g,
+                        group_count: groups.len(),
+                    })?;
+            let first =
+                members
+                    .first()
+                    .copied()
+                    .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
+                        geoset: gi,
+                        group: g,
+                        group_count: groups.len(),
+                    })?;
+            let band =
+                id_to_index
+                    .get(&first)
+                    .copied()
+                    .ok_or(VertexNodeMapError::NodeOutOfBand {
+                        geoset: gi,
+                        node: first,
+                        band_size,
+                    })?;
+            if members.len() > 1 {
+                map.multi_group_vertices += 1;
+            }
+            map.node_of_vertex.push(band);
+        }
+    }
+    Ok(map)
 }
 
 // —————————————————
@@ -520,5 +626,74 @@ mod tests {
         m.helpers = vec![synth_node(1, 99, None)];
         let sk = Skeleton::build(&m);
         assert_eq!(sk.parent_index(1), None, "带外父 id=根承载");
+    }
+
+    /// 组链解析（FUN_6f749c10 语义消费）：GNDX=组下标→组员节点带下标；
+    /// 非恒等映射（组0 员=255——直寻承载的错骨面修复）+多骨组首员承载
+    /// +审计计数+失败三面。
+    #[test]
+    fn vertex_node_map_group_chain() {
+        let mut m = MdlxModel::default();
+        // 带：id 0..255（骨 0..254+helper 255——非恒等组的成员域）。
+        for i in 0..255u32 {
+            m.bones.push(crate::model::BoneNode {
+                node: synth_node(i, if i == 0 { 0xffff_ffff } else { i - 1 }, None),
+                tail: [0, 0],
+            });
+        }
+        m.helpers.push(synth_node(255, 0, None));
+        let mut gs = crate::model::Geoset::default();
+        gs.positions = vec![[0.0; 3]; 4];
+        gs.indices = vec![0, 1, 2];
+        // 组表：组0=[255] 单员、组1=[0,255] 双员（首员 0≠组下标 1——
+        // 非恒等映射+多骨组首员承载双证）。
+        gs.matrix_indices = vec![0, 1, 0, 0];
+        gs.matrix_group_counts = vec![1, 2];
+        gs.matrix_nodes = vec![255, 0, 255];
+        m.geosets.push(gs.clone());
+        let sk = Skeleton::build(&m);
+        assert_eq!(sk.node_count(), 256);
+        let map = resolve_vertex_nodes(&m, &sk).expect("组链解析");
+        assert_eq!(map.node_of_vertex, &[255, 0, 255, 255]);
+        assert_eq!(map.multi_group_vertices, 1, "仅 GNDX=1 顶点入多骨组");
+        // 失败三面。
+        let mut bad = m.clone();
+        bad.geosets[0].matrix_indices = vec![0, 2, 0, 0];
+        assert_eq!(
+            resolve_vertex_nodes(&bad, &sk),
+            Err(VertexNodeMapError::GroupIndexOutOfRange {
+                geoset: 0,
+                group: 2,
+                group_count: 2,
+            })
+        );
+        let mut bad = m.clone();
+        bad.geosets[0].matrix_nodes = vec![255, 300, 0]; // 300 越带 256。
+        assert_eq!(
+            resolve_vertex_nodes(&bad, &sk),
+            Err(VertexNodeMapError::NodeOutOfBand {
+                geoset: 0,
+                node: 300,
+                band_size: 256,
+            })
+        );
+        let mut bad = m.clone();
+        bad.geosets[0].matrix_nodes = vec![255, 255]; // sum(3)≠MATS(2)。
+        assert_eq!(
+            resolve_vertex_nodes(&bad, &sk),
+            Err(VertexNodeMapError::GroupTableMismatch {
+                geoset: 0,
+                sum: 3,
+                mats: 2,
+            })
+        );
+        // 零骨架=空表（bind pose 承载）。
+        let mut none = MdlxModel::default();
+        none.geosets.push(gs.clone());
+        let sk0 = Skeleton::build(&none);
+        assert_eq!(
+            resolve_vertex_nodes(&none, &sk0).unwrap(),
+            VertexNodeMap::default()
+        );
     }
 }

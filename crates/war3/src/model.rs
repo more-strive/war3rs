@@ -226,9 +226,13 @@ pub struct Geoset {
     pub indices: Vec<u16>,
     /// GNDX：每顶点矩阵（骨）索引 u8（FUN_6f0f1370 蒙皮站字节消费实证）。
     pub matrix_indices: Vec<u8>,
-    /// MTGC/MATS：矩阵组计数族（u32；语义细分未证=原样承载）。
+    /// MTGC：矩阵组尺寸族（u32/组——FUN_6f749c10 `doc+0x58` ×4 步读）。
     pub matrix_group_counts: Vec<u32>,
-    pub material_slots: Vec<u32>,
+    /// MATS：矩阵组员扁平节点 id 表（u32/员；FUN_6f749c10 运行偏移步进消费
+    /// ——组 i 员=`matrix_nodes[off..off+matrix_group_counts[i]]`，运行偏移
+    /// 逐组累加；GNDX=组下标本体。运行期 u16 数组（`组尺寸×2` 分配+逐 u16
+    /// 拷贝）＝节点 id 域证据；字段旧名 `material_slots` 系误读勘正）。
+    pub matrix_nodes: Vec<u32>,
     /// 尾直读段（FUN_6f82dc70 体：u32×3+f32+vec3×2）。**首 u32=材质索引**
     /// （写域 +0x90；三源定谳：消费体 FUN_6f749c10 `geoset[+0x90]×0xa4+
     /// 材质数组`+ROC 档 33 集 {0..30}<31 材质+_exp 档 18 集全<14——
@@ -245,6 +249,26 @@ impl Geoset {
     /// 材质索引（尾首 u32；三源定谳见 `tail` 注记）。
     pub fn material_index(&self) -> u32 {
         self.tail.0[0]
+    }
+
+    /// 矩阵组切片族（FUN_6f749c10 运行偏移步进语义：组 i 员=
+    /// `matrix_nodes[off..off+matrix_group_counts[i]]`，偏移逐组累加）。
+    /// `sum(MTGC) != MATS 数`＝表失配（语料三模型 54 集全等；失配=调用方
+    /// 结构化拒绝面）。
+    pub fn matrix_groups(&self) -> Option<Vec<&[u32]>> {
+        let mut off = 0usize;
+        let mut groups = Vec::with_capacity(self.matrix_group_counts.len());
+        for &size in &self.matrix_group_counts {
+            let size = size as usize;
+            let end = off.checked_add(size)?;
+            let slice = self.matrix_nodes.get(off..end)?;
+            groups.push(slice);
+            off = end;
+        }
+        if off != self.matrix_nodes.len() {
+            return None;
+        }
+        Some(groups)
     }
 }
 
@@ -1175,7 +1199,7 @@ fn parse_geosets(section: &[u8], out: &mut Vec<Geoset>) -> Result<(), MdlxError>
                 // MATS 后跟尾直读段+组范围段（FUN_6f82dc70/bd00 体序）。
                 b"MATS" => {
                     for _ in 0..count {
-                        gs.material_slots.push(u32_at(section, p));
+                        gs.matrix_nodes.push(u32_at(section, p));
                         p += 4;
                     }
                     let a = [
