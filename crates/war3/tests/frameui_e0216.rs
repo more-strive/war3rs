@@ -311,7 +311,7 @@ fn mainmenu_backdrop_regression() {
 
 /// 软件适配器（ADR-0002 §3；枚举失败＝leg7 模式显式环境阻塞登记）。
 fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

@@ -132,7 +132,7 @@ fn e0135_sampler_lut_table() {
 /// 软件适配器 + 设备/队列（ADR-0002 §3：WARP 确定性验收面；只接受 Cpu，
 /// 无则失败——不静默退硬件适配器）。
 fn warp_device() -> (wgpu::Device, wgpu::Queue) {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

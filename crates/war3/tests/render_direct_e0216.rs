@@ -96,7 +96,7 @@ fn read_corpus_or_skip(path: &str, expect_sha: &str) -> Option<Vec<u8>> {
 // ── WARP 层（frameui_e0216 同款门） ──
 
 fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

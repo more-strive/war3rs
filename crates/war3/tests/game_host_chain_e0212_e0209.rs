@@ -133,7 +133,7 @@ fn assert_in_order(labels: &[&'static str], want: &[&'static str]) {
 // ── 直绘对拍辅助（game_hud_render_e0209 同形） ─────────────────────────
 
 fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
         force_fallback_adapter: true,

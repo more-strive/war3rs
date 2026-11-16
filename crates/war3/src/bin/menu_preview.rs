@@ -932,7 +932,7 @@ struct WindowGfx {
 }
 
 fn preview_gfx(window: std::sync::Arc<Window>) -> Result<WindowGfx, ()> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = war3::render::headless_instance();
     let surface = instance.create_surface(window.clone()).map_err(|_| ())?;
     // ADR-0002 §3 同源策略：软件适配器优先，失败枚举+策略，再回退常规请求。
     let adapter = match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
