@@ -401,8 +401,17 @@ struct FrameWalker<'a, 'b, F> {
 
 impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     /// 纹理去重入表（路径+生产端 flags 同下标；首见写入，flags 后见不覆
-    /// ——同一贴图异 flags 共用属未证面，登记沿留）。
+    /// ——同一贴图异 flags 共用属未证面，登记沿留）。入表前名字完成：
+    /// **名缺 `.` 补 `.blp`**（E-0223⑤ `FUN_6f0c11e0` 名字完成端锚——
+    /// HTEXTURE 注册查建的前置面；含点路径原样，引擎完成面仅无点形态）。
     fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
+        let completed;
+        let path = if path.contains('.') {
+            path
+        } else {
+            completed = format!("{path}.blp");
+            completed.as_str()
+        };
         match self.out.textures.iter().position(|p| p == path) {
             Some(i) => i as u32,
             None => {

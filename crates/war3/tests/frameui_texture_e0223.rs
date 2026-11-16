@@ -550,3 +550,40 @@ fn modulation_via_frame_alpha() {
         assert_eq!(q.color, [1.0; 4], "边框直发恒白（E-0223②(b)）");
     }
 }
+
+// ── 名字完成面（E-0223⑤ FUN_6f0c11e0 名缺 '.' 补 '.blp'） ──
+
+/// TestBareName＝无 INHERITS 纯 BACKDROP+`BackdropBackground "GlueScreenBareName"`
+/// （无点裸名）→入表完成形态=补 `.blp`（texture_index 名字完成端锚）。
+const BARENAME_FDF: &str = concat!(
+    "Frame \"FRAME\" \"TestScreen\" {
+",
+    "    Frame \"BACKDROP\" \"TestBareName\" {
+",
+    "        Width 0.256,
+",
+    "        Height 0.128,
+",
+    "        SetPoint TOPLEFT, \"TestScreen\", TOPLEFT, 0.05, -0.1,
+",
+    "        BackdropBackground \"GlueScreenBareName\",
+",
+    "    }
+",
+    "}
+",
+);
+
+#[test]
+fn synthetic_bare_name_completed_to_blp() {
+    let Some((tree, arena, root)) = synthetic_chain(BARENAME_FDF) else {
+        return;
+    };
+    let list = walk(&arena, &tree, root);
+    assert!(!list.quads.is_empty(), "裸名背景片照常发射");
+    assert_eq!(
+        list.textures,
+        vec!["GlueScreenBareName.blp"],
+        "名缺 '.' 补 '.blp'（E-0223⑤ FUN_6f0c11e0 端锚）"
+    );
+}
