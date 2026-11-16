@@ -217,6 +217,14 @@ pub enum JournalOp {
         state_before: i32,
         state_after: i32,
     },
+    /// 存档完成站（FUN_6f30b460；FUN_6f310c80 预算支归零触发，E-0231
+    /// 事实 raw e2219f——`trigger_slot`=泵驱动 param_2 槽位，站体=slot 0
+    /// 本机记录约定；CNetEventSaveComplete 0x40090096 经 host 钩派发）。
+    SaveCompleteStation {
+        trigger_slot: u8,
+        state_before: i32,
+        state_after: i32,
+    },
 }
 
 /// tick 消费方宿主接口（TickConsumer；沿 ClockHost/SessionHost 命名惯例，
@@ -836,6 +844,21 @@ impl TickRuntime {
                 judgment,
                 station_called,
                 station_accepted,
+                state_before,
+                state_after,
+            },
+        );
+    }
+
+    /// 存档完成站落档（FUN_6f30b460；预算支归零触发面=world_entry 帧尾
+    /// 排空——纯 journal 追加，站体状态写由执行面经 SessionRuntime 承载，
+    /// 本对象不复制；CNetEventSaveComplete 派发=host `dispatch_save_complete`
+    /// 钩，宿主自行记账）。
+    pub fn note_save_complete(&mut self, trigger_slot: u8, state_before: i32, state_after: i32) {
+        push(
+            &mut self.journal,
+            JournalOp::SaveCompleteStation {
+                trigger_slot,
                 state_before,
                 state_after,
             },

@@ -688,6 +688,11 @@ impl WorldEntryChain {
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
+        // 存档预算帧头同步（FUN_6f310c80 预算支输入=[slot+0x2e0]；持久源=
+        // SessionRecord 单域，产品站约定 slot 0——drain_save_arm 同约定；
+        // 引擎位形=[env+0x610] 槽位记录=chain.rs 预算支注记）。草稿每帧
+        // 整体重同步，防跨帧漂移。
+        chain.sync_save_budget(world.session.records[0].save_budget_02e0);
         let mut bridge = ChainHostBridge {
             host,
             chain,
@@ -706,11 +711,28 @@ impl WorldEntryChain {
                 }
             })?;
         // 车道侧逐子步执行报告（本帧整体替换；journal 摘要已随泵落档）。
-        *script_ticks = std::mem::take(&mut bridge.script_ticks);
-        *chain_pump_errors = *bridge.pump_errors;
+        let script_ticks_taken = std::mem::take(&mut bridge.script_ticks);
+        let pump_errors_snapshot = *bridge.pump_errors;
+        drop(bridge);
+        *script_ticks = script_ticks_taken;
+        *chain_pump_errors = pump_errors_snapshot;
+        // 预算支帧尾（FUN_6f310c80 归零→FUN_6f30b460）：草稿写回持久源
+        // **先于**观察者排空——Save 臂本帧新布防的预算不被本帧草稿覆盖
+        // （同帧互斥：预算 0 帧内布防则本帧预算支未跑、无归零请求，见
+        // chain.rs 预算支注）；随后归零请求排空→站路由（SessionRuntime
+        // 单一源；CNetEventSaveComplete 0x40090096 经 host 钩派发）。
+        world.session.records[0].save_budget_02e0 = chain.save_budget_after();
+        let completions = chain.take_save_completions();
         // 观察者→站路由（刀9 解禁，事实L）：泵步内收集的 fire 0x01/0x02 在
         // 帧尾经分发体 FUN_6f354240 决策后施加站体（一帧内偏移注记见模块头）。
         Self::drain_observer_pending(ticks, world, observer_pending, host);
+        for trigger_slot in completions {
+            let state_before = world.session_gate_state();
+            let mut sbridge = SessionHostBridge { host };
+            let _ = world.session.save_complete(&mut sbridge, 0, 0);
+            let state_after = world.session_gate_state();
+            ticks.note_save_complete(trigger_slot, state_before, state_after);
+        }
         *last_drive = Some(report);
         Ok(report)
     }

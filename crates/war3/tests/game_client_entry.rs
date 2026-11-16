@@ -147,6 +147,27 @@ fn headless_fixed_frames_full_chain_structured() {
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
     }
+    // 真实地图首帧三体（2026-11-16 渲染链窗）：地形层（BootyBay w3e 锚
+    // v11/'L'/193×97——E-0212 刀15 同源）+已证模型层（HeroArchMage 语义
+    // 行）+PRESENTED terrain/model 在场位。**红线：不宣称真实地图渲染
+    // 完成**（诊断地形=验证面编码；模型=显式已证语料档非实体驱动）。
+    for needle in [
+        "SCENE-TERRAIN version=11 tileset=L w=193 h=97 tiles=18721",
+        "SCENE-MODEL path=Units\\Human\\HeroArchMage\\HeroArchMage.mdx parts=",
+        "PRESENTED quads=",
+    ] {
+        assert!(out.contains(needle), "缺场景行 `{needle}`：\n{out}");
+    }
+    let presented = out
+        .lines()
+        .find(|l| l.starts_with("PRESENTED "))
+        .expect("PRESENTED 行在档");
+    for needle in ["terrain=1", "model=1", "anim=0"] {
+        assert!(
+            presented.contains(needle),
+            "PRESENTED 缺 `{needle}`（地形/模型在场+首帧动画位）：{presented}"
+        );
+    }
     let summary = summary_line(&out);
     assert_eq!(token(summary, "frames"), "8", "固定帧数回显：{summary}");
     let ticks: u32 = token(summary, "game_ticks")

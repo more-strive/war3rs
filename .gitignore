@@ -17,7 +17,10 @@
 /replays/
 /target-audit/
 /target-objd/
+/target-route/
 /target-p1*/
+/target-dooiso/
+/target-isolated-gf/
 
 # Python 字节码缓存（evidence/parsers 解析脚本运行产物）
 __pycache__/

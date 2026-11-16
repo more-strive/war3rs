@@ -46,7 +46,11 @@ pub mod anima;
 // 前形态=tests #[path] 双编译，见 plan-entity-render-20261116.md 尾）。
 pub mod entity_render;
 pub mod frame3d;
+// 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
+// 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
+// 声明已证语料档，实体级驱动=U-ER-1 未证沿留）。
 pub mod frameui;
+pub mod game_frame;
 pub mod gpu_ui;
 pub mod model3d;
 pub mod params;

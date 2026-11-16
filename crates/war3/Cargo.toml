@@ -135,6 +135,14 @@ name = "fdf_fontfields_e0224"
 name = "entity_render_e0235"
 required-features = ["render"]
 
+# 对局帧装配面验收（2026-11-16 渲染链窗·真实地图首帧刀）：真实地形层
+# （BootyBay w3e）+已证模型层（HeroArchMage 语料锚）+HUD 结构 quad 组合
+# 离屏帧——双跑逐位+层间差分+失败面；**不宣称真实地图渲染完成**（诊断
+# 地形/显式语料模型/合成 HUD=结构承载，边界声明在套件档头）。门=render。
+[[test]]
+name = "render_game_frame"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

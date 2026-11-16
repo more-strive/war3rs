@@ -5,22 +5,25 @@
 //! 语料：testdata 生效链（造物/装饰族带）+ 六图 war3map.doo（档哈希锚=
 //! `evidence/summaries/e0212-mapfmt.txt`）+ DotA w3b/w3d。
 //!
-//! 验收红线（任务边界）：放置实例=raw 快照审计面，**零行为**——无移动/
-//! 寻路/攻击/动画/AI/碰撞/生命值断言；不接入 TickRuntime。
+//! 验收红线（任务边界）：放置实例=具名字段快照审计面（增补十三 事实E-2），
+//! **零行为**——无移动/寻路/攻击/动画/AI/碰撞断言；生命%=放置档静态字段
+//! 非运行期生命变更面；不接入 TickRuntime。
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use war3::entity_store::{DooFamilyBands, EntityStore, PlacementDomains};
 use war3::mapload::{
-    self, parse_doo_file, DooFile, DooHeader, DooParseError, DooRecord, MapArchive,
+    self, parse_doo_file, DooFile, DooHeader, DooParseError, DooPlacement, DooRecord, DooRowArea,
+    MapArchive,
 };
 use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{parse_object_file_auto, W3uFile, W3uMod, W3uRecord};
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::world_entities::{
     DooDefinitionRef, DooFamily, EntitySource, PlacementError, PlacementFields,
-    PLACEMENT_PENDING_FIELDS, PLACEMENT_SOURCE_FILE,
+    PLACEMENT_FIELD_NAMING, PLACEMENT_PENDING_FIELDS, PLACEMENT_SOURCE_FILE,
 };
 
 const CORPUS: &str = concat!(
@@ -116,7 +119,7 @@ fn rec(obj: &str, second: &str, mods: Vec<W3uMod>) -> W3uRecord {
     }
 }
 
-/// 合成 doo 档（单记录；v7 42B 面）。
+/// 合成 doo 档（单记录；v7 42B 面——行区=1B 生命、无条目表）。
 fn synth_doo(type_id: &[u8; 4]) -> DooFile {
     DooFile {
         header: DooHeader {
@@ -127,12 +130,27 @@ fn synth_doo(type_id: &[u8; 4]) -> DooFile {
         records: vec![DooRecord {
             type_id: *type_id,
             variant: 0,
-            floats: [0.0; 7],
+            placement: DooPlacement {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                rotation: 0.0,
+                scale_x: 0.0,
+                scale_y: 0.0,
+                scale_z: 0.0,
+            },
             flags: 0,
-            row_area: Box::from(&[0x64][..]),
+            row: DooRowArea {
+                life_percent: 0x64,
+                entry_table: None,
+            },
             tail_word: 0,
         }],
-        tail: Box::from(&[0u8; 8][..]),
+        tail_region: war3::mapload::DooTailRegion {
+            version_slot: 0,
+            entry_count: 0,
+            entries: Box::from([]),
+        },
     }
 }
 
@@ -166,14 +184,18 @@ fn six_map_doo_header_and_layout_pins() {
         );
         assert_eq!(doo.records.len(), *count, "{disp}: 记录数");
         assert_eq!(&doo.records[0].type_id, *first4, "{disp}: 首记录 4CC@16");
-        // 步长与精确 EOF：16+count×stride+8（六图恒等式——尾区 8B）。
-        let stride = mapload::doo_record_stride(*version).expect("v7/v8 步长");
+        // 步长 oracle：16+count×stride+8==size（六图恒等式——语料行区条目数
+        // 全 0，变长步行退化为定长；独立于步行器的算术校验）。
+        let stride = mapload::doo_record_stride(*version).expect("v7/v8 语料步长");
         assert_eq!(
-            doo.tail.len(),
-            *size - 16 - count * stride,
-            "{disp}: 尾区=尺寸−头−记录区"
+            16 + count * stride + 8,
+            *size,
+            "{disp}: 精确 EOF（头+记录区+尾段）"
         );
-        assert_eq!(doo.tail.as_ref(), &[0u8; 8][..], "{disp}: 尾区 8B 全零");
+        // 尾段结构化（事实D-2 段头 {版本槽=0, 条目数=0}→恰 8B）。
+        assert_eq!(doo.tail_region.version_slot, 0, "{disp}: 尾段版本槽");
+        assert_eq!(doo.tail_region.entry_count, 0, "{disp}: 尾段条目数");
+        assert!(doo.tail_region.entries.is_empty(), "{disp}: 尾段零条目");
         // 全量记录 4CC 可打印（步长正确性的机械 oracle——错位步长即碎字节）。
         for (i, r) in doo.records.iter().enumerate() {
             assert!(
@@ -190,18 +212,23 @@ fn six_map_doo_header_and_layout_pins() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn v7_record_raw_pins() {
-    // BootyBay rec0（探针与六图算术互证；raw 透出零语义断言）。
+fn v7_record_named_pins() {
+    // BootyBay rec0（探针与六图算术互证；字段具名=增补十三 事实E-2）。
     let doo = map_doo("roc-melee-2p-BootyBay");
     let r = &doo.records[0];
     assert_eq!(r.type_id, *b"LTlt");
     assert_eq!(r.variant, 4);
     assert_eq!(
-        r.floats,
+        r.placement.as_raw(),
         [-9088.0, -4160.0, 292.625, 4.7123895, 1.0470535, 1.0470535, 1.0470535]
     );
+    assert_eq!(
+        r.placement.rotation, 4.7123895,
+        "3π/2（270° 编辑器默认）主导位形"
+    );
     assert_eq!(r.flags, 0x02);
-    assert_eq!(r.row_area.as_ref(), &[0x64][..], "v7 行区 1B");
+    assert_eq!(r.row.life_percent, 0x64, "v7 行区 1B=生命值 100%");
+    assert!(r.row.entry_table.is_none(), "v7 版本门不读条目表（7>7 假）");
     assert_eq!(r.tail_word, 0);
     // rec1：尾 u32 非零样本（v>3 段存在性）。
     let r = &doo.records[1];
@@ -214,28 +241,32 @@ fn v7_record_raw_pins() {
     assert_eq!((doo.header.version, doo.header.sub_format), (7, 11));
     assert_eq!(r.type_id, *b"ATtr");
     assert_eq!(r.variant, 2);
-    assert_eq!(r.floats, [-3008.0, 256.0, 1024.0, 4.7123895, 1.1, 1.1, 1.1]);
-    assert_eq!(r.row_area.as_ref(), &[0x64][..]);
+    assert_eq!(
+        r.placement.as_raw(),
+        [-3008.0, 256.0, 1024.0, 4.7123895, 1.1, 1.1, 1.1]
+    );
+    assert_eq!(r.row.life_percent, 0x64);
+    assert!(r.row.entry_table.is_none());
     assert_eq!(r.tail_word, 0x104);
 }
 
 #[test]
-fn v8_record_raw_pins() {
-    // LostTemple rec0：v8 行区 9B（0x64+ff×4+00×4——vt+0x60 区 raw）。
+fn v8_record_named_pins() {
+    // LostTemple rec0：v8 行区变长退化形=9B（life 0x64+条目表 id=−1/count=0——
+    // 事实C-2「语料条目数全 0」特例，消费注记六「9B 步长」的结构定谳形）。
     let doo = map_doo("tft-melee-4p-LostTemple");
     let r = &doo.records[0];
     assert_eq!(r.type_id, *b"WTst");
     assert_eq!(r.variant, 8);
     assert_eq!(
-        r.floats,
+        r.placement.as_raw(),
         [7680.0, -7360.0, 120.375, 4.7123895, 0.96512955, 0.96512955, 0.96512955]
     );
     assert_eq!(r.flags, 0x02);
-    assert_eq!(
-        r.row_area.as_ref(),
-        &[0x64, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00][..],
-        "v8 行区 9B"
-    );
+    assert_eq!(r.row.life_percent, 0x64);
+    let table = r.row.entry_table.as_ref().expect("v8 版本门读条目表");
+    assert_eq!(table.id, u32::MAX, "条目表 id=读体预置 −1");
+    assert!(table.entries.is_empty(), "语料条目数全 0");
     assert_eq!(r.tail_word, 0x8c4);
     // GnollWood rec0（v8 第二图）。
     let doo = map_doo("tft-melee-6p-GnollWood");
@@ -282,10 +313,17 @@ fn placement_family_channel_booty_bay() {
                 DooDefinitionRef::FamilyBand(DooFamily::Destructable)
             );
             assert_eq!(*record_index, 0);
-            // 原始字段快照=记录 raw（PlacementFields::from 同构）。
+            // 具名字段快照=记录投影（PlacementFields::from 同构）。
             assert_eq!(**fields, PlacementFields::from(&doo.records[0]));
             assert_eq!(fields.variant, 4);
             assert_eq!(fields.flags, 0x02);
+            assert_eq!(
+                fields.placement.as_raw(),
+                [-9088.0, -4160.0, 292.625, 4.7123895, 1.0470535, 1.0470535, 1.0470535]
+            );
+            assert_eq!(fields.row.life_percent, 0x64);
+            assert!(fields.row.entry_table.is_none());
+            assert_eq!(fields.tail_word, 0);
         }
         other => panic!("Doo 来源期望，实得 {other:?}"),
     }
@@ -488,23 +526,37 @@ fn doo_parse_error_face() {
             "v{ver} 不在语料门 {{7,8}}"
         );
     }
-    // 记录区越界：count=100 但缓冲不足。
+    // 记录区截断（变长步行）：v7 最小记录 42B；64B 缓冲在记录 1 处截断
+    // （记录 0 恰用满 16+42=58B，记录 1 需 58+36=94B 定长前缀）。
     let mut buf = vec![0u8; 64];
     buf[..4].copy_from_slice(b"W3do");
     buf[4..8].copy_from_slice(&7u32.to_le_bytes());
     buf[12..16].copy_from_slice(&100u32.to_le_bytes());
     assert_eq!(
         parse_doo_file(&buf),
-        Err(DooParseError::RecordsOutOfRange {
-            need: 16 + 100 * 42,
+        Err(DooParseError::TruncatedRecord {
+            index: 1,
+            need: 58 + 36,
             have: 64
         })
     );
-    // 头解析（勘误对位）与步长门。
+    // 头解析（勘误对位）与语料步长门。
     assert_eq!(parse_doo(&buf[0..16]).unwrap().count, 100);
     assert_eq!(doo_record_stride(7), Some(42));
     assert_eq!(doo_record_stride(8), Some(50));
     assert_eq!(doo_record_stride(6), None);
+    // 尾段截断：单记录 v7 恰 58B 后无尾段头。
+    let mut buf = vec![0u8; 58];
+    buf[..4].copy_from_slice(b"W3do");
+    buf[4..8].copy_from_slice(&7u32.to_le_bytes());
+    buf[12..16].copy_from_slice(&1u32.to_le_bytes());
+    assert_eq!(
+        parse_doo_file(&buf),
+        Err(DooParseError::TruncatedTail {
+            need: 58 + 8,
+            have: 58
+        })
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -562,7 +614,140 @@ fn two_paths_coexist_and_query_face() {
     let ids: Vec<_> = store.entities().map(|e| e.entity_id).collect();
     assert_eq!(ids, vec![a, b, c]);
 
-    // 未决面清单（放置 raw 语义空洞——模块常量纪律）。
+    // 未决面清单（剩余语义空洞——模块常量纪律）与具名锚表（已名/未决两清单）。
     assert_eq!(PLACEMENT_PENDING_FIELDS.len(), 5);
     assert!(PLACEMENT_PENDING_FIELDS.iter().all(|f| f.contains('=')));
+    assert_eq!(PLACEMENT_FIELD_NAMING.len(), 10);
+    assert!(PLACEMENT_FIELD_NAMING.iter().all(|f| f.contains('=')));
+}
+
+// ---------------------------------------------------------------------------
+// ⑧ v8 行区条目表转录向量（合成；语料零样本=落地形态沿留，仅锁伪码转录形状）
+// ---------------------------------------------------------------------------
+
+/// v8 行区条目表字节序锁（事实C-2 读体 FUN_6f7571c0 转录：v>6 1B 生命→
+/// v>7 {id u32, count u32, count×{n u32, n×(u32,u32)}}——FUN_6f04d460×2+
+/// 逐条目 FUN_6f04d460+FUN_6f04d490×2）。语料 v8 条目数全 0=落地形态沿留
+/// （增补十三未决面），合成向量只验证「读体伪码→字节布局」的转录一致性。
+#[test]
+fn v8_row_entry_table_transcription_vector() {
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"W3do");
+    buf.extend_from_slice(&8u32.to_le_bytes()); // version=8（v>7 门开）
+    buf.extend_from_slice(&11u32.to_le_bytes()); // sub_format
+    buf.extend_from_slice(&1u32.to_le_bytes()); // count
+                                                // 记录 0：type+variant+七浮点+flags+行区{1B+条目表}+tail_word。
+    buf.extend_from_slice(b"LTlt");
+    buf.extend_from_slice(&0u32.to_le_bytes());
+    for f in [1.0f32, 2.0, 3.0, 0.5, 1.0, 1.0, 1.0] {
+        buf.extend_from_slice(&f.to_le_bytes());
+    }
+    buf.push(0x02); // flags
+    buf.push(0x64); // 行区：生命值 100%
+    buf.extend_from_slice(&u32::MAX.to_le_bytes()); // 条目表 id=−1（读体预置）
+    buf.extend_from_slice(&1u32.to_le_bytes()); // 条目数=1
+    buf.extend_from_slice(&1u32.to_le_bytes()); // 条目 n=1
+    buf.extend_from_slice(&1u32.to_le_bytes()); // 对 (1,2)
+    buf.extend_from_slice(&2u32.to_le_bytes());
+    buf.extend_from_slice(&7u32.to_le_bytes()); // tail_word（记录序号）
+                                                // 尾段：段头 {版本槽 0, 条目数 0}。
+    buf.extend_from_slice(&0u32.to_le_bytes());
+    buf.extend_from_slice(&0u32.to_le_bytes());
+
+    let file = parse_doo_file(&buf).expect("合成 v8 条目表档解析");
+    let table = file.records[0]
+        .row
+        .entry_table
+        .as_ref()
+        .expect("v8 条目表在档");
+    assert_eq!(table.id, u32::MAX);
+    assert_eq!(table.entries.len(), 1);
+    assert_eq!(table.entries[0].n, 1);
+    assert_eq!(table.entries[0].pairs.as_ref(), &[(1u32, 2u32)][..]);
+    assert_eq!(file.records[0].row.life_percent, 0x64);
+    assert_eq!(file.records[0].tail_word, 7);
+    assert_eq!(file.tail_region.entry_count, 0);
+}
+
+// ---------------------------------------------------------------------------
+// ⑨ 六图具名字段值域对拍（摘要=`evidence/summaries/e0229-doo-corpus-vtdoo.txt`
+//    值域普查为权威预期——变体/旋转/缩放/生命/记录序号五面聚合 oracle）
+// ---------------------------------------------------------------------------
+
+/// (disp, 缩放域下界, 上界, 记录序号上界)——值域=摘要普查行（float4 min/max、
+/// tails min/max）。
+const SIX_DOMAINS: &[(&str, f32, f32, u32)] = &[
+    ("roc-melee-2p-BootyBay", 0.8, 1.2, 2015),
+    ("roc-melee-8p-Battleground", 0.8, 1.2, 6871),
+    ("roc-campaign-Human01", 0.727722, 1.35, 2373),
+    ("tft-melee-4p-LostTemple", 0.8, 1.2, 5284),
+    ("tft-melee-6p-GnollWood", 0.8, 1.2, 5976),
+    ("custom-DotA683d", 0.75, 1.2051, 5784),
+];
+
+#[test]
+fn six_map_named_field_domain_audit() {
+    const TAU: f32 = std::f32::consts::TAU;
+    for (disp, scale_lo, scale_hi, tail_max) in SIX_DOMAINS {
+        let doo = map_doo(disp);
+        let mut rotations = (f32::INFINITY, f32::NEG_INFINITY);
+        let mut scales = (f32::INFINITY, f32::NEG_INFINITY);
+        let mut tails: BTreeSet<u32> = BTreeSet::new();
+        for r in &doo.records {
+            // 旋转角：语料值域 [0,2π)（引擎 random 回卷+度→弧度归一）。
+            rotations.0 = rotations.0.min(r.placement.rotation);
+            rotations.1 = rotations.1.max(r.placement.rotation);
+            // 缩放：per-type 区间钳制——语料域[下界,上界]（摘要 float4 行）。
+            scales.0 = scales.0.min(r.placement.scale_x);
+            scales.1 = scales.1.max(r.placement.scale_x);
+            // 记录序号：唯一 id（语料 uniq=count）。
+            assert!(
+                tails.insert(r.tail_word),
+                "{disp}: tail_word 重复 {:#x}",
+                r.tail_word
+            );
+            // 变体：语料 0..9（per-type 上限列未装载=沿留，值域不作上限断言面）。
+            assert!(r.variant < 10, "{disp}: variant={} 越语料普查域", r.variant);
+            // 旗标：语料值域 {0,2,3,4,6}⊂位0..2（高位零）。
+            assert_eq!(r.flags & !0x07, 0, "{disp}: flags={:#x} 高位非零", r.flags);
+            // 生命值：造物 {0,100}+装饰哨兵 0xff。
+            assert!(
+                matches!(r.row.life_percent, 0x00 | 0x64 | 0xff),
+                "{disp}: life={:#x} 越语料域",
+                r.row.life_percent
+            );
+            match (&r.row.entry_table, doo.header.version) {
+                (None, 7) => {}
+                (Some(t), 8) => {
+                    assert_eq!(t.id, u32::MAX, "{disp}: v8 条目表 id");
+                    assert!(
+                        t.entries.is_empty(),
+                        "{disp}: v8 条目数>0 越语料普查（落地形态沿留）"
+                    );
+                }
+                other => panic!("{disp}: 行区/版本不配 {other:?}"),
+            }
+        }
+        assert!(
+            rotations.0 >= 0.0 && rotations.1 < TAU,
+            "{disp}: 旋转域 [{},{}] ⊄ [0,2π)",
+            rotations.0,
+            rotations.1
+        );
+        assert!(
+            (scales.0 - scale_lo).abs() < 1e-3 && (scale_hi - scales.1).abs() < 1e-3,
+            "{disp}: 缩放域 [{},{}] ≠ 摘要 [{},{}]",
+            scales.0,
+            scales.1,
+            scale_lo,
+            scale_hi
+        );
+        assert_eq!(tails.len(), doo.header.count as usize, "{disp}: uniq=count");
+        assert_eq!(*tails.iter().min().unwrap(), 0, "{disp}: 序号下界 0");
+        assert_eq!(
+            *tails.iter().max().unwrap(),
+            *tail_max,
+            "{disp}: 序号上界钉值"
+        );
+    }
 }

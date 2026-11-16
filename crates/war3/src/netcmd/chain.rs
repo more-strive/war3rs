@@ -18,8 +18,11 @@
 //! 边界（勿越，台账 U 项）：
 //! - U3 出站→记录链的单机环回接线未证：`flush_frame` 为宿主显式装配面，
 //!   不自动回流；
-//! - U4 `+0x225c` 冲销式/`+0x2e0` 预算耗尽式/本机回合收尾带四体=公式与
-//!   语义未在档，只记触发次数不实现行为；
+//! - U4 `+0x225c` 冲销式/本机回合收尾带四体=只记触发次数不实现行为；
+//!   ~~`+0x2e0` 预算耗尽式~~（**预算支已落码 2026-11-16**：e2219f raw 伪码
+//!   逐行转录——`budget'=max(consumed,budget)−consumed`，归零→
+//!   `FUN_6f30b460(param_2,0)` SaveComplete 站请求（帧尾站路由=world_entry
+//!   排空面），见 [`ChainMetering::save_budget_02e0_draft`]）；
 //! - U5 `FUN_6f310f20` 单次调用步进的记录数未证（e0219 u5）——本模型以
 //!   「一步一记录」承载；
 //! - U6 发送门 `+0x278>2` 方向勘误候选仍归 camstate 归属窗：本模块消费
@@ -313,6 +316,19 @@ pub struct ChainMetering {
     /// 本机回合收尾带触发计数（槽==本机槽 ∧ mode!=0 → FUN_6f3023c0 等
     /// 四体；体语义未证 U4——只记次数不实现）。
     pub local_turn_tail_fires: u32,
+    /// 存档预算**帧内草稿**（记录 `[slot+0x2e0]`；E-0231 事实F +0x2e0=
+    /// 存档超时预算 ms）。持久源=`SessionRecord::save_budget_02e0` 单域——
+    /// 本域为帧内草稿（刀8 双副本审计先例：持久源 vs 帧内草稿分立）：
+    /// 帧头 [`CommandRecordChain::sync_save_budget`] 自持久源同步入，
+    /// 帧尾调用方经 [`CommandRecordChain::save_budget_after`] 读回**显式
+    /// 写回**后净值才生效；写回序=观察者排空（Save 臂布防）**之前**，帧内
+    /// 新布防值不被草稿覆盖。负值=非引擎形（站写入域恒 8000>0），预算支
+    /// 不进。
+    pub save_budget_02e0_draft: i32,
+    /// 预算归零 SaveComplete 站请求（FUN_6f30b460(param_2,0) 的 param_2
+    /// 槽位序=触发序；帧尾 [`CommandRecordChain::take_save_completions`]
+    /// 排空后站路由——观察者 pending 同款两段式，站体调用=world_entry）。
+    save_completions: Vec<u8>,
 }
 
 impl ChainMetering {
@@ -342,6 +358,11 @@ pub struct ChainStepReport {
     pub events: Vec<DispatchEvent>,
     /// 批次终止原因（最后一批；空载荷记录=None）。
     pub stop: Option<StreamStop>,
+    /// 预算支后存档预算草稿（本步未进预算支=入帧草稿原值；审计面）。
+    pub save_budget_after: i32,
+    /// 本步预算归零→SaveComplete 站请求已入 pending（FUN_6f30b460
+    /// 触发锚；站体调用=帧尾 world_entry 排空面）。
+    pub save_complete_fired: bool,
 }
 
 /// 命令记录链（FIFO；步进=泵+计量+journal）。
@@ -377,6 +398,24 @@ impl CommandRecordChain {
     /// journal 快照（步进序）。
     pub fn journal(&self) -> &[ChainStepReport] {
         &self.journal
+    }
+
+    /// 预算草稿帧头同步（持久源 `SessionRecord::save_budget_02e0` → 计量域
+    /// 帧内草稿；调用方=world_entry frame 头，每帧一次——上帧草稿整体作废
+    /// 重同步，防草稿漂移）。
+    pub fn sync_save_budget(&mut self, budget_02e0: i32) {
+        self.metering.save_budget_02e0_draft = budget_02e0;
+    }
+
+    /// 预算支后草稿读回（帧尾调用方写回持久源；跨帧净值以写回为准）。
+    pub fn save_budget_after(&self) -> i32 {
+        self.metering.save_budget_02e0_draft
+    }
+
+    /// 帧尾排空 SaveComplete 站请求（FUN_6f30b460(param_2,0) 的 param_2
+    /// 槽位序=触发序；排空后 pending 清零）。
+    pub fn take_save_completions(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.metering.save_completions)
     }
 
     /// 待步进快照（保序）。
@@ -423,7 +462,7 @@ impl CommandRecordChain {
         let record = self.records.remove(0);
         if record.mode().is_none() {
             // 非帧族记录不驱动泵（0x1e/0x1f 之外子码=单条即出，E-0219 定谳①）；
-            // 记账后原样步出（consumed=0、不进计量）。
+            // 记账后原样步出（consumed=0、不进计量、不进预算支——泵未跑）。
             let report = ChainStepReport {
                 frame: record.frame,
                 record_slot: record.slot,
@@ -433,6 +472,8 @@ impl CommandRecordChain {
                 local_credit: 0,
                 events: Vec::new(),
                 stop: None,
+                save_budget_after: self.metering.save_budget_02e0_draft,
+                save_complete_fired: false,
             };
             self.journal.push(report.clone());
             return Ok(Some(report));
@@ -462,6 +503,33 @@ impl CommandRecordChain {
                 self.metering.local_turn_tail_fires += 1;
             }
         }
+        // 预算支（FUN_6f310c80 e2219f raw 逐行转录；2026-11-16 落码）：
+        // 泵驱动对 case 表 param_3（0x1f→1）≠0 ∧ [记录+0x2e0]!=0 →
+        // `budget' = max(consumed, budget) − consumed`；归零→
+        // `FUN_6f30b460(param_2, 0)`（SaveComplete 站请求入 pending，帧尾
+        // world_entry 排空后站路由——观察者 pending 同款两段式）。
+        // 预算目标=本机记录（产品站约定 slot 0——drain_save_arm 同约定；
+        // 引擎位形=[param_2*0x304+0x2e0]=本机槽位记录，slot 0 对合注记）。
+        // 门按帧子码直判（case 表 param_3 源），不经 +0x15 旗标（A 段另一
+        // 字段——泵槽位归属维持既有模型不变）。
+        let mut save_complete_fired = false;
+        let budget_in = self.metering.save_budget_02e0_draft;
+        let save_budget_after = if record.frame == crate::replay::SUBCODE_TIME_SLOT && budget_in > 0
+        {
+            let new_budget = if consumed >= budget_in as usize {
+                0
+            } else {
+                budget_in - consumed as i32
+            };
+            if new_budget == 0 {
+                self.metering.save_completions.push(local_slot);
+                save_complete_fired = true;
+            }
+            self.metering.save_budget_02e0_draft = new_budget;
+            new_budget
+        } else {
+            budget_in
+        };
         let report = ChainStepReport {
             frame: record.frame,
             record_slot: record.slot,
@@ -471,6 +539,8 @@ impl CommandRecordChain {
             local_credit: if pump_slot == 0 { consumed as u64 } else { 0 },
             events,
             stop,
+            save_budget_after,
+            save_complete_fired,
         };
         self.journal.push(report.clone());
         Ok(Some(report))

@@ -19,7 +19,9 @@
 use std::path::Path;
 
 use war3::entity_store::{DooFamilyBands, EntityAnomaly, EntityStore, PlacementDomains};
-use war3::mapload::{parse_doo_file, DooFile, DooHeader, DooRecord, MapArchive};
+use war3::mapload::{
+    parse_doo_file, DooFile, DooHeader, DooPlacement, DooRecord, DooRowArea, MapArchive,
+};
 use war3::mpq::{Archive, CryptTable};
 use war3::objdata::{W3uFile, W3uRecord};
 use war3::objdb::{EffectChain, UnitObjDb};
@@ -61,12 +63,27 @@ fn synth_doo() -> DooFile {
         records: vec![DooRecord {
             type_id: *b"LTlt",
             variant: 0,
-            floats: [0.0; 7],
+            placement: DooPlacement {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                rotation: 0.0,
+                scale_x: 0.0,
+                scale_y: 0.0,
+                scale_z: 0.0,
+            },
             flags: 0,
-            row_area: Box::from(&[0x64][..]),
+            row: DooRowArea {
+                life_percent: 0x64,
+                entry_table: None,
+            },
             tail_word: 0,
         }],
-        tail: Box::from(&[0u8; 8][..]),
+        tail_region: war3::mapload::DooTailRegion {
+            version_slot: 0,
+            entry_count: 0,
+            entries: Box::from([]),
+        },
     }
 }
 

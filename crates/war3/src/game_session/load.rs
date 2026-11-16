@@ -160,7 +160,8 @@ pub struct ScriptInfo {
 }
 
 /// war3map.doo 放置记录档结局（E-0229 勘误三/消费注记六 消费；解析器=
-/// [`mapload::parse_doo_file`]——头 v∈{7,8} 门+逐记录+尾区 raw）。
+/// [`mapload::parse_doo_file`]——头 v∈{7,8} 门+逐记录变长步行〔行区条目表=
+/// FUN_6f7571c0 转录〕+尾段结构化〔增补十三 事实D-2〕；字段具名=事实E-2）。
 ///
 /// 引擎位相注记：doo 走查=世界初始化前置带邻站（FUN_6f76e800 读走查发起体→
 /// FUN_6f770fe0("war3map") CDoodads 单例→FUN_6f756c00 走查壳→读体
@@ -172,7 +173,7 @@ pub struct ScriptInfo {
 pub enum DooOutcome {
     /// 缺档（结构化缺席；引擎失败面未证——不猜，见类型注记）。
     Absent,
-    /// 在档且解析成功（头+记录区+尾区 raw）。
+    /// 在档且解析成功（头+记录区+尾段结构化）。
     Loaded(Box<mapload::DooFile>),
     /// 在档但解析失败：结构化错误保留（同 [`ObjectDataOutcome::ParseFailed`]
     /// 纪律——不弃装不猜测）。

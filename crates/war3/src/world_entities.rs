@@ -25,10 +25,12 @@
 //!   [`EntitySource::Doo`]〕+模板引用+未决字段清单）。
 //!
 //! 边界（勿越，任务红线）：
-//! 1. **放置快照=raw 字段承载（审计面），非世界放置语义**。doo 记录字段除
-//!    type_id（读体插入键）外语义全部 UNPROVEN（见 [`PLACEMENT_PENDING_FIELDS`]），
-//!    以 raw 透出不猜 x/y/z/角度/生命命名；vt+0x60 行读体内容语义与尾区
-//!    （FUN_6f73a1d0/FUN_6f72f000 两体未逐体）沿留不解析。
+//! 1. **放置快照=具名字段承载（审计面），非世界放置语义**。doo 记录字段
+//!    已按 E-0229 增补十三 事实E-2 全部具名（变体/坐标/高度/旋转/缩放/旗标
+//!    位构成/生命% /记录序号——2026-11-16 消费刀改形，锚表=
+//!    [`PLACEMENT_FIELD_NAMING`]）；**剩余语义空洞**（v8 条目表落地形态/条目
+//!    对内容/per-type 上限列映射/flags 高位/尾段条目业务）仍在
+//!    [`PLACEMENT_PENDING_FIELDS`] 承载，不猜。
 //! 2. **零行为**：无战斗、寻路、动画、AI、世界推进——实体只有可审计的静态
 //!    字段快照与查询接口（[`crate::entity_store::EntityStore`]）。
 //! 3. **未决字段显式化**：[`TemplateField::Unresolved`] 承载
@@ -86,14 +88,32 @@ pub const DESTRUCTABLE_DATA_BAND: &str = "Units\\DestructableData";
 /// 装饰族标准带（CDoodadDB 0x6f6bf8f0 ctor 串；E-0229 七库标准带表）。
 pub const DOODAD_DATA_BAND: &str = "Doodads\\Doodads";
 
-/// doo 放置面未决字段清单（raw 承载的语义空洞——逐位对位 e0229 勘误三/
-/// 消费注记五·六；消费方=审计与后续取证窗口，不猜语义）。
+/// doo 放置面**剩余**语义空洞清单（2026-11-16 消费刀重整——E-0229 增补十三
+/// 事实E-2 五项全部具名后，原 PLACEMENT_PENDING_FIELDS 的五个 raw 空洞迁入
+/// [`PLACEMENT_FIELD_NAMING`]；本清单只承载仍 UNPROVEN 的面，消费方=审计与
+/// 后续取证窗口，不猜语义）。
 pub const PLACEMENT_PENDING_FIELDS: [&str; 5] = [
-    "variant=第二 u32（变体 id 语义 UNPROVEN）",
-    "floats=七浮点逐字段语义（写体存记录 +0xc..+0x24）",
-    "flags=1B 逐位语义（写体合成位 1|2|4）",
-    "row_area=vt+0x60 行读体区内容（体未逐体）",
-    "tail_word=尾 u32 语义（引擎存记录 +0x158）",
+    "v8行区条目表落地形态=条目数>0语料零样本（沿留取证）",
+    "行区条目对内容语义=n×(u32,u32)业务域未取",
+    "per-type上限/缩放区间SLK列映射=vt+0xdc/0x110..0x118未逐体（增补十三未决16）",
+    "flags高位语义=位3..7沿留（位0/1/2已具名=事实E-2）",
+    "尾段条目业务语义=CImVector<NTempest>id键控附加段（增补十三未决20）",
+];
+
+/// doo 放置字段具名锚表（E-0229 增补十三 事实E-2 逐字段；机器可核对的审计
+/// 面——与 [`PLACEMENT_PENDING_FIELDS`] 互补成「已名/未决」两清单；语料值域
+/// 权威=`evidence/summaries/e0229-doo-corpus-vtdoo.txt`）。
+pub const PLACEMENT_FIELD_NAMING: [&str; 10] = [
+    "variant=变体选择（−1/越上限→随机；语料0..9）",
+    "f0=放置坐标x（世界单位）",
+    "f1=放置坐标y",
+    "f2=高度z（地形采样重算门=flags&4）",
+    "f3=旋转角（弧度/度双制：−1→128.0、整值×π/180）",
+    "f4=缩放x（per-type随机区间钳制）",
+    "f5=缩放y（−1→镜像x）",
+    "f6=缩放z（−1→镜像x）",
+    "行区首字节=生命值百分比[0,100]（装饰0xff=无生命哨兵）",
+    "尾u32=记录序号（唯一id；语料uniq=count非连续）",
 ];
 
 /// doo 类型族（放置记录 type_id 的定义域；语料钉值：造物带行
@@ -128,19 +148,23 @@ pub enum DooDefinitionRef {
     },
 }
 
-/// 放置原始字段快照（doo 记录 raw——见 [`PLACEMENT_PENDING_FIELDS`]，
-/// 除记录位外零语义断言）。
+/// 放置字段快照（doo 记录具名改形——E-0229 增补十三 事实E-2 消费，
+/// 2026-11-16；剩余未决面=[`PLACEMENT_PENDING_FIELDS`]，已名锚=
+/// [`PLACEMENT_FIELD_NAMING`]）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlacementFields {
-    /// 第二 u32 raw。
+    /// 变体选择 raw（==0xffffffff ∨ ≥per-type 上限→引擎随机；上限列未装载
+    /// 沿留；语料值域 0..9）。
     pub variant: u32,
-    /// 七浮点 raw（写体序）。
-    pub floats: [f32; 7],
-    /// 1B 旗标 raw（v>5）。
+    /// 七浮点定名（坐标 x/y/高度 z/旋转角/缩放三轴——事实E-2 表；
+    /// raw 面=[`crate::mapload::DooPlacement::as_raw`]）。
+    pub placement: crate::mapload::DooPlacement,
+    /// 旗标位构成 raw（读侧位2=跳过高度重算；写侧合成位0/1/2 已具名=
+    /// 事实E-2；高位沿留）。
     pub flags: u8,
-    /// vt 行区 raw（v>6：v7=1B/v8=9B）。
-    pub row_area: Box<[u8]>,
-    /// 尾 u32 raw（v>3）。
+    /// vt+0x60 行区（首字节=生命值百分比 [0,100]；v>7 条目表——事实C-2/E-2）。
+    pub row: crate::mapload::DooRowArea,
+    /// 记录序号（唯一 id；引擎存 rec+0x158——语料 uniq=count 非连续）。
     pub tail_word: u32,
 }
 
@@ -148,9 +172,9 @@ impl From<&DooRecord> for PlacementFields {
     fn from(r: &DooRecord) -> Self {
         PlacementFields {
             variant: r.variant,
-            floats: r.floats,
+            placement: r.placement,
             flags: r.flags,
-            row_area: r.row_area.clone(),
+            row: r.row.clone(),
             tail_word: r.tail_word,
         }
     }

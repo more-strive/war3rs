@@ -23,7 +23,8 @@
 //! 1. **零行为**：本快照是只读审计面——不实现任何单位行为（移动/寻路/战斗/
 //!    AI=world_events Unsupported 在册），不入 TickRuntime，不推进相位机。
 //! 2. **实体快照≠可操作单位**（任务红线）：[`EntitySnapshot`] 物化的是放置记录
-//!    的静态实例（raw 字段承载，语义未决面=PLACEMENT_PENDING_FIELDS）；
+//!    的静态实例（具名字段承载=E-0229 增补十三 事实E-2；剩余语义空洞=
+//!    PLACEMENT_PENDING_FIELDS）；
 //!    [`EntitySnapshot::is_operational_units`] **恒 false**，行为四项经
 //!    [`BehaviorAudit`]（world_events 单一源切片）随快照透出。
 //! 3. **镜头初值=来源审计**：只锚默认表常量与复位事实（pan 清零）；初值档位
