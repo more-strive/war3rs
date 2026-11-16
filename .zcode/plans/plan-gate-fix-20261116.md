@@ -66,3 +66,13 @@
 
 改动：src/game_hud.rs、src/render/mod.rs、src/bin/menu_preview.rs、src/bin/game_client/main.rs、src/runtime_host.rs、src/render/shell.rs、tests/game_hud_e0209.rs、tests/objdb_e0229.rs + 11 测试文件（Instance 替换）；docs/evidence/e0046.md、docs/evidence/e0107.md、docs/TRACKS.md（两行）；本档。
 不碰：tests/baseline_corpus_audit.rs（他窗在途）。
+
+## 第二阶段：JASS 执行闭环·刀一（E-0211 增补W，2026-11-16 晚；取证+消费同刀）
+
+- 静态闭包盘点（真档 war3map.j 21075B 直读+blizzard.j/common.j 提取对拍）：config 全链 native 清单=V 已落 6 名+新增 10 名（InitCustomPlayerSlots/InitAllyPriorities/BJ 包装链展开）。
+- 取证：jobs×3+raw×4（首投冷态 target_unavailable×10 如实记档；warm 恢复后 70ms）+摘要 e0211w-cfgpath-callees.txt。核心事实：FUN_6f1d03d0 玩家句柄解析器（tag 门失败静默 no-op）/玩家槽写域表/GetGameTypeSelected 字节直读（host+0x30+0x34 清 bit3）/SetStartLocPrio 记录+0xbc 条目存储/ConvertPlayerColor=恒等族块内既有。
+- 落码：tick_exec 十 native 臂+PlayerSlotRecord+players_state/game_type_selected+prio 域+player_slot_of。
+- e2e 推进：**Booty Bay config 至完成**（码 1）；main 停点不变 CreateMIDISound@0x6f1de400（音频面=下一刀）。
+- 验证：jass_tick_exec 13/13+world_entry_script 8/8（bin 双跑 needle 更新）+JASS 族 9 套件 116+域回归 60+lib 288+index_format 5 全绿；全量门禁见提交信息。
+- 并行窗协作：他窗同任务书在途三刀（linker rust-lld/vm_exec JASS 独立执行域/object_merge 对象数据合入）与本刀零文件重叠；本窗 zz_scratch 曾以坏态堵共享构建被他窗 .hold（53 条惯例）——认账修复后即删。
+- 沿留：W-①..④（+0x34 写方/聚合位掩码源/容器机械/句柄表体）；音频面（CreateMIDISound/CreateSoundFromLabel/StartSound/StopSound）+unit 面（CreateUnit 族）+trigger 注册族（TriggerRegisterGameStateEvent 等）=main 深化后续刀。

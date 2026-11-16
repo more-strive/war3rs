@@ -1,0 +1,91 @@
+E-0211 增补W 自足摘要：config 路径 native 体面十一体（JASS 执行闭环班·门禁修复窗，2026-11-16；
+目标 Game.dll sha256 e04d1716… 开工复核吻合；共享热桥 driver 35796，冷导入 516s 后热探针 70ms）
+
+## 产物清单
+
+| 类别 | 文件 | SHA-256 |
+|---|---|---|
+| job | `evidence/jobs/job-e0211w-cfgpath-callees.json`（10 体 batch_decompile） | — |
+| job | `evidence/jobs/job-e0211w-followup.json`（解析器 4 体+0x6f1e2790 字节 48B） | — |
+| job | `evidence/jobs/job-e0211w-followup2.json`（SetPlayerTeam 1 体） | — |
+| raw | `out-20261116130817-e0211w-cfgpath-callees-ahcn.json`（首投=冷态 target_unavailable×10 如实记档） | 9022eb5f4f7682fa6c8edb14d302a57067ba218f726504728d796e2187ec823a |
+| raw | `out-20261116131811-e0211w-cfgpath-callees-ghjq.json`（10 体=9 成功+GetGameTypeSelected invalid_input） | 96b3e58976f912ccaeeab4fa3dc3aaa71704e1242b3b9af719b0650af039548c |
+| raw | `out-20261116131916-e0211w-followup-c6fa.json`（4 体全成+48B 字节） | 511563f3d601c31d4e44b170fac88411eb7365fcd9a7448cf6e696fa1672fefc |
+| raw | `out-20261116133144-e0211w-followup2-osp8.json`（1 体成功） | 5fc3e429a00f6af8322b6dc273e465be31492aa675c57e32707dc41d83b2dc69 |
+
+## 事实面（消费锚）
+
+### A. 玩家句柄解析器 FUN_6f1d03d0（玩家族 setter 公共前缀——ECX=player 句柄〔thiscall 折叠，Ghidra 伪码不可见形参〕）
+
+链：FUN_6f1c3200（host 句柄表惰建 getter，V 已在档）→ECX==0 返 null→FUN_6f268380(handle)
+（句柄表→对象）→FUN_6f1b9510（AddRef）→域门=FUN_6f037350() 对象 [obj+0xc]==0x2b61676c
+（会话域 tag，与 V 增补 FUN_6f2651d0 同门）∧ [obj+0x20]==0→返对象（引用 +1）；失败返 0。
+⇒ **全部玩家 setter 的写前缀=解析失败静默跳过（无写无错）**；产品=玩家句柄域判别（非玩家
+句柄→no-op）。
+
+### B. 玩家槽对象写域（B 解析成功前提下）
+
+| native | VA | 写域（对象偏移） |
+|---|---|---|
+| SetPlayerStartLocation | 0x6f1f6300 | **+0x274 = startLocIndex** |
+| SetPlayerColor | 0x6f1f60d0 | **+0x264 = color** |
+| SetPlayerController | 0x6f1f60f0 | **+0x268 = control**；尾调 FUN_6f24d8a0（见 D） |
+| SetPlayerRacePreference | 0x6f1f62a0 | **+0x25c = (old^new)&0x40 ^ new**——bit6（=RACE_PREF_USER_SELECTABLE 64，common.j 常量）取旧值保留，余位=新值 |
+| SetPlayerRaceSelectable | 0x6f1f62d0 | +0x25c：真→\|=0x40 / 假→&=0xffffffbf（bit6 独占写） |
+| SetPlayerTeam | 0x6f1f63e0 | FUN_6f1bf6b0(team, **obj+0x30 槽字节**)——队伍成员登记（容器体=沿留不逐，产品=记录面） |
+| GetPlayerId | 0x6f1e3d20 | **读 obj+0x30 字节**（槽号；解析失败返 0） |
+
+### C. GetGameTypeSelected 0x6f1e2790（Ghidra 无函数分析——字节直读定谳）
+
+`a1 3842be6f` mov eax,[0x6fbe4238] → `8b4030` mov eax,[eax+0x30]（地图信息对象）→
+`8b4034` mov eax,[eax+0x34] → `83e0f7` **and eax,0xfffffff7** → `c3` ret。
+⇒ **返回 host+0x30 地图信息对象+0x34 清 bit3**；common.j 常量对合：GAME_TYPE_BLIZ=8=
+被剥位（game type 本体位=1 melee/2 ffa/4 ums/16..128 组队族）。+0x34 写方=map load 域
+未取证（未决）；产品=显式输入。
+
+### D. SetPlayerController 尾体 FUN_6f24d8a0（会话域聚合——ECX=JASS 会话〔native 注册约定 ECX=会话，E-0211 vm 档 FUN_6f27a3f0〕）
+
+12 槽循环（0xc）：FUN_6f039860()（CAgentPtr 域掩码）∨FUN_6f215590()（第二掩码，体未取）
+命中槽→FUN_6f1c3330(slot)（host+0x58 槽表读）→检查 obj+0x268（controller）非零累积；
+全真→[ECX+0x20] |=2 / 任假→&=0xfffffffd。⇒ 掩码两源未逐体=**聚合位沿留不建模**
+（产品=仅 +0x268 写面）；MAP_CONTROL_USER=0（common.j）注意 controller==0 是合法值。
+
+### E. 起始位置优先级存储（native 级门+记录域）
+
+- SetStartLocPrioCount 0x6f1f6b40：门=DAT_6fbe4238≠0 ∧ param_1<0xc ∧ param_2<0xc→
+  FUN_6f1cbf10(index,count)〔ECX 折叠〕→FUN_6f1cb550(count)=记录 prio 数组重定尺寸
+  （容器体=沿留；产品=计数承载）。
+- SetStartLocPrio 0x6f1f6b00：门=host≠0 ∧ 四参分别 <0xc,<0xc,<0xc,<3 →
+  FUN_6f1cbf30：`rec = host + which*0x2c；entry = [rec+0xbc] + index*8；
+  entry[0]=otherStartLoc, entry[1]=priority`——**8B 条目 {对方槽,优先级}**，数组基址存
+  于起始位置记录 +0xbc。
+- 任一门假=静默返回（无写无错）。
+
+### F. ConvertPlayerColor 0x6f1db850（体级确认既有恒等族）
+
+`return param_1`——落在既有 Convert* 恒等块 0x6f1db6d0..0x6f1db9f0（增补T 44 体带）内；
+既有 `is_convert_identity` 覆盖即体级证据，零新实现需求。
+
+## 消费面（同刀落码 tick_exec——config 路径 10 native 臂）
+
+Booty Bay config 全链 native 清单（真档 war3map.j 21075B 静态闭包盘点）：SetMapName/
+SetMapDescription/SetPlayers/SetTeams/SetGamePlacement/DefineStartLocation（V 已落）+
+本刀 10 名（SetPlayerStartLocation/SetPlayerColor/ConvertPlayerColor〔恒等族既有〕/
+SetPlayerRacePreference/SetPlayerRaceSelectable/SetPlayerController/GetPlayerId/
+GetGameTypeSelected/SetStartLocPrioCount/SetStartLocPrio）+ melee 分支追加 SetPlayerTeam。
+InitGenericPlayerSlots 六分支（blizzard.j）：melee→TeamInitPlayerSlots(12)（SetTeams+
+SetPlayerTeam 族）/ffa→FFAInitPlayerSlots/ums→空/1v1、组队族→TeamInitPlayerSlots(n)。
+
+## 未决
+
+- W-① 地图信息对象+0x34 写方（GetGameTypeSelected 值源=map load 域）。
+- W-② FUN_6f24d8a0 两掩码源（FUN_6f039860/FUN_6f215590）体未取——会话聚合位 [会话+0x20]
+  bit1 不建模。
+- W-③ FUN_6f1bf6b0（队伍成员登记容器）/FUN_6f1cb550（prio 数组重定尺寸）容器机械=沿留
+  （产品=记录承载，同 SetTeams 重定尺寸器先例）。
+- W-④ FUN_6f268380（句柄表→对象查找）体未逐——产品=玩家句柄域判别近似。
+
+## 适用范围
+
+静态伪码/字节面（共享热桥 Ghidra 12.1.4；10+4+1 调用，首投冷态 10 错在档）。不含：运行期
++0x34 实值、聚合位语义、容器析构/扩容机械。

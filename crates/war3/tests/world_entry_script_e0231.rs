@@ -658,26 +658,18 @@ fn booty_bay_corpus_lane_smoke() {
         .expect("bj_lastStartedTimer");
     assert!(timer.initialized && timer.value != 0, "CreateTimer 句柄");
     // config 引导（引擎形 run_init=true——E-0211 J3 FUN_6f1e99f0）：〈init〉
-    // 完成后真档 config 序 SetMapName→…→DefineStartLocation×2 全量执行
-    // （增补V 十一名落码），停 InitCustomPlayerSlots 首行
-    // **SetPlayerStartLocation@0x6f1f6300**（表内未转录体；其后
-    // SetPlayerSlotAvailable 不在 1291 表=负观察在档）。
+    // 完成后真档 config **全量执行至完成**（增补V 十一名+增补W config 路径
+    // 十名落码——InitCustomPlayerSlots/SetPlayerSlotAvailable〔BJ 函数〕/
+    // InitGenericPlayerSlots〔game_type=0 显式缺省→else 空分支〕/
+    // InitAllyPriorities 全链）。
     match chain.script_boot_config() {
         Some(RunOutcome::Ran { result, .. }) => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name,
-                anchor,
-                ..
-            }) => {
-                assert_eq!(name, "SetPlayerStartLocation");
-                assert_eq!(anchor, 0x6f1f_6300, "natives 表 fn VA");
-            }
-            Err(other) => panic!("预期 NativeUnsupported，得 {other:?}"),
-            Ok(exit) => panic!("真档 config 预期结构化停（未支持 native），得完成 {exit:?}"),
+            Ok(exit) => assert_eq!(exit.code, 1, "config 完成码"),
+            Err(other) => panic!("真档 config 预期完成（增补W 后无未支持 native），得 {other:?}"),
         },
         other => panic!("config 应可运行：{other:?}"),
     }
-    // 宿主域钉值（真档 config 序前六写域——增补V 五体共域）。
+    // 宿主域钉值（真档 config 全链写域——增补V 五体共域+增补W 玩家域）。
     {
         let exec = chain.script_exec_mut().expect("车道在场");
         let host = exec.core.map_host();
@@ -696,6 +688,30 @@ fn booty_bay_corpus_lane_smoke() {
         assert_eq!(sl1.x, 8448.0f32);
         assert_eq!(sl1.y, 2048.0f32);
         assert_eq!(host.start_locations.len(), 2);
+        // InitAllyPriorities（增补W prio 存储面）：双记录各 1 条 {对方, HIGH=1}。
+        assert_eq!(sl0.prio_count, Some(1));
+        assert_eq!(sl0.prio, vec![(1, 1)], "SetStartLocPrio(0,0,1,HIGH)");
+        assert_eq!(sl1.prio_count, Some(1));
+        assert_eq!(sl1.prio, vec![(0, 1)], "SetStartLocPrio(1,0,0,HIGH)");
+        // InitCustomPlayerSlots（增补W 玩家写域）：+0x274/+0x264/+0x25c
+        // （位合并+bit6）/+0x268；SetPlayerTeam 未走（game_type 缺省 0=
+        // InitGenericPlayerSlots else 空分支）。
+        let p0 = host.players_state.get(&0).expect("玩家槽 0 写域");
+        assert_eq!(p0.start_location, 0, "+0x274");
+        assert_eq!(p0.color, 0, "+0x264（ConvertPlayerColor(0) 恒等）");
+        assert_eq!(
+            p0.race_flags, 0x41,
+            "RACE_PREF_HUMAN=1|USER_SELECTABLE=0x40"
+        );
+        assert_eq!(p0.controller, 0, "MAP_CONTROL_USER=0");
+        assert_eq!(p0.team, None, "未走 melee 分支");
+        let p1 = host.players_state.get(&1).expect("玩家槽 1 写域");
+        assert_eq!(p1.start_location, 1);
+        assert_eq!(p1.color, 1);
+        assert_eq!(p1.race_flags, 0x42, "RACE_PREF_ORC=2|0x40");
+        assert_eq!(p1.controller, 0);
+        assert_eq!(host.players_state.len(), 2);
+        assert_eq!(host.game_type_selected, None, "值源未证=显式缺省（W-①）");
         // 串 id 记录面+文本（TRIGSTR_003=真档 SetMapName 实参——symtab=
         // 本测编译产物 symref 侧表）。
         let name_id = host.name_id.expect("SetMapName 已执行");
@@ -713,13 +729,13 @@ fn booty_bay_corpus_lane_smoke() {
 /// begin_world → 〈init〉/config/main 引导（结构化停如实报告——禁静默红线）
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
 /// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
-/// E-0211 增补T 恒等族+增补V config/main 十一名落码后）：〈init〉至完成
-/// （码 1——全局常量带全量执行）；config 序前六全量执行后停
-/// SetPlayerStartLocation@0x6f1f6300（表内未转录体）；main 序
-/// SetCameraBounds/SetDayNightModels 全量执行后停 **CreateMIDISound@
-/// 0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内首个表内
-/// native——SetAmbientDaySound 本身=BJ 函数非 native；SetMapMusic 在其后
-/// 未及）；零 fire（main 未及 arming——如实）。
+/// E-0211 增补T 恒等族+增补V config/main 十一名+增补W config 路径十名落码后）：
+/// 〈init〉至完成（码 1——全局常量带全量执行）；**config 至完成**（码 1
+/// ——玩家域/prio 域/BJ 包装链全走）；main 序
+/// SetCameraBounds/SetDayNightModels/SetAmbientDay(Night)Sound 包装入口后停
+/// **CreateMIDISound@0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内
+/// 首个表内 native——音频面下一刀；SetMapMusic 在其后未及）；零 fire
+/// （main 未及 arming——如实）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -752,7 +768,7 @@ fn bin_script_lane_double_run() {
     for needle in [
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
-        "script config: stop SetPlayerStartLocation @ 0x6f1f6300",
+        "script config: ok code=1 ret=0",
         "script main: stop CreateMIDISound @ 0x6f1de400",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",

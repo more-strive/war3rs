@@ -227,12 +227,39 @@ pub const PLAYER_HANDLE_BASE: i32 = 0x3000_0000;
 
 /// 起始位置记录（FUN_6f1cd480 体：记录基=host+index*0x2c——x@+0xac/
 /// y@+0xb0（real 位型间接读）/已定义旗@+0xd0=1）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct StartLocationRecord {
     pub x: f32,
     pub y: f32,
     /// `[base+0xd0]=1`（DefineStartLocation 写 1——"已定义"旗如实承载）。
     pub defined: bool,
+    /// 记录 +0xbc prio 数组条目数（SetStartLocPrioCount 0x6f1f6b40→
+    /// FUN_6f1cbf10〔ECX 折叠〕→FUN_6f1cb550 重定尺寸器——容器机械沿留
+    /// W-③，产品=计数承载，同 SetTeams 重定尺寸器先例）。
+    pub prio_count: Option<i32>,
+    /// 记录 +0xbc 指针数组 8B 条目 {对方槽, 优先级}（FUN_6f1cbf30：
+    /// entry=[rec+0xbc]+index*8；native 级门=四参 <0xc,<0xc,<0xc,<3）。
+    pub prio: Vec<(i32, i32)>,
+}
+
+/// 玩家槽对象写域记录面（E-0211 增补W B 表：FUN_6f1d03d0 解析成功前提
+/// 下的对象偏移承载；解析失败=静默 no-op——产品=玩家句柄域判别近似 W-④）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PlayerSlotRecord {
+    /// 对象 +0x274（SetPlayerStartLocation 0x6f1f6300）。
+    pub start_location: i32,
+    /// 对象 +0x264（SetPlayerColor 0x6f1f60d0）。
+    pub color: i32,
+    /// 对象 +0x268（SetPlayerController 0x6f1f60f0；尾调 FUN_6f24d8a0
+    /// 会话聚合位掩码源未取=W-② 沿留不建模）。
+    pub controller: i32,
+    /// 对象 +0x25c（SetPlayerRacePreference 0x6f1f62a0 位合并
+    /// `(old^new)&0x40^new`——bit6=RACE_PREF_USER_SELECTABLE(64) 取旧值
+    /// 保留；SetPlayerRaceSelectable 0x6f1f62d0 独占写 bit6）。
+    pub race_flags: u32,
+    /// SetPlayerTeam 0x6f1f63e0→FUN_6f1bf6b0(team, 槽字节)——队伍成员
+    /// 登记容器体沿留 W-③，产品=记录承载。
+    pub team: Option<i32>,
 }
 
 /// 会话宿主单例 `DAT_6fbe4238` 产品面（增补V 五体共域定谳：SetPlayers/
@@ -260,6 +287,14 @@ pub struct MapHostState {
     /// 起始位置记录表（FUN_6f1cd480——无界检查如实：引擎索引越界=host
     /// 域外原始写 UB，产品=BTreeMap 承载任意 index）。
     pub start_locations: BTreeMap<i32, StartLocationRecord>,
+    /// 玩家槽写域（E-0211 增补W：键=槽号；FUN_6f1d03d0 解析+对象偏移记录面）。
+    pub players_state: BTreeMap<i32, PlayerSlotRecord>,
+    /// host+0x30 地图信息对象+0x34（GetGameTypeSelected 0x6f1e2790 字节
+    /// 直读：`mov eax,[host]; mov eax,[eax+0x30]; mov eax,[eax+0x34];
+    /// and eax,~8`——GAME_TYPE_BLIZ=8 位被剥；+0x34 写方=map load 域未取
+    /// W-①，产品=显式输入，缺省 0〔六分支无一命中→InitGenericPlayerSlots
+    /// else 空〕）。
+    pub game_type_selected: Option<i32>,
 }
 
 /// GetCameraMargin 偏好输入（FUN_6f02a380 偏好 int getter 双路的产品面：
@@ -532,6 +567,14 @@ impl TickExecCore {
     }
 }
 
+/// 玩家句柄→槽号（E-0211 增补W：FUN_6f1d03d0 解析器=句柄表查找+tag 门
+/// 0x2b61676c——产品近似=PLAYER_HANDLE_BASE+slot 稳定句柄域判别〔W-④〕；
+/// 域外=None ⇒ setter 静默 no-op / GetPlayerId 返 0，与解析失败返 0 同形）。
+fn player_slot_of(handle: i32) -> Option<i32> {
+    let slot = handle.checked_sub(PLAYER_HANDLE_BASE)?;
+    (0..0x1000).contains(&slot).then_some(slot)
+}
+
 fn real_arg(args: &[Slot], idx: usize) -> f32 {
     args.get(idx)
         .map(|s| f32::from_bits(s.value as u32))
@@ -798,6 +841,7 @@ impl NativeBridge for TickExecCore {
                         x: real_arg(args, 1),
                         y: real_arg(args, 2),
                         defined: true,
+                        ..StartLocationRecord::default()
                     },
                 );
                 Ok(null_slot())
@@ -809,6 +853,116 @@ impl NativeBridge for TickExecCore {
             "Player" => Ok(handle_slot(
                 PLAYER_HANDLE_BASE.wrapping_add(handle_arg(args, 0)),
             )),
+            // ===== E-0211 增补W config 路径十名（2026-11-16 JASS 执行闭环
+            // 班；体级取证 e0211w-cfgpath-callees.txt；公共前缀=FUN_6f1d03d0
+            // 玩家句柄解析器——解析失败静默 no-op，产品=玩家句柄域判别）=====
+            // FUN_6f1f6300：解析→obj+0x274 = startLocIndex。
+            "SetPlayerStartLocation" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host
+                        .players_state
+                        .entry(slot)
+                        .or_default()
+                        .start_location = handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f60d0：obj+0x264 = color。
+            "SetPlayerColor" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host.players_state.entry(slot).or_default().color =
+                        handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f60f0：obj+0x268 = control；尾调 FUN_6f24d8a0（会话
+            // +0x20 bit1 聚合——掩码源 FUN_6f039860/6f215590 未取 W-② 沿留）。
+            "SetPlayerController" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host
+                        .players_state
+                        .entry(slot)
+                        .or_default()
+                        .controller = handle_arg(args, 1);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f62a0：obj+0x25c = (old^new)&0x40 ^ new——bit6（=
+            // RACE_PREF_USER_SELECTABLE 64）取旧值保留，余位=新值。
+            "SetPlayerRacePreference" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let new = handle_arg(args, 1) as u32;
+                    let rec = self.map_host.players_state.entry(slot).or_default();
+                    rec.race_flags = (rec.race_flags ^ new) & 0x40 ^ new;
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f62d0：+0x25c bit6 独占写（真→|=0x40 / 假→&=!0x40）。
+            "SetPlayerRaceSelectable" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let rec = self.map_host.players_state.entry(slot).or_default();
+                    if args.get(1).map(|s| s.value != 0).unwrap_or(false) {
+                        rec.race_flags |= 0x40;
+                    } else {
+                        rec.race_flags &= !0x40;
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f63e0：FUN_6f1bf6b0(team, obj+0x30 槽字节)——队伍成员
+            // 登记容器体沿留 W-③，产品=记录面。
+            "SetPlayerTeam" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.map_host.players_state.entry(slot).or_default().team =
+                        Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e3d20：读 obj+0x30 槽字节（解析失败返 0）。
+            "GetPlayerId" => Ok(Slot {
+                kind: slot_kind::INTEGER,
+                value: player_slot_of(handle_arg(args, 0)).unwrap_or(0),
+            }),
+            // FUN_6f1e2790（Ghidra 未分析体——字节直读定谳）：host+0x30 地图
+            // 信息对象+0x34 清 bit3（GAME_TYPE_BLIZ=8）。+0x34 写方=map load
+            // 域未取 W-①——显式输入缺省 0。
+            "GetGameTypeSelected" => Ok(handle_slot(
+                self.map_host.game_type_selected.unwrap_or(0) & !0x8,
+            )),
+            // FUN_6f1f6b40：门=host≠0 ∧ which<0xc ∧ count<0xc →FUN_6f1cbf10
+            // →FUN_6f1cb550 重定尺寸（容器沿留 W-③——计数承载+数组同步）。
+            "SetStartLocPrioCount" => {
+                let (which, count) = (handle_arg(args, 0), handle_arg(args, 1));
+                if (0..0xc).contains(&which) && (0..0xc).contains(&count) {
+                    let rec = self.map_host.start_locations.entry(which).or_default();
+                    rec.prio_count = Some(count);
+                    rec.prio.resize(count as usize, (0, 0));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f6b00→FUN_6f1cbf30：门=which<0xc ∧ index<0xc ∧ other<0xc
+            // ∧ prio<3；entry=[rec+0xbc]+index*8={other, prio}（原生数组越
+            // 界写形态=容量外写由 Count 先行保证，产品=Vec 索引安全承载）。
+            "SetStartLocPrio" => {
+                let (which, index, other, prio) = (
+                    handle_arg(args, 0),
+                    handle_arg(args, 1),
+                    handle_arg(args, 2),
+                    handle_arg(args, 3),
+                );
+                if (0..0xc).contains(&which)
+                    && (0..0xc).contains(&index)
+                    && (0..0xc).contains(&other)
+                    && (0..3).contains(&prio)
+                {
+                    let rec = self.map_host.start_locations.entry(which).or_default();
+                    if rec.prio.len() <= index as usize {
+                        rec.prio.resize(index as usize + 1, (0, 0));
+                    }
+                    rec.prio[index as usize] = (other, prio);
+                }
+                Ok(null_slot())
+            }
             // FUN_6f1e1a20：四臂跳表@0x6f1e1a74→键串 {left,right,top,bottom}
             // →FUN_6f02a380(section "CameraMargins", 键, 缺省 0)→int×128.0f
             // （0x6f95d80c）；t>3 default 臂=0.0。返回 real 位型。

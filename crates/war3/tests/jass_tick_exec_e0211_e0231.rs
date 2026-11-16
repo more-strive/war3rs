@@ -374,8 +374,8 @@ fn gate_pause_and_non_jass_families() {
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
 /// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （SetPlayerColor）/表外名——四类全部结构化拒（fn_va 锚透出），运行中止
-/// 非静默 0。
+/// （CreateMIDISound——main 停点，音频面下一刀）/表外名——四类全部结构化拒
+/// （fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -385,10 +385,10 @@ fn unsupported_natives_fail_structured() {
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
-    let err = core.try_call("SetPlayerColor", &[h, h]).unwrap_err();
+    let err = core.try_call("CreateMIDISound", &[h, h, h]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("SetPlayerColor").unwrap().fn_va,
+        war3::jass::native("CreateMIDISound").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -704,19 +704,14 @@ endfunction
     let asm = assemble(&out);
     let program = asm.program();
     // 真档 config 无 globals（〈init〉=common.j 常量带产物——语料链面在
-    // world_entry_script §6）；片段直跑 config。
+    // world_entry_script §6）；片段直跑 config。增补W 落码后
+    // SetPlayerStartLocation=已实现（0x6f1f6300 体：解析→obj+0x274 写）
+    // ——config **至完成**（码 1）。
     let mut domain = TickExecDomain::new();
     match domain.run_named(&program, "config") {
         boot::RunOutcome::Ran { result, .. } => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name,
-                anchor,
-                ..
-            }) => {
-                assert_eq!(name, "SetPlayerStartLocation", "新停点（表内未转录体）");
-                assert_eq!(anchor, 0x6f1f_6300, "natives 表 fn VA");
-            }
-            other => panic!("config 应结构化停 SetPlayerStartLocation，得 {other:?}"),
+            Ok(exit) => assert_eq!(exit.code, 1, "config 完成码"),
+            other => panic!("config 应完成（增补W 后无未支持 native），得 {other:?}"),
         },
         other => panic!("config 应可运行：{other:?}"),
     }
@@ -737,6 +732,9 @@ endfunction
     assert_eq!(sl1.x, 8448.0f32);
     assert_eq!(sl1.y, 2048.0f32);
     assert_eq!(host.start_locations.len(), 2);
+    // 玩家域（增补W：SetPlayerStartLocation 0x6f1f6300=解析→obj+0x274）。
+    let p0 = host.players_state.get(&0).expect("玩家槽 0 写域");
+    assert_eq!(p0.start_location, 0, "+0x274=startLocIndex");
     // 串 id 记录面+消费侧文本解析（字面量域=symref 侧表——intern 表同体）。
     let name_id = host.name_id.expect("SetMapName 已执行");
     assert_eq!(
@@ -878,12 +876,13 @@ fn cfgmain_player_margins_and_structured_guards() {
     core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
     assert_eq!(core.map_host().placement, Some(0xAA));
 
-    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出）/表外名（负观察
-    // anchor=0）/组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
+    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——CreateMIDISound=
+    // main 停点，音频面下一刀）/表外名（负观察 anchor=0）/组操作族
+    // （增补U 未决⑧ 全 Unsupported 沿守）。
     let err = core
-        .try_call("SetPlayerStartLocation", &[p0a, i(0)])
+        .try_call("CreateMIDISound", &[p0a, i(0), i(0)])
         .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f_6300);
+    assert_eq!(err.anchor, 0x6f1de400);
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
