@@ -144,12 +144,12 @@ ont.gid/.exp/.clh/.ccd**——Storm!279 读+srand(0x150b) rand 流解码〔msvcr
 
 ## TR-AUDIO 音频线｜P1-P2
 
-范围：E-0029/0129（+资产链播放核 E-0151 关联面）。
+范围：E-0029/0129（+资产链播放核 E-0151 关联面）+ E-0237 解码产物消费面。
 
-- 可写刀：—（静态面已落码，动态面待资产链/播放核联动）。
-- 待取证：播放核运行期行为（E-0151 沿留：+0x10e 队列生产者、负缓存活插入路径消费端）。
-- 已落码：E-0029/0129（查找/播放静态消费面+音量状态机）。**P1 线三②注入接口已落码 c7e2891（audio.rs 追加：AudioBackend trait+null 后端+查找→资产域→播放编排状态机；真档链路对拍 10/10；真设备输出归 TR-HARNESS 后置，2026-11-12）**。。**E-0008 consumption · SetScreen transition audio wiring landed (138a383, 2026-11-13 line three: GlueMgr::set_screen_with_audio = leave-screen stop three-form order → set_screen → enter-screen orchestration Screens::audio_for descriptor slot lookup; audio.rs zero changes; in-transition per-sentence order of the state machine body unevidenced = timing assumptions noted in doc)**
-- 认领：P1 前端实装班线三② 已落码收班（c7e2891，2026-11-12，快照）。
+- 可写刀：—（静态面+资源池+四契约已落码；真设备输出面待 TR-HARNESS）。
+- 待取证：播放核运行期行为（E-0151 沿留：+0x10e 队列生产者、负缓存活插入路径消费端）；循环帧拼装体 FUN_6f3327a0 逐体（池直查标签名=显式缺失承载，见 e0129 尾注绑定声明①）；单位音效变体枚举体。
+- 已落码：E-0029/0129（查找/播放静态消费面+音量状态机）。**P1 线三②注入接口已落码 c7e2891（audio.rs 追加：AudioBackend trait+null 后端+查找→资产域→播放编排状态机；真档链路对拍 10/10；真设备输出归 TR-HARNESS 后置，2026-11-12）**。。**E-0008 consumption · SetScreen transition audio wiring landed (138a383, 2026-11-13 line three: GlueMgr::set_screen_with_audio = leave-screen stop three-form order → set_screen → enter-screen orchestration Screens::audio_for descriptor slot lookup; audio.rs zero changes; in-transition per-sentence order of the state machine body unevidenced = timing assumptions noted in doc)**。**2026-11-16 P1/P2 音频消费刀（纯消费零新 REA job）**：E-0237 解码产物接入 `audio::AudioPool`（名→单次装载驻留=事实⑨查重面+事实⑤ HSOUND 池镜像；Missing/Decode/Format 三错误面显式）+ assetflow `read_sound`（find 先行二分）+ `parse_wav`（RIFF 机械解析；真档容器不一致例 PeasantDeath 处理规则在档）+ 四契约池化方法（页面音乐/过渡/单位/事件——`play_*_pooled` 族，装载失败=零播放原版 open 失败同型）+ 停止/切换生命周期（`screen_transition_pooled` 与 glue 同序纯音频面）；E-0130 逐文件 SHA-256 oracle+E-0237 FNV 双锚第三实现对合，`audio_pool_e0237_e0129` 5/5+回归 6 套件 40 测绿（冻结树）；**E-0237 未决④ 定谳=缺陷扇区消费面不容忍**；真机声音验证归 TR-HARNESS 单独登记。
+- 认领：P1 前端实装班线三② 已落码收班（c7e2891，2026-11-12，快照）；2026-11-16 音频消费刀已收（见已落码末条）。
 
 ## TR-ASSET 资产装载链（精灵/名注册表/播放）｜P1-P2
 

@@ -72,6 +72,28 @@ impl std::fmt::Display for AssetFlowError {
 
 impl std::error::Error for AssetFlowError {}
 
+/// 音频资源读取错误（缺失/解码失败二分——音频资源池消费面，E-0237 错误面
+/// 的读取侧承接）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SoundReadError {
+    /// 名不在任何内容源（逐源 `Archive::find` 未命中）。
+    Missing(String),
+    /// 在档但抽取/多法链解码失败（`read_file` 错误串透传——含归档缺陷扇区，
+    /// E-0237 事实⑤ `GhoulWarcry1.wav` 末扇区形）。
+    Decode { name: String, detail: String },
+}
+
+impl std::fmt::Display for SoundReadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Missing(n) => write!(f, "音频资源不在内容源: {n}"),
+            Self::Decode { name, detail } => write!(f, "音频资源解码失败: {name}: {detail}"),
+        }
+    }
+}
+
+impl std::error::Error for SoundReadError {}
+
 /// war3skins.txt 解析产物（`profile::parse` 复用，E-0026/E-0055 文法）。
 #[derive(Debug, Clone, Default)]
 pub struct SkinsContent {
@@ -293,6 +315,24 @@ impl AssetFlow {
             }
         }
         Err(last.unwrap_or_else(|| std::io::Error::other("无内容源")))
+    }
+
+    /// 音频资源分类读取（音频资源池消费面）：逐源 `find` 先行——名不在任何
+    /// 内容源 = [`SoundReadError::Missing`]；在档但抽取/多法链解码失败 =
+    /// [`SoundReadError::Decode`]（错误串透传，含 E-0237 归档缺陷扇区面）。
+    /// 与 [`Self::read_asset`] 同首源优先序，仅错误面二分不同。
+    pub fn read_sound(&mut self, name: &str) -> Result<Vec<u8>, SoundReadError> {
+        for archive in &mut self.sources {
+            if archive.find(&self.crypt, name.as_bytes()).is_some() {
+                return archive
+                    .read_file(&self.crypt, name.as_bytes())
+                    .map_err(|e| SoundReadError::Decode {
+                        name: name.to_string(),
+                        detail: e.to_string(),
+                    });
+            }
+        }
+        Err(SoundReadError::Missing(name.to_string()))
     }
 
     /// 解析 → 抽档 → BLP 解码 → 像素输出面（mip 0）。
