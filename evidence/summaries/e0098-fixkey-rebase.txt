@@ -1,0 +1,52 @@
+# E-0098 附件：嵌套档 fix-key 裁决三环字节钉（probe_e0098_fixkey_rebase.py）
+# Storm.dll sha256 前 16=f8f519cfaa6275a5 image_base=0x15000000
+
+## 环1 0x20940 探查出口：blockidx×0x2C+[卷+0x13c]（E-0048 复验）
+  [PASS] blockidx×0x2C+[ebx+0x13c] @0x1501fa03
+        want 6b 44 c8 0c 2c 03 83 3c 01 00 00
+
+## 环2 表装载体（0x15020a8d 起，thiscall esi=ARCHIVEREC）
+  [PASS] 入口 prologue（int3 padding 后） @0x15020a90
+        want 55 8b ec 83 ec 08 56 8b f1
+  [PASS] block 节点数组分配 imul eax,[eax+0x1c],0x2c（count×0x2C） @0x15020cc3
+        want 6b 40 1c 2c
+  [PASS] 节点基址存 [esi+0x13c] @0x15020cd8
+        want 89 86 3c 01 00 00
+  [PASS] HashString type3（hash 表名）call @0x15020c94
+        want e8 c7 ed ff ff
+  [PASS] HashString type3（block 表名）call @0x15020d0a
+        want e8 51 ed ff ff
+  [PASS] 串 @ 0x150438d8 = '(hash table)\x00'
+  [PASS] 串 @ 0x150438e8 = '(block table)\x00'
+  重定基环（gate+循环体）：
+  [PASS] gate cmp [esi+0x130],0; jz 跳过（基准档） @0x15020d3b
+        want 83 be 30 01 00 00 00 74 36
+  [PASS] mov edi,[esi+0x13c]（节点基址入环） @0x15020d53
+        want 8b be 3c 01 00 00
+  [PASS] mov ebx,[edi+edx]（读 node[0]） @0x15020d59
+        want 8b 1c 17
+  [PASS] test ebx,ebx; jz 跳过（0 节点不重定基） @0x15020d5c
+        want 85 db 74 0b
+  [PASS] mov eax,[esi+0x130]（archive_pos） @0x15020d60
+        want 8b 86 30 01 00 00
+  [PASS] add eax,ebx（archive_pos+offset） @0x15020d66
+        want 03 c3
+  [PASS] mov [edi+edx],eax（回写 node[0]） @0x15020d68
+        want 89 04 17
+  [PASS] add edx,0x2c（步进） @0x15020d72
+        want 83 c2 2c
+
+## 环3 268 fix-key 公式（0x15022f1b..0x15022f2b 复验）
+  [PASS] mov eax,[ebx]; sub eax,[ecx+0x130]; add eax,esi; xor eax,[ebx+8] @0x15022f1b
+        want 8b 03 2b 81 30 01 00 00 03 c6 33 43 08
+  [PASS] 0x20000 门控（前置） @0x15022f12
+        want f7 43 0c 00 00 02 00 74 13
+
+## 结论
+  装载先加（0x15020d3b 环，跳 0）+268 再减（0x15022f1b）＝净算术：
+  key=(盘上相对 offset+hash3)^real，基准/嵌套统一。
+  探针「不减嵌套基址」口径（2026-11-14 T.mpq 双案）与 asm 公式同算术
+  异坐标系——e0098 勘误候选销案，产品链面 Err 钉死解除。
+  沿留：装载体 0x15020a90 静态零直引（间接接口调用链未定位）。
+
+# 断言 18 全过

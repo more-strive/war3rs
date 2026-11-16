@@ -287,10 +287,20 @@ impl ArchiveChain {
     ) -> Result<usize, StormError> {
         // basename：strrchr(':')→strrchr('\\')（0x22ed6/0x22ee6）。
         let base = super::super::base_name(name);
-        // 文件密钥（E-0007 同源）：0x20000 门控@0x22f12。
+        // 文件密钥（E-0007 同源）：0x20000 门控@0x22f12。Storm 内存块节点的
+        // offset 域=装载期重定基（装载体 0x15020a90 环 0x15020d3b..0x15020d79：
+        // [卷+0x130]≠0 时逐节点 node[0]+=archive_pos，0 节点跳过），268 公式
+        // （0x22f1b）再减回 [卷+0x130]——净算术=盘上相对 offset 直接进键，
+        // 基准/嵌套档统一（[卷+0x130]=0 时两步相消；E-0098 裁决定谳，
+        // probe_e0098_fixkey_rebase）。
         let mut key = self.crypt.hash_string(base, 3);
         if block.flags & FLAG_FIX_KEY != 0 {
-            key = block.offset.wrapping_sub(archive_pos).wrapping_add(key) ^ block.real_size;
+            let node_offset = if block.offset == 0 {
+                0
+            } else {
+                archive_pos.wrapping_add(block.offset)
+            };
+            key = node_offset.wrapping_sub(archive_pos).wrapping_add(key) ^ block.real_size;
         }
         // 扇区数 (real−1+sector)/sector @0x22f46（原文形；real=0 时 =0，与
         // (real+sector−1)/sector 等价）。

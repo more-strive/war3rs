@@ -231,17 +231,20 @@ fn nested_entities_pinned_stored_flags() {
 }
 
 /// 293 重开 T.mpq（STORED 过 0x1ff00 门）→ 装配卷解析（`Archive::open_at` 双表）
-/// → 链序嵌套键最高 → `(listfile)` 覆盖序落嵌套版 → **fix-key 读面矛盾钉死**。
+/// → 链序嵌套键最高 → `(listfile)` 覆盖序落嵌套版 → **fix-key 链读面可解**。
 ///
-/// 矛盾发现（本刀登记，归 e0098/e0007 归属窗裁决）：268 挂载密钥公式转录
-/// `(block.offset−[卷+0x130]+key)^real`（E-0098 逐址 0x22f12-0x22f28）——基准档
-/// `[卷+0x130]` 恒 0（266 置 0）时与 `offset+key` 等价且经真档海量验证
-/// （war3.mpq fix-key 块 2557 例）；嵌套档 `[卷+0x130]=0x1025fd97` 非零时两口径
-/// 分岔，语料唯一嵌套 fix-key 样本（T.mpq 内 (listfile)）实测按**不减嵌套基址**
-/// 口径密钥自洽（扇区表解出 {8,0xc9}+explode marker 0x08，2026-11-14 探针双案
-/// 对照）——转录口径得垃圾密钥。原版在嵌套 fix-key 上的行为未运行期证实（本机
-/// 禁跑）；两口径在基准档等价，基档读面不受影响。链面按 E-0098 转录照录=失败
-/// 形态如实断言，不写猜测回退。
+/// 裁决史（E-0098 增补段）：268 挂载密钥公式 `(block.offset−[卷+0x130]+key)^real`
+/// （逐址 0x22f12-0x22f28）与 2026-11-14 探针「不减嵌套基址」口径（T.mpq 内
+/// (listfile) 密钥自洽可解 503B）曾登记为矛盾候选。2026-11-16 裁决定谳
+/// （probe_e0098_fixkey_rebase，18 断言双跑同哈希）：**表装载体 0x15020a90 的
+/// 重定基环**（0x15020d3b：`cmp [卷+0x130],0` 基准档跳过；循环体逐节点
+/// `node[0]+=[卷+0x130]`，0 节点跳过，步进 0x2C）把内存块节点 offset 重定基为
+/// archive_pos+盘上相对——268 减法项减回的正是该重定基，净算术=盘上相对
+/// offset 直接进键，基准/嵌套档统一；探针两口径=同算术异坐标系，矛盾销案。
+/// 产品 `mount_filerec` 按「重定基（跳 0）+减回」净算术建模，链面读Err钉死
+/// 随之解除；offset==0 怪癖（不重定基→减法产生 0−archive_pos 回绕）一并
+/// 转录（语料无该形态样本，无断言面）。沿留：装载体静态零直引=间接接口
+/// 调用链未定位（不碍算术，三环字节钉死）。
 #[test]
 fn nested_reopen_t_mpq_attach_and_override() {
     let dir = gamedir();
@@ -318,14 +321,14 @@ fn nested_reopen_t_mpq_attach_and_override() {
         .expect("直读口径应可解（探针双案对照的 A 案）");
     assert_eq!(plain.len(), 503);
 
-    // 链面转录口径（−[卷+0x130]）：密钥分岔 → 读失败（矛盾面如实断言，见本测
-    // 头注；裁决前不落猜测回退）。
+    // 链面口径（重定基+减回净算术，2026-11-16 裁决）：读面可解，且与直读
+    // 口径逐字节全等——两口径在净算术下统一（矛盾销案，见本测头注）。
     let mut buf = vec![0u8; 503];
-    let chain_read = ch.read_file_rec(fid, 0, &mut buf);
-    assert!(
-        chain_read.is_err(),
-        "转录口径在嵌套基址非零时密钥分岔=矛盾面钉死（得 {chain_read:?}）"
-    );
+    let n = ch
+        .read_file_rec(fid, 0, &mut buf)
+        .expect("链面读应可解（重定基+减回净算术）");
+    assert_eq!(n, 503);
+    assert_eq!(buf, plain, "链面与直读口径字节级全等");
 }
 
 /// attach 的边界：非嵌套档（无父 FILEREC，266 基准建档）→ 0x57 断言面。
