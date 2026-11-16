@@ -23,6 +23,9 @@
 //! 3. **实体=静态审计**：[`EntitySummary::operational_units`] 恒 false；行为
 //!    四项（移动/寻路/战斗/AI）=Unsupported（world_events 在册），快照零行为。
 //! 4. 地形只到摘要层；路径层（wpm）未接，不声称可寻路。
+//! 5. **战斗面=模型层**（P2 战斗基础刀面 2026-11-16）：伤害/死亡/移除=显式
+//!    输入驱动的模型状态机（`entity_store` 战斗子层；引擎机械零取证零断言
+//!    ——E-0211 刀6/14 接口面+E-0231 未决①）；快照只透计数与 journal 长度。
 
 use std::collections::BTreeSet;
 
@@ -66,6 +69,8 @@ pub struct WorldStateSnapshot {
     pub entities: EntitySummary,
     /// 本地选择模型快照（模型层；见边界 2）。
     pub selection: Vec<EntityId>,
+    /// 战斗面快照（模型层；P2 战斗基础刀面——HUD 消费面）。
+    pub battle: BattleSummary,
     /// 模型声明清单（=[`MODEL_DECLARATIONS`]）。
     pub models: &'static [&'static str],
 }
@@ -170,6 +175,67 @@ pub struct SelectionModel {
     ids: BTreeSet<EntityId>,
 }
 
+/// 战斗面快照（P2 战斗基础刀面 2026-11-16；模型层——HUD 消费面）。
+///
+/// 计数单一源=[`crate::entity_store::EntityStateLayer::battle_counts`]；
+/// 引擎战斗机械零取证（见 [`crate::entity_store::BATTLE_MODEL_DECLARATIONS`]）
+/// ——本快照只透模型层读数，不承载任何引擎断言。HUD 帧族显示面（如
+/// SimpleInfoPanelIconDamage=E-0209）的数值绑定=后续消费窗。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BattleSummary {
+    /// 在世数（含生命未初始化的审计在册实体）。
+    pub alive: usize,
+    /// 已死亡数（模型死亡规则/KillUnit 面）。
+    pub dead: usize,
+    /// 已移除数（RemoveUnit 面）。
+    pub removed: usize,
+    /// 生命已初始化的在世实体数。
+    pub life_tracked: usize,
+    /// 战斗 journal 行数（装配后累计）。
+    pub journal_entries: usize,
+    /// 未消费战斗 Pending 事件数（默认 0——经 [`Self::with_battle_pending`]
+    /// 由持有 tick 域的调用方补投）。
+    pub pending_events: usize,
+    /// 模型层声明清单（=[`crate::entity_store::BATTLE_MODEL_DECLARATIONS`]）。
+    pub declarations: &'static [&'static str],
+}
+
+impl BattleSummary {
+    /// 空面（无战斗域输入）。
+    pub fn empty() -> Self {
+        BattleSummary {
+            alive: 0,
+            dead: 0,
+            removed: 0,
+            life_tracked: 0,
+            journal_entries: 0,
+            pending_events: 0,
+            declarations: crate::entity_store::BATTLE_MODEL_DECLARATIONS,
+        }
+    }
+
+    /// 从实体状态层战斗子层装配（计数+journal 长度）。
+    pub fn from_layer(layer: &crate::entity_store::EntityStateLayer) -> Self {
+        let c = layer.battle_counts();
+        BattleSummary {
+            alive: c.alive,
+            dead: c.dead,
+            removed: c.removed,
+            life_tracked: c.life_tracked,
+            journal_entries: layer.battle_journal().len(),
+            pending_events: 0,
+            declarations: crate::entity_store::BATTLE_MODEL_DECLARATIONS,
+        }
+    }
+
+    /// 补投 Pending 事件计数（builder；调用方=持有
+    /// `tick_consumers::BattleTickDomain` 的宿主——`pending_events().len()`）。
+    pub fn with_battle_pending(mut self, pending: usize) -> Self {
+        self.pending_events = pending;
+        self
+    }
+}
+
 impl SelectionModel {
     /// 单选替换（清空后插入）。
     pub fn select_only(&mut self, id: EntityId) {
@@ -210,6 +276,16 @@ impl SelectionModel {
     }
 }
 
+impl WorldStateSnapshot {
+    /// 补投战斗面（builder；调用方=持有被驱动 `EntityStateLayer` 与
+    /// `tick_consumers::BattleTickDomain` 的宿主——快照装配单一入口不重建层，
+    /// 战斗读数唯一来源=被驱动层）。
+    pub fn with_battle(mut self, battle: BattleSummary) -> Self {
+        self.battle = battle;
+        self
+    }
+}
+
 /// 装配世界状态快照（纯读；`prelude`=None 时实体面空档、选择必须为空）。
 pub fn assemble(
     session: &GameSession,
@@ -240,6 +316,10 @@ pub fn assemble(
         tileset_flag: t.tileset_flag,
     });
     let players = player_roster(session);
+    // 战斗面默认空：`EntitySnapshot::state_layer()` 每次重建全新层（静态投影
+    // ——无运行期战斗状态），真实读数唯一来源=宿主持有的被驱动层，经
+    // [`WorldStateSnapshot::with_battle`] 显式补投（单一源，防双源漂移）。
+    let battle = BattleSummary::empty();
     let entities = match prelude {
         Some(p) => entity_summary(p),
         None => EntitySummary {
@@ -259,6 +339,7 @@ pub fn assemble(
         players,
         entities,
         selection: selection.ids(),
+        battle,
         models: MODEL_DECLARATIONS,
     }
 }
@@ -333,7 +414,35 @@ mod tests {
     #[test]
     fn model_declarations_cover_four_unsupported_areas() {
         let joined = MODEL_DECLARATIONS.join("\n");
-        for k in ["选择集", "移动/寻路/战斗伤害/AI", "非可操作单位", "wpm", "[+4]==1"] {
+        for k in [
+            "选择集",
+            "移动/寻路/战斗伤害/AI",
+            "非可操作单位",
+            "wpm",
+            "[+4]==1",
+        ] {
+            assert!(joined.contains(k), "缺声明：{k}");
+        }
+    }
+
+    #[test]
+    fn battle_summary_face_is_model_layer() {
+        let empty = BattleSummary::empty();
+        assert_eq!(
+            (
+                empty.alive,
+                empty.dead,
+                empty.removed,
+                empty.journal_entries,
+                empty.pending_events
+            ),
+            (0, 0, 0, 0, 0)
+        );
+        let with_pending = empty.with_battle_pending(4);
+        assert_eq!(with_pending.pending_events, 4);
+        // 声明单一源=entity_store::BATTLE_MODEL_DECLARATIONS（无公式红线在册）。
+        let joined = with_pending.declarations.join("\n");
+        for k in ["攻击间隔", "死亡判定=模型规则", "Pending"] {
             assert!(joined.contains(k), "缺声明：{k}");
         }
     }

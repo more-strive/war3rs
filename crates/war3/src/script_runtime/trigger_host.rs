@@ -124,8 +124,38 @@ pub struct TriggerHost {
     objects: BTreeMap<i32, TrigObj>,
     next_handle: i32,
     /// TriggerExecute 推入的动作进入字（添加序；由桥的
-    /// `take_reentrant_calls` 取走）。
+    /// `take_reentrant_calls` 全量取走=嵌套动作环）。
     pending: Vec<u32>,
+    /// fire 通路动作环（分发站点火 [`Self::push_actions_for_fire`] 压入、
+    /// [`Self::pop_pending_action_entry`] 逐条弹出）。**与 `pending` 分队**
+    /// （刀16 勘正）：引擎=每触发器独立动作链表，各动作环调用
+    /// （FUN_6f27a5e0）走自己的链——fire 环与 TriggerExecute 嵌套环分立；
+    /// 单队列会让嵌套环的 0x15 尾排空**误吞外层 fire 环的余留动作**。
+    ring: Vec<u32>,
+    /// 战斗事件通知池（P2 战斗基础刀面——Pending 承载，见 [`BattleEventNotice`]）。
+    battle_notices: Vec<BattleEventNotice>,
+}
+
+/// 战斗事件通知（P2 战斗基础刀面 2026-11-16）。
+///
+/// **模型边界**：引擎侧死亡/伤害事件的**源侧 walker 未取证**（E-0231 未决①
+/// ——世界模拟本体未开；TriggerRegisterDeathEvent/TriggerRegisterUnitEvent
+/// 注册族与分发站体已证=E-0211 增补P M①②）。因此战斗事件**不自动点火**
+/// 触发器：本结构=战斗域（`tick_consumers::BattlePendingEvent`）到触发器域
+/// 的 Pending 通知，消费方（宿主/测试/后续窗口）以显式键经
+/// `trigger_events::dispatch` 驱动（键算术/分发机制=已证面）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BattleEventNotice {
+    /// 来源战斗 journal seq（对账单一源）。
+    pub journal_seq: u32,
+    /// 事件种类名（Damaged/Death/Removed——模型面命名，不携带引擎键）。
+    pub kind: &'static str,
+    /// 实体（EntityId 整值透传）。
+    pub entity: u32,
+    /// 攻击者（None=无）。
+    pub source: Option<u32>,
+    /// 伤害量（仅 Damaged）。
+    pub amount: Option<f32>,
 }
 
 impl TriggerHost {
@@ -134,7 +164,24 @@ impl TriggerHost {
             objects: BTreeMap::new(),
             next_handle: HANDLE_BASE,
             pending: Vec::new(),
+            ring: Vec::new(),
+            battle_notices: Vec::new(),
         }
+    }
+
+    /// 压入战斗事件通知（Pending 承载——不触发任何 dispatch）。
+    pub fn push_battle_notice(&mut self, notice: BattleEventNotice) {
+        self.battle_notices.push(notice);
+    }
+
+    /// 取走全部战斗事件通知（顺序=压入序；消费方决定后续 dispatch）。
+    pub fn take_battle_notices(&mut self) -> Vec<BattleEventNotice> {
+        std::mem::take(&mut self.battle_notices)
+    }
+
+    /// 未消费通知数（审计面）。
+    pub fn battle_notice_count(&self) -> usize {
+        self.battle_notices.len()
     }
 
     fn register(&mut self, obj: TrigObj) -> i32 {
@@ -305,18 +352,21 @@ impl TriggerHost {
         }
     }
 
-    /// 取走 TriggerExecute 推入的动作进入字（VM 重入排空协议的宿主侧）。
+    /// 取走 TriggerExecute 推入的动作进入字（VM 重入排空协议的宿主侧——
+    /// **全量**取走嵌套环；fire 环余留=[`Self::pop_pending_action_entry`]
+    /// 队列，互不越界）。
     pub fn take_pending_action_entries(&mut self) -> Vec<u32> {
         std::mem::take(&mut self.pending)
     }
 
-    /// 弹出单条待执行动作进入字（分发站点火→泵逐条执行面；嵌套
-    /// TriggerExecute 在 VM 0x15 尾由重入协议即时排空=引擎嵌套动作环形）。
+    /// 弹出单条待执行动作进入字（分发站点火→泵逐条执行面=fire 环；
+    /// 嵌套 TriggerExecute 在 VM 0x15 尾由重入协议即时排空=引擎嵌套动作
+    /// 环形——两环分立，见 `ring` 字段注记）。
     pub fn pop_pending_action_entry(&mut self) -> Option<u32> {
-        if self.pending.is_empty() {
+        if self.ring.is_empty() {
             None
         } else {
-            Some(self.pending.remove(0))
+            Some(self.ring.remove(0))
         }
     }
 
@@ -416,7 +466,8 @@ impl TriggerHost {
     }
 
     /// 分发站点火尾（FUN_6f27c020→FUN_6f279d80(0) 动作环——与 TriggerExecute
-    /// 同一动作环，param_1=0）：把目标触发器动作按添加序推入 pending。
+    /// 同一动作环体，param_1=0）：把目标触发器动作按添加序推入 **fire 环**
+    /// （`ring`——与 TriggerExecute 嵌套环分立，见字段注记）。
     /// 返回推入数（句柄空/非触发器=0）。
     pub fn push_actions_for_fire(&mut self, handle: i32) -> usize {
         let actions = match self.trigger_of(handle) {
@@ -424,7 +475,7 @@ impl TriggerHost {
             _ => Vec::new(),
         };
         let n = actions.len();
-        self.pending.extend_from_slice(&actions);
+        self.ring.extend_from_slice(&actions);
         n
     }
 }
