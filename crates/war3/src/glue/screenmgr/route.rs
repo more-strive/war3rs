@@ -64,13 +64,22 @@ pub enum ExtEvent {
     },
     /// 弹窗请求（失败/确认面；[`crate::glue::popupface::FETCH_SITES`] 站点
     /// 命中）。`buffer_size`=取串缓冲容量（旧「窗型」列勘正——E-0246）；
-    /// 弹窗 UI 帧树构建未实现=结构化声明
-    /// （[`crate::glue::popupface::DISPLAY_UI_PENDING`]）。
+    /// UI 构建面已落 `dialog::face`（屏恢复/回投接线=宿主方法）。
     PopupRequested {
         screen: u8,
         case: Option<u32>,
         buffer_size: Option<u32>,
     },
+    /// DialogWar3 单例显示（E-0246 事实②×`dialog::face` 宿主接线；
+    /// `screen_hidden`=显示期当前屏已隐藏——屏恢复位 [0x5f]）。
+    DialogShown {
+        mode: u8,
+        kind: u32,
+        screen_hidden: bool,
+    },
+    /// DialogWar3 单例关闭（`[0x5b]=0/[0x5f]=1`+屏恢复模型；
+    /// `replayed=true`=staging 回投在场——事件键 0x40090064 携 kind）。
+    DialogClosed { kind: u32, replayed: bool },
 }
 
 /// case 路由失败。
@@ -308,6 +317,94 @@ impl GlueMgr {
             case,
             buffer_size,
         })
+    }
+
+    /// DialogWar3 单例懒建（E-0246 事实②：`DAT_6fbe535c=FUN_6f0909c0(0,0,0)`
+    /// 懒建——库内=调用方供 DialogWar3.fdf 定义树投影；8 查名+守卫失败=
+    /// 结构化 Err，单例不落）。
+    pub fn build_war3_dialog(
+        &mut self,
+        node: &crate::fdf::cframe::build::DefNode,
+    ) -> Result<(), crate::dialog::face::DialogFaceError> {
+        self.arena.build_from_defs(node);
+        let face = crate::dialog::face::DialogWar3Face::assemble(&self.arena)?;
+        self.war3_dialog = Some(face);
+        Ok(())
+    }
+
+    /// DialogWar3 显示（`FUN_6f29e8f0` 宿主编序：单例在场门→可见门→
+    /// `face.show`→当前屏隐藏+[0x5f] 记录→落档）。
+    ///
+    /// 返回 `false`=拒绝面（单例未建或已在显示——`+0x2c&3/[0x5c]!=3`
+    /// 可见门的重复显示承载）。`kind`=站点约定令牌（`has_callback=false`
+    /// 落 0——`[0x5d]=p2?p1:0`）。
+    pub fn show_war3_dialog(
+        &mut self,
+        mode: u8,
+        text: &str,
+        kind: u32,
+        has_callback: bool,
+        scale_value: f32,
+    ) -> bool {
+        let Some(face) = self.war3_dialog.as_mut() else {
+            return false;
+        };
+        if face.is_visible() {
+            return false;
+        }
+        face.show(&mut self.arena, mode, text, kind, has_callback, scale_value);
+        let kind_token = face.kind();
+        // 屏恢复位（[0x5f] 模型）：当前屏在场且可见 → 隐藏并记录。
+        let mut hidden = false;
+        if let Some(cur) = self.current {
+            if let Some(frame) = self.screen(cur).map(|s| s.frame) {
+                let flags = self.arena.body(frame).flags_c;
+                if flags & 3 == 0 {
+                    self.arena.body_mut(frame).flags_c = flags | 3;
+                    hidden = true;
+                }
+            }
+        }
+        self.dialog_screen_hidden = hidden;
+        self.log.push(ScreenEvent::Ext(ExtEvent::DialogShown {
+            mode: mode & 3,
+            kind: kind_token,
+            screen_hidden: hidden,
+        }));
+        true
+    }
+
+    /// DialogWar3 关闭（`FUN_6f28db50` 宿主编序：`face.close`→屏恢复
+    /// （[0x5f]→当前屏 vt+d4/d0 模型：记录位真→恢复显示）→落档）。
+    ///
+    /// 返回 staging 回投（callback 在场∧flag≠0——事件键 0x40090064 携
+    /// kind，调用方分发到屏槽3 case）；单例未建/未显示=`None`。
+    pub fn close_war3_dialog(
+        &mut self,
+        replay_kind: u32,
+        flag: u32,
+    ) -> Option<crate::dialog::face::DialogClosedEvent> {
+        let Some(face) = self.war3_dialog.as_mut() else {
+            return None;
+        };
+        if !face.is_visible() {
+            return None;
+        }
+        let ev = face.close(replay_kind, flag);
+        if self.dialog_screen_hidden {
+            if let Some(cur) = self.current {
+                if let Some(frame) = self.screen(cur).map(|s| s.frame) {
+                    let flags = self.arena.body(frame).flags_c;
+                    self.arena.body_mut(frame).flags_c = flags & !3;
+                }
+            }
+            self.dialog_screen_hidden = false;
+        }
+        self.log.push(ScreenEvent::Ext(ExtEvent::DialogClosed {
+            kind: replay_kind,
+            replayed: ev.is_some(),
+        }));
+        ev
     }
 
     /// SS case0xe 执行形（E-0194 事实②：case 体 `FUN_6f2ef090` 四内层序）。

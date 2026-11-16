@@ -4,6 +4,8 @@
 //! （E-0007 语料行 24/E-0178 装配锚）构建→8 绑定名全解析（E-0178 §A1
 //! 守卫面的语料侧）→模式显隐（三 ButtonBackdrop 帧 flags_c 低 2 位）→
 //! `layout_px_rects` 行走反映显隐（隐藏帧出表——E-0216 守卫位消费侧闭环）。
+//! 宿主层：GlueMgr 弹窗宿主（懒建+显示期当前屏隐藏〔[0x5f] 模型〕+关闭
+//! 屏恢复+staging 回投门）×MM 屏真档组合。
 
 mod common;
 
@@ -134,4 +136,106 @@ fn real_dialog_war3_assemble_and_mode_visibility() {
         }
     );
     let _ = (&dfa, &faces);
+}
+
+/// 宿主层：GlueMgr 弹窗宿主接线（懒建→显示〔当前屏隐藏+[0x5f]〕→重复显
+/// 示拒→关闭〔屏恢复+staging 回投〕→再关闭 None）×真档 MM 组合。
+#[test]
+fn host_show_close_with_screen_restore() {
+    let Some(game) = std::fs::read(Path::new(INSTALL).join("Game.dll")).ok() else {
+        eprintln!("skip-with-reason: 语料缺失");
+        return;
+    };
+    let pe = PeImage::parse(&game).expect("PE 解析");
+    use war3::fdf::cframe::def_node_from_tree;
+    use war3::fdf::dfa::Dfa;
+    use war3::fdf::tree::Definitions;
+    use war3::fdf::value::ValueFaces;
+    use war3::glue::screenmgr::{ExtEvent, GlueMgr};
+    use war3::mpq::{crypt::CryptTable, Archive};
+    let dfa = Dfa::from_pe(&pe).expect("DFA");
+    let faces = ValueFaces::from_pe(&pe).expect("ValueFaces");
+    let crypt = CryptTable::new();
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let toc = archive
+        .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+        .expect("TOC");
+    let mut paths: Vec<String> = std::str::from_utf8(&toc)
+        .expect("TOC UTF-8")
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    paths.extend(
+        [
+            "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+            "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+            "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+        ]
+        .map(str::to_owned),
+    );
+    let defs = Definitions::from_archive(&mut archive, &crypt, &paths).expect("语料装载");
+    let compiler = defs.compiler().expect("编译器");
+    // MM 屏（当前屏）+DialogWar3 单例（懒建输入=定义树投影）。
+    let mm_name = war3::glue::pageface::page(2)
+        .map(|p| p.fdf().to_owned())
+        .expect("MM 页登记");
+    let mm_tree = compiler.build(&mm_name, &dfa, &faces).expect("MM 定义树");
+    let mm_node = def_node_from_tree(&mm_tree, mm_tree.root());
+    let dlg_tree = compiler
+        .build("DialogWar3", &dfa, &faces)
+        .expect("对话框定义树");
+    let dlg_node = def_node_from_tree(&dlg_tree, dlg_tree.root());
+
+    let mut mgr = GlueMgr::new();
+    mgr.set_ready();
+    mgr.build_screen(2, Some(&mm_node))
+        .expect("MM 构建（含槽55 绑定）");
+    mgr.switch_screen(2).expect("入场 MM");
+    mgr.build_war3_dialog(&dlg_node)
+        .expect("单例懒建（8 查名+守卫）");
+    let mm_root = mgr.screen(2).expect("屏对象").frame;
+    assert_eq!(mgr.arena.body(mm_root).visible_gate_bits(), 0, "入场可见");
+
+    // 显示：MM 隐藏（[0x5f] 模型）+DialogShown 落档。
+    assert!(
+        mgr.show_war3_dialog(2, "继续吗？", 5, true, 0.0),
+        "显示成功"
+    );
+    assert_ne!(mgr.arena.body(mm_root).visible_gate_bits(), 0, "当前屏隐藏");
+    assert!(mgr.dialog_screen_hidden, "[0x5f] 记录位");
+    assert!(mgr.war3_dialog.as_ref().expect("单例").is_visible());
+    assert!(
+        mgr.log.iter().any(|e| matches!(
+            e,
+            war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::DialogShown {
+                mode: 2,
+                kind: 5,
+                screen_hidden: true
+            })
+        )),
+        "DialogShown 落档"
+    );
+    // 重复显示=拒（可见门）。
+    assert!(!mgr.show_war3_dialog(0, "x", 0, true, 0.0), "重复显示拒");
+
+    // 关闭：屏恢复+staging 回投+DialogClosed 落档。
+    let ev = mgr
+        .close_war3_dialog(5, 1)
+        .expect("staging 回投（callback∧flag≠0）");
+    assert_eq!(ev.kind, 5);
+    assert_eq!(ev.event_key, 0x4009_0064);
+    assert_eq!(mgr.arena.body(mm_root).visible_gate_bits(), 0, "屏恢复");
+    assert!(!mgr.dialog_screen_hidden);
+    assert!(
+        mgr.log.iter().any(|e| matches!(
+            e,
+            war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::DialogClosed {
+                kind: 5,
+                replayed: true
+            })
+        )),
+        "DialogClosed 落档"
+    );
+    // 未显示再关=None。
+    assert!(mgr.close_war3_dialog(5, 1).is_none());
 }

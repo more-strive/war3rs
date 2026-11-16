@@ -30,3 +30,10 @@ cargo test -p war3 --lib dialog（12 过含 face 2）/--test dialog_face_e0246
 1/1（真档全链：8 名全解析+模式 2/0 显隐经 layout_px_rects 行走反映〔隐藏
 帧出表〕+模式 3 模态+关闭回投钉值 0x40090064）+dialog_assembly 12/
 dialog_e0089 9/mousehit_e0244 4 全绿；check --all-targets 零错误零新警。
+
+## 追记（同窗·刀7：GlueMgr 弹窗宿主接线）
+
+GlueMgr 增 war3_dialog/dialog_screen_hidden 域+三宿主方法（懒建/显示〔当前
+屏隐藏+[0x5f]〕/关闭〔屏恢复+回投〕）+ExtEvent 两变体。验证（实际输出）：
+dialog_face_e0246 2/2+回归 screenmgr 族 27/pageflow 9/pages_vertical 5/
+lib glue 127 全绿；check --all-targets 零错误零新警。

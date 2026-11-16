@@ -235,6 +235,11 @@ pub struct GlueMgr {
     /// SS↔TeamColor 面板域（全局 `DAT_6fbe61ec` 同工位；E-0194②——case0xe
     /// 关闭链执行面 [`GlueMgr::route_ss_team_color`] 的状态承载）。
     pub teamcolor: crate::glue::teamcolor::TeamColorPanel,
+    /// DialogWar3 弹窗单例宿主域（`DAT_6fbe535c` 同工位；E-0246 事实②×
+    /// `dialog::face` 接线——懒建/屏恢复位 [0x5f]/回投门）。
+    pub war3_dialog: Option<crate::dialog::face::DialogWar3Face>,
+    /// 屏恢复位（[0x5f]：显示期当前屏被隐藏的记录——关闭时恢复）。
+    pub dialog_screen_hidden: bool,
     pub log: Vec<ScreenEvent>,
 }
 
