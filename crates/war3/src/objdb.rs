@@ -14,7 +14,8 @@
 //! - 记录头语义：原版表={目标id, 空}／修改表={基id(+0), 新id(+4)}（事实X-1
 //!   语料定谳；增补四「+4 level·variation」就 units/items 勘正）；
 //! - 施加规则：在库门（FUN_6f6d5740）+键控 last-wins（FUN_6f6c5990 双相位
-//!   按 +0/+4 键命中覆写/miss 尾插）+**原版相位先于修改相位**（FUN_6f6e5ca0
+//!   按 +0/+4 键命中**整槽覆写**/miss 尾插——0x18 步长槽全字段来自末记录，
+//!   早记录不相交字段不存活）+**原版相位先于修改相位**（FUN_6f6e5ca0
 //!   相位 1/2→3/4 序；仅 item 支直证，单位族按同一规则承载=沿留注记）。
 //!
 //! 产品语义分界（不猜原则）：
@@ -470,11 +471,12 @@ impl UnitObjDb {
         let (band_name, col, typ) = self.resolve_field(fourcc)?;
         let band = self.band_or_err(band_name)?;
 
-        // 对象解析（事实X-1 语义）：
-        // - 修改表按 +4 键命中（rev 首个=last-wins，FUN_6f6c5990 phase1 命中覆写）
-        //   → 新对象：基=+0，mods=基的原版表 mods（继承=FUN_6f6e5ca0 原版相位
-        //   先于修改相位；item 支直证）+本记录 mods；
-        // - 否则=标准/原版表对象：mods=原版表按 +0 键命中集。
+        // 对象解析（事实X-1 记录头 + 事实U-1 键控施加语义）：
+        // - 修改表按 +4 键末记录（FUN_6f6c5990 phase1 键命中整槽覆写=last-wins）
+        //   → 新对象：基=+0，mods=基的原版表**末记录** mods（继承=FUN_6f6e5ca0
+        //   原版相位先于修改相位；item 支直证）+本记录 mods；
+        // - 否则=标准/原版表对象：mods=原版表按 +0 键**末记录** mods（FUN_6f6c5990
+        //   0x18 步长整槽替换——早记录不相交字段不存活）。
         let mut base_id = id4(obj_id);
         let mut mods: Vec<(ModTable, &W3uMod)> = Vec::new();
         if let Some(rec) = map
@@ -484,18 +486,17 @@ impl UnitObjDb {
             .find(|r| r.level.to_le_bytes().as_slice() == obj_id)
         {
             base_id = le4(rec.obj_id);
-            for r in &map.original {
-                if le4(r.obj_id) == base_id {
-                    mods.extend(r.mods.iter().map(|m| (ModTable::Original, m)));
-                }
+            if let Some(base_rec) = map.original.iter().rev().find(|r| le4(r.obj_id) == base_id) {
+                mods.extend(base_rec.mods.iter().map(|m| (ModTable::Original, m)));
             }
             mods.extend(rec.mods.iter().map(|m| (ModTable::Custom, m)));
-        } else {
-            for r in &map.original {
-                if r.obj_id.to_le_bytes().as_slice() == obj_id {
-                    mods.extend(r.mods.iter().map(|m| (ModTable::Original, m)));
-                }
-            }
+        } else if let Some(rec) = map
+            .original
+            .iter()
+            .rev()
+            .find(|r| r.obj_id.to_le_bytes().as_slice() == obj_id)
+        {
+            mods.extend(rec.mods.iter().map(|m| (ModTable::Original, m)));
         }
 
         // 在库门：基行五带全缺=对象不可解析（引擎门 FUN_6f6d5740 丢弃同形；
@@ -562,10 +563,10 @@ impl UnitObjDb {
     /// 对象在地图双表中的解析位（事实X-1 语义；[`Self::effective_field`] 同一
     /// 解析序的产品面——消费方=实体模型来源门，2026-11-14 世界实体刀）。
     ///
-    /// - 修改表按 +4 键（units 族=新对象 id）：命中=**rev 首个**（FUN_6f6c5990
-    ///   last-wins），`base_id`=+0 基；
-    /// - 否则原版表按 +0 键：命中=**末个**（同键多记录全量贡献 mods、后者覆盖
-    ///   先者——施加集仍含全部同键记录，本引用指向胜者），`base_id`=自身；
+    /// - 修改表按 +4 键（units 族=新对象 id）：命中=**末记录**（FUN_6f6c5990
+    ///   phase1 键命中整槽覆写=last-wins），`base_id`=+0 基；
+    /// - 否则原版表按 +0 键：命中=**末记录**（FUN_6f6c5990 0x18 步长整槽替换
+    ///   ——施加集=末记录 mods，早记录不相交字段不存活），`base_id`=自身；
     /// - `None`=对象无地图记录（纯标准库对象——实体面据此拒绝实例化）。
     pub fn map_record(&self, obj_id: &[u8], map: &W3uFile) -> Option<MapRecordRef> {
         if let Some((idx, rec)) = map
