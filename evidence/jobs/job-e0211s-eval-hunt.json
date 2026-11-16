@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0211 增补S 批7——eval 体终猎（读侧特征）：[ecx/eax/edx/ebx/esi/edi+0x78] dword 读编码四扫（eval 体=读 kind 字段判别+递归虚调）+Or getter 6f1e2b00 体补",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b8178000000" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b8678000000" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b8778000000" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2b00" } }
+ ]
+}

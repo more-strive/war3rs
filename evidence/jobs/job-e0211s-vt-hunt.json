@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0211 增补S 批6——vtable 终猎：①TypeDescriptor 基 0x6f966ff8 xrefs（名 0x6f967000-8——COL→vftable 链）；②tcnd 父 tag getter 6f0219a0 体；③Or native 0x6f1f17a0 汇编（own tag getter 调用露出 bOr 值）；④6f1e2ae0 体（操作数虚调前奏——类型校验/pin 族）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f966ff8" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0219a0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1f17a0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2ae0" } }
+ ]
+}

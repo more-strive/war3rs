@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0211 增补S 批4——类型静态对象布局：①bAnd DAT_6fbe4438 0x60B；②tcnd DAT_6fbe4f74 0x60B；③RTTI 名引用体 6f1e3450；④注册助手 6f1e2ad0/6f0308c0",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbe4438", "length": 96 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbe4f74", "length": 96 } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e3450" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2ad0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0308c0" } }
+ ]
+}

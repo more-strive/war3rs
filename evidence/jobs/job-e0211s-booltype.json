@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0211 增补S 批3——CBooleanExpr 族定位：①RTTI 名 0x6f967000 xrefs（→TypeDescriptor→COL→vtable）；②bAnd tag 三站新体 6f1e72b0/6f1f2b00；③tcnd tag 新体 6f27a2c0/6f27b750（ctor kind 写值+vtable 存储线索）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f967000" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e72b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1f2b00" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27a2c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27b750" } }
+ ]
+}

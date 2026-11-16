@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0211 增补S 批8——kind 读编码补扫（edx=8b82/ebx=8b83）+直比形（81B8/83B8 cmp [eax+0x78]）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b8278000000" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b8378000000" } },
+  { "tool": "search_bytes", "args": { "pattern": "83b878000000" } },
+  { "tool": "search_bytes", "args": { "pattern": "81b878000000" } }
+ ]
+}

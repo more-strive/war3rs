@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0211 增补S——P②/P③/P④ 收口 discovery 批（P2 纵向窗取证刀）：①FUN_6f27a1a0=6f278820 体首未检 callee（trigger+0x48/+0x64 CAgentPtr 单元写方首候选=P④）；②FUN_6f1e7590=And/Or 双操作数装载（节点 ctor/kind 写值线索=P③）；③FUN_6f266f90=Condition(code) 函数对象取；④FUN_6f1e2ac0=And InstanceGenerator getter（生成器对象→vtable→槽7 ctor 链）；⑤And native 0x6f1da700 全体；⑥Not native 0x6f1f1600 全体",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27a1a0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e7590" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f266f90" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2ac0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1da700" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1f1600" } }
+ ]
+}

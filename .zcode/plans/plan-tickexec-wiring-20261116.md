@@ -102,3 +102,18 @@ jass_runtime+jass_e0211+frame_driver+game_session+index_format+lib；
 - **登记**：e0231.md 消费注记+TRACKS TR-BATTLE 行+EVIDENCE E-0231 行开发列「刀14」。
 - **坑则两则**：mklink 经 Git Bash 需 MSYS_NO_PATHCONV=1+整命令引号（裸 //c 形吞命令
   只出 banner）；last_script_ticks=末帧语义——断言 fire 明细须把 fire 帧排为末帧。
+
+## 取证刀记录（2026-11-16 同窗第二刀：E-0211 增补S——P②/P③/P④ 收口尝试）
+
+- **产出**（10 job 37 调用共享热桥 5464，零 isError）：类型 tag 全谱（bExp/bAnd/
+  +bOr/bNot/+flt/tcnd+父 tag；类名 CBooleanExpr 族单名=单类+数据驱动）+创建链
+  全形（生成器槽7+操作数 +0x24/+0x28+叶 code-id 缓存）+boot 注册形（6f0308c0
+  节点 {+0x78=EDX} 侧证）+kind 驻留定谳（七编码读写/直比全零+disp8 簇扫仅
+  6f1e84d0 简形——实例无 per-instance kind，驻留运行期类型/生成器对象）+
+  P④ 负观察（6f278820 全体零单元写）+RTTI 关。
+- **结论**：P②/P③/P④ 维持沿留但收窄——解锁向量=他机运行期 dump（本机禁跑）
+  或 Ipse/Agile 类型子系统整面取证（独立刀候选，邻 E-0231 取证班十八
+  CAgentGenerator 域）。消费面零改动（结构化停边界不变）。
+- **登记**：e0211s-booltype.txt 摘要+raw×10+jobs×10 入库；e0211.md 增补S+
+  EVIDENCE 行段+TRACKS 行；index 锁 4/5=唯一红 E-0236 他窗在途行（归属
+  fontwriter 窗，e937c8b3 在案）——本刀行全规则过。

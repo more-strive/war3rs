@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0211 增补S 批5——ctor 静态反推：①初始化体汇编（6f1f2b00 bAnd/6f27b750 tcnd——ECX/EDX 实流=类型对象+create 槽）；②叶/Not 类型 getter 体（6f1e2b10/6f1e2af0——tag 值）；③kind 写模式扫描 C7 80 78 00 00 00（[eax+0x78]=imm 写点候选）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1f2b00" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f27b750" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2b10" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e2af0" } },
+  { "tool": "search_bytes", "args": { "pattern": "c78078000000" } }
+ ]
+}

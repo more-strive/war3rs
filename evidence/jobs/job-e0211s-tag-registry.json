@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0211 增补S 批2——boolexpr 族 vtable/ctor 静态反推：①tag dword 扫描（bAnd 0x62416e64 LE=646e4162 / wrapper tcnd 0x74636e64 LE=646e6374 / bNot 猜 0x624e6f74 LE=746f4e62 / bOr 猜 0x624f7220? 先扫 bAnd+tcnd）找类型注册表项；②RTTI 类名搜索（Expr/Condition 族）→vtable 定位",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "646e4162" } },
+  { "tool": "search_bytes", "args": { "pattern": "646e6374" } },
+  { "tool": "search_strings", "args": { "pattern": "Expr", "mode": "literal" } },
+  { "tool": "search_strings", "args": { "pattern": "ondition", "mode": "literal" } }
+ ]
+}

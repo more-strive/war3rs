@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0211 增补S 批10——eval 体候选 0x6f1e84d0 伪码+汇编（P② 终局：kind 判别+子树递归+叶 code 执行）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1e84d0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1e84d0" } }
+ ]
+}

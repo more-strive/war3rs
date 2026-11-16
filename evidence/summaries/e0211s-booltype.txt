@@ -1,0 +1,97 @@
+E-0211 增补S：boolexpr 类型系统/创建链/kind 驻留（P②/P③/P④ 收窄面）
+========================================================================
+日期：2026-11-16（P2 纵向窗取证刀）。目标 Game.dll 1.27 sha256
+e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。
+共享热桥 driver pid 5464（game127.snapshot 复热，job 秒级）。
+job×10/raw×10/哈希全钉（evidence/jobs/job-e0211s-*.json + evidence/raw/out-*-e0211s-*.json）。
+查库先行：e0211m（创建链 13 体）/e0211p（M① 聚合/求值环+M⑥ 挂接体）/
+native_table.rs（fn VA 表）复用零重投。
+
+§1 类型 tag 全谱（fourCC=寄存器立即数 BE 读）
+--------------------------------------------------------------------
+类型            tag          getter/来源
+boolexpr 基     bExp         0x62457870  FUN_6f1e2ae0（操作数虚调前父检查）
+And 节点        bAnd         0x62416e64  FUN_6f1e2ac0（+孪生 FUN_6f1e72b0）
+Or 节点         +bOr         0x2b624f72  FUN_6f1e2b00（Or native 0x6f1f17a0 体首调用）
+Not 节点        bNot         0x624e6f74  FUN_6f1e2af0
+Condition 叶    +flt         0x2b666c74  FUN_6f1e2b10（6f266f90 wrapper 型）
+TriggerCond 包装 tcnd        0x74636e64  FUN_6f27a1a0（+孪生 FUN_6f27a2c0）
+父 tag：bAnd→0x62626f70（FUN_6f1e2ad0）；tcnd→+w3a 0x2b773361（FUN_6f0219a0）
+类名=「CBooleanExpr」（FUN_6f1e3450 名 getter，0x6f967000 串）——族单名
+  ⇒ 单类+数据驱动（类型对象携带行为差异）的强证据（非每类型一子类）。
+AGILE 域 tag 校验：+agl 0x2b61676c（6f266f90 缓存命中检查——E-0215 同域）。
+
+§2 创建链全形（And/Or/Not/Condition native 体级，批1/批6）
+--------------------------------------------------------------------
+And 0x6f1da700 / Or 0x6f1f17a0 / Not 0x6f1f1600 / Condition 0x6f1db5c0：
+  getter(tag) → FUN_6f0219f0（tag 经 EAX 隐传=会话解析，[+0x70]=类型对象）
+  → FUN_6f038b20(类型) 类型门 → FUN_6f1012b0(1) → [会话+0x54]=生成器
+  → 生成器 vt 槽7（+0x1c）虚调建对象 → FUN_6f02fbf0 校验 → [obj+4] 引用计数++
+  → 操作数：
+      And/Or：FUN_6f1cec10()×2 弹两实参 → FUN_6f1e7590(a,b)（体级：引用计数
+        交换后 [this+0x24]=左、[this+0x28]=右——与 Not 单操作数@+0x24 同族）
+      Not：单弹 → [obj+0x24]（obj[9]）引用计数对交换
+  → FUN_6f1c3200() → FUN_6f2651d0(obj,0) 句柄注册 → 返句柄。
+Condition 叶（FUN_6f266f90 体级）：[ctx+0x218] 掩码+[ctx+0x210] 桶哈希按
+  code id 查缓存；miss→FUN_6f2693c0(id,0,0) 建（命中路径含 +agl tag 校验+
+  [node+0x20]==0 门）；包装经 +flt 型生成器槽7 建，wrapper[+0x18]=缓存对象
+  （引用计数对）。
+
+§3 boot 类型注册形（批3-5）
+--------------------------------------------------------------------
+初始化体（bAnd=FUN_6f1f2b00 / tcnd=FUN_6f27b750，汇编级）：
+  PUSH <静态类型对象> → CALL 父tag_getter → MOV EDX,EAX
+  → MOV ECX,<own tag> → CALL FUN_6f0308c0
+FUN_6f0308c0（注册站，体级）：Agile 管理器 DAT_6fbb82bc [+0x28]/[+0x30]
+  哈希查/建节点 {+4=id、+0x18=ECX(tag)、+0x78=EDX、+0x7c=1}——**[节点+0x78]=EDX
+  写侧证**（父 tag 或行为参数驻留类型注册节点 +0x78 域）。
+静态类型对象（DAT_6fbe4438 bAnd / DAT_6fbe4f74 tcnd）.data 全零=运行期填充
+  （read_bytes 96B×2 零断言）——静态读不可得。
+
+§4 P④ 负观察（6f278820 全体复核，含尾）
+--------------------------------------------------------------------
+TriggerAddCondition 挂接体 0x6f278820（e0211p job-p pc+本班复核）全体：
+  +0x34 链头插 + AUTriggerConditionNode 分配 + wrapper 建/换（wrapper+0x24=
+  boolexpr 引用计数对）+ node[+0x10]=wrapper——**无任何 [trig+0x48]/[trig+0x64]
+  单元写**。⇒ 双 CAgentPtr 单元写方不在挂接通路（ctor 默认/专用 setter 未定位，
+  P④ 维持沿留但排除面+1）。
+
+§5 kind 驻留定谳（负观察族——批7/8/9）
+--------------------------------------------------------------------
+[reg+0x78] 访问编码扫描（全 .text）：
+  写：C7 80 78 00 00 00（mov [eax+0x78],imm32）→ 0 命中
+  读：8b 81/82/83/86/87 78 00 00 00（mov r,[reg+0x78] disp32）→ 全零
+  直比：83 B8/81 B8 78 00 00 00（cmp [eax+0x78],imm）→ 全零
+  disp8 有界扫（8b ?? 78 @ [0x6f1e2000,0x6f1e9000] boolexpr 实现簇）→
+    恰一命中 0x6f1e84d0＝「无 tag 句柄解析（FUN_6f1d1410）→ [obj+0x78] 读」
+    （6f039860 的省略校验简形——非求值体）。
+⇒ **结论**：boolexpr 实例无静态 per-instance kind 写/读；M①「对象+0x78 读」
+  的对象=句柄解析所得 AGILE 域对象（经 6f037350+tag 校验），+0x78=该域对象
+  字段（类型注册节点侧证 §3）——**kind 驻留运行期类型/生成器对象**，
+  非实例字段（M⑤ 字段表「boolexpr 对象+0x78=算子码」读法修正候选）。
+
+§6 RTTI 关（批6）
+--------------------------------------------------------------------
+TypeDescriptor 基 0x6f966ff8（名 0x6f967000-8）xrefs=[]——/GR 关，
+CBooleanExpr vtable 不能经 COL 反推（静态 vtable 定位路断）。
+
+§7 沿留（P②/P③/P④ 收窄后状态）
+--------------------------------------------------------------------
+P② eval 体（vt+0x78 虚目标）=运行期定址：vtable 静态不可达（RTTI 关+ctor
+  在生成器虚调用后）+实例无 kind 静态写。解锁向量：他机运行期 dump
+  （触发器求值现场 [obj]→vt→+0x78 目标读）或 Ipse/Agile 类型子系统整面
+  取证（生成器对象布局+槽7 创建体——独立刀候选，邻 E-0231 取证班十八
+  Agile.cpp@0x5a/CAgentGenerator 域）。
+P③ kind↔ctor 映射=类型/生成器对象运行期域（注册节点 +0x78 侧证在手，
+  值谱未取）。
+P④ +0x48/+0x64 单元写方：挂接通路已排除；候选=CTriggerWar3 ctor 默认/
+  专用 setter（未定位）。
+消费面（tick_exec 班结构化停边界不变）：条件在档触发器评估=P② 沿留
+  结构化停（0x6f278bb0 锚）；本班零码。
+
+§0 产物清单
+--------------------------------------------------------------------
+jobs: job-e0211s-p234-discovery / -tag-registry / -booltype / -typedesc /
+  -ctor-hunt / -vt-hunt / -eval-hunt / -eval-hunt2 / -eval-hunt3 / -eval-body
+raws: out-20261116{033921,034144,034325,034355,034507,034620,034719,034820,
+  034852,034903}-e0211s-*.json（十份，subject 断言 sha 同 e04d1716…）

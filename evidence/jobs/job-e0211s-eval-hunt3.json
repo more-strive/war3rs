@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0211 增补S 批9——kind 读 disp8 形有界扫：8b??78 于 boolexpr 实现簇 [0x6f1e2000,0x6f1e9000] 与 trigger 簇 [0x6f270000,0x6f28500]（eval 体=读 [reg+0x78] 判别+虚调递归）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b??78", "start": "0x6f1e2000", "end": "0x6f1e9000" } },
+  { "tool": "search_bytes", "args": { "pattern": "8b??78", "start": "0x6f270000", "end": "0x6f28500" } }
+ ]
+}
