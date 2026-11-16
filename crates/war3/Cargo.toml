@@ -134,6 +134,12 @@ required-features = ["harness"]
 name = "menu_preview"
 required-features = ["render", "fontraster"]
 
+[[bin]]
+# 正式 headless game 入口（2026-11-16 主链帧驱动班）：winit 真窗口入口未稳
+# 前的确定性 driver 入口——frame_driver 固定序五步×固定节拍连续帧；无
+# feature 门（零渲染依赖，默认构建即编）。
+name = "war3_game"
+
 # 对局 HUD 首帧结构接线验收（P2 纵向·HUD 面，2026-11-13）：FDF 域 27 档
 # 装载（覆盖序首中）+39 名 FrameTree/FrameArena 绑定+ConsoleUI 发射集
 # DrawList/结构化统计（game_session 接口消费；语料缺失 panic 不静默绿，

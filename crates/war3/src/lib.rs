@@ -21,6 +21,9 @@
 //! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）、
 //! `font`（字体装载序：SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表面 ×
 //! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）、
+//! `frame_driver`（主链帧驱动：headless 确定性持续帧驱动器——FrameInput×
+//! 固定序五步〔输入采集→命令泵→世界单泵→HUD 面→RenderFrame 通知〕×
+//! FrameReport 逐帧 journal；WaitWorld 恒不映射 Live、Pending 不空转）。
 //! `assetreg`（渲染资产链：版本化名注册表 × 双池分配器 × intern/负缓存 ×
 //! cinematic 请求对象链静态契约 + §⑧ 运行期对象模型）、
 //! `assetflow`（资产链接入：mpq 内容源 × 版本化名解析 × war3skins 内容安装 ×
@@ -90,6 +93,7 @@ pub mod dialog;
 pub mod entity_store;
 pub mod fdf;
 pub mod font;
+pub mod frame_driver;
 pub mod framedef;
 pub mod frametype;
 #[cfg(feature = "render")]
