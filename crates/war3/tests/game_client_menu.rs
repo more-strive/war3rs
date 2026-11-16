@@ -1,0 +1,174 @@
+//! game_client 菜单相位验收（2026-11-16 P1 启动链/主菜单纵向窗）：`CARGO_BIN_EXE_
+//! game_client` 子进程断言——`--map` 缺席菜单相位（boot→Title→MainMenu→
+//! SinglePlayer→Options 纵向）的结构化行+退出码面。
+//!
+//! 证据（在库，零新取证）：E-0015/E-0008（boot 默认首屏=Title）、E-0126⑩
+//! （Title 事件 1→SetScreen(2)）、E-0114（MM 34 case）/E-0121（延迟切屏闭环
+//! case0x19/0x16）/E-0122（SP case0 延迟写 +0x250=4）、E-0064③（SP 槽21 N=2
+//! 直切回 MM）、E-0167⑥（Options ESC=Cancel 同体→延迟写 +0x180=2）、
+//! E-0029×E-0129（音频过渡编排）、E-0094 族（kbdnav）。消费面=screenmgr/evtrt
+//! 产品面（menu.rs 档头证据契约）。
+//!
+//! 语料门：testdata 安装根（Game.dll+四 MPQ）缺失即 skip（带原因行，不静默）。
+//! 无头面不触 GPU；窗口化真机开窗验证归 TR-HARNESS/他机（E-0131 口径）。
+
+use std::path::Path;
+use std::process::Command;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// 安装根语料门（Game.dll+四 MPQ；ARCHIVE_OPEN_TABLE 同名表）。
+fn install_ready() -> bool {
+    let root = Path::new(CORPUS);
+    if !root.join("Game.dll").is_file() {
+        return false;
+    }
+    ["war3.mpq", "War3x.mpq", "War3xLocal.mpq", "War3Patch.mpq"]
+        .iter()
+        .all(|n| root.join(n).is_file())
+}
+
+/// 运行 bin 子进程（无头菜单相位；语料经 --datadir 显式给）。
+fn run_menu(args: &[&str]) -> (i32, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_game_client"))
+        .arg("--headless")
+        .arg("--datadir")
+        .arg(CORPUS)
+        .args(args)
+        .output()
+        .expect("game_client 子进程启动失败");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
+}
+
+/// 全纵向键脚本（工程演示序，非行为证据）：Title→MM→SP→MM→Options→MM
+/// （每条转换均有在库证据锚；见套件头注）。
+const VERTICAL_SCRIPT: &str = "@0:key:09:down;@1:key:09:down;@2:key:0d:down;@3:key:1b:down;@4:key:09:down;@5:key:09:down;@6:key:09:down;@7:key:0d:down;@8:key:1b:down";
+
+#[test]
+fn menu_vertical_boot_to_main_menu_and_back() {
+    if !install_ready() {
+        println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&["--input-script", VERTICAL_SCRIPT]);
+    assert_eq!(code, 0, "菜单相位纵向退出码 0；stdout=\n{out}");
+
+    // boot 默认首屏=Title 屏 0（E-0015/E-0008 构造初值）。
+    assert!(
+        out.contains("SCREEN-SWITCHED from=- to=0 path=boot-entry"),
+        "boot 入屏 Title 缺行"
+    );
+    // Title 事件 1→SetScreen(2)（E-0126⑩；导航键面承载=工程接线声明）。
+    assert!(
+        out.contains("SCREEN-SWITCHED from=0 to=2 path=title-case1"),
+        "Title→MainMenu 缺行"
+    );
+    // 首批四屏装配（E-0166 生效档；Title=纯代码屏 NO-DRAW）。
+    assert!(out.contains("SCREEN-BUILT index=2 class=CMainMenu name=MainMenuFrame"));
+    assert!(out.contains("SCREEN-BUILT index=3 class=COptionsMenu name=OptionsMenu"));
+    assert!(out.contains("SCREEN-BUILT index=4 class=CSinglePlayerMenu name=SinglePlayerMenu"));
+    assert!(out.contains("NO-DRAW screen=0 reason=pure-code-title"));
+
+    // MM case0 → 延迟写 +0x250=4 → pump 过渡入 SP（E-0114/E-0121②/E-0122）。
+    assert!(out.contains("CASE-DISPATCHED screen=2 case=0x0"));
+    assert!(out.contains("SCREEN-SWITCHED from=2 to=4 path=delayed-main-0x250"));
+
+    // SP 槽21 N=2 直切回 MM（E-0064③；direct_switch 在 screenmgr 内部完成）。
+    assert!(out.contains("ESC-ROUTED screen=4 handler=0x0 status=Executed"));
+    assert!(out.contains("INTERNAL-SWITCH from=4 to=2"));
+    assert!(out.contains("AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr"));
+
+    // MM case4 → 延迟写 3 → pump 过渡入 Options（E-0114/E-0121②）。
+    assert!(out.contains("CASE-DISPATCHED screen=2 case=0x4"));
+    assert!(out.contains("SCREEN-SWITCHED from=2 to=3 path=delayed-main-0x250"));
+
+    // Options ESC=Cancel 同体（E-0167⑥）：回滚+返回尾段延迟写 +0x180=2 →
+    // pump 过渡切回 MM；SUSPEND 前置（E-0121 case0x16 形）。
+    assert!(
+        out.contains("ESC-ROUTED screen=3 handler=0x6f297900 status=Executed"),
+        "Options 槽21=Cancel 同体 handler 锚"
+    );
+    assert!(out.contains("SCREEN-SWITCHED from=3 to=2 path=delayed-options-0x180"));
+
+    // 终态=MainMenu；首屏音乐槽 0=NoMusic（E-0029 表消费事实）。
+    assert!(out.contains("SCREENSET final-current=2"));
+    assert!(out.contains("AUDIO-ENTERED screen=0 outcome=NoMusic"));
+    // 音频过渡序（E-0029×E-0129）：屏 2/3 有离屏停+入屏编排行；屏 4 走直切
+    // 路（INTERNAL-SWITCH）=AUDIO-TRANSITION-SKIPPED 显式面（leave 先于卸载
+    // 序不可后置，screenmgr 时序注记）。
+    for s in [2u8, 3] {
+        assert!(
+            out.contains(&format!("AUDIO-LEFT screen={s}")),
+            "AUDIO-LEFT screen={s} 缺行（离屏停序）"
+        );
+        assert!(
+            out.contains(&format!("AUDIO-ENTERED screen={s}")),
+            "AUDIO-ENTERED screen={s} 缺行（入屏编排）"
+        );
+    }
+    // 沿留显式登记（不静默）：背景层/提交带审计=下一刀。
+    assert!(out.contains("SPRITE-LAYERS-PENDING"));
+}
+
+#[test]
+fn menu_boot_only_rests_on_title() {
+    if !install_ready() {
+        println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "boot-only 退出码 0；stdout=\n{out}");
+    assert!(out.contains("SCREEN-SWITCHED from=- to=0 path=boot-entry"));
+    // 无脚本=Title 入屏后停驻（屏 0 无 SetScreen 入口，NoSwitch）。
+    assert!(out.contains("SCREENSET final-current=0"));
+    assert!(out.contains("INPUT-SCRIPT absent"));
+}
+
+#[test]
+fn menu_world_only_flags_are_structured_ignored() {
+    if !install_ready() {
+        println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&["--open-gate", "--slots", "2", "--rate-tier", "1"]);
+    assert_eq!(code, 0);
+    assert!(
+        out.contains("ARG-IGNORED-MENU flags=[--slots,--rate-tier,--open-gate]"),
+        "世界模式旗标在菜单相位=结构化忽略行；stdout=\n{out}"
+    );
+}
+
+#[test]
+fn menu_unrouted_key_and_sp_mode_field_are_structured() {
+    if !install_ready() {
+        println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[
+        "--input-script",
+        "@0:key:09:down;@1:key:31:down;@2:key:09:down;@3:key:0d:down;@4:key:09:down;@5:key:0d:down",
+    ]);
+    assert_eq!(code, 0);
+    // @1：MM 屏上非导航键（0x31='1'）→UNROUTED-KEY（E-0102 口径：不在库键
+    // 不造键面——结构化行）。
+    assert!(
+        out.contains("UNROUTED-KEY face=unrouted screen=2"),
+        "不在库键=结构化行不造键面；stdout=\n{out}"
+    );
+    // @2/@3：SinglePlayerButton 聚焦→case0 延迟写 +0x250=4→pump 过渡入 SP。
+    assert!(out.contains("SCREEN-SWITCHED from=2 to=4 path=delayed-main-0x250"));
+    // @4/@5：SP 屏内键面→模式字段写路径（E-0122② +0x2c0）→MODE-FIELD-WRITTEN
+    // 显式不切屏（case0x1a 消费触发未证=E-0122⑤；id 值=注册序首钮语义，
+    // 断言前缀不钉具体钮）。终态停 SP。
+    assert!(
+        out.contains("MODE-FIELD-WRITTEN screen=4 id="),
+        "SP 模式字段写=结构化登记不自动切屏；stdout=\n{out}"
+    );
+    assert!(out.contains("SCREENSET final-current=4"));
+}

@@ -5,6 +5,13 @@
 //! 消费已登记证据与已落码产品面，零新取证零新 E-ID；
 //! 台账=.zcode/plans/plan-game-client-20261116.md）。
 //!
+//! # 菜单相位（2026-11-16 P1 启动链/主菜单纵向窗追加）
+//!
+//! `--map` 缺席 → **菜单相位**（`mod menu`；原版启动链同序：boot→Title→
+//! MainMenu→SinglePlayer/Options 纵向——消费 `glue::screenmgr`/`glue::evtrt`
+//! 运行期+E-0029×E-0129 音频过渡+menu_preview 同源装配，证据契约见 menu.rs
+//! 档头）。`--map` 在场 → 对局相位（下文世界入口链，行为不变）。
+//!
 //! # 目标链（用户令 → 本仓落点）
 //!
 //! ```text
@@ -110,6 +117,8 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Fullscreen, Window, WindowAttributes};
 
+mod menu;
+
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 const HOST_W: u32 = 800;
 const HOST_H: u32 = 600;
@@ -127,18 +136,25 @@ const EXIT_JASS: i32 = 6;
 const EXIT_WORLD: i32 = 7;
 
 const USAGE: &str = "\
-game-client -- war3rs formal game entry (frame_driver x render composition root;
+game-client -- war3rs formal game entry (menu phase | map/world composition root;
 NOT playable)
 
-Usage: game_client [options] --map <path>
+Usage: game_client [options]              (menu phase: boot->Title->MainMenu)
+       game_client [options] --map <path> (map phase: world entry chain)
+
+Menu phase (--map absent): glue menu chain over screenmgr/evtrt runtimes with
+  audio transitions (E-0008/E-0126/E-0114/E-0120/E-0121/E-0122/E-0094 family/
+  E-0029xE-0129); FIRST_BATCH screens [0,2,3,4] assembled; evidence contract
+  in menu.rs header.
 
 Options:
-  --map <p>          map path (LoadSession single source; required)
+  --map <p>          map path (LoadSession single source; ABSENT = menu phase)
   --datadir <p>      install root (default: exe directory, E-0218 R1)
   --windowed         windowed mode: winit event loop + wgpu surface present
                      (default)
-  --headless         headless mode: fixed-frame run, no window/surface;
-                     present = one offscreen WARP render at the end
+  --headless         headless mode: fixed-frame run, no window/surface
+                     (menu phase: scripted key feed only, no GPU);
+                     map phase present = one offscreen WARP render at the end
   --frames <n>       frame budget (default 120; 0 = unlimited)
   --ms <n>           run-time budget in milliseconds (default 10000;
                      0 = unlimited)
@@ -339,10 +355,8 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
         }
         i += 1;
     }
-    if args.map.is_none() {
-        eprintln!("ARG-ERROR: --map is required\n\n{USAGE}");
-        return Err(EXIT_USAGE);
-    }
+    // `--map` 缺席=菜单相位（原版启动链同序：boot→Title→MainMenu）；在场=
+    // 对局相位（世界入口链）。两相位用法见 USAGE。
     Ok(args)
 }
 
@@ -1441,7 +1455,10 @@ fn real_main() -> i32 {
         Ok(a) => a,
         Err(code) => return code,
     };
-    let map = args.map.clone().expect("parse_args 已保证 --map 在位");
+    // 相位分派（2026-11-16 菜单相位追加）：`--map` 缺席=菜单相位。
+    let Some(map) = args.map.clone() else {
+        return menu::run_menu(&args, started);
+    };
 
     // 0b. 输入脚本 fail-fast 解析（坏 token=用法错，不进装载）。
     let input_schedule = match args.input_script.as_deref().map(parse_input_script) {
@@ -1632,11 +1649,10 @@ mod tests {
     }
 
     #[test]
-    fn args_require_map_and_parse_flags() {
-        assert_eq!(
-            parse_args_from(vec!["--headless".to_string()]).unwrap_err(),
-            EXIT_USAGE
-        );
+    fn args_parse_flags_and_optional_map() {
+        // `--map` 缺席=菜单相位（合法，2026-11-16 菜单相位）；不再 usage 错。
+        let a = parse_args_from(vec!["--headless".to_string()]).expect("菜单相位缺省参数");
+        assert!(a.map.is_none() && a.headless);
         let a = parse_args_from(vec![
             "--map".to_string(),
             "m.w3m".to_string(),
