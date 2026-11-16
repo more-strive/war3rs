@@ -16,10 +16,14 @@
 //! （模型边界，非原版断言，台账 U7）；单机环回装配=宿主显式调用
 //! [`crate::netcmd::CommandOutbox::flush_frame`]（U3）。
 
-use super::source::{InputOrigin, SourcedInput};
+use super::source::{
+    class_of_event, class_of_normalized, InputClass, InputOrigin, ModifierSnapshot,
+    NormalizedInput, SourcedInput, StampedInput,
+};
 use super::{CommandRecord, GameInputPump, Outcome, PanCommandRecord, ToggleDirection};
 use crate::camstate::pause_vtables;
 use crate::game_session::{CommandResult, GameSession};
+use crate::glue::evtrt::ActivateGate;
 use crate::netcmd::{CommandOutbox, OutboundEntry, OutboxReject, SendGateReadings};
 
 // ===== 镜头暂存队列 =====
@@ -95,9 +99,75 @@ pub enum BusLedgerRow {
     PanFrozenNoted { input_seq: u32, origin: InputOrigin },
     /// 非命令输入（登记/路由/UI 域——不入任何队列）。
     Noted { input_seq: u32, origin: InputOrigin },
+    /// GameTick 只读消费（消费刀 2026-11-16：镜头暂存 FIFO 取走条数+出站
+    /// 只读快照条数——读取不执行；见 [`InputCommandBus::tick_read`]）。
+    TickRead {
+        tick_index: u32,
+        pans_drained: usize,
+        outbound_pending: usize,
+    },
 }
 
 // ===== 总线 =====
+
+/// 带戳审计行（每条带戳喂入一行；`seq`=总线级输入序号单调 1 起，
+/// `pump_seq`=泵 `CommandRecord.seq` 互链——两序号分立计数）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct StampedAuditRow {
+    pub seq: u32,
+    pub ts_ms: i32,
+    pub origin: InputOrigin,
+    pub class: InputClass,
+    pub modifiers: ModifierSnapshot,
+    pub pump_seq: u32,
+    pub disposition: StampDisposition,
+}
+
+/// 带戳行处置（**单一源派生自 ledger 末行**——不复制 feed 的判定逻辑；
+/// 焦点失活类经 [`InputCommandBus::feed_normalized`] 专线升级）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StampDisposition {
+    /// 命令镜像入出站缓冲（`outbound_seq`=出站条目序号）。
+    CommandOutbound { outbound_seq: u32 },
+    /// 出站发送门拒（原因=ledger 对应行/出站 journal）。
+    OutboundRejected,
+    /// 会话 submit 拒。
+    SessionRejected,
+    /// 平移入镜头暂存队列。
+    PanQueued,
+    /// 平移冻结（三门链）。
+    PanFrozen,
+    /// 登记/路由/UI 域/无会话命令（不入任何队列）。
+    Noted,
+    /// 焦点失活专线：效果域三锚（[`super::source::FOCUS_LOSS_EFFECTS`]）；
+    /// `keyboard_mirror_cleared` 恒 false——**U2 键盘按下态清除写方未证，
+    /// 模型不动泵键盘镜像**。
+    FocusEffects { keyboard_mirror_cleared: bool },
+}
+
+/// GameTick 单次读取面：镜头暂存 FIFO 取走+出站只读快照+单位族只登记
+/// （**不执行**）。镜头取走=U7 消费暂存面；出站不取走（环回装配
+/// `flush_frame` 归宿主=U3）；单位操作族（0x10..=0x1e，E-0210 表1）输入
+/// 起源未证——出站条目只入 `unexecuted_unit_orders`，本类型无执行 API。
+#[derive(Debug, Clone, PartialEq)]
+pub struct TickCommandRead {
+    /// 读取序号（单调 1 起）。
+    pub tick_index: u32,
+    /// 最近带戳输入时间戳（无带戳输入=None）。
+    pub ts_ms: Option<i32>,
+    /// 会话暂停门读数（平移冻结锚①/实时门语境——只审计，读取不被门阻）。
+    pub session_paused: bool,
+    /// 本次取走的镜头平移（FIFO 保序，seq 严格升）。
+    pub pans: Vec<QueuedPan>,
+    /// 出站缓冲只读快照（不取走；条目序=入队序）。
+    pub outbound_pending: Vec<OutboundEntry>,
+    /// 单位操作族出站条目（(出站 seq, 子码)——只登记不执行）。
+    pub unexecuted_unit_orders: Vec<(u32, u8)>,
+    /// Unsupported 输入累计（泵记录 `Family::UnknownInput` 计数）。
+    pub unsupported_inputs: u32,
+    /// 顺序核对：出站 seq 严格单调 ∧ 本次取走 pans seq 严格单调。
+    pub order_ok: bool,
+}
 
 /// 输入→镜头/命令队列总线。
 #[derive(Debug, Default)]
@@ -106,6 +176,11 @@ pub struct InputCommandBus {
     outbox: CommandOutbox,
     camera: CameraCommandQueue,
     ledger: Vec<BusLedgerRow>,
+    /// 总线级输入序号（带戳面；1 起）。
+    stamp_seq: u32,
+    stamps: Vec<StampedAuditRow>,
+    /// GameTick 读取序号（1 起）。
+    tick_index: u32,
 }
 
 impl InputCommandBus {
@@ -242,6 +317,134 @@ impl InputCommandBus {
         self.outbox
             .enqueue(sub, &[], origin.label(), path, send_core, readings)
             .ok()
+    }
+
+    // ── 带戳输入面（消费刀 2026-11-16：时间戳/来源/序号审计三元组） ──
+
+    /// 带戳喂入一条输入（泵/ledger 语义零改动=既有 [`InputCommandBus::feed`]
+    /// 单一链；本层只追加带戳审计行）。
+    pub fn feed_stamped(
+        &mut self,
+        session: &mut GameSession,
+        stamped: StampedInput,
+        send_readings: &SendGateReadings,
+    ) -> CommandRecord {
+        let origin = stamped.inner.origin;
+        let class = class_of_event(&stamped.inner.event);
+        self.feed_stamped_with_class(session, stamped, class, origin, send_readings)
+    }
+
+    /// 归一化输入带戳喂入（`SourcedInput::from_normalized` 单一折叠 + 带戳
+    /// 审计；焦点失活/鼠标/修饰键探针等 `NormalizedInput` 族保留独立类面，
+    /// 焦点失活类专线 `FocusEffects` 处置）。
+    pub fn feed_normalized(
+        &mut self,
+        session: &mut GameSession,
+        origin: InputOrigin,
+        norm: NormalizedInput,
+        ts_ms: i32,
+        modifiers: ModifierSnapshot,
+        gate: &ActivateGate,
+        send_readings: &SendGateReadings,
+    ) -> CommandRecord {
+        let class = class_of_normalized(&norm);
+        let inner = SourcedInput::from_normalized(origin, norm, *gate);
+        self.feed_stamped_with_class(
+            session,
+            StampedInput::new(ts_ms, modifiers, inner),
+            class,
+            origin,
+            send_readings,
+        )
+    }
+
+    /// 带戳喂入实现（类面调用方供给——归一化路径保留折叠前的丰富分类）。
+    fn feed_stamped_with_class(
+        &mut self,
+        session: &mut GameSession,
+        stamped: StampedInput,
+        class: InputClass,
+        origin: InputOrigin,
+        send_readings: &SendGateReadings,
+    ) -> CommandRecord {
+        let rec = self.feed(session, stamped.inner, send_readings);
+        // 处置单一源=ledger 末行（feed 每入必产恰一行）。
+        let disposition = match self.ledger().last().expect("feed 必产 ledger 行") {
+            BusLedgerRow::OutboundEnqueued { outbound_seq, .. } => {
+                StampDisposition::CommandOutbound {
+                    outbound_seq: *outbound_seq,
+                }
+            }
+            BusLedgerRow::OutboundRejected { .. } => StampDisposition::OutboundRejected,
+            BusLedgerRow::SessionRejected { .. } => StampDisposition::SessionRejected,
+            BusLedgerRow::PanQueued { .. } => StampDisposition::PanQueued,
+            BusLedgerRow::PanFrozenNoted { .. } => StampDisposition::PanFrozen,
+            // 焦点失活类在 Noted 行上升格为专线处置（U2 注记承载）。
+            BusLedgerRow::Noted { .. } => {
+                if class == InputClass::FocusLoss {
+                    StampDisposition::FocusEffects {
+                        keyboard_mirror_cleared: false,
+                    }
+                } else {
+                    StampDisposition::Noted
+                }
+            }
+            BusLedgerRow::TickRead { .. } => unreachable!("feed 不产 TickRead 行"),
+        };
+        self.stamp_seq += 1;
+        self.stamps.push(StampedAuditRow {
+            seq: self.stamp_seq,
+            ts_ms: stamped.ts_ms,
+            origin,
+            class,
+            modifiers: stamped.modifiers,
+            pump_seq: rec.seq,
+            disposition,
+        });
+        rec
+    }
+
+    /// 带戳审计 journal（保序；序号单调）。
+    pub fn stamp_journal(&self) -> &[StampedAuditRow] {
+        &self.stamps
+    }
+
+    // ── GameTick 只读消费面（读取≠执行：无证单位行为零执行面） ──
+
+    /// GameTick 读取（幂等面：镜头队列二读空；出站快照可重复读直至宿主
+    /// `flush_frame` 取走）。**命令信用审计在链侧**（`ChainMetering::
+    /// credit_of`——链由 world_entry 持有，本面不并轨）。
+    pub fn tick_read(&mut self, session: &GameSession) -> TickCommandRead {
+        self.tick_index += 1;
+        let pans = self.camera.drain();
+        let outbound_pending: Vec<OutboundEntry> = self.outbox.entries().to_vec();
+        let order_ok = outbound_pending.windows(2).all(|w| w[0].seq < w[1].seq)
+            && pans.windows(2).all(|w| w[0].seq < w[1].seq);
+        let unsupported_inputs = self
+            .pump
+            .records()
+            .iter()
+            .filter(|r| r.family == super::Family::UnknownInput)
+            .count() as u32;
+        self.ledger.push(BusLedgerRow::TickRead {
+            tick_index: self.tick_index,
+            pans_drained: pans.len(),
+            outbound_pending: outbound_pending.len(),
+        });
+        TickCommandRead {
+            tick_index: self.tick_index,
+            ts_ms: self.stamps.last().map(|r| r.ts_ms),
+            session_paused: session.lifecycle().paused(),
+            pans,
+            unexecuted_unit_orders: outbound_pending
+                .iter()
+                .filter(|e| crate::netcmd::is_unit_order(e.subcode))
+                .map(|e| (e.seq, e.subcode))
+                .collect(),
+            outbound_pending,
+            unsupported_inputs,
+            order_ok,
+        }
     }
 }
 

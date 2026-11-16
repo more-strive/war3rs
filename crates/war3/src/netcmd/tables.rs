@@ -304,3 +304,14 @@ pub fn realtime_admit(sub: u8) -> Option<RealtimeAdmit> {
         _ => None,
     }
 }
+
+/// 单位操作族子码带（E-0210 表1：0x10..=0x1e 行 0x10-0x15 UnitOrder*、
+/// 0x16-0x1b 选择/编队/子组族、0x1c SelectableSelectionModify、0x1d/0x1e
+/// ReviveCancel/TrainCancel——全为单位域；输入起源未证=输入窗边界 3 沿留）。
+/// 消费面（2026-11-16）：GameTick 只读面对族内出站条目**只登记不执行**。
+pub const UNIT_ORDER_BAND: std::ops::RangeInclusive<u8> = 0x10..=0x1e;
+
+/// 子码是否单位操作族。
+pub fn is_unit_order(subcode: u8) -> bool {
+    UNIT_ORDER_BAND.contains(&subcode)
+}

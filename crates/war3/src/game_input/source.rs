@@ -337,3 +337,143 @@ fn no_session_note(norm: &NormalizedInput) -> &'static str {
 pub fn pop_normalized(ring: &mut RingLog16) -> Option<NormalizedInput> {
     ring.pop().map(|rec| normalize_ring(&rec))
 }
+
+// ===== 带戳输入面（时间戳/修饰键快照/分类；输入与命令域窗口·消费刀
+// 2026-11-16） =====
+//
+// 纪律：E-0174 D7/E-0117 ② 环记录五字段（+0/+4=ECX/EDX 载 hwnd/msg，
+// +8/+0xC/+0x10=三栈参）**无时间戳域在档** ⇒ `ts_ms`=宿主供给的模型面
+// 审计字段（沿 worldclock `advance(ts_ms)` 帧驱动口径），不冒充引擎读数、
+// 不参门序判定；修饰键态=探针消费期活读（E-0117 ④）⇒ 快照=宿主供给
+// GetKeyState 读数的 bool 化，非事件流镜像，不参激活门判定（无证据）。
+
+/// 修饰键快照（E-0117 ④ 探针读数 bool 化；宿主供给）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ModifierSnapshot {
+    /// CTRL（VK 0x11，which 0）。
+    pub ctrl: bool,
+    /// SHIFT（VK 0x10，which 1）。
+    pub shift: bool,
+    /// ALT（VK 0x12，which 2）。
+    pub alt: bool,
+}
+
+impl ModifierSnapshot {
+    /// 全抬起快捷常量（测试/调用方）。
+    pub const REST: ModifierSnapshot = ModifierSnapshot {
+        ctrl: false,
+        shift: false,
+        alt: false,
+    };
+
+    /// 探针读数构造（两段体=单一源：which→VK 用 [`crate::window::pump::
+    /// modifier_vk`]，高位带判定用 [`crate::window::pump::modifier_state`]——
+    /// 入参=宿主供给的 `GetKeyState(VK)` 返回值，E-0117 ④ `test cx,ax`
+    /// 掩码 0xf000 语义）。
+    pub fn probe(ctrl_ks: i16, shift_ks: i16, alt_ks: i16) -> Self {
+        ModifierSnapshot {
+            ctrl: crate::window::pump::modifier_state(ctrl_ks),
+            shift: crate::window::pump::modifier_state(shift_ks),
+            alt: crate::window::pump::modifier_state(alt_ks),
+        }
+    }
+}
+
+/// 带戳输入（`SourcedInput` 公开形状零改动——时间戳/修饰快照在包裹层）。
+#[derive(Debug, Clone, Copy)]
+pub struct StampedInput {
+    /// 宿主供给帧时间戳（ms；模型面审计字段，见模块注）。
+    pub ts_ms: i32,
+    /// 修饰键快照（探针活读 bool 化；审计承载，不参门序）。
+    pub modifiers: ModifierSnapshot,
+    pub inner: SourcedInput,
+}
+
+impl StampedInput {
+    pub fn new(ts_ms: i32, modifiers: ModifierSnapshot, inner: SourcedInput) -> Self {
+        StampedInput {
+            ts_ms,
+            modifiers,
+            inner,
+        }
+    }
+}
+
+/// 输入分类（带戳审计行的类面：goal=按下/释放/重复〔`Key.kind`〕/修饰键/
+/// 焦点失活五类可区分+其余结构化）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputClass {
+    /// 键盘族（`engine_routed`=键面经 `key_face` 已归类非 Unrouted）。
+    Key {
+        vk: u32,
+        kind: KeyKind,
+        engine_routed: bool,
+    },
+    /// 修饰键探针活读（E-0117 ④：消费期读数，非事件流——载荷=读数本体）。
+    ModifierProbe {
+        which: u32,
+        vk: u32,
+        down: bool,
+    },
+    /// 焦点失活族（WM_ACTIVATE/WM_ACTIVATEAPP/WM_CAPTURECHANGED——已证效果
+    /// 三项=[`FOCUS_LOSS_EFFECTS`]；键盘镜像清除写方未证=U2，模型不动镜像）。
+    FocusLoss,
+    /// 镜头平移 tick。
+    CameraPanTick,
+    /// 鼠标面（无会话命令——E-0101 ⑥ 反证）。
+    Mouse,
+    /// 滚轮/字符/IME/语言·显示变更/关闭（各无会话命令面，结构化注记域）。
+    Wheel,
+    Char,
+    Ime,
+    Env,
+    Close,
+    /// ESC/取消（UI 域路由，无会话命令）。
+    EscapeKey,
+    CancelRequest,
+    /// 未在库输入族。
+    Unsupported,
+}
+
+/// 泵输入事件分类（`InputEvent` 域）。
+pub fn class_of_event(ev: &InputEvent) -> InputClass {
+    match ev {
+        InputEvent::Key { vk, kind, .. } => InputClass::Key {
+            vk: *vk,
+            kind: *kind,
+            engine_routed: !matches!(super::key_face(*vk), super::KeyFace::Unrouted),
+        },
+        InputEvent::CameraPanTick { .. } => InputClass::CameraPanTick,
+        InputEvent::Escape { .. } => InputClass::EscapeKey,
+        InputEvent::CancelRequest => InputClass::CancelRequest,
+        InputEvent::Unknown(_) => InputClass::Unsupported,
+    }
+}
+
+/// 归一化输入分类（`NormalizedInput` 域——比泵事件域多出焦点/鼠标/探针等
+/// 结构化类；`from_normalized` 折叠为 `Unknown(note)` 的各族在此保留类面）。
+pub fn class_of_normalized(norm: &NormalizedInput) -> InputClass {
+    match norm {
+        NormalizedInput::Key { vk, kind, .. } => InputClass::Key {
+            vk: *vk,
+            kind: *kind,
+            engine_routed: !matches!(super::key_face(*vk), super::KeyFace::Unrouted),
+        },
+        NormalizedInput::ModifierProbe { which, vk, down } => InputClass::ModifierProbe {
+            which: *which,
+            vk: *vk,
+            down: *down,
+        },
+        NormalizedInput::FocusChange | NormalizedInput::FocusApp { .. } => InputClass::FocusLoss,
+        NormalizedInput::MouseButton { .. } | NormalizedInput::MouseMove { .. } => {
+            InputClass::Mouse
+        }
+        NormalizedInput::Wheel { .. } => InputClass::Wheel,
+        NormalizedInput::Char { .. } => InputClass::Char,
+        NormalizedInput::Ime { .. } => InputClass::Ime,
+        NormalizedInput::LangChange | NormalizedInput::DisplayChange => InputClass::Env,
+        NormalizedInput::Close { .. } => InputClass::Close,
+        NormalizedInput::CaptureLost { .. } => InputClass::FocusLoss,
+        NormalizedInput::Unsupported { .. } => InputClass::Unsupported,
+    }
+}

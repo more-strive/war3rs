@@ -315,6 +315,15 @@ pub struct ChainMetering {
     pub local_turn_tail_fires: u32,
 }
 
+impl ChainMetering {
+    /// 槽位命令缓冲信用读数（只读审计面，2026-11-16）：槽 0 记录域=
+    /// env+0x284 时钟泵命令缓冲（E-0231 别名定谳）——`GameTick` 信用审计
+    /// 入口；空槽=0。
+    pub fn credit_of(&self, slot: u8) -> u64 {
+        self.consumed_by_slot.get(&slot).copied().unwrap_or(0)
+    }
+}
+
 /// 单步报告（FUN_6f310f20 一步的产品面：一步一记录承载，U5）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChainStepReport {
