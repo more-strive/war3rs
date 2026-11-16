@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0236 b——CTextFrame vt+0x80 通知体与常量对（phase-2，桥已开 Game.dll e04d1716…7b09d0c3a）：①FUN_6f0a9d30（vtable 0x6f95b050 槽 0x80 目标，read_bytes 0x6f95b0d0=309d0a6f 定位；FUN_6f09cea0 字号写站变值通知 (**(*this+0x80))(size) 的接收体=E-0224b 运行侧 +0x30 字体柄写方终谳候选）+FUN_6f09b7f0（槽 0x84=f0b7096f，同批对照）；②read_bytes 0x6f950d88/0x6f95ad98 两 float 常量（6f0e1200 ascender 公式 FMUL 项 / 6f0da630 行高下限分子项）",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a9d30", "0x6f09b7f0"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6f950d88", "length": 4 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95ad98", "length": 4 } }
+ ]
+}

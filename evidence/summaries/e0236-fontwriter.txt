@@ -1,0 +1,47 @@
+## [0] 目标身份
+PASS 8 份新 raw subject sha256 全一=Game.dll e04d1716603c075e…（实际 1 值）
+## [1] 字面组（read_bytes）
+PASS 0x6f95193c="%s\0"——AUCGxFont init 绑定模板=名字原样（E-0096① 核）
+PASS CTextFrame vt 槽 0x80→0x6f0a9d30 / 槽 0x84→0x6f09b7f0
+PASS 0x6f950d88=0.5f（6f0e1200 ascender 半元调整项 FMUL）
+PASS 0x6f95ad98=2.0f（6f0da630 行高下限分子）
+PASS 0x6f950d90 前 4 dword 全零——缺省字体名=空串（无名帧→空名装载失败→回退链）
+## [2] E-0224a 装载链指令级（ctx+0x44=普通栈参写）
+PASS 0x6f0da6ed MOV [ESI+0x44],EBX（[EBP+0x18] 第 5 栈参）——字体对象进 ctx+0x44=普通 MOV，Ghidra『隐式 ECX』=usercall 伪影（E-0224a 闭）
+PASS 行高源二选一：flags(bit2 [EBP+0x2c])∧¬(ctx+0x70 bit0x80)→6f0cf000(face 高)→ctx+0x18；否则 ctx+0x18=[EBP+8] 实参
+PASS ctx+0x1c=max(源, 2.0f/全局Y缩放)（分子常量 0x6f95ad98=2.0f）
+PASS 6f0da630 RET 0x30——12 dword 栈参（11 参+对齐），纯栈传无隐式寄存器协议
+PASS 6f0cece0=编排壳：6f0d94f0(CGxString)→node+8 / 6f0da630 布局核
+PASS 6f17f6e0 ctor 含 TEXTBLOCK vtable 立即数 0x6f9645dc（E-0234⑨ 互证）
+## [3] E-0224c FUN_6f0a9620 实参面
+PASS 6f0a9620 纯 thiscall：唯一入口动作 MOV ESI,ECX
+PASS 体内除 ESI 外零 PUSH（栈实参不存在）——E-0224 勘误候选②『uVar3 实参』=Ghidra 渲染伪影定谳
+PASS 尾 RET 无出参清理（cDecl thiscall 无栈参）
+## [4] E-0224d FUN_6f0e1200 x87 落点
+PASS CALL 6f0d0430 后 FMUL 0x6f950d88(0.5f)+FSTP——±1.0 返回走 x87 st0 非丢弃（E-0224d 闭）
+PASS →__ftol2(E-0234g)=ascender 半元取整像素高落 +0x1b4
+## [5] E-0224b CTextFrame+0x30 写方全链
+PASS 6f09b8e0：字号(+0x34)≤0 才向子链(+0x1c)下行 vt+0x80——通知非写方
+PASS vt+0x80 体=6f0a9d30={字号未设下行 6f09b8e0 + 6f0bd630(0) 重排队（E-0111 布局面消费对接）}
+PASS vt+0x84 体=6f09b7f0=根门(DAT_6fbb9d8c 当前屏守卫=E-0094)+自调 6f09cd50+子链下行 vt+0x84
+PASS SetFont=6f09ce60：释旧 in_ECX[0xc](=+0x30)→6f099ac0(名)→写 +0x30→vt+0x7c 通知（0x7c 字体/0x80 字号成对）——E-0224b 终谳
+PASS 对局带消费：6f34f4d0 同键式自建缓存 node+0x20 存柄（键公式跨域复用）
+PASS SetFont callers=34 站（装配带 6f0959a0+glue 屏带 0x6f29/0x6f2b 族）
+PASS 6f099ac0(名→柄解析薄壳) callers 恰二：6f09ce60/6f34f4d0
+PASS 装配带 6f0959a0：名源=帧 intern 名(6f0516f0)/缺省空串(DAT_6f950d90)/运行期钩(DAT_6fbb9ca8)；flags(+0x50) bit2 门→SetFont——FDF 侧入口闭合
+## [6] E-0217③ Storm!506=strlen / Storm!578=snprintf（本地零桥）
+PASS 导出表（base=101）：506→RVA 0x3ab50 / 578→0x3ae30 / 508→0x3a640，全无名（54/814 具名）
+PASS 506 体：push ebp;mov ebp,esp;push ebx 开场（55 8b ec 53）
+PASS 506 体含 SWAR 判零常量 lea esi,[eax-0x7efefeff] 形（8d b0 ff fe fe fe 7e）
+PASS 506 体：NULL 断言码 0x57（与 578 同助手 0x1d770）+ ret 4——strlen(串) NULL→0
+PASS 578 体：lea eax,[ebp+0x14]（栈可变参）+NULL 断言 0x57+ret——snprintf 族跳板（worker 0x3a3f0，cdecl 尾 ret）
+## [7] 在库 raw 交叉锚（零新投复核）
+PASS e0224a 库锚：6f0da530 首行 Ordinal_578(this+0xac,0x104,&DAT_6f95193c,name)——绑定模板消费点
+PASS e96b 库锚：6f17f870=惰性名键缓存（键 %s-%d-%f；miss→插节点→6f0cebd0 创建；E-0096①『填充侧自域』候选=真）
+PASS e128a 库锚：字形缓存键 (size<<0x10)|(char&0xffff)——非 BMP 折低 16 位显式掩码（raster.rs 模块头未决③项闭）
+PASS e217a 库锚：Ordinal_506 消费站=6f0d7e30(行进/发射空间)/6f0d8e40(断点偏好)——strlen 语义与两站取剩余串长语境自洽
+
+## 断言
+PASS 34 / FAIL 0
+Storm.dll sha256 f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+self-sha256 2c1f3142db2c8065a0d2bea069bfd190600c7559c5213140ac1a7624c0de17ad

@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0236 a——字体装载期写方与选择链收尾（P0 FDF/UI 证据闭合窗）：①E-0096① Ordinal_578 模板字面 0x6f95193c（AUCGxFont init FUN_6f0da530 首行版本化名解析入参，名字→文件绑定闭合）；②E-0224b CTextFrame vtable 0x6f95b050 槽 0x80/0x84 读（vt+0x80 通知体=+0x30 字体柄写方候选，FUN_6f09cea0 变值通知 (**(*this+0x80))(size)）；③E-0224c FUN_6f0a9620 slot66 调用实参面汇编级（uVar3 进 ECX 与 +0x224 缓存门矛盾裁决）；④E-0224b 子问 FUN_6f0999d0 +0x30→FUN_6f17fb40 分支 ECX 供给汇编级；⑤E-0224a 隐式 ECX 链指令级（槽66→6f17f6e0→6f0cece0→6f0da630 字体对象进 ctx+0x44 装载点）；⑥E-0224d FUN_6f0e1200 内 FUN_6f0d0430（±1.0 符号原语）调用返回值 x87 落点",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95193c", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95b0d0", "length": 8 } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a9620" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0999d0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f17f6e0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0cece0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0da630" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0e1200" } }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0236 c——+0x30 字体柄写方终谳（phase-3 微刀，桥已开 Game.dll e04d1716…7b09d0c3a）：FUN_6f09b8e0（vt+0x80 通知体 FUN_6f0a9d30 首 callee=E-0224b +0x30 写方终谳候选）+FUN_6f09cd50（vt+0x84 自调体，通知扇出上下文对照）",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f09b8e0", "0x6f09cd50"] } }
+ ]
+}
