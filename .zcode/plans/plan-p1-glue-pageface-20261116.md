@@ -77,3 +77,22 @@
     （203 条既有基线全在他文件）。
 - 主树 `cargo check -p war3 --lib` 被他窗 game_input/winit_host 在途
   改动阻塞（E0599×4，非本刀文件）——按多窗纪律冻结树验证，不代修。
+
+## 续刀（2026-11-16 同日第二班；基 e8d84e04）
+
+- **刀4 装载纵向**：`tests/loading_vertical_e0212_e0121.rs` 3/3——MM
+  case0x16（全局请求 2+延迟 1）→case0x19 消费==1 跳过（E-0121② 载入流
+  自管）→game_session Booty Bay 装载成功→启动体成功支桥
+  set_screen_with_audio(1)+音频过渡（E-0212 事实A 装配序）→WaitWorld→
+  ExitToMenu 三段→HUD screen_enum=2→回 MM；失败支缺档不切屏（289 失败
+  锚位形）。
+- **刀5 SS case0xe 通道**：GlueMgr 域面板字段+`route_ss_team_color(
+  player_count)`（CaseRouted 通用路由+close_from_score_screen 四内层序
+  +空谓词门早退+ExtEvent::TeamColorClosed）=§2c.3 B 类实装。
+- **pageface 联动**：Loading「对局装载流→屏1 接线」Pending→Closed
+  （成功支桥=既有 canonical API+纵向测试承载）；SS 失败面提及执行面。
+- 验证：loading_vertical 3/3+pages_vertical 4/4+module 20+screenmgr
+  closure 7/ext 11+game_session 8+p0_pages 5+preview_runtime 19+kbdnav 7
+  全绿（主树，他窗 e0096/e0217/e0224 docs 在途未触）；clippy 零新警
+  （route.rs 8 参警告=既有未触）；rustfmt clean。
+- 消费注记：e0194.md 档尾。

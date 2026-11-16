@@ -54,6 +54,14 @@ pub enum ExtEvent {
     },
     /// 入场屏无音频槽（描述符音频 -1 形，E-0008/E-0029；编排跳过）。
     AudioAbsent { screen: u8 },
+    /// SS case0xe TeamColor 面板关闭链执行完成（E-0194 事实②四内层序；
+    /// `empty_gate=true`=空谓词门早退位形〔不走内层〕，`players_cleaned`
+    /// =逐玩家清理实跑数）。
+    TeamColorClosed {
+        screen: u8,
+        empty_gate: bool,
+        players_cleaned: u32,
+    },
 }
 
 /// case 路由失败。
@@ -250,6 +258,29 @@ impl GlueMgr {
                 arg_field: exit_switch_arg_field(screen),
             }));
         }
+        Ok(())
+    }
+
+    /// SS case0xe 执行形（E-0194 事实②：case 体 `FUN_6f2ef090` 四内层序）。
+    ///
+    /// 与通用 [`GlueMgr::route_case`] 的关系：case0xe 的路由日志（CaseRouted）
+    /// 仍走通用路径（本方法内调）；本面承载其**执行链**——TeamColor 面板
+    /// 关闭族四内层序（空谓词门 `FUN_6f33e1b0` → 切换器 `FUN_6f31f1d0` →
+    /// 逐玩家清理 `FUN_6f2e13b0`×N → 拆除主 `FUN_6f2e9e70`），模型=
+    /// [`crate::glue::teamcolor::TeamColorPanel::close_from_score_screen`]
+    /// （面板状态=[`GlueMgr::teamcolor`] 域字段，全局 `DAT_6fbe61ec` 同工位）。
+    /// `player_count` =逐玩家清理上界（调用方 `this+0x184` 运行期读数——
+    /// 宿主读数显式输入纪律，不猜）。空态早退如实承载（门=true 不走内层，
+    /// E-0194②）；结果以 [`ExtEvent::TeamColorClosed`] 落档。
+    pub fn route_ss_team_color(&mut self, player_count: u32) -> Result<(), RouteError> {
+        self.route_case(12, cases::SS_TEAM_COLOR_EVENT)?;
+        let empty_gate = self.teamcolor.is_empty();
+        self.teamcolor.close_from_score_screen(player_count);
+        self.log.push(ScreenEvent::Ext(ExtEvent::TeamColorClosed {
+            screen: 12,
+            empty_gate,
+            players_cleaned: if empty_gate { 0 } else { player_count },
+        }));
         Ok(())
     }
 

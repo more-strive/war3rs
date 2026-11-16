@@ -207,6 +207,9 @@ pub struct GlueMgr {
     pub leave_flag: u32,
     pub screens: [Option<ScreenObject>; 24],
     pub arena: FrameArena,
+    /// SS↔TeamColor 面板域（全局 `DAT_6fbe61ec` 同工位；E-0194②——case0xe
+    /// 关闭链执行面 [`GlueMgr::route_ss_team_color`] 的状态承载）。
+    pub teamcolor: crate::glue::teamcolor::TeamColorPanel,
     pub log: Vec<ScreenEvent>,
 }
 

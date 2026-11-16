@@ -216,9 +216,9 @@ pub const PAGES: [PageFace; 15] = [
             ),
             (
                 "对局装载流→屏1 进入接线",
-                FaceState::Pending {
-                    blocker: "glue↔game_session 装配接线未铺（相位机在档）",
-                    hole: "glue::ingame enter_loading（E-0212 会话刀）；装配归集成窗",
+                FaceState::Closed {
+                    surface: "启动体成功支桥=既有 set_screen_with_audio(1)（E-0212 成功支「双校验→SetScreen→世界启动」装配序）；MM delayed==1 跳过=载入流自管（E-0121②）；失败支不切屏（289 失败锚）——tests/loading_vertical_e0212_e0121 纵向承载",
+                    evidence: "E-0212 事实A/E-0121②/E-0177",
                 },
             ),
         ],
@@ -467,7 +467,7 @@ pub const PAGES: [PageFace; 15] = [
         input_state: route_closed("route_case 15 case（tab 0..4/排序 5..9/方向/退场 0xd 哨兵）"),
         audio: audio_closed(),
         fail_return: FaceState::Closed {
-            surface: "case0xd 退场族（guard !=0x11→哨兵写+旗清位）；TeamColor 开合链（teamcolor 模块）",
+            surface: "case0xd 退场族（guard !=0x11→哨兵写+旗清位）；TeamColor case0xe 关闭链执行面 route_ss_team_color（GlueMgr 域面板+空谓词门早退）",
             evidence: "E-0126①②/E-0194①②",
         },
         runtime_faces: &[(
