@@ -48,6 +48,9 @@ pub mod tick_exec;
 /// 事件注册族 21 全表+分发站（E-0211 增补P M②；源侧 walker 不实现）。
 pub mod trigger_events;
 pub mod trigger_host;
+/// VariableEvent 源侧：串数组写监视→订阅匹配→六键比较→二段分发
+/// （E-0242 消费刀；写侧接线=`stream_vm` 0x12 臂）。
+pub mod variable_events;
 
 /// 地图脚本按名（`war3map.j`；E-0212 事实D 在档性矩阵口径）。
 pub const MAP_SCRIPT_NAME: &[u8] = b"war3map.j";

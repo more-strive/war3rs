@@ -22,7 +22,9 @@
 //! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
 //! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；**串拼接 0x20＝
 //! 字面量域优先+会话串堆 intern（RCString 族）——增补R**；数组读写 0x10/0x12
-//! ＝惰性存储+容量界读——增补O；0x08/0x16 增补L、0x0f 增补M——见上）。
+//! ＝惰性存储+容量界读+**0x12 串数组写监视回调B（E-0242，经
+//! [`NativeBridge::on_string_array_write`]）**——增补O；0x08/0x16 增补L、
+//! 0x0f 增补M——见上）。
 //!
 //! **增补K 扩臂**（`evidence/summaries/e0211k-compilerchain.txt`——发射体
 //! 与解释器对读）：变量声明 0x05/0x06（局部）/0x07（全局）`{a=型,
@@ -348,6 +350,13 @@ pub trait NativeBridge {
     fn take_reentrant_calls(&mut self) -> Vec<u32> {
         Vec::new()
     }
+    /// 串数组写监视回调B（E-0242：解释器 case 0x12 值变化∧元素型==0xc 时
+    /// 前置 EDX=1〔旧串替换出〕/后置 EDX=0〔新串写入〕——引擎经安装体
+    /// FUN_6f7e38e0 挂 [Instance+0x28a0]、回调体 FUN_6f269860 按串值内容
+    /// 名查 CGameState 域后通知订阅）。默认空=无监视面（既有桥零改兼容）；
+    /// VariableEvent 消费方在实现内接
+    /// [`crate::script_runtime::variable_events::notify_string_write`]。
+    fn on_string_array_write(&mut self, _text: &str, _replaced_out: bool) {}
 }
 
 /// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥+
@@ -527,6 +536,19 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                 .and_then(|s| s.strings.get(id).map(str::to_string))
         } else {
             self.name_of(id as u32).map(str::to_string)
+        }
+    }
+
+    /// 串数组写监视回调B 转发（E-0242：引擎 [Instance+0x28a0] 回调
+    /// FUN_6f269860——产品经会话桥 [`NativeBridge::on_string_array_write`]
+    /// 承载；无桥/默认实现=零监视面）。
+    fn notify_string_array_write(&mut self, text: &str, replaced_out: bool) {
+        if let Some(bridge) = self
+            .session
+            .as_deref_mut()
+            .and_then(|s| s.bridge.as_deref_mut())
+        {
+            bridge.on_string_array_write(text, replaced_out);
         }
     }
 
@@ -1012,7 +1034,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // 数组元素写（解释器 case 0x12：**a=索引槽 b=值槽**——
                     // 与 NodeSet 发射体对合〔J3 摘要「arr[b]←a」a/b 倒置勘误〕；
                     // FUN_6f7f1470(idx+1,1) 惰性生长存储→FUN_6f7ec6c0(idx,值)
-                    // 写入；引用计数/观察者回调（inst+0x28a0 族）产品未建模）。
+                    // 写入。**串数组写监视（E-0242）**：值变化（旧值≠新值）
+                    // ∧元素型==0xc〔串，型域 9..0xc 门内——zeroscan asm 窗
+                    // 0x6F7F1E7B/0x6F7F1EEC 双站〕时前置回调B(旧串,EDX=1)
+                    // →存→后置(新串,EDX=0)；句柄型 0xb 引用计数臂
+                    // （FUN_6f7ec9b0/6f7edb10）不在本面；case 0x11 标量写
+                    // 只回调A=不激发（负观察）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,
@@ -1021,6 +1048,29 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     };
                     let idx = self.slots[a].value as usize;
                     let value = self.slots[b].value;
+                    // 监视门读侧（存前）：元素声明型+旧元素（双查同 0x10——
+                    // 局部优先全局；元素缺席=引擎存储 null 面）。
+                    let (declared_kind, old_elem) = self
+                        .frames
+                        .last()
+                        .and_then(|f| f.locals.get(&name))
+                        .or_else(|| self.session.as_deref().and_then(|s| s.globals.get(&name)))
+                        .map(|c| (c.kind, c.array.as_ref().and_then(|a| a.get(idx)).copied()))
+                        .unwrap_or((0, None));
+                    // 值变化门：旧值≠新值（引擎指针比——intern 同构下 id
+                    // 等价内容等价，增补R 不变量注记）∧类型门：声明型==串。
+                    let old_raw = old_elem.unwrap_or(0);
+                    let watch = declared_kind == slot_kind::STRING && old_raw != value;
+                    if watch {
+                        // 前置（存前）：旧串替换出=1（ECX=旧串值）。元素缺席
+                        // （引擎旧值 0=null）的名查行为未取证（U-VE-1）——
+                        // 不可解析零通知，沿留注记。
+                        if old_elem.is_some() {
+                            if let Some(text) = self.string_text(old_raw) {
+                                self.notify_string_array_write(&text, true);
+                            }
+                        }
+                    }
                     let in_locals = self
                         .frames
                         .last()
@@ -1053,6 +1103,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         return Err(VmError::NativeBridgeMissing {
                             name: format!("数组写无会话：{name}"),
                         });
+                    }
+                    if watch {
+                        // 后置（存后）：新串写入=0（ECX=新串值）。
+                        if let Some(text) = self.string_text(value) {
+                            self.notify_string_array_write(&text, false);
+                        }
                     }
                 }
                 0x13 => {
