@@ -81,12 +81,21 @@ impl InputRing {
         &self.entries
     }
 
+    /// 排空为原始采集条目（到达序；**保留 `NormalizedInput` 变体面**——
+    /// 供需要逐族细分的消费者，如 [`crate::game_input::route`] 的四去向
+    /// 路由；[`Self::drain`] 即在本面之上折叠）。
+    pub fn drain_entries(&mut self) -> Vec<RingEntry> {
+        self.entries.drain(..).collect()
+    }
+
     /// 排空为来源化输入序列（逐条 [`SourcedInput::from_normalized`]：
     /// 键盘族→真事件；其余族→`InputEvent::Unknown` 结构化去向注记）。
     /// `gate`=帧时激活门读数（单一读数供整批=帧级快照口径）。
+    ///
+    /// 折叠单一源=`drain_entries` + `from_normalized`（不另写序）。
     pub fn drain(&mut self, gate: ActivateGate) -> Vec<SourcedInput> {
-        self.entries
-            .drain(..)
+        self.drain_entries()
+            .into_iter()
             .map(|e| SourcedInput::from_normalized(e.origin, e.normalized, gate))
             .collect()
     }

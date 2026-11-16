@@ -42,6 +42,9 @@ use crate::window::pump::{is_activate_type, targets::OBJ_FLAGS_NO_ACTIVATE};
 
 /// 输入→镜头/命令队列总线（出站缓冲镜像+镜头暂存+总线 ledger）。
 pub mod queue;
+/// 输入环 → 四去向路由（页面事件/会话命令/离场链/焦点效果；P1 窗口与输入
+/// 刀面 2026-11-16——E-0094④/E-0117④/E-0174 D7/E-0167⑥/E-0177 消费）。
+pub mod route;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
 /// winit 宿主输入适配面（render 门——winit 为 render feature 依赖；P1
@@ -53,11 +56,16 @@ pub use queue::{
     BusLedgerRow, CameraCommandQueue, InputCommandBus, QueuedPan, StampDisposition,
     StampedAuditRow, TickCommandRead, OUTBOUND_CHAIN_CONTRACT,
 };
+pub use route::{
+    apply_exit, apply_focus, apply_page, ExitRoute, FocusEffect, InputRouter, RouteContext,
+    RoutePhase, RouteRecord, RouteReject, Routed, EXIT_CHAIN_STAGES,
+};
 pub use source::{
     class_of_event, class_of_normalized, host_close, host_focus, host_mouse_button,
-    host_mouse_move, host_wheel, key_kind_from_ring, normalize_ring, pop_normalized, ring_key,
-    winit_key, HostMouseButton, InputClass, InputOrigin, ModifierSnapshot, NormalizedInput,
-    SourcedInput, StampedInput, WinitKeyInput, FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
+    host_mouse_move, host_wheel, key_kind_from_ring, no_session_note, normalize_ring,
+    pop_normalized, ring_key, winit_key, HostMouseButton, InputClass, InputOrigin,
+    ModifierSnapshot, NormalizedInput, SourcedInput, StampedInput, WinitKeyInput,
+    FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
 };
 
 // ===== 输入面 =====

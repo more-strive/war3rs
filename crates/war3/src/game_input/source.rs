@@ -410,7 +410,9 @@ impl SourcedInput {
     }
 }
 
-fn no_session_note(norm: &NormalizedInput) -> &'static str {
+/// 无会话命令面族的结构化去向注记（单一源：`from_normalized` 折叠与
+/// [`crate::game_input::route`] 四去向路由共用本表——不各写一份文案）。
+pub fn no_session_note(norm: &NormalizedInput) -> &'static str {
     match norm {
         NormalizedInput::MouseButton { .. } => {
             "鼠标面无会话命令（E-0101⑥ 反证：鼠标点击不走 hwnd 解析器）"

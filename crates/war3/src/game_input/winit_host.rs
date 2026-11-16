@@ -2,6 +2,12 @@
 //! winit `WindowEvent` → [`crate::input_ring::InputRing`] 帧间采集的域适配
 //! 层（e0174 消费注记沿留项「winit 鼠标/滚轮宿主适配」收口）。
 //!
+//! 两条排空去向（**同一环只排空一次**）：
+//! - [`WinitInputHost::frame`]：对局相位 → `FrameInput`（帧驱动步①）；
+//! - [`WinitInputHost::drain_page`]：页面相位 → [`crate::game_input::route`]
+//!   四去向路由 → glue 页面事件（2026-11-16 P1 窗口与输入刀面；两相位并存
+//!   时由调用方按屏相位选一，相位门读点未证=U-PHASE）。
+//!
 //! # 证据链（纯消费）
 //!
 //! - **E-0174 D7**：掩码位/键码域/移动双模式/滚轮/焦点对——全部经
@@ -30,11 +36,12 @@ use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
 
 use crate::frame_driver::{FrameInput, OutboxFlushSpec};
+use crate::game_input::route::{apply_page, InputRouter, RouteContext, RouteRecord};
 use crate::game_input::source::{
     host_close, host_focus, host_mouse_button, host_mouse_move, host_wheel, winit_key,
     HostMouseButton, InputOrigin, ModifierSnapshot, NormalizedInput, WinitKeyInput,
 };
-use crate::glue::evtrt::ActivateGate;
+use crate::glue::evtrt::{ActivateGate, EventRuntime, KbdNavEvent};
 use crate::input_ring::InputRing;
 use crate::netcmd::SendGateReadings;
 use crate::window::pump::{targets as pump_targets, vk};
@@ -290,6 +297,32 @@ impl WinitInputHost {
     ) -> FrameInput {
         self.ring
             .drain_frame(ts_ms, gate, send_readings, outbox_flush)
+    }
+
+    /// 页面相位排空面（winit `WindowEvent` → 环 → 四去向路由 → 页面事件）。
+    ///
+    /// **与 [`Self::frame`] 互斥**：同一条环只能排空一次——页面相位（glue 屏
+    /// 在位）用本面，对局相位用 `frame()`；两相位并存时由调用方按屏相位选一
+    /// （相位门读点未证=U-PHASE，不自行判定）。
+    ///
+    /// 返回逐条（路由记录, 页面事件）；会话命令/离场链/焦点效果去向的记录同样
+    /// 在返回值内（页面事件为空表），由调用方投递——本面不越权调用会话面。
+    pub fn drain_page(
+        &mut self,
+        router: &mut InputRouter,
+        rt: &mut EventRuntime,
+        index: u8,
+        ctx: &RouteContext,
+    ) -> Vec<(RouteRecord, Vec<KbdNavEvent>)> {
+        let entries = self.ring.drain_entries();
+        entries
+            .into_iter()
+            .map(|entry| {
+                let rec = router.route(entry, ctx);
+                let events = apply_page(rt, index, &rec, ctx);
+                (rec, events)
+            })
+            .collect()
     }
 
     /// 待排空条目数（审计面）。
