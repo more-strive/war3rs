@@ -135,6 +135,13 @@ name = "fdf_fontfields_e0224"
 name = "entity_render_e0235"
 required-features = ["render"]
 
+# E-0229×E-0235 消费·实体模型绑定刀验收（2026-11-16）：真实地图 doo 对象
+# 数据绑定解析（U-ER-1 未证/显式语料模型两分）+放置七浮点变换+未证面审计
+# +缺失模型结构化拒绝；门=render。
+[[test]]
+name = "entity_model_binding_e0229_e0235"
+required-features = ["render"]
+
 # 对局帧装配面验收（2026-11-16 渲染链窗·真实地图首帧刀）：真实地形层
 # （BootyBay w3e）+已证模型层（HeroArchMage 语料锚）+HUD 结构 quad 组合
 # 离屏帧——双跑逐位+层间差分+失败面；**不宣称真实地图渲染完成**（诊断

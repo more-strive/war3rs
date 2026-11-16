@@ -30,6 +30,9 @@
 
 use crate::model::MdlxModel;
 use crate::render::anima::{skin_vertex, Skeleton, Xform};
+use crate::render::entity_binding::{
+    first_loop_sequence, ModelBindingPlan, ModelSource, ModelTransform, SequenceBinding,
+};
 use crate::render::model3d::ModelMesh;
 use crate::world_entities::EntityId;
 
@@ -88,6 +91,13 @@ pub struct BindReport {
     pub animated: bool,
     /// 未 supplied 的引用纹理路径（`ModelMesh::texture_paths` 序；软记录面）。
     pub missing_textures: Vec<String>,
+    /// 模型来源两分（显式语料 vs 实体驱动未证）——任务红线审计面。
+    /// 旧 [`EntityRenderRegistry::bind`] 入口=显式语料承载（无解析层参与）。
+    pub source: ModelSource,
+    /// 首循环序列绑定（E-0235 刀10 承载；无序列=None）。
+    pub sequence: Option<SequenceBinding>,
+    /// 放置变换（静态 T·Rz·S；旧入口=单位）。
+    pub transform: ModelTransform,
 }
 
 /// 绑定审计态（非借用元数据；重数据面走 `snapshot`）。
@@ -100,6 +110,9 @@ pub struct BindingAudit {
     pub vertices: usize,
     pub animated: bool,
     pub missing_textures: Vec<String>,
+    pub source: ModelSource,
+    pub sequence: Option<SequenceBinding>,
+    pub transform: ModelTransform,
 }
 
 /// 快照部件纹理态（失败面逐部件可见）。
@@ -140,6 +153,12 @@ pub struct EntityRenderSnapshot {
     pub bone_matrices: Vec<Xform>,
     /// 未供给纹理路径全集（与部件 `Missing` 态一致）。
     pub missing_textures: Vec<String>,
+    /// 已接入的静态放置变换（审计回放；顶点已按此变换）。
+    pub transform: ModelTransform,
+    /// 首循环序列绑定（审计回放；实体级选择 U-ER-3 未证）。
+    pub sequence: Option<SequenceBinding>,
+    /// 模型来源两分（审计回放）。
+    pub source: ModelSource,
 }
 
 impl EntityRenderSnapshot {
@@ -172,6 +191,12 @@ struct EntityBinding {
     bone_of_vertex: Vec<u8>,
     missing_textures: Vec<String>,
     animated: bool,
+    /// 绑定来源两分（显式语料 vs 实体驱动未证）。
+    source: ModelSource,
+    /// 首循环序列（E-0235 刀10 承载）。
+    sequence: Option<SequenceBinding>,
+    /// 静态放置变换（快照顶点已乘；旧入口=单位）。
+    transform: ModelTransform,
 }
 
 impl EntityBinding {
@@ -183,6 +208,9 @@ impl EntityBinding {
             vertices: self.mesh.vertices.len(),
             animated: self.animated,
             missing_textures: self.missing_textures.clone(),
+            source: self.source.clone(),
+            sequence: self.sequence.clone(),
+            transform: self.transform,
         }
     }
 
@@ -195,6 +223,9 @@ impl EntityBinding {
             vertices: self.mesh.vertices.len(),
             animated: self.animated,
             missing_textures: self.missing_textures.clone(),
+            source: self.source.clone(),
+            sequence: self.sequence.clone(),
+            transform: self.transform,
         }
     }
 }
@@ -213,13 +244,93 @@ impl EntityRenderRegistry {
     /// 绑定模型资源（三门：模型在场/节点域/GNDX 越界；纹理=软记录）。
     ///
     /// `supplied_textures`=调用侧已解析纹理路径集（原样大小写精确匹配——
-    /// `ModelMesh::texture_paths` 同源字符串）。
+    /// `ModelMesh::texture_paths` 同源字符串）。旧入口=调用侧直接供给已解析
+    /// 模型资源=显式语料承载（来源审计记 [`ModelSource::ExplicitCorpus`]，
+    /// 变换=单位）；实体→模型路径解析与放置变换走 [`Self::bind_with_plan`]。
     pub fn bind(
         &mut self,
         entity: EntityId,
         obj_id: [u8; 4],
         resource: ModelResource,
         supplied_textures: &[&str],
+    ) -> Result<BindReport, BindError> {
+        self.bind_inner(
+            entity,
+            obj_id,
+            resource,
+            supplied_textures,
+            ModelSource::ExplicitCorpus {
+                evidence: "调用侧直接供给已解析模型资源（显式语料承载）",
+            },
+            ModelTransform::identity(),
+        )
+    }
+
+    /// 按 [`ModelBindingPlan`] 绑定（实体模型绑定刀入口）。
+    ///
+    /// `plan.resolution` 三态硬门：未证 U-ER-1 / 显式缺失 → 拒绝（结构化
+    /// [`BindError::ModelMissing`]，附 obj_id 与 reason），**绝不静默用错误
+    /// 模型**；仅 [`crate::render::entity_binding::ModelResolution::Resolved`]
+    /// 可进入绑定。绑定成功后静态放置变换随快照应用（顶点=T·Rz·S 后）。
+    pub fn bind_with_plan(
+        &mut self,
+        plan: &ModelBindingPlan,
+        resource: ModelResource,
+        supplied_textures: &[&str],
+    ) -> Result<BindReport, BindError> {
+        let (source, declared_path) = match &plan.resolution {
+            crate::render::entity_binding::ModelResolution::Resolved {
+                mpq_path, source, ..
+            } => (source.clone(), mpq_path.clone()),
+            crate::render::entity_binding::ModelResolution::Unresolved {
+                obj_id, reason, ..
+            } => {
+                return Err(BindError::ModelMissing {
+                    entity: plan.entity,
+                    path: format!("{:?}（未解析 obj_id）", obj_id),
+                    reason,
+                })
+            }
+            crate::render::entity_binding::ModelResolution::Missing {
+                mpq_path, reason, ..
+            } => {
+                return Err(BindError::ModelMissing {
+                    entity: plan.entity,
+                    path: mpq_path.clone(),
+                    reason,
+                })
+            }
+        };
+        // 显式声明已证但调用侧资源仍缺席 → 同样结构化拒绝（双门）。
+        let inner = match resource {
+            ModelResource::Present(m) => ModelResource::Present(m),
+            ModelResource::Missing { .. } => {
+                return Err(BindError::ModelMissing {
+                    entity: plan.entity,
+                    path: declared_path,
+                    reason: "模型资源缺席（显式声明命中但资源未供给）",
+                })
+            }
+        };
+        self.bind_inner(
+            plan.entity,
+            plan.obj_id,
+            inner,
+            supplied_textures,
+            source,
+            plan.transform,
+        )
+    }
+
+    /// 绑定内核（三失败面 + 来源/序列/变换审计落档）。
+    fn bind_inner(
+        &mut self,
+        entity: EntityId,
+        obj_id: [u8; 4],
+        resource: ModelResource,
+        supplied_textures: &[&str],
+        source: ModelSource,
+        transform: ModelTransform,
     ) -> Result<BindReport, BindError> {
         if self.bindings.contains_key(&entity) {
             return Err(BindError::AlreadyBound { entity });
@@ -234,6 +345,7 @@ impl EntityRenderRegistry {
                 })
             }
         };
+        let sequence = first_loop_sequence(&model);
         let mesh = ModelMesh::build(&model);
         let skeleton = Skeleton::build(&model);
         let nodes = skeleton.node_count();
@@ -272,6 +384,9 @@ impl EntityRenderRegistry {
             bone_of_vertex,
             missing_textures,
             animated,
+            source,
+            sequence,
+            transform,
         };
         let report = binding.report();
         self.bindings.insert(entity, binding);
@@ -303,6 +418,9 @@ impl EntityRenderRegistry {
         } else {
             (0, Vec::new())
         };
+        // 蒙皮（模型局部域）→ 静态放置变换 T·Rz·S（世界域）、UV 不变。
+        // 旧入口 transform=单位：apply 逐值恒等（scale=1/rot=0/trans=0），
+        // 既有 8 测真值不漂移。变换在蒙皮后施加（骨骼姿态→世界摆放）。
         let vertices: Vec<[f32; 5]> = if b.animated {
             b.mesh
                 .vertices
@@ -311,11 +429,21 @@ impl EntityRenderRegistry {
                 .map(|(i, v)| {
                     let bone = b.bone_of_vertex.get(i).copied().unwrap_or(0);
                     let p = skin_vertex([v[0], v[1], v[2]], bone, &world);
-                    [p[0], p[1], p[2], v[3], v[4]]
+                    let w = b.transform.apply(p);
+                    [w[0], w[1], w[2], v[3], v[4]]
                 })
                 .collect()
-        } else {
+        } else if b.transform.is_identity() {
             b.mesh.vertices.clone()
+        } else {
+            b.mesh
+                .vertices
+                .iter()
+                .map(|v| {
+                    let w = b.transform.apply([v[0], v[1], v[2]]);
+                    [w[0], w[1], w[2], v[3], v[4]]
+                })
+                .collect()
         };
         let parts: Vec<EntityPartSnapshot> = b
             .mesh
@@ -353,6 +481,9 @@ impl EntityRenderRegistry {
             parts,
             bone_matrices: world,
             missing_textures: b.missing_textures.clone(),
+            transform: b.transform,
+            sequence: b.sequence.clone(),
+            source: b.source.clone(),
         })
     }
 

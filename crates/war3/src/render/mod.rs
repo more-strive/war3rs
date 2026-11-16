@@ -45,6 +45,9 @@ pub mod anima;
 // →销毁释放，三失败面结构化；2026-11-16 渲染链接线收口刀晋升入 lib——
 // 前形态=tests #[path] 双编译，见 plan-entity-render-20261116.md 尾）。
 pub mod entity_render;
+// 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
+// 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
+pub mod entity_binding;
 pub mod frame3d;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
@@ -70,6 +73,10 @@ pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
+pub use entity_binding::{
+    first_loop_sequence, BindingEvidence, EvidenceState, ModelBindingPlan, ModelBindingTable,
+    ModelResolution, ModelSource, ModelTransform, SequenceBinding, UER1_MODEL_PATH_REASON,
+};
 pub use entity_render::{
     BindError, BindReport, BindingAudit, EntityPartSnapshot, EntityRenderRegistry,
     EntityRenderSnapshot, EntitySnapshotStats, ModelResource, PartTexture,
