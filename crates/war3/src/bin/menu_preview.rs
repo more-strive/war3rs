@@ -1970,6 +1970,73 @@ fn real_main() -> i32 {
         }
         None => println!("MODEL3D-BG-PENDING reason=model-absent"),
     }
+
+    // 6.5 弹窗纵向装配+演示（E-0246 刀8 消费）：DialogWar3 单例懒建+取串
+    //     双表装载+LMJ c0 站点键取串→show（mode 2 question）→close（staging
+    //     回投）——装配段自闭环（show/close 相邻=当前屏净还原）。
+    match compiler.build("DialogWar3", &dfa, &faces) {
+        Ok(tree) => {
+            let node = def_node_from_tree(&tree, tree.root());
+            match rt.mgr.build_war3_dialog(&node) {
+                Ok(()) => println!("DIALOG-BUILD ok binds=8 frame=DialogWar3"),
+                Err(e) => println!("DIALOG-BUILD-PENDING reason={e:?}"),
+            }
+        }
+        Err(e) => println!("DIALOG-BUILD-PENDING reason=tree:{e:?}"),
+    }
+    let string_tables = {
+        let mut mk = |p: &str| -> Option<war3::fdf::tree::StringDomain> {
+            let defs =
+                war3::fdf::tree::Definitions::load([p], |q| chain_read(&mut chain, &gamedir, q))
+                    .ok()?;
+            let docs: Vec<_> = defs.sources().iter().map(|s| &s.document).collect();
+            war3::fdf::tree::StringDomain::from_documents(docs).ok()
+        };
+        // 归属序=调用方指派（E-0246 未决②——查找序只在键冲突时影响结果）。
+        match (
+            mk("UI\\FrameDef\\NetworkStrings.fdf"),
+            mk("UI\\FrameDef\\GlobalStrings.fdf"),
+        ) {
+            (Some(network), Some(global)) => {
+                let t = war3::glue::getstr::GetStringTables::from_domains(&network, &global);
+                println!(
+                    "DIALOG-STRINGS ok network={} global={}",
+                    t.len_main(),
+                    t.len_fallback()
+                );
+                Some(t)
+            }
+            (n, g) => {
+                println!(
+                    "DIALOG-STRINGS-PENDING reason=network:{:?} global:{:?}",
+                    n.is_none(),
+                    g.is_none()
+                );
+                None
+            }
+        }
+    };
+    if rt.mgr.war3_dialog.is_some() {
+        if let Some(tables) = &string_tables {
+            match war3::glue::getstr::fetch_text_for(tables, 8, Some(0x00), 0x200) {
+                Some(text) => {
+                    let shown = rt.mgr.show_war3_dialog(2, &text, 5, true, 0.0);
+                    println!(
+                        "DIALOG-SHOW ok={} mode=2 kind=5 text_bytes={}",
+                        shown,
+                        text.len()
+                    );
+                    if let Some(ev) = rt.mgr.close_war3_dialog(5, 1) {
+                        println!(
+                            "DIALOG-CLOSE replayed kind={} event={:#x}",
+                            ev.kind, ev.event_key
+                        );
+                    }
+                }
+                None => println!("DIALOG-SHOW-PENDING reason=fetch-miss"),
+            }
+        }
+    }
     let pv = Preview {
         rt,
         screens: screens_tbl,
