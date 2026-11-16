@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247 班K（ev-p2-deathsource 窗，收刀）：FUN_6f676f60 余四 callers（0x6f1cd7b0/0x6f1ddab0/0x6f623e00/0x6f526740）体级——生命≤0 判定读点定位（伤害域死亡触发）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f1cd7b0", "0x6f1ddab0", "0x6f623e00", "0x6f526740" ]} }
+ ]
+}

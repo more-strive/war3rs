@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0247 班H（ev-p2-deathsource 窗）：死亡判定者终轮——①0xd0164/0xd019f imm 站点普查（谁在生命写后发内部死亡键=判定体）；②FUN_6f4e4420/FUN_6f4ecf80（0xd01e6 观察者注册体=生命跨越监视候选）；③DAT_6fb593bc 直读（FloatListener limit 常量）。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "64010d00", "limit": 50 } },
+  { "tool": "search_bytes", "args": { "pattern": "9f010d00", "limit": 50 } },
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f4e4420", "0x6f4ecf80" ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6fb593bc", "length": 8 } }
+ ]
+}

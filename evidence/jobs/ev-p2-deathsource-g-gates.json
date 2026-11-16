@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0247 班G（ev-p2-deathsource 窗）：死亡判定分支定位——①FUN_6f652e30=CUnit::Heal 全体（生命≤0 门）；②FUN_6f67edd0/FUN_6f652940 callers（死亡路径调用方=判定站点）；③FUN_6f633650 其余 callers 体（0x6f63a1f0/0x6f65c480/0x6f6a3150=非伤害死亡路径）；④FUN_6f656da0 其余 callers（0x6f67e780/0x6f67ead0=slot3 内部键死亡臂）；⑤FUN_6f6338e0 归因复位对。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f652e30", "0x6f63a1f0", "0x6f65c480", "0x6f6a3150",
+    "0x6f67e780", "0x6f67ead0", "0x6f6338e0"
+  ]} },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f67edd0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f652940" } }
+ ]
+}

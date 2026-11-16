@@ -1,0 +1,170 @@
+E-0247 主摘要（ev-p2-deathsource 窗，纯取证零行为代码）——生命差报→监听者→死亡处理→死亡事件族源侧静态链
+target: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（本地实算一致；每份 raw results[].result subject.digest 同值断言）。共享热桥 driver 24588（game127.snapshot，Ghidra 12.1.4；
+11 job 全热探针，零冷启动/零 --stop/零切目标）。承接 E-0240（生命写入链在库不重采）+e0211p（注册族键算术）+e0231（观察者桶路由）。
+
+## §0 job/raw 清单（SHA-256 前 16；全 batch/search/callers/read/asm/instr，零 isError 除记档项）
+jobs/ev-p2-deathsource-a-sites.json → raw/out-20261116163655-…-a-sites-sicq.json 5935e9483815949a
+  （0x80259/0x80235/0xd01e6 imm 站点普查+6f10/6f63 簇清单+差报域 callers；0x6f635580 callers 110 站全录）
+jobs/ev-p2-deathsource-b-fire.json → out-…163846-…-b-fire-46ch.json a40976988af3be4a
+  （18 站点 resolve_containing_procedure+FUN_6f65e170/6f25ce40/6f1dd640/6f10db90/6f03b0f0+6f635580 asm）
+jobs/ev-p2-deathsource-c-procs.json → out-…164010-…-c-procs-1hbw.json 5778d8c6893a64d8
+  （死亡处理器候选/订阅域 0x80259 站/0xd01e6 双站/tag 值/6f65e170 asm）
+jobs/ev-p2-deathsource-d-chain.json → out-…164538-…-d-chain-wspr.json df49463e8e121c1e
+  （0xd01a0 修正搜索〔首投 pattern 笔误 a0d10d00 已作废重投〕+CUnit/CWidget slot3 直读+基构簇）
+jobs/ev-p2-deathsource-e-processor.json → out-…164631-…-e-processor-2hy1.json b916a9f06e7d764a
+  （FUN_6f656da0=死亡处理器+FUN_6f633650=0xd01a0 发射体+slot3 两体+FUN_6f25e6d0 vtable 反扫 0x6F9737C4）
+jobs/ev-p2-deathsource-f-ecxflow.json → out-…165051-…-f-ecxflow-ejmb.json eefd6aba5a2c2ace
+  （FUN_6f25c350 asm 定谳 this=订阅对象+0x6F9737B8 死亡订阅类 vtable 直读+FUN_6f672d60 全 switch）
+jobs/ev-p2-deathsource-g-gates.json → out-…165305-…-g-gates-w5gq.json 42b457994c59e3e9
+  （守卫型死亡执行体 FUN_6f65c480+死亡路径调用方+callers）
+jobs/ev-p2-deathsource-h-judge.json → out-…165425-…-h-judge-ws3o.json aecdab562e0e4fe6
+  （0xd0164/0xd019f 站点普查+0xd01e6 观察者注册体+DAT_6fb593bc=0.1f）
+jobs/ev-p2-deathsource-i-verdict.json → out-…165637-…-i-verdict-bhd2.json 3b54127fb7d8e4c4
+  （FUN_6f676f60=死亡分发体+FUN_6f66c930=单位初始化自挂键族〔17444B 全文〕）
+jobs/ev-p2-deathsource-j-callers.json → out-…165728-…-j-callers-uznz.json 14586ce447915eec
+jobs/ev-p2-deathsource-k-final.json → out-…165806-…-k-final-d18x.json f46f1eb95683f81c
+零桥语料探针：parsers/ev-p2-deathsource_commonj.py 9e615ad059934075 → summaries/ev-p2-deathsource_commonj.txt f52953191d2f89f1
+  （EVENT_UNIT_DEATH=ConvertUnitEvent(53)/EVENT_WIDGET_DEATH=ConvertWidgetEvent(89)/
+   EVENT_PLAYER_UNIT_DEATH=ConvertPlayerUnitEvent(20)；unitevent 106 常量全表+四 native 声明原文；
+   common.j 生效档=War3Patch.mpq sha256 9cb04da1…〔E-0240 同源钉值〕）
+负观察/记档：procedure_callers FUN_6f66c930=[]（虚分派）；inspect_native_instruction 0x6f6f1077=
+  not-instruction-boundary ⇒ 0x80235 字节命中=非指令边界巧合（销案）；0x80259 命中 0x6f1c2bfb/0x6f66f341=
+  循环上界 imm 非激发站（见 §3）。
+
+## §1 死亡事件族三键分立（语料+引擎双侧对合；不得混同）
+- **0x80259 = EVENT_WIDGET_DEATH 族**（ConvertWidgetEvent(89)，0x80200+89）——TriggerRegisterDeathEvent
+  （native 270，0x6f1f9140）专线；订阅对象类 tag **"dedw"**（FUN_6f25bb40 返 0x77646564）；
+  vtable=**0x6F9737B8**（slot0=6f0218c0/slot1=6f2571e0/slot2=6f056af0/slot3=**6f25e6d0**/slot4=6f0562e0/
+  slot5=6f056300/slot6=6f03e8b0/slot7=6f01c230/slot8=6f03e8c0/slot9=6f250880/slot10=6f2508c0；+0x2c 起=.rdata）。
+- **0x80235 = EVENT_UNIT_DEATH 族**（ConvertUnitEvent(53)，0x80200+53）——TriggerRegisterUnitEvent
+  （native 271，0x6f1fa060）线；订阅类 tag **"tveu"**（FUN_6f25bcc0 返 0x75657674）。
+- **0x80214 = EVENT_PLAYER_UNIT_DEATH 族**（ConvertPlayerUnitEvent(20)，0x80200+20）——
+  TriggerRegisterPlayerUnitEvent 线；激发带=0x6f24dxxx（e0213 事件键族在库互证）。
+- 内部引擎键（不进脚本）：0xd01a0（widget 死亡内部通知）、0xd01e6（生命变化 CEvent）、0xd0164（伤害死亡
+  内部分发）、0xd019f（守卫死亡内部分发）、0xd0153/0xd0154/0xd0156/0xd015a/0xd015e/0xd0178/0xd0144
+  （死亡变体内部分发族）；0x80234 承伤（E-0240 在库）。
+
+## §2 注册链（两线两层 vs 一线一层）
+- **DeathEvent（widget 线）**：native 0x6f1f9140 →（生成器解 thunk，tag "dedw"）→订阅对象→
+  **FUN_6f25c350(trigger=param_1, widget=param_2)**（asm 定谳：ESI=ECX=this=订阅对象、EDI=param_2=widget）：
+  ①归因对 [sub+0x34]/[sub+0x38]=widget 拥有玩家槽对（[widget+0xc/+0x10]→FUN_6f037350 会话门；失败 -1/-1）；
+  ②**FUN_6f635580(ECX=widget, param_1=sub, 1)**：asm `PUSH sub;PUSH 0xd01a0;PUSH 0xd01a0;CALL [widget.vt+8]`
+  ⇒ **sub 挂入 widget 的 0xd01a0 桶**；③**sub->vt slot2(0x80259, 0x80259, trigger)** ⇒ trigger 挂 sub 的
+  0x80259 桶；④尾部 AUEventRegNode+Hevent（e0242 §2 同构）。
+  **勘误（对 E-0240 ⑦）**：原记「widget vt+8(0x80259,0x80259,trigger)」不成立——widget 上挂的是 0xd01a0
+  键的订阅对象；0x80259 注册发生在订阅对象自桶。
+- **UnitEvent（单位线，两层）**：native 0x6f1fa060 体级：trigger 句柄 FUN_6f1d1410+单位句柄 FUN_6f1d1550
+  双解析→**值域门 = (enum−0x34)≤7 ∨ (enum−0x119)≤4 ∨ (enum−0x3c)≤0x1c ∨ (enum−0x11e)≤0xb**
+  （<∨== 双检并列；∪={0x34..0x58, 0x119..0x129}）→拒绝返 0；过门→FUN_6f1dd640（tag "tveu" 生成 thunk）
+  →**FUN_6f25ce40(trigger, unit, key=enum+0x80200, filter)**：[obj+0x34]=key、[obj+0x38/0x3c]=玩家槽对、
+  [obj+0x44]=filter boolexpr（FUN_6f258d60 惰建+FUN_6f1e2ae0 换装）→尾**双挂**：
+  `unit->vt slot2(key, key)`（订阅对象挂 unit 桶）+ `sub->vt slot2(key, key, trigger)`（trigger 挂 sub 桶）
+  →FUN_6f278a00+FUN_6f2651d0 Hevent。
+  **互证**：门带与 E-0211 增补Y「0x34..0x58∪0x119..0x129」独立复现一致（其 M② 表扫域勘正在先，本窗
+  体级双检并列形补强；EVENT_UNIT_DEATH=53 由语料+门带双侧钉值）。
+
+## §3 死亡激发与处理器（发射顺序全链）
+- **FUN_6f633650（this=垂死 widget/unit）=死亡事件发射体**：①FUN_6f1c3330([DAT_6fbe4238+0x28] 槽字) 解析
+  玩家域；②**FUN_6f2451c0(this)**＝素 **CEvent{vt,0,0x80259,payload=this}** 经 this->vt slot4 打到 this
+  自桶（引擎消费者面——widget 自桶 0x80259：会话宿主经 FUN_6f1c3330(slot,0x80259,CGameUI[0xef]) 注册
+  〔FUN_6f1c1f20 asm 0x6f1c20b5-0x6f1c20c7：PUSH [EDI+0x3bc]（CGameUI+0x3BC=[0xef]）〕；teardown
+  FUN_6f6f056e00(0x80259,CGameUI[0xef]) 注销=E-0177/e0213 在库互证）；③**CEvent{0xd01a0}** 经 this->vt
+  slot4 分发→widget 的 0xd01a0 桶→"dedw" 订阅对象链。
+- **FUN_6f25e6d0（dedw 类 slot3 notify）**：门 [evt+8]==0xd01a0；payload=[evt+0xc]=垂死 widget；
+  FUN_6f1c3200 域确保→生成器（FUN_6f25bb40）建死亡事件对象→FUN_6f24ccb0(payload)/FUN_6f1b9690(payload)
+  解析→**归因对 [obj+0x24]/[obj+0x28]=击杀玩家槽对（FUN_6f037350 会话门；失败 -1/-1）**→FUN_6f26b980
+  (1,payload,0)/(0,x,0) 代理簿记→栈构 **CScriptEvent{vt,0,0x80259,事件对象}**→FUN_6f2651d0 Hevent→
+  **this->vt slot4 分发**（sub 自桶 0x80259→CTriggerWar3）→FUN_6f26b710(0,1)/(1,1) 释放复位。
+- **FUN_6f65e170（this=垂死单位, param_1=击杀源）=单位死亡发射体**：FUN_6f668890(单位,源)（功劳簿域）→
+  结果→FUN_6f242e80(**0x80214 玩家单位死亡发射带**：FUN_6f0566d0(0x80214) 在册门→事件对象→
+  FUN_6f24d0b0/FUN_6f24d3c0/FUN_6f24d000+vt+0x60 setter→**FUN_6f245080(0x80214,obj)** 全域激发）→
+  FUN_6f0566d0(0x80235) 门→事件对象→FUN_6f67c1e0→**FUN_6f67b560(param_1)**：[evt+0x2c/+0x30]=
+  击杀源玩家槽对（或 -1/-1）→asm 钉 `MOV ECX,EBX; PUSH ESI; PUSH 0x80235; CALL FUN_6f65d6e0`＝
+  **FUN_6f65d6e0(0x80235, payload) ECX=单位自桶**（FUN_6f65d6e0=CScriptEvent{0x14B key,payload}
+  构造+this->vt slot4 分发+句柄释放；"CUnitUI.cpp:0x54d" 断言串在体）。
+- **FUN_6f656da0（this=单位, param_1=归因源）=死亡处理器（全序）**：vt+0x98()→FUN_6f358af0→
+  **vt+0x1cc(0xffff,0)（停单）**→FUN_6f4713d0(0,0,1,1,0,1,1,0,1)（状态剥离）→
+  **vt+0xec()=归因 id**→FUN_6f1c3330(id) 玩家记录→FUN_6f24bec0(this)（功劳簿移交）→FUN_6f67fa80(0)→
+  选择态位清理（[+0x64]&8→FUN_6f23e630；&0x10→FUN_6f249350）→**[+0x64]&0x800 赏金支**：
+  FUN_6f662900()+FUN_6f039860()（值解析）→**FUN_6f039900(差值)=整数 GameState 格写入（黄金）**+
+  [玩家记录+0x248]=max(赏金) 更新→&0x200 木材支 FUN_6f23dac0(-x)→FUN_6f46f180/FUN_6f6776c0(0x1a)/
+  FUN_6f677690/FUN_6f64c1e0(0,0)/FUN_6f677720/FUN_6f67fc20/FUN_6f67fd40/FUN_6f3c64c0→
+  **FUN_6f03afb0(=[unit+0x114]<1 ? &DAT_6fbb81d4(0.0f) : &DAT_6fbb81d8(夹取上限))＝再 SetLife**→
+  尸体族 FUN_6f3c64f0×2→[+0x5c]&=~0xC000→FUN_6f0434f0→vt+0x14c(0,1)→[+0x92]&0x10→FUN_6f67ff30(1)/
+  &0x40→FUN_6f680380(1)（死亡形态变体）→FUN_6f66ea60(1)→FUN_6f233bc0(this,1,0,0)→vt+0xa0(0)→
+  **尾：param_1≠0 时（[unit+0x254]&[unit+0x250]）==-1→FUN_6f65e170(0)；否则 FUN_6f044150()（观察者
+  链表 walker=e0240 FUN_6f64cc20 同设施）解析击杀者→FUN_6f65e170(击杀者)**。
+- **死亡执行体族（经 CUnit slot3=FUN_6f672d60 内部键分发）**：单位初始化 FUN_6f66c930 自挂键族
+  vt slot2(0xd0153..0xd01d4 全列在体含 0xd0164/0xd019d/0xd01d4；英雄型 [id>>0x18]∈'A'..'Z' 追加
+  0xd015d/0xd015b/0xd015c)⇒分发即回 slot3。switch 臂：**case 0xd0164→FUN_6f67edd0（伤害死亡全执行：
+  [+0x5c]|=0x100→vt+0xa0(0)→FUN_6f67b270→FUN_6f03ed90(1)→SetLife(0.0)→FUN_6f6338e0(-1,-1)→
+  FUN_6f633650()→FUN_6f656da0(0)→FUN_6f67fa80(1)→FUN_6f65ae90）**；case 0xd019f→FUN_6f65c480
+  （守卫型：门 ([+0x5c]&0x100)==0→FUN_6f470310()==0 支=FUN_6f671540→[+0x5c]|=0x100∪|=0x20→同序执行
+  +FUN_6f6747f0(0xd0153/0xd0178/0xd0144)；≠0 支=清 0x2000 位+[+0x250/0x254]=-1）；
+  case 0xd0153→FUN_6f67ead0 / 0xd015e→FUN_6f67e780（亦调 FUN_6f656da0 的死亡变体）。
+- **FUN_6f676f60(param_1,param_2)=死亡分发体**（0xd0164 唯一 imm 激发站）：
+  ([unit+0x33]−0x41<0x1a ∧ ([unit+0x5c]&0x40000000)==0)→FUN_6f6773b0()（英雄特支）→FUN_6f655ee0→
+  FUN_6f66b660→param_1≠0→FUN_6f6747f0(0xd015a)→**FUN_6f6747f0(0xd0164)**→param_1∧param_2→
+  0xd0156→0xd0178→0xd0144→FUN_6f675070(0)→FUN_6f6607d0。callers 七站=击杀/到期命令族
+  （0x6f5afde0 旗门 [x+0x20]&0x80 到期击杀、0x6f5b94b0 定时生命到期、0x6f1f2f80 native 域击杀
+  （FUN_6f1d1550+vt+0x84()→FUN_6f676f60(1,1)）、0x6f1cd7b0 玩家域回调（[player+0x20]==0 门）、
+  0x6f1ddab0 native 群杀、0x6f623e00/0x6f526740 光环域）。
+
+## §4 生命差报与监听者域（任务①②核心）
+- 差报分发原语（E-0240 在库复述）：FUN_6f10e2c0（float 写终端）尾 FUN_6f10e820(&新,&旧,0)→
+  FUN_6f10d800 走 **[prop+0x64] 链表**（节点 {+4 next, +8 obj}）→ `obj->vt+0x20(36B 差报)`；
+  FUN_6f10e820 直参 param_3 非空则单发。**整数孪生=FUN_6f10d5d0(旧, 0)**（本窗新证）：门
+  旧≠[prop+0x78]（值变化门），差报 tag={0x5e70726f,0x60666c67,0x60666c63}（float tag=
+  {0x5e70726f,0x6072656c,0x60726c64}；两族仅 2/3 dword 异）；布局 float={tag×3,新,0,0,旧,0,0,-1,-1}、
+  int={tag×3,旧,0,0,0,0,-1,-1}。FUN_6f10e820 总门 [prop+0x4f]&1==0。
+- 生命域属性层：FUN_6f03afb0=**通用 float 属性 setter**（FUN_6f037350() 槽域解析属性对象→
+  FUN_6f10d790 读旧→软浮点→夹取 [prop+0x80,0x84]→FUN_6f10e2c0 写+差报）；生命=该机制在生命槽上的
+  实例（E-0240 未决④「ECX 隐参分流」机制定谳=槽域解析而非隐参）。
+- **监听者注册族（widget 挂接三原语）**：FUN_6f635580(this=widget,param_1=watcher,flag)=
+  挂/摘 watcher 入 widget 的 **0xd01a0** 桶（asm：PUSH watcher;PUSH 0xd01a0;PUSH 0xd01a0;CALL [vt+8]；
+  flag=0→FUN_6f056e00(0xd01a0,watcher)；RET 0x8）；**FUN_6f635610 同构键 0xd01e6**；FUN_6f6355b0=第三键
+  （0xd01a1，case 0xd01a1→FUN_6f6730e0 对应）。0xd01a0 全库 imm 29 站：挂/摘域（0x6f40..0x6f62
+  光环/增益/命令族 27 站）+FUN_6f633650（发射）+FUN_6f635580（原语自身）。
+- 0xd01e6 观察者（光环监视族）：FUN_6f4e4420(this=watcher, param_1=widget)=三连挂
+  （0xd01e6+0xd01a0+0xd01a1）+FUN_6f6ba420 投射；FUN_6f4ecf80=三连摘。增益类经 FUN_6f5aa9f0 在
+  **自属性上建 FloatListener(key=0xd01e6, dir=0, limit=DAT_6fb593bc=0.1f)**（FUN_6f03aeb0 工厂）——
+  生命跨越监视在属性层的同族样例（0xd01e6=生命变化通知键与 FUN_6f6337a0 CEvent 对合）。
+- CUnit 构造 FUN_6f66f310/析构 FUN_6f678d60：**vt+0x54/vt+0x50(key, 0x400) 桶初始化环 0x80234..0x80258**
+  （0x80259 为环上界 imm 非激发站）+版本门 FUN_6f2f20e0()>0x1784 追加 0x80319..0x80329。
+- **伤害侧死亡判定（已证边界）**：CUnit::ReceiveDamage（e0240 h-slots 全文复读）**首门
+  ([unit+0x5c]&0x100)≠0→*out=0.0 返（已死单位不再承伤=重复写零防线）**；尾段 vt+0x128 落血后
+  `if (([unit+0x5c]&0x100)==0) {…观察者复位…}` ⇒ **0x100 死亡位在 vt+0x128 生命写链内被置位**
+  （Heal 体 0x6f652e30 无比较分支——判定在属性写/差报监听者域内完成）。
+- KillUnit 域=FUN_6f652940（caller 0x6f40a5e0）：[+0x5c]|=0x100→vt+0xa0(0)→FUN_6f03ed90(1)→
+  SetLife(0.0)→FUN_6f6338e0(-1,-1)→**FUN_6f633650()**→FUN_6f470ca0/FUN_6f655ee0→
+  FUN_6f6747f0(0xd015a/0xd0157/0xd015e/0xd0178/0xd0144)（无 FUN_6f656da0 全处理=脚本杀轻路径）。
+
+## §5 归因链
+注册期归因=订阅对象/事件对象 [obj+0x34/0x38]、[obj+0x24/0x28]（玩家槽对 FUN_6f037350 会话门）；
+死亡期归因=FUN_6f656da0 尾观察者链 FUN_6f044150 解析击杀者→FUN_6f65e170(击杀者)→FUN_6f67b560
+（[evt+0x2c/0x30]=击杀源玩家槽对）；功劳簿=e0240 FUN_6f668890/FUN_6f24bec0（本窗仅调用面在册）。
+
+## §6 验收输入/预期（消费窗契约）
+契约A（注册）：TriggerRegisterDeathEvent(t,w) ⇒ sub{tag"dedw",vt 0x6F9737B8} 归因对来自 w 拥有者；
+w 的 0xd01a0 桶 +sub；sub 的 0x80259 桶 +t。TriggerRegisterUnitEvent(t,u,EVENT_UNIT_DEATH(53)) ⇒
+key=0x80235；u 的 0x80235 桶 +sub{tag"tveu"}；sub 的 0x80235 桶 +t；enum∉{0x34..0x57,0x119..0x128} 返 0。
+契约B（死亡发射序）：单位死→（引擎消费者：widget 自桶 0x80259 CEvent）→0xd01a0 分发→dedw sub
+notify→CScriptEvent{0x80259}→sub 桶→CTriggerWar3；并 FUN_6f65e170(击杀者)：0x80214 全域带→
+0x80235 单位自桶（事件对象 [evt+0x2c/0x30]=击杀者玩家对）。
+契约C（守卫）：已死单位再承伤=入口早退 *out=0；死亡执行体以 [+0x5c]bit0x100 一次性守卫（FUN_6f65c480
+门序）；处理器尾再 SetLife（普通单位 0.0f；[unit+0x114]≥1 取 DAT_6fbb81d8=运行期值不伪造）。
+契约D（死亡处理全序）：§3 FUN_6f656da0 序（停单→剥离→赏金（整数 GameState 写）→SetLife→尸体→
+旗标→0x80235 发射）为唯一源；赏金/木材值全运行期=不伪造。
+
+## §7 未决项（精确断点）
+① **生命≤0 跨越判定体未定位**：[生命属性+0x64] 差报节点的对象类与其 vt+0x20 通知体（置 [unit+0x5c]
+  bit0x100 与 0xd0164/0xd019f 分发之间的判定站点）；IntegerListener/FloatListener vtable（0x6F952668/
+  0x6F9528EC）+0x20 槽=.rdata 非码（表界 8 槽）⇒节点对象≠listener 本体，包装类未证。消费窗实现死亡
+  判定时以「差报监听者域置 0x100 位」为界，不猜阈值（无证据表明比较在 ReceiveDamage 内显式进行）。
+② FUN_6f6355b0 第三键值未直读（推断 0xd01a1，slot3 case 在体佐证）。
+③ FUN_6f66c930 callers=[]（虚分派入口未证：单位初始化经由的虚槽）。
+④ FUN_6f633650 之 CEvent{0x80259} 的 ECX 宿主（widget 自桶 vs 会话域）asm 未单钉（payload=widget 已证）。
+⑤ FUN_6f5aa9f0 所在类（增益监视族）与 [this+0x100] 属性域归属未逐体。
+⑥ CGameUI[0xef] 对象类名未证（注册/注销对在案=消费面够用）。
+── 断言：11 job 全收零 isError；语料探针双跑同 sha256；本窗纯取证零写码 ──

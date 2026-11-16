@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0248 班D（ev-p2-gamestate 窗）：属性系统通知核——①FUN_6f03afb0 写体/FUN_6f03adf0 读体（this=值属性对象）；②监听器 arm 槽7 FUN_6f0430f0+槽6 FUN_6f045010+槽4 FUN_6f043e40（[prop+0x64] 节点插入方定位）；③FUN_6f109e40；④0x6fa7c2bc/0x6fa7c5c4 直读（监听器表尾邻结构鉴识）；⑤FUN_6f039070；⑥FUN_6f69d910（班A 未读）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f03afb0", "0x6f03adf0", "0x6f0430f0", "0x6f045010", "0x6f043e40",
+    "0x6f109e40", "0x6f039070", "0x6f69d910"
+  ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6fa7c2bc", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa7c5c4", "length": 32 } }
+ ]
+}

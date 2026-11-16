@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0247 班C（ev-p2-deathsource 窗）：死亡处理器候选体级——①FUN_6f66f310/FUN_6f678d60（0x80259 站）；②FUN_6f635610（0xd01e6 双站=0xd01a0 邻域）；③FUN_6f25d330/FUN_6f25e6d0（订阅域 0x80259 站）；④FUN_6f2451c0/FUN_6f260750/FUN_6f1c1f20（0x80259 注册面=CGameUI[0xef]）；⑤FUN_6f5aa9f0/FUN_6f5d22c0（0xd01e6 他域）；⑥FUN_6f6f1060（0x80235 第三站）；⑦FUN_6f25bcc0 tag 值+FUN_6f67b560 死亡事件 setter+FUN_6f242e80；⑧FUN_6f65e170 asm 钉 FUN_6f65d6e0 调用 this。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f66f310", "0x6f678d60", "0x6f635610", "0x6f25d330", "0x6f25e6d0",
+    "0x6f2451c0", "0x6f260750", "0x6f5aa9f0", "0x6f5d22c0", "0x6f6f1060",
+    "0x6f25bcc0", "0x6f67b560", "0x6f242e80"
+  ]} },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f65e170" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f1c1f20" } }
+ ]
+}

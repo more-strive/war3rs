@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0247 班I（ev-p2-deathsource 窗，收刀轮）：死亡判定体——FUN_6f66c930（0xd0164 双站）/FUN_6f676f60 体级+callers；生命≤0 门与重复写零/治疗跨界分支在此闭合。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f66c930", "0x6f676f60" ]} },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f66c930" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f676f60" } }
+ ]
+}

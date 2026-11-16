@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0247 班J（ev-p2-deathsource 窗，真正收刀轮）：判定体 callers 的生命≤0 读点——0x6f5afde0/0x6f5b94b0（伤害域）/0x6f1f2f80（脚本域）体级：当前/旧生命读取、阈值比较、首次死亡与重复写零分支。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f5afde0", "0x6f5b94b0", "0x6f1f2f80" ]} }
+ ]
+}

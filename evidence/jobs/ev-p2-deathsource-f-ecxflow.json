@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0247 班F（ev-p2-deathsource 窗）：ECX 流钉定与死亡订阅类身份——①FUN_6f25c350 asm（this 归属：订阅对象 vs widget）+native 0x6f1f9140 体（订阅对象生成段）；②FUN_6f672d60 全体（0xd01a0/0xd01e6 臂定位）；③FUN_6f25e6d0 所属 vtable 0x6F9737B8 槽带直读；④FUN_6f25bb40 tag 值；⑤0x6f652940/0x6f67edd0 体（死亡检查调用方）。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f25c350" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f1f9140", "0x6f672d60", "0x6f25bb40", "0x6f652940", "0x6f67edd0"
+  ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6f9737b8", "length": 64 } }
+ ]
+}

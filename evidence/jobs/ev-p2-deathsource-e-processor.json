@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0247 班E（ev-p2-deathsource 窗）：①FUN_6f656da0=单位死亡发射体唯一 caller=死亡处理器候选体级；②FUN_6f633650=素 CEvent{0x80259} 发射体；③CUnit slot3 FUN_6f672d60/CWidget slot3 FUN_6f021bb0 体级（0xd01a0/0xd01e6 通知入口）；④0xd01a0 imm 修正搜索（a0010d00=LE 0x000d01a0）；⑤FUN_6f25e6d0 地址反扫（d0e6256f）定位所属 vtable；⑥FUN_6f656da0/FUN_6f633650 callers。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "a0010d00", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "d0e6256f", "limit": 50 } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f656da0", "0x6f633650", "0x6f672d60", "0x6f021bb0"
+  ]} },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f656da0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f633650" } }
+ ]
+}

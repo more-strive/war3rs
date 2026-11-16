@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0248 班B（ev-p2-gamestate 窗）：①IntegerListener vt 0x6F952668/FloatListener vt 0x6F9528EC/Float 容器 vt 0x6f96fd60/Integer 容器 vt 0x6f96fd88 槽带直读；②核心注册体 FUN_6f044720/FUN_6f044dc0+辅助体；③整数格写 FUN_6f039900+格选择 FUN_6f2676f0/FUN_6f2676d0；④CStateEventReg ctor 族 FUN_6f25b620/FUN_6f25a8f0/FUN_6f2553c0+Alliance 槽31 FUN_6f25bcf0+变量类 ctor 对照 FUN_6f254eb0；⑤tag 注册表扫描 tvsg/tvfg/tveu。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f952668", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9528ec", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f96fd60", "length": 96 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f96fd88", "length": 96 } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f044720", "0x6f044dc0", "0x6f044960", "0x6f045060", "0x6f039070",
+    "0x6f039900", "0x6f2676f0", "0x6f2676d0", "0x6f25b620", "0x6f25a8f0",
+    "0x6f2553c0", "0x6f25bcf0", "0x6f254eb0"
+  ]} },
+  { "tool": "search_bytes", "args": { "pattern": "74767367", "limit": 50 } },
+  { "tool": "search_bytes", "args": { "pattern": "74667674", "limit": 50 } },
+  { "tool": "search_bytes", "args": { "pattern": "74766575", "limit": 50 } }
+ ]
+}

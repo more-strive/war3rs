@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0248 班C（ev-p2-gamestate 窗）：注册寄存器流与跨越通知体——①FUN_6f039880/FUN_6f25c6f0 asm（容器/订阅对象 ECX 流）；②tag 值核验 FUN_6f25bbc0/FUN_6f25bbf0+tag 注册表 FUN_6f25c1d0/FUN_6f25c2a0/FUN_6f2604e0/FUN_6f260680；③整数写通知 FUN_6f10d5d0+监听器共享槽族 0x6f043d80/0x6f043e40/0x6f043e60/0x6f0430f0/0x6f045010；④构造默认值 FUN_6f25b620/FUN_6f254eb0（ctor 面）。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f039880" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f25c6f0" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f25bbc0", "0x6f25bbf0", "0x6f25c1d0", "0x6f25c2a0",
+    "0x6f2604e0", "0x6f260680", "0x6f10d5d0",
+    "0x6f043d80", "0x6f043e40", "0x6f043e60", "0x6f0430f0", "0x6f045010",
+    "0x6f25b620", "0x6f254eb0"
+  ]} }
+ ]
+}

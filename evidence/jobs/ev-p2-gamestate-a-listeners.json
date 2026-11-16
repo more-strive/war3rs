@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0248 班A（ev-p2-gamestate 窗）：①Integer/FloatListener 工厂 asm 取 vtable 地址；②listener→容器注册体+EQUAL 重挂助手+CAgentPtr 解析+ctx 读链+Get/Set GameState natives+注册 native 全体；③CVariableEventReg/CStateEventReg vtable ctor 站点反扫（e834976f/7835976f）+三 vtable +0x70..+0x88 槽带直读（槽30/槽31 越表裁决）；④CGameState ctor asm 取 Float/Integer 容器 vtable。",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f039880" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f03aeb0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f262a60" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f0448f0", "0x6f044fb0", "0x6f256c10", "0x6f039860", "0x6f1e5d90",
+    "0x6f1e5db0", "0x6f25baf0", "0x6f258950", "0x6f25e560", "0x6f69d910",
+    "0x6f1f9650", "0x6f1f5ac0", "0x6f1f4da0", "0x6f1e2b30", "0x6f1e2500"
+  ]} },
+  { "tool": "search_bytes", "args": { "pattern": "e834976f", "limit": 50 } },
+  { "tool": "search_bytes", "args": { "pattern": "7835976f", "limit": 50 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f973558", "length": 24 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9735e8", "length": 24 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f97370c", "length": 24 } }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0247 班B（ev-p2-deathsource 窗）：班A 18 站点归函+死亡激发体体级。①0x80259 十站/0x80235 三站/0xd01e6 五站 resolve_containing_procedure；②FUN_6f65e170=0x80235 双站容器（单位死亡发射体候选）；③FUN_6f25ce40/FUN_6f1dd640=UnitEvent 族填充/生成；④FUN_6f635580 asm 钉 0xd01a0 挂接实参形；⑤生命写终端内部调用方 0x6f10db90/0x6f03b0f0。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c20c0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2451f9" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f25d391" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f25e812" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2607b1" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f66f341" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f678d91" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f65e1b2" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f65e23b" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6f1077" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f5aaa93" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f5d2318" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f63561b" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f635624" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f635580" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f65e170", "0x6f25ce40", "0x6f1dd640", "0x6f10db90", "0x6f03b0f0"
+  ]} }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0247 班D（ev-p2-deathsource 窗）：①0xd01a0 激发站普查（谁向 widget 发 0xd01a0=死亡处理链头）；②FUN_6f65e170/FUN_6f2451c0/FUN_6f635610/FUN_6f5aa9f0 callers；③CUnit/CWidget vtable slot3/4 直读（FUN_6f25e6d0 归属裁决）；④单位基构/功劳簿/代理簿记体；⑤0x6f6f1077 站点鉴伪。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "a0d10d00", "limit": 100 } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65e170" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2451c0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f635610" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f5aa9f0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa4a710", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa49f58", "length": 8 } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f637320", "0x6f6372b0", "0x6f668890", "0x6f24ccb0", "0x6f26b980",
+    "0x6f26b710", "0x6f25bb40", "0x6f038c60"
+  ]} },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f6f1077" } }
+ ]
+}

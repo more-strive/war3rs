@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0247 班A（ev-p2-deathsource 窗）：死亡事件键站点普查+差报监听者域入口。①0x80259=EVENT_WIDGET_DEATH 键全站（注册站 6f25c350 在档，激发站未知）；②0x80235=EVENT_UNIT_DEATH(ConvertUnitEvent(53)) 键全站；③0xd01e6=生命变化 CEvent 键全站；④6f10/6f63 簇过程清单；⑤stat 差报域邻体+TriggerRegisterUnitEvent 门+激发助手体。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "59020800", "limit": 200 } },
+  { "tool": "search_bytes", "args": { "pattern": "35020800", "limit": 200 } },
+  { "tool": "search_bytes", "args": { "pattern": "e6010d00", "limit": 100 } },
+  { "tool": "search_procedures", "args": { "pattern": "FUN_6f10", "case_sensitive": true } },
+  { "tool": "search_procedures", "args": { "pattern": "FUN_6f63", "case_sensitive": true } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f10e2c0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f10ea90" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f108e40" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65d6e0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f635580" } },
+  { "tool": "batch_decompile", "args": { "addresses": [
+    "0x6f108e10", "0x6f108e40", "0x6f1fa060", "0x6f65d6e0", "0x6f635580"
+  ]} }
+ ]
+}
