@@ -38,8 +38,11 @@ pub mod adapter;
 #[cfg(feature = "fontraster")]
 pub mod atlas;
 pub mod device;
-pub mod frameui;
+// 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
+// encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+pub mod frame3d;
+pub mod frameui;
 pub mod gpu_ui;
 pub mod model3d;
 pub mod params;
@@ -56,8 +59,10 @@ pub mod terrain_mesh;
 pub mod texture;
 
 pub use adapter::select_adapter_index;
+pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
+pub use frame3d::{Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame};
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
     backdrop_border_pieces, control_backdrop, edge_file_band, flip_uv_gate, glyph_advance_e0224,
@@ -70,7 +75,6 @@ pub use frameui::{
     SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
-pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 pub use model3d::{
     look_at_z_up, mat_mul, perspective, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
 };

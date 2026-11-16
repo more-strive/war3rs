@@ -1,0 +1,994 @@
+//! frame3d 组合层验收（正式 RenderFrame 数据组合：Terrain→Model→HUD
+//! 固定绘制序，单一 encoder/帧目标，结构化失败面）。
+//!
+//! 证据（全部既有，零新取证）：E-0212 刀15（terrain_gpu 诊断输入）+
+//! E-0235 刀2/3/10（model3d 静态/纹理化/CPU 蒙皮）+ E-0216 事实①④
+//! （呈现环 clear→内容序）+ E-0135/ADR-0002 §3+审定点②（WARP 离屏
+//! 字节级口径）。
+//!
+//! 等价承诺（验收输入/预期）：
+//! 1. **层间序=字节判别**：T+M==M-only（模型全覆盖→模型在地形后）；
+//!    T+M+H==H-only（HUD 全覆盖→HUD 最后）；T+H 半屏直检（左半=HUD
+//!    纯色字节、右半=地形诊断右半编码——全手工字节断言）。
+//! 2. **地形过组合层==CPU oracle**：1×1 格网、目标=诊断尺寸 2×1，
+//!    全帧==`diagnostic_encode_pixel` 逐字节。
+//! 3. **双 run 字节稳定**（WARP 确定性）：全栈两跑逐位全等。
+//! 4. **动画面经组合层**：合成骨架（1 骨 KGTR 0→1000ms 位移），t=0 与
+//!    t=1000 帧字节互异、同 t 双跑全等、`anim_applied=Some(t)`。
+//! 5. **失败面**：ModelMissing/ModelEmpty/ModelTextureMissing/Hud
+//!    TextureMissing/LayerFormatMismatch(terrain·model)/TargetFormat
+//!    Mismatch/空地形上游门（`TerrainGpu::new` Err 链演示）——全部
+//!    CPU 前置检，失败帧零提交。
+//! 6. **合法空帧**：三层全空+空 DrawList → Ok、全帧=clear 字节。
+//!
+//! 边界声明：诊断编码色=验证面编码，非原版地形/模型外观；相机/光照/
+//! 剔除/材质混合语义未证=Pending（任务记录
+//! `.zcode/plans/plan-frame3d-20261116.md`），本套件不宣称呈现还原。
+
+mod common;
+
+use war3::model::{BoneNode, GenObject, KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
+use war3::render::frame3d::{
+    Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame,
+};
+use war3::render::frameui::{DrawList, DrawQuad};
+use war3::render::model3d::{MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
+use war3::render::pollster;
+use war3::render::terrain_gpu::{diagnostic_encode_pixel, TerrainGpu, TerrainGpuError};
+use war3::render::terrain_mesh::{TerrainMesh, TerrainVertex, TileLayout};
+use war3::render::wgpu;
+
+const W: u32 = 16;
+const H: u32 = 16;
+
+const CLEAR: wgpu::Color = wgpu::Color {
+    r: 0.2,
+    g: 0.4,
+    b: 0.6,
+    a: 1.0,
+};
+
+// ── WARP 门（render_terrain_gpu_e0216 同款；激活配方=PATH 剥 Windows
+// Kits，e0107 归因链） ──
+
+fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: None,
+        apply_limit_buckets: false,
+    })) {
+        Ok(adapter) => {
+            let info = adapter.get_info();
+            assert_eq!(
+                info.device_type,
+                wgpu::DeviceType::Cpu,
+                "无头验收要求软件适配器（ADR-0002 §3），枚举到 {info:?}"
+            );
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
+            Some((device, queue))
+        }
+        Err(e) => {
+            eprintln!("SKIP_ENV: render_frame3d WARP 测试空转绿——适配器不可得（{e:?}）");
+            let msg = format!("{e:?}");
+            assert!(!msg.is_empty(), "阻塞原因可观察");
+            None
+        }
+    }
+}
+
+// ── 共用件 ──
+
+fn make_target(
+    device: &wgpu::Device,
+    w: u32,
+    h: u32,
+    format: wgpu::TextureFormat,
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("frame3d-test-target"),
+        size: wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+/// 2×2 纯色纹理（模型/HUD 共用载荷面）。
+fn solid_texture(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    rgba: [u8; 4],
+    label: &str,
+) -> wgpu::Texture {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width: 2,
+            height: 2,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &rgba.repeat(4),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(8),
+            rows_per_image: Some(2),
+        },
+        wgpu::Extent3d {
+            width: 2,
+            height: 2,
+            depth_or_array_layers: 1,
+        },
+    );
+    tex
+}
+
+/// 1×1 格网手构 mesh（全 NDC 覆盖单 tile；诊断编码=tile0 手算锚
+/// 左=[0xBC,0x2A,0xC2,0x05]/右=[0x11,0x22,0x00,0xFF]）。
+fn terrain_mesh_1x1() -> TerrainMesh {
+    let v = |x: f32, y: f32| TerrainVertex {
+        x,
+        y,
+        ground14: 0x2ABC,
+        rec3_flags: 0x00C2,
+        level_nibble: 0x05,
+        byte9: 0x11,
+        byte10: 0x22,
+    };
+    TerrainMesh {
+        layout: TileLayout::RowMajor,
+        width: 1,
+        height: 1,
+        vertices: vec![v(0.0, 0.0), v(1.0, 0.0), v(1.0, 1.0), v(0.0, 1.0)],
+        indices: vec![0, 1, 2, 0, 2, 3],
+    }
+}
+
+/// 过覆盖全视口模型网格：XZ 面 ±100 四边形 @y=0；相机 eye(0,-120,0)→
+/// 原点（基右=+X/上=+Z/前向=+Y，非退化），fov=0.9/aspect=4:3 → 视口半
+/// 宽/半高 @120≈77.4/58.0 <100——四角全越 NDC ±1，逐像素全覆盖。
+fn full_cover_model_mesh() -> ModelMesh {
+    let q = |x: f32, z: f32, u: f32, v: f32| [x, 0.0, z, u, v];
+    ModelMesh {
+        vertices: vec![
+            q(-100.0, -100.0, 0.0, 0.0),
+            q(100.0, -100.0, 1.0, 0.0),
+            q(100.0, 100.0, 1.0, 1.0),
+            q(-100.0, 100.0, 0.0, 1.0),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        parts: vec![MeshPart {
+            index_range: (0, 6),
+            texture_slot: Some(0),
+        }],
+        texture_paths: vec!["frame3d://solid-red".into()],
+    }
+}
+
+/// 全覆盖相机（full_cover_model_mesh 配对——见该函数覆盖推导）。
+fn cover_camera() -> SceneCamera {
+    SceneCamera {
+        eye: [0.0, -120.0, 0.0],
+        at: [0.0, 0.0, 0.0],
+        fov: 0.9,
+        near: 1.0,
+        far: 35000.0,
+    }
+}
+
+fn model_textures() -> Vec<TexturePayload> {
+    vec![TexturePayload {
+        width: 2,
+        height: 2,
+        rgba: vec![200u8, 0, 0, 255].repeat(4),
+    }]
+}
+
+/// 组合+read back（同 encoder 追加拷贝→提交→映射；render_terrain_gpu
+/// 离屏面同款去行填充）。
+fn read_frame(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    view: &wgpu::TextureView,
+    frame: RenderFrame<'_>,
+) -> Result<(Vec<u8>, FrameOutcome), Frame3dError> {
+    let (mut encoder, outcome) = f3d.encode_frame(device, queue, view, frame, CLEAR)?;
+    let size = view.texture().size();
+    let bytes_per_row = size.width * 4;
+    let padded = bytes_per_row.next_multiple_of(256);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("frame3d-test-readback"),
+        size: padded as u64 * size.height as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: view.texture(),
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: None,
+            },
+        },
+        wgpu::Extent3d {
+            width: size.width,
+            height: size.height,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(encoder.finish()));
+    let slice = readback.slice(..);
+    slice.map_async(wgpu::MapMode::Read, |_| {});
+    device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("poll");
+    let data = slice.get_mapped_range().expect("map");
+    let mut out = Vec::with_capacity((bytes_per_row * size.height) as usize);
+    for row in 0..size.height as usize {
+        let start = row * padded as usize;
+        out.extend_from_slice(&data[start..start + bytes_per_row as usize]);
+    }
+    drop(data);
+    readback.unmap();
+    Ok((out, outcome))
+}
+
+fn empty_hud() -> DrawList {
+    DrawList {
+        quads: vec![],
+        textures: vec![],
+        texture_flags: vec![],
+    }
+}
+
+fn hud_quad(dst: [f32; 4]) -> DrawQuad {
+    DrawQuad {
+        dst,
+        uv: [0.0, 0.0, 1.0, 1.0],
+        texture: 0,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    }
+}
+
+// ── 序=字节判别 ──
+
+/// T+M == M-only（模型全覆盖：模型在地形后——地形不可见）且 T+M != T
+/// （模型确实绘制）。
+#[test]
+fn order_model_over_terrain_full_coverage() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let mesh = terrain_mesh_1x1();
+    let terrain =
+        TerrainGpu::new(&device, &queue, &mesh, wgpu::TextureFormat::Rgba8Unorm).expect("地形提交");
+    let mut model = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &full_cover_model_mesh(),
+        &cover_camera(),
+        &model_textures(),
+    );
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let hud = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+    // T-only。
+    let (t_only, out_t) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Absent,
+            model_anim_ms: None,
+            hud: &hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("T-only 帧");
+    assert!(out_t.terrain_drawn && !out_t.model_drawn && out_t.hud_quads == 0);
+    // M-only。
+    let (m_only, out_m) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: None,
+            model: ModelSlot::Attached(&mut model),
+            model_anim_ms: None,
+            hud: &hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("M-only 帧");
+    assert!(!out_m.terrain_drawn && out_m.model_drawn && out_m.anim_applied.is_none());
+    // T+M。
+    let (tm, out_tm) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Attached(&mut model),
+            model_anim_ms: None,
+            hud: &hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("T+M 帧");
+    assert!(out_tm.terrain_drawn && out_tm.model_drawn);
+    assert_eq!(tm, m_only, "T+M==M-only（模型全覆盖=模型在地形后）");
+    assert_ne!(tm, t_only, "模型确实绘制（非退化前置）");
+    drop(tex);
+}
+
+/// T+M+H == H-only（HUD 全覆盖：HUD 在模型后）且 T+M+H != T+M（HUD 确实
+/// 绘制）。
+#[test]
+fn order_hud_over_all_full_coverage() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let terrain = TerrainGpu::new(
+        &device,
+        &queue,
+        &terrain_mesh_1x1(),
+        wgpu::TextureFormat::Rgba8Unorm,
+    )
+    .expect("地形提交");
+    let mut model = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &full_cover_model_mesh(),
+        &cover_camera(),
+        &model_textures(),
+    );
+    let hud_tex = vec![solid_texture(
+        &device,
+        &queue,
+        [0, 200, 0, 255],
+        "frame3d-hud-green",
+    )];
+    let full_hud = DrawList {
+        quads: vec![hud_quad([0.0, 0.0, W as f32, H as f32])],
+        textures: vec!["hud-green".into()],
+        texture_flags: vec![0],
+    };
+    let empty = empty_hud();
+    let empty_tex: Vec<wgpu::Texture> = vec![];
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // H-only。
+    let (h_only, out_h) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame::hud_only(&full_hud, &hud_tex),
+    )
+    .expect("H-only 帧");
+    assert!(!out_h.terrain_drawn && !out_h.model_drawn && out_h.hud_quads == 1);
+    // T+M（空 HUD）。
+    let (tm, _) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Attached(&mut model),
+            model_anim_ms: None,
+            hud: &empty,
+            hud_textures: &empty_tex,
+        },
+    )
+    .expect("T+M 帧");
+    // T+M+H。
+    let (tmh, out_tmh) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Attached(&mut model),
+            model_anim_ms: None,
+            hud: &full_hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("T+M+H 帧");
+    assert!(out_tmh.terrain_drawn && out_tmh.model_drawn && out_tmh.hud_quads == 1);
+    assert_eq!(tmh, h_only, "T+M+H==H-only（HUD 全覆盖=HUD 在最后）");
+    assert_ne!(tmh, tm, "HUD 确实绘制（非退化前置）");
+    drop(tex);
+}
+
+/// T+H 半屏直检（全手工字节）：HUD 盖左半=[0,200,0,255]（纯绿纹理×白
+/// 顶点色、混合关），右半=地形诊断右半编码 [0x11,0x22,0x00,0xFF]
+/// （1×1 格网 grid.x>0.5 域）。
+#[test]
+fn order_half_screen_direct_bytes() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let terrain = TerrainGpu::new(
+        &device,
+        &queue,
+        &terrain_mesh_1x1(),
+        wgpu::TextureFormat::Rgba8Unorm,
+    )
+    .expect("地形提交");
+    let hud_tex = vec![solid_texture(
+        &device,
+        &queue,
+        [0, 200, 0, 255],
+        "frame3d-hud-green",
+    )];
+    let half_hud = DrawList {
+        quads: vec![hud_quad([0.0, 0.0, W as f32 / 2.0, H as f32])],
+        textures: vec!["hud-green".into()],
+        texture_flags: vec![0],
+    };
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let (frame, out) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Absent,
+            model_anim_ms: None,
+            hud: &half_hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("T+H 帧");
+    assert!(out.terrain_drawn && out.hud_quads == 1 && !out.model_drawn);
+    assert_eq!(frame.len(), (W * H * 4) as usize);
+    for y in 0..H as usize {
+        for x in 0..W as usize {
+            let px = &frame[(y * W as usize + x) * 4..(y * W as usize + x) * 4 + 4];
+            if x < W as usize / 2 {
+                assert_eq!(px, &[0, 200, 0, 255], "左半=HUD 绿 @({x},{y})");
+            } else {
+                assert_eq!(
+                    px,
+                    &[0x11, 0x22, 0x00, 0xFF],
+                    "右半=地形诊断右编码 @({x},{y})"
+                );
+            }
+        }
+    }
+    drop(tex);
+}
+
+/// 地形过组合层==CPU oracle：1×1 格网、目标=诊断尺寸 2×1，全帧逐字节==
+/// diagnostic_encode_pixel（terrain_gpu 离屏面同源锚经组合层复演）。
+#[test]
+fn terrain_matches_cpu_oracle_through_composition() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, 2, 1, wgpu::TextureFormat::Rgba8Unorm);
+    let mesh = terrain_mesh_1x1();
+    let terrain =
+        TerrainGpu::new(&device, &queue, &mesh, wgpu::TextureFormat::Rgba8Unorm).expect("地形提交");
+    let hud = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let (frame, _) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: Some(&terrain),
+            model: ModelSlot::Absent,
+            model_anim_ms: None,
+            hud: &hud,
+            hud_textures: &hud_tex,
+        },
+    )
+    .expect("组合帧");
+    let v = &mesh.vertices[0];
+    let mut oracle = Vec::new();
+    oracle.extend_from_slice(&diagnostic_encode_pixel(v, false));
+    oracle.extend_from_slice(&diagnostic_encode_pixel(v, true));
+    assert_eq!(frame, oracle, "组合层地形==CPU oracle 逐字节");
+    drop(tex);
+}
+
+/// 双 run 字节稳定（WARP 确定性，ADR-0002 审定点②）：全栈两跑逐位全等。
+#[test]
+fn double_run_byte_stability() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let terrain = TerrainGpu::new(
+        &device,
+        &queue,
+        &terrain_mesh_1x1(),
+        wgpu::TextureFormat::Rgba8Unorm,
+    )
+    .expect("地形提交");
+    let mut model = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &full_cover_model_mesh(),
+        &cover_camera(),
+        &model_textures(),
+    );
+    let hud_tex = vec![solid_texture(
+        &device,
+        &queue,
+        [0, 200, 0, 255],
+        "frame3d-hud-green",
+    )];
+    let hud = DrawList {
+        quads: vec![hud_quad([0.0, 0.0, W as f32, H as f32])],
+        textures: vec!["hud-green".into()],
+        texture_flags: vec![0],
+    };
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let mut run = |model: &mut Model3dRenderer| {
+        read_frame(
+            &mut f3d,
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: Some(&terrain),
+                model: ModelSlot::Attached(model),
+                model_anim_ms: None,
+                hud: &hud,
+                hud_textures: &hud_tex,
+            },
+        )
+        .expect("全栈帧")
+    };
+    let (a, _) = run(&mut model);
+    let (b, _) = run(&mut model);
+    assert_eq!(a, b, "双 run 逐位全等（WARP 确定性）");
+    println!(
+        "frame3d 全栈双跑稳定 {}×{} sha256={}",
+        W,
+        H,
+        hex(&common::sha256(&a))
+    );
+    drop(tex);
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+// ── 动画面经组合层 ──
+
+/// 合成骨架模型：1 骨（根）KGTR 位移 X 0→150 @0..2000ms，循环序列
+/// [0,2000)。
+fn synthetic_anim_model() -> MdlxModel {
+    let mut m = MdlxModel::default();
+    m.sequences.push(Sequence {
+        name: "Stand".into(),
+        interval: (0, 2000),
+        move_speed: 0.0,
+        non_looping: 0,
+        rarity: 0.0,
+        sync_point: 0,
+        extent: 0.0,
+        bounds_min: [0.0; 3],
+        bounds_max: [0.0; 3],
+    });
+    m.bones.push(BoneNode {
+        node: GenObject {
+            name: "Bone_root".into(),
+            object_id: 0,
+            parent_id: 0xffff_ffff,
+            flags: 0,
+            translation: Some(KeyTrackF32 {
+                line_type: 0,
+                global_seq_id: 0xffff_ffff,
+                frames: vec![
+                    KeyFrameF32 {
+                        time: 0,
+                        values: vec![0.0, 0.0, 0.0],
+                        tangents: vec![],
+                    },
+                    KeyFrameF32 {
+                        time: 2000,
+                        values: vec![150.0, 0.0, 0.0],
+                        tangents: vec![],
+                    },
+                ],
+            }),
+            rotation: None,
+            scale: None,
+        },
+        tail: [0xffff_ffff; 2],
+    });
+    m
+}
+
+/// t=0 与 t=1000 帧字节互异（骨架 X 位移过组合层可见）；同 t 双跑全等；
+/// `anim_applied=Some(t)`。
+#[test]
+fn animation_flows_through_composition() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let terrain = TerrainGpu::new(
+        &device,
+        &queue,
+        &terrain_mesh_1x1(),
+        wgpu::TextureFormat::Rgba8Unorm,
+    )
+    .expect("地形提交");
+    let sk = war3::render::anima::Skeleton::build(&synthetic_anim_model());
+    assert_eq!(sk.node_count(), 1);
+    let mut model = Model3dRenderer::with_skeleton(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &full_cover_model_mesh(),
+        &cover_camera(),
+        &model_textures(),
+        Some(sk),
+        vec![0u8; 4],
+    );
+    assert!(model.has_skeleton());
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let mut run = |model: &mut Model3dRenderer, t: f32| {
+        read_frame(
+            &mut f3d,
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: Some(&terrain),
+                model: ModelSlot::Attached(model),
+                model_anim_ms: Some(t),
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+        )
+        .expect("动画帧")
+    };
+    let (a0, out0) = run(&mut model, 0.0);
+    assert_eq!(out0.anim_applied, Some(0.0));
+    let (a1000, out1000) = run(&mut model, 1000.0);
+    assert_eq!(out1000.anim_applied, Some(1000.0));
+    assert_ne!(a0, a1000, "t=0 与 t=1000 姿态不同（骨架位移过组合层可见）");
+    // 同 t 双跑全等（动画确定性）。
+    let (a0b, _) = run(&mut model, 0.0);
+    assert_eq!(a0, a0b, "同 t 双跑逐位全等");
+    drop(tex);
+}
+
+// ── 失败面（全部 CPU 前置检，失败帧零提交） ──
+
+#[test]
+fn failure_faces() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (_, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+    // ① 缺模型：帧契约要求而在场渲染器缺席。
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: None,
+                model: ModelSlot::RequiredMissing,
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+            CLEAR,
+        )
+        .err()
+        .expect("RequiredMissing 须拒");
+    assert_eq!(err, Frame3dError::ModelMissing);
+    // ② 空模型：挂接但零部件/零索引。
+    let mut empty_model = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &ModelMesh {
+            vertices: vec![],
+            indices: vec![],
+            parts: vec![],
+            texture_paths: vec![],
+        },
+        &cover_camera(),
+        &[],
+    );
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: None,
+                model: ModelSlot::Attached(&mut empty_model),
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+            CLEAR,
+        )
+        .err()
+        .expect("空模型须拒");
+    assert_eq!(
+        err,
+        Frame3dError::ModelEmpty {
+            vertices: 0,
+            indices: 0
+        }
+    );
+    // ③ 模型缺纹理：部件槽越界载荷表（不静默白贴图回退）。
+    let mut missing_tex_mesh = full_cover_model_mesh();
+    missing_tex_mesh.parts[0].texture_slot = Some(3);
+    let mut missing_tex_model = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &missing_tex_mesh,
+        &cover_camera(),
+        &model_textures(), // len=1 < slot 3
+    );
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: None,
+                model: ModelSlot::Attached(&mut missing_tex_model),
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+            CLEAR,
+        )
+        .err()
+        .expect("缺纹理须拒");
+    assert_eq!(err, Frame3dError::ModelTextureMissing { part: 0, slot: 3 });
+    // ④ HUD 缺纹理：quad 纹理下标越界（前置复检=gpu_ui 绑定面同款）。
+    let bad_hud = DrawList {
+        quads: vec![DrawQuad {
+            dst: [0.0, 0.0, 4.0, 4.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 5,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        }],
+        textures: vec!["only".into()],
+        texture_flags: vec![0],
+    };
+    let one_tex = vec![solid_texture(
+        &device,
+        &queue,
+        [9, 9, 9, 255],
+        "frame3d-one",
+    )];
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame::hud_only(&bad_hud, &one_tex),
+            CLEAR,
+        )
+        .err()
+        .expect("HUD 缺纹理须拒");
+    assert_eq!(err, Frame3dError::HudTextureMissing { index: 5 });
+    // ⑤ 地形层格式失配：Bgra8 管线挂 Rgba8 帧。
+    let terrain_bgra = TerrainGpu::new(
+        &device,
+        &queue,
+        &terrain_mesh_1x1(),
+        wgpu::TextureFormat::Bgra8Unorm,
+    )
+    .expect("Bgra8 地形管线可建");
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: Some(&terrain_bgra),
+                model: ModelSlot::Absent,
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+            CLEAR,
+        )
+        .err()
+        .expect("地形格式失配须拒");
+    assert_eq!(
+        err,
+        Frame3dError::LayerFormatMismatch {
+            layer: FrameLayer::Terrain,
+            pipeline: wgpu::TextureFormat::Bgra8Unorm,
+            frame: wgpu::TextureFormat::Rgba8Unorm,
+        }
+    );
+    // ⑥ 模型层格式失配：Bgra8 渲染器挂 Rgba8 帧。
+    let mut model_bgra = Model3dRenderer::new(
+        &device,
+        &queue,
+        wgpu::TextureFormat::Bgra8Unorm,
+        &full_cover_model_mesh(),
+        &cover_camera(),
+        &model_textures(),
+    );
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: None,
+                model: ModelSlot::Attached(&mut model_bgra),
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &hud_tex,
+            },
+            CLEAR,
+        )
+        .err()
+        .expect("模型格式失配须拒");
+    assert_eq!(
+        err,
+        Frame3dError::LayerFormatMismatch {
+            layer: FrameLayer::Model,
+            pipeline: wgpu::TextureFormat::Bgra8Unorm,
+            frame: wgpu::TextureFormat::Rgba8Unorm,
+        }
+    );
+    // ⑦ 帧目标格式失配：Bgra8 目标视图挂 Rgba8 组合器。
+    let (_, bgra_view) = make_target(&device, W, H, wgpu::TextureFormat::Bgra8Unorm);
+    let err = f3d
+        .render_frame(
+            &device,
+            &queue,
+            &bgra_view,
+            RenderFrame::hud_only(&empty, &hud_tex),
+            CLEAR,
+        )
+        .err()
+        .expect("目标格式失配须拒");
+    assert_eq!(
+        err,
+        Frame3dError::TargetFormatMismatch {
+            target: wgpu::TextureFormat::Bgra8Unorm,
+            frame: wgpu::TextureFormat::Rgba8Unorm,
+        }
+    );
+    // ⑧ 空地形上游门：空 mesh 在 TerrainGpu::new 拒——组合层无从挂接
+    // 空地形（结构化链演示）。
+    let empty_mesh = TerrainMesh {
+        layout: TileLayout::RowMajor,
+        width: 2,
+        height: 2,
+        vertices: vec![],
+        indices: vec![],
+    };
+    let err = TerrainGpu::new(
+        &device,
+        &queue,
+        &empty_mesh,
+        wgpu::TextureFormat::Rgba8Unorm,
+    )
+    .err()
+    .expect("空 mesh 上游门须拒");
+    assert_eq!(
+        err,
+        TerrainGpuError::EmptyTerrain {
+            vertices: 0,
+            indices: 0
+        }
+    );
+}
+
+// ── 合法空帧 ──
+
+/// 三层全空+空 DrawList → Ok（清屏帧）；全帧=clear 字节
+/// [51,102,153,255]（0.2/0.4/0.6×255 无半途值，unorm 回程安全）；
+/// outcome 全 false。
+#[test]
+fn empty_frame_clear_only() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (tex, view) = make_target(&device, W, H, wgpu::TextureFormat::Rgba8Unorm);
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+    let (frame, out) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame::hud_only(&empty, &hud_tex),
+    )
+    .expect("空帧合法");
+    assert_eq!(
+        out,
+        FrameOutcome {
+            terrain_drawn: false,
+            model_drawn: false,
+            hud_quads: 0,
+            anim_applied: None,
+        }
+    );
+    let expect = [51u8, 102, 153, 255];
+    for px in frame.chunks_exact(4) {
+        assert_eq!(px, &expect, "空帧=清屏色");
+    }
+    drop(tex);
+}

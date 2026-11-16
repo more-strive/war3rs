@@ -250,6 +250,9 @@ pub struct Model3dRenderer {
     bgl: wgpu::BindGroupLayout,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
+    /// MVP uniform 缓冲（构造期入 bind group；字段=资源生命周期持有面，
+    /// 无读侧消费）。
+    #[allow(dead_code)]
     uniforms: wgpu::Buffer,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
@@ -260,7 +263,15 @@ pub struct Model3dRenderer {
     bind_pose: Vec<[f32; 5]>,
     /// 逐顶点骨下标（部件基偏移折算前的全局序；与 bind_pose 同长）。
     bone_of_vertex: Vec<u8>,
-    vertex_stride: u64,
+    /// 管线目标格式（frame3d 组合层格式前置检消费）。
+    format: wgpu::TextureFormat,
+    /// 部件纹理槽表（frame3d 组合层缺纹理前置检消费；None=灰部件）。
+    part_texture_slots: Vec<Option<usize>>,
+    /// 纹理载荷数（槽表越界判据）。
+    texture_count: usize,
+    /// 顶点/索引总数（frame3d 空模型前置检消费）。
+    vertex_total: usize,
+    index_total: u32,
 }
 
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
@@ -558,7 +569,11 @@ impl Model3dRenderer {
             skeleton,
             bind_pose: mesh.vertices.clone(),
             bone_of_vertex,
-            vertex_stride: 20,
+            format,
+            part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
+            texture_count: textures.len(),
+            vertex_total: mesh.vertices.len(),
+            index_total: mesh.indices.len() as u32,
         }
     }
 
@@ -651,5 +666,36 @@ impl Model3dRenderer {
     #[allow(dead_code)]
     pub fn layout(&self) -> &wgpu::BindGroupLayout {
         &self.bgl
+    }
+
+    /// 管线目标格式（frame3d 组合层格式前置检）。
+    pub fn format(&self) -> wgpu::TextureFormat {
+        self.format
+    }
+
+    /// 部件数（空模型判据之一）。
+    pub fn part_count(&self) -> usize {
+        self.part_texture_slots.len()
+    }
+
+    /// 部件纹理槽表（Some(s) 须 s < [`Self::texture_payload_count`]——
+    /// frame3d 缺纹理前置检；None=灰部件合法缺席）。
+    pub fn part_texture_slots(&self) -> &[Option<usize>] {
+        &self.part_texture_slots
+    }
+
+    /// 构造时纹理载荷数。
+    pub fn texture_payload_count(&self) -> usize {
+        self.texture_count
+    }
+
+    /// 顶点总数（空模型判据）。
+    pub fn draw_vertex_count(&self) -> usize {
+        self.vertex_total
+    }
+
+    /// 索引总数（空模型判据）。
+    pub fn draw_index_count(&self) -> u32 {
+        self.index_total
     }
 }

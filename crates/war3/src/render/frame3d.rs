@@ -1,0 +1,411 @@
+//! 正式 RenderFrame 数据组合层：Terrain → Model → HUD **固定绘制序**，
+//! 单一 encoder/单一帧目标；纯组合面——不持游戏状态、不推进主链
+//! （动画时间值由调用方供给，本层不持钟）。
+//!
+//! 证据链（全部既有 E-ID，零新取证）：
+//! - **E-0212 刀15**：terrain_gpu 结构化绘制输入+诊断编码——本层只组合
+//!   其 `draw` 面；空地形拒绝门=`TerrainGpu::new` 上游既有面（组合层
+//!   无从挂接空地形——`Frame3dError::Terrain` 为 draw 面传播位）。
+//! - **E-0235 刀2/3/10**：model3d 静态绑定姿态+纹理化（replaceable≠0
+//!   灰部件=刀3 设计，texture_slot=None 合法缺席）+CPU 蒙皮动画面
+//!   （`render_animated`，时间值调用方供给）。
+//! - **E-0216 事实①④**：呈现环合成序 clear→内容→present——本层三 pass
+//!   同形：清屏恒在首 pass（无地形=清屏空 pass），模型/HUD pass `Load`
+//!   追加。
+//! - **E-0135 / ADR-0002 §3+审定点②**：WARP 离屏验证+双 run 字节级稳定
+//!   口径（验收=组合帧逐位稳定+层间覆盖序字节判别，见
+//!   `tests/render_frame3d.rs`）。
+//!
+//! 固定绘制序（层间序恒定，不随调用方变化；层内序=各层既有序——terrain
+//! 索引序/model 部件序/HUD painter 序）：
+//!
+//! 1. **pass1 地形**：恒 `Clear(clear)` 开帧；无地形=清屏空 pass（清屏
+//!    语义与层数无关，帧字节确定性面）。
+//! 2. **pass2 模型**：`Load` + 深度清 1.0（[`Model3dRenderer::render`]
+//!    既有 pass 面）；无模型=跳过。
+//! 3. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
+//!    面）；空 DrawList 合法（gpu_ui 空列表短路，pass 结构保持）。
+//!
+//! 结构化失败面（全部 CPU 前置检，**编码前拒——失败帧零 GPU 提交**）：
+//! - 格式失配：目标视图≠帧格式（`TargetFormatMismatch`）；地形/模型层
+//!   管线格式≠帧格式（`LayerFormatMismatch`，层身份
+//!   [`FrameLayer`]）；HUD 管线为本层持有（构造时绑定帧格式，不变式）。
+//! - 缺模型：`ModelSlot::RequiredMissing`＝帧契约要求模型层而渲染器缺席
+//!   （装载失败上抛面）→ `ModelMissing`。
+//! - 空模型：挂接但零部件/零索引（`ModelEmpty`）。
+//! - 模型缺纹理：部件 `texture_slot=Some(s)` 越界载荷表
+//!   （`ModelTextureMissing`）——**帧级检不静默白贴图回退**；renderer
+//!   内灰阶回退仅对 `texture_slot=None` 的 replaceable 部件（E-0235 刀3
+//!   设计，两层语义不混淆）。
+//! - HUD 缺纹理：quad 纹理下标越界纹理表（`HudTextureMissing`——
+//!   gpu_ui 绑定面同款检前置复演，编码期不再可失败）。
+//! - 空 terrain 的拒绝在 `TerrainGpu::new` 上游门（既有
+//!   `TerrainGpuError::EmptyTerrain`，测试锁链演示）。
+//!
+//! Pending（未证不实现，沿各层登记沿留——本层不添加默认行为）：相机
+//! 投影/fov 逐域语义、光照、剔除/绕序、材质混合（AlphaMode 方程）、地形
+//! 纹理链路/分层/裁剪。诊断编码色是验证面编码，**不是原版地形/模型外观**。
+
+use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
+use crate::render::gpu_ui::GpuUiRenderer;
+use crate::render::model3d::Model3dRenderer;
+use crate::render::terrain_gpu::{TerrainGpu, TerrainGpuError};
+
+/// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
+/// 现于失配错误）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameLayer {
+    Terrain,
+    Model,
+    Hud,
+}
+
+/// GPU 提交前结构化失败面（每变体锚定违反的不变量；全部 CPU 前置检）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum Frame3dError {
+    /// 帧目标视图格式≠组合器帧格式。
+    TargetFormatMismatch {
+        target: wgpu::TextureFormat,
+        frame: wgpu::TextureFormat,
+    },
+    /// 层管线格式≠组合器帧格式（HUD 管线为本层持有，恒一致不报）。
+    LayerFormatMismatch {
+        layer: FrameLayer,
+        pipeline: wgpu::TextureFormat,
+        frame: wgpu::TextureFormat,
+    },
+    /// 帧契约要求模型层而渲染器缺席（`ModelSlot::RequiredMissing`——
+    /// 装载失败上抛面）。
+    ModelMissing,
+    /// 挂接但零部件/零索引（无绘制内容；「空模型失败面」）。
+    ModelEmpty { vertices: usize, indices: usize },
+    /// 部件纹理槽越界载荷表（缺纹理；不静默白贴图回退）。
+    ModelTextureMissing { part: usize, slot: usize },
+    /// HUD 纹理缺席（quad 纹理下标越界纹理表——gpu_ui 绑定面
+    /// `FrameRenderError::TextureMissing` 同款检前置复演，帧级自持承载
+    /// 〔frameui 域错误类型无 PartialEq/Display，本层不携它〕）。
+    HudTextureMissing { index: u32 },
+    /// HUD 层编码期兜底（前置检后绑定面不可达；出现=实现缺陷面——
+    /// 静态标签可断言）。
+    HudInternal(&'static str),
+    /// 地形层 draw 面传播位（空地形拒绝在 `TerrainGpu::new` 上游门）。
+    Terrain(TerrainGpuError),
+}
+
+impl std::fmt::Display for Frame3dError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TargetFormatMismatch { target, frame } => {
+                write!(f, "帧目标格式失配：目标 {target:?}≠帧 {frame:?}")
+            }
+            Self::LayerFormatMismatch {
+                layer,
+                pipeline,
+                frame,
+            } => {
+                write!(f, "层格式失配：{layer:?} 管线 {pipeline:?}≠帧 {frame:?}")
+            }
+            Self::ModelMissing => write!(f, "帧契约要求模型层而渲染器缺席"),
+            Self::ModelEmpty { vertices, indices } => {
+                write!(f, "空模型 vertices={vertices} indices={indices}")
+            }
+            Self::ModelTextureMissing { part, slot } => {
+                write!(f, "部件 {part} 纹理槽 {slot} 越界载荷表（缺纹理）")
+            }
+            Self::HudTextureMissing { index } => {
+                write!(f, "HUD 纹理下标 {index} 越界纹理表（缺纹理）")
+            }
+            Self::HudInternal(why) => write!(f, "HUD 层编码期兜底：{why}"),
+            Self::Terrain(e) => write!(f, "地形层失败：{e}"),
+        }
+    }
+}
+
+impl std::error::Error for Frame3dError {}
+
+/// 模型层槽（帧契约三态——缺模型的显式结构化承载）。
+pub enum ModelSlot<'a> {
+    /// 本帧无模型层（如对局 HUD-only 帧）——合法缺席，`FrameOutcome::
+    /// model_drawn=false`。
+    Absent,
+    /// 模型层在场（挂接渲染器；格式/几何/纹理校验失败=结构化失败）。
+    Attached(&'a mut Model3dRenderer),
+    /// 帧契约要求模型层而渲染器缺席（模型装载失败上抛面）→
+    /// `Frame3dError::ModelMissing`。
+    RequiredMissing,
+}
+
+/// 一帧的层输入（借用面：GPU 资源归调用方持有，本层只组合）。
+pub struct RenderFrame<'a> {
+    /// 地形层（None=本帧无地形层，清屏 pass 仍开）。
+    pub terrain: Option<&'a TerrainGpu>,
+    /// 模型层（三态契约见 [`ModelSlot`]）。
+    pub model: ModelSlot<'a>,
+    /// 动画时刻（序列毫秒域；Some=绘制前 `render_animated(t)`——时间值
+    /// 由调用方供给，本层不持钟不推进；None=跳过〔静态/调用方自理〕）。
+    pub model_anim_ms: Option<f32>,
+    /// HUD 层（空 DrawList 合法=清屏帧）。
+    pub hud: &'a DrawList,
+    /// HUD 纹理表（与 `hud.textures` 下标对应，经
+    /// `crate::render::quad::upload_rgba8_mips` 上传的跨帧持久纹理）。
+    pub hud_textures: &'a [wgpu::Texture],
+}
+
+impl<'a> RenderFrame<'a> {
+    /// HUD-only 帧（无地形无模型）。
+    pub fn hud_only(hud: &'a DrawList, hud_textures: &'a [wgpu::Texture]) -> Self {
+        Self {
+            terrain: None,
+            model: ModelSlot::Absent,
+            model_anim_ms: None,
+            hud,
+            hud_textures,
+        }
+    }
+}
+
+/// 一帧组合结果（层在场性观察面——测试/日志用）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameOutcome {
+    pub terrain_drawn: bool,
+    pub model_drawn: bool,
+    pub hud_quads: usize,
+    /// 实际请求的动画时刻（Attached+Some 时记请求值；蒙皮是否发生另由
+    /// `Model3dRenderer::has_skeleton` 决定——本层不重复判定）。
+    pub anim_applied: Option<f32>,
+}
+
+/// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存；跨帧复用，目标
+/// 尺寸变化时深度纹理重建——深度格式 Depth24Plus 与颜色格式无关）。
+pub struct Frame3d {
+    format: wgpu::TextureFormat,
+    ui: GpuUiRenderer,
+    depth: Option<(u32, u32, wgpu::TextureView)>,
+}
+
+impl Frame3d {
+    /// 按帧格式创建（离屏验证面 `Rgba8Unorm`；surface 集成时=surface
+    /// 格式，经 [`Self::ensure_format`] 原地换）。
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+        Self {
+            format,
+            ui: GpuUiRenderer::new(device, queue, format),
+            depth: None,
+        }
+    }
+
+    /// 帧格式。
+    pub fn format(&self) -> wgpu::TextureFormat {
+        self.format
+    }
+
+    /// 帧格式变化时原地换（surface 重配后调用；HUD 直绘器管线换格式
+    /// 〔含按格式缓存回环〕，深度纹理缓存保留——深度格式与颜色无关）。
+    pub fn ensure_format(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+    ) {
+        if self.format == format {
+            return;
+        }
+        self.ui.ensure_format(device, queue, format);
+        self.format = format;
+    }
+
+    /// HUD 纹理 epoch 透传（[`GpuUiRenderer::set_texture_epoch`] 同契约：
+    /// 换值即清跨帧 bind 缓存；纹理表变化须先换 epoch）。
+    pub fn set_hud_texture_epoch(&mut self, epoch: u64) {
+        self.ui.set_texture_epoch(epoch);
+    }
+
+    /// 深度纹理确保（模型 pass 附着面；按目标尺寸缓存重建）。
+    fn ensure_depth(
+        &mut self,
+        device: &wgpu::Device,
+        width: u32,
+        height: u32,
+    ) -> &wgpu::TextureView {
+        let stale = !matches!(&self.depth, Some((w, h, _)) if *w == width && *h == height);
+        if stale {
+            let tex = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("war3-frame3d-depth"),
+                size: wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Depth24Plus,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+            self.depth = Some((width, height, view));
+        }
+        self.depth
+            .as_ref()
+            .map(|(_, _, v)| v)
+            .expect("深度缓存已在位")
+    }
+
+    /// 前置校验（纯 CPU，零 GPU 副作用——失败帧不建 encoder 不提交）。
+    fn validate(
+        &self,
+        view: &wgpu::TextureView,
+        frame: &RenderFrame<'_>,
+    ) -> Result<(), Frame3dError> {
+        let target = view.texture().format();
+        if target != self.format {
+            return Err(Frame3dError::TargetFormatMismatch {
+                target,
+                frame: self.format,
+            });
+        }
+        if let Some(t) = frame.terrain {
+            if t.format() != self.format {
+                return Err(Frame3dError::LayerFormatMismatch {
+                    layer: FrameLayer::Terrain,
+                    pipeline: t.format(),
+                    frame: self.format,
+                });
+            }
+        }
+        match &frame.model {
+            // 帧契约要求模型层而渲染器缺席（装载失败上抛面）。
+            ModelSlot::RequiredMissing => return Err(Frame3dError::ModelMissing),
+            ModelSlot::Absent => {}
+            ModelSlot::Attached(r) => {
+                if r.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Model,
+                        pipeline: r.format(),
+                        frame: self.format,
+                    });
+                }
+                if r.part_count() == 0 || r.draw_index_count() == 0 {
+                    return Err(Frame3dError::ModelEmpty {
+                        vertices: r.draw_vertex_count(),
+                        indices: r.draw_index_count() as usize,
+                    });
+                }
+                for (part, &slot) in r.part_texture_slots().iter().enumerate() {
+                    if let Some(s) = slot {
+                        if s >= r.texture_payload_count() {
+                            return Err(Frame3dError::ModelTextureMissing { part, slot: s });
+                        }
+                    }
+                }
+            }
+        }
+        // HUD 纹理域前置复检（gpu_ui 绑定面同款检前置——编码期不再可
+        // 失败，失败帧零部分编码）。
+        for quad in &frame.hud.quads {
+            if quad.texture as usize >= frame.hud_textures.len() {
+                return Err(Frame3dError::HudTextureMissing {
+                    index: quad.texture,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// 组合一帧（固定序三 pass，同一 encoder/同一目标视图）；返回
+    /// `(encoder, outcome)` 由调用方决定追加（离屏 read back 拷贝）或直接
+    /// 提交——[`Self::render_frame`] 为提交便捷面。
+    pub fn encode_frame(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
+        mut frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+    ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
+        self.validate(view, &frame)?;
+        let mut outcome = FrameOutcome {
+            terrain_drawn: frame.terrain.is_some(),
+            model_drawn: matches!(frame.model, ModelSlot::Attached(_)),
+            hud_quads: frame.hud.quads.len(),
+            anim_applied: None,
+        };
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("war3-frame3d-enc"),
+        });
+        // pass1 地形：恒 Clear 开帧（无地形=清屏空 pass——E-0216④
+        // clear→内容同形）。
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("war3-frame3d-terrain-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(clear),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            if let Some(t) = frame.terrain {
+                t.draw(&mut pass, 0..t.index_count())
+                    .map_err(Frame3dError::Terrain)?;
+            }
+        }
+        // 动画面：绘制前重写顶点缓冲（时间值调用方供给；borrow 先 mut 后
+        // shared，两相分立）。
+        if let (ModelSlot::Attached(r), Some(t)) = (&mut frame.model, frame.model_anim_ms) {
+            r.render_animated(t);
+            outcome.anim_applied = Some(t);
+        }
+        // pass2 模型：Load + 深度清（renderer 既有 pass 面）。
+        if let ModelSlot::Attached(r) = &frame.model {
+            let size = view.texture().size();
+            let depth = self.ensure_depth(device, size.width, size.height);
+            r.render(&mut encoder, view, depth);
+        }
+        // pass3 HUD：Load 直绘（空列表短路，pass 结构保持）。前置检后
+        // 绑定面不可达失败——兜底映射保留静态可断言面。
+        self.ui
+            .render_list_to_view(
+                device,
+                queue,
+                &mut encoder,
+                view,
+                frame.hud,
+                frame.hud_textures,
+                None,
+                MAX_QUADS_PER_BATCH,
+            )
+            .map_err(|e| match e {
+                FrameRenderError::TextureMissing { index } => {
+                    Frame3dError::HudTextureMissing { index }
+                }
+                FrameRenderError::MapFailed => {
+                    Frame3dError::HudInternal("MapFailed 不在直绘编码路径（前置检后不可达）")
+                }
+            })?;
+        Ok((encoder, outcome))
+    }
+
+    /// 组合并提交一帧（离屏验证面用 [`Self::encode_frame`] 自接管
+    /// read back）。
+    pub fn render_frame(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
+        frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+    ) -> Result<FrameOutcome, Frame3dError> {
+        let (encoder, outcome) = self.encode_frame(device, queue, view, frame, clear)?;
+        queue.submit(Some(encoder.finish()));
+        Ok(outcome)
+    }
+}
