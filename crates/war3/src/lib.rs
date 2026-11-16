@@ -2,7 +2,9 @@
 //!
 //! 行为代码必须先有证据契约（docs/EVIDENCE.md）；当前实现为对原始文件/归档的解析，
 //! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表/数据目录换算）、
-//! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
+//! `imports`（序号导入→提供方导出归属）、
+//! `input_ring`（主链输入环：帧间输入采集×逐帧 drain×FrameInput 装配——
+//! 归一化单一源=game_input::source 零新语义，不镜像引擎诊断环），`prefs`（CPreferencesWar3 静态偏好表）、
 //! `glue`（CGlueMgr 屏幕/音频静态表 + E-0090 屏幕族五面：构建器/vtable/覆写/
 //! SetScreen 调用点/CGlueMgr 57 槽）、`dialog`（glue 通用对话框族静态面：两大分组
 //! RTTI/vtable 注册表 + 生成器对）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
@@ -106,6 +108,7 @@ pub mod glue;
 pub mod harness;
 pub mod hudframes;
 pub mod imports;
+pub mod input_ring;
 pub mod jass;
 pub mod live_state;
 pub mod loader;
