@@ -76,3 +76,15 @@
 - 验证：jass_tick_exec 13/13+world_entry_script 8/8（bin 双跑 needle 更新）+JASS 族 9 套件 116+域回归 60+lib 288+index_format 5 全绿；全量门禁见提交信息。
 - 并行窗协作：他窗同任务书在途三刀（linker rust-lld/vm_exec JASS 独立执行域/object_merge 对象数据合入）与本刀零文件重叠；本窗 zz_scratch 曾以坏态堵共享构建被他窗 .hold（53 条惯例）——认账修复后即删。
 - 沿留：W-①..④（+0x34 写方/聚合位掩码源/容器机械/句柄表体）；音频面（CreateMIDISound/CreateSoundFromLabel/StartSound/StopSound）+unit 面（CreateUnit 族）+trigger 注册族（TriggerRegisterGameStateEvent 等）=main 深化后续刀。
+
+## 第二阶段收官（JASS 执行闭环班 W/X/Y 三刀，2026-11-16 深夜）
+
+| 刀 | 提交 | 面 | Booty Bay e2e 推进 |
+|---|---|---|---|
+| W | 5182aabe | config 路径十名（玩家域/prio 域/game_type 字节直读） | config **至完成**（码 1） |
+| X | 9fa8c519 | 音频五臂+相机界五臂（声音域/==2 特例/折叠域布局钉定） | main 停点 CreateMIDISound→CreateUnit |
+| Y | 8cd1d2cc | 单位面六臂+UnitEvent 域勘正（M② 表扫域过窄双带补全） | main 停点 TriggerRegisterUnitEvent→**SetPlayerAlliance@0x6f1f6030** |
+
+- 门禁：run3（门禁修复刀）exit=0；run5（W+X）exit=0 220 套件；run6（Y）见提交收口。
+- 并行窗：同任务书分轨（彼=vm_exec/object_merge/movement/combat/E-0239；我=JASS 闭环三刀）；两次同行 EVIDENCE 混编外科 blob 处置；其 92c8acc9 曾把本窗工作树 X 段一并入库（如实记档，无损失）。
+- 下一刀就绪面：InitBlizzard 带（SetPlayerAlliance@0x6f1f6030 首停点；后续=Rect/force 族/DNC 触发注册/GetPlayerSlotState 等闭包 60 名清单在 e0211w 摘要消费面段）。
