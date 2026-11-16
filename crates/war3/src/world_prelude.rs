@@ -1,4 +1,6 @@
-//! 对局前置快照（世界初始化前的静态审计面；2026-11-15 前置链刀，纯消费）。
+//! 对局前置快照（世界初始化前的静态审计面；2026-11-15 前置链刀，纯消费；
+//! 2026-11-16 实体状态层第一轮：[`EntitySnapshot::state_layer`] 消费桥——
+//! 实例接入+异常台账四类归一+[`EntityStateLayer`] 装配）。
 //!
 //! 任务口径：把既有地图数据（[`crate::mapload`]）、对象数据（[`crate::objdata`]/
 //! [`crate::objdb`]/[`crate::game_session::GameSession::object_data`]）与世界入口
@@ -30,11 +32,13 @@
 //! 4. **地图尺寸单一源=w3e**（w3i 无尺寸域证据；缺 w3e 策略面=快照 None）。
 
 use crate::camstate;
-use crate::entity_store::{DooFamilyBands, EntityStore, PlacementDomains};
+use crate::entity_store::{
+    DooFamilyBands, EntityAnomaly, EntityStateLayer, EntityStore, PlacementDomains,
+};
 use crate::game_session::{DooOutcome, GameSession, LoadOrigin};
 use crate::mapload::DooHeader;
 use crate::objdb::UnitObjDb;
-use crate::world_entities::PLACEMENT_PENDING_FIELDS;
+use crate::world_entities::{EntityId, EntityInstance, PLACEMENT_PENDING_FIELDS};
 use crate::world_events::{self, ConsumerStatus};
 
 /// 对局前置快照（五面：地图/尺寸/镜头/实体/输入链在档审计）。
@@ -155,6 +159,18 @@ pub enum DooOutcomeKind {
     ParseFailed,
 }
 
+/// 放置拒绝种类（两段门分流的结构化承载——异常台账分类单一源；
+/// 2026-11-16 实体状态层第一轮）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlacementRejectKind {
+    /// 缺失定义（定义门：族带∪对象档全缺）。
+    MissingDefinition,
+    /// 缺失放置（来源门：下标越界——装配迭代下不触发，防御面；
+    /// `count`=记录区计数，[`crate::world_entities::PlacementError::
+    /// NoPlacementRecord`] 原值透传）。
+    MissingPlacement { count: usize },
+}
+
 /// 放置实例化拒绝（定义门结构化失败面；审计记录）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlacementReject {
@@ -162,8 +178,36 @@ pub struct PlacementReject {
     pub index: usize,
     /// 记录 type_id。
     pub type_id: [u8; 4],
+    /// 两段门分流（结构化；[`EntityAnomaly`] 分类单一源）。
+    pub kind: PlacementRejectKind,
     /// 失败原因短述（[`crate::world_entities::PlacementError::reason`] 单一源）。
     pub reason: &'static str,
+}
+
+impl PlacementReject {
+    /// 按 [`crate::world_entities::PlacementError`] 分流（装配面单一源；
+    /// `NoPlacementRecord`=缺失放置、`UnknownObject`=缺失定义——结构化
+    /// 原值透传，零字符串分类）。
+    fn from_error(
+        index: usize,
+        type_id: [u8; 4],
+        e: &crate::world_entities::PlacementError,
+    ) -> Self {
+        let kind = match e {
+            crate::world_entities::PlacementError::NoPlacementRecord { count, .. } => {
+                PlacementRejectKind::MissingPlacement { count: *count }
+            }
+            crate::world_entities::PlacementError::UnknownObject { .. } => {
+                PlacementRejectKind::MissingDefinition
+            }
+        };
+        PlacementReject {
+            index,
+            type_id,
+            kind,
+            reason: e.reason(),
+        }
+    }
 }
 
 impl EntitySnapshot {
@@ -172,6 +216,76 @@ impl EntitySnapshot {
     /// 实体永不入 tick——[`crate::world_entry`] 边界 2 同源）。
     pub fn is_operational_units(&self) -> bool {
         false
+    }
+
+    /// 实例接入面：ID 直查（透传 [`EntityStore::entity`]；快照→实例单一通道）。
+    pub fn instance(&self, id: EntityId) -> Option<&EntityInstance> {
+        self.store.entity(id)
+    }
+
+    /// 实例接入面：全量迭代（透传 [`EntityStore::entities`]，登记序）。
+    pub fn instances(&self) -> impl Iterator<Item = &EntityInstance> {
+        self.store.entities()
+    }
+
+    /// 实体状态层装配（WorldPrelude→GameTick 消费桥；2026-11-16 第一轮）。
+    ///
+    /// 逐实例预铺 [`EntityStateSnapshot`]（审计=Materialized 戳）+异常台账
+    /// 四类归一：
+    /// - [`PlacementReject::kind`]=缺失定义/缺失放置逐条映射；
+    /// - `doo_outcome_kind==ParseFailed`→[`EntityAnomaly::IllegalRecord`]
+    ///   （档级；记录级粒度沿留）；
+    /// - 重复 ID 扫描：doo 来源实例按记录位分组，同位多次物化（仓侧既有
+    ///   合法面=模板共享复用）→[`EntityAnomaly::DuplicateId`] 只记不拒。
+    ///
+    /// 静态仓在装配后不可变——克隆零漂移；状态层 tick 侧只动审计四字段
+    /// （见 [`EntityStateLayer`] 边界）。
+    pub fn state_layer(&self) -> EntityStateLayer {
+        let mut anomalies: Vec<EntityAnomaly> = self
+            .rejected
+            .iter()
+            .map(|r| match r.kind {
+                PlacementRejectKind::MissingDefinition => EntityAnomaly::MissingDefinition {
+                    index: r.index,
+                    id: r.type_id,
+                },
+                PlacementRejectKind::MissingPlacement { count } => {
+                    EntityAnomaly::MissingPlacement {
+                        index: r.index,
+                        count,
+                    }
+                }
+            })
+            .collect();
+        if matches!(self.doo_outcome_kind, DooOutcomeKind::ParseFailed) {
+            anomalies.push(EntityAnomaly::IllegalRecord {
+                detail: "war3map.doo 解析失败（档级）",
+            });
+        }
+        // 重复 ID 扫描：doo 来源实例按记录位分组（登记序稳定——HashMap 仅
+        // 分组载体，输出按首现序）。
+        let mut seen_order: Vec<usize> = Vec::new();
+        let mut groups: std::collections::HashMap<usize, Vec<EntityId>> =
+            std::collections::HashMap::new();
+        for inst in self.store.entities() {
+            if let crate::world_entities::EntitySource::Doo { record_index, .. } = &inst.source {
+                let g = groups.entry(*record_index).or_insert_with(|| {
+                    seen_order.push(*record_index);
+                    Vec::new()
+                });
+                g.push(inst.entity_id);
+            }
+        }
+        for index in seen_order {
+            let ids = &groups[&index];
+            if ids.len() > 1 {
+                anomalies.push(EntityAnomaly::DuplicateId {
+                    record_index: index,
+                    instances: ids.clone().into_boxed_slice(),
+                });
+            }
+        }
+        EntityStateLayer::from_parts(self.store.clone(), anomalies)
     }
 }
 
@@ -329,11 +443,7 @@ fn assemble_entities(
             let type_id = f.records[index].type_id;
             match store.instantiate_placement(&domains, f, index) {
                 Ok(_) => {}
-                Err(e) => rejected.push(PlacementReject {
-                    index,
-                    type_id,
-                    reason: e.reason(),
-                }),
+                Err(e) => rejected.push(PlacementReject::from_error(index, type_id, &e)),
             }
         }
     }

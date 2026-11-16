@@ -1,5 +1,6 @@
 //! 世界实体模型（E-0229 增补十二 消费·世界实体刀：有效对象定义→可审计实体实例；
-//! 2026-11-14 实体实例化窗扩刀：地图放置记录→实体实例快照）。
+//! 2026-11-14 实体实例化窗扩刀：地图放置记录→实体实例快照；2026-11-16 实体
+//! 状态层第一轮：[`EntityStateSnapshot`] 审计模型——GameTick 消费单元）。
 //!
 //! 证据（全部在库，纯消费零新取证）：
 //! - `docs/evidence/e0229.md` 增补十二——有效定义查询=读侧组合（标准 SLK 值+
@@ -276,6 +277,96 @@ impl EntityInstance {
             EntitySource::Doo { fields, .. } => Some(fields),
         }
     }
+}
+
+// ===== 实体状态层模型（2026-11-16 第一轮：EntityStateSnapshot+审计面） =====
+//
+// 任务口径：把放置/定义物化产物变成 GameTick 可消费的实体状态层。证据约束：
+// - 静态面=E-0229 增补十二（模板有效定义+Unresolved 保持）×勘误三/消费注记
+//   五·六（doo raw 承载、语义未决清单）——快照只投影既有物化事实；
+// - 审计面=**我方审计承载，非引擎语义断言**：E-0231 事实G 的 GAME_TICK 下游
+//   链止于定时器管理器域四步（族对业务未开=新沿留 1），**实体不在这条链上**
+//   ——`TickObserved` 是消费方打审计戳的形状，不是「引擎 tick 逐实体推进」
+//   的复刻；时戳口径=world_runtime `ts_ms: i32` 显式输入零墙钟。
+
+/// 实体状态变更来源（审计面；装配=快照建立，GameTick=tick 侧审计推进）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateOrigin {
+    /// 装配期物化（WorldPrelude→状态层桥建立快照）。
+    Assembly,
+    /// GameTick 审计戳（[`crate::entity_store::EntityStateLayer::on_game_tick`]）。
+    GameTick,
+}
+
+/// 实体 journal 操作面（每条=一个可观察审计边；零行为语义）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntityJournalOp {
+    /// 装配期物化（快照建立；seq=层共享单调序）。
+    Materialized,
+    /// GameTick 观察审计戳（本刀唯一闭合的状态转移：只动审计四字段）。
+    TickObserved { tick: u32, ts_ms: i32 },
+}
+
+/// 实体 journal 行（层共享 seq 单调；与 tick_runtime journal 同形纪律）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntityJournalEntry {
+    /// 层共享单调序号（装配物化序→逐 tick 戳序全局可比）。
+    pub seq: u32,
+    /// 操作面。
+    pub op: EntityJournalOp,
+}
+
+/// 实体审计字段（GameTick 可更新面——**仅审计**：来源/tick/时戳/journal 四项；
+/// 引擎运行期字段〔位置/生命/朝向/动画相位=族对业务未开〕零证据零字段）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntityAuditState {
+    /// 末次变更来源（装配期=Assembly；tick 戳后=GameTick）。
+    pub origin: StateOrigin,
+    /// 末次 GameTick 序（层计数；装配期快照=None）。
+    pub last_tick: Option<u32>,
+    /// 末次时戳（ms；显式输入供给——装配期=None，零墙钟）。
+    pub last_ts_ms: Option<i32>,
+    /// journal（逐条单调；Materialized 起，TickObserved 续）。
+    pub journal: Vec<EntityJournalEntry>,
+}
+
+impl EntityAuditState {
+    /// 装配期初值（Materialized 一条；tick/时戳 None）。消费面=层装配
+    /// （[`crate::entity_store::EntityStateLayer::from_parts`]）。
+    pub(crate) fn assembled(seq: u32) -> Self {
+        EntityAuditState {
+            origin: StateOrigin::Assembly,
+            last_tick: None,
+            last_ts_ms: None,
+            journal: vec![EntityJournalEntry {
+                seq,
+                op: EntityJournalOp::Materialized,
+            }],
+        }
+    }
+}
+
+/// 证据约束的实体状态快照（静态投影+审计面；GameTick 消费单元）。
+///
+/// 红线：**零行为字段**——不设位置/生命/朝向/动画/Owner 等任何引擎运行期域
+/// （四族族对业务语义未开=E-0231 新沿留 1；movement/pathing/combat/ai=
+/// [`crate::world_events`] Unsupported 在册）。静态面=物化时点事实的只读投影：
+/// [`Self::unresolved`] 原样保持（Unresolved 不因 tick 消解），字段值单一源
+/// 仍在模板（查询走 [`crate::entity_store::EntityStore::field`]）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntityStateSnapshot {
+    /// 实体 ID（与仓实例同锚）。
+    pub entity_id: EntityId,
+    /// 对象 id（静态投影）。
+    pub obj_id: [u8; 4],
+    /// 模板引用（静态投影；字段面单一源=模板）。
+    pub template_id: TemplateId,
+    /// 来源文件投影（w3u/doo 分流）。
+    pub source_file: &'static str,
+    /// 未决字段 fourCC 清单（原样保持；tick 侧不消解不猜测）。
+    pub unresolved: Box<[u32]>,
+    /// 审计字段（唯一可变域——经层 [`crate::entity_store::EntityStateLayer`]）。
+    pub audit: EntityAuditState,
 }
 
 /// 实例化失败（w3u 路径：来源门与定义门两段分流）。

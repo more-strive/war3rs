@@ -1,5 +1,6 @@
 //! 实体仓与查询接口（E-0229 增补十二 消费·世界实体刀；GameTick 前置稳定面；
-//! 2026-11-14 实体实例化窗：增 doo 放置路径）。
+//! 2026-11-14 实体实例化窗：增 doo 放置路径；2026-11-16 实体状态层第一轮：
+//! [`EntityStateLayer`]——WorldPrelude→GameTick 消费桥）。
 //!
 //! 消费链两路：
 //! - **对象数据表路径**：`UnitObjDb::effective_field`（有效定义）×地图对象双表
@@ -35,9 +36,9 @@ use crate::mapload::DooFile;
 use crate::objdata::W3uFile;
 use crate::objdb::{EffectChain, QueryError, StdBand, UnitObjDb};
 use crate::world_entities::{
-    DooDefinitionRef, DooFamily, EntityId, EntityInstance, EntitySource, EntityTemplate,
-    InstantiateError, PlacementError, PlacementFields, TemplateField, TemplateId,
-    ENTITY_SOURCE_EXT,
+    DooDefinitionRef, DooFamily, EntityAuditState, EntityId, EntityInstance, EntityJournalEntry,
+    EntityJournalOp, EntitySource, EntityStateSnapshot, EntityTemplate, InstantiateError,
+    PlacementError, PlacementFields, StateOrigin, TemplateField, TemplateId, ENTITY_SOURCE_EXT,
 };
 
 fn id4(b: &[u8]) -> [u8; 4] {
@@ -348,5 +349,191 @@ impl EntityStore {
     pub fn field(&self, id: EntityId, fourcc: u32) -> Option<&TemplateField> {
         let inst = self.entity(id)?;
         self.template(inst.template_id)?.binding(fourcc)
+    }
+}
+
+// ===== 实体状态层（2026-11-16 第一轮：GameTick 可消费桥） =====
+
+/// 实体异常台账种类（四类；审计记录非拒绝——仓侧既有两段门语义不变）。
+///
+/// 「记录」口径：来源门/定义门拒绝在装配面已是 [`PlacementReject`]（拒绝对象
+/// 不进仓）；本台账把四类异常**归一成结构化清单**随状态层透出，供 GameTick
+/// 消费方审计。重复 ID=放置身份重复（同一 doo 记录位多次物化）——仓侧
+/// 同记录多次实例化是既有合法面（模板共享复用），不拒只记。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EntityAnomaly {
+    /// 缺失定义：定义门拒绝（族带∪对象档全缺）。
+    MissingDefinition {
+        /// doo 记录序下标（来源门后段失败，index 恒在记录区内）。
+        index: usize,
+        /// 记录 type_id。
+        id: [u8; 4],
+    },
+    /// 缺失放置：来源门拒绝（下标在记录区外——装配迭代下不触发，防御面）。
+    MissingPlacement {
+        /// 越界下标。
+        index: usize,
+        /// 记录区计数。
+        count: usize,
+    },
+    /// 非法记录：解析面异常（档级=doo 解析失败；记录级逐条面=解析器已全量
+    /// 校验，无记录级失败形态，粒度沿留）。
+    IllegalRecord {
+        /// 短述（档级=doo 档解析失败；静态文案）。
+        detail: &'static str,
+    },
+    /// 重复 ID：同一 doo 记录位多次物化（放置身份重复；实例 ID 本体单调
+    /// 分配不可能重复）。
+    DuplicateId {
+        /// 重复的 doo 记录序下标。
+        record_index: usize,
+        /// 该记录位物化出的全部实例（登记序）。
+        instances: Box<[EntityId]>,
+    },
+}
+
+/// GameTick 审计戳报告（一次 [`EntityStateLayer::on_game_tick`] 的可观察面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TickAuditReport {
+    /// 本 tick 的层序号（调用后已推进的值；首 tick=1）。
+    pub tick: u32,
+    /// 本 tick 时戳（显式输入回显）。
+    pub ts_ms: i32,
+    /// 打戳实体数（=层内快照数；空层=0）。
+    pub stamped: usize,
+}
+
+/// 实体状态层（WorldPrelude→GameTick 消费桥；装配期建立、tick 侧只动审计）。
+///
+/// 构成：静态仓投影（`store` 装配时点克隆——仓在装配后不可变，无双源漂移）
+/// +逐实体快照（`states` 与仓实例同序，[`EntityId`] 索引直查）+层审计
+/// （tick 计数/时戳/journal/共享 seq）+异常台账四类。
+///
+/// **唯一闭合的状态转移（第一轮）=[`Self::on_game_tick`]**：tick++/时戳/
+/// 来源→GameTick/层+逐实体 journal 追加 `TickObserved`。静态面（对象 id/
+/// 模板/未决清单/字段绑定）tick 侧零改动——零行为红线（E-0231 事实G 的
+/// GAME_TICK 链止于定时器域，实体不在链上；本层=我方审计承载非引擎复刻）。
+///
+/// 零行为边界：无移动/寻路/战斗/AI/动画/生命值变更面——不设方法不设字段
+/// （movement/pathing/combat-damage/ai=world_events Unsupported 在册）。
+#[derive(Debug, Clone)]
+pub struct EntityStateLayer {
+    store: EntityStore,
+    states: Vec<EntityStateSnapshot>,
+    tick: u32,
+    last_ts_ms: Option<i32>,
+    journal: Vec<EntityJournalEntry>,
+    seq: u32,
+    anomalies: Vec<EntityAnomaly>,
+}
+
+impl EntityStateLayer {
+    /// 装配（预铺快照逐实例物化+异常台账合入；调用方=world_prelude 桥——
+    /// 异常分类单一源在桥侧，本构造不重算）。
+    pub fn from_parts(store: EntityStore, anomalies: Vec<EntityAnomaly>) -> Self {
+        let mut seq = 0u32;
+        let states = store
+            .entities()
+            .map(|inst| {
+                seq += 1;
+                EntityStateSnapshot {
+                    entity_id: inst.entity_id,
+                    obj_id: inst.obj_id,
+                    template_id: inst.template_id,
+                    source_file: inst.source_file(),
+                    unresolved: inst.unresolved.clone(),
+                    audit: EntityAuditState::assembled(seq),
+                }
+            })
+            .collect();
+        seq += 1;
+        let mut layer = EntityStateLayer {
+            store,
+            states,
+            tick: 0,
+            last_ts_ms: None,
+            journal: Vec::new(),
+            seq,
+            anomalies,
+        };
+        layer.journal.push(EntityJournalEntry {
+            seq: layer.seq,
+            op: EntityJournalOp::Materialized,
+        });
+        layer
+    }
+
+    /// GameTick 审计戳（第一轮唯一状态转移）。
+    ///
+    /// 时戳=显式输入（world_runtime `ts_ms` 同口径，零墙钟）；对层内全部
+    /// 快照打戳：`origin→GameTick`、`last_tick`/`last_ts_ms` 更新、journal
+    /// 追加 `TickObserved`（层共享 seq 单调）。**静态面零改动**——本调用
+    /// 不触碰仓/模板/未决清单（零行为红线）。
+    pub fn on_game_tick(&mut self, ts_ms: i32) -> TickAuditReport {
+        self.tick += 1;
+        self.last_ts_ms = Some(ts_ms);
+        // 共享 seq 本地推进（逐实体打戳段不可再借 self）。
+        let mut seq = self.seq.wrapping_add(1);
+        self.journal.push(EntityJournalEntry {
+            seq,
+            op: EntityJournalOp::TickObserved {
+                tick: self.tick,
+                ts_ms,
+            },
+        });
+        for st in &mut self.states {
+            seq = seq.wrapping_add(1);
+            st.audit.origin = StateOrigin::GameTick;
+            st.audit.last_tick = Some(self.tick);
+            st.audit.last_ts_ms = Some(ts_ms);
+            st.audit.journal.push(EntityJournalEntry {
+                seq,
+                op: EntityJournalOp::TickObserved {
+                    tick: self.tick,
+                    ts_ms,
+                },
+            });
+        }
+        self.seq = seq;
+        TickAuditReport {
+            tick: self.tick,
+            ts_ms,
+            stamped: self.states.len(),
+        }
+    }
+
+    /// 静态仓投影（只读；字段查询单一源=[`EntityStore::field`]）。
+    pub fn store(&self) -> &EntityStore {
+        &self.store
+    }
+
+    /// 逐实体快照（登记序；与仓实例同序）。
+    pub fn states(&self) -> &[EntityStateSnapshot] {
+        &self.states
+    }
+
+    /// ID 直查快照（未分配/越界 None）。
+    pub fn state(&self, id: EntityId) -> Option<&EntityStateSnapshot> {
+        self.states.get(id.get() as usize)
+    }
+
+    /// 层 tick 计数（装配期=0；每 [`Self::on_game_tick`] +1）。
+    pub fn tick(&self) -> u32 {
+        self.tick
+    }
+
+    /// 层末次时戳（ms；未驱动=None）。
+    pub fn last_ts_ms(&self) -> Option<i32> {
+        self.last_ts_ms
+    }
+
+    /// 层 journal（装配行+逐 tick 行；seq 单调）。
+    pub fn journal(&self) -> &[EntityJournalEntry] {
+        &self.journal
+    }
+
+    /// 异常台账（四类；装配期合入后只读）。
+    pub fn anomalies(&self) -> &[EntityAnomaly] {
+        &self.anomalies
     }
 }
