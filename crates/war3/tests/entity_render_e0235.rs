@@ -9,7 +9,8 @@
 //!
 //! 两层向量：
 //! 1. 真档层（`war3.mpq` `MainMenu3d.mdx`，缺席=skip-with-reason）：绑定锚
-//!    （nodes=385/parts=33/verts=9307）+纹理缺失面+GameTick 时间面+销毁释放；
+//!    （nodes=417=跨节全局 id 带/parts=33/verts=9307）+纹理缺失面+GameTick
+//!    时间面+销毁释放；
 //! 2. 合成层（直构 `MdlxModel`）：三失败面+静态 bind pose+蒙皮位移真值+
 //!    生命周期闭环。
 
@@ -94,7 +95,8 @@ fn texture_supply(model: &MdlxModel) -> Vec<String> {
 // 真档层
 // ─────────────────────────
 
-/// 绑定锚：nodes=385（BONE 374+HELP 11，刀4）/parts=33/verts=9307（刀2）/
+/// 绑定锚：nodes=417（跨节全局 id 带=十节 gen 核全域——事实㉑
+/// 带升级刀；旧 bones+helpers 拼接承载为 385）/parts=33/verts=9307（刀2）/
 /// 纹理全供给=缺失面空。
 #[test]
 fn er_bind_menuscene_anchors() {
@@ -113,8 +115,8 @@ fn er_bind_menuscene_anchors() {
         )
         .expect("绑定");
     assert_eq!(
-        report.node_count, 385,
-        "骨架节点=BONE 374+HELP 11（刀4 锚）"
+        report.node_count, 417,
+        "骨架节点=跨节全局 id 带（BONE 374+LITE 5+HELP 11——刀4/刀7 锚）"
     );
     assert_eq!(report.parts, 33, "部件=33 geoset（刀2 锚）");
     assert_eq!(report.vertices, 9_307, "顶点=9307（刀2 锚）");
@@ -129,6 +131,72 @@ fn er_bind_menuscene_anchors() {
     assert_eq!(reg.len(), 1);
     assert!(reg.is_bound(EntityId::new(0)));
     assert_eq!(reg.bound_ids(), vec![EntityId::new(0)]);
+}
+
+/// 带升级锚（E-0235 事实㉑ 消费）：跨节全局 id 带——objectId 零跳、
+/// 带全域=417（=PIVT 417 全覆盖互证，刀4「PIVT 覆盖不变式 385≤417」的
+/// 带侧闭合；BONE 374+LITE 5+HELP 11=390，余 27=ATCH/PREM/EVTS 等节）、
+/// 首 helper Dummy01 带位=其真 id 379（旧拼接承载错位 374 的修复面）、
+/// 父链带内全解析、**带序≠拓扑序真档定谳**（后向父链计数入锚——备忘录
+/// 递归求值的必要性实证）、与 `node_registry`（model 域注册表面）逐条
+/// 对合。
+#[test]
+fn er_band_upgrade_anchors() {
+    let Some(model) = menuscene_model() else {
+        return;
+    };
+    let sk = Skeleton::build(&model);
+    assert_eq!(sk.node_count(), 417, "带全域=十节 gen 核");
+    assert_eq!(
+        model.pivots.len(),
+        417,
+        "PIVT=417（刀4 覆盖不变式=带全域互证）"
+    );
+    for (i, id) in sk.band_ids().iter().enumerate() {
+        assert_eq!(*id, i as u32, "objectId 带零跳（带下标==id）");
+    }
+    // 十节组成（刀4/刀7 锚）经注册表面复证。
+    let registry = model.node_registry();
+    assert_eq!(registry.len(), 417, "注册表=带全域");
+    let mut bones = 0usize;
+    let mut lights = 0usize;
+    let mut helpers = 0usize;
+    let mut others = 0usize;
+    let mut backward_parents = 0usize;
+    for e in &registry {
+        match e.kind {
+            war3::model::NodeKind::Bone => bones += 1,
+            war3::model::NodeKind::Light => lights += 1,
+            war3::model::NodeKind::Helper => helpers += 1,
+            _ => others += 1,
+        }
+        // 父链对合：带解析与注册表 parent_id 同域（零跳带下==id）。
+        let p = sk.parent_index(e.id as usize);
+        match (p, e.parent_id) {
+            (None, 0xffff_ffff) => {}
+            (Some(_), 0xffff_ffff) => panic!("根位形不对称"),
+            (Some(p), pid) => assert_eq!(p as u32, pid, "父链=parent_id 带解析"),
+            (None, _) => panic!("带外父 id（承载面外）：{}", e.parent_id),
+        }
+        // 带序≠拓扑序（真档定谳）：后向父链计数入锚（非零=备忘录递归
+        // 求值的必要性实证；旧「声明序=拓扑序」为双节拼接推论，全带证伪）。
+        if let Some(p) = p {
+            if p > e.id as usize {
+                backward_parents += 1;
+            }
+        }
+    }
+    assert!(
+        backward_parents > 0,
+        "真档含后向父链（带序≠拓扑序的语料实证）"
+    );
+    assert_eq!(bones, 374, "BONE=374（刀4）");
+    assert_eq!(lights, 5, "LITE=5（刀7）");
+    assert_eq!(helpers, 11, "HELP=11（刀4）");
+    assert_eq!(others, 27, "余节带员=417−390");
+    // 首 helper Dummy01=带位 379（其真 objectId；旧拼接承载=374 错位）。
+    assert_eq!(sk.index_of("Dummy01"), Some(379), "首 helper 带位=真 id");
+    assert_eq!(registry[379].name, "Dummy01");
 }
 
 /// 纹理缺失面：空供给=引用路径全集软记录（`ModelMesh::texture_paths` 同序）；
@@ -208,7 +276,7 @@ fn er_gametick_time_and_period_wrap() {
     // 负时间=rem_euclid 域内回卷（显式输入边界，非墙钟）。
     let d = reg.snapshot(EntityId::new(7), -100).expect("快照 D");
     assert_eq!(d.anim_time_ms as i32, (-100_i32).rem_euclid(period as i32));
-    assert_eq!(a.bone_matrices.len(), 385, "骨矩阵面=节点全域");
+    assert_eq!(a.bone_matrices.len(), 417, "骨矩阵面=节点全域（id 带）");
 }
 
 /// 销毁释放：destroy 后快照/复毁=EntityNotBound；他实体不受扰；重绑成功

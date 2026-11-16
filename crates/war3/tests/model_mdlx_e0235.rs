@@ -1239,8 +1239,9 @@ fn modl_length_gate_and_fields() {
     assert_eq!(h.bounds_max, [30.0, 40.0, 50.0]);
     assert_eq!(h.trailing, 7);
 }
-/// 刀10 骨架求值锚：真档骨架（374 骨带 371 键轨）时刻采样——两时刻世界
-/// 矩阵分异（动画面生效证明）+时刻 0 姿态确定性（双建双评逐位一致）。
+/// 刀10 骨架求值锚（带升级刀更新）：真档骨架（跨节全局 id 带=417；374
+/// 骨带 371 键轨）时刻采样——两时刻世界矩阵分异（动画面生效证明）+时刻 0
+/// 姿态确定性（双建双评逐位一致）。
 #[test]
 fn menuscene_skeleton_pose_anchors() {
     let data = match menuscene_from_mpq() {
@@ -1249,7 +1250,7 @@ fn menuscene_skeleton_pose_anchors() {
     };
     let model = parse(&data).expect("MainMenu3d.mdx 解析");
     let sk = war3::render::Skeleton::build(&model);
-    assert_eq!(sk.node_count(), 385, "节点域=bones 374+helpers 11");
+    assert_eq!(sk.node_count(), 417, "节点域=跨节全局 id 带（事实㉑）");
     assert_eq!(sk.period_ms, 16667, "Stand 序列周期（真档锚）");
     let w0 = sk.evaluate(0.0);
     let w1 = sk.evaluate(8000.0);

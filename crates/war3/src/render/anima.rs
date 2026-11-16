@@ -9,9 +9,23 @@
 //! - 骨矩阵域：FUN_6f0f1370 蒙皮站实证=0x30 步进 {3×3 旋转缩放 +平移}
 //!   列主序乘位（`pfVar15[1] = m1·x + m4·y + m7·z + m10`）——本面同构
 //!   行列乘式组装。
-//! - GNDX=每顶点**骨矩阵下标**（提交站字节消费实证）；矩阵下标域=骨序
-//!   表（FUN_6f749c10 崖面消费体：`geoset[GNDX]→骨句柄表`——本面以
-//!   bones+helpers 声明序承载，跨节节点序未证沿留）。
+//! - **节点域=跨节全局 id 带**（E-0235 事实㉑ 消费·带升级刀）：终结体
+//!   `FUN_6f81dd60` 的 id 表（`index|typeId` 十臂）即「注册序=声明序×
+//!   节内序」的跨节全局带，parentId 在终结期经该表换算为对象指针——
+//!   节点带取 BONE/LITE/HELP/ATCH/PREM/EVTS/PRE2/CLID/RIBB/SNEM 十节
+//!   gen 核按 objectId 升序（GEOA 无注册面不入）；父链=parent_id 经带
+//!   解析（旧承载 bones+helpers 拼接会把 LITE 段 id 误映射到 helpers
+//!   前段、helper 自身带位偏移——本刀修复）。**带序≠拓扑序（真档
+//!   实测）**：全带含后向父链（子 id<父 id），求值=备忘录递归非声明序
+//!   单遍（旧「声明序=拓扑序」为双节拼接下的推论，全带面证伪）。
+//! - GNDX=每顶点 u8 **矩阵组下标**（提交站字节消费实证）；直寻带承载
+//!   =刀10·⑤班既有 carry（GNDX→MTGC/MATS→节点 id 间接链未证=沿留④）。
+//!   **带升级刀语料普查佐证（MainMenu3d.mdx）**：逐 geoset GNDX max
+//!   ∈{0..129}（全部 ≪ u8 域上限 255），MTGC 首 dword 串呈
+//!   `[组员数,骨 id,…]` 扁平形候选——u8 值域与「扁平矩阵表下标」候选
+//!   相容、与「全局骨 id 直寻」在 >256 骨模型上不相容；间接链真身
+//!   （FUN_6f749c10「矩阵组 u16 展开」体）=沿留④ 下一取证向量，本刀
+//!   不改承载语义（直寻带=组带前段重合域，两假说在同值域内输出一致）。
 //! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
 //!   保持（Morph Alternate 形态不进首程）。
 
@@ -188,40 +202,78 @@ fn node_local(node: &GenObject, t: f32) -> Xform {
 /// 骨架求值器（预建层级；时刻 T→全骨世界矩阵）。
 #[derive(Clone)]
 pub struct Skeleton {
-    /// 全节点（bones+helpers 声明序）。
+    /// 全节点（跨节全局 id 带序，objectId 升序——E-0235 事实㉑）。
     nodes: Vec<GenObject>,
-    /// 骨下标→父下标（根=usize::MAX）。
+    /// 带序节点 id（审计面；带下标↔文件 objectId 一一对应——语料锚
+    /// 「objectId 顺序零跳」下 `band_ids()[i] == i as u32`）。
+    band_ids: Vec<u32>,
+    /// 带下标→父带下标（根=usize::MAX；带外父 id=根承载——终结体对带外
+    /// parent_id 无注册行为面，语料零样本，注记不猜）。
     parents: Vec<usize>,
-    /// 节点名→下标（父子解析）。
+    /// 节点名→带下标（父子解析；同名后见覆盖——与带序一致）。
     index: std::collections::HashMap<String, usize>,
     /// 循环播放序列的毫秒周期。
     pub period_ms: u32,
 }
 
 impl Skeleton {
-    /// 以模型建（节点域=bones+helpers；序列=首个循环序列）。
+    /// 以模型建（节点域=跨节全局 id 带：十节 gen 核按 objectId 升序，
+    /// E-0235 事实㉑ id 表序；序列=首个循环序列）。
     pub fn build(model: &MdlxModel) -> Self {
-        let mut nodes: Vec<GenObject> = Vec::new();
+        // 十节 gen 核收集（顺序无关——收尾统一按 id 升序成带；与
+        // `MdlxModel::node_registry` 同节集合，GEOA/TXAN/CAMS 无 id 注册
+        // 面不入）。
+        let mut band: Vec<GenObject> = Vec::new();
         for b in &model.bones {
-            nodes.push(b.node.clone());
+            band.push(b.node.clone());
+        }
+        for l in &model.lights {
+            band.push(l.node.clone());
         }
         for h in &model.helpers {
-            nodes.push(h.clone());
+            band.push(h.clone());
         }
-        let index: std::collections::HashMap<String, usize> = nodes
+        for a in &model.attachments {
+            band.push(a.node.clone());
+        }
+        for e in &model.particle_emitters1 {
+            band.push(e.node.clone());
+        }
+        for e in &model.events {
+            band.push(e.node.clone());
+        }
+        for e in &model.particle_emitters2 {
+            band.push(e.node.clone());
+        }
+        for c in &model.collision_shapes {
+            band.push(c.node.clone());
+        }
+        for r in &model.ribbon_emitters {
+            band.push(r.node.clone());
+        }
+        for e in &model.sound_emitters {
+            band.push(e.node.clone());
+        }
+        // id 升序成带（稳定序：同 id 语料零样本，后见覆盖注记）。
+        band.sort_by_key(|n| n.object_id);
+        let band_ids: Vec<u32> = band.iter().map(|n| n.object_id).collect();
+        let id_to_band: std::collections::HashMap<u32, usize> = band_ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (*id, i))
+            .collect();
+        let index: std::collections::HashMap<String, usize> = band
             .iter()
             .enumerate()
             .map(|(i, n)| (n.name.clone(), i))
             .collect();
-        let parents: Vec<usize> = (0..nodes.len())
-            .map(|i| {
-                let pid = nodes[i].parent_id;
-                if pid == 0xffff_ffff {
+        let parents: Vec<usize> = band
+            .iter()
+            .map(|n| {
+                if n.parent_id == 0xffff_ffff {
                     usize::MAX
                 } else {
-                    // parent_id=对象 id 域→下标解析（id==下标在真档成立：
-                    // E-0235 节点域锚 objectId 顺序零跳）。
-                    (pid as usize).min(nodes.len().saturating_sub(1))
+                    id_to_band.get(&n.parent_id).copied().unwrap_or(usize::MAX)
                 }
             })
             .collect();
@@ -232,7 +284,8 @@ impl Skeleton {
             .map(|s| s.interval.1.saturating_sub(s.interval.0))
             .unwrap_or(0);
         Self {
-            nodes,
+            nodes: band,
+            band_ids,
             parents,
             index,
             period_ms,
@@ -240,25 +293,69 @@ impl Skeleton {
     }
 
     /// 时刻 T（毫秒，序列域内已取模）→全骨世界变换。
+    ///
+    /// **带序≠拓扑序（真档定谳·带升级刀实测）**：跨节全局 id 带按
+    /// objectId 升序，但真档含**后向父链**（子 id<父 id——如骨父定在
+    /// 后节节点；旧 bones+helpers 双节拼接不暴露此形，十节全带必现）。
+    /// 故求值=备忘录递归（父链深度优先，结果与遍历序无关）；环=语料
+    /// 零样本（in_progress 抵达=按根局部承载+debug 断言在册）。
     pub fn evaluate(&self, t: f32) -> Vec<Xform> {
         let n = self.nodes.len();
-        let mut world = vec![IDENTITY; n];
-        // 声明序=拓扑序（父 id 恒小于子——真档锚 objectId 顺序；逆序兜底
-        // 不做环检测：parent_id 域锚定后环=语料零样本）。
+        let mut world = vec![None; n];
+        let mut visiting = vec![false; n];
         for i in 0..n {
-            let local = node_local(&self.nodes[i], t);
-            let p = self.parents[i];
-            world[i] = if p == usize::MAX {
-                local
-            } else {
-                mul(&world[p], &local)
-            };
+            self.eval_node(i, t, &mut world, &mut visiting);
         }
-        world
+        world.into_iter().map(|w| w.unwrap_or(IDENTITY)).collect()
+    }
+
+    /// 备忘录递归求值单节点（父链深度优先；环=根局部承载）。
+    fn eval_node(
+        &self,
+        i: usize,
+        t: f32,
+        world: &mut [Option<Xform>],
+        visiting: &mut [bool],
+    ) -> Xform {
+        if let Some(w) = world[i] {
+            return w;
+        }
+        if visiting[i] {
+            // 环=语料零样本面：按根局部承载（不 panic 不死循环），调试
+            // 档断言在册。
+            debug_assert!(false, "父链环（语料零样本）：节点带位 {i}");
+            let local = node_local(&self.nodes[i], t);
+            world[i] = Some(local);
+            return local;
+        }
+        visiting[i] = true;
+        let local = node_local(&self.nodes[i], t);
+        let p = self.parents[i];
+        let w = if p == usize::MAX {
+            local
+        } else {
+            mul(&self.eval_node(p, t, world, visiting), &local)
+        };
+        visiting[i] = false;
+        world[i] = Some(w);
+        w
     }
 
     pub fn node_count(&self) -> usize {
         self.nodes.len()
+    }
+
+    /// 带序节点 id（审计面；带下标↔objectId 对应关系见字段注）。
+    pub fn band_ids(&self) -> &[u32] {
+        &self.band_ids
+    }
+
+    /// 带下标→父带下标（`None`=根：parent_id 0xffffffff 或带外 id 承载）。
+    pub fn parent_index(&self, i: usize) -> Option<usize> {
+        match self.parents.get(i) {
+            Some(&p) if p != usize::MAX => Some(p),
+            _ => None,
+        }
     }
 
     pub fn index_of(&self, name: &str) -> Option<usize> {
@@ -329,5 +426,98 @@ mod tests {
         let w = [IDENTITY];
         let v = skin_vertex([1.0, 2.0, 3.0], 0, &w);
         assert_eq!(v, [1.0, 2.0, 3.0]);
+    }
+
+    /// 合成 gen 核（最小区分：id/parent/平移轨）。
+    fn synth_node(id: u32, parent: u32, tx: Option<f32>) -> GenObject {
+        GenObject {
+            name: format!("n{id}"),
+            object_id: id,
+            parent_id: parent,
+            flags: 0,
+            translation: tx.map(|x| crate::model::KeyTrackF32 {
+                line_type: 0,
+                global_seq_id: 0xffff_ffff,
+                frames: vec![crate::model::KeyFrameF32 {
+                    time: 0,
+                    values: vec![x, 0.0, 0.0],
+                    tangents: vec![],
+                }],
+            }),
+            rotation: None,
+            scale: None,
+        }
+    }
+
+    /// 带升级承载面（E-0235 事实㉑）：BONE/LITE/HELP 交错 id 带按
+    /// objectId 升序成带；父链经 id 解析（LITE 段不再被误映射到 helpers
+    /// 前段——旧 bones+helpers 拼接承载的修复面）；带外父 id=根承载。
+    #[test]
+    fn skeleton_band_interleved_and_parent_resolution() {
+        let mut m = MdlxModel::default();
+        // 带：bone0(id0) … bone2(id2)｜light(id3,4)｜helper(id5,6)。
+        m.bones = (0..3)
+            .map(|i| crate::model::BoneNode {
+                node: synth_node(i, if i == 0 { 0xffff_ffff } else { i - 1 }, Some(1.0)),
+                tail: [0, 0],
+            })
+            .collect();
+        m.lights = vec![
+            crate::model::LightNode {
+                node: synth_node(3, 0, Some(2.0)),
+                light_type: 0,
+                floats: [0.0; 6],
+                ambient: None,
+                intensity: None,
+                intensity_b: None,
+                color: None,
+                color_b: None,
+                atten_start: None,
+                atten_end: None,
+                visibility: None,
+            },
+            crate::model::LightNode {
+                node: synth_node(4, 3, None),
+                light_type: 0,
+                floats: [0.0; 6],
+                ambient: None,
+                intensity: None,
+                intensity_b: None,
+                color: None,
+                color_b: None,
+                atten_start: None,
+                atten_end: None,
+                visibility: None,
+            },
+        ];
+        m.helpers = vec![synth_node(5, 4, None), synth_node(6, 3, None)];
+        let sk = Skeleton::build(&m);
+        assert_eq!(sk.node_count(), 7, "带=十节全域（含 LITE）");
+        assert_eq!(sk.band_ids(), &[0, 1, 2, 3, 4, 5, 6]);
+        // 父链经 id 解析：light4→light3→bone0；helper5→light4。
+        assert_eq!(sk.parent_index(4), Some(3));
+        assert_eq!(sk.parent_index(3), Some(0));
+        assert_eq!(sk.parent_index(5), Some(4));
+        assert_eq!(sk.parent_index(0), None, "根");
+        // 位移复合：bone0(+1)←light3(+2)←light4(0)→helper5 挂 light4 不
+        // 乘自身位移带（helper 无轨=恒等局部）。
+        let w = sk.evaluate(0.0);
+        assert!((w[3][12] - 3.0).abs() < 1e-6, "light3=bone0+自身");
+        assert!((w[4][12] - 3.0).abs() < 1e-6, "light4 继承 light3");
+        // 名字面=带下标（真 id 位）。
+        assert_eq!(sk.index_of("n5"), Some(5));
+    }
+
+    /// 带外父 id=根承载（终结体无注册行为面——语料零样本注记）。
+    #[test]
+    fn skeleton_out_of_band_parent_is_root() {
+        let mut m = MdlxModel::default();
+        m.bones = vec![crate::model::BoneNode {
+            node: synth_node(0, 0xffff_ffff, None),
+            tail: [0, 0],
+        }];
+        m.helpers = vec![synth_node(1, 99, None)];
+        let sk = Skeleton::build(&m);
+        assert_eq!(sk.parent_index(1), None, "带外父 id=根承载");
     }
 }
