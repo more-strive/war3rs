@@ -680,7 +680,15 @@ pub const FDF_LOADS: [FdfLoad; 15] = [
     FdfLoad {
         index: 9,
         va: 0x6f2b_da90,
-        buttons: &["Play", "MapInfo", "AdvancedOptions", "CancelButton"],
+        // E-0243 待编排回填收口：四名=槽55 helper 查名实名（"Play(推定)"
+        // 勘正=PlayButton@0x6f984fb0 汇编直证；MapInfo/AdvancedOptions 同
+        // helper 查名面实名 MapInfoButton/AdvancedOptionsButton）。
+        buttons: &[
+            "PlayButton",
+            "MapInfoButton",
+            "AdvancedOptionsButton",
+            "CancelButton",
+        ],
     },
     FdfLoad {
         index: 10,
@@ -733,9 +741,8 @@ pub const FDF_LOADS: [FdfLoad; 15] = [
     },
 ];
 
-/// LMCreate 的 "Play" 名为推定（E-0064 摘要原文「Play(推定)」）——调用方不得将其
-/// 当作已证名。Title 纯代码屏无 FDF 装载（无槽55 覆写）。
-pub const LMCREATE_PLAY_PRESUMED: u8 = 9;
+/// Title 纯代码屏无 FDF 装载（无槽55 覆写）。LMCreate Play 推定已按
+/// E-0243 勘正为实名 PlayButton（上表行内注记；推定常量退役）。
 
 /// 按屏枚举取该屏全部覆写（枚举序）。
 pub fn overrides_for(index: u8) -> impl Iterator<Item = &'static Override> {
