@@ -1,0 +1,40 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f29cfe0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2850c0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d7b60" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2e5e00" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f3b3060" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d39b0" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f090aae" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f090b7b" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f090d52" }
+    }
+  ]
+}

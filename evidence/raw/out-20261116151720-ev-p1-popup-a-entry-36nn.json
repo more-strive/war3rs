@@ -1,0 +1,136 @@
+{
+ "started": "2026-11-16T15:17:20.662Z",
+ "results": [
+  {
+   "call": {
+    "tool": "batch_decompile",
+    "args": {
+     "addresses": [
+      "0x6f090b00"
+     ]
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_5dcbc4a428531fe4a3c1e78e92d761756a5d0ffd2ef035314c9704571a44fe63\",\"subject\":null,\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis\",\"operation\":\"batch_decompile\",\"parameters\":{\"addresses\":[\"0x6f090b00\"]},\"raw_result\":null,\"normalized_result\":{\"items\":[{\"address\":\"0x6f090b00\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}],\"total\":1,\"succeeded\":0,\"failed\":1},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Artifact identity is unavailable for this observation.\",\"Derived by an REA composed workflow.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_5dcbc4a428531fe4a3c1e78e92d761756a5d0ffd2ef035314c9704571a44fe63",
+     "subject": null,
+     "provider": {
+      "id": "rea-workflow",
+      "name": "REA composed investigation workflow",
+      "version": "1"
+     },
+     "analysis_profile": null,
+     "predicate_type": "rea.analysis",
+     "operation": "batch_decompile",
+     "parameters": {
+      "addresses": [
+       "0x6f090b00"
+      ]
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "items": [
+       {
+        "address": "0x6f090b00",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       }
+      ],
+      "total": 1,
+      "succeeded": 0,
+      "failed": 1
+     },
+     "confidence": "derived",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Artifact identity is unavailable for this observation.",
+      "Derived by an REA composed workflow."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_info",
+    "args": {
+     "procedure": "0x6f090b00"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "call": {
+    "tool": "xrefs",
+    "args": {
+     "address": "0x6f090b00"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}"
+     }
+    ],
+    "isError": true
+   }
+  }
+ ],
+ "finished": "2026-11-16T15:17:20.676Z"
+}

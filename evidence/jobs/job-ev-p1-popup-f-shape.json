@@ -1,0 +1,72 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f29e8f0" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f28db7d" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f28dbbf" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f292320" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f29e901" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2cd240" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d8570" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d4db0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2e6440" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d4040" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d3aa0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d9940" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d9d30" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2ce290" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2cf640" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2d99f0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2dce30" }
+    }
+  ]
+}

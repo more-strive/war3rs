@@ -1,0 +1,90 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f090b00"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f06b030",
+          "0x6f29e8f0",
+          "0x6f29d730",
+          "0x6f2cd240",
+          "0x6f2d8570",
+          "0x6f2d4db0",
+          "0x6f2e6440",
+          "0x6f2d4040",
+          "0x6f2d39b0",
+          "0x6f2d3aa0",
+          "0x6f2d9940",
+          "0x6f2d9d30",
+          "0x6f2ce290",
+          "0x6f2cf640",
+          "0x6f2d99f0",
+          "0x6f2dce30",
+          "0x6f2d7b60"
+        ]
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f29d04b", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f28513b", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2d7b71", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2da192", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2e5e65", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2e72de", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f3b30eb", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2994aa", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2b02d0", "length": 40 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f2d3990", "length": 40 }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f29d06b" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f2994ca" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f2b02f0" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f298113" }
+    }
+  ]
+}

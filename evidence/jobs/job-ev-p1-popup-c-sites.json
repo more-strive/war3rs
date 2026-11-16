@@ -1,0 +1,56 @@
+{
+  "calls": [
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f120634", "length": 16 }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6fbb9cd4" }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6fbb9cac" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f29d06b" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f28515b" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2d7b91" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2e5e85" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f3b310b" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2d3a09" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2b02f0" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2e72fe" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2994ca" }
+    },
+    {
+      "tool": "inspect_native_instruction",
+      "args": { "address": "0x6f2da1b2" }
+    }
+  ]
+}

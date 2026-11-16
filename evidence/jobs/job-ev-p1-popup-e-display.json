@@ -1,0 +1,88 @@
+{
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0909c0",
+          "0x6f29c500",
+          "0x6f09aeb0",
+          "0x6f09c6f0",
+          "0x6f0bd7c0",
+          "0x6f30d6f0",
+          "0x6f090aa0",
+          "0x6f090b70",
+          "0x6f090d50"
+        ]
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6fbe535c" }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f979cb4", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9756f0", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f97f274", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9854b8", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9854cc", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9854e0", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9854f0", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f9854f8", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f985508", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f985518", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f97e9a4", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f990d80", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f990d98", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f990dac", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f990dc0", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x6f975718", "length": 48 }
+    }
+  ]
+}
