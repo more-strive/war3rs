@@ -6,7 +6,9 @@ use super::*;
 // ─────────────────────────
 
 /// 字形缓存键（`FUN_6f0d76d0(size,char)`：`(size<<16)|char` u32 打包，
-/// E-0217 事实③）。char 取低 16 位（原体 u32 键的 char 半字）。
+/// E-0217 事实③）。char 取低 16 位——**E-0236⑦ 收口**：原体即
+/// `(size<<0x10)|(char&0xffff)` 显式掩码（引擎走查字节/DBCS 域 ≤0xFFFF），
+/// 非「打包巧合」。
 pub fn glyph_cache_key(size: u16, ch: char) -> u32 {
     ((size as u32) << 16) | ((ch as u32) & 0xffff)
 }
@@ -347,17 +349,17 @@ pub fn text_anchor_e0224(
 }
 
 /// 字号像素链（追加段，2026-11-15 字体度量刀：E-0224 事实② CGxFont 度量
-/// 初始化 FUN_6f0e1200 体的重建侧等价形）：请求高 → `max(请求, 2.0/全局 Y
-/// 缩放)`（+0x1c0；raw 形 `2.0/(DAT_6fbbd358+舍入表项)` 的表活档字节直读
-/// =`{0.0, 2³²}`、正域加 0.0——即干净的 2.0/缩放，Ghidra 伪码 `-(x>>31)`
-/// 实为 SHR 逻辑移位索引 {0,1}）→ round（库内既读 `+0xa4=round(+0x1c0)`
-/// 形）→ `min(…, 32)`（+0xa4 钳 ≤0x20，`+0x1b0←+0xa4`）。`request_px` 为
-/// 已折算像素的请求高（FDF 相对值→像素的装载期写方=E-0224 未决 b，调用方
-/// 以 ×ui_scale 工程承载）；`.max(1.0)` 为 u16 承载护栏（原版链经注册表
-/// 缩放钳 ≤1.0 时下限 ≥2）。
+/// 初始化 FUN_6f0e1200 体的重建侧等价形；2026-11-16 E-0236 消费刀迁至
+/// [`crate::font::metrics::pixel_height_e0236`]——本函数保留为渲染侧入口名，
+/// 行为逐值不变）：请求高 → `max(请求, 2.0/全局 Y 缩放)`（+0x1c0；raw 形
+/// `2.0/(DAT_6fbbd358+舍入表项)` 的表活档字节直读=`{0.0, 2³²}`、正域加 0.0
+/// ——即干净的 2.0/缩放，Ghidra 伪码 `-(x>>31)` 实为 SHR 逻辑移位索引 {0,1}）
+/// → round（库内既读 `+0xa4=round(+0x1c0)` 形）→ `min(…, 32)`（+0xa4 钳 ≤0x20，
+/// `+0x1b0←+0xa4`）。`request_px` 为已折算像素的请求高（FDF 相对值→像素的装载期
+/// 写方=E-0224 未决 b，调用方以 ×ui_scale 工程承载）。`.max(1.0)` 为 u16 承载护栏
+/// （原版链经注册表缩放钳 ≤1.0 时下限 ≥2）。
 pub fn font_pixel_height_e0224(request_px: f32, y_scale: f32) -> u16 {
-    let floored = request_px.max(2.0 / y_scale);
-    floored.round().min(32.0).max(1.0) as u16
+    crate::font::metrics::pixel_height_e0236(request_px, y_scale)
 }
 
 /// 走查收集（sized/anchored 共用私有体：E-0224 事实③ 推进细化——行内序数

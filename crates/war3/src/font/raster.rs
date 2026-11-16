@@ -35,8 +35,11 @@
 //!    **〔E-0224 事实① 已闭合，2026-11-13 线E-1〕**：行高/行进/首行基线/总高=
 //!    本模块 [`line_metrics`]（追加段）；`layout_line` 单行面原样保留。
 //! 5. |c/|r/|n 码点解析（E-0111 FUN_6f0d8780 返回码族在案）不实现——见上。
-//! 6. 缓存键 char 段为 16 位（E-0217 键形）：非 BMP 码点折入低 16 位（与原版键形
-//!    一致的打包行为；原版对非 BMP 的处理不在案）。
+//! 6. ~~缓存键 char 段为 16 位（E-0217 键形）：非 BMP 码点折入低 16 位（原版对非
+//!    BMP 的处理不在案）~~ **〔E-0236⑦ 收口，2026-11-16〕**：`FUN_6f0d76d0` 键
+//!    =`(size<<0x10)|(char&0xffff)`——**显式 `&0xffff`** 折叠（引擎走查为字节/
+//!    DBCS 域 ≤0xFFFF，掩码=防御性），kern 对表同式 `char1<<16|char2`。本模块
+//!    [`glyph_cache_key`] 与体逐位同式（非"打包巧合"）。
 //! 7. 缺字（FT_Get_Char_Index=0 → .notdef）引擎侧行为未证——本模块按 FT2 默认渲染
 //!    .notdef。
 //! 8. TEXTBLOCK 垂直对齐位（bit3/5/4，E-0217 事实①）不在本面（仅水平三态）。
@@ -53,7 +56,8 @@ use freetype::freetype::{
 use freetype::succeeded;
 
 /// E-0217 事实③ 字形缓存键：`(size<<16)|char`（u32 打包；size=像素高 16 位、
-/// char=码点低 16 位——见模块未决⑥）。
+/// char=码点低 16 位）。**E-0236⑦ 收口**：原体 `FUN_6f0d76d0` 即
+/// `(size<<0x10)|(char&0xffff)`——非 BMP 码点显式掩码折低 16 位，本函数逐位同式。
 pub fn glyph_cache_key(size: u16, ch: char) -> u32 {
     ((size as u32) << 16) | ((ch as u32) & 0xFFFF)
 }

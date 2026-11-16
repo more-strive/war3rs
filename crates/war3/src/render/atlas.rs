@@ -53,6 +53,9 @@
 //! ## 未决（沿留，不猜）
 //! - E-0224 未决 a（隐式 ECX 装载）/b（+0x30 字体柄写方）/f（kerning 对差值
 //!   ——E-0234⑦ 定谳=三槽表 miss=0，恒等承载即等价）均不阻塞本发射面。
+//!   **b 已由 E-0236② 收口**（写方唯一入口=SetFont `FUN_6f09ce60`，见
+//!   [`crate::font::chain::set_font_plan`]）；本模块的字体选择面按 E-0236①
+//!   后果链消费（[`TextFontSelection`] 计数，见 [`ScreenTextEmit`]）。
 //! - **阴影面沿留（E-0234① 消费刀登记）**：门=FontShadowColor 声明在场
 //!   （原版门=槽66 `FUN_6f0a9490(4)` 位，位 4 写方推断级；语料色/偏移恒
 //!   成对无反例）；影色 alpha 恒基色（dc380 CONCAT13——声明 A 值不进此路，
@@ -66,7 +69,9 @@ use std::cell::RefCell;
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
+use crate::font::chain::{select_text_font, TextFontSelection};
 use crate::font::raster::{GlyphAtlas, GlyphCache};
+use crate::font::textblock::{ctx_line_height, line_height_source};
 use crate::render::frameui::{
     font_pixel_height_e0224, glyph_cache_key, shadow_offset_e0234, shadow_quads_e0234,
     text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider, MarkupVAlign,
@@ -87,6 +92,9 @@ pub struct AtlasGlyphProvider<'a> {
     cache: &'a RefCell<GlyphCache<'static>>,
     atlas: &'a RefCell<GlyphAtlas>,
     page_base: u32,
+    /// 本 provider 实际装载的字体文件名（E-0236①：名字→文件=恒等绑定；声明
+    /// 后发射面可判定 FDF 字体名是否落到该文件，未声明=选择面未验）。
+    font_file: Option<String>,
 }
 
 impl<'a> AtlasGlyphProvider<'a> {
@@ -100,7 +108,19 @@ impl<'a> AtlasGlyphProvider<'a> {
             cache,
             atlas,
             page_base,
+            font_file: None,
         }
+    }
+
+    /// 声明本 provider 的字体文件名（E-0236① 恒等绑定面；链式构造，缺省未声明）。
+    pub fn with_font_file(mut self, name: impl Into<String>) -> Self {
+        self.font_file = Some(name.into());
+        self
+    }
+
+    /// 已声明的字体文件名（未声明 `None`）。
+    pub fn font_file(&self) -> Option<&str> {
+        self.font_file.as_deref()
     }
 
     /// 页集快照（RGBA8 载荷，`upload_rgba8_mips` 直接可传形；调用方在字形
@@ -230,6 +250,12 @@ pub struct ScreenTextEmit {
     pub frames_emitted: usize,
     /// 跳过 TEXT 帧数（无文本/无字号/矩形不可解——计数承载不静默逐帧行）。
     pub frames_skipped: usize,
+    /// 出字帧中 FDF 字体名与实际装载文件一致（E-0236① 恒等绑定命中）。
+    pub frames_named_font: usize,
+    /// 出字帧中字体名缺失/空/不可装载 → 落默认档 FRIZQT（E-0236① 后果链）。
+    pub frames_fallback_font: usize,
+    /// 出字帧中 provider 未声明字体文件——选择面未验（不猜，E-0236 未决① 边界）。
+    pub frames_font_unverified: usize,
 }
 
 /// 屏 TEXT 帧出字（工程装配面：TEXT 帧→字体参数（E-0224②）→
@@ -450,6 +476,12 @@ fn emit_frame(
                         None => quads,
                     };
                     out.frames_emitted += 1;
+                    // 字体名选择面（E-0236①：名字→文件=恒等绑定；不可装载 → 默认档）。
+                    match select_text_font(params.font_name.as_deref(), provider.font_file()) {
+                        TextFontSelection::Named => out.frames_named_font += 1,
+                        TextFontSelection::DefaultFallback => out.frames_fallback_font += 1,
+                        TextFontSelection::Unverified => out.frames_font_unverified += 1,
+                    }
                     out.quads.extend(quads);
                 } else {
                     out.frames_skipped += 1;
@@ -476,6 +508,8 @@ struct TextParams {
     /// 帧高链值入参（FIXEDSIZE=面像素高/y_scale 等价形、否则=字号×ui_scale）。
     frame_height: f32,
     font_flags: u32,
+    /// FrameFont 首参＝字体名（E-0236① 恒等绑定输入；缺省 `None` → 默认档）。
+    font_name: Option<String>,
     align: crate::font::MarkupAlign,
     /// 垂直对齐（E-0224② FontJustificationV 三名表；缺省 Top=构造零值
     /// 推断级——模块声明 3）。
@@ -557,14 +591,16 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
                 .fold(0u32, |acc, b| acc | b)
         })
         .unwrap_or(0);
-    // 行高源（E-0224① 引擎位 4）：FIXEDSIZE=面像素高/y_scale（FUN_6f0cf000
-    // 等价形）、否则=帧高链值=字号（rt+0x34 换算面）。
-    let fixedsize = crate::font::markup_fixedsize(font_flags);
-    let frame_height = if fixedsize {
-        px_height / y_scale
-    } else {
-        px_height
-    };
+    // 字体名（E-0236①：FrameFont 首参＝名，恒等绑定后即开档名候选；名不可装载
+    // 时引擎走「柄 0 → 父链 → 默认档」——本面在 provider 已声明文件时计数回退）。
+    let font_name = frame_font.and_then(|v| v.first()).and_then(|v| match v {
+        crate::fdf::Value::Str(s) => Some(s.clone()),
+        _ => None,
+    });
+    // 行高源（E-0236③：引擎位 4=FIXEDSIZE ∧ ¬(ctx+0x70 & 0x80 斜体)——斜体位在
+    // FDF 驱动链静态不可达（E-0220 静态无写方），故 ctx 旗标取 0）。
+    let source = line_height_source(font_flags, 0);
+    let frame_height = ctx_line_height(source, px_height, px_height, y_scale);
     // 水平对齐（三名表 0/1/2；缺省左=构造零值面）。
     let align = last_prop(node, "FontJustificationH")
         .and_then(|v| v.first())
@@ -648,6 +684,7 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         font_size,
         frame_height,
         font_flags,
+        font_name,
         align,
         align_v,
         color,

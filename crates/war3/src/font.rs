@@ -21,9 +21,14 @@
 //! 未取证面不实现（不猜）：注册表填充侧（E-0096 未决③：6f0c8460 仅 2 自域调用址、
 //! 6f0c5c50 零 xref）、注册表插入/查找函数体（E-0077 未决④）、FUN_6f0cebd0 体内部
 //! 与 `"%s-%d-%f"` 中 `%d` 实参来源（E-0096 未决②）、FUN_6f153fc0（GetWindowsDirectoryA
-//! 加 `fonts\` 前缀）消费方。本模块的「名字→文件绑定」一律显式来自外部填充入口
-//! [`BindingOrigin::ExternalFill`]——这是 E-0096 缺位定案的忠实表达：绑定侧在
-//! Game.dll 静态面不存在，绝不从 war3skins 映射行或任何臆造机制自动生成。
+//! 加 `fonts\` 前缀）消费方。
+//!
+//! **E-0236 收口（2026-11-16）**：「名字→文件绑定缺位」不再按缺位处理——绑定模板
+//! `0x6f95193c="%s"`（read_bytes 钉值）定谳为**字体名原样拷贝**（无 dfst/war3skins
+//! 映射参与），注册表填充侧定谳为**惰性自域插入**（`FUN_6f17f870` miss 自插）。
+//! 故 [`BindingOrigin::ExternalFill`] 降级为历史假想态承载，真实绑定语义在
+//! [`chain::font_file_for_name`]（恒等）与 [`chain::FontCacheRegistry`]（惰性缓存）。
+//! 沿留=face 装载带内层名字→数据获取（E-0236 未决①）。
 
 /// 引擎硬编码回退字体文件名（E-0096 终裁①；串 `FRIZQT__.TTF`@0x6f95d410，E-0040/E-0096）。
 ///
@@ -35,6 +40,22 @@ pub mod markup;
 
 pub use gdi_consumers::*;
 pub use markup::*;
+
+// ===== E-0236 消费段（2026-11-16 P0 FDF/字体/文本布局刀；无门） =====
+// 三子模块逐面消费 `docs/evidence/e0236.md` 五面定谳（本窗零新取证）：
+// - [`chain`]：名字→文件绑定 `"%s"` 原样拷贝（E-0096① 收口）/ 惰性名键注册表 /
+//   名源三通道 / 句柄 0 的父链与默认档回退 / SetFont 写 `+0x30` + 通知槽三件套。
+// - [`textblock`]：TEXTBLOCK ctx 字段面 / 行高源二选一（FIXEDSIZE∧¬斜体）/
+//   对齐解码与编码互逆 / 内嵌 ctx 链 LRU / 矩形第三分量门。
+// - [`metrics`]：CGxFont 请求高→像素高→ascender 像素（半元取整）/ em 比 /
+//   OUTLINE 面。
+pub mod chain;
+pub mod metrics;
+pub mod textblock;
+
+pub use chain::*;
+pub use metrics::*;
+pub use textblock::*;
 
 pub const FRIZQT_TTF: &str = "FRIZQT__.TTF";
 
@@ -349,14 +370,16 @@ pub const TSEXPLICITLIST_RESIZE_CALL_SITES: [u32; 2] = [0x6f0c_88a9, 0x6f0c_8b5d
 /// （E-0077 事实③）。节点三字各自的语义未取证（E-0077 未决④）。
 pub const SIMPLEFONT_NODE_STRIDE: usize = 0xC;
 
-/// 名字→文件绑定的来源（E-0096 终裁③的忠实表达）。
+/// 名字→文件绑定的来源（E-0096 终裁③ 的历史承载面；E-0236① 已给出机制）。
 ///
-/// 单变体：绑定**只能**来自显式外部填充。Game.dll 静态面内不存在名字→dfst 文件
-/// 的绑定机制（排除链见 [`war3skins_font_line_consumers`] 文档）；若未来取证定位
-/// 填充侧（E-0096 未决①候选一），须先登记证据再扩展本枚举，不得先行臆造。
+/// 单变体：绑定只能来自显式外部填充。Game.dll 静态面内不存在名字→dfst 文件的
+/// 绑定机制（排除链见 [`war3skins_font_line_consumers`] 文档）。**E-0236① 定谳**：
+/// 真实机制是模板 `"%s"` 原样拷贝（名字即文件名，无映射表）——本枚举不再代表
+/// 引擎行为，只保留为「假如存在绑定表」的假想态；真实绑定见
+/// [`chain::font_file_for_name`]。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BindingOrigin {
-    /// 外部填充（模型占位输入，对应未决①候选一「字体名注册表填充侧」的空缺）。
+    /// 外部填充（历史假想态承载；E-0236① 后引擎侧真实语义=恒等绑定）。
     ExternalFill,
 }
 
@@ -386,9 +409,10 @@ pub struct SimpleFontSlot {
 /// 「名字等价查询」建模，不宣称哈希序/intern 语义（大小写折叠行为未取证，
 /// 故精确匹配；同 frametype 模块对 Ordinal_590 的处理惯例）。
 ///
-/// **绑定侧缺位表达**（E-0096 终裁③）：新注册表零绑定；绑定的唯一入口是
-/// [`SimpleFontRegistry::bind_external`]（显式外部填充）。不存在从 war3skins
-/// 映射行、语料或其他机制自动填充的路径。
+/// **绑定语义（E-0096③ → E-0236① 收口）**：本注册表零绑定；`bind_external` 只给
+/// 「存在绑定表」的假想态提供可测输入。引擎真实语义=名字原样当文件名
+/// （[`chain::font_file_for_name`]），填充侧=惰性自域插入
+/// （[`chain::FontCacheRegistry`]）——不再有「无从自动填充」的悬念。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SimpleFontRegistry {
     /// 名字→文件绑定集（外部填充；按名查询的数据面）。
@@ -407,17 +431,18 @@ pub enum LookupOutcome {
 }
 
 impl SimpleFontRegistry {
-    /// 空注册表：SIMPLEFONTSTRINGREGHASH/TSExplicitList 原版填充侧未定位
-    /// （E-0096 未决③），故初始态零绑定、零槽。
+    /// 空注册表：SIMPLEFONTSTRINGREGHASH 无独立填充方（E-0236① 定谳：解析器 miss
+    /// 自域插入，见 [`chain::FontCacheRegistry`]），TSExplicitList 槽组仅自域扩缩
+    /// （E-0096 未决③ 两调用址）——故初始态零绑定、零槽。
     pub fn new() -> Self {
         Self::default()
     }
 
     /// 显式外部填充一条名字→文件绑定（模型面唯一绑定入口）。
     ///
-    /// **这不是已证引擎机制**：E-0096 终裁③定案名字→文件绑定不在 Game.dll 静态
-    /// 可达面；本方法只是给「绑定侧存在」的假想态提供可测输入（未决①候选一的
-    /// 占位），使装载序的查询侧可被执行验证。同名重填覆盖旧绑定。
+    /// **这不是引擎机制**（E-0236① 定谳：引擎侧绑定=名字原样当文件名，无绑定表
+    /// ——见 [`chain::font_file_for_name`]）；本方法只给「绑定表存在」的假想态提供
+    /// 可测输入，使装载序的查询侧可被执行验证。同名重填覆盖旧绑定。
     pub fn bind_external(&mut self, name: &str, file: &str) {
         let binding = NameBinding {
             name: name.to_string(),

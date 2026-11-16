@@ -118,6 +118,17 @@ required-features = ["render"]
 name = "font_kern_e0234"
 required-features = ["render"]
 
+# E-0236 字体装载期写方与选择链消费验收（2026-11-16 P0 FDF/字体/文本布局刀）：
+# 名字→文件恒等绑定/惰性名键注册表/名源三通道/句柄 0 回退链/SetFont 写方/
+# TEXTBLOCK ctx 面/CGxFont 度量——全静态语义断言，无 feature 门。
+[[test]]
+name = "font_chain_e0236"
+
+# E-0224② 字体字段写入表验收（同刀）：表行 ↔ 152 行掩码 setter 表 ↔ 属性 token
+# 名单三向交叉核对 + APPLY 序缺口（FontColor 未决）+ Pending 面。
+[[test]]
+name = "fdf_fontfields_e0224"
+
 # E-0235 消费·实体渲染生命周期验收（2026-11-16 实体渲染刀；模块已晋升 lib
 # ——2026-11-16 渲染链接线收口刀，前 #[path] 双编译形态退役）。
 [[test]]

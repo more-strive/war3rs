@@ -1,0 +1,524 @@
+//! E-0236 字体装载期写方与选择链：名字→文件绑定 = `"%s"` 原样拷贝 / 惰性名键
+//! 注册表 / 名源三通道 / 句柄 0 的父链与默认档回退 / 失败面 / SetFont 写方。
+//!
+//! 证据（`docs/evidence/e0236.md` 事实①②⑥，2026-11-16 取证窗；本模块纯消费）：
+//! - **名字→文件绑定 = 恒等**（事实①）：AUCGxFont init `FUN_6f0da530` 首行
+//!   `Ordinal_578(this+0xac, 0x104, &DAT_6f95193c, name)`，模板
+//!   `0x6f95193c="%s\0"`（read_bytes 直读）——**字体名原样拷入 0x104 缓冲，无
+//!   dfst/war3skins 字体节映射参与**。这是 E-0096 终裁③（war3skins font 节零
+//!   消费者）的机制解释：不存在名字→文件表，FDF 里的 `FrameFont MasterFont`
+//!   被当作**文件名** `MasterFont` 去开档。对外唯一入口 [`font_file_for_name`]。
+//!   附带：`Ordinal_578` = snprintf 族跳板（事实⑥，RVA 0x3ae30）——拷贝语义按
+//!   snprintf 截断（0x104 缓冲含 NUL），见 [`font_name_buffer_copy`]。
+//! - **注册表填充侧 = 惰性自域**（事实①）：`FUN_6f17f870(名,尺寸,旗标)` →
+//!   `Ordinal_578` 键 `"%s-%d-%f"` → `FUN_6f17f2d0` 查 → miss 插节点
+//!   （`FUN_6f17eee0`）→ `FUN_6f0cebd0` 创建；失败 `FUN_6f17fe40` 摘节点。
+//!   E-0096「填充侧自域触发 / 模块外」两候选＝**前者为真**——本模块
+//!   [`FontCacheRegistry`] 即该填充/查询侧。
+//! - **名源三通道**（事实①，装配带 `FUN_6f0959a0`）：①帧自有 intern 串
+//!   （`FUN_6f0516f0`）；②缺省空串（`&DAT_6f950d90` 零字节）；③运行期覆写钩
+//!   `DAT_6fbb9ca8`（帧 +0x54 非零时回调填 0x104 缓冲，故覆写优先）。
+//! - **空名/非档名后果链**（事实①）：face 装载失败（+0xa0=0）→ 创建失败 →
+//!   节点摘除 → **帧字体柄 0** → 文本帧走父链 → 仍无则默认档（FRIZQT 族，
+//!   E-0096① 两处无条件装载）。
+//! - **`+0x30` 写方唯一入口 = SetFont**（事实②）：`FUN_6f09ce60` 释旧柄 →
+//!   `FUN_6f099ac0(name)`（薄壳→`6f17f870`）→ 写 `+0x30` → `vt+0x7c` 通知；
+//!   通知槽语义对 0x7c 字体 / 0x80 字号 / 0x84 广播（0x80 体 `FUN_6f0a9d30`：
+//!   字号未设（+0x34≤0）则向子链下行 + 重排队；0x84 体 `FUN_6f09b7f0`：根帧门
+//!   `+0x2c==0` ∧ 当前屏守卫 `DAT_6fbb9d8c==this`）。
+//!
+//! 未证不实现（沿留，不猜）：
+//! - **face 装载带内层名字→数据获取**（E-0236 未决①）：`FUN_6f0e1bd0` 读
+//!   obj+0xac 后的开档路径未逐体，版本化名注册表（`FUN_6f324ad0`）是否在开档侧
+//!   参与＝候选。故「档内有哪些字体文件」由调用方以 [`FontInventory`] 显式供给，
+//!   本模块**不冒充** Storm 开档实现。
+//! - `DAT_6fbb9ca8` 钩安装方（未决③）；`FUN_6f0cebd0` 体内部（E-0096 未决②）
+//!   ——`Size`/`scale` 如何进 FT 面尺寸由 raster 面（E-0150 度量链）承载。
+
+use super::{cache_key, fallback_slot_loads, FONT_NAME_BUF, FRIZQT_TTF};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 一、名字→文件绑定（事实①：`"%s"` 原样拷贝）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 名字→文件绑定模板串（`0x6f95193c`，事实① read_bytes 钉值）。
+pub const FONT_NAME_BINDING_TPL: &str = "%s";
+
+/// 绑定模板串 VA（`0x6f95193c`）。
+pub const FONT_NAME_BINDING_TPL_VA: u32 = 0x6f95_193c;
+
+/// 名字→文件绑定：**恒等**（事实①——模板 `"%s"` 原样拷贝，无 dfst 映射）。
+///
+/// 输入 FDF 字体名（`FrameFont`/`Font` 首参，E-0096 B2：语料全按名引用），输出
+/// 交给 face 装载的开档名。**不得**在此接入 war3skins 映射行
+/// （[`super::WAR3SKINS_DFST_PATH`] 在 Game.dll 静态面零消费者，E-0096 终裁③）；
+/// 名字非档内文件时的后果见 [`FontLoadFailure::NotInArchive`]。
+pub fn font_file_for_name(name: &str) -> &str {
+    name
+}
+
+/// snprintf 式拷贝进 0x104 缓冲（事实①/⑥：`Ordinal_578` = snprintf 族跳板）。
+///
+/// 缓冲长 [`FONT_NAME_BUF`]（0x104）含终止 NUL ⇒ 名最长 0x103 字节；超长按字节
+/// 截断到字符边界（UTF-8 名不切半个码点）。返回值=实际落入缓冲的名字。
+pub fn font_name_buffer_copy(name: &str) -> &str {
+    let max = FONT_NAME_BUF - 1;
+    if name.len() <= max {
+        return name;
+    }
+    let mut end = max;
+    while end > 0 && !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    &name[..end]
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 二、名源三通道（事实①：装配带 FUN_6f0959a0）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 运行期覆写钩全局址（`DAT_6fbb9ca8`，事实①）。
+pub const FONT_NAME_HOOK_ADDR: u32 = 0x6fbb_9ca8;
+
+/// 覆写钩门：帧 +0x54 非零时回调填 0x104 缓冲（事实①）。
+pub const FONT_NAME_HOOK_FRAME_OFF: u32 = 0x54;
+
+/// 缺省空串源（`&DAT_6f950d90`＝零字节，事实①）。
+pub const EMPTY_NAME_STR_VA: u32 = 0x6f95_0d90;
+
+/// SetFont 门：帧 +0x50 旗标 bit2（事实①——`FUN_6f09ce60` 门内装配带调用）。
+pub const FRAME_SET_FONT_GATE_OFF: u32 = 0x50;
+
+/// 门位（bit2）。
+pub const FRAME_SET_FONT_GATE_BIT: u32 = 0x4;
+
+/// 字体名源三通道（事实①）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FontNameSource {
+    /// ①帧自有 intern 串（`FUN_6f0516f0` 串堆访问器，E-0211R）。
+    FrameIntern(String),
+    /// ②缺省空串（`&DAT_6f950d90` 零字节）——后果链入口
+    /// （[`FontLoadFailure::EmptyName`]）。
+    DefaultEmpty,
+    /// ③运行期覆写钩（`DAT_6fbb9ca8`，帧 +0x54 非零时回调填缓冲）。
+    RuntimeHook(String),
+}
+
+impl FontNameSource {
+    /// 生效名（缺省空串支=空串——引擎拷入空名走失败链，不跳过面）。
+    pub fn name(&self) -> &str {
+        match self {
+            FontNameSource::FrameIntern(s) | FontNameSource::RuntimeHook(s) => s,
+            FontNameSource::DefaultEmpty => "",
+        }
+    }
+
+    /// 是否走空名失败链。
+    pub fn is_empty(&self) -> bool {
+        self.name().is_empty()
+    }
+}
+
+/// 按事实① 三通道取生效名源：覆写钩（帧 +0x54 非零）优先 → 帧 intern 串 →
+/// 缺省空串。
+pub fn frame_font_name(intern: Option<&str>, hook: Option<&str>) -> FontNameSource {
+    match hook {
+        Some(s) => FontNameSource::RuntimeHook(s.to_owned()),
+        None => match intern {
+            Some(s) => FontNameSource::FrameIntern(s.to_owned()),
+            None => FontNameSource::DefaultEmpty,
+        },
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 三、字体句柄与惰性名键注册表（事实①：FUN_6f17f870 链）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 字体对象柄（CGxFont 句柄；**0=无效**——事实①「创建失败 → 帧字体柄 0」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FontHandle(u32);
+
+impl FontHandle {
+    /// 无效柄（0）——面装载/创建失败后的落点，选择链据此上溯父链。
+    pub const INVALID: FontHandle = FontHandle(0);
+
+    /// 由原始 dword 建柄（0 保持无效语义）。
+    pub fn new(raw: u32) -> Self {
+        FontHandle(raw)
+    }
+
+    /// 原始 dword。
+    pub fn raw(self) -> u32 {
+        self.0
+    }
+
+    /// 有效（非 0）。
+    pub fn is_valid(self) -> bool {
+        self.0 != 0
+    }
+}
+
+/// 字体装载/创建失败面（事实① 后果链；**失败不建缓存节点**）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontLoadFailure {
+    /// 空名（名源通道② 或空 intern 串）→ face 装载失败。
+    EmptyName,
+    /// 名非档内文件（恒等绑定后开档 miss）→ face 装载失败。
+    NotInArchive,
+    /// face 成功但字体对象创建失败（`FUN_6f0cebd0` 失败支；体内部未证——
+    /// E-0096 未决②）。
+    CreateRejected,
+}
+
+/// 档内可用字体文件名集（**显式外部输入**）。
+///
+/// 原版为 Storm 按名开档（face 装载带内层，E-0236 未决①）——该层未逐体，本结构
+/// 只承载「这些名字在档内存在」这一事实面，不做开档。名字比较按 ASCII 忽略大小写
+/// （face 缓存查用 `Ordinal_509` 大小写不敏感比对，E-0150；档名哈希亦不区分大小写，
+/// E-0006）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FontInventory {
+    files: Vec<String>,
+}
+
+impl FontInventory {
+    /// 由文件名集建（如 `["FRIZQT__.TTF"]`）。
+    pub fn new(files: &[&str]) -> Self {
+        Self {
+            files: files.iter().map(|f| (*f).to_owned()).collect(),
+        }
+    }
+
+    /// 仅引擎回退字体 `FRIZQT__.TTF`（E-0096① 两处无条件装载——最小语料面）。
+    pub fn frizqt_only() -> Self {
+        Self::new(&[FRIZQT_TTF])
+    }
+
+    /// 名是否在档内（ASCII 忽略大小写）。
+    pub fn contains(&self, name: &str) -> bool {
+        self.files.iter().any(|f| f.eq_ignore_ascii_case(name))
+    }
+
+    /// 文件集（只读）。
+    pub fn files(&self) -> &[String] {
+        &self.files
+    }
+}
+
+/// 一个已创建字体缓存条目（键 `"%s-%d-%f"`，事实①）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FontCacheEntry {
+    /// 缓冲键（[`super::cache_key`] 产物）。
+    pub key: String,
+    /// 字体名（恒等绑定后即文件名的候选）。
+    pub name: String,
+    /// `%d` 实参（尺寸域；来源未取证——E-0096 未决②，由调用方供给）。
+    pub size: i32,
+    /// `%f` 实参（缩放，钳 ≤1.0——E-0224② `FUN_6f17f870` 键段）。
+    pub scale: f32,
+    /// 字体对象柄（有效）。
+    pub handle: FontHandle,
+}
+
+/// 一次解析的三态（事实①：命中 / 新建 / 失败摘节点）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontCacheOutcome {
+    /// 注册表命中（不重建）。
+    Hit,
+    /// miss → 插入节点 → 创建成功。
+    Created,
+    /// 失败——节点已摘（`FUN_6f17fe40`），下次同键仍 miss。
+    Failed(FontLoadFailure),
+}
+
+/// 一次解析结果。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FontCacheResolve {
+    /// 缓冲键（无论成败均产——键在创建前格式化）。
+    pub key: String,
+    /// 三态。
+    pub outcome: FontCacheOutcome,
+    /// 成功时的柄；失败 `None`（对应帧字体柄 0）。
+    pub handle: Option<FontHandle>,
+}
+
+/// 惰性名键字体注册表（事实①：`FUN_6f17f870` 填充/查询侧；E-0096② 缓存机器）。
+///
+/// 查找按**键串**精确比对（`"%s-%d-%f"` 产物；原版 `FUN_6f17f2d0` 走 Ordinal_590
+/// 哈希+Ordinal_508 串比——哈希序未转录，等价查询面用精确键串承载）。
+#[derive(Debug, Clone)]
+pub struct FontCacheRegistry {
+    entries: Vec<FontCacheEntry>,
+    next_handle: u32,
+    hits: u64,
+    misses: u64,
+    failures: u64,
+}
+
+impl Default for FontCacheRegistry {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            next_handle: 1,
+            hits: 0,
+            misses: 0,
+            failures: 0,
+        }
+    }
+}
+
+impl FontCacheRegistry {
+    /// 空注册表（初始零条目——填充侧惰性，事实①）。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 按（名, 尺寸, 缩放）解析字体对象（= `FUN_6f17f870` 链）。
+    ///
+    /// 序（事实①）：缩放钳 ≤1.0 → 键 `"%s-%d-%f"` → 查 → 命中返柄；miss 名空/不在
+    /// 档内 → 失败（不建节点）；否则插节点并创建。
+    pub fn resolve(
+        &mut self,
+        name: &str,
+        size: i32,
+        scale: f32,
+        inventory: &FontInventory,
+    ) -> FontCacheResolve {
+        // 事实①：`FUN_6f17f870` 缩放钳 ≤1.0（E-0224② 键段）。
+        let scale = scale.min(1.0);
+        let key = cache_key(name, size, scale);
+        if let Some(e) = self.entries.iter().find(|e| e.key == key) {
+            self.hits += 1;
+            return FontCacheResolve {
+                key,
+                outcome: FontCacheOutcome::Hit,
+                handle: Some(e.handle),
+            };
+        }
+        self.misses += 1;
+        let failure = if name.is_empty() {
+            Some(FontLoadFailure::EmptyName)
+        } else if !inventory.contains(font_file_for_name(name)) {
+            Some(FontLoadFailure::NotInArchive)
+        } else {
+            None
+        };
+        if let Some(f) = failure {
+            // 事实①：创建失败 → FUN_6f17fe40 摘节点——失败不入表。
+            self.failures += 1;
+            return FontCacheResolve {
+                key,
+                outcome: FontCacheOutcome::Failed(f),
+                handle: None,
+            };
+        }
+        let handle = FontHandle::new(self.next_handle);
+        self.next_handle += 1;
+        self.entries.push(FontCacheEntry {
+            key: key.clone(),
+            name: name.to_owned(),
+            size,
+            scale,
+            handle,
+        });
+        FontCacheResolve {
+            key,
+            outcome: FontCacheOutcome::Created,
+            handle: Some(handle),
+        }
+    }
+
+    /// 条目数（=注册表节点数）。
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 是否空表。
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// 缓存命中次数。
+    pub fn hits(&self) -> u64 {
+        self.hits
+    }
+
+    /// miss 次数（含失败——失败不建节点，故同键可重复 miss）。
+    pub fn misses(&self) -> u64 {
+        self.misses
+    }
+
+    /// 失败次数。
+    pub fn failures(&self) -> u64 {
+        self.failures
+    }
+
+    /// 条目（只读）。
+    pub fn entries(&self) -> &[FontCacheEntry] {
+        &self.entries
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 四、选择链：帧自有 → 父链 → 默认档（事实① 后果链 / E-0096① 回退双槽）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 帧字体选择结果（E-0236① 后果链的可执行形）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum FontSelection {
+    /// 帧自有字体柄有效。
+    Frame(FontHandle),
+    /// 帧柄为 0 → 上溯父链命中（`depth`=向上层数，1=直接父）。
+    Ancestor { handle: FontHandle, depth: usize },
+    /// 全链无柄 → 默认档表（E-0096①：FRIZQT 双槽无条件装载；本模型取槽 0）。
+    DefaultSlot {
+        slot: usize,
+        file: &'static str,
+        scale: f32,
+    },
+}
+
+/// 沿帧链解析字体（自有 → 父链逐级 → 默认档）。
+///
+/// `own`=帧字体柄（0 → [`FontHandle::INVALID`] 或 `None` 等价）；`ancestors`=父链
+/// 自近及远。默认档取 [`fallback_slot_loads`] 槽 0（`FRIZQT__.TTF`，缩放
+/// [`SLOT_EFFECTIVE_SCALE`]）。
+pub fn resolve_font_selection(
+    own: Option<FontHandle>,
+    ancestors: &[Option<FontHandle>],
+) -> FontSelection {
+    if let Some(h) = own {
+        if h.is_valid() {
+            return FontSelection::Frame(h);
+        }
+    }
+    for (i, h) in ancestors.iter().enumerate() {
+        if let Some(h) = h {
+            if h.is_valid() {
+                return FontSelection::Ancestor {
+                    handle: *h,
+                    depth: i + 1,
+                };
+            }
+        }
+    }
+    let slot = fallback_slot_loads(false)[0];
+    FontSelection::DefaultSlot {
+        slot: slot.slot,
+        file: slot.file,
+        scale: slot.scale,
+    }
+}
+
+/// 文本字体名与「实际装载字体文件」的对齐结论（渲染侧回退计数用）。
+///
+/// 语义边界：FDF 名经恒等绑定（[`font_file_for_name`]）后若不能开档即走默认档
+/// （E-0236①）——故 `name` 与已装载文件名不等即视为**回退默认档**。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFontSelection {
+    /// 名与已装载文件一致（大小写不敏感）。
+    Named,
+    /// 名缺失/空/不可装载 → 默认档（FRIZQT）。
+    DefaultFallback,
+    /// 调用方未声明已装载文件名——选择面未验（不猜）。
+    Unverified,
+}
+
+/// 判定文本帧字体名是否落到已装载文件（见 [`TextFontSelection`]）。
+pub fn select_text_font(name: Option<&str>, loaded_file: Option<&str>) -> TextFontSelection {
+    let Some(loaded) = loaded_file else {
+        return TextFontSelection::Unverified;
+    };
+    match name {
+        Some(n) if !n.is_empty() && n.eq_ignore_ascii_case(loaded) => TextFontSelection::Named,
+        _ => TextFontSelection::DefaultFallback,
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 五、SetFont 写方与通知槽（事实②：+0x30 唯一写入口）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// SetFont 体（`FUN_6f09ce60`，事实②：`+0x30` 写方唯一入口）。
+pub const SET_FONT_FN: u32 = 0x6f09_ce60;
+
+/// 名解析薄壳（`FUN_6f099ac0` → `6f17f870`；callers 恰二，事实②）。
+pub const SET_FONT_NAME_RESOLVE_FN: u32 = 0x6f09_9ac0;
+
+/// 运行侧字体柄字段（CTextFrame `+0x30`）。
+pub const FRAME_FONT_HANDLE_OFF: u32 = 0x30;
+
+/// 运行侧字号字段（CTextFrame `+0x34`）。
+pub const FRAME_FONT_SIZE_OFF: u32 = 0x34;
+
+/// 字形旗标块字段（CTextFrame `+0x1f0`，指针→{flags,mask}，E-0224②）。
+pub const FRAME_FONT_FLAGS_BLOCK_OFF: u32 = 0x1f0;
+
+/// 通知槽：字体变更（SetFont 尾）。
+pub const NOTIFY_FONT_CHANGED_SLOT: u32 = 0x7c;
+
+/// 通知槽：字号变更（`FUN_6f09cea0` 尾；体=`FUN_6f0a9d30`）。
+pub const NOTIFY_SIZE_CHANGED_SLOT: u32 = 0x80;
+
+/// 通知槽：全树广播下行（体=`FUN_6f09b7f0`）。
+pub const NOTIFY_BROADCAST_SLOT: u32 = 0x84;
+
+/// 字号通知体（`FUN_6f0a9d30`）行为分派。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SizeNotifyAction {
+    /// 字号已设（`+0x34` > 0）——就地生效。
+    SetSize,
+    /// 字号未设（`+0x34` ≤ 0）——向子链（`+0x1c`）下行 `vt+0x80` 并重排队
+    /// （`FUN_6f0bd630(0)`＝E-0111 布局面消费对接）。
+    DescendChildren,
+}
+
+/// 字号变更通知动作（事实②：字号未设则下行 + 重排队）。
+pub fn size_notify_action(size: f32) -> SizeNotifyAction {
+    if size > 0.0 {
+        SizeNotifyAction::SetSize
+    } else {
+        SizeNotifyAction::DescendChildren
+    }
+}
+
+/// 广播通知（`FUN_6f09b7f0`）能否到达本帧（事实②：根帧门 `+0x2c==0` ∧ 当前屏
+/// 守卫 `DAT_6fbb9d8c==this`）。
+pub fn broadcast_reaches(is_root: bool, on_current_screen: bool) -> bool {
+    is_root && on_current_screen
+}
+
+/// SetFont 一步（事实② 体序：释旧 → 解析名 → 写 +0x30 → 通知 vt+0x7c）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum SetFontStep {
+    /// 释旧柄（`FUN_6f04f1a0` 引用计数释放；旧柄有效才发生）。
+    ReleaseOld(FontHandle),
+    /// `FUN_6f099ac0(name)` 名解析（失败落点=0）。
+    ResolveName(String),
+    /// 写 `+0x30`（失败时为 [`FontHandle::INVALID`]）。
+    WriteHandle(FontHandle),
+    /// `(**(vt+0x7c))(柄)` 通知。
+    NotifyFontChanged,
+}
+
+/// SetFont 执行计划（事实② 体序的可执行形）。
+///
+/// `resolved`=解析结果（失败传 [`FontHandle::INVALID`]——写 0 后通知照发，事实②
+/// 体尾无条件通知）。
+pub fn set_font_plan(
+    old: Option<FontHandle>,
+    name: &str,
+    resolved: FontHandle,
+) -> Vec<SetFontStep> {
+    let mut steps = Vec::with_capacity(4);
+    if let Some(h) = old {
+        if h.is_valid() {
+            steps.push(SetFontStep::ReleaseOld(h));
+        }
+    }
+    steps.push(SetFontStep::ResolveName(name.to_owned()));
+    steps.push(SetFontStep::WriteHandle(resolved));
+    steps.push(SetFontStep::NotifyFontChanged);
+    steps
+}

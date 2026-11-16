@@ -60,7 +60,9 @@ pub const CRT_MAGIC_PACK_VA: u32 = 0x6fa5_ab10;
 pub mod convert;
 pub mod masks;
 pub mod rcstring;
+pub mod text_apply;
 
 pub use convert::*;
 pub use masks::*;
 pub use rcstring::*;
+pub use text_apply::*;

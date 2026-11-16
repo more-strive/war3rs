@@ -900,4 +900,54 @@ mod real_corpus {
         assert_eq!(quads, quads2, "双跑 quad 序逐值同值");
         let _ = compiler;
     }
+
+    // ── ⑦ 字体名选择面计数（E-0236① 消费刀）──
+
+    /// 语料字体名（`MasterFont` 等，E-0096 B2）经**恒等绑定**（名字即开档名）后
+    /// 与已装载的 `FRIZQT__.TTF` 不等 ⇒ 引擎走「柄 0 → 父链 → 默认档」——出字帧
+    /// 记「回退默认档」；provider 未声明字体文件时计「未验」而不猜。计数不改发射
+    /// 产物（两条选择路径 quad 逐值同值）。
+    #[test]
+    fn font_selection_counters_corpus() {
+        let Some((_compiler, tree, arena, root)) = menu_chain() else {
+            return;
+        };
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let host = LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        };
+
+        // ① 声明已装载文件=FRIZQT：语料名不等于它 ⇒ 回退默认档计数。
+        let provider =
+            AtlasGlyphProvider::new(&cache, &atlas, 0).with_font_file(war3::font::FRIZQT_TTF);
+        assert_eq!(provider.font_file(), Some(war3::font::FRIZQT_TTF));
+        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+        assert!(emit.frames_emitted > 0, "MainMenu 真树出字");
+        assert_eq!(emit.frames_font_unverified, 0, "已声明文件 ⇒ 无未验帧");
+        assert_eq!(
+            emit.frames_named_font + emit.frames_fallback_font,
+            emit.frames_emitted,
+            "选择面计数覆盖出字帧"
+        );
+        assert!(
+            emit.frames_fallback_font > 0,
+            "语料字体名（MasterFont/EscMenuTextFont 等）≠ FRIZQT 文件名 ⇒ 默认档回退"
+        );
+
+        // ② 未声明文件 → 未验计数（不猜），且发射产物逐值不变。
+        let plain = AtlasGlyphProvider::new(&cache, &atlas, 0);
+        assert_eq!(plain.font_file(), None);
+        let emit2 = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &plain);
+        assert_eq!(
+            emit2.frames_font_unverified, emit2.frames_emitted,
+            "未声明 ⇒ 全部未验"
+        );
+        assert_eq!(emit2.frames_named_font + emit2.frames_fallback_font, 0);
+        assert_eq!(emit2.quads, emit.quads, "计数不改变发射产物");
+    }
 }
