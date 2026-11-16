@@ -192,6 +192,30 @@ pub struct HitCandidate {
     pub enabled: bool,
 }
 
+/// 布局求值矩形表→命中候选（E-0244×E-0222 接线面）。
+///
+/// 输入=[`crate::render::layout_px_rects`] 产物（SlotQuadEval 单一源，像素
+/// 矩形 [x0,y0,x1,y1]）；输出序=**倒 painter 序（topmost-first，后绘在上）**
+/// ——引擎逐子游走体未证〔未决①〕，topmost-first 为显式承载注记。
+/// `accept_set`/`enabled` 仍为逐候选显式语义（运行期 CControl 域
+/// {this+0x1e0 接受钮集/+0x1d4 bit0 使能} 无 FDF 面，调用方按控件状态供）。
+pub fn candidates_from_layout(
+    rects: &[(FrameId, [f32; 4])],
+    accept_set: u8,
+    enabled: bool,
+) -> Vec<HitCandidate> {
+    rects
+        .iter()
+        .rev()
+        .map(|&(frame, [x0, y0, x1, y1])| HitCandidate {
+            frame,
+            rect: HitRect { x0, x1, y0, y1 },
+            accept_set,
+            enabled,
+        })
+        .collect()
+}
+
 /// 普通菜单按钮点击路径（事实⑦：press→目标三级链→槽14 门→hold→
 /// release→同钮校验→槽59→fire 0x40090064/钮）。
 ///
@@ -275,6 +299,43 @@ mod tests {
         assert!(rect_contains(&r, 20.0, 40.0), "右下角闭区间命中");
         assert!(!rect_contains(&r, 9.99, 35.0));
         assert!(!rect_contains(&r, 15.0, 40.01));
+    }
+
+    /// 布局矩形→候选：倒 painter 序（topmost-first）+矩形分量映射。
+    #[test]
+    fn candidates_from_layout_order_and_mapping() {
+        let rects = [
+            (frame(1), [0.0, 0.0, 100.0, 50.0]),  // 先绘（底）
+            (frame(2), [10.0, 10.0, 60.0, 40.0]), // 后绘（上）
+        ];
+        let cands = candidates_from_layout(&rects, 0b1, true);
+        assert_eq!(cands.len(), 2);
+        // 倒序：后绘（上）在前。
+        assert_eq!(cands[0].frame, frame(2));
+        assert_eq!(
+            cands[0].rect,
+            HitRect {
+                x0: 10.0,
+                x1: 60.0,
+                y0: 10.0,
+                y1: 40.0
+            }
+        );
+        assert_eq!(cands[1].frame, frame(1));
+        assert_eq!(cands[0].accept_set, 0b1);
+        assert!(cands[0].enabled);
+        // 重叠点位+目标=topmost 帧：成火帧=目标帧（候选序服务调用方派生
+        // 目标的场景——topmost-first 即由此消费）。
+        let targets = TargetChain {
+            active: Some(frame(2)),
+            ..Default::default()
+        };
+        assert_eq!(
+            menu_button_click(&cands, &targets, (30.0, 20.0), (30.0, 20.0), 0)
+                .expect("重叠区命中")
+                .frame,
+            frame(2)
+        );
     }
 
     /// 三级目标优先（捕获>接管者>活动控件；全空=None）。

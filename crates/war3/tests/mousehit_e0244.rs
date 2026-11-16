@@ -192,3 +192,115 @@ fn main_menu_button_full_path() {
         "fire 0x40090064/钮0 → MM case0 → 延迟写 4（SP 屏）"
     );
 }
+
+/// 布局驱动命中（E-0244×E-0222 接线面）：真档 MainMenu——`layout_px_rects`
+/// （SlotQuadEval 单一源）求 SinglePlayerButton 像素矩形→`candidates_from_layout`
+/// →坐标取矩形中心点击成火→屏槽3 case 分发。坐标全部来自 FDF 布局求值，
+/// 无手工矩形。
+#[test]
+fn layout_driven_button_hit() {
+    let Some(game) = game_dll() else {
+        eprintln!("skip-with-reason: Game.dll 缺失");
+        return;
+    };
+    let pe = PeImage::parse(&game).expect("PE 解析");
+    use war3::fdf::cframe::{def_node_from_tree, FrameArena};
+    use war3::fdf::dfa::Dfa;
+    use war3::fdf::layout::LayoutRect;
+    use war3::fdf::tree::{Definitions, FrameTree};
+    use war3::fdf::value::ValueFaces;
+    use war3::glue::mousehit::candidates_from_layout;
+    use war3::mpq::{crypt::CryptTable, Archive};
+    use war3::render::layout_px_rects;
+    let dfa = Dfa::from_pe(&pe).expect("DFA");
+    let faces = ValueFaces::from_pe(&pe).expect("ValueFaces");
+    let crypt = CryptTable::new();
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let toc = archive
+        .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+        .expect("TOC");
+    let mut paths: Vec<String> = std::str::from_utf8(&toc)
+        .expect("TOC UTF-8")
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    paths.extend(
+        [
+            "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+            "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+            "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+        ]
+        .map(str::to_owned),
+    );
+    let defs = Definitions::from_archive(&mut archive, &crypt, &paths).expect("语料装载");
+    let compiler = defs.compiler().expect("编译器");
+    let root_name = war3::glue::pageface::page(2)
+        .map(|p| p.fdf().to_owned())
+        .expect("MM 页登记");
+    let tree: FrameTree = compiler
+        .build(&root_name, &dfa, &faces)
+        .expect("MainMenu 定义树");
+    let def_root = def_node_from_tree(&tree, tree.root());
+    let mut arena = FrameArena::new();
+    let root = arena.build_from_defs(&def_root);
+    // 宿主 800×600（E-0005 默认分辨率；frameui_e0216 先例同款：c0=下/c1=左/
+    // c2=上/c3=右）。
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let rects = layout_px_rects(&arena, &tree, root, host, 800.0);
+    assert!(!rects.is_empty(), "布局求值矩形非空");
+
+    // SinglePlayerButton 帧+其布局矩形（真档锚：按钮在左列）。
+    let sp = arena
+        .find_child("SinglePlayerButton")
+        .expect("SinglePlayerButton 在帧树");
+    let sp_rect = rects
+        .iter()
+        .find(|(f, _)| *f == sp)
+        .map(|&(_, r)| r)
+        .expect("SinglePlayerButton 布局矩形已解");
+    assert!(
+        sp_rect[2] > sp_rect[0] && sp_rect[3] > sp_rect[1],
+        "矩形非退化 {sp_rect:?}"
+    );
+    assert!(
+        sp_rect[0] >= 0.0 && sp_rect[1] >= 0.0 && sp_rect[2] <= 800.0 && sp_rect[3] <= 600.0,
+        "矩形在宿主域内 {sp_rect:?}"
+    );
+
+    // 布局矩形→候选（topmost-first 倒 painter 序）→中心点点击成火。
+    let cands = candidates_from_layout(&rects, 0b1, true);
+    assert!(cands.iter().any(|c| c.frame == sp), "候选含目标帧");
+    let targets = TargetChain {
+        active: Some(sp),
+        ..Default::default()
+    };
+    let (cx, cy) = (
+        (sp_rect[0] + sp_rect[2]) * 0.5,
+        (sp_rect[1] + sp_rect[3]) * 0.5,
+    );
+    let fire =
+        menu_button_click(&cands, &targets, (cx, cy), (cx, cy), 0).expect("布局中心点点击成火");
+    assert_eq!(
+        fire,
+        ClickFire {
+            event: EVENT_CLICK,
+            button: 0,
+            frame: sp
+        }
+    );
+    // fire → 屏槽3 case 分发（同前测：case0 → 延迟写 4）。
+    let mut rt = EventRuntime::new();
+    rt.dispatch_case(2, 0, 0);
+    assert!(
+        rt.log.iter().any(|e| matches!(
+            e,
+            ActionEvent::DelayedWrite {
+                screen: 2,
+                value: 4
+            }
+        )),
+        "布局驱动点击 → MM case0 → 延迟写 4（SP 屏）"
+    );
+}

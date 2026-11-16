@@ -33,3 +33,11 @@ cargo test -p war3 --lib mousehit 6/6；--test mousehit_e0244 3/3（含集成层
 dispatch_case(2,0)→DelayedWrite{2,4}）；check --all-targets 零错误零新警；
 rustfmt clean。发现注记：CLIO vtable 槽值与 fire 静态事件件组=运行期
 初始化域（文件面 dword=0 实测）——钉值经 raw+常量承载。
+
+## 追记（同窗·刀5：布局矩形接线）
+
+`render::frameui::layout_px_rects`（walk_screen 同求解器/同遍历序无发射变体）
++`mousehit::candidates_from_layout`（倒 painter 序 topmost-first）——命中候选
+矩形切到 SlotQuadEval 单一源。验证（实际输出）：lib mousehit 7/7+
+mousehit_e0244 4/4（layout_driven_button_hit 真档全链零手工矩形）+回归
+frameui 族 15/slot55_ext 6/render 20 全绿；check --all-targets 零错误零新警。

@@ -391,6 +391,48 @@ pub fn walk_screen(
     out
 }
 
+/// 布局求值矩形表（E-0244 接线面：`walk_screen` 同一求解器/同一遍历序的
+/// 无发射变体）——逐帧 `(FrameId, 像素矩形 [x0,y0,x1,y1])`。
+///
+/// 序＝槽9 子链 painter 序（后项绘于上）；**命中优先序归调用方**（引擎逐子
+/// 游走体未证〔E-0244 未决①〕——topmost-first=倒序为显式承载）。不可见
+/// （守卫位）帧不入表；布局未解帧（SlotQuadEval 哨兵）不入表。像素空间=
+/// [`walk_screen`] 同选型 3（`layout_to_px`：c1=左/c3=右、c2=上/c0=下，Y
+/// 向上布局→顶行在上像素空间，相对宿主原点）。
+pub fn layout_px_rects(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host_rect));
+    let mut out = Vec::new();
+    collect_rects(arena, &mut solver, root, host_rect, &mut out);
+    out
+}
+
+/// `layout_px_rects` 递归体（`FrameWalker::frame` 同序：守卫→矩形→子链）。
+fn collect_rects(
+    arena: &FrameArena,
+    solver: &mut LayoutSolver<'_>,
+    id: FrameId,
+    host: LayoutRect,
+    out: &mut Vec<(FrameId, [f32; 4])>,
+) {
+    let flags = arena.body(id).flags_c;
+    if (flags & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags & SLOT9_GUARD_EXTRA_MASK) != 0 {
+        return;
+    }
+    if let Some(r) = solver.rect_of_frame(id) {
+        out.push((id, layout_to_px(&r, &host)));
+    }
+    for child in arena.children(id) {
+        collect_rects(arena, solver, child, host, out);
+    }
+}
+
 /// 遍历上下文（宿主矩形/纹理解析/输出沿树线程传递）。
 struct FrameWalker<'a, 'b, F> {
     solver: &'a mut LayoutSolver<'b>,
