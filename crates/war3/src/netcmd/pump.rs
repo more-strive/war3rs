@@ -309,7 +309,9 @@ pub struct GateEnv {
 }
 
 /// 门抑制原因（结果分类：对象构造+读域已完成，未 fire）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// `PartialOrd/Ord`=抑制计数表（BTreeMap 键，回放结算摘要）排序用——
+/// 序=变体声明序，非引擎域语义。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SuppressReason {
     /// 实时门丢弃（FUN_6f30e460 不放行——其余子码全部丢弃）。
     RealtimeGate,

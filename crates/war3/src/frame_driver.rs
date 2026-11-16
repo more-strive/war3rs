@@ -59,6 +59,11 @@ use crate::netcmd::SendGateReadings;
 use crate::tick_runtime::{DriveReport, WorldTickHost};
 use crate::world_entry::{ChainPhase, FrameBlocked, WorldEntryChain};
 
+/// 录像回放固定帧驱动（P2 录像回放刀，2026-11-16：.w3g 命令流走查×命令
+/// 记录链/泵的确定性回放面——装载组/暂停投影/退出/结算）。
+pub mod replay_driver;
+pub use replay_driver::{PlaybackFrameReport, PlaybackState, PlaybackSummary, ReplayPlayback};
+
 /// 一帧的显式输入（无墙钟：`ts_ms` 由调用方给定——E-0231 事实C 体级未证）。
 #[derive(Debug, Clone)]
 pub struct FrameInput {

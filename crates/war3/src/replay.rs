@@ -4,7 +4,10 @@
 //! 字段表=事实②（读侧 FUN_6f2f2600/FUN_6f2240 ↔ 写侧 FUN_6f2f2c40/FUN_6f2f2a80
 //! 对合）；crc32 与块 deflate 复用在库实现（`save::crc32`〔E-0082，表 0x6fa69168
 //! 同源〕× `mpq::inflate::zlib_decompress`〔E-0043 zlib 1.1.3〕）。
-//! 块内命令流文法（展开后消费侧）不在本刀（e0214.md 阻塞#4）。
+//! 块内命令流文法=外层帧 0x1e/0x1f 文法已闭合（E-0219 定谳①，见下
+//! [`RecordHead`] 段）；块 0 游戏信息族（子码 0x00-0x1d 逐型）与其余子码
+//! 记录体 schema 未证（E-0219 未决③/UNPROVEN u2）——回放走查域外即止，
+//! 不猜跳过量。
 
 use crate::mpq::inflate::zlib_decompress_segment;
 use crate::save::crc32;
@@ -243,6 +246,19 @@ pub fn parse(buf: &[u8]) -> Result<Replay, W3gError> {
     let _ = usum; // usize 合计=展开量界（field28/读侧 local_30）判据；静态面未定值，不设门
     let _ = csum;
     Ok(Replay { header, blocks })
+}
+
+impl Replay {
+    /// 全流明文（跨块拼接）：块=zlib 压缩分段（8192 明文一段）**非记录边界**
+    /// ——记录跨块界切开延续（E-0230 增补4：runA2 0x1f 帧头/runA3 0x22 记录
+    /// 体切半实证）——回放走查域=全块明文单一连续流（[`next_load_group`]）。
+    pub fn plaintext(&self) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
+        for b in &self.blocks {
+            out.extend_from_slice(&b.plain()?);
+        }
+        Ok(out)
+    }
 }
 
 /// 构造最小样本（e0214_w3g_parse.py v1 同款：kind 0x44 头 + 1 存储态块，
@@ -547,7 +563,115 @@ pub fn walk_frames(block: &[u8], pos: usize) -> Vec<(RecordHead, RecordPayload<'
     out
 }
 
+// ===== 回放读侧流走查（E-0219 定谳① bac0 装载语义 × E-0230 增补4 跨块连续； =====
+// ===== 2026-11-16 P2 录像回放刀，纯消费零新取证） ================================
+
+/// 回放流走查止步（结构化；引擎侧=止流/域外，**非错误**）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaybackStop {
+    /// 非 0x1e/0x1f 子码记录：帧文法唯 0x1e/0x1f 定谳（载荷 N u16 域存在，
+    /// [`RecordHead`]）；其余子码记录体定界 schema 未证（E-0219 UNPROVEN
+    /// u2/未决③——块 0 游戏信息族 0x00-0x1d 逐型未证；0x22 记录体 5B 由
+    /// 真档周期性强制、体未逐句）→ **不猜跳过量**，止步登记（子码+全流偏移）。
+    /// 真档形态：主流 11B 周期 `[1f|02 00|6d/6e 00][22 04 ??×4]`（E-0230
+    /// 增补6）——每条 0x1f 帧后必跟 0x22 记录，走查器单组最多一帧即止步。
+    UnprovenRecord { subcode: u8, offset: usize },
+    /// 帧头（子码+N u16）或载荷在流尾截断（bac0 止流形：`env+0x628−env+0x62c
+    /// < N` → 游标=end+1；真档尾截尾 {2,3}B=0x1f 帧头前缀=记录中段截断，
+    /// E-0230 增补4——残量在未落盘的下一块缓冲）。
+    Truncated { offset: usize },
+}
+
+impl std::fmt::Display for PlaybackStop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnprovenRecord { subcode, offset } => {
+                write!(
+                    f,
+                    "子码 {subcode:#x} 记录体 schema 未证（偏移 {offset:#x}）"
+                )
+            }
+            Self::Truncated { offset } => write!(f, "帧在流尾截断（偏移 {offset:#x}）"),
+        }
+    }
+}
+
+/// 装载组单帧（bac0 装链记录 `[子码][N u16][载荷 N]` 的走查投影）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StreamFrame<'a> {
+    /// 外层帧头（子码+载荷长 N）。
+    pub head: RecordHead,
+    /// 载荷（记录体）。
+    pub payload: &'a [u8],
+    /// 记录校验值（[`time_event_checksum`]——ade0 0x1e/0x1f 校验链值，
+    /// 审计面；运行链折叠 `env+0x227c` 的门控=运行期域，走查器不自动折）。
+    pub checksum: u32,
+    /// 帧头起点（全流偏移）。
+    pub offset: usize,
+}
+
+/// 装载组（bac0 一次调用装载的记录集；E-0219 定谳① 循环旗标=(子码==0x1f)）：
+/// `[0x1f 帧]…[0x1e 帧]`（0x1f 续链、0x1e 断链**含尾**）或 `[0x1f 帧]…` 后
+/// 域外止步。组内帧序=流序。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadGroup<'a> {
+    pub frames: Vec<StreamFrame<'a>>,
+    /// 组尾全流偏移（下一组起点=末帧帧尾；止步时=止步子码位置原样）。
+    pub end: usize,
+    /// 止步原因（None=组以 0x1e 断链或流尽自然收尾）。
+    pub stop: Option<PlaybackStop>,
+}
+
+/// 从全流明文 `pos` 起装载下一组（bac0 装载循环产品面）：
+/// 逐帧 `[子码][N u16 LE][载荷 N]`（仅 0x1e/0x1f 带文法），0x1f 续链、
+/// 0x1e 含尾断链；遇非 0x1e/0x1f 子码（记录体 schema 未证，不猜跳过量）
+/// 或截断（bac0 止流形）即止——已装载帧保留在组内。
+pub fn next_load_group(stream: &[u8], pos: usize) -> LoadGroup<'_> {
+    let mut frames = Vec::new();
+    let mut cur = pos;
+    let mut stop = None;
+    loop {
+        let Some(&subcode) = stream.get(cur) else {
+            break; // 流尽（pos==len 或空流）
+        };
+        if subcode != SUBCODE_TIME_EVENT && subcode != SUBCODE_TIME_SLOT {
+            stop = Some(PlaybackStop::UnprovenRecord {
+                subcode,
+                offset: cur,
+            });
+            break;
+        }
+        // 帧头 3B（子码+N u16）+载荷 N：不足即止流（bac0 end+1 形）。
+        let Some(head) = RecordHead::read_at(stream, cur) else {
+            stop = Some(PlaybackStop::Truncated { offset: cur });
+            break;
+        };
+        let n = head.payload_len.expect("0x1e/0x1f 帧头必带 N 域") as usize;
+        let Some(payload) = stream.get(cur + head.head_len()..cur + head.head_len() + n) else {
+            stop = Some(PlaybackStop::Truncated { offset: cur });
+            break;
+        };
+        frames.push(StreamFrame {
+            head,
+            payload,
+            checksum: time_event_checksum(subcode, payload),
+            offset: cur,
+        });
+        cur += head.head_len() + n;
+        if subcode == SUBCODE_TIME_EVENT {
+            break; // 0x1e 断链（含尾帧）
+        }
+        // 0x1f 续链
+    }
+    LoadGroup {
+        frames,
+        end: cur,
+        stop,
+    }
+}
+
 // ===== 记录侧编排（刀C；E-0214 事实③ 记录链五步序 × E-0219 外层格式写序） =====
+
 //
 // 证据链（全部在库，零新取证）：
 // - E-0214 事实③：泵带触发点 FUN_6f3098d0 命令类型字节 *(param_1+0x14)==0x1b

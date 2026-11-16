@@ -324,6 +324,19 @@ impl ChainRecord {
         self
     }
 
+    /// 录像装载帧 → 链记录（E-0219 定谳① 装载锚：FUN_6f30b940 装链形
+    /// `(slot_norm(子码, 上限 0xff), buf, N, size, 0)`——**装链首参=子码
+    /// 归一值**、**第 5 参实参 0**；E-0210 刀G A 段：记录 `{+8 数据, +0xc
+    /// 长=N, +0x14 slot, +0x15 泵旗标}`，`uVar5 = +0x15!=0 ? [env+0x610] :
+    /// 0` = 泵 param_2 唯一二源 → 装载态 `+0x15==0` ⇒ 泵槽 0（门控带）。
+    /// 本构造即 [`Self::new`]`(subcode, payload, subcode, false)` 的语义
+    /// 具名形；`+0x15` 的文件装载路径写方未证（u3 域），录像态他槽路由
+    /// （如 [env+0x610] latch 后的非零槽）由调用方以
+    /// [`Self::new`] 显式承载，不在此猜。
+    pub fn from_replay_frame(subcode: u8, payload: &[u8]) -> Self {
+        Self::new(subcode, payload.to_vec(), subcode, false)
+    }
+
     /// 泵驱动 mode（PUMP_DRIVE_CASES：0x1e→0 / 0x1f→1；他子码=None）。
     pub fn mode(&self) -> Option<u8> {
         pump_drive_mode(self.frame)

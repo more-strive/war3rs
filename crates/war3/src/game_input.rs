@@ -158,6 +158,25 @@ pub enum ToggleDirection {
     Unpause,
 }
 
+/// 录像流命令 → 暂停切换族投影（回放侧命令源映射，2026-11-16 P2 录像回放刀）。
+///
+/// 证据锚（纯消费）：E-0213 面② 切换钮构造对（0x01 Pause{+8=0xa0001,
+/// +0x14=1}/0x02 Unpause{+8=0xa0002,+0x14=2}）× E-0210 表2 RTTI 名
+/// （`CNetCommandPause`/`CNetCommandUnpause`）——输入四契约族中**唯
+/// PauseToggle 族有泵命令面对合**（本地输入面与网络命令面共享此二子码）。
+/// 录像态作命令源的直接锚=E-0210 刀E C 段：`env+0xbe4==1`（录像态）时
+/// `uVar5==0 ∧ slot∈{0x1c,0x1f,0x17,0x1e,0x20,0x21,0x23,0x2f}` 记录经
+/// FUN_6f311750 再串行化重写线上帧。其余输入族无泵命令对合
+/// （CameraPanTick=本地事件非 CNetCommand；Escape/Cancel=UI 域无会话
+/// 命令，E-0101⑥ 反证）→ `None` 不造。
+pub fn replay_command_toggle(subcode: u8) -> Option<ToggleDirection> {
+    match subcode {
+        0x01 => Some(ToggleDirection::Pause),
+        0x02 => Some(ToggleDirection::Unpause),
+        _ => None,
+    }
+}
+
 /// 网络命令回显（E-0210 命令码域 × E-0213 面② 构造/发送对的记录面；
 /// 全部字段查表单一源=netcmd/camstate，不复制字面——测试交叉钉死）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
