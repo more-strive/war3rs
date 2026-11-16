@@ -7,8 +7,10 @@
 //! 1. `0x01000000` 单块单元（整文件一条 `{标记,载荷}`，无扇区表）能抽出来——语料 58 例，
 //!    此前按扇区族读必然越界，这 58 个文件一律打不开；
 //! 2. `0x04000000` 扇区 CRC 的表体是 `4*(n+2)`（多一个全档 CRC dword），偏移项仍是前 n+1 个；
-//! 3. **负证据**：四档 10050 个压缩单元里，标记只有 `0x02`/`0x08`，`0x01`/`0x40`/`0x80`
-//!    与链式多法**零出现**——这正是三个槽"有表项、无解码器"的依据。
+//! 3. **负证据（首扇区口径）**：四档 10050 个压缩单元的第 0 扇区标记只有 `0x02`/`0x08`，
+//!    `0x01`/`0x40`/`0x80` 与链式多法**零出现**。口径须说清楚：E-0043 当年据此判「三槽
+//!    有表项、无解码器」；E-0182 增补 + E-0237 已勘正——**全扇区**口径下这三位有 2863 名
+//!    音频（265,272,294 B），解码器已落码，此处只剩「首扇区看不到」这一形态事实。
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -234,7 +236,7 @@ fn corpus_marker_histogram_matches_probe() {
         assert_eq!(get(&h, &Slot::SingleUnit(0x02)), s2, "{name} 单块单元 zlib");
         assert_eq!(get(&h, &Slot::Stored), st, "{name} 原样存储");
         assert_eq!(get(&h, &Slot::Empty), em, "{name} 空档");
-        assert_eq!(h.chained, 0, "{name} 链式多法须为零");
+        assert_eq!(h.chained, 0, "{name} 首扇区链式多法须为零（全扇区见 E-0237）");
         assert_eq!(h.no_name, 0, "{name} 加密块须全部有名字可算密钥");
         t2 += m2;
         t8 += m8;
@@ -249,16 +251,22 @@ fn corpus_marker_histogram_matches_probe() {
     );
 }
 
-/// 三个目标槽在语料里**一例都没有**——这是"不实现解码器"的唯一依据，须钉死。
+/// 三个目标槽在**首扇区口径**下**一例都没有**——E-0043 当年正是据此判「不实现解码器」。
+///
+/// 口径勘正（E-0237 事实④）：本测试的 `scan` 只取每块**第 0 扇区**。语料的音频文件是
+/// 「首扇区 stored/zlib + 后续扇区 `0x41`/`0x81`」形态，故首扇区直方图里看不到
+/// `0x01`/`0x40`/`0x80`；**全扇区口径**下它们有 2863 名、265,272,294 B（E-0130/E-0182
+/// 增补），解码器已按 E-0237 落码。此处只钉「首扇区无这三槽」这一仍然成立的事实，
+/// 不再当作「语料零样本」的依据。
 #[test]
-fn target_slots_have_zero_samples() {
+fn first_sector_slots_have_zero_samples() {
     let crypt = CryptTable::new();
     let mut seen: Vec<u8> = Vec::new();
     for name in ARCHIVES {
         let mut a = open(name);
         let mut f = File::open(corpus(name)).unwrap();
         let h = scan(&mut a, &crypt, &mut f);
-        for (slot, _) in h.counts.iter() {
+        for slot in h.counts.keys() {
             match slot {
                 Slot::Marker(m) | Slot::SingleUnit(m) => {
                     if !seen.contains(m) {
@@ -273,12 +281,12 @@ fn target_slots_have_zero_samples() {
     assert_eq!(
         seen,
         vec![0x02, 0x08],
-        "语料只出现 zlib 与 explode 两种标记"
+        "首扇区只出现 zlib 与 explode 两种标记"
     );
     for m in [0x01u8, 0x40, 0x80] {
         assert!(
             !seen.contains(&m),
-            "标记 {m:#x} 出现了样本，本刀的零样本结论须重做"
+            "标记 {m:#x} 出现在首扇区——音频面形态变了，E-0237 的链普查须重做"
         );
     }
 }

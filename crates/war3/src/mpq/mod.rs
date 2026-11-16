@@ -5,9 +5,11 @@
 //! sha256 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c（451,831,950 B）。
 //! 摘要 `evidence/summaries/e0006-mpq-war3-tables.txt`。
 
+pub mod adpcm;
 pub mod chain;
 pub mod crypt;
 pub mod explode;
+pub mod huffman;
 pub mod inflate;
 pub mod lookup;
 
@@ -109,7 +111,9 @@ pub const MARKER_ILLEGAL_BITS: u8 = 0x34;
 /// 分发表里出现过的全部标记位（`0x80|0x40|0x08|0x02|0x01`，E-0043 逐字节读表）。
 pub const MARKER_ALL_BITS: u8 = 0xcb;
 /// 各标记位的解码器入口 RVA（表项 `{mask, func}`，Storm.dll 基址 0x15000000）。
-/// 只登记事实：`0x02`/`0x08` 算法已转录，`0x01`/`0x40`/`0x80` 仅入口地址已证。
+///
+/// 五个槽的算法体已全部转录落码（E-0006/E-0025 zlib、explode；E-0237 huffman、adpcm），
+/// 此表仍按事实保留：它就是分发表 `0x15042190..=0x150421b7` 的登记内容。
 pub const MARKER_ENTRY_RVA: [(u8, u32); 5] = [
     (0x01, 0x1_4980),
     (0x02, 0x1_47d0),
@@ -117,6 +121,14 @@ pub const MARKER_ENTRY_RVA: [(u8, u32); 5] = [
     (0x40, 0x1_4850),
     (0x80, 0x1_48d0),
 ];
+
+/// 分发表在档内的**实际次序**（`0x15042190` 起：`0x40`/`0x80`/`0x01`/`0x02`/`0x08`）。
+///
+/// `FUN_15015bf0` 逐项逆序消费该表，故多法链的解码次序就是本常量的正序：
+/// `0x41` → 先 Huffman（还原 ADPCM 流）再 ADPCM（还原 PCM）；`0x81` 同理换双通道。
+/// 这是 E-0237 事实③在语料上的唯一观测结论（2863 名 MULTI_METHOD_CHAIN 全部只出现
+/// `0x41`/`0x81` 两种双法组合）。
+pub const CHAIN_ORDER: [u8; 5] = [0x08, 0x02, 0x01, 0x80, 0x40];
 
 /// hash 表条目空位/已删哨兵（FUN_15020940）。
 pub const HASH_ENTRY_FREE: u32 = 0xffff_ffff;
@@ -240,15 +252,15 @@ impl Archive {
 
     /// 抽取整个文件（FUN_1501fbe0 + E-0007 文件密钥/扇区加密路径转录 + E-0043 单块单元）。
     ///
-    /// 支持面（证据闭合）：非压缩直读；0x200 族扇区表 + 逐扇区 stored/标记 0x02
-    /// （zlib 1.1.3）；`0x01000000` 单块单元（整文件一条 `{标记, 载荷}`，语料 58 例）；
-    /// `0x04000000` 扇区 CRC（表体 4*(n+2)，偏移项仍是前 n+1 个）；0x10000 扇区密钥
-    /// （表 key−1、扇区 key+序号，E-0007）；0x20000 密钥调整
-    /// （(offset−archive_pos+key)^real_size）。
+    /// 支持面（证据闭合）：非压缩直读；`0x200` 族扇区表 + 逐扇区 stored/标记分发
+    /// （`0x02` zlib 1.1.3、`0x08` explode、`0x01` Huffman、`0x40`/`0x80` ADPCM 单/双通道，
+    /// 以及 `0x41`/`0x81` 两种双法链——E-0006/E-0025/E-0237）；`0x01000000` 单块单元
+    /// （整文件一条 `{标记, 载荷}`，E-0043 语料 58 例）；`0x04000000` 扇区 CRC
+    /// （表体 4*(n+2)，偏移项仍是前 n+1 个）；0x10000 扇区密钥（表 key−1、扇区 key+序号，
+    /// E-0007）；0x20000 密钥调整（(offset−archive_pos+key)^real_size）。
     ///
-    /// 不支持面显式报错、不猜实现：`0x100` 整档 explode 直解（语料零样本）；标记
-    /// `0x01`/`0x40`/`0x80`（表项已定案、算法未转录、语料零样本，见 [`decompress_marked`]）；
-    /// 一扇区多法链式（语料零样本）。
+    /// 不支持面显式报错、不猜实现：`0x100` 整档 explode 直解（四档语料零样本）；
+    /// 标记残留位 `0x34`（`0x04`/`0x10`/`0x20`，`FUN_15015bf0` 的 `jne` 分支）。
     pub fn read_file(&mut self, crypt: &CryptTable, name: &[u8]) -> std::io::Result<Vec<u8>> {
         use std::io::{Read, Seek, SeekFrom};
         let (_, bi) = self.find(crypt, name).ok_or_else(|| {
@@ -332,13 +344,22 @@ impl Archive {
                 }
             }
             if data.len() == real {
-                out.extend_from_slice(&data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
+                // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）。**此判先于看标记**，
+                // 也是 E-0182 事实③「0x10/0x20 残留位张力」的裁决口径：语料里 69 例
+                // 首字节为 0x52/0x72/0x75 的扇区全部命中本支（等长），标记字节只是音频
+                // 数据的首字节，从未被当过标记（E-0237 事实④）。
+                out.extend_from_slice(&data);
                 continue;
             }
             let marker = *data
                 .first()
                 .ok_or_else(|| std::io::Error::other("空扇区"))?;
-            out.extend_from_slice(&decompress_marked(marker, &data[1..], real, block.flags)?);
+            let decoded =
+                decompress_marked(marker, &data[1..], real, block.flags).map_err(|e| {
+                    // 扇区序号进错误串：多扇区档定位到具体扇区，免得只看到「第 1/2 级」。
+                    std::io::Error::other(format!("扇区 {k}/{n}（{}/{real} B）：{e}", data.len()))
+                })?;
+            out.extend_from_slice(&decoded);
         }
         if out.len() != block.real_size as usize {
             return Err(std::io::Error::other(format!(
@@ -399,11 +420,14 @@ pub fn marker_entry_rva(marker: u8) -> Option<u32> {
 ///
 /// `payload` 为标记之后的载荷；`expect` 为扇区/单元的解压目标长度（`0x08` 由流自身定长）。
 ///
-/// 三个槽**有表项、无解码器**：`0x01`/`0x40`/`0x80` 的入口 RVA 已定案（`0x15014980`/
-/// `0x15014850`/`0x150148d0`），但算法体未转录，且四档语料 0 例（E-0043 直方图）——
-/// 无真档样本即无法验证，按仓库纪律不猜实现，一律显式报错。`0x40`/`0x80` 已证是同一
-/// 被调 `FUN_15015820` 的 1/2 通道包装（仅 `push 1` / `push 2` 之差），`0x01` 是独立函数。
-pub(crate) fn decompress_marked(
+/// 五个槽的算法体均已转录（E-0006/E-0025 zlib、explode；E-0237 huffman、adpcm），多法链
+/// 按 [`CHAIN_ORDER`]（分发表逆序）逐级应用——`0x41`=Huffman→ADPCM 在此语料上已验证到
+/// 字节级（`RainOfFireLoop1.wav` 全程 176444B；2863 名全量见 E-0237 附件）。
+///
+/// 残留位 `0x34`（`0x04`/`0x10`/`0x20`）仍按 `FUN_15015bf0` 的 `jne` 拒绝：语料里
+/// 出现过 `0x52`/`0x72`/`0x75` 三种「疑似残留位标记」，但 69 例**全部是等长存储扇区**
+/// （`len == expect`，标记字节根本不参与判定，只是首字节恰好是这些值）——E-0237 事实④。
+pub fn decompress_marked(
     marker: u8,
     payload: &[u8],
     expect: usize,
@@ -415,26 +439,33 @@ pub(crate) fn decompress_marked(
         )));
     }
     let methods = (marker & MARKER_ALL_BITS).count_ones();
-    if methods > 1 {
+    if methods == 0 {
         return Err(std::io::Error::other(format!(
-            "压缩标记 {marker:#x} 为 {methods} 法链式：FUN_15015bf0 按表**逆序**逐级应用，\
-             语料零样本（E-0043），未实现"
+            "压缩标记 {marker:#x} 无任何方法位（合法集 {MARKER_ALL_BITS:#x}）"
         )));
     }
-    match marker {
-        0x02 => inflate::zlib_decompress(payload, expect).map_err(std::io::Error::other),
-        0x08 => explode::explode(payload).map_err(std::io::Error::other),
-        other => {
-            let rva = match marker_entry_rva(other) {
-                Some(r) => format!("0x1500{r:04x}"),
-                None => "不在分发表内".to_string(),
-            };
-            Err(std::io::Error::other(format!(
-                "压缩标记 {other:#x} 无解码器：入口 RVA {rva} 已定案、算法未转录，\
-                 且四档语料 0 例（E-0043）；flag={flags:#x}"
-            )))
+    let mut cur = payload.to_vec();
+    let mut stage = 0u32;
+    for bit in CHAIN_ORDER {
+        if marker & bit == 0 {
+            continue;
         }
+        stage += 1;
+        let decoded = match bit {
+            0x01 => huffman::decompress(&cur, expect),
+            0x02 => inflate::zlib_decompress(&cur, expect),
+            0x08 => explode::explode(&cur),
+            0x80 => adpcm::decompress(&cur, expect, adpcm::CHANNELS_STEREO),
+            _ => adpcm::decompress(&cur, expect, adpcm::CHANNELS_MONO),
+        };
+        cur = decoded.map_err(|e| {
+            std::io::Error::other(format!(
+                "压缩标记 {marker:#x} 第 {stage}/{methods} 级（位 {bit:#x}）解码失败：{e}；\
+                 flag={flags:#x}"
+            ))
+        })?;
     }
+    Ok(cur)
 }
 
 /// 基名提取（FUN_15022d20 + FUN_1503a610 strrchr 语义，E-0007）：

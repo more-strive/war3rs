@@ -1,0 +1,70 @@
+# E-0237 附件：0x01/0x40/0x80 体级转录 + 多法链执行序 + 全量语料验证
+# probe_e0237_chain_decode.py；名单源 e0130-mpq-effective.txt（MULTI_METHOD_CHAIN）
+# Huffman 分布表/ADPCM 双表按 Storm.dll 0x150421b8/0x15042ad0/0x15042b50 直读（sha256 f8f519cf…，与 E-0182 探针同档同法）
+# 名单行 2863；扇区总数 66277
+
+## 逐链型结果（扇区标记并集 → 名数/通过/字节）
+  0x02+0x41              names=2737  ok=2737  bytes=237381086
+  0x41+stored            names=67    ok=67    bytes=2787976
+  0x02+0x81              names=46    ok=46    bytes=24119814
+  0x02+0x40+0x41         names=11    ok=10    bytes=815456
+  0x02+0x41+stored       names=2     ok=2     bytes=102422
+
+## 覆盖面
+  名单登记字节: 265272294
+  已解出字节: 265206754（2862/2863 名）
+
+## 出现过的压缩扇区标记（不含 stored 扇区）
+  0x02 -> 2796
+  0x40 -> 10
+  0x41 -> 57531
+  0x81 -> 5870
+
+## 方法链形态（逆序应用序列）
+  huff→adpcm1              -> 57531
+  huff→adpcm2              -> 5870
+  zlib                     -> 2796
+  adpcm1                   -> 10
+
+## ADPCM 控制字节普查（全量扇区，按 Storm.dll 体二分）
+  sample     -> 124107409
+  code_0     -> 2596020
+  code_1     -> 2790043
+  code_2     -> 0
+  code_ge3   -> 0
+
+## 断言
+  A1 每名总长 == real_size: 2862/2863
+  A2 每扇区解出长度 == expect: 66276/66277
+  A3 huff→adpcm 扇区的 Huffman 产出首两字节 (00,<=4): 63401/63411
+  A4 残留位扇区全部 stored（标记不参与判定）: 69/69
+  A5 标记出现 0x04 位（0xCB 外）: 0
+  A6 特码只用 0x80/0x81（码 2 与码 ≥3 全语料计数 == 0）: 0 / 0
+  A7 全量内容聚合 CRC32（通过项按名单行序链式累加）: 0xfb265cc8
+
+## 纯 ADPCM（0x40 无 0x01）扇区：11 例
+  # 文件名 | 档 | 扇区 | 盘上长 | expect | 载荷首 6 字节
+  Abilities\Spells\Other\LoadUnload\Loading.wav            war3.mpq       8    17    18 000479208181
+  Units\Demon\ChaosWarlord\WarlordPissed1.wav              war3.mpq      24    26    44 0004f0ff8080
+  Units\Demon\ChaosWarlord\WarlordPissed2.wav              war3.mpq      24    26    44 0004f0ff8080
+  Units\Demon\ChaosWarlord\WarlordWhat2.wav                war3.mpq      24    26    44 0004f8ff8080
+  Units\Demon\ChaosWarlord\WarlordWhat3.wav                war3.mpq      24    26    44 0004f0ff8080
+  Units\NightElf\Ballista\BallistaDeath1.wav               war3.mpq      23     9    10 000400008080
+  Units\NightElf\Ballista\BallistaWhat2.wav                war3.mpq      27    26    44 0004d5ff8080
+  Units\NightElf\HippoGryph\HippoGryphWhat1.wav            war3.mpq      19    25    42 0004e6ff8080
+  Units\Orc\Spiritwolf\SpiritWolfYesAttack1.wav            war3.mpq      15    13    18 000400008080
+  Units\Undead\Gargoyle\GargoyleYes1.wav                   war3.mpq      11    26    44 0004fdff8080
+  Units\Undead\Ghoul\GhoulWarcry1.wav                      war3.mpq      16     3     4 0004
+
+## 失败明细（1）
+  Units\Undead\Ghoul\GhoulWarcry1.wav                        war3.mpq       ADPCM_TRUNCATED_HEADER@0x40  0x02+0x40+0x41
+
+## 抽样 PCM sha256[:16]（前 8 名，解码等价性锚）
+  Abilities\Spells\Demon\RainOfFire\RainOfFireLoop1.wav      6217a9b63a6abd07 176444
+  Abilities\Spells\Demon\RainOfFire\RainOfFireTarget1.wav    b009157e7308ab33 132344
+  Abilities\Spells\Demon\RainOfFire\RainOfFireTarget2.wav    b253346188f1ccfd 132344
+  Abilities\Spells\Demon\RainOfFire\RainOfFireTarget3.wav    abd053a6aa8b65a3 132344
+  Abilities\Spells\Demon\SoulPreservation\SoulPreservation.wav 9b954489b2284a40 159360
+  Abilities\Spells\Human\AerialShackles\MagicLariatLoop1.wav 1502fb2847fd78f0 142598
+  Abilities\Spells\Human\Avatar\Avatar.wav                   b2d8e8207e891411 141176
+  Abilities\Spells\Human\Banish\BanishCaster.wav             7aacf969e6c8ff35 106618
