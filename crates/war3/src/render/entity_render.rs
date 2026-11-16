@@ -1,0 +1,383 @@
+//! 实体→模型渲染生命周期（E-0235 消费·实体渲染刀；2026-11-16）。
+//!
+//! 契约=`.zcode/plans/plan-entity-render-20261116.md`。消费面：
+//! - **E-0235 刀10·⑤班**（[`war3::render::anima`] 骨架求值+CPU 蒙皮承载）——
+//!   其工程承载声明（线性插值承载/四元数 wxyz 布局未证/GNDX 单骨刚性/
+//!   序列选一=首循环）全部继承，本模块不新增承载、不开新语义；
+//! - **E-0235 刀2/刀3**（[`war3::render::model3d::ModelMesh`] GEOS 合批+材质
+//!   配对三源定谳+纹理槽解析；灰部件白贴图回退=刀3 既有承载）；
+//! - **E-0229 增补十二**（[`war3::world_entities::EntityId`] 实体锚；实体=静态
+//!   审计对象零行为——本模块只挂渲染绑定，不越界）；
+//! - **E-0231/E-0212 tick 纪律**：动画时间=**显式入参**（帧驱动时间戳同族
+//!   `i32` 毫秒），本模块零墙钟（不读任何系统时钟）。
+//!
+//! 生命周期：`bind`（模型/纹理/节点三门）→ `snapshot(entity, game_time_ms)`
+//! （CPU 蒙皮渲染快照）→ `destroy`（释放绑定）。三失败面显式：
+//! 模型缺失=[`BindError::ModelMissing`]（绑定拒绝）；节点缺失=
+//! [`BindError::NodeMissing`]（GNDX 骨下标越骨架节点域，绑定拒绝）；纹理缺失=
+//! 软记录（绑定报告+审计+快照部件面三处可见——渲染垫图沿刀3 白贴图承载，
+//! 引擎侧缺纹理行为未证不猜测）。
+//!
+//! **未决沿留（证据空洞，登记在计划文件 U-ER-1..4，不实现不猜测）**：
+//! 实体→模型路径解析源（UnitUI/DoodadData 侧 file 域候选零取证）——绑定收
+//! 显式已解析资源 [`ModelResource`]；引擎侧渲染对象生命周期真身（vt+0x10c
+//! 动画求值体=E-0235 ah/ai/aj 沿留①）；实体级序列选择（单位行为面）；缺纹理
+//! 引擎行为。
+//!
+//! **模块承载状态**：未经 lib 注册（`render/mod.rs` 归属他窗——接线请求在
+//! 计划文件），由 `tests/entity_render_e0235.rs` 经 `#[path]` 双编译承载；
+//! 内部 `war3::` 前缀=外置形态，晋升 lib 时改写 `crate::`（宿主装配班先例）。
+
+use war3::model::MdlxModel;
+use war3::render::anima::{skin_vertex, Skeleton, Xform};
+use war3::render::model3d::ModelMesh;
+use war3::world_entities::EntityId;
+
+/// 模型资源（绑定输入；模型缺失面显式承载——解析失败/缺档由调用侧归并为
+/// [`ModelResource::Missing`]，本模块不接触装载链）。
+pub enum ModelResource {
+    /// 已解析模型（MDLX 容器产物——E-0235 刀1..12 全节解析面）。
+    Present(MdlxModel),
+    /// 缺失（路径+短述；绑定拒绝面）。
+    Missing { path: String, reason: &'static str },
+}
+
+/// 绑定失败（模型/节点硬面+生命周期面；沿 `InstantiateError::reason` 惯例）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum BindError {
+    /// 模型缺失（来源门：资源不在场——绑定拒绝）。
+    ModelMissing {
+        entity: EntityId,
+        path: String,
+        reason: &'static str,
+    },
+    /// 节点缺失（GNDX 骨下标越骨架节点域——`node`≥`node_count`；绑定拒绝。
+    /// 零节点模型的 GNDX 不消费=bind pose 承载，不入本面）。
+    NodeMissing {
+        entity: EntityId,
+        node: u32,
+        node_count: usize,
+    },
+    /// 生命周期面：实体已有绑定（须先 `destroy`）。
+    AlreadyBound { entity: EntityId },
+    /// 生命周期面：实体未绑定（snapshot/destroy 无对象）。
+    EntityNotBound { entity: EntityId },
+}
+
+impl BindError {
+    /// 失败原因短述（审计面）。
+    pub fn reason(&self) -> &'static str {
+        match self {
+            BindError::ModelMissing { .. } => "模型资源缺失（来源门）",
+            BindError::NodeMissing { .. } => "骨下标越节点域（节点门）",
+            BindError::AlreadyBound { .. } => "实体已有渲染绑定（生命周期门）",
+            BindError::EntityNotBound { .. } => "实体无渲染绑定（生命周期门）",
+        }
+    }
+}
+
+/// 绑定报告（成功面一次性返回；审计态可再查 [`BindingAudit`]）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct BindReport {
+    pub node_count: usize,
+    /// 循环序列周期（毫秒；anima 首循环承载——0=无序列）。
+    pub period_ms: u32,
+    pub parts: usize,
+    pub vertices: usize,
+    /// 骨架+逐顶点骨表齐备（快照走蒙皮路径）。
+    pub animated: bool,
+    /// 未 supplied 的引用纹理路径（`ModelMesh::texture_paths` 序；软记录面）。
+    pub missing_textures: Vec<String>,
+}
+
+/// 绑定审计态（非借用元数据；重数据面走 `snapshot`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct BindingAudit {
+    pub obj_id: [u8; 4],
+    pub node_count: usize,
+    pub period_ms: u32,
+    pub parts: usize,
+    pub vertices: usize,
+    pub animated: bool,
+    pub missing_textures: Vec<String>,
+}
+
+/// 快照部件纹理态（失败面逐部件可见）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum PartTexture {
+    /// 已供给（纹理表下标+路径）。
+    Bound { slot: usize, path: String },
+    /// 引用未供给（软记录面；渲染垫图沿刀3 白贴图承载）。
+    Missing { path: String },
+    /// 灰部件（replaceable≠0/无层——刀3 既有回退，不入缺失面）。
+    GrayFallback,
+}
+
+/// 快照部件（索引区间进共享索引缓冲——`ModelMesh` 部件同构）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityPartSnapshot {
+    pub index_range: (u32, u32),
+    pub texture: PartTexture,
+}
+
+/// 实体渲染快照（CPU 面；自含顶点/索引/部件，GPU 上传层可直接消费——
+/// 顶点 `{pos3,uv2}` 与 [`war3::render::model3d`] 20B 步长同形）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityRenderSnapshot {
+    pub entity: EntityId,
+    pub obj_id: [u8; 4],
+    /// 显式 GameTick 时间原值（审计回放；模块零墙钟——调用方=帧驱动时间戳）。
+    pub game_time_ms: i32,
+    /// 序列域折算时刻（`rem_euclid(period)`；静态=0）。
+    pub anim_time_ms: u32,
+    pub period_ms: u32,
+    pub animated: bool,
+    /// CPU 蒙皮后顶点（静态=bind pose 原值）。
+    pub vertices: Vec<[f32; 5]>,
+    pub indices: Vec<u32>,
+    pub parts: Vec<EntityPartSnapshot>,
+    /// 全骨世界矩阵（静态=空表；审计/调试面）。
+    pub bone_matrices: Vec<Xform>,
+    /// 未供给纹理路径全集（与部件 `Missing` 态一致）。
+    pub missing_textures: Vec<String>,
+}
+
+impl EntityRenderSnapshot {
+    /// 统计面（验收/审计锚）。
+    pub fn stats(&self) -> EntitySnapshotStats {
+        EntitySnapshotStats {
+            vertices: self.vertices.len(),
+            indices: self.indices.len(),
+            parts: self.parts.len(),
+            missing_textures: self.missing_textures.len(),
+        }
+    }
+}
+
+/// 快照统计。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntitySnapshotStats {
+    pub vertices: usize,
+    pub indices: usize,
+    pub parts: usize,
+    pub missing_textures: usize,
+}
+
+/// 单实体渲染绑定（模型+骨架+网格快照；随 `destroy` 整体 drop=释放）。
+struct EntityBinding {
+    obj_id: [u8; 4],
+    mesh: ModelMesh,
+    skeleton: Skeleton,
+    /// 逐顶点骨下标（与 `mesh.vertices` 同序；零节点模型=空表）。
+    bone_of_vertex: Vec<u8>,
+    missing_textures: Vec<String>,
+    animated: bool,
+}
+
+impl EntityBinding {
+    fn report(&self) -> BindReport {
+        BindReport {
+            node_count: self.skeleton.node_count(),
+            period_ms: self.skeleton.period_ms,
+            parts: self.mesh.parts.len(),
+            vertices: self.mesh.vertices.len(),
+            animated: self.animated,
+            missing_textures: self.missing_textures.clone(),
+        }
+    }
+
+    fn audit(&self) -> BindingAudit {
+        BindingAudit {
+            obj_id: self.obj_id,
+            node_count: self.skeleton.node_count(),
+            period_ms: self.skeleton.period_ms,
+            parts: self.mesh.parts.len(),
+            vertices: self.mesh.vertices.len(),
+            animated: self.animated,
+            missing_textures: self.missing_textures.clone(),
+        }
+    }
+}
+
+/// 实体渲染绑定仓（EntityId→绑定；生命周期单一源）。
+#[derive(Default)]
+pub struct EntityRenderRegistry {
+    bindings: std::collections::HashMap<EntityId, EntityBinding>,
+}
+
+impl EntityRenderRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 绑定模型资源（三门：模型在场/节点域/GNDX 越界；纹理=软记录）。
+    ///
+    /// `supplied_textures`=调用侧已解析纹理路径集（原样大小写精确匹配——
+    /// `ModelMesh::texture_paths` 同源字符串）。
+    pub fn bind(
+        &mut self,
+        entity: EntityId,
+        obj_id: [u8; 4],
+        resource: ModelResource,
+        supplied_textures: &[&str],
+    ) -> Result<BindReport, BindError> {
+        if self.bindings.contains_key(&entity) {
+            return Err(BindError::AlreadyBound { entity });
+        }
+        let model = match resource {
+            ModelResource::Present(m) => m,
+            ModelResource::Missing { path, reason } => {
+                return Err(BindError::ModelMissing {
+                    entity,
+                    path,
+                    reason,
+                })
+            }
+        };
+        let mesh = ModelMesh::build(&model);
+        let skeleton = Skeleton::build(&model);
+        let nodes = skeleton.node_count();
+        // 逐顶点骨下标（GNDX 按 geoset 声明序串接，空集跳过——与
+        // `ModelMesh::build` 顶点序对齐；menu_preview 装配方同形，此处=正源）。
+        let mut bone_of_vertex: Vec<u8> = Vec::new();
+        if nodes > 0 {
+            for gs in &model.geosets {
+                if gs.positions.is_empty() || gs.indices.is_empty() {
+                    continue;
+                }
+                for k in 0..gs.positions.len() {
+                    let b = gs.matrix_indices.get(k).copied().unwrap_or(0);
+                    if b as usize >= nodes {
+                        return Err(BindError::NodeMissing {
+                            entity,
+                            node: u32::from(b),
+                            node_count: nodes,
+                        });
+                    }
+                    bone_of_vertex.push(b);
+                }
+            }
+        }
+        let animated = nodes > 0 && !bone_of_vertex.is_empty();
+        let missing_textures: Vec<String> = mesh
+            .texture_paths
+            .iter()
+            .filter(|p| !supplied_textures.iter().any(|s| s == p))
+            .cloned()
+            .collect();
+        let binding = EntityBinding {
+            obj_id,
+            mesh,
+            skeleton,
+            bone_of_vertex,
+            missing_textures,
+            animated,
+        };
+        let report = binding.report();
+        self.bindings.insert(entity, binding);
+        Ok(report)
+    }
+
+    /// 销毁释放（绑定整体 drop=网格/骨架/骨表/纹理清单释放）。
+    pub fn destroy(&mut self, entity: EntityId) -> Result<(), BindError> {
+        self.bindings
+            .remove(&entity)
+            .map(|_| ())
+            .ok_or(BindError::EntityNotBound { entity })
+    }
+
+    /// 渲染快照（动画时间=显式 GameTick 毫秒；确定性：同输入同输出）。
+    pub fn snapshot(
+        &self,
+        entity: EntityId,
+        game_time_ms: i32,
+    ) -> Result<EntityRenderSnapshot, BindError> {
+        let b = self
+            .bindings
+            .get(&entity)
+            .ok_or(BindError::EntityNotBound { entity })?;
+        let period_eff = b.skeleton.period_ms.max(1);
+        let (anim_time_ms, world) = if b.animated {
+            let t = game_time_ms.rem_euclid(period_eff as i32) as u32;
+            (t, b.skeleton.evaluate(t as f32))
+        } else {
+            (0, Vec::new())
+        };
+        let vertices: Vec<[f32; 5]> = if b.animated {
+            b.mesh
+                .vertices
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let bone = b.bone_of_vertex.get(i).copied().unwrap_or(0);
+                    let p = skin_vertex([v[0], v[1], v[2]], bone, &world);
+                    [p[0], p[1], p[2], v[3], v[4]]
+                })
+                .collect()
+        } else {
+            b.mesh.vertices.clone()
+        };
+        let parts: Vec<EntityPartSnapshot> = b
+            .mesh
+            .parts
+            .iter()
+            .map(|part| {
+                let texture = match part.texture_slot {
+                    None => PartTexture::GrayFallback,
+                    Some(slot) => match b.mesh.texture_paths.get(slot) {
+                        Some(path) if !b.missing_textures.contains(path) => PartTexture::Bound {
+                            slot,
+                            path: path.clone(),
+                        },
+                        Some(path) => PartTexture::Missing { path: path.clone() },
+                        // texture_slot 恒由 texture_paths 构造（ModelMesh 单一源），
+                        // 越界=内部不变式破坏，防御性按灰部件承载。
+                        None => PartTexture::GrayFallback,
+                    },
+                };
+                EntityPartSnapshot {
+                    index_range: part.index_range,
+                    texture,
+                }
+            })
+            .collect();
+        Ok(EntityRenderSnapshot {
+            entity,
+            obj_id: b.obj_id,
+            game_time_ms,
+            anim_time_ms,
+            period_ms: b.skeleton.period_ms,
+            animated: b.animated,
+            vertices,
+            indices: b.mesh.indices.clone(),
+            parts,
+            bone_matrices: world,
+            missing_textures: b.missing_textures.clone(),
+        })
+    }
+
+    /// 绑定审计态（未绑定 None）。
+    pub fn audit(&self, entity: EntityId) -> Option<BindingAudit> {
+        self.bindings.get(&entity).map(EntityBinding::audit)
+    }
+
+    pub fn is_bound(&self, entity: EntityId) -> bool {
+        self.bindings.contains_key(&entity)
+    }
+
+    /// 绑定数。
+    pub fn len(&self) -> usize {
+        self.bindings.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.bindings.is_empty()
+    }
+
+    /// 绑定实体清单（EntityId 升序——确定性审计面）。
+    pub fn bound_ids(&self) -> Vec<EntityId> {
+        let mut ids: Vec<EntityId> = self.bindings.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
+}
