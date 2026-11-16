@@ -109,3 +109,26 @@ job、零新 E-ID**（纯消费）。
 
 见提交说明与 `docs/TRACKS.md` TR-WIN 行（隔离工作树 `war3rs-wt-route`
 @HEAD+本刀文件，`CARGO_TARGET_DIR=target-route`；共享树另窗在途改动不入）。
+
+### 提交与复验（2026-11-16，提交 `6b4b0c11`，基 `8f6228f1`）
+
+- 提交：11 文件（本刀 6 代码/测试 + 2 证据档 + 1 任务记录 + EVIDENCE/TRACKS
+  各走 `PATH=BLOB` 直造通道），`git show --stat` 回读 files changed=11。
+  区间核对：`git diff 4f239c9e 8f6228f1` 对本刀六个代码/测试文件零改动，
+  故隔离树结论对提交基线等价。
+- **提交字节复验**（工作树重置到 `6b4b0c11` 后重跑，非隔离树旧字节）：
+  `--lib game_input::route` 8/8；九个邻域套件 115 例全绿
+  （input_route 10 / game_input 23 / ctrlrt_kbdnav 19 / input_cmdqueue 18 /
+  window_input_wndproc 15 / input_stamped_tickread 11 / window_pump_backend 8 /
+  client_input_winit 7 / input_ring 4）。
+- **全量** `./war3rs.ps1 test`（=`cargo test --workspace`，无 `--no-fail-fast`）
+  → 在首个红目标 `game_host_chain_e0212_e0209` 停（2 例 `AdapterUnavailable`：
+  wgpu 取不到 WARP/DX12 适配器＝本机环境）。同树加 `--no-fail-fast` 取全景：
+  **200 目标 / 1915 过 / 7 挂**＝既有基线 6（`game_host_chain` 2 环境、
+  `render_e0135` 3 白名单、`runtime_assembly_e0231` 1 既有）+ 1 例
+  `objdb_e0229::effective_missing_and_failure_paths`（`MapArchive::open`
+  UnexpectedEof；单独复跑 4/4 绿＝该套件临时容器按 pid 命名、同进程多线程
+  仍撞名的**既有 flake**，与本刀零交集）。本刀零新增红。
+- `cargo fmt --check -p war3`：报红文件全属他窗（`game_hud`/`hudframes/slot3_events`/
+  `glue/pageface`·`pageflow`/`world_state`·`world_order`/`p1_page_flow_state` 等），
+  **本刀六个文件均不在列**。
