@@ -631,34 +631,79 @@ impl MdlxModel {
             });
         };
         for b in &self.bones {
-            push(NodeKind::Bone, b.node.object_id, &b.node.name, b.node.parent_id);
+            push(
+                NodeKind::Bone,
+                b.node.object_id,
+                &b.node.name,
+                b.node.parent_id,
+            );
         }
         for l in &self.lights {
-            push(NodeKind::Light, l.node.object_id, &l.node.name, l.node.parent_id);
+            push(
+                NodeKind::Light,
+                l.node.object_id,
+                &l.node.name,
+                l.node.parent_id,
+            );
         }
         for h in &self.helpers {
             push(NodeKind::Helper, h.object_id, &h.name, h.parent_id);
         }
         for a in &self.attachments {
-            push(NodeKind::Attachment, a.node.object_id, &a.node.name, a.node.parent_id);
+            push(
+                NodeKind::Attachment,
+                a.node.object_id,
+                &a.node.name,
+                a.node.parent_id,
+            );
         }
         for e in &self.particle_emitters1 {
-            push(NodeKind::Emitter1, e.node.object_id, &e.node.name, e.node.parent_id);
+            push(
+                NodeKind::Emitter1,
+                e.node.object_id,
+                &e.node.name,
+                e.node.parent_id,
+            );
         }
         for e in &self.events {
-            push(NodeKind::Event, e.node.object_id, &e.node.name, e.node.parent_id);
+            push(
+                NodeKind::Event,
+                e.node.object_id,
+                &e.node.name,
+                e.node.parent_id,
+            );
         }
         for e in &self.particle_emitters2 {
-            push(NodeKind::Emitter2, e.node.object_id, &e.node.name, e.node.parent_id);
+            push(
+                NodeKind::Emitter2,
+                e.node.object_id,
+                &e.node.name,
+                e.node.parent_id,
+            );
         }
         for c in &self.collision_shapes {
-            push(NodeKind::Collision, c.node.object_id, &c.node.name, c.node.parent_id);
+            push(
+                NodeKind::Collision,
+                c.node.object_id,
+                &c.node.name,
+                c.node.parent_id,
+            );
         }
         for r in &self.ribbon_emitters {
-            push(NodeKind::Ribbon, r.node.object_id, &r.node.name, r.node.parent_id);
+            push(
+                NodeKind::Ribbon,
+                r.node.object_id,
+                &r.node.name,
+                r.node.parent_id,
+            );
         }
         for e in &self.sound_emitters {
-            push(NodeKind::SoundEmitter, e.node.object_id, &e.node.name, e.node.parent_id);
+            push(
+                NodeKind::SoundEmitter,
+                e.node.object_id,
+                &e.node.name,
+                e.node.parent_id,
+            );
         }
         out.sort_by_key(|e| e.id);
         out

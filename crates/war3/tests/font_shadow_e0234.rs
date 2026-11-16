@@ -39,7 +39,10 @@ fn shadow_offset_half_round_away() {
     assert_eq!(shadow_offset_e0234([0.0006, -0.0006], 800.0), [0.0, 0.0]);
     // 半元舍入=away-from-zero：1.6→2、−2.4→−2；0.5 恰跨（0.5+0.5=1.0→1）。
     assert_eq!(shadow_offset_e0234([0.002, -0.003], 800.0), [2.0, -2.0]);
-    assert_eq!(shadow_offset_e0234([0.000625, -0.000625], 800.0), [1.0, -1.0]);
+    assert_eq!(
+        shadow_offset_e0234([0.000625, -0.000625], 800.0),
+        [1.0, -1.0]
+    );
     // 0x10000 高 ui_scale 悬崖护栏：舍入链对大值不溢出语义（(int) 域内）。
     assert_eq!(shadow_offset_e0234([1.0, -1.0], 800.0), [800.0, -800.0]);
 }
@@ -61,10 +64,7 @@ fn fake_quad(x: f32, tex: u32, color: [f32; 4]) -> DrawQuad {
 
 #[test]
 fn shadow_quads_interleave_color_offset() {
-    let main = vec![
-        fake_quad(0.0, 3, [0.5; 4]),
-        fake_quad(10.0, 3, [0.25; 4]),
-    ];
+    let main = vec![fake_quad(0.0, 3, [0.5; 4]), fake_quad(10.0, 3, [0.25; 4])];
     let shadow_color = [0.0, 0.0, 0.0, 1.0];
     let out = shadow_quads_e0234(&main, [2.0, 3.0], shadow_color);
     assert_eq!(out.len(), 4, "影主交织=2×");
@@ -75,7 +75,12 @@ fn shadow_quads_interleave_color_offset() {
         assert_eq!(sh.color, shadow_color, "影色单色（#{i}）");
         assert_eq!(
             sh.dst,
-            [m.dst[0] + 2.0, m.dst[1] + 3.0, m.dst[2] + 2.0, m.dst[3] + 3.0],
+            [
+                m.dst[0] + 2.0,
+                m.dst[1] + 3.0,
+                m.dst[2] + 2.0,
+                m.dst[3] + 3.0
+            ],
             "影=主+Δ（#{i}）"
         );
         assert_eq!(sh.uv, m.uv, "UV/纹理保真（#{i}）");
@@ -100,7 +105,11 @@ fn hex(b: &[u8]) -> String {
 }
 
 /// 语料树装载（MainMenuFrame；Game.dll 哈希门）。
-fn menu_tree() -> Option<(war3::fdf::tree::FrameTree, war3::fdf::cframe::FrameArena, war3::fdf::cframe::FrameId)> {
+fn menu_tree() -> Option<(
+    war3::fdf::tree::FrameTree,
+    war3::fdf::cframe::FrameArena,
+    war3::fdf::cframe::FrameId,
+)> {
     use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
     use war3::fdf::dfa::Dfa;
     use war3::fdf::tree::{Definitions, FrameTree};
@@ -202,9 +211,9 @@ fn corpus_shadow_declarations() {
 #[test]
 fn corpus_shadow_emission_interleave() {
     use war3::fdf::layout::LayoutRect;
+    use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
     use war3::mpq::{crypt::CryptTable, Archive};
     use war3::render::atlas::{emit_screen_text_quads, AtlasGlyphProvider};
-    use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
 
     let Some((tree, arena, root)) = menu_tree() else {
         return;
@@ -263,9 +272,7 @@ fn corpus_shadow_emission_interleave() {
         "主菜单影对量级（实得 {shadow_pairs}）——按钮文字全带影"
     );
     // 双实例对跑等值。
-    let cache2 = std::cell::RefCell::new(GlyphCache::new(
-        lib.new_memory_face(ttf).expect("face2"),
-    ));
+    let cache2 = std::cell::RefCell::new(GlyphCache::new(lib.new_memory_face(ttf).expect("face2")));
     let atlas2 = std::cell::RefCell::new(GlyphAtlas::default());
     let emit2 = run(&cache2, &atlas2);
     assert_eq!(emit, emit2, "双跑 quad 序逐值同值");

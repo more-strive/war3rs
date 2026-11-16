@@ -170,7 +170,10 @@ fn glyph_pipeline_pixel_shape() {
         .expect("offscreen render");
     let got = alpha_nonzero(&px, 64, dx, dy, dw.max(1), dh.max(1));
     let total = dw.max(1) * dh.max(1);
-    assert!(got as f64 <= total as f64 * 0.95, "字形区呈实心块（框框面回归）");
+    assert!(
+        got as f64 <= total as f64 * 0.95,
+        "字形区呈实心块（框框面回归）"
+    );
     let ratio = got as f64 / exp_nonzero.max(1) as f64;
     assert!(
         ratio > 0.4 && ratio < 1.6,
@@ -376,9 +379,8 @@ fn menu_tree_text_scale_bands() {
     let host = war3::fdf::layout::LayoutRect {
         c: [0.0, 0.0, 600.0, 800.0],
     };
-    let emit = war3::render::emit_screen_text_quads(
-        &arena, &tree, root, host, UI_SCALE, 1.0, &provider,
-    );
+    let emit =
+        war3::render::emit_screen_text_quads(&arena, &tree, root, host, UI_SCALE, 1.0, &provider);
     assert!(emit.quads.len() > 0, "真树字形 quad 非空");
     // 屏内性：全部 quad 与 [0,800)×[0,600) 相交（定标后无屏外帧）。
     for q in &emit.quads {
