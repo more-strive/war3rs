@@ -72,6 +72,7 @@ pub mod gameui;
 pub mod gluemgr;
 pub mod hostface;
 pub mod ingame;
+pub mod mousehit;
 pub mod netglue;
 pub mod overrides;
 pub mod pageface;
