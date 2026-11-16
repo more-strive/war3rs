@@ -15,6 +15,8 @@
 //!   36→33=2026-11-16 E-0130 增补回调：2026-11-13 语料清理移除三件观测
 //!   遗留物（Maps 两图+Replay\LastReplay.w3g）后常量未随回调，现存 33 件
 //!   逐件 size+sha256 与原 33 登记全等；见 e0130.md 增补节〕。
+//!   散文件计数范围是 E-0130 登记的安装根文件、Movies 和 redist\miles；
+//!   Maps/Replay 是独立地图/回放语料，不属于该散文件基线。
 //!
 //! 与 `mpq_effective_e0130.rs` 的分工（不重复其断言面）：E-0042 presence 重验
 //! 119 条（88/11/20）与内容级 SHA-256 全量清单、抽取错误 2863（MULTI_METHOD_
@@ -593,6 +595,9 @@ fn baseline_corpus_audit_e0130() {
     // ---- 7. 散文件层：合计/与档内同名重叠（E-0093 本地盘门覆盖候选面） ----
     let mut loose = 0usize;
     let mut overlap = 0usize;
+    // E-0130 的 33 件散文件登记覆盖安装根文件、Movies 和 redist\miles。
+    // Maps 下的地图与 Replay 下的 LastReplay.w3g 是其他测试/运行期语料，
+    // 不进入安装根散文件基线；递归扫描时显式跳过这两个目录。
     let mut stack = vec![corpus.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let mut entries: Vec<_> = std::fs::read_dir(&dir)
@@ -603,6 +608,15 @@ fn baseline_corpus_audit_e0130() {
         for e in entries {
             let p = e.path();
             if p.is_dir() {
+                let rel_dir = p
+                    .strip_prefix(corpus)
+                    .expect("strip_prefix 失败")
+                    .to_string_lossy()
+                    .replace('/', "\\")
+                    .to_ascii_lowercase();
+                if rel_dir == "maps" || rel_dir == "replay" {
+                    continue;
+                }
                 stack.push(p);
             } else if p.is_file() {
                 loose += 1;
