@@ -67,6 +67,7 @@ pub mod events;
 pub mod evtchain;
 pub mod evtctx;
 pub mod evtrt;
+pub mod getstr;
 pub mod gameover;
 pub mod gameui;
 pub mod gluemgr;
