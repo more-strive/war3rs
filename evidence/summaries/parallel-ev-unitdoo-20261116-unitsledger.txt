@@ -1,0 +1,119 @@
+E-0241 war3mapUnits.doo 逐记录偏移账本与宿主/名构造静态面摘要
+生成器：evidence/parsers/parallel-ev-unitdoo-20261116_walk.py v2（python -I 双跑同哈希
+68b079e497fe8a5594c4882ba323f4035a54ac64ac019da4c4cda5563e00c52b，断言 20/20）。
+读取链=probe_e0229_doo_corpus.py v1 语义转录（E-0006/E-0007/E-0043/E-0212C）；引擎读序=
+FUN_6f7567e0 记录循环 + FUN_6f757310 附加段门序（raw 在库：e0229o/e0229x，本班全文复读）。
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。
+
+== 一、逐记录布局契约（ROC v7/sub9 与 TFT v8/sub11 同构；步长变长） ==
+基记录（两版本同形）：
+  +0   u32 type 4CC（语料域：'sloc' 起始位置/单位族 4CC；全语料零 0xffffffff 型）
+  +4   u32 variant（变体选择；sloc 恒 0）
+  +8   7×f32 {x, y, z, rotation, sx, sy, sz}（单位档语料 sx=sy=sz 恒 1.0）
+  +36  u8 flags（v>5；语料域 {2,3}——BootyBay/Battleground/GnollWood/LostTemple 全 2，
+       Human01 {2:157, 3:4}）
+  +37  u8 行区（v>6；units 宿主=1B 与版本无关——五图步行闭合钉；与装饰档 v8 变长行区分形，
+       装饰 area 字段结构【1B 生命+v8 条目表】不适用于 units）
+附加段（kind2 支；读体 FUN_6f757310(datastore, sub, type, out块)，体内 type 参数零消费
+——附加段结构与类型无关，逐记录变长全由计数域驱动）：
+  +0   u8   （FUN_6f04d3e0；宽度=语料闭合钉 1B）
+  +4   u32  （FUN_6f04d490）
+  +8   dword（FUN_6f04d460）      sub<4 → 预置 −1（不读）
+  +0xc dword（FUN_6f04d460）      sub<4 → 预置 −1（不读）
+  +0x20 dword                       sub>10 读；否则预置 −1
+  条目表 A（两层）：u32 groups; groups×{u32 n; n×8B{u32,u32}}
+       （sub≠0 时读；体内 FUN_6f6fd780 容量粒度扩容；语料值域：条目对 {4CC id, 100}）
+  +0x34 u32（sub≥2）
+  +0x38 f32（sub≥3；sub<6∧≠−1.0 → 强制 −2.0——sub9/11 均不触发）
+  +0x10 u32（sub≥5）
+  +0x14/+0x18/+0x1c 3×dword（sub≥10 读；sub9 零填充不读）
+  条目表 B（单层）：u32 n; n×8B{u32,u32}   ← AUInvSlotInfo（out块+0x44 向量）
+  条目表 C（单层）：u32 n; n×12B{u32,u32,u32} ← AUAbilityInfo（out块+0x54 向量）
+  kind 开关 u32（sub>6∧sub≥8；sub<8 走 sub7 形=条目表 D 单层）
+       0 → +0x60 单 dword；1 → +0x64/+0x68 双 dword；
+       2 → 条目表 D（单层）u32 n; n×8B{u32,u32} ← AUObjectChance（out块+0x74 向量）；
+       0xffffffff → 无读（语料主流）
+  +0x7c/+0x80 双 dword（sub≥9）
+尾 u32 记录序号（v>3；五图全 uniq=count）
+【本班关键勘正】表 B/C/D=单层 {n; n×条目}；仅表 A 两层。e0229 增补十三 v1 探针 _ent
+把 B/C/D 也按两层读——LostTemple 全零表下两种读法字节等价故恰闭合；GnollWood rec089
+（kind=2 表 D 非空）起才显形。无尾段（kind2 宿主不读尾段：读体尾段门=vt+0x34()==1）。
+sub9 与 sub11 附加段唯一结构差=+0x14/+0x18/+0x1c 三 dword（sub≥10 才读）+ +0x20 dword
+（sub>10 才读）；全零表记录基长 sub9=91B / sub11=107B。
+
+== 二、五图闭合账本（16B 头 + Σ记录 + 0B 尾 = size 精确 EOF） ==
+roc-melee-2p-BootyBay   v7 sub9  n=61  size=5947   CLOSED 尾id uniq=61 [0,75]
+roc-melee-8p-Battleground v7 sub9  n=152 size=15000 CLOSED 尾id uniq=152 [0,151]
+roc-campaign-Human01    v7 sub9  n=161 size=15183 CLOSED 尾id uniq=161 [0,168]
+tft-melee-4p-LostTemple v8 sub11 n=113 size=12919 CLOSED 尾id uniq=113 [0,133]
+tft-melee-6p-GnollWood  v8 sub11 n=144 size=16096 CLOSED 尾id uniq=144 [0,148]
+custom-DotA683d 缺档（沿 v1 探查）。
+类型域样例：BootyBay {nshe:8, ngol:6, nftr:6…}；Battleground {nomg:20, nits:16, ngna:16…}；
+Human01 {nshe:14, hfoo:11, nban:11…}；LostTemple {nits:28, ngol:12, nanb:8…}；
+GnollWood {nshe:20, ngns:20, ngst:12…, bDNR:1}。表填充度（ga_groups/ga_entries/tb/tc/kd）：
+BootyBay 12/12/0/14/0；Battleground 48/48/0/20/0；Human01 4/3/0/10/0；
+LostTemple 36/36/0/0/0；GnollWood 46/46/0/0/2。kind 开关值域 {−1, 0, 2}
+（kind1 零样本；kind0 载荷 dword 值域 {0,1}）。
+GnollWood rec089=唯一 kind=2 记录：type='bDNR'，AUObjectChance 对 {('nfoh',50),('nmoo',50)}；
+条目表 A 语料对恒 {4CC, 100}（如 ('YjI3',100)/('YkI1',100)/('rreb',100)——'rreb' 为
+0x62657272 LE 读法，串域按 corpus 记录不释义）。
+
+== 三、记录边界机制定谳（任务重点问题的答案） ==
+原版确定后续记录边界不依赖记录内容或类型值：读体循环 per 记录按【一】门序顺序消费，
+每记录的字节数由其自身计数域（表 A groups/n、表 B/C/D n）决定；type 4CC 在附加段读体
+（FUN_6f757310 param_3）与写体（FUN_6f75bb60 param_3）中均零消费——不存在「空类型记录
+跳过附加段」类记录级门。GnollWood「rec003 起 0xffffffff 空类型记录门差」主张不成立：
+五图 units.doo 0xffffffff 型记录=0（六图 war3map.doo 亦=0）；0xffffffff 仅作为 e8/ec/
+e20/e7c 等域的未置预置值出现。v1 班未闭合根因=探针转录误差（见【一】勘正），非语料门差。
+写侧镜像（FUN_6f75b530 全文在库复核）：写计数=满足 type!=0 且 !(flags&0x400) 的记录数；
+写循环同过滤；附加段写体 FUN_6f75bb60(param_1, sub, type, 记录+0xbc)（type 零消费）。
+
+== 四、宿主与名构造静态面（未决14 的静态部分） ==
+- 走查族全谱：读原语 FUN_6f702d60(callback, ctx, mode; ECX=基名, EDX=扩展)——asm 钉定
+  strncpy(buf,ECX)+strncat(buf,EDX)+剥旧扩展；mode=0 平文件开（Ordinal_288/279），
+  否则 MPQ 内开（Ordinal_289/281 优先级 3）；整档读入→CDataStore{vftable 0x6f95211c,
+  h,0,−1,len,0}→callback。写原语=FUN_6f7032a0（同形孪生）。读/写壳七对：
+  {6f6d7e50,6f6e2e60}/{6f6ec610,6f6ec660}/{6f6f0de0,6f6f0ff0}/{6f6f19a0,6f6f19d0}/
+  {6f6fdfd0,6f6fe110}/{6f72f180,6f73a270}/{6f756c00,6f75b830}。
+- 扩展名池 0x6f965e60：{".wpm",".doo",".w3u",".w3b",".w3d",".w3a"}——走查族=
+  war3map.{wpm,doo,w3u,w3b,w3d,w3a} 六档（+.wts 族）；池内无 "Units.doo"。
+- 「.doo」getter=FUN_6f7537c0（6B：return &".doo"）；其 .data 引用恰 3 槽=三 vtable：
+  CDoodads@0x6fa59c7c（vt+0x34=0x6f754a20=mov eax,1;ret，kind1，读 war3map.doo）；
+  CWorldObjects@0x6fa59ac8（RTTI .?AVCWorldObjects@@；vt+0x34=0x6f754a30=xor eax,eax;ret，
+  kind0）；CBlightPuffs@0x6fa59e48（RTTI .?AVCBlightPuffs@@；同 kind0 thunk）。
+  基 ctor=FUN_6f74a970（装 CWorldObjects 表；CDoodads ctor FUN_6f74a860 调它后覆写）。
+- kind thunk 带机械钉值：0x6f754a20=return 1 / 0x6f754a30=return 0（64 B asm 直读）。
+- 读/写壳归属：FUN_6f756c00（读壳，caller 唯一=FUN_6f76e800 装饰走查）与 FUN_6f75b830
+  （写壳，45B 孪生，零直调=非直呼通道）双双引用共享分派回调 FUN_6f75e870（EDX=0→读体
+  FUN_6f7567e0/EDX≠0→写体 FUN_6f75b530）——FUN_6f75e870 全镜像恰 2 引用站
+  {0x6f756c3d, 0x6f75b842}，两站均在装饰壳对内。
+- 静态否定面（扫描方式佐证）：『war3mapUnits』字节全镜像 0 命中（8 块全覆盖）；
+  『Units.doo』.text 0 命中；『Units\0』独立字面 0（仅存于 WE UI 长串尾部
+  0x6fa55a97 等 7 站）；mov eax,2;ret（b8 02 00 00 00 c3）.text 全域 64 命中、
+  doo 带（0x6f74a-0x6f78）0 命中——kind2 getter thunk 静态不存在。
+- 结论（有界）：FUN_6f757310/FUN_6f75bb60 附加段机制在库且语料五图全验证，但其
+  kind2 宿主对象与『war3mapUnits』名构造站在本镜像静态不可达。走查原语/CDoodads ctor
+  的分配标签均为 WEUtilities.cpp（0x982/0xd5d）——本带=WE/引擎共享源码域；候选解释
+  （UNPROVEN 沿留）：宿主 vtable 运行期组装 / kind2 流程仅 WE 态可达 / 名构造走非
+  thunk 常量路径。
+- 『war3map』字面 15 引用站全表（0x6f022435…0x6f76e9ca）；其中 0x6f1c 带
+  FUN_6f1c0710/FUN_6f1ccd70=snprintf("%s%s"@0x6f952d1c, "war3map", ".doo")+整档读
+  （校验/处理面）；FUN_6f76e960=地形初始化带（基名 "war3map" 存入世界上下文后走
+  0x6f72f180 读壳）。
+
+== 五、对 e0229 增补十三（事实G-2）的勘误候选（归 E-0229 归属窗复核） ==
+1. 「type=0xffffffff 空类型记录存在（GnollWood rec1/2）」——不成立：五图 units.doo
+   与六图 doo 的 type 域零 0xffffffff；rec1/2 实为 'sloc'。
+2. 「GnollWood 同 sub=11 未闭合（rec003 起记录级门差）」——根因=v1 探针表 B/C/D 两层
+   读法；引擎门序下 144 条精确闭合（首个非平凡 kind=2 记录=rec089 非 rec003）。
+3. 「ROC sub=9 未闭合→附加段布局沿留」——三图 ROC 全闭合；sub9 布局=【一】全表。
+4. 「条目表 A {n, n×8B}」读法补正为两层 {groups; groups×{n; n×8B}}（B/C/D 才是单层）。
+5. LostTemple 113 条闭合维持成立（读法差异在全零表下字节等价）。
+
+== 六、沿留（移交与未决） ==
+- 未决14 收窄：kind2 宿主静态缺席已证（方法在【四】）；运行期通道/宿主真身=后续刀
+  （候选：运行期观测面归运行窗；或 WE 态装载链深挖）。
+- 附加段字段语义（e4/e8/ec/e34/e38/e10/kd3/+0x7c 域、表内容业务义=物品掉落/技能/
+  物品栏/随机单位候选）：语料值域在档（本摘要【二】+账本），逐字段引擎消费体未取。
+- v7 附加段行区 1B 的引擎侧读体（宿主 vt+0x60 实现）随宿主缺席沿留。
+- kind1 载荷双 dword、sub<8 表 D 形：语料零样本沿留。

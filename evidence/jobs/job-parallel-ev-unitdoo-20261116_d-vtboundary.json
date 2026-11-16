@@ -1,0 +1,44 @@
+{
+ "_comment": "E-0241 班D（parallel-ev-unitdoo-20261116 窗）——vtable 边界核定+kind thunk 族+ctor 站：①宽读 0x6fa59aa8 起 0x120B（A 表前 0x20 后 0x40——COL 前导指针/表边界可见）；②宽读 0x6fa59e28 起 0x120B（B 表同法）；③read_bytes 0x6f754a10 len 64（kind thunk 族带：0x6f754a20=return1 已证，邻址 0x6f754a30 候选 return2/0x6f754a10 候选 return0——mov eax,N;ret 系机械钉值）；④search_bytes dword 0x6fa59ac8（c89aa56f）全域 .text——A 表 ctor 装表站；⑤search_bytes dword 0x6fa59e48（489ea56f）全域 .text——B 表 ctor 装表站。目标 Game.dll e04d1716…（共享会话复用）。",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59aa8",
+    "length": 288
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59e28",
+    "length": 288
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f754a10",
+    "length": 64
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "c89aa56f",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 10
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "489ea56f",
+    "start": "0x6f000c00",
+    "end": "0x6fa00000",
+    "limit": 10
+   }
+  }
+ ]
+}

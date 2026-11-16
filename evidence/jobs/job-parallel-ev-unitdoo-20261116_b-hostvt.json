@@ -1,0 +1,38 @@
+{
+ "_comment": "E-0241 班B（parallel-ev-unitdoo-20261116 窗）——units 宿主 vtable 定位与走查孪生壳：①FUN_6f75b830 体（45B；含 0x6f75b842 对 FUN_6f75e870 的引用=units 走查壳候选）；②FUN_6f75b830 callers（units 装载链站位）；③DAT_6f965e68 直读（FUN_6f7537c0 返回串——'.doo' 确认）；④0x6fa59ac8 起 0xd8B（兄弟 vtable 全槽——xref 0x6fa59b30−0x68）；⑤0x6fa59e48 起 0xd8B（兄弟 vtable 全槽——xref 0x6fa59eb0−0x68）；两 vtable 之 +0x34 槽目标=vt+0x34()==2（kind2 宿主=未决14 收口）与 +0x60 槽（行区读体=1B 定谳引擎侧）。目标 Game.dll e04d1716…（共享会话复用）。",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f75b830"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f75b830"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f965e68",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59ac8",
+    "length": 220
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa59e48",
+    "length": 220
+   }
+  }
+ ]
+}
