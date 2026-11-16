@@ -287,7 +287,7 @@ pub struct TimerFamilyState {
 }
 
 /// 一次 fire 的可观察报告。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FireReport {
     /// 回调形状（使能门已过才有值）。
     pub callback: Option<FamilyCallback>,
@@ -295,6 +295,10 @@ pub struct FireReport {
     pub rearmed: bool,
     /// 单发入自由链（[+0x38] 头插+[+0x3c]++ 计数形状）。
     pub freed_to_freelist: bool,
+    /// 到期节点序号（[node+0x14]——族1 fire→订阅目标解析键；刀2 接线面）。
+    pub seq: u32,
+    /// 到期时刻（[node+4] 弹出值）。
+    pub due: f32,
 }
 
 /// 定时器管理器域（四族；GameTick→FUN_6f02efc0 门→四步驱动——形状级）。
@@ -309,7 +313,7 @@ pub struct TimerDomain {
 }
 
 /// 一次族步进的报告。
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct FamilyStepReport {
     /// fire 序列（到期序）。
     pub fired: Vec<FireReport>,
@@ -365,12 +369,16 @@ impl TimerDomain {
     /// fire 体四变体（FUN_6f0370f0 族）：使能门→回调形状→周期位（重臂返）
     /// →否则单发入自由链。
     fn fire_one(&mut self, node: TimerNode) -> FireReport {
+        let seq = node.seq_014;
+        let due = node.due_04;
         if !node_enabled(&node) {
             // 使能门不过：不 fire。回收位形未证=不猜（既不重臂也不入链）。
             return FireReport {
                 callback: None,
                 rearmed: false,
                 freed_to_freelist: false,
+                seq,
+                due,
             };
         }
         self.fires += 1;
@@ -379,6 +387,8 @@ impl TimerDomain {
                 callback: Some(node.callback),
                 rearmed: true,
                 freed_to_freelist: false,
+                seq,
+                due,
             }
         } else {
             self.free_list_count += 1;
@@ -386,6 +396,8 @@ impl TimerDomain {
                 callback: Some(node.callback),
                 rearmed: false,
                 freed_to_freelist: true,
+                seq,
+                due,
             }
         }
     }

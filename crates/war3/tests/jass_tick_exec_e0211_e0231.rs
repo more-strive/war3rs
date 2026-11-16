@@ -1,0 +1,446 @@
+//! GameTick 执行域 e2e（E-0231 事实G/J/K+E-0211 增补P/Q 消费，2026-11-16 刀2）：
+//! JASS 脚本经 0x15 native 真注册 → GameTick 泵 → 族1 到期 fire → 分发站 →
+//! 点火（M① 真评估）→ 动作环 → **帧栈真实执行**（全局副作用+ctx 槽 5 读回）。
+
+#![allow(dead_code)]
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler;
+
+use compiler::{compile_unit, CompileOptions, SourceFile};
+use war3::jass::stream::load_stream;
+use war3::jass::EXIT_COMPLETED;
+use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::stream_vm::VmExit;
+use war3::script_runtime::tick_exec::{
+    FireTarget, TickExecCore, TickExecDomain, TIMER_HANDLE_BASE,
+};
+use war3::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
+use war3::tick_consumers::{FamilyCallback, TimerDomain};
+
+fn compile(src: &str) -> compiler::CompileOutput {
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    out
+}
+
+fn assemble(out: &compiler::CompileOutput) -> CompiledProgram<'_> {
+    let loaded =
+        load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
+    CompiledProgram {
+        words: &out.words,
+        loaded,
+        symbol_names: out.symbol_names.clone(),
+    }
+}
+
+/// 装配执行域+跑 `<init>`（全局初始化）。
+fn boot_domain(program: &CompiledProgram<'_>) -> TickExecDomain {
+    let mut domain = TickExecDomain::new();
+    let out = domain.run_named(program, "<init>");
+    assert!(matches!(out, boot::RunOutcome::Ran { .. }), "{out:?}");
+    domain
+}
+
+/// 跑单函数（宿主侧推进面——arming/config 形）。
+fn run_fn(domain: &mut TickExecDomain, program: &CompiledProgram<'_>, name: &str) -> VmExit {
+    match domain.run_named(program, name) {
+        boot::RunOutcome::Ran { result, .. } => result.expect("vm err"),
+        other => panic!("{other:?}"),
+    }
+}
+
+// ===== 1) 链全通：TimerStart→GameTick 泵→fire→帧栈执行+槽 5 读回 =====
+
+/// JASS 侧：TimerStart 挂 handler（写全局 acted+GetExpiredTimer 读回 timer
+/// 句柄入全局）；泵推进 0.075s（15ms×5 子步）→ 到期 fire → handler 经帧栈
+/// 真实执行（E-0231 事实K 执行链全通）。
+#[test]
+fn timer_start_fires_handler_through_game_tick() {
+    let src = "\
+type timer extends handle
+globals
+    boolean acted = false
+    timer expired = null
+endglobals
+function handler takes nothing returns nothing
+    set acted = true
+    set expired = GetExpiredTimer()
+endfunction
+function arm takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerStart(t, 0.05, false, function handler)
+endfunction
+function read_acted takes nothing returns boolean
+    return acted
+endfunction
+function read_expired takes nothing returns integer
+    return GetHandleId(expired)
+endfunction
+";
+    let out = compile(src);
+    let program = assemble(&out);
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+    // 未到期：泵零 fire。
+    let r = domain.on_game_tick(&program, true, false, 0.03);
+    assert!(r.fires.is_empty(), "due=now+0.05 未到");
+    // 到期子步（0.05≤now）。
+    let r = domain.on_game_tick(&program, true, false, 0.06);
+    assert_eq!(r.fires.len(), 1, "单发恰一次");
+    let f = &r.fires[0];
+    assert!(!f.rearmed, "单发不重臂");
+    match f.target {
+        Some(FireTarget::Timer { handle }) => assert!(
+            (TIMER_HANDLE_BASE..TIMER_HANDLE_BASE + 0x100).contains(&handle),
+            "timer 句柄域"
+        ),
+        other => panic!("目标形态：{other:?}"),
+    }
+    assert_eq!(f.action_runs.len(), 1, "handlerFunc 一条");
+    let exit = f.action_runs[0].1.as_ref().expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED, "帧栈执行完成");
+    // handler 副作用：acted=true+expired=fire 现场 timer（槽 5 读回）。
+    let acted = run_fn(&mut domain, &program, "read_acted");
+    assert_eq!(acted.return_value, Some(1), "handler 未真实执行");
+    let expired = run_fn(&mut domain, &program, "read_expired");
+    match f.target {
+        Some(FireTarget::Timer { handle }) => {
+            assert_eq!(expired.return_value, Some(handle), "ctx 槽 5 读回失真")
+        }
+        _ => unreachable!(),
+    }
+    // fire 收口后槽 5 清零：再取 GetExpiredTimer=0。
+    let r = domain.on_game_tick(&program, true, false, 0.2);
+    assert!(r.fires.is_empty(), "单发已回收");
+}
+
+// ===== 2) TriggerRegisterTimerEvent 通路：注册→fire→分发站→真评估→动作 =====
+
+/// 无条件触发器（gate kind=AND 族由宿主显式供给=P③/P④ 边界）：注册 0x80204
+/// → 到期 → 分发站（ctx 槽 5=隐式源句柄）→ 点火（空条件表 AND 折=1 过 TEST）
+/// → 动作经帧栈执行；动作序=添加序（F2 读 F1 副作用）。
+#[test]
+fn trigger_timer_event_fires_actions_in_order() {
+    let src = "\
+type trigger extends handle
+type timer extends handle
+globals
+    boolean s1 = false
+    boolean s2 = false
+endglobals
+function A1 takes nothing returns nothing
+    set s1 = true
+endfunction
+function A2 takes nothing returns nothing
+    set s2 = s1
+endfunction
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function A1)
+    call TriggerAddAction(t, function A2)
+    call TriggerRegisterTimerEvent(t, 0.1, false)
+endfunction
+function read_s2 takes nothing returns boolean
+    return s2
+endfunction
+";
+    let out = compile(src);
+    let program = assemble(&out);
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+    // P③/P④ 边界：双 kind=显式输入（2=AND 族——空表折算=1 过 TEST）。
+    let triggers: Vec<i32> = domain
+        .core
+        .registry
+        .registrations()
+        .iter()
+        .map(|r| r.trigger)
+        .collect();
+    assert_eq!(triggers.len(), 1, "注册恰一条（键 0x80204）");
+    domain.core.host.set_eval_kinds(triggers[0], 2, 2);
+
+    let r = domain.on_game_tick(&program, true, false, 0.1);
+    assert_eq!(r.fires.len(), 1);
+    let f = &r.fires[0];
+    assert!(matches!(f.target, Some(FireTarget::Trigger { .. })));
+    let Some(DispatchOutcome::Fired(report)) = &f.dispatch else {
+        panic!("分发站结果：{:?}", f.dispatch)
+    };
+    assert!(report.kind_gate_open && report.evaluated && report.eval_passed);
+    assert_eq!(report.actions_queued, 2);
+    assert_eq!(f.action_runs.len(), 2, "动作环两条");
+    for (_, r) in &f.action_runs {
+        assert_eq!(r.as_ref().expect("vm err").code, EXIT_COMPLETED);
+    }
+    // 动作序=添加序：A2 读到 A1 的副作用 → s2=true。
+    let s2 = run_fn(&mut domain, &program, "read_s2");
+    assert_eq!(s2.return_value, Some(1), "动作序非添加序或未执行");
+    // 计数持久（M⑤）：求值 1/执行 1。
+    use war3::script_runtime::trigger_host::TrigObj;
+    match domain.core.host.object(triggers[0]) {
+        Some(TrigObj::Trigger {
+            eval_count_058,
+            exec_count_05c,
+            ..
+        }) => {
+            assert_eq!(*eval_count_058, 1);
+            assert_eq!(*exec_count_05c, 1);
+        }
+        _ => panic!("触发器在档"),
+    }
+}
+
+// ===== 3) 周期触发器：重臂续订+kind 门/条件结构化停 =====
+
+/// 周期 0.02：三个子步窗内两次 fire（重臂 due=now+period）；条件在档
+/// （TriggerAddCondition）→ 真评估=P② 结构化停（EvalBlocked，计数先行）。
+#[test]
+fn periodic_trigger_rearm_and_p2_block() {
+    let src = "\
+type trigger extends handle
+type boolexpr extends handle
+type conditionfunc extends handle
+globals
+    integer hits = 0
+endglobals
+function A takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function cond takes nothing returns boolean
+    return true
+endfunction
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function A)
+    call TriggerRegisterTimerEvent(t, 0.02, true)
+endfunction
+function arm_cond takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddCondition(t, Condition(function cond))
+    call TriggerRegisterTimerEvent(t, 0.02, false)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+";
+    let out = compile(src);
+    let program = assemble(&out);
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+    let triggers: Vec<i32> = domain
+        .core
+        .registry
+        .registrations()
+        .iter()
+        .map(|r| r.trigger)
+        .collect();
+    domain.core.host.set_eval_kinds(triggers[0], 2, 2);
+    // 到期→fire→重臂→再到期→再 fire。
+    let r1 = domain.on_game_tick(&program, true, false, 0.02);
+    assert_eq!(r1.fires.len(), 1);
+    assert!(r1.fires[0].rearmed, "周期位重臂");
+    let r2 = domain.on_game_tick(&program, true, false, 0.041);
+    assert_eq!(r2.fires.len(), 1, "重臂后到期续 fire");
+    let hits = run_fn(&mut domain, &program, "read_hits");
+    assert_eq!(hits.return_value, Some(2), "两次 fire 各执行一次动作");
+
+    // P②：条件在档=评估结构化停（不执行动作）。
+    run_fn(&mut domain, &program, "arm_cond");
+    let all: Vec<i32> = domain
+        .core
+        .registry
+        .registrations()
+        .iter()
+        .map(|r| r.trigger)
+        .collect();
+    let t2 = *all.last().unwrap();
+    domain.core.host.set_eval_kinds(t2, 2, 2);
+    // r3 窗（now=0.062）：t1 重臂节点（due=0.061）与 t2（due=0.061）同窗到期
+    // ——平键按 seq：t1 先（再执行一击）→ t2 后（条件在档=P② 结构化停）。
+    let r3 = domain.on_game_tick(&program, true, false, 0.062);
+    assert_eq!(r3.fires.len(), 2);
+    assert!(
+        matches!(r3.fires[0].dispatch, Some(DispatchOutcome::Fired(_))),
+        "t1 重臂续 fire"
+    );
+    let f = &r3.fires[1];
+    assert!(
+        matches!(&f.dispatch, Some(DispatchOutcome::EvalBlocked { anchor, .. }) if *anchor == 0x6f27_8bb0),
+        "P② 结构化停：{:?}",
+        f.dispatch
+    );
+    assert!(f.action_runs.is_empty(), "评估停→动作不执行");
+    let hits = run_fn(&mut domain, &program, "read_hits");
+    assert_eq!(hits.return_value, Some(3), "t1 三击+t2 零执行");
+}
+
+// ===== 4) 门与暂停读数：gate_open=false 零步进；paused 拦截；族2/3/4 形状 =====
+
+#[test]
+fn gate_pause_and_non_jass_families() {
+    let mut domain = TickExecDomain::new();
+    let out = compile("function nop takes nothing returns nothing\nendfunction\n");
+    let program = assemble(&out);
+    // 门拦截：[管理器+0x38]!=0 读数 → 零步进（FUN_6f02efc0 门）。
+    let r = domain.on_game_tick(&program, false, false, 0.1);
+    assert!(!r.gate_open && r.fires.is_empty());
+    assert_eq!(domain.core.timer_domain.families[0].tick_count_044, 0);
+    // 暂停位：步进推进照走（[0x40]=[0x48] 尾推+tick 计数）但零 fire。
+    domain.core.timer_domain.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 0.01,
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 900,
+            callback: FamilyCallback::DispatchStation,
+            period: 1.0,
+        },
+    );
+    let r = domain.on_game_tick(&program, true, true, 0.5);
+    assert!(r.fires.is_empty(), "暂停位门拦截 fire");
+    assert_eq!(domain.core.timer_domain.families[0].tick_count_044, 1);
+    assert_eq!(
+        domain.core.timer_domain.families[0].now_040, 0.5,
+        "推进照走"
+    );
+    // 族3（Behavior Dispatch）：fire=形状记账零执行（非 JASS 面）。
+    domain.core.timer_domain.insert(
+        2,
+        war3::tick_consumers::TimerNode {
+            due_04: 0.01,
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 901,
+            callback: FamilyCallback::VtSlot18,
+            period: 1.0,
+        },
+    );
+    let r = domain.on_game_tick(&program, true, false, 0.6);
+    assert_eq!(r.fires.len(), 2, "族0〔due 0.01 到期〕+族3");
+    let fam3 = &r.fires[1];
+    assert_eq!(fam3.seq, 901);
+    assert!(fam3.target.is_none() && fam3.dispatch.is_none() && fam3.action_runs.is_empty());
+    // 裸族1 节点（无订阅目标）：fire 无执行（tick_runtime 形状测试面兼容）。
+    domain.core.timer_domain.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 0.61,
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 902,
+            callback: FamilyCallback::Direct,
+            period: 1.0,
+        },
+    );
+    let r = domain.on_game_tick(&program, true, false, 0.62);
+    assert_eq!(r.fires.len(), 1);
+    assert!(r.fires[0].target.is_none() && r.fires[0].action_runs.is_empty());
+}
+
+// ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
+
+/// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
+/// （SetPlayerColor）/表外名——四类全部结构化拒（fn_va 锚透出），运行中止
+/// 非静默 0。
+#[test]
+fn unsupported_natives_fail_structured() {
+    use war3::script_runtime::stream_vm::NativeBridge;
+    let mut core = TickExecCore::new();
+    let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
+    let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
+    assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
+    let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
+    assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
+    let err = core.try_call("SetPlayerColor", &[h, h]).unwrap_err();
+    assert_eq!(
+        err.anchor,
+        war3::jass::native("SetPlayerColor").unwrap().fn_va,
+        "表内 fn_va 透出"
+    );
+    let err = core.try_call("NoSuchNative", &[]).unwrap_err();
+    assert_eq!(err.anchor, 0, "表外名锚 0");
+    // VM 面：0x15 中止运行（VmError::NativeUnsupported——CreateTimer 过桥后
+    // TimerGetElapsed 结构化拒，非静默 0 槽）。
+    let src = "type timer extends handle
+function f takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerGetElapsed(t)
+endfunction
+";
+    let out = compile(src);
+    let program = assemble(&out);
+    let mut domain = TickExecDomain::new();
+    match domain.run_named(&program, "f") {
+        boot::RunOutcome::Ran { result, .. } => match result {
+            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
+                name,
+                anchor,
+                ..
+            }) => {
+                assert_eq!(name, "TimerGetElapsed");
+                assert_eq!(anchor, 0x6f21_48d0);
+            }
+            other => panic!("应结构化拒：{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    }
+}
+
+// ===== 6) 锚与键对合（单源钉值） =====
+
+/// TIMER_SELF_SUBSCRIPTION_KEY_E0231=KEY_TIMER_EVENT=0x80204（两侧测试锁
+/// ——tick_consumers 与 trigger_events 的传递对合）；族1 布局四常量在档。
+#[test]
+fn key_and_layout_anchors() {
+    assert_eq!(
+        war3::tick_consumers::TIMER_SELF_SUBSCRIPTION_KEY_E0231,
+        KEY_TIMER_EVENT
+    );
+    assert_eq!(KEY_TIMER_EVENT, 0x80204);
+    assert_eq!(war3::tick_consumers::TIMER_FAMILY_STRIDE_E0231, 0xA8);
+    assert_eq!(
+        war3::tick_consumers::TIMER_FAMILY_OFFSETS_E0231,
+        [0x14, 0xBC, 0x164]
+    );
+    assert_eq!(
+        war3::script_runtime::tick_exec::va::FN_FAMILY1_FIRE,
+        0x6f03_70f0
+    );
+    assert_eq!(
+        war3::script_runtime::tick_exec::va::FN_TIMERSTART_DUAL,
+        0x6f22_c070
+    );
+    assert_eq!(
+        war3::script_runtime::tick_exec::va::FN_GET_EXPIRED_TIMER,
+        0x6f1e_2410
+    );
+    // TimerDomain 形状面（刀11 回归钉值兼容）：FireReport 带 seq/due。
+    let mut d = TimerDomain::default();
+    d.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 0.5,
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 7,
+            callback: FamilyCallback::DispatchStation,
+            period: 1.0,
+        },
+    );
+    let r = d.step_family(0, false, 0.5);
+    assert_eq!(r.fired.len(), 1);
+    assert_eq!(r.fired[0].seq, 7);
+    assert_eq!(r.fired[0].due, 0.5);
+}

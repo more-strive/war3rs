@@ -89,3 +89,35 @@ GetExpiredTimer 经 ctx 槽 5 读回）。
 触及套件+同域回归：jass_tick_exec（新）+jass_trigger+trigger_events+tick_runtime（timer
 面）+jass_compiler/jass_stream/jass_runtime+jass_e0211+evidence_index_format；
 `cargo check -p war3`（触及 crate）+rustfmt 触及叶；冻结树配方仅当主树被他窗在途挡。
+
+## 收刀记录（2026-11-16）
+
+- **刀1（f8b08044）条件执行面**：trigger_host 聚合器/折算环真执行（空条件表初值直落+
+  P② 结构化停）+TriggerEvaluate 升级+kind 双显式输入字段+dispatch Real 通道+
+  「[+0x74] 全支写」勘正+点火头 ++ 先行；stream_vm try_call+VmError::NativeUnsupported。
+  **实现期发现**：case4·6=上升沿语义（连续 true 次火 acc==1 → 不过门）——测试表初值
+  写错被实现纠出（M① 摘要语义钉定复演）。
+  验证：trigger_events 8/8（新 3）+jass_trigger 5/5+域回归 6 套件全绿（冻结树
+  HEAD 89c10fd4 单变量）。
+- **刀2 tick_exec 执行域**：`script_runtime/tick_exec.rs`（TickExecCore 桥=触发器域
+  natives×Timer 五体×注册族×GetHandleId 恒等，其余 native 一律结构化 Unsupported
+  {fn_va}；族1 订阅目标表+ctx 槽 5 生命周期+timer 对象表）+TickExecDomain（会话域
+  take/restore 分域持久）+`on_game_tick` 泵（门→四步→族1 fire→分发站 Real 评估→
+  动作环帧栈逐条执行——M④ 返回值不收集无条件续跑；嵌套 TriggerExecute 经 0x15 尾
+  即时排空=嵌套动作环形）+`run_named` 宿主推进面；tick_consumers FireReport 增
+  seq/due（FamilyStepReport 撤 Eq——f32 域）。链全通 e2e：TimerStart→泵→fire→
+  handler 帧栈执行（副作用+槽 5 读回）/TriggerRegisterTimerEvent→分发站→真评估→
+  动作序=添加序/周期重臂续订/P② 结构化停/门与暂停读数/族2·3 形状记账/四类
+  native 结构化拒。
+  验证（冻结树 war3rs-fz-tickexec=HEAD 89c10fd4+本刀文件单变量）：jass_tick_exec
+  **6/6**+tick_runtime 25/25+trigger_events 8/8+jass_trigger 5/5+jass_compiler 30+
+  jass_stream 19+jass_runtime 14+jass_e0211 7+index 5+lib 218 全绿；check 本刀文件
+  零警（余警=model3d.rs=HEAD 基线）；rustfmt 触及叶 clean。
+- **刀中负观察（查库补充，归归属窗）**：`SetPlayerSlotAvailable` 不在 NATIVE_TABLE
+  1291 名（增补L 消费注记「config 执行至 SetPlayerSlotAvailable」所引名与注册表
+  名不符——常见 BJ 名域差异候选，勿按表外名当在档体）；null 实参经 0x13 槽有效性
+  门落引擎码 6（FUN_6f7f30c0==0→码 6 的产品复演，J3 语义钉定佐证）。
+- 主树多窗实录：session 期间邻窗落 frame_driver/game_client 等六计划+在途未跟踪件
+  （HEAD 523ac715→89c10fd4 推进一次）；本窗全程冻结树验证，主树零触碰他窗文件；
+  一次 stash 对照后即封手（多窗在途禁再 stash）。
+

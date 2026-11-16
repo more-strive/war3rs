@@ -44,6 +44,7 @@ use crate::mapload::MapArchive;
 pub mod boot;
 /// 指令流最小解释器（臂级证据闭合面；E-0211 增补J3）。
 pub mod stream_vm;
+pub mod tick_exec;
 /// 事件注册族 21 全表+分发站（E-0211 增补P M②；源侧 walker 不实现）。
 pub mod trigger_events;
 pub mod trigger_host;
