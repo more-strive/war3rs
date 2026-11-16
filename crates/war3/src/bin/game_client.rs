@@ -14,7 +14,11 @@
 //!
 //! - **winit**：bin 本地最小接线（menu_preview 先例——render::shell S0App 无
 //!   键盘事件通道且 `Gfx` 为 crate 私有，工程胶水按同源策略复制；适配器三段
-//!   请求=ADR-0002 §3）。**不接游戏键义路由**（E-0174 归属窗沿留）。
+//!   请求=ADR-0002 §3）。**游戏键义路由已接**（P1 客户端窗口输入面
+//!   2026-11-16：`game_input::winit_host` 采集环→逐帧 drain→`FrameInput`
+//!   步①；未证族=结构化注记零伪造命令）；全屏/窗口化=E-0139 选择器
+//!   （"Gfx Fullscreen" 基值默认 1+`--fullscreen`/`--window` 开关翻转，
+//!   全屏档位=`devchain::nearest_mode` 最近邻匹配）。
 //! - **wgpu Surface**：窗口化=surface 直绘呈现；无头=WARP 离屏（确定性口径=
 //!   game_hud_render_e0209 先例）。
 //! - **装载**：`LoadSession` 单一源（war3_game 同形；失败面=E-0212/E-0228
@@ -67,21 +71,33 @@
 //! - 真机开窗验证归 TR-HARNESS/他机（E-0131 口径）；无头自动化面=本文件
 //!   结构化行+`tests/game_client_entry.rs` 子进程断言。
 
+use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 use war3::assetflow::decode_blp_bytes;
+use war3::devchain::backend::{fullscreen_select, nearest_mode, ModePrefs, ModeRecord};
 use war3::frame_driver::{FrameDriver, FrameInput};
 use war3::game_hud::{HudAssetContext, HudRuntime};
+use war3::game_input::queue::BusLedgerRow;
+use war3::game_input::winit_host::WinitInputHost;
+use war3::game_input::{
+    host_close, host_focus, host_mouse_button, host_mouse_move, host_wheel, winit_key,
+    HostMouseButton, NormalizedInput, WinitKeyInput,
+};
 use war3::game_session::{CommandResult, LoadPolicy, LoadSession, SessionCommand, StartOutcome};
+use war3::glue::evtrt::ActivateGate;
 use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
+use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::prefs::RuntimePreferences;
 use war3::render::wgpu;
 use war3::render::{
-    derive_present_mode, derive_surface_config, rgba8_payload, select_adapter_index,
-    upload_rgba8_mips, DrawList, Frame3d, ModelSlot, RenderFrame, CLEAR_COLOR, WINDOW_TITLE,
+    derive_present_mode, derive_surface_config, read_display_truth, rgba8_payload,
+    select_adapter_index, upload_rgba8_mips, DrawList, Frame3d, ModelSlot, RenderFrame,
+    CLEAR_COLOR, WINDOW_TITLE,
 };
 use war3::script_runtime::ScriptSource;
 use war3::tick_runtime::{HudRefreshCause, WorldTickHost};
@@ -92,7 +108,7 @@ use war3::worldstart::{WorldStartFailure, WorldStartHost};
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::window::{Window, WindowAttributes};
+use winit::window::{Fullscreen, Window, WindowAttributes};
 
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 const HOST_W: u32 = 800;
@@ -141,6 +157,19 @@ Options:
                      injection discipline, same as war3_game)
   --jass-gate <s>    open | closed (default open). closed = diagnostic
                      injection of FUN_6f7e3200 JASS session returning 0.
+  --input-script <s> headless input schedule '@<frame>:token;...' tokens:
+                     key:<vkhex>:<down|repeat|up> | mouse:<l|r|m|x1|x2>:
+                     <down|up>:<x>:<y> | move:<x>:<y> | wheel:<x>:<delta>
+                     | focus:<gain|lose> | close (E-0174 D7 host-domain
+                     constructors; unproven families -> structured notes)
+  --activate-gate <s> blocked | open (default blocked; no glue focus face in
+                     this entry — flags 0x40 reading per E-0094-4; open =
+                     explicit diagnostic injection, --open-gate discipline)
+  --fullscreen       fullscreen switch (E-0139 switch 7; base = Gfx
+                     Fullscreen registry default 1, live read gated on
+                     E-0036 hive/prefix)
+  --window           windowed switch (E-0139 switch 8; overrides base;
+                     window creation = CW_USEDEFAULT x4, E-0012)
   -h | --help        this help
 
 Exit codes: 0 ok/exit; 2 usage; 3 install-root; 4 map/load; 5 gpu; 6 jass;
@@ -169,6 +198,10 @@ struct Args {
     buffer: i32,
     open_gate: bool,
     jass_gate_closed: bool,
+    input_script: Option<String>,
+    activate_gate_open: bool,
+    sw_fullscreen: bool,
+    sw_window: bool,
 }
 
 impl Default for Args {
@@ -186,6 +219,10 @@ impl Default for Args {
             buffer: 25,
             open_gate: false,
             jass_gate_closed: false,
+            input_script: None,
+            activate_gate_open: false,
+            sw_fullscreen: false,
+            sw_window: false,
         }
     }
 }
@@ -278,6 +315,23 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
                     return Err(EXIT_USAGE);
                 }
             },
+            "--input-script" => match value() {
+                Some(v) if !v.trim().is_empty() => args.input_script = Some(v),
+                _ => {
+                    eprintln!("ARG-ERROR: --input-script needs a non-empty schedule\n\n{USAGE}");
+                    return Err(EXIT_USAGE);
+                }
+            },
+            "--activate-gate" => match value().as_deref() {
+                Some("blocked") => args.activate_gate_open = false,
+                Some("open") => args.activate_gate_open = true,
+                _ => {
+                    eprintln!("ARG-ERROR: --activate-gate needs blocked|open\n\n{USAGE}");
+                    return Err(EXIT_USAGE);
+                }
+            },
+            "--fullscreen" => args.sw_fullscreen = true,
+            "--window" => args.sw_window = true,
             other => {
                 eprintln!("ARG-ERROR: unknown argument {other:?}\n\n{USAGE}");
                 return Err(EXIT_USAGE);
@@ -323,10 +377,129 @@ impl WallCadence {
         }
     }
 
-    fn next(&mut self) -> FrameInput {
+    fn next_ts(&mut self) -> i32 {
         self.next_frame += 1;
-        let ts_ms = (self.start.elapsed().as_millis() as i64).min(i32::MAX as i64) as i32;
-        FrameInput::tick(ts_ms)
+        (self.start.elapsed().as_millis() as i64).min(i32::MAX as i64) as i32
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 输入脚本（headless 显式输入面；E-0174 D7 宿主域构造器单一源；P1 客户端
+// 窗口输入面 2026-11-16）
+// ---------------------------------------------------------------------------
+
+/// `'@<frame>:token;...'` → 帧号→归一化输入序列（origin=Host 注入面）。
+/// token 文法见 USAGE；坏 token=Err(原文)（ARG-ERROR 面）。
+fn parse_input_script(script: &str) -> Result<BTreeMap<u64, Vec<NormalizedInput>>, String> {
+    let mut schedule: BTreeMap<u64, Vec<NormalizedInput>> = BTreeMap::new();
+    for token in script.split(';').map(str::trim).filter(|t| !t.is_empty()) {
+        let (frame_str, body) = match token.split_once(':') {
+            Some((f, rest)) if f.starts_with('@') => (f.trim_start_matches('@'), rest),
+            // 无帧前缀=帧 0。
+            _ => ("0", token),
+        };
+        let frame: u64 = frame_str
+            .parse()
+            .map_err(|_| format!("bad-frame {token:?}"))?;
+        let parts: Vec<&str> = body.split(':').collect();
+        let norm = match parts.as_slice() {
+            ["key", vk, phase] => {
+                let vk = u32::from_str_radix(vk.trim_start_matches("0x"), 16)
+                    .map_err(|_| format!("bad-vk {token:?}"))?;
+                let (pressed, repeat) = match *phase {
+                    "down" => (true, false),
+                    "repeat" => (true, true),
+                    "up" => (false, false),
+                    _ => return Err(format!("bad-key-phase {token:?}")),
+                };
+                winit_key(WinitKeyInput {
+                    vk,
+                    repeat,
+                    pressed,
+                })
+            }
+            ["mouse", button, phase, x, y] => {
+                let button = match *button {
+                    "l" => HostMouseButton::Left,
+                    "r" => HostMouseButton::Right,
+                    "m" => HostMouseButton::Middle,
+                    "x1" => HostMouseButton::X1,
+                    "x2" => HostMouseButton::X2,
+                    _ => return Err(format!("bad-mouse-button {token:?}")),
+                };
+                let pressed = match *phase {
+                    "down" => true,
+                    "up" => false,
+                    _ => return Err(format!("bad-mouse-phase {token:?}")),
+                };
+                let x: i32 = x.parse().map_err(|_| format!("bad-x {token:?}"))?;
+                let y: i32 = y.parse().map_err(|_| format!("bad-y {token:?}"))?;
+                host_mouse_button(button, pressed, x, y)
+            }
+            ["move", x, y] => {
+                let x: i32 = x.parse().map_err(|_| format!("bad-x {token:?}"))?;
+                let y: i32 = y.parse().map_err(|_| format!("bad-y {token:?}"))?;
+                host_mouse_move(x, y)
+            }
+            ["wheel", x, delta] => {
+                let x: i32 = x.parse().map_err(|_| format!("bad-x {token:?}"))?;
+                let delta: i32 = delta.parse().map_err(|_| format!("bad-delta {token:?}"))?;
+                host_wheel(x, delta)
+            }
+            ["focus", dir] => {
+                let active = match *dir {
+                    "gain" => true,
+                    "lose" => false,
+                    _ => return Err(format!("bad-focus {token:?}")),
+                };
+                // 焦点对=两条归一化（WM_ACTIVATE+WM_ACTIVATEAPP 共发）。
+                schedule
+                    .entry(frame)
+                    .or_default()
+                    .extend(host_focus(active));
+                continue;
+            }
+            ["close"] => host_close(),
+            _ => return Err(format!("bad-token {token:?}")),
+        };
+        schedule.entry(frame).or_default().push(norm);
+    }
+    Ok(schedule)
+}
+
+// ---------------------------------------------------------------------------
+// 窗口模式选择（E-0139：基值="Gfx Fullscreen" 注册表默认 1+开关 7/8 翻转；
+// 活注册表读数沿留=E-0036 hive/根前缀未证 → 基值=证据默认）
+// ---------------------------------------------------------------------------
+
+/// "Gfx Fullscreen" 注册表基值缺省（E-0139 事实B：默认 1）。
+const GFX_FULLSCREEN_BASE_DEFAULT: u32 = 1;
+
+/// 激活门读数（E-0094④：flags 0x40 位拦；本入口无 glue 焦点面=缺省 blocked
+/// ——`--activate-gate open`=显式诊断注入，--open-gate 同纪律）。
+fn activate_gate(open: bool) -> ActivateGate {
+    if open {
+        ActivateGate {
+            flags: 0,
+            obj_type: 10,
+        }
+    } else {
+        ActivateGate {
+            flags: war3::window::pump::targets::OBJ_FLAGS_NO_ACTIVATE,
+            obj_type: 10,
+        }
+    }
+}
+
+/// 偏好真值 → 模式匹配五值（`devchain::ModePrefs`；真值=prefs 产品面缺省，
+/// 注册表覆盖=注入式回放域，活读沿留）。
+fn mode_prefs_from_truth(truth: &war3::render::DisplayTruth) -> ModePrefs {
+    ModePrefs {
+        reswidth: truth.res_width.max(0) as u32,
+        resheight: truth.res_height.max(0) as u32,
+        colordepth: truth.color_depth.max(0) as u32,
+        refreshrate: truth.refresh_rate.max(0) as u32,
+        adapter: truth.adapter.max(0) as u32,
     }
 }
 
@@ -617,13 +790,27 @@ fn finish_run(
         unsupported,
         audit.missing_inputs.len()
     );
+    // 输入环消费记账（总线 ledger 单一源；P1 客户端窗口输入面）。
+    let ledger = driver.chain().input_bus().ledger();
+    let inputs_pushed = ledger
+        .iter()
+        .filter(|r| !matches!(r, BusLedgerRow::TickRead { .. }))
+        .count();
+    let input_notes = ledger
+        .iter()
+        .filter(|r| matches!(r, BusLedgerRow::Noted { .. }))
+        .count();
+    let pause_outbound = ledger
+        .iter()
+        .filter(|r| matches!(r, BusLedgerRow::OutboundEnqueued { .. }))
+        .count();
     // 退出后 HUD 快照（ctor 四帧照发口径——库内已知行为，退出段照常投影）。
     let (list, stats) = {
         hud.update(driver.chain().session());
         hud.first_frame()
     };
     println!(
-        "SUMMARY frames={} game_ticks={} game_ticks_pumped={} hud_refresh_notices={} hud_quads={} hud_textures={} presented={} live_violations={} elapsed_ms={} adapter={} exit={}",
+        "SUMMARY frames={} game_ticks={} game_ticks_pumped={} hud_refresh_notices={} hud_quads={} hud_textures={} presented={} live_violations={} inputs_pushed={} input_notes={} pause_outbound={} elapsed_ms={} adapter={} exit={}",
         tally.frames,
         tally.game_ticks,
         driver.host().game_ticks_pumped,
@@ -632,6 +819,9 @@ fn finish_run(
         stats.textures.len(),
         tally.presented,
         tally.live_violations,
+        inputs_pushed,
+        input_notes,
+        pause_outbound,
         started.elapsed().as_millis(),
         adapter,
         tally.exit_reason,
@@ -648,12 +838,30 @@ fn run_headless(
     mut driver: FrameDriver<ClientHost>,
     mut hud: HudRuntime,
     args: &Args,
+    input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
+    gate: ActivateGate,
     started: Instant,
 ) -> i32 {
     println!("MODE headless=1 fixed-step=25ms (explicit entry-generated timestamps; not a behavior-evidence run)");
+    println!(
+        "INPUT-GATE activate={} (explicit host reading; no glue focus face in this entry)",
+        if args.activate_gate_open {
+            "open"
+        } else {
+            "blocked"
+        }
+    );
+    if let Some(schedule) = &input_schedule {
+        println!(
+            "INPUT-SCRIPT frames={} tokens={}",
+            schedule.len(),
+            schedule.values().map(Vec::len).sum::<usize>()
+        );
+    }
     let mut tally = Tally::default();
     tally.exit_reason = "budget-frames";
     let mut cache = HudTextureCache::default();
+    let mut input_host = WinitInputHost::new();
 
     let mut frame_i: u64 = 0;
     loop {
@@ -667,7 +875,14 @@ fn run_headless(
             tally.exit_reason = "budget-ms";
             break;
         }
-        let input = FrameInput::tick(ts_of(frame_i, 25));
+        // 帧前注入该帧脚本事件（origin=Host）→ 帧时一次排空（窗口模式同构：
+        // winit 事件帧间入环，drain_frame 单一源装配）。
+        if let Some(events) = input_schedule.as_ref().and_then(|s| s.get(&frame_i)) {
+            for e in events {
+                input_host.push_host(*e);
+            }
+        }
+        let input = input_host.frame(ts_of(frame_i, 25), gate, SendGateReadings::OPEN, None);
         frame_i += 1;
         push_frame_audited(&mut driver, input, &mut tally);
     }
@@ -870,6 +1085,48 @@ fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
     })
 }
 
+/// 全屏支试探（E-0139 选择器命中时调用）：主显示器 VideoMode 枚举 →
+/// `ModeRecord`（adapter=0 枚举面恒主适配器）→ `nearest_mode` 最近邻匹配
+/// （FUN_6f027960 转录）→ 独占全屏。枚举面空/零匹配=结构化回落窗口化
+/// （零匹配失败路径=E-0139 adapter 硬谓词同族）。真机实测归 TR-HARNESS。
+fn apply_fullscreen(window: &Window, event_loop: &ActiveEventLoop, prefs: &ModePrefs) {
+    let Some(monitor) = event_loop.primary_monitor() else {
+        println!("FULLSCREEN-FALLBACK reason=no-primary-monitor");
+        return;
+    };
+    let modes: Vec<winit::monitor::VideoModeHandle> = monitor.video_modes().collect();
+    let records: Vec<ModeRecord> = modes
+        .iter()
+        .enumerate()
+        .map(|(i, m)| ModeRecord {
+            adapter: 0,
+            mode_idx: i as u32,
+            w: m.size().width,
+            h: m.size().height,
+            bpp: u32::from(m.bit_depth()),
+            freq: m.refresh_rate_millihertz() / 1000,
+        })
+        .collect();
+    match nearest_mode(true, prefs, &records) {
+        Some(war3::devchain::backend::ModeChoice::Fullscreen(i)) => {
+            let m = &modes[i];
+            println!(
+                "FULLSCREEN-MODE w={} h={} freq_mhz={} bpp={} record={}",
+                m.size().width,
+                m.size().height,
+                m.refresh_rate_millihertz(),
+                m.bit_depth(),
+                i
+            );
+            window.set_fullscreen(Some(Fullscreen::Exclusive(m.clone())));
+        }
+        _ => println!(
+            "FULLSCREEN-FALLBACK reason=no-nearest-match records={}",
+            records.len()
+        ),
+    }
+}
+
 struct ClientApp {
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
@@ -887,10 +1144,22 @@ struct ClientApp {
     tally: Tally,
     adapter_label: String,
     fail: Option<String>,
+    /// 输入采集环（P1 客户端窗口输入面：winit 事件→帧间 FIFO→逐帧 drain）。
+    input: WinitInputHost,
+    /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
+    gate: ActivateGate,
+    /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
+    mode_prefs: Option<ModePrefs>,
 }
 
 impl ClientApp {
-    fn new(driver: FrameDriver<ClientHost>, hud: HudRuntime, args: &Args) -> Self {
+    fn new(
+        driver: FrameDriver<ClientHost>,
+        hud: HudRuntime,
+        args: &Args,
+        gate: ActivateGate,
+        mode_prefs: Option<ModePrefs>,
+    ) -> Self {
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
         ClientApp {
@@ -908,6 +1177,9 @@ impl ClientApp {
             tally,
             adapter_label: "none".to_string(),
             fail: None,
+            input: WinitInputHost::new(),
+            gate,
+            mode_prefs,
         }
     }
 
@@ -930,10 +1202,13 @@ impl ClientApp {
         frame_hit || ms_hit
     }
 
-    /// 一帧：入口显式时间戳 → FrameDriver（固定序五步）→ RenderFrame
-    /// （HUD DrawList → clear→直绘→present）。
+    /// 一帧：入口显式时间戳+输入环排空 → FrameDriver（固定序五步）→
+    /// RenderFrame（HUD DrawList → clear→直绘→present）。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
-        let input = self.cadence.next();
+        let ts_ms = self.cadence.next_ts();
+        let input = self
+            .input
+            .frame(ts_ms, self.gate, SendGateReadings::OPEN, None);
         push_frame_audited(&mut self.driver, input, &mut self.tally);
         if self.driver.chain().chain_phase() == ChainPhase::Exited {
             self.tally.exit_reason = "session-exited";
@@ -1041,6 +1316,11 @@ impl ApplicationHandler for ClientApp {
             }
         };
         // 窗口化支 CW_USEDEFAULT×4（E-0012）：偏好宽高不经窗口化支初始尺寸。
+        // 全屏支（E-0139 选择器命中）：VideoMode 枚举→最近邻匹配→独占全屏
+        // （真机验证归 TR-HARNESS；枚举面空/零匹配=结构化回落窗口化）。
+        if let Some(prefs) = self.mode_prefs.clone() {
+            apply_fullscreen(&window, event_loop, &prefs);
+        }
         match window_gfx(Arc::new(window)) {
             Ok(gfx) => {
                 let size = gfx.window.inner_size();
@@ -1077,8 +1357,13 @@ impl ApplicationHandler for ClientApp {
         if !own {
             return;
         }
+        // 输入采集（P1 客户端窗口输入面，E-0174 归属窗收口）：键盘/鼠标/
+        // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
+        // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
+        self.input.on_window_event(&event);
         match event {
             WindowEvent::CloseRequested => {
+                // 关闭请求已入采集环（WM_CLOSE 形态；退出决策在此）。
                 self.tally.exit_reason = "window-close";
                 event_loop.exit();
             }
@@ -1098,8 +1383,6 @@ impl ApplicationHandler for ClientApp {
                 }
             }
             WindowEvent::RedrawRequested => self.frame(event_loop),
-            // 键盘/鼠标等游戏输入路由不接（E-0174 归属窗沿留）——事件消费
-            // 面=窗口生命周期+呈现节奏。
             _ => {}
         }
     }
@@ -1116,9 +1399,15 @@ fn run_windowed(
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
     args: &Args,
+    gate: ActivateGate,
+    mode_prefs: Option<ModePrefs>,
     started: Instant,
 ) -> i32 {
-    println!("MODE windowed=1 (winit event loop; wall timestamps generated at entry)");
+    println!(
+        "MODE windowed=1 fullscreen={} activate-gate={} (winit event loop; wall timestamps generated at entry)",
+        mode_prefs.is_some(),
+        if args.activate_gate_open { "open" } else { "blocked" },
+    );
     let event_loop = match EventLoop::builder().build() {
         Ok(el) => el,
         Err(e) => {
@@ -1127,7 +1416,7 @@ fn run_windowed(
         }
     };
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = ClientApp::new(driver, hud, args);
+    let mut app = ClientApp::new(driver, hud, args, gate, mode_prefs);
     if let Err(e) = event_loop.run_app(&mut app) {
         println!("GPU-FAILED stage=run_app kind={e:?}");
         return EXIT_GPU;
@@ -1153,6 +1442,32 @@ fn real_main() -> i32 {
         Err(code) => return code,
     };
     let map = args.map.clone().expect("parse_args 已保证 --map 在位");
+
+    // 0b. 输入脚本 fail-fast 解析（坏 token=用法错，不进装载）。
+    let input_schedule = match args.input_script.as_deref().map(parse_input_script) {
+        None => None,
+        Some(Ok(s)) => Some(s),
+        Some(Err(why)) => {
+            eprintln!("ARG-ERROR: --input-script {why}\n\n{USAGE}");
+            return EXIT_USAGE;
+        }
+    };
+
+    // 0c. 窗口模式选择（E-0139：基值="Gfx Fullscreen" 默认 1+开关 7/8
+    //     翻转；活注册表读数沿留=E-0036 hive/根前缀未证 → 基值=证据默认）。
+    let mut prefs_store = RuntimePreferences::new();
+    let truth = read_display_truth(&mut prefs_store);
+    let fullscreen = fullscreen_select(
+        GFX_FULLSCREEN_BASE_DEFAULT,
+        args.sw_fullscreen,
+        args.sw_window,
+    );
+    let mode_prefs = fullscreen.then(|| mode_prefs_from_truth(&truth));
+    println!(
+        "WINDOW-MODE fullscreen={} base=gfx-fullscreen-default-1 sw-fullscreen={} sw-window={} res={}x{} (E-0139 selector; live registry read gated)",
+        fullscreen, args.sw_fullscreen, args.sw_window, truth.res_width, truth.res_height
+    );
+    let gate = activate_gate(args.activate_gate_open);
 
     // 1. 安装根前检（目录+Game.dll+四 MPQ；名表单一源=ARCHIVE_OPEN_TABLE）。
     let root: PathBuf = match &args.datadir {
@@ -1277,9 +1592,9 @@ fn real_main() -> i32 {
 
     // 6. 帧循环（入口显式时间戳→FrameInput；模式分派）。
     if args.headless {
-        run_headless(driver, hud, &args, started)
+        run_headless(driver, hud, &args, input_schedule, gate, started)
     } else {
-        run_windowed(driver, hud, &args, started)
+        run_windowed(driver, hud, &args, gate, mode_prefs, started)
     }
 }
 

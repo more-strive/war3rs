@@ -44,15 +44,20 @@ use crate::window::pump::{is_activate_type, targets::OBJ_FLAGS_NO_ACTIVATE};
 pub mod queue;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
+/// winit 宿主输入适配面（render 门——winit 为 render feature 依赖；P1
+/// 客户端窗口输入面，2026-11-16：WindowEvent→InputRing 帧间采集）。
+#[cfg(feature = "render")]
+pub mod winit_host;
 
 pub use queue::{
     BusLedgerRow, CameraCommandQueue, InputCommandBus, QueuedPan, StampDisposition,
     StampedAuditRow, TickCommandRead, OUTBOUND_CHAIN_CONTRACT,
 };
 pub use source::{
-    class_of_event, class_of_normalized, key_kind_from_ring, normalize_ring, pop_normalized,
-    ring_key, winit_key, InputClass, InputOrigin, ModifierSnapshot, NormalizedInput, SourcedInput,
-    StampedInput, WinitKeyInput, FOCUS_LOSS_EFFECTS,
+    class_of_event, class_of_normalized, host_close, host_focus, host_mouse_button,
+    host_mouse_move, host_wheel, key_kind_from_ring, normalize_ring, pop_normalized, ring_key,
+    winit_key, HostMouseButton, InputClass, InputOrigin, ModifierSnapshot, NormalizedInput,
+    SourcedInput, StampedInput, WinitKeyInput, FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
 };
 
 // ===== 输入面 =====

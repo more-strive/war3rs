@@ -251,3 +251,111 @@ fn jass_gate_closed_structured_exit_code() {
         "失败行应带门状态：\n{out}"
     );
 }
+
+/// ⑤ 输入脚本（P1 客户端窗口输入面，2026-11-16）：headless 显式输入序列
+/// 经宿主域构造器→采集环→驱动帧①步——Return press/release（open 门）=
+/// 暂停命令对+再激活=恢复（配对语义）；SUMMARY 记账（inputs_pushed/
+/// pause_outbound）与总线 ledger 单一源一致。真机实窗序列归 TR-HARNESS。
+#[test]
+fn input_script_pause_pair_open_gate() {
+    let Some(booty) = booty_path("inscript") else {
+        eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
+        return;
+    };
+    if !install_ready() {
+        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
+        return;
+    }
+    let (code, out) = run_bin(&[
+        "--headless",
+        "--frames",
+        "8",
+        "--open-gate",
+        "--credit",
+        "64",
+        "--activate-gate",
+        "open",
+        "--input-script",
+        "@1:key:0x0d:down;@2:key:0x0d:up;@3:key:0x0d:down;@4:key:0x0d:up",
+        "--datadir",
+        CORPUS,
+        "--map",
+        booty.to_str().expect("临时路径 UTF-8"),
+    ]);
+    if code == 5 && out.contains("warp-adapter-unavailable") {
+        eprintln!("SKIP_ENV: WARP 适配器不可得——{out}");
+        return;
+    }
+    assert_eq!(code, 0, "输入脚本正链应码 0：\n{out}");
+    for needle in [
+        "INPUT-SCRIPT frames=4 tokens=4",
+        "INPUT-GATE activate=open",
+        "EXITED phases=",
+    ] {
+        assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
+    }
+    let s = summary_line(&out);
+    assert_eq!(token(s, "inputs_pushed"), "4", "SUMMARY 记账：\n{s}");
+    assert_eq!(
+        token(s, "pause_outbound"),
+        "2",
+        "暂停+恢复两条出站镜像：\n{s}"
+    );
+    assert_eq!(token(s, "input_notes"), "2", "两次 press 登记 Noted：\n{s}");
+}
+
+/// ⑥ 缺省门（blocked=无 glue 焦点面诚实读数）：同脚本零命令——press/
+/// release 全 ActivateBlocked 注记（Noted），无出站镜像、暂停镜像不动。
+#[test]
+fn input_script_blocked_gate_no_commands() {
+    let Some(booty) = booty_path("inscriptb") else {
+        eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
+        return;
+    };
+    if !install_ready() {
+        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
+        return;
+    }
+    let (code, out) = run_bin(&[
+        "--headless",
+        "--frames",
+        "6",
+        "--open-gate",
+        "--credit",
+        "64",
+        "--input-script",
+        "@1:key:0x0d:down;@2:key:0x0d:up",
+        "--datadir",
+        CORPUS,
+        "--map",
+        booty.to_str().expect("临时路径 UTF-8"),
+    ]);
+    if code == 5 && out.contains("warp-adapter-unavailable") {
+        eprintln!("SKIP_ENV: WARP 适配器不可得——{out}");
+        return;
+    }
+    assert_eq!(code, 0, "blocked 门正链应码 0：\n{out}");
+    assert!(
+        out.contains("INPUT-GATE activate=blocked"),
+        "门状态行：\n{out}"
+    );
+    let s = summary_line(&out);
+    assert_eq!(token(s, "inputs_pushed"), "2", "采集两条：\n{s}");
+    assert_eq!(token(s, "pause_outbound"), "0", "零命令：\n{s}");
+    assert_eq!(token(s, "input_notes"), "2", "全 Noted 注记：\n{s}");
+}
+
+/// ⑦ 坏 token=用法错（fail-fast：脚本解析先于装载，不触盘）。
+#[test]
+fn input_script_bad_token_usage_error() {
+    let (code, _out) = run_bin(&[
+        "--headless",
+        "--input-script",
+        "@1:bogus:1",
+        "--datadir",
+        CORPUS,
+        "--map",
+        "nonexistent.w3m",
+    ]);
+    assert_eq!(code, 2, "坏 token 应码 2（先于 --map 缺失检查面）：");
+}

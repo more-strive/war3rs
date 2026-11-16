@@ -245,6 +245,106 @@ pub fn winit_key(input: WinitKeyInput) -> NormalizedInput {
     }
 }
 
+// ===== 宿主域构造器（P1 客户端窗口输入面·2026-11-16；winit 鼠标/滚轮/
+// 焦点/关闭适配的单一源——掩码/坐标语义全经 E-0174 D7 同源表，零复制） =====
+
+/// 宿主鼠标键（winit `MouseButton` 的域投影；非 winit crate 类型——
+/// headless 脚本注入同面复用）。
+///
+/// 掩码位经 [`mouse_button_gate`]（E-0174 D7 掩码门单一源）：Left=1/
+/// **Right=4/Middle=2**（引擎自有表，与公开 MK_* 旗标位序不同，勿按公开
+/// 位序改写）/X1=8/X2=0x10（按 HIWORD 1/2）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostMouseButton {
+    Left,
+    Right,
+    Middle,
+    X1,
+    X2,
+}
+
+impl HostMouseButton {
+    /// (down 消息号, up 消息号, X 键 HIWORD 载荷)——消息族=公开 SDK 值；
+    /// 掩码位仍由 [`mouse_button_gate`] 对消息号求值（单一源）。
+    fn wm_family(self) -> (u32, u32, i16) {
+        match self {
+            HostMouseButton::Left => (0x201, 0x202, 0),
+            HostMouseButton::Right => (0x204, 0x205, 0),
+            HostMouseButton::Middle => (0x207, 0x208, 0),
+            // X 键对：0x20B/0x20C 同族，HIWORD 载荷区分 X1/X2（公开 SDK）。
+            HostMouseButton::X1 => (0x20B, 0x20C, 1),
+            HostMouseButton::X2 => (0x20B, 0x20C, 2),
+        }
+    }
+}
+
+/// 宿主鼠标键事件 → 归一化（掩码位经掩码门单一源）。字段口径：
+/// `x`=f2=客户域 x；`y`=f3——**左/中/右键=客户域 y，X 键族=HIWORD
+/// 指示位（1/2）**（WM_XBUTTON* 的 HIWORD 是 XBUTTON1/2 指示位而非
+/// 坐标，公开 SDK——与 wndproc 入队字面 `sext16(lParam>>16)` 同位形）。
+pub fn host_mouse_button(
+    button: HostMouseButton,
+    pressed: bool,
+    x: i32,
+    y: i32,
+) -> NormalizedInput {
+    let (down, up, hi) = button.wm_family();
+    let msg = if pressed { down } else { up };
+    let mask = mouse_button_gate(msg, hi).expect("宿主键族恒在掩码门表内");
+    NormalizedInput::MouseButton {
+        mask,
+        pressed,
+        x,
+        y,
+    }
+}
+
+/// 宿主鼠标移动 → 归一化（恒绝对客户坐标——winit 无 Δ+回中供给面；双模式
+/// 门=引擎运行期读数 DAT_6fbdaa10（E-0174 D7），宿主域不可复原）。
+pub fn host_mouse_move(x: i32, y: i32) -> NormalizedInput {
+    NormalizedInput::MouseMove {
+        absolute: true,
+        a: x,
+        b: y,
+    }
+}
+
+/// 宿主滚轮 → 归一化（`delta`=WM_MOUSEWHEEL delta 域〔公开 SDK 每档
+/// ±WHEEL_DELTA=120〕；`x`=客户域横坐标）。
+pub fn host_wheel(x: i32, delta: i32) -> NormalizedInput {
+    NormalizedInput::Wheel { x, y: delta }
+}
+
+/// 宿主窗口焦点迁移 → 归一化对（WM_ACTIVATE+WM_ACTIVATEAPP 共发——公开
+/// SDK 语义：激活迁移两消息同到。WM_ACTIVATE 支=掩码清零效果（E-0174 D7
+/// 转录分支不判方向）；WM_ACTIVATEAPP 支=空闲门写 wparam=active）。
+pub fn host_focus(active: bool) -> [NormalizedInput; 2] {
+    [
+        NormalizedInput::FocusChange,
+        NormalizedInput::FocusApp {
+            idle_gate: u32::from(active),
+        },
+    ]
+}
+
+/// 宿主关闭请求 → 归一化（WM_CLOSE 形态；winit CloseRequested=WM_CLOSE
+/// 公开 SDK 对应）。
+pub fn host_close() -> NormalizedInput {
+    NormalizedInput::Close { sys: false }
+}
+
+/// winit 宿主不适配族（结构化注记表——不造面；本刀 U-A 未决项单一源）。
+pub const WINIT_UNADAPTED_FAMILIES: [(&str, &str); 2] = [
+    (
+        "WM_CHAR",
+        "环载体=sext16(lParam) 字面（e0174 未决②，非字符码）——winit 无该域",
+    ),
+    (
+        "IME 族",
+        "门控入队字段 wparam/lparam（E-0174 D7）——winit 事件不含原始域",
+    ),
+];
+
 // ===== 焦点失活面（已证效果锚） =====
 
 /// 焦点失活已证效果清单（E-0174 D7；锚=input_wndproc::targets 单一源）。
