@@ -87,13 +87,31 @@ impl NativeBridge for TriggerBridge {
     }
 }
 
-fn assemble(out: &compiler::CompileOutput) -> CompiledProgram<'_> {
+/// 装配件（所有权件——CompiledProgram 全借用形：程序件经 [`Assembled::program`]
+/// 租借，装载遍产物归本件持有）。
+struct Assembled<'a> {
+    loaded: war3::jass::stream::LoadedStream,
+    words: &'a [u32],
+    symbols: &'a [String],
+}
+
+impl Assembled<'_> {
+    fn program(&self) -> CompiledProgram<'_> {
+        CompiledProgram {
+            words: self.words,
+            loaded: &self.loaded,
+            symbol_names: self.symbols,
+        }
+    }
+}
+
+fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
     let loaded =
         load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
-    CompiledProgram {
-        words: &out.words,
+    Assembled {
         loaded,
-        symbol_names: out.symbol_names.clone(),
+        words: &out.words,
+        symbols: &out.symbol_names,
     }
 }
 
@@ -182,7 +200,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = TriggerBridge::new();
     let mut session = VmSession::with_bridge(&mut bridge);
     let init = run_named_in(&program, "<init>", false, BOOT_OP_LIMIT, &mut session);
@@ -242,7 +261,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = TriggerBridge::new();
     let mut session = VmSession::with_bridge(&mut bridge);
     let init = run_named_in(&program, "<init>", false, BOOT_OP_LIMIT, &mut session);

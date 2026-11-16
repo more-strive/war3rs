@@ -152,13 +152,15 @@ pub fn load_script_unit(
     })
 }
 
-/// 已装载指令流+装载遍产物。`symbol_names`＝编译器 symref 侧表（增补K——
+/// 已装载指令流+装载遍产物（**全借用**：所有权件归装配方〔测试 `assemble`/
+/// 运行时 `ScriptLane`〕持有，程序件零克隆按帧装配——tick_exec 接线泵刀）。
+/// `symbol_names`＝编译器 symref 侧表（增补K——
 /// [`crate::script_runtime::stream_vm::StreamVm`] 运行期名解析供给面；
 /// 手工装配可不供，变量/native 族将落结构化解析失败）。
 pub struct CompiledProgram<'a> {
     pub words: &'a [u32],
-    pub loaded: LoadedStream,
-    pub symbol_names: Vec<String>,
+    pub loaded: &'a LoadedStream,
+    pub symbol_names: &'a [String],
 }
 
 /// run-by-name 结果（FUN_6f7f2940 转录）。
@@ -229,13 +231,13 @@ pub fn run_named_in(
     if run_init {
         for &idx in &program.loaded.init_funcs {
             let f = &program.loaded.funcs[idx];
-            let mut vm = StreamVm::new(program.words, &program.loaded, f.entry_word)
+            let mut vm = StreamVm::new(program.words, program.loaded, f.entry_word)
                 .with_symbols(&program.symbol_names)
                 .with_session(session);
             init_results.push(vm.run(BOOT_OP_LIMIT));
         }
     }
-    let mut vm = StreamVm::new(program.words, &program.loaded, target.entry_word)
+    let mut vm = StreamVm::new(program.words, program.loaded, target.entry_word)
         .with_symbols(&program.symbol_names)
         .with_session(session);
     let result = vm.run(op_limit);
@@ -274,24 +276,13 @@ pub fn declares_boot_functions(src: &str) -> (bool, bool) {
     )
 }
 
-/// 从字流装载（薄透传 [`load_stream`]；符号解析=装配方供给）。
-pub fn compile_product<'a>(
-    words: &'a [u32],
+/// 从字流装载（薄透传 [`load_stream`]；符号解析=装配方供给）——返回**所有权**
+/// 装载遍产物；程序件（[`CompiledProgram`] 全借用形）由调用方与 words/symref
+/// 侧表组装（symref 侧表供 VM 运行期名解析——增补K；编译器模块经 tests
+/// `#[path]` 双编译接入）。
+pub fn load_product(
+    words: &[u32],
     symbols: &crate::jass::stream::SymbolResolver<'_>,
-) -> Result<CompiledProgram<'a>, crate::jass::stream::StreamLoadError> {
-    compile_product_with_names(words, symbols, Vec::new())
-}
-
-/// 从字流装载+symref 侧表（增补K：编译器产物的装载接点——`symbol_names`
-/// 供 VM 运行期名解析；编译器模块经 tests `#[path]` 双编译接入）。
-pub fn compile_product_with_names<'a>(
-    words: &'a [u32],
-    symbols: &crate::jass::stream::SymbolResolver<'_>,
-    symbol_names: Vec<String>,
-) -> Result<CompiledProgram<'a>, crate::jass::stream::StreamLoadError> {
-    Ok(CompiledProgram {
-        words,
-        loaded: load_stream(words, symbols)?,
-        symbol_names,
-    })
+) -> Result<crate::jass::stream::LoadedStream, crate::jass::stream::StreamLoadError> {
+    load_stream(words, symbols)
 }

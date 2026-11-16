@@ -34,13 +34,31 @@ fn compile(src: &str) -> compiler::CompileOutput {
     out
 }
 
-fn assemble(out: &compiler::CompileOutput) -> CompiledProgram<'_> {
+/// 装配件（所有权件——CompiledProgram 全借用形：程序件经 [`Assembled::program`]
+/// 租借，装载遍产物归本件持有）。
+struct Assembled<'a> {
+    loaded: war3::jass::stream::LoadedStream,
+    words: &'a [u32],
+    symbols: &'a [String],
+}
+
+impl Assembled<'_> {
+    fn program(&self) -> CompiledProgram<'_> {
+        CompiledProgram {
+            words: self.words,
+            loaded: &self.loaded,
+            symbol_names: self.symbols,
+        }
+    }
+}
+
+fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
     let loaded =
         load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
-    CompiledProgram {
-        words: &out.words,
+    Assembled {
         loaded,
-        symbol_names: out.symbol_names.clone(),
+        words: &out.words,
+        symbols: &out.symbol_names,
     }
 }
 
@@ -89,7 +107,8 @@ function read_expired takes nothing returns integer
 endfunction
 ";
     let out = compile(src);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
     // 未到期：泵零 fire。
@@ -156,7 +175,8 @@ function read_s2 takes nothing returns boolean
 endfunction
 ";
     let out = compile(src);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
     // P③/P④ 边界：双 kind=显式输入（2=AND 族——空表折算=1 过 TEST）。
@@ -235,7 +255,8 @@ function read_hits takes nothing returns integer
 endfunction
 ";
     let out = compile(src);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
     let triggers: Vec<i32> = domain
@@ -291,7 +312,8 @@ endfunction
 fn gate_pause_and_non_jass_families() {
     let mut domain = TickExecDomain::new();
     let out = compile("function nop takes nothing returns nothing\nendfunction\n");
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     // 门拦截：[管理器+0x38]!=0 读数 → 零步进（FUN_6f02efc0 门）。
     let r = domain.on_game_tick(&program, false, false, 0.1);
     assert!(!r.gate_open && r.fires.is_empty());
@@ -380,7 +402,8 @@ function f takes nothing returns nothing
 endfunction
 ";
     let out = compile(src);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut domain = TickExecDomain::new();
     match domain.run_named(&program, "f") {
         boot::RunOutcome::Ran { result, .. } => match result {

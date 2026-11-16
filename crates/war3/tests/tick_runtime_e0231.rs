@@ -579,12 +579,13 @@ fn hud_contract_and_script_hook_registration() {
     assert_eq!(host.hud[0].game_ticks, 3);
     assert_eq!(host.hud[1].game_ticks, 3);
 
-    // 挂点执行面=Pending：登记档钉死；驱 tick 不新增任何 Script 类 journal 边。
+    // 挂点执行面=Closed（tick_exec 接线泵刀）：登记档钉死；本运行时零车道
+    // 侧依赖——无车道宿主不产生 ScriptTick 边（执行域归 world_entry 车道）。
     let entry = consumers_for(worldclock::key::GAME_TICK)
         .iter()
         .find(|e| e.name == "jass-tick-execution")
         .unwrap();
-    assert_eq!(entry.status, ConsumerStatus::Pending);
+    assert_eq!(entry.status, ConsumerStatus::Closed);
     assert_eq!(
         ops(&rt)
             .iter()
@@ -610,7 +611,7 @@ fn consumer_registry_pinned() {
             ("command-pump-chain", ConsumerStatus::Closed),
             ("session-state-turn-tail", ConsumerStatus::Closed),
             ("world-simulation-body", ConsumerStatus::Pending),
-            ("jass-tick-execution", ConsumerStatus::Pending),
+            ("jass-tick-execution", ConsumerStatus::Closed),
             ("unit-movement", ConsumerStatus::Unsupported),
             ("pathing", ConsumerStatus::Unsupported),
             ("combat-damage", ConsumerStatus::Unsupported),
@@ -938,7 +939,7 @@ fn registry_reflects_fact_g_updates() {
     assert!(wsb.chain.contains("FUN_6f34d430"), "链收窄至 handler 桩");
     assert!(wsb.chain.contains("6f037050"), "四步锚在档");
     let jass = gt.iter().find(|e| e.name == "jass-tick-execution").unwrap();
-    assert_eq!(jass.status, ConsumerStatus::Pending);
+    assert_eq!(jass.status, ConsumerStatus::Closed);
     assert!(jass.chain.contains("0x80204"), "TimerEvent 键落点在档");
     for key in [worldclock::key::IDLE_TICK, worldclock::key::ASYNC_IDLE_TICK] {
         let io = consumers_for(key)

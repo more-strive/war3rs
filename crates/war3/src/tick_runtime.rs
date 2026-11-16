@@ -94,6 +94,27 @@ pub struct HudRefreshCause {
     pub async_idle: bool,
 }
 
+/// 一次 GameTick 子步的**真实脚本执行**摘要（执行域车道在场时逐子步落档；
+/// E-0231 事实G/J/K 执行链——门→四步→族1 fire→分发站→点火→动作环→JASS
+/// 帧栈。执行域本体=[`crate::script_runtime::tick_exec::TickExecDomain`]，
+/// 由宿主车道供给；本运行时不依赖其类型——journal 只承载摘要）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ScriptTickSummary {
+    /// 族1 fire 总数（JASS 面）。
+    pub family1_fires: u32,
+    /// 族2/3/4 fire 数（非 JASS 面——形状记账零执行）。
+    pub other_family_fires: u32,
+    /// 触发器通路 fire 数（分发站 FUN_6f27b0b0 实走）。
+    pub trigger_fires: u32,
+    /// TimerStart 通路 fire 数（handlerFunc 直执行——E-0231 事实K 未决⑨）。
+    pub timer_fires: u32,
+    /// 动作环执行条数（进入字→帧栈执行）。
+    pub actions_run: u32,
+    /// 动作执行结构化失败数（VmError——含 `NativeUnsupported` 禁静默槽与
+    /// P②/P③ 条件评估停）。
+    pub action_errors: u32,
+}
+
 /// journal 行（可审计链载体；seq 单调）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct JournalEntry {
@@ -156,6 +177,10 @@ pub enum JournalOp {
     /// GameTick 下游定时器管理器域登记（链全通至四步；族对业务=Pending
     /// 不实现——只记门放行/拦截，E-0231 事实G+raw u）。
     TimerDomainTap { gate_open: bool },
+    /// GameTick 下游**真实脚本执行**（执行域车道在场；定时器管理器域由执行
+    /// 域单一推进——单例纪律，本运行时形状域不双步。摘要面=[
+    /// `ScriptTickSummary`]；逐 fire 明细=车道侧 TickExecReport）。
+    ScriptTick { summary: ScriptTickSummary },
     /// 定时器域 fire（事实J fire 体四变体形状；族1 回调=分发站调用形状
     /// ——trigger 评估不实现）。
     TimerFired {
@@ -331,6 +356,16 @@ pub trait WorldTickHost {
     fn timer_refresh_048(&mut self) -> f32 {
         0.0
     }
+    /// **执行域车道**：GameTick 子步的真实脚本执行（E-0231 事实G/J/K——
+    /// 门已由 [`Self::timer_gate_38`] 单一读过，本钩只在门开后被调）。
+    /// 在场（`Some`）=定时器管理器域由执行域**单一推进**（DAT_6fbb82bc
+    /// 单例纪律），本运行时形状域不步进；`None`=无车道，回落既有形状面。
+    /// `paused`/`now`=与形状车道同一读数（[`Self::timer_pause_bit_04c`]/
+    /// [`Self::timer_refresh_048`] 的既有供给）。
+    fn script_game_tick(&mut self, paused: bool, now: f32) -> Option<ScriptTickSummary> {
+        let _ = (paused, now);
+        None
+    }
     // ── Save 观察者臂读数（FUN_6f251820；e0231ad+ae 定谳，默认=臂不动作/
     //    对象在位位形） ──────────────────────────────────────────────
     /// `FUN_6f30e090()` 可存档门（默认 false=臂不动作；公式在档
@@ -417,7 +452,7 @@ impl TickRuntime {
             match event {
                 ClockEvent::GameTick { .. } => {
                     // GameTick handler 桩 FUN_6f34d430→FUN_6f02efc0 门→四步
-                    // （定时器管理器域登记；族对业务=Pending 不实现）。
+                    // （门读数单一：tap 先行，两车道共用）。
                     let tap = consumers.timer_tap.on_game_tick(host.timer_gate_38());
                     push(
                         journal,
@@ -426,25 +461,35 @@ impl TickRuntime {
                         },
                     );
                     if tap.gate_open {
-                        // 四步驱动（事实J 步进体同形）：读数供给（暂停位/
-                        // 值源），fire 逐条落档；默认读数=空转零 fire。
+                        // 读数供给（暂停位/值源）——两车道同源。
                         let paused = host.timer_pause_bit_04c();
                         let now = host.timer_refresh_048();
-                        for family in 0..4usize {
-                            let report = consumers.timer_domain.step_family(family, paused, now);
-                            for f in report.fired {
-                                // 使能门拦截（callback=None）=零可观察 fire，不落边。
-                                if let Some(cb) = f.callback {
-                                    push(
-                                        journal,
-                                        JournalOp::TimerFired {
-                                            family: family as u8,
-                                            rearmed: f.rearmed,
-                                            freed_to_freelist: f.freed_to_freelist,
-                                            dispatch_station_shape: cb
-                                                == tick_consumers::FamilyCallback::DispatchStation,
-                                        },
-                                    );
+                        if let Some(summary) = host.script_game_tick(paused, now) {
+                            // 执行域车道（E-0231 事实G/J/K 执行链）：定时器
+                            // 管理器域由执行域单一推进（DAT_6fbb82bc 单例纪律
+                            // ——形状域不双步）；journal 只承载摘要，逐 fire
+                            // 明细=车道侧 TickExecReport。
+                            push(journal, JournalOp::ScriptTick { summary });
+                        } else {
+                            // 形状车道（无执行域）：四族步进+fire 形状记账
+                            // （事实J 步进体同形；默认读数=空转零 fire）。
+                            for family in 0..4usize {
+                                let report =
+                                    consumers.timer_domain.step_family(family, paused, now);
+                                for f in report.fired {
+                                    // 使能门拦截（callback=None）=零可观察 fire，不落边。
+                                    if let Some(cb) = f.callback {
+                                        push(
+                                            journal,
+                                            JournalOp::TimerFired {
+                                                family: family as u8,
+                                                rearmed: f.rearmed,
+                                                freed_to_freelist: f.freed_to_freelist,
+                                                dispatch_station_shape: cb
+                                                    == tick_consumers::FamilyCallback::DispatchStation,
+                                            },
+                                        );
+                                    }
                                 }
                             }
                         }

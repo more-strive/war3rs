@@ -570,10 +570,11 @@ fn corpus_boot_chain_booty_bay() {
     // 引擎返回码 5（FUN_6f7f2940 名查不中支）——真实语料在产品侧的
     // 诚实失败路径（声明在源≠已编译登记）。
     let words: Vec<u32> = Vec::new();
+    let empty_loaded = LoadedStream::default();
     let program = CompiledProgram {
         words: &words,
-        loaded: LoadedStream::default(),
-        symbol_names: Vec::new(),
+        loaded: &empty_loaded,
+        symbol_names: &[],
     };
     let out = run_named(&program, "config", true, BOOT_OP_LIMIT);
     assert_eq!(out.engine_exit_code(), Some(EXIT_FUNC_NOT_FOUND));
@@ -646,7 +647,12 @@ fn run_named_boot_contract_synthetic() {
     ));
     let words = with_end(words);
     let names = BTreeMap::from([(1u32, INIT_FUNC_NAME), (2u32, "config"), (3u32, "main")]);
-    let program = boot::compile_product(&words, &resolver(&names)).unwrap();
+    let loaded = boot::load_product(&words, &resolver(&names)).unwrap();
+    let program = CompiledProgram {
+        words: &words,
+        loaded: &loaded,
+        symbol_names: &[],
+    };
     assert_eq!(program.loaded.init_funcs, vec![0]);
     // "config"（装载核期形：run_init=1）：先逐 <init>，再跑目标。
     match run_named(&program, "config", true, BOOT_OP_LIMIT) {
@@ -681,7 +687,12 @@ fn run_named_boot_contract_synthetic() {
     let mut words = funcdef(1, &[(RECORD_PARAM, 2)], &[ins(0x2b, 0, 0, 0, 2)]);
     words.extend(funcdef(2, &[], &[ins(0x0d, 0, 5, 0, 0)]));
     let words = with_end(words);
-    let program = boot::compile_product(&words, &resolver(&names)).unwrap();
+    let loaded = boot::load_product(&words, &resolver(&names)).unwrap();
+    let program = CompiledProgram {
+        words: &words,
+        loaded: &loaded,
+        symbol_names: &[],
+    };
     match run_named(&program, "config", true, 16) {
         RunOutcome::Ran {
             init_results,

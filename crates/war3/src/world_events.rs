@@ -112,9 +112,9 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             },
             ConsumerEntry {
                 name: "jass-tick-execution",
-                status: ConsumerStatus::Pending,
-                chain: "链全通无独立执行站（v..ad 事实K：TimerStart 0x6f1f8fe0→FUN_6f22c070 双通道注册〔handlerFunc+[timer+0x44]+FUN_6f0437e0(timeout,0x80204,timer,periodic,0) 自订阅〕→四族到期→族1 fire vt 槽3→分发站 FUN_6f27b0b0→fire FUN_6f27c020→动作环；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕）；Timer native 五体注册/读回面已建模（事实K 刀12——TimerStart 自订阅 0x80204 与 TriggerRegisterTimerEvent 同键跨模块对合；TimerGetElapsed 计算体未逐=透传）；VM 调用面=E-0211 P②/P③ 未闭",
-                evidence: "E-0231 事实K+四问②；E-0211 增补Q",
+                status: ConsumerStatus::Closed,
+                chain: "链级已接线真执行（tick_exec 接线泵刀：world_entry ScriptLane 车道→tick_runtime GameTick 子步钩 script_game_tick→TickExecDomain 泵——门→四步→族1 fire FUN_6f0370f0→分发站 FUN_6f27b0b0→点火 FUN_6f27c020→动作环→JASS 帧栈；TimerStart 双通道/TriggerRegisterTimerEvent 同键 **0x80204** 注册面在 tick_exec 执行域；**无独立执行站**=事实K 定谳承载；单一定时器管理器域〔车道在场=形状域不双步〕；native 覆盖边界=触发器域+Timer 五体+GetHandleId 恒等，其余 Unsupported{fn_va} 禁静默；条件评估受 E-0211 P②/P③ 约束=结构化停；VM 双回调=变量/数组写监视〔勘正，非 tick 执行站〕；TimerGetElapsed 计算体未逐=结构化拒）",
+                evidence: "E-0231 事实G/J/K+四问②；E-0211 增补P/Q；tick_exec 班 f65c3ce0+接线泵刀",
             },
             ConsumerEntry {
                 name: "unit-movement",

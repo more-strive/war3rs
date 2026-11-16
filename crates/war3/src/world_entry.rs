@@ -44,6 +44,16 @@
 //!   CGameUI 域不进状态机，引擎分支转录）。施加点=帧尾（引擎=泵步内同步；
 //!   借用约束的一帧内偏移注记——站写落 world.session，下一帧 drive 入口
 //!   对齐生效）。观战判定/门读数经 WorldTickHost 显式供给（体未开=沿留 8）。
+//! - 脚本执行车道接缝（tick_exec 接线泵刀，E-0231 事实G/J/K+E-0211 增补
+//!   P/Q 消费）：[`WorldEntryChain::install_script_lane`]（编译产物所有权件+
+//!   [`crate::script_runtime::tick_exec::TickExecDomain`] 执行域）→
+//!   [`WorldEntryChain::script_boot_config`]/[`WorldEntryChain::script_run_main`]
+//!   （宿主推进面——引擎在装载核/世界启动期内自跑，E-0211 J3；产品=显式
+//!   动作，自动序接线沿留）→ `frame` 内 GameTick 子步经
+//!   [`crate::tick_runtime::WorldTickHost::script_game_tick`] 车道钩真实驱动
+//!   （门→四步→族1 fire→分发站→点火→动作环→JASS 帧栈；**单一定时器管理器
+//!   域**——车道在场时 tick_runtime 形状域不双步）。读数（gate/paused/now）
+//!   经既有 WorldTickHost 钩显式供给（写方未证=E-0231 未决⑧）。
 //! - HUD 快照接缝（刀6）=[`WorldEntryChain::hud_face`]：会话域
 //!   [`GameSession::hud_snapshot`]（E-0209/E-0177/E-0193 的消费侧=game_hud
 //!   既有动态层）+ 世界域 tick 面（GAME_STATE/[env+0x1c70] 游戏毫秒/CGameUI
@@ -93,11 +103,16 @@ use crate::game_input::source::SourcedInput;
 use crate::game_input::{CommandRecord, InputCommandBus};
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::ingame::Phase;
+use crate::jass::stream::{
+    load_stream, LoadedStream, StreamLoadError, CONFIG_FUNC_NAME, MAIN_FUNC_NAME,
+};
 use crate::netcmd::{ChainRecord, CommandPump, CommandRecordChain, GateEnv, SendGateReadings};
 use crate::netsession::{SessionHost, DESCRIPTOR_DWORDS};
 use crate::objdb::UnitObjDb;
+use crate::script_runtime::boot::{CompiledProgram, RunOutcome, BOOT_OP_LIMIT};
+use crate::script_runtime::tick_exec::{FireTarget, TickExecDomain, TickExecReport};
 use crate::session_runtime::SlotAccessError;
-use crate::tick_runtime::{DriveReport, TickRuntime, WorldTickHost};
+use crate::tick_runtime::{DriveReport, ScriptTickSummary, TickRuntime, WorldTickHost};
 use crate::world_events::{self, ConsumerEntry, ConsumerStatus};
 use crate::world_prelude::WorldPrelude;
 use crate::world_runtime::{WorldPhase, WorldRuntime};
@@ -113,7 +128,7 @@ pub const MISSING_INPUTS: &[&str] = &[
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
     "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
     "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与 +0x48 值源=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；族2/3/4 业务身份未开零行为",
-    "JASS tick 执行：链全通无独立执行站（v..ad 事实K：TimerStart 双通道注册→四族→族1 fire→分发站→动作环）；VM 双回调=变量/数组写监视（勘正）；Timer native 五体注册/读回面已建模（事实K 刀12：CreateTimer/TimerStart/GetExpiredTimer/TimerGetElapsed/DestroyTimer——TimerGetElapsed 计算体 FUN_6f2148d0 未逐=透传承载）；VM 调用面=E-0211 P②/P③ 未闭不实现",
+    "JASS tick 执行：链级已接线（ScriptLane 执行域车道——GameTick→门→四步→族1 fire→分发站→点火→动作环→帧栈真实执行，E-0231 事实G/J/K+E-0211 增补P/Q 消费；无独立执行站=事实K 定谳承载）；条件评估受 E-0211 P②/P③ 约束（boolexpr 子树求值体/kind↔ctor 映射未闭——触发器带条件在档时结构化停，双 kind 字段=显式输入）；native 覆盖面=触发器域+Timer 五体+GetHandleId 恒等，其余一律 Unsupported{fn_va} 禁静默；TimerGetElapsed 计算体 FUN_6f2148d0 未逐=结构化拒；车道读数 now/gate/paused=WorldTickHost 显式供给（+0x48 值源写方未证=未决⑧）",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。
@@ -206,6 +221,37 @@ pub struct HudFace {
     pub idle: crate::tick_consumers::IdleUi,
 }
 
+/// 脚本执行车道（链侧组合件，tick_exec 接线泵刀）：编译产物**所有权件**
+/// （指令字流/装载遍产物/symref 侧表——程序件 [`CompiledProgram`] 全借用形
+/// 帧内零克隆装配）+ GameTick 执行域 [`TickExecDomain`]（native 桥+四域
+/// 状态+VM 会话域——跨泵持久，E-0231 事实G/J/K+E-0211 增补P/Q）。
+struct ScriptLane {
+    words: Vec<u32>,
+    loaded: LoadedStream,
+    symbol_names: Vec<String>,
+    domain: TickExecDomain,
+}
+
+/// 一次 GameTick 子步执行报告→journal 摘要（tick_runtime 面零依赖）。
+fn summarize_script_tick(report: &TickExecReport) -> ScriptTickSummary {
+    let mut s = ScriptTickSummary::default();
+    for f in &report.fires {
+        if f.family == 0 {
+            s.family1_fires += 1;
+            match f.target {
+                Some(FireTarget::Trigger { .. }) => s.trigger_fires += 1,
+                Some(FireTarget::Timer { .. }) => s.timer_fires += 1,
+                None => {}
+            }
+        } else {
+            s.other_family_fires += 1;
+        }
+        s.actions_run += f.action_runs.len() as u32;
+        s.action_errors += u32::from(f.action_runs.iter().any(|(_, r)| r.is_err()));
+    }
+    s
+}
+
 /// 世界入口链（组合持有；各部件语义单一源见对应模块，本链只做接缝与投影）。
 pub struct WorldEntryChain {
     session: GameSession,
@@ -228,6 +274,10 @@ pub struct WorldEntryChain {
     observer_pending: std::rc::Rc<std::cell::RefCell<crate::cmd_observer::PauseFamilyPending>>,
     /// 对局前置快照（None=未装配；经 [`WorldEntryChain::assemble_prelude`]）。
     prelude: Option<WorldPrelude>,
+    /// 脚本执行车道（None=未安装——GameTick 走 tick_runtime 形状面）。
+    script: Option<ScriptLane>,
+    /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
+    script_ticks: Vec<TickExecReport>,
 }
 
 impl WorldEntryChain {
@@ -274,6 +324,8 @@ impl WorldEntryChain {
             chain_pump_errors: 0,
             observer_pending,
             prelude: None,
+            script: None,
+            script_ticks: Vec::new(),
         }
     }
 
@@ -322,6 +374,80 @@ impl WorldEntryChain {
     /// 重复登记=后到覆盖。执行面=Pending 不承载钩）。
     pub fn set_script_hook(&mut self, hook: crate::tick_runtime::ScriptHook) {
         self.ticks.set_script_hook(hook);
+    }
+
+    // ── 脚本执行车道（tick_exec 接线泵刀；见模块头「脚本执行车道接缝」） ──
+
+    /// 安装脚本执行车道：编译产物所有权件入链（装载遍校验=symref 侧表解析，
+    /// 失败面结构化透出）+ 新建执行域（native 桥+四域状态+VM 会话域）。
+    /// 重复安装=后到覆盖（**执行域状态重置**——已注册触发器/timer/全局表
+    /// 不迁移，set_script_hook 先例）。安装后 `frame` 的 GameTick 子步走
+    /// 真实执行链（单一定时器管理器域——tick_runtime 形状域不双步）。
+    pub fn install_script_lane(
+        &mut self,
+        words: Vec<u32>,
+        symbol_names: Vec<String>,
+    ) -> Result<(), StreamLoadError> {
+        let loaded = load_stream(&words, &|k| symbol_names.get(k as usize).cloned())?;
+        self.script = Some(ScriptLane {
+            words,
+            loaded,
+            symbol_names,
+            domain: TickExecDomain::new(),
+        });
+        self.script_ticks.clear();
+        Ok(())
+    }
+
+    /// 车道是否已安装。
+    pub fn script_lane_installed(&self) -> bool {
+        self.script.is_some()
+    }
+
+    /// 执行域可变访问（车道未安装=None）。显式输入面（先例=`world_mut`/
+    /// `session_mut`）：eval kind 双字段（E-0211 P③——kind↔ctor 映射未闭=
+    /// 显式输入）、触发器/timer 对象域对账等宿主侧操作单一出口。
+    pub fn script_exec_mut(&mut self) -> Option<&mut TickExecDomain> {
+        self.script.as_mut().map(|lane| &mut lane.domain)
+    }
+
+    /// **config 引导**（引擎形：run_init=true——〈init〉链先行各
+    /// [`BOOT_OP_LIMIT`]，E-0211 J3 FUN_6f1e99f0 建 Instance+跑 config 于装载
+    /// 核期）。车道未安装=None。引擎在装载核/世界启动编排内自跑——本面=
+    /// 显式宿主动作（自动序接线沿留，计划未决⑤）。
+    pub fn script_boot_config(&mut self) -> Option<RunOutcome> {
+        self.script_run_named(CONFIG_FUNC_NAME, true)
+    }
+
+    /// **main 运行**（世界启动期 FUN_6f1ef710，E-0211 J3；run_init=false——
+    /// 不重跑 init 链）。车道未安装=None。
+    pub fn script_run_main(&mut self) -> Option<RunOutcome> {
+        self.script_run_named(MAIN_FUNC_NAME, false)
+    }
+
+    /// 按名运行（宿主推进面——arming 函数等；与泵共用执行域会话域〔全局
+    /// 表/串堆/native 桥〕，跨泵持久）。车道未安装=None。
+    pub fn script_run_named(&mut self, name: &str, run_init: bool) -> Option<RunOutcome> {
+        let lane = self.script.as_mut()?;
+        let ScriptLane {
+            words,
+            loaded,
+            symbol_names,
+            domain,
+        } = lane;
+        let program = CompiledProgram {
+            words,
+            loaded,
+            symbol_names,
+        };
+        Some(domain.run_named_full(&program, name, run_init, BOOT_OP_LIMIT))
+    }
+
+    /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面——fires/dispatch/
+    /// 动作帧栈执行明细；每帧整体替换。journal 侧=[`crate::tick_runtime::
+    /// JournalOp::ScriptTick`] 摘要）。
+    pub fn last_script_ticks(&self) -> &[TickExecReport] {
+        &self.script_ticks
     }
 
     /// 暂停旗标层翻转 `FUN_6f30eb20`（`[env+0x22bc] = ([env+0x22bc]==0)`；
@@ -516,6 +642,8 @@ impl WorldEntryChain {
             last_drive,
             chain_pump_errors,
             observer_pending,
+            script,
+            script_ticks,
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
@@ -526,6 +654,8 @@ impl WorldEntryChain {
             sender_map: sender_map.clone(),
             local_slot,
             pump_errors: chain_pump_errors,
+            lane: script.as_mut(),
+            script_ticks: Vec::new(),
         };
         let report = world
             .drive_tick(ticks, &mut bridge, ts_ms)
@@ -534,6 +664,8 @@ impl WorldEntryChain {
                     FrameBlocked::SpeedDenominatorZero
                 }
             })?;
+        // 车道侧逐子步执行报告（本帧整体替换；journal 摘要已随泵落档）。
+        *script_ticks = std::mem::take(&mut bridge.script_ticks);
         *chain_pump_errors = *bridge.pump_errors;
         // 观察者→站路由（刀9 解禁，事实L）：泵步内收集的 fire 0x01/0x02 在
         // 帧尾经分发体 FUN_6f354240 决策后施加站体（一帧内偏移注记见模块头）。
@@ -810,6 +942,8 @@ impl std::fmt::Debug for WorldEntryChain {
             .field("last_drive", &self.last_drive)
             .field("chain_pump_errors", &self.chain_pump_errors)
             .field("prelude", &self.prelude.is_some())
+            .field("script", &self.script.is_some())
+            .field("script_ticks", &self.script_ticks.len())
             .finish()
     }
 }
@@ -825,6 +959,10 @@ struct ChainHostBridge<'a> {
     sender_map: BTreeMap<u8, u8>,
     local_slot: u8,
     pump_errors: &'a mut u32,
+    /// 脚本执行车道（None=未安装——钩答 None，回落形状面）。
+    lane: Option<&'a mut ScriptLane>,
+    /// 本帧逐子步执行报告（车道侧收集，frame 收口整体回写链）。
+    script_ticks: Vec<TickExecReport>,
 }
 
 impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
@@ -928,6 +1066,26 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     }
     fn timer_refresh_048(&mut self) -> f32 {
         self.host.timer_refresh_048()
+    }
+    fn script_game_tick(&mut self, paused: bool, now: f32) -> Option<ScriptTickSummary> {
+        // 执行域车道（E-0231 事实G/J/K）：门已由 tick_runtime tap 单一读过
+        // （gate_open 恒 true 入泵）；单一定时器管理器域=执行域内步进。
+        let lane = self.lane.as_deref_mut()?;
+        let ScriptLane {
+            words,
+            loaded,
+            symbol_names,
+            domain,
+        } = lane;
+        let program = CompiledProgram {
+            words,
+            loaded,
+            symbol_names,
+        };
+        let report = domain.on_game_tick(&program, true, paused, now);
+        let summary = summarize_script_tick(&report);
+        self.script_ticks.push(report);
+        Some(summary)
     }
     fn observer_gate_2a8(&mut self, selected: u8) -> i32 {
         self.host.observer_gate_2a8(selected)

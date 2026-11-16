@@ -390,9 +390,11 @@ impl NativeBridge for TickExecCore {
     }
 }
 
-/// 一次族1 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
+/// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FireExecRecord {
+    /// 所属族（0=族1 JASS 面；2/3/4 数值=Relation (l)/Behavior (l) 非 JASS 面）。
+    pub family: u8,
     /// 到期节点序号。
     pub seq: u32,
     /// 到期时刻（秒域）。
@@ -450,6 +452,18 @@ impl TickExecDomain {
         program: &CompiledProgram<'_>,
         name: &str,
     ) -> crate::script_runtime::boot::RunOutcome {
+        self.run_named_full(program, name, false, BOOT_OP_LIMIT)
+    }
+
+    /// 按名运行全参形（run_init/op_limit 参数化——`config` 走 run_init=true
+    /// 引擎形：〈init〉链先行各 [`BOOT_OP_LIMIT`]，E-0211 J3 FUN_6f1e99f0）。
+    pub fn run_named_full(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        name: &str,
+        run_init: bool,
+        op_limit: u32,
+    ) -> crate::script_runtime::boot::RunOutcome {
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
             strings: std::mem::take(&mut self.strings),
@@ -458,8 +472,8 @@ impl TickExecDomain {
         let out = crate::script_runtime::boot::run_named_in(
             program,
             name,
-            false,
-            BOOT_OP_LIMIT,
+            run_init,
+            op_limit,
             &mut session,
         );
         let VmSession {
@@ -495,10 +509,12 @@ impl TickExecDomain {
             let step = self.core.timer_domain.step_family(family, paused, now);
             for f in step.fired {
                 if family == 0 {
+                    // execute_family1_fire 内建 family=0（族1 JASS 面）。
                     fires.push(self.execute_family1_fire(program, &f));
                 } else {
                     // 族2/3/4（Relation (l)/Behavior (l)——非 JASS 面）：形状记账。
                     fires.push(FireExecRecord {
+                        family: family as u8,
                         seq: f.seq,
                         due: f.due,
                         rearmed: f.rearmed,
@@ -524,6 +540,7 @@ impl TickExecDomain {
         let seq = fire.seq;
         let target = self.core.targets.get(&seq).copied();
         let mut record = FireExecRecord {
+            family: 0,
             seq,
             due: fire.due,
             rearmed: fire.rearmed,
@@ -613,7 +630,7 @@ impl TickExecDomain {
             bridge: Some(&mut self.core),
         };
         let result = {
-            let mut vm = StreamVm::new(program.words, &program.loaded, entry as usize)
+            let mut vm = StreamVm::new(program.words, program.loaded, entry as usize)
                 .with_symbols(&program.symbol_names)
                 .with_session(&mut session);
             vm.run(BOOT_OP_LIMIT)

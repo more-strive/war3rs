@@ -129,7 +129,8 @@ endfunction
     assert_eq!(i, w.len());
 
     // 装载+执行（编译器侧表 resolver+会话）。
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -145,13 +146,31 @@ fn sym(out: &compiler::CompileOutput, name: &str) -> u32 {
     out.symbol_names.iter().position(|n| n == name).unwrap() as u32
 }
 
-fn assemble(out: &compiler::CompileOutput) -> CompiledProgram<'_> {
+/// 装配件（所有权件——CompiledProgram 全借用形：程序件经 [`Assembled::program`]
+/// 租借，装载遍产物归本件持有）。
+struct Assembled<'a> {
+    loaded: war3::jass::stream::LoadedStream,
+    words: &'a [u32],
+    symbols: &'a [String],
+}
+
+impl Assembled<'_> {
+    fn program(&self) -> CompiledProgram<'_> {
+        CompiledProgram {
+            words: self.words,
+            loaded: &self.loaded,
+            symbol_names: self.symbols,
+        }
+    }
+}
+
+fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
     let loaded =
         load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
-    CompiledProgram {
-        words: &out.words,
+    Assembled {
         loaded,
-        symbol_names: out.symbol_names.clone(),
+        words: &out.words,
+        symbols: &out.symbol_names,
     }
 }
 
@@ -255,7 +274,8 @@ endfunction
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
     // <init> 在最前（NodeFile 发射序）。
     assert_eq!(out.functions[0].name, INIT_FUNC_NAME);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = Recorder::new(9.5);
     let log = bridge.calls.clone();
     let mut session = VmSession::with_bridge(&mut bridge);
@@ -315,7 +335,8 @@ endfunction
     // 未注册 native 名=引擎编译错 0x2f 面；产品=发射 0x16 JASS 调用（诚实：
     // 注册判定由选项供给，本测试恒 false——调用不拒）。
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "u", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -416,7 +437,8 @@ endfunction
         &opts,
     )
     .unwrap();
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "call_f", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -458,7 +480,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     for (name, expect) in [("p1", 14), ("p2", 20), ("p3", 3), ("p4", 1), ("p5", 5)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
@@ -505,7 +528,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     // c3: (1<=1 and 2>=3)=假短路 or (4!=5)=真 → 3。
     for (name, expect) in [("c1", 1), ("c2", 2), ("c3", 3)] {
@@ -552,7 +576,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     for (name, expect) in [("r1", 4.0f32), ("r2", 2.25f32), ("r3", 3.0f32)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
@@ -601,7 +626,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     for (name, expect) in [("s1", 1), ("s2", 1)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
@@ -694,7 +720,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     for (name, expect) in [("pick1", 7), ("pick2", 9), ("chain", 7)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
@@ -738,7 +765,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
     assert!(matches!(init, boot::RunOutcome::Ran { .. }));
@@ -772,7 +800,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -838,7 +867,8 @@ endfunction
     assert_eq!(decode(w, i), (0x0b, 1, 0, 0, 0));
     i += 2;
     // 执行：被调方经帧链读实参 n=3（0x08），native 过桥。
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = Recorder::new(0.0);
     let log = bridge.calls.clone();
     let mut session = VmSession::with_bridge(&mut bridge);
@@ -968,7 +998,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     for (name, expect) in [("t1", 1), ("t2", 2), ("which", 2), ("empty_then", 7)] {
         let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, &mut session);
@@ -1047,7 +1078,8 @@ endfunction
     assert!(mark_top < back && back < mark_exit);
 
     // 执行：首轮 done=false 不跳→置 done/n；次轮 0x29 跳出→return 5。
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "spin", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -1079,7 +1111,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "f", false, 64, &mut session);
     let ran = match outcome {
@@ -1140,7 +1173,8 @@ endfunction
     assert!(or_literal, "or 短路字面量发射形缺失");
 
     // 执行：短路=Mark 永不被调；返回 2（第二环 then 支）。
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = Recorder::new(0.0);
     let log = bridge.calls.clone();
     let mut session = VmSession::with_bridge(&mut bridge);
@@ -1189,7 +1223,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "pick", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -1277,7 +1312,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
     assert!(matches!(init, boot::RunOutcome::Ran { .. }));
@@ -1312,7 +1348,8 @@ endfunction
     )
     .unwrap();
     assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut session = VmSession::new();
     let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
     let ran = match outcome {
@@ -1487,7 +1524,8 @@ fn corpus_compile_shape() {
 fn corpus_real_function_source_to_return_value() {
     let (unit, _tmp) = corpus_unit("run1");
     let out = compile_corpus(&unit);
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = Recorder::new(7.5);
     let log = bridge.calls.clone();
     let mut session = VmSession::with_bridge(&mut bridge);
@@ -1582,7 +1620,8 @@ fn corpus_config_runs_jass_call_chain_to_subset_boundary() {
     let out = compile_corpus(&unit);
     let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
     assert!(names.contains(&"config"), "{names:?}");
-    let program = assemble(&out);
+    let asm = assemble(&out);
+    let program = asm.program();
     let mut bridge = Recorder::new(0.0);
     let log = bridge.calls.clone();
     let mut session = VmSession::with_bridge(&mut bridge);

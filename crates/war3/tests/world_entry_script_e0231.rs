@@ -1,0 +1,662 @@
+//! E-0231 tick_exec 接线泵刀 消费验收（lib 面）：world_entry `ScriptLane` 车道
+//! × tick_runtime GameTick 子步钩 `script_game_tick` × `TickExecDomain` 真执行链
+//! ——frame 驱动下 TimerStart/TriggerRegisterTimerEvent 注册→族1 fire→分发站
+//! →点火→动作环→JASS 帧栈真实执行（全局副作用+ctx 槽 5 读回）；**单一定时器
+//! 管理器域**（车道在场=形状域不双步，journal 零 `TimerFired` 形状边）；无车道
+//! =回落既有形状面；Booty Bay 真档三文件编译+车道装载冒烟。
+//!
+//! 证据（在库，零新取证）：E-0231 事实D（时钟泵 turn/信用）/F（F3 站+走时门）/
+//! G（GameTick→handler 链）/J（四族+fire 形状）/K（Timer native 执行链）；
+//! E-0211 增补P M②（注册族/分发站）/M④（动作环走序）/M⑤（计数域）、增补Q
+//! （P① walker）、P②/P③（评估边界=结构化停/显式输入）、J3（config/main 序）；
+//! tick_exec 班 f65c3ce0 执行域。
+//!
+//! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
+
+#![allow(dead_code)]
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler;
+
+use std::cell::RefCell;
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+use compiler::{compile_unit, CompileOptions, SourceFile};
+use war3::game_session::{self, LoadPolicy, StartOutcome};
+use war3::jass::EXIT_COMPLETED;
+use war3::mapload::MapArchive;
+use war3::mpq::{Archive, CryptTable};
+use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::script_runtime::boot::{self, FileStore, RunOutcome};
+use war3::script_runtime::tick_exec::{FireTarget, TIMER_HANDLE_BASE};
+use war3::script_runtime::trigger_events::DispatchOutcome;
+use war3::tick_runtime::{JournalEntry, JournalOp, ScriptTickSummary, WorldTickHost};
+use war3::world_entry::WorldEntryChain;
+use war3::worldstart::WorldStartHost;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（entry_cmdqueue 同法；序号唯一
+/// 路径防并行互踩）。
+fn booty_path(tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("entry_script_booty_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+fn loaded_session(tag: &str) -> game_session::GameSession {
+    let tmp = booty_path(tag);
+    let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        StartOutcome::Started(s) => s,
+        other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+    }
+}
+
+fn mk_chain(tag: &str) -> WorldEntryChain {
+    WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
+}
+
+fn compile(src: &str) -> compiler::CompileOutput {
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    out
+}
+
+/// 合并 host：worldstart 全门放行（bin 同形）+ 执行车道读数
+/// （gate=开/暂停位=可置/now=ts 算术秒——+0x48 值源写方未证=E-0231 未决⑧
+/// 显式输入）+ 有限信用（PAUSED 形态纪律）。
+struct ExecHost {
+    credit: u32,
+    paused_04c: bool,
+    now_sec: f32,
+    game_ticks: usize,
+    hud_refreshes: usize,
+}
+
+impl WorldStartHost for ExecHost {
+    fn world_init(&mut self) -> bool {
+        true
+    }
+    fn gate_flag(&mut self) -> bool {
+        true
+    }
+    fn session_switch_reset(&mut self) -> bool {
+        true
+    }
+    fn gate_0x104(&mut self) -> bool {
+        true
+    }
+    fn mapset_ready(&mut self) -> bool {
+        true
+    }
+    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+        true
+    }
+    fn rate_idx_param(&mut self) -> u32 {
+        0
+    }
+    fn probe_0210a0(&mut self) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn in_game_mode(&mut self) -> bool {
+        true
+    }
+    fn gfx_adapter_ok(&mut self) -> bool {
+        true
+    }
+    fn has_pending_result(&mut self) -> bool {
+        false
+    }
+}
+
+impl WorldTickHost for ExecHost {
+    fn command_chain_step(&mut self) -> Option<i32> {
+        if self.credit == 0 {
+            return None;
+        }
+        self.credit -= 1;
+        Some(25)
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        true
+    }
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        self.paused_04c
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.now_sec
+    }
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
+        self.game_ticks += 1;
+    }
+    fn hud_refresh(&mut self, _cause: war3::tick_runtime::HudRefreshCause) {
+        self.hud_refreshes += 1;
+    }
+}
+
+/// F3 三站显式注入（bin --open-gate 同形；触发源未证=E-0231 沿留）。
+fn open_gate(chain: &mut WorldEntryChain, host: &mut ExecHost) {
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+    assert!(chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok());
+    assert!(chain.net_event_state3(host, 0, 1).is_ok());
+    assert!(chain.net_event_playing(host, 0, 1).is_ok());
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+}
+
+/// e2e 装配：编译→车道安装→〈init〉→handler 注册→begin_world→F3。
+fn boot_chain_e2e(tag: &str, src: &str) -> (WorldEntryChain, ExecHost) {
+    let out = compile(src);
+    let mut chain = mk_chain(tag);
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("装载遍");
+    assert!(chain.script_lane_installed());
+    // 〈init〉引导（引擎形：Instance 建立场——E-0211 J3）。
+    assert!(
+        matches!(
+            chain.script_run_named("<init>", false),
+            Some(RunOutcome::Ran { .. })
+        ),
+        "<init> 应运行"
+    );
+    let mut host = ExecHost {
+        credit: 1000,
+        paused_04c: false,
+        now_sec: 0.0,
+        game_ticks: 0,
+        hud_refreshes: 0,
+    };
+    chain.register_tick_handlers();
+    chain
+        .begin_world(&mut host, true, 0, 0)
+        .expect("world start");
+    open_gate(&mut chain, &mut host);
+    (chain, host)
+}
+
+/// 帧驱动（now=ts 算术秒读数）。
+fn frames(chain: &mut WorldEntryChain, host: &mut ExecHost, ts_ms_list: &[i32]) {
+    for &ts in ts_ms_list {
+        host.now_sec = ts as f32 / 1000.0;
+        chain.frame(host, ts).expect("frame 驱动");
+    }
+}
+
+fn script_tick_summaries(journal: &[JournalEntry]) -> Vec<ScriptTickSummary> {
+    journal
+        .iter()
+        .filter_map(|e| match e.op {
+            JournalOp::ScriptTick { summary } => Some(summary),
+            _ => None,
+        })
+        .collect()
+}
+
+fn op_count(journal: &[JournalEntry], f: impl Fn(&JournalOp) -> bool) -> usize {
+    journal.iter().filter(|e| f(&e.op)).count()
+}
+
+fn total(summary: &ScriptTickSummary) -> u32 {
+    summary.family1_fires + summary.other_family_fires
+}
+
+// ===== 1) TimerStart 通路：frame 驱动→族1 fire→handler 帧栈执行+槽 5 读回 =====
+
+#[test]
+fn timer_start_fires_through_world_frame() {
+    let src = "\
+type timer extends handle
+globals
+    boolean acted = false
+    timer expired = null
+endglobals
+function handler takes nothing returns nothing
+    set acted = true
+    set expired = GetExpiredTimer()
+endfunction
+function arm takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerStart(t, 0.05, false, function handler)
+endfunction
+function read_acted takes nothing returns boolean
+    return acted
+endfunction
+function read_expired takes nothing returns integer
+    return GetHandleId(expired)
+endfunction
+";
+    let (mut chain, mut host) = boot_chain_e2e("e2e_timer", src);
+    // arming（main 形——宿主推进面）。
+    assert!(matches!(
+        chain.script_run_named("arm", false),
+        Some(RunOutcome::Ran { .. })
+    ));
+    // 未到期帧。
+    frames(&mut chain, &mut host, &[0, 25]);
+    assert!(script_tick_summaries(chain.ticks().journal())
+        .iter()
+        .all(|s| total(s) == 0));
+    // 到期帧（due=0.05≤now=0.05）。
+    frames(&mut chain, &mut host, &[50]);
+    let summaries = script_tick_summaries(chain.ticks().journal());
+    assert!(
+        summaries.iter().any(|s| s.family1_fires >= 1
+            && s.timer_fires >= 1
+            && s.actions_run >= 1
+            && s.action_errors == 0),
+        "到期子步应真执行：{summaries:?}"
+    );
+    // 单一定时器管理器域：形状域零步进（journal 零 TimerFired 形状边）。
+    assert_eq!(
+        op_count(chain.ticks().journal(), |op| {
+            matches!(op, JournalOp::TimerFired { .. })
+        }),
+        0,
+        "车道在场=形状域不双步"
+    );
+    // 车道侧明细（审计面）：Timer 通路+动作帧栈执行至完成。
+    let ticks = chain.last_script_ticks();
+    let fired = ticks
+        .iter()
+        .flat_map(|t| &t.fires)
+        .find(|f| f.family == 0 && matches!(f.target, Some(FireTarget::Timer { .. })))
+        .expect("Timer 通路 fire 明细");
+    assert_eq!(fired.action_runs.len(), 1);
+    assert_eq!(
+        fired.action_runs[0].1.as_ref().expect("vm err").code,
+        EXIT_COMPLETED
+    );
+    // 全局副作用+槽 5 读回（ctx 槽 5→GetExpiredTimer=timer 句柄恒等）。
+    let acted = match chain.script_run_named("read_acted", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!("read_acted 应运行"),
+    };
+    assert_eq!(acted, Some(1));
+    let expired = match chain.script_run_named("read_expired", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!("read_expired 应运行"),
+    };
+    assert_eq!(expired, Some(TIMER_HANDLE_BASE), "ctx 槽 5 读回");
+    // 走时门与泵面：GameTick 派发+hud 刷新发生。
+    assert!(host.game_ticks > 0);
+    assert!(host.hud_refreshes > 0);
+}
+
+// ===== 2) 触发器通路：注册族→分发站→真评估（M①）→动作序=添加序 =====
+
+#[test]
+fn trigger_path_fires_with_real_evaluation() {
+    let src = "\
+type trigger extends handle
+type boolexpr extends handle
+globals
+    integer hits = 0
+    boolean s2 = false
+endglobals
+function A1 takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function A2 takes nothing returns nothing
+    set s2 = true
+endfunction
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function A1)
+    call TriggerAddAction(t, function A2)
+    call TriggerRegisterTimerEvent(t, 0.03, false)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+function read_s2 takes nothing returns boolean
+    return s2
+endfunction
+";
+    let (mut chain, mut host) = boot_chain_e2e("e2e_trig", src);
+    assert!(matches!(
+        chain.script_run_named("arm", false),
+        Some(RunOutcome::Ran { .. })
+    ));
+    // P③ 边界：eval kind 双字段=显式输入（默认 0=引擎 kind==0 不评估）。
+    let triggers: Vec<i32> = chain
+        .script_exec_mut()
+        .expect("车道")
+        .core
+        .registry
+        .registrations()
+        .iter()
+        .map(|r| r.trigger)
+        .collect();
+    assert_eq!(triggers.len(), 1);
+    chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .host
+        .set_eval_kinds(triggers[0], 2, 2);
+    frames(&mut chain, &mut host, &[0, 25, 50]);
+    let summaries = script_tick_summaries(chain.ticks().journal());
+    assert!(
+        summaries
+            .iter()
+            .any(|s| s.trigger_fires >= 1 && s.actions_run >= 2 && s.action_errors == 0),
+        "触发器通路应真执行：{summaries:?}"
+    );
+    // 分发站结果=真评估通过（M①）；动作序=添加序（A1 先写 hits，A2 后）。
+    let fired = chain
+        .last_script_ticks()
+        .iter()
+        .flat_map(|t| &t.fires)
+        .find(|f| f.family == 0 && f.dispatch.is_some())
+        .expect("触发器通路 fire 明细");
+    let Some(DispatchOutcome::Fired(report)) = &fired.dispatch else {
+        panic!("分发站结果：{:?}", fired.dispatch)
+    };
+    assert!(report.kind_gate_open && report.evaluated && report.eval_passed);
+    let hits = match chain.script_run_named("read_hits", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!(),
+    };
+    assert_eq!(hits, Some(1));
+    let s2 = match chain.script_run_named("read_s2", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!(),
+    };
+    assert_eq!(s2, Some(1), "动作序=添加序");
+}
+
+// ===== 3) P②：条件在档=评估结构化停（链级红线不静默） =====
+
+#[test]
+fn p2_condition_blocks_at_chain_level() {
+    let src = "\
+type trigger extends handle
+type boolexpr extends handle
+type conditionfunc extends handle
+globals
+    integer hits = 0
+endglobals
+function A takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function cond takes nothing returns boolean
+    return true
+endfunction
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function A)
+    call TriggerAddCondition(t, Condition(function cond))
+    call TriggerRegisterTimerEvent(t, 0.02, false)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+";
+    let (mut chain, mut host) = boot_chain_e2e("e2e_p2", src);
+    assert!(matches!(
+        chain.script_run_named("arm", false),
+        Some(RunOutcome::Ran { .. })
+    ));
+    let triggers: Vec<i32> = chain
+        .script_exec_mut()
+        .expect("车道")
+        .core
+        .registry
+        .registrations()
+        .iter()
+        .map(|r| r.trigger)
+        .collect();
+    let t = *triggers.last().unwrap();
+    chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .host
+        .set_eval_kinds(t, 2, 2);
+    // due=0.02：ts=25（now=0.025）到期=末帧（last_script_ticks=末帧语义）。
+    frames(&mut chain, &mut host, &[0, 25]);
+    // 分发站=EvalBlocked（P② 锚 0x6f278bb0）；零动作执行。
+    let blocked = chain
+        .last_script_ticks()
+        .iter()
+        .flat_map(|t| &t.fires)
+        .find(|f| matches!(f.dispatch, Some(DispatchOutcome::EvalBlocked { .. })))
+        .expect("P② 结构化停");
+    assert!(matches!(
+        &blocked.dispatch,
+        Some(DispatchOutcome::EvalBlocked { anchor, .. }) if *anchor == 0x6f27_8bb0
+    ));
+    assert!(blocked.action_runs.is_empty());
+    let hits = match chain.script_run_named("read_hits", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!(),
+    };
+    assert_eq!(hits, Some(0), "条件在档=动作不执行（不静默放行）");
+}
+
+// ===== 4) 无车道=回落既有形状面（默认钩 None；零 ScriptTick 边） =====
+
+#[test]
+fn no_lane_falls_back_to_shape_lane() {
+    let mut chain = mk_chain("e2e_nolane");
+    let mut host = ExecHost {
+        credit: 100,
+        paused_04c: false,
+        now_sec: 0.0,
+        game_ticks: 0,
+        hud_refreshes: 0,
+    };
+    chain.register_tick_handlers();
+    chain
+        .begin_world(&mut host, true, 0, 0)
+        .expect("world start");
+    open_gate(&mut chain, &mut host);
+    assert!(!chain.script_lane_installed());
+    frames(&mut chain, &mut host, &[0, 25, 50, 75]);
+    let journal = chain.ticks().journal();
+    // 门开+GameTick 派发（tap 边在档）——但执行车道缺席：零 ScriptTick 边、
+    // 零 TimerFired 形状边（形状域零注册面）。
+    assert!(journal
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::TimerDomainTap { gate_open: true })));
+    assert!(script_tick_summaries(journal).is_empty());
+    assert_eq!(
+        op_count(journal, |op| matches!(op, JournalOp::TimerFired { .. })),
+        0
+    );
+    assert!(chain.last_script_ticks().is_empty());
+    assert!(host.game_ticks > 0);
+}
+
+// ===== 5) 暂停位读数：四步步进体门拦截（零 fire） =====
+
+#[test]
+fn pause_bit_gates_exec_lane() {
+    let src = "\
+type timer extends handle
+globals
+    integer hits = 0
+endglobals
+function handler takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function arm takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerStart(t, 0.02, true, function handler)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+";
+    let (mut chain, mut host) = boot_chain_e2e("e2e_pause", src);
+    assert!(matches!(
+        chain.script_run_named("arm", false),
+        Some(RunOutcome::Ran { .. })
+    ));
+    host.paused_04c = true;
+    frames(&mut chain, &mut host, &[0, 25, 50, 75]);
+    assert!(
+        script_tick_summaries(chain.ticks().journal())
+            .iter()
+            .all(|s| total(s) == 0),
+        "暂停位=四步门拦截零 fire"
+    );
+    let hits = match chain.script_run_named("read_hits", false) {
+        Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
+        _ => panic!(),
+    };
+    assert_eq!(hits, Some(0));
+    // 解除暂停后同 due 立即到期（[0x40] 未推进，due 仍悬）。
+    host.paused_04c = false;
+    frames(&mut chain, &mut host, &[100]);
+    assert!(script_tick_summaries(chain.ticks().journal())
+        .iter()
+        .any(|s| s.family1_fires >= 1));
+}
+
+// ===== 6) Booty Bay 真档冒烟：三文件编译→车道装载→〈init〉/config 引导 =====
+
+/// 语料供给（jass_stream CorpusStore 同纪律：地图档优先，war3.mpq 兜底）。
+struct LaneStore {
+    war3: RefCell<Archive>,
+    crypt: CryptTable,
+    map: RefCell<MapArchive>,
+}
+
+impl FileStore for LaneStore {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        if let Ok(bytes) = self.map.borrow_mut().read(name.as_bytes()) {
+            return Some(bytes);
+        }
+        self.war3
+            .borrow_mut()
+            .read_file(&self.crypt, name.as_bytes())
+            .ok()
+    }
+}
+
+#[test]
+fn booty_bay_corpus_lane_smoke() {
+    let corpus = Path::new(CORPUS);
+    let mut arch = Archive::open(&corpus.join("war3.mpq")).expect("缺基准语料 war3.mpq");
+    let crypt = CryptTable::new();
+    let w3m = arch
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("war3.mpq 缺 (2)BootyBay.w3m");
+    let tmp = std::env::temp_dir().join("entry_script_corpus_booty.w3m");
+    std::fs::write(&tmp, &w3m).expect("临时盘写地图失败");
+    let store = LaneStore {
+        war3: RefCell::new(arch),
+        crypt,
+        map: RefCell::new(MapArchive::open(&tmp).expect("HM3W 开档失败")),
+    };
+    // 三文件单元（E-0211 J3：装载核 FUN_6f1ef8b0——common.j/blizzard.j 经
+    // scripts\ 回落自 war3.mpq+第三名 war3map.j 自地图档）。
+    let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元");
+    assert_eq!(unit.chain_hash, 0x7f53_602d, "哈希链锚（在档钉值）");
+    let text = |b: &[u8]| {
+        std::str::from_utf8(b)
+            .expect("语料 UTF-8（E-0211 钉定）")
+            .to_string()
+    };
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[
+            SourceFile {
+                name: "common.j",
+                text: &text(&unit.common_j),
+            },
+            SourceFile {
+                name: "blizzard.j",
+                text: &text(&unit.blizzard_j),
+            },
+            SourceFile {
+                name: "war3map.j",
+                text: &text(&unit.third),
+            },
+        ],
+        &opts,
+    )
+    .expect("Booty Bay 全量编译（增补O 终态）");
+    // 语料编译面锚（jass_compiler corpus_compile_shape 同口径）：native 声明
+    // 面 ≥780；`unsupported` 列表承载 native 形参声明等**记录性 note**（消费
+    // 到 returns 尾——非失败面，勿按空断言）。
+    assert!(out.native_decls >= 780, "{}", out.native_decls);
+    // 车道装载（装载遍=真档字流）。
+    let mut chain = mk_chain("corpus");
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("真档装载遍");
+    // 〈init〉引导（引擎形 Instance 建立场）：真档全局初始化带 native 调用面
+    // （playercolor 常量族）——首个未支持 native 处**结构化停**（禁静默槽
+    // 红线；fn_va 锚=注册面单一源；钉值=语料确定性）。
+    match chain.script_run_named("<init>", false) {
+        Some(RunOutcome::Ran { result, .. }) => match result {
+            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
+                name,
+                anchor,
+                ..
+            }) => {
+                assert_eq!(name, "ConvertPlayerColor");
+                assert_eq!(anchor, 0x6f1d_b850, "natives 表 fn VA");
+            }
+            other => panic!("〈init〉预期结构化停（未支持 native），得 {other:?}"),
+        },
+        other => panic!("〈init〉应可运行：{other:?}"),
+    }
+    // config 引导（引擎形 run_init=true——E-0211 J3 FUN_6f1e99f0）。真档
+    // config 即刻调用未支持 native（注册面在档实现体未取证）→**结构化停**
+    // （VmError::NativeUnsupported 禁静默槽——红线沿守，非回退）。
+    match chain.script_boot_config() {
+        Some(RunOutcome::Ran { result, .. }) => match result {
+            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
+                name,
+                anchor,
+                ..
+            }) => {
+                // 未支持 native 结构化停（fn_va 锚=注册面单一源）。
+                assert!(!name.is_empty());
+                assert_ne!(anchor, 0, "锚=注册表 fn VA");
+                eprintln!("booty config structured stop: {name} @ {anchor:#x}");
+            }
+            Err(other) => panic!("预期 NativeUnsupported，得 {other:?}"),
+            Ok(exit) => panic!("真档 config 预期结构化停（未支持 native），得完成 {exit:?}"),
+        },
+        other => panic!("config 应可运行：{other:?}"),
+    }
+    let _ = std::fs::remove_file(&tmp);
+}

@@ -456,12 +456,13 @@ fn no_auto_fire_from_game_tick_drive() {
         _ => panic!("触发器在档"),
     }
     assert!(host.take_pending_action_entries().is_empty());
-    // 登记档：jass-tick-execution 恒 Pending（链收窄+落点定位在档）。
+    // 登记档：jass-tick-execution=Closed（tick_exec 接线泵刀——链级已接线真
+    // 执行，执行域归 world_entry 车道）；本测试红线沿守=无车道驱动零点火。
     let entry = consumers_for(key::GAME_TICK)
         .iter()
         .find(|e| e.name == "jass-tick-execution")
         .unwrap();
-    assert_eq!(entry.status, ConsumerStatus::Pending);
+    assert_eq!(entry.status, ConsumerStatus::Closed);
 }
 
 // ===== Real 评估通道（M① 折算环+聚合器真执行——2026-11-16 刀1） =====
