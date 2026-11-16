@@ -202,6 +202,14 @@ required-features = ["render"]
 name = "game_hud_e0209"
 required-features = ["render"]
 
+# 对局 HUD 世界数据接线验收（P2 HUD 数据接线刀，2026-11-16）：真实
+# WorldState/EntityStore → HudWorldData（实体选择面：对象 id/放置七浮点/
+# 生命值百分比仓侧对拍）+ HudDelta 增量差分（状态变化逐字段+幂等）+退出
+# 结算单通道路由（Ending 动态发射+结算变体；语料缺失 panic 不静默绿）。
+[[test]]
+name = "game_hud_world_e0209"
+required-features = ["render"]
+
 # 主菜单预览包装配收口+可复现双跑验收（写码班·刀A，2026-11-13）：对
 # package-milestone 产物程序（menu_preview bin）做 headless 实跑断言——
 # 14 屏支持域全装配/支持域外显式行/FONT ok+TEXT-EMIT 真图集出字/零

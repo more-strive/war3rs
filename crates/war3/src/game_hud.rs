@@ -74,6 +74,18 @@
 //!   **暂停状态不消费**（显式注记）：E-0213 面②宿主=命令对发射+媒体停+
 //!     `CGameUI+0x25c` 旗写，暂停→HUD 帧属性无直证链（SuspendDialog 族=
 //!     玩家离场路驱动非暂停旗驱动）——不猜。
+//! 5. **世界数据接线层（层 5，2026-11-16 P2 HUD 数据接线刀）**：
+//!   [`HudRuntime::apply_world`] 把真实 [`crate::world_state::WorldStateSnapshot`]
+//!   ×[`crate::world_prelude::EntitySnapshot`]（实体仓）投影为
+//!   [`HudWorldData`]（选择集实体面+时钟读数）落账，返回 [`HudDelta`]
+//!   （增量差分——相位/屏/暂停/退出/时钟/选择集逐字段）。六面元素契约
+//!   （单位面板/血条/选择框/资源栏/技能栏/提示↔帧域+数据源未证清单）
+//!   =[`ELEMENT_CONTRACTS`] 单一源。**单一数据源不变式**：世界数据只在
+//!   本运行时落账，HUD 帧态与 RenderFrame HUD pass 的 DrawList 均出自
+//!   [`Self::first_frame`]；会话域字段仍经 [`Self::apply_snapshot`] 单通道
+//!   施加（`apply_world` 内部路由不并轨）。数值纪律：无已证数据源域的
+//!   元素（资源栏/技能栏/提示）与未证写方（面板切换/血条帧槽）只登记
+//!   Pending，不产数值不进 DrawList。
 //!
 //! 工程承载声明（不冒充原版）：合成根 `hud_root` 是**工程挂点**——原版 39
 //! 帧挂 CGameUI 宿主域（E-0165 §⑤；宿主逐字段归属未证），本模型以一个无
@@ -143,9 +155,11 @@ use crate::render::frameui::{walk_screen, DrawList};
 // ===== 子模块（2026-11-14 规范一致性重构拆出；crate::game_hud::* 经 re-export 路径零变） =====
 
 pub mod context;
+pub mod data;
 pub mod stats;
 
 pub use context::*;
+pub use data::*;
 pub use stats::*;
 
 /// MPQ 覆盖序（E-0130）：索引序=查找优先序（首个命中=生效档）。
@@ -248,6 +262,9 @@ pub struct HudRuntime {
     /// 见 [`Self::apply_result_variant`]）。GOM/对话框一次性生命周期——
     /// 施加后留存至下次施加（无复位证据，不猜复位）。
     result_variant: Option<gameover::Variant>,
+    /// 世界数据态（层 5；`None`=尚未施加世界快照——bind 期不产世界面，
+    /// 由调用方 [`Self::apply_world`] 首账）。
+    world: Option<HudWorldData>,
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
@@ -454,14 +471,26 @@ impl HudRuntime {
         // Quest +0x17c/+0x18c、Chat +0x198）保持未绑，由调用方显式喂偏移帧。
         let mut slot3_events = Slot3EventRuntime::new();
         for (root_name, slot, frame_name) in [
-            ("Multiboard", Slot3FrameSlot::MultiboardBackdrop, "MultiboardBackdrop"),
+            (
+                "Multiboard",
+                Slot3FrameSlot::MultiboardBackdrop,
+                "MultiboardBackdrop",
+            ),
             (
                 "Multiboard",
                 Slot3FrameSlot::MultiboardList,
                 "MultiboardListContainer",
             ),
-            ("ChatDialog", Slot3FrameSlot::ChatRadio0, "ChatPlayerRadioButton"),
-            ("ChatDialog", Slot3FrameSlot::ChatRadio1, "ChatAlliesRadioButton"),
+            (
+                "ChatDialog",
+                Slot3FrameSlot::ChatRadio0,
+                "ChatPlayerRadioButton",
+            ),
+            (
+                "ChatDialog",
+                Slot3FrameSlot::ChatRadio1,
+                "ChatAlliesRadioButton",
+            ),
             (
                 "ChatDialog",
                 Slot3FrameSlot::ChatRadio2,
@@ -473,11 +502,18 @@ impl HudRuntime {
                 "ChatEveryoneRadioButton",
             ),
             ("ChatDialog", Slot3FrameSlot::ChatMenu, "ChatPlayerMenu"),
-            ("AllianceSlot", Slot3FrameSlot::AllianceUnits, "UnitsCheckBox"),
+            (
+                "AllianceSlot",
+                Slot3FrameSlot::AllianceUnits,
+                "UnitsCheckBox",
+            ),
             ("AllianceSlot", Slot3FrameSlot::AllianceGold, "GoldText"),
             ("AllianceSlot", Slot3FrameSlot::AllianceLumber, "LumberText"),
         ] {
-            let root = bindings.iter().find(|b| b.name == root_name).map(|b| b.frame);
+            let root = bindings
+                .iter()
+                .find(|b| b.name == root_name)
+                .map(|b| b.frame);
             if let Some(frame) = root.and_then(|r| find_descendant(&arena, r, frame_name)) {
                 slot3_events.bind(slot, frame);
             }
@@ -496,6 +532,7 @@ impl HudRuntime {
             slot3_layout,
             slot3_events,
             result_variant: None,
+            world: None,
             archives,
             crypt,
             skins,
@@ -591,7 +628,8 @@ impl HudRuntime {
         source_a: i32,
         source_b: i32,
     ) {
-        self.slot3_events.seed_alliance(gold_acc, lumber_acc, source_a, source_b);
+        self.slot3_events
+            .seed_alliance(gold_acc, lumber_acc, source_a, source_b);
     }
 
     /// Timer 剩余秒注入（+0x19c 初值）。
@@ -637,6 +675,47 @@ impl HudRuntime {
     /// 会话驱动便捷入口（快照=对端契约 `GameSession::hud_snapshot`）。
     pub fn update(&mut self, session: &GameSession) {
         self.apply_snapshot(&session.hud_snapshot());
+    }
+
+    // ─────────────────────────
+    // 世界数据接线层（层 5，2026-11-16 P2 HUD 数据接线刀）
+    // ─────────────────────────
+
+    /// 世界快照施加（层 5 单一入口）：把真实
+    /// [`crate::world_state::WorldStateSnapshot`] ×实体仓投影为
+    /// [`HudWorldData`] 落账 + 增量差分（[`HudDelta`]）。
+    ///
+    /// 单一数据源不变式：会话域字段（`snapshot.hud`）经
+    /// [`Self::apply_snapshot`] 同一通道施加（层 4 动态层求值随之发生，
+    /// 不并轨）；世界域字段（选择集/时钟）只落 [`Self::world_data`]
+    /// （本运行时=HUD 与 RenderFrame HUD pass 的共同上游）。幂等：同数据
+    /// 重施加=空差分，帧态与 DrawList 零扰动（选择集变化不触发射——
+    /// 数据面无已证帧写方）。
+    ///
+    /// `entities=None`（未装配前置快照）时选择集全部入
+    /// [`HudWorldData::unresolved_selection`]（结构化缺席不猜）。
+    pub fn apply_world(
+        &mut self,
+        snapshot: &crate::world_state::WorldStateSnapshot,
+        entities: Option<&crate::world_prelude::EntitySnapshot>,
+    ) -> HudDelta {
+        let new = world_data(snapshot, entities);
+        // 差分基线先取（快照基线=在身会话快照；世界基线=前账，首施加 None）。
+        let delta = diff_world(
+            Some(&self.snapshot),
+            self.world.as_ref(),
+            &snapshot.hud,
+            &new,
+        );
+        // 会话域单通道施加（层 4 求值内联）。
+        self.apply_snapshot(&snapshot.hud);
+        self.world = Some(new);
+        delta
+    }
+
+    /// 世界数据态（层 5 落账面；`None`=尚未施加世界快照）。
+    pub fn world_data(&self) -> Option<&HudWorldData> {
+        self.world.as_ref()
     }
 
     /// 结果屏显示位读取（模型承载=arena `flags_c` 位0 取反；帧不在场=
