@@ -56,7 +56,9 @@ pub fn slot3_kind(f: &HudFrame) -> Slot3Kind {
 pub mod cgameui;
 pub mod frames;
 pub mod slot3;
+pub mod slot3_events;
 
 pub use cgameui::*;
 pub use frames::*;
 pub use slot3::*;
+pub use slot3_events::*;

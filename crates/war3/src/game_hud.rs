@@ -132,7 +132,10 @@ use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::glue::gameover::{self, ButtonWire};
 use crate::glue::ingame::Phase;
-use crate::hudframes::{route_slot3, SimpleLayoutRuntime, Slot3Route, ENDING_EMISSION};
+use crate::hudframes::{
+    route_slot3, SimpleLayoutRuntime, Slot3Action, Slot3EventRuntime, Slot3FrameSlot, Slot3Outcome,
+    Slot3Payload, Slot3Route, ENDING_EMISSION,
+};
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
 use crate::render::frameui::{walk_screen, DrawList};
@@ -238,6 +241,9 @@ pub struct HudRuntime {
     /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
     /// 提交；仲裁件②裁定「消费」）。
     slot3_layout: SimpleLayoutRuntime,
+    /// 槽3 本类事件派发运行期（E-0209③/刀17/G 增补消费；帧槽按偏移键控，
+    /// 仅 slot55 命名帧在 bind 期按名绑定，原始帧留空不猜）。
+    slot3_events: Slot3EventRuntime,
     /// 结果屏按钮级变体态（层 4b；`None`=未施加——结果码=显式外部输入，
     /// 见 [`Self::apply_result_variant`]）。GOM/对话框一次性生命周期——
     /// 施加后留存至下次施加（无复位证据，不猜复位）。
@@ -442,6 +448,41 @@ impl HudRuntime {
             }
         }
 
+        // 槽3 派发运行期：只绑 slot55 命名帧（名→偏移有据），且**限定所属
+        // 类帧子树**（arena 名表为平面域，跨树同名时不得误绑）；原始无名帧
+        // （Timer +0x198/+0x194、Log +0x168、Script +0x16c、Cinematic +0x1b4、
+        // Quest +0x17c/+0x18c、Chat +0x198）保持未绑，由调用方显式喂偏移帧。
+        let mut slot3_events = Slot3EventRuntime::new();
+        for (root_name, slot, frame_name) in [
+            ("Multiboard", Slot3FrameSlot::MultiboardBackdrop, "MultiboardBackdrop"),
+            (
+                "Multiboard",
+                Slot3FrameSlot::MultiboardList,
+                "MultiboardListContainer",
+            ),
+            ("ChatDialog", Slot3FrameSlot::ChatRadio0, "ChatPlayerRadioButton"),
+            ("ChatDialog", Slot3FrameSlot::ChatRadio1, "ChatAlliesRadioButton"),
+            (
+                "ChatDialog",
+                Slot3FrameSlot::ChatRadio2,
+                "ChatObserversRadioButton",
+            ),
+            (
+                "ChatDialog",
+                Slot3FrameSlot::ChatRadio3,
+                "ChatEveryoneRadioButton",
+            ),
+            ("ChatDialog", Slot3FrameSlot::ChatMenu, "ChatPlayerMenu"),
+            ("AllianceSlot", Slot3FrameSlot::AllianceUnits, "UnitsCheckBox"),
+            ("AllianceSlot", Slot3FrameSlot::AllianceGold, "GoldText"),
+            ("AllianceSlot", Slot3FrameSlot::AllianceLumber, "LumberText"),
+        ] {
+            let root = bindings.iter().find(|b| b.name == root_name).map(|b| b.frame);
+            if let Some(frame) = root.and_then(|r| find_descendant(&arena, r, frame_name)) {
+                slot3_events.bind(slot, frame);
+            }
+        }
+
         let snapshot = session.hud_snapshot();
         let ui_built = session.lifecycle().ui_built();
         let mut rt = HudRuntime {
@@ -453,6 +494,7 @@ impl HudRuntime {
             bindings,
             report,
             slot3_layout,
+            slot3_events,
             result_variant: None,
             archives,
             crypt,
@@ -509,6 +551,72 @@ impl HudRuntime {
     /// simple 族布局轨运行时（刀E 模型侧挂面；登记态/提交事件序可查）。
     pub fn slot3_layout(&self) -> &SimpleLayoutRuntime {
         &self.slot3_layout
+    }
+
+    // ─────────────────────────
+    // 槽3 事件派发（E-0209③/刀17/G 增补消费；2026-11-16）
+    // ─────────────────────────
+
+    /// 槽3 事件运行期（绑定/状态/动作留痕）。
+    pub fn slot3_events(&self) -> &Slot3EventRuntime {
+        &self.slot3_events
+    }
+
+    /// 槽3 副作用状态快照。
+    pub fn slot3_event_state(&self) -> &crate::hudframes::Slot3EventState {
+        self.slot3_events.state()
+    }
+
+    /// 原始偏移帧显式绑定（无命名帧——如 Timer +0x198、Log +0x168——由
+    /// 调用方持帧喂入；不按名猜绑）。
+    pub fn bind_slot3_frame(&mut self, slot: Slot3FrameSlot, frame: FrameId) {
+        self.slot3_events.bind(slot, frame);
+    }
+
+    pub fn bind_slot3_frame_by_name(&mut self, slot: Slot3FrameSlot, name: &str) -> bool {
+        match self.arena.find_child(name) {
+            Some(frame) => {
+                self.slot3_events.bind(slot, frame);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Alliance 外部读数注入（金/木累加十分位 + 双源值）。
+    pub fn seed_slot3_alliance(
+        &mut self,
+        gold_acc: i32,
+        lumber_acc: i32,
+        source_a: i32,
+        source_b: i32,
+    ) {
+        self.slot3_events.seed_alliance(gold_acc, lumber_acc, source_a, source_b);
+    }
+
+    /// Timer 剩余秒注入（+0x19c 初值）。
+    pub fn seed_slot3_timer(&mut self, remaining: f32) {
+        self.slot3_events.seed_timer(remaining);
+    }
+
+    /// 槽3 事件派发：运行期求动作 → 显隐动作落 arena `flags_c` 位0
+    /// （`vt+0xd0`=置位隐 / `vt+0xd4`=清位显，E-0177 极性）。其余动作
+    /// 只留痕（被调体语义未证者记 pending，不伪造执行）。
+    pub fn dispatch_slot3(&mut self, name: &str, evt: u32, payload: &Slot3Payload) -> Slot3Outcome {
+        let outcome = self.slot3_events.dispatch(name, evt, payload);
+        for action in outcome.actions() {
+            if let Slot3Action::FrameVisibility { frame, shown } = action {
+                if !self.arena.alive(*frame) {
+                    continue;
+                }
+                if *shown {
+                    self.arena.body_mut(*frame).flags_c &= !1u32;
+                } else {
+                    self.arena.body_mut(*frame).flags_c |= 1;
+                }
+            }
+        }
+        outcome
     }
 
     // ─────────────────────────
@@ -989,6 +1097,18 @@ fn count_subtree(arena: &FrameArena, id: FrameId) -> usize {
         .into_iter()
         .map(|c| count_subtree(arena, c))
         .sum::<usize>()
+}
+
+/// 子树内按 FDF 名查帧（槽3 命名帧绑定用：限定所属类帧子树，避免平面
+/// 名表跨树同名误绑）。
+fn find_descendant(arena: &FrameArena, root: FrameId, name: &str) -> Option<FrameId> {
+    if arena.body(root).fdf_name.as_deref() == Some(name) {
+        return Some(root);
+    }
+    arena
+        .children(root)
+        .into_iter()
+        .find_map(|c| find_descendant(arena, c, name))
 }
 
 #[cfg(test)]
