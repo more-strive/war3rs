@@ -99,6 +99,28 @@
 //! 有效性门拒——K⑥ NodeNull 语境型注入方未决=消费发现的第十项界外依赖；
 //! melee 动作体传递面 272 调用/71 名在消费闭包扫描在档——K⑥ 补证后解锁）。
 
+//! **E-0253 首批消费·世界成型（2026-11-17 P2 写码班线B）**：melee 71 名
+//! 契约表首批核心子集落桥——①世界成型面：CreateUnit 记录面升级=世界单位集
+//! （+removed 旗=RemoveUnit 记录形/能力记录域=UnitAddAbility 查重门+
+//! UnitMakeAbilityPermanent +0x38 计数）+CreateUnitAtLoc 薄包装+location 容器
+//! 新分域（LOCATION_HANDLE_BASE——Location{+0x24,+0x28}/GetLocationX·Y/
+//! GetUnitLoc/GetStartLocationLoc 四产生/读侧）；②资源域对偶：GetPlayerState
+//! 值域门 <0x1a+÷10 {1,2,0xf,0x10}（写×10/读÷10 三站同约定）；③开局位族：
+//! GetPlayerStartLocation(+0x274)/GetStartLocationX·Y·Loc（i>0xb 门+
+//! [host+0xac+i*0x2c]）；④玩家杂读：GetPlayerRace(+0x260，miss→1)/
+//! GetLocalPlayer(word[host+0x2a]，⑮张力沿引)/IsMapFlagSet([host+0x30]+0x38)/
+//! GetPlayerTechMaxAllowed(miss 0，全局上限折叠沿留)；⑤沿留记录面：
+//! SetCameraPosition·QuickPosition/Preloader/GetLocalizedString(miss→null)/
+//! CreateTimerDialog(null timer 收纳)/TimerDialogSetTitle。
+//! **沿留 Unsupported（禁静默）**：GroupEnumUnitsInRange·OfLoc/ForGroup/
+//! DestroyGroup（E-0253 未决③枚举核+vt+0x5c 槽族）+Atan2/Cos/Sin（软浮点
+//! 核沿留）+71 名闭包外回调体 natives（GetEnumUnit/IsUnitType/
+//! DistanceBetweenPoints/RemoveLocation）——Booty Bay melee 链新停点=
+//! GroupEnumUnitsInRange（MeleeClearNearbyUnits 首查）。**main 码 1=真空
+//! 完成**（TriggerEvaluate 零条件 kind-0=false→melee 触发器未武装——P③
+//! kind↔ctor 写值映射未证沿守；melee 动作体=宿主 run_named 显式推进面，
+//! 实证与登记见 .zcode/plans/dev-p2-melee-world-e0253-20261117.md）。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -167,8 +189,24 @@ pub const SOUND_HANDLE_BASE: i32 = 0x7000_0000;
 /// 世界实体域=另立面〔E-0229/E-0231〕不混同）。
 pub const UNIT_HANDLE_BASE: i32 = 0x8000_0000_u32 as i32;
 
+/// location 句柄基（E-0253 事实面E：Location 0x6f1f0c10——AGILE 借出链→
+/// `[obj+0x24]=x、[obj+0x28]=y` 直写→`FUN_6f2651d0(obj,1)` 句柄注册
+/// **借出形第二实参=1**；解析器=FUN_6f1d0010。产品=不透明唯一身份新分域）。
+pub const LOCATION_HANDLE_BASE: i32 = 0xC000_0000_u32 as i32;
+
+/// timerdialog 句柄基（E-0253 事实面E：CreateTimerDialog 0x6f1deb90——timer
+/// 解析器 FUN_6f1d0dd0→AGILE 借出→FUN_6f21a770 绑定→句柄注册→借出归还；
+/// 产品=不透明唯一身份新分域。深体=timerdialog UI 域沿留）。
+pub const TIMERDIALOG_HANDLE_BASE: i32 = 0xD000_0000_u32 as i32;
+
 /// 单位对象记录面（E-0211 增补Y——工厂+四 setter 全记录承载；世界模拟
 /// 域=Pending/Unsupported 红线不越）。
+///
+/// **E-0253 消费刀世界成型升级**：记录面=世界单位集承载（产品世界单位=
+/// 本表非 removed 行；E-0250 位置提供者 +0x70/+0x74=现行 x/y、E-0253
+/// 类型 id +0x30/owner vt+0xec 读侧全消费）。**全量 world_entities::
+/// EntityStore 集成=沿留**（实体仓定义门依赖 objdb+E-0229 模型扩展=独立
+/// 窗；增补Y「世界实体域=另立面不混同」注记延续——登记于任务记录 U-B6）。
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct UnitRecord {
     /// CreateUnit 实参（owner=玩家槽；unit_id=fourCC 位型；x/y/face）。
@@ -183,12 +221,25 @@ pub struct UnitRecord {
     /// FUN_6f67c2b0(state,value)）；键=state 枚举值。
     pub states: BTreeMap<i32, f32>,
     /// SetResourceAmount 0x6f1f65e0（单位解析+会话 tag 门+FUN_6f66e8f0
-    /// 类型门→FUN_6f67bc50）。
+    /// 类型门→FUN_6f67bc50）；E-0253 定谳=能力记录 **+0x6c dword**（
+    /// FUN_6f46f440 GetOrAdd 同原语；**Harvest 族限定**——E-0256 勘误候选①
+    /// ：BaseBuild 族 +0x6c=进度浮点域，异类同偏移），GetResourceAmount
+    /// 同格读侧对偶。
     pub resource_amount: Option<i32>,
     /// IssueImmediateOrder 0x6f1e9080（FUN_6f1f1900 串→单查 miss 返 0→
     /// FUN_6f1e90a0=ById 尾）——产品记录 {串 id, 返值}；订单表域=E-0210
     /// 边界（查表 miss 面未建模 Y-③，恒 true 注记）。
     pub immediate_orders: Vec<(i32, bool)>,
+    /// RemoveUnit 0x6f1f2f80（E-0253：vt+0x84 槽+FUN_6f676f60(1,1)——
+    /// **移除域写方⑨沿留**=记录形：标记移除；读侧语义未逐=沿留注记，
+    /// 世界单位集口径=本旗 false 行）。
+    pub removed: bool,
+    /// 能力记录域（键=abilityId fourCC）：UnitAddAbility 0x6f1fa510
+    /// （FUN_6f46f440 查重——**已有→false 不重复施加门**；miss→添加链→
+    /// 记录创建≠0）与 UnitMakeAbilityPermanent 0x6f1fafa0（miss→0；
+    /// 命中 `[rec+0x38] += permanent?1:-1`——E-0253 permanent 引用计数）
+    /// 的产品承载；值=permanent 计数（AddAbility 恒 0）。
+    pub abilities: BTreeMap<i32, i32>,
 }
 
 /// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
@@ -264,6 +315,29 @@ pub struct RectRecord {
     pub min_x: f32,
     pub max_y: f32,
     pub max_x: f32,
+}
+
+/// location 容器记录面（E-0253 事实面E：Location 0x6f1f0c10——AGILE 借出
+/// 实例 `{+0x24 x, +0x28 y}` f32×2 直写+句柄注册（借出形第二实参=1）；四
+/// 读侧 GetLocationX/Y 0x6f1e3240/60 同偏移对偶，GetUnitLoc/GetStartLocation
+/// Loc 复用同构）。解析失败四读恒返 0.0f（E-0253 §5 读侧定值）。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct LocationRecord {
+    pub x: f32,
+    pub y: f32,
+}
+
+/// timerdialog 容器记录面（E-0253 事实面E：CreateTimerDialog 0x6f1deb90
+/// timer 门→绑定 FUN_6f21a770→句柄注册；**null timer 收纳**=BJ 用法面
+/// 〔MeleeInitVictoryDefeat `CreateTimerDialog(null)`——无 timer 对话框；
+/// E-0251 M1 AGILE 门 null 静默零崩溃注记〕；TimerDialogSetTitle 0x6f1f8ec0
+/// 串域解析→FUN_6f3b44c0 UI 写方沿留=记录承载）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct TimerDialogRecord {
+    /// 绑定 timer 句柄（None=null timer 用法面）。
+    pub timer: Option<i32>,
+    /// 标题串 id（Set 实参原样；None=未设置/null 串）。
+    pub title_id: Option<i32>,
 }
 
 // ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
@@ -465,6 +539,22 @@ pub struct MapHostState {
     pub item_type_slots: Option<i32>,
     /// SetAllUnitTypeSlots 0x6f1f3e70（转发 FUN_6f4125a0——库存槽布局域）。
     pub unit_type_slots: Option<i32>,
+    // ===== E-0253 读侧显式输入面（写方=会话/大厅域沿留——先例 slot_states） =====
+    /// 玩家对象 **+0x260** race（GetPlayerRace 0x6f1e3d70 dword 读；缺省
+    /// **0**=显式输入缺省注记——引擎对象初值/会话写方未证；解析失败缺省
+    /// =1（RACE_HUMAN 非零缺省，E-0253 §6 体级）。玩家表 race pref 对齐
+    /// 值由宿主注入（Booty Bay={0:1,1:2}）。
+    pub races: BTreeMap<i32, i32>,
+    /// host+0x30 地图信息对象 **+0x38 位域 dword**（IsMapFlagSet 0x6f1e7e50
+    /// 位测——E-0253 新域事实）。写方=map load/会话域沿留——显式输入缺省 0
+    /// （无旗置位：MAP_RANDOM_HERO 等全 unset）。
+    pub map_flags: Option<u32>,
+    /// **[host+0x2a] word**（GetLocalPlayer 0x6f1e3150=FUN_6f30e990→word 读
+    /// ——E-0253 字节直读）。**⑮ 张力沿引**：与 E-0245 §2「本机槽 ushort
+    /// [host+0x28]」邻位双 word 并存候选，裁决归 E-0245/E-0211 归属窗——
+    /// 产品取 +0x2a 面（本档字节直读优先）。写方=会话域沿留——显式输入
+    /// 缺省 0。
+    pub local_slot: Option<i32>,
 }
 
 /// GetCameraMargin 偏好输入（FUN_6f02a380 偏好 int getter 双路的产品面：
@@ -528,6 +618,16 @@ pub struct PresentationState {
     /// min/max 折叠存 +0x4cc..+0x4d8+四角 +0x550..+0x56c——变换=运行期
     /// 角度矩阵〔FUN_6f347b80：π/2−θ 覆写〕静态不可折算，产品=输入记录）。
     pub camera_bounds: Option<[f32; 8]>,
+    // ===== E-0253 相机写方/Preloader 沿留记录面 =====
+    /// SetCameraPosition 0x6f1f4200（CGameUI 双门→FUN_6f346440——相机主
+    /// 写方体未逐=沿留归 camstate/camctx 窗；产品=输入记录）。
+    pub camera_position: Option<(f32, f32)>,
+    /// SetCameraQuickPosition 0x6f1f4250（无门直调 FUN_6f34da20+FUN_6f346210
+    /// 第二写方——实参形吞警戒，业务语义沿留；产品=输入记录）。
+    pub camera_quick_position: Option<(f32, f32)>,
+    /// Preloader 0x6f1f2190 串 id 序（FUN_6f048c10 装载原语双调+关联装载带
+    /// ——E-0221 Preload 域沿留；产品=实参串 id 记录；null/空串静默不入表）。
+    pub preloads: Vec<i32>,
 }
 
 /// Convert* 恒等族块界（E-0211 增补T：0x6f1db6d0..0x6f1db9f0 连续 44 个
@@ -711,6 +811,16 @@ pub struct TickExecCore {
     /// GameStateEvent 注册表（E-0242/E-0248：TriggerRegisterGameStateEvent
     /// 0x6f1f9650 值域门 {0,1}/{2}/双桶挂接的产品面）。
     game_state_events: GameStateEventRegistry,
+    // ===== E-0253 首批消费域 =====
+    /// location 容器（键=句柄；Location/GetUnitLoc/GetStartLocationLoc 共用
+    /// 产生侧）。
+    locations: BTreeMap<i32, LocationRecord>,
+    /// Location 产物序（LOCATION_HANDLE_BASE 起）。
+    next_location_handle: i32,
+    /// timerdialog 容器（键=句柄）。
+    timer_dialogs: BTreeMap<i32, TimerDialogRecord>,
+    /// CreateTimerDialog 产物序（TIMERDIALOG_HANDLE_BASE 起）。
+    next_timer_dialog_handle: i32,
 }
 
 impl TickExecCore {
@@ -749,6 +859,10 @@ impl TickExecCore {
             tech_levels: BTreeMap::new(),
             game_states: GameStateStore::new(),
             game_state_events: GameStateEventRegistry::new(),
+            locations: BTreeMap::new(),
+            next_location_handle: LOCATION_HANDLE_BASE,
+            timer_dialogs: BTreeMap::new(),
+            next_timer_dialog_handle: TIMERDIALOG_HANDLE_BASE,
         }
     }
 
@@ -846,6 +960,70 @@ impl TickExecCore {
     /// 接口注入——键=(玩家槽, techId)→等级）。
     pub fn set_tech_level(&mut self, slot: i32, tech_id: i32, level: i32) {
         self.tech_levels.insert((slot, tech_id), level);
+    }
+
+    // ===== E-0253 首批消费域读写面 =====
+
+    /// location 容器读面（键=句柄）。
+    pub fn locations(&self) -> &BTreeMap<i32, LocationRecord> {
+        &self.locations
+    }
+
+    /// timerdialog 容器读面（键=句柄）。
+    pub fn timer_dialogs(&self) -> &BTreeMap<i32, TimerDialogRecord> {
+        &self.timer_dialogs
+    }
+
+    /// 世界单位集计数（removed=false 行——RemoveUnit 承载旗后口径；引擎
+    /// 对应面=句柄表活性，写方⑨沿留=记录形注记）。
+    pub fn world_unit_count(&self) -> usize {
+        self.units.values().filter(|u| !u.removed).count()
+    }
+
+    /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
+    /// `FUN_6f2651d0(obj,1)` 注册——Location/GetUnitLoc/GetStartLocationLoc
+    /// 三产生站同构）。
+    fn create_location(&mut self, x: f32, y: f32) -> i32 {
+        let h = self.next_location_handle;
+        self.next_location_handle = self.next_location_handle.wrapping_add(1);
+        self.locations.insert(h, LocationRecord { x, y });
+        h
+    }
+
+    /// location 句柄解析（FUN_6f1d0010 产品近似=句柄域判别——W-④ 同法；
+    /// 域外=None ⇒ 读侧 0.0f/写侧静默）。
+    fn location_of(&self, handle: i32) -> Option<LocationRecord> {
+        self.locations.get(&handle).copied()
+    }
+
+    /// CreateUnit 世界成型体单一源（E-0211Y 三段+E-0253 §3 工厂调用面：
+    /// 玩家解析失败返 null 短路→工厂 FUN_6f630f20→`FUN_6f2651d0(unit,0)`
+    /// 注册。CreateUnit/CreateUnitAtLoc 两产生站共用）。
+    fn create_unit_world(
+        &mut self,
+        owner_slot: Option<i32>,
+        unit_id: i32,
+        x: f32,
+        y: f32,
+        face: f32,
+    ) -> i32 {
+        let Some(owner) = owner_slot else {
+            return 0;
+        };
+        let h = self.next_unit_handle;
+        self.next_unit_handle += 1;
+        self.units.insert(
+            h,
+            UnitRecord {
+                owner,
+                unit_id,
+                x,
+                y,
+                face,
+                ..UnitRecord::default()
+            },
+        );
+        h
     }
 
     /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
@@ -1545,27 +1723,40 @@ impl NativeBridge for TickExecCore {
                 value: self.camera_fold(3).to_bits() as i32,
             }),
             // ===== E-0211 增补Y 单位面（2026-11-16 JASS 执行闭环班·刀三；
-            // 体级取证 e0211y-unit-callees；世界模拟域=红线不越，全记录面）=====
+            // 体级取证 e0211y-unit-callees）+E-0253 世界成型升级 =====
             // FUN_6f1deef0（Hplayer;IRRR)Hunit：FUN_6f1fba70 门→玩家解析
-            // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错）→
-            // FUN_6f0527e0(fourCC 键)→工厂 FUN_6f630f20(x,y,face)→
-            // FUN_6f2651d0(unit,0) 句柄注册——产品=新单位句柄+记录面。
+            // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错——
+            // nullgate 窗 ddef6c33 M1 互证）→FUN_6f0527e0(fourCC 键)→工厂
+            // FUN_6f630f20(x,y,face)→FUN_6f2651d0(unit,0) 句柄注册——产品=
+            // 新单位句柄+世界单位集行（工厂内层①=E-0210 域沿留承接，
+            // 产品面=宿主注入形同 tick_exec 先例）。
             "CreateUnit" => {
-                let Some(owner) = player_slot_of(handle_arg(args, 0)) else {
+                let owner = player_slot_of(handle_arg(args, 0));
+                let h = self.create_unit_world(
+                    owner,
+                    handle_arg(args, 1),
+                    real_arg(args, 2),
+                    real_arg(args, 3),
+                    real_arg(args, 4),
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1def50（Hplayer;IHlocation;R→Hunit）：location 解析器
+            // FUN_6f1d0010→null→返 null（EAX=0 残留）→读 `[loc+0x24]=x/
+            // [loc+0x28]=y`→**尾调 FUN_6f1deef0(player,unitid,&x,&y,face)=
+            // CreateUnit 本体**（E-0253 §3 契约=薄包装转发）。
+            "CreateUnitAtLoc" => {
+                let loc = self.location_of(handle_arg(args, 2));
+                let Some(loc) = loc else {
                     return Ok(handle_slot(0));
                 };
-                let h = self.next_unit_handle;
-                self.next_unit_handle += 1;
-                self.units.insert(
-                    h,
-                    UnitRecord {
-                        owner,
-                        unit_id: handle_arg(args, 1),
-                        x: real_arg(args, 2),
-                        y: real_arg(args, 3),
-                        face: real_arg(args, 4),
-                        ..UnitRecord::default()
-                    },
+                let owner = player_slot_of(handle_arg(args, 0));
+                let h = self.create_unit_world(
+                    owner,
+                    handle_arg(args, 1),
+                    loc.x,
+                    loc.y,
+                    real_arg(args, 3),
                 );
                 Ok(handle_slot(h))
             }
@@ -1936,6 +2127,342 @@ impl NativeBridge for TickExecCore {
             "SetAllUnitTypeSlots" => {
                 self.map_host.unit_type_slots = Some(handle_arg(args, 0));
                 Ok(null_slot())
+            }
+            // ===== E-0253 melee 71 名首批消费（2026-11-17 世界成型刀；全表=
+            // docs/evidence/e0253.md §9——逐名锚内注；未列名走 catch-all
+            // 结构化拒）=====
+            // ——开局位置族（事实面E：值域门 i>0xb→0；开局位表=[host+0xac
+            // +i*0x2c]{+0x00 x,+0x04 y} stride 0x2c——E-0211V DefineStartLocation
+            // 写侧同表；未定义槽读=引擎原始内存读，产品缺省 0.0f=显式注记）——
+            // FUN_6f1e4000：解析→[player+0x274]（SetPlayerStartLocation 写侧
+            // E-0211W 同域对偶）；失败返 0。
+            "GetPlayerStartLocation" => {
+                Ok(handle_slot(match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self
+                        .map_host
+                        .players_state
+                        .get(&slot)
+                        .map(|r| r.start_location)
+                        .unwrap_or(0),
+                    None => 0,
+                }))
+            }
+            // FUN_6f1e5650：i>0xb→0；[host+0xac+i*0x2c]。
+            "GetStartLocationX" => {
+                let i = handle_arg(args, 0);
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: if (0..=0xb).contains(&i) {
+                        self.map_host
+                            .start_locations
+                            .get(&i)
+                            .map(|r| r.x)
+                            .unwrap_or(0.0)
+                            .to_bits() as i32
+                    } else {
+                        0
+                    },
+                })
+            }
+            // FUN_6f1e5670：同门；[host+0xb0+i*0x2c]。
+            "GetStartLocationY" => {
+                let i = handle_arg(args, 0);
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: if (0..=0xb).contains(&i) {
+                        self.map_host
+                            .start_locations
+                            .get(&i)
+                            .map(|r| r.y)
+                            .unwrap_or(0.0)
+                            .to_bits() as i32
+                    } else {
+                        0
+                    },
+                })
+            }
+            // FUN_6f1e5600：同门→Location(x,y)（双读→产生侧单一源）。
+            "GetStartLocationLoc" => {
+                let i = handle_arg(args, 0);
+                if !(0..=0xb).contains(&i) {
+                    return Ok(handle_slot(0));
+                }
+                let (x, y) = match self.map_host.start_locations.get(&i) {
+                    Some(r) => (r.x, r.y),
+                    None => (0.0, 0.0),
+                };
+                Ok(handle_slot(self.create_location(x, y)))
+            }
+            // FUN_6f1f0c10（RR→Hlocation）：AGILE 借出→{+0x24,+0x28} 写→
+            // 注册（借出形第二实参=1）——产生侧单一源。
+            "Location" => Ok(handle_slot(
+                self.create_location(real_arg(args, 0), real_arg(args, 1)),
+            )),
+            // FUN_6f1e3240/6f1e3260：FUN_6f1d0010 门→[+0x24]/[+0x28]；
+            // 解析失败恒返 0.0f（E-0253 §5 读侧定值）。
+            "GetLocationX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .location_of(handle_arg(args, 0))
+                    .map(|l| l.x)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+            "GetLocationY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .location_of(handle_arg(args, 0))
+                    .map(|l| l.y)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+            // ——资源域读写对偶（事实面B：playerstate 值域门 <0x1a=26 与
+            // SetPlayerState 同门；×10 存储约定三站：写×10〔E-0245 §6〕/
+            // 读÷10/事件阈÷10 装配）——
+            // FUN_6f1e4080：解析→param_2>0x19→0→FUN_6f039860 读→÷10 折算：
+            // state∈{1,2}（GOLD/LUMBER）∨{0xf,0x10}（GOLD/LUMBER_GATHERED）→
+            // 值÷10；其余恒等。产品=player_states 值表读（miss=0——引擎
+            // +0x78 值槽未写读面）。未决③ state 代理寻址 Ghidra 吞=沿引。
+            "GetPlayerState" => {
+                let slot = player_slot_of(handle_arg(args, 0));
+                let state = handle_arg(args, 1);
+                if slot.is_none() || !(0..0x1a).contains(&state) {
+                    return Ok(Slot {
+                        kind: slot_kind::INTEGER,
+                        value: 0,
+                    });
+                }
+                let raw = self
+                    .player_states
+                    .get(&(slot.expect("守内"), state))
+                    .copied()
+                    .unwrap_or(0);
+                let v = if (1..=2).contains(&state) || (0xf..=0x10).contains(&state) {
+                    raw / 10
+                } else {
+                    raw
+                };
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: v,
+                })
+            }
+            // ——玩家杂读（事实面D）——
+            // FUN_6f1e3d70：解析→null→**1（缺省 RACE_HUMAN 非零缺省）**；
+            // [player+0x260] dword=显式注入面（会话写方沿留，缺省 0 注记）。
+            "GetPlayerRace" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self.map_host.races.get(&slot).copied().unwrap_or(0),
+                    None => 1,
+                };
+                Ok(handle_slot(v))
+            }
+            // FUN_6f1e3150：host 门→FUN_6f30e990→**word[host+0x2a]**→尾段
+            // 句柄化（FUN_6f1c3330 形）。产品=Player(local_slot)（缺省 0；
+            // ⑮ +0x28/+0x2a 双 word 张力沿引=归属窗核）。
+            "GetLocalPlayer" => Ok(handle_slot(
+                PLAYER_HANDLE_BASE.wrapping_add(self.map_host.local_slot.unwrap_or(0)),
+            )),
+            // FUN_6f1e7e50（mapflag→bool）：[host+0x30]+0x38 位测 `& flag`；
+            // 无值域门（任意 flag 直测）；缺省 0=无旗置位（写方沿留）。
+            "IsMapFlagSet" => {
+                let flags = self.map_host.map_flags.unwrap_or(0);
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: i32::from(flags & (handle_arg(args, 0) as u32) != 0),
+                })
+            }
+            // ——世界单位读侧族（事实面A/E-0250 位置提供者对偶）——
+            // FUN_6f1e6670：[unit+0x30] dword=fourCC 单位类型 id；失败返 0。
+            "GetUnitTypeId" => Ok(handle_slot(match self.units.get(&handle_arg(args, 0)) {
+                Some(rec) => rec.unit_id,
+                None => 0,
+            })),
+            // FUN_6f1e66b0/6f1e66f0（E-0250）：vt+0xb8 位置提供者→运动管理器
+            // 单例→提供者 +0x70/+0x74=现行 x/y。产品=世界单位集行 x/y 读。
+            "GetUnitX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .units
+                    .get(&handle_arg(args, 0))
+                    .map(|r| r.x)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+            "GetUnitY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .units
+                    .get(&handle_arg(args, 0))
+                    .map(|r| r.y)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+            // FUN_6f1e6280（Hunit→Hlocation）：unit 解析→null→null；vt+0xb8
+            // （槽46 位置提供者——E-0250 读侧同槽互证）→FUN_6f03b720→buf 拷
+            // →尾调 Location(x,y)。
+            "GetUnitLoc" => {
+                let Some(rec) = self.units.get(&handle_arg(args, 0)) else {
+                    return Ok(handle_slot(0));
+                };
+                let (x, y) = (rec.x, rec.y);
+                Ok(handle_slot(self.create_location(x, y)))
+            }
+            // FUN_6f1e3ba0：unit 解析→null→null；vt+0xec（槽59）→owner 对象
+            // →FUN_6f1c3330 句柄化（E-0245 §5 槽位→玩家句柄原语复用互证）。
+            "GetOwningPlayer" => {
+                let v = self
+                    .units
+                    .get(&handle_arg(args, 0))
+                    .map(|r| PLAYER_HANDLE_BASE.wrapping_add(r.owner))
+                    .unwrap_or(0);
+                Ok(handle_slot(v))
+            }
+            // FUN_6f1e47b0：双门（+agl 五件套+6f66e8f0）→同键 GetOrAdd→
+            // miss 0/[rec+0x6c] 读返——Set/Get 读写对偶闭环。产品=resource_
+            // amount 读（miss=0——引擎能力记录 miss 建链读零同值面）。
+            "GetResourceAmount" => Ok(handle_slot(match self.units.get(&handle_arg(args, 0)) {
+                Some(rec) => rec.resource_amount.unwrap_or(0),
+                None => 0,
+            })),
+            // FUN_6f1f2f80：unit 解析→null 静默→vt+0x84+FUN_6f676f60(1,1)。
+            // **移除域写方⑨沿留=记录形**：removed 旗承载（世界单位集口径
+            // =旗 false 行）；引擎移除后句柄读侧语义未逐=沿留注记。
+            "RemoveUnit" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.removed = true;
+                }
+                Ok(null_slot())
+            }
+            // ——能力记录域（事实面A：FUN_6f46f440 GetOrAdd 同原语三用）——
+            // FUN_6f1fa510（Hunit;I→bool）：解析→null→false；**已有该记录→
+            // 立即返 false（不重复施加门）**；miss→添加链→返 记录创建!=0。
+            "UnitAddAbility" => {
+                let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) else {
+                    return Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: 0,
+                    });
+                };
+                let ability = handle_arg(args, 1);
+                let added = !rec.abilities.contains_key(&ability);
+                if added {
+                    rec.abilities.insert(ability, 0);
+                }
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: i32::from(added),
+                })
+            }
+            // FUN_6f1fafa0（Hunit;BI→bool）：解析（null→0 静默）；miss→0；
+            // 命中→`[rec+0x38] += permanent?1:-1`（permanent 引用计数）返 1。
+            "UnitMakeAbilityPermanent" => {
+                let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) else {
+                    return Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: 0,
+                    });
+                };
+                let ability = handle_arg(args, 2);
+                let permanent = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                match rec.abilities.get_mut(&ability) {
+                    Some(count) => {
+                        *count += if permanent { 1 } else { -1 };
+                        Ok(Slot {
+                            kind: slot_kind::BOOLEAN,
+                            value: 1,
+                        })
+                    }
+                    None => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: 0,
+                    }),
+                }
+            }
+            // ——相机写方/Preloader 沿留记录面（事实面E）——
+            // FUN_6f1f4200（RR）：FUN_6f34f3a0≠0 ∧ FUN_6f34da20()≠0 双门→
+            // FUN_6f346440(x,y)（相机主写方体未逐=沿留归 camstate/camctx 窗；
+            // 产品门=game_ui_alive 显式输入）→输入记录。
+            "SetCameraPosition" => {
+                if self.game_ui_alive {
+                    self.presentation.camera_position =
+                        Some((real_arg(args, 0), real_arg(args, 1)));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f4250：无门直调 FUN_6f34da20(x,y)+FUN_6f346210(x,y)
+            // （第二写方；实参形吞警戒=业务语义沿留 camstate 窗裁定）→输入记录。
+            "SetCameraQuickPosition" => {
+                self.presentation.camera_quick_position =
+                    Some((real_arg(args, 0), real_arg(args, 1)));
+                Ok(null_slot())
+            }
+            // FUN_6f1f2190（S）：FUN_6f0516f0 串解析→null/空串→静默；
+            // FUN_6f048c10(buf,1) 装载原语双调+关联装载带（E-0221 Preload 域
+            // 沿留）——产品=非 null 串 id 记录（空串字面量判别=串表面未建模，
+            // 核无串解析面——注记沿留）。
+            "Preloader" => {
+                let id = handle_arg(args, 0);
+                if id != 0 {
+                    self.presentation.preloads.push(id);
+                }
+                Ok(null_slot())
+            }
+            // ——timerdialog UI 记录面（事实面E；UI 写方沿留）——
+            // FUN_6f1deb90（Htimer→Htimerdialog）：timer 解析器 FUN_6f1d0dd0→
+            // AGILE 借出→FUN_6f21a770 绑定→句柄注册→借出归还。**null timer
+            // 收纳**（BJ 用法面 CreateTimerDialog(null)——E-0251 M1 AGILE 门
+            // null 静默零崩溃注记）。
+            "CreateTimerDialog" => {
+                let timer = handle_arg(args, 0);
+                let bound = if timer == 0 {
+                    None
+                } else if self.timers.contains_key(&timer) {
+                    Some(timer)
+                } else {
+                    return Ok(handle_slot(0));
+                };
+                let h = self.next_timer_dialog_handle;
+                self.next_timer_dialog_handle = self.next_timer_dialog_handle.wrapping_add(1);
+                self.timer_dialogs.insert(
+                    h,
+                    TimerDialogRecord {
+                        timer: bound,
+                        title_id: None,
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f8ec0（Htimerdialog;S）：timerdialog 解析器 FUN_6f1d0c90→
+            // null 静默→FUN_6f214810 门→FUN_6f1fba20 串域→FUN_6f3b44c0(title)
+            // （UI 写方沿留）——产品=标题串 id 记录。
+            "TimerDialogSetTitle" => {
+                if let Some(rec) = self.timer_dialogs.get_mut(&handle_arg(args, 0)) {
+                    rec.title_id = Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e31d0（S→S）：FUN_6f1fba20 串域解析→miss→null；命中→
+            // FUN_6f090b00(0x800)（E-0246 按名取串原语复用互证——键槽 0x800）。
+            // 产品=会话无 UI 串表装载⇒全 miss 面→null（0）——取值核沿留
+            // 注记（任务记录 U-B4 相邻）。
+            "GetLocalizedString" => Ok(Slot {
+                kind: slot_kind::STRING,
+                value: 0,
+            }),
+            // FUN_6f1e41c0：解析门→min(FUN_6f6ad2e0 全局上限, FUN_6f2486e0
+            // 记录值)——**核未逐沿留**：产品=tech_max_allowed 记录值读
+            // （miss=0；全局上限折叠未建模=沿留注记，E-0253 §9 #4）。
+            "GetPlayerTechMaxAllowed" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self
+                        .tech_max_allowed
+                        .get(&(slot, handle_arg(args, 1)))
+                        .copied()
+                        .unwrap_or(0),
+                    None => 0,
+                };
+                Ok(handle_slot(v))
             }
             // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 析构槽**（jumptable
             // 警告=Ghidra 恢复失败非语义——未决⑦ 逐类语义未证=结构化拒
