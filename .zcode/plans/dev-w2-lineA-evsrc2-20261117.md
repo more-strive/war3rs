@@ -111,3 +111,17 @@ CARGO_TARGET_DIR 隔离。）
   （互不覆盖）；提交时外科式暂存（本窗 hunk 过滤——线D 段留共享树）。
 - 中途 HEAD 前移：a6c39e7b「添加对比」（他窗 analysis 档入仓）——非本窗面，
   冻结树基取该 HEAD。
+- **三窗连发提交竞速实录（收口 8cd0c146）**：暂存中途线D 落库两连
+  （55cbbfd3+946967ac——tick_exec/EVIDENCE/TRACKS/e0253.md 皆入），共享 index
+  陈旧项污染 `git diff`（worktree-vs-index 伪 diff 骗过 patch 过滤=kept=0 假象
+  ——diff HEAD 直比解）；首提交 efdb84ec 被第二窗竞速击中（read-tree 基
+  946967ac 过时，commit 时 HEAD 已 7f1c2a75=E-0260 窗落库——**误删其两新文件
+  lineB plan+model_palette 测试**）；即行 CAS amend 修复（基重建 7f1c2a75+本窗
+  11 文件 delta，rev-parse 双验后 amend）→**8cd0c146**（11 文件+1193/−130，
+  E-0260 窗文件完整复活，零删除）；共享 index reset 收口（残留幻影项清零）；
+  合流 HEAD 五套件复跑全绿（death_source 5/trigger_events/trigger_journal 18/
+  jass_tick_exec 11/index_format 5）。配方归档=GIT_INDEX_FILE 临时 index+直造
+  blob+rev-parse CAS 双验（首验 HEAD==待修提交∧父==期望基）。
+- 竞速窗三连（55cbbfd3/7f1c2a75/efdb84ec→amend）期间本窗与线D/E-0260 窗零撞面
+  （段域互斥+窗口纪律沿守）——卷入与被卷入均零；efdb84ec 误删系基过时非段域
+  越界，amend 即修。
