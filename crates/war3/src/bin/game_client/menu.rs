@@ -36,6 +36,27 @@
 //! - **E-0150/E-0217/E-0105/E-0224**（字体+出字，**fontraster 门内**）——门关
 //!   构建打印 `TEXT-EMIT-SKIPPED` 结构化行（不静默），门开=真图集出字。
 //!
+//! # 鼠标面（ev-menu-mouse 刀 2026-11-17；消费链，零新取证）
+//!
+//! - **E-0174**（归一化输入源域 `NormalizedInput`/`host_mouse_button` 掩码门
+//!   单一源+`InputRouter` 页面相位 press→release→click 同钮边沿链/拒绝面）
+//!   ——`menu_mouse.rs` 子模块喂入面。
+//! - **E-0244 事实①③④⑤⑦+hitwalk 定谳**（事件合成序/三级目标链/矩形谓词
+//!   闭区间/控件槽 14·15 门/普通菜单按钮完整路径）——`menu_button_click`
+//!   交付件；坐标缓存=case9 视口 ±1.0 钳制（`clamp_to_viewport`）。
+//! - **E-0222**（`layout_px_rects` 布局求值矩形单一源）×**E-0102/E-0101**
+//!   （槽55 注册对→case 分发）——候选域=布局矩形∧槽55 已注册控件
+//!   （`apply_page_mouse_click` 库面同准入规则）。**工程承载声明**：运行期
+//!   子命中区表（0x18 步长 +0xc/+0x14）为运行期构建面、FDF 域无、构建写方
+//!   未证（E-0244 hitwalk 增补面）——本面候选**不宣称等于原版命中表**，
+//!   升级路径=补证子表写方后切换扫描承载（任务档登记）。
+//! - **E-0246**（DialogWar3 显示/关闭/模态谓词+GlueMgr 宿主三方法）——
+//!   弹窗在场=[0x5f] 屏隐藏模型 ⇒ 键鼠输入门死（`DIALOG-BLOCK`）；关闭
+//!   回投→屏槽3 分发=未决① 沿留行（不猜）。首批屏 case 无 DialogChain
+//!   站点=零自然触发，机制接入+测试驱动。
+//! - 可见状态更新=事件后 `refresh()` 单源重走（E-0216 槽9 守卫位消费侧：
+//!   隐藏帧出表）——屏切换/弹窗显隐/DOM 变更后 DrawList+载荷对位重建。
+//!
 //! # 结构化沿留（本刀不实现，显式登记不静默）
 //!
 //! - `SPRITE-LAYERS-PENDING`：三层精灵帧背景（E-0233）+MainMenu3D 动画模型
@@ -54,6 +75,7 @@
 //! /`MODE-FIELD-WRITTEN`/`UNROUTED-KEY`/`KEYS-SKIPPED`/`ARG-IGNORED-MENU`/
 //! `SUMMARY`；失败=`INSTALL-ROOT-ERROR`/`BLOCKED`+码 3、`GPU-FAILED`+码 5。
 
+use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -62,12 +84,15 @@ use war3::audio::{AudioDirector, LoopFrameState, NameResolver, NullBackend};
 use war3::fdf::cframe::{def_node_from_tree, FrameId};
 use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
-use war3::fdf::tree::Definitions;
+use war3::fdf::tree::{Definitions, FrameTree};
 use war3::fdf::value::ValueFaces;
+use war3::game_input::route::InputRouter;
+use war3::game_input::source::{host_mouse_button, HostMouseButton, InputOrigin, NormalizedInput};
 use war3::glue::builders;
 use war3::glue::evtrt::{
     self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, SiblingRow, ESC_KEY_CODE,
 };
+use war3::glue::mousehit::Viewport;
 use war3::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
 use war3::glue::Screens;
 use war3::loader::installroot::{open_install_root_default, InstallRootError, OpenedInstallRoot};
@@ -81,6 +106,10 @@ use war3::render::{
 };
 
 use super::{Args, EXIT_GPU, EXIT_INSTALL_ROOT, EXIT_OK, HOST_H, HOST_W};
+
+/// 鼠标面子模块（`#[path]` 挂同目录文件——main.rs 零改动）。
+#[path = "menu_mouse.rs"]
+mod mouse;
 
 /// `Fonts\FRIZQT__.TTF` 真档锚（E-0105 双实现互证值；FRIZQT＝引擎硬编码回退
 /// 字体，E-0096 终裁①）。fontraster 门内校验（门关=字体面整体跳过）。
@@ -119,6 +148,13 @@ const MENU_HWND: u32 = 1;
 /// 图集页边长（E-0135 语料纹理惯例 256 幂次方档；fontraster 门内）。
 #[cfg(feature = "fontraster")]
 const ATLAS_PAGE_SIZE: u32 = 256;
+
+/// 字体承载别名（fontraster 门内=真运行期 `FontRuntime`；门关=空承载——
+/// cfg 面单一化，`walk_and_load` 签名零 cfg 分叉）。
+#[cfg(feature = "fontraster")]
+type FontFace = FontRuntime;
+#[cfg(not(feature = "fontraster"))]
+type FontFace = ();
 
 // ---------------------------------------------------------------------------
 // 语料装载面（E-0218/E-0003/E-0044；menu_preview 同源）
@@ -317,11 +353,35 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime
 // 屏视觉槽 + 菜单运行期（menu_preview 同源装配序）
 // ---------------------------------------------------------------------------
 
-/// 一屏的呈现载体（list=装配期 `walk_screen`+TEXT 出字求值产物；payloads 为
-/// BLP mip0 载荷，GPU 上传归呈现首帧惰性）。
+/// 一屏的呈现载体（list=`walk_screen`+TEXT 出字求值产物，**事件后可重走
+/// 刷新**；tree/root 持树供布局求值与候选域；payload_cache=路径→mip0，
+/// GPU 上传归呈现帧惰性）。
 struct ScreenVisual {
+    /// 定义树（`compiler.build` 产物；`layout_px_rects` 布局单一源入参）。
+    tree: FrameTree,
+    /// 屏根帧（`build_screen` 返回；`register_screen` 注册面）。
+    root: FrameId,
+    /// 纹理载荷缓存（path→(w,h,mip0)；装配装载+刷新按需补）。
+    payload_cache: HashMap<String, (u32, u32, Vec<u8>)>,
+    list: DrawList,
+}
+
+/// 呈现帧合成物（当前屏 list+弹窗层合并后的一帧载体；payloads 与
+/// `list.textures` 严格对位）。
+struct FrameVisual {
     list: DrawList,
     payloads: Vec<(u32, u32, Vec<u8>)>,
+}
+
+/// 鼠标面记账（SUMMARY/`MOUSE-TALLY` 数据源）。
+#[derive(Debug, Clone, Copy, Default)]
+struct MouseTally {
+    moves: usize,
+    presses: usize,
+    clicks_in: usize,
+    fired: usize,
+    rejected: usize,
+    wheel: usize,
 }
 
 /// 资产域解析（E-0029/E-0129：assetreg 只读消费——War3Patch.mpq war3skins
@@ -373,12 +433,39 @@ const MENU_ACTIVATE_GATE: evtrt::ActivateGate = evtrt::ActivateGate {
     obj_type: 10,
 };
 
-/// 菜单相位运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`）。
+/// 菜单相位运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`；
+/// 事件后 `refresh()` 单源重走当前屏+弹窗层）。
 struct MenuRuntime {
     rt: EventRuntime,
     screens: Screens<'static>,
     director: AudioDirector<NullBackend, PatchResolver>,
     slots: Vec<Option<ScreenVisual>>,
+    /// MPQ 链（刷新期纹理按需装载——弹窗层/首见路径）。
+    chain: ArchiveChain,
+    gamedir: PathBuf,
+    /// 宿主矩形（E-0005 800×600；布局单一源入参）。
+    host: LayoutRect,
+    /// 鼠标视口（case9 钳制域 ±1.0——E-0244 事实①）。
+    viewport: Viewport,
+    /// 输入路由器（E-0174 边沿链——press→release→click 同钮链）。
+    router: InputRouter,
+    /// 光标坐标缓存（clamped；DAT_6fbb9e04/08 模型位）。
+    cursor: Option<(f32, f32)>,
+    /// 鼠标面记账。
+    tally: MouseTally,
+    /// DialogWar3 弹窗层（E-0246：树/根/载荷缓存；face 在 mgr 内）。
+    dialog_tree: Option<FrameTree>,
+    dialog_root: Option<FrameId>,
+    dialog_cache: HashMap<String, (u32, u32, Vec<u8>)>,
+    /// 当前帧合成物（`refresh()` 产物——呈现层唯一消费点）。
+    frame: Option<FrameVisual>,
+    /// 可见状态版本号（每次 refresh 递增——GPU 纹理缓存失效键）。
+    visual_epoch: u64,
+    /// 字体运行期（fontraster 门内；门关=占位零面）。
+    #[cfg(feature = "fontraster")]
+    font: Option<FontRuntime>,
+    #[cfg(not(feature = "fontraster"))]
+    font: Option<()>,
 }
 
 impl MenuRuntime {
@@ -423,17 +510,24 @@ impl MenuRuntime {
     }
 
     /// 键面运行期（E-0094④ 键面归类→tab/return/space/escape；menu_preview
-    /// `feed_key` 同源。批尾 pump 消费延迟切屏边沿）。
+    /// `feed_key` 同源。批尾 pump 消费延迟切屏边沿+可见状态单源重走）。
     fn feed_face(&mut self, face: KeyFace, r: &InputReadings) {
+        // 弹窗模态门（E-0246 [0x5f] 屏隐藏模型）：屏输入死。
+        if mouse::dialog_blocks(self) {
+            println!("DIALOG-BLOCK input=key face={face:?} (屏隐藏期键面不路由)");
+            return;
+        }
         // Title case1（E-0126⑩ 事件1→SetScreen(2)）：触发源宿主侧未逐键取证，
         // 菜单相位以四导航键面显式承载并统一走音频过渡入口（工程接线声明，
-        // menu_preview 同声明）。
+        // menu_preview 同声明）。**鼠标不承接此触发**（E-0244 无 Title 鼠标
+        // 注册控件面——不以鼠标=Enter 替代，见 consume_click HIT-MISS 支）。
         if self.rt.mgr.current == Some(0) {
             if matches!(
                 face,
                 KeyFace::Tab | KeyFace::Return | KeyFace::Space | KeyFace::Escape
             ) {
                 self.switch_with_audio(2, "title-case1");
+                self.refresh();
             } else {
                 println!("UNROUTED-KEY face=unrouted screen=0 (E-0102 口径：不在库键不造)");
             }
@@ -566,15 +660,228 @@ impl MenuRuntime {
                 "AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr (leave-先于-unload 序不可后置，screenmgr 时序注记)"
             );
         }
+        self.refresh();
     }
 
-    /// 当前屏呈现载体（无视觉槽屏=Title NO-DRAW=None）。
-    fn current_slot(&self) -> Option<&ScreenVisual> {
-        let cur = self.rt.mgr.current?;
-        if cur >= 24 {
-            return None;
+    /// 可见状态单源重走（事件后调用；`REFRESH-FRAME` 行=载体版本号推进）：
+    /// 当前屏重走（槽9 守卫位消费侧——弹窗隐藏屏根=整屏出表，E-0216）→
+    /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
+    fn refresh(&mut self) {
+        let dialog_visible = self.dialog_visible();
+        let frame;
+        {
+            let mut list = DrawList::default();
+            let Self {
+                slots,
+                chain,
+                gamedir,
+                rt,
+                font,
+                host,
+                dialog_tree,
+                dialog_root,
+                dialog_cache,
+                ..
+            } = self;
+            if let Some(cur) = rt.mgr.current {
+                if let Some(slot) = slots.get_mut(cur as usize) {
+                    if let Some(slot) = slot.as_mut() {
+                        walk_and_load(
+                            slot,
+                            chain,
+                            gamedir,
+                            &rt.mgr.arena,
+                            *host,
+                            cur,
+                            false,
+                            font.as_ref(),
+                        );
+                        merge_list(&mut list, slot.list.clone());
+                    }
+                }
+            }
+            if dialog_visible {
+                if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
+                    let dlg = walk_screen(&rt.mgr.arena, tree, root, *host, UI_SCALE, |n| {
+                        backdrop_background(n).map(str::to_owned)
+                    });
+                    load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
+                    merge_list(&mut list, dlg);
+                }
+            }
+            let textures = list.textures.clone();
+            let mut payloads = Vec::with_capacity(textures.len());
+            for path in &textures {
+                let hit = slots
+                    .iter()
+                    .flatten()
+                    .find_map(|s| s.payload_cache.get(path))
+                    .or_else(|| dialog_cache.get(path));
+                match hit {
+                    Some(p) => payloads.push(p.clone()),
+                    None => {
+                        println!(
+                            "TEXTURE-LOADING-MISS path={path} reason=not-in-cache fallback=1x1-transparent"
+                        );
+                        payloads.push((1, 1, vec![0, 0, 0, 0]));
+                    }
+                }
+            }
+            frame = FrameVisual { list, payloads };
         }
-        self.slots[cur as usize].as_ref()
+        self.frame = Some(frame);
+        self.visual_epoch += 1;
+        println!(
+            "REFRESH-FRAME epoch={} quads={} textures={}",
+            self.visual_epoch,
+            self.frame.as_ref().map(|f| f.list.quads.len()).unwrap_or(0),
+            self.frame
+                .as_ref()
+                .map(|f| f.list.textures.len())
+                .unwrap_or(0)
+        );
+    }
+
+    /// DialogWar3 在场位（face.is_visible——[0x5f] 屏隐藏模型输入门）。
+    fn dialog_visible(&self) -> bool {
+        self.rt
+            .mgr
+            .war3_dialog
+            .as_ref()
+            .is_some_and(|f| f.is_visible())
+    }
+}
+
+/// 单屏重走+纹理装载（`walk_screen`→缓存补缺→TEXT 出字〔fontraster 门内〕
+/// →`slot.list` 落定）。`verbose`=装配期行（TEXTURE/TEXT-EMIT）；刷新期
+/// 静默。返回本轮**降级**纹理数（载荷对位账）。
+fn walk_and_load(
+    slot: &mut ScreenVisual,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+    arena: &war3::fdf::cframe::FrameArena,
+    host: LayoutRect,
+    screen: u8,
+    verbose: bool,
+    font: Option<&FontFace>,
+) -> usize {
+    let tree = &slot.tree;
+    let root = slot.root;
+    let list = walk_screen(arena, tree, root, host, UI_SCALE, |n| {
+        backdrop_background(n).map(str::to_owned)
+    });
+    let degraded = load_cache_misses(&mut slot.payload_cache, &list.textures, chain, gamedir);
+    slot.list = list;
+    // TEXT 帧出字（fontraster 门内——E-0224②③ 消费接线；门关=装配期
+    // TEXT-EMIT-SKIPPED 结构化行，刷新期静默）。图集页=列表尾附直扩
+    // （page_base=基础纹理数；quads 携绝对下标——原版发射 pattern 同形；
+    // 载荷进缓存供刷新对位）。
+    #[cfg(feature = "fontraster")]
+    if let Some(f) = font {
+        let page_base = slot.list.textures.len() as u32;
+        let provider = war3::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base);
+        let emit = war3::render::emit_screen_text_quads(
+            arena,
+            tree,
+            root,
+            host,
+            UI_SCALE,
+            MENU_Y_SCALE,
+            &provider,
+        );
+        let glyph_quads = emit.quads.len();
+        slot.list.quads.extend(emit.quads);
+        for k in 0..provider.page_count() {
+            slot.list.textures.push(format!("atlas://frizqt/page{k}"));
+            slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+        }
+        for (k, (w, h, p)) in provider.page_payloads().iter().enumerate() {
+            slot.payload_cache
+                .insert(format!("atlas://frizqt/page{k}"), (*w, *h, p.clone()));
+        }
+        if verbose {
+            println!(
+                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={}",
+                emit.frames_emitted,
+                emit.frames_skipped,
+                glyph_quads,
+                provider.page_count(),
+                provider.placements(),
+            );
+        }
+    }
+    #[cfg(not(feature = "fontraster"))]
+    {
+        let _ = font;
+        if verbose {
+            println!("TEXT-EMIT-SKIPPED screen={screen} reason=fontraster-feature-off (结构化降级，不静默)");
+        }
+    }
+    degraded
+}
+
+/// 纹理缓存补缺（缺失路径→链读+BLP 解码→mip0 载荷；失败=1×1 透明降级
+/// +`TEXTURE-LOADING-MISS` 结构化行）。已缓存路径跳过（图集页由 TEXT 面
+/// 直写，不在本面）。返回降级计数。
+fn load_cache_misses(
+    cache: &mut HashMap<String, (u32, u32, Vec<u8>)>,
+    textures: &[String],
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> usize {
+    let mut degraded = 0usize;
+    for path in textures {
+        if cache.contains_key(path) || path.starts_with("atlas://") {
+            continue;
+        }
+        let mut fail = |why: String| {
+            println!("TEXTURE-LOADING-MISS path={path} reason={why} fallback=1x1-transparent");
+            cache.insert(path.clone(), (1, 1, vec![0, 0, 0, 0]));
+            degraded += 1;
+        };
+        let raw = match chain_read(chain, gamedir, path) {
+            Ok(d) => d,
+            Err(e) => {
+                fail(format!("chain-read: {e}"));
+                continue;
+            }
+        };
+        let surface = match war3::assetflow::decode_blp_bytes(&raw, 0) {
+            Ok(s) => s,
+            Err(e) => {
+                fail(format!("decode: {e:?}"));
+                continue;
+            }
+        };
+        match war3::render::rgba8_payload(&surface.pixels, 0) {
+            Ok(p) => {
+                cache.insert(path.clone(), (surface.width, surface.height, p));
+            }
+            Err(e) => fail(format!("payload: {e:?}")),
+        }
+    }
+    degraded
+}
+
+/// src list → out list 合并（纹理表去重+quad texture 下标重映射；
+/// painter 序保持=src 排 out 尾）。
+fn merge_list(out: &mut DrawList, src: DrawList) {
+    let mut map = Vec::with_capacity(src.textures.len());
+    for (i, path) in src.textures.iter().enumerate() {
+        let idx = match out.textures.iter().position(|p| p == path) {
+            Some(i) => i as u32,
+            None => {
+                out.textures.push(path.clone());
+                out.texture_flags
+                    .push(src.texture_flags.get(i).copied().unwrap_or(0x11));
+                (out.textures.len() - 1) as u32
+            }
+        };
+        map.push(idx);
+    }
+    for mut q in src.quads {
+        q.texture = map[q.texture as usize];
+        out.quads.push(q);
     }
 }
 
@@ -758,6 +1065,8 @@ fn assemble(datadir: Option<&str>) -> Result<MenuRuntime, i32> {
         c: [0.0, 0.0, HOST_H as f32, HOST_W as f32],
     };
     let mut slots: Vec<Option<ScreenVisual>> = (0..24).map(|_| None).collect();
+    // 逐屏闭合审计（screen, events_registered, name_missed, textures_ok, textures_missing）。
+    let mut audit: Vec<(u8, usize, usize, usize, usize)> = Vec::new();
     for i in screenmgr::FIRST_BATCH {
         if i == 0 {
             // Title 纯代码屏（E-0102⑦/E-0059）：无 FDF 装载、无槽55 覆写；
@@ -798,99 +1107,48 @@ fn assemble(datadir: Option<&str>) -> Result<MenuRuntime, i32> {
             println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
             return Err(EXIT_INSTALL_ROOT);
         }
-        let mut list = walk_screen(&rt.mgr.arena, &tree, FrameId(root), host, UI_SCALE, |n| {
-            backdrop_background(n).map(str::to_owned)
-        });
-        // 门关承载（TEXT 出字分支同门——mut 的门关侧使用）。
-        #[cfg(not(feature = "fontraster"))]
-        let _ = &mut list;
-        // BLP 载荷预计算（E-0083/E-0069→E-0135 上传归呈现首帧惰性）。语料缺
-        // 文件/解码失败＝逐贴图结构化降级（1×1 透明占位保持贴图索引对位）。
-        let mut payloads: Vec<(u32, u32, Vec<u8>)> = Vec::new();
-        for path in &list.textures {
-            let mut degraded = |why: String| {
-                println!("TEXTURE-MISSING path={path} reason={why} fallback=1x1-transparent");
-                payloads.push((1, 1, vec![0, 0, 0, 0]));
-            };
-            let raw = match chain_read(&mut chain, &gamedir, path) {
-                Ok(d) => d,
-                Err(e) => {
-                    degraded(format!("chain-read: {e}"));
-                    continue;
-                }
-            };
-            let surface = match war3::assetflow::decode_blp_bytes(&raw, 0) {
-                Ok(s) => s,
-                Err(e) => {
-                    degraded(format!("decode: {e:?}"));
-                    continue;
-                }
-            };
-            let payload = match war3::render::rgba8_payload(&surface.pixels, 0) {
-                Ok(p) => p,
-                Err(e) => {
-                    degraded(format!("payload: {e:?}"));
-                    continue;
-                }
-            };
-            println!(
-                "TEXTURE ok path={path} {}x{} mip0 bytes={}",
-                surface.width,
-                surface.height,
-                payload.len()
-            );
-            payloads.push((surface.width, surface.height, payload));
-        }
-        // TEXT 帧出字（fontraster 门内：E-0224②③ 消费接线——menu_preview 同源；
-        // 门关=TEXT-EMIT-SKIPPED 结构化行，不静默）。
-        #[cfg(feature = "fontraster")]
-        if let Some(f) = font.as_ref() {
-            let page_base = list.textures.len() as u32;
-            let provider = war3::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base);
-            let emit = war3::render::emit_screen_text_quads(
-                &rt.mgr.arena,
-                &tree,
-                FrameId(root),
-                host,
-                UI_SCALE,
-                MENU_Y_SCALE,
-                &provider,
-            );
-            let glyph_quads = emit.quads.len();
-            list.quads.extend(emit.quads);
-            for k in 0..provider.page_count() {
-                list.textures.push(format!("atlas://frizqt/page{k}"));
-                list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
-            }
-            for (w, h, p) in provider.page_payloads() {
-                payloads.push((w, h, p));
-            }
-            println!(
-                "TEXT-EMIT screen={i} frames={} skipped={} glyph-quads={} atlas-pages={} placements={}",
-                emit.frames_emitted,
-                emit.frames_skipped,
-                glyph_quads,
-                provider.page_count(),
-                provider.placements(),
-            );
-        }
-        #[cfg(not(feature = "fontraster"))]
-        println!("TEXT-EMIT-SKIPPED screen={i} reason=fontraster-feature-off (结构化降级，不静默)");
-        let tex_idx_max = list.quads.iter().map(|q| q.texture).max();
-        let payload_ok = payloads
-            .iter()
-            .filter(|(w, h, p)| p.len() == (*w as usize) * (*h as usize) * 4)
-            .count();
+        // 槽载体（持树+根+载荷缓存——事件后 `refresh()` 单源重走的承载面）。
+        let mut slot = ScreenVisual {
+            tree,
+            root: FrameId(root),
+            payload_cache: HashMap::new(),
+            list: DrawList::default(),
+        };
+        // 初走+纹理装载+TEXT 出字（fontraster 门内；行=TEXTURE/TEXT-EMIT）。
+        let degraded = walk_and_load(
+            &mut slot,
+            &mut chain,
+            &gamedir,
+            &rt.mgr.arena,
+            host,
+            i,
+            true,
+            font.as_ref(),
+        );
+        let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
+        let textures = slot.list.textures.len();
         let class = rt.mgr.screen(i).map(|s| s.class).unwrap_or("?");
         println!(
             "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={} tex-idx-max={} payload-ok={}/{}",
-            list.quads.len(),
-            list.textures.len(),
+            slot.list.quads.len(),
+            textures,
             tex_idx_max.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
-            payload_ok,
-            payloads.len()
+            textures - degraded,
+            textures
         );
-        slots[i as usize] = Some(ScreenVisual { list, payloads });
+        // 逐屏事件注册对账（E-0102 注册对→Named 通道；NameMissed=真档缺名行）。
+        let registered = rt
+            .log
+            .iter()
+            .filter(|e| matches!(e, ActionEvent::Registered { screen, .. } if *screen == i))
+            .count();
+        let name_missed = rt
+            .log
+            .iter()
+            .filter(|e| matches!(e, ActionEvent::NameMissed { screen, .. } if *screen == i))
+            .count();
+        audit.push((i, registered, name_missed, textures - degraded, degraded));
+        slots[i as usize] = Some(slot);
     }
     let built = slots
         .iter()
@@ -904,6 +1162,12 @@ fn assemble(datadir: Option<&str>) -> Result<MenuRuntime, i32> {
         screenmgr::FIRST_BATCH.len(),
         screenmgr::SUPPORTED_SCREENS.len()
     );
+    // 逐屏闭合审计行（交付物「实际可操作面」底册——事件注册/纹理装载对账）。
+    for (i, reg, miss, ok, bad) in &audit {
+        println!(
+            "SCREEN-CLOSURE screen={i} events_registered={reg} name_missed={miss} textures_ok={ok} textures_missing={bad}"
+        );
+    }
 
     // 5. 音频编排（E-0029 描述符×E-0129 编排；后端=Null——真设备输出归
     //    TR-HARNESS；录制后端沿留）。
@@ -928,10 +1192,59 @@ fn assemble(datadir: Option<&str>) -> Result<MenuRuntime, i32> {
         screens: screens_tbl,
         director,
         slots,
+        chain,
+        gamedir: gamedir.clone(),
+        host,
+        viewport: Viewport {
+            x0: 0.0,
+            x1: HOST_W as f32,
+            y0: 0.0,
+            y1: HOST_H as f32,
+        },
+        router: InputRouter::default(),
+        cursor: None,
+        tally: MouseTally::default(),
+        dialog_tree: None,
+        dialog_root: None,
+        dialog_cache: HashMap::new(),
+        frame: None,
+        visual_epoch: 0,
+        font,
     };
 
-    // 6. boot 入屏（E-0015/E-0008：boot 默认首屏=Title 屏 0）。
+    // 5.5 DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
+    //     站点=菜单相位零自然触发——机制接入+测试驱动，扩屏刀接线站点）。
+    match compiler.build("DialogWar3", &dfa, &faces) {
+        Ok(tree) => {
+            let node = def_node_from_tree(&tree, tree.root());
+            match menu.rt.mgr.build_war3_dialog(&node) {
+                Ok(()) => {
+                    menu.dialog_root = menu.rt.mgr.arena.find_child("DialogWar3");
+                    menu.dialog_tree = Some(tree);
+                    println!(
+                        "DIALOG-BUILD ok binds=8 frame=DialogWar3 (E-0246 单例装配；显示/关闭/模态门就绪)"
+                    );
+                }
+                Err(e) => println!(
+                    "DIALOG-BUILD miss reason=guard detail={e:?} (E-0178 八非零守卫——弹窗面不可用，菜单继续)"
+                ),
+            }
+        }
+        Err(e) => println!(
+            "DIALOG-BUILD miss reason=fdf detail={e:?} (DialogWar3 定义缺失——弹窗面不可用，菜单继续)"
+        ),
+    }
+
+    // 5.6 候选表行（MOUSE-CANDIDATES=实际可操作控件清单；集成测试坐标来源）。
+    for i in screenmgr::FIRST_BATCH {
+        if let Some(slot) = menu.slots[i as usize].as_ref() {
+            mouse::print_candidates(&menu, i, &slot.tree, slot.root);
+        }
+    }
+
+    // 6. boot 入屏（E-0015/E-0008：boot 默认首屏=Title 屏 0）+可见状态初走。
     menu.switch_with_audio(0, "boot-entry");
+    menu.refresh();
 
     // 背景层沿留显式登记（E-0233/E-0235：menu_preview 已接线——下一刀）。
     println!("SPRITE-LAYERS-PENDING reason=menu-phase-next-knife (E-0233/E-0235 模型面沿留)");
@@ -942,7 +1255,7 @@ fn assemble(datadir: Option<&str>) -> Result<MenuRuntime, i32> {
 // 输入脚本→键面（headless；`--input-script` 文法同源复用）
 // ---------------------------------------------------------------------------
 
-/// 键脚本消费记账（SUMMARY 数据源）。
+/// 键脚本消费记账（SUMMARY 数据源；鼠标族计数在 [`MenuRuntime::tally`]）。
 #[derive(Debug, Clone, Copy, Default)]
 struct KeyTally {
     faces_fed: usize,
@@ -951,17 +1264,19 @@ struct KeyTally {
     non_key_ignored: usize,
 }
 
-/// 脚本键事件→键面（Press=键面；Repeat/Release=显式计数不喂——键面为边沿
-/// 面，menu_preview headless 同形）。
-fn feed_script_keys(
+/// 脚本输入→消费面（key=键面边沿〔Press 喂入，Repeat/Release 计数〕；
+/// mouse/move/wheel=鼠标面（E-0174 归一化→E-0244 命中链）；focus=
+/// WM_ACTIVATE 掩码清链）。非键族原样计数不喂（菜单相位不消费）。
+fn feed_script_inputs(
     menu: &mut MenuRuntime,
     schedule: &std::collections::BTreeMap<u64, Vec<war3::game_input::NormalizedInput>>,
 ) -> KeyTally {
+    use war3::game_input::source::NormalizedInput as N;
     let mut t = KeyTally::default();
     for (_, events) in schedule {
         for e in events {
             match e {
-                war3::game_input::NormalizedInput::Key { vk, kind, .. } => match kind {
+                N::Key { vk, kind, .. } => match kind {
                     war3::game_input::KeyKind::Press => {
                         let face = evtrt::key_face(*vk);
                         menu.feed_face(face, &InputReadings::default());
@@ -970,6 +1285,16 @@ fn feed_script_keys(
                     war3::game_input::KeyKind::Repeat => t.repeats_ignored += 1,
                     war3::game_input::KeyKind::Release => t.releases_ignored += 1,
                 },
+                N::MouseButton {
+                    mask,
+                    pressed,
+                    x,
+                    y,
+                } => mouse::feed_button(menu, InputOrigin::Host, *mask, *pressed, *x, *y),
+                N::MouseMove { absolute, a, b } => mouse::feed_move(menu, *absolute, *a, *b, true),
+                N::Wheel { x, y } => mouse::feed_wheel(menu, *x, *y),
+                // WM_ACTIVATE→按钮掩码清（E-0174 D7 已证效果；方向未承载）。
+                N::FocusChange => mouse::feed_focus_lost(menu),
                 _ => t.non_key_ignored += 1,
             }
         }
@@ -1033,7 +1358,7 @@ fn run_headless(
                 s.len(),
                 s.values().map(Vec::len).sum::<usize>()
             );
-            feed_script_keys(&mut menu, s)
+            feed_script_inputs(&mut menu, s)
         }
         None => {
             println!("INPUT-SCRIPT absent (boot-only: Title 入屏后停)");
@@ -1046,6 +1371,11 @@ fn run_headless(
             tally.repeats_ignored, tally.releases_ignored, tally.non_key_ignored
         );
     }
+    let t = menu.tally;
+    println!(
+        "MOUSE-TALLY moves={} presses={} clicks_in={} fired={} rejected={} wheel={}",
+        t.moves, t.presses, t.clicks_in, t.fired, t.rejected, t.wheel
+    );
     println!("SCREENSET final-current={}", opt_u8(menu.rt.mgr.current));
     println!(
         "SUMMARY faces_fed={} elapsed_ms={} adapter=headless",
@@ -1092,10 +1422,10 @@ struct MenuApp {
     menu: MenuRuntime,
     gfx: Option<super::WindowGfx>,
     ui: Option<GpuUiRenderer>,
-    /// 逐屏 GPU 纹理缓存（屏内恒定/跨屏必变）。
-    tex_cache: Vec<Option<Vec<wgpu::Texture>>>,
-    ui_epoch: u64,
-    ui_screen: Option<u8>,
+    /// 当前帧 GPU 纹理缓存（`visual_epoch` 失效键——REFRESH-FRAME 推进即
+    /// 全量重上传；菜单规模帧内可承受）。
+    tex_cache: Option<Vec<wgpu::Texture>>,
+    tex_epoch: u64,
     attrs: Option<winit::window::WindowAttributes>,
     presented: u64,
     started: Option<Instant>,
@@ -1110,16 +1440,18 @@ struct MenuApp {
 
 impl MenuApp {
     fn new(menu: MenuRuntime, budget_frames: Option<u64>, budget_ms: Option<u64>) -> Self {
+        // 宿主定径=800×600（E-0005 宿主模型——引擎坐标=客户域像素的一致性
+        // 承载；鼠标坐标无需缩放换算，真机窗管拉伸=工程注记）。
+        let attrs = winit::window::Window::default_attributes()
+            .with_title(super::WINDOW_TITLE)
+            .with_inner_size(winit::dpi::LogicalSize::new(HOST_W as f64, HOST_H as f64));
         MenuApp {
             menu,
             gfx: None,
             ui: None,
-            tex_cache: (0..24).map(|_| None).collect(),
-            ui_epoch: 0,
-            ui_screen: None,
-            attrs: Some(
-                winit::window::Window::default_attributes().with_title(super::WINDOW_TITLE),
-            ),
+            tex_cache: None,
+            tex_epoch: 0,
+            attrs: Some(attrs),
             presented: 0,
             started: None,
             budget_frames,
@@ -1176,18 +1508,19 @@ impl MenuApp {
                 multiview_mask: None,
             });
         }
-        if let Some(slot) = self.menu.current_slot() {
-            let cur = self.menu.rt.mgr.current.expect("slot 在场⇒current 在场");
-            let cur = cur as usize;
-            if self.tex_cache[cur].is_none() {
-                let texs: Vec<wgpu::Texture> = slot
+        // 呈现载体=REFRESH-FRAME 合成物（当前屏+弹窗层合并；epoch 推进=
+        // 纹理全量重上传——菜单规模帧内可承受）。
+        if let Some(frame) = self.menu.frame.as_ref() {
+            if self.tex_epoch != self.menu.visual_epoch || self.tex_cache.is_none() {
+                let texs: Vec<wgpu::Texture> = frame
                     .payloads
                     .iter()
                     .map(|(w, h, p)| {
                         upload_rgba8_mips(&gfx.device, &gfx.queue, *w, *h, &[(0, p.clone())])
                     })
                     .collect();
-                self.tex_cache[cur] = Some(texs);
+                self.tex_cache = Some(texs);
+                self.tex_epoch = self.menu.visual_epoch;
             }
             let format = view.texture().format();
             let ui = self
@@ -1195,21 +1528,16 @@ impl MenuApp {
                 .get_or_insert_with(|| GpuUiRenderer::new(&gfx.device, &gfx.queue, format));
             // surface 重配后格式变化→原地换管线（同格式零动作）。
             ui.ensure_format(&gfx.device, &gfx.queue, format);
-            // 纹理 epoch 边界（E-0216 刀D 沿留接线同形）：换屏必 bump——重访
-            // 旧屏复用 tex_cache 但 GpuUiRenderer 缓存来自他屏表，越界清空；
-            // 首帧（None→Some）即启用缓存。
-            if self.ui_screen != Some(cur as u8) {
-                self.ui_epoch += 1;
-                ui.set_texture_epoch(self.ui_epoch);
-                self.ui_screen = Some(cur as u8);
-            }
-            let texs = self.tex_cache[cur].as_ref().expect("上行刚建");
+            // 纹理 epoch 边界（E-0216 刀D 沿留接线同形）：REFRESH-FRAME 推进
+            // 即 bump——GpuUiRenderer 纹理缓存按 epoch 失效重建。
+            ui.set_texture_epoch(self.menu.visual_epoch);
+            let texs = self.tex_cache.as_ref().expect("上行刚建");
             if let Err(e) = ui.render_list_to_view(
                 &gfx.device,
                 &gfx.queue,
                 &mut encoder,
                 &view,
-                &slot.list,
+                &frame.list,
                 texs,
                 None,
                 MAX_QUADS_PER_BATCH,
@@ -1335,6 +1663,60 @@ impl winit::application::ApplicationHandler for MenuApp {
                     _ => {}
                 }
             }
+            WindowEvent::CursorMoved { position, .. } => {
+                // 物理像素=客户域（800×600 定径窗；引擎坐标=客户域像素——
+                // E-0174 D7 读侧；case9 视口钳制在鼠标面内）。
+                mouse::feed_move(
+                    &mut self.menu,
+                    true,
+                    position.x as i32,
+                    position.y as i32,
+                    false,
+                );
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let Some((x, y)) = self.menu.cursor else {
+                    println!("MOUSE-REJECT reason=no-cursor-yet (指针未入窗——丢弃)");
+                    return;
+                };
+                let pressed = state == winit::event::ElementState::Pressed;
+                let button = match button {
+                    winit::event::MouseButton::Left => HostMouseButton::Left,
+                    winit::event::MouseButton::Right => HostMouseButton::Right,
+                    winit::event::MouseButton::Middle => HostMouseButton::Middle,
+                    winit::event::MouseButton::Other(b) => {
+                        println!("MOUSE-REJECT button={b:?} reason=host-unmapped (winit 他键不造)");
+                        return;
+                    }
+                    winit::event::MouseButton::Back => HostMouseButton::X1,
+                    winit::event::MouseButton::Forward => HostMouseButton::X2,
+                };
+                // winit 键事件→归一化（host_mouse_button 掩码门单一源）→
+                // 鼠标面（E-0174 路由→E-0244 命中链）。
+                let norm = host_mouse_button(button, pressed, x as i32, y as i32);
+                let NormalizedInput::MouseButton {
+                    mask,
+                    pressed,
+                    x,
+                    y,
+                } = norm
+                else {
+                    unreachable!("host_mouse_button 恒产 MouseButton");
+                };
+                mouse::feed_button(&mut self.menu, InputOrigin::Winit, mask, pressed, x, y);
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (x, y) = match delta {
+                    winit::event::MouseScrollDelta::LineDelta(_, dy) => (0.0, dy * 120.0),
+                    winit::event::MouseScrollDelta::PixelDelta(p) => (0.0, p.y as f32),
+                };
+                mouse::feed_wheel(&mut self.menu, x as i32, y as i32);
+            }
+            WindowEvent::Focused(false) => {
+                // WM_ACTIVATE→按钮掩码清（E-0174 D7 已证效果；路由边沿链
+                // 同步复位=工程承载注记）。
+                mouse::feed_focus_lost(&mut self.menu);
+            }
             WindowEvent::RedrawRequested => self.frame(el),
             _ => {}
         }
@@ -1343,7 +1725,7 @@ impl winit::application::ApplicationHandler for MenuApp {
     fn exiting(&mut self, _el: &winit::event_loop::ActiveEventLoop) {
         // 优雅关闭：先落 surface/device（raw handle 依赖窗口存活），再落窗口。
         self.ui.take();
-        self.tex_cache = (0..24).map(|_| None).collect();
+        self.tex_cache = None;
         self.gfx.take();
     }
 }
@@ -1408,6 +1790,11 @@ fn run_windowed_menu(menu: MenuRuntime, args: &Args, started: Instant) -> i32 {
         "SCREENSET final-current={}",
         opt_u8(app.menu.rt.mgr.current)
     );
+    let t = app.menu.tally;
+    println!(
+        "MOUSE-TALLY moves={} presses={} clicks_in={} fired={} rejected={} wheel={}",
+        t.moves, t.presses, t.clicks_in, t.fired, t.rejected, t.wheel
+    );
     println!(
         "SUMMARY faces_fed=headless-only presented={} elapsed_ms={} adapter={}",
         app.presented,
@@ -1457,5 +1844,255 @@ mod tests {
         assert_eq!(print_ignored_args(&a), 2);
         a.rate_tier = 1;
         assert_eq!(print_ignored_args(&a), 3);
+    }
+
+    // ── 鼠标面（ev-menu-mouse 刀）：语料门真档状态断言 ──────────────────
+
+    use super::mouse;
+    use war3::game_input::source::InputOrigin as O;
+    use war3::render::layout_px_rects;
+
+    /// 语料门（tests/game_client_menu 同口径——Game.dll 在场才跑）。
+    const CORPUS: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+
+    fn corpus_ready() -> bool {
+        Path::new(CORPUS).join("Game.dll").is_file()
+    }
+
+    /// 装配菜单运行期（真档；stdout 行=装配审计噪声，断言走状态面）。
+    fn assemble_menu() -> MenuRuntime {
+        assemble(Some(CORPUS)).expect("菜单装配（语料门已过）")
+    }
+
+    /// Title→MM（键面工程承载——E-0126⑩；鼠标不承接此触发）。
+    fn to_main_menu(m: &mut MenuRuntime) {
+        m.feed_face(KeyFace::Tab, &InputReadings::default());
+        assert_eq!(m.rt.mgr.current, Some(2));
+    }
+
+    /// 注册控件矩形中心（布局求值单一源；与 MOUSE-CANDIDATES 行同源）。
+    fn control_center(m: &MenuRuntime, screen: u8, name: &str) -> (f32, f32) {
+        let slot = m.slots[screen as usize].as_ref().expect("屏槽在场");
+        let frame =
+            m.rt.mgr
+                .arena
+                .find_child(name)
+                .unwrap_or_else(|| panic!("{name} 在帧树"));
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+        let r = rects
+            .iter()
+            .find(|(f, _)| *f == frame)
+            .map(|&(_, r)| r)
+            .unwrap_or_else(|| panic!("{name} 布局矩形已解"));
+        ((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5)
+    }
+
+    fn dispatched(m: &MenuRuntime, screen: u8, case: u32) -> bool {
+        m.rt.log.iter().any(|e| {
+            matches!(
+                e,
+                ActionEvent::Dispatched {
+                    screen: s,
+                    case: c,
+                } if *s == screen && *c == case
+            )
+        })
+    }
+
+    /// 点击→命中→fire→case0→延迟写 4→切 SP 屏（E-0244 事实⑦全链）。
+    #[test]
+    fn mouse_click_sp_button_switches_screen() {
+        if !corpus_ready() {
+            println!("SKIP mouse_click: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 1, false, cx as i32, cy as i32);
+        assert!(dispatched(&m, 2, 0), "MM case0 已分发");
+        assert_eq!(m.rt.mgr.current, Some(4), "延迟写 4→SP 屏");
+        assert!(m.tally.fired >= 1, "fire 记账");
+    }
+
+    /// 错钮：左按下/右抬起=同钮链断裂（E-0174 拒绝面）——零分发。
+    #[test]
+    fn mouse_wrong_button_rejected() {
+        if !corpus_ready() {
+            println!("SKIP mouse_wrong_button: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 4, false, cx as i32, cy as i32);
+        assert!(!dispatched(&m, 2, 0), "同钮链断裂零分发");
+        assert_eq!(m.rt.mgr.current, Some(2));
+        assert!(m.tally.rejected >= 1);
+    }
+
+    /// 右键完整点击=槽14 接受钮集门拒（承载 0b1）——零分发。
+    #[test]
+    fn mouse_right_click_gate_none() {
+        if !corpus_ready() {
+            println!("SKIP mouse_right_click: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, O::Host, 4, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 4, false, cx as i32, cy as i32);
+        assert!(!dispatched(&m, 2, 0), "接受钮集门拒零分发");
+        assert_eq!(m.rt.mgr.current, Some(2));
+    }
+
+    /// 不命中：点在无注册控件处——HIT-MISS，零分发。
+    #[test]
+    fn mouse_miss_stays() {
+        if !corpus_ready() {
+            println!("SKIP mouse_miss: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        mouse::feed_button(&mut m, O::Host, 1, true, 5, 5);
+        mouse::feed_button(&mut m, O::Host, 1, false, 5, 5);
+        assert!(!dispatched(&m, 2, 0));
+        assert_eq!(m.rt.mgr.current, Some(2));
+    }
+
+    /// 拖出：按下在控件内、抬起在控件外=同钮校验失败面（drag-out）。
+    #[test]
+    fn mouse_drag_out_no_fire() {
+        if !corpus_ready() {
+            println!("SKIP mouse_drag_out: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 1, false, 10, 10);
+        assert!(
+            !dispatched(&m, 2, 0),
+            "拖出=点击失败（E-0244 槽15 同钮校验）"
+        );
+        assert_eq!(m.rt.mgr.current, Some(2));
+    }
+
+    /// Title 屏鼠标惰性：纯代码屏无注册控件——零触发（不以鼠标=Enter 替代）。
+    #[test]
+    fn mouse_title_is_inert() {
+        if !corpus_ready() {
+            println!("SKIP mouse_title: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        assert_eq!(m.rt.mgr.current, Some(0));
+        mouse::feed_button(&mut m, O::Host, 1, true, 400, 300);
+        mouse::feed_button(&mut m, O::Host, 1, false, 400, 300);
+        assert_eq!(m.rt.mgr.current, Some(0), "Title 鼠标零触发");
+        assert!(!dispatched(&m, 0, 1));
+    }
+
+    /// 弹窗模态门：显示期键鼠门死+屏隐藏重走出表+关闭恢复（E-0246）。
+    #[test]
+    fn mouse_dialog_modal_blocks_and_rewalk() {
+        if !corpus_ready() {
+            println!("SKIP mouse_modal: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let base = m
+            .frame
+            .as_ref()
+            .expect("boot 后帧载体在场")
+            .list
+            .quads
+            .len();
+        assert!(base > 0, "MM 静态面出表");
+        // 控件心先取（显窗后屏根隐藏=布局表清空，坐标不可再求）。
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::show_war3_dialog(&mut m, 3, "err", 0, false);
+        assert!(mouse::dialog_blocks(&m), "弹窗在场");
+        let hidden = m
+            .frame
+            .as_ref()
+            .expect("show 后帧载体在场")
+            .list
+            .quads
+            .len();
+        assert!(hidden < base, "屏根隐藏=整屏出表（E-0216 守卫位消费侧）");
+        let log_before = m.rt.log.len();
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 1, false, cx as i32, cy as i32);
+        assert_eq!(m.rt.log.len(), log_before, "模态期零路由零分发");
+        m.feed_face(KeyFace::Escape, &InputReadings::default());
+        assert_eq!(m.rt.log.len(), log_before, "模态期键面同样门死");
+        mouse::close_war3_dialog(&mut m, 0, 0);
+        assert!(!mouse::dialog_blocks(&m));
+        assert_eq!(
+            m.frame
+                .as_ref()
+                .expect("close 后帧载体在场")
+                .list
+                .quads
+                .len(),
+            base,
+            "关闭=屏恢复重走（载荷同源回位）"
+        );
+        // 恢复后点击恢复正常链。
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, O::Host, 1, false, cx as i32, cy as i32);
+        assert!(dispatched(&m, 2, 0));
+        assert_eq!(m.rt.mgr.current, Some(4));
+    }
+
+    /// 移动钳制：case9 视口 ±1.0 滞回带（E-0244 事实①）。
+    #[test]
+    fn mouse_move_clamps_to_viewport() {
+        if !corpus_ready() {
+            println!("SKIP mouse_move: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        mouse::feed_move(&mut m, true, 2000, 3000, true);
+        let (x, y) = m.cursor.expect("移动缓存在场");
+        assert!(
+            (x - (HOST_W as f32 + 1.0)).abs() < 1e-4,
+            "x 钳上界+1.0，got {x}"
+        );
+        assert!(
+            (y - (HOST_H as f32 + 1.0)).abs() < 1e-4,
+            "y 钳上界+1.0，got {y}"
+        );
+        // Δ+回中形不消费（引擎读数域）。
+        let before = m.cursor;
+        mouse::feed_move(&mut m, false, -40, -30, true);
+        assert_eq!(m.cursor, before);
+    }
+
+    /// 焦点丢失：按钮掩码清=路由边沿链复位（E-0174 WM_ACTIVATE 已证效果）。
+    #[test]
+    fn mouse_focus_lost_clears_chain() {
+        if !corpus_ready() {
+            println!("SKIP mouse_focus: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, O::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_focus_lost(&mut m);
+        mouse::feed_button(&mut m, O::Host, 1, false, cx as i32, cy as i32);
+        assert!(m.tally.rejected >= 1, "焦点清链后抬起=释放无按下拒绝");
+        assert!(!dispatched(&m, 2, 0));
     }
 }
