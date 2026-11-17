@@ -198,11 +198,13 @@ fn realtime_gate_truth() {
     }
 }
 
-/// wire 载荷抽查（表3）与字节下界。
+/// wire 载荷抽查（表3+E-0250 事实G 0x11 勘正）与字节下界。
 #[test]
 fn wire_payloads() {
     use WireField::{Byte, Dword, Float, Word};
-    assert_eq!(payload(0x11), &[Float, Float]); // UnitOrderTargetPoint
+    // 0x11 勘正（E-0250 事实G：收发双侧对合=22B；旧表3「[float,float]」
+    // 丢失 Basic 前缀四域）。
+    assert_eq!(payload(0x11), &[Word, Dword, Dword, Dword, Float, Float]); // UnitOrderTargetPoint
     assert_eq!(payload(0x68), &[Float, Float, Float]); // AllyPing
     assert_eq!(payload(0x10), &[Word, Dword, Dword, Dword]); // UnitOrderBasic
     assert_eq!(payload(0x27), &[Byte, Dword]); // CheatGold
@@ -211,8 +213,8 @@ fn wire_payloads() {
     assert!(payload(0x01).is_empty(), "Pause 无显式读");
     assert!(payload(0x66).is_empty(), "ShowSkill 无显式读");
     assert!(payload(0x69).is_empty(), "Dialog 收侧读域未逐体（表3 ?）");
-    // 字节下界：TargetPoint=8、AllyPing=12、UnitOrderBasic=14、Fogged=25。
-    assert_eq!(payload_min_size(0x11), 8);
+    // 字节下界：TargetPoint=22（勘正）、AllyPing=12、UnitOrderBasic=14、Fogged=21。
+    assert_eq!(payload_min_size(0x11), 22);
     assert_eq!(payload_min_size(0x68), 12);
     assert_eq!(payload_min_size(0x10), 14);
     assert_eq!(payload_min_size(0x14), 21); // 3×dword+byte+2×float
@@ -237,7 +239,19 @@ fn wire_codec_roundtrip_all() {
                 WireValue::Dword(2),
             ],
         ),
-        (0x11, vec![WireValue::Float(12.5), WireValue::Float(-3.25)]),
+        // 0x11 勘正形（E-0250 事实G/I）：[u16 a][u32 订单id][u32 x位型]
+        // [u32 y位型][f32][f32]=22B。
+        (
+            0x11,
+            vec![
+                WireValue::Word(0),
+                WireValue::Dword(0xd0012),
+                WireValue::Dword(12.5f32.to_bits()),
+                WireValue::Dword((-3.25f32).to_bits()),
+                WireValue::Float(0.0),
+                WireValue::Float(0.0),
+            ],
+        ),
         (
             0x12,
             vec![WireValue::Dword(0x1000_2000), WireValue::Dword(7)],
@@ -303,11 +317,11 @@ fn wire_codec_roundtrip_all() {
     // IEEE：0.5f=0x3f000000 → LE 00 00 00 3f。
     let enc = encode_payload(0x2e, &[WireValue::Float(0.5)]).unwrap();
     assert_eq!(enc.as_slice(), &[0x00, 0x00, 0x00, 0x3f]);
-    // 截断：TargetPoint 8B 缺 1。
+    // 截断：TargetPoint 22B 缺 1（第 6 字段 f32 处）。
     assert_eq!(
-        decode_payload(0x11, &[0u8; 7]),
+        decode_payload(0x11, &[0u8; 21]),
         Err(war3::netcmd::WireError::Truncated {
-            idx: 1,
+            idx: 5,
             need: 4,
             have: 3
         })
@@ -337,24 +351,25 @@ fn wire_codec_roundtrip_all() {
 #[test]
 fn command_stream_parsing() {
     use war3::netcmd::{parse_command_stream, StreamError, StreamStop};
-    // 构造：GameSpeed(byte 3) + ArrowKey(byte 1) + TargetPoint(2×f32)。
+    // 构造：GameSpeed(byte 3) + ArrowKey(byte 1) + TargetPoint(22B 勘正形)。
     let mut stream = vec![0x03u8, 3, 0x75, 1, 0x11];
-    stream.extend_from_slice(&1.0f32.to_le_bytes());
-    stream.extend_from_slice(&2.0f32.to_le_bytes());
+    stream.extend_from_slice(&0u16.to_le_bytes()); // +0x18 a
+    stream.extend_from_slice(&0xd0012u32.to_le_bytes()); // +0x1c 订单id
+    stream.extend_from_slice(&1.0f32.to_le_bytes()); // +0x20 目标点 x（位型）
+    stream.extend_from_slice(&2.0f32.to_le_bytes()); // +0x24 目标点 y（位型）
+    stream.extend_from_slice(&0.0f32.to_le_bytes()); // +0x28 次级域
+    stream.extend_from_slice(&0.0f32.to_le_bytes()); // +0x2c 次级域
     let (cmds, stop) = parse_command_stream(stream.len() as u16, &stream).unwrap();
     assert_eq!(stop, StreamStop::Exhausted);
     assert_eq!(cmds.len(), 3);
     assert_eq!(cmds[0].subcode, 0x03);
     assert_eq!(cmds[0].payload, vec![3]);
     assert_eq!(cmds[2].subcode, 0x11);
+    assert_eq!(cmds[2].payload.len(), 22, "E-0250 事实G：0x11 载荷=22B");
     assert_eq!(
-        cmds[2].payload,
-        1.0f32
-            .to_le_bytes()
-            .iter()
-            .chain(2.0f32.to_le_bytes().iter())
-            .copied()
-            .collect::<Vec<u8>>()
+        &cmds[2].payload[2..6],
+        &0xd0012u32.to_le_bytes(),
+        "cmd+0x1c=订单id（事实I 消费带读法）"
     );
     // default 退出：有效命令后接缺席子码 0x08 → 已解析部分返回+DefaultExit。
     let mut s2 = vec![0x75u8, 7, 0x08];
@@ -366,12 +381,12 @@ fn command_stream_parsing() {
         parse_command_stream(0, &[0x75, 1]),
         Err(StreamError::EmptyRecord)
     );
-    // 载荷截断：TargetPoint 只给 5B。
+    // 载荷截断：TargetPoint 只给 5B（勘正形需 22B）。
     assert_eq!(
         parse_command_stream(6, &[0x11, 1, 2, 3, 4, 5]),
         Err(StreamError::Overrun {
             subcode: 0x11,
-            need: 8,
+            need: 22,
             left: 5
         })
     );

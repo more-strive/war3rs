@@ -193,7 +193,11 @@ fn world_state_snapshot_reads_real_map() {
     assert_eq!(snap.clock.chain_phase, ChainPhase::WaitWorld);
     assert_eq!(snap.clock.world_phase, WorldPhase::WaitWorld);
     assert_eq!(snap.clock.game_state, chain.world().session_gate_state());
-    assert_eq!((snap.clock.speed_num, snap.clock.speed_den), (1, 1), "E-0231 事实I①");
+    assert_eq!(
+        (snap.clock.speed_num, snap.clock.speed_den),
+        (1, 1),
+        "E-0231 事实I①"
+    );
     assert_eq!(snap.clock.game_ms, 0);
     assert_eq!(snap.clock.paused_flag_22bc, 0);
     assert!(!snap.clock.session_paused);
@@ -281,7 +285,10 @@ fn selection_model_gates_on_prelude_entities() {
     // 单选替换语义。
     assert!(chain.select_entity(second));
     assert_eq!(chain.selection().ids(), vec![second]);
-    assert!(!chain.select_entity(EntityId::new(u32::MAX)), "未知 id 不动选择");
+    assert!(
+        !chain.select_entity(EntityId::new(u32::MAX)),
+        "未知 id 不动选择"
+    );
     assert_eq!(chain.selection().ids(), vec![second]);
     // 快照投影同一选择集。
     assert_eq!(chain.world_state().selection, vec![second]);
@@ -303,16 +310,16 @@ fn unit_orders_walk_outbox_chain_pump() {
     });
     chain.register_tick_handlers();
 
-    // 0x11 目标点：两 float wire 序。
+    // 0x11 目标点：22B 勘正形 wire 序（E-0250 事实G：[u16][u32×3][f32×2]）。
     let rec = chain
         .submit_unit_order(
-            UnitOrder::TargetPoint { x: 100.0, y: -200.5 },
+            UnitOrder::point_order(0xd0012, 100.0, -200.5),
             &SendGateReadings::OPEN,
         )
         .expect("目标点可编码过出站门");
     assert_eq!((rec.subcode, rec.code), (0x11, 0x000a_0011));
     assert_eq!(rec.name, "UnitOrderTargetPoint");
-    assert_eq!(rec.payload.len(), 8);
+    assert_eq!(rec.payload.len(), 22, "E-0250 事实G 勘正形");
     assert_eq!(chain.input_bus_mut().outbox().len(), 1);
     let rec = chain.flush_outbox(0x1f, 0x42, 0, false).expect("非空缓冲");
     assert_eq!(rec.frame, 0x1f);
@@ -325,7 +332,17 @@ fn unit_orders_walk_outbox_chain_pump() {
         DispatchEvent::Fired(d) => {
             assert_eq!((d.subcode, d.code, d.sender), (0x11, 0x000a_0011, 0));
             assert_eq!(d.name, "UnitOrderTargetPoint");
-            assert_eq!(d.values, vec![WireValue::Float(100.0), WireValue::Float(-200.5)]);
+            assert_eq!(
+                d.values,
+                vec![
+                    WireValue::Word(0),
+                    WireValue::Dword(0xd0012),
+                    WireValue::Dword(100.0f32.to_bits()),
+                    WireValue::Dword((-200.5f32).to_bits()),
+                    WireValue::Float(0.0),
+                    WireValue::Float(0.0)
+                ]
+            );
         }
         other => panic!("应 Fired，得 {other:?}"),
     }
@@ -376,15 +393,19 @@ fn unit_order_blocked_by_default_realtime_gate() {
     let mut host = FullHost::default();
     open_gate(&mut chain, &mut host);
     chain
-        .submit_unit_order(UnitOrder::TargetPoint { x: 0.0, y: 0.0 }, &SendGateReadings::OPEN)
+        .submit_unit_order(
+            UnitOrder::point_order(0xd0012, 0.0, 0.0),
+            &SendGateReadings::OPEN,
+        )
         .expect("出站门只看发送门读数");
     assert!(chain.flush_outbox(0x1f, 0x42, 0, false).is_some());
     chain.frame(&mut host, 25).expect("帧");
     assert!(fired_events(&chain).is_empty());
-    assert!(chain.command_chain().journal().iter().any(|r| r
-        .events
+    assert!(chain
+        .command_chain()
+        .journal()
         .iter()
-        .any(|e| matches!(
+        .any(|r| r.events.iter().any(|e| matches!(
             e,
             DispatchEvent::Suppressed {
                 subcode: 0x11,
@@ -428,7 +449,11 @@ fn enter_live_chain_and_two_domain_separation() {
     open_gate(&mut chain3, &mut host);
     assert_eq!(chain3.chain_phase(), ChainPhase::Playing);
     assert_eq!(chain3.world().phase(), WorldPhase::Playing);
-    assert_eq!(chain3.session().phase(), Phase::WaitWorld, "世界 Playing≠Live");
+    assert_eq!(
+        chain3.session().phase(),
+        Phase::WaitWorld,
+        "世界 Playing≠Live"
+    );
     assert!(!chain3.session().phase_history().contains(&Phase::Live));
     let snap = chain3.world_state();
     assert_eq!(snap.clock.chain_phase, ChainPhase::Playing);

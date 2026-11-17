@@ -10,8 +10,10 @@
 //! - `Pending`：消费方存在性/链已证，但消费语义体未取（E-0231 未决①=
 //!   下一取证面；2026-11-14 取证班三态表更新建议已执行——world-simulation-body
 //!   收窄至定时器管理器域四步、jass-tick 落点定位）。
-//! - `Unsupported`：无证据面（单位移动/寻路/战斗伤害/AI）——AGENTS 红线
-//!   不实现，不猜回退。
+//! - `Unsupported`：无证据面——AGENTS 红线不实现，不猜回退。（单位移动/
+//!   pathing 两行已于 2026-11-17 依 E-0250 升 `Pending`：证据面在档+执行模型
+//!   在册〔world_runtime::unit_orders/pathing 可走性面〕，终边未全闭；战斗
+//!   伤害/AI 仍 Unsupported。）
 //!
 //! 落位：lib.rs 正式注册（刀5 集成）；消费者执行模型=crate::tick_consumers。
 //! 触发器事件**源侧**三态档=[`trigger_sources`]（刀16：注册族 21 行——
@@ -120,15 +122,15 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             },
             ConsumerEntry {
                 name: "unit-movement",
-                status: ConsumerStatus::Unsupported,
-                chain: "无证据（世界模拟本体未开）",
-                evidence: "E-0231 未决①",
+                status: ConsumerStatus::Pending,
+                chain: "订单下发链+步进执行链已证（E-0250 事实A/H/L/M）：泵 fire（FUN_6f30ada0 宿主+4/+0x10 双槽 vt[+0x10]）→CGroup 消费带（FUN_6f216530/600/3f0）→推入原语（FUN_6f680620/540/6d0）→CAbilityMove 记录（vt 0x6fa34fd8 七槽）→到期批处理（FUN_6f02eef0 三步族→FUN_6f6b6700→FUN_6f773bf0→FUN_6f11fde0/FUN_6f11fba0 施加→FUN_6f10cb20 写位+vt 槽21 通知）；步进尾段/中段/软开方/通知同步未闭合（0xd019c/ε 仅证据锚）；接单审计=world_runtime::unit_orders（tick 仅 Pending，零运动执行）；终边未闭=观察者对象身份（沿留⑪）+重臂周期（R-UC-2）+中段合成边（R-UM-1）",
+                evidence: "E-0231 未决①；E-0250 主班+增补班（事实A/H/I/J/K/L/M）",
             },
             ConsumerEntry {
                 name: "pathing",
-                status: ConsumerStatus::Unsupported,
-                chain: "无证据（世界模拟本体未开）",
-                evidence: "E-0231 未决①",
+                status: ConsumerStatus::Pending,
+                chain: "可走性查询面已证（E-0250 事实D/E/N）：world→格 FUN_6f7231a0（1 格=128.0）/类型→掩码 FUN_6f1e3be0/格项 u32 高字节位面∧低 24 连通域链/查询器 FUN_6f0f5100（点/横纵程/环 8 邻/向型探针四类采样器穷尽消费面）；**寻路主算法体=未见（消费面穷尽级）**——查询模型=pathing::WalkabilityGrid 三态结局；CantPath 事件类锚在档（沿留⑭）；已证链零可走性消费不足以补齐运动算法，执行仍 Pending",
+                evidence: "E-0231 未决①；E-0250 主班（事实D/E）+增补班（事实N）",
             },
             ConsumerEntry {
                 name: "combat-damage",

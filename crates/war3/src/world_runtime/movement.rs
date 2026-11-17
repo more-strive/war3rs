@@ -5,32 +5,37 @@
 //!   `war3map.wpm` 格/位语义 UNPROVEN（未决④）——本模型不解码阻挡位；
 //! - E-0231：`unit-movement`/`pathing` 消费登记=`Unsupported`（世界模拟本体
 //!   未开，四项不实现红线）；三态口径对齐 [`crate::world_events::ConsumerStatus`]；
-//! - E-0210（经 pathing 刀登记）：移动命令 0x10/0x11 载荷→格坐标换算
-//!   UNPROVEN（边界 2）——命令派生请求只回 `Unsupported`。
+//! - E-0250 事实G/I：0x11 载荷已证；命令派生请求旧臂退役，接单审计归
+//!   unit_orders，运动执行与寻路仍 Pending。
 //!
-//! 与 [`pathing`] 的分工：pathing=阻挡网格数据模型+恒 Pending 查询台账；
-//! 本模块=请求侧三态边界层——消费 [`BlockingGrid`]、[`TileCoord`] 与
+//! 与 [`pathing`] 的分工：pathing=阻挡网格数据模型+恒 Pending 查询台账+可走性
+//! 查询面；本模块=请求侧三态边界层——消费 [`BlockingGrid`]、[`TileCoord`] 与
 //! [`PathFailure`]，不改写 pathing 公共面、不复算寻路、不接 GameTick。
+//!
+//! **单位命令请求臂已退役**（2026-11-17 E-0250 消费刀）：0x11 TargetPoint
+//! 载荷已证（事实G/I）；运动执行和寻路仍未闭合
+//! ——`from_unit_order`/`OrderPayloadUnproven`/`plan_move_order`「登记不执行」
+//! 面整体退役，命令接单审计=`crate::world_runtime::unit_orders`。本模块只保留
+//! 显式固定格坐标请求的边界台账。
 //!
 //! 三态语义（对齐 world_events 状态语义）：
 //! - `Closed`：结构化终态拒绝——E-0212 硬数据（网格域）或请求声明面可判定
 //!   （缺网格/起终点越域/端点落声明阻挡格）；拒绝即闭合，不等待证据；
-//! - `Pending`：请求在域内且无结构化拒绝，但路径判定证据缺口（可走性位
-//!   语义/原版查询算法/同格行为未证）——挂起，不产出路径；
-//! - `Unsupported`：请求面要求未证语义（命令载荷→坐标派生等）——不受理。
+//! - `Pending`：请求在域内且无结构化拒绝，但路径判定证据缺口（寻路主算法
+//!   体未见〔E-0250 事实N〕/同格行为未证）——挂起，不产出路径；
+//! - `Unsupported`：请求面要求未证语义——不受理。
 //!
 //! 红线（勿越）：
 //! 1. [`MovementQueryStatus`] **无可行路径变体**——结构上不可能返回猜测路径；
-//! 2. 阻挡格=请求侧声明面（调用方显式输入），非引擎可走性（wpm 位语义
-//!    UNPROVEN）；[`MovementBoundaryGrid::from_blocking_grid`] 投影真实解析
-//!    产物时声明集恒空——真档查询永不因阻挡闭合；
+//! 2. 阻挡格=请求侧声明面（调用方显式输入），非引擎可走性（wpm↔格项映射
+//!    直证边缺=E-0250 沿留④）；[`MovementBoundaryGrid::from_blocking_grid`]
+//!    投影真实解析产物时声明集恒空——真档查询永不因阻挡闭合；
 //! 3. 纯求值：[`MovementBoundary::evaluate`] 取 `&self`，无 GameTick 钩、
 //!    无执行、无请求驱动的状态变更——失败/挂起/不支持请求一律零变更；
-//! 4. 不实现单位实际移动、碰撞、动画或 AI（E-0231 Unsupported 红线）。
+//! 4. 不实现单位碰撞、动画或 AI；单位移动执行 Pending，接单审计=unit_orders 域（不在本模块）。
 
 use std::collections::BTreeSet;
 
-use crate::world_order::UnitOrder;
 use crate::world_runtime::pathing::{BlockingGrid, PathFailure, TileCoord};
 
 /// 移动请求来源面。
@@ -38,15 +43,12 @@ use crate::world_runtime::pathing::{BlockingGrid, PathFailure, TileCoord};
 pub enum MovementRequestOrigin {
     /// 显式固定格坐标（域绑定=调用方工程约定，同 [`pathing`] 坐标域口径）。
     DeclaredTiles { start: TileCoord, goal: TileCoord },
-    /// 单位移动命令派生（0x10=Basic/0x11=TargetPoint；E-0210 载荷→格坐标
-    /// 换算 UNPROVEN——本模型不解出起终点，只回 `Unsupported`）。
-    UnitOrder { subcode: u8 },
 }
 
 /// 一次单位移动请求的输入快照（冻结值：求值只读快照，不触世界状态）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MovementRequestSnapshot {
-    /// 来源面（起点/目标坐标或命令派生标记）。
+    /// 来源面（起点/目标坐标）。
     pub origin: MovementRequestOrigin,
 }
 
@@ -55,15 +57,6 @@ impl MovementRequestSnapshot {
     pub const fn declared(start: TileCoord, goal: TileCoord) -> Self {
         Self {
             origin: MovementRequestOrigin::DeclaredTiles { start, goal },
-        }
-    }
-
-    /// 由单位移动命令构建（原样携带子码；不解载荷语义）。
-    pub fn from_unit_order(order: &UnitOrder) -> Self {
-        Self {
-            origin: MovementRequestOrigin::UnitOrder {
-                subcode: order.subcode(),
-            },
         }
     }
 }
@@ -194,14 +187,14 @@ impl MovementPendingReason {
 }
 
 /// Unsupported 载荷：请求面要求未证语义——不受理，不猜回退。
+///
+/// 旧 `OrderPayloadUnproven` 臂已退役（E-0250 事实G/I 载荷已证=2026-11-17）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MovementUnsupportedFace {
-    /// 命令载荷→格坐标派生未证（E-0210 边界 2：Basic 三 dword/TargetPoint
-    /// 两 float 坐标系未证）。
-    OrderPayloadUnproven,
-    /// wpm 格/位语义未证（E-0212 未决④——本模型不解码阻挡位）。
+    /// wpm 格/位语义未证（wpm↔格项高字节映射直证边缺=E-0250 沿留④）。
     WpmWalkabilityUnproven,
-    /// 目标点修正（吸附/最近可走格）规则零 REA。
+    /// 目标点修正（吸附/最近可走格）规则：CantPath 类锚在档，发射体未定位
+    /// （E-0250 沿留⑭）。
     TargetCorrectionUnproven,
     /// 动态阻挡/碰撞半径未证（E-0229：放置记录=静态审计，非可操作单位）。
     DynamicBlockingUnproven,
@@ -211,7 +204,6 @@ impl MovementUnsupportedFace {
     /// 机器可读原因码（测试锚/台账稳定键）。
     pub const fn code(self) -> &'static str {
         match self {
-            Self::OrderPayloadUnproven => "order_payload_unproven",
             Self::WpmWalkabilityUnproven => "wpm_walkability_unproven",
             Self::TargetCorrectionUnproven => "target_correction_unproven",
             Self::DynamicBlockingUnproven => "dynamic_blocking_unproven",
@@ -281,9 +273,6 @@ impl From<PathFailure> for MovementQueryStatus {
             PathFailure::DynamicBlockingUnproven => {
                 Self::Unsupported(MovementUnsupportedFace::DynamicBlockingUnproven)
             }
-            PathFailure::UnitOrderPayloadUnproven => {
-                Self::Unsupported(MovementUnsupportedFace::OrderPayloadUnproven)
-            }
         }
     }
 }
@@ -323,17 +312,12 @@ impl MovementBoundary {
 
     /// 一次移动请求求值——纯函数：同一模型+同一请求恒得同一结果。
     ///
-    /// 判定序（确定性单一源）：命令派生面（Unsupported）→ 缺网格 → 起点
-    /// 越域 → 目标越域 → 起点阻挡 → 目标阻挡 → 同格退化 → 挂起（不可判定）。
+    /// 判定序（确定性单一源）：缺网格 → 起点越域 → 目标越域 → 起点阻挡 →
+    /// 目标阻挡 → 同格退化 → 挂起（不可判定——寻路主算法体未见，E-0250
+    /// 事实N）。
     pub fn evaluate(&self, request: &MovementRequestSnapshot) -> MovementQueryStatus {
         let (start, goal) = match request.origin {
             MovementRequestOrigin::DeclaredTiles { start, goal } => (start, goal),
-            // 命令载荷→格坐标派生未证（E-0210 边界 2）：不受理，不猜坐标。
-            MovementRequestOrigin::UnitOrder { .. } => {
-                return MovementQueryStatus::Unsupported(
-                    MovementUnsupportedFace::OrderPayloadUnproven,
-                );
-            }
         };
         let Some(grid) = self.grid.as_ref() else {
             return MovementQueryStatus::Closed(MovementRejection::MissingBlockingGrid);

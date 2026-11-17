@@ -1207,9 +1207,11 @@ impl WorldEntryChain {
     ///
     /// 编码 → 出站门（发送门三条件+0x400 数据量门，`netcmd` 单一源）→ 出站
     /// 缓冲。上线仍由调用方显式 [`WorldEntryChain::flush_outbox`]（帧文法
-    /// 0x1e/0x1f）并在 [`WorldEntryChain::frame`] 内过泵——本面**零执行**
-    /// （移动/寻路/战斗/AI=Unsupported 在册）；选择族 0x16/0x17 因数组域未
-    /// 逐句不提供编码。
+    /// 0x1e/0x1f）并在 [`WorldEntryChain::frame`] 内过泵——本面**零执行**：
+    /// 单位接单审计=`crate::world_runtime::unit_orders`（E-0250 消费刀，
+    /// tick 只返回 Pending；此处尚未接入消费带）；寻路=可走性查询面（pathing）+主算法
+    /// Pending；战斗/AI=Unsupported 在册。选择族 0x16/0x17 因 ArrayPrep 编解码
+    /// 沿留不提供编码。
     pub fn submit_unit_order(
         &mut self,
         order: crate::world_order::UnitOrder,
@@ -1665,8 +1667,13 @@ mod tests {
             audit.status_of("world-simulation-body"),
             Some(ConsumerStatus::Pending)
         );
-        for name in ["unit-movement", "pathing", "combat-damage", "ai"] {
+        for name in ["combat-damage", "ai"] {
             assert_eq!(audit.status_of(name), Some(ConsumerStatus::Unsupported));
+        }
+        // E-0250 消费刀（2026-11-17）：unit-movement/pathing 升 Pending（证据
+        // 面在档+执行模型在册；可玩性缺口仍在册）。
+        for name in ["unit-movement", "pathing"] {
+            assert_eq!(audit.status_of(name), Some(ConsumerStatus::Pending));
         }
         assert!(!audit.playable(), "缺口在册即不可玩");
     }

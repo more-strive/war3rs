@@ -67,6 +67,12 @@ pub mod damage;
 /// 显式供给或结构化拒绝（见 [`receive_damage`] 模块档）。
 pub mod receive_damage;
 
+/// 单位命令执行域（E-0250 主班+增补班消费；2026-11-17 写码班线C 刀）——
+/// 订单接单执行体（点/立即推入+CAbilityMove 记录模型+0/b8/b9/dd 三码）+
+/// 已证接单记录与位置写原语；tick 仅返回结构化 Pending，不执行未闭合位移、
+/// 停止/驻守与调度（R-UC/R-UM 见模块档），不接客户端 tick。
+pub mod unit_orders;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

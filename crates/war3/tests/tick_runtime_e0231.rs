@@ -619,8 +619,9 @@ fn consumer_registry_pinned() {
             ("session-state-turn-tail", ConsumerStatus::Closed),
             ("world-simulation-body", ConsumerStatus::Pending),
             ("jass-tick-execution", ConsumerStatus::Closed),
-            ("unit-movement", ConsumerStatus::Unsupported),
-            ("pathing", ConsumerStatus::Unsupported),
+            // E-0250 消费刀（2026-11-17）：证据面在档+执行模型在册，终边未全闭。
+            ("unit-movement", ConsumerStatus::Pending),
+            ("pathing", ConsumerStatus::Pending),
             ("combat-damage", ConsumerStatus::Unsupported),
             ("ai", ConsumerStatus::Unsupported),
         ]

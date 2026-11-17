@@ -697,8 +697,16 @@ fn world_events_registry_pending_unsupported_explicit() {
         status_of(gt, "world-simulation-body"),
         ConsumerStatus::Pending
     );
-    // Unsupported（无证据面——单位移动/寻路/战斗伤害/AI 红线不实现）。
-    for name in ["unit-movement", "pathing", "combat-damage", "ai"] {
+    // Pending（E-0250 消费刀 2026-11-17：证据面在档+执行模型在册，终边未全闭）。
+    for name in ["unit-movement", "pathing"] {
+        assert_eq!(
+            status_of(gt, name),
+            ConsumerStatus::Pending,
+            "{name} 升 Pending"
+        );
+    }
+    // Unsupported（无证据面——战斗伤害/AI 红线不实现）。
+    for name in ["combat-damage", "ai"] {
         assert_eq!(
             status_of(gt, name),
             ConsumerStatus::Unsupported,

@@ -343,10 +343,15 @@ fn pump_record_dispatch_flow() {
         PumpError, SharedObserver, StreamError, StreamStop, WireValue,
     };
 
-    // 记录流：DialogButtonClick + DialogClick + ArrowKey(byte) + TargetPoint(2×f32)。
+    // 记录流：DialogButtonClick + DialogClick + ArrowKey(byte) + TargetPoint(22B
+    // 勘正形，E-0250 事实G)。
     let mut stream = vec![0x69u8, 0x6a, 0x75, 0x01, 0x11];
+    stream.extend_from_slice(&0u16.to_le_bytes());
+    stream.extend_from_slice(&0xd0012u32.to_le_bytes());
     stream.extend_from_slice(&1.5f32.to_le_bytes());
     stream.extend_from_slice(&(-2.0f32).to_le_bytes());
+    stream.extend_from_slice(&0.0f32.to_le_bytes());
+    stream.extend_from_slice(&0.0f32.to_le_bytes());
     let len = stream.len() as u16;
 
     // PassThrough：全 fire；双成员恒皆调（A 返回 true 不截断 B——raw 体级
@@ -389,7 +394,7 @@ fn pump_record_dispatch_flow() {
     };
     let expect = decode_payload(0x11, &stream[5..]).expect("解码");
     assert_eq!(target_point.values, expect);
-    assert_eq!(target_point.values.len(), 2);
+    assert_eq!(target_point.values.len(), 6, "勘正形六域");
     assert_eq!(
         rec_b.borrow().seen,
         vec![(0x01, 0), (0x69, 0), (0x6a, 0), (0x75, 0), (0x11, 0)],

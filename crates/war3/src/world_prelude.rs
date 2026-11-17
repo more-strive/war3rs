@@ -489,8 +489,15 @@ mod tests {
     }
 
     #[test]
-    fn behavior_audit_all_unsupported_from_registry() {
+    fn behavior_audit_reflects_registry_statuses() {
         let b = behavior_audit();
-        assert!(b.all_unsupported(), "快照期间单位行为四项恒 Unsupported");
+        // E-0250 消费刀（2026-11-17）：unit-movement/pathing 升 Pending（证据面
+        // 在档+执行模型在册〔world_runtime::unit_orders/pathing 查询面〕，终边
+        // 未全闭）；combat/ai 仍 Unsupported。
+        assert_eq!(b.movement, ConsumerStatus::Pending);
+        assert_eq!(b.pathing, ConsumerStatus::Pending);
+        assert_eq!(b.combat, ConsumerStatus::Unsupported);
+        assert_eq!(b.ai, ConsumerStatus::Unsupported);
+        assert!(!b.all_unsupported(), "升级后四项全集不再恒 Unsupported");
     }
 }

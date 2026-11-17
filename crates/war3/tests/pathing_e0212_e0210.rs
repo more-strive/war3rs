@@ -3,8 +3,8 @@
 //! 证据（在库）：
 //! - E-0212 刀15/事实D：w3e v11 tile 7B 逐位 + `w×h` 域；`war3map.wpm`
 //!   `MP3W` 头（@8/@12 raw，数据自 @16 语义 UNPROVEN）；
-//! - E-0210 表1/表3：移动命令子码 0x10/0x11 与载荷序（载荷业务语义 UNPROVEN）；
-//! - E-0231：`unit-movement`/`pathing`=Unsupported（零执行）。
+//! - E-0210/E-0250：0x11=22B 已证，单位命令旧请求臂退役；
+//! - E-0231/E-0250：`unit-movement`/`pathing`=Pending（零运动执行）。
 //!
 //! **边界声明**：本套件证明「真档数据 → 阻挡网格 raw 投影 → 固定坐标查询
 //! 可重复 + 失败/不可达/边界结构化登记 + 命令只回执不执行」。
@@ -17,7 +17,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use war3::mapload::{self, parse_w3e_terrain};
 use war3::mpq::{Archive, CryptTable};
-use war3::world_order::UnitOrder;
 use war3::world_runtime::pathing::{
     BlockingGrid, PathFailure, PathPlanner, PathQuery, PathResult, TileCoord,
 };
@@ -150,38 +149,95 @@ fn boundary_and_unreachable_cases_are_registered() {
     assert_eq!(corr.failure, PathFailure::TargetCorrectionUnproven);
 }
 
+/// 可走性查询面（E-0250 事实D/E/N 消费；2026-11-17 退役 plan_move_order
+/// 「登记不执行」回执面——执行体=unit_orders 域，本套件只证查询面）。
+///
+/// 旧测试 `move_orders_yield_receipts_without_execution` 退役：0x11 载荷已证
+/// （E-0250 事实G/I）且已证运动链零可走性消费（事实N）=直接步进不走寻路。
 #[test]
-fn move_orders_yield_receipts_without_execution() {
-    let mut planner = PathPlanner::new(None);
-    let basic = UnitOrder::Basic {
-        a: 1,
-        b: 2,
-        c: 3,
-        d: 4,
+fn walkability_query_faces_are_evidence_shaped() {
+    use war3::world_runtime::pathing::{
+        pathable_type_mask, world_to_grid, WalkabilityGrid, WalkabilityOutcome,
+        PATHABLE_TYPE_MASKS, PATHFINDING_MAIN_ALGORITHM, REGION_CHAIN_NONE,
     };
-    let target = UnitOrder::TargetPoint { x: 1.5, y: -2.25 };
 
-    let r1 = planner.plan_move_order(&basic);
-    assert_eq!(r1.subcode, 0x10);
-    assert_eq!(r1.code, 0x000a_0010);
-    assert_eq!(r1.name, "UnitOrderBasic");
+    // 类型→掩码表（asm 直证：0→0xff、k→1<<(k+1)、>7→0）。
     assert_eq!(
-        r1.result,
-        PathResult::Pending(PathFailure::UnitOrderPayloadUnproven)
+        PATHABLE_TYPE_MASKS,
+        [0xff, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80]
+    );
+    assert_eq!(pathable_type_mask(0), 0xff);
+    assert_eq!(pathable_type_mask(7), 0x80);
+    assert_eq!(pathable_type_mask(8), 0);
+
+    // 格项 u32：高字节=8 位面掩码、低 24=连通域链 id。
+    let mut cells = vec![REGION_CHAIN_NONE; 16]; // 行 1..3 全域缺省格
+    cells[0] = 0x12_00_00_00 | REGION_CHAIN_NONE; // (0,0)：位面 0x12（掩码命中面）
+    cells[1] = 0x00_00_00_02; // (1,0)：无位面、链 id 2
+    cells[2] = 0; // (2,0)：全零
+    cells[3] = REGION_CHAIN_NONE; // (3,0)：无链无位面
+    let grid = WalkabilityGrid::new(4, 4, cells);
+    // 掩码 0x02 命中 (0,0) 高字节 → Blocked。
+    assert_eq!(
+        grid.query_point(0, 0, pathable_type_mask(1)),
+        Some(WalkabilityOutcome::Blocked)
+    );
+    // 掩码 0xff 的低 4 位面（0x12∧0x0f=0x02）也命中。
+    assert_eq!(
+        grid.query_point(0, 0, pathable_type_mask(0) & 0x0f),
+        Some(WalkabilityOutcome::Blocked)
+    );
+    // (1,0)：无位面 → 链 id 2 → 结构化未定（不返伪布尔）。
+    assert_eq!(
+        grid.query_point(1, 0, pathable_type_mask(1)),
+        Some(WalkabilityOutcome::RegionChain { chain_id: 2 })
+    );
+    // (3,0)：无位面无链 → Free。
+    assert_eq!(
+        grid.query_point(3, 0, pathable_type_mask(1)),
+        Some(WalkabilityOutcome::Free)
+    );
+    // 域外 → None。
+    assert_eq!(grid.query_point(4, 0, pathable_type_mask(1)), None);
+
+    // 横纵程全通查（任一阻挡→false）。
+    assert_eq!(
+        grid.query_span_horizontal(0, 0, 3, pathable_type_mask(1)),
+        Some(false)
+    );
+    assert_eq!(
+        grid.query_span_horizontal(0, 1, 3, pathable_type_mask(1)),
+        None
+    );
+    assert_eq!(
+        grid.query_span_vertical(1, 0, 3, pathable_type_mask(1)),
+        None
+    );
+    assert_eq!(
+        grid.query_span_horizontal(9, 0, 3, pathable_type_mask(1)),
+        None
     );
 
-    let r2 = planner.plan_move_order(&target);
-    assert_eq!(r2.subcode, 0x11);
-    assert_eq!(r2.code, 0x000a_0011);
-    assert_eq!(r2.name, "UnitOrderTargetPoint");
-    assert_eq!(
-        r2.result,
-        PathResult::Pending(PathFailure::TargetCorrectionUnproven)
-    );
+    assert_eq!(grid.query_ring8(1, 0, pathable_type_mask(1)), None);
+    let grid = WalkabilityGrid::new(4, 4, vec![REGION_CHAIN_NONE; 16]);
+    // 环 8 邻（以 (1,0) 为中心：邻 (0,-1)/(1,-1)/(2,-1) 域外=阻挡位形）。
+    let bits = grid
+        .query_ring8(1, 0, pathable_type_mask(1))
+        .expect("域内环查");
+    assert_eq!(bits & 0b0000_0111, 0b0000_0111, "上行三格域外=阻挡位");
+    assert_eq!(bits & 0b0001_0000, 0, "(2,1) 无位面≠阻挡");
 
-    // 回执只写台账（2 条），不产生路径点、不改网格。
-    assert!(planner.grid().is_none());
-    assert_eq!(planner.journal().len(), 2);
+    // 世界→格映射（V1 锚：1 格=128.0；X0/Y0=显式输入）。
+    assert_eq!(world_to_grid(64.0, 64.0, 0.0, 0.0, 3, 3), Some((1, 1)));
+    assert_eq!(world_to_grid(-64.0, -64.0, 0.0, 0.0, 3, 3), Some((0, 0)));
+    assert_eq!(world_to_grid(1.0e9, 0.0, 0.0, 0.0, 3, 3), None);
+    assert_eq!(world_to_grid(0.0, 0.0, 0.0, 0.0, 3, 3), Some((1, 1)));
+
+    // 寻路主算法=未见（消费面穷尽级）——结构化登记锚。
+    assert!(PATHFINDING_MAIN_ALGORITHM.contains("未见"));
+    assert!(war3::world_runtime::pathing::PATHING_PENDING
+        .iter()
+        .any(|s| s.contains("寻路主算法体=未见")));
 }
 
 #[test]
@@ -211,4 +267,16 @@ fn pathing_is_a_world_runtime_submodule() {
     let p = PathPlanner::new(None);
     let _: Option<&BlockingGrid> = p.grid();
     let _: &[&str] = war3::world_runtime::pathing::PATHING_PENDING;
+}
+
+/// 连通域链节点缺失不得在程/环聚合中被折成 Free。
+#[test]
+fn unresolved_region_chain_propagates_in_aggregate_queries() {
+    use war3::world_runtime::pathing::{WalkabilityGrid, REGION_CHAIN_NONE};
+    let mut cells = vec![REGION_CHAIN_NONE; 9];
+    cells[4] = 7;
+    let grid = WalkabilityGrid::new(3, 3, cells);
+    assert_eq!(grid.query_span_horizontal(1, 0, 2, 2), None);
+    assert_eq!(grid.query_span_vertical(1, 0, 2, 2), None);
+    assert_eq!(grid.query_ring8(0, 0, 2), None);
 }

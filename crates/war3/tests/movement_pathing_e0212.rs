@@ -17,7 +17,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use war3::mapload::{self, parse_w3e_terrain};
 use war3::mpq::{Archive, CryptTable};
-use war3::world_order::UnitOrder;
 use war3::world_runtime::movement::{
     MovementBoundary, MovementBoundaryGrid, MovementPendingReason, MovementQueryStatus,
     MovementRejection, MovementRequestSnapshot, MovementUnsupportedFace,
@@ -204,13 +203,6 @@ fn query_results_are_repeatable_across_states() {
     let requests = [
         declared((1, 1), (3, 3)), // Closed（声明阻挡）
         declared((0, 0), (3, 3)), // Pending（不可判定）
-        MovementRequestSnapshot::from_unit_order(&UnitOrder::Basic {
-            a: 1,
-            b: 2,
-            c: 3,
-            d: 4,
-        }),
-        MovementRequestSnapshot::from_unit_order(&UnitOrder::TargetPoint { x: 1.5, y: -2.25 }),
     ];
     for request in &requests {
         let first = boundary.evaluate(request);
@@ -218,23 +210,12 @@ fn query_results_are_repeatable_across_states() {
         assert_eq!(first, second, "同一请求必须恒得同一三态：{request:?}");
     }
 
-    // 三态全锚（Unsupported 在 0x10/0x11 两形下一致——载荷语义均未证）。
+    // 三态全锚（旧 from_unit_order/OrderPayloadUnproven 臂已退役——E-0250
+    // 消费刀：0x11 载荷已证+运动链零可走性消费=执行体在 unit_orders 域）。
     assert_eq!(boundary.evaluate(&requests[0]).state(), "closed");
     assert_eq!(
         boundary.evaluate(&requests[1]),
         MovementQueryStatus::Pending(MovementPendingReason::PathUndecidableUnproven)
-    );
-    assert_eq!(
-        boundary.evaluate(&requests[2]),
-        MovementQueryStatus::Unsupported(MovementUnsupportedFace::OrderPayloadUnproven)
-    );
-    assert_eq!(
-        boundary.evaluate(&requests[3]),
-        MovementQueryStatus::Unsupported(MovementUnsupportedFace::OrderPayloadUnproven)
-    );
-    assert_eq!(
-        boundary.evaluate(&requests[2]).code(),
-        "order_payload_unproven"
     );
 
     // 同输入重建模型→同结果（求值只依赖输入值，不依赖模型实例）。
@@ -275,12 +256,6 @@ fn failed_requests_never_mutate_the_boundary() {
         declared((2, 2), (0, 0)), // Closed：起点声明阻挡
         declared((0, 0), (2, 2)), // Closed：目标声明阻挡
         declared((0, 0), (3, 3)), // Pending：不可判定（无路径产出）
-        MovementRequestSnapshot::from_unit_order(&UnitOrder::Basic {
-            a: 0,
-            b: 0,
-            c: 0,
-            d: 0,
-        }), // Unsupported
     ];
     for request in &failing {
         let _ = boundary.evaluate(request);

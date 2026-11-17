@@ -639,9 +639,23 @@ fn prelude_entities_are_static_audit_not_operational_units() {
         !p.entities.is_operational_units(),
         "快照红线：恒非可操作单位"
     );
-    assert!(
-        p.behavior.all_unsupported(),
-        "单位行为四项=Unsupported 在册"
+    // 单位行为面登记（E-0250 消费刀 2026-11-17：movement/pathing 升 Pending；
+    // combat/ai 仍 Unsupported；快照红线不随登记翻态）。
+    assert_eq!(
+        p.behavior.movement,
+        war3::world_events::ConsumerStatus::Pending
+    );
+    assert_eq!(
+        p.behavior.pathing,
+        war3::world_events::ConsumerStatus::Pending
+    );
+    assert_eq!(
+        p.behavior.combat,
+        war3::world_events::ConsumerStatus::Unsupported
+    );
+    assert_eq!(
+        p.behavior.ai,
+        war3::world_events::ConsumerStatus::Unsupported
     );
     assert_eq!(
         p.entities.placement_pending_fields.len(),

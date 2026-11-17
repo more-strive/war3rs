@@ -333,8 +333,16 @@ fn game_tick_static_face_unchanged_zero_behavior() {
         "模板绑定零改动"
     );
     assert_eq!(layer.store().len(), len_before, "仓只读");
-    // 行为四项仍 Unsupported 在册；快照恒非可操作单位（红线回执）。
-    assert!(behavior_audit().all_unsupported());
+    // 行为面登记（E-0250 消费刀 2026-11-17：movement/pathing 升 Pending，
+    // combat/ai 仍 Unsupported）；快照恒非可操作单位（红线回执）。
+    let audit = behavior_audit();
+    assert_eq!(audit.movement, war3::world_events::ConsumerStatus::Pending);
+    assert_eq!(audit.pathing, war3::world_events::ConsumerStatus::Pending);
+    assert_eq!(
+        audit.combat,
+        war3::world_events::ConsumerStatus::Unsupported
+    );
+    assert_eq!(audit.ai, war3::world_events::ConsumerStatus::Unsupported);
     assert!(
         !snapshot_of(EntityStore::new(), DooOutcomeKind::Loaded, vec![]).is_operational_units()
     );
@@ -566,7 +574,9 @@ fn engine_flat_id_survives_tick_stamps_and_static_face_holds() {
     assert_eq!(st.source_file, before.source_file);
     assert_eq!(st.unresolved, before.unresolved);
     assert_eq!(layer.store().len(), 1);
-    assert!(behavior_audit().all_unsupported());
+    let audit = behavior_audit();
+    assert_eq!(audit.movement, war3::world_events::ConsumerStatus::Pending);
+    assert_eq!(audit.pathing, war3::world_events::ConsumerStatus::Pending);
     assert_eq!(
         EngineFlatId::new(37).get(),
         37,
