@@ -60,6 +60,7 @@
 //! - **U-CLOSE-SYS**：SC_CLOSE 与 WM_CLOSE 是否共用同一退出决策未证——两者
 //!   都归 [`Routed::Exit`]（`sys` 区分），`apply_exit` 同门。
 
+use crate::fdf::cframe::FrameId;
 use crate::game_input::source::{
     class_of_normalized, no_session_note, InputClass, InputOrigin, ModifierSnapshot,
 };
@@ -69,6 +70,7 @@ use crate::glue::cases::MainMenuSlot21Route;
 use crate::glue::evtrt::{
     key_face, ActivateGate, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, ESC_KEY_CODE,
 };
+use crate::glue::mousehit::{candidates_from_layout, menu_button_click, ClickFire, TargetChain};
 use crate::input_ring::RingEntry;
 use crate::window::input_wndproc::{key_gate, EngineInputState};
 
@@ -153,6 +155,9 @@ pub enum FocusEffect {
 pub enum RouteReject {
     /// 释放无对应按下（press→release→click 链断裂，E-0094 ④）。
     ReleaseWithoutPress(KeyFace),
+    /// 鼠标释放无同钮按下在册（同钮校验拒绝面——E-0244 槽15 事件+0x14==
+    /// this+0x1dc 的路由层前半）。
+    MouseReleaseWithoutPress { btn: u32 },
     /// 重复键无按下态（自动重复只在按住期）。
     RepeatWithoutPress(KeyFace),
     /// 页面相位 TAB 按下但宿主未给 `KbdNavInput`（焦点门/兄弟表读数缺）。
@@ -171,6 +176,16 @@ pub enum Routed {
     PageActivate { face: KeyFace },
     /// 页面相位 ESC（键码=`key_gate` 输出，须 `==0x200`；投递→`escape_key`）。
     PageEscape { key_code: u32 },
+    /// 页面相位鼠标按下（press→release→click 前半，无动作——目标解析归
+    /// 释放侧；`btn`=掩码位下标 0..8）。
+    PageMousePress { btn: u32, x: i32, y: i32 },
+    /// 页面相位鼠标释放且同钮链完整（press 坐标随行——命中判定+case
+    /// 分发归 [`apply_page_mouse_click`] 消费面）。
+    PageMouseClick {
+        btn: u32,
+        press: (i32, i32),
+        release: (i32, i32),
+    },
     /// 会话相位键事件（投递→`SourcedInput::from_normalized`→总线/泵）。
     SessionKey { vk: u32, kind: KeyKind },
     /// 关闭请求（WM_CLOSE / SC_CLOSE）→ 离场链（投递→[`apply_exit`]）。
@@ -204,6 +219,19 @@ impl RouteRecord {
             Routed::PageEscape { key_code } => {
                 format!("#{seq} [{origin}] ESC 键码域 0x{key_code:x} → 槽21")
             }
+            Routed::PageMousePress { btn, x, y } => {
+                format!("#{seq} [{origin}] 鼠标键{btn} 按下登记（{x},{y}）")
+            }
+            Routed::PageMouseClick {
+                btn,
+                press,
+                release,
+            } => {
+                format!(
+                    "#{seq} [{origin}] 鼠标键{btn} 点击（{},{})→({},{})",
+                    press.0, press.1, release.0, release.1
+                )
+            }
             Routed::SessionKey { vk, kind } => {
                 format!("#{seq} [{origin}] 会话键 vk=0x{vk:02x} {kind:?}")
             }
@@ -226,6 +254,12 @@ pub const NOTE_TAB_SESSION: &str = "TAB=焦点导航域（E-0094④ 双链）—
 pub const NOTE_TAB_REPEAT: &str = "TAB 自动重复步进语义未证（U-REPEAT-TAB）——不步进";
 /// TAB 释放无步进（TAB 语义在 KEYDOWN 侧）。
 pub const NOTE_TAB_RELEASE: &str = "TAB 释放无步进（TAB 语义在 KEYDOWN 侧）";
+/// 会话相位鼠标无命令面（对局内鼠标族=GameTick 只读消费面域，
+/// tick_read 单位族只登记）。
+pub const NOTE_MOUSE_SESSION: &str =
+    "鼠标面无会话命令（E-0101⑥ 反证：鼠标点击不走 hwnd 解析器；页面相位=     press→release→click 链——E-0244 消费）";
+/// 掩码门后应为单比特（0/多位形不路由——门后形状注记）。
+pub const NOTE_MOUSE_MASK_SHAPE: &str = "掩码门后非单比特（形状注记不路由）";
 /// ESC 在会话相位无命令面（对局内 ESC=MainPanel 状态机显式读数面）。
 pub const NOTE_ESC_SESSION: &str =
     "ESC 会话相位无会话命令（对局内 ESC=MainPanel 状态机，E-0167⑥ 读数走 InputEvent::Escape 显式面）";
@@ -255,6 +289,8 @@ pub struct InputRouter {
     seq: u32,
     /// 页面相位激活键按下态（[0]=Return / [1]=Space）。
     down: [bool; 2],
+    /// 页面相位鼠标按下坐标（per-钮 0..8——同钮校验链前半；`None`=未按）。
+    mouse_down: [Option<(i32, i32)>; 8],
     modifiers: ModifierSnapshot,
     journal: Vec<RouteRecord>,
 }
@@ -323,9 +359,58 @@ impl InputRouter {
                     note: NOTE_MODIFIER_PROBE,
                 }
             }
+            N::MouseButton {
+                mask,
+                pressed,
+                x,
+                y,
+            } => self.mouse_route(*mask, *pressed, *x, *y, ctx),
             other => Routed::Noted {
                 note: no_session_note(other),
             },
+        }
+    }
+
+    /// 鼠标路由（E-0244 消费×E-0174 D7 归一化面）：页面相位 press→release→
+    /// click 同钮链（槽15 同钮校验的路由层前半——按下坐标随行至释放侧）；
+    /// 会话相位鼠标无命令面（对局内鼠标族=GameTick 只读消费面域）。
+    fn mouse_route(
+        &mut self,
+        mask: u32,
+        pressed: bool,
+        x: i32,
+        y: i32,
+        ctx: &RouteContext,
+    ) -> Routed {
+        if ctx.phase != RoutePhase::Page {
+            return Routed::Noted {
+                note: NOTE_MOUSE_SESSION,
+            };
+        }
+        // 掩码位已过 mouse_button_gate（单比特；0/多位形=注记不路由）。
+        if mask == 0 || mask.count_ones() != 1 {
+            return Routed::Noted {
+                note: NOTE_MOUSE_MASK_SHAPE,
+            };
+        }
+        let btn = mask.trailing_zeros();
+        match (
+            pressed,
+            self.mouse_down.get(btn as usize).copied().flatten(),
+        ) {
+            (true, _) => {
+                self.mouse_down[btn as usize] = Some((x, y));
+                Routed::PageMousePress { btn, x, y }
+            }
+            (false, Some(press)) => {
+                self.mouse_down[btn as usize] = None;
+                Routed::PageMouseClick {
+                    btn,
+                    press,
+                    release: (x, y),
+                }
+            }
+            (false, None) => Routed::Rejected(RouteReject::MouseReleaseWithoutPress { btn }),
         }
     }
 
@@ -445,6 +530,91 @@ pub fn apply_page(
     }
 }
 
+/// 页面鼠标点击投递（E-0244×E-0174×E-0222 消费闭环：布局候选→topmost
+/// 命中→`menu_button_click`（槽14 门/槽15 同钮校验）→fire 0x40090064/钮→
+/// 帧名反查槽55 注册事件 id→`dispatch_case`=屏槽3 case 分发）。
+///
+/// 候选矩形=调用方供给（`render::layout_px_rects` 单一源——FrameTree 在
+/// 调用方）；`enabled`=运行期 CControl 使能位（+0x1d4 bit0 无 FDF 面——
+/// 显式输入）；目标=按下点 topmost 命中候选（三级目标链的调用方派生形，
+/// 引擎游走体未证〔E-0244 未决①〕）；接受钮集=左键 0b1（菜单控件已证域）。
+/// fire 帧无注册事件 id（裸行）→不入候选域（仅注册控件可承接）。
+pub fn apply_page_mouse_click(
+    rt: &mut EventRuntime,
+    rec: &RouteRecord,
+    rects: &[(FrameId, [f32; 4])],
+    enabled: bool,
+) -> Option<MouseClickOutcome> {
+    let Routed::PageMouseClick {
+        btn,
+        press,
+        release,
+    } = rec.routed
+    else {
+        return None;
+    };
+    let screen = rt.mgr.current?;
+    // 候选域=**槽55 注册控件帧**（普通菜单按钮面——E-0244 事实⑦：fire 经
+    // 注册对到屏槽3，仅注册控件可承接；容器/装饰帧不入候选域）。
+    let table = crate::fdf::slot55::bind_table_for(screen)?;
+    let registered: std::collections::HashMap<&str, u32> = table
+        .rows
+        .iter()
+        .filter_map(|r| match r {
+            crate::fdf::slot55::BindRow::Fixed {
+                name,
+                event: Some(e),
+                ..
+            } => Some((*name, *e)),
+            _ => None,
+        })
+        .collect();
+    let frame_event = |frame: FrameId| -> Option<u32> {
+        let name = rt.mgr.arena.body(frame).fdf_name.as_deref()?;
+        registered.get(name).copied()
+    };
+    let candidates: Vec<_> = candidates_from_layout(rects, 0b1, enabled)
+        .into_iter()
+        .filter(|c| frame_event(c.frame).is_some())
+        .collect();
+    // 目标派生：按下点 topmost 命中（倒 painter 序首命中=调用方派生形）。
+    let target = candidates
+        .iter()
+        .find(|c| crate::glue::mousehit::rect_contains(&c.rect, press.0 as f32, press.1 as f32))?
+        .frame;
+    let targets = TargetChain {
+        active: Some(target),
+        ..Default::default()
+    };
+    let fire = menu_button_click(
+        &candidates,
+        &targets,
+        (press.0 as f32, press.1 as f32),
+        (release.0 as f32, release.1 as f32),
+        btn as u8,
+    )?;
+    let event_id = frame_event(fire.frame);
+    if let Some(case) = event_id {
+        rt.dispatch_case(screen, case, 0);
+    }
+    Some(MouseClickOutcome {
+        fire,
+        screen,
+        case_dispatched: event_id,
+    })
+}
+
+/// 鼠标点击投递结果（fire 载荷+分发账）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MouseClickOutcome {
+    /// fire 载荷（事件键 0x40090064/钮/帧）。
+    pub fire: ClickFire,
+    /// 当前屏（分发域）。
+    pub screen: u8,
+    /// 已投递的屏槽3 case（None=fire 帧无注册事件 id——裸行如实）。
+    pub case_dispatched: Option<u32>,
+}
+
 /// 焦点效果投递（E-0174 D7 三写方；仅调用方持有引擎输入状态时执行——
 /// winit 宿主域无该状态=U-FOCUS-WINIT）。返回写入点标签（审计/测试直用）。
 pub fn apply_focus(st: &mut EngineInputState, effect: FocusEffect) -> &'static str {
@@ -562,7 +732,10 @@ mod tests {
                     Routed::Rejected(_) => {}
                     Routed::PageFocusStep
                     | Routed::PageActivate { .. }
-                    | Routed::PageEscape { .. } => assert_eq!(
+                    | Routed::PageEscape { .. }
+                    // 鼠标族不入键盘遍历面（专测=input_mouse_click 套件）。
+                    | Routed::PageMousePress { .. }
+                    | Routed::PageMouseClick { .. } => assert_eq!(
                         rec.routed,
                         match (face, kind) {
                             (KeyFace::Tab, KeyKind::Press) => Routed::PageFocusStep,

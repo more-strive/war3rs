@@ -66,6 +66,22 @@ impl InputRing {
         self.push(InputOrigin::Winit, winit_key(input));
     }
 
+    /// winit 宿主鼠标键事件入环（E-0174 沿留「winit 鼠标适配」收口：
+    /// `host_mouse_button` 掩码门单一源——消息族/掩码位/X 键 HIWORD 口径
+    /// 全在该构造器，本包装零重复）。
+    pub fn push_winit_mouse(
+        &mut self,
+        button: crate::game_input::source::HostMouseButton,
+        pressed: bool,
+        x: i32,
+        y: i32,
+    ) {
+        self.push(
+            InputOrigin::Winit,
+            crate::game_input::source::host_mouse_button(button, pressed, x, y),
+        );
+    }
+
     /// 待排空条目数（审计面）。
     pub fn len(&self) -> usize {
         self.entries.len()
