@@ -99,8 +99,12 @@
 //!   已由动态层承载**（Ending 相位会话驱动发射，层 4；其余 34 名）发射
 //!   时机=原版惰建单站 `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/
 //!   会话编排刀。
-//! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外；
-//!   动态层（层 4）只承载**快照可驱动**字段（相位），数值面不进 DrawList。
+//! ② 运行期数值面——**资源数字已接（层 6，2026-11-17 E-0255 §3 消费刀）**：
+//!   gold/lumber 读数站模型面=[`resources::resource_readout`]（值源=玩家状态
+//!   域 ×10 编码值表 /10 读侧，W1-B 资源域对接=`script_runtime::tick_exec`
+//!   `player_states` 值表；cover=零 FDF 帧名全代码建帧故无帧写方——数值面
+//!   透出、格式化文案不产）。单位面板内容/技能/战斗规则仍任务范围外；
+//!   动态层（层 4）只承载**快照可驱动**字段（相位）。
 //! ③ 布局/动画/alpha 面全部未决项随 frameui 模块选型沿留（E-0216 模块
 //!   文档选型 1-8）。
 //! ④ SimpleBuildTimeIndicator 在 SimpleInfoPanel.fdf 两处同名声明（E-0209
@@ -123,16 +127,22 @@
 //!   [`FirstFrameStats::skins_resolved`]。**沿留**：原版首帧的种族节选择
 //!   写方未证（ctx.skin 为显式输入；语料事实=四裸名键均在 [Default] 节
 //!   〔Human 路径值〕+种族节三缺 EscMenuBlankBackground）。
-//! ⑨ ~~结果屏按钮级变体输入缺失~~ **已接（层 4b，2026-11-15）**：E-0177 G2
-//!   文案/按钮变体 `FUN_6f3b3060`（结果码 0..3 → Continue/Restart 显隐、
-//!   Quit 恒显、高度自适应）——静态映射单一源=glue::gameover
-//!   （`variant`/`variant_visibility`/`dialog_height`），HUD 侧经
-//!   [`HudRuntime::apply_result_variant`] 承载（wire 映射=GRD_BUTTONS
-//!   单一源）。**结果码=显式外部输入**：来源 `FUN_6f1c3360` 返回域逐值
-//!   未证（E-0177 未决③）——不进快照字段，不猜产生方。沿留：按钮标签键
-//!   域查（`FUN_6f0b2470`）与 GameResultText SetText 文案内容未证不注入；
-//!   高度值刀C 起驱动发射根矩形（`FUN_6f0bd7c0` 尺度 setter 写对话框高度
-//!   ——运行期写方已定谳，e0209 注记五④），FDF 布局声明面仍不伪造。
+//! ⑨ ~~结果屏按钮级变体输入缺失~~ **已接（层 4b，2026-11-15）+值域定谳升级
+//!   （层 4c，2026-11-17 E-0255 §2 消费刀）**：E-0177 G2 文案/按钮变体
+//!   `FUN_6f3b3060`（结果码 0..3 → Continue/Restart 显隐、Quit 恒显、高度
+//!   自适应）——静态映射单一源=glue::gameover（`variant`/`variant_visibility`/
+//!   `dialog_height`），HUD 侧经 [`HudRuntime::apply_result_variant`] 承载
+//!   （wire 映射=GRD_BUTTONS 单一源）。**E-0255 §2 定谳升级**：结果码=[本机
+//!   槽 AGILE 域节点+0x78] 原值、值域 {0,1,2,3}（0=Continue/1=Restart/
+//!   2=两者/3=仅 Quit）、`FUN_6f1c3360` 真形=48B 除数形（勘误 E-0231/E-0196
+//!   旧读法）——投影入口=[`HudRuntime::apply_result_code`]（值域门+缓存站
+//!   模型 [`CGameUI+0x3bc]+0x230+变体链）；值源=资源域值表 state 0 原值读
+//!   （[`resources::game_result_code`]；JASS `SetPlayerState(p,0,v)`=已证
+//!   写方 E-0245+E-0255 §2 对称闭合；引擎侧 ≥3 直接写站=写方收窄沿留①
+//!   仍显式外部供给不猜产生时机）。沿留：按钮标签键域查（`FUN_6f0b2470`）
+//!   与 GameResultText SetText 文案内容未证不注入；高度值刀C 起驱动发射根
+//!   矩形（`FUN_6f0bd7c0` 尺度 setter 写对话框高度——运行期写方已定谳，
+//!   e0209 注记五④），FDF 布局声明面仍不伪造。
 
 use std::path::PathBuf;
 
@@ -154,8 +164,10 @@ use crate::render::frameui::{walk_screen, DrawList};
 
 // ===== 子模块（2026-11-14 规范一致性重构拆出；crate::game_hud::* 经 re-export 路径零变） =====
 
+pub mod backdrop;
 pub mod context;
 pub mod data;
+pub mod resources;
 pub mod stats;
 
 pub use context::*;
@@ -262,6 +274,9 @@ pub struct HudRuntime {
     /// 见 [`Self::apply_result_variant`]）。GOM/对话框一次性生命周期——
     /// 施加后留存至下次施加（无复位证据，不猜复位）。
     result_variant: Option<gameover::Variant>,
+    /// 结果码会话缓存（层 4c；E-0255 §2 缓存站模型：`FUN_6f3618f0`→
+    /// `[CGameUI+0x3bc]+0x230` 写=[本机槽域节点+0x78] 原值——`None`=未施加）。
+    result_code_cache: Option<i32>,
     /// 世界数据态（层 5；`None`=尚未施加世界快照——bind 期不产世界面，
     /// 由调用方 [`Self::apply_world`] 首账）。
     world: Option<HudWorldData>,
@@ -532,6 +547,7 @@ impl HudRuntime {
             slot3_layout,
             slot3_events,
             result_variant: None,
+            result_code_cache: None,
             world: None,
             archives,
             crypt,
@@ -800,6 +816,36 @@ impl HudRuntime {
         self.result_variant.map(gameover::variant_visibility)
     }
 
+    // ─────────────────────────
+    // 动态层·层 4c（结果码投影接线，E-0255 §2 消费；2026-11-17）
+    // ─────────────────────────
+
+    /// 结果码投影（E-0255 §2 消费；读链 asm 级定谳升级 E-0177 未决③）：
+    /// 值域 {0,1,2,3} 定谳（0=Continue/1=Restart/2=两者/3=仅 Quit——`[本机槽
+    /// AGILE 域节点+0x78]` 原值，[`resources::game_result_code`] state 0
+    /// 原值读通道）→ 缓存站模型（`FUN_6f3618f0`→`[CGameUI+0x3bc]+0x230`，
+    /// [`Self::result_code_cache`]）→ GOM 变体链（`FUN_6f1c2a90` 入口→
+    /// `FUN_6f34f2c0(结果码,0,1,1)` 创建+变体+显示＝既有层 4b
+    /// [`Self::apply_result_variant`] 承载）。
+    ///
+    /// 与 [`Self::apply_result_variant`] 同源承载（wire 映射/极性/高度），本
+    /// 入口补：①值域门升级为证据定谳面（[`resources::ResultCode::of`]）；
+    /// ②缓存站模型在身（原值缓存，非变体投影）；③域外=结构化错误不猜
+    /// （写方收窄沿留①：引擎侧 ≥3 直接写站未锁定，域外值不进任何状态）。
+    /// 幂等（同码重复施加同值）。
+    pub fn apply_result_code(&mut self, code: i32) -> Result<(), HudVariantError> {
+        let Some(rc) = resources::ResultCode::of(code) else {
+            return Err(HudVariantError::UnprovenCode(code as u32));
+        };
+        self.result_code_cache = Some(code);
+        self.apply_result_variant(rc.0)
+    }
+
+    /// 结果码会话缓存读面（`None`=未施加；值=state 0 原值，非变体投影）。
+    pub fn result_code_cache(&self) -> Option<i32> {
+        self.result_code_cache
+    }
+
     /// 对话框高度自适应值（E-0177 G2：`FUN_6f0bd7c0((重开+继续)*0.4+0.112)`——
     /// 变体施加期驱动发射根矩形〔刀C，运行期写方定谳 e0209 注记五④〕；
     /// 未施加=`None`）。
@@ -1034,6 +1080,7 @@ impl HudRuntime {
             layout_effective,
             result_dialog_visible: self.result_dialog_visible(),
             result_variant: self.result_variant,
+            result_code_cache: self.result_code_cache,
         };
         (list, stats)
     }

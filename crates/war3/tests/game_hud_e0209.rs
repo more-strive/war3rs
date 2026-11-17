@@ -608,23 +608,37 @@ fn ending_result_dialog_dynamic_emission() {
         "树内应有纹理面（GameResultBackdrop〔EscMenuBackground〕）"
     );
     for n in &textured {
-        // 纹理面分两形（归因结构，语料级）：
+        // 纹理面分两形（归因结构，语料级；E-0255 §1 消费刀改写）：
         // - 机制②载体（GameResultBackdrop：DialogBackdrop 属性点名子）=
         //   声明面零 SetPoint + bind 期注入 set_all_points 在身；
-        // - 其余纹理面（按钮族模板 Backdrop 子帧）=零布局输入且机制不施加
-        //   （CONTROL 族 ControlBackdrop 运行期写方沿留）。
+        // - 其余纹理面（按钮族 CONTROL 绑定面帧）=CONTROL 绑定趟 consumed
+        //   承载（E-0255 §1：六槽绑定+型门命中=子定义不产独立运行帧，四态
+        //   预建背板 bd750 填满控件=几何恒取控件宿主矩形）——in-situ 零贡献
+        //   的归因=按钮布局链哨兵失败（GLUETEXTBUTTON SetPoint 依赖链未解）
+        //   +consumed 零布局输入语义，非「机制未取证」；结构 quad 证明
+        //   （9 quads 钉值）见 hud_backdrop_e0255。
         if n.name.as_deref() == Some("GameResultBackdrop") {
             assert!(
                 n.layout.points.is_empty() && n.layout.set_all_points,
                 "机制②载体：声明面零 SetPoint 且注入在身"
             );
         } else {
+            // CONTROL 绑定面普查在身（父 CONTROL 定义节点的绑定趟 consumed
+            // =本面帧名命中；E-0255 §1 模型）。
+            let parent_id = n.parent.expect("按钮面帧有父（CONTROL 定义节点）");
+            let trip = war3::game_hud::backdrop::control_binding_trip(gr_tree, parent_id);
+            assert!(
+                trip.iter()
+                    .any(|s| s.bound_child.as_deref() == n.name.as_deref()),
+                "{} 应为 CONTROL 绑定趟命中面（consumed 承载）",
+                n.name.as_deref().unwrap_or("?")
+            );
             assert!(
                 n.layout.points.is_empty()
                     && !n.layout.set_all_points
                     && n.layout.width.is_none()
                     && n.layout.height.is_none(),
-                "非载体纹理面 {} 应零布局输入且机制不施加",
+                "CONTROL 绑定面 {} 应零布局输入（预建承载=几何取控件宿主矩形）",
                 n.name.as_deref().unwrap_or("?")
             );
         }

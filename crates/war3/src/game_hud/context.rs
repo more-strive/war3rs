@@ -135,13 +135,16 @@ pub struct FirstFrameStats {
     /// 结果码变体（动态层·层 4b；`None`=未施加——结果码=显式外部输入
     /// [`HudRuntime::apply_result_variant`]，快照无此字段）。
     pub result_variant: Option<crate::glue::gameover::Variant>,
+    /// 结果码会话缓存（动态层·层 4c；E-0255 §2 缓存站模型——state 0 原值
+    /// 非变体投影；`None`=未施加）。
+    pub result_code_cache: Option<i32>,
 }
 
 impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={} result-variant={:?}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={} result-variant={:?} result-code={:?}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -161,6 +164,7 @@ impl FirstFrameStats {
             self.layout_registered,
             self.result_dialog_visible,
             self.result_variant,
+            self.result_code_cache,
         )
     }
 }
