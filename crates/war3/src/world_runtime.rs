@@ -124,6 +124,12 @@ pub mod unit_decay;
 /// 验价扣账分体承载。
 pub mod production;
 
+/// 攻击执行链（E-0257 消费，2026-11-18）——伤害掷算（base×(roll+plus)
+/// 负值归零）×掷骰核（≤16 直加/>16 正态近似结构化）×伤害包 flags
+/// 0x100/0x180×闪避总站 best-rate×miss 三源×七槽契约；护甲面复用
+/// receive_damage（E-0240 同 asm）。
+pub mod attack_exec;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

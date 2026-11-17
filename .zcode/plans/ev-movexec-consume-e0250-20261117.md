@@ -197,3 +197,14 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   12 事件类=后续刀。
 - 验证：lib 4 测；全量 `./war3rs.ps1 test` exit 0 **2431 passed/
   0 failed**；`./war3rs.ps1 build` exit 0。
+
+## 刀8（E-0257 攻击执行链消费：掷算/闪避/miss，2026-11-18）
+
+- 依据：e0257.md 事实A/C/F+全链契约+验收向量 V1/V2/V5/V6。
+- 落码：`world_runtime/attack_exec.rs`（damage_roll/dice_roll/
+  get_damage_amount/damage_flags/evasion_check/missed+seven_slots）+注册。
+- 复用：护甲减伤/DamageBonus 表=receive_damage（E-0240 同 asm）。
+- 未闭（沿留）：>16 正态近似臂（FUN_6f1b35d0 体未逐=沿留①）、第二判定
+  体（沿留③）、时序五通道逐通道命名、弹道逻辑面、来源拷贝表。
+- 验证：lib 6 测；全量 `./war3rs.ps1 test` exit 0 **2437 passed/
+  0 failed**；`./war3rs.ps1 build` exit 0。
