@@ -112,6 +112,11 @@ pub mod motion_exec;
 /// 注册侧未档=显式输入边界）。
 pub mod region_detect;
 
+/// 尸体腐化触发链（E-0264 面⑤ 消费，2026-11-18）——腐化触发体
+/// FUN_6f67e8c0 全式×布防 FUN_6f67eee0（内部键 0xd019d 计时监视+比率
+/// 除法+布防旗）；就绪位写方与 DecayTime 常量值=显式输入边界。
+pub mod unit_decay;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

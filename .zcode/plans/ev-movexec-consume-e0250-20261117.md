@@ -174,3 +174,14 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   （未决④）。
 - 验证：lib 3 测+e2e 2 测；全量 `./war3rs.ps1 test` exit 0 **2424 passed
   / 0 failed**；`./war3rs.ps1 build` exit 0。
+
+## 刀6（E-0264 面⑤ 腐化触发链消费，2026-11-18）
+
+- 依据：e0264.md 面⑤/摘要 t27..t35（触发体/布防体全式+0xd019d 新键+
+  三常量域）。
+- 落码：`world_runtime/unit_decay.rs`（decay_trigger/decay_arm+
+  DecayUnitState/journal）+注册。
+- 未闭（沿留）：就绪位 0x200 写方（E-0247 域）、DecayTime 常量运行期值、
+  比率双消费体、0xd019d 到期侧。
+- 验证：lib 3 测；全量 `./war3rs.ps1 test` exit 0 **2427 passed/
+  0 failed**；`./war3rs.ps1 build` exit 0。
