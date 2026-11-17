@@ -1,0 +1,12 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job C——三链收口：①U-ER-1 核心体（FUN_6f6d03d0=FUN_6f75e4b0 内 rec+4〔obj id〕→0x104 buf 模型路径装配真身；FUN_6f756180=模型名门；FUN_6f754a40/6f754ce0=footprint 矩形角点；FUN_6f7203a0/6f712f50=逐 cell 覆盖戳记）；②地面纹理选择闭链（FUN_6f726960=tile 纹理字节 getter〔FUN_6f7250b0 的源〕；FUN_6f7279d0=角点 0x1c 记录取样 param_2 语义）；③单位→模型链（FUN_6f64e810 callers 0x6f669910/0x6f66b840=单位行消费者；FUN_6f748610 callers 0x6f712950/0x6f713700/0x6f715d20=模型装载编排宿主）；④相机 GL 矩阵入口（glFrustum/glLoadMatrixf/glMultMatrixf 导入面 xrefs——glu 族零命中后的透视构造向量；CDoodads vt+0xc0/c4 槽值；DAT_6fb6a724=footprint cell 尺度常量）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6d03d0", "0x6f756180", "0x6f726960", "0x6f7279d0", "0x6f754a40", "0x6f754ce0", "0x6f7203a0", "0x6f669910", "0x6f66b840", "0x6f712950", "0x6f713700", "0x6f715d20"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa59d3c", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb6a724", "length": 4 } },
+  { "tool": "find_xrefs_to_name", "args": { "name": "glFrustum" } },
+  { "tool": "find_xrefs_to_name", "args": { "name": "glLoadMatrixf" } },
+  { "tool": "find_xrefs_to_name", "args": { "name": "glMultMatrixf" } }
+ ]
+}

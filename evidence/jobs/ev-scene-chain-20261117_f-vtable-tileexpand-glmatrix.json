@@ -1,0 +1,11 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job F——收尾三件：①CDestructableDB::vftable 具名符号定位（FUN_6f6bf810 体内 Ghidra 直名；FUN_6f6d03d0 虚调其 +0x14 槽=模型路径格式化体——槽值与宿主名钉定）；②纹理下标→子格覆盖展开候选（FUN_6f723970=v>6 装载后处理〔FUN_6f72ee70 编排在 FUN_6f733490 之后〕、FUN_6f7140f0、FUN_6f72ad30〔1,-1〕）；③glLoadMatrixf 三站（0x6f0f0ff9/0x6f0f10ef/0x6f0f1199）宿主过程定位→世界相机矩阵体。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "find_xrefs_to_name", "args": { "name": "CDestructableDB::vftable" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f723970", "0x6f7140f0", "0x6f72ad30"] } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0f0ff9" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0f10ef" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0f1199" } }
+ ]
+}

@@ -1,0 +1,47 @@
+# == Booty Bay war3map.w3e Í·£¨ÒıÇæ¶ÁĞò FUN_6f733490£©
+# sha256(w3e)=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d
+# ver=11 letter=L flag=0 tileset_count=6 ids=['Ldrt', 'Ldro', 'Ldrg', 'Lrok', 'Lgrs', 'Lgrd']
+# ref_count=2 width=193 height=97 origin_x=-12544.0000 origin_y=-6400.0000 tiles_off=69 size=131116
+# origin ·´½âÖØ¹¹: X9=158 Y10=206 bx=-12544.0000 by=-6400.0000
+# == Booty Bay war3map.doo Í· ver=7 sub=9 count=2011 size=84486
+# rec0: type=LTlt variant=4 f=[-9088 -4160 292.625 4.71239 1.04705 1.04705 1.04705] flags=2 row=100 tail=0
+# Í¬¿Õ¼ä¶ÔÅÄ£ºflags&4==0 ¼ÇÂ¼ 2011 Ìõ£¬Ë«ÏßĞÔ»ØËãÃüÖĞ(¡Ü0.13)=1912 Î´ÖĞ=82
+# æ‘˜è¦ç”Ÿæˆï¼špython -I evidence/parsers/e0249-probe-scene-chain.py è¾“å‡ºåŸæ–‡ï¼ˆåŒè·‘åŒå“ˆå¸Œ 9eec576db9cc9f80951e982ce7717e8db099a9df47418d98f9399a3163d08e6fï¼‰
+# æ¢é’ˆ sha256ï¼šf124cae5bc331047f2c3a1c8b156fb7b9a9ad51fc23bdf3fd0874eff42489736
+== Booty Bay war3map.w3e Í·£¨ÒıÇæ¶ÁĞò FUN_6f733490£©
+sha256(w3e)=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d
+ver=11 letter=L flag=0 tileset_count=6 ids=['Ldrt', 'Ldro', 'Ldrg', 'Lrok', 'Lgrs', 'Lgrd']
+ref_count=2 width=193 height=97 origin_x=-12544.0000 origin_y=-6400.0000 tiles_off=69 size=131116
+origin ·´½âÖØ¹¹: X9=158 Y10=206 bx=-12544.0000 by=-6400.0000
+== Booty Bay war3map.doo Í· ver=7 sub=9 count=2011 size=84486
+rec0: type=LTlt variant=4 f=[-9088 -4160 292.625 4.71239 1.04705 1.04705 1.04705] flags=2 row=100 tail=0
+Í¬¿Õ¼ä¶ÔÅÄ£ºflags&4==0 ¼ÇÂ¼ 2011 Ìõ£¬Ë«ÏßĞÔ»ØËãÃüÖĞ(¡Ü0.13)=1912 Î´ÖĞ=82
+  miss rec587 LPfp f2=166.4000 calc=149.0000 cell=(113, 65)
+  miss rec589 LPfp f2=166.4000 calc=169.6024 cell=(114, 65)
+  miss rec590 LPfp f2=166.4000 calc=164.5158 cell=(116, 65)
+  miss rec604 NWsp f2=166.4000 calc=0.0000 cell=(108, 59)
+  miss rec606 NWrw f2=166.4000 calc=-0.2500 cell=(108, 65)
+  miss rec607 NWrw f2=166.4000 calc=21.0000 cell=(110, 66)
+miss ÌØÕ÷»¯£ºËÄ½Çº¬ sb bit14 »ò flag ¸ßÎ»£¨ĞüÑÂ/ÆÂµÀÓò£©=82/82
+rec0 cell=(27, 17) corners_h=[291.5, 290.0, 293.75, 318.5] bilinear=292.625000 doo_f2=292.625000 diff=0.000000
+rec0 ÊÀ½ç¡úcell: cx=27 cy=17.5 [1 cell=128u]
+mesh: sub=4x4 spacing=32.0u z_offset=+2.0 ¶¥µãÓò=(W*4+1)x(H*4+1)=773x389
+shadow: 772x388 px£¨4px/cell£¬32u/px£©rec0¡úpx=108,70
+ÎÆÀíÏÂ±ê·Ö²¼£¨½Çµã flag µÍ 4 Î»£©: {0: 1137, 1: 386, 2: 607, 3: 42, 4: 14859, 5: 1690}
+level ·Ö²¼£¨byte10 µÍ 4 Î»£©: {1: 5, 2: 3221, 3: 889, 4: 5147, 5: 480, 6: 6394, 7: 1, 8: 2584}
+== common.j Ïà»ú³£Á¿£¨E-0213 Î´¾ö2 ÓïÁÏ²à£©
+  constant camerafield CAMERA_FIELD_TARGET_DISTANCE       = ConvertCameraField(0)
+  constant camerafield CAMERA_FIELD_FARZ                  = ConvertCameraField(1)
+  constant camerafield CAMERA_FIELD_ANGLE_OF_ATTACK       = ConvertCameraField(2)
+  constant camerafield CAMERA_FIELD_FIELD_OF_VIEW         = ConvertCameraField(3)
+  constant camerafield CAMERA_FIELD_ROLL                  = ConvertCameraField(4)
+  constant camerafield CAMERA_FIELD_ROTATION              = ConvertCameraField(5)
+  constant camerafield CAMERA_FIELD_ZOFFSET               = ConvertCameraField(6)
+  constant integer        CAMERA_MARGIN_LEFT              = 0
+  constant integer        CAMERA_MARGIN_RIGHT             = 1
+  constant integer        CAMERA_MARGIN_TOP               = 2
+  constant integer        CAMERA_MARGIN_BOTTOM            = 3
+== DestructableData.slk£¨War3Patch Ê¤³ö£©ÁĞ key=1 file=5
+  LTlt ĞĞ: file='Doodads\\Terrain\\LordaeronTree\\LordaeronTree'
+  listfile Í¬Ç°×ºÔÚµµÃû 30 ¸ö: ['Doodads\\Terrain\\LordaeronTree\\LordaeronTree0.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree0D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree0S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree1.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree1D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree1S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree2.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree2D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree2S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree3.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree3D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree3S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree4.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree4D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree4S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree5.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree5D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree5S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree6.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree6D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree6S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree7.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree7D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree7S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree8.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree8D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree8S.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree9.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree9D.mdx', 'Doodads\\Terrain\\LordaeronTree\\LordaeronTree9S.mdx']
+  rec0(variant=4,life=100) ²¹È«ÃüÖĞ Doodads\Terrain\LordaeronTree\LordaeronTree4.mdx size=6713 sha256=c9d26494dbe58202f467807a8a61d8bc00ed61e86d8cb009cb971aa75f1f0113

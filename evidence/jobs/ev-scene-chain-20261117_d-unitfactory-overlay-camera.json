@@ -1,0 +1,17 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job D——四链收口：①单位→模型主向量（FUN_6f630f20=CreateUnit 0x6f1deef0 的单位工厂，E-0211y 在库锚，体未取——file 域消费/模型装载点 hunters）；②覆盖网格与附加高度（FUN_6f72a8c0=ctx+0x178 覆盖网格初始化〔FUN_6f726960 前置〕；FUN_6f726f10/6f727660=高度附加采样器〔param_4 bit1/bit2〕；FUN_6f7274a0=tileset DB getter）；③常量与槽值钉定（DAT_6fb6a6a4=level 步长、DAT_6fbede6c=level 全局偏移、DAT_6fa581e0+48B=覆盖字节 4 描述符表、0x6fa4adb0/0x6f962b8c=模型路径尾缀双串、CDoodads vt+0x14〔0x6fa59c90〕=FUN_6f6d03d0 虚格式化槽）；④FUN_6f75e4b0 汇编=FUN_6f6d03d0 调用站 ECX 定谳；⑤GL 矩阵入口名查（glFrustum/glLoadMatrixf/glMultMatrixf——Ghidra 名称库检索，OPENGL32 序号外部符形态）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f630f20", "0x6f72a8c0", "0x6f726f10", "0x6f727660", "0x6f7274a0"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f75e4b0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa59c90", "length": 8 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb6a6a4", "length": 4 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbede6c", "length": 4 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa581e0", "length": 48 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa4adb0", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f962b8c", "length": 16 } },
+  { "tool": "search_procedures", "args": { "pattern": "glFrustum", "mode": "literal" } },
+  { "tool": "search_procedures", "args": { "pattern": "glLoadMatrix", "mode": "literal" } },
+  { "tool": "search_procedures", "args": { "pattern": "glMultMatrix", "mode": "literal" } }
+ ]
+}

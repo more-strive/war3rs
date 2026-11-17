@@ -1,0 +1,15 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job B——三面续：①地形纹理选择与高度插值真身（FUN_6f7250b0/6f725150=逐 cell 纹理选择消费者〔6f7178d0 已证调用形，体未取〕；FUN_6f727a80=角点 0x1c 记录取值〔param_2=7 语义〕；FUN_6f72c2f0=双线性插值；FUN_6f7441f0/6f727920=角点世界 xy；FUN_6f725030=脏矩形；FUN_6f7329a0=行/列→角点下标；FUN_6f703410=20 纹理槽表；DAT_6fb6a67c=细分间距常量）；②实体→模型链（FUN_6f74e120=模型挂接 flags 位13、FUN_6f75e4b0=CDoodads vt+0xa8 模型生成、FUN_6f74e420=vt+0xc0/c4 模型/声音名查、FUN_6f74d500=插入后处理器链、FUN_6f758300=record 装配后半——E-0229 增补十三未决17 全部体未逐；FUN_6f64e810 单位行构造器 callers→file 域消费链；FUN_6f748610 模型装载编排 callers）；③相机投影探查（gluPerspective/gluLookAt 导入面——E-0235 仅证 glOrtho=UI 带）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f727a80", "0x6f72c2f0", "0x6f7441f0", "0x6f727920", "0x6f725030", "0x6f7250b0", "0x6f725150", "0x6f7329a0", "0x6f703410", "0x6f6d1860"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb6a67c", "length": 16 } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7250b0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f74e120", "0x6f75e4b0", "0x6f74e420", "0x6f74d500", "0x6f758300"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f64e810" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f748610" } },
+  { "tool": "search_strings", "args": { "pattern": "gluPerspective" } },
+  { "tool": "search_strings", "args": { "pattern": "gluLookAt" } },
+  { "tool": "search_strings", "args": { "pattern": "gluProject" } }
+ ]
+}

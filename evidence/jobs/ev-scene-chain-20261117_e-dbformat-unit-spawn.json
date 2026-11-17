@@ -1,0 +1,8 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job E——链尾收口：①FUN_6f6bf810=CDestructableDB ctor（vtable 基址→slot+0x14=模型路径虚格式化体定位——FUN_6f6d03d0 经 CDoodads+0xf8〔asm 钉定〕虚调其 vt+0x14，objId+kind8→0x104 buf）；②FUN_6f65a140=单位生成真身（FUN_6f630f20 薄壳下游，0x502 类型参——file 域消费/模型装载点）；③纹理下标展开通道（FUN_6f7296f0/FUN_6f72b160=装载后处理带候选——entry+8 纹理字节→4×4 子格覆盖网格 ctx+0x17c）；④glLoadMatrixf（EXTERNAL:0x204）callers=世界相机矩阵宿主候选。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f65a140", "0x6f6bf810", "0x6f7296f0", "0x6f72b160"] } },
+  { "tool": "xrefs", "args": { "address": "EXTERNAL:0x204" } }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "_comment": "ev-scene-chain-20261117 窗 Job A——面②地形→世界坐标/纹理链。空洞依据：FUN_6f71f0c0（地形高度采样，E-0229 E-2 仅到调用形 cell=(x−界)×0.0078125，体未取）；FUN_6f72d810/6f724fd0/6f72d8e0（可玩区四界域 this+0x7ec..0x7f8，仅 caller 形）；0x6f6ed730/0x6f7178d0（地形瓦片带/脏区重建，E-0235 事实⑩仅到 PTYP=2 发射形，体未取——地面纹理选择/UV/拼块真身）；FUN_6f72f640/FUN_6f713e40（tileset 字母路径/逐 id 装载，E-0212 刀15 仅到「装载路径入参」粒度）；FUN_6f713920（阴影贴印 f0/f1→像素，E-0229 渲染域交接沿留）。问：①高度场来源（byte9/byte10/level nibble 语义）与缩放插值；②地形网格顶点世界坐标构造（×128?）与地面纹理下标/UV 公式；③tileset id→资源路径定谳；④阴影贴印像素映射公式。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f71f0c0", "0x6f72d810", "0x6f724fd0", "0x6f72d650", "0x6f72d8e0", "0x6f72f640", "0x6f713e40"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6ed730", "0x6f7178d0", "0x6f713920"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f71f0c0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6ed730" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7178d0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f713e40" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f71f0c0" } }
+ ]
+}
