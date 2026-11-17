@@ -1,0 +1,45 @@
+{
+  "_comment": "E-0262 对局鼠标带+选择域（原投递名 e0260-g-vtnames，撞号让号后以 e0262 名重建可重投配方；原始调用序与 raw 一一对应；目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 共享热桥）。",
+  "calls": [
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6fb8e994",
+        "length": 64
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6fb83950",
+        "length": 64
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f98dcb0",
+        "length": 128
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f995540",
+        "length": 160
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f368d60"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f36ec40"
+      }
+    }
+  ]
+}

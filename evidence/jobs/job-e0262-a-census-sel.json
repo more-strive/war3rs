@@ -1,0 +1,146 @@
+{
+  "_comment": "E-0262 对局鼠标带+选择域（原投递名 e0260-a-census-sel，撞号让号后以 e0262 名重建可重投配方；原始调用序与 raw 一一对应；目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 共享热桥）。",
+  "calls": [
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "64 00 06 40",
+        "start": "0x6f001000",
+        "end": "0x6f94d000",
+        "limit": 200
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "AVCSelectionWar3",
+        "mode": "literal"
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "AVCGroup@@",
+        "mode": "literal"
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "AVCCommandBar",
+        "mode": "literal"
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "AVCSelectionCircleTokenizer",
+        "mode": "literal"
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "SelectionCircle",
+        "mode": "literal",
+        "limit": 50
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f1e6bf0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f7734c0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f773490"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f2110e0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f275d90"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f275d90"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69d0c0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69deb0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69e060"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69e770"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69b930"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69c0d0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f699da0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69a920"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69ad70"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69aa90"
+      }
+    }
+  ]
+}

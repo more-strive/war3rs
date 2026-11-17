@@ -1,0 +1,99 @@
+{
+  "_comment": "E-0262 对局鼠标带+选择域（原投递名 e0260-e-vtclass，撞号让号后以 e0262 名重建可重投配方；原始调用序与 raw 一一对应；目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 共享热桥）。",
+  "calls": [
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "20 db a7 6f",
+        "start": "0x6f940000",
+        "end": "0x6fa00000",
+        "limit": 10
+      }
+    },
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "a8 76 a8 6f",
+        "start": "0x6f940000",
+        "end": "0x6fa00000",
+        "limit": 10
+      }
+    },
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "f4 64 a8 6f",
+        "start": "0x6f940000",
+        "end": "0x6fa00000",
+        "limit": 10
+      }
+    },
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "90 37 b8 6f",
+        "start": "0x6f940000",
+        "end": "0x6fc00000",
+        "limit": 10
+      }
+    },
+    {
+      "tool": "search_bytes",
+      "args": {
+        "pattern": "d4 44 b8 6f",
+        "start": "0x6f940000",
+        "end": "0x6fc00000",
+        "limit": 10
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f991860",
+        "length": 176
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3683f0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f36d5c0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f36d700"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f36d870"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3c2a90"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f357810"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f36d530"
+      }
+    }
+  ]
+}

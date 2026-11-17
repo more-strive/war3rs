@@ -1,0 +1,162 @@
+{
+  "_comment": "E-0262 对局鼠标带+选择域（原投递名 e0260-b-selchain，撞号让号后以 e0262 名重建可重投配方；原始调用序与 raw 一一对应；目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 共享热桥）。",
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f275d90"
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f1e6bf0"
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f7734c0"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6fb887c8"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6fb83798"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6fb8e190"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6fb8d470"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f1d03d0"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69d0c0"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69deb0"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69e060"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69e770"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69b930"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f69c0d0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69f5f0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69f8d0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69f7b0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69f9d0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f69fb40"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f375ca0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3aa5e0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f357810"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f1e0e80"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f1e0f00"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3a0600"
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "SelectionCircle",
+        "mode": "literal"
+      }
+    }
+  ]
+}
