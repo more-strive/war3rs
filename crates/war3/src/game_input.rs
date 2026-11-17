@@ -51,6 +51,9 @@ pub mod source;
 /// 客户端窗口输入面，2026-11-16：WindowEvent→InputRing 帧间采集）。
 #[cfg(feature = "render")]
 pub mod winit_host;
+/// 对局选择域：选集存储/变更+控制组+选择族命令构造与 wire 序列化
+/// （E-0262 消费刀，2026-11-17——选择命令数据链，不含输入起源）。
+pub mod selection;
 
 pub use queue::{
     BusLedgerRow, CameraCommandQueue, InputCommandBus, PanApply, QueuedPan, StampDisposition,
