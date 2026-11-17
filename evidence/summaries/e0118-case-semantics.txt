@@ -4,6 +4,7 @@ raw sha256: 0833f4b73930d0c80f7bbe0064c3b6a71df8fed9dc56465b9b456fd97a3d65c3 / a
 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 分发体: Main 0x6f2d0db0(26 case)/Chatroom 0x6f2d0270(8)/ChatPanel 0x6f2cfbc0(67)；下行注册对源=E-0102 表([15] regs=10/[16] regs=0)
 签名图例: 切屏=调 FUN_6f2e6520；弹窗=调 FUN_6f090b00；578=Ordinal_578 查名
+勘正 2026-11-17（E-0246①④；探针 probe_ev-p1-popup 76/76 断言双跑同哈希 73c60f38…6de）: FUN_6f090b00=按名取串原语非弹窗构造——上图例「弹窗=调 FUN_6f090b00」签名证伪；BNet c1/c2/0xc/0xe 四行体内零调用（纯状态写，job F 汇编逐站），行内已勘正（旧 20/28 行切片越界混入邻体调用）；其余 [弹窗] 行=取串站点候选（勘误候选归各归属窗，见 docs/evidence/e0246.md 勘误候选面）
 
 == Main ==
   case 0   FUN_6f2dca70  11行 [-] 注:TOSButton 注册对 0→条款面板装入(FUN_6f2ddbd0 面板族)
@@ -75,10 +76,12 @@ Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 == ChatPanel ==
   case 0   FUN_6f2dc560   8行 [-] 
         调: FUN_6f2e3c40
-  case 1   FUN_6f2daa20  20行 [弹窗] 
-        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2ee230 FUN_6f771125
-  case 2   FUN_6f2dcc00  20行 [弹窗] 
-        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+  case 1   FUN_6f2daa20  20行 [状态写] 勘正2026-11-17/E-0246④jobF:体内零调用(零取串/零弹窗),旧[弹窗]标签证伪
+        旧切片调(越界混入,parse记录保留): FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2ee230 FUN_6f771125
+        真体/邻体(实为状态写+FUN_6f0b0450 音频族+FUN_6f2ddbd0,详见e0246.md事实④)
+  case 2   FUN_6f2dcc00  20行 [状态写] 勘正2026-11-17/E-0246④jobF:体内零调用(零取串/零弹窗),旧[弹窗]标签证伪
+        旧切片调(越界混入,parse记录保留): FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+        真体/邻体(实为状态写+FUN_6f0b0450 音频族+FUN_6f2ddbd0,详见e0246.md事实④)
   case 3   FUN_6f2cdb90   8行 [-] 
         调: FUN_6f2e3c40
   case 4   FUN_6f2dd650  28行 [弹窗] 
@@ -91,12 +94,14 @@ Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
         调: FUN_6f2e8380
   case b   FUN_6f2cf540   8行 [-] 
         调: FUN_6f2e8380
-  case c   FUN_6f2daab0  20行 [弹窗] 
-        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+  case c   FUN_6f2daab0  20行 [状态写] 勘正2026-11-17/E-0246④jobF:体内零调用(零取串/零弹窗),旧[弹窗]标签证伪
+        旧切片调(越界混入,parse记录保留): FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+        真体/邻体(实为状态写+FUN_6f0b0450 音频族+FUN_6f2ddbd0,详见e0246.md事实④)
   case d   FUN_6f2d59d0   8行 [-] 
         调: FUN_6f2ebda0
-  case e   FUN_6f2d6800  28行 [弹窗] 
-        调: FUN_6f090b00 FUN_6f0aedf0 FUN_6f29e8f0 FUN_6f2a2300 FUN_6f2c4180 FUN_6f2e8380 FUN_6f771125
+  case e   FUN_6f2d6800  28行 [状态写] 勘正2026-11-17/E-0246④jobF:体内零调用(零取串/零弹窗),旧[弹窗]标签证伪
+        旧切片调(越界混入,parse记录保留): FUN_6f090b00 FUN_6f0aedf0 FUN_6f29e8f0 FUN_6f2a2300 FUN_6f2c4180 FUN_6f2e8380 FUN_6f771125
+        真体/邻体(实为状态写+FUN_6f0b0450 音频族+FUN_6f2ddbd0,详见e0246.md事实④)
   case f   FUN_6f2c80c0  15行 [-] 
         调: FUN_6f2e8380
   case 10  FUN_6f2c7170  16行 [-] 注:"BNET_STATUS_ANONSEARCH_CANCEL" 匿名搜索取消
