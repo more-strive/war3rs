@@ -1,17 +1,17 @@
-//! game_client 入口专项验收（2026-11-16 game_client 班）：`CARGO_BIN_EXE_
-//! game_client` 子进程断言——目标链「winit→wgpu Surface→(装载)→WorldEntryChain
-//! →FrameDriver→RenderFrame→present→exit」的结构化行+退出码面。
+//! game_client 入口专项验收（2026-11-16 game_client 班；2026-11-17 断口消除
+//! 刀更新）：`CARGO_BIN_EXE_game_client` 子进程断言——目标链「装载→脚本引导
+//! （装载核期 config）→世界入口→main@世界启动期」的结构化行+退出码面。
 //!
 //! 证据（在库，零新取证）：E-0231（FrameDriver/世界入口接缝）、E-0212/E-0228
 //! （装载失败面）、E-0209（HUD 绑定）、E-0213 面②/E-0177（退出链）、E-0218/
-//! E-0039（安装根前检名表）、E-0206/E-0104（Live 纪律——session_phase 逐帧
-//! 恒 WaitWorld，由 bin 内审计行承载）、world_events（可玩性恒假）。
+//! E-0039（安装根前检名表）、E-0211 增补J3/K（脚本两站两时点+三文件单元）×
+//! E-0044/E-0098/E-0130（生效覆盖序）、E-0206/E-0104（Live 纪律）。
 //!
-//! **边界声明**：本套件验证的是**工程接缝**（结构化行为面），不宣称真实对局/
-//! 可玩——`PLAYABILITY playable=false` 断言即红线锚（世界模拟本体=Pending、
-//! 单位移动/寻路/战斗伤害/AI=Unsupported 在册）。窗口化真机开窗验证归
-//! TR-HARNESS/他机（E-0131 口径）；GPU 失败注入不可无头确定性构造=沿留
-//! （`GPU-FAILED`+码 5 代码路径在 bin 内，映射面由单元测/代码路径承载）。
+//! **边界声明（断口消除刀）**：真实地图入口的 main 站当前最远停点=码 6
+//! （uninit-slot 压栈门，K⑥ null 注入未决）→ Booty Bay 地图相位=**结构化
+//! 受阻+码 8+不假开局**（不开跑站/不进帧循环/不呈现）。开跑站/离屏呈现/
+//! 输入环全链 e2e 归 null 修复后（K⑥ 闭）与生命周期整合窗；窗口化真机开窗
+//! 验证归 TR-HARNESS/他机（E-0131 口径）。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 war3.mpq 缺失即 skip（带
 //! 原因行，不静默绿）。
@@ -80,23 +80,14 @@ fn run_bin(args: &[&str]) -> (i32, String) {
     (code, stdout)
 }
 
-/// 从 `KEY=VALUE` 行（SUMMARY/PLAYABILITY）按 token 取值。
-fn token<'a>(line: &'a str, key: &str) -> &'a str {
-    line.split_whitespace()
-        .find(|t| t.starts_with(key) && t.contains('='))
-        .and_then(|t| t.split_once('=').map(|(_, v)| v))
-        .unwrap_or("")
-}
-
-fn summary_line(out: &str) -> &str {
-    out.lines()
-        .find(|l| l.starts_with("SUMMARY"))
-        .expect("缺 SUMMARY 行")
-}
-
-/// ① 无头正链：固定帧驱动+开跑站+真 GameTick+离屏呈现+退出链+可玩性恒假。
+/// ① 地图相位脚本链阻断面（2026-11-17 断口消除刀更新）：真实地图入口现在
+/// 走完整脚本引导（有效覆盖序三文件单元→编译→config@装载核→begin_world→
+/// main@世界启动期）；Booty Bay 生效链 main 当前最远停点=码 6（uninit-slot
+/// 压栈门，K⑥ null 注入未决面）→ **结构化受阻+码 8+不假开局**（不开跑站/
+/// 不进帧循环/不呈现/不报启动成功——旧「正常退出即启动成功」红线废除）。
+/// 开跑站/离屏呈现/输入环全链 e2e 归 null 修复后（K⑥ 闭）与生命周期整合窗。
 #[test]
-fn headless_fixed_frames_full_chain_structured() {
+fn headless_map_phase_blocks_at_main_stop_no_fake_start() {
     let Some(booty) = booty_path("chain") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -117,85 +108,32 @@ fn headless_fixed_frames_full_chain_structured() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    if code == 5 && out.contains("warp-adapter-unavailable") {
-        // WARP 配方施加后仍不可得=环境面（render_terrain_gpu SKIP_ENV 同款
-        // 口径）：降级断言=GPU 失败结构化返回本身+链前段（装载/世界入口/
-        // 开跑站已证），呈现段归配方环境。
-        eprintln!("SKIP_ENV: WARP 适配器不可得（配方后仍缺）——GPU 失败结构化面验证：\n{out}");
-        for needle in [
-            "SESSION-STARTED map=",
-            "HUD-BOUND frames=",
-            "WORLD-STARTED",
-            "GATE-OPENED state=GAME_STATE_PLAYING",
-            "GPU-FAILED stage=offscreen_gfx",
-        ] {
-            assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
-        }
-        return;
-    }
-    assert_eq!(code, 0, "无头正链应码 0：\n{out}");
+    assert_eq!(code, 8, "main 非完成=脚本受阻码 8：\n{out}");
+    // 生效覆盖序脚本链逐站（War3Patch 生效源=E-0130 胜者；非 war3.mpq 被覆盖份）。
     for needle in [
-        "INSTALL-ROOT root=",
         "SESSION-STARTED map=",
-        "HUD-BOUND frames=",
         "JASS-GATE state=scanned ok=true",
+        "SCRIPT-UNIT third=war3map.j resolve=war3map-fallback common=War3Patch.mpq:",
+        "SCRIPT-COMPILE words=",
+        "SCRIPT-CONFIG ok code=1",
         "WORLD-STARTED",
-        "GATE-OPENED state=GAME_STATE_PLAYING",
-        "PRESENTED quads=",
-        "PLAYABILITY playable=false",
-        "EXITED phases=3",
+        "SCRIPT-MAIN-BLOCKED detail=exit code=6 (uninit-slot-gate)",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
     }
-    // 真实地图首帧三体（2026-11-16 渲染链窗）：地形层（BootyBay w3e 锚
-    // v11/'L'/193×97——E-0212 刀15 同源）+已证模型层（HeroArchMage 语义
-    // 行）+PRESENTED terrain/model 在场位。**红线：不宣称真实地图渲染
-    // 完成**（诊断地形=验证面编码；模型=显式已证语料档非实体驱动）。
-    for needle in [
-        "SCENE-TERRAIN version=11 tileset=L w=193 h=97 tiles=18721",
-        "SCENE-MODEL path=Units\\Human\\HeroArchMage\\HeroArchMage.mdx parts=",
-        "PRESENTED quads=",
+    // 不假开局红线：受阻后无开跑站/帧循环/呈现/汇总。
+    for banned in [
+        "GATE-OPENED",
+        "PRESENTED",
+        "EXITED",
+        "SUMMARY",
+        "playable=true",
     ] {
-        assert!(out.contains(needle), "缺场景行 `{needle}`：\n{out}");
-    }
-    let presented = out
-        .lines()
-        .find(|l| l.starts_with("PRESENTED "))
-        .expect("PRESENTED 行在档");
-    for needle in ["terrain=1", "model=1", "anim=0"] {
         assert!(
-            presented.contains(needle),
-            "PRESENTED 缺 `{needle}`（地形/模型在场+首帧动画位）：{presented}"
+            !out.contains(banned),
+            "受阻后不得出现 `{banned}`（假开局红线）：\n{out}"
         );
     }
-    let summary = summary_line(&out);
-    assert_eq!(token(summary, "frames"), "8", "固定帧数回显：{summary}");
-    let ticks: u32 = token(summary, "game_ticks")
-        .parse()
-        .expect("game_ticks 数值");
-    assert!(ticks > 0, "开跑+信用供给应有 GameTick：{summary}");
-    assert_eq!(
-        token(summary, "live_violations"),
-        "0",
-        "Live 纪律逐帧审计零违例：{summary}"
-    );
-    assert_eq!(
-        token(summary, "presented"),
-        "1",
-        "无头末帧一次呈现：{summary}"
-    );
-    let pumped: usize = token(summary, "game_ticks_pumped")
-        .parse()
-        .expect("game_ticks_pumped 数值");
-    assert_eq!(
-        pumped, ticks as usize,
-        "泵通知数=GameTick 数（单一泵）：{summary}"
-    );
-    // 红线：任何行不得宣称可玩。
-    assert!(
-        !out.contains("playable=true"),
-        "不得宣称可玩（world_events Pending/Unsupported 在册）：\n{out}"
-    );
 }
 
 /// ② 地图缺失：Locate 存在门失败→结构化 LOAD-FAILED+码 4。
@@ -273,12 +211,13 @@ fn jass_gate_closed_structured_exit_code() {
     );
 }
 
-/// ⑤ 输入脚本（P1 客户端窗口输入面，2026-11-16）：headless 显式输入序列
-/// 经宿主域构造器→采集环→驱动帧①步——Return press/release（open 门）=
-/// 暂停命令对+再激活=恢复（配对语义）；SUMMARY 记账（inputs_pushed/
-/// pause_outbound）与总线 ledger 单一源一致。真机实窗序列归 TR-HARNESS。
+/// ⑤ 输入脚本（P1 客户端窗口输入面，2026-11-16；2026-11-17 断口消除刀更
+/// 新）：地图相位在 main 停点受阻（码 8）——帧循环不进，输入序列的**采集/
+/// 配对语义 e2e 随之悬置**（构造器/采集环/配对面=lib 级套件承载：world_
+/// entry_script_e0231/client_input；复活=K⑥ null 修复后 main 可完成）。
+/// 本测保真面：坏 token 用法错仍 fail-fast（⑦）+受阻断行如实（当前期望）。
 #[test]
-fn input_script_pause_pair_open_gate() {
+fn input_script_face_blocked_at_main_stop() {
     let Some(booty) = booty_path("inscript") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -303,32 +242,19 @@ fn input_script_pause_pair_open_gate() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    if code == 5 && out.contains("warp-adapter-unavailable") {
-        eprintln!("SKIP_ENV: WARP 适配器不可得——{out}");
-        return;
-    }
-    assert_eq!(code, 0, "输入脚本正链应码 0：\n{out}");
-    for needle in [
-        "INPUT-SCRIPT frames=4 tokens=4",
-        "INPUT-GATE activate=open",
-        "EXITED phases=",
-    ] {
-        assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
-    }
-    let s = summary_line(&out);
-    assert_eq!(token(s, "inputs_pushed"), "4", "SUMMARY 记账：\n{s}");
-    assert_eq!(
-        token(s, "pause_outbound"),
-        "2",
-        "暂停+恢复两条出站镜像：\n{s}"
+    assert_eq!(code, 8, "main 停点受阻码 8（帧循环不进）：\n{out}");
+    assert!(out.contains("SCRIPT-MAIN-BLOCKED"), "受阻断行：\n{out}");
+    assert!(
+        !out.contains("INPUT-SCRIPT frames="),
+        "帧循环未进=INPUT-SCRIPT 逐帧行不出现：\n{out}"
     );
-    assert_eq!(token(s, "input_notes"), "2", "两次 press 登记 Noted：\n{s}");
 }
 
-/// ⑥ 缺省门（blocked=无 glue 焦点面诚实读数）：同脚本零命令——press/
-/// release 全 ActivateBlocked 注记（Noted），无出站镜像、暂停镜像不动。
+/// ⑥ 缺省门 face（原 blocked 门零命令 e2e；断口消除刀更新同⑤）：地图相位
+/// 受阻=帧循环不进——blocked 门语义由 lib 级套件承载（client_input），本测
+/// 钉定受阻断行（当前真实预期；复活条件同⑤）。
 #[test]
-fn input_script_blocked_gate_no_commands() {
+fn input_script_blocked_gate_face_blocked_at_main_stop() {
     let Some(booty) = booty_path("inscriptb") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -351,19 +277,12 @@ fn input_script_blocked_gate_no_commands() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    if code == 5 && out.contains("warp-adapter-unavailable") {
-        eprintln!("SKIP_ENV: WARP 适配器不可得——{out}");
-        return;
-    }
-    assert_eq!(code, 0, "blocked 门正链应码 0：\n{out}");
+    assert_eq!(code, 8, "main 停点受阻码 8：\n{out}");
     assert!(
-        out.contains("INPUT-GATE activate=blocked"),
-        "门状态行：\n{out}"
+        out.contains("SCRIPT-MAIN-BLOCKED detail=exit code=6 (uninit-slot-gate)"),
+        "受阻停点停点行：\n{out}"
     );
-    let s = summary_line(&out);
-    assert_eq!(token(s, "inputs_pushed"), "2", "采集两条：\n{s}");
-    assert_eq!(token(s, "pause_outbound"), "0", "零命令：\n{s}");
-    assert_eq!(token(s, "input_notes"), "2", "全 Noted 注记：\n{s}");
+    assert!(!out.contains("SUMMARY"), "受阻后不得出对局汇总：\n{out}");
 }
 
 /// ⑦ 坏 token=用法错（fail-fast：脚本解析先于装载，不触盘）。

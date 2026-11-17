@@ -121,6 +121,8 @@ use winit::window::{Fullscreen, Window, WindowAttributes};
 
 mod menu;
 
+mod script_bootstrap;
+
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 const HOST_W: u32 = 800;
 const HOST_H: u32 = 600;
@@ -136,6 +138,7 @@ const EXIT_MAP: i32 = 4;
 const EXIT_GPU: i32 = 5;
 const EXIT_JASS: i32 = 6;
 const EXIT_WORLD: i32 = 7;
+const EXIT_SCRIPT: i32 = 8;
 
 const USAGE: &str = "\
 game-client -- war3rs formal game entry (menu phase | map/world composition root;
@@ -188,10 +191,17 @@ Options:
                      E-0036 hive/prefix)
   --window           windowed switch (E-0139 switch 8; overrides base;
                      window creation = CW_USEDEFAULT x4, E-0012)
+  --timer-clock ts   script lane timer-domain readings: gate=open and the
+                     [timer+0x48] refresh source = frame ts arithmetic
+                     seconds (supply policy declared; [game+0x48] writer
+                     unproven = E-0231 open-8; war3_game same form; NOT an
+                     engine-semantics claim)
   -h | --help        this help
 
 Exit codes: 0 ok/exit; 2 usage; 3 install-root; 4 map/load; 5 gpu; 6 jass;
-7 world-entry/stations/frame-anomaly
+7 world-entry/stations/frame-anomaly; 8 script bootstrap/lane (three-file
+unit, compile, config@load-core, main@world-start non-completion = blocked,
+no fake start)
 ";
 
 fn main() {
@@ -220,6 +230,7 @@ struct Args {
     activate_gate_open: bool,
     sw_fullscreen: bool,
     sw_window: bool,
+    timer_clock: bool,
 }
 
 impl Default for Args {
@@ -241,6 +252,7 @@ impl Default for Args {
             activate_gate_open: false,
             sw_fullscreen: false,
             sw_window: false,
+            timer_clock: false,
         }
     }
 }
@@ -350,6 +362,13 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
             },
             "--fullscreen" => args.sw_fullscreen = true,
             "--window" => args.sw_window = true,
+            "--timer-clock" => match value().as_deref() {
+                Some("ts") => args.timer_clock = true,
+                other => {
+                    eprintln!("ARG-ERROR: --timer-clock only supports ts (single supply policy): {other:?}\n\n{USAGE}");
+                    return Err(EXIT_USAGE);
+                }
+            },
             other => {
                 eprintln!("ARG-ERROR: unknown argument {other:?}\n\n{USAGE}");
                 return Err(EXIT_USAGE);
@@ -538,6 +557,12 @@ struct ClientHost {
     game_ticks_pumped: usize,
     /// HUD 刷新通知计数（宿主契约面审计）。
     hud_refreshes: usize,
+    /// 脚本车道定时器域读数（`--timer-clock ts`）：门=开、[timer+0x48] 刷新
+    /// 源=帧 ts 算术秒（供给策略声明见 USAGE/模块头；写方未证=E-0231 未决⑧
+    /// ——显式输入非引擎语义断言）。缺省=trait 默认（门关=车道零步进）。
+    timer_clock: bool,
+    /// 族 +0x48 刷新读数当前值（帧前由入口逐帧供给）。
+    now_sec: f32,
 }
 
 impl WorldStartHost for ClientHost {
@@ -596,6 +621,12 @@ impl WorldTickHost for ClientHost {
     fn hud_refresh(&mut self, _cause: HudRefreshCause) {
         self.hud_refreshes += 1;
     }
+    fn timer_gate_38(&mut self) -> bool {
+        self.timer_clock
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.now_sec
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -618,6 +649,111 @@ fn jass_gate_from_source(
     } else {
         (ok, label)
     }
+}
+
+// ---------------------------------------------------------------------------
+// 脚本引导·装载核期（script_bootstrap 接缝；2026-11-17 断口消除刀）
+// ---------------------------------------------------------------------------
+
+/// 生效读面 → 审计字段（`{来源档}:{字节数}`；读面缺席=missing）。
+fn source_field(reads: &[script_bootstrap::TracedRead], logical: &str) -> String {
+    for r in reads {
+        if r.served_name == logical || r.served_name.ends_with(&format!("\\{logical}")) {
+            return format!("{}:{}", r.source, r.bytes);
+        }
+    }
+    "missing".to_string()
+}
+
+/// 装载核期引导（解析→三文件单元→编译→车道→config）。逐阶段结构化输出；
+/// 失败/非完成=显式失败行+EXIT_SCRIPT（不进世界启动——禁「正常退出即启动
+/// 成功」）。时点=**begin_world 之前**（E-0211 J3：config@装载核 0x6f1c61fb）。
+fn script_bootstrap_stage(
+    driver: &mut FrameDriver<ClientHost>,
+    root: &Path,
+    map_path: &str,
+) -> Result<(), i32> {
+    let store = match script_bootstrap::ChainScriptStore::open(root, Path::new(map_path)) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("SCRIPT-STORE-FAILED reason={e:?} (map archive + four install MPQs)");
+            return Err(EXIT_SCRIPT);
+        }
+    };
+    // 地图档已在 store 开启=挂载态（引擎 FUN_6f76ed90≠0 对应面）。
+    let unit = match script_bootstrap::load_and_compile_unit(&store, map_path, true) {
+        Ok(u) => u,
+        Err(script_bootstrap::BootstrapFailure::NameResolution) => {
+            println!("SCRIPT-RESOLVE-FAILED reason=no-third-script (FUN_6f76e2d0 three-gate)");
+            return Err(EXIT_SCRIPT);
+        }
+        Err(script_bootstrap::BootstrapFailure::UnitLoad(e)) => {
+            println!("SCRIPT-UNIT-FAILED reason={e:?} (FUN_6f1efac0 three mandatory gates)");
+            return Err(EXIT_SCRIPT);
+        }
+        Err(script_bootstrap::BootstrapFailure::NotUtf8 { file, bytes }) => {
+            println!("SCRIPT-UNIT-FAILED reason=not-utf8 file={file} bytes={bytes}");
+            return Err(EXIT_SCRIPT);
+        }
+        Err(script_bootstrap::BootstrapFailure::Compile(e)) => {
+            println!("SCRIPT-COMPILE-FAILED reason={e:?}");
+            return Err(EXIT_SCRIPT);
+        }
+        Err(other) => {
+            println!("SCRIPT-BOOTSTRAP-FAILED reason={other:?}");
+            return Err(EXIT_SCRIPT);
+        }
+    };
+    let (words, symbols, notes, decls, types) = (
+        unit.compiled.words.len(),
+        unit.compiled.symbol_names.len(),
+        unit.compiled.unsupported.len(),
+        unit.compiled.native_decls,
+        unit.compiled.type_decls,
+    );
+    println!(
+        "SCRIPT-UNIT third={} resolve={} common={} blizzard={} third={} chain_hash={:#x} \
+         (effective coverage chain: map-nested + Patch(8)>Local(3)>X(1)>war3(0), E-0044/E-0098/E-0130)",
+        unit.third_name,
+        unit.resolve_mode,
+        source_field(&unit.sources, "common.j"),
+        source_field(&unit.sources, "blizzard.j"),
+        source_field(&unit.sources, &unit.third_name),
+        unit.chain_hash,
+    );
+    println!(
+        "SCRIPT-COMPILE words={words} symbols={symbols} notes={notes} native_decls={decls} type_decls={types}"
+    );
+    let report = match driver.act(|chain, _| script_bootstrap::install_and_boot_config(chain, unit))
+    {
+        Ok(r) => r,
+        Err(script_bootstrap::BootstrapFailure::LaneInstall(e)) => {
+            println!("SCRIPT-LANE-FAILED reason={e:?} (load_stream symref resolution)");
+            return Err(EXIT_SCRIPT);
+        }
+        Err(script_bootstrap::BootstrapFailure::ConfigNonCompletion { init, detail }) => {
+            println!(
+                "SCRIPT-CONFIG-BLOCKED detail={detail} init={}/{} (load-core failure face: EAX==1 gate)",
+                init.completed, init.ran
+            );
+            return Err(EXIT_SCRIPT);
+        }
+        Err(other) => {
+            println!("SCRIPT-BOOTSTRAP-FAILED reason={other:?}");
+            return Err(EXIT_SCRIPT);
+        }
+    };
+    println!(
+        "SCRIPT-CONFIG ok code={} ret={} init={}/{} (load-core station passed; begin_world next)",
+        report.exit_code,
+        report
+            .return_value
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "-".into()),
+        report.init.completed,
+        report.init.ran,
+    );
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -902,6 +1038,11 @@ fn run_headless(
         }
         let input = input_host.frame(ts_of(frame_i, 25), gate, SendGateReadings::OPEN, None);
         frame_i += 1;
+        // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略，窗口化支
+        // ClientApp::frame 同形）。
+        if args.timer_clock {
+            driver.host_mut().now_sec = input.ts_ms as f32 / 1000.0;
+        }
         push_frame_audited(&mut driver, input, &mut tally);
     }
 
@@ -1202,6 +1343,8 @@ struct ClientApp {
     gate: ActivateGate,
     /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
     mode_prefs: Option<ModePrefs>,
+    /// 车道定时器域读数供给（`--timer-clock ts`；headless 支 args 同名位）。
+    timer_clock: bool,
 }
 
 impl ClientApp {
@@ -1235,6 +1378,7 @@ impl ClientApp {
             input: WinitInputHost::new(),
             gate,
             mode_prefs,
+            timer_clock: args.timer_clock,
         }
     }
 
@@ -1261,6 +1405,11 @@ impl ClientApp {
     /// RenderFrame（HUD DrawList → clear→直绘→present）。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
         let ts_ms = self.cadence.next_ts();
+        // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
+        // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
+        if self.timer_clock {
+            self.driver.host_mut().now_sec = ts_ms as f32 / 1000.0;
+        }
         let input = self
             .input
             .frame(ts_ms, self.gate, SendGateReadings::OPEN, None);
@@ -1688,8 +1837,18 @@ fn real_main() -> i32 {
             credit_grants: args.credit,
             game_ticks_pumped: 0,
             hud_refreshes: 0,
+            timer_clock: args.timer_clock,
+            now_sec: 0.0,
         },
     );
+
+    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀）：有效覆盖序三文件单元
+    //     →编译→车道安装→config（E-0211 J3：FUN_6f1e99f0 config 站=装载核
+    //     调用点 0x6f1c61fb——先于世界启动编排）。失败/非完成=结构化失败
+    //     （EXIT_SCRIPT），不进世界启动。
+    if let Err(code) = script_bootstrap_stage(&mut driver, &root, &map) {
+        return code;
+    }
 
     // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
     match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
@@ -1703,6 +1862,23 @@ fn real_main() -> i32 {
         Err(e) => {
             println!("WORLD-ENTRY-FAILED kind={e:?}");
             return EXIT_WORLD;
+        }
+    }
+
+    // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
+    //     世界启动编排本体，e0063 调用点 0x28505b——begin_world 成功后、开跑
+    //     站/帧循环前）。非完成=结构化受阻（不假开局：不开跑站、不进帧循环、
+    //     退出码 8）。完成码==1（引擎 EAX==1 判定同源）。
+    let main_outcome = driver
+        .act(|chain, _| script_bootstrap::run_main_at_world_start(chain))
+        .expect("装载核期引导成功后车道必在场");
+    match main_outcome {
+        script_bootstrap::MainOutcome::Completed { .. } => {
+            println!("SCRIPT-MAIN ok code=1 (world-start station)");
+        }
+        script_bootstrap::MainOutcome::Blocked { detail } => {
+            println!("SCRIPT-MAIN-BLOCKED detail={detail} (no fake start; gate/frames skipped)");
+            return EXIT_SCRIPT;
         }
     }
 
