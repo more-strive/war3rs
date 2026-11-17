@@ -24,7 +24,7 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::sha256;
-use war3::render::frame3d::{Frame3d, FrameOutcome, ModelSlot, RenderFrame};
+use war3::render::frame3d::{Frame3d, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer};
 use war3::render::frameui::{DrawList, DrawQuad};
 use war3::render::game_frame::{
     ModelFace, ModelFaceError, SceneGpu, TerrainFace, PROVEN_MODEL_MPQ_PATH,
@@ -421,7 +421,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&scene.terrain),
+            terrain: TerrainLayer::Diagnostic(&scene.terrain),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &empty,
@@ -436,7 +436,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&scene.terrain),
+            terrain: TerrainLayer::Diagnostic(&scene.terrain),
             model: ModelSlot::Attached(&mut scene.model),
             model_anim_ms: Some(0.0),
             hud: &empty,
@@ -452,7 +452,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&scene.terrain),
+            terrain: TerrainLayer::Diagnostic(&scene.terrain),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &hud,
@@ -466,7 +466,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&scene.terrain),
+            terrain: TerrainLayer::Diagnostic(&scene.terrain),
             model: ModelSlot::Attached(&mut scene.model),
             model_anim_ms: Some(0.0),
             hud: &hud,
@@ -522,7 +522,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         &queue,
         &view_b,
         RenderFrame {
-            terrain: Some(terrain_b),
+            terrain: TerrainLayer::Diagnostic(terrain_b),
             model: ModelSlot::Attached(&mut model_b),
             model_anim_ms: Some(0.0),
             hud: &hud,

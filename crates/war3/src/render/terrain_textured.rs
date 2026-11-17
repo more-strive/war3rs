@@ -543,7 +543,14 @@ impl TerrainTexturedGpu {
                 },
             );
         }
-        let texture_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        // 数组纹理视图显式 D2Array：单槽载荷（1 层数组）的默认视图降维
+        // D2，与 BGL 的 D2Array 绑定失配（绑定期校验崩——合帧验收套件
+        // 单槽失败面测试暴露）；多槽默认视图本为 D2Array，显式化=同值
+        // 承载，零语义变化。
+        let texture_view = texture.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            ..Default::default()
+        });
         // E-0252 ③ 采样契约（terrain_blend 单源；Storm!406 显式入参）。
         let sampler = device.create_sampler(&terrain_sampler_descriptor(storm406_bits));
 

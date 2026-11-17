@@ -16,7 +16,7 @@ use war3::render::camview::{
     compose_3x4_val, modelview_4x4, projection_4x4, ProjectionPending, GL_MODE_MODELVIEW,
     GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
 };
-use war3::render::frame3d::{Frame3d, Frame3dError, ModelSlot, RenderFrame};
+use war3::render::frame3d::{Frame3d, Frame3dError, ModelSlot, RenderFrame, TerrainLayer};
 use war3::render::frameui::DrawList;
 use war3::render::pollster;
 use war3::render::terrain_gpu::{
@@ -319,7 +319,7 @@ fn frame3d_camera_gates() {
             &queue,
             &view,
             RenderFrame {
-                terrain: Some(&cam_gpu),
+                terrain: TerrainLayer::Diagnostic(&cam_gpu),
                 model: ModelSlot::Absent,
                 model_anim_ms: None,
                 hud: &hud,
@@ -337,7 +337,7 @@ fn frame3d_camera_gates() {
             &queue,
             &view,
             RenderFrame {
-                terrain: Some(&ndc_gpu),
+                terrain: TerrainLayer::Diagnostic(&ndc_gpu),
                 model: ModelSlot::Absent,
                 model_anim_ms: None,
                 hud: &hud,
@@ -354,7 +354,7 @@ fn frame3d_camera_gates() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&cam_gpu),
+            terrain: TerrainLayer::Diagnostic(&cam_gpu),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &hud,

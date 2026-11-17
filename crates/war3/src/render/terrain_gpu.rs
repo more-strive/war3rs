@@ -257,7 +257,9 @@ pub const TERRAIN_TILE_WORLD_UNITS: f32 = 128.0;
 /// u32=float 原点）；顶点 z=0 平面承载（角点高度场接入=沿留，任务记录）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TerrainCameraFrame {
-    /// `P·MV` 列主序 4×4（camview::AssembledView::view_proj）。
+    /// `P·MV` 列主序 4×4（显式组装产物——camview 矩阵原语
+    /// `compose_3x4`/`modelview_4x4`/`projection_4x4` 链的调用方产物；
+    /// 域→矩阵生产方未证，本域只消费显式值）。
     pub view_proj: [f32; 16],
     /// w3e 世界原点 xy（f32 值）。
     pub world_origin: [f32; 2],

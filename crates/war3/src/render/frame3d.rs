@@ -20,7 +20,8 @@
 //! 索引序/model 部件序/HUD painter 序）：
 //!
 //! 1. **pass1 地形**：恒 `Clear(clear)` 开帧；无地形=清屏空 pass（清屏
-//!    语义与层数无关，帧字节确定性面）。
+//!    语义与层数无关，帧字节确定性面）。地形层三态见 [`TerrainLayer`]：
+//!    诊断管线（NDC/相机变体）或纹理化管线（E-0252 纹理面验证承载）。
 //! 2. **pass2 模型**：`Load` + 深度清 1.0（[`Model3dRenderer::render`]
 //!    既有 pass 面）；无模型=跳过。
 //! 3. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
@@ -51,6 +52,7 @@ use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
+use crate::render::terrain_textured::TerrainTexturedGpu;
 
 /// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
 /// 现于失配错误）。
@@ -91,12 +93,19 @@ pub enum Frame3dError {
     HudInternal(&'static str),
     /// 地形层 draw 面传播位（空地形拒绝在 `TerrainGpu::new` 上游门）。
     Terrain(TerrainGpuError),
+    /// 纹理化地形层 draw 面传播位（绘制范围恒 0..index_count 内——
+    /// 本层调用形不可达；保留结构化承载面）。
+    TerrainTextured(crate::render::terrain_textured::TerrainTexturedGpuError),
     /// 地形层为相机管线（`new_with_camera`）而帧未带相机——相机变体
     /// 每帧必须有相机输入（P2 线D D1；结构化拒，不沿用上一帧）。
     TerrainCameraRequired,
     /// 地形层为 NDC 管线而帧带相机——NDC 变体无相机 uniform
     /// （相机帧须 `new_with_camera` 建）。
     TerrainCameraUnsupported,
+    /// 纹理化地形层带帧相机——纹理化管线为 NDC 验证面，无相机 uniform
+    /// （E-0252 纹理面逐 tile UV=R-G1 沿留；相机承载=诊断相机变体
+    /// `TerrainGpu::new_with_camera`）。
+    TerrainTexturedCameraUnsupported,
 }
 
 impl std::fmt::Display for Frame3dError {
@@ -124,11 +133,15 @@ impl std::fmt::Display for Frame3dError {
             }
             Self::HudInternal(why) => write!(f, "HUD 层编码期兜底：{why}"),
             Self::Terrain(e) => write!(f, "地形层失败：{e}"),
+            Self::TerrainTextured(e) => write!(f, "纹理化地形层失败：{e}"),
             Self::TerrainCameraRequired => {
                 write!(f, "地形相机管线缺帧相机（TerrainCameraFrame 必带）")
             }
             Self::TerrainCameraUnsupported => {
                 write!(f, "NDC 地形管线不收相机帧（须 new_with_camera）")
+            }
+            Self::TerrainTexturedCameraUnsupported => {
+                write!(f, "纹理化地形管线不收相机帧（NDC 验证面，无相机 uniform）")
             }
         }
     }
@@ -148,10 +161,22 @@ pub enum ModelSlot<'a> {
     RequiredMissing,
 }
 
+/// 地形层槽（帧契约——诊断/纹理化两管线变体的显式承载；一帧至多一层）。
+pub enum TerrainLayer<'a> {
+    /// 本帧无地形层（清屏 pass 仍开——E-0216④ clear 同形）。
+    None,
+    /// 诊断管线（[`TerrainGpu`]：NDC 编码变体或显式矩阵相机变体——
+    /// E-0212 刀15/E-0254 消费）。
+    Diagnostic(&'a TerrainGpu),
+    /// 纹理化管线（[`TerrainTexturedGpu`]；E-0252 纹理面消费——NDC
+    /// 验证面编码，无相机 uniform；逐 tile UV=R-G1 沿留）。
+    Textured(&'a TerrainTexturedGpu),
+}
+
 /// 一帧的层输入（借用面：GPU 资源归调用方持有，本层只组合）。
 pub struct RenderFrame<'a> {
-    /// 地形层（None=本帧无地形层，清屏 pass 仍开）。
-    pub terrain: Option<&'a TerrainGpu>,
+    /// 地形层（三态契约见 [`TerrainLayer`]）。
+    pub terrain: TerrainLayer<'a>,
     /// 模型层（三态契约见 [`ModelSlot`]）。
     pub model: ModelSlot<'a>,
     /// 动画时刻（序列毫秒域；Some=绘制前 `render_animated(t)`——时间值
@@ -162,10 +187,11 @@ pub struct RenderFrame<'a> {
     /// HUD 纹理表（与 `hud.textures` 下标对应，经
     /// `crate::render::quad::upload_rgba8_mips` 上传的跨帧持久纹理）。
     pub hud_textures: &'a [wgpu::Texture],
-    /// 地形相机帧（P2 线D D1·E-0254 消费：地形层为相机管线
-    /// （`TerrainGpu::new_with_camera`）时必带；NDC 管线=必须 None——
-    /// 两态由 [`Frame3dError::TerrainCameraRequired`]/[
-    /// `Frame3dError::TerrainCameraUnsupported`] 结构化守门）。
+    /// 地形相机帧（P2 线D D1·E-0254 消费：地形层为诊断相机管线
+    /// （`TerrainGpu::new_with_camera`）时必带；诊断 NDC 管线与纹理化
+    /// 管线=必须 None——三态由 [`Frame3dError::TerrainCameraRequired`]/
+    /// [`Frame3dError::TerrainCameraUnsupported`]/
+    /// [`Frame3dError::TerrainTexturedCameraUnsupported`] 结构化守门）。
     pub camera: Option<&'a TerrainCameraFrame>,
 }
 
@@ -173,7 +199,7 @@ impl<'a> RenderFrame<'a> {
     /// HUD-only 帧（无地形无模型）。
     pub fn hud_only(hud: &'a DrawList, hud_textures: &'a [wgpu::Texture]) -> Self {
         Self {
-            terrain: None,
+            terrain: TerrainLayer::None,
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud,
@@ -189,6 +215,8 @@ pub struct FrameOutcome {
     pub terrain_drawn: bool,
     pub model_drawn: bool,
     pub hud_quads: usize,
+    /// 地形层为纹理化管线（诊断/纹理化两变体在场性判别面）。
+    pub terrain_textured: bool,
     /// 实际请求的动画时刻（Attached+Some 时记请求值；蒙皮是否发生另由
     /// `Model3dRenderer::has_skeleton` 决定——本层不重复判定）。
     pub anim_applied: Option<f32>,
@@ -284,20 +312,37 @@ impl Frame3d {
                 frame: self.format,
             });
         }
-        if let Some(t) = frame.terrain {
-            if t.format() != self.format {
-                return Err(Frame3dError::LayerFormatMismatch {
-                    layer: FrameLayer::Terrain,
-                    pipeline: t.format(),
-                    frame: self.format,
-                });
+        match &frame.terrain {
+            TerrainLayer::None => {}
+            TerrainLayer::Diagnostic(t) => {
+                if t.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Terrain,
+                        pipeline: t.format(),
+                        frame: self.format,
+                    });
+                }
+                // 地形相机两态门（P2 线D D1）：相机管线必带帧相机；NDC 管线
+                // 必不带（结构化拒，无隐式沿用/隐式丢弃）。
+                match (t.has_camera(), frame.camera.is_some()) {
+                    (true, false) => return Err(Frame3dError::TerrainCameraRequired),
+                    (false, true) => return Err(Frame3dError::TerrainCameraUnsupported),
+                    _ => {}
+                }
             }
-            // 地形相机两态门（P2 线D D1）：相机管线必带帧相机；NDC 管线
-            // 必不带（结构化拒，无隐式沿用/隐式丢弃）。
-            match (t.has_camera(), frame.camera.is_some()) {
-                (true, false) => return Err(Frame3dError::TerrainCameraRequired),
-                (false, true) => return Err(Frame3dError::TerrainCameraUnsupported),
-                _ => {}
+            TerrainLayer::Textured(t) => {
+                if t.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Terrain,
+                        pipeline: t.format(),
+                        frame: self.format,
+                    });
+                }
+                // 纹理化管线=NDC 验证面，无相机 uniform——带帧相机即结构化
+                // 拒（相机承载=诊断相机变体，不混装）。
+                if frame.camera.is_some() {
+                    return Err(Frame3dError::TerrainTexturedCameraUnsupported);
+                }
             }
         }
         match &frame.model {
@@ -352,7 +397,8 @@ impl Frame3d {
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
         let mut outcome = FrameOutcome {
-            terrain_drawn: frame.terrain.is_some(),
+            terrain_drawn: !matches!(frame.terrain, TerrainLayer::None),
+            terrain_textured: matches!(frame.terrain, TerrainLayer::Textured(_)),
             model_drawn: matches!(frame.model, ModelSlot::Attached(_)),
             hud_quads: frame.hud.quads.len(),
             anim_applied: None,
@@ -379,14 +425,21 @@ impl Frame3d {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            if let Some(t) = frame.terrain {
-                // 相机帧 uniform 逐帧写（validate 已守两态；queue 序=同
-                // encoder 提交前，draw 读新值——E-0254 每帧读点映射）。
-                if let Some(c) = frame.camera {
-                    t.write_camera(queue, c).map_err(Frame3dError::Terrain)?;
+            match frame.terrain {
+                TerrainLayer::None => {}
+                TerrainLayer::Diagnostic(t) => {
+                    // 相机帧 uniform 逐帧写（validate 已守两态；queue 序=同
+                    // encoder 提交前，draw 读新值——E-0254 每帧读点映射）。
+                    if let Some(c) = frame.camera {
+                        t.write_camera(queue, c).map_err(Frame3dError::Terrain)?;
+                    }
+                    t.draw(&mut pass, 0..t.index_count())
+                        .map_err(Frame3dError::Terrain)?;
                 }
-                t.draw(&mut pass, 0..t.index_count())
-                    .map_err(Frame3dError::Terrain)?;
+                TerrainLayer::Textured(t) => {
+                    t.draw(&mut pass, 0..t.index_count())
+                        .map_err(Frame3dError::TerrainTextured)?;
+                }
             }
         }
         // 动画面：绘制前重写顶点缓冲（时间值调用方供给；borrow 先 mut 后

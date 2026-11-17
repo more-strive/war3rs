@@ -168,6 +168,13 @@ required-features = ["render"]
 name = "render_terrain_texture_e0252"
 required-features = ["render"]
 
+# 整合验收刀·合帧出图（W2 写码班线E，2026-11-17）：E-0252 纹理层+E-0254
+# 显式相机矩阵经 Frame3d 组合——三图纹理+HUD 合帧 GPU==CPU oracle 逐字节
+# +真档双跑哈希+相机矩阵合帧 oracle+纹理化层失败面；门=render。
+[[test]]
+name = "render_world_hud_combined"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

@@ -29,7 +29,7 @@ mod common;
 
 use war3::model::{BoneNode, GenObject, KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
 use war3::render::frame3d::{
-    Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame,
+    Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
 use war3::render::frameui::{DrawList, DrawQuad};
 use war3::render::model3d::{MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
@@ -320,7 +320,7 @@ fn order_model_over_terrain_full_coverage() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &hud,
@@ -337,7 +337,7 @@ fn order_model_over_terrain_full_coverage() {
         &queue,
         &view,
         RenderFrame {
-            terrain: None,
+            terrain: TerrainLayer::None,
             model: ModelSlot::Attached(&mut model),
             model_anim_ms: None,
             hud: &hud,
@@ -354,7 +354,7 @@ fn order_model_over_terrain_full_coverage() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Attached(&mut model),
             model_anim_ms: None,
             hud: &hud,
@@ -423,7 +423,7 @@ fn order_hud_over_all_full_coverage() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Attached(&mut model),
             model_anim_ms: None,
             hud: &empty,
@@ -439,7 +439,7 @@ fn order_hud_over_all_full_coverage() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Attached(&mut model),
             model_anim_ms: None,
             hud: &full_hud,
@@ -488,7 +488,7 @@ fn order_half_screen_direct_bytes() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &half_hud,
@@ -536,7 +536,7 @@ fn terrain_matches_cpu_oracle_through_composition() {
         &queue,
         &view,
         RenderFrame {
-            terrain: Some(&terrain),
+            terrain: TerrainLayer::Diagnostic(&terrain),
             model: ModelSlot::Absent,
             model_anim_ms: None,
             hud: &hud,
@@ -594,7 +594,7 @@ fn double_run_byte_stability() {
             &queue,
             &view,
             RenderFrame {
-                terrain: Some(&terrain),
+                terrain: TerrainLayer::Diagnostic(&terrain),
                 model: ModelSlot::Attached(model),
                 model_anim_ms: None,
                 hud: &hud,
@@ -709,7 +709,7 @@ fn animation_flows_through_composition() {
             &queue,
             &view,
             RenderFrame {
-                terrain: Some(&terrain),
+                terrain: TerrainLayer::Diagnostic(&terrain),
                 model: ModelSlot::Attached(model),
                 model_anim_ms: Some(t),
                 hud: &empty,
@@ -748,7 +748,7 @@ fn failure_faces() {
             &queue,
             &view,
             RenderFrame {
-                terrain: None,
+                terrain: TerrainLayer::None,
                 model: ModelSlot::RequiredMissing,
                 model_anim_ms: None,
                 hud: &empty,
@@ -780,7 +780,7 @@ fn failure_faces() {
             &queue,
             &view,
             RenderFrame {
-                terrain: None,
+                terrain: TerrainLayer::None,
                 model: ModelSlot::Attached(&mut empty_model),
                 model_anim_ms: None,
                 hud: &empty,
@@ -815,7 +815,7 @@ fn failure_faces() {
             &queue,
             &view,
             RenderFrame {
-                terrain: None,
+                terrain: TerrainLayer::None,
                 model: ModelSlot::Attached(&mut missing_tex_model),
                 model_anim_ms: None,
                 hud: &empty,
@@ -871,7 +871,7 @@ fn failure_faces() {
             &queue,
             &view,
             RenderFrame {
-                terrain: Some(&terrain_bgra),
+                terrain: TerrainLayer::Diagnostic(&terrain_bgra),
                 model: ModelSlot::Absent,
                 model_anim_ms: None,
                 hud: &empty,
@@ -905,7 +905,7 @@ fn failure_faces() {
             &queue,
             &view,
             RenderFrame {
-                terrain: None,
+                terrain: TerrainLayer::None,
                 model: ModelSlot::Attached(&mut model_bgra),
                 model_anim_ms: None,
                 hud: &empty,
@@ -995,6 +995,7 @@ fn empty_frame_clear_only() {
         out,
         FrameOutcome {
             terrain_drawn: false,
+            terrain_textured: false,
             model_drawn: false,
             hud_quads: 0,
             anim_applied: None,

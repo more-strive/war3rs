@@ -98,7 +98,9 @@ pub use entity_render::{
     BindError, BindReport, BindingAudit, EntityPartSnapshot, EntityRenderRegistry,
     EntityRenderSnapshot, EntitySnapshotStats, ModelResource, PartTexture,
 };
-pub use frame3d::{Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame};
+pub use frame3d::{
+    Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
+};
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
     backdrop_border_pieces, control_backdrop, edge_file_band, flip_uv_gate, glyph_advance_e0224,

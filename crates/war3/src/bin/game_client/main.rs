@@ -106,7 +106,7 @@ use war3::render::wgpu;
 use war3::render::{
     derive_present_mode, derive_surface_config, read_display_truth, rgba8_payload,
     select_adapter_index, upload_rgba8_mips, DrawList, Frame3d, ModelSlot, RenderFrame,
-    CLEAR_COLOR, WINDOW_TITLE,
+    TerrainLayer, CLEAR_COLOR, WINDOW_TITLE,
 };
 use war3::script_runtime::ScriptSource;
 use war3::tick_runtime::{HudRefreshCause, WorldTickHost};
@@ -1095,7 +1095,7 @@ fn run_headless(
                     // 模式匹配分立借用）。
                     let SceneGpu { terrain, model } = sg;
                     RenderFrame {
-                        terrain: Some(&*terrain),
+                        terrain: TerrainLayer::Diagnostic(&*terrain),
                         model: ModelSlot::Attached(model),
                         // 首帧动画时刻 t=0 显式（确定性口径；序列域取模在
                         // render_animated 内，anim 承载族沿刀10·⑤班声明）。
@@ -1487,7 +1487,7 @@ impl ClientApp {
                 // &mut SceneGpu → 不相交字段拆借（terrain 共享/model 可变）。
                 let SceneGpu { terrain, model } = sg;
                 RenderFrame {
-                    terrain: Some(&*terrain),
+                    terrain: TerrainLayer::Diagnostic(&*terrain),
                     model: ModelSlot::Attached(model),
                     // 动画时刻=入口墙钟时间戳（显式输入；窗口化非确定域=
                     // menu_preview 同纪律；headless 面恒 0=确定性口径）。
