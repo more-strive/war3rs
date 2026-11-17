@@ -414,6 +414,9 @@ impl ModelBindingTable {
             crate::world_entities::EntitySource::ObjectTable { .. } => EvidenceState::Proven(
                 "对象表双表来源 + 五带定义门（E-0229 事实X-1）",
             ),
+            crate::world_entities::EntitySource::ScriptUnit { .. } => EvidenceState::Proven(
+                "脚本工厂调用面 unit_id 实参（E-0253 §3 CreateUnit/CreateUnitAtLoc 工厂）",
+            ),
         };
         ModelBindingPlan {
             entity: entity.entity_id,

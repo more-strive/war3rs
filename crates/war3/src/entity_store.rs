@@ -22,6 +22,13 @@
 //!      否则 [`PlacementError::UnknownObject`]。单位/物品族五带不在 doo 定义
 //!      域（doo 放置面按证据=造物/装饰族；语料六图 doo 首记录 4CC 全为
 //!      造物/装饰带行）。
+//! - **脚本工厂路径**（2026-11-17 W2 线D=U-B6 ScriptCall 源扩展）：JASS
+//!   `CreateUnit`/`CreateUnitAtLoc` 调用面（E-0253 §3——玩家解析→工厂
+//!   FUN_6f630f20→句柄注册）→ [`EntityStore::instantiate_script_unit`]。
+//!   零门（来源即调用事实——放置事实 raw=[`ScriptUnitFacts`] 契约级直证，
+//!   E-0250 C1）；有效定义快照（objdb 五带）未集成=沿留面（模板=零字段
+//!   共享，doo 同形）。melee 图单位放置权威=脚本序（Booty Bay 59 单位=
+//!   units.doo 对拍同值）。
 //!
 //! 查询面（后续 GameTick 的稳定消费接口）：[`Self::entity`]（ID 直查）/
 //! [`Self::entities`]（全量迭代）/ [`Self::by_object`]（对象 id 反查实例集）/
@@ -42,8 +49,8 @@ use crate::objdb::{EffectChain, QueryError, StdBand, UnitObjDb};
 use crate::world_entities::{
     DooDefinitionRef, DooFamily, EngineFlatId, EntityAuditState, EntityId, EntityInstance,
     EntityJournalEntry, EntityJournalOp, EntitySource, EntityStateSnapshot, EntityTemplate,
-    InstantiateError, PlacementError, PlacementFields, StateOrigin, TemplateField, TemplateId,
-    ENTITY_SOURCE_EXT,
+    InstantiateError, PlacementError, PlacementFields, ScriptUnitFacts, StateOrigin, TemplateField,
+    TemplateId, ENTITY_SOURCE_EXT,
 };
 
 fn id4(b: &[u8]) -> [u8; 4] {
@@ -268,7 +275,29 @@ impl EntityStore {
         })
     }
 
-    /// 模板解析/复用+实例登记（两路径共享尾段；来源/绑定由路径闭包构造——
+    /// 物化一个脚本工厂单位实体（第三源：JASS CreateUnit/CreateUnitAtLoc
+    /// ——脚本造单位落世界；2026-11-17 W2 线D=U-B6 ScriptCall 源扩展）。
+    ///
+    /// 零门路径（来源即调用事实——E-0253 §3 工厂调用面；`E-0251 M1` null
+    /// 短路在调用方桥臂承载，到本方法的实参=过门后事实）。放置事实 raw 在
+    /// [`ScriptUnitFacts`]（契约级直证）；模板=同对象零字段共享（doo 同形
+    /// ——objdb 有效定义快照未集成=沿留面）。每调用每实例（引擎 CreateUnit
+    /// 每调产新 CUnit——无复用面）。
+    pub fn instantiate_script_unit(&mut self, unit_id: i32, facts: ScriptUnitFacts) -> EntityId {
+        let obj = id4(&unit_id.to_be_bytes());
+        // materialize 尾段零失败面（两段门只属 w3u/doo 路径；本路径无门——
+        // 门序不变式同 instantiate_placement 防御收敛注记）。
+        self.materialize(
+            obj,
+            &[],
+            obj,
+            move || EntitySource::ScriptUnit { facts },
+            || Box::from([]),
+        )
+        .expect("ScriptUnit 路径零失败面（materialize 无门不变式）")
+    }
+
+    /// 模板解析/复用+实例登记（三路径共享尾段；来源/绑定由路径闭包构造——
     /// 绑定仅在模板新建时求值，复用路径零重解析）。
     fn materialize(
         &mut self,

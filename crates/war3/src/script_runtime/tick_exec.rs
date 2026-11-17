@@ -121,6 +121,16 @@
 //! kind↔ctor 写值映射未证沿守；melee 动作体=宿主 run_named 显式推进面，
 //! 实证与登记见 .zcode/plans/dev-p2-melee-world-e0253-20261117.md）。
 
+//! **E-0253 U-B6 世界成型消费刀（2026-11-17 W2 线D，纯消费零新 job）**：
+//! 脚本造单位落世界——`create_unit_world` 单一源补登记第三源实体
+//! （[`crate::entity_store::EntityStore::instantiate_script_unit`]，源=
+//! [`crate::world_entities::EntitySource::ScriptUnit`]——JASS 工厂调用面，
+//! 与 w3u/doo 两源另立面不混同）；放置事实五域（handle/owner/x/y/face）=
+//! [`crate::world_entities::ScriptUnitFacts`] 契约级直证（E-0250 C1）。仓=
+//! 落世界放置账本（每调用每实例）；活性集口径仍=removed 旗行（引擎移除
+//! 写方⑨沿留=记录形）。objdb 有效定义快照未集成=沿留（U-D1）；世界侧
+//! （WorldStateSnapshot/world_runtime）消费落世界仓=独立窗（U-D3）。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -204,9 +214,12 @@ pub const TIMERDIALOG_HANDLE_BASE: i32 = 0xD000_0000_u32 as i32;
 ///
 /// **E-0253 消费刀世界成型升级**：记录面=世界单位集承载（产品世界单位=
 /// 本表非 removed 行；E-0250 位置提供者 +0x70/+0x74=现行 x/y、E-0253
-/// 类型 id +0x30/owner vt+0xec 读侧全消费）。**全量 world_entities::
-/// EntityStore 集成=沿留**（实体仓定义门依赖 objdb+E-0229 模型扩展=独立
-/// 窗；增补Y「世界实体域=另立面不混同」注记延续——登记于任务记录 U-B6）。
+/// 类型 id +0x30/owner vt+0xec 读侧全消费）。**落世界边已接线（2026-11-17
+/// W2 线D=U-B6）**：每 CreateUnit 产物同步登记第三源实体
+/// （[`crate::world_entities::EntitySource::ScriptUnit`]，账本=[`TickExecCore::
+/// world_store`]；句柄→实体锚=[`TickExecCore::unit_entity`]）；活性集=
+/// 本表 removed 旗口径（引擎移除写方⑨沿留）。objdb 有效定义快照未集成=
+/// 沿留（U-D1——模板=零字段共享）。
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct UnitRecord {
     /// CreateUnit 实参（owner=玩家槽；unit_id=fourCC 位型；x/y/face）。
@@ -762,6 +775,14 @@ pub struct TickExecCore {
     units: BTreeMap<i32, UnitRecord>,
     /// CreateUnit 产物序（UNIT_HANDLE_BASE 起）。
     next_unit_handle: i32,
+    /// 落世界放置账本（2026-11-17 W2 线D=U-B6：脚本造单位实体仓——第三源
+    /// [`crate::world_entities::EntitySource::ScriptUnit`]；每 CreateUnit/
+    /// CreateUnitAtLoc 产物每实例。活性集口径=removed 旗行，见
+    /// [`Self::world_unit_count`]；移除写方⑨沿留故账本不移除实例）。
+    world_store: crate::entity_store::EntityStore,
+    /// 单位句柄→落世界实体锚（落世界边单一源映射；读面=
+    /// [`Self::world_entity_of`]）。
+    unit_entity: BTreeMap<i32, crate::world_entities::EntityId>,
     /// GetFloatGameState 0x6f1e2500：**param==2 特例**（GAME_STATE_TIME_OF_DAY
     /// =ConvertFGameState(2)——common.j 常量对合）→FUN_6f2676d0(2) 槽取
     /// +FUN_6f03adf0 float 读；param≠2 恒 0。值源=运行期游戏状态——显式
@@ -844,6 +865,8 @@ impl TickExecCore {
             next_sound_handle: SOUND_HANDLE_BASE,
             units: BTreeMap::new(),
             next_unit_handle: UNIT_HANDLE_BASE,
+            world_store: crate::entity_store::EntityStore::new(),
+            unit_entity: BTreeMap::new(),
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
             alliances: BTreeMap::new(),
@@ -980,6 +1003,18 @@ impl TickExecCore {
         self.units.values().filter(|u| !u.removed).count()
     }
 
+    /// 落世界放置账本读面（第三源实体仓——ScriptUnit 路径；U-B6）。
+    /// 每调用每实例（活性剔除不发生：removed 旗只动记录面——移除写方⑨
+    /// 沿留，账本=落世界时点事实）。
+    pub fn world_store(&self) -> &crate::entity_store::EntityStore {
+        &self.world_store
+    }
+
+    /// 单位句柄→落世界实体锚（U-B6 落世界边读面；未登记/域外 None）。
+    pub fn world_entity_of(&self, handle: i32) -> Option<crate::world_entities::EntityId> {
+        self.unit_entity.get(&handle).copied()
+    }
+
     /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
     /// `FUN_6f2651d0(obj,1)` 注册——Location/GetUnitLoc/GetStartLocationLoc
     /// 三产生站同构）。
@@ -998,7 +1033,9 @@ impl TickExecCore {
 
     /// CreateUnit 世界成型体单一源（E-0211Y 三段+E-0253 §3 工厂调用面：
     /// 玩家解析失败返 null 短路→工厂 FUN_6f630f20→`FUN_6f2651d0(unit,0)`
-    /// 注册。CreateUnit/CreateUnitAtLoc 两产生站共用）。
+    /// 注册。CreateUnit/CreateUnitAtLoc 两产生站共用）。**落世界边（W2
+    /// 线D=U-B6）**：句柄记录面同步登记第三源实体（ScriptUnit 源——放置
+    /// 事实五域原值；账本=[`Self::world_store`]）。
     fn create_unit_world(
         &mut self,
         owner_slot: Option<i32>,
@@ -1023,6 +1060,17 @@ impl TickExecCore {
                 ..UnitRecord::default()
             },
         );
+        let entity = self.world_store.instantiate_script_unit(
+            unit_id,
+            crate::world_entities::ScriptUnitFacts {
+                handle: h,
+                owner,
+                x,
+                y,
+                face,
+            },
+        );
+        self.unit_entity.insert(h, entity);
         h
     }
 
@@ -2327,7 +2375,9 @@ impl NativeBridge for TickExecCore {
             })),
             // FUN_6f1f2f80：unit 解析→null 静默→vt+0x84+FUN_6f676f60(1,1)。
             // **移除域写方⑨沿留=记录形**：removed 旗承载（世界单位集口径
-            // =旗 false 行）；引擎移除后句柄读侧语义未逐=沿留注记。
+            // =旗 false 行）；引擎移除后句柄读侧语义未逐=沿留注记。落世界
+            // 账本（U-B6）不移除实例——账本=落世界时点事实，移除面只在
+            // 本记录旗（写方未证不猜账本删除语义）。
             "RemoveUnit" => {
                 if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
                     rec.removed = true;

@@ -21,8 +21,16 @@
 //!   （[`EntityTemplate`]：逐字段 [`crate::objdb::EffectiveField`]
 //!   =最终值+标准值+末次覆盖来源；跨实例共享、按下标复用）；
 //! - **EntityInstance**=物化实体（[`EntityInstance`]：实体 ID+对象 id+来源
-//!   〔对象数据表 [`EntitySource::ObjectTable`] 或放置记录
-//!   [`EntitySource::Doo`]〕+模板引用+未决字段清单）。
+//!   〔对象数据表 [`EntitySource::ObjectTable`]、放置记录
+//!   [`EntitySource::Doo`] 或脚本工厂 [`EntitySource::ScriptUnit`]〕+模板
+//!   引用+未决字段清单）。
+//!
+//! 第三源（脚本工厂路径，2026-11-17 W2 线D 世界成型消费刀=U-B6 ScriptCall
+//! 源扩展）：JASS `CreateUnit`/`CreateUnitAtLoc` 工厂调用面（E-0253 §3——
+//! 玩家解析→工厂 FUN_6f630f20→句柄注册）落世界=melee 图单位放置权威
+//! （Booty Bay 59 单位=脚本序=units.doo 对拍同值）。放置事实（owner/x/y/
+//! face）=[`ScriptUnitFacts`] 契约级直证（E-0250 C1 UnitState 快照域）；
+//! 有效定义快照（objdb 五带）未集成=沿留（模板=零字段共享，doo 同形）。
 //!
 //! 边界（勿越，任务红线）：
 //! 1. **放置快照=具名字段承载（审计面），非世界放置语义**。doo 记录字段
@@ -82,6 +90,10 @@ pub const ENTITY_SOURCE_EXT: &str = ".w3u";
 
 /// 放置来源文件名（读体 FUN_6f7567e0 的 war3map.doo 装载面——E-0229 勘误三）。
 pub const PLACEMENT_SOURCE_FILE: &str = "war3map.doo";
+
+/// 脚本工厂来源名（CreateUnit/CreateUnitAtLoc 调用面宿主=地图脚本
+/// war3map.j——E-0253 §13 StartingUnits 链；来源审计名，非文件读取面）。
+pub const SCRIPT_UNIT_SOURCE_FILE: &str = "war3map.j";
 
 /// 造物族标准带（CDestructableDB 0x6f6bf810 ctor 串；E-0229 七库标准带表）。
 pub const DESTRUCTABLE_DATA_BAND: &str = "Units\\DestructableData";
@@ -180,6 +192,26 @@ impl From<&DooRecord> for PlacementFields {
     }
 }
 
+/// 脚本工厂放置事实（JASS `CreateUnit`/`CreateUnitAtLoc` 调用形五域——
+/// E-0253 §3 契约级直证+E-0250 C1 UnitState 快照域；契约级=引擎对象域语义，
+/// 非产品实现指令）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScriptUnitFacts {
+    /// JASS 单位句柄（`FUN_6f2651d0(unit,0)` 幂等注册——E-0211 增补Y；
+    /// 产品=UNIT_HANDLE_BASE 分域，引擎句柄值基 0x100000 域不混同）。
+    pub handle: i32,
+    /// owner 玩家槽（CUnit+0x30 owner 对象——E-0250 事实C；GetOwningPlayer
+    /// vt+0xec→`FUN_6f1c3330` 槽位句柄化——E-0253 §3；产品=槽 index）。
+    pub owner: i32,
+    /// 放置 x（位置提供者 +0x70——E-0250 事实B；f32 世界单位，1 格=128.0）。
+    pub x: f32,
+    /// 放置 y（位置提供者 +0x74——E-0250 事实B）。
+    pub y: f32,
+    /// 朝向（CreateUnit face 实参——`FUN_6f0527e0` real 装载，E-0211Y/
+    /// E-0251 n 互证；产品=度域原值；doo rotation=弧度双表示对偶）。
+    pub face: f32,
+}
+
 /// 语料钉值字段样例集（验收面；每项对位 e0229 增补十二语料锚）：
 /// - `uhpm`→HP/UnitBalance/int（W-1 语料样例；Human01 hC01 420→1000）；
 /// - `umvs`→spd/UnitBalance/int（Human01 nC00=200）；
@@ -238,7 +270,8 @@ impl EntityTemplate {
     }
 }
 
-/// 实体来源（两路径分流：对象数据表=w3u 族双表；放置记录=war3map.doo）。
+/// 实体来源（三路径分流：对象数据表=w3u 族双表；放置记录=war3map.doo；
+/// 脚本工厂=JASS CreateUnit 调用面——三源「另立面」不混同）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntitySource {
     /// 对象数据表来源（w3u 族文件双表解析位+扩展名）。
@@ -255,6 +288,12 @@ pub enum EntitySource {
         /// 原始字段快照（raw 承载）。
         fields: Box<PlacementFields>,
     },
+    /// 脚本工厂来源（JASS CreateUnit/CreateUnitAtLoc——脚本造单位落世界，
+    /// U-B6 ScriptCall 源扩展；放置事实=[`ScriptUnitFacts`] 契约级直证）。
+    ScriptUnit {
+        /// 调用形五域事实（handle/owner/x/y/face）。
+        facts: ScriptUnitFacts,
+    },
 }
 
 /// 实体实例（有效定义/放置记录的物化；静态审计对象，无行为面）。
@@ -264,7 +303,7 @@ pub struct EntityInstance {
     pub entity_id: EntityId,
     /// 对象 id（=模板 `obj_id`；doo 路径=记录 type_id）。
     pub obj_id: [u8; 4],
-    /// 来源（两路径；见 [`EntitySource`]）。
+    /// 来源（三路径；见 [`EntitySource`]）。
     pub source: EntitySource,
     /// 模板引用（字段面单一源；doo 路径=零字段模板）。
     pub template_id: TemplateId,
@@ -274,19 +313,22 @@ pub struct EntityInstance {
 }
 
 impl EntityInstance {
-    /// 来源文件投影（w3u 路径=扩展名；doo 路径=[`PLACEMENT_SOURCE_FILE`]）。
+    /// 来源文件投影（w3u 路径=扩展名；doo 路径=[`PLACEMENT_SOURCE_FILE`]；
+    /// 脚本工厂路径=[`SCRIPT_UNIT_SOURCE_FILE`]）。
     pub fn source_file(&self) -> &'static str {
         match &self.source {
             EntitySource::ObjectTable { ext, .. } => ext,
             EntitySource::Doo { .. } => PLACEMENT_SOURCE_FILE,
+            EntitySource::ScriptUnit { .. } => SCRIPT_UNIT_SOURCE_FILE,
         }
     }
 
-    /// 对象表来源投影（w3u 路径 Some；doo 路径 None）。
+    /// 对象表来源投影（w3u 路径 Some；doo/脚本工厂路径 None）。
     pub fn map_source(&self) -> Option<MapRecordRef> {
         match &self.source {
             EntitySource::ObjectTable { record, .. } => Some(*record),
             EntitySource::Doo { .. } => None,
+            EntitySource::ScriptUnit { .. } => None,
         }
     }
 
@@ -300,6 +342,15 @@ impl EntityInstance {
         match &self.source {
             EntitySource::ObjectTable { .. } => None,
             EntitySource::Doo { fields, .. } => Some(fields),
+            EntitySource::ScriptUnit { .. } => None,
+        }
+    }
+
+    /// 脚本工厂放置事实投影（ScriptUnit 路径）。
+    pub fn script_unit_facts(&self) -> Option<&ScriptUnitFacts> {
+        match &self.source {
+            EntitySource::ObjectTable { .. } | EntitySource::Doo { .. } => None,
+            EntitySource::ScriptUnit { facts } => Some(facts),
         }
     }
 }
