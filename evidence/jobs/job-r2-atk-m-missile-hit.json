@@ -1,0 +1,9 @@
+{
+  "name": "r2-atk-m-missile-hit",
+  "_comment": "批M：远程分支三体（FUN_6f6b7160 前置判定 / FUN_6f6ba7b0 弹道生成 / FUN_6f6620e0 伤害应用）+ 闪避总站 FUN_6f46f3a0 调用者（定 miss 与承伤的前后序）+ Evasion vt+0x158 闪避率查询体 0x6f5bc6a0。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6b7160","0x6f6ba7b0","0x6f6620e0"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f46f3a0"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f5bc6a0"]}}
+  ]
+}

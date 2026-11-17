@@ -1,0 +1,9 @@
+// 0x6f67bad0 FUN_6f67bad0
+
+void FUN_6f67bad0(void)
+
+{
+  FUN_6f03f600();
+  return;
+}
+

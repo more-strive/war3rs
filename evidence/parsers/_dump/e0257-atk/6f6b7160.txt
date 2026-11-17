@@ -1,0 +1,71 @@
+// 0x6f6b7160 FUN_6f6b7160
+
+bool FUN_6f6b7160(int param_1,int param_2)
+
+{
+  int iVar1;
+  float *pfVar2;
+  int iVar3;
+  int *in_ECX;
+  int *in_EDX;
+  undefined4 *puVar4;
+  undefined4 uVar5;
+  undefined4 local_30;
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  
+  if (((in_ECX != (int *)0x0) && (in_EDX != (int *)0x0)) && (param_2 == 0)) {
+    iVar1 = FUN_6f6b9570(param_1);
+    if (iVar1 == 0) {
+      iVar1 = FUN_6f6afe30(param_1);
+      if (iVar1 == 0) {
+        if (param_1 != 0) {
+          FUN_6f30f990("d:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\unit\\CMissile.cpp"
+                       ,0x44,"::Missed");
+          FUN_6f02a4b0("ChanceToMiss",0);
+          pfVar2 = (float *)FUN_6f675f70();
+          if (*pfVar2 < 0.0) {
+            iVar1 = FUN_6f47bea0();
+            if (iVar1 == 0) {
+              puVar4 = &local_30;
+              (**(code **)(*in_ECX + 0xb8))(puVar4);
+              FUN_6f03b720(puVar4);
+              local_18 = local_30;
+              local_14 = local_2c;
+              local_10 = local_28;
+              puVar4 = &local_30;
+              (**(code **)(*in_EDX + 0xb8))(puVar4);
+              FUN_6f03b720(puVar4);
+              local_24 = local_30;
+              local_20 = local_2c;
+              uVar5 = 0;
+              local_1c = local_28;
+              FUN_6f0379e0(0);
+              FUN_6f052f30();
+              FUN_6f037970();
+              FUN_6f052f30();
+              iVar1 = FUN_6f76e560(uVar5);
+              uVar5 = 0;
+              FUN_6f0379e0(0);
+              FUN_6f052f30();
+              FUN_6f037970();
+              FUN_6f052f30();
+              iVar3 = FUN_6f76e560(uVar5);
+              return iVar1 < iVar3;
+            }
+          }
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+

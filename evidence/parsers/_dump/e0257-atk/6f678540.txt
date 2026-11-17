@@ -1,0 +1,22 @@
+// 0x6f678540 FUN_6f678540
+
+void FUN_6f678540(int param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 *in_ECX;
+  int in_EDX;
+  
+  iVar1 = FUN_6f04efb0();
+  if (param_1 < 1) {
+    FUN_6f18ce10(5,"Bogus request to roll 0 dice\n");
+    *in_ECX = DAT_6fbb81d4;
+    return;
+  }
+  FUN_6f1ce740(*(int *)(*(int *)(iVar1 + 0x10) + 0xc) + in_EDX * 8 + 4);
+  uVar2 = FUN_6f053b90();
+  FUN_6f0527e0(uVar2);
+  return;
+}
+

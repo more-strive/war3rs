@@ -1,0 +1,13 @@
+{
+  "name": "r2-atk-e-vt-roll",
+  "_comment": "批E：三 COL 的 vtable 反查（vtable[-1]=COL）+ GetDamageAmount/EvadeAttack 调用者（上层判定站）+ 掷算核心 FUN_6f678540 与攻击能力记录初始化 FUN_6f50ccd0 + 护甲公式 FUN_6f64fbf0/6f64d7f0 体级（E-0240 只记公式名与表形态，未经逐句）。",
+  "calls": [
+    {"tool":"xrefs","args":{"address":"0x6fa90770"}},
+    {"tool":"xrefs","args":{"address":"0x6fab6d9c"}},
+    {"tool":"xrefs","args":{"address":"0x6fa90e08"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f47b230"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f5bc620"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f678540","0x6f50ccd0"]}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f64fbf0","0x6f64d7f0"]}}
+  ]
+}

@@ -1,0 +1,26 @@
+// 0x6f5bc646 FUN_6f5bc620
+
+undefined4 FUN_6f5bc620(void)
+
+{
+  int iVar1;
+  float *pfVar2;
+  int *in_ECX;
+  float local_8;
+  
+  if (in_ECX[0xf] < 1) {
+    iVar1 = (**(code **)(*in_ECX + 0x268))(0);
+    if (iVar1 != 0) {
+      FUN_6f30f990("d:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\unit\\CAbilityEvasion.cpp"
+                   ,0x1c,"CAbilityEvasion::EvadeAttack");
+      FUN_6f3f7410(&local_8,in_ECX[0x14]);
+      pfVar2 = (float *)FUN_6f675f70();
+      if (*pfVar2 < local_8) {
+        FUN_6f3de070();
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+

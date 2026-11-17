@@ -1,0 +1,9 @@
+// 0x6f6687c0 FUN_6f6687c0
+
+void FUN_6f6687c0(void)
+
+{
+  FUN_6f03da50();
+  return;
+}
+

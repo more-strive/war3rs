@@ -1,0 +1,9 @@
+{
+  "name": "r2-atk-g-apply",
+  "_comment": "批G：攻击执行体 FUN_6f476f80 的伤害应用族四体（6f6622c0/6f662400/6f6624a0/6f662220，判是否落 0x6f67dc40 承伤）+ GetDamageAmount 汇编（钉实参序与 +0x2b8 索引域）+ 攻击执行体调用者（定 this 类型=单位还是能力）。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6622c0","0x6f662400","0x6f6624a0","0x6f662220"]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f47b230"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f476f80"}}
+  ]
+}

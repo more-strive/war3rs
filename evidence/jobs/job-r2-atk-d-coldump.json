@@ -1,0 +1,13 @@
+{
+  "name": "r2-atk-d-coldump",
+  "_comment": "批D：六处 COL 结构直读（每类两处，判 COL/副本）+三个方法名串引用体反编译。COL 候选=TD引用地址−12：Attack 0x6fa90770/0x6fa907b0；Evasion 0x6fab6d9c/0x6fab6de4；Missile 0x6fa90e08/0x6fa90e44。",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6fa90770","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fa907b0","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fab6d9c","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fab6de4","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fa90e08","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fa90e44","length":40}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f47bd28","0x6f47b238","0x6f5bc646"]}}
+  ]
+}

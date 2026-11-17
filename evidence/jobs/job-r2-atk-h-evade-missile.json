@@ -1,0 +1,11 @@
+{
+  "name": "r2-atk-h-evade-missile",
+  "_comment": "批H：①CUnit vtable 承伤邻槽直读（0x6fa4a704+0x110..0x16c，E-0240 记豁免链用 +0x11c/+0x158/+0x15c，需定槽函数）②掷骰核 FUN_6f1ce740 体+callers（定 dice×sides 语义）③CMissile vtable 引用站（找构造/生成）④BulletDeathTime 投射物监视体 FUN_6f6b3550。",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6fa4a810","length":112}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f1ce740"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f1ce740"}},
+    {"tool":"xrefs","args":{"address":"0x6f9b07d0"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6b3550"]}}
+  ]
+}

@@ -1,0 +1,8 @@
+// 0x6f677ec0 FUN_6f677ec0
+
+undefined4 FUN_6f677ec0(void)
+
+{
+  return 0;
+}
+

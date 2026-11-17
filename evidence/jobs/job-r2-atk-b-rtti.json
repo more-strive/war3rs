@@ -1,0 +1,18 @@
+{
+  "name": "r2-atk-b-rtti",
+  "_comment": "批B：RTTI/方法名串/字段引用。确认 CAbilityAttack/CAbilityEvasion/CMissile 三类的 TD 起点形态（对照 E-0250：字符串地址−8=TD），并取攻击时序三列（dmgpt1/backSw1/mincool1）引用站与成员方法名串。",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6fb927f8","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fba53a8","length":40}},
+    {"tool":"read_bytes","args":{"address":"0x6fb92a28","length":40}},
+    {"tool":"xrefs","args":{"address":"0x6fa51a58"}},
+    {"tool":"xrefs","args":{"address":"0x6fa51a80"}},
+    {"tool":"xrefs","args":{"address":"0x6fa532a4"}},
+    {"tool":"search_strings","args":{"pattern":"CAbilityAttack::","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"CAbilityEvasion::","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"CMissile::","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"CUnit::GetAttack","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"AttackDamagePoint","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"AttackBackswing","case_sensitive":false}}
+  ]
+}

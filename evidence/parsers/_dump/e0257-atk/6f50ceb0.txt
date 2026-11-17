@@ -1,0 +1,22 @@
+// 0x6f50ceb0 FUN_6f50ceb0
+
+void FUN_6f50ceb0(void)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  undefined4 uVar2;
+  undefined1 local_10 [4];
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  local_8 = *(undefined4 *)(in_ECX + 0xc0);
+  uVar1 = FUN_6f50b030(local_10);
+  (*(code *)**(undefined4 **)(in_ECX + 0xbc))(uVar1,1);
+  local_c = *(undefined4 *)(in_ECX + 0xc0);
+  uVar2 = 0;
+  uVar1 = FUN_6f0528b0(&local_8);
+  FUN_6f4787c0(uVar1,uVar2);
+  return;
+}
+

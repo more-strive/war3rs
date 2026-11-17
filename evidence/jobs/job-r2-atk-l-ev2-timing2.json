@@ -1,0 +1,8 @@
+{
+  "name": "r2-atk-l-ev2-timing2",
+  "_comment": "批L：①EvadeAttack(+0x164) 其余候选调用站所在函数（0x6f562b0a/0x6f59125a/0x6f46f419，判是否有能力链遍历调 0x164）②攻击时序族余体（0x6f50ceb0/6f50d390/6f50cf20/6f50d1c0/6f50d240，FUN_6f509f90/6f50a010 尾调，定位 attack point/backswing 落点）。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f562b0a","0x6f59125a","0x6f46f419"]}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f50ceb0","0x6f50d390","0x6f50cf20","0x6f50d1c0","0x6f50d240"]}}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "r2-atk-a-discover",
+  "_comment": "R2 线A 攻击执行域：类名/字段/字符串发现批。目的=拿到 CAbilityAttack RTTI 入口、攻击时序列名（dmgpt/backsw/cooldown/dice/sides）、missile 与 evasion 类名锚，再据此投体级批。",
+  "calls": [
+    {"tool":"search_strings","args":{"pattern":".?AVCAbilityAttack@@","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":".?AVCAbilityMove@@","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"dmgpt1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"backSw1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"cool1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"dice1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"sides1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"dmgplus1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"weapTp1","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"Evasion","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"BulletDeathTime","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":".?AVCMissile@@","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"Missile","case_sensitive":true}},
+    {"tool":"search_strings","args":{"pattern":"missile","case_sensitive":false}},
+    {"tool":"search_strings","args":{"pattern":"Attack","case_sensitive":true}}
+  ]
+}

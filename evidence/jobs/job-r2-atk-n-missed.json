@@ -1,0 +1,7 @@
+{
+  "name": "r2-atk-n-missed",
+  "_comment": "批N：CMissile::Missed 两前置判定体——FUN_6f6b9570（唯一调用闪避总站 FUN_6f46f3a0）与 FUN_6f6afe30（第二判定），收口 miss 三源序。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6b9570","0x6f6afe30"]}}
+  ]
+}

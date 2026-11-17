@@ -1,0 +1,55 @@
+// 0x6f47bd28 FUN_6f47bc80
+
+void FUN_6f47bc80(int *param_1,undefined4 param_2)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int *piVar3;
+  int in_ECX;
+  undefined4 uVar4;
+  undefined4 uVar5;
+  undefined4 uVar6;
+  undefined4 uVar7;
+  undefined4 *puVar8;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined1 local_8 [4];
+  
+  (*(code *)**(undefined4 **)(in_ECX + 0x1ac))(&DAT_6fbb81d8,1);
+  *(uint *)(in_ECX + 0x20) = *(uint *)(in_ECX + 0x20) | 0x2000;
+  FUN_6f47f380(param_1,param_2);
+  puVar8 = &local_20;
+  (**(code **)(*param_1 + 0xb8))(puVar8);
+  FUN_6f03b720(puVar8);
+  local_14 = local_20;
+  local_10 = local_1c;
+  local_c = local_18;
+  (*(code *)**(undefined4 **)(in_ECX + 0x2a8))(&local_14,1);
+  (*(code *)**(undefined4 **)(in_ECX + 0x2b0))(&local_10,1);
+  FUN_6f3fd620(param_1);
+  uVar7 = 1;
+  uVar6 = 1;
+  uVar5 = 0;
+  uVar4 = 0;
+  uVar1 = FUN_6f50b1d0(0,0,1,1);
+  iVar2 = FUN_6f46f440(uVar1,uVar4,uVar5,uVar6,uVar7);
+  if (iVar2 != 0) {
+    FUN_6f50ccd0(in_ECX);
+  }
+  FUN_6f30f990("CAbilityAttack.cpp",0x54f,"CAbilityAttack::Initialize");
+  uVar1 = FUN_6f675f70();
+  FUN_6f0527e0(uVar1);
+  FUN_6f043700(local_8,0xd01c1,in_ECX,0,0);
+  piVar3 = *(int **)(in_ECX + 0x30);
+  if (piVar3 == (int *)0x0) {
+    piVar3 = (int *)FUN_6f038ae0();
+  }
+  (**(code **)(*piVar3 + 8))(0xd0166,0xd0166);
+  return;
+}
+

@@ -1,0 +1,36 @@
+// 0x6f1ce740 FUN_6f1ce740
+
+uint FUN_6f1ce740(void)
+
+{
+  double dVar1;
+  undefined4 uVar2;
+  int in_ECX;
+  uint in_EDX;
+  int extraout_EDX;
+  uint uVar3;
+  uint uVar4;
+  float10 fVar5;
+  double dVar6;
+  
+  if (in_EDX < 0x11) {
+    uVar4 = 0;
+    for (; in_EDX != 0; in_EDX = in_EDX - 1) {
+      uVar2 = FUN_6f199400();
+      __allmul(uVar2,0,in_ECX,0);
+      uVar4 = uVar4 + extraout_EDX;
+    }
+    return uVar4;
+  }
+  uVar3 = (in_ECX + -1) * in_EDX;
+  dVar1 = (double)(&DAT_6f9517c0)[-((int)uVar3 >> 0x1f)];
+  dVar6 = (double)(float)((double)(int)uVar3 + dVar1);
+  libm_sse2_sqrt_precise();
+  fVar5 = (float10)FUN_6f1b35d0((float)((double)(int)uVar3 + dVar1) * 0.5,(float)dVar6);
+  uVar4 = (uint)(fVar5 + (float10)0.5);
+  if (uVar3 < uVar4) {
+    uVar4 = ~((int)uVar4 >> 0x1f) & uVar3;
+  }
+  return uVar4;
+}
+

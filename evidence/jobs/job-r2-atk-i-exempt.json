@@ -1,0 +1,8 @@
+{
+  "name": "r2-atk-i-exempt",
+  "_comment": "批I：CUnit 豁免链三槽体级（+0x11c=0x6f677ec0 / +0x158=0x6f6687c0 / +0x15c=0x6f67bad0，E-0240 记门序但未取体，验是否遍历能力调 vt+0x164 EvadeAttack）+ 攻击执行体 caller 0x6f47ce80（攻击行为/时序上层）+ CMissile 构造域 0x6f48dd80。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6687c0","0x6f67bad0","0x6f677ec0"]}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f47ce80","0x6f48dd80"]}}
+  ]
+}

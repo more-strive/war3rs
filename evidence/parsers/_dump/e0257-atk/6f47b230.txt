@@ -1,0 +1,23 @@
+// 0x6f47b238 FUN_6f47b230
+
+void FUN_6f47b230(float *param_1)
+
+{
+  int iVar1;
+  float in_ECX;
+  float fVar2;
+  
+  iVar1 = *(int *)((int)in_ECX + 0x2b8);
+  FUN_6f30f990("CAbilityAttack.cpp",0xfd1,"CAbilityAttack::GetDamageAmount");
+  FUN_6f678540(*(undefined4 *)((int)in_ECX + 0x88 + iVar1 * 4),
+               *(undefined4 *)((int)in_ECX + 0x94 + iVar1 * 4),
+               *(int *)((int)in_ECX + 0xac + iVar1 * 4) + *(int *)((int)in_ECX + 0xa0 + iVar1 * 4),
+               &DAT_6fbb81d8);
+  fVar2 = DAT_6fbb81d4;
+  if (DAT_6fbb81d4 <= in_ECX) {
+    fVar2 = in_ECX;
+  }
+  *param_1 = fVar2;
+  return;
+}
+

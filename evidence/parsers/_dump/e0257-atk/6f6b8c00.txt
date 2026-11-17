@@ -1,0 +1,41 @@
+// 0x6f6b8c00 FUN_6f6b8c00
+
+void FUN_6f6b8c00(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+  float10 fVar2;
+  undefined1 local_50 [12];
+  undefined1 local_44 [12];
+  float local_38;
+  float local_34;
+  float local_30;
+  undefined1 local_2c [36];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  iVar1 = FUN_6f635190();
+  if (iVar1 == 0) {
+    iVar1 = (**(code **)(*in_ECX + 0x100))(0,4);
+    if (iVar1 != 0) {
+      iVar1 = FUN_6f3597c0();
+      if (iVar1 != 0) {
+        FUN_6f090b00(0x20);
+        FUN_6f666d50(local_50,0);
+        fVar2 = (float10)FUN_6f02a2f0(0);
+        local_30 = (float)fVar2;
+        fVar2 = (float10)FUN_6f02a2f0(0);
+        local_34 = (float)fVar2;
+        FUN_6f02a1f0("MissTextVelocity",0);
+        fVar2 = (float10)FUN_6f02a2f0(0);
+        local_38 = (float)fVar2;
+        FUN_6f02a260("MissTextColor",0);
+        FUN_6f35a180(local_2c,local_38,local_44,local_34,local_30,1);
+      }
+    }
+  }
+  FUN_6f771125();
+  return;
+}
+

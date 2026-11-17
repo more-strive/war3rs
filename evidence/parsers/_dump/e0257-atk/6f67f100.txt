@@ -1,0 +1,30 @@
+// 0x6f67f100 FUN_6f67f100
+
+undefined4 * FUN_6f67f100(undefined4 *param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  int iVar2;
+  uint uVar3;
+  undefined4 uVar4;
+  int *in_ECX;
+  
+  piVar1 = in_ECX + 0x80;
+  *piVar1 = *piVar1 + -1;
+  if (*piVar1 != 0) {
+    *param_1 = DAT_6fbb81d4;
+    return param_1;
+  }
+  uVar3 = FUN_6f65b440();
+  if ((uVar3 & 4) != 0) {
+    uVar4 = FUN_6f65b440();
+    FUN_6f67c110(uVar4);
+    iVar2 = *in_ECX;
+    uVar4 = (**(code **)(iVar2 + 0x164))();
+    uVar4 = (**(code **)(*in_ECX + 0x160))(uVar4);
+    (**(code **)(iVar2 + 0x15c))(uVar4);
+  }
+  FUN_6f67f7e0(param_1,param_2);
+  return param_1;
+}
+

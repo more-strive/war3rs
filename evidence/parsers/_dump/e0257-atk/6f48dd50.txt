@@ -1,0 +1,27 @@
+// 0x6f48dd50 FUN_6f48dd50
+
+void FUN_6f48dd50(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f3cd180();
+  *in_ECX = CBullet::vftable;
+  in_ECX[0x1f] = 0;
+  in_ECX[0x20] = 0xffffffff;
+  in_ECX[0x21] = 0xffffffff;
+  in_ECX[0x1e] = ProjectilePosition::vftable;
+  in_ECX[0x22] = FloatMini::vftable;
+  in_ECX[0x23] = DAT_6fbb81d4;
+  *in_ECX = CMissile::vftable;
+  in_ECX[0x24] = FloatMini::vftable;
+  in_ECX[0x25] = DAT_6fbb81d4;
+  in_ECX[0x26] = FloatMini::vftable;
+  in_ECX[0x27] = DAT_6fbb81d4;
+  in_ECX[0x2a] = 0;
+  in_ECX[0x29] = 0xffffffff;
+  in_ECX[0x28] = 0xffffffff;
+  in_ECX[0x2a] = 0;
+  return;
+}
+

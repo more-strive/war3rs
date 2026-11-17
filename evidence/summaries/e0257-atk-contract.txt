@@ -1,0 +1,79 @@
+E-0257 R2 线A 攻击执行域 摘要（探针 probe_e0257_atk.py 生成，双跑同哈希）
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[〇] raw 账本（14 份）
+  out-20261117063327-r2-atk-a-discover-vdto.json       sha256=05d1890431ba0d6f calls=15 subject=OK
+  out-20261117063355-r2-atk-b-rtti-9d76.json           sha256=7099b7b529b90daa calls=12 subject=OK
+  out-20261117063422-r2-atk-c-col-yhnu.json            sha256=9adcfc6b5369afce calls= 8 subject=OK
+  out-20261117063447-r2-atk-d-coldump-wvs7.json        sha256=2785e657bbfc3b03 calls= 7 subject=OK
+  out-20261117063525-r2-atk-e-vt-roll-e30b.json        sha256=31553e5acc6ea6d9 calls= 7 subject=OK
+  out-20261117063549-r2-atk-f-vtdump-asm-a6m9.json     sha256=1a1892990b9329e4 calls= 7 subject=OK
+  out-20261117063652-r2-atk-g-apply-np8r.json          sha256=80cc095d425a376f calls= 3 subject=OK
+  out-20261117063724-r2-atk-h-evade-missile-dui7.json  sha256=abf0f845ea20fb7e calls= 5 subject=OK
+  out-20261117063749-r2-atk-i-exempt-hgcv.json         sha256=2183a7ae165469ea calls= 2 subject=OK
+  out-20261117063822-r2-atk-j-timing-missile-ni05.json sha256=23322cc29c116d37 calls= 7 subject=OK
+  out-20261117063840-r2-atk-k-evade-timing-kdtt.json   sha256=d0bc7aa904b66fc2 calls= 2 subject=OK
+  out-20261117063902-r2-atk-l-ev2-timing2-8liz.json    sha256=4a2ca7cd103f442d calls= 2 subject=OK
+  out-20261117064003-r2-atk-m-missile-hit-8i9i.json    sha256=f6b1c491dd289634 calls= 3 subject=OK
+  out-20261117064026-r2-atk-n-missed-pcfm.json         sha256=9f4edad87b8cf2b0 calls= 1 subject=OK
+
+[一] CAbilityAttack RTTI 直证链
+  TD=0x6fb92804 COL=0x6fa90770 CHD=0x6fa90784 vtable=0x6f9addbc（vtable[-1] 引用站）
+
+[二] vtable 槽对照（CAbilityAttack 0x6f9addbc vs E-0250 CAbilityMove 0x6fa34fd8）
+  +0x0a0 -> 0x6f3f68c0  同 CAbilityMove（同体，恒 0）
+  +0x254 -> 0x6f41dc90  覆写（Move=0x6f41dc90 同值基类槽）
+  +0x25c -> 0x6f481720  覆写（Move=0x6f5e2f00）
+  +0x264 -> 0x6f4817a0  覆写（Move=0x6f5e2f80）
+  +0x268 -> 0x6f3fc090  同 CAbilityMove（同体）
+  +0x300 -> 0x6f478ce0  覆写（Move=0x6f5de360）
+  +0x304 -> 0x6f478c60  覆写（Move=0x6f5de320）
+  附加：+0x2b8(当前武器索引)=0x6f3fa550  +0x2f4/0x2f8/0x2fc=0x6f47e020/0x6f479090/0x6f478ea0
+
+[三] 攻击时序五通道（每通道={时间字段, 计时器对象 vt}，setter 体逐站）
+  A 0x6f50ccd0  +0x9c 值 / +0x98 vt  vtable[0] 调用=True
+  B 0x6f50cf20  +0xb0 值 / +0xac vt  vtable[0] 调用=True
+  C 0x6f50d390  +0xb8 值 / +0xb4 vt  vtable[0] 调用=True
+  D 0x6f50ceb0  +0xc0 值 / +0xbc vt  vtable[0] 调用=True
+  E 0x6f50d1c0  +0xc8 值 / +0xc4 vt  vtable[0] 调用=True
+  来源域：基类初始化 FUN_6f47f380 逐武器(i=0,1) 从记录 puVar5(stride 0x68B) 拷贝：
+    +0x88<-rec[0xe] / +0x94<-rec[0xf] / +0xa0<-rec[0x10] / +0xdc<-rec[0x11] / +0xe8<-rec[0x12]
+    +0xf4<-rec[0x13] / +0x100<-rec[0x14]；时序域经 rec[0xb..0xd]、rec[0x15..0x17] 的 setter 槽写入
+
+[四] 伤害掷算：CAbilityAttack::GetDamageAmount → 掷骰核 → WidgetDamageData
+  实参序（asm 直证，PUSH 逆序）：param1=this[0x88+i*4] param2=this[0x94+i*4]
+    param3=this[0xac+i*4]+this[0xa0+i*4] param4=&DAT_6fbb81d8(=1.0) EDX=2(掷骰表索引)
+  返回前夹取：结果与 0.0f 比较，取大（负值归零）
+  掷骰核 FUN_6f1ce740(ECX=sides, EDX=dice)：dice≤16 → Σ(r32×sides>>32)（各值∈[0,sides)）；
+    dice>16 → 正态近似（(sides-1)*dice 均值/方差 + sqrt 精化）
+  上层站 FUN_6f476f80（CAbilityAttack::Execute 体）：this+0x2b8 暂存武器索引 → 掷算 →
+    FUN_6f685690(amount, 0x10, ctx, flags(0x100 近战/0x180 远程), this[0xe8+i*4]) 构造伤害包
+
+[五] 护甲减伤公式（体级+asm 双层）
+  正护甲（armor≥0）：out = 1.0 / (1.0 + armor × DefenseArmor)
+    —— FUN_6f02a4b0("DefenseArmor",0) 取常量 → 乘 armor → 加 1.0([0x6fbb81d8]) → 除法
+  负护甲（armor<0）：idx=min(-(int)armor, 0x14)，out = DAT_6fbec2f8[idx]（表查，±20 夹取）
+  乘法表：7 伤害类型 × 8 护甲类，基址 0x6fbec368，index = armor_idx + attack_class×8
+    组基址 Spells 0x6fbec328 / Normal 0x6fbec348 / Pierce 0x6fbec368 / Siege 0x6fbec388
+           Magic 0x6fbec3a8 / Chaos 0x6fbec3c8 / Hero 0x6fbec3e8（每组 stride 0x20）
+  惰初始化门 DAT_6fb69e6c（非零才重建；BSS 零镜像=运行期值，禁静态读数当常量）
+
+[六] 远程弹道（逻辑面；表现面归 E-0235）
+  构造 FUN_6f48dd50：CBullet 基 → CBullet::vftable → 内嵌 ProjectilePosition/FloatMini×4 →
+    CMissile::vftable；+0x7c/0x80/0x84=0/-1/-1，+0xa0/0xa4=-1，+0xa8=0
+  生成 FUN_6f6ba7b0(fourCC 键, 类型 1/2, 0) → FUN_6f6ba5b0(0,1,obj,0,键,类型)
+  存活 FUN_6f6b3550：vt+0x8c(1,0,1) → 常量 BulletDeathTime → 订阅键 0xd019f
+  命中落点（Execute caseD_1/武器类型 1|4）：FUN_6f6b7160 前置 → FUN_6f6ba7b0 生成 →
+    FUN_6f6620e0 应用 → vt+0x120(=CUnit::ReceiveDamage 0x6f67dc40)
+
+[七] miss/闪避判定（三源）
+  总站 FUN_6f46f3a0：能力链遍历(unit+0x1dc&+0x1e0≠-1, FUN_6f044150 迭代)→
+    每能力 vt+0x158 写回闪避率取最大者→对最优能力 vt+0x164(EvadeAttack)≠0 → 返 1
+  CMissile::Missed FUN_6f6b7160：源1 FUN_6f6b9570(→总站) → 源2 FUN_6f6afe30(→FUN_6f46ef50)
+    → 源3 常量 ChanceToMiss + 双方位置地形高差比较（FUN_6f76e560 高低地）
+  断言串：CAbilityEvasion.cpp / CMissile.cpp(0x44) —— RTTI 外第二身份锚
+
+[八] 断言汇总
+  共 83 项，通过 83，失败 0
+
+  ∎ 全部断言通过（raw 直读 vs 期望常量逐项对拍）

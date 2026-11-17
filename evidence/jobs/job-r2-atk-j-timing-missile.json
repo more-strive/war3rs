@@ -1,0 +1,13 @@
+{
+  "name": "r2-atk-j-timing-missile",
+  "_comment": "批J：①攻击计时器设置 FUN_6f50ccd0 的调用者（谁在攻击开始/冷却时调用）+ 基类 Initialize FUN_6f47f380（objdb 武器字段拷贝入口）②CMissile 构造 FUN_6f48dd50 的调用者（弹道生成站）③闪避虚调用点：搜 call [reg+0x164] 五型 ④武器类型 1/4 分支 FUN_6f6b8c00。",
+  "calls": [
+    {"tool":"procedure_callers","args":{"procedure":"0x6f50ccd0"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f47f380","0x6f6b8c00"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f48dd50"}},
+    {"tool":"search_bytes","args":{"pattern":"ff9264010000"}},
+    {"tool":"search_bytes","args":{"pattern":"ff9664010000"}},
+    {"tool":"search_bytes","args":{"pattern":"ff9764010000"}},
+    {"tool":"search_bytes","args":{"pattern":"ff9064010000"}}
+  ]
+}

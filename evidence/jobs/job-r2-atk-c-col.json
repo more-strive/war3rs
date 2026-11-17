@@ -1,0 +1,14 @@
+{
+  "name": "r2-atk-c-col",
+  "_comment": "批C：TD→COL→vtable 反查（三类别同批）+方法名串注册站+UnitWeapons 字段名表区。TD 已定谳：CAbilityAttack=0x6fb92804 / CAbilityEvasion=0x6fba53b0 / CMissile=0x6fb92a2c（均 pVFTable=0x6fa5aa9c，name=TD+8）。",
+  "calls": [
+    {"tool":"search_bytes","args":{"pattern":"0428b96f"}},
+    {"tool":"search_bytes","args":{"pattern":"b053ba6f"}},
+    {"tool":"search_bytes","args":{"pattern":"2c2ab96f"}},
+    {"tool":"xrefs","args":{"address":"0x6f9ae138"}},
+    {"tool":"xrefs","args":{"address":"0x6f9ae168"}},
+    {"tool":"xrefs","args":{"address":"0x6fa276b0"}},
+    {"tool":"read_bytes","args":{"address":"0x6fa51070","length":120}},
+    {"tool":"read_bytes","args":{"address":"0x6f6cea40","length":48}}
+  ]
+}

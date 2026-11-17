@@ -1,0 +1,8 @@
+{
+  "name": "r2-atk-k-evade-timing",
+  "_comment": "批K：闪避判定体（call [reg+0x164] 命中站 0x6f67bb02/0x6f67f13f/0x6f676eb5 所在函数）+ 攻击时序族（FUN_6f50ccd0 的四个 0x6f509f/0x6f50a0 caller）。",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f67bb02","0x6f67f13f","0x6f676eb5"]}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f509f90","0x6f50a010","0x6f50a080","0x6f50cfa0"]}}
+  ]
+}

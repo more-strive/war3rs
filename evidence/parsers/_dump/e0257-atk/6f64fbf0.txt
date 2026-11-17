@@ -1,0 +1,29 @@
+// 0x6f64fbf0 FUN_6f64fbf0
+
+void FUN_6f64fbf0(void)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  undefined4 *in_ECX;
+  float *in_EDX;
+  undefined1 local_c [4];
+  undefined1 local_8 [4];
+  
+  if (DAT_6fbb81d4 <= *in_EDX) {
+    FUN_6f02a4b0("DefenseArmor",0);
+    FUN_6f0527e0(local_c);
+    uVar1 = FUN_6f0529d0(local_8);
+    FUN_6f052af0(uVar1);
+    return;
+  }
+  iVar2 = FUN_6f052f30();
+  iVar3 = -iVar2;
+  if (iVar2 != -0x14 && 0x13 < iVar3) {
+    iVar3 = 0x14;
+  }
+  *in_ECX = *(undefined4 *)(&DAT_6fbec2f8 + iVar3 * 4);
+  return;
+}
+

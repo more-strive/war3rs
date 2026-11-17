@@ -1,0 +1,13 @@
+{
+  "name": "r2-atk-f-vtdump-asm",
+  "_comment": "批F：三 vtable 全槽直读（vtable 起点=COL引用地址+4；Attack 0x6f9addbc / Evasion 0x6fa26b44 / Missile 0x6f9b07d0，读 0x320 覆盖到 +0x304）+ GetDamageAmount 上层 FUN_6f476f80 体 + 三体汇编（掷算/攻击记录初始化/护甲公式，伪码吞参需 asm 定序）。",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6f9addbc","length":800}},
+    {"tool":"read_bytes","args":{"address":"0x6fa26b44","length":800}},
+    {"tool":"read_bytes","args":{"address":"0x6f9b07d0","length":800}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f476f80"]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f678540"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f50ccd0"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f64fbf0"}}
+  ]
+}

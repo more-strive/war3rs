@@ -1,0 +1,32 @@
+// 0x6f46f3a0 FUN_6f46f3a0
+
+undefined4 FUN_6f46f3a0(undefined4 param_1,float param_2)
+
+{
+  float fVar1;
+  int *piVar2;
+  int iVar3;
+  int in_ECX;
+  int *piVar4;
+  float local_8;
+  
+  local_8 = DAT_6fbb81d4;
+  piVar4 = (int *)0x0;
+  if (((*(uint *)(in_ECX + 0x1e0) & *(uint *)(in_ECX + 0x1dc)) != 0xffffffff) &&
+     (piVar2 = (int *)FUN_6f044150(), fVar1 = param_2, piVar2 != (int *)0x0)) {
+    do {
+      (**(code **)(*piVar2 + 0x158))(&param_2,param_1,fVar1);
+      if (local_8 < param_2) {
+        local_8 = param_2;
+        piVar4 = piVar2;
+      }
+    } while (((piVar2[10] & piVar2[9]) != 0xffffffff) &&
+            (piVar2 = (int *)FUN_6f044150(), piVar2 != (int *)0x0));
+    if ((piVar4 != (int *)0x0) &&
+       (iVar3 = (**(code **)(*piVar4 + 0x164))(param_1,fVar1), iVar3 != 0)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+

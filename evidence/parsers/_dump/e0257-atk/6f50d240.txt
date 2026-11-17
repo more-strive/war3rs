@@ -1,0 +1,94 @@
+// 0x6f50d240 FUN_6f50d240
+
+void FUN_6f50d240(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 *puVar2;
+  int iVar3;
+  int *piVar4;
+  undefined4 **ppuVar5;
+  int in_ECX;
+  uint uVar6;
+  undefined4 *local_24;
+  int *local_20;
+  undefined4 *local_1c;
+  undefined1 local_18 [4];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f905d92;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_20 = (int *)(in_ECX + 0x140);
+  local_14 = 0;
+  FUN_6f3c64f0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  FUN_6f50b320(local_18);
+  iVar3 = *(int *)(in_ECX + 0x30);
+  if (iVar3 == 0) {
+    iVar3 = FUN_6f038ae0();
+  }
+  if ((*(byte *)(iVar3 + 0x5c) & 4) != 0) {
+    piVar4 = *(int **)(in_ECX + 0x30);
+    if (piVar4 == (int *)0x0) {
+      piVar4 = (int *)FUN_6f038ae0();
+    }
+    (**(code **)(*piVar4 + 0xec))();
+    FUN_6f89ccf0();
+  }
+  if ((*(byte *)(in_ECX + 0x20) & 0x80) == 0) {
+    local_1c = (undefined4 *)0x0;
+    ppuVar5 = &local_1c;
+    local_8 = 1;
+    uVar6 = 2;
+  }
+  else {
+    if (*(int *)(in_ECX + 0x30) == 0) {
+      FUN_6f038ae0();
+    }
+    ppuVar5 = (undefined4 **)FUN_6f404e60(&local_24,local_18,&DAT_6fbb81d4);
+    uVar6 = 1;
+    local_8 = 0;
+  }
+  puVar2 = local_1c;
+  local_14 = uVar6;
+  if (*ppuVar5 != (undefined4 *)0x0) {
+    piVar4 = *ppuVar5 + 1;
+    *piVar4 = *piVar4 + 1;
+  }
+  puVar1 = (undefined4 *)*local_20;
+  if (puVar1 != (undefined4 *)0x0) {
+    piVar4 = puVar1 + 1;
+    *piVar4 = *piVar4 + -1;
+    if (*piVar4 == 0) {
+      (**(code **)*puVar1)();
+    }
+  }
+  local_8 = 0;
+  *local_20 = (int)*ppuVar5;
+  if ((uVar6 & 2) != 0) {
+    uVar6 = uVar6 & 0xfffffffd;
+    local_14 = uVar6;
+    if (puVar2 != (undefined4 *)0x0) {
+      piVar4 = puVar2 + 1;
+      *piVar4 = *piVar4 + -1;
+      if (*piVar4 == 0) {
+        (**(code **)*puVar2)();
+      }
+    }
+  }
+  local_8 = 0xffffffff;
+  if (((uVar6 & 1) != 0) && (local_24 != (undefined4 *)0x0)) {
+    piVar4 = local_24 + 1;
+    *piVar4 = *piVar4 + -1;
+    if (*piVar4 == 0) {
+      (**(code **)*local_24)();
+    }
+  }
+  ExceptionList = local_10;
+  return;
+}
+

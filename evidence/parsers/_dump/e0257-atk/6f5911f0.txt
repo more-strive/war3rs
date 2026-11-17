@@ -1,0 +1,43 @@
+// 0x6f5911f0 FUN_6f5911f0
+
+void FUN_6f5911f0(void)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int in_ECX;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  if ((*(uint *)(in_ECX + 0x20) & 0x200) != 0) {
+    piVar1 = *(int **)(in_ECX + 0x30);
+    if (piVar1 == (int *)0x0) {
+      piVar1 = (int *)FUN_6f038ae0();
+    }
+    *(uint *)(in_ECX + 0x20) = *(uint *)(in_ECX + 0x20) & 0xfffffdff;
+    piVar1[0xa0] = piVar1[0xa0] & 0xffffff7f;
+    FUN_6f6776c0(0x24);
+    (**(code **)(*piVar1 + 0x8c))(4,0,1);
+    FUN_6f4195c0(piVar1,&DAT_6fbb81d4,&DAT_6fbb81d4);
+    iVar3 = *piVar1;
+    uVar2 = (**(code **)(iVar3 + 0x164))();
+    uVar2 = (**(code **)(*piVar1 + 0x160))(uVar2);
+    (**(code **)(iVar3 + 0x15c))(uVar2);
+    local_c = *(undefined4 *)(in_ECX + 0x1ac);
+    local_8 = *(undefined4 *)(in_ECX + 0x1b4);
+    (**(code **)(*piVar1 + 0x180))(&local_c,&local_8,1,1,0xffffffff,0,0,0,0xffffffff,0);
+    if ((*(uint *)(in_ECX + 0x1bc) & *(uint *)(in_ECX + 0x1b8)) != 0xffffffff) {
+      iVar3 = FUN_6f044150();
+      if (iVar3 != 0) {
+        FUN_6f635580(in_ECX,0);
+        *(uint *)(iVar3 + 0x20) = *(uint *)(iVar3 + 0x20) & 0xffffffbf;
+      }
+    }
+    *(undefined4 *)(in_ECX + 0x1bc) = 0xffffffff;
+    *(undefined4 *)(in_ECX + 0x1b8) = 0xffffffff;
+    FUN_6f57e4e0();
+  }
+  return;
+}
+

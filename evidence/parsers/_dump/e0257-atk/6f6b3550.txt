@@ -1,0 +1,19 @@
+// 0x6f6b3550 FUN_6f6b3550
+
+void FUN_6f6b3550(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+  undefined1 local_8 [4];
+  
+  (**(code **)(*in_ECX + 0x8c))(1,0,1);
+  FUN_6f02a4b0("BulletDeathTime",0);
+  FUN_6f043700(local_8,0xd019f,in_ECX,0,0);
+  iVar1 = FUN_6f6b4a60();
+  if (iVar1 != 0) {
+    FUN_6f6356a0(in_ECX,0);
+  }
+  return;
+}
+

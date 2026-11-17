@@ -1,0 +1,80 @@
+// 0x6f64d7f0 FUN_6f64d7f0
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 * FUN_6f64d7f0(int param_1)
+
+{
+  undefined4 *in_ECX;
+  int in_EDX;
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  if (DAT_6fb69e6c != 0) {
+    uVar1 = 0;
+    do {
+      iVar3 = 0;
+      uVar2 = 0x40;
+      do {
+        switch(uVar1) {
+        case 0:
+          FUN_6f02a4b0("DamageBonusSpells",iVar3);
+          *(undefined4 *)(&DAT_6fbec328 + uVar2) = local_8;
+          break;
+        case 1:
+          FUN_6f02a4b0("DamageBonusNormal",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec348 + uVar2) = local_c;
+          break;
+        case 2:
+          FUN_6f02a4b0("DamageBonusPierce",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec368 + uVar2) = local_10;
+          break;
+        case 3:
+          FUN_6f02a4b0("DamageBonusSiege",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec388 + uVar2) = local_14;
+          break;
+        case 4:
+          FUN_6f02a4b0("DamageBonusMagic",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3a8 + uVar2) = local_18;
+          break;
+        case 5:
+          FUN_6f02a4b0("DamageBonusChaos",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3c8 + uVar2) = local_1c;
+          break;
+        case 6:
+          FUN_6f02a4b0("DamageBonusHero",iVar3);
+          *(undefined4 *)((int)&DAT_6fbec3e8 + uVar2) = local_20;
+        }
+        uVar2 = uVar2 + 4;
+        iVar3 = iVar3 + 1;
+      } while (uVar2 < 0x60);
+      uVar1 = uVar1 + 1;
+    } while (uVar1 < 7);
+    FUN_6f02a4b0("EtherealDamageBonus",0);
+    _DAT_6fbec350 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",1);
+    _DAT_6fbec354 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",2);
+    _DAT_6fbec358 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",3);
+    _DAT_6fbec35c = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",4);
+    _DAT_6fbec360 = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",5);
+    _DAT_6fbec34c = local_20;
+    FUN_6f02a4b0("EtherealDamageBonus",6);
+    _DAT_6fbec364 = local_20;
+    DAT_6fb69e6c = 0;
+  }
+  *in_ECX = (&DAT_6fbec368)[param_1 + in_EDX * 8];
+  return in_ECX;
+}
+

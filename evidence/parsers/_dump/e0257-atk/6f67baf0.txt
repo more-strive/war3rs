@@ -1,0 +1,15 @@
+// 0x6f67baf0 FUN_6f67baf0
+
+void FUN_6f67baf0(void)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int *in_ECX;
+  
+  uVar1 = (**(code **)(*in_ECX + 0x160))();
+  uVar2 = (**(code **)(*in_ECX + 0x164))();
+  (**(code **)(*in_ECX + 0x15c))(uVar1 & 0xffffff29,uVar2 & 0xffffff39 | 0x10);
+  return;
+}
+
