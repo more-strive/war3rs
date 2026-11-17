@@ -1,0 +1,12 @@
+{
+ "_comment": "R3 线B Job E——驱动站定谳批。Job D 回收：①FUN_6f042c20（CTriggerRegion slot6）=标签路由体：param_1==0x63702665(e&pc)→FUN_6f0425e0 enter 派发/==0x6370266c(l&pc)→FUN_6f042630 leave 派发——上游以四字符标签虚调 slot6；②类层级钉定：slot1=CAgent 析构基（CTriggerRegion:CAgent）、slot7=0x2b616772(rag+) 句柄标签、slot22='CTriggerRegion' 类名 getter、slot13=析构体（[region+0x20]=空间注册句柄 FUN_6f0fa240 释放）；③3 槽表@0x6f9529f0=InstanceGenerator 记录（FUN_6f042570→s___AVCTriggerRegion___6fb7af98）；④事件类 Enter/Exit=TRefCnt 基；⑤FUN_6f056e00=通用注销原语 206 callers（d40/d60=机械 wrapper 对）。本批：①驱动站=标签 imm 搜索（65 26 70 63/6c 26 70 63）；②生成器内部 FUN_6f04d0f0（名→工厂→ctor）；③空间域 0x6f0fa 族枚举+[region+0x20] 释放体 FUN_6f0fa240；④slot15 首callee FUN_6f038c60。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "65 26 70 63" } },
+  { "tool": "search_bytes", "args": { "pattern": "6c 26 70 63" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f04d0f0", "0x6f0426b0", "0x6f0fa240", "0x6f038c60", "0x6f0fa140", "0x6f04d4f0"] } },
+  { "tool": "search_procedures", "args": { "pattern": "FUN_6f0fa", "mode": "literal" } },
+  { "tool": "xrefs", "args": { "address": "0x6f042c20" } },
+  { "tool": "search_bytes", "args": { "pattern": "20 c7 a6 6f" } }
+ ]
+}

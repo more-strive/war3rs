@@ -1,0 +1,31 @@
+{
+ "_comment": "E-0265 班K：①FUN_6f13a510（FUN_6f0e3920 唯一 caller——DAT_6fbc5420 槽 0x58 调用编排体）全尸+callers；FUN_6f0e3920 asm（实参定形）；②FUN_6f0e70e0 asm 复核（2 参 8B 定谳）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f13a510"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f13a510"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0e3920"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0e70e0"
+   }
+  }
+ ]
+}

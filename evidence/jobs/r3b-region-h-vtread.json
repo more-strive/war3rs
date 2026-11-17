@@ -1,0 +1,9 @@
+{
+ "_comment": "R3 线B Job H——vtable 基址微批。Job G 回收：①FUN_6f0385c0=return 0 空桩坐实→[entry+0x30] 宿主≠region（中间代理类，槽8=FUN_6f03a3b0 过滤转发、+0x54=region 候选）；②FUN_6f0f9550=格条目链走+世代戳（mgr+0xb4 代计数+[obj+0x40]&0x10000000 可通知旗+0x2000000 墓碑+0x1000000 enter 位）；③FUN_6f109680/6c0=记录栈 push/pop（mgr+0x230 游标/mgr+0x210 数组 8 层）；④FUN_6f108280=[comp+0x238] 读。本批：三 vtable 窗口直读定基址与 COL（0x6f9528ac 过滤转发器宿主/0x6f9609b0/0x6f9610c0 运动组件双 vtable）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f952840", "length": 144 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f960930", "length": 208 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f961030", "length": 208 } }
+ ]
+}

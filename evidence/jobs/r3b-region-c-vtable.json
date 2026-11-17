@@ -1,0 +1,27 @@
+{
+ "_comment": "R3 线B Job C——vtable/符号名定谳批。Job B 回收：①派发站 FUN_6f0425e0/2630 零静态 callers=纯虚槽进入（ECX=region 宿主，this->vt+0x14 槽5=桶走查基座——注册 thunk 槽2/派发槽5 同树闭合）；②静态事件单例阵列 .data 0x6fb597c0..0x6fb5982x：{vt 0x6f952534×2, 键 0x40190067, 侧邻 +inf/2π 常量}+{vt 0x6f952a78, 键 0x401900c8}=enter 单例+{vt 0x6f952a84, 键 0x401900c9}=leave 单例+{vt 0x6f952acc, 键 -1}；③COL→vtable：CTriggerRegion=0x6f9529f8（COL 0x6fa6c77c@0x6f9529fc）/EnterEvent=0x6f952a70/ExitEvent=0x6f952a7c；④FUN_6f042310=CTriggerRegionExitEvent ctor（Ghidra 直名 vftable！+8=键）。本批：vtable 直读+address_name 符号名直取（PDB 残留）+search_procedures 区域域具名函数全枚举+thunk_FUN_6f10d7b0 体（source 链 [x+0x30]+0x54）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9529c0", "length": 544 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f952510", "length": 176 } },
+  { "tool": "address_name", "args": { "address": "0x6f9529f8" } },
+  { "tool": "address_name", "args": { "address": "0x6f952534" } },
+  { "tool": "address_name", "args": { "address": "0x6f952a70" } },
+  { "tool": "address_name", "args": { "address": "0x6f952a78" } },
+  { "tool": "address_name", "args": { "address": "0x6f952a7c" } },
+  { "tool": "address_name", "args": { "address": "0x6f952a84" } },
+  { "tool": "address_name", "args": { "address": "0x6f952acc" } },
+  { "tool": "address_name", "args": { "address": "0x6f0425e0" } },
+  { "tool": "address_name", "args": { "address": "0x6f042630" } },
+  { "tool": "address_name", "args": { "address": "0x6f042310" } },
+  { "tool": "address_name", "args": { "address": "0x6f0429c0" } },
+  { "tool": "address_name", "args": { "address": "0x6f042cc0" } },
+  { "tool": "address_name", "args": { "address": "0x6f042d40" } },
+  { "tool": "address_name", "args": { "address": "0x6f042d60" } },
+  { "tool": "address_name", "args": { "address": "0x6f10d7b0" } },
+  { "tool": "search_procedures", "args": { "pattern": "CTriggerRegion", "mode": "literal" } },
+  { "tool": "search_procedures", "args": { "pattern": "Region", "mode": "literal" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f10d7b0"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f9529f8" } }
+ ]
+}

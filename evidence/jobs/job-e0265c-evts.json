@@ -1,0 +1,31 @@
+{
+ "_comment": "E-0265 班C：动画事件对象装载/注册侧——EVTS ctor FUN_6f838680 全尸+callers；SNDS 体 FUN_6f83c390 callers；KEVT 读体 FUN_6f838740 callers（分派回填链上溯）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f838680"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f838680"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f838740"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f83c390"
+   }
+  }
+ ]
+}

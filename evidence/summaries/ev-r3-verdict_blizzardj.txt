@@ -1,0 +1,1278 @@
+War3Patch.mpq: blizzard.j HIT block=326; common.j HIT block=328
+War3xLocal.mpq: blizzard.j miss; common.j miss
+War3x.mpq: blizzard.j HIT block=2308; common.j HIT block=2311
+war3.mpq: blizzard.j HIT block=4795; common.j HIT block=4798
+blizzard.j bytes=451847 sha256=d290865bd673f8394f4e6fb7b4d6720412fed3a447877523cec9e54e65b8e62c
+
+== functions (name matches verdict keywords) ==
+
+-- function TriggerRegisterPlayerEventVictory (lines 1732..1732) --
+ 1732: function TriggerRegisterPlayerEventVictory takes trigger trig, player whichPlayer returns event
+ 1733:     return TriggerRegisterPlayerEvent(trig, whichPlayer, EVENT_PLAYER_VICTORY)
+ 1734: endfunction
+
+-- function TriggerRegisterPlayerEventDefeat (lines 1737..1737) --
+ 1737: function TriggerRegisterPlayerEventDefeat takes trigger trig, player whichPlayer returns event
+ 1738:     return TriggerRegisterPlayerEvent(trig, whichPlayer, EVENT_PLAYER_DEFEAT)
+ 1739: endfunction
+
+-- function ForceRemovePlayerSimple (lines 4356..4356) --
+ 4356: function ForceRemovePlayerSimple takes player whichPlayer, force whichForce returns nothing
+ 4357:     call ForceRemovePlayer(whichForce, whichPlayer)
+ 4358: endfunction
+
+-- function ShareEverythingWithTeamAI (lines 4951..4951) --
+ 4951: function ShareEverythingWithTeamAI takes player whichPlayer returns nothing
+ 4952:     local integer playerIndex
+ 4953:     local player  indexPlayer
+ 4954: 
+ 4955:     set playerIndex = 0
+ 4956:     loop
+ 4957:         set indexPlayer = Player(playerIndex)
+ 4958:         if (PlayersAreCoAllied(whichPlayer, indexPlayer) and whichPlayer != indexPlayer) then
+ 4959:             if (GetPlayerController(indexPlayer) == MAP_CONTROL_COMPUTER) then
+ 4960:                 call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_VISION, true)
+ 4961:                 call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_CONTROL, true)
+ 4962:                 call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_ADVANCED_CONTROL, true)
+ 4963:             endif
+ 4964:         endif
+ 4965: 
+ 4966:         set playerIndex = playerIndex + 1
+ 4967:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 4968:     endloop
+ 4969: endfunction
+
+-- function ShareEverythingWithTeam (lines 4974..4974) --
+ 4974: function ShareEverythingWithTeam takes player whichPlayer returns nothing
+ 4975:     local integer playerIndex
+ 4976:     local player  indexPlayer
+ 4977: 
+ 4978:     set playerIndex = 0
+ 4979:     loop
+ 4980:         set indexPlayer = Player(playerIndex)
+ 4981:         if (PlayersAreCoAllied(whichPlayer, indexPlayer) and whichPlayer != indexPlayer) then
+ 4982:             call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_VISION, true)
+ 4983:             call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_CONTROL, true)
+ 4984:             call SetPlayerAlliance(indexPlayer, whichPlayer, ALLIANCE_SHARED_CONTROL, true)
+ 4985:             call SetPlayerAlliance(whichPlayer, indexPlayer, ALLIANCE_SHARED_ADVANCED_CONTROL, true)
+ 4986:         endif
+ 4987: 
+ 4988:         set playerIndex = playerIndex + 1
+ 4989:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 4990:     endloop
+ 4991: endfunction
+
+-- function MakeUnitsPassiveForPlayerEnum (lines 5023..5023) --
+ 5023: function MakeUnitsPassiveForPlayerEnum takes nothing returns nothing
+ 5024:     call SetUnitOwner(GetEnumUnit(), Player(bj_PLAYER_NEUTRAL_VICTIM), false)
+ 5025: endfunction
+
+-- function MakeUnitsPassiveForPlayer (lines 5030..5030) --
+ 5030: function MakeUnitsPassiveForPlayer takes player whichPlayer returns nothing
+ 5031:     local group   playerUnits = CreateGroup()
+ 5032:     call CachePlayerHeroData(whichPlayer)
+ 5033:     call GroupEnumUnitsOfPlayer(playerUnits, whichPlayer, null)
+ 5034:     call ForGroup(playerUnits, function MakeUnitsPassiveForPlayerEnum)
+ 5035:     call DestroyGroup(playerUnits)
+ 5036: endfunction
+
+-- function MakeUnitsPassiveForTeam (lines 5041..5041) --
+ 5041: function MakeUnitsPassiveForTeam takes player whichPlayer returns nothing
+ 5042:     local integer playerIndex
+ 5043:     local player  indexPlayer
+ 5044: 
+ 5045:     set playerIndex = 0
+ 5046:     loop
+ 5047:         set indexPlayer = Player(playerIndex)
+ 5048:         if PlayersAreCoAllied(whichPlayer, indexPlayer) then
+ 5049:             call MakeUnitsPassiveForPlayer(indexPlayer)
+ 5050:         endif
+ 5051: 
+ 5052:         set playerIndex = playerIndex + 1
+ 5053:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 5054:     endloop
+ 5055: endfunction
+
+-- function AllowVictoryDefeat (lines 5060..5060) --
+ 5060: function AllowVictoryDefeat takes playergameresult gameResult returns boolean
+ 5061:     if (gameResult == PLAYER_GAME_RESULT_VICTORY) then
+ 5062:         return not IsNoVictoryCheat()
+ 5063:     endif
+ 5064:     if (gameResult == PLAYER_GAME_RESULT_DEFEAT) then
+ 5065:         return not IsNoDefeatCheat()
+ 5066:     endif
+ 5067:     if (gameResult == PLAYER_GAME_RESULT_NEUTRAL) then
+ 5068:         return (not IsNoVictoryCheat()) and (not IsNoDefeatCheat())
+ 5069:     endif
+ 5070:     return true
+ 5071: endfunction
+
+-- function EndGameBJ (lines 5074..5074) --
+ 5074: function EndGameBJ takes nothing returns nothing
+ 5075:     call EndGame( true )
+ 5076: endfunction
+
+-- function MeleeVictoryDialogBJ (lines 5079..5079) --
+ 5079: function MeleeVictoryDialogBJ takes player whichPlayer, boolean leftGame returns nothing
+ 5080:     local trigger t = CreateTrigger()
+ 5081:     local dialog  d = DialogCreate()
+ 5082:     local string formatString
+ 5083: 
+ 5084:     // Display "player was victorious" or "player has left the game" message
+ 5085:     if (leftGame) then
+ 5086:         set formatString = GetLocalizedString( "PLAYER_LEFT_GAME" )
+ 5087:     else
+ 5088:         set formatString = GetLocalizedString( "PLAYER_VICTORIOUS" )
+ 5089:     endif
+ 5090: 
+ 5091:     call DisplayTimedTextFromPlayer(whichPlayer, 0, 0, 60, formatString)
+ 5092: 
+ 5093:     call DialogSetMessage( d, GetLocalizedString( "GAMEOVER_VICTORY_MSG" ) )
+ 5094:     call DialogAddButton( d, GetLocalizedString( "GAMEOVER_CONTINUE_GAME" ), GetLocalizedHotkey("GAMEOVER_CONTINUE_GAME") )
+ 5095: 
+ 5096:     set t = CreateTrigger()
+ 5097:     call TriggerRegisterDialogButtonEvent( t, DialogAddQuitButton( d, true, GetLocalizedString( "GAMEOVER_QUIT_GAME" ), GetLocalizedHotkey("GAMEOVER_QUIT_GAME") ) )
+ 5098: 
+ 5099:     call DialogDisplay( whichPlayer, d, true )
+ 5100:     call StartSoundForPlayerBJ( whichPlayer, bj_victoryDialogSound )
+ 5101: endfunction
+
+-- function MeleeDefeatDialogBJ (lines 5104..5104) --
+ 5104: function MeleeDefeatDialogBJ takes player whichPlayer, boolean leftGame returns nothing
+ 5105:     local trigger t = CreateTrigger()
+ 5106:     local dialog  d = DialogCreate()
+ 5107:     local string formatString
+ 5108: 
+ 5109:     // Display "player was defeated" or "player has left the game" message
+ 5110:     if (leftGame) then
+ 5111:         set formatString = GetLocalizedString( "PLAYER_LEFT_GAME" )
+ 5112:     else
+ 5113:         set formatString = GetLocalizedString( "PLAYER_DEFEATED" )
+ 5114:     endif
+ 5115: 
+ 5116:     call DisplayTimedTextFromPlayer(whichPlayer, 0, 0, 60, formatString)
+ 5117: 
+ 5118:     call DialogSetMessage( d, GetLocalizedString( "GAMEOVER_DEFEAT_MSG" ) )
+ 5119: 
+ 5120:     // Only show the continue button if the game is not over and observers on death are allowed
+ 5121:     if (not bj_meleeGameOver and IsMapFlagSet(MAP_OBSERVERS_ON_DEATH)) then
+ 5122:         call DialogAddButton( d, GetLocalizedString( "GAMEOVER_CONTINUE_OBSERVING" ), GetLocalizedHotkey("GAMEOVER_CONTINUE_OBSERVING") )
+ 5123:     endif
+ 5124: 
+ 5125:     set t = CreateTrigger()
+ 5126:     call TriggerRegisterDialogButtonEvent( t, DialogAddQuitButton( d, true, GetLocalizedString( "GAMEOVER_QUIT_GAME" ), GetLocalizedHotkey("GAMEOVER_QUIT_GAME") ) )
+ 5127: 
+ 5128:     call DialogDisplay( whichPlayer, d, true )
+ 5129:     call StartSoundForPlayerBJ( whichPlayer, bj_defeatDialogSound )
+ 5130: endfunction
+
+-- function RemovePlayerPreserveUnitsBJ (lines 5157..5157) --
+ 5157: function RemovePlayerPreserveUnitsBJ takes player whichPlayer, playergameresult gameResult, boolean leftGame returns nothing
+ 5158:     if AllowVictoryDefeat(gameResult) then
+ 5159: 
+ 5160:         call RemovePlayer(whichPlayer, gameResult)
+ 5161: 
+ 5162:         if( gameResult == PLAYER_GAME_RESULT_VICTORY ) then
+ 5163:             call MeleeVictoryDialogBJ( whichPlayer, leftGame )
+ 5164:             return
+ 5165:         elseif( gameResult == PLAYER_GAME_RESULT_DEFEAT ) then
+ 5166:             call MeleeDefeatDialogBJ( whichPlayer, leftGame )
+ 5167:         else
+ 5168:             call GameOverDialogBJ( whichPlayer, leftGame )
+ 5169:         endif
+ 5170: 
+ 5171:     endif
+ 5172: endfunction
+
+-- function CustomVictoryOkBJ (lines 5175..5175) --
+ 5175: function CustomVictoryOkBJ takes nothing returns nothing
+ 5176:     if bj_isSinglePlayer then
+ 5177:         call PauseGame( false )
+ 5178:         // Bump the difficulty back up to the default.
+ 5179:         call SetGameDifficulty(GetDefaultDifficulty())
+ 5180:     endif
+ 5181: 
+ 5182:     if (bj_changeLevelMapName == null) then
+ 5183:         call EndGame( bj_changeLevelShowScores )
+ 5184:     else
+ 5185:         call ChangeLevel( bj_changeLevelMapName, bj_changeLevelShowScores )
+ 5186:     endif
+ 5187: endfunction
+
+-- function CustomVictoryQuitBJ (lines 5190..5190) --
+ 5190: function CustomVictoryQuitBJ takes nothing returns nothing
+ 5191:     if bj_isSinglePlayer then
+ 5192:         call PauseGame( false )
+ 5193:         // Bump the difficulty back up to the default.
+ 5194:         call SetGameDifficulty(GetDefaultDifficulty())
+ 5195:     endif
+ 5196: 
+ 5197:     call EndGame( bj_changeLevelShowScores )
+ 5198: endfunction
+
+-- function CustomVictoryDialogBJ (lines 5201..5201) --
+ 5201: function CustomVictoryDialogBJ takes player whichPlayer returns nothing
+ 5202:     local trigger t = CreateTrigger()
+ 5203:     local dialog  d = DialogCreate()
+ 5204: 
+ 5205:     call DialogSetMessage( d, GetLocalizedString( "GAMEOVER_VICTORY_MSG" ) )
+ 5206: 
+ 5207:     set t = CreateTrigger()
+ 5208:     call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_CONTINUE" ), GetLocalizedHotkey("GAMEOVER_CONTINUE") ) )
+ 5209:     call TriggerAddAction( t, function CustomVictoryOkBJ )
+ 5210: 
+ 5211:     set t = CreateTrigger()
+ 5212:     call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_QUIT_MISSION" ), GetLocalizedHotkey("GAMEOVER_QUIT_MISSION") ) )
+ 5213:     call TriggerAddAction( t, function CustomVictoryQuitBJ )
+ 5214: 
+ 5215:     if (GetLocalPlayer() == whichPlayer) then
+ 5216:         call EnableUserControl( true )
+ 5217:         if bj_isSinglePlayer then
+ 5218:             call PauseGame( true )
+ 5219:         endif
+ 5220:         call EnableUserUI(false)
+ 5221:     endif
+ 5222: 
+ 5223:     call DialogDisplay( whichPlayer, d, true )
+ 5224:     call VolumeGroupSetVolumeForPlayerBJ( whichPlayer, SOUND_VOLUMEGROUP_UI, 1.0 )
+ 5225:     call StartSoundForPlayerBJ( whichPlayer, bj_victoryDialogSound )
+ 5226: endfunction
+
+-- function CustomVictorySkipBJ (lines 5229..5229) --
+ 5229: function CustomVictorySkipBJ takes player whichPlayer returns nothing
+ 5230:     if (GetLocalPlayer() == whichPlayer) then
+ 5231:         if bj_isSinglePlayer then
+ 5232:             // Bump the difficulty back up to the default.
+ 5233:             call SetGameDifficulty(GetDefaultDifficulty())
+ 5234:         endif
+ 5235: 
+ 5236:         if (bj_changeLevelMapName == null) then
+ 5237:             call EndGame( bj_changeLevelShowScores )
+ 5238:         else
+ 5239:             call ChangeLevel( bj_changeLevelMapName, bj_changeLevelShowScores )
+ 5240:         endif
+ 5241:     endif
+ 5242: endfunction
+
+-- function CustomVictoryBJ (lines 5245..5245) --
+ 5245: function CustomVictoryBJ takes player whichPlayer, boolean showDialog, boolean showScores returns nothing
+ 5246:     if AllowVictoryDefeat( PLAYER_GAME_RESULT_VICTORY ) then
+ 5247:         call RemovePlayer( whichPlayer, PLAYER_GAME_RESULT_VICTORY )
+ 5248: 
+ 5249:         if not bj_isSinglePlayer then
+ 5250:             call DisplayTimedTextFromPlayer(whichPlayer, 0, 0, 60, GetLocalizedString( "PLAYER_VICTORIOUS" ) )
+ 5251:         endif
+ 5252: 
+ 5253:         // UI only needs to be displayed to users.
+ 5254:         if (GetPlayerController(whichPlayer) == MAP_CONTROL_USER) then
+ 5255:             set bj_changeLevelShowScores = showScores
+ 5256:             if showDialog then
+ 5257:                 call CustomVictoryDialogBJ( whichPlayer )
+ 5258:             else
+ 5259:                 call CustomVictorySkipBJ( whichPlayer )
+ 5260:             endif
+ 5261:         endif
+ 5262:     endif
+ 5263: endfunction
+
+-- function CustomDefeatRestartBJ (lines 5266..5266) --
+ 5266: function CustomDefeatRestartBJ takes nothing returns nothing
+ 5267:     call PauseGame( false )
+ 5268:     call RestartGame( true )
+ 5269: endfunction
+
+-- function CustomDefeatReduceDifficultyBJ (lines 5272..5272) --
+ 5272: function CustomDefeatReduceDifficultyBJ takes nothing returns nothing
+ 5273:     local gamedifficulty diff = GetGameDifficulty()
+ 5274: 
+ 5275:     call PauseGame( false )
+ 5276: 
+ 5277:     // Knock the difficulty down, if possible.
+ 5278:     if (diff == MAP_DIFFICULTY_EASY) then
+ 5279:         // Sorry, but it doesn't get any easier than this.
+ 5280:     elseif (diff == MAP_DIFFICULTY_NORMAL) then
+ 5281:         call SetGameDifficulty(MAP_DIFFICULTY_EASY)
+ 5282:     elseif (diff == MAP_DIFFICULTY_HARD) then
+ 5283:         call SetGameDifficulty(MAP_DIFFICULTY_NORMAL)
+ 5284:     else
+ 5285:         // Unrecognized difficulty
+ 5286:     endif
+ 5287: 
+ 5288:     call RestartGame( true )
+ 5289: endfunction
+
+-- function CustomDefeatLoadBJ (lines 5292..5292) --
+ 5292: function CustomDefeatLoadBJ takes nothing returns nothing
+ 5293:     call PauseGame( false )
+ 5294:     call DisplayLoadDialog()
+ 5295: endfunction
+
+-- function CustomDefeatQuitBJ (lines 5298..5298) --
+ 5298: function CustomDefeatQuitBJ takes nothing returns nothing
+ 5299:     if bj_isSinglePlayer then
+ 5300:         call PauseGame( false )
+ 5301:     endif
+ 5302: 
+ 5303:     // Bump the difficulty back up to the default.
+ 5304:     call SetGameDifficulty(GetDefaultDifficulty())
+ 5305:     call EndGame( true )
+ 5306: endfunction
+
+-- function CustomDefeatDialogBJ (lines 5309..5309) --
+ 5309: function CustomDefeatDialogBJ takes player whichPlayer, string message returns nothing
+ 5310:     local trigger t = CreateTrigger()
+ 5311:     local dialog  d = DialogCreate()
+ 5312: 
+ 5313:     call DialogSetMessage( d, message )
+ 5314: 
+ 5315:     if bj_isSinglePlayer then
+ 5316:         set t = CreateTrigger()
+ 5317:         call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_RESTART" ), GetLocalizedHotkey("GAMEOVER_RESTART") ) )
+ 5318:         call TriggerAddAction( t, function CustomDefeatRestartBJ )
+ 5319: 
+ 5320:         if (GetGameDifficulty() != MAP_DIFFICULTY_EASY) then
+ 5321:             set t = CreateTrigger()
+ 5322:             call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_REDUCE_DIFFICULTY" ), GetLocalizedHotkey("GAMEOVER_REDUCE_DIFFICULTY") ) )
+ 5323:             call TriggerAddAction( t, function CustomDefeatReduceDifficultyBJ )
+ 5324:         endif
+ 5325: 
+ 5326:         set t = CreateTrigger()
+ 5327:         call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_LOAD" ), GetLocalizedHotkey("GAMEOVER_LOAD") ) )
+ 5328:         call TriggerAddAction( t, function CustomDefeatLoadBJ )
+ 5329:     endif
+ 5330: 
+ 5331:     set t = CreateTrigger()
+ 5332:     call TriggerRegisterDialogButtonEvent( t, DialogAddButton( d, GetLocalizedString( "GAMEOVER_QUIT_MISSION" ), GetLocalizedHotkey("GAMEOVER_QUIT_MISSION") ) )
+ 5333:     call TriggerAddAction( t, function CustomDefeatQuitBJ )
+ 5334: 
+ 5335:     if (GetLocalPlayer() == whichPlayer) then
+ 5336:         call EnableUserControl( true )
+ 5337:         if bj_isSinglePlayer then
+ 5338:             call PauseGame( true )
+ 5339:         endif
+ 5340:         call EnableUserUI(false)
+ 5341:     endif
+ 5342: 
+ 5343:     call DialogDisplay( whichPlayer, d, true )
+ 5344:     call VolumeGroupSetVolumeForPlayerBJ( whichPlayer, SOUND_VOLUMEGROUP_UI, 1.0 )
+ 5345:     call StartSoundForPlayerBJ( whichPlayer, bj_defeatDialogSound )
+ 5346: endfunction
+
+-- function CustomDefeatBJ (lines 5349..5349) --
+ 5349: function CustomDefeatBJ takes player whichPlayer, string message returns nothing
+ 5350:     if AllowVictoryDefeat( PLAYER_GAME_RESULT_DEFEAT ) then
+ 5351:         call RemovePlayer( whichPlayer, PLAYER_GAME_RESULT_DEFEAT )
+ 5352: 
+ 5353:         if not bj_isSinglePlayer then
+ 5354:             call DisplayTimedTextFromPlayer(whichPlayer, 0, 0, 60, GetLocalizedString( "PLAYER_DEFEATED" ) )
+ 5355:         endif
+ 5356: 
+ 5357:         // UI only needs to be displayed to users.
+ 5358:         if (GetPlayerController(whichPlayer) == MAP_CONTROL_USER) then
+ 5359:             call CustomDefeatDialogBJ( whichPlayer, message )
+ 5360:         endif
+ 5361:     endif
+ 5362: endfunction
+
+-- function CreateDefeatConditionBJ (lines 5465..5465) --
+ 5465: function CreateDefeatConditionBJ takes string description returns defeatcondition
+ 5466:     set bj_lastCreatedDefeatCondition = CreateDefeatCondition()
+ 5467:     call DefeatConditionSetDescription(bj_lastCreatedDefeatCondition, description)
+ 5468:     return bj_lastCreatedDefeatCondition
+ 5469: endfunction
+
+-- function DestroyDefeatConditionBJ (lines 5472..5472) --
+ 5472: function DestroyDefeatConditionBJ takes defeatcondition whichCondition returns nothing
+ 5473:     call DestroyDefeatCondition(whichCondition)
+ 5474: endfunction
+
+-- function DefeatConditionSetDescriptionBJ (lines 5477..5477) --
+ 5477: function DefeatConditionSetDescriptionBJ takes defeatcondition whichCondition, string description returns nothing
+ 5478:     call DefeatConditionSetDescription(whichCondition, description)
+ 5479: endfunction
+
+-- function GetLastCreatedDefeatConditionBJ (lines 5482..5482) --
+ 5482: function GetLastCreatedDefeatConditionBJ takes nothing returns defeatcondition
+ 5483:     return bj_lastCreatedDefeatCondition
+ 5484: endfunction
+
+-- function LeaderboardRemovePlayerItemBJ (lines 5781..5781) --
+ 5781: function LeaderboardRemovePlayerItemBJ takes player whichPlayer, leaderboard lb returns nothing
+ 5782:     call LeaderboardRemovePlayerItem(lb, whichPlayer)
+ 5783:     call LeaderboardResizeBJ(lb)
+ 5784: endfunction
+
+-- function SaveDefeatConditionHandleBJ (lines 7119..7119) --
+ 7119: function SaveDefeatConditionHandleBJ takes defeatcondition whichDefeatcondition, integer key, integer missionKey, hashtable table returns boolean
+ 7120:     return SaveDefeatConditionHandle(table, missionKey, key, whichDefeatcondition)
+ 7121: endfunction
+
+-- function LoadDefeatConditionHandleBJ (lines 7376..7376) --
+ 7376: function LoadDefeatConditionHandleBJ takes integer key, integer missionKey, hashtable table returns defeatcondition
+ 7377:     return LoadDefeatConditionHandle(table, missionKey, key)
+ 7378: endfunction
+
+-- function MeleeGetAllyCount (lines 8766..8766) --
+ 8766: function MeleeGetAllyCount takes player whichPlayer returns integer
+ 8767:     local integer playerIndex
+ 8768:     local integer playerCount
+ 8769:     local player  indexPlayer
+ 8770: 
+ 8771:     // Count the number of not-yet-defeated co-allies.
+ 8772:     set playerCount = 0
+ 8773:     set playerIndex = 0
+ 8774:     loop
+ 8775:         set indexPlayer = Player(playerIndex)
+ 8776:         if PlayersAreCoAllied(whichPlayer, indexPlayer) and not bj_meleeDefeated[playerIndex] and (whichPlayer != indexPlayer) then
+ 8777:             set playerCount = playerCount + 1
+ 8778:         endif
+ 8779: 
+ 8780:         set playerIndex = playerIndex + 1
+ 8781:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8782:     endloop
+ 8783: 
+ 8784:     return playerCount
+ 8785: endfunction
+
+-- function MeleeDoVictoryEnum (lines 8830..8830) --
+ 8830: function MeleeDoVictoryEnum takes nothing returns nothing
+ 8831:     local player thePlayer = GetEnumPlayer()
+ 8832:     local integer playerIndex = GetPlayerId(thePlayer)
+ 8833: 
+ 8834:     if (not bj_meleeVictoried[playerIndex]) then
+ 8835:         set bj_meleeVictoried[playerIndex] = true
+ 8836:         call CachePlayerHeroData(thePlayer)
+ 8837:         call RemovePlayerPreserveUnitsBJ(thePlayer, PLAYER_GAME_RESULT_VICTORY, false)
+ 8838:     endif
+ 8839: endfunction
+
+-- function MeleeDoDefeat (lines 8844..8844) --
+ 8844: function MeleeDoDefeat takes player whichPlayer returns nothing
+ 8845:     set bj_meleeDefeated[GetPlayerId(whichPlayer)] = true
+ 8846:     call RemovePlayerPreserveUnitsBJ(whichPlayer, PLAYER_GAME_RESULT_DEFEAT, false)
+ 8847: endfunction
+
+-- function MeleeDoDefeatEnum (lines 8852..8852) --
+ 8852: function MeleeDoDefeatEnum takes nothing returns nothing
+ 8853:     local player thePlayer = GetEnumPlayer()
+ 8854: 
+ 8855:     // needs to happen before ownership change
+ 8856:     call CachePlayerHeroData(thePlayer)
+ 8857:     call MakeUnitsPassiveForTeam(thePlayer)
+ 8858:     call MeleeDoDefeat(thePlayer)
+ 8859: endfunction
+
+-- function MeleeCheckForVictors (lines 8900..8900) --
+ 8900: function MeleeCheckForVictors takes nothing returns force
+ 8901:     local integer    playerIndex
+ 8902:     local integer    opponentIndex
+ 8903:     local force      opponentlessPlayers = CreateForce()
+ 8904:     local boolean    gameOver = false
+ 8905: 
+ 8906:     // Check to see if any players have opponents remaining.
+ 8907:     set playerIndex = 0
+ 8908:     loop
+ 8909:         if (not bj_meleeDefeated[playerIndex]) then
+ 8910:             // Determine whether or not this player has any remaining opponents.
+ 8911:             set opponentIndex = 0
+ 8912:             loop
+ 8913:                 // If anyone has an opponent, noone can be victorious yet.
+ 8914:                 if MeleePlayerIsOpponent(playerIndex, opponentIndex) then
+ 8915:                     return CreateForce()
+ 8916:                 endif
+ 8917: 
+ 8918:                 set opponentIndex = opponentIndex + 1
+ 8919:                 exitwhen opponentIndex == bj_MAX_PLAYERS
+ 8920:             endloop
+ 8921: 
+ 8922:             // Keep track of each opponentless player so that we can give
+ 8923:             // them a victory later.
+ 8924:             call ForceAddPlayer(opponentlessPlayers, Player(playerIndex))
+ 8925:             set gameOver = true
+ 8926:         endif
+ 8927: 
+ 8928:         set playerIndex = playerIndex + 1
+ 8929:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8930:     endloop
+ 8931: 
+ 8932:     // Set the game over global flag
+ 8933:     set bj_meleeGameOver = gameOver
+ 8934: 
+ 8935:     return opponentlessPlayers
+ 8936: endfunction
+
+-- function MeleeCheckForLosersAndVictors (lines 8941..8941) --
+ 8941: function MeleeCheckForLosersAndVictors takes nothing returns nothing
+ 8942:     local integer    playerIndex
+ 8943:     local player     indexPlayer
+ 8944:     local force      defeatedPlayers = CreateForce()
+ 8945:     local force      victoriousPlayers
+ 8946:     local boolean    gameOver = false
+ 8947: 
+ 8948:     // If the game is already over, do nothing
+ 8949:     if (bj_meleeGameOver) then
+ 8950:         return
+ 8951:     endif
+ 8952: 
+ 8953:     // If the game was disconnected then it is over, in this case we
+ 8954:     // don't want to report results for anyone as they will most likely
+ 8955:     // conflict with the actual game results
+ 8956:     if (GetIntegerGameState(GAME_STATE_DISCONNECTED) != 0) then
+ 8957:         set bj_meleeGameOver = true
+ 8958:         return
+ 8959:     endif
+ 8960: 
+ 8961:     // Check each player to see if he or she has been defeated yet.
+ 8962:     set playerIndex = 0
+ 8963:     loop
+ 8964:         set indexPlayer = Player(playerIndex)
+ 8965: 
+ 8966:         if (not bj_meleeDefeated[playerIndex] and not bj_meleeVictoried[playerIndex]) then
+ 8967:             //call DisplayTimedTextToPlayer(GetLocalPlayer(), 0, 0, 60, "Player"+I2S(playerIndex)+" has "+I2S(MeleeGetAllyStructureCount(indexPlayer))+" ally buildings.")
+ 8968:             if (MeleeGetAllyStructureCount(indexPlayer) <= 0) then
+ 8969: 
+ 8970:                 // Keep track of each defeated player so that we can give
+ 8971:                 // them a defeat later.
+ 8972:                 call ForceAddPlayer(defeatedPlayers, Player(playerIndex))
+ 8973: 
+ 8974:                 // Set their defeated flag now so MeleeCheckForVictors
+ 8975:                 // can detect victors.
+ 8976:                 set bj_meleeDefeated[playerIndex] = true
+ 8977:             endif
+ 8978:         endif
+ 8979:             
+ 8980:         set playerIndex = playerIndex + 1
+ 8981:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8982:     endloop
+ 8983: 
+ 8984:     // Now that the defeated flags are set, check if there are any victors
+ 8985:     set victoriousPlayers = MeleeCheckForVictors()
+ 8986: 
+ 8987:     // Defeat all defeated players
+ 8988:     call ForForce(defeatedPlayers, function MeleeDoDefeatEnum)
+ 8989: 
+ 8990:     // Give victory to all victorious players
+ 8991:     call ForForce(victoriousPlayers, function MeleeDoVictoryEnum)
+ 8992: 
+ 8993:     // If the game is over we should remove all observers
+ 8994:     if (bj_meleeGameOver) then
+ 8995:         call MeleeRemoveObservers()
+ 8996:     endif
+ 8997: endfunction
+
+-- function MeleeGetCrippledWarningMessage (lines 9002..9002) --
+ 9002: function MeleeGetCrippledWarningMessage takes player whichPlayer returns string
+ 9003:     local race r = GetPlayerRace(whichPlayer)
+ 9004: 
+ 9005:     if (r == RACE_HUMAN) then
+ 9006:         return GetLocalizedString("CRIPPLE_WARNING_HUMAN")
+ 9007:     elseif (r == RACE_ORC) then
+ 9008:         return GetLocalizedString("CRIPPLE_WARNING_ORC")
+ 9009:     elseif (r == RACE_NIGHTELF) then
+ 9010:         return GetLocalizedString("CRIPPLE_WARNING_NIGHTELF")
+ 9011:     elseif (r == RACE_UNDEAD) then
+ 9012:         return GetLocalizedString("CRIPPLE_WARNING_UNDEAD")
+ 9013:     else
+ 9014:         // Unrecognized Race
+ 9015:         return ""
+ 9016:     endif
+ 9017: endfunction
+
+-- function MeleeGetCrippledTimerMessage (lines 9022..9022) --
+ 9022: function MeleeGetCrippledTimerMessage takes player whichPlayer returns string
+ 9023:     local race r = GetPlayerRace(whichPlayer)
+ 9024: 
+ 9025:     if (r == RACE_HUMAN) then
+ 9026:         return GetLocalizedString("CRIPPLE_TIMER_HUMAN")
+ 9027:     elseif (r == RACE_ORC) then
+ 9028:         return GetLocalizedString("CRIPPLE_TIMER_ORC")
+ 9029:     elseif (r == RACE_NIGHTELF) then
+ 9030:         return GetLocalizedString("CRIPPLE_TIMER_NIGHTELF")
+ 9031:     elseif (r == RACE_UNDEAD) then
+ 9032:         return GetLocalizedString("CRIPPLE_TIMER_UNDEAD")
+ 9033:     else
+ 9034:         // Unrecognized Race
+ 9035:         return ""
+ 9036:     endif
+ 9037: endfunction
+
+-- function MeleeGetCrippledRevealedMessage (lines 9042..9042) --
+ 9042: function MeleeGetCrippledRevealedMessage takes player whichPlayer returns string
+ 9043:     return GetLocalizedString("CRIPPLE_REVEALING_PREFIX") + GetPlayerName(whichPlayer) + GetLocalizedString("CRIPPLE_REVEALING_POSTFIX")
+ 9044: endfunction
+
+-- function MeleeCrippledPlayerTimeout (lines 9109..9109) --
+ 9109: function MeleeCrippledPlayerTimeout takes nothing returns nothing
+ 9110:     local timer expiredTimer = GetExpiredTimer()
+ 9111:     local integer playerIndex
+ 9112:     local player  exposedPlayer
+ 9113: 
+ 9114:     // Determine which player's timer expired.
+ 9115:     set playerIndex = 0
+ 9116:     loop
+ 9117:         if (bj_crippledTimer[playerIndex] == expiredTimer) then
+ 9118:             exitwhen true
+ 9119:         endif
+ 9120: 
+ 9121:         set playerIndex = playerIndex + 1
+ 9122:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 9123:     endloop
+ 9124:     if (playerIndex == bj_MAX_PLAYERS) then
+ 9125:         return
+ 9126:     endif
+ 9127:     set exposedPlayer = Player(playerIndex)
+ 9128: 
+ 9129:     if (GetLocalPlayer() == exposedPlayer) then
+ 9130:         // Use only local code (no net traffic) within this block to avoid desyncs.
+ 9131: 
+ 9132:         // Hide the timer window for this player.
+ 9133:         call TimerDialogDisplay(bj_crippledTimerWindows[playerIndex], false)
+ 9134:     endif
+ 9135: 
+ 9136:     // Display a text message to all players, explaining the exposure.
+ 9137:     call DisplayTimedTextToPlayer(GetLocalPlayer(), 0, 0, bj_MELEE_CRIPPLE_MSG_DURATION, MeleeGetCrippledRevealedMessage(exposedPlayer))
+ 9138: 
+ 9139:     // Expose the player.
+ 9140:     call MeleeExposePlayer(exposedPlayer, true)
+ 9141: endfunction
+
+-- function MeleePlayerIsCrippled (lines 9144..9144) --
+ 9144: function MeleePlayerIsCrippled takes player whichPlayer returns boolean
+ 9145:     local integer allyStructures    = MeleeGetAllyStructureCount(whichPlayer)
+ 9146:     local integer allyKeyStructures = MeleeGetAllyKeyStructureCount(whichPlayer)
+ 9147: 
+ 9148:     // Dead teams are not considered to be crippled.
+ 9149:     return (allyStructures > 0) and (allyKeyStructures <= 0)
+ 9150: endfunction
+
+-- function MeleeCheckForCrippledPlayers (lines 9155..9155) --
+ 9155: function MeleeCheckForCrippledPlayers takes nothing returns nothing
+ 9156:     local integer    playerIndex
+ 9157:     local player     indexPlayer
+ 9158:     local force      crippledPlayers = CreateForce()
+ 9159:     local boolean    isNowCrippled
+ 9160:     local race       indexRace
+ 9161: 
+ 9162:     // The "finish soon" exposure of all players overrides any "crippled" exposure
+ 9163:     if bj_finishSoonAllExposed then
+ 9164:         return
+ 9165:     endif
+ 9166: 
+ 9167:     // Check each player to see if he or she has been crippled or uncrippled.
+ 9168:     set playerIndex = 0
+ 9169:     loop
+ 9170:         set indexPlayer = Player(playerIndex)
+ 9171:         set isNowCrippled = MeleePlayerIsCrippled(indexPlayer)
+ 9172: 
+ 9173:         if (not bj_playerIsCrippled[playerIndex] and isNowCrippled) then
+ 9174: 
+ 9175:             // Player became crippled; start their cripple timer.
+ 9176:             set bj_playerIsCrippled[playerIndex] = true
+ 9177:             call TimerStart(bj_crippledTimer[playerIndex], bj_MELEE_CRIPPLE_TIMEOUT, false, function MeleeCrippledPlayerTimeout)
+ 9178: 
+ 9179:             if (GetLocalPlayer() == indexPlayer) then
+ 9180:                 // Use only local code (no net traffic) within this block to avoid desyncs.
+ 9181: 
+ 9182:                 // Show the timer window.
+ 9183:                 call TimerDialogDisplay(bj_crippledTimerWindows[playerIndex], true)
+ 9184: 
+ 9185:                 // Display a warning message.
+ 9186:                 call DisplayTimedTextToPlayer(indexPlayer, 0, 0, bj_MELEE_CRIPPLE_MSG_DURATION, MeleeGetCrippledWarningMessage(indexPlayer))
+ 9187:             endif
+ 9188: 
+ 9189:         elseif (bj_playerIsCrippled[playerIndex] and not isNowCrippled) then
+ 9190: 
+ 9191:             // Player became uncrippled; stop their cripple timer.
+ 9192:             set bj_playerIsCrippled[playerIndex] = false
+ 9193:             call PauseTimer(bj_crippledTimer[playerIndex])
+ 9194: 
+ 9195:             if (GetLocalPlayer() == indexPlayer) then
+ 9196:                 // Use only local code (no net traffic) within this block to avoid desyncs.
+ 9197: 
+ 9198:                 // Hide the timer window for this player.
+ 9199:                 call TimerDialogDisplay(bj_crippledTimerWindows[playerIndex], false)
+ 9200: 
+ 9201:                 // Display a confirmation message if the player's team is still alive.
+ 9202:                 if (MeleeGetAllyStructureCount(indexPlayer) > 0) then
+ 9203:                     if (bj_playerIsExposed[playerIndex]) then
+ 9204:                         call DisplayTimedTextToPlayer(indexPlayer, 0, 0, bj_MELEE_CRIPPLE_MSG_DURATION, GetLocalizedString("CRIPPLE_UNREVEALED"))
+ 9205:                     else
+ 9206:                         call DisplayTimedTextToPlayer(indexPlayer, 0, 0, bj_MELEE_CRIPPLE_MSG_DURATION, GetLocalizedString("CRIPPLE_UNCRIPPLED"))
+ 9207:                     endif
+ 9208:                 endif
+ 9209:             endif
+ 9210: 
+ 9211:             // If the player granted shared vision, deny that vision now.
+ 9212:             call MeleeExposePlayer(indexPlayer, false)
+ 9213: 
+ 9214:         endif
+ 9215:             
+ 9216:         set playerIndex = playerIndex + 1
+ 9217:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 9218:     endloop
+ 9219: endfunction
+
+-- function MeleeTriggerActionUnitDeath (lines 9256..9256) --
+ 9256: function MeleeTriggerActionUnitDeath takes nothing returns nothing
+ 9257:     if (IsUnitType(GetDyingUnit(), UNIT_TYPE_STRUCTURE)) then
+ 9258:         call MeleeCheckLostUnit(GetDyingUnit())
+ 9259:     endif
+ 9260: endfunction
+
+-- function MeleeTriggerActionPlayerDefeated (lines 9268..9268) --
+ 9268: function MeleeTriggerActionPlayerDefeated takes nothing returns nothing
+ 9269:     local player thePlayer = GetTriggerPlayer()
+ 9270:     call CachePlayerHeroData(thePlayer)
+ 9271: 
+ 9272:     if (MeleeGetAllyCount(thePlayer) > 0) then
+ 9273:         // If at least one ally is still alive and kicking, share units with
+ 9274:         // them and proceed with death.
+ 9275:         call ShareEverythingWithTeam(thePlayer)
+ 9276:         if (not bj_meleeDefeated[GetPlayerId(thePlayer)]) then
+ 9277:             call MeleeDoDefeat(thePlayer)
+ 9278:         endif
+ 9279:     else
+ 9280:         // If no living allies remain, swap all units and buildings over to
+ 9281:         // neutral_passive and proceed with death.
+ 9282:         call MakeUnitsPassiveForTeam(thePlayer)
+ 9283:         if (not bj_meleeDefeated[GetPlayerId(thePlayer)]) then
+ 9284:             call MeleeDoDefeat(thePlayer)
+ 9285:         endif
+ 9286:     endif
+ 9287:     call MeleeCheckForLosersAndVictors()
+ 9288: endfunction
+
+-- function MeleeTriggerActionPlayerLeft (lines 9291..9291) --
+ 9291: function MeleeTriggerActionPlayerLeft takes nothing returns nothing
+ 9292:     local player thePlayer = GetTriggerPlayer()
+ 9293: 
+ 9294:     // Just show game over for observers when they leave
+ 9295:     if (IsPlayerObserver(thePlayer)) then
+ 9296:         call RemovePlayerPreserveUnitsBJ(thePlayer, PLAYER_GAME_RESULT_NEUTRAL, false)
+ 9297:         return
+ 9298:     endif
+ 9299: 
+ 9300:     call CachePlayerHeroData(thePlayer)
+ 9301: 
+ 9302:     // This is the same as defeat except the player generates the message 
+ 9303:     // "player left the game" as opposed to "player was defeated".
+ 9304: 
+ 9305:     if (MeleeGetAllyCount(thePlayer) > 0) then
+ 9306:         // If at least one ally is still alive and kicking, share units with
+ 9307:         // them and proceed with death.
+ 9308:         call ShareEverythingWithTeam(thePlayer)
+ 9309:         call MeleeDoLeave(thePlayer)
+ 9310:     else
+ 9311:         // If no living allies remain, swap all units and buildings over to
+ 9312:         // neutral_passive and proceed with death.
+ 9313:         call MakeUnitsPassiveForTeam(thePlayer)
+ 9314:         call MeleeDoLeave(thePlayer)
+ 9315:     endif
+ 9316:     call MeleeCheckForLosersAndVictors()
+ 9317: endfunction
+
+-- function MeleeTriggerTournamentFinishSoon (lines 9326..9326) --
+ 9326: function MeleeTriggerTournamentFinishSoon takes nothing returns nothing
+ 9327:     // Note: We may get this trigger multiple times
+ 9328:     local integer    playerIndex
+ 9329:     local player     indexPlayer
+ 9330:     local real       timeRemaining = GetTournamentFinishSoonTimeRemaining()
+ 9331: 
+ 9332:     if not bj_finishSoonAllExposed then
+ 9333:         set bj_finishSoonAllExposed = true
+ 9334: 
+ 9335:         // Reset all crippled players and their timers, and hide the local crippled timer dialog
+ 9336:         set playerIndex = 0
+ 9337:         loop
+ 9338:             set indexPlayer = Player(playerIndex)
+ 9339:             if bj_playerIsCrippled[playerIndex] then
+ 9340:                 // Uncripple the player
+ 9341:                 set bj_playerIsCrippled[playerIndex] = false
+ 9342:                 call PauseTimer(bj_crippledTimer[playerIndex])
+ 9343: 
+ 9344:                 if (GetLocalPlayer() == indexPlayer) then
+ 9345:                     // Use only local code (no net traffic) within this block to avoid desyncs.
+ 9346: 
+ 9347:                     // Hide the timer window.
+ 9348:                     call TimerDialogDisplay(bj_crippledTimerWindows[playerIndex], false)
+ 9349:                 endif
+ 9350: 
+ 9351:             endif
+ 9352:             set playerIndex = playerIndex + 1
+ 9353:             exitwhen playerIndex == bj_MAX_PLAYERS
+ 9354:         endloop
+ 9355: 
+ 9356:         // Expose all players
+ 9357:         call MeleeExposeAllPlayers()
+ 9358:     endif
+ 9359: 
+ 9360:     // Show the "finish soon" timer dialog and set the real time remaining
+ 9361:     call TimerDialogDisplay(bj_finishSoonTimerDialog, true)
+ 9362:     call TimerDialogSetRealTimeRemaining(bj_finishSoonTimerDialog, timeRemaining)
+ 9363: endfunction
+
+-- function MeleeTournamentFinishNowRuleA (lines 9380..9380) --
+ 9380: function MeleeTournamentFinishNowRuleA takes integer multiplier returns nothing
+ 9381:     local integer array playerScore
+ 9382:     local integer array teamScore
+ 9383:     local force array   teamForce
+ 9384:     local integer       teamCount
+ 9385:     local integer       index
+ 9386:     local player        indexPlayer
+ 9387:     local integer       index2
+ 9388:     local player        indexPlayer2
+ 9389:     local integer       bestTeam
+ 9390:     local integer       bestScore
+ 9391:     local boolean       draw
+ 9392: 
+ 9393:     // Compute individual player scores
+ 9394:     set index = 0
+ 9395:     loop
+ 9396:         set indexPlayer = Player(index)
+ 9397:         if MeleeWasUserPlayer(indexPlayer) then
+ 9398:             set playerScore[index] = GetTournamentScore(indexPlayer)
+ 9399:             if playerScore[index] <= 0 then
+ 9400:                 set playerScore[index] = 1
+ 9401:             endif
+ 9402:         else
+ 9403:             set playerScore[index] = 0
+ 9404:         endif
+ 9405:         set index = index + 1
+ 9406:         exitwhen index == bj_MAX_PLAYERS
+ 9407:     endloop
+ 9408: 
+ 9409:     // Compute team scores and team forces
+ 9410:     set teamCount = 0
+ 9411:     set index = 0
+ 9412:     loop
+ 9413:         if playerScore[index] != 0 then
+ 9414:             set indexPlayer = Player(index)
+ 9415: 
+ 9416:             set teamScore[teamCount] = 0
+ 9417:             set teamForce[teamCount] = CreateForce()
+ 9418: 
+ 9419:             set index2 = index
+ 9420:             loop
+ 9421:                 if playerScore[index2] != 0 then
+ 9422:                     set indexPlayer2 = Player(index2)
+ 9423: 
+ 9424:                     if PlayersAreCoAllied(indexPlayer, indexPlayer2) then
+ 9425:                         set teamScore[teamCount] = teamScore[teamCount] + playerScore[index2]
+ 9426:                         call ForceAddPlayer(teamForce[teamCount], indexPlayer2)
+ 9427:                         set playerScore[index2] = 0
+ 9428:                     endif
+ 9429:                 endif
+ 9430: 
+ 9431:                 set index2 = index2 + 1
+ 9432:                 exitwhen index2 == bj_MAX_PLAYERS
+ 9433:             endloop
+ 9434: 
+ 9435:             set teamCount = teamCount + 1
+ 9436:         endif
+ 9437: 
+ 9438:         set index = index + 1
+ 9439:         exitwhen index == bj_MAX_PLAYERS
+ 9440:     endloop
+ 9441: 
+ 9442:     // The game is now over
+ 9443:     set bj_meleeGameOver = true
+ 9444: 
+ 9445:     // There should always be at least one team, but continue to work if not
+ 9446:     if teamCount != 0 then
+ 9447: 
+ 9448:         // Find best team score
+ 9449:         set bestTeam = -1
+ 9450:         set bestScore = -1
+ 9451:         set index = 0
+ 9452:         loop
+ 9453:             if teamScore[index] > bestScore then
+ 9454:                 set bestTeam = index
+ 9455:                 set bestScore = teamScore[index]
+ 9456:             endif
+ 9457: 
+ 9458:             set index = index + 1
+ 9459:             exitwhen index == teamCount
+ 9460:         endloop
+ 9461: 
+ 9462:         // Check whether the best team's score is 'multiplier' times better than
+ 9463:         // every other team. In the case of multiplier == 1 and exactly equal team
+ 9464:         // scores, the first team (which was randomly chosen by the server) will win.
+ 9465:         set draw = false
+ 9466:         set index = 0
+ 9467:         loop
+ 9468:             if index != bestTeam then
+ 9469:                 if bestScore < (multiplier * teamScore[index]) then
+ 9470:                     set draw = true
+ 9471:                 endif
+ 9472:             endif
+ 9473: 
+ 9474:             set index = index + 1
+ 9475:             exitwhen index == teamCount
+ 9476:         endloop
+ 9477: 
+ 9478:         if draw then
+ 9479:             // Give draw to all players on all teams
+ 9480:             set index = 0
+ 9481:             loop
+ 9482:                 call ForForce(teamForce[index], function MeleeDoDrawEnum)
+ 9483: 
+ 9484:                 set index = index + 1
+ 9485:                 exitwhen index == teamCount
+ 9486:             endloop
+ 9487:         else
+ 9488:             // Give defeat to all players on teams other than the best team
+ 9489:             set index = 0
+ 9490:             loop
+ 9491:                 if index != bestTeam then
+ 9492:                     call ForForce(teamForce[index], function MeleeDoDefeatEnum)
+ 9493:                 endif
+ 9494: 
+ 9495:                 set index = index + 1
+ 9496:                 exitwhen index == teamCount
+ 9497:             endloop
+ 9498: 
+ 9499:             // Give victory to all players on the best team
+ 9500:             call ForForce(teamForce[bestTeam], function MeleeDoVictoryEnum)
+ 9501:         endif
+ 9502:     endif
+ 9503: 
+ 9504: endfunction
+
+-- function MeleeTriggerTournamentFinishNow (lines 9507..9507) --
+ 9507: function MeleeTriggerTournamentFinishNow takes nothing returns nothing
+ 9508:     local integer rule = GetTournamentFinishNowRule()
+ 9509: 
+ 9510:     // If the game is already over, do nothing
+ 9511:     if bj_meleeGameOver then
+ 9512:         return
+ 9513:     endif
+ 9514: 
+ 9515:     if (rule == 1) then
+ 9516:         // Finals games
+ 9517:         call MeleeTournamentFinishNowRuleA(1)
+ 9518:     else
+ 9519:         // Preliminary games
+ 9520:         call MeleeTournamentFinishNowRuleA(3)
+ 9521:     endif
+ 9522: 
+ 9523:     // Since the game is over we should remove all observers
+ 9524:     call MeleeRemoveObservers()
+ 9525: 
+ 9526: endfunction
+
+-- function MeleeInitVictoryDefeat (lines 9529..9529) --
+ 9529: function MeleeInitVictoryDefeat takes nothing returns nothing
+ 9530:     local trigger    trig
+ 9531:     local integer    index
+ 9532:     local player     indexPlayer
+ 9533: 
+ 9534:     // Create a timer window for the "finish soon" timeout period, it has no timer
+ 9535:     // because it is driven by real time (outside of the game state to avoid desyncs)
+ 9536:     set bj_finishSoonTimerDialog = CreateTimerDialog(null)
+ 9537: 
+ 9538:     // Set a trigger to fire when we receive a "finish soon" game event
+ 9539:     set trig = CreateTrigger()
+ 9540:     call TriggerRegisterGameEvent(trig, EVENT_GAME_TOURNAMENT_FINISH_SOON)
+ 9541:     call TriggerAddAction(trig, function MeleeTriggerTournamentFinishSoon)
+ 9542: 
+ 9543:     // Set a trigger to fire when we receive a "finish now" game event
+ 9544:     set trig = CreateTrigger()
+ 9545:     call TriggerRegisterGameEvent(trig, EVENT_GAME_TOURNAMENT_FINISH_NOW)
+ 9546:     call TriggerAddAction(trig, function MeleeTriggerTournamentFinishNow)
+ 9547: 
+ 9548:     // Set up each player's mortality code.
+ 9549:     set index = 0
+ 9550:     loop
+ 9551:         set indexPlayer = Player(index)
+ 9552: 
+ 9553:         // Make sure this player slot is playing.
+ 9554:         if (GetPlayerSlotState(indexPlayer) == PLAYER_SLOT_STATE_PLAYING) then
+ 9555:             set bj_meleeDefeated[index] = false
+ 9556:             set bj_meleeVictoried[index] = false
+ 9557: 
+ 9558:             // Create a timer and timer window in case the player is crippled.
+ 9559:             set bj_playerIsCrippled[index] = false
+ 9560:             set bj_playerIsExposed[index] = false
+ 9561:             set bj_crippledTimer[index] = CreateTimer()
+ 9562:             set bj_crippledTimerWindows[index] = CreateTimerDialog(bj_crippledTimer[index])
+ 9563:             call TimerDialogSetTitle(bj_crippledTimerWindows[index], MeleeGetCrippledTimerMessage(indexPlayer))
+ 9564: 
+ 9565:             // Set a trigger to fire whenever a building is cancelled for this player.
+ 9566:             set trig = CreateTrigger()
+ 9567:             call TriggerRegisterPlayerUnitEvent(trig, indexPlayer, EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, null)
+ 9568:             call TriggerAddAction(trig, function MeleeTriggerActionConstructCancel)
+ 9569: 
+ 9570:             // Set a trigger to fire whenever a unit dies for this player.
+ 9571:             set trig = CreateTrigger()
+ 9572:             call TriggerRegisterPlayerUnitEvent(trig, indexPlayer, EVENT_PLAYER_UNIT_DEATH, null)
+ 9573:             call TriggerAddAction(trig, function MeleeTriggerActionUnitDeath)
+ 9574: 
+ 9575:             // Set a trigger to fire whenever a unit begins construction for this player
+ 9576:             set trig = CreateTrigger()
+ 9577:             call TriggerRegisterPlayerUnitEvent(trig, indexPlayer, EVENT_PLAYER_UNIT_CONSTRUCT_START, null)
+ 9578:             call TriggerAddAction(trig, function MeleeTriggerActionUnitConstructionStart)
+ 9579: 
+ 9580:             // Set a trigger to fire whenever this player defeats-out
+ 9581:             set trig = CreateTrigger()
+ 9582:             call TriggerRegisterPlayerEvent(trig, indexPlayer, EVENT_PLAYER_DEFEAT)
+ 9583:             call TriggerAddAction(trig, function MeleeTriggerActionPlayerDefeated)
+ 9584: 
+ 9585:             // Set a trigger to fire whenever this player leaves
+ 9586:             set trig = CreateTrigger()
+ 9587:             call TriggerRegisterPlayerEvent(trig, indexPlayer, EVENT_PLAYER_LEAVE)
+ 9588:             call TriggerAddAction(trig, function MeleeTriggerActionPlayerLeft)
+ 9589: 
+ 9590:             // Set a trigger to fire whenever this player changes his/her alliances.
+ 9591:             set trig = CreateTrigger()
+ 9592:             call TriggerRegisterPlayerAllianceChange(trig, indexPlayer, ALLIANCE_PASSIVE)
+ 9593:             call TriggerRegisterPlayerStateEvent(trig, indexPlayer, PLAYER_STATE_ALLIED_VICTORY, EQUAL, 1)
+ 9594:             call TriggerAddAction(trig, function MeleeTriggerActionAllianceChange)
+ 9595:         else
+ 9596:             set bj_meleeDefeated[index] = true
+ 9597:             set bj_meleeVictoried[index] = false
+ 9598: 
+ 9599:             // Handle leave events for observers
+ 9600:             if (IsPlayerObserver(indexPlayer)) then
+ 9601:                 // Set a trigger to fire whenever this player leaves
+ 9602:                 set trig = CreateTrigger()
+ 9603:                 call TriggerRegisterPlayerEvent(trig, indexPlayer, EVENT_PLAYER_LEAVE)
+ 9604:                 call TriggerAddAction(trig, function MeleeTriggerActionPlayerLeft)
+ 9605:             endif
+ 9606:         endif
+ 9607: 
+ 9608:         set index = index + 1
+ 9609:         exitwhen index == bj_MAX_PLAYERS
+ 9610:     endloop
+ 9611: 
+ 9612:     // Test for victory / defeat at startup, in case the user has already won / lost.
+ 9613:     // Allow for a short time to pass first, so that the map can finish loading.
+ 9614:     call TimerStart(CreateTimer(), 2.0, false, function MeleeTriggerActionAllianceChange)
+ 9615: endfunction
+
+== functions (explicit condition-family list) ==
+
+-- function MeleePlayerIsOpponent (lines 8703..8703) --
+ 8703: function MeleePlayerIsOpponent takes integer playerIndex, integer opponentIndex returns boolean
+ 8704:     local player thePlayer = Player(playerIndex)
+ 8705:     local player theOpponent = Player(opponentIndex)
+ 8706: 
+ 8707:     // The player himself is not an opponent.
+ 8708:     if (playerIndex == opponentIndex) then
+ 8709:         return false
+ 8710:     endif
+ 8711: 
+ 8712:     // Unused player slots are not opponents.
+ 8713:     if (GetPlayerSlotState(theOpponent) != PLAYER_SLOT_STATE_PLAYING) then
+ 8714:         return false
+ 8715:     endif
+ 8716: 
+ 8717:     // Players who are already defeated are not opponents.
+ 8718:     if (bj_meleeDefeated[opponentIndex]) then
+ 8719:         return false
+ 8720:     endif
+ 8721: 
+ 8722:     // Allied players with allied victory set are not opponents.
+ 8723:     if GetPlayerAlliance(thePlayer, theOpponent, ALLIANCE_PASSIVE) then
+ 8724:         if GetPlayerAlliance(theOpponent, thePlayer, ALLIANCE_PASSIVE) then
+ 8725:             if (GetPlayerState(thePlayer, PLAYER_STATE_ALLIED_VICTORY) == 1) then
+ 8726:                 if (GetPlayerState(theOpponent, PLAYER_STATE_ALLIED_VICTORY) == 1) then
+ 8727:                     return false
+ 8728:                 endif
+ 8729:             endif
+ 8730:         endif
+ 8731:     endif
+ 8732: 
+ 8733:     return true
+ 8734: endfunction
+
+-- function MeleeGetAllyStructureCount (lines 8739..8739) --
+ 8739: function MeleeGetAllyStructureCount takes player whichPlayer returns integer
+ 8740:     local integer    playerIndex
+ 8741:     local integer    buildingCount
+ 8742:     local player     indexPlayer
+ 8743: 
+ 8744:     // Count the number of buildings controlled by all not-yet-defeated co-allies.
+ 8745:     set buildingCount = 0
+ 8746:     set playerIndex = 0
+ 8747:     loop
+ 8748:         set indexPlayer = Player(playerIndex)
+ 8749: 
+ 8750:         // uncomment to cause defeat even if you have control of ally structures, but yours have been nixed
+ 8751:         //if (PlayersAreCoAllied(whichPlayer, indexPlayer) and not bj_meleeDefeated[playerIndex]) then
+ 8752:         if (PlayersAreCoAllied(whichPlayer, indexPlayer)) then
+ 8753:             set buildingCount = buildingCount + GetPlayerStructureCount(indexPlayer, true)
+ 8754:         endif
+ 8755:             
+ 8756:         set playerIndex = playerIndex + 1
+ 8757:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8758:     endloop
+ 8759: 
+ 8760:     return buildingCount
+ 8761: endfunction
+
+-- function MeleeGetAllyKeyStructureCount (lines 8793..8793) --
+ 8793: function MeleeGetAllyKeyStructureCount takes player whichPlayer returns integer
+ 8794:     local integer    playerIndex
+ 8795:     local player     indexPlayer
+ 8796:     local integer    keyStructs
+ 8797: 
+ 8798:     // Count the number of buildings controlled by all not-yet-defeated co-allies.
+ 8799:     set keyStructs = 0
+ 8800:     set playerIndex = 0
+ 8801:     loop
+ 8802:         set indexPlayer = Player(playerIndex)
+ 8803:         if (PlayersAreCoAllied(whichPlayer, indexPlayer)) then
+ 8804:             set keyStructs = keyStructs + GetPlayerTypedUnitCount(indexPlayer, "townhall", true, true)
+ 8805:             set keyStructs = keyStructs + GetPlayerTypedUnitCount(indexPlayer, "greathall", true, true)
+ 8806:             set keyStructs = keyStructs + GetPlayerTypedUnitCount(indexPlayer, "treeoflife", true, true)
+ 8807:             set keyStructs = keyStructs + GetPlayerTypedUnitCount(indexPlayer, "necropolis", true, true)
+ 8808:         endif
+ 8809:             
+ 8810:         set playerIndex = playerIndex + 1
+ 8811:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8812:     endloop
+ 8813: 
+ 8814:     return keyStructs
+ 8815: endfunction
+
+-- function MeleeDoLeave (lines 8864..8864) --
+ 8864: function MeleeDoLeave takes player whichPlayer returns nothing
+ 8865:     if (GetIntegerGameState(GAME_STATE_DISCONNECTED) != 0) then
+ 8866:         call GameOverDialogBJ( whichPlayer, true )
+ 8867:     else
+ 8868:         set bj_meleeDefeated[GetPlayerId(whichPlayer)] = true
+ 8869:         call RemovePlayerPreserveUnitsBJ(whichPlayer, PLAYER_GAME_RESULT_DEFEAT, true)
+ 8870:     endif
+ 8871: endfunction
+
+-- function MeleeRemoveObservers (lines 8876..8876) --
+ 8876: function MeleeRemoveObservers takes nothing returns nothing
+ 8877:     local integer    playerIndex
+ 8878:     local player     indexPlayer
+ 8879: 
+ 8880:     // Give all observers the game over dialog
+ 8881:     set playerIndex = 0
+ 8882:     loop
+ 8883:         set indexPlayer = Player(playerIndex)
+ 8884: 
+ 8885:         if (IsPlayerObserver(indexPlayer)) then
+ 8886:             call RemovePlayerPreserveUnitsBJ(indexPlayer, PLAYER_GAME_RESULT_NEUTRAL, false)
+ 8887:         endif
+ 8888: 
+ 8889:         set playerIndex = playerIndex + 1
+ 8890:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 8891:     endloop
+ 8892: endfunction
+
+-- function MeleeExposePlayer (lines 9047..9047) --
+ 9047: function MeleeExposePlayer takes player whichPlayer, boolean expose returns nothing
+ 9048:     local integer playerIndex
+ 9049:     local player  indexPlayer
+ 9050:     local force   toExposeTo = CreateForce()
+ 9051: 
+ 9052:     call CripplePlayer( whichPlayer, toExposeTo, false )
+ 9053: 
+ 9054:     set bj_playerIsExposed[GetPlayerId(whichPlayer)] = expose
+ 9055:     set playerIndex = 0
+ 9056:     loop
+ 9057:         set indexPlayer = Player(playerIndex)
+ 9058:         if (not PlayersAreCoAllied(whichPlayer, indexPlayer)) then
+ 9059:             call ForceAddPlayer( toExposeTo, indexPlayer )
+ 9060:         endif
+ 9061: 
+ 9062:         set playerIndex = playerIndex + 1
+ 9063:         exitwhen playerIndex == bj_MAX_PLAYERS
+ 9064:     endloop
+ 9065: 
+ 9066:     call CripplePlayer( whichPlayer, toExposeTo, expose )
+ 9067:     call DestroyForce(toExposeTo)
+ 9068: endfunction
+
+-- function MeleeCheckLostUnit (lines 9224..9224) --
+ 9224: function MeleeCheckLostUnit takes unit lostUnit returns nothing
+ 9225:     local player lostUnitOwner = GetOwningPlayer(lostUnit)
+ 9226: 
+ 9227:     // We only need to check for mortality if this was the last building.
+ 9228:     if (GetPlayerStructureCount(lostUnitOwner, true) <= 0) then
+ 9229:         call MeleeCheckForLosersAndVictors()
+ 9230:     endif
+ 9231: 
+ 9232:     // Check if the lost unit has crippled or uncrippled the player.
+ 9233:     // (A team with 0 units is dead, and thus considered uncrippled.)
+ 9234:     call MeleeCheckForCrippledPlayers()
+ 9235: endfunction
+
+-- function MeleeTriggerActionConstructCancel (lines 9251..9251) --
+ 9251: function MeleeTriggerActionConstructCancel takes nothing returns nothing
+ 9252:     call MeleeCheckLostUnit(GetCancelledStructure())
+ 9253: endfunction
+
+-- function MeleeTriggerActionUnitConstructionStart (lines 9263..9263) --
+ 9263: function MeleeTriggerActionUnitConstructionStart takes nothing returns nothing
+ 9264:     call MeleeCheckAddedUnit(GetConstructingStructure())
+ 9265: endfunction
+
+-- function MeleeTriggerActionAllianceChange (lines 9320..9320) --
+ 9320: function MeleeTriggerActionAllianceChange takes nothing returns nothing
+ 9321:     call MeleeCheckForLosersAndVictors()
+ 9322:     call MeleeCheckForCrippledPlayers()
+ 9323: endfunction
+
+== constants and globals ==
+   43: constant integer   bj_MAX_PLAYERS                   =  12
+   66: constant real      bj_MELEE_STARTING_TOD            = 8.00
+   67: constant integer   bj_MELEE_STARTING_GOLD_V0        = 750
+   68: constant integer   bj_MELEE_STARTING_GOLD_V1        = 500
+   69: constant integer   bj_MELEE_STARTING_LUMBER_V0      = 200
+   70: constant integer   bj_MELEE_STARTING_LUMBER_V1      = 150
+   71: constant integer   bj_MELEE_STARTING_HERO_TOKENS    = 1
+   72: constant integer   bj_MELEE_HERO_LIMIT              = 3
+   73: constant integer   bj_MELEE_HERO_TYPE_LIMIT         = 1
+   74: constant real      bj_MELEE_MINE_SEARCH_RADIUS      = 2000
+   75: constant real      bj_MELEE_CLEAR_UNITS_RADIUS      = 1500
+   76: constant real      bj_MELEE_CRIPPLE_TIMEOUT         = 120.00
+   77: constant real      bj_MELEE_CRIPPLE_MSG_DURATION    = 20.00
+   78: constant integer   bj_MELEE_MAX_TWINKED_HEROES_V0   = 3
+   79: constant integer   bj_MELEE_MAX_TWINKED_HEROES_V1   = 1
+
+== common.j constants (verdict domain) ==
+common.j bytes=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+  102: constant native ConvertIGameState           takes integer i returns igamestate
+  103: constant native ConvertFGameState           takes integer i returns fgamestate
+  104: constant native ConvertPlayerState          takes integer i returns playerstate
+  106: constant native ConvertPlayerGameResult     takes integer i returns playergameresult
+  190: constant playergameresult   PLAYER_GAME_RESULT_VICTORY      = ConvertPlayerGameResult(0)
+  191: constant playergameresult   PLAYER_GAME_RESULT_DEFEAT       = ConvertPlayerGameResult(1)
+  192: constant playergameresult   PLAYER_GAME_RESULT_TIE          = ConvertPlayerGameResult(2)
+  193: constant playergameresult   PLAYER_GAME_RESULT_NEUTRAL      = ConvertPlayerGameResult(3)
+  308: constant mapflag            MAP_OBSERVERS_ON_DEATH              = ConvertMapFlag(32)
+  377: constant igamestate GAME_STATE_DIVINE_INTERVENTION          = ConvertIGameState(0)
+  378: constant igamestate GAME_STATE_DISCONNECTED                 = ConvertIGameState(1)
+  379: constant fgamestate GAME_STATE_TIME_OF_DAY                  = ConvertFGameState(2)
+  381: constant playerstate PLAYER_STATE_GAME_RESULT               = ConvertPlayerState(0)
+  385: constant playerstate PLAYER_STATE_RESOURCE_GOLD             = ConvertPlayerState(1)
+  386: constant playerstate PLAYER_STATE_RESOURCE_LUMBER           = ConvertPlayerState(2)
+  387: constant playerstate PLAYER_STATE_RESOURCE_HERO_TOKENS      = ConvertPlayerState(3)
+  388: constant playerstate PLAYER_STATE_RESOURCE_FOOD_CAP         = ConvertPlayerState(4)
+  389: constant playerstate PLAYER_STATE_RESOURCE_FOOD_USED        = ConvertPlayerState(5)
+  390: constant playerstate PLAYER_STATE_FOOD_CAP_CEILING          = ConvertPlayerState(6)
+  392: constant playerstate PLAYER_STATE_GIVES_BOUNTY              = ConvertPlayerState(7)
+  393: constant playerstate PLAYER_STATE_ALLIED_VICTORY            = ConvertPlayerState(8)
+  394: constant playerstate PLAYER_STATE_PLACED                    = ConvertPlayerState(9)
+  395: constant playerstate PLAYER_STATE_OBSERVER_ON_DEATH         = ConvertPlayerState(10)
+  396: constant playerstate PLAYER_STATE_OBSERVER                  = ConvertPlayerState(11)
+  397: constant playerstate PLAYER_STATE_UNFOLLOWABLE              = ConvertPlayerState(12)
+  401: constant playerstate PLAYER_STATE_GOLD_UPKEEP_RATE          = ConvertPlayerState(13)
+  402: constant playerstate PLAYER_STATE_LUMBER_UPKEEP_RATE        = ConvertPlayerState(14)
+  406: constant playerstate PLAYER_STATE_GOLD_GATHERED             = ConvertPlayerState(15)
+  407: constant playerstate PLAYER_STATE_LUMBER_GATHERED           = ConvertPlayerState(16)
+  409: constant playerstate PLAYER_STATE_NO_CREEP_SLEEP            = ConvertPlayerState(25)
+  470: constant gameevent EVENT_GAME_STATE_LIMIT                   = ConvertGameEvent(3)
+  489: constant playerevent EVENT_PLAYER_DEFEAT                    = ConvertPlayerEvent(13)
+  490: constant playerevent EVENT_PLAYER_VICTORY                   = ConvertPlayerEvent(14)
+  491: constant playerevent EVENT_PLAYER_LEAVE                     = ConvertPlayerEvent(15)
+  502: constant playerunitevent EVENT_PLAYER_UNIT_DEATH                    = ConvertPlayerUnitEvent(20)
+ 1259: constant native GetEventPlayerState takes nothing returns playerstate
+ 1693: constant native GetPlayerState          takes player whichPlayer, playerstate whichPlayerState returns integer
+ 1765: constant native GetFloatGameState   takes fgamestate whichFloatGameState returns real
+ 1767: constant native GetIntegerGameState takes igamestate whichIntegerGameState returns integer

@@ -1,0 +1,11 @@
+{
+ "_comment": "R3 线C Job G——闭环批。Job F 回收：①FUN_6f11c150=跨格检测站全 体（comp+0xa8 门→格坐标 comp+0xd0/d4 变更→FUN_6f109680 记录+FUN_6f0f9550 新旧格列表→嵌套去重→leave 道 tag=0x6370266c 旧格剩项/enter 道 tag=0x63702665 新格剩项→逐 entry（entry+0x38!=-1 门）[entry+0x30]宿主->vt+0x20 槽8(&record{orp^,ucp`,tag,comp})→FUN_6f1096c0 释放+comp 格坐标更新）；②FUN_6f03a3b0=标签白名单过滤转发器（键族 0x63702661/62/65/6c/6f/71/77/78+0x607065xx 族+0x706a7e65→[this+0x54]->vt+0x18 槽6(tag,record)）；③双驱动 callers 皆零=虚槽。本批：①两驱动函数地址 LE 反搜 vtable（定宿主类）；②槽8 疑云=FUN_6f0385c0 空桩验证（E-0263 读法「空桩」与 [entry+0x30]->vt+0x20 矛盾须裁决）；③格列表构建 FUN_6f0f9550+记录对 FUN_6f109680/6c0+格坐标换算 FUN_6f052f30/6f053a90 体级。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "50 c1 11 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "b0 a3 03 6f" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0385c0", "0x6f0f9550", "0x6f109680", "0x6f1096c0", "0x6f108280", "0x6f052f30", "0x6f053a90"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f11c150" } },
+  { "tool": "xrefs", "args": { "address": "0x6f03a3b0" } }
+ ]
+}

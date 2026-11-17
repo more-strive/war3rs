@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0265 班I：轮询器选体容器（0x6f661ab5 内——管理器 ESI +0x64/74 两列表+选体序）+FUN_6f66e920（[edx] 写入目标体）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f661ab5",
+     "0x6f66e920"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f661ab5"
+   }
+  }
+ ]
+}

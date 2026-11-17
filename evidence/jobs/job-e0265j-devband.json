@@ -1,0 +1,29 @@
+{
+ "_comment": "E-0265 班J：①设备带直呼站容器 FUN_6f0e3920（call [eax+0x58] 唯一带内幸存者）+FUN_6f0e7050（vt+0x60 读 +0x19c=getter）全尸+callers；②CUnit vt+0x98=0x6f6356e0（态设体 param_3!=0 通知槽）体；表一/表二槽0 体（0x6f0e5580/0x6f0f02b0）身份钉定。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0e3920",
+     "0x6f0e7050",
+     "0x6f6356e0",
+     "0x6f0e5580",
+     "0x6f0f02b0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0e3920"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0e7050"
+   }
+  }
+ ]
+}

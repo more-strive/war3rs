@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0265 班Q（收口）：FUN_6f1380a0/FUN_6f13a5e0 asm——FUN_6f13a510 调用前 ESI/EDX 装载源=渲染对象调色板缓冲字段位钉定。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f1380a0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f13a5e0"
+   }
+  }
+ ]
+}

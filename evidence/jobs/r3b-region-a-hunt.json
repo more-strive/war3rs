@@ -1,0 +1,19 @@
+{
+ "_comment": "R3 线B 区域 enter/leave 上游检测站侦查批。空洞依据（E-0263 §3/§7 未决①）：①0x401900c8/c9 派发体未定位——job B 搜索模式换位错（c8 90 19 40=0x401990c8；真键 0x401900c8 LE=c8 00 19 40），「imm 零命中」为伪零，本批以正确模式重搜；②FUN_6f25cbd0 尾 FUN_6f042c80/ca0 调用点 ECX 归属未钉（this=CRegionEventReg 自挂 vs region 对象挂，Ghidra thiscall ECX 折叠伪影风险）→asm 钉定；③RTTI CTriggerRegion TD 0x6fb7af90/CTriggerRegionEnterEvent TD 0x6fb7afb0/CTriggerRegionExitEvent TD 0x6fb7afd8（e0211-rtti 在库）→COL 猎捕（TD 地址字节搜）；④位置变更通知终点 FUN_6f041860/6f041c60→FUN_6f0faed0 位置汇（E-0250 事实B 已录前段）——检测时机候选链；⑤0x80275 pending 键发射方 imm 搜索（job B 未搜）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f25cbd0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f042c80", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f042ca0", "length": 32 } },
+  { "tool": "search_bytes", "args": { "pattern": "c8 00 19 40" } },
+  { "tool": "search_bytes", "args": { "pattern": "c9 00 19 40" } },
+  { "tool": "search_bytes", "args": { "pattern": "90 af b7 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "b0 af b7 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "d8 af b7 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "75 02 08 00" } },
+  { "tool": "search_strings", "args": { "pattern": "CTriggerRegion" } },
+  { "tool": "search_strings", "args": { "pattern": "Region" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0faed0", "0x6f041860", "0x6f041c60"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0faed0" } }
+ ]
+}

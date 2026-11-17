@@ -1,0 +1,39 @@
+{
+ "_comment": "E-0265 班G：①表三图元族 callers（FUN_6f0f1150/6f0f1750/6f0f1a40——蒙皮绘制编排体定位=调色板安装序宿主）；②态观察者扇出 FUN_6f186590 体+callers；CUnit vt+0x90 体 FUN_6f675e90；FUN_6f67f570 全尸（job d 尾件）。",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0f1150"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0f1750"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0f1a40"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f186590",
+     "0x6f675e90",
+     "0x6f67f570"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f186590"
+   }
+  }
+ ]
+}

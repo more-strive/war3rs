@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0265 班H：轮询器数组构造体（0x6f661ace/0x6f661add 两址立即数装载的容器——FUN_6f65b530/6f67f570 宿主 ctor 定位）+FUN_6f0f1370 邻带采样核线索（FUN_6f0f02xx 容器=DAT_6fbc5f70 引用者）。",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f661ace"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0f0265"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0f0260"
+    ]
+   }
+  }
+ ]
+}
