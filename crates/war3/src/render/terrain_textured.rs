@@ -2,12 +2,22 @@
 //!
 //! 证据链与边界：
 //! - **E-0212 刀15**：`ground14`（`W3eTileV11::ground14()`）与
-//!   `level_nibble`（flag 低 4 位，钳前）是字段级闭合证据。前者选纹理槽
-//!   （槽表序由 [`super::terrain_art`] 装配），后者作本管线**显式层号**。
+//!   `level_nibble`（flag 低 4 位，钳前）是字段级闭合证据。
+//!   **E-0249 勘正 1（P2 线D D2 执行）**：`ground14`=角点高度域
+//!   （h14）、`level_nibble`=**纹理下标**（flag 字节低 4 位）——本管线
+//!   无覆盖槽时取 `level_nibble`（经 [`super::terrain_blend::
+//!   remap_corner_texture_nibbles`] 装载期重映射后的值），**不再用
+//!   `ground14` 作槽**；`ground14` 只进诊断编码面（terrain_gpu）。
+//! - **E-0252 ③（P2 线D D2 消费）**：采样器=地形默认 flags 契约
+//!   （`terrain_blend::terrain_sampler_descriptor`——min
+//!   LINEAR_MIPMAP_NEAREST/mag LINEAR/双轴 REPEAT；Storm!406=R-G4
+//!   显式入参），替换前 Nearest/Clamp 工程绑定。UV=**中心纹素坐标**
+//!   （`(floor(dim/2)+0.5)/dim`——LINEAR 档在纹素中心退化为精确纹素，
+//!   CPU oracle 逐字节等价保持；逐 tile UV 映射=R-G1 沿留不实现）。
 //!   引擎层组织/四角混合公式未证，本层不冒充原版地形外观。
-//! - **E-0135 / E-0112 / E-0046 / E-0235 刀4**：纹理上传 = `Rgba8Unorm` +
-//!   最近邻采样（S1 已验证形态）；CMYK32 四通道 JPEG 在 BLP 层按 Adobe
-//!   反相式转 BGRA 后上传，逐位 ±1 LSB 未决按 E-0235 未决⑤登记。
+//! - **E-0135 / E-0112 / E-0046 / E-0235 刀4**：纹理上传 = `Rgba8Unorm`；
+//!   CMYK32 四通道 JPEG 在 BLP 层按 Adobe 反相式转 BGRA 后上传，逐位
+//!   ±1 LSB 未决按 E-0235 未决⑤登记。
 //! - **E-0234 m 轮**：`BlendModeE0234` 六档来自零桥钉值的 GL 源/目标因子表
 //!   （`DAT_6fb66c30/48`）。[`blend_state_e0234`] 做 GL 因子→wgpu 因子的
 //!   机械映射；实际层合成在片元着色器按同一因子表逐层累积（层→混合档
@@ -16,10 +26,10 @@
 //!   逐位相等；CPU oracle 覆盖不透明档（其他档仅做层间差异/映射测试）。
 //!
 //! 工程绑定（不冒充原版）：
-//! 1. 采样 UV = `fract(grid)`，格点坐标→NDC 沿用 `terrain_gpu` 诊断管线；
-//!    无相机/世界比例/轴向证据，不投影不缩放不翻轴。
-//! 2. 一个 tile 单元在离屏目标占 1 像素，采样数组纹理的中心纹素
-//!    （`textureSampleLevel` + 最近邻）——验证面编码，不是原版地形像素。
+//! 1. 采样 UV = 槽纹理中心纹素坐标（验证面编码；E-0252 采样契约下的
+//!    精确性承载）；格点坐标→NDC 沿用 `terrain_gpu` 诊断管线；无相机/
+//!    世界比例/轴向证据，不投影不缩放不翻轴。
+//! 2. 一个 tile 单元在离屏目标占 1 像素——验证面编码，不是原版地形像素。
 //! 3. 层 pass 按声明序在片元内合成：命中 `level_nibble` 的层取纹理，按该层
 //!    显式混合档写入累积色；未命中层不改变该 tile 结果。
 //! 4. 单次 draw 完成整帧，避免多 render pass 的目标保留行为差异影响
@@ -27,13 +37,14 @@
 
 use super::device::{blend_pair_e0234, BlendModeE0234};
 use super::terrain_art::TerrainTexturePayload;
+use super::terrain_blend::terrain_sampler_descriptor;
 use super::terrain_gpu::{pack_terrain_vertices, validate_terrain_mesh_for_gpu, TerrainGpuError};
 use super::terrain_mesh::{cell_of_index, TerrainMesh};
 
 /// 单次合成支持的层数上限（uniform 数组与 shader 常量同源）。
 pub const MAX_TEXTURED_LAYERS: usize = 16;
-/// uniform 字节数：grid(16) + clear(16) + layers(16×16)。
-const PARAMS_BYTES: usize = 16 + 16 + MAX_TEXTURED_LAYERS * 16;
+/// uniform 字节数：grid(16) + clear(16) + layers(16×16) + tex(16)。
+const PARAMS_BYTES: usize = 16 + 16 + MAX_TEXTURED_LAYERS * 16 + 16;
 
 /// 纹理化地形 GPU 错误面（全部结构化；不静默跳过槽/层）。
 #[derive(Debug, Clone, PartialEq)]
@@ -50,8 +61,15 @@ pub enum TerrainTexturedGpuError {
         expected: (u32, u32),
         got: (u32, u32),
     },
-    /// `ground14`/覆盖槽超出载荷表长。
+    /// 纹理下标/覆盖槽超出载荷表长。
     TextureSlotOutOfRange { slot: u32, count: usize },
+    /// 拼版画布奇偶不齐（居中放置无法落整纹素——结构化拒；全部槽尺寸
+    /// 相同则不进拼版路径）。
+    PayloadParityMismatch {
+        slot: usize,
+        canvas: (u32, u32),
+        got: (u32, u32),
+    },
     /// 层号超 level nibble 4 位域。
     LayerOutOfRange { layer: u8 },
     /// 层计划超出单次合成上限。
@@ -88,6 +106,10 @@ impl std::fmt::Display for TerrainTexturedGpuError {
             Self::TextureSlotOutOfRange { slot, count } => {
                 write!(f, "纹理槽 {slot} 越界（载荷数 {count}）")
             }
+            Self::PayloadParityMismatch { slot, canvas, got } => write!(
+                f,
+                "纹理槽 {slot} 尺寸 {got:?} 与画布 {canvas:?} 奇偶不齐（居中拼版拒）"
+            ),
             Self::LayerOutOfRange { layer } => write!(f, "层号 {layer} 出 level nibble 4 位域"),
             Self::TooManyLayers { count, max } => {
                 write!(f, "层计划 {count} 层超单次合成上限 {max}")
@@ -153,6 +175,11 @@ pub struct TerrainLayerPass {
     pub blend: BlendModeE0234,
 }
 
+/// 验证面通配层号（`TerrainLayerPass.layer` 取此值=匹配全部 tile——
+/// 逐 tile 槽采样 oracle 面的声明承载；**非原版语义**，层→tile 原版
+/// 组织=沿留）。
+pub const LAYER_WILDCARD: u8 = 0xff;
+
 /// 层合成序列（声明序=合成序；空序列=仅清屏）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerrainLayerPlan {
@@ -181,6 +208,76 @@ pub fn textured_target_size(width: u32, height: u32) -> (u32, u32) {
     (width, height)
 }
 
+/// 槽载荷居中拼版承载（验证面编码，非原版上传形——原版逐纹理绑定=
+/// R-G1 沿留）。全同尺寸=直用；异尺寸=取 max 居中拼版（四周透明黑 0；
+/// 奇偶不齐=结构化拒）。**GPU 上传与 CPU oracle 共用此单一源**。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CanvasAssembly {
+    /// 画布宽（=槽纹理宽）。
+    pub width: u32,
+    /// 画布高（=槽纹理高）。
+    pub height: u32,
+    /// 逐槽画布字节（RGBA8，w×h×4）。
+    pub layers: Vec<Vec<u8>>,
+}
+
+/// 载荷表→统一尺寸画布（[`CanvasAssembly`]）。
+pub fn payload_canvas_assembly(
+    payloads: &[TerrainTexturePayload],
+) -> Result<CanvasAssembly, TerrainTexturedGpuError> {
+    if payloads.is_empty() {
+        return Err(TerrainTexturedGpuError::NoTextures);
+    }
+    let (mw, mh) = payloads
+        .iter()
+        .fold((0u32, 0u32), |(a, b), p| (a.max(p.width), b.max(p.height)));
+    let uniform = payloads.iter().all(|p| p.width == mw && p.height == mh);
+    if !uniform {
+        for (i, p) in payloads.iter().enumerate() {
+            if (mw - p.width) % 2 != 0 || (mh - p.height) % 2 != 0 {
+                return Err(TerrainTexturedGpuError::PayloadParityMismatch {
+                    slot: i,
+                    canvas: (mw, mh),
+                    got: (p.width, p.height),
+                });
+            }
+        }
+    }
+    let mut layers = Vec::with_capacity(payloads.len());
+    for (i, p) in payloads.iter().enumerate() {
+        let need = p.width as usize * p.height as usize * 4;
+        if p.width == 0 || p.height == 0 || p.rgba.len() < need {
+            return Err(TerrainTexturedGpuError::PayloadSizeMismatch {
+                slot: i,
+                expected: (mw, mh),
+                got: (p.width, p.height),
+            });
+        }
+        if uniform {
+            layers.push(p.rgba[..need].to_vec());
+        } else {
+            // 居中放置：canvas 中心纹素 (mw/2, mh/2) ↔ 载荷中心纹素
+            // (pw/2, ph/2)（偶尺寸平移不变性——fs 中心纹素 UV 单点采样
+            // 精确承载的前提）。
+            let mut canvas = vec![0u8; mw as usize * mh as usize * 4];
+            let offx = ((mw - p.width) / 2) as usize;
+            let offy = ((mh - p.height) / 2) as usize;
+            for y in 0..p.height as usize {
+                let src = y * p.width as usize * 4;
+                let dst = ((y + offy) * mw as usize + offx) * 4;
+                canvas[dst..dst + p.width as usize * 4]
+                    .copy_from_slice(&p.rgba[src..src + p.width as usize * 4]);
+            }
+            layers.push(canvas);
+        }
+    }
+    Ok(CanvasAssembly {
+        width: mw,
+        height: mh,
+        layers,
+    })
+}
+
 /// 不透明层合成的 CPU oracle（逐 tile 中心纹素；非不透明档返回
 /// `None`——混合档像素精确值属设备读回面，不做未证 CPU 模拟）。
 pub fn textured_opaque_oracle(
@@ -195,6 +292,9 @@ pub fn textured_opaque_oracle(
     {
         return None;
     }
+    // 画布单一源（GPU 上传同源；中心纹素=画布中心——异尺寸居中拼版
+    // 平移不变性成立）。
+    let canvas = payload_canvas_assembly(payloads).ok()?;
     let cells = mesh.width as usize * mesh.height as usize;
     let mut out = vec![0u8; cells * 4];
     for idx in 0..cells.min(mesh.vertices.len() / 4) {
@@ -202,18 +302,21 @@ pub fn textured_opaque_oracle(
         let (c, r) = cell_of_index(idx, mesh.width, mesh.height, mesh.layout);
         let dst = ((r as usize * mesh.width as usize) + c as usize) * 4;
         for pass in &plan.passes {
-            if v.level_nibble != pass.layer {
+            if v.level_nibble != pass.layer && pass.layer != LAYER_WILDCARD {
                 continue;
             }
-            let slot = pass.texture_slot_override.unwrap_or(v.ground14) as usize;
-            let p = payloads.get(slot)?;
-            if p.width == 0 || p.height == 0 || p.rgba.len() < (p.width * p.height * 4) as usize {
+            // 槽语义（E-0249 勘正 1）：无覆盖槽=纹理下标（level_nibble 域）。
+            let slot = pass
+                .texture_slot_override
+                .unwrap_or(u16::from(v.level_nibble)) as usize;
+            if slot >= canvas.layers.len() {
                 return None;
             }
-            let tx = (p.width / 2) as usize;
-            let ty = (p.height / 2) as usize;
-            let src = (ty * p.width as usize + tx) * 4;
-            out[dst..dst + 4].copy_from_slice(&p.rgba[src..src + 4]);
+            let tx = (canvas.width / 2) as usize;
+            let ty = (canvas.height / 2) as usize;
+            let layer = &canvas.layers[slot];
+            let src = (ty * canvas.width as usize + tx) * 4;
+            out[dst..dst + 4].copy_from_slice(&layer[src..src + 4]);
         }
     }
     Some(out)
@@ -226,6 +329,8 @@ struct Params {
     clear: vec4f,
     // 每项 x=层号 y=覆盖槽 z=覆盖开关 w=E-0234 混合档
     layers: array<vec4u, 16>,
+    // x=槽纹理宽 y=槽纹理高（中心纹素 UV 入参）
+    tex: vec4u,
 };
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -273,11 +378,17 @@ fn e0234_blend(src: vec4f, dst: vec4f, mode: u32) -> vec4f {
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     var acc = params.clear;
-    let uv = fract(in.grid);
+    // 中心纹素 UV（E-0252 ③ 采样契约下的精确性承载：LINEAR 档在纹素
+    // 中心退化为精确纹素；逐 tile UV=R-G1 沿留）。
+    let tw = f32(params.tex.x);
+    let th = f32(params.tex.y);
+    let uv = vec2f(floor(tw / 2.0) + 0.5, floor(th / 2.0) + 0.5) / vec2f(tw, th);
     for (var i: u32 = 0u; i < params.grid.z; i = i + 1u) {
         let layer = params.layers[i];
-        if (in.level_nibble != layer.x) { continue; }
-        var slot = in.ground14;
+        if (in.level_nibble != layer.x && layer.x != 0xffu) { continue; }
+        // 槽语义（E-0249 勘正 1）：无覆盖槽=重映射后纹理下标
+        // （level_nibble 域）；ground14=高度域不进槽。
+        var slot = in.level_nibble;
         if (layer.z != 0u) { slot = layer.y; }
         if (slot >= params.grid.w) { continue; }
         let src = textureSampleLevel(tex, samp, uv, i32(slot), 0.0);
@@ -316,6 +427,9 @@ fn padded_rgba_rows(data: &[u8], width: u32, height: u32) -> Vec<u8> {
 
 impl TerrainTexturedGpu {
     /// 按网格/载荷/层计划构建；任何槽尺寸/槽号/层号/混合档问题在构造期拒绝。
+    ///
+    /// `storm406_bits`=E-0252 ③ 默认采样 flags 公式的 Storm!406 承载值
+    /// （R-G4 沿留——显式入参不注入缺省；0=查询零值承载形）。
     pub fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
@@ -323,6 +437,7 @@ impl TerrainTexturedGpu {
         format: wgpu::TextureFormat,
         payloads: &[TerrainTexturePayload],
         plan: &TerrainLayerPlan,
+        storm406_bits: u8,
     ) -> Result<Self, TerrainTexturedGpuError> {
         validate_terrain_mesh_for_gpu(mesh).map_err(TerrainTexturedGpuError::Gpu)?;
         if payloads.is_empty() {
@@ -341,26 +456,12 @@ impl TerrainTexturedGpu {
                 max: max_layers,
             });
         }
-        let (tw, th) = (payloads[0].width, payloads[0].height);
-        if tw == 0 || th == 0 {
-            return Err(TerrainTexturedGpuError::PayloadSizeMismatch {
-                slot: 0,
-                expected: (1, 1),
-                got: (tw, th),
-            });
-        }
-        for (i, p) in payloads.iter().enumerate() {
-            let need = p.width as usize * p.height as usize * 4;
-            if p.width != tw || p.height != th || p.rgba.len() < need {
-                return Err(TerrainTexturedGpuError::PayloadSizeMismatch {
-                    slot: i,
-                    expected: (tw, th),
-                    got: (p.width, p.height),
-                });
-            }
-        }
+        // 槽载荷→统一画布（单一源=CPU oracle 同函数；异尺寸居中拼版=
+        // 验证面承载，R-G1 沿留）。
+        let canvas = payload_canvas_assembly(payloads)?;
+        let (tw, th) = (canvas.width, canvas.height);
         for pass in &plan.passes {
-            if pass.layer > 0x0f {
+            if pass.layer > 0x0f && pass.layer != LAYER_WILDCARD {
                 return Err(TerrainTexturedGpuError::LayerOutOfRange { layer: pass.layer });
             }
             if let Some(slot) = pass.texture_slot_override {
@@ -388,6 +489,10 @@ impl TerrainTexturedGpu {
                 .copy_from_slice(&(pass.texture_slot_override.is_some() as u32).to_le_bytes());
             params[off + 12..off + 16].copy_from_slice(&(pass.blend as u32).to_le_bytes());
         }
+        // 中心纹素 UV 入参（E-0252 ③ 承载；@288=tex vec4u——画布维度）。
+        let tex_off = 16 + 16 + MAX_TEXTURED_LAYERS * 16;
+        params[tex_off..tex_off + 4].copy_from_slice(&tw.to_le_bytes());
+        params[tex_off + 4..tex_off + 8].copy_from_slice(&th.to_le_bytes());
         let params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-terrain-texture-params"),
             size: PARAMS_BYTES as u64,
@@ -412,8 +517,8 @@ impl TerrainTexturedGpu {
         });
         let row = (tw * 4) as usize;
         let padded = row.next_multiple_of(256);
-        for (i, p) in payloads.iter().enumerate() {
-            let bytes = padded_rgba_rows(&p.rgba[..(tw * th * 4) as usize], tw, th);
+        for (i, layer) in canvas.layers.iter().enumerate() {
+            let bytes = padded_rgba_rows(layer, tw, th);
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &texture,
@@ -439,16 +544,8 @@ impl TerrainTexturedGpu {
             );
         }
         let texture_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("war3-terrain-texture-sampler"),
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-            ..Default::default()
-        });
+        // E-0252 ③ 采样契约（terrain_blend 单源；Storm!406 显式入参）。
+        let sampler = device.create_sampler(&terrain_sampler_descriptor(storm406_bits));
 
         let params_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-terrain-texture-params-bgl"),

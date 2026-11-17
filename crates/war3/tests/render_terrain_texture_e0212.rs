@@ -352,6 +352,7 @@ fn warp_texture_sampling_and_layer_difference() {
         wgpu::TextureFormat::Rgba8Unorm,
         &payloads,
         &plan,
+        0,
     )
     .unwrap();
     let (w, h) = textured_target_size(mesh.width, mesh.height);
@@ -376,6 +377,7 @@ fn warp_texture_sampling_and_layer_difference() {
         wgpu::TextureFormat::Rgba8Unorm,
         &payloads,
         &plan,
+        0,
     )
     .unwrap();
     let c = gpu_swapped

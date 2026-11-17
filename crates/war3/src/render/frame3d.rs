@@ -42,14 +42,15 @@
 //! - 空 terrain 的拒绝在 `TerrainGpu::new` 上游门（既有
 //!   `TerrainGpuError::EmptyTerrain`，测试锁链演示）。
 //!
-//! Pending（未证不实现，沿各层登记沿留——本层不添加默认行为）：相机
-//! 投影/fov 逐域语义、光照、剔除/绕序、材质混合（AlphaMode 方程）、地形
-//! 纹理链路/分层/裁剪。诊断编码色是验证面编码，**不是原版地形/模型外观**。
+//! Pending（未证不实现，沿各层登记沿留——本层不添加默认行为）：光照、
+//! 剔除/绕序、材质混合（AlphaMode 方程）、地形纹理链路/分层/裁剪。诊断
+//! 编码色是验证面编码，**不是原版地形/模型外观**。相机接口仅接显式矩阵；
+//! 域→矩阵写方未闭合，客户端未接该接口，不生成替代相机公式。
 
 use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
-use crate::render::terrain_gpu::{TerrainGpu, TerrainGpuError};
+use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 
 /// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
 /// 现于失配错误）。
@@ -90,6 +91,12 @@ pub enum Frame3dError {
     HudInternal(&'static str),
     /// 地形层 draw 面传播位（空地形拒绝在 `TerrainGpu::new` 上游门）。
     Terrain(TerrainGpuError),
+    /// 地形层为相机管线（`new_with_camera`）而帧未带相机——相机变体
+    /// 每帧必须有相机输入（P2 线D D1；结构化拒，不沿用上一帧）。
+    TerrainCameraRequired,
+    /// 地形层为 NDC 管线而帧带相机——NDC 变体无相机 uniform
+    /// （相机帧须 `new_with_camera` 建）。
+    TerrainCameraUnsupported,
 }
 
 impl std::fmt::Display for Frame3dError {
@@ -117,6 +124,12 @@ impl std::fmt::Display for Frame3dError {
             }
             Self::HudInternal(why) => write!(f, "HUD 层编码期兜底：{why}"),
             Self::Terrain(e) => write!(f, "地形层失败：{e}"),
+            Self::TerrainCameraRequired => {
+                write!(f, "地形相机管线缺帧相机（TerrainCameraFrame 必带）")
+            }
+            Self::TerrainCameraUnsupported => {
+                write!(f, "NDC 地形管线不收相机帧（须 new_with_camera）")
+            }
         }
     }
 }
@@ -149,6 +162,11 @@ pub struct RenderFrame<'a> {
     /// HUD 纹理表（与 `hud.textures` 下标对应，经
     /// `crate::render::quad::upload_rgba8_mips` 上传的跨帧持久纹理）。
     pub hud_textures: &'a [wgpu::Texture],
+    /// 地形相机帧（P2 线D D1·E-0254 消费：地形层为相机管线
+    /// （`TerrainGpu::new_with_camera`）时必带；NDC 管线=必须 None——
+    /// 两态由 [`Frame3dError::TerrainCameraRequired`]/[
+    /// `Frame3dError::TerrainCameraUnsupported`] 结构化守门）。
+    pub camera: Option<&'a TerrainCameraFrame>,
 }
 
 impl<'a> RenderFrame<'a> {
@@ -160,6 +178,7 @@ impl<'a> RenderFrame<'a> {
             model_anim_ms: None,
             hud,
             hud_textures,
+            camera: None,
         }
     }
 }
@@ -273,6 +292,13 @@ impl Frame3d {
                     frame: self.format,
                 });
             }
+            // 地形相机两态门（P2 线D D1）：相机管线必带帧相机；NDC 管线
+            // 必不带（结构化拒，无隐式沿用/隐式丢弃）。
+            match (t.has_camera(), frame.camera.is_some()) {
+                (true, false) => return Err(Frame3dError::TerrainCameraRequired),
+                (false, true) => return Err(Frame3dError::TerrainCameraUnsupported),
+                _ => {}
+            }
         }
         match &frame.model {
             // 帧契约要求模型层而渲染器缺席（装载失败上抛面）。
@@ -354,6 +380,11 @@ impl Frame3d {
                 multiview_mask: None,
             });
             if let Some(t) = frame.terrain {
+                // 相机帧 uniform 逐帧写（validate 已守两态；queue 序=同
+                // encoder 提交前，draw 读新值——E-0254 每帧读点映射）。
+                if let Some(c) = frame.camera {
+                    t.write_camera(queue, c).map_err(Frame3dError::Terrain)?;
+                }
                 t.draw(&mut pass, 0..t.index_count())
                     .map_err(Frame3dError::Terrain)?;
             }

@@ -155,6 +155,18 @@ required-features = ["render"]
 [[test]]
 name = "render_terrain_texture_e0212"
 required-features = ["render"]
+# E-0254+E-0249 面③ 相机视图/投影矩阵链验收（P2 线D D1，2026-11-17）：
+# 矩阵原语钉值+显式矩阵管线离屏+frame3d 两态门；
+# 门=render。
+[[test]]
+name = "render_camview_e0254"
+required-features = ["render"]
+
+# E-0252 纹理面三图全帧 GPU==CPU oracle（P2 线D D2，2026-11-17）：真档链
+# Terrain.slk→BLP→钳制+slot 重映射→契约采样→逐 tile 槽；门=render。
+[[test]]
+name = "render_terrain_texture_e0252"
+required-features = ["render"]
 
 [[example]]
 name = "harness_render_runner"

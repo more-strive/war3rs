@@ -1102,6 +1102,7 @@ fn run_headless(
                         model_anim_ms: Some(0.0),
                         hud: &list,
                         hud_textures: &textures,
+                        camera: None,
                     }
                 }
                 None => RenderFrame::hud_only(&list, &textures),
@@ -1493,6 +1494,7 @@ impl ClientApp {
                     model_anim_ms: Some(ts_ms as f32),
                     hud: &list,
                     hud_textures: texs,
+                    camera: None,
                 }
             }
             None => RenderFrame::hud_only(&list, texs),

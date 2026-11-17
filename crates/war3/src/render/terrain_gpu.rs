@@ -105,6 +105,9 @@ pub enum TerrainGpuError {
         pipeline: wgpu::TextureFormat,
         target: wgpu::TextureFormat,
     },
+    /// NDC 管线（[`TerrainGpu::new`]）无相机 uniform——`write_camera`/
+    /// 相机 draw 拒绝（相机变体须 `new_with_camera` 建）。
+    CameraUnsupported,
     /// read back 映射失败（设备/适配器异常；无头 WARP 下不应出现）。
     MapFailed,
 }
@@ -129,6 +132,9 @@ impl std::fmt::Display for TerrainGpuError {
             }
             Self::FormatMismatch { pipeline, target } => {
                 write!(f, "离屏验证面格式失配：管线 {pipeline:?}≠目标 {target:?}")
+            }
+            Self::CameraUnsupported => {
+                write!(f, "NDC 管线无相机 uniform（相机变体须 new_with_camera 建）")
             }
             Self::MapFailed => write!(f, "read back 映射失败"),
         }
@@ -237,30 +243,189 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
+// ── 相机管线变体（P2 线D D1：E-0254 消费——view_proj 投影承载；诊断编码
+// 不变，只换顶点变换） ──
+
+/// 格点→世界标度：1 tile = 128 世界单位（E-0249 事实E
+/// `cell=int((world−origin)×0.0078125)` 的逆）。
+pub const TERRAIN_TILE_WORLD_UNITS: f32 = 128.0;
+
+/// 一帧相机 uniform（[`crate::render::camview`] 组装产物+地形世界变换）。
+///
+/// 世界变换=工程承载：格点→世界按 1 tile=128 世界单位（E-0249 事实E
+/// `cell=(world−origin)×0.0078125` 的逆）+w3e 头原点（E-0249 事实D 双
+/// u32=float 原点）；顶点 z=0 平面承载（角点高度场接入=沿留，任务记录）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TerrainCameraFrame {
+    /// `P·MV` 列主序 4×4（camview::AssembledView::view_proj）。
+    pub view_proj: [f32; 16],
+    /// w3e 世界原点 xy（f32 值）。
+    pub world_origin: [f32; 2],
+    /// 格点→世界标度（1 tile=128 世界单位）。
+    pub world_scale: f32,
+}
+
+impl TerrainCameraFrame {
+    /// uniform 字节序（80B：mat4x4f 64 + vec4f 16——origin.xy/scale/pad）。
+    pub fn pack_into(&self, out: &mut Vec<u8>) {
+        out.clear();
+        out.reserve(80);
+        for f in &self.view_proj {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        out.extend_from_slice(&self.world_origin[0].to_le_bytes());
+        out.extend_from_slice(&self.world_origin[1].to_le_bytes());
+        out.extend_from_slice(&self.world_scale.to_le_bytes());
+        out.extend_from_slice(&0.0f32.to_le_bytes());
+    }
+
+    /// uniform 字节（返回值版）。
+    pub fn pack(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        self.pack_into(&mut out);
+        out
+    }
+}
+
+/// 相机变体 uniform 步长（字节；与 [`TerrainCameraFrame::pack_into`] 同源，
+/// 测试锁死）。
+pub const TERRAIN_CAMERA_UNIFORM_BYTES: usize = 80;
+
+const CAMERA_SHADER_SRC: &str = r#"
+struct CameraFrame {
+    view_proj: mat4x4f,
+    // xy=世界原点 z=格点标度 w=pad
+    origin_scale: vec4f,
+};
+@group(1) @binding(0) var<uniform> cam: CameraFrame;
+
+struct VsOut {
+    @builtin(position) pos: vec4f,
+    @location(0) grid: vec2f,
+    @location(1) @interpolate(flat) ground14: u32,
+    @location(2) @interpolate(flat) rec3_flags: u32,
+    @location(3) @interpolate(flat) level_nibble: u32,
+    @location(4) @interpolate(flat) byte9: u32,
+    @location(5) @interpolate(flat) byte10: u32,
+};
+
+@group(0) @binding(0) var<uniform> grid_dims: vec2u;
+
+@vertex
+fn vs(
+    @location(0) grid: vec2f,
+    @location(1) ground14: u32,
+    @location(2) rec3_flags: u32,
+    @location(3) level_nibble: u32,
+    @location(4) byte9: u32,
+    @location(5) byte10: u32,
+) -> VsOut {
+    let world = vec3f(
+        cam.origin_scale.x + grid.x * cam.origin_scale.z,
+        cam.origin_scale.y + grid.y * cam.origin_scale.z,
+        0.0,
+    );
+    var out: VsOut;
+    out.pos = cam.view_proj * vec4f(world, 1.0);
+    out.grid = grid;
+    out.ground14 = ground14;
+    out.rec3_flags = rec3_flags;
+    out.level_nibble = level_nibble;
+    out.byte9 = byte9;
+    out.byte10 = byte10;
+    return out;
+}
+
+@fragment
+fn fs(in: VsOut) -> @location(0) vec4f {
+    let local = in.grid.x - floor(in.grid.x);
+    if (local < 0.5) {
+        return vec4f(
+            f32(in.ground14 & 0xFFu),
+            f32((in.ground14 >> 8u) & 0x3Fu),
+            f32(in.rec3_flags),
+            f32(in.level_nibble),
+        ) / 255.0;
+    }
+    return vec4f(f32(in.byte9), f32(in.byte10), 0.0, 255.0) / 255.0;
+}
+"#;
+
 /// 地形 GPU 绘制资源（诊断管线+顶点/索引/尺寸 uniform；离屏验证面）。
 ///
-/// 一个实例服务一个 mesh（缓冲随 mesh 建）；对局呈现接线（地形 pass 插入
-/// 呈现环）归后续集成窗——前置＝纹理链路取证闭合（任务记录未决段）。
+/// 一个实例服务一个 mesh（缓冲随 mesh 建）。两管线变体：
+/// - [`TerrainGpu::new`]=NDC 诊断管线（E-0212 刀15 口径不变，帧字节零漂移）；
+/// - [`TerrainGpu::new_with_camera`]=相机投影管线（P2 线D D1·E-0254 消费：
+///   view_proj+世界变换 uniform，顶点世界化 `origin+grid×scale` 后过
+///   `P·MV`；诊断编码/采样面与 NDC 变体同源）。
+///
+/// 对局呈现接线（地形 pass 插入呈现环）＝本相机变体经 frame3d 组合；
+/// **诊断编码色=验证面编码，不是原版地形外观**。
 pub struct TerrainGpu {
     pipeline: wgpu::RenderPipeline,
     format: wgpu::TextureFormat,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
     dims_bind: wgpu::BindGroup,
+    camera_bind: Option<wgpu::BindGroup>,
+    camera_buffer: Option<wgpu::Buffer>,
     grid_w: u32,
     grid_h: u32,
     index_count: u32,
 }
 
 impl TerrainGpu {
-    /// 按目标格式创建（离屏验证面用 `Rgba8Unorm`；`format` 参数沿
-    /// BlitPipeline/FramePipeline 同签名惯例，未来 surface 集成免改）。
-    /// 提交前校验失败即拒（[`validate_terrain_mesh_for_gpu`] 同错误面）。
+    /// NDC 诊断管线（既有口径；`format` 参数沿 BlitPipeline/FramePipeline
+    /// 同签名惯例）。提交前校验失败即拒（[`validate_terrain_mesh_for_gpu`]
+    /// 同错误面）。
     pub fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         mesh: &TerrainMesh,
         format: wgpu::TextureFormat,
+    ) -> Result<Self, TerrainGpuError> {
+        Self::build(device, queue, mesh, format, None)
+    }
+
+    /// 相机投影管线（E-0254 消费：view_proj 列主序 4×4+世界变换 uniform，
+    /// group(1)；初始帧=构造即写）。其余与 [`Self::new`] 同面。
+    pub fn new_with_camera(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        mesh: &TerrainMesh,
+        format: wgpu::TextureFormat,
+        camera: &TerrainCameraFrame,
+    ) -> Result<Self, TerrainGpuError> {
+        Self::build(device, queue, mesh, format, Some(camera))
+    }
+
+    /// 相机变体判别（`write_camera`/frame3d 相机门的单一源）。
+    pub fn has_camera(&self) -> bool {
+        self.camera_bind.is_some()
+    }
+
+    /// 逐帧相机 uniform 更新（仅相机变体；NDC 变体=结构化拒
+    /// [`TerrainGpuError::CameraUnsupported`]）。
+    pub fn write_camera(
+        &self,
+        queue: &wgpu::Queue,
+        frame: &TerrainCameraFrame,
+    ) -> Result<(), TerrainGpuError> {
+        let buffer = self
+            .camera_buffer
+            .as_ref()
+            .ok_or(TerrainGpuError::CameraUnsupported)?;
+        queue.write_buffer(buffer, 0, &frame.pack());
+        Ok(())
+    }
+
+    /// 共享构建体（管线/shader 按 `camera` 分支；缓冲/uniform/校验共用）。
+    fn build(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        mesh: &TerrainMesh,
+        format: wgpu::TextureFormat,
+        camera: Option<&TerrainCameraFrame>,
     ) -> Result<Self, TerrainGpuError> {
         validate_terrain_mesh_for_gpu(mesh)?;
         let vbytes = pack_terrain_vertices(&mesh.vertices);
@@ -294,8 +459,15 @@ impl TerrainGpu {
         });
         queue.write_buffer(&dims_buffer, 0, &dims_bytes);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("war3-terrain-gpu-shader"),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(SHADER_SRC)),
+            label: Some(if camera.is_some() {
+                "war3-terrain-gpu-camera-shader"
+            } else {
+                "war3-terrain-gpu-shader"
+            }),
+            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(match camera {
+                Some(_) => CAMERA_SHADER_SRC,
+                None => SHADER_SRC,
+            })),
         });
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-terrain-gpu-bgl"),
@@ -310,6 +482,48 @@ impl TerrainGpu {
                 count: None,
             }],
         });
+        // 相机变体：group(1) uniform（view_proj+世界变换；E-0254 消费承载）。
+        let camera_bgl = camera.map(|_| {
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("war3-terrain-gpu-camera-bgl"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(80),
+                    },
+                    count: None,
+                }],
+            })
+        });
+        let (camera_bind, camera_buffer) = match (camera, &camera_bgl) {
+            (Some(frame), Some(bgl)) => {
+                let bytes = frame.pack();
+                let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("war3-terrain-gpu-camera"),
+                    size: bytes.len() as u64,
+                    usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                });
+                queue.write_buffer(&buffer, 0, &bytes);
+                let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("war3-terrain-gpu-camera-bg"),
+                    layout: bgl,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                            buffer: &buffer,
+                            offset: 0,
+                            size: None,
+                        }),
+                    }],
+                });
+                (Some(bind), Some(buffer))
+            }
+            _ => (None, None),
+        };
         let dims_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("war3-terrain-gpu-dims-bg"),
             layout: &bgl,
@@ -322,11 +536,18 @@ impl TerrainGpu {
                 }),
             }],
         });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("war3-terrain-gpu-pl"),
-            bind_group_layouts: &[Some(&bgl)],
-            immediate_size: 0,
-        });
+        let pipeline_layout = match &camera_bgl {
+            None => device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("war3-terrain-gpu-pl"),
+                bind_group_layouts: &[Some(&bgl)],
+                immediate_size: 0,
+            }),
+            Some(bgl1) => device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("war3-terrain-gpu-camera-pl"),
+                bind_group_layouts: &[Some(&bgl), Some(bgl1)],
+                immediate_size: 0,
+            }),
+        };
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("war3-terrain-gpu-pipeline"),
             layout: Some(&pipeline_layout),
@@ -362,6 +583,8 @@ impl TerrainGpu {
             vertex_buffer,
             index_buffer,
             dims_bind,
+            camera_bind,
+            camera_buffer,
             grid_w: mesh.width,
             grid_h: mesh.height,
             index_count: mesh.indices.len() as u32,
@@ -401,6 +624,9 @@ impl TerrainGpu {
         }
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.dims_bind, &[]);
+        if let Some(bg) = &self.camera_bind {
+            pass.set_bind_group(1, bg, &[]);
+        }
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
         pass.draw_indexed(range, 0, 0..1);
@@ -651,5 +877,31 @@ mod tests {
     fn diagnostic_target_dims() {
         assert_eq!(diagnostic_target_size(193, 97), (386, 97));
         assert_eq!(diagnostic_target_size(1, 1), (2, 1));
+    }
+
+    /// 相机 uniform 字节序（P2 线D D1：mat4 列主序+origin/scale/pad，
+    /// 80B；与 TERRAIN_CAMERA_UNIFORM_BYTES 锁死）。
+    #[test]
+    fn camera_frame_pack_layout() {
+        let frame = TerrainCameraFrame {
+            view_proj: [
+                1.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 4.0, 5.0, 6.0, 1.0,
+            ],
+            world_origin: [-12544.0, -6400.0],
+            world_scale: TERRAIN_TILE_WORLD_UNITS,
+        };
+        let bytes = frame.pack();
+        assert_eq!(bytes.len(), TERRAIN_CAMERA_UNIFORM_BYTES);
+        assert_eq!(bytes.len() % 16, 0, "uniform 步长 16 对齐");
+        for (i, f) in frame.view_proj.iter().enumerate() {
+            let at = i * 4;
+            assert_eq!(f.to_le_bytes(), bytes[at..at + 4]);
+        }
+        assert_eq!(&bytes[64..68], &(-12544.0f32).to_le_bytes());
+        assert_eq!(&bytes[68..72], &(-6400.0f32).to_le_bytes());
+        assert_eq!(&bytes[72..76], &(128.0f32).to_le_bytes());
+        assert_eq!(&bytes[76..80], &0.0f32.to_le_bytes());
+        // TERRAIN_TILE_WORLD_UNITS 语义锚（E-0249 事实E 逆映射）。
+        assert_eq!(TERRAIN_TILE_WORLD_UNITS, 128.0);
     }
 }

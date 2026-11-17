@@ -426,6 +426,7 @@ fn composite_real_first_frame_terrain_model_hud() {
             model_anim_ms: None,
             hud: &empty,
             hud_textures: &empty_tex,
+            camera: None,
         },
     );
     assert!(out_t.terrain_drawn && !out_t.model_drawn);
@@ -440,6 +441,7 @@ fn composite_real_first_frame_terrain_model_hud() {
             model_anim_ms: Some(0.0),
             hud: &empty,
             hud_textures: &empty_tex,
+            camera: None,
         },
     );
     assert!(out_tm.terrain_drawn && out_tm.model_drawn);
@@ -455,6 +457,7 @@ fn composite_real_first_frame_terrain_model_hud() {
             model_anim_ms: None,
             hud: &hud,
             hud_textures: &hud_textures,
+            camera: None,
         },
     );
     let (full, out_full) = read_frame(
@@ -468,6 +471,7 @@ fn composite_real_first_frame_terrain_model_hud() {
             model_anim_ms: Some(0.0),
             hud: &hud,
             hud_textures: &hud_textures,
+            camera: None,
         },
     );
     assert_eq!(out_full.hud_quads, 1, "HUD 层 quad 计数");
@@ -523,6 +527,7 @@ fn composite_real_first_frame_terrain_model_hud() {
             model_anim_ms: Some(0.0),
             hud: &hud,
             hud_textures: &hud_textures,
+            camera: None,
         },
     );
     assert_eq!(full, full_b, "双跑逐位全等（独立 GPU 资源同输入）");

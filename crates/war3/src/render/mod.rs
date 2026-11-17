@@ -41,6 +41,9 @@ pub mod device;
 // 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
 // encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+// 相机视图/投影矩阵组装链（E-0254+E-0249 面③ 消费·P2 线D D1：compose_3x4/
+// GL 双装载体逐项转录+域→基工程承载+每帧读点映射；写入体未逐=未决①③ 沿留）。
+pub mod camview;
 // 实体→模型渲染生命周期（E-0235 消费·实体渲染刀：EntityId 绑定→动画快照
 // →销毁释放，三失败面结构化；2026-11-16 渲染链接线收口刀晋升入 lib——
 // 前形态=tests #[path] 双编译，见 plan-entity-render-20261116.md 尾）。
@@ -70,6 +73,10 @@ pub mod terrain_art;
 // WARP 字节级验证——诊断编码=验证面非地形视觉，纹理/相机/光照未证不占位）。
 pub mod terrain_gpu;
 pub mod terrain_mesh;
+// E-0252 地形混合域原语面（P2 线D D2 消费：桶判别全尸转录/纯色桶纹理表/
+// 角点纹理下标重映射环/默认采样 flags 公式/四角法线族+ε 回写门/PTYP 顶点
+// 格式；R-G1..G5 沿留=设备绑定站与角点法线生成公式未逐）。
+pub mod terrain_blend;
 // TerrainGpu 纹理/层混合扩展：数组纹理采样 + level_nibble 层筛选 +
 // E-0234 设备混合档映射（原版地形混合公式未证，层→档由调用方声明）。
 pub mod terrain_textured;
@@ -79,6 +86,10 @@ pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
+pub use camview::{
+    compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4, ProjectionPending,
+    GL_MODE_MODELVIEW, GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
+};
 pub use entity_binding::{
     first_loop_sequence, BindingEvidence, EvidenceState, ModelBindingPlan, ModelBindingTable,
     ModelResolution, ModelSource, ModelTransform, SequenceBinding, UER1_MODEL_PATH_REASON,

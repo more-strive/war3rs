@@ -325,6 +325,7 @@ fn order_model_over_terrain_full_coverage() {
             model_anim_ms: None,
             hud: &hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("T-only 帧");
@@ -341,6 +342,7 @@ fn order_model_over_terrain_full_coverage() {
             model_anim_ms: None,
             hud: &hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("M-only 帧");
@@ -357,6 +359,7 @@ fn order_model_over_terrain_full_coverage() {
             model_anim_ms: None,
             hud: &hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("T+M 帧");
@@ -425,6 +428,7 @@ fn order_hud_over_all_full_coverage() {
             model_anim_ms: None,
             hud: &empty,
             hud_textures: &empty_tex,
+            camera: None,
         },
     )
     .expect("T+M 帧");
@@ -440,6 +444,7 @@ fn order_hud_over_all_full_coverage() {
             model_anim_ms: None,
             hud: &full_hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("T+M+H 帧");
@@ -488,6 +493,7 @@ fn order_half_screen_direct_bytes() {
             model_anim_ms: None,
             hud: &half_hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("T+H 帧");
@@ -535,6 +541,7 @@ fn terrain_matches_cpu_oracle_through_composition() {
             model_anim_ms: None,
             hud: &hud,
             hud_textures: &hud_tex,
+            camera: None,
         },
     )
     .expect("组合帧");
@@ -592,6 +599,7 @@ fn double_run_byte_stability() {
                 model_anim_ms: None,
                 hud: &hud,
                 hud_textures: &hud_tex,
+                camera: None,
             },
         )
         .expect("全栈帧")
@@ -706,6 +714,7 @@ fn animation_flows_through_composition() {
                 model_anim_ms: Some(t),
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
         )
         .expect("动画帧")
@@ -744,6 +753,7 @@ fn failure_faces() {
                 model_anim_ms: None,
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
             CLEAR,
         )
@@ -775,6 +785,7 @@ fn failure_faces() {
                 model_anim_ms: None,
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
             CLEAR,
         )
@@ -809,6 +820,7 @@ fn failure_faces() {
                 model_anim_ms: None,
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
             CLEAR,
         )
@@ -864,6 +876,7 @@ fn failure_faces() {
                 model_anim_ms: None,
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
             CLEAR,
         )
@@ -897,6 +910,7 @@ fn failure_faces() {
                 model_anim_ms: None,
                 hud: &empty,
                 hud_textures: &hud_tex,
+                camera: None,
             },
             CLEAR,
         )
