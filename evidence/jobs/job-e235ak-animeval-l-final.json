@@ -1,7 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班L（收尾）：①procedure_assembly 0x6f771125（batch 反编译 GS 尾失败形——判 jmp/wrapper 真形，E-0245 invalid_request→字节直读先例）；②procedure_callers 0x6f7c0c20 取典型 caller 站址（62 全表已证、站址未列——找 glue 屏典型 ECX 域来源）。",
-  "calls": [
-    { "tool": "procedure_assembly", "args": { "procedure": "0x6f771125" } },
-    { "tool": "procedure_callers", "args": { "procedure": "0x6f7c0c20" } }
-  ]
-}

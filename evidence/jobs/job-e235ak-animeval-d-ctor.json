@@ -1,7 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班D：管理器 ctor/写站候选体——FUN_6f94ca70（0x6fbedf5c 相邻双 xref 站容器=首候选）/FUN_6f7482f0（单站小体）；0x6f017e30=not_in_procedure 未分析区，read_bytes 0x20 判指令/数据形。",
-  "calls": [
-    { "tool": "batch_decompile", "args": { "addresses": ["0x6f94ca70", "0x6f7482f0"] } },
-    { "tool": "read_bytes", "args": { "address": "0x6f017e30", "length": 32 } }
-  ]
-}

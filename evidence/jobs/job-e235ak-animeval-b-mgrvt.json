@@ -1,8 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班B：管理器 0x6fbedf5c（班A asm 定位：FUN_6f748610@0x6f7486e3 MOV ECX,0x6fbedf5c 后 CALL 6f748c90）——①xrefs 0x6fbedf5c 找 ctor/写站（安装 vtable 者）；②read_bytes 0x6fbedf5c 0x40 看 .data/.bss 初始值（若直挂 vtable 即省一跳）；③FUN_6f120694 伪码（班A asm：其 EAX=ESI=GetOrAdd 首参+写 [返回对象+0]——键/ID 生成候选）。",
-  "calls": [
-    { "tool": "xrefs", "args": { "address": "0x6fbedf5c" } },
-    { "tool": "read_bytes", "args": { "address": "0x6fbedf5c", "length": 64 } },
-    { "tool": "batch_decompile", "args": { "addresses": ["0x6f120694"] } }
-  ]
-}

@@ -84,6 +84,21 @@
 //! 0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内首个表内
 //! native——BJ 函数非 native 面；SetMapMusic 其后未及）。
 
+//! **InitBlizzard 四族容器（E-0245 消费，2026-11-17 写码窗）**：联盟域=
+//! 玩家+0x38 域根→+0x38+type·0x10 CAgentPtr 单元→对象+0x78 位掩码（写位
+//! 原语携旧值释放；type∈{5,9} 聚合重建+type∈{0,6,7} 特例支=界外依赖登记
+//! 不实现）；槽状态双读 +0x270/+0x268（fail=5）+SetPlayerState {0xf,0x10}×10
+//! 与 {1,2}×10+10⁷ 钳；Rect=min/max 折叠+{+0x24..+0x30} 四读（miss 0.0）；
+//! Force=域代理 +0x78 位掩码容器+清零重建枚举（槽状态门；null 过滤器免疫
+//! ——非空=vt+0x78 求值域界外结构化拒）；Filter=code-id 缓存（E-0211S 同表
+//! 二次互证）+每次新实例新句柄；科技 GetOrAdd+[记录+0x18]+零科技缺省
+//! false；四读侧 gamespeed host+0x30+0x47/雾 host+0x34+0x14·0x10/version
+//! [0x6fb592f0] 静态 -1 如实。Booty Bay main 推进：
+//! SetPlayerAlliance@0x6f1f6030→联盟域/Filter×7/Force×17 执行后**码 6 退**
+//! （ForceEnumPlayers(ALL_PLAYERS,null) 的 null 字面量实参压栈被 0x13 槽
+//! 有效性门拒——K⑥ NodeNull 语境型注入方未决=消费发现的第十项界外依赖；
+//! melee 动作体传递面 272 调用/71 名在消费闭包扫描在档——K⑥ 补证后解锁）。
+
 use std::collections::BTreeMap;
 
 use crate::jass::{self, slot_kind};
@@ -196,6 +211,56 @@ pub struct SoundRecord {
     pub stop_kill: bool,
     /// KillSoundWhenDone 0x6f1efcb0（解析→FUN_6f21d3d0）。
     pub kill_when_done: bool,
+}
+
+// ===== E-0245 InitBlizzard 四族容器域（联盟/槽状态/Rect/Force+Filter）=====
+
+/// force 句柄基（E-0245 事实面D：CreateForce 0x6f1ddfa0——AGILE 实例借出链
+/// （E-0239 同链第五次互证）→`FUN_6f2651d0(实例,0)` 句柄注册〔幂等原语〕；
+/// 产品=不透明唯一身份新分域，与 timer/hevent/group/sound/unit 分域）。
+pub const FORCE_HANDLE_BASE: i32 = 0x9000_0000_u32 as i32;
+
+/// filterfunc 句柄基（E-0245 事实面F：Filter 0x6f1e0720——code-id 哈希缓存
+/// 命中同 wrapper 节点〔[ctx+0x210] 表=E-0211S Condition 叶缓存第二次互证〕
+/// +每次调用新借出实例交换〔vt+0x7c 装码〕→`FUN_6f2651d0(实例,0)` 注册
+/// ——**每次 Filter() 调用产新句柄**（新实例=新对象）；产品分域同上）。
+pub const FILTER_HANDLE_BASE: i32 = 0xA000_0000_u32 as i32;
+
+/// rect 句柄基（E-0245 事实面C：Rect 0x6f1ef590——借出链取 rect 实例+min/max
+/// 折叠+`FUN_6f2651d0(实例,0)` 注册；产品分域同上）。
+pub const RECT_HANDLE_BASE: i32 = 0xB000_0000_u32 as i32;
+
+/// force 容器记录面（E-0245 事实面D：成员承载=force 联盟域代理 **+0x78 位掩码**
+/// 〔bit=玩家槽〕——FUN_6f209e10 置位/`FUN_6f227050` 清位/`FUN_6f21cd80` 位测
+/// 三体同掩码；枚举=清零重建〔`FUN_6f211290`〕门=[player+0x270]≠0）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ForceRecord {
+    /// 成员位掩码（16 槽域——bit=玩家槽）。
+    pub mask: u32,
+    /// 当前过滤器域〔代理+0x38〕（ForceEnumPlayers 非空 filter 装入——
+    /// 求值 vt+0x78=界外依赖，产品=记录承载）。
+    pub filter: Option<i32>,
+}
+
+/// filterfunc 包装记录面（E-0245 事实面F：code-id 哈希缓存节点
+/// node{+0 code_id, node[6] 当前实例}——同 code_id 重复调用命中同节点）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct FilterFuncRecord {
+    /// JASS 函数进入字（code-id——vt+0x7c 装码实参）。
+    pub code_id: i32,
+    /// 缓存节点序（同 code_id 重复调用复用——引擎=node 复用+实例交换）。
+    pub node_seq: u32,
+}
+
+/// rect 容器记录面（E-0245 事实面C：对象布局定谳 {+0x24 minY, +0x28 minX,
+/// +0x2c maxY, +0x30 maxX} f32×4——构造体+四读侧对合；四输入先 min/max
+/// 双对折叠再直写）。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct RectRecord {
+    pub min_y: f32,
+    pub min_x: f32,
+    pub max_y: f32,
+    pub max_x: f32,
 }
 
 // ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
@@ -353,10 +418,41 @@ pub struct MapHostState {
     pub players_state: BTreeMap<i32, PlayerSlotRecord>,
     /// host+0x30 地图信息对象+0x34（GetGameTypeSelected 0x6f1e2790 字节
     /// 直读：`mov eax,[host]; mov eax,[eax+0x30]; mov eax,[eax+0x34];
-    /// and eax,~8`——GAME_TYPE_BLIZ=8 位被剥；+0x34 写方=map load 域未取
-    /// W-①，产品=显式输入，缺省 0〔六分支无一命中→InitGenericPlayerSlots
+    /// and eax,~8`——GAME_TYPE_BLIZ=8 位被剥；+0x34 写方=map load
+    /// 域未取 W-①，产品=显式输入，缺省 0〔六分支无一命中→InitGenericPlayerSlots
     /// else 空〕）。
     pub game_type_selected: Option<i32>,
+    // ===== E-0245 会话域读面（写方均沿留=显式输入先例 game_type_selected） =====
+    /// 玩家对象 **+0x270** 槽状态（GetPlayerSlotState 0x6f1e3fe0 dword 原样
+    /// 返回；ForceEnumPlayers 枚举门≠0 同字段双消费互证）。写方=会话/大厅
+    /// 运行域未取（未决④）——显式输入，缺省=空槽 EMPTY(0)（解析失败返 0
+    /// 同值）。
+    pub slot_states: BTreeMap<i32, i32>,
+    /// 玩家对象 **+0x268** 会话注入面（GetPlayerController 0x6f1e3cc0 dword
+    /// 返回；SetPlayerController 写域已建模=players_state 记录。对象初值/
+    /// 会话写方未证〔未决④〕——显式输入；读序=players_state 记录优先
+    /// 〔config 带后写覆盖〕，缺省=5〔MAP_CONTROL_NONE，与解析失败返面
+    /// 同值——注记近似〕）。
+    pub session_controllers: BTreeMap<i32, i32>,
+    /// host+0x30 地图信息对象 **+0x47 byte**（GetGameSpeed 0x6f1e2780 字节
+    /// 直读；V 档 placement@+0x48 邻位）。写方=装载/大厅域沿留——显式输入
+    /// 缺省 0（MAP_SPEED_SLOWEST）。
+    pub game_speed: Option<i32>,
+    /// **host+0x34 对象**（雾旗域第四对象——新事实）+0x14 dword
+    /// （IsFogEnabled 0x6f1e7960）。写方=会话域沿留——显式输入缺省 0
+    /// （返回原 dword，JASS B 非 0 即真）。
+    pub fog_enabled: Option<i32>,
+    /// 同对象 **+0x10 dword**（IsFogMaskEnabled 0x6f1e7970）。
+    pub fog_mask_enabled: Option<i32>,
+    /// 全局版本 dword **[0x6fb592f0]**（VersionGet 0x6f1fb6d0 单 mov 读）。
+    /// **静态镜像=0xffffffff（-1 哨兵）如实**；运行期写方=版本/模式域沿留
+    /// ——显式注入面（Booty Bay TFT 会话预期注入 1；-1≠0 同走 V1 分支）。
+    pub version: Option<i32>,
+    /// SetAllItemTypeSlots 0x6f1f3e60（单 callee 转发 FUN_6f412550——物品栏
+    /// 槽布局域体未取=依赖接口；产品=记录形）。
+    pub item_type_slots: Option<i32>,
+    /// SetAllUnitTypeSlots 0x6f1f3e70（转发 FUN_6f4125a0——库存槽布局域）。
+    pub unit_type_slots: Option<i32>,
 }
 
 /// GetCameraMargin 偏好输入（FUN_6f02a380 偏好 int getter 双路的产品面：
@@ -565,6 +661,38 @@ pub struct TickExecCore {
     /// 钉定）。折叠值=四角运行期角度矩阵变换后 min/max（FUN_6f347b80 静态
     /// 不可折算）——显式输入；缺省 None→各 0.0（管理器 ctor 初值未证 W-⑤）。
     camera_bound_folds: Option<[f32; 4]>,
+    // ===== E-0245 四族容器域 =====
+    /// 联盟域记录承载（键=(源玩家槽, alliancetype)——引擎写域=[源玩家+0x38
+    /// 域根]+0x38+type·0x10 CAgentPtr 单元→解析对象**+0x78 玩家位掩码**；
+    /// bit=目标玩家槽〔[目标+0x30]&31〕。写原语携旧值释放〔FUN_6f10d5d0
+    /// 体未逐〕=AGILE 值槽引用管理，产品=位掩码值承载）。
+    alliances: BTreeMap<(i32, i32), u32>,
+    /// SetPlayerState 写面值表（键=(玩家槽, state)——引擎=[玩家→state 代理]
+    /// 寻址未逐〔未决③，Ghidra 吞实参〕+FUN_6f039900 写 +0x78 值槽；产品=
+    /// 值表承载）。
+    player_states: BTreeMap<(i32, i32), i32>,
+    /// force 容器（键=句柄）。
+    forces: BTreeMap<i32, ForceRecord>,
+    /// CreateForce 产物序（FORCE_HANDLE_BASE 起）。
+    next_force_handle: i32,
+    /// filterfunc code-id 缓存节点表（键=code_id——引擎=[ctx+0x210] 哈希
+    /// 缓存=E-0211S 同表第二次互证；值=节点序）。
+    filter_code_nodes: BTreeMap<i32, u32>,
+    /// filterfunc 容器（键=句柄——每次 Filter() 新实例新句柄）。
+    filterfuncs: BTreeMap<i32, FilterFuncRecord>,
+    /// Filter 产物序（FILTER_HANDLE_BASE 起）。
+    next_filter_handle: i32,
+    /// rect 容器（键=句柄；四字段=min/max 折叠后）。
+    rects: BTreeMap<i32, RectRecord>,
+    /// Rect 产物序（RECT_HANDLE_BASE 起）。
+    next_rect_handle: i32,
+    /// 科技 per-tech 记录（键=(玩家槽, techId)——FUN_6f211930(techId,1)
+    /// GetOrAdd 产物〔节点 {+0 hash,+0x14 techId,+0x30 旗标}〕**[记录+0x18]
+    /// =max** 写；objdb/网域旗标支=界外依赖，产品=记录承载）。
+    tech_max_allowed: BTreeMap<(i32, i32), i32>,
+    /// 科技等级查询域（GetPlayerTechResearched→FUN_6f215f40=E-0229 objdb
+    /// 域依赖接口〔体未取〕——显式注入面，缺省=零科技〔main 期 level 0〕）。
+    tech_levels: BTreeMap<(i32, i32), i32>,
 }
 
 impl TickExecCore {
@@ -590,6 +718,17 @@ impl TickExecCore {
             next_unit_handle: UNIT_HANDLE_BASE,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
+            alliances: BTreeMap::new(),
+            player_states: BTreeMap::new(),
+            forces: BTreeMap::new(),
+            next_force_handle: FORCE_HANDLE_BASE,
+            filter_code_nodes: BTreeMap::new(),
+            filterfuncs: BTreeMap::new(),
+            next_filter_handle: FILTER_HANDLE_BASE,
+            rects: BTreeMap::new(),
+            next_rect_handle: RECT_HANDLE_BASE,
+            tech_max_allowed: BTreeMap::new(),
+            tech_levels: BTreeMap::new(),
         }
     }
 
@@ -631,9 +770,76 @@ impl TickExecCore {
         self.camera_bound_folds = Some(folds);
     }
 
+    // ===== E-0245 四族容器域读写面 =====
+
+    /// 联盟域读面（键=(源玩家槽, alliancetype)→+0x78 位掩码）。
+    pub fn alliance_mask(&self, source: i32, alliancetype: i32) -> u32 {
+        self.alliances
+            .get(&(source, alliancetype))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// 联盟域记录数（惰建面：首次写=域根+per-type 单元建）。
+    pub fn alliances_len(&self) -> usize {
+        self.alliances.len()
+    }
+
+    /// 会话宿主写面（E-0245 读侧显式注入：slot_states/session_controllers/
+    /// game_speed/fog 双/version）。
+    pub fn map_host_mut(&mut self) -> &mut MapHostState {
+        &mut self.map_host
+    }
+
+    /// 玩家 state 值读面（SetPlayerState 写域——state 代理寻址未逐③，
+    /// 产品=值表）。
+    pub fn player_state(&self, slot: i32, state: i32) -> Option<i32> {
+        self.player_states.get(&(slot, state)).copied()
+    }
+
+    /// force 容器读面（键=句柄）。
+    pub fn forces(&self) -> &BTreeMap<i32, ForceRecord> {
+        &self.forces
+    }
+
+    /// filterfunc 容器读面（键=句柄）。
+    pub fn filterfuncs(&self) -> &BTreeMap<i32, FilterFuncRecord> {
+        &self.filterfuncs
+    }
+
+    /// rect 容器读面（键=句柄）。
+    pub fn rects(&self) -> &BTreeMap<i32, RectRecord> {
+        &self.rects
+    }
+
+    /// 科技 per-tech 记录读面（[记录+0x18]=max——键=(玩家槽, techId)）。
+    pub fn tech_max_allowed(&self, slot: i32, tech_id: i32) -> Option<i32> {
+        self.tech_max_allowed.get(&(slot, tech_id)).copied()
+    }
+
+    /// 科技等级查询域注入面（GetPlayerTechResearched 的 E-0229 objdb 依赖
+    /// 接口注入——键=(玩家槽, techId)→等级）。
+    pub fn set_tech_level(&mut self, slot: i32, tech_id: i32, level: i32) {
+        self.tech_levels.insert((slot, tech_id), level);
+    }
+
     /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
     fn camera_fold(&self, idx: usize) -> f32 {
         self.camera_bound_folds.map(|f| f[idx]).unwrap_or(0.0)
+    }
+
+    /// rect 四读（E-0245 事实面C：+0x24 minY/+0x28 minX/+0x2c maxY/+0x30
+    /// maxX——句柄解析失败四读恒返 0.0f）。
+    fn rect_field(&self, handle: i32, which: usize) -> f32 {
+        self.rects
+            .get(&handle)
+            .map(|r| match which {
+                0 => r.min_y,
+                1 => r.min_x,
+                2 => r.max_y,
+                _ => r.max_x,
+            })
+            .unwrap_or(0.0)
     }
 
     /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
@@ -1330,6 +1536,299 @@ impl NativeBridge for TickExecCore {
                 });
                 Ok(null_slot())
             }
+            // ===== E-0245 InitBlizzard 四族容器（联盟/槽状态/Rect/Force+
+            // Filter/科技/四读侧；界外依赖=登记不实现——e0245.md §9）=====
+            // FUN_6f1f6030（assembly 消歧）：源/目标玩家 FUN_6f1d03d0 双解析
+            // （任一失败**静默返**）→flag==0 清位支 FUN_6f226de0 / ≠0 置位支
+            // FUN_6f209b80——共用写原语 FUN_6f039900(mask|bit / mask&~bit)。
+            // 写域=[源玩家+0x38 域根]+0x38+type·0x10 CAgentPtr 单元→对象
+            // **+0x78 位掩码**（bit=目标玩家槽）。type∈{5,9} 追加两侧聚合
+            // 重建+type∈{0,6,7} 分支特例（通知/UI/游戏结果/共享反查支=界外
+            // 依赖接口未闭合，登记不实现）；无 type 值域门（无界如实）。
+            "SetPlayerAlliance" => {
+                let (Some(src), Some(dst)) = (
+                    player_slot_of(handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) else {
+                    return Ok(null_slot());
+                };
+                let which = handle_arg(args, 2);
+                let set = args.get(3).map(|s| s.value != 0).unwrap_or(false);
+                let bit = 1u32 << (dst & 31);
+                let mask = self.alliances.entry((src, which)).or_insert(0);
+                *mask = if set { *mask | bit } else { *mask & !bit };
+                Ok(null_slot())
+            }
+            // FUN_6f1e3c50（联盟域布局定谳体）：双解析（失败返 false）→
+            // per-type 单元对象+0x78 掩码测位（NEG/SBB/NEG 归一 0/1）。
+            "GetPlayerAlliance" => {
+                let v = match (
+                    player_slot_of(handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) {
+                    (Some(src), Some(dst)) => {
+                        (self.alliance_mask(src, handle_arg(args, 2)) & (1u32 << (dst & 31))) != 0
+                    }
+                    _ => false,
+                };
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: v as i32,
+                })
+            }
+            // FUN_6f1f6320（assembly 定谳）：解析门（失败静默）+**param_2<0x1a
+            // （26）值域门**（门外无写）→{0xf,0x10}=GOLD/LUMBER_GATHERED 值×10
+            // （汇编写死两支同乘）→FUN_6f1cbea0(state,value)：{1,2}=GOLD/
+            // LUMBER 再×10 且>10⁷ 钳 10⁷→写 +0x78 值槽（state 代理寻址
+            // 实参形 Ghidra 吞=未决③，产品=值表）。
+            "SetPlayerState" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let state = handle_arg(args, 1);
+                    if (0..0x1a).contains(&state) {
+                        let mut v = handle_arg(args, 2)
+                            .wrapping_mul(if state == 0xf || state == 0x10 { 10 } else { 1 });
+                        if (1..=2).contains(&state) {
+                            v = v.wrapping_mul(10);
+                            if v > 10_000_000 {
+                                v = 10_000_000;
+                            }
+                        }
+                        self.player_states.insert((slot, state), v);
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e3fe0：解析→**[player+0x270] dword 原样返回**；失败返
+            // 0（=PLAYER_SLOT_STATE_EMPTY）。写方=会话/大厅域沿留（未决④）
+            // ——显式输入，缺省空槽 EMPTY。
+            "GetPlayerSlotState" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self.map_host.slot_states.get(&slot).copied().unwrap_or(0),
+                    None => 0,
+                };
+                Ok(handle_slot(v))
+            }
+            // FUN_6f1e3cc0：解析→**[player+0x268] dword**；**失败返 5**
+            // （=MAP_CONTROL_NONE——common.j 值域闭环互证）。读序=config 带
+            // SetPlayerController 写域记录优先（后写覆盖会话注入），次=
+            // session_controllers 注入面，缺省 5（对象初值未证④——注记
+            // 近似取解析失败返面同值）。
+            "GetPlayerController" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self
+                        .map_host
+                        .players_state
+                        .get(&slot)
+                        .map(|r| r.controller)
+                        .or_else(|| self.map_host.session_controllers.get(&slot).copied())
+                        .unwrap_or(5),
+                    None => 5,
+                };
+                Ok(handle_slot(v))
+            }
+            // FUN_6f1e2780（字节直读）：`mov eax,[0x6fbe4238]; mov eax,
+            // [eax+0x30]; movzx eax,byte[eax+0x47]`——byte(host+0x30 地图信息
+            // 对象+0x47)。写方=装载/大厅域沿留——显式输入缺省 0。
+            "GetGameSpeed" => Ok(handle_slot(self.map_host.game_speed.unwrap_or(0))),
+            // FUN_6f1e7960：`dword([host+0x34 对象]+0x14)`——雾旗域第四对象
+            // （写方=会话域沿留）；返回原 dword（JASS B 非 0 即真）。
+            "IsFogEnabled" => Ok(Slot {
+                kind: slot_kind::BOOLEAN,
+                value: self.map_host.fog_enabled.unwrap_or(0),
+            }),
+            // FUN_6f1e7970：同链 **+0x10**。
+            "IsFogMaskEnabled" => Ok(Slot {
+                kind: slot_kind::BOOLEAN,
+                value: self.map_host.fog_mask_enabled.unwrap_or(0),
+            }),
+            // FUN_6f1fb6d0：`mov eax,[0x6fb592f0]; ret`——全局版本 dword，
+            // **静态镜像=0xffffffff（-1 哨兵）如实**；运行期写方沿留
+            // （Booty Bay TFT 会话预期注入 1；-1≠0 同走非 ROC 分支）。
+            "VersionGet" => Ok(handle_slot(self.map_host.version.unwrap_or(-1))),
+            // FUN_6f1ef590（RRRR→Hrect）：四输入解引→min/max 双对折叠（x 对
+            // 与 y 对各自 min/max）→FUN_6f21a6f0(miny,minx,maxy,maxx) 直写
+            // 四字段→FUN_6f2651d0(实例,0) 句柄注册。布局={+0x24 minY,
+            // +0x28 minX, +0x2c maxY, +0x30 maxX}。
+            "Rect" => {
+                let (x1, y1, x2, y2) = (
+                    real_arg(args, 0),
+                    real_arg(args, 1),
+                    real_arg(args, 2),
+                    real_arg(args, 3),
+                );
+                let h = self.next_rect_handle;
+                self.next_rect_handle = self.next_rect_handle.wrapping_add(1);
+                self.rects.insert(
+                    h,
+                    RectRecord {
+                        min_y: y1.min(y2),
+                        min_x: x1.min(x2),
+                        max_y: y1.max(y2),
+                        max_x: x1.max(x2),
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1e45f0/45d0/45b0/4590：解析→+0x24/+0x28/+0x2c/+0x30；
+            // **解析失败四读恒返 0.0f**（read_bytes 定值）。
+            "GetRectMinY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 0).to_bits() as i32,
+            }),
+            "GetRectMinX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 1).to_bits() as i32,
+            }),
+            "GetRectMaxY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 2).to_bits() as i32,
+            }),
+            "GetRectMaxX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 3).to_bits() as i32,
+            }),
+            // FUN_6f1ddfa0（()Hforce）：AGILE 实例借出链（E-0239 同链）→
+            // FUN_6f2651d0(实例,0) 注册——产品=新 force 句柄。
+            "CreateForce" => {
+                let h = self.next_force_handle;
+                self.next_force_handle = self.next_force_handle.wrapping_add(1);
+                self.forces.insert(h, ForceRecord::default());
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1e0c70：force+玩家双解析门（任一失败静默）→
+            // FUN_6f209e10：`mask |= 1<<(玩家槽&31)`——成员=force 联盟域
+            // 代理 +0x78 位掩码。
+            "ForceAddPlayer" => {
+                if let (Some(rec), Some(slot)) = (
+                    self.forces.get_mut(&handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) {
+                    rec.mask |= 1u32 << (slot & 31);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e0e50：同构→FUN_6f227050：`mask & ~(1<<槽)` 清位。
+            "ForceRemovePlayer" => {
+                if let (Some(rec), Some(slot)) = (
+                    self.forces.get_mut(&handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) {
+                    rec.mask &= !(1u32 << (slot & 31));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e8140（Hplayer;Hforce)B：双解析门→FUN_6f21cd80 位测；
+            // 失败返 0。
+            "IsPlayerInForce" => {
+                let v = match (
+                    player_slot_of(handle_arg(args, 0)),
+                    self.forces.get(&handle_arg(args, 1)),
+                ) {
+                    (Some(slot), Some(rec)) => (rec.mask & (1u32 << (slot & 31))) != 0,
+                    _ => false,
+                };
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: v as i32,
+                })
+            }
+            // FUN_6f1e0d90（Hforce,Hboolexpr）：枚举重建核 FUN_6f211290：
+            // ①FUN_6f039900(0) 清掩码；②filter 非空→boolexpr 父检查+
+            // [代理+0x38]=filter；③[代理+0x3c] 预设门（沿留⑤）；④i∈0..15：
+            // **[player+0x270]≠0 槽状态门**→无过滤器∨过滤器 vt+0x78 求值
+            // ≠0→置位。null 过滤器免疫（InitBlizzard 主带全 null）；非空
+            // filter 求值域=界外依赖→结构化拒（E-0242 P② 同策）。
+            "ForceEnumPlayers" => {
+                if handle_arg(args, 1) != 0 {
+                    return Err(unsupported(
+                        name,
+                        "boolexpr/过滤器求值域未取证（vt+0x78 界外依赖）",
+                        0x6f1e_0d90,
+                    ));
+                }
+                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
+                    rec.mask = 0;
+                    for i in 0..16i32 {
+                        if self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0 {
+                            rec.mask |= 1u32 << i;
+                        }
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e0720（C→Hfilterfunc）：FUN_6f266f90 解析核——[ctx+0x210]
+            // code-id 哈希缓存查（E-0211S 同表第二次互证；hit=同 wrapper 节点
+            // 复用）→新借出实例交换 node[6]+vt+0x7c(code_id) 装码→
+            // FUN_6f2651d0(实例,0) 注册=**每次调用新句柄**。过滤器求值
+            // （vt+0x78）=界外依赖——产品=包装缓存+记录形。
+            "Filter" => {
+                let code_id = handle_arg(args, 0);
+                let node_seq = match self.filter_code_nodes.get(&code_id) {
+                    Some(s) => *s,
+                    None => {
+                        let s = self.next_node_seq();
+                        self.filter_code_nodes.insert(code_id, s);
+                        s
+                    }
+                };
+                let h = self.next_filter_handle;
+                self.next_filter_handle = self.next_filter_handle.wrapping_add(1);
+                self.filterfuncs
+                    .insert(h, FilterFuncRecord { code_id, node_seq });
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1e4200：解析门→FUN_6f215f40(techId,flags)=E-0229 objdb
+            // 域依赖接口（体未取）→返回 **等级阈 1≤level**（param_3=(具体
+            // only?0:8)|0x10）。等级查询域=显式注入面（缺省零科技——main
+            // 期 level 0→false）。
+            "GetPlayerTechResearched" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => {
+                        let tech = handle_arg(args, 1);
+                        let level = self.tech_levels.get(&(slot, tech)).copied().unwrap_or(0);
+                        1 <= level
+                    }
+                    None => false,
+                };
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: v as i32,
+                })
+            }
+            // FUN_6f1f6410：解析门→FUN_6f211930(techId,1)=per-tech 记录
+            // GetOrAdd（fourCC 哈希=E-0229 族互证；miss 建链=objdb/网域
+            // 依赖界外）→**[记录+0x18]=max**；尾 CGameUI 门→FUN_6f354fc0
+            // （UI 刷新=界外依赖注记）。
+            "SetPlayerTechMaxAllowed" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.tech_max_allowed
+                        .insert((slot, handle_arg(args, 1)), handle_arg(args, 2));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f3e60/3e70：单 callee 转发（FUN_6f412550/6f4125a0——
+            // 物品栏/库存槽布局域体未取=依赖接口；产品=记录形）。
+            "SetAllItemTypeSlots" => {
+                self.map_host.item_type_slots = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            "SetAllUnitTypeSlots" => {
+                self.map_host.unit_type_slots = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 析构槽**（jumptable
+            // 警告=Ghidra 恢复失败非语义——未决⑦ 逐类语义未证=结构化拒
+            // 沿守，与 DestroyTimer/DestroyTrigger 同策）。
+            "DestroyForce" => Err(unsupported(
+                name,
+                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
+                0x6f1d_f620,
+            )),
+            "RemoveRect" => Err(unsupported(
+                name,
+                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
+                0x6f1f_2dd0,
+            )),
             _ => {
                 // 表内其余 native：fn 在档但实现体未取证——结构化拒（fn_va
                 // 透出）；表外=未注册名。

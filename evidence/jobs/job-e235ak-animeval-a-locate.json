@@ -1,7 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班A（ev-p1-animeval，2026-11-17）：定位工厂/对象 vtable 取道。①FUN_6f748610 装载编排体 assembly——找 0x6f7486eb 调 FUN_6f748c90 前 ECX 装载指令（管理器单例 DAT/getter 直读）。②FUN_6f748f50/6f748fb0 intern 键+插入 API 对体伪码（事实⑳三 caller 之二，GNDX→骨对象间接链候选）。③FUN_6f7499e0 矩阵组游标本体（事实⑭沿留）。④FUN_6f7c0f10 材质化 walker 伪码（事实⑱邻体，this 同管理器——ECX 来源互证面）。",
-  "calls": [
-    { "tool": "procedure_assembly", "args": { "procedure": "0x6f748610" } },
-    { "tool": "batch_decompile", "args": { "addresses": ["0x6f748f50", "0x6f748fb0", "0x6f7499e0", "0x6f7c0f10"] } }
-  ]
-}

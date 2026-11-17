@@ -1,6 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班K：模型实例 ctor 定位——FUN_6f771125（FUN_6f76ed90 spawn 尾创建体；0x6f771 带=E-0231 班十八记录表就地构造同带）+FUN_6f770f50（资源走查首站）伪码；预期：实例对象 ctor 安装 vtable+插入渲染链表（node{+4 next,+0x10 对象} 插入站）。",
-  "calls": [
-    { "tool": "batch_decompile", "args": { "addresses": ["0x6f771125", "0x6f770f50"] } }
-  ]
-}

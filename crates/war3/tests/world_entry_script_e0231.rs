@@ -720,6 +720,70 @@ fn booty_bay_corpus_lane_smoke() {
             Some("TRIGSTR_003")
         );
     }
+    // main 引导（E-0245 四族容器消费后）：ConfigureNeutralVictim 全链
+    // （SetPlayerAlliance×26+SetPlayerState）+InitBlizzardGlobals Filter×7+
+    // CreateForce×16/ForceAddPlayer×16+第 17 force 后停于
+    // **ForceEnumPlayers(ALL_PLAYERS, null) 的 null 字面量实参压栈——VM 0x13
+    // 槽有效性门码 6**（引擎返回码域「未初始化读·压栈」在档 E-0211 §4；
+    // null 字面量槽型=K 摘要 NodeNull 语境型〔节点+0x10〕——**K⑥ 注入方
+    // 未决**⇒产品暂发射 0 型，压栈门如实拒。消费发现的第十项界外依赖，
+    // 下一刀面=K⑥ 补证；melee 动作体传递面 272 调用/71 名在消费闭包扫描
+    // 在档，界外不硬跳）。
+    match chain.script_run_named("main", false) {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => {
+            assert_eq!(exit.code, 6, "0x13 null 实参压栈门（K⑥ 未决面如实）");
+        }
+        other => panic!("main 应以码 6 退（null 压栈门）：{other:?}"),
+    }
+    // 四族容器钉值（真档 main 全带写域——E-0245 §2-§7 验收输入/预期）。
+    {
+        use war3::script_runtime::tick_exec::{ForceRecord, FORCE_HANDLE_BASE, RECT_HANDLE_BASE};
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let core = &exec.core;
+        // ConfigureNeutralVictim：NV→0..12 type0 置位=0x1FFF；0..11→NV 清位
+        //（惰建 0）；12→NV 置位=bit13（受害/敌对中立互不攻击对）。
+        assert_eq!(core.alliance_mask(13, 0), 0x1FFF, "NV→0..12 PASSIVE 置位");
+        for i in 0..12 {
+            assert_eq!(core.alliance_mask(i, 0), 0, "玩家 {i}→NV 清位");
+        }
+        assert_eq!(core.alliance_mask(12, 0), 0x2000, "12→NV 置位");
+        assert_eq!(core.alliances_len(), 14, "13 源×type0（12 清位惰建+NV+12）");
+        // SetPlayerState(NV, GIVES_BOUNTY=7, 0)=原值（非 {0xf,0x10}/{1,2} 族）。
+        assert_eq!(core.player_state(13, 7), Some(0));
+        // Filter ×6/源 7——第七目标 LivingPlayerUnitsOfTypeIdFilter 在编译期
+        // 未入单元（预存编译器静默丢弃面：640/951 函数缺席，消费发现登记
+        // 归编译器窗；六 code-id 各一节点一句柄）。
+        assert_eq!(core.filterfuncs().len(), 6);
+        // Force ×17（16 槽环+ALL_PLAYERS 第 17）：槽 i 单成员位 i；ALL_PLAYERS
+        // 停于其 ForceEnumPlayers 的 null 压栈门→掩码仍缺省 0（枚举重建未及）。
+        assert_eq!(core.forces().len(), 17);
+        for i in 0..16 {
+            assert_eq!(
+                core.forces().get(&(FORCE_HANDLE_BASE + i)).map(|r| r.mask),
+                Some(1 << i),
+                "bj_FORCE_PLAYER[{i}]"
+            );
+        }
+        assert_eq!(
+            core.forces().get(&(FORCE_HANDLE_BASE + 16)).map(|r| r.mask),
+            Some(0),
+            "ALL_PLAYERS 停门前缺省 0"
+        );
+        // 门后未达面如实（Rect/科技/槽布局/四读侧注入均未执行——禁凑码硬跳）。
+        assert_eq!(core.rects().len(), 0, "InitMapRects 未及");
+        assert_eq!(
+            core.tech_max_allowed(0, 0x5268_7274),
+            None,
+            "InitSummonableCaps 未及"
+        );
+        let host = core.map_host();
+        assert_eq!(host.item_type_slots, None, "InitNeutralBuildings 未及");
+        assert_eq!(host.game_speed, None);
+        assert_eq!(host.version, None);
+        let _ = (ForceRecord::default(), RECT_HANDLE_BASE);
+    }
     let _ = std::fs::remove_file(&tmp);
 }
 
@@ -729,13 +793,12 @@ fn booty_bay_corpus_lane_smoke() {
 /// begin_world → 〈init〉/config/main 引导（结构化停如实报告——禁静默红线）
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
 /// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
-/// E-0211 增补T 恒等族+增补V config/main 十一名+增补W config 路径十名落码后）：
-/// 〈init〉至完成（码 1——全局常量带全量执行）；**config 至完成**（码 1
-/// ——玩家域/prio 域/BJ 包装链全走）；main 序
-/// SetCameraBounds/SetDayNightModels/SetAmbientDay(Night)Sound 包装入口后停
-/// **CreateMIDISound@0x6f1de400**（blizzard.j `SetAmbientDaySound` 包装函数内
-/// 首个表内 native——音频面下一刀；SetMapMusic 在其后未及）；零 fire
-/// （main 未及 arming——如实）。
+/// E-0211 增补T/V/W/X/Y+E-0245 四族容器落码后）：〈init〉+config 至完成
+/// （码 1）；main 序 ConfigureNeutralVictim+InitBlizzardGlobals 前半（联盟
+/// 域/Filter×7/Force×17）执行后**以码 6 退**——ForceEnumPlayers(ALL_PLAYERS,
+/// null) 的 null 字面量实参压栈被 VM 0x13 槽有效性门拒（K⑥ NodeNull 语境型
+/// 注入方未决=消费发现的第十项界外依赖，如实不硬跳）；fires=0（DetectGame
+/// Started 未及）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -769,7 +832,7 @@ fn bin_script_lane_double_run() {
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
-        "script main: stop SetPlayerAlliance @ 0x6f1f6030",
+        "script main: ok code=6 ret=-",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {

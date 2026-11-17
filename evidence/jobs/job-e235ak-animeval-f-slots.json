@@ -1,8 +1,0 @@
-{
-  "_comment": "E-0235 增补·动画求值真身班F：管理器 vtable 0x6fa59a74 槽位直读——槽0（清空体虚调形）/槽1（+4=工厂创建体，事实⑲ `(**(code**)(*in_ECX+4))` 目标）数值；同批 0x6f747987/0x6f747c99（find_xrefs 第三站带=装载带）容器定位。",
-  "calls": [
-    { "tool": "read_bytes", "args": { "address": "0x6fa59a74", "length": 16 } },
-    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f747987" } },
-    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f747c99" } }
-  ]
-}

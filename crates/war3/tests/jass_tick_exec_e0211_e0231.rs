@@ -374,8 +374,8 @@ fn gate_pause_and_non_jass_families() {
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
 /// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （SetPlayerAlliance——main 停点，InitBlizzard 面下一刀）/表外名——四类全部结构化拒
-/// （fn_va 锚透出），运行中止非静默 0。
+/// （SetFloatGameState——E-0245 消费后 main 停点=melee 初始化带）/表外名
+/// ——四类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -385,12 +385,10 @@ fn unsupported_natives_fail_structured() {
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
-    let err = core
-        .try_call("SetPlayerAlliance", &[h, h, h, h])
-        .unwrap_err();
+    let err = core.try_call("SetFloatGameState", &[h, h]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("SetPlayerAlliance").unwrap().fn_va,
+        war3::jass::native("SetFloatGameState").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -878,13 +876,13 @@ fn cfgmain_player_margins_and_structured_guards() {
     core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
     assert_eq!(core.map_host().placement, Some(0xAA));
 
-    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——SetPlayerAlliance=
-    // main 停点，InitBlizzard 面下一刀）/表外名（负观察 anchor=0）/组操作族
-    // （增补U 未决⑧ 全 Unsupported 沿守）。
+    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——SetFloatGameState=
+    // E-0245 消费后 main 停点，melee 初始化带）/表外名（负观察 anchor=0）/
+    // 组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
     let err = core
-        .try_call("SetPlayerAlliance", &[p0a, i(0), i(0), i(0)])
+        .try_call("SetFloatGameState", &[i(2), i(0)])
         .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f6030);
+    assert_eq!(err.anchor, 0x6f1f4da0);
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -1075,4 +1073,263 @@ fn unit_faces_and_unit_event_registration() {
     }
     // 单位解析失败面（FUN_6f1d1550 返 0）=世界单位域缺席不建模（Y-②）：
     // 源句柄不验证，与注册族记录面同形（域内恒注册成功）。
+}
+
+// ===== 11) E-0245 InitBlizzard 四族容器（联盟/槽状态/Rect/Force+Filter/科技/四读侧） =====
+
+/// E-0245 消费面：联盟域位掩码（写位序=源玩家 per-type 单元+0x78）+
+/// SetPlayerState {0xf,0x10}×10/{1,2}×10+10⁷ 钳+<0x1a 门+槽状态双读（+0x270
+/// 缺省 EMPTY/+0x268 记录→注入→5）+Rect min/max 折叠+四读 miss 0.0+Force
+/// 位掩码容器与清零重建枚举（null 免疫/非空 filter=界外结构化拒）+Filter
+/// code-id 缓存同节点新句柄+科技 GetOrAdd+0x18 与零科技 false+四读侧
+/// （gamespeed/雾双/version 静态 -1 如实）+析构槽二名结构化拒（未决⑦）。
+#[test]
+fn initbase_four_family_containers() {
+    use war3::script_runtime::tick_exec::{
+        FilterFuncRecord, ForceRecord, RectRecord, PLAYER_HANDLE_BASE,
+    };
+    let i = |v: i32| war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::INTEGER,
+        value: v,
+    };
+    let b = |v: bool| war3::script_runtime::stream_vm::Slot {
+        kind: war3::jass::slot_kind::BOOLEAN,
+        value: v as i32,
+    };
+    let f = |v: f32| i(v.to_bits() as i32);
+    let mut core = TickExecCore::new();
+    let (p0, p1, p13) = (
+        PLAYER_HANDLE_BASE,
+        PLAYER_HANDLE_BASE + 1,
+        PLAYER_HANDLE_BASE + 13,
+    );
+    let p5 = || i(PLAYER_HANDLE_BASE + 5);
+
+    // —— 联盟域（ConfigureNeutralVictim 序：NV→各位置位/各玩家→NV 清位）——
+    core.try_call("SetPlayerAlliance", &[i(p13), i(p0), i(0), b(true)])
+        .unwrap();
+    core.try_call("SetPlayerAlliance", &[i(p13), i(p1), i(0), b(true)])
+        .unwrap();
+    core.try_call("SetPlayerAlliance", &[i(p0), i(p13), i(0), b(false)])
+        .unwrap();
+    assert_eq!(core.alliance_mask(13, 0), 0b11, "NV→0/1 置位");
+    assert_eq!(core.alliance_mask(0, 0), 0, "玩家 0→NV 清位（缺省 0）");
+    // per-type 单元分立（type=5 与 type=0 不同 CAgentPtr 单元）。
+    core.try_call("SetPlayerAlliance", &[i(p0), i(p1), i(5), b(true)])
+        .unwrap();
+    assert_eq!(core.alliance_mask(0, 5), 0b10, "type5 独立单元");
+    assert_eq!(core.alliance_mask(0, 0), 0, "type0 不受 type5 写影响");
+    // 读=同掩码测位（NEG/SBB/NEG 归一 0/1）；解析失败返 false。
+    let out = core
+        .try_call("GetPlayerAlliance", &[i(p13), i(p1), i(0)])
+        .unwrap();
+    assert_eq!(out.value, 1);
+    let out = core
+        .try_call("GetPlayerAlliance", &[i(p0), i(p13), i(0)])
+        .unwrap();
+    assert_eq!(out.value, 0, "已清位");
+    let out = core
+        .try_call("GetPlayerAlliance", &[i(0x99), i(p0), i(0)])
+        .unwrap();
+    assert_eq!(out.value, 0, "源解析失败返 false");
+    // 任一解析失败=静默无副作用（三键=（13,0）/（0,0 清位惰建）/（0,5））。
+    core.try_call("SetPlayerAlliance", &[i(0x99), i(p0), i(0), b(true)])
+        .unwrap();
+    assert_eq!(core.alliances_len(), 3, "域外源无新键");
+
+    // —— SetPlayerState：{0xf,0x10}×10；{1,2}×10+>10⁷ 钳；<0x1a 门；静默门 ——
+    core.try_call("SetPlayerState", &[i(p0), i(0xf), i(7)])
+        .unwrap();
+    assert_eq!(core.player_state(0, 0xf), Some(70), "GOLD_GATHERED ×10");
+    core.try_call("SetPlayerState", &[i(p0), i(1), i(500)])
+        .unwrap();
+    assert_eq!(core.player_state(0, 1), Some(5000), "GOLD ×10");
+    core.try_call("SetPlayerState", &[i(p0), i(2), i(5_000_000)])
+        .unwrap();
+    assert_eq!(core.player_state(0, 2), Some(10_000_000), ">10⁷ 钳");
+    core.try_call("SetPlayerState", &[i(p0), i(7), i(0)])
+        .unwrap();
+    assert_eq!(core.player_state(0, 7), Some(0), "GIVES_BOUNTY=0 原值");
+    core.try_call("SetPlayerState", &[i(p0), i(26), i(9)])
+        .unwrap();
+    assert_eq!(core.player_state(0, 26), None, "值域门外（<0x1a）无写");
+    core.try_call("SetPlayerState", &[i(0x99), i(1), i(5)])
+        .unwrap();
+    assert_eq!(core.player_state(0x99, 1), None, "解析失败静默");
+
+    // —— 槽状态双读 ——
+    let out = core.try_call("GetPlayerSlotState", &[p5()]).unwrap();
+    assert_eq!(out.value, 0, "+0x270 缺省 EMPTY");
+    let out = core.try_call("GetPlayerSlotState", &[i(0x99)]).unwrap();
+    assert_eq!(out.value, 0, "解析失败返 0=EMPTY");
+    let out = core.try_call("GetPlayerController", &[i(0x99)]).unwrap();
+    assert_eq!(out.value, 5, "解析失败返 5=MAP_CONTROL_NONE");
+    // 会话注入面（+0x268/+0x270 写方=会话域沿留④）。
+    core.map_host_mut().slot_states.insert(5, 1); // PLAYING
+    core.map_host_mut().session_controllers.insert(5, 3); // NEUTRAL
+    let out = core.try_call("GetPlayerSlotState", &[p5()]).unwrap();
+    assert_eq!(out.value, 1);
+    let out = core.try_call("GetPlayerController", &[p5()]).unwrap();
+    assert_eq!(out.value, 3, "注入面读取");
+    // config 带 SetPlayerController 写域记录优先（后写覆盖）。
+    core.try_call("SetPlayerController", &[p5(), i(0)]).unwrap();
+    let out = core.try_call("GetPlayerController", &[p5()]).unwrap();
+    assert_eq!(out.value, 0, "记录优先于注入");
+
+    // —— 四读侧 ——
+    let out = core.try_call("GetGameSpeed", &[]).unwrap();
+    assert_eq!(out.value, 0, "+0x47 缺省 0");
+    core.map_host_mut().game_speed = Some(2);
+    assert_eq!(core.try_call("GetGameSpeed", &[]).unwrap().value, 2);
+    assert_eq!(
+        core.try_call("IsFogEnabled", &[]).unwrap().value,
+        0,
+        "雾缺省 0"
+    );
+    assert_eq!(core.try_call("IsFogMaskEnabled", &[]).unwrap().value, 0);
+    core.map_host_mut().fog_enabled = Some(1);
+    assert_eq!(core.try_call("IsFogEnabled", &[]).unwrap().value, 1);
+    assert_eq!(
+        core.try_call("VersionGet", &[]).unwrap().value,
+        -1,
+        "静态镜像 0xffffffff 如实（-1 哨兵）"
+    );
+    core.map_host_mut().version = Some(1);
+    assert_eq!(
+        core.try_call("VersionGet", &[]).unwrap().value,
+        1,
+        "TFT 注入"
+    );
+
+    // —— Rect：min/max 双对折叠+四读+miss 0.0 ——
+    let r = core
+        .try_call("Rect", &[f(30.0), f(-10.0), f(-20.0), f(40.0)])
+        .unwrap();
+    let rb = war3::script_runtime::tick_exec::RECT_HANDLE_BASE;
+    assert_eq!(r.value, rb, "rect 句柄基+序");
+    assert_eq!(
+        core.rects().get(&rb),
+        Some(&RectRecord {
+            min_x: -20.0,
+            min_y: -10.0,
+            max_x: 30.0,
+            max_y: 40.0,
+        }),
+        "x/y 对各自折叠"
+    );
+    let mut q = |name: &str| f32::from_bits(core.try_call(name, &[r]).unwrap().value as u32);
+    assert_eq!(q("GetRectMinX"), -20.0);
+    assert_eq!(q("GetRectMinY"), -10.0);
+    assert_eq!(q("GetRectMaxX"), 30.0);
+    assert_eq!(q("GetRectMaxY"), 40.0);
+    for name in ["GetRectMinX", "GetRectMinY", "GetRectMaxX", "GetRectMaxY"] {
+        assert_eq!(
+            f32::from_bits(core.try_call(name, &[i(0x99)]).unwrap().value as u32),
+            0.0,
+            "{name} 解析失败恒 0.0f"
+        );
+    }
+
+    // —— Force 容器 ——
+    let force = core.try_call("CreateForce", &[]).unwrap();
+    let fb = war3::script_runtime::tick_exec::FORCE_HANDLE_BASE;
+    assert_eq!(force.value, fb, "force 句柄基+序");
+    core.try_call("ForceAddPlayer", &[force, i(p0)]).unwrap();
+    core.try_call("ForceAddPlayer", &[force, p5()]).unwrap();
+    core.try_call("ForceAddPlayer", &[force, i(p13)]).unwrap();
+    // 槽 5 已注入 PLAYING、13 未注入（EMPTY）——枚举前掩码=位写面（3 位）。
+    assert_eq!(
+        core.forces().get(&fb).map(|r| r.mask),
+        Some((1 << 0) | (1 << 5) | (1 << 13)),
+        "位写面（槽 0/5/13 三位）"
+    );
+    let out = core.try_call("IsPlayerInForce", &[i(p0), force]).unwrap();
+    assert_eq!(out.value, 1);
+    core.try_call("ForceRemovePlayer", &[force, i(p0)]).unwrap();
+    assert_eq!(
+        core.try_call("IsPlayerInForce", &[i(p0), force])
+            .unwrap()
+            .value,
+        0
+    );
+    // 枚举重建：清零+[player+0x270]≠0 门（槽 5=PLAYING 唯一命中）。
+    core.try_call("ForceEnumPlayers", &[force, i(0)]).unwrap();
+    assert_eq!(
+        core.forces().get(&fb).map(|r| r.mask),
+        Some(1 << 5),
+        "清零重建=槽状态门"
+    );
+    // 非空 filter=界外依赖（vt+0x78 求值域）→结构化拒。
+    let err = core
+        .try_call("ForceEnumPlayers", &[force, i(0x50)])
+        .unwrap_err();
+    assert_eq!(err.anchor, 0x6f1e_0d90);
+    // 解析失败静默/返 0。
+    core.try_call("ForceAddPlayer", &[i(0x99), i(p0)]).unwrap();
+    core.try_call("ForceRemovePlayer", &[force, i(0x99)])
+        .unwrap();
+    assert_eq!(
+        core.try_call("IsPlayerInForce", &[i(p0), i(0x99)])
+            .unwrap()
+            .value,
+        0
+    );
+    assert_eq!(core.forces().len(), 1);
+
+    // —— Filter：code-id 缓存同节点+每次新句柄 ——
+    let fa = core.try_call("Filter", &[i(0x1000)]).unwrap();
+    let fb2 = core.try_call("Filter", &[i(0x1000)]).unwrap();
+    let fc = core.try_call("Filter", &[i(0x2000)]).unwrap();
+    assert_ne!(fa.value, fb2.value, "新借出实例=新句柄");
+    let fbase = war3::script_runtime::tick_exec::FILTER_HANDLE_BASE;
+    assert_eq!(
+        core.filterfuncs().get(&fa.value),
+        Some(&FilterFuncRecord {
+            code_id: 0x1000,
+            node_seq: core.filterfuncs().get(&fb2.value).unwrap().node_seq
+        }),
+        "同 code_id 命中同 wrapper 节点"
+    );
+    assert_ne!(
+        core.filterfuncs().get(&fa.value).unwrap().node_seq,
+        core.filterfuncs().get(&fc.value).unwrap().node_seq,
+        "不同 code_id 不同节点"
+    );
+    assert_eq!(fa.value, fbase, "filterfunc 句柄基+序");
+
+    // —— 科技族 ——
+    let out = core
+        .try_call("GetPlayerTechResearched", &[i(p0), i(0x5268_7274), b(true)])
+        .unwrap();
+    assert_eq!(out.value, 0, "零科技缺省 false（阈 1≤level）");
+    core.set_tech_level(0, 0x5268_7274, 1);
+    assert_eq!(
+        core.try_call("GetPlayerTechResearched", &[i(p0), i(0x5268_7274), b(true)])
+            .unwrap()
+            .value,
+        1
+    );
+    core.try_call("SetPlayerTechMaxAllowed", &[i(p0), i(0x7573_6b65), i(100)])
+        .unwrap();
+    assert_eq!(
+        core.tech_max_allowed(0, 0x7573_6b65),
+        Some(100),
+        "[记录+0x18]=max"
+    );
+    core.try_call("SetPlayerTechMaxAllowed", &[i(0x99), i(1), i(1)])
+        .unwrap();
+    assert_eq!(core.tech_max_allowed(0x99, 1), None, "解析失败静默");
+
+    // —— 槽布局二名记录形 ——
+    core.try_call("SetAllItemTypeSlots", &[i(4)]).unwrap();
+    core.try_call("SetAllUnitTypeSlots", &[i(8)]).unwrap();
+    assert_eq!(core.map_host().item_type_slots, Some(4));
+    assert_eq!(core.map_host().unit_type_slots, Some(8));
+
+    // —— 析构槽二名（未决⑦：vt+0x5c 体未转录=结构化拒沿守）——
+    let err = core.try_call("DestroyForce", &[force]).unwrap_err();
+    assert_eq!(err.anchor, 0x6f1df620);
+    let err = core.try_call("RemoveRect", &[r]).unwrap_err();
+    assert_eq!(err.anchor, 0x6f1f2dd0);
+    let _ = ForceRecord::default(); // derive 完整性（记录面 Default）
 }

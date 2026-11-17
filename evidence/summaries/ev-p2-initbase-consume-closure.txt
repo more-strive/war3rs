@@ -1,0 +1,480 @@
+source=War3Patch.mpq path=scripts\common.j size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+source=War3Patch.mpq path=scripts\blizzard.j size=451847 sha256=d290865bd673f8394f4e6fb7b4d6720412fed3a447877523cec9e54e65b8e62c
+source=war3.mpq path=(2)BootyBay.w3m\war3map.j size=21075 sha256=e040822df5c90880dce47c9a22b6943089f3019e52cc40d3a2c45923b93c7b10
+natives=1160 funcs=951
+main 扩闭包条目数=301
+停点索引=180
+---- 停点后 native+ref 序列（逐条）----
+NATIVE SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATIVE SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATIVE Player  [main/InitBlizzard/ConfigureNeutralVictim/Player]
+NATIVE SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATIVE SetPlayerAlliance  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerAlliance]
+NATIVE SetPlayerState  [main/InitBlizzard/ConfigureNeutralVictim/SetPlayerState]
+REF IssueHauntOrderAtLocBJFilter  [main/InitBlizzard/InitBlizzardGlobals/function IssueHauntOrderAtLocBJFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF EnumDestructablesInCircleBJFilter  [main/InitBlizzard/InitBlizzardGlobals/function EnumDestructablesInCircleBJFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF GetUnitsInRectOfPlayerFilter  [main/InitBlizzard/InitBlizzardGlobals/function GetUnitsInRectOfPlayerFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF GetUnitsOfTypeIdAllFilter  [main/InitBlizzard/InitBlizzardGlobals/function GetUnitsOfTypeIdAllFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF GetUnitsOfPlayerAndTypeIdFilter  [main/InitBlizzard/InitBlizzardGlobals/function GetUnitsOfPlayerAndTypeIdFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF MeleeTrainedUnitIsHeroBJFilter  [main/InitBlizzard/InitBlizzardGlobals/function MeleeTrainedUnitIsHeroBJFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+REF LivingPlayerUnitsOfTypeIdFilter  [main/InitBlizzard/InitBlizzardGlobals/function LivingPlayerUnitsOfTypeIdFilter]
+NATIVE Filter  [main/InitBlizzard/InitBlizzardGlobals/Filter]
+NATIVE CreateForce  [main/InitBlizzard/InitBlizzardGlobals/CreateForce]
+NATIVE ForceAddPlayer  [main/InitBlizzard/InitBlizzardGlobals/ForceAddPlayer]
+NATIVE Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATIVE CreateForce  [main/InitBlizzard/InitBlizzardGlobals/CreateForce]
+NATIVE ForceEnumPlayers  [main/InitBlizzard/InitBlizzardGlobals/ForceEnumPlayers]
+NATIVE GetGameSpeed  [main/InitBlizzard/InitBlizzardGlobals/GetGameSpeed]
+NATIVE IsFogEnabled  [main/InitBlizzard/InitBlizzardGlobals/IsFogEnabled]
+NATIVE IsFogMaskEnabled  [main/InitBlizzard/InitBlizzardGlobals/IsFogMaskEnabled]
+NATIVE GetPlayerController  [main/InitBlizzard/InitBlizzardGlobals/GetPlayerController]
+NATIVE Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATIVE GetPlayerSlotState  [main/InitBlizzard/InitBlizzardGlobals/GetPlayerSlotState]
+NATIVE Player  [main/InitBlizzard/InitBlizzardGlobals/Player]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitBlizzardGlobals/CreateSoundFromLabel]
+NATIVE CreateTrigger  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/CreateTrigger]
+NATIVE TriggerRegisterTimerExpireEvent  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/TriggerRegisterTimerExpireEvent]
+REF DelayedSuspendDecay  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/function DelayedSuspendDecay]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitBlizzardGlobals/DelayedSuspendDecayCreate/TriggerAddAction]
+NATIVE VersionGet  [main/InitBlizzard/InitBlizzardGlobals/VersionGet]
+NATIVE CreateTrigger  [main/InitBlizzard/InitQueuedTriggers/CreateTrigger]
+NATIVE TriggerRegisterTimerExpireEvent  [main/InitBlizzard/InitQueuedTriggers/TriggerRegisterTimerExpireEvent]
+REF QueuedTriggerDoneBJ  [main/InitBlizzard/InitQueuedTriggers/function QueuedTriggerDoneBJ]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitQueuedTriggers/TriggerAddAction]
+NATIVE GetPlayerController  [main/InitBlizzard/InitRescuableBehaviorBJ/GetPlayerController]
+NATIVE Player  [main/InitBlizzard/InitRescuableBehaviorBJ/Player]
+NATIVE CreateTrigger  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/CreateTrigger]
+NATIVE TriggerRegisterPlayerUnitEvent  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/TriggerRegisterPlayerUnitEvent]
+NATIVE Player  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/Player]
+REF TriggerActionUnitRescuedBJ  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/function TriggerActionUnitRescuedBJ]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitRescuableBehaviorBJ/TryInitRescuableTriggersBJ/TriggerAddAction]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitDNCSounds/CreateSoundFromLabel]
+NATIVE CreateSoundFromLabel  [main/InitBlizzard/InitDNCSounds/CreateSoundFromLabel]
+NATIVE CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+REF SetDNCSoundsDawn  [main/InitBlizzard/InitDNCSounds/function SetDNCSoundsDawn]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATIVE CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+REF SetDNCSoundsDusk  [main/InitBlizzard/InitDNCSounds/function SetDNCSoundsDusk]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATIVE CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+REF SetDNCSoundsDay  [main/InitBlizzard/InitDNCSounds/function SetDNCSoundsDay]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATIVE CreateTrigger  [main/InitBlizzard/InitDNCSounds/CreateTrigger]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+NATIVE TriggerRegisterGameStateEvent  [main/InitBlizzard/InitDNCSounds/TriggerRegisterGameStateEvent]
+REF SetDNCSoundsNight  [main/InitBlizzard/InitDNCSounds/function SetDNCSoundsNight]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitDNCSounds/TriggerAddAction]
+NATIVE Rect  [main/InitBlizzard/InitMapRects/Rect]
+NATIVE GetCameraBoundMinX  [main/InitBlizzard/InitMapRects/GetCameraBoundMinX]
+NATIVE GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATIVE GetCameraBoundMinY  [main/InitBlizzard/InitMapRects/GetCameraBoundMinY]
+NATIVE GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATIVE GetCameraBoundMaxX  [main/InitBlizzard/InitMapRects/GetCameraBoundMaxX]
+NATIVE GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATIVE GetCameraBoundMaxY  [main/InitBlizzard/InitMapRects/GetCameraBoundMaxY]
+NATIVE GetCameraMargin  [main/InitBlizzard/InitMapRects/GetCameraMargin]
+NATIVE Rect  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/Rect]
+NATIVE GetCameraBoundMinX  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMinX]
+NATIVE GetCameraBoundMinY  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMinY]
+NATIVE GetCameraBoundMaxX  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMaxX]
+NATIVE GetCameraBoundMaxY  [main/InitBlizzard/InitMapRects/GetCurrentCameraBoundsMapRectBJ/GetCameraBoundMaxY]
+NATIVE GetPlayerTechResearched  [main/InitBlizzard/InitSummonableCaps/GetPlayerTechResearched]
+NATIVE Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATIVE SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATIVE Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATIVE GetPlayerTechResearched  [main/InitBlizzard/InitSummonableCaps/GetPlayerTechResearched]
+NATIVE Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATIVE SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATIVE Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATIVE SetPlayerTechMaxAllowed  [main/InitBlizzard/InitSummonableCaps/SetPlayerTechMaxAllowed]
+NATIVE Player  [main/InitBlizzard/InitSummonableCaps/Player]
+NATIVE SetAllItemTypeSlots  [main/InitBlizzard/InitNeutralBuildings/SetAllItemTypeSlots]
+NATIVE SetAllUnitTypeSlots  [main/InitBlizzard/InitNeutralBuildings/SetAllUnitTypeSlots]
+NATIVE CreateTimer  [main/InitBlizzard/InitNeutralBuildings/CreateTimer]
+REF StartStockUpdates  [main/InitBlizzard/InitNeutralBuildings/function StartStockUpdates]
+NATIVE TimerStart  [main/InitBlizzard/InitNeutralBuildings/TimerStart]
+NATIVE CreateTrigger  [main/InitBlizzard/InitNeutralBuildings/CreateTrigger]
+NATIVE TriggerRegisterPlayerUnitEvent  [main/InitBlizzard/InitNeutralBuildings/TriggerRegisterPlayerUnitEvent]
+NATIVE Player  [main/InitBlizzard/InitNeutralBuildings/Player]
+REF RemovePurchasedItem  [main/InitBlizzard/InitNeutralBuildings/function RemovePurchasedItem]
+NATIVE TriggerAddAction  [main/InitBlizzard/InitNeutralBuildings/TriggerAddAction]
+NATIVE CreateTimer  [main/InitBlizzard/DetectGameStarted/CreateTimer]
+REF MarkGameStarted  [main/InitBlizzard/DetectGameStarted/function MarkGameStarted]
+NATIVE TimerStart  [main/InitBlizzard/DetectGameStarted/TimerStart]
+NATIVE CreateTrigger  [main/InitCustomTriggers/InitTrig_Melee_Initialization/CreateTrigger]
+REF Trig_Melee_Initialization_Actions  [main/InitCustomTriggers/InitTrig_Melee_Initialization/function Trig_Melee_Initialization_Actions]
+NATIVE TriggerAddAction  [main/InitCustomTriggers/InitTrig_Melee_Initialization/TriggerAddAction]
+NATIVE TriggerEvaluate  [main/RunInitializationTriggers/ConditionalTriggerExecute/TriggerEvaluate]
+NATIVE TriggerExecute  [main/RunInitializationTriggers/ConditionalTriggerExecute/TriggerExecute]
+停点后 native 调用总次数=103 去重数=33
+---- 四族全位置引用清点（文件级计数）----
+FAM[联盟族] common.j :: SetPlayerAlliance 引用总数=1（其中 native 声明 1）
+FAM[联盟族] common.j :: GetPlayerAlliance 引用总数=1（其中 native 声明 1）
+FAM[联盟族] blizzard.j :: SetPlayerAlliance 引用总数=22（其中 native 声明 0）
+FAM[联盟族] blizzard.j :: GetPlayerAlliance 引用总数=4（其中 native 声明 0）
+FAM[槽状态族] common.j :: GetPlayerController 引用总数=1（其中 native 声明 1）
+FAM[槽状态族] common.j :: GetPlayerSlotState 引用总数=1（其中 native 声明 1）
+FAM[槽状态族] blizzard.j :: GetPlayerController 引用总数=9（其中 native 声明 0）
+FAM[槽状态族] blizzard.j :: GetPlayerSlotState 引用总数=9（其中 native 声明 0）
+FAM[Rect 族] common.j :: Rect 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] common.j :: RemoveRect 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] common.j :: GetRectMinX 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] common.j :: GetRectMinY 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] common.j :: GetRectMaxX 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] common.j :: GetRectMaxY 引用总数=1（其中 native 声明 1）
+FAM[Rect 族] blizzard.j :: Rect 引用总数=9（其中 native 声明 0）
+FAM[Rect 族] blizzard.j :: RemoveRect 引用总数=5（其中 native 声明 0）
+FAM[Rect 族] blizzard.j :: GetRectMinX 引用总数=9（其中 native 声明 0）
+FAM[Rect 族] blizzard.j :: GetRectMinY 引用总数=9（其中 native 声明 0）
+FAM[Rect 族] blizzard.j :: GetRectMaxX 引用总数=9（其中 native 声明 0）
+FAM[Rect 族] blizzard.j :: GetRectMaxY 引用总数=9（其中 native 声明 0）
+FAM[Force 族] common.j :: CreateForce 引用总数=1（其中 native 声明 1）
+FAM[Force 族] common.j :: DestroyForce 引用总数=1（其中 native 声明 1）
+FAM[Force 族] common.j :: ForceAddPlayer 引用总数=1（其中 native 声明 1）
+FAM[Force 族] common.j :: ForceRemovePlayer 引用总数=1（其中 native 声明 1）
+FAM[Force 族] common.j :: ForceEnumPlayers 引用总数=1（其中 native 声明 1）
+FAM[Force 族] common.j :: IsPlayerInForce 引用总数=1（其中 native 声明 1）
+FAM[Force 族] blizzard.j :: CreateForce 引用总数=14（其中 native 声明 0）
+FAM[Force 族] blizzard.j :: DestroyForce 引用总数=2（其中 native 声明 0）
+FAM[Force 族] blizzard.j :: ForceAddPlayer 引用总数=9（其中 native 声明 0）
+FAM[Force 族] blizzard.j :: ForceRemovePlayer 引用总数=1（其中 native 声明 0）
+FAM[Force 族] blizzard.j :: ForceEnumPlayers 引用总数=2（其中 native 声明 0）
+FAM[Force 族] blizzard.j :: IsPlayerInForce 引用总数=20（其中 native 声明 0）
+FAM[Filter] common.j :: Filter 引用总数=1（其中 native 声明 1）
+FAM[Filter] blizzard.j :: Filter 引用总数=10（其中 native 声明 0）
+FAM[玩家状态] common.j :: SetPlayerState 引用总数=1（其中 native 声明 1）
+FAM[玩家状态] common.j :: GetPlayerState 引用总数=1（其中 native 声明 1）
+FAM[玩家状态] blizzard.j :: SetPlayerState 引用总数=11（其中 native 声明 0）
+FAM[玩家状态] blizzard.j :: GetPlayerState 引用总数=5（其中 native 声明 0）
+FAM[科技族] common.j :: GetPlayerTechResearched 引用总数=1（其中 native 声明 1）
+FAM[科技族] common.j :: SetPlayerTechMaxAllowed 引用总数=1（其中 native 声明 1）
+FAM[科技族] common.j :: GetPlayerTechMaxAllowed 引用总数=1（其中 native 声明 1）
+FAM[科技族] common.j :: SetPlayerTechResearched 引用总数=1（其中 native 声明 1）
+FAM[科技族] blizzard.j :: GetPlayerTechResearched 引用总数=2（其中 native 声明 0）
+FAM[科技族] blizzard.j :: SetPlayerTechMaxAllowed 引用总数=8（其中 native 声明 0）
+FAM[科技族] blizzard.j :: GetPlayerTechMaxAllowed 引用总数=2（其中 native 声明 0）
+FAM[科技族] blizzard.j :: SetPlayerTechResearched 引用总数=1（其中 native 声明 0）
+FAM[四读侧] common.j :: GetGameSpeed 引用总数=1（其中 native 声明 1）
+FAM[四读侧] common.j :: IsFogEnabled 引用总数=1（其中 native 声明 1）
+FAM[四读侧] common.j :: IsFogMaskEnabled 引用总数=1（其中 native 声明 1）
+FAM[四读侧] common.j :: VersionGet 引用总数=1（其中 native 声明 1）
+FAM[四读侧] blizzard.j :: GetGameSpeed 引用总数=2（其中 native 声明 0）
+FAM[四读侧] blizzard.j :: IsFogEnabled 引用总数=2（其中 native 声明 0）
+FAM[四读侧] blizzard.j :: IsFogMaskEnabled 引用总数=2（其中 native 声明 0）
+FAM[四读侧] blizzard.j :: VersionGet 引用总数=3（其中 native 声明 0）
+FAM[槽布局] common.j :: SetAllItemTypeSlots 引用总数=1（其中 native 声明 1）
+FAM[槽布局] common.j :: SetAllUnitTypeSlots 引用总数=1（其中 native 声明 1）
+FAM[槽布局] blizzard.j :: SetAllItemTypeSlots 引用总数=1（其中 native 声明 0）
+FAM[槽布局] blizzard.j :: SetAllUnitTypeSlots 引用总数=1（其中 native 声明 0）
+---- 被引函数体原文（扩闭包 ref 边目标）----
+== function Unit000018_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 6 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000015_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 5 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000022_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 3 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000037_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 3 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000046_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 5 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000023_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 5 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000045_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 4 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000038_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 2 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000042_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 4 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000039_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 2 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000011_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 2 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function Unit000026_DropItems ==
+|     local unit trigUnit
+|     local integer itemID
+| 
+|     set trigUnit = GetTriggerUnit()
+|     if (not IsUnitHidden(trigUnit)) then
+|         // Item set 0
+|         call RandomDistReset(  )
+|         call RandomDistAddItem( ChooseRandomItem( 2 ), 100 )
+|         set itemID = RandomDistChoose(  )
+|         call UnitDropItem( trigUnit, itemID )
+| 
+|     endif
+| 
+|     call DestroyTrigger(GetTriggeringTrigger())
+== function IssueHauntOrderAtLocBJFilter ==
+|     return GetUnitTypeId(GetFilterUnit()) == 'ngol'
+== function EnumDestructablesInCircleBJFilter ==
+|     local location destLoc = GetDestructableLoc(GetFilterDestructable())
+|     local boolean result
+| 
+|     set result = DistanceBetweenPoints(destLoc, bj_enumDestructableCenter) <= bj_enumDestructableRadius
+|     call RemoveLocation(destLoc)
+|     return result
+== function GetUnitsInRectOfPlayerFilter ==
+|     return GetOwningPlayer(GetFilterUnit()) == bj_groupEnumOwningPlayer
+== function GetUnitsOfTypeIdAllFilter ==
+|     return GetUnitTypeId(GetFilterUnit()) == bj_groupEnumTypeId
+== function GetUnitsOfPlayerAndTypeIdFilter ==
+|     return GetUnitTypeId(GetFilterUnit()) == bj_groupEnumTypeId
+== function MeleeTrainedUnitIsHeroBJFilter ==
+|     return IsUnitType(GetFilterUnit(), UNIT_TYPE_HERO)
+== function LivingPlayerUnitsOfTypeIdFilter ==
+|     local unit filterUnit = GetFilterUnit()
+|     return IsUnitAliveBJ(filterUnit) and GetUnitTypeId(filterUnit) == bj_livingPlayerUnitsTypeId
+== function DelayedSuspendDecay ==
+|     local group boneGroup
+|     local group fleshGroup
+| 
+|     // Switch the global unit groups over to local variables and recreate
+|     // the global versions, so that this function can handle overlapping
+|     // calls.
+|     set boneGroup = bj_suspendDecayBoneGroup
+|     set fleshGroup = bj_suspendDecayFleshGroup
+|     set bj_suspendDecayBoneGroup = CreateGroup()
+|     set bj_suspendDecayFleshGroup = CreateGroup()
+| 
+|     call ForGroup(fleshGroup, function DelayedSuspendDecayStopAnimEnum)
+|     call ForGroup(boneGroup, function DelayedSuspendDecayStopAnimEnum)
+| 
+|     call TriggerSleepAction(bj_CORPSE_MAX_DEATH_TIME)
+|     call ForGroup(fleshGroup, function DelayedSuspendDecayFleshEnum)
+|     call ForGroup(boneGroup, function DelayedSuspendDecayBoneEnum)
+| 
+|     call TriggerSleepAction(0.05)
+|     call ForGroup(fleshGroup, function DelayedSuspendDecayStopAnimEnum)
+| 
+|     call DestroyGroup(boneGroup)
+|     call DestroyGroup(fleshGroup)
+== function QueuedTriggerDoneBJ ==
+|     local integer index
+| 
+|     // Make sure there's something on the queue to remove.
+|     if (bj_queuedExecTotal <= 0) then
+|         return
+|     endif
+| 
+|     // Remove the currently running trigger from the array.
+|     call QueuedTriggerRemoveByIndex(0)
+| 
+|     // If other triggers are waiting to run, run one of them.
+|     call PauseTimer(bj_queuedExecTimeoutTimer)
+|     call QueuedTriggerAttemptExec()
+== function TriggerActionUnitRescuedBJ ==
+|     local unit theUnit = GetTriggerUnit()
+| 
+|     if IsUnitType(theUnit, UNIT_TYPE_STRUCTURE) then
+|         call RescueUnitBJ(theUnit, GetOwningPlayer(GetRescuer()), bj_rescueChangeColorBldg)
+|     else
+|         call RescueUnitBJ(theUnit, GetOwningPlayer(GetRescuer()), bj_rescueChangeColorUnit)
+|     endif
+== function SetDNCSoundsDawn ==
+|     if bj_useDawnDuskSounds then
+|         call StartSound(bj_dawnSound)
+|     endif
+== function SetDNCSoundsDusk ==
+|     if bj_useDawnDuskSounds then
+|         call StartSound(bj_duskSound)
+|     endif
+== function SetDNCSoundsDay ==
+|     local real ToD = GetTimeOfDay()
+| 
+|     if (ToD >= bj_TOD_DAWN and ToD < bj_TOD_DUSK) and not bj_dncIsDaytime then
+|         set bj_dncIsDaytime = true
+| 
+|         // change ambient sounds
+|         call StopSound(bj_nightAmbientSound, false, true)
+|         call StartSound(bj_dayAmbientSound)
+|     endif
+== function SetDNCSoundsNight ==
+|     local real ToD = GetTimeOfDay()
+| 
+|     if (ToD < bj_TOD_DAWN or ToD >= bj_TOD_DUSK) and bj_dncIsDaytime then
+|         set bj_dncIsDaytime = false
+| 
+|         // change ambient sounds
+|         call StopSound(bj_dayAmbientSound, false, true)
+|         call StartSound(bj_nightAmbientSound)
+|     endif
+== function StartStockUpdates ==
+|     call PerformStockUpdates()
+|     call TimerStart(bj_stockUpdateTimer, bj_STOCK_RESTOCK_INTERVAL, true, function PerformStockUpdates)
+== function RemovePurchasedItem ==
+|     call RemoveItemFromStock(GetSellingUnit(), GetItemTypeId(GetSoldItem()))
+== function MarkGameStarted ==
+|     set bj_gameStarted = true
+|     call DestroyTimer(bj_gameStartedTimer)
+== function Trig_Melee_Initialization_Actions ==
+|     call MeleeStartingVisibility(  )
+|     call MeleeStartingHeroLimit(  )
+|     call MeleeGrantHeroItems(  )
+|     call MeleeStartingResources(  )
+|     call MeleeClearExcessUnits(  )
+|     call MeleeStartingUnits(  )
+|     call MeleeStartingAI(  )
+|     call MeleeInitVictoryDefeat(  )
