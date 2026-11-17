@@ -1,0 +1,7 @@
+{
+  "name": "e0261-j-formmember",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f8ad6e0","0x6f8a8500","0x6f89b4c0","0x6f8a9fa0","0x6f8abe30","0x6f8a9960","0x6f8abbd0","0x6f8abd70"]}}
+  ]
+}

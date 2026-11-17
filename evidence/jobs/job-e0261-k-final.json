@@ -1,0 +1,10 @@
+{
+  "name": "e0261-k-final",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f8adb80","0x6f8a7200","0x6f118440","0x6f114e90","0x6f11d7f0","0x6f11d510","0x6f10f060"]}},
+    {"tool":"read_bytes","args":{"address":"0x6fb7aba0","length":192}},
+    {"tool":"xrefs","args":{"address":"0x6fb7aba0"}},
+    {"tool":"xrefs","args":{"address":"0x6fb7ab60"}}
+  ]
+}

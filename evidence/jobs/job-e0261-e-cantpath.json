@@ -1,0 +1,10 @@
+{
+  "name": "e0261-e-cantpath",
+  "calls": [
+    {"tool":"xrefs","args":{"address":"0x6f952544"}},
+    {"tool":"xrefs","args":{"address":"0x6fa6bf04"}},
+    {"tool":"xrefs","args":{"address":"0x6fb7ac0c"}},
+    {"tool":"search_strings","args":{"pattern":"CantPath","detail":"summary"}},
+    {"tool":"search_strings","args":{"pattern":"CANTPATH","detail":"summary"}}
+  ]
+}

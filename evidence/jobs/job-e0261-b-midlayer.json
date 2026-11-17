@@ -1,0 +1,18 @@
+{
+  "name": "e0261-b-midlayer",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f115480","0x6f0f5340","0x6f0f5d90","0x6f0f60d0","0x6f0f6420",
+      "0x6f0f7ff0","0x6f0f8110","0x6f0f8240","0x6f0f8370","0x6f0f5a10"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f115480"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5d90"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f60d0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f6420"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f7ff0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f8110"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f8240"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f8370"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5340"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5a10"}}
+  ]
+}

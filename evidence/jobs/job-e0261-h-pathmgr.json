@@ -1,0 +1,11 @@
+{
+  "name": "e0261-h-pathmgr",
+  "calls": [
+    {"tool":"xrefs","args":{"address":"0x6fbc5fec"}},
+    {"tool":"xrefs","args":{"address":"0x6fa4e208"}},
+    {"tool":"xrefs","args":{"address":"0x6fa5103c"}},
+    {"tool":"read_bytes","args":{"address":"0x6fb7ac0c","length":96}},
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f11b550","0x6f1152d0","0x6f11d4a0","0x6f11d510","0x6f11bcb0","0x6f11a280","0x6f11a450","0x6f11a570"]}}
+  ]
+}

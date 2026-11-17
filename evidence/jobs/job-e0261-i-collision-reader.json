@@ -1,0 +1,7 @@
+{
+  "name": "e0261-i-collision-reader",
+  "calls": [
+    {"tool":"resolve_containing_procedure","args":{"address":"0x6f69379e"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f693600"]}}
+  ]
+}

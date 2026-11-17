@@ -1,0 +1,12 @@
+{
+  "name": "e0261-d-formation",
+  "calls": [
+    {"tool":"xrefs","args":{"address":"0x6f21d0a0"}},
+    {"tool":"xrefs","args":{"address":"0x6f2110e0"}},
+    {"tool":"xrefs","args":{"address":"0x6f216530"}},
+    {"tool":"xrefs","args":{"address":"0x6f216600"}},
+    {"tool":"xrefs","args":{"address":"0x6f2163f0"}},
+    {"tool":"xrefs","args":{"address":"0x6f773630"}},
+    {"tool":"xrefs","args":{"address":"0x6f7732d0"}}
+  ]
+}

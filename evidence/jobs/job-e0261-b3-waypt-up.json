@@ -1,0 +1,14 @@
+{
+  "name": "e0261-b3-waypt-up",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f1125b0","0x6f11b5d0","0x6f11c7d0","0x6f0f67b0","0x6f0f6940","0x6f0f6c20","0x6f0f46a0"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f1125b0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11b5d0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11c7d0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f6940"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f6c20"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f67b0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f46a0"}}
+  ]
+}

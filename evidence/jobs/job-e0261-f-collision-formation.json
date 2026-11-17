@@ -1,0 +1,12 @@
+{
+  "name": "e0261-f-collision-formation",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6fa50f98","length":264}},
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f8a65c0","0x6f8a8ad0","0x6f8a93e0","0x6f8a9510","0x6f8ac510",
+      "0x6f112230","0x6f1071d0","0x6f118ae0","0x6f119c00","0x6f6ce7d0"]}},
+    {"tool":"search_strings","args":{"pattern":"CAgent","detail":"summary"}},
+    {"tool":"xrefs","args":{"address":"0x6fbc6744"}},
+    {"tool":"xrefs","args":{"address":"0x6fbc6850"}}
+  ]
+}

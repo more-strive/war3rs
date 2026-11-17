@@ -1,0 +1,8 @@
+{
+  "name": "e0261-a2-census-rows",
+  "calls": [
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f10","mode":"literal"}},
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f11","mode":"literal"}},
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f12","mode":"literal"}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "e0261-b5-tops",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f03d3e0","0x6f03e790","0x6f03f870","0x6f119c30","0x6f03baf0","0x6f11b350",
+      "0x6f1123b0","0x6f11ca40","0x6f11b550","0x6f11bcb0"]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f03d3e0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f03e790"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f03f870"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f119c30"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f03baf0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11b350"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f1123b0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11ca40"}}
+  ]
+}

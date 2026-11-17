@@ -1,0 +1,14 @@
+{
+  "name": "e0261-a-census",
+  "calls": [
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f10","mode":"literal","detail":"summary"}},
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f11","mode":"literal","detail":"summary"}},
+    {"tool":"search_procedures","args":{"pattern":"FUN_6f12","mode":"literal","detail":"summary"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f50e0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f53d0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5460"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5540"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f59f0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5ba0"}}
+  ]
+}

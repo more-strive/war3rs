@@ -1,0 +1,12 @@
+{
+  "name": "e0261-b4-cluster-top",
+  "calls": [
+    {"tool":"procedure_callers","args":{"procedure":"0x6f1137c0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11c6f0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11c7a0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11da90"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11b410"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f1125b0"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f1137c0","0x6f11c6f0","0x6f11c7a0","0x6f11da90","0x6f11b410"]}}
+  ]
+}

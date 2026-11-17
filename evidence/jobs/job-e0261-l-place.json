@@ -1,0 +1,7 @@
+{
+  "name": "e0261-l-place",
+  "calls": [
+    {"tool":"procedure_callers","args":{"procedure":"0x6f03c310"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f668680","0x6f03c310"]}}
+  ]
+}

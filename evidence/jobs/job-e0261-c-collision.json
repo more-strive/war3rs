@@ -1,0 +1,7 @@
+{
+  "name": "e0261-c-collision",
+  "calls": [
+    {"tool":"search_strings","args":{"pattern":"collision","detail":"summary"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6c0380","0x6f6c5880","0x6f6ce7d0"]}}
+  ]
+}

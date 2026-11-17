@@ -1,0 +1,6 @@
+{
+  "name": "e0261-m-placesearch",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f03c3b0","0x6f03d790"]}}
+  ]
+}

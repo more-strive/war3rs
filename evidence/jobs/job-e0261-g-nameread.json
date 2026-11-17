@@ -1,0 +1,10 @@
+{
+  "name": "e0261-g-nameread",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6fa4d4f0","length":17656}},
+    {"tool":"read_bytes","args":{"address":"0x6f98091c","length":64}},
+    {"tool":"read_bytes","args":{"address":"0x6f98a3e8","length":96}},
+    {"tool":"read_bytes","args":{"address":"0x6f98a94c","length":128}},
+    {"tool":"read_bytes","args":{"address":"0x6f98aa54","length":80}}
+  ]
+}
