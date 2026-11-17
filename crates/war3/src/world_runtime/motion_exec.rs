@@ -14,14 +14,17 @@
 //! 未闭边界（结构化登记，不猜不吞）：
 //! - 角度主臂：FUN_6f1b6f70 门后 FUN_6f052db0 体未档 → [`AngleValue::Unclosed`]；
 //! - FLT_MAX 三连（FUN_6f10c690/6f11f460/6f11f480）：体未档 → 装位序 journal
-//!   [`SpeedInstallStep::TrioUnclosed`]，不改 provider 状态（三连若触及
+//!   [`ApplyStep::TrioUnclosed`]，不改 provider 状态（三连若触及
 //!   vel/pos 域=风险披露，非证）；
 //! - ce30（增量写第二原语）体未档：`vel += delta` 语义按两调用点实参构造
 //!   闭环（预步 {−v0x80,−v0x84} 清零 / 装位 {target−v} 到值）；
 //! - 预步 FUN_6f11f9d0（e060/3a0 体未档）不入 [`apply_step`]——模型从
 //!   e4f0(1,0,0) 起；
-//! - 弹环 FUN_6f0351a0/时同步 FUN_6f035010 体未档：fire 集合=due≤now 全弹
-//!   （035010=新顶刷新为模型级）；队内序=(due,serial) 模型级；
+//! - 派发目标：037190 `[obj vt+0x48]` 调用体=0xd019c 到期链（供给层缺口，
+//!   见 [`dispatch_outcome`]）；FUN_6f036530 重插臂体未档；
+//!   堆弹核 FUN_6f0321e0/入队 sift-up FUN_6f032700 体未档（序=(due,serial)
+//!   模型级）；泵三 walker（0325c0/032600/0325e0）与 036fb0 体级同一性=
+//!   E-0231 四族同形注记级；
 //! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行。
 
 use super::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_rcp, soft_sqrt, soft_sub};
@@ -46,7 +49,8 @@ const ENTRY_FLAG: u32 = 0x2_0000;
 // ===== BSS 零镜像 cell 组（运行期值=显式供给） =====
 
 /// BSS 零镜像 cell 组（磁盘零≠运行期值；E-0250 增补三【九】留界五处之四，
-/// 第五处 DAT_6fbb8238=地图域钳制界属 0xd019c 供给层）。
+/// 第五处 DAT_6fbb8238=地图域钳制界属 0xd019c 供给层；另加泵步长
+/// DAT_6fbb82d4=刀2 补列）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MotionCells {
     /// DAT_6fbb81d4 零元 cell（步进门 1/零臂输出/冲零/walker 五处同用）。
@@ -57,6 +61,8 @@ pub struct MotionCells {
     pub tail_window: f32,
     /// DAT_6fbb81d8 夹取减数（cap=[queue+0x48]−D81d8；兼线扫步长）。
     pub cap_subtrahend: f32,
+    /// DAT_6fbb82d4 泵步长（到期批处理快环量子；运行期值显式供给）。
+    pub quantum: f32,
 }
 
 impl Default for MotionCells {
@@ -67,6 +73,7 @@ impl Default for MotionCells {
             step_gate: 0.0,
             tail_window: 0.0,
             cap_subtrahend: 0.0,
+            quantum: 0.0,
         }
     }
 }
@@ -299,27 +306,26 @@ pub struct QueueEntry {
     pub serial: u32,
     /// 目标 comp（entry+0x18）。
     pub comp: u32,
-    /// 旗（新=0x20000；重臂旧条目 |=0x10000）。
+    /// 旗（新=0x20000；重臂旧条目 |=0x10000；弹出清 0x20000）。
     pub flags: u32,
-    /// 已派发（弹环出口；模型级）。
-    pub fired: bool,
 }
 
-/// 到期队列（walker 域：+0x40 last/+0x44 快照域/+0x48 顶 due/+0x4c 旗
-/// bit0 暂停/+0x50 serial；+0x44 语义未档=快照透传槽）。
+/// 到期队列（walker 域：+0x40 last/+0x44 帧计数/+0x48 顶 due/+0x4c 旗
+/// bit0 暂停/+0x50 serial）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MotionQueue {
-    /// +0x40 last（walker 基时）。
+    /// +0x40 last（walker 基时；时同步后=重定基余量 carry）。
     pub last: f32,
-    /// +0x44（FUN_6f106520 快照第二槽；语义未档，显式输入透传）。
-    pub field_44: f32,
+    /// +0x44 帧计数（FUN_6f035010 时同步 ++；快照第二槽——位拷贝；刀2
+    /// 定谳=计数器非未档槽）。
+    pub frame_44: u32,
     /// +0x48 顶条目 due（空=FLT_MAX 位型）。
     pub next_due: f32,
     /// +0x4c 旗（bit0=暂停门）。
     pub flags_4c: u32,
     /// +0x50 serial。
     pub serial: u32,
-    /// 条目池（队内序=(due,serial) 模型级；弹环体未档=due≤now 全弹）。
+    /// 条目池（队内序=(due,serial) 模型级）。
     pub entries: Vec<QueueEntry>,
 }
 
@@ -327,7 +333,7 @@ impl Default for MotionQueue {
     fn default() -> Self {
         Self {
             last: 0.0,
-            field_44: 0.0,
+            frame_44: 0,
             next_due: f32::MAX,
             flags_4c: 0,
             serial: 0,
@@ -343,10 +349,10 @@ impl MotionQueue {
         self.flags_4c & 1 != 0
     }
 
-    /// 只读快照（FUN_6f106520）：`{last(+0x40), field_44(+0x44)}`→comp
-    /// +0x60/+0x64。
+    /// 只读快照（FUN_6f106520）：`{last(+0x40), +0x44 位拷贝}`→comp
+    /// +0x60/+0x64（+0x44=帧计数 dword，按位入 f32 槽）。
     pub fn snapshot(&self) -> [f32; 2] {
-        [self.last, self.field_44]
+        [self.last, f32::from_bits(self.frame_44)]
     }
 
     /// 重臂（FUN_6f11dfc0 全式）：旧条目 |=0x10000；`t'=max(t,1e-4)`（NaN
@@ -364,7 +370,6 @@ impl MotionQueue {
             serial: self.serial,
             comp,
             flags: ENTRY_FLAG,
-            fired: false,
         };
         let idx = self
             .entries
@@ -376,13 +381,17 @@ impl MotionQueue {
         idx
     }
 
-    /// walker 推进（FUN_6f036fb0 全式；this=queue、ECX=时间指针）。
+    /// walker 推进（FUN_6f036fb0 全式 + FUN_6f0351a0 弹环 + FUN_6f035010
+    /// 时同步；this=queue、ECX=时间指针）。
     ///
-    /// 暂停门→恒返 1 零动作；`now=soft_add(last,t)`；`next_due>now`→
-    /// `last=now` 零派发；否则到期臂：`carry=soft_sub(now,next_due)`、
+    /// 暂停门→零动作；`now=soft_add(last,t)`；`next_due>now`→`last=now`
+    /// 零派发；否则到期臂：`carry=soft_sub(now,next_due)`、
     /// `|carry−zero|<2.13e-6`（CMOVA 正向式）→carry=零元、`last=next_due`、
-    /// 弹环（due≤now 全弹——0351a0 体未档，集合口径=模型级）、时同步
-    /// （next_due=新顶，035010 体未档=模型级）、`last=carry`。返回派发集。
+    /// **弹环**（0351a0：while 顶 due≤队列时 全弹——弹出条目
+    /// `flags&=~0x20000`；逐条派发时队列时钉至该条 due 后恢复；派发门=
+    /// 037190 [`dispatch_outcome`]）、**时同步**（035010：余项 due−=due 软减、
+    /// `frame_44+=1`；next_due=新顶）、`last=carry`。返回弹出集（含派发
+    /// 抑制条目——按 037190 门分类）。
     pub fn walk(&mut self, t: f32, cells: &MotionCells) -> Vec<QueueEntry> {
         if self.paused() {
             return Vec::new();
@@ -392,20 +401,112 @@ impl MotionQueue {
             self.last = now;
             return Vec::new();
         }
-        let mut carry = soft_sub(now, self.next_due);
+        let fired_due = self.next_due;
+        let mut carry = soft_sub(now, fired_due);
         let diff = soft_sub(carry, cells.zero_cell);
         if WALKER_TOL > f32::from_bits(diff.to_bits() & 0x7fff_ffff) {
             carry = cells.zero_cell;
         }
-        self.last = self.next_due;
+        self.last = fired_due;
+        // 弹环（0351a0）：顶 due ≤ 队列时（=fired_due）全弹；bit17 清位。
         let mut fired = Vec::new();
-        while self.entries.first().is_some_and(|e| !(e.due > now)) {
-            fired.push(self.entries.remove(0));
+        while self.entries.first().is_some_and(|e| !(e.due > fired_due)) {
+            let mut e = self.entries.remove(0);
+            e.flags &= !ENTRY_FLAG;
+            fired.push(e);
         }
+        // 时同步（035010）：余项 due −= fired_due（软减）；帧计数++。
+        for e in &mut self.entries {
+            e.due = soft_sub(e.due, fired_due);
+        }
+        self.frame_44 = self.frame_44.wrapping_add(1);
         self.next_due = self.entries.first().map(|e| e.due).unwrap_or(f32::MAX);
         self.last = carry;
         fired
     }
+}
+
+// ===== 派发门（FUN_6f037190）与到期批处理泵（FUN_6f02eef0） =====
+
+/// 弹出条目的派发结局（FUN_6f037190 门模型）。
+///
+/// 序（.c 直读）：`flags bit16`（u16@entry+0x12 低序位=+0x10 dword bit16）
+/// **清**→`[obj vt+0x48]` 派发（=0xd019c 到期链入口；目标体未档）；派发后
+/// `bit0 置∧bit16 清`→FUN_6f036530 重插臂（体未档）**且不池归还**，否则池
+/// 归还；bit16 置→不派发直接池归还。运动条目（bit0 恒 0）=派发+池归还；
+/// 重臂旧条目 |=0x10000（bit16）=**派发抑制**。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DispatchOutcome {
+    /// bit16 清∧bit0 清：vt 槽48 派发+池归还（运动条目恒此路）。
+    Fired,
+    /// bit16 清∧bit0 置：派发+FUN_6f036530 重插臂（体未档=结构化登记，
+    /// 不池归还）。
+    FiredReinsertUnclosed,
+    /// bit16 置（重臂旧条目）：不派发，池归还。
+    SuppressedOld,
+}
+
+/// 派发门分类（FUN_6f037190 头部门；vt 槽 48 目标体未档=0xd019c 链）。
+pub fn dispatch_outcome(e: &QueueEntry) -> DispatchOutcome {
+    if e.flags & REARM_OLD_FLAG != 0 {
+        DispatchOutcome::SuppressedOld
+    } else if e.flags & 1 != 0 {
+        DispatchOutcome::FiredReinsertUnclosed
+    } else {
+        DispatchOutcome::Fired
+    }
+}
+
+/// 泵步 journal 行（FUN_6f02eef0 审计带）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum PumpStep {
+    /// 宿主门 `[host+0x3c]≠0`→整泵跳过。
+    GateSkip,
+    /// 快环一轮（量子步长）：本轮各队弹出数。
+    QuantumRound(Vec<usize>),
+    /// 尾段（余量 t）：各队弹出数。
+    TailRemainder(Vec<usize>),
+    /// 余量 < 零元（JC 正向式）零动作。
+    TailBelowZero,
+}
+
+/// 到期批处理泵（FUN_6f02eef0 全式；AsyncIdle 下游，GameTick→运动驱动边）。
+///
+/// 门 `[宿主+0x3c]≠0`→跳过；快环 `t>quantum`（JBE 正向式）：三队各以
+/// `quantum` 步进（FUN_6f0325c0=[宿主+0x44] 游戏域队/032600=mgr+0x68/
+/// 0325e0=mgr+0x110；三体与 walker 036fb0 体级同一性=E-0231 四族同形注记
+/// 级），`t=soft_sub(t,quantum)`；尾段 `t≥零元`（JC 正向式）→三队各以
+/// 余量 t 步进。返回 journal（弹出的条目经各队 walk 落位，消费面=037190）。
+pub fn pump_due_batches(
+    host_gate_3c: u32,
+    t: f32,
+    cells: &MotionCells,
+    queues: &mut [&mut MotionQueue],
+) -> Vec<PumpStep> {
+    let mut journal = Vec::new();
+    if host_gate_3c != 0 {
+        journal.push(PumpStep::GateSkip);
+        return journal;
+    }
+    let mut t = t;
+    while t > cells.quantum {
+        let mut counts = Vec::with_capacity(queues.len());
+        for q in queues.iter_mut() {
+            counts.push(q.walk(cells.quantum, cells).len());
+        }
+        journal.push(PumpStep::QuantumRound(counts));
+        t = soft_sub(t, cells.quantum);
+    }
+    if !(t < cells.zero_cell) {
+        let mut counts = Vec::with_capacity(queues.len());
+        for q in queues.iter_mut() {
+            counts.push(q.walk(t, cells).len());
+        }
+        journal.push(PumpStep::TailRemainder(counts));
+    } else {
+        journal.push(PumpStep::TailBelowZero);
+    }
+    journal
 }
 
 // ===== 施加体主序（FUN_6f11fba0 自 e4f0(1,0,0) 起） =====
@@ -606,6 +707,7 @@ mod tests {
             step_gate,
             tail_window,
             cap_subtrahend: 0.0,
+            quantum: 1.0,
         }
     }
 
@@ -651,6 +753,7 @@ mod tests {
             step_gate: 1.0,
             tail_window: 1.0,
             cap_subtrahend: 0.0,
+            quantum: 1.0,
         }
     }
 
@@ -709,7 +812,6 @@ mod tests {
     #[test]
     fn re_arm_floor_serial_and_old_flag() {
         let mut q = MotionQueue::default();
-        let c = cells(1.0, 1.0);
         let i0 = q.re_arm(None, 7, 0.0);
         // t=0 → t'=1e-4 下限；due=last+1e-4。
         assert!((q.entries[i0].due - 1.0e-4).abs() < 1e-9);
@@ -742,15 +844,17 @@ mod tests {
         q.re_arm(None, 1, 10.0);
         assert!(q.walk(5.0, &c).is_empty());
         assert!((q.last - 5.0).abs() < 1e-5);
-        // 到期：弹发+carry（now−due 保留）。
+        // 到期：弹发+carry（now−due 保留）+帧计数++。
         let mut q = MotionQueue::default();
         q.re_arm(None, 42, 10.0);
         let fired = q.walk(12.0, &c);
         assert_eq!(fired.len(), 1);
         assert_eq!(fired[0].comp, 42);
+        assert_eq!(fired[0].flags & ENTRY_FLAG, 0, "0351a0 弹出清 bit17");
         assert!((q.last - 2.0).abs() < 1e-4, "carry=now−due");
         assert!(q.entries.is_empty());
         assert_eq!(q.next_due, f32::MAX);
+        assert_eq!(q.frame_44, 1, "035010 时同步帧计数++");
         // 冲零：|carry−zero|<2.13e-6 → carry=零元。
         let mut q = MotionQueue::default();
         q.re_arm(None, 42, 10.0);
@@ -759,9 +863,104 @@ mod tests {
     }
 
     #[test]
+    fn walk_pop_set_and_resync() {
+        // 同 due 双条目同批弹出；余项 due 重定基（−fired_due）+帧计数++。
+        let c = cells(1.0, 1.0);
+        let mut q = MotionQueue::default();
+        let _a = q.re_arm(None, 1, 10.0); // due=10 serial=1
+        let _b = q.re_arm(None, 2, 10.0); // due=10 serial=2（t′=1e-4→due≈10+1e-4 实为软加）
+        let _d = q.re_arm(None, 3, 10.0); // 顶三连
+        let fired = q.walk(10.5, &c);
+        // 三条目 due 均 ≤ now（10、10+1e-4、10+2e-4）→全弹（软加截断下同批）。
+        assert_eq!(fired.len(), 3);
+        assert!(q.entries.is_empty());
+        // 余项重定基场景：due 20 的条目在 due 10 批发后剩 → 20−10=10。
+        let mut q = MotionQueue::default();
+        q.re_arm(None, 1, 10.0);
+        q.last = 10.0; // 手工对齐基时，再造 due=20 条目。
+        let _ = q.re_arm(None, 2, 10.0);
+        assert!((q.entries[1].due - 20.0).abs() < 1e-4);
+        let fired = q.walk(0.5, &c); // now=10.5 → 顶 due 10 到期
+        assert_eq!(fired.len(), 1);
+        assert!((q.next_due - 10.0).abs() < 1e-4, "余项 20−10 重定基");
+        assert!((q.last - 0.5).abs() < 1e-4, "carry=10.5−10");
+        assert_eq!(q.frame_44, 1);
+    }
+
+    #[test]
+    fn dispatch_gate_outcomes() {
+        // 新条目（0x20000）：bit16 清→Fired。
+        let fresh = QueueEntry {
+            due: 1.0,
+            serial: 1,
+            comp: 1,
+            flags: ENTRY_FLAG,
+        };
+        assert_eq!(dispatch_outcome(&fresh), DispatchOutcome::Fired);
+        // 重臂旧条目（|=0x10000）：bit16 置→SuppressedOld（重臂=派发抑制）。
+        let old = QueueEntry {
+            flags: ENTRY_FLAG | REARM_OLD_FLAG,
+            ..fresh
+        };
+        assert_eq!(dispatch_outcome(&old), DispatchOutcome::SuppressedOld);
+        // bit0 置（周期位）∧bit16 清→重插臂未档。
+        let periodic = QueueEntry {
+            flags: ENTRY_FLAG | 1,
+            ..fresh
+        };
+        assert_eq!(
+            dispatch_outcome(&periodic),
+            DispatchOutcome::FiredReinsertUnclosed
+        );
+    }
+
+    #[test]
+    fn pump_quantum_chopping_and_tail() {
+        let c = MotionCells {
+            zero_cell: 0.0,
+            step_gate: 1.0,
+            tail_window: 1.0,
+            cap_subtrahend: 0.0,
+            quantum: 0.1,
+        };
+        // 宿主门非零→整泵跳过。
+        let j = pump_due_batches(1, 1.0, &c, &mut []);
+        assert_eq!(j, vec![PumpStep::GateSkip]);
+        // t=0.25·quantum=0.025<0.1：快环零轮+尾段 0.025。
+        let mut q1 = MotionQueue::default();
+        let mut q2 = MotionQueue::default();
+        q1.re_arm(None, 1, 0.02);
+        let j = pump_due_batches(0, 0.025, &c, &mut [&mut q1, &mut q2]);
+        assert_eq!(
+            j,
+            vec![PumpStep::TailRemainder(vec![1, 0])],
+            "0.025<quantum：JBE 快环零轮直入尾段"
+        );
+        // t=0.25：两轮量子（0.1/0.1）+尾段 0.05；队内 due=0.02 条目首轮即弹。
+        let mut q1 = MotionQueue::default();
+        q1.re_arm(None, 1, 0.02);
+        let j = pump_due_batches(0, 0.25, &c, &mut [&mut q1]);
+        assert_eq!(j.len(), 3);
+        assert_eq!(j[0], PumpStep::QuantumRound(vec![1]));
+        assert_eq!(j[1], PumpStep::QuantumRound(vec![0]));
+        assert_eq!(j[2], PumpStep::TailRemainder(vec![0]));
+        // 余量 < 零元（JC 正向式）→零动作行。
+        let c_neg = MotionCells {
+            zero_cell: 0.1,
+            quantum: 0.05,
+            ..c
+        };
+        let j = pump_due_batches(0, 0.06, &c_neg, &mut []);
+        assert_eq!(
+            j,
+            vec![PumpStep::QuantumRound(vec![]), PumpStep::TailBelowZero]
+        );
+    }
+
+    #[test]
     fn apply_step_snap_path_via_zero_arm() {
         // 零臂（门 2）→OUT_B=零元 →|v|=0 →|v|−zero|=0<吸附阈 →吸附臂落点=
-        /// 目标点；快照/重臂/速度装位/清位全序走通。
+        // 目标点；快照/重臂/速度装位/清位全序走通。
         let c = cells(1_000.0, 1.0);
         let node = ClockNode {
             anchor: 0.0,
