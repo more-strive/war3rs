@@ -1,0 +1,11 @@
+{
+ "name": "ev-p3-arm-c-softfloat-rng",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f053340"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f054090"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0535a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1f80a0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e43e0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e4420"}}
+ ]
+}

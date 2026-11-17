@@ -1,0 +1,9 @@
+{
+ "name": "ev-p3-arm-a6-agentinit",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f27a1c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f04d150"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f209510"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f043e10"}}
+ ]
+}

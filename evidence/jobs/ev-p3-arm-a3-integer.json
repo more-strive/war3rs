@@ -1,0 +1,7 @@
+{
+ "name": "ev-p3-arm-a3-integer",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f96fd80", "length": 64}},
+  {"tool": "search_bytes", "args": {"pattern": "88fd966f"}}
+ ]
+}

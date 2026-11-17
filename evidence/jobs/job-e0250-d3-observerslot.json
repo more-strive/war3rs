@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0250 增补二 job-3（观察者身份收口）。A:FUN_6f310e40 泵内静态 this=0x6f98729c（ParseError 调用形）——读 16B 取观察者静态单例 vt+邻窗；B:延迟条目 vt 0x6f9ebed0 的 COL 指针（vt-4=0x6f9ebecc 读 8B）；C:TD 引用反索扩展到 .data 窗 0x6fb00000..0x6fc00000（CNetObserver 28 c4 b8 6f / CallbackObserver fc c2 b8 6f）。目标 sha256 e04d1716…0c3a。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f98729c", "length": 16}},
+    {"tool": "read_bytes", "args": {"address": "0x6f987280", "length": 64}},
+    {"tool": "read_bytes", "args": {"address": "0x6f9ebecc", "length": 8}},
+    {"tool": "search_bytes", "args": {"pattern": "28 c4 b8 6f", "start": "0x6fb00000", "end": "0x6fc00000"}},
+    {"tool": "search_bytes", "args": {"pattern": "fc c2 b8 6f", "start": "0x6fb00000", "end": "0x6fc00000"}}
+  ]
+}

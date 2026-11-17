@@ -1,0 +1,8 @@
+{
+ "name": "ev-p3-arm-a8-domain",
+ "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "009f276f"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2651d0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f2651d0"}}
+ ]
+}

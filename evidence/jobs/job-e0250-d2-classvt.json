@@ -1,0 +1,24 @@
+{
+  "_comment": "E-0250 增补二 job-2。A:延迟条目类身份——vt 窗 0x6f9ebed0（xrefs 0x6f6b2480→槽 0x6f9ebf08）+装载体 FUN_6f52d6d0 伪码+callers；B:观察者类身份——TD 窗×2（CNetObserver 0x6fb8c428/CallbackObserver 0x6fb8c2fc）+COL 反索 search_bytes（TD 指针 LE in 0x6fa00000..0x6fb00000）；C:缺口 asm——6f120320/6f11f9d0/6f10bf30/6f03ebf0/6f773b90/6f02f150/6f053b90/6f11e410/6f6b1500；D:0xd019c 发射体 FUN_6f039010 伪码+callers；E:DAT_6fb59478 8B。目标 sha256 e04d1716…0c3a；共享热桥沿用零切目标。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f9ebed0", "length": 96}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f52d6d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f52d6d0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb8c2f4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb8c420", "length": 32}},
+    {"tool": "search_bytes", "args": {"pattern": "28 c4 b8 6f", "start": "0x6fa00000", "end": "0x6fb00000"}},
+    {"tool": "search_bytes", "args": {"pattern": "fc c2 b8 6f", "start": "0x6fa00000", "end": "0x6fb00000"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f120320"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f11f9d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f10bf30"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f03ebf0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f773b90"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f02f150"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f053b90"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f11e410"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6b1500"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f039010"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f039010"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb59478", "length": 8}}
+  ]
+}

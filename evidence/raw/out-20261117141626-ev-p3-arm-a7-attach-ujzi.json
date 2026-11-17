@@ -1,0 +1,623 @@
+{
+ "started": "2026-11-17T14:16:26.494Z",
+ "results": [
+  {
+   "call": {
+    "tool": "procedure_pseudo_code",
+    "args": {
+     "procedure": "0x6f039810"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_58b465b2028d612e50ea418c744367ade8897ed7d439a32e733c52128585c17f\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_pseudo_code\",\"parameters\":{\"procedure\":\"0x6f039810\"},\"raw_result\":null,\"normalized_result\":\"\\r\\nvoid FUN_6f039810(undefined4 param_1)\\r\\n\\r\\n{\\r\\n  undefined4 *in_ECX;\\r\\n  \\r\\n  FUN_6f1a7bf0(param_1,\\\"[IntMini]\\\");\\r\\n  FUN_6f1a7bf0(param_1,\\\"    val[0x%X]\\\",*in_ECX);\\r\\n  return;\\r\\n}\\r\\n\\r\\n\",\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.\",\"External functions and functions without an analyzable body return null; other decompiler failures remain explicit.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_58b465b2028d612e50ea418c744367ade8897ed7d439a32e733c52128585c17f",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_pseudo_code",
+     "parameters": {
+      "procedure": "0x6f039810"
+     },
+     "raw_result": null,
+     "normalized_result": "\r\nvoid FUN_6f039810(undefined4 param_1)\r\n\r\n{\r\n  undefined4 *in_ECX;\r\n  \r\n  FUN_6f1a7bf0(param_1,\"[IntMini]\");\r\n  FUN_6f1a7bf0(param_1,\"    val[0x%X]\",*in_ECX);\r\n  return;\r\n}\r\n\r\n",
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_assembly",
+    "args": {
+     "procedure": "0x6f039810"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_5b15ae0ef09f1ed0a4ee764ff0210b0fb4f2959f58f67e44118e060e1a6d7cf5\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_assembly\",\"parameters\":{\"procedure\":\"0x6f039810\"},\"raw_result\":null,\"normalized_result\":\"0x6f039810: PUSH EBP\\n0x6f039811: MOV EBP, ESP\\n0x6f039813: PUSH ESI\\n0x6f039814: PUSH 0x6f952700\\n0x6f039819: PUSH dword ptr [EBP + 0x8]\\n0x6f03981c: MOV ESI, ECX\\n0x6f03981e: CALL 0x6f1a7bf0\\n0x6f039823: PUSH dword ptr [ESI]\\n0x6f039825: PUSH 0x6f95270c\\n0x6f03982a: PUSH dword ptr [EBP + 0x8]\\n0x6f03982d: CALL 0x6f1a7bf0\\n0x6f039832: ADD ESP, 0x14\\n0x6f039835: POP ESI\\n0x6f039836: POP EBP\\n0x6f039837: RET 0x4\",\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Assembly is Ghidra Listing text and does not claim textual equivalence with Hopper output.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_5b15ae0ef09f1ed0a4ee764ff0210b0fb4f2959f58f67e44118e060e1a6d7cf5",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_assembly",
+     "parameters": {
+      "procedure": "0x6f039810"
+     },
+     "raw_result": null,
+     "normalized_result": "0x6f039810: PUSH EBP\n0x6f039811: MOV EBP, ESP\n0x6f039813: PUSH ESI\n0x6f039814: PUSH 0x6f952700\n0x6f039819: PUSH dword ptr [EBP + 0x8]\n0x6f03981c: MOV ESI, ECX\n0x6f03981e: CALL 0x6f1a7bf0\n0x6f039823: PUSH dword ptr [ESI]\n0x6f039825: PUSH 0x6f95270c\n0x6f03982a: PUSH dword ptr [EBP + 0x8]\n0x6f03982d: CALL 0x6f1a7bf0\n0x6f039832: ADD ESP, 0x14\n0x6f039835: POP ESI\n0x6f039836: POP EBP\n0x6f039837: RET 0x4",
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Assembly is Ghidra Listing text and does not claim textual equivalence with Hopper output.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_callers",
+    "args": {
+     "procedure": "0x6f039810"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_86a550d4a025d10b6ff01a156566d77898db5c78d6aa3d3187031e60a70c81bb\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_callers\",\"parameters\":{\"procedure\":\"0x6f039810\"},\"raw_result\":null,\"normalized_result\":[\"0x6f0217d0\",\"0x6f20b700\",\"0x6f20b730\",\"0x6f20b760\",\"0x6f20b790\",\"0x6f20b7c0\",\"0x6f20b7f0\",\"0x6f23e9e0\",\"0x6f23ea20\",\"0x6f23ea50\",\"0x6f23eb40\",\"0x6f23ec40\",\"0x6f23ec80\",\"0x6f23ecc0\",\"0x6f2583b0\",\"0x6f258410\",\"0x6f258490\",\"0x6f2584c0\",\"0x6f258510\",\"0x6f258560\",\"0x6f2585c0\",\"0x6f258610\",\"0x6f258650\",\"0x6f2586b0\",\"0x6f265700\",\"0x6f278c70\",\"0x6f3e2120\",\"0x6f3e21c0\",\"0x6f3e2230\",\"0x6f3e2370\",\"0x6f3e23c0\",\"0x6f3e2580\",\"0x6f3e2610\",\"0x6f3e2670\",\"0x6f3e2710\",\"0x6f3e2760\",\"0x6f3e2790\",\"0x6f3e2810\",\"0x6f3e28f0\",\"0x6f3e2930\",\"0x6f3e2990\",\"0x6f3e2a00\",\"0x6f3e2a40\",\"0x6f3e2a80\",\"0x6f3e2b10\",\"0x6f3e2b80\",\"0x6f3e2bc0\",\"0x6f3e2c20\",\"0x6f3e2c40\",\"0x6f3e2d20\",\"0x6f3e2d90\",\"0x6f3e2dd0\",\"0x6f3e2e00\",\"0x6f3e2e50\",\"0x6f3e2eb0\",\"0x6f3e2f00\",\"0x6f472a20\",\"0x6f479750\",\"0x6f479970\",\"0x6f4a22f0\",\"0x6f4a2340\",\"0x6f4a23c0\",\"0x6f4a23f0\",\"0x6f4a2420\",\"0x6f4a2490\",\"0x6f4a24f0\",\"0x6f4a2530\",\"0x6f4a2590\",\"0x6f4a25c0\",\"0x6f4a2610\",\"0x6f4a26d0\",\"0x6f4a2700\",\"0x6f4a27a0\",\"0x6f4a27c0\",\"0x6f4a2830\",\"0x6f4a2880\",\"0x6f4a28b0\",\"0x6f4a28e0\",\"0x6f4a2910\",\"0x6f4a29f0\",\"0x6f4a2a30\",\"0x6f4a2b60\",\"0x6f4a2c00\",\"0x6f4a2cf0\",\"0x6f4a2d50\",\"0x6f4a2de0\",\"0x6f4a2ec0\",\"0x6f4a2f20\",\"0x6f4a2f70\",\"0x6f4a3030\",\"0x6f4a3150\",\"0x6f4a31e0\",\"0x6f4a3290\",\"0x6f4a32d0\",\"0x6f4a3320\",\"0x6f4a3480\",\"0x6f4a34d0\",\"0x6f4a35a0\",\"0x6f4a3620\",\"0x6f4a3730\",\"0x6f4a3820\",\"0x6f4a3880\",\"0x6f4a38e0\",\"0x6f4a3960\",\"0x6f4a3a30\",\"0x6f4e70f0\",\"0x6f4e71d0\",\"0x6f4e7210\",\"0x6f4e7240\",\"0x6f4e72c0\",\"0x6f4e7370\",\"0x6f4e7400\",\"0x6f4e7440\",\"0x6f4e74a0\",\"0x6f4e7500\",\"0x6f4e7540\",\"0x6f4e7570\",\"0x6f4e75a0\",\"0x6f4e75d0\",\"0x6f4e7670\",\"0x6f4e7890\",\"0x6f4e78d0\",\"0x6f4e7a40\",\"0x6f4e7b30\",\"0x6f4e7bb0\",\"0x6f50a270\",\"0x6f50a3c0\",\"0x6f5295e0\",\"0x6f529630\",\"0x6f529670\",\"0x6f5296c0\",\"0x6f529710\",\"0x6f529790\",\"0x6f529800\",\"0x6f529860\",\"0x6f529890\",\"0x6f5298f0\",\"0x6f529950\",\"0x6f5299d0\",\"0x6f529a00\",\"0x6f529a60\",\"0x6f529bd0\",\"0x6f529c00\",\"0x6f529cf0\",\"0x6f529d70\",\"0x6f5658e0\",\"0x6f565970\",\"0x6f5659a0\",\"0x6f565a20\",\"0x6f565a50\",\"0x6f565a90\",\"0x6f565ac0\",\"0x6f565b30\",\"0x6f565bd0\",\"0x6f565c30\",\"0x6f565c60\",\"0x6f565ca0\",\"0x6f565d00\",\"0x6f565d30\",\"0x6f565d60\",\"0x6f565db0\",\"0x6f565e20\",\"0x6f565eb0\",\"0x6f565f80\",\"0x6f565ff0\",\"0x6f5660b0\",\"0x6f566110\",\"0x6f5661c0\",\"0x6f566270\",\"0x6f5662d0\",\"0x6f566440\",\"0x6f566500\",\"0x6f5665a0\",\"0x6f566680\",\"0x6f566760\",\"0x6f5ad240\",\"0x6f5ad270\",\"0x6f5ad2d0\",\"0x6f5ad330\",\"0x6f5ad380\",\"0x6f5ad3b0\",\"0x6f5ad3e0\",\"0x6f5ad410\",\"0x6f5ad4a0\",\"0x6f5ad530\",\"0x6f5ad560\",\"0x6f5ad590\",\"0x6f5ad5c0\",\"0x6f5ad610\",\"0x6f5ad6a0\",\"0x6f5ad6d0\",\"0x6f5ad760\",\"0x6f5ad8b0\",\"0x6f5ad900\",\"0x6f5ad950\",\"0x6f5ad990\",\"0x6f5ad9d0\",\"0x6f5ada20\",\"0x6f5adab0\",\"0x6f5adb90\",\"0x6f5adc70\",\"0x6f5add00\",\"0x6f5addc0\",\"0x6f5adfc0\",\"0x6f5ae030\",\"0x6f5ae080\",\"0x6f5ae0e0\",\"0x6f5ae190\",\"0x6f5ae1d0\",\"0x6f5de6e0\",\"0x6f609210\",\"0x6f609330\",\"0x6f6093a0\",\"0x6f6094a0\",\"0x6f609530\",\"0x6f609630\",\"0x6f609660\",\"0x6f609700\",\"0x6f6097e0\",\"0x6f609890\",\"0x6f609910\",\"0x6f609970\",\"0x6f609a00\",\"0x6f609b30\",\"0x6f609c50\",\"0x6f609ca0\",\"0x6f609d00\",\"0x6f609d60\",\"0x6f6332a0\",\"0x6f639aa0\",\"0x6f654a50\",\"0x6f654ac0\",\"0x6f654b00\",\"0x6f654b60\",\"0x6f654bb0\",\"0x6f654c20\",\"0x6f654cb0\",\"0x6f654d00\",\"0x6f654d40\",\"0x6f654d70\",\"0x6f654de0\",\"0x6f654e20\",\"0x6f654e80\",\"0x6f654ed0\",\"0x6f654f20\",\"0x6f654f60\",\"0x6f654fb0\",\"0x6f654ff0\",\"0x6f655210\",\"0x6f6552b0\",\"0x6f6553d0\",\"0x6f655490\",\"0x6f6554c0\",\"0x6f6554f0\",\"0x6f68ace0\",\"0x6f6aa9e0\",\"0x6f6b0d40\",\"0x6f6b0da0\",\"0x6f6b0e60\",\"0x6f88dc50\",\"0x6f88dc90\",\"0x6f88dce0\",\"0x6f899340\",\"0x6f8995b0\",\"0x6f8a2d30\",\"0x6f8a9070\"],\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":{\"status\":\"complete\",\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\"]},\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_86a550d4a025d10b6ff01a156566d77898db5c78d6aa3d3187031e60a70c81bb",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_callers",
+     "parameters": {
+      "procedure": "0x6f039810"
+     },
+     "raw_result": null,
+     "normalized_result": [
+      "0x6f0217d0",
+      "0x6f20b700",
+      "0x6f20b730",
+      "0x6f20b760",
+      "0x6f20b790",
+      "0x6f20b7c0",
+      "0x6f20b7f0",
+      "0x6f23e9e0",
+      "0x6f23ea20",
+      "0x6f23ea50",
+      "0x6f23eb40",
+      "0x6f23ec40",
+      "0x6f23ec80",
+      "0x6f23ecc0",
+      "0x6f2583b0",
+      "0x6f258410",
+      "0x6f258490",
+      "0x6f2584c0",
+      "0x6f258510",
+      "0x6f258560",
+      "0x6f2585c0",
+      "0x6f258610",
+      "0x6f258650",
+      "0x6f2586b0",
+      "0x6f265700",
+      "0x6f278c70",
+      "0x6f3e2120",
+      "0x6f3e21c0",
+      "0x6f3e2230",
+      "0x6f3e2370",
+      "0x6f3e23c0",
+      "0x6f3e2580",
+      "0x6f3e2610",
+      "0x6f3e2670",
+      "0x6f3e2710",
+      "0x6f3e2760",
+      "0x6f3e2790",
+      "0x6f3e2810",
+      "0x6f3e28f0",
+      "0x6f3e2930",
+      "0x6f3e2990",
+      "0x6f3e2a00",
+      "0x6f3e2a40",
+      "0x6f3e2a80",
+      "0x6f3e2b10",
+      "0x6f3e2b80",
+      "0x6f3e2bc0",
+      "0x6f3e2c20",
+      "0x6f3e2c40",
+      "0x6f3e2d20",
+      "0x6f3e2d90",
+      "0x6f3e2dd0",
+      "0x6f3e2e00",
+      "0x6f3e2e50",
+      "0x6f3e2eb0",
+      "0x6f3e2f00",
+      "0x6f472a20",
+      "0x6f479750",
+      "0x6f479970",
+      "0x6f4a22f0",
+      "0x6f4a2340",
+      "0x6f4a23c0",
+      "0x6f4a23f0",
+      "0x6f4a2420",
+      "0x6f4a2490",
+      "0x6f4a24f0",
+      "0x6f4a2530",
+      "0x6f4a2590",
+      "0x6f4a25c0",
+      "0x6f4a2610",
+      "0x6f4a26d0",
+      "0x6f4a2700",
+      "0x6f4a27a0",
+      "0x6f4a27c0",
+      "0x6f4a2830",
+      "0x6f4a2880",
+      "0x6f4a28b0",
+      "0x6f4a28e0",
+      "0x6f4a2910",
+      "0x6f4a29f0",
+      "0x6f4a2a30",
+      "0x6f4a2b60",
+      "0x6f4a2c00",
+      "0x6f4a2cf0",
+      "0x6f4a2d50",
+      "0x6f4a2de0",
+      "0x6f4a2ec0",
+      "0x6f4a2f20",
+      "0x6f4a2f70",
+      "0x6f4a3030",
+      "0x6f4a3150",
+      "0x6f4a31e0",
+      "0x6f4a3290",
+      "0x6f4a32d0",
+      "0x6f4a3320",
+      "0x6f4a3480",
+      "0x6f4a34d0",
+      "0x6f4a35a0",
+      "0x6f4a3620",
+      "0x6f4a3730",
+      "0x6f4a3820",
+      "0x6f4a3880",
+      "0x6f4a38e0",
+      "0x6f4a3960",
+      "0x6f4a3a30",
+      "0x6f4e70f0",
+      "0x6f4e71d0",
+      "0x6f4e7210",
+      "0x6f4e7240",
+      "0x6f4e72c0",
+      "0x6f4e7370",
+      "0x6f4e7400",
+      "0x6f4e7440",
+      "0x6f4e74a0",
+      "0x6f4e7500",
+      "0x6f4e7540",
+      "0x6f4e7570",
+      "0x6f4e75a0",
+      "0x6f4e75d0",
+      "0x6f4e7670",
+      "0x6f4e7890",
+      "0x6f4e78d0",
+      "0x6f4e7a40",
+      "0x6f4e7b30",
+      "0x6f4e7bb0",
+      "0x6f50a270",
+      "0x6f50a3c0",
+      "0x6f5295e0",
+      "0x6f529630",
+      "0x6f529670",
+      "0x6f5296c0",
+      "0x6f529710",
+      "0x6f529790",
+      "0x6f529800",
+      "0x6f529860",
+      "0x6f529890",
+      "0x6f5298f0",
+      "0x6f529950",
+      "0x6f5299d0",
+      "0x6f529a00",
+      "0x6f529a60",
+      "0x6f529bd0",
+      "0x6f529c00",
+      "0x6f529cf0",
+      "0x6f529d70",
+      "0x6f5658e0",
+      "0x6f565970",
+      "0x6f5659a0",
+      "0x6f565a20",
+      "0x6f565a50",
+      "0x6f565a90",
+      "0x6f565ac0",
+      "0x6f565b30",
+      "0x6f565bd0",
+      "0x6f565c30",
+      "0x6f565c60",
+      "0x6f565ca0",
+      "0x6f565d00",
+      "0x6f565d30",
+      "0x6f565d60",
+      "0x6f565db0",
+      "0x6f565e20",
+      "0x6f565eb0",
+      "0x6f565f80",
+      "0x6f565ff0",
+      "0x6f5660b0",
+      "0x6f566110",
+      "0x6f5661c0",
+      "0x6f566270",
+      "0x6f5662d0",
+      "0x6f566440",
+      "0x6f566500",
+      "0x6f5665a0",
+      "0x6f566680",
+      "0x6f566760",
+      "0x6f5ad240",
+      "0x6f5ad270",
+      "0x6f5ad2d0",
+      "0x6f5ad330",
+      "0x6f5ad380",
+      "0x6f5ad3b0",
+      "0x6f5ad3e0",
+      "0x6f5ad410",
+      "0x6f5ad4a0",
+      "0x6f5ad530",
+      "0x6f5ad560",
+      "0x6f5ad590",
+      "0x6f5ad5c0",
+      "0x6f5ad610",
+      "0x6f5ad6a0",
+      "0x6f5ad6d0",
+      "0x6f5ad760",
+      "0x6f5ad8b0",
+      "0x6f5ad900",
+      "0x6f5ad950",
+      "0x6f5ad990",
+      "0x6f5ad9d0",
+      "0x6f5ada20",
+      "0x6f5adab0",
+      "0x6f5adb90",
+      "0x6f5adc70",
+      "0x6f5add00",
+      "0x6f5addc0",
+      "0x6f5adfc0",
+      "0x6f5ae030",
+      "0x6f5ae080",
+      "0x6f5ae0e0",
+      "0x6f5ae190",
+      "0x6f5ae1d0",
+      "0x6f5de6e0",
+      "0x6f609210",
+      "0x6f609330",
+      "0x6f6093a0",
+      "0x6f6094a0",
+      "0x6f609530",
+      "0x6f609630",
+      "0x6f609660",
+      "0x6f609700",
+      "0x6f6097e0",
+      "0x6f609890",
+      "0x6f609910",
+      "0x6f609970",
+      "0x6f609a00",
+      "0x6f609b30",
+      "0x6f609c50",
+      "0x6f609ca0",
+      "0x6f609d00",
+      "0x6f609d60",
+      "0x6f6332a0",
+      "0x6f639aa0",
+      "0x6f654a50",
+      "0x6f654ac0",
+      "0x6f654b00",
+      "0x6f654b60",
+      "0x6f654bb0",
+      "0x6f654c20",
+      "0x6f654cb0",
+      "0x6f654d00",
+      "0x6f654d40",
+      "0x6f654d70",
+      "0x6f654de0",
+      "0x6f654e20",
+      "0x6f654e80",
+      "0x6f654ed0",
+      "0x6f654f20",
+      "0x6f654f60",
+      "0x6f654fb0",
+      "0x6f654ff0",
+      "0x6f655210",
+      "0x6f6552b0",
+      "0x6f6553d0",
+      "0x6f655490",
+      "0x6f6554c0",
+      "0x6f6554f0",
+      "0x6f68ace0",
+      "0x6f6aa9e0",
+      "0x6f6b0d40",
+      "0x6f6b0da0",
+      "0x6f6b0e60",
+      "0x6f88dc50",
+      "0x6f88dc90",
+      "0x6f88dce0",
+      "0x6f899340",
+      "0x6f8995b0",
+      "0x6f8a2d30",
+      "0x6f8a9070"
+     ],
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": {
+      "status": "complete",
+      "diagnostics": [
+       "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals."
+      ]
+     },
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-17T14:16:26.645Z"
+}

@@ -1,0 +1,7 @@
+{
+ "name": "ev-p3-arm-d-ltsound",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1f15b0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1f15b0"}}
+ ]
+}

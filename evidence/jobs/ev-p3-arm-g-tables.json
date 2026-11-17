@@ -1,0 +1,11 @@
+{
+ "name": "ev-p3-arm-g-tables",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f953fc4", "length": 4104}},
+  {"tool": "read_bytes", "args": {"address": "0x6fbb81d8", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb598b8", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb598c0", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb59448", "length": 4}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb598c4", "length": 4}}
+ ]
+}

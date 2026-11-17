@@ -1,0 +1,10 @@
+{
+ "name": "ev-p3-arm-a-kind",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f27c020"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f279210", "length": 28}},
+  {"tool": "search_bytes", "args": {"pattern": "4053976f"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f90e0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f2798b0"}}
+ ]
+}

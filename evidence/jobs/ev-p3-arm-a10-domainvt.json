@@ -1,0 +1,8 @@
+{
+ "name": "ev-p3-arm-a10-domainvt",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f9752e0", "length": 96}},
+  {"tool": "address_name", "args": {"address": "0x6f9752f0"}},
+  {"tool": "address_name", "args": {"address": "0x6f975318"}}
+ ]
+}

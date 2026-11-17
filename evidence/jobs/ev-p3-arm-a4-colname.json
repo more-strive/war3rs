@@ -1,0 +1,8 @@
+{
+ "name": "ev-p3-arm-a4-colname",
+ "calls": [
+  {"tool": "address_name", "args": {"address": "0x6f96fd88"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa75f88", "length": 48}},
+  {"tool": "address_name", "args": {"address": "0x6fb68dd8"}}
+ ]
+}

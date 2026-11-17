@@ -1,0 +1,11 @@
+{
+ "name": "ev-p3-arm-b-enum",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f211410"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2123d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e21b0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f275d90"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f211410"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2123d0"}}
+ ]
+}

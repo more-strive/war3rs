@@ -1,0 +1,189 @@
+# E-0268 tile 地面 pass 与相机矩阵链取证 摘要（2026-11-17 取证窗 ev-groundpass-camera-e0268-20261117）
+# 目标：testdata/WarcraftIIIFrozenThrone/Game.dll sha256
+#   e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# REA 19 发共享热桥 driver 24588 零 isError 零切换（job=evidence/jobs/job-e0268-{a..s}*.json，
+#   raw=evidence/raw/out-2026111714*.json，逐份 sha256 见 docs/evidence/e0268.md 表）。
+# 零桥探针（python -I 双跑同哈希）：
+#   e0268-probe-vtslot-wrappers.py v1  e383fba6ddcdd3be832141a53acfac1115da99b04038759cdb80d84e0a1697c6
+#     stdout 双跑同哈希 6b90446d046b55e7febce8164f3c37516207878f9b5453a6a947ae57829d62c8
+#   e0268-probe-ptyp2-station.py v1 ab32b48506f7787649a8abf93aaeeddc24ffd1f5ec39cde992de5f7e0326f6df
+#     stdout 双跑同哈希 4dec5d3b887bcc919692e693f41b7c98caefb4069e1c8a62cacaacfbe6542284
+# 提取器 e0268-extract.py v1（3d59b28270f647f664fbb03023c3698558de2ba6f92c0337440587968a6679b5）
+# 查库引用（不重证）：E-0249/E-0252/E-0254/E-0106（GL vtable 45 槽@0x6f95d960）/E-0265（三设备表
+#   真基址+槽22=调色板 setter）/E-0213（相机管理器）/E-0022/E-0106（初始态/脏队列）/E-0235（FUN_6f12a6a0）。
+
+subject_ok e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 一、设备槽 18..32 语义全表（零桥包装定位+体级） ==
+包装函数（DAT_6fbc5420 单例→vt 槽；零桥扫描命中=包装体 13-16B）：
+  槽18 +0x48 FUN_6f0f11d0 ←包装 FUN_6f0e3980(6 参透传)   = 视口/深度域/裁剪盒站
+  槽19 +0x4c FUN_6f0f1100 ←包装 FUN_6f0e3940             = 投影装载（影子比对→FUN_6f0e7100+FUN_6f0f1010）
+  槽20 +0x50 FUN_6f0f11b0 ←包装 FUN_6f0e3970             = 基 A setter（FUN_6f0e71a0→ctx+0x13c 12f+ctx+0xbe0 脏旗）
+  槽21 +0x54 FUN_6f0f12c0 ←包装 FUN_6f0e39e0             = 基 B setter（FUN_6f0e7230→ctx+0x16c 12f+脏旗）
+  槽22 +0x58 FUN_6f0e70e0（E-0265=调色板 setter +0x1a0/+0x19c）
+  槽23 +0x5c FUN_6f0f1150（E-0254=纹理层矩阵装载）
+  槽24 +0x60 FUN_6f0e7050 ←包装 FUN_6f0e38e0             = ctx+0x224 setter（0=静态/1=调色板蒙皮）
+  槽25 +0x64 FUN_6f0e7030 ←包装 FUN_6f0e38d0             = ctx+0x228 setter（PTYP/顶点流格式）
+  槽26 +0x68 FUN_6f0f17a0 ←包装 FUN_6f0e35b0             = 立即数组批发射（13 参；DAT_6fbc5f78..fa4
+              指针块+DAT_6fbc5f74 计数+FUN_6f0f1370 真绘制；pos 默认 0x6fb66da4/normal 0x6fb66db0）
+  槽27 +0x6c FUN_6f0f18d0 ←包装 FUN_6f0e3550(param)      = elements 三参 → ctx+0xbc0=mode/0xbc4=count/0xbc8=idx
+  槽28 +0x70 FUN_6f0f1750 ←包装 FUN_6f0e3540             = 通用绘制：FUN_6f0e5ba0(统计)+FUN_6f0eaa30(态重载)
+              +glDrawElements(DAT_6fb66d8c[ctx+0xbc0], ctx+0xbc4, 0x1403, ctx+0xbc8)+可选 glFinish(ctx+0x504&0x20==0)
+  槽29 +0x74 FUN_6f0f1a30=thunk_FUN_6f0e5c30（空）←包装 FUN_6f0e3640
+  槽30 +0x78 FUN_6f0f1b60（FUN_6f0e5c50+调试回调 (*_DAT_6fbc5e00)）←包装 FUN_6f0e3670（DAT_6fbc543c 计数−1）
+  槽31 +0x7c FUN_6f0f1910=CGxOglPrim.cpp 索引/顶点缓冲分配（assert 串 0x155/0x156）
+  槽32 +0x80 FUN_6f0f1a40=PTYP==3 交织支（E-0252 在库；PTYP≠3 不绘制——本窗复核全尸确认）
+FUN_6f0e3520(param)={FUN_6f0e3550→槽27 + FUN_6f0e3540→槽28 + FUN_6f0e3640→槽29}
+  = 「设 elements(mode=ECX 1|3, count=EDX, idx=PUSH) + 立即绘制」三连（E-0252 消费注记勘正：非纹理绑定）。
+FUN_6f0eb230=纹理级环境+混合绑定站：逐级（ctx+0xac=级数）多纹理回调 DAT_6fbc5e88/e8c(+0x84c0)、
+  glBindTexture(0xde1, texobj+0x30)、glTexEnvi(0x2300,0x2200,(mode!=1)+0x2100=DECAL/MODULATE)、
+  glEnableClientState(0x8078)；混合 ctx+0xe8 模式→glBlendFunc(DAT_6fb66c30[m],DAT_6fb66c48[m])+
+  glAlphaFunc(0x206, ref×1/255)。
+
+== 二、tile 地面 pass 全链（E-0252 R-G1 主闭/R-G2 闭） ==
+世界渲染 pass 分派器 FUN_6f76f060（switch 0..0x10；case0=地形：FUN_6f771060()+FUN_6f736980()；
+  case1..3=FUN_6f737620 水面族；case9/a/b/10=FUN_6f737400(n,0)）。
+地形渲染主编排 FUN_6f736980（ctx+0x944 门；caller=FUN_6f76f060）序：
+  1) FUN_6f7376e0=cliff 模型 pass（FUN_6f73de20 门；DAT_6fb6a624==0→FUN_6f737860 逐视域；
+     否则 FUN_6f720e20/FUN_6f73a830 清单走查→FUN_6f7377b0(model,fmt,flush)）
+  2) FUN_6f7370a0=逐视域 cell：FUN_6f736c20（cliff 纹理面，FUN_6f705090(tex,..) 显式纹理）
+     + FUN_6f736d50（裙边膨胀 pass：法线 dir×(1/|n|)×32.0=DAT_6fb6a6a4×0.25 顶点外扩+FUN_6f703b80(2)）
+  3) FUN_6f7374a0（ctx+0x970&4 门）=纯色覆盖层：viewcell+0x64==0→FUN_6f7178d0（E-0252 在库
+     20 桶纯色 mesh）；≠0→FUN_6f139620=模型带走查器（替代路径）
+  4) FUN_6f737110=tile 地面 pass 分派：ctx+0x110 计数 × ctx+0x114 视域 cell 指针数组→FUN_6f737150
+  （装载旗 DAT_6fbed448 支另加 FUN_6f737400(4,0)/FUN_6f737620(1,1,0)/FUN_6f736c00）
+FUN_6f737150 逐 cell 契约（asm 钉参 0x6f73717f..0x6f7372fb）：
+  - 头部：FUN_6f0e38e0(ECX=0)→ctx+0x224=0（静态顶点）；FUN_6f0e38d0(ECX=3)→ctx+0x228=3
+  - 脏检 FUN_6f72d130（cell+4!=0）→FUN_6f7160f0 重建；cell=FUN_6f725f80(vc,0)
+    = (((W-1-1)>>2)+1)×(vc+0x34)+(vc+0x30))×0x94 + ctx+0x124（cell 记录 0x94B；W=ctx+0xb4+1）
+  - 主发射：FUN_6f0e35b0(0xc=12 顶点, cell+0x18=法线数组, 0xc, P4=基纹理出参槽, 0,0,0,
+    cell+0x28=8B/顶点流, 8, 0, 0)
+  - 逐层（五对 {count@,idx@} 槽，步长 0x14）：
+      ctx+0x950 bit2 → (cell+0x60, cell+0x64)
+      bit1|bit2      → (cell+0x4c, cell+0x50)
+      恒             → (cell+0x38, cell+0x3c)
+      bit1 ∧ cell+0x74≠0 → (cell+0x74, cell+0x78)
+      DAT_6fb6a5ec ∧ bit1 ∧ cell+0x88≠0 → (cell+0x88, cell+0x8c)
+    每层：FUN_6f704950(PUSH 2=fmt, ECX=纹理值, EDX=1)
+      [FUN_6f197840=texobj+0xc 池句柄；FUN_6f704970→全局绑定态块 DAT_6fbedb08/0b0c/0b14/0b1c
+       +FUN_6f0e34b0(槽38)+FUN_6f0e3710(帧调度应用)]
+    然后 FUN_6f0e3520(idx)：mode=ECX(1|3)、count=EDX、idx=栈参→槽27+槽28 绘制
+  - 尾：FUN_6f0e3670()（计数−1+槽30）
+  - 层纹理值=cell+0x30/+0x44/+0x58（FUN_6f703b80 thunk→FUN_6f703410(桶{8,1,6},类)）+cell+0x6c（桶4）
+    +cell+0x80（=+0x44 副本）——本窗复核 FUN_6f703410/703460 全尸=纯色无疑
+    （FUN_6f703460: dword=DAT_6fb6a558[c]、α=DAT_6fa54518[c]，桶仅缓存索引）。
+    ⇒ cell 地面 pass=纯色（编辑器式）；tile BLP 不经此 pass（见沿留 R1'）。
+FUN_6f7160f0 cell(0x94B) 装配（ctx+0x970&2 门；全尸 raw j）：
+  +0x08=位置数组 12B/顶点：内部点 x=col×32+原点x、y=row×32+原点y、z=FUN_6f726080(…)+2.5
+        （注意：覆盖层 FUN_6f7178d0 为 +2.0——两层 z 偏移不同）；
+        角列点 pos=(角x+n.x×64, 角y+n.y×64, FUN_6f727a80(rec,7)+n.z×64)（n=rec+0x10 法线三浮点）；
+        边缘点=FUN_6f725fe0(邻角位) 四分之一插值 (a-b)×0.25+b
+  +0x18=法线数组 12B/顶点：内部/角列=(0,0,1)；边缘=rec+0x10 12B 直拷
+  +0x28=8B/顶点零数组；+0x30/44/58/6c/80=纹理槽（纯色桶 8/1/6/4/副本）
+  +0x38 起五层 {count,idx}（0x14 步）；+0x48/+0x5c=双 u16 增长数组（row&3 分向条带：row&3==0
+        走 +0x48 数组，否则走 +0x5c——瓦片条带交替方向）；+0x3c 族=u16 索引（上边对/侧对/下边对/竖对）
+PTYP=2/顶点变换站（E-0252 R-G2 闭）：FUN_6f0eddc0（caller=FUN_6f0eea50；零桥唯一
+  `cmp [reg+0x228],2` 站=0x6f0eddd8∈此体；`==3` 唯一站 0x6f0f1a94∈FUN_6f0f1a40 自证扫描有效）：
+  - 快速支门=(ctx+0x90&6)∧ctx+0x228==2∧(DAT_6fbc5ea8,DAT_6fbc5eb0,DAT_6fbc5ecc)==(0xc,0xc,8)
+    ∧16B 对齐 → ctx+0x224==0: FUN_6f0ee310/FUN_6f0ee210(带参)；ctx+0x224==1: FUN_6f0ee430(p,ctx+0x19c)
+  - 通用支 switch(ctx+0x228) case1..5=顶点流布局表（case2=输出 +24B 第二流两浮点）
+  - ctx+0x224==1 支=矩阵调色板软变换：M=*(DAT_6fbc5ebc)×0x30+ctx+0x19c（0x30B=3×4 矩阵条目），
+    pos'=M·p（3×4 积）、normal'=M₃·n —— E-0265 调色带消费侧闭合
+  - 源流=DAT_6fbc5ea4(pos)/6fbc5eac(normal)/6fbc5eb4(color dword)/6fbc5ec4+6fbc5ec8(UV 双流)，
+    步长=DAT_6fbc5ea8/0eb0/0eb8/0ecc/0ed0，计数=DAT_6fbc5ea0
+FUN_6f705090(idx, stat, conv, −1)/FUN_6f705120=带索引转换绘制：conv==0→FUN_6f0e3520(idx) 直绘；
+  conv ECX==3→条带展开 6 索引 {a,b,b,c,c,a}/3 输入；ECX==4→四边形 12 索引双三角/2 输入；
+  统计入 DAT_6fbedc88/c7c。
+水面族=FUN_6f737620→FUN_6f737500（FUN_6f725f70(idx)=idx×0x4c+ctx+0xc 的 0x4c 步槽对象，
+  纹理=param[0x20]/[0x21]，FUN_6f705090(tex,2,..) 显式纹理）。
+
+== 三、相机矩阵链（E-0254 未决①部分/③闭、缩放乘序闭、E-0249 R5 半闭） ==
+【乘序定谳 asm 级】FUN_6f0f1010（0x6f0f1019..0x6f0f10f8）：
+  TEST byte [ECX+0x388],0x40 → JNZ 跳过；行 2 XORPS 掩码=0x6f95a590(0x80000000×4)；
+  UCOMISS m[15] vs [0x6f950d8c]=0x3f800000(1.0f) + LAHF + TEST AH,0x44 + JNP（位级复核=与伪码一致：
+  有序不等才缩放）；缩放支：LEA EAX=S(栈参 A)；LEA EDX=[EBP-0x40]=M(B)；LEA ECX=OUT；PUSH EAX；
+  CALL FUN_6f1ab770（行主序 out[r][c]=ΣA[r][k]·B[k][c]）
+  ⇒ OUT=S·M：**0.2 缩放矩阵左乘（前乘）投影矩阵**，行主序 0..2 行（clip x/y/z）×0.2、w 行不动；
+  S=diag(0.2,0.2,0.2,1.0)（0x6f95fe90..fec0 四 XMM 常量字节钉定 cdcc4c3e/…/0000803f）。
+  触发门=(ctx+0x388 bit6==0)∧(m[15]≠1.0f 有序)。ctx+0x388=渲染态目标字（FUN_6f0eaa60 差分源）。
+【视口站定谳 asm 级】FUN_6f0f11d0(槽18)：参数序=(x1,x2,y1,y2,near,far) 归一化 0..1；
+  FUN_6f0e71d0 存 ctx+0xe4..0xf8 六浮点；像素化=FUN_6f7712e0([ESI+0xbf0]×p1/p2（X 标度）与
+  [ESI+0xbec]×p3/p4（Y 标度）)×4 → glViewport(x1,y1,x2-x1,y2-y1)（[0x6f94e4b4]）→
+  glDepthRange((double)p5,(double)p6)（[0x6f94e4c4]）→ glScissor 同矩形（[0x6f94e4b8]）。
+【帧清体】FUN_6f0f0a90：FUN_6f0ea4d0(1)（DepthMask 开）→FUN_6f0e7370 取视口 6 元组→
+  vt+0x48 全屏 (0,1.0,0,1.0,0,1.0)→glClearColor：ctx+0xe2 bit6 清零时=0xffff0000（按
+  r=(>>16)&0xff,g=(>>8)&0xff,b=&0xff,a=>>24 提取）否则 ctx+0x38→**glClear(0x4100)=
+  GL_COLOR|GL_DEPTH（无 stencil）**→FUN_6f0ea4d0 还原→vt+0x48 还原视口。
+【基块写方闭合（E-0254 未决③/E-0249 R5 写方半闭）】基 A/B 生产链=包装 FUN_6f0e3970/0x6f0e39e0
+  →槽20/21→FUN_6f0f11b0/12c0→FUN_6f0e71a0（12 浮点→ctx+0x13c）/FUN_6f0e7230（→ctx+0x16c）
+  +ctx+0xbe0=1 脏旗→FUN_6f0ead80 重合成（FUN_6f1aa2b0 (ctx+0x13c)∘(ctx+0x16c)）→
+  FUN_6f0f0f30→GL_MODELVIEW（E-0254 在库合成式；本窗闭「写方=设备槽」半边）。
+  CGxDevice 矩阵域布局勘正：+0xe4..f8=视口 6f、**+0xfc..0x138=投影 16f（FUN_6f0e7100 直证——
+  E-0254 事实C「ctx+0x3f0..0x42f 影子」勘误候选，归属窗复核 FUN_6f0f1100 比对域）**、
+  +0x13c/+0x16c=基 A/B 12f、+0x19c=调色板基（E-0265）、+0x1a4=纹理层矩阵（E-0254）。
+【投影构造体】UI 正交=FUN_6f0d30f0（FUN_6f175550 内：near=0、far=0x43fa0000=500.0）；
+  3D 透视构造体仍未逐（E-0254 未决①沿留；槽19 包装 FUN_6f0e3940 callers=
+  {0x6f0dee80,0x6f0df070,0x6f0df3f0,0x6f175550(呈现环,正交),0x6f190000,0x6f190210,
+  0x6f378850(2D 框面),0x6f39a680(CMinimap.cpp),0x6f3accf0(2D 过渡面)}——全为 2D/UI/
+  实例面，相机管理器带(0x6f34)零直呼；世界侧生产方=下一取证点）。
+  FUN_6f0e3a10=投影乘法包装（恒等→FUN_6f0e7340→FUN_6f0e70a0(64B)→FUN_6f0d0a80→FUN_6f1ab770→回写）。
+【呈现环】FUN_6f175550=E-0216 呈现环真身：逐视口矩形（DAT_6fb688f8 链）设
+  FUN_6f0e3980(x1,x2,y1,y2,0,1.0)+基 B+基 A+FUN_6f0d30f0 正交（0..w,0..h,near=0,far=500.0）
+  +FUN_6f0e3940 装载→回调 (**(iVar3+0x34))(rect, DAT_6fbe3a3c) 绘制。
+
+== 四、世界坐标关系（E-0212 行/列映射消费端闭） ==
+FUN_6f722900：col=(x−ctx+0xc8)×0.0078125、row=(y−ctx+0xc4)×0.0078125（ctx+0xc8=x 下界/
+  +0xc4=y 下界，E-0249 事实F 同源）；返回 (rec+4)&0x3ffff；角点记录阵列=**行主序
+  行(y)×(W+1)+列(x)**——FUN_6f714650 采集环与 FUN_6f7160f0 边缘环双消费一致
+  （E-0212 刀15「行/列映射=消费端 UNPROVEN」闭合）。
+FUN_6f714650/520 刷新带（R-G3 消费链闭）：逐刷新对象（+0x1c 链）×逐顶点（+0x40 计数，
+  顶点 12B@+0x44）：cell idx→(row,col)→四角基面高度 FUN_6f7279d0(rec,4)（无悬崖/层加成）+
+  角 0 世界位（原点公式 (dw>>9&0x7fc000|0x47800000)−98304 双轴 + (h14|0x22c000)<<9−6144）+
+  四角 rec+0x10 12B 法线载荷→FUN_6f714520：近角门 param_3∧min(|dx|,|dx-128|)<4∧
+  min(|dy|,|dy-128|)<4→FUN_6f72c2f0（双线性+法线支）→顶点 z 差 ≥2.3841858e-07(2^-23) 才回写。
+rec+0x10/14/18=逐角法线三浮点（cell 装配三消费：法线直拷/位置偏移 ×64/裙边膨胀 ×32）；
+  首写体未逐（沿留）。FUN_6f715510=18 值循环域装配体（idx%=0x12；0x10→0xf、0x11→0 哨兵；
+  恒 |=0x100、真值 |=0x200）——R-G3 尾件定谳。
+FUN_6f713060=高度刷（ctx+0x7bc 高度格戳记）；FUN_6f713390=遮蔽器注册（5/顶点，ctx+0x24 表
+  10B/条，"Too many occluders at vertex (%d, %d)!"）；FUN_6f713700=悬崖模型放置
+  （"Doodads\\Terrain\\%s%s%c%c%c%c%d%s"=E-0249 R3 拼名体互证）；FUN_6f713b20/920=阴影戳
+  （ReplaceableTextures\\Shadows\\+α 分级 0xf0 封顶）；FUN_6f7131c0/250=0x4c/0xa0 槽分配器。
+
+== 五、深度/裁剪/光照依赖（已触及路径） ==
+清屏=COLOR|DEPTH 无 stencil；清屏期深度域强制 0..1+全屏视口后还原。
+深度态差分 FUN_6f0eaa60（ctx+0x388 目标 vs ctx+0x504 镜像，六段）：0xb50 光照使能、
+  0xb60 雾使能、glDepthFunc(0x203|(+4 if v!=0)→0x207)、FUN_6f0ea4d0=glDepthMask（ctx+0x574 镜像）、
+  0xb44 cull、glDrawBuffer(0x404|0x405)。雾差分 FUN_6f0eac20（ctx+0x374..0x387 vs 0x4f0..0x500）。
+多边形偏移=EGxRenderState 脏队列槽1 case0（E-0106 在库）：glPolygonOffset(f×−16,−1.0f)
+  +GL_POLYGON_OFFSET_FILL——地形/cliff z-fight 依赖。法线=FUN_6f0eddc0 normal 流+PTYP3 支
+  GL_NORMALIZE（E-0252 在库）+rec+0x10 法线偏移族。光照施加=FUN_6f0eaa30→FUN_6f0ead80
+  八灯增量环+ctx+0xbe0 脏门（E-0254 在库）。
+
+== 六、CPU 验收向量（Booty Bay 钉值；底层锚沿用 E-0249 探针） ==
+1) 视域 cell 寻址：W=193（ctx+0xb4=192）→ 行步长=((193-2)>>2)+1=(191>>2)+1=48；
+   cell=ctx+0x124+(48×(vc+0x34)+(vc+0x30))×0x94。
+2) 角点线性 idx=行×194+列（W+1=194）；boot: col=(x+12544)×0.0078125、row=(y+6400)×0.0078125。
+3) cell 内部顶点 z=采样+2.5；覆盖层（FUN_6f7178d0）顶点 z=采样+2.0（层间分离常量对）。
+4) 角列顶点 pos=(角x+n.x×64, 角y+n.y×64, h(rec,7)+n.z×64)；裙边外扩=dir×(1/|n|)×32。
+5) 投影缩放：out=S·M（S 左乘）、S=diag(0.2,0.2,0.2,1.0)、门=(ctx+0x388 bit6==0)∧(m[15]≠1.0f)。
+6) UI 正交：near=0、far=500.0f（0x43fa0000）。
+7) 视口：归一化 (x1,x2,y1,y2,near,far)×(ctx+0xbf0, ctx+0xbec)；清屏用 (0,1,0,1,0,1)。
+8) 帧清：glClear(0x4100)；缺省清色=0xffff0000（ctx+0xe2 bit6 清零支）。
+
+== 沿留（新开/收窄） ==
+R1' tile BLP（ctx+0xf4 句柄表，FUN_6f713e40 写）渲染期消费站：地形族全 pass（cliff 模型/
+  cliff 纹理/裙边/纯色覆盖/纯色 cell 地面/水面）已查零命中——收窄至模型带 geoset 走查器
+  （FUN_6f139620/FUN_6f13a0e0/FUN_6f19dff0 族=E-0233/E-0235 域）或材质系统；
+  FUN_6f7374a0 的 viewcell+0x64≠0 支=FUN_6f139620 替代路径（其 callers={0x6f0a4450,
+  0x6f139620(自递归),0x6f186300,0x6f198c00,0x6f7374a0}）。
+R2' 3D 世界基 A/B 生产方（相机管理器域值→基矩阵合成体）：槽20/21 包装 callers 全谱在档
+  （全为 2D/UI/模型实例面）——世界场景基生产=模型带走查器内或更上层，下一取证点。
+R3' 角点 rec+0x10/14/18 法线首写体（装载后处理带）。
+R4' FUN_6f0f1100 比对域复核（E-0254「ctx+0x3f0 影子」vs FUN_6f0e7100 写 ctx+0xfc..0x138）
+  +ctx+0x3f0 真实义；FUN_6f0ee210/310/430 SSE 体逐指令（PTYP2 快速支算术级）。
+R5' FUN_6f726080（cell 内部高度采样体）与 FUN_6f725fe0（角位 getter）全尸。
+
+== 适用范围 ==
+静态体级/调用形状/汇编参数级/字节直读（Ghidra 12.1.4 共享热桥 19 发零 isError）+零桥 PE
+字节扫描（双探针各双跑同哈希）。运行期取值（ctx+0x388 运行态/DAT_6fb6a5ec/绘制时序）未证。
+零代码改动；本窗不改 render/、不改 game_client。

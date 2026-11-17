@@ -1,0 +1,9 @@
+{
+ "name": "ev-p3-arm-a5-ctorcallers",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f279f00"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f27a120"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f262a60"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f262a60"}}
+ ]
+}

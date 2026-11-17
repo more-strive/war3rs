@@ -1,0 +1,10 @@
+{
+ "name": "ev-p3-arm-a9-attach2",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f278690"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c3200"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f043e40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f043e60"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f209570"}}
+ ]
+}

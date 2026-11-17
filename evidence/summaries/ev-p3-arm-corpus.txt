@@ -1,0 +1,117 @@
+source=War3Patch.mpq path=scripts\common.j size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+source=War3Patch.mpq path=scripts\blizzard.j size=451847 sha256=d290865bd673f8394f4e6fb7b4d6720412fed3a447877523cec9e54e65b8e62c
+common.j native 声明数=1160
+map=(2)BootyBay.w3m container=war3.mpq size=122933 mpq_off=0x200 war3map.j=21075B sha256=e040822df5c90880dce47c9a22b6943089f3019e52cc40d3a2c45923b93c7b10
+map=(2)PlunderIsle.w3m container=war3.mpq size=114974 mpq_off=0x200 war3map.j=26029B sha256=d3f23a4f52255902950088934e5e8827272197f11267724d09be8a073b97dee3
+map=(4)LostTemple.w3m container=War3x.mpq size=244150 mpq_off=0x200 war3map.j=64244B sha256=b7b9c69fc3b94361dab526967d25ee3145a81f5b530a63ae4a0996580b9490a5
+---- [booty] main 体 ----
+|    call SetCameraBounds( -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -10240.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 3840.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 10240.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -5376.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+|    call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+|    call SetAmbientDaySound( "LordaeronSummerDay" )
+|    call SetAmbientNightSound( "LordaeronSummerNight" )
+|    call SetMapMusic( "Music", true, 0 )
+|    call CreateAllUnits(  )
+|    call InitBlizzard(  )
+|    call InitGlobals(  )
+|    call InitCustomTriggers(  )
+|    call RunInitializationTriggers(  )
+|
+---- [booty] InitTrig_Melee_Initialization ----
+|    set gg_trg_Melee_Initialization = CreateTrigger(  )
+|    call TriggerAddAction( gg_trg_Melee_Initialization, function Trig_Melee_Initialization_Actions )
+---- [booty] RunInitializationTriggers ----
+|    call ConditionalTriggerExecute( gg_trg_Melee_Initialization )
+---- [plunder] main 体 ----
+|    call SetCameraBounds( -5376.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -7680.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 5376.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 7168.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -5376.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 7168.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 5376.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -7680.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+|    call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+|    call SetAmbientDaySound( "LordaeronSummerDay" )
+|    call SetAmbientNightSound( "LordaeronSummerNight" )
+|    call SetMapMusic( "Music", true, 0 )
+|    call CreateAllUnits(  )
+|    call InitBlizzard(  )
+|    call InitGlobals(  )
+|    call InitCustomTriggers(  )
+|    call RunInitializationTriggers(  )
+|
+---- [plunder] InitTrig_Melee_Initialization ----
+|    set gg_trg_Melee_Initialization = CreateTrigger(  )
+|    call TriggerAddAction( gg_trg_Melee_Initialization, function Trig_Melee_Initialization_Actions )
+---- [plunder] RunInitializationTriggers ----
+|    call ConditionalTriggerExecute( gg_trg_Melee_Initialization )
+---- [temple] main 体 ----
+|    call SetCameraBounds( -7936.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -8192.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 7936.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 7680.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -7936.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 7680.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 7936.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -8192.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+|    call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+|    call NewSoundEnvironment( "Default" )
+|    call SetAmbientDaySound( "LordaeronSummerDay" )
+|    call SetAmbientNightSound( "LordaeronSummerNight" )
+|    call SetMapMusic( "Music", true, 0 )
+|    call CreateAllUnits(  )
+|    call InitBlizzard(  )
+|    call InitGlobals(  )
+|    call InitCustomTriggers(  )
+|    call RunInitializationTriggers(  )
+|
+---- [temple] InitTrig_Melee_Initialization ----
+|    set gg_trg_Melee_Initialization = CreateTrigger(  )
+|    call TriggerAddAction( gg_trg_Melee_Initialization, function Trig_Melee_Initialization_Actions )
+---- [temple] RunInitializationTriggers ----
+|    call ConditionalTriggerExecute( gg_trg_Melee_Initialization )
+---- common.j ConditionalTriggerExecute ----
+|<缺>
+---- 八根全闭包（function 引用边内联+全位置） ----
+native 调用总次数=3435 去重数=116（E-0253 71 名底册=70 行解析）
+71 名之外去重名=46：
+  EXTRA GetTrainedUnit
+  EXTRA GetSoldUnit
+  EXTRA GetEnumUnit
+  EXTRA IsUnitType
+  EXTRA SquareRoot
+  EXTRA RemoveLocation
+  EXTRA Atan2
+  EXTRA GetTournamentFinishSoonTimeRemaining
+  EXTRA PauseTimer
+  EXTRA TimerDialogDisplay
+  EXTRA CreateForce
+  EXTRA ForceClear
+  EXTRA CripplePlayer
+  EXTRA ForceAddPlayer
+  EXTRA DestroyForce
+  EXTRA TimerDialogSetRealTimeRemaining
+  EXTRA GetTournamentFinishNowRule
+  EXTRA GetTournamentScore
+  EXTRA ForForce
+  EXTRA GetEnumPlayer
+  EXTRA CachePlayerHeroData
+  EXTRA IsNoVictoryCheat
+  EXTRA IsNoDefeatCheat
+  EXTRA RemovePlayer
+  EXTRA DialogCreate
+  EXTRA DisplayTimedTextFromPlayer
+  EXTRA DialogSetMessage
+  EXTRA DialogAddButton
+  EXTRA GetLocalizedHotkey
+  EXTRA TriggerRegisterDialogButtonEvent
+  EXTRA DialogAddQuitButton
+  EXTRA DialogDisplay
+  EXTRA StartSound
+  EXTRA GetIntegerGameState
+  EXTRA GroupEnumUnitsOfPlayer
+  EXTRA SetUnitOwner
+  EXTRA GetPlayerStructureCount
+  EXTRA GetPlayerState
+  EXTRA GetPlayerTypedUnitCount
+  EXTRA GetExpiredTimer
+  EXTRA DisplayTimedTextToPlayer
+  EXTRA GetPlayerName
+  EXTRA GetCancelledStructure
+  EXTRA GetDyingUnit
+  EXTRA GetConstructingStructure
+  EXTRA GetTriggerPlayer
+环/未知=903
+---- LT main call 序（停点定位） ----
+  call[0] call SetCameraBounds( -7936.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), -8192.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 7936.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 7680.0 - GetCameraMargin(CAMERA_MARGIN_TOP), -7936.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 7680.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 7936.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), -8192.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM) )
+  call[1] call SetDayNightModels( "Environment\\DNC\\DNCLordaeron\\DNCLordaeronTerrain\\DNCLordaeronTerrain.mdl", "Environment\\DNC\\DNCLordaeron\\DNCLordaeronUnit\\DNCLordaeronUnit.mdl" )
+  call[2] call NewSoundEnvironment( "Default" ) <-- 停点
+  call[3] call SetAmbientDaySound( "LordaeronSummerDay" )
+  call[4] call SetAmbientNightSound( "LordaeronSummerNight" )
+  call[5] call SetMapMusic( "Music", true, 0 )

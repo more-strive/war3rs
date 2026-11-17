@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0250 增补二 job-4（收口微投）。A:延迟条目 vt 基扫描（0x6f9ebe70..0x6f9ebed0 96B 找 COL 指针定 vt 基）；B:FUN_6f52d670 callers（6f6b2480 直调包装的上游）；C:SiRequest 池节点 TD 串 0x6fb7f078 48B；D:DAT_6fbb8238 8B（FUN_6f02f150 地图钳制源）。目标 sha256 e04d1716…0c3a。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f9ebe70", "length": 96}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f52d670"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb7f078", "length": 48}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbb8238", "length": 8}}
+  ]
+}
