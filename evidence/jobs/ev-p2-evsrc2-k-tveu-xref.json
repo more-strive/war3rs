@@ -1,0 +1,7 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job K（真·终批）——tveu（单位线）类 vtable：xrefs FUN_6f25bcc0（tveu tag getter）→vtable slot7 位（若在表中）→基→读表→slot3 反编译=单位线 notify 体（死亡 0x80235 线最后缺口；filter 域 0x44≠带类 0x48 故应有独立体）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25bcc0" } }
+ ]
+}

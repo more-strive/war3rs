@@ -1,0 +1,8 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job G（收尾）——玩家单位/玩家事件带类 notify 体 FUN_6f25edc0（FUN_6f25ef50 共享派发助手的另一 caller=带类 slot3 缺口）+vtable 归属+FUN_6f25c2a0（tveu tag 第三站体）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25edc0", "0x6f25c2a0"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f25edc0" } }
+ ]
+}

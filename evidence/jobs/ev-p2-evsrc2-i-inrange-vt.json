@@ -1,0 +1,8 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job I——带类（tvep）vtable 终定位：FUN_6f25c200（slot7 getter 集群缺位员）xrefs→vtable slot7 位→基=−0x1c→读全表（slot3=带类 notify 体+slot14/15 detach+类名）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25c200" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25c200"] } }
+ ]
+}

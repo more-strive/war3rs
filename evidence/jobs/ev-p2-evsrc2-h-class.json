@@ -1,0 +1,9 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job H（终批）——带类 vtable 反查：家族表 slot7=tag getter（0x6f25c210 state/0x6f25c220 in-range/0x6f25c230 region 已证），带类 tag getter=FUN_6f25bc20（thunk FUN_6f1dca90 生成器）→xrefs 找 vtable slot7 位→基=槽位−0x1c→读全表得 slot3=带类 notify 体；另读 0x6f973ec0（FUN_6f25edc0 槽位−0xc——疑似聊天类）全表+类名+COL。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25bc20"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f25bc20" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f973ec0", "length": 136 } }
+ ]
+}

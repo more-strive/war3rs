@@ -1,0 +1,16 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job D——notify 体+fire 站体+vtable 回扫。依据 Job C：①notify 候选体（imm 归函）：FUN_6f25da20（0x80205/06 双命中=区域 notify 候选）/FUN_6f259b80（0x80206）/FUN_6f25f2a0（0x80206）/FUN_6f25f0b0（0x8020b 玩家状态 notify 候选）/FUN_6f25d900（0x8020b）/FUN_6f259eb0（0x8023d）/FUN_6f260d50+df0+eb0（0x6f260 静态注册带）；②in-range fire 站=FUN_6f65e830（0x6f65e8xx CUnit 域双命中）；③wrapper 上游站体：攻击=FUN_6f65dbb0/订单38=FUN_6f65e5e0/订单40=FUN_6f65fb80/Leave=FUN_6f2831b0/Defeat=FUN_6f35c7e0/Victory 站=FUN_6f24bee0；④notify 体 xrefs（vtable 数据引用回扫=订阅类身份）+关键 notify callers（区域检测站候选）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25da20", "0x6f259b80", "0x6f25f2a0", "0x6f25f0b0", "0x6f25d900", "0x6f259eb0", "0x6f260d50", "0x6f260df0", "0x6f260eb0", "0x6f65e830", "0x6f65dbb0", "0x6f65e5e0", "0x6f65fb80", "0x6f2831b0", "0x6f35c7e0", "0x6f24bee0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25da20" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f259b80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25f0b0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25f2a0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65e830" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25da20" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25f0b0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25f2a0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f259eb0" } }
+ ]
+}

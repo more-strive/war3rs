@@ -1,0 +1,547 @@
+E-0263 主摘要（ev-p2-evsrc2 窗，纯取证零行为代码）——触发器事件源第二刀：单位/玩家/区域族源→注册→fire 静态链
+target: testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（每份 raw subject.digest 同值断言）。共享热桥 driver 24588（game127.snapshot，Ghidra 12.1.4；15 job 全热探针，
+零冷启动/零 --stop/零切目标）。承接 E-0247（死亡键族/发射链）、E-0242/E-0248（订阅类族/三层键/差报机制）、
+E-0253（注册 native 值域门/注册核）、E-0211 增补P/Q（注册五步/族1 fire）、E-0094/E-0101/E-0231 af..ai（CObserver 桶路由）。
+
+## §0 job/raw 清单（SHA-256 前 16；全 batch/read_bytes/xrefs/callers/search_bytes，零 isError）
+  raw/out-20261117085804-ev-p2-evsrc2-a-cores-mzaz.json  7a4ff6ee859c37eb  ——  订阅核五体+fire 核四体+联盟核+桶路由体+区域/解析原语（14 体+8 callers）
+  raw/out-20261117090612-ev-p2-evsrc2-b-fire-folk.json  24ab99bb0119b7eb  ——  门查询体+登记原语对+两监听器工厂+解析 thunk 族+生成器对+联盟写侧三体+49 带发射 wrapper 全批+单位线 fire 原语 callers+imm 六搜索
+  raw/out-20261117091131-ev-p2-evsrc2-c-sites-iyla.json  024b67dfe112b6cf  ——  imm 命中归函 22 站+门查询核体+七关键 wrapper callers
+  raw/out-20261117091340-ev-p2-evsrc2-d-notify-2rtk.json  493339d6c18f37f5  ——  notify 候选体十六批（区域/状态/in-range/detach 族）+双线发射站体+胜负/离场上游站+vtable 回扫 xrefs
+  raw/out-20261117091833-ev-p2-evsrc2-e-final-wgn9.json  f3e41b066897a3e3  ——  三订阅类 vtable 直读+tveu tag 三站搜索+router/检测站/派发助手三体+攻击订单站上游 callers
+  raw/out-20261117092246-ev-p2-evsrc2-f-band-vxbi.json  27ce81613b434e3d  ——  带类派发助手 callers+CRegionEventReg vtable 全表+区域 enter/leave 处理体+0x80275 drain 体+tveu 第三站归函
+  raw/out-20261117092450-ev-p2-evsrc2-g-notify-xgrt.json  8d0bbbd287b1d88c  ——  CPlayerChatEvent slot3 体+tveu 第二 tag getter 体+xrefs
+  raw/out-20261117092631-ev-p2-evsrc2-h-class-15ci.json  b666ececa0fe722a  ——  带类 tag getter（tvep）+xrefs+CPlayerChatEvent vtable 全表+类名直读
+  raw/out-20261117092702-job_i-95kl.json  2ce2052d5601cffe  ——  带类 slot7 getter 集群缺位员 xrefs（→0x6f973e34 基）
+  raw/out-20261117092726-job_j-0yhp.json  2b18a816f7f543b0  ——  带类 vtable 0x6f973e34 全表直读（slot3=FUN_6f25ef50 本体）
+  raw/out-20261117092841-job_k-xwk8.json  6cd52f43838e73c9  ——  tveu tag getter FUN_6f25bcc0 xrefs（零 .rdata 引用=不在表内）
+  raw/out-20261117092859-job_l-ajdo.json  1494d13845beb350  ——  slot7 getter 集群三邻（col+/tvsg/dcsw）+xrefs
+  raw/out-20261117092948-job_m-ymo3.json  b0f1a1590abb70b6  ——  tveu 第二 getter FUN_6f25c2a0 xrefs（→0x6f9743d4）
+  raw/out-20261117093001-job_n-hupw.json  a1aef04fc31985ea  ——  CUnitEventReg vtable 0x6f9743b8 全表直读（类名直读+slot3=FUN_6f25f5a0）
+  raw/out-20261117093029-job_o-ku66.json  13a347b7c27aaac3  ——  CUnitEventReg slot3=FUN_6f25f5a0 反编译（单位线 notify 终体）
+
+## §1 机械提取：批体清单（地址/伪码字节数）
+  [cores] 0x6f25c8e0 FUN_6f25c8e0 1312
+  [cores] 0x6f25c9a0 FUN_6f25c9a0 1901
+  [cores] 0x6f25cbd0 FUN_6f25cbd0 1646
+  [cores] 0x6f25cac0 FUN_6f25cac0 1868
+  [cores] 0x6f25ce40 FUN_6f25ce40 1416
+  [cores] 0x6f242e80 FUN_6f242e80 1241
+  [cores] 0x6f245080 FUN_6f245080 1786
+  [cores] 0x6f2451c0 FUN_6f2451c0 558
+  [cores] 0x6f65d6e0 FUN_6f65d6e0 1852
+  [cores] 0x6f0562e0 FUN_6f0562e0 147
+  [cores] 0x6f1d12d0 FUN_6f1d12d0 1749
+  [cores] 0x6f25c2d0 FUN_6f25c2d0 651
+  [cores] 0x6f67c1e0 FUN_6f67c1e0 583
+  [cores] 0x6f67b560 FUN_6f67b560 583
+  [fire] 0x6f0566d0 FUN_6f0566d0 208
+  [fire] 0x6f042c80 FUN_6f042c80 160
+  [fire] 0x6f042ca0 FUN_6f042ca0 160
+  [fire] 0x6f03ee40 FUN_6f03ee40 728
+  [fire] 0x6f24bde0 FUN_6f24bde0 228
+  [fire] 0x6f1dcb40 FUN_6f1dcb40 972
+  [fire] 0x6f1dca90 FUN_6f1dca90 972
+  [fire] 0x6f1dce00 FUN_6f1dce00 972
+  [fire] 0x6f1dcca0 FUN_6f1dcca0 972
+  [fire] 0x6f1dd640 FUN_6f1dd640 972
+  [fire] 0x6f25bcc0 FUN_6f25bcc0 65
+  [fire] 0x6f25bc60 FUN_6f25bc60 65
+  [fire] 0x6f209b80 FUN_6f209b80 1309
+  [fire] 0x6f226de0 FUN_6f226de0 1279
+  [fire] 0x6f23de10 FUN_6f23de10 174
+  [fire] 0x6f241de0 FUN_6f241de0 772
+  [fire] 0x6f241f40 FUN_6f241f40 1246
+  [fire] 0x6f242050 FUN_6f242050 1157
+  [fire] 0x6f242140 FUN_6f242140 1157
+  [fire] 0x6f242230 FUN_6f242230 1199
+  [fire] 0x6f242330 FUN_6f242330 1199
+  [fire] 0x6f242430 FUN_6f242430 1199
+  [fire] 0x6f242530 FUN_6f242530 1199
+  [fire] 0x6f242630 FUN_6f242630 1199
+  [fire] 0x6f242730 FUN_6f242730 1281
+  [fire] 0x6f242830 FUN_6f242830 1157
+  [fire] 0x6f242980 FUN_6f242980 1246
+  [fire] 0x6f242a80 FUN_6f242a80 1250
+  [fire] 0x6f242b80 FUN_6f242b80 1194
+  [fire] 0x6f242c80 FUN_6f242c80 1194
+  [fire] 0x6f242d80 FUN_6f242d80 1194
+  [fire] 0x6f242f90 FUN_6f242f90 1194
+  [fire] 0x6f243090 FUN_6f243090 1194
+  [fire] 0x6f243190 FUN_6f243190 1194
+  [fire] 0x6f243290 FUN_6f243290 1246
+  [fire] 0x6f243390 FUN_6f243390 1194
+  [fire] 0x6f243490 FUN_6f243490 1241
+  [fire] 0x6f2435a0 FUN_6f2435a0 1246
+  [fire] 0x6f2436a0 FUN_6f2436a0 1293
+  [fire] 0x6f2437b0 FUN_6f2437b0 1246
+  [fire] 0x6f2438b0 FUN_6f2438b0 1241
+  [fire] 0x6f2439c0 FUN_6f2439c0 1246
+  [fire] 0x6f243ac0 FUN_6f243ac0 1240
+  [fire] 0x6f243bc0 FUN_6f243bc0 1240
+  [fire] 0x6f243cc0 FUN_6f243cc0 1240
+  [fire] 0x6f243dc0 FUN_6f243dc0 1194
+  [fire] 0x6f243ec0 FUN_6f243ec0 1293
+  [fire] 0x6f243fd0 FUN_6f243fd0 1293
+  [fire] 0x6f2440e0 FUN_6f2440e0 1241
+  [fire] 0x6f2441f0 FUN_6f2441f0 1241
+  [fire] 0x6f244300 FUN_6f244300 1241
+  [fire] 0x6f244410 FUN_6f244410 1241
+  [fire] 0x6f244520 FUN_6f244520 1241
+  [fire] 0x6f244630 FUN_6f244630 1246
+  [fire] 0x6f244730 FUN_6f244730 1241
+  [fire] 0x6f244840 FUN_6f244840 1235
+  [fire] 0x6f244950 FUN_6f244950 1246
+  [fire] 0x6f244a50 FUN_6f244a50 1235
+  [fire] 0x6f244b60 FUN_6f244b60 1235
+  [fire] 0x6f244c70 FUN_6f244c70 1235
+  [fire] 0x6f244d80 FUN_6f244d80 1235
+  [fire] 0x6f244e90 FUN_6f244e90 1246
+  [fire] 0x6f244f90 FUN_6f244f90 1157
+  [sites] 0x6f056710 FUN_6f056710 1482
+  [notify] 0x6f25da20 FUN_6f25da20 1520
+  [notify] 0x6f259b80 FUN_6f259b80 3193
+  [notify] 0x6f25f2a0 FUN_6f25f2a0 179
+  [notify] 0x6f25f0b0 FUN_6f25f0b0 2323
+  [notify] 0x6f25d900 FUN_6f25d900 710
+  [notify] 0x6f259eb0 FUN_6f259eb0 1134
+  [notify] 0x6f260d50 FUN_6f260d50 966
+  [notify] 0x6f260df0 FUN_6f260df0 1128
+  [notify] 0x6f260eb0 FUN_6f260eb0 1520
+  [notify] 0x6f65e830 FUN_6f65e830 1321
+  [notify] 0x6f65dbb0 FUN_6f65dbb0 1458
+  [notify] 0x6f65e5e0 FUN_6f65e5e0 2773
+  [notify] 0x6f65fb80 FUN_6f65fb80 3181
+  [notify] 0x6f2831b0 FUN_6f2831b0 1246
+  [notify] 0x6f35c7e0 FUN_6f35c7e0 236
+  [notify] 0x6f24bee0 FUN_6f24bee0 1093
+  [final] 0x6f25f2d0 FUN_6f25f2d0 906
+  [final] 0x6f477a50 FUN_6f477a50 5019
+  [final] 0x6f25ef50 FUN_6f25ef50 1464
+  [band] 0x6f259f90 FUN_6f259f90 2294
+  [band] 0x6f259b80 FUN_6f259b80 3193
+  [notify] 0x6f25edc0 FUN_6f25edc0 1809
+  [notify] 0x6f25c2a0 FUN_6f25c2a0 65
+  [class] 0x6f25bc20 FUN_6f25bc20 65
+  [vt] 0x6f25c200 FUN_6f25c200 65
+  [getters] 0x6f25c1e0 FUN_6f25c1e0 65
+  [getters] 0x6f25c1d0 FUN_6f25c1d0 65
+  [getters] 0x6f25c240 FUN_6f25c240 65
+  [unitslot3] 0x6f25f5a0 FUN_6f25f5a0 1457
+
+## §2 机械提取：callers / xrefs
+  CALLERS 0x6f242e80 <- 0x6f65e170
+  CALLERS 0x6f245080 <- 0x6f241de0 0x6f241f40 0x6f242050 0x6f242140 0x6f242230 0x6f242330 0x6f242430 0x6f242530 0x6f242630 0x6f242730 0x6f242830 0x6f242980 0x6f242a80 0x6f242b80 0x6f242c80 0x6f242d80 0x6f242e80 0x6f242f90 0x6f243090 0x6f243190 0x6f243290 0x6f243390 0x6f243490 0x6f2435a0 0x6f2436a0 0x6f2437b0 0x6f2438b0 0x6f2439c0 0x6f243ac0 0x6f243bc0 0x6f243cc0 0x6f243dc0 0x6f243ec0 0x6f243fd0 0x6f2440e0 0x6f2441f0 0x6f244300 0x6f244410 0x6f244520 0x6f244630 0x6f244730 0x6f244840 0x6f244950 0x6f244a50 0x6f244b60 0x6f244c70 0x6f244d80 0x6f244e90 0x6f244f90
+  CALLERS 0x6f0562e0 <- 0x6f0991f0
+  CALLERS 0x6f25cbd0 <- 0x6f1f9390 0x6f1f97a0
+  CALLERS 0x6f25cac0 <- 0x6f1fa170
+  CALLERS 0x6f25c9a0 <- 0x6f1f9b40
+  CALLERS 0x6f65d6e0 <- 0x6f65c740 0x6f65c8b0 0x6f65cb00 0x6f65cc10 0x6f65cd10 0x6f65ce20 0x6f65cf30 0x6f65d040 0x6f65d220 0x6f65d5c0 0x6f65d800 0x6f65d980 0x6f65daa0 0x6f65dbb0 0x6f65dcd0 0x6f65ddf0 0x6f65df00 0x6f65e010 0x6f65e170 0x6f65e290 0x6f65e3a0 0x6f65e4c0 0x6f65e5e0 0x6f65e830 0x6f65e9d0 0x6f65eb00 0x6f65ed20 0x6f65ee40 0x6f65ef60 0x6f65f080 0x6f65f1a0 0x6f65f2d0 0x6f65f400 0x6f65f580 0x6f65f700 0x6f65f880 0x6f65fa00 0x6f65fb80 0x6f65fdb0 0x6f65fed0 0x6f65fff0 0x6f660110 0x6f660230 0x6f660350 0x6f660470
+  CALLERS 0x6f042c80 <- 0x6f25cbd0
+  CALLERS 0x6f042ca0 <- 0x6f25cbd0
+  CALLERS 0x6f03ee40 <- 0x6f25cac0 0x6f3daf00 0x6f3edea0 0x6f3ee120 0x6f3ee1e0 0x6f3ee2a0 0x6f3fecb0 0x6f414b40 0x6f418dd0 0x6f506d60 0x6f507b80 0x6f512c90 0x6f56f210 0x6f5e8a30 0x6f5e8b50 0x6f5e8c20 0x6f5e8d00 0x6f5e8de0 0x6f5e8eb0 0x6f5e8f70 0x6f5e9040 0x6f5e9110 0x6f5e9250 0x6f5e9310 0x6f5e93f0 0x6f5e94a0 0x6f5e9570 0x6f5e9840 0x6f5e98f0 0x6f5e99c0 0x6f5e9ab0 0x6f5e9b80 0x6f5e9ca0 0x6f624d60 0x6f6b1ea0 0x6f6b26c0 0x6f6bc6c0 0x6f8a7ea0
+  CALLERS 0x6f24bde0 <- 0x6f24b900 0x6f24b9e0 0x6f24bac0 0x6f24bba0 0x6f24bc50 0x6f24bd30 0x6f25c9a0
+  CALLERS 0x6f209b80 <- 0x6f1bf560 0x6f1bf700 0x6f1bf720 0x6f1bf740 0x6f1bf760 0x6f1bf780 0x6f1bf7a0 0x6f1ca1e0 0x6f1cc1b0 0x6f1f6030 0x6f209e90 0x6f23dd70 0x6f23dd90 0x6f251000 0x6f280690
+  CALLERS 0x6f242980 <- 0x6f65dbb0
+  CALLERS 0x6f243490 <- 0x6f65e5e0
+  CALLERS 0x6f244730 <- 0x6f65fb80
+  CALLERS 0x6f242830 <- 0x6f2831b0 0x6f284b10 0x6f284c60
+  CALLERS 0x6f242050 <- 0x6f24bee0 0x6f35c7e0
+  CALLERS 0x6f244f90 <- 0x6f24bee0 0x6f35cfb0
+  CALLERS 0x6f241f40 <- 0x6f251610
+  CALLERS 0x6f25da20 <- 
+  CALLERS 0x6f259b80 <- 0x6f25f2d0
+  CALLERS 0x6f25f0b0 <- 
+  CALLERS 0x6f25f2a0 <- 
+  CALLERS 0x6f65e830 <- 0x6f477a50
+  XREFS 0x6f25da20 <- 0x6f9740ec
+  XREFS 0x6f25f0b0 <- 0x6f973f7c
+  XREFS 0x6f25f2a0 <- 0x6f974020
+  XREFS 0x6f259eb0 <- 0x6f25f2b6
+  CALLERS 0x6f65dbb0 <- 0x6f477a50
+  CALLERS 0x6f65e5e0 <- 0x6f65d4b0 0x6f66b060
+  CALLERS 0x6f65fb80 <- 0x6f406650 0x6f65d4b0 0x6f66b060
+  CALLERS 0x6f25ef50 <- 0x6f25edc0 0x6f25f0b0
+  XREFS 0x6f25f2d0 <- 0x6f9740bc
+  XREFS 0x6f25edc0 <- 0x6f973ecc
+  XREFS 0x6f25bc20 <- 0x6f1d467f 0x6f1d839f 0x6f1dcaa5 0x6f1dcab4 0x6f1dcaea 0x6f260525 0x6f260565
+  XREFS 0x6f25c200 <- 0x6f973e50
+  XREFS 0x6f25bcc0 <- 0x6f1d549f 0x6f1d8b1f 0x6f1dd655 0x6f1dd664 0x6f1dd69a 0x6f2606a5
+  XREFS 0x6f25c1e0 <- 0x6f974524
+  XREFS 0x6f25c1d0 <- 0x6f973da0
+  XREFS 0x6f25c240 <- 0x6f971798
+  XREFS 0x6f25c2a0 <- 0x6f9743d4
+
+## §3 机械提取：search_bytes 命中
+  PATTERN c8 90 19 40 (0): 
+  PATTERN c9 90 19 40 (0): 
+  PATTERN 05 02 08 00 (5): 0x6f1e213b 0x6f25cc8e 0x6f25cc93 0x6f25daa9 0x6f260f39
+  PATTERN 06 02 08 00 (7): 0x6f1e2f1b 0x6f259c3a 0x6f25ccb3 0x6f25ccb8 0x6f25dafe 0x6f25f2aa 0x6f260f8e
+  PATTERN 3d 02 08 00 (8): 0x6f259f38 0x6f25cb0e 0x6f25cbab 0x6f25cbb0 0x6f25d9f5 0x6f260e81 0x6f65e85e 0x6f65e8e5
+  PATTERN 0b 02 08 00 (9): 0x6f1e235b 0x6f249448 0x6f24c188 0x6f25ca9d 0x6f25caa2 0x6f25d94e 0x6f25f1d9 0x6f25f1e7 0x6f260dbb
+  PATTERN 74 76 65 75 (3): 0x6f25bcc1 0x6f25c2a1 0x6f26068d
+
+## §4 机械提取：read_bytes vtable 全表（slot 逐项）
+  TABLE 0x6f973f70
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f257970 name-blob=b'py%o'
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25f0b0
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c210
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258040
+    +0x28 slot10: 0x6f258170
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f2598f0
+    +0x38 slot14: 0x6f260d50
+    +0x3c slot15: 0x6f25d900
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f258560
+    +0x48 slot18: 0x6f2615e0
+    +0x4c slot19: 0x6f25e2d0
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25be60
+    +0x5c slot23: 0x6f0385d0
+  TABLE 0x6f974014
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f257a20 name-blob=b' z%o'
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25f2a0
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c220
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258040
+    +0x28 slot10: 0x6f258110
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f259920
+    +0x38 slot14: 0x6f260df0
+    +0x3c slot15: 0x6f25d980
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f258490
+    +0x48 slot18: 0x6f2614f0
+    +0x4c slot19: 0x6f25e190
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25be70
+    +0x5c slot23: 0x6f0385d0
+  TABLE 0x6f9740e0
+    +0x00 slot00: 0x6f038ba0
+    +0x04 slot01: 0x6f259980
+    +0x08 slot02: 0x6f260eb0
+    +0x0c slot03: 0x6f25da20
+    +0x10 slot04: 0x6f021bc0
+    +0x14 slot05: 0x6f258490
+    +0x18 slot06: 0x6f2614f0
+    +0x1c slot07: 0x6f25e190
+    +0x20 slot08: 0x6f039300
+    +0x24 slot09: 0x6f038da0
+    +0x28 slot10: 0x6f25be80
+    +0x2c slot11: 0x6f0385d0
+    +0x30 slot12: 0x6f021a90
+    +0x34 slot13: 0x6f0219d0
+    +0x38 slot14: 0x6f021760
+    +0x3c slot15: 0x6f021740
+    +0x40 slot16: 0x6f0217e0
+    +0x44 slot17: 0x6f0217c0
+    +0x48 slot18: 0x67655243 name-blob=b'CReg'
+    +0x4c slot19: 0x456e6f69 name-blob=b'ionE'
+    +0x50 slot20: 0x746e6576 name-blob=b'vent'
+    +0x54 slot21: 0x00676552
+    +0x58 slot22: 0x6fa7cecc
+    +0x5c slot23: 0x6f25a990
+  TABLE 0x6f9740b0
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f257ac0
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25f2d0
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c230
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258040
+    +0x28 slot10: 0x6f258110
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f259980
+    +0x38 slot14: 0x6f260eb0
+    +0x3c slot15: 0x6f25da20
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f258490
+    +0x48 slot18: 0x6f2614f0
+    +0x4c slot19: 0x6f25e190
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25be80
+    +0x5c slot23: 0x6f0385d0
+    +0x60 slot24: 0x6f021a90
+    +0x64 slot25: 0x6f0219d0
+    +0x68 slot26: 0x6f021760
+    +0x6c slot27: 0x6f021740
+    +0x70 slot28: 0x6f0217e0
+    +0x74 slot29: 0x6f0217c0
+    +0x78 slot30: 0x67655243 name-blob=b'CReg'
+    +0x7c slot31: 0x456e6f69 name-blob=b'ionE'
+    +0x80 slot32: 0x746e6576 name-blob=b'vent'
+    +0x84 slot33: 0x00676552
+    +0x88 slot34: 0x6fa7cecc
+    +0x8c slot35: 0x6f25a990
+  TABLE 0x6fbe4e10
+    +0x00 slot00: 0x00000000
+    +0x04 slot01: 0x00000000
+    +0x08 slot02: 0x00000000
+    +0x0c slot03: 0x00000000
+  TABLE 0x6f973ec0
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f257840 name-blob=b'@x%o'
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25edc0
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c1f0
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258040
+    +0x28 slot10: 0x6f258130
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f259880
+    +0x38 slot14: 0x6f260bd0
+    +0x3c slot15: 0x6f25d750
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f2584c0
+    +0x48 slot18: 0x6f261540
+    +0x4c slot19: 0x6f25e210
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25be40
+    +0x5c slot23: 0x6f0385d0
+    +0x60 slot24: 0x6f021a90
+    +0x64 slot25: 0x6f0219d0
+    +0x68 slot26: 0x6f021760
+    +0x6c slot27: 0x6f021740
+    +0x70 slot28: 0x6f0217e0
+    +0x74 slot29: 0x6f0217c0
+    +0x78 slot30: 0x616c5043 name-blob=b'CPla'
+    +0x7c slot31: 0x43726579 name-blob=b'yerC'
+    +0x80 slot32: 0x45746168 name-blob=b'hatE'
+    +0x84 slot33: 0x746e6576 name-blob=b'vent'
+  TABLE 0x6f973e34
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f2578e0
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25ef50
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c200
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258040
+    +0x28 slot10: 0x6f258150
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f259880
+    +0x38 slot14: 0x6f260cb0
+    +0x3c slot15: 0x6f25d860
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f258510
+    +0x48 slot18: 0x6f261560
+    +0x4c slot19: 0x6f25e240
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25be50
+    +0x5c slot23: 0x6f0385d0
+    +0x60 slot24: 0x6f021a90
+    +0x64 slot25: 0x6f0219d0
+    +0x68 slot26: 0x6f021760
+    +0x6c slot27: 0x6f021740
+    +0x70 slot28: 0x6f0217e0
+    +0x74 slot29: 0x6f0217c0
+    +0x78 slot30: 0x6fa7cb70
+    +0x7c slot31: 0x6f25a670
+    +0x80 slot32: 0x6f259420
+    +0x84 slot33: 0x6f258b60
+  TABLE 0x6f9743b8
+    +0x00 slot00: 0x6f0218c0
+    +0x04 slot01: 0x6f257db0
+    +0x08 slot02: 0x6f056af0
+    +0x0c slot03: 0x6f25f5a0
+    +0x10 slot04: 0x6f0562e0
+    +0x14 slot05: 0x6f056300
+    +0x18 slot06: 0x6f038eb0
+    +0x1c slot07: 0x6f25c2a0
+    +0x20 slot08: 0x6f0385c0
+    +0x24 slot09: 0x6f258060
+    +0x28 slot10: 0x6f258110
+    +0x2c slot11: 0x6f038bb0
+    +0x30 slot12: 0x6f038ba0
+    +0x34 slot13: 0x6f259ac0
+    +0x38 slot14: 0x6f261190
+    +0x3c slot15: 0x6f25dd00
+    +0x40 slot16: 0x6f021bc0
+    +0x44 slot17: 0x6f258610
+    +0x48 slot18: 0x6f2614f0
+    +0x4c slot19: 0x6f25e190
+    +0x50 slot20: 0x6f039300
+    +0x54 slot21: 0x6f038da0
+    +0x58 slot22: 0x6f25bef0
+    +0x5c slot23: 0x6f0385d0
+    +0x60 slot24: 0x6f021a90
+    +0x64 slot25: 0x6f0219d0
+    +0x68 slot26: 0x6f021760
+    +0x6c slot27: 0x6f021740
+    +0x70 slot28: 0x6f0217e0
+    +0x74 slot29: 0x6f0217c0
+    +0x78 slot30: 0x696e5543 name-blob=b'CUni'
+    +0x7c slot31: 0x65764574 name-blob=b'tEve'
+    +0x80 slot32: 0x6552746e name-blob=b'ntRe'
+    +0x84 slot33: 0x00000067
+
+## §5 事实段A：fire 核与分发宿主（体级）
+- FUN_6f0566d0(在册门)=this->vt+8 桶表指针门 [this+8]!=0 -> FUN_6f056710(key,0) 桶查询；零注册短路全族通用。
+- FUN_6f0562e0（CObserver 槽4 路由体，147B 全体）=`this->vt[5](*(evt+8),evt)` 纯转发——槽5=多态覆写点，
+  槽5 基实现 FUN_6f056300（E-0094①）->FUN_6f056340 桶走查->node[2]->vt+0xC（E-0101③）=CTriggerWar3 槽3 分发站。
+- FUN_6f245080(key,source)=全域激发核：Ordinal_401(0x14,"CPlayerWar3.cpp",0x76b) 构 CScriptEvent{+8=key,+0x10=source}
+  +FUN_6f1c3200+FUN_6f26b980(3,this,0) ctx 压槽3+FUN_6f2651d0(source,1) 源对象句柄注册（GetTriggerUnit 族底座）+
+  FUN_6f25bc60(tag "dcsw" 源活性门 vt+0x1c)->this->vt slot4(event) 分发->FUN_6f2662e0(句柄) 回收。this=分发宿主。
+- **分发宿主=拥有者玩家桶（asm 钉）**：FUN_6f65e170 `MOV EBX,ECX;PUSH [ebp+8];PUSH EBX;CALL 0x6f668890;MOV ECX,EAX;
+  CALL 0x6f242e80`——FUN_6f668890=GetOwningPlayer 核（E-0253 §3 互证），返回值=owner 玩家记录直入 ECX。
+  玩家单位带 47+key 全走 owner 玩家对象桶；0x80235/0x8023d/0x8024b/0x8024d/0x8023e 单位线走单位自桶（FUN_6f65d6e0）。
+- FUN_6f242e80(0x80214 专用)=gate FUN_6f0566d0(0x80214)->AGILE 借出链(FUN_6f0219f0->[+0x70]->FUN_6f038b20->
+  FUN_6f1012b0(1)->[+0x54] 事件 ctx 对象)+FUN_6f24d0b0(in_ECX=owner)/FUN_6f24d3c0(key)/vt+0x60/FUN_6f24d000(source)
+  填充->FUN_6f245080(0x80214,ctx)。唯一 caller=FUN_6f65e170（死亡发射体）=键专用非通用。
+
+## §6 事实段B：带发射 wrapper 族普查（FUN_6f245080 callers 49 站全录）
+- 47 键一对一 wrapper（0x6f241de0..0x6f244f90 连片；0x6f242e80=死亡 0x80214、0x6f241de0=带头无键站）：每站=gate
+  FUN_6f0566d0(键)+AGILE 借出+填充体选择（{FUN_6f24d0b0}素键族/{+FUN_6f24d3c0}双填充族/订单族 FUN_6f24cf80/
+  咒语族 FUN_6f24d2b0）+FUN_6f245080(键,ctx)。key->wrapper 全映射（§2 CALLERS 段 mechanical）。
+- 语料对合（ev-p2-deathsource_commonj.txt f5295319）：0x8020d=EVENT_PLAYER_DEFEAT(13)/0x8020e=VICTORY(14)/
+  0x8020f=LEAVE(15)/0x80211=END_CINEMATIC(17)/0x80212=UNIT_ATTACKED(18)/0x80213=RESCUED(19)/0x80214=DEATH(20)/
+  0x80226..0x80229=ISSUED_ORDER(38)/POINT_ORDER(39)/TARGET_ORDER(40)/HERO_LEVEL(41)/0x8030d..0x80318=269..280
+  SELL..PAWN_ITEM 带。0x80260=引擎内部键（注册门 {0xb..0x11}∪{0x105..0x10c} 外——触发器不可注册）。
+- 上游站：攻击=FUN_6f65dbb0（唯一 caller，0x80212+0x8023e 双线）<-FUN_6f477a50（能力/目标执行站，
+  "AttackHalfAngle" 在体+观察者对门 [+0x70]&[+0x6c]!=0xffffffff——源有效性门同形）；攻击逻辑体=线A 域不越。
+  订单 target=FUN_6f65e5e0（0x80226+0x8024b=ISSUED_ORDER(75) 双线，owner 解析+FUN_6f67c1e0/FUN_6f67b500 填充+
+  FUN_6f668890(in_ECX,ctx)->FUN_6f243490+FUN_6f2684e0->FUN_6f65d6e0(0x8024b)）；订单 unit=FUN_6f65fb80（0x80228+
+  0x8024d=ISSUED_TARGET_ORDER(77) 双线）；两站共享 callers=FUN_6f65d4b0/FUN_6f66b060（订单下发核族=E-0210 域相邻）。
+  胜负=FUN_6f244f90/FUN_6f242050<-FUN_6f24bee0（槽状态写站 [player+0x270]=1->FUN_6f039860==3->FUN_6f039900(result)
+  ->[+0x270]=2；result 0=VICTORY/1=DEFEAT；param_1∈{0,1,2} 走 FUN_6f30f7f0 门族）+FUN_6f35c7e0/FUN_6f35cfb0
+  （GOM 结算链站——E-0177 域互证）。离场=FUN_6f242830<-FUN_6f2831b0/FUN_6f284b10/FUN_6f284c60（会话域：
+  [player+0x270]==1(PLAYING)+FUN_6f1c3360(0)==3 门->FUN_6f242830+[+0x270]=2 转移）。
+
+## §7 事实段C：订阅类五族定谳（vtable 全表+类名直读）
+- **带类（PlayerEvent+PlayerUnitEvent 共用）** vtable=**0x6f973e34**（slot7 tag getter FUN_6f25c200 返
+  0x70657674="tvep"）：**slot3=FUN_6f25ef50 本体**（共享派发助手兼 notify——无独立体）。FUN_6f25ef50=键门
+  this[0x34]==evt+8；带键 {0x80212..0x80233}∪{0x8030d..0x80318} 走 unit 源臂（evt+0x10 源对象 vt+100 槽25->
+  ctx 压槽7->filter [this+0x48] vt+0x78 评估->FUN_6f2486f0->ctx 压槽0）；非带键（PlayerEvent 族 0x8020b..0x80211）
+  跳过 unit 臂直落尾段；尾段=FUN_6f2483c0->ctx 压槽3（玩家）+FUN_6f206680(evt+0x10 源)+evt+0xc=this->
+  this->vt slot4 分发->sub 桶->trigger->CTriggerWar3 槽3。slot14=FUN_6f260cb0/slot15=FUN_6f25d860（detach 族）。
+- **CUnitEventReg（单位线 UnitEvent/FilterUnitEvent）** vtable=**0x6f9743b8**（slot7 getter FUN_6f25c2a0 返
+  0x75657674="tveu"；类名串 "CUnitEventReg" 直读 @0x6f974430）：**slot3=FUN_6f25f5a0**（全体=键门 this[0x34]==
+  evt+8->单位带门 {0x8023c..0x80258}(=ACQUIRED_TARGET(60)..LOADED(88))∪{0x8031e..0x80329}(286..297) 内走 filter
+  [this+0x44] vt+0x78 评估（FilterUnitEvent 通道与 UnitEvent 惰建 FUN_6f258d60 同域）+源对象 vt+0x60 槽24->ctx
+  压槽7；尾段=源->FUN_6f037350 会话门->[+0x14/0x18] owner 对写 [this+0x24/0x28]（缺席 -1/-1）+FUN_6f6697b0->
+  ctx 压槽0+FUN_6f668890->ctx 压槽3（owner）+evt+0xc=this->vt slot4 分发->trigger。slot14=FUN_6f261190/
+  slot15=FUN_6f25dd00（detach 族）。
+- **CRegionEventReg（区域 enter/leave 共用）** vtable=**0x6f9740b0**（slot7 getter FUN_6f25c230；类名串
+  "CRegionEventReg" 直读 @0x6f974128）：slot3=**FUN_6f25f2d0（router）**——键臂 {0x80275->FUN_6f259b80(pending
+  drain)/0x401900c8->FUN_6f259f90(evt,1)/0x401900c9->FUN_6f259f90(evt,0)}；**slot15=FUN_6f25da20**（enter/leave
+  notify→trigger 派发体：FUN_6f038c60+内键带 0xd0000..0xd0400 遍历 this->vt+0x54(slot21=0x6f038da0 共享 notify
+  原语) 0x400 步进+DAT_6fbe4234(CAgentWar3.h:0x3d) 事件对 {0x80205,this}/{0x80206,this} 经 slot21 分发->sub 桶->
+  trigger）；slot14=FUN_6f260eb0（detach 0x80205/0x80206 双键+内键带 sweep）。
+- **PlayerState 类** vtable=**0x6f973f70**（slot7 getter FUN_6f25c210）：slot3=**FUN_6f25f0b0**（门=[this+0x38]&
+  [this+0x3c]!=0xffffffff 玩家槽对有效性+FUN_6f044150 观察者链+会话门；[evt+8]==0 臂=listener 差报：
+  FUN_6f039860 读现行+FUN_6f053b90->FUN_6f1e0540([this+0x4c]=0x80101+limitop 六键比较核 E-0242 §4) vs
+  [this+0x54]=limit->过门则写 [this+0x34]=0x8020b+栈构 CScriptEvent{0x8020b}->FUN_6f24cd10(0)->FUN_6f25ef50
+  派发）；slot14=FUN_6f260d50/slot15=FUN_6f25d900（detach 0x8020b）。注册核 FUN_6f25c9a0=[obj+0xd/0x13]=0x80101+
+  limitop+[obj+0x50] FloatMini(param_5,1)+[obj+0x44]=state+FUN_6f24bde0(&player,state,**0**,sub,0)=FUN_6f039880
+  IntegerListener 工厂薄包装（通知键=0 与 notify 门对合✓）+trigger 挂 **固定键 0x8020b**（=EVENT_PLAYER_STATE_LIMIT(11)
+  语料✓；键算术不适用=对象参数族第四枚固定键）。
+- **CPlayerChatEvent（聊天类）** vtable=**0x6f973ec0**（slot7 getter FUN_6f25c1f0；类名串 "CPlayerChatEvent" 直读
+  @0x6f973f38）：slot3=FUN_6f25edc0 双臂——0x80210（=EVENT_PLAYER_CHAT(16) 语料✓）聊天匹配臂（FUN_6f0516f0 串读+
+  Ordinal_501 strncpy 0x401+Ordinal_579+匹配体 FUN_6f25d160/FUN_6f050cb0 按 [this+0x4c] 臂选->命中 FUN_6f2526c0()
+  派发〔体未逐=沿留〕）；0x80260 臂（FUN_6f248020()==this 单例门+同匹配对->FUN_6f25ef50 转发）。
+- **UnitInRange 类** vtable=**0x6f974014**（slot7 getter FUN_6f25c220）：slot3=**FUN_6f25f2a0（router）**——
+  0x8023d->FUN_6f259eb0（真 notify：payload 门+FUN_6f1b9690+ctx 压槽0/7+filter [this+0x38] vt+0x78 评估->
+  param[2]=0x8023d+param[3]=this->this->vt slot4 分发）；slot14=FUN_6f260df0/slot15=FUN_6f25d980（detach 0x8023d）。
+- 注册核三体（本窗新 body 级）：FUN_6f25cbd0(region)=[+0x34]=region 对象（借出形 vt+0x1c 活性门）/[+0x38]=filter/
+  **enter(旗标1)=FUN_6f042c80(0x401900c8,this)+trigger 挂固定键 0x80205；leave(旗标0)=FUN_6f042ca0(0x401900c9,this)
+  +固定键 0x80206**——两原语体=this->vt slot2(键,键,sub) 自节点注册；FUN_6f25cac0(in-range)=unit vt+0xb8+FUN_6f03b720
+  位置读->**FUN_6f03ee40(&unit,range,0x8023d,0,this,0)=RangeListener 工厂（"Position.cpp:0xb6"，0x10B 对象）**->
+  FUN_6f045f20(uVar1,this,range,0x8023d,this,unit,0) 注册+trigger 挂固定键 **0x8023d**（=EVENT_UNIT_TARGET_IN_RANGE(61)
+  语料✓）；联盟核 FUN_6f25c2d0=player 槽对 [+0x48/0x4c]+FUN_6f25c6f0(this,alliancetype,5,&DAT_6fbb81d4)（复用整数线
+  填充：limitop=5->0x80106 不等键+limit=0.0f）+trigger 挂固定键 **0x8020c**（=EVENT_PLAYER_ALLIANCE_CHANGED(12) 语料✓）。
+- in-range fire 站=**FUN_6f65e830**（gate 0x8023d->借出 ctx->FUN_6f67c1e0(in_ECX)/FUN_6f67b560(param_1)->
+  FUN_6f65d6e0(0x8023d,ctx) 单位桶分发）；上游=FUN_6f477a50（唯一 caller）。
+
+## §8 事实段D：区域链全环（唯一空洞=上游检测站）
+- 注册（FUN_6f25cbd0 体级，两 native 0x6f1f9390/0x6f1f97a0 仅二 caller）-> 订阅挂接（0x401900c8/c9 类别键自节点）->
+  某站以 CEvent{0x401900c8/c9} 分发至订阅（**该派发体未定位=0x401900c8/0x401900c9 全库 imm 零命中（search_bytes）**
+  ——候选解释：键经寄存器/表载入非 imm32 立即数；上游=区域进出判定域=E-0250 位置域相邻沿留）-> router slot3
+  FUN_6f25f2d0 -> FUN_6f259f90（体级：payload 门+FUN_6f1b9690+ctx 压槽7+filter [this+0x38] vt+0x78 门->**AURegionEvent**
+  节点（分配串 s___AURegionEvent___6fb870fc 直读）入 [this+0x54] 链+**FUN_6f043700(&0.0f,0x80275,this,0,0) pending 键注册**）
+  -> 0x80275 notify -> **FUN_6f259b80（drain 全体）**：逐节点 slot 域解析（DAT_6fbe40a8 槽表+观察者活性复检）->ctx 压槽0->
+  **栈构 CScriptEvent{键=0x80206-(flag!=0)}=enter(1)->0x80205/leave(0)->0x80206**->FUN_6f668890 owner->this->vt slot4
+  分发->trigger->CTriggerWar3 槽3。0x80275=分发站特例键 0x80274 相邻族（KEY_PENDING_DECREMENT 域=触发器待决域）。
+
+## §9 事实段E：联盟写侧交叉证实 + E-0242 写监视通道对照
+- SetPlayerAlliance 置位/清位支 **FUN_6f209b80/FUN_6f226de0（体级）**：uVar3=1<<(type&0x1f) 掩码->**FUN_6f039860()
+  读+FUN_6f039900(uVar5|uVar3 / uVar5&~uVar3) 整数 stat 写对**（E-0248 写侧链同体——差报即发）+自联合特支（type==6）+
+  type==0（PASSIVE）FUN_6f33e1b0/FUN_6f3350c0+type==7 FUN_6f3598e0 引擎消费臂。写对象=FUN_6f23de10(type,slot) 态代理
+  （体=[this+0x38] 缺席惰建 FUN_6f23f770）=**玩家域+id*0x10+0x38**（E-0248 槽31 选址器 FUN_6f25bcf0 对合✓✓）。
+  => 交叉链闭：SetPlayerAlliance->态代理 stat 写->差报->CAllianceEventReg notify FUN_6f25e560（E-0242 §4）->
+  CEvent{0x8020c}->trigger->分发站。
+- **E-0242 对照（零新投，库内引用）**：VariableEvent 写监视通道（解释器 case 0x11/0x12->回调 B FUN_6f269860->名查->
+  CGameVarChangedEvent{0x80268}->slot4/slot5->FUN_6f056340 桶->CVariableEventReg notify->0x80202->trigger）与本窗八族
+  全部共用同一 CObserver 基座设施：slot0=0x6f0218c0/slot2=FUN_6f056af0（注册）/slot4=FUN_6f0562e0（路由）/slot5=
+  FUN_6f056300（桶走查）/slot21=0x6f038da0（带键 notify 原语）——写监视=该设施在 VM 域的一个挂点，族间无独立机制。
+
+## §10 值域门勘正候选（对 E-0211 增补P M② 表/E-0253 复核；体级直读）
+- PlayerEvent 门={0xb..0x11}∪{0x105..0x10c}（native 0x6f1f9a20 体）——E-0253 已记同值 ✓；M② 摘要「enum<0x100」过宽
+  → 勘正候选归 E-0211 归属窗（trigger_events.rs EventDomain::PlayerEvent `value<0x100` 同步候选）。
+- PlayerUnitEvent 门={0x12..0x33}∪{0x10d..0x118}（native 0x6f1f9c60 体）——M② 表/E-0253 表尾 {0x12..0x32}/
+  {0x10d..0x117} 各差一（Ghidra `<0x21||==0x21` = ≤）→ 勘正候选（同域 FUN_6f25ef50 带键门 {0x80212..0x80233} 互证 0x33）。
+- PlayerStateEvent=固定键 0x80205/0x80206 同批新固定键族（区域）/0x8023d（in-range）/0x8020b（state）——四族均
+  「对象参数族固定键」不随 0x80200 算术（与 TimerEvent 0x80204/GameStateEvent 0x80268/DeathEvent 0x80259 同构，
+  对象参数族固定键自 3 枚扩至 **7 枚**）。
+
+## §11 三态表扩张判定（21 行；证据面口径——产品接线归消费窗）
+- Closed（证据面）：TimerEvent（不变）/VariableEvent（E-0242 链闭合+消费已接线，表升候选）/GameStateEvent
+  （E-0248 整数线全环+消费已接线，表升候选）/DeathEvent 0x80259（E-0247+本窗 FUN_6f0562e0 体级补链）/UnitEvent
+  （CUnitEventReg 全环+死亡/攻击/订单/InRange 发射站+45 wrapper 普查带）/FilterUnitEvent（同域 filter 通道闭）/
+  UnitInRange（全环）/PlayerStateEvent（全环）/PlayerEvent（全环：胜负/离场/EndCinematic 站+owner 桶分发）/
+  PlayerUnitEvent（全环：47 键 wrapper+owner 桶+带类 slot3 派发）/PlayerAllianceChange（全环：本窗写侧交叉证实）
+  —— **证据面 Closed 11 行（原 1 行）**。
+- Pending（近闭）：EnterRegion/LeaveRegion（注册+类+router+pending 0x80275+drain+trigger 全环体级，唯一空洞=
+  上游检测站未定位 §8）；PlayerChatEvent（类实名+slot3 双臂+匹配对，FUN_6f2526c0 派发体未逐）。
+- 保持：TimerExpireEvent/DialogEvent/DialogButtonEvent/GameEvent（本窗未深化）/UnitStateEvent/TrackableHitEvent/
+  TrackableTrackEvent（Unsupported 未涉）。
+
+## §12 未决项
+① 区域上游检测站（0x401900c8/c9 派发体）——唯一链空洞（imm 零命中=非立即数承载）。② FUN_6f2526c0 聊天派发体。
+③ FUN_6f259f90 的 [this+0x54]/FUN_6f259b80 的 [this+0x58] 邻位双域（清单头 vs 计数候选）。④ 45 单位线 wrapper
+  逐键映射（同 47 玩家带法，本窗仅抽样 0x8023e/0x8024b/0x8024d）。⑤ 0x80260 内部键业务身份（字符串型带事件+
+  FUN_6f248020 单例门）。⑥ 订单 point 站（0x80227 wrapper FUN_6f2438b0 上游）与 FUN_6f65d4b0/FUN_6f66b060 归型
+  （E-0210 域互证分工）。⑦ 带类 slot7 getter 五族 tag 值全读（tvep/tveu 已读；state/in-range/region/chat getter 值未读）。
+⑧ FUN_6f24d0b0/24d3c0/24d000/24cf80/24d2b0 填充体族逐域（素键/双填充/订单/咒语）。⑨ tvsg 类 vtable 0x6f973d84
+  （Job L xref 意外收获——E-0248 未决②类身份候选）slot 带未读。
+
+## §13 相互印证与沿留承接
+- CObserver 基座五槽（0x6f0218c0/0x6f056af0/0x6f0562e0/0x6f056300/0x6f038da0）八类共表——E-0094①/E-0101③/
+  E-0231 af..ai/E-0242/E-0247 全对合。slot8=FUN_6f0385c0 空桩（E-0247 增补二）八类同值。
+- 源有效性门形 [[源+0xc]+0x28]&[+0x24]==0xffffffff（分发站，trigger_events.rs）=玩家槽对有效性测试同构
+  （FUN_6f25f0b0 门=[this+0x38]&[this+0x3c]；FUN_6f477a50 门=[+0x70]&[+0x6c]）——读数语义候选收窄。
+- 联盟态代理=玩家域+id*0x10+0x38（E-0248 槽31 FUN_6f25bcf0）与 SetPlayerAlliance 写侧（E-0245 §2）对合+本窗
+  FUN_6f23de10 惰建体（[this+0x38]）补全。
+- E-0248 未决②「tvsg 类」候选=Job L 意外收获（vtable 0x6f973d84 xref 锚，slot7=FUN_6f25c1d0 返 "tvsg"）——归其归属窗。
+
+── 断言：15 job 全收零 isError；每份 raw subject.digest=e04d1716… 同值；本窗纯取证零写码 ──

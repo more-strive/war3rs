@@ -1,0 +1,14 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job E——订阅类 vtable 直读分类+router/检测站+dispatch 助手+tveu tag 站点。依据 Job D xrefs：三 vtable 基=0x6f973f70（0x6f973f7c=FUN_6f25f0b0 玩家状态 notify 槽）/0x6f974014（0x6f974020=FUN_6f25f2a0 router 槽）/0x6f9740e0（0x6f9740ec=FUN_6f25da20 区域 notify 槽）——read_bytes 直读 slot 带（slot2=FUN_6f056af0 共享注册器/slot3=router/slot20/21=detach 体族归属）分类订阅类；FUN_6f25f2d0=FUN_6f259b80 的 caller（第二 router——tveu slot3 候选）；FUN_6f477a50=in-range 检测站（FUN_6f65e830 唯一 caller）；tveu tag imm 搜索（'tveu' LE 74 76 65 75——E-0248 增补三站法）；FUN_6f25ef50=CScriptEvent 派发助手（FUN_6f25f0b0 尾站）；攻击/订单站上游 callers（线A 互证边界锚）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f973f70", "length": 96 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f974014", "length": 96 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9740e0", "length": 96 } },
+  { "tool": "search_bytes", "args": { "pattern": "74 76 65 75" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25f2d0", "0x6f477a50", "0x6f25ef50"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65dbb0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65e5e0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65fb80" } }
+ ]
+}

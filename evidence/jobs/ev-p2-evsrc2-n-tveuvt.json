@@ -1,0 +1,7 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job N——tveu 类 vtable 0x6f9743b8 全表读+slot3 notify 体反编译（死亡 0x80235 单位线最后缺口收口）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9743b8", "length": 136 } }
+ ]
+}

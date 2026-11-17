@@ -1,0 +1,12 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job F——带类 notify 体定位+CRegionEventReg 表基+区域 enter/leave 处理体。依据 Job E：①FUN_6f25ef50（共享派发助手）callers=各带类 slot3 notify 体候选（玩家单位类 notify 缺口）；②FUN_6f25f2d0 xrefs=CRegionEventReg vtable 槽位→表基重读（0x6f9740b0 起 0x90——含 0x6f9740ec 槽归位+COL）；③FUN_6f259f90=区域 enter/leave 处理体（Job E router 转发目标，零体级）+FUN_6f259b80（0x80275 臂，补全 2..4K 残段）；④0x6f25c2a1 归函（tveu tag 第三站）；⑤0x6fbe4e10 直读（tveu 静态区）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25ef50" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25f2d0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9740b0", "length": 144 } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f259f90", "0x6f259b80"] } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f25c2a1" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbe4e10", "length": 16 } }
+ ]
+}

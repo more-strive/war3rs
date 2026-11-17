@@ -1,0 +1,7 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job J（终读）——带类 vtable 0x6f973e34 全表+slot3 notify 体反编译+类名区。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f973e34", "length": 136 } }
+ ]
+}

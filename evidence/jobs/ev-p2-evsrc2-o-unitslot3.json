@@ -1,0 +1,7 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job O——CUnitEventReg slot3=FUN_6f25f5a0 反编译（单位线 0x80235 notify 体：filter 0x44 评估+trigger 派发路径）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25f5a0"] } }
+ ]
+}

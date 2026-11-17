@@ -1,0 +1,10 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job L——slot7 getter 集群查邻：反编译 0x6f25c1e0/0x6f25c1d0/0x6f25c240（tag 值判族）+xrefs 0x6f25c1e0 找 tveu 类 vtable slot7 位。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25c1e0", "0x6f25c1d0", "0x6f25c240"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f25c1e0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25c1d0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25c240" } }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job M——tveu 类 vtable 终定位第二 getter：xrefs FUN_6f25c2a0（tveu getter 2）→slot7 位→基；命中即读表。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f25c2a0" } }
+ ]
+}

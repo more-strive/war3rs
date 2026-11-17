@@ -1,0 +1,13 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job A——触发器事件源第二刀·订阅核+fire 核批。空洞依据：①死亡源 fire 侧收口缺三体=FUN_6f245080(全域激发核)/FUN_6f65d6e0(单位自桶 fire 体)/FUN_6f0562e0(槽4 转发体体级——E-0094①只记路由链形)+FUN_6f2451c0(素 CEvent)/FUN_6f67c1e0/FUN_6f67b560(0x80235 填充族)；②区域 enter/leave 订阅核 FUN_6f25cbd0 零体级（e0211q 仅 native 包装体；E-0253 未涉区域族）+区域句柄解析器 FUN_6f1d12d0；③UnitInRange 订阅核 FUN_6f25cac0 零体级；④玩家状态核 FUN_6f25c9a0 零体级（E-0253 仅 native 包装体+÷10 装配）；⑤联盟核 FUN_6f25c2d0 体级（E-0242 只记「复用整数线填充键 0x8020c」摘要形）；⑥玩家单位/玩家事件核 FUN_6f25c8e0 体级（e0211p 摘要形+单调用样本）→取 vtable 身份+tveu 订阅类 vtable 身份；⑦带 fire 站普查=FUN_6f242e80/FUN_6f245080/FUN_6f0562e0 callers（攻击/受伤/订单键→站映射，与线A 互证分工=本窗只取站）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f25c8e0", "0x6f25c9a0", "0x6f25cbd0", "0x6f25cac0", "0x6f25ce40", "0x6f242e80", "0x6f245080", "0x6f2451c0", "0x6f65d6e0", "0x6f0562e0", "0x6f1d12d0", "0x6f25c2d0", "0x6f67c1e0", "0x6f67b560"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f242e80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f245080" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0562e0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25cbd0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25cac0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f25c9a0" } }
+ ]
+}

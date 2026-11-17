@@ -1,0 +1,20 @@
+{
+ "_comment": "ev-p2-evsrc2 窗 Job B——fire 侧第二批。空洞依据（Job A 回收后）：①FUN_6f0566d0=在册门体零级（E-0247 摘要形）；②区域登记原语 FUN_6f042c80/402ca0（0x401900c8/0x401900c9 类别键形）零体级+区域 fire 站=imm 0x80205/0x80206/0x401900c8/c9 搜索；③in-range 监听器工厂 FUN_6f03ee40 零体级+imm 0x8023d 搜索；④玩家状态监听器工厂 FUN_6f24bde0 零体级+imm 0x8020b 搜索；⑤订阅类 vtable 身份=解析 thunk 族（FUN_6f1dcb40 state/FUN_6f1dca90 player-unit/FUN_6f1dce00 region/FUN_6f1dcca0 in-range/FUN_6f1dd640 tveu）+生成器 FUN_6f25bcc0/FUN_6f25bc60 零体级；⑥联盟写侧交叉站=FUN_6f209b80/FUN_6f226de0/FUN_6f23de10（E-0245 §2 调用面在档体未逐）——验证玩家域+id*0x10+0x38 态代理写是否走差报（E-0248 槽31 选址器对合）；⑦玩家单位带 49 wrapper 全批（key→wrapper 映射+发射形状）+FUN_6f65d6e0 callers（单位线 fire 普查）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0566d0", "0x6f042c80", "0x6f042ca0", "0x6f03ee40", "0x6f24bde0", "0x6f1dcb40", "0x6f1dca90", "0x6f1dce00", "0x6f1dcca0", "0x6f1dd640", "0x6f25bcc0", "0x6f25bc60", "0x6f209b80", "0x6f226de0", "0x6f23de10"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f241de0", "0x6f241f40", "0x6f242050", "0x6f242140", "0x6f242230", "0x6f242330", "0x6f242430", "0x6f242530", "0x6f242630", "0x6f242730", "0x6f242830", "0x6f242980", "0x6f242a80", "0x6f242b80", "0x6f242c80", "0x6f242d80", "0x6f242f90", "0x6f243090", "0x6f243190", "0x6f243290", "0x6f243390", "0x6f243490", "0x6f2435a0", "0x6f2436a0", "0x6f2437b0", "0x6f2438b0", "0x6f2439c0", "0x6f243ac0", "0x6f243bc0", "0x6f243cc0", "0x6f243dc0", "0x6f243ec0", "0x6f243fd0", "0x6f2440e0", "0x6f2441f0", "0x6f244300", "0x6f244410", "0x6f244520", "0x6f244630", "0x6f244730", "0x6f244840", "0x6f244950", "0x6f244a50", "0x6f244b60", "0x6f244c70", "0x6f244d80", "0x6f244e90", "0x6f244f90"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f65d6e0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f042c80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f042ca0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f03ee40" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f24bde0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f209b80" } },
+  { "tool": "search_bytes", "args": { "pattern": "c8 90 19 40" } },
+  { "tool": "search_bytes", "args": { "pattern": "c9 90 19 40" } },
+  { "tool": "search_bytes", "args": { "pattern": "05 02 08 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "06 02 08 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "3d 02 08 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "0b 02 08 00" } }
+ ]
+}
