@@ -631,7 +631,11 @@ fn trigger_notice_tap_and_dispatch_via_evidenced_key() {
     let death_event = registry
         .register(&host, "TriggerRegisterDeathEvent", t2, None)
         .expect("DeathEvent 对象参数族注册");
-    assert_eq!(death_event.key, None, "源侧键未证——不自动点火（模型边界）");
+    assert_eq!(
+        death_event.key,
+        Some(war3::script_runtime::trigger_events::KEY_WIDGET_DEATH),
+        "E-0247 消费后=对象参数族第三枚固定键 0x80259（发射=显式键 dispatch 沿守）"
+    );
 
     // 战斗 Pending → 触发器通知池（Pending 承载，不 dispatch；通知=lib 域
     // pub 字段直构——tick 侧零依赖桥）。
@@ -786,7 +790,73 @@ fn world_state_battle_summary_face() {
     assert_eq!(summary.pending_events, 1);
     // 声明清单承载红线（无公式/Pending/恒等）。
     let joined = summary.declarations.join("\n");
-    for k in ["攻击间隔", "死亡判定=模型规则", "不钳制", "恒等", "Pending"] {
+    for k in [
+        "攻击间隔",
+        "死亡判定=E-0247 证据驱动",
+        "不钳制",
+        "恒等",
+        "Pending",
+    ] {
         assert!(joined.contains(k), "缺声明：{k}");
+    }
+}
+
+// ===== E-0247 死亡判定门（早警 0.1f+阻死观察者） =====
+
+/// 三态：>0.1 不死；≤0.1 零阻→Dead+Killed 行；≤0.1 有阻→阻断生命保持
+/// Alive（守卫再检体 FUN_6f470310 观察者链命中）；与
+/// trigger_events::death_gate 同证据互证+声明面升级口径在档。
+#[test]
+fn death_gate_e0247_three_states() {
+    use war3::entity_store::{death_gate_e0247, DeathGateOutcome};
+    use war3::script_runtime::trigger_events::death_gate;
+
+    let mut layer = layer_with(2);
+    let (a, b) = (EntityId::new(0), EntityId::new(1));
+    layer.battle_init_life(a, 100.0, Some(100.0)).unwrap();
+
+    // >0.1：不死。
+    let f = layer.battle_apply_damage(Some(b), a, 99.5).unwrap();
+    assert!(!f.killed, "life_after=0.5>0.1");
+    assert_eq!(
+        death_gate_e0247(0.5, false),
+        DeathGateOutcome::AboveEarlyWarn
+    );
+
+    // ≤0.1 零阻：Dead+Killed 行（life_after=0.05）。
+    let f = layer.battle_apply_damage(Some(b), a, 99.45).unwrap();
+    assert!(f.killed, "life_after=0.05≤0.1 早警界");
+    let killed_rows: Vec<_> = layer
+        .battle_journal()
+        .iter()
+        .filter(|e| matches!(&e.op, BattleOp::Killed { entity, .. } if *entity == a))
+        .collect();
+    assert_eq!(killed_rows.len(), 1, "Killed 行恰一条");
+
+    // ≤0.1 有阻：阻断——生命保持、Alive（再伤走 NotAlive 之外路径）。
+    let mut layer2 = layer_with(2);
+    layer2.battle_init_life(a, 100.0, Some(100.0)).unwrap();
+    let f = layer2
+        .battle_apply_damage_with_resist(Some(b), a, 99.95, true)
+        .unwrap();
+    assert!(!f.killed, "阻死观察者命中阻断");
+    assert!((f.life_after - 0.05).abs() < 1e-4, "生命保持（已写格）");
+    // 阻断后生命仍在早警界内（0.05≤0.1）：零阻再伤**重走门即死**（门可
+    // 重入——运行期阻死 buff 恢复生命=宿主域，产品面如实）。
+    let f = layer2.battle_apply_damage(Some(b), a, 0.0).unwrap();
+    assert!(f.killed, "零阻重走门（生命仍在界内）");
+
+    // 跨模块同证据互证。
+    for (life, resist) in [
+        (0.5f32, false),
+        (0.05f32, true),
+        (0.05f32, false),
+        (0.1f32, false),
+    ] {
+        assert_eq!(
+            format!("{:?}", death_gate(life, resist)),
+            format!("{:?}", death_gate_e0247(life, resist)),
+            "E-0247 crossnotify 同证据：life={life} resist={resist}"
+        );
     }
 }

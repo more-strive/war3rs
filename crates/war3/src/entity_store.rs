@@ -662,14 +662,42 @@ pub mod battle_va {
     pub const CONVERT_DAMAGE_TYPE: u32 = 0x6f1d_b720;
 }
 
+/// 死亡判定门结果（E-0247 crossnotify：早警下界 0.1f+阻死观察者门——
+/// 与 `crate::script_runtime::trigger_events::DeathGate` 同证据、测试互证）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeathGateOutcome {
+    /// 生命在早警界上（>0.1f）。
+    AboveEarlyWarn,
+    /// 跌破下界但阻死观察者命中（守卫再检体 FUN_6f470310 ≥1 支）。
+    BlockedByWatcher,
+    /// 跌破下界且零阻死→死亡全序（[+0x5c]|=0x100∪|=0x20）。
+    Died,
+}
+
+/// 死亡判定门（E-0247 crossnotify 未决① 收口：FloatListener
+/// key=0xd019f dir=0 下界 **limit=DAT_6fb593e0=0.1f**；双变体=监视族 ctor
+/// FUN_6f50bb70/单位自挂早警臂 FUN_6f67ad90〔臂存 unit+0xa8〕；守卫再检体
+/// FUN_6f470310 观察 1..4 轮 vt+0x274/0x278 匹配=阻死效应——0 支才入
+/// FUN_6f671540 置位→死亡处理器 FUN_6f656da0 全序）。
+pub fn death_gate_e0247(life: f32, resist_watcher: bool) -> DeathGateOutcome {
+    const EARLY_WARN_LIMIT: f32 = 0.1;
+    if life > EARLY_WARN_LIMIT {
+        DeathGateOutcome::AboveEarlyWarn
+    } else if resist_watcher {
+        DeathGateOutcome::BlockedByWatcher
+    } else {
+        DeathGateOutcome::Died
+    }
+}
+
 /// 战斗模型层声明（非引擎断言；逐条可追溯「未取证」或「恒等证据」）。
 pub const BATTLE_MODEL_DECLARATIONS: &[&str] = &[
     "伤害量/生命初值/攻击目标=显式输入（攻击间隔·伤害·护甲·技能公式零取证，不实现）",
-    "死亡判定=模型规则：伤害致生命下探 0 ⇒ Dead；KillUnit 面=显式致死（引擎死亡判定体未取证）",
+    "死亡判定=E-0247 证据驱动：生命跌破 0.1f 早警下界（DAT_6fb593e0）∧零阻死观察者（守卫再检体 FUN_6f470310）⇒ Dead（[+0x5c]|=0x100∪|=0x20）；KillUnit 面=轻路径显式致死（FUN_6f652940：SetLife(0.0)+素事件族无全处理器七步）",
     "set_life 原值承载不钳制（SetWidgetLife/SetUnitState 体未取证；死亡规则只作用于伤害面）",
     "单位移除=显式输入（RemoveUnit 体未取证；移除时序/尸骸衰减零取证）",
     "unitstate/damagetype 枚举句柄=整值恒等（E-0211 增补T Convert 族）——状态面不解码",
-    "死亡/伤害/移除的触发器事件激发=Pending（源侧 walker 未取证——不自动点火）",
+    "死亡/伤害/移除的触发器事件激发=Pending（源侧 walker 未取证——不自动点火）；死亡发射键集=trigger_events::death_emission_keys（0x80214/0x80235/0x80259 三键族在档）",
 ];
 
 /// 战斗生命周期（模型层三态；转移全部显式输入+journal）。
@@ -1001,12 +1029,26 @@ impl EntityStateLayer {
     }
 
     /// 施加伤害（UnitDamageTarget 数据面；amount=显式输入——结算公式未证；
-    /// 生命下探钳制 0，归零 ⇒ Dead〔模型规则〕+Killed 行）。
+    /// 生命下探钳制 0；**死亡判定=E-0247/crossnotify 证据驱动**：跌破
+    /// 0.1f 早警下界〔DAT_6fb593e0〕∧零阻死观察者 ⇒ Dead+Killed 行
+    /// ——见 [`death_gate_e0247`]；本口阻死输入缺省 false=产品缺省零阻）。
     pub fn battle_apply_damage(
         &mut self,
         source: Option<EntityId>,
         target: EntityId,
         amount: f32,
+    ) -> Result<DamageFace, BattleReject> {
+        self.battle_apply_damage_with_resist(source, target, amount, false)
+    }
+
+    /// 施加伤害（阻死观察者显式输入版——守卫再检体 FUN_6f470310 观察者链
+    /// 命中=true 阻断死亡转移，生命保持；E-0247 crossnotify 未决① 收口面）。
+    pub fn battle_apply_damage_with_resist(
+        &mut self,
+        source: Option<EntityId>,
+        target: EntityId,
+        amount: f32,
+        resist_watcher: bool,
     ) -> Result<DamageFace, BattleReject> {
         if !amount.is_finite() || amount < 0.0 {
             let r = BattleReject::InvalidAmount { amount };
@@ -1056,7 +1098,10 @@ impl EntityStateLayer {
             return Err(r);
         };
         let life_after = (life_before - amount).max(0.0);
-        let killed = life_after == 0.0;
+        // E-0247 crossnotify：早警下界 0.1f（DAT_6fb593e0）+阻死观察者门
+        // （守卫再检体 FUN_6f470310——≥1 支阻死即阻断）；[+0x5c]&0x100
+        // 已死防线=Alive 前置门（上方 lifecycle 检查同位承载）。
+        let killed = death_gate_e0247(life_after, resist_watcher) == DeathGateOutcome::Died;
         st.life = Some(life_after);
         if killed {
             st.lifecycle = CombatLifecycle::Dead;

@@ -82,6 +82,47 @@ pub const KEY_SPECIAL_020C: u32 = 0x8020c;
 /// [域+0x24c]=0x80268→vt 槽4）——与 TimerEvent 0x80204 同构配对（不随
 /// gamestate 枚举算术）。
 pub const KEY_GAME_STATE_EVENT: u32 = 0x80268;
+/// WidgetDeath 固定键 0x80259（E-0247：EVENT_WIDGET_DEATH=ConvertWidgetEvent(89)
+/// ——订阅类 tag "dedw"（0x77646564）、vtable 0x6F9737B8 槽3=FUN_6f25e6d0；
+/// 注册链 FUN_6f25c350 asm 定谳：widget 桶挂 **0xd01a0**←sub
+/// （FUN_6f635580(widget,sub,1) 三 push 钉定）、sub 自桶挂 0x80259←trigger
+/// ——`TriggerRegisterDeathEvent` 0x6f1f9140 的产品键（对象参数族第三枚
+/// 固定键））。
+pub const KEY_WIDGET_DEATH: u32 = 0x80259;
+/// UnitDeath 固定键 0x80235（E-0247：EVENT_UNIT_DEATH=ConvertUnitEvent(53)
+/// =KEY_BASE+53——单位自桶两层挂接 FUN_6f25ce40；UnitEvent 门域
+/// 0x34..=0x58 含 53）。
+pub const KEY_UNIT_DEATH: u32 = 0x80235;
+/// PlayerUnitDeath 固定键 0x80214（E-0247：ConvertPlayerUnitEvent(20)
+/// =KEY_BASE+20——全域带 FUN_6f242e80）。
+pub const KEY_PLAYER_UNIT_DEATH: u32 = 0x80214;
+
+/// 死亡链内部键族（E-0247 事实面：三键分立+差报/分发/早警内部键——
+/// 桶路由面=观察者桶〔E-0231 af..ai 同设施〕，不随 0x80200 键算术）。
+pub mod death_internal_keys {
+    /// widget 死亡通知（FUN_6f635580 监听者挂接第一键）。
+    pub const WIDGET_DEATH_NOTIFY: u32 = 0xd01a0;
+    /// 生命变化差报键（FUN_6f635610 监听者挂接；E-0240 float 差报同域）。
+    pub const LIFE_CHANGED: u32 = 0xd01e6;
+    /// 死亡分发执行键（FUN_6f676f60=0xd0164 唯一激发站；CUnit slot3
+    /// case 0xd0164→FUN_6f67edd0 全执行）。
+    pub const DEATH_DISPATCH: u32 = 0xd0164;
+    /// 死亡早警下界键（FloatListener dir=0 下界；**limit=DAT_6fb593e0
+    /// =0.1f**；双变体：监视族 ctor FUN_6f50bb70/单位自挂早警臂
+    /// FUN_6f67ad90〔limit 0.1f，臂存 unit+0xa8〕）。
+    pub const DEATH_EARLY_WARN: u32 = 0xd019f;
+    /// 死亡守卫执行键（CUnit slot3 case 0xd019f→FUN_6f65c480 守卫型
+    /// 「[+0x5c]bit0x100 已死门」）。
+    pub const DEATH_GUARD: u32 = 0xd019f;
+    /// 延迟键（buff ctor 三连挂 0xd01c1/0xd01c3/0xd019f——crossnotify）。
+    pub const DELAY_ARM: u32 = 0xd01c1;
+    /// 延迟臂伴键。
+    pub const DELAY_ARM_C3: u32 = 0xd01c3;
+    /// notify 门伴键（FUN_6f6bb960：0xd01c4→FUN_6f0434f0+vt+0x5c）。
+    pub const NOTIFY_GATE_C4: u32 = 0xd01c4;
+    /// 死亡分发带（0xd0153..=0xd0178——E-0247 站点普查带）。
+    pub const DISPATCH_BAND: std::ops::RangeInclusive<u32> = 0xd0153..=0xd0178;
+}
 
 /// 事件枚举值域（摘要 §2 键/值域表逐行）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,6 +183,9 @@ pub fn event_key(
         return Ok(match native.name {
             "TriggerRegisterTimerEvent" => Some(KEY_TIMER_EVENT),
             "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
+            // E-0247：widget 死亡线=固定键 0x80259（注册链 FUN_6f25c350
+            // 双桶挂接——widget 桶 0xd01a0←sub、sub 自桶 0x80259←trigger）。
+            "TriggerRegisterDeathEvent" => Some(KEY_WIDGET_DEATH),
             _ => None,
         });
     }
@@ -496,4 +540,92 @@ pub fn dispatch(
         exec_count_05c: new_exec_count,
         actions_queued,
     })
+}
+
+// ===== 死亡链执行序模型（E-0247 消费刀 2026-11-17；档=
+// `docs/evidence/e0247.md`+crossnotify 增补）=====
+
+/// 死亡处理器 `FUN_6f656da0` 全序七步（E-0247 事实面：停单→剥离→赏金→
+/// SetLife→尸体→旗标→发射——**模型面**：逐步语义/域依赖按档注记，非
+/// 可执行转录〔赏金=单位赏金哈希表 FUN_6f662900+整数 GameState 写；尸体/
+/// 旗标=运行期域未建模〕）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeathChainStep {
+    /// 停单（当前命令终止）。
+    HaltOrders,
+    /// 剥离（buff/光环摘除——光环监视族 FUN_6f4e4420/FUN_6f4ecf80 三连挂/摘）。
+    StripBuffs,
+    /// 赏金（FUN_6f662900 单位赏金哈希表读+FUN_6f039860 当前值读→
+    /// FUN_6f039900 差值写=整数 GameState 消费互证；**零 id*0x10 算术**=
+    /// 通用 stat 写路径非 native 格选址器）。
+    Bounty,
+    /// SetLife(0.0/上限)（vt+0x128 落血槽=E-0240 同域）。
+    SetLifeZero,
+    /// 尸体（corpse 域——运行期未建模）。
+    Corpse,
+    /// 旗标（[+0x5c]|=0x100 死亡位∪|=0x20）。
+    DeathFlag,
+    /// 0x80235 发射（FUN_6f65d6e0 ECX=单位自桶+FUN_6f67b560
+    /// [evt+0x2c/0x30]=击杀源玩家对）。
+    EmitUnitDeath,
+}
+
+/// 全序（引擎序=枚举序）。
+pub const DEATH_CHAIN_STEPS: [DeathChainStep; 7] = [
+    DeathChainStep::HaltOrders,
+    DeathChainStep::StripBuffs,
+    DeathChainStep::Bounty,
+    DeathChainStep::SetLifeZero,
+    DeathChainStep::Corpse,
+    DeathChainStep::DeathFlag,
+    DeathChainStep::EmitUnitDeath,
+];
+
+/// KillUnit 轻路径（FUN_6f652940：SetLife(0.0)+FUN_6f633650 素事件族
+/// {CEvent{0x80259}+CEvent{0xd01a0}}，**无全处理器七步**）。
+pub const FN_KILLUNIT_LIGHT: u32 = 0x6f65_2940;
+
+/// 死亡发射键集（E-0247 发射链：单位死亡=**0x80214 全域带→0x80235 单位
+/// 自桶**两键〔FUN_6f65e170(this=垂死单位,param_1=击杀源)→FUN_6f242e80
+/// →FUN_6f65d6e0〕+widget 面 0x80259〔素 CEvent 经 FUN_6f633650→dedw
+/// notify FUN_6f25e6d0→sub 桶→trigger〕——单位=widget 子类双面并发）。
+pub fn death_emission_keys(unit_face: bool) -> &'static [u32] {
+    if unit_face {
+        &[KEY_PLAYER_UNIT_DEATH, KEY_UNIT_DEATH, KEY_WIDGET_DEATH]
+    } else {
+        &[KEY_WIDGET_DEATH]
+    }
+}
+
+/// 死亡判定门（crossnotify 未决① 收口：生命跌破 **0.1f**（DAT_6fb593e0
+/// 下界，FloatListener key=0xd019f dir=0）→守卫再检体 FUN_6f470310
+/// （1..4 轮观察者链 FUN_6f044150 vt+0x274 族 id/vt+0x278 谓词匹配=
+/// **阻死效应存在则阻断**）→0 支才入 FUN_6f671540→[+0x5c]|=0x100∪
+/// |=0x20→死亡全序）。
+///
+/// 产品=纯判定（阻死观察者=`resist` 显式输入——运行期 buff 链宿主域）；
+/// ReceiveDamage 首门同位检查（[unit+0x5c]&0x100≠0→*out=0.0 返）=
+/// 重复写零防线（已死单位不再入判定）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DeathGate {
+    /// 生命在早警界上（>0.1f）——无死亡面。
+    AboveEarlyWarn,
+    /// 跌破 0.1f 但阻死观察者命中（守卫再检体≥1 支）——阻断，生命保持。
+    BlockedByWatcher,
+    /// 跌破 0.1f 且零阻死→死亡全序（0x100|0x20 位置位+七步）。
+    Died,
+}
+
+/// 早警下界（DAT_6fb593e0=0.1f 位型钉值）。
+pub const DEATH_EARLY_WARN_LIMIT: f32 = 0.1;
+
+/// 死亡判定门（纯函数）。
+pub fn death_gate(life: f32, resist_watcher: bool) -> DeathGate {
+    if life > DEATH_EARLY_WARN_LIMIT {
+        DeathGate::AboveEarlyWarn
+    } else if resist_watcher {
+        DeathGate::BlockedByWatcher
+    } else {
+        DeathGate::Died
+    }
 }

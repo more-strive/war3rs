@@ -13,7 +13,7 @@ use war3::script_runtime::trigger_events::{
     dispatch, enum_arg_index, event_key, registration_native, DispatchOutcome, DomainReject,
     EvalInput, EventDomain, TriggerEventRegistry, TriggerEventReject, KEY_BASE,
     KEY_GAME_STATE_EVENT, KEY_PENDING_DECREMENT, KEY_SPECIAL_020C, KEY_TIMER_EVENT,
-    REGISTRATION_FAMILY,
+    KEY_WIDGET_DEATH, REGISTRATION_FAMILY,
 };
 use war3::script_runtime::trigger_host::{TrigObj, TriggerHost};
 
@@ -154,8 +154,11 @@ fn event_key_arithmetic_and_domains() {
         ek("TriggerRegisterTimerEvent", None).unwrap(),
         Some(KEY_TIMER_EVENT)
     );
-    // 其他对象参数族：无键承载（源侧）。
-    assert_eq!(ek("TriggerRegisterDeathEvent", None).unwrap(), None);
+    // E-0247 消费：widget 死亡线=对象参数族第三枚固定键 0x80259。
+    assert_eq!(
+        ek("TriggerRegisterDeathEvent", None).unwrap(),
+        Some(KEY_WIDGET_DEATH)
+    );
     // 枚举域族缺实参=拒绝。
     assert_eq!(
         ek("TriggerRegisterGameEvent", None).unwrap_err(),
@@ -174,11 +177,11 @@ fn game_state_event_fixed_key() {
     assert_eq!(nat.va, 0x6f1f_9650, "natives #193");
     assert_eq!(nat.domain, EventDomain::ObjectParam);
     assert_eq!(event_key(nat, None).unwrap(), Some(KEY_GAME_STATE_EVENT));
-    // 其余对象参数族仍无键承载。
+    // 其余对象参数族仍无键承载（TriggerRegisterDeathEvent 已升第三枚
+    // 固定键=E-0247，移出本清单）。
     for name in [
         "TriggerRegisterTimerExpireEvent",
         "TriggerRegisterVariableEvent",
-        "TriggerRegisterDeathEvent",
         "TriggerRegisterDialogEvent",
     ] {
         assert_eq!(

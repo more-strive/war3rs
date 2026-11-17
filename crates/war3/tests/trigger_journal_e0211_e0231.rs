@@ -79,6 +79,7 @@ fn run_fn(domain: &mut TickExecDomain, program: &CompiledProgram<'_>, name: &str
 fn kind(op: &TriggerJournalOp) -> &'static str {
     match op {
         TriggerJournalOp::Registered { .. } => "Registered",
+        TriggerJournalOp::GameStateWritten { .. } => "GameStateWritten",
         TriggerJournalOp::RegistrationRejected { .. } => "RegistrationRejected",
         TriggerJournalOp::Family1Armed { .. } => "Family1Armed",
         TriggerJournalOp::Tick { .. } => "Tick",

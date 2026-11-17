@@ -200,3 +200,284 @@ pub fn notify_string_write(
         })
         .collect()
 }
+
+// ===== GameStateEvent 面（E-0248 消费刀 2026-11-17；三层键分立+格写侧
+// +浮线 notify 模型+整数线二段合流；档=`docs/evidence/e0248.md`+crossnotify
+// 增补）=====
+
+/// 输入通知键（三层键第①层=listener 工厂键；e0248 §键张力裁决）。
+pub mod notify_input_keys {
+    /// 整数线输入通知键（IntegerListener 桶——与 VariableEvent 回调B 同键）。
+    pub const INTEGER: u32 = 0x80268;
+    /// 浮点线下界跨越键（FloatListener 下界臂）。
+    pub const FLOAT_LOWER: u32 = 0x80102;
+    /// 浮点线上界跨越键（FloatListener 上界臂）。
+    pub const FLOAT_UPPER: u32 = 0x80104;
+    /// EQUAL 注册期定向键（FUN_6f256c10 重挂臂：读当前值定向
+    /// 0x80102/0x80104——notify 门不收本键）。
+    pub const FLOAT_EQUAL: u32 = 0x80103;
+    /// 比较键基（[obj+0x34]=limitop+0x80101——与 VariableEvent 填充同域）。
+    pub const LIMITOP_BASE: u32 = 0x80101;
+}
+
+/// 二段脚本键（三层键第②层；e0248：Variable=硬编码 0x80202（FUN_6f25f8b0）/
+/// 状态族=[this+0x34]（FUN_6f25ed00）/联盟=硬编码 0x8020c（FUN_6f25e560））。
+pub const KEY_STATE_EVENT_SECOND_STAGE: u32 = KEY_VAR_EVENT;
+/// 浮点线追加注册桶键（FUN_6f25c670 追加挂 0x80203——**不经 notify 发射**
+/// 〔双桶裁决 e0248 增补〕；产品=登记面承载）。
+pub const KEY_FLOAT_APPEND_BUCKET: u32 = 0x80203;
+/// CFloatEventReg notify 承接体 ε 门（DAT_6fb59398=0x3A83126F——与
+/// [`EPS_NOT_EQUAL`] 同位常量；EQUAL 支滞回检查）。
+pub const FLOAT_NOTIFY_EPS: f32 = EPS_NOT_EQUAL;
+/// 触发器承接桶=填充尾挂桶 [obj+0x30]（浮 wrapper param_5 覆写例：gs==2→
+/// 0x80106；缺省=[obj+0x34]——产品按订阅 `fill_tail_key` 记录承载）。
+pub const FILL_TAIL_GS2_EXAMPLE: u32 = 0x80106;
+
+/// tvfg 类真名与 vtable（e0248 增补三重直证：vftable 0x6F973B78/RTTI
+/// `.?AVCFloatEventReg@@`@0x6fb87288/类名串@0x6f973bf4；31 槽）。
+pub const TFVG_VTABLE: u32 = 0x6F97_3B78;
+/// tvfg 静态初始化注册站（FUN_6f260480：单例 DAT_6fbe4cc0+"tvef"族→"tvfg"
+/// tag→FUN_6f0308c0；tvsg=FUN_6f2604e0、tveu=FUN_6f260680 同构）。
+pub const FN_TFVG_REGISTER: u32 = 0x6f26_0480;
+
+/// GameState 格写差报（整数差报 FUN_6f10d5d0 / float 差报 FUN_6f10e2c0——
+/// **值变化门**：同值零差报）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GameStateDiff {
+    /// igamestate/fgamestate 枚举 id。
+    pub state: i32,
+    /// 旧值（首次写=从 0 起——格 ctor 零初值产品面）。
+    pub old: f32,
+    /// 新值（整数线以整值入、float 位型承载=产品注记）。
+    pub new: f32,
+    /// 线别（整数=FUN_6f10d5d0 int tag 面/浮点=FUN_6f10e2c0）。
+    pub line: GameStateLine,
+}
+
+/// GameState 双线（CGameState ctor Float::vftable 0x6f96fd60（+0x5c）/
+/// Integer::vftable 0x6f96fd88（+0x80）分域）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameStateLine {
+    /// 整数线（igamestate）。
+    Integer,
+    /// 浮点线（fgamestate）。
+    Float,
+}
+
+/// GameState 格容器（格选择器 FUN_6f2676f0/6f2676d0=id*0x10+this+0x3c/+8 的
+/// 产品面：两线分表，格值=[格+0x78]）。
+#[derive(Debug, Default)]
+pub struct GameStateStore {
+    integers: BTreeMap<i32, i32>,
+    floats: BTreeMap<i32, f32>,
+    diffs: Vec<GameStateDiff>,
+}
+
+impl GameStateStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 整数格写（SetIntegerGameState 0x6f1f5ac0→格选址→FUN_6f039900 直存
+    /// [格+0x78]+整数差报**值变化门**；同值=None 零差报）。
+    pub fn set_integer(&mut self, state: i32, value: i32) -> Option<GameStateDiff> {
+        let old = self.integers.get(&state).copied().unwrap_or(0);
+        if old == value {
+            return None;
+        }
+        self.integers.insert(state, value);
+        let diff = GameStateDiff {
+            state,
+            old: old as f32,
+            new: value as f32,
+            line: GameStateLine::Integer,
+        };
+        self.diffs.push(diff);
+        Some(diff)
+    }
+
+    /// 浮点格写（SetFloatGameState 0x6f1f4da0→格选址→FUN_6f03afb0 通用
+    /// float 属性 setter→FUN_6f10e2c0 float 差报值变化门）。
+    pub fn set_float(&mut self, state: i32, value: f32) -> Option<GameStateDiff> {
+        let old = self.floats.get(&state).copied().unwrap_or(0.0);
+        if old == value {
+            return None;
+        }
+        self.floats.insert(state, value);
+        let diff = GameStateDiff {
+            state,
+            old,
+            new: value,
+            line: GameStateLine::Float,
+        };
+        self.diffs.push(diff);
+        Some(diff)
+    }
+
+    /// 整数格读（GetIntegerGameState 0x6f1e2b30→FUN_6f043d80 按索引取格
+    /// 值对；miss 恒 0）。
+    pub fn integer(&self, state: i32) -> i32 {
+        self.integers.get(&state).copied().unwrap_or(0)
+    }
+
+    /// 浮点格读（GetFloatGameState 0x6f1e2500 的通用格面；==2
+    /// GAME_STATE_TIME_OF_DAY 特例=会话注入面〔tick_exec 承载〕）。
+    pub fn float_(&self, state: i32) -> f32 {
+        self.floats.get(&state).copied().unwrap_or(0.0)
+    }
+
+    /// 差报带（保序=写序；承接体真发射=vt+0x20 域侧沿留——通知不自动）。
+    pub fn diffs(&self) -> &[GameStateDiff] {
+        &self.diffs
+    }
+}
+
+/// CFloatEventReg notify 承接体模型（slot3=FUN_6f25e970：门
+/// `[evt+8]∈{0x80101,0x80102,0x80104,0x80105}`；非 EQUAL 支直发
+/// CScriptEvent{键=[this+0x30]} 经 slot4；EQUAL 注册=注册期定向不入门）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FloatNotifyOutcome {
+    /// 跨越直发（承接桶键=订阅 `fill_tail_key`——[this+0x30] 记录面）。
+    DirectEmit,
+    /// 输入键在门外（0x80103 EQUAL 注册期已定向/其他键零承接）。
+    OutOfGate,
+}
+
+/// 浮线 notify 门（纯判定；`_value`=滞回检查分离承载〔
+/// [`float_notify_hysteresis`]〕；换向重挂=FUN_6f03aeb0 反向臂 0x80102↔
+/// 0x80104+ε 门 `|值|<FLOAT_NOTIFY_EPS`——注册对象状态迁移，产品=门判定
+/// 与滞回检查分离承载，重挂边=订阅记录改写不在此函数）。
+pub fn float_notify_gate(input_key: u32, _value: f32) -> FloatNotifyOutcome {
+    match input_key {
+        0x80101 | 0x80102 | 0x80104 | 0x80105 => FloatNotifyOutcome::DirectEmit,
+        _ => FloatNotifyOutcome::OutOfGate,
+    }
+}
+
+/// 滞回 ε 门（EQUAL 支：|值|<DAT_6fb59398→门内〔承接体原文〕）。
+pub fn float_notify_hysteresis(value: f32) -> bool {
+    value.abs() < FLOAT_NOTIFY_EPS
+}
+
+/// 一条 GameStateEvent 订阅（`TriggerRegisterGameStateEvent` 0x6f1f9650 的
+/// 产品面；e0242 §GameStateEvent 主链：**值域门 {0,1}=整数线 IntegerListener
+/// /{2}=浮点线 FloatListener 键 0x80103 方向自适应/>2 拒**）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GameStateEventSubscription {
+    pub seq: u32,
+    /// whichState（igamestate 枚举值：0/1 整数线；2 浮点线）。
+    pub which_state: i32,
+    /// 比较键（[obj+0x34]=limitop+0x80101——状态族二段键缺省域）。
+    pub op_key: u32,
+    /// limit（FloatMini）。
+    pub limit: f32,
+    /// 触发器承接桶键（填充尾挂 [obj+0x30]；缺省=[obj+0x34]——本模型以
+    /// op_key 承载缺省形，gs==2 覆写例 0x80106 见常量）。
+    pub fill_tail_key: u32,
+    /// 目标触发器句柄。
+    pub trigger: i32,
+}
+
+/// GameStateEvent 注册拒绝。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameStateEventReject {
+    /// FUN_6f1d1410 型门：句柄空/非 CTriggerWar3。
+    TriggerNotResolved,
+    /// whichState>2 值域门（e0242：>2 拒）。
+    OutOfDomain { which_state: i32 },
+}
+
+/// GameStateEvent 注册表（浮 wrapper FUN_6f25c670 双桶挂接的产品面：
+/// 追加桶 0x80203+填充尾挂桶 [obj+0x30]——承接=尾挂桶，追加桶不发射）。
+#[derive(Debug, Default)]
+pub struct GameStateEventRegistry {
+    subscriptions: Vec<GameStateEventSubscription>,
+    next_seq: u32,
+}
+
+impl GameStateEventRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 注册（①型门→值域门 {0,1,2}→填充 {op_key/limit/尾挂键}→双桶挂接记录）。
+    pub fn register(
+        &mut self,
+        host: &TriggerHost,
+        trigger: i32,
+        which_state: i32,
+        limitop: u32,
+        limit: f32,
+    ) -> Result<GameStateEventSubscription, GameStateEventReject> {
+        if !matches!(host.object(trigger), Some(TrigObj::Trigger { .. })) {
+            return Err(GameStateEventReject::TriggerNotResolved);
+        }
+        if which_state > 2 {
+            return Err(GameStateEventReject::OutOfDomain { which_state });
+        }
+        let op_key = notify_input_keys::LIMITOP_BASE.wrapping_add(limitop);
+        let fill_tail_key = if which_state == 2 {
+            // gs==2 覆写例（e0248 §②：param_5 覆写 0x80106——仅此一例在档）。
+            FILL_TAIL_GS2_EXAMPLE
+        } else {
+            op_key
+        };
+        self.next_seq += 1;
+        let sub = GameStateEventSubscription {
+            seq: self.next_seq,
+            which_state,
+            op_key,
+            limit,
+            fill_tail_key,
+            trigger,
+        };
+        self.subscriptions.push(sub);
+        Ok(sub)
+    }
+
+    /// 订阅集（保序=注册序）。
+    pub fn subscriptions(&self) -> &[GameStateEventSubscription] {
+        &self.subscriptions
+    }
+
+    /// 整数线写通知（差报 FUN_6f10d5d0→notify→槽30 比较（整→浮站点未逐
+    /// =U-VE-2 同注记，`new as f32`）→二段 CScriptEvent{[obj+0x34]}→
+    /// 分发站——与 [`notify_string_write`] 同形合流）。订阅匹配=which_state
+    /// 即被写 igamestate 枚举（{0,1} 整数线）；浮线承接=tvfg slot3 域，
+    /// 发射沿留不在此路。
+    pub fn notify_integer_write(
+        &self,
+        host: &mut TriggerHost,
+        state: i32,
+        _old: i32,
+        new: i32,
+    ) -> Vec<VariableDispatchRecord> {
+        self.subscriptions
+            .iter()
+            .filter(|s| s.which_state == state)
+            .filter_map(|&s| {
+                let value = new as f32;
+                if compare(s.op_key, value, s.limit) {
+                    let outcome = dispatch(
+                        host,
+                        s.trigger,
+                        KEY_STATE_EVENT_SECOND_STAGE,
+                        true,
+                        EvalInput::Real,
+                    );
+                    Some(VariableDispatchRecord {
+                        subscription: VariableEventSubscription {
+                            seq: s.seq,
+                            op_key: s.op_key,
+                            limit: s.limit,
+                            trigger: s.trigger,
+                        },
+                        outcome,
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+}

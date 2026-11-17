@@ -111,6 +111,9 @@ use crate::script_runtime::trigger_events::{
     TriggerEventRegistry, TriggerEventReject, KEY_TIMER_EVENT,
 };
 use crate::script_runtime::trigger_host::TriggerHost;
+use crate::script_runtime::variable_events::{
+    GameStateEventRegistry, GameStateLine, GameStateStore, KEY_STATE_EVENT_SECOND_STAGE,
+};
 use crate::tick_consumers::{
     create_timer_e0231, get_expired_timer_e0231, timer_start_e0231, FireReport,
     GetExpiredTimerOutcome, TimerDomain,
@@ -285,6 +288,15 @@ pub enum TriggerJournalOp {
         key: Option<u32>,
         trigger: i32,
         handle: i32,
+    },
+    /// GameState 格写差报（E-0248：SetIntegerGameState 整数差报
+    /// FUN_6f10d5d0/SetFloatGameState float 差报 FUN_6f10e2c0——**值变化
+    /// 门**后落边；同值写零边）。
+    GameStateWritten {
+        line: GameStateLine,
+        state: i32,
+        old: f32,
+        new: f32,
     },
     /// 注册族结构化拒（①型门 FUN_6f1d1410/③值域门——锚=native fn VA；
     /// 引擎侧失败返面未取证=产品结构化拒）。
@@ -693,6 +705,12 @@ pub struct TickExecCore {
     /// 科技等级查询域（GetPlayerTechResearched→FUN_6f215f40=E-0229 objdb
     /// 域依赖接口〔体未取〕——显式注入面，缺省=零科技〔main 期 level 0〕）。
     tech_levels: BTreeMap<(i32, i32), i32>,
+    /// GameState 格容器（E-0248：格选择器 id*0x10+this+0x3c/+8 的产品面；
+    /// 整数/浮点双线分表，[格+0x78] 值+差报带）。
+    game_states: GameStateStore,
+    /// GameStateEvent 注册表（E-0242/E-0248：TriggerRegisterGameStateEvent
+    /// 0x6f1f9650 值域门 {0,1}/{2}/双桶挂接的产品面）。
+    game_state_events: GameStateEventRegistry,
 }
 
 impl TickExecCore {
@@ -729,6 +747,8 @@ impl TickExecCore {
             next_rect_handle: RECT_HANDLE_BASE,
             tech_max_allowed: BTreeMap::new(),
             tech_levels: BTreeMap::new(),
+            game_states: GameStateStore::new(),
+            game_state_events: GameStateEventRegistry::new(),
         }
     }
 
@@ -762,6 +782,11 @@ impl TickExecCore {
     /// 引擎仅 param==2 特例 wired）。
     pub fn set_float_game_state(&mut self, state: i32, value: f32) {
         self.float_game_states.insert(state, value);
+    }
+
+    /// GameState 格容器只读面（E-0248——差报带/双线格值对账）。
+    pub fn game_states(&self) -> &GameStateStore {
+        &self.game_states
     }
 
     /// GetCameraBound* 折叠域显式输入注入口（增补X——[MinY,MinX,MaxY,MaxX]
@@ -1062,7 +1087,37 @@ impl NativeBridge for TickExecCore {
                 let enum_value = enum_arg_index(nat)
                     .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
                 let rec = match self.registry.register(&self.host, name, t, enum_value) {
-                    Ok(rec) => rec,
+                    Ok(rec) => {
+                        // E-0242/E-0248：GameStateEvent 注册面双登记（专属
+                        // Registry 值域门/双桶模型+记录面沿桥）；失败=结构化拒
+                        // 与记录面同形（引擎侧失败返面未取证）。
+                        if name == "TriggerRegisterGameStateEvent" {
+                            let which = handle_arg(args, 1);
+                            let limitop = handle_arg(args, 2) as u32;
+                            if let Err(e) = self.game_state_events.register(
+                                &self.host,
+                                t,
+                                which,
+                                limitop,
+                                real_arg(args, 3),
+                            ) {
+                                let what = match e {
+                                    crate::script_runtime::variable_events::GameStateEventReject::TriggerNotResolved => {
+                                        "GameStateEvent 型门拒（FUN_6f1d1410）"
+                                    }
+                                    crate::script_runtime::variable_events::GameStateEventReject::OutOfDomain { .. } => {
+                                        "GameStateEvent 值域门拒（whichState>2——引擎侧失败返面未取证）"
+                                    }
+                                };
+                                self.journal_push(TriggerJournalOp::RegistrationRejected {
+                                    native: nat.name,
+                                    va: 0x6f1f_9650,
+                                });
+                                return Err(unsupported(name, what, 0x6f1f_9650));
+                            }
+                        }
+                        rec
+                    }
                     Err(e) => {
                         self.journal_push(TriggerJournalOp::RegistrationRejected {
                             native: nat.name,
@@ -1390,12 +1445,78 @@ impl NativeBridge for TickExecCore {
                 }
                 Ok(null_slot())
             }
+            // ===== E-0248 GameState 写读四臂 =====
+            // FUN_6f1f5ac0（Higamestate;I)V：格选择器 FUN_6f2676f0（id*0x10+
+            // this+0x3c）→FUN_6f039900 直存 [格+0x78]+整数差报 FUN_6f10d5d0
+            // （**值变化门**：同值零差报零通知）。整数线二段通知=差报→
+            // notify→槽30 比较→CScriptEvent{[obj+0x34]}→分发站（E-0242/E-0248
+            // 整数线全环——与 VariableEvent notify_string_write 同形）。
+            "SetIntegerGameState" => {
+                let state = handle_arg(args, 0);
+                let value = handle_arg(args, 1);
+                if let Some(diff) = self.game_states.set_integer(state, value) {
+                    let old = diff.old as i32;
+                    self.journal_push(TriggerJournalOp::GameStateWritten {
+                        line: GameStateLine::Integer,
+                        state,
+                        old: diff.old,
+                        new: diff.new,
+                    });
+                    // 整数线二段（E-0242/E-0248 全环）：差报→notify→槽30
+                    // 比较→CScriptEvent{[obj+0x34]}→分发站；逐到达落
+                    // Dispatched 边（dispatch 纯函数不自记）。
+                    for rec in self.game_state_events.notify_integer_write(
+                        &mut self.host,
+                        state,
+                        old,
+                        value,
+                    ) {
+                        self.journal_push(TriggerJournalOp::Dispatched {
+                            trigger: rec.subscription.trigger,
+                            key: KEY_STATE_EVENT_SECOND_STAGE,
+                            outcome: rec.outcome,
+                        });
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e2b30（Higamestate;)I：FUN_6f043d80 按 gamestate 索引
+            // 取格值对——miss 恒 0。
+            "GetIntegerGameState" => Ok(Slot {
+                kind: slot_kind::INTEGER,
+                value: self.game_states.integer(handle_arg(args, 0)),
+            }),
+            // FUN_6f1f4da0（Hfgamestate;R)V：格选择器 FUN_6f2676d0（id*0x10+
+            // this+0x8）→FUN_6f03afb0 通用 float 属性 setter→FUN_6f10e2c0
+            // float 差报（值变化门）。浮线承接=tvfg CFloatEventReg slot3 域
+            // （发射沿留）——通知不自动。
+            "SetFloatGameState" => {
+                let state = handle_arg(args, 0);
+                let value = real_arg(args, 1);
+                if let Some(diff) = self.game_states.set_float(state, value) {
+                    self.journal_push(TriggerJournalOp::GameStateWritten {
+                        line: GameStateLine::Float,
+                        state,
+                        old: diff.old,
+                        new: diff.new,
+                    });
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f9650 注册面=E-0242/E-0248 GameStateEventRegistry 专属
+            // 模型（值域门 {0,1}/{2}/双桶挂接）；记录面沿 catch-all（桥测
+            // 21 全桥语义护栏——rec/handle 序不变）。
             // FUN_6f1e2500（Hfgamestate)R：**param==2 特例**（=
             // GAME_STATE_TIME_OF_DAY）→槽取+float 读；param≠2 恒 0.0。
+            // ==2 值源=会话注入面（增补X）优先、miss 落格面（SetFloat 写
+            // ToD 格后可读回——两面同格域产品承载）。
             "GetFloatGameState" => {
                 let state = handle_arg(args, 0);
                 let v = if state == 2 {
-                    self.float_game_states.get(&state).copied().unwrap_or(0.0)
+                    self.float_game_states
+                        .get(&state)
+                        .copied()
+                        .unwrap_or_else(|| self.game_states.float_(state))
                 } else {
                     0.0
                 };

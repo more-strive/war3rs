@@ -844,7 +844,7 @@ mod tests {
         assert_eq!(with_pending.pending_events, 4);
         // 声明单一源=entity_store::BATTLE_MODEL_DECLARATIONS（无公式红线在册）。
         let joined = with_pending.declarations.join("\n");
-        for k in ["攻击间隔", "死亡判定=模型规则", "Pending"] {
+        for k in ["攻击间隔", "死亡判定=E-0247 证据驱动", "Pending"] {
             assert!(joined.contains(k), "缺声明：{k}");
         }
     }

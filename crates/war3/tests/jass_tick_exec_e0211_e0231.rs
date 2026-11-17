@@ -13,7 +13,7 @@ use war3::jass::EXIT_COMPLETED;
 use war3::script_runtime::boot::{self, CompiledProgram};
 use war3::script_runtime::stream_vm::VmExit;
 use war3::script_runtime::tick_exec::{
-    FireTarget, TickExecCore, TickExecDomain, TIMER_HANDLE_BASE,
+    FireTarget, TickExecCore, TickExecDomain, TriggerJournalOp, TIMER_HANDLE_BASE,
 };
 use war3::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
 use war3::tick_consumers::{FamilyCallback, TimerDomain};
@@ -374,7 +374,7 @@ fn gate_pause_and_non_jass_families() {
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
 /// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （SetFloatGameState——E-0245 消费后 main 停点=melee 初始化带）/表外名
+/// （SetAllItemTypeSlots——E-0245 界外依赖登记不实现=记录形）/表外名
 /// ——四类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
@@ -385,10 +385,10 @@ fn unsupported_natives_fail_structured() {
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
-    let err = core.try_call("SetFloatGameState", &[h, h]).unwrap_err();
+    let err = core.try_call("UnitDamageTarget", &[h, h]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("SetFloatGameState").unwrap().fn_va,
+        war3::jass::native("UnitDamageTarget").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -524,6 +524,10 @@ fn registration_family_bridge_all_21() {
                     Some(war3::script_runtime::trigger_events::KEY_TIMER_EVENT)
                 }
                 "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
+                // E-0247 消费：widget 死亡线=对象参数族第三枚固定键。
+                "TriggerRegisterDeathEvent" => {
+                    Some(war3::script_runtime::trigger_events::KEY_WIDGET_DEATH)
+                }
                 _ => None,
             },
             (_, Some(v)) => Some(KEY_BASE + v),
@@ -876,13 +880,32 @@ fn cfgmain_player_margins_and_structured_guards() {
     core.try_call("SetGamePlacement", &[i(0x1AA)]).unwrap();
     assert_eq!(core.map_host().placement, Some(0xAA));
 
-    // 结构化 Unsupported 沿守：表内未转录体（fn_va 透出——SetFloatGameState=
-    // E-0245 消费后 main 停点，melee 初始化带）/表外名（负观察 anchor=0）/
+    // SetFloatGameState（E-0248 消费后=真臂）：格写差报落 journal（值变化
+    // 门）+GetFloatGameState(2) 注入面 miss→格面读回；param≠2 恒 0.0
+    // （引擎 0x6f1e2500 体级形沿守）。
+    core.try_call("SetFloatGameState", &[i(2), i(128.0f32.to_bits() as i32)])
+        .unwrap();
+    let gs_writes: Vec<_> = core
+        .trigger_journal()
+        .iter()
+        .filter(|e| matches!(e.op, TriggerJournalOp::GameStateWritten { state: 2, .. }))
+        .collect();
+    assert_eq!(gs_writes.len(), 1, "首写一条差报边");
+    core.try_call("SetFloatGameState", &[i(2), i(128.0f32.to_bits() as i32)])
+        .unwrap();
+    let gs_writes2: Vec<_> = core
+        .trigger_journal()
+        .iter()
+        .filter(|e| matches!(e.op, TriggerJournalOp::GameStateWritten { state: 2, .. }))
+        .collect();
+    assert_eq!(gs_writes2.len(), 1, "同值再写零差报（值变化门）");
+    let out = core.try_call("GetFloatGameState", &[i(2)]).unwrap();
+    assert_eq!(f32::from_bits(out.value as u32), 128.0, "格面读回");
+    let out = core.try_call("GetFloatGameState", &[i(3)]).unwrap();
+    assert_eq!(f32::from_bits(out.value as u32), 0.0, "param≠2 恒 0");
+
+    // 结构化 Unsupported 沿守：表外名（负观察 anchor=0）/
     // 组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
-    let err = core
-        .try_call("SetFloatGameState", &[i(2), i(0)])
-        .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f4da0);
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -1332,4 +1355,161 @@ fn initbase_four_family_containers() {
     let err = core.try_call("RemoveRect", &[r]).unwrap_err();
     assert_eq!(err.anchor, 0x6f1f2dd0);
     let _ = ForceRecord::default(); // derive 完整性（记录面 Default）
+}
+
+// ===== 12) E-0248 GameState 面：写读四臂+值域门注册+整数线二段 =====
+
+/// 格写读 round-trip+值变化门（差报边数）+值域门（whichState>2 拒锚）+
+/// 整数线二段（注册 LESS_THAN→SetInteger 跨 limit 触发分发站）+浮线
+/// notify 门模型（0x80102 入门/0x80103 EQUAL 注册期定向不入门）。
+#[test]
+fn game_state_face_e0248() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::variable_events::{
+        float_notify_gate, FloatNotifyOutcome, KEY_FLOAT_APPEND_BUCKET, TFVG_VTABLE,
+    };
+
+    let i = |v: i32| Slot {
+        kind: slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+
+    // 整数格 round-trip+值变化门。
+    core.try_call("SetIntegerGameState", &[i(1), i(500)])
+        .unwrap();
+    let out = core.try_call("GetIntegerGameState", &[i(1)]).unwrap();
+    assert_eq!(out.value, 500);
+    let before = core.trigger_journal().len();
+    core.try_call("SetIntegerGameState", &[i(1), i(500)])
+        .unwrap();
+    assert_eq!(core.trigger_journal().len(), before, "同值零差报边");
+    // miss 恒 0。
+    assert_eq!(
+        core.try_call("GetIntegerGameState", &[i(7)]).unwrap().value,
+        0
+    );
+
+    // TriggerRegisterGameStateEvent：值域门（whichState>2 拒锚 0x6f1f9650）。
+    let t = core.try_call("CreateTrigger", &[]).unwrap();
+    let err = core
+        .try_call("TriggerRegisterGameStateEvent", &[t, i(3), i(0), i(0)])
+        .unwrap_err();
+    assert_eq!(err.anchor, 0x6f1f_9650, "whichState>2 拒");
+
+    // 整数线二段：which=1 注册 LESS_THAN(limit=2.0)→SetInteger(1, 1) 值
+    // 1.0≤2.0∧≠→比较真→二段 0x80202 dispatch（kind=0 门→Fired 零动作）。
+    core.try_call(
+        "TriggerRegisterGameStateEvent",
+        &[t, i(1), i(0), i(2.0f32.to_bits() as i32)],
+    )
+    .unwrap();
+    core.try_call("SetIntegerGameState", &[i(1), i(1)]).unwrap();
+    let dispatched: Vec<_> = core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match e.op {
+            TriggerJournalOp::Dispatched { key, outcome, .. } if key == 0x80202 => Some(outcome),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        dispatched.iter().any(|o| matches!(
+            o,
+            DispatchOutcome::Fired { .. } | DispatchOutcome::EvalBlocked { .. }
+        )),
+        "整数线二段到达分发站：{dispatched:?}"
+    );
+    // 同值再写（1→1）零新二段。
+    let n = core.trigger_journal().len();
+    core.try_call("SetIntegerGameState", &[i(1), i(1)]).unwrap();
+    assert_eq!(core.trigger_journal().len(), n, "同值零差报零二段");
+
+    // 浮线 notify 门模型（tvfg CFloatEventReg slot3=FUN_6f25e970）。
+    assert_eq!(
+        float_notify_gate(0x80102, 0.0),
+        FloatNotifyOutcome::DirectEmit
+    );
+    assert_eq!(
+        float_notify_gate(0x80104, 0.0),
+        FloatNotifyOutcome::DirectEmit
+    );
+    assert_eq!(
+        float_notify_gate(0x80103, 0.0),
+        FloatNotifyOutcome::OutOfGate,
+        "EQUAL 注册期定向（FUN_6f256c10）不入门"
+    );
+    // 常量面钉死。
+    assert_eq!(TFVG_VTABLE, 0x6F97_3B78);
+    assert_eq!(KEY_FLOAT_APPEND_BUCKET, 0x80203);
+}
+
+// ===== 13) E-0247 死亡键族+判定门 =====
+
+/// TriggerRegisterDeathEvent→固定键 0x80259（对象参数族第三枚）+
+/// UnitEvent enum 53→0x80235+死亡发射键集+判定门三态（0.1f 早警/阻死）+
+/// 与 entity_store death_gate_e0247 同证据互证。
+#[test]
+fn death_keys_and_gate_e0247() {
+    use war3::entity_store::death_gate_e0247;
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::trigger_events::{
+        death_emission_keys, death_gate, DeathGate, DEATH_CHAIN_STEPS, KEY_UNIT_DEATH,
+        KEY_WIDGET_DEATH,
+    };
+
+    let i = |v: i32| Slot {
+        kind: slot_kind::INTEGER,
+        value: v,
+    };
+    let mut core = TickExecCore::new();
+    let t = core.try_call("CreateTrigger", &[]).unwrap();
+    // widget 死亡线：TriggerRegisterDeathEvent（对象参数族）→键 0x80259。
+    core.try_call("TriggerRegisterDeathEvent", &[t, i(0x1234)])
+        .unwrap();
+    let reg: Vec<_> = core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match e.op {
+            TriggerJournalOp::Registered { key, .. } => key,
+            _ => None,
+        })
+        .collect();
+    assert!(reg.contains(&KEY_WIDGET_DEATH), "0x80259 落账");
+    // 单位线：enum 53 在 UnitEvent 门域内→键 0x80235。
+    let u = core
+        .try_call("CreateUnit", &[i(0), i(0), i(0), i(0)])
+        .unwrap();
+    core.try_call("TriggerRegisterUnitEvent", &[t, u, i(53)])
+        .unwrap();
+    let reg2: Vec<_> = core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match e.op {
+            TriggerJournalOp::Registered { key, .. } => key,
+            _ => None,
+        })
+        .collect();
+    assert!(reg2.contains(&KEY_UNIT_DEATH), "0x80235=KEY_BASE+53");
+
+    // 发射键集（单位=widget 子类三键并发；纯 widget 单键）。
+    assert_eq!(
+        death_emission_keys(true),
+        &[0x80214, KEY_UNIT_DEATH, KEY_WIDGET_DEATH]
+    );
+    assert_eq!(death_emission_keys(false), &[KEY_WIDGET_DEATH]);
+
+    // 判定门三态+跨模块互证（同证据 E-0247 crossnotify）。
+    assert_eq!(death_gate(0.5, false), DeathGate::AboveEarlyWarn);
+    assert_eq!(death_gate(0.05, true), DeathGate::BlockedByWatcher);
+    assert_eq!(death_gate(0.05, false), DeathGate::Died);
+    assert_eq!(death_gate(0.1, false), DeathGate::Died, "0.1 本身=跌破界");
+    for (life, resist) in [(0.5f32, false), (0.05f32, true), (0.05f32, false)] {
+        let a = death_gate(life, resist);
+        let b = death_gate_e0247(life, resist);
+        assert_eq!(format!("{a:?}"), format!("{b:?}"), "同证据互证");
+    }
+    assert_eq!(DEATH_CHAIN_STEPS.len(), 7, "死亡处理器全序七步");
 }
