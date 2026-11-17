@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班I：①FUN_6f7c0c20 全伪码——精确虚调域（链表节点 {+4 next,+0x10 对象} 的虚调目标：[对象]+0x10c 槽位读法复核，this=[帧对象+4] 班H 定谳）；②FUN_6f749a00 模型数据对象构建工作体全尸（班A asm 0x6f748727：LEA EDX,[哈希节点+0x18] 传入——内嵌模型对象 ctor/vtable 安装点候选；事实⑭ 详细版）。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0c20" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f749a00"] } }
+  ]
+}

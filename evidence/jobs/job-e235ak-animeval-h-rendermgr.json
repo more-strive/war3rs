@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班H：渲染列表管理器定位——FUN_6f2850c0（事实⑱ glue 帧生成体，941B）asm：找 CALL 0x6f7c0c20 前的 ECX 装载指令（渲染列表管理器静态单例 DAT/getter）。",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2850c0" } }
+  ]
+}

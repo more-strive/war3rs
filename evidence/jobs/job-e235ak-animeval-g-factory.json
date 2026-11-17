@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班G：管理器 vtable 0x6fa59a74 槽位=0x6f748bc0/0x6f748be0/0x6f7481b0/0x6f748800——槽1=工厂创建体（事实⑲虚调目标，对象 ctor/vtable 安装点预期在内）；槽0=析构对。全四槽反编译。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f748be0", "0x6f748bc0", "0x6f7481b0", "0x6f748800"] } }
+  ]
+}
