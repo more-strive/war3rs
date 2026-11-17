@@ -1,0 +1,6 @@
+{
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67bdd0", "0x6f73d8b0", "0x6f1f7680"]}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f7680", "limit": 60}}
+ ]
+}

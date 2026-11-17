@@ -1,0 +1,10 @@
+{
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2343b0", "0x6f234420", "0x6f234710", "0x6f234e70", "0x6f233e90", "0x6f233960", "0x6f76d960"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2343b0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f234420"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f234710"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f234e70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f233e90"}}
+ ]
+}

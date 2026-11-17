@@ -1,0 +1,11 @@
+{
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f232eb0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2324f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f231c80"}},
+  {"tool": "get_call_graph", "args": {"address": "0x6f232eb0", "direction": "backward"}},
+  {"tool": "get_call_graph", "args": {"address": "0x6f232eb0", "direction": "forward"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f231170", "0x6f233890", "0x6f233df0"]}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f233df0"}}
+ ]
+}

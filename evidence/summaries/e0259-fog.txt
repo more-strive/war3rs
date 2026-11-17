@@ -1,0 +1,205 @@
+E-0259 战争迷雾全域 · 零桥静态探针摘要
+==============================================================================
+目标身份
+  path   : testdata/WarcraftIIIFrozenThrone/Game.dll
+  sha256 : e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  size   : 13187048 B
+  ImageBase : 0x6f000000   sections : 6
+  段表（VA / VS / SR / 文件偏移 / 尾部是否 BSS）
+    .text    VA=6f001000 VS=094ce9a SR=094d000 off=0000400 
+    .rdata   VA=6f94e000 VS=020a25a SR=020a400 off=094d400 
+    .data    VA=6fb59000 VS=00a163c SR=005f000 off=0b57800 BSS尾
+    _RDATA   VA=6fbfb000 VS=0000920 SR=0000a00 off=0bb6800 
+    .rsrc    VA=6fbfc000 VS=0000608 SR=0000800 off=0bb7200 
+    .reloc   VA=6fbfd000 VS=00da478 SR=00da600 off=0bb7a00 
+
+① 迷雾网格 · 三态判定表（.rdata 静态常量）
+  实现体 FUN_6f1c3010（cdecl, ret 0xc, ECX=CFogOfWarMap）
+  装载方式：三段 movdqa 从高地址向低地址填栈，故内存线性序 = 地址序倒排
+    raw @6f966160 (+0x00/+0x10/+0x20):
+      +00 : 02000000040000000200000001000000
+      +10 : 04000000010000000400000002000000
+      +20 : 04000000040000000400000004000000
+    实现序 12 dword : [4, 4, 4, 4, 4, 1, 4, 2, 2, 4, 2, 1]
+    行索引 = FogMaskEnable([this+0x10]) + 2*FogEnable([this+0x14])
+    row(mask,fog)                b0       b1       b2      
+    mask=0 fog=0            4        4        4       
+    mask=1 fog=0            4        4        1       
+    mask=0 fog=1            4        2        2       
+    mask=1 fog=1            4        2        1       
+    分支：b0:(0x30|0xf000)&pm != 0        [该格对 pm 可见]
+          b1:pm & ~(0x2c&0xfff) != 0     [该格对 pm 非黑掩]
+          b2:其余                        [黑掩且无视野]
+    返回值语义（= JASS FogState 枚举）：1=FOG_OF_WAR_MASKED 2=FOG_OF_WAR_FOGGED 4=FOG_OF_WAR_VISIBLE
+    派生结论：FogMaskEnable=0 时黑掩(1)降级为迷雾(2)；FogEnable=0 时迷雾(2)降级为可见(4)
+    → row0(mask0,fog0)=[4,4,4] 全可见；row3(mask1,fog1)=[4,2,1] 三态齐备
+
+  三态查询核（thiscall, ECX=CFogOfWarMap, ret 0x10 = 4 参数(x,y,_,playerMask)）
+    共同前段：idx = (row << [this+0x68]) + col) * 2；取 u16@([this+0x2c]+idx) & 0xfff
+              与 u16@([this+0x30]+idx) | 0xf000；分别压栈为 arg2/arg3，arg1 = playerMask
+    IsFoggedToPlayer   @6f1e7980  cmp eax,2 → 返回 (结果 == 2)
+      前段字节 : 558bec83ec08568bf18d4d08e8bf77e4ff8d45fcc745f800000000508d45f8c745fc00000000508d450c8bce508d450850e8ca6cfeff8b45fc8b4e68ff7514d3
+    IsVisibleToPlayer  @6f1e8ec0  cmp eax,4 → 返回 (结果 == 4)
+      前段字节 : 558bec83ec08568bf18d4d08e87f62e4ff8d45fcc745f800000000508d45f8c745fc00000000508d450c8bce508d450850e88a57feff8b45fc8b4e68ff7514d3
+      前段字节 : 558bec83ec08568bf18d4d08e8cf72e4ff8d45fcc745f800000000508d45f8c745fc00000000508d450c8bce508d450850e8da67feff8b45fc8b4e68ff7514d3
+    被查表偏移经前段硬编码：+0x2c(黑掩位图) / +0x30(可见位图) / +0x68(log2 补齐宽)
+    [this+0x2c] 取址指令序列可见：见前段字节
+
+  写核模式直通 FogState（mode∈{1,2,4}，其它值不动）
+    FUN_6f1f5110(mode,mask,x,y) 单格 / FUN_6f1f5180 矩形 / FUN_6f1f4dd0 圆域 / FUN_6f233420|3360|3570 整行
+    FUN_6f1f5110 前 0x40 字节: 558bec8b4514568bf10fb6d08b45100fb6c08b4e68d3e203d08d04128b562c8b763003d003f08b450848742a48741783e802752d8b4d0c8bc1f7d06621026609
+    语义：mode1(黑掩) 0x2c|=mask,0x30&=~mask ；mode2(迷雾) 两表&=~mask ；mode4(可见) 0x2c&=~mask,0x30|=mask
+
+①-b 雾开关落点（两枚 native 的取值链，逐字节）
+    IsFogEnabled      @6f1e7960 : a13842be6f8b40348b4014c3cccccccc
+      = mov eax,[0x6fbe4238] / mov eax,[eax+0x34] / mov eax,[eax+0x14] / ret
+    IsFogMaskEnabled  @6f1e7970 : a13842be6f8b40348b4010c3cccccccc
+      = mov eax,[0x6fbe4238] / mov eax,[eax+0x34] / mov eax,[eax+0x10] / ret
+    → 雾旗域 = 全局对象(0x6fbe4238) +0x34 → CFogOfWarMap；+0x14=FogEnable，+0x10=FogMaskEnable
+    → 与 E-0245「host+0x34 新事实第四对象」锚一致
+
+② 可见性半径来源 · objdb 字段名→结构体偏移 全量映射
+  注册行形：push <name串> ; lea eax,[esi+<imm32>] ; mov ecx,esi ; push eax ; push edi ; call FUN_6f689500
+  共抽到 50 条字段注册
+    +0x0314  sight                  site=6f693622
+    +0x0320  nsight                 site=6f693636
+  → sight 落 +0x314，nsight 落 +0x320（对象数据域，非单位运行期）；运行期视野半径另存于单位对象 +0x10c（u16），见 FUN_6f234710
+
+③ 共享视野 · 每帧重建的 per-player 掩码表
+  表基址 DAT_6fbe47bc（u16[16]，下标=玩家槽），在 FUN_6f233e90 每帧重建：
+    for i<0x10: permitsMask[i] = [任意句柄解析对象的 +0x78] | 同值（两次同源读取相或）
+    0x6fbe47bc  per-player 视野许可掩码 u16[16]              BSS（.data raw 之外，文件无初值）
+    0x6fbe4780  整图重建门 (x & 3)==0                       BSS（.data raw 之外，文件无初值）
+    0x6fbe4794  带雾修饰的对象计数                              BSS（.data raw 之外，文件无初值）
+    0x6fbe4798  带雾修饰的对象指针表                             BSS（.data raw 之外，文件无初值）
+  单位视野写核用的掩码 = permitsMask[单位归属槽] | u16(单位+0x14c)
+  UnitShareVision handler 0x6f1fb340 → FUN_6f67be10 → FUN_6f67bdd0：obj+0x24 |= 1<<slot（置）/ &= ~（清，需 +0x2c+slot*4==0 计数门）
+
+⑤ 渲染面 · 雾色/边界配置字串清单（CMinimap 及各雾域 ctor 读入）
+    0x6f95934c  FogColor
+    0x6f98dab8  FogColorResource
+    0x6f98ead4  FogColorPlayer
+    0x6f98eae4  FogColorAlly
+    0x6f98eaf4  FogColorEnemy
+    0x6f98eb04  FogColorItem
+    0x6f98eb14  FogColorHero
+    0x6f98eb24  FogColorDestructable
+    0x6f98eb3c  FogColorCreepNormal
+    0x6f98eb50  FogColorCreepAllied
+    0x6f98eb64  FogColorBlackMaskAlpha
+    0x6f98eb7c  FogColorDarkMaskAlpha
+    0x6f98eb94  FogColorFogMaskAlpha
+    0x6f98ebac  FogColorVisibleAlpha
+    0x6f98ebc4  FogColorBlightMask
+    0x6f98ebd8  MinimapColorBorder
+
+⑥ FogOfWar / 可见性 native 族 · 注册行全量抽取
+  行形（cdecl 注册器 FUN_6f7e370b 前的压栈序）：push <签名字串> ; mov edx,<名字串> ; mov ecx,<handler> ; call FUN_6f7e370b
+  注意：名字串走 MOV EDX（不是 PUSH），按 PUSH 名串检索会零命中——这是本刀首轮误判点
+  全量注册行 2584 条；注册器目标众数 = 0x6f7e3710（2582 条同指，余 2 条为散点误配）
+  迷雾/可见性相关 84 条：
+    name                         signature                                      handler      registry   stub?
+    ConvertFogState              (I)Hfogstate;                                  0x6f1db760  A(真)       
+    ConvertMapVisibility         (I)Hmapvisibility;                             0x6f1db820  A(真)       
+    CreateFogModifierRadius      (Hplayer;Hfogstate;RRRBB)Hfogmodifier;         0x6f1ddcf0  A(真)       
+    CreateFogModifierRadiusLoc   (Hplayer;Hfogstate;Hlocation;RBB)Hfogmodifier; 0x6f1dddd0  A(真)       
+    CreateFogModifierRect        (Hplayer;Hfogstate;Hrect;BB)Hfogmodifier;      0x6f1ddeb0  A(真)       
+    DestroyFogModifier           (Hfogmodifier;)V                               0x6f1df600  A(真)       
+    EnableWorldFogBoundary       (B)V                                           0x6f1e00a0  A(真)       
+    FogEnable                    (B)V                                           0x6f1e0b70  A(真)       
+    FogMaskEnable                (B)V                                           0x6f1e0ba0  A(真)       
+    FogModifierStart             (Hfogmodifier;)V                               0x6f1e0bc0  A(真)       
+    FogModifierStop              (Hfogmodifier;)V                               0x6f1e0be0  A(真)       
+    GetDetectedUnit              ()Hunit;                                       0x6f1e20d0  A(真)       
+    GetEventDetectingPlayer      ()Hplayer;                                     0x6f1e2260  A(真)       
+    IsFogEnabled                 ()B                                            0x6f1e7960  A(真)       
+    IsFogMaskEnabled             ()B                                            0x6f1e7970  A(真)       
+    IsFoggedToPlayer             (RRHplayer;)B                                  0x6f1e7a10  A(真)       
+    IsItemVisible                (Hitem;)B                                      0x6f1e7cd0  A(真)       
+    IsLocationFoggedToPlayer     (Hlocation;Hplayer;)B                          0x6f1e7d20  A(真)       
+    IsLocationMaskedToPlayer     (Hlocation;Hplayer;)B                          0x6f1e7da0  A(真)       
+    IsLocationVisibleToPlayer    (Hlocation;Hplayer;)B                          0x6f1e7de0  A(真)       
+    IsMaskedToPlayer             (RRHplayer;)B                                  0x6f1e7ef0  A(真)       
+    IsUnitDetected               (Hunit;Hplayer;)B                              0x6f1e8580  A(真)       
+    IsUnitFogged                 (Hunit;Hplayer;)B                              0x6f1e8640  A(真)       
+    IsUnitInvisible              (Hunit;Hplayer;)B                              0x6f1e8aa0  A(真)       
+    IsUnitMasked                 (Hunit;Hplayer;)B                              0x6f1e8b00  A(真)       
+    IsUnitVisible                (Hunit;Hplayer;)B                              0x6f1e8e80  A(真)       
+    IsVisibleToPlayer            (RRHplayer;)B                                  0x6f1e8f50  A(真)       
+    LoadFogModifierHandle        (Hhashtable;II)Hfogmodifier;                   0x6f1f05d0  A(真)       
+    LoadFogStateHandle           (Hhashtable;II)Hfogstate;                      0x6f1f05f0  A(真)       
+    ResetTerrainFog              ()V                                            0x6f1f30f0  A(真)       
+    SaveFogModifierHandle        (Hhashtable;IIHfogmodifier;)B                  0x6f1f3670  A(真)       
+    SaveFogStateHandle           (Hhashtable;IIHfogstate;)B                     0x6f1f3690  A(真)       
+    SetFogStateRadius            (Hplayer;Hfogstate;RRRB)V                      0x6f1f54d0  A(真)       
+    SetFogStateRadiusLoc         (Hplayer;Hfogstate;Hlocation;RB)V              0x6f1f5530  A(真)       
+    SetFogStateRect              (Hplayer;Hfogstate;Hrect;B)V                   0x6f1f55a0  A(真)       
+    SetItemVisible               (Hitem;B)V                                     0x6f1f5d90  A(真)       
+    SetTerrainFog                (RRRRR)V                                       0x6f1f6ba0  A(真)       ret空桩
+    SetTerrainFogEx              (IRRRRRR)V                                     0x6f1f6bb0  A(真)       
+    SetTextTagVisibility         (Htexttag;B)V                                  0x6f1f7020  A(真)       
+    SetUnitFog                   (RRRRR)V                                       0x6f1f7680  A(真)       ret空桩
+    ShowUnit                     (Hunit;B)V                                     0x6f1f7e70  A(真)       
+    UnitShareVision              (Hunit;Hplayer;B)V                             0x6f1fb340  A(真)       
+    ConvertFogState              (I)Hfogstate;                                  0x6f70a0c0  B(通用)      
+    ConvertMapVisibility         (I)Hmapvisibility;                             0x6f70a0c0  B(通用)      
+    CreateFogModifierRadius      (Hplayer;Hfogstate;RRRBB)Hfogmodifier;         0x6f70a0c0  B(通用)      
+    CreateFogModifierRadiusLoc   (Hplayer;Hfogstate;Hlocation;RBB)Hfogmodifier; 0x6f70a0c0  B(通用)      
+    CreateFogModifierRect        (Hplayer;Hfogstate;Hrect;BB)Hfogmodifier;      0x6f70a0c0  B(通用)      
+    DestroyFogModifier           (Hfogmodifier;)V                               0x6f70a0c0  B(通用)      
+    EnableWorldFogBoundary       (B)V                                           0x6f70a0c0  B(通用)      
+    FogEnable                    (B)V                                           0x6f70a0c0  B(通用)      
+    FogMaskEnable                (B)V                                           0x6f70a0c0  B(通用)      
+    FogModifierStart             (Hfogmodifier;)V                               0x6f70a0c0  B(通用)      
+    FogModifierStop              (Hfogmodifier;)V                               0x6f70a0c0  B(通用)      
+    GetDetectedUnit              ()Hunit;                                       0x6f70a0c0  B(通用)      
+    GetEventDetectingPlayer      ()Hplayer;                                     0x6f70a0c0  B(通用)      
+    IsFogEnabled                 ()B                                            0x6f70a0c0  B(通用)      
+    IsFogMaskEnabled             ()B                                            0x6f70a0c0  B(通用)      
+    IsFoggedToPlayer             (RRHplayer;)B                                  0x6f70a0c0  B(通用)      
+    IsItemVisible                (Hitem;)B                                      0x6f70a0c0  B(通用)      
+    IsLocationFoggedToPlayer     (Hlocation;Hplayer;)B                          0x6f70a0c0  B(通用)      
+    IsLocationMaskedToPlayer     (Hlocation;Hplayer;)B                          0x6f70a0c0  B(通用)      
+    IsLocationVisibleToPlayer    (Hlocation;Hplayer;)B                          0x6f70a0c0  B(通用)      
+    IsMaskedToPlayer             (RRHplayer;)B                                  0x6f70a0c0  B(通用)      
+    IsUnitDetected               (Hunit;Hplayer;)B                              0x6f70a0c0  B(通用)      
+    IsUnitFogged                 (Hunit;Hplayer;)B                              0x6f70a0c0  B(通用)      
+    IsUnitInvisible              (Hunit;Hplayer;)B                              0x6f70a0c0  B(通用)      
+    IsUnitMasked                 (Hunit;Hplayer;)B                              0x6f70a0c0  B(通用)      
+    IsUnitVisible                (Hunit;Hplayer;)B                              0x6f70a0c0  B(通用)      
+    IsVisibleToPlayer            (RRHplayer;)B                                  0x6f70a0c0  B(通用)      
+    LoadFogModifierHandle        (Hhashtable;II)Hfogmodifier;                   0x6f70a0c0  B(通用)      
+    LoadFogStateHandle           (Hhashtable;II)Hfogstate;                      0x6f70a0c0  B(通用)      
+    ResetTerrainFog              ()V                                            0x6f70a0c0  B(通用)      
+    SaveFogModifierHandle        (Hhashtable;IIHfogmodifier;)B                  0x6f70a0c0  B(通用)      
+    SaveFogStateHandle           (Hhashtable;IIHfogstate;)B                     0x6f70a0c0  B(通用)      
+    SetFogStateRadius            (Hplayer;Hfogstate;RRRB)V                      0x6f70a0c0  B(通用)      
+    SetFogStateRadiusLoc         (Hplayer;Hfogstate;Hlocation;RB)V              0x6f70a0c0  B(通用)      
+    SetFogStateRect              (Hplayer;Hfogstate;Hrect;B)V                   0x6f70a0c0  B(通用)      
+    SetItemVisible               (Hitem;B)V                                     0x6f70a0c0  B(通用)      
+    SetTerrainFog                (RRRRR)V                                       0x6f70a0c0  B(通用)      
+    SetTerrainFogEx              (IRRRRRR)V                                     0x6f70a0c0  B(通用)      
+    SetTextTagVisibility         (Htexttag;B)V                                  0x6f70a0c0  B(通用)      
+    SetUnitFog                   (RRRRR)V                                       0x6f70a0c0  B(通用)      
+    ShowUnit                     (Hunit;B)V                                     0x6f70a0c0  B(通用)      
+    UnitShareVision              (Hunit;Hplayer;B)V                             0x6f70a0c0  B(通用)      
+  双注册表事实：同一 (name,sig) 出现两遍——A 表（0x6f1e9e.. / 0x6f1ea7.. / 0x6f1ec0.. / 0x6f1ed..）挂真实 handler；B 表（0x6f6f6a../0x6f6f83../0x6f6f9f..）handler 一律为 0x6f70a0c0 通用派发
+
+⑤-b 场景雾（非战争迷雾）native 实况
+    SetTerrainFog            handler=0x6f1f6ba0  bytes=c3cccccccccccccc  ★单字节 RET = 空桩
+    SetUnitFog               handler=0x6f1f7680  bytes=c3cccccccccccccc  ★单字节 RET = 空桩
+    SetTerrainFogEx          handler=0x6f1f6bb0  bytes=558bec5133d28d4a  有效
+    ResetTerrainFog          handler=0x6f1f30f0  bytes=33d28d4a01e8a6c2  有效
+    EnableWorldFogBoundary   handler=0x6f1e00a0  bytes=558bec8b4d085de9  有效
+  → 1.27 里 SetTerrainFog / SetUnitFog 均为 0xC3 空桩；只有 SetTerrainFogEx / ResetTerrainFog 生效
+    ResetTerrainFog @0x6f1f30f0 未落函数体（Ghidra not_in_procedure），字节实读：xor edx,edx; lea ecx,[edx+1]; call FUN_6f34f3a0; jz ret; ecx=[eax+0x3bc]; jmp FUN_6f36c390
+
+探针自检
+  判定表 row0 全可见 : [4, 4, 4]      (期望 [4, 4, 4])
+  判定表 row3 三态齐 : [4, 2, 1]      (期望 [4, 2, 1])
+  判定表 12 dword 齐 : 12             (期望 12 项)
+  空桩计数           : 2 / 5 场景雾 native
+  字段注册行         : 50 条（含 sight/nsight）
+  native 注册行      : 2584 条全量 / 84 条迷雾可见性相关
+
+（本摘要由 evidence/parsers/probe_e0259_fog.py 直出；两次 python -I 运行须字节同哈希）
