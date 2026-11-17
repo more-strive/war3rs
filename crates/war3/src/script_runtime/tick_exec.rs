@@ -467,6 +467,32 @@ pub enum TriggerJournalOp {
         /// 分发宿主桶（E-0263 §5 asm 钉三桶——勘正 E-0247「全域带」）。
         bucket: DeathBucket,
     },
+    /// 区域事件发射（E-0267 消费：跨格检测站→白名单转发→region 路由→
+    /// 静态单例派发的**火面入边**——检测链模型=`world_runtime::
+    /// region_detect`，本边=region 树槽5 桶走查下游〔E-0263 §3〕）。
+    RegionEmitted {
+        /// 事件键（0x80205=enter/0x80206=leave——drain 体栈构 CScriptEvent
+        /// `键=0x80206-(flag!=0)`）。
+        key: u32,
+        /// region（静态单例 +0x14 extra 槽承载）。
+        region: i32,
+        /// 进/出单位（source=provider 链解析）。
+        unit: i32,
+    },
+    /// 区域链单键激发核（E-0267 消费：pending 键 0x80275→drain
+    /// FUN_6f259b80 的产品面——CScriptEvent{键,source} 构造+region 绑定门
+    /// 〔注册行 [reg+0x34]〕+filter 门〔[reg+0x38] vt+0x78——评价结果=
+    /// 调用方显式输入，filterfunc VM 调用接线=下一刀〕）。
+    RegionFireCore {
+        /// 激发键（0x80205/0x80206）。
+        key: u32,
+        /// CScriptEvent 源（进/出单位句柄）。
+        source: i32,
+        /// region 绑定门读数。
+        region: i32,
+        /// filter 门读数（None=无 filter 注册；Some=评价结果）。
+        filter_pass: Option<bool>,
+    },
 }
 
 // ===== config/main 体面状态域（E-0211 增补V） =====
@@ -1248,7 +1274,7 @@ impl NativeBridge for TickExecCore {
                 let t = handle_arg(args, 0);
                 let timeout = real_arg(args, 1);
                 let periodic = args.get(2).map(|s| s.value != 0).unwrap_or(false);
-                let rec = match self.registry.register(&self.host, name, t, None) {
+                let rec = match self.registry.register(&self.host, name, t, None, None, None) {
                     Ok(rec) => rec,
                     Err(_) => {
                         // 拒因映射沿既有文案（本名恒在表——UnknownNative 不可达；
@@ -1309,7 +1335,7 @@ impl NativeBridge for TickExecCore {
                 }
                 match self
                     .registry
-                    .register(&self.host, name, t, Some(event as u32))
+                    .register(&self.host, name, t, Some(event as u32), None, None)
                 {
                     Ok(rec) => {
                         let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
@@ -1343,7 +1369,30 @@ impl NativeBridge for TickExecCore {
                 let t = handle_arg(args, 0);
                 let enum_value = enum_arg_index(nat)
                     .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
-                let rec = match self.registry.register(&self.host, name, t, enum_value) {
+                // 区域族实参（TriggerRegisterEnter/LeaveRegion(trigger,region,
+                // filter)——[reg+0x34]/[reg+0x38] 落位面=E-0267 §6）。
+                let (region, filter) =
+                    if name == "TriggerRegisterEnterRegion" || name == "TriggerRegisterLeaveRegion" {
+                        (
+                            Some(handle_arg(args, 1)),
+                            Some(handle_arg(args, 2)),
+                        )
+                    } else {
+                        (None, None)
+                    };
+                let reg_result =
+                    self.registry.register(&self.host, name, t, enum_value, region, filter);
+                // 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）：
+                // 静默返空句柄（JASS native 无异常面；缺席即返≠失败中止——
+                // 引擎侧返值未逐句=空句柄承载）。
+                if matches!(reg_result, Err(TriggerEventReject::RegionAbsent)) {
+                    self.journal_push(TriggerJournalOp::RegistrationRejected {
+                        native: nat.name,
+                        va: nat.va,
+                    });
+                    return Ok(handle_slot(0));
+                }
+                let rec = match reg_result {
                     Ok(rec) => {
                         // E-0242/E-0248：GameStateEvent 注册面双登记（专属
                         // Registry 值域门/双桶模型+记录面沿桥）；失败=结构化拒
@@ -1389,6 +1438,9 @@ impl NativeBridge for TickExecCore {
                                 }
                                 TriggerEventReject::Domain(_) => {
                                     "注册链③值域门拒（枚举实参在值域外/缺失——引擎侧失败返面未取证）"
+                                }
+                                TriggerEventReject::RegionAbsent => {
+                                    "区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）"
                                 }
                             },
                             nat.va,
@@ -3019,6 +3071,108 @@ impl TickExecDomain {
         }
         DeathEmissionReport { unit, killer, keys }
     }
+
+    /// 区域事件发射（E-0267 消费：enter/leave 火面——检测链
+    /// `world_runtime::region_detect` 产出经 region 绑定门/filter 门入
+    /// 分发站；镜像 [`TickExecDomain::emit_unit_death`] 单键版）。
+    ///
+    /// 序：journal `RegionEmitted`→键=`kind.script_key()`→region 绑定门
+    /// （`registered_for_region`——他 region 行拒）→filter 门（带 filter 行
+    /// 过 `filter_eval(handle)`——评价面=调用方供给，filterfunc VM 调用
+    /// 接线=下一刀）→零目标短路→`RegionFireCore`+ctx 事件源槽（进/出
+    /// 单位=GetTriggerUnit 族底座）→`trigger_events::dispatch` 逐触发器→
+    /// Fired+eval_passed 弹动作→窗口收口清。
+    pub fn emit_region_event(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        kind: crate::world_runtime::region_detect::RegionEventKind,
+        region: i32,
+        unit: i32,
+        filter_eval: &dyn Fn(i32) -> bool,
+        source_valid: bool,
+    ) -> RegionEmissionReport {
+        let key = kind.script_key();
+        self.core
+            .journal_push(TriggerJournalOp::RegionEmitted { key, region, unit });
+        let bound = self.core.registry.registered_for_region(key, region);
+        let region_gate_rejected = self
+            .core
+            .registry
+            .registered_for(key)
+            .len()
+            .saturating_sub(bound.len());
+        let after_filter: Vec<i32> = bound
+            .iter()
+            .filter(|r| match r.filter {
+                None => true,
+                Some(fh) => fh == 0 || filter_eval(fh),
+            })
+            .map(|r| r.trigger)
+            .collect();
+        let filter_gate_rejected = bound.len() - after_filter.len();
+        if after_filter.is_empty() {
+            return RegionEmissionReport {
+                key,
+                region,
+                unit,
+                report: RegionKeyReport {
+                    key,
+                    gate_short_circuit: true,
+                    region_gate_rejected,
+                    filter_gate_rejected,
+                    dispatched: Vec::new(),
+                    action_runs: Vec::new(),
+                },
+            };
+        }
+        self.core.journal_push(TriggerJournalOp::RegionFireCore {
+            key,
+            source: unit,
+            region,
+            filter_pass: if filter_gate_rejected > 0 {
+                Some(false)
+            } else {
+                bound.iter().any(|r| r.filter.is_some()).then_some(true)
+            },
+        });
+        self.core.ctx_event_source = Some(unit);
+        let mut dispatched = Vec::new();
+        let mut action_runs = Vec::new();
+        for trigger in after_filter {
+            let outcome = trigger_events::dispatch(
+                &mut self.core.host,
+                trigger,
+                key,
+                source_valid,
+                EvalInput::Real,
+            );
+            self.core.journal_push(TriggerJournalOp::Dispatched {
+                trigger,
+                key,
+                outcome: outcome.clone(),
+            });
+            if let DispatchOutcome::Fired(report) = &outcome {
+                if report.eval_passed {
+                    action_runs.extend(self.drain_action_entries(program));
+                }
+            }
+            dispatched.push((trigger, outcome));
+        }
+        self.core.ctx_event_source = None;
+        RegionEmissionReport {
+            key,
+            region,
+            unit,
+            report: RegionKeyReport {
+                key,
+                gate_short_circuit: false,
+                region_gate_rejected,
+                filter_gate_rejected,
+                dispatched,
+                action_runs,
+            },
+        }
+    }
 }
 
 /// 死亡链分发宿主桶（E-0263 §5 asm 钉三桶——**勘正 E-0247「全域带」读法：
@@ -3076,6 +3230,39 @@ pub struct DeathEmissionReport {
     pub killer: Option<i32>,
     /// 逐键报告（0x80214→0x80235→0x80259）。
     pub keys: Vec<DeathKeyReport>,
+}
+
+/// 区域链单键报告（E-0267 消费：region 绑定门/filter 门→分发站→动作环）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegionKeyReport {
+    /// 激发键（0x80205/0x80206）。
+    pub key: u32,
+    /// 在册门短路（键零注册或 region 绑定门全拒）。
+    pub gate_short_circuit: bool,
+    /// region 绑定门外计数（他 region 注册行——[reg+0x34] 不匹配）。
+    pub region_gate_rejected: usize,
+    /// filter 门拒计数（带 filter 且评价 false 的注册行——[reg+0x38]）。
+    pub filter_gate_rejected: usize,
+    /// 分发站逐触发器结果（注册序）。
+    pub dispatched: Vec<(i32, DispatchOutcome)>,
+    /// 动作执行（Fired+eval_passed 弹取——进入字→退出）。
+    pub action_runs: Vec<(
+        u32,
+        Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    )>,
+}
+
+/// 区域事件发射报告（E-0267 消费：单键〔enter/leave〕发射）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegionEmissionReport {
+    /// 事件键。
+    pub key: u32,
+    /// region 句柄。
+    pub region: i32,
+    /// 进/出单位句柄。
+    pub unit: i32,
+    /// 单键报告。
+    pub report: RegionKeyReport,
 }
 
 // ===== 回放面（刀16：输入带→journal 确定性断言） =====

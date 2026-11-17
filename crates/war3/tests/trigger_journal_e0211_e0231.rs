@@ -91,6 +91,8 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::HostRun { .. } => "HostRun",
         TriggerJournalOp::DeathEmitted { .. } => "DeathEmitted",
         TriggerJournalOp::DeathFireCore { .. } => "DeathFireCore",
+        TriggerJournalOp::RegionEmitted { .. } => "RegionEmitted",
+        TriggerJournalOp::RegionFireCore { .. } => "RegionFireCore",
     }
 }
 
@@ -624,12 +626,18 @@ fn trigger_sources_pinned() {
             .unwrap_or_else(|| panic!("{name} 缺行"))
             .status
     };
-    // Closed 11 行（E-0263 §6 定谳——分母=21）。
+    // Closed 13 行（E-0263 §6 定谳 11+E-0267 区域收口 2——分母=21）。
     let closed_count = rows
         .iter()
         .filter(|e| e.status == ConsumerStatus::Closed)
         .count();
-    assert_eq!(closed_count, 11, "E-0263 §6 证据面 Closed 11/21（分母钉死）");
+    assert_eq!(
+        closed_count, 13,
+        "E-0263 §6 11+E-0267 区域 2=Closed 13/21（分母钉死）"
+    );
+    for name in ["TriggerRegisterEnterRegion", "TriggerRegisterLeaveRegion"] {
+        assert_eq!(status(name), ConsumerStatus::Closed, "{name}（E-0267）");
+    }
     for name in [
         "TriggerRegisterTimerEvent",
         "TriggerRegisterVariableEvent",
@@ -645,16 +653,14 @@ fn trigger_sources_pinned() {
     ] {
         assert_eq!(status(name), ConsumerStatus::Closed, "{name}");
     }
-    // Pending：近闭空洞（区域上游检测站/聊天派发体——零点火面）+域在档
-    // 消费语义未取。
+    // Pending：近闭空洞（聊天派发体——零点火面）+域在档消费语义未取
+    // （区域两行经 E-0267 收口移出）。
     for name in [
         "TriggerRegisterTimerExpireEvent",
         "TriggerRegisterGameEvent",
         "TriggerRegisterPlayerChatEvent",
         "TriggerRegisterDialogEvent",
         "TriggerRegisterDialogButtonEvent",
-        "TriggerRegisterEnterRegion",
-        "TriggerRegisterLeaveRegion",
     ] {
         assert_eq!(status(name), ConsumerStatus::Pending, "{name}");
     }

@@ -292,5 +292,5 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0264 | 单位呈现链：选圈/血条/队色/影子/尸体腐化 五面 | 部分证据 | 未开发 | 2026-11-17 | 四轮让号（e0260→e0264）；CUnit vt 呈现域 26 槽+选圈三柄+腐化键 0xd019d；负观察 vt+0x10c·域A位 0x20·FUN_6f233bc0；未决①..⑩见档 | [e0264.md](evidence/e0264.md) |
 | E-0265 | 动画求值带重定位：0x30 调色板安装/消费链+单位态族+场景管线 | 部分证据 | 未开发 | 2026-11-17 | R3班线A；承E-0260 U-①②·E-0264未决⑤；E-0264三勘误候选；U-A/B/C沿留 | [e0265.md](evidence/e0265.md) |
 | E-0266 | 对局胜负判定链：布尔格评估方/条件集分工/Ending→SS 对接 | 部分证据 | 未开发 | 2026-11-17 | R3线C；让号（E-0265 在途）；E-0255①′勘误候选；互证E-0248/E-0263/E-0177 | [e0266.md](evidence/e0266.md) |
-| E-0267 | 区域 enter/leave 上游检测站：CTriggerRegion 域/跨格检测/静态单例派发 | 部分证据 | 未开发 | 2026-11-17 | R3线B；E-0263未决①销案+勘误×2（伪零/ECX折叠）；检测=CPoPosCl槽21+CAgentBaseAbs槽8→region槽6；CProximityMap；未决③..⑧见档 | [e0267.md](evidence/e0267.md) |
+| E-0267 | 区域 enter/leave 上游检测站：CTriggerRegion 域/跨格检测/静态单例派发 | 部分证据 | 已落码（检测链+火面） | 2026-11-17 | R3线B；E-0263未决①销案+勘误×2（伪零/ECX折叠）；检测=CPoPosCl槽21+CAgentBaseAbs槽8→region槽6；CProximityMap；未决③..⑧见档 | [e0267.md](evidence/e0267.md) |
 

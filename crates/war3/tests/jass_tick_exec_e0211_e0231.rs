@@ -511,6 +511,14 @@ fn registration_family_bridge_all_21() {
         let argc = sig_argc(war3::jass::native(nat.name).unwrap().sig);
         let mut args = vec![Slot { kind: 0, value: 0 }; argc];
         args[0] = h_slot(t);
+        // 区域族实参（E-0267 §6：region=0 缺席即返——桥测须给非零 region
+        // 方入册；filter 槽零=native 表签名第三参）。
+        if matches!(
+            nat.name,
+            "TriggerRegisterEnterRegion" | "TriggerRegisterLeaveRegion"
+        ) {
+            args[1] = h_slot(0x77);
+        }
         if let (Some(i), Some(v)) = (enum_arg_index(nat), enum_v) {
             args[i] = Slot {
                 kind: slot_kind::HANDLE,

@@ -620,7 +620,7 @@ fn trigger_notice_tap_and_dispatch_via_evidenced_key() {
         .unwrap();
     let mut registry = TriggerEventRegistry::new();
     let unit_event = registry
-        .register(&host, "TriggerRegisterUnitEvent", t1, Some(0x3c))
+        .register(&host, "TriggerRegisterUnitEvent", t1, Some(0x3c), None, None)
         .expect("UnitEvent 值域内注册");
     assert_eq!(
         unit_event.key,
@@ -629,7 +629,7 @@ fn trigger_notice_tap_and_dispatch_via_evidenced_key() {
     );
     let t2 = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
     let death_event = registry
-        .register(&host, "TriggerRegisterDeathEvent", t2, None)
+        .register(&host, "TriggerRegisterDeathEvent", t2, None, None, None)
         .expect("DeathEvent 对象参数族注册");
     assert_eq!(
         death_event.key,

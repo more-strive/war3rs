@@ -104,6 +104,8 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::HostRun { .. } => "HostRun",
         TriggerJournalOp::DeathEmitted { .. } => "DeathEmitted",
         TriggerJournalOp::DeathFireCore { .. } => "DeathFireCore",
+        TriggerJournalOp::RegionEmitted { .. } => "RegionEmitted",
+        TriggerJournalOp::RegionFireCore { .. } => "RegionFireCore",
     }
 }
 
@@ -192,7 +194,11 @@ fn death_chain_e2e_unit_death_fires_registered_triggers() {
     assert_eq!(report.unit, unit);
     assert_eq!(report.keys.len(), 3, "单位面三键并发（E-0247 发射链）");
     let want_keys = [KEY_PLAYER_UNIT_DEATH, KEY_UNIT_DEATH, KEY_WIDGET_DEATH];
-    let want_buckets = [DeathBucket::OwnerPlayer, DeathBucket::UnitSelf, DeathBucket::WidgetDedwSub];
+    let want_buckets = [
+        DeathBucket::OwnerPlayer,
+        DeathBucket::UnitSelf,
+        DeathBucket::WidgetDedwSub,
+    ];
     for (i, kr) in report.keys.iter().enumerate() {
         assert_eq!(kr.key, want_keys[i], "键序=E-0247 发射链引擎序");
         assert_eq!(kr.bucket, want_buckets[i], "桶身份=E-0263 §5 asm 钉");
@@ -219,7 +225,11 @@ fn death_chain_e2e_unit_death_fires_registered_triggers() {
         .collect();
     let death_part: Vec<&&str> = js
         .iter()
-        .skip(js.iter().position(|k| *k == "DeathEmitted").expect("发射边在档"))
+        .skip(
+            js.iter()
+                .position(|k| *k == "DeathEmitted")
+                .expect("发射边在档"),
+        )
         .collect();
     assert_eq!(
         death_part,
@@ -320,10 +330,7 @@ fn death_emission_source_liveness_gate_blocks() {
         assert!(!kr.gate_short_circuit);
         match &kr.dispatched[0].1 {
             war3::script_runtime::trigger_events::DispatchOutcome::SourceInvalid => {}
-            other => panic!(
-                "键 0x{:x} 源活性门应挡（SourceInvalid）：{other:?}",
-                kr.key
-            ),
+            other => panic!("键 0x{:x} 源活性门应挡（SourceInvalid）：{other:?}", kr.key),
         }
         assert!(kr.action_runs.is_empty(), "源门挡=零动作");
     }
@@ -332,9 +339,9 @@ fn death_emission_source_liveness_gate_blocks() {
 
 // ===== 4) 区域 pending 链：登记面键值钉定+零点火面 =====
 
-/// 区域注册面（E-0263 §5/§8 固定键 0x80205/0x80206——本刀 event_key 同步）
-/// +零点火面：死亡发射通路键集=死亡三键（区域键零触碰——禁伪造点火；
-/// 上游检测站未闭=Pending 红线）。
+/// 区域注册面（E-0263 §5/§8 固定键 0x80205/0x80206）+缺席即返面
+/// （E-0267 §6：null region 不注册——main 继续）+死亡发射键集钉值：
+/// 死亡三键（区域键零触碰——区域键唯一入边=region_fire_e0267 emit 面）。
 #[test]
 fn region_keys_registered_but_never_fired_by_death_emission() {
     let src = "\
@@ -380,7 +387,8 @@ endfunction";
         domain.core.host.set_eval_kinds(t, 2, 2);
     }
 
-    // 登记面键值钉定（固定键七枚族——区域两枚在册）。
+    // 登记面键值钉定（E-0267 收口后：null region=缺席即返——区域键**不入册**，
+    // main 照常继续；键值面=键算术 0x80205/0x80206 经 region_fire_e0267 正路钉定）。
     let reg_keys: Vec<Option<u32>> = domain
         .core
         .registry
@@ -389,8 +397,8 @@ endfunction";
         .map(|r| r.key)
         .collect();
     assert!(
-        reg_keys.contains(&Some(KEY_ENTER_REGION)) && reg_keys.contains(&Some(KEY_LEAVE_REGION)),
-        "区域登记键 0x80205/0x80206 在册：{reg_keys:?}"
+        !reg_keys.contains(&Some(KEY_ENTER_REGION)) && !reg_keys.contains(&Some(KEY_LEAVE_REGION)),
+        "null region 缺席即返——区域键不入册：{reg_keys:?}"
     );
 
     let unit = *domain.core.units().keys().next().unwrap();
@@ -404,9 +412,14 @@ endfunction";
     assert!(!fired_keys.contains(&KEY_ENTER_REGION));
     assert!(!fired_keys.contains(&KEY_LEAVE_REGION));
     // 区域触发器零动作（零点火面——上游检测站未闭）。
-    assert_eq!(domain.global("trace").unwrap().value, 1, "仅 widget 死亡面动作");
+    assert_eq!(
+        domain.global("trace").unwrap().value,
+        1,
+        "仅 widget 死亡面动作"
+    );
 
-    // 源侧三态表：区域两行=Pending 近闭（零点火面登记）。
+    // 源侧三态表：区域两行=E-0267 收口 Closed（emit_region_event 可执行
+    // 通路；检测链=region_detect）。
     let rows = trigger_sources();
     let status = |name: &str| {
         rows.iter()
@@ -414,17 +427,12 @@ endfunction";
             .unwrap_or_else(|| panic!("{name} 缺行"))
             .status
     };
-    assert_eq!(status("TriggerRegisterEnterRegion"), ConsumerStatus::Pending);
-    assert_eq!(status("TriggerRegisterLeaveRegion"), ConsumerStatus::Pending);
+    assert_eq!(status("TriggerRegisterEnterRegion"), ConsumerStatus::Closed);
+    assert_eq!(status("TriggerRegisterLeaveRegion"), ConsumerStatus::Closed);
     for e in rows.iter().filter(|e| e.name.contains("Region")) {
         assert!(
-            e.chain.contains("上游检测站"),
-            "{} chain 应载明唯一空洞",
-            e.name
-        );
-        assert!(
-            e.chain.contains("禁伪造点火") || e.chain.contains("零点火面"),
-            "{} chain 应载明零点火红线",
+            e.chain.contains("E-0267") && e.chain.contains("emit_region_event"),
+            "{} chain 应载明 E-0267 收口与可执行通路",
             e.name
         );
     }
@@ -451,8 +459,8 @@ fn trigger_sources_denominator_e0263() {
         .iter()
         .filter(|e| e.status == ConsumerStatus::Unsupported)
         .count();
-    assert_eq!(closed, 11, "E-0263 §6 证据面 Closed 11 行");
-    assert_eq!(pending, 7, "近闭空洞 3+域在档 4=Pending 7 行");
+    assert_eq!(closed, 13, "E-0263 §6 11 行+E-0267 区域收口 2 行");
+    assert_eq!(pending, 5, "E-0267 区域 2 行移出后的近闭/域在档面");
     assert_eq!(unsupported, 3, "无证据域红线 3 行");
     assert_eq!(closed + pending + unsupported, 21, "三态完备");
     // 死亡族三面（发射通路=本文件 e2e 钉值）。

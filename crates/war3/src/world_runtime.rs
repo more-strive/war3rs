@@ -105,6 +105,13 @@ pub mod softfloat;
 /// （见 [`motion_exec`] 模块档）。
 pub mod motion_exec;
 
+/// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
+/// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
+/// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——
+/// 火面移交 tick_exec `emit_region_event`（E-0263 §3 下游；量化体与空间
+/// 注册侧未档=显式输入边界）。
+pub mod region_detect;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

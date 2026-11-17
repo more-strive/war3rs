@@ -18,8 +18,9 @@
 //! 落位：lib.rs 正式注册（刀5 集成）；消费者执行模型=crate::tick_consumers。
 //! 触发器事件**源侧**三态档=[`trigger_sources`]（刀16 建表 21 行；
 //! 2026-11-17 E-0263 第二刀消费窗扩张=证据面 11 Closed/7 Pending/
-//! 3 Unsupported——死亡族=emit_unit_death 可执行通路，区域/聊天=近闭
-//! Pending 零点火面）。
+//! 3 Unsupported；同日 E-0267 消费刀收口区域两行=**13 Closed/5 Pending/
+//! 3 Unsupported**——死亡族=emit_unit_death、区域族=region_detect+
+//! emit_region_event 可执行通路；聊天=近闭 Pending 零点火面）。
 
 use crate::netsession;
 use crate::worldclock;
@@ -353,15 +354,15 @@ pub fn trigger_sources() -> &'static [ConsumerEntry] {
         },
         ConsumerEntry {
             name: "TriggerRegisterEnterRegion",
-            status: ConsumerStatus::Pending,
-            chain: "**近闭（E-0263 §3/§8 全环体级）唯一空洞=上游检测站**：注册核 FUN_6f25cbd0（enter 旗标 1=FUN_6f042c80(0x401900c8,this)+trigger 挂**固定键 0x80205**——本刀 event_key 同步）→订阅挂接（类别键自节点）→某站以 CEvent{0x401900c8} 分发至订阅（**该派发体未定位：全库 imm 零命中=键非 imm32 承载**）→router FUN_6f25f2d0→FUN_6f259f90（AURegionEvent 节点入 [this+0x54] 链+FUN_6f043700(&0.0f,0x80275,this,0,0) pending 键注册）→0x80275 notify→drain FUN_6f259b80（栈构 CScriptEvent{键=0x80206-(flag!=0)}=enter→0x80205→owner→slot4 分发→trigger）；**产品零点火面**（region_internal_keys 结构化登记——上游检测站未闭禁伪造点火，取证前置=R3 线B/E-0250 位置域相邻）",
-            evidence: "E-0263 §3/§5/§6/§8（CRegionEventReg vtable 0x6f9740b0 全表+类名直读）；E-0211 增补P M②",
+            status: ConsumerStatus::Closed,
+            chain: "全环（E-0267 收口）：上游=跨格检测站 FUN_6f11c150（格坐标变更驱动→八层记录栈→新旧格条目〔对象域双代标去重+三旗门〕→enter 道 tag 0x63702665）→白名单转发 FUN_6f03a3b0（4CC 15 tag）→region 槽6 路由 FUN_6f042c20→派发 FUN_6f0425e0（provider 链门+source+静态单例 0x6fb597f0）→region 树槽5 桶走查→router FUN_6f25f2d0→FUN_6f259f90 pending→drain FUN_6f259b80（CScriptEvent{0x80205}）→trigger；产品面=`world_runtime::region_detect`（检测链）+`tick_exec::emit_region_event`（region 绑定门 [reg+0x34]+filter 门 [reg+0x38]→分发站→动作环，journal 逐边，e2e 钉值）；量化体/空间注册侧未档=格坐标与 ProximityMap 条目显式输入",
+            evidence: "E-0267 §2/§3/§4/§5/§6；E-0263 §3/§5/§8（下游沿用）；E-0211 增补P M②",
         },
         ConsumerEntry {
             name: "TriggerRegisterLeaveRegion",
-            status: ConsumerStatus::Pending,
-            chain: "**近闭（同 EnterRegion 全环体级）唯一空洞=上游检测站**：注册核 FUN_6f25cbd0 leave 旗标 0=FUN_6f042ca0(0x401900c9,this)+trigger 挂**固定键 0x80206**；drain 体 FUN_6f259b80 栈构 CScriptEvent{键=0x80206-(flag!=0)}=leave(0)→0x80206→FUN_6f668890 owner→slot4 分发→trigger；slot15=FUN_6f25da20 enter/leave notify→trigger 派发体（内键带 0xd0000..0xd0400 遍历 0x400 步进）；**产品零点火面**（同 EnterRegion——禁伪造点火，取证前置=R3 线B）",
-            evidence: "E-0263 §3/§5/§6/§8；E-0211 增补P M②",
+            status: ConsumerStatus::Closed,
+            chain: "全环（E-0267 收口，同 EnterRegion 链）：检测站 leave 道 tag 0x6370266c→路由→派发 FUN_6f042630（静态单例 0x6fb59808）→region 树→drain FUN_6f259b80（CScriptEvent{键=0x80206-(flag!=0)}=leave→0x80206）→trigger；产品面=同 enter（`emit_region_event` 单键版+绑定/filter 门）；Exit 动态 ctor FUN_6f042310 在档",
+            evidence: "E-0267 §3/§4/§6；E-0263 §3/§8；E-0211 增补P M②",
         },
         // ── Unsupported（3 行：源=无证据域红线不实现） ──────────────
         ConsumerEntry {

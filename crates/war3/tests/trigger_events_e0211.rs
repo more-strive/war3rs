@@ -319,7 +319,7 @@ fn registration_flow_with_type_gate() {
 
     // TimerEvent 注册（对象参数族；键=0x80204 固定）。
     let r = reg
-        .register(&host, "TriggerRegisterTimerEvent", t, None)
+        .register(&host, "TriggerRegisterTimerEvent", t, None, None, None)
         .unwrap();
     assert_eq!(r.key, Some(KEY_TIMER_EVENT));
     assert_eq!(r.trigger, t);
@@ -328,7 +328,7 @@ fn registration_flow_with_type_gate() {
     assert_eq!(reg.registered_for(KEY_TIMER_EVENT), vec![t]);
 
     // GameEvent enum 4 → 同键 0x80204（同一槽位两族可并存）。
-    reg.register(&host, "TriggerRegisterGameEvent", t, Some(4))
+    reg.register(&host, "TriggerRegisterGameEvent", t, Some(4), None, None)
         .unwrap();
     assert_eq!(reg.registered_for(KEY_TIMER_EVENT), vec![t, t]);
 
@@ -339,18 +339,18 @@ fn registration_flow_with_type_gate() {
         .unwrap()
         .value;
     assert_eq!(
-        reg.register(&host, "TriggerRegisterGameEvent", bx, Some(0))
+        reg.register(&host, "TriggerRegisterGameEvent", bx, Some(0), None, None)
             .unwrap_err(),
         TriggerEventReject::TriggerNotResolved
     );
     assert_eq!(
-        reg.register(&host, "TriggerRegisterGameEvent", 0xdead, Some(0))
+        reg.register(&host, "TriggerRegisterGameEvent", 0xdead, Some(0), None, None)
             .unwrap_err(),
         TriggerEventReject::TriggerNotResolved
     );
     // 值域门透传。
     assert_eq!(
-        reg.register(&host, "TriggerRegisterGameEvent", t, Some(0xb))
+        reg.register(&host, "TriggerRegisterGameEvent", t, Some(0xb), None, None)
             .unwrap_err(),
         TriggerEventReject::Domain(DomainReject::OutOfDomain {
             domain: EventDomain::GameEvent,
@@ -359,7 +359,7 @@ fn registration_flow_with_type_gate() {
     );
     // 未在族表。
     assert_eq!(
-        reg.register(&host, "GetHandleId", t, None).unwrap_err(),
+        reg.register(&host, "GetHandleId", t, None, None, None).unwrap_err(),
         TriggerEventReject::UnknownNative
     );
 }
@@ -563,7 +563,7 @@ fn no_auto_fire_from_game_tick_drive() {
     let mut host = TriggerHost::new();
     let mut reg = TriggerEventRegistry::new();
     let t = trigger_with_action(&mut host);
-    reg.register(&host, "TriggerRegisterTimerEvent", t, None)
+    reg.register(&host, "TriggerRegisterTimerEvent", t, None, None, None)
         .unwrap();
 
     // tick 链全开驱动（handler 注册+门读数开+信用充足）。

@@ -214,10 +214,11 @@ pub mod death_internal_keys {
     pub const DISPATCH_BAND: std::ops::RangeInclusive<u32> = 0xd0153..=0xd0178;
 }
 
-/// 区域链结构化登记（E-0263 §3/§8 全环体级——**Pending 红线：唯一空洞=
-/// 上游检测站**（CEvent{0x401900c8/c9} 派发体未定位=全库 imm 零命中
-/// `search_bytes` 双搜，键非 imm32 承载）——**产品零点火面：0x80205/
-/// 0x80206 不进任何 fire 通路**，禁伪造点火；取证前置=R3 线B 上游检测站）。
+/// 区域链登记（E-0263 §3/§8 全环体级；**2026-11-17 E-0267 消费刀收口
+/// 零点火面**：上游检测站已闭并落码——检测链=`world_runtime::
+/// region_detect`、火面=`tick_exec::emit_region_event`（region 绑定门
+/// +filter 门→分发站→动作环）；键非 imm32 承载勘正=E-0267 勘误一
+/// 〔job B 搜索换位错致伪零〕）。
 ///
 /// 挂链全环（证据序）：注册（FUN_6f25cbd0——两 native 0x6f1f9390/0x6f1f97a0
 /// 仅二 caller）→订阅挂接（类别键自节点=this->vt slot2(键,键,sub)）→某站
@@ -440,7 +441,8 @@ fn handle_token_index(sig: &str, token: &str) -> Option<usize> {
     None
 }
 
-/// 一条注册记录（注册链五步的产品面产物：键+触发器+序号）。
+/// 一条注册记录（注册链五步的产品面产物：键+触发器+序号；区域族=
+/// E-0267 §6 增 region/filter 落位——FUN_6f25cbd0 [reg+0x34]/[reg+0x38]）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TriggerEventRegistration {
     /// 注册序（返回句柄序=Hevent 注册序的产品面）。
@@ -451,6 +453,11 @@ pub struct TriggerEventRegistration {
     pub key: Option<u32>,
     /// 目标触发器句柄。
     pub trigger: i32,
+    /// 区域族 region 句柄（[reg+0x34]；仅 TriggerRegisterEnter/LeaveRegion
+    /// 非 None——E-0267 §6）。
+    pub region: Option<i32>,
+    /// 区域族 filter 句柄（[reg+0x38]；None=未带 filter）。
+    pub filter: Option<i32>,
 }
 
 /// 注册拒绝（结构化；对应注册链①③步门）。
@@ -462,6 +469,8 @@ pub enum TriggerEventReject {
     TriggerNotResolved,
     /// 值域门（第③步）。
     Domain(DomainReject),
+    /// 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）。
+    RegionAbsent,
 }
 
 /// 触发器事件注册表（注册侧模型；分发侧=dispatch）。
@@ -477,15 +486,19 @@ impl TriggerEventRegistry {
 
     /// 注册（注册链五步可执行面：①型门→③值域门+键算术→⑤记录）。
     ///
-    /// `enum_value`=枚举域族实参（对象参数族=None）；第②④步（解码 thunk/
-    /// 订阅体）=引擎侧源对象挂接，产品面以键+句柄记录承载（订阅原语
-    /// FUN_6f0437e0=源 vt 槽2，源域未建模不实现）。
+    /// `enum_value`=枚举域族实参（对象参数族=None）；`region`/`filter`=
+    /// 区域族实参落位（[reg+0x34]/[reg+0x38]——E-0267 §6；region=0 缺席
+    /// 即返拒）；第②④步（解码 thunk/订阅体）=引擎侧源对象挂接，产品面以
+    /// 键+句柄记录承载（订阅原语 FUN_6f0437e0=源 vt 槽2，源域未建模；
+    /// 区域族=thunk FUN_6f042c80/ca0 挂 region 树——E-0267 勘误二）。
     pub fn register(
         &mut self,
         host: &TriggerHost,
         native_name: &str,
         trigger: i32,
         enum_value: Option<u32>,
+        region: Option<i32>,
+        filter: Option<i32>,
     ) -> Result<TriggerEventRegistration, TriggerEventReject> {
         let Some(native) = registration_native(native_name) else {
             return Err(TriggerEventReject::UnknownNative);
@@ -494,6 +507,12 @@ impl TriggerEventRegistry {
         if !matches!(host.object(trigger), Some(TrigObj::Trigger { .. })) {
             return Err(TriggerEventReject::TriggerNotResolved);
         }
+        // 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）。
+        if let Some(r) = region {
+            if r == 0 {
+                return Err(TriggerEventReject::RegionAbsent);
+            }
+        }
         let key = event_key(native, enum_value).map_err(TriggerEventReject::Domain)?;
         let seq = self.registrations.len() as u32 + 1;
         let rec = TriggerEventRegistration {
@@ -501,6 +520,8 @@ impl TriggerEventRegistry {
             native,
             key,
             trigger,
+            region,
+            filter,
         };
         self.registrations.push(rec);
         Ok(rec)
@@ -517,6 +538,15 @@ impl TriggerEventRegistry {
             .iter()
             .filter(|r| r.key == Some(key))
             .map(|r| r.trigger)
+            .collect()
+    }
+
+    /// 区域族 region 绑定门（E-0267 §6/§4：仅注册该 region 的行入桶——
+    /// pending 前 [reg+0x34] 绑定门的产品面）。
+    pub fn registered_for_region(&self, key: u32, region: i32) -> Vec<&TriggerEventRegistration> {
+        self.registrations
+            .iter()
+            .filter(|r| r.key == Some(key) && r.region == Some(region))
             .collect()
     }
 }

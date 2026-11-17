@@ -117,3 +117,28 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
 
 验证（2026-11-17 实跑）：聚焦 lib 24/24；全量 `./war3rs.ps1 test` exit 0
 **2404 passed / 0 failed**；`./war3rs.ps1 build` exit 0（46.53s）。
+
+## 刀3（轨道切换：E-0267 区域 enter/leave 检测链消费，2026-11-17）
+
+运动执行轨道 tick 接线被 0xd019c 供给层取证缺口阻塞（写码窗禁投 job；
+缺口已在上方登记）——按规程收口运动轨道（刀1+刀2 已落库），转认领
+**E-0267 消费刀**（区域 Pending 零点火面的取证前置已闭合）：
+
+- 认领核对：TRACKS 373 行 E-0267 已闭合挂号零消费认领；e0267.md 认领块=
+  取证窗（已退场）；world_events.rs 区域两行=Pending 零点火面（消费目标）。
+- 证据：E-0267 全档+主摘要 r3b-region_master.txt（e2b49912）；下游=
+  E-0263 §3/§8（fire 面模板=emit_unit_death）。
+- 范围：`world_runtime/region_detect.rs` 新模块（跨格检测站 FUN_6f11c150
+  全链：格变更门/八层记录栈/新旧格条目 f9550+世代戳三旗门/嵌套去重/
+  leave·enter 双道 tag/三 entry 门）+标签过滤转发 FUN_6f03a3b0（4CC 白
+  名单 17 tag）+region 槽6 路由 FUN_6f042c20+enter/leave 派发 FUN_6f0425e0/
+  2630（provider 链门+source=+0x54+静态单例填充）；tick_exec 增
+  `emit_region_event`（键 0x80205/0x80206+region 绑定门+filter 门=显式
+  输入）+注册面扩展（[reg+0x34]=region/[reg+0x38]=filter 落记录；
+  region=0 缺席即返=拒面）。
+- 未闭（结构化）：量化体 FUN_6f053a90/6f052f30 体未档→格坐标=显式输入；
+  空间注册侧 rect 写链（未决③）→ProximityMap 条目=显式输入；filter 的
+  VM 调用接线（评价结果=调用方供给，filterfunc 评价面=下一刀）；
+  CAgentBaseAbs 包装类身份（未决⑥）→host=显式 id。
+- 登记：world_events 区域两行 Pending→Closed+trigger_events 红线注记
+  收口+EVIDENCE E-0267 行开发列+TRACKS 行。
