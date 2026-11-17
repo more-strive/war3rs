@@ -1,0 +1,78 @@
+E-0211 增补K⑥ NodeNull 语境型注入方（类型传播子系统批：构造器→归约站→检查体族→发射器→VM 槽门/提交→native 编组→赋值矩阵→比较臂→子型走查）——自足摘要
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（三份新 raw subject 断言同值；开工未重跑 sha256sum，样本同前班在档基线）
+桥: 共享热桥 Ghidra 12.1.4 driver 24588（K/L/M/N 同一活桥队列零冲突）；3 job 5 调用零 isError（k6-a 批 14 体+2 vtable 直读 / k6-b 批 6 体 / k6-c 批 4 体）；零桥=python -I PE 直读 NodeType 构造器字节（vftable 指针 0x6fa63cf0 定位 NodeType check，体已含于 k6-a 批）
+
+§0 产物清单
+  jobs/job-e0211k6-a-checks.json（14 检查体批+vtable 0x6fa63c80 160B+0x6fa640a0 48B）→ raw out-20261117020002-e0211k6-a-checks-o5qz.json 297fedbd…（ev_215f1c87…/ev_c9993d45…/ev_69780534…）
+  jobs/job-e0211k6-b-checks2.json（6 体：Return/Call/Set/ArgList 检查+两邻位）→ raw out-20261117020222-e0211k6-b-checks2-nhh5.json 62094d84…（ev_9f1a352f…）
+  jobs/job-e0211k6-c-chain.json（子型走查/转换插入/Set 检查尾/形参检查）→ raw out-20261117020844-e0211k6-c-chain-bllw.json 5a18a002…（ev_9176a522…）
+  既有 raw 复用零新投：e0211k-a（NodeNull/NodeInt/NodeType 构造器）/e0211k-c（发射体族）/e0211i-a（LR 主环 34KB 全文=归约站）/e0211j-e（解释器全文 0x0c/0x0d/0x0e/0x11/0x1a..0x24 臂）/e0211j-f（FUN_6f7f30c0/FUN_6f7f2f60/FUN_6f7ec660/FUN_6f7ef590/FUN_6f7ef740/FUN_6f7e5820）/e0211n（FUN_6f7eda90/FUN_6f7f1540）/单发 job-7p77（vtable 区 0x6fa63d20 640B）
+
+§1 定谳总述（K⑥ 收口）
+  **语境型注入方=FUN_6f7eb970（NodeCall 语义检查体，vt+4@0x6fa63cdc）**。构造器写基值 2，调用点检查体逐参改写：
+    FUN_6f7f47a0（NodeNull ctor）：+0x10=2（null 基型 id）、+0x14=0、+0x04=类 id 0x21、+0x08=ctx+0xb8 行、+0x0c=ctx、+0x18=0。
+    LR 归约 case 0x42（i-a 主环）：仅传 ctx（`FUN_6f7f47a0(in_ECX[0x11])`），无后续 +0x10 写。
+    归约公共尾：节点压 ctx 栈→**vt+4 立即虚调**；返回 0=过（续 goto 驱动 caseD_2=0x6fb6c2e8/0x6fb6c058 LR 表族）；**非 0=错误码→LAB_6f7fa430 析构节点+ctx vt+8 错误回调**（勘正 K 摘要 §4 行86「返 0→销毁」=颠倒，raw 实证非 0→销毁）。
+    FUN_6f7eb970（NodeCall check）逐参环：
+      形参链=node+0x34（stride 0x2c）、实参链=node+0x30（stride 0x28，K §4 发射体同锚互证）。
+      ①形参型==4∧实参型==5→FUN_6f7eb3d0()（插 NodeCast 类 id 0x27，+0x20=原子节点；替换后槽 +0x10=5/+0x14=0——in_ECX 归属 Ghidra 别名未逐字定谳=沿留）。
+      ②**实参型==2（null）→实参+0x10=形参+0x10、实参+0x14=形参+0x14**（★语境型注入：型 id+派生型父链一并继承）。
+      ③型不等∨(形参型==7∧FUN_6f7f31f0(形参+0x10)==0)→ctx+0xb4=FUN_6f7eb7e0()；返 0x23。
+      ④计数失配（含空实参∧形参存在）→0x24。0x2b guard（ctx+0x94≠0∧node+0x2c==0）语义未定谳=沿留。
+  **发射器读取（不改写）**：FUN_6f7e9b80=`0x0c,a=reg,b=*(byte*)(节点+0x10),imm=0`（对照：NodeInt/Real/Bool 发射体 b 硬编码 4/5/8；NodeNull 唯一读 +0x10——注入结果直接决定发射槽型）。
+  **非 call 语境无注入**：Set check（FUN_6f7ebbf0→尾 FUN_6f7ebc30）只验不改（null 保持 2，运行期 0x11 臂重铸）；Return/ArgList/Bool/String/NodeParam/FormalType 检查体恒 0。
+
+§2 型 id 域全谱（编译期节点+0x10 与运行期槽型同域，FUN_6f7ebc30 矩阵实证）
+  2=null（构造器基值；运行期「待重铸句柄」哨兵——0x11 臂 committed==2→取符号表 entry+0x1c 声明型适配提交，J3-126 在档+本窗对合）
+  3=code / 4=integer / 5=real / 6=string / **7=handle 族基 id（全部派生型经 +0x14 父链承载，无独立扁平 id——归约 0x5d=NodeType(ctx,7,父节点) 直证；派生型判等经 FUN_6f7f31f0 链走查）** / 8=boolean
+  数组型 id=基+5：{9=int 数组,10=real,0xb=string,0xc=handle,0xd=boolean}（FUN_6f7ebc30 switch 3|4/9 对合；NodeVar check 9010 的 `-5` 调整互证）
+  基型声明归约常量（i-a）：0x5b→3、0x5d→7(带父)、0x5e→6、0x5f→8、0x60→5、0x61→4；NodeType ctor FUN_6f7f4d70：+0x10=param_2(id)、+0x14=+0x20=param_3(父节点)；NodeType check=FUN_6f7f8fe0 恒 0。
+
+§3 VM 槽模型与门（0x28 字节/槽，基址 inst+(idx+2)*0x28）
+  槽字段：+0x1c=型域（0x0c/0x0e/0x15 臂直写）、+0x18=提交域（仅 FUN_6f7ec660 写：`+0x18=+0x1c` 快照）、+0x20=值。
+  FUN_6f7ec660(型,值,ctx)（提交原语）：slot+0x1c≠型→FUN_6f7ed040()（体=`return slot+0x48`，读侧原语非析构——提交不匹配检查的拒绝位在调用侧语义，未逐字=沿留）>0→返 false；值变→FUN_6f7ec940/FUN_6f7edac0（新旧值生命周期钩，体未取=沿留）；提交 `+0x18=+0x1c;+0x20=值`。
+  **0x13 压栈门 FUN_6f7f30c0：`slot+0x18==0→返 0`（解释器 exit 6），过则 FUN_6f7f3100 压栈**（L-23 在档：栈节点拷三元组 {+0x18,+0x1c,+0x20}）。null 字面量槽 {2,2,0}——门过（2≠0）。
+  0x14 弹 FUN_6f7f2f60：栈顶三元组拷回寄存器槽（形参出栈零型检查）。
+  0x0c 臂：b==6（串）→FUN_6f7e04a0 symref→FUN_6f7f1540 intern 装载；否则值=imm；提交 `+0x1c=b`+FUN_6f7ec660(b,值,0)。
+  0x0e 臂：symtab entry+0x18==0→**exit 6（未初始化变量读）**；值=entry+0x20；`+0x1c=b` 提交。
+  0x11 臂：committed(+0x18)==2→**param=entry+0x1c 声明型**（null 重铸站）→FUN_6f7ec660(param, slot+0x20, in_ECX)。
+  0x1a/0x1b（==/!=）：b committed==5→FUN_6f03f960 容差 0.001f；==6→FUN_6f7eda90 解引+FUN_6f050c90 串等；==8→非零等；**default（2/3/4/7/9..0xd 全部）→+0x20 值等**——`h==null`/`null==null` 合法（值等 0）。
+  0x18/0x19（and/or）：值非零组合判定，结果恒提交型 8。
+
+§4 native 编组 FUN_6f7ef590（0x15 臂实参转换）
+  遍历 sig 串（host+0x24，argc=host+0x20）逐参：**门=`sig=='C' ∨ committed(+0x18)≠3` 进 switch，否则实参置 0**（码型槽喂非码 sig→0）。
+  'C'（code 形参）：committed==3 才走 FUN_6f7ece50（句柄→码注册表解析，未注册走 FUN_6f7edd00 新注册）；committed≠3（如 null 未经注入）→**实参 0**。
+  'H'（handle 族）：跳读至 ';'（子型名透传）→default 原值（null=0 原值透传→**ForceEnumPlayers/boolexpr 形参 null 免疫的数据面**，e0245 §69 求值侧互证）。
+  'S'：FUN_6f7eda90(+0x20) 串表解引（0→表首项=沿留语义）。'R'：值入栈数组传引用。
+  **全编组零硬错**（不匹配一律传 0，非错误路径）。
+
+§5 null 各语境走向表（合法/非法输入与应发射指令）
+  ①call 实参（K⑥ 主面）：编译期注入→形参型 id（handle 族=7、code=3、基型=id）；发射 `0x0c,reg,形参id,0`；运行期门过→编组（'H' 透传 0/'C' committed==3 走解析(值 0→新注册)/'S' 解引）。**本侧最小契约：恒发 b=2**——门（非 0）过、编组同值（0）、比较值等、0x11 重铸全兼容=有意偏差（少一次编译期注入），逐条等价见 §6。
+  ②set 赋值：Set check 尾矩阵 FUN_6f7ebc30——**code←{2,3} / integer←仅{4}（null→0x28 编译错）/ real←{4(插 FUN_6f7e87b0 转换),5}（体未取=沿留）/ string←{2,6} / handle 族←{2 或 7∧FUN_6f7f31f0 过} / boolean←仅{8}**；下标非整→0x2d；const 类 0x2a 子→0x2c；数组/标量失配→0xd/0x2e。合法 null 赋值发射 `0x0c,reg,2,0`→运行期 0x11 重铸为声明型。
+  ③return null：NodeReturn 发射 `0x0d,a=0,b=reg`（槽 0←reg）→slot0={2,2,0}；调用方读返回值=值 0；检查体 FUN_6f7f8fb0 恒 0（**返回型不验 null**——引擎无 return 型对合编译错，RetMismatch 防御面本侧自设非引擎锚=已在 J1 档）。
+  ④比较 null：`x == null` 编译期过（二元检查体不涉本站——归约站 0x39 数值门只压算术/下标位）；运行期 0x1a default 值等。
+  ⑤code/boolexpr/filterfunc 形参：boolexpr/filterfunc=派生型（id 7+父链）——注入后 null id=7+形参链；发射 b=7；'H' 族透传 0。本侧发 b=2 同值。`Filter(function f)` 的 'C' 形参（code id 3）：引擎注入 3→'C' 配对；本侧 2→不配对传 0——同值（Filter(function f) 合法路径不受影响）。
+  ⑥合法零句柄 vs 未初始化：{型:2,值:0}=合法 null（全路径过）；{提交域:0}=未初始化（0x13 门/0x0e 读→exit 6）。**「引擎 kind==0 拒」的机械钥匙=提交域 0，非值 0**。
+
+§6 消费契约（写码窗最小修复面，零歧义）
+  **唯一必改**：`script_runtime/compiler.rs` null 字面量发射（`Some(Tok::Kw("null", _))` 臂）`self.emit(OP_LITERAL, r, 0, 0, 0)` → **`self.emit(OP_LITERAL, r, 2, 0, 0)`**（b=2=null 基型 id）。
+  零改面核对：stream_vm 0x0c 臂 `kind=i.b` 直装（引擎同形）；0x13 门 `kind==0` 拒（引擎同形）；tick_exec ForceEnumPlayers 臂 `handle_arg(args,1)!=0→拒`——null(值 0) 走掩码重建免疫路径（e0245 契约已落）。
+  可选对齐（非 Booty Bay 必需，登记不强制）：0x11 臂补「旧值 committed==2→目标声明型适配」注记（引擎行为 J3-126+本窗 §3）；编译器若做调用点注入（null 实参→形参 id），需 NodeParam 型 id 表——沿留。
+  验收用例（e2e 断言形）：
+    u1：`call ForceEnumPlayers(bj_FORCE_ALL_PLAYERS, null)`（Booty Bay main 原句）→压栈过门→native args[1]==0→掩码重建（槽状态门非零置位）→main 继续至下一停点（完成码 1 目标不变）。
+    u2：`local handle h = null` + `if h == null then`（置真路径）→编译→0x0c b=2 装槽→0x1a default 值等→真。
+    u3：`local string s = null`→`set s = null`→0x11 重铸 committed 2→6（值 0）→`call x(s)` 'S' 解引路径不炸。
+    u4（负例，引擎同形）：`local integer i = 0` + `set i = null`——引擎=0x28 编译错；本侧子集编译器可（a）按 §5②矩阵拒（对齐）或（b）放行+运行期 committed 2 重铸为 4（值 0 塞 int 槽——引擎无此运行期路径）——**采 (a) 拒绝=引擎同形，采 (b) 须注记偏差**；两案皆零干扰 u1..u3。
+  验证口径预期：jass_compiler 新增 null 发射序断言（0x0c b=2）+stream_vm 门过断言+world_entry_script Booty Bay main needle 由 `code=6 ret=-` 推进（停点后移或码 1）；tick_exec initbase_four_family_containers 不回归。
+
+§7 未闭合边界（如实登记）
+  ①0x23/0x24 文案↔行为张力（勘误候选归 E-0211 归属窗）：调用点检查体=计数失配→0x24/逐参型失配→0x23；错误表 49 行文案 0x24="invalid argument type '%s' in call on line %d"/0x23="expected argument list on line %d"（J1 转录在档 jass/compiler.rs:185-205）——体行为与文案成对错位疑云；本侧 CallError 映射（Kind→0x24/Arity→0x25）系表文案锚，与体行为不一致→消费窗若改映射须先裁决。
+  ②FUN_6f7eb3d0 NodeCast 替换点 in_ECX 归属（Ghidra 寄存器别名）未逐字定谳。
+  ③FUN_6f7e87b0（set real←int 转换插入体）未取；FUN_6f7ec940/FUN_6f7edac0（提交值生命周期钩）未取。
+  ④FUN_6f7ed040 体=`return slot+0x48` 读侧原语——提交不匹配的拒绝语义调用侧未逐字。
+  ⑤调用点 0x2b guard（ctx+0x94≠0∧node+0x2c==0）语义未定谳。
+  ⑥数组 id（9..0xd）槽的逐臂解释器行为未证（default 透传观察）；本侧 slot_kind 常量名 HANDLE=2 系「null 基型」误名候选（7 才是 handle 族基 id）——命名勘误候选归归属窗。
+  ⑦引擎编译期注入使 call 实参 null 发射形参 id（7/3/…）；本侧契约恒 2——§5① 等价性按消费路径逐条论证（门/编组/比较/0x11），**无逐字节发射对等**。
+  ⑧0x0f function 引用与 null 组合（code 形参传 null vs function 值）：0x0f 装 {3,进入字} 在档；'C' 配对 committed==3——null 注入后 committed==3 经 FUN_6f7ece50(0) 新注册空码=引擎侧 null code 语义（体已取 k6-a）。
+
+── 断言：3 job 5 调用零 isError；三 raw subject sha256 同值 e04d1716…；零桥 PE 直读仅一处（NodeType vftable 定位）；检查体族 16 体+门/提交/编组/矩阵/走查 5 体全读本窗新落库 ──
