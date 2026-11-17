@@ -73,6 +73,19 @@ pub mod receive_damage;
 /// 停止/驻守与调度（R-UC/R-UM 见模块档），不接客户端 tick。
 pub mod unit_orders;
 
+/// 订单验证层（E-0261 事实A/R-A/R-B 消费；W2 写码班线C，2026-11-17）——
+/// 运动带平行验证层四站族可执行转录（线扫/航点链验证/截断/环回退核/单点
+/// 重验证）+探针臂全谱（派发壳×三跨度臂×块探针）；A\*/图搜索体=未见
+/// （调用面穷尽级）——零搜索体落码（见 [`pathing::PATHFINDING_MAIN_ALGORITHM`]
+/// 注记升级）。
+pub mod order_validation;
+
+/// 编队带 0x6f8a（E-0261 事实D/R-E 消费；W2 写码班线C，2026-11-17）——
+/// 组逐员下单布点四连查目标改写链（`FUN_6f8ad6e0` 逐值）+布点查询布尔面
+/// （自由点搜索核=Oracle 显式供给，禁伪造搜索体）；与 `unit_orders` CGroup
+/// 广播带（同点透传）并存分立。
+pub mod formation_band;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
