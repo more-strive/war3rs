@@ -1,0 +1,17 @@
+{
+ "_comment": "e0251 窗 Job G——平移槽源属性 DAT_6fbede80 十站宿主归属（零桥 v2 扫描：装载绑定站 0x6f76ebd7=FUN_6f76e960 已知不计）——边缘滚动激发链生产者定位。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f017c76" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f651a43" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f656a9c" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f767246" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f767262" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f770b45" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f770b6e" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f88bedc" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f88bef8" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f88d109" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f88d151" } }
+ ]
+}

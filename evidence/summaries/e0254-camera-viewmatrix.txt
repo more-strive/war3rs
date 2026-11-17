@@ -1,0 +1,182 @@
+# E-0254 相机视图/投影矩阵组装链 摘要（2026-11-17 取证窗；让号注记=工件按投递时点空闲号 e0251 命名，多窗竞速后按后到让号改登 E-0254，raw 名按 README 制度不改）
+# 目标：testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# REA 8 发（job=evidence/jobs/e0254_{a..h}_*.json，raw=evidence/raw/out-20261117*-e0251_*.json）：
+#   a camctx-writers-renderchain  d6d8ab201045d03de1644ed374e9be700e8b5e23ae4ba9978c40f730ef7b77f7
+#   b pantick-readers             ea52ecb2a52e46155a5339cb403717acbe09d1fa7bad8f91f30276f5ab227806
+#   c edgescroll-band             3ae52d7ca8918d2b0c936c6c4f080a2096eb36cec01a98d26fb3769ff503d691
+#   d viewassembly-hosts          132f5b65dc84403d02e3839f16ef776b6cc6708ce33454ec0a48f0ef3930f7bb
+#   e slotwriter-transformsites   b1ad9970b5fecf5d695f52f964ebc0e842b7dc28c7145568237ae87e79391ae4
+#   f slotwriter-edi-context      615c1d29c77044fb184ee8552c4410b6b06705bddd9f9921bcf124dee7734c1d
+#   g panslot-source-hosts        372908d62ffc96245d0123ad31eb076b1b23bfd6fced4d310cf3e79b1f9efdac
+#   h pansource-bodies            8afe0acdc9024c20f3c905b233c9c91354fdb2d5526724fde0a4e8409e4f023e
+# 零桥探针：evidence/parsers/e0254-probe-camctx-write-stations.py v2 sha256
+#   0dfb3767f4b451db1b539fd48bd44e7114f31daf7665df61e70782f843aa5021
+#   stdout 双跑同哈希 a965626009659d0f914085534d9004b6cc3cf36fdf778880d5328f45865389de
+# 查库引用（不重证）：E-0249 面③（GL 装载体/ctx 域）、E-0213 面①②③（管理器/域施加/平移 tick）、
+#   E-0189（模型 Camera 节点域）、e0056-render-tail（GetCursorPos 锚）、E-0184（FUN_6f34da20）。
+
+subject_ok e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 事实A：渲染上下文=CGxDevice；矩阵域布局（零桥+job a/d）
+
+- FUN_6f0e3ee0（0x6f0e3ee0..0x6f0e442c，1325B）=**CGxDevice 构造器**（伪码直写 `*in_ECX = CGxDevice::vftable`）。
+  零桥 v1 带内（0x6f0d0000..0x6f110000）disp32=0x13c 唯一站 0x6F0E3FE0 与 disp32=0x1a4 唯一站 0x6F0E40D0
+  **同落此构造器**=构造期恒等初始化（in_ECX[0x4f]=0x3f800000→字节 0x13c；in_ECX[0x69]=0x3f800000→字节 0x1a4），
+  **非每帧写方**。恒等串（对角 0x10 步长）：0x13c/0x14c/0x15c/0x16c、0x17c/0x18c（后段被后续 init 相位改写，
+  矩阵栈精确边界=ctor 分相位未逐，见未决）。
+- 每帧相机基写入口=FUN_6f1aa2b0（3×4 矩阵积体，507B）：
+    out(ECX)[0..2]  = A[0..2]·B 行积；out[3..5]=A[3..5]…；out[6..8]=A[6..8]…；
+    out[9]  = B[9]*A[0]+B[10]*A[3]+B[11]*A[6]+A[9]
+    out[10] = B[9]*A[1]+B[10]*A[4]+B[11]*A[7]+A[10]
+    out[11] = B[9]*A[2]+B[10]*A[5]+B[11]*A[8]+A[11]
+  调用约定（字节实证，read_bytes 九站）：**A=栈参(push)、B=EDX(lea)、out=ECX(lea)**。
+  - FUN_6f0ea500 站 0x6f0ea831..0x6f0ea842：`8d87 3c010000 50`（push eax=&ctx+0x13c）`8d97 6c010000`
+    （lea edx,&ctx+0x16c）`8d4c24 54`（lea ecx,[esp+0x54]）`e8→FUN_6f1aa2b0`
+  - FUN_6f0ead80 站 0x6f0eb1fb..0x6f0eb20c：同构（out=[esp+0x3c]）
+  → **out_local = (ctx+0x13c 12 浮点) ∘ (ctx+0x16c 12 浮点)**，随后 FUN_6f0f0f30(out_local) 装载 GL_MODELVIEW。
+  - 其余七站：FUN_6f19dff0（B=&edi+0x198，out=[ebp-0xc4]→拷 DAT_6fbe3fb8 全局 12 浮点）、
+    FUN_6f1aaa60（this←A∘this，12 dword 回拷）、FUN_6f1aac70、FUN_6f1aae00（EDX=前调返回 eax）、
+    FUN_6f7504e0、FUN_6f780070、FUN_6f7801b0（push [0x6fbee648] 全局指针为 A）。
+
+## 事实B：GL 三装载体与模式定谳（勘正 E-0249）
+
+| 体 | 装载域 | glMatrixMode | 实义 |
+|---|---|---|---|
+| FUN_6f0f0f30 | 12 浮点栈参 | 0x1700 GL_MODELVIEW | 第3列(索引2/5/8)取负(^0x80000000)+末列{m9,m10,m11,1}（E-0249 在库） |
+| FUN_6f0f1010 | 16 浮点栈参 | **0x1701 GL_PROJECTION** | 行8..11 取负；`ctx+0x388 bit6==0 ∧ m[15]!=1.0`→0.2 缩放矩阵（0x3e4ccccd）经 FUN_6f1ab770 积替换 |
+| FUN_6f0f1150 | **ctx+0x1a4+layer×0x40** | **0x1702 GL_TEXTURE** | **纹理层矩阵装载体**（param_1=层号；1<ctx+0xac 时另调 (*DAT_6fbc5e88/8c)(param_1+0x84c0)） |
+
+- **勘正 E-0249 面③**：「FUN_6f0f1150（GL_PROJECTION 装载体）」标注与 0x1702=GL_TEXTURE 不符——0x1a4 域=
+  **纹理层矩阵阵列**（0x40=16 浮点步长，逐层），**真投影装载体=FUN_6f0f1010**。
+- 投影链：**FUN_6f0e7100(param_1)=16 浮点→ctx+0x3f0..+0x42f 影子写**；**FUN_6f0f1100(param_1)=param_1 与
+  ctx+0x3f0 影子逐 dword 比对（16 dword）**，不等→FUN_6f0e7100+FUN_6f0f1010（0x1701 装载）；callers=[]（vt 承载）。
+  **投影值构造方（frustum 计算体）未逐体=未决①**。
+- 纹理层矩阵写体=**FUN_6f0e7140(layer, src)**：FUN_6f0d0a80(src) 展开→4×4 写 ctx+0x1a4+layer*0x40。
+- 帧内重载链：FUN_6f0f1750/FUN_6f0f1a40（GL 绘制体：FUN_6f0e5ba0/0x6f0e5c40→**FUN_6f0eaa30**→glDrawElements）
+  →FUN_6f0eaa30=FUN_6f0ead80+FUN_6f0eac20+FUN_6f0eaa60+FUN_6f0eb230+FUN_6f0e54f0；
+  FUN_6f0ead80=8 灯增量环+`ctx+0xbe0 脏门`→FUN_6f1aa2b0(ctx+0x13c∘ctx+0x16c)→FUN_6f0f0f30→清 +0xbe0。
+  FUN_6f0ea500=设备初始化路径（FUN_6f0e78b0：GetDC/wglMakeCurrent→FUN_6f0ebb40→FUN_6f0ea500 全量灯+雾+深度+MODELVIEW）。
+  FUN_6f0f0a90=glClearColor/glClear 帧清体（vt+0x48 视口×2）。
+
+## 事实C：FUN_6f666d50=管理器目标点缓存读出/刷新原语（camstate Pending 收口）
+
+FUN_6f666d50(param_1=out 12B, param_2=force 旗, ECX=管理器)（2141B 全尸在 raw b）：
+- FUN_6f03b720(&local_24) 取基点→缓存疑变门：`|in_ECX[0xa1]-x|>0.01 ∨ |in_ECX[0xa2]-y|>0.01`；
+- local_10=in_ECX[0xa3]（缓存 z）；vt+0xb8()→vt+0x1c(&local_8) 取 w；local_c=|w-ctx[0xa4]|>=0.001；
+- param_2!=0 或疑变→vt+0xe4(&x,0xffffffff,&flag,flag) 重查；ctx[0xa0] bit1 按参数置/清；
+  FUN_6f631570(x,y)==0→bit5 清/置；
+- 疑变或 w 变→vt+0x1b8(local_54,&x)：9 dword 状态块拷 +0xa5..+0xad；
+- 回写缓存 +0xa1=x +0xa2=y +0xa3=z +0xa4=w；**out: *(param_1)={x,y}, (param_1+1)=z（12B=(x,y,z) 三元组）**。
+- callers=35 站（pan/position/rotate 全族）：0x6f26dd10/0x6f27d450/0x6f31fc10/0x6f3235c0/0x6f33b330/
+  0x6f341d10/0x6f342020/0x6f343c40/0x6f343dd0/0x6f34dae0/0x6f35a010/0x6f361590/0x6f362950/0x6f369960/
+  0x6f369c50/0x6f370920/0x6f370d50/0x6f37be80/0x6f38e4e0/0x6f3bd740/0x6f40a0a0/0x6f5deb60/0x6f653220/
+  0x6f65a0f0/0x6f66c930/0x6f6735c0/0x6f673640/0x6f6736a0/0x6f673710/0x6f673770/0x6f6737c0/0x6f673c30/
+  0x6f67a920/0x6f67d100/0x6f6b8c00。
+- 消费形态（E-0213 在库+raw b）：FUN_6f27d450=0.5s tween 平移门（FUN_6f344750(x,y,0.5f,0,0)）；
+  FUN_6f34daa0/FUN_6f34dae0=FUN_6f343250(target 门)+FUN_6f346440(position 施加)。
+- 管理器缓存域定谳：+0xa0=旗标（bit1 重查态/bit5 可玩域）、+0xa1/+0xa2=目标 xy 缓存、+0xa3=z、
+  +0xa4=w、+0xa5..+0xad=vt+0x1b8 九 dword 状态块。（注意：与 E-0213 面② quickpos 环 +0xa0 头/+0xa4 计数
+  描述不同对象——环在 CGameUI+0x24c 对象，本缓存域在管理器 CGameUI+0x254 对象。）
+
+## 事实D：第二平移级/旋转读点/运动释放（raw b）
+
+- FUN_6f3431c0/FUN_6f343150（同构 76B）：`*out=0;out[1]=0;out[2]=0;FUN_6f18ea90(out)`——3 浮点当前值读点；
+  **FUN_6f18ea90(out)=FUN_6f18e700(3,out)**=全局变换槽 3 读出（rotate 模式当前值源）。
+- FUN_6f27db90（每帧回调，callers=[]=FUN_6f661060 注册承载）：vt+0xec 门（iVar1-0xc>3）+ctx+0x18 bit0 反门→
+  FUN_6f27d990→FUN_6f27d1f0(this,0,0)（建节点 +0/+5=this）+FUN_6f1bde60(this)+vt+300(&local)→
+  节点 +7=值、+8=(~ctx[0x92]>>4)&1。
+- FUN_6f347210（1089B）：+0x464 平移运动对象与 +0x1e0 z 运动对象引用计数释放（vt+8 体调）+`+0x1cc=0`
+  ——camstate「清平移运动」承载吻合。
+- FUN_6f661060（19075B 注册体，raw b 全尸）：FUN_6f666940 建对象，缺省回调=LAB_6f671fb0，+0x14/+0x15=
+  DAT_6fb59478，+0x16=0x80；switch(param_2) 逐旗置位（bit0=case0/7…）——0x1f 旗族注册体形状在 raw。
+
+## 事实E：域 8/9 取值链=对象库/Profile 双浮点偏好（raw b）
+
+FUN_6f02a2f0(gear)（float10 返回=st0/st1 双值）：
+- FUN_6f04efb0()（TLS 单例，E-0193 锚）→FUN_6f021fb0()；`[+4]!=0 ∨ [+8]!=0` 门→FUN_6f022250()→
+  **FUN_6f022010(ECX,EDX,gear)**：`ctx+4` 库门 FUN_6f6d5df0→FUN_6f6ce890（float10 双值读出）；
+  `ctx+8` 库同构双查。
+- fallback：FUN_6f18b030(&out,gear)——FUN_6f1897b0 查询→Ordinal_574(float 解析)→out（缺省 0.0）。
+- callers=130+（全域偏好/默认表消费）；默认表 FUN_6f341350（E-0213 在库）=FUN_6f345760(8,值,0)+FUN_6f345760(9,值,1)
+  双呼同体（域 8 浮点域、域 9 角度域〔度旗=1〕）。
+- **业务名**：common.j（war3.mpq scripts\common.j，E-0249 在档）CAMERA_FIELD_* 仅定义 0..6——
+  域 7/8/9 引擎侧无名；8=浮点偏好、9=角度偏好（偏好名→键映射未逐=未决④）。
+
+## 事实F：域施加定谳（E-0213 raw l 在库复读+勘正对齐）
+
+FUN_6f345760(field,值,duration,度旗) 即时臂 switch：
+- **浮点域 {0,1,6,7,8}→FUN_6f03afb0(&值)**（0=TARGET_DISTANCE、1=FARZ、6=ZOFFSET、7/8=引擎扩展浮点）；
+- **角度域 {2,3,4,5,9}→FUN_6f045720(&值)**（度旗!=0 时 ×π/180；2=ANGLE_OF_ATTACK、3=FIELD_OF_VIEW、
+  4=ROLL、5=ROTATION、9=引擎扩展角度）——camstate 勘正 {2,3,4,5,9} 与体级一致。
+- 默认表（FUN_6f341350 在库）：field0←gear 表 {304,311,318,325,332,335}（gear<6 选档否则 0 档）、
+  field1=0x459c4000=5000.0f（=FARZ，**E-0213 面②「FOV=5000.0f（field 1）」标注勘正候选：field 1=FARZ**）、
+  field2←同 gear 表角度化、field3=0x3f9c61ab（≈1.22173 rad=70°=FOV 默认）、field4=0、
+  field5←两段表 {90×6,20×6,160×6}（idx=gear+sub×6，≥0x12 归 0 档=90°）角度化、field6=0、
+  field8/9←FUN_6f02a2f0(gear) 双值（9 度旗=1）。
+
+## 事实G：0x8026a 平移槽与激发带定谳（raw e/f/g/h；E-0213 未决①收窄）
+
+- **DAT_6fbb82c4 无直接写站**：零桥 v2 绝对址扫描 DAT_6fbede80 12 站全为 `68 80debe6f`（push 传参）；
+  DAT_6fbb82c4（E-0213 在库 xref）={CRT, FUN_6f26de60 注册, FUN_6f27d450/0x6f27d6e0 读, 0x6f76ebd1}。
+- 0x6f76ebd1∈**FUN_6f76e960（地图装载启动序）**：'war3map' 串、FUN_6f732820 系统开关组、+0x950/+0x970
+  旗标组、+0x22ec=FUN_6f770d70 回调挂接；尾段 param_2 支 `FUN_6f02f680(&DAT_6fbede80,&DAT_6fbb82c4)`
+  ——**FUN_6f02f680=地图装载体（"Agile.cpp"）**：param_2 槽值+FUN_6f0527e0(&DAT_6fb593e8) 读入上下文
+  DAT_6fbb82bc[0x1b..0x20]，'MP3W'(0x5733504d) 门→路径格戳记（掩码 0x13000000/0x5000000/0x9000000/
+  0x20000000/0x41000000/0x81000000）。callers={0x6f1c5bb0, 0x6f1c7fe0（会话生命周期宿主，E-0213 在库锚）}。
+  →**装载期传参消费，非绑定写**；平移槽真写方=属性槽系统内部（未逐体=未决②）。
+- **DAT_6fbede80=光标 xy 属性块**（12 站宿主归属 raw g/h）：
+  - FUN_6f770b30（读双槽→格子戳记 [param_4+0x24] 阵列，w×h 边界=光标所在格图，callers=[]）
+  - FUN_6f656a90（读+FUN_6f20de00/FUN_6f210d30 周期体）、FUN_6f651920（0x6f65 单位带大体 15KB，站 0x6f651a43）
+  - FUN_6f7670f0（两站）、FUN_6f76e960（装载传参）、FUN_6f88bbd0（两站，0x27d9/0x65 预填+fourCC 门
+    0x68777477/'wthw'、0x757a6967/'gizu'、0x6f747262/'brot'、0x656d6f77/'wome'——游戏类型判定体）、
+    FUN_6f88d020（两站，callers=0x6f88f2f0）、0x6f017c76（未析区）。
+  - **写方=槽访问原语族内部（FUN_6f052xxx 家族承载）**——光标位置→DAT_6fbede80 的生产体未逐体=未决③。
+- **0x8026x 激发带宿主全录（raw c/e）**：
+  - FUN_6f266020（case 0x80262 宿主，imm32 站 0x6f2660f3/0x6f2661a2）：+0x1e/+0x1f 旧监听释放→
+    FUN_6f2676d0(2)（case 记录址 this+8+2*0x10）→FUN_6f03adf0(&bounds)→DAT_6fb5939c 钳读→
+    边界比较门（local_18<=v<local_1c）→**FUN_6f03aeb0=FloatListener 创建/订阅原语**（"FloatProp.cpp"
+    alloc，FloatListener::vftable）两站 **0x80263** 键（ FUN_6f044fb0 订阅）→+0x1e/+0x1f 挂接。
+  - FUN_6f266f90（imm32 站 0x6f26711a 宿主）：哈希环查找（+0x210/+0x218 &mask 环，0xc 步长）+
+    'glag' 门→FUN_6f2693c0 对象建/FUN_6f1012b0(1)→[+0x54] 挂接。
+  - FUN_6f2651d0（imm32 站 0x6f2652cf 宿主=init 窗记忆「幂等句柄体」互证）：句柄表分配
+    （0x100000 标签、+0x188 空闲链/+0x18c 栈/+0x19c 表 0xc 步长）→**FUN_6f039050(0x80267, this)**
+    事件激发→FUN_6f0380b0+表登记。
+  - FUN_6f26b3f0（case 0x80267 宿主）：句柄对象回收（环查找+0x19c 表摘除）。
+  - FUN_6f26b600（case 0x80269 宿主，imm32 站 0x6f2655ac∈FUN_6f265550）：ctx+0x290 bit1 反门→
+    **FUN_6f26de20(1)=0x8026a 平移观察者启停**（E-0213 注册对 FUN_6f26de60 同域）+FUN_6f233e90。
+  - FUN_6f265550：栈构 CEvent{vftable, 0x80201, 0}+**FUN_6f043700(&DAT_6fbb81d4, 0x80271, this, 0, 0)**
+    观察者注册（槽=DAT_6fbb81d4=rotate tween 下限全局，FUN_6f345c80 尾 FUN_6f045720(&DAT_6fbb81d4) 同域）。
+  - FUN_6f26b540（case 0x80271 宿主）=FUN_6f1c0440(0)。
+  - FUN_6f2676d0(n)=this+8+n*0x10（case 记录址算术体，33B）。
+- **0x6f267166=not_in_procedure**（Ghidra 未析Interior）；0x6f0e2f1f（GetCursorPos，e0056 锚）宿主=
+  **FUN_6f0e2e90=ClipCursor 辅助体**（GetWindowRect ±2 内缩→ClipCursor，失败时 GetCursorPos/SetCursorPos
+  回置——窗口管理非边缘滚动读点）。
+
+## 每帧读点清单（呈现消费解锁键——本窗核心交付）
+
+| 读点 | 域 | 时机 | 链 |
+|---|---|---|---|
+| FUN_6f27d450 | 0x8026a 槽 DAT_6fbb82c4（FUN_6f0529d0 原子读）+FUN_6f666d50 目标 (x,y,z) | 平移 tick 事件（0.5s tween 门） | E-0213 面③+raw b |
+| FUN_6f27d6e0→FUN_6f27db90 | 对象链 vt+0xec/0x12c/0xb8 | 每帧回调（FUN_6f661060 注册） | E-0213 面③+raw b |
+| FUN_6f34daa0/FUN_6f34dae0 | FUN_6f666d50→FUN_6f346440 | target 门 FUN_6f343250 过后 | E-0213 在库 |
+| FUN_6f0ead80 | ctx+0x13c∘ctx+0x16c（FUN_6f1aa2b0）+ctx+0x36c/0x370 灯参数 | 每帧绘制（FUN_6f0f1750/0x6f0f1a40→FUN_6f0eaa30），ctx+0xbe0 脏门 | raw a/d |
+| FUN_6f0ea500 | 同上（全量） | 设备初始化（FUN_6f0e78b0） | raw a/n(E-0249) |
+| FUN_6f0f1100 | ctx+0x3f0 投影影子 16 dword 比对 | 投影装载站（vt 承载） | raw d |
+| FUN_6f0f1150 | ctx+0x1a4+layer*0x40 | 逐纹理层装载 | raw d（E-0249 勘正） |
+| FUN_6f19dff0 | edi+0x198 块 ∘→DAT_6fbe3fb8 全局 | 实例渲染组装 | raw e |
+
+## 适用范围
+
+静态体级/调用形状/字节直读（Ghidra 12.1.4 桥，共享热桥 driver 24588 八发零 isError 零切换）+
+零桥 PE 字节扫描（python -I 双跑同哈希）。运行期取值/逐帧行为未证（本机运行禁令在效——E-0249 同口径）。
+CGxDevice 矩阵栈分相位精确边界（ctor 多相位改写）未逐=沿留。零代码改动；消费窗以本档+raw 为 oracle。
+
+## 未决（新开）
+
+1. 投影值构造方：FUN_6f0f1100 的 16 浮点实参生产体（frustum/Perspective 计算）——callers=[]（vt 承载），
+   CGxDevice vtable 槽位→调用方逐体未取。
+2. 平移槽 DAT_6fbb82c4/光标块 DAT_6fbede80 的属性写原语族（FUN_6f052xxx 家族写支）生产体——
+   光标边缘检测→槽值的直接写点静态未闭（E-0213 未决①收窄为「激发带=事件注册站；写方在槽原语族内」）。
+3. CGxDevice 构造器多相位矩阵栈精确边界（+0x13c/+0x16c 双 12 浮点块与恒等初始化的相位序）。
+4. FUN_6f02a2f0 偏好键名→域 8/9 业务语义映射（对象库表名未逐；键名语料对照未做）。
+5. FUN_6f1aaa60/c70/e00 三 setter 的调用域归属（0x6f77/0x6f78 场景带 callers 已录，宿主对象身份未逐）。

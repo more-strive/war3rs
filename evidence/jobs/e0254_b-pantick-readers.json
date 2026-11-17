@@ -1,0 +1,10 @@
+{
+ "_comment": "e0251 窗 Job B——平移 tick 读点带（E-0213 面③/未决①沿留）：①FUN_6f666d50 本体（pan tick 目标映射：0x8026a 槽值→(x,y)，FUN_6f27d450/FUN_6f34dae0 两站调用位在库 E-0213）；②FUN_6f34daa0=第二消费站宿主（FUN_6f34da20 callers 表在库）；③FUN_6f3431c0/FUN_6f343150=rotate 模式当前值读点（FUN_6f345c80 建参消费，camstate 沿留）；④FUN_6f27db90=FUN_6f661060(…,0x1f) 每帧回调（FUN_6f27d6e0 第二平移级）；⑤FUN_6f02a2f0=gear→域 8/9 取值体（FUN_6f341350 默认表双呼，float10 形）；⑥FUN_6f347210=边界钳制施加（camstate 沿留）；⑦两体的 callers。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f666d50", "0x6f34daa0", "0x6f3431c0", "0x6f343150", "0x6f27db90", "0x6f661060", "0x6f02a2f0", "0x6f347210"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f666d50" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f02a2f0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f27db90" } }
+ ]
+}

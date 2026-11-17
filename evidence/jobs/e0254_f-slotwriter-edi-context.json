@@ -1,0 +1,13 @@
+{
+ "_comment": "e0251 窗 Job F——收口三件：①DAT_6fbb82c4 写站 0x6f76ebd1 宿主 FUN_6f76e960 本体（0x8026a 平移槽生产者=边缘滚动激发链最后一跳）+FUN_6f76e960 callers；②FUN_6f0ea500/6f0ead80 调用站 edi 装配上文（read_bytes 0x6f0ea800/0x6f0eb1ca 各 60B——核 EDX=[edi+0x16c] 的 edi 身份）；③FUN_6f1aaa60/0x6f1aac70/0x6f1aae00 callers（CGxDevice 变换 setter 上游）+FUN_6f0e7140/FUN_6f0e7100（纹理/投影装载前置影子写体）+FUN_6f18ea90（rotate 当前值读点填充体）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f76e960", "0x6f0e7140", "0x6f0e7100", "0x6f18ea90"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f76e960" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1aaa60" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1aac70" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1aae00" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f0ea800", "length": 62 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f0eb1ca", "length": 62 } }
+ ]
+}

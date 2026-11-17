@@ -1,0 +1,9 @@
+{
+ "_comment": "e0251 窗 Job H——平移槽源属性 DAT_6fbede80 生产者本体（Job G 归属跟进）+绑定原语 FUN_6f02f680（装载期 DAT_6fbede80→DAT_6fbb82c4 绑定，FUN_6f76e960 尾站）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f651920", "0x6f656a90", "0x6f7670f0", "0x6f770b30", "0x6f88bbd0", "0x6f88d020", "0x6f02f680"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f770b30" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f88d020" } }
+ ]
+}

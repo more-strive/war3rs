@@ -1,0 +1,19 @@
+{
+ "_comment": "e0251 窗 Job E——收网三线：①0x8026a 平移槽 DAT_6fbb82c4 唯一写站 0x6f76ebd1（E-0213 面③在库 xref）宿主归属+本体=边缘滚动激发链生产者；②FUN_6f1aa2b0 九调用站的 ECX/EDX 装配字节（每站 call 前 12B）+ 0x6f19dff0/0x6f1aaa60/0x6f1aac70/0x6f1aae00 四体（CGxDevice 变换合成候选）+FUN_6f0f1750/0x6f0f1a40（每帧重载宿主）；③域 8/9 偏好链（FUN_6f022010/FUN_6f022250/FUN_6f021fb0/FUN_6f18b030）+边缘带未解体（FUN_6f2651d0/FUN_6f265550/FUN_6f266f90）+事件原语（FUN_6f043700 注册/FUN_6f03aeb0 激发）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f76ebd1" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f19dff0", "0x6f1aaa60", "0x6f1aac70", "0x6f1aae00", "0x6f0f1750", "0x6f0f1a40"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f2651d0", "0x6f265550", "0x6f266f90", "0x6f043700", "0x6f03aeb0"] } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f022010", "0x6f022250", "0x6f021fb0", "0x6f18b030"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6f0ea831", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f0eb1fb", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f19e0df", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f1aaa65", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f1aadc5", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f1aae1c", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f7508f9", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f7800e7", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f7801b5", "length": 20 } }
+ ]
+}

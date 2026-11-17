@@ -1,0 +1,13 @@
+{
+ "_comment": "e0251 窗 Job C——边缘滚动激发带 0x6f265xxx-0x6f267xxx（E-0213 未决①：光标位置→0x8026x 事件直接读点静态未闭）：①imm32 站宿主归属（0x6f2660f3/0x6f2661a2/0x6f26711a=0x80262/63 站、0x6f2652cf/0x6f267166/0x6f2655ac=0x80267/69 站，E-0213 面③在库清单）；②分发器 case 宿主全尸（FUN_6f266020/FUN_6f2676d0/FUN_6f26b3f0/FUN_6f26b600/FUN_6f26b540，E-0213 面③分发表）——找 GetCursorPos/窗口矩形读点与 0x8026a 激发写方。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2660f3" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2661a2" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f26711a" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2652cf" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f267166" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2655ac" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f266020", "0x6f2676d0", "0x6f26b3f0", "0x6f26b600", "0x6f26b540"] } }
+ ]
+}

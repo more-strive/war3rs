@@ -1,0 +1,13 @@
+{
+ "_comment": "e0251 窗 Job D——视/投影矩阵写方与渲染帧链（Job A 结果跟进）：①FUN_6f0e3ee0 本体=零桥带内唯一双站宿主（disp32 0x13c 站 0x6F0E3FE0+disp32 0x1a4 站 0x6F0E40D0 同体，体 0x6f0e3ee0..0x6f0e442c）——视/投影组装候选真身；②FUN_6f0f1150 全尸（E-0249 记 0x1702+ctx+0x1a4 装载——0x1702=GL_TEXTURE 非 PROJECTION，勘正核对）；③FUN_6f0f1100=FUN_6f0f1010(0x1701=GL_PROJECTION) 唯一 caller；④FUN_6f0e78b0/FUN_6f0eaa30=FUN_6f0ea500/6f0ead80 唯一上游；⑤FUN_6f0e2e90=GetCursorPos 小体；⑥FUN_6f1aa2b0 调用站 incoming refs（ECX/EDX 形参装配核对）+两站 read_bytes。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0e3ee0", "0x6f0f1150", "0x6f0f1100", "0x6f0e78b0", "0x6f0eaa30", "0x6f0e2e90"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0e3ee0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0f1100" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0e78b0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0eaa30" } },
+  { "tool": "procedure_references", "args": { "procedure": "0x6f1aa2b0", "direction": "incoming" } },
+  { "tool": "xrefs", "args": { "address": "0x6f1aa2b0" } }
+ ]
+}

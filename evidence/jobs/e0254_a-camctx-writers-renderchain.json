@@ -1,0 +1,15 @@
+{
+ "_comment": "e0251 窗 Job A——视矩阵组装链：①零桥站宿主归属（0x6F0E3FE0=disp32 0x13c 带内唯一站〔相机基域〕、0x6F0E40D0=disp32 0x1a4 带内唯一站〔投影矩阵域〕、0x6f0e2f1f=GetCursorPos 调用〔e0056 锚〕）；②GL 装载体上游 callers（FUN_6f0ea500/6f0ead80=MODELVIEW 重载站、FUN_6f1aa2b0=基推导中继、FUN_6f0f1150=PROJECTION 装载体、FUN_6f0f1010=第三 glLoadMatrixf 站）；③中继/邻体全尸（FUN_6f1aa2b0、FUN_6f0f1010、FUN_6f0f0a90）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e3fe0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e40d0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e2f1f" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0ea500" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0ead80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1aa2b0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0f1150" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0f1010" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f1aa2b0", "0x6f0f1010", "0x6f0f0a90"] } }
+ ]
+}
