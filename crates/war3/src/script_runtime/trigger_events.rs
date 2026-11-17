@@ -170,6 +170,11 @@ pub const KEY_PLAYER_UNIT_DEATH: u32 = 0x80214;
 /// 产品常量=登记面（**激发=Pending 红线**：上游检测站未闭，见
 /// [`region_internal_keys`]——禁伪造点火））。
 pub const KEY_ENTER_REGION: u32 = 0x80205;
+/// EVENT_PLAYER_DEFEAT 键（0x80200+13；fire wrapper FUN_6f242050——
+/// caller={6f24bee0〔RemovePlayer〕,6f35c7e0〔UI 弃权〕}，E-0266 §2a）。
+pub const KEY_PLAYER_DEFEAT: u32 = 0x8020d;
+/// EVENT_PLAYER_VICTORY 键（0x80200+14；fire wrapper FUN_6f244f90）。
+pub const KEY_PLAYER_VICTORY: u32 = 0x8020e;
 /// LeaveRegion 固定键 0x80206（E-0263 §5/§8：FUN_6f25cbd0 leave(旗标 0)
 /// =FUN_6f042ca0(0x401900c9,this)+trigger 挂固定键；drain 体 FUN_6f259b80
 /// 栈构 CScriptEvent{键=0x80206-(flag!=0)}——enter(1)→0x80205/
@@ -458,6 +463,21 @@ pub struct TriggerEventRegistration {
     pub region: Option<i32>,
     /// 区域族 filter 句柄（[reg+0x38]；None=未带 filter）。
     pub filter: Option<i32>,
+    /// PlayerEvent 族源玩家槽绑定（TriggerRegisterPlayerEvent/StateEvent/
+    /// AllianceChange 的 whichPlayer 实参——fire 桶按源玩家过滤，E-0266
+    /// RemovePlayer 火面消费）。
+    pub player: Option<i32>,
+}
+
+/// 注册绑定参数组（区域/玩家族的源对象实参——native 桥侧统一装配）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EventBinds {
+    /// 区域句柄（[reg+0x34]；region=0=缺席即返拒）。
+    pub region: Option<i32>,
+    /// 区域 filter 句柄（[reg+0x38]）。
+    pub filter: Option<i32>,
+    /// PlayerEvent 族源玩家槽。
+    pub player: Option<i32>,
 }
 
 /// 注册拒绝（结构化；对应注册链①③步门）。
@@ -500,6 +520,28 @@ impl TriggerEventRegistry {
         region: Option<i32>,
         filter: Option<i32>,
     ) -> Result<TriggerEventRegistration, TriggerEventReject> {
+        self.register_binds(
+            host,
+            native_name,
+            trigger,
+            enum_value,
+            EventBinds {
+                region,
+                filter,
+                player: None,
+            },
+        )
+    }
+
+    /// 绑定参数组注册（主面；见 [`TriggerEventRegistry::register`]）。
+    pub fn register_binds(
+        &mut self,
+        host: &TriggerHost,
+        native_name: &str,
+        trigger: i32,
+        enum_value: Option<u32>,
+        binds: EventBinds,
+    ) -> Result<TriggerEventRegistration, TriggerEventReject> {
         let Some(native) = registration_native(native_name) else {
             return Err(TriggerEventReject::UnknownNative);
         };
@@ -508,7 +550,7 @@ impl TriggerEventRegistry {
             return Err(TriggerEventReject::TriggerNotResolved);
         }
         // 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）。
-        if let Some(r) = region {
+        if let Some(r) = binds.region {
             if r == 0 {
                 return Err(TriggerEventReject::RegionAbsent);
             }
@@ -520,8 +562,9 @@ impl TriggerEventRegistry {
             native,
             key,
             trigger,
-            region,
-            filter,
+            region: binds.region,
+            filter: binds.filter,
+            player: binds.player,
         };
         self.registrations.push(rec);
         Ok(rec)
@@ -547,6 +590,15 @@ impl TriggerEventRegistry {
         self.registrations
             .iter()
             .filter(|r| r.key == Some(key) && r.region == Some(region))
+            .collect()
+    }
+
+    /// PlayerEvent 族源玩家绑定门（E-0266 消费：DEFEAT/VICTORY fire 桶按
+    /// whichPlayer 过滤——引擎 per-player 事件对象域的产品面）。
+    pub fn registered_for_player(&self, key: u32, player: i32) -> Vec<&TriggerEventRegistration> {
+        self.registrations
+            .iter()
+            .filter(|r| r.key == Some(key) && r.player == Some(player))
             .collect()
     }
 }

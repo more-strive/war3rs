@@ -469,6 +469,19 @@ impl TriggerHost {
     /// 同一动作环体，param_1=0）：把目标触发器动作按添加序推入 **fire 环**
     /// （`ring`——与 TriggerExecute 嵌套环分立，见字段注记）。
     /// 返回推入数（句柄空/非触发器=0）。
+    /// 嵌套动作环入队（同步 fire 面——E-0266 RemovePlayer 消费：引擎
+    /// fire wrapper→动作环 FUN_6f27a5e0 同步执行=TriggerExecute 嵌套协议
+    /// 同形；产品=推入 `pending` 由 VM 0x15 收尾排空）。
+    pub fn enqueue_nested_actions(&mut self, handle: i32) -> usize {
+        let actions = match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { actions, .. }) => actions.clone(),
+            _ => Vec::new(),
+        };
+        let n = actions.len();
+        self.pending.extend_from_slice(&actions);
+        n
+    }
+
     pub fn push_actions_for_fire(&mut self, handle: i32) -> usize {
         let actions = match self.trigger_of(handle) {
             Some(TrigObj::Trigger { actions, .. }) => actions.clone(),

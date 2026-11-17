@@ -106,6 +106,9 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::DeathFireCore { .. } => "DeathFireCore",
         TriggerJournalOp::RegionEmitted { .. } => "RegionEmitted",
         TriggerJournalOp::RegionFireCore { .. } => "RegionFireCore",
+        TriggerJournalOp::PlayerResultEmitted { .. } => "PlayerResultEmitted",
+        TriggerJournalOp::PlayerResultFireCore { .. } => "PlayerResultFireCore",
+        TriggerJournalOp::PlayerResultCleared { .. } => "PlayerResultCleared",
     }
 }
 

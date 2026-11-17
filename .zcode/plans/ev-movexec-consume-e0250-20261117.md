@@ -142,3 +142,23 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   CAgentBaseAbs 包装类身份（未决⑥）→host=显式 id。
 - 登记：world_events 区域两行 Pending→Closed+trigger_events 红线注记
   收口+EVIDENCE E-0267 行开发列+TRACKS 行。
+
+## 刀4（E-0266 承载面消费：RemovePlayer 裁决写链，2026-11-18）
+
+- 依据：E-0266 §1/§2a/§3（6f24bee0 全式=写格+fire 0x8020d/0x8020e+广播
+  +容器+0x270=2；+0xf0 布尔格 FUN_6f24cf30 {0,1}；结果码=PLAYER_STATE_
+  GAME_RESULT=0 子格经 state 原语〔E-0255 增补B〕；common.j 四值钉
+  {VICTORY=0,DEFEAT=1,TIE=2,NEUTRAL=3}；解析失败静默）。
+- 落码：tick_exec RemovePlayer 臂+verdict_cells 域+journal 三变体
+  （PlayerResultEmitted/FireCore/Cleared）+trigger_events EventBinds
+  {region,filter,player}（PlayerEvent 三族 whichPlayer 绑定+
+  registered_for_player 桶）+KEY_PLAYER_DEFEAT/VICTORY+host.
+  enqueue_nested_actions（同步 fire=TriggerExecute 嵌套协议同形→VM
+  0x15 尾排空）。
+- 未闭（沿留）：CScriptEvent source 槽（player fire wrapper 的源字段
+  未钉）→GetTriggerPlayer 维持 Unsupported 不猜；出站命令广播（net 面）
+  =journal 承载；槽表同步站 6f282510/GOM 终局链/网命令对=后续刀；
+  Blizzard.j 裁决本体（MeleeInitVictoryDefeat 族）运行=依赖本承载面
+  的脚本侧通路（结构计数 natives 面另查）。
+- 验证：tests/player_result_e0266 4/4；全量 `./war3rs.ps1 test` exit 0
+  **2419 passed / 0 failed**；`./war3rs.ps1 build` exit 0（46.71s）。

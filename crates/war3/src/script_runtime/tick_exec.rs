@@ -493,6 +493,24 @@ pub enum TriggerJournalOp {
         /// filter 门读数（None=无 filter 注册；Some=评价结果）。
         filter_pass: Option<bool>,
     },
+    /// 玩家结果裁决发射（E-0266 消费：RemovePlayer→FUN_6f24bee0——写格+
+    /// fire+出站命令广播+容器+0x270=2 的入边；解析失败静默=零边）。
+    PlayerResultEmitted {
+        /// 玩家槽。
+        slot: i32,
+        /// 结果码（PLAYER_GAME_RESULT {VICTORY=0,DEFEAT=1,TIE=2,NEUTRAL=3}）。
+        result: i32,
+    },
+    /// 玩家结果链激发核（result 1→键 0x8020d/2→0x8020e；NEUTRAL/其他零
+    /// fire；源玩家绑定门=registered_for_player）。
+    PlayerResultFireCore {
+        /// 激发键。
+        key: u32,
+        /// 源玩家槽。
+        slot: i32,
+    },
+    /// else 支清格（槽非 PLAYING 时读格非零双检→FUN_6f24cf30(0)）。
+    PlayerResultCleared { slot: i32 },
 }
 
 // ===== config/main 体面状态域（E-0211 增补V） =====
@@ -864,6 +882,9 @@ pub struct TickExecCore {
     forces: BTreeMap<i32, ForceRecord>,
     /// CreateForce 产物序（FORCE_HANDLE_BASE 起）。
     next_force_handle: i32,
+    /// +0xf0 胜负布尔格（FUN_6f24cf30 写面 {0,1}；键=玩家槽——E-0255
+    /// 增补B/E-0266 §1）。
+    verdict_cells: BTreeMap<i32, bool>,
     /// filterfunc code-id 缓存节点表（键=code_id——引擎=[ctx+0x210] 哈希
     /// 缓存=E-0211S 同表第二次互证；值=节点序）。
     filter_code_nodes: BTreeMap<i32, u32>,
@@ -930,6 +951,7 @@ impl TickExecCore {
             player_states: BTreeMap::new(),
             forces: BTreeMap::new(),
             next_force_handle: FORCE_HANDLE_BASE,
+            verdict_cells: BTreeMap::new(),
             filter_code_nodes: BTreeMap::new(),
             filterfuncs: BTreeMap::new(),
             next_filter_handle: FILTER_HANDLE_BASE,
@@ -1008,6 +1030,11 @@ impl TickExecCore {
     /// game_speed/fog 双/version）。
     pub fn map_host_mut(&mut self) -> &mut MapHostState {
         &mut self.map_host
+    }
+
+    /// +0xf0 胜负布尔格读面（FUN_6f24cf30 写域）。
+    pub fn verdict_cell(&self, slot: i32) -> bool {
+        self.verdict_cells.get(&slot).copied().unwrap_or(false)
     }
 
     /// 玩家 state 值读面（SetPlayerState 写域——state 代理寻址未逐③，
@@ -1370,18 +1397,25 @@ impl NativeBridge for TickExecCore {
                 let enum_value = enum_arg_index(nat)
                     .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
                 // 区域族实参（TriggerRegisterEnter/LeaveRegion(trigger,region,
-                // filter)——[reg+0x34]/[reg+0x38] 落位面=E-0267 §6）。
-                let (region, filter) =
-                    if name == "TriggerRegisterEnterRegion" || name == "TriggerRegisterLeaveRegion" {
-                        (
-                            Some(handle_arg(args, 1)),
-                            Some(handle_arg(args, 2)),
-                        )
-                    } else {
-                        (None, None)
-                    };
+                // filter)——[reg+0x34]/[reg+0x38] 落位面=E-0267 §6）；PlayerEvent
+                // 三族 whichPlayer(args[1])=源玩家槽绑定（E-0266 RemovePlayer
+                // 火面按玩家过滤）。
+                let mut binds = trigger_events::EventBinds::default();
+                if name == "TriggerRegisterEnterRegion" || name == "TriggerRegisterLeaveRegion" {
+                    binds.region = Some(handle_arg(args, 1));
+                    binds.filter = Some(handle_arg(args, 2));
+                }
+                if matches!(
+                    name,
+                    "TriggerRegisterPlayerEvent"
+                        | "TriggerRegisterPlayerStateEvent"
+                        | "TriggerRegisterPlayerAllianceChange"
+                ) {
+                    binds.player = player_slot_of(handle_arg(args, 1));
+                }
                 let reg_result =
-                    self.registry.register(&self.host, name, t, enum_value, region, filter);
+                    self.registry
+                        .register_binds(&self.host, name, t, enum_value, binds);
                 // 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）：
                 // 静默返空句柄（JASS native 无异常面；缺席即返≠失败中止——
                 // 引擎侧返值未逐句=空句柄承载）。
@@ -1593,6 +1627,65 @@ impl NativeBridge for TickExecCore {
             // （=`*(host+0x58+index*4)` 槽表读，无门）→FUN_6f1c3200（句柄表
             // 惰建 getter）→FUN_6f2651d0(obj,0) **幂等**注册（同对象返既有
             // 句柄——体级钉定）。产品=PLAYER_HANDLE_BASE+index 稳定句柄。
+            // RemovePlayer(player, result)（FUN_6f1f2db0——E-0266 §2a：解析→
+            // 失败静默→FUN_6f24bee0(result)；纯 JASS 通道唯一入口〔唯一
+            // caller=注册带〕）。6f24bee0 主支（容器+0x270==1 PLAYING）：
+            // 结果码落 PLAYER_STATE_GAME_RESULT=0 子格（容器+0x0 经 state
+            // 原语）+布尔格 FUN_6f24cf30(result!=0)（+0xf0）+fire
+            // {1→0x8020d,2→0x8020e}（源玩家绑定门）+出站命令广播（net
+            // 面=journal）+容器+0x270=2；else 支：读格非零双检→清格。
+            "RemovePlayer" => {
+                let Some(slot) = player_slot_of(handle_arg(args, 0)) else {
+                    return Ok(null_slot()); // 解析失败静默（asm 直证）
+                };
+                let result = handle_arg(args, 1);
+                self.journal_push(TriggerJournalOp::PlayerResultEmitted { slot, result });
+                if self.map_host.slot_states.get(&slot).copied().unwrap_or(0) == 1 {
+                    self.player_states.insert((slot, 0), result);
+                    self.verdict_cells.insert(slot, result != 0);
+                    let key = match result {
+                        1 => Some(trigger_events::KEY_PLAYER_DEFEAT),
+                        2 => Some(trigger_events::KEY_PLAYER_VICTORY),
+                        _ => None, // NEUTRAL(3)/TIE(0)=零 fire（§3 fire 键集）
+                    };
+                    if let Some(key) = key {
+                        self.journal_push(TriggerJournalOp::PlayerResultFireCore { key, slot });
+                        let targets: Vec<i32> = self
+                            .registry
+                            .registered_for_player(key, slot)
+                            .iter()
+                            .map(|r| r.trigger)
+                            .collect();
+                        for t in targets {
+                            let outcome = trigger_events::dispatch(
+                                &mut self.host,
+                                t,
+                                key,
+                                true,
+                                EvalInput::Real,
+                            );
+                            self.journal_push(TriggerJournalOp::Dispatched {
+                                trigger: t,
+                                key,
+                                outcome: outcome.clone(),
+                            });
+                            if let DispatchOutcome::Fired(r) = &outcome {
+                                if r.eval_passed {
+                                    // 入队（引擎=同步 fire→动作环 FUN_6f27a5e0
+                                    // =TriggerExecute 嵌套协议同形；产品面=pending
+                                    // 0x15 尾排空，fire ring 归泵不混）。
+                                    self.host.enqueue_nested_actions(t);
+                                }
+                            }
+                        }
+                    }
+                    self.map_host.slot_states.insert(slot, 2);
+                } else if self.verdict_cell(slot) {
+                    self.verdict_cells.insert(slot, false);
+                    self.journal_push(TriggerJournalOp::PlayerResultCleared { slot });
+                }
+                Ok(null_slot())
+            }
             "Player" => Ok(handle_slot(
                 PLAYER_HANDLE_BASE.wrapping_add(handle_arg(args, 0)),
             )),

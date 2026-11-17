@@ -291,6 +291,9 @@ fn region_enter_full_chain_fires_registered_trigger() {
         .map(|op| match op {
             TriggerJournalOp::RegionEmitted { .. } => "RegionEmitted",
             TriggerJournalOp::RegionFireCore { .. } => "RegionFireCore",
+        TriggerJournalOp::PlayerResultEmitted { .. } => "PlayerResultEmitted",
+        TriggerJournalOp::PlayerResultFireCore { .. } => "PlayerResultFireCore",
+        TriggerJournalOp::PlayerResultCleared { .. } => "PlayerResultCleared",
             _ => "Dispatched",
         })
         .collect();
