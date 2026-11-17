@@ -1,0 +1,1 @@
+{"address": "0x6f97370c", "requested_bytes": 24, "returned_bytes": 24, "bytes_hex": "e017026fc017026f609e256ff0bc256f43416c6c69616e63", "complete": true}

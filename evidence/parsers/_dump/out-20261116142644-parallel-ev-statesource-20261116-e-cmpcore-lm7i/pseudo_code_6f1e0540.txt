@@ -1,0 +1,46 @@
+
+undefined4 FUN_6f1e0540(undefined4 param_1)
+
+{
+  float *pfVar1;
+  float *in_ECX;
+  float *in_EDX;
+  undefined4 uVar2;
+  
+  uVar2 = 0;
+  switch(param_1) {
+  case 0x80101:
+    if (*in_ECX <= *in_EDX && *in_EDX != *in_ECX) {
+      return 1;
+    }
+    break;
+  case 0x80102:
+    if (*in_ECX <= *in_EDX) {
+      return 1;
+    }
+    break;
+  case 0x80103:
+    pfVar1 = (float *)FUN_6f0528b0(in_EDX);
+    if (ABS(*pfVar1) < DAT_6fb59468) {
+      return 1;
+    }
+    break;
+  case 0x80104:
+    if (*in_EDX <= *in_ECX) {
+      return 1;
+    }
+    break;
+  case 0x80105:
+    if (*in_EDX <= *in_ECX && *in_ECX != *in_EDX) {
+      uVar2 = 1;
+    }
+    break;
+  case 0x80106:
+    pfVar1 = (float *)FUN_6f0528b0(in_EDX);
+    if (DAT_6fb59398 <= ABS(*pfVar1)) {
+      return 1;
+    }
+  }
+  return uVar2;
+}
+

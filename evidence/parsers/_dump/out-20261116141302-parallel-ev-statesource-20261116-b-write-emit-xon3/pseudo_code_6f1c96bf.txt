@@ -1,0 +1,10 @@
+
+void FUN_6f1c96b0(void)
+
+{
+  int in_ECX;
+  
+  FUN_6f7e38e0(in_ECX + 0x1c);
+  return;
+}
+

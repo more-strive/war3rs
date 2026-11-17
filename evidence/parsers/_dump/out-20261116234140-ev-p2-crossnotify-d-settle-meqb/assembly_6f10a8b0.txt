@@ -1,0 +1,13 @@
+0x6f10a8b0: PUSH EBP
+0x6f10a8b1: MOV EBP, ESP
+0x6f10a8b3: MOV EDX, dword ptr [EBP + 0x8]
+0x6f10a8b6: MOV dword ptr [EDX], ECX
+0x6f10a8b8: MOV EAX, dword ptr [ECX + 0x4]
+0x6f10a8bb: MOV dword ptr [EDX + 0x4], EAX
+0x6f10a8be: MOV EAX, dword ptr [ECX + 0x4]
+0x6f10a8c1: TEST EAX, EAX
+0x6f10a8c3: JZ 0x6f10a8c7
+0x6f10a8c5: MOV dword ptr [EAX], EDX
+0x6f10a8c7: MOV dword ptr [ECX + 0x4], EDX
+0x6f10a8ca: POP EBP
+0x6f10a8cb: RET 0x4

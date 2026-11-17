@@ -1,0 +1,48 @@
+
+int FUN_6f269500(uint param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int *in_ECX;
+  int *piVar3;
+  int *piVar4;
+  uint uVar5;
+  
+  if (in_ECX[9] == -1) {
+    FUN_6f268660();
+  }
+  uVar5 = param_1 & in_ECX[9];
+  iVar2 = FUN_6f26ab80(uVar5);
+  if (iVar2 != 0) {
+    uVar5 = param_1 & in_ECX[9];
+  }
+  iVar2 = (**(code **)(*in_ECX + 4))(in_ECX[7] + uVar5 * 0xc,param_2,param_3);
+  if (iVar2 == 0) {
+    piVar4 = in_ECX + 2;
+  }
+  else {
+    piVar4 = (int *)(in_ECX[1] + iVar2);
+  }
+  iVar1 = *piVar4;
+  if (iVar1 != 0) {
+    uVar5 = piVar4[1];
+    if ((int)uVar5 < 1) {
+      piVar3 = (int *)~uVar5;
+    }
+    else {
+      piVar3 = (int *)((int)piVar4 + (uVar5 - *(int *)(iVar1 + 4)));
+    }
+    *piVar3 = iVar1;
+    *(int *)(*piVar4 + 4) = piVar4[1];
+    *piVar4 = 0;
+    piVar4[1] = 0;
+  }
+  iVar1 = in_ECX[2];
+  *piVar4 = iVar1;
+  piVar4[1] = *(int *)(iVar1 + 4);
+  *(int *)(iVar1 + 4) = iVar2;
+  in_ECX[2] = (int)piVar4;
+  return iVar2;
+}
+

@@ -1,0 +1,38 @@
+0x6f044fb0: PUSH EBP
+0x6f044fb1: MOV EBP, ESP
+0x6f044fb3: PUSH ECX
+0x6f044fb4: MOV dword ptr [EBP + -0x4], ECX
+0x6f044fb7: MOV ECX, dword ptr [EBP + 0xc]
+0x6f044fba: PUSH ESI
+0x6f044fbb: MOV EDX, dword ptr [ECX + 0xc]
+0x6f044fbe: MOV ECX, dword ptr [ECX + 0x8]
+0x6f044fc1: CALL 0x6f037350
+0x6f044fc6: MOV EDX, dword ptr [EBP + 0x20]
+0x6f044fc9: MOV ESI, EAX
+0x6f044fcb: MOV ECX, dword ptr [EBP + -0x4]
+0x6f044fce: MOV EAX, 0x2
+0x6f044fd3: TEST dword ptr [ESI + 0x14], 0x80000000
+0x6f044fda: CMOVNZ EDX, EAX
+0x6f044fdd: PUSH EDX
+0x6f044fde: PUSH dword ptr [EBP + 0x1c]
+0x6f044fe1: PUSH dword ptr [EBP + 0x18]
+0x6f044fe4: PUSH dword ptr [EBP + 0x8]
+0x6f044fe7: CALL 0x6f044dc0
+0x6f044fec: MOV ECX, dword ptr [EBP + -0x4]
+0x6f044fef: PUSH ESI
+0x6f044ff0: MOV ESI, ECX
+0x6f044ff2: MOV EAX, dword ptr [ECX]
+0x6f044ff4: CALL dword ptr [EAX + 0x18]
+0x6f044ff7: PUSH dword ptr [EBP + 0x14]
+0x6f044ffa: MOV ECX, ESI
+0x6f044ffc: PUSH dword ptr [EBP + 0x10]
+0x6f044fff: CALL 0x6f045060
+0x6f045004: PUSH dword ptr [EBP + 0x1c]
+0x6f045007: MOV ECX, dword ptr [EBP + 0x8]
+0x6f04500a: PUSH dword ptr [EBP + 0x18]
+0x6f04500d: PUSH dword ptr [ESI + 0x8]
+0x6f045010: CALL 0x6f039070
+0x6f045015: POP ESI
+0x6f045016: MOV ESP, EBP
+0x6f045018: POP EBP
+0x6f045019: RET 0x1c
