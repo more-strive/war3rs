@@ -20,6 +20,7 @@ python 文本往返即毁。本工具把两条铁律固化：
   claim     追加认领块到证据详情档（additive，UTF-8 LF，块前保证空行分隔）
   index-row 在 EVIDENCE.md 索引表锚行后插一行（--blob-out 输出 blob 文件供 commit 引用）
   commit    临时 index 提交：位置参数=工作树文件；--blob PATH=FILE=预先构造的字节文件
+  sentinel  共享 index 陈旧化哨兵（write-tree 比对历史提交树；--fix 仅定点复位可证陈旧）
   self-test 在临时 git 仓库全链路自测
 
 自动窗提交纪律：commit 输出的 files changed 数必须回读核对（COLLABORATION 规则 4）。
@@ -197,6 +198,42 @@ def cmd_commit(args, repo=None):
             idx.unlink()
 
 
+# ── sentinel：共享 index 陈旧化哨兵（2026-11-17 整树回写事故定型） ──
+
+def cmd_sentinel(args, repo=None):
+    """判据三态（write-tree 一步定谳）：index 树==HEAD 树=干净；恰等某历史提交树=
+    可证陈旧（index 零独有内容，--fix 自动 git reset mixed 零损失、不动工作树）；
+    不匹配任何提交树=存在真实暂存意图，只报不动（他窗合法在途优先）。
+    手工 plumbing（commit-tree/update-ref 绕 index）提交后必跑 --fix 收口。"""
+    repo = Path(repo or ".")
+    r = git(repo, "write-tree", check=False)
+    if r.returncode != 0:
+        print("SENTINEL-FAIL: write-tree failed (%s)"
+              % r.stderr.decode("utf-8", "replace").strip()[:120])
+        return 2
+    t = r.stdout.decode().strip()
+    head_tree = git(repo, "rev-parse", "HEAD^{tree}").stdout.decode().strip()
+    if t == head_tree:
+        print("SENTINEL: clean (index == HEAD tree)")
+        return 0
+    trees = git(repo, "log", "--format=%T", "--all").stdout.decode().split()
+    if t in trees:
+        if args.fix:
+            r2 = git(repo, "reset", check=False)
+            if r2.returncode != 0:
+                print("SENTINEL-FIX-FAIL: git reset failed; converge manually.")
+                return 3
+            print("SENTINEL-FIX: stale index (== a historical commit tree, != HEAD) "
+                  "-> reset to HEAD; worktree untouched.")
+            return 0
+        print("SENTINEL: STALE (index tree %s == a historical commit tree, != HEAD). "
+              "Run `sentinel --fix` (git reset, zero-loss)." % t[:12])
+        return 1
+    print("SENTINEL: index tree %s matches NO commit tree -> real staged intent; "
+          "NOT auto-resetting. 核归属后自行 commit 或 unstage。" % t[:12])
+    return 1
+
+
 # ── self-test ──
 
 def cmd_self_test(args):
@@ -303,12 +340,23 @@ def cmd_self_test(args):
         (rc == 0 and landed_cr == b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n") or \
             failures.append("byte fidelity under autocrlf: %r" % landed_cr[:40])
 
+        # ⑦ sentinel：陈旧 index 侦测+定点修复（2026-11-17 整树回写事故形态）
+        git(repo, "read-tree", "HEAD~1")  # 真实 index 骑回旧树=幽灵暂存形态
+        rc = cmd_sentinel(argparse.Namespace(fix=False), repo=repo)
+        rc == 1 or failures.append("sentinel stale-detect rc=%r" % rc)
+        rc = cmd_sentinel(argparse.Namespace(fix=True), repo=repo)
+        tree_now = git(repo, "write-tree").stdout.decode().strip()
+        (rc == 0 and tree_now == git(repo, "rev-parse", "HEAD^{tree}").stdout.decode().strip()) or \
+            failures.append("sentinel fix rc=%r tree=%s" % (rc, tree_now[:12]))
+        rc = cmd_sentinel(argparse.Namespace(fix=False), repo=repo)
+        rc == 0 or failures.append("sentinel clean rc=%r" % rc)
+
     if failures:
         print("SELF-TEST FAIL:")
         for f in failures:
             print("  -", f)
         return 1
-    print("SELF-TEST OK (10/10)")
+    print("SELF-TEST OK (13/13)")
     return 0
 
 
@@ -339,6 +387,10 @@ def main(argv):
     p.add_argument("--base", default=None, help="显式基提交（缺省取当前 HEAD；自动窗可传认领时核定的基）")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_commit)
+
+    p = sub.add_parser("sentinel", help="共享 index 陈旧化哨兵（--fix 仅复位可证陈旧）")
+    p.add_argument("--fix", action="store_true")
+    p.set_defaults(fn=cmd_sentinel)
 
     p = sub.add_parser("self-test", help="临时仓库全链路自测")
     p.set_defaults(fn=cmd_self_test)

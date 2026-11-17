@@ -1,11 +1,30 @@
 # 多窗协作与提交纪律
 
-多窗口共享同一工作树（同 main、无 worktree）。**每窗只提交自己完成且已验证的改动，禁止任何形式的跨窗口提交。** 本文件为提交纪律唯一规范；AGENTS/CLAUDE/README 仅作入口指引。
+多窗协作自 2026-11-17 起为**每窗独立 worktree**（各自检出+私有 index；用户裁决机制根治共享 index 陈旧化事故链）。**每窗只提交自己完成且已验证的改动，禁止任何形式的跨窗口提交。** 本文件为提交纪律唯一规范；AGENTS/CLAUDE/README 仅作入口指引。下文「每次提交流程」「共享 index 与提交通道」等共享树时期配方保留，适用于**主树操作**与**共享文档外科合并**。
 
 ## 原则
 
 - 提交严格圈定本窗刀面；工作树中归属不明的改动一律当他窗在途处理：不碰、不 add、不代提交、不"顺手收尾"。
 - 禁止 `git add -A` / `git add .` 及任何无圈定 add。
+
+## 每窗 worktree 工作模式（2026-11-17 起）
+
+背景：共享一树一 index 的同族事故 6+ 起复发（2026-11-17 233 件幽灵删除=共享 index 落后五提交×五窗全绕 index 提交无人收口）。机械根治=私有 index，共享 index 退出每窗日常操作。
+
+### 开工配方
+1. `git worktree add ../war3rs-w<N> --detach`（独立检出+私有 index；同一 branch 不可两处检出，一律 detached）。
+2. 语料引用（零拷贝）：`cmd //c "mklink /J D:\code\GameCode\war3rs-w<N>\testdata D:\code\GameCode\war3rs\testdata"`——testdata 主树 gitignore（2.2G），Junction 只是目录别名，进程读它完全透明；**拆 worktree 前必须先 `cmd //c rmdir` 删链接**（递归删除会穿 Junction 摸真语料，工具链 #32）。
+3. 峰期并发：`CARGO_TARGET_DIR` 指向独立目录（现行隔离终验配方）。
+
+### 窗内提交与落 main
+- 窗内常规改动：`git add <本刀文件>` + `git commit -F <消息档>`——私有 index 他窗不可见，卷入通道天然消失；中文 message 仍走 -F 档（下文规则 5 不变）。
+- 落 main：`git update-ref refs/heads/main HEAD <落前 main 值>`（CAS）；被抢先→在自己窗内 `git rebase refs/heads/main`（自动合并他窗行）→重试 CAS。
+- 共享文档（EVIDENCE/TRACKS/详情档）行级增补：rebase 能自动合并相邻行；仅同线冲突才走下文外科/直造 blob 配方（hash-object 必带 `--no-filters`）。
+
+### 主树与护栏
+- 主树（war3rs/）保留为参考检出+testdata 源：任何窗口要在主树做 git 操作，先跑哨兵 `python -I scripts/window_stage.py sentinel --fix`。判据三态：`write-tree`==HEAD 树=干净；恰等某历史提交树=可证陈旧（index 零独有内容）→`--fix` 自动 reset 零损失；不匹配任何提交树=真实暂存意图→只报不动（他窗合法在途优先）。
+- `.git/hooks/pre-commit`（装于共享 `.git`，覆盖所有 worktree）：暂存删除>40 的裸提交拒绝；确属本刀合法批量删除用 `--no-verify` 越过（近期历史合法峰值 29 件/03f06830；事故形态 233 件）。
+- 手工 plumbing（commit-tree/update-ref 绕 index）落地后**必须**自跑一次 `sentinel --fix` 收口共享 index；window_stage `commit` 已在 `_post_commit_sync` 自动收口。
 
 ## 每次提交流程
 
@@ -23,7 +42,7 @@
 
 ## 共享 index 与提交通道（2026-11-11 增补：三条卷入通道全封死）
 
-每窗提交**只含本窗开发内容、不碰其他窗口的内容**——除上述流程外，以下三条卷入通道一律封死（均为当日实证）：
+每窗提交**只含本窗开发内容、不碰其他窗口的内容**——除上述流程外，以下三条卷入通道一律封死（均为当日实证；2026-11-17 改制注：worktree 窗内裸 commit 作用于私有 index 不在此限，本节三条通道仍约束主树操作与一切共享 index 宿主）：
 
 1. **通道 A：裸 `git commit`（提交整个共享 index）——禁止。** 共享 index 里随时可能挂着他窗的陈旧基点碎片（暂存删除已入库文件、复活已删文档、暂存旧版内容），裸 commit 会整批收走。**唯一合法通道 = `python -I scripts/window_stage.py commit`**（临时 index + plumbing + update-ref CAS，不触碰共享 index、不触碰他窗暂存态）；files changed 数必须回读核对，超出本刀清单即 `git show --stat` 核归属。
 2. **通道 B：直接 hash-object 混有他窗改动的工作树文件——禁止。** 对共享文件（EVIDENCE.md/matrix.md/共用的详情档）构造提交内容时，从 `git show HEAD:path` 逐行构造「HEAD + 仅本窗增量」的 blob（逐行保留原行尾字节）；**只有**核对该文件工作树 diff 恰好只含本窗增量时，才允许 hash-object 工作树文件（2026-11-11 e0074.md 实证：他窗的行尾对齐改写经工作树 hash-object 被卷入提交）。
