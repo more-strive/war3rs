@@ -117,6 +117,13 @@ pub mod region_detect;
 /// 除法+布防旗）；就绪位写方与 DecayTime 常量值=显式输入边界。
 pub mod unit_decay;
 
+/// 生产机械核心（E-0256 消费，2026-11-18）——训练门序六站+推入四门
+/// （返码 2/0xdd/0x20/0xb7/8/9/0）×训练队列构造常量（容量 7+7）×验价
+/// 站 ×10 域+A 键特例×资源格系（金 9/木 10/食物 1；写钳 10⁷）×扣账
+/// 原语四支（0 扣短路/汇报/分享/单次写回）；训练真扣账时机=沿留②
+/// 验价扣账分体承载。
+pub mod production;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

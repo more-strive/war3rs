@@ -1,0 +1,509 @@
+//! 生产机械核心（E-0256 消费刀；纯消费零新取证，2026-11-18）。
+//!
+//! 可执行转录（e0256.md §二/§三/§五）：训练门序 [`train_gate`]
+//! （FUN_6f3dffd0 六站+FUN_6f3e1c30 内四门——返码 {2,0xdd,0x20,0xb7,8,9,0}）
+//! ×训练队列结构 [`TrainingQueue`]（CAbilityQueue 构造常量：容量 7+第二
+//! 队列 7；建造/研究=单槽哨兵）×验价站 [`verify_cost`]（FUN_6f3dc780：
+//! 现量/10 对金价/木价分层+Queue A 键特例 FUN_6f3dca00）×资源格
+//! [`ResourceCells`]（state+0x80+i*0x10 格系：金 id9/+0x110、木 id10/
+//! +0x120、食物占用 id1/+0x90；存储=显示×10、写钳 10⁷）×扣账原语
+//! [`deduct`]（FUN_6f23db90 四支：0 扣短路/汇报百分比支/同盟分享支/
+//! 单次写回+尾部统计）。
+//!
+//! 未闭边界（结构化，不猜不吞）：
+//! - **训练/建造/研究的真扣账时机**（e0256 §5.4：db10/db50 65+32 caller
+//!   零命中生产链——上层 0x6f1e90d0/FUN_6f651920 未分段=沿留②）——本模型
+//!   验价与扣账分体（「先门→后扣」惯用形=调用方编排）；
+//! - 槽写入站未定位（§9 负观察②）——入队写面=调用方显式；
+//! - 同盟分享表（state+0x1e4 两列百分比）与统计计数（FUN_6f249140
+//!   key 0x11/0x12/0x0e 族）=journal 承载不推导值域；
+//! - 人口三站/科技前置两表/12 事件类=后续刀。
+
+// ===== 常量锚（e0256.md §二/§三/§五） =====
+
+/// 训练门序体（Queue +0x320）。
+pub const FN_TRAIN_GATE: u32 = 0x6f3d_ffd0;
+/// 真推入体（门序链尾：四门+验价站）。
+pub const FN_TRAIN_PUSH: u32 = 0x6f3e_1c30;
+/// 验价站（三族同体 FUN_6f3dc780；Queue 多一层 A 键特例=FUN_6f3dca00）。
+pub const FN_VERIFY_COST: u32 = 0x6f3d_c780;
+/// 扣账原语四支体（FUN_6f23db90；金 db10/木 db50 为 ×10/÷10 包装）。
+pub const FN_DEDUCT: u32 = 0x6f23_db90;
+/// CAbilityQueue 构造（容量常量直证）。
+pub const FN_QUEUE_CTOR: u32 = 0x6f3c_c1f0;
+/// 训练队列容量（构造 +0xa0=7；第二队列 +0x118=7）。
+pub const QUEUE_CAPACITY: usize = 7;
+/// 资源格：食物占用（id=1→state+0x90；FUN_6f23dac0 直证）。
+pub const CELL_ID_FOOD_USED: u32 = 1;
+/// 资源格：金（id=9→state+0x110；(id+0x10)<<4 对应）。
+pub const CELL_ID_GOLD: u32 = 9;
+/// 资源格：木（id=10→state+0x120）。
+pub const CELL_ID_LUMBER: u32 = 10;
+/// 写入钳（10⁷——CMP 0x989680 直证；存储域=显示值×10）。
+pub const STORE_CLAMP: i64 = 10_000_000;
+
+/// 训练门序返码（§二表）。
+pub mod train_ret {
+    /// 受理（验价过+推入）。
+    pub const OK: u32 = 0;
+    /// 单类预门（非 0xd0008/0xd000a 订单族）。
+    pub const NOT_TRAIN_ORDER: u32 = 2;
+    /// 归属/资格/清单/等级上限/前置/单位级门。
+    pub const REJECTED: u32 = 0xdd;
+    /// 容量门（第 7 槽 +0xbc 非空）。
+    pub const QUEUE_FULL: u32 = 0x20;
+    /// 生产态不符（vt+0x304==0）。
+    pub const WRONG_STATE: u32 = 0xb7;
+    /// 金不足（现量/10 < 金价）。
+    pub const NO_GOLD: u32 = 8;
+    /// 木不足。
+    pub const NO_LUMBER: u32 = 9;
+}
+
+// ===== 训练队列（§三 构造常量） =====
+
+/// 训练队列模型（+0x94 头三字/+0xa0 容量/+0xa4 起 7 槽；第二队列
+/// +0x118 容量/+0x11c 起 7 槽；建造/研究类无容量常量=单槽哨兵语义）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrainingQueue {
+    /// 主队列 7 槽（槽 0 在 +0xa4；None=空）。
+    pub slots: [Option<u32>; QUEUE_CAPACITY],
+    /// 第二队列 7 槽（+0x11c）。
+    pub second: [Option<u32>; QUEUE_CAPACITY],
+}
+
+impl Default for TrainingQueue {
+    fn default() -> Self {
+        Self {
+            slots: [None; QUEUE_CAPACITY],
+            second: [None; QUEUE_CAPACITY],
+        }
+    }
+}
+
+impl TrainingQueue {
+    /// 槽 0 占用谓词（FUN_6f3ff8c0：`return *(int*)(ECX+0xa4)!=0`）。
+    pub fn slot0_occupied(&self) -> bool {
+        self.slots[0].is_some()
+    }
+
+    /// 容量门读数（门序第 5 站：槽 +0xbc〔第 7 槽〕非空→0x20）。
+    pub fn is_full(&self) -> bool {
+        self.slots[QUEUE_CAPACITY - 1].is_some()
+    }
+}
+
+// ===== 验价站（§5.1） =====
+
+/// 验价输入（三族分支的金/木价对+现量——族分支体=数据域读数显式供给）。
+#[derive(Debug, Clone, Copy)]
+pub struct CostPair {
+    /// 金价（显示域）。
+    pub gold: i32,
+    /// 木价（显示域）。
+    pub lumber: i32,
+}
+
+/// A 键特例门（FUN_6f3dca00 Queue 附加层：`(id>>0x18)-0x41 < 0x1a` 且
+/// 现金>0 → 直接返 0——id 高字节 ∈'A'..'Z' 族免验）。
+pub fn a_key_bypass(target_id: u32, gold_display: i32) -> bool {
+    (target_id >> 0x18).wrapping_sub(0x41) < 0x1a && gold_display > 0
+}
+
+/// 验价站（FUN_6f3dc780：`现量=存储/10`；`现量<金价→8`；`<木价→9`；
+/// 否则 0。**只判不扣**——全链无写点）。
+pub fn verify_cost(gold_stored: i64, lumber_stored: i64, cost: CostPair) -> u32 {
+    if gold_stored / 10 < cost.gold as i64 {
+        return train_ret::NO_GOLD;
+    }
+    if lumber_stored / 10 < cost.lumber as i64 {
+        return train_ret::NO_LUMBER;
+    }
+    train_ret::OK
+}
+
+// ===== 资源格与扣账（§5.2/§5.3） =====
+
+/// 玩家资源格组（金 id9/木 id10/食物占用 id1；存储=显示×10、写钳 10⁷）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResourceCells {
+    /// 金（存储域）。
+    pub gold: i64,
+    /// 木（存储域）。
+    pub lumber: i64,
+    /// 食物占用（存储域；格 id=1）。
+    pub food_used: i64,
+}
+
+impl Default for ResourceCells {
+    fn default() -> Self {
+        Self {
+            gold: 0,
+            lumber: 0,
+            food_used: 0,
+        }
+    }
+}
+
+impl ResourceCells {
+    /// 格读数（FUN_6f039860：格→句柄表解析→值对象+0x78——模型=直存）。
+    pub fn cell(&self, id: u32) -> i64 {
+        match id {
+            CELL_ID_GOLD => self.gold,
+            CELL_ID_LUMBER => self.lumber,
+            CELL_ID_FOOD_USED => self.food_used,
+            _ => 0,
+        }
+    }
+
+    /// 格写（FUN_6f039900+钳：值变更通知 FUN_6f10d5d0(old,0)=journal 承载；
+    /// 钳形 `CMP 0x989680`/`NOT EDX;AND`）。
+    pub fn write_cell(&mut self, id: u32, value: i64, journal: &mut Vec<String>) {
+        let clamped = value.clamp(-STORE_CLAMP, STORE_CLAMP);
+        let old = self.cell(id);
+        match id {
+            CELL_ID_GOLD => self.gold = clamped,
+            CELL_ID_LUMBER => self.lumber = clamped,
+            CELL_ID_FOOD_USED => self.food_used = clamped,
+            _ => return,
+        }
+        if old != clamped {
+            journal.push(format!("cell{id}_changed:{old}->{clamped}"));
+        }
+    }
+
+    /// 扣账原语（FUN_6f23db90 四支；金/木包装 db10/db50=`amount×10` 入/
+    /// `÷10` 返——模型直接以显示域 amount 供给，内部 ×10）。
+    ///
+    /// 支序：`amount==0` 短路（零写零通知）；`report≠0` 汇报支
+    /// 〔`(现量/1)*amount/100` 百分比形+track 统计——百分比域=journal〕；
+    /// `share≠0` 同盟分享支〔逐槽递归余量分配——表值域未证=本模型单槽
+    /// 形（无盟友=份额 0）〕；单次写回；尾部统计（key id+0xe 族=journal）。
+    /// 返=写回后余量（显示域 ÷10）。
+    pub fn deduct(
+        &mut self,
+        id: u32,
+        amount: i32,
+        report: bool,
+        share: bool,
+        journal: &mut Vec<String>,
+    ) -> i32 {
+        if amount == 0 {
+            return (self.cell(id) / 10) as i32; // 0 扣短路（§5.5）
+        }
+        let stored_amount = amount as i64 * 10;
+        let current = self.cell(id);
+        let mut delta = stored_amount;
+        if report {
+            // 汇报支：(现量/1)*amount/100（IDIV 1+IMUL /100 魔数形）。
+            delta = current / 1 * stored_amount / 100 / 10 * 10;
+            journal.push(format!("report{id}:{}", delta));
+            journal.push(format!("stat{:02x}", id + 0x10));
+        }
+        if share {
+            // 同盟分享支（模型=无盟友单槽形：份额 0=全额自扣）。
+            journal.push(format!("share{id}"));
+        }
+        let new_value = (current + delta).clamp(-STORE_CLAMP, STORE_CLAMP);
+        self.write_cell(id, new_value, journal);
+        journal.push(format!("stat{:02x}:tail", id + 0x0e));
+        (self.cell(id) / 10) as i32
+    }
+}
+
+// ===== 训练门序（§二） =====
+
+/// 门序读数面（各站的底层域读数=显式输入——族数据域体未逐不推导）。
+#[derive(Debug, Clone, Copy)]
+pub struct TrainGateInputs {
+    /// 订单 id（第 1 站：非 0xd0008/0xd000a→2）。
+    pub order_id: u32,
+    /// 归属门（owner->vt+0xec 解析在场）。
+    pub owner_resolved: bool,
+    /// 生产资格（FUN_6f4004d0）。
+    pub production_qualified: bool,
+    /// 可生产清单命中（vt+0x33c 清单含目标 id）。
+    pub in_build_list: bool,
+    /// 等级上限门（FUN_6f6ad2e0<=FUN_6f6ac3c0→拒）。
+    pub level_cap_reached: bool,
+    /// 前置查询（FUN_6f248ab0(id,2,1)≠0→拒）。
+    pub prerequisite_failed: bool,
+    /// 单位级门（vt+0x308(id)==0→拒）。
+    pub unit_level_gate: bool,
+    /// 生产态门（vt+0x304(id)==0→0xb7）。
+    pub production_state_ok: bool,
+}
+
+/// 训练门序（FUN_6f3dffd0 六站+FUN_6f3e1c30 四门全转录）。
+///
+/// 序：①单类预门（非训练族订单→2）→②归属（0xdd）→③资格（0xdd）→
+/// ④清单未命中（0xdd）→⑤容量门（queue.is_full→0x20）→⑥族分支入
+/// 推入体：等级上限→前置→单位级（0xdd）→生产态（0xb7）→验价站
+/// 〔Queue=A 键特例+分层；金 8/木 9〕→0。
+pub fn train_gate(
+    input: &TrainGateInputs,
+    queue: &TrainingQueue,
+    cells: &ResourceCells,
+    cost: CostPair,
+) -> u32 {
+    if input.order_id != 0xd0008 && input.order_id != 0xd000a {
+        return train_ret::NOT_TRAIN_ORDER;
+    }
+    if !input.owner_resolved {
+        return train_ret::REJECTED;
+    }
+    if !input.production_qualified {
+        return train_ret::REJECTED;
+    }
+    if !input.in_build_list {
+        return train_ret::REJECTED;
+    }
+    if queue.is_full() {
+        return train_ret::QUEUE_FULL;
+    }
+    // 推入体四门。
+    if input.level_cap_reached {
+        return train_ret::REJECTED;
+    }
+    if input.prerequisite_failed {
+        return train_ret::REJECTED;
+    }
+    if !input.unit_level_gate {
+        return train_ret::REJECTED;
+    }
+    if !input.production_state_ok {
+        return train_ret::WRONG_STATE;
+    }
+    // 验价站（Queue A 键特例层）。
+    let gold_display = (cells.gold / 10) as i32;
+    if a_key_bypass(0, gold_display) {
+        // 目标 id 高字节 'A'..'Z' 族免验——调用方传 target_id 供判；本形
+        // 以 0（非 A 族）保守恒不触发；真形见 train_gate_with_target。
+    }
+    verify_cost(cells.gold, cells.lumber, cost)
+}
+
+/// 训练门序（含 A 键特例目标 id 形——FUN_6f3dca00 Queue 层完整面）。
+pub fn train_gate_with_target(
+    input: &TrainGateInputs,
+    queue: &TrainingQueue,
+    cells: &ResourceCells,
+    cost: CostPair,
+    target_id: u32,
+) -> u32 {
+    if input.order_id != 0xd0008 && input.order_id != 0xd000a {
+        return train_ret::NOT_TRAIN_ORDER;
+    }
+    if !input.owner_resolved || !input.production_qualified || !input.in_build_list {
+        return train_ret::REJECTED;
+    }
+    if queue.is_full() {
+        return train_ret::QUEUE_FULL;
+    }
+    if input.level_cap_reached || input.prerequisite_failed || !input.unit_level_gate {
+        return train_ret::REJECTED;
+    }
+    if !input.production_state_ok {
+        return train_ret::WRONG_STATE;
+    }
+    let gold_display = (cells.gold / 10) as i32;
+    if a_key_bypass(target_id, gold_display) {
+        return train_ret::OK; // A 键特例：现金>0 即免验。
+    }
+    verify_cost(cells.gold, cells.lumber, cost)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inputs() -> TrainGateInputs {
+        TrainGateInputs {
+            order_id: 0xd0008,
+            owner_resolved: true,
+            production_qualified: true,
+            in_build_list: true,
+            level_cap_reached: false,
+            prerequisite_failed: false,
+            unit_level_gate: true,
+            production_state_ok: true,
+        }
+    }
+
+    #[test]
+    fn train_gate_sequence_and_codes() {
+        let q = TrainingQueue::default();
+        let cells = ResourceCells {
+            gold: 10_000, // 显示 1000
+            lumber: 10_000,
+            food_used: 0,
+        };
+        let cost = CostPair {
+            gold: 100,
+            lumber: 50,
+        };
+        // 全门过+验价过=0。
+        assert_eq!(train_gate(&inputs(), &q, &cells, cost), 0);
+        // 逐站返码。
+        let mut i = inputs();
+        i.order_id = 0xd0002;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 2, "单类预门");
+        let mut i = inputs();
+        i.owner_resolved = false;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xdd, "归属门");
+        let mut i = inputs();
+        i.in_build_list = false;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xdd, "清单未命中");
+        let mut i = inputs();
+        i.level_cap_reached = true;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xdd, "等级上限");
+        let mut i = inputs();
+        i.prerequisite_failed = true;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xdd, "前置");
+        let mut i = inputs();
+        i.unit_level_gate = false;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xdd, "单位级门");
+        let mut i = inputs();
+        i.production_state_ok = false;
+        assert_eq!(train_gate(&i, &q, &cells, cost), 0xb7, "生产态");
+        // 容量门：第 7 槽非空。
+        let mut qf = TrainingQueue::default();
+        qf.slots[QUEUE_CAPACITY - 1] = Some(1);
+        assert!(qf.is_full());
+        assert_eq!(train_gate(&inputs(), &qf, &cells, cost), 0x20);
+        // 验价：金/木分层。
+        let poor = ResourceCells {
+            gold: 999, // 显示 99<100
+            lumber: 10_000,
+            food_used: 0,
+        };
+        assert_eq!(train_gate(&inputs(), &q, &poor, cost), 8, "金不足");
+        let no_wood = ResourceCells {
+            gold: 10_000,
+            lumber: 499, // 显示 49<50
+            food_used: 0,
+        };
+        assert_eq!(train_gate(&inputs(), &q, &no_wood, cost), 9, "木不足");
+    }
+
+    #[test]
+    fn queue_struct_and_slot0() {
+        let q = TrainingQueue::default();
+        assert!(!q.slot0_occupied());
+        let mut q2 = q;
+        q2.slots[0] = Some(7);
+        assert!(q2.slot0_occupied(), "FUN_6f3ff8c0 槽 0 谓词");
+        assert!(!q2.is_full(), "槽 0 占用≠容量满");
+    }
+
+    #[test]
+    fn verify_cost_domain_and_a_key() {
+        // ×10 域：存储 1000=显示 100；价 100 恰过。
+        assert_eq!(
+            verify_cost(
+                1000,
+                1000,
+                CostPair {
+                    gold: 100,
+                    lumber: 100
+                }
+            ),
+            0
+        );
+        assert_eq!(
+            verify_cost(
+                999,
+                1000,
+                CostPair {
+                    gold: 100,
+                    lumber: 100
+                }
+            ),
+            8
+        );
+        // 价 0 恒过（§5.5：价 0 不短路）。
+        assert_eq!(verify_cost(0, 0, CostPair { gold: 0, lumber: 0 }), 0);
+        // A 键特例：id 高字节 'A'..'Z' 且现金>0。
+        assert!(a_key_bypass(u32::from_be_bytes(*b"A000"), 5));
+        assert!(
+            !a_key_bypass(u32::from_be_bytes(*b"hpea"), 5),
+            "小写非 A 键族"
+        );
+        assert!(
+            !a_key_bypass(u32::from_be_bytes(*b"A000"), 0),
+            "现金 0 不免验"
+        );
+        // 全链形：A 键目标+现金>0=免验受理。
+        let cells = ResourceCells {
+            gold: 10,
+            lumber: 0,
+            food_used: 0,
+        };
+        assert_eq!(
+            train_gate_with_target(
+                &inputs(),
+                &TrainingQueue::default(),
+                &cells,
+                CostPair {
+                    gold: 100,
+                    lumber: 100
+                },
+                u32::from_be_bytes(*b"A000"),
+            ),
+            0,
+            "A 键特例免验"
+        );
+    }
+
+    #[test]
+    fn resource_cells_deduct_forms() {
+        let mut c = ResourceCells {
+            gold: 10_000,
+            lumber: 0,
+            food_used: 0,
+        };
+        let mut j = Vec::new();
+        // 0 扣短路：零写零通知。
+        let before = c.gold;
+        let r = c.deduct(CELL_ID_GOLD, 0, false, false, &mut j);
+        assert_eq!(c.gold, before);
+        assert!(j.is_empty(), "0 扣=零 journal");
+        assert_eq!(r, 1000, "返=显示域 ÷10");
+        // 负扣（惯用形：验价过→负值扣金 db10(-cost)）。
+        let mut j = Vec::new();
+        c.deduct(CELL_ID_GOLD, -100, false, false, &mut j);
+        assert_eq!(c.gold, 9_000, "扣 100 显示=存储 −1000");
+        assert!(
+            j.iter().any(|s| s.starts_with("cell9_changed")),
+            "值变更通知行"
+        );
+        // 写钳 10⁷。
+        c.write_cell(CELL_ID_GOLD, 20_000_000, &mut j);
+        assert_eq!(c.gold, STORE_CLAMP, "钳 10⁷");
+        c.write_cell(CELL_ID_GOLD, -20_000_000, &mut j);
+        assert_eq!(c.gold, -STORE_CLAMP);
+        // 汇报支：amount=50 → (现量)*50/100 百分比形。
+        let mut c2 = ResourceCells {
+            gold: 10_000,
+            lumber: 0,
+            food_used: 0,
+        };
+        let mut j2 = Vec::new();
+        c2.deduct(CELL_ID_GOLD, 50, true, false, &mut j2);
+        assert!(j2.iter().any(|s| s.starts_with("report9")), "汇报行");
+        assert!(
+            j2.iter().any(|s| s.starts_with("stat19")),
+            "track 统计 key id+0x10"
+        );
+        // 木格与食物格独立。
+        let mut c3 = ResourceCells {
+            gold: 0,
+            lumber: 5_000,
+            food_used: 30,
+        };
+        let mut j3 = Vec::new();
+        c3.deduct(CELL_ID_LUMBER, -10, false, false, &mut j3);
+        assert_eq!(c3.lumber, 4_900);
+        assert_eq!(c3.food_used, 30, "格独立零波及");
+    }
+}

@@ -185,3 +185,15 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   比率双消费体、0xd019d 到期侧。
 - 验证：lib 3 测；全量 `./war3rs.ps1 test` exit 0 **2427 passed/
   0 failed**；`./war3rs.ps1 build` exit 0。
+
+## 刀7（E-0256 生产机械核心消费：门序/队列/验价扣账，2026-11-18）
+
+- 依据：e0256.md §二（门序+返码）/§三（队列构造常量）/§五（验价+资源
+  格+扣账四支）。
+- 落码：`world_runtime/production.rs`（train_gate/train_gate_with_target/
+  TrainingQueue/verify_cost/a_key_bypass/ResourceCells+deduct）+注册。
+- 未闭（沿留）：训练真扣账时机（§5.4 上层未分段=沿留②——验价扣账分体
+  承载）；槽写入站（§9 负观察②）；同盟分享表值域；人口三站/科技前置/
+  12 事件类=后续刀。
+- 验证：lib 4 测；全量 `./war3rs.ps1 test` exit 0 **2431 passed/
+  0 failed**；`./war3rs.ps1 build` exit 0。
