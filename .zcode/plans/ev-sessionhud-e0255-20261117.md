@@ -81,3 +81,10 @@ game_client 会话相位接 HUD 动态面（纯消费零新 REA job）：
   E-0250/E-0253/E-0260/E-0263 行）——提交走临时 index 配方（直造 blob+
   read-tree HEAD+CAS update-ref），只带本刀 hunks。
 - 零新 REA job；rustfmt 四文件 LF 干净（本刀文件无 CRLF mass-diff）。
+
+## 收班（2026-11-17 同窗续）
+
+- **提交=6080f2c7**（consume: E-0255 对局 HUD 会话接线刀；临时 index 配方，九路径 892+/6−，父=ca6127ff）。落库时 HEAD 已被线D/线E/线B/E-0263 四窗推进（a6c39e7b→ca6127ff）——本刀 main.rs 八 hunk 相对收口后 HEAD 仍全属本刀（线E TerrainLayer 已入库故净化），TRACKS/EVIDENCE 从当前 HEAD 重建只带本刀行。
+- **共享 index 陈旧 MM/D 形收口**：本刀落库后共享 index 遗留「本刀五文件 staged 删除」旧快照（卷入即整体回退本刀）——按线E 先例 `git reset`（mixed，工作树零损）收口；收口后共享 index 净空，worktree 只余线C（world_runtime/formation_band/order_validation 新件）与 .gitignore 在途。
+- **E-0264 既有红落库路径**：本刀 worktree 缩列在验证后被并行窗 sweep 带入 HEAD（7f1c2a75 起）——`evidence_index_format` 在新 HEAD 回绿，归属注记归 E-0264 窗复核。
+- worktree TRACKS 线E 行旧基回退删除事故在验证期即被他窗自修复；本提交从 HEAD 重建基线不携带该回退。
