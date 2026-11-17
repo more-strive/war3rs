@@ -426,6 +426,53 @@ impl TechTree {
     }
 }
 
+// ===== 建造入口与事件类锚（§四/§八；e0256.md 面④/⑧） =====
+
+/// 建造验收放行码（IssueBuildOrderById 0x6f1e8fd0：FUN_6f651920 返回
+/// **仅 0 或 0x45 两码放行**，其余全吞；15KB 体验收未分体=沿留②——
+/// 扣费/前置/占地落点在体内未裁）。
+pub mod build_accept {
+    /// 受理。
+    pub const OK: u32 = 0;
+    /// 第二放行码（语义=验收体内部态，未裁）。
+    pub const PASS_0x45: u32 = 0x45;
+}
+
+/// 建造入口门（IssueBuildOrderById 首段：验收码 ∈{0,0x45} 才走推入
+/// 原语链 FUN_6f680620〔E-0250 域〕→**人口表侧记一次** FUN_6f662bf0
+/// →返 1；推入非零或验收吞=返 0）。
+pub fn build_order_gate(acceptance_code: u32, push_result: u32) -> bool {
+    if acceptance_code != build_accept::OK && acceptance_code != build_accept::PASS_0x45 {
+        return false; // 其余全吞（native 返 0）。
+    }
+    push_result == 0
+}
+
+/// 生产事件类 12 锚（§八表：起/完/取消 × 训练/建造/升级/研究——
+/// vtable/构造区/三引用站；纯锚面，行为体=后续取证）。
+pub mod prod_events {
+    /// CPlayerUnitTrainStart。
+    pub const TRAIN_START_VT: u32 = 0x6f97_275c;
+    /// CPlayerUnitTrainFinish。
+    pub const TRAIN_FINISH_VT: u32 = 0x6f97_2854;
+    /// CPlayerUnitTrainCancel。
+    pub const TRAIN_CANCEL_VT: u32 = 0x6f97_27d8;
+    /// CPlayerUnitConstructStart。
+    pub const CONSTRUCT_START_VT: u32 = 0x6f97_2094;
+    /// CPlayerUnitConstructFinish。
+    pub const CONSTRUCT_FINISH_VT: u32 = 0x6f97_2110;
+    /// CPlayerUnitConstructCancel。
+    pub const CONSTRUCT_CANCEL_VT: u32 = 0x6f97_218c;
+    /// CPlayerUnitUpgradeStart。
+    pub const UPGRADE_START_VT: u32 = 0x6f97_2284;
+    /// CPlayerUnitUpgradeFinish。
+    pub const UPGRADE_FINISH_VT: u32 = 0x6f97_2300;
+    /// CPlayerUnitUpgradeCancel。
+    pub const UPGRADE_CANCEL_VT: u32 = 0x6f97_237c;
+    /// CPlayerUnitResearchStart。
+    pub const RESEARCH_START_VT: u32 = 0x6f97_24f0;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -566,6 +613,20 @@ mod tests {
             0,
             "A 键特例免验"
         );
+    }
+
+    #[test]
+    fn build_gate_two_pass_codes_and_event_anchors() {
+        // 验收两码放行+推入零才过；其余全吞。
+        assert!(build_order_gate(build_accept::OK, 0));
+        assert!(build_order_gate(build_accept::PASS_0x45, 0));
+        assert!(!build_order_gate(0x20, 0), "验收其余码吞");
+        assert!(!build_order_gate(0, 1), "推入非零=native 返 0");
+        // 12 事件类锚钉值（§八表抽查）。
+        assert_eq!(prod_events::TRAIN_START_VT, 0x6f97_275c);
+        assert_eq!(prod_events::TRAIN_FINISH_VT, 0x6f97_2854);
+        assert_eq!(prod_events::CONSTRUCT_START_VT, 0x6f97_2094);
+        assert_eq!(prod_events::RESEARCH_START_VT, 0x6f97_24f0);
     }
 
     #[test]

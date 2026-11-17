@@ -218,3 +218,20 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
 - 未闭：人口 cap 站（沿留④）；requirements 数据源（沿留⑤）；12 事件类
   =后续刀。
 - 验证：lib 8 测；全量 2441 passed/0 failed；build exit 0。
+
+## 刀10（E-0256 收口：建造入口+事件锚，2026-11-18）
+
+- 依据：e0256.md §四（IssueBuildOrderById 两码放行+进度负观察）/§八
+  （12 事件类锚表）。
+- 落码：production.rs 收尾段（build_accept/build_order_gate/
+  prod_events 锚表）。
+- E-0256 消费面收口：余=验收体分段（15KB 沿留②）/cap 站（④）/
+  requirements 源（⑤）/完成释放体（③）=全取证面。
+- 验证：lib 9 测；全量 2442 passed/0 failed；build exit 0。
+
+## 本窗终态（十刀全录）
+
+cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
+6a718379/e4309073/（本刀）——全量 2384→2442 全绿；三取证窗在途成果
+（E-0268/E-0269/E-0250 增补三）零触碰零代提交；沿留主缺口全为取证面
+（0xd019c 供给层/EXTRA-46/量化体/验收体/cap 站/正态近似臂/槽写入站）。
