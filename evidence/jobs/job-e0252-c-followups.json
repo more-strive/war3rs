@@ -1,0 +1,26 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f70a4a0",
+     "0x6f197450",
+     "0x6f7039a0",
+     "0x6f6e92b0",
+     "0x6f714520",
+     "0x6f126250",
+     "0x6f73d9f0",
+     "0x6f712f50",
+     "0x6f737a70",
+     "0x6f197840"
+    ]
+   }
+  },
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f1263c0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f12a6a0"}},
+  {"tool": "inspect_with_objdump", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "operation": "disassemble", "symbol": "FUN_6f0f1a40"}},
+  {"tool": "search_strings", "args": {"pattern": "TerrainArt", "mode": "literal", "case_sensitive": true}},
+  {"tool": "search_strings", "args": {"pattern": ".slk", "mode": "literal", "case_sensitive": true}}
+ ]
+}

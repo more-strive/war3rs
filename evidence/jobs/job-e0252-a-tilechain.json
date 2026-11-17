@@ -1,0 +1,25 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f703410",
+     "0x6f703460",
+     "0x6f6fe6d0",
+     "0x6f6ef6b0",
+     "0x6f6ee3d0",
+     "0x6f6ed730",
+     "0x6f703b80"
+    ]
+   }
+  },
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f703410"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f703460"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f6e90d0"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbed4e0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f951d8c"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f6e90d0"}},
+  {"tool": "search_strings", "args": {"pattern": "Terrain.slk", "mode": "literal", "case_sensitive": true}}
+ ]
+}

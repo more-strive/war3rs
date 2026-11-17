@@ -1,0 +1,9 @@
+{
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f197450"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f6bffa0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f194270"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7160f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f12a6a0"}}
+ ]
+}

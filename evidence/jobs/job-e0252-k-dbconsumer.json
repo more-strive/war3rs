@@ -1,0 +1,6 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f707496"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f707330"]}}
+ ]
+}

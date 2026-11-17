@@ -1,0 +1,37 @@
+=== A. Game.dll 零桥字节面 ===
+sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a size=13187048
+suffix_table@6fa53854(10B)=b'.tga\x00.blp\x00'
+classifier .tga@6f95ad5c=b'.tga\x00' .blp@6f95ad64=b'.blp\x00'
+color_table@6fb6a558(32B)=00000000 00ffffff 00ff0000 0000ff00 000000ff 00404040 00808080 00c0c0c0
+alpha_table@6fa54518(4B)=4080c0ff trailer=b'Region_Cente'
+counter_desc@6fa58360 4/6行={(m=1f,s=0,f=1),(m=3e0,s=5,f=4),(m=7c00,s=10,f=2),(m=f8000,s=15,f=10)}
+counter_desc_tail pi=b'\xdb\x0fI@' magic=b'W3E!'（DAT_6fa583ac=w3e 魔法表，E-0249 对合）
+corner_byte_table@6fa583e4(8B)=020108040000b4c2
+war3mapMap.blp@6f951d8c='war3mapMap.blp' war3mapMap.tga@6f951d9c='war3mapMap.tga'
+TerrainArt\CliffTypes  str@6fa529d0 = 'TerrainArt\\CliffTypes'
+TerrainArt\Terrain     str@6fa52e4c = 'TerrainArt\\Terrain'
+TerrainArt\Water       str@6fa53078 = 'TerrainArt\\Water'
+TerrainArt\Weather     str@6fa599d0 = 'TerrainArt\\Weather'
+"Terrain.slk" 字面=0 处；".slk" 字面=1 处 @file 0x9639ac（VA 0x6f9645ac，前邻 WE-loader fn 表 6f17c440..6f17dfa0 带，后邻 ".db"=WE 数据库后缀表双元素）
+
+=== B. 六图 war3mapMap.{blp,tga} 在档性 + BLP1 头 ===
+roc-melee-2p-BootyBay    w3e v11 'L' tileset=Ldrt+Ldro+Ldrg+Lrok+Lgrs+Lgrd | Map.blp=YES comp=0 alpha=0 256x256 tag=3 mip=0 sz=15073 sha=7482fad3dd0d69ee | Map.tga=no
+roc-melee-8p-Battleground w3e v11 'W' tileset=Wdrt+Wdro+Wsng+Wrok+Wgrs+Wsnw | Map.blp=YES comp=0 alpha=0 256x256 tag=5 mip=0 sz=29756 sha=287a134b33f651c3 | Map.tga=no
+roc-campaign-Human01     w3e v11 'L' tileset=Ldrt+Ldro+Ldrg+Lrok+Lgrs+Lgrd | Map.blp=YES comp=0 alpha=0 256x256 tag=3 mip=0 sz=23457 sha=d41155ba0c300b69 | Map.tga=no
+tft-melee-4p-LostTemple  w3e v11 'I' tileset=Idrt+Idtr+Idki+Ibkb+Irbk+Itbk+Iice+Ibsq+Isnw | Map.blp=YES comp=0 alpha=0 256x256 tag=5 mip=0 sz=30173 sha=f7a03062795e8f44 | Map.tga=no
+tft-melee-6p-GnollWood   w3e v11 'L' tileset=Ldrt+Ldro+Ldrg+Lrok+Lgrs+Lgrd | Map.blp=YES comp=0 alpha=0 256x256 tag=5 mip=0 sz=19386 sha=b5acbc4ac33288c8 | Map.tga=no
+custom-DotA683d          w3e v11 'C' tileset=Cdrt+Cdrd+Cvin+Cgrs+Clvg+Zvin+Zbks+Ndrd+Arck | Map.blp=YES comp=0 alpha=0 256x256 tag=3 mip=0 sz=10650 sha=aef8ab6857093e44 | Map.tga=no
+Map.blp 六图全命中且全 BLP1；Map.tga 六图全 0 命中 ⇒ 引擎读取序 .tga 先行全落空、.blp 支承载（E-0039 双串注册 + FUN_6f6fe6d0 双后缀循环）
+
+=== C. TerrainArt\Terrain.slk（War3Patch.mpq exact）× 六图 tileset id ===
+Terrain.slk size=50162 sha256=ea046ed80be44c984917b0a284fe91144d57e40083ecfcf847c510b3d44cd3ce
+header cols: tileID=X[1] dir=X[3] file=X[4]
+data rows=177
+  Ldrt -> dir='TerrainArt\\LordaeronSummer' file='Lords_Dirt'
+  Ldro -> dir='TerrainArt\\LordaeronSummer' file='Lords_DirtRough'
+  Ldrg -> dir='TerrainArt\\LordaeronSummer' file='Lords_DirtGrass'
+  Lrok -> dir='TerrainArt\\LordaeronSummer' file='Lords_Rock'
+  Lgrs -> dir='TerrainArt\\LordaeronSummer' file='Lords_Grass'
+  Lgrd -> dir='TerrainArt\\LordaeronSummer' file='Lords_GrassDark'
+六图 tileset id 全集=30 个；Terrain.slk 缺行=无
+BootyBay 六 id dir\file 装配名按名探查：命中 6/6（war3.mpq/War3Patch.mpq/War3x.mpq）
