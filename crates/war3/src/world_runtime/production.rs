@@ -313,6 +313,119 @@ pub fn train_gate_with_target(
     verify_cost(cells.gold, cells.lumber, cost)
 }
 
+// ===== 人口（§六；e0256.md 面⑥） =====
+
+/// 人口增减（FUN_6f23dac0 全式：cell=state+0x90 读→+delta→写；
+/// **峰值只升不降**——`state+0x24c = max(峰值, 新值)`〔JBE skip 形〕；
+/// delta=显示域（内部 ×10 入存储域））。返回新显示值。
+pub fn food_delta(cells: &mut ResourceCells, delta: i32, peak_stored: &mut i64) -> i32 {
+    let new_stored = cells.food_used + delta as i64 * 10;
+    cells.food_used = new_stored.clamp(-STORE_CLAMP, STORE_CLAMP);
+    if cells.food_used > *peak_stored {
+        *peak_stored = cells.food_used; // 峰值记录（CMP/JBE skip——只升不降）。
+    }
+    (cells.food_used / 10) as i32
+}
+
+/// 单位类型粮耗/粮产查表（FUN_6f662900/6f662960：哈希表 DAT_6fbec48c
+/// 节点 {+0x14 类型 id,+0x5c used,+0x60 made}；**miss→0**）。
+pub fn unit_food(table: &std::collections::BTreeMap<u32, (i32, i32)>, type_id: u32) -> (i32, i32) {
+    table.get(&type_id).copied().unwrap_or((0, 0))
+}
+
+/// SetUnitUseFood（0x6f1f7b40：归属→粮耗→food_delta(±used)）——
+/// **幂等门=unit+0x64 bit 0x200**：位翻转才传导；置/清同时改 bit 0x100
+/// （`|0x300` / `&!0x300`）。返回是否传导。
+pub fn set_unit_use_food(
+    unit_flags_64: &mut u32,
+    use_food: bool,
+    food_used_display: i32,
+    cells: &mut ResourceCells,
+    peak_stored: &mut i64,
+) -> bool {
+    let bit = 0x200u32;
+    let already = *unit_flags_64 & bit != 0;
+    if already == use_food {
+        return false; // 幂等门：位无翻转零传导。
+    }
+    if use_food {
+        *unit_flags_64 |= 0x300; // 0x200|0x100 同置。
+        food_delta(cells, food_used_display, peak_stored);
+    } else {
+        *unit_flags_64 &= !0x300;
+        food_delta(cells, -food_used_display, peak_stored);
+    }
+    true
+}
+
+// ===== 科技树前置（§七；e0256.md 面⑦） =====
+
+/// 科技容器（FUN_6f211930 GetOrAdd：{mask@+0x28, table@+0x20}哈希表；
+/// 新建节点按三族写类旗标 `+0x30 |= 2/4/8`——FUN_6f6ace60/6f32df80/
+/// 6f66ec30）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TechTree {
+    /// 条目（键=techId；值=旗标 +0x30）。
+    pub entries: std::collections::BTreeMap<u32, u32>,
+}
+
+/// 三族类旗标（新建节点写面）。
+pub mod tech_flags {
+    /// FUN_6f6ace60 族（单位线）。
+    pub const CLASS_UNIT_LINE: u32 = 2;
+    /// FUN_6f32df80 族（建造线）。
+    pub const CLASS_BUILD_LINE: u32 = 4;
+    /// FUN_6f66ec30 族（升级/研究线）。
+    pub const CLASS_UPGRADE_LINE: u32 = 8;
+    /// 传播门：置=跳过依赖表遍历。
+    pub const PROP_SKIP_DEPS: u32 = 0x20;
+    /// 传播门：置=遍历第二表。
+    pub const PROP_SECOND_TABLE: u32 = 8;
+    /// 第二表递归时补写。
+    pub const PROP_SECOND_MARK: u32 = 2;
+}
+
+impl TechTree {
+    /// GetOrAdd（FUN_6f211930(techId, createIfMissing)：miss 且 create→
+    /// 新节点写类旗标）。返回条目旗标（None=缺席且不建）。
+    pub fn get_or_add(&mut self, tech_id: u32, create: bool, class_flag: u32) -> Option<u32> {
+        if let Some(v) = self.entries.get(&tech_id) {
+            return Some(*v);
+        }
+        if !create {
+            return None;
+        }
+        self.entries.insert(tech_id, class_flag);
+        Some(class_flag)
+    }
+
+    /// 前置传播（FUN_6f215f40(techId, flags)：`flags&0x20==0` 时遍历
+    /// **依赖表**递归（flags 保持）；`flags&8` 时再遍历**第二表**递归
+    /// （flags|=2）。依赖/第二表=调用方显式供给（requirements 数据源=
+    /// 沿留⑤）。返回被访问的 (techId, 递归 flags) 序（journal 承载）。
+    pub fn propagate(
+        &mut self,
+        tech_id: u32,
+        flags: u32,
+        deps_of: &dyn Fn(u32) -> Vec<u32>,
+        second_of: &dyn Fn(u32) -> Vec<u32>,
+        visited: &mut Vec<(u32, u32)>,
+    ) {
+        visited.push((tech_id, flags));
+        if flags & tech_flags::PROP_SKIP_DEPS == 0 {
+            for dep in deps_of(tech_id) {
+                self.propagate(dep, flags, deps_of, second_of, visited);
+            }
+        }
+        if flags & tech_flags::PROP_SECOND_TABLE != 0 {
+            let sub = flags | tech_flags::PROP_SECOND_MARK;
+            for dep in second_of(tech_id) {
+                self.propagate(dep, sub, deps_of, second_of, visited);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -453,6 +566,103 @@ mod tests {
             0,
             "A 键特例免验"
         );
+    }
+
+    #[test]
+    fn food_delta_and_peak_monotonic() {
+        // 增减+峰值只升不降（FUN_6f23dac0 CMP/JBE skip 形）。
+        let mut c = ResourceCells {
+            gold: 0,
+            lumber: 0,
+            food_used: 0,
+        };
+        let mut peak = 0i64;
+        assert_eq!(food_delta(&mut c, 5, &mut peak), 5);
+        assert_eq!(peak, 50, "峰值=新值（显示 5→存储 50）");
+        assert_eq!(food_delta(&mut c, 3, &mut peak), 8);
+        assert_eq!(peak, 80);
+        assert_eq!(food_delta(&mut c, -6, &mut peak), 2);
+        assert_eq!(peak, 80, "回落不降峰");
+    }
+
+    #[test]
+    fn set_unit_use_food_idempotent_gate() {
+        // 幂等门=bit 0x200：重复同向零传导；翻转才传导±；bit 0x100 同变。
+        let mut f: u32 = 0;
+        let mut c = ResourceCells::default();
+        let mut peak = 0i64;
+        assert!(set_unit_use_food(&mut f, true, 2, &mut c, &mut peak));
+        assert_eq!(f & 0x300, 0x300, "置=|0x300");
+        assert_eq!(c.food_used, 20);
+        assert!(
+            !set_unit_use_food(&mut f, true, 2, &mut c, &mut peak),
+            "幂等"
+        );
+        assert_eq!(c.food_used, 20, "重复零传导");
+        assert!(set_unit_use_food(&mut f, false, 2, &mut c, &mut peak));
+        assert_eq!(f & 0x300, 0, "清=&!0x300");
+        assert_eq!(c.food_used, 0, "反向传导");
+        assert_eq!(peak, 20, "峰值保留");
+    }
+
+    #[test]
+    fn unit_food_table_miss_zero() {
+        let mut t = std::collections::BTreeMap::new();
+        t.insert(u32::from_be_bytes(*b"hpea"), (1, 0));
+        assert_eq!(unit_food(&t, u32::from_be_bytes(*b"hpea")), (1, 0));
+        assert_eq!(unit_food(&t, 0xdead), (0, 0), "miss→0");
+    }
+
+    #[test]
+    fn tech_tree_get_or_add_and_propagation() {
+        let mut tt = TechTree::default();
+        assert_eq!(
+            tt.get_or_add(7, true, tech_flags::CLASS_UNIT_LINE),
+            Some(tech_flags::CLASS_UNIT_LINE)
+        );
+        assert_eq!(
+            tt.get_or_add(7, true, tech_flags::CLASS_BUILD_LINE),
+            Some(2),
+            "既有条目旗标保持"
+        );
+        assert_eq!(tt.get_or_add(9, false, 4), None, "缺席不建");
+        // 传播：flags=0（无 0x20）→依赖表递归；无 8→第二表零遍历。
+        let mut visited = Vec::new();
+        tt.propagate(
+            1,
+            0,
+            &|id| if id == 1 { vec![2, 3] } else { vec![] },
+            &|_| vec![99],
+            &mut visited,
+        );
+        assert_eq!(
+            visited,
+            vec![(1, 0), (2, 0), (3, 0)],
+            "依赖表递归+第二表零遍历"
+        );
+        // flags|8：第二表递归且 flags|=2；flags|0x20：跳过依赖表。
+        let mut v2 = Vec::new();
+        tt.propagate(
+            1,
+            tech_flags::PROP_SECOND_TABLE,
+            &|id| if id == 1 { vec![2] } else { vec![] },
+            &|id| if id == 1 { vec![5] } else { vec![] },
+            &mut v2,
+        );
+        assert_eq!(
+            v2,
+            vec![(1, 8), (2, 8), (5, 8 | tech_flags::PROP_SECOND_MARK)],
+            "第二表 flags|=2"
+        );
+        let mut v3 = Vec::new();
+        tt.propagate(
+            1,
+            tech_flags::PROP_SKIP_DEPS,
+            &|id| if id == 1 { vec![2] } else { vec![] },
+            &|_| vec![],
+            &mut v3,
+        );
+        assert_eq!(v3, vec![(1, 0x20)], "0x20 门=跳过依赖表");
     }
 
     #[test]

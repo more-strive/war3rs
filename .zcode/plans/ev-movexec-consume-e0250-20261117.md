@@ -208,3 +208,13 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   体（沿留③）、时序五通道逐通道命名、弹道逻辑面、来源拷贝表。
 - 验证：lib 6 测；全量 `./war3rs.ps1 test` exit 0 **2437 passed/
   0 failed**；`./war3rs.ps1 build` exit 0。
+
+## 刀9（E-0256 续刀：人口+科技前置，2026-11-18）
+
+- 依据：e0256.md §六（三读写站+FUN_6f23dac0 汇编定序+SetUnitUseFood
+  幂等门）/§七（GetOrAdd+传播双表递归）。
+- 落码：production.rs 增补段（food_delta/unit_food/set_unit_use_food/
+  TechTree{get_or_add,propagate}+tech_flags）。
+- 未闭：人口 cap 站（沿留④）；requirements 数据源（沿留⑤）；12 事件类
+  =后续刀。
+- 验证：lib 8 测；全量 2441 passed/0 failed；build exit 0。
