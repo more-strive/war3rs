@@ -18,7 +18,9 @@
 //! 2. [`ControlButtonState`]——四态切换写方：CButtonFrame 旗标字/粘滞域/
 //!    置位·清位原语 asm 形+变化→0x40090068 观察者分发事件记录；
 //! 3. [`BACKDROP_RUNTIME_FIELD_WRITES`]——BACKDROP 施加体运行背板配置域写表
-//!    +脏标（[`BACKDROP_DIRTY_FIELD_OFF`]）。
+//!    +脏标（[`BACKDROP_DIRTY_FIELD_OFF`]）；
+//! 4. [`ATTR_DOMAIN_WRITES`]（增补E 消费段，2026-11-17 W2 班线F）——ATTR
+//!    域值直通 def 偏移全表+取值原语族（施加体读侧↔属性写侧双端对合）。
 //!
 //! **显式不猜**（未证域不落行为，只登记）：
 //! - 旗标字各位→四态背板面帧的映射（E-0255 §1 只证机制链，位义未逐位）；
@@ -313,6 +315,46 @@ pub const BACKDROP_DEF_STRSET_READS: [(u32, &str); 6] = [
     (0x170, "边缘件"),
 ];
 
+// ─────────────────────────
+// ATTR 域值直通表（E-0255 取证增补一 增补E 消费，2026-11-17 W2 班线F）
+// ─────────────────────────
+
+/// ATTR 取值原语族（增补E：一级 handler 体级取值三原语）。
+pub const ATTR_READ_STRING_VA: u32 = 0x6f07_f9c0; // 串值
+pub const ATTR_READ_FLOAT_VA: u32 = 0x6f07_f8b0; // 浮点值
+pub const ATTR_READ_TAIL_VA: u32 = 0x6f07_f860; // 收尾恒值（0x2c）
+
+/// ATTR 域值直通 def 偏移全表（增补E 零间接定谳；施加体九域读侧↔属性写侧
+/// 双端对合——读侧=[`BACKDROP_RUNTIME_FIELD_WRITES`]，写侧=本表）。
+/// `(属性名, attr 码, def 写偏移, 写形)`：
+/// - 布尔域 `=1`；浮点四浮点族 `+0x124..+0x130`（BackgroundInsets）；
+/// - `BackgroundSize`/`CornerSize` 共 `def+0x110` 位域（`|=2`/`|=1`）+值域；
+/// - `ControlShortcutKey`=首字符大写化键码；`ControlStyle`=名表解析
+///   （0x6f959b28 指针表 11 项×0xc，Ordinal_508 逐名比对，首名锚
+///   PTR_s_AUTODOWN 族）。
+pub const ATTR_DOMAIN_WRITES: [(&str, u32, u32, &str); 10] = [
+    ("TileBackground", 0x122, 0x118, "=1"),
+    (
+        "BackgroundInsets",
+        0x123,
+        0x124,
+        "四浮点→+0x124/128/12c/130",
+    ),
+    ("CornerFlags", 0x125, 0x114, "FUN_6f082e90() 解析"),
+    ("CornerSize", 0x126, 0x110, "|=1 +0x11c=v"),
+    ("BackgroundSize", 0x127, 0x110, "|=2 +0x120=v"),
+    ("HalfSides", 0x12c, 0x188, "=1"),
+    ("BlendAll", 0x12d, 0x18c, "=1"),
+    ("Mirrored", 0x12f, 0x190, "=1"),
+    ("ControlStyle", 0x146, 0x18c, "名表解析"),
+    ("ControlShortcutKey", 0x14d, 0x188, "首字符大写化→键码"),
+];
+
+/// CONTROL 画布属性（ControlArt→FUN_6f080c80——装配域非直写域，单列）。
+pub const ATTR_CONTROL_ART_VA: u32 = 0x6f08_0c80;
+/// ControlStyle 名表（指针表 11 项×0xc；Ordinal_508 名比对）。
+pub const ATTR_STYLE_NAME_TABLE_VA: u32 = 0x6f95_9b28;
+
 /// 运行背板配置面（语料载体值+运行域写表引用；施加到预建/内建背板帧——
 /// FDF 背板子帧不产独立运行帧，E-0209 消费注记五 机制①③）。
 #[derive(Debug, Clone, PartialEq)]
@@ -459,5 +501,51 @@ mod tests {
         assert_eq!(STATE_BIT_TEST_VA, 0x6f0b_e360);
         assert_eq!(STATE_DISPATCH_SLOT_VA, 0x6f0b_efd0);
         assert_eq!(OBSERVER_QUERY_VA, 0x6f05_66d0);
+    }
+
+    #[test]
+    fn attr_domain_writes_pins() {
+        // 增补E 域值直通全表（零间接）：10 行钉值+取值原语族+名表锚。
+        assert_eq!(ATTR_DOMAIN_WRITES.len(), 10);
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[0],
+            ("TileBackground", 0x122, 0x118, "=1")
+        );
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[1],
+            (
+                "BackgroundInsets",
+                0x123,
+                0x124,
+                "四浮点→+0x124/128/12c/130"
+            )
+        );
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[3],
+            ("CornerSize", 0x126, 0x110, "|=1 +0x11c=v")
+        );
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[4],
+            ("BackgroundSize", 0x127, 0x110, "|=2 +0x120=v")
+        );
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[8],
+            ("ControlStyle", 0x146, 0x18c, "名表解析")
+        );
+        assert_eq!(
+            ATTR_DOMAIN_WRITES[9],
+            ("ControlShortcutKey", 0x14d, 0x188, "首字符大写化→键码")
+        );
+        // 取值原语族（串值/浮点值/收尾恒值）+CONTROL 画布装配+Style 名表。
+        assert_eq!(ATTR_READ_STRING_VA, 0x6f07_f9c0);
+        assert_eq!(ATTR_READ_FLOAT_VA, 0x6f07_f8b0);
+        assert_eq!(ATTR_READ_TAIL_VA, 0x6f07_f860);
+        assert_eq!(ATTR_CONTROL_ART_VA, 0x6f08_0c80);
+        assert_eq!(ATTR_STYLE_NAME_TABLE_VA, 0x6f95_9b28);
+        // 双端对合：写侧 BackgroundSize/CornerSize 位域（+0x110）与施加体
+        // 读侧 def+0x110 位测同域（读侧表 BACKDROP_RUNTIME_FIELD_WRITES 门
+        // 域 def+0x110 bit0/bit1——CornerSize=bit0/BackgroundSize=bit1）。
+        assert_eq!(ATTR_DOMAIN_WRITES[3].2, 0x110);
+        assert_eq!(ATTR_DOMAIN_WRITES[4].2, 0x110);
     }
 }

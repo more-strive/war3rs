@@ -123,6 +123,10 @@ mod menu;
 
 mod script_bootstrap;
 
+mod session_hud;
+
+use session_hud::{HudSessionLink, ResourceProjection};
+
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 const HOST_W: u32 = 800;
 const HOST_H: u32 = 600;
@@ -900,6 +904,7 @@ fn finish_run(
     tally: &Tally,
     adapter: &str,
     started: Instant,
+    local_slot: i32,
 ) -> i32 {
     match driver
         .chain_mut()
@@ -957,8 +962,15 @@ fn finish_run(
         .filter(|r| matches!(r, BusLedgerRow::OutboundEnqueued { .. }))
         .count();
     // 退出后 HUD 快照（ctor 四帧照发口径——库内已知行为，退出段照常投影）。
+    // 会话→HUD 接线三腿（W2 班线F）：相位快照→资源读数→结果码投影。
     let (list, stats) = {
-        hud.update(driver.chain().session());
+        let domain = session_hud::domain_snapshot(
+            driver.chain_mut(),
+            &session_hud::domain_slots(local_slot, None),
+        );
+        let mut link = HudSessionLink::new(local_slot);
+        let wiring = link.apply(hud, driver.chain().session(), &domain);
+        println!("{}", session_hud::wiring_line(&wiring));
         hud.first_frame()
     };
     println!(
@@ -1185,7 +1197,14 @@ fn run_headless(
             return EXIT_GPU;
         }
     }
-    finish_run(&mut driver, &mut hud, &tally, "warp-offscreen", started)
+    finish_run(
+        &mut driver,
+        &mut hud,
+        &tally,
+        "warp-offscreen",
+        started,
+        args.local_slot,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -1346,6 +1365,12 @@ struct ClientApp {
     mode_prefs: Option<ModePrefs>,
     /// 车道定时器域读数供给（`--timer-clock ts`；headless 支 args 同名位）。
     timer_clock: bool,
+    /// 本机槽（E-0255 §2/§3 读数域寻址；显式输入）。
+    local_slot: i32,
+    /// 会话→HUD 动态面接线链（W2 班线F：相位/资源读数/结果码投影三腿）。
+    link: HudSessionLink,
+    /// 上帧 HUD-WIRING 行（变化才打印——逐帧面抑制）。
+    last_wiring: Option<String>,
 }
 
 impl ClientApp {
@@ -1380,6 +1405,9 @@ impl ClientApp {
             gate,
             mode_prefs,
             timer_clock: args.timer_clock,
+            local_slot: args.local_slot,
+            link: HudSessionLink::new(args.local_slot),
+            last_wiring: None,
         }
     }
 
@@ -1420,8 +1448,22 @@ impl ClientApp {
             event_loop.exit();
             return;
         }
+        // 会话→HUD 接线三腿（W2 班线F；HUD 触点=逐帧）：域快照（车道在场=
+        // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 首帧面。
+        // 变化才打印（逐帧面抑制；行=接线报告结构化单行）。
         let (list, stats) = {
-            self.hud.update(self.driver.chain().session());
+            let domain: ResourceProjection = session_hud::domain_snapshot(
+                self.driver.chain_mut(),
+                &session_hud::domain_slots(self.local_slot, None),
+            );
+            let wiring = self
+                .link
+                .apply(&mut self.hud, self.driver.chain().session(), &domain);
+            let line = session_hud::wiring_line(&wiring);
+            if self.last_wiring.as_deref() != Some(line.as_str()) {
+                println!("{line}");
+                self.last_wiring = Some(line);
+            }
             self.hud.first_frame()
         };
         self.tally.last_quads = stats.quads;
@@ -1668,7 +1710,14 @@ fn run_windowed(
     let adapter = std::mem::take(&mut app.adapter_label);
     let tally = std::mem::take(&mut app.tally);
     // 退出链在事件循环退场后统一执行（CloseRequested/预算/session-exited 同路）。
-    finish_run(&mut app.driver, &mut app.hud, &tally, &adapter, started)
+    finish_run(
+        &mut app.driver,
+        &mut app.hud,
+        &tally,
+        &adapter,
+        started,
+        app.local_slot,
+    )
 }
 
 // ---------------------------------------------------------------------------

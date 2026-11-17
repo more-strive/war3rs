@@ -23,6 +23,11 @@
 //!   `player_state(slot,state)` 读面同构）。
 //! - **E-0255 §4**（槽55 对照）：HUD 数值面静态绑定锚=零——数据流入全经
 //!   观察者事件+拉取式 tick 双通道（本模块=拉取式读面模型，无帧写方）。
+//! - **E-0255 取证增补一**（2026-11-17 W2 班线F 消费段）：AGILE 子格两极
+//!   模型锚（容器数组/子格偏移表/胜负布尔唯一写站——[`AGILE_CONTAINER_ARRAY_OFF`]
+//!   族）+六键矩阵三列全谱（[`PLAYER_STATE_BIND_SLOTS`]/[`PLAYER_STATE_REG_BODIES`]）。
+//!   会话接线消费方=`bin/game_client/session_hud`（值源=车道值表拷出快照或
+//!   显式输入投影态——W2-D 玩家资源域未收口注记在彼处）。
 //!
 //! **显式不猜**（未证域不落行为）：
 //! - gold↔state 1 / lumber↔state 2 的 cover 绑定为**结构性推断**（E-0255
@@ -54,6 +59,51 @@ pub const PLAYER_STATE_OBSERVER_KEYS: [u32; 6] =
 /// 六域绑定 state 索引序（FUN_6f24baf0(0)/bc80(1)/bba0(3)/bd30(4)/b930(2)/
 /// ba10(2)——E-0255 §3；索引 3/4 的业务名义域沿留⑦）。
 pub const PLAYER_STATE_BIND_INDEX: [i32; 6] = [0, 1, 3, 4, 2, 2];
+
+// ─────────────────────────
+// AGILE 状态域容器锚（E-0255 取证增补一 增补A/B 消费，2026-11-17 W2 班线F）
+// ─────────────────────────
+
+/// 状态容器数组偏移（session+0x58[slot]=每玩家槽一个**容器**——增补A 两极
+/// 模型：`FUN_6f1c3330(idx)`=`[ECX+0x58+idx*4]`；调用点只装 ECX，「Ghidra
+/// 吞 ECX」真相=吞 `LEA ECX,[容器+子格偏移]`）。
+pub const AGILE_CONTAINER_ARRAY_OFF: u32 = 0x58;
+/// 容器 +0x0 子格=**真结果码格**（{0,1,2,3} 原值；mod=00 直形访问逃过 LEA
+/// disp 扫描——读站 9 处全表在摘要项目 2 邻注，含触发器求值环 0x6f278bd8）。
+pub const AGILE_RESULT_CELL_OFF: u32 = 0x0;
+/// gold 子格偏移（R17；gold 站 asm 铁证 `LEA ECX,[EDI+0x50]`）。
+pub const AGILE_GOLD_CELL_OFF: u32 = 0x50;
+/// lumber 子格偏移（R17；同构 +0x60）。
+pub const AGILE_LUMBER_CELL_OFF: u32 = 0x60;
+/// 已分胜负布尔格偏移（R44·W1；gold 站结果码门=`LEA ECX,[EDI+0xf0]` 读）。
+pub const AGILE_WIN_LOSS_CELL_OFF: u32 = 0xf0;
+/// food 对偏移（used +0x110 / cap +0x120——写方 FUN_6f241d30 食物重算站 asm
+/// 直证两写站）。
+pub const AGILE_FOOD_CELL_OFF: (u32, u32) = (0x110, 0x120);
+/// 胜负布尔格唯一写站（W1=FUN_6f24cf30；写值域 {0,1}=布尔置位/清零**非 ≥3
+/// 结果赋值**；callers={6f24a7c0,6f24bee0,6f282510}——增补B 未决①收口）。
+pub const WIN_LOSS_WRITE_VA: u32 = 0x6f24_cf30;
+/// 布尔置位联动缓存刷（尾站 FUN_6f24d7b0=E-0255 §2 缓存站 FUN_6f3618f0
+/// caller 表成员）。
+pub const WIN_LOSS_CACHE_REFRESH_VA: u32 = 0x6f24_d7b0;
+/// AGILE 句柄表 DAT_6fbe40a8=通用对象系统（增补B 定性：真结果码格零直写+
+/// 7 站 resolve 全落对象/物品/多域函数——玩家状态容器只是其一个簇）。
+pub const AGILE_HANDLE_TABLE_VA: u32 = 0x6fbe_40a8;
+
+/// 六键矩阵句柄槽偏移（键序=[`PLAYER_STATE_OBSERVER_KEYS`]；增补D 三列全谱
+/// 第三列——0x8026f→ba10 **+0x294** 在 0x80270→b930 +0x290 前，注册体序≠键序
+/// 勘注）。逐键 fire 侧键义沿留①′（增补D）。
+pub const PLAYER_STATE_BIND_SLOTS: [u32; 6] = [0x280, 0x284, 0x288, 0x28c, 0x294, 0x290];
+
+/// 六键矩阵注册体 VA（增补D 表列一；键序对位）。
+pub const PLAYER_STATE_REG_BODIES: [u32; 6] = [
+    0x6f24_baf0, // 0x8026b / state 0 / +0x280
+    0x6f24_bc80, // 0x8026c / state 1 / +0x284
+    0x6f24_bba0, // 0x8026d / state 3 / +0x288
+    0x6f24_bd30, // 0x8026e / state 4 / +0x28c
+    0x6f24_ba10, // 0x8026f / state 2 / +0x294
+    0x6f24_b930, // 0x80270 / state 2 / +0x290
+];
 
 /// 玩家状态域读面（W1-B 资源域对接：`script_runtime::tick_exec::
 /// TickExecCore::player_state(slot,state) -> Option<i32>` 同构——AGILE +0x78
@@ -282,5 +332,52 @@ mod tests {
         assert_eq!(PLAYER_STATE_OBSERVER_KEYS.len(), 6);
         // 六域绑定 state 索引序（FUN_6f24baxx 六站实参）。
         assert_eq!(PLAYER_STATE_BIND_INDEX, [0, 1, 3, 4, 2, 2]);
+    }
+
+    #[test]
+    fn agile_container_anchors_pins() {
+        // 增补A 两极模型锚：容器数组/+0x0 结果码格/gold/lumber/胜负布尔/food 对。
+        assert_eq!(AGILE_CONTAINER_ARRAY_OFF, 0x58);
+        assert_eq!(AGILE_RESULT_CELL_OFF, 0x0);
+        assert_eq!(AGILE_GOLD_CELL_OFF, 0x50);
+        assert_eq!(AGILE_LUMBER_CELL_OFF, 0x60);
+        assert_eq!(AGILE_WIN_LOSS_CELL_OFF, 0xf0);
+        assert_eq!(AGILE_FOOD_CELL_OFF, (0x110, 0x120));
+        // 增补B 胜负布尔唯一写站+缓存刷联动+AGILE 通用对象系统定性。
+        assert_eq!(WIN_LOSS_WRITE_VA, 0x6f24_cf30);
+        assert_eq!(WIN_LOSS_CACHE_REFRESH_VA, 0x6f24_d7b0);
+        assert_eq!(AGILE_HANDLE_TABLE_VA, 0x6fbe_40a8);
+    }
+
+    #[test]
+    fn six_key_matrix_three_columns_pins() {
+        // 增补D 三列全谱：键↔state↔槽（键序对位；ba10=0x8026f↔+0x294 在
+        // b930=0x80270↔+0x290 前——注册体序≠键序勘注）。
+        assert_eq!(
+            PLAYER_STATE_BIND_SLOTS,
+            [0x280, 0x284, 0x288, 0x28c, 0x294, 0x290]
+        );
+        assert_eq!(
+            PLAYER_STATE_REG_BODIES,
+            [
+                0x6f24_baf0,
+                0x6f24_bc80,
+                0x6f24_bba0,
+                0x6f24_bd30,
+                0x6f24_ba10,
+                0x6f24_b930
+            ]
+        );
+        // 三列互证：键序下 state 列与增补D 表逐行对合（0x8026f→2/0x80270→2）。
+        assert_eq!(PLAYER_STATE_BIND_INDEX[4], 2);
+        assert_eq!(PLAYER_STATE_BIND_INDEX[5], 2);
+        assert_eq!(
+            PLAYER_STATE_BIND_SLOTS.len(),
+            PLAYER_STATE_OBSERVER_KEYS.len()
+        );
+        assert_eq!(
+            PLAYER_STATE_REG_BODIES.len(),
+            PLAYER_STATE_OBSERVER_KEYS.len()
+        );
     }
 }
