@@ -162,3 +162,15 @@ E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
   的脚本侧通路（结构计数 natives 面另查）。
 - 验证：tests/player_result_e0266 4/4；全量 `./war3rs.ps1 test` exit 0
   **2419 passed / 0 failed**；`./war3rs.ps1 build` exit 0（46.71s）。
+
+## 刀5（E-0264 面① 选圈生命周期消费，2026-11-18）
+
+- 依据：e0264.md 面①/摘要 t1..t8+t16（生命周期三重门/管理器 Dotted 实参/
+  Friend 回退门/形状锚首超即档+Profile 键/语料 6+1+32 全谱）。
+- 落码：`render/selection_circle.rs`（SelectionCircles presenter+
+  sync_selection=E-0262 快照差分）+注册 render/mod.rs+e2e 语料直读测试。
+- 未闭（沿留）：半径源推断级（未决②）→scale 显式；档值面（未决⑨）→
+  阈值表显式；叠层装载/顶点色施加（未决③）；玩家→TeamColor 索引
+  （未决④）。
+- 验证：lib 3 测+e2e 2 测；全量 `./war3rs.ps1 test` exit 0 **2424 passed
+  / 0 failed**；`./war3rs.ps1 build` exit 0。

@@ -48,6 +48,11 @@ pub mod camview;
 // →销毁释放，三失败面结构化；2026-11-16 渲染链接线收口刀晋升入 lib——
 // 前形态=tests #[path] 双编译，见 plan-entity-render-20261116.md 尾）。
 pub mod entity_render;
+
+/// 选圈呈现生命周期（E-0264 面① 消费，2026-11-18）——生命周期
+/// FUN_6f637360×形状锚 Profile 键×E-0262 选择域差分；半径源=推断级
+/// 未决②与档值面未决⑨=显式输入边界。
+pub mod selection_circle;
 // 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
 // 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
 pub mod entity_binding;
