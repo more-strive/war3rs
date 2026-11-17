@@ -1,0 +1,34 @@
+{
+ "_comment": "E-0265 班F：态转移体 FUN_6f6a0ae0 全尸+callers（FUN_6f67bb90 内——态值→序列选择下一跳）；FUN_6f6a1200（job b 音频臂）；0x6f86 带簇定性（FUN_6f856470/FUN_6f8552f0——FUN_6f860e50 设备表候选裁定）；FUN_6f660e50/FUN_6f65b530 callers（子系统归属）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f6a0ae0",
+     "0x6f6a1200",
+     "0x6f856470",
+     "0x6f8552f0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f6a0ae0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f860e50"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f65b530"
+   }
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "_comment": "E-0265 班M：绘制 walkers 三体（0x6f1380a0/0x6f138210/0x6f139620——ESI/EDX 调色板实参的持有层=渲染对象域揭示）+FUN_6f13a140（6f13a0e0 第二调用）+callers(0x6f1380a0)。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1380a0",
+     "0x6f138210",
+     "0x6f139620",
+     "0x6f13a140"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f1380a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f139620"
+   }
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "_comment": "E-0265 班P（班内终）：模型带场景提交两体 0x6f75ac10/0x6f76b420（FUN_6f139190 模型域 callers——求值/调色板构建终宿主候选）+0x6f184ee0+双 callers。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f75ac10",
+     "0x6f76b420",
+     "0x6f184ee0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f75ac10"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f76b420"
+   }
+  }
+ ]
+}

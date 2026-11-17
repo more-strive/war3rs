@@ -1,0 +1,98 @@
+E-0265 动画求值带重定位（0x30 调色板写方链/单位态族/场景管线）汇总
+subject=Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+生成=probe_e0265_aniband.py v1（零桥）+ e0265a..q 17 job raw 人工整理；探针双跑同哈希 70492e3067f52caec6290b80bde2a403dca5cf9f3e48d24e9e413eaea4492fad
+
+== raw 账本（evidence/raw/，sha256 前 16）==
+5b0805cdae263e6a out-20261117113924-e0265a-resolve-657j.json      24 调用站候选归函
+1d8e0a9cb7bbb6c6 out-20261117114533-e0265b-unitanim-5zd7.json    vt+0x88 体/态映射体
+628edf7c0dc07978 out-20261117114656-e0265c-evts-if8n.json        EVTS ctor/解析驱动 callers
+655cc58811a04064 out-20261117114745-e0265d-containers-db8i.json  六容器批反编译+asm
+49c97744ab946a6f out-20261117114805-e0265e-statsetter-5im4.json FUN_6f67bb90/FUN_6f838a60
+9ad2bba8cda8344f out-20261117114921-e0265f-statetrans-t380.json  态转移体+0x6f86 簇
+4d78df025bc753ae out-20261117115132-e0265g-draworch-cpbq.json    图元族 callers+观察者
+74baa1faae260a64 out-20261117115236-e0265h-pollhost-a2sv.json    轮询器宿主
+c163b75558a6615b out-20261117115327-e0265i-pollsel-71r7.json     选体容器=单位工厂
+1497dd504b42bd16 out-20261117115407-e0265j-devband-3qm7.json     设备带内部件
+3099650ee7745464 out-20261117115444-e0265k-instorch-z6fd.json    安装编排体+双 asm
+edcdb1a4e7c1f187 out-20261117115822-e0265l-batchsub-iioa.json    批提交三体+矩阵×向量件
+b29fd314b7d02d31 out-20261117115916-e0265m-walkers-7zkb.json     双队列 walker
+88b1beb6eb892f02 out-20261117120004-e0265n-queue-a1rf.json       队列管理/flush
+f8a65437569cbeee out-20261117120057-e0265o-scene-8rjz.json       场景收集体+图元提交
+7ab4821ef9f1e823 out-20261117120124-e0265p-modelscene-34sa.json  模型域/世界对象提交体
+2b0dfefa35559a3f out-20261117120212-e0265q-argsrc-yzvu.json      双 walker asm（ESI/EDX 源）
+
+== ① 0x30 调色板安装/消费链（本窗闭合）==
+- 设备三 vtable 真基址（COL−4 字节直证；COL=6fa7081c/6fa708ac/6fa708f8）：
+  T1 0x6f95d738=CGxDevice 基表 45 槽（E-0022 增补既有）；T3 0x6f95d960=CGxDeviceOpenGl::vftable
+  （Ghidra 直标，E-0022）；T2 0x6f95d87c=第三设备变体（身份未名）。
+  FUN_6f0e70e0=三表 +0x58 同位；FUN_6f0f17a0=T3 +0x68；T3 前导串 "D3DDevice.cpp"。
+- FUN_6f0e70e0 asm：+0x19c←[EBP+0xc]（P2=调色板基），+0x1a0←[EBP+8]（P1），RET 8。
+- 安装真路径（非 disp 扫可及——寄存器实参形）：
+  FUN_6f1380a0（主批 walker，q1=DAT_6fbc6bac/6bb0 0x14 步记录 qsort）逐项
+  → FUN_6f13a5e0（asm：ESI=[EDX+0xc]=渲染对象；ECX/EDX 透传 walker 项态）
+  → FUN_6f13a510：FUN_6f1aa530（**4x3 列主序矩阵×向量件**，与蒙皮核同布局）变换 ECX+0x64
+    +FUN_6f0cc650 可见性缓存 → 渲染对象+0x104!=0 → FUN_6f0e3920 → FUN_6f0e38e0
+  → FUN_6f0e3920 asm：MOV ECX,[0x6fbc5420]（设备单例，E-0056/E-0022 既有）；
+    PUSH EDX; PUSH ESI; CALL [EAX+0x58]——ESI→+0x1a0、EDX→+0x19c
+  → FUN_6f0e38e0=单例 vt+0x60=FUN_6f0e7050（+0x224←param——**CPU 蒙皮模式门 setter**，
+    E-0260 ②「+0x224 分支」写方落位；VT+0x54=FUN_6f0e39e0 回退路径）。
+- 消费（E-0260 既有）：FUN_6f0f1370 读 [device+0x19c]+idx*0x30 逐顶点 u8 索引蒙皮。
+- 渲染对象域：+0x104=调色板路径门、+0x108=批索引（[ctx+0x30] 数组下标）、
+  +0x11c=趟索引（+0x10 步旗标字节组）、+0x120=简入队键；ctx=场景节点
+  （+0xc 子数/+0x10 子链/+0x20 旗标组/+0x30 批数组/+0x50/+0x64）。
+- 场景管线全景：FUN_6f139190 递归收集体（callers=自身/0x6f184ee0 单件/0x6f713c20/
+  **0x6f75ac10=世界对象 0x188 步带+E-0229 doo 记录步长对合+0x5c 步附件**/0x6f76b420
+  =0x3c 步旗标带）→ FUN_6f1375c0 逐项（FUN_6f1387e0 门；简路=FUN_6f137af0 入 q2
+  含视距²=对相机全局 DAT_6fbc6bd8/bdc/be0；繁路=逐趟入 q1）→ FUN_6f139800 flush
+  双队列（q1 0x14 步/q2 0x18 步含 case0..5 型分派：0=FUN_6f13a0e0 模型/4=FUN_6f13a0b0/
+  1/2/3=0x6f19 带体/5=函数指针直呼）后清计数。
+- 负观察（分母在档）：disp8/disp32/SIB 全 .text 扫 +0x58/+0x68 调用站 24 候选全假阳性
+  （FT Set_Char_Size/Set_Pixel_Sizes 族 0x48=72dpi+0x10000 定点指纹 ×5、读档包装 ×1、
+  CDataStoreCache<1460> 记录同步 ×1、轮询器数组形 ×N）；imul·,0x30 全 .text 恰 11 站
+  全落 0x6f46 能力记录带（E-0253/0256 域）——调色板构建不走 imul-0x30 形。
+  唯一真安装路径=寄存器实参转发薄壳 FUN_6f0e3920（callers 唯一=FUN_6f13a510）。
+
+== ② 单位动画态族（CUnit 侧闭合；模型侧序列解析留窗）==
+- CUnit vtable 0x6fa4a704 字节级（**E-0264 勘误**：其「+0x8c=0x6f653150」=COL 含入读法）：
+  **+0x88=FUN_6f653150**（死亡音效组合件：FUN_6f6a0b10(p1,p2)+FUN_6f67a100(−1) 叠层全释放；
+  FUN_6f6a0b10 体=vt+0x64 取柄→FUN_6f187220→FUN_6f35a2f0→6f6a7730→6f6a7760→6f6a7700
+  →**FUN_6f33def0 音频提交**〔E-0129 域〕→读 unit+0x24→FUN_6f6a1200（+0x24 音集写
+  →FUN_6f339390）→vt+0x8c(4,0,0)→FUN_6f1870f0）
+  **+0x8c（字节偏移）=FUN_6f67bb90=三参模型态设体真身**：p3!=0→vt+0x98；
+  unit+0x2e0←p1（态值域）；FUN_6f6a0ae0(&unit[0xb8], unit+0x2d8 值, p2)
+  → FUN_6f6a0ae0 体=unit+0x28!=0 → FUN_6f186590（状态变更分发器，0x1c 步环记录+
+  位域 p2{0xfc0,4,0x30,8,3,0x1000}+vt+0x40/0x20——E-0255 状态字族同体）
+  **+0x90=FUN_6f675e90**（同 +0x8c 但 p2|1 强制通知）
+  **+0x98=FUN_6f6356e0**（订单相关性通知：DAT_6fbe4238〔E-0250 OrderTypeReg 单例〕
+  +0x2c & unit+0x2c/unit+0xb 位掩码→vt+0xf8/0xec/0x110 链）
+  态设体七 callers 族：{6f675e90,6f677dd0,6f67bb90,6f6a1120,6f6a11c0,6f6bbcc0,6f6bc3b0}。
+- 逐帧 tick 驱动：FUN_6f661060=**单位创建工厂**（FUN_6f666940 分配+缺省 vtable LAB_6f671fb0
+  +0..0x10+ 创建参数流 switch〔case0xc=+0x40/+0x3c 坐标等〕+尾部管理器注册选体序：
+  [mgr+0x74]!=0→清 [mgr+0x90]+选 FUN_6f65b530；否则 [mgr+0x64]!=0→FUN_6f67f570）；
+  **FUN_6f65b530=轮询器+注册走查**（函数指针数组 [mgr+0x68]×count[+0x64] 逐员直呼、
+  任一返 0 早出；[mgr+0x90]++；活动数组 [mgr+0x88]/count[+0x84]/cap[+0x80]/粒度[+0x8c]
+  经 FUN_6f369fb0 扩容追加 this）；FUN_6f67f570=纯走查+vt[0] 呼。
+
+== ③ 多骨组合 U-①（本窗未达=分母负结论在册）==
+- 调色板逐帧写方体（0x30 条目填充循环）未定位：不在暂存带全局触碰集
+  （DAT_6fbc5f70..fa4 全部 14 址引用收拢于 0x6f0f 簇=6f0f17a0 setter/6f0f1370 核/6f0f0240
+  延迟资源冲洗/FUN_6f0f16xx PTYP 臂）、不走 imul-0x30 形（11 站全 0x6f46 能力域）、
+  不经 disp 形槽呼（24 候选全假阳性）。候选下一向量：0x6f75/0x6f76 模型带
+  （FUN_6f7668d0→6f76b420 链=FUN_6f139190 模型域 caller 族）与渲染对象属主
+  （+0x104/+0x108 域的分配方）上游求值体。
+
+== ④ 动画事件帧（解析侧既有；死亡音效链本窗体级；KEVT 运行期触发留窗）==
+- EVTS 记录=0xbc 步数组：FUN_6f838680=增长器（FUN_6f821e50 取粒度/FUN_6f823180 重分配；
+  尾初始化 +0xa4..+0xb4=0、**+0xb8=0xffffffff 运行期哨兵**=事件游标候选）；第二 caller
+  FUN_6f838a60=节解析驱动（FUN_6f81cf70 gen 核+token 环 0x7b/0x7d+0x159=KEVT→
+  FUN_6f838910+FUN_6f81dc90(…,0x70000000) id 表注册——E-0235 事实⑮互证）。
+- 单位死亡音效路径体级（见② vt+0x88 体）：FUN_6f33def0=音频提交第六跳
+  （E-0129 事实⑤域），与 KEVT 帧触发分立两路。
+- KEVT 时间→触发→音效池的运行期消费体：本窗 17 job 未触及（负观察如实）。
+
+== 跨证 ==
+E-0260（②蒙皮核/③安装接口锚）、E-0264（vt 槽位勘误候选三则：+0x8c 读法/未决⑤真目标
+=6f67bb90+6f6a0ae0/「FUN_6f67a100 叠层全释放」语境）、E-0022/E-0056/E-0106（DAT_6fbc5420
+设备单例/CGxDevice 基表 45 槽/CGxDeviceOpenGl 直标——本窗消费）、E-0235（0x188 步长 doo
+记录/EVTS 事实⑮/ak 班管理器）、E-0129（音频池）、E-0250（DAT_6fbe4238 单例）、
+E-0255（FUN_6f186590 状态字族）、E-0253/E-0256（0x6f46 能力带定性）。

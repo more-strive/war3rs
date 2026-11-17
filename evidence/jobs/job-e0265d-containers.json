@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0265 班D（wave2 容器归函）：调色板安装槽 24 候选容器六强全尸（模型带 6f7c2350/6f7c3b80/6f7c3d30、0x6f86 带 6f860e50、CUnit 带 6f65b530/6f67f570）+FUN_6f6a0b10 asm（ECX 交接钉定——伪码 vt+0x8c 递归假象裁决）+FUN_6f67a100 体。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7c2350",
+     "0x6f7c3b80",
+     "0x6f7c3d30",
+     "0x6f860e50",
+     "0x6f65b530",
+     "0x6f67f570",
+     "0x6f67a100"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f6a0b10"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f860e50"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f7c2350"
+   }
+  }
+ ]
+}

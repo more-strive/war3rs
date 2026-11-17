@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0265 班L：①安装编排体三 callers（0x6f13a0e0/0x6f13a5e0/0x6f13a780——ESI/EDX 调色板实参源头=缓冲属主）全尸+各自 callers；FUN_6f1aa530/FUN_6f0cc650/FUN_6f0e38e0/FUN_6f0e39e0 小件。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f13a0e0",
+     "0x6f13a5e0",
+     "0x6f13a780",
+     "0x6f1aa530",
+     "0x6f0cc650",
+     "0x6f0e38e0",
+     "0x6f0e39e0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f13a0e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f13a5e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f13a780"
+   }
+  }
+ ]
+}

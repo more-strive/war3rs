@@ -1,0 +1,27 @@
+{
+ "_comment": "E-0265 班N：绘制队列管理体（0x6f137691/0x6f137b24/0x6f139820 容器——记录追加方 callers=场景构建/求值后置台定位）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f137691",
+     "0x6f137b24",
+     "0x6f139820"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f137691"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f137b24"
+   }
+  }
+ ]
+}

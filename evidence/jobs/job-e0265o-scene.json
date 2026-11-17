@@ -1,0 +1,26 @@
+{
+ "_comment": "E-0265 班O（班内收尾）：场景收集体 FUN_6f139190（FUN_6f1375c0 唯一 caller）+图元提交体 FUN_6f13a710 全尸+callers——渲染对象/调色板缓冲属主与求值后置台终定位。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f139190",
+     "0x6f13a710"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f139190"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f13a710"
+   }
+  }
+ ]
+}
