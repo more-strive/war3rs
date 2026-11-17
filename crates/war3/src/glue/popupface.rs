@@ -14,10 +14,11 @@
 //!   [0x5d]，关闭随 staging 回投 callback）；值域=各站点约定，非全局按钮
 //!   枚举。E-0126「this[3]==0x200 窗型镜像」勘正=屏状态域 this+0xc。
 //!
-//! **本面边界**：显示链**证据已闭合**（事实②主体）——弹窗 UI 帧树构建
-//! （DialogWar3.fdf 实例化+模板装载+按钮组）与回调回投执行面未实现=
-//! [`DISPLAY_UI_PENDING`] 结构化声明；站点是否真弹窗由是否接
-//! `FUN_6f29e8f0`/SetText 判（[`DisplayLink`]）——多数站点=纯文案取值。
+//! **本面边界**：显示链**证据已闭合**（事实②主体）；弹窗 UI 帧树构建
+//! **已落码**（`dialog::face`：装配/显示/关闭/模态+GlueMgr 宿主接线——
+//! 06df993c/1f09a83e）——沿留未决= [`DISPLAY_UI_RESIDUALS`] 结构化声明；
+//! 站点是否真弹窗由是否接 `FUN_6f29e8f0`/SetText 判（[`DisplayLink`]）
+//! ——多数站点=纯文案取值。
 
 /// 按名取串原语 VA（FUN_6f090b00；E-0246 事实① 勘正定谳——与
 /// [`crate::glue::cases::skirmish_play::FN_PLAY_GET_STRING`] 同址，测试互证）。
@@ -32,10 +33,16 @@ pub const BUFFER_SIZE_FAMILY: [u32; 7] = [0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 
 pub const STRING_TABLE_MAIN: u32 = 0x6fbb_9cd4;
 pub const STRING_TABLE_FALLBACK: u32 = 0x6fbb_9cac;
 
-/// 弹窗 UI 执行面阻塞声明（显示链证据已闭合——本 Pending 仅指 UI 构建）。
-pub const DISPLAY_UI_PENDING: &str =
-    "弹窗 UI 帧树构建/回调回投执行面未实现（显示链证据闭合=E-0246 事实②：\
-     DialogWar3 单例×FUN_6f29e8f0×FUN_6f28db50；未决①⑤沿留见档）";
+/// 弹窗 UI 执行面沿留未决声明（UI 帧树构建已落 `dialog::face`〔06df993c/
+/// 1f09a83e〕——本声明承载**仍 Pending 的子面**，不冒充整面闭合）：
+/// ①模板施加 `FUN_6f0a62a0` 写方（施加目标帧/字段未逐体——face 只记
+/// 模板路径选择）；②e0246 未决①（staging→事件 +0x14 搬运一跳——回投
+/// 事件 kind 来源调用方显式承载）；③未决⑤（按钮三注册键与 kind 值对应
+/// 未证）；④未决⑥（缩放域业务名）。
+pub const DISPLAY_UI_RESIDUALS: &str =
+    "E-0246 UI 残留：模板施加 FUN_6f0a62a0 写方未证（只记模板选择）；\
+     回投事件 kind=未决① 搬运一跳（不落值）；按钮注册键=未决⑤；\
+     缩放域业务名=未决⑥";
 
 /// 站点的显示链关联（E-0246 事实④：是否真弹窗由是否接 FUN_6f29e8f0/SetText 判
 /// ——多数站点=纯文案取值/帧设字，无弹窗环节）。
@@ -519,11 +526,36 @@ pub const fn dialog_modal_visible(
 // E-0246 事实③ kind=站点约定令牌模型勘正）
 // ─────────────────────────
 
-/// 一条响应分支（判别值原文 + 动作形状；不猜执行）。
+/// kind 判别器（`param+0x14` 分流值的结构化承载——E-0246 事实③：值域=
+/// 站点约定令牌非全局枚举；分支命中序=表序，`Rest` 恒兜底）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindMatcher {
+    /// 单值判别（伪码 `== N`）。
+    Eq(u32),
+    /// 多值命中（伪码 `0/5` 形）。
+    AnyOf(&'static [u32]),
+    /// 兜底支（伪码「其他」/「0/5/其他」补集形）。
+    Rest,
+}
+
+impl KindMatcher {
+    /// 观测 kind 命中判定（纯函数；`Rest` 恒真）。
+    pub fn matches(&self, observed: u32) -> bool {
+        match self {
+            Self::Eq(k) => *k == observed,
+            Self::AnyOf(ks) => ks.contains(&observed),
+            Self::Rest => true,
+        }
+    }
+}
+
+/// 一条响应分支（判别值原文 + 结构化判别器 + 动作形状；不猜执行）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResponseBranch {
     /// `param+0x14`（kind）判别值原文（"==1"/"==5"/"0/5"/"其他" 等）。
     pub kind: &'static str,
+    /// 结构化判别器（与 `kind` 原文同义；回投路径消费面）。
+    pub matcher: KindMatcher,
     /// 分支动作形状（按证据行原文口径；E-0246 后「弹窗 0xNNN」=
     /// 取串缓冲容量）。
     pub action: &'static str,
@@ -553,15 +585,18 @@ pub const RESPONSE_SITES: [PopupResponseSite; 5] = [
         branches: &[
             ResponseBranch {
                 kind: "==1",
+                matcher: KindMatcher::Eq(1),
                 action: "this+0xc==0x200（屏状态域——E-0246 勘正非窗型镜像）→CSaveGame 构造+\
                          FUN_6f22fb40+FUN_6f283320(0x200 联机形)；其他→取串 0x20+FUN_6f283320(9 参形)",
             },
             ResponseBranch {
                 kind: "==5",
+                matcher: KindMatcher::Eq(5),
                 action: "取串 0x100",
             },
             ResponseBranch {
                 kind: "其他",
+                matcher: KindMatcher::Rest,
                 action: "取串+FUN_6f29e8f0 显示+FUN_6f30d6f0+FUN_6f7c0e00(3)",
             },
         ],
@@ -575,14 +610,17 @@ pub const RESPONSE_SITES: [PopupResponseSite; 5] = [
         branches: &[
             ResponseBranch {
                 kind: "0/5",
+                matcher: KindMatcher::AnyOf(&[0, 5]),
                 action: "取串 0x100",
             },
             ResponseBranch {
                 kind: "==1",
+                matcher: KindMatcher::Eq(1),
                 action: "FUN_6f30eda0+FUN_6f30f960 注销（无取串）",
             },
             ResponseBranch {
                 kind: "其他",
+                matcher: KindMatcher::Rest,
                 action: "取串+FUN_6f7c0e00(3)",
             },
         ],
@@ -596,10 +634,13 @@ pub const RESPONSE_SITES: [PopupResponseSite; 5] = [
         branches: &[
             ResponseBranch {
                 kind: "==1 且 this+0xc==0x200",
-                action: "档案面调用（this+0xc=屏状态域联机会话形——E-0246 勘正非窗型镜像）",
+                matcher: KindMatcher::Eq(1),
+                action: "档案面调用（this+0xc=屏状态域联机会话形——E-0246 勘正非窗型镜像；\
+                         kind==1 外另有 this+0xc 守卫，判别器只承载 kind 面）",
             },
             ResponseBranch {
                 kind: "其余值",
+                matcher: KindMatcher::Rest,
                 action: "未逐句（E-0121 Partial 沿留）",
             },
         ],
@@ -613,10 +654,12 @@ pub const RESPONSE_SITES: [PopupResponseSite; 5] = [
         branches: &[
             ResponseBranch {
                 kind: "==1",
+                matcher: KindMatcher::Eq(1),
                 action: "注册（无取串）",
             },
             ResponseBranch {
                 kind: "0/5/其他",
+                matcher: KindMatcher::Rest,
                 action: "取串 0x100+FUN_6f29e8f0 显示",
             },
         ],
@@ -630,10 +673,12 @@ pub const RESPONSE_SITES: [PopupResponseSite; 5] = [
         branches: &[
             ResponseBranch {
                 kind: "==1",
+                matcher: KindMatcher::Eq(1),
                 action: "延迟切屏 +0x250=8 LocalMultiplayerJoin（无取串）",
             },
             ResponseBranch {
                 kind: "其他",
+                matcher: KindMatcher::Rest,
                 action: "取串 0x200",
             },
         ],
@@ -646,6 +691,25 @@ pub fn requests_for_screen(screen: u8) -> impl Iterator<Item = &'static StringFe
     FETCH_SITES
         .iter()
         .filter(move |s| s.domain == PopupDomain::Screen(screen))
+}
+
+/// 按（屏, case）查响应处理器站点（回投路径消费面第一跳）。
+pub fn response_site_at(screen: u8, case: u32) -> Option<&'static PopupResponseSite> {
+    RESPONSE_SITES
+        .iter()
+        .find(|s| s.sites.contains(&(screen, case)))
+}
+
+/// 响应 kind 分流（回投路径消费面第二跳：观测事件 kind → 命中分支；
+/// 命中序=表序，`Rest` 兜底——各站点表尾恒有兜底支）。
+///
+/// 观测 kind 的**来源**（关闭 staging → 事件 +0x14 的搬运一跳）=
+/// e0246 未决①，调用方以显式输入承载不猜。
+pub fn response_dispatch(site: &PopupResponseSite, observed_kind: u32) -> &ResponseBranch {
+    site.branches
+        .iter()
+        .find(|b| b.matcher.matches(observed_kind))
+        .expect("各站点表尾恒有 KindMatcher::Rest 兜底支")
 }
 
 #[cfg(test)]
@@ -810,5 +874,61 @@ mod tests {
     fn disproven_labels_cover_bnet_rows() {
         let cases: Vec<u32> = DISPROVEN_POPUP_LABELS.iter().map(|(c, _)| *c).collect();
         assert_eq!(cases, vec![0x01, 0x02, 0x0c, 0x0e]);
+    }
+
+    /// kind 判别器三型命中语义（Eq/AnyOf/Rest）。
+    #[test]
+    fn kind_matcher_semantics() {
+        assert!(KindMatcher::Eq(1).matches(1));
+        assert!(!KindMatcher::Eq(1).matches(5));
+        assert!(KindMatcher::AnyOf(&[0, 5]).matches(0));
+        assert!(KindMatcher::AnyOf(&[0, 5]).matches(5));
+        assert!(!KindMatcher::AnyOf(&[0, 5]).matches(2));
+        assert!(KindMatcher::Rest.matches(0));
+        assert!(KindMatcher::Rest.matches(u32::MAX));
+    }
+
+    /// 回投路径两跳（response_site_at → response_dispatch）：孪生对同站
+    /// 点+逐 kind 分流命中（E-0126 事实⑦/E-0246 事实③——分支命中序=表序）。
+    #[test]
+    fn response_dispatch_two_hops() {
+        // 第一跳：孪生对两承载位同站点。
+        let vr4 = response_site_at(13, 0x04).expect("VR4 站点");
+        let ls3 = response_site_at(14, 0x03).expect("LS3 站点");
+        assert_eq!(vr4.handler_va, ls3.handler_va, "孪生对同站点");
+        // 第二跳：==1 确认支 / ==5 / 其他兜底。
+        assert_eq!(response_dispatch(vr4, 1).kind, "==1");
+        assert_eq!(response_dispatch(vr4, 5).kind, "==5");
+        assert_eq!(response_dispatch(vr4, 2).kind, "其他");
+        // VR5：0/5 多值支先于 ==1 命中（表序）。
+        let vr5 = response_site_at(13, 0x05).expect("VR5 站点");
+        assert_eq!(response_dispatch(vr5, 0).kind, "0/5");
+        assert_eq!(response_dispatch(vr5, 5).kind, "0/5");
+        assert_eq!(response_dispatch(vr5, 1).kind, "==1");
+        assert_eq!(response_dispatch(vr5, 3).kind, "其他");
+        // MainMenu 三族。
+        assert_eq!(response_site_at(2, 0x15).unwrap().branches[0].kind, "==1");
+        assert_eq!(
+            response_dispatch(response_site_at(2, 0x1c).unwrap(), 1).kind,
+            "==1"
+        );
+        assert_eq!(
+            response_dispatch(response_site_at(2, 0x1c).unwrap(), 4).kind,
+            "其他"
+        );
+        // 无站点承载位=None（如 MM case0x05 无响应行）。
+        assert!(response_site_at(2, 0x05).is_none());
+    }
+
+    /// 各站点表尾恒有 Rest 兜底支（response_dispatch expect 前置契约）。
+    #[test]
+    fn response_sites_rest_fallback_invariant() {
+        for site in RESPONSE_SITES.iter() {
+            assert!(
+                site.branches.iter().any(|b| b.matcher == KindMatcher::Rest),
+                "站点 {:#x} 缺 Rest 兜底支",
+                site.handler_va
+            );
+        }
     }
 }

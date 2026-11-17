@@ -199,15 +199,19 @@ pub enum BuildError {
 ///
 /// `buffer_size` **只登记不解释**：`Some(v)` = 站点在档 PUSH imm 缓冲容量
 /// （旧「窗型」列勘正——FUN_6f090b00=按名取串原语），`None` = 该站 size
-/// 跨分支前置提升未录。弹窗 UI 帧树构建未实现——
-/// [`crate::glue::popupface::DISPLAY_UI_PENDING`] 是结构化声明，本结构
-/// 不冒充弹窗 UI 已实现。
+/// 跨分支前置提升未录。`display` = 站点显示链关联（E-0246 事实④）：
+/// `DialogChain` 站点才接弹窗 UI（`dialog::face` 运行面——GlueMgr 宿主
+/// 方法 `show_war3_dialog`/`close_war3_dialog`）；多数站点=纯文案取值。
+/// UI 执行面沿留未决= [`crate::glue::popupface::DISPLAY_UI_RESIDUALS`]
+/// 结构化声明。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PopupRequest {
     pub screen: u8,
     /// case 号；`None`=非 case 通道（Options 槽11 渲染覆写/Loading 槽55 体）。
     pub case: Option<u32>,
     pub buffer_size: Option<u32>,
+    /// 显示链关联（E-0246 事实④：是否真弹窗）。
+    pub display: crate::glue::popupface::DisplayLink,
 }
 
 // ─────────────────────────

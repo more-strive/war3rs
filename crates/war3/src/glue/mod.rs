@@ -53,10 +53,13 @@
 //! Pending=E-0101 未决⑥；刀3 补纵向三面 [`pageface::FLOW_FACES`] 按钮/
 //! 状态机/返回路径=任务 11 面口径）、弹窗族 [`popupface`]（E-0246 消费
 //! 改写：FUN_6f090b00=按名取串原语〔缓冲容量族〕+DialogWar3 真弹窗链+
-//! 取串站点表 [`popupface::FETCH_SITES`] 三元组钉值；弹窗 UI 构建=
-//! 结构化 [`popupface::DISPLAY_UI_PENDING`]）与页面状态机 [`pageflow`]（刀3：从
+//! 取串站点表 [`popupface::FETCH_SITES`] 三元组钉值+回投 kind 判别器
+//! [`popupface::response_dispatch`]；弹窗 UI 运行面=已落 `dialog::face`
+//! +GlueMgr 宿主方法，沿留未决=[`popupface::DISPLAY_UI_RESIDUALS`]）
+//! 与页面状态机 [`pageflow`]（刀3：从
 //! `mgr.log` 重放逐屏相位轨迹，表外转换=违规；未证分支集中
-//! [`pageflow::UNSUPPORTED_BRANCHES`]）。
+//! [`pageflow::UNSUPPORTED_BRANCHES`]；弹窗 UI 生命周期台账
+//! [`pageflow::DialogUiRecord`]）。
 
 pub mod bnet;
 pub mod builders;

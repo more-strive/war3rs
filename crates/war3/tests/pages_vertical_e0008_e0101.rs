@@ -356,8 +356,9 @@ fn leg_d_vr_ls_failure_and_cancel_paths() {
     // 显示链=TextOnly（取串→strncpy 屏字段→SetText 零弹窗环节）。
     assert_eq!(vr_popup.buffer_size, None);
     assert_eq!(vr_popup.display, DisplayLink::TextOnly);
-    // 显示面边界（popupface DISPLAY_UI_PENDING 声明——弹窗 UI 不冒充）。
-    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
+    // 显示面边界（popupface DISPLAY_UI_RESIDUALS 声明——UI 运行面已落
+    // dialog::face，沿留子面结构化承载不冒充闭合）。
+    assert!(popupface::DISPLAY_UI_RESIDUALS.contains("E-0246"));
 
     // Cancel 直切族（VR case1/LS case1 → SP 屏 4；E-0126③）。
     rt.mgr.route_case(13, 0x01).expect("VR Cancel 直切");

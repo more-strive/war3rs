@@ -332,6 +332,21 @@ pub const UNSUPPORTED_BRANCHES: [UnsupportedBranch; 11] = [
     },
 ];
 
+/// 弹窗 UI 生命周期台账记录（`ExtEvent::DialogShown`/`DialogClosed` 的
+/// 重放承载——`dialog::face` 宿主接线消费面；非屏相位，不入转换表）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DialogUiRecord {
+    /// 单例显示（`mode`=真窗型域、`kind`=[0x5d] 令牌、`screen_hidden`=
+    /// 屏恢复位 [0x5f] 记录）。
+    Shown {
+        mode: u8,
+        kind: u32,
+        screen_hidden: bool,
+    },
+    /// 单例关闭（`replayed=true`=staging 回投在场——事件键 0x40090064）。
+    Closed { kind: u32, replayed: bool },
+}
+
 /// 一屏的重放结果。
 #[derive(Debug, Clone, PartialEq)]
 pub struct PageFlow {
@@ -343,6 +358,8 @@ pub struct PageFlow {
     pub violations: Vec<FlowError>,
     /// 本次运行期发出的弹窗请求（显示面仍 Unsupported）。
     pub popups: Vec<PopupRequest>,
+    /// 弹窗 UI 生命周期台账（显示/关闭序，`dialog::face` 消费面）。
+    pub dialog: Vec<DialogUiRecord>,
 }
 
 impl PageFlow {
@@ -353,6 +370,7 @@ impl PageFlow {
             steps: Vec::new(),
             violations: Vec::new(),
             popups: Vec::new(),
+            dialog: Vec::new(),
         };
         for ev in rt.mgr.log.iter() {
             match ev {
@@ -397,11 +415,30 @@ impl PageFlow {
                     screen,
                     case,
                     buffer_size,
+                    display,
                 }) => {
                     flow.popups.push(PopupRequest {
                         screen: *screen,
                         case: *case,
                         buffer_size: *buffer_size,
+                        display: *display,
+                    });
+                }
+                ScreenEvent::Ext(ExtEvent::DialogShown {
+                    mode,
+                    kind,
+                    screen_hidden,
+                }) => {
+                    flow.dialog.push(DialogUiRecord::Shown {
+                        mode: *mode,
+                        kind: *kind,
+                        screen_hidden: *screen_hidden,
+                    });
+                }
+                ScreenEvent::Ext(ExtEvent::DialogClosed { kind, replayed }) => {
+                    flow.dialog.push(DialogUiRecord::Closed {
+                        kind: *kind,
+                        replayed: *replayed,
                     });
                 }
                 _ => {}

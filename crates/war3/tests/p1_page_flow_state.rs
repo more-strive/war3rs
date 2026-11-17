@@ -200,7 +200,8 @@ fn page_loading_state_machine() {
     assert!(war3::fdf::slot55::bind_table_for(1).is_some());
     assert_eq!(rt.mgr.screen(1).unwrap().field_domain.bound_count(), 13);
 
-    // 失败面：装载态门 setter 取串站（缓冲容量 0x80 在档；弹窗 UI=Pending）。
+    // 失败面：装载态门 setter 取串站（缓冲容量 0x80 在档；UI 运行面已落
+    // dialog::face——沿留未决=DISPLAY_UI_RESIDUALS）。
     let req = rt.mgr.request_popup(1, None).expect("Loading 取串站行");
     assert_eq!(req.buffer_size, Some(0x80));
     assert!(ext_events(&rt).iter().any(|e| matches!(
@@ -208,10 +209,11 @@ fn page_loading_state_machine() {
         ExtEvent::PopupRequested {
             screen: 1,
             case: None,
-            buffer_size: Some(0x80)
+            buffer_size: Some(0x80),
+            ..
         }
     )));
-    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
+    assert!(popupface::DISPLAY_UI_RESIDUALS.contains("E-0246"));
 
     // 装载完成 → 屏 2（本模型只承载 glue 侧切屏；对局交接归 P2/E-0212）。
     rt.mgr.switch_screen(2).expect("装载完成切 MainMenu");
@@ -544,12 +546,18 @@ fn page_lm_join_state_machine() {
         .request_popup(8, Some(0x00))
         .expect("Create 取串站行");
     assert_eq!(req.buffer_size, Some(0x200), "E-0246 钉值");
+    assert_eq!(
+        req.display,
+        DisplayLink::DialogChain,
+        "请求面携带显示链关联"
+    );
     assert!(ext_events(&rt).iter().any(|e| matches!(
         e,
         ExtEvent::PopupRequested {
             screen: 8,
             case: Some(0x00),
-            buffer_size: Some(0x200)
+            buffer_size: Some(0x200),
+            display: DisplayLink::DialogChain,
         }
     )));
     assert_eq!(
@@ -697,9 +705,10 @@ fn failure_and_return_are_structured() {
         rt.mgr.route_case(16, 0x00),
         Err(RouteError::ScreenUnsupported(16))
     );
-    // 弹窗显示面=结构化 Unsupported（常量承载，无 UI 实现）。
-    assert!(popupface::DISPLAY_UI_PENDING.contains("E-0246"));
-    assert!(popupface::DISPLAY_UI_PENDING.contains("未实现"));
+    // 弹窗 UI 面=已落 dialog::face（运行面）+沿留未决结构化声明（四子面）。
+    assert!(popupface::DISPLAY_UI_RESIDUALS.contains("E-0246"));
+    assert!(popupface::DISPLAY_UI_RESIDUALS.contains("未决①"));
+    assert!(popupface::DISPLAY_UI_RESIDUALS.contains("未决⑤"));
     // LMJoin Create 屏切换与 LMCreate Play 分支逐条登记（不是注释）。
     for screen in [8u8, 9] {
         assert!(PageFlow::unsupported(screen)
