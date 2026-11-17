@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0250 增补 job-14（沿留⑨收口+沿留①最后一捕）——A:CAbilityMove vtable 0x6fa34fd8 槽窗 read_bytes +0x250 len 0x30（三推入槽邻域全读）; B:批量反编译四槽体 0x6f3f68c0(取id)/0x6f41dc90(+0x254)/0x6f5e2f00(+0x25c 点单推入)/0x6f5e2f80(+0x264 立即推入)=队列三槽写方定谳; C:订单事件类 vtable xrefs（wire 消费者猎捕: CPlayerUnitPointOrderEventData vt 0x6f972a44/OrderEventData vt 0x6f9729c8/CMoveReq vt 0x6f970788）; D:CAgentCantPathEvent TD 0x6fb7ac0c→COL/vt xrefs（寻路失败事件发射面）; E:FUN_6f3b3d50 callers（订单记录接收体）。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fa35288", "length": 48}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3f68c0", "0x6f41dc90", "0x6f5e2f00", "0x6f5e2f80"]}},
+    {"tool": "xrefs", "args": {"address": "0x6f972a44"}},
+    {"tool": "xrefs", "args": {"address": "0x6f9729c8"}},
+    {"tool": "xrefs", "args": {"address": "0x6f970788"}},
+    {"tool": "xrefs", "args": {"address": "0x6fb7ac0c"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3b3d50"}}
+  ]
+}

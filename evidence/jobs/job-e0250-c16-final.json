@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0250 增补 job-16（收尾批）——A:CAbilityMove 队列三槽体 0x6f3fc090(队空谓词)/0x6f5de360(+0x300 点插队)/0x6f5de320(+0x304 立即插队)=+0x3c/40/44 计数写方（沿留⑨终判）; B:订单名表注册方 resolve 0x6f46a579+体（id 赋值规则=沿留⑧核心）; C:wire 订单事件构造三体 FUN_6f238450/6f245cd0/6f2471c0+callers（沿留① wire 侧到达边）; D:CAgentCantPathEvent 发射面 xrefs 0x6f952544（vt）。",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f3fc090", "0x6f5de360", "0x6f5de320"]}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f46a579"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f46a5bb"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f238450"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f245cd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2471c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f238450"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f245cd0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2471c0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f952544"}}
+  ]
+}

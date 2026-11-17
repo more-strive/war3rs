@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0250 增补 job-8（沿留①收口最后一跳）——A:0x6f1eb413/43b/48b 三站 resolve（观察者分发体定位）+分发体全文+callers+xrefs（注册站）; B:FUN_6f1c2790 串→订单id 核+FUN_6f1c2800 id→串核+FUN_6f0516f0 串原语。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1eb413"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1eb43b"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1eb48b"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1c2790"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c2790"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c2800"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0516f0"}}
+  ]
+}

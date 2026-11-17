@@ -1,0 +1,20 @@
+{
+  "_comment": "E-0250 增补 job-3——A:消费带跳转站三站 resolve（0x6f21d1bf→6f216530/0x6f21d376→6f216600/0x6f21ceb4→6f2163f0 的宿主分发体）; B:FUN_6f02eef0+FUN_6f02efc0 全 asm（MOV ECX,[mgr] 四站的真实调用边+第五站 ESI 用法+四步族）; C:0x11 命令 vtable 0x6f986d88 头带 0x40B; D:沿留⑥ 步进 asm（FUN_6f11ff20/FUN_6f054290/FUN_6f053ff0/FUN_6f0527e0）+DAT_6fbc6a48/DAT_6fbb8240/DAT_6fbb81d8 静态读各 8B; E:FUN_6f6b6700 体（FUN_6f773bf0 唯一 caller）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f21d1bf"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f21d376"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f21ceb4"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f02eef0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f02efc0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f986d88", "length": 64}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f11ff20"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f054290"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f053ff0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0527e0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbc6a48", "length": 8}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbb8240", "length": 8}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbb81d8", "length": 8}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b6700"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6b6700"}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0250 增补 job-7——A:三预门体 0x6f1e6d40/d80/e60 xrefs（观察者 vtable 数据引用定位=沿留①观察者类定谳）; B:0x6f1e6e10 体+callers+FUN_6f037190 条目派发体+FUN_6f1f1900 门+FUN_6f1d0010 点提供体; C:沿留⑧⑤ OrderId 0x6f1f18d0/OrderId2String 0x6f1f18a0 体。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "xrefs", "args": {"address": "0x6f1e6d40"}},
+    {"tool": "xrefs", "args": {"address": "0x6f1e6d80"}},
+    {"tool": "xrefs", "args": {"address": "0x6f1e6e60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6e10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6e10"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f037190"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1f1900"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1d0010"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1f18d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1f18a0"}}
+  ]
+}

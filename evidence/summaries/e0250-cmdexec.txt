@@ -1,0 +1,15 @@
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw ledger 13/13 subject-digest pinned
+rtti TD strings: 5383
+rtti COL resolved: 9487
+rtti vtables resolved: 5002
+CAbilityMove VT 0x6fa34fd8 (TD 0x6fba9940 COL 0x6fabb644): 7 slot pins verified
+order-name table 0x6f9acac0..: attack/move/patrol/holdposition/setrally/stop + dump fmts pinned
+command vtable 0x6f986d88: 4x{AddRef,destruct,alloc} groups pinned; slot4(+0x10)=0x6f305f40
+name window 0x6f9696c0: 35 strings; group-order family 10/10 present
+dispatch window: 15 registrations; Group*Order wrapper set 4/4
+static DAT_6fbc6a48 step gate @0x6fbc6a48 = BSS (virtual tail, zero-init at load)
+static DAT_6fbb8240 @0x6fbb8240 = BSS (virtual tail, zero-init at load)
+static DAT_6fbb81d4 zero const @0x6fbb81d4 = BSS (virtual tail, zero-init at load)
+static DAT_6fbb81d8 @0x6fbb81d8 = BSS (virtual tail, zero-init at load)
+assertions: ALL PASS

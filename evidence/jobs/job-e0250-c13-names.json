@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0250 增补 job-13——A:native 注册名串窗 read_bytes 0x6f9696c0 len 736（群单 native 族名=沿留⑧⑤订单族对照+0x10..0x1e wire 域邻接定谳）; B:FUN_6f7e3710 注册原语体; C:FUN_6f214810 体（消费带 0x6f21 内直接调 FUN_6f044150 的体=订单记录消费候选）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f9696c0", "length": 736}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e3710"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f214810"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f214810"}}
+  ]
+}

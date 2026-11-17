@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0250 增补 job-15——A:订单名表 0x6f9acac0 xrefs+注册方体（OrderTypeReg 装填=id 赋值规则=沿留⑧核心）; B:CAbility 基推入双体 FUN_6f41dfa0(+0x25c 基)/FUN_6f41dfe0(+0x264 基)=队列三槽计数写方（沿留⑨）; C:wire 订单事件类构造站 resolve 0x6f238476/0x6f245d42/0x6f247229（沿留① wire 侧最后一捕）; D:CAgentCantPathEvent COL/vt 定位（TD 0x6fb7ac0c→dword 引用 0x6fa6bf10/0x6fa6bf38 域）。",
+  "calls": [
+    {"tool": "xrefs", "args": {"address": "0x6f9acac0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f9acaec"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f238476"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f245d42"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f247229"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f41dfa0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f41dfe0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa6bf00", "length": 96}}
+  ]
+}

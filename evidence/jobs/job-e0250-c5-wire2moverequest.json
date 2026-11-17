@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0250 增补 job-5（沿留①收口）——A:FUN_6f1e6d60/da0/e80 体+callers（CGroup 装配三体的上游=期望的泵观察者槽体/wire 命令→CMoveReq 转换站）; B:FUN_6f2110e0 编组广播原语体+callers; C:FUN_6f216170（广播第二回调）体; D:FUN_6f035010 队列到期派发体+FUN_6f7732d0/6f773630 组遍历体。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6d60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6da0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6e80"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6d60"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6da0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6e80"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2110e0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2110e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f216170"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f035010"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7732d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f773630"}}
+  ]
+}

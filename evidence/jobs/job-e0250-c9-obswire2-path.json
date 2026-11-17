@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0250 增补 job-9——A:FUN_6f1e9a50 观察者分发体全文+callers+xrefs（沿留①终判）；B:FUN_6f1c8450 订单串哈希核（沿留⑧ 表结构）；C:沿留② FUN_6f0f5a80 callers 7 站列表（寻路定谳入口带）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e9a50"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e9a50"}},
+    {"tool": "xrefs", "args": {"address": "0x6f1e9a50"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c8450"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0f5a80"}}
+  ]
+}

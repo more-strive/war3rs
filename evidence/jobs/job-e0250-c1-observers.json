@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0250 增补·命令执行域 job-1（沿留①观察者中段管道+stop 站）——fire 终端 FUN_6f30ada0 全文/case0x11 fire 尾 FUN_6f2fd710/消费带收尾 FUN_6f2161b0/立即单消费体 FUN_6f2163f0（0xd0005 stop 真身候选）/单位行为带 FUN_6f651920（12 参）/目标单推入 FUN_6f680830/反馈族 6f673990·6f67e640·6f673200·6f773490；消费带三体 callers 上溯+0x1e90d0 callers；CUnit vtable 0x6fa4a704 头带 0x90B（验槽4/5/+0x64=issuing player）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（共享热桥 24588 未切，零 open_binary）。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30ada0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2fd710"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2161b0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2163f0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f651920"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f680830"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f673990"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f67e640"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f673200"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f773490"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f216530"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f216600"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2163f0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f651920"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f680830"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e90d0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f30ada0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa4a704", "length": 144}}
+  ]
+}

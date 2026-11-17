@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0250 增补 job-12——A:FUN_6f1e9a50 派发窗 read_bytes 0x6f1eb3c0 len 0x130（MOV ECX,包裹体 上下文字节=回调装载形态定谳）; B:FUN_6f027fb0 体（0x6f02 带宿主=引用 FUN_6f0280e0 的体）; C:运动队列条目注册四面 0x6f6b2480/2c70/2dd0/57d0 体; D:FUN_6f6689a0/FUN_6f044150 callers（订单记录取体上游=沿留⑨ vtable 猎捕辅线）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f1eb3c0", "length": 304}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f027fb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b2480"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b2c70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b2dd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b57d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6689a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f044150"}}
+  ]
+}

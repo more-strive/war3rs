@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0250 增补 job-11——A:0x6f1eb413/43b/48b 三站 inspect_native_instruction（指令形态定谳）; B:FUN_6f1e9a50 三宿主上溯：0x6f0280a4 宿主体+0x6f1c1cb0/0x6f1c2330 体+0x6f2848d0 体（观察者对宿主定谳）; C:沿留② 可走性消费 7 站全文（0x6f0f50e0/53d0/5460/5540/59f0/5ba0+6f0f5a80 本体）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1eb413"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1eb43b"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1eb48b"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0280a4"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c1cb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c2330"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2848d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f50e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f53d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f5460"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f5540"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f59f0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f5ba0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0f5a80"}}
+  ]
+}

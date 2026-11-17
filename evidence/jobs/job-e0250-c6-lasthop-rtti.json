@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0250 增补 job-6（沿留①最后一跳+沿留⑨RTTI 猎捕）——A:0x6f1e6d40/d80/dd0/e60 四体+callers（期望=泵观察者对成员/wire 命令处理体，其 callers 露注册站）; B:FUN_6f1cfb10 门体; C:FUN_6f0351a0 队列到期项回调派发体; D:订单记录类 RTTI 猎捕（search_strings COrder/CMoveReq 邻域+search_procedures Order）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6d40"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6d80"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6dd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6e60"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6d40"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6d80"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6dd0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1e6e60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1cfb10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1cfb10"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0351a0"}},
+    {"tool": "search_strings", "args": {"pattern": "COrder", "detail": "summary"}},
+    {"tool": "search_strings", "args": {"pattern": "CMoveReq", "detail": "summary"}},
+    {"tool": "search_procedures", "args": {"pattern": "Order", "mode": "literal", "detail": "summary"}}
+  ]
+}

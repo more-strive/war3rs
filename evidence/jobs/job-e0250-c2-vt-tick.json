@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0250 增补 job-2——A:消费带三体 xrefs（找 vtable 数据引用=观察者接口槽定谳）; B:case0x11 shim+fire 尾 asm（FUN_6f30ada0 的 ECX 宿主来源）; C:到期批处理 0x6f02ef2d/ef40/ef8e/efa0/efd3 五站 inspect_native_instruction（与反编译体零 DAT_6fbc5fb0 矛盾机械复核）; D:三步族 FUN_6f0325c0/600/5e0 体+callers+FUN_6f773bf0/FUN_6f11fde0 callers（运动组件逐帧分派边=沿留⑦）。目标 sha256 e04d1716…0c3a 同前零 open_binary。",
+  "calls": [
+    {"tool": "xrefs", "args": {"address": "0x6f216530"}},
+    {"tool": "xrefs", "args": {"address": "0x6f216600"}},
+    {"tool": "xrefs", "args": {"address": "0x6f2163f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2fd710"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2fbe30"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f02ef2d"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f02ef40"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f02ef8e"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f02efa0"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f02efd3"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f773bf0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f11fde0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0325c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f032600"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0325e0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0325c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f032600"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0325e0"}}
+  ]
+}

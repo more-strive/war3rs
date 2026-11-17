@@ -1,0 +1,20 @@
+{
+  "_comment": "E-0250 增补 job-4——A:观察者三分发体 0x6f21d0a0（→6f216530 点单）/0x6f21d200（→6f216600 目标单）/0x6f21ce60（→6f2163f0 立即单）体+callers（=观察者对 vt 槽4 定谳+注册站上溯）; B:队列处理真体 FUN_6f036e70/6f036fb0/6f036f10（三步族薄壳背后）+callers; C:FUN_6f6b6700 callers+xrefs（到期回调注册面）; D:FUN_6f11fba0 全 asm（步进施加 ABI 精确转录=沿留⑥余项）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f21d0a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f21d200"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f21ce60"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f21d0a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f21d200"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f21ce60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f036e70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f036fb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f036f10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f036e70"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f036fb0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f036f10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6b6700"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6b6700"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f11fba0"}}
+  ]
+}

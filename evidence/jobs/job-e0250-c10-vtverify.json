@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0250 增补 job-10——A:FUN_6f1e9a50 三调用站 callers（期望空=vtable 槽目标）+xrefs（观察者 vtable 定位）; B:FUN_6f0f5100 callers 7 站（沿留② 可走性消费全景）; C:FUN_6f1f18d0/6f1f1900 asm（订单名注册表单例全局定位=沿留⑧ dump 前置）。目标 sha256 e04d1716…0c3a 零 open_binary。",
+  "calls": [
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0280e0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1c1f20"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1c5bb0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f0280e0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f1c1f20"}},
+    {"tool": "xrefs", "args": {"address": "0x6f1c5bb0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f0f5100"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f18d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1f1900"}}
+  ]
+}
