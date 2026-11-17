@@ -1,0 +1,17 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job D——宿主归属+阴影三驱动站+选圈虚槽体+单位循环：①Job C xref 站点宿主归属（SelectionCircle 单位带 0x6f6373da/0x6f67a120/0x6f635d16、纹理带 0x6f703ab6、TeamColor 纹理带 0x6f703c3e、Shadows 第二站 0x6f73ca71、CreateCorpse native 行 0x6f1eb81e、注册带 0x6f336125）；②阴影驱动三站全尸（0x6f74e420/0x6f75abb0/0x6f76d720——FUN_6f713b20 的全部 callers，0x6f76 带=unitshadows 偏好脏位同带）；③CUnit vt+0xd0=0x6f67b660（选择环/高亮态门，E-0259 R-F8 前沿体）+vt+0x84=0x6f66abb0（ShowUnit 隐藏路）全尸；④0x6f233e90=迷雾单位循环（E-0259 客户端抑制门宿主；+0x1d8 血条偏好读方候选）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6373da"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f67a120"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f635d16"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f703ab6"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f703c3e"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f73ca71"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1eb81e"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f336125"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f74e420", "0x6f75abb0", "0x6f76d720"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67b660", "0x6f66abb0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f233e90"]}}
+ ]
+}

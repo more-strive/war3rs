@@ -1,0 +1,11 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job I——尸体/腐化链+影名源：①FUN_6f630f20 全尸（CreateCorpse handler 的造尸体）；②FUN_6f6607d0（CreateCorpse handler 尾段）+FUN_6f247c70/FUN_6f24be80（死亡处理器 FUN_6f24bec0 剥离步展开）；③FUN_6f676f60（死亡分发体，E-0247 锚名——0xd0164 唯一激发站体级补全）；④影名源/建站四体：FUN_6f326210（单位影名 getter，FUN_6f64c1e0 消费）、FUN_6f76d6d0（影叠层创建）、FUN_6f76eff0（叠层移除）、FUN_6f76f020+FUN_6f76db60（FUN_6f677720 +0x2d0 叠层可见门对）；⑤decay 字符串普查（case 不敏感）=腐化/衰减时序锚。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f630f20"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f6607d0", "0x6f247c70", "0x6f24be80"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f676f60"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f326210", "0x6f76d6d0", "0x6f76eff0", "0x6f76f020", "0x6f76db60"]}},
+  {"tool": "search_strings", "args": {"pattern": "decay", "case_sensitive": false}}
+ ]
+}

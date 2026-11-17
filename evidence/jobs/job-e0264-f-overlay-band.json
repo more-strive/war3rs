@@ -1,0 +1,12 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job F——单位叠层渲染带（0x6f76d..f）全族+半径来源+队色名源：①FUN_6f76d5f0（选圈创建，E 件 FUN_6f637360 调用点）callers=建圈站全集+FUN_6f76f910（隐藏）callers；②叠层带五体全尸：FUN_6f76d5f0（创建：对象形状+血条/影子同族判据）、FUN_6f6376f0（可见性 set）、FUN_6f76f510（Color* 偏好上色）、FUN_6f76f910（隐藏）、FUN_6f76f5f0（释放——FUN_6f67a100 三句柄 0x44/0x48/0x278 清理对）；③高亮施加族：vt+0xb8=0x6f668da0（选圈门 FUN_6f633e60 的施加槽）+FUN_6f03eb50+FUN_6f046b40；④半径来源三体：FUN_6f67a1d0（vt+0x108 单位 scale getter）、FUN_6f650050（vt+0xe0 位置 getter）、FUN_6f3260b0（'SelectionCircle' xref 宿主 FUN_6f635d00 内 ECX 隐参=Profile 读数候选——半径=2×scale×Profile('SelectionCircle') 假设验证）+FUN_6f701fb0/FUN_6f701dd0（Profile 槽查询/浮点读，Size%02d 域）；⑤队色名源两体：FUN_6f324120（族计数）+FUN_6f324ad0（族名/index getter——'%s%02u' 基名源）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f76d5f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f76f910"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f76d5f0", "0x6f6376f0", "0x6f76f510", "0x6f76f910", "0x6f76f5f0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f668da0", "0x6f03eb50", "0x6f046b40"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67a1d0", "0x6f650050", "0x6f3260b0", "0x6f701fb0", "0x6f701dd0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f324120", "0x6f324ad0"]}}
+ ]
+}

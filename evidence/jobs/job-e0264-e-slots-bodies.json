@@ -1,0 +1,11 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job E——CUnit vt 呈现域补读+选圈/可见性真槽体+替换纹理注册解析+单位带消费站：①vt +0xd8..+0x130 槽读取（+0x10c 渲染分派候选域，E-0235 事实㉔ vt+0x10c 形状）；②vt+0xd0=0x6f633e60（选择环/高亮态门真身——job B 槽值转录勘误自纠：dword[20]='603e636f'，此前误写 0x6f67b660=FUN_6f67b5b0 内部址）+vt+0xfc=0x6f6516e0（IsUnitVisible 槽，E-0259 R-F8 消费侧）+vt+0xd4=0x6f666f20+vt+0xd8=0x6f635de0 全尸；③替换纹理注册/解析：FUN_6f335e90（'SelectionCircle'+'TeamColors'+'TeamColor'+'TeamGlow' 四串同宿主=替换纹理名→槽 id 注册体）、FUN_6f703a70（纹理带 SelectionCircle 解析站）、FUN_6f703c30（纹理带 TeamColor 解析站）；④单位带 SelectionCircle 消费四体 FUN_6f637360/FUN_6f67a100/FUN_6f635d00+Shadows 第二站 FUN_6f73ca20；⑤CreateCorpse native 注册行字节（0x6f1eb80c 起 0x28B——68 sig/BA name/B9 handler/E8 行形取 handler VA）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4a7dc", "length": 96}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f633e60", "0x6f6516e0", "0x6f666f20", "0x6f635de0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f335e90", "0x6f703a70", "0x6f703c30"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f637360", "0x6f67a100", "0x6f635d00", "0x6f73ca20"]}},
+  {"tool": "read_bytes", "args": {"address": "0x6f1eb80c", "length": 40}}
+ ]
+}

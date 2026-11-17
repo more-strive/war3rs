@@ -1,0 +1,14 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job B——CUnit vtable 呈现域槽读取+偏好施加体+呈现带调用方清单：①CUnit vtable（0x6fa4a704，E-0247 增补钉值）槽 +0x80/+0x84（ShowUnit 隐藏路，E-0259）/+0xd0（选择环/高亮态门，E-0259 R-F8 前沿）/+0xfc（IsUnitVisible 走的可见性槽，E-0259）地址读取；②FUN_6f76f6c0=unitshadows 偏好(0x0e)施加体（E-0127 表）全尸；③FUN_6f634510=单位列表遍历原语（E-0259 ShowUnit 消费）callers=血条/选圈逐单位遍历候选带；④FUN_6f34f3a0=对局对象 getter（E-0127 +0x1d0/1d4/1d8 写方宿主）callers=+0x1d8 读方候选带；⑤FUN_6f713920=阴影贴印体（E-0249 事实F，destructable rec+0x87&1 门）callers=单位侧贴印站候选；⑥FUN_6f713b20=阴影纹理装载（ReplaceableTextures\\Shadows 前缀，E-0229 注记七）callers=影名构建器候选。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4a784", "length": 92}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4a800", "length": 8}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f76f6c0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f634510"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f34f3a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f713920"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f713b20"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f34f3a0"}}
+ ]
+}

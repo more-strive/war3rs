@@ -1,0 +1,16 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job C——呈现件串站 xrefs+修正 RTTI 链：①'SelectionCircle'@0x6f989524 消费站（选圈资产名注册/形状锚）；②'TeamColor'@0x6f98b1f4/'TeamGlow'@0x6f98b208/'TeamColors'@0x6f98b1e8（替换纹理资产注册名组）；③'teamColor'@0x6fa51a18/'customTeamColor'@0x6fa51a24（对象数据列名→单位 DB 域表注册站=队色数据源）；④'ReplaceableTextures\\Shadows\\'@0x6fa5919c（影名构建前缀唯一站）；⑤'CreateCorpse'@0x6f969ee8（尸体 native 注册名）；⑥TD 基址引用修正扫：CSelectionCircleTokenizer TD=0x6fb8d470−8=0x6fb8d468→'68d4b86f'、CAbilityGraveyardCorpse TD=0x6fba5aec−8=0x6fba5ae4→'e45ab86f'（COL=vtable[-1] 引用 TD 基址，job A 首轮搜名串地址系读法勘误）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "xrefs", "args": {"address": "0x6f989524"}},
+  {"tool": "xrefs", "args": {"address": "0x6f98b1f4"}},
+  {"tool": "xrefs", "args": {"address": "0x6f98b208"}},
+  {"tool": "xrefs", "args": {"address": "0x6f98b1e8"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa51a18"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa51a24"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa5919c"}},
+  {"tool": "xrefs", "args": {"address": "0x6f969ee8"}},
+  {"tool": "search_bytes", "args": {"pattern": "68d4b86f", "start": "0x6f900000", "end": "0x6fc00000"}},
+  {"tool": "search_bytes", "args": {"pattern": "e45ab86f", "start": "0x6f900000", "end": "0x6fc00000"}}
+ ]
+}

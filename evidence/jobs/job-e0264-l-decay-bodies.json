@@ -1,0 +1,8 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job L——腐化读方+叠层写方七体：①FUN_6f67e8c0（DecayTime/BoneDecayTime/StructureDecayTime 三域名同宿主=腐化时序读取体）；②FUN_6f6a6f50（'decay' DB 列名消费）；③FUN_6f682b00（+0x2d0 双站宿主=叠层/指示物更新候选）；④FUN_6f678150/FUN_6f67c060/FUN_6f67f060（+0x2d0 其余站宿主）；⑤FUN_6f65a0f0（CreateUnit 工厂邻体=+0x2d0 初始化候选）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67e8c0", "0x6f6a6f50", "0x6f682b00"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f678150", "0x6f67c060", "0x6f67f060", "0x6f65a0f0"]}}
+ ]
+}

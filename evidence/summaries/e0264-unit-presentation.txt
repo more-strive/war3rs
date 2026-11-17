@@ -1,0 +1,182 @@
+E-0264 单位呈现链取证摘要（选圈/血条/队色/影子/尸体腐化）— ev-unit-presentation-20261117
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（班前实测吻合）
+REA: 13 job 13 raw（共享热桥 driver 24588，job-e0264-{a..m}-*.json → evidence/raw/out-2026111709*-e0264-*.json，零 isError）
+零桥: PE 直读扫描（0x6f0be360 调用站/实参站/+0x1d8 disp32/CUnit vt 槽字节/UnitSuspendDecay 行）
+探针: evidence/parsers/probe_e0264_unit_presentation.py — PASS=62 FAIL=0 双跑同哈希
+      stdout sha256 713a62ae731fa46cf526493bc1d1b435a2e514452e907cd13acf142c995986ec
+让号记录: 首投前缀 e0260-*（12 job）；取证完成时 E-0260 被 ev-animeval 动画窗（spool e0260a..z2 43 件）在先占用、
+      E-0261 已被 R2 线J（碰撞寻路）登记、E-0262 已被选择域窗（evidence/raw e0262-a-census-sel..j-stationhosts 10 件在档）
+      认领——按后到让号改登 E-0264。E-0262 选择域窗与本体交叉两站（CSelectionCircleTokenizer TD 0x6fb8d470/
+      FUN_6f373c00 选择面板构建体）归其窗详述，本档只记呈现侧消费。
+
+════ 面① 选择圈（半径来源/形状锚/渲染带/生命周期） ════
+
+[t1] CUnit vtable=0x6fa4a704（E-0247 增补钉值）呈现域槽全表（job B/E read_bytes+探针 A 组断言）:
+  +0x80=0x6f67c4d0(show 路径)  +0x84=0x6f66abb0(隐藏路径→vt+0x98+FUN_6f66abd0(1,0) 视觉域)
+  +0x8c=0x6f653150(模型态设体) +0xb8=0x6f668da0(unit+0x164 访问器 thunk) +0xfc=0x6f6516e0(可见性槽)
+  +0x108=0x6f67a1d0(scale getter→vt+0x1c4(0xffffffff) 转发) +0x10c=0x6f666b70(unit+0x2d4 字段 getter)
+  +0xe0=0x6f650050(渲染位置: *out=+0x280>>1&1 飞行位; 地面 z=FUN_6f76fab0/FUN_6f64da80+vt+0xe8 高度偏移;
+        +0x20000000 旗→飞行高度插值 unit+0x80/0x84; +0x7f&0x38 类型门)
+  +0xd0=0x6f633e60(选圈/高亮门: FUN_6f037350 槽域→tag 0x2b61676c→非隐藏门(+0x20==0)→vt+0xb8 施加+
+        FUN_6f03eb50(param) 选中计数 [slot+0x98]+0x40 ±1 + in_ECX[0xd]!=0→FUN_6f046b40 组批量±1)
+[t2] vt+0x10c=字段 getter=渲染分派假说证伪（负观察; E-0235 事实㉔ 的 vt+0x10c 渲染分派属 glue 帧对象非 CUnit）。
+[t3] 选圈生命周期 FUN_6f637360（job E）: FUN_6f30e9a0()==0 ∧ param_1&[gameobj+0x29c]!=0 ∧ unit+0x48==-1 →
+  scale=vt+0x108() 均匀三轴; 位置=vt+0xe0({x,y,z} 12B); FUN_6f76d5f0(0) 建圈→unit+0x48;
+  FUN_6f02a260("ColorNeutral")+FUN_6f76f510 上色; 隐藏=FUN_6f76f910; 可见=FUN_6f6376f0。
+[t4] 三圈管理器 FUN_6f67a2e0（job G）: 圈柄=unit+0x44(本地方)/unit+0x278(非本地目标圈);
+  bVar10=(param_5==[world+0x28] 本地槽); 非本地→scale=vt+0x108()+FUN_6f02a2f0(0)²(目标圈加项);
+  FUN_6f76d5f0(!bVar10)——**Dotted 实参=!本地玩家=敌对圈点线变体**; ColorFriend→ColorNeutral 回退
+  (unit+0x18&1 门); FUN_6f336c50()>0→FUN_6f76f520(差值)+unit+0x13=1 脉冲动画; FUN_6f336c30→FUN_6f76f4e0(0)。
+[t5] 建圈站全集=FUN_6f76d5f0 callers {0x6f363d50,0x6f364120(0x6f36 单位类型初始化带),0x6f637360,0x6f637540,0x6f67a2e0};
+  隐藏站=FUN_6f76f910 callers {0x6f1f7e00(ShowUnit 邻),0x6f637360/540,0x6f63d930,0x6f67a2e0,0x6f67c4d0(vt+0x80),
+  0x6f67c650,0x6f67c700,0x6f680220}。vt+0x80 show 体(job G): byte(+8)&1 门→+0x5c&=~0x8→死(+0x5c&0x100)走
+  vt+0x14c(0,1) 否则 FUN_6f67c700(1)+FUN_6f67c650(1)+vt+0x148(1,1,1)+vt+0xa0(1)+圈隐藏门+vt+0x180(pos) 发射。
+[t6] FUN_6f67a100=单位析构释放三圈柄 unit+0x44/+0x48/+0x278（vt+0x1c4 停+FUN_6f02a2f0(0)×2+FUN_6f76f5f0×3）。
+[t7] 建圈体 FUN_6f76d5f0（job F）: 半尺寸{ECX[0]*0.5,ECX[1]*0.5}×2 组→FUN_6f703a70(0x104,param_1) 纹理名→
+  FUN_6f771060()+FUN_6f713250(ctx,名,半尺寸,EDX,param_1) **=与影子共用叠层对象系统(0x6f713 带)**;
+  param_1!=0→FUN_6f73c830(uVar4,1) 附加态。
+[t8] 分档体 FUN_6f703a70（job E）: in_ECX={scaleX,scaleY} 取 max→FUN_6f701fb0(0)-1 档数→逐档
+  Ordinal_578("Size%02d")/FUN_6f701dd0(0) 阈值→首超即档; param_2?"Dotted":""→Ordinal_578("Texture%s%02d")→
+  FUN_6f7020d0 安装。**Size%02d/Texture%02d/TextureDotted%02d=Profile 域键**（FUN_6f701fb0=FUN_6f18aff0(in_EDX=key,&out,slot)
+  /FUN_6f701dd0=FUN_6f18b030——E-0095 Profile 带原语）。语料侧纹理族=SelectionCircle{Large,Med,Small}{,Dotted}.blp
+  恰 6 文件+selectioncircle.mdx（探针 G 组钉值）。
+[t9] 半径来源候选 FUN_6f635d00（'SelectionCircle' 串 xref 宿主 0x6f635d16）: 返回=2×FUN_6f3260b0()×FUN_6f02a2f0(0)
+  ——FUN_6f3260b0=FUN_6f327020()配置对象+0x54 float（'SelectionCircle' ECX 隐参读数候选）; 精确乘链 Ghidra ECX
+  折叠未逐=推断级（未决②）。
+[t10] 目标色圈 FUN_6f363d50（'SelectionCircle' xref 宿主）: 槽域→tag→非隐藏→FUN_6f03b720(pos)+param_1[0x14] 半径→
+  *(ushort)(param_1+0x48)&0x400 门→"SelTargetColor" 或 param_3 色→FUN_6f3634f0(unit,color);
+  FUN_6f3634f0 体=unit+0x378 环基/+0x37c 游标 mod 8/0x18 步条目{+4 柄,+8 时间+=DAT_6fb6996c*2+0.05f,+0xc 旗=1,
+  +0x10 色,+0x14=-1}+&0x400→FUN_6f6bd6f0(1)+音频 FUN_6f186fc0/6f186fa0——8 槽目标指示环。
+
+════ 面② 血条（偏好域/显示条件） ════
+
+[t11] 偏好写入站（E-0127 表+e0032 raw 在库）: 0x2b healthbars→FUN_6f34f3a0()[+0x1d8]=v; 0x2a tooltips→+0x1d0;
+  0x3f autosaveReplay→+0x1d4。+0x1cc/1d0/1d4/1d8=**E-0169 CControl 布局四域同址**（域B当前/域B粘滞/域A当前/域A粘滞）
+  →对局对象=CControl 派生（CGameUI 族）。
+[t12] 域A位 0x20 修正站（E-0127 重应用序）零桥普查（探针 F 组钉值）: FUN_6f0be360 调用站=402;
+  push 0x20 站=188; 188 站全部落 glue 双带 [0x6f090000,0x6f0c0000)∪[0x6f280000,0x6f3c0000);
+  **世界/单位/渲染带（0x6f1f..0x6f77）零站=负观察: 血条渲染门不走域A谓词**。
+[t13] +0x1d8 直读站零桥普查: disp32 0xd8010000 全 .text 327 处; 距 FUN_6f34f3a0 调用站(479 站)±0x600 内=31 站
+  （探针钉值）; 世界带命中 2 站=0x6f21ce9f(FUN_6f21ced0=CGroup 选组广播体——+0x1d8 读数未在其中语义面=误配负观察,
+  体级见 job H: FUN_6f21ced0=CMoveReq::vftable 选组 FUN_6f2110e0 广播)/0x6f234839(FUN_6f234710=E-0259 事实②
+  单位视野高度门——+0x1d8 关联未逐体)。HUD 带宿主: FUN_6f373c00(14454B 选择面板数据构建体——0x6f373ce5 站,
+  选择提交侧归 E-0262 窗详述)/FUN_6f380b10(CHeroBarButton ctor,CHeroBar.cpp PDB 锚,+0x424 帧域+vt+0xe8
+  FUN_6f324ad0(0xffffffff,0) 皮肤纹理安装+0x77=0xffff4444)/FUN_6f3ba960(小地图像素带=+0x1d8 误配负观察)/
+  FUN_6f3bd740(27606B 小地图渲染)。**血条分段着色/受击暂显的渲染发射体本窗未定位=未决①**（偏好域+
+  语料资产 UI\Feedback\HPBarConsole 9 件/ManaBarConsole 9 件已钉）。
+
+════ 面③ 队色（纹理替换通道） ════
+
+[t14] 三基名串（job A）: 'TeamColors'@0x6f98b1e8/'TeamColor'@0x6f98b1f4/'TeamGlow'@0x6f98b208（紧邻 '%s%02u'@0x6f98b200
+  格式串）。xrefs: 前两带站=0x6f335f35/0x6f336074/0x6f335fe4/0x6f335ebe+纹理带 0x6f703c3e/0x6f703d28。
+[t15] 总装体 FUN_6f335e90（'SelectionCircle'+'TeamColors'+'TeamColor'+'TeamGlow' 四串同宿主,job E 全尸）:
+  族计数=FUN_6f324120()（CustomSkin 偏好 FUN_6f022250/022080→FUN_6f323b70()/FUN_6f326230() 皮肤系统→FUN_6f332a80→
+  Ordinal_575(*(obj+0x1c))）; 三数组 DAT_6fbe6188(TeamColor)/DAT_6fbe61a0(TeamGlow)/DAT_6fbe6194(TeamColors):
+  逐 i=FUN_6f324ad0(i) 基名→Ordinal_578("%s%02u")→FUN_6f6fe6d0(0,1) 装载（E-0252 图像装载+显存记账体）;
+  第三族走 FUN_6f6f0640 非纹理; 尾 FUN_6f0f1cf0(iVar2)+DAT_6fbe62f0..fc=FUN_6f02a380(0)×4+
+  FUN_6f02a260("ColorFriend"/"ColorNeutral"/"ColorEnemy")→DAT_6fbe61a4/a8/ac **三关系色偏好域**。
+[t16] 语料钉值（探针 G 组）: ReplaceableTextures\TeamColor\TeamColor00..15.blp 恰 16（索引全谱 0..15）+
+  TeamGlow00..15.blp 恰 16——与 "%s%02u" 双位拼名机械对合; 默认基名下全路径由皮肤系统提供（FUN_6f324ad0 返回
+  基名指针,E-0157 §⑧ FUN_6f323b70/6f326230 对合）; 皮肤换装=CustomSkin 偏好注入。
+[t17] 顶点色通道: GEOA 静态色/alpha 域（E-0235 刀8 +0x18/+0x34/+0x58..+0x50/+0x5c）与 KGAC/KGAO 键轨已转录;
+  其渲染施加体未定位（vt+0x10c CUnit 证伪后,模型渲染走查宿主仍沿 E-0235 未决16）=未决③。
+[t18] 玩家→TeamColor 索引解析站本窗未逐体=未决④（消费面=FUN_6f76f510→FUN_6f73c7c0 上色链,数组 DAT_6fbe6188[i]）。
+
+════ 面④ 影子（单位侧影源） ════
+
+[t19] 偏好施加体 FUN_6f76f6c0（job B 全尸+探针 B 组字节钉值）: FUN_6f771060()渲染 ctx→ctx+0x970|=0x100
+  （or dword [eax+0x970],0x100）/0 支=and [eax+0x970],0xfffffeff——**双支字节钉死**; 尾 FUN_6f732820(0x100 同参)
+  =E-0259 雾脏位同域（+0x970|=0x200 雾/0x100 影）。
+[t20] 影印链（E-0249 事实F 基础上补全驱动侧）: FUN_6f713920(贴印体)唯一 caller=FUN_6f713b20(装载+驱动);
+  FUN_6f713b20 callers 恰 3: 0x6f74e420(decor 侧)/0x6f75abb0(薄包装 clear)/0x6f76d720(世界渲染带)。
+[t21] decor 驱动 FUN_6f74e420（job D 全尸）: vt+0xc0(rec,buf,0x104)=影名 getter（E-0249 vt+0xc0=FUN_6f754810 对合）→
+  (param_2==0||名非空)∧+0x84&0x400==0∧vt+0xc4(rec)≠0∧(+0x84>>19&1)!=param_2 → param_2!=0: +0x84|=0x80000+
+  FUN_6f713b20(名,rec+0xc,1)+槽 +0x88=空闲槽扫描(FUN_6f050cb0)/满=iVar2+FUN_6f2208d0; ==0: +0x84&=~0x80000+
+  FUN_6f713b20(FUN_6f0516f0(),rec+0xc,0)+FUN_6f0516f0()+槽=-1; FUN_6f051310 名登记+FUN_6f771125 尾。
+[t22] 单位侧影源 FUN_6f64c1e0（job G 全尸=死亡处理器 FUN_6f64c1e0(0,0) 步）: unit+0x25c(影态)/+0x260(第二影柄);
+  param_1==0 清除支: +0x25c==-2→FUN_6f3265c0()+FUN_6f76d720(0); +0x25c>=0→FUN_6f76eff0(); +0x260>=0→
+  FUN_6f76eff0()+=-1; param_1!=0 显示支: FUN_6f66ea60(1) 可见门+特例(FUN_6f3f82b0/6f46f440 GetOrAdd+0x17&0x8000000)
+  →影名=FUN_6f326210()（配置对象+0x4c）→特例支 FUN_6f76d720(1)+0x25c=-2 哨兵/常规支 FUN_6f339400/6f339470
+  两角点→FUN_6f76d6d0(&p1,&p2)→+0x25c; 第二影交换角点→+0x260+FUN_6f76f4e0(1)。
+[t23] 影态状态机 FUN_6f67c700（job H）: unit+0x25c∈{-4,-1}=关/{-3,-2}=隐藏期间影保持哨兵/{>=0}=影柄——
+  参数化迁变 FUN_6f64c1e0(param_1,0)+FUN_6f76f910; unit+0x264=当前可见参数; FUN_6f67c650=unit+0x270/0x274 对。
+[t24] 影叠层创建 FUN_6f76d6d0（job I）: FUN_6f771060()+FUN_6f713250(ctx,in_EDX 角对,param_1 角对,param_2,0)
+  ——两角对四浮点=四边形贴片（与选圈同建站 FUN_6f713250）; FUN_6f76eff0=FUN_6f736750 释放; FUN_6f76d720=
+  FUN_6f771060+FUN_6f713b20（Ghidra ECX 折叠,形状级）。
+[t25] 影名串: 'ReplaceableTextures\Shadows\'@0x6fa5919c xrefs 恰 2=0x6f713b4f(FUN_6f713b20 体内拼名)+
+  0x6f73ca71(FUN_6f73ca20 第二消费站——FUN_6f76f5f0 重建链纹理名安装); 语料族=85 文件（BuildingShadow{S,M,L,XL}+
+  Shadow<建筑名>+Shadow.blp,探针 G 组钉值）。
+[t26] 单位叠层域复位体 FUN_6f67f060（job L）: +0x2d0=-1/+0x280=0/+0x25c=-1/+0x260=-1/+0x264=1/+0x268=0/
+  +0x26c=0/+0x274=-1/+0x278=-1/+0x2d8=1/+0x300=1.0f——单位影/圈叠层字段全集初始化形。
+
+════ 面⑤ 尸体/腐化呈现链（E-0247 死亡链状态域对照） ════
+
+[t27] CreateCorpse native（job E 行字节+job G 体）: 行=BA e89e966f(名)+B9 b0da1d6f(handler 0x6f1ddab0)（探针 C 组）;
+  handler 体=FUN_6f1d03d0()本地玩家→FUN_6f0527e0(&DAT_6fb5943c)→**FUN_6f630f20(param_3,param_4,local_8)=造尸体**→
+  FUN_6f676f60(0,0)死亡分发→键 0xd015a→(+0x5c&0x200)→0xd0159→(!(0x5c&0x1000))→0xd0158→FUN_6f6607d0→
+  FUN_6f1c3200→FUN_6f2651d0 句柄返（新内部键族 0xd0158/0xd0159/0xd015a）。
+[t28] 造尸体 FUN_6f630f20（job I）: **FUN_6f65a140(param_1,param_2,param_3,0x502,1,0xffffffff)**
+  （=E-0249 R1 CreateUnit 工厂真身,第 4 参 0x502=造尸 kind 码）+vt+0x8c(4,0,0)=模型态 4（尸体态）。
+[t29] vt+0x8c=0x6f653150（job M）=FUN_6f6a0b10(param_1,param_2)+FUN_6f67a100(0xffffffff)——模型态设+叠层全释放;
+  态值语义细分（4=尸体/2=腐化的帧域映射）归未决⑤。
+[t30] 死亡分发体 FUN_6f676f60（E-0247 锚名体级补全,job I）: race byte(+0xcc)∈'A'..'z' ∧ !(+0x5c&0x40000000)→
+  FUN_6f6773b0()（双 stat 广播对 FUN_6f3f82a0/FUN_6f3f8240+FUN_6f02f230）; FUN_6f655ee0()=buff/挂接剥离
+  （+0x5c&0x100000→FUN_6f6609b0+FUN_6f6568b0+观察者链 vt+0x5c+清 +0x19c/0x1a0/0x1a8/0x1ac/+0x1b4=0——
+  E-0247 沿留"域侧 vt+0x20 跨越转换体"邻域）; FUN_6f66b660()=+0x198 计数++; param_1→0xd015a;
+  **0xd0164**（E-0247 唯一激发站✓）; param_1&&param_2→0xd0156（击杀归因键）; 0xd0178; 0xd0144;
+  FUN_6f675070(0)=归因印记（FUN_6f6673d0+FUN_6f038b20(FUN_6f0219f0()[+0x70])+FUN_6f1012b0(1)→+0x54→
+  FUN_6f66c510+FUN_6f674730 印记体=E-0247 在档）; FUN_6f6607d0=观察者走查 fire（FUN_6f044150 walker+
+  fire 期 +0x5c|=1+TRefCnt 释放）。
+[t31] 死亡处理器 FUN_6f656da0 七步逐 callee（E-0247 e 件在库全文+job G 补体）: vt+0x98(停单)、FUN_6f358af0、
+  vt+0x1cc(0xffff,0)、FUN_6f4713d0、FUN_6f24bec0(=FUN_6f247c70 组内索引+FUN_6f24be80 释放——
+  **unit+0x2b0/+0x2b4 订单队列数组移除**)、赏金支(+0x19&0x800→FUN_6f662900/6f039860/6f039900,+0x248 峰值)、
+  资源支(+0x19&0x200→FUN_6f662960+FUN_6f23dac0(-x))、FUN_6f46f180(1,1,0,0)、FUN_6f6776c0(0x1a)=组 id 0x1a 移除
+  （**unit+0x2d8 计数/+0x2e0 数组=组 id 表,FUN_6f64c440=插入上限 6 幂等**）、FUN_6f677690=+0x274 影柄释放
+  （FUN_6f736750）、FUN_6f64c1e0(0,0)=影清除（[t22]）、FUN_6f677720=+0x2d0 叠层释放
+  （**+0x2c u16&1<<[world+0x28]&0x1f 本地玩家可见位门→不可见 FUN_6f76f020/可见 FUN_6f76db60**）、
+  FUN_6f67fc20(+0xb0 float 属性写: FUN_6f03af40 族)/FUN_6f67fd40(+0xd4 int 属性写: FUN_6f404e60 族——
+  死亡期双属性清零站,语义候选=法力/食物未逐=未决⑥)、life 归零 FUN_6f03afb0、+0x17&=~0xc000、
+  FUN_6f0434f0、vt+0x14c(0,1)、FUN_6f67ff30(1)=FUN_6f35a250/FUN_6f680380(1)=FUN_6f35a270（thunk 对）、
+  FUN_6f233bc0(unit,1,0,0)=**高度图表格写体（负观察: 非尸体呈现——u16 格=(y<<shift)+x 写
+  param_1[0x10]+FUN_6f76e560()*0x80,E-0259 高度带+0x38 图表写站）**、vt+0xa0(0)、0x80235 发射。
+[t32] 腐化触发体 FUN_6f67e8c0（job L 全尸）: **unit+0x5c&0x200=腐化就绪位**→+0x5c&=~1→FUN_6f64c440(0x1b)
+  （组 id 0x1b 入表）→vt+0x8c(2,0,0)=模型态 2（腐化态）→FUN_6f65e290→**unit+0x2d4 float=腐化时长读数**
+  （in_ECX[0xb5];vt+0x10c getter 消费域对合）→FUN_6f63e110→FUN_6f186fc0 腐化音效→(+0x114==0∧+0x158<1)→
+  FUN_6f186fa0(0)→**+0x5c|=0x400 腐化中位**→FUN_6f02a4b0("DecayTime",0)=游戏常量读
+  （FUN_6f02a4b0=注册表 FUN_6f022250/0221d0 或 Profile FUN_6f18b1a0/6f18b070 双源 getter）→
+  渲染 ctx+4&8 门→DAT_6fbb8214 常量→FUN_6f67eee0(&时常量,vt+0x8c 返值)。
+[t33] 腐化布防 FUN_6f67eee0（job M）: FUN_6f660a00 清旧+**FUN_6f043700(param_1,0xd019d,unit,0,0)=内部键
+  0xd019d 腐化计时监视布防**（E-0250 0xd019c 运动键邻位新键）→(*param_1≠0∧param_2≠0)→
+  param_2/=*param_1→FUN_6f6a0ad0(比率)+FUN_6f18ed50(比率)→unit+0x280|=0x40 布防旗。
+[t34] 腐化时序域语料/串锚（job I）: 'DecayTime'@0x6fa4aa94/'BoneDecayTime'@0x6fa4aa70/'StructureDecayTime'@0x6fa4aa80
+  （三域名同宿主 FUN_6f67e8c0,xrefs 恰 3 站 0x6f67e95b/0x6f67ea28/0x6f67ea3a——探针未钉 xref,钉域名串址）;
+  'decay' DB 列名@0x6fa50234→FUN_6f6a6f50（66 项 FUN_6f18e490(id) 域表注册体=单位 DB 字段表候选）;
+  natives: GetDecayingUnit 行 0x6f1eab12(A 表)+0x6f6f6dca(B 表); UnitSuspendDecay 串 xref 仅两枚取串 thunk
+  （0x6f248180=mov eax,0x6f972ddc;ret / 0x6f248190=mov eax,0x6f972df8;ret——native 注册行未现=负观察）;
+  事件类 TD: CUnitDecayEventData .?AV@0x6fbadf3c/CPlayerUnitDecayEventData@0x6fb84f48（+Generator/Allocator 模板 TD）;
+  模型腐化 UV 动画域名: UVDecayStart@0x6fa5a830/UVDecayEnd@0x6fa5a840/DecayRepeat@0x6fa5a84c/DecayUVAnim@0x6fa64e80/
+  TailDecayUVAnim@0x6fa65374（腐化溶解=UV 动画域候选,消费体未逐）。
+[t35] +0x2d0 叠层写站零桥扫（unit 带 12 站→job K/L）: FUN_6f65a0f0=创建体
+  （FUN_6f677720 清旧→FUN_6f326810()（配置+0x48 门）→FUN_6f666d50(目标点,E-0254 原语)+FUN_6f76d8d0(1)
+  =FUN_6f764ac0 thunk→unit+0x2d0）; FUN_6f678150=+0x2d0==-4 哨兵 setter; FUN_6f67c060=+0x2d0>=0→FUN_6f76f7e0;
+  FUN_6f682b00=**CUnitDatabase ctor**（22447B,+0x2d0 双站=DB 域=叠层假说负观察）。
+  +0x2d0 叠层业务语义（FUN_6f326810 门+目标点参=候选未定谳）=未决⑦。
+
+════ 语料资产面（探针 G 组钉值,E-0130 生效序清单） ════
+TeamColor00..15.blp=16 全谱; TeamGlow00..15.blp=16 全谱; SelectionCircle{Large,Med,Small}{,Dotted}.blp=6;
+UI\Feedback\selectioncircle\selectioncircle.mdx 在档; ReplaceableTextures\Shadows\ 路径族=85;
+HPBarConsole=9 件; ManaBarConsole=9 件。
+
+════ 未决（移交清单） ════
+① 血条渲染发射体（分段着色/受击暂显/显示条件）: 偏好域(+0x1d8)+语料资产已钉; 世界带 31 站读方逐体未完——
+  FUN_6f234710（+0x1d8 关联）与 FUN_6f373c00（0x6f373ce5 站语义,选择提交侧归 E-0262）为两入口。
+② FUN_6f635d00 半径乘链 Ghidra ECX 折叠展开（'SelectionCircle' 偏好读数×gear×2 的精确参数序）。
+③ 队色顶点色/GEOA 施加体（E-0235 未决16 模型渲染走查宿主域）。
+④ 玩家→TeamColor 索引解析站（FUN_6f76f510 消费链上游）。
+⑤ vt+0x8c 模型态值帧域映射（4=尸体/2=腐化候选;FUN_6f6a0b10 体未取）。
+⑥ 死亡期双属性清零站语义（+0xb0 float/+0xd4 int;食物释放候选）。
+⑦ unit+0x2d0 叠层业务语义（FUN_6f65a0f0 创建体/FUN_6f326810 门+目标点参）。
+⑧ CSelectionCircleTokenizer COL→vtable 链后半（TD 0x6fb8d468/COL 0x6fa864e8+0x6fa86508 双锚已钉,
+  vtable 反索与本类消费站归 E-0262 选择域窗并窗处理——其 e-vtclass/f-colvt job 已在档同锚）。
+⑨ Size%02d/Texture%02d Profile 键的源文件定谳（FUN_6f18aff0 槽 0 域=E-0095 Profile 带对读）。
+⑩ 阴影名 FUN_6f326210 消费域的 per-单位变体（Shadow<建筑名>族 vs Shadow.blp 通用的选择域）。

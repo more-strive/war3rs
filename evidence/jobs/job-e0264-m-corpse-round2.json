@@ -1,0 +1,8 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job M（收尾）——腐化计时+死亡分发邻体+模型态槽：①FUN_6f67eee0（腐化计时布防体，FUN_6f67e8c0 尾调）；②FUN_6f6773b0（死亡分发体首段门内体）+FUN_6f655ee0/FUN_6f66b660/FUN_6f675070（FUN_6f676f60 死亡分发体三邻体）；③vt+0x8c=0x6f653150（模型态设体——CreateCorpse vt+0x8c(4,0,0)/腐化 vt+0x8c(2,0,0) 的态值消费）；④FUN_6f64c440（组移除 id 0x1b）+FUN_6f76d8d0（+0x2d0 叠层创建体）+FUN_6f326810（+0x2d0 创建门=FUN_6f327020 配置对象族）+FUN_6f02a4b0（'DecayTime' 常量 getter）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67eee0", "0x6f6773b0", "0x6f655ee0", "0x6f66b660", "0x6f675070"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f653150", "0x6f64c440", "0x6f76d8d0", "0x6f326810", "0x6f02a4b0"]}}
+ ]
+}

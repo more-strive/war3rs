@@ -1,0 +1,11 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job G——尸体/腐化链+单位渲染槽+建圈站+血条谓词 callers：①CreateCorpse native handler 0x6f1ddab0 全尸（Job E 行字节解码 B9 imm32）；②死亡处理器（E-0247 e 件在库全文）尸体步 callee 族九体：FUN_6f24bec0/FUN_6f6776c0/FUN_6f677690/FUN_6f64c1e0/FUN_6f677720/FUN_6f67fc20/FUN_6f67fd40/FUN_6f233bc0/FUN_6f66ea60；③CUnit vt+0x10c=0x6f666b70（渲染分派候选——E-0235 事实㉔ vt+0x10c 形状）+vt+0x80=0x6f67c4d0（show 路径，FUN_6f76f910 caller 互证）；④建圈站四体：FUN_6f637540/FUN_6f67a2e0（单位带）+FUN_6f363d50/FUN_6f364120（0x6f36 单位类型初始化带='SelectionCircle' xref 族）；⑤FUN_6f0be360（域A谓词，E-0169）callers 全集=血条门(0x20)候选带。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f1ddab0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f24bec0", "0x6f6776c0", "0x6f677690", "0x6f64c1e0", "0x6f677720", "0x6f67fc20", "0x6f67fd40", "0x6f233bc0", "0x6f66ea60"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f666b70", "0x6f67c4d0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f637540", "0x6f67a2e0", "0x6f363d50", "0x6f364120"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0be360"}}
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job H——血条面（+0x1d8 世界带读方）+圈族小件：①FUN_6f21ced0 全尸（0x6f21ce9f disp32 +0x1d8 读站宿主，迷雾带=R-F8 抑制链消费侧候选）；②0x6f234839/0x6f366cb2/0x6f373ce5/0x6f380cf6/0x6f3baac5/0x6f3be21a 六站宿主归属；③圈族色/脉冲小件四体：FUN_6f3634f0（目标圈色施加）、FUN_6f336c30/FUN_6f336c50（0x6f336 圈系统读数）、FUN_6f76f520（脉冲偏移）+FUN_6f76f4e0；④死亡处理器尾对 FUN_6f67ff30/FUN_6f680380（0x10/0x40 位门）+show 路径叠层对 FUN_6f67c700/FUN_6f67c650；⑤vt+0x14c/0x148/0x14c 槽=0x6f677ec0/0x6f677dc40 域（死亡分支 vt+0x14c(0,1)）——vt+0x120=0x6f67dc40、vt+0x11c=0x6f677ec0 两体。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f21ced0"]}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f234839"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f366cb2"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f373ce5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f380cf6"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3baac5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3be21a"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f3634f0", "0x6f336c30", "0x6f336c50", "0x6f76f520", "0x6f76f4e0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f67ff30", "0x6f680380", "0x6f67c700", "0x6f67c650"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f677ec0", "0x6f67dc40"]}}
+ ]
+}

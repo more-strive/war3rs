@@ -1,0 +1,15 @@
+{
+ "_comment": "e0260 单位呈现链窗 Job A——呈现件字符串与 tokenizer RTTI 发现：①SelectionCircle/TeamColor/TeamGlow/Shadows 前缀串站（选圈形状锚/队色纹理替换通道/单位影源名构建器的入口串）；②corpse 串普查（尸体/墓地能力面）；③CSelectionCircleTokenizer TD 名串（e0235 事实② 四 tokenizer 之一定位）；④三 tokenizer TD（0x6fb8cce0/d450/d470，e0235 在档）引用字节扫=COL 候选定位（vtable[-1]=COL）。",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "search_strings", "args": {"pattern": "SelectionCircle"}},
+  {"tool": "search_strings", "args": {"pattern": "TeamColor"}},
+  {"tool": "search_strings", "args": {"pattern": "TeamGlow"}},
+  {"tool": "search_strings", "args": {"pattern": "ReplaceableTextures\\Shadows"}},
+  {"tool": "search_strings", "args": {"pattern": "corpse", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".?AVCSelectionCircleTokenizer"}},
+  {"tool": "search_bytes", "args": {"pattern": "e0ccb86f", "start": "0x6f900000", "end": "0x6fc00000"}},
+  {"tool": "search_bytes", "args": {"pattern": "50d4b86f", "start": "0x6f900000", "end": "0x6fc00000"}},
+  {"tool": "search_bytes", "args": {"pattern": "70d4b86f", "start": "0x6f900000", "end": "0x6fc00000"}}
+ ]
+}
