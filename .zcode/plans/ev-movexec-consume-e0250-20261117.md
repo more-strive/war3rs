@@ -1,0 +1,97 @@
+# 任务记录：E-0250 运动执行核消费刀（ev-movexec-consume，2026-11-17）
+
+本窗=持续写码窗（运动执行轨道）。本刀=纯消费零新 REA job。
+
+## 角色与认领
+
+- 轨道：单位操作与运动关键链（TR-P2 世界运行链支线）；认领=E-0250 增补三
+  （tailchain）消费——`UnitCommandRuntime::tick` Pending 阻塞的执行核落码。
+- 查库核对：`docs/TRACKS.md` 359 行（E-0250 增补三收班行）明示「P2 写码窗后置」
+  且无消费认领；`grep 运动执行/步进.*消费` 零占用。主树三取证窗在途成果
+  （E-0268/E-0269/E-0250 增补三）不碰、不代提交；本刀只读其 e0250.md 增补三、
+  `evidence/summaries/e0250-tailchain.txt` 与 `_dump/e0250-d1|c3|c4` 原始 asm。
+- 哈希开工复核：Game.dll `e04d1716…0c3a` / War3.exe `487622df…` 吻合基线。
+- 开工基 HEAD `ab1bc69e`。
+
+## 证据依赖（全部在库/在登记）
+
+E-0250 主班+增补一/二/三（asm 直读为准）：softfloat 族
+（`asm_6f0527e0`(mul)/`asm_6f0528b0`(sub)/`asm_6f0529d0`(add)/`asm_6f052af0`(div)/
+`asm_6f053ff0`(rcp)+`rcp_table_0x6f952fc0.hex`/`asm_6f054290`+`asm_6f054340`(sqrt)/
+`6f053b90.c`(int→f32)）；步进合成 `asm_6f11ff20`；施加体 `asm_6f11fba0`；
+位置双域 `asm_6f1095f0`/`asm_6f03ebf0`/`asm_6f10cb20`；速度装位 `asm_6f120320`；
+重臂 `asm_6f11dfc0`；walker `asm_6f036fb0`；快照/队选 `6f106520.c`+勘正三；
+常量窗 0x6fb59390/59470/59478；BSS 零镜像五处=显式供给。
+
+## 本刀范围（刀1：执行核；tick 接线=刀2 后置）
+
+1. `world_runtime/softfloat.rs` 新模块：七原语位级转录（截断式无 IEEE 舍入）+
+   RCP_TABLE 1025×u32（与 `vm_exec::RECIP_TABLE` 同址同源，跨窗一致性断言）+
+   isqrt32 位恢复式 16 迭代。
+2. `world_runtime/motion_exec.rs` 新模块：
+   - `step_compose`（FUN_6f11ff20 全式：dist2/门1/门2/dist/OUT_C/inv/OUT_B/
+     尾乘窗 OUT_A 两输出式/零臂全输出=零元运行期值）；
+   - `clamp_step`（fba0 夹取：t=min(min(OUT_C,[queue+0x48]−D81d8),*p4)，
+     NaN 语义按 COMISS/CMOVA/JBE 正向式转录）；
+   - 位置双域 `MotionProvider`（锚/帧外插读=6f1095f0 全式含 1e-4 flush 与
+     帧差 int_to_f32 外插；对解=6f03ebf0；仿射写=6f10cb20 含漂移+delta+
+     派发对/通知 journal）；
+   - `re_arm`（FUN_6f11dfc0：旧条目|=0x10000、t'=max(t,1e-4)、serial++、
+     due=last+t'、池化入队）+ `MotionQueue`（last/next_due/serial/pause 位）+
+   - `walk_queue`（FUN_6f036fb0：暂停门/now=last+t/due≤now 到期臂/carry 容差
+     2.13e-6 冲零/last=due→派发→last=carry）；
+   - `apply_step`（FUN_6f11fba0 主序全转录：e4f0 位置/速度·p4 写槽/读 syn/
+     对解/mirror 写/三槽 sub/ff20/夹取/|v|/角度/吸附臂 bf00/快照/重臂/速度装位/
+     e4f0 清位）。
+3. 未闭边界（结构化，不猜不吞）：角度主臂（6f1b6f70 门后 6f052db0 体未档）=
+   `AngleValue::Unclosed`；FLT_MAX 三连（6f10c690/f460/f480）与 ce30 体=
+   装位序列 journal `TrioUnclosed` 标记+vel+=delta 语义按调用点实参构造闭环
+   注记（−vel 清零/target−vel 装值两调用点对合）；预步 6f11f9d0（e060/3a0 体
+   未档）不入 apply 模型；0351a0 弹环集合=due≤now（035010 时同步=新顶模型级）。
+4. `unit_orders.rs` 最小勘误：`clamp_step_time` NaN 边缘对齐 asm 正向式
+   （`t > p4` 取 p4）——同证据勘误，披露于本档；其余不触。
+5. **不动**：`UnitCommandRuntime::tick`（刀2=0xd019c 实参供给层 6b2480 缺口
+   分析后接线）；e0250.md/EVIDENCE/TRACKS 登记在提交时外科增量。
+
+## 验收锚（独立依据，非反写）
+
+- RCP 表：测试直读 `evidence/parsers/_dump/e0250-d1/rcp_table_0x6f952fc0.hex`
+  全量 2048 词与 `RCP_TABLE` 逐字相等 + 与 `vm_exec::RECIP_TABLE` 前 1025 词相等。
+- 精确值锚：rcp(1.0)=1.0、rcp(2.0)=0.5、div(x,x)=1（含 0/0=1 位钉）、
+  mul 指数零臂→0、sqrt(4.0)=2.0（偶指数因子路）、sqrt(2.0)≈√2（奇指数
+  0x3504f3 尾数位）、int→f32 {1,−1,3} 钉值。
+- 语义锚：步进 (3,4,0)/speed5 → OUT_B=(3,4)/OUT_C=1/OUT_A 两输出式钉值；
+  零臂/门2 触发；夹取双层 min；syn 外插（帧差 10·rate0.5=5）+对解+仿射写；
+  重臂 due=last+1e-4 下限；walker 冲零容差与 carry。
+- 全量 `./war3rs.ps1 test`/`build` 实跑留档。
+
+## 进度
+
+- [x] 开工核对（哈希/认领/查库/在途隔离）
+- [x] 证据直读（d1/c3/c4 asm 全解码；勘误二则：sub 直胜门=23<<23 非
+      184<<23（0x0B800000 误读）；rcp 表消费=[idx]×[idx+1] 字对非 idx*8 步
+      ——已落 softfloat.rs 档头注记+TRACKS 行）
+- [x] softfloat.rs + 测试（8 测：hex 档逐字节全量锁+精确值锚）
+- [x] motion_exec.rs + 测试（9 测：步进/夹取/双域/重臂/walker/施加双路）
+- [x] unit_orders clamp_step_time NaN 勘误（JBE 正向式）
+- [x] war3rs.ps1 test/build（见下）
+- [x] 登记（TRACKS 行+EVIDENCE 开发列；e0250.md 档尾消费注记**延后**——该档
+      在途归属窗（增补三取证窗）未提交，外科追加待其落库后补，避免blob 卷入）
+- [x] window_stage.py commit
+
+## 验证结果（2026-11-17 实跑，共享树态=三取证窗在途未提交件共存）
+
+- `./war3rs.ps1 test` exit 0：**全量 2401 passed / 0 failed**（基线 2384+本刀
+  17 新测）；evidence_index_format 5/5。
+- `./war3rs.ps1 build` exit 0：workspace release Finished 44.16s。
+- 聚焦：`--lib world_runtime::{softfloat,motion_exec,unit_orders}` 21/21。
+- `cargo check -p war3` 零新警（触及面）。
+- 测试锚独立性：RCP 表=证据 hex 档运行时全量对拍（非反写）；精确值锚
+  （rcp(1)=1.0/rcp(2)=0.5/0÷0=1/sqrt(4)=2/int→f32 钉值）=asm 位级推演值；
+  软算术容差锚（OUT_C 等）=截断+插值固有误差量级注记。
+
+## 沿留与解锁
+
+- 刀2 入口：0xd019c 到期链实参供给层（asm_6f6b2480 在档；6b1500 进度解算/
+  行为域 6f6b3750/订单记录链 6f044150 体未档=先缺口分析）→ tick 真式接线。
+- E-0250 增补三沿留⑰..⑳ 维持；观察者注册站⑱=后续。

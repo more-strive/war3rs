@@ -92,6 +92,18 @@ pub mod formation_band;
 /// （见 [`fog`] 模块档）。
 pub mod fog;
 
+/// 软浮点 ABI 族（E-0250 增补三消费，2026-11-17）——FUN_6f0527e0 家族七
+/// 原语位级转录（截断式无 IEEE 舍入：mul/add/sub/div/rcp/sqrt/int→f32）+
+/// 0x6f952fc0 近似倒数表 1025×u32（hex 档逐字节锁定；跨机确定性算术）。
+pub mod softfloat;
+
+/// 运动执行核（E-0250 主班+增补三消费，2026-11-17）——步进合成
+/// FUN_6f11ff20 全式×施加体 FUN_6f11fba0 主序×位置双域（锚/帧外插+仿射写）
+/// ×重臂 FUN_6f11dfc0×walker FUN_6f036fb0 可执行转录；BSS 零镜像五处=
+/// 显式供给；未闭体（角度主臂/FLT_MAX 三连/ce30/预步）结构化登记不猜
+/// （见 [`motion_exec`] 模块档）。
+pub mod motion_exec;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

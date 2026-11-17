@@ -301,12 +301,16 @@ pub enum MovementPending {
 }
 
 /// 已证 COMISS/CMOVA 夹取的有限值面，不参与运动合成。
+///
+/// 勘误（E-0250 增补三消费刀，2026-11-17）：第二段 asm=JBE skip 形，NaN 取
+/// 「不夹取」（COMISS unordered 置 CF→JBE 跳过）；原 `param4 <= t && t !=
+/// param4` 在 NaN 边缘误取 p4，对齐为正向式 `t > param4`（有序值零差）。
 pub fn clamp_step_time(out_c: f32, mgr_step_cap: f32, param4: f32) -> f32 {
     let mut t = out_c;
     if mgr_step_cap < t {
         t = mgr_step_cap;
     }
-    if param4 <= t && t != param4 {
+    if t > param4 {
         t = param4;
     }
     t

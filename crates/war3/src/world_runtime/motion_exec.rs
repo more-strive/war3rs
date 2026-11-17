@@ -1,0 +1,849 @@
+//! 运动执行核（E-0250 主班+增补一/二/三消费；纯消费零新取证，2026-11-17）。
+//!
+//! 可执行转录链（asm 权威，`_dump/e0250-c3/c4/d1`）：
+//! 步进合成 [`step_compose`]（FUN_6f11ff20 全式）×施加体主序 [`apply_step`]
+//! （FUN_6f11fba0 自 e4f0(1,0,0) 起）×位置双域 [`MotionProvider`]（现行位=
+//! 锚/帧外插读 FUN_6f1095f0+对解 FUN_6f03ebf0+仿射写 FUN_6f10cb20）×重臂
+//! [`MotionQueue::re_arm`]（FUN_6f11dfc0）×到期推进 [`MotionQueue::walk`]
+//! （FUN_6f036fb0 walker）。软浮点全族=[`super::softfloat`]。
+//!
+//! **BSS 零镜像纪律**（E-0250 增补三【九】）：零元 DAT_6fbb81d4、步进门
+//! DAT_6fbc6a48、尾乘窗 DAT_6fbc6a4c、夹取减数 DAT_6fbb81d8 磁盘零≠运行期值
+//! ——一律经 [`MotionCells`] 显式供给，不入常量。
+//!
+//! 未闭边界（结构化登记，不猜不吞）：
+//! - 角度主臂：FUN_6f1b6f70 门后 FUN_6f052db0 体未档 → [`AngleValue::Unclosed`]；
+//! - FLT_MAX 三连（FUN_6f10c690/6f11f460/6f11f480）：体未档 → 装位序 journal
+//!   [`SpeedInstallStep::TrioUnclosed`]，不改 provider 状态（三连若触及
+//!   vel/pos 域=风险披露，非证）；
+//! - ce30（增量写第二原语）体未档：`vel += delta` 语义按两调用点实参构造
+//!   闭环（预步 {−v0x80,−v0x84} 清零 / 装位 {target−v} 到值）；
+//! - 预步 FUN_6f11f9d0（e060/3a0 体未档）不入 [`apply_step`]——模型从
+//!   e4f0(1,0,0) 起；
+//! - 弹环 FUN_6f0351a0/时同步 FUN_6f035010 体未档：fire 集合=due≤now 全弹
+//!   （035010=新顶刷新为模型级）；队内序=(due,serial) 模型级；
+//! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行。
+
+use super::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_rcp, soft_sqrt, soft_sub};
+
+// ===== 常量锚（E-0250 增补三【九】read_bytes 钉值） =====
+
+/// 外插 flush 阈 DAT_6fb59394（位型 0x38d1b717≈1e-4）；重臂下限同 cell。
+const FLUSH_EPS: f32 = 1.0e-4;
+/// 吸附阈 DAT_6fb59398（位型 0x3a83126f=9.7656e-4）。
+const SNAP_EPS: f32 = 9.765_6e-4;
+/// walker 冲零容差 DAT_6fb59470（位型 0x3556bf95≈2.133e-6）。
+const WALKER_TOL: f32 = 2.133e-6;
+/// FLT_MAX DAT_6fb59478（0x7f7fffff）——速度装位三连实参钉值。
+const FLT_MAX_BITS: u32 = 0x7f7f_ffff;
+/// 角度门比较数（位型域比较，0x3727c5ac）。
+const ANGLE_GATE_BITS: u32 = 0x3727_c5ac;
+/// 重入队旗（dfc0 旧条目 |=0x10000）。
+const REARM_OLD_FLAG: u32 = 0x1_0000;
+/// 到期条目旗（池化节点 entry+0x10=0x20000）。
+const ENTRY_FLAG: u32 = 0x2_0000;
+
+// ===== BSS 零镜像 cell 组（运行期值=显式供给） =====
+
+/// BSS 零镜像 cell 组（磁盘零≠运行期值；E-0250 增补三【九】留界五处之四，
+/// 第五处 DAT_6fbb8238=地图域钳制界属 0xd019c 供给层）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionCells {
+    /// DAT_6fbb81d4 零元 cell（步进门 1/零臂输出/冲零/walker 五处同用）。
+    pub zero_cell: f32,
+    /// DAT_6fbc6a48 步进门 2 乘子（「本 tick 可达」量纲候选）。
+    pub step_gate: f32,
+    /// DAT_6fbc6a4c 尾乘窗（OUT_A 两输出式的 t=D6a4c·p5）。
+    pub tail_window: f32,
+    /// DAT_6fbb81d8 夹取减数（cap=[queue+0x48]−D81d8；兼线扫步长）。
+    pub cap_subtrahend: f32,
+}
+
+impl Default for MotionCells {
+    /// 显式供给面（默认 0 仅为构造便利；调用方须按运行期域给值）。
+    fn default() -> Self {
+        Self {
+            zero_cell: 0.0,
+            step_gate: 0.0,
+            tail_window: 0.0,
+            cap_subtrahend: 0.0,
+        }
+    }
+}
+
+// ===== 位置双域（事实R：现行位=锚/帧外插读，非直存） =====
+
+/// 时钟节点（FUN_6f1095f0 域：node+0x40/+0x44/+0x48={锚 x,锚帧 u32,速率}；
+/// 装配方沿留⑲——显式输入）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClockNode {
+    /// node+0x40 锚 x（f32）。
+    pub anchor: f32,
+    /// node+0x44 锚帧（u32 帧计数域）。
+    pub anchor_frame: u32,
+    /// node+0x48 速率。
+    pub rate: f32,
+}
+
+/// 位置提供者（prov：+0x70 锚 x/+0x74 帧/+0x78·0x7c 基点/+0x80·0x84 方向）。
+///
+/// 基点=位置、方向=速度（速度装位 bf30 写 0x80/0x84 域）；现行位=对解
+/// `基点+方向·syn`（FUN_6f03ebf0），syn=锚/帧外插（FUN_6f1095f0）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MotionProvider {
+    /// +0x70 锚 x（f32）。
+    pub anchor: f32,
+    /// +0x74 帧（u32）。
+    pub frame: u32,
+    /// +0x78/+0x7c 位置基点 {x,y}。
+    pub pos: [f32; 2],
+    /// +0x80/+0x84 速度（方向）对 {vx,vy}。
+    pub vel: [f32; 2],
+    /// 写序 journal（每次 cb20 一行；派发对/通知=journal 承载）。
+    pub writes: Vec<ProviderWrite>,
+}
+
+/// 一次仿射写（FUN_6f10cb20 序 + 派发对；bf00 加通知位）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ProviderWrite {
+    /// 写前基点。
+    pub old_pos: [f32; 2],
+    /// 写后基点（=漂移 vel·syn+delta）。
+    pub new_pos: [f32; 2],
+    /// 本次写携带的漂移量（vel·syn）。
+    pub drift: [f32; 2],
+    /// delta 实参。
+    pub delta: [f32; 2],
+    /// vt 槽21 通知位（bf00 flag≠0）。
+    pub notified: bool,
+}
+
+impl MotionProvider {
+    /// 构造（锚/帧/基点/速度=显式输入）。
+    pub fn new(anchor: f32, frame: u32, pos: [f32; 2], vel: [f32; 2]) -> Self {
+        Self {
+            anchor,
+            frame,
+            pos,
+            vel,
+            writes: Vec::new(),
+        }
+    }
+
+    /// syn=锚/帧外插读（FUN_6f10d790→6f108e10→FUN_6f1095f0 全式）。
+    ///
+    /// `v=node.anchor−prov.anchor`（软减）；`|v|<1e-4`（COMISS JBE 正向式=
+    /// `FLUSH_EPS > |v|` 时冲零元）；帧不等（整数域比较）→
+    /// `v += node.rate·int_to_f32(node.anchor_frame−prov.frame)`。
+    pub fn syn(&self, node: &ClockNode, cells: &MotionCells) -> f32 {
+        let mut v = soft_sub(node.anchor, self.anchor);
+        // 冲零门（asm=AND 0x7fffffff 位域幅值后 COMISS；JBE 正向式）。
+        let abs = f32::from_bits(v.to_bits() & 0x7fff_ffff);
+        if FLUSH_EPS > abs {
+            v = cells.zero_cell;
+        }
+        if node.anchor_frame != self.frame {
+            let fd = int_to_f32(node.anchor_frame.wrapping_sub(self.frame) as i32);
+            v = soft_add(v, soft_mul(node.rate, fd));
+        }
+        v
+    }
+
+    /// 对解（FUN_6f03ebf0）：`{pos.x+vel.x·v, pos.y+vel.y·v}`（软乘软加）。
+    pub fn resolve(&self, v: f32) -> [f32; 2] {
+        [
+            soft_add(self.pos[0], soft_mul(self.vel[0], v)),
+            soft_add(self.pos[1], soft_mul(self.vel[1], v)),
+        ]
+    }
+
+    /// 仿射写（FUN_6f10cb20 全式）：syn 重读→`pos += vel·syn + delta`（软乘
+    /// 软加×2）→派发对（FUN_6f10cc20/cce0 经 d7e0；体未档→journal 承载零
+    /// 状态效果，锚/帧写方沿留⑲）。`notified`=bf00 的 vt 槽21 通知位。
+    pub fn affine_write(
+        &mut self,
+        delta: [f32; 2],
+        node: &ClockNode,
+        cells: &MotionCells,
+        notified: bool,
+    ) -> [f32; 2] {
+        let syn = self.syn(node, cells);
+        let drift = [soft_mul(self.vel[0], syn), soft_mul(self.vel[1], syn)];
+        let old = self.pos;
+        self.pos = [
+            soft_add(soft_add(old[0], drift[0]), delta[0]),
+            soft_add(soft_add(old[1], drift[1]), delta[1]),
+        ];
+        self.writes.push(ProviderWrite {
+            old_pos: old,
+            new_pos: self.pos,
+            drift,
+            delta,
+            notified,
+        });
+        self.pos
+    }
+
+    /// 速度装位尾段（FUN_6f120320 转录面）：三连未档（journal 标记由
+    /// [`apply_step`] 记）→`delta={vel.x−prov.vel.x, vel.y−prov.vel.y}`（软
+    /// 减×2）→bf30=cb20({0,0}) 先漂移+ce30 增量 `prov.vel += delta`（语义=
+    /// 两调用点实参构造闭环；flag=1 挂 ce30 段——漂移行不带通知位）。
+    pub fn install_velocity(&mut self, vel: [f32; 2], node: &ClockNode, cells: &MotionCells) {
+        self.affine_write([cells.zero_cell, cells.zero_cell], node, cells, false);
+        let delta = [soft_sub(vel[0], self.vel[0]), soft_sub(vel[1], self.vel[1])];
+        self.vel = [
+            soft_add(self.vel[0], delta[0]),
+            soft_add(self.vel[1], delta[1]),
+        ];
+    }
+}
+
+// ===== 步进合成（FUN_6f11ff20 全式） =====
+
+/// 步进输出三槽（p4=comp+0x38 OUT_A 两输出式、p5=comp+0x50 OUT_B 速度向量、
+/// p6=OUT_C）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StepOutputs {
+    /// OUT_A（comp+0x38/+0x3c）：{t·speed·inv, dz·inv−t·speed}。
+    pub out_a: [f32; 2],
+    /// OUT_B（comp+0x50/+0x54）：速度向量 {dx·inv, dy·inv}。
+    pub out_b: [f32; 2],
+    /// OUT_C：dist/speed。
+    pub out_c: f32,
+    /// 零臂（门 1 `zero_cell ≥ speed` 或门 2 `speed²·D6a48 > dist2`）。
+    pub zero_arm: bool,
+}
+
+/// 步进合成（FUN_6f11ff20；asm 栈槽复用面已按语义展开）。
+///
+/// 序：`dist2=dx²+dy²`→门 1→门 2→`dist=√dist2`→`OUT_C=dist/speed`→
+/// `inv=rcp(OUT_C)`→`OUT_B={dx·inv,dy·inv}`→`t=D6a4c·p5`→
+/// `OUT_A={t·speed·inv, dz·inv−t·speed}`。零臂=三槽全写零元运行期值。
+/// NaN 门语义=COMISS 正向式（门 1 `zero_cell ≥ speed`、门 2 `g2 > dist2`，
+/// NaN 均不入零臂照算）。
+pub fn step_compose(delta: [f32; 3], speed: f32, p5: f32, cells: &MotionCells) -> StepOutputs {
+    let dist2 = soft_add(soft_mul(delta[0], delta[0]), soft_mul(delta[1], delta[1]));
+    let zero_arm_out = StepOutputs {
+        out_a: [cells.zero_cell; 2],
+        out_b: [cells.zero_cell; 2],
+        out_c: cells.zero_cell,
+        zero_arm: true,
+    };
+    if cells.zero_cell >= speed {
+        return zero_arm_out;
+    }
+    let g2 = soft_mul(soft_mul(speed, speed), cells.step_gate);
+    if g2 > dist2 {
+        return zero_arm_out;
+    }
+    let dist = soft_sqrt(dist2);
+    let out_c = soft_div(dist, speed);
+    let inv = soft_rcp(out_c);
+    let out_b = [soft_mul(delta[0], inv), soft_mul(delta[1], inv)];
+    let t = soft_mul(cells.tail_window, p5);
+    let t_speed = soft_mul(t, speed);
+    StepOutputs {
+        out_a: [
+            soft_mul(t_speed, inv),
+            soft_sub(soft_mul(delta[2], inv), t_speed),
+        ],
+        out_b,
+        out_c,
+        zero_arm: false,
+    }
+}
+
+/// 夹取（FUN_6f11fba0 0x6f11fca1..0x6f11fcc3）：`t=min(min(OUT_C,
+/// [queue+0x48]−D81d8), *p4)`（cap=软减；CMOVA/JBE 正向式=两段 `t>x 则取
+/// x`，NaN 不夹取第一段/夹取第二段照 asm）。
+pub fn clamp_step(out_c: f32, queue_next_due: f32, cells: &MotionCells, p4: f32) -> f32 {
+    let cap = soft_sub(queue_next_due, cells.cap_subtrahend);
+    let mut t = out_c;
+    if t > cap {
+        t = cap;
+    }
+    if t > p4 {
+        t = p4;
+    }
+    t
+}
+
+// ===== 角度（FUN_6f1b6f70 门面；主臂体未档） =====
+
+/// comp+0x5c 角度槽：门 `|v²|>0x3727c5ac`（位域幅值比较）过→主臂
+/// FUN_6f052db0 体未档；不过→零元。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AngleValue {
+    /// 零元 cell 值。
+    ZeroCell,
+    /// 主臂未档（结构化登记，不猜值）。
+    Unclosed,
+}
+
+fn angle_of(v2: f32) -> AngleValue {
+    if v2.to_bits() & 0x7fff_ffff > ANGLE_GATE_BITS {
+        AngleValue::Unclosed
+    } else {
+        AngleValue::ZeroCell
+    }
+}
+
+// ===== 到期队列与重臂（事实P/walker） =====
+
+/// 到期条目（池化节点 entry：键=float due、+0x10 旗、+0x18 comp）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct QueueEntry {
+    /// 键=float due（[queue+0x40]+t′）。
+    pub due: f32,
+    /// 入队序（[queue+0x50] serial++）。
+    pub serial: u32,
+    /// 目标 comp（entry+0x18）。
+    pub comp: u32,
+    /// 旗（新=0x20000；重臂旧条目 |=0x10000）。
+    pub flags: u32,
+    /// 已派发（弹环出口；模型级）。
+    pub fired: bool,
+}
+
+/// 到期队列（walker 域：+0x40 last/+0x44 快照域/+0x48 顶 due/+0x4c 旗
+/// bit0 暂停/+0x50 serial；+0x44 语义未档=快照透传槽）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MotionQueue {
+    /// +0x40 last（walker 基时）。
+    pub last: f32,
+    /// +0x44（FUN_6f106520 快照第二槽；语义未档，显式输入透传）。
+    pub field_44: f32,
+    /// +0x48 顶条目 due（空=FLT_MAX 位型）。
+    pub next_due: f32,
+    /// +0x4c 旗（bit0=暂停门）。
+    pub flags_4c: u32,
+    /// +0x50 serial。
+    pub serial: u32,
+    /// 条目池（队内序=(due,serial) 模型级；弹环体未档=due≤now 全弹）。
+    pub entries: Vec<QueueEntry>,
+}
+
+impl Default for MotionQueue {
+    fn default() -> Self {
+        Self {
+            last: 0.0,
+            field_44: 0.0,
+            next_due: f32::MAX,
+            flags_4c: 0,
+            serial: 0,
+            entries: Vec::new(),
+        }
+    }
+}
+
+impl MotionQueue {
+    /// FUN_6f1064a0 队选位（模型面=单队列恒主队；mgr+0xbc/+0x110 二选一由
+    /// [comp+0x14] bit31 决定——多队列宿主域=调用方持有多个 MotionQueue）。
+    pub fn paused(&self) -> bool {
+        self.flags_4c & 1 != 0
+    }
+
+    /// 只读快照（FUN_6f106520）：`{last(+0x40), field_44(+0x44)}`→comp
+    /// +0x60/+0x64。
+    pub fn snapshot(&self) -> [f32; 2] {
+        [self.last, self.field_44]
+    }
+
+    /// 重臂（FUN_6f11dfc0 全式）：旧条目 |=0x10000；`t'=max(t,1e-4)`（NaN
+    /// 照传）；`serial++`；`due=soft_add(last,t′)`；池化插入（(due,serial)
+    /// 序）；顶 due 刷新。返回新条目下标（comp+0x1c 承载位）。
+    pub fn re_arm(&mut self, old_entry: Option<usize>, comp: u32, t: f32) -> usize {
+        if let Some(i) = old_entry {
+            self.entries[i].flags |= REARM_OLD_FLAG;
+        }
+        let t_prime = if FLUSH_EPS > t { FLUSH_EPS } else { t };
+        self.serial = self.serial.wrapping_add(1);
+        let due = soft_add(self.last, t_prime);
+        let entry = QueueEntry {
+            due,
+            serial: self.serial,
+            comp,
+            flags: ENTRY_FLAG,
+            fired: false,
+        };
+        let idx = self
+            .entries
+            .partition_point(|e| (e.due, e.serial) < (due, entry.serial));
+        self.entries.insert(idx, entry);
+        if due < self.next_due {
+            self.next_due = due;
+        }
+        idx
+    }
+
+    /// walker 推进（FUN_6f036fb0 全式；this=queue、ECX=时间指针）。
+    ///
+    /// 暂停门→恒返 1 零动作；`now=soft_add(last,t)`；`next_due>now`→
+    /// `last=now` 零派发；否则到期臂：`carry=soft_sub(now,next_due)`、
+    /// `|carry−zero|<2.13e-6`（CMOVA 正向式）→carry=零元、`last=next_due`、
+    /// 弹环（due≤now 全弹——0351a0 体未档，集合口径=模型级）、时同步
+    /// （next_due=新顶，035010 体未档=模型级）、`last=carry`。返回派发集。
+    pub fn walk(&mut self, t: f32, cells: &MotionCells) -> Vec<QueueEntry> {
+        if self.paused() {
+            return Vec::new();
+        }
+        let now = soft_add(self.last, t);
+        if self.next_due > now {
+            self.last = now;
+            return Vec::new();
+        }
+        let mut carry = soft_sub(now, self.next_due);
+        let diff = soft_sub(carry, cells.zero_cell);
+        if WALKER_TOL > f32::from_bits(diff.to_bits() & 0x7fff_ffff) {
+            carry = cells.zero_cell;
+        }
+        self.last = self.next_due;
+        let mut fired = Vec::new();
+        while self.entries.first().is_some_and(|e| !(e.due > now)) {
+            fired.push(self.entries.remove(0));
+        }
+        self.next_due = self.entries.first().map(|e| e.due).unwrap_or(f32::MAX);
+        self.last = carry;
+        fired
+    }
+}
+
+// ===== 施加体主序（FUN_6f11fba0 自 e4f0(1,0,0) 起） =====
+
+/// 运动组件槽位（comp：+0x30 旗/+0x38 OUT_A/+0x40 镜像/+0x48·4c z 域/
+/// +0x50 OUT_B/+0x58 |v|/+0x5c 角度/+0x60·64 快照/+0x74·78 镜像/+0x1c 队条目）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MotionComp {
+    /// +0x30 旗（bit1=e4f0 位）。
+    pub state_30: u32,
+    /// +0x38/+0x3c OUT_A 两输出式。
+    pub out_a: [f32; 2],
+    /// +0x40/+0x44 现位镜像（施加体每轮自对解重写）。
+    pub cur_mirror: [f32; 2],
+    /// +0x48（*p1 写槽；z 基域——p1 业务名沿留⑯）。
+    pub z_basis: f32,
+    /// +0x4c（p3[2] 写槽）。
+    pub z_target: f32,
+    /// +0x50/+0x54 OUT_B 速度向量。
+    pub out_b: [f32; 2],
+    /// +0x58 |v|。
+    pub v_magnitude: f32,
+    /// +0x5c 角度（主臂未档）。
+    pub angle: AngleValue,
+    /// +0x60/+0x64 快照槽（queue.last/queue.+0x44）。
+    pub snap_slots: [f32; 2],
+    /// +0x74 speed 镜像。
+    pub speed_mirror: f32,
+    /// +0x78 *p4 镜像。
+    pub p4_mirror: f32,
+    /// +0x1c 队条目下标（comp 承载位）。
+    pub queue_entry: Option<usize>,
+}
+
+impl Default for MotionComp {
+    fn default() -> Self {
+        Self {
+            state_30: 0,
+            out_a: [0.0; 2],
+            cur_mirror: [0.0; 2],
+            z_basis: 0.0,
+            z_target: 0.0,
+            out_b: [0.0; 2],
+            v_magnitude: 0.0,
+            angle: AngleValue::ZeroCell,
+            snap_slots: [0.0; 2],
+            speed_mirror: 0.0,
+            p4_mirror: 0.0,
+            queue_entry: None,
+        }
+    }
+}
+
+/// 施加体实参（fba0 五参+宿主域）。
+#[derive(Debug, Clone, Copy)]
+pub struct ApplyArgs {
+    /// *p1（comp+0x48 写槽；opx 域）。
+    pub opx: f32,
+    /// *p2 速度。
+    pub speed: f32,
+    /// p3 三元组 {t0,t1,t2}。
+    pub target: [f32; 3],
+    /// *p4（BSS 8240 运行期值；夹取第二成员）。
+    pub p4: f32,
+    /// *p5（下单域 param_5；尾乘窗乘子源）。
+    pub p5: f32,
+    /// comp 身份（队条目 entry+0x18）。
+    pub comp_id: u32,
+}
+
+/// 施加序 journal 步（审计带；未闭体=显式行）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum ApplyStep {
+    /// e4f0 置位（+0x30|=2）。
+    StateOn,
+    /// e4f0 清位（+0x30&=~2；p1=0 支）。
+    StateOff,
+    /// 步进合成零臂触发。
+    StepZeroArm,
+    /// 吸附臂写（bf00：对解重读+目标 delta+通知）。
+    SnapWrite { target: [f32; 2], landed: [f32; 2] },
+    /// 快照（comp+0x60/+0x64）。
+    Snapshot([f32; 2]),
+    /// 重臂（due/serial）。
+    ReArmed { due: f32, serial: u32 },
+    /// 速度装位三连（FUN_6f10c690/6f11f460/6f11f480 体未档；不改状态）。
+    TrioUnclosed { arg_bits: u32 },
+    /// 速度装位尾段完成（vel 新值）。
+    VelocityInstalled([f32; 2]),
+}
+
+/// 施加体主序结果。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ApplyOutcome {
+    /// 施加后 comp 槽位（调用方持有方为真源；此为快照）。
+    pub journal: Vec<ApplyStep>,
+    /// 步进输出（OUT_A/OUT_B/OUT_C+零臂位）。
+    pub step: StepOutputs,
+    /// 夹取后 t（重臂实参）。
+    pub clamped_t: f32,
+}
+
+/// 施加体主序（FUN_6f11fba0；预步 6f11f9d0 未入模型——e060/3a0 体未档）。
+///
+/// 全序：e4f0(1,0,0)→speed/p4 镜像→syn 读+对解→镜像/槽写→三槽软减→
+/// [`step_compose`]→[`clamp_step`]→|v|/角度→吸附臂（`SNAP_EPS>|v|−zero|`
+/// JBE 正向式）→快照→[`MotionQueue::re_arm`]（夹取 t）→速度装位→
+/// e4f0(0,1,1)。
+pub fn apply_step(
+    comp: &mut MotionComp,
+    prov: &mut MotionProvider,
+    queue: &mut MotionQueue,
+    node: &ClockNode,
+    args: &ApplyArgs,
+    cells: &MotionCells,
+) -> ApplyOutcome {
+    let mut journal = Vec::new();
+    comp.state_30 |= 2;
+    journal.push(ApplyStep::StateOn);
+    comp.speed_mirror = args.speed;
+    comp.p4_mirror = args.p4;
+
+    let syn = prov.syn(node, cells);
+    let cur = prov.resolve(syn);
+    comp.cur_mirror = cur;
+    comp.z_basis = args.opx;
+    comp.z_target = args.target[2];
+    let delta = [
+        soft_sub(args.target[0], cur[0]),
+        soft_sub(args.target[1], cur[1]),
+        soft_sub(args.target[2], args.opx),
+    ];
+    let step = step_compose(delta, args.speed, args.p5, cells);
+    comp.out_a = step.out_a;
+    comp.out_b = step.out_b;
+    if step.zero_arm {
+        journal.push(ApplyStep::StepZeroArm);
+    }
+
+    let clamped_t = clamp_step(step.out_c, queue.next_due, cells, args.p4);
+    let v2 = soft_add(
+        soft_mul(comp.out_b[0], comp.out_b[0]),
+        soft_mul(comp.out_b[1], comp.out_b[1]),
+    );
+    comp.v_magnitude = soft_sqrt(v2);
+    comp.angle = angle_of(v2);
+
+    let diff = soft_sub(comp.v_magnitude, cells.zero_cell);
+    if SNAP_EPS > f32::from_bits(diff.to_bits() & 0x7fff_ffff) {
+        let syn2 = prov.syn(node, cells);
+        let resolved2 = prov.resolve(syn2);
+        let snap_delta = [
+            soft_sub(args.target[0], resolved2[0]),
+            soft_sub(args.target[1], resolved2[1]),
+        ];
+        let landed = prov.affine_write(snap_delta, node, cells, true);
+        journal.push(ApplyStep::SnapWrite {
+            target: [args.target[0], args.target[1]],
+            landed,
+        });
+    }
+
+    let snap = queue.snapshot();
+    comp.snap_slots = snap;
+    journal.push(ApplyStep::Snapshot(snap));
+
+    let old = comp.queue_entry;
+    let idx = queue.re_arm(old, args.comp_id, clamped_t);
+    comp.queue_entry = Some(idx);
+    journal.push(ApplyStep::ReArmed {
+        due: queue.entries[idx].due,
+        serial: queue.entries[idx].serial,
+    });
+
+    // 速度装位（FUN_6f120320）：三连未档→journal；尾段=bf30 转录面。
+    journal.push(ApplyStep::TrioUnclosed {
+        arg_bits: FLT_MAX_BITS,
+    });
+    prov.install_velocity(comp.out_b, node, cells);
+    journal.push(ApplyStep::VelocityInstalled(prov.vel));
+
+    comp.state_30 &= !2;
+    journal.push(ApplyStep::StateOff);
+    ApplyOutcome {
+        journal,
+        step,
+        clamped_t,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cells(step_gate: f32, tail_window: f32) -> MotionCells {
+        MotionCells {
+            zero_cell: 0.0,
+            step_gate,
+            tail_window,
+            cap_subtrahend: 0.0,
+        }
+    }
+
+    #[test]
+    fn step_compose_velocity_vector_and_out_a() {
+        // delta=(3,4,0)/speed=5：dist=5、OUT_C=1、inv≈1、OUT_B=(3,4)（速度
+        // 向量幅值=speed）；t=tail·p5=1、OUT_A={5·1·1, 0−5}。
+        let c = cells(1.0, 1.0);
+        let s = step_compose([3.0, 4.0, 0.0], 5.0, 1.0, &c);
+        assert!(!s.zero_arm);
+        // 容差=软浮点截断+rcp 插值固有误差量级（非 IEEE 精确）。
+        assert!((s.out_c - 1.0).abs() < 1e-4, "OUT_C={}", s.out_c);
+        assert!((s.out_b[0] - 3.0).abs() < 1e-3 && (s.out_b[1] - 4.0).abs() < 1e-3);
+        let mag = soft_sqrt(soft_add(
+            soft_mul(s.out_b[0], s.out_b[0]),
+            soft_mul(s.out_b[1], s.out_b[1]),
+        ));
+        assert!((mag - 5.0).abs() < 1e-3, "|OUT_B|={mag}");
+        assert!((s.out_a[0] - 5.0).abs() < 1e-3, "OUT_A[0]={}", s.out_a[0]);
+        assert!((s.out_a[1] - -5.0).abs() < 1e-3, "OUT_A[1]={}", s.out_a[1]);
+    }
+
+    #[test]
+    fn step_compose_zero_arms() {
+        let c = cells(1.0, 1.0);
+        // 门 1：zero_cell ≥ speed（speed=0）→零臂全输出=零元值。
+        let z = cells_zero_cell();
+        let s = step_compose([3.0, 4.0, 0.0], 0.0, 1.0, &z);
+        assert!(s.zero_arm);
+        assert_eq!(s.out_b, [0.125; 2], "零臂输出=零元运行期值非字面 0");
+        assert_eq!(s.out_c, 0.125);
+        // 门 2：speed²·gate > dist2 →零臂。
+        let s2 = step_compose([3.0, 4.0, 0.0], 5.0, 1.0, &cells(100.0, 1.0));
+        assert!(s2.zero_arm);
+        // NaN speed：两门均不入零臂（COMISS 正向式）照算。
+        let s3 = step_compose([3.0, 4.0, 0.0], f32::NAN, 1.0, &c);
+        assert!(!s3.zero_arm, "NaN 不入零臂");
+    }
+
+    fn cells_zero_cell() -> MotionCells {
+        MotionCells {
+            zero_cell: 0.125,
+            step_gate: 1.0,
+            tail_window: 1.0,
+            cap_subtrahend: 0.0,
+        }
+    }
+
+    #[test]
+    fn clamp_two_level_min() {
+        let c = cells(1.0, 1.0);
+        // min(min(OUT_C, next_due−sub), p4)。
+        assert_eq!(clamp_step(5.0, 10.0, &c, 100.0), 5.0);
+        assert_eq!(clamp_step(5.0, 3.0, &c, 100.0), 3.0, "第一层 cap");
+        assert_eq!(clamp_step(5.0, 10.0, &c, 2.0), 2.0, "第二层 p4");
+        // cap 经软减（cap_subtrahend 参与软算术）。
+        let c2 = MotionCells {
+            cap_subtrahend: 1.0,
+            ..c
+        };
+        assert_eq!(clamp_step(5.0, 4.0, &c2, 100.0), 3.0);
+    }
+
+    #[test]
+    fn provider_syn_extrapolation_and_resolve() {
+        // 锚差 0（|v|<1e-4 冲零）+帧差 10·rate 0.5 → syn=5；对解=base+vel·5。
+        let node = ClockNode {
+            anchor: 10.0,
+            anchor_frame: 100,
+            rate: 0.5,
+        };
+        let prov = MotionProvider::new(10.0, 90, [0.0, 0.0], [2.0, 3.0]);
+        let c = cells(1.0, 1.0);
+        let syn = prov.syn(&node, &c);
+        assert!((syn - 5.0).abs() < 1e-4, "syn={syn}");
+        let pos = prov.resolve(syn);
+        assert!((pos[0] - 10.0).abs() < 1e-3 && (pos[1] - 15.0).abs() < 1e-3);
+        // 帧相等且锚差 ≥1e-4 → v=锚差保留。
+        let prov2 = MotionProvider::new(9.0, 100, [0.0, 0.0], [0.0, 0.0]);
+        let syn2 = prov2.syn(&node, &c);
+        assert!((syn2 - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn affine_write_drift_and_delta() {
+        let node = ClockNode {
+            anchor: 0.0,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let c = cells(1.0, 1.0);
+        let mut prov = MotionProvider::new(0.0, 0, [1.0, 2.0], [2.0, 3.0]);
+        // 同锚同帧 → syn 冲零 → 漂移 0；pos += delta。
+        let np = prov.affine_write([0.5, 0.5], &node, &c, true);
+        assert_eq!(np, [1.5, 2.5]);
+        assert_eq!(prov.writes.len(), 1);
+        assert!(prov.writes[0].notified);
+        assert_eq!(prov.writes[0].drift, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn re_arm_floor_serial_and_old_flag() {
+        let mut q = MotionQueue::default();
+        let c = cells(1.0, 1.0);
+        let i0 = q.re_arm(None, 7, 0.0);
+        // t=0 → t'=1e-4 下限；due=last+1e-4。
+        assert!((q.entries[i0].due - 1.0e-4).abs() < 1e-9);
+        assert_eq!(q.entries[i0].serial, 1);
+        assert_eq!(q.entries[i0].flags, ENTRY_FLAG);
+        assert_eq!(q.next_due, q.entries[i0].due);
+        // 重臂：旧条目 |=0x10000；serial 递增。
+        q.last = 10.0;
+        let i1 = q.re_arm(Some(i0), 7, 5.0);
+        assert_eq!(q.entries[i0].flags, ENTRY_FLAG | REARM_OLD_FLAG);
+        assert_eq!(q.entries[i1].serial, 2);
+        assert!((q.entries[i1].due - 15.0).abs() < 1e-4);
+        // NaN t：CMOVA 不取 → t'=NaN 照传（soft_add NaN 传播）。
+        let i2 = q.re_arm(None, 7, f32::NAN);
+        assert!(q.entries[i2].due.is_nan());
+    }
+
+    #[test]
+    fn walk_pause_due_and_carry_flush() {
+        let c = cells(1.0, 1.0);
+        // 暂停门。
+        let mut q = MotionQueue {
+            flags_4c: 1,
+            ..Default::default()
+        };
+        q.re_arm(None, 1, 1.0);
+        assert!(q.walk(100.0, &c).is_empty());
+        // 未到期：last=now 零派发。
+        let mut q = MotionQueue::default();
+        q.re_arm(None, 1, 10.0);
+        assert!(q.walk(5.0, &c).is_empty());
+        assert!((q.last - 5.0).abs() < 1e-5);
+        // 到期：弹发+carry（now−due 保留）。
+        let mut q = MotionQueue::default();
+        q.re_arm(None, 42, 10.0);
+        let fired = q.walk(12.0, &c);
+        assert_eq!(fired.len(), 1);
+        assert_eq!(fired[0].comp, 42);
+        assert!((q.last - 2.0).abs() < 1e-4, "carry=now−due");
+        assert!(q.entries.is_empty());
+        assert_eq!(q.next_due, f32::MAX);
+        // 冲零：|carry−zero|<2.13e-6 → carry=零元。
+        let mut q = MotionQueue::default();
+        q.re_arm(None, 42, 10.0);
+        let _ = q.walk(10.0 + 1.0e-9, &c);
+        assert_eq!(q.last, 0.0, "容差内冲零");
+    }
+
+    #[test]
+    fn apply_step_snap_path_via_zero_arm() {
+        // 零臂（门 2）→OUT_B=零元 →|v|=0 →|v|−zero|=0<吸附阈 →吸附臂落点=
+        /// 目标点；快照/重臂/速度装位/清位全序走通。
+        let c = cells(1_000.0, 1.0);
+        let node = ClockNode {
+            anchor: 0.0,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let mut comp = MotionComp::default();
+        let mut prov = MotionProvider::new(0.0, 0, [0.0, 0.0], [0.0, 0.0]);
+        let mut queue = MotionQueue::default();
+        let args = ApplyArgs {
+            opx: 0.0,
+            speed: 5.0,
+            target: [3.0, 4.0, 0.0],
+            p4: 1.0,
+            p5: 1.0,
+            comp_id: 9,
+        };
+        let out = apply_step(&mut comp, &mut prov, &mut queue, &node, &args, &c);
+        assert!(out.step.zero_arm);
+        assert!(prov.writes.iter().any(|w| w.notified), "吸附臂 bf00 通知位");
+        let landed = prov.pos;
+        assert!(
+            (landed[0] - 3.0).abs() < 1e-3 && (landed[1] - 4.0).abs() < 1e-3,
+            "吸附落点=目标 {landed:?}"
+        );
+        assert!(
+            matches!(comp.angle, AngleValue::ZeroCell),
+            "零臂 v² 不过角度门"
+        );
+        assert_eq!(comp.state_30 & 2, 0, "尾 e4f0 清位");
+        assert!(matches!(out.journal.last(), Some(ApplyStep::StateOff)));
+        assert!(out
+            .journal
+            .iter()
+            .any(|s| matches!(s, ApplyStep::TrioUnclosed { .. })));
+        // 重臂以夹取 t：零臂 OUT_C=0 → t=min(0,cap,p4)=0 → t'=1e-4 下限。
+        assert!((queue.entries[comp.queue_entry.unwrap()].due - 1.0e-4).abs() < 1e-9);
+        // 速度装位：OUT_B=零元 → vel 装零元。
+        assert_eq!(prov.vel, [c.zero_cell; 2]);
+    }
+
+    #[test]
+    fn apply_step_move_path_and_clamp() {
+        // 直线移动：OUT_B=(60,80)、|v|=100、夹取双层生效、角度主臂未闭。
+        let c = cells(1.0, 1.0);
+        let node = ClockNode {
+            anchor: 0.0,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let mut comp = MotionComp::default();
+        let mut prov = MotionProvider::new(0.0, 0, [0.0, 0.0], [0.0, 0.0]);
+        let mut queue = MotionQueue {
+            next_due: 3.0,
+            ..Default::default()
+        };
+        let args = ApplyArgs {
+            opx: 0.0,
+            speed: 100.0,
+            target: [300.0, 400.0, 0.0],
+            p4: 1000.0,
+            p5: 1.0,
+            comp_id: 1,
+        };
+        let out = apply_step(&mut comp, &mut prov, &mut queue, &node, &args, &c);
+        assert!(!out.step.zero_arm);
+        assert!((out.clamped_t - 3.0).abs() < 1e-4, "cap=next_due−sub 夹取");
+        assert!(
+            (comp.v_magnitude - 100.0).abs() < 0.2,
+            "|v|={}",
+            comp.v_magnitude
+        );
+        assert!(matches!(comp.angle, AngleValue::Unclosed), "v²=10⁴ 过门");
+        // 非吸附：|v|−0=100 ≥ 吸附阈 →无 bf00 写。
+        assert!(!prov.writes.iter().any(|w| w.notified));
+        // 速度装位=OUT_B。
+        assert!(
+            (prov.vel[0] - comp.out_b[0]).abs() < 1e-3
+                && (prov.vel[1] - comp.out_b[1]).abs() < 1e-3
+        );
+        // 重臂 due=last(0)+min(5,3,1000)=3。
+        let e = &queue.entries[comp.queue_entry.unwrap()];
+        assert!((e.due - 3.0).abs() < 1e-4);
+    }
+}
