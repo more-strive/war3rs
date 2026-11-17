@@ -1,0 +1,8 @@
+{
+  "name": "e0250-mov-b3-grid",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f030d70","0x6f771060","0x6f727510"
+    ]}}
+  ]
+}

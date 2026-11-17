@@ -1,0 +1,12 @@
+{
+  "name": "e0250-mov-b4-map",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f7231a0","0x6f727550","0x6f0f5a80"
+    ]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f10cb20"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f10bf00"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f108da0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f5df1e0"}}
+  ]
+}

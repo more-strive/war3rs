@@ -1,0 +1,9 @@
+{
+  "name": "e0250-mov-e-stepper",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f10bf30","0x6f10c640","0x6f115650","0x6f11fba0","0x6f120130","0x6f773f50",
+      "0x6f5df420","0x6f5df480","0x6f3b6b70","0x6f8a9b30","0x6f108da0"
+    ]}}
+  ]
+}

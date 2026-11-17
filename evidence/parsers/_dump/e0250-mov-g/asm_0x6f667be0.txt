@@ -1,0 +1,15 @@
+0x6f667be0: PUSH EBP
+0x6f667be1: MOV EBP, ESP
+0x6f667be3: MOV ECX, dword ptr [ECX + 0x1ec]
+0x6f667be9: TEST ECX, ECX
+0x6f667beb: JNZ 0x6f667bfc
+0x6f667bed: MOV EAX, dword ptr [EBP + 0x8]
+0x6f667bf0: MOV ECX, dword ptr [0x6fbb81d4]
+0x6f667bf6: MOV dword ptr [EAX], ECX
+0x6f667bf8: POP EBP
+0x6f667bf9: RET 0x4
+0x6f667bfc: PUSH dword ptr [EBP + 0x8]
+0x6f667bff: CALL 0x6f5df170
+0x6f667c04: MOV EAX, dword ptr [EBP + 0x8]
+0x6f667c07: POP EBP
+0x6f667c08: RET 0x4

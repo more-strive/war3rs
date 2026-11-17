@@ -1,0 +1,10 @@
+{
+  "name": "e0250-mov-d2-poswrite",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f108e10","0x6f10cb20"
+    ]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f10d790"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f10bf00"}}
+  ]
+}

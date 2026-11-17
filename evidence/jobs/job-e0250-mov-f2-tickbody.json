@@ -1,0 +1,11 @@
+{
+  "name": "e0250-mov-f2-tickbody",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f02efc0","0x6f02ee90","0x6f02ef50"
+    ]}},
+    {"tool":"resolve_containing_procedure","args":{"address":"0x6f02ef2d"}},
+    {"tool":"resolve_containing_procedure","args":{"address":"0x6f02efa0"}},
+    {"tool":"resolve_containing_procedure","args":{"address":"0x6f03100b"}}
+  ]
+}

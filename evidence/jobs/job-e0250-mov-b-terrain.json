@@ -1,0 +1,10 @@
+{
+  "name": "e0250-mov-b-terrain",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f1e8440","0x6f1f6c60","0x6f1e59c0","0x6f1e5a10","0x6f1e5920","0x6f1e3280","0x6f1f0ec0"
+    ]}},
+    {"tool":"xrefs","args":{"address":"0x6f965e60"}},
+    {"tool":"xrefs","args":{"address":"0x6f965e58"}}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "e0250-mov-a2-prims",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f03b720","0x6f03b630","0x6f667be0","0x6f667bc0","0x6f6685c0","0x6f044150",
+      "0x6f1e94b0","0x6f1e90d0","0x6f1e9710","0x6f03e260","0x6f630f20",
+      "0x6f1d1550","0x6f037350","0x6f1d17d0","0x6f1fba70","0x6f1d03d0"
+    ]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f1e9470"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f1e66b0"}}
+  ]
+}

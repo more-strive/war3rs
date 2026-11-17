@@ -1,0 +1,12 @@
+{
+  "name": "e0250-mov-b2-pathcore",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f030eb0","0x6f1e3be0","0x6f76e5f0","0x6f108da0","0x6f10d7e0","0x6f10cc20","0x6f10cce0"
+    ]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f1e8440"}},
+    {"tool":"callers","args":{"address":"0x6f10cb20"}},
+    {"tool":"callers","args":{"address":"0x6f10bf00"}},
+    {"tool":"callers","args":{"address":"0x6f108da0"}}
+  ]
+}

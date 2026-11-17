@@ -1,0 +1,752 @@
+E-0250 单位移动子系统契约取证摘要（自足；生成器 probe_e0250_mov.py，python -I 双跑同哈希）
+目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（每份 raw subject.digest 断言同值）
+
+【〇】raw 覆盖账本（job → raw）
+- e0250-mov-a-natives → evidence/raw/out-20261117013915-mov-a-bqfd.json sha256 45f08f903f3a990705d2082ac8057f789a677383e44803745b7821f32d762a4c
+- e0250-mov-a2-prims → evidence/raw/out-20261117014423-mov-a2-k2if.json sha256 3348d73cb916bc5b03dc21ee08bc2ac0be6fd4ce9f8d221c808b4a3731a052e8
+- e0250-mov-a3-cores → evidence/raw/out-20261117014707-mov-a3-2w49.json sha256 cf7bf84f35d1715fb99bcb8ab53e34694355e4b72d71f26dbecaacc003108148
+- e0250-mov-b-terrain → evidence/raw/out-20261117015201-mov-b-lc39.json sha256 5963bbdfad616d80d6b52486cd2ae7d6f5614aa6ee7cea509a17f61b842a3873
+- e0250-mov-b2-pathcore → evidence/raw/out-20261117015249-mov-b2-xvdn.json sha256 97a6d20c1ba40857ae2efcc3689102a0c5f0bdfad0eb9f25c26f9e1e380c1eb1
+- e0250-mov-b3-grid → evidence/raw/out-20261117015352-mov-b3-ra1j.json sha256 7ded8adf6b82d13ed442b34d4f0fb328cc544a2480e1740ea9c6b315004e7dd8
+- e0250-mov-b4-map → evidence/raw/out-20261117015421-mov-b4-83m5.json sha256 cc50ffb2855d100cec4234cbee3e431977e31ddee628f07b25fdcf62372732aa
+- e0250-mov-d-unitpos → evidence/raw/out-20261117014951-mov-d-0890.json sha256 d5808c654984660b84c74418a764c1b2ab444db45eb41c894529a717f12e808b
+- e0250-mov-d2-poswrite → evidence/raw/out-20261117015057-mov-d2-j4jy.json sha256 050ff783a8d8b243dfd5fce9e9476f6a6b64fc2e05e2b18903f1ddd76dd63d1d
+- e0250-mov-e-stepper → evidence/raw/out-20261117015532-mov-e-eay8.json sha256 724f3f4ef2ed43f64d693c2f6830b14101218a827e79be79dba93a69afeca6bd
+- e0250-mov-f-motion → evidence/raw/out-20261117015726-mov-f-csem.json sha256 9bd19ccbd9b05c56f6ec904ae9464a67f61a81acb2017f1884c31b99c24b326f
+- e0250-mov-f2-tickbody → evidence/raw/out-20261117015827-mov-f2-inbj.json sha256 c004e737cf7353ce3c082838e93d61ce9debfdf134dd9958458d6f0a775a43d2
+- e0250-mov-f3-batch → evidence/raw/out-20261117015911-mov-f3-ztzg.json sha256 f6065c40cb81bc2404c4bb80af79b1b6b1e03215e151acf5cd01724f0218494f
+- e0250-mov-g-asm → evidence/raw/out-20261117020559-mov-g-e2ka.json sha256 f7acc2c64d1c130372aa6ab774aada36c382d625c9cd76eae3b84c816271aa6b
+- e0250-mov-h-final → evidence/raw/out-20261117020941-mov-h-sbij.json sha256 7eb2bda41099adaa0f4bf27d56e857382d52f4ada0ccb2db2542f972ff375d57
+- e0250-mov-i-upstream → evidence/raw/out-20261117021102-mov-i-lvfp.json sha256 02be42e6195cf53bc9004befb863a558fc60f5eddf7f4d5b08b87251a0fe10f6
+- e0250-mov-j-consumers → evidence/raw/out-20261117021201-mov-j-4yuh.json sha256 11ba78e8eb414f3ee5df2089cbfb9afd77a2aa8c72f8c082630474f9416e27de
+- e0250-mov-k-z → evidence/raw/out-20261117021547-mov-k-5y2e.json sha256 d716c6cb0b20d67aa5fee5ea1f386ccc7df12833b5729e13f1a639fea1f1d8e4
+
+【一】订单下发链（native 权威体）
+- IssuePointOrderById FUN_6f1e9470 = thiscall ECX=单位句柄；FUN_6f1d1550(ECX)=引擎对象解析；
+  game 对象 vt+0x64（槽25）取 issuing player；尾调 FUN_6f1e94b0（thiscall ECX=单位；栈参 game/player/0/订单id/x/y）。
+0x6f1e9470: PUSH EBP
+0x6f1e9471: MOV EBP, ESP
+0x6f1e9473: MOV ECX, dword ptr [EBP + 0x8]
+0x6f1e9476: PUSH ESI
+0x6f1e9477: CALL 0x6f1d1550
+0x6f1e947c: MOV ESI, EAX
+0x6f1e947e: TEST ESI, ESI
+0x6f1e9480: JNZ 0x6f1e9485
+0x6f1e9482: POP ESI
+0x6f1e9483: POP EBP
+0x6f1e9484: RET
+0x6f1e9485: MOV EAX, dword ptr [ESI]
+0x6f1e9487: MOV ECX, ESI
+0x6f1e9489: CALL dword ptr [EAX + 0x64]
+0x6f1e948c: PUSH dword ptr [EBP + 0x14]
+0x6f1e948f: PUSH dword ptr [EBP + 0x10]
+0x6f1e9492: PUSH dword ptr [EBP + 0xc]
+0x6f1e9495: PUSH 0x0
+0x6f1e9497: PUSH EAX
+0x6f1e9498: PUSH ESI
+0x6f1e9499: CALL 0x6f1e94b0
+0x6f1e949e: ADD ESP, 0x18
+0x6f1e94a1: POP ESI
+0x6f1e94a2: POP EBP
+0x6f1e94a3: RET
+- 同族：IssueImmediateOrderById 0x6f1e90a0→FUN_6f1e90d0；IssueTargetOrderById 0x6f1e96c0→FUN_6f1e9710；
+  IssueInstantPointOrderById 0x6f1e9140→FUN_6f6806d0（返 0/0xdc 门）；IssuePointOrderByIdLoc 0x6f1e9610=location+0x24/+0x28 展开。
+- 订单点读 GetOrderPointX/Y 0x6f1e35c0/0x6f1e3610：事件上下文码 0x27→FUN_6f1e42d0+FUN_6f248370 / 0x4c→FUN_6f1e34f0，
+  订单记录 +0x48/+0x4c=订单点 x/y；GetUnitCurrentOrder 0x6f1e5f80=订单记录 +0x24（0xffffffff=无/尾）。
+
+【二】订单队列推入原语（三型）
+
+- FUN_6f680620（点单推入，thiscall ECX=单位）：门 [unit+0x1e0]&[unit+0x1dc]!=0xffffffff；
+  沿 FUN_6f044150（脚本体 ctx+0x54=订单记录）迭代：记录 vt+0xa0 取当前订单 id==入参则 vt+0x25c(订单id,player,x,y,3) 推入；
+  退出条件 (记录+0x28 & 记录+0x24)==0xffffffff；返码 0=受理 / 0xb9=队满 / 0xdd=未识别；
+  队列计数=记录 +0x3c/+0x40/+0x44（三槽，<1 语义见体）。
+int FUN_6f680620(undefined4 param_1,undefined4 param_2,int param_3,undefined4 param_4,
+                undefined4 param_5)
+
+{
+  int *piVar1;
+  int iVar2;
+  int in_ECX;
+  int iVar3;
+  
+  iVar3 = 0xdd;
+  if ((*(uint *)(in_ECX + 0x1e0) & *(uint *)(in_ECX + 0x1dc)) != 0xffffffff) {
+    piVar1 = (int *)FUN_6f044150();
+    while (piVar1 != (int *)0x0) {
+      iVar2 = (**(code **)(*piVar1 + 0xa0))();
+      if (param_3 == iVar2) {
+        iVar2 = (**(code **)(*piVar1 + 0x25c))(param_1,param_2,param_4,param_5,3);
+        if (iVar2 == 0) {
+          if (piVar1[0x10] < 1) {
+            if ((piVar1[0xf] < 1) && (piVar1[0x11] < 1)) {
+              return 0;
+            }
+            iVar2 = 0xb9;
+          }
+          else {
+            iVar2 = 0xdd;
+          }
+        }
+      }
+      else {
+        iVar2 = 0xdd;
+      }
+      if (iVar2 < iVar3) {
+        iVar3 = iVar2;
+      }
+      if ((piVar1[10] & piVar1[9]) == 0xffffffff) {
+        return iVar3;
+      }
+      piVar1 = (int *)FUN_6f044150();
+    }
+  }
+  return iVar3;
+}
+- FUN_6f680540（立即单）：0xd0005=stop 恒返 0；0xd0004 门=[unit+0x5c]&0x100；推入=vt+0x264(订单id,player,3)。
+- FUN_6f6806d0（即时点单）：推入=vt+0x254(订单id,player,x,y,target,3)。
+- 能力/订单旗标查 FUN_6f399290：unit+0x1a4 表基/unit+0x1ac 索引，节点 stride 0xc 链表，
+  节点+0=player、+5=订单/能力 id、+6=旗标（FUN_6f17a710=当前 issuing player）。
+uint FUN_6f399290(uint param_1)
+
+{
+  int *piVar1;
+  uint *puVar2;
+  uint uVar3;
+  int in_ECX;
+  
+  uVar3 = FUN_6f17a710();
+  if (*(uint *)(in_ECX + 0x1ac) != 0xffffffff) {
+    piVar1 = (int *)(*(int *)(in_ECX + 0x1a4) + (*(uint *)(in_ECX + 0x1ac) & uVar3) * 0xc);
+    for (puVar2 = (uint *)piVar1[2]; 0 < (int)puVar2; puVar2 = *(uint **)(*piVar1 + 4 + (int)puVar2)
+        ) {
+      if ((*puVar2 == uVar3) && (puVar2[5] == param_1)) {
+        return puVar2[6];
+      }
+    }
+  }
+  return 0;
+}
+- 失败反馈 FUN_6f662bf0(unit, flag, arg)：unit+0x5c&0x100 门、unit+0x198 门、FUN_6f67dbb0 目标校验、
+  FUN_6f655ee0/FUN_6f656750=确认反馈对、FUN_6f674540=尾反馈；记录+0x20&8→FUN_6f6772e0。
+
+【三】单位位置：读=unit vt+0xb8（槽46）→位置提供者对象；写=提供者 +0x78/+0x7c 新位对
+- GetUnitX/Y 0x6f1e66b0/f asm：ECX=句柄→FUN_6f1d1550 解析单位→unit vt+0xb8(out buf)→EAX=提供者→
+  FUN_6f03b720(提供者)→FUN_6f03d790(提供者,out)→FUN_6f10d790(提供者,out)；返回 buf[0]=x / buf[1]=y（f32）。
+0x6f1e66b0: PUSH EBP
+0x6f1e66b1: MOV EBP, ESP
+0x6f1e66b3: MOV ECX, dword ptr [EBP + 0x8]
+0x6f1e66b6: SUB ESP, 0xc
+0x6f1e66b9: CALL 0x6f1d1550
+0x6f1e66be: MOV ECX, EAX
+0x6f1e66c0: TEST ECX, ECX
+0x6f1e66c2: JNZ 0x6f1e66cd
+0x6f1e66c4: MOV EAX, [0x6fbb81d4]
+0x6f1e66c9: MOV ESP, EBP
+0x6f1e66cb: POP EBP
+0x6f1e66cc: RET
+0x6f1e66cd: LEA EAX, [EBP + -0xc]
+0x6f1e66d0: PUSH EAX
+0x6f1e66d1: MOV EAX, dword ptr [ECX]
+0x6f1e66d3: CALL dword ptr [EAX + 0xb8]
+0x6f1e66d9: MOV ECX, EAX
+0x6f1e66db: CALL 0x6f03b720
+0x6f1e66e0: MOV EAX, dword ptr [EBP + -0xc]
+0x6f1e66e3: MOV ESP, EBP
+0x6f1e66e5: POP EBP
+0x6f1e66e6: RET
+- FUN_6f10d790 asm（ECX=提供者）：PUSH [ECX+0x74]；LEA EAX,[ECX+0x70]；→ FUN_6f108e10(out, 提供者, &p->0x70, [p->0x74])
+  thiscall ECX=DAT_6fbc5fb0=运动/位置管理器单例。提供者 +0x70/+0x74=现行位置 x/y（f32）。
+0x6f10d790: PUSH EBP
+0x6f10d791: MOV EBP, ESP
+0x6f10d793: PUSH dword ptr [ECX + 0x74]
+0x6f10d796: LEA EAX, [ECX + 0x70]
+0x6f10d799: PUSH EAX
+0x6f10d79a: PUSH ECX
+0x6f10d79b: PUSH dword ptr [EBP + 0x8]
+0x6f10d79e: MOV ECX, dword ptr [0x6fbc5fb0]
+0x6f10d7a4: CALL 0x6f108e10
+0x6f10d7a9: MOV EAX, dword ptr [EBP + 0x8]
+0x6f10d7ac: POP EBP
+0x6f10d7ad: RET 0x4
+- 写路 FUN_6f10bf00(提供者,flag)：FUN_6f10cb20(提供者,栈{y,x})→[p+0x78]=新x、[p+0x7c]=新y；
+  flag!=0→p vt+0x54（槽21）thiscall ECX=p，实参=&p->0x78（位置变更通知）。
+0x6f10bf00: PUSH EBP
+0x6f10bf01: MOV EBP, ESP
+0x6f10bf03: PUSH ESI
+0x6f10bf04: PUSH dword ptr [EBP + 0x8]
+0x6f10bf07: MOV ESI, ECX
+0x6f10bf09: CALL 0x6f10cb20
+0x6f10bf0e: CMP dword ptr [EBP + 0xc], 0x0
+0x6f10bf12: JZ 0x6f10bf1f
+0x6f10bf14: MOV EDX, dword ptr [ESI]
+0x6f10bf16: LEA EAX, [ESI + 0x78]
+0x6f10bf19: PUSH EAX
+0x6f10bf1a: MOV ECX, ESI
+0x6f10bf1c: CALL dword ptr [EDX + 0x54]
+0x6f10bf1f: POP ESI
+0x6f10bf20: POP EBP
+0x6f10bf21: RET 0x8
+- FUN_6f10cb20 写前先读旧位（FUN_6f10d790），写后 FUN_6f10d7e0()+FUN_6f10cc20/cce0(p+0x90,p+0x78) 派发对（p+0x90=变更节点）。
+void FUN_6f10cb20(int param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 *puVar2;
+  undefined4 *puVar3;
+  int in_ECX;
+  undefined4 *puVar4;
+  undefined4 local_28;
+  undefined4 local_24 [6];
+  undefined1 local_c [4];
+  int local_8;
+  
+  local_8 = in_ECX;
+  uVar1 = FUN_6f10d790(local_c);
+  puVar2 = (undefined4 *)FUN_6f0527e0(uVar1);
+  puVar3 = (undefined4 *)FUN_6f0527e0(uVar1);
+  puVar4 = (undefined4 *)(in_ECX + 0x78);
+  local_28 = *puVar3;
+  local_24[0] = *puVar2;
+  FUN_6f0529d0(local_24);
+  FUN_6f0529d0(&local_28);
+  puVar2 = (undefined4 *)FUN_6f0529d0(param_1 + 4);
+  puVar3 = (undefined4 *)FUN_6f0529d0(param_1);
+  uVar1 = *puVar2;
+  *puVar4 = *puVar3;
+  *(undefined4 *)(in_ECX + 0x7c) = uVar1;
+  FUN_6f10d7e0();
+  FUN_6f10cc20(local_8 + 0x90,puVar4);
+  FUN_6f10cce0(local_8 + 0x90,puVar4);
+  return;
+}
+- 提供者选取 FUN_6f108da0（ECX=管理器）：[prov+0x14] 符号位→管理器+0x14/+0x68 双列表之一；
+  FUN_6f1095f0(out, 列表节点+0x40,[+0x44], &p->0x70,[p->0x74]) 合成（eps=DAT_6fb59394 零吸附）。
+int FUN_6f108da0(int param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = in_ECX + 0x14;
+  if ((*(uint *)(param_1 + 0x14) & 0x80000000) != 0) {
+    iVar1 = in_ECX + 0x68;
+  }
+  return iVar1;
+}
+- 位置写方 callers（管理器带 0x6f10-0x12）：FUN_6f10cb20←{FUN_6f10bf00,FUN_6f10bf30,FUN_6f10c640}；
+  FUN_6f10bf00←{FUN_6f03b590,FUN_6f03b650,FUN_6f03f020,FUN_6f03f640,FUN_6f115650,FUN_6f11fba0,FUN_6f120130,FUN_6f773f50}。
+
+【四】单位速度字段（asm 权威；+0x70 撞号勘定=单位本体速度域，非位置）
+- GetUnitMoveSpeed 0x6f1e62e0 asm：ECX=句柄→FUN_6f1d1550=单位；FUN_6f037350([unit+0xc]/[unit+0x10])=脚本 ctx
+  （tag 0x2b61676c lga+ / +0x20==0 门）→ECX=单位 CALL FUN_6f667be0。
+0x6f1e62e0: PUSH EBP
+0x6f1e62e1: MOV EBP, ESP
+0x6f1e62e3: PUSH ECX
+0x6f1e62e4: MOV ECX, dword ptr [EBP + 0x8]
+0x6f1e62e7: PUSH ESI
+0x6f1e62e8: CALL 0x6f1d1550
+0x6f1e62ed: MOV ESI, EAX
+0x6f1e62ef: TEST ESI, ESI
+0x6f1e62f1: JZ 0x6f1e632a
+0x6f1e62f3: MOV EDX, dword ptr [ESI + 0x10]
+0x6f1e62f6: MOV ECX, dword ptr [ESI + 0xc]
+0x6f1e62f9: CALL 0x6f037350
+0x6f1e62fe: TEST EAX, EAX
+0x6f1e6300: JZ 0x6f1e632a
+0x6f1e6302: XOR ECX, ECX
+0x6f1e6304: CMP dword ptr [EAX + 0xc], 0x2b61676c
+0x6f1e630b: CMOVZ ECX, EAX
+0x6f1e630e: TEST ECX, ECX
+0x6f1e6310: JZ 0x6f1e632a
+0x6f1e6312: CMP dword ptr [ECX + 0x20], 0x0
+0x6f1e6316: JNZ 0x6f1e632a
+0x6f1e6318: LEA EAX, [EBP + -0x4]
+0x6f1e631b: MOV ECX, ESI
+0x6f1e631d: PUSH EAX
+0x6f1e631e: CALL 0x6f667be0
+0x6f1e6323: POP ESI
+0x6f1e6324: MOV EAX, dword ptr [EAX]
+0x6f1e6326: MOV ESP, EBP
+0x6f1e6328: POP EBP
+0x6f1e6329: RET
+0x6f1e632a: MOV EAX, [0x6fbb81d4]
+0x6f1e632f: POP ESI
+0x6f1e6330: MOV ESP, EBP
+0x6f1e6332: POP EBP
+0x6f1e6333: RET
+- FUN_6f667be0(unit,out)：[unit+0x1ec]==0→缺省 DAT_6fbb81d4；否则 FUN_6f5df170→[unit+0x7c]==0 门→FUN_6f5df1e0。
+- FUN_6f5df1e0 asm（ECX=单位）：[unit+0x30]=owner（缺省 FUN_6f038ae0）；**[unit+0x70]=基础速度、[unit+0x78]=当前速度**；
+  FUN_6f66ea60(owner,0) 变体→钳制对 DAT_6fbec450/454（变体1=458/45c）缺省 460/464/468/46c；
+  [owner+0x194]==5 ∧ [owner+0x20]&0x8000→升级查 FUN_6f3f8050→下限 DAT_6fbeb5cc；旗 0x8000000→上限 DAT_6fbeb5c8。
+0x6f5df1e0: PUSH EBP
+0x6f5df1e1: MOV EBP, ESP
+0x6f5df1e3: SUB ESP, 0x24
+0x6f5df1e6: PUSH EBX
+0x6f5df1e7: PUSH ESI
+0x6f5df1e8: PUSH EDI
+0x6f5df1e9: MOV EDI, ECX
+0x6f5df1eb: MOV ESI, dword ptr [EDI + 0x30]
+0x6f5df1ee: MOV dword ptr [EBP + -0xc], ESI
+0x6f5df1f1: TEST ESI, ESI
+0x6f5df1f3: JNZ 0x6f5df1ff
+0x6f5df1f5: CALL 0x6f038ae0
+0x6f5df1fa: MOV ESI, EAX
+0x6f5df1fc: MOV dword ptr [EBP + -0xc], EAX
+0x6f5df1ff: LEA EAX, [EBP + -0x18]
+0x6f5df202: MOV ECX, ESI
+0x6f5df204: PUSH EAX
+0x6f5df205: CALL 0x6f471cd0
+0x6f5df20a: MOV ECX, dword ptr [EBP + -0x18]
+0x6f5df20d: LEA EAX, [EBP + -0x14]
+0x6f5df210: MOV dword ptr [EBP + -0x14], ECX
+0x6f5df213: LEA EDX, [EBP + -0x10]
+0x6f5df216: MOV ECX, dword ptr [EDI + 0x70]
+0x6f5df219: MOV dword ptr [EBP + -0x10], ECX
+0x6f5df21c: LEA ECX, [EBP + -0x1c]
+0x6f5df21f: PUSH EAX
+0x6f5df220: CALL 0x6f0529d0
+0x6f5df225: MOV EAX, dword ptr [EDI + 0x78]
+0x6f5df228: LEA EDX, [EBP + -0x24]
+0x6f5df22b: MOV EBX, dword ptr [EBP + 0x8]
+0x6f5df22e: MOV ECX, EBX
+0x6f5df230: MOV dword ptr [EBP + -0x20], EAX
+0x6f5df233: MOV EAX, dword ptr [EBP + -0x1c]
+0x6f5df236: MOV dword ptr [EBP + -0x24], EAX
+0x6f5df239: LEA EAX, [EBP + -0x20]
+0x6f5df23c: PUSH EAX
+0x6f5df23d: CALL 0x6f0527e0
+0x6f5df242: PUSH 0x0
+0x6f5df244: MOV ECX, ESI
+0x6f5df246: CALL 0x6f66ea60
+0x6f5df24b: MOV EDI, dword ptr [ESI + 0x30]
+0x6f5df24e: PUSH 0x1
+0x6f5df250: PUSH 0x1
+0x6f5df252: PUSH 0x0
+0x6f5df254: P
+...[截断]
+- GetUnitDefaultMoveSpeed 0x6f1e6040→FUN_6f667bc0→FUN_6f50b3c0（ECX=单位）：[unit+0xe4]=默认速度域，
+  参与常量 "AgiMoveBonus"（FUN_6f02a4b0 名读）。
+
+【五】世界→格坐标映射与运行期地形表（定谳：1 格=128.0 世界单位）
+- FUN_6f7231a0(mgr, &{x,y})→线性 idx（0xffffffff=域外）：
+  col=round((x−[mgr+0xc8])×0.0078125+0.5)；row=round((y−[mgr+0xc4])×0.0078125+0.5)；（0.0078125=1/128）
+  界：col≤[mgr+0xb4]（引擎宽=w−1）、row≤[mgr+0xb8]（h−1）——与 E-0212 刀15 w−1/h−1 对合；
+  tile id=[mgr+0xe4]+4+(w×row+col)×0x1c 处 u32 &0x3ffff；level=[...+8]&0xf（FUN_6f727550，对照上限 [mgr+0xf0]→[mgr+0xf4] 表）。
+uint FUN_6f7231a0(float *param_1)
+
+{
+  ushort uVar1;
+  int in_ECX;
+  uint uVar2;
+  uint uVar3;
+  float fVar4;
+  
+  fVar4 = (*param_1 - *(float *)(in_ECX + 200)) * 0.0078125 + 0.5;
+  uVar1 = (ushort)((uint)fVar4 >> 0x10);
+  uVar3 = (uint)(short)(((ushort)((int)(ABS(fVar4) + 65536.0) >> 7) & 0x7fff ^ uVar1 >> 0xf) +
+                       ((short)uVar1 >> 0xf));
+  fVar4 = (param_1[1] - *(float *)(in_ECX + 0xc4)) * 0.0078125 + 0.5;
+  uVar1 = (ushort)((uint)fVar4 >> 0x10);
+  if ((uVar3 <= *(uint *)(in_ECX + 0xb4)) &&
+     (uVar2 = (uint)(short)(((ushort)((int)(ABS(fVar4) + 65536.0) >> 7) & 0x7fff ^ uVar1 >> 0xf) +
+                           ((short)uVar1 >> 0xf)), uVar2 <= *(uint *)(in_ECX + 0xb8))) {
+    return *(uint *)(*(int *)(in_ECX + 0xe4) + 4 +
+                    ((*(uint *)(in_ECX + 0xb4) + 1) * uVar2 + uVar3) * 0x1c) & 0x3ffff;
+  }
+  return 0xffffffff;
+}
+- 地形管理器单例=DAT_6fbee158（FUN_6f771060 惰性构造，Ordinal_401(0x22f0)）。
+- FUN_6f73d720（地图角点→世界坐标，第二 128.0 钉证）：int×128.0 + [mgr+0xc4]/+0xc8 原点 ± 边距 [+mgr+0x7ec/7f0/7f4/7f8]→FUN_6f73b0a0。
+void FUN_6f73d720(int *param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  int iVar2;
+  int iVar3;
+  int in_ECX;
+  float local_28;
+  float local_24;
+  float local_20;
+  float local_1c;
+  float local_18;
+  float local_14;
+  float local_10;
+  float local_c;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  iVar1 = param_1[1];
+  iVar2 = param_1[2];
+  iVar3 = param_1[3];
+  *(int *)(in_ECX + 0x80c) = *param_1;
+  *(int *)(in_ECX + 0x810) = iVar1;
+  *(int *)(in_ECX + 0x814) = iVar2;
+  *(int *)(in_ECX + 0x818) = iVar3;
+  if (DAT_6fbed448 == 0) {
+    FUN_6f771125();
+    return;
+  }
+  local_20 = (*(float *)(in_ECX + 0xd0) - (float)param_1[3] * 128.0) - *(float *)(in_ECX + 0x7f8);
+  local_28 = (float)param_1[1] * 128.0 + *(float *)(in_ECX + 200) + *(float *)(in_ECX + 0x7f0);
+  local_24 = (float)*param_1 * 128.0 + *(float *)(in_ECX + 0xc4) + *(float *)(in_ECX + 0x7ec);
+  local_14 = (*(float *)(in_ECX + 0xcc) - (float)param_1[2] * 128.0) - *(float *)(in_ECX + 0x7f4);
+  local_1c = local_24;
+  local_18 = local_28;
+  local_10 = local_20;
+  local_c = local_14;
+  FUN_6f73b0a0(&local_28
+...[截断]
+- 地形 Z：GetLocationZ 0x6f1e3280=location+0x24/+0x28→FUN_6f6320b0(x,y,1)：FUN_6f76fab0=基面高、FUN_6f76e630=上覆物修正。
+float10 FUN_6f6320b0(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  float fVar1;
+  int iVar2;
+  float10 fVar3;
+  undefined4 local_8;
+  
+  fVar3 = (float10)FUN_6f76fab0(param_1,param_2,param_3);
+  fVar1 = (float)fVar3;
+  iVar2 = FUN_6f76e630(param_1,param_2,fVar1);
+  if (iVar2 == 0) {
+    return (float10)fVar1;
+  }
+  if (local_8 < fVar1) {
+    return (float10)fVar1;
+  }
+  return (float10)local_8;
+}
+
+【六】可走性查询链与格位面（8 位面）
+- IsTerrainPathable 0x6f1e8440→FUN_6f1e3be0（类型→位掩码：0→0xff、1→0x2、2→0x4、3→0x8、4→0x10、5→0x20、6→0x40、7→0x80；其余 0）
+  →FUN_6f030eb0（掩码<<0x18 对齐高字节）→FUN_6f030d70（VM 栈读 x/y；ctx+0xd4 查询旗保存/恢复）→FUN_6f0f5a80(&{x,y},&mask)。
+bool FUN_6f030d70(undefined4 param_1,int param_2)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  uint local_28;
+  uint local_24;
+  int local_20;
+  int local_1c;
+  uint local_18;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8afd68;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_1c = FUN_6f107740(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  FUN_6f0528b0(DAT_6fbb82bc + 0x70);
+  local_14 = ~((int)(local_14 + 0xfd000000 ^ local_14) >> 0x1f) & local_14 + 0xfd800000;
+  FUN_6f0528b0(DAT_6fbb82bc + 0x6c);
+  local_24 = local_14;
+  local_28 = ~((int)(local_18 + 0xfd000000 ^ local_18) >> 0x1f) & local_18 + 0xfd800000;
+  local_18 = local_28;
+  if (param_2 != 0) {
+    FUN_6f03eb50(1);
+  }
+  iVar2 = local_1c;
+  local_20 = local_1c;
+  uVar1 = *(undefined4 *)(local_1c + 0xd4);
+  *(undefined4 *)(local_1c + 0xd4) = 1;
+  local_8 = 0;
+  local_1c = uVar1;
+  iVar3 = FUN_6f0f5a80(&local_28,param_1);
+  if (p
+...[截断]
+- 格描述体=[查询器 ECX]+0x1c：+0x3c=宽、+0x40=高、+0x28=格表基（u32/格）；
+  **格项：高字节=8 位面可走性掩码（与查询掩码 AND，非零=阻挡）；低 24 位=连通域节点链 id（0xffffff=无链）**。
+- FUN_6f0f5100(mgr,x,y)：域外/格表空/掩码命中→[mgr+0xd0]=1 返 0（阻挡）；低24位全 1→返 1；
+  否则沿 [mgr+0x1c]+0x78 节点表（stride 8：u32 高=旗/0x2000000·0x1000000 界标、u32 低=对象）走连通域标注
+  （节点+0x38 域 id/+0x37 bit0/+0x40 旗 0x8fffffff·0x60000000；[mgr+0xb4] 计数/[mgr+0xa8] 目标/[mgr+0xcc] 命中旗）——
+  =原版寻路的连通域/区域标注层，非全 A*。
+undefined4 FUN_6f0f5100(uint param_1,uint param_2)
+
+{
+  int iVar1;
+  uint *puVar2;
+  int iVar3;
+  int iVar4;
+  uint uVar5;
+  int in_ECX;
+  uint uVar6;
+  uint uVar7;
+  
+  iVar3 = *(int *)(in_ECX + 0x1c);
+  if ((((*(uint *)(iVar3 + 0x3c) <= param_1) || (*(uint *)(iVar3 + 0x40) <= param_2)) ||
+      (puVar2 = (uint *)(*(int *)(iVar3 + 0x28) + (*(uint *)(iVar3 + 0x3c) * param_2 + param_1) * 4)
+      , puVar2 == (uint *)0x0)) ||
+     (uVar7 = *puVar2, (uVar7 & *(uint *)(in_ECX + 0xa4) & 0xff000000) != 0)) {
+    *(undefined4 *)(in_ECX + 0xd0) = 1;
+    return 0;
+  }
+  uVar7 = uVar7 & 0xffffff;
+  if (uVar7 == 0xffffff) {
+    return 1;
+  }
+  *(int *)(iVar3 + 0xb4) = *(int *)(iVar3 + 0xb4) + 1;
+  iVar3 = *(int *)(iVar3 + 0xb4);
+  do {
+    iVar4 = *(int *)(*(int *)(in_ECX + 0x1c) + 0x78);
+    uVar5 = *(uint *)(iVar4 + uVar7 * 8);
+    iVar1 = uVar7 * 8;
+    uVar6 = uVar5 & 0xff000000;
+    uVar7 = uVar5 & 0xffffff;
+    if (uVar6 != 0x2000000) {
+      iVar1 = *(int *)(iVar4 + iVar1 + 4);
+      if (((*(int *)(iVar1 + 0x38) != -1) && ((*(byte *)(iVar1 + 0x37) & 1) != 0)) &&
+         ((*(int *)(iVar1 + 0x38) != iVar3 && (*(int *)(iVar1 + 0x38) = iVar3, uVar6 == 0x1000000)))
+         ) {
+        if (iVar1 == *(int *)(in_ECX + 0xa8)) {
+          *(undefined4 *)(in_ECX + 0xcc) = 1;
+        }
+        if ((((*(uint *)(iVar1 + 0x40) & 0x8fffffff) == 0) &&
+            ((*(int *)(in_ECX + 0xd4) != 0 ||
+...[截断]
+- 查询掩码槽=[mgr+0xa4]（FUN_6f0f5a80 写入）。FUN_6f0f5100 callers={0x6f0f50e0,0x6f0f53d0,0x6f0f5460,0x6f0f5540,0x6f0f59f0,0x6f0f5a80,0x6f0f5ba0}。
+
+【七】选择族 0x16/0x17 数组载荷读法定谳（E-0210 未决④读侧收口；raw=e0210-e-readers 复用）
+- 读域体 FUN_6f314250（case 0x16 与 0x17 同体）：read_byte→cmd+0x18（模式）；read_word→u16 计数 N；
+  FUN_6f314730(N)=ArrayPrep（容量预置）；循环 N 次：read_dword→cmd+0x24+i*8、read_dword→cmd+0x28+i*8
+  **（N×{u32,u32} 对，stride 8，基址 cmd+0x24）**；尾随 read_dword×2（shim 段，→cmd+0x1c/+0x20）。
+void FUN_6f314250(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  int in_EDX;
+  uint uVar3;
+  ushort local_8 [2];
+  
+  FUN_6f04d3b0(in_EDX + 0x18);
+  FUN_6f04d420(local_8);
+  uVar2 = (uint)local_8[0];
+  FUN_6f314730(uVar2);
+  uVar3 = 0;
+  if (uVar2 != 0) {
+    do {
+      iVar1 = *(int *)(in_EDX + 0x24) + uVar3 * 8;
+      FUN_6f04d4f0(iVar1);
+      FUN_6f04d4f0(iVar1 + 4);
+      uVar3 = uVar3 + 1;
+    } while (uVar3 < uVar2);
+  }
+  return;
+}
+
+【八】勘误坐实：0x11 UnitOrderTargetPoint wire=22B（E-0210 表3「[float,float]」为转录丢失）
+- 收侧读域体 FUN_6f314190=FUN_6f314070()（word→+0x18、dword×3→+0x1c/+0x20/+0x24）+read_float×2：
+void FUN_6f314190(void)
+
+{
+  FUN_6f314070();
+  FUN_6f0527b0();
+  FUN_6f0527b0();
+  return;
+}
+- 发侧序列化助手 FUN_6f3144c0（raw e0210d18-serializers 复用）=FUN_6f3143a0()（Basic 域写）+write_float×2：
+  FUN_6f3144c0 体：FUN_6f3143a0(); FUN_6f0527d0(); FUN_6f0527d0();——收发两侧独立对合。
+- 部分发送体在助手后另写 cmd+0x30/+0x34 双 dword（e0210d18 raw 内可见；载荷归属未逐句=沿留）。
+
+【九】移动执行挂点（运动组件带 0x6f11-0x6f12；步进体内层=沿留）
+- FUN_6f11ff20（步进计算体，this=运动组件）：门 DAT_6fbb81d4<param_2（速度>0）∧ 距离阈值 DAT_6fbc6a48 比较；
+  输出 param_4/param_5/param_6（方向/步长形）；否则全零——VM 栈算术内层未逐指令=UNPROVEN。
+undefined4
+FUN_6f11ff20(undefined4 *param_1,float *param_2,undefined4 param_3,float *param_4,float *param_5,
+            float *param_6)
+
+{
+  float fVar1;
+  undefined4 uVar2;
+  float *pfVar3;
+  float *pfVar4;
+  undefined1 *puVar5;
+  undefined *puVar6;
+  undefined4 local_1c;
+  undefined4 local_18 [3];
+  undefined1 local_c [4];
+  undefined1 local_8 [4];
+  
+  local_1c = *param_1;
+  local_18[0] = param_1[1];
+  uVar2 = FUN_6f0527e0(local_18);
+  FUN_6f0527e0(&local_1c);
+  FUN_6f0529d0(uVar2);
+  if (DAT_6fbb81d4 < *param_2) {
+    puVar6 = &DAT_6fbc6a48;
+    FUN_6f0527e0(param_2);
+    pfVar3 = (float *)FUN_6f0527e0(puVar6);
+    if (*pfVar3 <= (float)param_1) {
+      FUN_6f054290();
+      pfVar3 = (float *)FUN_6f052af0(param_2);
+      *param_6 = *pfVar3;
+      FUN_6f053ff0();
+      pfVar3 = (float *)FUN_6f0527e0(local_8);
+      pfVar4 = (float *)FUN_6f0527e0(local_8);
+      fVar1 = *pfVar3;
+     
+...[截断]
+- FUN_6f11fde0（移动订单执行挂点，this=运动组件）：读现位→FUN_6f11fba0(目标/速度/朝向)；
+  param_3（订单记录）非空→[comp+0x68]=[rec+0x14]、[comp+0x6c]=[rec+0x18]（订单链两域）；空→双 0xffffffff。
+undefined4
+FUN_6f11fde0(undefined4 param_1,undefined4 param_2,int param_3,undefined4 *param_4,
+            undefined4 param_5,undefined4 param_6)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined1 local_8 [4];
+  
+  uVar1 = FUN_6f10d790(local_8);
+  FUN_6f03ebf0(&local_10,uVar1);
+  local_1c = local_10;
+  local_18 = local_c;
+  local_14 = *param_4;
+  FUN_6f11fba0(param_1,param_2,&local_1c,param_5,param_6);
+  if (param_3 != 0) {
+    *(undefined4 *)(in_ECX + 0x68) = *(undefined4 *)(param_3 + 0x14);
+    *(undefined4 *)(in_ECX + 0x6c) = *(undefined4 *)(param_3 + 0x18);
+    return 1;
+  }
+  *(undefined4 *)(in_ECX + 0x6c) = 0xffffffff;
+  *(undefined4 *)(in_ECX + 0x68) = 0xffffffff;
+  return 1;
+}
+- FUN_6f11fba0 callers={FUN_6f11fde0,FUN_6f773bf0}；FUN_6f11ff20 callers={FUN_6f11fba0,FUN_6f120130}。
+- 编队速度=成员最小值（FUN_6f8a9b30 min 归并）——群移动速度面旁证。
+
+【十】GameTick 消费侧复核（E-0231 事实G 不变）
+- FUN_6f02efc0（GameTick 门体）=门 [DAT_6fbb82bc+0x38]==0→四步族；运动管理器 DAT_6fbc5fb0 引用站
+  0x6f02ef2d/0x6f02efa0/0x6f02efd3 归 FUN_6f02eef0（定时器到期批处理，AsyncIdle 下游）非 FUN_6f02efc0——
+  运动管理器驱动与到期批处理同体引用（三步族 FUN_6f0325c0/600/5e0 以族表头为参）。
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f02eef0(void)
+
+{
+  float *pfVar1;
+  float *in_ECX;
+  float local_8;
+  
+  if (*(int *)(DAT_6fbb82bc + 0x3c) == 0) {
+    local_8 = *in_ECX;
+    if (_DAT_6fbb82d4 < local_8) {
+      do {
+        FUN_6f0325c0(&DAT_6fbb82d4);
+        FUN_6f032600(&DAT_6fbb82d4);
+        FUN_6f0325e0(&DAT_6fbb82d4);
+        pfVar1 = (float *)FUN_6f0528b0(&DAT_6fbb82d4);
+        local_8 = *pfVar1;
+      } while (_DAT_6fbb82d4 < local_8);
+    }
+    if (DAT_6fbb81d4 <= local_8) {
+      FUN_6f0325c0(&local_8);
+      FUN_6f032600(&local_8);
+      FUN_6f0325e0(&local_8);
+    }
+  }
+  return;
+}
+- DAT_6fbc5fb0 全档 xrefs=172 站（0x6f02/0x6f03/0x6f0f/0x6f10-0x12/0x6f33/0x6f76 带铺开；全表在 raw mov-f xrefs）。
+
+【十一】订单原语上游全表（wire→订单队列对合边）
+- FUN_6f680620（点单）callers：0x6f1e8fd0, 0x6f1e94b0, 0x6f1e9710, 0x6f216530, 0x6f216600, 0x6f2760d0, 0x6f276530, 0x6f5eb170, 0x6f5f2bf0, 0x6f636960, 0x6f651920, 0x6f69d0c0, 0x6f69deb0, 0x6f69e060, 0x6f69e770
+  分带：0x6f1e8fd0/94b0/9710=native 包装；0x6f216530/600=命令消费带（订单请求结构 +7=订单id/+8/+9=点/+10=结果旗）；
+  0x6f276xxx=ESC/暂停带；0x6f5eb170/0x6f5f2bf0/0x6f636960/0x6f651920=单位行为带；0x6f69d0c0 群=UI 点单带（与发送体同带）。
+- FUN_6f680540（立即单）callers：0x6f1e90d0, 0x6f2163f0, 0x6f276040, 0x6f276490, 0x6f544090, 0x6f69b930, 0x6f69c0d0
+- FUN_6f216530 体（玩家选择体点单消费）：
+undefined4 FUN_6f216530(int *param_1,undefined4 *param_2)
+
+{
+  uint uVar1;
+  undefined4 uVar2;
+  int iVar3;
+  
+  uVar2 = (**(code **)(*param_1 + 100))();
+  uVar1 = param_2[1];
+  iVar3 = FUN_6f680620(*param_2,uVar2,param_2[7],param_2 + 8,param_2 + 9);
+  if ((iVar3 == 0) || (iVar3 == 0xdc)) {
+    param_2[10] = 1;
+    if ((uVar1 & 4) == 0) {
+      FUN_6f673990(param_2[7],param_2 + 8,param_2 + 9,param_2[3]);
+      FUN_6f2161b0();
+      return 1;
+    }
+    FUN_6f67e640(param_2[7],0,param_2 + 8,param_2 + 9,param_2[3],param_2[4]);
+    FUN_6f2161b0();
+  }
+  else {
+    if (param_2[3] != 0) {
+      FUN_6f773490(param_1 + 0x59);
+    }
+    if (param_2[4] != 0) {
+      FUN_6f773490(param_1 + 0x59);
+      return 1;
+    }
+  }
+  return 1;
+}
+- 命令对象 vt 三元组 {FUN_6f031fb0=AddRef, TRefCnt 标量析构, 分配 thunk}×4 组（各类第二槽互异=析构变体）；
+  命令执行派发=观察者对 vt 槽4 双派发（E-0210 fire 终端），观察者→0x6f216/0x6f69 消费带——观察者中段管道=沿留。
+void FUN_6f031fb0(void)
+
+{
+  int *in_ECX;
+  
+  if (in_ECX != (int *)0x0) {
+    (**(code **)(*in_ECX + 4))(1);
+  }
+  return;
+}
+
+【十二】JASS 句柄→引擎对象解析原语
+- FUN_6f037350(ECX=句柄, EDX=类型 tag)：DAT_6fbe40a8 单例；正句柄表 [base+0xc]（容量 +0x1c），
+  负句柄（高位1）表 [base+0x2c]（容量 +0x3c），项 stride 8={对象,类型检查}；对象+0x18==tag 校验。
+int FUN_6f037350(void)
+
+{
+  int iVar1;
+  int iVar2;
+  uint in_ECX;
+  int in_EDX;
+  
+  if ((int)in_ECX < 0) {
+    if (*(uint *)(DAT_6fbe40a8 + 0x3c) <= (in_ECX & 0x7fffffff)) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + in_ECX * 8);
+  }
+  else {
+    if (*(uint *)(DAT_6fbe40a8 + 0x1c) <= in_ECX) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + in_ECX * 8);
+  }
+  if (iVar1 != -2) {
+    return 0;
+  }
+  if ((int)in_ECX < 0) {
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + 4 + in_ECX * 8);
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0x18) == in_EDX) {
+      iVar2 = iVar1;
+    }
+    return iVar2;
+  }
+  iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + 4 + in_ECX * 8);
+  iVar2 = 0;
+  if (*(int *)(iVar1 + 0x18) == in_EDX) {
+    iVar2 = iVar
+...[截断]
+- location 对象：+0x24=x、+0x28=y（GetLocationZ/MoveLocation/IssuePointOrderByIdLoc 三站互证）。
+

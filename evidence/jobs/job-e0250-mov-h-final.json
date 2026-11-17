@@ -1,0 +1,10 @@
+{
+  "name": "e0250-mov-h-final",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f0f5100","0x6f73d720","0x6f305f10","0x6f305fa0","0x6f305ee0","0x6f305fd0","0x6f305f40"
+    ]}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f7231a0"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f0f5100"}}
+  ]
+}

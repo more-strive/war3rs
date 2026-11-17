@@ -1,0 +1,17 @@
+{
+  "name": "e0250-mov-a-natives",
+  "calls": [
+    {"tool":"read_bytes","args":{"address":"0x6f24fd30","length":8}},
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f1e66b0","0x6f1e66f0","0x6f1f7c70","0x6f1f7cd0",
+      "0x6f1e62e0","0x6f1e6040",
+      "0x6f1e5f80","0x6f1e35c0","0x6f1e3610","0x6f1e3660",
+      "0x6f1e90a0","0x6f1e9470","0x6f1e9610","0x6f1e96c0","0x6f1e9140",
+      "0x6f1deef0",
+      "0x6f1e8950","0x6f1e89e0"
+    ]}},
+    {"tool":"read_bytes","args":{"address":"0x6f986d7c","length":48}},
+    {"tool":"read_bytes","args":{"address":"0x6f986d88","length":48}},
+    {"tool":"read_bytes","args":{"address":"0x6f986dc4","length":48}}
+  ]
+}

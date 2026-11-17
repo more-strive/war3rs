@@ -1,0 +1,22 @@
+0x6f1e66b0: PUSH EBP
+0x6f1e66b1: MOV EBP, ESP
+0x6f1e66b3: MOV ECX, dword ptr [EBP + 0x8]
+0x6f1e66b6: SUB ESP, 0xc
+0x6f1e66b9: CALL 0x6f1d1550
+0x6f1e66be: MOV ECX, EAX
+0x6f1e66c0: TEST ECX, ECX
+0x6f1e66c2: JNZ 0x6f1e66cd
+0x6f1e66c4: MOV EAX, [0x6fbb81d4]
+0x6f1e66c9: MOV ESP, EBP
+0x6f1e66cb: POP EBP
+0x6f1e66cc: RET
+0x6f1e66cd: LEA EAX, [EBP + -0xc]
+0x6f1e66d0: PUSH EAX
+0x6f1e66d1: MOV EAX, dword ptr [ECX]
+0x6f1e66d3: CALL dword ptr [EAX + 0xb8]
+0x6f1e66d9: MOV ECX, EAX
+0x6f1e66db: CALL 0x6f03b720
+0x6f1e66e0: MOV EAX, dword ptr [EBP + -0xc]
+0x6f1e66e3: MOV ESP, EBP
+0x6f1e66e5: POP EBP
+0x6f1e66e6: RET

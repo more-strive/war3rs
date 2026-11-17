@@ -1,0 +1,8 @@
+{
+  "name": "e0250-mov-j-consumers",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f216530","0x6f216600","0x6f69d0c0","0x6f1e8fd0"
+    ]}}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "e0250-mov-i-upstream",
+  "calls": [
+    {"tool":"procedure_callers","args":{"procedure":"0x6f680620"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f680540"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11ff20"}},
+    {"tool":"procedure_callers","args":{"procedure":"0x6f11fba0"}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f031fb0","0x6f1095f0"]}}
+  ]
+}

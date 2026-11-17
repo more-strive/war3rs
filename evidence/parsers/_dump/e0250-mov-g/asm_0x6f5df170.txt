@@ -1,0 +1,23 @@
+0x6f5df170: PUSH EBP
+0x6f5df171: MOV EBP, ESP
+0x6f5df173: PUSH ECX
+0x6f5df174: CMP dword ptr [ECX + 0x7c], 0x0
+0x6f5df178: JNZ 0x6f5df190
+0x6f5df17a: LEA EAX, [EBP + -0x4]
+0x6f5df17d: PUSH EAX
+0x6f5df17e: CALL 0x6f5df1e0
+0x6f5df183: MOV ECX, dword ptr [EAX]
+0x6f5df185: MOV EAX, dword ptr [EBP + 0x8]
+0x6f5df188: MOV dword ptr [EAX], ECX
+0x6f5df18a: MOV ESP, EBP
+0x6f5df18c: POP EBP
+0x6f5df18d: RET 0x4
+0x6f5df190: MOV EAX, [0x6fbb81d4]
+0x6f5df195: MOV dword ptr [EBP + -0x4], EAX
+0x6f5df198: LEA EAX, [EBP + -0x4]
+0x6f5df19b: MOV ECX, dword ptr [EAX]
+0x6f5df19d: MOV EAX, dword ptr [EBP + 0x8]
+0x6f5df1a0: MOV dword ptr [EAX], ECX
+0x6f5df1a2: MOV ESP, EBP
+0x6f5df1a4: POP EBP
+0x6f5df1a5: RET 0x4

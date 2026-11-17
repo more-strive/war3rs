@@ -1,0 +1,11 @@
+{
+  "name": "e0250-mov-a3-cores",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f03d790","0x6f03f020","0x6f5df170","0x6f6689a0","0x6f399290","0x6f50b3c0",
+      "0x6f680620","0x6f680540","0x6f6806d0","0x6f65a140","0x6f662bf0",
+      "0x6f67e640","0x6f673990","0x6f673200","0x6f67e540"
+    ]}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f65a140"}}
+  ]
+}

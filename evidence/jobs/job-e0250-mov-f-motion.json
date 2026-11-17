@@ -1,0 +1,9 @@
+{
+  "name": "e0250-mov-f-motion",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f11ff20","0x6f1064a0","0x6f11ef20"
+    ]}},
+    {"tool":"xrefs","args":{"address":"0x6fbc5fb0"}}
+  ]
+}

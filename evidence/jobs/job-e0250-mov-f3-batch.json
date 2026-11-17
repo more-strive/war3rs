@@ -1,0 +1,8 @@
+{
+  "name": "e0250-mov-f3-batch",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f02eef0","0x6f030ed0"
+    ]}}
+  ]
+}

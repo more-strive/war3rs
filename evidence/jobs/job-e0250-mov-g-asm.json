@@ -1,0 +1,9 @@
+{
+  "name": "e0250-mov-g-asm",
+  "calls": [
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f1e62e0"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f667be0"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f5df170"}},
+    {"tool":"procedure_assembly","args":{"procedure":"0x6f5df1e0"}}
+  ]
+}

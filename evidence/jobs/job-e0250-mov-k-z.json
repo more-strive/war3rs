@@ -1,0 +1,6 @@
+{
+  "name": "e0250-mov-k-z",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f6320b0","0x6f11fde0","0x6f773bf0"]}}
+  ]
+}

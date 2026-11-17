@@ -1,0 +1,8 @@
+{
+  "name": "e0250-mov-d-unitpos",
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":[
+      "0x6f10d790","0x6f10bf00","0x6f5df1e0","0x6f03ebf0","0x6f17a710","0x6f1e5d90","0x6f1e42d0","0x6f1e34f0","0x6f248370"
+    ]}}
+  ]
+}
