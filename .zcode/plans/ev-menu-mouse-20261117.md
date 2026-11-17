@@ -89,6 +89,48 @@ winit/脚本 CursorMoved·MouseInput → 现有归一化路由（E-0174 InputRou
 9. **屏 5..15**：构建/支持域在 screenmgr 但 case 分发产品化止于 0/2/3/4——菜单相位
    交互域=首批四屏（不宣称 15 屏可用）。
 
-## 验证结果（收刀时回填）
+## 验证结果（收刀实跑，2026-11-17）
 
-（待回填）
+- **bin 语料门单测 18/18**（`cargo test -p war3 --bin game_client`；新增 9）：
+  点击切换 SP（fire 0x40090064→case0→DelayedWrite{2,4}→切屏）/错钮断裂
+  （release-without-press 拒绝）/右键门拒（accept 0b1）/不命中/拖出/Title
+  惰性（零触发——不以鼠标=Enter 替代）/弹窗模态门+重走出表恢复（hidden
+  quads<base、close 后==base）/移动钳制 ±1.0/焦点清链。
+- **集成 7/7**（`tests/game_client_menu_mouse.rs` 子进程脚本向量）：探针
+  MOUSE-CANDIDATES 行取 SinglePlayerButton[594,127,773,158]/OptionsButton
+  [594,304,773,335]→点击/错钮/不命中/拖出/滚轮/移动六向量全过。
+- **触及回归 12 套件 85 过**（default 门）：game_client_menu 4、menu_mouse 7、
+  mousehit_e0244、input_mouse_click、dialog_face、client_input_winit、
+  slot55_ext、slot55_loading、screenmgr_ext、screenmgr_closure、p1_menu_chain
+  + bin 18。
+- **fontraster 门开**：bin 18/18+game_client_menu 4/4+真档 bin 直跑 FONT ok+
+  TEXT-EMIT（屏2 84 字形 quads/屏3 52/屏4 92）；**门关**：TEXT-EMIT-SKIPPED
+  三行+MOUSE-CANDIDATES 照常。
+- **check --all-targets 零错误零新警**（menu_mouse 两 dead_code=机制面
+  cfg_attr(not(test)) 注记收口）；rustfmt 触及三件 clean。
+- **提交**：74f295b6（临时 index 配方+update-ref CAS，共享 TRACKS 仅外科
+  暂存本窗认领行；他窗 world_runtime/TRACKS 在途 hunk 未卷入）。
+- **发现一笔（刀内修）**：出字 quads 携绝对纹理下标（原版发射 pattern），
+  merge_list 相对重映射会越界——图集页改回列表尾附直扩（fontraster 门开
+  测试捕获）。
+
+## 交付清单（2026-11-17 收刀态）
+
+- **可操作屏/控件**（headless+在窗同链）：首批四屏中 Title（鼠标惰性）/
+  MainMenu（RealmSelectOK 0x12、RealmSelectCancel 0x13、SinglePlayer 0x0、
+  BattleNet 0x1、LocalAreaNetwork 0x3、Options 0x4 六钮+键盘四键面）/
+  Options/SinglePlayer（屏构建+键鼠面在链；case 分发按 evtrt 产品化域）。
+  屏 5..15=screenmgr 支持域但 case 分发未产品化——**不宣称 15 屏可用**。
+- **支持输入**：键 TAB/RETURN/SPACE/ESC（既有键面）+鼠标左/中/右/X1/X2
+  按下-抬起（同钮链/拒绝面/命中链）+移动（case9 钳制缓存）+滚轮（登记行）+
+  焦点丢失（掩码清链）。
+- **未接分支**：滚轮消费方（case12 臂）、hover 视觉（MouseEnter/Leave 带）、
+  控件使能/接受钮集运行期（恒 true/0b1 承载）、拖出取消逐句、弹窗按钮点击
+  （E-0246 未决⑤）、弹窗关闭回投→屏槽3 分发（未决①）、屏 5..15 case 面、
+  GameTick/会话面（菜单相位外，沿原界）。
+- **供 G 调用的菜单动作输出**：`MOUSE-CLICK-FIRED screen/case/btn/name`、
+  `CASE-DISPATCHED`、`SCREEN-SWITCHED from/to/path`、`SCREENSET
+  final-current=N`、`MOUSE-TALLY`、`MOUSE-CANDIDATES`（机器可读控件矩形）、
+  `SCREEN-CLOSURE`（逐屏对账）、`DIALOG-*`（弹窗生命周期）、`REFRESH-FRAME
+  epoch/quads/textures`（可见状态版本号）。
+- **补证请求（九项）**：见上方未决项/补证请求节（子命中区表写方为首）。
