@@ -1,0 +1,3 @@
+{"_comment": "E-0260 班N：蒙皮调色板写方全扫——MOV [reg+0x19c],reg（89 ?? 9c 01 00 00）=CGxDevice+0x19c 0x30 步长骨矩阵调色板的装载站（动画求值输出侧）。", "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "89 ?? 9c 01 00 00"}}
+]}

@@ -1,0 +1,5 @@
+{"_comment": "E-0260 班I：spawn 终站前置三件全尸——FUN_6f281330（兼 282dd0 caller）/FUN_6f2872a0/FUN_6f30d840（模型实例创建与宿主链表插入站候选）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f281330"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2872a0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f30d840"]}}
+]}

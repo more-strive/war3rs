@@ -1,0 +1,5 @@
+{"_comment": "E-0260 班S：CModelFrame 更新链尾三体——0x6f0a1f00（次基槽0=6f0bd920 的虚调目标=模型更新候选真身）/FUN_6f0a24a0（6f0a1600 门内体）/FUN_6f0bc8d0（6f0bd920 尾条件体）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a1f00"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a24a0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0bc8d0"]}}
+]}

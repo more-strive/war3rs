@@ -1,0 +1,94 @@
+E-0260 动画求值真身取证（R2 备选线G，2026-11-17，纯取证零码）
+====================================================================
+目标: Game.dll sha256 e04d1716…d0c3a（班前实测 testdata 副本全同）
+raw 账本: 44 件（本窗 26 班 job + 在库复用 2 件）
+
+结论（断言账本）
+--------------------------------------------------------------------
+PASS | L/62callers 站表恰 62 且尾站 0x6f39ffe0（0x6f39 带=glue 屏带外, ak「全在 0x6f28-0x6f2d」勘误候选）  [n=62]
+PASS | A/CModelFrame 主 vtable: COL=0x6fa6ec3c, vt[0]=0x6f031fb0, vt[0x10c]=0x6f0bce10（COL 槽偏移: 真槽 X=s[X/4+1]）  [COL=0x6fa6ec3c]
+PASS | A/CModelFrame 次 vtable: COL=0x6fa6ec98, 次 vt[0xc]=0x6f0a2730（次基槽与主 0x108 同体=次基 ECX 约定互证）  [COL=0x6fa6ec98]
+PASS | A/CModelFrame ctor=薄壳（CFrame 基构+双槽 vftable+in_ECX[0x5a..0x5c]=+0x168..+0x170 清零）
+PASS | A/FUN_6f0be360=+0x1d4 位谓词 thiscall（(this+0x1d4 & p)==p；E-0255 已档互证）
+PASS | B/walker 6f7c0f10 asm: ECX=[ESI+0x10]（对象）→CALL 6f0be360（读 obj+0x1d4）→[ESI+8]；[ESI+0xc]=(byte[obj+0xb0]&3)==0
+PASS | B/典型 caller 0x6f2982c0 asm: LEA ECX,[ESI+0x170] → CALL 6f7c0c20（宿主=face+0x170 内嵌子对象）
+PASS | B/CBackdropFrame 主 vt[0x10c]=0x6f0bce10（继承 CModelFrame 不覆写）; CButtonFrame 主 vt[0x10c]=0x6f0a95f0（自覆写）  [bd=0x6f0bce10, bu=0x6f0a95f0]
+PASS | A/CModelFrame ctor callers={6f08ede0(FrameDef.cpp), 6f0a40f0(CModelFrame.cpp), 6f0a4700(CBackdropFrame)}  [['0x6f08ede0', '0x6f0a40f0', '0x6f0a4700']]
+PASS | C/分派 6f7c0c20 asm: MOV ECX,[ESI+0x10] → MOV EAX,[ECX] → CALL [EAX+0x10c]（ECX=对象 thiscall; arg=[EBP+8]）
+PASS | C/槽0x108 体 FUN_6f0a2730: 旗标门 (ECX-0xa8)&0x40（次基视图=对象+0xc）→FUN_6f0a1600→+0x54 状态→FUN_6f0bd920
+PASS | C/FUN_6f0a1600=视口矩形钳制（全局 FUN_6f0ca010→次基 vt+0x10 出 4 浮点→param_1 四浮点钳制）
+PASS | C/FUN_6f0bd920=矩形施加（次基槽 0 虚调+in_ECX[0x11..0x14]=+0x44..+0x50 存四浮点+FUN_6f0bc8d0 条件）
+PASS | C/vt[0x110]=FUN_6f0a26b0 尺度传播: ε=2.3841858e-07→setter 6f0bd7e0→子链 walk（ECX-0x98=对象+0x1c 子链头, 子节点{+8 next,+0xc obj}次基槽+0x14）
+PASS | D/字节: 0x6f0a2730=55 8b ec 56 8b f1 f6 86 58 ff ff ff 40 …（push ebp; mov ebp,esp; …test byte[esi-0xa8],0x40=真体非 thunk）  [558bec568bf1f68658ffffff407513ff]
+PASS | D/字节: 0x6f0bce10=55 8b ec 83 79 54 00 75 06 33 c0 5d c2 04 00（cmp [ecx+0x54],0; jne; xor eax; ret 4=GetRect 真体）  [558bec83795400750633c05dc20400]
+PASS | D/字节: 0x6f0be360=55 8b ec 8b 91 d4 01 00（mov edx,[ecx+0x1d4]=位谓词）  [558bec8b91d40100]
+PASS | W2/CMainMenu ctor asm: 主 vtable 0x6f983c90（[ESI]）/次 0x6f983d78（[ESI+0xb4]）；内嵌 CFadeTimer@+0x168/+0x1ac、CEventTimer@+0x1f0、哨兵链头@+0x210
+PASS | X/CMainMenu vtable 表尾 <0x108（vt[0x108]=0, vt[0x10c]=ASCII 串数据=表已尽）⇒ face 无 0x10c 槽=分派对象非 face（排除面）  [vt108=0x0, vt10c=0x625c3a64]
+PASS | L/链走查指纹 8b710885f67e 全 .text 恰四站: FUN_6f091430(异链)+6f7c0c20/6f7c0ea0/6f7c0f10（三件套=分派/通知/材质化）  [['FUN_6f091430', 'FUN_6f7c0c20', 'FUN_6f7c0ea0', 'FUN_6f7c0f10']]
+PASS | M/6f7c0ea0=同链通知走查体（param_1==0→vt[0xd0] else vt[0xd4]，ECX=节点+0x10 对象）
+PASS | E/FUN_6f76ed90 asm 全尸=全局模型路径单例 setter（CALL 6f770f50 缓冲+strcmpi 查同+释放旧值+6f12060a/5f8 装载）——ak 负观察收口：非对象创建
+PASS | G/spawn 终站 0x6f287510: face 自身填充+FUN_6f282dd0(模型 id)→2850c0 九参（param_4=id, param_8=uVar11 宿主）
+PASS | F/FUN_6f2850c0 唯一 caller=0x6f287510；0x6f39ffe0=游戏 UI 事件分派 case9（FUN_6f30fa20+分派+DAT_6fb662e8|=1）  [['0x6f287510']]
+PASS | F/0x6f39ffe0 case9 分派调用与 0x40060064 事件族（0x6f39 带=游戏 UI 事件域）
+PASS | H/FUN_6f282dd0=面级 thiscall 小体（*(this+0x260) 或缺省 0x34/0x38=模型资源 id 非实例）; callers={6f281330,6f287510}  [['0x6f281330', '0x6f287510']]
+PASS | K/FUN_6f7c0690={+0 头,+4 self,+8 ~self} 哨兵双链初始化（E-0017 形态）——face+0x210 内嵌链头
+PASS | I/FUN_6f30d840 读 [x*0x304+0x278]==2（E-0213/E-0219 CNetSession GAME_STATE 跨证）
+PASS | e235u/FUN_6f0f1370 蒙皮核: u8 索引带 DAT_6fbc5f90 → 调色板 [device+0x19c]+idx*0x30 → 行·矩阵+平移（列主序 3x4）+法线免平移
+PASS | e235u/FUN_6f0f1370 形状: 分支门 device+0x224（0=直通 glVertexPointer; 1=CPU 蒙皮→+0xb8c/+0xb98 输出带 0xc 步长）+PTYP=device+0x228 case0..5
+PASS | N/[reg+0x19c] 写方扫描 45 站（设备带唯一=FUN_6f0e70e0@0x6f0e70e6；余=异对象同名偏移）  [n=45]
+PASS | O/FUN_6f0e70e0=调色板安装（+0x1a0←P1/+0x19c←P2）; callers=[]=接口表虚分派  [[]]
+PASS | P2/全图静态 vtable 搜零命中（两虚体不在静态 vtable=运行期构造接口表⇒表锚=Ghidra xrefs 0x6f95d790/d8d4/d9b8+0x6f95d9c8）
+PASS | P2/设备接口表三表窗口含两锚（0x6f95d790/0x6f95d8d4/0x6f95d9b8=6f0e70e0 三表同位; 0x6f95d9c8=6f0f17a0 第三表; 第三表邻接 6f0f17a0/6f0f1750/6f0f1a30/6f0f1b60/6f0f1910/6f0f1a40）  [e0260r raw 表窗 dump 在档]
+PASS | Y2/模型带 (0x6f740..0x6f770) imul-0x30 零命中=调色板步长乘法不在模型带（构建方不在该带）
+PASS | Y/模型带虚槽 FF50 形命中全假阳性（6f756c00 读档包装/6f75d280 预载走查/6f754390 命名/6f76ee40 mpq/6f747140 路径拼/6f745b10 查名）  [[('0x6f756c0b', 'FUN_6f756c00'), ('0x6f745b62', 'FUN_6f745b10'), ('0x6f747196', 'FUN_6f747140'), ('0x6f7515d6', 'FUN_6f751470'), ('0x6f75369e', 'FUN_6f753650'), ('0x6f754421', 'FUN_6f754390'), ('0x6f756c49', 'FUN_6f756c00'), ('0x6f75b84a', 'FUN_6f75b830'), ('0x6f76ee91', 'FUN_6f76ee40'), ('0x6f75d374', 'FUN_6f75d280')]]
+PASS | Z2/FUN_6f75d280=预载走查（0x188 步记录+路径+FUN_6f74d500 登记——非设备装台）
+PASS | Y4/FUN_6f7d82e0=字体字形表构建（".notdef"）非蒙皮——0x6f7d 带=字体域负观察
+
+机械对账段（脚本产）
+--------------------------------------------------------------------
+== out-20261115110001-e235u-draw-bodies-to1l.json sha256[1edeea105b9c9ba3]
+== out-20261116235918-e235ak-animeval-l-final-3sg4.json sha256[6765d4302a7f0a01]
+== out-20261117085359-e0260a-modelframe-vt-hyfh.json sha256[04935b5c087fc0f0]
+== out-20261117085449-e0260-a-census-sel-wppu.json sha256[b07dfd03c5c3b31d]
+== out-20261117085810-e0260b-slotbody-p1ej.json sha256[4f6164e7b14a8949]
+== out-20261117085948-e0260c-slotcallees-l0p1.json sha256[bcdf4579add86deb]
+== out-20261117090101-e0260-b-selchain-4zq9.json sha256[d719afb89c224942]
+== out-20261117090343-e0260d-realslot-6ieh.json sha256[83d673d5fa92738a]
+== out-20261117090422-e0260-c-selcore-6ioq.json sha256[98ab19bec9b0c95c]
+== out-20261117090530-e0260e-spawn-asm-ns8r.json sha256[a02256f2b6a7e7e1]
+== out-20261117090739-e0260-d-selwrite-tsho.json sha256[d84bc073279ca671]
+== out-20261117090746-e0260f-spawncallers-09hr.json sha256[7d9b938c8a0fae7f]
+== out-20261117090810-e0260g-spawnterm-vd8p.json sha256[c97c7650a48206c3]
+== out-20261117090907-e0260h-modelspawn-c12k.json sha256[4a1178d9f80d5a06]
+== out-20261117090946-e0260-e-vtclass-dili.json sha256[71d2d8551406ffab]
+== out-20261117090947-e0260i-facesetup-wiuc.json sha256[97c23b4a5c1eac31]
+== out-20261117091057-e0260j-mmctor-v73m.json sha256[eaab7391dfb90c43]
+== out-20261117091137-e0260k-renderinit-10e1.json sha256[390ab28ff660d86c]
+== out-20261117091209-e0260-f-colvt-hlyz.json sha256[aa7e92ad357c8823]
+== out-20261117091305-e0260l-walkerscan-qn74.json sha256[5ad5aaf24f1a7a17]
+== out-20261117091326-e0260m-walkers3-daoa.json sha256[ace1639ef612002a]
+== out-20261117091327-e0260-g-vtnames-fmxp.json sha256[bc45b4893b9c658f]
+== out-20261117091621-e0260n-palette-unxl.json sha256[e139281e54754741]
+== out-20261117091654-e0260o-paletteinst-n1wa.json sha256[69f794cd5b096cb8]
+== out-20261117091726-e0260p-vthunt-lr2a.json sha256[e87d4376068be05e]
+== out-20261117091756-e0260p2-vthunt2-1lfa.json sha256[73e16ce111aef931]
+== out-20261117091817-e0260q-xrefs-ijc6.json sha256[618ac184da8faad3]
+== out-20261117091841-e0260r-devtables-a60n.json sha256[b870376aa240ee7e]
+== out-20261117091856-e0260-h-final-ct4o.json sha256[5564ac4014ebfcf7]
+== out-20261117091934-e0260s-modelframechain-9d7f.json sha256[fdba18bb6af664e3]
+== out-20261117092033-e0260t-notifycallers-d1qx.json sha256[2833d967f74ec300]
+== out-20261117092038-e0260-i-observer-8wv1.json sha256[d4de3f7f72d0486c]
+== out-20261117092110-e0260u-bandlist-bwi8.json sha256[984576b61628c04b]
+== out-20261117092125-e0260u2-bandlist-5eng.json sha256[66af04e3a71e97ea]
+== out-20261117092225-e0260v-tiermap-72ry.json sha256[edb3778699435b65]
+== out-20261117092322-e0260w-mmvt-slox.json sha256[3180ea5d4b9e66ab]
+== out-20261117092337-e0260w2-mmvt-fii6.json sha256[b32fbf1bcbb84da5]
+== out-20261117092412-e0260x-mmslots-d7sf.json sha256[1961ad5e040a3f1d]
+== out-20261117092508-e0260y-callsite-1a96.json sha256[0bee210a272844d2]
+== out-20261117092525-e0260z-renderer-lbjb.json sha256[3eb5edbc08ce626b]
+== out-20261117092604-e0260z2-draw-9yun.json sha256[8e865fc1c9202c07]
+== out-20261117092713-e0260y2-imul-7mow.json sha256[832e529ad1b8dd32]
+== out-20261117092808-e0260y3-last3-ggcu.json sha256[fa2413ec368c65bc]
+== out-20261117092917-e0260y4-skindomains-anf6.json sha256[b7b2469552b7a7cf]
+
+断言 38/38 通过；双跑同哈希验收

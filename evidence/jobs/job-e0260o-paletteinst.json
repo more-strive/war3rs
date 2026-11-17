@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班O：①FUN_6f0e70e0 全尸（设备+0x19c 调色板装载站候选）；②procedure_callers 0x6f0e70e0；③FUN_6f0f1a40 全尸复读（PTYP==3 站的调色板依赖形——e235u 在库 45 行的精读）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0e70e0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0e70e0"}}
+]}

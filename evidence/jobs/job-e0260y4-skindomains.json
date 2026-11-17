@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班Y4（末班）：0x6f7d/0x6f7f 带 +0x19c 写方两体全尸——FUN_6f7d82e0/FUN_6f7fcc30（自带调色板域的蒙皮属主候选）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f7d82e0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f7fcc30"]}}
+]}

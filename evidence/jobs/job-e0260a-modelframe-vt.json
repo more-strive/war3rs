@@ -1,0 +1,9 @@
+{"_comment": "E-0260 班A：①CModelFrame 主/次 vtable 全读（COL 0x6f95aae4/0x6f95abe0 → vtable 基 0x6f95aae0/0x6f95abdc，槽 0x10c=0x6f95abec/0x6f95ace8）；②CModelFrame ctor 全尸（字段域+0xb0/+0x10 语义+插入形）；③FUN_6f0be360（材质化 walker 写入值）；④典型 glue caller 0x6f2982c0（param_8 渲染宿主来源）；⑤walker 6f7c0f10 callers；⑥CModelFrame ctor callers（创建站）。", "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f95aae0", "length": 280}},
+  {"tool": "read_bytes", "args": {"address": "0x6f95abdc", "length": 280}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a3de0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0be360"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2982c0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7c0f10"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0a3de0"}}
+]}

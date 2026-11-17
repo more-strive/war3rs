@@ -1,0 +1,9 @@
+{"_comment": "E-0260 班B：①walker 6f7c0f10 全 asm（FUN_6f0be360 ECX 隐参归属定谳——node 自身 vs node+0x10 对象）；②典型 caller 0x6f2982c0 asm（ECX=[this+4] 链证实）；③CBackdropFrame 主 vtable（0x6f95ac38）+CButtonFrame 主 vtable（0x6f95b314）槽 0x10c 读；④CModelFrame 主 vtable 槽 0x10c 体 0x6f0a2730 全尸；⑤CModelFrame ctor callers 两体（创建站）。", "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f7c0f10"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f2982c0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f95ac38", "length": 280}},
+  {"tool": "read_bytes", "args": {"address": "0x6f95b314", "length": 280}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a2730"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f08ede0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a40f0"]}}
+]}

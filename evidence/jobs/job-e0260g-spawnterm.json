@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班G：spawn 终站 0x6f287510 全尸（2850c0 唯一 caller——帧对象分配+宿主链表插入站最可能体）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f287510"]}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f287510"}}
+]}

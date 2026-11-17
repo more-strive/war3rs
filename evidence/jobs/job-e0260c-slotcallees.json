@@ -1,0 +1,6 @@
+{"_comment": "E-0260 班C：①分派体 6f7c0c20 全 asm（虚调 ECX 归属=对象 vs 节点定谳）；②槽 0x10c 体两 callee 全尸 FUN_6f0a1600/FUN_6f0bd920（求值/渲染候选真身）；③CButtonFrame 槽 0x10c 覆写体 0x6f0aadd0；④主 vtable 邻槽 0x114 体 0x6f0a26b0（姊妹虚对照）。", "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f7c0c20"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a1600", "0x6f0bd920"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0aadd0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a26b0"]}}
+]}

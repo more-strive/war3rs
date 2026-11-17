@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班V：①procedure_callers 0x6f7499e0（渲染档位映射体的消费方=绘制路径）；②procedure_callers 0x6f749a00（装载侧工作体 caller 复核）。", "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7499e0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f749a00"}}
+]}

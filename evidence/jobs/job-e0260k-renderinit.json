@@ -1,0 +1,5 @@
+{"_comment": "E-0260 班K：CMainMenu ctor 渲染初始化三件全尸——FUN_6f7c0290/FUN_6f7c0690（+0x170 宿主子对象 init+注册候选）/FUN_6f318130（0x31 带）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f7c0290"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f7c0690"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f318130"]}}
+]}

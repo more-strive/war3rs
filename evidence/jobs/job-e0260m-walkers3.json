@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班M：同链走查体第三/四员全尸——FUN_6f7c0ea0（0x6f7c 带第三员=consumer/摘除候选）/FUN_6f091430（CFrame 带走查体）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f7c0ea0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f091430"]}}
+]}

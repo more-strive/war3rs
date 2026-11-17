@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班P2：虚槽定位全图扩搜（0x6f000000..0x6fc00000 覆盖 .text/.rdata/.data）。", "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "e0 e7 f0 6f", "start": "0x6f000000", "end": "0x6fc00000", "limit": 60}},
+  {"tool": "search_bytes", "args": {"pattern": "a0 f1 f0 6f", "start": "0x6f000000", "end": "0x6fc00000", "limit": 60}}
+]}

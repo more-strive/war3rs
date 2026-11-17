@@ -1,0 +1,6 @@
+{"_comment": "E-0260 班E：①FUN_6f76ed90 全 asm（ak 班 GS 伪码伪影的 spawn 侧真体——模型对象创建+宿主链表插入站候选）；②0x6f2e3c40/0x6f2e3dc0（0x6f2e 紧簇 12 函数两代表——caller 形态）；③FUN_6f28c880（2982c0 分派后继体）。", "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f76ed90"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2e3c40"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2e3dc0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f28c880"]}}
+]}

@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班T：①procedure_callers 0x6f7c0ea0（通知走查方站表）；②xrefs DAT_6fbc5f90（蒙皮 u8 索引带全局——写方=装台 caller 域）。", "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7c0ea0"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbc5f90"}}
+]}

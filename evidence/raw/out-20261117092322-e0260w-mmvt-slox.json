@@ -1,0 +1,29 @@
+{
+ "started": "2026-11-17T09:23:22.357Z",
+ "results": [
+  {
+   "call": {
+    "tool": "find_xrefs_to_name",
+    "args": {
+     "name": "CMainMenu::vftable"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"invalid_request\",\"category\":\"invalid_input\",\"message\":\"Analysis input is invalid. Check the arguments and try again.\",\"retryable\":false,\"remediation\":{\"action\":\"Read the declared input schema or CLI usage for find_xrefs_to_name; if using MCP and the catalog may be stale, call tools/list. Correct the listed fields, then retry. Do not repeat the unchanged call.\"},\"recovery\":{\"kind\":\"inspect_input_contract\",\"operation\":\"find_xrefs_to_name\"},\"details\":{\"operation\":\"find_xrefs_to_name\",\"issues\":[{\"path\":[\"name\"],\"reason\":\"invalid_value\",\"message\":\"Analyzed symbol name \\\"CMainMenu::vftable\\\" is ambiguous at 0x6f983c90, 0x6f983d78. Select an exact address.\"}]}}}"
+     }
+    ],
+    "isError": true
+   }
+  }
+ ],
+ "finished": "2026-11-17T09:23:28.815Z"
+}

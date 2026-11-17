@@ -1,0 +1,3 @@
+{"_comment": "E-0260 班W2：CMainMenu ctor asm 直读——vftable imm 写站=表基址。", "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f2a7e20"}}
+]}

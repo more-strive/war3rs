@@ -1,0 +1,6 @@
+{"_comment": "E-0260 班H：①FUN_6f282dd0 全尸（模型实例 spawn——对象创建/管理器/vtable 线索）；②FUN_6f2820c0 全尸（flags 计算小体）；③procedure_callers 0x6f282dd0（spawn 站全集）；④read_bytes 0x6f282dd0 头 8B（thiscall 形判读）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f282dd0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2820c0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f282dd0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f282dd0", "length": 8}}
+]}

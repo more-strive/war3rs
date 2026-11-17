@@ -1,0 +1,3 @@
+{"_comment": "E-0260 班L：链表走查体指纹全扫——MOV ESI,[ECX+8];TEST ESI,ESI;JLE（8b710885f67e）=宿主+8 链全部走查方（walker 6f7c0f10/分派 6f7c0c20/其余 consumer+插入候选）。", "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "8b 71 08 85 f6 7e"}}
+]}

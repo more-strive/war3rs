@@ -1,0 +1,3 @@
+{"_comment": "E-0260 班U2：模型带函数名检索（search_procedures literal FUN_6f74=0x6f74xxxx 全带地址表）。", "calls": [
+  {"tool": "search_procedures", "args": {"pattern": "FUN_6f74", "mode": "literal"}}
+]}

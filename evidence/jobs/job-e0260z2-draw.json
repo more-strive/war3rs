@@ -1,0 +1,4 @@
+{"_comment": "E-0260 班Z2：①FUN_6f75d280 全尸（[EAX+0x6c] 虚调=装台入口槽唯一模型带命中）；②FUN_6f754390 全尸（[EAX+0x68] 旁证）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f75d280"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f754390"]}}
+]}

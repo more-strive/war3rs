@@ -1,0 +1,5 @@
+{"_comment": "E-0260 班F：①procedure_callers FUN_6f2850c0（spawn API 站表）；②0x6f39ffe0 全尸（62 callers 带外站——0x6f39 域）；③0x6f2d8970 全尸（0x6f2d86a0..a60 五连簇代表）。", "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2850c0"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f39ffe0"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2d8970"]}}
+]}

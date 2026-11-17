@@ -1,0 +1,3 @@
+{"_comment": "E-0260 班U：模型带函数清单（list_procedures 全表→本地过滤 0x6f740..0x6f770）——未探带求值体候选地址表。", "calls": [
+  {"tool": "list_procedures", "args": {"detail": "complete"}}
+]}

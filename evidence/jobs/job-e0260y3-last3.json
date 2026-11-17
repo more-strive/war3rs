@@ -1,0 +1,5 @@
+{"_comment": "E-0260 班Y3：虚槽命中末三候选全尸——FUN_6f76ee40（0x6f76 带 spawn 邻域）/FUN_6f747140/FUN_6f745b10（模型带 +0x68 命中）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f76ee40"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f747140"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f745b10"]}}
+]}

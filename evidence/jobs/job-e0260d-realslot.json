@@ -1,0 +1,7 @@
+{"_comment": "E-0260 班D：真槽 0x10c 体——①0x6f0bce10 全尸（CModelFrame/CBackdropFrame 主 vt 0x10c=动画求值候选真身）；②0x6f0a95f0 全尸（CButtonFrame 覆写对照）；③0x6f0a2730/0x6f0bce10 头 16B（thunk 判读——primary 槽与次基体同址的 adjustor 疑点）；④FUN_6f0be360 头 8B 复核（位谓词 ECX 全对象约定）。", "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0bce10"]}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a95f0"]}},
+  {"tool": "read_bytes", "args": {"address": "0x6f0a2730", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f0bce10", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f0be360", "length": 8}}
+]}

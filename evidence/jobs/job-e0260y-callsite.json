@@ -1,0 +1,6 @@
+{"_comment": "E-0260 班Y：模型带虚槽 call site 扫描——FF 50 58 / FF 50 5C / FF 90 58 000000 / FF 90 5C 000000（调色板 setter 与装台入口所在表 3 槽位 ±4 容差），范围 0x6f740000..0x6f770000。", "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "ff 50 58", "start": "0x6f740000", "end": "0x6f770000", "limit": 40}},
+  {"tool": "search_bytes", "args": {"pattern": "ff 50 5c", "start": "0x6f740000", "end": "0x6f770000", "limit": 40}},
+  {"tool": "search_bytes", "args": {"pattern": "ff 50 68", "start": "0x6f740000", "end": "0x6f770000", "limit": 40}},
+  {"tool": "search_bytes", "args": {"pattern": "ff 50 6c", "start": "0x6f740000", "end": "0x6f770000", "limit": 40}}
+]}
