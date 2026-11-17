@@ -86,6 +86,12 @@ pub mod order_validation;
 /// 广播带（同点透传）并存分立。
 pub mod formation_band;
 
+/// P2 战争迷雾核心（E-0259 消费刀，2026-11-17）——雾图布局/三态判定/
+/// 单格·矩形·整行·圆域（r≤2）写核与开关门的格坐标域模型；r≥3 扫描线
+/// 半宽表（建造体不在库）结构化拒绝，单位视野/共享视野/渲染面 Pending
+/// （见 [`fog`] 模块档）。
+pub mod fog;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
