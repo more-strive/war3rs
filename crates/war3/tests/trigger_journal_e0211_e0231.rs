@@ -89,6 +89,8 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::TimerHandlerRun { .. } => "TimerHandlerRun",
         TriggerJournalOp::ReentrantDrain { .. } => "ReentrantDrain",
         TriggerJournalOp::HostRun { .. } => "HostRun",
+        TriggerJournalOp::DeathEmitted { .. } => "DeathEmitted",
+        TriggerJournalOp::DeathFireCore { .. } => "DeathFireCore",
     }
 }
 
@@ -594,8 +596,12 @@ endfunction
 
 // ===== 5) 源侧三态登记档钉死（world_events::trigger_sources） =====
 
-/// 21 行与 REGISTRATION_FAMILY 名集对合；三态分类钉死（TimerEvent=唯一
-/// Closed；Pending=激发链/域在档消费语义未取；Unsupported=无证据域红线）；
+/// 21 行与 REGISTRATION_FAMILY 名集对合；三态分类钉死（**E-0263 §6 扩张
+/// 后口径：Closed 11/21 有分母**——TimerEvent+VariableEvent+GameStateEvent
+/// +死亡族三面〔DeathEvent/UnitEvent/PlayerUnitEvent〕+FilterUnitEvent/
+/// UnitInRange/PlayerStateEvent/PlayerEvent/PlayerAllianceChange；Pending=
+/// 近闭空洞〔EnterRegion/LeaveRegion/PlayerChatEvent〕+域在档消费语义
+/// 未取〔TimerExpire/Dialog×2/GameEvent〕；Unsupported=无证据域红线）；
 /// 每行 chain/evidence 非空（可追溯下限）。
 #[test]
 fn trigger_sources_pinned() {
@@ -618,39 +624,43 @@ fn trigger_sources_pinned() {
             .unwrap_or_else(|| panic!("{name} 缺行"))
             .status
     };
-    // 唯一 Closed 源：TimerEvent（族1 fire 体 FUN_6f0370f0 定谳+已接线）。
-    assert_eq!(status("TriggerRegisterTimerEvent"), ConsumerStatus::Closed);
-    assert!(
-        rows.iter()
-            .filter(|e| e.status == ConsumerStatus::Closed)
-            .count()
-            == 1
-    );
-    // Pending：链/域在档、消费语义未取——无自主激发面。
+    // Closed 11 行（E-0263 §6 定谳——分母=21）。
+    let closed_count = rows
+        .iter()
+        .filter(|e| e.status == ConsumerStatus::Closed)
+        .count();
+    assert_eq!(closed_count, 11, "E-0263 §6 证据面 Closed 11/21（分母钉死）");
     for name in [
+        "TriggerRegisterTimerEvent",
         "TriggerRegisterVariableEvent",
         "TriggerRegisterGameStateEvent",
+        "TriggerRegisterDeathEvent",
+        "TriggerRegisterUnitEvent",
+        "TriggerRegisterFilterUnitEvent",
+        "TriggerRegisterUnitInRange",
+        "TriggerRegisterPlayerStateEvent",
+        "TriggerRegisterPlayerEvent",
+        "TriggerRegisterPlayerUnitEvent",
+        "TriggerRegisterPlayerAllianceChange",
+    ] {
+        assert_eq!(status(name), ConsumerStatus::Closed, "{name}");
+    }
+    // Pending：近闭空洞（区域上游检测站/聊天派发体——零点火面）+域在档
+    // 消费语义未取。
+    for name in [
         "TriggerRegisterTimerExpireEvent",
         "TriggerRegisterGameEvent",
-        "TriggerRegisterPlayerEvent",
-        "TriggerRegisterPlayerStateEvent",
         "TriggerRegisterPlayerChatEvent",
-        "TriggerRegisterPlayerAllianceChange",
         "TriggerRegisterDialogEvent",
         "TriggerRegisterDialogButtonEvent",
+        "TriggerRegisterEnterRegion",
+        "TriggerRegisterLeaveRegion",
     ] {
         assert_eq!(status(name), ConsumerStatus::Pending, "{name}");
     }
-    // Unsupported：源=无证据域（单位行为/区域进出/交互）红线不实现。
+    // Unsupported：源=无证据域（单位状态变更/trackable 交互）红线不实现。
     for name in [
-        "TriggerRegisterPlayerUnitEvent",
-        "TriggerRegisterUnitEvent",
-        "TriggerRegisterFilterUnitEvent",
         "TriggerRegisterUnitStateEvent",
-        "TriggerRegisterDeathEvent",
-        "TriggerRegisterUnitInRange",
-        "TriggerRegisterEnterRegion",
-        "TriggerRegisterLeaveRegion",
         "TriggerRegisterTrackableHitEvent",
         "TriggerRegisterTrackableTrackEvent",
     ] {

@@ -107,23 +107,54 @@ fn event_key_arithmetic_and_domains() {
     );
     // 特引键 0x8020c（enum 0xc=域外特支锚——值域不含，键常量在档）。
     assert_eq!(KEY_SPECIAL_020C, KEY_BASE + 0xc);
-    // PlayerEvent：<0x100。
+    // PlayerEvent：{0xb..=0x11}∪{0x105..=0x10c}（E-0263 §5 体级直读勘正
+    // /E-0253 同值✓——M② 摘要「enum<0x100」过宽；13..17=DEFEAT..END_
+    // CINEMATIC 语料对合带+261..268 高带）。
     assert_eq!(
-        ek("TriggerRegisterPlayerEvent", Some(0xff)).unwrap(),
-        Some(0x802ff)
+        ek("TriggerRegisterPlayerEvent", Some(0xb)).unwrap(),
+        Some(0x8020b)
     );
+    assert_eq!(
+        ek("TriggerRegisterPlayerEvent", Some(0xd)).unwrap(),
+        Some(0x8020d)
+    );
+    assert_eq!(
+        ek("TriggerRegisterPlayerEvent", Some(0x11)).unwrap(),
+        Some(0x80211)
+    );
+    assert_eq!(
+        ek("TriggerRegisterPlayerEvent", Some(0x105)).unwrap(),
+        Some(0x80305)
+    );
+    assert_eq!(
+        ek("TriggerRegisterPlayerEvent", Some(0x10c)).unwrap(),
+        Some(0x8030c)
+    );
+    assert!(ek("TriggerRegisterPlayerEvent", Some(0xa)).is_err());
+    assert!(ek("TriggerRegisterPlayerEvent", Some(0x12)).is_err());
     assert!(ek("TriggerRegisterPlayerEvent", Some(0x100)).is_err());
-    // PlayerUnitEvent：{0x12..=0x32, 0x10d..=0x117}。
+    assert!(ek("TriggerRegisterPlayerEvent", Some(0x10d)).is_err());
+    // PlayerUnitEvent：{0x12..=0x33}∪{0x10d..=0x118}（E-0263 §5 体级直读
+    // 勘正——FUN_6f25ef50 带键门 0x33 互证/native 体 `<=`；M② 表尾差一）。
     assert_eq!(
         ek("TriggerRegisterPlayerUnitEvent", Some(0x12)).unwrap(),
         Some(0x80212)
     );
     assert_eq!(
+        ek("TriggerRegisterPlayerUnitEvent", Some(0x33)).unwrap(),
+        Some(0x80233)
+    );
+    assert_eq!(
         ek("TriggerRegisterPlayerUnitEvent", Some(0x117)).unwrap(),
         Some(0x80317)
     );
+    assert_eq!(
+        ek("TriggerRegisterPlayerUnitEvent", Some(0x118)).unwrap(),
+        Some(0x80318)
+    );
     assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x11)).is_err());
-    assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x33)).is_err());
+    assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x34)).is_err());
+    assert!(ek("TriggerRegisterPlayerUnitEvent", Some(0x119)).is_err());
     // UnitEvent/FilterUnitEvent：{0x34..=0x58, 0x119..=0x129}（E-0211 增补Y
     // 体级勘正 0x6f1fa060 直读——M② 表扫域过窄）。
     for name in ["TriggerRegisterUnitEvent", "TriggerRegisterFilterUnitEvent"] {
@@ -190,6 +221,54 @@ fn game_state_event_fixed_key() {
             "{name}"
         );
     }
+}
+
+// ===== 固定键 3→7 枚扩张（2026-11-17 E-0263 §5 消费：对象参数族四枚新钉） =====
+
+/// 对象参数族固定键七枚全表（E-0263 §5 定谳「均不随 0x80200 算术」）：
+/// TimerEvent 0x80204/GameStateEvent 0x80268/DeathEvent 0x80259（库内）+
+/// EnterRegion 0x80205/LeaveRegion 0x80206/UnitInRange 0x8023d/
+/// PlayerAllianceChange 0x8020c（本刀 event_key 同步）；PlayerStateEvent
+/// 0x8020b=常量钉值承载、键算术模型未同步（KEY_PLAYER_STATE_EVENT 注记——
+/// 归 E-0211/E-0253 归属窗未决）。区域键=登记面钉值，激发=Pending 红线
+/// （region_internal_keys——禁伪造点火）。
+#[test]
+fn object_param_fixed_keys_expansion_e0263() {
+    use war3::script_runtime::trigger_events::{
+        KEY_ENTER_REGION, KEY_LEAVE_REGION, KEY_PLAYER_STATE_EVENT, KEY_UNIT_IN_RANGE,
+        region_internal_keys,
+    };
+    let ek = |name: &str, v: Option<u32>| event_key(registration_native(name).unwrap(), v);
+    assert_eq!(KEY_ENTER_REGION, 0x80205);
+    assert_eq!(KEY_LEAVE_REGION, 0x80206);
+    assert_eq!(KEY_UNIT_IN_RANGE, 0x8023d);
+    assert_eq!(KEY_PLAYER_STATE_EVENT, 0x8020b);
+    // event_key 映射四枚（对象参数族 None 实参——注册面键值钉定）。
+    assert_eq!(
+        ek("TriggerRegisterEnterRegion", None).unwrap(),
+        Some(KEY_ENTER_REGION)
+    );
+    assert_eq!(
+        ek("TriggerRegisterLeaveRegion", None).unwrap(),
+        Some(KEY_LEAVE_REGION)
+    );
+    assert_eq!(
+        ek("TriggerRegisterUnitInRange", None).unwrap(),
+        Some(KEY_UNIT_IN_RANGE)
+    );
+    assert_eq!(
+        ek("TriggerRegisterPlayerAllianceChange", None).unwrap(),
+        Some(KEY_SPECIAL_020C)
+    );
+    // 区域链内部键结构化登记（E-0263 §8——Pending 红线：零点火面）。
+    assert_eq!(region_internal_keys::ATTACH_ENTER, 0x4019_00c8);
+    assert_eq!(region_internal_keys::ATTACH_LEAVE, 0x4019_00c9);
+    assert_eq!(region_internal_keys::PENDING_NOTIFY, 0x80275);
+    assert_eq!(
+        region_internal_keys::PENDING_NOTIFY,
+        war3::script_runtime::trigger_events::KEY_PENDING_DECREMENT + 1,
+        "0x80275=分发站特例键 0x80274 相邻族（E-0263 §8）"
+    );
 }
 
 /// 枚举实参位（注册链第②步）按 NATIVE_TABLE 签名 token 机械定位——

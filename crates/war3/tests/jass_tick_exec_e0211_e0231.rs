@@ -478,15 +478,19 @@ fn h_slot(h: i32) -> war3::script_runtime::stream_vm::Slot {
 }
 
 /// 21 名逐行过桥（①型门/③值域门/⑤Hevent 记录）：键对合=Enum→0x80200+值、
-/// TimerEvent 0x80204、GameStateEvent 0x80268、其余对象参数族 None；句柄=
-/// Hevent 基+注册序（TimerEvent=源句柄·timer 域）。
+/// 对象参数族固定键七枚（E-0263 §5 定谳 3→7：TimerEvent 0x80204/
+/// GameStateEvent 0x80268/DeathEvent 0x80259/EnterRegion 0x80205/
+/// LeaveRegion 0x80206/UnitInRange 0x8023d/AllianceChange 0x8020c——本刀
+/// event_key 同步；PlayerStateEvent 0x8020b 键模型未同步仍走 0x80200+值）；
+/// 句柄=Hevent 基+注册序（TimerEvent=源句柄·timer 域）。
 #[test]
 fn registration_family_bridge_all_21() {
     use war3::jass::slot_kind;
     use war3::script_runtime::stream_vm::{NativeBridge, Slot};
     use war3::script_runtime::tick_exec::{sig_argc, HEVENT_HANDLE_BASE};
     use war3::script_runtime::trigger_events::{
-        enum_arg_index, EventDomain, KEY_BASE, KEY_GAME_STATE_EVENT, REGISTRATION_FAMILY,
+        enum_arg_index, EventDomain, KEY_BASE, KEY_ENTER_REGION, KEY_GAME_STATE_EVENT,
+        KEY_LEAVE_REGION, KEY_SPECIAL_020C, KEY_UNIT_IN_RANGE, REGISTRATION_FAMILY,
     };
 
     let mut core = TickExecCore::new();
@@ -494,7 +498,10 @@ fn registration_family_bridge_all_21() {
     for nat in REGISTRATION_FAMILY.iter() {
         let enum_v = match nat.domain {
             EventDomain::GameEvent => Some(0xa),
-            EventDomain::PlayerEvent => Some(0xff),
+            // E-0263 §5 值域门同步（{0xb..0x11}∪{0x105..0x10c}）：0xd=
+            // EVENT_PLAYER_DEFEAT(13) 语料对合带——旧值 0xff 出域（M② 过宽
+            // 读法勘正）。
+            EventDomain::PlayerEvent => Some(0xd),
             EventDomain::PlayerUnitEvent => Some(0x12),
             EventDomain::UnitEvent => Some(0x3c),
             EventDomain::PlayerStateEvent => Some(0x19),
@@ -528,6 +535,12 @@ fn registration_family_bridge_all_21() {
                 "TriggerRegisterDeathEvent" => {
                     Some(war3::script_runtime::trigger_events::KEY_WIDGET_DEATH)
                 }
+                // E-0263 §5/§7 消费：固定键 3→7 枚扩张（本刀 event_key 同步
+                // ——区域=登记面钉值，激发=Pending 红线不动）。
+                "TriggerRegisterEnterRegion" => Some(KEY_ENTER_REGION),
+                "TriggerRegisterLeaveRegion" => Some(KEY_LEAVE_REGION),
+                "TriggerRegisterUnitInRange" => Some(KEY_UNIT_IN_RANGE),
+                "TriggerRegisterPlayerAllianceChange" => Some(KEY_SPECIAL_020C),
                 _ => None,
             },
             (_, Some(v)) => Some(KEY_BASE + v),

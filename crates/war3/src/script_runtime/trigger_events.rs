@@ -67,6 +67,70 @@ pub mod va {
     pub const FN_CTX_PUSH_KEY: u32 = 0x6f26b920;
 }
 
+/// 触发器事件源第二刀锚（E-0263：fire 核/分发宿主/死亡发射链/订阅类
+/// 五族 vtable——文档面；消费执行面=`crate::script_runtime::tick_exec`
+/// `emit_unit_death`）。
+#[allow(dead_code)] // 锚表=文档面
+pub mod va_e0263 {
+    /// 全域激发核 `FUN_6f245080(key,source)`（49 callers）：Ordinal_401
+    /// (0x14,"CPlayerWar3.cpp",0x76b) 构 CScriptEvent{+8=key,+0x10=source}
+    /// +FUN_6f1c3200+FUN_6f26b980(3,this,0) ctx 压槽3+FUN_6f2651d0(source,1)
+    /// 源对象句柄注册（GetTriggerUnit 族底座）+FUN_6f25bc60（tag "dcsw"
+    /// 源活性门 vt+0x1c）→this->vt slot4(event) 分发→FUN_6f2662e0(句柄)
+    /// 回收。this=分发宿主。
+    pub const FN_FIRE_CORE: u32 = 0x6f24_5080;
+    /// 死亡发射体 `FUN_6f65e170`（asm 钉：`MOV EBX,ECX;PUSH [ebp+8];
+    /// PUSH EBX;CALL 0x6f668890;MOV ECX,EAX;CALL 0x6f242e80`——owner 玩家
+    /// 记录直入 ECX=E-0247「全域带」读法精化勘正）。
+    pub const FN_DEATH_EMIT: u32 = 0x6f65_e170;
+    /// GetOwningPlayer 核 `FUN_6f668890`（E-0253 §3 互证）。
+    pub const FN_GET_OWNING_PLAYER: u32 = 0x6f66_8890;
+    /// 0x80214 键专用 wrapper `FUN_6f242e80`（gate FUN_6f0566d0(0x80214)
+    /// →AGILE 借出链→填充→FUN_6f245080(0x80214,ctx)；唯一 caller=
+    /// FN_DEATH_EMIT——键专用非通用）。
+    pub const FN_KEY0214_WRAPPER: u32 = 0x6f24_2e80;
+    /// 单位自桶发射原语 `FUN_6f65d6e0`（45 callers 连片——0x80235/0x8023d/
+    /// 0x8023e/0x8024b/0x8024d 单位线走单位自桶）。
+    pub const FN_UNIT_BUCKET_EMIT: u32 = 0x6f65_d6e0;
+    /// widget 面素事件分发 `FUN_6f633650`（素 CEvent{0x80259,payload}+
+    /// CEvent{0xd01a0}——KillUnit 轻路径同用）。
+    pub const FN_WIDGET_RAW_DISPATCH: u32 = 0x6f63_3650;
+    /// dedw notify `FUN_6f25e6d0`（门 0xd01a0→归因→CScriptEvent{0x80259}
+    /// →sub 桶→trigger——订阅类 vtable 0x6F9737B8 槽3，E-0247 在库）。
+    pub const FN_DEDW_NOTIFY: u32 = 0x6f25_e6d0;
+    /// 击杀源玩家对填充 `FUN_6f67b560`（[evt+0x2c/0x30]——单位线死亡/in-range
+    /// 借出 ctx 填充）。
+    pub const FN_KILLER_PAIR_FILL: u32 = 0x6f67_b560;
+    /// 源活性门 `FUN_6f25bc60`（tag "dcsw" vt+0x1c——fire 核内）。
+    pub const FN_SOURCE_LIVENESS_DCSW: u32 = 0x6f25_bc60;
+    /// 事件回收 `FUN_6f2662e0`（句柄）。
+    pub const FN_EVENT_RECYCLE: u32 = 0x6f26_62e0;
+    /// CObserver 槽4 路由体 `FUN_6f0562e0`（147B 全体=`this->vt[5](*(evt+8),
+    /// evt)` 纯转发——E-0263 §5 体级：E-0094① 路由链形首次体级钉定）。
+    pub const FN_OBSERVER_ROUTE_SLOT4: u32 = 0x6f05_62e0;
+    /// 桶走查 `FUN_6f056340`（→node[2]->vt+0xC=CTriggerWar3 槽3 分发站——
+    /// E-0101③/E-0231 af..ai 在库互证）。
+    pub const FN_BUCKET_WALK: u32 = 0x6f05_6340;
+    /// 在册门 `FUN_6f0566d0`（[this+8]!=0→FUN_6f056710(key,0) 桶查询——
+    /// 零注册短路全族通用首门）。
+    pub const FN_ENREGISTERED_GATE: u32 = 0x6f05_66d0;
+    /// 订阅类五族 vtable（E-0263 §2 全表直读）：带类（PlayerEvent+
+    /// PlayerUnitEvent 共用，slot7 "tvep"）。
+    pub const VT_BAND_TVEP: u32 = 0x6f97_3e34;
+    /// CUnitEventReg（单位线 UnitEvent/FilterUnitEvent，slot7 "tveu"；
+    /// 类名串直读 @0x6f974430）。
+    pub const VT_UNIT_TVEU: u32 = 0x6f97_43b8;
+    /// CRegionEventReg（区域 enter/leave 共用；类名串直读 @0x6f974128）。
+    pub const VT_REGION: u32 = 0x6f97_40b0;
+    /// PlayerState 类（slot3 FUN_6f25f0b0；固定键 0x8020b notify 写方）。
+    pub const VT_PLAYER_STATE: u32 = 0x6f97_3f70;
+    /// CPlayerChatEvent（0x80210 聊天臂+0x80260 单例转发臂；类名串直读
+    /// @0x6f973f38）。
+    pub const VT_CHAT: u32 = 0x6f97_3ec0;
+    /// UnitInRange 类（slot3=FUN_6f25f2a0 router→FUN_6f259eb0 真 notify）。
+    pub const VT_IN_RANGE: u32 = 0x6f97_4014;
+}
+
 /// 事件键基（键=0x80200+枚举；值域表=摘要 §2）。
 pub const KEY_BASE: u32 = 0x80200;
 /// TimerEvent 固定键（FUN_6f0437e0(timeout,**0x80204**,trigger,periodic,0)
@@ -94,8 +158,34 @@ pub const KEY_WIDGET_DEATH: u32 = 0x80259;
 /// 0x34..=0x58 含 53）。
 pub const KEY_UNIT_DEATH: u32 = 0x80235;
 /// PlayerUnitDeath 固定键 0x80214（E-0247：ConvertPlayerUnitEvent(20)
-/// =KEY_BASE+20——全域带 FUN_6f242e80）。
+/// =KEY_BASE+20——**分发宿主=owner 玩家对象桶**（E-0263 §5 asm 钉勘正
+/// E-0247「全域带」读法：FUN_6f65e170→FUN_6f668890（GetOwningPlayer 核）
+/// 返回值直入 ECX→FUN_6f242e80〔0x80214 键专用 wrapper，唯一 caller=死亡
+/// 发射体 FUN_6f65e170〕）。
 pub const KEY_PLAYER_UNIT_DEATH: u32 = 0x80214;
+
+/// EnterRegion 固定键 0x80205（E-0263 §5/§8：注册核 FUN_6f25cbd0
+/// enter(旗标 1)=FUN_6f042c80(0x401900c8,this)+trigger 挂固定键——键算术
+/// 不适用=对象参数族第四枚固定键；=EVENT_PLAYER_ENTER_REGION 语义位，
+/// 产品常量=登记面（**激发=Pending 红线**：上游检测站未闭，见
+/// [`region_internal_keys`]——禁伪造点火））。
+pub const KEY_ENTER_REGION: u32 = 0x80205;
+/// LeaveRegion 固定键 0x80206（E-0263 §5/§8：FUN_6f25cbd0 leave(旗标 0)
+/// =FUN_6f042ca0(0x401900c9,this)+trigger 挂固定键；drain 体 FUN_6f259b80
+/// 栈构 CScriptEvent{键=0x80206-(flag!=0)}——enter(1)→0x80205/
+/// leave(0)→0x80206）。产品常量=登记面（激发=Pending 红线同上）。
+pub const KEY_LEAVE_REGION: u32 = 0x80206;
+/// PlayerStateEvent 固定键 0x8020b（E-0263 §5/§7：notify 体 FUN_6f25f0b0
+/// 六键比较过门写 [this+0x34]=0x8020b+栈构 CScriptEvent{0x8020b}——键算术
+/// 不适用=对象参数族第五枚固定键候选，=EVENT_PLAYER_STATE_LIMIT(11)
+/// 语料✓。**本仓 event_key 未同步**：state 枚举→键算术模型重推导归
+/// E-0211/E-0253 归属窗〔未决登记〕，常量先行钉值承载证据面）。
+pub const KEY_PLAYER_STATE_EVENT: u32 = 0x8020b;
+/// UnitInRange 固定键 0x8023d（E-0263 §5/§7：注册核 FUN_6f25cac0→
+/// RangeListener 工厂 FUN_6f03ee40（"Position.cpp:0xb6"，0x10B 对象）→
+/// FUN_6f045f20 注册+trigger 挂固定键=EVENT_UNIT_TARGET_IN_RANGE(61)
+/// 语料✓；fire 站=FUN_6f65e830 单位桶分发）。
+pub const KEY_UNIT_IN_RANGE: u32 = 0x8023d;
 
 /// 死亡链内部键族（E-0247 事实面：三键分立+差报/分发/早警内部键——
 /// 桶路由面=观察者桶〔E-0231 af..ai 同设施〕，不随 0x80200 键算术）。
@@ -122,6 +212,31 @@ pub mod death_internal_keys {
     pub const NOTIFY_GATE_C4: u32 = 0xd01c4;
     /// 死亡分发带（0xd0153..=0xd0178——E-0247 站点普查带）。
     pub const DISPATCH_BAND: std::ops::RangeInclusive<u32> = 0xd0153..=0xd0178;
+}
+
+/// 区域链结构化登记（E-0263 §3/§8 全环体级——**Pending 红线：唯一空洞=
+/// 上游检测站**（CEvent{0x401900c8/c9} 派发体未定位=全库 imm 零命中
+/// `search_bytes` 双搜，键非 imm32 承载）——**产品零点火面：0x80205/
+/// 0x80206 不进任何 fire 通路**，禁伪造点火；取证前置=R3 线B 上游检测站）。
+///
+/// 挂链全环（证据序）：注册（FUN_6f25cbd0——两 native 0x6f1f9390/0x6f1f97a0
+/// 仅二 caller）→订阅挂接（类别键自节点=this->vt slot2(键,键,sub)）→某站
+/// 以 CEvent{类别键} 分发至订阅（**未定位**）→router slot3 FUN_6f25f2d0
+/// （键臂 {0x80275/0x401900c8/0x401900c9}）→FUN_6f259f90（payload 门+
+/// filter [this+0x38] vt+0x78 门→AURegionEvent 节点〔分配串
+/// s___AURegionEvent___6fb870fc 直读〕入 [this+0x54] 链+pending 键注册）→
+/// 0x80275 notify→FUN_6f259b80（drain 全体：逐节点 slot 域解析+活性复检→
+/// ctx 压槽0→**栈构 CScriptEvent{键=0x80206-(flag!=0)}**→FUN_6f668890
+/// owner→vt slot4 分发→trigger→CTriggerWar3 槽3）。
+pub mod region_internal_keys {
+    /// enter 订阅挂接类别键（FUN_6f042c80 自节点注册）。
+    pub const ATTACH_ENTER: u32 = 0x4019_00c8;
+    /// leave 订阅挂接类别键（FUN_6f042ca0 自节点注册）。
+    pub const ATTACH_LEAVE: u32 = 0x4019_00c9;
+    /// pending 键（FUN_6f043700(&0.0f,0x80275,this,0,0)——AURegionEvent
+    /// 节点入链后挂；=分发站特例键 [`KEY_PENDING_DECREMENT`] 0x80274
+    /// 相邻族〔触发器待决域〕）。
+    pub const PENDING_NOTIFY: u32 = 0x80275;
 }
 
 /// 事件枚举值域（摘要 §2 键/值域表逐行）。
@@ -151,9 +266,17 @@ impl EventDomain {
             EventDomain::GameEvent => {
                 (0..=0xa).contains(&value) || (0x100..=0x104).contains(&value)
             }
-            EventDomain::PlayerEvent => value < 0x100,
+            EventDomain::PlayerEvent => {
+                // E-0263 §5 体级直读勘正（E-0253 已记同值✓）：门={0xb..0x11}
+                // ∪{0x105..0x10c}——M② 摘要「enum<0x100」过宽（13..17=
+                // DEFEAT..END_CINEMATIC 语料对合带+261..268 高带）。
+                (0xb..=0x11).contains(&value) || (0x105..=0x10c).contains(&value)
+            }
             EventDomain::PlayerUnitEvent => {
-                (0x12..=0x32).contains(&value) || (0x10d..=0x117).contains(&value)
+                // E-0263 §5 体级直读勘正（FUN_6f25ef50 带键门 0x33 互证，
+                // native 体 `<0x21||==0x21`=≤）：门={0x12..0x33}∪{0x10d..0x118}
+                // ——M② 表/E-0253 表尾 {0x12..0x32}/{0x10d..0x117} 各差一。
+                (0x12..=0x33).contains(&value) || (0x10d..=0x118).contains(&value)
             }
             EventDomain::UnitEvent => {
                 // E-0211 增补Y 体级勘正（0x6f1fa060 伪码双段范围检查直读）：
@@ -171,10 +294,14 @@ impl EventDomain {
 
 /// 事件键计算（键算术=0x80200+枚举；对象参数族直收实参）。
 ///
-/// Err=值域门外（注册链第③步拒绝形态）。对象参数族两枚固定键：
-/// TimerEvent 0x80204（第④步订阅体直收 timeout/periodic，枚举槽位=4）/
-/// GameStateEvent 0x80268（VM 写监视回调 B 激发）；其余对象参数族无键
-/// 承载（键=源侧对象）。
+/// Err=值域门外（注册链第③步拒绝形态）。对象参数族固定键（E-0263 §5
+/// 定谳 3→7 枚，均不随 0x80200 算术）：TimerEvent 0x80204（第④步订阅体
+/// 直收 timeout/periodic，枚举槽位=4）/ GameStateEvent 0x80268（VM 写监视
+/// 回调 B 激发）/ DeathEvent 0x80259 / EnterRegion 0x80205 / LeaveRegion
+/// 0x80206 / UnitInRange 0x8023d / PlayerAllianceChange 0x8020c（注册核
+/// FUN_6f25c2d0 trigger 挂固定键——E-0263 §7）；PlayerStateEvent 0x8020b
+/// 固定键候选**本仓未同步**（键模型重推导归 E-0211/E-0253 归属窗——
+/// [`KEY_PLAYER_STATE_EVENT`] 注记）。
 pub fn event_key(
     native: &RegistrationNative,
     enum_value: Option<u32>,
@@ -184,8 +311,19 @@ pub fn event_key(
             "TriggerRegisterTimerEvent" => Some(KEY_TIMER_EVENT),
             "TriggerRegisterGameStateEvent" => Some(KEY_GAME_STATE_EVENT),
             // E-0247：widget 死亡线=固定键 0x80259（注册链 FUN_6f25c350
-            // 双桶挂接——widget 桶 0xd01a0←sub、sub 自桶 0x80259←trigger）。
+            // 双桶挂接——widget 桶 0xd01a0←sub、sub 自桶挂 0x80259←trigger）。
             "TriggerRegisterDeathEvent" => Some(KEY_WIDGET_DEATH),
+            // E-0263 §5/§8：区域两族固定键（FUN_6f25cbd0 enter/leave 旗标
+            // 分支——激发面=Pending 红线 [`region_internal_keys`]，登记面
+            // 键值如实钉定）。
+            "TriggerRegisterEnterRegion" => Some(KEY_ENTER_REGION),
+            "TriggerRegisterLeaveRegion" => Some(KEY_LEAVE_REGION),
+            // E-0263 §5/§7：in-range 固定键（FUN_6f25cac0→RangeListener
+            // 工厂→FUN_6f045f20 注册+trigger 挂 0x8023d）。
+            "TriggerRegisterUnitInRange" => Some(KEY_UNIT_IN_RANGE),
+            // E-0263 §7：联盟核 FUN_6f25c2d0 trigger 挂固定键 0x8020c
+            // （=EVENT_PLAYER_ALLIANCE_CHANGED(12) 语料✓）。
+            "TriggerRegisterPlayerAllianceChange" => Some(KEY_SPECIAL_020C),
             _ => None,
         });
     }

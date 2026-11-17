@@ -139,7 +139,7 @@ use crate::script_runtime::stream_vm::{
     NativeBridge, NativeUnsupported, Slot, StreamVm, StringHeap, VarCell, VmError, VmSession,
 };
 use crate::script_runtime::trigger_events::{
-    dispatch, enum_arg_index, registration_native, DispatchOutcome, EvalInput,
+    self, dispatch, enum_arg_index, registration_native, DispatchOutcome, EvalInput,
     TriggerEventRegistry, TriggerEventReject, KEY_TIMER_EVENT,
 };
 use crate::script_runtime::trigger_host::TriggerHost;
@@ -441,6 +441,31 @@ pub enum TriggerJournalOp {
         ran: bool,
         /// 运行结果（Ran 时 Some；Err=结构化失败——NativeUnsupported 等）。
         outcome: Option<Result<crate::script_runtime::stream_vm::VmExit, VmError>>,
+    },
+    /// 死亡事件发射（E-0263 消费：FUN_6f65e170 死亡发射体面——前提=死亡
+    /// 跨越已由世界域裁定〔E-0247 单一源 death_gate/receive_damage 管线；
+    /// 管线 journal 零死亡发射键=E-0240 消费注记：真实分发=trigger_events
+    /// 域〕。垂死单位+击杀源读数显式输入）。
+    DeathEmitted {
+        /// 垂死单位句柄（单位自桶宿主）。
+        unit: i32,
+        /// 击杀源（None=无归因——产品读数显式输入）。
+        killer: Option<i32>,
+    },
+    /// 死亡链单键激发核（FUN_6f245080(key,source) 转录，E-0263 §5 体级：
+    /// CScriptEvent{+8=key,+0x10=source} 构造+ctx 压槽3（FUN_6f26b980）+
+    /// 源句柄注册（FUN_6f2651d0(source,1)=GetTriggerUnit 族底座）+tag
+    /// "dcsw" 源活性门→this->vt slot4 分发→FUN_6f2662e0 回收）。在册门
+    /// FUN_6f0566d0 零注册短路=不发本边（引擎序：gate 先于 AGILE 借出）。
+    DeathFireCore {
+        /// 激发键（死亡族三键序见 [`death_emission_keys`]——E-0247 发射链）。
+        key: u32,
+        /// CScriptEvent 源（+0x10——垂死单位句柄）。
+        source: i32,
+        /// 源活性门读数（"dcsw" vt+0x1c——显式输入）。
+        source_valid: bool,
+        /// 分发宿主桶（E-0263 §5 asm 钉三桶——勘正 E-0247「全域带」）。
+        bucket: DeathBucket,
     },
 }
 
@@ -750,6 +775,11 @@ pub struct TickExecCore {
     /// 分发站 ctx 四压的槽 5（源句柄）——fire 期间置、泵收口清
     /// （GetExpiredTimer 读回面，E-0231 事实K）。
     ctx_slot5: Option<i32>,
+    /// fire 核事件源槽（CScriptEvent{+0x10=source}+FUN_6f2651d0(source,1)
+    /// 源句柄注册的产品面=GetTriggerUnit 族底座，E-0263 §5）：death fire
+    /// 窗口置、回收位清（FUN_6f2662e0 对应面）。与 ctx_slot5 分立——timer
+    /// fire 的槽 5=timer 句柄域，不与脚本事件源混同。无 fire 上下文=None。
+    ctx_event_source: Option<i32>,
     next_seq: u32,
     next_timer_handle: i32,
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
@@ -853,6 +883,7 @@ impl TickExecCore {
             timers: BTreeMap::new(),
             targets: BTreeMap::new(),
             ctx_slot5: None,
+            ctx_event_source: None,
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
@@ -1436,6 +1467,21 @@ impl NativeBridge for TickExecCore {
                 "FUN_6f2148d0 elapsed 计算体未取（E-0231 K 沿留）",
                 va::FN_TIMER_ELAPSED_BODY,
             )),
+            // FUN_6f1e5e10：fire 核事件源读面（E-0263 §5——FUN_6f245080 内
+            // FUN_6f2651d0(source,1) 源句柄注册=GetTriggerUnit 族底座）。
+            // 产品=读 fire 窗口事件源槽 [`TickExecCore::ctx_event_source`]；
+            // 无 fire 上下文=引擎读事件 ctx 缺席面未取证=结构化拒（不猜
+            // 缺席返回值）。GetDyingUnit/GetKillingUnit（0x6f1e2110/0x6f1e2dc0）
+            // 实现体未取证=沿 catch-all 结构化拒（击杀源对 FUN_6f67b560
+            // [evt+0x2c/0x30] 填充锚在档、读侧体未逐——沿留）。
+            "GetTriggerUnit" => match self.ctx_event_source {
+                Some(h) => Ok(handle_slot(h)),
+                None => Err(unsupported(
+                    name,
+                    "fire 事件源槽缺席（CScriptEvent ctx 生命周期=fire 核窗口——FUN_6f2662e0 回收位）",
+                    trigger_events::va_e0263::FN_FIRE_CORE,
+                )),
+            },
             // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
             // DestroyTrigger 同策略结构化拒）。
             "DestroyTimer" => Err(unsupported(
@@ -2882,6 +2928,154 @@ impl TickExecDomain {
         self.strings = strings;
         result
     }
+
+    /// 单位死亡事件发射（E-0263 消费，2026-11-17 写码窗 W2 线A——纯消费
+    /// 零新 job；档=`docs/evidence/e0263.md`+`e0247.md`）。
+    ///
+    /// **发射面**（FUN_6f65e170 死亡发射体转录）：前提=死亡跨越已由世界域
+    /// 裁定（E-0247 单一源 `death_gate`/receive_damage 管线——管线 journal
+    /// 零死亡发射键=E-0240 消费注记「真实分发=trigger_events 域」；本函数
+    /// 零世界模拟零跨越判定——调用方持跨越事实后显式调用）。
+    ///
+    /// 键序=`trigger_events::death_emission_keys(true)` 引擎序（E-0247 发射
+    /// 链单一源）：0x80214（owner 玩家桶——FUN_6f242e80 键专用 wrapper）→
+    /// 0x80235（单位自桶——FUN_6f65d6e0）→0x80259（widget 面——
+    /// FUN_6f633650 素 CEvent→dedw notify FUN_6f25e6d0 归因转换→sub 桶）。
+    /// 每键=在册门 FUN_6f0566d0 零注册短路（gate 先于 AGILE 借出）→
+    /// FUN_6f245080 激发核转录（journal `DeathFireCore`）→按注册序逐触发器
+    /// 走分发站 [`trigger_events::dispatch`]（journal `Dispatched`）→
+    /// Fired+eval_passed 弹动作环（journal `ActionRun`——execute_family1_fire
+    /// 同形）。
+    ///
+    /// `source_valid`=tag "dcsw" 源活性门读数（FUN_6f25bc60 vt+0x1c——显式
+    /// 输入）；fire 窗口置事件源槽（GetTriggerUnit 底座）、收口清（回收）。
+    pub fn emit_unit_death(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        unit: i32,
+        killer: Option<i32>,
+        source_valid: bool,
+    ) -> DeathEmissionReport {
+        self.core
+            .journal_push(TriggerJournalOp::DeathEmitted { unit, killer });
+        let mut keys = Vec::new();
+        for key in trigger_events::death_emission_keys(true) {
+            // 在册门（FUN_6f0566d0=[this+8]!=0 桶查询——零注册短路，引擎
+            // gate 先于 AGILE 借出/FUN_6f245080）。
+            let targets = self.core.registry.registered_for(*key);
+            if targets.is_empty() {
+                keys.push(DeathKeyReport {
+                    key: *key,
+                    bucket: death_bucket(*key),
+                    gate_short_circuit: true,
+                    source_valid,
+                    dispatched: Vec::new(),
+                    action_runs: Vec::new(),
+                });
+                continue;
+            }
+            self.core.journal_push(TriggerJournalOp::DeathFireCore {
+                key: *key,
+                source: unit,
+                source_valid,
+                bucket: death_bucket(*key),
+            });
+            // fire 核窗口：事件源槽=CScriptEvent{+0x10}（FUN_6f2651d0
+            // (source,1) 源句柄注册面——GetTriggerUnit 读回；ctx 压槽3=
+            // 分发宿主对象=形状登记不落地）。
+            self.core.ctx_event_source = Some(unit);
+            let mut dispatched = Vec::new();
+            let mut action_runs = Vec::new();
+            for trigger in targets {
+                let outcome = trigger_events::dispatch(
+                    &mut self.core.host,
+                    trigger,
+                    *key,
+                    source_valid,
+                    EvalInput::Real,
+                );
+                self.core.journal_push(TriggerJournalOp::Dispatched {
+                    trigger,
+                    key: *key,
+                    outcome: outcome.clone(),
+                });
+                if let DispatchOutcome::Fired(report) = &outcome {
+                    if report.eval_passed {
+                        action_runs.extend(self.drain_action_entries(program));
+                    }
+                }
+                dispatched.push((trigger, outcome));
+            }
+            // 回收位（FUN_6f2662e0 对应面——窗口收口清）。
+            self.core.ctx_event_source = None;
+            keys.push(DeathKeyReport {
+                key: *key,
+                bucket: death_bucket(*key),
+                gate_short_circuit: false,
+                source_valid,
+                dispatched,
+                action_runs,
+            });
+        }
+        DeathEmissionReport { unit, killer, keys }
+    }
+}
+
+/// 死亡链分发宿主桶（E-0263 §5 asm 钉三桶——**勘正 E-0247「全域带」读法：
+/// 玩家单位带实=owner 玩家对象桶分发**；单位线=单位自桶；widget 面=dedw
+/// sub 桶）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeathBucket {
+    /// 0x80214——FUN_6f668890（GetOwningPlayer 核）返回值直入 ECX→
+    /// FUN_6f242e80（键专用 wrapper，唯一 caller=FUN_6f65e170）。
+    OwnerPlayer,
+    /// 0x80235——FUN_6f65d6e0 单位自桶（45 callers 连片发射原语）。
+    UnitSelf,
+    /// 0x80259——FUN_6f633650 素 CEvent{0xd01a0}→dedw notify FUN_6f25e6d0
+    /// 归因→CScriptEvent{0x80259}→sub 桶（FUN_6f0562e0 CObserver 槽4 纯
+    /// 转发→FUN_6f056340 桶走查——E-0263 §5 体级补链）。
+    WidgetDedwSub,
+}
+
+/// 激发键→分发宿主桶（E-0263 §5 asm 钉）。
+fn death_bucket(key: u32) -> DeathBucket {
+    match key {
+        trigger_events::KEY_PLAYER_UNIT_DEATH => DeathBucket::OwnerPlayer,
+        trigger_events::KEY_UNIT_DEATH => DeathBucket::UnitSelf,
+        _ => DeathBucket::WidgetDedwSub,
+    }
+}
+
+/// 死亡链单键报告（激发核→分发站→动作环逐门结果）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeathKeyReport {
+    /// 激发键。
+    pub key: u32,
+    /// 分发宿主桶。
+    pub bucket: DeathBucket,
+    /// 在册门短路（FUN_6f0566d0 零注册——gate 先于 AGILE 借出/FUN_6f245080）。
+    pub gate_short_circuit: bool,
+    /// 源活性门读数（"dcsw"——显式输入回显）。
+    pub source_valid: bool,
+    /// 分发站逐触发器结果（注册序）。
+    pub dispatched: Vec<(i32, DispatchOutcome)>,
+    /// 动作执行（Fired+eval_passed 弹取——进入字→退出）。
+    pub action_runs: Vec<(
+        u32,
+        Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    )>,
+}
+
+/// 死亡事件发射报告（FUN_6f65e170 三键序逐键——键序=
+/// [`trigger_events::death_emission_keys`] 引擎序）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeathEmissionReport {
+    /// 垂死单位句柄。
+    pub unit: i32,
+    /// 击杀源（显式输入回显）。
+    pub killer: Option<i32>,
+    /// 逐键报告（0x80214→0x80235→0x80259）。
+    pub keys: Vec<DeathKeyReport>,
 }
 
 // ===== 回放面（刀16：输入带→journal 确定性断言） =====
