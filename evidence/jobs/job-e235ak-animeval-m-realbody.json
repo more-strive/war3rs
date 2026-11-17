@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班M：FUN_6f771125 尾跳真体 0x6f771c63 全尸（wrapper: CMP ECX,[0x6fb6a774]; JNZ; RET; JMP 0x6f771c63）——模型实例创建真身候选：预期 vtable 安装+渲染链表（node{+4 next,+0x10 对象}）插入站+对象类定谳。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f771c63"] } }
+  ]
+}

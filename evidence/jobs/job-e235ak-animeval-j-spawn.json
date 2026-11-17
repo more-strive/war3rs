@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班J：渲染链对象 ctor 定位——①FUN_6f2850c0（glue 帧生成体 941B）全伪码：帧对象 spawn 序/帧对象+4（渲染列表域）来源；②FUN_6f76ed90（fact⑱ 资源获取双支之一）伪码：模型实例创建候选（vtable 安装+链表插入站预期在内）。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2850c0" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f76ed90"] } }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0235 增补·动画求值真身班C：管理器 0x6fbedf5c（.bss 全零）xrefs 六站容器定位——0x6f017e30（远带=管理器初始化/析构首候选）、0x6f94ca92/0x6f94ca9e（相邻对=列表操作/ctor 候选）、0x6f7482f2/0x6f748640（装载编排族内站）。逐站 resolve_containing_procedure。",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f017e30" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f94ca92" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f94ca9e" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f7482f2" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f748640" } }
+  ]
+}
