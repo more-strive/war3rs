@@ -1,0 +1,112 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0839c0",
+     "0x6f083a90",
+     "0x6f083b30",
+     "0x6f083bf0",
+     "0x6f083b90",
+     "0x6f083a40",
+     "0x6f083af0",
+     "0x6f0839f0",
+     "0x6f083a10",
+     "0x6f083ad0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f080cb0",
+     "0x6f080da0",
+     "0x6f080ce0",
+     "0x6f080d10",
+     "0x6f080d40",
+     "0x6f080d70",
+     "0x6f080c80",
+     "0x6f082e90",
+     "0x6f0804b0"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f044240"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f3fdba2"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f4c65d2"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f4fa655"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f532186"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6ba038"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6bb2f0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f354fc0"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "8B ?? 84 02 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f94de9a",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "83 ?? 84 02 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f94de9a",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "F7 ?? 84 02 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f94de9a",
+    "limit": 200
+   }
+  }
+ ]
+}

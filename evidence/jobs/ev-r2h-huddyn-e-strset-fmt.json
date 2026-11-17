@@ -1,0 +1,40 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f051310"
+    ]
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f994000",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f964e34",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f972c44",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f959b28",
+    "length": 132
+   }
+  }
+ ]
+}
