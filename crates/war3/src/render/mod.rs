@@ -92,7 +92,7 @@ pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use camview::{
-    compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4, ProjectionPending,
+    compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4,
     GL_MODE_MODELVIEW, GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
 };
 pub use entity_binding::{

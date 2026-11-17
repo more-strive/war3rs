@@ -16,7 +16,9 @@
 //!   0x1702 纹理层装载）。[`projection_4x4`]=FUN_6f0f1010 逐项转录：
 //!   negate idx 8..11 + 门（`ctx+0x388 bit6==0 ∧ m[15]!=1.0`→0.2 缩放矩阵
 //!   列主序 diag(0.2,0.2,0.2,1) 经 FUN_6f1ab770 积替换后装载）。
-//!   **FUN_6f1ab770 体未逐**：缩放积支返回 ProjectionPending，不合成乘序。
+//!   缩放积支乘序经 **E-0268 asm 销案**：OUT=S·M（S=diag(0.2,0.2,0.2,
+//!   1.0) 左乘——行 0..2 ×0.2、w 行不动；`FUN_6f1ab770` 行主序
+//!   out[r][c]=ΣA[r][k]·B[k][c]）。
 //! - **E-0254 事实E+common.j**（E-0249 面③）：域 id 语义
 //!   0=TARGET_DISTANCE/1=FARZ/2=ANGLE_OF_ATTACK/3=FIELD_OF_VIEW/4=ROLL/
 //!   5=ROTATION/6=ZOFFSET（角度域 {2,3,4,5,9} 度旗 ×π/180）；camstate
@@ -121,23 +123,31 @@ pub fn mul_4x4(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
     out
 }
 
-/// 投影装载尚缺的证据分支。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProjectionPending {
-    /// FUN_6f1ab770 的乘序未闭合，不选择左右乘。
-    ScaleMultiplyOrder,
-}
-
-/// FUN_6f0f1010 已证装载支：翻转 8..11；缩放支未证则零产物。
-pub fn projection_4x4(src: &[f32; 16], zscale_gate: bool) -> Result<[f32; 16], ProjectionPending> {
+/// FUN_6f0f1010 全式装载（E-0254 事实C+E-0268 乘序销案）：
+///
+/// 门 `(ctx+0x388 bit6==0) ∧ (m[15]≠1.0f 有序)`（UCOMISS+LAHF+TEST 0x44+
+/// JNP 位级复核=伪码 `m[15]!=1.0` 读法一致——NaN 入缩放支同 Rust `!=`）
+/// →缩放支 **OUT=S·M**（S=diag(0.2,0.2,0.2,1.0) 左乘：行 0..2 ×0.2、
+/// w 行不动——对角阵左乘=逐行缩放；S 常量 0x6f95fe90..fec0 XMM 字节钉定
+/// cdcc4c3e×3+0000803f）；门短路→翻转支（行 2 取负 XORPS 0x80000000）。
+pub fn projection_4x4(src: &[f32; 16], zscale_gate: bool) -> [f32; 16] {
     if zscale_gate && src[15] != 1.0 {
-        return Err(ProjectionPending::ScaleMultiplyOrder);
+        // 缩放支：S·M（行主序；行 3=w 不动）。
+        let mut out = *src;
+        for r in 0..3 {
+            for c in 0..4 {
+                out[r * 4 + c] *= PROJECTION_ZSCALE;
+            }
+        }
+        out
+    } else {
+        // 翻转支：行 2（z 行）取负。
+        let mut out = *src;
+        for value in &mut out[8..12] {
+            *value = f32::from_bits(value.to_bits() ^ 0x8000_0000);
+        }
+        out
     }
-    let mut out = *src;
-    for value in &mut out[8..12] {
-        *value = f32::from_bits(value.to_bits() ^ 0x8000_0000);
-    }
-    Ok(out)
 }
 
 /// 域值是否角度量纲（camstate 施加侧已换算——本表为组装侧审计锚，
@@ -255,8 +265,8 @@ mod tests {
         assert_eq!(m[11], 0.0);
     }
 
-    /// FUN_6f0f1010 钉值：门关=仅 negate 8..11；门开+src[15]!=1→Pending；
-    /// src[15]==1.0→门短路（raw 形）。
+    /// FUN_6f0f1010 钉值：门关=仅 negate 8..11；门开+m[15]≠1→**S·M**
+    /// （E-0268 乘序销案：行 0..2 ×0.2、w 行不动）；m[15]==1.0→门短路。
     #[test]
     fn projection_gate_and_zscale() {
         let mut src = [0.0; 16];
@@ -268,7 +278,7 @@ mod tests {
         src[14] = -0.5;
         src[15] = 0.0;
         // 门关：8..11 取负（−1→1、−2→2、−1→1），其余原样。
-        let p = projection_4x4(&src, false).unwrap();
+        let p = projection_4x4(&src, false);
         assert_eq!(&p[..8], &src[..8]);
         assert_eq!(p[8], 1.0);
         assert_eq!(p[9], 0.0);
@@ -276,13 +286,15 @@ mod tests {
         assert_eq!(p[11], 1.0);
         assert_eq!(p[14], -0.5);
         assert_eq!(p[15], 0.0);
-        assert_eq!(
-            projection_4x4(&src, true),
-            Err(ProjectionPending::ScaleMultiplyOrder)
-        );
-        // src[15]==1.0：门短路（即使门旗开）。
+        // 门开+m[15]=0≠1：S·M——行 0..2 ×0.2（含 src[0]=1→0.2）、w 行
+        // （idx 12..15）原样。
+        let ps = projection_4x4(&src, true);
+        assert_eq!(ps[0], 0.2, "行 0 ×0.2");
+        assert_eq!(ps[5], 0.2, "行 1 ×0.2（S 对角左乘）");
+        assert_eq!(&ps[12..16], &src[12..16], "w 行不动");
+        // m[15]==1.0：门短路（即使门旗开）→翻转支。
         src[15] = 1.0;
-        let p3 = projection_4x4(&src, true).unwrap();
+        let p3 = projection_4x4(&src, true);
         assert_eq!(p3[0], 1.0);
         // PROJECTION_ZSCALE 位形锚（raw 0x3e4ccccd）。
         assert_eq!(PROJECTION_ZSCALE_BITS, 0x3e4c_cccd);

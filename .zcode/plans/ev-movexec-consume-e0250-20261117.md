@@ -250,3 +250,15 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
   unit 级 client_input 照绿——记账沿留（EXTRA natives 落码后复活）。
 - 验证：全量 `./war3rs.ps1 test` exit 0 **2445 passed / 0 failed**；
   `./war3rs.ps1 build` exit 0。
+
+## 刀12（E-0268 乘序销案消费：projection_4x4 全式收口，2026-11-18）
+
+- 依据：e0268.md 面③（投影缩放乘序 asm 级销案——E-0254
+  ProjectionPending::ScaleMultiplyOrder）。
+- 落码：render/camview.rs projection_4x4（缩放支=S·M 行 0..2 ×0.2/w
+  行不动；门位级复核沿伪码读法）+Pending 枚举退役+签名简化+mod.rs
+  再导出同步+内嵌/外部双测钉值更新。
+- 未闭：地面 pass 纯色 cell 系统（FUN_6f737110）/视口站/帧清体/
+  PTYP2 顶点变换站=后续刀。
+- 验证：lib render::camview 5/5+render_camview_e0254 3/3；全量 2445
+  passed/0 failed；build exit 0。

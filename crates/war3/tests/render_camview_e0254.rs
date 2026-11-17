@@ -13,8 +13,8 @@
 //! 域到基矩阵、投影值生产和缩放积乘序未证；本套件仅验显式矩阵接口。
 
 use war3::render::camview::{
-    compose_3x4_val, modelview_4x4, projection_4x4, ProjectionPending, GL_MODE_MODELVIEW,
-    GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
+    compose_3x4_val, modelview_4x4, projection_4x4, GL_MODE_MODELVIEW, GL_MODE_PROJECTION,
+    GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
 };
 use war3::render::frame3d::{Frame3d, Frame3dError, ModelSlot, RenderFrame, TerrainLayer};
 use war3::render::frameui::DrawList;
@@ -136,17 +136,12 @@ fn matrix_functions_pinned_vectors() {
     let mut src = [0.0; 16];
     src[0] = 1.0;
     src[15] = 0.0;
-    assert_eq!(projection_4x4(&src, false).unwrap()[0], 1.0);
-    assert_eq!(
-        projection_4x4(&src, true),
-        Err(ProjectionPending::ScaleMultiplyOrder)
-    );
+    assert_eq!(projection_4x4(&src, false)[0], 1.0);
+    // E-0268 乘序销案：缩放支=S·M（行 0..2 ×0.2、w 行不动）。
+    let scaled = projection_4x4(&src, true);
+    assert_eq!(scaled[0], 0.2, "行 0 ×0.2");
     src[15] = 1.0;
-    assert_eq!(
-        projection_4x4(&src, true).unwrap()[0],
-        1.0,
-        "src[15]==1.0 → 门短路"
-    );
+    assert_eq!(projection_4x4(&src, true)[0], 1.0, "src[15]==1.0 → 门短路");
     assert_eq!(PROJECTION_ZSCALE_BITS, 0x3e4c_cccd);
     // GL 模式常量锚（E-0249 面③/E-0254 事实C）。
     assert_eq!(GL_MODE_MODELVIEW, 0x1700);
