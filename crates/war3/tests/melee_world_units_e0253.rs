@@ -679,14 +679,20 @@ fn booty_chain_after_main(tag: &str) -> (WorldEntryChain, Vec<String>) {
     chain
         .begin_world(&mut host, true, 0, 0)
         .expect("world start");
-    // main（世界启动期）：**码 1=真空完成**——TriggerEvaluate 零条件 kind-0
-    // =false ⇒ ConditionalTriggerExecute 跳过 TriggerExecute（melee 触发器
-    // 未武装；P③ kind↔ctor 写值映射未证沿守——任务记录 U-B1）。
+    // main（世界启动期）：**E-0269 §4 消费桥激活**——ctor kind=AND 族 ⇒
+    // 零条件 TriggerEvaluate=true ⇒ ConditionalTriggerExecute 真执行
+    // TriggerExecute→melee 动作环嵌套跑（旧「码 1=真空完成」=kind-0 武装
+    // 休眠的 U-B1 缺陷态，勘正），动作环停 GroupEnumUnitsInRange（枚举核
+    // =E-0253 未决③/E-0269 未决② 沿留——结构化拒禁静默）。
     match chain.script_run_named("main", false) {
         Some(RunOutcome::Ran {
-            result: Ok(exit), ..
-        }) => assert_eq!(exit.code, EXIT_COMPLETED, "main 完成码 1"),
-        other => panic!("main 应完成（真空面）：{other:?}"),
+            result: Err(VmError::NativeUnsupported { name, anchor, .. }),
+            ..
+        }) => {
+            assert_eq!(name, "GroupEnumUnitsInRange");
+            assert_eq!(anchor, 0x6f1e_6960);
+        }
+        other => panic!("main 应深入 melee 动作环停枚举核（武装态）：{other:?}"),
     }
     (chain, symbols)
 }
@@ -805,21 +811,10 @@ fn world_units_after_main_match_doo_oracle() {
 #[test]
 fn melee_action_body_runs_to_enum_gap() {
     let (mut chain, _symbols) = booty_chain_after_main("melee");
-    // 宿主显式推进（run_named=既有宿主面——触发器未武装的等位直驱）。
-    let outcome = chain.script_run_named("Trig_Melee_Initialization_Actions", false);
-    let RunOutcome::Ran { result, .. } = outcome.expect("车道在场") else {
-        panic!("动作体应可运行");
-    };
-    // **新停点**：GroupEnumUnitsInRange（MeleeClearExcessUnits→
-    // MeleeClearNearbyUnits 首查——枚举核 FUN_6f211410 沿留=E-0253 未决③，
-    // 结构化拒禁静默；fn_va 透出=0x6f1e6960）。
-    match result {
-        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!(name, "GroupEnumUnitsInRange");
-            assert_eq!(anchor, 0x6f1e_6960);
-        }
-        other => panic!("应停于枚举核结构化拒：{other:?}"),
-    }
+    // 武装激活（E-0269 §4）：main 内嵌套跑动作环——**停点已由 helper 断言**
+    // （GroupEnumUnitsInRange@0x6f1e6960，MeleeClearExcessUnits→
+    // MeleeClearNearbyUnits 首查——枚举核 FUN_6f211410 沿留=E-0253 未决③/
+    // E-0269 未决②；旧等位直驱面退役=武装真执行面替代）。
 
     // ——停前钉值（动作体前四根+ClerExcess 前半执行面）——
     let exec = chain.script_exec_mut().expect("车道在场");
@@ -927,7 +922,10 @@ fn melee_action_body_runs_to_enum_gap() {
     );
     // 世界单位集在停点不变（枚举核未及——禁静默：零成员假设=不写）。
     assert_eq!(core.world_unit_count(), 59);
-    // journal 宿主运行带（〈init〉/config/main/动作体四带在档）。
+    // journal 宿主运行带（〈init〉/config/main 三带在档；动作体带=武装激活
+    // 后经 0x15 尾嵌套重入执行——HostRun 边仅记宿主显式带，嵌套环=
+    // ActionRun/ReentrantDrain 边承载，动作体 HostRun 行不再出现〔旧直驱
+    // 面退役，E-0269 §4〕）。
     let runs: Vec<String> = core
         .trigger_journal()
         .iter()
@@ -941,8 +939,15 @@ fn melee_action_body_runs_to_enum_gap() {
     assert!(
         runs.contains(&"<init>".to_string())
             && runs.contains(&"config".to_string())
-            && runs.contains(&"main".to_string())
-            && runs.contains(&"Trig_Melee_Initialization_Actions".to_string()),
+            && runs.contains(&"main".to_string()),
         "{runs:?}"
+    );
+    // 嵌套重入边在档（武装真执行面）。
+    assert!(
+        core.trigger_journal().iter().any(|e| matches!(
+            &e.op,
+            war3::script_runtime::tick_exec::TriggerJournalOp::ReentrantDrain { .. }
+        )),
+        "0x15 尾嵌套排空边（melee 动作环经 TriggerExecute 入 pending）"
     );
 }

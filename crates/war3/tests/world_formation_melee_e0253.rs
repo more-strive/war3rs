@@ -490,8 +490,18 @@ fn melee_maps_world_units_pins_and_oracle() {
     {
         let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
         let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
-        let exit = main_outcome.expect("Booty Bay main 应完成（真空面）");
-        assert_eq!(exit.code, EXIT_COMPLETED, "main 完成码 1");
+        // E-0269 §4 武装激活：main 嵌套 melee 动作环停 GroupEnumUnitsInRange
+        // （旧「完成码 1」=kind-0 休眠 U-B1 态；停点后账本照 59=CreateAllUnits
+        // 先于武装）。
+        match main_outcome {
+            Err(VmError::NativeUnsupported { name, anchor, .. }) => {
+                assert_eq!(
+                    (name.as_str(), anchor),
+                    ("GroupEnumUnitsInRange", 0x6f1e_6960)
+                );
+            }
+            other => panic!("Booty main 应停枚举核（武装态）：{other:?}"),
+        }
         let core = &chain.script_exec_mut().expect("车道在场").core;
         assert_eq!(core.world_unit_count(), 59);
         assert_eq!(core.world_store().len(), 59);
@@ -523,8 +533,16 @@ fn melee_maps_world_units_pins_and_oracle() {
     {
         let tmp = melee_path(MELEE_MAPS[1].0, MELEE_MAPS[1].1, "plunder");
         let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "plunder");
-        let exit = main_outcome.expect("Plunder Isle main 应完成（真空面）");
-        assert_eq!(exit.code, EXIT_COMPLETED, "main 完成码 1");
+        // 同 Booty：武装态停枚举核（停点后账本照 75）。
+        match main_outcome {
+            Err(VmError::NativeUnsupported { name, anchor, .. }) => {
+                assert_eq!(
+                    (name.as_str(), anchor),
+                    ("GroupEnumUnitsInRange", 0x6f1e_6960)
+                );
+            }
+            other => panic!("Plunder main 应停枚举核（武装态）：{other:?}"),
+        }
         let core = &chain.script_exec_mut().expect("车道在场").core;
         assert_eq!(core.world_unit_count(), 75);
         assert_eq!(core.world_store().len(), 75);

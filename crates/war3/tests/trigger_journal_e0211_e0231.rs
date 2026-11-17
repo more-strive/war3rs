@@ -159,7 +159,6 @@ endfunction
         .collect();
     assert_eq!(triggers.len(), 2, "注册恰两条（键 0x80204）");
     for &t in &triggers {
-        domain.core.host.set_eval_kinds(t, 2, 2);
     }
 
     // 未到期窗：Tick 边零 fire。
@@ -316,7 +315,6 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     let outer = triggers[0];
-    domain.core.host.set_eval_kinds(outer, 2, 2);
 
     let r = domain.on_game_tick(&program, true, false, 0.05);
     assert_eq!(r.fires.len(), 1);
@@ -393,7 +391,6 @@ endfunction
 
     let eval_kinds = |domain: &mut TickExecDomain| {
         let t = domain.core.registry.registrations()[0].trigger;
-        domain.core.host.set_eval_kinds(t, 2, 2);
         t
     };
     // 带构造（先起一域定 SetEvalKinds 的触发器句柄，回放带按句柄复放）。

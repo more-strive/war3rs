@@ -134,9 +134,6 @@ fn remove_player_defeat_fires_player_bound_trigger() {
     // P③/P④ kind 门=显式输入（Setup 后、fire 前置——main 内 RemovePlayer
     // 同步 fire 消费在册 kind）。
     run_setup(&mut domain, &program);
-    for r in domain.core.registry.registrations() {
-        domain.core.host.set_eval_kinds(r.trigger, 2, 2);
-    }
     run_main(&mut domain, &program);
 
     // 承载面：结果码落 GAME_RESULT 子格+布尔格置位+槽态=2。
@@ -157,7 +154,6 @@ fn remove_player_defeat_fires_player_bound_trigger() {
         .find(|r| r.key == Some(KEY_PLAYER_DEFEAT) && r.player == Some(0))
         .expect("P0 绑定行")
         .trigger;
-    domain.core.host.set_eval_kinds(p0_trigger, 2, 2);
     // fire 已在 main 内发生（RemovePlayer 同步 fire+ring 重入）——重跑一次
     // RemovePlayer 验证 else 支不重 fire：
     let js_before: Vec<&str> = domain
@@ -202,7 +198,6 @@ fn remove_player_victory_neutral_and_unregistered() {
         .find(|r| r.key == Some(KEY_PLAYER_DEFEAT))
         .expect("P0 行")
         .trigger;
-    domain.core.host.set_eval_kinds(t0, 2, 2);
 
     // 未注册键（VICTORY 0x8020e 零行）→短路+承载照写。
     let _ = domain

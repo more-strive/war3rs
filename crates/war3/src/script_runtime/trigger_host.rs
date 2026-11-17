@@ -246,8 +246,14 @@ impl TriggerHost {
                 conditions: Vec::new(),
                 actions: Vec::new(),
                 flag_020: 0,
-                gate_kind_064: 0,
-                eval_kind_048: 0,
+                // E-0269 §4 消费桥推断（analyst-inference 双锚：引擎 melee
+                // 实测武装〔语料接线〕+折算环 asm 零条件 AND∈{2,6}=true）：
+                // 新触发器运行期根 kind∈{2,6}（AND 折算）——**不得**按
+                // kind=0→OR 空=false 建模（U-B1 现产品缺陷根因）。ctor 嵌入
+                // IntMini {0,−1,−1} 的 attach 实值=运行期 dump 沿留（e0269
+                // 未决①），产品按 AND 族初值承载。
+                gate_kind_064: 2,
+                eval_kind_048: 2,
                 eval_count_058: 0,
                 exec_count_05c: 0,
                 pending_060: 0,
@@ -386,7 +392,8 @@ impl TriggerHost {
     /// 默认=0；**全支写** [+0x74]=result。
     ///
     /// **P② 边界**：boolexpr 各类型 vt+0x78 求值体未取——条件在档=结构化
-    /// 停（不猜值）；kind↔ctor 写值映射未证=P③（kind=显式输入）。
+    /// 停（不猜值）；kind↔ctor 写值映射经 E-0269 §4 消费桥收口（新触发器
+    /// =AND 族 2/2 初值——引擎行为一致面建模）。
     pub fn aggregate(
         &mut self,
         handle: i32,
@@ -451,8 +458,10 @@ impl TriggerHost {
         self.trigger_of_mut(handle)
     }
 
-    /// 双 kind 单元写面（P③/P④ 边界的产品输入：+0x64 门 kind 与 +0x48 折算/
-    /// 聚合 kind 的写方未定位——宿主/测试显式供给，不推导）。非触发器=No-op。
+    /// 双 kind 单元写面（+0x64 门 kind 与 +0x48 折算/聚合 kind）。**P③/P④
+    /// 已由 E-0269 §4 收口**（消费桥推断：新触发器=AND 族〔ctor 初值 2/2，
+    /// 见 `Trigger` 构造〕；写方运行期 dump=e0269 未决①沿留）——本面保留
+    /// 为非 AND 族测试与运行期写方落码后的供给通道。非触发器=No-op。
     pub fn set_eval_kinds(&mut self, handle: i32, gate_kind_064: u8, eval_kind_048: u8) {
         if let Some(TrigObj::Trigger {
             gate_kind_064: g,

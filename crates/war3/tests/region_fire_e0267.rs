@@ -218,9 +218,6 @@ fn region_enter_full_chain_fires_registered_trigger() {
             )
             .expect("region 0x88 注册");
     }
-    for &t in &[t1] {
-        domain.core.host.set_eval_kinds(t, 2, 2);
-    }
 
     // 检测链：区域 0x21（=host id）覆盖格 (1,0)；单位 comp 从 (0,0)→(1,0)。
     let mut mgr = ProximityMap::new();
@@ -330,7 +327,6 @@ fn region_filter_gate_and_leave_key() {
             Some(0x1234),
         )
         .expect("带 filter 注册");
-    domain.core.host.set_eval_kinds(t1, 2, 2);
     let unit = *domain.core.units().keys().next().expect("单位");
 
     // filter 评价 false →全行 filter 门拒→短路。

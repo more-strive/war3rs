@@ -350,8 +350,17 @@ fn projection_face_joins_live_records_and_removed_flag() {
 fn booty_bay_world_read_face_cross_interface() {
     let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
-    let exit = main_outcome.expect("Booty Bay main 应完成（真空面）");
-    assert_eq!(exit.code, EXIT_COMPLETED, "main 完成码 1");
+    // E-0269 §4 武装激活：main 停 GroupEnumUnitsInRange（U-B1 休眠态勘正；
+    // CreateAllUnits 先于武装→账本照 59）。
+    match main_outcome {
+        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
+            assert_eq!(
+                (name.as_str(), anchor),
+                ("GroupEnumUnitsInRange", 0x6f1e_6960)
+            );
+        }
+        other => panic!("Booty main 应停枚举核（武装态）：{other:?}"),
+    }
     assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
     assert_eq!(snap.script_units.units.len(), 59);
@@ -369,8 +378,16 @@ fn booty_bay_world_read_face_cross_interface() {
 fn plunder_isle_world_read_face_pins() {
     let tmp = melee_path(MELEE_MAPS[1].0, MELEE_MAPS[1].1, "plunder");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "plunder");
-    let exit = main_outcome.expect("Plunder Isle main 应完成（真空面）");
-    assert_eq!(exit.code, EXIT_COMPLETED, "main 完成码 1");
+    // 同 Booty 武装态停（账本照 75）。
+    match main_outcome {
+        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
+            assert_eq!(
+                (name.as_str(), anchor),
+                ("GroupEnumUnitsInRange", 0x6f1e_6960)
+            );
+        }
+        other => panic!("Plunder main 应停枚举核（武装态）：{other:?}"),
+    }
     assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
     assert_eq!(snap.script_units.units.len(), 75);
@@ -399,11 +416,15 @@ fn plunder_isle_world_read_face_pins() {
 fn hud_selection_reads_script_units() {
     let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
-    assert_eq!(
-        main_outcome.expect("main").code,
-        EXIT_COMPLETED,
-        "main 完成码 1"
-    );
+    match main_outcome {
+        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
+            assert_eq!(
+                (name.as_str(), anchor),
+                ("GroupEnumUnitsInRange", 0x6f1e_6960)
+            );
+        }
+        other => panic!("main 应停枚举核（武装态）：{other:?}"),
+    }
     // 快照投影行（活记录单一源）→选择门（doo 前置仓未装配=纯脚本路径）。
     let first = chain.world_state().script_units.units[0];
     assert!(

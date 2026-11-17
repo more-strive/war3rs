@@ -174,9 +174,6 @@ fn death_chain_e2e_unit_death_fires_registered_triggers() {
         .map(|r| r.trigger)
         .collect();
     assert_eq!(triggers.len(), 3, "死亡面三触发器注册");
-    for &t in &triggers {
-        domain.core.host.set_eval_kinds(t, 2, 2);
-    }
 
     let unit = *domain.core.units().keys().next().expect("main 造一单位");
     // 死亡跨越（世界域裁定面读数——E-0247 单一源；SetUnitState(u,0,0.0)
@@ -379,16 +376,6 @@ endfunction";
     run_main(&mut domain, &program);
 
     // P③/P④ 显式输入（死亡面分发过 kind 门；区域面永不分发——kinds 不涉）。
-    for &t in &domain
-        .core
-        .registry
-        .registrations()
-        .iter()
-        .map(|r| r.trigger)
-        .collect::<Vec<i32>>()
-    {
-        domain.core.host.set_eval_kinds(t, 2, 2);
-    }
 
     // 登记面键值钉定（E-0267 收口后：null region=缺席即返——区域键**不入册**，
     // main 照常继续；键值面=键算术 0x80205/0x80206 经 region_fire_e0267 正路钉定）。

@@ -235,8 +235,8 @@ fn game_state_event_fixed_key() {
 #[test]
 fn object_param_fixed_keys_expansion_e0263() {
     use war3::script_runtime::trigger_events::{
-        KEY_ENTER_REGION, KEY_LEAVE_REGION, KEY_PLAYER_STATE_EVENT, KEY_UNIT_IN_RANGE,
-        region_internal_keys,
+        region_internal_keys, KEY_ENTER_REGION, KEY_LEAVE_REGION, KEY_PLAYER_STATE_EVENT,
+        KEY_UNIT_IN_RANGE,
     };
     let ek = |name: &str, v: Option<u32>| event_key(registration_native(name).unwrap(), v);
     assert_eq!(KEY_ENTER_REGION, 0x80205);
@@ -344,8 +344,15 @@ fn registration_flow_with_type_gate() {
         TriggerEventReject::TriggerNotResolved
     );
     assert_eq!(
-        reg.register(&host, "TriggerRegisterGameEvent", 0xdead, Some(0), None, None)
-            .unwrap_err(),
+        reg.register(
+            &host,
+            "TriggerRegisterGameEvent",
+            0xdead,
+            Some(0),
+            None,
+            None
+        )
+        .unwrap_err(),
         TriggerEventReject::TriggerNotResolved
     );
     // 值域门透传。
@@ -359,7 +366,8 @@ fn registration_flow_with_type_gate() {
     );
     // 未在族表。
     assert_eq!(
-        reg.register(&host, "GetHandleId", t, None, None, None).unwrap_err(),
+        reg.register(&host, "GetHandleId", t, None, None, None)
+            .unwrap_err(),
         TriggerEventReject::UnknownNative
     );
 }
@@ -754,7 +762,8 @@ fn dispatch_real_condition_blocked_p2() {
 fn trigger_evaluate_native_real() {
     let mut host = TriggerHost::new();
     let t = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
-    // kind 默认 0：聚合器 kind=0 → 直返 fold（OR 空=0）→false。
+    // E-0269 §4 消费桥：新触发器=AND 族初值（ctor 2/2）→零条件折算=1
+    // （旧断言「kind 默认 0→OR 空=0」=U-B1 缺陷根因读法，勘正）。
     let v = host
         .call(
             "TriggerEvaluate",
@@ -765,7 +774,8 @@ fn trigger_evaluate_native_real() {
         )
         .unwrap()
         .unwrap();
-    assert_eq!(v.value, 0, "kind=0 面：OR 折空表=0（无点火头 ++ 面）");
+    assert_eq!(v.value, 1, "默认 AND 族：零条件折空表=1（melee 武装门）");
+    // 显式改门 kind=0（gate 关）：评估照跑但 fire 门关（dispatch 面）。
     host.set_eval_kinds(t, 0, 2);
     let v = host
         .call(
@@ -777,7 +787,7 @@ fn trigger_evaluate_native_real() {
         )
         .unwrap()
         .unwrap();
-    assert_eq!(v.value, 1, "eval kind=2：AND 折空表=1");
+    assert_eq!(v.value, 1, "eval kind=2：AND 折空表=1（gate 关不碍评估）");
     // 句柄不解析 → false（FUN_6f1d1410 失败路）。
     let v = host
         .call(

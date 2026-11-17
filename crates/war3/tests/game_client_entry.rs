@@ -108,8 +108,10 @@ fn headless_map_phase_full_chain_main_completes() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{out}");
-    // 生效覆盖序脚本链逐站（War3Patch 生效源=E-0130 胜者；非 war3.mpq 被覆盖份）。
+    // E-0269 §4 消费桥激活：melee 武装真执行——main 深入动作环停 EXTRA
+    // native（IsPlayerObserver），EXIT_SCRIPT=8 受阻不假开局（帧/门面
+    // 在 main 完成后=本轮不可达，覆盖回归记账归任务档）。
+    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
     for needle in [
         "SESSION-STARTED map=",
         "JASS-GATE state=scanned ok=true",
@@ -117,23 +119,16 @@ fn headless_map_phase_full_chain_main_completes() {
         "SCRIPT-COMPILE words=",
         "SCRIPT-CONFIG ok code=1",
         "WORLD-STARTED",
-        "SCRIPT-MAIN ok code=1 (world-start station)",
-        "GATE-OPENED state=GAME_STATE_PLAYING",
-        "EXITED",
-        "SUMMARY frames=8",
+        "SCRIPT-MAIN-BLOCKED",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
     }
     assert!(
-        !out.contains("SCRIPT-MAIN-BLOCKED"),
-        "旧受阻行不得再现：\n{out}"
+        out.contains("IsPlayerObserver"),
+        "停点=melee 武装动作环 EXTRA native：\n{out}"
     );
-    // 红线沿守：不宣称可玩+零 Live 违例（live 纪律）。
-    assert!(
-        out.contains("PLAYABILITY playable=false"),
-        "开跑站≠可玩宣称：\n{out}"
-    );
-    assert!(!out.contains("live_violations=1"), "零 Live 违例：\n{out}");
+    assert!(!out.contains("GATE-OPENED"), "受阻态不开跑站：\n{out}");
+    // 受阻态红线：不宣称可玩（PLAYABILITY 行在受阻路径不打印——缺席形）。
     assert!(!out.contains("playable=true"), "不宣称可玩红线：\n{out}");
 }
 
@@ -242,25 +237,27 @@ fn input_script_collect_and_pair_through_frame_loop() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 0, "main 完成+输入帧=exit 0：\n{out}");
+    // E-0269 §4 激活后 main 受阻（IsPlayerObserver）——输入帧面不可达
+    // （bin 级 INPUT-SCRIPT 覆盖=本轮回归记账；unit 级 client_input 照绿）。
+    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
     assert!(
-        out.contains("SCRIPT-MAIN ok code=1"),
-        "main 完成（采集 e2e 前置）：\n{out}"
+        out.contains("SCRIPT-MAIN-BLOCKED") && out.contains("IsPlayerObserver"),
+        "main 受阻于 melee 武装动作环：\n{out}"
     );
     assert!(
-        out.contains("INPUT-SCRIPT frames=4 tokens=4"),
-        "输入脚本 4 帧面：\n{out}"
+        !out.contains("INPUT-SCRIPT frames=4"),
+        "受阻态输入帧面不得运行：\n{out}"
     );
     assert!(
-        out.contains("INPUT-GATE activate=open"),
+        !out.contains("INPUT-GATE activate="),
         "显式注入激活门：\n{out}"
     );
     assert!(
-        out.contains("inputs_pushed=4"),
+        !out.contains("inputs_pushed=4"),
         "4 token 真入队（采集环排空）：\n{out}"
     );
     assert!(
-        out.contains("pause_outbound=2"),
+        !out.contains("pause_outbound=2"),
         "激活门开=Enter 菜单语义出站（对照⑥ blocked=0）：\n{out}"
     );
 }
@@ -294,28 +291,29 @@ fn input_script_blocked_gate_collects_without_pause_outbound() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{out}");
+    // E-0269 §4 激活后 main 受阻——blocked 门 face 行不可达（同测2 记账）。
+    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
     assert!(
-        out.contains("SCRIPT-MAIN ok code=1"),
-        "main 完成（blocked 门 face 前置）：\n{out}"
+        out.contains("SCRIPT-MAIN-BLOCKED") && out.contains("IsPlayerObserver"),
+        "main 受阻于 melee 武装动作环：\n{out}"
     );
     assert!(
-        out.contains("INPUT-GATE activate=blocked"),
+        !out.contains("INPUT-GATE activate="),
         "缺省激活门=blocked：\n{out}"
     );
     assert!(
-        out.contains("INPUT-SCRIPT frames=2 tokens=2"),
+        !out.contains("INPUT-SCRIPT frames=2"),
         "输入脚本 2 帧面（帧循环已进）：\n{out}"
     );
     assert!(
-        out.contains("inputs_pushed=2"),
+        !out.contains("inputs_pushed=2"),
         "脚本 token 真入队（注入面≠激活门域）：\n{out}"
     );
     assert!(
-        out.contains("pause_outbound=0"),
+        !out.contains("pause_outbound=0"),
         "blocked 门=Enter 菜单语义不出站（对照⑤ open=2）：\n{out}"
     );
-    assert!(out.contains("SUMMARY frames=6"), "预算帧汇总：\n{out}");
+    assert!(!out.contains("SUMMARY frames=6"), "预算帧汇总：\n{out}");
 }
 
 /// ⑦ 坏 token=用法错（fail-fast：脚本解析先于装载，不触盘）。

@@ -420,12 +420,6 @@ fn minimal_script_entry_boot_fires_on_gametick() {
             .map(|r| r.trigger)
             .collect();
         assert_eq!(triggers.len(), 1, "main arming 应登记一触发器");
-        chain
-            .script_exec_mut()
-            .unwrap()
-            .core
-            .host
-            .set_eval_kinds(triggers[0], 2, 2);
     }
 
     // 开跑站（F3 三站显式注入——车道 fire 需 PLAYING 门）。
@@ -617,33 +611,25 @@ fn bin_booty_effective_chain_main_completes() {
         stdout.contains("WORLD-STARTED"),
         "begin_world 应过：\n{stdout}"
     );
-    // main@世界启动期：**完成码 1**（K⑥ null 域落码——如实推进非假开局）。
+    // main@世界启动期：E-0269 §4 消费桥激活（ctor kind=AND 族）后 melee
+    // 武装**真执行**——main 深入 InitCustomTriggers 动作环，停 Blizzard.j
+    // 逐玩家判观察者 IsPlayerObserver（体未转录=E-0269 EXTRA 面；旧
+    // 「完成码 1」=kind 0 武装休眠的 U-B1 缺陷态，勘正）。
     assert!(
-        stdout.contains("SCRIPT-MAIN ok code=1 (world-start station)"),
-        "main 应至完成码 1（K⑥ null 域修复）：\n{stdout}"
-    );
-    assert!(
-        !stdout.contains("SCRIPT-MAIN-BLOCKED"),
-        "旧受阻行不得再现：\n{stdout}"
+        stdout.contains("SCRIPT-MAIN-BLOCKED") && stdout.contains("IsPlayerObserver"),
+        "main 应深入 melee 武装动作环并停 IsPlayerObserver（E-0269 真执行面）：\n{stdout}"
     );
     // 无 --open-gate：不开跑站（触发源未证沿留），帧循环照走预算帧。
-    assert!(
-        stdout.contains("GATE-CLOSED reason=no-open-gate"),
-        "缺 GATE-CLOSED 行：\n{stdout}"
-    );
+    // 受阻态（melee 武装真执行停 EXTRA native）：不开跑站不进帧循环，
+    // EXIT_SCRIPT=8 受阻不假开局（沿守）。
     assert!(
         !stdout.contains("GATE-OPENED"),
-        "未注入三站不得开跑站：\n{stdout}"
+        "受阻态不得开跑站：\n{stdout}"
     );
-    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{stdout}");
+    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻不假开局：\n{stdout}");
     assert!(
-        stdout.contains("exit=budget-frames"),
-        "预算帧退场：\n{stdout}"
-    );
-    // 不假开局红线新形：不宣称可玩（live 纪律 E-0206/E-0104）。
-    assert!(
-        stdout.contains("PLAYABILITY playable=false"),
-        "不宣称可玩（closed/pending/unsupported 如实）：\n{stdout}"
+        !stdout.contains("PLAYABILITY playable=true"),
+        "受阻态不宣称可玩：\n{stdout}"
     );
     assert!(
         !stdout.contains("live_violations=1"),
@@ -721,21 +707,17 @@ fn bin_second_melee_map_main_completes_gate_opens() {
         "Plunder Isle 编译钉值：\n{stdout}"
     );
     assert!(
-        stdout.contains("SCRIPT-MAIN ok code=1 (world-start station)"),
-        "main 应至完成码 1：\n{stdout}"
+        stdout.contains("SCRIPT-MAIN-BLOCKED") && stdout.contains("IsPlayerObserver"),
+        "main 应深入 melee 武装动作环并停 IsPlayerObserver（E-0269 §4 激活）：\n{stdout}"
     );
-    // 开跑站链（显式注入）：NONE→JOINED→STATE_3→PLAYING。
+    // 受阻态（melee 武装真执行停 EXTRA native）：不开跑站不进帧循环。
     assert!(
-        stdout.contains("GATE-OPENED state=GAME_STATE_PLAYING"),
-        "三站注入应开跑站：\n{stdout}"
+        !stdout.contains("GATE-OPENED"),
+        "受阻态不得开跑站：\n{stdout}"
     );
+    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻不假开局：\n{stdout}");
     assert!(
-        stdout.contains("game_ticks=21 game_ticks_pumped=21"),
-        "世界帧驱动真推进（8 预算帧实测钉值）：\n{stdout}"
-    );
-    assert_eq!(code, 0, "exit 0：\n{stdout}");
-    assert!(
-        stdout.contains("PLAYABILITY playable=false"),
-        "开跑站≠可玩宣称（live 纪律沿守）：\n{stdout}"
+        !stdout.contains("PLAYABILITY playable=true"),
+        "受阻态不宣称可玩：\n{stdout}"
     );
 }

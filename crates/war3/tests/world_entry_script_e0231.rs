@@ -727,16 +727,21 @@ fn booty_bay_corpus_lane_smoke() {
     // 唯一必改落码；'H' 编组原值透传 0→null filter 免疫重建路径，e0245 契约）
     // →**main 全带执行至完成码 1**（全程 native 臂无结构化停；melee 动作体
     // 传递面 272 调用/71 名在消费闭包扫描在档）。
+    // E-0269 §4 消费桥激活：melee 武装真执行——main 嵌套动作环停首个
+    // Unsupported native（本车道=Preload@0x6f1f2020——E-0221 preload 族；
+    // 旧「完成码 1」=kind-0 武装休眠 U-B1 缺陷态，勘正）。
     match chain.script_run_named("main", false) {
         Some(RunOutcome::Ran {
-            result: Ok(exit), ..
+            result:
+                Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
+                    name, anchor, ..
+                }),
+            ..
         }) => {
-            assert_eq!(
-                exit.code, EXIT_COMPLETED,
-                "main 至完成码 1（K⑥ null 域落码——0x13 门 kind 2≠0 过）"
-            );
+            assert_eq!(name, "Preload");
+            assert_eq!(anchor, 0x6f1f_2020);
         }
-        other => panic!("main 应至完成（码 1）：{other:?}"),
+        other => panic!("main 应深入 melee 动作环停 Preload（武装态）：{other:?}"),
     }
     // 四族容器钉值（真档 main 全带写域——E-0245 §2-§7 验收输入/预期；
     // 2026-11-17 K⑥ 消费刀按 main 完成后实测更新停点后沿）。
@@ -844,7 +849,7 @@ fn bin_script_lane_double_run() {
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
-        "script main: ok code=1 ret=0",
+        "script main: stop Preload @ 0x6f1f2020",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {

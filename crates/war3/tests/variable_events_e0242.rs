@@ -12,7 +12,7 @@
 //! 测试桥=`NativeBridge` 适配器（TriggerHost+VariableEventRegistry 单体）：
 //! `on_string_array_write` 默认方法实现内接 `notify_string_write`——与
 //! `tick_exec` 族1 fire 的 dispatch 消费同口径（`EvalInput::Real`+源有效
-//! 性 true）；P③/P④ 双 kind 经 `set_eval_kinds` 显式供给（2=AND 族——空
+//! 性 true）；P③/P④ 已由 E-0269 §4 收口（新触发器=AND 族初值——零条件
 //! 条件表折算=1 过 TEST）。
 
 #![allow(dead_code)] // #[path] 引入 compiler.rs 的既有死码面（兄弟测试同惯例）
@@ -266,7 +266,6 @@ endfunction
     assert_eq!(subs[0].limit, 0.5);
     let t_handle = subs[0].trigger;
     // P③/P④ 双 kind=显式输入（2=AND 族——空条件表折算=1 过 TEST）。
-    ctx.bridge.host.set_eval_kinds(t_handle, 2, 2);
 
     // 首 write（旧空≠"W"）：真实 opcode 0x12 后置监视——事件值 0 ⇒ 0<0.5 真。
     assert_completed(&ctx.run_fn(&program, "write_w"));
@@ -352,7 +351,6 @@ endfunction
     assert_completed(&ctx.run_fn(&program, "<init>"));
     assert_completed(&ctx.run_fn(&program, "arm"));
     let t_handle = ctx.bridge.registry.subscriptions_for("W")[0].trigger;
-    ctx.bridge.host.set_eval_kinds(t_handle, 2, 2);
 
     // 首写：后置命中一次。
     assert_completed(&ctx.run_fn(&program, "w_first"));

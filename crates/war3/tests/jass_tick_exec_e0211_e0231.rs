@@ -188,7 +188,6 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     assert_eq!(triggers.len(), 1, "注册恰一条（键 0x80204）");
-    domain.core.host.set_eval_kinds(triggers[0], 2, 2);
 
     let r = domain.on_game_tick(&program, true, false, 0.1);
     assert_eq!(r.fires.len(), 1);
@@ -266,7 +265,6 @@ endfunction
         .iter()
         .map(|r| r.trigger)
         .collect();
-    domain.core.host.set_eval_kinds(triggers[0], 2, 2);
     // 到期→fire→重臂→再到期→再 fire。
     let r1 = domain.on_game_tick(&program, true, false, 0.02);
     assert_eq!(r1.fires.len(), 1);
@@ -286,7 +284,6 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     let t2 = *all.last().unwrap();
-    domain.core.host.set_eval_kinds(t2, 2, 2);
     // r3 窗（now=0.062）：t1 重臂节点（due=0.061）与 t2（due=0.061）同窗到期
     // ——平键按 seq：t1 先（再执行一击）→ t2 后（条件在档=P② 结构化停）。
     let r3 = domain.on_game_tick(&program, true, false, 0.062);

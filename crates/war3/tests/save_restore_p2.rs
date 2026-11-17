@@ -547,7 +547,6 @@ fn boot_chain(tag: &str, out: &compiler::CompileOutput) -> (WorldEntryChain, Exe
         chain.script_run_named("arm", false),
         Some(RunOutcome::Ran { .. })
     ));
-    // P③ 边界：eval kind 双字段=显式输入（默认 0=不评估——与既有 e2e 同法）。
     let trig = chain
         .script_exec_mut()
         .expect("车道")
@@ -557,12 +556,6 @@ fn boot_chain(tag: &str, out: &compiler::CompileOutput) -> (WorldEntryChain, Exe
         .first()
         .expect("arm 应注册触发器")
         .trigger;
-    chain
-        .script_exec_mut()
-        .unwrap()
-        .core
-        .host
-        .set_eval_kinds(trig, 2, 2);
     let mut host = ExecHost {
         credit: 1_000_000,
         now_sec: 0.0,

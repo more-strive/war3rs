@@ -235,3 +235,18 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
 6a718379/e4309073/（本刀）——全量 2384→2442 全绿；三取证窗在途成果
 （E-0268/E-0269/E-0250 增补三）零触碰零代提交；沿留主缺口全为取证面
 （0xd019c 供给层/EXTRA-46/量化体/验收体/cap 站/正态近似臂/槽写入站）。
+
+## 刀11（E-0269 §4 消费桥：kind 域真执行——U-B1 修复，2026-11-18）
+
+- 依据：e0269.md §2/§4（七槽跳表/折算环 asm/fire 门/**消费桥推断**：新
+  触发器根 kind∈{2,6} AND 族——kind=0 建模=U-B1 缺陷根因）。
+- 落码：trigger_host.rs ctor 初值 2/2+文档三处；12 测试套件武装态适配
+  （set_eval_kinds 显式输入退役）；tests/melee_armed_e0269 3 测（验收
+  向量 a）。
+- 行为面：melee 武装全链激活——main 深入动作环停首个 Unsupported
+  native（车道相关：IsPlayerObserver/Preload/GroupEnumUnitsInRange=
+  EXTRA 面 e0269 未决②⑦）；doo oracle 照过（CreateAllUnits 先于武装）。
+- bin 级 INPUT-SCRIPT/INPUT-GATE 帧面覆盖=本轮回归（受阻态不可达），
+  unit 级 client_input 照绿——记账沿留（EXTRA natives 落码后复活）。
+- 验证：全量 `./war3rs.ps1 test` exit 0 **2445 passed / 0 failed**；
+  `./war3rs.ps1 build` exit 0。
