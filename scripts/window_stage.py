@@ -142,7 +142,7 @@ def _post_commit_sync(repo: Path, args, commit: str, base: str, blob_entries):
         want = bf.read_bytes()
         pf = repo / path
         if pf.exists():
-            disk_sha = git(repo, "hash-object", "--", path, check=False).stdout.decode().strip()
+            disk_sha = git(repo, "hash-object", "--no-filters", "--", path, check=False).stdout.decode().strip()
             base_sha = git(repo, "rev-parse", "-q", "--verify", "%s:%s" % (base, path), check=False).stdout.decode().strip()
             if not (disk_sha and base_sha and disk_sha == base_sha):
                 print("SKIP-WORKTREE-SYNC: %s 盘面已偏离基点（他窗在途？），不覆盖" % path)
@@ -166,12 +166,14 @@ def cmd_commit(args, repo=None):
                 git(repo, "update-index", "--force-remove", path,
                     env={"GIT_INDEX_FILE": str(idx)})
             else:
+                # --no-filters：字节保真铁律——autocrlf 过滤会把盘上 CR 剥掉入库
+                # （0dd51e84/8fa08cef 行尾 CR 事故族根因，第三次复发后根治）
                 path, _, blobfile = p.partition("=")
                 if blobfile:
                     blob_entries.append((path, blobfile))
-                    sha = git(repo, "hash-object", "-w", blobfile).stdout.decode().strip()
+                    sha = git(repo, "hash-object", "-w", "--no-filters", blobfile).stdout.decode().strip()
                 else:
-                    sha = git(repo, "hash-object", "-w", path).stdout.decode().strip()
+                    sha = git(repo, "hash-object", "-w", "--no-filters", path).stdout.decode().strip()
                 git(repo, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (sha, path),
                     env={"GIT_INDEX_FILE": str(idx)})
             n_files += 1
@@ -205,6 +207,8 @@ def cmd_self_test(args):
         git(repo, "init", "-b", "main")
         git(repo, "config", "user.name", "t")
         git(repo, "config", "user.email", "t@t")
+        # 复刻真实仓库行尾环境：autocrlf=true 下 hash-object 必须 --no-filters 才字节保真
+        git(repo, "config", "core.autocrlf", "true")
         # 混合行尾基线：CRLF / CRCRLF / LF 三态逐行不同
         mixed = b"## idx (2)\n" + b"| A | x |\r\n" + b"| B | y |\r\r\n" + b"| C | z |\n" + b"tail\n"
         (repo / "table.md").write_bytes(mixed)
@@ -289,12 +293,22 @@ def cmd_self_test(args):
         gotc = (repo / "detail.md").read_bytes()
         (rc == 0 and gotc.endswith("- body line\n\n**认领**：测试块\n".encode("utf-8"))) or failures.append("claim: %r" % gotc)
 
+        # ⑥ 字节保真（8fa08cef 复现）：autocrlf=true 下按工作树路径提交混合行尾文件，
+        #    CR 必须逐字节入库（缺 --no-filters 时此断言即红）
+        (repo / "cr.md").write_bytes(b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n")
+        rc = cmd_commit(argparse.Namespace(
+            paths=["cr.md"], msg_file=str(msg),
+            branch="main", dry_run=False, base=None), repo=repo)
+        landed_cr = git(repo, "show", "HEAD:cr.md").stdout
+        (rc == 0 and landed_cr == b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n") or \
+            failures.append("byte fidelity under autocrlf: %r" % landed_cr[:40])
+
     if failures:
         print("SELF-TEST FAIL:")
         for f in failures:
             print("  -", f)
         return 1
-    print("SELF-TEST OK (8/8)")
+    print("SELF-TEST OK (10/10)")
     return 0
 
 
