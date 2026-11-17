@@ -1,9 +1,10 @@
 //! 实体→模型渲染生命周期（E-0235 消费·实体渲染刀；2026-11-16）。
 //!
 //! 契约=`.zcode/plans/plan-entity-render-20261116.md`。消费面：
-//! - **E-0235 刀10·⑤班**（[`crate::render::anima`] 骨架求值+CPU 蒙皮承载）——
-//!   其工程承载声明（线性插值承载/四元数 wxyz 布局未证/GNDX 单骨刚性/
-//!   序列选一=首循环）全部继承，本模块不新增承载、不开新语义；
+//! - **E-0235 刀10·⑤班+E-0260 ②**（[`crate::render::anima`] 骨架求值+CPU
+//!   蒙皮承载）——其工程承载声明（线性插值承载/四元数 wxyz 布局未证/
+//!   0x30 调色板蒙皮=逐式转录零加权/多骨组=首员承载 U-① 未定谳/序列选一=
+//!   首循环）全部继承，本模块不新增承载、不开新语义；
 //! - **E-0235 刀2/刀3**（[`crate::render::model3d::ModelMesh`] GEOS 合批+材质
 //!   配对三源定谳+纹理槽解析；灰部件白贴图回退=刀3 既有承载）；
 //! - **E-0229 增补十二**（[`crate::world_entities::EntityId`] 实体锚；实体=静态
@@ -29,7 +30,9 @@
 //! 双编译形态退役，测试经 `war3::render::entity_render` 正式引用）。
 
 use crate::model::MdlxModel;
-use crate::render::anima::{skin_vertex, Skeleton, Xform};
+use crate::render::anima::{
+    palette_transform_vertex, xform_to_palette_entry, Skeleton, VertexNodeMap, Xform,
+};
 use crate::render::entity_binding::{
     first_loop_sequence, ModelBindingPlan, ModelSource, ModelTransform, SequenceBinding,
 };
@@ -201,9 +204,9 @@ struct EntityBinding {
     obj_id: [u8; 4],
     mesh: ModelMesh,
     skeleton: Skeleton,
-    /// 逐顶点节点带下标（组链解析产物，与 `mesh.vertices` 同序；零节点
-    /// 模型=空表）。
-    bone_of_vertex: Vec<u16>,
+    /// 组链解析产物（E-0260 ②消费：GNDX 直索引+几何集带选通+调色板构建
+    /// 侧表；`node_of_vertex`=带下标兼容审计面，零节点模型=空表）。
+    vertex_nodes: VertexNodeMap,
     missing_textures: Vec<String>,
     animated: bool,
     /// 绑定来源两分（显式语料 vs 实体驱动未证）。
@@ -388,8 +391,7 @@ impl EntityRenderRegistry {
                     sum, mats, ..
                 } => BindError::GroupTableMismatch { entity, sum, mats },
             })?;
-        let bone_of_vertex = vertex_nodes.node_of_vertex;
-        let animated = nodes > 0 && !bone_of_vertex.is_empty();
+        let animated = nodes > 0 && !vertex_nodes.node_of_vertex.is_empty();
         let missing_textures: Vec<String> = mesh
             .texture_paths
             .iter()
@@ -400,7 +402,7 @@ impl EntityRenderRegistry {
             obj_id,
             mesh,
             skeleton,
-            bone_of_vertex,
+            vertex_nodes,
             missing_textures,
             animated,
             source,
@@ -437,17 +439,46 @@ impl EntityRenderRegistry {
         } else {
             (0, Vec::new())
         };
-        // 蒙皮（模型局部域）→ 静态放置变换 T·Rz·S（世界域）、UV 不变。
-        // 旧入口 transform=单位：apply 逐值恒等（scale=1/rot=0/trans=0），
-        // 既有 8 测真值不漂移。变换在蒙皮后施加（骨骼姿态→世界摆放）。
+        // 蒙皮（模型局部域，**0x30 调色板路径**——E-0260 ②消费：逐几何
+        // 集调色板带〔条目=首员世界变换，U-① 未定谳承载〕→逐顶点 GNDX
+        // u8 直索引→行·(x,y,z)+平移；零加权）→ 静态放置变换 T·Rz·S（世界
+        // 域）、UV 不变。旧入口 transform=单位：apply 逐值恒等（scale=1/
+        // rot=0/trans=0），既有 8 测真值不漂移。变换在蒙皮后施加（骨骼
+        // 姿态→世界摆放）。
         let vertices: Vec<[f32; 5]> = if b.animated {
+            let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = b
+                .vertex_nodes
+                .palette_nodes
+                .iter()
+                .map(|band| {
+                    band.iter()
+                        .map(|&n| {
+                            xform_to_palette_entry(
+                                world.get(n).unwrap_or(&crate::render::anima::IDENTITY),
+                            )
+                        })
+                        .collect()
+                })
+                .collect();
             b.mesh
                 .vertices
                 .iter()
                 .enumerate()
                 .map(|(i, v)| {
-                    let bone = b.bone_of_vertex.get(i).copied().unwrap_or(0);
-                    let p = skin_vertex([v[0], v[1], v[2]], bone, &world);
+                    let p = b
+                        .vertex_nodes
+                        .geoset_of_vertex
+                        .get(i)
+                        .and_then(|&s| palette.get(s))
+                        .and_then(|band| {
+                            b.vertex_nodes
+                                .group_of_vertex
+                                .get(i)
+                                .and_then(|&g| band.get(g as usize))
+                        })
+                        .map_or([v[0], v[1], v[2]], |e| {
+                            palette_transform_vertex(e, [v[0], v[1], v[2]])
+                        });
                     let w = b.transform.apply(p);
                     [w[0], w[1], w[2], v[3], v[4]]
                 })

@@ -601,9 +601,10 @@ struct Preview {
     model_mesh: Option<war3::render::ModelMesh>,
     /// 背景纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目）。
     model_textures: Vec<war3::render::TexturePayload>,
-    /// 刀10 动画面：骨架+逐顶点骨下标（GNDX 全局序）。
+    /// 刀10 动画面：骨架+组链解析产物（E-0260 ②消费：GNDX 直索引+几何集
+    /// 带选通+调色板构建侧表——0x30 调色板蒙皮输入面）。
     model_skeleton: Option<war3::render::Skeleton>,
-    model_bones: Vec<u16>,
+    model_vertex_nodes: war3::render::anima::VertexNodeMap,
 }
 
 impl Preview {
@@ -1135,7 +1136,7 @@ impl PreviewApp {
                     &cam,
                     &self.pv.model_textures,
                     self.pv.model_skeleton.clone(),
-                    self.pv.model_bones.clone(),
+                    self.pv.model_vertex_nodes.clone(),
                 );
                 if renderer.has_skeleton() {
                     renderer.render_animated(0.0);
@@ -1900,7 +1901,7 @@ fn real_main() -> i32 {
     let mut model_mesh = None;
     let mut model_textures = Vec::new();
     let mut model_skeleton = None;
-    let mut model_bones: Vec<u16> = Vec::new();
+    let mut model_vertex_nodes = war3::render::anima::VertexNodeMap::default();
     match &model_bg {
         Some(m) => {
             let mesh = war3::render::ModelMesh::build(m);
@@ -1961,7 +1962,7 @@ fn real_main() -> i32 {
                         vertex_nodes.node_of_vertex.len(),
                         vertex_nodes.multi_group_vertices
                     );
-                    model_bones = vertex_nodes.node_of_vertex;
+                    model_vertex_nodes = vertex_nodes;
                     model_skeleton = Some(skeleton);
                 }
                 Err(e) => println!("MODEL3D-SKEL-PENDING reason=group-resolve:{e:?}"),
@@ -2046,7 +2047,7 @@ fn real_main() -> i32 {
         model_mesh,
         model_textures,
         model_skeleton,
-        model_bones,
+        model_vertex_nodes,
     };
 
     // 7. 运行（headless=脚本键面；在窗=winit 交互循环+预算）。

@@ -186,9 +186,10 @@ pub struct ModelFace {
     pub mesh: ModelMesh,
     /// 骨架（零节点模型=None——bind pose 承载）。
     pub skeleton: Option<Skeleton>,
-    /// 逐顶点节点带下标（GNDX→MTGC/MATS 组链解析产物，与 `mesh.vertices`
-    /// 同序；零节点=空表）。
-    pub bone_of_vertex: Vec<u16>,
+    /// 组链解析产物（GNDX→MTGC/MATS 单一源，与 `mesh.vertices` 同序；
+    /// E-0260 ②消费：GNDX 直索引+几何集带选通+调色板构建侧表——零节点=
+    /// 空表）。
+    pub vertex_nodes: crate::render::anima::VertexNodeMap,
     /// 纹理载荷（TEXS 路径序；失败位=白垫）。
     pub textures: Vec<TexturePayload>,
     /// 读档/解码失败路径软记录（与白垫位对齐）。
@@ -233,12 +234,12 @@ impl ModelFace {
                 }
             }
         }
-        // 骨架+逐顶点节点带下标（组链解析单一源——entity_render
-        // `EntityRenderRegistry::bind`/menu_preview 同源；空 geoset 跳过）。
+        // 骨架+组链解析（单一源——entity_render `EntityRenderRegistry::
+        // bind`/menu_preview 同源；空 geoset 跳过；全产物=0x30 调色板输入
+        // 视图+带下标审计视图）。
         let skeleton = Skeleton::build(&model);
-        let bone_of_vertex = crate::render::anima::resolve_vertex_nodes(&model, &skeleton)
-            .map_err(ModelFaceError::SkinGroups)?
-            .node_of_vertex;
+        let vertex_nodes = crate::render::anima::resolve_vertex_nodes(&model, &skeleton)
+            .map_err(ModelFaceError::SkinGroups)?;
         // 场景相机：CAMS[0] 证据形；无相机=menu_preview 同形工程回退承载。
         let (scene, camera_from_model) = match model.cameras.first() {
             Some(c) => (SceneCamera::from_first(c), true),
@@ -258,7 +259,7 @@ impl ModelFace {
             model,
             mesh,
             skeleton: (skeleton.node_count() > 0).then_some(skeleton),
-            bone_of_vertex,
+            vertex_nodes,
             textures,
             tex_failed,
             scene,
@@ -270,7 +271,7 @@ impl ModelFace {
     pub fn animated(&self) -> bool {
         self.skeleton
             .as_ref()
-            .is_some_and(|s| s.node_count() > 0 && !self.bone_of_vertex.is_empty())
+            .is_some_and(|s| s.node_count() > 0 && !self.vertex_nodes.node_of_vertex.is_empty())
     }
 }
 
@@ -306,7 +307,7 @@ impl SceneGpu {
             &model.scene,
             &model.textures,
             model.skeleton.clone(),
-            model.bone_of_vertex.clone(),
+            model.vertex_nodes.clone(),
         );
         SceneGpu {
             terrain: terrain_gpu,

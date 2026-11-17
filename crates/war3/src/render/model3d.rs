@@ -311,9 +311,9 @@ pub struct Model3dRenderer {
     /// 刀10 动画面：骨架+绑定姿态网格快照（CPU 蒙皮逐帧重写顶点缓冲）。
     skeleton: Option<crate::render::anima::Skeleton>,
     bind_pose: Vec<[f32; 5]>,
-    /// 逐顶点节点带下标（组链解析产物——部件基偏移折算前的全局序；与
-    /// bind_pose 同长）。
-    bone_of_vertex: Vec<u16>,
+    /// 组链解析产物（E-0260 ②消费：GNDX 直索引+几何集带选通+调色板构建
+    /// 侧首员带下标表；`node_of_vertex`=带下标交叉对拍面）。
+    vertex_nodes: crate::render::anima::VertexNodeMap,
     /// 管线目标格式（frame3d 组合层格式前置检消费）。
     format: wgpu::TextureFormat,
     /// 部件纹理槽表（frame3d 组合层缺纹理前置检消费；None=灰部件）。
@@ -349,13 +349,13 @@ impl Model3dRenderer {
             camera,
             textures,
             None,
-            Vec::new(),
+            crate::render::anima::VertexNodeMap::default(),
         )
     }
 
     /// 刀10 全参构造：骨架在场=CPU 蒙皮逐帧动画（`render_animated`）；
-    /// `bone_of_vertex`=逐顶点节点带下标（组链解析产物，部件基偏移已折算
-    /// 的全局序）。
+    /// `vertex_nodes`=组链解析产物（E-0260 ②消费：GNDX 直索引+几何集带
+    /// 选通+调色板构建侧表；`node_of_vertex` 面保持兼容审计）。
     #[allow(clippy::too_many_arguments)]
     pub fn with_skeleton(
         device: &wgpu::Device,
@@ -365,7 +365,7 @@ impl Model3dRenderer {
         camera: &SceneCamera,
         textures: &[TexturePayload],
         skeleton: Option<crate::render::anima::Skeleton>,
-        bone_of_vertex: Vec<u16>,
+        vertex_nodes: crate::render::anima::VertexNodeMap,
     ) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-model3d"),
@@ -620,7 +620,7 @@ impl Model3dRenderer {
             queue: queue.clone(),
             skeleton,
             bind_pose: mesh.vertices.clone(),
-            bone_of_vertex,
+            vertex_nodes,
             format,
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
@@ -629,20 +629,52 @@ impl Model3dRenderer {
         }
     }
 
-    /// 刀10：时刻 T（序列毫秒域）姿态重写顶点缓冲（CPU 蒙皮——FUN_6f0f1370
-    /// 蒙皮站同构工程承载；UV/深度不参与）。
+    /// 刀10+E-0260 ②消费：时刻 T（序列毫秒域）姿态重写顶点缓冲——CPU
+    /// 蒙皮走 **0x30 调色板路径**（FUN_6f0f1370 逐式转录：骨架世界矩阵→
+    /// 逐几何集调色板带〔条目=首员世界变换，U-① 未定谳承载〕→逐顶点
+    /// GNDX u8 直索引选条目→行·(x,y,z)+平移；零加权无混合）。UV/深度
+    /// 不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
         let Some(sk) = &self.skeleton else { return };
-        if self.bone_of_vertex.is_empty() {
+        if self.vertex_nodes.node_of_vertex.is_empty() {
             return;
         }
         let period = sk.period_ms.max(1) as f32;
         let t = t_ms.rem_euclid(period);
         let world = sk.evaluate(t);
+        // 调色板带（逐消费几何集）：组 g 条目=首员带下标节点的世界变换
+        // （E-0260 ② 条目域=0x30 12 浮点；带下标越界=resolve 拒绝面外，
+        // 防御按恒等承载）。
+        let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = self
+            .vertex_nodes
+            .palette_nodes
+            .iter()
+            .map(|band| {
+                band.iter()
+                    .map(|&n| {
+                        crate::render::anima::xform_to_palette_entry(
+                            world.get(n).unwrap_or(&crate::render::anima::IDENTITY),
+                        )
+                    })
+                    .collect()
+            })
+            .collect();
         let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
         for (i, v) in self.bind_pose.iter().enumerate() {
-            let b = self.bone_of_vertex.get(i).copied().unwrap_or(0);
-            let p = crate::render::anima::skin_vertex([v[0], v[1], v[2]], b, &world);
+            let p = match self
+                .vertex_nodes
+                .geoset_of_vertex
+                .get(i)
+                .and_then(|&s| palette.get(s))
+                .and_then(|band| {
+                    self.vertex_nodes
+                        .group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                }) {
+                Some(e) => crate::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
+                None => [v[0], v[1], v[2]],
+            };
             for f in [p[0], p[1], p[2], v[3], v[4]] {
                 bytes.extend_from_slice(&f.to_le_bytes());
             }
@@ -651,7 +683,7 @@ impl Model3dRenderer {
     }
 
     pub fn has_skeleton(&self) -> bool {
-        self.skeleton.is_some() && !self.bone_of_vertex.is_empty()
+        self.skeleton.is_some() && !self.vertex_nodes.node_of_vertex.is_empty()
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
@@ -749,5 +781,23 @@ impl Model3dRenderer {
     /// 索引总数（空模型判据）。
     pub fn draw_index_count(&self) -> u32 {
         self.index_total
+    }
+
+    /// 蒙皮调色板带数=消费几何集数（E-0260 ② 结构化统计面；真档锚
+    /// MainMenu3d=33/HeroArchMage=3）。
+    pub fn palette_band_count(&self) -> usize {
+        self.vertex_nodes.palette_nodes.len()
+    }
+
+    /// 蒙皮调色板条目总数=Σ逐几何集组数（E-0260 ② 结构化统计面；真档锚
+    /// MainMenu3d=529/HeroArchMage=92）。
+    pub fn palette_entry_total(&self) -> usize {
+        self.vertex_nodes.palette_nodes.iter().map(Vec::len).sum()
+    }
+
+    /// 多骨组顶点计数（U-① 审计面透传；真档锚 MainMenu3d=910/
+    /// HeroArchMage=274）。
+    pub fn multi_group_vertices(&self) -> usize {
+        self.vertex_nodes.multi_group_vertices
     }
 }

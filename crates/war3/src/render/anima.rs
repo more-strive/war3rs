@@ -34,6 +34,12 @@
 //!   多骨组合语义维持沿留）。
 //!   **多骨组组合语义未证**（等权/加权混合沿留 vt+0x10c 求值真身取证）：
 //!   首组员刚性承载+`multi_group_vertices` 审计计数，不宣称原版行为。
+//! - **蒙皮施加形=E-0260 ② 定谳消费（0x30 调色板路径）**：FUN_6f0f1370
+//!   蒙皮核逐式转录——逐顶点 u8 索引（GNDX）→调色板条目 `[palette]+
+//!   idx*0x30`（12 浮点=4x3 列主序：三基列+平移列）→`out=行·(x,y,z)+平移`
+//!   ；法线=同矩阵免平移。**顶点级零多骨加权（u8 直索引，无权重域无混合
+//!   算术=定谳如实转录）**；多骨组语义唯一落点=调色板构建侧（U-① 组合
+//!   积 vs 首员未定谳——本面首员承载+审计注记原样，不升级不定谳）。
 //! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
 //!   保持（Morph Alternate 形态不进首程）。
 
@@ -372,9 +378,10 @@ impl Skeleton {
     }
 }
 
-/// 顶点蒙皮（组链消费刀后：`node`=**节点带下标**〔经 GNDX→组→组员解析，
-/// u16 域〕；单骨组=证据闭合，多骨组=首组员刚性承载——组合语义未证沿留
-/// vt+0x10c 求值真身，`FUN_6f0f1370 蒙皮站亦单矩阵路径`）。
+/// 顶点蒙皮·带下标形（历史承载；**现役蒙皮面=下方 0x30 调色板路径**，
+/// 本体保留=交叉对拍面+零骨架兼容面）。`node`=**节点带下标**〔经 GNDX→
+/// 组→组员解析，u16 域〕；单骨组=证据闭合，多骨组=首组员刚性承载——
+/// 组合语义未证沿留 U-① 调色板构建体。
 pub fn skin_vertex(v: [f32; 3], node: u16, world: &[Xform]) -> [f32; 3] {
     let m = world.get(node as usize).copied().unwrap_or(IDENTITY);
     [
@@ -385,18 +392,74 @@ pub fn skin_vertex(v: [f32; 3], node: u16, world: &[Xform]) -> [f32; 3] {
 }
 
 // —————————————————
+// E-0260 ②消费：0x30 蒙皮调色板路径（FUN_6f0f1370 蒙皮核逐式转录）
+// —————————————————
+
+/// 蒙皮调色板条目（0x30 字节=12 浮点；4x3 列主序内存序：3 浮点一列，
+/// 列 0..2=基向量、列 3=平移——E-0260 ②「行 0={m0,m3,m6,m9}/行 1={m1,m4,
+/// m7,m10}/行 2={m2,m5,m8,m11}，平移=每行第 4 列」的内存序对合：e[i]=mi，
+/// 行 r 第 c 列=e[3c+r]）。
+pub type PaletteEntry = [f32; 12];
+
+/// 4×4 列主序世界变换 → 0x30 调色板条目（第 4 行舍弃——引擎条目=3x4
+/// 仿射：三基列+平移列；平移=Xform 第 3 列 m[12..15]）。
+pub fn xform_to_palette_entry(m: &Xform) -> PaletteEntry {
+    [
+        m[0], m[1], m[2], // 列 0
+        m[4], m[5], m[6], // 列 1
+        m[8], m[9], m[10], // 列 2
+        m[12], m[13], m[14], // 列 3=平移
+    ]
+}
+
+/// 顶点经调色板条目变换（FUN_6f0f1370 位置臂逐式转录——e235u raw 伪码
+/// `pfVar15[1]=p1·x+p4·y+p7·z+p10`／`pfVar15[2]=p2·x+p5·y+p8·z+p11`／
+/// `pfVar15[0]=p0·x+p3·y+p6·z+p9`；u8 索引选单条目，零加权无混合算术）。
+pub fn palette_transform_vertex(e: &PaletteEntry, v: [f32; 3]) -> [f32; 3] {
+    [
+        e[0] * v[0] + e[3] * v[1] + e[6] * v[2] + e[9],
+        e[1] * v[0] + e[4] * v[1] + e[7] * v[2] + e[10],
+        e[2] * v[0] + e[5] * v[1] + e[8] * v[2] + e[11],
+    ]
+}
+
+/// 法线经调色板条目变换（FUN_6f0f1370 法线臂逐式转录：同矩阵免平移——
+/// 线性部分与位置臂逐项一致）。当前网格面（`{pos3,uv2}` 20B 步长）无
+/// NRMS 带，本函数=证据面完备承载（E-0235 NRMS 载荷在档未消费）。
+pub fn palette_transform_normal(e: &PaletteEntry, n: [f32; 3]) -> [f32; 3] {
+    [
+        e[0] * n[0] + e[3] * n[1] + e[6] * n[2],
+        e[1] * n[0] + e[4] * n[1] + e[7] * n[2],
+        e[2] * n[0] + e[5] * n[1] + e[8] * n[2],
+    ]
+}
+
+// —————————————————
 // GNDX→MTGC/MATS 组链解析（E-0235 ac 班 FUN_6f749c10 消费·组链刀）
 // —————————————————
 
-/// 逐顶点节点带下标表（`ModelMesh::build` 顶点序对齐——非空几何集按
-/// 声明序串接；零骨架/零组几何集不消费=bind pose 承载）。
+/// 逐顶点节点带下标+蒙皮调色板输入表（`ModelMesh::build` 顶点序对齐——
+/// 非空几何集按声明序串接；零骨架/零组几何集不消费=bind pose 承载）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VertexNodeMap {
     /// 逐顶点节点带下标（GNDX 组链解析产物——单骨组=组员 id；多骨组=首
-    /// 组员〔组合语义未证的首程承载〕）。
+    /// 组员〔组合语义未证的首程承载〕；0x30 调色板路径的交叉对拍面）。
     pub node_of_vertex: Vec<u16>,
-    /// 多骨组顶点计数（首组员承载的审计面——vt+0x10c 取证前不宣称原版）。
+    /// 多骨组顶点计数（首组员承载的审计面——U-① 取证前不宣称原版）。
     pub multi_group_vertices: usize,
+    /// 逐顶点 GNDX 原值（**0x30 调色板直索引承载**——E-0260 ② 蒙皮核的
+    /// 索引域：引擎逐顶点 u8 读带→`[palette]+idx*0x30` 选条目）。
+    pub group_of_vertex: Vec<u8>,
+    /// 逐顶点消费几何集序（调色板带选通；下标进 [`Self::palette_nodes`]）
+    pub geoset_of_vertex: Vec<usize>,
+    /// 逐消费几何集调色板构建侧带下标表：`palette_nodes[s][g]`=几何集 s
+    /// 组 g **首组员**的节点带下标（条目=该节点世界变换经
+    /// [`xform_to_palette_entry`] 折算）。
+    ///
+    /// **U-① 未定谳承载原样**：多骨组语义唯一落点=调色板构建侧（E-0260
+    /// ③——逐组矩阵=成员矩阵组合积 vs 首员承载未定谳）；本面=首员承载+
+    /// 审计注记，不升级为定谳、不猜组合式。
+    pub palette_nodes: Vec<Vec<usize>>,
 }
 
 /// 组链解析失败面（结构化拒绝——语料零命中，档损承载）。
@@ -495,9 +558,10 @@ pub fn runtime_matrix_band(
     Ok(out)
 }
 
-/// GNDX→组→组员节点带下标解析（单一源：entity_render/game_frame/
-/// menu_preview 三装配方同源；`matrix_indices.get(k).copied().unwrap_or(0)`
-/// 直寻旧承载全数退役——非恒等映射常态下直寻=错骨）。
+/// GNDX→组→组员节点带下标解析+调色板构建侧表（单一源：entity_render/
+/// game_frame/menu_preview 三装配方同源；`matrix_indices.get(k)
+/// .copied().unwrap_or(0)` 直寻旧承载全数退役——非恒等映射常态下直寻=
+/// 错骨）。单走查同时产出带下标视图与 0x30 调色板输入视图。
 pub fn resolve_vertex_nodes(
     model: &MdlxModel,
     skeleton: &Skeleton,
@@ -507,9 +571,10 @@ pub fn resolve_vertex_nodes(
         return Ok(VertexNodeMap::default());
     }
     // 带 id→带下标（零跳带=恒等；带外 id 带（语料零样本）经查表不误映射）。
-    let mut id_to_index = std::collections::HashMap::with_capacity(band_size);
+    let mut id_to_index: std::collections::HashMap<u32, usize> =
+        std::collections::HashMap::with_capacity(band_size);
     for (i, &id) in skeleton.band_ids().iter().enumerate() {
-        id_to_index.entry(id).or_insert(i as u16);
+        id_to_index.entry(id).or_insert(i);
     }
     let mut map = VertexNodeMap::default();
     for (gi, gs) in model.geosets.iter().enumerate() {
@@ -523,23 +588,17 @@ pub fn resolve_vertex_nodes(
                 sum: gs.matrix_group_counts.iter().map(|&c| c as usize).sum(),
                 mats: gs.matrix_nodes.len(),
             })?;
-        for k in 0..gs.positions.len() {
-            let g = gs.matrix_indices.get(k).copied().unwrap_or(0);
-            let members =
-                groups
-                    .get(g as usize)
-                    .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
-                        geoset: gi,
-                        group: g,
-                        group_count: groups.len(),
-                    })?;
+        // 调色板构建侧（逐组一次）：组 g 首组员→带下标（空组=组门失败面
+        // 同 resolve 既有口径；非空组查带 miss=节点门失败面）。
+        let mut palette_band: Vec<usize> = Vec::with_capacity(groups.len());
+        for members in &groups {
             let first =
                 members
                     .first()
                     .copied()
                     .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
                         geoset: gi,
-                        group: g,
+                        group: palette_band.len() as u8,
                         group_count: groups.len(),
                     })?;
             let band =
@@ -551,11 +610,26 @@ pub fn resolve_vertex_nodes(
                         node: first,
                         band_size,
                     })?;
-            if members.len() > 1 {
+            palette_band.push(band);
+        }
+        for k in 0..gs.positions.len() {
+            let g = gs.matrix_indices.get(k).copied().unwrap_or(0);
+            let band =
+                *palette_band
+                    .get(g as usize)
+                    .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
+                        geoset: gi,
+                        group: g,
+                        group_count: groups.len(),
+                    })?;
+            if groups[g as usize].len() > 1 {
                 map.multi_group_vertices += 1;
             }
-            map.node_of_vertex.push(band);
+            map.group_of_vertex.push(g);
+            map.geoset_of_vertex.push(map.palette_nodes.len());
+            map.node_of_vertex.push(band as u16);
         }
+        map.palette_nodes.push(palette_band);
     }
     Ok(map)
 }
@@ -567,6 +641,51 @@ pub fn resolve_vertex_nodes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E-0260 ② 转录锚：调色板条目布局+顶点/法线双路径字面值（e235u raw
+    /// 伪码逐式——`pfVar15[1]=p1·x+p4·y+p7·z+p10`／`pfVar15[2]=p2·x+p5·y+
+    /// p8·z+p11`／`pfVar15[0]=p0·x+p3·y+p6·z+p9`；法线臂同矩阵免平移）。
+    #[test]
+    fn palette_entry_transcription_anchors() {
+        // 恒等条目布局：列 0..2=基向量、列 3=平移。
+        assert_eq!(
+            xform_to_palette_entry(&IDENTITY),
+            [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+        );
+        // 平移=Xform 第 3 列。
+        let mut m = IDENTITY;
+        m[12] = 7.0;
+        m[13] = -2.0;
+        m[14] = 3.5;
+        assert_eq!(
+            xform_to_palette_entry(&m)[9..12],
+            [7.0, -2.0, 3.5],
+            "平移列=条目第 4 列"
+        );
+        // 位置臂字面值：条目 [1,2,3, 4,5,6, 7,8,9, 10,11,12]、顶点 (2,3,5)
+        // → out=(1·2+4·3+7·5+10, 2·2+5·3+8·5+11, 3·2+6·3+9·5+12)=(59,70,81)。
+        let e: PaletteEntry = [
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0,
+        ];
+        assert_eq!(
+            palette_transform_vertex(&e, [2.0, 3.0, 5.0]),
+            [59.0, 70.0, 81.0]
+        );
+        // 法线臂=线性部分免平移：(2+12+35, 4+15+40, 6+18+45)=(49,59,69)。
+        assert_eq!(
+            palette_transform_normal(&e, [2.0, 3.0, 5.0]),
+            [49.0, 59.0, 69.0]
+        );
+        // 与带下标形对合：同矩阵两路径同值（公式等价——调色板条目=Xform
+        // 列子集）。
+        let v = [1.5, -2.5, 4.0];
+        let pv = palette_transform_vertex(&xform_to_palette_entry(&m), v);
+        assert_eq!(
+            pv,
+            skin_vertex(v, 0, &[m]),
+            "调色板路径≡带下标路径（同矩阵）"
+        );
+    }
 
     /// ak 班消费面：档位映射+运行期带形状（合成）。
     #[test]
@@ -766,6 +885,15 @@ mod tests {
         let map = resolve_vertex_nodes(&m, &sk).expect("组链解析");
         assert_eq!(map.node_of_vertex, &[255, 0, 255, 255]);
         assert_eq!(map.multi_group_vertices, 1, "仅 GNDX=1 顶点入多骨组");
+        // 0x30 调色板输入视图（E-0260 ②消费）：GNDX 原值+几何集序+构建侧
+        // 首员带下标表（组0=[255]→带255；组1=[0,255]→首员 0→带0）。
+        assert_eq!(map.group_of_vertex, &[0, 1, 0, 0], "GNDX 原值直索引");
+        assert_eq!(map.geoset_of_vertex, &[0, 0, 0, 0], "单几何集带选通");
+        assert_eq!(
+            map.palette_nodes,
+            vec![vec![255, 0]],
+            "首员承载（U-① 注记）"
+        );
         // 失败三面。
         let mut bad = m.clone();
         bad.geosets[0].matrix_indices = vec![0, 2, 0, 0];

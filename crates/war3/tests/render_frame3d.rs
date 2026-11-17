@@ -688,6 +688,15 @@ fn animation_flows_through_composition() {
     .expect("地形提交");
     let sk = war3::render::anima::Skeleton::build(&synthetic_anim_model());
     assert_eq!(sk.node_count(), 1);
+    // 组链解析产物（E-0260 ② 0x30 调色板蒙皮输入面）：4 顶点全挂组 0，
+    // 组 0=单员 node0（带 0）——与旧 `vec![0u16; 4]` 骨表同语义。
+    let vertex_nodes = war3::render::anima::VertexNodeMap {
+        node_of_vertex: vec![0; 4],
+        multi_group_vertices: 0,
+        group_of_vertex: vec![0; 4],
+        geoset_of_vertex: vec![0; 4],
+        palette_nodes: vec![vec![0]],
+    };
     let mut model = Model3dRenderer::with_skeleton(
         &device,
         &queue,
@@ -696,7 +705,7 @@ fn animation_flows_through_composition() {
         &cover_camera(),
         &model_textures(),
         Some(sk),
-        vec![0u16; 4],
+        vertex_nodes,
     );
     assert!(model.has_skeleton());
     let empty = empty_hud();
