@@ -18,7 +18,7 @@ import struct
 import sys
 
 if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8', newline='\n')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW_GLOB = os.path.join(ROOT, "evidence", "raw", "out-2026111706*r2-atk-*.json")
