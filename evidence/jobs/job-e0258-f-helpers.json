@@ -1,0 +1,11 @@
+{"calls": [
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f674f80", "0x6f6747f0", "0x6f6749f0", "0x6f674d50", "0x6f675070",
+    "0x6f673b30", "0x6f3e7dd0", "0x6f4053d0", "0x6f5ac490", "0x6f667a80",
+    "0x6f46a570", "0x6f680830", "0x6f1d17d0", "0x6f3e1fc0", "0x6f3e1ec0",
+    "0x6f3e0f80", "0x6f57aa50", "0x6f3df620"
+  ]}},
+  {"tool": "xrefs", "args": {"address": "0x6f99df88"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9965d0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f99d580"}}
+]}
