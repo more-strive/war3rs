@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0247/E-0248 沿留①④⑦ 收口轮（ev-p2-deathsource 续）：①FUN_6f6bb960 全库 imm/xref 位普查（60b96b6f=LE 0x6f6bb960）→ vtable 基址回扫输入；②FUN_6f256c10（EQUAL 重挂臂体=E-0248 未决④）；③FUN_6f26b670（ctx 槽访问器=E-0248 未决⑦）。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "60b96b6f", "limit": 30 } },
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f256c10", "0x6f26b670" ]} }
+ ]
+}

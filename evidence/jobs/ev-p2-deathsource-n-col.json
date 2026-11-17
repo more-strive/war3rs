@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0247/E-0248 沿留① 收口轮 N（ev-p2-deathsource 续）：三候选 vtable 基（0x6f996c58/0x6f99e904/0x6fa50b40，slot3=FUN_6f6bb960）COL 直读（0x6fa89e08/0x6fa8c014/0x6faca7e4）+ 槽带 0x40 直读（真 vt+0x20 转换体定位）。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6fa89e08", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa8c014", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6faca7e4", "length": 20 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f996c58", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f99e904", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa50b40", "length": 64 } }
+ ]
+}

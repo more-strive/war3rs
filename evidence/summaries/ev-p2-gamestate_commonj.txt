@@ -1,0 +1,4 @@
+source=War3Patch.mpq scripts\common.j sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+constant igamestate GAME_STATE_DIVINE_INTERVENTION          = ConvertIGameState(0)
+constant igamestate GAME_STATE_DISCONNECTED                 = ConvertIGameState(1)
+constant fgamestate GAME_STATE_TIME_OF_DAY                  = ConvertFGameState(2)

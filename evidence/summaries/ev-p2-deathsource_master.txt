@@ -168,3 +168,33 @@ notify→CScriptEvent{0x80259}→sub 桶→CTriggerWar3；并 FUN_6f65e170(击�
 ⑤ FUN_6f5aa9f0 所在类（增益监视族）与 [this+0x100] 属性域归属未逐体。
 ⑥ CGameUI[0xef] 对象类名未证（注册/注销对在案=消费面够用）。
 ── 断言：11 job 全收零 isError；语料探针双跑同 sha256；本窗纯取证零写码 ──
+
+## §8 增补（2026-11-17 续刀·沿留①④⑦⑧ 收口；jobs L/M/N/O 四轮）
+
+承接 ev-p2-crossnotify（d3f1feb6）登记的沿留。raw×4：out-…003138-…-l-transformer-gatp /
+out-…003231-…-m-vtscan-jy6f / out-…003306-…-n-col-0mqq / out-…003333-…-o-xform-je6g。
+
+- **沿留① 裁决（前提修正+负观察）**：**vt+0x20 ≠ 跨越→CEvent 转换槽，而是差报接收槽**。
+  证据链：①FUN_6f6bb960 全库恰三 .rdata 引用位（0x6f996c64/0x6f99e910/0x6fa50b4c），回扫
+  COL@[-4]（sig=0 x86 RTTI）定三 vtable 基=0x6f996c58/0x6f99e904/0x6fa50b40，三表 slot3
+  全=FUN_6f6bb960（notify 槽，CObserver 惯例）且 **slot8(+0x20)=FUN_6f0385c0（两表）/FUN_6f3e80b0
+  （一表）**；②RTTI TD 名（COL+0xC→TD+8）：**CEffectImage / CEffectImagePos / CEffectImageFogged**
+  ——监视族身份落名（E-0247 未决⑤「监视族类名」推进收口）；③**FUN_6f0385c0 体=`return 0`（空桩）**、
+  FUN_6f3e80b0=尾跳 FUN_6f0385c0+FUN_6f03c180(0,diff,0,0)（转发形）——CEffectImage 族不转换差报；
+  ④**挂接原语体级（查库复用 crossnotify raw）**：FUN_6f10a920/FUN_6f10a8d0(this=watcher, param_1=TARGET)：
+  `[watcher+0x40/+0x30]=TARGET`+旗标 [watcher+0x4c]&0x2000/0x1000 时**立即直发**——
+  FUN_6f10ade0/ace0 构 36B 差报 {tag "ler^"×2(0x5e72656c), +0xc=1/0, …} 调
+  **`TARGET->vt+0x20(差报)`** ⇒ vt+0x20 语义=「接收外部差报」槽（attach 时即推一条）；
+  ⑤⇒ [stat+0x64] 臂链=[stat→TARGET] 差报转发清单，跨越→CEvent{键} 发射在 listener 令牌线
+  （FloatListener 0x6F9528EC 族 slot3=[按索引取格值]+[ctx+0x48] 键，crossnotify §2 在档）——
+  「找 vt+0x20 上的转换体」问题以负观察销案；真转换=令牌 slot3 线（其完整调用位=新沿留①′：
+  容器写→令牌 slot3 的实际调用站点未逐，锚=FUN_6f045010/FUN_6f044510/FUN_6f0443f0 槽带）。
+- **E-0248 未决④ 收口**：FUN_6f256c10 体=引用计数换装 setter（新对象 [param+4]++、旧 [this] 释放、
+  `[this]=*param_1`）——EQUAL 双工厂后的「重挂臂」=令牌采纳，无注册表操作。
+- **E-0248 未决⑦ 收口**：FUN_6f26b670 体=ctx 槽访问器：`[this+0x98+slot*0x10]`=索引、
+  `[this+0x9c+slot*0x10]`=表基，值=`[表-4+索引*4]`（0x10 步长槽对@+0x98）——GetEventGameState
+  槽 3 门/源对象槽 4/键槽 6 的机械底座。
+- **E-0248 未决⑧ 收口**：语料 common.j（War3Patch 生效档）——igamestate GAME_STATE_DIVINE_INTERVENTION
+  =ConvertIGameState(0)、GAME_STATE_DISCONNECTED=1、fgamestate GAME_STATE_TIME_OF_DAY=ConvertFGameState(2)
+  ——全域恰三值，与注册门 {0,1}∪{2} 逐值对合（summaries/ev-p2-gamestate_commonj.txt）。
+── 断言：四轮全收零 isError；subject=e04d1716… 同值；纯取证零写码 ──

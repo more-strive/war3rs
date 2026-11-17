@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0247/E-0248 沿留① 收口轮 M（ev-p2-deathsource 续）：FUN_6f6bb960 三 .rdata 引用位（0x6f996c64/0x6f99e910/0x6fa50b4c）前向 0x100 窗口直读→本地回扫 vtable 基址（COL@[-4] 判据）。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f996b64", "length": 264 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f99e810", "length": 264 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa50a4c", "length": 264 } }
+ ]
+}

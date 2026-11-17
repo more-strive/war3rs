@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0247/E-0248 沿留① 终轮 O（ev-p2-deathsource 续）：①FUN_6f0385c0/FUN_6f3e80b0=真 vt+0x20 差报承接转换体反编译；②三 TD 名直读（0x6fb8ee90/0x6fb8f390/0x6fbb2510 +8=类名 ASCII）。",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": [ "0x6f0385c0", "0x6f3e80b0" ]} },
+  { "tool": "read_bytes", "args": { "address": "0x6fb8ee98", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb8f398", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fbb2518", "length": 32 } }
+ ]
+}
