@@ -4,8 +4,10 @@
 //! 任务口径三件：
 //! 1. **六面接线**——把真实 WorldState/EntityStore 数据接入单位面板/血条/
 //!    选择框/资源栏/技能栏/提示。已证数据面=选择集（本地模型）+被选实体
-//!    静态身份（对象 id/来源/放置位置/造物生命值百分比）；六面↔帧域映射与
-//!    数据源未证清单经 [`ELEMENT_CONTRACTS`] 显式登记（E-0209⑤ 帧名单一源）。
+//!    静态身份（对象 id/来源/放置位置/造物生命值百分比）+**脚本单位四域
+//!    读面**（E-0253 U-D3：身份/owner/位置/朝向——快照 `script_units`
+//!    活性集，单一源=TickExecCore 活记录现算投影）；六面↔帧域映射与数据源
+//!    未证清单经 [`ELEMENT_CONTRACTS`] 显式登记（E-0209⑤ 帧名单一源）。
 //! 2. **增量更新**——[`HudDelta`] 逐字段差分（相位/屏枚举/暂停两层/退出/
 //!    时钟两读数/选择集进出），[`HudRuntime::apply_world`] 幂等落账（同数据
 //!    重施加=空差分，帧态零扰动）。
@@ -44,7 +46,7 @@ use crate::game_session::HudSnapshot;
 use crate::glue::ingame::Phase;
 use crate::world_entities::{DooFamily, EntityId, EntitySource};
 use crate::world_prelude::EntitySnapshot;
-use crate::world_state::WorldStateSnapshot;
+use crate::world_state::{ScriptUnitFace, WorldStateSnapshot};
 
 // ─────────────────────────
 // 元素契约（六面 ↔ 帧域 + Pending 清单）
@@ -194,15 +196,19 @@ pub struct ElementContract {
 // 世界数据态（真实数据面）
 // ─────────────────────────
 
-/// 被选实体数据面（静态身份投影；零行为——实体=审计对象非可操作单位）。
+/// 被选实体数据面（静态身份投影；零行为——doo 实体=审计对象非可操作单位，
+/// 脚本单位=已证身份/owner/位置/朝向四域读面）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectedEntityFace {
     /// 实体 ID（与快照 selection 元素一一对应）。
     pub entity: EntityId,
-    /// 对象 id（fourCC；doo 路径=记录 type_id）。
+    /// 对象 id（fourCC；doo 路径=记录 type_id，脚本路径=UnitRecord 类型 id）。
     pub obj_id: [u8; 4],
-    /// doo 来源放置面（非 doo 来源〔对象表路径〕=None）。
+    /// doo 来源放置面（非 doo 来源〔对象表/脚本路径〕=None）。
     pub placement: Option<PlacementFace>,
+    /// 脚本单位面（E-0253 U-D3：被选成员命中快照 `script_units` 活性集时
+    /// 的四域读面〔身份/owner/位置/朝向+句柄〕；doo/对象表来源=None）。
+    pub unit: Option<ScriptUnitFace>,
 }
 
 /// doo 放置面（E-0229 增补十三 事实E-2 七浮点定名+事实C-2 行区生命值）。
@@ -278,6 +284,12 @@ impl HudWorldData {
             .chain(self.unresolved_selection.iter().copied())
             .collect()
     }
+
+    /// 被选脚本单位面（E-0253 U-D3：单位面板/血条消费入口——内容写方未证
+    /// 不写帧，本入口只透出四域读面）。
+    pub fn selected_unit_faces(&self) -> impl Iterator<Item = &ScriptUnitFace> {
+        self.selection.iter().filter_map(|f| f.unit.as_ref())
+    }
 }
 
 // ─────────────────────────
@@ -328,9 +340,16 @@ impl HudDelta {
     }
 }
 
-/// 世界数据投影（纯函数）：快照选择集 → 实体面（经 [`EntitySnapshot`] 仓
-/// 解析）；`entities=None`（未装配前置快照）时全部入 `unresolved_selection`
-/// （结构化缺席，不猜）。
+/// 世界数据投影（纯函数）：快照选择集 → 实体面。解析序（确定性单一通道，
+/// 跨仓 EntityId 数值撞号〔两仓各自从 0 分配=另立面并立事实〕的消解序）：
+/// 1. [`EntitySnapshot`] doo 前置仓（`entities=None` 未装配=跳过）；
+/// 2. miss 后查快照 `script_units` 活性集（脚本单位四域读面——
+///    [`ScriptUnitFace`]，单一源=快照内投影〔`TickExecCore` 活记录现算〕）；
+/// 3. 双缺=入 `unresolved_selection`（结构化缺席，不猜）。
+///
+/// 选择模型来源域（撞号时脚本成员被 doo 先解析）=接口未决 U-D3-a，归
+/// 选择域后续刀；本面零旁路——单位面板/血条内容写方未证不写帧不进
+/// DrawList（数值纪律同既有六面契约）。
 pub fn world_data(
     snapshot: &WorldStateSnapshot,
     entities: Option<&EntitySnapshot>,
@@ -338,14 +357,25 @@ pub fn world_data(
     let mut selection = Vec::with_capacity(snapshot.selection.len());
     let mut unresolved = Vec::new();
     for &id in &snapshot.selection {
-        match entities.and_then(|e| e.instance(id)) {
-            Some(inst) => selection.push(SelectedEntityFace {
+        if let Some(inst) = entities.and_then(|e| e.instance(id)) {
+            selection.push(SelectedEntityFace {
                 entity: id,
                 obj_id: inst.obj_id,
                 placement: placement_face(&inst.source),
-            }),
-            None => unresolved.push(id),
+                unit: None,
+            });
+            continue;
         }
+        if let Some(face) = snapshot.script_units.units.iter().find(|u| u.entity == id) {
+            selection.push(SelectedEntityFace {
+                entity: id,
+                obj_id: face.obj_id,
+                placement: None,
+                unit: Some(*face),
+            });
+            continue;
+        }
+        unresolved.push(id);
     }
     HudWorldData {
         selection: selection.into_boxed_slice(),

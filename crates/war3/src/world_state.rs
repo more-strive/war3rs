@@ -33,6 +33,7 @@ use crate::entity_store::EntityAnomaly;
 use crate::game_session::{GameSession, HudSnapshot};
 use crate::mapload::w3i::W3iPlayer;
 use crate::netsession::DESCRIPTOR_DWORDS;
+use crate::script_runtime::tick_exec::TickExecCore;
 use crate::script_runtime::trigger_host::TrigObj;
 use crate::tick_consumers::{FamilyCallback, TimerDomain, TimerFamilyState, TimerNode};
 use crate::world_entities::EntityId;
@@ -55,6 +56,7 @@ pub const MODEL_DECLARATIONS: &[&str] = &[
     "实体快照=静态审计对象（非可操作单位；永不入 tick）",
     "地形路径层（wpm）未接——不声称可寻路",
     "玩家槽除 [+4]==1 计数外全 raw（语义 UNPROVEN）",
+    "脚本单位读面=TickExecCore 活记录投影（身份/owner/位置/朝向=E-0253 §3+E-0250 C1 已证；移除=removed 旗口径〔U-D2 写方沿留〕；objdb 模板/生命/速度域不携带〔U-D1〕）",
 ];
 
 /// 世界状态快照（一次装配的全部稳定字段；两域并列不互写）。
@@ -70,6 +72,9 @@ pub struct WorldStateSnapshot {
     pub players: PlayerRoster,
     /// 实体静态审计摘要（doo 放置产物）。
     pub entities: EntitySummary,
+    /// 脚本单位世界读面（E-0253 U-D3：TickExecCore 活记录投影——世界/HUD
+    /// 单一数据源；车道未装=空面）。
+    pub script_units: ScriptUnitsFace,
     /// 本地选择模型快照（模型层；见边界 2）。
     pub selection: Vec<EntityId>,
     /// 战斗面快照（模型层；P2 战斗基础刀面——HUD 消费面）。
@@ -168,6 +173,82 @@ pub struct EntitySummary {
     pub pending_fields: &'static [&'static str; 5],
     /// 恒 false——实体不是可操作单位（任务红线）。
     pub operational_units: bool,
+}
+
+// ===== 脚本单位世界读面（E-0253 U-D3 接线，2026-11-17；纯消费零新 job） =====
+
+/// 一行脚本单位世界读面（活性集成员）。
+///
+/// 四域值源=**单一数据源 [`TickExecCore::units`] 活记录**（非
+/// `ScriptUnitFacts` 创建快照——读侧现算联锚，结构性免疫失同步）：
+/// 身份 obj_id=fourCC be（=unit+0x30 类型 id 位型，E-0253 §3 GetUnitTypeId）
+/// /owner（=玩家槽）/x/y（=位置提供者现行值承载，E-0250 C1）/face（度）。
+/// 生命/速度/模板域**不携带**（U-D1+states 键义未证——不补默认行为）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScriptUnitFace {
+    /// 落世界实体锚（`TickExecCore::world_store` ScriptUnit 实例）。
+    pub entity: EntityId,
+    /// JASS unit 句柄（CreateUnit 产物，UNIT_HANDLE_BASE 域）。
+    pub handle: i32,
+    /// 对象 id（fourCC big-endian 字节）。
+    pub obj_id: [u8; 4],
+    /// owner 玩家槽。
+    pub owner: i32,
+    /// 世界坐标 x。
+    pub x: f32,
+    /// 世界坐标 y。
+    pub y: f32,
+    /// 朝向（度）。
+    pub face: f32,
+}
+
+/// 脚本单位世界读面（一次快照的投影集）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ScriptUnitsFace {
+    /// 活性集（removed 旗行口径=产品世界单位，E-0253 注记二；句柄升序=
+    /// `units` BTreeMap 迭代序）。
+    pub units: Box<[ScriptUnitFace]>,
+    /// 落世界账本全量（含 removed——`world_store().len()`；活性差=移除面
+    /// 在册审计，U-D2 移除写方沿留不猜语义）。
+    pub ledger: usize,
+}
+
+impl ScriptUnitsFace {
+    /// 空面（车道未安装/零单位）。
+    pub fn empty() -> Self {
+        Self::default()
+    }
+}
+
+/// 投影脚本单位世界读面（活性集活记录联锚；纯读零克隆仓）。
+///
+/// 单一数据源=[`TickExecCore::units`] 活记录：每句柄（升序）取记录行
+/// （removed 旗过滤=活性集）联 [`TickExecCore::world_entity_of`] 锚成行。
+/// 每次调用现算——无帧间持久副本（「只复制启动快照后失同步」结构性免疫）。
+/// 句柄缺锚（不可达：create_unit_world 两写同体）=防御跳过不 panic。
+pub fn script_units_face(core: &TickExecCore) -> ScriptUnitsFace {
+    let mut units = Vec::new();
+    for (&h, rec) in core.units() {
+        if rec.removed {
+            continue;
+        }
+        let Some(entity) = core.world_entity_of(h) else {
+            continue;
+        };
+        units.push(ScriptUnitFace {
+            entity,
+            handle: h,
+            obj_id: rec.unit_id.to_be_bytes(),
+            owner: rec.owner,
+            x: rec.x,
+            y: rec.y,
+            face: rec.face,
+        });
+    }
+    ScriptUnitsFace {
+        units: units.into_boxed_slice(),
+        ledger: core.world_store().len(),
+    }
 }
 
 /// 本地选择模型（模型层；见模块边界 2）。
@@ -289,13 +370,16 @@ impl WorldStateSnapshot {
     }
 }
 
-/// 装配世界状态快照（纯读；`prelude`=None 时实体面空档、选择必须为空）。
+/// 装配世界状态快照（纯读；`prelude`=None 时实体面空档、选择必须为空；
+/// `script_units`=脚本单位投影面〔车道未装=空面，调用方=
+/// `WorldEntryChain::world_state`〕）。
 pub fn assemble(
     session: &GameSession,
     world: &WorldRuntime,
     chain_phase: ChainPhase,
     prelude: Option<&WorldPrelude>,
     selection: &SelectionModel,
+    script_units: ScriptUnitsFace,
 ) -> WorldStateSnapshot {
     let clock = ClockSnapshot {
         chain_phase,
@@ -341,6 +425,7 @@ pub fn assemble(
         terrain,
         players,
         entities,
+        script_units,
         selection: selection.ids(),
         battle,
         models: MODEL_DECLARATIONS,

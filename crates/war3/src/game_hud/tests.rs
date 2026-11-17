@@ -260,6 +260,7 @@ fn world_diff_reports_field_deltas() {
                     entity: EntityId::new(id),
                     obj_id: *b"XXXX",
                     placement: None,
+                    unit: None,
                 })
                 .collect(),
             unresolved_selection: Box::new([]),

@@ -1292,27 +1292,51 @@ impl WorldEntryChain {
     // ── 世界状态快照接缝（P2 世界模拟刀面） ──────────────────────────
 
     /// 世界状态快照（[`crate::world_state::assemble`] 单一源）：HUD/时钟/
-    /// 地形/玩家槽/实体/选择模型一表透出。纯读——不推进任何域。
+    /// 地形/玩家槽/实体/脚本单位/选择模型一表透出。纯读——不推进任何域。
     ///
-    /// 实体面依赖 [`WorldEntryChain::assemble_prelude`] 产物（None=空档）。
+    /// 实体面依赖 [`WorldEntryChain::assemble_prelude`] 产物（None=空档）；
+    /// 脚本单位面（E-0253 U-D3）=车道 [`TickExecCore`] 活记录现算投影
+    /// （[`crate::world_state::script_units_face`]——每次调用现取，无帧间
+    /// 副本；车道未装=空面）。
     pub fn world_state(&self) -> crate::world_state::WorldStateSnapshot {
+        let script_units = match self.script.as_ref() {
+            Some(lane) => crate::world_state::script_units_face(&lane.domain.core),
+            None => crate::world_state::ScriptUnitsFace::empty(),
+        };
         crate::world_state::assemble(
             &self.session,
             &self.world,
             self.chain_phase(),
             self.prelude.as_ref(),
             &self.selection,
+            script_units,
         )
     }
 
-    /// 本地选择模型：单选一实体（存在性门=前置快照实体仓；未装配/未命中
-    /// 返回 false）。**模型层簿记**——不编码 0x16/0x17、不映射引擎选择状态
-    /// （数组域未逐句，E-0210 未决④）。
+    /// 脚本单位实体在活性集内的存在性（句柄↔锚比对——tick_exec 既有读面
+    /// 零新访问器；removed 旗行=活性集口径，E-0253 注记二）。
+    fn script_unit_active(&self, id: crate::world_entities::EntityId) -> bool {
+        let Some(lane) = self.script.as_ref() else {
+            return false;
+        };
+        let core = &lane.domain.core;
+        core.units()
+            .iter()
+            .any(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))
+    }
+
+    /// 本地选择模型：单选一实体（存在性门=前置快照 doo 实体仓 **或**
+    /// 车道脚本单位活性集；未装配/未命中返回 false）。**模型层簿记**——
+    /// 不编码 0x16/0x17、不映射引擎选择状态（数组域未逐句，E-0210 未决④）。
+    /// 跨仓 EntityId 数值撞号（两仓各自从 0 分配=另立面并立事实）的消解
+    /// 序=HUD 读侧 [`crate::game_hud::data::world_data`]（doo 先）同口径，
+    /// 选择模型来源域=接口未决（U-D3-a，归选择域后续刀）。
     pub fn select_entity(&mut self, id: crate::world_entities::EntityId) -> bool {
         let exists = self
             .prelude
             .as_ref()
-            .is_some_and(|p| p.entities.instance(id).is_some());
+            .is_some_and(|p| p.entities.instance(id).is_some())
+            || self.script_unit_active(id);
         if exists {
             self.selection.select_only(id);
         }
