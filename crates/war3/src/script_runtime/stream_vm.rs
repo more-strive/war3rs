@@ -968,7 +968,14 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     }
                 }
                 0x11 => {
-                    // 变量写：node ← slot a 值（型适配域=句柄特例未取证）。
+                    // 变量写：node ← slot a 值。引擎 null 重铸站（E-0211 增补
+                    // K⑥ §3：committed(+0x18)==2→param=entry+0x1c 声明型→
+                    // FUN_6f7ec660(param, slot+0x20, ctx)——J3-126 对合）：
+                    // 本侧两相模型下等价承载——cell.kind=声明型（0x05/0x06/0x07
+                    // 声明 a 域）、值原样写入 initialized=true；读侧 0x0e 以
+                    // 指令 b 域（编译期声明型）回装槽型⇒null 写后读出即声明
+                    // 型+值 0，与引擎「committed 2→声明型重铸」观察等价（值
+                    // 域零型检查一路直读同形）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,

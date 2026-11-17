@@ -17,9 +17,11 @@
 //! - **失败不假开局**：三强制门/编译失败/config 非完成（EAX==1 判定面）/
 //!   main 非完成=结构化失败或受阻（bin 面=码 8+不开跑站+不进帧循环）。
 //!
-//! **当前真实预期（不依赖 A 窗未来成果）**：Booty Bay 生效链 main 停点=安装
-//! 根 War3Patch 语料的当前最远点（bin 钉值行见测试内注记）；后续 K⑥ null
-//! 注入修复（e0211k6）后更新相应真实预期。
+//! **当前真实预期（2026-11-17 K⑥ 消费刀更新）**：null 字面量发射 b=2（null
+//! 基型 id，E-0211 增补K⑥ §6 唯一必改）落库后，Booty Bay/Plunder Isle 生效链
+//! main **执行至完成码 1**（0x13 压栈门 kind 2≠0 过→'H' 编组透传 0→ForceEnumPlayers
+//! 掩码重建免疫路径→全程 native 臂无结构化停）；bin 逐站行见测试体钉值。
+//! 受阻面（ThirdMissing/Compile/ConfigNonCompletion）照旧全显式——失败仍不假开局。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）缺失即 skip（带原因行，不静默绿）。
 
@@ -548,21 +550,23 @@ endfunction
     // 已安装，main 站属世界启动期，装载核失败即止。
 }
 
-// ===== 4) bin 级 Booty Bay 生效链：逐站输出+main 阻断不假开局 =====
+// ===== 4) bin 级 Booty Bay 生效链：逐站输出+main 完成码 1（K⑥ null 域落码） =====
 
 /// 正式入口实跑（`CARGO_BIN_EXE_game_client`）：--map Booty Bay+--datadir
-/// 语料根。当前真实预期（War3Patch 生效链；K⑥ null 注入修复后更新）：
-/// 三文件单元生效源=War3Patch；config 完成（码 1）；main 当前最远停点=结构化
-/// 受阻行+码 8；**不开跑站（无 GATE-OPENED）、不进帧循环（无 PRESENTED/EXITED）**
-/// ——失败不假开局红线。bin 期望钉值见测试体（生效链停点为当前语料实测；
-/// 后续 null 修复后按新最远点更新本测试与模块档）。
+/// 语料根。当前真实预期（2026-11-17 K⑥ 消费刀：null 发射 b=2 落库，实测钉值）：
+/// 三文件单元生效源=War3Patch（chain_hash=0x8dca80b4）；config 完成（码 1）；
+/// **main 执行至完成码 1**（0x13 门 kind 2 过→编组透传→ForceEnumPlayers null
+/// 免疫→无结构化停）；无 --open-gate=不开跑站（GATE-CLOSED reason=no-open-gate
+/// ——触发源未证 E-0231 沿留）→帧循环预算 4 帧照走→exit 0。**不假开局红线
+/// 新形沿守**：不宣称可玩（PLAYABILITY playable=false——closed/pending/unsupported
+/// 如实），无 GATE-OPENED。
 #[test]
-fn bin_booty_effective_chain_blocks_without_fake_start() {
+fn bin_booty_effective_chain_main_completes() {
     if !install_ready() {
         eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
         return;
     }
-    let booty = booty_path("binblock");
+    let booty = booty_path("binmain");
     let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_game_client"));
     cmd.args([
         "--headless",
@@ -595,8 +599,14 @@ fn bin_booty_effective_chain_blocks_without_fake_start() {
         "缺 SCRIPT-UNIT 生效链行：\n{stdout}"
     );
     assert!(
-        stdout.contains("SCRIPT-COMPILE words="),
-        "缺编译行：\n{stdout}"
+        stdout.contains("chain_hash=0x8dca80b4"),
+        "缺生效链哈希钉值：\n{stdout}"
+    );
+    assert!(
+        stdout.contains(
+            "SCRIPT-COMPILE words=69592 symbols=3392 notes=1002 native_decls=1160 type_decls=91"
+        ),
+        "编译行钉值（K⑥ null 发射修复后应不变——仅既有 null 发射臂 b 域变更）：\n{stdout}"
     );
     // config@装载核：完成（引擎 EAX==1 判定面）。
     assert!(
@@ -607,30 +617,125 @@ fn bin_booty_effective_chain_blocks_without_fake_start() {
         stdout.contains("WORLD-STARTED"),
         "begin_world 应过：\n{stdout}"
     );
-    // main@世界启动期：当前最远停点=结构化受阻（不假开局）。
+    // main@世界启动期：**完成码 1**（K⑥ null 域落码——如实推进非假开局）。
     assert!(
-        stdout.contains("SCRIPT-MAIN-BLOCKED detail="),
-        "main 停点应如实受阻：\n{stdout}"
+        stdout.contains("SCRIPT-MAIN ok code=1 (world-start station)"),
+        "main 应至完成码 1（K⑥ null 域修复）：\n{stdout}"
     );
     assert!(
-        stdout.contains("uninit-slot-gate")
-            || stdout.contains("vm NativeUnsupported")
-            || stdout.contains("exit code="),
-        "受阻行应带引擎返回码语义或 VM 结构化停：\n{stdout}"
+        !stdout.contains("SCRIPT-MAIN-BLOCKED"),
+        "旧受阻行不得再现：\n{stdout}"
     );
-    assert_eq!(code, 8, "脚本受阻应码 8：\n{stdout}");
-    // 不假开局红线：无开跑站/无帧循环/无呈现。
+    // 无 --open-gate：不开跑站（触发源未证沿留），帧循环照走预算帧。
+    assert!(
+        stdout.contains("GATE-CLOSED reason=no-open-gate"),
+        "缺 GATE-CLOSED 行：\n{stdout}"
+    );
     assert!(
         !stdout.contains("GATE-OPENED"),
-        "受阻后不得开跑站：\n{stdout}"
+        "未注入三站不得开跑站：\n{stdout}"
     );
-    assert!(!stdout.contains("PRESENTED"), "受阻后不得呈现：\n{stdout}");
+    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{stdout}");
     assert!(
-        !stdout.contains("EXITED"),
-        "受阻后不得走退出链报告：\n{stdout}"
+        stdout.contains("exit=budget-frames"),
+        "预算帧退场：\n{stdout}"
+    );
+    // 不假开局红线新形：不宣称可玩（live 纪律 E-0206/E-0104）。
+    assert!(
+        stdout.contains("PLAYABILITY playable=false"),
+        "不宣称可玩（closed/pending/unsupported 如实）：\n{stdout}"
     );
     assert!(
-        !stdout.contains("SUMMARY"),
-        "受阻后不得出对局汇总：\n{stdout}"
+        !stdout.contains("live_violations=1"),
+        "零 Live 违例：\n{stdout}"
+    );
+}
+
+// ===== 5) bin 级第二 melee 图（Plunder Isle）：main 完成码 1+开跑站链复活 =====
+
+/// war3.mpq 档内 melee 图提取（通用形——Booty Bay 外第二/第三 melee 图）。
+fn melee_path(archive_name: &str, tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, archive_name.as_bytes())
+        .expect("melee 图提取失败");
+    let tmp = std::env::temp_dir().join(format!("client_script_melee_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+/// 第二 melee 图钉值（2026-11-17 K⑥ 消费刀实测）：Plunder Isle 生效链
+/// （chain_hash=0x531fe96c/words=70662）main **执行至完成码 1**；--open-gate
+/// 三站显式注入→GATE-OPENED state=GAME_STATE_PLAYING→世界帧驱动 game_ticks
+/// 真推进（受预算帧支配；世界引擎面非脚本面如实计数）。Booty Bay 之外的第
+/// 二张 melee 语料互证=非单图特调（E-0253 melee 71 名传递面同域支撑）。
+#[test]
+fn bin_second_melee_map_main_completes_gate_opens() {
+    if !install_ready() {
+        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
+        return;
+    }
+    let plunder = melee_path("(2)PlunderIsle.w3m", "plunder");
+    let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_game_client"));
+    cmd.args([
+        "--headless",
+        "--frames",
+        "8",
+        "--open-gate",
+        "--credit",
+        "64",
+        "--datadir",
+        CORPUS,
+        "--map",
+        plunder.to_str().expect("路径 UTF-8"),
+    ]);
+    if let Ok(path) = std::env::var("PATH") {
+        let kept: Vec<PathBuf> = std::env::split_paths(&path)
+            .filter(|p| !p.to_string_lossy().contains("Windows Kits"))
+            .collect();
+        if let Ok(joined) = std::env::join_paths(&kept) {
+            cmd.env("PATH", joined);
+        }
+    }
+    let out = cmd.output().expect("game_client 子进程启动失败");
+    let _ = std::fs::remove_file(&plunder);
+    let code = out.status.code().unwrap_or(-1);
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    eprintln!("exit={code}\n{stdout}");
+    assert!(
+        stdout.contains("SESSION-STARTED map=Plunder Isle players=2"),
+        "Plunder Isle 会话：\n{stdout}"
+    );
+    assert!(
+        stdout.contains("chain_hash=0x531fe96c"),
+        "Plunder Isle 生效链哈希钉值：\n{stdout}"
+    );
+    assert!(
+        stdout.contains("SCRIPT-COMPILE words=70662 symbols=3395 notes=1002"),
+        "Plunder Isle 编译钉值：\n{stdout}"
+    );
+    assert!(
+        stdout.contains("SCRIPT-MAIN ok code=1 (world-start station)"),
+        "main 应至完成码 1：\n{stdout}"
+    );
+    // 开跑站链（显式注入）：NONE→JOINED→STATE_3→PLAYING。
+    assert!(
+        stdout.contains("GATE-OPENED state=GAME_STATE_PLAYING"),
+        "三站注入应开跑站：\n{stdout}"
+    );
+    assert!(
+        stdout.contains("game_ticks=21 game_ticks_pumped=21"),
+        "世界帧驱动真推进（8 预算帧实测钉值）：\n{stdout}"
+    );
+    assert_eq!(code, 0, "exit 0：\n{stdout}");
+    assert!(
+        stdout.contains("PLAYABILITY playable=false"),
+        "开跑站≠可玩宣称（live 纪律沿守）：\n{stdout}"
     );
 }

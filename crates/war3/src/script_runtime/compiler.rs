@@ -184,6 +184,10 @@ const OP_JZ: u8 = 0x2a;
 const OP_JMP: u8 = 0x2b;
 
 // ===== 槽型码（jass::stream::slot_kind 同值） =====
+/// null 基型 id=2（E-0211 增补K⑥ §2 型 id 域全谱：2=null 待重铸哨兵、
+/// 7=handle 族基 id——`KIND_HANDLE=2` 命名勘误候选归 E-0211 归属窗，本窗
+/// 不动既有常量名，仅以 KIND_NULL 承载 null 发射域）。
+pub const KIND_NULL: u8 = 2;
 pub const KIND_CODE: u8 = 3;
 pub const KIND_HANDLE: u8 = 2;
 pub const KIND_INTEGER: u8 = 4;
@@ -1035,7 +1039,15 @@ impl<'a> Parser<'a> {
             Some(Tok::Kw("null", _)) => {
                 self.pos += 1;
                 let r = self.alloc();
-                self.emit(OP_LITERAL, r, 0, 0, 0);
+                // null 基型 id=2（E-0211 增补K⑥ §2/§5①：NodeNull 构造器基值
+                // +0x10=2，发射器 FUN_6f7e9b80=0x0c,b=*(byte*)(+0x10)——引擎
+                // 唯一「读节点型」发射体）。旧 b=0 → 槽型 0 → 0x13 压栈门
+                // FUN_6f7f30c0 committed==0→码 6（Booty Bay main
+                // ForceEnumPlayers(null) 实参停点根因）。有意偏差登记（K⑥ §7⑦）：
+                // 引擎编译期在 call 语境注入形参 id（7/3/…），本侧恒发 2——
+                // 门（2≠0 过）/编组（'H' 值 0 透传/'C' 不配对传 0）/0x1a 比较
+                // 值等/0x11 重铸四消费路径逐条等价，非逐字节对等。
+                self.emit(OP_LITERAL, r, KIND_NULL, 0, 0);
                 Ok(Ok(Place::Reg(r)))
             }
             Some(Tok::Op1('-')) => {
@@ -1364,9 +1376,26 @@ impl<'a> Parser<'a> {
                     self.emit(OP_DECL_LOCAL, kind, 0, 0, sym);
                     self.locals.insert(name.clone(), kind);
                     if self.eat_op1('=') {
+                        // 初值 null 矩阵门（同 set 位——K⑥ §5②：local 声明
+                        // 初值走同一 Set 检查面；integer/real/boolean←null=
+                        // 引擎编译错 0x28）。
+                        let rhs_null_lit = matches!(self.peek(), Some(Tok::Kw("null", _)));
+                        let rhs_pos = self.pos;
                         let ok;
                         match self.parse_expr()? {
                             Ok(Place::Reg(r)) => {
+                                if rhs_null_lit
+                                    && self.pos == rhs_pos + 1
+                                    && matches!(kind, KIND_INTEGER | KIND_REAL | KIND_BOOLEAN)
+                                {
+                                    return Err(CompileError::Parse {
+                                        line,
+                                        what: format!(
+                                            "{}: local {tyname} {name} = null：Set 矩阵拒绝（声明型 {kind} 无 null 兼容——引擎编译错 0x28，E-0211 增补K⑥ §5②/FUN_6f7ebc30）",
+                                            self.file
+                                        ),
+                                    });
+                                }
                                 self.emit(OP_VAR_WRITE, r, 0, 0, sym);
                                 self.free(r);
                                 ok = !self.consume_binary_tail(true);
@@ -1469,9 +1498,39 @@ impl<'a> Parser<'a> {
                         continue;
                     }
                     self.expect_op1('=')?;
+                    // Set 矩阵门（E-0211 增补K⑥ §5②/u4 采 (a)=引擎同形）：
+                    // RHS=孤 null 字面量 ∧ 声明型∈{integer(4)/real(5)/
+                    // boolean(8)}→Set 检查体 FUN_6f7ebc30 矩阵拒绝（integer←
+                    // 仅 4/real←{4,5}/boolean←仅 8——null 基型 2 非法=编译错
+                    // 0x28〔体行为；表文案张力 K⑥ §7① 已登记归 E-0211 归属
+                    // 窗〕）。code(3)/string(6)/handle 族（本侧=2，派生链经
+                    // type 声明同值）←2 合法放行（§5② 合法集）。
+                    let rhs_null_lit = matches!(self.peek(), Some(Tok::Kw("null", _)));
+                    let rhs_pos = self.pos;
+                    let decl_kind = self
+                        .locals
+                        .get(&name)
+                        .copied()
+                        .or_else(|| self.globals.get(&name).map(|(k, _)| *k));
                     let ok;
                     match self.parse_expr()? {
                         Ok(Place::Reg(r)) => {
+                            if rhs_null_lit
+                                && self.pos == rhs_pos + 1
+                                && matches!(
+                                    decl_kind,
+                                    Some(KIND_INTEGER) | Some(KIND_REAL) | Some(KIND_BOOLEAN)
+                                )
+                            {
+                                return Err(CompileError::Parse {
+                                    line,
+                                    what: format!(
+                                        "{}: set {name} = null：Set 矩阵拒绝（声明型 {} 无 null 兼容——引擎编译错 0x28，E-0211 增补K⑥ §5②/FUN_6f7ebc30）",
+                                        self.file,
+                                        decl_kind.unwrap_or(0)
+                                    ),
+                                });
+                            }
                             let sym = self.symref(&name);
                             self.emit(OP_VAR_WRITE, r, 0, 0, sym);
                             self.free(r);

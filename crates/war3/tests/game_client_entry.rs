@@ -7,11 +7,12 @@
 //! E-0039（安装根前检名表）、E-0211 增补J3/K（脚本两站两时点+三文件单元）×
 //! E-0044/E-0098/E-0130（生效覆盖序）、E-0206/E-0104（Live 纪律）。
 //!
-//! **边界声明（断口消除刀）**：真实地图入口的 main 站当前最远停点=码 6
-//! （uninit-slot 压栈门，K⑥ null 注入未决）→ Booty Bay 地图相位=**结构化
-//! 受阻+码 8+不假开局**（不开跑站/不进帧循环/不呈现）。开跑站/离屏呈现/
-//! 输入环全链 e2e 归 null 修复后（K⑥ 闭）与生命周期整合窗；窗口化真机开窗
-//! 验证归 TR-HARNESS/他机（E-0131 口径）。
+//! **边界声明（2026-11-17 K⑥ 消费刀更新）**：null 字面量发射 b=2（null 基型
+//! id，E-0211 增补K⑥ §6）落库后 Booty Bay 生效链 main **执行至完成码 1**——
+//! 旧「码 6 受阻+码 8」面随真实推进废除；开跑站/离屏呈现/输入环全链 e2e 本刀
+//! 复活（仍守两条红线：不宣称可玩〔PLAYABILITY playable=false〕+Live 违例
+//! 零容忍〔E-0206/E-0104〕）；窗口化真机开窗验证归 TR-HARNESS/他机（E-0131
+//! 口径）。失败面（②③④⑦）不随 K⑥ 变更——装载/JASS 门/坏 token 各守原码。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 war3.mpq 缺失即 skip（带
 //! 原因行，不静默绿）。
@@ -80,14 +81,13 @@ fn run_bin(args: &[&str]) -> (i32, String) {
     (code, stdout)
 }
 
-/// ① 地图相位脚本链阻断面（2026-11-17 断口消除刀更新）：真实地图入口现在
-/// 走完整脚本引导（有效覆盖序三文件单元→编译→config@装载核→begin_world→
-/// main@世界启动期）；Booty Bay 生效链 main 当前最远停点=码 6（uninit-slot
-/// 压栈门，K⑥ null 注入未决面）→ **结构化受阻+码 8+不假开局**（不开跑站/
-/// 不进帧循环/不呈现/不报启动成功——旧「正常退出即启动成功」红线废除）。
-/// 开跑站/离屏呈现/输入环全链 e2e 归 null 修复后（K⑥ 闭）与生命周期整合窗。
+/// ① 地图相位脚本链 e2e（2026-11-17 K⑥ 消费刀复活）：null 发射 b=2 落库后
+/// Booty Bay 生效链 main **执行至完成码 1**——装载核期（config@begin_world 前）
+/// →世界启动→main@世界启动期→开跑站三站显式注入→帧循环→呈现→退出链全链。
+/// 红线沿守（新形）：不宣称可玩（PLAYABILITY playable=false——live 纪律
+/// E-0206/E-0104）+Live 违例零容忍；旧「main 受阻码 8」面随真实推进废除。
 #[test]
-fn headless_map_phase_blocks_at_main_stop_no_fake_start() {
+fn headless_map_phase_full_chain_main_completes() {
     let Some(booty) = booty_path("chain") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -108,7 +108,7 @@ fn headless_map_phase_blocks_at_main_stop_no_fake_start() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 8, "main 非完成=脚本受阻码 8：\n{out}");
+    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{out}");
     // 生效覆盖序脚本链逐站（War3Patch 生效源=E-0130 胜者；非 war3.mpq 被覆盖份）。
     for needle in [
         "SESSION-STARTED map=",
@@ -117,23 +117,24 @@ fn headless_map_phase_blocks_at_main_stop_no_fake_start() {
         "SCRIPT-COMPILE words=",
         "SCRIPT-CONFIG ok code=1",
         "WORLD-STARTED",
-        "SCRIPT-MAIN-BLOCKED detail=exit code=6 (uninit-slot-gate)",
+        "SCRIPT-MAIN ok code=1 (world-start station)",
+        "GATE-OPENED state=GAME_STATE_PLAYING",
+        "EXITED",
+        "SUMMARY frames=8",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
     }
-    // 不假开局红线：受阻后无开跑站/帧循环/呈现/汇总。
-    for banned in [
-        "GATE-OPENED",
-        "PRESENTED",
-        "EXITED",
-        "SUMMARY",
-        "playable=true",
-    ] {
-        assert!(
-            !out.contains(banned),
-            "受阻后不得出现 `{banned}`（假开局红线）：\n{out}"
-        );
-    }
+    assert!(
+        !out.contains("SCRIPT-MAIN-BLOCKED"),
+        "旧受阻行不得再现：\n{out}"
+    );
+    // 红线沿守：不宣称可玩+零 Live 违例（live 纪律）。
+    assert!(
+        out.contains("PLAYABILITY playable=false"),
+        "开跑站≠可玩宣称：\n{out}"
+    );
+    assert!(!out.contains("live_violations=1"), "零 Live 违例：\n{out}");
+    assert!(!out.contains("playable=true"), "不宣称可玩红线：\n{out}");
 }
 
 /// ② 地图缺失：Locate 存在门失败→结构化 LOAD-FAILED+码 4。
@@ -211,13 +212,12 @@ fn jass_gate_closed_structured_exit_code() {
     );
 }
 
-/// ⑤ 输入脚本（P1 客户端窗口输入面，2026-11-16；2026-11-17 断口消除刀更
-/// 新）：地图相位在 main 停点受阻（码 8）——帧循环不进，输入序列的**采集/
-/// 配对语义 e2e 随之悬置**（构造器/采集环/配对面=lib 级套件承载：world_
-/// entry_script_e0231/client_input；复活=K⑥ null 修复后 main 可完成）。
-/// 本测保真面：坏 token 用法错仍 fail-fast（⑦）+受阻断行如实（当前期望）。
+/// ⑤ 输入脚本采集/配对 e2e（P1 客户端窗口输入面，2026-11-16；2026-11-17
+/// K⑥ 消费刀复活）：main 完成→帧循环真进——Enter 键（0x0d）down/up 双对
+/// 经宿主构造器→采集环→帧时排空真入队（INPUT-SCRIPT 逐帧面+inputs_pushed
+/// 对数+pause 门出站如实计数）。旧「受阻码 8 悬置」面废除。
 #[test]
-fn input_script_face_blocked_at_main_stop() {
+fn input_script_collect_and_pair_through_frame_loop() {
     let Some(booty) = booty_path("inscript") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -242,19 +242,36 @@ fn input_script_face_blocked_at_main_stop() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 8, "main 停点受阻码 8（帧循环不进）：\n{out}");
-    assert!(out.contains("SCRIPT-MAIN-BLOCKED"), "受阻断行：\n{out}");
+    assert_eq!(code, 0, "main 完成+输入帧=exit 0：\n{out}");
     assert!(
-        !out.contains("INPUT-SCRIPT frames="),
-        "帧循环未进=INPUT-SCRIPT 逐帧行不出现：\n{out}"
+        out.contains("SCRIPT-MAIN ok code=1"),
+        "main 完成（采集 e2e 前置）：\n{out}"
+    );
+    assert!(
+        out.contains("INPUT-SCRIPT frames=4 tokens=4"),
+        "输入脚本 4 帧面：\n{out}"
+    );
+    assert!(
+        out.contains("INPUT-GATE activate=open"),
+        "显式注入激活门：\n{out}"
+    );
+    assert!(
+        out.contains("inputs_pushed=4"),
+        "4 token 真入队（采集环排空）：\n{out}"
+    );
+    assert!(
+        out.contains("pause_outbound=2"),
+        "激活门开=Enter 菜单语义出站（对照⑥ blocked=0）：\n{out}"
     );
 }
 
-/// ⑥ 缺省门 face（原 blocked 门零命令 e2e；断口消除刀更新同⑤）：地图相位
-/// 受阻=帧循环不进——blocked 门语义由 lib 级套件承载（client_input），本测
-/// 钉定受阻断行（当前真实预期；复活条件同⑤）。
+/// ⑥ 缺省激活门 face（blocked 门输入对照 e2e；2026-11-17 K⑥ 消费刀复活）：
+/// main 完成→帧循环照走；blocked 激活门（缺省=无 glue focus face）下脚本
+/// token 仍经宿主构造器真入队（inputs_pushed=2——脚本注入面≠激活门域），但
+/// **pause 出站门不动**（pause_outbound=0——对照⑤ activate=open 同输入
+/// pause_outbound=2：激活门开才放行 Enter 菜单语义出站）。门差=出站语义面。
 #[test]
-fn input_script_blocked_gate_face_blocked_at_main_stop() {
+fn input_script_blocked_gate_collects_without_pause_outbound() {
     let Some(booty) = booty_path("inscriptb") else {
         eprintln!("SKIP_ENV 缺基准语料 war3.mpq：{CORPUS}");
         return;
@@ -277,12 +294,28 @@ fn input_script_blocked_gate_face_blocked_at_main_stop() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    assert_eq!(code, 8, "main 停点受阻码 8：\n{out}");
+    assert_eq!(code, 0, "main 完成+预算帧=exit 0：\n{out}");
     assert!(
-        out.contains("SCRIPT-MAIN-BLOCKED detail=exit code=6 (uninit-slot-gate)"),
-        "受阻停点停点行：\n{out}"
+        out.contains("SCRIPT-MAIN ok code=1"),
+        "main 完成（blocked 门 face 前置）：\n{out}"
     );
-    assert!(!out.contains("SUMMARY"), "受阻后不得出对局汇总：\n{out}");
+    assert!(
+        out.contains("INPUT-GATE activate=blocked"),
+        "缺省激活门=blocked：\n{out}"
+    );
+    assert!(
+        out.contains("INPUT-SCRIPT frames=2 tokens=2"),
+        "输入脚本 2 帧面（帧循环已进）：\n{out}"
+    );
+    assert!(
+        out.contains("inputs_pushed=2"),
+        "脚本 token 真入队（注入面≠激活门域）：\n{out}"
+    );
+    assert!(
+        out.contains("pause_outbound=0"),
+        "blocked 门=Enter 菜单语义不出站（对照⑤ open=2）：\n{out}"
+    );
+    assert!(out.contains("SUMMARY frames=6"), "预算帧汇总：\n{out}");
 }
 
 /// ⑦ 坏 token=用法错（fail-fast：脚本解析先于装载，不触盘）。

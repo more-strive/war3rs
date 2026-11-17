@@ -720,24 +720,26 @@ fn booty_bay_corpus_lane_smoke() {
             Some("TRIGSTR_003")
         );
     }
-    // main 引导（E-0245 四族容器消费后）：ConfigureNeutralVictim 全链
-    // （SetPlayerAlliance×26+SetPlayerState）+InitBlizzardGlobals Filter×7+
-    // CreateForce×16/ForceAddPlayer×16+第 17 force 后停于
-    // **ForceEnumPlayers(ALL_PLAYERS, null) 的 null 字面量实参压栈——VM 0x13
-    // 槽有效性门码 6**（引擎返回码域「未初始化读·压栈」在档 E-0211 §4；
-    // null 字面量槽型=K 摘要 NodeNull 语境型〔节点+0x10〕——**K⑥ 注入方
-    // 未决**⇒产品暂发射 0 型，压栈门如实拒。消费发现的第十项界外依赖，
-    // 下一刀面=K⑥ 补证；melee 动作体传递面 272 调用/71 名在消费闭包扫描
-    // 在档，界外不硬跳）。
+    // main 引导（2026-11-17 K⑥ null 域消费刀更新）：ConfigureNeutralVictim
+    // 全链（SetPlayerAlliance×26+SetPlayerState）+InitBlizzardGlobals Filter
+    // +CreateForce×16/ForceAddPlayer×16→**ForceEnumPlayers(ALL_PLAYERS, null)
+    // null 实参过 0x13 压栈门**（null 字面量发射 b=2=null 基型 id——K⑥ §6
+    // 唯一必改落码；'H' 编组原值透传 0→null filter 免疫重建路径，e0245 契约）
+    // →**main 全带执行至完成码 1**（全程 native 臂无结构化停；melee 动作体
+    // 传递面 272 调用/71 名在消费闭包扫描在档）。
     match chain.script_run_named("main", false) {
         Some(RunOutcome::Ran {
             result: Ok(exit), ..
         }) => {
-            assert_eq!(exit.code, 6, "0x13 null 实参压栈门（K⑥ 未决面如实）");
+            assert_eq!(
+                exit.code, EXIT_COMPLETED,
+                "main 至完成码 1（K⑥ null 域落码——0x13 门 kind 2≠0 过）"
+            );
         }
-        other => panic!("main 应以码 6 退（null 压栈门）：{other:?}"),
+        other => panic!("main 应至完成（码 1）：{other:?}"),
     }
-    // 四族容器钉值（真档 main 全带写域——E-0245 §2-§7 验收输入/预期）。
+    // 四族容器钉值（真档 main 全带写域——E-0245 §2-§7 验收输入/预期；
+    // 2026-11-17 K⑥ 消费刀按 main 完成后实测更新停点后沿）。
     {
         use war3::script_runtime::tick_exec::{ForceRecord, FORCE_HANDLE_BASE, RECT_HANDLE_BASE};
         let exec = chain.script_exec_mut().expect("车道在场");
@@ -754,10 +756,12 @@ fn booty_bay_corpus_lane_smoke() {
         assert_eq!(core.player_state(13, 7), Some(0));
         // Filter ×6/源 7——第七目标 LivingPlayerUnitsOfTypeIdFilter 在编译期
         // 未入单元（预存编译器静默丢弃面：640/951 函数缺席，消费发现登记
-        // 归编译器窗；六 code-id 各一节点一句柄）。
+        // 归编译器窗；六 code-id 各一节点一句柄）——K⑥ 消费不触碰该面。
         assert_eq!(core.filterfuncs().len(), 6);
         // Force ×17（16 槽环+ALL_PLAYERS 第 17）：槽 i 单成员位 i；ALL_PLAYERS
-        // 停于其 ForceEnumPlayers 的 null 压栈门→掩码仍缺省 0（枚举重建未及）。
+        // 掩码=0（**实测钉值**：null filter 免疫重建=槽状态门非零置位——引导
+        // 带内会话槽状态全空〔slot_states 实测 {}〕⇒ 枚举无成员置位，掩码保持
+        // 缺省 0——引擎形如实，非未及）。
         assert_eq!(core.forces().len(), 17);
         for i in 0..16 {
             assert_eq!(
@@ -769,19 +773,26 @@ fn booty_bay_corpus_lane_smoke() {
         assert_eq!(
             core.forces().get(&(FORCE_HANDLE_BASE + 16)).map(|r| r.mask),
             Some(0),
-            "ALL_PLAYERS 停门前缺省 0"
+            "ALL_PLAYERS 重建=槽状态门空（实测）"
         );
-        // 门后未达面如实（Rect/科技/槽布局/四读侧注入均未执行——禁凑码硬跳）。
-        assert_eq!(core.rects().len(), 0, "InitMapRects 未及");
+        // main 完成带实测（停点废除后新推进面）：InitMapRects 已执行
+        // （两 rect——旧「门后未达」面随 K⑥ 消费废除）；科技/槽位/速度/版本
+        // 读侧缺省 None（main 执行带内无写方=沿留域如实——禁凑码硬跳）。
+        assert_eq!(core.rects().len(), 2, "InitMapRects 已执行（实测）");
         assert_eq!(
             core.tech_max_allowed(0, 0x5268_7274),
             None,
-            "InitSummonableCaps 未及"
+            "科技域 main 带内无写方（沿留）"
         );
         let host = core.map_host();
-        assert_eq!(host.item_type_slots, None, "InitNeutralBuildings 未及");
+        assert_eq!(host.item_type_slots, None, "槽位域 main 带内无写方（沿留）");
         assert_eq!(host.game_speed, None);
         assert_eq!(host.version, None);
+        assert_eq!(
+            host.slot_states.len(),
+            0,
+            "会话槽状态全空（ALL_PLAYERS 掩码 0 的重建缘由实测锚）"
+        );
         let _ = (ForceRecord::default(), RECT_HANDLE_BASE);
     }
     let _ = std::fs::remove_file(&tmp);
@@ -794,11 +805,12 @@ fn booty_bay_corpus_lane_smoke() {
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
 /// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
 /// E-0211 增补T/V/W/X/Y+E-0245 四族容器落码后）：〈init〉+config 至完成
-/// （码 1）；main 序 ConfigureNeutralVictim+InitBlizzardGlobals 前半（联盟
-/// 域/Filter×7/Force×17）执行后**以码 6 退**——ForceEnumPlayers(ALL_PLAYERS,
-/// null) 的 null 字面量实参压栈被 VM 0x13 槽有效性门拒（K⑥ NodeNull 语境型
-/// 注入方未决=消费发现的第十项界外依赖，如实不硬跳）；fires=0（DetectGame
-/// Started 未及）。
+/// （码 1）；**main 亦至完成码 1**（2026-11-17 K⑥ null 域消费刀：null 字面量
+/// 发射 b=2=null 基型 id 落库——ForceEnumPlayers(ALL_PLAYERS, null) 实参经
+/// 0x13 压栈门 kind 2≠0 过→'H' 编组原值透传 0→ForceEnumPlayers null filter
+/// 免疫路径（e0245 契约）→全程 native 臂无结构化停；旧「码 6 停点」随 K⑥
+/// 消费废除，e0211k6 §6 验证口径=本刀承接）；fires=0 沿守（DetectGameStarted
+/// 未及——触发源域沿留不变）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -832,7 +844,7 @@ fn bin_script_lane_double_run() {
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
-        "script main: ok code=6 ret=-",
+        "script main: ok code=1 ret=0",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {

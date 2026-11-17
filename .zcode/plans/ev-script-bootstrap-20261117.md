@@ -75,9 +75,10 @@
 
 ## 未决项（本窗不闭，登记归属）
 
-- R-SB-1：Booty Bay 生效链 main 码 6 停点=K⑥（NodeNull 语境型注入方）——归 A 窗；
-  修复后更新本窗测试与 e0211.md 停点注记（E-0245 沿留 melee 71 名传递面=下一取证
-  清单，同属其后续刀）。
+- R-SB-1：~~Booty Bay 生效链 main 码 6 停点=K⑥~~ **已闭（2026-11-17 K⑥ null 域
+  消费刀）**：compiler null 发射 b=2 落库→main 至完成码 1（Booty Bay/Plunder Isle
+  bin 钉值实测）；本窗测试期望已按新真实推进更新（game_client_script 7/7 含
+  第二 melee 图测）。
 - R-SB-2：`--timer-clock ts` 的 +0x48 值源写方未证（E-0231 未决⑧）——供给策略=
   显式声明非引擎语义断言；真值源证据到位后替换。
 - R-SB-3：地图档 vs 安装档同名覆盖的相对键值（E-0098 嵌套覆盖面已证「嵌套覆盖基
@@ -86,9 +87,11 @@
 - R-SB-4：脚本受阻后 war3_game `--script` 旧路径仍为被覆盖份来源（war3_game 不归
   本窗）——其 e2e 钉值（words=45226…）与生效链钉值（words=69592…）并存非矛盾，
   统一归其归属窗收口。
-- R-SB-5：game_client_entry ⑤⑥ 输入采集/配对语义 bin 级 e2e 悬置（帧循环不进）——
-  复活条件=K⑥ 修复后 main 可完成；lib 级覆盖（world_entry_script/client_input）
-  在档不断。
+- R-SB-5：~~game_client_entry ⑤⑥ 输入采集/配对语义 bin 级 e2e 悬置~~ **已复活
+  （2026-11-17 K⑥ null 域消费刀）**：main 完成→帧循环真进——⑤ 4 token 入队
+  +pause_outbound=2（activate=open）；⑥ blocked 门入队 2·出站 0（门差=出站
+  语义面）；① 改写全链 main 码 1+开跑站 GAME_STATE_PLAYING（不宣称可玩红线
+  沿守）。
 
 ## 验证结果（实际输出回填）
 
@@ -107,3 +110,5 @@
   words=69592 symbols=3392 notes=1002 native_decls=1160 type_decls=91；SCRIPT-CONFIG
   ok code=1 init=1/1；WORLD-STARTED；SCRIPT-MAIN-BLOCKED detail=exit code=6
   (uninit-slot-gate)；exit=8；无 GATE-OPENED/PRESENTED/EXITED/SUMMARY。
+  **（上行为本窗收刀时点历史钉值；K⑥ null 域修复落库后 main 至完成码 1、受阻
+  面废除——新钉值见 game_client_script 7/7 与任务档 dev-p2-lineA-k6null-20261117.md）**

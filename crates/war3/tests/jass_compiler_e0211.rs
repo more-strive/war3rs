@@ -1651,3 +1651,294 @@ fn corpus_config_runs_jass_call_chain_to_subset_boundary() {
         assert!(called.iter().any(|n| n == expect), "{called:?}");
     }
 }
+
+// ===== 增补K⑥ 消费：null 域（NodeNull 类型化值域+0x13 压栈门+矩阵拒） =====
+// 证据：E-0211 增补K⑥（evidence/summaries/e0211k6-nulltype.txt §2/§3/§5/§6）
+// +E-0251（nullgate-census §走向全谱）。u1..u4=K⑥ §6 验收用例形。
+
+/// u1 发射序：null 字面量发射 `0x0c{a=r, b=2}, 0`（null 基型 id=2——NodeNull
+/// 构造器基值 +0x10=2，发射器 FUN_6f7e9b80 读节点型；旧 b=0→槽型 0→0x13
+/// 门 FUN_6f7f30c0 committed==0→码 6）。
+#[test]
+fn null_literal_emits_null_base_kind() {
+    let src = "\
+type widget extends handle
+function f takes nothing returns widget
+    local widget w = null
+    return w
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "null.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    // 发射序：0x09,sym(widget)/0x0a,sym(handle)（type 声明发射）/ 0x03,sym(f)
+    // / 0x05{a=2},sym(w) / 0x0c{a=0,b=2},0 / 0x11{a=0},sym(w)
+    // / 0x0e{a=1,b=2},sym(w) / 0x0d{a=0,b=1},0 / 0x27 / 0x0c{a=0,b=0},0（尾默认
+    // 返回值=kind 0 值 0——FUN_6f7e9740 尾既有转录，synthetic_function 同锚；
+    // 0x27 槽 0 直读零型检查故运行无门冲突）/ 0x27 / 0x04 / 0x01。
+    let w = &out.words;
+    let mut i = 0;
+    assert_eq!(decode(w, i), (0x09, 0, 0, 0, sym(&out, "widget")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0a, 0, 0, 0, sym(&out, "handle")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x03, 0, 0, 0, sym(&out, "f")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x05, 2, 0, 0, sym(&out, "w")));
+    i += 2;
+    assert_eq!(
+        decode(w, i),
+        (0x0c, 0, 2, 0, 0),
+        "null 字面量 b=2（K⑥ §6 唯一必改）"
+    );
+    i += 2;
+    assert_eq!(decode(w, i), (0x11, 0, 0, 0, sym(&out, "w")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0e, 1, 2, 0, sym(&out, "w")));
+    i += 2;
+    assert_eq!(decode(w, i), (0x0d, 0, 1, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(
+        decode(w, i),
+        (0x0c, 0, 0, 0, 0),
+        "尾默认返回值 kind 0=FUN_6f7e9740 既有锚"
+    );
+    i += 2;
+    assert_eq!(decode(w, i), (0x27, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x04, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(decode(w, i), (0x01, 0, 0, 0, 0));
+    i += 2;
+    assert_eq!(i, w.len());
+}
+
+/// u1 运行期：null 实参经 0x13 压栈门（kind 2≠0 过）→native 编组 'H' 原值
+/// 透传 0（K⑥ §4）——Recorder 捕获 {kind=2, value=0}。源形=Booty Bay main
+/// 原句同构（ForceEnumPlayers(force, boolexpr) 双 handle null）。
+#[test]
+fn null_argument_pushes_through_gate_and_marshals_zero() {
+    let src = "\
+type force extends handle
+type boolexpr extends handle
+function f takes nothing returns nothing
+    local force g = null
+    call ForceEnumPlayers(g, null)
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "nullcall.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut bridge = Recorder::new(0.0);
+    let log = bridge.calls.clone();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
+    let calls = log.borrow();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    let (name, args) = &calls[0];
+    assert_eq!(name, "ForceEnumPlayers");
+    assert_eq!(args.len(), 2);
+    // 'H' 编组原值透传（K⑥ §4）：{kind=2 基型, 值 0}——ForceEnumPlayers null
+    // filter 免疫数据面（e0245 契约）。
+    assert_eq!(
+        (args[0].kind, args[0].value),
+        (slot_kind::HANDLE, 0),
+        "null force=基型 2 值 0"
+    );
+    assert_eq!(
+        (args[1].kind, args[1].value),
+        (slot_kind::HANDLE, 0),
+        "null boolexpr 同域"
+    );
+}
+
+/// u2 比较域：`local handle h = null` + `h == null` → 0x1a default 臂值等
+/// （型 2 不读型域值等——K⑥ §3/E-0251 定谳④）→ 真路径执行。
+#[test]
+fn null_compare_value_equality_true_path() {
+    let src = "\
+type handle2 extends handle
+function f takes nothing returns integer
+    local handle2 h = null
+    if h == null then
+        return 1
+    endif
+    return 2
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "nullcmp.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(1), "null==null 值等→真路径");
+}
+
+/// u3 重铸面：`local string s = null`→`set s = null`→0x11 写（引擎 committed
+/// 2→声明型重铸=本侧 cell 声明型+读侧指令 b 域回装等价承载，K⑥ §3/注记）
+/// →`s == null` 值等真。
+#[test]
+fn null_string_set_recast_reads_back_equal() {
+    let src = "\
+function f takes nothing returns integer
+    local string s = null
+    set s = null
+    if s == null then
+        return 1
+    endif
+    return 2
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "nullstr.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(1), "set null→重铸声明型→值等真");
+}
+
+/// u4 负例（引擎同形采 (a)）：Set 矩阵拒绝——integer/real/boolean←null=编译
+/// 错（引擎检查体 FUN_6f7ebc30 矩阵：integer←仅 4/real←{4,5}/boolean←仅 8；
+/// 体行为码 0x28；文案张力 K⑥ §7① 已登记归 E-0211 归属窗）。code/string/
+/// handle 族←null 合法（u1..u3 已断）。
+#[test]
+fn set_matrix_rejects_null_into_value_kinds() {
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let cases: [(&str, &str, &str); 4] = [
+        ("", "local integer i = null", "integer-local"),
+        ("", "local real r = null", "real-local"),
+        ("", "local boolean b = null", "boolean-local"),
+        (
+            "globals\n    integer n_i\nendglobals\n",
+            "set n_i = null",
+            "integer-global",
+        ),
+    ];
+    for (globals, decl, tyname) in cases {
+        let src = format!(
+            "{globals}function f takes nothing returns integer\n    {decl}\n    return 0\nendfunction\n"
+        );
+        let err = compile_unit(
+            &[SourceFile {
+                name: "nullneg.j",
+                text: &src,
+            }],
+            &opts,
+        )
+        .err()
+        .unwrap_or_else(|| panic!("{tyname}←null 应编译错"));
+        let CompileError::Parse { what, .. } = &err else {
+            panic!("{tyname}：应 Parse 错：{err:?}")
+        };
+        assert!(
+            what.contains("Set 矩阵拒绝") && what.contains("0x28"),
+            "{tyname}：错误应锚引擎矩阵：{what}"
+        );
+    }
+}
+
+/// 0x13 门负对照（守卫面）：真未初始化槽（提交域 0）压栈仍拒——引擎同形
+/// （kind 0≠null 基型 2；「引擎 kind==0 拒」机械钥匙=提交域 0，K⑥ §5⑥）。
+#[test]
+fn uninitialized_slot_push_gate_still_rejects() {
+    // 手写字流（不经编译器——制造旧 null 发射形 b=0 的运行面）：
+    // 0x03{sym f} / 0x0c{a=0,b=0},0（kind 0 槽） / 0x13{a=0}（门：kind 0→码 6）
+    // / 0x27 / 0x04。
+    let mut words: Vec<u32> = Vec::new();
+    let mut emit = |op: u32, a: u32, b: u32, c: u32, imm: u32| {
+        words.push((op << 24) | (a << 16) | (b << 8) | c);
+        words.push(imm);
+    };
+    emit(0x03, 0, 0, 0, 0); // FUNCDEF sym0
+    emit(0x0c, 0, 0, 0, 0); // 字面量 kind=0 值 0（未初始化等价面）
+    emit(0x13, 0, 0, 0, 0); // 压栈门
+    emit(0x27, 0, 0, 0, 0); // return
+    emit(0x04, 0, 0, 0, 0); // FUNCEND
+    let loaded = load_stream(&words, &|k| {
+        Some(match k {
+            0 => "f".to_string(),
+            _ => format!("s{k}"),
+        })
+    })
+    .expect("装载遍");
+    let asm = Assembled {
+        loaded,
+        words: &words,
+        symbols: &["f".to_string()],
+    };
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    assert_eq!(
+        ran.expect("vm err").code,
+        EXIT_ERROR,
+        "提交域 0（kind 0）压栈=引擎码 6（K⑥ §3/§5⑥ 机械钥匙=提交域非值）"
+    );
+}
