@@ -1,0 +1,11 @@
+{
+ "_comment": "R3 线B Job I——类名钉定终批。Job H 回收：①过滤转发器 FUN_6f03a3b0=vtable 0x6f95288c 的槽8（COL 0x6fa6c50c@0x6f952888，前邻串 'RlAgent'）——检测站 [entry+0x30]->vt+0x20 槽8 调用目标精确对合；②FUN_6f11c150=vtable 0x6f96095c 的槽21（COL 0x6fa715d8@0x6f960958，前邻串 'InterfLis…'/'[%s] dar… [0x%X]' 调试串）；③两类共享基座槽 5/6/7={0x6f03a750,0x6f03a830,0x6f03a970}。本批：vtable 基址 address_name（Ghidra vftable 标签直名）+双 COL 直读（+0xc=TD 指针→TD+8 名内嵌离线读）+第二运动 vtable 基址窗。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "address_name", "args": { "address": "0x6f95288c" } },
+  { "tool": "address_name", "args": { "address": "0x6f96095c" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa6c500", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa715cc", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f961060", "length": 144 } }
+ ]
+}

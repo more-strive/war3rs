@@ -1,0 +1,14 @@
+{
+ "_comment": "R3 线B Job D——派发站宿主类定谳批。Job C 回收：CTriggerRegion vftable=0x6f952a00（24 槽全表：slot0/2/4/5/8/21=CObserver 基座同值、slot14=FUN_6f042cc0 detach 双键、slot15=FUN_6f0429c0 双键带注册）——**派发站 FUN_6f0425e0/2630 不在其中**；邻 3 槽 vtable@0x6f9529f0={6f042570,2590,26a0}（COL 0x6fa6c904）紧邻 'Position.cpp'/'1.5' 串；符号名定谳：0x6f952a78=CTriggerRegionEnterEvent::vftable/0x6f952a84=CTriggerRegionExitEvent::vftable/0x6f952534=CAgentWarpEvent::vftable（键 0x40190067 族=瞬移事件邻族）/0x6f952acc=CAgentTimerEvent::vftable；thunk_FUN_6f10d7b0=[ECX+0xc] 字段读。本批：①派发站/注销 wrapper 函数地址 LE 反搜 .rdata vtable 槽位（定宿主类）；②FUN_6f1d12d0=JASS 句柄解析（会话门 lga+）已知——宿主候选邻 vtable 三槽+CTriggerRegion 专属槽全批反编译；③COL 0x6fa6c904 直读（→TD 定邻类名）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "e0 25 04 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "30 26 04 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "40 2d 04 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "60 2d 04 6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "10 23 04 6f" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f042570", "0x6f042590", "0x6f0426a0", "0x6f042470", "0x6f042c20", "0x6f042770", "0x6f0425c0", "0x6f042750", "0x6f056e00", "0x6f0424f0", "0x6f042520", "0x6f031fb0"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa6c8f8", "length": 64 } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f056e00" } }
+ ]
+}

@@ -1,0 +1,29 @@
+E-0267 区域 enter/leave 上游检测站主摘要（R3 线B ev-r3b-region 窗，纯取证零码）
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== raw 账本（job 班次 × raw sha256 前 16 × subject.digest 断言） ==
+  A: out-20261117113925-r3b-region-a-hunt-vyvh.json  sha16=372c0d323fecd57a  digest断言 13/13 calls
+  B: out-20261117114842-r3b-region-b-dispatch-u6xc.json  sha16=77f517ef878e776c  digest断言 18/17 calls
+  C: out-20261117115433-r3b-region-c-vtable-pmn3.json  sha16=18a51ade4e0c1f9b  digest断言 22/21 calls
+  D: out-20261117115925-r3b-region-d-host-yvsl.json  sha16=615c7cd7f84a9dc5  digest断言 9/8 calls
+  E: out-20261117120454-r3b-region-e-driver-q7pi.json  sha16=30e367a410d249f4  digest断言 7/6 calls
+  F: out-20261117120948-r3b-region-f-final-7d3y.json  sha16=55c100b6fce5759c  digest断言 4/3 calls
+  G: out-20261117121248-r3b-region-g-close-onm3.json  sha16=caa42b35803981e5  digest断言 6/5 calls
+  H: out-20261117121545-r3b-region-h-vtread-qk9s.json  sha16=c17d9873059b8a23  digest断言 4/3 calls
+  I: out-20261117121803-r3b-region-i-names-wlo0.json  sha16=0dd58b65d46eb93e  digest断言 6/5 calls
+  合计 digest 同值断言 89 处（subject.digest==目标哈希）
+
+== 事实段（自足摘录；详档 docs/evidence/e0267.md） ==
+- **勘误一（搜索换位错）**：E-0263 §8「0x401900c8/c9 全库 imm 零命中」=伪零：job B 实搜模式 c8 90 19 40（=0x401990c8，换位错）；真键 0x401900c8 LE=c8 00 19 40；thunk FUN_6f042c80 字节 558bec ff750c 8b01 ff7508 68c8001940 ff5008 5dc20800（Job A read_bytes）。修正搜索（Job A）enter 9 站/leave 8 站。
+- **勘误二（注册宿主=region 非 reg 自树）**：FUN_6f25cbd0 尾 asm（Job A）：MOV ECX,[EDI+0x34]（=region）→PUSH EDI;PUSH 0x401900c8;CALL 0x6f042c80——thunk=宿主->vt 槽2(键,键,reg)，宿主=CTriggerRegion。E-0263「自节点注册」=Ghidra thiscall ECX 折叠伪影。
+- **CTriggerRegion 类**：vtable 0x6f952a00（COL 0x6fa6c77c→TD 0x6fb7af90）24 槽：slot0/2/4/5/8/21=CObserver 基座同值（0x6f0218c0/FUN_6f056af0/FUN_6f0562e0/FUN_6f056300/FUN_6f0385c0/0x6f038da0）；slot1=CAgent 析构基；slot6=FUN_6f042c20 标签路由；slot7=0x2b616772 rag+；slot13=析构（[+0x20] 空间句柄→FUN_6f0fa240）；slot14=FUN_6f042cc0 detach 双键；slot15=FUN_6f0429c0 ctor（双键带 0x401900c8/c9 band 0x400）；slot22=类名 getter。工厂 FUN_6f0426b0：CAgent::vftable→CTriggerRegion::vftable 双段置换直名++0xc/+0x10=-1+0x20=0。基 ctor FUN_6f038c60 键族 0x40190064..68（warp=0x67）。
+- **事件类与静态单例**：EnterEvent vt=0x6f952a78/ExitEvent vt=0x6f952a84（address_name 直名，TRefCnt 基）；Exit 动态 ctor=FUN_6f042310（+8=0x401900c9、+0x10=source）；静态单例 .data enter@0x6fb597f0/leave@0x6fb59808{vt,+8=键,+0x10=source,+0x14=extra}；邻族 CAgentWarpEvent vt=0x6f952534 键 0x40190067×2（+inf/2π 初值）+CAgentTimerEvent vt=0x6f952acc。
+- **跨格检测站 FUN_6f11c150（=NIpse::CPoPosCl 槽21；vtable 0x6f96095c 直名+姊妹表 0x6f96106c 同槽同体）**：门 [comp+0xa8]→格坐标量化（FUN_6f053a90/FUN_6f052f30）vs comp+0xd0/d4→变更→FUN_6f109680 记录栈（mgr+0x210/0x230 八层，8 满拒）+FUN_6f0f9550 新旧格条目（mgr+0x28 槽头×mgr+0x78 链 stride8；世代戳 mgr+0xb4 双代标 [obj+0x38]；[obj+0x40]&0x10000000 可通知旗；0x2000000 墓碑；0x1000000 enter 位；FUN_6f0fa400 标记）→嵌套去重→leave 道 tag=0x6370266c 旧格剩项/enter 道 tag=0x63702665 新格剩项→[entry+0x30]宿主->vt+0x20 槽8(&record{0x5e70726f,0x60706375,tag,comp})→FUN_6f1096c0 pop+格坐标更新。时机=格坐标变更驱动（位置变更→格变→差分），非逐 tick 全扫。
+- **标签过滤转发器 FUN_6f03a3b0（=CAgentBaseAbs 槽8；vtable 0x6f95288c 直名——[entry+0x30] 宿主类）**：键=[record+8] 过 4CC 白名单{0x63702661/62/65/6c/6f/71/77/78,0x6070656f/70,0x6066636c,0x606c6b6c,0x60706965,0x6072746c,0x706a7e65}→[this+0x54]->vt+0x18 槽6(键,record)。
+- **region 槽6 路由→派发→订阅闭环**：FUN_6f042c20：0x63702665→FUN_6f0425e0/0x6370266c→FUN_6f042630；派发体：source=thunk[ECX+0xc]→[+0x30]→[+0x54]（进出单位）；填静态单例→this->vt+0x14 槽5(键,&单例) 桶走查→CRegionEventReg 节点slot3 router FUN_6f25f2d0→FUN_6f259f90 pending→drain FUN_6f259b80→CScriptEvent{0x80206-(flag!=0)}→trigger（E-0263 §3 下游沿用）。
+- **空间索引=CProximityMap**：分配串 s___AV__CSiRequest_VCProximityMap__6fb7e7b4（FUN_6f0fa290）；FUN_6f0fa140：idx=col+row×[mgr+0x3c]、位图 mgr+0x98、槽头 mgr+0x28、空闲链 mgr+0x78 stride8、obj+0x3c 引用计数、XOR 位翻转；entry+0x30 宿主/+0x38 -1 哨兵；[region+0x20]=注册句柄（slot13 析构 FUN_6f0fa240 释放链）。注册侧 rect 写链=未决③。
+- **native 注册面（在库复用+本窗增量）**：0x6f1f9390/0x6f1f97a0→FUN_6f25cbd0(trigger,region,filter,flag)；region=FUN_6f1d12d0 句柄解析（会话门 lga+）；注册=region->vt 槽2(0x401900c8/c9,reg)+reg 槽2(0x80205/0x80206,trigger)。
+- **空桩裁决与双驱动宿主（Job G/H/I 收口）**：FUN_6f0385c0=return 0（Job G）——E-0263「slot8 空桩」读法无误；故检测站调用目标 [entry+0x30]->槽8 的宿主≠region：宿主=CAgentBaseAbs（vtable 0x6f95288c 直名）槽8=FUN_6f03a3b0 过滤转发→[this+0x54]->槽6；检测站宿主=NIpse::CPoPosCl（vtable 0x6f96095c 直名）槽21+姊妹表 0x6f96106c（COL 0x6fa72160）同槽同体。
+
+== 未决 ==
+③[region+0x20] 注册侧（SetRegionRect→空间挂接）④enter 无动态 ctor 不对称⑤0x80275 drain 发射方（E-0211 pending 域）⑥[entry+0x30] CAgentBaseAbs 族具体子类与 [+0x54]=region 持有形态⑦标签族语义⑧姊妹运动表 0x6f96106c 宿主类名。

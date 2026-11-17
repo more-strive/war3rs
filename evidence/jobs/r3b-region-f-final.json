@@ -1,0 +1,9 @@
+{
+ "_comment": "R3 线B Job F——驱动站终批。Job E 回收：①标签 imm 搜索命中=FUN_6f11c150（双标签 0x63702665/0x6370266c 同体，0x6f11 运动验证层=E-0261 单点重验证 FUN_6f11c7d0 隔壁）+FUN_6f03a3b0（enter 标签第二站，0x6f03 agent 域=warp 即时路径候选）；②CTriggerRegion 工厂 FUN_6f0426b0（分配→CAgent 基→CTriggerRegion::vftable 直名→+0xc/+0x10=−1、+0x20=0 初值）；③基 ctor FUN_6f038c60=位置域事件键族注册（0x40190064..68 带 0x400——warp 0x67 在列）；④FUN_6f0fa140=网格位图+槽表+空闲链结构（mgr+0x3c 宽/mgr+0x98 位图/mgr+0x28 槽头/mgr+0x78 空闲链 stride8、obj+0x3c 引用计数）。本批：①FUN_6f11c150/FUN_6f03a3b0 双驱动体+callers（检测时机②定谳：运动验证驱动 vs warp 即时）；②空间族注册侧候选体（0x6f0fa210/290/320/330/350/360/490——[region+0x20] 写方与查询遍历③）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f11c150", "0x6f03a3b0", "0x6f0fa210", "0x6f0fa290", "0x6f0fa320", "0x6f0fa330", "0x6f0fa350", "0x6f0fa360", "0x6f0fa490"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f11c150" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f03a3b0" } }
+ ]
+}
