@@ -69,3 +69,19 @@ crates/零触碰；damage.rs/variable_events.rs/stream_vm/tick_exec 等他窗/�
 - EVIDENCE 表内插行：插入串**不得带前导 EOL**（尾部空行区会截断 GFM 表格，evidence_index_format 红）。
 - 他窗两次抢提交（b3db0a4f/9d223758）期间共享文件 blob 须以「提交时点 HEAD」重建；window_stage CAS
   基点竞速实测安全（父提交自动追新）。
+
+## 续班（2026-11-17 同日·沿留收口轮；提交 9dff6f31+行尾恢复 0dd51e84）
+
+承接 ev-p2-crossnotify（d3f1feb6）登记沿留①④⑦⑧，四轮 job（L 站点普查/M 回扫窗/N COL+槽带/O 转换体+类名）：
+
+- **沿留① 裁决（前提修正+负观察销案）**：vt+0x20=差报**接收**槽非转换槽——挂接原语 FUN_6f10a920/a8d0
+  （[watcher+0x40/0x30]=TARGET；旗 0x2000/0x1000=attach 即直发）+直发体 FUN_6f10ade0/ace0（36B
+  {tag"ler^"×2,+0xc=1/0}→TARGET->vt+0x20）钉定；FUN_6f6bb960 三 .rdata 位 COL 回扫=三 vtable
+  0x6f996c58/0x6f99e904/0x6fa50b40（slot3 全=FUN_6f6bb960），RTTI 定名 **CEffectImage/Pos/Fogged**
+  （E-0247 未决⑤ 类名收口）；其 vt+0x20=FUN_6f0385c0（return 0）/FUN_6f3e80b0（转发形）——不转换。
+  新沿留①′=容器写→令牌 slot3 调用站点（槽带锚 FUN_6f045010/6f044510/6f0443f0）。
+- **E-0248 未决④⑦⑧ 闭合**：④FUN_6f256c10=引用计数换装 setter；⑦FUN_6f26b670=ctx 槽访问器
+  （{索引@+0x98+slot·0x10,表基@+0x9c}，值=[表-4+索引·4]）；⑧GAME_STATE 三常量语料对合
+  （DIVINE_INTERVENTION=0/DISCONNECTED=1/TIME_OF_DAY=2，ev-p2-gamestate_commonj.txt）。
+- 验证：evidence_index_format 5/5；4 raw subject 同值零 isError；行尾 CR 剥除工具缺陷第二次复发
+  （0dd51e84 同配方恢复）——修复建议（hash-object 加 --no-filters）仍归工具维护窗。
