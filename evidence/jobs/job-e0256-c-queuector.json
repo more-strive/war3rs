@@ -1,0 +1,10 @@
+{"calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f9a95e4"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9a9d68"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9aa0f0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f99c908"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f3dffd0", "0x6f3e00c0", "0x6f3df550", "0x6f3e0430", "0x6f3e8e20",
+    "0x6f3e4020", "0x6f415850", "0x6f4166d0"
+  ]}}
+]}

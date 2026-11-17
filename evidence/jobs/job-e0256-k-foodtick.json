@@ -1,0 +1,11 @@
+{"calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f630f20"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 a4 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 86 a4 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 87 a4 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 84 8e a4 00 00 00"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f4f1140", "0x6f5027d0", "0x6f526530", "0x6f526a70",
+    "0x6f652c80", "0x6f656da0", "0x6f65a140", "0x6f677ef0", "0x6f67b5b0"
+  ]}}
+]}

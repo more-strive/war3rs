@@ -1,0 +1,1844 @@
+E-0256 生产机械（训练/建造/研究队列·扣费·人口·科技前置）取证摘要
+窗口：ev-p2-prodline 取证窗（2026-11-17，纯取证零码）
+
+〇 账本
+target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw 文件 20 份（按名排序）：
+  out-20261117063642-e0256-a-prodnatives-w8g0.json  sha256=9ea81ed971d494a9cefb3a519a571c15f496bb7bae02dee1b177e0810db4b0e7
+  out-20261117063726-e0256-b-queue-u4sk.json  sha256=598c3dc9fa24a6f16669946a96d426504eb47c2031606385e6512f4d1f19cbe5
+  out-20261117063813-e0256-c-queuector-5nag.json  sha256=abbe917706497fd37bbf973e0bbddf92c4245cc56b82ddc8b2b39edb4eb96a7e
+  out-20261117063904-e0256-d-enqueue-2754.json  sha256=4d599dc08aa067c9d22d1d0eb016ec1cfa66557071cbbd79ed8432f7d407ceec
+  out-20261117063931-e0256-e-enqcore-ktlc.json  sha256=e38a08b3c0fb579702faee925a4e9d9ec80153aae15bd3305540e1776e68015c
+  out-20261117064018-e0256-f-deduct-5wxb.json  sha256=e3b741c19c4ca74cf2bee5ecc091ac1d5f66b60af79af6acf02667ff79f1c401
+  out-20261117064223-e0256-h-eventvts-npku.json  sha256=19a9288b408a1bd3f788b7e6df25c6f67b2506e6d42e1fc694b22fa6781a1136
+  out-20261117064240-e0256-i-evtctor-qfc2.json  sha256=ee828eb5fa65b09693a79dc553a3a143e0187baa85155ef09fa0467dd521adbb
+  out-20261117064250-e0256-j-evtstation-pt6q.json  sha256=a0a9eedeea3e9181c23fe3b5b534a459d4836404df6a22bac7ed04cbd620a5c5
+  out-20261117064324-e0256-k-foodtick-qurj.json  sha256=904f4648ac5d11c2c08707071380956d36c32d27c71a435afcc5a0a50555d455
+  out-20261117064336-e0256-l-slotwrite-c5ps.json  sha256=4d824c28ad88afd0a9cf2f6540b6a01311589a28ad15e68afc8275e147279177
+  out-20261117064355-e0256-m-costapply-tj0z.json  sha256=9792dd2964a55d2ad702ecdd5c46be362c664451fd58a977266f60e32a0d28b3
+  out-20261117064408-e0256-n-apply2-ea0v.json  sha256=46a42b91417df84c9aebc5737c863fa82f964703ca3a4d064a8d8547e3ec59b9
+  out-20261117064429-e0256-o-resource-76k3.json  sha256=4c83825a864f790f7ffe4e260be73bfab2b8d7c569f4bcf988b9926153a3d127
+  out-20261117064441-e0256-p-ressites-sh0p.json  sha256=900f2f68f1b0870c1b958a52ba5aba393a751ba3b82b72d5cbb7f164cac67ac2
+  out-20261117064451-e0256-q-res2-cf88.json  sha256=455cf91f48c36789c3de8b9396d78e3f44449de77b28207a2e00e369606524a9
+  out-20261117064459-e0256-r-debit-s9wv.json  sha256=3fb9290b507ec486b429e9bee095e524474aff3011491f8734642469cc42e924
+  out-20261117064946-e0256-s-resctx-1916.json  sha256=e4794c592258774a4f8ef9ec0fd53f82b655589547ad5e5ceecd0e48580d6a50
+  out-20261117065041-e0256-t-asmctx-9dso.json  sha256=1a7ad29a88769ccedffd190ba06b130d655d542fa5a3b98a721f005c75129bb5
+  out-20261117065130-e0256-u-asmcell-81n9.json  sha256=30ba832026f5cdcd2c9897025d33e304e306c754d44292f8d1fecfede37ebfee
+
+一 虚表锚表（RTTI 链；详见 evidence/summaries/e0256-rtti.txt）
+  CAbility                           vtable=0x6f9957ec
+  CAbilityQueue                      vtable=0x6f9a95e4
+  CAbilityBuildQueue                 vtable=0x6f9a9d68
+  CAbilityResearch                   vtable=0x6f9aa0f0
+  CAbilityBaseBuild                  vtable=0x6f99c908
+  CAbilityInProgress                 vtable=0x6f99ce64
+  CAbilityBuildInProgress            vtable=0x6f99d1c8
+  CAbilityAcolyteHarvest             vtable=0x6f9965d0
+  CAbilityHarvest                    vtable=0x6f99df88
+  CUnit                              vtable=0x6fa4a704
+  CPlayerUnitTrainStartEventData     vtable=0x6f97275c
+  CPlayerUnitTrainFinishEventData    vtable=0x6f972854
+  CPlayerUnitTrainCancelEventData    vtable=0x6f9727d8
+  CPlayerUnitConstructStartEventData vtable=0x6f972094
+  CPlayerUnitConstructFinishEventData vtable=0x6f972110
+  CPlayerUnitConstructCancelEventData vtable=0x6f97218c
+  CPlayerUnitUpgradeStartEventData   vtable=0x6f972284
+  CPlayerUnitUpgradeFinishEventData  vtable=0x6f972300
+  CPlayerUnitUpgradeCancelEventData  vtable=0x6f97237c
+  CPlayerUnitResearchStartEventData  vtable=0x6f9724f0
+  CPlayerUnitResearchFinishEventData vtable=0x6f97256c
+  CPlayerUnitResearchCancelEventData vtable=0x6f9725e8
+
+二 调用关系表（xrefs / procedure_callers，按 raw 排序）
+  xrefs              0x6f9a95e4   ["0x6f3cc1f8"]
+  xrefs              0x6f9a9d68   ["0x6f3cb488", "0x6f573c96", "0x6f576ebd"]
+  xrefs              0x6f9aa0f0   ["0x6f3cc678", "0x6f3f2c86", "0x6f3f54dd"]
+  xrefs              0x6f99c908   ["0x6f3cb098"]
+  procedure_callers  0x6f039900   ["0x6f1be040", "0x6f1c2940", "0x6f1c7630", "0x6f1c7710", "0x6f1c7fe0", "0x6f1ca1e0", "0x6f1cbd00", "0x6f1cbe80", "0x6f1cbea0", "0x6f1cc590", "0x6f1cc8b0", "0x6f1dafa0", "0x6f1dfc50", "0x6f1dff30", "0x6f1e0010", "0x6f1e0cf0", "0x6f1f5ac0", "0x6f207840", "0x6f2078b0", "0x6f2078d0", "0x6f209b80", "0x6f209e10", "0x6f211290", "0x6f226de0", "0x6f227050", "0x6f23dac0", "0x6f23db90", "0x6f241d30", "0x6f249140", "0x6f2491a0", "0x6f24bee0", "0x6f24cd90", "0x6f24cf30", "0x6f24d100", "0x6f24d110", "0x6f251000", "0x6f253b00", "0x6f264930", "0x6f266020", "0x6f268510", "0x6f268720", "0x6f26dbd0", "0x6f280690", "0x6f3d8530", "0x6f3d8580", "0x6f3dd7e0", "0x6f3eeec0", "0x6f40a980", "0x6f509d10", "0x6f50a010", "0x6f50a9d0", "0x6f50b930", "0x6f50d6d0", "0x6f50dd30", "0x6f526530", "0x6f526a70", "0x6f563d20", "0x6f58b840", "0x6f652c80", "0x6f656da0", "0x6f65a140", "0x6f677ef0", "0x6f67b5b0"]
+  procedure_callers  0x6f3dc270   ["0x6f3dca80", "0x6f3dd7e0", "0x6f3eeec0", "0x6f416400"]
+  procedure_callers  0x6f471810   ["0x6f1fb290"]
+  procedure_callers  0x6f23dac0   ["0x6f1f7b40", "0x6f1fa950", "0x6f41db80", "0x6f4f1140", "0x6f5027d0", "0x6f526530", "0x6f526a70", "0x6f652c80", "0x6f656da0", "0x6f65a140", "0x6f677ef0", "0x6f67b5b0"]
+  xrefs              0x6f97275c   ["0x6f238688", "0x6f2464c6", "0x6f24793d"]
+  xrefs              0x6f9727d8   ["0x6f238631", "0x6f24635d", "0x6f2477f4"]
+  xrefs              0x6f972854   ["0x6f238671", "0x6f24644d", "0x6f2478d4"]
+  xrefs              0x6f972094   ["0x6f238248", "0x6f245886", "0x6f246d6d"]
+  xrefs              0x6f972110   ["0x6f238228", "0x6f245816", "0x6f246cfd"]
+  xrefs              0x6f97218c   ["0x6f238208", "0x6f2457a6", "0x6f246c8d"]
+  xrefs              0x6f972284   ["0x6f238711", "0x6f2466cd", "0x6f247b04"]
+  xrefs              0x6f972300   ["0x6f2386f1", "0x6f24664d", "0x6f247a94"]
+  xrefs              0x6f97237c   ["0x6f2386b1", "0x6f24654d", "0x6f2479b4"]
+  xrefs              0x6f9724f0   ["0x6f238511", "0x6f245fad", "0x6f247464"]
+  xrefs              0x6f97256c   ["0x6f2384f1", "0x6f245f2d", "0x6f2473f4"]
+  xrefs              0x6f9725e8   ["0x6f2384b1", "0x6f245e2d", "0x6f247314"]
+  procedure_callers  0x6f238240   []
+  procedure_callers  0x6f238220   []
+  procedure_callers  0x6f238200   []
+  procedure_callers  0x6f238680   []
+  procedure_callers  0x6f238660   []
+  procedure_callers  0x6f238620   []
+  procedure_callers  0x6f238500   []
+  procedure_callers  0x6f2384e0   []
+  procedure_callers  0x6f2384a0   []
+  procedure_callers  0x6f238700   []
+  procedure_callers  0x6f2386e0   []
+  procedure_callers  0x6f2386a0   []
+  procedure_callers  0x6f630f20   ["0x6f1dd900", "0x6f1ddab0", "0x6f1deef0", "0x6f222910"]
+  procedure_callers  0x6f669fc0   ["0x6f22d260", "0x6f22d750", "0x6f3dc150", "0x6f3dc270", "0x6f3dc780", "0x6f3dd7e0", "0x6f3e54f0", "0x6f3fb060", "0x6f3fb230", "0x6f40a5e0", "0x6f415850", "0x6f4d2500", "0x6f525a30", "0x6f526ec0", "0x6f526f60", "0x6f5276f0", "0x6f52f510", "0x6f543880", "0x6f5449d0", "0x6f54b9b0", "0x6f54d520", "0x6f563900", "0x6f563d20", "0x6f568350", "0x6f57f7e0", "0x6f588cb0", "0x6f589c70", "0x6f5906b0", "0x6f5f05c0", "0x6f5f1100", "0x6f890800"]
+  procedure_callers  0x6f671320   ["0x6f22d260", "0x6f22d750", "0x6f3dc150", "0x6f3dc270", "0x6f3dc780", "0x6f3dd7e0", "0x6f3e54f0", "0x6f404740", "0x6f404910", "0x6f40a5e0", "0x6f415850", "0x6f4d2500", "0x6f525a30", "0x6f526ec0", "0x6f526f60", "0x6f5276f0", "0x6f52f510", "0x6f543880", "0x6f5449d0", "0x6f54b9b0", "0x6f54d520", "0x6f563900", "0x6f563d20", "0x6f568350", "0x6f57f7e0", "0x6f588cb0", "0x6f589c70", "0x6f5906b0", "0x6f5f05c0", "0x6f5f1100", "0x6f890860"]
+  procedure_callers  0x6f6ad2e0   ["0x6f1e41c0", "0x6f3e0430", "0x6f3e1c30", "0x6f412990", "0x6f41bbc0", "0x6f5ac950", "0x6f6acff0"]
+  procedure_callers  0x6f3e54f0   ["0x6f407f90", "0x6f416c90", "0x6f416ed0"]
+  procedure_callers  0x6f3dc150   ["0x6f3eeec0", "0x6f4152a0", "0x6f4177c0"]
+  procedure_callers  0x6f249140   ["0x6f23db90", "0x6f251f20"]
+  procedure_callers  0x6f2491a0   []
+  procedure_callers  0x6f23db90   ["0x6f23db10", "0x6f23db50", "0x6f23db90"]
+  procedure_callers  0x6f23db10   ["0x6f251f20", "0x6f35c9e0", "0x6f35ccb0", "0x6f3dac10", "0x6f3db4f0", "0x6f3db5c0", "0x6f3dd7e0", "0x6f3ddb10", "0x6f3e4c50", "0x6f3ebc50", "0x6f3ebef0", "0x6f3eda10", "0x6f3eeec0", "0x6f407cd0", "0x6f407f90", "0x6f40a5e0", "0x6f40bc30", "0x6f4182b0", "0x6f4190a0", "0x6f41cbd0", "0x6f4d22f0", "0x6f525a30", "0x6f527370", "0x6f5276f0", "0x6f5306d0", "0x6f545490", "0x6f563d20", "0x6f57f7e0", "0x6f588cb0", "0x6f589c70", "0x6f58b840", "0x6f64cfa0"]
+  procedure_callers  0x6f23db50   ["0x6f251f20", "0x6f35ca50", "0x6f35ccb0", "0x6f3dac10", "0x6f3db4f0", "0x6f3db5c0", "0x6f3dd7e0", "0x6f3ddb10", "0x6f3e4c50", "0x6f3ebc50", "0x6f3ebef0", "0x6f3eda10", "0x6f3eeec0", "0x6f407cd0", "0x6f407f90", "0x6f40a5e0", "0x6f40bc30", "0x6f4182b0", "0x6f4190a0", "0x6f41cbd0", "0x6f525a30", "0x6f527370", "0x6f5276f0", "0x6f530730", "0x6f545490", "0x6f563d20", "0x6f57f7e0", "0x6f588cb0", "0x6f589c70", "0x6f58b840", "0x6f592140", "0x6f64cfa0"]
+  procedure_callers  0x6f1c3330   ["0x6f1bf6b0", "0x6f1bf7e0", "0x6f1bfd10", "0x6f1c0240", "0x6f1c02b0", "0x6f1c0600", "0x6f1c1040", "0x6f1c1d40", "0x6f1c1e40", "0x6f1c1f20", "0x6f1c2330", "0x6f1c2940", "0x6f1c2a90", "0x6f1c3310", "0x6f1c3390", "0x6f1c33e0", "0x6f1c3420", "0x6f1c3460", "0x6f1c34c0", "0x6f1c3500", "0x6f1c3530", "0x6f1c4fe0", "0x6f1c7710", "0x6f1c7fe0", "0x6f1c9bb0", "0x6f1c9ed0", "0x6f1ca710", "0x6f1ca740", "0x6f1cabf0", "0x6f1cc000", "0x6f1cc050", "0x6f1cc1b0", "0x6f1cc390", "0x6f1cc520", "0x6f1cc590", "0x6f1cc8b0", "0x6f1cce70", "0x6f1ccf30", "0x6f1ccfd0", "0x6f1cd060", "0x6f1cd100", "0x6f1dafa0", "0x6f1dfb70", "0x6f1e2c50", "0x6f1efd70", "0x6f1f1e70", "0x6f1f3d10", "0x6f1fa950", "0x6f209b80", "0x6f211290", "0x6f2121a0", "0x6f226de0", "0x6f227d20", "0x6f22cf90", "0x6f2321d0", "0x6f233df0", "0x6f233e90", "0x6f234420", "0x6f234620", "0x6f23db90", "0x6f23dd90", "0x6f24a7c0", "0x6f24c020", "0x6f24d7b0", "0x6f24d8a0", "0x6f251000", "0x6f2511d0", "0x6f251610", "0x6f251820", "0x6f251f20", "0x6f252350", "0x6f25f950", "0x6f25fb40", "0x6f27bf10", "0x6f27bf90", "0x6f280340", "0x6f280690", "0x6f281b60", "0x6f281ba0", "0x6f281c20", "0x6f281c70", "0x6f281cc0", "0x6f282510", "0x6f282d40", "0x6f2831b0", "0x6f284b10", "0x6f284c60", "0x6f287460", "0x6f2b5d60", "0x6f2bd430", "0x6f2c2790", "0x6f2eb0a0", "0x6f3086a0", "0x6f30db70", "0x6f30f1b0", "0x6f31f0d0", "0x6f322cb0", "0x6f324c90", "0x6f343dd0", "0x6f34cdb0", "0x6f34ce60", "0x6f34d230", "0x6f34d330", "0x6f34d500", "0x6f34d8b0", "0x6f34da30", "0x6f34e110", "0x6f34e190", "0x6f34e780", "0x6f34eb70", "0x6f34ed40", "0x6f34ee00", "0x6f34ee90", "0x6f34ef30", "0x6f34efc0", "0x6f34f050", "0x6f34f1a0", "0x6f34f6d0", "0x6f34f730", "0x6f34fc10", "0x6f34fe80", "0x6f350900", "0x6f350ac0", "0x6f350af0", "0x6f350b30", "0x6f350c90", "0x6f350d20", "0x6f3515c0", "0x6f351690", "0x6f3520f0", "0x6f354240", "0x6f355080", "0x6f355310", "0x6f355880", "0x6f355c50", "0x6f356d90", "0x6f356f30", "0x6f3574f0", "0x6f357970", "0x6f357a10", "0x6f357a90", "0x6f357b20", "0x6f357bb0", "0x6f357c50", "0x6f357cf0", "0x6f357d90", "0x6f35a360", "0x6f35a390", "0x6f35a3c0", "0x6f35a3f0", "0x6f35a420", "0x6f35a450", "0x6f35a480", "0x6f35a4b0", "0x6f35a4e0", "0x6f35a510", "0x6f35a540", "0x6f35a570", "0x6f35a5a0", "0x6f35a5d0", "0x6f35a600", "0x6f35a630", "0x6f35a660", "0x6f35a690", "0x6f35a6c0", "0x6f35c7e0", "0x6f35c9e0", "0x6f35ca50", "0x6f35ccb0", "0x6f35cfb0", "0x6f3618f0", "0x6f3655d0", "0x6f367c70", "0x6f368a90", "0x6f368e90", "0x6f372620", "0x6f372a90", "0x6f373c00", "0x6f375100", "0x6f3752c0", "0x6f375810", "0x6f375ca0", "0x6f375ea0", "0x6f376020", "0x6f376170", "0x6f376360", "0x6f376ef0", "0x6f3770b0", "0x6f377960", "0x6f377a50", "0x6f379120", "0x6f379450", "0x6f379560", "0x6f379b40", "0x6f37a900", "0x6f37cc00", "0x6f37f280", "0x6f38c070", "0x6f38d030", "0x6f38d5d0", "0x6f38dbf0", "0x6f392900", "0x6f39a0e0", "0x6f39ed80", "0x6f39f8d0", "0x6f3a0660", "0x6f3a0fd0", "0x6f3a1620", "0x6f3a1aa0", "0x6f3a4070", "0x6f3a4af0", "0x6f3a56d0", "0x6f3a5820", "0x6f3a5e40", "0x6f3a62a0", "0x6f3a6af0", "0x6f3a8fc0", "0x6f3a9190", "0x6f3a92f0", "0x6f3a9530", "0x6f3a9d20", "0x6f3aa260", "0x6f3aa5e0", "0x6f3aa8e0", "0x6f3ac2c0", "0x6f3b0e00", "0x6f3b1560", "0x6f3b2770", "0x6f3b2860", "0x6f3b2950", "0x6f3b2bc0", "0x6f3b3960", "0x6f3b4e60", "0x6f3b65a0", "0x6f3b87d0", "0x6f3b89f0", "0x6f3b9240", "0x6f3baf40", "0x6f3bd740", "0x6f3be5c0", "0x6f3beb90", "0x6f3bec10", "0x6f3c1420", "0x6f3c2b00", "0x6f3c3c90", "0x6f3c4040", "0x6f3db4f0", "0x6f3db5c0", "0x6f3dc780", "0x6f3dc8c0", "0x6f3dc950", "0x6f3dca00", "0x6f3dca80", "0x6f3dcb10", "0x6f3dcc60", "0x6f3df340", "0x6f3e09b0", "0x6f3e54f0", "0x6f3eda10", "0x6f3f90a0", "0x6f3f9170", "0x6f3f9260", "0x6f3fb6a0", "0x6f3fb700", "0x6f3fb760", "0x6f3fc400", "0x6f3fcb50", "0x6f3fcc80", "0x6f404b00", "0x6f404cd0", "0x6f407960", "0x6f407cd0", "0x6f407f90", "0x6f408980", "0x6f408a10", "0x6f408a70", "0x6f40a7d0", "0x6f40f550", "0x6f412d40", "0x6f412f90", "0x6f4132c0", "0x6f413920", "0x6f413d30", "0x6f415500", "0x6f4156c0", "0x6f4159b0", "0x6f415c20", "0x6f416c90", "0x6f416ed0", "0x6f417130", "0x6f417b30", "0x6f417c30", "0x6f4199f0", "0x6f41bcc0", "0x6f4a57e0", "0x6f4a8d80", "0x6f4ab0b0", "0x6f4aca40", "0x6f4acf10", "0x6f4ad610", "0x6f4bb3f0", "0x6f4bb450", "0x6f5006c0", "0x6f500bb0", "0x6f50c440", "0x6f524870", "0x6f525a30", "0x6f526530", "0x6f526a70", "0x6f526ec0", "0x6f526f60", "0x6f527370", "0x6f52ce40", "0x6f52f980", "0x6f530260", "0x6f5453c0", "0x6f549070", "0x6f5638a0", "0x6f563900", "0x6f565060", "0x6f582330", "0x6f588f90", "0x6f588fe0", "0x6f58b840", "0x6f592140", "0x6f5b3d40", "0x6f5b8ab0", "0x6f5bb6f0", "0x6f5cce70", "0x6f5e4d40", "0x6f5e5cc0", "0x6f5e7190", "0x6f5e7670", "0x6f5e8700", "0x6f5ea490", "0x6f5ea920", "0x6f5ecf10", "0x6f5ed360", "0x6f5ed600", "0x6f5efdb0", "0x6f5f03f0", "0x6f5f0500", "0x6f5f05c0", "0x6f5f0680", "0x6f5f12c0", "0x6f5f2150", "0x6f5f2f40", "0x6f613670", "0x6f614160", "0x6f6254b0", "0x6f625bb0", "0x6f62cd50", "0x6f632060", "0x6f633650", "0x6f633860", "0x6f63bce0", "0x6f63d2c0", "0x6f64cf40", "0x6f64cfa0", "0x6f64e750", "0x6f6510a0", "0x6f6515f0", "0x6f6527b0", "0x6f652c80", "0x6f653220", "0x6f656da0", "0x6f65a140", "0x6f65aa20", "0x6f65aea0", "0x6f65c740", "0x6f65d800", "0x6f668890", "0x6f66b670", "0x6f66c930", "0x6f66e050", "0x6f66e410", "0x6f66e710", "0x6f66e930", "0x6f66e9c0", "0x6f66e9e0", "0x6f6771a0", "0x6f677ef0", "0x6f678380", "0x6f67a2e0", "0x6f67b5b0", "0x6f67e780", "0x6f67fa90", "0x6f68ee90", "0x6f69b6f0", "0x6f69b7d0", "0x6f69b930", "0x6f69b990", "0x6f69bea0", "0x6f69c1b0", "0x6f69c830", "0x6f69d360", "0x6f69d910", "0x6f69e240", "0x6f69e900", "0x6f69e9b0", "0x6f69ee20", "0x6f69f080", "0x6f69f710", "0x6f69fc40", "0x6f69fcd0", "0x6f69fda0", "0x6f69feb0", "0x6f69ffa0", "0x6f6a0060", "0x6f6a0180", "0x6f6a02b0", "0x6f6a0400", "0x6f6a3bb0", "0x6f6ac620", "0x6f6ad370", "0x6f88e130", "0x6f88e230", "0x6f88e2c0", "0x6f88efb0", "0x6f88f2f0", "0x6f890750", "0x6f8907c0", "0x6f890800", "0x6f890860", "0x6f8908e0", "0x6f891f20", "0x6f8925e0", "0x6f892840", "0x6f893780", "0x6f893810", "0x6f893ff0", "0x6f895040", "0x6f89a260", "0x6f89ba40", "0x6f89cca0", "0x6f89ccf0", "0x6f89cd40", "0x6f89cd80", "0x6f89fa80", "0x6f89fef0", "0x6f8a06c0", "0x6f8a0ec0", "0x6f8a1480", "0x6f8a1e50", "0x6f8a2dc0", "0x6f8a2e10", "0x6f8a2ec0", "0x6f8a2fc0", "0x6f8a4310", "0x6f8a4c70", "0x6f8a53a0", "0x6f8a5550", "0x6f8a57e0", "0x6f8a65c0", "0x6f8a7200", "0x6f8a7280", "0x6f8a9fa0", "0x6f8aad10", "0x6f8ac670", "0x6f8ace50", "0x6f8ad370"]
+  procedure_callers  0x6f037350   ["0x6f02f010", "0x6f02f0e0", "0x6f02f2a0", "0x6f0307e0", "0x6f037810", "0x6f037be0", "0x6f0385d0", "0x6f038ae0", "0x6f038eb0", "0x6f039390", "0x6f039440", "0x6f039860", "0x6f039900", "0x6f03a860", "0x6f03adf0", "0x6f03ae60", "0x6f03ae80", "0x6f03afb0", "0x6f03b030", "0x6f03b070", "0x6f03b0b0", "0x6f03b590", "0x6f03b650", "0x6f03b9e0", "0x6f03bad0", "0x6f03c2c0", "0x6f03c7e0", "0x6f03d3b0", "0x6f03d3e0", "0x6f03d5c0", "0x6f03d790", "0x6f03d840", "0x6f03d880", "0x6f03d8a0", "0x6f03d8c0", "0x6f03d920", "0x6f03d9b0", "0x6f03d9d0", "0x6f03d9f0", "0x6f03da30", "0x6f03da50", "0x6f03da80", "0x6f03daa0", "0x6f03dac0", "0x6f03dc70", "0x6f03dc90", "0x6f03de10", "0x6f03dfe0", "0x6f03e0a0", "0x6f03e160", "0x6f03e1c0", "0x6f03e260", "0x6f03e3a0", "0x6f03e5b0", "0x6f03e790", "0x6f03ea40", "0x6f03eac0", "0x6f03eb50", "0x6f03ec80", "0x6f03ed10", "0x6f03ed40", "0x6f03eec0", "0x6f03ef00", "0x6f03f020", "0x6f03f100", "0x6f03f170", "0x6f03f210", "0x6f03f230", "0x6f03f2c0", "0x6f03f350", "0x6f03f380", "0x6f03f3e0", "0x6f03f450", "0x6f03f480", "0x6f03f4d0", "0x6f03f510", "0x6f03f540", "0x6f03f590", "0x6f03f5d0", "0x6f03f620", "0x6f03f6b0", "0x6f03f6e0", "0x6f03f7a0", "0x6f03f7e0", "0x6f03f870", "0x6f042790", "0x6f0429c0", "0x6f043e10", "0x6f043e40", "0x6f044110", "0x6f044150", "0x6f044200", "0x6f044300", "0x6f044380", "0x6f044510", "0x6f0446d0", "0x6f044720", "0x6f0448f0", "0x6f044960", "0x6f044990", "0x6f044c00", "0x6f044c40", "0x6f044ca0", "0x6f044d30", "0x6f044d50", "0x6f044d70", "0x6f044d90", "0x6f044dc0", "0x6f044f90", "0x6f044fb0", "0x6f045060", "0x6f0450a0", "0x6f045160", "0x6f045450", "0x6f045470", "0x6f045490", "0x6f0454b0", "0x6f0454d0", "0x6f045550", "0x6f0455e0", "0x6f045600", "0x6f045630", "0x6f045650", "0x6f045670", "0x6f045ab0", "0x6f045c50", "0x6f045cd0", "0x6f045d60", "0x6f045e40", "0x6f045e60", "0x6f045e90", "0x6f045ec0", "0x6f045f20", "0x6f045f80", "0x6f0461f0", "0x6f046360", "0x6f046390", "0x6f046430", "0x6f046470", "0x6f0464f0", "0x6f0466d0", "0x6f046750", "0x6f0467d0", "0x6f0467f0", "0x6f047290", "0x6f0473b0", "0x6f047550", "0x6f1123b0", "0x6f114840", "0x6f115ca0", "0x6f1162f0", "0x6f118500", "0x6f1185b0", "0x6f1185c0", "0x6f1185f0", "0x6f11c9f0", "0x6f11ef20", "0x6f11faf0", "0x6f1a78c0", "0x6f1a78f0", "0x6f1b8b30", "0x6f1b8ba0", "0x6f1b8c10", "0x6f1b8d10", "0x6f1c22c0", "0x6f1c86b0", "0x6f1cb250", "0x6f1cb380", "0x6f1cb3d0", "0x6f1cb420", "0x6f1cb470", "0x6f1cd5c0", "0x6f1cd6b0", "0x6f1cd6f0", "0x6f1cd730", "0x6f1cd770", "0x6f1cd7b0", "0x6f1cd7f0", "0x6f1ce830", "0x6f1ce8a0", "0x6f1ce990", "0x6f1cead0", "0x6f1cec10", "0x6f1ced50", "0x6f1cee90", "0x6f1cefd0", "0x6f1cf110", "0x6f1cf250", "0x6f1cf390", "0x6f1cf4d0", "0x6f1cf610", "0x6f1cf750", "0x6f1cf890", "0x6f1cf9d0", "0x6f1cfb10", "0x6f1cfc50", "0x6f1cfd90", "0x6f1cfed0", "0x6f1d0010", "0x6f1d0150", "0x6f1d0290", "0x6f1d03d0", "0x6f1d0510", "0x6f1d0650", "0x6f1d0790", "0x6f1d08d0", "0x6f1d0a10", "0x6f1d0b50", "0x6f1d0c90", "0x6f1d0dd0", "0x6f1d0f10", "0x6f1d1050", "0x6f1d1190", "0x6f1d12d0", "0x6f1d1410", "0x6f1d1550", "0x6f1d1690", "0x6f1d17d0", "0x6f1d9c10", "0x6f1d9da0", "0x6f1d9e10", "0x6f1da1f0", "0x6f1df1b0", "0x6f1e04c0", "0x6f1e27b0", "0x6f1e2810", "0x6f1e2870", "0x6f1e28d0", "0x6f1e2970", "0x6f1e29d0", "0x6f1e2a30", "0x6f1e3660", "0x6f1e37c0", "0x6f1e38e0", "0x6f1e3a00", "0x6f1e47b0", "0x6f1e4c80", "0x6f1e4e40", "0x6f1e4f60", "0x6f1e5090", "0x6f1e51c0", "0x6f1e52b0", "0x6f1e53e0", "0x6f1e54c0", "0x6f1e5ef0", "0x6f1e5f80", "0x6f1e6040", "0x6f1e6130", "0x6f1e6210", "0x6f1e62e0", "0x6f1e6bf0", "0x6f1e7340", "0x6f1e83e0", "0x6f1e8bc0", "0x6f1f1b20", "0x6f1f3300", "0x6f1f3cb0", "0x6f1f3d10", "0x6f1f3dc0", "0x6f1f3e10", "0x6f1f5720", "0x6f1f5780", "0x6f1f57e0", "0x6f1f5890", "0x6f1f58f0", "0x6f1f5cb0", "0x6f1f65e0", "0x6f1f6ed0", "0x6f1f7140", "0x6f1f7480", "0x6f1f7690", "0x6f1f78b0", "0x6f1f7e70", "0x6f1f8810", "0x6f1fa580", "0x6f1faff0", "0x6f1fb370", "0x6f1fcc10", "0x6f1fcd30", "0x6f1fcda0", "0x6f1fce10", "0x6f206680", "0x6f2123d0", "0x6f214390", "0x6f21a770", "0x6f21ced0", "0x6f21d200", "0x6f2299a0", "0x6f2299f0", "0x6f229a40", "0x6f229a90", "0x6f22cf90", "0x6f235070", "0x6f23ba20", "0x6f23de30", "0x6f24be20", "0x6f24ca10", "0x6f24ca80", "0x6f24ccb0", "0x6f24ce00", "0x6f24ce50", "0x6f24ceb0", "0x6f24cf80", "0x6f24d000", "0x6f24d0b0", "0x6f24d130", "0x6f24d250", "0x6f24d2b0", "0x6f24d3c0", "0x6f24d4b0", "0x6f2513c0", "0x6f2514e0", "0x6f251610", "0x6f251730", "0x6f251da0", "0x6f251e60", "0x6f2520b0", "0x6f252400", "0x6f252560", "0x6f252800", "0x6f253380", "0x6f253470", "0x6f253560", "0x6f2539c0", "0x6f253a10", "0x6f253a60", "0x6f253ab0", "0x6f253ce0", "0x6f253d50", "0x6f253dc0", "0x6f253e30", "0x6f256d00", "0x6f256da0", "0x6f259920", "0x6f259980", "0x6f25c2d0", "0x6f25c350", "0x6f25c7b0", "0x6f25c8e0", "0x6f25c9a0", "0x6f25ce40", "0x6f25cf20", "0x6f25e6d0", "0x6f25ec80", "0x6f25f0b0", "0x6f25f2d0", "0x6f25f390", "0x6f25f5a0", "0x6f25fb40", "0x6f261750", "0x6f2617a0", "0x6f2617f0", "0x6f261840", "0x6f261890", "0x6f264560", "0x6f2651d0", "0x6f2669b0", "0x6f266f90", "0x6f268720", "0x6f269690", "0x6f26c5f0", "0x6f26dd10", "0x6f26eb20", "0x6f26fa00", "0x6f26ff10", "0x6f26ff80", "0x6f272150", "0x6f272aa0", "0x6f272bc0", "0x6f274700", "0x6f274c60", "0x6f275340", "0x6f2754b0", "0x6f275c70", "0x6f276d80", "0x6f276df0", "0x6f276e60", "0x6f276ed0", "0x6f2798f0", "0x6f27b010", "0x6f27b0b0", "0x6f27b1d0", "0x6f27b310", "0x6f27b3b0", "0x6f27bd40", "0x6f27bd90", "0x6f27bde0", "0x6f27be30", "0x6f27d450", "0x6f31fc10", "0x6f323b20", "0x6f340cb0", "0x6f343250", "0x6f343290", "0x6f3436b0", "0x6f3436e0", "0x6f343c40", "0x6f345c80", "0x6f346ae0", "0x6f347210", "0x6f347390", "0x6f347970", "0x6f349040", "0x6f34dae0", "0x6f34e780", "0x6f350c90", "0x6f350d20", "0x6f355730", "0x6f3559d0", "0x6f358610", "0x6f358cf0", "0x6f358f90", "0x6f359220", "0x6f35a270", "0x6f35c740", "0x6f362170", "0x6f3621e0", "0x6f362cc0", "0x6f3634f0", "0x6f363650", "0x6f363d50", "0x6f364120", "0x6f364f80", "0x6f369370", "0x6f369750", "0x6f369960", "0x6f369c50", "0x6f36af60", "0x6f36b090", "0x6f36b4e0", "0x6f36b7b0", "0x6f36b8a0", "0x6f36b920", "0x6f36e010", "0x6f36e2d0", "0x6f36e480", "0x6f36e940", "0x6f3702a0", "0x6f370f10", "0x6f371180", "0x6f371f40", "0x6f372df0", "0x6f372f10", "0x6f3731a0", "0x6f373400", "0x6f373690", "0x6f373c00", "0x6f375a60", "0x6f376360", "0x6f377d70", "0x6f377fd0", "0x6f378570", "0x6f3785b0", "0x6f379b40", "0x6f37a7d0", "0x6f37a900", "0x6f37be80", "0x6f38e030", "0x6f38f890", "0x6f38fa80", "0x6f393170", "0x6f3986c0", "0x6f398b30", "0x6f398c30", "0x6f399560", "0x6f399580", "0x6f3995d0", "0x6f39a0e0", "0x6f39efe0", "0x6f3a1620", "0x6f3a1920", "0x6f3a2b00", "0x6f3a2ce0", "0x6f3a4220", "0x6f3a5530", "0x6f3a56d0", "0x6f3a77b0", "0x6f3a7960", "0x6f3a7ea0", "0x6f3a8050", "0x6f3a9190", "0x6f3a9620", "0x6f3aa260", "0x6f3aa410", "0x6f3aa540", "0x6f3aa840", "0x6f3aa8e0", "0x6f3ab180", "0x6f3abb40", "0x6f3ac090", "0x6f3ac8a0", "0x6f3ad030", "0x6f3ad8e0", "0x6f3ad9e0", "0x6f3aeeb0", "0x6f3afe40", "0x6f3b0ec0", "0x6f3b37f0", "0x6f3b3fa0", "0x6f3b56c0", "0x6f3b5810", "0x6f3b5e50", "0x6f3b89f0", "0x6f3b8eb0", "0x6f3b99f0", "0x6f3bad00", "0x6f3baf40", "0x6f3bb8c0", "0x6f3bc020", "0x6f3bca10", "0x6f3bcdd0", "0x6f3bd260", "0x6f3bd490", "0x6f3be500", "0x6f3be560", "0x6f3be9a0", "0x6f3c0fb0", "0x6f3c10b0", "0x6f3c12b0", "0x6f3c2d10", "0x6f3c2e80", "0x6f3c3080", "0x6f3c33e0", "0x6f3c4260", "0x6f3c4f00", "0x6f3c4f70", "0x6f3c4fe0", "0x6f3d7dc0", "0x6f3d7e50", "0x6f3d7ee0", "0x6f3dd0e0", "0x6f3df340", "0x6f3e00c0", "0x6f3e0540", "0x6f3e3040", "0x6f3e4570", "0x6f3e4fb0", "0x6f3e9820", "0x6f3eb760", "0x6f3ebc50", "0x6f3ebef0", "0x6f3ef470", "0x6f3ef5f0", "0x6f3f9f00", "0x6f3fa010", "0x6f3fa1f0", "0x6f3fa2f0", "0x6f3faf20", "0x6f3fc090", "0x6f3fcb50", "0x6f3fd980", "0x6f3fecb0", "0x6f3ff060", "0x6f3ff110", "0x6f3ff280", "0x6f40bfe0", "0x6f412380", "0x6f4123d0", "0x6f412420", "0x6f412470", "0x6f4126f0", "0x6f414470", "0x6f414620", "0x6f417a30", "0x6f417b30", "0x6f417b90", "0x6f418f40", "0x6f4196d0", "0x6f41c350", "0x6f41c430", "0x6f46dd80", "0x6f4708c0", "0x6f471160", "0x6f4718c0", "0x6f471a40", "0x6f471b40", "0x6f473c40", "0x6f47ecc0", "0x6f47eda0", "0x6f47f100", "0x6f480de0", "0x6f481a80", "0x6f4ac0e0", "0x6f4ac650", "0x6f4ad1e0", "0x6f4ad7c0", "0x6f4ada00", "0x6f4bc510", "0x6f4bcbb0", "0x6f4bcfd0", "0x6f4bd070", "0x6f4bd210", "0x6f4bd330", "0x6f4bd5e0", "0x6f4bd7a0", "0x6f4bd990", "0x6f4bdb50", "0x6f4bdd30", "0x6f4be0f0", "0x6f4be2c0", "0x6f4be990", "0x6f4c4d00", "0x6f4c6510", "0x6f4c7090", "0x6f4c9f30", "0x6f4d0190", "0x6f4d0770", "0x6f4d09f0", "0x6f4d0a70", "0x6f4e4420", "0x6f4e5620", "0x6f4ef690", "0x6f4f1140", "0x6f4fa550", "0x6f4fa850", "0x6f4fa8c0", "0x6f4faa00", "0x6f4fab50", "0x6f4fac20", "0x6f4facc0", "0x6f4fadd0", "0x6f4faee0", "0x6f4fb0a0", "0x6f4fb360", "0x6f4fb540", "0x6f4fb690", "0x6f4ff340", "0x6f4ffb10", "0x6f502b40", "0x6f502cb0", "0x6f5048a0", "0x6f506cf0", "0x6f506d60", "0x6f507c80", "0x6f5093f0", "0x6f510a00", "0x6f5125a0", "0x6f5127f0", "0x6f5128d0", "0x6f512b00", "0x6f512e10", "0x6f512f80", "0x6f514770", "0x6f5148a0", "0x6f514f40", "0x6f515a90", "0x6f515b00", "0x6f524870", "0x6f5269d0", "0x6f526be0", "0x6f532140", "0x6f53ffc0", "0x6f5400e0", "0x6f5406b0", "0x6f5408b0", "0x6f540940", "0x6f543880", "0x6f5449d0", "0x6f54b1b0", "0x6f54b200", "0x6f54b8b0", "0x6f54be30", "0x6f54ddb0", "0x6f56db50", "0x6f56e500", "0x6f56ec80", "0x6f56ef60", "0x6f56f210", "0x6f57f2d0", "0x6f57f3e0", "0x6f57f5c0", "0x6f57fd20", "0x6f57fe90", "0x6f57ff50", "0x6f580350", "0x6f5804b0", "0x6f580690", "0x6f580960", "0x6f580b20", "0x6f580c90", "0x6f580d20", "0x6f582330", "0x6f5903c0", "0x6f590430", "0x6f590490", "0x6f5904e0", "0x6f5908e0", "0x6f593110", "0x6f5a9d80", "0x6f5a9ea0", "0x6f5b2a50", "0x6f5b71c0", "0x6f5b7c80", "0x6f5b7e00", "0x6f5ba920", "0x6f5baff0", "0x6f5c8d80", "0x6f5ca1b0", "0x6f5ca260", "0x6f5ca360", "0x6f5ca450", "0x6f5ca5d0", "0x6f5ca850", "0x6f5cac20", "0x6f5caeb0", "0x6f5cb070", "0x6f5cb190", "0x6f5cb480", "0x6f5cb650", "0x6f5cbbc0", "0x6f5cbc40", "0x6f5d1660", "0x6f5d1b20", "0x6f5d53a0", "0x6f5d5620", "0x6f5d58c0", "0x6f5d70f0", "0x6f5da3e0", "0x6f5da880", "0x6f5db6f0", "0x6f5dc310", "0x6f5dd3d0", "0x6f5e1900", "0x6f5e19e0", "0x6f5e2190", "0x6f5e7190", "0x6f605480", "0x6f605590", "0x6f6056a0", "0x6f611ff0", "0x6f6123f0", "0x6f612890", "0x6f612d80", "0x6f613390", "0x6f613670", "0x6f61f500", "0x6f61f760", "0x6f61fa80", "0x6f61fb10", "0x6f61fca0", "0x6f61feb0", "0x6f61ff70", "0x6f620340", "0x6f620420", "0x6f6205c0", "0x6f626920", "0x6f628960", "0x6f629ba0", "0x6f62c8b0", "0x6f62cc50", "0x6f62ccb0", "0x6f62d590", "0x6f62e030", "0x6f62fe40", "0x6f62feb0", "0x6f630c50", "0x6f631120", "0x6f6315b0", "0x6f6316a0", "0x6f631f00", "0x6f631f50", "0x6f633e60", "0x6f636960", "0x6f6387f0", "0x6f648ec0", "0x6f64bba0", "0x6f64bc30", "0x6f650050", "0x6f651920", "0x6f65e010", "0x6f65e5e0", "0x6f661e90", "0x6f662540", "0x6f6626b0", "0x6f667a80", "0x6f6688e0", "0x6f669300", "0x6f6697b0", "0x6f66b260", "0x6f66b470", "0x6f66c050", "0x6f66c0f0", "0x6f66c190", "0x6f66c230", "0x6f66c2b0", "0x6f66c330", "0x6f66c460", "0x6f66c710", "0x6f66c820", "0x6f66c890", "0x6f66e590", "0x6f66e5b0", "0x6f671220", "0x6f6712d0", "0x6f671fd0", "0x6f6727f0", "0x6f673200", "0x6f673b30", "0x6f674730", "0x6f674e40", "0x6f6772e0", "0x6f6781a0", "0x6f678230", "0x6f678a90", "0x6f678af0", "0x6f678c00", "0x6f678c80", "0x6f678ce0", "0x6f67a720", "0x6f67a800", "0x6f67ae50", "0x6f67aea0", "0x6f67b210", "0x6f67b290", "0x6f67b410", "0x6f67b500", "0x6f67b560", "0x6f67be10", "0x6f67bfb0", "0x6f67c010", "0x6f67c190", "0x6f67c1e0", "0x6f67c230", "0x6f67f730", "0x6f67fc20", "0x6f67fd40", "0x6f680a80", "0x6f69b6f0", "0x6f69b7d0", "0x6f69b990", "0x6f69bea0", "0x6f69c1b0", "0x6f69c830", "0x6f69d360", "0x6f69d910", "0x6f69e240", "0x6f69e9b0", "0x6f69ee20", "0x6f69ef90", "0x6f69f080", "0x6f69f5f0", "0x6f69f7b0", "0x6f6a08d0", "0x6f6b2c70", "0x6f6b53e0", "0x6f6b5500", "0x6f6b5660", "0x6f6b5890", "0x6f6b6510", "0x6f6b8a40", "0x6f6b8ab0", "0x6f6b8b20", "0x6f6b8b90", "0x6f6b9ff0", "0x6f6ba9b0", "0x6f6baa70", "0x6f6bac00", "0x6f6bb2c0", "0x6f6bb450", "0x6f6bc120", "0x6f6bc7e0", "0x6f6bd110", "0x6f773120", "0x6f773150", "0x6f7731f0", "0x6f773200", "0x6f773230", "0x6f773250", "0x6f7733b0", "0x6f7733e0", "0x6f773400", "0x6f773430", "0x6f773490", "0x6f7734c0", "0x6f773530", "0x6f773570", "0x6f773590", "0x6f7735e0", "0x6f773630", "0x6f7736e0", "0x6f773700", "0x6f773720", "0x6f773750", "0x6f773780", "0x6f7737a0", "0x6f7737c0", "0x6f7737f0", "0x6f773860", "0x6f773b90", "0x6f773bf0", "0x6f773f50", "0x6f774030", "0x6f88c980", "0x6f88cc20", "0x6f88da90", "0x6f88db20", "0x6f88f420", "0x6f8905d0", "0x6f891030", "0x6f894570", "0x6f8945c0", "0x6f894b90", "0x6f8951d0", "0x6f895260", "0x6f8953d0", "0x6f8961b0", "0x6f897af0", "0x6f898560", "0x6f89a260", "0x6f89cbb0", "0x6f89dc10", "0x6f89fa30", "0x6f8a0aa0", "0x6f8a0db0", "0x6f8a0e70", "0x6f8a2c10", "0x6f8a4580", "0x6f8a7600", "0x6f8aa520", "0x6f8aad10", "0x6f8abe30", "0x6f8abff0"]
+
+三 关键体伪码（自足摘录；Ghidra 12.1.4 反编译原文，ECX=this 由体形推断）
+
+### 0x6f1e90a0
+
+void FUN_6f1e90a0(undefined4 param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  
+  piVar1 = (int *)FUN_6f1d1550();
+  if (piVar1 == (int *)0x0) {
+    return;
+  }
+  uVar2 = (**(code **)(*piVar1 + 100))();
+  FUN_6f1e90d0(piVar1,uVar2,0,param_2);
+  return;
+}
+
+### 0x6f1e8fd0
+
+undefined4
+FUN_6f1e8fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 *param_4)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  undefined4 uVar5;
+  undefined4 local_8;
+  
+  piVar1 = (int *)FUN_6f1d1550();
+  if (piVar1 == (int *)0x0) {
+    return 0;
+  }
+  uVar2 = (**(code **)(*piVar1 + 100))();
+  local_8 = *param_4;
+  iVar3 = FUN_6f651920(&local_8,1,0,piVar1,uVar2,0,1,1,0,0,0,0,0,0);
+  if ((iVar3 == 0) || (iVar3 == 0x45)) {
+    iVar3 = FUN_6f680620(param_2,uVar2,0,param_3,param_4);
+    if (iVar3 == 0) {
+      uVar5 = 1;
+      uVar4 = 1;
+      uVar2 = FUN_6f673990(0,param_3,param_4,0);
+      FUN_6f662bf0(uVar2,uVar4,uVar5);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+### 0x6f1e8fb0
+
+void FUN_6f1e8fb0(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f1fae10(param_2);
+  if (iVar1 == 0) {
+    return;
+  }
+  FUN_6f1e8fd0();
+  return;
+}
+
+### 0x6f1e61c0
+
+void FUN_6f1e61c0(void)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f1d1550();
+  if (iVar1 == 0) {
+    return;
+  }
+  FUN_6f662900();
+  return;
+}
+
+### 0x6f1e61e0
+
+void FUN_6f1e61e0(void)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f1d1550();
+  if (iVar1 == 0) {
+    return;
+  }
+  FUN_6f662960();
+  return;
+}
+
+### 0x6f1e2560
+
+void FUN_6f1e2560(void)
+
+{
+  FUN_6f662900();
+  return;
+}
+
+### 0x6f1e2570
+
+void FUN_6f1e2570(void)
+
+{
+  FUN_6f662960();
+  return;
+}
+
+### 0x6f1f7b40
+
+void FUN_6f1f7b40(undefined4 param_1,int param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  
+  iVar1 = FUN_6f1d1550();
+  if (iVar1 != 0) {
+    FUN_6f668890();
+    if (param_2 != 0) {
+      if ((*(uint *)(iVar1 + 100) & 0x200) == 0) {
+        uVar2 = FUN_6f662960();
+        FUN_6f23dac0(uVar2);
+      }
+      *(uint *)(iVar1 + 100) = *(uint *)(iVar1 + 100) | 0x300;
+      return;
+    }
+    if ((*(uint *)(iVar1 + 100) & 0x200) != 0) {
+      iVar3 = FUN_6f662960();
+      FUN_6f23dac0(-iVar3);
+    }
+    *(uint *)(iVar1 + 100) = *(uint *)(iVar1 + 100) & 0xfffffcff;
+  }
+  return;
+}
+
+### 0x6f1fb290
+
+void FUN_6f1fb290(undefined4 param_1,uint param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  iVar1 = FUN_6f1d1550();
+  if (iVar1 != 0) {
+    uVar2 = 100;
+    if (param_2 < 100) {
+      uVar2 = param_2;
+    }
+    FUN_6f471810(-(uint)(uVar2 != 0) & uVar2);
+  }
+  return;
+}
+
+### 0x6f1fb2d0
+
+void FUN_6f1fb2d0(undefined4 param_1,uint param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  iVar1 = FUN_6f1d1550();
+  if (iVar1 != 0) {
+    uVar2 = 100;
+    if (param_2 < 100) {
+      uVar2 = param_2;
+    }
+    FUN_6f471b90(-(uint)(uVar2 != 0) & uVar2);
+  }
+  return;
+}
+
+### 0x6f1f6440
+
+void FUN_6f1f6440(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f1d03d0();
+  if (iVar1 != 0) {
+    FUN_6f2486d0(param_2,1);
+    FUN_6f1da190();
+    return;
+  }
+  return;
+}
+
+### 0x6f1da190
+
+void FUN_6f1da190(undefined4 param_1,undefined4 param_2,int param_3)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f1d03d0();
+  if (iVar1 == 0) {
+    return;
+  }
+  while ((0 < param_3 && (iVar1 = FUN_6f24d580(param_2,3), iVar1 != 0))) {
+    iVar1 = FUN_6f6ad030();
+    if (iVar1 != 0) {
+      FUN_6f23ddd0(param_2,0);
+    }
+    param_3 = param_3 + -1;
+  }
+  FUN_6f3599f0();
+  return;
+}
+
+### 0x6f3cc1f0
+
+void FUN_6f3cc1f0(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f3cb090();
+  *in_ECX = CAbilityQueue::vftable;
+  in_ECX[0x25] = 0;
+  in_ECX[0x26] = 0;
+  in_ECX[0x27] = 0;
+  in_ECX[0x28] = 7;
+  in_ECX[0x29] = 0;
+  in_ECX[0x2a] = 0;
+  in_ECX[0x2b] = 0;
+  in_ECX[0x2c] = 0;
+  in_ECX[0x2d] = 0;
+  in_ECX[0x2e] = 0;
+  in_ECX[0x2f] = 0;
+  FUN_6f3ca7e0();
+  in_ECX[0x46] = 7;
+  in_ECX[0x47] = 0;
+  in_ECX[0x48] = 0;
+  in_ECX[0x49] = 0;
+  in_ECX[0x4a] = 0;
+  in_ECX[0x4b] = 0;
+  in_ECX[0x4c] = 0;
+  in_ECX[0x4d] = 0;
+  return;
+}
+
+### 0x6f3cb480
+
+void FUN_6f3cb480(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f3cb090();
+  *in_ECX = CAbilityBuildQueue::vftable;
+  in_ECX[0x25] = 0;
+  in_ECX[0x26] = 0;
+  return;
+}
+
+### 0x6f3cc670
+
+void FUN_6f3cc670(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f3cb090();
+  *in_ECX = CAbilityResearch::vftable;
+  in_ECX[0x25] = 0;
+  in_ECX[0x26] = 0;
+  return;
+}
+
+### 0x6f3cb090
+
+void FUN_6f3cb090(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f3cac90();
+  *in_ECX = CAbilityBaseBuild::vftable;
+  in_ECX[0x1b] = FloatMini::vftable;
+  in_ECX[0x1c] = DAT_6fbb81d4;
+  in_ECX[0x1d] = FloatMini::vftable;
+  in_ECX[0x1e] = DAT_6fbb81d4;
+  in_ECX[0x20] = 0;
+  in_ECX[0x21] = 0xffffffff;
+  in_ECX[0x22] = 0xffffffff;
+  in_ECX[0x1f] = Float::vftable;
+  in_ECX[0x23] = 0;
+  in_ECX[0x24] = 0;
+  return;
+}
+
+### 0x6f41dd20
+
+int FUN_6f41dd20(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int *in_ECX;
+  int iVar2;
+  
+  iVar1 = (**(code **)(*in_ECX + 800))(param_1,param_2,param_3);
+  iVar2 = 0xdd;
+  if (iVar1 != 2) {
+    iVar2 = iVar1;
+  }
+  return iVar2;
+}
+
+### 0x6f41ddb0
+
+int FUN_6f41ddb0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  int *in_ECX;
+  int iVar2;
+  
+  iVar1 = (**(code **)(*in_ECX + 0x34c))(param_1,param_2,param_3,param_4);
+  iVar2 = 0xdd;
+  if (iVar1 != 2) {
+    iVar2 = iVar1;
+  }
+  return iVar2;
+}
+
+### 0x6f3dffd0
+
+int FUN_6f3dffd0(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int *piVar2;
+  undefined4 uVar3;
+  int *in_ECX;
+  
+  iVar1 = FUN_6f3df550(param_1,param_2,param_3);
+  if ((iVar1 == 0) || (iVar1 == 2)) {
+    if ((param_1 != 0xd000a) && (param_1 != 0xd0008)) {
+      piVar2 = (int *)in_ECX[0xc];
+      if (piVar2 == (int *)0x0) {
+        piVar2 = (int *)FUN_6f038ae0();
+      }
+      uVar3 = (**(code **)(*piVar2 + 0xec))();
+      iVar1 = FUN_6f1cce70(uVar3,param_2);
+      if (iVar1 == 0) {
+        return 0xdd;
+      }
+      iVar1 = FUN_6f4004d0();
+      if (iVar1 == 0) {
+        return 0xdd;
+      }
+      iVar1 = (**(code **)(*in_ECX + 0x33c))(param_1);
+      if (iVar1 == 0) {
+        return 0xdd;
+      }
+      if (in_ECX[in_ECX[0x28] + 0x28] != 0) {
+        return 0x20;
+      }
+      iVar1 = FUN_6f6ace60();
+      if (iVar1 != 0) {
+        iVar1 = FUN_6f3e1c30(param_1,param_2);
+        return iVar1;
+      }
+      iVar1 = FUN_6f66ec30();
+      if (iVar1 != 0) {
+        iVar1 = FUN_6f3e1ff0(param_1,param_2);
+        return iVar1;
+      }
+    }
+    iVar1 = 0;
+  }
+  return iVar1;
+}
+
+### 0x6f3e00c0
+
+int FUN_6f3e00c0(int param_1,undefined4 param_2,int *param_3,undefined4 param_4)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int iVar4;
+  int iVar5;
+  int *piVar6;
+  int iVar7;
+  int iVar8;
+  int *in_ECX;
+  int *piVar9;
+  uint uVar10;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8e5b00;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  if (in_ECX[0xc] == 0) {
+    FUN_6f038ae0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  }
+  iVar3 = FUN_6f668890();
+  uVar1 = *(undefined1 *)(iVar3 + 0x30);
+  iVar4 = FUN_6f400020();
+  local_8 = 0;
+  piVar9 = (int *)0x0;
+  if (param_3 != (int *)0x0) {
+    FUN_6f667470();
+    (**(code **)(*param_3 + 0x1c))();
+    iVar5 = FUN_6f02fbf0();
+    if (iVar5 != 0) {
+      param_3[1] = param_3[1] + 1;
+      piVar9 = param_3;
+    }
+  }
+  local_8 = 1;
+  if (piVar9 != (int *)0x0) {
+    iVar5 = FUN_6f037350();
+    if (iVar5 != 0) {
+      iVar7 = 0;
+      if (*(int *)(iVar5 + 0xc) == 0x2b61676c) {
+        iVar7 = iVar5;
+      }
+      if ((iVar7 != 0) && (*(int *)(iVar7 + 0x20) == 0)) {
+        if ((param_1 != 0xd0009) || (iVar4 == 0)) {
+          iVar5 = in_ECX[0xc];
+          if (iVar5 == 0) {
+            iVar5 = FUN_6f038ae0();
+          }
+          uVar2 = *(undefined4 *)(iVar5 + 0x30);
+          iVar5 = FUN_6f3ffff0(param_1);
+          if (iVar5 != 0) {
+            iVar5 = thunk_FUN_6f31f800();
+            if (iVar5 != 0) {
+              iVar5 = FUN_6f3dd040(param_1,uVar2);
+              if (iVar5 != 0) {
+                if (param_1 == 0xd0047) {
+                  uVar10 = FUN_6f247c70(piVar9);
+                }
+                else {
+                  uVar10 = param_1 - 0xd003b;
+                }
+                if (uVar10 != 0xffffffff) {
+                  iVar5 = FUN_6f1cce70(uVar1,param_2);
+                  if ((iVar5 != 0) && (uVar10 < *(uint *)(iVar3 + 0x2b0))) {
+                    piVar6 = (int *)FUN_6f247c30(uVar10);
+                    if (piVar9 == piVar6) {
+                      iVar5 = FUN_6f23e5e0(uVar10);
+                      if (iVar5 == 0) {
+                        iVar5 = 0x15;
+                        goto LAB_6f3e02f0;
+                      }
+                      iVar5 = (**(code **)(*in_ECX + 0x348))(uVar1,piVar9);
+                      if (iVar5 != 0) goto LAB_6f3e02f0;
+                      iVar5 = FUN_6f662960();
+                      if (iVar5 != 0) {
+                        iVar7 = FUN_6f247d20();
+                        iVar8 = FUN_6f029ec0();
+                        if (iVar8 < iVar5 + iVar7) {
+                          iVar5 = 7;
+                          goto LAB_6f3e02f0;
+                        }
+                      }
+                      if (iVar4 == 0) {
+                        iVar3 = (**(code **)(*in_ECX + 0x310))(iVar3,piVar9[0xc]);
+                        if (iVar3 == 0) {
+                          iVar5 = 3;
+                          goto LAB_6f3e02f0;
+                        }
+                      }
+                      goto LAB_6f3e01bd;
+                    }
+                  }
+                }
+                goto LAB_6f3e02eb;
+              }
+            }
+          }
+          iVar5 = FUN_6f3df550(param_1,param_2,param_4);
+          goto LAB_6f3e02f0;
+        }
+        iVar3 = FUN_6f1cce70(uVar1,param_2);
+        if (iVar3 != 0) {
+LAB_6f3e01bd:
+          iVar5 = 0;
+          goto LAB_6f3e02f0;
+        }
+      }
+    }
+  }
+LAB_6f3e02eb:
+  iVar5 = 0xdd;
+LAB_6f3e02f0:
+  local_8 = 0xffffffff;
+  if (piVar9 != (int *)0x0) {
+    piVar6 = piVar9 + 1;
+    *piVar6 = *piVar6 + -1;
+    if (*piVar6 == 0) {
+      (**(code **)*piVar9)();
+    }
+  }
+  ExceptionList = local_10;
+  return iVar5;
+}
+
+### 0x6f3df550
+
+int FUN_6f3df550(int param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int *in_ECX;
+  
+  if ((param_1 != 0xd0008) && (param_1 != 0xd000a)) {
+    return 2;
+  }
+  piVar1 = (int *)in_ECX[0xc];
+  if (piVar1 == (int *)0x0) {
+    piVar1 = (int *)FUN_6f038ae0();
+  }
+  uVar2 = (**(code **)(*piVar1 + 0xec))(param_2);
+  iVar3 = FUN_6f1cce70(uVar2,param_2);
+  if (iVar3 == 0) {
+    return 0xdd;
+  }
+  iVar3 = (**(code **)(*in_ECX + 0x324))();
+  return (-(uint)(iVar3 != 0) & 0xfffffffe) + 2;
+}
+
+### 0x6f3e1c30
+
+undefined4 FUN_6f3e1c30(int param_1)
+
+{
+  int iVar1;
+  int *piVar2;
+  undefined4 uVar3;
+  int iVar4;
+  uint uVar5;
+  uint uVar6;
+  int *in_ECX;
+  int iVar7;
+  
+  piVar2 = (int *)in_ECX[0xc];
+  if (piVar2 == (int *)0x0) {
+    piVar2 = (int *)FUN_6f038ae0();
+  }
+  uVar3 = (**(code **)(*piVar2 + 0xec))();
+  FUN_6f668890();
+  iVar4 = FUN_6f325fc0();
+  iVar7 = 0;
+  if (0 < *(int *)(iVar4 + 4)) {
+    piVar2 = *(int **)(iVar4 + 8);
+    do {
+      iVar1 = *piVar2;
+      if (param_1 == iVar1) {
+        uVar5 = FUN_6f6ac3c0();
+        uVar6 = FUN_6f6ad2e0();
+        if (uVar6 <= uVar5) {
+          return 0xdd;
+        }
+        iVar4 = FUN_6f248ab0(iVar1,2,1);
+        if (iVar4 != 0) {
+          return 0xdd;
+        }
+        iVar4 = (**(code **)(*in_ECX + 0x308))(iVar1);
+        if (iVar4 == 0) {
+          return 0xdd;
+        }
+        iVar4 = (**(code **)(*in_ECX + 0x304))(iVar1);
+        if (iVar4 != 0) {
+          uVar3 = (**(code **)(*in_ECX + 0x300))(uVar3,iVar1);
+          return uVar3;
+        }
+        return 0xb7;
+      }
+      iVar7 = iVar7 + 1;
+      piVar2 = piVar2 + 1;
+    } while (iVar7 < *(int *)(iVar4 + 4));
+  }
+  return 0xdd;
+}
+
+### 0x6f3dca00
+
+undefined4 FUN_6f3dca00(undefined4 param_1,uint param_2)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  
+  uVar1 = FUN_6f3dc780(param_1,param_2);
+  iVar2 = FUN_6f6ace60();
+  if (((iVar2 == 0) && (iVar2 = FUN_6f63bb40(), iVar2 == 0)) && (iVar2 = FUN_6f66ec30(), iVar2 == 0)
+     ) {
+    return uVar1;
+  }
+  iVar2 = FUN_6f66ec30();
+  if ((iVar2 != 0) && ((param_2 >> 0x18) - 0x41 < 0x1a)) {
+    FUN_6f1c3330(param_1);
+    iVar2 = FUN_6f039860();
+    if (0 < iVar2) {
+      return 0;
+    }
+  }
+  return uVar1;
+}
+
+### 0x6f3dc780
+
+int FUN_6f3dc780(undefined4 param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int iVar3;
+  undefined4 uVar4;
+  
+  FUN_6f1c3330(param_1);
+  iVar1 = FUN_6f6ace60();
+  if (iVar1 == 0) {
+    iVar1 = FUN_6f63bb40();
+    if (iVar1 == 0) {
+      iVar1 = FUN_6f66ec30();
+      if (iVar1 == 0) {
+        return 0xdd;
+      }
+      iVar1 = FUN_6f669fc0();
+      iVar2 = FUN_6f039860();
+      if (iVar1 <= iVar2 / 10) {
+        uVar4 = FUN_6f671320();
+        iVar1 = FUN_6f3fc6d0(uVar4);
+        return (-(uint)(iVar1 != 0) & 0xfffffff7) + 9;
+      }
+    }
+    else {
+      iVar1 = FUN_6f63ae00();
+      iVar2 = FUN_6f039860();
+      if (iVar1 <= iVar2 / 10) {
+        iVar1 = FUN_6f63c430();
+        goto LAB_6f3dc7f2;
+      }
+    }
+  }
+  else {
+    FUN_6f6ac3c0();
+    iVar1 = FUN_6f6ac570();
+    iVar2 = FUN_6f039860();
+    if (iVar1 <= iVar2 / 10) {
+      iVar1 = FUN_6f6ad240();
+LAB_6f3dc7f2:
+      iVar2 = FUN_6f039860();
+      iVar3 = 0;
+      if (iVar2 / 10 < iVar1) {
+        iVar3 = 9;
+      }
+      return iVar3;
+    }
+  }
+  return 8;
+}
+
+### 0x6f3dca80
+
+undefined4 FUN_6f3dca80(int param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int local_8;
+  
+  FUN_6f1c3330(param_1);
+  FUN_6f3dc270(param_2,&param_1,&local_8);
+  iVar1 = FUN_6f039860();
+  if (iVar1 / 10 < param_1) {
+    return 8;
+  }
+  iVar1 = FUN_6f039860();
+  uVar2 = 0;
+  if (iVar1 / 10 < local_8) {
+    uVar2 = 9;
+  }
+  return uVar2;
+}
+
+### 0x6f3e0430
+
+undefined4 FUN_6f3e0430(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int *piVar1;
+  int iVar2;
+  undefined4 uVar3;
+  int iVar4;
+  uint uVar5;
+  int *in_ECX;
+  uint uVar6;
+  
+  piVar1 = (int *)in_ECX[0xc];
+  if (piVar1 == (int *)0x0) {
+    piVar1 = (int *)FUN_6f038ae0();
+  }
+  iVar2 = FUN_6f325fc0();
+  uVar5 = *(uint *)(iVar2 + 4);
+  uVar3 = (**(code **)(*piVar1 + 100))();
+  FUN_6f668890();
+  if (in_ECX[0x25] == 0) {
+    uVar6 = 0;
+    if (uVar5 != 0) {
+      piVar1 = *(int **)(iVar2 + 8);
+      do {
+        iVar2 = *piVar1;
+        if (param_1 == iVar2) {
+          iVar4 = FUN_6f1cce70(uVar3,param_2);
+          if (iVar4 != 0) {
+            uVar5 = FUN_6f6ac3c0();
+            uVar6 = FUN_6f6ad2e0();
+            if (uVar5 < uVar6) {
+              iVar4 = FUN_6f248ab0(iVar2,2,1);
+              if (iVar4 == 0) {
+                iVar4 = (**(code **)(*in_ECX + 0x308))(iVar2);
+                if (iVar4 != 0) {
+                  iVar4 = (**(code **)(*in_ECX + 0x304))(iVar2);
+                  if (iVar4 == 0) {
+                    return 0xb7;
+                  }
+                  uVar3 = (**(code **)(*in_ECX + 0x32c))(uVar3,iVar2);
+                  return uVar3;
+                }
+              }
+            }
+          }
+          return 0xdd;
+        }
+        uVar6 = uVar6 + 1;
+        piVar1 = piVar1 + 1;
+      } while (uVar6 < uVar5);
+    }
+  }
+  uVar3 = FUN_6f3df550(param_1,param_2,param_3);
+  return uVar3;
+}
+
+### 0x6f3ff8c0
+
+bool FUN_6f3ff8c0(void)
+
+{
+  int in_ECX;
+  
+  return *(int *)(in_ECX + 0xa4) != 0;
+}
+
+### 0x6f3fc090
+
+undefined4 FUN_6f3fc090(undefined4 *param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  int *in_ECX;
+  int local_8;
+  
+  iVar1 = FUN_6f037350();
+  if (iVar1 != 0) {
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+      iVar2 = iVar1;
+    }
+    if ((iVar2 != 0) && (*(int *)(iVar2 + 0x20) == 0)) {
+      iVar1 = (**(code **)(*in_ECX + 0x1e0))();
+      if ((iVar1 != 0) ||
+         ((iVar1 = (**(code **)(*in_ECX + 0x1e4))(), iVar1 != 0 || (in_ECX[0x15] == 0)))) {
+        return 1;
+      }
+      if (in_ECX[0xc] == 0) {
+        FUN_6f038ae0();
+      }
+      FUN_6f668890();
+      iVar1 = FUN_6f02a380(0);
+      if (iVar1 == 0) {
+        iVar1 = (**(code **)(*in_ECX + 0x1c))();
+      }
+      else {
+        iVar1 = in_ECX[0xd];
+      }
+      iVar2 = FUN_6f23d8f0(iVar1);
+      local_8 = 0;
+      iVar1 = FUN_6f2487c0(iVar1,0,&local_8,*(undefined4 *)(in_ECX[0x15] + 0x28));
+      uVar3 = 1;
+      if ((*(byte *)(in_ECX + 8) & 0x10) == 0) {
+        iVar1 = 1;
+      }
+      if (param_1 != (undefined4 *)0x0) {
+        if ((iVar2 == 0) || (local_8 == 0)) {
+          uVar3 = 0;
+        }
+        *param_1 = uVar3;
+      }
+      if (iVar2 == 0) {
+        return 0;
+      }
+      if (iVar1 != 0) {
+        return 1;
+      }
+      if (local_8 == 0) {
+        return 0;
+      }
+      iVar1 = FUN_6f1db000();
+      if (iVar1 == 0) {
+        return 0;
+      }
+      return 1;
+    }
+  }
+  return 0;
+}
+
+### 0x6f3fc250
+
+undefined4 FUN_6f3fc250(uint param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int *piVar3;
+  int in_ECX;
+  
+  uVar1 = FUN_6f3fc1c0(param_1);
+  iVar2 = FUN_6f6ace60();
+  if (((iVar2 == 0) && (iVar2 = FUN_6f63bb40(), iVar2 == 0)) && (iVar2 = FUN_6f66ec30(), iVar2 == 0)
+     ) {
+    return uVar1;
+  }
+  iVar2 = FUN_6f6ace60();
+  if (iVar2 == 0) {
+    iVar2 = FUN_6f66ec30();
+    if ((iVar2 == 0) || (0x19 < (param_1 >> 0x18) - 0x41)) {
+      return uVar1;
+    }
+    iVar2 = FUN_6f1db000();
+    if (iVar2 == 0) {
+      if (*(int *)(in_ECX + 0x30) == 0) {
+        FUN_6f038ae0();
+      }
+      FUN_6f668890();
+      uVar1 = FUN_6f2486d0(0x4845524f,0xb);
+      uVar1 = FUN_6f248960(param_1,uVar1,0,0);
+      return uVar1;
+    }
+  }
+  else {
+    iVar2 = FUN_6f04efb0();
+    if ((**(int **)(iVar2 + 0x10) == 0) || ((*(uint *)(**(int **)(iVar2 + 0x10) + 4) & 0x400) == 0))
+    {
+      piVar3 = *(int **)(in_ECX + 0x30);
+      if (piVar3 == (int *)0x0) {
+        piVar3 = (int *)FUN_6f038ae0();
+      }
+      (**(code **)(*piVar3 + 0xec))();
+      FUN_6f668890();
+      uVar1 = FUN_6f6ac3c0();
+      uVar1 = FUN_6f248960(param_1,uVar1,0,0);
+      return uVar1;
+    }
+  }
+  return 1;
+}
+
+### 0x6f3dc150
+
+void FUN_6f3dc150(uint param_1,undefined4 *param_2,undefined4 *param_3,undefined4 *param_4)
+
+{
+  int *piVar1;
+  int iVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  piVar1 = *(int **)(in_ECX + 0x30);
+  if (piVar1 == (int *)0x0) {
+    piVar1 = (int *)FUN_6f038ae0();
+  }
+  (**(code **)(*piVar1 + 0xec))();
+  FUN_6f668890();
+  *param_2 = 0;
+  *param_3 = 0;
+  *param_4 = 0;
+  iVar2 = FUN_6f6ace60();
+  if (((iVar2 == 0) && (iVar2 = FUN_6f63bb40(), iVar2 == 0)) && (iVar2 = FUN_6f66ec30(), iVar2 == 0)
+     ) {
+    return;
+  }
+  iVar2 = FUN_6f6ace60();
+  if (iVar2 != 0) {
+    FUN_6f6ac3c0();
+    uVar3 = FUN_6f6ac570();
+    *param_2 = uVar3;
+    uVar3 = FUN_6f6ad240();
+    *param_3 = uVar3;
+    *param_4 = 0;
+    return;
+  }
+  iVar2 = FUN_6f66ec30();
+  if (iVar2 != 0) {
+    if (((param_1 >> 0x18) - 0x41 < 0x1a) && (iVar2 = FUN_6f039860(), 0 < iVar2)) {
+      *param_2 = 0;
+      *param_3 = 0;
+      *param_4 = 1;
+      return;
+    }
+    uVar3 = FUN_6f669fc0();
+    *param_2 = uVar3;
+    uVar3 = FUN_6f671320();
+    *param_3 = uVar3;
+    *param_4 = 0;
+  }
+  return;
+}
+
+### 0x6f3e54f0
+
+void FUN_6f3e54f0(uint param_1,undefined4 param_2,undefined4 *param_3,undefined4 *param_4,
+                 undefined4 *param_5)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  
+  *param_3 = 0;
+  *param_4 = 0;
+  *param_5 = 0;
+  iVar1 = FUN_6f66ec30();
+  if (iVar1 != 0) {
+    FUN_6f1c3330(param_2);
+    if ((param_1 >> 0x18) - 0x41 < 0x1a) {
+      iVar1 = FUN_6f039860();
+      if (0 < iVar1) {
+        *param_3 = 0;
+        *param_4 = 0;
+        *param_5 = 1;
+        return;
+      }
+    }
+    uVar2 = FUN_6f669fc0();
+    *param_3 = uVar2;
+    uVar2 = FUN_6f671320();
+    *param_4 = uVar2;
+    *param_5 = 0;
+  }
+  return;
+}
+
+### 0x6f23db90
+
+int FUN_6f23db90(int param_1,int param_2,int param_3,int param_4,int param_5)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  int iVar3;
+  uint uVar4;
+  int *piVar5;
+  int iVar6;
+  int local_c;
+  
+  iVar2 = param_2;
+  if (param_2 == 0) {
+    return 0;
+  }
+  local_c = 0;
+  if (param_3 != 0) {
+    iVar1 = FUN_6f039860();
+    local_c = ((iVar1 / (int)((-(uint)(1 < param_1 + 0xbU) & 0xfffffff7) + 10)) * param_2) / 100;
+    if (param_5 != 0) {
+      FUN_6f249140(param_1 + 0x10,local_c);
+    }
+  }
+  iVar1 = param_2;
+  if (param_4 != 0) {
+    param_2 = 0;
+    uVar4 = 0;
+    piVar5 = (int *)(in_ECX + 0x1e4);
+    iVar1 = iVar2;
+    do {
+      if (0xb < uVar4) break;
+      if (uVar4 != *(byte *)(in_ECX + 0x30)) {
+        if (param_1 == 1) {
+          iVar3 = *piVar5;
+        }
+        else {
+          if (param_1 != 2) goto LAB_6f23dca1;
+          iVar3 = piVar5[0xd];
+        }
+        if ((iVar3 != 0) && (iVar3 = (iVar3 * iVar2) / 100, iVar3 != 0)) {
+          FUN_6f1c3330(uVar4);
+          iVar6 = iVar1;
+          if (iVar3 < iVar1) {
+            iVar6 = iVar3;
+          }
+          FUN_6f23db90(param_1,iVar6,1,0,0);
+          param_2 = param_2 + iVar6;
+          iVar1 = iVar1 - iVar6;
+        }
+      }
+LAB_6f23dca1:
+      piVar5 = piVar5 + 1;
+      uVar4 = uVar4 + 1;
+    } while (iVar1 != 0);
+    iVar2 = FUN_6f039860();
+    uVar4 = ((-(uint)(1 < param_1 + 0x11U) & 0xfffffff7) + 10) * param_2 + iVar2;
+    if ((param_1 + 0x11U < 2) && (10000000 < uVar4)) {
+      uVar4 = ~((int)uVar4 >> 0x1f) & 10000000;
+    }
+    FUN_6f039900(uVar4);
+  }
+  if (param_3 != 0) {
+    iVar2 = iVar1;
+    if (local_c < iVar1) {
+      iVar2 = local_c;
+    }
+    iVar1 = iVar1 - iVar2;
+  }
+  if (iVar1 != 0) {
+    if ((0 < iVar1) && (param_5 != 0)) {
+      FUN_6f249140(param_1 + 0xe,iVar1);
+    }
+    iVar2 = FUN_6f039860();
+    uVar4 = iVar1 + iVar2;
+    if ((param_1 - 1U < 2) && (10000000 < uVar4)) {
+      uVar4 = ~((int)uVar4 >> 0x1f) & 10000000;
+    }
+    FUN_6f039900(uVar4);
+  }
+  return iVar1;
+}
+
+### 0x6f23db10
+
+int FUN_6f23db10(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f23db90(1,param_1 * 10,param_2,param_3,param_4);
+  return iVar1 / 10;
+}
+
+### 0x6f23db50
+
+int FUN_6f23db50(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f23db90(2,param_1 * 10,param_2,param_3,param_4);
+  return iVar1 / 10;
+}
+
+### 0x6f039860
+
+undefined4 FUN_6f039860(void)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f037350();
+  return *(undefined4 *)(iVar1 + 0x78);
+}
+
+### 0x6f039900
+
+void FUN_6f039900(undefined4 param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  
+  iVar2 = FUN_6f037350();
+  uVar1 = *(undefined4 *)(iVar2 + 0x78);
+  *(undefined4 *)(iVar2 + 0x78) = param_1;
+  FUN_6f10d5d0(uVar1,0);
+  return;
+}
+
+### 0x6f249140
+
+void FUN_6f249140(int param_1,int param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  iVar1 = FUN_6f039860();
+  uVar2 = ((-(uint)(1 < param_1 - 1U) & 0xfffffff7) + 10) * param_2 + iVar1;
+  if ((param_1 - 1U < 2) && (10000000 < uVar2)) {
+    uVar2 = ~((int)uVar2 >> 0x1f) & 10000000;
+  }
+  FUN_6f039900(uVar2);
+  return;
+}
+
+### 0x6f23dac0
+
+void FUN_6f23dac0(int param_1)
+
+{
+  uint uVar1;
+  int iVar2;
+  uint uVar3;
+  int in_ECX;
+  
+  iVar2 = FUN_6f039860();
+  FUN_6f039900(iVar2 + param_1);
+  uVar1 = *(uint *)(in_ECX + 0x24c);
+  uVar3 = FUN_6f039860();
+  if (uVar1 < uVar3) {
+    *(uint *)(in_ECX + 0x24c) = uVar3;
+  }
+  return;
+}
+
+### 0x6f662900
+
+uint FUN_6f662900(void)
+
+{
+  int *piVar1;
+  uint *puVar2;
+  uint uVar3;
+  uint in_ECX;
+  
+  uVar3 = FUN_6f17a710();
+  if (DAT_6fbec494 != 0xffffffff) {
+    piVar1 = (int *)(DAT_6fbec48c + (DAT_6fbec494 & uVar3) * 0xc);
+    for (puVar2 = (uint *)piVar1[2]; 0 < (int)puVar2; puVar2 = *(uint **)(*piVar1 + 4 + (int)puVar2)
+        ) {
+      if ((*puVar2 == uVar3) && (puVar2[5] == in_ECX)) {
+        return puVar2[0x18];
+      }
+    }
+  }
+  return 0;
+}
+
+### 0x6f662960
+
+uint FUN_6f662960(void)
+
+{
+  int *piVar1;
+  uint *puVar2;
+  uint uVar3;
+  uint in_ECX;
+  
+  uVar3 = FUN_6f17a710();
+  if (DAT_6fbec494 != 0xffffffff) {
+    piVar1 = (int *)(DAT_6fbec48c + (DAT_6fbec494 & uVar3) * 0xc);
+    for (puVar2 = (uint *)piVar1[2]; 0 < (int)puVar2; puVar2 = *(uint **)(*piVar1 + 4 + (int)puVar2)
+        ) {
+      if ((*puVar2 == uVar3) && (puVar2[5] == in_ECX)) {
+        return puVar2[0x17];
+      }
+    }
+  }
+  return 0;
+}
+
+### 0x6f407cd0
+
+undefined4 FUN_6f407cd0(int param_1)
+
+{
+  uint uVar1;
+  int iVar2;
+  uint uVar3;
+  undefined4 uVar4;
+  int *piVar5;
+  int *piVar6;
+  int iVar7;
+  int *in_ECX;
+  uint *puVar8;
+  undefined4 *puVar9;
+  undefined4 uVar10;
+  undefined4 uVar11;
+  undefined4 local_40;
+  undefined4 local_3c;
+  undefined4 local_38;
+  undefined4 local_34;
+  undefined4 local_30;
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  int local_1c;
+  undefined4 local_18;
+  int *local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8e8c48;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  uVar1 = *(uint *)(param_1 + 8);
+  if (((uVar1 < 0xc) || (uVar1 == 0xd01c1)) ||
+     (iVar2 = FUN_6f63bb40(DAT_6fb6a774 ^ (uint)&stack0xfffffffc), iVar2 == 0)) {
+    uVar4 = FUN_6f406410(param_1);
+    ExceptionList = local_10;
+    return uVar4;
+  }
+  uVar3 = 0;
+  puVar8 = (uint *)(in_ECX + 0x33);
+  while ((*puVar8 == 0 || (uVar1 != *puVar8))) {
+    if ((puVar8[1] != 0) && (uVar1 == puVar8[1])) {
+      uVar3 = uVar3 + 1;
+      break;
+    }
+    if ((in_ECX[uVar3 + 0x35] != 0) && (uVar1 == in_ECX[uVar3 + 0x35])) {
+      uVar3 = uVar3 + 2;
+      break;
+    }
+    if ((in_ECX[uVar3 + 0x36] != 0) && (uVar1 == in_ECX[uVar3 + 0x36])) {
+      uVar3 = uVar3 + 3;
+      break;
+    }
+    if ((in_ECX[uVar3 + 0x37] != 0) && (uVar1 == in_ECX[uVar3 + 0x37])) {
+      uVar3 = uVar3 + 4;
+      break;
+    }
+    if ((in_ECX[uVar3 + 0x38] != 0) && (uVar1 == in_ECX[uVar3 + 0x38])) {
+      uVar3 = uVar3 + 5;
+      break;
+    }
+    uVar3 = uVar3 + 6;
+    puVar8 = puVar8 + 6;
+    if (0xb < uVar3) {
+      ExceptionList = local_10;
+      return 0;
+    }
+  }
+  if (0xb < uVar3) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  FUN_6f35e390(*(undefined4 *)(param_1 + 0xc));
+  local_8 = 0;
+  if (local_14 != (int *)0x0) {
+    uVar4 = (**(code **)(*local_14 + 100))();
+    local_18 = uVar4;
+    iVar2 = (**(code **)(*in_ECX + 0x300))(uVar4,uVar1);
+    if (iVar2 == 0) {
+      FUN_6f1c3330(uVar4);
+      uVar11 = 0;
+      uVar10 = 0;
+      uVar4 = 0;
+      iVar2 = FUN_6f63ae00(0,0,0);
+      FUN_6f23db10(-iVar2,uVar4,uVar10,uVar11);
+      uVar11 = 0;
+      uVar10 = 0;
+      uVar4 = 0;
+      iVar2 = FUN_6f63c430(0,0,0);
+      FUN_6f23db50(-iVar2,uVar4,uVar10,uVar11);
+      uVar4 = local_18;
+      piVar5 = (int *)(**(code **)(*in_ECX + 0x340))(local_18);
+      if (piVar5 == (int *)0x0) {
+        piVar6 = (int *)in_ECX[0xc];
+        if (piVar6 == (int *)0x0) {
+          piVar6 = (int *)FUN_6f038ae0();
+        }
+        (**(code **)(*piVar6 + 0xb8))(&local_40);
+        FUN_6f03b720(uVar4);
+        puVar9 = &local_34;
+        local_34 = local_40;
+        local_30 = local_3c;
+        local_2c = local_38;
+      }
+      else {
+        (**(code **)(*piVar5 + 0xb8))(&local_34);
+        FUN_6f03b720(uVar4);
+        puVar9 = &local_40;
+        local_40 = local_34;
+        local_3c = local_30;
+        local_38 = local_2c;
+      }
+      local_28 = *puVar9;
+      local_24 = puVar9[1];
+      local_20 = puVar9[2];
+      local_40 = local_34;
+      local_3c = local_30;
+      local_38 = local_2c;
+      iVar2 = FUN_6f63a040(&local_24);
+      local_1c = in_ECX[0xc];
+      if (local_1c == 0) {
+        local_1c = FUN_6f038ae0();
+      }
+      FUN_6f5e35e0(piVar5,local_18);
+      if ((piVar5 != (int *)0x0) &&
+         (iVar7 = FUN_6f651470(0,*(uint *)(iVar2 + 0x20) >> 0xb & 1,1), iVar7 == 0)) {
+        FUN_6f65f2d0(piVar5,iVar2);
+        FUN_6f64be90(iVar2,0);
+      }
+      FUN_6f3e80e0(uVar1);
+      uVar4 = 1;
+      goto LAB_6f407f3c;
+    }
+  }
+  uVar4 = 0;
+LAB_6f407f3c:
+  local_8 = 0xffffffff;
+  if (local_14 != (int *)0x0) {
+    piVar5 = local_14 + 1;
+    *piVar5 = *piVar5 + -1;
+    if (*piVar5 == 0) {
+      (**(code **)*local_14)();
+    }
+  }
+  ExceptionList = local_10;
+  return uVar4;
+}
+
+### 0x6f211930
+
+uint * FUN_6f211930(uint param_1,int param_2)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint *puVar3;
+  int iVar4;
+  int in_ECX;
+  
+  uVar1 = FUN_6f17a710();
+  if (*(uint *)(in_ECX + 0x28) != 0xffffffff) {
+    uVar2 = *(uint *)(in_ECX + 0x28) & uVar1;
+    for (puVar3 = *(uint **)(*(int *)(in_ECX + 0x20) + 8 + uVar2 * 0xc); 0 < (int)puVar3;
+        puVar3 = *(uint **)(*(int *)(*(int *)(in_ECX + 0x20) + uVar2 * 0xc) + 4 + (int)puVar3)) {
+      if ((*puVar3 == uVar1) && (puVar3[5] == param_1)) {
+        return puVar3;
+      }
+    }
+  }
+  if (param_2 == 0) {
+    puVar3 = (uint *)0x0;
+  }
+  else {
+    puVar3 = (uint *)FUN_6f21ca60(uVar1,0,0);
+    *puVar3 = uVar1;
+    puVar3[5] = param_1;
+    iVar4 = FUN_6f6ace60();
+    if (iVar4 != 0) {
+      puVar3[0xc] = puVar3[0xc] | 2;
+      return puVar3;
+    }
+    iVar4 = FUN_6f32df80();
+    if (iVar4 != 0) {
+      puVar3[0xc] = puVar3[0xc] | 4;
+      return puVar3;
+    }
+    iVar4 = FUN_6f66ec30();
+    if (iVar4 != 0) {
+      puVar3[0xc] = puVar3[0xc] | 8;
+      return puVar3;
+    }
+  }
+  return puVar3;
+}
+
+### 0x6f215f40
+
+void FUN_6f215f40(undefined4 param_1,uint param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  
+  FUN_6f211930(param_1,0);
+  FUN_6f04f110(5);
+  if ((param_2 & 0x20) == 0) {
+    for (iVar1 = FUN_6f323bd0(); iVar1 != 0; iVar1 = iVar1 + -1) {
+      uVar3 = param_2;
+      uVar2 = FUN_6f323bf0(param_2);
+      FUN_6f215f40(uVar2,uVar3);
+    }
+  }
+  if (((param_2 & 8) != 0) && (iVar1 = FUN_6f3272e0(), iVar1 != 0)) {
+    do {
+      iVar1 = iVar1 + -1;
+      uVar3 = param_2 | 2;
+      uVar2 = FUN_6f327320(0);
+      FUN_6f215f40(uVar2,uVar3);
+    } while (iVar1 != 0);
+  }
+  FUN_6f771125();
+  return;
+}
+
+### 0x6f1c3330
+
+undefined4 FUN_6f1c3330(int param_1)
+
+{
+  int in_ECX;
+  
+  return *(undefined4 *)(in_ECX + 0x58 + param_1 * 4);
+}
+
+### 0x6f037350
+
+int FUN_6f037350(void)
+
+{
+  int iVar1;
+  int iVar2;
+  uint in_ECX;
+  int in_EDX;
+  
+  if ((int)in_ECX < 0) {
+    if (*(uint *)(DAT_6fbe40a8 + 0x3c) <= (in_ECX & 0x7fffffff)) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + in_ECX * 8);
+  }
+  else {
+    if (*(uint *)(DAT_6fbe40a8 + 0x1c) <= in_ECX) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + in_ECX * 8);
+  }
+  if (iVar1 != -2) {
+    return 0;
+  }
+  if ((int)in_ECX < 0) {
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + 4 + in_ECX * 8);
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0x18) == in_EDX) {
+      iVar2 = iVar1;
+    }
+    return iVar2;
+  }
+  iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + 4 + in_ECX * 8);
+  iVar2 = 0;
+  if (*(int *)(iVar1 + 0x18) == in_EDX) {
+    iVar2 = iVar1;
+  }
+  return iVar2;
+}
+
+### 0x6f668890
+
+undefined4 FUN_6f668890(void)
+
+{
+  undefined4 uVar1;
+  int *in_ECX;
+  
+  if (DAT_6fbe4238 == 0) {
+    return 0;
+  }
+  uVar1 = (**(code **)(*in_ECX + 0xec))();
+  uVar1 = FUN_6f1c3330(uVar1);
+  return uVar1;
+}
+
+四 关键体汇编（procedure_assembly 原文；伪码 ECX/EDX 传递不显形处以此定序）
+
+### 0x6f23dac0
+0x6f23dac0: PUSH EBP
+0x6f23dac1: MOV EBP, ESP
+0x6f23dac3: PUSH EBX
+0x6f23dac4: MOV EBX, ECX
+0x6f23dac6: PUSH ESI
+0x6f23dac7: PUSH EDI
+0x6f23dac8: LEA ECX, [EBX + 0x90]
+0x6f23dace: CALL 0x6f039860
+0x6f23dad3: ADD EAX, dword ptr [EBP + 0x8]
+0x6f23dad6: LEA ECX, [EBX + 0x90]
+0x6f23dadc: PUSH EAX
+0x6f23dadd: CALL 0x6f039900
+0x6f23dae2: MOV ESI, dword ptr [EBX + 0x24c]
+0x6f23dae8: LEA ECX, [EBX + 0x90]
+0x6f23daee: CALL 0x6f039860
+0x6f23daf3: CMP EAX, ESI
+0x6f23daf5: JBE 0x6f23dafd
+0x6f23daf7: MOV dword ptr [EBX + 0x24c], EAX
+0x6f23dafd: POP EDI
+0x6f23dafe: POP ESI
+0x6f23daff: POP EBX
+0x6f23db00: POP EBP
+0x6f23db01: RET 0x4
+
+### 0x6f039860
+0x6f039860: MOV EDX, dword ptr [ECX + 0xc]
+0x6f039863: MOV ECX, dword ptr [ECX + 0x8]
+0x6f039866: CALL 0x6f037350
+0x6f03986b: MOV EAX, dword ptr [EAX + 0x78]
+0x6f03986e: RET
+
+### 0x6f23db90
+0x6f23db90: PUSH EBP
+0x6f23db91: MOV EBP, ESP
+0x6f23db93: SUB ESP, 0x14
+0x6f23db96: PUSH ESI
+0x6f23db97: MOV ESI, dword ptr [EBP + 0xc]
+0x6f23db9a: MOV EDX, ECX
+0x6f23db9c: MOV dword ptr [EBP + -0x4], EDX
+0x6f23db9f: TEST ESI, ESI
+0x6f23dba1: JNZ 0x6f23dbac
+0x6f23dba3: XOR EAX, EAX
+0x6f23dba5: POP ESI
+0x6f23dba6: MOV ESP, EBP
+0x6f23dba8: POP EBP
+0x6f23dba9: RET 0x14
+0x6f23dbac: CMP dword ptr [EBP + 0x10], 0x0
+0x6f23dbb0: PUSH EBX
+0x6f23dbb1: MOV EBX, dword ptr [EBP + 0x8]
+0x6f23dbb4: PUSH EDI
+0x6f23dbb5: MOV dword ptr [EBP + -0x8], 0x0
+0x6f23dbbc: MOV EDI, 0x1
+0x6f23dbc1: JZ 0x6f23dc13
+0x6f23dbc3: LEA ECX, [EBX + 0x10]
+0x6f23dbc6: SHL ECX, 0x4
+0x6f23dbc9: ADD ECX, EDX
+0x6f23dbcb: CALL 0x6f039860
+0x6f23dbd0: MOV EDX, EAX
+0x6f23dbd2: LEA EAX, [EBX + 0xb]
+0x6f23dbd5: CMP EDI, EAX
+0x6f23dbd7: MOV EAX, EDX
+0x6f23dbd9: CDQ
+0x6f23dbda: SBB ECX, ECX
+0x6f23dbdc: AND ECX, 0xfffffff7
+0x6f23dbdf: ADD ECX, 0xa
+0x6f23dbe2: IDIV ECX
+0x6f23dbe4: MOV ECX, EAX
+0x6f23dbe6: MOV EAX, 0x51eb851f
+0x6f23dbeb: IMUL ECX, ESI
+0x6f23dbee: IMUL ECX
+0x6f23dbf0: SAR EDX, 0x5
+0x6f23dbf3: MOV EAX, EDX
+0x6f23dbf5: SHR EAX, 0x1f
+0x6f23dbf8: ADD EAX, EDX
+0x6f23dbfa: CMP dword ptr [EBP + 0x18], 0x0
+0x6f23dbfe: MOV dword ptr [EBP + -0x8], EAX
+0x6f23dc01: JZ 0x6f23dc10
+0x6f23dc03: MOV ECX, dword ptr [EBP + -0x4]
+0x6f23dc06: PUSH EAX
+0x6f23dc07: LEA EAX, [EBX + 0x10]
+0x6f23dc0a: PUSH EAX
+0x6f23dc0b: CALL 0x6f249140
+0x6f23dc10: MOV EDX, dword ptr [EBP + -0x4]
+0x6f23dc13: CMP dword ptr [EBP + 0x14], 0x0
+0x6f23dc17: JZ 0x6f23dcfa
+0x6f23dc1d: MOV EAX, [0x6fbe4238]
+0x6f23dc22: XOR EDI, EDI
+0x6f23dc24: MOV dword ptr [EBP + 0xc], EDI
+0x6f23dc27: XOR EBX, EBX
+0x6f23dc29: LEA EDI, [EDX + 0x1e4]
+0x6f23dc2f: MOV dword ptr [EBP + -0x10], EAX
+0x6f23dc32: MOV dword ptr [EBP + -0xc], ESI
+0x6f23dc35: MOV dword ptr [EBP + 0x14], EDI
+0x6f23dc38: CMP EBX, 0xc
+0x6f23dc3b: JNC 0x6f23dcac
+0x6f23dc3d: MOVZX EAX, byte ptr [EDX + 0x30]
+0x6f23dc41: CMP EBX, EAX
+0x6f23dc43: JZ 0x6f23dca1
+0x6f23dc45: MOV EAX, dword ptr [EBP + 0x8]
+0x6f23dc48: DEC EAX
+0x6f23dc49: JZ 0x6f23dc53
+0x6f23dc4b: DEC EAX
+0x6f23dc4c: JNZ 0x6f23dca1
+0x6f23dc4e: MOV ECX, dword ptr [EDI + 0x34]
+0x6f23dc51: JMP 0x6f23dc55
+0x6f23dc53: MOV ECX, dword ptr [EDI]
+0x6f23dc55: TEST ECX, ECX
+0x6f23dc57: JZ 0x6f23dca1
+0x6f23dc59: IMUL ECX, dword ptr [EBP + -0xc]
+0x6f23dc5d: MOV EAX, 0x51eb851f
+0x6f23dc62: IMUL ECX
+0x6f23dc64: SAR EDX, 0x5
+0x6f23dc67: MOV EAX, EDX
+0x6f23dc69: SHR EAX, 0x1f
+0x6f23dc6c: ADD EAX, EDX
+0x6f23dc6e: MOV dword ptr [EBP + -0x14], EAX
+0x6f23dc71: JZ 0x6f23dc9e
+0x6f23dc73: MOV ECX, dword ptr [EBP + -0x10]
+0x6f23dc76: PUSH EBX
+0x6f23dc77: CALL 0x6f1c3330
+0x6f23dc7c: CMP dword ptr [EBP + -0x14], ESI
+0x6f23dc7f: MOV EDI, ESI
+0x6f23dc81: PUSH 0x0
+0x6f23dc83: CMOVL EDI, dword ptr [EBP + -0x14]
+0x6f23dc87: MOV ECX, EAX
+0x6f23dc89: PUSH 0x0
+0x6f23dc8b: PUSH 0x1
+0x6f23dc8d: PUSH EDI
+0x6f23dc8e: PUSH dword ptr [EBP + 0x8]
+0x6f23dc91: CALL 0x6f23db90
+0x6f23dc96: ADD dword ptr [EBP + 0xc], EDI
+0x6f23dc99: SUB ESI, EDI
+0x6f23dc9b: MOV EDI, dword ptr [EBP + 0x14]
+0x6f23dc9e: MOV EDX, dword ptr [EBP + -0x4]
+0x6f23dca1: ADD EDI, 0x4
+0x6f23dca4: INC EBX
+0x6f23dca5: MOV dword ptr [EBP + 0x14], EDI
+0x6f23dca8: TEST ESI, ESI
+0x6f23dcaa: JNZ 0x6f23dc38
+0x6f23dcac: MOV EBX, dword ptr [EBP + 0x8]
+0x6f23dcaf: LEA EAX, [EBX + 0x16]
+0x6f23dcb2: SHL EAX, 0x4
+0x6f23dcb5: ADD EAX, EDX
+0x6f23dcb7: MOV ECX, EAX
+0x6f23dcb9: MOV dword ptr [EBP + 0x8], EAX
+0x6f23dcbc: CALL 0x6f039860
+0x6f23dcc1: LEA ECX, [EBX + 0x11]
+0x6f23dcc4: MOV EDX, 0x1
+0x6f23dcc9: CMP EDX, ECX
+0x6f23dccb: SBB EDX, EDX
+0x6f23dccd: AND EDX, 0xfffffff7
+0x6f23dcd0: ADD EDX, 0xa
+0x6f23dcd3: IMUL EDX, dword ptr [EBP + 0xc]
+0x6f23dcd7: ADD EDX, EAX
+0x6f23dcd9: CMP ECX, 0x1
+0x6f23dcdc: JA 0x6f23dcf1
+0x6f23dcde: CMP EDX, 0x989680
+0x6f23dce4: JBE 0x6f23dcf1
+0x6f23dce6: SAR EDX, 0x1f
+0x6f23dce9: NOT EDX
+0x6f23dceb: AND EDX, 0x989680
+0x6f23dcf1: MOV ECX, dword ptr [EBP + 0x8]
+0x6f23dcf4: PUSH EDX
+0x6f23dcf5: CALL 0x6f039900
+0x6f23dcfa: CMP dword ptr [EBP + 0x10], 0x0
+0x6f23dcfe: JZ 0x6f23dd0b
+0x6f23dd00: CMP dword ptr [EBP + -0x8], ESI
+0x6f23dd03: MOV EAX, ESI
+0x6f23dd05: CMOVL EAX, dword ptr [EBP + -0x8]
+0x6f23dd09: SUB ESI, EAX
+0x6f23dd0b: TEST ESI, ESI
+0x6f23dd0d: JZ 0x6f23dd5b
+0x6f23dd0f: MOV EDI, dword ptr [EBP + -0x4]
+0x6f23dd12: JLE 0x6f23dd26
+0x6f23dd14: CMP dword ptr [EBP + 0x18], 0x0
+0x6f23dd18: JZ 0x6f23dd26
+0x6f23dd1a: PUSH ESI
+0x6f23dd1b: LEA EAX, [EBX + 0xe]
+0x6f23dd1e: MOV ECX, EDI
+0x6f23dd20: PUSH EAX
+0x6f23dd21: CALL 0x6f249140
+0x6f23dd26: LEA EAX, [EBX + 0x4]
+0x6f23dd29: SHL EAX, 0x4
+0x6f23dd2c: ADD EDI, EAX
+0x6f23dd2e: MOV ECX, EDI
+0x6f23dd30: CALL 0x6f039860
+0x6f23dd35: LEA EDX, [ESI + EAX*0x1]
+0x6f23dd38: LEA EAX, [EBX + -0x1]
+0x6f23dd3b: CMP EAX, 0x1
+0x6f23dd3e: JA 0x6f23dd53
+0x6f23dd40: CMP EDX, 0x989680
+0x6f23dd46: JBE 0x6f23dd53
+0x6f23dd48: SAR EDX, 0x1f
+0x6f23dd4b: NOT EDX
+0x6f23dd4d: AND EDX, 0x989680
+0x6f23dd53: PUSH EDX
+0x6f23dd54: MOV ECX, EDI
+0x6f23dd56: CALL 0x6f039900
+0x6f23dd5b: POP EDI
+0x6f23dd5c: POP EBX
+0x6f23dd5d: MOV EAX, ESI
+0x6f23dd5f: POP ESI
+0x6f23dd60: MOV ESP, EBP
+0x6f23dd62: POP EBP
+0x6f23dd63: RET 0x14
+
+### 0x6f23db10
+0x6f23db10: PUSH EBP
+0x6f23db11: MOV EBP, ESP
+0x6f23db13: PUSH dword ptr [EBP + 0x14]
+0x6f23db16: MOV EAX, dword ptr [EBP + 0x8]
+0x6f23db19: PUSH dword ptr [EBP + 0x10]
+0x6f23db1c: PUSH dword ptr [EBP + 0xc]
+0x6f23db1f: LEA EAX, [EAX + EAX*0x4]
+0x6f23db22: ADD EAX, EAX
+0x6f23db24: PUSH EAX
+0x6f23db25: PUSH 0x1
+0x6f23db27: CALL 0x6f23db90
+0x6f23db2c: MOV ECX, EAX
+0x6f23db2e: MOV EAX, 0x66666667
+0x6f23db33: IMUL ECX
+0x6f23db35: SAR EDX, 0x2
+0x6f23db38: MOV EAX, EDX
+0x6f23db3a: SHR EAX, 0x1f
+0x6f23db3d: ADD EAX, EDX
+0x6f23db3f: POP EBP
+0x6f23db40: RET 0x10
+
+### 0x6f249140
+0x6f249140: PUSH EBP
+0x6f249141: MOV EBP, ESP
+0x6f249143: PUSH ESI
+0x6f249144: MOV ESI, dword ptr [EBP + 0x8]
+0x6f249147: PUSH EDI
+0x6f249148: LEA EDI, [ESI + 0x4]
+0x6f24914b: SHL EDI, 0x4
+0x6f24914e: ADD EDI, ECX
+0x6f249150: MOV ECX, EDI
+0x6f249152: CALL 0x6f039860
+0x6f249157: MOV EDX, 0x1
+0x6f24915c: LEA ECX, [ESI + -0x1]
+0x6f24915f: CMP EDX, ECX
+0x6f249161: SBB EDX, EDX
+0x6f249163: AND EDX, 0xfffffff7
+0x6f249166: ADD EDX, 0xa
+0x6f249169: IMUL EDX, dword ptr [EBP + 0xc]
+0x6f24916d: ADD EDX, EAX
+0x6f24916f: LEA EAX, [ESI + -0x1]
+0x6f249172: CMP EAX, 0x1
+0x6f249175: JA 0x6f24918a
+0x6f249177: CMP EDX, 0x989680
+0x6f24917d: JBE 0x6f24918a
+0x6f24917f: SAR EDX, 0x1f
+0x6f249182: NOT EDX
+0x6f249184: AND EDX, 0x989680
+0x6f24918a: PUSH EDX
+0x6f24918b: MOV ECX, EDI
+0x6f24918d: CALL 0x6f039900
+0x6f249192: POP EDI
+0x6f249193: POP ESI
+0x6f249194: POP EBP
+0x6f249195: RET 0x8

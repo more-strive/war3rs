@@ -1,0 +1,4 @@
+{"calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f23dac0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f039860"}}
+]}
