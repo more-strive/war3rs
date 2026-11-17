@@ -26,6 +26,12 @@
 //!   普查（三模型 54 集）：sum(MTGC)==MATS 数 54/54、GNDX max<组数全过、
 //!   非恒等映射常态（MainMenu3d 509/529 组——组 0=[255]、组 1=[255,256]）、
 //!   节点 id 域越 u8（mats_max=373——引擎 u16 数组同证，本面 `u16` 域）。
+//!   **ak 班装载侧定谳**（事实㉓）：运行期矩阵组带=FUN_6f749a00 三段装载
+//!   ——源 `[文档+0x70 计数]/[+0x74 基]` 0x18 步长记录 `{+0 值,+0xc 长,
+//!   +0x10 u16 指针}`→槽 `[模型对象+0x74]`（与 FUN_6f749c10 准备体互补）
+//!   ——**u16 域证据闭合**；渲染分派形=FUN_6f7c0c20 侵入链循环虚调
+//!   `节点+0x10 对象 vtable 槽 0x10c`（this=[帧对象+4]——求值本体未达，
+//!   多骨组合语义维持沿留）。
 //!   **多骨组组合语义未证**（等权/加权混合沿留 vt+0x10c 求值真身取证）：
 //!   首组员刚性承载+`multi_group_vertices` 审计计数，不宣称原版行为。
 //! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
@@ -416,6 +422,79 @@ pub enum VertexNodeMapError {
     },
 }
 
+// ─────────────────────────
+// ak 班消费（E-0235 增补 ak：管理器/装载带/渲染分派形——2026-11-17）
+// ─────────────────────────
+
+/// 模型管理器静态槽（0x6fbedf5c；FUN_6f748610@0x6f7486e3 后 CALL
+/// FUN_6f748c90 GetOrInsert——.bss 全零=CRT 初始化器表注册，E-0232 表2 同族）。
+pub const MODEL_MANAGER_SLOT: u32 = 0x6fbe_df5c;
+/// 管理器 ctor VA（FUN_6f94ca70——TSHashTable<CliffModelHash,
+/// HASHKEY_STRI>::vftable，RTTI 直名三站互证）。
+pub const MODEL_MANAGER_CTOR: u32 = 0x6f94_ca70;
+/// 节点分配标签（`AUCliffModelHash`——Ordinal_401(…,param_3|8)+侵入双链插入）。
+pub const MODEL_NODE_TAG: &str = "AUCliffModelHash";
+/// 渲染分派体 VA（FUN_6f7c0c20：侵入链 for 循环，虚调=节点+0x10 对象
+/// vtable **槽 0x10c**；this=[帧对象+4] 渲染宿主——62 callers 站表在 raw L）。
+pub const FN_RENDER_DISPATCH: u32 = 0x6f7c_0c20;
+/// 求值槽位（vtable+0x10c——**求值本体未达**〔ak 沿留：渲染链对象 ctor
+/// 两跳负结果〕：插值语义/四元数布局/多骨组合语义维持沿留）。
+pub const EVAL_VTABLE_SLOT: u32 = 0x10c;
+/// 矩阵组带装载体 VA（FUN_6f749a00：geoset 环+序列环+矩阵组带三段——
+/// 源 `[文档+0x70 计数]/[+0x74 基]` 0x18 步长记录→槽 `[模型对象+0x74]`）。
+pub const FN_MATRIX_BAND_LOAD: u32 = 0x6f74_9a00;
+/// 渲染档位映射体 VA（FUN_6f7499e0——16B：4→3/5→4/其余→0；事实⑭「游标
+/// 对」措辞收窄为档位映射）。
+pub const FN_RENDER_TIER_MAP: u32 = 0x6f74_99e0;
+
+/// 渲染档位映射（FUN_6f7499e0 体级：4→3、5→4、其余→0）。
+pub const fn render_tier_map(input: u32) -> u32 {
+    match input {
+        4 => 3,
+        5 => 4,
+        _ => 0,
+    }
+}
+
+/// 运行期矩阵组带记录（事实㉓ 装载侧形状：0x18 步长 `{+0 值,+0xc 长,
+/// +0x10 u16 指针}`→模型对象+0x74——**u16 域证据闭合**）。
+///
+/// `value`（+0）业务语义未证（矩阵槽候选——求值本体未达）；`members`
+/// （+0x10 u16 指针）=组员节点 id 表（长度域 +0xc 由 Vec 承载）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeMatrixGroup {
+    pub value: u32,
+    pub members: Vec<u16>,
+}
+
+/// 解析域→运行期带形状（装载体消费面：`Geoset::matrix_groups` 域成员表
+/// →`{value,members}` 记录族；`value`=组下标承载注记〔+0 值域未证〕；
+/// 表失配=结构化 Err 同 [`VertexNodeMapError::GroupTableMismatch`] 口径）。
+pub fn runtime_matrix_band(
+    model: &crate::model::MdlxModel,
+) -> Result<Vec<Vec<RuntimeMatrixGroup>>, crate::model::MdlxError> {
+    let mut out = Vec::with_capacity(model.geosets.len());
+    for gs in &model.geosets {
+        let groups = gs
+            .matrix_groups()
+            .ok_or(crate::model::MdlxError::SectionLengthOverrun {
+                tag: u32::from_le_bytes(*b"GEOS"),
+                offset: 0,
+                length: 0,
+            })?;
+        let band = groups
+            .iter()
+            .enumerate()
+            .map(|(gi, members)| RuntimeMatrixGroup {
+                value: gi as u32,
+                members: members.iter().map(|&m| m as u16).collect(),
+            })
+            .collect();
+        out.push(band);
+    }
+    Ok(out)
+}
+
 /// GNDX→组→组员节点带下标解析（单一源：entity_render/game_frame/
 /// menu_preview 三装配方同源；`matrix_indices.get(k).copied().unwrap_or(0)`
 /// 直寻旧承载全数退役——非恒等映射常态下直寻=错骨）。
@@ -488,6 +567,37 @@ pub fn resolve_vertex_nodes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ak 班消费面：档位映射+运行期带形状（合成）。
+    #[test]
+    fn ak_tier_map_and_band_shape() {
+        assert_eq!(render_tier_map(4), 3);
+        assert_eq!(render_tier_map(5), 4);
+        assert_eq!(render_tier_map(0), 0);
+        assert_eq!(render_tier_map(9), 0, "其余→0");
+        assert_eq!(MODEL_MANAGER_SLOT, 0x6fbe_df5c);
+        assert_eq!(MODEL_MANAGER_CTOR, 0x6f94_ca70);
+        assert_eq!(MODEL_NODE_TAG, "AUCliffModelHash");
+        assert_eq!(FN_RENDER_DISPATCH, 0x6f7c_0c20);
+        assert_eq!(EVAL_VTABLE_SLOT, 0x10c);
+        assert_eq!(FN_MATRIX_BAND_LOAD, 0x6f74_9a00);
+        assert_eq!(FN_RENDER_TIER_MAP, 0x6f74_99e0);
+        // 带形状（合成模型：两组——单员+双员）。
+        let mut gs = crate::model::Geoset::default();
+        gs.positions = vec![[0.0; 3]; 3];
+        gs.indices = vec![0, 1, 2];
+        gs.matrix_indices = vec![0, 1, 1];
+        gs.matrix_group_counts = vec![1, 2];
+        gs.matrix_nodes = vec![255, 0, 256];
+        let mut m = crate::model::MdlxModel::default();
+        m.geosets.push(gs);
+        let band = runtime_matrix_band(&m).expect("带构建");
+        assert_eq!(band.len(), 1);
+        assert_eq!(band[0].len(), 2);
+        assert_eq!(band[0][0].members, &[255]);
+        assert_eq!(band[0][1].members, &[0, 256], "u16 域（256>u8）");
+        assert_eq!(band[0][1].value, 1, "组下标承载注记");
+    }
 
     #[test]
     fn quat_slerp_identity() {
