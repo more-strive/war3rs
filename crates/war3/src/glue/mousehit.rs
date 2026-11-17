@@ -20,10 +20,18 @@
 //!   {键 0x40090064、钮、this}→this 槽4 fire→观察者桶走查=屏槽3 case）；
 //!   平行件 0x40090065（通知）/0x40090067（拖跟）。
 //!
-//! **本面边界（未证不实现）**：候选解析的**子树游走体未取得**（未决①
-//! ——hover→DAT_6fbb9d90/DAT_6fbb9d7c 维护方未证）⇒ 候选集与序=调用方
-//! 显式输入（[`HitCandidate`] 表），不做树遍历推断；拖出/取消逐句（未决②）
-//! 不建模；CEditBox 族覆写槽 14/15/16（插字符定位面）不入本刀。
+//! **⑧命中定位模型（hitwalk 班收口·未决① 销案）**：**分层委托定谳**——
+//! 三级链目标（DAT_6fbb9d80→8c→90）→目标槽 14/15/16→基座自测（槽10→
+//! `FUN_6f0bd460`）→**子域坐标归一**（`(x−[+0x130])/([+0x138]−[+0x130])`、
+//! `(y−[+0x12c])/([+0x134]−[+0x12c])`+四×四矩阵 `FUN_6f18fd70`）→**子命中
+//! 区表扫描** `FUN_6f0cb000`（游标=this+0xc、count=this+0x14、步长 0x18 线性
+//! 扫描——非帧树子链中心化递归；hover 语义在事件覆写带，无通用树游走）。
+//!
+//! **本面边界（未证不实现）**：子命中区表=**运行期构建面**（0x18 步子表
+//! +0xc/+0x14 域在帧对象上，FDF 域无此表——子表构建写方未证）⇒ 扫描模型
+//! [`scan_child_hit_table`] 的表=调用方显式输入；`FUN_6f139360` 判定核
+//! 未逐（矩形承载注记）；拖出/取消逐句（未决②）不建模；CEditBox 族覆写
+//! 槽 14/15/16（插字符定位面）不入本刀。
 
 use crate::fdf::cframe::FrameId;
 
@@ -196,7 +204,8 @@ pub struct HitCandidate {
 ///
 /// 输入=[`crate::render::layout_px_rects`] 产物（SlotQuadEval 单一源，像素
 /// 矩形 [x0,y0,x1,y1]）；输出序=**倒 painter 序（topmost-first，后绘在上）**
-/// ——引擎逐子游走体未证〔未决①〕，topmost-first 为显式承载注记。
+/// ——工程承载序：引擎真身=子命中区表线性扫描〔hitwalk 定谳〕，表为运行期
+/// 构建面（FDF 域无），调用方以布局序显式供给（首命中即停语义两形一致）。
 /// `accept_set`/`enabled` 仍为逐候选显式语义（运行期 CControl 域
 /// {this+0x1e0 接受钮集/+0x1d4 bit0 使能} 无 FDF 面，调用方按控件状态供）。
 pub fn candidates_from_layout(
@@ -251,6 +260,83 @@ pub fn menu_button_click(
         event: EVENT_CLICK,
         button: btn,
         frame: target,
+    })
+}
+
+// ─────────────────────────
+// ⑧命中定位模型（hitwalk 班收口·未决① 销案——分层委托+子命中区表扫描）
+// ─────────────────────────
+
+/// 子命中区表扫描体 VA（FUN_6f0cb000：游标=this+0xc、count=this+0x14、
+/// 步长 0x18 线性扫描，首命中返 1——非帧树子链中心化递归）。
+pub const FN_HITWALK_SCAN: u32 = 0x6f0c_b000;
+/// 逐子测试体 VA（FUN_6f185b60：[子+0x20] 使能门→[子+0x28]&0x200000 未设
+/// →子 vt 槽3 布局准备虚调→子 vt+0x44 四浮点求值→判定核）。
+pub const FN_CHILD_TEST: u32 = 0x6f18_5b60;
+/// 最终判定核 VA（FUN_6f139360——矩形/形状测试体未逐=矩形承载注记）。
+pub const FN_FINAL_JUDGE: u32 = 0x6f13_9360;
+/// 基座入口 VA（FUN_6f0a19d0：自测矩形→坐标归一→子域矩阵→扫描）。
+pub const FN_HIT_BASE_ENTRY: u32 = 0x6f0a_19d0;
+/// Button 槽10 基座 VA（FUN_6f0a35b0：自测→[+0x1ac] 门→[+0x174]/[+0x178]
+/// 子对象查询→null 走 FUN_6f0a1480(2)→基座入口）。
+pub const FN_BUTTON_SLOT10_BASE: u32 = 0x6f0a_35b0;
+/// 子域变换矩阵体 VA（FUN_6f18fd70——83 行四×四浮点=父域→子域）。
+pub const FN_CHILD_DOMAIN_MATRIX: u32 = 0x6f18_fd70;
+/// 子记录步长（0x18；`FUN_6f185a60`=子记录+0x28 u16 标志读取）。
+pub const CHILD_RECORD_STRIDE: u32 = 0x18;
+
+/// 子域坐标归一域（父域→子域换算四至；偏移注记：y0=+0x12c/y1=+0x134、
+/// x0=+0x130/x1=+0x138）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChildCoordDomain {
+    pub x0: f32,
+    pub x1: f32,
+    pub y0: f32,
+    pub y1: f32,
+}
+
+/// 子域坐标归一（基座入口公式：`(x−x0)/(x1−x0)`、`(y−y0)/(y1−y0)`——
+/// 零宽/高域=除零面以 0.0 承载注记，原版除零行为未逐句）。
+pub fn normalize_child_coords(x: f32, y: f32, dom: &ChildCoordDomain) -> (f32, f32) {
+    let nx = if dom.x1 != dom.x0 {
+        (x - dom.x0) / (dom.x1 - dom.x0)
+    } else {
+        0.0
+    };
+    let ny = if dom.y1 != dom.y0 {
+        (y - dom.y0) / (dom.y1 - dom.y0)
+    } else {
+        0.0
+    };
+    (nx, ny)
+}
+
+/// 一条子命中区记录（0x18 步子表的模型面；`enabled`=[子+0x20]≠0、
+/// `blocked`=+0x28 &0x200000 已设、`flags`=&param_3 标志门、`rect`=判定核
+/// 矩形承载）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChildHitRecord {
+    pub enabled: bool,
+    pub blocked: bool,
+    pub flags: u32,
+    pub rect: HitRect,
+}
+
+/// 子命中区表扫描（FUN_6f0cb000 形状：线性序、逐子标志门→子测试、
+/// **首命中即返**——`scan_flags`=param_3 标志（`子标志 & scan_flags==0`
+/// 才测））。判定核=矩形承载注记（FUN_6f139360 未逐）；布局准备虚调
+/// （子 vt 槽3）=记录面不模拟。
+///
+/// 表为**运行期构建面**（FDF 域无 0x18 步子表——构建写方未证）⇒ 调用方
+/// 显式输入；hover 语义（DAT_6fbb9d90 更新）在事件覆写带，不入本面。
+pub fn scan_child_hit_table(
+    records: &[ChildHitRecord],
+    x: f32,
+    y: f32,
+    scan_flags: u32,
+) -> Option<usize> {
+    records.iter().position(|r| {
+        r.enabled && !r.blocked && (r.flags & scan_flags) == 0 && rect_contains(&r.rect, x, y)
     })
 }
 
@@ -385,6 +471,72 @@ mod tests {
         assert!(click_gate(0, 0, 0));
         assert!(!click_gate(0, 1, 0), "抬起钮≠按下钮");
         assert!(!click_gate(0, 0, 1), "捕获钮≠按下钮");
+    }
+
+    /// hitwalk 模型（未决① 销案消费）：坐标归一公式+扫描门语义。
+    #[test]
+    fn hitwalk_normalize_and_scan() {
+        // 坐标归一：域内/域外/零宽除零承载。
+        let dom = ChildCoordDomain {
+            x0: 100.0,
+            x1: 200.0,
+            y0: 50.0,
+            y1: 100.0,
+        };
+        assert_eq!(normalize_child_coords(150.0, 75.0, &dom), (0.5, 0.5));
+        assert_eq!(normalize_child_coords(100.0, 50.0, &dom), (0.0, 0.0));
+        assert_eq!(
+            normalize_child_coords(250.0, 25.0, &dom),
+            (1.5, -0.5),
+            "域外线性外推"
+        );
+        let degenerate = ChildCoordDomain {
+            x0: 5.0,
+            x1: 5.0,
+            y0: 0.0,
+            y1: 10.0,
+        };
+        assert_eq!(
+            normalize_child_coords(7.0, 5.0, &degenerate).0,
+            0.0,
+            "零宽=0.0 承载"
+        );
+        // 扫描门：使能/未阻断/标志门/首命中即返。
+        let mk = |enabled: bool, blocked: bool, flags: u32, r: HitRect| ChildHitRecord {
+            enabled,
+            blocked,
+            flags,
+            rect: r,
+        };
+        let full = HitRect {
+            x0: 0.0,
+            x1: 10.0,
+            y0: 0.0,
+            y1: 10.0,
+        };
+        let records = [
+            mk(false, false, 0, full),   // 未使能跳过
+            mk(true, true, 0, full),     // 阻断（0x200000）跳过
+            mk(true, false, 0b10, full), // 标志门（scan_flags=0b10 → &≠0 跳过）
+            mk(true, false, 0, full),    // 命中（首命中即返=索引 3）
+            mk(true, false, 0, full),    // 后项不再测
+        ];
+        assert_eq!(scan_child_hit_table(&records, 5.0, 5.0, 0b10), Some(3));
+        assert_eq!(
+            scan_child_hit_table(&records, 50.0, 50.0, 0b10),
+            None,
+            "全 miss"
+        );
+        // 全门通过+首命中（scan_flags=0：标志 0b10 也过）。
+        assert_eq!(scan_child_hit_table(&records, 5.0, 5.0, 0), Some(2));
+        // 锚常量域。
+        assert_eq!(FN_HITWALK_SCAN, 0x6f0c_b000);
+        assert_eq!(FN_CHILD_TEST, 0x6f18_5b60);
+        assert_eq!(FN_FINAL_JUDGE, 0x6f13_9360);
+        assert_eq!(FN_HIT_BASE_ENTRY, 0x6f0a_19d0);
+        assert_eq!(FN_BUTTON_SLOT10_BASE, 0x6f0a_35b0);
+        assert_eq!(FN_CHILD_DOMAIN_MATRIX, 0x6f18_fd70);
+        assert_eq!(CHILD_RECORD_STRIDE, 0x18);
     }
 
     /// 完整路径四态：成火/零命中/门拒/拖出。
