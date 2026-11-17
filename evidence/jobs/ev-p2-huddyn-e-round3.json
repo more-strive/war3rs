@@ -1,0 +1,43 @@
+{
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f3021c8" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f28f8aa" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f290931" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2ba67f" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2bb0f2" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f65c370" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f67f0b5" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2bef20" }
+  },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f355050" } },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f0befd0"] }
+  },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f383d10" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f993e54", "length": 112 } }
+ ]
+}
