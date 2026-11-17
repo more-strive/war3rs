@@ -1,0 +1,17 @@
+{
+ "name": "ev-r3-verdict-g-discwriter",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f25bd52"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1f2db0"
+   }
+  }
+ ]
+}

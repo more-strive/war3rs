@@ -1,0 +1,17 @@
+{
+ "name": "ev-r3-verdict-h-discwriter-body",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f25bd40"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f25bd40"
+   }
+  }
+ ]
+}

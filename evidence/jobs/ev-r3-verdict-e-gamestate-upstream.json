@@ -1,0 +1,29 @@
+{
+ "name": "ev-r3-verdict-e-gamestate-upstream",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1f5ac0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1f4da0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1e2b30"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f1f5ac0"
+   }
+  }
+ ]
+}

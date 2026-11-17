@@ -1,0 +1,23 @@
+{
+ "name": "ev-r3-verdict-f-cellsel",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2676f0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2676d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1c3390"
+   }
+  }
+ ]
+}
