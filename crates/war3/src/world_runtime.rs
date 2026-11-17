@@ -61,6 +61,12 @@ pub mod combat_rules;
 /// 枚举/延迟激发归窄宿主接口 [`damage::DamageHost`]，零 Pending 壳）。
 pub mod damage;
 
+/// P2 承伤数值管线（E-0240 班H/I/J/L+E-0247 跨越门消费；2026-11-17 刀）——
+/// CUnit::ReceiveDamage 0x6f67dc40 门序可执行转录：已死/免疫/修正器两轮/格挡/
+/// 护甲双模式/DamageBonus/夹取/落血 vt+0x128/差报/死亡跨越；未闭合运行期域
+/// 显式供给或结构化拒绝（见 [`receive_damage`] 模块档）。
+pub mod receive_damage;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}

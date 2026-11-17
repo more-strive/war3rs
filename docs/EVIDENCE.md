@@ -265,7 +265,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0237 | F-COMP-ALGO MPQ 压缩三槽体级转录：Huffman/ADPCM/双法链执行序 | 已验证 | 已验证（mpq::huffman+adpcm+链分发；tests/mpq_e0237） | 2026-11-16 | 收口 E-0182 未决①②+增补五项；事实② 双表勘正；插枝照抄表尾节点值（尾节点未必 NYT）；语料 2862/2863 名全量通+全量 CRC32 聚合锚；未决④ 消费面定谳=不容忍（e0129 尾注） | [e0237.md](evidence/e0237.md) |
 | E-0238 | F-GLUE-LOADING Loading 进度值生产链：就绪门/目标累加/补间显示/满标度投递 | 已验证 | 已落码（loadsrc::progress+13 项字节锚；帧节拍沿留） | 2026-11-16 | 收口 E-0193「进度值生产方」/E-0165①/E-0226 值链侧；勘正 pump 体界（丢返回属独立帧推进体）/「唯一返回值消费站」/36 站口径；43 CALL 站·36 站形·23 零片 | [e0238.md](evidence/e0238.md) |
 | E-0239 | boolexpr 类型注册与生成器静态面 | 部分证据 | 未开发 | 2026-11-16 | 勘误E-0211增补M·S（槽7/EAX/+0x70）·E-0231班十八；余见档 | [e0239.md](evidence/e0239.md) |
-| E-0240 | 伤害 native→生命值变化静态链 | 部分证据 | 未开发 | 2026-11-16 | E-0211增补T/P互证；combat_rules KillUnit锚承接；余见档 | [e0240.md](evidence/e0240.md) |
+| E-0240 | 伤害 native→生命值变化静态链 | 部分证据 | 已落码（入口契约+承伤管线两刀） | 2026-11-16 | E-0211增补T/P互证；combat_rules KillUnit锚承接；余见档 | [e0240.md](evidence/e0240.md) | 2026-11-16 | E-0211增补T/P互证；combat_rules KillUnit锚承接；余见档 | [e0240.md](evidence/e0240.md) |
 | E-0241 | war3mapUnits.doo 单位放置记录静态取证 | 部分证据 | 未开发 | 2026-11-16 | 承接E-0229增补十三未决14·15；勘误五则归归属窗；余见档 | [e0241.md](evidence/e0241.md) |
 | E-0242 | VariableEvent/GameStateEvent 源侧静态链 | 部分证据 | 未开发 | 2026-11-16 | 收口E-0231沿留⑥⑦；E-0211增补P/Q承接；Variable链闭；余见档 | [e0242.md](evidence/e0242.md) |
 | E-0243 | F-BIND55-EXT 扩屏九页槽55 字段对表 | 部分证据 | 已落码（tables_ext 八屏表+extras；详见档消费注记） | 2026-11-16 | 勘误候选归E-0064/E-0124；E-0166⑥补员；余见档 | [e0243.md](evidence/e0243.md) |
