@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0244 未决① 收口批 o（ev-p1-mousehit 续，2026-11-17）：班n 定谳候选带=每屏特化覆写非循环；递归候选=FUN_6f0a35b0（Button 槽10 基座：自测 6f0a22b0→FUN_6f0a19d0 坐标归一→FUN_6f0cb000(子坐标,1,0)）——FUN_6f0cb000=子域命中递归体主候选。补 0x6f0a3300（[+0x1ac] 门体）+0x6f0beac0（事件基座）。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f0cb000", "0x6f0a3300", "0x6f0beac0"] } }
+  ]
+}

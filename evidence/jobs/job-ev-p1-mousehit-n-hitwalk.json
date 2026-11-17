@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0244 未决① 收口批 n（ev-p1-mousehit 续，2026-11-17）：「逐子命中游走体是否存在」定谳——候选带体级：0x6f2d6c10（glue 带）/0x6f2970e0+0x6f297440（Options 带 MouseEnter/Leave 覆写首尾）判「通用循环 vs 每屏特化委托」；0x6f0a35b0（Button 槽10 基座）+0x6f18fd70（CFrame 命中后坐标归一 callee）补命中侧链。预期输出：中心化游走（存在循环体）或分层委托（负观察）二择定谳。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2d6c10", "0x6f2970e0", "0x6f297440", "0x6f0a35b0", "0x6f18fd70"] } }
+  ]
+}
