@@ -53,6 +53,11 @@ pub mod entity_render;
 /// FUN_6f637360×形状锚 Profile 键×E-0262 选择域差分；半径源=推断级
 /// 未决②与档值面未决⑨=显式输入边界。
 pub mod selection_circle;
+
+/// tile 地面 pass 纯色 cell 系统（E-0268 面② 消费，2026-11-18）——
+/// **cell 地面 pass=纯色定谳**（tile BLP 不经此 pass）；0x94B cell 记录
+/// +装配体+逐层五对门发射；设备带=journal 承载。
+pub mod ground_pass;
 // 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
 // 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
 pub mod entity_binding;

@@ -262,3 +262,13 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
   PTYP2 顶点变换站=后续刀。
 - 验证：lib render::camview 5/5+render_camview_e0254 3/3；全量 2445
   passed/0 failed；build exit 0。
+
+## 刀13（E-0268 面② 地面 pass 纯色 cell 系统消费，2026-11-18）
+
+- 依据：e0268.md 面②（cell 0x94B 全尸/逐 cell 发射契约/纯色定谳）。
+- 落码：`render/ground_pass.rs`（GroundCell/assemble_cell/emit_cell/
+  cell_index+LayerGates）+注册。
+- 未闭（结构化）：纯色桶值域表（运行期输入）、边缘邻角位选择
+  （FUN_6f725fe0）、高度域（FUN_6f726080/6f727a80=E-0249/E-0252 在库
+  算术调用方注入）、设备带发射（journal 承载）。
+- 验证：lib 3 测；全量 2448 passed/0 failed；build exit 0。
