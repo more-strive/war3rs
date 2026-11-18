@@ -303,3 +303,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0275 | 菜单字体装载内层/逐控件选择链/文字状态颜色 | 部分证据 | 已落码（font/fdf 两面；详见档消费注记） | 2026-11-18 | E-0236①③闭②收窄；E-0224④补支勘误⑤收口；E-0096②精化 | [e0275.md](evidence/e0275.md) |
 | E-0276 | 菜单模型动画求值/骨骼调色板/相机取证 | 部分证据 | 落码待验（基表+多骨组组合刀 w21） | 2026-11-18 | 让号E-0274/E-0275；收E-0265 U-A/U-①/U-B；消费刀=基表/组合/CAMS 缺省 | [e0276.md](evidence/e0276.md) |
 
+
+## 工作尾·认领注记
+
+- **认领（2026-11-18，取证窗 w22 `../war3rs-w22`，纯取证零写码）**：E-0277 菜单 D/E 级缺口+CTitle 三层绘制序——D 级：TeamSetup/PlayerSlot 屏族 handler 体语义+装载序（表级已录 E-0273⑥，承接其未决③）；QuickReplay 17/18 入场链+0x11 命名空间（承接 E-0273 未决⑤/E-0008 运行期）；BNChatroom 返回外域补证（D2 负结论维持——只补证不翻案除非新反证）。E 级：列表滚动泵链（CListBoxWar3 系 95 槽未解面+E-0169 行帧数组对侧）；音频 DirectSwitch FUN_6f76ecd0 与 leave_screen 建模源等价性（E-0273⑦ 体已录，等价性+VR case1 零锚沿留）；EditBox 五类覆写槽（零桥 vtable 直读已闭合=五类全同值，仅登记）。C 级：CTitle 三层绘制序（CGlueMgr 槽12 thunk FUN_6f76b420 体未取证+CLayer 内表插入点 E-0233 未决②残余）。建档前全库 grep 零占用（E-0277 全库无引用）。共享桥 rea-job.mjs 不切目标（Game.dll e04d1716…）；空结果/isError=未取得证据如实登记。
