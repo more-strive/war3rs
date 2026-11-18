@@ -34,16 +34,25 @@
   - 新登记未决项：E-0272 未决①定性收窄（tab 核心面已尽；初值装载归偏好应用分发侧 E-0127/E-0184 域沿留）；③④⑤原样。
   - raw 直读零新 job：e116b（FUN_6f29cb60/FUN_6f29bdd0 全尸）+e114b（FUN_6f28c790 体级）——查库先行为负后按在库 raw 消费。
 
-### DoD 复核（第 1 轮中点）
+### DoD 复核（第 1 轮收口，三刀全落 main）
 
-- D1 24 屏矩阵：红——TeamSetup/PlayerSlot handler 体=刀 B 在途；C 类屏残项在档。
-- D2 渲染一致面：**半绿**——几何段化/趟色算/排序/批可合=消费落码（oracle=真档直方图锚）；角层/Logo 像素装配=待 E-0274 写方闭合。
-- D3 动态控件面：红——QR 模态/滚动泵=刀 B 在途；Options 初值=刀 C 排队。
-- D4 menuflow 集成：红——域面未收口（按计划后置）。
-- D5 证据账目：刀 A 已按两级制登记（e0274.md 消费注记+EVIDENCE 开发列+TRACKS TR-RENDER）。
-- D6 验收材料包：待外部（不阻塞代码轮）。
+- D1 24 屏矩阵：红——TeamSetup/PlayerSlot handler 体已建模（teamsetup 模块+真档表锚）但 evtrt 屏 19/20 dispatch 接线未成面；C 类屏（Credits/Realm 子面）残项在档。
+- D2 渲染一致面：**半绿**——几何段化/趟色算/双通道提交/q1·q2 排序/批可合判/菜单入口链=消费落码（drawpass+真档直方图 oracle 5 测）；**角层/Logo 像素装配待 E-0274 未决①②写方取证**（本轮不开取证窗）。
+- D3 动态控件面：**半绿**——QR 模态（MM case8 四终态接线）/滚动泵链/TeamSetup·PlayerSlot setter 族/VR·LS 直切屏乐步定谳/CTitle 三层绘制序/Options tab 核心体级（同 tab 门+首入直达+OK 11 对）全落码；余：Options 偏好→控件初值装载域（归 E-0127/E-0184 域消费问题）、E-0272③④⑤。
+- D4 menuflow 集成：红——未跑本轮（域面增量三刀均带回归，但 D4 专项=全屏导航 e2e+menu_preview 重打包 REPRO match，下轮专项）。
+- D5 证据账目：**绿**——三刀两级制登记齐（e0274/e0277/e0272 消费注记+EVIDENCE 开发列三行联动+TRACKS TR-RENDER/TR-GLUE 挂号+台账）；evidence_index_format 回归绿。
+- D6 验收材料包：待外部（不阻塞代码轮；最终宣告必须等回绿）。
 
-### 下一轮建议领面
+### 第 1 轮坑实录（补充）
 
-- 第 1 轮余：刀 B 落库（E-0277 消费）→刀 C（Options 初值域评估）。
-- 第 2 轮优先：E-0274 断点取证（段数组/趟记录写方——渲染对象属主 E-0265 U-A 同域，铺一个取证窗数十函数）→写方闭合后角层/Logo 像素装配消费；并行 U-NAV-1/4/5 取证面。
+- CAS 三度竞速（w23 刀 A/w26 刀 B/刀 C 各一起：b865e266/d2906229/5e08e870 抢先）——配方=rebase+祖先先验+重试全部成功零事故；EVIDENCE.md 一处行级冲突（E-0277 行 vs E-0279..0281 三新行）手工并线。
+- mklink `\` 转义被 bash 吞→主树残缺 junction（已清）；正确配方=双引号+单反斜杠。
+- bash 内联 python 含反引号=命令替换吞字——共享文档编辑一律 Write 工具写脚本。
+- rust 格式串坑两复发（{0..5}/{1,2,4,8} 字面量进 assert 消息）——双花括号转义。
+
+### 下一轮建议领面（第 2 轮）
+
+1. **E-0274 断点取证窗（render 域·优先）**：段数组 {mode,count}/趟记录 0x2c 写方（渲染对象属主=E-0265 U-A 同域：+0x104/+0x108 分配方/FUN_6f132ff0 注册带属主链/SIB 形扫描 89 8C/94/9C ?? CC 00 00 00 族）+filter→blend 写方（FUN_6f04f1e0 纹理对象族+槽38 绑定带）——写方闭合后 Q1/Q2/Q3 全自动+角层/Logo 像素装配消费解锁。
+2. **D4 专项轮（menuflow 集成）**：24 屏逐状态矩阵验证+全屏导航 e2e 真档 headless+menu_preview 重打包 REPRO match（sha256 记台账）——消费本轮三刀增量。
+3. **U-NAV-1/4/5+CLoading 槽3 执行面+LMLoad 槽55 对表取证窗（glue 域）**——D1 收口前置。
+4. （并行可写）evtrt 屏 19/20 dispatch 接线成面（teamsetup 模型消费接线——刀 B 模型已备，接线+e2e 归 D4 面）。
