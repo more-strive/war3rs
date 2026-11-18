@@ -1,26 +1,24 @@
 {
- "calls": {
-  "name": "ev-e0256h-vcalls",
-  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
-  "calls": [
-   {
-    "tool": "open_binary",
-    "args": {
-     "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
-    }
-   },
-   {
-    "tool": "resolve_containing_procedure",
-    "args": {
-     "address": "0x6f39c954"
-    }
-   },
-   {
-    "tool": "resolve_containing_procedure",
-    "args": {
-     "address": "0x6f250174"
-    }
+ "name": "ev-e0256h-vcalls",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
    }
-  ]
- }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f39c954"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f250174"
+   }
+  }
+ ]
 }
