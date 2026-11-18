@@ -1,0 +1,10 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll"
+   }
+  }
+ ]
+}

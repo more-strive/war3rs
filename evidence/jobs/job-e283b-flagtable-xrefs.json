@@ -1,0 +1,39 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98a180",
+    "length": 320
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f98a1d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f98a28c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f98a24c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f98a2a8"
+   }
+  }
+ ]
+}

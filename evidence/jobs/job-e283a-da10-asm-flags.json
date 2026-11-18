@@ -1,0 +1,46 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f32da10"
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "RANDOMPITCH",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "NODUPEUSERNAMES",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "DYNAMICOCCLUSION",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "CHANNELFULLPREEMPT",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  }
+ ]
+}
