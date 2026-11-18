@@ -1,0 +1,17 @@
+{
+  "name": "ev-e0278e-parity-gaps",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6620e0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6620e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f278bb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f039860"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3da830"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff890"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff8a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff8b0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff8d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f24d610"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f04efb0", "length": 64}}
+  ]
+}

@@ -1,0 +1,299 @@
+
+================================================================
+### B5生效站疑 0x6f6620e0 [procedure_pseudo_code]
+
+undefined4 FUN_6f6620e0(undefined4 param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  int *piVar2;
+  int iVar3;
+  int in_ECX;
+  int iVar4;
+  
+  iVar4 = 0x1b;
+  do {
+    if ((*(uint *)(in_ECX + 0x1dc) & *(uint *)(in_ECX + 0x1e0)) != 0xffffffff) {
+      piVar2 = (int *)FUN_6f044150();
+      while (piVar1 = piVar2, piVar1 != (int *)0x0) {
+        if ((piVar1[10] & piVar1[9]) == 0xffffffff) {
+          piVar2 = (int *)0x0;
+        }
+        else {
+          piVar2 = (int *)FUN_6f044150();
+        }
+        iVar3 = (**(code **)(*piVar1 + 0x138))();
+        if ((iVar3 == iVar4) &&
+           (iVar3 = (**(code **)(*piVar1 + 0x154))(param_1,param_2), iVar3 != 0)) {
+          return 1;
+        }
+      }
+    }
+    iVar4 = iVar4 + 1;
+    if (0x29 < iVar4) {
+      return 0;
+    }
+  } while( true );
+}
+
+
+
+================================================================
+### B5生效站疑 0x6f6620e0 [procedure_assembly]
+0x6f6620e0: PUSH EBP
+0x6f6620e1: MOV EBP, ESP
+0x6f6620e3: PUSH ECX
+0x6f6620e4: PUSH EBX
+0x6f6620e5: PUSH ESI
+0x6f6620e6: ADD ECX, 0x1dc
+0x6f6620ec: MOV EBX, 0x1b
+0x6f6620f1: PUSH EDI
+0x6f6620f2: MOV dword ptr [EBP + -0x4], ECX
+0x6f6620f5: MOV EAX, dword ptr [ECX]
+0x6f6620f7: AND EAX, dword ptr [ECX + 0x4]
+0x6f6620fa: CMP EAX, -0x1
+0x6f6620fd: JZ 0x6f662153
+0x6f6620ff: CALL 0x6f044150
+0x6f662104: MOV ESI, EAX
+0x6f662106: TEST ESI, ESI
+0x6f662108: JZ 0x6f662150
+0x6f66210a: LEA EBX, [EBX]
+0x6f662110: MOV EAX, dword ptr [ESI + 0x28]
+0x6f662113: LEA ECX, [ESI + 0x24]
+0x6f662116: AND EAX, dword ptr [ECX]
+0x6f662118: CMP EAX, -0x1
+0x6f66211b: JNZ 0x6f662121
+0x6f66211d: XOR EDI, EDI
+0x6f66211f: JMP 0x6f662128
+0x6f662121: CALL 0x6f044150
+0x6f662126: MOV EDI, EAX
+0x6f662128: MOV EDX, dword ptr [ESI]
+0x6f66212a: MOV ECX, ESI
+0x6f66212c: CALL dword ptr [EDX + 0x138]
+0x6f662132: CMP EAX, EBX
+0x6f662134: JNZ 0x6f66214a
+0x6f662136: PUSH dword ptr [EBP + 0xc]
+0x6f662139: MOV EAX, dword ptr [ESI]
+0x6f66213b: MOV ECX, ESI
+0x6f66213d: PUSH dword ptr [EBP + 0x8]
+0x6f662140: CALL dword ptr [EAX + 0x154]
+0x6f662146: TEST EAX, EAX
+0x6f662148: JNZ 0x6f662164
+0x6f66214a: MOV ESI, EDI
+0x6f66214c: TEST EDI, EDI
+0x6f66214e: JNZ 0x6f662110
+0x6f662150: MOV ECX, dword ptr [EBP + -0x4]
+0x6f662153: INC EBX
+0x6f662154: CMP EBX, 0x29
+0x6f662157: JLE 0x6f6620f5
+0x6f662159: POP EDI
+0x6f66215a: POP ESI
+0x6f66215b: XOR EAX, EAX
+0x6f66215d: POP EBX
+0x6f66215e: MOV ESP, EBP
+0x6f662160: POP EBP
+0x6f662161: RET 0x8
+0x6f662164: POP EDI
+0x6f662165: POP ESI
+0x6f662166: MOV EAX, 0x1
+0x6f66216b: POP EBX
+0x6f66216c: MOV ESP, EBP
+0x6f66216e: POP EBP
+0x6f66216f: RET 0x8
+
+================================================================
+### B6单条件求值 0x6f278bb0 [procedure_pseudo_code]
+
+int FUN_6f278bb0(void)
+
+{
+  int *piVar1;
+  bool bVar2;
+  uint uVar3;
+  int iVar4;
+  int iVar5;
+  int in_ECX;
+  int iVar6;
+  int iVar7;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 uStack_8;
+  
+  uStack_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cddf0;
+  local_10 = ExceptionList;
+  uVar3 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  iVar4 = FUN_6f039860(uVar3);
+  if (iVar4 != 6) {
+    iVar4 = FUN_6f039860(uVar3);
+    bVar2 = false;
+    if (iVar4 != 2) goto LAB_6f278c06;
+  }
+  bVar2 = true;
+LAB_6f278c06:
+  iVar7 = 0;
+  iVar6 = 1;
+  for (iVar4 = *(int *)(in_ECX + 0x38); 0 < iVar4; iVar4 = *(int *)(iVar4 + 4)) {
+    iVar5 = 0;
+    if (*(int *)(iVar4 + 8) != 0) {
+      piVar1 = *(int **)(*(int *)(iVar4 + 8) + 0x24);
+      if (piVar1 == (int *)0x0) {
+        iVar5 = 0;
+      }
+      else {
+        iVar5 = (**(code **)(*piVar1 + 0x78))();
+      }
+    }
+    if ((iVar6 == 0) || (iVar5 == 0)) {
+      iVar6 = 0;
+    }
+    else {
+      iVar6 = 1;
+    }
+    if ((iVar7 != 0) || (iVar7 = 0, iVar5 != 0)) {
+      iVar7 = 1;
+    }
+  }
+  if (bVar2) {
+    iVar7 = iVar6;
+  }
+  ExceptionList = local_10;
+  return iVar7;
+}
+
+
+
+================================================================
+### B6算子取 0x6f039860 [procedure_pseudo_code]
+
+undefined4 FUN_6f039860(void)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f037350();
+  return *(undefined4 *)(iVar1 + 0x78);
+}
+
+
+
+================================================================
+### B3槽写入站 0x6f3da830 [procedure_pseudo_code]
+
+void FUN_6f3da830(undefined4 param_1,int param_2,undefined4 param_3,int param_4,int param_5)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x30) == 0) {
+    FUN_6f038ae0();
+  }
+  FUN_6f668890();
+  *(undefined4 *)(in_ECX + 0xa4 + param_4 * 4) = param_1;
+  iVar1 = FUN_6f66ec30();
+  if (iVar1 != 0) {
+    if (param_2 == 0) {
+      *(uint *)(in_ECX + 0x9c) =
+           *(uint *)(in_ECX + 0x9c) | (uint)(param_5 != 0) << ((byte)param_4 & 0x1f);
+    }
+    else {
+      FUN_6f206680(param_2);
+      *(undefined4 *)(in_ECX + 0x11c + param_4 * 4) = param_3;
+    }
+  }
+  iVar1 = FUN_6f6ace60();
+  if (iVar1 != 0) {
+    *(undefined4 *)(in_ECX + 0x11c + param_4 * 4) = param_3;
+  }
+  FUN_6f24d520(param_1,param_2 != 0);
+  return;
+}
+
+
+
+================================================================
+### BaseBuild体 0x6f3ff890 [procedure_pseudo_code]
+
+undefined4 FUN_6f3ff890(void)
+
+{
+  return 0;
+}
+
+
+
+================================================================
+### BuildQueue体 0x6f3ff8a0 [procedure_pseudo_code]
+
+void FUN_6f3ff8a0(void)
+
+{
+  int *in_ECX;
+  
+  (**(code **)(*in_ECX + 0x32c))(0);
+  return;
+}
+
+
+
+================================================================
+### InProgress体 0x6f3ff8b0 [procedure_pseudo_code]
+
+undefined4 FUN_6f3ff8b0(void)
+
+{
+  return 1;
+}
+
+
+
+================================================================
+### Research体 0x6f3ff8d0 [procedure_pseudo_code]
+
+bool FUN_6f3ff8d0(void)
+
+{
+  int in_ECX;
+  
+  return *(int *)(in_ECX + 0x94) != 0;
+}
+
+
+
+================================================================
+### Score visitor 0x6f24d610 [procedure_pseudo_code]
+
+undefined4 FUN_6f24d610(void)
+
+{
+  int iVar1;
+  int iVar2;
+  int iVar3;
+  int in_ECX;
+  int *in_EDX;
+  int iVar4;
+  
+  if ((*(uint *)(in_ECX + 0x5c) & 0x40000000) == 0) {
+    iVar1 = FUN_6f66a020();
+    iVar2 = FUN_6f671380();
+    iVar4 = 0;
+    if (((*(byte *)(in_ECX + 0x33) - 0x41 < 0x1a) && ((*(uint *)(in_ECX + 0x5c) & 0x40000000) == 0))
+       && (*(int *)(in_ECX + 0x1f0) != 0)) {
+      iVar4 = *(int *)(*(int *)(in_ECX + 0x1f0) + 0x8c);
+    }
+    iVar3 = 0;
+    if (0 < iVar4) {
+      iVar3 = iVar4;
+    }
+    *in_EDX = *in_EDX + iVar3 + iVar2 + iVar1;
+  }
+  return 1;
+}
+
+
+
+================================================================
+### 0x6f04efb0 0x6f04efb0 [read_bytes]
+{'address': '0x6f04efb0', 'requested_bytes': 64, 'returned_bytes': 64, 'bytes_hex': '568bf18b0d2886bb6fe8729a100085c074058b04b05ec333c05ec3cccccccccc8b0d2886bb6fe9559a1000cccccccccce82b9a100033d2a32886bb6f8bc8e86d', 'complete': True}

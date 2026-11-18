@@ -86,3 +86,28 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 语料发现：影子族 85=四档生效清单并集（war3.mpq 单档 74——探针口径
   证合）；TeamGlow 独立目录（与选圈交叉锚同形）。
 - 验收：team_shadow_e0264 8/8+全量见下；B2 DoD 收口（未决③④=取证候选）。
+
+### R3 落库事故与修复（2026-11-18 深夜——第四起 CAS 竞速+一次陈旧基分叉）
+
+- **现象**：R3 CAS 撞第四次竞速；rebase 中 EVIDENCE 冲突未解完时回退脚本
+  误把 mid-rebase tip（菜单 D1 重放 e831be72）CAS 上 main。图谱核查=他窗
+  更早从陈旧基（e07ebe69）分叉落库，已把菜单 D1+我的 E-0278 刀一起挤出
+  main 祖先链（main 缺我 +696 行）。
+- **修复配方**：图谱定位（merge-base --is-ancestor 逐 commit 验在链）
+  →完成 rebase（冲突=索引计数行 278/277→279 并集；行区双方自动并）
+  →终树四套件快验+全量 2697/0→CAS（再撞一次→再 rebase 零冲突→快验
+  3 套件→CAS 成 d1306ee8）。
+- **配方沉淀**：①CAS 回退分支绝不 update-ref mid-rebase tip——rebase
+  成功（"Successfully rebased"）后才许 CAS；②CAS 后必验
+  `merge-base --is-ancestor <我的提交> main`（内容在链确认——防他窗
+  同型事故静默丢刀）；③多窗极端活跃期（几分钟一刀）全量 test 期间必被
+  超车——快验+CAS 与全量+CAS 交替使用。
+
+### R4（2026-11-18）B5/B6/B3①+E-0278 未决①② 小批取证——已登记
+
+- job e0278e-parity-gaps（11 调用零 isError）→ 四档增补（e0257 B5 重构/
+  e0211 M① 闭/e0256 未决①闭/e0278 未决①②闭）。
+- 关键定谳：FUN_6f6620e0=能力带 0x1b..0x29 查询派发体（B5 护甲生效站
+  =能力 vt+0x154 族面）；kind∈{2,6}=AND 聚合（M①/E-0269 双向直证）；
+  槽写入站 6f3da830 全式（+0xa4 槽/+0x9c 旗/+0x11c 第二队列）。
+- B5=销案重构（收窄不定谳）；B3 完成落位③/推进站沿留；消费侧=R5。
