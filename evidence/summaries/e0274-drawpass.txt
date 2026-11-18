@@ -1,0 +1,147 @@
+# E-0274 menu model draw-pass chain summary (raw-derived)
+# probe v1; subjects: Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## asserted bodies
+- 0x6f04f200 pseudocode_len=205
+- 0x6f0a3300 pseudocode_len=167
+- 0x6f0e36c0 pseudocode_len=67
+- 0x6f0e36d0 pseudocode_len=67
+- 0x6f0e36e0 pseudocode_len=128
+- 0x6f0e3710 pseudocode_len=121
+- 0x6f0e3950 pseudocode_len=90
+- 0x6f0e53e0 pseudocode_len=1869
+- 0x6f0e6250 pseudocode_len=2578
+- 0x6f0e63d0 pseudocode_len=618
+- 0x6f0e64a0 pseudocode_len=324
+- 0x6f0e6530 pseudocode_len=324
+- 0x6f0f0a90 pseudocode_len=894
+- 0x6f0f1370 pseudocode_len=3567
+- 0x6f12f0a0 pseudocode_len=1902
+- 0x6f1375c0 pseudocode_len=3174
+- 0x6f1378b0 pseudocode_len=131
+- 0x6f1378d0 pseudocode_len=313
+- 0x6f137af0 pseudocode_len=1077
+- 0x6f137bd0 pseudocode_len=754
+- 0x6f137c80 pseudocode_len=507
+- 0x6f137cc0 pseudocode_len=452
+- 0x6f137d50 pseudocode_len=2883
+- 0x6f138ee0 pseudocode_len=716
+- 0x6f138f70 pseudocode_len=156
+- 0x6f139060 pseudocode_len=138
+- 0x6f139800 pseudocode_len=166
+- 0x6f13a140 pseudocode_len=310
+- 0x6f13a180 pseudocode_len=2010
+- 0x6f13a390 pseudocode_len=1169
+- 0x6f13a4a0 pseudocode_len=352
+- 0x6f13a620 pseudocode_len=937
+- 0x6f13a830 pseudocode_len=817
+- 0x6f13a9b0 pseudocode_len=1143
+- 0x6f13aba0 pseudocode_len=289
+- 0x6f13ac00 pseudocode_len=376
+- 0x6f13ac70 pseudocode_len=1158
+- 0x6f185810 pseudocode_len=286
+- 0x6f18ec20 pseudocode_len=583
+- 0x6f199940 pseudocode_len=1068
+- 0x6f19f010 pseudocode_len=272
+- 0x6f19fa50 pseudocode_len=127
+- 0x6f33d280 pseudocode_len=238
+- 0x6f703b80 pseudocode_len=67
+- 0x6f7637e0 pseudocode_len=1052
+- 0x6f766840 pseudocode_len=551
+- 0x6f76f960 pseudocode_len=365
+- 0x6f76f9b0 pseudocode_len=779
+
+## asm pins (FUN_6f13a180)
+```
+0x6f13a310: ADD ECX, EDI
+0x6f13a312: CALL 0x6f0e34b0
+0x6f13a317: MOV EAX, dword ptr [EBP + -0x14]
+0x6f13a31a: MOV EDI, dword ptr [EAX + 0xc8]
+0x6f13a320: MOV ESI, dword ptr [EAX + 0xcc]
+0x6f13a326: MOV EBX, dword ptr [EAX + 0xe0]
+0x6f13a32c: TEST EDI, EDI
+0x6f13a32e: JZ 0x6f13a347
+0x6f13a330: MOV EDX, dword ptr [ESI + 0x4]
+0x6f13a333: MOV ECX, dword ptr [ESI]
+0x6f13a335: PUSH EBX
+0x6f13a336: CALL 0x6f0e3520
+0x6f13a33b: MOV EAX, dword ptr [ESI + 0x4]
+0x6f13a33e: LEA ESI, [ESI + 0x8]
+0x6f13a341: LEA EBX, [EBX + EAX*0x2]
+0x6f13a344: DEC EDI
+0x6f13a345: JNZ 0x6f13a330
+0x6f13a347: CALL 0x6f0e3670
+0x6f13a34c: CALL 0x6f0e36c0
+```
+
+PASS raw present out-20261118102726-e0274a-drawpass-hu4u.json
+PASS raw present out-20261118102727-e0274b-branches-wrappers-v7ad.json
+PASS raw present out-20261118102728-e0274c-menu-entry-r885.json
+PASS raw present out-20261118102644-e0274d-submit-sort-zb0y.json
+PASS raw present out-20261118102953-e0274e-statehop-8x3e.json
+PASS raw present out-20261118103645-e0274f-materialstate-vk8n.json
+PASS raw present out-20261118104056-e0274g-segwriters-n4pw.json
+PASS raw present out-20261118104146-e0274h-texobj-state-596y.json
+PASS all raw subjects == Game.dll digest
+PASS body 0x6f138f70
+PASS body 0x6f13ac00
+PASS body 0x6f137bd0
+PASS body 0x6f13a140
+PASS body 0x6f13a180
+PASS body 0x6f13a390
+PASS body 0x6f13a4a0
+PASS body 0x6f13a830
+PASS body 0x6f13ac70
+PASS body 0x6f13a9b0
+PASS body 0x6f137af0
+PASS body 0x6f1375c0
+PASS body 0x6f139800
+PASS body 0x6f1378b0
+PASS body 0x6f1378d0
+PASS body 0x6f138ee0
+PASS body 0x6f0e6250
+PASS body 0x6f0e63d0
+PASS body 0x6f0e64a0
+PASS body 0x6f0e6530
+PASS body 0x6f0e53e0
+PASS body 0x6f13aba0
+PASS body 0x6f139060
+PASS body 0x6f12f0a0
+PASS body 0x6f76f960
+PASS body 0x6f76f9b0
+PASS body 0x6f18ec20
+PASS body 0x6f33d280
+PASS body 0x6f0a3300
+PASS body 0x6f185810
+PASS body 0x6f7637e0
+PASS body 0x6f766840
+PASS body 0x6f0f1370
+PASS body 0x6f137c80
+PASS body 0x6f137cc0
+PASS body 0x6f0e3950
+PASS asm seg-loop '0x6f13a31a: MOV EDI, dword ptr [EAX + 0xc8]'
+PASS asm seg-loop '0x6f13a320: MOV ESI, dword ptr [EAX + 0xcc]'
+PASS asm seg-loop '0x6f13a326: MOV EBX, dword ptr [EAX + 0xe0]'
+PASS asm seg-loop 'MOV ECX, dword ptr [ESI]'
+PASS asm seg-loop 'MOV EDX, dword ptr [ESI + 0x4]'
+PASS asm seg-loop 'PUSH EBX'
+PASS asm seg-loop 'CALL 0x6f0e3520'
+PASS asm seg-loop 'LEA EBX, [EBX + EAX*0x2]'
+PASS asm alpha-combine 'IMUL ECX, EAX'
+PASS asm alpha-combine 'MOV EAX, 0x80808081'
+PASS asm alpha-combine 'SAR EDX, 0x7'
+PASS asm two-channel color ECX=1/2
+PASS 137bd0 per-pass tier color entry (obj+0x11c)*0x10+ctx+0x20
+PASS 137bd0 alpha = frameByte*baseAlpha/255
+PASS q2 comparator key-then-distance
+PASS q1 comparator core present (5-dword/0x14 record memcmp loop)
+PASS 36c0 -> 6f0e6250 (render-state ring writer)
+PASS 3710 -> 6f0e6530(chan,color)
+PASS 53e0 = 0x52c+idx*0x14 row writer
+PASS 139060 = TXAN matrix table 0x30 stride
+PASS menu chain 'FUN_6f766840'
+PASS menu chain 'FUN_6f7637e0'
+PASS menu chain 'FUN_6f199dd0'
+PASS menu chain 'FUN_6f19a2f0'
+PASS menu 0x3c-stride entry scale 1.0/1.5 (0x3fc00000)
+PASS 12f0a0 fragment matrix stack DAT_6fbee648

@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? CC 00 00 00", "limit": 200}},
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? E0 00 00 00", "limit": 200}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f199dd0"}}
+  ]
+}
