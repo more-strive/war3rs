@@ -7,7 +7,11 @@
       "Bash(bash /e/tmp/w7_smoke.sh)",
       "Bash(xargs wc -l)",
       "Bash(echo \"===exit $?===\")",
-      "Bash(echo \"FMT_EXIT=$?\")"
+      "Bash(echo \"FMT_EXIT=$?\")",
+      "Bash(python -I scripts/main_resync.py)",
+      "Bash(python -I scripts/main_resync.py *)",
+      "PowerShell(python -I scripts/main_resync.py)",
+      "PowerShell(python -I scripts/main_resync.py *)"
     ]
   }
 }
