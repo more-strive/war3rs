@@ -207,3 +207,12 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   邻带反查）。e0256h=网命令 ctor 误配销案；真站 0x6f39c954 未定义体。
 - **毒丸根因闭合**：--calls 族第三件=e0256h 自身（前两件修复时漏网）
   ——修正后 --warm 排水 19 件全清（全场 REA 恢复）。
+
+### R10（2026-11-19）计数器写方全解+GetPlayerStructureCount 真臂
+
+- e0278i/j/k/l 四批：[player+0x2d0]=CTechTree（FUN_6f2013a0 ctor）；
+  写方四体（GetOrAdd 分类门 bit4/bit8+211a10/21d400/20b240 计数转移）
+  ——+0x54 在建/+0x58 完成结构定谳。
+- 消费：TechTreeRecord 域+注入 API+真臂（分类器位义+生灭接线=显式
+  供给沿留）；melee_e0278 9/9；**B8 前沿=DestroyTimer 拒面**（下一臂
+  候选=E-0245 未决⑦ vt+0x5c 销毁链）。

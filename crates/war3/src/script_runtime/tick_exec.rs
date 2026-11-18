@@ -466,6 +466,81 @@ pub struct DialogButtonRecord {
     /// 计分旗（AddQuitButton param_2；AddButton=None）。
     pub score_flag: Option<bool>,
 }
+/// 玩家科技树记录（E-0278 增补二 R10：CTechTree 域模型——per-fourCC
+/// TTechTreeReg + 聚合计数器）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct TechTreeRecord {
+    /// per-fourCC 登记（reg{+0x1c 活跃,+0x20 队列,+0x24 异态,+0x28 总数,
+    /// +0x30 族旗 bit4 结构/bit8 第二}——FUN_6f211a10/21d400/20b240 域）。
+    pub regs: BTreeMap<i32, TechTreeReg>,
+    /// +0x54 在建结构数（bit4 族队列态——FUN_6f20b240/211a10 转换写）。
+    pub queued_structures: i32,
+    /// +0x58 完成结构数（bit4 族完成态）。
+    pub done_structures: i32,
+    /// +0x5c 第二族在建（bit8）。
+    pub queued_second: i32,
+    /// +0x60 第二族完成（bit8）。
+    pub done_second: i32,
+}
+
+/// 单类型登记行（TTechTreeReg 形状）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TechTreeReg {
+    /// +0x30 族旗（bit4=结构/bit8=第二族——GetOrAdd 分类门产物）。
+    pub flags: u32,
+    /// +0x1c 活跃数（211a10 param_2==0 转换 ++）。
+    pub active_1c: i32,
+    /// +0x20 队列数（211a10/20b240 -- 域）。
+    pub queued_20: i32,
+    /// +0x24 异态数。
+    pub other_24: i32,
+    /// +0x28 总数（211a10 ++/21d400 --）。
+    pub total_28: i32,
+}
+
+impl TechTreeRecord {
+    /// FUN_6f211a10（增/状态转换）：reg.total++；complete=true→
+    /// [queued_20]--·[active_1c]++ 且 bit4→agg 54--·58++ / bit8→5c--·60++；
+    /// false→[other_24]--（异态回收域）。聚合按 reg 族旗分族（FUN_6f211a10
+    /// 对 +0x54/58 与 +0x5c/60 的 if/else 非互斥对偶——两族各自独立门，
+    /// 此处按同形转录）。
+    pub fn add_unit(&mut self, fourcc: i32, complete: bool) {
+        let reg = self.regs.entry(fourcc).or_default();
+        reg.total_28 += 1;
+        let bit4 = reg.flags & 4 != 0;
+        let bit8 = reg.flags & 8 != 0;
+        if complete {
+            reg.queued_20 -= 1;
+            reg.active_1c += 1;
+            if bit4 {
+                self.queued_structures -= 1;
+                self.done_structures += 1;
+            }
+            if bit8 {
+                self.queued_second -= 1;
+                self.done_second += 1;
+            }
+        } else {
+            reg.other_24 -= 1;
+        }
+    }
+
+    /// FUN_6f21d400（删）：reg.total--；bit4→58--/bit8→60--。
+    pub fn remove_unit(&mut self, fourcc: i32) {
+        let Some(reg) = self.regs.get_mut(&fourcc) else {
+            return;
+        };
+        reg.total_28 -= 1;
+        let bit4 = reg.flags & 4 != 0;
+        let bit8 = reg.flags & 8 != 0;
+        if bit4 {
+            self.done_structures -= 1;
+        }
+        if bit8 {
+            self.done_second -= 1;
+        }
+    }
+}
 
 /// 限时文本记录面（E-0278 面②：DisplayTimedTextFromPlayer 0x6f1dfd90＝
 /// player 门→**玩家名前缀格式化**〔`FUN_6f24a890(1)+Ordinal_578(buf,0x400,
@@ -1019,6 +1094,17 @@ pub struct TickExecCore {
     /// GetLocalizedHotkey 显式输入表（E-0278 面⑥：键=串 id；引擎=
     /// `FUN_6f02a380` 偏好域 int getter——缺省 0）。
     localized_hotkeys: BTreeMap<i32, i32>,
+    /// 玩家科技树计数域（E-0278 增补二 R9/R10：[player+0x2d0]=CTechTree
+    /// ——CPlayerWar3 ctor FUN_6f2387b0 安装，内嵌 TTechTreeReg 128 桶
+    /// 哈希；**聚合四计数器 +0x54(在建结构)/+0x58(完成结构)/+0x5c·+0x60
+    /// (第二族)**；写方四体=FUN_6f211a10（增：[reg+0x28]++/状态转换
+    /// +0x54--·+0x58++ bit4 门）/FUN_6f21d400（删：total--·+0x58--）/
+    /// FUN_6f20b240（队列转换：+0x54--）；GetOrAdd FUN_6f211930 分类门
+    /// =配置对象键读 FUN_6f327020()[+0xb4]≠0→bit4 结构族/能力表
+    /// FUN_6f66ec30→bit8。**分类器键值面与生灭接线未转录**=显式注入域
+    /// （同 ai_difficulties 先例；CreateUnit 不自动登记——引擎分类=配置
+    /// 表逐型查，产品误分类=行为分叉禁）。
+    tech_trees: BTreeMap<i32, TechTreeRecord>,
     next_dialog_handle: i32,
     next_button_handle: i32,
     next_seq: u32,
@@ -1165,6 +1251,7 @@ impl TickExecCore {
             dialogs: BTreeMap::new(),
             dialog_buttons: BTreeMap::new(),
             localized_hotkeys: BTreeMap::new(),
+            tech_trees: BTreeMap::new(),
             next_dialog_handle: 1,
             next_button_handle: 1,
             next_seq: 0,
@@ -1556,6 +1643,40 @@ impl TickExecCore {
     /// NoDefeat；写方未证=显式输入，缺省 0=双作弊门关）。
     pub fn set_cheat_flags(&mut self, flags: u8) {
         self.cheat_flags = flags;
+    }
+
+    /// 科技树登记注入（E-0278 增补二 R10：GetOrAdd 分类门=配置键读
+    /// FUN_6f327020()[+0xb4]→bit4 结构族/能力表 FUN_6f66ec30→bit8——
+    /// 分类器键值面未转录=宿主显式供给；生灭接线=FUN_6f211a10/21d400/
+    /// 20b240 形的 add/remove 入口）。
+    pub fn techtree_register(&mut self, slot: i32, fourcc: i32, flags: u32) {
+        let reg = self
+            .tech_trees
+            .entry(slot)
+            .or_default()
+            .regs
+            .entry(fourcc)
+            .or_default();
+        reg.flags = flags;
+    }
+
+    /// 科技树增登记（FUN_6f211a10 形）。
+    pub fn techtree_add(&mut self, slot: i32, fourcc: i32, complete: bool) {
+        if let Some(tree) = self.tech_trees.get_mut(&slot) {
+            tree.add_unit(fourcc, complete);
+        }
+    }
+
+    /// 科技树删登记（FUN_6f21d400 形）。
+    pub fn techtree_remove(&mut self, slot: i32, fourcc: i32) {
+        if let Some(tree) = self.tech_trees.get_mut(&slot) {
+            tree.remove_unit(fourcc);
+        }
+    }
+
+    /// 科技树读面（计数器四域——B8/e2e 观测）。
+    pub fn tech_tree(&self, slot: i32) -> Option<&TechTreeRecord> {
+        self.tech_trees.get(&slot)
     }
 
     /// dialog 按钮登记（E-0278 面①：AddButton/AddQuitButton 共核——
@@ -3828,18 +3949,39 @@ impl NativeBridge for TickExecCore {
             // FUN_6f1e40e0：player 门∧[player+0x2d0]≠0 计数器容器门→
             // FUN_6f215f20(flag)=[容器+0x58]+(flag?[容器+0x54]:0)。计数器
             // 写方未证（未决③）=结构化拒（禁从 EntityStore 派生发明计数口径）。
-            "GetPlayerStructureCount" => Err(unsupported(
-                name,
-                "计数器容器 [player+0x2d0] +0x54/+0x58 双计数器写方未证（E-0278 面⑥）",
-                0x6f1e_40e0,
-            )),
+            // FUN_6f1e40e0：player 门∧[player+0x2d0] CTechTree 门→
+            // FUN_6f215f20(flag)=[树+0x58]+(flag?[树+0x54]:0)（R10 计数
+            // 器写方四体已闭——E-0278 增补二）。产品=科技树计数域真读；
+            // 分类器（配置键读 +0xb4）与生灭接线未转录=显式注入域（缺树
+            // =门不过返 0——与引擎空树同面）。
+            "GetPlayerStructureCount" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => match self.tech_trees.get(&slot) {
+                        Some(tree) => {
+                            let done = tree.done_structures;
+                            let queued = if handle_arg(args, 1) != 0 {
+                                tree.queued_structures
+                            } else {
+                                0
+                            };
+                            done + queued
+                        }
+                        None => 0,
+                    },
+                    None => 0,
+                };
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: v,
+                })
+            }
             // FUN_6f1e4230：player 门+容器门→串→FUN_6f1c2870 类型名查
             // （miss -1→0）→旗装配（param_3?0x16:0x10 (+|8)）→FUN_6f215f40
             // 类型树递归计数（bit0x20 停/bit8 子族+|2/自递归）。树递归域
             // 未逐=结构化拒（E-0266 关键建筑族脚本侧语义在档）。
             "GetPlayerTypedUnitCount" => Err(unsupported(
                 name,
-                "类型树递归计数域 FUN_6f215f40 未逐（旗 {0x10,0x16,|8,|2} 在档——E-0278 面⑥）",
+                "类型名→fourCC 解析与 FUN_6f215f40 递归计数接线未转录（域体在档——e0256 §七/E-0278 面⑥）",
                 0x6f1e_4230,
             )),
             // FUN_6f1f8150：player 门→串解析→FUN_6f1fbb70(1) 核（AI 管理器

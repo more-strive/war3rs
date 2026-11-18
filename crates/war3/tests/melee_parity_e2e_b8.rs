@@ -210,10 +210,12 @@ struct B8Run {
     game_ms: i32,
     /// 世界单位集终态（地图相关观测面）。
     world_units: usize,
-    /// 2.0s 补检动作环真实执行至首个结构化拒面（TimerHandlerRun→Err
-    /// GetPlayerStructureCount——MeleeCheckForLosersAndVictors 首触
-    /// E-0278 拒面）。
-    alliance_check_rejected: bool,
+    /// 2.0s 补检动作环真实执行（TimerHandlerRun 在档——R10 后
+    /// GetPlayerStructureCount 真读，动作环深入到新前沿：首个结构化
+    /// 拒面名或完成）。
+    alliance_check_ran: bool,
+    /// 新前沿拒面名（None=动作环完成）。
+    alliance_first_block: Option<String>,
     digest: u64,
 }
 
@@ -303,7 +305,8 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
             fires: 0,
             game_ms: 0,
             world_units: 0,
-            alliance_check_rejected: false,
+            alliance_check_ran: false,
+            alliance_first_block: None,
             digest: h.finish(),
         };
     }
@@ -400,9 +403,19 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
     // 2.0s 补检动作环执行证据：journal 中 TimerHandlerRun 结局为
     // GetPlayerStructureCount 拒面（E-0278 计数器写方未证拒——当前能力
     // 边界的如实断言）。
-    let alliance_check_rejected = exec.core.trigger_journal().iter().any(
-        |e| matches!(&e.op, TriggerJournalOp::TimerHandlerRun { outcome: Err(err), .. } if matches!(err, VmError::NativeUnsupported { name, .. } if name == "GetPlayerStructureCount")),
-    );
+    let mut alliance_check_ran = false;
+    let mut alliance_first_block = None;
+    for e in exec.core.trigger_journal() {
+        if let TriggerJournalOp::TimerHandlerRun { outcome, .. } = &e.op {
+            alliance_check_ran = true;
+            if let Err(err) = outcome {
+                if let VmError::NativeUnsupported { name, .. } = err {
+                    alliance_first_block = Some(name.clone());
+                    break;
+                }
+            }
+        }
+    }
     world_units.hash(&mut hasher);
     fires.hash(&mut hasher);
     let digest = hasher.finish();
@@ -415,7 +428,8 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
         fires,
         game_ms,
         world_units,
-        alliance_check_rejected,
+        alliance_check_ran,
+        alliance_first_block,
         digest,
     }
 }
@@ -438,9 +452,10 @@ fn b8_melee_maps_full_chain_and_fires() {
         assert_eq!(run.frames, frames_budget(), "{tag} 帧预算全走");
         assert!(run.fires > 0, "{tag} 补检 timer 应 fire（2.0s<3.0s 窗）");
         assert!(run.game_ms >= 2000, "{tag} 世界钟走时（2.0s 火窗穿过）");
-        assert!(
-            run.alliance_check_rejected,
-            "{tag} 2.0s 补检动作环应真实执行至 GetPlayerStructureCount 拒面"
+        assert!(run.alliance_check_ran, "{tag} 2.0s 补检动作环应真实执行");
+        eprintln!(
+            "{tag} alliance-check frontier: {:?}",
+            run.alliance_first_block
         );
         eprintln!(
             "{tag}: fires={} game_ms={} digest={:016x}",

@@ -38,13 +38,14 @@ fn dialog_family_records() {
     assert!(d != 0, "DialogCreate 返非空句柄（工厂+句柄注册形）");
     core.try_call("DialogSetMessage", &[i(d), i(77)]).unwrap();
     // AddButton：热键=param_3（0x6f1df9a0 FUN_6f209cc0 核第 2 参）。
-    let b1 = ret(core.try_call("DialogAddButton", &[i(d), i(0), i(0x41)]).unwrap());
+    let b1 = ret(core
+        .try_call("DialogAddButton", &[i(d), i(0), i(0x41)])
+        .unwrap());
     assert!(b1 != 0);
     // AddQuitButton：热键=param_4+计分旗=param_2（quit 形第三参=1）。
-    let b2 = ret(
-        core.try_call("DialogAddQuitButton", &[i(d), i(1), i(0), i(0x51)])
-            .unwrap(),
-    );
+    let b2 = ret(core
+        .try_call("DialogAddQuitButton", &[i(d), i(1), i(0), i(0x51)])
+        .unwrap());
     assert!(b2 != 0);
     let rec = core.dialogs().get(&d).unwrap();
     assert_eq!(rec.message_id, Some(77));
@@ -68,14 +69,17 @@ fn dialog_family_records() {
     // 本地玩家门：缺省 local_slot=0 → 本地句柄=PLAYER_HANDLE_BASE+0。
     // 非本地玩家句柄（槽 3）→静默不写。
     let non_local = 0x3000_0000_i32.wrapping_add(3);
-    core.try_call("DialogDisplay", &[i(non_local), i(d), i(1)]).unwrap();
+    core.try_call("DialogDisplay", &[i(non_local), i(d), i(1)])
+        .unwrap();
     assert_eq!(core.dialogs().get(&d).unwrap().displayed, None);
     // 本地玩家→显示旗记录（UI 链沿留=记录承载）。
     let local = 0x3000_0000_i32;
-    core.try_call("DialogDisplay", &[i(local), i(d), i(1)]).unwrap();
+    core.try_call("DialogDisplay", &[i(local), i(d), i(1)])
+        .unwrap();
     assert_eq!(core.dialogs().get(&d).unwrap().displayed, Some(true));
     // 解析 miss 静默（FUN_6f1d08d0 门）。
-    core.try_call("DialogSetMessage", &[i(0x7fff_0000), i(1)]).unwrap();
+    core.try_call("DialogSetMessage", &[i(0x7fff_0000), i(1)])
+        .unwrap();
     assert_eq!(core.dialogs().get(&d).unwrap().message_id, Some(77));
 }
 
@@ -116,25 +120,40 @@ fn timed_text_records() {
 fn tournament_readers_key_gates() {
     let mut core = TickExecCore::new();
     // 无事件上下文=两读恒 0。
-    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 0);
     assert_eq!(
-        ret(core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap()),
+        ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()),
+        0
+    );
+    assert_eq!(
+        ret(core
+            .try_call("GetTournamentFinishSoonTimeRemaining", &[])
+            .unwrap()),
         0
     );
     // 注入键 0x80302（finish now）+载荷：NowRule 返载荷；Soon 仍 0。
     core.set_event_ctx(0x80302, 0);
     core.set_event_ctx_field20(3);
-    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 3);
     assert_eq!(
-        ret(core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap()),
+        ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()),
+        3
+    );
+    assert_eq!(
+        ret(core
+            .try_call("GetTournamentFinishSoonTimeRemaining", &[])
+            .unwrap()),
         0
     );
     // 键 0x80301（finish soon）：real 位型返载荷。
     core.set_event_ctx(0x80301, 0);
     core.set_event_ctx_field20(7.5f32.to_bits() as i32);
-    let v = core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap();
+    let v = core
+        .try_call("GetTournamentFinishSoonTimeRemaining", &[])
+        .unwrap();
     assert_eq!(f32::from_bits(v.value as u32), 7.5);
-    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 0);
+    assert_eq!(
+        ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()),
+        0
+    );
 }
 
 /// 面④ 作弊门：flags 字节 bit0x40=NoDefeat/bit0x80=NoVictory（手解
@@ -166,22 +185,35 @@ fn timer_dialog_display_and_remaining() {
         None,
         "null timer=FUN_6f214810 门不写"
     );
-    core.try_call("TimerDialogSetRealTimeRemaining", &[i(td), r(9.0)]).unwrap();
-    assert_eq!(core.timer_dialogs().get(&td).unwrap().real_time_remaining, None);
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(td), r(9.0)])
+        .unwrap();
+    assert_eq!(
+        core.timer_dialogs().get(&td).unwrap().real_time_remaining,
+        None
+    );
     // 绑定 timer：CreateTimer→CreateTimerDialog(timer)→双写生效。
     let t = ret(core.try_call("CreateTimer", &[]).unwrap());
     let tdb = ret(core.try_call("CreateTimerDialog", &[i(t)]).unwrap());
     assert!(tdb != 0);
-    core.try_call("TimerDialogDisplay", &[i(tdb), i(1)]).unwrap();
-    assert_eq!(core.timer_dialogs().get(&tdb).unwrap().displayed, Some(true));
-    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(9.0)]).unwrap();
+    core.try_call("TimerDialogDisplay", &[i(tdb), i(1)])
+        .unwrap();
+    assert_eq!(
+        core.timer_dialogs().get(&tdb).unwrap().displayed,
+        Some(true)
+    );
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(9.0)])
+        .unwrap();
     assert_eq!(
         core.timer_dialogs().get(&tdb).unwrap().real_time_remaining,
         Some(9.0)
     );
     // ≤0.0=双清零支（FUN_6f3b2d90 负支）。
-    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(-1.0)]).unwrap();
-    assert_eq!(core.timer_dialogs().get(&tdb).unwrap().real_time_remaining, None);
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(-1.0)])
+        .unwrap();
+    assert_eq!(
+        core.timer_dialogs().get(&tdb).unwrap().real_time_remaining,
+        None
+    );
 }
 
 /// 面⑥ 杂读：CripplePlayer 掩码（flag≠0=force 掩码/flag==0=清零）+
@@ -191,23 +223,30 @@ fn cripple_mask_and_hotkey() {
     let mut core = TickExecCore::new();
     // 建 force+双成员（槽 0/3）→CripplePlayer flag=1 掩码=0b1001。
     let f = ret(core.try_call("CreateForce", &[]).unwrap());
-    core.try_call("ForceAddPlayer", &[i(f), i(0x3000_0000_i32)]).unwrap();
+    core.try_call("ForceAddPlayer", &[i(f), i(0x3000_0000_i32)])
+        .unwrap();
     core.try_call(
         "ForceAddPlayer",
         &[i(f), i(0x3000_0000_i32.wrapping_add(3))],
     )
     .unwrap();
     let p1 = 0x3000_0000_i32.wrapping_add(1);
-    core.try_call("CripplePlayer", &[i(p1), i(f), i(1)]).unwrap();
+    core.try_call("CripplePlayer", &[i(p1), i(f), i(1)])
+        .unwrap();
     assert_eq!(core.player_cripple_masks().get(&1), Some(&0x9u16));
     // flag==0：清零支（[player+0x328]=0）。
-    core.try_call("CripplePlayer", &[i(p1), i(f), i(0)]).unwrap();
+    core.try_call("CripplePlayer", &[i(p1), i(f), i(0)])
+        .unwrap();
     assert_eq!(core.player_cripple_masks().get(&1), Some(&0u16));
     // 双门 miss（玩家句柄无效）=静默无记录。
-    core.try_call("CripplePlayer", &[i(0x7fff_0000), i(f), i(1)]).unwrap();
+    core.try_call("CripplePlayer", &[i(0x7fff_0000), i(f), i(1)])
+        .unwrap();
     assert!(!core.player_cripple_masks().contains_key(&(-1)));
     // GetLocalizedHotkey：显式输入 miss→0；id 0（null 串）→0。
-    assert_eq!(ret(core.try_call("GetLocalizedHotkey", &[i(0)]).unwrap()), 0);
+    assert_eq!(
+        ret(core.try_call("GetLocalizedHotkey", &[i(0)]).unwrap()),
+        0
+    );
     assert_eq!(
         ret(core.try_call("GetLocalizedHotkey", &[i(1234)]).unwrap()),
         0
@@ -219,23 +258,28 @@ fn cripple_mask_and_hotkey() {
 fn goldmine_factory_and_target_order() {
     let mut core = TickExecCore::new();
     // CreateBlightedGoldmine：'ngol' fourCC 0x6E676F6C 落 UnitRecord。
-    let h = ret(
-        core.try_call(
+    let h = ret(core
+        .try_call(
             "CreateBlightedGoldmine",
             &[i(0x3000_0000_i32), r(-128.0), r(256.0), r(0.0)],
         )
-        .unwrap(),
-    );
+        .unwrap());
     assert!(h != 0);
     let rec = core.units().get(&h).unwrap();
     assert_eq!(rec.unit_id, 0x6E676F6C_i32, "mov edx,'ngol' 字节钉值");
     assert_eq!(rec.owner, 0);
     assert_eq!((rec.x, rec.y), (-128.0, 256.0));
     // IssueTargetOrder：记录 {串 id, 目标 widget, true}。
-    core.try_call("IssueTargetOrder", &[i(h), i(0x1234_0000), i(0x8000_0005u32 as i32)])
-        .unwrap();
+    core.try_call(
+        "IssueTargetOrder",
+        &[i(h), i(0x1234_0000), i(0x8000_0005u32 as i32)],
+    )
+    .unwrap();
     let rec = core.units().get(&h).unwrap();
-    assert_eq!(rec.target_orders, vec![(0x1234_0000, 0x8000_0005u32 as i32, true)]);
+    assert_eq!(
+        rec.target_orders,
+        vec![(0x1234_0000, 0x8000_0005u32 as i32, true)]
+    );
 }
 
 /// 结构化拒 8 名：均带 E-0278 锚（域后置/写方未证——禁猜回退）。
@@ -243,7 +287,6 @@ fn goldmine_factory_and_target_order() {
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
     for (name, anchor) in [
-        ("GetPlayerStructureCount", 0x6f1e_40e0),
         ("GetPlayerTypedUnitCount", 0x6f1e_4230),
         ("StartMeleeAI", 0x6f1f_8150),
         ("RecycleGuardPosition", 0x6f1f_2980),
@@ -255,4 +298,60 @@ fn structured_rejections_carry_evidence() {
         let err = core.try_call(name, &[]).unwrap_err();
         assert!(err.anchor == anchor, "{name} 锚位不符");
     }
+}
+
+/// R10 科技树计数域：显式注入（分类器键值面未转录——引擎=配置键读
+/// +0xb4）→ GetPlayerStructureCount 真读（flag 合成/树缺席=0 门）+
+/// add/remove 四计数器转移（FUN_6f211a10/21d400 形）。
+#[test]
+fn techtree_counter_domain() {
+    let mut core = TickExecCore::new();
+    let p1 = 0x3000_0000_i32.wrapping_add(1);
+    // 树缺席=门不过→0（引擎空树同面）。
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerStructureCount", &[i(p1), i(1)])
+            .unwrap()),
+        0
+    );
+    // 注入：'htow'（bit4 结构族）+'hpea'（无族旗）。
+    core.techtree_register(1, 0x6874_6f77_i32, 4);
+    core.techtree_register(1, 0x6870_6561_i32, 0);
+    // 建成两座厅（complete 转换：54--/58++——但初值 0，转换前需队列态；
+    // 引擎序=先队列态（20b240/211a10 param_2≠0）再完成——产品显式注入
+    // 从 0 起，complete 转换在零队列基上做 = 计数可为负如实（引擎由
+    // 队列面保证非负——产品注入序约束归宿主）。
+    core.techtree_add(1, 0x6874_6f77_i32, true);
+    core.techtree_add(1, 0x6874_6f77_i32, true);
+    let (done, queued) = {
+        let tree = core.tech_tree(1).unwrap();
+        (tree.done_structures, tree.queued_structures)
+    };
+    assert_eq!(done, 2);
+    assert_eq!(
+        core.tech_tree(1).unwrap().regs[&0x6874_6f77_i32].total_28,
+        2
+    );
+    // flag=true→done+queued；false→仅 done。
+    let done_only = ret(core
+        .try_call("GetPlayerStructureCount", &[i(p1), i(0)])
+        .unwrap());
+    let both = ret(core
+        .try_call("GetPlayerStructureCount", &[i(p1), i(1)])
+        .unwrap());
+    assert_eq!(done_only, 2);
+    assert_eq!(both, 2 + queued, "flag 合成面（54 域）");
+    // 非结构单位不入聚合计数（total 域独走）。
+    core.techtree_add(1, 0x6870_6561_i32, true);
+    assert_eq!(core.tech_tree(1).unwrap().done_structures, 2);
+    // 删除（21d400 形）：bit4→58--。
+    core.techtree_remove(1, 0x6874_6f77_i32);
+    assert_eq!(core.tech_tree(1).unwrap().done_structures, 1);
+    // 解析失败=0（引擎面）。
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerStructureCount", &[i(0x7fff_0000), i(1)])
+            .unwrap()),
+        0
+    );
 }
