@@ -63,6 +63,11 @@ pub mod ground_pass;
 /// （参数序 x1,x2,y1,y2,near,far 归一化+像素化双轴）×帧清体（glClear
 /// 0x4100 无 stencil+清色兜底 0xffff0000）×UI 正交（far=500.0）。
 pub mod viewport_station;
+
+/// PTYP=2 顶点变换站（E-0268 面① 消费，2026-11-18）——快速支四门+
+/// 通用支 case1..5 流布局+ctx+0x224==1 调色板软变换（E-0265 消费侧
+/// 闭合：M×0x30 条目 3×4 积，软浮点乘加）。
+pub mod vstream_station;
 // 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
 // 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
 pub mod entity_binding;

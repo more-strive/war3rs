@@ -280,3 +280,12 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
 - 落码：`render/viewport_station.rs`（viewport_station/frame_clear/
   UI_ORTHO 常量）+注册。
 - 验证：lib 3 测；全量 2451 passed/0 failed；build exit 0。
+
+## 刀15（E-0268 面① PTYP2 顶点变换站消费，2026-11-18）
+
+- 依据：e0268.md 面①（PTYP=2 站=FUN_6f0eddc0——快速支门+通用支流布局+
+  调色板软变换〔E-0265 消费侧闭合〕）。
+- 落码：`render/vstream_station.rs`（FastPathGates/fast_path_open/
+  VertexStreamKind/palette_soft_transform〔软浮点乘加〕）+注册。
+- 未闭：快速支 SIMD 内层体（FUN_6f0ee310/ee210/ee430）。
+- 验证：lib 4 测；全量 2455 passed/0 failed；build exit 0。
