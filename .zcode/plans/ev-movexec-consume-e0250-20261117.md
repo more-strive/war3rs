@@ -303,3 +303,19 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
 - 验证：lib 5 测+e2e 3 测（rng_natives_e0269：注入/缺种子结构化拒/含
   端点双序/交换与退化/双跑确定性+手工重放交叉）；全量 2463 passed/
   0 failed；build exit 0。
+
+## 刀16 后事故与修复（2026-11-18）：并行窗撞面整批回滚+归位
+
+- **事故**：并行窗 `334df8df`（E-0269 §5/§6 枚举链+RNG 消费刀，含 melee
+  停点推进 IsPlayerObserver）在我工作树不知情下落库（其分支收编我
+  941bb0f0 kind 域刀）；我刀16（eca7d7e3）基于旧工作树提交——
+  **tick_exec.rs 整批回滚其 327 行**（枚举链五 native+RNG native+jass_rng
+  引用悬空）。
+- **修复**（本次提交）：tick_exec/script_runtime/softfloat 恢复 334df8df
+  版；我刀16 的 rng 模块/臂/测试**退役**（与先落窗 jass_rng.rs 撞面——
+  按先认领保号惯例 RNG 实现归 334df8df 窗）；jass_rng.rs 与其测试档自
+  HEAD 物化；evidence hex 档物化；HEAD 测试档整树回读。
+- **验证**：修复后全量 **2461 passed / 0 failed**+build exit 0。
+- **教训入账**：window_stage 提交前未对共享文件 diff HEAD 直比（我工作
+  树 tick_exec 与新 HEAD 的差异被我误当自己的增量）——**提交共享 src
+  文件前必须 `git diff HEAD -- <file>` 复核增量净集**（工具链配方补充）。

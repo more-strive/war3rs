@@ -186,6 +186,38 @@ pub const HEVENT_HANDLE_BASE: i32 = 0x5000_0000;
 /// 唯一身份，与 timer/hevent 分域；组操作族未实现=结构化拒）。
 pub const GROUP_HANDLE_BASE: i32 = 0x6000_0000;
 
+/// 组对象产品面（E-0269 §5 消费）：CreateGroup 产物=句柄+成员集；枚举
+/// native（GroupEnumUnitsInRange 族）重建成员（引擎=组代理掩码重建）；
+/// ForGroup 消费快照（FUN_6f275d90 成员链→动态数组+引用计数对）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GroupRecord {
+    /// 成员单位句柄（枚举收集序；产品=世界单位集线性扫描序——引擎
+    /// CProximityMap 空间序=E-0269 未决② 深体沿留，集合语义一致面）。
+    pub members: Vec<i32>,
+}
+
+/// ForGroup 待驱动计划（E-0269 §5 消费）：native 层登记（引擎=同步逐
+/// 成员跳板 FUN_6f2123d0；产品=宿主 [`TickExecDomain::drive_forgroup`]
+/// 显式排空——TimerStart handlerFunc 泵驱动同形先例）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForgroupPlan {
+    pub group: i32,
+    /// 回调进入字（C 型 code 实参——FUN_6f269690 解析产物=0x0f 函数
+    /// 引用槽值直用）。
+    pub entry: u32,
+    /// 成员快照（枚举时点事实；驱动时逐成员 AGILE 活性复检）。
+    pub snapshot: Vec<i32>,
+}
+
+/// 一次 ForGroup 成员回调执行记录。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForgroupMemberRun {
+    pub group: i32,
+    pub entry: u32,
+    pub member: i32,
+    pub outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+}
+
 /// sound 句柄基（E-0211 增补X：CreateMIDISound 0x6f1de400/
 /// CreateSoundFromLabel 0x6f1de980——会话域→声音系统派发→工厂
 /// （FUN_6f21a980/6f21a720=E-0129 Miles 运行期域不建模）→`FUN_6f2651d0`
@@ -441,6 +473,24 @@ pub enum TriggerJournalOp {
         ran: bool,
         /// 运行结果（Ran 时 Some；Err=结构化失败——NativeUnsupported 等）。
         outcome: Option<Result<crate::script_runtime::stream_vm::VmExit, VmError>>,
+    },
+    /// 组枚举收集（E-0269 §5 消费：GroupEnumUnitsInRange 重建完成——
+    /// 组代理掩码重建的组域对账面）。
+    GroupEnumCollected { group: i32, radius: f32, count: i32 },
+    /// ForGroup 计划登记（E-0269 §5 消费：快照收集+code 存代理——宿主
+    /// drive_forgroup 排空）。
+    ForGroupPlanned {
+        group: i32,
+        entry: u32,
+        members: i32,
+    },
+    /// ForGroup 单成员回调执行（E-0269 §5：跳板 FUN_6f2123d0=压槽 10→
+    /// JASS 调用→弹槽 10→恒返 1 不早退）。
+    ForGroupMemberRun {
+        group: i32,
+        entry: u32,
+        member: i32,
+        outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
     },
     /// 死亡事件发射（E-0263 消费：FUN_6f65e170 死亡发射体面——前提=死亡
     /// 跨越已由世界域裁定〔E-0247 单一源 death_gate/receive_damage 管线；
@@ -829,6 +879,18 @@ pub struct TickExecCore {
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
     /// bj_lastCreatedGroup 等消费）。
     next_group_handle: i32,
+    /// 组容器（E-0269 §5 消费：CreateGroup 建+枚举重建+DestroyGroup 回收）。
+    groups: BTreeMap<i32, GroupRecord>,
+    /// ForGroup 待驱动计划队列（同窗消费——native 登记/宿主排空两步分
+    /// 解，引擎同步语义的顺序分解形）。
+    forgroup_pending: Vec<ForgroupPlan>,
+    /// ctx 槽 10（枚举单位：FUN_6f26b980(10,member,0) 压/FUN_6f26b710(10,1)
+    /// 弹——E-0269 §5 GetEnumUnit=FUN_6f26b670(ctx,10) 读回；与槽 5
+    /// GetExpiredTimer 同族分立）。
+    ctx_slot10: Option<i32>,
+    /// JASS RNG 单例产品面（`*0x6fbc5fb0`；E-0253 §7+E-0269 §6 消费——
+    /// 种子=运行期未证域，缺省零态显式口径，宿主可注入）。
+    rng: crate::script_runtime::jass_rng::JassRng,
     /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
     journal: Vec<TriggerJournalEntry>,
     /// 会话宿主单例产品面（增补V——config 体面写域）。
@@ -885,9 +947,6 @@ pub struct TickExecCore {
     /// +0xf0 胜负布尔格（FUN_6f24cf30 写面 {0,1}；键=玩家槽——E-0255
     /// 增补B/E-0266 §1）。
     verdict_cells: BTreeMap<i32, bool>,
-    /// JASS RNG 状态（FUN_6f199400 单例域模型——种子=显式注入，
-    /// 运行期写方沿留；None=随机 native 结构化拒）。
-    pub rng: Option<crate::world_runtime::rng::RngCore>,
     /// filterfunc code-id 缓存节点表（键=code_id——引擎=[ctx+0x210] 哈希
     /// 缓存=E-0211S 同表第二次互证；值=节点序）。
     filter_code_nodes: BTreeMap<i32, u32>,
@@ -937,6 +996,10 @@ impl TickExecCore {
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
+            groups: BTreeMap::new(),
+            forgroup_pending: Vec::new(),
+            ctx_slot10: None,
+            rng: crate::script_runtime::jass_rng::JassRng::new(0, 0),
             journal: Vec::new(),
             map_host: MapHostState::default(),
             camera_margins: CameraMarginsPrefs::default(),
@@ -955,7 +1018,6 @@ impl TickExecCore {
             forces: BTreeMap::new(),
             next_force_handle: FORCE_HANDLE_BASE,
             verdict_cells: BTreeMap::new(),
-            rng: None,
             filter_code_nodes: BTreeMap::new(),
             filterfuncs: BTreeMap::new(),
             next_filter_handle: FILTER_HANDLE_BASE,
@@ -1220,6 +1282,27 @@ impl TickExecCore {
         self.ctx_slot5
     }
 
+    /// RNG 状态注入（种子=运行期未证域 E-0269 未决⑤——宿主/测试显式
+    /// 固定口径；零态缺省=产品缺省面）。
+    pub fn set_rng_state(&mut self, value: i32, index_word: u32) {
+        self.rng = crate::script_runtime::jass_rng::JassRng::new(value, index_word);
+    }
+
+    /// ctx 槽 10 读面（枚举窗观察）。
+    pub fn ctx_slot10(&self) -> Option<i32> {
+        self.ctx_slot10
+    }
+
+    /// RNG 当前值读面（步进对账——测试/宿主观察）。
+    pub fn rng_debug_value(&self) -> i32 {
+        self.rng.value()
+    }
+
+    /// 组容器读面（枚举结果对账）。
+    pub fn group_members(&self, group: i32) -> Option<&[i32]> {
+        self.groups.get(&group).map(|g| g.members.as_slice())
+    }
+
     /// 族1 订阅目标对账面。
     pub fn fire_target(&self, seq: u32) -> Option<FireTarget> {
         self.targets.get(&seq).copied()
@@ -1253,22 +1336,6 @@ fn handle_slot(h: i32) -> Slot {
 
 fn null_slot() -> Slot {
     Slot { kind: 0, value: 0 }
-}
-
-/// integer 槽（GetRandomInt 返面）。
-fn int_slot(v: i32) -> Slot {
-    Slot {
-        kind: slot_kind::INTEGER,
-        value: v,
-    }
-}
-
-/// real 槽（GetRandomReal/SquareRoot 返面）。
-fn real_slot(v: f32) -> Slot {
-    Slot {
-        kind: slot_kind::REAL,
-        value: v.to_bits() as i32,
-    }
 }
 
 fn unsupported(name: &str, what: &'static str, anchor: u32) -> NativeUnsupported {
@@ -1311,7 +1378,209 @@ impl NativeBridge for TickExecCore {
             "CreateGroup" => {
                 let h = self.next_group_handle;
                 self.next_group_handle += 1;
+                // E-0269 §5 组域容器消费：句柄+空成员集（引擎=池对象+
+                // FUN_6f2651d0 注册；blizzard.j 全局带 bj_lastCreatedGroup
+                // 等消费）。
+                self.groups.insert(h, GroupRecord::default());
                 Ok(handle_slot(h))
+            }
+            // ——E-0269 §5 消费：组域枚举/回调/读回/回收 + RNG 双 native
+            // +SquareRoot（E-0253 §7 契约+E-0269 §5/§6 机械）——
+            // FUN_6f1e6960→FUN_6f211410：组门 FUN_6f1cfb10 miss→静默；
+            // boolexpr 门 FUN_6f1cec10 **null 免疫**（全收）；非 null
+            // filter=vt+0x78 求值体未取（E-0211 P② 沿留）=结构化拒
+            // （E-0245 ForceEnumPlayers 同策）。空间查询 FUN_6f02f3c0
+            // （CProximityMap）深体=E-0269 未决②沿留——产品=世界单位集
+            // 线性扫描：AGILE 活性（removed 旗行=活性集口径）+2D 距离
+            // 含闭；类型过滤 mask（[代理+0x44]==−1→mask=0）null filter
+            // 路径全过。组重建=清旧收新（组代理掩码重建）。
+            "GroupEnumUnitsInRange" => {
+                let g = handle_arg(args, 0);
+                let x = real_arg(args, 1);
+                let y = real_arg(args, 2);
+                let radius = real_arg(args, 3);
+                let filter = handle_arg(args, 4);
+                if !self.groups.contains_key(&g) {
+                    return Ok(null_slot());
+                }
+                if filter != 0 {
+                    return Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_6960,
+                    ));
+                }
+                let r2 = radius * radius;
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed)
+                    .filter(|(_, r)| {
+                        let dx = r.x - x;
+                        let dy = r.y - y;
+                        dx * dx + dy * dy <= r2
+                    })
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius,
+                    count,
+                });
+                self.groups.insert(g, GroupRecord { members });
+                Ok(null_slot())
+            }
+            // FUN_6f1e0c50→FUN_6f2122a0：组门 miss→静默；code 存
+            // [代理+0x3c]；FUN_6f2110e0(跳板,0xffffffff=全量) 快照收集
+            // FUN_6f275d90——产品=native 层登记计划（宿主
+            // drive_forgroup 排空：逐成员压槽 10→run entry→弹；跳板
+            // FUN_6f2123d0 恒返 1 不早退=全成员必执行）。
+            "ForGroup" => {
+                let g = handle_arg(args, 0);
+                let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
+                if !self.groups.contains_key(&g) {
+                    return Ok(null_slot());
+                }
+                let snapshot = self
+                    .groups
+                    .get(&g)
+                    .map(|r| r.members.clone())
+                    .unwrap_or_default();
+                self.journal_push(TriggerJournalOp::ForGroupPlanned {
+                    group: g,
+                    entry,
+                    members: snapshot.len() as i32,
+                });
+                self.forgroup_pending.push(ForgroupPlan {
+                    group: g,
+                    entry,
+                    snapshot,
+                });
+                Ok(null_slot())
+            }
+            // FUN_6f1e21b0（E-0269 §5 job f 字节直读 17B）：ctx 槽 10 读
+            // 回（FUN_6f26b670(ctx,10)——GetExpiredTimer 槽 5 同族）；非
+            // 枚举窗=0。
+            "GetEnumUnit" => Ok(handle_slot(self.ctx_slot10.unwrap_or(0))),
+            // FUN_6f1e69d0（E-0253 §3/§7 薄包装形）：FUN_6f1d0010 loc 解析
+            // →null→静默；解包 Location{+0x24=x,+0x28=y}→尾调 InRange
+            // 主形（filter/count 预置同 native 层——非空 filter 同拒）。
+            "GroupEnumUnitsInRangeOfLoc" => {
+                let g = handle_arg(args, 0);
+                let loc = handle_arg(args, 1);
+                let radius = real_arg(args, 2);
+                let filter = handle_arg(args, 3);
+                let Some(rec) = self.locations.get(&loc) else {
+                    return Ok(null_slot());
+                };
+                let (x, y) = (rec.x, rec.y);
+                if !self.groups.contains_key(&g) {
+                    return Ok(null_slot());
+                }
+                if filter != 0 {
+                    return Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_69d0,
+                    ));
+                }
+                let r2 = radius * radius;
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed)
+                    .filter(|(_, r)| {
+                        let dx = r.x - x;
+                        let dy = r.y - y;
+                        dx * dx + dy * dy <= r2
+                    })
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius,
+                    count,
+                });
+                self.groups.insert(g, GroupRecord { members });
+                Ok(null_slot())
+            }
+            // FUN_6f1df640（E-0253 §7+E-0269 §8）：vt+0x5c 析构槽第四成员
+            // （Rect/Force/Group/Location 槽族×4 齐）——产品=组容器回收；
+            // miss→静默。
+            "DestroyGroup" => {
+                self.groups.remove(&handle_arg(args, 0));
+                Ok(null_slot())
+            }
+            // FUN_6f1e43e0（asm 全录 E-0269 §12）：low==high→low；span=
+            // |high−low|（JLE 形）；INC ESI（span+1）；rand=
+            // FUN_6f199400（单例 ECX=*0x6fbc5fb0）；MUL ESI 取高 32
+            // （EDX）+LEA EAX,[EDI+EDX]=low+EDX。
+            "GetRandomInt" => {
+                let low = args.get(0).map(|s| s.value).unwrap_or(0);
+                let high = args.get(1).map(|s| s.value).unwrap_or(0);
+                if low == high {
+                    return Ok(Slot {
+                        kind: slot_kind::INTEGER,
+                        value: low,
+                    });
+                }
+                let span = if low > high { low - high } else { high - low };
+                let rand = self.rng.next() as u32;
+                let v = low
+                    .wrapping_add(((rand as u64).wrapping_mul(span as u64 + 1) >> 32) as i32);
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: v,
+                })
+            }
+            // FUN_6f1e4420（asm 全录 E-0269 §12）：|low−high|<
+            // DAT_6fb59468（0x3456bf95≈1.6e-7）→返 *low（退化门）；
+            // 否则 span=soft_sub(max,min)（swap 分支 JBE 形）→frac=
+            // (rand&0x7fffff)|0x3f800000∈[1.0,2.0)→soft_add(frac,0.0)
+            // 规格化 pass→soft_mul(span,frac)→soft_add(low,·)。全程软
+            // 浮点（world_runtime::softfloat 转录在库）。**区间装配=
+            // asm 位级直录**（[low+span,low+2·span) 形与直觉 [low,high)
+            // 相悖——按 asm 不猜，运行期取证若推翻归勘误）。
+            "GetRandomReal" => {
+                let low = real_arg(args, 0);
+                let high = real_arg(args, 1);
+                let diff_bits = crate::world_runtime::softfloat::soft_sub(low, high).to_bits()
+                    & 0x7fff_ffff;
+                if diff_bits < 0x3456_bf95 {
+                    return Ok(Slot {
+                        kind: slot_kind::REAL,
+                        value: low.to_bits() as i32,
+                    });
+                }
+                let (hi, lo) = if low <= high { (high, low) } else { (low, high) };
+                let span = crate::world_runtime::softfloat::soft_sub(hi, lo);
+                let rand = self.rng.next() as u32;
+                let frac = f32::from_bits((rand & 0x7f_ffff) | 0x3f80_0000);
+                let frac_n = crate::world_runtime::softfloat::soft_add(frac, 0.0);
+                let scaled = crate::world_runtime::softfloat::soft_mul(span, frac_n);
+                let out = crate::world_runtime::softfloat::soft_add(low, scaled);
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: out.to_bits() as i32,
+                })
+            }
+            // FUN_6f1f80a0（E-0253 §7+E-0269 §6）：|x| 门
+            // DAT_6fb59398（0x3a83126f≈1.0e-3——e0253「6.4e-5」标注与位值不符勘正候选）∧x≥0.0f→FUN_6f054290
+            // （soft_sqrt——softfloat 转录在库）；否则 0.0f。
+            "SquareRoot" => {
+                let x = real_arg(args, 0);
+                let abs_bits = x.to_bits() & 0x7fff_ffff;
+                let v = if abs_bits >= 0x3a83_126f && x >= 0.0 {
+                    crate::world_runtime::softfloat::soft_sqrt(x)
+                } else {
+                    0.0
+                };
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
             }
             // FUN_6f25cce0→FUN_6f0437e0(timeout,0x80204,trigger,periodic,0)
             // （增补P M②）：注册链五步中的①型门/③值域门经 registry；
@@ -1654,50 +1923,6 @@ impl NativeBridge for TickExecCore {
             // 原语）+布尔格 FUN_6f24cf30(result!=0)（+0xf0）+fire
             // {1→0x8020d,2→0x8020e}（源玩家绑定门）+出站命令广播（net
             // 面=journal）+容器+0x270=2；else 支：读格非零双检→清格。
-            // GetRandomInt 0x6f1e43e0（E-0253 ⑥+E-0269 §6 asm 全录：低短路/
-            // span=|high−low|；rand=RNG 核〔单例 *0x6fbc5fb0〕→
-            // low+(u64)rand·(span+1)>>32 含端点）——种子=显式注入
-            // （运行期写方沿留）。
-            "GetRandomInt" => {
-                let low = handle_arg(args, 0);
-                let high = handle_arg(args, 1);
-                let v = self
-                    .rng
-                    .as_mut()
-                    .map(|r| crate::world_runtime::rng::get_random_int(r, low, high));
-                match v {
-                    Some(v) => Ok(int_slot(v)),
-                    None => Err(unsupported(
-                        name,
-                        "RNG 状态未注入（种子=运行期写方沿留——显式注入面见 map_host_mut 同法）",
-                        0x6f1e_43e0,
-                    )),
-                }
-            }
-            // GetRandomReal 0x6f1e4420（E-0269 §6 asm 全录：退化门/交换/
-            // [1.0,2.0) 尾数装配/软浮点装回）。
-            "GetRandomReal" => {
-                let low = real_arg(args, 0);
-                let high = real_arg(args, 1);
-                let v = self
-                    .rng
-                    .as_mut()
-                    .map(|r| crate::world_runtime::rng::get_random_real(r, low, high));
-                match v {
-                    Some(v) => Ok(real_slot(v)),
-                    None => Err(unsupported(
-                        name,
-                        "RNG 状态未注入（同 GetRandomInt）",
-                        0x6f1e_4420,
-                    )),
-                }
-            }
-            // SquareRoot 0x6f1f80a0（E-0253+E-0269 §6：6.4e-5 门∧x≥0→
-            // soft_sqrt；负→0）。
-            "SquareRoot" => {
-                let x = real_arg(args, 0);
-                Ok(real_slot(crate::world_runtime::rng::square_root(x)))
-            }
             "RemovePlayer" => {
                 let Some(slot) = player_slot_of(handle_arg(args, 0)) else {
                     return Ok(null_slot()); // 解析失败静默（asm 直证）
@@ -3136,6 +3361,44 @@ impl TickExecDomain {
         self.globals = globals;
         self.strings = strings;
         result
+    }
+
+    /// ForGroup 计划排空（E-0269 §5 消费：跳板 FUN_6f2123d0 逐成员等位
+    /// ——压 ctx 槽 10→run entry→弹槽 10；恒返 1 不早退=全成员必执行；
+    /// 驱动时 AGILE 活性复检=removed 旗行跳过〔引擎 FUN_6f2110e0 逐成员
+    /// 复检形〕；嵌套 ForGroup=新计划入队尾，本循环自然排空）。
+    pub fn drive_forgroup(&mut self, program: &CompiledProgram<'_>) -> Vec<ForgroupMemberRun> {
+        let mut runs = Vec::new();
+        while !self.core.forgroup_pending.is_empty() {
+            let plan = self.core.forgroup_pending.remove(0);
+            for member in plan.snapshot {
+                let alive = self
+                    .core
+                    .units
+                    .get(&member)
+                    .map(|r| !r.removed)
+                    .unwrap_or(false);
+                if !alive {
+                    continue;
+                }
+                self.core.ctx_slot10 = Some(member);
+                let outcome = self.run_entry(program, plan.entry);
+                self.core.ctx_slot10 = None;
+                self.core.journal_push(TriggerJournalOp::ForGroupMemberRun {
+                    group: plan.group,
+                    entry: plan.entry,
+                    member,
+                    outcome: outcome.clone(),
+                });
+                runs.push(ForgroupMemberRun {
+                    group: plan.group,
+                    entry: plan.entry,
+                    member,
+                    outcome,
+                });
+            }
+        }
+        runs
     }
 
     /// 单位死亡事件发射（E-0263 消费，2026-11-17 写码窗 W2 线A——纯消费
