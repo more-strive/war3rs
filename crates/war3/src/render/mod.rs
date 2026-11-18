@@ -92,6 +92,9 @@ pub mod game_frame;
 pub mod gpu_ui;
 pub mod model3d;
 pub mod params;
+// E-0274 消费刀：段化索引提交/逐趟色算/双队列排序/批可合判/菜单入口链
+// （消费端形状纯数据零 wgpu；写方=未决①②归求值域接口不越界）。
+pub mod drawpass;
 pub mod present;
 pub mod quad;
 pub mod shell;
