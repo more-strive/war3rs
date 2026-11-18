@@ -79,3 +79,14 @@
 - job 计划：e283a=procedure_assembly[0x6f32da10]（E-0280①：picker 调用点 ECX 身份+提交支 +0x70 save/restore 极性 asm 裁决）+串搜四旗标名（E-0279②：文本旗标→位域映射体定位）；e283b（跟进）=旗标串 xrefs+解析开关体反编译。
 - 轮 5 收口：E-0283 登记完成（e0283.md+索引行 277+TRACKS 挂号）；纯取证零行为码；evidence_index_format 5/5。
 - 下一轮（轮 6）=E-0283 消费刀：soundinfo.rs flags 原文格→位域折算（18 名表落码+语料锚 0x1091/0x5001）+e0280.md 未决①注记更新。
+
+### 轮 5 落库实录（E-0283）
+
+- 落库哈希经两次竞速重放终值 **5c8fb763**（remote main=197fb9c1 线性链）。
+- **事故与修复**：①共享驱动未运行→README --warm 复热后仍需 open_binary 显式复开（首投全员 target_unavailable）；②他窗未 fetch 即 CAS→本地 main 与 remote 在 77c73acf 分叉（我的收班注记被重放成孪生 56ec0a24）→配方=**rebase --onto cd0a2f68 77c73acf 整链重放（孪生 patch 自动 dropping）**——修复后线性化推送 fast-forward；③一次 rebase 冲突解析脚本 assert 失败但 rebase --continue 已吞（孪生提交带标记）→reset 丢弃重放，未污染 main；教训=冲突解析后必须 grep 标记零才 add/continue。
+
+### 轮 6：E-0283 消费刀（纯消费零新 job）
+
+- 面：soundinfo.rs `parse_flags`（18 名位值表落码，位值列权威非 1<<索引）+`SoundInfoEntry.flags_bits` 装载折算+语料锚（UnitAck 全体=0x1091/UnitCombat 串=0x5001 含空格容差）+e0280.md 未决①注记更新。
+- 分词容差绑定声明：FUN_6f322960 体未取——token trim=语料形态绑定（'RANDOMPITCH, DYNAMICOCCLUSION' 必须容差否则不中），未逐体标注。
+- 轮 6 收口：FLAG_BITS 18 名表+parse_flags（未知名零贡献/trim=语料绑定）+flags_bits 装载折算+flags_bits_iter 普查面；soundinfo 3/3+回归 11 绿；clippy 零新警。勘误=0x1091→0x1083（笔误 0x10 误入，测试锚同源勘正）。e0280.md 未决① 划线挂 E-0283 收口注记。

@@ -126,10 +126,42 @@ fn table_shape_anchors() {
         UNIT_ACK_FLAGS_VALUE,
         "Flags 列恒一值（1155/1155 普查）"
     );
+    // E-0283 消费：位域折算——UnitAck 全体 WANT3D|NODUPEUSERNAMES|
+    // CHANNELFULLPREEMPT|RANDOMPITCH = 0x1|0x80|0x2|0x1000 = 0x1083。
+    assert_eq!(
+        what.flags_bits, 0x1083,
+        "ArthasWhat 位域（E-0283 语料对合）"
+    );
+    for e in table.flags_bits_iter() {
+        assert_eq!(e, 0x1083u32, "全体 1155 行位域恒一值（E-0283 事实① 对合）");
+    }
     assert!(
         table.entry("PeasantDeath").is_none(),
         "死亡音不在 SoundInfo（E-0279 边界①——走单位数据域）"
     );
+}
+
+/// E-0283 事实①：18 名位值表折算原语（位值列权威非 1<<索引）。
+#[test]
+fn flags_bit_table_parsing() {
+    use war3::soundinfo::parse_flags;
+    // UnitCombatSounds 全体值（含前导空格变体——分词容差=语料绑定）。
+    assert_eq!(parse_flags("WANT3D,RANDOMPITCH, DYNAMICOCCLUSION"), 0x5001);
+    // UnitAck 全体值。
+    assert_eq!(parse_flags(UNIT_ACK_FLAGS_VALUE), 0x1083);
+    // 对调位钉定：SCALEPRIORITY=0x400、NOECHODELAY=0x200（非 1<<索引序）。
+    assert_eq!(parse_flags("SCALEPRIORITY"), 0x400);
+    assert_eq!(parse_flags("NOECHODELAY"), 0x200);
+    assert_eq!(parse_flags("SCALEPRIORITY,NOECHODELAY"), 0x600);
+    // 未知名贡献 0（查表环 miss 返 0 直过）；空串/空段零贡献。
+    assert_eq!(parse_flags("NOSUCHFLAG"), 0);
+    assert_eq!(parse_flags(""), 0);
+    assert_eq!(parse_flags(",,"), 0);
+    assert_eq!(parse_flags("WANT3D,,NODUPLICATES,"), 0x21);
+    // 全 18 名逐名对表（表序位值一致性——防手抄错位）。
+    for (name, bit) in war3::soundinfo::FLAG_BITS {
+        assert_eq!(parse_flags(name), bit, "{name}");
+    }
 }
 
 /// D5 验收：真档标签 → 选择核 → 多法链解码 → 池驻留 → 播放——headless

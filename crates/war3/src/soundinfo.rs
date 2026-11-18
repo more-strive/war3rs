@@ -20,6 +20,51 @@ use std::collections::BTreeMap;
 
 use crate::slk::parse_slk;
 
+/// 文本旗标→位值全表（E-0283 事实①：18 项 {名, +4 位值} 对
+/// @0x6f98a138 stride 8，查表环 `FUN_6f32fbb0`+`Ordinal_509` token
+/// 比对、caller `FUN_6f322960`=flags 列解析方）。**位值列权威非
+/// `1<<索引`**：#9 SCALEPRIORITY=0x400 与 #10 NOECHODELAY=0x200 对调、
+/// 0x10000 缺席（表序即档内序）。
+pub const FLAG_BITS: [(&str, u32); 18] = [
+    ("WANT3D", 0x1),
+    ("CHANNELFULLPREEMPT", 0x2),
+    ("CHANNELFULLPREEMPTOLDEST", 0x4),
+    ("LISTFULLPREEMPT", 0x8),
+    ("LISTFULLPREEMPTOLDEST", 0x10),
+    ("NODUPLICATES", 0x20),
+    ("DUPLICATEPREEMPT", 0x40),
+    ("NODUPEUSERNAMES", 0x80),
+    ("DUPUSERNAMEPREEMPT", 0x100),
+    ("SCALEPRIORITY", 0x400),
+    ("NOECHODELAY", 0x200),
+    ("RANDOMPITCH", 0x1000),
+    ("ZOOMEDINONLY", 0x2000),
+    ("DYNAMICOCCLUSION", 0x4000),
+    ("IGNOREUSERNAME", 0x8000),
+    ("INGAMEONLY", 0x20000),
+    ("CINEMATICSONLY", 0x40000),
+    ("DONOTATTENUATE2D", 0x80000),
+];
+
+/// 文本旗标串 → 位域（E-0283 事实① 查表环消费面）：逗号分词逐名查
+/// [`FLAG_BITS`]，命中 OR 位值；**未知名贡献 0**（查表环 miss 返 0 直过）；
+/// 名空段忽略。**分词容差=语料形态绑定**（token trim——UnitCombatSounds
+/// 值 `'RANDOMPITCH, DYNAMICOCCLUSION'` 含前导空格，不容差则不中；
+/// `FUN_6f322960` 分词体未取=E-0283 未决②，容差面未逐体标注）。
+pub fn parse_flags(text: &str) -> u32 {
+    let mut bits = 0u32;
+    for token in text.split(',') {
+        let token = token.trim();
+        if token.is_empty() {
+            continue;
+        }
+        if let Some(&(_, bit)) = FLAG_BITS.iter().find(|&&(name, _)| name == token) {
+            bits |= bit;
+        }
+    }
+    bits
+}
+
 /// 单位确认音表胜出档内路径（War3Patch.mpq）。
 pub const UNIT_ACK_PATH: &str = "UI\\SoundInfo\\UnitAckSounds.slk";
 /// 胜出档 sha256（E-0130 主清单行 = E-0279 探针同值）。
@@ -47,8 +92,11 @@ pub struct SoundInfoEntry {
     pub priority: String,
     /// X8 Channel（原文格）。
     pub channel: String,
-    /// X9 Flags 文本旗标串（原文格；→位域映射体未证=E-0279 未决②）。
+    /// X9 Flags 文本旗标串（原文格）。
     pub flags: String,
+    /// X9 文本旗标→位域折算值（[`parse_flags`]；E-0283 事实① 18 名位值表，
+    /// 位值列权威非 `1<<索引`——SCALEPRIORITY=0x400/NOECHODELAY=0x200 对调）。
+    pub flags_bits: u32,
     /// X12 DistanceCutoff（原文格；↔3D 裁剪上限 +0x50 对位假设面）。
     pub distance_cutoff: String,
 }
@@ -148,6 +196,7 @@ impl SoundInfoTable {
                 priority: pick(c_prio),
                 channel: pick(c_chan),
                 flags: pick(c_flags),
+                flags_bits: parse_flags(&pick(c_flags)),
                 distance_cutoff: pick(c_cut),
             };
             entries.insert(label, entry);
@@ -173,5 +222,10 @@ impl SoundInfoTable {
     /// 标签清单（断言/诊断面）。
     pub fn labels(&self) -> Vec<&str> {
         self.entries.keys().map(String::as_str).collect()
+    }
+
+    /// 全体条目位域折算值迭代（普查断言面）。
+    pub fn flags_bits_iter(&self) -> impl Iterator<Item = u32> + '_ {
+        self.entries.values().map(|e| e.flags_bits)
     }
 }
