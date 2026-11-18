@@ -100,3 +100,10 @@
 - 登记：e0283.md 增补事实③④+未决更新（新残=6f332c80）；文件名 e283f 系（E-0284 保持空号）。
 - 下一轮（轮 8）消费：parse_flags 分隔符集精化+标签 miss 告警锚。
 - 轮 8 收口：parse_flags 五分隔符全集（E-0283 增补事实④ 体级获证，trim 绑定注记撤销）；soundinfo 3/3+clippy 零新警。中程事故=python heredoc 反斜杠转义把控制字符写进 Rust 字面量（两轮字节手术修花）→Edit 整函数块重写收口——教训=Rust 源码含转义序列的补丁一律走 Edit 工具不走 python 字符串拼接。
+
+### 轮 9：E-0283 增补班二（播放链闭合，纯取证零写码）
+
+- job e283g：FUN_6f332c80 体级=标签哈希桶查表（Ordinal_590 哈希〔E-0221 Storm!590 同源互证〕+hash&mask 0xc 步进桶+侵入链双验证〔哈希+Ordinal_509 串比对 0x7fffffff〕→实例节点）；与 E-0129 事实⑨ SND 查重表同构互证。
+- 播放链静态面闭合：标签→哈希桶→实例域→三模式选择→提交。
+- 轮 8 事故配方入档：python heredoc 转义把控制字符写入 Rust 字面量（两轮手术修花）→Edit 整块重写收口；教训=Rust 源码转义补丁禁走 python 字符串拼接。
+- 竞速配方二：rebase 冲突+管道吞退出码→链继续误 CAS/误推——防护=CAS/push 前单独显式跑 merge-base 先验（不与 rebase 同链）；main 复位配方=update-ref main <origin值> <误值>。
