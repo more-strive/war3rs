@@ -171,3 +171,17 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   loop 出口 native 返回面分叉嫌疑）——窗口上界=2.0s 前（120 帧=1.8s），
   定位归下一轮（插桩 fire handler 落点）。
 - 验收：b8_melee 1/1+b8_det 1/1（dota 门控 skip）——全量见收尾。
+
+### B8 未决①精化（2026-11-19 凌晨——动作链定谳+矛盾点）
+
+- **2.0s 臂动作链定谳**（e0266 blizzard.j 摘要 L9614）：
+  `TimerStart(CreateTimer(), 2.0, false, MeleeTriggerActionAllianceChange)`
+  →`MeleeCheckForLosersAndVictors`+`MeleeCheckForCrippledPlayers`——逐玩家
+  `MeleeGetAllyStructureCount`（→**GetPlayerStructureCount=E-0278 拒面**）
+  /`MeleeGetAllyCount`（→PlayersAreCoAllied+bj_meleeDefeated 数组）。
+- **矛盾点**：拒面=VmError 应**中止**动作环（非挂起），实测=挂起——嫌疑
+  收窄到**车道 fire/重入排空的错误路径**（0x15 尾排空遇错误态的再入环/
+  帧栈残留重执行），非 JASS loop 出口分叉。定位刀=读 tick_exec 动作环
+  错误路径+重入队列（下一循环首选）。
+- e0256h（vt+0x32c 容器解析）：三次暖桥均被环境压死（多窗编译并发挤
+  内存），job 在队+已入档——下次成功暖桥自动产出，回报后补录。
