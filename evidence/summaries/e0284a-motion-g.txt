@@ -1,0 +1,502 @@
+
+================================================================
+### G1两臂clamp装配 0x6f773bf0 [procedure_pseudo_code]
+
+undefined4
+FUN_6f773bf0(uint *param_1,undefined4 param_2,undefined4 param_3,uint param_4,uint *param_5,
+            undefined4 param_6,int param_7,undefined4 param_8,uint param_9)
+
+{
+  uint uVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  int *in_ECX;
+  uint local_24;
+  uint local_20;
+  uint local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  uint local_10;
+  uint local_c;
+  uint local_8;
+  
+  FUN_6f773b90();
+  local_18 = param_2;
+  local_14 = param_3;
+  FUN_6f02f150();
+  uVar1 = param_4;
+  param_2 = local_18;
+  param_3 = local_14;
+  if (param_9 == 0) {
+    FUN_6f0528b0(DAT_6fbb82bc + 0x70);
+    param_9 = ~((int)(param_9 + 0xfd000000 ^ param_9) >> 0x1f) & param_9 + 0xfd800000;
+    FUN_6f0528b0(DAT_6fbb82bc + 0x6c);
+    local_24 = ~((int)(local_8 + 0xfd000000 ^ local_8) >> 0x1f) & local_8 + 0xfd800000;
+    local_20 = param_9;
+    local_1c = ~((int)(uVar1 + 0xfd000000 ^ uVar1) >> 0x1f) & uVar1 + 0xfd800000;
+    uVar1 = *param_5;
+    local_c = ~((int)(uVar1 + 0xfd000000 ^ uVar1) >> 0x1f) & uVar1 + 0xfd800000;
+    uVar1 = *param_1;
+    local_10 = ~((int)(uVar1 + 0xfd000000 ^ uVar1) >> 0x1f) & uVar1 + 0xfd800000;
+    local_8 = local_24;
+    uVar3 = FUN_6f11fba0(&local_10,&local_c,&local_24,&DAT_6fbb8240,param_8);
+  }
+  else {
+    param_9 = ~((int)(param_4 + 0xfd000000 ^ param_4) >> 0x1f) & param_4 + 0xfd800000;
+    uVar3 = FUN_6f037350();
+    uVar1 = *param_5;
+    uVar2 = *param_1;
+    param_5 = (uint *)(~((int)(uVar1 + 0xfd000000 ^ uVar1) >> 0x1f) & uVar1 + 0xfd800000);
+    param_1 = (uint *)(~((int)(uVar2 + 0xfd000000 ^ uVar2) >> 0x1f) & uVar2 + 0xfd800000);
+    uVar3 = FUN_6f11fde0(&param_1,&param_5,uVar3,&param_9,&DAT_6fbb8240,param_8);
+  }
+  iVar4 = (**(code **)(*in_ECX + 0x14))();
+  if (param_7 != 0) {
+    iVar4 = param_7;
+  }
+  FUN_6f039010(param_6,iVar4);
+  return uVar3;
+}
+
+
+
+================================================================
+### G1两臂clamp装配 0x6f773bf0 [procedure_assembly]
+0x6f773bf0: PUSH EBP
+0x6f773bf1: MOV EBP, ESP
+0x6f773bf3: SUB ESP, 0x20
+0x6f773bf6: PUSH EBX
+0x6f773bf7: PUSH ESI
+0x6f773bf8: PUSH EDI
+0x6f773bf9: MOV EDI, ECX
+0x6f773bfb: CALL 0x6f773b90
+0x6f773c00: MOV EDX, dword ptr [EBP + 0xc]
+0x6f773c03: LEA ECX, [EBP + -0x14]
+0x6f773c06: MOV dword ptr [EBP + -0x14], EDX
+0x6f773c09: MOV EBX, EAX
+0x6f773c0b: MOV EDX, dword ptr [EBP + 0x10]
+0x6f773c0e: MOV dword ptr [EBP + -0x10], EDX
+0x6f773c11: CALL 0x6f02f150
+0x6f773c16: MOV ECX, dword ptr [EBP + -0x14]
+0x6f773c19: MOV dword ptr [EBP + 0xc], ECX
+0x6f773c1c: MOV ECX, dword ptr [EBP + -0x10]
+0x6f773c1f: MOV dword ptr [EBP + 0x10], ECX
+0x6f773c22: MOV ECX, dword ptr [EBP + 0x28]
+0x6f773c25: TEST ECX, ECX
+0x6f773c27: JNZ 0x6f773d02
+0x6f773c2d: MOV EAX, [0x6fbb82bc]
+0x6f773c32: LEA EDX, [EBP + 0x10]
+0x6f773c35: MOV ESI, dword ptr [EBP + 0x14]
+0x6f773c38: LEA ECX, [EBP + 0x28]
+0x6f773c3b: ADD EAX, 0x70
+0x6f773c3e: PUSH EAX
+0x6f773c3f: CALL 0x6f0528b0
+0x6f773c44: MOV EAX, dword ptr [EBP + 0x28]
+0x6f773c47: LEA EDX, [EBP + 0xc]
+0x6f773c4a: LEA ECX, [EAX + 0xfd000000]
+0x6f773c50: XOR ECX, EAX
+0x6f773c52: ADD EAX, 0xfd800000
+0x6f773c57: SAR ECX, 0x1f
+0x6f773c5a: NOT ECX
+0x6f773c5c: AND ECX, EAX
+0x6f773c5e: MOV EAX, [0x6fbb82bc]
+0x6f773c63: ADD EAX, 0x6c
+0x6f773c66: MOV dword ptr [EBP + 0x28], ECX
+0x6f773c69: PUSH EAX
+0x6f773c6a: LEA ECX, [EBP + -0x4]
+0x6f773c6d: CALL 0x6f0528b0
+0x6f773c72: MOV EAX, dword ptr [EBP + -0x4]
+0x6f773c75: PUSH dword ptr [EBP + 0x24]
+0x6f773c78: PUSH 0x6fbb8240
+0x6f773c7d: LEA ECX, [EAX + 0xfd000000]
+0x6f773c83: XOR ECX, EAX
+0x6f773c85: ADD EAX, 0xfd800000
+0x6f773c8a: SAR ECX, 0x1f
+0x6f773c8d: NOT ECX
+0x6f773c8f: AND ECX, EAX
+0x6f773c91: MOV EAX, dword ptr [EBP + 0x28]
+0x6f773c94: MOV dword ptr [EBP + -0x1c], EAX
+0x6f773c97: LEA EAX, [ESI + 0xfd000000]
+0x6f773c9d: XOR EAX, ESI
+0x6f773c9f: MOV dword ptr [EBP + -0x4], ECX
+0x6f773ca2: SAR EAX, 0x1f
+0x6f773ca5: ADD ESI, 0xfd800000
+0x6f773cab: NOT EAX
+0x6f773cad: MOV dword ptr [EBP + -0x20], ECX
+0x6f773cb0: AND EAX, ESI
+0x6f773cb2: MOV dword ptr [EBP + -0x18], EAX
+0x6f773cb5: MOV EAX, dword ptr [EBP + 0x18]
+0x6f773cb8: MOV EAX, dword ptr [EAX]
+0x6f773cba: LEA ECX, [EAX + 0xfd000000]
+0x6f773cc0: XOR ECX, EAX
+0x6f773cc2: ADD EAX, 0xfd800000
+0x6f773cc7: SAR ECX, 0x1f
+0x6f773cca: NOT ECX
+0x6f773ccc: AND ECX, EAX
+0x6f773cce: MOV EAX, dword ptr [EBP + 0x8]
+0x6f773cd1: MOV dword ptr [EBP + -0x8], ECX
+0x6f773cd4: MOV EAX, dword ptr [EAX]
+0x6f773cd6: LEA ECX, [EAX + 0xfd000000]
+0x6f773cdc: XOR ECX, EAX
+0x6f773cde: ADD EAX, 0xfd800000
+0x6f773ce3: SAR ECX, 0x1f
+0x6f773ce6: NOT ECX
+0x6f773ce8: AND ECX, EAX
+0x6f773cea: LEA EAX, [EBP + -0x20]
+0x6f773ced: PUSH EAX
+0x6f773cee: LEA EAX, [EBP + -0x8]
+0x6f773cf1: MOV dword ptr [EBP + -0xc], ECX
+0x6f773cf4: PUSH EAX
+0x6f773cf5: LEA EAX, [EBP + -0xc]
+0x6f773cf8: MOV ECX, EBX
+0x6f773cfa: PUSH EAX
+0x6f773cfb: CALL 0x6f11fba0
+0x6f773d00: JMP 0x6f773d7e
+0x6f773d02: MOV EAX, dword ptr [EBP + 0x14]
+0x6f773d05: LEA EDX, [EAX + 0xfd000000]
+0x6f773d0b: XOR EDX, EAX
+0x6f773d0d: ADD EAX, 0xfd800000
+0x6f773d12: SAR EDX, 0x1f
+0x6f773d15: NOT EDX
+0x6f773d17: AND EDX, EAX
+0x6f773d19: MOV dword ptr [EBP + 0x28], EDX
+0x6f773d1c: MOV EDX, dword ptr [ECX + 0xc]
+0x6f773d1f: MOV ECX, dword ptr [ECX + 0x8]
+0x6f773d22: CALL 0x6f037350
+0x6f773d27: MOV ECX, dword ptr [EBP + 0x18]
+0x6f773d2a: MOV ESI, EAX
+0x6f773d2c: MOV EAX, dword ptr [EBP + 0x8]
+0x6f773d2f: PUSH dword ptr [EBP + 0x24]
+0x6f773d32: MOV ECX, dword ptr [ECX]
+0x6f773d34: MOV EAX, dword ptr [EAX]
+0x6f773d36: PUSH 0x6fbb8240
+0x6f773d3b: LEA EDX, [ECX + 0xfd000000]
+0x6f773d41: XOR EDX, ECX
+0x6f773d43: ADD ECX, 0xfd800000
+0x6f773d49: SAR EDX, 0x1f
+0x6f773d4c: NOT EDX
+0x6f773d4e: AND EDX, ECX
+0x6f773d50: LEA ECX, [EAX + 0xfd000000]
+0x6f773d56: XOR ECX, EAX
+0x6f773d58: MOV dword ptr [EBP + 0x18], EDX
+0x6f773d5b: SAR ECX, 0x1f
+0x6f773d5e: ADD EAX, 0xfd800000
+0x6f773d63: NOT ECX
+0x6f773d65: AND ECX, EAX
+0x6f773d67: LEA EAX, [EBP + 0x28]
+0x6f773d6a: PUSH EAX
+0x6f773d6b: PUSH ESI
+0x6f773d6c: LEA EAX, [EBP + 0x18]
+0x6f
+
+================================================================
+### G2步进p3语义 0x6f11fde0 [procedure_pseudo_code]
+
+undefined4
+FUN_6f11fde0(undefined4 param_1,undefined4 param_2,int param_3,undefined4 *param_4,
+            undefined4 param_5,undefined4 param_6)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined1 local_8 [4];
+  
+  uVar1 = FUN_6f10d790(local_8);
+  FUN_6f03ebf0(&local_10,uVar1);
+  local_1c = local_10;
+  local_18 = local_c;
+  local_14 = *param_4;
+  FUN_6f11fba0(param_1,param_2,&local_1c,param_5,param_6);
+  if (param_3 != 0) {
+    *(undefined4 *)(in_ECX + 0x68) = *(undefined4 *)(param_3 + 0x14);
+    *(undefined4 *)(in_ECX + 0x6c) = *(undefined4 *)(param_3 + 0x18);
+    return 1;
+  }
+  *(undefined4 *)(in_ECX + 0x6c) = 0xffffffff;
+  *(undefined4 *)(in_ECX + 0x68) = 0xffffffff;
+  return 1;
+}
+
+
+
+================================================================
+### G3行为带 0x6f651920 [procedure_pseudo_code]
+
+uint FUN_6f651920(undefined4 *param_1,int param_2,float param_3,int *param_4,uint param_5,
+                 int *param_6,int param_7,int param_8,uint param_9,uint param_10,int param_11,
+                 float param_12,undefined4 *param_13,float param_14)
+
+{
+  int *piVar1;
+  int *piVar2;
+  undefined4 *puVar3;
+  byte bVar4;
+  undefined4 uVar5;
+  float *pfVar6;
+  int iVar7;
+  undefined4 *puVar8;
+  uint *puVar9;
+  float *pfVar10;
+  int in_ECX;
+  uint uVar11;
+  undefined4 *in_EDX;
+  int iVar12;
+  int iVar13;
+  int *piVar14;
+  uint uVar15;
+  undefined4 uVar16;
+  undefined *puVar17;
+  undefined4 uVar18;
+  undefined1 local_140 [16];
+  undefined1 local_130 [40];
+  undefined1 local_108 [20];
+  undefined4 local_f4;
+  undefined4 local_f0;
+  float local_ec;
+  undefined4 local_e8;
+  undefined4 local_e4;
+  uint local_e0;
+  int local_dc;
+  undefined4 local_d8;
+  float local_d4;
+  undefined4 local_d0;
+  undefined4 local_cc;
+  undefined4 local_c8;
+  undefined4 local_c4;
+  undefined4 local_c0;
+  int local_bc;
+  undefined1 local_b8;
+  undefined1 local_b7;
+  float local_b4;
+  int *local_b0;
+  undefined4 local_ac;
+  undefined4 local_a8;
+  int local_a4;
+  undefined4 local_a0;
+  undefined4 uStack_9c;
+  undefined4 uStack_98;
+  undefined4 uStack_94;
+  undefined4 local_90;
+  undefined4 local_8c;
+  undefined4 local_88;
+  undefined4 local_84;
+  uint local_80;
+  undefined2 local_7c;
+  int local_78;
+  undefined4 local_74;
+  int *local_70;
+  int *local_6c;
+  undefined4 *local_68;
+  undefined4 *local_64;
+  undefined1 local_5c [4];
+  undefined4 local_58;
+  undefined4 local_54;
+  undefined4 local_50;
+  undefined4 local_4c;
+  undefined4 local_48;
+  undefined4 local_44;
+  undefined4 local_40 [2];
+  int local_38;
+  undefined4 local_34;
+  undefined4 local_30;
+  undefined4 *local_2c;
+  undefined4 *local_28;
+  uint local_24;
+  int local_20;
+  int local_1c;
+  uint local_18;
+  undefined4 local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+  
+  puStack_c = &LAB_6f927ba9;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_e4 = 0;
+  local_e0 = 0;
+  local_dc = 0;
+  local_d8 = 0;
+  local_a8 = 0;
+  local_ac = 0;
+  uStack_94 = 0;
+  uStack_98 = 0;
+  uStack_9c = 0;
+  local_a0 = 0;
+  local_70 = (int *)0x0;
+  local_68 = (undefined4 *)0x0;
+  iVar13 = 0;
+  local_f0 = 0;
+  uVar15 = 0;
+  local_f4 = 0;
+  local_24 = 0;
+  local_20 = 0;
+  local_1c = 0;
+  local_18 = 0;
+  local_8 = 3;
+  local_78 = DAT_6fbe4238;
+  local_38 = in_ECX;
+  local_28 = in_EDX;
+  local_2c = (undefined4 *)FUN_6f324b90(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (local_2c != (undefined4 *)0x0) {
+    local_2c[1] = local_2c[1] + 1;
+  }
+  if (local_68 != (undefined4 *)0x0) {
+    piVar2 = local_68 + 1;
+    *piVar2 = *piVar2 + -1;
+    if (*piVar2 == 0) {
+      (**(code **)*local_68)();
+    }
+  }
+  local_68 = local_2c;
+  FUN_6f656b50();
+  puVar8 = local_68;
+  if ((local_68 == (undefined4 *)0x0) && (param_14 != 0.0)) {
+    uVar5 = FUN_6f6734f0();
+    puVar17 = &DAT_6fbede80;
+    FUN_6f0527e0(&DAT_6fbb81dc);
+    FUN_6f052af0(puVar17);
+    local_2c = (undefined4 *)FUN_6f20de00(&param_14,uVar5);
+    if (local_2c != (undefined4 *)0x0) {
+      local_2c[1] = local_2c[1] + 1;
+    }
+    in_ECX = local_38;
+    puVar8 = local_2c;
+    if (local_68 != (undefined4 *)0x0) {
+      piVar2 = local_68 + 1;
+      *piVar2 = *piVar2 + -1;
+      if (*piVar2 == 0) {
+        (**(code **)*local_68)();
+        puVar8 = local_2c;
+      }
+    }
+  }
+  local_68 = puVar8;
+  FUN_6f20a720();
+  pfVar6 = (float *)FUN_6f0528b0(&DAT_6fbb81d4);
+  param_14 = ABS(*pfVar6);
+  if (DAT_6fb59468 <= param_14) {
+    pfVar6 = (float *)FUN_6f0528b0(&DAT_6fbb8244);
+    param_14 = ABS(*pfVar6);
+    if (DAT_6fb59468 <= param_14) {
+      pfVar6 = (float *)FUN_6f0528b0(&DAT_6fbb8254);
+      param_14 = ABS(*pfVar6);
+      local_a4 = 3 - (uint)(param_14 < DAT_6fb59468);
+    }
+    else {
+
+================================================================
+### G4预步a 0x6f11e060 [procedure_pseudo_code]
+
+void FUN_6f11e060(void)
+
+{
+  uint *puVar1;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x1c) != 0) {
+    puVar1 = (uint *)(*(int *)(in_ECX + 0x1c) + 0x10);
+    *puVar1 = *puVar1 | 0x10000;
+    *(undefined4 *)(in_ECX + 0x1c) = 0;
+  }
+  return;
+}
+
+
+
+================================================================
+### G4预步b 0x6f1203a0 [procedure_pseudo_code]
+
+void FUN_6f1203a0(void)
+
+{
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x20) == 0) {
+    FUN_6f11df40(&DAT_6fbb81d4,0x706a7e65);
+  }
+  return;
+}
+
+
+
+================================================================
+### G7键分发 0x6f039010 [procedure_pseudo_code]
+
+void FUN_6f039010(undefined4 param_1,undefined4 param_2)
+
+{
+  int *in_ECX;
+  
+  (**(code **)(*in_ECX + 8))(0x40190065,param_1,param_2);
+  return;
+}
+
+
+
+================================================================
+### G9装载setup_a 0x6f6b1280 [procedure_pseudo_code]
+
+void FUN_6f6b1280(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  iVar1 = FUN_6f6b4a60();
+  if (iVar1 != 0) {
+    FUN_6f6356a0(in_ECX,0);
+  }
+  *(undefined4 *)(in_ECX + 0x30) = 0xffffffff;
+  *(undefined4 *)(in_ECX + 0x2c) = 0xffffffff;
+  return;
+}
+
+
+
+================================================================
+### G9装载setup_b 0x6f6b8a40 [procedure_pseudo_code]
+
+void FUN_6f6b8a40(int param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  int iVar2;
+  
+  FUN_6f6b1280();
+  if (param_1 != 0) {
+    FUN_6f6356a0(in_ECX,1);
+    iVar1 = FUN_6f037350();
+    if (iVar1 != 0) {
+      iVar2 = 0;
+      if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+        iVar2 = iVar1;
+      }
+      if (iVar2 != 0) {
+        *(undefined4 *)(in_ECX + 0x2c) = *(undefined4 *)(iVar2 + 0x14);
+        *(undefined4 *)(in_ECX + 0x30) = *(undefined4 *)(iVar2 + 0x18);
+        return;
+      }
+    }
+    *(undefined4 *)(in_ECX + 0x30) = 0xffffffff;
+    *(undefined4 *)(in_ECX + 0x2c) = 0xffffffff;
+  }
+  return;
+}
+
+
+
+================================================================
+### G10vt_e4槽 0x6fa4a7e8 [read_bytes]
+bytes_hex: 5000656f
+
+================================================================
+### G10vt_118槽 0x6fa4a81c [read_bytes]
+bytes_hex: 20b1666f
