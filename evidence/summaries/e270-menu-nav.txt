@@ -3,7 +3,7 @@ E-0270..E-0273 菜单页取证窗：导航链/会话装载/弹窗回投/屏幕�
 目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 raw: 9 份 out-20261118*-e270*.json（本探针逐份 subject 断言）
 
-断言 108/108 PASS
+断言 113/113 PASS
 
 == 事实表（详见 docs/evidence/e0270..e0273.md）==
 A1 SP case0x1a 触发源=case0x15/0x16 handler 布防 CEventTimer tag 0x1a（FUN_6f7c0480{obj=SP屏}）到期回投槽3；模式钮 FUN_6f2e4580(id) 仅写 +0x2c0

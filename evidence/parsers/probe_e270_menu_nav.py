@@ -35,6 +35,7 @@ FILES = {
     "k": "out-20261118075956-e270k-writers-ugqk.json",
     "l": "out-20261118075957-e270l-controls-jxkz.json",
     "m": "out-20261118080405-e270m-direction-wfyu.json",
+    "n": "out-20261118081759-e270n-kindvals-droe.json",
 }
 
 results = []
@@ -83,6 +84,7 @@ def subjects_ok(doc):
 
 def main():
     docs = {k: load(k) for k in FILES}
+    docs_n = docs["n"]
     # 目标身份：每份 raw 首结果 subject 断言（batch_decompile normalized_result 顶层 subject）
     for k, d in docs.items():
         # xrefs/read_bytes/search_bytes 亦有 subject——统一在 results[0] 校验
@@ -388,6 +390,22 @@ def main():
     mb = bodies(docs["m"], 0)
     check("续 字体差异支=ChatFont 解析+句柄重建 0.01f",
           "ChatFont" in mb["0x6f2a1ee0"] and "0x3c23d70a" in mb["0x6f2e50d0"])
+
+    # ===== 刀三：弹窗 kind 值域（raw n） =====
+    nb = {}
+    for r in docs_n["results"]:
+        res = r["result"]
+        txtn = "".join(c.get("text", "") for c in res.get("content", []))
+        nrn = json.loads(txtn)["normalized_result"]
+        nb[int(nrn["address"], 16)] = bytes.fromhex(nrn["bytes_hex"])
+    def imm_pre(site, base):
+        buf = nb[base]
+        off = site - base
+        return buf[max(0, off - 14):off]
+    check("刀三 确认对 kind=2（b9 02）", "b902000000" in imm_pre(0x6f2965c3, 0x6f296580).hex())
+    check("刀三 常量 kind=1（b9 01）", "b901000000" in imm_pre(0x6f2965e0, 0x6f296580).hex())
+    check("刀三 通用关闭 kind=0（33 c9）", "33c9" in imm_pre(0x6f2ee6c6, 0x6f2ee6a0).hex())
+    check("刀三 域透传 kind=[esi+0x184]（8b8e84）", "8b8e84010000" in imm_pre(0x6f297675, 0x6f297630).hex())
 
     # ===== 摘要 =====
     lines = []
