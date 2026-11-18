@@ -111,3 +111,9 @@
 - 落库：增补刀三 daf1c7fc+消费刀 d73c72b9（E-0285 两级制+drawpass 模合并消费全登记；test 269/2703+build 0）。
 - **在途移交**：`evidence/jobs/job-e0285e-mode-map.json`（FUN_6f13c200=PTYP→mode 映射函数体+96B 直读+callers——**E-0274 恒等性终判钥匙**）已入共享 spool 队列；**会话尾共享驱动停摆**（pid 33306/32808/41560 三次拉起即亡、java 不驻留——环境级故障非本窗可治；队列 12 job 含他窗在途）。驱动恢复后队列自动消化，e0285e raw 落 spool 后由下一窗口/下一轮登记（job 文件已随刀三提交路径外——**本文件补提交**）。
 - 会话统计：三轮九面+事故恢复三起；CAS 竞速六起零误落（rebase+先验配方全程有效）。
+
+### 会话收口（2026-11-19 凌晨，菜单驱动窗 w26 暂驻）
+
+- **阻塞声明**：共享 REA 驱动停摆（三次拉起即亡、java 不驻留——环境级；队列 12 job 含他窗在途+本窗 e0285e 持久排队）。取证类刀面（U-NAV/E-0285 残余）全部阻塞待驱动恢复；消费类下一刀（D4 专项 e2e 的 case8 链——SP ViewReplayButton→SP case2→…→MM case0x1c kind1→延迟 8→MM case8 观看回放链）需 pagebind/SP case2 路由面先盘（fresh 窗口按本台账冷启动即可）。
+- **w26 保留不拆**（e0285e raw 落 spool 后的登记义务+testdata Junction 在位）；w23 已收窗（junction rmdir+worktree remove）。
+- 本会话最终 DoD：D1 半绿（矩阵单一源+机械验面）·D2 半绿大推进（段写方定谳+消费）·D3 半绿 ·D4 半绿（REPRO 在案）·**D5 绿**·D6 待外部。
