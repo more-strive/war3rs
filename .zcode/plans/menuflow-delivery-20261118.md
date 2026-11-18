@@ -197,3 +197,14 @@
 Options 三 tab/OK（偏好写集落注册表+回主菜单）/Cancel（回滚+回主菜单）→
 主菜单 Exit（键/鼠）→进程退出码 0。SP 屏五模式钮/Cancel 钮=case 记账+模式
 字段写（切屏受 E-0122⑤ 阻塞）；扩屏 13 屏视觉+候选+路由在位（自然进入阻塞）。
+
+## 8. 用户实测勘误刀（2026-11-18 续）
+
+- **实跑崩溃**：交付 exe 窗口最小化→winit 0×0→surface clamp 1×1 重配，背景
+  模型深度附着仍 800×600=wgpu 校验「attachments have differing sizes」panic
+  （exit 101，wgpu_core.rs:2678）——自动化面覆盖不到最小化事件的窗口路径缺陷。
+- 修复（7576593d 落 main）：Model3dState 增 extent 跟踪+Resized 显式
+  model3d.take()+frame() 前置 0 尺寸跳帧。
+- 验证：ShowWindow SW_MINIMIZE→4s→SW_RESTORE 实测全程存活+恢复后帧续流
+  零 panic；menuflow 18/18 回归；重打包 f028c787…（REPRO match，
+  source-commit=7576593d）。
