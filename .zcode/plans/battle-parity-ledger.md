@@ -48,12 +48,29 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 
 ## 轮次日志
 
-### R1（2026-11-18）B1 残 25 名·体级取证班（E-0278 认领）
+### R1（2026-11-18）B1 残 25 名·体级取证班（E-0278）——已收班
 
-- 查库：25 名逐名 grep docs/evidence/ 全文（分布见上）；e0253/e0266 命中者标契约级。
-- 认领：E-0278（EVIDENCE 工作尾注记，先提交占号）。
-- job：`evidence/jobs/job-e0278a-melee25.json`——procedure_pseudo_code ×23（16 handler+StartMeleeAI+3 callee+Dialog 邻带三件上下文）+ read_bytes 邻带锚。
-- （进行中）
+- 查库：25 名逐名 grep docs/evidence/ 全文；e0253/e0266 命中 5 名契约级（不走 job）。
+- 认领：E-0278（b865e266 先提交占号；并行窗守规让号取 E-0279/E-0280）。
+- job a（25 pseudo+5 邻带锚）/b（4 asm 补空体+16 一层下核体）/c（goldmine
+  288B+锦标赛状态读+作弊解析器）三批零 isError；d（作弊解析器指令探针）
+  共享桥冷排队中——未决①沿留。
+- 四体块界未定义（伪码 asm 双空）走**字节面手解**：锦标赛双读=ctx 键
+  0x80302/0x80301 门形+[事件+0x20] 载荷；作弊门=flags 字节+4 bit0x40/0x80；
+  goldmine 'ngol' fourCC 字节钉值（e0253 形吞收口）。
+
+### R2（2026-11-18）B1 消费刀——25 臂全落，**审计 116/0/0（B1 计数归零）**
+
+- tick_exec 25 臂：真实现 17（dialog 记录域×5/限时文本×2/锦标赛双读挂
+  ctx_event_key/作弊门×2/TimerDialog×2/cripple 掩码/hotkey/goldmine/
+  IssueTargetOrder）+带证据结构化拒 8；DIALOG/BUTTON_HANDLE_BASE 新分域。
+- 验收：tests/melee_e0278 8/8+审计 Armed=116/TableUnsupported=0/NotInTable=0
+  （91/25 基线）；全量 war3rs.ps1 test **2630/0**+build exit 0（5 警告全为
+  在档基线族——motion_chain/unit_decay 他窗文件，本刀零新警）。
+- 登记：e0278.md（含消费注记）+e0269 消费注记六（台账终态）+EVIDENCE 索引
+  行（274 条）+E-0269 增补 token+TRACKS 挂号行。
+- B1 达成 DoD（计数归零）；后续深化=逐拒面域取证（E-0278 未决①..⑤+
+  [player+0x2d0] 计数器写方面/Score visitor/AI 域）。
 
 ## 事故与坑（本窗累积）
 

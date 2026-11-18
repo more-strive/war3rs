@@ -1,0 +1,26 @@
+{
+  "name": "ev-e0278b-melee25b",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e5ae0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e5b10"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e7fb0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e7fe0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f215f20"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f215f40"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f24d5e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f22bea0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f22be40"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f22b910"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f20bed0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f209cc0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f241240"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f23e390"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f23e570"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c2870"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3b2d90"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f249300"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1fbb70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e9710"}}
+  ]
+}

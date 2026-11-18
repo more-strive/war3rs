@@ -253,6 +253,19 @@ pub const LOCATION_HANDLE_BASE: i32 = 0xC000_0000_u32 as i32;
 /// 产品=不透明唯一身份新分域。深体=timerdialog UI 域沿留）。
 pub const TIMERDIALOG_HANDLE_BASE: i32 = 0xD000_0000_u32 as i32;
 
+/// dialog 句柄基（E-0278 面①：DialogCreate 0x6f1dfa60——安全帧→
+/// `FUN_6f0219f0()[+0x70]` 分配上下文→工厂 `FUN_6f1012b0(1)[+0x54]`→
+/// **vt+0x1c ctor 虚调**→`[obj+4]` 引用计数+1→**vt+0x78 第二虚调**→
+/// `FUN_6f1c3200+FUN_6f2651d0(obj,0)` 句柄注册——对象工厂+句柄借出形
+/// （Location/TimerDialog 同制）；产品=不透明唯一身份新分域）。
+pub const DIALOG_HANDLE_BASE: i32 = 0xE000_0000_u32 as i32;
+
+/// dialog 按钮句柄基（E-0278 面①：DialogAddButton 0x6f1df9a0/
+/// DialogAddQuitButton 0x6f1df9f0→按钮创建核 FUN_6f209cc0（FUN_6f21a300
+/// 装配+FUN_6f220700 按钮对象取出）+句柄注册——**quit 旗=第三参 1/计分
+/// 旗=第四参（AddQuitButton 形）**；产品=不透明唯一身份新分域）。
+pub const DIALOG_BUTTON_HANDLE_BASE: i32 = 0xE100_0000_u32 as i32;
+
 /// 单位对象记录面（E-0211 增补Y——工厂+四 setter 全记录承载；世界模拟
 /// 域=Pending/Unsupported 红线不越）。
 ///
@@ -287,6 +300,12 @@ pub struct UnitRecord {
     /// FUN_6f1e90a0=ById 尾）——产品记录 {串 id, 返值}；订单表域=E-0210
     /// 边界（查表 miss 面未建模 Y-③，恒 true 注记）。
     pub immediate_orders: Vec<(i32, bool)>,
+    /// IssueTargetOrder 0x6f1e96a0（E-0278 面⑦：串查同上→FUN_6f1e96c0=
+    /// unit+widget 双门→vt+0x64 位上下文虚调→FUN_6f1e9710 下发核〔CGameUI
+    /// 门+FUN_6f399290 旗分流+FUN_6f680830/6f680620 入队+FUN_6f67e640/
+    /// 6f662bf0 发射对〕）——产品记录 {串 id, 目标 widget 句柄, 返值}；
+    /// 下发核深体=E-0210/E-0250 域沿留（同 Y-③ 恒 true 注记）。
+    pub target_orders: Vec<(i32, i32, bool)>,
     /// RemoveUnit 0x6f1f2f80（E-0253：vt+0x84 槽+FUN_6f676f60(1,1)——
     /// **移除域写方⑨沿留**=记录形：标记移除；读侧语义未逐=沿留注记，
     /// 世界单位集口径=本旗 false 行）。
@@ -409,6 +428,63 @@ pub struct TimerDialogRecord {
     pub timer: Option<i32>,
     /// 标题串 id（Set 实参原样；None=未设置/null 串）。
     pub title_id: Option<i32>,
+    /// 显示旗（E-0278 面⑤：TimerDialogDisplay 0x6f1f8de0——解析器
+    /// FUN_6f1d0c90→显示核 FUN_6f22bea0：绑定 timer `FUN_6f214810()`≠0
+    /// 门→`[ECX+0x34]=flag`+显/隐对 FUN_6f34d020/6f3553e0；**timer 未绑=
+    /// 门不写**；UI 链沿留=记录承载）。
+    pub displayed: Option<bool>,
+    /// 剩余时间（E-0278 面⑤：TimerDialogSetRealTimeRemaining 0x6f1f8e00
+    /// ——解析门+绑定 timer 门→FUN_6f3b2d90 核：>0.0→`[+0x198]=1,
+    /// [+0x19c]=值`；≤0.0→双清零。None=未置或清零面）。
+    pub real_time_remaining: Option<f32>,
+}
+
+/// JASS dialog 记录面（E-0278 面①：DialogCreate 工厂 vt+0x1c ctor+句柄
+/// 注册；DialogSetMessage 0x6f1dfbe0→FUN_6f22b910(dialog,串)＝
+/// `FUN_6f2147e0()`≠0 门→FUN_6f3b1c30 UI 文本框写；DialogDisplay
+/// 0x6f1dfb70＝**本地玩家门**〔`FUN_6f1c3330(*(u16*)(DAT_6fbe4238+0x28))`
+/// 本地槽句柄≠解析句柄即静默〕+FUN_6f30e9a0()==0 门→显示核 FUN_6f22be40
+/// ——UI 链〔FUN_6f357250 显示帧/销毁 thunk〕=glue 域沿留，产品=记录承载）。
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct DialogRecord {
+    /// 消息串 id（SetMessage 实参原样；None=未设置）。
+    pub message_id: Option<i32>,
+    /// 按钮（添加序——AddButton/AddQuitButton 逐条 push）。
+    pub buttons: Vec<DialogButtonRecord>,
+    /// 显示旗（DialogDisplay 实参——本地玩家门后记录面；UI 链沿留）。
+    pub displayed: Option<bool>,
+}
+
+/// dialog 按钮记录（E-0278 面①：AddButton=热键 param_3；AddQuitButton=
+/// 热键 param_4+quit 旗（核第三参 1）+计分旗（核第四参=param_2））。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct DialogButtonRecord {
+    /// 热键 int 实参。
+    pub hotkey: i32,
+    /// quit 按钮旗（AddQuitButton 恒 true）。
+    pub quit: bool,
+    /// 计分旗（AddQuitButton param_2；AddButton=None）。
+    pub score_flag: Option<bool>,
+}
+
+/// 限时文本记录面（E-0278 面②：DisplayTimedTextFromPlayer 0x6f1dfd90＝
+/// player 门→**玩家名前缀格式化**〔`FUN_6f24a890(1)+Ordinal_578(buf,0x400,
+/// 串,1)`〕→`FUN_6f34f3a0(x,y,text,dur,-1)+FUN_6f357640` **HUD 控制台写对**
+/// ；DisplayTimedTextToPlayer 0x6f1dfe70＝player 门+**本地玩家门**
+/// FUN_6f249300（本地槽==player 槽比对）→同写对（无前缀）。写对深体=
+/// HUD 域沿留，产品=记录承载；JASS real 按址传实参位=x/y/duration）。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct TimedTextRecord {
+    /// 投递玩家槽（解析成功面；ToPlayer=本地命中面）。
+    pub player_slot: i32,
+    /// 位置/时长实参。
+    pub x: f32,
+    pub y: f32,
+    pub duration: f32,
+    /// 文本串 id。
+    pub text_id: i32,
+    /// 玩家名前缀（FromPlayer=true；ToPlayer=false）。
+    pub prefix_player_name: bool,
 }
 
 // ===== 触发器事件 journal（刀16：执行链逐边落档+回放断言面） =====
@@ -919,6 +995,32 @@ pub struct TickExecCore {
     /// 置位语义=player 事件桶〔E-0263 压槽3=源——桶型定源产品面待证〕，
     /// 宿主/测试显式注入，缺省缺席=结构化拒〔GetTriggerUnit 同策〕）。
     ctx_slot3: Option<i32>,
+    /// ctx 事件数据 `[+0x20]` 载荷（E-0278 面③：锦标赛双读 asm 手解——
+    /// 键门〔ctx_event_key==0x80302/0x80301〕+事件有效性门
+    /// 〔FUN_6f1e5dd0=`FUN_6f1d1410()`→`[+0x5c]`≠0〕后 `mov eax,[eax+0x20]`
+    /// 返事件数据字段；与 ctx_event_key 同窗同置同清）。
+    ctx_event_field20: Option<i32>,
+    /// 作弊门 flags 字节（E-0278 面④：IsNoVictoryCheat 0x6f1e7fe0/
+    /// IsNoDefeatCheat 0x6f1e7fb0 手解 30B×2——`mov ecx,0xd; call 解析器`
+    /// →`[eax+0x10]`→`[eax]`→flags 字节 `+4` 位测：**bit0x80=NoVictory/
+    /// bit0x40=NoDefeat**；解析器身份=未决①，写方未证=显式输入缺省 0）。
+    cheat_flags: u8,
+    /// 玩家 `[player+0x328]` 暴露掩码域（E-0278 面⑥：CripplePlayer
+    /// 0x6f1df100——player+force 双门→`FUN_6f039860()` 掩码→FUN_6f241240
+    /// 核写 0x328=掩码/0+stat 广播对〔E-0264 双播同族〕；E-0266「视野
+    /// 暴露非败」脚本侧互证；视野恢复 FUN_6f511f30 域沿留）。
+    player_cripple_masks: BTreeMap<i32, u16>,
+    /// 限时文本记录（E-0278 面②：追加序=调用序；HUD 写对深体沿留）。
+    timed_texts: Vec<TimedTextRecord>,
+    /// dialog 容器（E-0278 面①：DialogCreate 工厂产物，键=dialog 句柄）。
+    dialogs: BTreeMap<i32, DialogRecord>,
+    /// 按钮句柄→(dialog 句柄, 添加序)（E-0278 面①）。
+    dialog_buttons: BTreeMap<i32, (i32, usize)>,
+    /// GetLocalizedHotkey 显式输入表（E-0278 面⑥：键=串 id；引擎=
+    /// `FUN_6f02a380` 偏好域 int getter——缺省 0）。
+    localized_hotkeys: BTreeMap<i32, i32>,
+    next_dialog_handle: i32,
+    next_button_handle: i32,
     next_seq: u32,
     next_timer_handle: i32,
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
@@ -1056,6 +1158,15 @@ impl TickExecCore {
             ctx_event_source: None,
             ctx_event_key: None,
             ctx_slot3: None,
+            ctx_event_field20: None,
+            cheat_flags: 0,
+            player_cripple_masks: BTreeMap::new(),
+            timed_texts: Vec::new(),
+            dialogs: BTreeMap::new(),
+            dialog_buttons: BTreeMap::new(),
+            localized_hotkeys: BTreeMap::new(),
+            next_dialog_handle: 1,
+            next_button_handle: 1,
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
@@ -1217,6 +1328,26 @@ impl TickExecCore {
     /// timerdialog 容器读面（键=句柄）。
     pub fn timer_dialogs(&self) -> &BTreeMap<i32, TimerDialogRecord> {
         &self.timer_dialogs
+    }
+
+    /// dialog 容器读面（E-0278 面①：键=dialog 句柄）。
+    pub fn dialogs(&self) -> &BTreeMap<i32, DialogRecord> {
+        &self.dialogs
+    }
+
+    /// 按钮句柄→(dialog 句柄, 添加序) 读面（E-0278 面①）。
+    pub fn dialog_buttons(&self) -> &BTreeMap<i32, (i32, usize)> {
+        &self.dialog_buttons
+    }
+
+    /// 限时文本记录读面（E-0278 面②：追加序=调用序）。
+    pub fn timed_texts(&self) -> &[TimedTextRecord] {
+        &self.timed_texts
+    }
+
+    /// 玩家暴露掩码读面（E-0278 面⑥：[player+0x328] 域）。
+    pub fn player_cripple_masks(&self) -> &BTreeMap<i32, u16> {
+        &self.player_cripple_masks
     }
 
     /// 世界单位集计数（removed=false 行——RemoveUnit 承载旗后口径；引擎
@@ -1413,6 +1544,42 @@ impl TickExecCore {
     pub fn set_event_ctx(&mut self, key: u32, source: i32) {
         self.ctx_event_key = Some(key);
         self.ctx_event_source = Some(source);
+    }
+
+    /// ctx 事件数据 `[+0x20]` 载荷注入（E-0278 面③：锦标赛双读键门后的
+    /// 返值域——`mov eax,[eax+0x20]`；与 set_event_ctx 同窗）。
+    pub fn set_event_ctx_field20(&mut self, value: i32) {
+        self.ctx_event_field20 = Some(value);
+    }
+
+    /// 作弊门 flags 字节注入（E-0278 面④：bit0x80=NoVictory/bit0x40=
+    /// NoDefeat；写方未证=显式输入，缺省 0=双作弊门关）。
+    pub fn set_cheat_flags(&mut self, flags: u8) {
+        self.cheat_flags = flags;
+    }
+
+    /// dialog 按钮登记（E-0278 面①：AddButton/AddQuitButton 共核——
+    /// 解析 miss=0 句柄静默返；quit/计分旗按 AddQuitButton 形）。
+    fn dialog_add_button(
+        &mut self,
+        dialog: i32,
+        hotkey: i32,
+        quit: bool,
+        score_flag: Option<bool>,
+    ) -> i32 {
+        let Some(rec) = self.dialogs.get_mut(&dialog) else {
+            return 0;
+        };
+        rec.buttons.push(DialogButtonRecord {
+            hotkey,
+            quit,
+            score_flag,
+        });
+        let idx = rec.buttons.len() - 1;
+        let bh = DIALOG_BUTTON_HANDLE_BASE.wrapping_add(self.next_button_handle);
+        self.next_button_handle += 1;
+        self.dialog_buttons.insert(bh, (dialog, idx));
+        bh
     }
 
     /// 玩家观察者标志注入（IsPlayerObserver 显式输入面）。
@@ -3419,6 +3586,8 @@ impl NativeBridge for TickExecCore {
                     TimerDialogRecord {
                         timer: bound,
                         title_id: None,
+                        displayed: None,
+                        real_time_remaining: None,
                     },
                 );
                 Ok(handle_slot(h))
@@ -3467,6 +3636,275 @@ impl NativeBridge for TickExecCore {
                 "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
                 0x6f1f_2dd0,
             )),
+            // ===== E-0278 melee 残 25 名臂（dialog/限时文本/锦标赛/作弊门/
+            // TimerDialog/杂读——真实现与带证据结构化拒两类）=====
+            // FUN_6f1dfa60：工厂（FUN_6f1012b0(1)[+0x54]→vt+0x1c ctor→
+            // [obj+4] 引用计数+1→vt+0x78→句柄注册 FUN_6f2651d0(obj,0)）。
+            "DialogCreate" => {
+                let h = DIALOG_HANDLE_BASE.wrapping_add(self.next_dialog_handle);
+                self.next_dialog_handle += 1;
+                self.dialogs.insert(h, DialogRecord::default());
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1dfbe0：FUN_6f1d08d0 解析门（miss 静默）→FUN_6f1fba20
+            // 串→FUN_6f22b910 核（FUN_6f2147e0 门→FUN_6f3b1c30 UI 文本框
+            // 写——glue 域沿留=记录承载）。
+            "DialogSetMessage" => {
+                if let Some(rec) = self.dialogs.get_mut(&handle_arg(args, 0)) {
+                    rec.message_id = Some(handle_arg(args, 1));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1df9a0/FUN_6f1df9f0：解析门→FUN_6f1fba20 串→
+            // FUN_6f209cc0 核（AddButton=热键 param_3/quit=0/计分=0；
+            // AddQuitButton=热键 param_4/**quit 旗=1**/计分=param_2）→
+            // 句柄注册返 button 句柄（miss 解析=0 句柄静默返）。
+            "DialogAddButton" => {
+                let bh = self.dialog_add_button(handle_arg(args, 0), handle_arg(args, 2), false, None);
+                Ok(handle_slot(bh))
+            }
+            "DialogAddQuitButton" => {
+                let bh = self.dialog_add_button(
+                    handle_arg(args, 0),
+                    handle_arg(args, 3),
+                    true,
+                    Some(handle_arg(args, 1) != 0),
+                );
+                Ok(handle_slot(bh))
+            }
+            // FUN_6f1dfb70：player 解析门→**本地玩家门**（本地槽句柄化
+            // FUN_6f1c3330(*(u16*)(DAT_6fbe4238+0x28))≠解析句柄即静默）→
+            // dialog 解析门→FUN_6f30e9a0()==0 门→FUN_6f22be40(flag) 显示核
+            // （glue 域沿留=记录承载）。
+            "DialogDisplay" => {
+                let local = PLAYER_HANDLE_BASE.wrapping_add(self.map_host.local_slot.unwrap_or(0));
+                if handle_arg(args, 0) == local {
+                    if let Some(rec) = self.dialogs.get_mut(&handle_arg(args, 1)) {
+                        rec.displayed = Some(handle_arg(args, 2) != 0);
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1dfd90：player 门→玩家名前缀格式化
+            // （FUN_6f24a890(1)+Ordinal_578(buf,0x400,串,1)）→
+            // FUN_6f34f3a0/FUN_6f357640 HUD 写对（-1 通道全播；深体沿留
+            // =记录承载；JASS real 按址传——x/y/duration 实参位）。
+            "DisplayTimedTextFromPlayer" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    self.timed_texts.push(TimedTextRecord {
+                        player_slot: slot,
+                        x: real_arg(args, 1),
+                        y: real_arg(args, 2),
+                        duration: real_arg(args, 3),
+                        text_id: handle_arg(args, 4),
+                        prefix_player_name: true,
+                    });
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1dfe70：player 门+**本地玩家门** FUN_6f249300
+            // （本地槽==player 槽比对）→同写对（无前缀）。
+            "DisplayTimedTextToPlayer" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    if slot == self.map_host.local_slot.unwrap_or(0) {
+                        self.timed_texts.push(TimedTextRecord {
+                            player_slot: slot,
+                            x: real_arg(args, 1),
+                            y: real_arg(args, 2),
+                            duration: real_arg(args, 3),
+                            text_id: handle_arg(args, 4),
+                            prefix_player_name: false,
+                        });
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e5ae0（asm 手解 26B）：CALL FUN_6f1e5d90（ctx 键读者）
+            // →`add eax,0x80200; cmp eax,0x80302`＝键 0x80302 门（不匹配
+            // →xor eax→0）→FUN_6f1e5dd0（事件有效性 [+0x5c]≠0）→
+            // `mov eax,[eax+0x20]` 返事件数据字段。产品=ctx_event_key 域
+            // 挂接（GetTrainedUnit 同制）；锦标赛事件不 fire ⇒ 键不匹配
+            // ⇒ 0（引擎非锦标赛期同面）。
+            "GetTournamentFinishNowRule" => Ok(Slot {
+                kind: slot_kind::INTEGER,
+                value: match (self.ctx_event_key, self.ctx_event_field20) {
+                    (Some(0x80302), Some(v)) => v,
+                    _ => 0,
+                },
+            }),
+            // FUN_6f1e5b10（asm 手解 26B）：同形；键 0x80301 门；返
+            // [事件+0x20]（real 位型——返值 dword 直转）。
+            "GetTournamentFinishSoonTimeRemaining" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: match (self.ctx_event_key, self.ctx_event_field20) {
+                    (Some(0x80301), Some(v)) => v,
+                    _ => 0,
+                },
+            }),
+            // FUN_6f1e5b40：player 门→FUN_6f24d5e0 核=FUN_6f661060 walker
+            // 走查累加（visitor FUN_6f24d610 体未逐=未决②）。
+            "GetTournamentScore" => Err(unsupported(
+                name,
+                "锦标赛分走查 visitor FUN_6f24d610 体未逐（E-0278 面③）",
+                0x6f1e_5b40,
+            )),
+            // FUN_6f1e7fb0（asm 手解 30B）：mov ecx,0xd; call 解析器→
+            // [eax+0x10]→[eax]→test→**flags 字节+4 bit0x40**（jz→0）。
+            "IsNoDefeatCheat" => Ok(Slot {
+                kind: slot_kind::BOOLEAN,
+                value: (self.cheat_flags & 0x40 != 0) as i32,
+            }),
+            // FUN_6f1e7fe0（asm 手解 30B）：同形；**bit0x80**。
+            "IsNoVictoryCheat" => Ok(Slot {
+                kind: slot_kind::BOOLEAN,
+                value: (self.cheat_flags & 0x80 != 0) as i32,
+            }),
+            // FUN_6f1f8de0：FUN_6f1d0c90 解析门（miss 静默）→FUN_6f22bea0
+            // 核：绑定 timer FUN_6f214810()≠0 门→[+0x34]=flag+显/隐对
+            // （**timer 未绑=门不写**；UI 链沿留=记录承载）。
+            "TimerDialogDisplay" => {
+                if let Some(rec) = self.timer_dialogs.get_mut(&handle_arg(args, 0)) {
+                    if rec.timer.is_some() {
+                        rec.displayed = Some(handle_arg(args, 1) != 0);
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1f8e00：解析门+绑定 timer 门→FUN_6f3b2d90 核：>0.0→
+            // {shown=1,值}；≤0.0→双清零（None=清零/未置面）。
+            "TimerDialogSetRealTimeRemaining" => {
+                if let Some(rec) = self.timer_dialogs.get_mut(&handle_arg(args, 0)) {
+                    if rec.timer.is_some() {
+                        let v = real_arg(args, 1);
+                        rec.real_time_remaining = if v > 0.0 { Some(v) } else { None };
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1df100：player 门（FUN_6f1d03d0）+force 门
+            // （FUN_6f1cf750——E-0245 同体）→FUN_6f039860() 掩码（E-0263
+            // 同体算子取）→FUN_6f241240(flag,掩码) 核：flag≠0→
+            // [player+0x328]=掩码+stat 广播对；flag==0→[player+0x328]=0+
+            // 视野恢复（FUN_6f511f30 域沿留）。产品=暴露掩码域记录。
+            "CripplePlayer" => {
+                if let (Some(slot), Some(force)) = (
+                    player_slot_of(handle_arg(args, 0)),
+                    self.forces.get(&handle_arg(args, 1)),
+                ) {
+                    let mask = if handle_arg(args, 2) != 0 {
+                        (force.mask & 0xffff) as u16
+                    } else {
+                        0
+                    };
+                    self.player_cripple_masks.insert(slot, mask);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1da970：player 门→FUN_6f23e390 英雄数据数组重建
+            // （[player+0x2e4/0x2e8/0x2ec] CAgentPtr<CUnit> 表——RTTI
+            // __AUBestHeroData__）+FUN_6f23e570 惰性分缓存（+0x32c/0x330）。
+            "CachePlayerHeroData" => Err(unsupported(
+                name,
+                "英雄数据域深体未逐（[player+0x2e4..0x2ec] 数组+0x32c/0x330 缓存——E-0278 面⑥）",
+                0x6f1d_a970,
+            )),
+            // FUN_6f1e31a0：FUN_6f0516f0 串解析→ptr≠0∧非空门→
+            // FUN_6f02a380(0) 偏好域 int getter（ECX=键串——GetCameraMargin
+            // 同体）；空串/miss→0。产品=显式输入表（miss→0；串文本非空
+            // 门=StringHeap 域沿留注记）。
+            "GetLocalizedHotkey" => {
+                let sid = handle_arg(args, 0);
+                if sid == 0 {
+                    return Ok(Slot {
+                        kind: slot_kind::INTEGER,
+                        value: 0,
+                    });
+                }
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: self.localized_hotkeys.get(&sid).copied().unwrap_or(0),
+                })
+            }
+            // FUN_6f1e40e0：player 门∧[player+0x2d0]≠0 计数器容器门→
+            // FUN_6f215f20(flag)=[容器+0x58]+(flag?[容器+0x54]:0)。计数器
+            // 写方未证（未决③）=结构化拒（禁从 EntityStore 派生发明计数口径）。
+            "GetPlayerStructureCount" => Err(unsupported(
+                name,
+                "计数器容器 [player+0x2d0] +0x54/+0x58 双计数器写方未证（E-0278 面⑥）",
+                0x6f1e_40e0,
+            )),
+            // FUN_6f1e4230：player 门+容器门→串→FUN_6f1c2870 类型名查
+            // （miss -1→0）→旗装配（param_3?0x16:0x10 (+|8)）→FUN_6f215f40
+            // 类型树递归计数（bit0x20 停/bit8 子族+|2/自递归）。树递归域
+            // 未逐=结构化拒（E-0266 关键建筑族脚本侧语义在档）。
+            "GetPlayerTypedUnitCount" => Err(unsupported(
+                name,
+                "类型树递归计数域 FUN_6f215f40 未逐（旗 {0x10,0x16,|8,|2} 在档——E-0278 面⑥）",
+                0x6f1e_4230,
+            )),
+            // FUN_6f1f8150：player 门→串解析→FUN_6f1fbb70(1) 核（AI 管理器
+            // FUN_6f2877b0+脚本档 FUN_6f287680(0x104) 双门→FUN_6f895040 AI
+            // 脚本装载）——AI 脚本域后置。
+            "StartMeleeAI" => Err(unsupported(
+                name,
+                "AI 脚本装载域 FUN_6f895040 后置（双门链在档——E-0278 面⑥）",
+                0x6f1f_8150,
+            )),
+            // FUN_6f1f2980（e0253 §5）：unit 门→FUN_6f892d20=真体非桩
+            // （FUN_6f893810+FUN_6f6608c0(0)+FUN_6f88e130——AI guard 域
+            // 6f89* 高段）——AI 域后置。
+            "RecycleGuardPosition" => Err(unsupported(
+                name,
+                "AI guard 域 FUN_6f892d20 三调用体未逐（E-0278 面⑥）",
+                0x6f1f_2980,
+            )),
+            // FUN_6f1f3f80（e0253 §6）：player+loc 双门→slot byte→
+            // FUN_6f472160 写方（softfloat 坐标对+FUN_6f473180 blight tile
+            // 核+FUN_6f02f3c0 事件布防 0x4fb0000）——blight 地形域深体。
+            "SetBlightLoc" => Err(unsupported(
+                name,
+                "blight 地形写方 FUN_6f473160/6f473180 域未逐（E-0278 面⑦）",
+                0x6f1f_3f80,
+            )),
+            // FUN_6f1fa700（e0253 §3）：unit 门→位置读→FUN_6f63a040 物品
+            // 创建→双门→[item+0x20]|=0x100→句柄——CItem 域深体沿留。
+            "UnitAddItemById" => Err(unsupported(
+                name,
+                "CItem 域深体未逐（创建链在档——e0253 §3）",
+                0x6f1f_a700,
+            )),
+            // FUN_6f1e96a0（e0253 §3+E-0278 面⑦）：FUN_6f1f1900 串查
+            // （miss→0）→FUN_6f1e96c0（unit+widget 双门→vt+0x64→
+            // FUN_6f1e9710 下发核）——产品记录 {串 id,目标,恒 true}（同
+            // IssueImmediateOrder Y-③ 注记：查表 miss 面未建模）。
+            "IssueTargetOrder" => {
+                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                    rec.target_orders
+                        .push((handle_arg(args, 1), handle_arg(args, 2), true));
+                }
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: 1,
+                })
+            }
+            // FUN_6f1dd900（e0253 §3+E-0278 面⑦ 288B 字节）：player 门
+            // （miss→0）→缺省朝向 DAT_6fb5943c（0.01746 rad）→**mov edx,
+            // 0x6E676F6C='ngol' fourCC**（e0253「四CC 形吞」收口）→工厂
+            // FUN_6f630f20 族（CreateUnit 同体）→vt+0x84 槽→能力记录链
+            // FUN_6f4b88a0(0,0,1,1)+FUN_6f46f440（fourCC 仍形吞=未决④）+
+            // FUN_6f4c7090 施加→句柄。产品=CreateUnit 记录面（缺省朝向
+            // 装载形与能力链不建模=注记）。
+            "CreateBlightedGoldmine" => {
+                let owner = player_slot_of(handle_arg(args, 0));
+                let h = self.create_unit_world(
+                    owner,
+                    0x6E676F6C_i32,
+                    real_arg(args, 1),
+                    real_arg(args, 2),
+                    real_arg(args, 3),
+                );
+                Ok(handle_slot(h))
+            }
             _ => {
                 // 表内其余 native：fn 在档但实现体未取证——结构化拒（fn_va
                 // 透出）；表外=未注册名。

@@ -1,0 +1,258 @@
+//! E-0278 消费刀验收：melee 残 25 名 native 臂。
+//!
+//! 证据=e0278.md 面①..⑦（a/b/c 三批 raw+四体 asm 手解）+e0253/e0266 契约级。
+//! 面：dialog 记录域（Create/SetMessage/AddButton×2/Display——本地玩家门）/
+//! 限时文本记录（FromPlayer 前缀/ToPlayer 本地门）/锦标赛双读（ctx_event_key
+//! 0x80302/0x80301 门+[-0x20] 载荷；Score=拒）/作弊门 bit0x40·0x80/TimerDialog
+//! 双写（timer 绑定门）/CripplePlayer 掩码/GetLocalizedHotkey 显式输入/
+//! goldmine 'ngol' 工厂/IssueTargetOrder 记录；结构化拒 8 名
+//! （GetPlayerStructureCount/TypedUnitCount/StartMeleeAI/RecycleGuardPosition/
+//! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore）。
+
+use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+use war3::script_runtime::tick_exec::TickExecCore;
+
+fn i(v: i32) -> Slot {
+    Slot {
+        kind: 'I' as u8,
+        value: v,
+    }
+}
+
+fn r(v: f32) -> Slot {
+    Slot {
+        kind: 'R' as u8,
+        value: v.to_bits() as i32,
+    }
+}
+
+fn ret(v: Slot) -> i32 {
+    v.value
+}
+
+/// 面① Dialog 族：工厂句柄/消息记录/按钮（quit+计分旗）/本地玩家门。
+#[test]
+fn dialog_family_records() {
+    let mut core = TickExecCore::new();
+    let d = ret(core.try_call("DialogCreate", &[]).unwrap());
+    assert!(d != 0, "DialogCreate 返非空句柄（工厂+句柄注册形）");
+    core.try_call("DialogSetMessage", &[i(d), i(77)]).unwrap();
+    // AddButton：热键=param_3（0x6f1df9a0 FUN_6f209cc0 核第 2 参）。
+    let b1 = ret(core.try_call("DialogAddButton", &[i(d), i(0), i(0x41)]).unwrap());
+    assert!(b1 != 0);
+    // AddQuitButton：热键=param_4+计分旗=param_2（quit 形第三参=1）。
+    let b2 = ret(
+        core.try_call("DialogAddQuitButton", &[i(d), i(1), i(0), i(0x51)])
+            .unwrap(),
+    );
+    assert!(b2 != 0);
+    let rec = core.dialogs().get(&d).unwrap();
+    assert_eq!(rec.message_id, Some(77));
+    assert_eq!(
+        rec.buttons,
+        vec![
+            war3::script_runtime::tick_exec::DialogButtonRecord {
+                hotkey: 0x41,
+                quit: false,
+                score_flag: None,
+            },
+            war3::script_runtime::tick_exec::DialogButtonRecord {
+                hotkey: 0x51,
+                quit: true,
+                score_flag: Some(true),
+            },
+        ]
+    );
+    assert_eq!(core.dialog_buttons().get(&b1), Some(&(d, 0usize)));
+    assert_eq!(core.dialog_buttons().get(&b2), Some(&(d, 1usize)));
+    // 本地玩家门：缺省 local_slot=0 → 本地句柄=PLAYER_HANDLE_BASE+0。
+    // 非本地玩家句柄（槽 3）→静默不写。
+    let non_local = 0x3000_0000_i32.wrapping_add(3);
+    core.try_call("DialogDisplay", &[i(non_local), i(d), i(1)]).unwrap();
+    assert_eq!(core.dialogs().get(&d).unwrap().displayed, None);
+    // 本地玩家→显示旗记录（UI 链沿留=记录承载）。
+    let local = 0x3000_0000_i32;
+    core.try_call("DialogDisplay", &[i(local), i(d), i(1)]).unwrap();
+    assert_eq!(core.dialogs().get(&d).unwrap().displayed, Some(true));
+    // 解析 miss 静默（FUN_6f1d08d0 门）。
+    core.try_call("DialogSetMessage", &[i(0x7fff_0000), i(1)]).unwrap();
+    assert_eq!(core.dialogs().get(&d).unwrap().message_id, Some(77));
+}
+
+/// 面② 限时文本：FromPlayer 前缀记录/ToPlayer 本地门（非本地零记录）。
+#[test]
+fn timed_text_records() {
+    let mut core = TickExecCore::new();
+    let p0 = 0x3000_0000_i32;
+    let p3 = 0x3000_0000_i32.wrapping_add(3);
+    core.try_call(
+        "DisplayTimedTextFromPlayer",
+        &[i(p3), r(0.1), r(0.2), r(5.0), i(42)],
+    )
+    .unwrap();
+    core.try_call(
+        "DisplayTimedTextToPlayer",
+        &[i(p3), r(0.1), r(0.2), r(5.0), i(42)],
+    )
+    .unwrap();
+    assert_eq!(core.timed_texts().len(), 1, "ToPlayer 非本地门=静默");
+    core.try_call(
+        "DisplayTimedTextToPlayer",
+        &[i(p0), r(0.3), r(0.4), r(6.0), i(43)],
+    )
+    .unwrap();
+    let texts = core.timed_texts();
+    assert_eq!(texts.len(), 2);
+    assert_eq!(texts[0].prefix_player_name, true);
+    assert_eq!(texts[0].text_id, 42);
+    assert_eq!((texts[0].x, texts[0].y, texts[0].duration), (0.1, 0.2, 5.0));
+    assert_eq!(texts[1].prefix_player_name, false, "ToPlayer 无前缀");
+    assert_eq!(texts[1].text_id, 43);
+}
+
+/// 面③ 锦标赛双读：键门 0x80302/0x80301+[-0x20] 载荷；不匹配=0（asm
+/// 手解：`add eax,0x80200; cmp` 门形→xor eax→0）。
+#[test]
+fn tournament_readers_key_gates() {
+    let mut core = TickExecCore::new();
+    // 无事件上下文=两读恒 0。
+    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 0);
+    assert_eq!(
+        ret(core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap()),
+        0
+    );
+    // 注入键 0x80302（finish now）+载荷：NowRule 返载荷；Soon 仍 0。
+    core.set_event_ctx(0x80302, 0);
+    core.set_event_ctx_field20(3);
+    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 3);
+    assert_eq!(
+        ret(core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap()),
+        0
+    );
+    // 键 0x80301（finish soon）：real 位型返载荷。
+    core.set_event_ctx(0x80301, 0);
+    core.set_event_ctx_field20(7.5f32.to_bits() as i32);
+    let v = core.try_call("GetTournamentFinishSoonTimeRemaining", &[]).unwrap();
+    assert_eq!(f32::from_bits(v.value as u32), 7.5);
+    assert_eq!(ret(core.try_call("GetTournamentFinishNowRule", &[]).unwrap()), 0);
+}
+
+/// 面④ 作弊门：flags 字节 bit0x40=NoDefeat/bit0x80=NoVictory（手解
+/// `f6 40 04 40`/`f6 40 04 80`）；缺省 0=双关。
+#[test]
+fn cheat_flag_bits() {
+    let mut core = TickExecCore::new();
+    assert_eq!(ret(core.try_call("IsNoDefeatCheat", &[]).unwrap()), 0);
+    assert_eq!(ret(core.try_call("IsNoVictoryCheat", &[]).unwrap()), 0);
+    core.set_cheat_flags(0x40);
+    assert_eq!(ret(core.try_call("IsNoDefeatCheat", &[]).unwrap()), 1);
+    assert_eq!(ret(core.try_call("IsNoVictoryCheat", &[]).unwrap()), 0);
+    core.set_cheat_flags(0xC0);
+    assert_eq!(ret(core.try_call("IsNoVictoryCheat", &[]).unwrap()), 1);
+    assert_eq!(ret(core.try_call("IsNoDefeatCheat", &[]).unwrap()), 1);
+}
+
+/// 面⑤ TimerDialog 双写：timer 绑定门（null timer=CreateTimerDialog(null)
+/// 用法面→门不写）；>0 置值/≤0 清零。
+#[test]
+fn timer_dialog_display_and_remaining() {
+    let mut core = TickExecCore::new();
+    // CreateTimerDialog(null)：timer=None（E-0253 事实面E 收纳面）。
+    let td = ret(core.try_call("CreateTimerDialog", &[i(0)]).unwrap());
+    assert!(td != 0);
+    core.try_call("TimerDialogDisplay", &[i(td), i(1)]).unwrap();
+    assert_eq!(
+        core.timer_dialogs().get(&td).unwrap().displayed,
+        None,
+        "null timer=FUN_6f214810 门不写"
+    );
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(td), r(9.0)]).unwrap();
+    assert_eq!(core.timer_dialogs().get(&td).unwrap().real_time_remaining, None);
+    // 绑定 timer：CreateTimer→CreateTimerDialog(timer)→双写生效。
+    let t = ret(core.try_call("CreateTimer", &[]).unwrap());
+    let tdb = ret(core.try_call("CreateTimerDialog", &[i(t)]).unwrap());
+    assert!(tdb != 0);
+    core.try_call("TimerDialogDisplay", &[i(tdb), i(1)]).unwrap();
+    assert_eq!(core.timer_dialogs().get(&tdb).unwrap().displayed, Some(true));
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(9.0)]).unwrap();
+    assert_eq!(
+        core.timer_dialogs().get(&tdb).unwrap().real_time_remaining,
+        Some(9.0)
+    );
+    // ≤0.0=双清零支（FUN_6f3b2d90 负支）。
+    core.try_call("TimerDialogSetRealTimeRemaining", &[i(tdb), r(-1.0)]).unwrap();
+    assert_eq!(core.timer_dialogs().get(&tdb).unwrap().real_time_remaining, None);
+}
+
+/// 面⑥ 杂读：CripplePlayer 掩码（flag≠0=force 掩码/flag==0=清零）+
+/// GetLocalizedHotkey 显式输入（miss→0；串 id 0→0）。
+#[test]
+fn cripple_mask_and_hotkey() {
+    let mut core = TickExecCore::new();
+    // 建 force+双成员（槽 0/3）→CripplePlayer flag=1 掩码=0b1001。
+    let f = ret(core.try_call("CreateForce", &[]).unwrap());
+    core.try_call("ForceAddPlayer", &[i(f), i(0x3000_0000_i32)]).unwrap();
+    core.try_call(
+        "ForceAddPlayer",
+        &[i(f), i(0x3000_0000_i32.wrapping_add(3))],
+    )
+    .unwrap();
+    let p1 = 0x3000_0000_i32.wrapping_add(1);
+    core.try_call("CripplePlayer", &[i(p1), i(f), i(1)]).unwrap();
+    assert_eq!(core.player_cripple_masks().get(&1), Some(&0x9u16));
+    // flag==0：清零支（[player+0x328]=0）。
+    core.try_call("CripplePlayer", &[i(p1), i(f), i(0)]).unwrap();
+    assert_eq!(core.player_cripple_masks().get(&1), Some(&0u16));
+    // 双门 miss（玩家句柄无效）=静默无记录。
+    core.try_call("CripplePlayer", &[i(0x7fff_0000), i(f), i(1)]).unwrap();
+    assert!(!core.player_cripple_masks().contains_key(&(-1)));
+    // GetLocalizedHotkey：显式输入 miss→0；id 0（null 串）→0。
+    assert_eq!(ret(core.try_call("GetLocalizedHotkey", &[i(0)]).unwrap()), 0);
+    assert_eq!(
+        ret(core.try_call("GetLocalizedHotkey", &[i(1234)]).unwrap()),
+        0
+    );
+}
+
+/// 面⑦ goldmine 'ngol' 工厂+IssueTargetOrder 记录。
+#[test]
+fn goldmine_factory_and_target_order() {
+    let mut core = TickExecCore::new();
+    // CreateBlightedGoldmine：'ngol' fourCC 0x6E676F6C 落 UnitRecord。
+    let h = ret(
+        core.try_call(
+            "CreateBlightedGoldmine",
+            &[i(0x3000_0000_i32), r(-128.0), r(256.0), r(0.0)],
+        )
+        .unwrap(),
+    );
+    assert!(h != 0);
+    let rec = core.units().get(&h).unwrap();
+    assert_eq!(rec.unit_id, 0x6E676F6C_i32, "mov edx,'ngol' 字节钉值");
+    assert_eq!(rec.owner, 0);
+    assert_eq!((rec.x, rec.y), (-128.0, 256.0));
+    // IssueTargetOrder：记录 {串 id, 目标 widget, true}。
+    core.try_call("IssueTargetOrder", &[i(h), i(0x1234_0000), i(0x8000_0005u32 as i32)])
+        .unwrap();
+    let rec = core.units().get(&h).unwrap();
+    assert_eq!(rec.target_orders, vec![(0x1234_0000, 0x8000_0005u32 as i32, true)]);
+}
+
+/// 结构化拒 8 名：均带 E-0278 锚（域后置/写方未证——禁猜回退）。
+#[test]
+fn structured_rejections_carry_evidence() {
+    let mut core = TickExecCore::new();
+    for (name, anchor) in [
+        ("GetPlayerStructureCount", 0x6f1e_40e0),
+        ("GetPlayerTypedUnitCount", 0x6f1e_4230),
+        ("StartMeleeAI", 0x6f1f_8150),
+        ("RecycleGuardPosition", 0x6f1f_2980),
+        ("SetBlightLoc", 0x6f1f_3f80),
+        ("UnitAddItemById", 0x6f1f_a700),
+        ("CachePlayerHeroData", 0x6f1d_a970),
+        ("GetTournamentScore", 0x6f1e_5b40),
+    ] {
+        let err = core.try_call(name, &[]).unwrap_err();
+        assert!(err.anchor == anchor, "{name} 锚位不符");
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "ev-e0278d-cheatresolver",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f04efb0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f04efb0", "length": 64}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1e5af0"}}
+  ]
+}

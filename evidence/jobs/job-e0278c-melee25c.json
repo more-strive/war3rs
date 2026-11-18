@@ -1,0 +1,10 @@
+{
+  "name": "ev-e0278c-melee25c",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f1dd900", "length": 288}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e5d90"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e5dd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f04efab"}}
+  ]
+}
