@@ -1,0 +1,36 @@
+{
+ "name": "ev-e0256g-vt32c",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "ff902c030000"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "ff912c030000"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "c7812c03000000000000"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "c7802c03000000000000"
+   }
+  }
+ ]
+}

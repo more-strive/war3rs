@@ -424,14 +424,21 @@ impl TimerDomain {
             return FamilyStepReport { fired: Vec::new() };
         }
         let mut fired = Vec::new();
+        // 到期批收集（每节点每步至多一次 fire——事实J「族序/到期序」步级
+        // 批形状）：先弹尽 due≤now 节点再逐个 fire/重臂——**period==0.0
+        // 退化节点（TimerStart(t,0,true,…)）重臂 due=now 不会再入本批**，
+        // 下一步再 fire；引擎 0 周期跨步行为未证=沿留注记（禁同批无限环）。
+        let mut due_batch: Vec<TimerNode> = Vec::new();
         loop {
             let due = self.families[family].heap.first().map(|n| n.due_04);
             let Some(due) = due else { break };
             if due > now {
                 break;
             }
-            // 到期：弹出→fire→重臂（周期位）重插 / 单发回收。
             let node = Self::heap_pop(&mut self.families[family].heap).expect("首元素恒在");
+            due_batch.push(node);
+        }
+        for node in due_batch {
             let r = self.fire_one(node);
             let rearmed = r.rearmed;
             fired.push(r);

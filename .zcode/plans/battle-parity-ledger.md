@@ -128,3 +128,46 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   ——桥冷排队，产出回后 R6b 补录。
 - B3 状态：未决①全闭+入队闭环；③完成落位沿留（消费侧=完成事件经
   显式输入承载已在 production.rs）。
+
+### R6b/R7 投递事故（2026-11-19 凌晨——--calls 误用毒丸打死共享驱动）
+
+- **根因（本窗责任）**：`rea-job.mjs --calls` 实参应为**裸 calls 数组或
+  单调用对象**；本窗两次传整 job JSON（{name,subject,calls}）→CLI 包成
+  `{calls:{…job…}}` →驱动 `for (const c of job.calls)` 抛 TypeError
+  崩溃→重启→再崩（毒丸文件滞留队列）——16:22 起共享桥反复冷死，堵全
+  部窗 REA 作业（累计 16 件）。
+- **修复配方**：①`driver.log` 尾部定位崩溃栈；②逐 pending JSON 验
+  `calls` 数组性（python glob 校验）锁定毒丸；③**原地重写为正形**
+  {name,subject,calls:[…]}（保队列位）+正规 job 文件入 evidence/jobs；
+  ④`--warm` 暖桥排空。**教训：--calls 只传调用数组；整 job 走 job 文件
+  路径。**
+- e0278d（作弊解析器）/e0256g/e0219g 三件=--calls 误用族，e0278d 已被
+  早前驱动消化或覆盖（无 out 件=未取得证据如实沿留）。
+
+### R7（2026-11-19）B7 录像泵三体入库——已登记
+
+- job e0219g（open_binary 头+3 体）：6f30bac0 记录链装填全尸/6f30ade0
+  走查事件分派 pseudo+asm/6f30fbb0 记录对象 ctor 五域定谳（刀16 记录
+  对象闭合）。消费=replay 走查器全流解锁（归 replay 写码窗后续刀）。
+
+### R6b（2026-11-19）vt+0x32c 搜索命中——完成站候选×2
+
+- job e0256g（四形 search_bytes）：call [eax+0x32c] 恰 1@0x6f39c954（6f39c*
+  泵带）/mov [ecx+0x32c],0 恰 1@0x6f250174（trigger 域）。容器解析
+  e0256h 在途。
+
+### R8（2026-11-19）B8 三图 e2e v1——melee 双图全绿
+
+- `tests/melee_parity_e2e_b8`（纯测试零 src 例外：tick_consumers 到期
+  批修复——period==0 退化节点同批无限环→每节点每步至多一 fire 批形状，
+  引擎 0 周期跨步行为未证=沿留注记）。
+- 三面：melee 双图 main 码 1+开跑站（F3 三站）+120 帧（25ms 步→1.8s
+  游戏时）驱动 fire>0+game_ms=1800 钉值；双跑 digest 全等+跨图互异；
+  DotA=env 门控深跑（B8_DOTA=1——巨脚本双编译不入套件预算）。
+- **驱动接通修复链**（本窗三连发现）：①命令缓冲信用（command_chain_step
+  恒供 50B=实时节拍，worldclock_e0231 先例）；②speed 1/1 ctor 位形
+  （WorldEntryChain::new 已设——无需手改）；③到期批收集。
+- **未决①（B8 v1 边界）**：bj 2.0s 启动补检动作环 fire 后挂起（某 JASS
+  loop 出口 native 返回面分叉嫌疑）——窗口上界=2.0s 前（120 帧=1.8s），
+  定位归下一轮（插桩 fire handler 落点）。
+- 验收：b8_melee 1/1+b8_det 1/1（dota 门控 skip）——全量见收尾。
