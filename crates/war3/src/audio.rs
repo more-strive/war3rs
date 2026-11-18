@@ -288,14 +288,15 @@ pub enum PlayChannel {
     Sample,
 }
 
-/// 播放请求（播放核 [`chain::PLAY_CORE`] → 文件名拼装 [`chain::NAME_BUILD`]
+/// 播放请求（播放核 [`chain::PLAY_CORE`] → 变体选择+名解析
+/// [`chain::NAME_BUILD`]〔**E-0280 勘误**：非路径拼装，是变体表项名解析〕
 /// → HSOUND 提交 [`chain::SUBMIT_ENGINE`] 的请求面；字段逐项对 E-0129
 /// 事实⑤ 播放核内序）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayRequest {
     /// 通道（流/样本双通道，事实⑧）。
     pub channel: PlayChannel,
-    /// 文件名拼装产物（资产域解析后的名/路径——[`chain::NAME_BUILD`] 形）。
+    /// 名解析产物（变体表项/资产域解析后的名或路径——[`chain::NAME_BUILD`] 形）。
     pub name: String,
     /// 音量（随机扰动 [`chain::VOLUME_JITTER`] 后值；0 = 循环帧零音量告警
     /// 路 [`strings::ZERO_VOLUME`]）。
@@ -461,6 +462,61 @@ pub fn select_variant<'a>(variants: &[&'a str], pick: i32, rand: u32) -> Option<
         (pick as u32 as usize) % n
     };
     Some(variants[idx])
+}
+
+/// 变体选择模式（E-0280 事实①：声音对象 flags 三位分流——`flags&4` 优先
+/// 于 `flags&1`，两者皆无走随机）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VariantMode {
+    /// `flags&4`：顺序轮转 `(last+1) % count`（last=-1 回绕 → 0）。
+    Sequential,
+    /// `flags&1`（无 bit2）：显式索引——**越界即败**（last 置 -1）。
+    Explicit(u32),
+    /// 默认：`hi32(rand × count)` 无偏模选，重试 ≤11 次避免与上次同曲；
+    /// count==1 → 0（不抽 RNG）。
+    Random,
+}
+
+/// E-0280 变体选择核（`FUN_6f3327a0` 体级转录，142B/14 块）：
+/// 零变体 → `(None, last 原样)`（出柄保持 0、尾序号不动——「零即退」）；
+/// 显式索引越界 → `(None, -1)`；成功 → `(Some(idx), idx)`（尾序号记忆
+/// 写回 `this+0x70`）。随机重试 11 次仍同曲则沿用当前值（体：循环退出后
+/// 直接消费）。名解析（体尾 `Ordinal_501(出柄, 表[idx], 容量)`）归调用方
+/// ——池面以变体表项即名承载。
+pub fn select_variant_core(
+    count: usize,
+    last: i32,
+    mode: VariantMode,
+    mut rand: impl FnMut() -> u32,
+) -> (Option<usize>, i32) {
+    if count == 0 {
+        return (None, last);
+    }
+    let n = count as u32;
+    let idx = match mode {
+        VariantMode::Sequential => (last as u32).wrapping_add(1) % n,
+        VariantMode::Explicit(i) => {
+            if n <= i {
+                return (None, -1); // 越界即败：出柄 0 + last=-1
+            }
+            i
+        }
+        VariantMode::Random => {
+            if n == 1 {
+                0
+            } else {
+                let mut picked = 0u32;
+                for _ in 0..11 {
+                    picked = (((rand() as u64) * (n as u64)) >> 32) as u32;
+                    if picked as i32 != last {
+                        break;
+                    }
+                }
+                picked
+            }
+        }
+    };
+    (Some(idx as usize), idx as i32)
 }
 
 /// UI 音状态机路由（E-0129 事实⑦ [`chain::UI_VOLUME`]：+0x34 三态——
@@ -922,11 +978,37 @@ pub struct AudioPool {
     entries: BTreeMap<String, PooledSound>,
     /// 装载计数（命中不增——查重面断言：同名单次读取）。
     pub loads: usize,
+    /// 变体尾序号记忆（E-0280：声音对象 `+0x70` 域镜像——标签 → 上次播放
+    /// 索引，-1 = 无/越界即败复位；零变体不写）。池=声音对象表的消费侧
+    /// 镜像（事实⑨/⑤），记忆随池驻留。
+    pub variant_last: BTreeMap<String, i32>,
 }
 
 impl AudioPool {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// E-0280 池面变体选择：[`select_variant_core`] + 尾序号记忆写回
+    /// （含显式越界即败的 -1 复位；零变体零即退不写记忆）。返回
+    /// `(Some(选中索引), 新 last)`；调用方以变体表项组装装载名。
+    pub fn pick_variant(
+        &mut self,
+        label: &str,
+        count: usize,
+        mode: VariantMode,
+        mut rand: impl FnMut() -> u32,
+    ) -> (Option<usize>, i32) {
+        let (idx, last) = select_variant_core(
+            count,
+            *self.variant_last.get(label).unwrap_or(&-1),
+            mode,
+            &mut rand,
+        );
+        if count != 0 {
+            self.variant_last.insert(label.to_string(), last);
+        }
+        (idx, last)
     }
 
     /// 装载（命中即复用——同名单次读取，E-0129 事实⑨ 查重面镜像）。
@@ -1247,6 +1329,51 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             }
         }
         play.handle = self.backend.play(req);
+        play
+    }
+
+    /// 单位音效变体全链（E-0280 `FUN_6f3327a0` 接入 [`Self::play_unit_sound_pooled`]
+    /// 的装载步前置——`FUN_6f32da10` 体序：master 门 → 3D 裁剪 → **变体选择
+    /// （池尾序号记忆按标签键）** → 池装载（选中变体名）→ Sample 提交）。
+    /// `variants` = 全路径变体表（E-0279 `DirectoryBase`+`FileNames` 拼接产物）；
+    /// 零变体/显式越界 → 未达装载步（出柄 0 路，[`PooledPlay::empty`]——
+    /// 原版名缓冲保持空走断言路不播）。`req.name` 被选中变体覆写，其余域
+    /// 原样透传（优先级/旗标/类 tag 位语义未决②不解释）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn play_unit_sound_variant_pooled<S: SoundSource + ?Sized>(
+        &mut self,
+        pool: &mut AudioPool,
+        source: &mut S,
+        label: &str,
+        variants: &[String],
+        req: &PlayRequest,
+        mode: VariantMode,
+        rand: impl FnMut() -> u32,
+    ) -> PooledPlay {
+        let mut play = PooledPlay::empty(SoundFamily::Unit, label);
+        if self.master_flags & master::DISABLED != 0 {
+            return play; // master 门（事实⑤ 播放核头部）
+        }
+        if let (Some(src), cap) = (req.position3d, self.cutoff_cap) {
+            if distance_cutoff(src, self.listener, cap) {
+                return play; // 3D 距离裁剪断言路（不装载不播）
+            }
+        }
+        let (Some(idx), _) = pool.pick_variant(label, variants.len(), mode, rand) else {
+            return play; // 零变体/越界即败：未达装载步
+        };
+        let name = variants[idx].clone();
+        match pool.load(source, &name) {
+            Ok(p) => play.pooled = Some(PooledSummary::from(p)),
+            Err(e) => {
+                play.error = Some(e);
+                return play;
+            }
+        }
+        let mut req = req.clone();
+        req.name = name.clone();
+        play.name = name;
+        play.handle = self.backend.play(&req);
         play
     }
 

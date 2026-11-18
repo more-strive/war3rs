@@ -34,3 +34,10 @@
 - 登记：e0278.md/e0279.md+EVIDENCE 索引两行（计数 273→275）+TRACKS TR-AUDIO 挂号+未归线光标半条认领注记；evidence_index_format 5/5。
 - 验证：evidence_index_format 5/5（w24-target 独立）；全量 test 未跑（纯取证零码刀，无行为面）。
 
+
+### 轮 2：D1 消费刀（E-0280，纯消费零新 job）
+
+- 落码：audio.rs § E-0280——VariantMode 三模式枚举+select_variant_core（逐句转录：零变体零即退/count1→0 不抽 RNG/随机 hi32(rand×n) 重试≤11/顺序 u32 回绕/显式越界复位 -1）+AudioPool.variant_last（+0x70 域池镜像）+pick_variant+AudioDirector::play_unit_sound_variant_pooled（da10 体序：门→裁剪→选择→装载→提交；req.name 覆写）。PlayRequest.name 注释勘误「拼装→名解析」。
+- 未决①（da10 save/restore）不建模：池面记忆单一源=picker 自身写回。
+- 验证：audio_variant_e0280 6/6+回归 audio_pool 10/audio_backend 4/audio_e0129 5；clippy 触及零新警（too_many_arguments 沿既有 allow 惯例）。
+- 登记：e0280.md 消费注记+EVIDENCE 开发列→已落码。
