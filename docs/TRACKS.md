@@ -446,4 +446,4 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：
 
 - E-0021/0055/0058（CLayer/AUGATEWAY、构造基族+PROFILE/FileCache、Storm 序号族收尾）——倾向 TR-GLUE 数据面/TR-STORM 交界。
-- ~~E-0130 光标 skin 消费面半条——倾向 TR-ASSET~~（**2026-11-18 w24 认领消费**：归 TR-ASSET；覆盖序清单半条已挂 TR-STORM）。
+- ~~E-0130 光标 skin 消费面半条——倾向 TR-ASSET~~（**2026-11-18 w24 已消费落码**：SkinSet 解析面+mdx 资产名链〔cursor_skin_e0130 2/2〕归 TR-ASSET；运行期装载/切换=未决⑤⑥ 沿留；覆盖序清单半条已挂 TR-STORM）。

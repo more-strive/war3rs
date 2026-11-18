@@ -41,3 +41,10 @@
 - 未决①（da10 save/restore）不建模：池面记忆单一源=picker 自身写回。
 - 验证：audio_variant_e0280 6/6+回归 audio_pool 10/audio_backend 4/audio_e0129 5；clippy 触及零新警（too_many_arguments 沿既有 allow 惯例）。
 - 登记：e0280.md 消费注记+EVIDENCE 开发列→已落码。
+
+### 轮 3：D3 消费刀（E-0130 面二半条，纯消费零新 job）
+
+- 落码：window/cursor.rs 追加 SkinSet 运行期解析面（INI 文法层+CursorSkinKeys+mdx_asset_for_mdl 扩展名替换+cursor_asset 节查询；域映射粒度 E-0157② 未证不建模）。
+- 验证：cursor_skin_e0130 2/2（文法层+真档回放五节对表+四种族 .mdx/.blp war3.mpq 逐名命中）+回归 window_cursor_e0130 3/3；clippy 零新警。
+- 登记：e0130.md 消费注记二+EVIDENCE E-0130 开发列追加+TRACKS 未归线行改「已消费落码」。
+- 沿留：未决⑤ 余七体/未决⑥ 对局内光标族（P2）=运行期装载/切换面。

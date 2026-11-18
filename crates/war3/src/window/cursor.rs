@@ -123,6 +123,92 @@ pub const CURSOR_ASSET_MDX_COUNT: usize = 4;
 /// （主清单）——该路径在本版本无消费面（面结论③）。
 pub const UNCONSUMED_DIR_EVIDENCE: &str = "war3skins\\cursors";
 
+// ---------------------------------------------------------------------------
+// 光标皮肤运行期解析面（E-0130 面二「skin 消费面半条」消费刀——
+// 键读点（`SKIN_KEY_CURSOR_CONSUMERS` 族）到资产名的档面解析链）
+// ---------------------------------------------------------------------------
+
+use std::collections::BTreeMap;
+
+/// 一节的光标键对（键名级读点：`Cursor`/`PlacementCursor`）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct CursorSkinKeys {
+    /// `Cursor` 键值（`.mdl` 声明形——档内为同名 `.mdx`，见
+    /// [`mdx_asset_for_mdl`]）。
+    pub cursor: String,
+    /// `PlacementCursor` 键值（施法指示贴图 `.blp`，原样消费）。
+    pub placement: String,
+}
+
+/// 生效档 `UI\war3skins.txt` 的光标键面（五节 [Human]/[Orc]/[NightElf]/
+/// [Undead]/[Default]）。解析器=INI 文法层（`[节]`/`键=值`；其余键与注释
+/// 行忽略——war3skins 文法层属 profile 域，E-0096 整档装载方与本面
+/// 键读分层）。**域映射粒度**（[Default]=缺省域内容、种族节=CustomSkin
+/// 域内容——E-0157 绑定声明②，未字节证实）不建模：本面只按节名查询。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct SkinSet {
+    sections: BTreeMap<String, CursorSkinKeys>,
+}
+
+/// 键值 `.mdl` → 档内 `.mdx`（扩展名替换面：E-0130 面结论③ 与
+/// E-0042 未决①双面互证——键值写 `.mdl` 而档内仅同名 `.mdx`）。
+/// 非 `.mdl` 尾原样返回（PlacementCursor `.blp` 形不替换）。
+pub fn mdx_asset_for_mdl(declared: &str) -> String {
+    let mut s = declared.to_string();
+    if s.ends_with(".mdl") {
+        s.truncate(s.len() - 4);
+        s.push_str(".mdx");
+    }
+    s
+}
+
+impl SkinSet {
+    /// 解析生效档文本。首键先于节头=忽略（无节上下文）；同名键后写覆写
+    /// 先写（INI 常规）；节内仅收 [`CursorSkinKeys`] 两键。
+    pub fn parse(text: &str) -> Self {
+        let mut sections: BTreeMap<String, CursorSkinKeys> = BTreeMap::new();
+        let mut section = String::new();
+        for line in text.lines() {
+            let line = line.trim();
+            if line.starts_with('[') && line.ends_with(']') {
+                section = line[1..line.len() - 1].to_string();
+            } else if let Some((k, v)) = line.split_once('=') {
+                let (k, v) = (k.trim(), v.trim());
+                if k != "Cursor" && k != "PlacementCursor" {
+                    continue;
+                }
+                if section.is_empty() {
+                    continue; // 无节上下文（首键先于节头）
+                }
+                let entry = sections.entry(section.clone()).or_default();
+                if k == "Cursor" {
+                    entry.cursor = v.to_string();
+                } else {
+                    entry.placement = v.to_string();
+                }
+            }
+        }
+        Self { sections }
+    }
+
+    /// 按节名查询键对（未知节 → `None`——回退语义无证据不猜；生效档自带
+    /// [Default] 节=档面回退承载）。
+    pub fn section(&self, name: &str) -> Option<&CursorSkinKeys> {
+        self.sections.get(name)
+    }
+
+    /// 光标模型**档内资产名**（节键值 `.mdl` → `.mdx` 替换后；未知节 →
+    /// `None`）。
+    pub fn cursor_asset(&self, name: &str) -> Option<String> {
+        self.section(name).map(|e| mdx_asset_for_mdl(&e.cursor))
+    }
+
+    /// 节名清单（诊断/断言面）。
+    pub fn section_names(&self) -> Vec<&str> {
+        self.sections.keys().map(String::as_str).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
