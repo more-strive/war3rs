@@ -102,3 +102,6 @@
 
 - 刀 A（render 域·取证收尾窗）E-0285 增补刀三（零新 job 直读 raw c/d）：段条目写方=FUN_6f13b940 定谳（模合并表 {0,1,4,7} 同模合并/{2,3,5,6} 逐段；段数组 pow2 cap 0x20；默认 {3,0}）+趟容器 0x2c 带构建面+构建体尾（边界均值合并/登记尾 pow2 cap 0x40）——**未决①闭**；残余=run mode 实值支+filter→blend。提交哈希：见 git log。
 - 下一步：E-0285 消费刀（drawpass 升级：类身份+doc 直拷+段合并表+默认段）材料齐备。
+- 刀 B（render 域·写码窗）E-0285 消费/提交：drawpass 增量（模合并表+段计数环+段表合并支+renderobj 锚常量组；lib +2/语料 5 不变）；269 套件 2703/0+build 0——哈希见 git log。
+- **第 3 轮 DoD 快照**：D1 半绿（矩阵单一源+机械验面在库；21-23 slot55+16 外域沿留）；D2 半绿推进（段写方定谳+消费落码；角层/Logo 像素装配待 blend+趟记录闭）；D3 半绿；D4 半绿（REPRO match 在案）；D5 绿；D6 待外部。
+- 第 4 轮建议：①U-NAV-1/4/5+CLoading 槽3+LMLoad 槽55 取证窗（D1 全绿前置）；②E-0285 残余（run mode 实值+趟记录逐字段+filter→blend）小批取证；③D4 menuflow 专项 e2e。

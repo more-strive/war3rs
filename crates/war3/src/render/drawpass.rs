@@ -56,18 +56,73 @@ pub fn device_primitive(mode: u32) -> u32 {
 /// 段条目（渲染对象 `+0xcc` 段数组 8B 条目的消费端形状；E-0274 事实①）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SegEntry {
-    /// 段条目[0]（=文件 PCNT 语义域的消费端读数；PTYP→mode 写方=未决①，
-    /// 按语料域 {0..5} 承载）。
+    /// 段条目[0]（=文件 PCNT 语义域的消费端读数；段写方=FUN_6f13b940
+    /// 〔E-0285 刀三〕——合并 run 的 mode 实值支=残余未决，按语料域 {0..5}
+    /// 承载）。
     pub mode: u32,
     /// 段条目[1]（=该段 u16 索引数；游标推进 `count×2` 字节）。
     pub count: u32,
 }
 
-/// 段表构建（G1/G2 不变式断言）：每 geoset 按 PTYP/PCNT 对分段。
+// ─────────────────────────
+// E-0285 消费（段条目写方/类身份/构建体——2026-11-19 刀 B）
+// ─────────────────────────
+
+/// **模合并表 local_30={1,1,0,0,1,0,0,1}**（E-0285 刀三：FUN_6f13b940 段
+/// 计数环）——`count++ ⟺ (mode≠前值) ∨ 表[mode]==0`：
+/// **PTYP∈{0,1,4,7}=同模连续段合并**（run 内不再计段）；
+/// **PTYP∈{2,3,5,6}=逐条目各一段**。
+pub const PTYP_SEGMENT_MERGE_TABLE: [bool; 8] =
+    [true, true, false, false, true, false, false, true];
+
+/// 段计数（模合并规则——FUN_6f13b940 段计数环消费端）。
+pub fn segment_count_from_ptyps(ptyps: &[u32]) -> usize {
+    let mut count = 0usize;
+    let mut prev: Option<u32> = None;
+    for &mode in ptyps {
+        assert!(
+            mode < PTYP_SEGMENT_MERGE_TABLE.len() as u32,
+            "PTYP 值域 <8（模合并表域）"
+        );
+        if prev != Some(mode) || !PTYP_SEGMENT_MERGE_TABLE[mode as usize] {
+            count += 1;
+        }
+        prev = Some(mode);
+    }
+    count
+}
+
+/// 活档锚常量（E-0285）：渲染对象域类身份与构建体。
+pub mod renderobj {
+    /// CGeosetData ctor（FUN_6f1216a0；RTTI vtable 符号）。
+    pub const FN_GEOSETDATA_CTOR: u32 = 0x6f12_16a0;
+    /// CModelComplex_ ctor（FUN_6f1219c0；+0xa0 置 -1）。
+    pub const FN_MODEL_COMPLEX_CTOR: u32 = 0x6f12_19c0;
+    /// 渲染对象构建体（FUN_6f131320：池标签 HGEOSET/HGEOSETDATA 分配对+doc
+    /// 直拷 +0x104/+0x108/+0x11c+聚合环+派生指针段写+u16 索引 rebase+UV
+    /// 0x2c memcpy+pow2 容量+边界均值合并+登记尾）。
+    pub const FN_RENDER_OBJECT_BUILDER: u32 = 0x6f13_1320;
+    /// 段条目写方（FUN_6f13b940：模合并段计数+段数组 pow2 cap 0x20+趟容器
+    /// 0x2c 带+0xffff assert 门）。
+    pub const FN_SEGMENT_WRITER: u32 = 0x6f13_b940;
+    /// 池标签分配原语（FUN_6f04d150(0,"HGEOSET"/"HGEOSETDATA",…)）。
+    pub const FN_POOL_ALLOC: u32 = 0x6f04_d150;
+    /// 段数组容量 pow2 上限（FUN_6f13b940：<0x20 取低幂，≥0x20 垫 0x20）。
+    pub const SEG_ARRAY_POW2_CAP: u32 = 0x20;
+    /// 登记尾容量 pow2 上限（FUN_6f131320 尾：调用者数组扩容 cap 0x40）。
+    pub const REG_ARRAY_POW2_CAP: u32 = 0x40;
+    /// 段条目默认初始化（新段 {mode=3,count=0}——FUN_6f13b940）。
+    pub const DEFAULT_SEG_ENTRY: super::SegEntry = super::SegEntry { mode: 3, count: 0 };
+}
+
+/// 段表构建（G1/G2 不变式断言+模合并规则——E-0274 事实①×E-0285 刀三）。
 ///
 /// - G1：`len(PTYP)==len(PCNT)`（段数组自洽）。
 /// - G2：`sum(PCNT)==len(indices)`（u16 索引流全覆盖，游标终值闭合）。
-/// - mode 值域断言 {0..5}：越界=写方域证据缺席，拒绝承载（不静默垫）。
+/// - 模合并：`PTYP∈{0,1,4,7}` 同模连续段合并为一段（count=Σ run PCNT）；
+///   `∈{2,3,5,6}` 逐条目一段——FUN_6f13b940 段计数环。
+/// - mode 值域断言 {0..5}：越界=写方域证据缺席，拒绝承载（不静默垫）；
+///   合并 run 的 mode=run 首值（实值写入支=残余未决，run 内同模首值承载）。
 pub fn geoset_segments(gs: &Geoset) -> Vec<SegEntry> {
     assert_eq!(
         gs.primitive_types.len(),
@@ -79,14 +134,17 @@ pub fn geoset_segments(gs: &Geoset) -> Vec<SegEntry> {
         gs.indices.len(),
         "G2 索引流全覆盖（sum(PCNT)==len(indices)）"
     );
-    gs.primitive_types
-        .iter()
-        .zip(&gs.primitive_counts)
-        .map(|(&mode, &count)| {
-            assert!(mode <= 5, "mode 值域 {{0..5}}（设备域承载；写方=未决①）");
-            SegEntry { mode, count }
-        })
-        .collect()
+    let mut out: Vec<SegEntry> = Vec::new();
+    for (&mode, &count) in gs.primitive_types.iter().zip(&gs.primitive_counts) {
+        assert!(mode <= 5, "mode 值域 {{0..5}}（设备域承载；写方=未决①）");
+        let merges = PTYP_SEGMENT_MERGE_TABLE[mode as usize];
+        if merges && out.last().is_some_and(|s: &SegEntry| s.mode == mode) {
+            out.last_mut().expect("checked").count += count;
+        } else {
+            out.push(SegEntry { mode, count });
+        }
+    }
+    out
 }
 
 /// 段循环游标推进（事实① asm `LEA EBX,[EBX+EAX*0x2]`）：逐段 count×2 字节。
@@ -490,6 +548,49 @@ mod tests {
 
     /// 设备枚举表+越界垫 0。
     #[test]
+    /// E-0285 刀三：模合并表+段计数规则（FUN_6f13b940 段计数环）。
+    #[test]
+    fn pttyp_segment_merge_rules() {
+        // 表域：{0,1,4,7}=同模合并；{2,3,5,6}=逐条目。
+        assert_eq!(
+            PTYP_SEGMENT_MERGE_TABLE,
+            [true, true, false, false, true, false, false, true]
+        );
+        // PTYP=4 连续 run 合并为一段。
+        assert_eq!(segment_count_from_ptyps(&[4, 4, 4]), 1);
+        // PTYP=3 连续条目逐段。
+        assert_eq!(segment_count_from_ptyps(&[3, 3]), 2);
+        // 混合：4,4,3,4 → 段=1(4run)+1(3)+1(4)=3。
+        assert_eq!(segment_count_from_ptyps(&[4, 4, 3, 4]), 3);
+        // 模切换各计。
+        assert_eq!(segment_count_from_ptyps(&[0, 1, 4]), 3);
+        // 空=0 段。
+        assert_eq!(segment_count_from_ptyps(&[]), 0);
+        // 默认段条目 {3,0}。
+        assert_eq!(renderobj::DEFAULT_SEG_ENTRY, SegEntry { mode: 3, count: 0 });
+        assert_eq!(renderobj::FN_SEGMENT_WRITER, 0x6f13_b940);
+        assert_eq!(renderobj::FN_RENDER_OBJECT_BUILDER, 0x6f13_1320);
+        assert_eq!(renderobj::FN_GEOSETDATA_CTOR, 0x6f12_16a0);
+        assert_eq!(renderobj::FN_MODEL_COMPLEX_CTOR, 0x6f12_19c0);
+        assert_eq!(renderobj::SEG_ARRAY_POW2_CAP, 0x20);
+        assert_eq!(renderobj::REG_ARRAY_POW2_CAP, 0x40);
+    }
+
+    /// 合并 run 的段表构建（geoset_segments 模合并支——合成 geoset）。
+    #[test]
+    fn geoset_segments_merge_runs() {
+        let mut gs = Geoset::default();
+        gs.primitive_types = vec![4, 4, 3, 4];
+        gs.primitive_counts = vec![10, 6, 8, 12];
+        gs.indices = vec![0u16; 36];
+        let segs = geoset_segments(&gs);
+        assert_eq!(segs.len(), 3, "4run+3+4 三段");
+        assert_eq!(segs[0], SegEntry { mode: 4, count: 16 }, "run count=Σ");
+        assert_eq!(segs[1], SegEntry { mode: 3, count: 8 });
+        assert_eq!(segs[2], SegEntry { mode: 4, count: 12 });
+        assert_eq!(segment_index_starts(&segs), vec![0, 16, 24]);
+    }
+
     fn device_prim_table() {
         assert_eq!(device_primitive(0), 0);
         assert_eq!(device_primitive(4), 5, "mode4→GL_TRIANGLE_STRIP(0x0005)");
