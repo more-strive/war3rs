@@ -179,6 +179,12 @@ impl StdBand {
     pub fn dims(&self) -> (usize, usize) {
         (self.rows.len(), self.cols.len())
     }
+
+    /// 行键迭代（装配期快照物化用——E-0281 单位模型快照消费入口；
+    /// 顺序=哈希表迭代非确定，调用方须自定序）。
+    pub fn row_keys(&self) -> impl Iterator<Item = &[u8]> {
+        self.rows.keys().map(|k| &k[..])
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -612,6 +618,12 @@ impl UnitObjDb {
         self.bands
             .get(name)
             .ok_or_else(|| QueryError::BandNotLoaded(Box::from(name.as_bytes())))
+    }
+
+    /// UnitUI 带只读视图（引擎字段 e0="file"/e1="fileVerFlags"——E-0281
+    /// 单位模型源消费入口；2026-11-18 世界场景渲染纵深窗刀2）。
+    pub fn unitui_band(&self) -> Option<&StdBand> {
+        self.bands.get("UnitUI")
     }
 
     /// 五带全缺判定（FUN_6f64e810 查行族 miss 口径的带级镜像）。

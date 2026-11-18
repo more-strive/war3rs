@@ -1,37 +1,43 @@
-//! 世界场景实体集合与更新接口（E-0249×E-0229×E-0253 消费·2026-11-18 场景
-//! 实体驱动链刀；纯消费零新取证）。
+//! 世界场景实体集合与更新接口（E-0249×E-0229×E-0253×E-0281 消费·2026-11-18
+//! 场景实体驱动链刀+世界场景渲染纵深窗刀2；纯消费零新取证）。
 //!
-//! 证据契约=`.zcode/plans/worldscene-e0249-20261118.md` C2。职责：把
-//! 世界快照（[`crate::world_prelude::WorldPrelude`] doo 放置面 +
-//! [`crate::world_state::ScriptUnitsFace`] 脚本单位面）物化为**可绘制的
-//! 场景实例集**——每实例带解析结局（模型键/未证原因）、放置变换、可见性；
-//! 显式差分更新接口承接脚本单位新增/移动/移除与死亡可见性。
+//! 证据契约=`.zcode/plans/worldscene-e0249-20261118.md` C2+`docs/evidence/
+//! e0281.md` 消费注记。职责：把世界快照（[`crate::world_prelude::WorldPrelude`]
+//! doo 放置面 + [`crate::world_state::ScriptUnitsFace`] 脚本单位面）物化为
+//! **可绘制的场景实例集**——每实例带解析结局（模型键/未证原因）、放置变换、
+//! 可见性；显式差分更新接口承接脚本单位新增/移动/移除与死亡可见性。
 //!
 //! 单一数据源纪律：本模块**不建第二套世界状态**——doo 面=prelude 实体仓
 //! 现取；脚本面=车道活记录投影现取；本模块只持有**呈现侧物化**（模型装载
 //! 缓存+实例变换快照），更新入口均以世界快照为输入。
 //!
 //! 消费面：
-//! - **E-0249 面① 事实C**（destructable `<file><N>.mdx` 变体机制——
-//!   [`crate::render::entity_model_source::DestructableModelTable`] 单一解析源）；
-//! - **E-0229 事实E-2/C-2**（doo 七浮点放置+生命百分比行区）；
+//! - **E-0281 事实B/C**（三族 file 域+运行期拼名——
+//!   [`crate::render::entity_model_source`] 三表单一解析源：destructable
+//!   S/D 后缀/doodad 数字形/unit 裸 `.mdx`）；
+//! - **E-0229 事实E-2/C-2**（doo 七浮点放置+生命百分比行区；度域朝向
+//!   ×π/180 归一=FUN_6f757030 整值支）；
 //! - **E-0235 刀1..12/E-0260 ②**（[`ModelFace`] 装载面复用——多实例共享
 //!   单模型，零新增语义）；
 //! - **E-0253 U-D3**（`ScriptUnitsFace`=脚本单位世界读面：身份/owner/位置/
-//!   朝向+removed 旗口径）。
+//!   朝向+removed 旗口径）；
+//! - **E-0249 面② 事实E/FUN_6f71f0c0**（单位放置 z=地形采样
+//!   [`TerrainZModel`]——flat+level 支位级验收；悬崖角型加成/附加层=显式
+//!   残差注记，见 [`TerrainZModel::sample`]）。
 //!
 //! 未证面（审计行显式承载，不绘制不冒充）：
-//! - 装饰域（Doodads\Doodads file 列）与单位域（UnitUI file 列）模型路径
-//!   =U-ER-1 沿留（实例入集、模型键 None）；
 //! - 地图对象档来源（w3b/w3d 自定义类型）file 域=未决；
-//! - 死态 D/S 后缀选择（E-0249 R2）=拒绝解析（[`DestructableModelPath`]）。
+//! - 变体随机域（CRT rand 序列不可无头复现——结构化拒绝，见三表）。
 //!
 //! 零行为：场景物化+差分簿记；无移动/战斗/生产逻辑（消费其结果面）。
 
 use std::collections::HashMap;
 
 use crate::render::entity_binding::ModelTransform;
-use crate::render::entity_model_source::{DestructableModelPath, DestructableModelTable};
+use crate::render::entity_model_source::{
+    DestructableModelPath, DestructableModelTable, DoodadModelPath, DoodadModelTable,
+    UnitModelPath, UnitModelTable,
+};
 use crate::render::game_frame::ModelFace;
 use crate::world_entities::{EntityId, EntityInstance};
 use crate::world_prelude::WorldPrelude;
@@ -43,11 +49,11 @@ use crate::world_state::ScriptUnitsFace;
 pub enum InstanceDomain {
     /// doo 造物（destructable 族带行——E-0249 已证模型域）。
     DooDestructable,
-    /// doo 装饰（doodad 族带行——模型域未证）。
+    /// doo 装饰（doodad 族带行——E-0281 数字形拼名已驱动）。
     DooDoodad,
     /// doo 地图对象档来源（w3b/w3d 自定义类型——file 域未决）。
     DooMapObject,
-    /// 脚本单位（车道活记录——单位域模型未证）。
+    /// 脚本单位（车道活记录——E-0281 UnitUI e0 file 已驱动）。
     ScriptUnit,
 }
 
@@ -115,22 +121,24 @@ impl std::fmt::Debug for SceneModel {
 pub struct SceneAudit {
     /// doo 记录成功实例化计数（=prelude.entities.placed 对拍）。
     pub doo_placed: usize,
-    /// 装饰域（模型未证）。
+    /// 装饰域实例计数（E-0281 起数字形拼名已驱动——拒绝臂入各自计数）。
     pub doodad_domain: usize,
     /// 地图对象档来源（file 域未决）。
     pub map_object_domain: usize,
-    /// 脚本单位（单位域模型未证）。
+    /// 脚本单位实例计数（E-0281 起 UnitUI file 已驱动——拒绝臂入各自计数）。
     pub script_unit_domain: usize,
-    /// 死态拒绝（D/S 选择未证）。
+    /// 死态已解析计数（E-0281：D 后缀/同形——非拒绝，审计面保留）。
     pub dead_state: usize,
     /// 变体随机域拒绝。
     pub random_variant: usize,
-    /// 变体越语料域拒绝。
+    /// 变体越 numVar 域拒绝。
     pub variant_out_of_range: usize,
-    /// destructable 行缺/file 空。
+    /// 行缺/file 空（三族合计）。
     pub no_row_or_file: usize,
     /// 模型装载失败（路径已解析但读档/解析失败）。
     pub model_load_failed: usize,
+    /// 单位缺地形 z（TerrainZModel 缺席——变换未建不绘制）。
+    pub unit_no_terrain_z: usize,
 }
 
 /// 脚本单位差分结果（更新接口返面）。
@@ -162,6 +170,10 @@ pub struct WorldScene {
     model_index: HashMap<String, usize>,
     instances: Vec<SceneInstance>,
     instance_index: HashMap<EntityId, usize>,
+    /// 单位模型解析快照（装配期物化——update 时点无带存续；E-0281）。
+    unit_models: HashMap<[u8; 4], UnitModelPath>,
+    /// 单位放置 z 地形采样模型（None=单位变换未建；E-0249 面②）。
+    terrain_z: Option<TerrainZModel>,
     audit: SceneAudit,
 }
 
@@ -173,6 +185,8 @@ impl WorldScene {
             model_index: HashMap::new(),
             instances: Vec::new(),
             instance_index: HashMap::new(),
+            unit_models: HashMap::new(),
+            terrain_z: None,
             audit: SceneAudit::default(),
         }
     }
@@ -182,16 +196,23 @@ impl WorldScene {
     ///
     /// 模型装载：**每唯一路径一次**（`obj_id×variant` 拼名去重——多实例
     /// 共享单 [`ModelFace`]）；失败=软记录（`model_load_failed`），
-    /// 绝不白垫冒充。
+    /// 绝不白垫冒充。`units`=单位模型解析源（脚本单位面差分更新消费，
+    /// 装配期全带快照）；`terrain_z`=单位放置 z 采样模型（None=单位入集
+    /// 不绘制——[`SceneAudit::unit_no_terrain_z`]）。
     pub fn from_prelude(
         prelude: &WorldPrelude,
         destructable: &DestructableModelTable<'_>,
+        doodad: &DoodadModelTable<'_>,
+        units: &UnitModelTable<'_>,
+        terrain_z: Option<TerrainZModel>,
         mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> Self {
         let mut scene = WorldScene::empty();
         scene.audit.doo_placed = prelude.entities.placed;
+        scene.unit_models = unit_model_snapshot(units);
+        scene.terrain_z = terrain_z;
         for inst in prelude.entities.store.entities() {
-            scene.push_doo_instance(inst, destructable, &mut read);
+            scene.push_doo_instance(inst, destructable, doodad, &mut read);
         }
         scene
     }
@@ -201,6 +222,7 @@ impl WorldScene {
         &mut self,
         inst: &EntityInstance,
         destructable: &DestructableModelTable<'_>,
+        doodad: &DoodadModelTable<'_>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) {
         use crate::world_entities::{DooDefinitionRef, EntitySource};
@@ -220,23 +242,40 @@ impl WorldScene {
         };
         let fields = inst.placement_fields();
         let transform = fields.map(|f| ModelTransform::from_placement(&f.placement));
-        // 生命域（0xff=装饰哨兵→活态域承载——装饰不走 destructable 解析）。
+        // 生命域（0xff=装饰哨兵→活态域承载——装饰无 S/D 无生命域）。
         let life = fields.and_then(|f| match f.row.life_percent {
             0xff => None,
             v => Some(v),
         });
+        let variant = fields.map(|f| f.variant).unwrap_or(0);
         let (domain, model) = match definition {
             DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Destructable) => {
-                let path = destructable.resolve(
-                    &inst.obj_id,
-                    fields.map(|f| f.variant).unwrap_or(0),
-                    life,
-                );
+                let path = destructable.resolve(&inst.obj_id, variant, life);
                 self.classify_destructable(path, read)
             }
             DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Doodad) => {
+                // E-0281 事实C：装饰=FUN_6f6cf930 数字形（无生命域分支）。
                 self.audit.doodad_domain += 1;
-                (InstanceDomain::DooDoodad, None)
+                match doodad.resolve(&inst.obj_id, variant) {
+                    DoodadModelPath::Resolved { mpq_path, .. } => {
+                        let idx = self.ensure_model(mpq_path, read);
+                        (InstanceDomain::DooDoodad, Some(idx))
+                    }
+                    DoodadModelPath::RandomVariant { .. } => {
+                        self.audit.random_variant += 1;
+                        (InstanceDomain::DooDoodad, None)
+                    }
+                    DoodadModelPath::VariantOutOfRange { .. } => {
+                        self.audit.variant_out_of_range += 1;
+                        (InstanceDomain::DooDoodad, None)
+                    }
+                    DoodadModelPath::EmptyFile
+                    | DoodadModelPath::NoRow
+                    | DoodadModelPath::NoFileColumn => {
+                        self.audit.no_row_or_file += 1;
+                        (InstanceDomain::DooDoodad, None)
+                    }
+                }
             }
             DooDefinitionRef::MapObject { .. } => {
                 self.audit.map_object_domain += 1;
@@ -265,9 +304,12 @@ impl WorldScene {
                 let idx = self.ensure_model(mpq_path, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
-            DestructableModelPath::DeadUnresolved { .. } => {
+            DestructableModelPath::Dead { mpq_path, .. } => {
+                // E-0281：死态=D 后缀（lightweight）/同形（非 lightweight）
+                // ——与活态同一装载面（可绑定）。
                 self.audit.dead_state += 1;
-                (InstanceDomain::DooDestructable, None)
+                let idx = self.ensure_model(mpq_path, read);
+                (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::RandomVariant { .. } => {
                 self.audit.random_variant += 1;
@@ -323,39 +365,51 @@ impl WorldScene {
         self.instances.push(inst);
     }
 
-    /// 脚本单位面更新（E-0253 U-D3：车道活记录投影——新增/移动/移除差分）。
+    /// 脚本单位面更新（E-0253 U-D3×E-0281：车道活记录投影——新增/移动/移除
+    /// 差分+单位模型驱动）。
     ///
-    /// 单位域模型未证：新单位入集为审计行（模型键 None）；位置/朝向原值
-    /// 更新（度域不换算）。面中缺席=移除（removed 旗口径）。
-    pub fn update_script_units(&mut self, face: &ScriptUnitsFace) -> ScriptUnitsDiff {
+    /// 单位模型=装配期快照（[`Self::from_prelude`]）按 obj_id 解析；新单位
+    /// 模型装载走 `read`（同一读档闭包面——覆盖序由调用方承载）。放置变换
+    /// =E-0264 vt+0xe0 机械：z=地形采样（[`TerrainZModel`]——缺席=变换未建
+    /// [`SceneAudit::unit_no_terrain_z`] 不绘制）、朝向=度域×π/180
+    /// （E-0229 事实E-2 整值支）、缩放=1。面中缺席=移除（removed 旗口径）。
+    pub fn update_script_units(
+        &mut self,
+        face: &ScriptUnitsFace,
+        mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+    ) -> ScriptUnitsDiff {
         let mut diff = ScriptUnitsDiff::default();
         let mut seen = std::collections::HashSet::new();
         for unit in &face.units {
             seen.insert(unit.entity);
             match self.instance_index.get(&unit.entity) {
                 Some(&i) => {
-                    let inst = &mut self.instances[i];
                     let pose = ScriptPose {
                         x: unit.x,
                         y: unit.y,
                         face: unit.face,
                     };
-                    if inst.script_pose != Some(pose) {
-                        if inst.script_pose.is_some() {
+                    if self.instances[i].script_pose != Some(pose) {
+                        if self.instances[i].script_pose.is_some() {
                             diff.moved += 1;
                         }
-                        inst.script_pose = Some(pose);
+                        // 位姿变化才重算变换（地形 z 静态——幂等帧零审计噪声）。
+                        self.instances[i].transform =
+                            self.unit_transform(unit.x, unit.y, unit.face);
+                        self.instances[i].script_pose = Some(pose);
                     }
                 }
                 None => {
                     diff.added += 1;
                     self.audit.script_unit_domain += 1;
+                    let model = self.script_unit_model(&unit.obj_id, &mut read);
+                    let transform = self.unit_transform(unit.x, unit.y, unit.face);
                     self.push_instance(SceneInstance {
                         entity: unit.entity,
                         obj_id: unit.obj_id,
                         domain: InstanceDomain::ScriptUnit,
-                        model: None,
-                        transform: None,
+                        model,
+                        transform,
                         visible: true,
                         script_pose: Some(ScriptPose {
                             x: unit.x,
@@ -377,6 +431,49 @@ impl WorldScene {
             }
         }
         diff
+    }
+
+    /// 脚本单位模型解析（快照查→装载；拒绝臂入审计）。
+    fn script_unit_model(
+        &mut self,
+        obj_id: &[u8; 4],
+        read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+    ) -> Option<usize> {
+        match self.unit_models.get(obj_id) {
+            Some(UnitModelPath::Resolved { mpq_path, .. }) => {
+                Some(self.ensure_model(mpq_path.clone(), read))
+            }
+            Some(UnitModelPath::FileVerFlagsVariant { .. })
+            | Some(UnitModelPath::EmptyFile)
+            | Some(UnitModelPath::NoRow)
+            | Some(UnitModelPath::NoFileColumn) => {
+                self.audit.no_row_or_file += 1;
+                None
+            }
+            None => {
+                self.audit.no_row_or_file += 1;
+                None
+            }
+        }
+    }
+
+    /// 脚本单位放置变换（E-0264 vt+0xe0：z=地形采样+度域朝向归一）。
+    fn unit_transform(&mut self, x: f32, y: f32, face_deg: f32) -> Option<ModelTransform> {
+        let z = match &self.terrain_z {
+            Some(t) => t.sample(x, y),
+            None => {
+                self.audit.unit_no_terrain_z += 1;
+                None
+            }
+        }?;
+        // E-0229 事实E-2（FUN_6f757030 整值支）：度×DAT_6fb6a714
+        // （0x3c8efa35=π/180 f32）归一弧度。
+        const DEG_TO_RAD: f32 = 0.017_453_292;
+        Some(ModelTransform {
+            translation: [x, y, z],
+            rotation_z: face_deg * DEG_TO_RAD,
+            scale: [1.0, 1.0, 1.0],
+        })
     }
 
     /// 可见性设置（死亡/移除呈现输入；呈现映射=工程承载声明——尸体模型链
@@ -437,6 +534,112 @@ impl WorldScene {
             hidden: self.instances.iter().filter(|i| !i.visible).count(),
         }
     }
+}
+
+// ===== 地形 z 采样（E-0249 面② 消费·FUN_6f71f0c0/FUN_6f7279d0/FUN_6f72c2f0） =====
+
+/// 单位放置 z 的地形采样模型（owned——`update_script_units` 时点无 w3e 存续）。
+///
+/// 消费面=E-0249 面② 事实E 引擎调用参数=7 的 **flat+level 支**逐式转录
+/// （探针 f64 位级验收向量=位级可表示值集；本实现 f32=引擎机械域）：
+/// `h = h14×0.25 − 2048.0 + (byte10&0xf)×128.0 − 256.0`（−256.0=运行值
+/// DAT_6fbede6c 语料裁决——写方未逐=R3 注记；byte10 低 4 位=level，E-0249
+/// 勘正①「level_nibble 命名=flag 字节纹理下标」的消费侧勘正）；cell=
+/// `int((world−origin)×0.0078125)`、右/下边界钳 width−2；双线性=
+/// `min(c0..c3) + Σ(ci−min)·wi`（四角序 {(0,0),(1,0),(0,1),(1,1)}——
+/// rec0 f2=292.625 位级锚定谳）。
+///
+/// **显式残差**（不猜不吞）：悬崖角型加成（param_4&2：'H'→+128/'R'→+64/
+/// 'S'→+32|96|64——82/1994 悬崖域）与附加层求和（param_4&4：ctx+4 计数×
+/// 0x78 步层）未实现——悬崖角落采样=flat 域近似（E-0249 全域对拍 1912/1994
+/// ≤0.13 的 flat 支口径）；附加层=运行期形变（初始态零层=本模型时点语义）。
+pub struct TerrainZModel {
+    width: u32,
+    height: u32,
+    origin: (f32, f32),
+    /// 逐角点 h14（short_a&0x3fff）。
+    h14: Vec<u16>,
+    /// 逐角点 level（byte10&0xf——E-0249 勘正① 语义勘正承载）。
+    level: Vec<u8>,
+}
+
+impl TerrainZModel {
+    /// 由 w3e 结构层物化（v≥11+原点双 float 在档；缺任一=None——单位 z
+    /// 域缺席由 [`SceneAudit::unit_no_terrain_z`] 承载）。
+    ///
+    /// 原点=v>10 头部双 u32（E-0249 事实D 定谳：float 世界原点 xy——
+    /// `TerrainRenderData::tail10` 原样 raw 位型消费）。
+    pub fn from_terrain_data(data: &crate::render::terrain::TerrainRenderData) -> Option<Self> {
+        if data.version < 11 {
+            return None;
+        }
+        let (ox, oy) = data
+            .tail10
+            .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
+        let mut h14 = Vec::with_capacity(data.tiles.len());
+        let mut level = Vec::with_capacity(data.tiles.len());
+        for t in &data.tiles {
+            h14.push(t.ground14());
+            level.push(t.byte10 & 0xf);
+        }
+        (!h14.is_empty()).then_some(TerrainZModel {
+            width: data.width,
+            height: data.height,
+            origin: (ox, oy),
+            h14,
+            level,
+        })
+    }
+
+    /// 世界 xy → 地形 z（flat+level 支；域外〔cell<0/格子越界〕=None——
+    /// 引擎越界报错支 FUN_6f771125 域）。
+    pub fn sample(&self, x: f32, y: f32) -> Option<f32> {
+        // cell = int((world−origin)×0.0078125)（1 tile=128 世界单位）。
+        let cx = ((x - self.origin.0) * 0.007_812_5) as i64;
+        let cy = ((y - self.origin.1) * 0.007_812_5) as i64;
+        if cx < 0 || cy < 0 {
+            return None;
+        }
+        // 右/下边界钳（E-0249：==w→w−1，w=引擎存储口径 width−1 ⇒ max=width−2）。
+        let cx = (cx as u32).min(self.width.saturating_sub(2)) as usize;
+        let cy = (cy as u32).min(self.height.saturating_sub(2)) as usize;
+        let w = self.width as usize;
+        let corner = |ix: usize, iy: usize| -> f32 {
+            let i = iy * w + ix;
+            self.h14[i] as f32 * 0.25 - 2048.0 + self.level[i] as f32 * 128.0 - 256.0
+        };
+        let c = [
+            corner(cx, cy),
+            corner(cx + 1, cy),
+            corner(cx, cy + 1),
+            corner(cx + 1, cy + 1),
+        ];
+        let lo = c.iter().copied().fold(f32::INFINITY, f32::min);
+        let fx = (x - (self.origin.0 + cx as f32 * 128.0)) / 128.0;
+        let fy = (y - (self.origin.1 + cy as f32 * 128.0)) / 128.0;
+        let mut z = lo;
+        z += (c[0] - lo) * (1.0 - fy) * (1.0 - fx);
+        z += (c[1] - lo) * (1.0 - fy) * fx;
+        z += (c[2] - lo) * fy * (1.0 - fx);
+        z += (c[3] - lo) * fy * fx;
+        Some(z)
+    }
+}
+
+/// 单位模型解析快照（UnitUI 全带物化——`update_script_units` 时点无带
+/// 存续；836 行级小量，行序=row_keys 哈希迭代非确定→快照值序无关）。
+fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], UnitModelPath> {
+    let band = table.band();
+    band.row_keys()
+        .filter_map(|k| {
+            let mut id = [0u8; 4];
+            if k.len() != 4 {
+                return None;
+            }
+            id.copy_from_slice(k);
+            Some((id, table.resolve(&id)))
+        })
+        .collect()
 }
 
 // ===== GPU 面（E-0249 面① 消费·实体驱动多实例；w11 场景实体驱动链刀） =====

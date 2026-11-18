@@ -15,7 +15,7 @@ e0279.md 22:23 落盘后发现）——本窗全部工件迁出至 w27 零残留
 
 | 项 | 内容 | 状态 |
 |---|---|---|
-| C1 | 单位/装饰 file 域取证（E-0249 面① 续班）→world_scene 单位实例驱动（U-ER-1 单位半区闭合） | **取证完成=E-0281**（三度让号：E-0278→w25/E-0279→音频窗/E-0280→音频窗第二班）；消费刀进行中 |
+| C1 | 单位/装饰 file 域取证（E-0249 面① 续班）→world_scene 单位实例驱动（U-ER-1 单位半区闭合） | **✅ 取证+消费双闭**：E-0281 三族表+场景双域驱动+TerrainZ；BootyBay drawable=2011/models=67 |
 | C2 | tile BLP 消费站（E-0268 R1′=模型带走查器）→地面纹理化消费收口 | 未启 |
 | C3 | 世界基生产方（R2′）+法线首写体消费 | 未启 |
 | C4 | E-0254 投影构造体未决①+FUN_6f666d50 域语义消费 | 未启 |
@@ -69,6 +69,21 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   main 未做 merge-base 先验，把 main 从 abe26c36 顶回 d1987f4a 基（音频窗提交
   短暂被回退）——rebase 复位恢复；配方=**CAS 前必 `git merge-base --is-ancestor
   <基> refs/heads/main` 先验**。
+
+
+### 刀2（C1 消费，2026-11-18）＝E-0281 消费刀
+
+- 范围：entity_model_source 三表重写（destructable S/D 契约+doodad+unit）+
+  world_scene 装饰/脚本单位双域驱动+TerrainZModel（E-0249 面② flat+level 支）+
+  game_client 接线（三 accessor+UnitUI 降级门）。
+- **w11 缺陷修正**：LTlt 活态呈现=LordaeronTree4S.mdx（2508B）非裸数字形。
+- BootyBay e2e：drawable=2011（600 装饰全驱动）/models=67/67/loadfail=0/
+  world_instances=2011。
+- 验证：world_scene_e0249 5/5（锚更新+S 形 hash）+world_scene_e0281 4/4
+  （rec0 z=292.625 位级锚+脚本单位全链）+game_client 14/14+全量 test 收刀记录。
+- 坑：heredoc 吃反斜杠复发（python 补丁走 Write 通道配方二次验证）；
+  测试④实体 id 与 doo 实体 id 撞号（push_instance 静默去重）——合成 id 用
+  高位段。
 
 （逐刀追加：目标/证据/实现/验证/坑）
 

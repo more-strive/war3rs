@@ -1,9 +1,11 @@
-//! 世界场景实体驱动链验收（E-0249 面①×E-0229×E-0253 消费；2026-11-18
-//! 场景实体驱动链刀·契约 C1/C2）。
+//! 世界场景实体驱动链验收（E-0249 面①×E-0229×E-0253×E-0281 消费；2026-11-18
+//! 场景实体驱动链刀+世界场景渲染纵深窗刀2·契约 C1/C2）。
 //!
 //! 真档锚（Booty Bay / 安装根语料）：
 //! - LTlt file 列=`Doodads\Terrain\LordaeronTree\LordaeronTree`、variant=4
-//!   拼名读档 sha256=`c9d26494…f0113`（E-0249 验收向量权威）；
+//!   运行期拼名=**`LordaeronTree4S.mdx`**（lightweight=1 活态 S 后缀——E-0281
+//!   事实C/D；2508B sha256=`544ff5eb…ead4441`；w11 裸数字形 6713B
+//!   `c9d26494…`=装载期预载形，消费缺陷已修正）；
 //! - rec0 七浮点放置（`world_entities_doo_e0229::v7_record_named_pins` 同值）；
 //! - prelude doo 面 2011 全过两段门（`world_state_e0212_e0229_e0231` 同口径）。
 //!
@@ -18,7 +20,8 @@ use std::path::{Path, PathBuf};
 use war3::entity_store::DooFamilyBands;
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::render::entity_model_source::{
-    DestructableModelPath, DestructableModelTable, DESTRUCTABLE_CORPUS_EVIDENCE,
+    DestructableModelPath, DestructableModelTable, DoodadModelTable, UnitModelTable,
+    DESTRUCTABLE_EVIDENCE,
 };
 use war3::render::world_scene::{InstanceDomain, WorldScene};
 use war3::world_entities::EntityId;
@@ -30,9 +33,9 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 
-/// LordaeronTree4.mdx 语料锚（E-0249 面① 事实C：war3.mpq 在档）。
-const TREE4_SHA256: &str = "c9d26494dbe58202f467807a8a61d8bc00ed61e86d8cb009cb971aa75f1f0113";
-const TREE4_LEN: usize = 6713;
+/// LordaeronTree4S.mdx 运行期呈现锚（E-0281 事实D：lightweight=1 活态 S 形）。
+const TREE4S_SHA256: &str = "544ff5eb7ed7ef576db895d88a135cc1f0e93f2c4dea792c5e4fb84b6ead4441";
+const TREE4S_LEN: usize = 2508;
 
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -108,13 +111,13 @@ fn destructable_file_column_and_variant_anchor() {
         "LTlt file 列语料锚"
     );
 
-    // 变体拼名 + 读档身份（rec0 锚：variant=4 活态）。
+    // 运行期拼名 + 读档身份（rec0 锚：variant=4 活态 lightweight=1 → S 后缀）。
     let resolved = table.resolve(b"LTlt", 4, Some(100));
     assert_eq!(
         resolved,
         DestructableModelPath::Alive {
-            mpq_path: "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4.mdx".into(),
-            evidence: DESTRUCTABLE_CORPUS_EVIDENCE,
+            mpq_path: "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4S.mdx".into(),
+            evidence: DESTRUCTABLE_EVIDENCE,
         }
     );
     let DestructableModelPath::Alive { mpq_path, .. } = resolved else {
@@ -122,16 +125,16 @@ fn destructable_file_column_and_variant_anchor() {
     };
     let bytes = chain
         .read_effective(mpq_path.as_bytes())
-        .expect("LordaeronTree4.mdx 生效链在档")
+        .expect("LordaeronTree4S.mdx 生效链在档")
         .bytes;
-    assert_eq!(bytes.len(), TREE4_LEN, "LordaeronTree4.mdx 长度锚");
+    assert_eq!(bytes.len(), TREE4S_LEN, "LordaeronTree4S.mdx 长度锚");
     assert_eq!(
         hex(&common::sha256(&bytes)),
-        TREE4_SHA256,
-        "LordaeronTree4.mdx sha256 锚（E-0249 面① 事实C）"
+        TREE4S_SHA256,
+        "LordaeronTree4S.mdx sha256 锚（E-0281 事实D 运行期呈现形）"
     );
 
-    // 全变体域 0..9 拼名在档（语料机制 N 域钉值——30 名=N{,D,S} 的 N 臂）。
+    // 全变体域 0..9 S 形在档（E-0281 事实C：numVar=10>1 拼数字+lightweight 拼 S）。
     for v in 0u32..=9 {
         let DestructableModelPath::Alive { mpq_path: path, .. } =
             table.resolve(b"LTlt", v, Some(100))
@@ -140,9 +143,15 @@ fn destructable_file_column_and_variant_anchor() {
         };
         assert!(
             chain.read_effective(path.as_bytes()).is_some(),
-            "variant {v} 拼名应在档: {path}"
+            "variant {v} S 形拼名应在档: {path}"
         );
     }
+    // 死态域：life==0 → D 后缀（E-0281 事实C：死态参!=0 → 'D'）。
+    assert!(matches!(
+        table.resolve(b"LTlt", 4, Some(0)),
+        DestructableModelPath::Dead { ref mpq_path, .. }
+            if mpq_path == "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4D.mdx"
+    ));
 }
 
 // ---------------------------------------------------------------------------
@@ -160,13 +169,23 @@ fn booty_bay_scene_instances_and_rec0_anchor() {
     let families = DooFamilyBands::load(&mut chain).expect("族带装载");
     let table = DestructableModelTable::from_band(families.destructable_band());
 
+    let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+    let unit_table = UnitModelTable::from_band(db.unitui_band().expect("UnitUI 带"));
+
     let mut entry = mk_chain("scene");
     let prelude = entry.assemble_prelude(&db, &families);
     use war3::world_prelude::DooOutcomeKind;
     assert_eq!(prelude.entities.doo_outcome_kind, DooOutcomeKind::Loaded);
     assert_eq!(prelude.entities.placed, 2011, "Booty Bay doo 两段门全过");
 
-    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+    let scene = WorldScene::from_prelude(
+        prelude,
+        &table,
+        &doodad_table,
+        &unit_table,
+        None,
+        chain_reader(&mut chain),
+    );
 
     // 实例面：全 doo 实例入集（呈现侧物化一一对应）。
     let stats = scene.stats();
@@ -209,11 +228,11 @@ fn booty_bay_scene_instances_and_rec0_anchor() {
         "rec0 三轴缩放锚"
     );
     assert!(rec0.model.is_some(), "rec0 模型键已解析");
-    // 解析源=LordaeronTree4.mdx（rec0 variant=4）。
+    // 解析源=LordaeronTree4S.mdx（rec0 variant=4 运行期 S 形——E-0281）。
     let model = &scene.models()[rec0.model.unwrap()];
     assert_eq!(
         model.path,
-        "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4.mdx"
+        "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4S.mdx"
     );
     assert!(model.face.is_some(), "rec0 模型装载成功");
 
@@ -248,12 +267,15 @@ fn face_of(units: &[(u32, [u8; 4], f32, f32, f32)]) -> ScriptUnitsFace {
 fn script_units_diff_and_visibility() {
     let mut scene = WorldScene::empty();
 
-    // 新增两单位（单位域模型未证——审计行不绘制）。
+    // 新增两单位（空场景无单位快照——审计行不绘制；E-0281 全域驱动见
+    // world_scene_e0281.rs 脚本单位真档锚测）。
     let face1 = face_of(&[
         (1, *b"hfoo", 100.0, 200.0, 90.0),
         (2, *b"hpea", 300.0, 400.0, 270.0),
     ]);
-    let d1 = scene.update_script_units(&face1);
+    let no_reader =
+        move |_: &str| -> io::Result<Vec<u8>> { Err(io::Error::other("空场景无读档面")) };
+    let d1 = scene.update_script_units(&face1, no_reader);
     assert_eq!((d1.added, d1.moved, d1.removed), (2, 0, 0));
     assert_eq!(scene.audit().script_unit_domain, 2);
     assert_eq!(scene.stats().drawable, 0, "单位域不绘制");
@@ -263,17 +285,17 @@ fn script_units_diff_and_visibility() {
         (1, *b"hfoo", 150.0, 200.0, 90.0),
         (2, *b"hpea", 300.0, 400.0, 270.0),
     ]);
-    let d2 = scene.update_script_units(&face2);
+    let d2 = scene.update_script_units(&face2, no_reader);
     assert_eq!((d2.added, d2.moved, d2.removed), (0, 1, 0));
 
     // 移除一单位（面缺席=removed 旗口径——隐藏承载）。
     let face3 = face_of(&[(2, *b"hpea", 300.0, 400.0, 270.0)]);
-    let d3 = scene.update_script_units(&face3);
+    let d3 = scene.update_script_units(&face3, no_reader);
     assert_eq!((d3.added, d3.moved, d3.removed), (0, 0, 1));
     assert_eq!(scene.stats().hidden, 1);
 
     // 再现（同面重复调用）——幂等零差分。
-    let d4 = scene.update_script_units(&face3);
+    let d4 = scene.update_script_units(&face3, no_reader);
     assert_eq!((d4.added, d4.moved, d4.removed), (0, 0, 0));
 
     // 显式可见性（死亡呈现输入面；呈现映射=工程承载声明）。
@@ -296,20 +318,28 @@ fn reject_domains_audited_not_drawn() {
     let families = DooFamilyBands::load(&mut chain).expect("族带装载");
     let table = DestructableModelTable::from_band(families.destructable_band());
 
+    let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+    let unit_table = UnitModelTable::from_band(db.unitui_band().expect("UnitUI 带"));
     let mut entry = mk_chain("audit");
     let prelude = entry.assemble_prelude(&db, &families);
-    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+    let scene = WorldScene::from_prelude(
+        prelude,
+        &table,
+        &doodad_table,
+        &unit_table,
+        None,
+        chain_reader(&mut chain),
+    );
 
     let audit = scene.audit();
     eprintln!("booty audit: {audit:?}");
-    // 实例守恒：全实例=可绘制+未绘制（按域分账）。
+    // 实例守恒：全实例=可绘制+未绘制（按域分账；E-0281 起 doodad 域已驱动、
+    // dead_state=已解析计数非拒绝臂——两臂退出守恒式）。
     let stats = scene.stats();
     assert_eq!(
         stats.instances,
         stats.drawable
-            + audit.doodad_domain
             + audit.map_object_domain
-            + audit.dead_state
             + audit.random_variant
             + audit.variant_out_of_range
             + audit.no_row_or_file
@@ -477,14 +507,23 @@ fn gpu_world_models_frame_oracle() {
     use war3::render::frameui::DrawList;
     use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu};
 
-    // 场景 CPU 面（Booty Bay 真档——1411 destructable 实例/10 唯一模型）。
+    // 场景 CPU 面（Booty Bay 真档——2011 实例/三族驱动模型集）。
     let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
     let db = UnitObjDb::load(&mut chain).expect("单位库装载");
     let families = DooFamilyBands::load(&mut chain).expect("族带装载");
     let table = DestructableModelTable::from_band(families.destructable_band());
+    let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+    let unit_table = UnitModelTable::from_band(db.unitui_band().expect("UnitUI 带"));
     let mut entry = mk_chain("gpu");
     let prelude = entry.assemble_prelude(&db, &families);
-    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+    let scene = WorldScene::from_prelude(
+        prelude,
+        &table,
+        &doodad_table,
+        &unit_table,
+        None,
+        chain_reader(&mut chain),
+    );
     assert!(scene.stats().drawable > 0, "可绘制实例>0 前置");
 
     // GPU 面（格式=离屏 Rgba8Unorm）。

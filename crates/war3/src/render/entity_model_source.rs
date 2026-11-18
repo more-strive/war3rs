@@ -1,86 +1,162 @@
-//! 实体→模型资源解析源：destructable 域（E-0249 面① 消费；2026-11-18 场景
-//! 实体驱动链刀）。
+//! 实体→模型资源解析源：单位/装饰/造物三族（E-0249 面①+E-0281 消费；
+//! 2026-11-18 场景实体驱动链刀+世界场景渲染纵深窗刀2）。
 //!
-//! 证据契约=`.zcode/plans/worldscene-e0249-20261118.md` C1。消费面：
-//! - **E-0249 事实A**：CDestructableDB 装载带 `Units\DestructableData`（键
-//!   `DestructableID`；41 字段名表，e2="file" 字节实证）——`file` 列=模型基名
-//!   （无扩展名）的 DB 域锚；
-//! - **E-0249 事实C（语料机制定谳）**：`<file><N>{,D,S}.mdx`——N=变体下标域
-//!   0..9、D/S=生命态后缀；**活态=裸数字后缀**（rec0 锚：LTlt variant=4 →
-//!   `Doodads\Terrain\LordaeronTree\LordaeronTree4.mdx`，war3.mpq 在档 6713B
-//!   sha256 `c9d26494…f0113`）；
-//! - **E-0235 事实⑧**：装载分派体扩展名探针（`.mdl`→改写 'x' 按 `.mdx` 优先
-//!   开档）——file 列裸名直接拼 `.mdx` 与该序一致；
-//! - **E-0229 事实E-2**：变体 raw `0xffffffff` ∨ ≥per-type 上限 → 引擎随机
-//!   （随机体未证——**拒绝解析**，不产随机数）。
+//! 证据契约=`.zcode/plans/worldscene-e0249-20261118.md` C1（destructable
+//! 首版）+`docs/evidence/e0281.md` 事实B/C（三族读出原语+运行期拼名站）。
+//! 消费面：
+//! - **E-0281 事实B**：三族读出原语——单位=UnitUI 引擎字段 **e0"file"**
+//!   （FUN_6f6e6780=`vt+0x14(objId,0,…)`；fileVerFlags〔e1〕bit31 →
+//!   `"%s_V%d"` 覆写支=语料死码 {0:817,2:19} 零 bit31 样本）；造物/装饰=
+//!   `vt+0x14(objId,2,…)`（共享串 "file"）。
+//! - **E-0281 事实C（运行期拼名站 FUN_6f753820=CDoodads vt+0xbc 定谳）**：
+//!   `variant=rec+0x8`；造物 FUN_6f6cf840——**数字=numVar>1 才拼**
+//!   （'0'+variant）、**S/D=lightweight≠0 族专用**（S=活〔死态参==0〕/
+//!   D=死）、**装载期（预载旗≠0）无后缀**=裸数字形；装饰 FUN_6f6cf930——
+//!   同数字门、`"%s%s"`、**无 S/D 无 lightweight 门**；变体计数=numVar 列
+//!   （造物 e6/装饰 e9，属性原语 vt+0x18=字段数组直索引）。
+//! - **E-0281 事实D（语料）**：单位 `<file>.mdx` 全在档 `.mdl` 全 MISS；
+//!   装饰裸×数字互斥（numVar=1→裸名/numVar>1→数字形）；造物 lightweight=1
+//!   恰 18 行=树族全体（LTlt→`…4S.mdx` 2508B `544ff5eb…` 呈现锚）。
+//! - **E-0235 事实⑧**：装载分派体 `.mdl`→改写 'x' 按 `.mdx` 优先开档——
+//!   file 列裸名直接拼 `.mdx` 与该序一致。
 //!
 //! 未证面（结构化拒绝，不猜不吞）：
-//! - **死态 D/S 二选一未证**（E-0249 R2：D/S=生命态后缀域已证、选择体未逐）
-//!   → [`DestructableModelPath::DeadUnresolved`]；
-//! - 单位域（UnitUI file 列消费）与装饰域（Doodads\Doodads）=U-ER-1 沿留，
-//!   归 [`crate::render::entity_binding`]；本模块只闭 destructable 族。
+//! - **变体随机域**（raw 0xffffffff → FUN_6f704ee0=CRT `rand()%range`——
+//!   随机体已体级但 CRT rand 序列不可无头复现）→ [`RandomVariant`]；
+//! - **单位 _V%d 覆写支**（fileVerFlags bit31——引擎真分支但操作数为
+//!   空串/−1 全局，语料零样本）→ [`UnitModelPath::FileVerFlagsVariant`]；
+//! - **死态 bit0 子门**（E-0281 R2：引擎死态门=rec+0x87 bit0 ∧ life==0；
+//!   bit0 写方=FUN_6f75c5f0 死亡态级联未逐——本表以 life==0 承载死态域，
+//!   bit0 重建=显式边界注记）。
 //!
 //! 零行为：纯路径解析（字符串装配+域门），不读档不建 GPU 对象。
 
 use crate::objdb::StdBand;
 
-/// file 列列名（destructable 表字段序 2——e2="file" 字节实证，E-0249 事实A）。
-pub const DESTRUCTABLE_FILE_COLUMN: &[u8] = b"file";
+/// file 列列名（三族共享串 0x6f98091c="file"——单位 e0/造物 e2/装饰 e2）。
+pub const FILE_COLUMN: &[u8] = b"file";
 
-/// 语料机制证据锚（Resolved 产物的 source 证据 token）。
-pub const DESTRUCTABLE_CORPUS_EVIDENCE: &str =
-    "E-0249 面① 事实C：<file><N>.mdx 变体语料机制定谳（LTlt v4→LordaeronTree4.mdx）";
+/// numVar 列列名（造物 e6/装饰 e9——变体计数属性 vt+0x18 直索引同名列）。
+pub const NUMVAR_COLUMN: &[u8] = b"numVar";
 
-/// 死态模型后缀选择未证（E-0249 R2）。
-pub const DEAD_STATE_UNPROVEN_REASON: &str =
-    "死态模型 D/S 后缀选择未证（E-0249 R2：生命态后缀域已证、选择体未逐）";
+/// lightweight 列列名（造物 e3——S/D 后缀门 FUN_6f6d3460）。
+pub const LIGHTWEIGHT_COLUMN: &[u8] = b"lightweight";
 
-/// 变体随机域未证（E-0229 事实E-2）。
+/// fileVerFlags 列列名（单位 e1——_V%d 覆写支位域）。
+pub const FILEVERFLAGS_COLUMN: &[u8] = b"fileVerFlags";
+
+/// 引擎机制证据锚（造物 Resolved/Dead 产物 source token）。
+pub const DESTRUCTABLE_EVIDENCE: &str =
+    "E-0281 事实C：FUN_6f6cf840 运行期拼名（数字=numVar>1；S/D=lightweight·S=活/D=死）";
+
+/// 装饰机制证据锚。
+pub const DOODAD_EVIDENCE: &str = "E-0281 事实C：FUN_6f6cf930 装饰拼名（数字=numVar>1；无 S/D）";
+
+/// 单位机制证据锚。
+pub const UNIT_EVIDENCE: &str = "E-0281 事实B/D：FUN_6f6e6780=UnitUI e0 file+`.mdx`（语料全在档）";
+
+/// 变体随机域拒绝（E-0281 事实C：FUN_6f704ee0=CRT rand——序列不可无头复现）。
 pub const RANDOM_VARIANT_UNPROVEN_REASON: &str =
-    "变体随机域未证（E-0229 事实E-2：raw 0xffffffff→引擎随机，随机体未证）";
+    "变体随机域（raw 0xffffffff→FUN_6f704ee0 CRT rand：随机体已体级、序列不可无头复现）";
 
-/// 变体合法域上界（语料 N=0..9——E-0249 事实C：同前缀在档名恰 30 个=
-/// N(0..9)×{裸,D,S}）。
-pub const VARIANT_DOMAIN_MAX: u32 = 9;
+/// 单位 _V%d 覆写支拒绝（E-0281 事实B：fileVerFlags bit31——语料零样本）。
+pub const UNIT_VERFLAGS_UNPROVEN_REASON: &str =
+    "fileVerFlags bit31 → \"%s_V%d\" 覆写支（引擎真分支、操作数=空串/−1 全局、语料零样本）";
 
-/// destructable 模型路径解析结局。
+/// 死态 bit0 子门注记（E-0281 R2：引擎=rec+0x87 bit0 ∧ life==0；bit0 写方未逐）。
+pub const DEAD_BIT0_NOTE: &str =
+    "死态域=life==0 承载（引擎门含 rec+0x87 bit0——写方未逐，E-0281 R2）";
+
+/// 语料保守变体域上界（numVar 列缺失/不可解析时兜底；语料 numVar≤10）。
+pub const VARIANT_FALLBACK_MAX: u32 = 9;
+
+/// 列取值（行在档；lossy 文本投影——SLK 语料为 ASCII）。
+fn cell_str(band: &StdBand, row: &[u8; 4], col: &[u8]) -> Option<String> {
+    let cell = band.cell(row, col)?;
+    let s = String::from_utf8_lossy(&cell.value).trim().to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+/// numVar 解析（十进制 u32；缺列/非数=None→保守语料域兜底）。
+fn numvar_of(band: &StdBand, row: &[u8; 4]) -> Option<u32> {
+    cell_str(band, row, NUMVAR_COLUMN)?.parse::<u32>().ok()
+}
+
+/// lightweight 解析（非零真；缺列=None→假）。
+fn lightweight_of(band: &StdBand, row: &[u8; 4]) -> bool {
+    matches!(cell_str(band, row, LIGHTWEIGHT_COLUMN).as_deref(), Some(v)
+        if v.parse::<i64>().is_ok_and(|n| n != 0))
+}
+
+/// 变体域门（共享：随机域→[合成分派]；越 numVar 域→out-of-range）。
+///
+/// 返回 None=合法；Some(()) 由调用方映射具体结局（两族 reason 同文）。
+fn variant_gate(numvar: Option<u32>, variant: u32) -> Result<(), VariantReject> {
+    if variant == 0xffff_ffff {
+        return Err(VariantReject::Random);
+    }
+    let cap = numvar.unwrap_or(VARIANT_FALLBACK_MAX);
+    if variant >= cap.max(1) {
+        // 引擎：variant≥上限→装载期随机（FUN_6f758300，E-0229 事实E-2）；
+        // 随机不可复现=结构化拒绝（域错=越 numVar 域非 0..9 语料域）。
+        return Err(VariantReject::OutOfRange { variant, cap });
+    }
+    Ok(())
+}
+
+enum VariantReject {
+    Random,
+    OutOfRange { variant: u32, cap: u32 },
+}
+
+// ===== 造物（destructable）族 =====
+
+/// destructable 模型路径解析结局（E-0281 事实C 运行期契约）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DestructableModelPath {
-    /// 活态拼名成功（`<file><N>.mdx`）。
+    /// 活态拼名成功（lightweight=0→`<file>[<N>].mdx`；lightweight=1→
+    /// `<file><N>S.mdx`——数字=numVar>1 才拼）。
     Alive {
         /// 档内路径（原样大小写装配）。
         mpq_path: String,
-        /// 语料机制证据锚（=[`DESTRUCTABLE_CORPUS_EVIDENCE`]）。
+        /// 引擎机制证据锚（=[`DESTRUCTABLE_EVIDENCE`]）。
         evidence: &'static str,
     },
-    /// 死态（生命=0）——D/S 后缀选择未证，拒绝解析。
-    DeadUnresolved { reason: &'static str },
-    /// 变体随机域（0xffffffff）——随机体未证，拒绝解析。
+    /// 死态拼名成功（lightweight=1→`<file><N>D.mdx`；lightweight=0→与活态
+    /// 同形无后缀——死态对非 lightweight 族不改路径）。life==0 承载死态域
+    /// （bit0 子门=[`DEAD_BIT0_NOTE`]）。
+    Dead {
+        mpq_path: String,
+        evidence: &'static str,
+    },
+    /// 变体随机域（0xffffffff）——CRT rand 序列不可无头复现，拒绝解析。
     RandomVariant { reason: &'static str },
-    /// 变体越语料机制域（>9；per-type 上限 vt+0xdc 未装载——保守按语料域拒）。
+    /// 变体越 numVar 域（per-type 上限=numVar 列；缺列=语料保守域）。
     VariantOutOfRange { variant: u32 },
     /// 行在档但 file 列空/未写（结构化缺失，不猜替代）。
     EmptyFile,
-    /// 对象 id 不在 destructable 族带行表（装饰/单位/未知域——归各自域）。
+    /// 对象 id 不在 destructable 族带行表。
     NoRow,
-    /// 族带缺 file 列（语料异常面；1.27 良构语料不触发）。
+    /// 族带缺 file 列（语料异常面）。
     NoFileColumn,
 }
 
 impl DestructableModelPath {
-    /// 是否可绑定（仅活态拼名）。
+    /// 是否可绑定（活/死两态拼名均可——引擎两态同装载面）。
     pub fn is_bindable(&self) -> bool {
-        matches!(self, DestructableModelPath::Alive { .. })
+        matches!(
+            self,
+            DestructableModelPath::Alive { .. } | DestructableModelPath::Dead { .. }
+        )
     }
 
     /// 解析拒绝短述（审计面；成功=None）。
     pub fn reject_reason(&self) -> Option<&'static str> {
         match self {
-            DestructableModelPath::Alive { .. } => None,
-            DestructableModelPath::DeadUnresolved { reason }
-            | DestructableModelPath::RandomVariant { reason } => Some(reason),
+            DestructableModelPath::Alive { .. } | DestructableModelPath::Dead { .. } => None,
+            DestructableModelPath::RandomVariant { reason } => Some(reason),
             DestructableModelPath::VariantOutOfRange { .. } => {
-                Some("变体越语料机制域 0..9（per-type 上限 vt+0xdc 未装载）")
+                Some("变体越 numVar 域（per-type 上限=numVar 列；缺列=语料保守域 0..9）")
             }
             DestructableModelPath::EmptyFile => Some("file 列空/未写（destructable 表）"),
             DestructableModelPath::NoRow => Some("对象 id 非 destructable 族带行"),
@@ -103,18 +179,21 @@ impl<'a> DestructableModelTable<'a> {
         DestructableModelTable { band }
     }
 
-    /// file 列基名（行在档且非空；lossy 文本投影——SLK 语料为 ASCII 路径）。
+    /// file 列基名（行在档且非空）。
     pub fn file_base(&self, obj_id: &[u8; 4]) -> Option<String> {
-        let cell = self.band.cell(obj_id, DESTRUCTABLE_FILE_COLUMN)?;
-        let s = String::from_utf8_lossy(&cell.value).trim().to_string();
-        (!s.is_empty()).then_some(s)
+        cell_str(self.band, obj_id, FILE_COLUMN)
     }
 
-    /// 解析（契约 C1 三态表）。
+    /// numVar（变体计数）。
+    pub fn num_var(&self, obj_id: &[u8; 4]) -> Option<u32> {
+        numvar_of(self.band, obj_id)
+    }
+
+    /// 解析（E-0281 事实C 运行期契约=FUN_6f753820→FUN_6f6cf840 直译）。
     ///
     /// `life_percent`：doo 行区首字节（[`crate::mapload::DooRowArea`]——
-    /// E-0229 事实C-2）；`Some(0)`=死态域（活/死分域见 E-0249 事实B
-    /// pathTex 门同构），`None`/`Some(_)`=活态域。
+    /// E-0229 事实C-2）；`Some(0)`=死态域（bit0 子门=[`DEAD_BIT0_NOTE`]），
+    /// `None`/`Some(_)`=活态域。
     pub fn resolve(
         &self,
         obj_id: &[u8; 4],
@@ -124,30 +203,233 @@ impl<'a> DestructableModelTable<'a> {
         if !self.band.has_row(obj_id) {
             return DestructableModelPath::NoRow;
         }
-        if life_percent == Some(0) {
-            return DestructableModelPath::DeadUnresolved {
-                reason: DEAD_STATE_UNPROVEN_REASON,
+        let numvar = self.num_var(obj_id);
+        if let Err(rej) = variant_gate(numvar, variant) {
+            return match rej {
+                VariantReject::Random => DestructableModelPath::RandomVariant {
+                    reason: RANDOM_VARIANT_UNPROVEN_REASON,
+                },
+                VariantReject::OutOfRange { variant, .. } => {
+                    DestructableModelPath::VariantOutOfRange { variant }
+                }
             };
         }
         let Some(base) = self.file_base(obj_id) else {
-            return if self.band.cell(obj_id, DESTRUCTABLE_FILE_COLUMN).is_some() {
+            return if self.band.cell(obj_id, FILE_COLUMN).is_some() {
                 DestructableModelPath::EmptyFile
             } else {
                 DestructableModelPath::NoFileColumn
             };
         };
-        if variant == 0xffff_ffff {
-            return DestructableModelPath::RandomVariant {
-                reason: RANDOM_VARIANT_UNPROVEN_REASON,
+        // 拼名（FUN_6f6cf840 序）：file + [数字 if numVar>1] + [S/D if
+        // lightweight ∧ 运行期]。本表=运行期消费面（装载旗=0 形）。
+        let mut path = base;
+        if numvar.unwrap_or(0) > 1 {
+            path.push_str(&variant.to_string());
+        }
+        let dead = life_percent == Some(0);
+        if lightweight_of(self.band, obj_id) {
+            path.push(if dead { 'D' } else { 'S' });
+        }
+        path.push_str(".mdx");
+        if dead {
+            DestructableModelPath::Dead {
+                mpq_path: path,
+                evidence: DESTRUCTABLE_EVIDENCE,
+            }
+        } else {
+            DestructableModelPath::Alive {
+                mpq_path: path,
+                evidence: DESTRUCTABLE_EVIDENCE,
+            }
+        }
+    }
+}
+
+// ===== 装饰（doodad）族 =====
+
+/// doodad 模型路径解析结局（E-0281 事实C：FUN_6f6cf930——无 S/D、无生命域）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DoodadModelPath {
+    /// 拼名成功（`<file>[<N>].mdx`——数字=numVar>1 才拼）。
+    Resolved {
+        mpq_path: String,
+        evidence: &'static str,
+    },
+    /// 变体随机域——拒绝解析（同造物）。
+    RandomVariant { reason: &'static str },
+    /// 变体越 numVar 域。
+    VariantOutOfRange { variant: u32 },
+    /// 行在档但 file 列空/未写。
+    EmptyFile,
+    /// 对象 id 不在装饰族带行表。
+    NoRow,
+    /// 族带缺 file 列。
+    NoFileColumn,
+}
+
+impl DoodadModelPath {
+    /// 是否可绑定。
+    pub fn is_bindable(&self) -> bool {
+        matches!(self, DoodadModelPath::Resolved { .. })
+    }
+
+    /// 解析拒绝短述（审计面；成功=None）。
+    pub fn reject_reason(&self) -> Option<&'static str> {
+        match self {
+            DoodadModelPath::Resolved { .. } => None,
+            DoodadModelPath::RandomVariant { reason } => Some(reason),
+            DoodadModelPath::VariantOutOfRange { .. } => {
+                Some("变体越 numVar 域（装饰 per-type 上限=numVar 列）")
+            }
+            DoodadModelPath::EmptyFile => Some("file 列空/未写（doodad 表）"),
+            DoodadModelPath::NoRow => Some("对象 id 非 doodad 族带行"),
+            DoodadModelPath::NoFileColumn => Some("doodad 族带缺 file 列"),
+        }
+    }
+}
+
+/// doodad 模型源（`Doodads\Doodads` 标准带视图——装饰族无生命域/无后缀）。
+pub struct DoodadModelTable<'a> {
+    band: &'a StdBand,
+}
+
+impl<'a> DoodadModelTable<'a> {
+    /// 由族带标准带构造（[`crate::entity_store::DooFamilyBands::doodad_band`]）。
+    pub fn from_band(band: &'a StdBand) -> Self {
+        DoodadModelTable { band }
+    }
+
+    /// file 列基名。
+    pub fn file_base(&self, obj_id: &[u8; 4]) -> Option<String> {
+        cell_str(self.band, obj_id, FILE_COLUMN)
+    }
+
+    /// numVar（变体计数）。
+    pub fn num_var(&self, obj_id: &[u8; 4]) -> Option<u32> {
+        numvar_of(self.band, obj_id)
+    }
+
+    /// 解析（FUN_6f6cf930 直译：`"%s%s"` file+数字 if numVar>1）。
+    pub fn resolve(&self, obj_id: &[u8; 4], variant: u32) -> DoodadModelPath {
+        if !self.band.has_row(obj_id) {
+            return DoodadModelPath::NoRow;
+        }
+        let numvar = self.num_var(obj_id);
+        if let Err(rej) = variant_gate(numvar, variant) {
+            return match rej {
+                VariantReject::Random => DoodadModelPath::RandomVariant {
+                    reason: RANDOM_VARIANT_UNPROVEN_REASON,
+                },
+                VariantReject::OutOfRange { variant, .. } => {
+                    DoodadModelPath::VariantOutOfRange { variant }
+                }
             };
         }
-        if variant > VARIANT_DOMAIN_MAX {
-            return DestructableModelPath::VariantOutOfRange { variant };
+        let Some(base) = self.file_base(obj_id) else {
+            return if self.band.cell(obj_id, FILE_COLUMN).is_some() {
+                DoodadModelPath::EmptyFile
+            } else {
+                DoodadModelPath::NoFileColumn
+            };
+        };
+        let mut path = base;
+        if numvar.unwrap_or(0) > 1 {
+            path.push_str(&variant.to_string());
         }
-        DestructableModelPath::Alive {
-            mpq_path: format!("{base}{variant}.mdx"),
-            evidence: DESTRUCTABLE_CORPUS_EVIDENCE,
+        path.push_str(".mdx");
+        DoodadModelPath::Resolved {
+            mpq_path: path,
+            evidence: DOODAD_EVIDENCE,
         }
+    }
+}
+
+// ===== 单位（UnitUI）族 =====
+
+/// 单位模型路径解析结局（E-0281 事实B：FUN_6f6e6780——无变体无后缀）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnitModelPath {
+    /// 拼名成功（`<file>.mdx`——语料 `.mdl` 全 MISS、无数字变体）。
+    Resolved {
+        mpq_path: String,
+        evidence: &'static str,
+    },
+    /// fileVerFlags bit31 → `_V%d` 覆写支（语料零样本——结构化拒绝不产
+    /// `_V-1` 形怪路径）。
+    FileVerFlagsVariant { reason: &'static str },
+    /// 行在档但 file 列空/未写。
+    EmptyFile,
+    /// 对象 id 不在 UnitUI 带行表。
+    NoRow,
+    /// 带缺 file 列。
+    NoFileColumn,
+}
+
+impl UnitModelPath {
+    /// 是否可绑定。
+    pub fn is_bindable(&self) -> bool {
+        matches!(self, UnitModelPath::Resolved { .. })
+    }
+
+    /// 解析拒绝短述（审计面；成功=None）。
+    pub fn reject_reason(&self) -> Option<&'static str> {
+        match self {
+            UnitModelPath::Resolved { .. } => None,
+            UnitModelPath::FileVerFlagsVariant { reason } => Some(reason),
+            UnitModelPath::EmptyFile => Some("file 列空/未写（UnitUI 表）"),
+            UnitModelPath::NoRow => Some("对象 id 非 UnitUI 带行"),
+            UnitModelPath::NoFileColumn => Some("UnitUI 带缺 file 列"),
+        }
+    }
+}
+
+/// 单位模型源（`Units\UnitUI` 标准带视图——fileVerFlags 位域门）。
+pub struct UnitModelTable<'a> {
+    band: &'a StdBand,
+}
+
+impl<'a> UnitModelTable<'a> {
+    /// 由 UnitUI 标准带构造（[`crate::objdb::UnitObjDb`] 单位 UI 带）。
+    pub fn from_band(band: &'a StdBand) -> Self {
+        UnitModelTable { band }
+    }
+
+    /// 底层带只读视图（装配期全带快照物化用——E-0281 单位模型快照）。
+    pub fn band(&self) -> &'a StdBand {
+        self.band
+    }
+
+    /// 解析（FUN_6f6e6780 直译：file+`.mdx`；bit31 门=结构化拒绝）。
+    pub fn resolve(&self, obj_id: &[u8; 4]) -> UnitModelPath {
+        if !self.band.has_row(obj_id) {
+            return UnitModelPath::NoRow;
+        }
+        if let Some(flags) = cell_str(self.band, obj_id, FILEVERFLAGS_COLUMN) {
+            // bit31（引擎：vt+0x18(objId,1)&1<<(DAT_6fb592f0&0x1f)，DAT=−1）。
+            let hit = flags.parse::<u64>().is_ok_and(|v| v & (1 << 31) != 0);
+            if hit {
+                return UnitModelPath::FileVerFlagsVariant {
+                    reason: UNIT_VERFLAGS_UNPROVEN_REASON,
+                };
+            }
+        }
+        let Some(base) = self.file_base(obj_id) else {
+            return if self.band.cell(obj_id, FILE_COLUMN).is_some() {
+                UnitModelPath::EmptyFile
+            } else {
+                UnitModelPath::NoFileColumn
+            };
+        };
+        UnitModelPath::Resolved {
+            mpq_path: format!("{base}.mdx"),
+            evidence: UNIT_EVIDENCE,
+        }
+    }
+
+    /// file 列基名。
+    pub fn file_base(&self, obj_id: &[u8; 4]) -> Option<String> {
+        cell_str(self.band, obj_id, FILE_COLUMN)
     }
 }
 
@@ -155,47 +437,112 @@ impl<'a> DestructableModelTable<'a> {
 mod tests {
     use super::*;
 
-    /// 合成最小 SLK（wire 形=render_terrain_texture_e0212 同款；行列索引面
-    /// 复用 StdBand 解析器——词法层既有回归在 slk_e0229/objdb_e0229）。
-    fn band_from_slk() -> StdBand {
+    /// 合成 destructable SLK（numVar/lightweight 列齐备）。
+    fn destr_band() -> StdBand {
         let src = b"ID;PWXL;N;E\r\n\
-                    B;X2;Y2;D0\r\n\
+                    B;X4;Y3;D0\r\n\
                     C;X1;Y1;K\"DestructableID\"\r\n\
                     C;X2;Y1;K\"file\"\r\n\
+                    C;X3;Y1;K\"numVar\"\r\n\
+                    C;X4;Y1;K\"lightweight\"\r\n\
                     C;X1;Y2;K\"LTlt\"\r\n\
                     C;X2;Y2;K\"Doodads\\Terrain\\X\"\r\n\
+                    C;X3;Y2;K10\r\n\
+                    C;X4;Y2;K1\r\n\
+                    C;X1;Y3;K\"LTba\"\r\n\
+                    C;X2;Y3;K\"Doodads\\Terrain\\B\"\r\n\
+                    C;X3;Y3;K2\r\n\
+                    C;X4;Y3;K0\r\n\
                     E\r\n";
         StdBand::load("Units\\DestructableData", 0, src).expect("合成 SLK 解析")
     }
 
-    /// 变体装配序：基名+数字+.mdx（零随机零猜）。
+    /// 合成 doodad SLK。
+    fn doodad_band() -> StdBand {
+        let src = b"ID;PWXL;N;E\r\n\
+                    B;X3;Y3;D0\r\n\
+                    C;X1;Y1;K\"doodID\"\r\n\
+                    C;X2;Y1;K\"file\"\r\n\
+                    C;X3;Y1;K\"numVar\"\r\n\
+                    C;X1;Y2;K\"LPrs\"\r\n\
+                    C;X2;Y2;K\"Doodads\\P\\RiverRushes\"\r\n\
+                    C;X3;Y2;K4\r\n\
+                    C;X1;Y3;K\"LPlp\"\r\n\
+                    C;X2;Y3;K\"Doodads\\P\\LillyPad\"\r\n\
+                    C;X3;Y3;K1\r\n\
+                    E\r\n";
+        StdBand::load("Doodads\\Doodads", 0, src).expect("合成 SLK 解析")
+    }
+
+    /// 合成 UnitUI SLK。
+    fn unit_band() -> StdBand {
+        let src = b"ID;PWXL;N;E\r\n\
+                    B;X3;Y2;D0\r\n\
+                    C;X1;Y1;K\"unitUIID\"\r\n\
+                    C;X2;Y1;K\"file\"\r\n\
+                    C;X3;Y1;K\"fileVerFlags\"\r\n\
+                    C;X1;Y2;K\"hfoo\"\r\n\
+                    C;X2;Y2;K\"units\\human\\Footman\\Footman\"\r\n\
+                    C;X3;Y2;K0\r\n\
+                    E\r\n";
+        StdBand::load("Units\\UnitUI", 0, src).expect("合成 SLK 解析")
+    }
+
+    /// 造物运行期拼名四态（E-0281 事实C 契约表直译）。
     #[test]
-    fn variant_assembly_domain() {
-        let band = band_from_slk();
+    fn destructable_runtime_forms() {
+        let band = destr_band();
         let t = DestructableModelTable::from_band(&band);
-        assert_eq!(t.file_base(b"LTlt").as_deref(), Some("Doodads\\Terrain\\X"));
+        // LTlt（numVar=10, lightweight=1）：活=S 死=D。
         assert_eq!(
             t.resolve(b"LTlt", 4, Some(100)),
             DestructableModelPath::Alive {
-                mpq_path: "Doodads\\Terrain\\X4.mdx".into(),
-                evidence: DESTRUCTABLE_CORPUS_EVIDENCE,
+                mpq_path: "Doodads\\Terrain\\X4S.mdx".into(),
+                evidence: DESTRUCTABLE_EVIDENCE,
             }
         );
-        // None 生命域（无行区记录）=活态域承载。
-        assert!(t.resolve(b"LTlt", 0, None).is_bindable());
-    }
-
-    /// 拒绝面四臂：死态/随机/越域/无行。
-    #[test]
-    fn reject_arms() {
-        let band = band_from_slk();
-        let t = DestructableModelTable::from_band(&band);
         assert_eq!(
             t.resolve(b"LTlt", 0, Some(0)),
-            DestructableModelPath::DeadUnresolved {
-                reason: DEAD_STATE_UNPROVEN_REASON
+            DestructableModelPath::Dead {
+                mpq_path: "Doodads\\Terrain\\X0D.mdx".into(),
+                evidence: DESTRUCTABLE_EVIDENCE,
             }
         );
+        // LTba（numVar=2, lightweight=0）：无后缀；死态与活态同形。
+        assert_eq!(
+            t.resolve(b"LTba", 1, None),
+            DestructableModelPath::Alive {
+                mpq_path: "Doodads\\Terrain\\B1.mdx".into(),
+                evidence: DESTRUCTABLE_EVIDENCE,
+            }
+        );
+        assert!(matches!(
+            t.resolve(b"LTba", 1, Some(0)),
+            DestructableModelPath::Dead { ref mpq_path, .. }
+                if mpq_path == "Doodads\\Terrain\\B1.mdx"
+        ));
+    }
+
+    /// numVar=1 → 不拼数字（LillyPad/LTba 之外单变体族）。
+    #[test]
+    fn numvar_one_no_digit() {
+        let src = b"ID;PWXL;N;E\r\nB;X4;Y2;D0\r\n\
+                    C;X1;Y1;K\"DestructableID\"\r\nC;X2;Y1;K\"file\"\r\n\
+                    C;X3;Y1;K\"numVar\"\r\nC;X4;Y1;K\"lightweight\"\r\n\
+                    C;X1;Y2;K\"DXXX\"\r\nC;X2;Y2;K\"Doodads\\S\"\r\nC;X3;Y2;K1\r\nC;X4;Y2;K0\r\nE\r\n";
+        let band = StdBand::load("Units\\DestructableData", 0, src).unwrap();
+        let t = DestructableModelTable::from_band(&band);
+        assert!(matches!(
+            t.resolve(b"DXXX", 0, None),
+            DestructableModelPath::Alive { ref mpq_path, .. } if mpq_path == "Doodads\\S.mdx"
+        ));
+    }
+
+    /// 造物拒绝面：随机/越 numVar 域/无行。
+    #[test]
+    fn destructable_rejects() {
+        let band = destr_band();
+        let t = DestructableModelTable::from_band(&band);
         assert_eq!(
             t.resolve(b"LTlt", 0xffff_ffff, None),
             DestructableModelPath::RandomVariant {
@@ -207,15 +554,58 @@ mod tests {
             DestructableModelPath::VariantOutOfRange { variant: 10 }
         );
         assert_eq!(t.resolve(b"AOob", 0, None), DestructableModelPath::NoRow);
-        // file 列未写格（行在档）=EmptyFile；未知列名访问=None。
-        let nofile = {
-            let src = b"ID;PWXL;N;E\r\nB;X1;Y2;D0\r\nC;X1;Y1;K\"DestructableID\"\r\nC;X1;Y2;K\"ATtr\"\r\nE\r\n";
-            StdBand::load("Units\\DestructableData", 0, src).expect("合成 SLK 解析（无 file 列）")
-        };
-        let t2 = DestructableModelTable::from_band(&nofile);
+    }
+
+    /// 装饰拼名（无 S/D；numVar=1 裸名/numVar>1 数字）。
+    #[test]
+    fn doodad_forms() {
+        let band = doodad_band();
+        let t = DoodadModelTable::from_band(&band);
         assert_eq!(
-            t2.resolve(b"ATtr", 1, None),
-            DestructableModelPath::NoFileColumn
+            t.resolve(b"LPrs", 2),
+            DoodadModelPath::Resolved {
+                mpq_path: "Doodads\\P\\RiverRushes2.mdx".into(),
+                evidence: DOODAD_EVIDENCE,
+            }
+        );
+        assert_eq!(
+            t.resolve(b"LPlp", 0),
+            DoodadModelPath::Resolved {
+                mpq_path: "Doodads\\P\\LillyPad.mdx".into(),
+                evidence: DOODAD_EVIDENCE,
+            }
+        );
+        assert_eq!(
+            t.resolve(b"LPrs", 4),
+            DoodadModelPath::VariantOutOfRange { variant: 4 }
+        );
+        assert_eq!(t.resolve(b"LTlt", 0), DoodadModelPath::NoRow);
+    }
+
+    /// 单位拼名（file+.mdx；bit31 门结构化拒绝）。
+    #[test]
+    fn unit_forms() {
+        let band = unit_band();
+        let t = UnitModelTable::from_band(&band);
+        assert_eq!(
+            t.resolve(b"hfoo"),
+            UnitModelPath::Resolved {
+                mpq_path: "units\\human\\Footman\\Footman.mdx".into(),
+                evidence: UNIT_EVIDENCE,
+            }
+        );
+        assert_eq!(t.resolve(b"LTlt"), UnitModelPath::NoRow);
+        // bit31 样本（语料零样本——拒绝臂单测覆盖）。
+        let src = b"ID;PWXL;N;E\r\nB;X3;Y2;D0\r\n\
+                    C;X1;Y1;K\"unitUIID\"\r\nC;X2;Y1;K\"file\"\r\nC;X3;Y1;K\"fileVerFlags\"\r\n\
+                    C;X1;Y2;K\"hvfy\"\r\nC;X2;Y2;K\"units\\X\"\r\nC;X3;Y2;K2147483648\r\nE\r\n";
+        let b2 = StdBand::load("Units\\UnitUI", 0, src).unwrap();
+        let t2 = UnitModelTable::from_band(&b2);
+        assert_eq!(
+            t2.resolve(b"hvfy"),
+            UnitModelPath::FileVerFlagsVariant {
+                reason: UNIT_VERFLAGS_UNPROVEN_REASON
+            }
         );
     }
 }

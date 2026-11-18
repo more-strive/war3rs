@@ -105,6 +105,12 @@ impl DooFamilyBands {
     pub fn destructable_band(&self) -> &StdBand {
         &self.destructable
     }
+
+    /// 装饰族标准带只读视图（`Doodads\Doodads`——E-0281 file/numVar 列消费
+    /// 入口；2026-11-18 世界场景渲染纵深窗刀2）。
+    pub fn doodad_band(&self) -> &StdBand {
+        &self.doodad
+    }
 }
 
 /// doo 放置路径定义域（定义门查询面；装配单一入口）。

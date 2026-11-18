@@ -102,7 +102,9 @@ use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::prefs::RuntimePreferences;
-use war3::render::entity_model_source::DestructableModelTable;
+use war3::render::entity_model_source::{
+    DestructableModelTable, DoodadModelTable, UnitModelTable,
+};
 use war3::render::frame3d::WorldModels;
 use war3::render::game_frame::TerrainFace;
 use war3::render::terrain_gpu::TerrainGpu;
@@ -1080,11 +1082,12 @@ fn run_headless(
         push_frame_audited(&mut driver, input, &mut tally);
     }
 
-    // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3——末帧一次收面，
-    // 无头固定步进段内新增/移动/移除累计于面内）。
+    // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——末帧一次
+    // 收面，无头固定步进段内新增/移动/移除累计于面内；单位模型装载走 HUD
+    // 同一读档闭包）。
     if let Some(scene) = world_scene.as_mut() {
         let face = driver.chain().world_state().script_units;
-        scene.update_script_units(&face);
+        scene.update_script_units(&face, |p| hud.read_texture_bytes(p));
     }
 
     // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
@@ -1483,11 +1486,11 @@ impl ClientApp {
     /// RenderFrame（HUD DrawList → clear→直绘→present）。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
         let ts_ms = self.cadence.next_ts();
-        // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3——逐帧收面，
-        // 新增/移动/移除即时入场景）。
+        // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——逐帧
+        // 收面，新增/移动/移除即时入场景；单位模型装载走 HUD 同一读档闭包）。
         if let Some(scene) = self.world_scene.as_mut() {
             let face = self.driver.chain().world_state().script_units;
-            scene.update_script_units(&face);
+            scene.update_script_units(&face, |p| self.hud.read_texture_bytes(p));
         }
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
         // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
@@ -2053,10 +2056,31 @@ fn real_main() -> i32 {
     //     doo 放置面两段门→destructable 变体拼名→唯一模型装载（读档=HUD
     //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
     //     面=帧循环内差分更新（run_* 路径）。
-    let world_scene = scene_domains.map(|(db, families)| {
+    let world_scene = scene_domains.and_then(|(db, families)| {
         let prelude = driver.chain_mut().assemble_prelude(&db, &families);
         let table = DestructableModelTable::from_band(families.destructable_band());
-        let scene = WorldScene::from_prelude(prelude, &table, |p| hud.read_texture_bytes(p));
+        let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+        // 单位模型源=UnitObjDb UnitUI 带（E-0281 e0"file"）；地形 z=装配期
+        // terrain_face 结构层物化（v≥11 原点双 float——E-0249 面②）。
+        let unit_table = db.unitui_band().map(UnitModelTable::from_band);
+        let terrain_z = terrain_face
+            .as_ref()
+            .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
+        let scene = match (unit_table, terrain_z) {
+            (Some(units), z) => WorldScene::from_prelude(
+                prelude,
+                &table,
+                &doodad_table,
+                &units,
+                z,
+                |p| hud.read_texture_bytes(p),
+            ),
+            // UnitUI 带缺席=单位域装载失败（场景降级=HUD-only 契约同源）。
+            (None, _) => {
+                println!("SCENE-ENTITIES-FAILED stage=unitui fallback=HUD-only");
+                return None;
+            }
+        };
         let stats = scene.stats();
         let audit = scene.audit();
         println!(
@@ -2081,7 +2105,7 @@ fn real_main() -> i32 {
                 "none"
             },
         );
-        scene
+        Some(scene)
     });
 
     // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀）：有效覆盖序三文件单元
