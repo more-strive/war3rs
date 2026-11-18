@@ -107,9 +107,12 @@ pub(super) fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
 // 在窗应用
 // ---------------------------------------------------------------------------
 
-/// 背景层 3D 渲染态（格式跟踪=surface 重配重建）。
+/// 背景层 3D 渲染态（格式/尺寸跟踪=surface 重配重建；2026-11-18 实跑勘误：
+/// 最小化→1×1 重配后旧 800×600 深度附着与新色附着尺寸不符=wgpu 校验 panic
+/// ——尺寸面与格式面同跟踪，两界任一变化即重建）。
 struct Model3dState {
     format: wgpu::TextureFormat,
+    extent: [u32; 2],
     renderer: crate::render::Model3dRenderer,
     depth: wgpu::Texture,
 }
@@ -188,6 +191,14 @@ impl MenuApp {
         let Some(gfx) = self.gfx.as_mut() else {
             return;
         };
+        // 最小化跳帧（winit 最小化报 0×0；0 尺寸 surface 不能附着——直接
+        // 不呈现，恢复后 Resized 正常重配再续）。
+        {
+            let size = gfx.window.inner_size();
+            if size.width == 0 || size.height == 0 {
+                return;
+            }
+        }
         let redraw_window = gfx.window.clone();
         let frame = match gfx.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f)
@@ -232,8 +243,10 @@ impl MenuApp {
             .is_some_and(|cur| MODEL_BG_SCREENS.contains(&cur));
         if show_model && self.menu.model_bg.is_some() {
             let fmt = view.texture().format();
+            let ext = view.texture().size();
+            let extent = [ext.width, ext.height];
             let need = match &self.model3d {
-                Some(st) => st.format != fmt,
+                Some(st) => st.format != fmt || st.extent != extent,
                 None => true,
             };
             if need {
@@ -277,6 +290,7 @@ impl MenuApp {
                 });
                 self.model3d = Some(Model3dState {
                     format: fmt,
+                    extent,
                     renderer,
                     depth,
                 });
@@ -541,6 +555,10 @@ impl ApplicationHandler for MenuApp {
                         config.usage |= wgpu::TextureUsages::COPY_SRC;
                     }
                     gfx.surface.configure(&gfx.device, &config);
+                    // 深度附着同随 surface 尺寸失效（重建归帧路径 extent 跟踪；
+                    // 旧深度与新色附着尺寸不符=wgpu 校验 panic，2026-11-18 实跑
+                    // 最小化路径勘误）。
+                    self.model3d.take();
                     gfx.window.request_redraw();
                 }
             }
