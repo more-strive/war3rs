@@ -153,3 +153,16 @@ SetScreen 全逐句序（守卫 no-op/旗/三域/卸载/哨兵/通知/特殊/工
 未决①③④⑤（Options 控件初值/搬运体销案后的运行期换装对象/EscMenuBackdrop
 宿主字段/Confirm +0x194 初值）；FUN_6f297630 宿主类与 +0x184 归属；孪生响应
 体=网络事件通道（E-0271）；E-0273 事实①②④⑤⑥⑦域未消费。
+
+## 落 main 补记（事故与复验）
+
+- **CAS 误落事故与修复**：首落时 main 已被三他窗提交推进（ce8b05ea/56b85e2f/
+  37b73daf），本窗仍按旧基 98f1d85e 提交后直接 CAS——`update-ref` 只比预期值
+  不查祖先，main 短暂指向非 37b73daf 后代（81a57530，他窗三提交被移出主线，
+  窗口约 1 分钟）。修复=窗内 `git rebase 37b73daf`（EVIDENCE 索引行冲突按
+  双方保留解：本刀 E-0272/0273 开发列更新+他窗 E-0275/0276 新行，271 行）→
+  CAS 回 20395007，37b73daf 复入主线。**教训：CAS 前必须
+  `git merge-base --is-ancestor <main> HEAD` 验祖先，非后代先 rebase。**
+- 复验（合并后树 20395007，含他窗 E-0233 三精灵层/E-0275/E-0276）：
+  `cargo check --all-targets` 0 错；`./war3rs.ps1 test` 全量 **2576 passed/
+  0 failed**（他窗 +6）；main=20395007。
