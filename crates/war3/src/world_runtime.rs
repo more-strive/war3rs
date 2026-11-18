@@ -117,7 +117,6 @@ pub mod region_detect;
 /// 除法+布防旗）；就绪位写方与 DecayTime 常量值=显式输入边界。
 pub mod unit_decay;
 
-
 /// 生产机械核心（E-0256 消费，2026-11-18）——训练门序六站+推入四门
 /// （返码 2/0xdd/0x20/0xb7/8/9/0）×训练队列构造常量（容量 7+7）×验价
 /// 站 ×10 域+A 键特例×资源格系（金 9/木 10/食物 1；写钳 10⁷）×扣账
@@ -130,6 +129,13 @@ pub mod production;
 /// 0x100/0x180×闪避总站 best-rate×miss 三源×七槽契约；护甲面复用
 /// receive_damage（E-0240 同 asm）。
 pub mod attack_exec;
+
+/// 攻击执行链——持续运行链接线（E-0257/E-0240/E-0247/E-0263/E-0264 消费，
+/// 2026-11-18）：五通道重调度站×命中站 caseD_1 全式（目标解析→miss 三源
+/// →掷算→伤害包 dt=0x10→承伤管线→死亡跨越）×死亡处理七步（赏金门
+/// +0x19&0x800/life 直写归零/尸体腐化就绪/三键发射契约）；武器分支
+/// 2/3/5/6/7/8=结构化 Unsupported（沿留⑤）。
+pub mod attack_chain;
 
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}

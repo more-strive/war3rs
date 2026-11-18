@@ -159,7 +159,7 @@ pub fn damage_flags(ranged: bool) -> u32 {
 
 /// 一条闪避能力读数（能力链成员——`vt+0x158` 写回率值+`vt+0x164`
 /// EvadeAttack 判定的调用方供给面）。
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EvasionAbility {
     /// `vt+0x158` 写回率值（CAbilityEvasion 双门后值：`[0xf]<1` 或
     /// 队空谓词假 → 0.0f）。
