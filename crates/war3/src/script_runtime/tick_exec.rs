@@ -209,6 +209,18 @@ pub struct ForgroupPlan {
     pub snapshot: Vec<i32>,
 }
 
+/// ForForce 待驱动计划（E-0269 补记九：ForForce 0x6f1e0c30=force 门→
+/// FUN_6f2121a0(code)——ForGroup 6f2122a0 同形计划面；成员=force 掩码
+/// 槽句柄；驱动压 ctx 槽 11〔GetEnumPlayer 字节直证读侧〕——**E-0245
+/// 「压槽 8」张力注记维持**，压侧跳板体未档）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForforcePlan {
+    pub force: i32,
+    pub entry: u32,
+    /// 成员玩家句柄快照（掩码槽序 PLAYER_HANDLE_BASE+slot）。
+    pub snapshot: Vec<i32>,
+}
+
 /// 一次 ForGroup 成员回调执行记录。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForgroupMemberRun {
@@ -907,6 +919,8 @@ pub struct TickExecCore {
     /// ForGroup 待驱动计划队列（同窗消费——native 登记/宿主排空两步分
     /// 解，引擎同步语义的顺序分解形）。
     forgroup_pending: Vec<ForgroupPlan>,
+    /// ForForce 待驱动计划队列（同上分解形；驱动压槽 11）。
+    forforce_pending: Vec<ForforcePlan>,
     /// ctx 槽 10（枚举单位：FUN_6f26b980(10,member,0) 压/FUN_6f26b710(10,1)
     /// 弹——E-0269 §5 GetEnumUnit=FUN_6f26b670(ctx,10) 读回；与槽 5
     /// GetExpiredTimer 同族分立）。
@@ -1033,6 +1047,7 @@ impl TickExecCore {
             next_group_handle: GROUP_HANDLE_BASE,
             groups: BTreeMap::new(),
             forgroup_pending: Vec::new(),
+            forforce_pending: Vec::new(),
             ctx_slot10: None,
             ctx_slot11: None,
             rng: crate::script_runtime::jass_rng::JassRng::new(0, 0),
@@ -1600,6 +1615,80 @@ impl NativeBridge for TickExecCore {
                 self.groups.remove(&handle_arg(args, 0));
                 Ok(null_slot())
             }
+            // ForceClear 0x6f1e0cf0（E-0269 补记九 体级）：force 门
+            // FUN_6f1cf750 miss→静默→**FUN_6f039900(0) 掩码清零**
+            // （E-0245 同原语直证）；filter 域不清（体仅掩码写）。
+            "ForceClear" => {
+                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
+                    rec.mask = 0;
+                }
+                Ok(null_slot())
+            }
+            // GroupEnumUnitsOfPlayer 0x6f1e6b10（E-0269 补记九 体级）：
+            // group 门+player 门双解析 miss→静默；filter null 免疫（非
+            // null=vt+0x78 界外拒——InRange 同策）；**FUN_6f2114c0
+            // ([player+0x30]=槽字节, filter, 0xffffffff 全量)**=owner 位
+            // 掩码枚举变体——产品=owner==slot 活性集扫描（集合语义一致
+            // 面注记同 InRange）。
+            "GroupEnumUnitsOfPlayer" => {
+                let g = handle_arg(args, 0);
+                let slot = player_slot_of(handle_arg(args, 1));
+                let filter = handle_arg(args, 2);
+                if !self.groups.contains_key(&g) {
+                    return Ok(null_slot());
+                }
+                let Some(slot) = slot else {
+                    return Ok(null_slot());
+                };
+                if filter != 0 {
+                    return Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_6b10,
+                    ));
+                }
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed && r.owner == slot)
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius: 0.0,
+                    count,
+                });
+                self.groups.insert(g, GroupRecord { members });
+                Ok(null_slot())
+            }
+            // ForForce 0x6f1e0c30（E-0269 补记九 体级）：force 门→
+            // FUN_6f2121a0(code)（ForGroup 6f2122a0 同形——code 存代理+
+            // 计划登记）；成员=掩码槽序；驱动=宿主 drive_forforce
+            // （压槽 11——读侧字节直证；压侧张力注记）。
+            "ForForce" => {
+                let f = handle_arg(args, 0);
+                let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
+                let Some(rec) = self.forces.get(&f) else {
+                    return Ok(null_slot());
+                };
+                let snapshot: Vec<i32> = (0..16)
+                    .filter(|slot| rec.mask & (1 << slot) != 0)
+                    .map(|slot| PLAYER_HANDLE_BASE + slot)
+                    .collect();
+                let members = snapshot.len() as i32;
+                self.journal_push(TriggerJournalOp::ForGroupPlanned {
+                    group: f,
+                    entry,
+                    members,
+                });
+                self.forforce_pending.push(ForforcePlan {
+                    force: f,
+                    entry,
+                    snapshot,
+                });
+                Ok(null_slot())
+            }
             // RemoveLocation 0x6f1f2d80（E-0269 §8「武装链内新体」：
             // FUN_6f1d0010 门→vt+0x5c 析构槽**第四成员**——Rect/Force/
             // Group/Location 槽族×4 齐证据）：产品=location 容器回收
@@ -2159,6 +2248,14 @@ impl NativeBridge for TickExecCore {
                     0x6f1e_3d40,
                 ))
             }
+            // SetUnitOwner 0x6f1f7870（E-0269 补记九 体级）：unit/player
+            // 双解析门→FUN_6f67b5b0([player+0x30]=槽字节, flag, 1)——写
+            // 原语体未逐（生效条件未证）=结构化拒（禁猜 owner 写效果）。
+            "SetUnitOwner" => Err(unsupported(
+                name,
+                "ownership 写原语 FUN_6f67b5b0 体未逐（双解析门+槽字节实参形状在档——e0269 补记九）",
+                0x6f1f_7870,
+            )),
             // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
             // DestroyTrigger 同策略结构化拒）。
             "DestroyTimer" => Err(unsupported(
@@ -3694,6 +3791,33 @@ impl TickExecDomain {
                 });
                 runs.push(ForgroupMemberRun {
                     group: plan.group,
+                    entry: plan.entry,
+                    member,
+                    outcome,
+                });
+            }
+        }
+        runs
+    }
+
+    /// ForForce 计划排空（E-0269 补记九：逐成员压 ctx 槽 11→run entry→
+    /// 弹——GetEnumPlayer 字节直证读侧；E-0245「压槽 8」张力注记维持）。
+    pub fn drive_forforce(&mut self, program: &CompiledProgram<'_>) -> Vec<ForgroupMemberRun> {
+        let mut runs = Vec::new();
+        while !self.core.forforce_pending.is_empty() {
+            let plan = self.core.forforce_pending.remove(0);
+            for member in plan.snapshot {
+                self.core.ctx_slot11 = Some(member);
+                let outcome = self.run_entry(program, plan.entry);
+                self.core.ctx_slot11 = None;
+                self.core.journal_push(TriggerJournalOp::ForGroupMemberRun {
+                    group: plan.force,
+                    entry: plan.entry,
+                    member,
+                    outcome: outcome.clone(),
+                });
+                runs.push(ForgroupMemberRun {
+                    group: plan.force,
                     entry: plan.entry,
                     member,
                     outcome,

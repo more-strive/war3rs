@@ -685,3 +685,88 @@ fn construction_readers_and_player_name_gate() {
     );
     assert!(core.try_call("GetPlayerName", &[i(0x3000_0000)]).is_err());
 }
+
+// ===== 15) Force 族补臂（E-0269 补记九：ForceClear/OfPlayer/ForForce） =====
+
+#[test]
+fn force_family_arms_e0269i() {
+    let mut src = "type group extends handle
+type boolexpr extends handle
+type unit extends handle
+type player extends handle
+type force extends handle
+globals
+    integer g_count = 0
+    integer g_first = 0
+endglobals
+function cb takes nothing returns nothing
+    set g_count = g_count + 1
+    if g_count == 1 then
+        set g_first = GetHandleId(GetEnumPlayer())
+    endif
+endfunction
+function forcerun takes nothing returns nothing
+    local force f = CreateForce()
+    call ForceAddPlayer(f, Player(0))
+    call ForceAddPlayer(f, Player(1))
+    call ForceAddPlayer(f, Player(2))
+    call ForceClear(f)
+    call ForceAddPlayer(f, Player(1))
+    call ForForce(f, function cb)
+endfunction
+"
+    .to_string();
+    let _ = &mut src;
+    // 桥级直驱（脚本面经 compile；此处直注 force+计划驱动）。
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: &src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+    // 预置玩家 0/1/2 名下单位各一（owner 过滤锚）。
+    let c0 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(0x3000_0000), i(U_ID), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    let _ = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(0x3000_0001), i(U_ID), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    run_fn(&mut domain, &program, "forcerun");
+    // 掩码断言：ForceClear 后唯槽 1（clear→add(1)）。
+    let planned: Vec<i32> = domain
+        .core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::ForGroupPlanned { members, .. } => Some(*members),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(planned, vec![1], "ForceClear 清零后唯槽 1");
+    let runs = domain.drive_forforce(&program);
+    assert_eq!(runs.len(), 1);
+    assert_eq!(domain.global("g_count").unwrap().value, 1);
+    // GetEnumPlayer=成员玩家句柄（槽 11）。
+    assert_eq!(
+        domain.global("g_first").unwrap().value,
+        0x3000_0001_u32 as i32
+    );
+    let _ = c0;
+}

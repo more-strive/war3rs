@@ -1,0 +1,9 @@
+{
+  "name": "ev-e0269k-forcefam",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f1e0c30", "0x6f1e0cf0", "0x6f1f1b00", "0x6f1f7870", "0x6f1e6a40"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2123d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e6b10"}}
+  ]
+}
