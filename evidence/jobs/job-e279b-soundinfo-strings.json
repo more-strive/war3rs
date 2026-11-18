@@ -1,0 +1,32 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "UnitAckSounds",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "SoundInfo",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": ".slk",
+    "mode": "literal",
+    "case_sensitive": true
+   }
+  }
+ ]
+}

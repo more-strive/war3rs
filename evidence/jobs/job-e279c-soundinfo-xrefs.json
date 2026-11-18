@@ -1,0 +1,32 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f9893e8"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f989104"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f951f04"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fb69510"
+   }
+  }
+ ]
+}

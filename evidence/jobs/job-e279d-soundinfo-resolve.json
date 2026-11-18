@@ -1,0 +1,33 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f32f579"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f339535"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6fa50dfc"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f988680",
+    "length": 288
+   }
+  }
+ ]
+}

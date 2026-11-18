@@ -1,0 +1,51 @@
+file=UI\SoundInfo\UnitAckSounds.slk bytes=383604 sha256=1b9c0d2ccd6379a427a3b67f5816a749d9dd46dee561e5a9a31343e53d5732c7 err=None
+[A] head-30
+ID;PWXL;N;E
+B;X15;Y1156;D0
+C;X1;Y1;K"SoundName"
+C;X2;K"FileNames"
+C;X3;K"DirectoryBase"
+C;X4;K"Volume"
+C;X5;K"Pitch"
+C;X6;K"PitchVariance"
+C;X7;K"Priority"
+C;X8;K"Channel"
+C;X9;K"Flags"
+C;X10;K"MinDistance"
+C;X11;K"MaxDistance"
+C;X12;K"DistanceCutoff"
+C;X13;K"EAXFlags"
+C;X14;K"InBeta"
+C;X15;K"version"
+C;X1;Y2;K"ArthasWhat"
+C;X2;K"ArthasWhat1.wav,ArthasWhat2.wav,ArthasWhat3.wav,ArthasWhat4.wav,ArthasWhat5.wav"
+C;X3;K"Units\Human\Arthas\"
+C;X4;K127
+C;X5;K1
+C;X6;K0.01
+C;X7;K1000
+C;X8;K1
+C;X9;K"WANT3D,NODUPEUSERNAMES,CHANNELFULLPREEMPT,RANDOMPITCH"
+C;X10;K3000
+C;X11;K10000
+C;X12;K100000
+C;X13;K"HeroAcksEAX"
+[B] peasant-rows
+line 1907: C;X1;Y128;K"PeasantWhat"
+line 1908: C;X2;K"PeasantWhat1.wav,PeasantWhat2.wav,PeasantWhat3.wav,PeasantWhat4.wav"
+line 1922: C;X1;Y129;K"PeasantPissed"
+line 1923: C;X2;K"PeasantPissed1.wav,PeasantPissed2.wav,PeasantPissed3.wav,PeasantPissed4.wav,PeasantPissed5.wav"
+line 1937: C;X1;Y130;K"PeasantYesAttack"
+line 1938: C;X2;K"PeasantYesAttack1.wav,PeasantYesAttack2.wav,PeasantYesAttack3.wav,PeasantYesAttack4.wav"
+line 1952: C;X1;Y131;K"PeasantYes"
+line 1953: C;X2;K"PeasantYes1.wav,PeasantYes2.wav,PeasantYes3.wav,PeasantYes4.wav"
+line 1967: C;X1;Y132;K"PeasantReady"
+line 1968: C;X2;K"PeasantReady1.wav"
+line 1982: C;X1;Y133;K"PeasantWarcry"
+line 1983: C;X2;K"PeasantWarcry1.wav"
+[C] counts rows=17344
+header: C;X1;Y1;K"SoundName"
+[D] flags-census
+  1155 'WANT3D,NODUPEUSERNAMES,CHANNELFULLPREEMPT,RANDOMPITCH'
+  1 'Flags'
+variant-count single=439 multi=717
