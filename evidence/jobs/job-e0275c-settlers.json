@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0275 c——微刀补齐：①FUN_6f0aa210 体（APPLY &2 支主色 setter——rt+0x1f4 写方+副作用族）；②FUN_6f120682 汇编（屏带解析名有效性检查的 Storm thunk 序号身份）；③DAT_6fbe55a0 消费方 0x6f2b2dc1 宿主归体；④DAT_6fbb9ca8 写形 70 候选的指令对齐裁决（五带各取一站 inspect_native_instruction：trigger 带 0x6f2495b6/选项带 0x6f28f358/0x6f2905cc/0x6f295167/档案带 0x6f2a135d）；⑤FUN_6f0820b0 体（token 0x172 FontJustificationOffset 定义侧写站核——def+0x1d8/0x1dc 两 float）；⑥FUN_6f0a9fe0 体（mask 8 影偏 setter——rt+0x208/+0x20c 写方核）；⑦+0xac dword 写形扫描；⑧CTextFrame ctor FUN_6f0a9000 体（+0xac 初始化面）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0aa210" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f120682" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2b2dc1" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2495b6" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f28f358" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2905cc" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f295167" } },
+  { "tool": "inspect_native_instruction", "args": { "address": "0x6f2a135d" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0820b0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a9fe0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a9000" } },
+  { "tool": "search_bytes", "args": { "pattern": "89 ?? ac 00 00 00", "limit": 1000 } }
+ ]
+}

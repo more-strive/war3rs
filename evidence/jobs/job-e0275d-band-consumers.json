@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0275 d——终批微刀：①FUN_6f2a1f40 体（CGlueMgr 构造尾→屏带名缓冲填充站——屏带字体名的配置侧来源）；②FUN_6f2b2d60 体（DAT_6fbe55a0 屏带字体唯一消费带）；③FUN_6f09ca50 体+callers（帧 +0xac alpha 字节写方候选——88 ?? ac 形唯二命中之一，0x6f09c 帧带）；④钩安装方间接形扫描（MOV reg,imm/LEA/PUSH imm 三形装 0x6fbb9ca8 地址——绝对写三形已零，本批判「静态无安装方」是否成立）；⑤键名池 0x6f97b4d4 字节读（ChatFont 键串核对）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a1f40" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b2d60" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09ca50" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f09ca50" } },
+  { "tool": "search_bytes", "args": { "pattern": "b8 a8 9c fb 6f", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "8d ?? a8 9c fb 6f", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "68 a8 9c fb 6f", "limit": 100 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f97b4d4", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f97b4b8", "length": 32 } }
+ ]
+}

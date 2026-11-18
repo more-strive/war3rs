@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0275 g——微刀（--calls 直投，job 档后补录保证可重投）：①FUN_6f2b52a0 callers（glue 屏装载带归属）；②FUN_6f288840 体（CLoading 域代表消费站：TEXT 帧创建→FUN_6f02a2f0 高→FUN_6f324ad0 名→SetFont）",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f2b52a0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f288840" } }
+ ]
+}

@@ -1,0 +1,160 @@
+# E-0275 摘要：菜单字体装载/逐控件选择/文字状态颜色（probe_e0275_fontchain.py v1）
+
+## 0. 输入身份
+
+- Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+- raw[a] out-20261118100525-e0275a-fontsel-colors-f4u7.json sha256=9cc46f22eae1e21125aef23b1d3a4bbe130de008f15740f69bed13101be42646
+- raw[b] out-20261118102449-e0275b-writers-scan-mpl8.json sha256=310a649a4de72fb763e3d9c02ae642603968335d92ce4350b77530b7423d1702
+- raw[c] out-20261118102945-e0275c-settlers-g22l.json sha256=a6c9f3707ec2d5df63b21c03f0650da7ef95a45034ebdc88cf0f9ec6f858f01b
+- raw[d] out-20261118103414-e0275d-band-consumers-n1wa.json sha256=7f3cc89d5ce77dc1effc4190e23a2250ed97920cb157e6e83773408878480201
+- raw[e] out-20261118103651-e0275e-masterfont-consumers-tq9k.json sha256=48ac6e23bc6dfa7de624554659eb57ca05e1ecfbb993c60d2c6c9d6b865ea24b
+- raw[f] out-20261118103723-e0275f-masterfont-reps-e2pu.json sha256=1012b700965840119a90b6d7111a9f4c402ebca9a184c656e115692ba97fb037
+- raw[g] out-20261118103822-job-yx6q.json sha256=57abdd508ef08c20aa668366a69271265c3e8b26db56c4df3d1579a7a533121a
+
+## 1. APPLY FUN_6f092fd0 全体（e0275a）
+
+```c
+void FUN_6f092fd0(undefined4 param_1,undefined4 param_2,uint param_3)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  FUN_6f092c50(param_1,param_2,param_3);
+  if ((*(byte *)(in_ECX + 400) & 0x90) != 0) {
+    FUN_6f0a9390(((((int)(*(float *)(in_ECX + 0x1c8) * 255.0) & 0xffU) << 8 |
+                  (int)(*(float *)(in_ECX + 0x1cc) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(in_ECX + 0x1d0) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(in_ECX + 0x1d4) * 255.0) & 0xffU,in_ECX + 0x1d8);
+  }
+  if (*(float *)(in_ECX + 0x1f0) != 0.0) {
+    FUN_6f0a9f70(*(float *)(in_ECX + 0x1f0));
+  }
+  if (*(int *)(in_ECX + 0x1e8) != 0) {
+    uVar1 = FUN_6f096ac0();
+    FUN_6f0aa130(uVar1);
+  }
+  if (*(int *)(in_ECX + 0x1ec) != 0) {
+    FUN_6f0a93e0(*(int *)(in_ECX + 0x1ec));
+  }
+  if ((*(byte *)(in_ECX + 400) & 8) != 0) {
+    FUN_6f0a9fe0(*(undefined4 *)(in_ECX + 0x1e0),*(undefined4 *)(in_ECX + 0x1e4));
+  }
+  if ((*(byte *)(in_ECX + 400) & 0x20) != 0) {
+    FUN_6f0a9fc0(*(undefined4 *)(in_ECX + 500));
+  }
+  if ((*(byte *)(in_ECX + 400) & 0x40) != 0) {
+    FUN_6f0aa2b0(*(undefined4 *)(in_ECX + 0x1f8));
+  }
+  if ((*(byte *)(in_ECX + 400) & 2) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x198) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x19c) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1a0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1a4) * 255.0) & 0xffU;
+    FUN_6f0aa210(&param_3);
+  }
+  if ((*(byte *)(in_ECX + 400) & 4) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x1a8) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x1ac) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1b0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1b4) * 255.0) & 0xffU;
+    FUN_6f0aa280(&param_3);
+  }
+  if ((*(uint *)(in_ECX + 400) & 0x100) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x1b8) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x1bc) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1c0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1c4) * 255.0) & 0xffU;
+    FUN_6f0aa240(&param_3);
+  }
+  if ((*(byte *)(in_ECX + 400) & 1) != 0) {
+    FUN_6f09cea0(*(undefined4 *)(in_ECX + 0x194));
+  }
+  return;
+}
+```
+
+- [PASS] APPLY 体含 &2 主色支（FUN_6f0aa210 ← def+0x198..0x1a4 ARGB 打包）
+- [PASS] APPLY 支序=影色90→字距→Text→旗标→影偏8→JustH20→JustV40→主色2→高亮4→禁用100→字号1（单调递增）
+- [PASS] APPLY ARGB 打包=四 float×255 &0xff（R<<24|G<<16|B<<8|A）
+## 2. 槽66 FUN_6f0aa2d0 关键窗（e0275a 汇编）
+
+```asm
+0x6f0aa34b: CALL 0x6f0be360
+0x6f0aa35b: CALL 0x6f0a9490
+0x6f0aa364: MOV EAX, dword ptr [ESI + 0x1fc]
+0x6f0aa36c: LEA ECX, [ESI + 0x1f4]
+0x6f0aa375: CALL 0x6f0a9700
+0x6f0aa381: CALL 0x6f0a9490
+0x6f0aa38e: CALL 0x6f0be360
+0x6f0aa39b: CALL 0x6f0be380
+0x6f0aa3a8: CALL 0x6f0be360
+0x6f0aa3b1: MOV EAX, dword ptr [ESI + 0x1f8]
+0x6f0aa3b9: MOV EAX, dword ptr [ESI + 0x1f4]
+0x6f0aa3c2: MOVSS XMM0, dword ptr [ESI + 0x114]
+0x6f0aa3ca: MOVSS XMM1, dword ptr [ESI + 0x20c]
+0x6f0aa3d2: MOVSS XMM2, dword ptr [ESI + 0x208]
+0x6f0aa3de: MOV AL, byte ptr [ESI + 0xac]
+0x6f0aa3e9: ADDSS XMM1, dword ptr [ESI + 0xf8]
+0x6f0aa3fa: ADDSS XMM2, dword ptr [ESI + 0xfc]
+0x6f0aa48c: CALL 0x6f0a9490
+0x6f0aa49b: LEA EDX, [ESI + 0x210]
+0x6f0aa4ac: CALL 0x6f17f660
+```
+
+- [PASS] 灰化实参=ECX&rt+0x1f4（主色原址）→EDX&局部（LEA ECX,[ESI+0x1f4]+LEA EDX,[EBP-4]+CALL 6f0a9700）
+- [PASS] 原点位移对=rt+0x20c/rt+0x208（MOVSS 读=float）×rt+0x114+帧原点 0xf8/0xfc
+- [PASS] alpha 字节=frame+0xac（MOV AL,[ESI+0xac]→局部低字节）
+- [PASS] 阴影支=flags bit4 门→影色 [ESI+0x200]+LEA EDX,[ESI+0x210]→FUN_6f17f660
+- [PASS] 状态门=域A bit1（6f0be360(1)）/HIGHLIGHTONMOUSEOVER 0x200/悬停 0x10/域B bit1(6f0be380(1))∧按下 bit2
+## 3. 屏带 FUN_6f2e50d0 汇编（e0275a）
+
+```asm
+0x6f2e50d0: PUSH ESI
+0x6f2e50d1: MOV ESI, ECX
+0x6f2e50d3: MOV ECX, dword ptr [0x6fbe55a0]
+0x6f2e50d9: TEST ECX, ECX
+0x6f2e50db: JZ 0x6f2e50ec
+0x6f2e50dd: CALL 0x6f04f1a0
+0x6f2e50e2: MOV dword ptr [0x6fbe55a0], 0x0
+0x6f2e50ec: PUSH 0x7fffffff
+0x6f2e50f1: PUSH ESI
+0x6f2e50f2: XOR EDX, EDX
+0x6f2e50f4: MOV ECX, 0x6f97756c
+0x6f2e50f9: CALL 0x6f324ad0
+0x6f2e50fe: PUSH EAX
+0x6f2e50ff: CALL 0x6f120682
+0x6f2e5104: TEST EAX, EAX
+0x6f2e5106: JZ 0x6f2e511e
+0x6f2e5108: PUSH ECX
+0x6f2e5109: XOR EDX, EDX
+0x6f2e510b: MOV dword ptr [ESP], 0x3c23d70a
+0x6f2e5112: MOV ECX, ESI
+0x6f2e5114: CALL 0x6f17f870
+0x6f2e5119: MOV [0x6fbe55a0], EAX
+0x6f2e511e: POP ESI
+0x6f2e511f: RET
+```
+
+- [PASS] 屏带=关旧 DAT_6fbe55a0→FUN_6f324ad0(ECX=0x6f97756c"MasterFont",EDX=0)→Ordinal_509 比较→FUN_6f17f870(0.01f)
+- [PASS] FUN_6f12069a/6f1206a6=Ordinal_279/280 thunk 体（face 装载开档/关档）
+- [PASS] 0x6f97b6d4 格式串="%s%u"（25 73 25 75）
+- [PASS] DAT_6fbb9ca8 读位=xref 36 站全落 FDF 装配带 0x6f090b..0x6f0967
+- [PASS] DAT_6fbb9ca8 绝对写三形（89 0d/a3/c7 05）全零命中
+- [PASS] 帧 +0xac 字节写 88 形恰二命中（SetAlpha FUN_6f09ca50+FUN_6f3718e0）
+- [PASS] 装地址三形（b8 MOV reg,imm / 8d LEA / 68 PUSH imm）全零命中（e0275d）
+- [PASS] FUN_6f0aa210=主色 setter：条件写 rt+0x1f4（+500）+脏标 +0x23c，无域B 位
+- [PASS] FUN_6f0820b0=FontJustificationOffset 定义侧写站：def+0x1d8/0x1dc 两写+掩码 |=0x80
+- [PASS] FUN_6f0a9fe0=FontShadowOffset→rt+0x208/+0x20c 两写+脏标 0x22c/0x230
+- [PASS] FUN_6f120682=JMP [0x6f94e6b4]（IAT 槽；身份=Storm!509，见零桥节）
+- [PASS] IAT 0x6f94e6b4 零桥解析=Storm.dll Ordinal 509（大小写不敏感比较）
+- [PASS] FUN_6f2a1f40=屏带名缓冲填充：偏好 0x4e→FUN_6f2a1ee0("ChatFont%u")读→失败回退 FUN_6f324ad0+Ordinal_501
+- [PASS] FUN_6f09ca50=SetAlpha(byte,propagate)：写 this+0xac（ECX[0x2b]）+vt+0xa4 通知+子链递归
+- [PASS] FUN_6f2b2d60=CGlueMgr 卸载尾（断言串 CGlueMgr.cpp）：释放 DAT_6fbe55a0/DAT_6fbe559c=屏带字体仅建/释零消费
+- [PASS] DAT_6fbe55a0 xref=5 站（2=FUN_6f2b2d60 释放，3=FUN_6f2e50d0 建/关）
+- [PASS] "MasterFont" 串（0x6f97756c）立即数引用=63 站（glue 屏带+对局带按名解析侧）
+- [PASS] 代表消费体 FUN_6f2b52a0=屏带文本帧字体安装环（324ad0×8+SetFont×8）
+- [PASS] FUN_6f2b52a0 callers={0x6f2e7ed0,0x6f2efb20}（glue 屏装载带）
+- [PASS] 代表体 FUN_6f288840（CLoading 域）=TEXT 帧 FUN_6f0a9560→FUN_6f02a2f0(高)→324ad0→SetFont
+- [PASS] 零桥 0x6f97b4d4="ChatFont"
+- [PASS] 零桥 0x6f97b4b8="FontHeights"

@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0275 a——菜单字体装载/逐控件选择/文字状态颜色（取证窗）：①APPLY FUN_6f092fd0 体+汇编（E-0236 沿留 FontColor rt+0x1f4 专条裁决——def+0x190 掩码 bit2 支是否存在）；②FUN_6f2e50d0 汇编（屏带全局字体 DAT_6fbe55a0 创建：FUN_6f324ad0 版本化名解析/Ordinal_509 比对/FUN_6f17f870 隐参——E-0236①『caller 侧先解析先例』的先例本体）；③FUN_6f2a1ee0 汇编（ChatFont 键读：DAT_6f97b6d4 格式串+FUN_6f02a420 实参——E-0272 增补刀二字体差异支的上游）；④FUN_6f12069a/6f1206a6 体（face 装载带内层开档读体——E-0150 未决⑤，E-0236 未决①『读 obj+0xac 后的开档路径』）；⑤槽66 FUN_6f0aa2d0 汇编（FUN_6f0a9700 灰化实参接线+发射原点偏移对 +0x208/+0x20c vs +0x210/+0x214 裁决）；⑥DAT_6fbb9ca8 xrefs（运行期字体名钩安装方——E-0236 未决③）；⑦DAT_6fbe55a0 xrefs（屏带字体消费方）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f092fd0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f092fd0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2e50d0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f2a1ee0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f12069a" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1206a6" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0aa2d0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f97b6d4", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb68fb4", "length": 24 } },
+  { "tool": "xrefs", "args": { "address": "0x6fbb9ca8" } },
+  { "tool": "xrefs", "args": { "address": "0x6fbe55a0" } }
+ ]
+}

@@ -1,0 +1,70 @@
+# E-0275 资源侧摘要（probe_e0275_fontres.py v1；零桥 MPQ 本地解析）
+
+## 1. Fonts\ 目录普查（listfile 面 + 候选名哈希面）
+
+### war3.mpq sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+- listfile 条目 10682，Fonts\ 前缀 6：
+  - Fonts\DFHeiMd.ttf block=2028 real=1603592 comp=742680 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+  - Fonts\FRIZQT__.TTF block=2030 real=62316 comp=40476 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+  - Fonts\NIM_____.ttf block=2031 real=143708 comp=108390 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+  - Fonts\dffn_b31.ttf block=2027 real=4418256 comp=3492818 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+  - Fonts\dfst-m3u.ttf block=2029 real=6221576 comp=4576281 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+  - Fonts\tt5500m_.ttf block=2032 real=5034348 comp=4170836 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+- 候选名哈希命中：['Fonts\\dfst-m3u.ttf', 'Fonts\\frizqt__.ttf', 'fonts\\frizqt__.ttf']
+
+### War3x.mpq sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+- listfile 条目 5841，Fonts\ 前缀 0：
+- 候选名哈希命中：（零）
+
+### War3xLocal.mpq sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+- listfile 条目 1133，Fonts\ 前缀 0：
+- 候选名哈希命中：（零）
+
+### War3Patch.mpq sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+- listfile 条目 768，Fonts\ 前缀 2：
+  - Fonts\DFHeiMd.ttf block=111 real=1603592 comp=675480 flags=EXISTS|COMP2
+  - Fonts\dffn_b31.ttf block=110 real=4418256 comp=3161448 flags=EXISTS|COMP2
+- 候选名哈希命中：（零）
+
+## 2. 覆盖序 Fonts\ 合成表（后档覆盖前档）
+
+- Fonts\DFHeiMd.ttf <- War3Patch.mpq real=1603592 flags=EXISTS|COMP2
+- Fonts\FRIZQT__.TTF <- war3.mpq real=62316 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+- Fonts\NIM_____.ttf <- war3.mpq real=143708 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+- Fonts\dffn_b31.ttf <- War3Patch.mpq real=4418256 flags=EXISTS|COMP2
+- Fonts\dfst-m3u.ttf <- war3.mpq real=6221576 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+- Fonts\tt5500m_.ttf <- war3.mpq real=5034348 flags=EXISTS|FIXKEY|ENCRYPTED|COMP2
+
+## 3. UI\war3skins.txt 全文字体面
+
+### war3.mpq sha256=f5d6a21259d178023172c0c3f1055cac4c01a39e26d2408b0317658c717e83e4 len=30997
+  Skins=Orc,Human,NightElf,Undead
+  [Human]
+  [Orc]
+  [NightElf]
+  [Undead]
+  [Default]
+  MasterFont=Fonts\dfst-m3u.ttf
+  MessageFont=Fonts\dfst-m3u.ttf
+  ChatFont=Fonts\dfst-m3u.ttf
+  EscMenuTextFont=Fonts\dfst-m3u.ttf
+  InfoPanelTextFont=Fonts\dfst-m3u.ttf
+  TextTagFont=Fonts\dfst-m3u.ttf
+
+## 4. config.txt LANGID（FUN_6f175e20 读点，E-0096 事实②）
+
+### war3.mpq sha256=c062b15128ea6f3732fa5f5faae28109d28ca91f1a1a7f17bb94cf73b5dc9286 len=1676
+  [[Game]] LANGID=0x00000804
+  [[Battle.net]] LANGID='zhCN'
+
+## 5. FDF Font 属性值域复核（引用 E-0096 事实⑤，锚两点）
+
+- 值域全集 = {MasterFont, EscMenuTextFont, InfoPanelTextFont}（E-0096 事实⑤，
+  probe_e0096_fdf_fontattr.py 63 档普查；本探针不重复，零冲突即为复核通过）。
+
+## 断言
+
+- [PASS] Fonts\FRIZQT__.TTF 在覆盖序合成表（E-0105 锚在档）
+- [PASS] FRIZQT real size == 62316（E-0105 锚）
+- [PASS] FDF/config 名面（MasterFont 等）四档零在档（恒等绑定⇒按名开档必 miss）
+- [PASS] Fonts\dfst-m3u.ttf（war3skins MasterFont 映射值）在档性记录

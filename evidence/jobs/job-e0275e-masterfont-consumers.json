@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0275 e——『MasterFont』串（0x6f97756c）glue 63 立即数消费侧形态定谳：资源面已证 FDF 名（MasterFont 等）四档零在档=按名开档必败，而菜单中文必须经 dfst-m3u.ttf——候选机制=glue 屏带以 MasterFont 为键查 war3skins/config 取实文件名。①xrefs 0x6f97756c 全表；②代表站 2-3 体（含 FUN_6f0999b0 默认档带/TEXT 创建站带候选）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "xrefs", "args": { "address": "0x6f97756c" } }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0275 b——写方/读方字节扫描（Game.dll Ghidra 段内初始化内存）：①CTextFrame rt+0x1f4（主色）写方族 MOV [reg+0x1f4],reg/imm 与读方；②rt+0x210/+0x214（FontJustificationOffset float 对，构造 ±1/64）读方族；③DAT_6fbb9ca8 直接写形三型（MOV [addr],ECX/EAX/imm）；④帧 +0xac alpha 字节写方（88 /r disp32）——E-0223 未决②同类洞（文本 alpha 来源）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "89 ?? f4 01 00 00", "limit": 1000 } },
+  { "tool": "search_bytes", "args": { "pattern": "c7 ?? f4 01 00 00", "limit": 1000 } },
+  { "tool": "search_bytes", "args": { "pattern": "8b ?? f4 01 00 00", "limit": 1000 } },
+  { "tool": "search_bytes", "args": { "pattern": "8b ?? 10 02 00 00", "limit": 1000 } },
+  { "tool": "search_bytes", "args": { "pattern": "8b ?? 14 02 00 00", "limit": 1000 } },
+  { "tool": "search_bytes", "args": { "pattern": "89 0d a8 9c fb 6f", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "a3 a8 9c fb 6f", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "c7 05 a8 9c fb 6f", "limit": 100 } },
+  { "tool": "search_bytes", "args": { "pattern": "88 ?? ac 00 00 00", "limit": 1000 } }
+ ]
+}

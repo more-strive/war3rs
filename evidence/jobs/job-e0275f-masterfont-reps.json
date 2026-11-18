@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0275 f——MasterFont 63 消费站代表体：①resolve 0x6f2b5442/0x6f28898e/0x6f2e4f3c 宿主；②若 procedure_pseudo_code 支持内址则直接取体（不支持则下刀按 resolve 结果重投）",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2b5442" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28898e" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e4f3c" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b5442" } }
+ ]
+}
