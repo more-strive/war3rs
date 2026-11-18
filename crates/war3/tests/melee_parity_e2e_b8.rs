@@ -36,6 +36,7 @@ use war3::mpq::{crypt::CryptTable, Archive};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::{VmError, VmExit};
+use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::world_entry::WorldEntryChain;
 use war3::worldstart::WorldStartHost;
 
@@ -46,16 +47,15 @@ const CORPUS: &str = concat!(
 
 /// 帧参数：25ms 步 × 120 帧 = 3.0s 游戏时（bj 补检 2.0s timer 落在窗内）。
 const FRAME_MS: i32 = 25;
-/// 帧预算（默认 120；B8_FRAMES 覆写——25ms×120=3.0s 墙钟→1.8s 游戏时
-/// （60ms/turn）。**窗口上界=2.0s 补检 fire 前**：bj 2.0s 启动补检动作环
-/// fire 后挂起（JASS 动作内无限 loop 嫌疑——某 loop 出口依赖的 native
-/// 返回面与引擎分叉），定位=未决①（battle-parity 台账），窗内三面验收
-/// 照常成立。
+/// 帧预算（默认 200；B8_FRAMES 覆写——25ms×200=5.0s 墙钟→3.0s 游戏时
+/// （60ms/turn）**含 2.0s 补检 fire 窗**。〔2026-11-19 勘正：早记「2.0s
+/// 动作环挂起」=编译竞争假象——真 bug=period==0 同批无限环（tick 到期
+/// 批修复）；200 帧穿火窗实测 0.09s 全绿，未决①销案。〕
 fn frames_budget() -> usize {
     std::env::var("B8_FRAMES")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(120)
+        .unwrap_or(200)
 }
 
 /// 从 MPQ 档内提取地图到临时盘（序号唯一路径防并行互踩）。
@@ -210,6 +210,10 @@ struct B8Run {
     game_ms: i32,
     /// 世界单位集终态（地图相关观测面）。
     world_units: usize,
+    /// 2.0s 补检动作环真实执行至首个结构化拒面（TimerHandlerRun→Err
+    /// GetPlayerStructureCount——MeleeCheckForLosersAndVictors 首触
+    /// E-0278 拒面）。
+    alliance_check_rejected: bool,
     digest: u64,
 }
 
@@ -299,6 +303,7 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
             fires: 0,
             game_ms: 0,
             world_units: 0,
+            alliance_check_rejected: false,
             digest: h.finish(),
         };
     }
@@ -390,10 +395,14 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
     game_ms.hash(&mut hasher);
     // 地图相关观测面：世界单位集（Booty 59 vs LT 121——melee 起始单位
     // 逐图不同）+fire 总数。
-    let world_units = chain
-        .script_exec_mut()
-        .map(|e| e.core.world_unit_count())
-        .unwrap_or(0);
+    let exec = chain.script_exec_mut().expect("车道在场");
+    let world_units = exec.core.world_unit_count();
+    // 2.0s 补检动作环执行证据：journal 中 TimerHandlerRun 结局为
+    // GetPlayerStructureCount 拒面（E-0278 计数器写方未证拒——当前能力
+    // 边界的如实断言）。
+    let alliance_check_rejected = exec.core.trigger_journal().iter().any(
+        |e| matches!(&e.op, TriggerJournalOp::TimerHandlerRun { outcome: Err(err), .. } if matches!(err, VmError::NativeUnsupported { name, .. } if name == "GetPlayerStructureCount")),
+    );
     world_units.hash(&mut hasher);
     fires.hash(&mut hasher);
     let digest = hasher.finish();
@@ -406,6 +415,7 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
         fires,
         game_ms,
         world_units,
+        alliance_check_rejected,
         digest,
     }
 }
@@ -427,7 +437,11 @@ fn b8_melee_maps_full_chain_and_fires() {
         assert!(run.gate_opened, "{tag} 开跑站");
         assert_eq!(run.frames, frames_budget(), "{tag} 帧预算全走");
         assert!(run.fires > 0, "{tag} 补检 timer 应 fire（2.0s<3.0s 窗）");
-        assert!(run.game_ms >= 1500, "{tag} 世界钟走时（窗内多轮 turn）");
+        assert!(run.game_ms >= 2000, "{tag} 世界钟走时（2.0s 火窗穿过）");
+        assert!(
+            run.alliance_check_rejected,
+            "{tag} 2.0s 补检动作环应真实执行至 GetPlayerStructureCount 拒面"
+        );
         eprintln!(
             "{tag}: fires={} game_ms={} digest={:016x}",
             run.fires, run.game_ms, run.digest
