@@ -1,0 +1,181 @@
+E-0276 菜单模型动画求值/骨骼调色板/相机取证汇总（自足版）
+subject=Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+共享热桥 Ghidra 12.1.4（driver 31348 冷导入一次付清后全程热）；20 有效 job（a2/a3..t 前缀）
++2 件死驱动窗口零证据件（e0274a-palsrc/e0276a2，target_unavailable 全错，如实留档）。
+真档锚探针=probe_e0276_menu_anim_anchors.py v1（双跑同 sha256
+177fb91a6ee438878757a7624b66c90216337a96ac504d9e6cf3735d3a4ec00b）。
+
+== raw 账本（evidence/raw/，sha256 前 16）==
+a1fc6350cc4be4fa out-20261118095533-e0274a-palsrc-modelhost-m3gc.json  全 target_unavailable（驱动崩溃窗口，零证据）
+ca02f05ca2665640 out-20261118100413-e0276a2-palsrc-asm-retry-9ns3.json 同上（零证据）
+3a135ad815cfaea6 out-20261118100813-e0276a3-palsrc-full-o82w.json      FUN_6f13a510 asm+FUN_6f7668d0+发射/提交 9 体
+c58dd9a8517f52cf out-20261118102651-e0276c-updhost-palglobal-vq8d.json  FUN_6f766840/6f138ee0/6f13a0b0+callees+DAT_6fbc6bd0 xrefs
+9e813cbb9c984d7d out-20261118102807-e0276d-palblock-locate-kj6j.json    FUN_6f139060 callers+DAT_6fbc6bd8 xrefs+0x6f944960 字节
+563ee14f746efb5d out-20261118102900-e0276e-palwriter-hunt-m05i.json     FUN_6f12e900 等 5 体+0x6f944970 not_in_procedure
+1ea02fefdff8a5f1 out-20261118103005-e0276f-evalcore-soya.json           FUN_6f12f2f0/6f138ff0/6f12e600/6f12ff90 等
+e2935b17a3d3fb0b out-20261118103129-e0276g-evaltrio-2s96.json           FUN_6f780120/6f12e200/6f12f0a0/6f12e870/6f12eb70
+129627061aa261b0 out-20261118103307-e0276h-localcompose-x8qh.json       FUN_6f12e870/840/8b0/7b0/820/890/eb70/ec90/f3b0/f7e0
+a36bcde2aeff2a9f out-20261118103414-e0276i-poseeval-ckvm.json           FUN_6f12ede0/6f77c260 等
+19ea10d142d2fcca out-20261118103513-e0276j-posearms-7ymx.json           FUN_6f77cc30/6f77cab0
+524d91a12ccb45a2 out-20261118103539-e0276k-poseinner-92zg.json          FUN_6f77bfe0/a650/c4f0/c360/c3d0/c440/e290/cf50
+eae94f0fc37b2054 out-20261118103721-e0276b-cams-bandcons-zipb.json      CAM ctor+3D 姿态带+变换槽族+cinematic 双路
+60c8dbb30a724498 out-20261118103814-e0276l-sampler-i153.json            FUN_6f77a940/a520/c730/c700/b190/b0e0/fb40/db20
+ac3e94606532b899 out-20261118103850-e0276m-interp-ye87.json             FUN_6f789eb0/6f77a720/6f77aa80
+ccfd70cb79dc4125 out-20261118104049-e0276n-formulas-defe.json           公式 wrapper+帧推进/全局序列定位/跨度
+f43fa58a33da398b out-20261118104123-e0276o-math-49p9.json               FUN_6f789510/1d0/e90+FUN_6f789940/e30/8c0
+8ed894c2932bc5e4 out-20261118104206-e0276p-caminstall-jxsn.json         FUN_6f7637e0/6f199dd0/6f19a2f0/6f190160
+eac197a6b79c5c92 out-20261118104341-e0276q-final-y840.json              FUN_6f7897f0+c730/19a2f0+1d0/e90 asm
+c36638f8bdf1f1b0 out-20261118104425-e0276r-basistables-rg5w.json        基表 128B 直读+a720 asm
+e444b326e3bc8cde out-20261118104531-e0276s-operandmap-nb54.json         FUN_6f789ab0/6f789b90 asm（操作数映射）
+1420209cd460a108 out-20261118104603-e0276t-posewrite-hhvz.json          FUN_6f77b710/6f77b7a0（可见度/色轨）
+
+== ① 插值公式（Q2，字节+asm 级闭合）==
+分派体 FUN_6f77a720(locator, span, out)（ECX=求值上下文 ctx）：
+- lineType = [ctx+0x18]（u32）；跨度 span=FUN_6f78a1b0(a,b,dur)=t(b)−t(a)，负则 +dur（回绕跨度）；
+  t=[locator+8]/span（帧内时间/跨度）。
+- lineType>3：返回不写 out。
+- default（含 0）：out = *(帧A记录+4) —— 首帧值保持，无插值。
+- 1 线性 FUN_6f789510：out=(1−t)·a.value + b.value·t。
+- 2 【Hermite 基，表 @0x6fb6a8b0】/ 3 【Bezier 基，表 @0x6fb6a8f0】共用壳
+  FUN_6f7891d0(2)/FUN_6f788e90(3)：四基系数=FUN_6f7897f0(t) 对 4 行三次多项式
+  （Horner ((c0·t+c1)·t+c2)·t+c3，行距 0x10，函数体仅此一式）：
+    lineType2 表（Hermite）：row0=(2,−3,0,1)=2t³−3t²+1；row1=(1,−2,1,0)=t³−2t²+t；
+      row2=(1,−1,0,0)=t³−t²；row3=(−2,3,0,0)=−2t³+3t²。
+    lineType3 表（Bezier）：row0=(−1,3,−3,1)=(1−t)³；row1=(3,−6,3,0)=3t(1−t)²；
+      row2=(−3,3,0,0)=3t²(1−t)；row3=(1,0,0,0)=t³。
+  公式（asm 钉操作数，FUN_6f789ab0 wrapper：ECX=a+4、EDX=a+0xc、栈参=b+8、b+4）：
+    out = a.value·φ0(t) + a.outTan·φ1(t) + b.inTan·φ2(t) + b.value·φ3(t)
+  （切线直接作控制点/切矢用，无跨度归一化；帧记录={time@0,value@4,inTan@8,outTan@0xc} dim1）。
+**勘正社区口径**：引擎 lineType2=Hermite、lineType3=Bezier（与通行 MDX 说明相反，
+基表字节直证）；anima.rs 现行「2=Bezier/3=Hermite」承载为标注级勘正候选（写码窗消费）。
+
+== ② 序列选择与采样时间（Q1，结构级闭合）==
+定位体 FUN_6f789eb0(track, node)（ECX=ctx）→ locator{帧a,帧b,帧内时间}：
+- 全局序列支：track 头 globalSeqId≠−1（[ctx+0x14]）→ FUN_6f789960(GLBS 时长, track, locator)：
+  时间 FUN_6f7898c0 对 GLBS 时长取模回绕；单帧→帧内=时长−t(帧)；尾帧处帧 b 回绕 0（循环）。
+- 序列支：节点+0x58=序列号（byte）；[ctx+0xc]+seq*8={首帧, 帧数}；帧数 0→返 0（无轨）。
+  每序列当前时间 = [[节点+8]+seq*0x10]；序列区间端 = 运行期序列记录(0x8c 步)@[[ctx+0x18] 基]+seq*0x8c+4。
+  非循环门=节点 flags(0x54) bit0（置位→帧对钳尾帧=尾帧保持；清位→帧 a 达尾后 FUN_6f789830
+  前向扫描 t(i+1)≤time 且 FUN_6f789830 尾即停+eb0 头部回绕支）。
+  帧推进 FUN_6f789830：从当前帧向后扫（FUN_6f789940=帧记录取址 ctx+0 基+idx*步长；
+  FUN_6f789e30=下一帧 +8 字距）；单帧序列恒首帧。
+- 采样入口族：FUN_6f77a940(track,默认值 1.0,out)（可见度/alpha 用）；
+  FUN_6f77a9e0（vec3=色轨）→ 内部同核。返回 0=取默认值。
+
+== ③ 节点矩阵/姿态（Q3，半闭）==
+- 姿态矩阵槽位系统：姿态阵基 DAT_6fbc6b60（0x30 步/门 DAT_6fbc6b5c/游标 DAT_6fbc6b78/
+  分配 FUN_6f12e840〔容量不足 FUN_6f12fe10 扩〕/取址 FUN_6f12e870=idx*0x30+基）；
+  索引映射 DAT_6fbc6b70 u32 阵（门 DAT_6fbc6b6c/分配 FUN_6f12e7b0/初值 −1 FUN_6f12e890）。
+- 全局矩阵栈 DAT_6fbee648（12 浮点=3×4 步进；E-0254 未决⑥ 0x6f7801b0 同栈互证）：
+  根 FUN_6f12f0a0(scale, 相机目标, 相机位置)（callers 含模型带 0x6f74e930/0x6f752f20/0x6f7637e0
+  +glue/单件带）——scale≠1.0（ε=9.536743e-07）置节点+0x94 bit2；根矩阵 12 浮点→节点+0x64..+0x90
+  （=FUN_6f13a510 位置变换所用同一矩阵）；压栈（顶 12 浮点→下一槽）→FUN_6f780120（变换对象
+  +0..0xb 12 浮点直拷栈顶）→子件 FUN_6f12e900（+0x94 bit4 全量）/FUN_6f12eb70（轻量）。
+- 子件 FUN_6f12f2f0：压栈→FUN_6f12e870（姿态取址）→FUN_6f780120（局部矩阵入栈）→
+  栈顶 12 浮点→节点+0x64..+0x90（世界矩阵）→递归→弹栈。
+- 节点图行走器 FUN_6f77e290（FUN_6f77c260 分派：节点+0x54 bit0x80→FUN_6f77cc30/否则
+  FUN_6f77cab0；两臂=朝向向量归一〔billboard 族嫌疑〕+FUN_6f77a650（栈顶行提取×4+
+  FUN_6f77b190/b0e0）+FUN_6f77c4f0（0x28 步记录×[+0x3c]→FUN_6f77c730）+FUN_6f77c360
+  （0x10 步记录×[+0x94]→FUN_6f77c700）+FUN_6f77c3d0（0x1c 步记录×[+0x34]→FUN_6f77a520
+  =可见度轨施加+b710/b7a0）+FUN_6f77c440（0x20 步记录×[+0x8c]→FUN_6f77a940 可见度量化）
+  +FUN_6f77e290 递归+FUN_6f77cf50（节点+0x54|=1））。
+  节点对象域：+0xb0=typeId 字节（==3 经 FUN_6f77b130 门）/+0xa8=姿态阵下标
+  （[[ctx+0x11]+8]+idx*0xc 取 12 浮点）/+0xb8=u16 计数/+0xbc=子表（u32 步）。
+- **FUN_6f77c730=姿态 3×4 恒等初始化（diag 1.0）+三施加体 FUN_6f77e4f0/FUN_6f77eb40/
+  FUN_6f77fe10（=T·R·S 施加序与 PIVT/四元数消费真身——本窗未逐，残项①）**。
+- 可见度量化（FUN_6f77c440/b710/b7a0 伪码形）：t 钳 [0,1] 后
+  byte=(char)((uint)(t*255.0+512.0)>>0xe)——>>0xe 对 t≤1 恒 0=伪码伪影疑点（残项⑤）。
+
+== ④ 调色板构建链（Q4，体级闭合；E-0265 U-A/U-① 收口）==
+- 渲染调色板=全局数组 DAT_6fbc6bd0（0x30 步 3×4 矩阵条目；游标 DAT_6fbc6be4；
+  分配 FUN_6f138ff0（入参=矩阵数；>30000 清零重用；另带顶点预算 DAT_6fbda4c8>14999
+  →FUN_6f0e2df0 present）/取址 FUN_6f139060=idx*0x30+DAT_6fbc6bd0（idx==−1→0））。
+- 条目写入 FUN_6f12e600（FUN_6f12fed0 内逐渲染项：q-item+8←FUN_6f138ff0() 槽位）：
+  节点+0xf0==0→节点 12 浮点矩阵直拷单条目；≠0→循环 [节点+0xf4][i] 逐组
+  **FUN_6f12e200(组员数, 出槽)** 写 0x30 步连续条目。
+- **U-① 多骨组组合定谳（FUN_6f12e200 全分支）**：1 员=成员矩阵直拷；
+  2 员=(A+B)×0.5；3 员=(A+B+C)×0.3333333（逐分量算术平均，含出/源别名重叠守护）；
+  ≥4 员=首员拷贝→余员 FUN_6f1aaba0 累加→FUN_6f1aac20 除以 N（除数=(double)N+
+  DAT_6f9517c0[−(N>>31)]=N+0）。**等权逐分量平均，非矩阵积、非首员承载**
+  （anima.rs 首员承载=证伪，写码窗勘正）。
+- 安装（FUN_6f13a510 asm 全钉）：FUN_6f1aa530(矩阵×向量, M=[walker ctx+0x64],
+  v=[渲染对象+0x10c] 位置)→FUN_6f0cc650 可见性缓存→FUN_6f139060([q-item+8]) 取调色板；
+  渲染对象+0x104≠0（蒙皮路）：FUN_6f0e3920（EDX=调色板→+0x19c、ESI=q-item→+0x1a0）
+  +FUN_6f0e38e0(+0x224=1 CPU 蒙皮)；==0：基 B←首条目 12 浮点拷贝（FUN_6f0e39e0）或
+  FUN_6f0a3d80 恒等回退；FUN_6f139060 返 0 时同恒等回退。
+- 消费（既有）：FUN_6f0f1370 读 [device+0x19c]+idx*0x30（E-0260 ②）。
+- 提交链：FUN_6f1375c0（逐项；q1 0x14 步 {节点,+4 旗标[渲染对象+0x104 位],+8 调色板槽,
+  +0xc 层号,+0x10 键[5dword]}；FUN_6f1387e0 门；简路 FUN_6f137af0）→FUN_6f139800 flush
+  （q1 walker FUN_6f1380a0〔qsort FUN_6f1378b0 排序后逐项 FUN_6f13a780(+4&3==3)/
+  FUN_6f13a5e0〕；q2 walker FUN_6f138210 case0=FUN_6f13a0e0 模型/1=FUN_6f198c00/
+  2=FUN_6f19dff0/3=FUN_6f19bc20/4=FUN_6f13a0b0/5=函数指针）。
+- 绘制体（模型路）：FUN_6f13a0e0→FUN_6f13a510+FUN_6f13a140+恒等基 B；
+  FUN_6f13a780→FUN_6f13ac00/6f138f70（逐层 0x2c 记录发射 FUN_6f13a180：颜色调制
+  FUN_6f0e36d0/6e0/3710+FUN_6f13ac00+FUN_6f138ee0（第二流 u16 索引→FUN_6f0e35b0
+  12 顶点双流）+FUN_6f0e3520 elements）。
+
+== ⑤ 菜单驱动链与相机（Q5，半闭）==
+- 逐帧双通道（CGlueMgr）：
+  槽 11 渲染覆写 FUN_6f2d8110（E-0233/E-0059 在库）→ 分流 FUN_6f185810：
+  0 路 FUN_6f76f960=CSpawn（FUN_6f766840 惰性 getter：[模型路径单例+0x2c] 0x14B
+  CSpawn 对象）→FUN_6f7637e0→FUN_6f199dd0/FUN_6f19a2f0；
+  非 0 路 FUN_6f76f9b0=相机槽对读（FUN_6f18ea90×2=FUN_6f18e700(3) 全局变换槽 3：
+  记录 [[宿主+0x10]+3*4]，+0xd bit4→vt+4/bit2→vt+8 分派，读记录+0x1c 12B）+
+  FUN_6f190160(0)+FUN_6f7637e0(目标,位置)+FUN_6f76d1b0+FUN_6f199dd0+FUN_6f19a2f0；
+  尾 DAT_6fbe559c 门 FUN_6f878580+基类 FUN_6f0ca3c0。槽 11 内另调
+  FUN_6f18ec20(&vec3,flags)（槽 3 写：分量覆写门 bit0/1/2）×2+FUN_6f33d280
+  （=写全局 0x6fbe61b0/61b8 12B「3D 姿态带」）。
+- **FUN_6f7637e0=模型实例逐帧驱动**：逐 0x3c 步实例带（=FUN_6f76b420 收集的同带）：
+  [+0x30] 在场门/[+0x34] 旗标；scale=+0x34 bit1?0x3f800000(1.0):0x3fc00000(1.5)
+  →FUN_6f12f0a0(scale,相机目标,相机位置)（动画求值根）→FUN_6f12f7e0→FUN_6f139ae0(1)
+  写 +0x34 bit0。
+  槽 12 thunk 0x6f2d7e50=FUN_6f766840(CSpawn)+FUN_6f76b420(0x3c 带→FUN_6f139190
+  场景收集)；FUN_6f7668d0=同对（caller=世界 pass 分派器 FUN_6f76f060）。
+- CAMS 运行期（E-0235 未决10 收口）：**FUN_6f837400=CAMS ctor**：相机对象缺省
+  +0x60=0x447a0000(1000.0f)/+0x64=0x41000000(8.0f)/四键轨槽对 {+0x78..=2,
+  +0x7c..=0xffffffff}×4（KCTR/KTTR/KCRL/KCVS 槽头缺省 {2,−1}）。
+- **相机→设备终站未取（残项②）**：FUN_6f19a2f0=GfxSingletonManager（FUN_6f199dd0
+  惰性 getter DAT_6fbe3f7c）实例提交环（FUN_6f1991a0 ×[mgr+4]/[mgr+0x24]+
+  FUN_6f19f360 ×[mgr+0x14]/[mgr+0x34]+数组收缩 FUN_6f19a080）——FUN_6f1991a0/
+  FUN_6f19f360=基/投影装载真身待证。
+
+== ⑥ KEVT/媒体（Q6，未达=负观察）==
+本窗 20 有效 job 未触及 EVTS 记录 +0xb8 哨兵（E-0265 ④）读写方与事件→回投通路；
+菜单导航时长接口依赖 E-0270（本窗不开发导航）。残项③。
+
+== 数值验收输入（真档锚，probe 双跑同哈希）==
+MainMenu3d.mdx（sha256 cc2f5bc7…）：
+- 序列：Stand[0,16667)/Stand[19833,36500)/Stand Alternate[36933,53600) 全循环；
+  Morph Alternate[67700,69767) nonLoop=1（非零起点+尾帧保持锚）。
+- GLBS 37 条（含 0 与 999033）。
+- BONE 374 节点键轨 lineType 直方 {1:189,2:244,3:49}；293 轨切线非零；
+  334 轨四元数非对称；恒等四元数=(0,0,0,1.0)（分量序 xyzw、w 居末位〔文件面〕）。
+- firstKGTR=Box045d id=66 lt=1 n=4 t0=36933 v0=(0,0,−363.516)（非零起点+非零值）；
+  firstKGRT=grass id=1 lt=2 n=30 t0=0 q0=(0,0,0,1.0)。
+- PIVT 417 条全非零（首三条 (−618.774,395.035,−35.4105)/(1247.62,−166.775,69.5829)/
+  (1198.96,−135.772,79.0711)）。
+- Camera01：pos(3119.4399,139.8250,157.7810)/f32x3(0.540302,35000,500)/
+  tgt(1241.8,104.371,140.006)；KCTR 13 帧线性（maxAbs@t=53633=(−797.759,0,925.373)）；
+  KTTR 32 帧 **lt=3=Bezier**（mid@27567=(−215.206,0,−2.9413)；maxAbs@53633=
+  (−1811.5,0,1078.0601)；该帧切线 in=out=(−1811.5,0,1078.0601)〔切线=控制点锚〕）；
+  KCRL 11 帧线性全 0。
+- 多骨组样例：geoset[4] 组1=[255,256]（PIVT255=(−139.725,37.7129,350.489)/
+  PIVT256=(−139.725,41.543,350.966)）→验收预期=两矩阵逐分量 ×0.5 平均；
+  geoset[5] 组1=[0,129]/组2=[0,129,130]。
+- 非交换父子对：child=Mesh_07(id=265) q@1033=(0.003587,−0.000274,−0.009435,0.999949)
+  （主轴 z）×parent=Mesh_08(id=258) q@167=(0,−0.202583,−0.04677,−0.978148)（主轴 y）。
+MainMenu3D_exp.mdx（sha256 d974d486…）：3 序列（Stand[0,33333)/Alternate[95333,128667)/
+Morph[167600,169533) nonLoop）；BONE 163 节点 {2:156,3:99}；Camera02good
+pos(4204.58,506.313,414.757)/f32x3(1.04656,70000,331)/tgt(−1802.13,349.022,940.456)，
+KTTR 14 帧线性；非交换对 Bone40(111)×Bone36(109)。
+
+== 残项（移交）==
+① FUN_6f77e4f0/6f77eb40/6f77fe10（T·R·S 三施加序+PIVT 消费+四元数→矩阵：slerp vs
+  逐分量的裁决体；通用采样核 FUN_6f77a940/720 为逐分量标量、未见 slerp 体=负观察）。
+② FUN_6f1991a0/FUN_6f19f360（GfxSingletonManager 相机→基 A/B/投影终站）。
+③ EVTS +0xb8 游标读写方+KEVT→回投/E-0129 音频池接口。
+④ FUN_6f77b190/6f77b0e0（栈顶行提取对——逆矩阵/伴随嫌疑）与 FUN_6f77cc30/cab0
+  朝向归一臂的 billboard 语义归属。
+⑤ 可见度量化 `(t*255+512)>>14` 伪码形疑点（asm 级复核）。
+⑥ 求值上下文 ctx 布局（+0x18=lineType/+0xc 序目录/+0x14 gseq/+0 帧）逐域与
+  FUN_6f789940 步长参数（dim1/3/4 域）。

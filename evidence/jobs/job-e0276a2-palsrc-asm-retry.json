@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0274 班A 补投：procedure_assembly 0x6f13a510 + callers 0x6f7668d0（班A 首投瞬态 target_unavailable 重试）。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f13a510"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f7668d0"
+   }
+  }
+ ]
+}

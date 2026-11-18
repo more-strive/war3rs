@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0276 班N：插值公式体——FUN_6f789b90（线性）/FUN_6f789ab0（Bezier）/FUN_6f789a00（Hermite）+帧解析对 FUN_6f77bb40/6f77bb60+FUN_6f789830（帧推进/回绕）+FUN_6f789960（全局序列定位）+FUN_6f78a1b0（跨度）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f789b90",
+     "0x6f789ab0",
+     "0x6f789a00",
+     "0x6f77bb40",
+     "0x6f77bb60",
+     "0x6f789830",
+     "0x6f789960",
+     "0x6f78a1b0"
+    ]
+   }
+  }
+ ]
+}

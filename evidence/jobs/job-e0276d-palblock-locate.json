@@ -1,0 +1,30 @@
+{
+ "_comment": "E-0276 班D：调色板/相机全局块定位——DAT_6fbc6bd8/DAT_6fbc6bcc/DAT_6fbc6bcc 邻域 xrefs+FUN_6f139060 callers+0x6f944970 字节读+.rdata 引用归属。",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f139060"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbc6bd8"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbc6bcc"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f944960",
+    "length": 48
+   }
+  }
+ ]
+}

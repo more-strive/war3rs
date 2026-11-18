@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0276 班J：姿态求值双臂——FUN_6f77cc30/FUN_6f77cab0（FUN_6f77c260 分派，0x6f77 变换带）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f77cc30",
+     "0x6f77cab0"
+    ]
+   }
+  }
+ ]
+}

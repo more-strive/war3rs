@@ -1,0 +1,33 @@
+{
+ "_comment": "E-0274 班A 全量复投（首投死于驱动崩溃窗口，target_unavailable 零证据）：FUN_6f13a510 asm+模型带宿主 FUN_6f7668d0+发射体+提交链 9 体+callers。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f13a510"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7668d0",
+     "0x6f13ac00",
+     "0x6f138f70",
+     "0x6f13a180",
+     "0x6f13a4a0",
+     "0x6f1375c0",
+     "0x6f1387e0",
+     "0x6f137af0",
+     "0x6f139060"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f7668d0"
+   }
+  }
+ ]
+}

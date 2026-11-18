@@ -1,0 +1,22 @@
+{
+ "_comment": "E-0276 班H：局部矩阵合成/插值采样——FUN_6f12e870（栈乘）+FUN_6f12e840/6f12e8b0/6f12e7b0/6f12e820/6f12e890（FUN_6f12e900 序列族=节点局部矩阵生产）+FUN_6f12eb70（轻量子件）+FUN_6f12ec90（6f780120 caller）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12e870",
+     "0x6f12e840",
+     "0x6f12e8b0",
+     "0x6f12e7b0",
+     "0x6f12e820",
+     "0x6f12e890",
+     "0x6f12eb70",
+     "0x6f12ec90",
+     "0x6f12f3b0",
+     "0x6f12f7e0"
+    ]
+   }
+  }
+ ]
+}

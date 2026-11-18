@@ -1,0 +1,33 @@
+{
+ "_comment": "E-0274 班A：调色板安装 ESI/EDX 溯源（FUN_6f13a510 asm）+模型带逐帧宿主 FUN_6f7668d0 全尸+callers+发射体 FUN_6f13ac00/6f138f70/6f13a180/6f13a4a0+提交链 FUN_6f1375c0/6f1387e0/6f137af0/6f139060。目标=定位 0x30 调色板逐帧写方与序列求值上游。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f13a510"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7668d0",
+     "0x6f13ac00",
+     "0x6f138f70",
+     "0x6f13a180",
+     "0x6f13a4a0",
+     "0x6f1375c0",
+     "0x6f1387e0",
+     "0x6f137af0",
+     "0x6f139060"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f7668d0"
+   }
+  }
+ ]
+}

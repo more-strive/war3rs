@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0276 班R：基表直读+操作数映射——read_bytes 0x6fb6a8b0 len 128（Bezier/Hermite 四基系数表）+FUN_6f77a720 asm。",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fb6a8b0",
+    "length": 128
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f77a720"
+   }
+  }
+ ]
+}

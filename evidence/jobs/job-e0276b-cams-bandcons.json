@@ -1,0 +1,43 @@
+{
+ "_comment": "E-0274 班B：CAMS ctor FUN_6f837400+callers、菜单 3D 姿态带 FUN_6f33d280、全局变换槽族 FUN_6f18ea90/FUN_6f18e700、相机推进 FUN_6f18ec20、cinematic 双路 FUN_6f76f960/FUN_6f76f9b0、场景更新 FUN_6f766840、FUN_6f749a00 callers、场景子件 FUN_6f137540/6f1374c0/6f137790/6f137460、FUN_6f13a140。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f837400",
+     "0x6f33d280",
+     "0x6f18ea90",
+     "0x6f18e700",
+     "0x6f18ec20",
+     "0x6f76f960",
+     "0x6f76f9b0",
+     "0x6f766840",
+     "0x6f137540",
+     "0x6f1374c0",
+     "0x6f137790",
+     "0x6f137460",
+     "0x6f13a140"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f837400"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f749a00"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f33d280"
+   }
+  }
+ ]
+}

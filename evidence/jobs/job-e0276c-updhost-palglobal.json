@@ -1,0 +1,27 @@
+{
+ "_comment": "E-0274 班C：逐帧更新宿主 FUN_6f766840 全尸+callees+调色板全局 DAT_6fbc6bd0 xrefs（写方定位）+发射体 FUN_6f13ac00/6f138f70（班A raw 已有，此处补 6f138ee0/6f13a0b0）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f766840",
+     "0x6f138ee0",
+     "0x6f13a0b0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f766840"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbc6bd0"
+   }
+  }
+ ]
+}

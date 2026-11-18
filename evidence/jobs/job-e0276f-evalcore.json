@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0276 班F：动画求值核猎捕——FUN_6f12e900 callers+FUN_6f12f2f0（逐子件求值体候选）+FUN_6f138ff0（槽分配器）+FUN_6f12e600（调色板条目初始化）+FUN_6f12ff90/6f12ff50（简化路）+矩阵栈族 FUN_6f12e870/6f12e820。",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f12e900"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12f2f0",
+     "0x6f138ff0",
+     "0x6f12e600",
+     "0x6f12ff90",
+     "0x6f12ff50",
+     "0x6f12e870",
+     "0x6f12e820"
+    ]
+   }
+  }
+ ]
+}

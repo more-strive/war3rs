@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0276 班M：插值三连真身——FUN_6f789eb0（帧定位/序列时间域）+FUN_6f77a720（区间插值核=lineType 分支）+FUN_6f77aa80（单帧值）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f789eb0",
+     "0x6f77a720",
+     "0x6f77aa80"
+    ]
+   }
+  }
+ ]
+}

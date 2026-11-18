@@ -1,0 +1,29 @@
+{
+ "_comment": "E-0276 班E：调色板写方猎捕——FUN_6f139060 callers 五体反编译（0x6f12e900/6f12fed0/6f12ff90/6f137cc0/6f138510）+0x6f944970 归属解析。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12e900",
+     "0x6f12fed0",
+     "0x6f12ff90",
+     "0x6f137cc0",
+     "0x6f138510"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f944970"
+   }
+  },
+  {
+   "tool": "read_function_instructions",
+   "args": {
+    "procedure": "0x6f944970"
+   }
+  }
+ ]
+}

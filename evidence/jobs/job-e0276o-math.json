@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0276 班O：插值数学三体——FUN_6f789510（线性）/FUN_6f7891d0（Bezier）/FUN_6f788e90（Hermite）+帧记录/推进三原语 FUN_6f789940/6f789e30/6f7898c0。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f789510",
+     "0x6f7891d0",
+     "0x6f788e90",
+     "0x6f789940",
+     "0x6f789e30",
+     "0x6f7898c0"
+    ]
+   }
+  }
+ ]
+}

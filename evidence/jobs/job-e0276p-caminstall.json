@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0276 班P：菜单相机安装链——FUN_6f7637e0（模型带驱动=动画根 caller+相机消费）+FUN_6f199dd0/6f19a2f0（3D 相机安装对）+FUN_6f190160。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7637e0",
+     "0x6f199dd0",
+     "0x6f19a2f0",
+     "0x6f190160"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+E-0276 menu model animation/palette/camera corpus anchors (probe v1)
+w3cli=D:/code/GameCode/war3rs/target/debug/w3cli.exe
+
+== MainMenu3d (war3.mpq!UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx) 2142419 bytes sha256=cc2f5bc76ce3d0d456bf193338ed02ffdbebbf6271fbbefe630d7f954e89bf6a
+[A] SEQS 4 records
+  seq[0] Stand                    interval=[0,16667) ms=0 nonLoop=0 rarity=0
+  seq[1] Stand                    interval=[19833,36500) ms=0 nonLoop=0 rarity=0
+  seq[2] Stand Alternate          interval=[36933,53600) ms=0 nonLoop=0 rarity=0
+  seq[3] Morph Alternate          interval=[67700,69767) ms=0 nonLoop=1 rarity=0
+[A] GLBS 37: [144967, 46333, 31700, 10400, 6200, 0, 7733, 4600, 1400, 2567, 6700, 5000, 3900, 9600, 9900, 1800, 2467, 2067, 2033, 43067, 999033, 8933, 7833, 11667, 8833, 11000, 5900, 20067, 20200, 20233, 20367, 20400, 20433, 20300, 20267, 20033, 19967]
+[B] BONE section 1685952B
+  nodes=374 lineTypeHist={0:0,1:189,2:244,3:49} tracksWithNonZeroTangent=293 quatTracksAsymmetric=334
+  firstKGTR node=Box045d id=66 lt=1 n=4 t0=36933 v0=(0.0, 0.0, -363.516)
+  firstKGRT node=grass id=1 lt=2 n=30 t0=0 q0=(0.0, 0.0, 0.0, 1.0)
+[B] HELP section 48020B
+  nodes=11 lineTypeHist={0:0,1:0,2:11,3:11} tracksWithNonZeroTangent=22 quatTracksAsymmetric=11
+  firstKGTR node=Dummy01 id=379 lt=3 n=25 t0=0 v0=(0.0, 0.0, 0.0)
+  firstKGRT node=Dummy01 id=379 lt=2 n=36 t0=0 q0=(0.0, 0.0, 0.0, 1.0)
+[C] PIVT count=417 nonZero=417 first3=[(0, (-618.774, 395.035, -35.4105)), (1, (1247.62, -166.775, 69.5829)), (2, (1198.96, -135.772, 79.0711))]
+[D] cam[0] Camera01 incl=1744 pos=(3119.4399,139.8250,157.7810) f32x3=(0.540302,35000,500) tgt=(1241.8000,104.3710,140.0060)
+    KCTR count=13 lt=1 first=(t=0 v=(0.0, 0.0, 0.0)) last=(t=69767 v=(0.0, 0.0, 0.0))
+      mid=(t=36500 v=(0.0, 0.0, 0.0)) maxAbs=(t=53633 v=(-797.759, 0.0, 925.373))
+    KCRL count=11 lt=1 first=(t=0 v=0) last=(t=69767 v=0)
+    KTTR count=32 lt=3 first=(t=0 v=(0.0, 0.0, 0.0)) last=(t=85567 v=(0.0, 0.0, 0.0))
+      mid=(t=27567 v=(-215.206, 0.0, -2.9413)) maxAbs=(t=53633 v=(-1811.5, 0.0, 1078.0601))
+      tangentMax=(t=53633 in=(-1811.5, 0.0, 1078.0601) out=(-1811.5, 0.0, 1078.0601))
+[F] nonCommutePair child=Mesh_07(id=265) parent=Mesh_08(id=258) childQ@t=1033 (0.003587, -0.000274, -0.009435, 0.999949) parentQ@t=167 (0.0, -0.202583, -0.04677, -0.978148)
+[E] geoset[4] groups=126 mats=168 multiSamples=[(1, [255, 256], [(-139.725, 37.7129, 350.489), (-139.725, 41.543, 350.966)]), (2, [255, 257], [(-139.725, 37.7129, 350.489), (-139.725, 35.743, 352.548)])] gndxMax=125
+[E] geoset[5] groups=41 mats=87 multiSamples=[(1, [0, 129], [(-618.774, 395.035, -35.4105), (2002.47, -384.135, 16.0745)]), (2, [0, 129, 130], [(-618.774, 395.035, -35.4105), (2002.47, -384.135, 16.0745), (2002.47, -384.135, 16.0745)])] gndxMax=40
+[E] geoset[6] groups=41 mats=87 multiSamples=[(1, [0, 143], [(-618.774, 395.035, -35.4105), (2032.76, -382.77, 21.7553)]), (2, [0, 143, 144], [(-618.774, 395.035, -35.4105), (2032.76, -382.77, 21.7553), (2032.76, -382.77, 21.7553)])] gndxMax=40
+[E] geoset[8] groups=12 mats=15 multiSamples=[(3, [344, 345], [(2125.48, 16.1159, 7.1387), (2125.3, 16.2058, 7.1387)]), (6, [349, 350], [(2063.1899, -49.5051, -2.6118), (2056.3799, -44.9661, -2.7507)])] gndxMax=11
+
+== MainMenu3D_exp (War3x.mpq!UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdx) 798240 bytes sha256=d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec
+[A] SEQS 3 records
+  seq[0] Stand                    interval=[0,33333) ms=0 nonLoop=0 rarity=0
+  seq[1] Stand Alternate          interval=[95333,128667) ms=0 nonLoop=0 rarity=0
+  seq[2] Morph Alternate          interval=[167600,169533) ms=0 nonLoop=1 rarity=0
+[A] GLBS 37: [933, 1633, 5400, 8933, 4367, 4533, 6300, 16600, 5833, 12700, 23333, 31667, 5267, 4933, 7233, 5567, 5500, 5233, 4867, 5700, 999033, 1290, 4767, 6100, 0, 6733, 6800, 3933, 3033, 2900, 3467, 5900, 5933, 8333, 7600, 7000, 6367]
+[B] BONE section 124556B
+  nodes=163 lineTypeHist={0:0,1:0,2:156,3:99} tracksWithNonZeroTangent=254 quatTracksAsymmetric=152
+  firstKGTR node=Sphere31 id=3 lt=3 n=3 t0=0 v0=(0.0, 0.0, 0.0)
+  firstKGRT node=Sphere32 id=4 lt=2 n=5 t0=0 q0=(0.0, 0.0, 0.0, 1.0)
+[B] HELP section 6620B
+  nodes=10 lineTypeHist={0:0,1:0,2:9,3:2} tracksWithNonZeroTangent=11 quatTracksAsymmetric=5
+  firstKGTR node=Dummy0101 id=169 lt=3 n=4 t0=0 v0=(0.0, 0.0, 0.0)
+  firstKGRT node=Dummy0101 id=169 lt=2 n=9 t0=0 q0=(0.0, 0.0, 0.0, 1.0)
+[C] PIVT count=211 nonZero=211 first3=[(0, (415.098, -876.258, 194.881)), (1, (-50.4305, -63.7997, 1584.39)), (2, (-189.606, -72.5948, 1113.3))]
+[D] cam[0] Camera02good incl=664 pos=(4204.5801,506.3130,414.7570) f32x3=(1.04656,70000,331) tgt=(-1802.1300,349.0220,940.4560)
+    KCTR count=14 lt=1 first=(t=0 v=(0.0, 0.0, 0.0)) last=(t=169533 v=(0.0, 0.0, 0.0))
+      mid=(t=95300 v=(80559.6016, -340.232, 24509.5)) maxAbs=(t=95300 v=(80559.6016, -340.232, 24509.5))
+    KCRL count=6 lt=1 first=(t=0 v=0) last=(t=169533 v=-0.00155959)
+    KTTR count=14 lt=1 first=(t=0 v=(0.0, 0.0, 0.0)) last=(t=169533 v=(0.0, 0.0, 0.0))
+      mid=(t=95300 v=(83743.1016, -216.437, 23973.8008)) maxAbs=(t=95300 v=(83743.1016, -216.437, 23973.8008))
+[F] nonCommutePair child=Bone40(id=111) parent=Bone36(id=109) childQ@t=2300 (-0.021617, -0.006461, 0.004173, 0.999737) parentQ@t=133 (0.0, -0.03926, 0.0, -0.999229)
+[E] geoset[0] groups=96 mats=168 multiSamples=[(1, [109, 110], [(-24.7632, -1985.34, 1191.73), (-18.488, -1985.37, 1192.35)]), (2, [109, 110, 111], [(-24.7632, -1985.34, 1191.73), (-18.488, -1985.37, 1192.35), (-21.608, -1982.75, 1193.14)])] gndxMax=95
+[E] geoset[2] groups=245 mats=683 multiSamples=[(1, [7, 8], [(59.2354, -262.375, 843.847), (278.957, 3092.8999, 108.575)]), (2, [7, 8, 103], [(59.2354, -262.375, 843.847), (278.957, 3092.8999, 108.575), (278.957, 2968.27, 108.575)])] gndxMax=244

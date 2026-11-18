@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0276 班T：姿态写入对——FUN_6f77b710/6f77b7a0（FUN_6f77a520 双臂=节点姿态矩阵生产，dim 环/四元数定谳候选）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f77b710",
+     "0x6f77b7a0"
+    ]
+   }
+  }
+ ]
+}

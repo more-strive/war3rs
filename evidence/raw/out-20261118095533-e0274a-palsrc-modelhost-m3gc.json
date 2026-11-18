@@ -1,0 +1,352 @@
+{
+ "started": "2026-11-18T10:03:14.239Z",
+ "results": [
+  {
+   "call": {
+    "tool": "procedure_assembly",
+    "args": {
+     "procedure": "0x6f13a510"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}"
+     }
+    ],
+    "isError": true
+   }
+  },
+  {
+   "call": {
+    "tool": "batch_decompile",
+    "args": {
+     "addresses": [
+      "0x6f7668d0",
+      "0x6f13ac00",
+      "0x6f138f70",
+      "0x6f13a180",
+      "0x6f13a4a0",
+      "0x6f1375c0",
+      "0x6f1387e0",
+      "0x6f137af0",
+      "0x6f139060"
+     ]
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_17339a1aa8265dd0e609f4793c7f2defb9eebc7fd8200d733f0c592001f335fc\",\"subject\":null,\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis\",\"operation\":\"batch_decompile\",\"parameters\":{\"addresses\":[\"0x6f7668d0\",\"0x6f13ac00\",\"0x6f138f70\",\"0x6f13a180\",\"0x6f13a4a0\",\"0x6f1375c0\",\"0x6f1387e0\",\"0x6f137af0\",\"0x6f139060\"]},\"raw_result\":null,\"normalized_result\":{\"items\":[{\"address\":\"0x6f7668d0\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f13ac00\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f138f70\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f13a180\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f13a4a0\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f1375c0\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f1387e0\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f137af0\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},{\"address\":\"0x6f139060\",\"procedure\":{\"status\":\"unknown\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}},\"status\":\"error\",\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}],\"total\":9,\"succeeded\":0,\"failed\":9},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Artifact identity is unavailable for this observation.\",\"Derived by an REA composed workflow.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_17339a1aa8265dd0e609f4793c7f2defb9eebc7fd8200d733f0c592001f335fc",
+     "subject": null,
+     "provider": {
+      "id": "rea-workflow",
+      "name": "REA composed investigation workflow",
+      "version": "1"
+     },
+     "analysis_profile": null,
+     "predicate_type": "rea.analysis",
+     "operation": "batch_decompile",
+     "parameters": {
+      "addresses": [
+       "0x6f7668d0",
+       "0x6f13ac00",
+       "0x6f138f70",
+       "0x6f13a180",
+       "0x6f13a4a0",
+       "0x6f1375c0",
+       "0x6f1387e0",
+       "0x6f137af0",
+       "0x6f139060"
+      ]
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "items": [
+       {
+        "address": "0x6f7668d0",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f13ac00",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f138f70",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f13a180",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f13a4a0",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f1375c0",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f1387e0",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f137af0",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       },
+       {
+        "address": "0x6f139060",
+        "procedure": {
+         "status": "unknown",
+         "error": {
+          "code": "target_unavailable",
+          "category": "unavailable",
+          "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+          "retryable": false,
+          "remediation": {
+           "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+          }
+         }
+        },
+        "status": "error",
+        "error": {
+         "code": "target_unavailable",
+         "category": "unavailable",
+         "message": "No app is open. Ask the user which app to investigate, then call open_binary with its local path.",
+         "retryable": false,
+         "remediation": {
+          "action": "No app is open. Ask the user which app to investigate, then call open_binary with its local path."
+         }
+        }
+       }
+      ],
+      "total": 9,
+      "succeeded": 0,
+      "failed": 9
+     },
+     "confidence": "derived",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Artifact identity is unavailable for this observation.",
+      "Derived by an REA composed workflow."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_callers",
+    "args": {
+     "procedure": "0x6f7668d0"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"target_unavailable\",\"category\":\"unavailable\",\"message\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\",\"retryable\":false,\"remediation\":{\"action\":\"No app is open. Ask the user which app to investigate, then call open_binary with its local path.\"}}}"
+     }
+    ],
+    "isError": true
+   }
+  }
+ ],
+ "finished": "2026-11-18T10:03:14.250Z"
+}

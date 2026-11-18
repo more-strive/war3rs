@@ -1,0 +1,29 @@
+{
+ "_comment": "E-0276 班G：求值三真身——FUN_6f780120（节点局部矩阵=键轨插值核）+FUN_6f12e200（调色板逐组矩阵写入=多骨组合定谳）+FUN_6f12f0a0（顶层逐帧驱动）+FUN_6f12e870（栈乘）+FUN_6f12eb70（轻量子件）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f780120",
+     "0x6f12e200",
+     "0x6f12f0a0",
+     "0x6f12e870",
+     "0x6f12eb70"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f12f0a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f780120"
+   }
+  }
+ ]
+}

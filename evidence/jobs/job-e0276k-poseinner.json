@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0276 班K：姿态求值内层——FUN_6f77bfe0（节点设置）+FUN_6f77a650/6f77c4f0/6f77c360/6f77c3d0/6f77c440/6f77e290/6f77cf50（双臂助手族）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f77bfe0",
+     "0x6f77a650",
+     "0x6f77c4f0",
+     "0x6f77c360",
+     "0x6f77c3d0",
+     "0x6f77c440",
+     "0x6f77e290",
+     "0x6f77cf50"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0276 班I：姿态求值真身——FUN_6f12ede0（FUN_6f12e900 序列内）+FUN_6f12fdc0/6f12fd20/6f12fd30（尾段）+FUN_6f77c260（e900 内调用）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12ede0",
+     "0x6f12fdc0",
+     "0x6f12fd20",
+     "0x6f12fd30",
+     "0x6f77c260"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f12ede0"
+   }
+  }
+ ]
+}

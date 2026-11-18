@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0276 班S：操作数映射终钉——FUN_6f789ab0/6f789a00/6f789b90 三 wrapper asm（寄存器→1d0/e90/510 的 a/b 传参形）。",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f789ab0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f789b90"
+   }
+  }
+ ]
+}
