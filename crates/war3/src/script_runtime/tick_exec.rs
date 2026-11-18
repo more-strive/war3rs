@@ -1551,6 +1551,15 @@ impl NativeBridge for TickExecCore {
                 self.groups.remove(&handle_arg(args, 0));
                 Ok(null_slot())
             }
+            // RemoveLocation 0x6f1f2d80（E-0269 §8「武装链内新体」：
+            // FUN_6f1d0010 门→vt+0x5c 析构槽**第四成员**——Rect/Force/
+            // Group/Location 槽族×4 齐证据）：产品=location 容器回收
+            //（DestroyGroup 同形）；miss→静默。PauseTimer 0x6f1f1b00=
+            // FUN_6f2227f0 暂停核沿留=结构化拒维持。
+            "RemoveLocation" => {
+                self.locations.remove(&handle_arg(args, 0));
+                Ok(null_slot())
+            }
             // FUN_6f1e43e0（asm 全录 E-0269 §12）：low==high→low；span=
             // |high−low|（JLE 形）；INC ESI（span+1）；rand=
             // FUN_6f199400（单例 ECX=*0x6fbc5fb0）；MUL ESI 取高 32

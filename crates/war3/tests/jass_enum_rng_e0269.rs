@@ -451,3 +451,28 @@ fn trained_sold_unit_key_match_read() {
     );
     assert_eq!(ret(core.try_call("GetTrainedUnit", &[]).unwrap()), 0);
 }
+
+// ===== 10) RemoveLocation 容器回收（E-0269 §8 vt+0x5c 槽族第四成员） =====
+
+#[test]
+fn remove_location_recycles_container() {
+    let mut core = TickExecCore::new();
+    // 经 DefineStartLocation+GetStartLocationLoc 造 location（E-0253 面）。
+    core.try_call("DefineStartLocation", &[i(1), r(8448.0), r(2048.0)])
+        .expect("在档");
+    let loc = ret(core.try_call("GetStartLocationLoc", &[i(1)]).expect("在档"));
+    // 读侧对偶在档（GetLocationX）；回收后读侧 miss→0（容器口径）。
+    assert_eq!(
+        retf(core.try_call("GetLocationX", &[i(loc)]).expect("在档")),
+        8448.0
+    );
+    core.try_call("RemoveLocation", &[i(loc)]).expect("在档");
+    assert_eq!(
+        retf(core.try_call("GetLocationX", &[i(loc)]).expect("在档")),
+        0.0,
+        "回收后读侧 miss→0"
+    );
+    // miss 静默（引擎 nullgate）。
+    core.try_call("RemoveLocation", &[i(loc)])
+        .expect("在档（静默）");
+}
