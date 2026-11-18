@@ -1,0 +1,59 @@
+== §A UnitUI.slk（War3Patch 生效）列数=51
+  列序[0..6]=['unitUIID', 'sortUI', 'file', 'fileVerFlags', 'unitSound', 'tilesetSpecific', 'name']
+  hfoo: file='units\\human\\Footman\\Footman' fileVerFlags='0' tilesetSpecific='0'
+    在档 units\human\Footman\Footman.mdx                105022B
+    在档 units\human\Footman\Footman.mdl                MISS
+  hpea: file='units\\human\\Peasant\\Peasant' fileVerFlags='0' tilesetSpecific='0'
+    在档 units\human\Peasant\Peasant.mdx                140367B
+    在档 units\human\Peasant\Peasant.mdl                MISS
+  ogru: file='units\\orc\\Grunt\\Grunt' fileVerFlags='0' tilesetSpecific='0'
+    在档 units\orc\Grunt\Grunt.mdx                      102151B
+    在档 units\orc\Grunt\Grunt.mdl                      MISS
+  opeo: file='units\\orc\\Peon\\Peon' fileVerFlags='0' tilesetSpecific='0'
+    在档 units\orc\Peon\Peon.mdx                        109761B
+    在档 units\orc\Peon\Peon.mdl                        MISS
+  Hamg: file='units\\human\\HeroArchMage\\HeroArchMage' fileVerFlags='0' tilesetSpecific='0'
+    在档 units\human\HeroArchMage\HeroArchMage.mdx      182613B
+    在档 units\human\HeroArchMage\HeroArchMage.mdl      MISS
+  fileVerFlags 值域={'0': 817, '2': 19}
+  file 空/_ 行数=0 / 总行数=836
+== §B Doodads\Doodads.slk（War3Patch 生效）列数=67
+  列序全表=['doodID', 'category', 'tilesets', 'tilesetSpecific', 'file', 'comment', 'Name', 'doodClass', 'soundLoop', 'selSize', 'defScale', 'minScale', 'maxScale', 'canPlaceRandScale', 'useClickHelper', 'ignoreModelClick', 'maxPitch', 'maxRoll', 'visRadius', 'walkable', 'numVar', 'onCliffs', 'onWater', 'floats', 'shadow', 'showInFog', 'animInFog', 'fixedRot', 'pathTex', 'showInMM', 'useMMColor', 'MMRed', 'MMGreen', 'MMBlue', 'vertR01', 'vertG01', 'vertB01', 'vertR02', 'vertG02', 'vertB02', 'vertR03', 'vertG03', 'vertB03', 'vertR04', 'vertG04', 'vertB04', 'vertR05', 'vertG05', 'vertB05', 'vertR06', 'vertG06', 'vertB06', 'vertR07', 'vertG07', 'vertB07', 'vertR08', 'vertG08', 'vertB08', 'vertR09', 'vertG09', 'vertB09', 'vertR10', 'vertG10', 'vertB10', 'UserList', 'InBeta', 'version']
+  BootyBay doo ver=7 sub=9 count=2011
+  装饰域 id×数={'AObd': 8, 'AWfs': 23, 'LOch': 1, 'LOfl': 6, 'LOh1': 10, 'LOhb': 4, 'LOhc': 2, 'LOhp': 1, 'LOo1': 12, 'LOrb': 4, 'LOsc': 1, 'LOsh': 7, 'LOsm': 4, 'LOsp': 2, 'LOss': 4, 'LOt1': 2, 'LPfp': 10, 'LPlp': 30, 'LPrs': 368, 'LPwh': 4, 'LRrk': 73, 'LSgr': 1, 'LSin': 1, 'LSr1': 2, 'LSsf': 1, 'LSwl': 2, 'LSwm': 1, 'NOfg': 2, 'NWfb': 2, 'NWrd': 2, 'NWrw': 2, 'NWsd': 1, 'NWsp': 1, 'NWwh': 1, 'VOfl': 5}（合 600）
+  造物域 id×数={'LTlt': 1411}（合 1411）
+  装饰 LPrs（×368）: file='Doodads\\LordaeronSummer\\Plants\\RiverRushes\\RiverRushes' numVar='4' shadow='0' walkable='0'
+    在档 Doodads\LordaeronSummer\Plants\RiverRushes\RiverRushes.mdx MISS
+    在档 Doodads\LordaeronSummer\Plants\RiverRushes\RiverRushes0.mdx 2913B
+    在档 Doodads\LordaeronSummer\Plants\RiverRushes\RiverRushes1.mdx 6402B
+    在档 Doodads\LordaeronSummer\Plants\RiverRushes\RiverRushes0D.mdx MISS
+    在档 Doodads\LordaeronSummer\Plants\RiverRushes\RiverRushes0S.mdx MISS
+  装饰 LRrk（×73）: file='Doodads\\LordaeronSummer\\Rocks\\Lords_Rock\\Lords_Rock' numVar='10' shadow='1' walkable='0'
+    在档 Doodads\LordaeronSummer\Rocks\Lords_Rock\Lords_Rock.mdx MISS
+    在档 Doodads\LordaeronSummer\Rocks\Lords_Rock\Lords_Rock0.mdx 3600B
+    在档 Doodads\LordaeronSummer\Rocks\Lords_Rock\Lords_Rock1.mdx 3600B
+    在档 Doodads\LordaeronSummer\Rocks\Lords_Rock\Lords_Rock0D.mdx MISS
+    在档 Doodads\LordaeronSummer\Rocks\Lords_Rock\Lords_Rock0S.mdx MISS
+  装饰 LPlp（×30）: file='Doodads\\LordaeronSummer\\Plants\\LillyPad\\LillyPad' numVar='1' shadow='0' walkable='0'
+    在档 Doodads\LordaeronSummer\Plants\LillyPad\LillyPad.mdx 1296B
+    在档 Doodads\LordaeronSummer\Plants\LillyPad\LillyPad0.mdx MISS
+    在档 Doodads\LordaeronSummer\Plants\LillyPad\LillyPad1.mdx MISS
+    在档 Doodads\LordaeronSummer\Plants\LillyPad\LillyPad0D.mdx MISS
+    在档 Doodads\LordaeronSummer\Plants\LillyPad\LillyPad0S.mdx MISS
+  装饰 numVar 值域={'1': 337, '2': 36, '3': 34, '10': 20, '4': 18, '8': 8, '5': 7, '6': 4, '7': 3, '9': 2}
+== §C DestructableData.slk 列序[0..10]=['DestructableID', 'category', 'tilesets', 'tilesetSpecific', 'file', 'lightweight', 'fatLOS', 'texID', 'texFile', 'comment', 'Name']
+  LTlt 行: file='Doodads\\Terrain\\LordaeronTree\\LordaeronTree' numVar='10' lightweight='1' category='D' tilesetSpecific='0'
+    在档 Doodads\Terrain\LordaeronTree\LordaeronTree4.mdx     6713B sha256=c9d26494dbe58202f467807a8a61d8bc00ed61e86d8cb009cb971aa75f1f0113
+    在档 Doodads\Terrain\LordaeronTree\LordaeronTree4S.mdx    2508B sha256=544ff5eb7ed7ef576db895d88a135cc1f0e93f2c4dea792c5e4fb84b6ead4441
+    在档 Doodads\Terrain\LordaeronTree\LordaeronTree4D.mdx    2721B sha256=490acd4f0688af07c8c79efc9cf3ae61e0a10f1761cde7979398dff0354a94eb
+    在档 Doodads\Terrain\LordaeronTree\LordaeronTree.mdx      MISS
+  numVar 值域={'1': 201, '5': 14, '10': 12, '2': 9, '3': 6, '6': 3, '8': 2}
+  lightweight 值域={'0': 229, '1': 18}
+  lightweight=1 样本 ATtr file='Doodads\\Terrain\\AshenTree\\AshenTree' numVar='5'
+    变体在档={'Doodads\\Terrain\\AshenTree\\AshenTree0.mdx': 7100, 'Doodads\\Terrain\\AshenTree\\AshenTree0D.mdx': 3249, 'Doodads\\Terrain\\AshenTree\\AshenTree0S.mdx': 3429, 'Doodads\\Terrain\\AshenTree\\AshenTree1.mdx': 7094, 'Doodads\\Terrain\\AshenTree\\AshenTree1D.mdx': 3249, 'Doodads\\Terrain\\AshenTree\\AshenTree1S.mdx': 3417, 'Doodads\\Terrain\\AshenTree\\AshenTree2.mdx': 6422, 'Doodads\\Terrain\\AshenTree\\AshenTree2D.mdx': 3249, 'Doodads\\Terrain\\AshenTree\\AshenTree2S.mdx': 2745, 'Doodads\\Terrain\\AshenTree\\AshenTree3.mdx': 6422, 'Doodads\\Terrain\\AshenTree\\AshenTree3D.mdx': 3249, 'Doodads\\Terrain\\AshenTree\\AshenTree3S.mdx': 2745}
+    Doodads\Terrain\LordaeronTree\LordaeronTree4.mdx VRTX=[]
+    Doodads\Terrain\LordaeronTree\LordaeronTree4S.mdx VRTX=[]
+    Doodads\Terrain\LordaeronTree\LordaeronTree4D.mdx VRTX=[]
+  lightweight=0×numVar>1 对照 LTba file='Doodads\\LordaeronSummer\\Terrain\\Barricade\\Barricade' numVar='2'
+    在档={'Doodads\\LordaeronSummer\\Terrain\\Barricade\\Barricade0.mdx': 13978, 'Doodads\\LordaeronSummer\\Terrain\\Barricade\\Barricade1.mdx': 14500}
+  lightweight=1 全 18 行=['ATtr', 'BTtw', 'CTtr', 'FTtw', 'JTct', 'JTtw', 'KTtw', 'LTlt', 'NTtw', 'OTtw', 'VTlt', 'WTst', 'WTtw', 'YTct', 'YTft', 'YTst', 'YTwt', 'ZTtw']

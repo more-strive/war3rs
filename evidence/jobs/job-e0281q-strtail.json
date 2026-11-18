@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fa4e260", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f98a958", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa5166c", "length": 16}},
+    {"tool": "read_bytes", "args": {"address": "0x6f952d1c", "length": 16}},
+    {"tool": "read_bytes", "args": {"address": "0x6f965c00", "length": 16}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa4dc58", "length": 16}}
+  ]
+}

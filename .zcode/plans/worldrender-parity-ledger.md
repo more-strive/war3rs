@@ -1,0 +1,77 @@
+# 世界场景渲染纵深驱动窗台账（worldrender-parity，窗 w24，2026-11-18 开窗）
+
+执行协议=通用六节驱动协议（循环执行直到 DoD 全绿）。主树 D:\code\GameCode\war3rs，
+本窗 worktree `../war3rs-w27`（detached d1987f4a 起步）+ testdata Junction + 独立
+CARGO_TARGET_DIR。**窗口号迁址实录**：开窗误入 w24（音频与资产窗在途树，其
+e0279.md 22:23 落盘后发现）——本窗全部工件迁出至 w27 零残留。开工复核：Game.dll `e04d1716…b09d0c3a`/War3.exe
+`487622df…7ee5e0f2` 与 EVIDENCE 基准逐位同；REA 桥热（pid 31348，队列空）。
+
+## 总目标
+
+对局场景从「destructable 驱动+诊断地形」推进到「单位/装饰实例驱动+纹理地面+
+相机全链」。缺口清单=w11 任务档八条+E-0268 R1'..R5'。
+
+## DoD 与状态
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| C1 | 单位/装饰 file 域取证（E-0249 面① 续班）→world_scene 单位实例驱动（U-ER-1 单位半区闭合） | **取证完成=E-0281**（三度让号：E-0278→w25/E-0279→音频窗/E-0280→音频窗第二班）；消费刀进行中 |
+| C2 | tile BLP 消费站（E-0268 R1′=模型带走查器）→地面纹理化消费收口 | 未启 |
+| C3 | 世界基生产方（R2′）+法线首写体消费 | 未启 |
+| C4 | E-0254 投影构造体未决①+FUN_6f666d50 域语义消费 | 未启 |
+| C5 | E-0265 U-B 序列选择取证→消费 | 未启 |
+| C6 | 死态 D/S（w11 R2）结构化承载 | 未启 |
+| C7 | 验收：三图场景帧 GPU==CPU oracle 逐位对拍（合帧口径扩展） | 未启 |
+
+领面起始：①C1 取证（单位/装饰 file 域一班）∥②C3/C4 已证面消费→③按取证产出滚动。
+
+## 撞面声明
+
+与菜单循环共占 render/ 域——本窗**禁触 render/{model3d,anima,submitband,frameui}.rs**
+（菜单 E-0274 几何/材质与角层装配在途，w23 worktree 有未提交 drawpass 刀）。
+render/mod.rs 共享文件按行级合并纪律最小增量。主域=terrain_gpu/world_scene/
+entity_*/ground_pass/camview/viewport_station 等 station 族。
+
+## 查库先行结论（开窗首动，2026-11-18）
+
+- E-0229 已有：CUnitDB ctor FUN_6f6c0380 装载 `Units\UnitUI`（键 unitUIID），
+  66 字段表 kind0=UnitUI 33 字段**首列="file"**（0x6f98091c）；FUN_6f64e810
+  单位行构造器（slot1=UnitUI 缺=致命）；CDoodadDB 0x6f6bf8f0=`Doodads\Doodads`
+  +doodID；CDoodads 管理器持双 DB（+0xf4 装饰/+0x8 造物）；CDoodads vtable
+  0x6fa59c7c 全槽在库。~100 行字段 getter 族（FUN_6f6954xx/6f68axxx）未逐体。
+- E-0249 R1：模型 file 域消费调用站未逐体（destructable 侧=vt+0x14(objId,2,…)
+  原语已闭、调用方空洞；单位侧 FUN_6f65a140 工厂体内无直调——经虚槽/ctor 链）。
+- E-0235：FUN_6f81ab30=装载分派体（.mdl→.mdx 改写首开/还原重开）；
+  FUN_6f819a80=二进制装载头。⇒ C1 取证向量=xrefs 装载分派体→单位/装饰侧
+  创建站+FUN_6f65a140 全尸。
+- E-0264：FUN_6f630f20 造尸=FUN_6f65a140(…,0x502,1,0xffffffff)+vt+0x8c(4,0,0)。
+- E-0265：FUN_6f661060=单位创建工厂（FUN_6f666940 分配+缺省 vtable LAB_6f671fb0）。
+
+## 刀记
+
+### 刀1（取证班 C1，2026-11-18）＝E-0281
+
+- 目标：单位/装饰 file 域（E-0249 R1 单位+装饰侧）+死态 D/S 选择体（E-0249 R2）。
+- 产出：17 job（族分派器/三族读出原语/运行期拼名站 FUN_6f753820/预载两层/反查体/
+  属性原语=字段数组直索引）+零桥探针（UnitUI/Doodads/DestructableData 三 SLK+
+  MPQ 在档形态对拍+MDX 头形态）→ e0281.md。
+- 核心定谳：数字=numVar>1；S/D=lightweight 族·S=活/D=死·非装载期；装饰无后缀；
+  单位=裸 file+.mdx（fileVerFlags bit31 _V%d 支=语料死码）。
+- **w11 消费缺陷登记**：活态 lightweight=1 行应为 `<file><N>S.mdx`（LTlt 全部
+  1411 实例）；w11 用裸数字形=装载期形。
+- 坑：①w24 误入他窗在途树（开窗时 git worktree list 未显示 w24——文件系统已
+  存在即 worktree add 报 already exists；教训=**建窗前 ls ../war3rs-w* 核对目录
+  现存态，worktree list 不列未注册 clone**）；②三度让号（投递 e0278 前缀→
+  w25 认领先落→e0279 改名途中音频窗在途登记→E-0280 已落又发现音频窗 abe26c36
+  双号在先→复位终让 E-0281；教训=**取证班开工即投工作尾认领注记占号，勿待
+  登记时**）；③指针表索引须程序化复核（人工读表
+  曾把 e12『shadow』误标 e9，语料张力由此误判一波）；④**CAS 误顶事故**：落
+  main 未做 merge-base 先验，把 main 从 abe26c36 顶回 d1987f4a 基（音频窗提交
+  短暂被回退）——rebase 复位恢复；配方=**CAS 前必 `git merge-base --is-ancestor
+  <基> refs/heads/main` 先验**。
+
+（逐刀追加：目标/证据/实现/验证/坑）
+
+## 未决项台账
+
+（滚动登记）
