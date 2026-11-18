@@ -1,0 +1,35 @@
+{
+ "calls": [
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3262e0",
+     "0x6f322960"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f3262e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f322960"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f3262e0"
+   }
+  }
+ ]
+}
