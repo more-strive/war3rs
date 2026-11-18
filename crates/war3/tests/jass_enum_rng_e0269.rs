@@ -493,3 +493,40 @@ fn get_enum_player_slot11_readback() {
         0x3000_0005
     );
 }
+
+// ===== 9) Atan2 全链（E-0269 增补段补证：或门零门/中间层/比值核+DAT=1.0） =====
+
+#[test]
+fn atan2_native_chain_semantics() {
+    use std::f32::consts::PI;
+    let mut core = TickExecCore::new();
+    let atan2 = |core: &mut TickExecCore, y: f32, x: f32| {
+        retf(core.try_call("Atan2", &[r(y), r(x)]).expect("在档"))
+    };
+    // 象限族语义锚（引擎软浮点≈1e-6 档——容差 0.001；DAT_6fbb81d8 运行期
+    // 1.0f 假设经八点数值机械证明=Padé[3/2] 域归约复原，见任务档）。
+    let cases: [(f32, f32, f32); 8] = [
+        (1.0, 1.0, PI / 4.0),
+        (2.0, 1.0, 1.107_148_7),
+        (1.0, -1.0, PI * 3.0 / 4.0),
+        (-1.0, 1.0, -PI / 4.0),
+        (-1.0, -1.0, -PI * 3.0 / 4.0),
+        (1.0, 0.0, PI / 2.0),
+        (0.5, 1.0, 0.463_647_6),
+        (0.0, 1.0, 0.0),
+    ];
+    for (y, x, want) in cases {
+        let got = atan2(&mut core, y, x);
+        assert!((got - want).abs() < 0.001, "atan2({y},{x})={got} vs {want}");
+    }
+    // 零门：双输入 |·|<阈（≈1.0e-3）→0.0f 位型。
+    assert_eq!(atan2(&mut core, 1e-4, 1e-4).to_bits(), 0);
+    // y 符号翻号位级：同 (|k|,x) 异 y 号→位差 0x80000000。
+    let a = atan2(&mut core, 2.0, 1.0).to_bits();
+    let b = atan2(&mut core, -2.0, 1.0).to_bits();
+    assert_eq!(a ^ b, 0x8000_0000, "y 翻号");
+    // x<0 折 π：(|k|,−|x|)=π−(|k|,|x|)。
+    let c = atan2(&mut core, 2.0, -1.0);
+    let d = atan2(&mut core, 2.0, 1.0);
+    assert!((c - (PI - d)).abs() < 0.001, "x<0 折 π");
+}

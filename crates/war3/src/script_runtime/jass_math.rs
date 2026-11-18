@@ -211,3 +211,81 @@ fn sin_cos_core(x: f32, is_cos: bool) -> f32 {
     let corr = if e != 0 { 0x0f80_0000 } else { 0 };
     f32::from_bits(bits.wrapping_sub(corr))
 }
+
+/// Atan2 比值核 0x6f0533c0 位级（E-0269 增补段 asm+常数族 job e0269b/c/d）。
+///
+/// 输入=`|y/x|`（中间层 0x6f053340 已取绝对值）。机械（asm 行序线性转录，
+/// 操作数序经 `asm_6f052af0.txt` 除法 ABI 直证：dst=*EDX×rcp(*stack)）：
+/// `r=|k|`；`r>1.0`（**DAT_6fbb81d8=运行期 1.0f**——静态镜像 0=预初始化，
+/// 增补S「静态全零=运行期填充」同族；八点 atan 数值复算机械证明，见
+/// 任务档）⇒`k'=soft_rcp(r)`（edi=1）；`k'>tan15°`（0x6fb598b8）⇒大角
+/// 预缩放 `k'=(k'−1/√3)/(1+k'·1/√3)`（flag2=1——Padé[3/2] 域归约）；
+/// Padé `num=k'·(E+D·k'²)`/`den=1+C·k'²`/`k'=num/den`；flag2⇒`+π/6`；
+/// edi⇒`π/2−·`；输入负（非 −0）⇒`^0x80000000`（对 Atan2 路径恒不触发，
+/// 按其他调用方语义忠实保留）。
+fn atan_ratio_core(k: f32) -> f32 {
+    let kb = k.to_bits();
+    let r = f32::from_bits(kb & 0x7fff_ffff);
+    let one = f32::from_bits(0x3f80_0000);
+    let edi = r > one;
+    let mut kp = if edi { softfloat::soft_rcp(r) } else { r };
+    let mut flag2 = false;
+    if kp > f32::from_bits(0x3e89_30a3) {
+        flag2 = true;
+        let t2 = softfloat::soft_add(softfloat::soft_mul(kp, f32::from_bits(0x3f13_cd3a)), one);
+        let t3 = softfloat::soft_add(kp, f32::from_bits(0xbf13_cd3a));
+        kp = softfloat::soft_div(t3, t2);
+    }
+    let q = softfloat::soft_mul(kp, kp);
+    let den = softfloat::soft_add(one, softfloat::soft_mul(f32::from_bits(0x3f17_592e), q));
+    let num = softfloat::soft_mul(
+        kp,
+        softfloat::soft_add(
+            f32::from_bits(0x3f7f_fff0),
+            softfloat::soft_mul(f32::from_bits(0x3e84_15a6), q),
+        ),
+    );
+    let mut result = softfloat::soft_div(num, den);
+    if flag2 {
+        result = softfloat::soft_add(result, f32::from_bits(0x3f06_0a92)); // +π/6
+    }
+    if edi {
+        result = softfloat::soft_sub(f32::from_bits(0x3fc9_0fdb), result); // π/2−·
+    }
+    if ((kb << 1) & (((kb as i32) >> 31) as u32)) != 0 {
+        result = f32::from_bits(result.to_bits() ^ 0x8000_0000);
+    }
+    result
+}
+
+/// Atan2 native 0x6f1da850 全链（E-0253 §7+E-0269 增补段补证 asm job
+/// b7f2：零门或门→中间层 0x6f053340→比值核）。
+///
+/// 门=**或门**（`|x|≥阈 ∨ |y|≥阈`——双 |·|<DAT_6fb59398（0x3a83126f≈
+/// 1.0e-3 勘正位值）→0.0f）。中间层：x 指数域零（x==0/次正规）→π/2
+/// 直取；否则 `t=|y/x|`→[`atan_ratio_core`]；后置双折算：`x<0`（位型
+/// `<<1` 与符号掩码 TEST 非零——−0.0 直通）⇒`π−result`；`y<0`（同形）
+/// ⇒`^0x80000000`。
+pub fn soft_atan2(y: f32, x: f32) -> f32 {
+    const THRESH: u32 = 0x3a83_126f;
+    let ax = x.to_bits() & 0x7fff_ffff;
+    let ay = y.to_bits() & 0x7fff_ffff;
+    if ax < THRESH && ay < THRESH {
+        return 0.0;
+    }
+    let xb = x.to_bits();
+    let mut result = if xb & 0x7f80_0000 == 0 {
+        f32::from_bits(0x3fc9_0fdb) // π/2（x==0 面）
+    } else {
+        let t = f32::from_bits(softfloat::soft_div(y, x).to_bits() & 0x7fff_ffff);
+        atan_ratio_core(t)
+    };
+    if ((xb << 1) & (((xb as i32) >> 31) as u32)) != 0 {
+        result = softfloat::soft_sub(f32::from_bits(0x4049_0fdb), result); // π−·
+    }
+    let yb = y.to_bits();
+    if ((yb << 1) & (((yb as i32) >> 31) as u32)) != 0 {
+        result = f32::from_bits(result.to_bits() ^ 0x8000_0000);
+    }
+    result
+}

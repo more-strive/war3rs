@@ -1662,6 +1662,19 @@ impl NativeBridge for TickExecCore {
                     value: v.to_bits() as i32,
                 })
             }
+            // Atan2 native 0x6f1da850 全链（E-0253 §7+E-0269 增补段补证
+            // job b7f2：零门或门→中间层 0x6f053340→比值核；DAT_6fbb81d8
+            // 运行期 1.0f=八点数值机械证明——jass_math soft_atan2 转录）。
+            "Atan2" => {
+                let v = crate::script_runtime::jass_math::soft_atan2(
+                    real_arg(args, 0),
+                    real_arg(args, 1),
+                );
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
+            }
             // IsPlayerObserver 0x6f1e8170（E-0253 未决⑯收口/E-0269 增补段
             // asm）：player 解析 FUN_6f1d03d0→null→false→[player+0xf0] 嵌入
             // IntMiini kind 读（FUN_6f039860）。产品=观察者标志显式输入
