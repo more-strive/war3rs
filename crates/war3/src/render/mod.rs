@@ -77,7 +77,13 @@ pub mod world_coords;
 // 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
 // 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
 pub mod entity_binding;
+// 实体→模型资源解析源·destructable 域（E-0249 面① 消费·2026-11-18 场景实体
+// 驱动链刀：<file><N>.mdx 变体语料机制+死态/随机域结构化拒绝）。
+pub mod entity_model_source;
+// 世界场景实体集合与更新接口（E-0249×E-0229×E-0253 消费·2026-11-18 场景
+// 实体驱动链刀：prelude doo 面+脚本单位面→呈现侧物化+差分更新）。
 pub mod frame3d;
+pub mod world_scene;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
 // 声明已证语料档，实体级驱动=U-ER-1 未证沿留）。
@@ -113,8 +119,8 @@ pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use camview::{
-    compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4,
-    GL_MODE_MODELVIEW, GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
+    compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4, GL_MODE_MODELVIEW,
+    GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
 };
 pub use entity_binding::{
     first_loop_sequence, BindingEvidence, EvidenceState, ModelBindingPlan, ModelBindingTable,

@@ -1,0 +1,621 @@
+//! 世界场景实体驱动链验收（E-0249 面①×E-0229×E-0253 消费；2026-11-18
+//! 场景实体驱动链刀·契约 C1/C2）。
+//!
+//! 真档锚（Booty Bay / 安装根语料）：
+//! - LTlt file 列=`Doodads\Terrain\LordaeronTree\LordaeronTree`、variant=4
+//!   拼名读档 sha256=`c9d26494…f0113`（E-0249 验收向量权威）；
+//! - rec0 七浮点放置（`world_entities_doo_e0229::v7_record_named_pins` 同值）；
+//! - prelude doo 面 2011 全过两段门（`world_state_e0212_e0229_e0231` 同口径）。
+//!
+//! 语料/WARP 缺=skip-with-reason（库内惯例）。
+
+mod common;
+
+use std::io;
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+use war3::entity_store::DooFamilyBands;
+use war3::objdb::{EffectChain, UnitObjDb};
+use war3::render::entity_model_source::{
+    DestructableModelPath, DestructableModelTable, DESTRUCTABLE_CORPUS_EVIDENCE,
+};
+use war3::render::world_scene::{InstanceDomain, WorldScene};
+use war3::world_entities::EntityId;
+use war3::world_entry::WorldEntryChain;
+use war3::world_state::{ScriptUnitFace, ScriptUnitsFace};
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// LordaeronTree4.mdx 语料锚（E-0249 面① 事实C：war3.mpq 在档）。
+const TREE4_SHA256: &str = "c9d26494dbe58202f467807a8a61d8bc00ed61e86d8cb009cb971aa75f1f0113";
+const TREE4_LEN: usize = 6713;
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+fn corpus_ready() -> bool {
+    Path::new(CORPUS).join("war3.mpq").exists()
+}
+
+/// war3.mpq (2)BootyBay.w3m 提取到临时盘（序号唯一防并行互踩）。
+fn booty_path(tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = Path::new(CORPUS).join("war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("world_scene_booty_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+fn loaded_session(tag: &str) -> war3::game_session::GameSession {
+    let tmp = booty_path(tag);
+    let out =
+        war3::game_session::LoadSession::new(&tmp, war3::game_session::LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        war3::game_session::StartOutcome::Started(s) => s,
+        other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+    }
+}
+
+fn mk_chain(tag: &str) -> WorldEntryChain {
+    WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
+}
+
+/// 生效链读取闭包（档内字节；miss=io 错误——结构化，不静默）。
+fn chain_reader(chain: &mut EffectChain) -> impl FnMut(&str) -> io::Result<Vec<u8>> + '_ {
+    move |p: &str| {
+        chain
+            .read_effective(p.as_bytes())
+            .map(|h| h.bytes)
+            .ok_or_else(|| io::Error::other(format!("档内 miss: {p}")))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ① C1：destructable file 列 + 变体拼名语料锚
+// ---------------------------------------------------------------------------
+
+#[test]
+fn destructable_file_column_and_variant_anchor() {
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    let families = DooFamilyBands::load(&mut chain).expect("族带装载");
+    let table = DestructableModelTable::from_band(families.destructable_band());
+
+    // file 列语料锚（E-0249 面① 事实C：War3Patch 胜出档 file 列）。
+    assert_eq!(
+        table.file_base(b"LTlt").as_deref(),
+        Some("Doodads\\Terrain\\LordaeronTree\\LordaeronTree"),
+        "LTlt file 列语料锚"
+    );
+
+    // 变体拼名 + 读档身份（rec0 锚：variant=4 活态）。
+    let resolved = table.resolve(b"LTlt", 4, Some(100));
+    assert_eq!(
+        resolved,
+        DestructableModelPath::Alive {
+            mpq_path: "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4.mdx".into(),
+            evidence: DESTRUCTABLE_CORPUS_EVIDENCE,
+        }
+    );
+    let DestructableModelPath::Alive { mpq_path, .. } = resolved else {
+        unreachable!()
+    };
+    let bytes = chain
+        .read_effective(mpq_path.as_bytes())
+        .expect("LordaeronTree4.mdx 生效链在档")
+        .bytes;
+    assert_eq!(bytes.len(), TREE4_LEN, "LordaeronTree4.mdx 长度锚");
+    assert_eq!(
+        hex(&common::sha256(&bytes)),
+        TREE4_SHA256,
+        "LordaeronTree4.mdx sha256 锚（E-0249 面① 事实C）"
+    );
+
+    // 全变体域 0..9 拼名在档（语料机制 N 域钉值——30 名=N{,D,S} 的 N 臂）。
+    for v in 0u32..=9 {
+        let DestructableModelPath::Alive { mpq_path: path, .. } =
+            table.resolve(b"LTlt", v, Some(100))
+        else {
+            panic!("variant {v} 应可拼名（活态域）")
+        };
+        assert!(
+            chain.read_effective(path.as_bytes()).is_some(),
+            "variant {v} 拼名应在档: {path}"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ② C2：Booty Bay prelude → 场景实体集（实例/模型共享/rec0 变换锚）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn booty_bay_scene_instances_and_rec0_anchor() {
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    let db = UnitObjDb::load(&mut chain).expect("单位库装载");
+    let families = DooFamilyBands::load(&mut chain).expect("族带装载");
+    let table = DestructableModelTable::from_band(families.destructable_band());
+
+    let mut entry = mk_chain("scene");
+    let prelude = entry.assemble_prelude(&db, &families);
+    use war3::world_prelude::DooOutcomeKind;
+    assert_eq!(prelude.entities.doo_outcome_kind, DooOutcomeKind::Loaded);
+    assert_eq!(prelude.entities.placed, 2011, "Booty Bay doo 两段门全过");
+
+    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+
+    // 实例面：全 doo 实例入集（呈现侧物化一一对应）。
+    let stats = scene.stats();
+    assert_eq!(stats.instances, 2011, "场景实例=doo 放置面全量");
+    assert_eq!(scene.audit().doo_placed, 2011);
+
+    // 模型共享：唯一模型键远小于实例数（LTlt 变体族共享）。
+    assert!(
+        stats.model_keys < stats.instances,
+        "唯一模型 {model_keys} 应小于实例 {instances}",
+        model_keys = stats.model_keys,
+        instances = stats.instances
+    );
+    assert!(stats.models_loaded > 0, "至少一族模型装载成功");
+    eprintln!("scene stats: {stats:?} audit={:?}", scene.audit());
+
+    // 可绘制>0 且全部为 destructable 域。
+    assert!(stats.drawable > 0, "destructable 域可绘制实例>0");
+    assert!(
+        scene.draws().all(|(_, t)| t.translation.len() == 3),
+        "绘制视图带放置变换"
+    );
+
+    // rec0 锚：LTlt 变体 4、七浮点（E-0249 验收向量）。
+    let rec0 = scene
+        .instances()
+        .iter()
+        .find(|i| {
+            i.obj_id == *b"LTlt"
+                && i.transform
+                    .is_some_and(|t| t.translation == [-9088.0, -4160.0, 292.625])
+        })
+        .expect("rec0 LTlt 实例在场");
+    assert_eq!(rec0.domain, InstanceDomain::DooDestructable);
+    let t = rec0.transform.as_ref().unwrap();
+    assert_eq!(t.rotation_z, 4.7123895, "rec0 旋转锚");
+    assert_eq!(
+        t.scale,
+        [1.0470535, 1.0470535, 1.0470535],
+        "rec0 三轴缩放锚"
+    );
+    assert!(rec0.model.is_some(), "rec0 模型键已解析");
+    // 解析源=LordaeronTree4.mdx（rec0 variant=4）。
+    let model = &scene.models()[rec0.model.unwrap()];
+    assert_eq!(
+        model.path,
+        "Doodads\\Terrain\\LordaeronTree\\LordaeronTree4.mdx"
+    );
+    assert!(model.face.is_some(), "rec0 模型装载成功");
+
+    // 场景相机面：首装载成功模型的相机承载（CAMS0 证据形或工程回退）。
+    assert!(scene.scene_camera().is_some(), "场景相机承载在场");
+}
+
+// ---------------------------------------------------------------------------
+// ③ C2：脚本单位差分 + 可见性（场景更新接口）
+// ---------------------------------------------------------------------------
+
+/// 合成脚本单位面（E-0253 U-D3 读面形）。
+fn face_of(units: &[(u32, [u8; 4], f32, f32, f32)]) -> ScriptUnitsFace {
+    ScriptUnitsFace {
+        units: units
+            .iter()
+            .map(|&(entity, obj_id, x, y, face)| ScriptUnitFace {
+                entity: EntityId::new(entity),
+                handle: 0x100000 + entity as i32,
+                obj_id,
+                owner: 0,
+                x,
+                y,
+                face,
+            })
+            .collect(),
+        ledger: units.len(),
+    }
+}
+
+#[test]
+fn script_units_diff_and_visibility() {
+    let mut scene = WorldScene::empty();
+
+    // 新增两单位（单位域模型未证——审计行不绘制）。
+    let face1 = face_of(&[
+        (1, *b"hfoo", 100.0, 200.0, 90.0),
+        (2, *b"hpea", 300.0, 400.0, 270.0),
+    ]);
+    let d1 = scene.update_script_units(&face1);
+    assert_eq!((d1.added, d1.moved, d1.removed), (2, 0, 0));
+    assert_eq!(scene.audit().script_unit_domain, 2);
+    assert_eq!(scene.stats().drawable, 0, "单位域不绘制");
+
+    // 移动一单位（位置变化）。
+    let face2 = face_of(&[
+        (1, *b"hfoo", 150.0, 200.0, 90.0),
+        (2, *b"hpea", 300.0, 400.0, 270.0),
+    ]);
+    let d2 = scene.update_script_units(&face2);
+    assert_eq!((d2.added, d2.moved, d2.removed), (0, 1, 0));
+
+    // 移除一单位（面缺席=removed 旗口径——隐藏承载）。
+    let face3 = face_of(&[(2, *b"hpea", 300.0, 400.0, 270.0)]);
+    let d3 = scene.update_script_units(&face3);
+    assert_eq!((d3.added, d3.moved, d3.removed), (0, 0, 1));
+    assert_eq!(scene.stats().hidden, 1);
+
+    // 再现（同面重复调用）——幂等零差分。
+    let d4 = scene.update_script_units(&face3);
+    assert_eq!((d4.added, d4.moved, d4.removed), (0, 0, 0));
+
+    // 显式可见性（死亡呈现输入面；呈现映射=工程承载声明）。
+    assert!(scene.set_present(EntityId::new(2), false));
+    assert!(!scene.set_present(EntityId::new(99), false), "不在集=拒");
+}
+
+// ---------------------------------------------------------------------------
+// ④ C2：拒绝域审计（装饰域实例入集、模型键 None）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn reject_domains_audited_not_drawn() {
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    let db = UnitObjDb::load(&mut chain).expect("单位库装载");
+    let families = DooFamilyBands::load(&mut chain).expect("族带装载");
+    let table = DestructableModelTable::from_band(families.destructable_band());
+
+    let mut entry = mk_chain("audit");
+    let prelude = entry.assemble_prelude(&db, &families);
+    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+
+    let audit = scene.audit();
+    eprintln!("booty audit: {audit:?}");
+    // 实例守恒：全实例=可绘制+未绘制（按域分账）。
+    let stats = scene.stats();
+    assert_eq!(
+        stats.instances,
+        stats.drawable
+            + audit.doodad_domain
+            + audit.map_object_domain
+            + audit.dead_state
+            + audit.random_variant
+            + audit.variant_out_of_range
+            + audit.no_row_or_file
+            + scene
+                .instances()
+                .iter()
+                .filter(|i| i.model.is_some() && scene.models()[i.model.unwrap()].face.is_none())
+                .count(),
+        "实例守恒（可绘制+拒绝域+装载失败）"
+    );
+    // 未解析实例一律模型键 None（不冒充）。
+    assert!(
+        scene
+            .instances()
+            .iter()
+            .filter(|i| i.model.is_none())
+            .all(|i| !i.visible
+                || i.domain != InstanceDomain::DooDestructable
+                || i.transform.is_some()),
+        "destructable 拒绝域保留变换（死态/随机/越域可见性承载）"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// ⑤ C3：GPU 多实例帧（WARP 离屏——确定性/差分/实例计数；render_game_frame
+//    同口径：软件适配器+双跑同哈希+独立预期不读 GPU 反构）
+// ---------------------------------------------------------------------------
+
+fn warp_device() -> Option<(war3::render::wgpu::Device, war3::render::wgpu::Queue)> {
+    let instance = war3::render::headless_instance();
+    match war3::render::pollster::block_on(instance.request_adapter(
+        &war3::render::wgpu::RequestAdapterOptions {
+            power_preference: war3::render::wgpu::PowerPreference::None,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+            apply_limit_buckets: false,
+        },
+    )) {
+        Ok(adapter) => {
+            let info = adapter.get_info();
+            assert_eq!(
+                info.device_type,
+                war3::render::wgpu::DeviceType::Cpu,
+                "无头验收要求软件适配器，枚举到 {info:?}"
+            );
+            let (device, queue) = war3::render::pollster::block_on(
+                adapter.request_device(&war3::render::wgpu::DeviceDescriptor::default()),
+            )
+            .expect("request_device");
+            Some((device, queue))
+        }
+        Err(e) => {
+            eprintln!("skip-with-reason: WARP 适配器不可得（{e:?}）");
+            None
+        }
+    }
+}
+
+const GPU_W: u32 = 256;
+const GPU_H: u32 = 192;
+
+fn gpu_target(
+    device: &war3::render::wgpu::Device,
+) -> (war3::render::wgpu::Texture, war3::render::wgpu::TextureView) {
+    let tex = device.create_texture(&war3::render::wgpu::TextureDescriptor {
+        label: Some("world-scene-gpu-target"),
+        size: war3::render::wgpu::Extent3d {
+            width: GPU_W,
+            height: GPU_H,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: war3::render::wgpu::TextureDimension::D2,
+        format: war3::render::wgpu::TextureFormat::Rgba8Unorm,
+        usage: war3::render::wgpu::TextureUsages::RENDER_ATTACHMENT
+            | war3::render::wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = tex.create_view(&war3::render::wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+/// 组合+读回（render_game_frame 同款：同 encoder 追加拷贝→提交→映射剥行）。
+fn gpu_read_frame(
+    f3d: &mut war3::render::frame3d::Frame3d,
+    device: &war3::render::wgpu::Device,
+    queue: &war3::render::wgpu::Queue,
+    view: &war3::render::wgpu::TextureView,
+    frame: war3::render::frame3d::RenderFrame<'_>,
+) -> (Vec<u8>, war3::render::frame3d::FrameOutcome) {
+    let (mut encoder, outcome) = f3d
+        .encode_frame(
+            device,
+            queue,
+            view,
+            frame,
+            war3::render::wgpu::Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            },
+        )
+        .unwrap_or_else(|e| panic!("组合帧编码：{e}"));
+    let padded = (GPU_W * 4).next_multiple_of(256);
+    let readback = device.create_buffer(&war3::render::wgpu::BufferDescriptor {
+        label: Some("world-scene-gpu-readback"),
+        size: padded as u64 * GPU_H as u64,
+        usage: war3::render::wgpu::BufferUsages::COPY_DST
+            | war3::render::wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    encoder.copy_texture_to_buffer(
+        war3::render::wgpu::TexelCopyTextureInfo {
+            texture: view.texture(),
+            mip_level: 0,
+            origin: war3::render::wgpu::Origin3d::ZERO,
+            aspect: war3::render::wgpu::TextureAspect::All,
+        },
+        war3::render::wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: war3::render::wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: None,
+            },
+        },
+        war3::render::wgpu::Extent3d {
+            width: GPU_W,
+            height: GPU_H,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit([encoder.finish()]);
+    let slice = readback.slice(..);
+    slice.map_async(war3::render::wgpu::MapMode::Read, |_| ());
+    device
+        .poll(war3::render::wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("WARP poll");
+    let data = slice.get_mapped_range().expect("读回映射");
+    let mut pixels = Vec::with_capacity((GPU_W * GPU_H * 4) as usize);
+    for row in 0..GPU_H as usize {
+        let start = row * padded as usize;
+        pixels.extend_from_slice(&data[start..start + (GPU_W * 4) as usize]);
+    }
+    drop(data);
+    readback.unmap();
+    (pixels, outcome)
+}
+
+#[test]
+fn gpu_world_models_frame_oracle() {
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    use war3::render::frame3d::{Frame3d, ModelSlot, RenderFrame, TerrainLayer, WorldModels};
+    use war3::render::frameui::DrawList;
+    use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu};
+
+    // 场景 CPU 面（Booty Bay 真档——1411 destructable 实例/10 唯一模型）。
+    let mut chain = EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    let db = UnitObjDb::load(&mut chain).expect("单位库装载");
+    let families = DooFamilyBands::load(&mut chain).expect("族带装载");
+    let table = DestructableModelTable::from_band(families.destructable_band());
+    let mut entry = mk_chain("gpu");
+    let prelude = entry.assemble_prelude(&db, &families);
+    let scene = WorldScene::from_prelude(prelude, &table, chain_reader(&mut chain));
+    assert!(scene.stats().drawable > 0, "可绘制实例>0 前置");
+
+    // GPU 面（格式=离屏 Rgba8Unorm）。
+    let mut gpu: WorldModelsGpu = build_world_models_gpu(
+        &device,
+        &queue,
+        war3::render::wgpu::TextureFormat::Rgba8Unorm,
+        &scene,
+    )
+    .expect("世界模型 GPU 面");
+    assert!(!gpu.draws.is_empty(), "绘制清单非空");
+    // 子集承载（详查面用前 12 实例——全量 1411 的链路验收=entry e2e
+    // PRESENTED world_instances）。
+    let subset_n = gpu.draws.len().min(12);
+
+    // 验证面显式相机（测试输入非行为声明）：瞄准首实例位置——场景承载
+    // 相机为工程回退〔朝原点〕时远处实例在视锥外；世界相机域值合成未证
+    // 〔E-0254 未决①/E-0268 R2′〕，本测试以显式 view_proj 验证
+    // 「世界矩阵→像素」链路。
+    let first = scene.draws().next().expect("可绘制实例非空");
+    let [fx, fy, fz] = first.1.translation;
+    let probe_cam = war3::render::model3d::SceneCamera {
+        eye: [fx, fy - 1000.0, fz + 400.0],
+        at: [fx, fy, fz],
+        fov: 0.54,
+        near: 1.0,
+        far: 35000.0,
+    };
+    let probe_vp = war3::render::model3d::Model3dRenderer::view_proj_of(&probe_cam);
+
+    let empty = DrawList {
+        quads: vec![],
+        textures: vec![],
+        texture_flags: vec![],
+    };
+    let empty_tex: Vec<war3::render::wgpu::Texture> = vec![];
+    let mut f3d = Frame3d::new(
+        &device,
+        &queue,
+        war3::render::wgpu::TextureFormat::Rgba8Unorm,
+    );
+    let (target, view) = gpu_target(&device);
+
+    // Run A：子集实例帧 ×2（确定性双跑同哈希）。
+    let mut run_a = |gpu: &mut WorldModelsGpu| -> (Vec<u8>, war3::render::frame3d::FrameOutcome) {
+        let draws = gpu.draws[..subset_n].to_vec();
+        gpu_read_frame(
+            &mut f3d,
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: TerrainLayer::None,
+                model: ModelSlot::Absent,
+                world_models: Some(WorldModels {
+                    renderers: &mut gpu.renderers[..],
+                    draws: &draws[..],
+                    view_proj: probe_vp,
+                    anim_ms: Some(0.0),
+                }),
+                model_anim_ms: None,
+                hud: &empty,
+                hud_textures: &empty_tex,
+                camera: None,
+            },
+        )
+    };
+    let (a1, out_a) = run_a(&mut gpu);
+    let (a2, _) = run_a(&mut gpu);
+    assert_eq!(
+        hex(&common::sha256(&a1)),
+        hex(&common::sha256(&a2)),
+        "双跑同哈希"
+    );
+    assert_eq!(
+        out_a.world_model_instances as usize, subset_n,
+        "实例计数入 FrameOutcome"
+    );
+    assert!(!out_a.model_drawn, "单模型槽缺席（实体驱动层承载）");
+
+    // Run B：空世界层（差分基线——同帧结构零实例）。
+    let (b, out_b) = gpu_read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: None,
+            model_anim_ms: None,
+            hud: &empty,
+            hud_textures: &empty_tex,
+            camera: None,
+        },
+    );
+    assert_eq!(out_b.world_model_instances, 0);
+    assert_ne!(
+        hex(&common::sha256(&a1)),
+        hex(&common::sha256(&b)),
+        "有/无实例层差分非零（世界矩阵到达像素）"
+    );
+
+    // Run C：首实例平移 +512（放置矩阵变化→帧字节变化=世界变换消费直证）。
+    let mut moved = gpu.draws[..subset_n].to_vec();
+    let w = &mut moved[0].world;
+    w[12] += 512.0;
+    let (c, _) = gpu_read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: Some(WorldModels {
+                renderers: &mut gpu.renderers[..],
+                draws: &moved[..],
+                view_proj: probe_vp,
+                anim_ms: Some(0.0),
+            }),
+            model_anim_ms: None,
+            hud: &empty,
+            hud_textures: &empty_tex,
+            camera: None,
+        },
+    );
+    assert_ne!(
+        hex(&common::sha256(&a1)),
+        hex(&common::sha256(&c)),
+        "实例平移差分非零（placement→MVP→像素）"
+    );
+    drop(target);
+}

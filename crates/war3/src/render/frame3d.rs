@@ -173,12 +173,39 @@ pub enum TerrainLayer<'a> {
     Textured(&'a TerrainTexturedGpu),
 }
 
+/// 世界模型实例一条绘制（渲染器下标+世界矩阵；2026-11-18 场景实体
+/// 驱动链刀——矩阵=放置变换 [`crate::render::entity_binding::ModelTransform::
+/// matrix`] 列主序形）。
+#[derive(Debug, Clone, Copy)]
+pub struct WorldModelDraw {
+    /// 渲染器下标（= [`WorldModels::renderers`] 下标）。
+    pub renderer: usize,
+    /// 世界矩阵（列主序 4×4）。
+    pub world: crate::render::model3d::Mat4,
+}
+
+/// 世界模型层（多渲染器×多实例单 pass 组合面——实例间深度交互由
+/// 单 pass 保障；渲染器=唯一模型，实例=实体放置）。
+pub struct WorldModels<'a> {
+    /// 唯一模型渲染器集（每唯一已解析路径一个）。
+    pub renderers: &'a mut [crate::render::model3d::Model3dRenderer],
+    /// 绘制清单（渲染器下标×世界矩阵）。
+    pub draws: &'a [WorldModelDraw],
+    /// 视图投影（调用方合成——场景相机承载声明归调用方）。
+    pub view_proj: crate::render::model3d::Mat4,
+    /// 动画时刻（Some=每渲染器 `render_animated(t)` 一次；None=静态）。
+    pub anim_ms: Option<f32>,
+}
+
 /// 一帧的层输入（借用面：GPU 资源归调用方持有，本层只组合）。
 pub struct RenderFrame<'a> {
     /// 地形层（三态契约见 [`TerrainLayer`]）。
     pub terrain: TerrainLayer<'a>,
     /// 模型层（三态契约见 [`ModelSlot`]）。
     pub model: ModelSlot<'a>,
+    /// 世界模型层（实体驱动多实例；None=缺席〔与单模型槽互不排斥——
+    /// 绘制序 world_models→model〕）。
+    pub world_models: Option<WorldModels<'a>>,
     /// 动画时刻（序列毫秒域；Some=绘制前 `render_animated(t)`——时间值
     /// 由调用方供给，本层不持钟不推进；None=跳过〔静态/调用方自理〕）。
     pub model_anim_ms: Option<f32>,
@@ -201,6 +228,7 @@ impl<'a> RenderFrame<'a> {
         Self {
             terrain: TerrainLayer::None,
             model: ModelSlot::Absent,
+            world_models: None,
             model_anim_ms: None,
             hud,
             hud_textures,
@@ -220,6 +248,9 @@ pub struct FrameOutcome {
     /// 实际请求的动画时刻（Attached+Some 时记请求值；蒙皮是否发生另由
     /// `Model3dRenderer::has_skeleton` 决定——本层不重复判定）。
     pub anim_applied: Option<f32>,
+    /// 世界模型层实例绘制数（0=层缺席/空清单；2026-11-18 场景实体驱动
+    /// 链刀——实体驱动呈现观察面）。
+    pub world_model_instances: u32,
 }
 
 /// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存；跨帧复用，目标
@@ -402,6 +433,11 @@ impl Frame3d {
             model_drawn: matches!(frame.model, ModelSlot::Attached(_)),
             hud_quads: frame.hud.quads.len(),
             anim_applied: None,
+            world_model_instances: frame
+                .world_models
+                .as_ref()
+                .map(|w| w.draws.len() as u32)
+                .unwrap_or(0),
         };
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("war3-frame3d-enc"),
@@ -439,6 +475,63 @@ impl Frame3d {
                 TerrainLayer::Textured(t) => {
                     t.draw(&mut pass, 0..t.index_count())
                         .map_err(Frame3dError::TerrainTextured)?;
+                }
+            }
+        }
+        // 世界模型层（实体驱动多实例；2026-11-18 场景实体驱动链刀）：
+        // ①动画面=每渲染器 CPU 蒙皮重写一次；②uniform 段写入（pass 前
+        // queue 序）；③单 pass 逐渲染器发射（跨渲染器深度交互）。
+        if let Some(wm) = frame.world_models.as_mut() {
+            if let Some(t) = wm.anim_ms {
+                for r in wm.renderers.iter_mut() {
+                    r.render_animated(t);
+                }
+                if outcome.anim_applied.is_none() {
+                    outcome.anim_applied = Some(t);
+                }
+            }
+            let mut per_renderer: Vec<usize> = vec![0; wm.renderers.len()];
+            let mut worlds: Vec<Vec<crate::render::model3d::Mat4>> =
+                vec![Vec::new(); wm.renderers.len()];
+            for d in wm.draws.iter() {
+                if let (Some(w), Some(c)) =
+                    (worlds.get_mut(d.renderer), per_renderer.get_mut(d.renderer))
+                {
+                    w.push(d.world);
+                    *c += 1;
+                }
+            }
+            for (r, w) in wm.renderers.iter_mut().zip(&worlds) {
+                r.write_instance_uniforms(&wm.view_proj, w);
+            }
+            if per_renderer.iter().any(|&c| c > 0) {
+                let size = view.texture().size();
+                let depth = self.ensure_depth(device, size.width, size.height);
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("war3-frame3d-worldmodels-pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: depth,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Discard,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                for (r, &c) in wm.renderers.iter().zip(&per_renderer) {
+                    r.draw_instances(&mut pass, c);
                 }
             }
         }

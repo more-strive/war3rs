@@ -150,6 +150,14 @@ required-features = ["render"]
 name = "render_game_frame"
 required-features = ["render"]
 
+# 世界场景实体驱动链验收（2026-11-18 场景窗·E-0249 面① 消费）：
+# destructable file 列+变体拼名语料锚（LordaeronTree4.mdx sha256）+
+# Booty Bay prelude 场景实例/rec0 七浮点锚+脚本单位差分+拒绝域审计；
+# 门=render。
+[[test]]
+name = "world_scene_e0249"
+required-features = ["render"]
+
 # E-0212 地形纹理呈现验收（2026-11-16）：原版 Terrain.slk→tileset BLP
 # 路径装配+真档双跑+错误面+WARP 纹理采样/层间差异；门=render。
 [[test]]

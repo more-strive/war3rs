@@ -99,6 +99,12 @@ impl DooFamilyBands {
             None
         }
     }
+
+    /// 造物族标准带只读视图（`Units\DestructableData` 索引化单元格矩阵——
+    /// E-0249 面① file 列消费入口；2026-11-18 场景实体驱动链刀）。
+    pub fn destructable_band(&self) -> &StdBand {
+        &self.destructable
+    }
 }
 
 /// doo 放置路径定义域（定义门查询面；装配单一入口）。

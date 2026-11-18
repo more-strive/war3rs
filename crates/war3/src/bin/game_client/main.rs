@@ -86,6 +86,7 @@ use std::time::Instant;
 
 use war3::assetflow::decode_blp_bytes;
 use war3::devchain::backend::{fullscreen_select, nearest_mode, ModePrefs, ModeRecord};
+use war3::entity_store::DooFamilyBands;
 use war3::frame_driver::{FrameDriver, FrameInput};
 use war3::game_hud::{HudAssetContext, HudRuntime};
 use war3::game_input::queue::BusLedgerRow;
@@ -99,10 +100,15 @@ use war3::glue::evtrt::ActivateGate;
 use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
 use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::objdb::{EffectChain, UnitObjDb};
 use war3::prefs::RuntimePreferences;
-use war3::render::game_frame::{ModelFace, SceneGpu, TerrainFace, PROVEN_MODEL_MPQ_PATH};
+use war3::render::entity_model_source::DestructableModelTable;
+use war3::render::frame3d::WorldModels;
+use war3::render::game_frame::TerrainFace;
+use war3::render::terrain_gpu::TerrainGpu;
 use war3::render::terrain_mesh::TileLayout;
 use war3::render::wgpu;
+use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
 use war3::render::{
     derive_present_mode, derive_surface_config, read_display_truth, rgba8_payload,
     select_adapter_index, upload_rgba8_mips, DrawList, Frame3d, ModelSlot, RenderFrame,
@@ -1018,7 +1024,7 @@ fn run_headless(
     mut driver: FrameDriver<ClientHost>,
     mut hud: HudRuntime,
     terrain_face: Option<TerrainFace>,
-    model_face: Option<ModelFace>,
+    mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
     gate: ActivateGate,
@@ -1074,8 +1080,15 @@ fn run_headless(
         push_frame_audited(&mut driver, input, &mut tally);
     }
 
-    // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 三 pass
-    // +自接管读回（离屏验证面同口径；HUD-only 帧契约合法缺席地形/模型层）。
+    // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3——末帧一次收面，
+    // 无头固定步进段内新增/移动/移除累计于面内）。
+    if let Some(scene) = world_scene.as_mut() {
+        let face = driver.chain().world_state().script_units;
+        scene.update_script_units(&face);
+    }
+
+    // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
+    // （地形 pass→世界模型层→HUD；HUD-only 帧契约合法缺席各层）。
     let (list, stats) = {
         hud.update(driver.chain().session());
         hud.first_frame()
@@ -1105,35 +1118,47 @@ fn run_headless(
                 view_formats: &[],
             });
             let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-            // 场景 GPU 就绪件（真实地形+已证模型；格式=离屏 Rgba8Unorm——
-            // 两面齐备才建，缺面=HUD-only 帧契约）。
-            let mut scene = match (&terrain_face, &model_face) {
-                (Some(t), Some(m)) => Some(SceneGpu::new(
+            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=诊断管线（边界声明
+            // 沿 render_game_frame）；世界模型层=实体驱动多实例（E-0249 面①
+            // 消费——每唯一模型一渲染器+逐实例世界矩阵）。
+            let terrain_gpu = terrain_face.as_ref().map(|t| {
+                TerrainGpu::new(
                     &gfx.device,
                     &gfx.queue,
+                    &t.mesh,
                     wgpu::TextureFormat::Rgba8Unorm,
-                    t,
-                    m,
-                )),
-                _ => None,
-            };
-            let frame = match scene.as_mut() {
-                Some(sg) => {
-                    // &mut SceneGpu → 不相交字段拆借（terrain 共享/model 可变，
-                    // 模式匹配分立借用）。
-                    let SceneGpu { terrain, model } = sg;
-                    RenderFrame {
-                        terrain: TerrainLayer::Diagnostic(&*terrain),
-                        model: ModelSlot::Attached(model),
+                )
+                .expect("地形管线构建（mesh 已过结构层+网格双校验）")
+            });
+            let mut world_gpu = world_scene.as_ref().and_then(|s| {
+                build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
+            });
+            let frame = RenderFrame {
+                terrain: match &terrain_gpu {
+                    Some(t) => TerrainLayer::Diagnostic(t),
+                    None => TerrainLayer::None,
+                },
+                model: ModelSlot::Absent,
+                world_models: world_gpu.as_mut().map(|w| {
+                    let WorldModelsGpu {
+                        renderers,
+                        draws,
+                        view_proj,
+                        ..
+                    } = w;
+                    WorldModels {
+                        renderers: &mut renderers[..],
+                        draws: &draws[..],
+                        view_proj: *view_proj,
                         // 首帧动画时刻 t=0 显式（确定性口径；序列域取模在
-                        // render_animated 内，anim 承载族沿刀10·⑤班声明）。
-                        model_anim_ms: Some(0.0),
-                        hud: &list,
-                        hud_textures: &textures,
-                        camera: None,
+                        // render_animated 内）。
+                        anim_ms: Some(0.0),
                     }
-                }
-                None => RenderFrame::hud_only(&list, &textures),
+                }),
+                model_anim_ms: None,
+                hud: &list,
+                hud_textures: &textures,
+                camera: None,
             };
             let (mut encoder, outcome) =
                 match gfx
@@ -1195,7 +1220,7 @@ fn run_headless(
             let coverage = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
             tally.presented += 1;
             println!(
-                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={}",
+                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={}",
                 stats.quads,
                 stats.textures.len(),
                 coverage,
@@ -1205,7 +1230,8 @@ fn run_headless(
                 match outcome.anim_applied {
                     Some(t) => t.to_string(),
                     None => "none".to_string(),
-                }
+                },
+                outcome.world_model_instances,
             );
         }
         Err(e) => {
@@ -1360,12 +1386,16 @@ struct ClientApp {
     cache: HudTextureCache,
     /// GPU 侧纹理（epoch 对齐；表变→全量重传）。
     gpu_textures: Option<(u64, Vec<wgpu::Texture>)>,
-    /// 场景 CPU 面（真实地图首帧：地形层+已证模型层；real_main 2.5 装配，
-    /// None=装配失败降级 HUD-only）。
-    scene: Option<(TerrainFace, ModelFace)>,
-    /// 场景 GPU 就绪件（格式绑定；surface 格式变化→重建——frame3d 前置检
+    /// 地形 CPU 面（真实地图 w3e；real_main 2.5 装配，None=装配失败降级
+    /// HUD-only）。
+    terrain_face: Option<TerrainFace>,
+    /// 世界场景 CPU 面（实体驱动；real_main 3.0 装配，None=域装载失败）。
+    world_scene: Option<WorldScene>,
+    /// 地形 GPU 管线（格式绑定；surface 格式变化→重建——frame3d 前置检
     /// 会拒失配，重建先行）。
-    scene_gpu: Option<(wgpu::TextureFormat, SceneGpu)>,
+    terrain_gpu: Option<(wgpu::TextureFormat, TerrainGpu)>,
+    /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
+    world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
     cadence: WallCadence,
     budget_frames: Option<u64>,
     budget_ms: Option<u64>,
@@ -1393,7 +1423,8 @@ impl ClientApp {
     fn new(
         driver: FrameDriver<ClientHost>,
         hud: HudRuntime,
-        scene: Option<(TerrainFace, ModelFace)>,
+        terrain_face: Option<TerrainFace>,
+        world_scene: Option<WorldScene>,
         args: &Args,
         gate: ActivateGate,
         mode_prefs: Option<ModePrefs>,
@@ -1408,8 +1439,10 @@ impl ClientApp {
             frame3d: None,
             cache: HudTextureCache::default(),
             gpu_textures: None,
-            scene,
-            scene_gpu: None,
+            terrain_face,
+            world_scene,
+            terrain_gpu: None,
+            world_gpu: None,
             cadence: WallCadence::new(),
             budget_frames: args.max_frames,
             budget_ms: args.max_ms,
@@ -1450,6 +1483,12 @@ impl ClientApp {
     /// RenderFrame（HUD DrawList → clear→直绘→present）。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
         let ts_ms = self.cadence.next_ts();
+        // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3——逐帧收面，
+        // 新增/移动/移除即时入场景）。
+        if let Some(scene) = self.world_scene.as_mut() {
+            let face = self.driver.chain().world_state().script_units;
+            scene.update_script_units(&face);
+        }
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
         // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
         if self.timer_clock {
@@ -1518,19 +1557,35 @@ impl ClientApp {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        // 场景 GPU 维护（真实地形+已证模型；格式绑定——surface 重配换格式
-        // 后重建，frame3d 前置检拒失配故重建先行；None=装配失败降级支）。
+        // 场景 GPU 维护（格式绑定——surface 重配换格式后重建，frame3d 前置
+        // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
+        // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
         let view_format = view.texture().format();
-        if let Some((t, m)) = self.scene.as_ref() {
+        if let Some(t) = self.terrain_face.as_ref() {
             let rebuild = !self
-                .scene_gpu
+                .terrain_gpu
                 .as_ref()
                 .is_some_and(|(f, _)| *f == view_format);
             if rebuild {
-                self.scene_gpu = Some((
+                self.terrain_gpu = Some((
                     view_format,
-                    SceneGpu::new(&gfx.device, &gfx.queue, view_format, t, m),
+                    TerrainGpu::new(&gfx.device, &gfx.queue, &t.mesh, view_format)
+                        .expect("地形管线构建（mesh 已过双校验）"),
                 ));
+            }
+        }
+        if let Some(scene) = self.world_scene.as_ref() {
+            let rebuild = !self
+                .world_gpu
+                .as_ref()
+                .is_some_and(|(f, _)| *f == view_format);
+            if rebuild {
+                self.world_gpu =
+                    build_world_models_gpu(&gfx.device, &gfx.queue, view_format, scene)
+                        .map(|g| (view_format, g));
+            }
+            if let Some((_, g)) = self.world_gpu.as_mut() {
+                g.refresh_draws(scene);
             }
         }
         // RenderFrame（两面齐备=地形+模型挂接；否则 HUD-only 帧契约合法缺席
@@ -1540,22 +1595,38 @@ impl ClientApp {
             .frame3d
             .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
         frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
-        let rf = match self.scene_gpu.as_mut() {
-            Some((_, sg)) => {
-                // &mut SceneGpu → 不相交字段拆借（terrain 共享/model 可变）。
-                let SceneGpu { terrain, model } = sg;
-                RenderFrame {
-                    terrain: TerrainLayer::Diagnostic(&*terrain),
-                    model: ModelSlot::Attached(model),
+        let terrain_layer = match self.terrain_gpu.as_ref() {
+            Some((_, t)) => TerrainLayer::Diagnostic(t),
+            None => TerrainLayer::None,
+        };
+        let world_models = self
+            .world_gpu
+            .as_mut()
+            .filter(|(_, g)| !g.draws.is_empty())
+            .map(|(_, g)| {
+                let WorldModelsGpu {
+                    renderers,
+                    draws,
+                    view_proj,
+                    ..
+                } = g;
+                WorldModels {
+                    renderers: &mut renderers[..],
+                    draws: &draws[..],
+                    view_proj: *view_proj,
                     // 动画时刻=入口墙钟时间戳（显式输入；窗口化非确定域=
                     // menu_preview 同纪律；headless 面恒 0=确定性口径）。
-                    model_anim_ms: Some(ts_ms as f32),
-                    hud: &list,
-                    hud_textures: texs,
-                    camera: None,
+                    anim_ms: Some(ts_ms as f32),
                 }
-            }
-            None => RenderFrame::hud_only(&list, texs),
+            });
+        let rf = RenderFrame {
+            terrain: terrain_layer,
+            model: ModelSlot::Absent,
+            world_models,
+            model_anim_ms: None,
+            hud: &list,
+            hud_textures: texs,
+            camera: None,
         };
         let rendered = frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR);
         match rendered {
@@ -1680,7 +1751,8 @@ impl ApplicationHandler for ClientApp {
         self.gfx.take();
         self.frame3d.take();
         self.gpu_textures.take();
-        self.scene_gpu.take();
+        self.terrain_gpu.take();
+        self.world_gpu.take();
     }
 }
 
@@ -1688,7 +1760,7 @@ fn run_windowed(
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
     terrain_face: Option<TerrainFace>,
-    model_face: Option<ModelFace>,
+    world_scene: Option<WorldScene>,
     args: &Args,
     gate: ActivateGate,
     mode_prefs: Option<ModePrefs>,
@@ -1710,7 +1782,8 @@ fn run_windowed(
     let mut app = ClientApp::new(
         driver,
         hud,
-        terrain_face.zip(model_face),
+        terrain_face,
+        world_scene,
         args,
         gate,
         mode_prefs,
@@ -1929,28 +2002,23 @@ fn real_main() -> i32 {
             None
         }
     };
-    let model_face = match ModelFace::from_reader(
-        |p| hud.read_texture_bytes(p),
-        PROVEN_MODEL_MPQ_PATH,
-    ) {
-        Ok(m) => {
-            println!(
-                    "SCENE-MODEL path={} parts={} verts={} tris={} tex={} tex_fail={} nodes={} period_ms={} animated={} camera={}",
-                    m.path,
-                    m.mesh.parts.len(),
-                    m.mesh.vertices.len(),
-                    m.mesh.indices.len() / 3,
-                    m.textures.len(),
-                    m.tex_failed.len(),
-                    m.skeleton.as_ref().map(|s| s.node_count()).unwrap_or(0),
-                    m.skeleton.as_ref().map(|s| s.period_ms).unwrap_or(0),
-                    m.animated(),
-                    if m.camera_from_model { "CAMS0" } else { "fallback" },
-                );
-            Some(m)
-        }
+    // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
+    //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
+    //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——
+    //     评估 A 面「场景非世界实体驱动」替代项撤除）。
+    let scene_domains = match EffectChain::open(&root) {
+        Ok(mut chain) => match (
+            UnitObjDb::load(&mut chain),
+            DooFamilyBands::load(&mut chain),
+        ) {
+            (Ok(db), Ok(families)) => Some((db, families)),
+            _ => {
+                println!("SCENE-ENTITIES-FAILED stage=domains fallback=HUD-only");
+                None
+            }
+        },
         Err(e) => {
-            println!("SCENE-MODEL-FAILED reason={e} fallback=HUD-only");
+            println!("SCENE-ENTITIES-FAILED stage=chain reason={e} fallback=HUD-only");
             None
         }
     };
@@ -1980,6 +2048,41 @@ fn real_main() -> i32 {
             now_sec: 0.0,
         },
     );
+
+    // 3.0 世界前置快照+场景实体物化（E-0249 面①×E-0229×E-0253 消费）：
+    //     doo 放置面两段门→destructable 变体拼名→唯一模型装载（读档=HUD
+    //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
+    //     面=帧循环内差分更新（run_* 路径）。
+    let world_scene = scene_domains.map(|(db, families)| {
+        let prelude = driver.chain_mut().assemble_prelude(&db, &families);
+        let table = DestructableModelTable::from_band(families.destructable_band());
+        let scene = WorldScene::from_prelude(prelude, &table, |p| hud.read_texture_bytes(p));
+        let stats = scene.stats();
+        let audit = scene.audit();
+        println!(
+            "SCENE-ENTITIES placed={} instances={} models={}/{} drawable={} doodad={} mapobj={} script_units={} dead={} rand={} oob={} loadfail={} camera={}",
+            audit.doo_placed,
+            stats.instances,
+            stats.models_loaded,
+            stats.model_keys,
+            stats.drawable,
+            audit.doodad_domain,
+            audit.map_object_domain,
+            audit.script_unit_domain,
+            audit.dead_state,
+            audit.random_variant,
+            audit.variant_out_of_range,
+            audit.model_load_failed,
+            if scene.scene_camera().is_some_and(|(_, c)| c) {
+                "CAMS0"
+            } else if scene.scene_camera().is_some() {
+                "fallback"
+            } else {
+                "none"
+            },
+        );
+        scene
+    });
 
     // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀）：有效覆盖序三文件单元
     //     →编译→车道安装→config（E-0211 J3：FUN_6f1e99f0 config 站=装载核
@@ -2053,7 +2156,7 @@ fn real_main() -> i32 {
             driver,
             hud,
             terrain_face,
-            model_face,
+            world_scene,
             &args,
             input_schedule,
             gate,
@@ -2064,7 +2167,7 @@ fn real_main() -> i32 {
             driver,
             hud,
             terrain_face,
-            model_face,
+            world_scene,
             &args,
             gate,
             mode_prefs,
