@@ -124,3 +124,16 @@ menuflow 交付窗沿留 §5 A1/A2/A3 + D1 消费：SP 五模式屏自然进入�
 - `war3rs.ps1 build`：**exit 0**。menu_preview 特性编译（render+fontraster+
   win32 --bin menu_preview）：exit 0。
 - 零新警（触及面 cargo check 5 警告全为既有他窗命名/dead_code 面）。
+
+## 落刀记录
+
+- 提交：8c9f41b2（rebase 后哈希；rebase 前本窗原提交 b7946799 基于 0c78a63b）。
+- 竞速实录：commit 后 CAS 前验拦截——main 已被他窗推进至 db0661a5（E-0276
+  anima 消费刀+E-0275 font 补记三提交）；`merge-base --is-ancestor` 先验
+  失败即止（未误落）。撞面=仅 docs/EVIDENCE.md+docs/TRACKS.md 共享文档
+  （不同行段，rebase 自动合并零冲突）；`git rebase refs/heads/main` 后
+  合体树复验（menu_nav 9/9+menuflow 21/21+lib 496/496——他窗 anima/font
+  四测并入）再落。CAS：BEFORE=db0661a5→main=8c9f41b2，status 残留=0
+  （孤儿树 index 复位铁证）。
+- 全量验证均在隔离 CARGO_TARGET_DIR（D:/code/GameCode/war3rs-w19-target）
+  执行；主树零触碰。
