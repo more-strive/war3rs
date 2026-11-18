@@ -64,3 +64,10 @@
 - D4 ✓：E-0151 运行期=外部阻塞面只登记不领（TRACKS TR-AUDIO 待取证行在案：+0x10e 队列生产者、负缓存活插入路径消费端；认领行注记「只登记不领」）。
 - D5 ✓：真档语料锚 解码→池→播放 headless 全绿（soundinfo_e0279_e0280::d5_label_to_play_full_chain）。
 - 未决新增沿留：E-0280①（da10 +0x70 asm 裁决）/E-0279①..④（旗标映射体/主表遍历体/.slk 拼接体/死亡音单位数据域）。
+
+### 收班（2026-11-18 23:1x）
+
+- 全量验证：`powershell -File ./war3rs.ps1 test`（w24 隔离 target）实测 **265 套件 2667 passed / 0 failed / 0 ignored**（exit 0；含他窗新落测试），日志 D:/Temp/w24-full-test.log。
+- 五刀清单：abe26c36（E-0279/E-0280 取证）→d2906229（E-0280 D1 消费）→a1acecec（E-0130 D3 半条）→5e08e870（E-0279 D2 消费+D5 验收）+本注记刀。
+- 竞速实录：三度 main 前移（b865e266+d1987f4a / e80dc937）均 merge-base 先验+rebase 收口；一次 EVIDENCE 行块冲突手工并合（保双窗行+计数 276）；E-0278 让号 w25。
+- 下一班建议首刀：E-0279 未决②（文本旗标→位域映射体=CSoundManagerI 解析开关取证）或 E-0280 未决①（da10 +0x70 save/restore asm 裁决）——两者皆解锁池 flags 域语义收口。
