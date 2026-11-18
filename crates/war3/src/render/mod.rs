@@ -58,6 +58,11 @@ pub mod selection_circle;
 /// **cell 地面 pass=纯色定谳**（tile BLP 不经此 pass）；0x94B cell 记录
 /// +装配体+逐层五对门发射；设备带=journal 承载。
 pub mod ground_pass;
+
+/// 设备带三站（E-0268 面③ 消费，2026-11-18）——视口/深度域/裁剪盒站
+/// （参数序 x1,x2,y1,y2,near,far 归一化+像素化双轴）×帧清体（glClear
+/// 0x4100 无 stencil+清色兜底 0xffff0000）×UI 正交（far=500.0）。
+pub mod viewport_station;
 // 实体→模型绑定解析层（E-0229×E-0235 消费·实体模型绑定刀：显式语料模型 vs
 // 实体驱动未证两分、放置变换接入、未证面显式挂账；纯数据零行为）。
 pub mod entity_binding;

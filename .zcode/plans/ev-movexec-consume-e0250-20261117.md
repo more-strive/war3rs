@@ -272,3 +272,11 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
   （FUN_6f725fe0）、高度域（FUN_6f726080/6f727a80=E-0249/E-0252 在库
   算术调用方注入）、设备带发射（journal 承载）。
 - 验证：lib 3 测；全量 2448 passed/0 failed；build exit 0。
+
+## 刀14（E-0268 面③ 设备带三站消费：视口/帧清/UI 正交，2026-11-18）
+
+- 依据：e0268.md 面③（视口站参数序/像素化双轴/glClear 掩码/清色兜底/
+  UI 正交 far 位钉）。
+- 落码：`render/viewport_station.rs`（viewport_station/frame_clear/
+  UI_ORTHO 常量）+注册。
+- 验证：lib 3 测；全量 2451 passed/0 failed；build exit 0。
