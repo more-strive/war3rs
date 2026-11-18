@@ -366,6 +366,13 @@ pub trait WorldTickHost {
     fn timer_refresh_048(&mut self) -> f32 {
         0.0
     }
+    /// **运动到期批处理**（E-0250 事实H/L：FUN_6f02eef0=AsyncIdle 下游，
+    /// 批处理门 `[CGameUI+0x258]==0 ∧ [DAT_6fbb82bc+0x3c]==0` 开时以帧
+    /// 增量秒驱动单位运动队列）。默认空=无运动运行时（消费方=
+    /// world_entry 桥接 unit_commands 域）。
+    fn motion_due_batch(&mut self, seconds: f32) {
+        let _ = seconds;
+    }
     /// **执行域车道**：GameTick 子步的真实脚本执行（E-0231 事实G/J/K——
     /// 门已由 [`Self::timer_gate_38`] 单一读过，本钩只在门开后被调）。
     /// 在场（`Some`）=定时器管理器域由执行域**单一推进**（DAT_6fbb82bc
@@ -522,6 +529,11 @@ impl TickRuntime {
                 ClockEvent::AsyncIdleTick { seconds } => {
                     if host.cgameui_present() {
                         let batch_open = host.cgameui_258_zero() && host.timer_batch_gate_3c();
+                        // 运动到期批处理（FUN_6f02eef0）：门开即驱动（与
+                        // 闲置累加的体内相对序未证——产品取累加后驱动）。
+                        if batch_open {
+                            host.motion_due_batch(seconds);
+                        }
                         let r = consumers.idle_ui.on_async_idle(
                             seconds,
                             batch_open,

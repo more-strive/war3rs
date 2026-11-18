@@ -381,6 +381,12 @@ pub struct WorldEntryChain {
     /// 状态 tag `[env+0x2288]` 显式读数（None=未观测；0x10 段 B tag 分支与
     /// 链级 Live 审计共用——来源未证不猜）。
     state_tag_reading: Option<u32>,
+    /// 单位命令与运动运行时（E-0250 持续执行链；2026-11-18 移动窗接线——
+    /// [`crate::world_runtime::motion_chain`] 单一源）。
+    unit_commands: crate::world_runtime::motion_chain::UnitCommandRuntime,
+    /// 单位命令消费带收集柄（泵观察者对 MemberA 订阅；FUN_6f216530 消费带
+    /// 产品面——观察者成员位形未证〔沿留⑱〕=两成员之一订阅注记）。
+    unit_order_band: std::rc::Rc<std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>>,
 }
 
 impl WorldEntryChain {
@@ -415,7 +421,20 @@ impl WorldEntryChain {
                 &observer_pending,
             ))),
         );
+        // 单位命令消费带（MemberA=观察者对 +4 成员位；FUN_6f30ada0 两成员
+        // 恒皆调——与 MemberB 站族并存）。
+        let unit_order_band = std::rc::Rc::new(std::cell::RefCell::new(
+            crate::world_runtime::motion_chain::UnitOrderBandPending::default(),
+        ));
+        pump.observers_mut().subscribe(
+            crate::netcmd::ObserverSlot::MemberA,
+            Box::new(crate::netcmd::SharedObserver(std::rc::Rc::clone(
+                &unit_order_band,
+            ))),
+        );
         WorldEntryChain {
+            unit_commands: crate::world_runtime::motion_chain::UnitCommandRuntime::new(),
+            unit_order_band,
             session,
             world,
             ticks: TickRuntime::new(),
@@ -869,6 +888,9 @@ impl WorldEntryChain {
             world_start_requests,
             chain_join,
             state_tag_reading,
+            unit_commands,
+            unit_order_band,
+            selection,
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
@@ -889,6 +911,9 @@ impl WorldEntryChain {
             host,
             chain,
             pump,
+            unit_commands,
+            unit_order_band,
+            selection,
             sender_map: sender_map.clone(),
             local_slot,
             pump_errors: chain_pump_errors,
@@ -923,6 +948,10 @@ impl WorldEntryChain {
         // 观察者→站路由（刀9 解禁，事实L）：泵步内收集的 fire 0x01/0x02 在
         // 帧尾经分发体 FUN_6f354240 决策后施加站体（一帧内偏移注记见模块头）。
         Self::drain_observer_pending(ticks, world, observer_pending, host);
+        // 单位命令消费带排空（FUN_6f216530 消费带→CGroup 广播→接单+装载；
+        // AsyncIdle 钩内已排空过本帧早段 fire——此处兜底无 AsyncIdle 帧，
+        // 引擎=fire 同步消费，产品帧内偏移注记同观察者面先例）。
+        Self::drain_unit_order_band(unit_commands, unit_order_band, selection);
         // 记录流站路由（e0231n）：latch 排空→[env+0x610] 写会话槽位域；
         // 0x10/0x15/0x1b/0x1c 事件→站体（引擎=泵步内同步，产品面帧尾
         // 一帧内偏移注记同观察者面）。
@@ -945,6 +974,18 @@ impl WorldEntryChain {
         }
         *last_drive = Some(report);
         Ok(report)
+    }
+
+    /// 单位命令消费带帧尾排空（无 AsyncIdle 帧的兜底；桥内
+    /// `motion_due_batch` 先行排空——两处共用 [`ChainHostBridge::drain_band_into`]）。
+    fn drain_unit_order_band(
+        unit_commands: &mut crate::world_runtime::motion_chain::UnitCommandRuntime,
+        band: &std::rc::Rc<
+            std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
+        >,
+        selection: &crate::world_state::SelectionModel,
+    ) {
+        ChainHostBridge::drain_band_into(unit_commands, band, selection);
     }
 
     /// 记录流站路由排空（FUN_6f3098d0 跳表产品面）：latch→`[env+0x610]` 写
@@ -1208,6 +1249,44 @@ impl WorldEntryChain {
         &self.chain
     }
 
+    /// 单位命令与运动运行时可变访问（接单/驱动/复位/暂停面；E-0250 持续
+    /// 执行链单一源=本链 `unit_commands` 域——消费带/AsyncIdle 驱动在
+    /// `frame` 内自动接线）。
+    pub fn unit_commands_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::motion_chain::UnitCommandRuntime {
+        &mut self.unit_commands
+    }
+
+    /// 运行期 cell 组供给（BSS/运行期值显式输入；`MotionChainCells` 档）。
+    pub fn set_motion_cells(&mut self, cells: crate::world_runtime::motion_chain::MotionChainCells) {
+        self.unit_commands.set_cells(cells);
+    }
+
+    /// 运动域面供给（格面+格映射+环回退+编队布点；None=缺席零修正）。
+    pub fn set_motion_domain_face(
+        &mut self,
+        face: Option<crate::world_runtime::motion_chain::MotionDomainFace>,
+    ) {
+        self.unit_commands.set_domain_face(face);
+    }
+
+    /// 单位命令 journal 只读（审计面）。
+    pub fn unit_commands_journal(&self) -> &[crate::world_runtime::motion_chain::MotionChainRow] {
+        self.unit_commands.journal()
+    }
+
+    /// 单位命令运行时只读（订单记录/速度/位置审计面）。
+    pub fn unit_commands_ref(&self) -> &crate::world_runtime::motion_chain::UnitCommandRuntime {
+        &self.unit_commands
+    }
+
+    /// 单位位置单一源读面（provider 对解；t=当前世界帧时钟。JASS 查询/
+    /// 实体快照/呈现接口共此一面——禁旁路改坐标）。
+    pub fn unit_position(&self, unit: u32) -> Option<[f32; 2]> {
+        self.unit_commands.position(unit)
+    }
+
     /// **单位命令提交接缝**（E-0210 0x10/0x11 载荷；见 [`crate::world_order`]）。
     ///
     /// 编码 → 出站门（发送门三条件+0x400 数据量门，`netcmd` 单一源）→ 出站
@@ -1417,6 +1496,14 @@ struct ChainHostBridge<'a> {
     host: &'a mut dyn WorldTickHost,
     chain: &'a mut CommandRecordChain,
     pump: &'a mut CommandPump,
+    /// 单位命令与运动运行时（AsyncIdle 到期批处理钩驱动面）。
+    unit_commands: &'a mut crate::world_runtime::motion_chain::UnitCommandRuntime,
+    /// 消费带收集柄（钩内排空→选择广播→接单）。
+    unit_order_band: &'a std::rc::Rc<
+        std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
+    >,
+    /// 本地选择模型（CGroup 广播成员=选择快照；E-0262 选择域本地槽承载）。
+    selection: &'a crate::world_state::SelectionModel,
     sender_map: BTreeMap<u8, u8>,
     local_slot: u8,
     pump_errors: &'a mut u32,
@@ -1431,6 +1518,27 @@ struct ChainHostBridge<'a> {
 }
 
 impl ChainHostBridge<'_> {
+    /// 消费带排空→CGroup 广播→接单（`FUN_6f2110e0` 选组广播模型层：
+    /// 选择快照逐句柄→`FUN_6f216530` 读订单 id/目标点→`FUN_6f680620` 推入；
+    /// 选择域=[player+0x34] 本地槽承载〔E-0262〕——多发送者选择域=后续面，
+    /// 当前广播恒走本地选择）。
+    fn drain_band_into(
+        unit_commands: &mut crate::world_runtime::motion_chain::UnitCommandRuntime,
+        band: &std::rc::Rc<
+            std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
+        >,
+        selection: &crate::world_state::SelectionModel,
+    ) {
+        let cmds = std::mem::take(&mut band.borrow_mut().point_commands);
+        if cmds.is_empty() {
+            return;
+        }
+        let members: Vec<u32> = selection.ids().iter().map(|id| id.get()).collect();
+        for c in cmds {
+            unit_commands.consume_point_command(c.order_id, c.point[0], c.point[1], &members);
+        }
+    }
+
     /// 泵首记录链走查（`FUN_6f30ade0(env,0)` 产品面，tick_runtime
     /// `WorldTickHost::record_walk` 注）：步进队首**非帧族**记录（0x10/0x15/
     /// 0x1b/0x1c 等站事件）——该族 consumed 恒 0、不补命令缓冲，故不走走时门
@@ -1539,6 +1647,12 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     }
     fn command_pump(&mut self, event: crate::worldclock::ClockEvent) {
         self.host.command_pump(event)
+    }
+    fn motion_due_batch(&mut self, seconds: f32) {
+        // FUN_6f02eef0 到期批处理（E-0250 事实H/L）：先排空本帧早段 fire 的
+        // 消费带（接单+装载即时首施加），再以帧增量驱动运动队列。
+        Self::drain_band_into(self.unit_commands, self.unit_order_band, self.selection);
+        self.unit_commands.drive(0, seconds);
     }
     fn hud_refresh(&mut self, cause: crate::tick_runtime::HudRefreshCause) {
         self.host.hud_refresh(cause)

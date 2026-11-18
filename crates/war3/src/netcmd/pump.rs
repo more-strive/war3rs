@@ -387,6 +387,13 @@ impl CommandPump {
         &self.env
     }
 
+    /// 槽位带切换（E-0210 刀G param_2=槽位透传：槽 0=门控带、非零槽=全通；
+    /// 调用方=记录链步进按记录槽位设置——FUN_6f310c80(store,slot,mode)→
+    /// FUN_6f3086a0(param_1,slot) 每调用实参）。
+    pub fn set_slot_band(&mut self, slot: u8) {
+        self.mode = PumpMode::Slot(slot);
+    }
+
     pub fn set_gate_env(&mut self, env: GateEnv) {
         self.env = env;
     }

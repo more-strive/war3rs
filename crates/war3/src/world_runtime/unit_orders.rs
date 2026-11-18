@@ -1,12 +1,11 @@
-//! 单位命令执行域（E-0250 主班+增补班消费；P2 写码班线C，2026-11-17，纯消费
-//! 零新取证）。
+//! 单位命令执行域·接单模型层（E-0250 主班+增补班消费；P2 写码班线C
+//! 2026-11-17 落码，2026-11-18 移动窗收缩为纯函数层）。
 //!
-//! 消费 E-0250 事实A/J/K 的接单集合、记录字段与位置写原语。
-//! 接单成功不代表执行成功：位移合成、停止/驻守执行边、周期调度、位置通知
-//! 同步均未闭合（R-UC-1..4/R-UM-1..5）；tick 只返回结构化 Pending，零写位。
-//! 不生成方向×速度×时间的替代公式，不接客户端世界 tick，不推导寻路算法。
-
-use std::collections::BTreeMap;
+//! 消费 E-0250 事实A/J/K 的接单集合与记录字段。**执行链已接线**：接单后
+//! 的装载首施加/到期批处理驱动/复位站/位置单一源=
+//! [`super::motion_chain::UnitCommandRuntime`]（运行时组装面）；
+//! [`super::motion_exec`]（执行核）；本模块只承载无状态接单判定与记录
+//! 模型（单一源，运行时与测试共用）。
 
 // ===== VA/常量锚（E-0250 主班+增补班 raw 钉值；只锚证据面） =====
 
@@ -172,7 +171,7 @@ pub fn push_immediate_order(
     (OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED), false)
 }
 
-// ===== 运动组件与步进（事实H/L/M） =====
+// ===== 单位侧掩码对（C1 契约） =====
 
 /// 单位订单掩码对（C1 契约：+0x1dc/+0x1e0；0xffffffff=关）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,316 +202,9 @@ impl UnitOrderMasks {
     }
 }
 
-/// 位置提供者模型（事实B：+0x70/+0x74 现行位、+0x78/+0x7c 新位对+vt 槽21
-/// 通知；同步边 R-UC-4 未闭，不把新位写回现行位）。
-#[derive(Debug, Clone, PartialEq)]
-pub struct PositionProvider {
-    /// +0x70/+0x74 现行位 x/y（f32，世界单位）。
-    pub current: [f32; 2],
-    /// +0x78/+0x7c 新位对（`FUN_6f10cb20` 写面）。
-    pub pending: [f32; 2],
-    /// 位置写事件带（每次 `FUN_6f10cb20` 序一行：读旧→写新→vt 槽21 通知）。
-    pub writes: Vec<PositionWriteEvent>,
-}
-
-/// 一次位置写（`FUN_6f10cb20` 序+vt 槽21 通知；事实B/V7）。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PositionWriteEvent {
-    /// 写前旧位。
-    pub old: [f32; 2],
-    /// 写后新位。
-    pub new: [f32; 2],
-    /// 通知旗（fun flag!=0→vt 槽21(arg=&p->0x78)；吸附/步进路径恒 1）。
-    pub notified: bool,
-}
-
-impl PositionProvider {
-    /// 构造（现行位=显式输入；W1-B 单位域供给）。
-    pub fn new(x: f32, y: f32) -> Self {
-        Self {
-            current: [x, y],
-            pending: [x, y],
-            writes: Vec::new(),
-        }
-    }
-
-    /// `FUN_6f10bf00(&pos, flag)` 模型：读旧→[p+0x78/7c] 写新→vt 槽21 通知
-    /// （flag!=0）。现行位同步=R-UC-4 未闭，本原语不更新 current。
-    pub fn write(&mut self, pos: [f32; 2], flag: bool) -> PositionWriteEvent {
-        let ev = PositionWriteEvent {
-            old: self.current,
-            new: pos,
-            notified: flag,
-        };
-        self.pending = pos;
-        self.writes.push(ev);
-        ev
-    }
-}
-
-/// 运动组件模型（事实H/L/M：+0x40/44 现位镜像、+0x48/4c 目标、+0x68/6c
-/// 订单链域、+0x50..5c 施加域；字段语义候选级=沿留⑩）。
-#[derive(Debug, Clone, PartialEq)]
-pub struct MovementComponent {
-    /// +0x40/+0x44 现位镜像（施加体每轮自提供者重读）。
-    pub cur: [f32; 2],
-    /// +0x48/+0x4c 目标点（None=无目标=param_3=0 清边）。
-    pub target: Option<[f32; 2]>,
-    /// +0x68/+0x6c 订单记录链域（记录非空=[rec+0x14]/[rec+0x18]；空=双
-    /// 0xffffffff——`FUN_6f11fde0` 语义）。
-    pub order_chain: [u32; 2],
-    /// +0x50/+0x54 方向双槽（OUT_B 承载；R-UM-3）。
-    pub dir_slots: [f32; 2],
-}
-
-impl Default for MovementComponent {
-    fn default() -> Self {
-        Self {
-            cur: [0.0; 2],
-            target: None,
-            order_chain: [ORDER_NONE; 2],
-            dir_slots: [0.0; 2],
-        }
-    }
-}
-
-/// 步进输入（运行期值=显式供给；V8/V9 他机输入口径）。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct StepperInputs {
-    /// *param_2 速度（unit+0x78 当前速度域；事实C 钳制域=调用方供给）。
-    pub speed: f32,
-    /// *param_4（夹取成员；量纲=时间预算候选，语义=沿留⑩）。
-    pub param4: f32,
-    /// DAT_6fbc6a48（BSS 运行期值；门 2「本 tick 可达」量纲 Δt² 候选）。
-    pub dt_sq_gate: f32,
-    /// [FUN_6f1064a0 返回+0x48]（步长夹取成员；运行期域=显式供给）。
-    pub mgr_step_cap: f32,
-}
-
-/// 未闭合执行分支（不是引擎错误码）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MovementPending {
-    /// FUN_6f11ff20 尾段/软开方/施加中段与通知同步仍未闭合。
-    StepComposition,
-    /// 零速调度与吸附关系未闭合；不能据零输出瞬移。
-    ZeroSpeedScheduling,
-    /// 接单到停止/驻守等执行分支的边未闭合。
-    OrderExecution,
-}
-
-/// 已证 COMISS/CMOVA 夹取的有限值面，不参与运动合成。
-///
-/// 勘误（E-0250 增补三消费刀，2026-11-17）：第二段 asm=JBE skip 形，NaN 取
-/// 「不夹取」（COMISS unordered 置 CF→JBE 跳过）；原 `param4 <= t && t !=
-/// param4` 在 NaN 边缘误取 p4，对齐为正向式 `t > param4`（有序值零差）。
-pub fn clamp_step_time(out_c: f32, mgr_step_cap: f32, param4: f32) -> f32 {
-    let mut t = out_c;
-    if mgr_step_cap < t {
-        t = mgr_step_cap;
-    }
-    if t > param4 {
-        t = param4;
-    }
-    t
-}
-
-// ===== 执行挂点（FUN_6f11fde0 语义） =====
-
-/// 执行挂点的订单记录链域拷入子集（`FUN_6f11fde0`）。
-///
-/// - 记录非空：comp+0x68=[rec+0x14]、comp+0x6c=[rec+0x18]；
-/// - 记录空：双 0xffffffff；
-/// 目标清边及其执行发起条件未接入；本原语只复制链域。
-pub fn move_exec_hook(comp: &mut MovementComponent, record: &CUnitOrderRecord) {
-    comp.order_chain = if record.current_id == ORDER_NONE {
-        [ORDER_NONE, ORDER_NONE]
-    } else {
-        record.chain
-    };
-}
-
-// ===== 单位运行时（命令执行域组装面） =====
-
-/// 一条运行时 journal 行（审计带；单调追加）。
-#[derive(Debug, Clone, PartialEq)]
-pub enum UnitCmdJournalRow {
-    /// 接单（来源=点/立即；结局+订单 id）。
-    Intake {
-        unit: u32,
-        point_intake: bool,
-        order_id: u32,
-        outcome: OrderIntake,
-    },
-    /// 已接单、执行证据不足；不写位置也不发位置通知。
-    ExecutionPending {
-        unit: u32,
-        order_id: u32,
-        reason: MovementPending,
-    },
-}
-
-/// 单单位运行状态（W1-B 单位域挂载；CreateUnit 工厂域=E-0253 面，本域不造单位）。
-#[derive(Debug, Clone, PartialEq)]
-struct UnitRuntimeState {
-    masks: UnitOrderMasks,
-    /// +0x5c 旗（bit 0x100=死亡门；显式供给）。
-    death_flags_5c: u32,
-    /// +0x78 当前速度（步进输入 speed 源；显式供给）。
-    speed: f32,
-    provider: PositionProvider,
-    comp: MovementComponent,
-    order: CUnitOrderRecord,
-    pending_order: Option<u32>,
-}
-
-/// 单位接单与未闭合执行审计（tick 不执行运动）。
-///
-/// 单位身份=调用方域（u32 键——句柄/实体 id 映射归调用方，本域不造身份）。
-/// 战斗伤害/AI/运动执行不在本层实现；不因未见可走性消费就推断可直线移动。
-#[derive(Debug, Clone, Default)]
-pub struct UnitCommandRuntime {
-    units: BTreeMap<u32, UnitRuntimeState>,
-    journal: Vec<UnitCmdJournalRow>,
-}
-
-impl UnitCommandRuntime {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// 挂载一个单位（掩码/死亡旗/速度/位置=显式输入；幂等覆写）。
-    pub fn attach_unit(
-        &mut self,
-        unit: u32,
-        masks: UnitOrderMasks,
-        death_flags_5c: u32,
-        speed: f32,
-        x: f32,
-        y: f32,
-    ) {
-        self.units.insert(
-            unit,
-            UnitRuntimeState {
-                masks,
-                death_flags_5c,
-                speed,
-                provider: PositionProvider::new(x, y),
-                comp: MovementComponent::default(),
-                order: CUnitOrderRecord::default(),
-                pending_order: None,
-            },
-        );
-    }
-
-    /// 单位现行位（事实B 读面：vt 槽46→提供者 +0x70/+0x74）。
-    pub fn position(&self, unit: u32) -> Option<[f32; 2]> {
-        self.units.get(&unit).map(|s| s.provider.current)
-    }
-
-    /// 订单记录只读（审计面）。
-    pub fn order_of(&self, unit: u32) -> Option<&CUnitOrderRecord> {
-        self.units.get(&unit).map(|s| &s.order)
-    }
-
-    /// journal 只读。
-    pub fn journal(&self) -> &[UnitCmdJournalRow] {
-        &self.journal
-    }
-
-    /// 点单命令消费（CGroup 广播语义模型层；E-0250 事实I：
-    /// `FUN_6f2110e0` 选中组逐句柄 callback(unit,req)→`FUN_6f216530` 读
-    /// 订单id/目标点→`FUN_6f680620`）。`units`=选中组（调用方显式供给，
-    /// R-UC-1 模型层承载）。
-    pub fn consume_point_command(
-        &mut self,
-        order_id: u32,
-        x: f32,
-        y: f32,
-        units: &[u32],
-    ) -> Vec<(u32, OrderIntake)> {
-        let mut out = Vec::with_capacity(units.len());
-        for &unit in units {
-            let outcome = match self.units.get_mut(&unit) {
-                Some(st) => {
-                    let o = push_point_order(&st.masks, &mut st.order, order_id, x, y);
-                    if o == OrderIntake::Accepted {
-                        st.pending_order = Some(order_id);
-                    }
-                    o
-                }
-                None => continue,
-            };
-            self.journal.push(UnitCmdJournalRow::Intake {
-                unit,
-                point_intake: true,
-                order_id,
-                outcome: outcome.clone(),
-            });
-            out.push((unit, outcome));
-        }
-        out
-    }
-
-    /// 立即单命令消费（同上模型层；`FUN_6f2163f0`→`FUN_6f680540`）。
-    pub fn consume_immediate_command(
-        &mut self,
-        order_id: u32,
-        units: &[u32],
-    ) -> Vec<(u32, OrderIntake)> {
-        let mut out = Vec::with_capacity(units.len());
-        for &unit in units {
-            let outcome = match self.units.get_mut(&unit) {
-                Some(st) => {
-                    let (o, _touched) =
-                        push_immediate_order(st.death_flags_5c, &mut st.order, order_id);
-                    if o == OrderIntake::Accepted {
-                        st.pending_order = Some(order_id);
-                    }
-                    o
-                }
-                None => continue,
-            };
-            self.journal.push(UnitCmdJournalRow::Intake {
-                unit,
-                point_intake: false,
-                order_id,
-                outcome: outcome.clone(),
-            });
-            out.push((unit, outcome));
-        }
-        out
-    }
-
-    /// 返回未闭合的执行项。位置、组件和通知带保持不变；每单位至多一条
-    /// 只是审计快照，不声明引擎调度频率。运行期 gate 不用于推算位移。
-    pub fn tick(&mut self, _gate: &StepperInputs) -> Vec<(u32, MovementPending)> {
-        let mut out = Vec::new();
-        for (&unit, st) in &self.units {
-            let Some(order_id) = st.pending_order else {
-                continue;
-            };
-            let reason = if order_id != ORDER_MOVE {
-                MovementPending::OrderExecution
-            } else if st.speed <= 0.0 {
-                MovementPending::ZeroSpeedScheduling
-            } else {
-                MovementPending::StepComposition
-            };
-            self.journal.push(UnitCmdJournalRow::ExecutionPending {
-                unit,
-                order_id,
-                reason,
-            });
-            out.push((unit, reason));
-        }
-        out
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::world_runtime::pathing::world_to_grid;
 
     #[test]
     fn accept_sets_are_disjoint_per_evidence() {
@@ -530,71 +222,49 @@ mod tests {
 
     #[test]
     fn move_order_intake_path() {
-        let mut rt = UnitCommandRuntime::new();
-        rt.attach_unit(
-            1,
-            UnitOrderMasks::open(0xf3f3_f3f3, 0xf3f3_f3f3),
-            0,
-            100.0,
-            0.0,
-            0.0,
-        );
+        let mut rec = CUnitOrderRecord::default();
         // 掩码门开→点集受理→记录写 id/点。
-        let out = rt.consume_point_command(ORDER_MOVE, 100.0, 0.0, &[1]);
-        assert_eq!(out, vec![(1, OrderIntake::Accepted)]);
-        let rec = rt.order_of(1).unwrap();
+        assert_eq!(
+            push_point_order(&UnitOrderMasks::open(0xf3f3_f3f3, 0xf3f3_f3f3), &mut rec, ORDER_MOVE, 100.0, 0.0),
+            OrderIntake::Accepted
+        );
         assert_eq!(rec.current_id, ORDER_MOVE);
         assert_eq!(rec.point, Some([100.0, 0.0]));
         assert_eq!(rec.chain, [ORDER_NONE, ORDER_NONE], "链域=记录 +0x14/18");
         // 掩码门关→0xdd（V4）。
-        rt.attach_unit(2, UnitOrderMasks::default(), 0, 100.0, 0.0, 0.0);
-        let out = rt.consume_point_command(ORDER_MOVE, 5.0, 5.0, &[2]);
+        let mut rec2 = CUnitOrderRecord::default();
         assert_eq!(
-            out,
-            vec![(2, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED))]
+            push_point_order(&UnitOrderMasks::default(), &mut rec2, ORDER_MOVE, 5.0, 5.0),
+            OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED)
         );
         // 未知 id→0xdd。
-        let out = rt.consume_point_command(0xd999, 5.0, 5.0, &[1]);
         assert_eq!(
-            out,
-            vec![(1, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED))]
+            push_point_order(&UnitOrderMasks::open(1, 1), &mut rec, 0xd999, 5.0, 5.0),
+            OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED)
         );
     }
 
     #[test]
     fn stop_and_hold_intake_paths() {
-        let mut rt = UnitCommandRuntime::new();
-        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        let mut rec = CUnitOrderRecord::default();
         // hold=0xd0016：立即集受理（写 current_id；点面不写=登记级缺席）。
-        let out = rt.consume_immediate_command(ORDER_HOLD, &[1]);
-        assert_eq!(out, vec![(1, OrderIntake::Accepted)]);
-        assert_eq!(rt.order_of(1).unwrap().current_id, ORDER_HOLD);
-        assert_eq!(rt.order_of(1).unwrap().point, None);
+        let (o, touched) = push_immediate_order(0, &mut rec, ORDER_HOLD);
+        assert_eq!(o, OrderIntake::Accepted);
+        assert!(touched);
+        assert_eq!(rec.current_id, ORDER_HOLD);
+        assert_eq!(rec.point, None);
         // stop=0xd0005：恒受理不入队（记录零触碰）。
-        rt.attach_unit(2, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
-        let out = rt.consume_immediate_command(ORDER_STOP, &[2]);
-        assert_eq!(out, vec![(2, OrderIntake::Accepted)]);
-        assert_eq!(rt.order_of(2).unwrap().current_id, ORDER_NONE, "队列零触碰");
+        let mut rec2 = CUnitOrderRecord::default();
+        let (o, touched) = push_immediate_order(0, &mut rec2, ORDER_STOP);
+        assert_eq!(o, OrderIntake::Accepted);
+        assert!(!touched, "队列零触碰");
+        assert_eq!(rec2.current_id, ORDER_NONE);
         // 0xd0004 死亡门：旗在→0xdd。
-        rt.attach_unit(3, UnitOrderMasks::open(1, 1), 0x100, 100.0, 0.0, 0.0);
-        let out = rt.consume_immediate_command(ORDER_STOP_NEIGHBOR, &[3]);
-        assert_eq!(
-            out,
-            vec![(3, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED))]
-        );
+        let mut rec3 = CUnitOrderRecord::default();
+        let (o, _) = push_immediate_order(0x100, &mut rec3, ORDER_STOP_NEIGHBOR);
+        assert_eq!(o, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED));
         // 未知 id→0xdd。
-        let out = rt.consume_immediate_command(0xd888, &[1]);
-        assert_eq!(
-            out,
-            vec![(1, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED))]
-        );
-    }
-
-    #[test]
-    fn world_to_grid_is_e0250_mapping() {
-        // V1 锚：x=X0+64→col=1；x=X0−64→col=0（1 格=128.0）。
-        assert_eq!(world_to_grid(64.0, 64.0, 0.0, 0.0, 4, 4), Some((1, 1)));
-        assert_eq!(world_to_grid(-64.0, -64.0, 0.0, 0.0, 4, 4), Some((0, 0)));
-        assert_eq!(world_to_grid(1.0e9, 0.0, 0.0, 0.0, 4, 4), None);
+        let (o, _) = push_immediate_order(0, &mut rec, 0xd888);
+        assert_eq!(o, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED));
     }
 }

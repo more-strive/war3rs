@@ -741,6 +741,9 @@ impl CommandRecordChain {
             return Ok(Some(report));
         }
         let pump_slot = if record.pump_flag { local_slot } else { 0 };
+        // 槽位带（E-0210 刀G：泵 param_2=槽位透传——本记录所属槽的带形；
+        // 槽 0=门控、非零槽=全通；单位操作族经本机槽带到达消费带）。
+        pump.set_slot_band(pump_slot);
         let mut events = Vec::new();
         let mut stop = None;
         let mut pos = 0usize;

@@ -105,6 +105,14 @@ pub mod softfloat;
 /// （见 [`motion_exec`] 模块档）。
 pub mod motion_exec;
 
+/// 单位移动持续执行链（E-0250 全班+E-0261/E-0262 消费，2026-11-18 移动
+/// 窗接线刀）——接单（unit_orders 纯函数）×装载即时首施加（FUN_6f6b2c70
+/// 直调 6f6b6700 定谳）×到期批处理驱动（FUN_6f02eef0 泵+walker+延迟体+
+/// 0xd019c 尾发射）×复位站 FUN_6f11da90（停止/移除）×暂停门×位置单一源
+/// （provider 对解；JASS 查询/实体快照/呈现共面）——运行时组装面
+/// [`motion_chain::UnitCommandRuntime`]；取证缺口 G1..G12 在任务档。
+pub mod motion_chain;
+
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
 /// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——

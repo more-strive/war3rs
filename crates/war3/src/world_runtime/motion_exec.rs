@@ -18,8 +18,8 @@
 //!   vel/pos 域=风险披露，非证）；
 //! - ce30（增量写第二原语）体未档：`vel += delta` 语义按两调用点实参构造
 //!   闭环（预步 {−v0x80,−v0x84} 清零 / 装位 {target−v} 到值）；
-//! - 预步 FUN_6f11f9d0（e060/3a0 体未档）不入 [`apply_step`]——模型从
-//!   e4f0(1,0,0) 起；
+//! - 预步 FUN_6f11f9d0 主体已入 [`apply_step`]（asm 直读：门=[comp+0x1c]
+//!   非空→再锚定+清零）；callee 6f11e060/6f1203a0 体未档（journal 承载）；
 //! - 派发目标：037190 `[obj vt+0x48]` 调用体=0xd019c 到期链（供给层缺口，
 //!   见 [`dispatch_outcome`]）；FUN_6f036530 重插臂体未档；
 //!   堆弹核 FUN_6f0321e0/入队 sift-up FUN_6f032700 体未档（序=(due,serial)
@@ -358,9 +358,16 @@ impl MotionQueue {
     /// 重臂（FUN_6f11dfc0 全式）：旧条目 |=0x10000；`t'=max(t,1e-4)`（NaN
     /// 照传）；`serial++`；`due=soft_add(last,t′)`；池化插入（(due,serial)
     /// 序）；顶 due 刷新。返回新条目下标（comp+0x1c 承载位）。
+    ///
+    /// 旧条目标记的 Vec 模型加固：引擎 old=[comp+0x1c] 指向池节点（到期
+    /// 弹出后=池内节点，标记无队列效果）；Vec 模型下标在弹出后漂移——仅
+    /// 当下标仍在队内且 `comp` 同源才标记（同源旧条目=重下令抑制幂等；
+    /// 异源/越界=池节点语义零效果）。
     pub fn re_arm(&mut self, old_entry: Option<usize>, comp: u32, t: f32) -> usize {
         if let Some(i) = old_entry {
-            self.entries[i].flags |= REARM_OLD_FLAG;
+            if i < self.entries.len() && self.entries[i].comp == comp {
+                self.entries[i].flags |= REARM_OLD_FLAG;
+            }
         }
         let t_prime = if FLUSH_EPS > t { FLUSH_EPS } else { t };
         self.serial = self.serial.wrapping_add(1);
@@ -580,6 +587,11 @@ pub struct ApplyArgs {
 /// 施加序 journal 步（审计带；未闭体=显式行）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApplyStep {
+    /// 预步（fba0 头 `CALL 6f11f9d0`；门=[comp+0x1c] 队条目非空）：
+    /// bf30({−vy,−vx},1)=cb20({0,0}) 再锚定（base+=vel·syn）+ce30 增量
+    /// 速度清零（asm_6f11f9d0 主体直读；callee 6f11e060/6f1203a0 体未档）。
+    /// 首施加（装载时 comp+0x1c 空）跳过。
+    PreStep { base: [f32; 2] },
     /// e4f0 置位（+0x30|=2）。
     StateOn,
     /// e4f0 清位（+0x30&=~2；p1=0 支）。
@@ -607,11 +619,15 @@ pub struct ApplyOutcome {
     pub step: StepOutputs,
     /// 夹取后 t（重臂实参）。
     pub clamped_t: f32,
+    /// 吸附臂是否触发（到达判据之一：门 2 零臂→|v|≈0→吸附；调用方
+    /// 消费=到达脱离决策）。
+    pub snapped: bool,
 }
 
-/// 施加体主序（FUN_6f11fba0；预步 6f11f9d0 未入模型——e060/3a0 体未档）。
+/// 施加体主序（FUN_6f11fba0 含头段预步 6f11f9d0）。
 ///
-/// 全序：e4f0(1,0,0)→speed/p4 镜像→syn 读+对解→镜像/槽写→三槽软减→
+/// 全序：**预步**（门=[comp+0x1c] 非空：再锚定+速度清零）→e4f0(1,0,0)→
+/// speed/p4 镜像→syn 读+对解→镜像/槽写→三槽软减→
 /// [`step_compose`]→[`clamp_step`]→|v|/角度→吸附臂（`SNAP_EPS>|v|−zero|`
 /// JBE 正向式）→快照→[`MotionQueue::re_arm`]（夹取 t）→速度装位→
 /// e4f0(0,1,1)。
@@ -624,6 +640,20 @@ pub fn apply_step(
     cells: &MotionCells,
 ) -> ApplyOutcome {
     let mut journal = Vec::new();
+    // 预步（asm_6f11f9d0）：门=[comp+0x1c] 队条目非空（首施加空=跳过）→
+    // bf30({−vy,−vx},1)：cb20({0,0}) 再锚定（base+=vel·syn）+vel 清零。
+    if comp.queue_entry.is_some() {
+        let base = prov.affine_write([0.0, 0.0], node, cells, false);
+        let d = [
+            soft_sub(0.0, prov.vel[0]),
+            soft_sub(0.0, prov.vel[1]),
+        ];
+        prov.vel = [
+            soft_add(prov.vel[0], d[0]),
+            soft_add(prov.vel[1], d[1]),
+        ];
+        journal.push(ApplyStep::PreStep { base });
+    }
     comp.state_30 |= 2;
     journal.push(ApplyStep::StateOn);
     comp.speed_mirror = args.speed;
@@ -655,6 +685,7 @@ pub fn apply_step(
     comp.angle = angle_of(v2);
 
     let diff = soft_sub(comp.v_magnitude, cells.zero_cell);
+    let mut snapped = false;
     if SNAP_EPS > f32::from_bits(diff.to_bits() & 0x7fff_ffff) {
         let syn2 = prov.syn(node, cells);
         let resolved2 = prov.resolve(syn2);
@@ -667,6 +698,7 @@ pub fn apply_step(
             target: [args.target[0], args.target[1]],
             landed,
         });
+        snapped = true;
     }
 
     let snap = queue.snapshot();
@@ -694,6 +726,7 @@ pub fn apply_step(
         journal,
         step,
         clamped_t,
+        snapped,
     }
 }
 

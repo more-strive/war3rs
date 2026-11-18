@@ -1,0 +1,1211 @@
+//! 单位移动持续执行链（E-0250 主班+增补一/二/三+E-0261/E-0262 消费；
+//! 2026-11-18 移动窗接线刀，纯消费零新取证）。
+//!
+//! 把既有部件接成持续执行链（本模块前各部件互未接线、`tick` 仅返 Pending）：
+//! 接单（[`super::unit_orders`] 纯函数）→**装载即时首施加**（FUN_6f6b2c70：
+//! 下单装载即直调 FUN_6f6b6700——asm 直读定谳，无独立首臂 t 选择）→
+//! [`super::motion_exec::apply_step`]（预步再锚定/步进/夹取/吸附/重臂/速度
+//! 装位）→provider 双域位置（`base+vel·syn`）→AsyncIdle 到期批处理门驱动
+//! （FUN_6f02eef0 泵+FUN_6f036fb0 walker，宿主=本链 `drive`）→延迟体
+//! （FUN_6f6b2480 族：读订单点→地图域钳制→再施加）→尾发射
+//! FUN_6f039010(this,0xd019c,id)。
+//!
+//! 位置单一源=provider 对解：JASS 查询/实体快照/呈现接口一律经
+//! [`UnitCommandRuntime::position_at`]（世界帧参数化；禁旁路改坐标）。
+//!
+//! **产品承载注记**（取证缺口 G1..G12 清单在
+//! `.zcode/plans/ev-motionchain-e0250-20261118.md`）：6f773bf0 实参装配
+//! 五连 clamp（0xfd 位域族）未转录——本链以显式供给 speed/target 直入
+//! apply；锚/帧写方（⑲）=施加时刻锚记账；到达脱离（vt+0xa8 体）=吸附+
+//! 脱离+记录消解承载（G3 张力如实登记）；停止触发行为带（6f651920）未
+//! 逐句——复位站 6f11da90 体已转录承载停走；队选位 [comp+0x14] bit31=
+//! 单队列模型承载。
+
+use std::collections::BTreeMap;
+
+use super::motion_exec::{
+    apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome,
+    MotionCells, MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
+};
+use super::formation_band::{
+    group_member_order, GroupOrderContext, MemberOrderFields, MemberOrderOutcome,
+    PlacementOracle, PlacementQuery, UnitRef,
+};
+use super::order_validation::{ring_fallback, RingFallbackArgs, RingFallbackResult, WalkabilityProbe};
+use super::pathing::{world_to_grid, WalkabilityGrid};
+use super::softfloat::{soft_add, soft_sub};
+use super::unit_orders::{
+    push_immediate_order, push_point_order, CUnitOrderRecord, OrderIntake, UnitOrderMasks,
+    ORDER_MOVE, ORDER_NONE, ORDER_STOP,
+};
+
+// ===== VA/常量锚（E-0250 增补二/三+E-0261；只锚证据面） =====
+
+/// 延迟域装载族（下单装载即直调 6f6b6700；本链装载首施加的依据）。
+pub const FN_DELAY_LOADER: u32 = 0x6f6b_2c70;
+/// 到期回调（装载族/延迟体共用；speed=[this+0x54]、p5=[this+0x8c]）。
+pub const FN_DUE_CALLBACK: u32 = 0x6f6b_6700;
+/// 施加分发体（this=对象+0x78；地图域钳制+fba0/6f11fde0 双臂）。
+pub const FN_MOTION_DISPATCH: u32 = 0x6f77_3bf0;
+/// 地图域钳制（FUN_6f02f150：x/y 轴下界 max+余量减形）。
+pub const FN_MAP_CLAMP: u32 = 0x6f02_f150;
+/// 组件复位站（FUN_6f11da90：再锚定+速度清零+comp 清+0x88|=0x100000）。
+pub const FN_COMPONENT_RESET: u32 = 0x6f11_da90;
+/// 内部事件发射体（FUN_6f773bf0 尾→FUN_6f039010(this,0xd019c,id)）。
+pub const FN_EVENT_EMIT: u32 = 0x6f03_9010;
+/// 事件键：运动内部键（0xd0196/0xd0198/0xd019c 三键共用发射体）。
+pub const KEY_MOTION_EVENT: u32 = 0xd019c;
+/// 复位站持有对象旗（[comp 持有者+0x88]|=0x100000）。
+pub const RESET_OWNER_FLAG: u32 = 0x10_0000;
+
+// ===== 运行期 cell 组（BSS/运行期值=显式供给；磁盘零≠运行期值） =====
+
+/// 持续执行链 cell 组（`MotionCells` 六 cell + 本链五 cell）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionChainCells {
+    /// 步进/泵 cell 组（零元/步进门/尾乘窗/夹取减数/泵步长）。
+    pub motion: MotionCells,
+    /// *p4（BSS `DAT_6fbb8240` 运行期值；夹取第二成员）。
+    pub p4: f32,
+    /// p5（延迟对象 +0x8c；尾乘窗乘子源）。
+    pub p5: f32,
+    /// 地图域 x 下界（`[DAT_6fbb82bc+0x6c]` 运行期读）。
+    pub map_lo_x: f32,
+    /// 地图域 y 下界（`[DAT_6fbb82bc+0x70]` 运行期读）。
+    pub map_lo_y: f32,
+    /// 地图域余量（BSS `DAT_6fbb8238`；运行期 0 位形=纯下界钳）。
+    pub map_margin: f32,
+}
+
+impl Default for MotionChainCells {
+    /// 显式供给面（默认 0 仅构造便利；调用方按运行期域给值）。
+    fn default() -> Self {
+        Self {
+            motion: MotionCells::default(),
+            p4: 0.0,
+            p5: 0.0,
+            map_lo_x: 0.0,
+            map_lo_y: 0.0,
+            map_margin: 0.0,
+        }
+    }
+}
+
+/// 运动域面（可走性格+格映射+环回退+编队布点=显式供给；格面缺席=None
+/// ——引擎侧无格管理器位形未证，产品如实零修正）。
+#[derive(Clone)]
+pub struct MotionDomainFace {
+    /// 可走性格面（`pathing::WalkabilityGrid`；w3e/wpm 派生=调用方装载）。
+    pub grid: std::sync::Arc<WalkabilityGrid>,
+    /// 格映射原点 X0/Y0（`[mgr+0xc8]/[mgr+0xc4]` 运行期读；E-0250 事实D）。
+    pub origin: [f32; 2],
+    /// 引擎宽/高（w−1/h−1 存储口径；E-0212）。
+    pub engine_dims: (u32, u32),
+    /// 查询掩码（`pathable_type_mask(kind)`；E-0250 事实E）。
+    pub query_mask: u32,
+    /// 目标形界两域（直查门 `target ≤ 界`；显式供给）。
+    pub target_bounds_max: [f32; 2],
+    /// 环扫体选择（0..3）。
+    pub body_mode: u32,
+    /// 速度形（阈链输入）。
+    pub speed_form: f32,
+    /// 阈链 `[DAT_6fb593f0, DAT_6fbb81d8, DAT_6fb59418]`（BSS N8 显式供给）。
+    pub thresholds: [f32; 3],
+    /// 环顶预算。
+    pub budget: u32,
+    /// 输出形（0=贴墙偏移对/≠0=环上格点）。
+    pub output_form: u32,
+    /// 贴墙偏移常量对（DAT_6fb593ec N8）。
+    pub wall_offset_pair: [f32; 2],
+    /// 编队旗（FUN_6f668680 值=宿主域供给）。
+    pub formation_flag: u32,
+    /// 组长缺省矩形/owner（this+0x44/+0x34 回退域）。
+    pub leader_rect_default: u32,
+    pub leader_owner: u32,
+}
+
+impl std::fmt::Debug for MotionDomainFace {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MotionDomainFace")
+            .field("origin", &self.origin)
+            .field("engine_dims", &self.engine_dims)
+            .field("query_mask", &self.query_mask)
+            .finish()
+    }
+}
+
+/// 格面布点 Oracle（自由点搜索核 FUN_6f10ef30 内部=Oracle 边界禁伪造——
+/// 产品供给=中心格可走性判定；非引擎内部断言）。
+struct GridPlacementOracle<'g> {
+    grid: &'g WalkabilityGrid,
+    origin: [f32; 2],
+    dims: (u32, u32),
+    query_mask: u32,
+}
+
+impl PlacementOracle for GridPlacementOracle<'_> {
+    fn placement_exists(&mut self, q: &PlacementQuery) -> bool {
+        world_to_grid(q.center[0], q.center[1], self.origin[0], self.origin[1], self.dims.0, self.dims.1)
+            .and_then(|(c, r)| self.grid.query_point(c, r, self.query_mask))
+            .map(|o| !matches!(o, super::pathing::WalkabilityOutcome::Blocked))
+            .unwrap_or(false)
+    }
+}
+
+/// 地图域钳制（FUN_6f02f150 全式）。
+///
+/// 每轴：`lo > v → v = lo`；否则余量位形（margin>0 时 `v−margin`，运行期
+/// 0=原值）。y 轴同构。
+pub fn map_domain_clamp(target: [f32; 2], cells: &MotionChainCells) -> [f32; 2] {
+    let clamp_axis = |v: f32, lo: f32| -> f32 {
+        if v < lo {
+            lo
+        } else if cells.map_margin > 0.0 {
+            soft_sub(v, cells.map_margin)
+        } else {
+            v
+        }
+    };
+    [
+        clamp_axis(target[0], cells.map_lo_x),
+        clamp_axis(target[1], cells.map_lo_y),
+    ]
+}
+
+// ===== journal 行 =====
+
+/// 持续执行链 journal 行（审计带；单调追加）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum MotionChainRow {
+    /// 接单（来源=点/立即；结局+订单 id）。
+    Intake {
+        unit: u32,
+        point_intake: bool,
+        order_id: u32,
+        outcome: OrderIntake,
+    },
+    /// 目标修正（FUN_6f11b410→FUN_6f0f6940 环回退；格面缺席=无行）。
+    TargetCorrected {
+        unit: u32,
+        from: [f32; 2],
+        to: [f32; 2],
+        gave_up: bool,
+    },
+    /// 装载即时首施加（FUN_6f6b2c70→FUN_6f6b6700）。
+    LoaderApplied {
+        unit: u32,
+        order_id: u32,
+        snapped: bool,
+    },
+    /// 到期条目派发（FUN_6f037190 Fired 执行侧；world_t=点火世界帧）。
+    DueFired {
+        unit: u32,
+        order_id: u32,
+        world_t: f32,
+    },
+    /// 重臂旧条目抑制派发（|=0x10000；FUN_6f037190 SuppressedOld）。
+    SuppressedOld { unit: u32 },
+    /// 尾发射（FUN_6f039010(this,0xd019c,id)）。
+    MotionEventEmitted {
+        unit: u32,
+        key: u32,
+        order_id: u32,
+    },
+    /// 到达脱离（吸附+脱离双门的产品承载；vt+0xa8 体=G8 未档）。
+    ArrivalDetached {
+        unit: u32,
+        position: [f32; 2],
+    },
+    /// 复位站（FUN_6f11da90：再锚定+速度清零+comp 清+旗标）。
+    ResetStation { unit: u32, base: [f32; 2] },
+    /// 单位移除（E-0264 死亡处理器「停单」+订单队列清空面）。
+    UnitRemoved { unit: u32 },
+    /// 暂停门翻转（[queue+0x4c] bit0；写方链=E-0213 暂停主通路，产品=
+    /// 调用方显式）。
+    PauseGateSet { paused: bool },
+    /// 泵步 journal（FUN_6f02eef0；透传）。
+    Pump(PumpStep),
+    /// 不可达放弃（CAgentCantPathEvent 发射面=沿留⑭ 负观察，不伪造事件）。
+    CantPath { unit: u32, fallback: [f32; 2] },
+    /// 零/负速保持（R-UM-1 沿留：零速调度与吸附关系未闭——不施加不位移，
+    /// 门 1 零臂+吸附的合成面不得据零输出瞬移）。
+    ZeroSpeedHeld { unit: u32, order_id: u32 },
+}
+
+// ===== 单单位状态 =====
+
+/// 单单位运动状态（接单域+执行域；`speed`=unit+0x78 当前速度域，显式供给）。
+#[derive(Debug, Clone, PartialEq)]
+struct UnitMotionState {
+    masks: UnitOrderMasks,
+    death_flags_5c: u32,
+    speed: f32,
+    provider: MotionProvider,
+    comp: MotionComp,
+    order: CUnitOrderRecord,
+    /// 复位站持有者旗（[+0x88]|=0x100000 承载位）。
+    owner_flag: u32,
+    /// 移除位（移除后 drive 零效；位置=最后值）。
+    removed: bool,
+}
+
+// ===== 运行时 =====
+
+/// 单位命令与运动运行时（持续执行链组装面；升级自 `unit_orders` 的
+/// Pending 审计版——接单模型单一源保留 `super::unit_orders` 纯函数）。
+///
+/// 单位身份=调用方域（u32 键）。驱动面：`consume_*`（接单+装载首施加）→
+/// 宿主每帧 `drive(dt)`（AsyncIdle 到期批处理门开时；FUN_6f02eef0）→
+/// walker 弹出到期→延迟体（读订单点+地图域钳制）→再施加→尾发射。
+#[derive(Debug, Clone, Default)]
+pub struct UnitCommandRuntime {
+    units: BTreeMap<u32, UnitMotionState>,
+    queue: MotionQueue,
+    /// 世界帧时钟（每次 drive +=t；驱动侧单调；点火时刻按轮次折算）。
+    world_t: f32,
+    journal: Vec<MotionChainRow>,
+    cells: MotionChainCells,
+    /// 运动域面（None=格面缺席：零修正零编队——不伪造）。
+    domain_face: Option<MotionDomainFace>,
+}
+
+impl UnitCommandRuntime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// cell 组（BSS/运行期值显式供给；缺省 0=占位）。
+    pub fn set_cells(&mut self, cells: MotionChainCells) {
+        self.cells = cells;
+    }
+
+    /// cell 组只读。
+    pub fn cells(&self) -> &MotionChainCells {
+        &self.cells
+    }
+
+    /// 运动域面供给（格面+格映射+环回退+编队布点 cell；None=缺席零修正）。
+    pub fn set_domain_face(&mut self, face: Option<MotionDomainFace>) {
+        self.domain_face = face;
+    }
+
+    /// 挂载一个单位（掩码/死亡旗/速度/位置=显式输入；幂等覆写）。
+    pub fn attach_unit(
+        &mut self,
+        unit: u32,
+        masks: UnitOrderMasks,
+        death_flags_5c: u32,
+        speed: f32,
+        x: f32,
+        y: f32,
+    ) {
+        self.units.insert(
+            unit,
+            UnitMotionState {
+                masks,
+                death_flags_5c,
+                speed,
+                provider: MotionProvider::new(0.0, 0, [x, y], [0.0, 0.0]),
+                comp: MotionComp::default(),
+                order: CUnitOrderRecord::default(),
+                owner_flag: 0,
+                removed: false,
+            },
+        );
+    }
+
+    /// 改写单位速度（unit+0x78 当前速度域；显式供给）。
+    pub fn set_unit_speed(&mut self, unit: u32, speed: f32) {
+        if let Some(st) = self.units.get_mut(&unit) {
+            st.speed = speed;
+        }
+    }
+
+    /// journal 只读。
+    pub fn journal(&self) -> &[MotionChainRow] {
+        &self.journal
+    }
+
+    /// 内部队列只读（审计面）。
+    pub fn queue(&self) -> &MotionQueue {
+        &self.queue
+    }
+
+    /// 世界帧时钟只读。
+    pub fn world_t(&self) -> f32 {
+        self.world_t
+    }
+
+    /// 单位现行位（单一源：provider 对解；t=世界帧时刻）。
+    ///
+    /// JASS 查询/实体快照/呈现接口共此一面（禁旁路改坐标）。
+    pub fn position_at(&self, unit: u32, t: f32) -> Option<[f32; 2]> {
+        let st = self.units.get(&unit)?;
+        let node = ClockNode {
+            anchor: t,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let syn = st.provider.syn(&node, &self.cells.motion);
+        Some(st.provider.resolve(syn))
+    }
+
+    /// 单位现行位（当前世界帧时钟）。
+    pub fn position(&self, unit: u32) -> Option<[f32; 2]> {
+        self.position_at(unit, self.world_t)
+    }
+
+    /// 单位速度向量（provider vel 域；呈现面）。
+    pub fn velocity(&self, unit: u32) -> Option<[f32; 2]> {
+        self.units.get(&unit).map(|s| s.provider.vel)
+    }
+
+    /// 订单记录只读（审计面）。
+    pub fn order_of(&self, u: u32) -> Option<&CUnitOrderRecord> {
+        self.units.get(&u).map(|s| &s.order)
+    }
+
+    /// 该单位最新在队条目下标（serial 最大者；Vec 弹出后索引漂移的稳定
+    /// 复原——引擎=comp+0x1c 池节点指针，产品=按 comp 复原）。
+    fn live_entry_of(&self, unit: u32) -> Option<usize> {
+        self.queue
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.comp == unit)
+            .max_by_key(|(_, e)| e.serial)
+            .map(|(i, _)| i)
+    }
+
+    // ── 接单（消费带模型层：CGroup 广播语义） ────────────────────────
+
+    /// 点单命令消费（FUN_6f2110e0 选组广播→FUN_6f216530→FUN_6f680620；
+    /// 受理且为移动族→装载即时首施加 FUN_6f6b2c70→FUN_6f6b6700）。
+    pub fn consume_point_command(
+        &mut self,
+        order_id: u32,
+        x: f32,
+        y: f32,
+        units: &[u32],
+    ) -> Vec<(u32, OrderIntake)> {
+        if self.domain_face.is_some() && order_id == ORDER_MOVE && units.len() > 1 {
+            // 域面多员：编队布点改写（FUN_6f8ad6e0 逐员）+环回退修正。
+            return self.consume_point_command_domain(order_id, x, y, units);
+        }
+        // 单员：域面在场=环回退修正（FUN_6f11b410→FUN_6f0f6940）；缺席=恒等。
+        let mut out = Vec::with_capacity(units.len());
+        for &unit in units {
+            let outcome = match self.units.get_mut(&unit) {
+                Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
+                None => continue,
+            };
+            let (corrected, gave_up) = self.ring_correct([x, y]);
+            out.push(self.intake_one(unit, order_id, [x, y], outcome, corrected, gave_up));
+        }
+        out
+    }
+
+    /// 域面多员路径：编队布点逐员改写（FUN_6f8ad6e0）→逐员环回退修正
+    /// （FUN_6f0f6940）→接单+装载。席位/旗退支=该员不投单（如实）。
+    fn consume_point_command_domain(
+        &mut self,
+        order_id: u32,
+        x: f32,
+        y: f32,
+        units: &[u32],
+    ) -> Vec<(u32, OrderIntake)> {
+        let face = self.domain_face.clone().expect("域面在场");
+        let leader = units[0];
+        let leader_pos = self.position(leader).unwrap_or([x, y]);
+        let ctx = GroupOrderContext {
+            leader_rect_default: face.leader_rect_default,
+            leader_owner: face.leader_owner,
+            leader_position: leader_pos,
+            manager_provider_position: leader_pos,
+            selection_anchor: None,
+            selection_focus: None,
+            seat: None,
+            current_order_target: None,
+            point_default: self.cells.motion.zero_cell,
+            formation_flag: face.formation_flag,
+        };
+        let mut oracle = GridPlacementOracle {
+            grid: &face.grid,
+            origin: face.origin,
+            dims: face.engine_dims,
+            query_mask: face.query_mask,
+        };
+        let mut out = Vec::with_capacity(units.len());
+        for &unit in units {
+            // 布点改写链（leader_arg==this 键=调用方约定：首员=组长）。
+            let member = MemberOrderFields {
+                unit: UnitRef::new(unit, self.position(unit).unwrap_or([0.0, 0.0]), 0, 0),
+                flags_20: 0,
+                current_order: self
+                    .units
+                    .get(&unit)
+                    .map_or(ORDER_NONE, |s| s.order.current_id),
+                gate_5c: 0,
+                field_200: 0,
+                field_194: 0,
+                stored_point: [self.cells.motion.zero_cell; 2],
+            };
+            let target = match group_member_order(
+                &member,
+                order_id,
+                Some(leader),
+                Some(leader),
+                x,
+                y,
+                &ctx,
+                &mut oracle,
+            ) {
+                MemberOrderOutcome::Dispatched { target, .. } => Some(target),
+                MemberOrderOutcome::SeatIssued { .. } => Some([x, y]),
+                MemberOrderOutcome::NotIssued(_) => None,
+            };
+            let Some(target) = target else {
+                // 旗退/当前单退支：该员不投单（引擎如实）。
+                continue;
+            };
+            let outcome = match self.units.get_mut(&unit) {
+                Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
+                None => continue,
+            };
+            let (corrected, gave_up) = self.ring_correct(target);
+            let one = self.intake_one(unit, order_id, target, outcome, corrected, gave_up);
+            out.push(one);
+        }
+        out
+    }
+
+    /// 环回退目标修正（FUN_6f11b410→FUN_6f0f6940 产品面；格面缺席=恒等）。
+    fn ring_correct(&self, point: [f32; 2]) -> ([f32; 2], bool) {
+        let Some(face) = &self.domain_face else {
+            return (point, false);
+        };
+        let args = RingFallbackArgs {
+            target: point,
+            target_bounds_max: face.target_bounds_max,
+            body_mode: face.body_mode,
+            speed_form: face.speed_form,
+            thresholds: face.thresholds,
+            budget: face.budget,
+            predicate: None,
+            output_form: face.output_form,
+            wall_offset_pair: face.wall_offset_pair,
+        };
+        let mut flag = 0u32;
+        let mut probe = WalkabilityProbe::new(&face.grid, face.query_mask);
+        let to_cell = |wx: f32, wy: f32| {
+            world_to_grid(wx, wy, face.origin[0], face.origin[1], face.engine_dims.0, face.engine_dims.1)
+                .map(|(c, r)| (c as i64, r as i64))
+        };
+        match ring_fallback(&args, &mut flag, &mut probe, &to_cell) {
+            RingFallbackResult::TargetDirect(p)
+            | RingFallbackResult::RingPoint(p)
+            | RingFallbackResult::WallOffset(p) => (p, false),
+            // 放弃站（预算耗尽）：回调 0=装载中止（FUN_6f11b550 返 0 形）；
+            // 目标不改动（不伪造回退点）。
+            RingFallbackResult::GiveUp => (point, true),
+            // 模式 0 未证臂：结构化不位移判定（同模块口径）。
+            RingFallbackResult::UnprovenArm => (point, true),
+        }
+    }
+
+    /// 点单命令消费（目标修正+装载；FUN_6f11b410 下单路径产品面）。
+    ///
+    /// `correct` = 环回退修正闭包（`order_validation::ring_fallback` 组装=
+    /// 调用方；`(corrected, gave_up)`——gave_up=true=放弃站〔预算耗尽〕，
+    /// 返回点=贴墙近似/环上格点两形）。受理且移动族→修正→装载首施加。
+    pub fn consume_point_command_with_probe(
+        &mut self,
+        order_id: u32,
+        x: f32,
+        y: f32,
+        units: &[u32],
+        correct: &mut dyn FnMut(u32, [f32; 2]) -> ([f32; 2], bool),
+    ) -> Vec<(u32, OrderIntake)> {
+        let mut out = Vec::with_capacity(units.len());
+        for &unit in units {
+            let outcome = match self.units.get_mut(&unit) {
+                Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
+                None => continue,
+            };
+            let (corrected, gave_up) = correct(unit, [x, y]);
+            out.push(self.intake_one(unit, order_id, [x, y], outcome, corrected, gave_up));
+        }
+        out
+    }
+
+    /// 单员接单收尾（修正 journal+零速门+装载；gave_up=装载中止——
+    /// FUN_6f11b550 返 0 形：回调败=下单带不装载，单位不动）。
+    fn intake_one(
+        &mut self,
+        unit: u32,
+        order_id: u32,
+        original: [f32; 2],
+        outcome: OrderIntake,
+        corrected: [f32; 2],
+        gave_up: bool,
+    ) -> (u32, OrderIntake) {
+        let speed_ok = self.units.get(&unit).is_some_and(|s| s.speed > 0.0);
+        let not_removed = self.units.get(&unit).is_some_and(|s| !s.removed);
+        if outcome == OrderIntake::Accepted && order_id == ORDER_MOVE && !speed_ok {
+            // R-UM-1 沿留承载：零/负速不装载（零臂+吸附合成面未闭，不瞬移）。
+            self.journal.push(MotionChainRow::ZeroSpeedHeld { unit, order_id });
+        }
+        let load = outcome == OrderIntake::Accepted
+            && order_id == ORDER_MOVE
+            && speed_ok
+            && not_removed
+            && !gave_up;
+        if corrected != original {
+            self.journal.push(MotionChainRow::TargetCorrected {
+                unit,
+                from: original,
+                to: corrected,
+                gave_up,
+            });
+        }
+        if gave_up {
+            self.journal.push(MotionChainRow::CantPath {
+                unit,
+                fallback: original,
+            });
+        }
+        if load {
+            let snapped = self.loader_apply(unit, order_id, corrected);
+            self.journal.push(MotionChainRow::LoaderApplied {
+                unit,
+                order_id,
+                snapped,
+            });
+        }
+        self.journal.push(MotionChainRow::Intake {
+            unit,
+            point_intake: true,
+            order_id,
+            outcome: outcome.clone(),
+        });
+        (unit, outcome)
+    }
+
+    /// 立即单命令消费（FUN_6f2163f0→FUN_6f680540；stop 恒受理不入队→
+    /// 复位站 6f11da90 停走——行为带触发链 G3 未档，机制体已转录承载）。
+    pub fn consume_immediate_command(
+        &mut self,
+        order_id: u32,
+        units: &[u32],
+    ) -> Vec<(u32, OrderIntake)> {
+        let mut out = Vec::with_capacity(units.len());
+        for &unit in units {
+            let outcome = match self.units.get_mut(&unit) {
+                Some(st) => push_immediate_order(st.death_flags_5c, &mut st.order, order_id).0,
+                None => continue,
+            };
+            if outcome == OrderIntake::Accepted
+                && matches!(order_id, ORDER_STOP | super::unit_orders::ORDER_HOLD)
+            {
+                // stop（恒受理不入队）与 hold（立即集写记录）的停走触发同属
+                // 行为带 6f651920（G3 未档）——机制体=复位站 6f11da90 同一
+                // 承载（不位移）；hold 记录域保持（点残留=引擎写方未证，
+                // 不代清）。
+                self.reset_station(unit);
+            }
+            self.journal.push(MotionChainRow::Intake {
+                unit,
+                point_intake: false,
+                order_id,
+                outcome: outcome.clone(),
+            });
+            out.push((unit, outcome));
+        }
+        out
+    }
+
+    // ── 装载即时首施加（FUN_6f6b2c70→FUN_6f6b6700→FUN_6f773bf0→fba0） ──
+
+    /// 装载首施加：订单点→地图域钳制（FUN_6f02f150）→apply_step。
+    /// 返回=吸附臂触发（到达判据）。
+    fn loader_apply(&mut self, unit: u32, order_id: u32, point: [f32; 2]) -> bool {
+        let target = map_domain_clamp(point, &self.cells);
+        let fire_t = self.world_t;
+        self.apply_for_unit(unit, order_id, target, fire_t)
+            .unwrap_or(false)
+    }
+
+    /// 对一单位执行一次施加（FUN_6f773bf0 执行侧+fba0 全序）。
+    ///
+    /// 施加前复原 comp 队条目索引（Vec 模型的漂移复原）；施加后
+    /// provider 锚=点火时刻（⑲ 产品承载）。返回=吸附臂触发。
+    fn apply_for_unit(
+        &mut self,
+        unit: u32,
+        order_id: u32,
+        target: [f32; 2],
+        fire_t: f32,
+    ) -> Option<bool> {
+        let cells = self.cells;
+        let node = ClockNode {
+            anchor: fire_t,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let UnitCommandRuntime {
+            units, queue, ..
+        } = self;
+        let st = units.get_mut(&unit)?;
+        if st.removed {
+            return None;
+        }
+        // 队条目索引复原（引擎 comp+0x1c 池指针的 Vec 模型等价）：有活条目
+        // →刷到最新（重下令场景）；无（到期弹出后）→保留陈旧 Some——
+        // 预步门（comp+0x1c 非空）须照引擎运行（弹出节点未清引用；吸附
+        // 路径依赖预步清零避免双重推进），re_arm 旧标记=池节点语义跳过。
+        if let Some(live) = queue
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.comp == unit)
+            .max_by_key(|(_, e)| e.serial)
+            .map(|(i, _)| i)
+        {
+            st.comp.queue_entry = Some(live);
+        }
+        let args = ApplyArgs {
+            opx: st.comp.z_basis,
+            speed: st.speed,
+            target: [target[0], target[1], st.comp.z_target],
+            p4: cells.p4,
+            p5: cells.p5,
+            comp_id: unit,
+        };
+        let ApplyOutcome { snapped, .. } = apply_step(
+            &mut st.comp,
+            &mut st.provider,
+            queue,
+            &node,
+            &args,
+            &cells.motion,
+        );
+        st.provider.anchor = fire_t;
+        let _ = order_id;
+        Some(snapped)
+    }
+
+    // ── 驱动（FUN_6f02eef0 到期批处理+FUN_6f036fb0 walker+延迟体） ──
+
+    /// 一次驱动（AsyncIdle 到期批处理门开时调用；t=秒域帧增量）。
+    ///
+    /// 序：世界帧时钟 +=t→泵（FUN_6f02eef0：宿主门+快环量子切分+尾段；本
+    /// 模型单队列——队选位 [comp+0x14] bit31 的 mgr+0xbc/mgr+0x110 分流=
+    /// 单队列承载注记）→walker 弹出到期（FUN_6f036fb0）→派发门分类
+    /// （FUN_6f037190）→延迟体（FUN_6f6b2480 族：读订单点→地图域钳制→
+    /// 再施加→尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+
+    /// 脱离双门产品承载）。每轮点火时刻=该轮 walk 的 now（帧内精确）。
+    pub fn drive(&mut self, host_gate_3c: u32, t: f32) {
+        if host_gate_3c != 0 {
+            self.journal.push(MotionChainRow::Pump(PumpStep::GateSkip));
+            return;
+        }
+        // 暂停门（[queue+0x4c]&1）：世界帧时钟随暂停冻结——引擎位形=时钟
+        // 停摆（E-0213 PAUSED→时钟泵跳过）⇒syn 外插冻结、walker 零动作。
+        if self.queue.paused() {
+            return;
+        }
+        let cells = self.cells.motion;
+        let t_end = soft_add(self.world_t, t);
+        self.world_t = t_end;
+        let mut t_rem = t;
+        // 退化守卫：quantum ≤ 零元（未供给 cell 的默认位形）不切量子——
+        // 直接走尾段单步（引擎运行期值恒正；产品防默认位形死循环）。
+        while cells.quantum > cells.zero_cell && t_rem > cells.quantum {
+            let fired = self.queue.walk(cells.quantum, &cells);
+            t_rem = soft_sub(t_rem, cells.quantum);
+            self.journal
+                .push(MotionChainRow::Pump(PumpStep::QuantumRound(vec![fired.len()])));
+            let fire_t = soft_sub(t_end, t_rem);
+            self.process_fired(fired, fire_t);
+        }
+        if !(t_rem < cells.zero_cell) {
+            let fired = self.queue.walk(t_rem, &cells);
+            self.journal
+                .push(MotionChainRow::Pump(PumpStep::TailRemainder(vec![fired.len()])));
+            let fire_t = t_end;
+            self.process_fired(fired, fire_t);
+        } else {
+            self.journal
+                .push(MotionChainRow::Pump(PumpStep::TailBelowZero));
+        }
+    }
+
+    /// 弹出条目处理（派发门 FUN_6f037190+延迟体 FUN_6f6b2480+尾发射）。
+    fn process_fired(&mut self, fired: Vec<QueueEntry>, fire_t: f32) {
+        for e in fired {
+            match dispatch_outcome(&e) {
+                DispatchOutcome::SuppressedOld => {
+                    self.journal.push(MotionChainRow::SuppressedOld {
+                        unit: e.comp,
+                    });
+                }
+                DispatchOutcome::Fired | DispatchOutcome::FiredReinsertUnclosed => {
+                    // 重插臂（FUN_6f036530 体未档）=结构化登记：运动条目
+                    // bit0 恒 0，本链不可达（与派发门模型一致）。
+                    let unit = e.comp;
+                    let Some(st) = self.units.get(&unit) else {
+                        continue;
+                    };
+                    let order = st.order.clone();
+                    let removed = st.removed;
+                    self.journal.push(MotionChainRow::DueFired {
+                        unit,
+                        order_id: order.current_id,
+                        world_t: fire_t,
+                    });
+                    if removed {
+                        continue;
+                    }
+                    if order.current_id == ORDER_NONE {
+                        // 记录空：延迟体 vt+0xa0 回退（延迟对象自带点）=
+                        // G8 未档——脱离不再施加（订单已消解）。
+                        self.detach(unit);
+                        continue;
+                    }
+                    let Some(point) = order.point else {
+                        // 无点订单（hold/驻守族）：行为带（6f651920）未逐句
+                        // （G3）——停走机制=复位站 6f11da90 同一承载（stop
+                        // 同门），不位移。
+                        self.reset_station(unit);
+                        continue;
+                    };
+                    if !self.units.get(&unit).is_some_and(|s| s.speed > 0.0) {
+                        // R-UM-1 沿留承载：零/负速不施加不位移；脱离防 1e-4
+                        // 空转（速度恢复后经新订单重启）。
+                        self.journal.push(MotionChainRow::ZeroSpeedHeld {
+                            unit,
+                            order_id: order.current_id,
+                        });
+                        self.detach(unit);
+                        continue;
+                    }
+                    let target = map_domain_clamp(point, &self.cells);
+                    let snapped = self.apply_for_unit(unit, order.current_id, target, fire_t);
+                    // 尾发射（FUN_6f039010(this,0xd019c,id)）。
+                    self.journal.push(MotionChainRow::MotionEventEmitted {
+                        unit,
+                        key: KEY_MOTION_EVENT,
+                        order_id: order.current_id,
+                    });
+                    if snapped == Some(true) {
+                        // 到达：吸附（位置=目标、vel=0）+脱离双门产品承载；
+                        // 记录消解（行为带 G3 未档——张力如实登记）。
+                        let pos = self.position_at(unit, fire_t).unwrap_or(target);
+                        self.detach(unit);
+                        self.journal.push(MotionChainRow::ArrivalDetached {
+                            unit,
+                            position: pos,
+                        });
+                        if let Some(st) = self.units.get_mut(&unit) {
+                            st.order.current_id = ORDER_NONE;
+                            st.order.point = None;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 脱离（到达/消解：该单位全部队条目撤队+comp+0x1c 清）。
+    fn detach(&mut self, unit: u32) {
+        self.queue.entries.retain(|e| e.comp != unit);
+        self.queue.next_due = self
+            .queue
+            .entries
+            .first()
+            .map(|e| e.due)
+            .unwrap_or(f32::MAX);
+        if let Some(st) = self.units.get_mut(&unit) {
+            st.comp.queue_entry = None;
+        }
+    }
+
+    // ── 复位站/移除/暂停（FUN_6f11da90/E-0264 停单/queue+0x4c bit0） ──
+
+    /// 组件复位站（FUN_6f11da90 转录）：再锚定（cb20({0,0}) 漂移）+速度
+    /// 清零（ce30 {零元−vel}）+comp 快照槽清+持有者旗 |=0x100000；
+    /// 产品承载=待发条目撤队（引擎触发链=行为带 G3 未档）。
+    pub fn reset_station(&mut self, unit: u32) {
+        let world_t = self.world_t;
+        let cells = self.cells.motion;
+        let node = ClockNode {
+            anchor: world_t,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
+        let Some(st) = self.units.get_mut(&unit) else {
+            return;
+        };
+        if st.removed {
+            return;
+        }
+        let base = st.provider.affine_write([0.0, 0.0], &node, &cells, false);
+        let d = [
+            soft_sub(cells.zero_cell, st.provider.vel[0]),
+            soft_sub(cells.zero_cell, st.provider.vel[1]),
+        ];
+        st.provider.vel = [
+            soft_add(st.provider.vel[0], d[0]),
+            soft_add(st.provider.vel[1], d[1]),
+        ];
+        st.provider.anchor = world_t;
+        st.comp.snap_slots = [cells.zero_cell; 2];
+        st.owner_flag |= RESET_OWNER_FLAG;
+        self.journal.push(MotionChainRow::ResetStation { unit, base });
+        // 待发条目撤队（停走产品承载）。
+        self.queue.entries.retain(|e| e.comp != unit);
+        self.queue.next_due = self
+            .queue
+            .entries
+            .first()
+            .map(|e| e.due)
+            .unwrap_or(f32::MAX);
+        st.comp.queue_entry = None;
+    }
+
+    /// 单位移除（死亡/销毁：E-0264 死亡处理器「停单」+订单队列清空面）。
+    ///
+    /// 序=复位站（速度清零+再锚定）→removed 位置（后续 drive 零效、位置
+    /// =最后值、接单面照常记录域但零执行）。
+    pub fn remove_unit(&mut self, unit: u32) {
+        self.reset_station(unit);
+        if let Some(st) = self.units.get_mut(&unit) {
+            st.removed = true;
+            st.order = CUnitOrderRecord::default();
+        }
+        self.journal.push(MotionChainRow::UnitRemoved { unit });
+    }
+
+    /// 暂停门（[queue+0x4c] bit0；walker 暂停门=零动作）。写方链=E-0213
+    /// 暂停主通路（PLAYING→PAUSING→turn 边界→PAUSED）——产品=调用方
+    /// 显式翻转。
+    pub fn set_paused(&mut self, paused: bool) {
+        if paused {
+            self.queue.flags_4c |= 1;
+        } else {
+            self.queue.flags_4c &= !1;
+        }
+        self.journal.push(MotionChainRow::PauseGateSet { paused });
+    }
+}
+
+// ===== 消费带观察者（FUN_6f30ada0 成员→vt 槽4→FUN_6f216530 消费带） =====
+
+/// 一条待消费的单位点单命令（泵 fire 0x11 的消费带读法投影）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BandPointCommand {
+    /// cmd+0x1c 订单 id（`FUN_6f216530` 读法）。
+    pub order_id: u32,
+    /// cmd+0x20/+0x24 目标点（按 f32 位读）。
+    pub point: [f32; 2],
+    /// 发送者字节（cmd+0x15；选择域槽位=调用方解析）。
+    pub sender: u8,
+}
+
+/// 单位命令消费带收集器（泵观察者成员位产品面；引擎成员位形未证〔沿留
+/// ⑱〕——产品=观察者对两成员之一订阅，收集后帧内排空广播）。
+#[derive(Debug, Default)]
+pub struct UnitOrderBandPending {
+    /// 待消费点单（0x11；按 fire 序）。
+    pub point_commands: Vec<BandPointCommand>,
+    /// 0x10 UnitOrderBasic 收集计数（四域语义 UNPROVEN〔G12〕——不消费，
+    /// 仅审计）。
+    pub basic_seen: u32,
+}
+
+impl crate::netcmd::NetCommandObserver for UnitOrderBandPending {
+    /// handled 位恒 false（消费带不拦截泵面；FUN_6f30ada0 返回 `B||A` 的
+    /// 本成员贡献=不占用）。
+    fn on_net_command(&mut self, cmd: &crate::netcmd::CommandDispatch) -> bool {
+        match cmd.subcode {
+            0x11 => {
+                // 消费带读法（E-0250 事实I）：订单 id=values[1]、目标点=
+                // values[2]/values[3] 按 f32 位读。
+                let dword = |i: usize| -> u32 {
+                    match cmd.values.get(i) {
+                        Some(crate::netcmd::WireValue::Dword(v)) => *v,
+                        _ => 0,
+                    }
+                };
+                self.point_commands.push(BandPointCommand {
+                    order_id: dword(1),
+                    point: [
+                        f32::from_bits(dword(2)),
+                        f32::from_bits(dword(3)),
+                    ],
+                    sender: cmd.sender,
+                });
+            }
+            0x10 => self.basic_seen += 1,
+            _ => {}
+        }
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::unit_orders::UnitOrderMasks;
+
+    fn cells(p4: f32, quantum: f32) -> MotionChainCells {
+        MotionChainCells {
+            motion: MotionCells {
+                zero_cell: 0.0,
+                // 门 2 乘子=Δt² 候选（DAT_6fbc6a48 运行期值）：0.25 即
+                // reach=speed·0.5s；本组测试目标与逐段剩余均 >reach=主臂全程。
+                step_gate: 0.25,
+                tail_window: 1.0,
+                cap_subtrahend: 0.0,
+                quantum,
+            },
+            p4,
+            p5: 1.0,
+            map_lo_x: -1.0e9,
+            map_lo_y: -1.0e9,
+            map_margin: 0.0,
+        }
+    }
+
+    fn approx(a: f32, b: f32, eps: f32) -> bool {
+        (a - b).abs() < eps
+    }
+
+    #[test]
+    fn map_domain_clamp_lower_bound_per_axis() {
+        let mut c = cells(1.0, 0.05);
+        c.map_lo_x = -100.0;
+        c.map_lo_y = -200.0;
+        assert_eq!(map_domain_clamp([-150.0, 0.0], &c), [-100.0, 0.0]);
+        assert_eq!(map_domain_clamp([0.0, -250.0], &c), [0.0, -200.0]);
+        // 余量位形：运行期 0=纯下界钳；>0=越界减形。
+        c.map_margin = 1.0;
+        assert_eq!(map_domain_clamp([50.0, -250.0], &c), [49.0, -200.0]);
+    }
+
+    #[test]
+    fn straight_line_frame_positions_and_arrival() {
+        // V-M1：dist=500/speed=100→OUT_C=5s；p4=1s 重施加；dt=0.05。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 300.0, 400.0, &[1]);
+        // 装载即首施加：位置=0（vel 装位≈(60,80)，软浮点截断容差）。
+        assert_eq!(rt.position(1), Some([0.0, 0.0]));
+        let v0 = rt.velocity(1).unwrap();
+        assert!(approx(v0[0], 60.0, 1e-2) && approx(v0[1], 80.0, 1e-2), "vel={v0:?}");
+        let dt = 0.05f32;
+        let mut t;
+        let mut last = [0.0f32; 2];
+        for i in 1..100 {
+            rt.drive(0, dt);
+            t = i as f32 * dt;
+            let p = rt.position(1).unwrap();
+            let expect = [100.0 * t * 0.6, 100.0 * t * 0.8];
+            assert!(
+                approx(p[0], expect[0], 2.0) && approx(p[1], expect[1], 2.0),
+                "t={t} p={p:?} expect={expect:?}"
+            );
+            last = p;
+        }
+        // t=4.95：位置≈(297,396)。
+        assert!(
+            approx(last[0], 297.0, 2.0) && approx(last[1], 396.0, 2.0),
+            "last={last:?}"
+        );
+        // 到达帧（t=5.00：位置外插落点=目标；到期施加按软浮点累加可差
+        // 1 ulp 落在下一帧——位置以 t=5.00 断言、施加态以再一帧断言）。
+        rt.drive(0, dt);
+        let p = rt.position(1).unwrap();
+        assert!(
+            approx(p[0], 300.0, 1.0) && approx(p[1], 400.0, 1.0),
+            "arrived={p:?}"
+        );
+        rt.drive(0, dt);
+        assert_eq!(rt.velocity(1), Some([0.0, 0.0]));
+        assert!(rt
+            .journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::ArrivalDetached { .. })));
+        // 吸附把软浮点累积漂移（≈2e-3）收敛到精确目标；冻结基线取吸附后。
+        let arrived = rt.position(1).unwrap();
+        assert!(
+            approx(arrived[0], 300.0, 1e-3) && approx(arrived[1], 400.0, 1e-3),
+            "吸附落点={arrived:?}"
+        );
+        // 到达后 drive 零位移。
+        for _ in 0..10 {
+            rt.drive(0, dt);
+        }
+        assert_eq!(rt.position(1), Some(arrived), "到达后位置冻结");
+        // 0xd019c 事件序：装载无发射体（引擎=装载族直调 6f6b6700→773bf0
+        // 尾发射——同发）；到期施加每发一发。
+        let emits = rt
+            .journal()
+            .iter()
+            .filter(|r| matches!(r, MotionChainRow::MotionEventEmitted { .. }))
+            .count();
+        assert!(emits >= 2, "事件数={emits}");
+    }
+
+    #[test]
+    fn stop_halts_via_reset_station() {
+        // V-M5：中途 0xd0005→恒受理+复位站→位置冻结。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]);
+        for _ in 0..10 {
+            rt.drive(0, 0.05);
+        }
+        let before = rt.position(1).unwrap();
+        assert!(before[0] > 0.0);
+        let out = rt.consume_immediate_command(ORDER_STOP, &[1]);
+        assert_eq!(out, vec![(1, OrderIntake::Accepted)]);
+        assert_eq!(rt.velocity(1), Some([0.0, 0.0]), "复位站清零");
+        for _ in 0..10 {
+            rt.drive(0, 0.05);
+        }
+        assert_eq!(rt.position(1), Some(before), "停止后冻结");
+        assert!(rt
+            .journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::ResetStation { .. })));
+    }
+
+    #[test]
+    fn pause_gate_and_resume() {
+        // V-M6：queue+0x4c bit0→零点火零位移；清位恢复。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]);
+        rt.set_paused(true);
+        let p0 = rt.position(1).unwrap();
+        for _ in 0..20 {
+            rt.drive(0, 0.05);
+        }
+        assert_eq!(rt.position(1), Some(p0), "暂停=冻结");
+        rt.set_paused(false);
+        for _ in 0..10 {
+            rt.drive(0, 0.05);
+        }
+        assert!(rt.position(1).unwrap()[0] > p0[0] + 10.0, "恢复后前进");
+    }
+
+    #[test]
+    fn reorder_suppresses_old_entry() {
+        // V-M4：中途新点单→旧条目 |=0x10000 抑制→转向新目标。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]);
+        for _ in 0..6 {
+            rt.drive(0, 0.05);
+        }
+        // 重下令（反向）。
+        rt.consume_point_command(ORDER_MOVE, -1000.0, 0.0, &[1]);
+        let v = rt.velocity(1).unwrap();
+        assert!(v[0] < 0.0, "转向：vx={v:?}");
+        for _ in 0..20 {
+            rt.drive(0, 0.05);
+        }
+        // 旧条目抑制行存在。
+        assert!(rt
+            .journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::SuppressedOld { .. })));
+        let p = rt.position(1).unwrap();
+        assert!(p[0] < 0.0, "回撤：p={p:?}");
+    }
+
+    #[test]
+    fn removal_stops_and_freezes() {
+        // V-M7：复位+条目移除+drive 零效。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]);
+        for _ in 0..6 {
+            rt.drive(0, 0.05);
+        }
+        let before = rt.position(1).unwrap();
+        rt.remove_unit(1);
+        for _ in 0..20 {
+            rt.drive(0, 0.05);
+        }
+        assert_eq!(rt.position(1), Some(before), "移除后冻结");
+        assert_eq!(rt.velocity(1), Some([0.0, 0.0]));
+        // 移除后新单：接单面照常（记录域），执行零效。
+        let out = rt.consume_point_command(ORDER_MOVE, 500.0, 0.0, &[1]);
+        assert_eq!(out, vec![(1, OrderIntake::Accepted)]);
+        for _ in 0..10 {
+            rt.drive(0, 0.05);
+        }
+        assert_eq!(rt.position(1), Some(before), "移除单位不再移动");
+    }
+
+    #[test]
+    fn target_correction_and_cantpath_rows() {
+        // V-M2/V-M3：修正闭包显式供给（环回退产品面）。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        // 障碍：目标被改写到 (50,0)。
+        rt.consume_point_command_with_probe(ORDER_MOVE, 300.0, 0.0, &[1], &mut |_, p| {
+            if p == [300.0, 0.0] {
+                ([60.0, 0.0], false)
+            } else {
+                (p, false)
+            }
+        });
+        let v = rt.velocity(1).unwrap();
+        assert!(approx(v[0], 100.0, 1e-2) && approx(v[1], 0.0, 1e-2), "朝修正点 v={v:?}");
+        assert!(rt
+            .journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::TargetCorrected { .. })));
+        // 不可达：放弃站→CantPath 行+回退点施加。
+        rt.attach_unit(2, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.consume_point_command_with_probe(ORDER_MOVE, 999.0, 0.0, &[2], &mut |_, p| (p, true));
+        assert!(rt
+            .journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::CantPath { .. })));
+    }
+
+    #[test]
+    fn two_units_share_queue_without_cross_talk() {
+        // 多单位共队：条目互不串扰（索引复原+按 comp 脱离）。
+        let mut rt = UnitCommandRuntime::new();
+        rt.set_cells(cells(1.0, 0.05));
+        rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
+        rt.attach_unit(2, UnitOrderMasks::open(1, 1), 0, 50.0, 10.0, 0.0);
+        rt.consume_point_command(ORDER_MOVE, 100.0, 0.0, &[1]);
+        rt.consume_point_command(ORDER_MOVE, 100.0, 0.0, &[2]);
+        for _ in 0..30 {
+            rt.drive(0, 0.05);
+        }
+        let p1 = rt.position(1).unwrap();
+        let p2 = rt.position(2).unwrap();
+        // 单位 1 速度 100 先到 (100,0)；单位 2 速度 50 在途中。
+        assert!(approx(p1[0], 100.0, 1.0) && approx(p1[1], 0.0, 1.0), "p1={p1:?}");
+        assert!(approx(p2[0], 10.0 + 50.0 * 1.5, 2.0), "p2={p2:?}");
+        // 单位 2 继续到站。
+        for _ in 0..20 {
+            rt.drive(0, 0.05);
+        }
+        let p2 = rt.position(2).unwrap();
+        assert!(approx(p2[0], 100.0, 1.0), "p2 到站={p2:?}");
+    }
+}
