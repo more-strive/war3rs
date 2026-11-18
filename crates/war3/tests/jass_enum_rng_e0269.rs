@@ -215,8 +215,7 @@ const PLAYER_BASE: i32 = 0x3000_0000; // PLAYER_HANDLE_BASE
 
 #[test]
 fn group_enum_forgroup_e2e() {
-    let src = "\
-type group extends handle
+    let src = "\ntype group extends handle
 type boolexpr extends handle
 type unit extends handle
 type player extends handle
@@ -769,4 +768,73 @@ endfunction
         0x3000_0001_u32 as i32
     );
     let _ = c0;
+}
+
+// ===== 16) PauseTimer 到期抑制（E-0269 补记十：核体在档+产品接线） =====
+
+#[test]
+fn pause_timer_suppresses_handler_fire() {
+    // 变体 A（对照）：TimerStart 0.05s→泵 0.03/0.06→handler fire（全局写）。
+    let src = "\
+type timer extends handle
+globals
+    timer g_t = null
+    integer g_fired = 0
+endglobals
+function cb takes nothing returns nothing
+    set g_fired = g_fired + 1
+endfunction
+function arm takes nothing returns nothing
+    set g_t = CreateTimer()
+    call TimerStart(g_t, 0.05, false, function cb)
+endfunction
+function pauseit takes nothing returns nothing
+    call PauseTimer(g_t)
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    // A：不暂停→fire。
+    {
+        let out = compile_unit(
+            &[SourceFile {
+                name: "t.j",
+                text: &src,
+            }],
+            &opts,
+        )
+        .unwrap();
+        assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+        let asm = assemble(&out);
+        let program = asm.program();
+        let mut domain = boot_domain(&program);
+        run_fn(&mut domain, &program, "arm");
+        let _ = domain.on_game_tick(&program, true, false, 0.03);
+        let r = domain.on_game_tick(&program, true, false, 0.06);
+        let fired = r.fires.iter().any(|f| !f.action_runs.is_empty());
+        assert!(fired, "对照变体应 fire");
+        assert_eq!(domain.global("g_fired").unwrap().value, 1);
+    }
+    // B：PauseTimer 到期前→handler 抑制（paused 旗——观察面=零 fire 零执行）。
+    {
+        let out = compile_unit(
+            &[SourceFile {
+                name: "t.j",
+                text: &src,
+            }],
+            &opts,
+        )
+        .unwrap();
+        let asm = assemble(&out);
+        let program = asm.program();
+        let mut domain = boot_domain(&program);
+        run_fn(&mut domain, &program, "arm");
+        run_fn(&mut domain, &program, "pauseit");
+        let _ = domain.on_game_tick(&program, true, false, 0.03);
+        let r = domain.on_game_tick(&program, true, false, 0.06);
+        let executed = r.fires.iter().any(|f| !f.action_runs.is_empty());
+        assert!(!executed, "暂停后 handler 不得执行");
+        assert_eq!(domain.global("g_fired").unwrap().value, 0);
+    }
 }

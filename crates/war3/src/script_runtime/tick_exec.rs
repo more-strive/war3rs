@@ -820,6 +820,11 @@ struct TimerObject {
     handler_entry: Option<u32>,
     /// [timer+0x40] 惰建+排程已发生（TimerStart ①③ 步幂等面）。
     started: bool,
+    /// PauseTimer 0x6f1f1b00（E-0269 补记十：核 6f2227f0=vt+0x4c(node,1)
+    /// 队列挂起虚调——产品=到期抑制旗；引擎=先于到期挂起，产品=到期抑制
+    /// ——观察面一致〔无 ResumeTimer native，重挂=TimerStart 重排〕；
+    /// **周期重臂抑制=沿留**，需 timer_domain 深集成）。
+    paused: bool,
 }
 
 /// sig 参数数（与 jass_runtime/jass_trigger 测试同口径的机械解析：`;` 跳过、
@@ -1698,6 +1703,15 @@ impl NativeBridge for TickExecCore {
                 self.locations.remove(&handle_arg(args, 0));
                 Ok(null_slot())
             }
+            // PauseTimer 0x6f1f1b00（E-0269 补记九/十：门 FUN_6f1d0dd0
+            // miss→静默；核 6f2227f0=vt+0x4c(node,1) 队列挂起——产品=
+            // paused 旗+到期抑制〔fire 路径门〕；周期重臂抑制=沿留）。
+            "PauseTimer" => {
+                if let Some(t) = self.timers.get_mut(&handle_arg(args, 0)) {
+                    t.paused = true;
+                }
+                Ok(null_slot())
+            }
             // FUN_6f1e43e0（asm 全录 E-0269 §12）：low==high→low；span=
             // |high−low|（JLE 形）；INC ESI（span+1）；rand=
             // FUN_6f199400（单例 ECX=*0x6fbc5fb0）；MUL ESI 取高 32
@@ -2095,6 +2109,7 @@ impl NativeBridge for TickExecCore {
                     TimerObject {
                         handler_entry: None,
                         started: false,
+                        paused: false,
                     },
                 );
                 Ok(handle_slot(h))
@@ -3686,6 +3701,18 @@ impl TickExecDomain {
                 // E-0231 事实K 执行链：族1 fire→分发站→fire→动作环——timer
                 // 对象域的分发站/fire 门（timer 类布局）未转录（未决⑨）→
                 // handlerFunc 直执行（K 链动作环等位）。
+                // PauseTimer 到期抑制门（E-0269 补记十：paused 旗→handler
+                // 不执行——引擎先于到期挂起 vs 产品到期抑制=观察面一致；
+                // 周期重臂抑制沿留）。
+                let paused = self
+                    .core
+                    .timers
+                    .get(&handle)
+                    .map(|t| t.paused)
+                    .unwrap_or(false);
+                if paused {
+                    return record;
+                }
                 let entry = self
                     .core
                     .timers
