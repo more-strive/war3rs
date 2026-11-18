@@ -77,17 +77,25 @@ pub mod gluemgr;
 pub mod hostface;
 pub mod ingame;
 pub mod lansession;
+// E-0277 消费刀：列表滚动泵链（首行计算/选择域状态机/行命中/事件 6·8）。
+pub mod listscroll;
 pub mod mousehit;
 pub mod netglue;
 pub mod overrides;
 pub mod pageface;
 pub mod pageflow;
 pub mod popupface;
+// E-0277 消费刀：QuickReplay/Confirm 模态创建族+观看最近回放触发链+
+// 0x11 哨兵命名空间消解。
+pub mod qrmodal;
 pub mod screenmgr;
 pub mod setscreen;
 pub mod spritelayers;
 pub mod strpool;
+// E-0277 消费刀：TeamSetup/PlayerSlot 屏族 handler 体语义（11+6 case、
+// setter 族、9B 行带、装载序、在线/本地双路门）。
 pub mod teamcolor;
+pub mod teamsetup;
 pub mod vtables;
 
 use crate::pe::PeImage;

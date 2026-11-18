@@ -23,7 +23,11 @@
   - 验证输出摘要：`war3rs.ps1 test` 261 套件 2634 passed/0 failed；`build` exit 0（5 告警=既有非本刀）。
   - 新登记未决项：无新 E-ID；E-0274 未决①②沿留（段/趟写方、filter→blend——B 窗接口）。
   - 坑实录：mklink 走 `\\` 转义→bash 吞反斜杠→主树造出残缺 junction `codeGameCodewar3rs-w23testdata`（已 rmdir 清除）；正确配方=双引号+单反斜杠（COLLABORATION.md 原文）。bash 内联 python 字符串含反引号→命令替换吞字（TRACKS 插行两处），修复=Write 工具写脚本再跑。
-- 刀 B（glue 域·写码窗）/E-0277：进行中（w26：teamsetup/listscroll/qrmodal 三模块+evtrt MM case8 接线+直切音频步精化+CTitle 绘制序注记）。
+- 刀 B（glue 域·写码窗）/E-0277/提交：见下（哈希填于提交后）。
+  - 落码：`glue/teamsetup.rs`+`glue/listscroll.rs`+`glue/qrmodal.rs` 三新模块+evtrt MM case0x08 接线+screens.rs 直切音频序盘点注记 E-0277⑥ 定谳收口+menuflow INTERNAL-SWITCH 注记精化+spritelayers CTitle 绘制序常量；测试 `tests/menu_de_consume_e0277.rs` 5 测+lib 单测 25。
+  - 验证输出摘要：`war3rs.ps1 test` 262 套件 2657 passed/0 failed；`build` exit 0（5 告警=既有）。
+  - 新登记未决项：无新 E-ID；E-0277 未决①③④⑥沿留（直切屏乐步序口径=写码窗建模归着注记级收口）。
+  - 定谳消费：FUN_6f76ecd0=存档/回放 MPQ 槽重挂（E-0126①③「音频停」定性勘误）；VR/LS 直切体屏乐步=FUN_6f3225f0 tag 8/7（播放非停）。
 - 刀 C（prefs 域）/E-0272①+E-0120：排队（刀 B 落库后评估）。
 
 ### DoD 复核（第 1 轮中点）

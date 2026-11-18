@@ -171,6 +171,11 @@ pub enum ActionEvent {
     /// LAN 会话生成体结果（E-0271①：FUN_6f30e610——固定域写+FUN_6f840080
     /// 门两支；门读数=显式输入 [`EventRuntime::lan_gate`]）。
     LanSessionGen { attached: bool },
+    /// 观看最近回放触发链结果（E-0277①：MM case8→FUN_6f2da7f0 门序链——
+    /// 回放在场→双门→+0x254 名拷+三槽域初始化→版本门 {0x1b,0x17ab}→
+    /// FUN_6f2b2480 Confirm 模态建链；门读数=显式输入
+    /// [`EventRuntime::watch_replay_gates`]）。
+    WatchReplayRun { built_confirm: bool },
     /// 网络事件投递落屏（E-0271①：FUN_6f2fda50→FUN_6f30ba60 入队→泵→
     /// 屏槽3；同步内联合成=网络泵异步性的模型承载——kind=事件结构 +0x14）。
     NetEventDelivered { screen: u8, case: u32, kind: u32 },
@@ -239,6 +244,9 @@ pub struct EventRuntime {
     /// LAN 会话生成门读数（E-0271① 未决③：FUN_6f840080 门语义未证——
     /// **显式输入**；menuflow 菜单相位无网络栈→Failed 承载声明）。
     pub lan_gate: crate::glue::lansession::LanGate,
+    /// 观看最近回放门读数（E-0277①：回放档在场/双门/版本对=环境事实
+    /// **显式输入**；menuflow 菜单相位无回放档挂接→Default 全关承载）。
+    pub watch_replay_gates: crate::glue::qrmodal::WatchReplayGates,
     /// LAN 会话生成体域驻留态（E-0271① 最小模型）。
     pub lan_session: crate::glue::lansession::LanSession,
     pub log: Vec<ActionEvent>,
@@ -269,6 +277,7 @@ impl EventRuntime {
             case_timers: Vec::new(),
             lan_gate: crate::glue::lansession::LanGate::default(),
             lan_session: crate::glue::lansession::LanSession::default(),
+            watch_replay_gates: crate::glue::qrmodal::WatchReplayGates::default(),
             log: Vec::new(),
         }
     }
@@ -672,6 +681,30 @@ impl EventRuntime {
                     value: 8,
                 });
                 let _ = self.mgr.request_delayed_main_menu(8);
+            }
+            // 观看最近回放（E-0277① 定谳：FUN_6f2da7f0 门序链——
+            // Ordinal_503 "Replay\LastReplay.w3g"→FUN_6f30eab0 门→双门→
+            // +0x254 名拷+三槽域初始化（+0x358/+0x35c/+0x360=1）→版本门
+            // {0x1b,0x17ab}→FUN_6f2b2480 Confirm 模态建链；QR/Confirm=
+            // **模态创建族非 SetScreen 描述符路径**，17..23 对话框族不经
+            // SetScreen 入场（0x11 哨兵命名空间与屏枚举零冲突））。
+            // 门读数=显式输入 [`EventRuntime::watch_replay_gates`]。
+            0x08 => {
+                let (outcome, _steps) =
+                    crate::glue::qrmodal::watch_last_replay(&self.watch_replay_gates);
+                let built = matches!(
+                    outcome,
+                    crate::glue::qrmodal::WatchReplayOutcome::ConfirmChainBuilt
+                );
+                self.log.push(ActionEvent::WatchReplayRun {
+                    built_confirm: built,
+                });
+                self.log.push(ActionEvent::Recorded {
+                    screen: 2,
+                    case,
+                    handler_va: crate::glue::qrmodal::FN_WATCH_LAST_REPLAY,
+                    note: "观看最近回放：门序链已建模（qrmodal）；Confirm 建链=门读显式输入",
+                });
             }
             other => {
                 let (va, note) = cases_note(2, other);

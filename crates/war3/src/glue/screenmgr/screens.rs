@@ -40,21 +40,23 @@
 //   `set_screen_with_audio` 按此证序实装；SS 退场族「音频停先于 SetScreen」
 //   （E-0126 事实①③）=调用方侧序，不受影响。
 //
-// **DirectSwitch 音频序盘点注记（2026-11-13 P1 续三班线B；AUDIO-TRANSITION-
-// SKIPPED 沿留定案，不猜）**：route_case Cancel 直切族（VR/LS case1）经既有
+// **DirectSwitch 音频序盘点注记（2026-11-13 P1 续三班线B；2026-11-18
+// E-0277⑥ 事实定谳收口）**：route_case Cancel 直切族（VR/LS case1）经既有
 // `switch_to` 切屏，不走 [`GlueMgr::set_screen_with_audio`]（路由面无 director
-// 通道）——音频离屏停未前置。「DirectSwitch 前置 leave_screen 等价序」收窄
-// 评估=**锚不闭合，维持现状**，依据：①唯一直切邻域音频序锚=E-0126 事实⑥
-// LS case1 体序「FUN_6f76ecd0（音频会话停）→ FUN_6f2e4290(4)」，但
-// FUN_6f76ecd0 与 [`crate::audio::AudioDirector::leave_screen`] 建模源
-// （E-0129 事实④/case2 体 vt+0x14c 形/[`crate::audio::chain::
-// SCREEN_MUSIC_STOP`] 0x6f33d870）**非同址、等价替换未证**——等号代入=猜测；
-// ②VR case1 体（E-0126 事实⑤）只录切屏族 FUN_6f2e4650(4)，无音频步在案
-// ——VR 前置 leave_screen 零锚；③E-0008/E-0129 状态机体音频锚（callers 四
-// 锚）覆盖 SetScreen 体消费面，不覆盖 VR/LS Cancel case 体。SS 退场族内序
-// 「音频停先于 SetScreen」（E-0126 ①③）属哨兵特形路（不切屏），与直切族
-// 异路。后续取证面（归取证窗）：FUN_6f76ecd0 逐体语义（音频会话停/CSaveGame
-// 会话门两定性并存——E-0076/E-0214 邻域在档）+VR case1 体音频步有无。
+// 通道）——音频离屏停未前置（AUDIO-TRANSITION-SKIPPED 语义维持）。旧三未决
+// **2026-11-18 E-0277⑥ 定谳收口**：①**FUN_6f76ecd0/6f76ed90=存档/回放 MPQ
+// 槽重挂体（非音频）**（静态全局双槽 &DAT_6fbee150；Ordinal_252 关旧档+
+// 条件 Ordinal_266 挂新档）——E-0126 事实①③「音频停」定性勘误、事实⑥
+// 「会话门」=双档案槽管理；与 [`crate::audio::AudioDirector::leave_screen`]
+// 建模源（E-0129 事实④/[`crate::audio::chain::SCREEN_MUSIC_STOP`]
+// 0x6f33d870）**非同域非等价销案**。②**VR case1 直切体 FUN_6f2e4650 含
+// 屏乐步**（LS FUN_6f2e4290 同构）：FUN_6f09dd80+清切屏挂起旗
+// （_DAT_6fb662e8&=~1）+this+0x174=param_1(4)+FUN_6f7c0c20(0)+
+// FUN_6f02a2f0(0) 音量+**FUN_6f3225f0 屏乐播放 tag 8(VR)/7(LS)**——直切体
+// **无音乐停、无 FUN_6f76ecd0**（屏乐步=播放目标屏乐非停；LS case1 handler
+// 体内 FUN_6f76ecd0=档案槽重挂非音频步）。③SS 退场族内序「音频停先于
+// SetScreen」（E-0126 ①③）属哨兵特形路（不切屏），与直切族异路维持。leave
+// 侧离屏停不可前置维持（menuflow INTERNAL-SWITCH 注记同步精化）。
 
 /// 扩屏段新增支持屏（E-0123/E-0125/E-0126 已产品化 case 语义屏族；枚举=
 /// E-0008 描述符表物理序，逐屏依据见行注）。

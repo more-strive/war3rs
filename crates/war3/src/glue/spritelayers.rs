@@ -21,7 +21,13 @@
 //!   渲染覆写 FUN_6f2d8110（守卫 `this+0x190`=Background 层在场→FUN_6f76f960/
 //!   9b0 精灵渲染+DAT_6fbe559c 门 3D 姿态带→转发基类）→基槽11 自身背板→
 //!   子链遍历（当前屏帧=按钮/边框/文字）；槽9「绘制三元组先于子链」=
-//!   E-0216①。
+//!   E-0216①。**E-0277⑦ 精化（2026-11-18 消费刀）**：槽11 与子链之间经
+//!   **槽12 覆写 thunk FUN_6f2d7e50**（CSpawn 单例懒建 FUN_6f766840→
+//!   FUN_6f76b420 spawn 记录带遍历：0xf=60B 步记录{flags@+0x38}非空∧
+//!   bit0∧bit2→FUN_6f139190 模型节点递归渲染——角层模型带绘制站）→
+//!   **槽13=基类无覆写**（0x6f0a2270=CFrame 族基）→子链遍历（帧树）。
+//!   即 **Background→角层模型带→帧树** 三段序，槽位序即绘制序
+//!   （[`CTITLE_DRAW_ORDER`]）。
 //!
 //! **模型解析面（E-0235 刀1..12 已落码）**：三层内容全为 MDLX 模型，
 //! [`load_layer_asset`] 产出结构化解析产物（`MdlxModel`）；渲染面（视口/
@@ -72,6 +78,26 @@ pub const HIDE_SLOT_VA_OFF: usize = 0xd0;
 pub const SHOW_SLOT_VA_OFF: usize = 0xd4;
 /// CGlueMgr 槽11 渲染覆写（3D 背景分支后转发基类；体全文 e0004-gluemgr-overrides）。
 pub const FN_GLUEMGR_RENDER_OVERRIDE: u32 = 0x6f2d_8110;
+/// CGlueMgr 槽12 覆写 thunk（E-0277⑦：`{FUN_6f766840(); FUN_6f76b420();}`
+/// ——CSpawn 单例懒建+spawn 记录带遍历渲染；角层 TopLeft/TopRight .mdx
+/// 记录在此绘制=E-0274 菜单 8 模型提交链消费站）。
+pub const FN_GLUEMGR_SLOT12_THUNK: u32 = 0x6f2d_7e50;
+/// CSpawn 单例懒建体（FUN_6f766840；E-0274 事实⑥同锚）。
+pub const FN_CSPAWN_LAZY: u32 = 0x6f76_6840;
+/// spawn 记录带遍历渲染体（FUN_6f76b420：this+8 计数×this+0xc 数组，
+/// 0xf=60B 步记录{flags@+0x38 dword}——非空∧bit0∧bit2→FUN_6f139190
+/// 模型节点递归渲染）。
+pub const FN_SPAWN_BAND_RENDER: u32 = 0x6f76_b420;
+/// spawn 记录步长（60B；E-0277⑦）。
+pub const SPAWN_RECORD_STRIDE_BYTES: u32 = 60;
+/// CTitle 三层绘制序（E-0277⑦ 定谳：**槽位序即绘制序**——槽11 Background
+/// 层精灵+3D 姿态带→槽12 CSpawn 懒建+角层模型带→槽13 基类无覆写→子链
+/// 遍历（屏幕 UI 帧树））。
+pub const CTITLE_DRAW_ORDER: [&str; 3] = [
+    "slot11-background-sprite+3dpose",
+    "slot12-cspawn-lazy+corner-model-band",
+    "slot13-base-children-frame-tree",
+];
 
 use crate::fdf::layout::{
     AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT, DEFAULT_ANCHOR_SLOTS,

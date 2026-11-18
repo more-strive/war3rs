@@ -463,13 +463,19 @@ impl MenuRuntime {
         if !switched && now != batch_cur {
             // 直切族（SP 槽21 N=2 等）：切屏在 screenmgr 内部完成——音频离屏
             // 停无法前置（leave 先于卸载序），显式登记不静默。
+            // E-0277⑥ 精化（2026-11-18 消费刀）：直切体自身（VR=FUN_6f2e4650/
+            // LS=FUN_6f2e4290）**无音乐停、无 FUN_6f76ecd0**（后者=存档/回放
+            // MPQ 槽重挂体非音频——E-0126 事实①③定性勘误）；其屏乐步=清切屏
+            // 挂起旗（_DAT_6fb662e8&=~1）+目标字段+FUN_6f7c0c20(0)+
+            // FUN_6f02a2f0(0) 音量+FUN_6f3225f0 屏乐播放 **tag 8(VR)/7(LS)**
+            // ——即直切带目标屏乐播放（非停）；leave 侧离屏停仍不可前置维持。
             println!(
                 "INTERNAL-SWITCH from={} to={}",
                 opt_u8(batch_cur),
                 opt_u8(now)
             );
             println!(
-                "AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr (leave-先于-unload 序不可后置，screenmgr 时序注记)"
+                "AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr (leave-先于-unload 序不可后置；直切体屏乐步 tag8/7=E-0277⑥ 归 screen_music 域)"
             );
         }
         self.refresh();
