@@ -424,14 +424,31 @@ fn screen_disposition_matrix_d1() {
                     )));
                 }
             }
-            // 21/22/23：slot55 对表未证（E-0243 扩表八页不含）＝待取证。
-            (21, ScreenDisposition::EvidencePendingSlot55)
-            | (22, ScreenDisposition::EvidencePendingSlot55)
-            | (23, ScreenDisposition::EvidencePendingSlot55) => {
+            // 21/22/23：slot55 对表已证+注册面零交互（E-0287——D1 待取证
+            // 残留三枚改判）：槽3/槽55 VA 与 E-0102 表全对合+槽55 体定谳
+            // （21=FUN_6f290fb0 通道 5 注册/22=FUN_6f2bda00 四子帧/
+            // 23=FUN_6f290200 空桩）。
+            (21, ScreenDisposition::Slot55Verified)
+            | (22, ScreenDisposition::Slot55Verified)
+            | (23, ScreenDisposition::Slot55Verified) => {
                 assert!(matches!(
                     events::slot3_cases(*i as usize),
                     Some(events::Slot3Cases::NoSwitch)
                 ));
+                // E-0287 事实①：vtable 头 read_bytes 指针与 E-0102 表全对合。
+                let e = &events::SCREEN_EVENTS[*i as usize];
+                let want55 = match *i {
+                    21 => 0x6f29_0fb0,
+                    22 => 0x6f2b_da00,
+                    _ => 0x6f29_0200,
+                };
+                assert_eq!(e.slot55_va, want55, "屏 {i} slot55 VA 对合（E-0287①）");
+                // 注册面：21=direct(5) 通道（FUN_6f0bf290(5,this,1) 直证）；
+                // 22/23=零注册（registrations=&[]）。
+                match *i {
+                    21 => assert_eq!(e.registrations.len(), 1),
+                    _ => assert!(e.registrations.is_empty()),
+                }
             }
             (i, d) => panic!("屏 {i} 处置 {d:?} 与矩阵不符"),
         }

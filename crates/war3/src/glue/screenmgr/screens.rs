@@ -188,8 +188,10 @@ pub enum ScreenDisposition {
     /// handler 体语义已转录+evtrt dispatch 接线在库（E-0277②→
     /// [`crate::glue::teamsetup`]）；扩屏=对局链入场面沿留。
     WiredPendingBuild,
-    /// slot55 对表未证（E-0243 扩表八页不含）＝待取证。
-    EvidencePendingSlot55,
+    /// slot55 对表已证+注册面零交互（E-0287：21=direct(5) 通道注册+零名
+    /// 绑定/22 四子帧零注册/23 空桩）——非待证屏；扩屏 build=按需沿留
+    /// （三屏无 builder 行）。
+    Slot55Verified,
 }
 
 /// 16..23 处置表（与 [`UNSUPPORTED_SCREENS`] 同序）。
@@ -199,9 +201,9 @@ pub const UNSUPPORTED_DISPOSITIONS: [ScreenDisposition; 8] = [
     ScreenDisposition::ModalNotScreen,     // 18 QuickReplayConfirmDialog
     ScreenDisposition::WiredPendingBuild,  // 19 TeamSetup
     ScreenDisposition::WiredPendingBuild,  // 20 PlayerSlot
-    ScreenDisposition::EvidencePendingSlot55, // 21 TeamColorMenu
-    ScreenDisposition::EvidencePendingSlot55, // 22 LoadingPlayerSlot
-    ScreenDisposition::EvidencePendingSlot55, // 23 MinimapImage
+    ScreenDisposition::Slot55Verified,     // 21 TeamColorMenu（E-0287）
+    ScreenDisposition::Slot55Verified,     // 22 LoadingPlayerSlot（E-0287）
+    ScreenDisposition::Slot55Verified,     // 23 MinimapImage（E-0287）
 ];
 
 /// case 路由查表域（[`GlueMgr::route_case`] 背后 `case_for_screen` 的实际覆盖集）。
