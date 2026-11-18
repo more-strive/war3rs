@@ -1,0 +1,12 @@
+{
+  "name": "ev-e0256f-completion",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f24d520"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff8c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3ff8c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3da830"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f66ec30"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6ace60"}}
+  ]
+}
