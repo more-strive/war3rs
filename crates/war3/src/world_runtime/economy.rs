@@ -1,0 +1,692 @@
+//! 玩家资源账本（E-0256 §5/§6 消费刀，2026-11-18 采集与生产窗；纯消费零新 job）。
+//!
+//! 证据基：`docs/evidence/e0256.md` §5.2/§5.3/§6 + 本窗对 raw
+//! `out-20261117065130-e0256-u-asmcell-81n9.json`（0x6f23db90 汇编全文）的
+//! 逐行精读，**勘正 E-0256 §5.2 的格位读法**（详见档尾增补段）：
+//!
+//! - **余额格 = +0x50（金）/+0x60（木）**——db90 尾部 write-B
+//!   （`(id+4)<<4`；`id-1≤1` 无符号判 → id∈{1,2} 钳 ±10⁷）。JASS playerstate
+//!   布局 `cell[s]=state+0x40+s*0x10`（语料 common.j 常量表 +
+//!   `FUN_6f23dac0`〔食物 s5→+0x90〕+ db90 头读〔s13/14→+0x110/+0x120〕三点
+//!   对合）：s1=RESOURCE_GOLD→+0x50、s2=RESOURCE_LUMBER→+0x60。
+//! - **累计采集格 = +0x170/+0x180**——db90 write-A（`(id+0x16)<<4`，
+//!   id∈{1,2} 不钳）；JASS s15/16=GOLD/LUMBER_GATHERED（GetPlayerState ÷10
+//!   三站约定，E-0253 §4）。**write-A 只在 share≠0 路径执行**
+//!   （`JZ 0x6f23dcfa` 跳过——扣费 (−amt,0,0,0) 不动累计格）。
+//! - **维护费率格 = +0x110/+0x120**——db90 头部 report 支读
+//!   （`(id+0x10)<<4`）；E-0256 §5.2 原记「金 i=9→+0x110」系把该头读当
+//!   余额——report 公式 `(现量/1)*amount/100` 的「现量」实为**费率格**，
+//!   语义=维护费（upkeep：入账按费率百分比折减进余额）。
+//! - **食物占用格 = +0x90**——`FUN_6f23dac0` 直证；**RAW 显示域，无 ×10**
+//!   （汇编写死 `ADD EAX,[EBP+8]`；E-0256 §6「内部 ×10」句为推断性笔误，
+//!   本刀勘正——E-0245 §6 ×10 四态={0xf,0x10}∪{1,2}，食物 4/5 不在其列，
+//!   GetPlayerState 读侧恒等互证）。峰值 +0x24c 只升不降。
+//!
+//! db90 全式（[`Economy::apply`]）：0 短路返 0 → report 支（费率格读
+//! →分位选择〔id+0xb>1→1，否则 10〕→`(费率/分位)×amount/100` 截断→track
+//! 统计 key id+0x10）→ share 支（12 槽位百分比表 state+0x1e4 两列→逐盟友
+//! `pct×余量/100`〔CMOVL 取 min〕递归 `(share_amt, report=1, share=0,
+//! track=0)`→记账量累增→write-A 累计格 +=分位×记账量）→ report 折减
+//! （`余量 -= min(费率额, 余量)`）→ 余量 0 即返 → track 统计 key id+0xe →
+//! write-B 余额格 += 余量（id∈{1,2} 钳 ±10⁷）→ 返余量（存储域）。
+//!
+//! JASS 域桥（E-0245 §6 写侧×E-0253 §4 读侧）：SetPlayerState
+//! {0xf,0x10}×10（native 层）∪{1,2}×10+钳（bea0 层）；GetPlayerState
+//! {1,2,0xf,0x10} ÷10 其余恒等。HUD 读面（`game_hud::resources`）经
+//! [`Economy::state_reader`] 供 raw 存储值（÷10 由其 `player_state_read` 施加）。
+//!
+//! 未闭边界（结构化，不猜）：同盟分享表写方（e0256 未决⑪——表值=显式
+//! 输入）；FoodCeiling 默认表内容（DAT_6f951e90 未 dump——默认值=显式输入，
+//! override 路径钳 [1,300] 有直证）；`+0x24c` 峰值消费方（未决⑫）。
+
+/// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
+pub mod res {
+    /// 金（db10 包装；格链 +0x50 余额/+0x110 费率/+0x170 累计）。
+    pub const GOLD: i32 = 1;
+    /// 木（db50 包装；+0x60/+0x120/+0x180）。
+    pub const LUMBER: i32 = 2;
+}
+
+/// JASS playerstate 常量（语料 common.j ConvertPlayerState 实值，
+/// `ev-r3-verdict_blizzardj.txt` 1252-1268 行）。
+pub mod player_state {
+    /// PLAYER_STATE_GAME_RESULT。
+    pub const GAME_RESULT: i32 = 0;
+    /// PLAYER_STATE_RESOURCE_GOLD（×10 域）。
+    pub const RESOURCE_GOLD: i32 = 1;
+    /// PLAYER_STATE_RESOURCE_LUMBER（×10 域）。
+    pub const RESOURCE_LUMBER: i32 = 2;
+    /// PLAYER_STATE_RESOURCE_HERO_TOKENS。
+    pub const RESOURCE_HERO_TOKENS: i32 = 3;
+    /// PLAYER_STATE_RESOURCE_FOOD_CAP。
+    pub const RESOURCE_FOOD_CAP: i32 = 4;
+    /// PLAYER_STATE_RESOURCE_FOOD_USED（RAW 显示域）。
+    pub const RESOURCE_FOOD_USED: i32 = 5;
+    /// PLAYER_STATE_GOLD_UPKEEP_RATE（百分比 RAW 域）。
+    pub const GOLD_UPKEEP_RATE: i32 = 13;
+    /// PLAYER_STATE_LUMBER_UPKEEP_RATE。
+    pub const LUMBER_UPKEEP_RATE: i32 = 14;
+    /// PLAYER_STATE_GOLD_GATHERED（×10 域，写不钳）。
+    pub const GOLD_GATHERED: i32 = 15;
+    /// PLAYER_STATE_LUMBER_GATHERED。
+    pub const LUMBER_GATHERED: i32 = 16;
+}
+
+/// 存储钳（db90 write-B：`CMP 0x989680`/`SAR 1f;NOT;AND` 对称形，
+/// 仅 id∈{1,2} 施加；存储域=显示×10）。
+pub const STORE_CLAMP: i64 = 10_000_000;
+
+/// 分位选择（db90 report 支 `LEA EAX,[id+0xb]; CMP 1,EAX; SBB; AND ~8; ADD 0xa`）：
+/// `1 < (id+0xb) as u32` → 1，否则 10（金木恒 1）。
+fn divisor_of(id: i32) -> i64 {
+    if 1 < (id.wrapping_add(0xb)) as u32 {
+        1
+    } else {
+        10
+    }
+}
+
+/// write-B 钳位适用谓词（`LEA EAX,[id-1]; CMP EAX,1; JA skip`——id−1 ≤ 1
+/// 无符号，即 id∈{1,2}）。
+fn clamp_balance_applies(id: i32) -> bool {
+    (id.wrapping_sub(1)) as u32 <= 1
+}
+
+/// write-A 钳位适用谓词（`LEA ECX,[id+0x11]; CMP ECX,1; JA skip`——id+0x11
+/// ≤ 1 无符号；金木（12/13）恒不钳）。
+fn clamp_gathered_applies(id: i32) -> bool {
+    (id.wrapping_add(0x11)) as u32 <= 1
+}
+
+/// 账本通知（FUN_6f039900 值变更通知 FUN_6f10d5d0(old,0) 与
+/// FUN_6f249140 统计的承载面——journal 化，不推导域外效果）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LedgerNote {
+    /// 格值变更（值通知等价承载；old/new=存储域）。
+    CellChanged {
+        /// 格位语义名。
+        cell: &'static str,
+        /// 旧值。
+        old: i64,
+        /// 新值。
+        new: i64,
+    },
+    /// 统计计数（FUN_6f249140(key, value)；key=id+0x10 汇报支 / id+0xe 尾支）。
+    Stat { key: u32, value: i64 },
+    /// 同盟分享支：对槽位递归入了账。
+    ShareApplied { slot: i32, amount: i64 },
+    /// 维护费折减额（report 支产物，实际折减量）。
+    Upkeep { amount: i64 },
+}
+
+/// 单玩家资源账本（格位语义名承载；offset 见档头勘正段）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PlayerLedger {
+    /// 金余额（+0x50，JASS s1；×10 存储域，钳 ±10⁷）。
+    pub gold: i64,
+    /// 木余额（+0x60，s2；同上）。
+    pub lumber: i64,
+    /// 食物占用（+0x90，s5；RAW 显示域——`FUN_6f23dac0` 直写无缩放）。
+    pub food_used: i32,
+    /// 食物峰值（+0x24c；`CMP/JBE skip` 只升不降）。
+    pub food_peak: i32,
+    /// 金累计采集（+0x170，s15；×10 域，写不钳）。
+    pub gold_gathered: i64,
+    /// 木累计采集（+0x180，s16；同上）。
+    pub lumber_gathered: i64,
+    /// 金维护费率（+0x110，s13；百分比 RAW 域；写方=gameplay 常量/JASS 显式）。
+    pub gold_upkeep_rate: i32,
+    /// 木维护费率（+0x120，s14）。
+    pub lumber_upkeep_rate: i32,
+    /// 同盟分享表金列（state+0x1e4 起 12 槽百分比；写方未证=e0256 未决⑪，
+    /// 显式输入）。
+    pub share_gold: [i32; 12],
+    /// 同盟分享表木列（state+0x1e4+0x34 起 12 槽）。
+    pub share_lumber: [i32; 12],
+    /// 自有槽位字节（state+0x30；分享循环跳过用）。
+    pub own_slot: i32,
+    /// 预定格（`FUN_6f3eeec0` 入队 `−(flag)`/`FUN_6f3dd7e0` 取消 `+1` 的
+    /// ECX 折叠格——身份未钉〔候选=食物预定域〕，方向按 asm 原样转录）。
+    pub reserve_cell: i32,
+}
+
+impl PlayerLedger {
+    /// db90 余额格读（write-B 目标；id 1/2 外返回 0——域外格本模型不载）。
+    fn balance(&self, id: i32) -> i64 {
+        match id {
+            res::GOLD => self.gold,
+            res::LUMBER => self.lumber,
+            _ => 0,
+        }
+    }
+
+    /// db90 累计格读（write-A 目标）。
+    fn gathered(&self, id: i32) -> i64 {
+        match id {
+            res::GOLD => self.gold_gathered,
+            res::LUMBER => self.lumber_gathered,
+            _ => 0,
+        }
+    }
+
+    /// db90 费率格读（report 支头读目标）。
+    fn rate(&self, id: i32) -> i32 {
+        match id {
+            res::GOLD => self.gold_upkeep_rate,
+            res::LUMBER => self.lumber_upkeep_rate,
+            _ => 0,
+        }
+    }
+
+    /// db90 write-B 尾段（余额 += working；id∈{1,2} 钳；值变更通知由
+    /// 调用方 journal 统一承载——本方法只写格）。
+    fn write_balance(&mut self, id: i32, working: i64, notes: &mut Vec<LedgerNote>) {
+        let old = self.balance(id);
+        let mut new = old + working;
+        if clamp_balance_applies(id) {
+            new = new.clamp(-STORE_CLAMP, STORE_CLAMP);
+        }
+        let cell_name = if id == res::LUMBER { "lumber" } else { "gold" };
+        match id {
+            res::GOLD => self.gold = new,
+            res::LUMBER => self.lumber = new,
+            _ => {}
+        }
+        notes.push(LedgerNote::CellChanged {
+            cell: cell_name,
+            old,
+            new,
+        });
+    }
+
+    /// 食物增减（`FUN_6f23dac0` 全式：RAW 域 `cell += delta`；峰值
+    /// `state+0x24c = max(峰值, 新值)`——JBE skip 只升不降；无钳）。
+    /// 返回新显示值。
+    pub fn food_delta(&mut self, delta: i32) -> i32 {
+        self.food_used += delta;
+        if self.food_used > self.food_peak {
+            self.food_peak = self.food_used;
+        }
+        self.food_used
+    }
+
+    /// JASS SetPlayerState 写侧（0x6f1f6320+FUN_6f1cbea0：{0xf,0x10}×10 于
+    /// native 层；{1,2}×10 且 >10⁷ 钳 10⁷ 于 bea0 层；其余恒等；
+    /// <0x1a 值域门）。
+    pub fn set_player_state(&mut self, state: i32, value: i32, notes: &mut Vec<LedgerNote>) {
+        if state < 0 || state >= 0x1a {
+            return;
+        }
+        match state {
+            player_state::RESOURCE_GOLD | player_state::RESOURCE_LUMBER => {
+                let stored = ((value as i64) * 10).min(STORE_CLAMP); // bea0 层正侧钳。
+                let which = state == player_state::RESOURCE_LUMBER;
+                let old = if which { self.lumber } else { self.gold };
+                if which {
+                    self.lumber = stored;
+                } else {
+                    self.gold = stored;
+                }
+                notes.push(LedgerNote::CellChanged {
+                    cell: if which { "lumber" } else { "gold" },
+                    old,
+                    new: stored,
+                });
+            }
+            player_state::GOLD_GATHERED | player_state::LUMBER_GATHERED => {
+                let stored = (value as i64) * 10; // native 层 ×10（钳面无直证）。
+                let which = state == player_state::LUMBER_GATHERED;
+                let old = if which {
+                    self.lumber_gathered
+                } else {
+                    self.gold_gathered
+                };
+                if which {
+                    self.lumber_gathered = stored;
+                } else {
+                    self.gold_gathered = stored;
+                }
+                notes.push(LedgerNote::CellChanged {
+                    cell: if which {
+                        "lumber_gathered"
+                    } else {
+                        "gold_gathered"
+                    },
+                    old,
+                    new: stored,
+                });
+            }
+            player_state::RESOURCE_FOOD_USED => {
+                let old = self.food_used as i64;
+                self.food_used = value; // 恒等域。
+                notes.push(LedgerNote::CellChanged {
+                    cell: "food_used",
+                    old,
+                    new: value as i64,
+                });
+            }
+            player_state::GOLD_UPKEEP_RATE => self.gold_upkeep_rate = value,
+            player_state::LUMBER_UPKEEP_RATE => self.lumber_upkeep_rate = value,
+            _ => {} // 其余 state 域外本账本不载（generic 面沿留）。
+        }
+    }
+
+    /// JASS GetPlayerState 读侧（0x6f1e4080：{1,2,0xf,0x10} ÷10，其余恒等）。
+    pub fn get_player_state(&self, state: i32) -> i32 {
+        match state {
+            player_state::RESOURCE_GOLD => (self.gold / 10) as i32,
+            player_state::RESOURCE_LUMBER => (self.lumber / 10) as i32,
+            player_state::GOLD_GATHERED => (self.gold_gathered / 10) as i32,
+            player_state::LUMBER_GATHERED => (self.lumber_gathered / 10) as i32,
+            player_state::RESOURCE_FOOD_USED => self.food_used,
+            player_state::GOLD_UPKEEP_RATE => self.gold_upkeep_rate,
+            player_state::LUMBER_UPKEEP_RATE => self.lumber_upkeep_rate,
+            _ => 0,
+        }
+    }
+}
+
+/// 全玩家经济表（键=槽位）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Economy {
+    /// 玩家账本（槽 0..12；缺席槽=惰性建）。
+    pub players: std::collections::BTreeMap<i32, PlayerLedger>,
+}
+
+impl Economy {
+    /// 取槽位账本（缺席即建零账本）。
+    pub fn ledger(&mut self, slot: i32) -> &mut PlayerLedger {
+        self.players.entry(slot).or_default()
+    }
+
+    /// 只读取槽位账本。
+    pub fn peek(&self, slot: i32) -> Option<&PlayerLedger> {
+        self.players.get(&slot)
+    }
+
+    /// db10 显示域包装（`db10(x)=db90(1, x*10, …)/10`——入参显示域，
+    /// 返显示域）。
+    pub fn gold_display(
+        &mut self,
+        slot: i32,
+        amount: i32,
+        report: bool,
+        share: bool,
+        track: bool,
+        notes: &mut Vec<LedgerNote>,
+    ) -> i32 {
+        let r = self.apply(
+            slot,
+            res::GOLD,
+            amount as i64 * 10,
+            report,
+            share,
+            track,
+            notes,
+        );
+        (r / 10) as i32
+    }
+
+    /// db50 木侧同构（`db50(x)=db90(2, x*10, …)/10`）。
+    pub fn lumber_display(
+        &mut self,
+        slot: i32,
+        amount: i32,
+        report: bool,
+        share: bool,
+        track: bool,
+        notes: &mut Vec<LedgerNote>,
+    ) -> i32 {
+        let r = self.apply(
+            slot,
+            res::LUMBER,
+            amount as i64 * 10,
+            report,
+            share,
+            track,
+            notes,
+        );
+        (r / 10) as i32
+    }
+
+    /// db90 全式（`FUN_6f23db90(id, amount, report, share, track)`；
+    /// amount=存储域；返=余量存储域）。
+    ///
+    /// 支序：0 短路 → report 支（费率格读→`(费率/分位)×amount/100` 截断→
+    /// track 统计 key id+0x10）→ share≠0 时：逐盟友分账（12 槽百分比→
+    /// `pct×余量/100` min 形→递归 `(share_amt, report=1, share=0, track=0)`→
+    /// 记账量累增）+**write-A 累计格 += 分位×记账量** → report 折减
+    /// （`余量 -= min(费率额, 余量)`）→ 余量 0 即返 → track 统计 key
+    /// id+0xe → write-B 余额格 += 余量。
+    pub fn apply(
+        &mut self,
+        slot: i32,
+        id: i32,
+        amount: i64,
+        report: bool,
+        share: bool,
+        track: bool,
+        notes: &mut Vec<LedgerNote>,
+    ) -> i64 {
+        if amount == 0 {
+            return 0; // `TEST ESI,ESI; JNZ …; XOR EAX,EAX; RET`。
+        }
+        // report 支（费率格在源玩家上）。
+        let report_value: i64 = if report {
+            let p = self.ledger(slot);
+            let rate = p.rate(id) as i64;
+            let v = (rate / divisor_of(id)) * amount / 100;
+            if track {
+                notes.push(LedgerNote::Stat {
+                    key: (id + 0x10) as u32,
+                    value: v,
+                });
+            }
+            v
+        } else {
+            0
+        };
+        let mut working = amount;
+        if share {
+            let mut recorded = amount; // [EBP+0xc] 记账量（分享出额累增）。
+                                       // 借用拆解：先取快照再逐盟友递归（self 可变借用）。
+            let (own, pcts): (i32, Vec<i32>) = {
+                let p = self.ledger(slot);
+                let col: Vec<i32> = (0..12)
+                    .map(|i| {
+                        if id == res::LUMBER {
+                            p.share_lumber[i]
+                        } else {
+                            p.share_gold[i]
+                        }
+                    })
+                    .collect();
+                (p.own_slot, col)
+            };
+            for ally in 0..12i32 {
+                if working == 0 {
+                    break;
+                }
+                if ally == own {
+                    continue; // 源槽跳过（MOVZX [state+0x30] 比对）。
+                }
+                let pct = pcts[ally as usize];
+                if pct == 0 {
+                    continue;
+                }
+                let share_raw = pct as i64 * working / 100; // IMUL + /100 魔数截断。
+                if share_raw == 0 {
+                    continue;
+                }
+                let share_amt = share_raw.min(working); // CMOVL min 形。
+                                                        // 盟友递归：(id, share_amt, report=1, share=0, track=0)。
+                self.apply(ally, id, share_amt, true, false, false, notes);
+                notes.push(LedgerNote::ShareApplied {
+                    slot: ally,
+                    amount: share_amt,
+                });
+                recorded += share_amt;
+                working -= share_amt;
+            }
+            // write-A：累计格 += 分位×记账量（id∈{1,2} 不钳）。
+            let old = self.ledger(slot).gathered(id);
+            let new = old + divisor_of(id) * recorded;
+            let clamped = if clamp_gathered_applies(id) {
+                new.clamp(-STORE_CLAMP, STORE_CLAMP)
+            } else {
+                new
+            };
+            {
+                let p = self.ledger(slot);
+                match id {
+                    res::GOLD => p.gold_gathered = clamped,
+                    res::LUMBER => p.lumber_gathered = clamped,
+                    _ => {}
+                }
+            }
+            notes.push(LedgerNote::CellChanged {
+                cell: if id == res::LUMBER {
+                    "lumber_gathered"
+                } else {
+                    "gold_gathered"
+                },
+                old,
+                new: clamped,
+            });
+        }
+        // report 折减（`余量 -= min(费率额, 余量)`）。
+        if report {
+            let reduce = report_value.min(working);
+            working -= reduce;
+            if reduce != 0 {
+                notes.push(LedgerNote::Upkeep { amount: reduce });
+            }
+        }
+        if working == 0 {
+            return 0; // `TEST ESI,ESI; JZ` 尾——零写零通知。
+        }
+        if working > 0 && track {
+            notes.push(LedgerNote::Stat {
+                key: (id + 0x0e) as u32,
+                value: working,
+            });
+        }
+        self.ledger(slot).write_balance(id, working, notes);
+        working
+    }
+
+    /// HUD StateReader 适配（`game_hud::resources::resource_readout` 消费）：
+    /// 返回 raw 存储值（÷10 由消费侧 `player_state_read` 施加）；
+    /// 缺席槽/未载 state=结构化 None。
+    pub fn state_reader(&self) -> impl Fn(i32, i32) -> Option<i32> + '_ {
+        move |slot, state| {
+            let p = self.players.get(&slot)?;
+            match state {
+                player_state::RESOURCE_GOLD => Some(p.gold as i32),
+                player_state::RESOURCE_LUMBER => Some(p.lumber as i32),
+                player_state::GOLD_GATHERED => Some(p.gold_gathered as i32),
+                player_state::LUMBER_GATHERED => Some(p.lumber_gathered as i32),
+                player_state::RESOURCE_FOOD_USED => Some(p.food_used),
+                player_state::GOLD_UPKEEP_RATE => Some(p.gold_upkeep_rate),
+                player_state::LUMBER_UPKEEP_RATE => Some(p.lumber_upkeep_rate),
+                _ => None,
+            }
+        }
+    }
+}
+
+/// FoodCeiling 读取（`FUN_6f029ec0`：缓存 DAT_6fb5930c；ini 档有
+/// "FoodCeiling" → 值钳 [1,300]（<1→1、>300→300）；否则默认表
+/// `DAT_6f951e90[min(exp,2)]`——**表内容未 dump=显式输入**）。
+pub fn food_ceiling(default: i32, custom: Option<i32>) -> i32 {
+    match custom {
+        Some(v) => v.clamp(1, 300),
+        None => default,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deposit_full_chain_upkeep_and_gathered() {
+        // 入账 (amt,1,1,1)：费率 30% → 累计 +amt、余额 +amt−30%、双统计。
+        let mut eco = Economy::default();
+        eco.ledger(0).gold = 10_000; // 显示 1000。
+        eco.ledger(0).gold_upkeep_rate = 30;
+        eco.ledger(0).own_slot = 0;
+        let mut n = Vec::new();
+        let r = eco.gold_display(0, 100, true, true, true, &mut n);
+        assert_eq!(r, 70, "余量=100−30（维护费）显示域");
+        let p = eco.peek(0).unwrap();
+        assert_eq!(p.gold, 10_000 + 700, "余额 +700（存储域）");
+        assert_eq!(p.gold_gathered, 1_000, "累计 +全额 1000");
+        assert!(n.iter().any(|x| matches!(
+            x,
+            LedgerNote::Stat {
+                key: 0x11,
+                value: 300
+            }
+        )));
+        assert!(n.iter().any(|x| matches!(
+            x,
+            LedgerNote::Stat {
+                key: 0xf,
+                value: 700
+            }
+        )));
+        assert!(n
+            .iter()
+            .any(|x| matches!(x, LedgerNote::Upkeep { amount: 300 })));
+    }
+
+    #[test]
+    fn deduct_zero_flags_only_balance() {
+        // 扣费 (−amt,0,0,0)：零旗=不动累计格、无费率、无统计。
+        let mut eco = Economy::default();
+        eco.ledger(1).gold = 5_000;
+        eco.ledger(1).own_slot = 1;
+        let mut n = Vec::new();
+        eco.gold_display(1, -200, false, false, false, &mut n);
+        let p = eco.peek(1).unwrap();
+        assert_eq!(p.gold, 5_000 - 2_000);
+        assert_eq!(p.gold_gathered, 0, "扣费不动累计格（share=0 跳 write-A）");
+        assert!(!n.iter().any(|x| matches!(x, LedgerNote::Stat { .. })));
+        assert!(!n.iter().any(|x| matches!(x, LedgerNote::Upkeep { .. })));
+    }
+
+    #[test]
+    fn zero_amount_short_circuit() {
+        let mut eco = Economy::default();
+        eco.ledger(0).gold = 1_230;
+        let mut n = Vec::new();
+        let r = eco.gold_display(0, 0, true, true, true, &mut n);
+        assert_eq!(r, 0, "0 短路返 0（XOR EAX,EAX）");
+        assert_eq!(eco.peek(0).unwrap().gold, 1_230);
+        assert!(n.is_empty(), "零写零通知");
+    }
+
+    #[test]
+    fn share_allies_and_gathered_includes_shared() {
+        // 分享：pct 50% 盟友拿走 min(50%×余量)，源累计含分享出额；盟友
+        // 递归 report=1（自费率折减）。
+        let mut eco = Economy::default();
+        eco.ledger(0).own_slot = 0;
+        eco.ledger(0).share_gold[1] = 50;
+        eco.ledger(1).own_slot = 1;
+        eco.ledger(1).gold_upkeep_rate = 20; // 盟友自维护费。
+        let mut n = Vec::new();
+        eco.gold_display(0, 100, false, true, false, &mut n);
+        let p0 = eco.peek(0).unwrap();
+        let p1 = eco.peek(1).unwrap();
+        assert_eq!(p0.gold, 500, "源余额 +自留 500");
+        assert_eq!(p0.gold_gathered, 1_500, "记账量=自留+分享出额");
+        assert_eq!(p1.gold, 400, "盟友 500−20% 维护费");
+        assert_eq!(p1.gold_gathered, 0, "盟友 share=0 → 不动其累计格");
+        assert!(n.iter().any(|x| matches!(
+            x,
+            LedgerNote::ShareApplied {
+                slot: 1,
+                amount: 500
+            }
+        )));
+    }
+
+    #[test]
+    fn food_raw_domain_and_peak() {
+        // RAW 域（勘正 E-0256 §6 ×10）：±原值；峰值只升。
+        let mut p = PlayerLedger::default();
+        assert_eq!(p.food_delta(5), 5);
+        assert_eq!(p.food_peak, 5);
+        assert_eq!(p.food_delta(-3), 2);
+        assert_eq!(p.food_peak, 5, "回落不降峰");
+        // JASS 桥恒等。
+        let mut n = Vec::new();
+        p.set_player_state(player_state::RESOURCE_FOOD_USED, 7, &mut n);
+        assert_eq!(p.get_player_state(player_state::RESOURCE_FOOD_USED), 7);
+    }
+
+    #[test]
+    fn jass_state_bridge_roundtrip() {
+        let mut p = PlayerLedger::default();
+        let mut n = Vec::new();
+        p.set_player_state(player_state::RESOURCE_GOLD, 500, &mut n);
+        assert_eq!(p.gold, 5_000, "×10 存储");
+        assert_eq!(
+            p.get_player_state(player_state::RESOURCE_GOLD),
+            500,
+            "÷10 读"
+        );
+        p.set_player_state(player_state::GOLD_GATHERED, 12, &mut n);
+        assert_eq!(p.gold_gathered, 120);
+        assert_eq!(p.get_player_state(player_state::GOLD_GATHERED), 12);
+        p.set_player_state(player_state::RESOURCE_GOLD, 2_000_000, &mut n);
+        assert_eq!(p.gold, STORE_CLAMP, "bea0 层 >10⁷ 钳");
+        p.set_player_state(0x1a, 5, &mut n); // 值域门静默。
+    }
+
+    #[test]
+    fn balance_clamp_and_gathered_unclamped() {
+        let mut eco = Economy::default();
+        eco.ledger(0).own_slot = 0;
+        let mut n = Vec::new();
+        eco.gold_display(0, 500_000, false, false, false, &mut n);
+        assert_eq!(eco.peek(0).unwrap().gold, 5_000_000);
+        let mut n = Vec::new();
+        eco.gold_display(0, 900_000, false, false, false, &mut n);
+        assert_eq!(eco.peek(0).unwrap().gold, STORE_CLAMP, "写钳 10⁷");
+        // 累计格不钳（write-A id∈{1,2} 跳钳）。
+        let mut n = Vec::new();
+        eco.gold_display(0, 2_000_000, false, true, false, &mut n);
+        assert!(eco.peek(0).unwrap().gold_gathered > STORE_CLAMP);
+    }
+
+    #[test]
+    fn upkeep_consuming_whole_deposit_skips_balance_write() {
+        // 费率折减 ≥ 额 → 余量 0：`TEST/JZ` 尾——余额零写（余额=旧值）。
+        let mut eco = Economy::default();
+        eco.ledger(0).gold = 777;
+        eco.ledger(0).gold_upkeep_rate = 100;
+        eco.ledger(0).own_slot = 0;
+        let mut n = Vec::new();
+        let r = eco.gold_display(0, 50, true, true, true, &mut n);
+        assert_eq!(r, 0);
+        assert_eq!(eco.peek(0).unwrap().gold, 777, "余量 0 → 余额零写");
+        assert_eq!(eco.peek(0).unwrap().gold_gathered, 500, "累计照记全额");
+    }
+
+    #[test]
+    fn lumber_channel_and_food_ceiling() {
+        // 木链独立 + 独立费率。
+        let mut eco = Economy::default();
+        eco.ledger(2).lumber = 1_000;
+        eco.ledger(2).lumber_upkeep_rate = 10;
+        eco.ledger(2).own_slot = 2;
+        let mut n = Vec::new();
+        eco.lumber_display(2, 60, true, true, true, &mut n);
+        let p = eco.peek(2).unwrap();
+        assert_eq!(p.lumber, 1_000 + 540, "木余额 +60−10%");
+        assert_eq!(p.lumber_gathered, 600);
+        // FoodCeiling。
+        assert_eq!(food_ceiling(100, None), 100);
+        assert_eq!(food_ceiling(100, Some(0)), 1, "<1→1");
+        assert_eq!(food_ceiling(100, Some(999)), 300, ">300→300");
+        assert_eq!(food_ceiling(100, Some(200)), 200);
+    }
+
+    #[test]
+    fn hud_state_reader_raw_domain() {
+        let mut eco = Economy::default();
+        eco.ledger(0).gold = 12_340;
+        eco.ledger(0).lumber = 5_670;
+        let read = eco.state_reader();
+        assert_eq!(
+            read(0, player_state::RESOURCE_GOLD),
+            Some(12_340),
+            "raw 存储域"
+        );
+        assert_eq!(read(0, player_state::RESOURCE_LUMBER), Some(5_670));
+        assert_eq!(read(9, player_state::RESOURCE_GOLD), None, "缺席槽=None");
+    }
+}

@@ -96,7 +96,7 @@ impl TrainingQueue {
 // ===== 验价站（§5.1） =====
 
 /// 验价输入（三族分支的金/木价对+现量——族分支体=数据域读数显式供给）。
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CostPair {
     /// 金价（显示域）。
     pub gold: i32,
@@ -189,7 +189,7 @@ impl ResourceCells {
         journal: &mut Vec<String>,
     ) -> i32 {
         if amount == 0 {
-            return (self.cell(id) / 10) as i32; // 0 扣短路（§5.5）
+            return 0; // 0 扣短路返 0（`TEST ESI,ESI; JNZ; XOR EAX,EAX; RET`）。
         }
         let stored_amount = amount as i64 * 10;
         let current = self.cell(id);
@@ -316,15 +316,17 @@ pub fn train_gate_with_target(
 // ===== 人口（§六；e0256.md 面⑥） =====
 
 /// 人口增减（FUN_6f23dac0 全式：cell=state+0x90 读→+delta→写；
-/// **峰值只升不降**——`state+0x24c = max(峰值, 新值)`〔JBE skip 形〕；
-/// delta=显示域（内部 ×10 入存储域））。返回新显示值。
+/// **峰值只升不降**——`state+0x24c = max(峰值, 新值)`〔JBE skip 形〕。
+/// **域勘正（2026-11-18 economy 消费刀）**：汇编 `ADD EAX,[EBP+8]` 直加
+/// 无缩放——食物格=RAW 显示域（E-0256 §6「内部 ×10」句系推断性笔误；
+/// E-0245 §6 ×10 四态={0xf,0x10}∪{1,2}，食物 4/5 不在其列，
+/// GetPlayerState 读侧恒等互证）。无钳。
 pub fn food_delta(cells: &mut ResourceCells, delta: i32, peak_stored: &mut i64) -> i32 {
-    let new_stored = cells.food_used + delta as i64 * 10;
-    cells.food_used = new_stored.clamp(-STORE_CLAMP, STORE_CLAMP);
+    cells.food_used += delta as i64;
     if cells.food_used > *peak_stored {
         *peak_stored = cells.food_used; // 峰值记录（CMP/JBE skip——只升不降）。
     }
-    (cells.food_used / 10) as i32
+    cells.food_used as i32
 }
 
 /// 单位类型粮耗/粮产查表（FUN_6f662900/6f662960：哈希表 DAT_6fbec48c
@@ -631,7 +633,8 @@ mod tests {
 
     #[test]
     fn food_delta_and_peak_monotonic() {
-        // 增减+峰值只升不降（FUN_6f23dac0 CMP/JBE skip 形）。
+        // 增减+峰值只升不降（FUN_6f23dac0 CMP/JBE skip 形；RAW 域——
+        // 2026-11-18 勘正：无 ×10）。
         let mut c = ResourceCells {
             gold: 0,
             lumber: 0,
@@ -639,11 +642,11 @@ mod tests {
         };
         let mut peak = 0i64;
         assert_eq!(food_delta(&mut c, 5, &mut peak), 5);
-        assert_eq!(peak, 50, "峰值=新值（显示 5→存储 50）");
+        assert_eq!(peak, 5, "峰值=新值（RAW 域）");
         assert_eq!(food_delta(&mut c, 3, &mut peak), 8);
-        assert_eq!(peak, 80);
+        assert_eq!(peak, 8);
         assert_eq!(food_delta(&mut c, -6, &mut peak), 2);
-        assert_eq!(peak, 80, "回落不降峰");
+        assert_eq!(peak, 8, "回落不降峰");
     }
 
     #[test]
@@ -654,16 +657,16 @@ mod tests {
         let mut peak = 0i64;
         assert!(set_unit_use_food(&mut f, true, 2, &mut c, &mut peak));
         assert_eq!(f & 0x300, 0x300, "置=|0x300");
-        assert_eq!(c.food_used, 20);
+        assert_eq!(c.food_used, 2, "RAW 域（2026-11-18 勘正）");
         assert!(
             !set_unit_use_food(&mut f, true, 2, &mut c, &mut peak),
             "幂等"
         );
-        assert_eq!(c.food_used, 20, "重复零传导");
+        assert_eq!(c.food_used, 2, "重复零传导");
         assert!(set_unit_use_food(&mut f, false, 2, &mut c, &mut peak));
         assert_eq!(f & 0x300, 0, "清=&!0x300");
         assert_eq!(c.food_used, 0, "反向传导");
-        assert_eq!(peak, 20, "峰值保留");
+        assert_eq!(peak, 2, "峰值保留");
     }
 
     #[test]
@@ -739,7 +742,7 @@ mod tests {
         let r = c.deduct(CELL_ID_GOLD, 0, false, false, &mut j);
         assert_eq!(c.gold, before);
         assert!(j.is_empty(), "0 扣=零 journal");
-        assert_eq!(r, 1000, "返=显示域 ÷10");
+        assert_eq!(r, 0, "返 0（XOR EAX,EAX 勘正）");
         // 负扣（惯用形：验价过→负值扣金 db10(-cost)）。
         let mut j = Vec::new();
         c.deduct(CELL_ID_GOLD, -100, false, false, &mut j);
