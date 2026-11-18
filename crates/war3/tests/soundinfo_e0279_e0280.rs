@@ -141,11 +141,15 @@ fn table_shape_anchors() {
     );
 }
 
-/// E-0283 事实①：18 名位值表折算原语（位值列权威非 1<<索引）。
+/// E-0283 事实①+增补事实④：18 名位值表折算原语+五分隔符分词器。
 #[test]
 fn flags_bit_table_parsing() {
     use war3::soundinfo::parse_flags;
-    // UnitCombatSounds 全体值（含前导空格变体——分词容差=语料绑定）。
+    // 增补事实④：分隔符集 " ,\r\t\n" 全集（空格/逗号/CR/TAB/LF 同形）。
+    assert_eq!(parse_flags("WANT3D\tRANDOMPITCH"), 0x1001);
+    assert_eq!(parse_flags("SCALEPRIORITY\r\nNOECHODELAY"), 0x600);
+    assert_eq!(parse_flags(" WANT3D , ,\tNODUPLICATES\n"), 0x21);
+    // UnitCombatSounds 全体值（含前导空格变体——分隔符集含空格）。
     assert_eq!(parse_flags("WANT3D,RANDOMPITCH, DYNAMICOCCLUSION"), 0x5001);
     // UnitAck 全体值。
     assert_eq!(parse_flags(UNIT_ACK_FLAGS_VALUE), 0x1083);

@@ -46,15 +46,14 @@ pub const FLAG_BITS: [(&str, u32); 18] = [
     ("DONOTATTENUATE2D", 0x80000),
 ];
 
-/// 文本旗标串 → 位域（E-0283 事实① 查表环消费面）：逗号分词逐名查
-/// [`FLAG_BITS`]，命中 OR 位值；**未知名贡献 0**（查表环 miss 返 0 直过）；
-/// 名空段忽略。**分词容差=语料形态绑定**（token trim——UnitCombatSounds
-/// 值 `'RANDOMPITCH, DYNAMICOCCLUSION'` 含前导空格，不容差则不中；
-/// `FUN_6f322960` 分词体未取=E-0283 未决②，容差面未逐体标注）。
+/// 文本旗标串 → 位域（E-0283 事实① 查表环+增补事实④ 分词器消费面）：
+/// **分隔符集 `" ,\r\t\n"`（空格/逗号/CR/TAB/LF）**——`FUN_6f322960` 体级
+/// `Ordinal_504(state, buf, 0x104, " ,\r\t\n", 0)` 分词、token 逐个投
+/// 查表环；命中 OR 位值；**未知名贡献 0**（查表环 miss 返 0 直过）；
+/// 空 token 忽略（连续分隔符/首尾空白同形）。
 pub fn parse_flags(text: &str) -> u32 {
     let mut bits = 0u32;
-    for token in text.split(',') {
-        let token = token.trim();
+    for token in text.split([' ', ',', '\r', '\t', '\n']) {
         if token.is_empty() {
             continue;
         }

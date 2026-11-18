@@ -94,7 +94,9 @@
 ### 轮 7：E-0283 增补班（两残体收口，纯取证零写码）
 
 - job e283f：批 2 体（6f3262e0/6f322960）+callers×2+info；raw sha256 8a0b8ead3f3430df…。
-- 定谳：6f3262e0=标签解析两段尝试（6f332c80×2+告警串"Warning, unrecognized sound label %s!"+save 槽 1/0 成功旗被 +0x70 覆写=E-0283②链闭环）；6f322960=flags 分词器（Ordinal_504 分隔符集 " ,	
+- 定谳：6f3262e0=标签解析两段尝试（6f332c80×2+告警串"Warning, unrecognized sound label %s!"+save 槽 1/0 成功旗被 +0x70 覆写=E-0283②链闭环）；6f322960=flags 分词器（Ordinal_504 分隔符集 " ,
+	
 "=空格/逗号/CR/TAB/LF——parse_flags comma+trim 假设获证精化为五分隔符全集）。
 - 登记：e0283.md 增补事实③④+未决更新（新残=6f332c80）；文件名 e283f 系（E-0284 保持空号）。
 - 下一轮（轮 8）消费：parse_flags 分隔符集精化+标签 miss 告警锚。
+- 轮 8 收口：parse_flags 五分隔符全集（E-0283 增补事实④ 体级获证，trim 绑定注记撤销）；soundinfo 3/3+clippy 零新警。中程事故=python heredoc 反斜杠转义把控制字符写进 Rust 字面量（两轮字节手术修花）→Edit 整函数块重写收口——教训=Rust 源码含转义序列的补丁一律走 Edit 工具不走 python 字符串拼接。
