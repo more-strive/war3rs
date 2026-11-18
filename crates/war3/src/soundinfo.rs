@@ -71,6 +71,21 @@ pub const UNIT_ACK_SHA256: &str =
     "1b9c0d2ccd6379a427a3b67f5816a749d9dd46dee561e5a9a31343e53d5732c7";
 /// 数据行数（B;X15;Y1156 → 1155 数据行+1 表头）。
 pub const UNIT_ACK_DATA_ROWS: usize = 1155;
+/// UI 事件音表胜出档内路径（War3x.mpq——E-0130 主清单行）。
+pub const UISOUNDS_PATH: &str = "UI\\SoundInfo\\UISounds.slk";
+/// 胜出档 sha256（E-0130 主清单）。
+pub const UISOUNDS_SHA256: &str =
+    "6e9732d982610e16ad9b9e7f88f5444f7cb133cf6ab4ecf56c0185c40b1ceeff";
+/// 对白音表胜出档内路径（War3Patch.mpq——E-0130 主清单行；**六列变体形**：
+/// Flags 居 X5〔非 X9〕、旗标 `|` 分隔〔E-0283 分词器分隔符集外——token
+/// 不中位值 0=引擎分词器机械输出〕、FileNames 值带 `;E` 公式残迹、
+/// `Sound\Dialogue\…` .mp3 族）。
+pub const DIALOG_SOUNDS_PATH: &str = "UI\\SoundInfo\\DialogSounds.slk";
+/// 胜出档 sha256（E-0130 主清单）。
+pub const DIALOG_SOUNDS_SHA256: &str =
+    "96d3dbcea10b7bb3bc9dcc49df82022aebb71570072c049919bde82288aafb05";
+/// 对白音表标签数（含无显式 X 子键的游标承接行；显式 X1 子集=2230）。
+pub const DIALOG_SOUNDS_ROWS: usize = 2438;
 /// 全体数据行 Flags 列恒一值（E-0279 事实② 普查）。
 pub const UNIT_ACK_FLAGS_VALUE: &str = "WANT3D,NODUPEUSERNAMES,CHANNELFULLPREEMPT,RANDOMPITCH";
 

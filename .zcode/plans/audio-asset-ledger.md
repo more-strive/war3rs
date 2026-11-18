@@ -107,3 +107,10 @@
 - 播放链静态面闭合：标签→哈希桶→实例域→三模式选择→提交。
 - 轮 8 事故配方入档：python heredoc 转义把控制字符写入 Rust 字面量（两轮手术修花）→Edit 整块重写收口；教训=Rust 源码转义补丁禁走 python 字符串拼接。
 - 竞速配方二：rebase 冲突+管道吞退出码→链继续误 CAS/误推——防护=CAS/push 前单独显式跑 merge-base 先验（不与 rebase 同链）；main 复位配方=update-ref main <origin值> <误值>。
+
+### 轮 10：slk 跳过臂修复+姊妹表消费（E-0229 勘误+E-0279 增补二；零新 REA job）
+
+- 触发链：UISounds/DialogSounds 消费→DialogSounds 头部 P 记录带→查库 e0229b raw 复读引擎体→**未知首字母≠错误=if-链无臂直落跳过**（-1002 门=全部非 N 记录）；产品 UnknownRecord 错误臂=分叉，删除修复。
+- 消费：UISOUNDS/DIALOG_SOUNDS 常量族+真档锚（InterfaceClick/MouseClick1.wav/ItemDrop WANT3D→1；DialogSounds 六列变体形=Flags@X5 管道分隔/FileNames ;E 残迹/.mp3 族/2438 标签〔游标承接行含〕）。
+- 坑：①手抄 64 位 sha 差一位（以 manifest grep 为单一源）；②探针显式 X1 过滤漏游标承接行（2230 vs 2438——装载器游标语义才是真值）；③slk.rs:19 doc 警告=既有非本刀。
+- 验证：soundinfo 4/slk 8/objdb 14/objdata 4/音频族回归绿；clippy 触及零新警。

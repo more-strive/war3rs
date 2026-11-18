@@ -272,15 +272,20 @@ fn error_faces_product_guards() {
     let e = parse_slk(b"ID;PWXL;N;E\nB;X98;Y1\nC;X98;Y1;K1\n").unwrap_err();
     assert_eq!(e, SlkError::ColOverflow { line: 3, col: 97 });
     assert_eq!(e.engine_code(), None);
-    // 未知首字母记录。
-    let e = parse_slk(b"ID;PWXL;N;E\nQ;X1\n").unwrap_err();
+    // 未知首字母记录=**静默跳过**（引擎体 if-链 {'B','C','F'} 无臂直落；
+    // e0229 勘误 2026-11-19：原 UnknownRecord=错误臂与引擎分叉——真档
+    // DialogSounds.slk 头部 P 记录族即此形）。
+    let doc = parse_slk(b"ID;PWXL;N;E\nP;P0.00\nQ;X1\nB;X1;Y1\nC;X1;Y1;K\"v\"\n").unwrap();
     assert_eq!(
-        e,
-        SlkError::UnknownRecord {
-            line: 2,
-            record: b'Q'
-        }
+        doc.cell(0, 0).map(|c| c.value),
+        Some(&b"v"[..]),
+        "P/Q 记录跳过后单元格可达"
     );
+    // 未知首字母**无分号**=-1002（引擎 `[1]!=';'` 检查先于 if-链，
+    // 作用面=全部非 'N' 记录）。
+    let e = parse_slk(b"ID;PWXL;N;E\nQX1\n").unwrap_err();
+    assert_eq!(e, SlkError::MissingSemicolon { line: 2 });
+    assert_eq!(e.engine_code(), Some(-1002));
     // 同 C 记录双 K（引擎覆写语义未证显式拒）。
     let e = parse_slk(b"ID;PWXL;N;E\nB;X1;Y1\nC;X1;Y1;K1;K2\n").unwrap_err();
     assert_eq!(e, SlkError::DuplicateValueKey { line: 3 });

@@ -141,6 +141,67 @@ fn table_shape_anchors() {
     );
 }
 
+/// 姊妹表真档锚（E-0279 面① SoundInfo 族）：UISounds（War3x）+
+/// DialogSounds（War3Patch，六列变体形——slk P 记录跳过〔e0229 勘误〕
+/// 为其装载前置）。
+#[test]
+fn sibling_tables_corpus_anchors() {
+    use war3::soundinfo::{
+        DIALOG_SOUNDS_PATH, DIALOG_SOUNDS_ROWS, DIALOG_SOUNDS_SHA256, UISOUNDS_PATH,
+        UISOUNDS_SHA256,
+    };
+    let war3 = Archive::open(&Path::new(CORPUS).join("war3.mpq")).expect("开 war3.mpq");
+    let crypt = CryptTable::new();
+    // UISounds（War3x）：列名寻址对表尾列序差异（version/InBeta 对调）免疫。
+    let mut x = Archive::open(&Path::new(CORPUS).join("War3x.mpq")).expect("开 War3x.mpq");
+    let bytes = x
+        .read_file(&crypt, UISOUNDS_PATH.as_bytes())
+        .unwrap_or_else(|e| panic!("抽取 {UISOUNDS_PATH} 失败：{e}"));
+    assert_eq!(sha256_hex(&bytes), UISOUNDS_SHA256, "UISounds 哈希门");
+    let ui = SoundInfoTable::load(&bytes).expect("UISounds 装载");
+    let click = ui.entry("InterfaceClick").expect("InterfaceClick");
+    assert_eq!(click.files, vec!["MouseClick1.wav"]);
+    assert_eq!(click.dir_base, "Sound\\Interface\\");
+    assert_eq!(click.flags, "0", "数值 0 原文格（bare 值）");
+    assert_eq!(click.flags_bits, 0, "数值 0=未知名 token 零贡献");
+    let drop_ = ui.entry("ItemDrop").expect("ItemDrop");
+    assert_eq!(drop_.flags, "WANT3D");
+    assert_eq!(drop_.flags_bits, 0x1);
+    let path = click.variant_paths()[0].clone();
+    assert_eq!(path, "Sound\\Interface\\MouseClick1.wav");
+    assert!(war3.find(&crypt, path.as_bytes()).is_some(), "{path} 在档");
+    // DialogSounds（War3Patch）：P 记录带越过（引擎跳过臂）+六列变体形。
+    let mut patch = Archive::open(&Path::new(CORPUS).join("War3Patch.mpq")).expect("开 War3Patch");
+    let bytes = patch
+        .read_file(&crypt, DIALOG_SOUNDS_PATH.as_bytes())
+        .unwrap_or_else(|e| panic!("抽取 {DIALOG_SOUNDS_PATH} 失败：{e}"));
+    assert_eq!(
+        sha256_hex(&bytes),
+        DIALOG_SOUNDS_SHA256,
+        "DialogSounds 哈希门"
+    );
+    let dlg = SoundInfoTable::load(&bytes).expect("DialogSounds 装载（P 记录跳过）");
+    assert_eq!(dlg.len(), DIALOG_SOUNDS_ROWS, "2438 标签（游标承接行含）");
+    let h01 = dlg.entry("H01Arthas02").expect("首条对白");
+    assert_eq!(h01.files, vec!["H01Arthas02.mp3"], ";E 公式残迹剥离");
+    assert_eq!(h01.dir_base, "Sound\\Dialogue\\HumanCampaign\\Human01\\");
+    assert_eq!(
+        h01.flags, "CHANNELFULLPREEMPT|LISTFULLPREEMPT",
+        "管道分隔串原文格"
+    );
+    assert_eq!(
+        h01.flags_bits, 0,
+        "管道=E-0283 分词器分隔符集外：整 token 不中=位值 0（引擎分词器机械输出）"
+    );
+    let path = h01.variant_paths()[0].clone();
+    assert_eq!(
+        path,
+        "Sound\\Dialogue\\HumanCampaign\\Human01\\H01Arthas02.mp3"
+    );
+    assert!(war3.find(&crypt, path.as_bytes()).is_some(), "{path} 在档");
+    assert!(dlg.entry("PHMusic").is_some(), "末条标签 PHMusic（Y2433）");
+}
+
 /// E-0283 事实①+增补事实④：18 名位值表折算原语+五分隔符分词器。
 #[test]
 fn flags_bit_table_parsing() {

@@ -54,8 +54,6 @@ pub enum SlkError {
     BadRowCursor { line: usize },
     /// 列索引 ≥97（0x61 stride 域外；引擎越界写行为未证，显式拒绝）。
     ColOverflow { line: usize, col: u32 },
-    /// 未知首字母记录（分发面 {'E','N','B','C','F'} 之外；引擎行为未证）。
-    UnknownRecord { line: usize, record: u8 },
     /// 同一 C 记录出现第二个 K 子键（引擎覆写语义未证，显式拒绝）。
     DuplicateValueKey { line: usize },
     /// 截断输入：有记录内容但头行不完整（早于头门的行界截断）。
@@ -71,9 +69,7 @@ impl SlkError {
             SlkError::MissingSemicolon { .. } => Some(engine_code::MISSING_SEMICOLON),
             SlkError::BadColCursor { .. } => Some(engine_code::BAD_COL_CURSOR),
             SlkError::BadRowCursor { .. } => Some(engine_code::BAD_ROW_CURSOR),
-            SlkError::ColOverflow { .. }
-            | SlkError::UnknownRecord { .. }
-            | SlkError::DuplicateValueKey { .. } => None,
+            SlkError::ColOverflow { .. } | SlkError::DuplicateValueKey { .. } => None,
         }
     }
 }
@@ -103,13 +99,6 @@ impl core::fmt::Display for SlkError {
                 write!(
                     f,
                     "第 {line} 行列索引 {col}≥{ROW_STRIDE}（0x61 stride 域外）"
-                )
-            }
-            SlkError::UnknownRecord { line, record } => {
-                write!(
-                    f,
-                    "第 {line} 行未知记录 '{}'（分发面 E/N/B/C/F 外）",
-                    *record as char
                 )
             }
             SlkError::DuplicateValueKey { line } => {
@@ -377,12 +366,14 @@ pub fn parse_slk(input: &[u8]) -> Result<SlkDoc<'_>, SlkError> {
                     }
                 }
             }
-            other => {
-                return Err(SlkError::UnknownRecord {
-                    line: line_no,
-                    record: other,
-                })
-            }
+            // -1002 门作用面=全部非 'N' 记录（引擎体 `[1]!=';'` 检查先于
+            // if-链——未知首字母无分号同拒；e0229 勘误注记）。
+            _ if !line.contains(&b';') => return Err(SlkError::MissingSemicolon { line: line_no }),
+            // 引擎 if-链 {'B','C','F'} 无臂**直落跳过**（未知首字母记录
+            // 静默越过——真档 DialogSounds.slk 头部 P 记录族〔格式图〕
+            // 即此形；e0229 勘误：原 UnknownRecord=错误臂与引擎体分叉，
+            // 引擎 raw 复读定谳 2026-11-19）。
+            _ => {}
         }
     }
     // 流界终止（无 E 记录到 EOF；引擎循环出口侧未证，按流界处理）。
