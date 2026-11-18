@@ -685,17 +685,14 @@ fn booty_chain_after_main(tag: &str) -> (WorldEntryChain, Vec<String>) {
     // 休眠的 U-B1 缺陷态，勘正），动作环停 GroupEnumUnitsInRange（枚举核
     // =E-0253 未决③/E-0269 未决② 沿留——结构化拒禁静默）。
     match chain.script_run_named("main", false) {
-        Some(RunOutcome::Ran {
-            result: Err(VmError::NativeUnsupported { name, anchor, .. }),
-            ..
-        }) => {
-            // 2026-11-18 E-0269 §5/§6 消费刀推进：枚举链落码后停点自
-            // MeleeClearNearbyUnits 首查推进至 MeleeInitVictoryDefeat else
-            // 支 IsPlayerObserver（E-0253 §7 未决⑯ 沿留）。
-            assert_eq!(name, "IsPlayerObserver");
-            assert_eq!(anchor, 0x6f1e_8170);
+        Some(RunOutcome::Ran { result: Ok(vm), .. }) => {
+            // 2026-11-18 E-0269 增补段消费（刀3）：IsPlayerObserver+IsUnitType
+            // 落码后 melee 武装链零结构化停点——**main 完成码 1**（八链全
+            // 执行=E-0253 §9.6(a) 验收向量达成；旧停点序：枚举核→
+            // IsPlayerObserver 逐刀推进归零）。
+            assert_eq!(vm.code, 1, "melee main 完成（武装态）");
         }
-        other => panic!("main 应深入 melee 动作环停 IsPlayerObserver（武装态）：{other:?}"),
+        other => panic!("main 应完成（武装态零停点）：{other:?}"),
     }
     (chain, symbols)
 }

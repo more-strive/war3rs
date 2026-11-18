@@ -42,11 +42,13 @@ use crate::mapload::MapArchive;
 
 /// 地图脚本启动契约（名解析/三文件单元/run-by-name；E-0211 增补J3）。
 pub mod boot;
+/// JASS 软浮点数学面（Sin/Cos 核位级+E-0269 增补段消费）。
+pub mod jass_math;
+/// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。
+pub mod jass_rng;
 /// 指令流最小解释器（臂级证据闭合面；E-0211 增补J3）。
 pub mod stream_vm;
 pub mod tick_exec;
-/// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。
-pub mod jass_rng;
 /// 事件注册族 21 全表+分发站（E-0211 增补P M②；源侧 walker 不实现）。
 pub mod trigger_events;
 pub mod trigger_host;

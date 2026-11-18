@@ -1,0 +1,12 @@
+{
+  "name": "ev-e0269b-arm2",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f052f30"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0533c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e8170"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e8170"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1e8cc0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e8cc0"}}
+  ]
+}

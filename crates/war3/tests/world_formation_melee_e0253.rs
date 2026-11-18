@@ -502,10 +502,12 @@ fn melee_maps_world_units_pins_and_oracle() {
         // else 支——E-0253 §7 未决⑯ 沿留）；途中 StartingUnits 12 单位
         // 落账本（59+12=71——两 PLAYING 槽 Human/Orc 族）。
         match main_outcome {
-            Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-                assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
+            Ok(vm) => {
+                // 2026-11-18 E-0269 增补段消费（刀3）：melee 武装链
+                // 零结构化停点——main 完成码 1。
+                assert_eq!(vm.code, 1, "main 完成（武装态）");
             }
-            other => panic!("Booty main 应停 IsPlayerObserver（武装态）：{other:?}"),
+            other => panic!("Booty main 应完成（武装态零停点）：{other:?}"),
         }
         let core = &chain.script_exec_mut().expect("车道在场").core;
         assert_eq!(core.world_unit_count(), 71);
@@ -541,10 +543,12 @@ fn melee_maps_world_units_pins_and_oracle() {
         // 同 Booty：停点推进至 IsPlayerObserver（2026-11-18 E-0269 §5/§6
         // 消费刀）；账本 75+12=87（StartingUnits 两 PLAYING 槽）。
         match main_outcome {
-            Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-                assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
+            Ok(vm) => {
+                // 2026-11-18 E-0269 增补段消费（刀3）：melee 武装链
+                // 零结构化停点——main 完成码 1。
+                assert_eq!(vm.code, 1, "main 完成（武装态）");
             }
-            other => panic!("Plunder main 应停 IsPlayerObserver（武装态）：{other:?}"),
+            other => panic!("Plunder main 应完成（武装态零停点）：{other:?}"),
         }
         let core = &chain.script_exec_mut().expect("车道在场").core;
         assert_eq!(core.world_unit_count(), 87);

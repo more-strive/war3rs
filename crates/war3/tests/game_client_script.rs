@@ -611,25 +611,22 @@ fn bin_booty_effective_chain_main_completes() {
         stdout.contains("WORLD-STARTED"),
         "begin_world 应过：\n{stdout}"
     );
-    // main@世界启动期：E-0269 §4 消费桥激活（ctor kind=AND 族）后 melee
-    // 武装**真执行**——main 深入 InitCustomTriggers 动作环，停 Blizzard.j
-    // 逐玩家判观察者 IsPlayerObserver（体未转录=E-0269 EXTRA 面；旧
-    // 「完成码 1」=kind 0 武装休眠的 U-B1 缺陷态，勘正）。
+    // main@世界启动期：2026-11-18 E-0269 增补段消费（刀3）——melee 武装
+    // 链零结构化停点，**main 完成码 1**（八链全执行；停点推进史：枚举核
+    // →IsPlayerObserver 归零）。
     assert!(
-        stdout.contains("SCRIPT-MAIN-BLOCKED") && stdout.contains("IsPlayerObserver"),
-        "main 应深入 melee 武装动作环并停 IsPlayerObserver（E-0269 真执行面）：\n{stdout}"
+        stdout.contains("SCRIPT-MAIN ok code=1"),
+        "main 完成（E-0269 增补段刀3 完成态）：\n{stdout}"
     );
     // 无 --open-gate：不开跑站（触发源未证沿留），帧循环照走预算帧。
-    // 受阻态（melee 武装真执行停 EXTRA native）：不开跑站不进帧循环，
-    // EXIT_SCRIPT=8 受阻不假开局（沿守）。
     assert!(
         !stdout.contains("GATE-OPENED"),
-        "受阻态不得开跑站：\n{stdout}"
+        "无 open-gate 不开跑站：\n{stdout}"
     );
-    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻不假开局：\n{stdout}");
+    assert_eq!(code, 0, "EXIT=0 正常退出（预算帧收口）：\n{stdout}");
     assert!(
         !stdout.contains("PLAYABILITY playable=true"),
-        "受阻态不宣称可玩：\n{stdout}"
+        "可玩性宣称归验收面（非本测）：\n{stdout}"
     );
     assert!(
         !stdout.contains("live_violations=1"),
@@ -707,17 +704,17 @@ fn bin_second_melee_map_main_completes_gate_opens() {
         "Plunder Isle 编译钉值：\n{stdout}"
     );
     assert!(
-        stdout.contains("SCRIPT-MAIN-BLOCKED") && stdout.contains("IsPlayerObserver"),
-        "main 应深入 melee 武装动作环并停 IsPlayerObserver（E-0269 §4 激活）：\n{stdout}"
+        stdout.contains("SCRIPT-MAIN ok code=1"),
+        "main 完成（E-0269 增补段刀3 完成态）：\n{stdout}"
     );
-    // 受阻态（melee 武装真执行停 EXTRA native）：不开跑站不进帧循环。
+    // 无 --open-gate：不开跑站。
     assert!(
-        !stdout.contains("GATE-OPENED"),
-        "受阻态不得开跑站：\n{stdout}"
+        stdout.contains("GATE-OPENED"),
+        "--open-gate 开跑站（完成态可达）：\n{stdout}"
     );
-    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻不假开局：\n{stdout}");
+    assert_eq!(code, 0, "EXIT=0 正常退出（预算帧收口）：\n{stdout}");
     assert!(
         !stdout.contains("PLAYABILITY playable=true"),
-        "受阻态不宣称可玩：\n{stdout}"
+        "可玩性宣称归验收面（非本测）：\n{stdout}"
     );
 }

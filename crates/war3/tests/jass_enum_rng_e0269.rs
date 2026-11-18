@@ -353,3 +353,77 @@ fn group_enum_nonnull_filter_rejected() {
     assert_eq!(err.name, "GroupEnumUnitsInRange");
     assert_eq!(err.anchor, 0x6f1e_6960);
 }
+
+// ===== 7) Sin/Cos 位级（E-0269 增补段：主臂 asm+6f052f30+表+定标） =====
+
+#[test]
+fn sin_cos_bit_anchors() {
+    // 独立 Python oracle（同机械逐位复算：soft_mul/fix/表插值/int_to_f32/
+    // 指数基修正；oracle 侧两处坑勘正：符号掩码 0xffffffff 非 1、条件
+    // 取负两步分离防 ^ 优先级吞）。象限 bit1 负域（sin(2) 第三象限形/
+    // cos(2)）如实；引擎低精度特征≈1e-3。
+    let anchors: [(f32, u32, u32); 5] = [
+        (0.5, 0x3ef8_9ed8, 0x3f60_d6c3),
+        (1.0, 0x3f59_0763, 0x3f0a_9cf0),
+        (2.0, 0x3f68_e8e5, 0xbed7_b205),
+        (-0.7, 0xbf25_1ed0, 0x3f44_fa65),
+        (0.0, 0x0000_0000, 0x3f7f_ffff),
+    ];
+    let mut core = TickExecCore::new();
+    for (x, sin_bits, cos_bits) in anchors {
+        let sv = retf(core.try_call("Sin", &[r(x)]).expect("在档"));
+        let cv = retf(core.try_call("Cos", &[r(x)]).expect("在档"));
+        assert_eq!(sv.to_bits(), sin_bits, "sin({x})");
+        assert_eq!(cv.to_bits(), cos_bits, "cos({x})");
+    }
+}
+
+// ===== 8) IsUnitType/IsPlayerObserver 桥级（E-0269 增补段） =====
+
+#[test]
+fn is_unit_type_and_observer_bridge() {
+    let mut core = TickExecCore::new();
+    let u = ret(core
+        .try_call(
+            "CreateUnit",
+            &[i(0x3000_0000), i(U_ID), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    // 缺省旗标域全清：case3/case4 false；case 0x19/0x1a（域 0）false。
+    for ut in [3i32, 4, 0x19, 0x1a] {
+        let v = ret(core.try_call("IsUnitType", &[i(u), i(ut)]).expect("在档"));
+        assert_eq!(v, 0, "缺省 ut={ut}");
+    }
+    // 旗标置位（域值=写方沿留，桥级直注旗标域测试面）。
+    core.set_unit_type_flags(u, 0x5); // bit0|bit2 → &2=0（false）/&0xd=非 0（true）
+    assert_eq!(ret(core.try_call("IsUnitType", &[i(u), i(3)]).unwrap()), 0);
+    assert_eq!(ret(core.try_call("IsUnitType", &[i(u), i(4)]).unwrap()), 1);
+    // null unit →false；未落码臂=结构化拒。
+    assert_eq!(ret(core.try_call("IsUnitType", &[i(0), i(4)]).unwrap()), 0);
+    assert!(
+        core.try_call("IsUnitType", &[i(u), i(5)]).is_err(),
+        "case5 专体未档"
+    );
+    // IsPlayerObserver：解析门（域外句柄→false）+缺省非观察者。
+    assert_eq!(
+        ret(core
+            .try_call("IsPlayerObserver", &[i(0x3000_0000)])
+            .unwrap()),
+        0,
+        "缺省非观察者"
+    );
+    assert_eq!(
+        ret(core
+            .try_call("IsPlayerObserver", &[i(0x1234_5678)])
+            .unwrap()),
+        0,
+        "域外句柄→false"
+    );
+    core.set_player_observer(0, true);
+    assert_eq!(
+        ret(core
+            .try_call("IsPlayerObserver", &[i(0x3000_0000)])
+            .unwrap()),
+        1
+    );
+}

@@ -108,10 +108,10 @@ fn headless_map_phase_full_chain_main_completes() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    // E-0269 §4 消费桥激活：melee 武装真执行——main 深入动作环停 EXTRA
-    // native（IsPlayerObserver），EXIT_SCRIPT=8 受阻不假开局（帧/门面
-    // 在 main 完成后=本轮不可达，覆盖回归记账归任务档）。
-    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
+    // 2026-11-18 E-0269 增补段消费（刀3）：IsPlayerObserver+IsUnitType
+    // 落码后 melee 武装链零结构化停点——**main 完成码 1**（八链全执行）
+    // →正常开局相位（GATE-OPENED/帧循环/PRESENTED 全链可达）。
+    assert_eq!(code, 0, "EXIT=0 正常退出（melee 完成态）：\n{out}");
     for needle in [
         "SESSION-STARTED map=",
         "JASS-GATE state=scanned ok=true",
@@ -119,15 +119,12 @@ fn headless_map_phase_full_chain_main_completes() {
         "SCRIPT-COMPILE words=",
         "SCRIPT-CONFIG ok code=1",
         "WORLD-STARTED",
-        "SCRIPT-MAIN-BLOCKED",
+        "SCRIPT-MAIN ok code=1 (world-start station)",
+        "GATE-OPENED state=GAME_STATE_PLAYING",
+        "PRESENTED quads=",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");
     }
-    assert!(
-        out.contains("IsPlayerObserver"),
-        "停点=melee 武装动作环 EXTRA native：\n{out}"
-    );
-    assert!(!out.contains("GATE-OPENED"), "受阻态不开跑站：\n{out}");
     // 受阻态红线：不宣称可玩（PLAYABILITY 行在受阻路径不打印——缺席形）。
     assert!(!out.contains("playable=true"), "不宣称可玩红线：\n{out}");
 }
@@ -237,27 +234,24 @@ fn input_script_collect_and_pair_through_frame_loop() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    // E-0269 §4 激活后 main 受阻（IsPlayerObserver）——输入帧面不可达
-    // （bin 级 INPUT-SCRIPT 覆盖=本轮回归记账；unit 级 client_input 照绿）。
-    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
+    // 2026-11-18 E-0269 增补段消费（刀3）：main 完成态——输入帧面可达
+    //（INPUT-SCRIPT 帧对在帧循环内真采集）。
+    assert_eq!(code, 0, "EXIT=0 正常退出（melee 完成态）：\n{out}");
+    assert!(out.contains("SCRIPT-MAIN ok code=1"), "main 完成：\n{out}");
     assert!(
-        out.contains("SCRIPT-MAIN-BLOCKED") && out.contains("IsPlayerObserver"),
-        "main 受阻于 melee 武装动作环：\n{out}"
+        out.contains("INPUT-SCRIPT frames=4"),
+        "输入帧面采集 4 帧：\n{out}"
     );
     assert!(
-        !out.contains("INPUT-SCRIPT frames=4"),
-        "受阻态输入帧面不得运行：\n{out}"
-    );
-    assert!(
-        !out.contains("INPUT-GATE activate="),
+        out.contains("INPUT-GATE activate="),
         "显式注入激活门：\n{out}"
     );
     assert!(
-        !out.contains("inputs_pushed=4"),
+        out.contains("inputs_pushed=4"),
         "4 token 真入队（采集环排空）：\n{out}"
     );
     assert!(
-        !out.contains("pause_outbound=2"),
+        out.contains("pause_outbound=2"),
         "激活门开=Enter 菜单语义出站（对照⑥ blocked=0）：\n{out}"
     );
 }
@@ -291,29 +285,26 @@ fn input_script_blocked_gate_collects_without_pause_outbound() {
         "--map",
         booty.to_str().expect("临时路径 UTF-8"),
     ]);
-    // E-0269 §4 激活后 main 受阻——blocked 门 face 行不可达（同测2 记账）。
-    assert_eq!(code, 8, "EXIT_SCRIPT=8 受阻：\n{out}");
+    // 2026-11-18 刀3：main 完成态——缺省激活门=blocked face 行可达。
+    assert_eq!(code, 0, "EXIT=0 正常退出（melee 完成态）：\n{out}");
+    assert!(out.contains("SCRIPT-MAIN ok code=1"), "main 完成：\n{out}");
     assert!(
-        out.contains("SCRIPT-MAIN-BLOCKED") && out.contains("IsPlayerObserver"),
-        "main 受阻于 melee 武装动作环：\n{out}"
-    );
-    assert!(
-        !out.contains("INPUT-GATE activate="),
+        out.contains("INPUT-GATE activate=blocked"),
         "缺省激活门=blocked：\n{out}"
     );
     assert!(
-        !out.contains("INPUT-SCRIPT frames=2"),
+        out.contains("INPUT-SCRIPT frames=2"),
         "输入脚本 2 帧面（帧循环已进）：\n{out}"
     );
     assert!(
-        !out.contains("inputs_pushed=2"),
+        out.contains("inputs_pushed=2"),
         "脚本 token 真入队（注入面≠激活门域）：\n{out}"
     );
     assert!(
-        !out.contains("pause_outbound=0"),
+        out.contains("pause_outbound=0"),
         "blocked 门=Enter 菜单语义不出站（对照⑤ open=2）：\n{out}"
     );
-    assert!(!out.contains("SUMMARY frames=6"), "预算帧汇总：\n{out}");
+    assert!(out.contains("SUMMARY frames=6"), "预算帧汇总：\n{out}");
 }
 
 /// ⑦ 坏 token=用法错（fail-fast：脚本解析先于装载，不触盘）。

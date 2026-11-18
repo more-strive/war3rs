@@ -353,8 +353,10 @@ fn booty_bay_world_read_face_cross_interface() {
     // E-0269 §4 武装激活+§5/§6 消费刀停点推进（2026-11-18）：main 停
     // IsPlayerObserver；账本 59+12=71（StartingUnits 两 PLAYING 槽）。
     match main_outcome {
-        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
+        Ok(vm) => {
+            // 2026-11-18 E-0269 增补段消费（刀3）：melee 武装链
+            // 零结构化停点——main 完成码 1。
+            assert_eq!(vm.code, 1, "main 完成（武装态）");
         }
         other => panic!("Booty main 应停枚举核（武装态）：{other:?}"),
     }
@@ -377,8 +379,10 @@ fn plunder_isle_world_read_face_pins() {
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "plunder");
     // 同 Booty：停点推进至 IsPlayerObserver（账本 75+12=87）。
     match main_outcome {
-        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
+        Ok(vm) => {
+            // 2026-11-18 E-0269 增补段消费（刀3）：melee 武装链
+            // 零结构化停点——main 完成码 1。
+            assert_eq!(vm.code, 1, "main 完成（武装态）");
         }
         other => panic!("Plunder main 应停枚举核（武装态）：{other:?}"),
     }
@@ -411,10 +415,12 @@ fn hud_selection_reads_script_units() {
     let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
     match main_outcome {
-        Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
+        Ok(vm) => {
+            // 2026-11-18 E-0269 增补段消费（刀3）：melee 武装链
+            // 零结构化停点——main 完成码 1。
+            assert_eq!(vm.code, 1, "main 完成（武装态）");
         }
-        other => panic!("main 应停 IsPlayerObserver（武装态）：{other:?}"),
+        other => panic!("main 应完成（武装态零停点）：{other:?}"),
     }
     // 快照投影行（活记录单一源）→选择门（doo 前置仓未装配=纯脚本路径）。
     let first = chain.world_state().script_units.units[0];

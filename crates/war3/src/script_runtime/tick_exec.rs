@@ -279,6 +279,13 @@ pub struct UnitRecord {
     /// **移除域写方⑨沿留**=记录形：标记移除；读侧语义未逐=沿留注记，
     /// 世界单位集口径=本旗 false 行）。
     pub removed: bool,
+    /// 单位类型旗标域（IsUnitType 0x6f1e8cc0 case3/4：[unit+0x1fc]&2/&0xd
+    /// ——E-0269 增补段 asm；缺省 0=全位清〔非建筑等〕，写方=objdb 有效
+    /// 定义集成〔U-D1 沿留〕+运行期族）。
+    pub type_flags_1fc: u32,
+    /// [+0x158]/[+0x15c] 域（IsUnitType case 0x19/0x1a 的 >0 判）。
+    pub field_158: i32,
+    pub field_15c: i32,
     /// 能力记录域（键=abilityId fourCC）：UnitAddAbility 0x6f1fa510
     /// （FUN_6f46f440 查重——**已有→false 不重复施加门**；miss→添加链→
     /// 记录创建≠0）与 UnitMakeAbilityPermanent 0x6f1fafa0（miss→0；
@@ -891,6 +898,11 @@ pub struct TickExecCore {
     /// JASS RNG 单例产品面（`*0x6fbc5fb0`；E-0253 §7+E-0269 §6 消费——
     /// 种子=运行期未证域，缺省零态显式口径，宿主可注入）。
     rng: crate::script_runtime::jass_rng::JassRng,
+    /// 玩家观察者标志（IsPlayerObserver 0x6f1e8170：player 解析→
+    /// `[player+0xf0]` 嵌入 IntMiini kind 读〔FUN_6f039860→+0x78〕——
+    /// E-0269 增补段 asm；IntMini 运行期挂接=未决①同族→产品=显式输入
+    /// 缺省 false〔非观察者〕）。
+    player_observers: BTreeMap<i32, bool>,
     /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
     journal: Vec<TriggerJournalEntry>,
     /// 会话宿主单例产品面（增补V——config 体面写域）。
@@ -1000,6 +1012,7 @@ impl TickExecCore {
             forgroup_pending: Vec::new(),
             ctx_slot10: None,
             rng: crate::script_runtime::jass_rng::JassRng::new(0, 0),
+            player_observers: BTreeMap::new(),
             journal: Vec::new(),
             map_host: MapHostState::default(),
             camera_margins: CameraMarginsPrefs::default(),
@@ -1298,6 +1311,19 @@ impl TickExecCore {
         self.rng.value()
     }
 
+    /// 单位类型旗标域直注（IsUnitType case3/4 测试/宿主面——写方=objdb
+    /// 集成沿留 U-D1）。
+    pub fn set_unit_type_flags(&mut self, unit: i32, flags: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.type_flags_1fc = flags;
+        }
+    }
+
+    /// 玩家观察者标志注入（IsPlayerObserver 显式输入面）。
+    pub fn set_player_observer(&mut self, slot: i32, observer: bool) {
+        self.player_observers.insert(slot, observer);
+    }
+
     /// 组容器读面（枚举结果对账）。
     pub fn group_members(&self, group: i32) -> Option<&[i32]> {
         self.groups.get(&group).map(|g| g.members.as_slice())
@@ -1581,6 +1607,74 @@ impl NativeBridge for TickExecCore {
                     kind: slot_kind::REAL,
                     value: v.to_bits() as i32,
                 })
+            }
+            // ——E-0269 增补段消费：数学双 native+玩家/单位类型面——
+            // Sin 0x6f1f8070/Cos 0x6f1dbb40：纯尾跳至核 6f054090/6f0535a0
+            //（jass_math 位级转录——表+定标+子核证据闭合）。
+            "Sin" => {
+                let v = crate::script_runtime::jass_math::soft_sin(real_arg(args, 0));
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
+            }
+            "Cos" => {
+                let v = crate::script_runtime::jass_math::soft_cos(real_arg(args, 0));
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: v.to_bits() as i32,
+                })
+            }
+            // IsPlayerObserver 0x6f1e8170（E-0253 未决⑯收口/E-0269 增补段
+            // asm）：player 解析 FUN_6f1d03d0→null→false→[player+0xf0] 嵌入
+            // IntMiini kind 读（FUN_6f039860）。产品=观察者标志显式输入
+            // 缺省 false（IntMini 运行期挂接=未决①同族）。
+            "IsPlayerObserver" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self.player_observers.get(&slot).copied().unwrap_or(false),
+                    None => false,
+                };
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: i32::from(v),
+                })
+            }
+            // IsUnitType 0x6f1e8cc0（E-0269 增补段伪码+asm 二十六臂谱）：
+            // unit 解析 FUN_6f1d1550→null→false。本刀落码=melee 面+直读
+            // 域四臂（case3 [+0x1fc]&2/case4 &0xd〔UNIT_TYPE_STRUCTURE〕/
+            // case0x19 [+0x158]>0/case0x1a [+0x15c]>0）；其余臂（0/1/2/
+            // 5..0x18 专体）=结构化拒（体未档禁静默）。
+            "IsUnitType" => {
+                let ut = args.get(1).map(|s| s.value).unwrap_or(0);
+                let Some(rec) = self.units.get(&handle_arg(args, 0)) else {
+                    return Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: 0,
+                    });
+                };
+                match ut {
+                    3 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.type_flags_1fc & 2 != 0),
+                    }),
+                    4 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.type_flags_1fc & 0xd != 0),
+                    }),
+                    0x19 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.field_158 > 0),
+                    }),
+                    0x1a => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.field_15c > 0),
+                    }),
+                    _ => Err(unsupported(
+                        name,
+                        "IsUnitType 该 unittype 臂专体未档（case 0/1/2/5..0x18——E-0269 增补段 switch 谱在档、体未取）",
+                        0x6f1e_8cc0,
+                    )),
+                }
             }
             // FUN_6f25cce0→FUN_6f0437e0(timeout,0x80204,trigger,periodic,0)
             // （增补P M②）：注册链五步中的①型门/③值域门经 registry；

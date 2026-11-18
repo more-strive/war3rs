@@ -294,5 +294,5 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0266 | 对局胜负判定链：布尔格评估方/条件集分工/Ending→SS 对接 | 部分证据 | 已落码（承载面） | 2026-11-17 | R3线C；让号（E-0265 在途）；E-0255①′勘误候选；互证E-0248/E-0263/E-0177 | [e0266.md](evidence/e0266.md) |
 | E-0267 | 区域 enter/leave 上游检测站：CTriggerRegion 域/跨格检测/静态单例派发 | 部分证据 | 已落码（检测链+火面） | 2026-11-17 | R3线B；E-0263未决①销案+勘误×2（伪零/ECX折叠）；检测=CPoPosCl槽21+CAgentBaseAbs槽8→region槽6；CProximityMap；未决③..⑧见档 | [e0267.md](evidence/e0267.md) |
 | E-0268 | tile 地面 pass 与相机矩阵链：设备槽全表/地面绘制链/投影乘序/视口站 | 部分证据 | 部分（乘序+地面 pass+视口帧清+PTYP2 站已落码） | 2026-11-17 | 承E-0252 R-G1/G2/G3+E-0254未决③·乘序销案+E-0212行列闭；勘误候选E-0254投影域；R1'..R5'见档 | [e0268.md](evidence/e0268.md) |
-| E-0269 | melee 初始化武装链：kind 域/点火/枚举/软浮点 RNG | 部分证据 | 已落码（kind 域+§5/§6 枚举链/RNG/SquareRoot 消费刀） | 2026-11-17 | R3线D；E-0253 U-B1..B4裁决；E-0211 K⑥ LT勘误；消费=kind 刀+枚举链+RNG+停点推进 IsPlayerObserver | [e0269.md](evidence/e0269.md) |
+| E-0269 | melee 初始化武装链：kind 域/点火/枚举/软浮点 RNG | 部分证据 | 已落码（kind+枚举链+RNG+刀3 完成态） | 2026-11-17 | R3线D；E-0253 U-B1..B4裁决；E-0211 K⑥ LT勘误；消费=刀1/2/3（melee main 码1 达成+Sin/Cos/IsUnitType 增补） | [e0269.md](evidence/e0269.md) |
 
