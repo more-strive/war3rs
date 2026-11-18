@@ -2126,6 +2126,39 @@ impl NativeBridge for TickExecCore {
                 )),
                 _ => Ok(handle_slot(0)),
             },
+            // GetConstructingStructure 0x6f1e1db0（E-0269 补记八 字节
+            // 48B）：键 {0x8021a} 单臂（CMP 直比）→共享源解析器；不匹
+            // 配→0（XOR/RET 直证）。
+            "GetConstructingStructure" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_source) {
+                    (Some(0x8021a), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
+            // GetCancelledStructure 0x6f1e1ba0（E-0269 补记八 字节 48B）：
+            // 键 {0x8021b,0x80240} 双臂→共享源解析器；不匹配→0。
+            "GetCancelledStructure" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_source) {
+                    (Some(0x8021b) | Some(0x80240), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
+            // GetPlayerName 0x6f1e3d40（E-0269 补记八 字节 48B）：player
+            // 解析门（FUN_6f1d03d0）→null→**返 0**（EAX 残留直证）；命中
+            // →串 getter 链尾调（6f1ea930/6f1ea4x 体未逐）=结构化拒。
+            "GetPlayerName" => {
+                if player_slot_of(handle_arg(args, 0)).is_none() {
+                    return Ok(Slot {
+                        kind: slot_kind::INTEGER,
+                        value: 0,
+                    });
+                }
+                Err(unsupported(
+                    name,
+                    "串 getter 链尾调体未逐（player 对象名字域——e0269 补记八）",
+                    0x6f1e_3d40,
+                ))
+            }
             // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
             // DestroyTrigger 同策略结构化拒）。
             "DestroyTimer" => Err(unsupported(

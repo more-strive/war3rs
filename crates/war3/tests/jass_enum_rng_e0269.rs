@@ -644,3 +644,44 @@ fn event_source_reader_trio() {
     core.set_event_ctx(0x80222, 0x8000_3333_u32 as i32);
     assert_eq!(ret(core.try_call("GetKillingUnit", &[]).unwrap()), 0);
 }
+
+// ===== 14) 构造双读+GetPlayerName 门（E-0269 补记八 字节直读） =====
+
+#[test]
+fn construction_readers_and_player_name_gate() {
+    let mut core = TickExecCore::new();
+    // 缺席键→0。
+    assert_eq!(
+        ret(core.try_call("GetConstructingStructure", &[]).unwrap()),
+        0
+    );
+    assert_eq!(ret(core.try_call("GetCancelledStructure", &[]).unwrap()), 0);
+    // 构造键 0x8021a→GetConstructingStructure=源、GetCancelledStructure=0。
+    core.set_event_ctx(0x8021a, 0x8000_4444_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetConstructingStructure", &[]).unwrap()),
+        0x8000_4444_u32 as i32
+    );
+    assert_eq!(ret(core.try_call("GetCancelledStructure", &[]).unwrap()), 0);
+    // 取消键 0x8021b/0x80240→GetCancelledStructure=源。
+    core.set_event_ctx(0x8021b, 0x8000_5555_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetConstructingStructure", &[]).unwrap()),
+        0
+    );
+    assert_eq!(
+        ret(core.try_call("GetCancelledStructure", &[]).unwrap()),
+        0x8000_5555_u32 as i32
+    );
+    core.set_event_ctx(0x80240, 0x8000_6666_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetCancelledStructure", &[]).unwrap()),
+        0x8000_6666_u32 as i32
+    );
+    // GetPlayerName：域外→0；域内=串 getter 链拒面。
+    assert_eq!(
+        ret(core.try_call("GetPlayerName", &[i(0x1234_5678)]).unwrap()),
+        0
+    );
+    assert!(core.try_call("GetPlayerName", &[i(0x3000_0000)]).is_err());
+}
