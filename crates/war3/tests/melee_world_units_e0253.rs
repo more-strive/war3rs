@@ -496,6 +496,34 @@ fn bridge_native_faces_e0253() {
             .expect("在档")),
         2
     );
+    // GetAIDifficulty：解析→null→0；[player+0x26c] dword 显式输入读。
+    assert_eq!(
+        ret(core.try_call("GetAIDifficulty", &[i(0)]).expect("在档")),
+        0,
+        "null player→0"
+    );
+    assert_eq!(
+        ret(core
+            .try_call("GetAIDifficulty", &[i(PLAYER_HANDLE_BASE + 1)])
+            .expect("在档")),
+        0,
+        "写方沿留=显式缺省 0"
+    );
+    core.map_host_mut().ai_difficulties.insert(1, 2);
+    assert_eq!(
+        ret(core
+            .try_call("GetAIDifficulty", &[i(PLAYER_HANDLE_BASE + 1)])
+            .expect("在档")),
+        2,
+        "槽 1 注入面读"
+    );
+    assert_eq!(
+        ret(core
+            .try_call("GetAIDifficulty", &[i(PLAYER_HANDLE_BASE)])
+            .expect("在档")),
+        0,
+        "邻槽不串扰"
+    );
     // GetLocalPlayer：+0x2a word 缺省 0→Player(0)；⑮张力沿引。
     assert_eq!(
         ret(core.try_call("GetLocalPlayer", &[]).expect("在档")),

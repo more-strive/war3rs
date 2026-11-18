@@ -703,6 +703,11 @@ pub struct MapHostState {
     /// =1（RACE_HUMAN 非零缺省，E-0253 §6 体级）。玩家表 race pref 对齐
     /// 值由宿主注入（Booty Bay={0:1,1:2}）。
     pub races: BTreeMap<i32, i32>,
+    /// 玩家对象 **+0x26c** AI 难度（GetAIDifficulty 0x6f1e1500 dword 读；
+    /// 解析失败=0，E-0253 §6 体级）。对象初值/会话写方未证——显式输入，
+    /// 缺省=空表（读 miss→0 同解析失败面；melee 图配置不写此域，仅 AI
+    /// 槽消费——Blizzard.j MeleeAI 难度分档三值驱动）。
+    pub ai_difficulties: BTreeMap<i32, i32>,
     /// host+0x30 地图信息对象 **+0x38 位域 dword**（IsMapFlagSet 0x6f1e7e50
     /// 位测——E-0253 新域事实）。写方=map load/会话域沿留——显式输入缺省 0
     /// （无旗置位：MAP_RANDOM_HERO 等全 unset）。
@@ -957,6 +962,10 @@ pub struct TickExecCore {
     game_ui_alive: bool,
     /// 声音域记录面（增补X——键=句柄）。
     sounds: BTreeMap<i32, SoundRecord>,
+    /// NewSoundEnvironment 0x6f1f15b0 记录面（E-0269 §7）：两调用薄包装
+    /// （FUN_6f0516f0 串访问+FUN_6f33afa0 声音环境施加域），无门无返回；
+    /// 产品=最近环境串 id（深体=audio 域沿留，E-0182）。
+    sound_environment: Option<i32>,
     /// CreateMIDISound/CreateSoundFromLabel 产物序（SOUND_HANDLE_BASE 起）。
     next_sound_handle: i32,
     /// 单位域记录面（增补Y——键=句柄）。
@@ -1063,6 +1072,7 @@ impl TickExecCore {
             presentation: PresentationState::default(),
             game_ui_alive: true,
             sounds: BTreeMap::new(),
+            sound_environment: None,
             next_sound_handle: SOUND_HANDLE_BASE,
             units: BTreeMap::new(),
             next_unit_handle: UNIT_HANDLE_BASE,
@@ -1110,6 +1120,11 @@ impl TickExecCore {
     /// 声音域读面（增补X——创建/运行记录）。
     pub fn sounds(&self) -> &BTreeMap<i32, SoundRecord> {
         &self.sounds
+    }
+
+    /// NewSoundEnvironment 记录读面（E-0269 §7——最近环境串 id）。
+    pub fn sound_environment(&self) -> Option<i32> {
+        self.sound_environment
     }
 
     /// 单位域读面（增补Y——创建/四 setter 记录）。
@@ -1348,6 +1363,11 @@ impl TickExecCore {
     /// ctx 槽 10 读面（枚举窗观察）。
     pub fn ctx_slot10(&self) -> Option<i32> {
         self.ctx_slot10
+    }
+
+    /// ctx 槽 11 读面（ForForce 枚举窗观察）。
+    pub fn ctx_slot11(&self) -> Option<i32> {
+        self.ctx_slot11
     }
 
     /// RNG 当前值读面（步进对账——测试/宿主观察）。
@@ -2565,6 +2585,15 @@ impl NativeBridge for TickExecCore {
                 }
                 Ok(null_slot())
             }
+            // FUN_6f1f15b0（E-0269 §7 体级）：两调用薄包装
+            // FUN_6f0516f0（RCString 串访问）+FUN_6f33afa0（声音环境施加域
+            // =audio 域记录面）——**无门无返回**；静态 callers=[]（注册带
+            // 唯一引用形）。产品=最近环境串 id 记录；混合/混响深体=audio
+            // 域沿留（E-0182，不在此伪造）。
+            "NewSoundEnvironment" => {
+                self.sound_environment = Some(handle_arg(args, 0));
+                Ok(null_slot())
+            }
             // ===== E-0248 GameState 写读四臂 =====
             // FUN_6f1f5ac0（Higamestate;I)V：格选择器 FUN_6f2676f0（id*0x10+
             // this+0x3c）→FUN_6f039900 直存 [格+0x78]+整数差报 FUN_6f10d5d0
@@ -3190,6 +3219,23 @@ impl NativeBridge for TickExecCore {
                 })
             }
             // ——玩家杂读（事实面D）——
+            // FUN_6f1e1500：player 解析→null→0；[player+0x26c] dword
+            // （aidifficulty 读侧；写方沿留=显式输入）。
+            "GetAIDifficulty" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self
+                        .map_host
+                        .ai_difficulties
+                        .get(&slot)
+                        .copied()
+                        .unwrap_or(0),
+                    None => 0,
+                };
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: v,
+                })
+            }
             // FUN_6f1e3d70：解析→null→**1（缺省 RACE_HUMAN 非零缺省）**；
             // [player+0x260] dword=显式注入面（会话写方沿留，缺省 0 注记）。
             "GetPlayerRace" => {

@@ -520,6 +520,11 @@ impl WorldEntryChain {
         self.script.as_mut().map(|lane| &mut lane.domain)
     }
 
+    /// 编译产物 symref 侧表（串 id→文本解析用，车道未安装=None）。
+    pub fn script_symbols(&self) -> Option<&[String]> {
+        self.script.as_ref().map(|lane| lane.symbol_names.as_slice())
+    }
+
     /// **config 引导**（引擎形：run_init=true——〈init〉链先行各
     /// [`BOOT_OP_LIMIT`]，E-0211 J3 FUN_6f1e99f0 建 Instance+跑 config 于装载
     /// 核期）。车道未安装=None。引擎在装载核/世界启动编排内自跑——本面=

@@ -838,3 +838,139 @@ endfunction
         assert_eq!(domain.global("g_fired").unwrap().value, 0);
     }
 }
+
+// ===== 17) ForGroup 回调边界：回调内销毁/嵌套计划/槽恢复+无效句柄 =====
+
+/// 回调内 `DestroyGroup(外层组)`：快照收集 FUN_6f275d90 在 ForGroup 计划
+/// 时已拷贝成员链——引擎快照语义，迭代不受销毁影响，两成员必跑。
+/// 嵌套 ForGroup：计划入队尾，外层计划排空后由宿主循环续排（
+/// **实现注记**：引擎 native 内同步驱动嵌套，本产品因回调需宿主 program
+/// 帧不可重入而延后——嵌套回调相对外层回调余下语句的时序差异沿留）。
+#[test]
+fn forgroup_callback_edges_nested_destroy_slot_restore() {
+    let src = "\ntype group extends handle
+type unit extends handle
+globals
+    integer g_outer = 0
+    integer g_inner = 0
+    integer g_after = 0
+    group g_out = null
+endglobals
+function inner_cb takes nothing returns nothing
+    set g_inner = g_inner + 1
+endfunction
+function outer_cb takes nothing returns nothing
+    local group inner
+    set g_outer = g_outer + 1
+    call DestroyGroup(g_out)
+    set inner = CreateGroup()
+    call GroupEnumUnitsInRange(inner, 0.0, 0.0, 10.0, null)
+    call ForGroup(inner, function inner_cb)
+    set g_after = GetHandleId(GetEnumUnit())
+    call DestroyGroup(inner)
+endfunction
+function nestedrun takes nothing returns nothing
+    set g_out = CreateGroup()
+    call GroupEnumUnitsInRange(g_out, 0.0, 0.0, 500.0, null)
+    call ForGroup(g_out, function outer_cb)
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+    let u0 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    let u1 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(1.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    let _far = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(3000.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    run_fn(&mut domain, &program, "nestedrun");
+    // 排空前=仅外层计划（嵌套 ForGroup 在回调内被调，排空时才登记）。
+    let runs = domain.drive_forgroup(&program);
+    assert_eq!(runs.len(), 6, "外层 2+内层 2+2");
+    // 计划：外层 1+回内各 1（外成员两跳各排一内层计划）——入队尾。
+    let planned: Vec<(i32, i32)> = domain
+        .core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::ForGroupPlanned { group, members, .. } => Some((*group, *members)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(planned.len(), 3, "外层+两内层计划");
+    assert_eq!(planned[0].1, 2, "外层快照=圈内两员");
+    assert_eq!((planned[1].1, planned[2].1), (2, 2), "内层各两员");
+    // 销毁不影响快照：外层回调两跳全跑（第二跳 DestroyGroup 已 miss）。
+    assert_eq!(domain.global("g_outer").unwrap().value, 2);
+    assert_eq!(domain.global("g_inner").unwrap().value, 4);
+    // 排空序=外层成员先于嵌套计划（入队尾）——成员序钉值。
+    let seq: Vec<(i32, i32)> = runs.iter().map(|r| (r.group, r.member)).collect();
+    assert_eq!(
+        (seq[0].1, seq[1].1),
+        (u0, u1),
+        "外层成员按句柄升序先跑"
+    );
+    assert!(seq[2..].iter().all(|(g, _)| *g != planned[0].0), "嵌套计划在后");
+    // 槽 10 恢复：排空后弹出；外层回调余下语句读 GetEnumUnit 面保持外层
+    // 成员（嵌套延后执行，回调内不串槽）——末跳外层成员=u1。
+    assert_eq!(domain.global("g_after").unwrap().value, u1, "回调内槽 10 保持外层");
+    assert_eq!(domain.core.ctx_slot10(), None, "排空后槽 10 已弹");
+}
+
+/// 无效句柄：组门/force 门 miss 一律静默（FUN_6f1cfb10/FUN_6f1cf750
+/// miss→静默，E-0253/E-0269 体级），不压槽不建计划不 panic。
+#[test]
+fn forgroup_invalid_handles_silent() {
+    let mut core = TickExecCore::new();
+    let bad = 0x7fff_0001;
+    core.try_call("ForGroup", &[i(bad), i(0)]).expect("组门 miss 静默");
+    core.try_call(
+        "GroupEnumUnitsInRange",
+        &[i(bad), r(0.0), r(0.0), r(100.0), i(0)],
+    )
+    .expect("组门 miss 静默");
+    core.try_call("DestroyGroup", &[i(bad)]).expect("回收 miss 静默");
+    let g = ret(core.try_call("CreateGroup", &[]).expect("在档"));
+    core.try_call("ForForce", &[i(g), i(0)]).expect("force 门 miss 静默");
+    assert_eq!(core.ctx_slot10(), None, "无效组不压槽 10");
+    assert_eq!(core.ctx_slot11(), None, "无效 force 不压槽 11");
+    // 空组成员计划=登记零跑（members=0）。
+    core.try_call("ForGroup", &[i(g), i(0)]).expect("空组在档");
+    let planned: Vec<i32> = core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::ForGroupPlanned { members, .. } => Some(*members),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(planned, vec![0], "空组计划 members=0");
+}

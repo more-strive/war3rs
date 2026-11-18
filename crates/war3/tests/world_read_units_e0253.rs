@@ -9,8 +9,9 @@
 //! （doo 先→script miss 补→unresolved）。
 //!
 //! 验收（任务口径）：Booty Bay 59/Plunder Isle 75 跨接口身份与字段一致
-//! （快照行==UnitRecord==ScriptUnitFacts 三方对合）；Lost Temple 真实
-//! 失败面保持（main 结构化停 NewSoundEnvironment，读侧空面不假开局）。
+//! （快照行==UnitRecord==ScriptUnitFacts 三方对合）；Lost Temple 在
+//! NewSoundEnvironment 记录臂补齐（E-0269 §7）后 main 码 1——读面
+//! 121 行（CreateAllUnits 109+起始 12）同样三方对合。
 //! 生命/速度/模板域不携带（U-D1/U-D2 沿留不补默认行为）。
 //!
 //! 语料门：testdata 安装根（war3.mpq/War3x.mpq）缺失即 panic（基准必在）。
@@ -457,21 +458,25 @@ fn hud_selection_reads_script_units() {
     let _ = std::fs::remove_file(&tmp);
 }
 
-// ===== A5) Lost Temple 真实失败面保持（不假开局） =====
+// ===== A5) Lost Temple 完成面（环境记录臂补齐后） =====
 
 #[test]
-fn lost_temple_stop_face_stays_empty() {
+fn lost_temple_world_read_face_after_sound_environment_arm() {
     let tmp = melee_path(MELEE_MAPS[2].0, MELEE_MAPS[2].1, "temple");
-    let (chain, main_outcome) = melee_chain_after_main(&tmp, "temple");
-    let Err(VmError::NativeUnsupported { name, anchor, .. }) = main_outcome else {
-        panic!("Lost Temple main 应结构化停，得 {main_outcome:?}")
-    };
-    assert_eq!(name, "NewSoundEnvironment");
-    assert_eq!(anchor, 0x6f1f_15b0);
-    // 停前零单位零实体——世界读侧空面如实（InitSounds 早于 CreateUnit 链）。
+    let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "temple");
+    // E-0269 §7 记录面补齐后：Lost Temple main 码 1，读侧不再是空面。
+    match main_outcome {
+        Ok(vm) => assert_eq!(vm.code, 1, "main 完成（环境记录臂补齐后）"),
+        other => panic!("Lost Temple main 应完成：{other:?}"),
+    }
+    assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
-    assert_eq!(snap.script_units.units.len(), 0);
-    assert_eq!(snap.script_units.ledger, 0);
+    assert_eq!(snap.script_units.units.len(), 121, "CreateAllUnits 109+起始 12");
+    assert_eq!(snap.script_units.ledger, 121);
+    // 首行钉值：'ngol' 金矿（被动 15）——doo 序首。
+    let first = &snap.script_units.units[0];
+    assert_eq!(first.obj_id, *b"ngol");
+    assert_eq!((first.owner, first.x, first.y, first.face), (15, -7360.0, 7296.0, 270.0));
     drop(chain);
     let _ = std::fs::remove_file(&tmp);
 }

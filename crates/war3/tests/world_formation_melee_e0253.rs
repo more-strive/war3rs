@@ -14,12 +14,15 @@
 //!    实体数==世界单位集数；样本 type/owner/x/y/face 钉值；store↔记录面
 //!    全集逐行对合；Plunder war3mapUnits.doo oracle 77=2 sloc+75 同图同值
 //!    〔Booty 同式对拍=melee_world_units_e0253 在库，不重跑〕）；
-//! 3. **第三图结构化停面**（Lost Temple main 停 NewSoundEnvironment@
-//!    0x6f1f15b0=注册在档实现体未转录——禁静默 0 槽纪律如实；停前世界
-//!    实体集=0。**K⑥ 记录勘误候选**：55bbab79 文记 LostTemple main 码 1
-//!    +chain_hash=0xda9fd8——2026-11-17 W2 线D 实测 bin/lib 双停
-//!    NewSoundEnvironment、chain_hash=0x63a3963d（两版 .w3m/.w3x 均停），
-//!    K⑥ 手跑不可复现=登记归 K⑥/E-0251 归属窗核）。
+//! 3. **第三图 main 完成面**（Lost Temple：NewSoundEnvironment 0x6f1f15b0
+//!    记录臂补齐〔E-0269 §7 两调用薄包装〕后 main 码 1——doo 113 记录
+//!    =4 sloc+109 单位，CreateAllUnits 109+StartingUnits 双槽 12=121；
+//!    环境串记录解析回 "Default"。**K⑥ 旧记录勘误**：55bbab79 文记
+//!    chain_hash=0xda9fd8 不可复现（现 HEAD 实测 0x63a3963d），归
+//!    K⑥/E-0251 归属窗核）；
+//! 4. **零注入自然入口面**（slot state/race/version 全宿主初值——main 码
+//!    1 但 StartingUnits 槽门不命中，Booty 只落 CreateAllUnits 59）。
+//!    此面机械钉住会话域供给缺口（E-0245 未决④等），与注入面分别验收。
 //!
 //! 语料门：testdata 安装根（war3.mpq/War3x.mpq）缺失即 panic（基准必在）。
 
@@ -208,6 +211,16 @@ fn retf(v: war3::script_runtime::stream_vm::Slot) -> f32 {
 /// main 结局=Ok(exit)（完成码 1）或 Err（结构化停点——NativeUnsupported
 /// 等，禁静默纪律面）。返回 (chain, main 结局)。
 fn melee_chain_after_main(map_tmp: &Path, tag: &str) -> (WorldEntryChain, Result<VmExit, VmError>) {
+    melee_chain_after_main_with(map_tmp, tag, true)
+}
+
+/// `inject=false`＝零注入自然入口面（slot state/race/version 全走宿主
+/// 初值——正式会话域写方未取，见 E-0253 未决④归属；两口径分别验收）。
+fn melee_chain_after_main_with(
+    map_tmp: &Path,
+    tag: &str,
+    inject: bool,
+) -> (WorldEntryChain, Result<VmExit, VmError>) {
     let store = EffectiveStore::open(map_tmp);
     let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元");
     let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
@@ -255,7 +268,7 @@ fn melee_chain_after_main(map_tmp: &Path, tag: &str) -> (WorldEntryChain, Result
     // 会话域显式输入注入（melee_world_units_e0253 同式）：双槽 PLAYING
     // （=ConvertPlayerSlotState(1)，common.j 353..355）+race pref 对齐+TFT
     // 版本（E-0245 注入先例）；写方=大厅/会话域沿留（先例 slot_states）。
-    {
+    if inject {
         let exec = chain.script_exec_mut().expect("车道在场");
         let host = exec.core.map_host_mut();
         host.slot_states.insert(0, 1);
@@ -612,27 +625,85 @@ fn melee_maps_world_units_pins_and_oracle() {
     }
 }
 
-// ===== 3) 第三图结构化停面（禁静默纪律——未闭名 Unsupported{fn_va} 如实） =====
+// ===== 3) 第三图 main 完成面（NewSoundEnvironment 记录面补齐后） =====
 
 #[test]
-fn lost_temple_main_stops_structured_at_untranscribed_native() {
+fn lost_temple_main_completes_with_sound_environment_record() {
     let tmp = melee_path(MELEE_MAPS[2].0, MELEE_MAPS[2].1, "temple");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "temple");
-    // **结构化停**：NewSoundEnvironment 0x6f1f15b0（NATIVE_TABLE 注册在档
-    // 实现体未转录——E-0211 刀14 转录面；main InitSounds 链首查，创建面
-    // 零证据零实现=如实停）。**K⑥ 记录勘误候选**：55bbab79 文记该图 main
-    // 码 1——2026-11-17 实测 lib/bin 双停（chain_hash=0x63a3963d），登记
-    // 归 K⑥/E-0251 归属窗核（本套件=现 HEAD 事实钉值）。
-    let Err(VmError::NativeUnsupported { name, anchor, .. }) = main_outcome else {
-        panic!("Lost Temple main 应结构化停，得 {main_outcome:?}")
+    // E-0269 §7 记录面消费：NewSoundEnvironment 0x6f1f15b0=两调用薄包装
+    // （串访问+声音环境施加域），无门无返回——臂落码后 main 全链完成码 1。
+    match main_outcome {
+        Ok(vm) => assert_eq!(vm.code, 1, "Lost Temple main 完成码 1"),
+        other => panic!("Lost Temple main 应完成（记录面已补）：{other:?}"),
+    }
+    // 记录面：环境串 id 解析回 "Default"（LT main call[2] 实参——E-0269 §7
+    // 探针 §③）；不产声音句柄（Create* 族另面）。
+    let symbols = chain.script_symbols().expect("symtab 在档").to_vec();
+    let exec = chain.script_exec_mut().expect("车道在场");
+    let env = exec
+        .core
+        .sound_environment()
+        .expect("NewSoundEnvironment 记录面在场");
+    assert_eq!(
+        exec.string_text(&symbols, env).as_deref(),
+        Some("Default"),
+        "环境串文本"
+    );
+    // 记录面零副作用：再调一次不改变声音对象集（SetAmbient 链已建记录）。
+    let before = exec.core.sounds().len();
+    assert!(before > 0, "LT main 声音创建面在档");
+    exec.core
+        .try_call("NewSoundEnvironment", &[i(env)])
+        .expect("记录臂在档");
+    assert_eq!(exec.core.sounds().len(), before, "环境设置不产声音对象");
+    let core = &exec.core;
+    // 世界成型：doo 113 记录=4 sloc+109 单位→CreateAllUnits 109+StartingUnits
+    // 双槽 12=121（与 Booty 59+12/Plunder 75+12 同口径）。
+    assert_eq!(core.world_unit_count(), 121);
+    assert_eq!(core.world_store().len(), 121);
+    let doo = {
+        let mut map = MapArchive::open(&tmp).expect("doo 侧开档");
+        let bytes = map.read(b"war3mapUnits.doo").expect("units.doo 在档");
+        parse_units_doo_file(&bytes).expect("doo 解析")
     };
-    assert_eq!(name, "NewSoundEnvironment");
-    assert_eq!(anchor, 0x6f1f_15b0);
-    // 停点前世界成型面：InitSounds 早于 CreateUnit 链——零单位零实体
-    // （melee 起始单位=触发器域未武装，U-B1 P③ 沿守）。
+    assert_eq!(doo.records.len(), 113, "头计数 113（4 sloc+109 单位）");
+    assert_doo_oracle(&tmp, "temple", core, 0.1, 109);
+    drop(core);
+    let _ = std::fs::remove_file(&tmp);
+}
+
+// ===== 4) 零注入自然入口面（会话域供给缺口如实钉住） =====
+
+/// `inject=false`＝正式入口自然供给：slot state/race/version 全走宿主
+/// 初值（slot_states miss→0 EMPTY、races miss→0、version=None→引擎静态
+/// -1）。MeleeStartingUnits 的 PLAYING 门因此不命中——三 melee 图均只落
+/// CreateAllUnits 部分（59/75/109）。此面**不是通过**：它机械钉住
+/// “会话域写方未取”缺口（E-0245 未决④=slot state 写方；race +0x260
+/// 写方 FUN_6f1c7fe0=E-0209 域；版本运行期写方未取），供取证窗补证；
+/// 注入面（上三方测试）与之分别验收，互不替代。
+#[test]
+fn natural_entry_without_session_injection_stops_at_slot_state_gap() {
+    let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty_natural");
+    let (mut chain, main_outcome) = melee_chain_after_main_with(&tmp, "booty_natural", false);
+    match main_outcome {
+        Ok(vm) => assert_eq!(vm.code, 1, "main 完成（停点面=StartingUnits 槽门不命中，非错误）"),
+        other => panic!("自然入口 main 应完成：{other:?}"),
+    }
     let core = &chain.script_exec_mut().expect("车道在场").core;
-    assert_eq!(core.world_unit_count(), 0);
-    assert_eq!(core.world_store().len(), 0);
+    // 59=war3map.j CreateAllUnits 全量；12 起始单位缺席（双槽 EMPTY）。
+    assert_eq!(core.world_unit_count(), 59, "自然面=CreateAllUnits 59");
+    assert_eq!(core.world_store().len(), 59);
+    let slots: Vec<i32> = (0..2).map(|s| core.map_host().slot_states.get(&s).copied().unwrap_or(0)).collect();
+    assert_eq!(slots, vec![0, 0], "slot state 未供给（EMPTY）");
+    assert_eq!(
+        core.map_host().races.get(&0).copied().unwrap_or(0),
+        0,
+        "race 未供给（对象初值 0，非 GetPlayerRace 解析失败缺省 1）"
+    );
+    assert_eq!(core.map_host().version, None, "版本未供给（引擎静态 -1）");
+    assert_store_matches_units(core);
+    assert_doo_oracle(&tmp, "booty_natural", core, 0.05, 59);
     drop(core);
     let _ = std::fs::remove_file(&tmp);
 }
