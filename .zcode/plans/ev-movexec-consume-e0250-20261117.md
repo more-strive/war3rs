@@ -289,3 +289,17 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
   VertexStreamKind/palette_soft_transform〔软浮点乘加〕）+注册。
 - 未闭：快速支 SIMD 内层体（FUN_6f0ee310/ee210/ee430）。
 - 验证：lib 4 测；全量 2455 passed/0 failed；build exit 0。
+
+## 刀16（E-0269 §6 RNG 消费：RNG 核+三 native 接线，2026-11-18）
+
+- 依据：e0253.md RNG 核机械转录完备+e0269.md §6 asm 全录（单例/GetRandomInt
+  终值/GetRandomReal 装配/SquareRoot 门）；表=E-0269 job g raw 直读
+  （272 dword，sha256 前 16=4db896852656dbed）。
+- 落码：`world_runtime/rng.rs`（RngCore/get_random_int/get_random_real/
+  square_root+表）+tick_exec 三 native 臂+rng=Option 显式注入域+int/real
+  槽助手。
+- 未闭（沿留）：种子运行期写方；GetRandomReal −1.0 折叠面（asm 字面
+  读法值域注记）；Sin/Cos/Atan2 核（表已 dump 未转录）。
+- 验证：lib 5 测+e2e 3 测（rng_natives_e0269：注入/缺种子结构化拒/含
+  端点双序/交换与退化/双跑确定性+手工重放交叉）；全量 2463 passed/
+  0 failed；build exit 0。
