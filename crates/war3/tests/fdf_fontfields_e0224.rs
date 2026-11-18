@@ -5,8 +5,12 @@
 //! 1. 表行 ↔ E-0085 事实④ 152 行位掩码 setter 表（`MASK_SETTERS`）——同 VA 行
 //!    的掩码位与值槽必须逐值一致（两表独立转录，交叉验证）；
 //! 2. 表行 ↔ E-0079 属性 token 名单（`ATTR_TOKEN_NAMES`）——token 与关键字名互证；
-//! 3. APPLY 序（E-0224②）覆盖全表**恰缺 `FontColor`**——缺口即「rt+0x1f4 的
-//!    APPLY 专条未见」的未决项表达，该行状态必须为 `Pending`。
+//! 3. APPLY 序（E-0224② + **E-0275④ 勘误一补 `&2` 主色支**）覆盖全表 12 行——
+//!    FontColor 位在 JustV 之后、高亮色之前（体序掩码段单调递增互证），全表
+//!    状态 `Closed`。
+//!
+//! E-0275 消费刀（2026-11-18）改面：原「缺口恰为 FontColor」未决表达撤销——
+//! `&2` 支＝`FUN_6f0aa210` 变值才写 `rt+0x1f4`+脏 0x23c（无域B 位）。
 
 use war3::fdf::fields::masks::MASK_SETTERS;
 use war3::fdf::fields::text_apply::{
@@ -69,36 +73,46 @@ fn rows_cross_check_attr_token_names() {
     assert_eq!(TEXT_APPLY_FN, 0x6f09_2fd0);
 }
 
-/// APPLY 序覆盖全表，缺口恰为 `FontColor`（未决表达）。
+/// APPLY 序覆盖全表 12 行；`FontColor` 位＝JustV 之后、高亮色之前（E-0275④）。
 #[test]
-fn apply_order_misses_exactly_font_color() {
+fn apply_order_covers_full_table_with_font_color() {
     let ordered: Vec<&str> = TEXT_APPLY_ORDER.to_vec();
+    assert_eq!(ordered.len(), 12);
     for attr in &ordered {
         assert!(
             TEXT_FONT_FIELDS.iter().any(|r| r.attr == *attr),
             "序表项 {attr} 必须在表内"
         );
     }
-    let mut missing: Vec<&str> = TEXT_FONT_FIELDS
+    let missing: Vec<&str> = TEXT_FONT_FIELDS
         .iter()
         .map(|r| r.attr)
         .filter(|a| !ordered.contains(a))
         .collect();
-    missing.sort_unstable();
-    assert_eq!(missing, ["FontColor"], "APPLY 专条缺失行唯一");
+    assert_eq!(
+        missing,
+        Vec::<&str>::new(),
+        "APPLY 序无缺口（E-0275④ 补支）"
+    );
 
-    // 缺口行的状态必须是 Pending（不许悄悄当成已闭合）。
+    // 位序钉值：…JustV → FontColor → Highlight → Disabled → Height（体序掩码段
+    // &0x40 → &2 → &4 → &0x100 → &1 单调递增，e0275a 伪码互证）。
+    let pos = |name: &str| ordered.iter().position(|a| *a == name).unwrap();
+    assert!(pos("FontJustificationV") < pos("FontColor"));
+    assert!(pos("FontColor") < pos("FontHighlightColor"));
+    assert!(pos("FontHighlightColor") < pos("FontDisabledColor"));
+    assert!(pos("FontDisabledColor") < pos("FontHeight"));
+
+    // 补支行闭合一并钉死（撤销原 Pending 表达）。
     let color = text_font_field("FontColor").expect("FontColor 行");
-    match color.status {
-        FieldStatus::Pending(reason) => assert!(reason.contains("0x1f4")),
-        other => panic!("FontColor 应为 Pending，实得 {other:?}"),
-    }
+    assert_eq!(color.status, FieldStatus::Closed);
+    assert!(color.note.contains("6f0aa210"), "主色 setter 名入注记");
 }
 
 /// APPLY 触发门：掩码位/定义侧非零，且序即原版应用序。
 #[test]
 fn apply_sequence_order_and_gates() {
-    // 全位 + 三非零 → 序表全量顺序（FontColor 不在内）。
+    // 全位 + 三非零 → 序表全量顺序（E-0275④ 后含 FontColor，12 项）。
     let all = TextDefWrite {
         mask: 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x80 | 0x100,
         text_set: true,
@@ -188,24 +202,18 @@ fn gate_encoding_is_two_state() {
     }
 }
 
-/// 未闭合字段保留 Pending；闭合字段与注记齐备。
+/// 字段闭合度（E-0275 消费刀后）：全表 12 行 `Closed`，注记/落点齐备。
 #[test]
-fn field_statuses_keep_unclosed_as_pending() {
-    let mut pending: Vec<&str> = TEXT_FONT_FIELDS
+fn field_statuses_all_closed_after_e0275() {
+    let pending: Vec<&str> = TEXT_FONT_FIELDS
         .iter()
         .filter(|r| !r.status.is_closed())
         .map(|r| r.attr)
         .collect();
-    pending.sort_unstable();
     assert_eq!(
         pending,
-        [
-            "FontColor",
-            "FontDisabledColor",
-            "FontHighlightColor",
-            "FontJustificationOffset"
-        ],
-        "运行态门/APPLY 落点未核的行必须留 Pending"
+        Vec::<&str>::new(),
+        "E-0275④⑤⑥ 闭四行后全表无 Pending"
     );
     for row in TEXT_FONT_FIELDS {
         assert!(!row.note.is_empty(), "{} 缺注记", row.attr);

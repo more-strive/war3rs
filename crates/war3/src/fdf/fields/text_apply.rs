@@ -17,10 +17,14 @@
 //! | `rt_off` | 运行侧 CTextFrame 落点 | E-0224② setter 全集 |
 //! | `status` | 写入链闭合度（未闭合=Pending，不冒充） | 见各行 |
 //!
-//! **APPLY 序**（E-0224② 逐段）：基座 `FUN_6f092c50` → 影色支（`&0x90`）→ 字距
-//! （`+0x1f0≠0`）→ Text（`+0x1e8`）→ FontFlags（`+0x1ec`）→ 影偏（`&8`）→
-//! JustH（`&0x20`）→ JustV（`&0x40`）→ 高亮色（`&4`）→ 禁用色（`&0x100`）→
-//! 字号（`&1`，`FUN_6f09cea0` 变值才写 `+0x34` 并 `vt+0x80` 通知）。
+//! **APPLY 序**（E-0224② 逐段 + **E-0275④ 勘误一补 `&2` 主色支**）：基座
+//! `FUN_6f092c50` → 影色支（`&0x90`）→ 字距（`+0x1f0≠0`）→ Text（`+0x1e8`）→
+//! FontFlags（`+0x1ec`）→ 影偏（`&8`）→ JustH（`&0x20`）→ JustV（`&0x40`）→
+//! **FontColor（`&2`，E-0224② 漏读、E-0275④ 补）**→ 高亮色（`&4`）→
+//! 禁用色（`&0x100`）→ 字号（`&1`，`FUN_6f09cea0` 变值才写 `+0x34` 并
+//! `vt+0x80` 通知）。四色支 ARGB 打包＝四 float×255 `&0xff` 后
+//! `R<<24|G<<16|B<<8|A`（体计数 16 处同式，E-0275④）；三态挑选/灰化/帧 alpha
+//! 字节消费面见 [`crate::font::statecolor`]。
 //!
 //! 不在本表：`FrameFont`（0x17d）是 **FRAME 型** 属性（def+0x8c 高 / def+0x94 旗
 //! 串 / def+0x50 位 4），走 SetFont 链而非 APPLY（E-0224②/E-0236②——写方唯一入口
@@ -109,8 +113,8 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         mask_bit: 2,
         gate: ApplyGate::Mask(2),
         rt_off: &[0x1f4],
-        status: FieldStatus::Pending("rt+0x1f4 的 APPLY 专条未见（构造缺省 -1=白）；渲染侧走 FDF 属性直读"),
-        note: "RGBA 四元组，A 缺省 1.0",
+        status: FieldStatus::Closed,
+        note: "APPLY `&2` 支（E-0224② 漏读、E-0275④ 补）：四 float×255 打包 ARGB→FUN_6f0aa210 变值才写+脏 0x23c（无域B 位）；ctor 缺省 -1=白",
     },
     TextFontField {
         attr: "FontHighlightColor",
@@ -120,8 +124,8 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         mask_bit: 4,
         gate: ApplyGate::Mask(4),
         rt_off: &[0x1f8],
-        status: FieldStatus::Pending("三态挑选由运行态门（槽66 态门/高亮位）驱动，静态装配无态"),
-        note: "RGBA 四元组",
+        status: FieldStatus::Closed,
+        note: "APPLY `&4`→FUN_6f0aa280 写+域B bit1+脏；三态挑选运行态门（E-0275⑤，消费面 font::statecolor）",
     },
     TextFontField {
         attr: "FontDisabledColor",
@@ -131,8 +135,8 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         mask_bit: 0x100,
         gate: ApplyGate::Mask(0x100),
         rt_off: &[0x1fc],
-        status: FieldStatus::Pending("同高亮色——禁用态门驱动，静态装配无态"),
-        note: "RGBA 四元组",
+        status: FieldStatus::Closed,
+        note: "APPLY `&0x100`→FUN_6f0aa240 写+域B(1)+旗标块 0x80+脏；非激活态禁用色门（E-0275⑤）",
     },
     TextFontField {
         attr: "FontShadowColor",
@@ -143,7 +147,7 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         gate: ApplyGate::Mask(0x90),
         rt_off: &[0x200],
         status: FieldStatus::Closed,
-        note: "APPLY 门 0x90=影色 0x10|JustOffset 0x80 共支（支内写影色+影偏 float 对）；影 alpha 恒基色",
+        note: "APPLY 门 0x90=影色 0x10|JustOffset 0x80 共支（支内写影色+影偏 float 对）；影 alpha=min(影A,基色A)（E-0275⑥）",
     },
     TextFontField {
         attr: "FontShadowOffset",
@@ -154,7 +158,7 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         gate: ApplyGate::Mask(8),
         rt_off: &[0x208, 0x20c],
         status: FieldStatus::Closed,
-        note: "两 float；影拷贝 `+(int)FUN_6f0d0310/0380` 截断偏移（E-0234①）",
+        note: "两 float＝**整段文本原点位移对**（槽66 origin=对×帧尺度+帧原点，MOVSS 读；E-0275⑥ 名效倒挂——非阴影拷贝偏移）",
     },
     TextFontField {
         attr: "FontJustificationOffset",
@@ -164,8 +168,8 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         mask_bit: 0x80,
         gate: ApplyGate::Mask(0x90),
         rt_off: &[0x210, 0x214],
-        status: FieldStatus::Pending("rt+0x210/+0x214 float 对（构造 ±1/64）的读方未证"),
-        note: "与影色共 APPLY 支",
+        status: FieldStatus::Closed,
+        note: "与影色共 APPLY 支；**阴影拷贝位移对**（ctor ±1/64；槽66 尾 FUN_6f17f660(影色,EDX=&+0x210)→逐顶点 (int) 截断——E-0275⑥ 名效倒挂收口）",
     },
     TextFontField {
         attr: "FontCharSpacing",
@@ -224,12 +228,13 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
     },
 ];
 
-/// APPLY 执行序（E-0224② 逐段门序；共支两行按「影色支」首现排）。
+/// APPLY 执行序（E-0224② 逐段门序 + **E-0275④ 勘误一补 `&2` 主色支**；共支
+/// 两行按「影色支」首现排）。
 ///
-/// **11 项 vs 表 12 行**：`FontColor` 不在 APPLY 序内——E-0224② 尾注「rt+0x1f4 的
-/// APPLY 写方未见专条」，故其 [`FieldStatus`] 为 `Pending`；本序表的缺口即该未决
-/// 项的可执行表达（回归测试断言缺口恰为 `FontColor`）。
-pub const TEXT_APPLY_ORDER: [&str; 11] = [
+/// **12 项全表覆盖**：`FontColor` 位在 JustV 之后、高亮色之前（体序掩码段
+/// `…&0x40 → &2 → &4 → &0x100 → &1`，e0275a 伪码单调递增互证）——E-0224②
+/// 「rt+0x1f4 的 APPLY 写方未见专条」销案。
+pub const TEXT_APPLY_ORDER: [&str; 12] = [
     "FontShadowColor",
     "FontJustificationOffset",
     "FontCharSpacing",
@@ -238,6 +243,7 @@ pub const TEXT_APPLY_ORDER: [&str; 11] = [
     "FontShadowOffset",
     "FontJustificationH",
     "FontJustificationV",
+    "FontColor",
     "FontHighlightColor",
     "FontDisabledColor",
     "FontHeight",

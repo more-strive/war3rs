@@ -28,12 +28,17 @@
 //!   `+0x2c==0` ∧ 当前屏守卫 `DAT_6fbb9d8c==this`）。
 //!
 //! 未证不实现（沿留，不猜）：
-//! - **face 装载带内层名字→数据获取**（E-0236 未决①）：`FUN_6f0e1bd0` 读
-//!   obj+0xac 后的开档路径未逐体，版本化名注册表（`FUN_6f324ad0`）是否在开档侧
-//!   参与＝候选。故「档内有哪些字体文件」由调用方以 [`FontInventory`] 显式供给，
-//!   本模块**不冒充** Storm 开档实现。
-//! - `DAT_6fbb9ca8` 钩安装方（未决③）；`FUN_6f0cebd0` 体内部（E-0096 未决②）
-//!   ——`Size`/`scale` 如何进 FT 面尺寸由 raster 面（E-0150 度量链）承载。
+//! - ~~face 装载带内层名字→数据获取（E-0236 未决①）~~ **E-0275① 收口**：内层＝
+//!   名字原样经 Storm!279 thunk 开档+整读→FT2 New_Memory_Face→'unic'→HFACE 池
+//!   →**同名注册**，零名字变换——开档侧**不经**版本化名注册表（该表在 caller 侧
+//!   glue 带解析，`FUN_6f324ad0`）；体级模型见 [`super::face_load`]。故「档内
+//!   有哪些字体文件」仍由调用方以 [`FontInventory`] 显式供给，本模块不冒充
+//!   Storm 开档实现。
+//! - ~~`DAT_6fbb9ca8` 钩安装方（未决③）~~ **E-0275③ 负结论收口**：六写形全零
+//!   ——纯原版二进制静态面**无安装方**，[`FontNameSource::RuntimeHook`] 通道
+//!   （帧 +0x54 非零时回调）为死支，`frame_font_name` 的 hook 实参恒 None。
+//! - `FUN_6f0cebd0` 体内部（E-0096 未决②）——`Size`/`scale` 如何进 FT 面尺寸由
+//!   raster 面（E-0150 度量链）承载。
 
 use super::{cache_key, fallback_slot_loads, FONT_NAME_BUF, FRIZQT_TTF};
 
@@ -100,7 +105,9 @@ pub enum FontNameSource {
     /// ②缺省空串（`&DAT_6f950d90` 零字节）——后果链入口
     /// （[`FontLoadFailure::EmptyName`]）。
     DefaultEmpty,
-    /// ③运行期覆写钩（`DAT_6fbb9ca8`，帧 +0x54 非零时回调填缓冲）。
+    /// ③运行期覆写钩（`DAT_6fbb9ca8`，帧 +0x54 非零时回调填缓冲）——
+    /// **E-0275③ 负结论**：该钩静态无安装方（六写形全零），纯原版二进制该
+    /// 通道恒死（再打包插件非原版行为）；模型保留通道形状以承载证据原貌。
     RuntimeHook(String),
 }
 

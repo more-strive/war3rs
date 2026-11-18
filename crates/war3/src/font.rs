@@ -57,6 +57,21 @@ pub use chain::*;
 pub use metrics::*;
 pub use textblock::*;
 
+// ===== E-0275 消费段（2026-11-18 菜单字体消费刀；无门） =====
+// 两子模块逐面消费 `docs/evidence/e0275.md`（本窗零新取证）：
+// - [`face_load`]：face 装载带内层（E-0236 未决① 收口：Storm!279 按名原样开档+
+//   FT2 New_Memory_Face+'unic'+HFACE 池+同名注册）/ 版本化名注册表
+//   （FUN_6f324ad0）与 war3skins `[Default]` 语料表 / 名→实文件双真路
+//   （glue 带解析 vs FDF 帧级恒等 miss→父链）/ 逐控件安装环+屏带预建 /
+//   名钩负结论 / zh-CN 基准与 Fonts\ 六文件。
+// - [`statecolor`]：APPLY 四色写方（`&2` 主色支勘误落码）+ 槽66 三态挑选+灰化+
+//   帧 alpha 字节（SetAlpha FUN_6f09ca50）。
+pub mod face_load;
+pub mod statecolor;
+
+pub use face_load::*;
+pub use statecolor::*;
+
 pub const FRIZQT_TTF: &str = "FRIZQT__.TTF";
 
 /// `FRIZQT__.TTF` 串 VA（E-0096 事实②；E-0040 静态锚）。

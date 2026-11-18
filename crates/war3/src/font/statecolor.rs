@@ -1,0 +1,292 @@
+//! E-0275 消费面三：CTextFrame 运行侧**文字状态颜色**（APPLY 四色写方 +
+//! 槽66 三态挑选 + 灰化 + 帧 alpha 字节）。
+//!
+//! 证据（`docs/evidence/e0275.md` 事实④⑤，2026-11-18 菜单字体取证窗；本模块
+//! 纯消费零新取证）：
+//! - **APPLY `&2` 主色支（E-0224② 勘误一）**：`FUN_6f092fd0` 体实含 `&2` 支——
+//!   `def+0x198..0x1a4` 四 float×255 `&0xff` 打包 ARGB（`R<<24|G<<16|B<<8|A`）
+//!   → **`FUN_6f0aa210(&ARGB)`**＝主色 setter（**变值才写** `rt+0x1f4`＋脏
+//!   `+0x23c=1`，**无域B 位**）。序修正＝…JustV→FontColor→Highlight→Disabled
+//!   →字号。
+//! - **三态挑选（事实⑤，槽66 `FUN_6f0aa2d0` 汇编级）**：
+//!   ```text
+//!   域A bit1(active)==0 → 旗标块 0x80 ? rt+0x1fc(禁用色)
+//!                            : 灰化(rt+0x1f4 亮度式, 保 A)
+//!   域A bit1==1 → (旗标 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10 悬停)
+//!              ∨ (域B bit1 ∧ 域A bit2 按下) ? rt+0x1f8(高亮色) : rt+0x1f4(主色)
+//!   色低字节(alpha) ← 帧+0xac 字节（替换非乘法，CONCAT13）
+//!   ```
+//! - **域B bit1＝「自定义高亮/禁用色在场」位**（`FUN_6f0aa280/240` 置、
+//!   `FUN_6f0aa210` 不置）；**旗标块 0x80＝禁用色已施加位**（`FUN_6f0aa240` 置）。
+//! - **帧 +0xac alpha 字节（E-0224 未决②/E-0223 同类洞收口）**：写方定谳＝
+//!   **SetAlpha `FUN_6f09ca50(byte,propagate)`**（`propagate∨byte≠当前` → 写
+//!   `this+0xac` → `vt+0xa4` 通知 → 子链 `this+0x1c` 递归传播；callers 30+）。
+//!   E-0224「face+0x60 float→字节桥」候选撤销（真身=独立 byte 域+显式 setter；
+//!   与 `fdf::cframe` 的 CFrame::SetAlpha `FUN_6f0a26b0`〔face+0x60 float 域〕
+//!   为**两个不同写方**，不得混同）。
+//!
+//! 状态位语义锚：E-0169③④ 域A/域B 位表（本模块经
+//! [`crate::glue::ctrlrt::domain_a`] 复用位常量）+ E-0111③ FontFlags 八名表
+//! （HIGHLIGHTONMOUSEOVER=0x200）。
+//!
+//! 边界（不冒充）：高亮/禁用色 **ctor 缺省未取证**——[`TextRuntimeColors`]
+//! 构造只钉主色缺省 −1（=白），其余显式输入；`+0x23c` 脏标驱动的槽66 HTEXTBLOCK
+//! 重建为消费侧行为，本面只落脏标位。
+
+use crate::glue::ctrlrt::domain_a::{ACTIVE, HOVER, PRESSED};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 一、运行侧字段与 setter 常量（事实④ 表）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 主色（FontColor，APPLY `&2`）运行侧落点 `rt+0x1f4`。
+pub const RT_COLOR_OFF: u32 = 0x1f4;
+/// 高亮色（FontHighlightColor，`&4`）运行侧落点 `rt+0x1f8`。
+pub const RT_HIGHLIGHT_OFF: u32 = 0x1f8;
+/// 禁用色（FontDisabledColor，`&0x100`）运行侧落点 `rt+0x1fc`。
+pub const RT_DISABLED_OFF: u32 = 0x1fc;
+/// 影色（`&0x90` 支）运行侧落点 `rt+0x200`。
+pub const RT_SHADOW_COLOR_OFF: u32 = 0x200;
+/// 影偏 float 对（整段文本原点位移——名效倒挂，事实⑥）`rt+0x208/+0x20c`。
+pub const RT_SHADOW_OFFSET_OFFS: [u32; 2] = [0x208, 0x20c];
+/// JustificationOffset float 对（阴影拷贝位移——名效倒挂，事实⑥）
+/// `rt+0x210/+0x214`。
+pub const RT_JUSTOFF_OFFS: [u32; 2] = [0x210, 0x214];
+
+/// 主色 setter（`FUN_6f0aa210(&ARGB)`：变值才写+脏 `+0x23c`，**无域B 位**）。
+pub const SET_COLOR_FN: u32 = 0x6f0a_a210;
+/// 高亮色 setter（`FUN_6f0aa280(&ARGB)`：写+域B bit1+脏）。
+pub const SET_HIGHLIGHT_FN: u32 = 0x6f0a_a280;
+/// 禁用色 setter（`FUN_6f0aa240(&ARGB)`：写+域B(1)+旗标块 0x80+脏）。
+pub const SET_DISABLED_FN: u32 = 0x6f0a_a240;
+/// 灰化体（`FUN_6f0a9700(ECX=&rt+0x1f4 主色原址, EDX=&局部输出)`）。
+pub const GRAY_OUT_FN: u32 = 0x6f0a_9700;
+/// 槽66 三态挑选体（`FUN_6f0aa2d0`）。
+pub const SLOT66_COLOR_PICK_FN: u32 = 0x6f0a_a2d0;
+
+/// 脏标（`+0x23c=1`——主色/高亮/禁用支共写；驱动槽66 重建 HTEXTBLOCK）。
+pub const RT_DIRTY_OFF: u32 = 0x23c;
+
+/// 域B bit1＝「自定义高亮/禁用色在场」位（事实⑤ 定名；`FUN_6f0aa280/240` 置、
+/// `FUN_6f0aa210` 不置——E-0169④ 位表之外的消费侧定名）。
+pub const DOMAIN_B_CUSTOM_COLOR_PRESENT: u32 = 0x2;
+
+/// 旗标块 0x200＝HIGHLIGHTONMOUSEOVER（E-0111③ 八名表）。
+pub const FLAG_HIGHLIGHT_ON_MOUSEOVER: u32 = 0x200;
+
+/// 旗标块 0x80＝禁用色已施加位（`FUN_6f0aa240` 置）。
+pub const FLAG_DISABLED_APPLIED: u32 = 0x80;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 二、ARGB 打包（事实④：四 float×255 &0xff → R<<24|G<<16|B<<8|A）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 单分量量化（C 语义 `(int)(f * 255.0) & 0xff`；值域 0.0..=1.0〔E-0096⑤〕，
+/// 域外值按位截断等价承载——Rust `as` 饱和与 C 截断仅在越界时分歧，本面不建模）。
+fn quantize(f: f32) -> u32 {
+    ((f * 255.0) as i32 as u32) & 0xff
+}
+
+/// ARGB 打包（事实④；体计数 16 处同式）。
+pub fn pack_argb(r: f32, g: f32, b: f32, a: f32) -> u32 {
+    (quantize(r) << 24) | (quantize(g) << 16) | (quantize(b) << 8) | quantize(a)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 三、运行侧颜色状态 + APPLY 四色 setter（事实④/⑤）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// CTextFrame 运行侧三色（`rt+0x1f4/0x1f8/0x1fc`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextRuntimeColors {
+    /// 主色（ctor 缺省 −1＝白，事实⑤/接线对照表「正常态」行）。
+    pub color: u32,
+    /// 高亮色（ctor 缺省未取证——显式输入承载）。
+    pub highlight: u32,
+    /// 禁用色（ctor 缺省未取证——显式输入承载）。
+    pub disabled: u32,
+}
+
+impl TextRuntimeColors {
+    /// 构造缺省：主色 −1（=白）；高亮/禁用＝0 占位（未施加——施加面由
+    /// [`apply_disabled`]/[`apply_highlight`] 显式驱动）。
+    pub const CTOR_DEFAULT: TextRuntimeColors = TextRuntimeColors {
+        color: u32::MAX,
+        highlight: 0,
+        disabled: 0,
+    };
+
+    /// ctor 形。
+    pub fn new() -> Self {
+        Self::CTOR_DEFAULT
+    }
+}
+
+impl Default for TextRuntimeColors {
+    fn default() -> Self {
+        Self::CTOR_DEFAULT
+    }
+}
+
+/// 一次 APPLY 色写结果（事实④/⑤ 各 setter 副作用差异的可执行形）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ColorApplyOutcome {
+    /// 变值才写（主色 setter；未变＝false——无任何副作用）。
+    pub written: bool,
+    /// 域B bit1 置位（高亮/禁用 setter 置、主色不置）。
+    pub domain_b_custom_present: bool,
+    /// 旗标块 0x80 置位（仅禁用 setter）。
+    pub flag_disabled_applied: bool,
+    /// 脏 `+0x23c=1`（写发生时）。
+    pub dirty: bool,
+}
+
+/// 主色写（`FUN_6f0aa210`：**变值才写**＋脏，无域B 位、无旗标位）。
+pub fn apply_color(colors: &mut TextRuntimeColors, argb: u32) -> ColorApplyOutcome {
+    if colors.color == argb {
+        return ColorApplyOutcome {
+            written: false,
+            domain_b_custom_present: false,
+            flag_disabled_applied: false,
+            dirty: false,
+        };
+    }
+    colors.color = argb;
+    ColorApplyOutcome {
+        written: true,
+        domain_b_custom_present: false,
+        flag_disabled_applied: false,
+        dirty: true,
+    }
+}
+
+/// 高亮色写（`FUN_6f0aa280`：写+域B bit1+脏）。
+pub fn apply_highlight(colors: &mut TextRuntimeColors, argb: u32) -> ColorApplyOutcome {
+    colors.highlight = argb;
+    ColorApplyOutcome {
+        written: true,
+        domain_b_custom_present: true,
+        flag_disabled_applied: false,
+        dirty: true,
+    }
+}
+
+/// 禁用色写（`FUN_6f0aa240`：写+域B(1)+旗标块 0x80+脏）。
+pub fn apply_disabled(colors: &mut TextRuntimeColors, argb: u32) -> ColorApplyOutcome {
+    colors.disabled = argb;
+    ColorApplyOutcome {
+        written: true,
+        domain_b_custom_present: true,
+        flag_disabled_applied: true,
+        dirty: true,
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 四、三态挑选 + 灰化（事实⑤ 真值表）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 槽66 三态挑选结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateColorSelection {
+    /// 正常（active，无高亮）＝`rt+0x1f4` 主色。
+    Normal { argb: u32 },
+    /// 高亮＝`rt+0x1f8`（旗标 0x200∧悬停 ∨ 域B bit1∧按下）。
+    Highlight { argb: u32 },
+    /// 禁用＝`rt+0x1fc`（非激活 ∧ 旗标 0x80 禁用色已施加）。
+    Disabled { argb: u32 },
+    /// 灰化＝主色亮度式（非激活 ∧ 无禁用色施加位；保 A 通道）。
+    Grayed { argb: u32 },
+}
+
+/// 灰化（`FUN_6f0a9700`：`gray=(R·0x1c+G·0x97+B·0x4d)>>8` 写 RGB 保 A）。
+pub fn gray_out(argb: u32) -> u32 {
+    let r = argb >> 24 & 0xff;
+    let g = argb >> 16 & 0xff;
+    let b = argb >> 8 & 0xff;
+    let gray = (r * 0x1c + g * 0x97 + b * 0x4d) >> 8;
+    (gray << 24) | (gray << 16) | (gray << 8) | (argb & 0xff)
+}
+
+/// 槽66 三态挑选（事实⑤ 真值表；`a_cur`/`b_cur`＝域A/域B 当前位，
+/// `flags`＝旗标块现值〔FDF FontFlags 与运行施加位 0x80/0x10 混合域〕）。
+pub fn select_state_color(
+    a_cur: u32,
+    b_cur: u32,
+    flags: u32,
+    colors: &TextRuntimeColors,
+) -> StateColorSelection {
+    if a_cur & ACTIVE == 0 {
+        // 非激活：禁用色已施加位优先，否则主色灰化。
+        if flags & FLAG_DISABLED_APPLIED != 0 {
+            StateColorSelection::Disabled {
+                argb: colors.disabled,
+            }
+        } else {
+            StateColorSelection::Grayed {
+                argb: gray_out(colors.color),
+            }
+        }
+    } else {
+        // 激活：高亮两条件或，否则主色。
+        let hover_hilite = flags & FLAG_HIGHLIGHT_ON_MOUSEOVER != 0 && a_cur & HOVER != 0;
+        let press_custom = b_cur & DOMAIN_B_CUSTOM_COLOR_PRESENT != 0 && a_cur & PRESSED != 0;
+        if hover_hilite || press_custom {
+            StateColorSelection::Highlight {
+                argb: colors.highlight,
+            }
+        } else {
+            StateColorSelection::Normal { argb: colors.color }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 五、帧 alpha 字节（事实⑤/E-0224⑤：SetAlpha FUN_6f09ca50）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 帧 alpha 字节域（`this+0xac`，0..255；色低字节**替换**非乘法）。
+pub const FRAME_ALPHA_OFF: u32 = 0xac;
+
+/// SetAlpha 体（`FUN_6f09ca50(byte,propagate)`；callers 30+ 含槽55 CMainMenu
+/// `FUN_6f2be270` 与装配带 `FUN_6f095690`；对局带第二写站 `FUN_6f3718e0` 体沿留⑤）。
+pub const SET_ALPHA_FN: u32 = 0x6f09_ca50;
+
+/// SetAlpha 通知槽（`vt+0xa4`）。
+pub const NOTIFY_ALPHA_CHANGED_SLOT: u32 = 0xa4;
+
+/// 子链递归域（`this+0x1c`）。
+pub const ALPHA_CHILD_CHAIN_OFF: u32 = 0x1c;
+
+/// SetAlpha 动作（事实⑤ 体序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetAlphaAction {
+    /// 写 `this+0xac`（门通过时；值同也走序列——门即序）。
+    Write { byte: u8 },
+    /// `vt+0xa4` 通知。
+    Notify,
+    /// 子链（`this+0x1c`）递归传播。
+    PropagateChildren,
+}
+
+/// SetAlpha 门（`propagate∨byte≠当前`；未过门＝完全无操作）。
+pub fn set_alpha_passes(byte: u8, propagate: bool, current: u8) -> bool {
+    propagate || byte != current
+}
+
+/// SetAlpha 体序（门通过 → 写 → 通知 → 子链递归）。
+pub fn set_alpha(byte: u8, propagate: bool, current: u8) -> Vec<SetAlphaAction> {
+    if !set_alpha_passes(byte, propagate, current) {
+        return Vec::new();
+    }
+    vec![
+        SetAlphaAction::Write { byte },
+        SetAlphaAction::Notify,
+        SetAlphaAction::PropagateChildren,
+    ]
+}
+
+/// 色低字节替换（事实⑤：`MOV AL,[ESI+0xac]`→局部低字节——CONCAT13 替换）。
+pub fn apply_frame_alpha(argb: u32, frame_alpha: u8) -> u32 {
+    argb & !0xff | frame_alpha as u32
+}
