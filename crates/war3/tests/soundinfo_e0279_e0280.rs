@@ -1,0 +1,242 @@
+//! E-0279/E-0280 消费刀+D5 验收·证据检查：单位音效变体表 → E-0280 选择核
+//! → 池装载（E-0237 多法链解码）→ 播放——真档语料锚 headless 全链。
+//!
+//! 消费面：
+//! - E-0279（事实② UnitAckSounds.slk 15 列/1155 行/Peasant 锚/Flags 恒一值；
+//!   全路径=DirectoryBase+FileName）；
+//! - E-0280（选择核三模式+池尾序号记忆）；
+//! - E-0237（多法链 WAV 解码——PeasantWhat/PeasantDeath 族语料在档）；
+//! - E-0130（胜出档逐文件 SHA-256 主清单——slk 哈希门）。
+//!
+//! 边界：死亡音不在 SoundInfo（E-0279 边界①）——PeasantDeath 以档内全路径
+//! 直查形沿 audio_pool 族契约验收。真机声音输出归 TR-HARNESS。
+
+mod common;
+
+use std::path::Path;
+
+use war3::assetflow::AssetFlow;
+use war3::audio::{
+    AudioDirector, AudioPool, LoopFrameState, NameResolver, PlayChannel, PlayRequest,
+    RecordingBackend, SoundKind, SoundSource, VariantMode,
+};
+use war3::mpq::{Archive, CryptTable};
+use war3::soundinfo::{
+    SoundInfoTable, UNIT_ACK_DATA_ROWS, UNIT_ACK_FLAGS_VALUE, UNIT_ACK_PATH, UNIT_ACK_SHA256,
+};
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let d = common::sha256(bytes);
+    let mut s = String::with_capacity(64);
+    for b in d {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+/// E-0130 生效链四源（War3Patch(8)→War3xLocal(3)→War3x(1)→war3(0)）。
+fn full_flow() -> AssetFlow {
+    let roots = ["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"];
+    let paths: Vec<_> = roots.iter().map(|r| Path::new(CORPUS).join(r)).collect();
+    AssetFlow::open(&paths).expect("四源开档")
+}
+
+fn load_unit_ack() -> SoundInfoTable {
+    let mut archive =
+        Archive::open(&Path::new(CORPUS).join("War3Patch.mpq")).expect("War3Patch 开档");
+    let crypt = CryptTable::new();
+    let bytes = archive
+        .read_file(&crypt, UNIT_ACK_PATH.as_bytes())
+        .unwrap_or_else(|e| panic!("抽取 {UNIT_ACK_PATH} 失败：{e}"));
+    assert_eq!(
+        sha256_hex(&bytes),
+        UNIT_ACK_SHA256,
+        "UnitAckSounds.slk 哈希与 E-0130/E-0279 登记值不符"
+    );
+    SoundInfoTable::load(&bytes).expect("SoundInfo 表装载")
+}
+
+fn director() -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
+    AudioDirector {
+        backend: RecordingBackend::new(),
+        resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
+        master_flags: 0,
+        master_alt_gate: true,
+        listener: [0.0; 3],
+        cutoff_cap: 0.0,
+        loop_frame: LoopFrameState {
+            flag: false,
+            handle: 0,
+        },
+        ui_volume: None,
+        music_load_failed: false,
+        session_present: false,
+    }
+}
+
+fn req() -> PlayRequest {
+    PlayRequest {
+        channel: PlayChannel::Sample,
+        name: String::new(),
+        volume: 1.0,
+        priority: 0,
+        flags: 0,
+        class_tag: 0,
+        looping: false,
+        position3d: None,
+    }
+}
+
+/// 表形态锚（E-0279 事实②）：1155 行/Peasant 变体锚/全路径拼接/Flags
+/// 恒一值/死亡音缺席（边界①）。
+#[test]
+fn table_shape_anchors() {
+    let table = load_unit_ack();
+    assert_eq!(table.len(), UNIT_ACK_DATA_ROWS, "数据行数");
+    let what = table.entry("PeasantWhat").expect("PeasantWhat");
+    assert_eq!(
+        what.files,
+        vec![
+            "PeasantWhat1.wav",
+            "PeasantWhat2.wav",
+            "PeasantWhat3.wav",
+            "PeasantWhat4.wav"
+        ],
+        "FileNames 逗号切分（档内行序）"
+    );
+    assert_eq!(what.dir_base, "Units\\Human\\Peasant\\", "DirectoryBase");
+    assert_eq!(
+        what.variant_paths(),
+        vec![
+            "Units\\Human\\Peasant\\PeasantWhat1.wav",
+            "Units\\Human\\Peasant\\PeasantWhat2.wav",
+            "Units\\Human\\Peasant\\PeasantWhat3.wav",
+            "Units\\Human\\Peasant\\PeasantWhat4.wav"
+        ],
+        "全路径=DirectoryBase+FileName"
+    );
+    assert_eq!(table.entry("PeasantReady").expect("单变体").files.len(), 1);
+    assert_eq!(
+        table.entry("ArthasWhat").expect("Arthas 锚").flags,
+        UNIT_ACK_FLAGS_VALUE,
+        "Flags 列恒一值（1155/1155 普查）"
+    );
+    assert!(
+        table.entry("PeasantDeath").is_none(),
+        "死亡音不在 SoundInfo（E-0279 边界①——走单位数据域）"
+    );
+}
+
+/// D5 验收：真档标签 → 选择核 → 多法链解码 → 池驻留 → 播放——headless
+/// 全链（事件序+资源哈希断言面；RecordingBackend 替身）。
+#[test]
+fn d5_label_to_play_full_chain() {
+    let table = load_unit_ack();
+    let mut flow = full_flow();
+    let mut pool = AudioPool::new();
+    let mut dir = director();
+    let r = req();
+    // PeasantWhat（4 变体）：随机核注入确定性 rand=0 → hi32(0×4)=0 → 变体 1。
+    let p1 = dir.play_unit_sound_label_pooled(
+        &mut pool,
+        &mut flow,
+        &table,
+        "PeasantWhat",
+        &r,
+        VariantMode::Random,
+        || 0,
+    );
+    assert!(p1.played(), "首播受理");
+    assert_eq!(p1.name, "Units\\Human\\Peasant\\PeasantWhat1.wav");
+    let s1 = p1.pooled.expect("池装载（E-0237 多法链解码）");
+    match s1.kind {
+        SoundKind::Wav(w) => {
+            assert_eq!(w.channels, 1, "Peasant 单通道");
+            assert!(w.sample_rate_hz > 0, "采样率机械解析非零");
+            assert!(w.data_len > 0, "data 载荷长非零");
+        }
+        SoundKind::Opaque { .. } => unreachable!("PeasantWhat 为 WAV"),
+    }
+    // 顺序核：第二次播放推进到变体 2（尾序号记忆跨模式共用）。
+    let p2 = dir.play_unit_sound_label_pooled(
+        &mut pool,
+        &mut flow,
+        &table,
+        "PeasantWhat",
+        &r,
+        VariantMode::Sequential,
+        || 0,
+    );
+    assert_eq!(p2.name, "Units\\Human\\Peasant\\PeasantWhat2.wav");
+    assert!(p2.pooled.is_some(), "变体 2 首载");
+    // 池查重：变体 1 复用（零新装载）。
+    let loads_after_2 = pool.loads;
+    let p1b = dir.play_unit_sound_label_pooled(
+        &mut pool,
+        &mut flow,
+        &table,
+        "PeasantWhat",
+        &r,
+        VariantMode::Explicit(0),
+        || 0,
+    );
+    assert_eq!(p1b.name, "Units\\Human\\Peasant\\PeasantWhat1.wav");
+    assert_eq!(pool.loads, loads_after_2, "变体 1 已驻留复用");
+    // PeasantReady（单变体）：count==1 → 0 不抽 RNG。
+    let pr = dir.play_unit_sound_label_pooled(
+        &mut pool,
+        &mut flow,
+        &table,
+        "PeasantReady",
+        &r,
+        VariantMode::Random,
+        || 0,
+    );
+    assert_eq!(pr.name, "Units\\Human\\Peasant\\PeasantReady1.wav");
+    assert!(pr.played());
+    // 标签 miss：显式 Missing（零装载零播放）。
+    let miss = dir.play_unit_sound_label_pooled(
+        &mut pool,
+        &mut flow,
+        &table,
+        "NoSuchLabel",
+        &r,
+        VariantMode::Random,
+        || 0,
+    );
+    assert!(!miss.played() && miss.pooled.is_none());
+    assert!(matches!(
+        miss.error,
+        Some(war3::audio::AudioPoolError::Missing(_))
+    ));
+    // PeasantDeath（边界①：档内全路径直查形——audio_pool 族契约）真档解码锚。
+    let mut death_req = req();
+    death_req.name = "Units\\Human\\Peasant\\PeasantDeath.wav".to_string();
+    let death = dir.play_unit_sound_pooled(&mut pool, &mut flow, &death_req);
+    assert!(death.played(), "PeasantDeath 池装载+受理");
+    // 后端序：变体 1→变体 2→变体 1（显式）→Ready→Death。
+    let names: Vec<&str> = dir
+        .backend
+        .calls
+        .iter()
+        .filter_map(|c| match c {
+            war3::audio::BackendCall::Play(r, _) => Some(r.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            "Units\\Human\\Peasant\\PeasantWhat1.wav",
+            "Units\\Human\\Peasant\\PeasantWhat2.wav",
+            "Units\\Human\\Peasant\\PeasantWhat1.wav",
+            "Units\\Human\\Peasant\\PeasantReady1.wav",
+            "Units\\Human\\Peasant\\PeasantDeath.wav",
+        ]
+    );
+}

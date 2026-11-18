@@ -1,0 +1,177 @@
+//! UI\SoundInfo 单位音效变体表（E-0279）：标签 → 变体文件表（逗号切分）
+//! 与 DirectoryBase 全路径拼接——`FUN_6f3327a0`（E-0280 变体选择核）的
+//! 变体表数据源消费面。
+//!
+//! 证据：E-0279（事实② UnitAckSounds.slk 15 列形态/1155 数据行/Peasant
+//! 锚行+Flags 恒一值普查；事实① 12 路径串@0x6f989104..0x6f98948c 无
+//! 扩展名+主指针数组 0x6f988698；事实③ 装载族 CSoundManagerI.cpp）+
+//! E-0130（胜出档逐文件 SHA-256 主清单行——真档回放哈希门）。
+//!
+//! 产品语义分界（不猜原则）：
+//! - 列名→索引按行 0 表头（语料惯例）；缺列=该列缺席（不默认）。
+//! - 数值/旗标列（Volume/Pitch/Priority/Channel/Flags/…）**原文承载**
+//!   （字符串格）——文本旗标→位域映射体未取证（E-0279 未决②），播放侧
+//!   flags=显式输入（E-0280 三模式）。
+//! - 全路径=DirectoryBase+FileName（Arthas 例锚）；FileNames 逗号切分
+//!   空段忽略。
+//! - 死亡音不在本表（E-0279 边界①：Peasant 死亡族零命中——走单位数据域）。
+
+use std::collections::BTreeMap;
+
+use crate::slk::parse_slk;
+
+/// 单位确认音表胜出档内路径（War3Patch.mpq）。
+pub const UNIT_ACK_PATH: &str = "UI\\SoundInfo\\UnitAckSounds.slk";
+/// 胜出档 sha256（E-0130 主清单行 = E-0279 探针同值）。
+pub const UNIT_ACK_SHA256: &str =
+    "1b9c0d2ccd6379a427a3b67f5816a749d9dd46dee561e5a9a31343e53d5732c7";
+/// 数据行数（B;X15;Y1156 → 1155 数据行+1 表头）。
+pub const UNIT_ACK_DATA_ROWS: usize = 1155;
+/// 全体数据行 Flags 列恒一值（E-0279 事实② 普查）。
+pub const UNIT_ACK_FLAGS_VALUE: &str = "WANT3D,NODUPEUSERNAMES,CHANNELFULLPREEMPT,RANDOMPITCH";
+
+/// 一行单位音效条目（15 列中消费侧承载列；数值列原文格）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct SoundInfoEntry {
+    /// X1 SoundName——变体表键（`FUN_6f3327a0` 消费的声音对象键）。
+    pub label: String,
+    /// X2 FileNames 逗号切分（顺序=档内行序，选择核按索引消费）。
+    pub files: Vec<String>,
+    /// X3 DirectoryBase（全路径前缀）。
+    pub dir_base: String,
+    /// X4 Volume（原文格）。
+    pub volume: String,
+    /// X5 Pitch（原文格）。
+    pub pitch: String,
+    /// X7 Priority（原文格；↔播放核 +0x38 基值读法=E-0279 事实② 对位假设面）。
+    pub priority: String,
+    /// X8 Channel（原文格）。
+    pub channel: String,
+    /// X9 Flags 文本旗标串（原文格；→位域映射体未证=E-0279 未决②）。
+    pub flags: String,
+    /// X12 DistanceCutoff（原文格；↔3D 裁剪上限 +0x50 对位假设面）。
+    pub distance_cutoff: String,
+}
+
+impl SoundInfoEntry {
+    /// 变体全路径表（DirectoryBase+FileName；Arthas 例锚：
+    /// `Units\Human\Arthas\`+`ArthasWhat1.wav`）。
+    pub fn variant_paths(&self) -> Vec<String> {
+        self.files
+            .iter()
+            .map(|f| format!("{}{}", self.dir_base, f))
+            .collect()
+    }
+}
+
+/// 变体表装载错误面。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SoundInfoError {
+    /// SLK 文法层错误（`slk::SlkError` 透传）。
+    Slk(String),
+    /// 表头缺列（列名清单在串）。
+    MissingColumns(String),
+}
+
+impl std::fmt::Display for SoundInfoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Slk(d) => write!(f, "SoundInfo SLK 解析失败: {d}"),
+            Self::MissingColumns(c) => write!(f, "SoundInfo 表头缺列: {c}"),
+        }
+    }
+}
+
+impl std::error::Error for SoundInfoError {}
+
+/// 单位音效变体表（标签 → 条目；重复标签后行覆写前行——SLK 行键索引
+/// 惯例，objdb 同法）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct SoundInfoTable {
+    entries: BTreeMap<String, SoundInfoEntry>,
+}
+
+fn cell_str(doc: &crate::slk::SlkDoc<'_>, col: usize, row: usize) -> String {
+    doc.cell(col, row)
+        .map(|c| String::from_utf8_lossy(c.value).into_owned())
+        .unwrap_or_default()
+}
+
+impl SoundInfoTable {
+    /// 从档字节装载（解析=`slk::parse_slk`；列按行 0 表头名索引；行 0
+    /// 表头不入条目）。SoundName/FileNames/DirectoryBase 三列必备
+    /// （缺=显式错误——本表消费下限）。
+    pub fn load(bytes: &[u8]) -> Result<Self, SoundInfoError> {
+        let doc = parse_slk(bytes).map_err(|e| SoundInfoError::Slk(e.to_string()))?;
+        let (max_row, max_col) = doc.extent();
+        let col = |name: &str| -> Option<usize> {
+            (0..=max_col).find(|&c| doc.column_name(c) == Some(name.as_bytes()))
+        };
+        let c_label = col("SoundName")
+            .ok_or_else(|| SoundInfoError::MissingColumns("SoundName".to_string()))?;
+        let c_files = col("FileNames")
+            .ok_or_else(|| SoundInfoError::MissingColumns("FileNames".to_string()))?;
+        let c_dir = col("DirectoryBase")
+            .ok_or_else(|| SoundInfoError::MissingColumns("DirectoryBase".to_string()))?;
+        let (c_vol, c_pitch, c_prio, c_chan, c_flags, c_cut) = (
+            col("Volume").unwrap_or(usize::MAX),
+            col("Pitch").unwrap_or(usize::MAX),
+            col("Priority").unwrap_or(usize::MAX),
+            col("Channel").unwrap_or(usize::MAX),
+            col("Flags").unwrap_or(usize::MAX),
+            col("DistanceCutoff").unwrap_or(usize::MAX),
+        );
+        let mut entries = BTreeMap::new();
+        for r in 1..=max_row {
+            let label = cell_str(&doc, c_label, r);
+            if label.is_empty() {
+                continue;
+            }
+            let files: Vec<String> = cell_str(&doc, c_files, r)
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .collect();
+            let pick = |c: usize| -> String {
+                if c == usize::MAX {
+                    String::new()
+                } else {
+                    cell_str(&doc, c, r)
+                }
+            };
+            let entry = SoundInfoEntry {
+                label: label.clone(),
+                files,
+                dir_base: cell_str(&doc, c_dir, r),
+                volume: pick(c_vol),
+                pitch: pick(c_pitch),
+                priority: pick(c_prio),
+                channel: pick(c_chan),
+                flags: pick(c_flags),
+                distance_cutoff: pick(c_cut),
+            };
+            entries.insert(label, entry);
+        }
+        Ok(Self { entries })
+    }
+
+    /// 标签查询（miss=None——引擎查表 miss 同形）。
+    pub fn entry(&self, label: &str) -> Option<&SoundInfoEntry> {
+        self.entries.get(label)
+    }
+
+    /// 条目数（断言面）。
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 空表判。
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// 标签清单（断言/诊断面）。
+    pub fn labels(&self) -> Vec<&str> {
+        self.entries.keys().map(String::as_str).collect()
+    }
+}

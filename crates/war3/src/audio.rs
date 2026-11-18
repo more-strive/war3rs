@@ -1377,6 +1377,33 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         play
     }
 
+    /// 单位音效标签全链（E-0279 变体表数据源接入 E-0280 选择核）：
+    /// 标签查表 [`soundinfo::SoundInfoTable`]（miss = 资源缺失面
+    /// [`AudioPoolError::Missing`]，不播不装载）→ 条目变体全路径表
+    /// （`DirectoryBase`+`FileNames`）→ [`Self::play_unit_sound_variant_pooled`]
+    /// 全链。flags 取值归调用方显式输入（E-0279 未决②：文本旗标→位域
+    /// 映射体未证不折算）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn play_unit_sound_label_pooled<S: SoundSource + ?Sized>(
+        &mut self,
+        pool: &mut AudioPool,
+        source: &mut S,
+        table: &crate::soundinfo::SoundInfoTable,
+        label: &str,
+        req: &PlayRequest,
+        mode: VariantMode,
+        rand: impl FnMut() -> u32,
+    ) -> PooledPlay {
+        let Some(entry) = table.entry(label) else {
+            // 标签 miss = 资源缺失（池消费视角统一面）；零装载零播放。
+            let mut play = PooledPlay::empty(SoundFamily::Unit, label);
+            play.error = Some(AudioPoolError::Missing(label.to_string()));
+            return play;
+        };
+        let variants = entry.variant_paths();
+        self.play_unit_sound_variant_pooled(pool, source, label, &variants, req, mode, rand)
+    }
+
     /// 事件音效契约（E-0129 事实③ [`chain::CLICK_FIND`]→[`chain::CHECK_FIND`]
     /// 门序 + 池装载步）：bit3 总门 → 资产域解析（miss 回退原名）→ **池装载**
     /// （失败零播放——原版引擎 open 失败同型）→ Sample 播放（复选路 bit8 →

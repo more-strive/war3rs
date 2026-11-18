@@ -137,6 +137,7 @@ pub mod save;
 pub mod script_runtime;
 pub mod session_runtime;
 pub mod slk;
+pub mod soundinfo;
 pub mod storm;
 pub mod tga;
 pub mod tick_consumers;

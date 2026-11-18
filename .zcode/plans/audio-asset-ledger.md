@@ -48,3 +48,19 @@
 - 验证：cursor_skin_e0130 2/2（文法层+真档回放五节对表+四种族 .mdx/.blp war3.mpq 逐名命中）+回归 window_cursor_e0130 3/3；clippy 零新警。
 - 登记：e0130.md 消费注记二+EVIDENCE E-0130 开发列追加+TRACKS 未归线行改「已消费落码」。
 - 沿留：未决⑤ 余七体/未决⑥ 对局内光标族（P2）=运行期装载/切换面。
+
+### 轮 4：D2 消费+D5 验收（E-0279，纯消费零新 job）
+
+- 落码：soundinfo.rs 新模块（SoundInfoEntry 原文格承载+variant_paths+SoundInfoTable::load 走 slk::parse_slk；lib.rs 一行注册）+audio.rs play_unit_sound_label_pooled（标签 miss=显式 Missing→变体表→E-0280 全链）。
+- D5 验收：soundinfo_e0279_e0280 2/2——表形态锚（1155/PeasantWhat 4 变体全路径/Ready 单变体/Flags 恒一值/PeasantDeath 缺席=边界①）+真档全链（slk 哈希门→E-0237 多法链解码→池→RecordingBackend；随机/顺序/显式/单变体/miss/PeasantDeath 直查；五步后端序）。
+- 验证：音频族五套件 27 测全绿（soundinfo 2/audio_variant 6/audio_pool 10/audio_backend 4/audio_e0129 5）；clippy 触及零新警。
+- 登记：e0279.md 消费注记+EVIDENCE E-0279 开发列+TRACKS 认领行已收注记。
+
+## DoD 判停（2026-11-18）
+
+- D1 ✓：E-0280 取证（abe26c36）+消费（d2906229）。
+- D2 ✓：E-0279 取证（abe26c36）+消费+验收（本刀）。
+- D3 ✓：E-0130 面二半条消费（a1acecec）。
+- D4 ✓：E-0151 运行期=外部阻塞面只登记不领（TRACKS TR-AUDIO 待取证行在案：+0x10e 队列生产者、负缓存活插入路径消费端；认领行注记「只登记不领」）。
+- D5 ✓：真档语料锚 解码→池→播放 headless 全绿（soundinfo_e0279_e0280::d5_label_to_play_full_chain）。
+- 未决新增沿留：E-0280①（da10 +0x70 asm 裁决）/E-0279①..④（旗标映射体/主表遍历体/.slk 拼接体/死亡音单位数据域）。
