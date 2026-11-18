@@ -56,10 +56,12 @@ fn mul(a: &Xform, b: &Xform) -> Xform {
     let mut o = [0.0f32; 16];
     for c in 0..4 {
         for r in 0..4 {
-            o[c * 4 + r] = b[r] * a[c * 4]
-                + b[4 + r] * a[c * 4 + 1]
-                + b[8 + r] * a[c * 4 + 2]
-                + b[12 + r] * a[c * 4 + 3];
+            // 列主序 A·B：eval_node 传入 parent、local；反序会把子平移
+            // 留在世界轴，纯平移测试因可交换而无法检出。
+            o[c * 4 + r] = a[r] * b[c * 4]
+                + a[4 + r] * b[c * 4 + 1]
+                + a[8 + r] * b[c * 4 + 2]
+                + a[12 + r] * b[c * 4 + 3];
         }
     }
     o
@@ -762,6 +764,38 @@ mod tests {
         let w = [IDENTITY];
         let v = skin_vertex([1.0, 2.0, 3.0], 0, &w);
         assert_eq!(v, [1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn parent_rotation_scale_transforms_child_translation() {
+        // 父：Rz(90°)·S(2,3,1)，再平移 (10,20,30)。
+        // 子：局部平移 (1,2,3)。独立手算：(10-3*2,20+2*1,30+3)。
+        let parent = [
+            0.0, 2.0, 0.0, 0.0, -3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 10.0, 20.0, 30.0, 1.0,
+        ];
+        let mut local = IDENTITY;
+        local[12..15].copy_from_slice(&[1.0, 2.0, 3.0]);
+        let world = mul(&parent, &local);
+        assert_eq!(skin_vertex([0.0; 3], 0, &[world]), [4.0, 22.0, 33.0]);
+        assert_eq!(skin_vertex([1.0, 0.0, 0.0], 0, &[world]), [4.0, 24.0, 33.0]);
+    }
+
+    #[test]
+    fn skeleton_parent_scale_applies_to_child_local_offset() {
+        let mut parent = synth_node(0, 0xffff_ffff, None);
+        parent.scale = Some(crate::model::KeyTrackF32 {
+            line_type: 0,
+            global_seq_id: 0xffff_ffff,
+            frames: vec![crate::model::KeyFrameF32 {
+                time: 0,
+                values: vec![2.0, 3.0, 4.0],
+                tangents: vec![],
+            }],
+        });
+        let mut m = MdlxModel::default();
+        m.helpers = vec![parent, synth_node(1, 0, Some(5.0))];
+        let world = Skeleton::build(&m).evaluate(0.0);
+        assert_eq!(skin_vertex([1.0, 1.0, 1.0], 1, &world), [12.0, 3.0, 4.0]);
     }
 
     /// 合成 gen 核（最小区分：id/parent/平移轨）。

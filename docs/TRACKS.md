@@ -137,6 +137,8 @@ ont.gid/.exp/.clh/.ccd**——Storm!279 读+srand(0x150b) rand 流解码〔msvcr
 
 ## TR-RENDER 渲染线 S*｜P1-P2（方向档：docs/RENDER.md）
 
+- **2026-11-18 菜单失真审计（w13）**：骨架 parent×local 内部乘序纠错；文件 PTYP→设备图元映射降级待证。原始依据、未决与验证见 E-0235 档尾及 `.zcode/plans/menu-fidelity-audit-20261118.md`；不作为菜单外观一致性验收。
+
 范围：E-0011/0012/0018/0022/0045/0046/0051/0056/0057/0106/0112/0124/0131/0134/0135/0139/0140/0142/0143/0174/0175（G1·gamma 静态残项）/0216（呈现环整面）。/0222（layout supplementary evidence: six-evaluator family + SetPoint writer）/0226（渲染带收尾②③）
 
 - 可写刀：—（**E-0216 帧树呈现刀已落码 d8cb673**〔2026-11-12 写码窗B：render/frameui.rs 槽9 序 DrawList+fdf::layout QuadEval 求值+FramePipeline 多 quad WARP 离屏像素锚（真档 BLP 逐纹素对拍双跑同值）+shell ContentHook 接线；消费新发现=主菜单六 Backdrop 垂直重叠指向 E-0143 新锚五体符号面/E-0140 未决⑤ y 符号空洞、中行/中列单锚帧不可解待新锚取证——补证刀候选；CSimpleTexture 最终 quad 参数（颜色调制/UV 子矩形/边框九宫）=未决消费刀〕，渲染写码队列余=补证/消费刀）。——**P1 前端实装班线二设备层三刀已落码（2026-11-12）：CGxDevice trait+双后端形状 5a0b656（render::device：基/OGL/D3D 三表 45 槽编入+锚七槽 trait 面）+GL 初始态重放 5e9254a（initial_state.rs：E-0022 序转录+§⑨脏队列 flush 接入）+gamma 链 ec70d35（gamma.rs：§⑩ 模型→SetDeviceGammaRamp/SetGammaRamp 双后端落点+重应用四点）**
