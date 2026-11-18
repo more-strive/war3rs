@@ -881,6 +881,10 @@ pub struct TickExecCore {
     /// 窗口置、回收位清（FUN_6f2662e0 对应面）。与 ctx_slot5 分立——timer
     /// fire 的槽 5=timer 句柄域，不与脚本事件源混同。无 fire 上下文=None。
     ctx_event_source: Option<i32>,
+    /// fire 窗口当前事件键（E-0269 §8：GetTrainedUnit/GetSoldUnit 字节
+    /// 直读=`CALL 0x6f1e5d90 取当前键→+0x80200→减段键→JZ 匹配臂→返源`
+    /// ——与源槽同窗同置同清）。
+    ctx_event_key: Option<u32>,
     next_seq: u32,
     next_timer_handle: i32,
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
@@ -1005,6 +1009,7 @@ impl TickExecCore {
             targets: BTreeMap::new(),
             ctx_slot5: None,
             ctx_event_source: None,
+            ctx_event_key: None,
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
@@ -1317,6 +1322,13 @@ impl TickExecCore {
         if let Some(rec) = self.units.get_mut(&unit) {
             rec.type_flags_1fc = flags;
         }
+    }
+
+    /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
+    /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
+    pub fn set_event_ctx(&mut self, key: u32, source: i32) {
+        self.ctx_event_key = Some(key);
+        self.ctx_event_source = Some(source);
     }
 
     /// 玩家观察者标志注入（IsPlayerObserver 显式输入面）。
@@ -1951,6 +1963,23 @@ impl NativeBridge for TickExecCore {
                     trigger_events::va_e0263::FN_FIRE_CORE,
                 )),
             },
+            // GetTrainedUnit 0x6f1e5b70/GetSoldUnit 0x6f1e4b60（E-0269 §8
+            // 字节直读 48B×2）：CALL 0x6f1e5d90 取当前键→+0x80200→减段键
+            // {Trained:0x80222=EVENT_PLAYER_UNIT_TRAIN_FINISH〔与 melee 测试
+            // TRAIN_FINISH=34→0x80222 互证〕/Sold:0x8030d}→JZ 匹配臂→
+            // 解析返源单位；**不匹配臂→0**（非结构化拒——asm 明确返 0）。
+            "GetTrainedUnit" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_source) {
+                    (Some(0x80222), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
+            "GetSoldUnit" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_source) {
+                    (Some(0x8030d), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
             // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
             // DestroyTrigger 同策略结构化拒）。
             "DestroyTimer" => Err(unsupported(
@@ -3550,6 +3579,7 @@ impl TickExecDomain {
             // (source,1) 源句柄注册面——GetTriggerUnit 读回；ctx 压槽3=
             // 分发宿主对象=形状登记不落地）。
             self.core.ctx_event_source = Some(unit);
+            self.core.ctx_event_key = Some(*key);
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
@@ -3574,6 +3604,7 @@ impl TickExecDomain {
             }
             // 回收位（FUN_6f2662e0 对应面——窗口收口清）。
             self.core.ctx_event_source = None;
+            self.core.ctx_event_key = None;
             keys.push(DeathKeyReport {
                 key: *key,
                 bucket: death_bucket(*key),

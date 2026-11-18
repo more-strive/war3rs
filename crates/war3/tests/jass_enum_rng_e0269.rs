@@ -427,3 +427,27 @@ fn is_unit_type_and_observer_bridge() {
         1
     );
 }
+
+// ===== 9) GetTrainedUnit/GetSoldUnit 键匹配读（E-0269 §8 字节直读） =====
+
+#[test]
+fn trained_sold_unit_key_match_read() {
+    let mut core = TickExecCore::new();
+    // 键缺席→0（不匹配臂返 0——非结构化拒）。
+    assert_eq!(ret(core.try_call("GetTrainedUnit", &[]).unwrap()), 0);
+    assert_eq!(ret(core.try_call("GetSoldUnit", &[]).unwrap()), 0);
+    // TRAIN_FINISH 键窗：GetTrainedUnit=源、GetSoldUnit=0（异键）。
+    core.set_event_ctx(0x80222, 0x8000_1234_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetTrainedUnit", &[]).unwrap()),
+        0x8000_1234_u32 as i32
+    );
+    assert_eq!(ret(core.try_call("GetSoldUnit", &[]).unwrap()), 0);
+    // SELL 键窗：镜像。
+    core.set_event_ctx(0x8030d, 0x8000_5678_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetSoldUnit", &[]).unwrap()),
+        0x8000_5678_u32 as i32
+    );
+    assert_eq!(ret(core.try_call("GetTrainedUnit", &[]).unwrap()), 0);
+}
