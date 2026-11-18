@@ -607,3 +607,40 @@ fn is_unit_type_hero_structure_classification() {
         );
     }
 }
+
+// ===== 13) 事件源读侧三 native（E-0269 补记七 字节直读） =====
+
+#[test]
+fn event_source_reader_trio() {
+    let mut core = TickExecCore::new();
+    // GetTriggerPlayer：缺席=结构化拒；注入=读回。
+    assert!(core.try_call("GetTriggerPlayer", &[]).is_err());
+    core.set_ctx_slot3(0x3000_0002);
+    assert_eq!(
+        ret(core.try_call("GetTriggerPlayer", &[]).unwrap()),
+        0x3000_0002
+    );
+    // GetDyingUnit：死亡双桶 {0x80214,0x80235} 匹配→源；否则 0。
+    assert_eq!(ret(core.try_call("GetDyingUnit", &[]).unwrap()), 0);
+    core.set_event_ctx(0x80214, 0x8000_1111_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetDyingUnit", &[]).unwrap()),
+        0x8000_1111_u32 as i32
+    );
+    core.set_event_ctx(0x80235, 0x8000_2222_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetDyingUnit", &[]).unwrap()),
+        0x8000_2222_u32 as i32
+    );
+    core.set_event_ctx(0x80222, 0x8000_3333_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetDyingUnit", &[]).unwrap()),
+        0,
+        "非死亡键"
+    );
+    // GetKillingUnit：匹配键=killer 解析体未逐→结构化拒；不匹配→0。
+    core.set_event_ctx(0x80214, 0x8000_1111_u32 as i32);
+    assert!(core.try_call("GetKillingUnit", &[]).is_err());
+    core.set_event_ctx(0x80222, 0x8000_3333_u32 as i32);
+    assert_eq!(ret(core.try_call("GetKillingUnit", &[]).unwrap()), 0);
+}

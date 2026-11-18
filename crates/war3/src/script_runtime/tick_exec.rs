@@ -892,6 +892,11 @@ pub struct TickExecCore {
     /// 直读=`CALL 0x6f1e5d90 取当前键→+0x80200→减段键→JZ 匹配臂→返源`
     /// ——与源槽同窗同置同清）。
     ctx_event_key: Option<u32>,
+    /// ctx 槽 3（trigger player：GetTriggerPlayer 0x6f1e5df0 字节直读
+    /// 17B=`session; PUSH 3; CALL 6f26b670`——与槽 10/11 同族；fire 窗
+    /// 置位语义=player 事件桶〔E-0263 压槽3=源——桶型定源产品面待证〕，
+    /// 宿主/测试显式注入，缺省缺席=结构化拒〔GetTriggerUnit 同策〕）。
+    ctx_slot3: Option<i32>,
     next_seq: u32,
     next_timer_handle: i32,
     /// CreateGroup 产物序（GROUP_HANDLE_BASE 起；〈init〉blizzard.j 全局带
@@ -1022,6 +1027,7 @@ impl TickExecCore {
             ctx_slot5: None,
             ctx_event_source: None,
             ctx_event_key: None,
+            ctx_slot3: None,
             next_seq: 0,
             next_timer_handle: TIMER_HANDLE_BASE,
             next_group_handle: GROUP_HANDLE_BASE,
@@ -1353,6 +1359,12 @@ impl TickExecCore {
 
     /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
     /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
+    /// ctx 槽 3 注入（GetTriggerPlayer 宿主面——fire 桶型定源产品面待
+    /// 证，先例=显式注入面）。
+    pub fn set_ctx_slot3(&mut self, player: i32) {
+        self.ctx_slot3 = Some(player);
+    }
+
     /// ctx 槽 11 注入（GetEnumPlayer 宿主面——ForForce 跳板体未档）。
     pub fn set_ctx_slot11(&mut self, player: i32) {
         self.ctx_slot11 = Some(player);
@@ -2080,6 +2092,40 @@ impl NativeBridge for TickExecCore {
                     _ => 0,
                 },
             )),
+            // GetTriggerPlayer 0x6f1e5df0（E-0269 补记七 字节直读 17B）：
+            // ctx 槽 3 读回（session+PUSH 3+6f26b670——GetEnumUnit/Player
+            // 同族）；缺席=结构化拒（GetTriggerUnit 同策——引擎读 ctx 缺
+            // 席面未取证不猜 0）。
+            "GetTriggerPlayer" => match self.ctx_slot3 {
+                Some(h) => Ok(handle_slot(h)),
+                None => Err(unsupported(
+                    name,
+                    "ctx 槽 3 缺席（trigger-player 窗口——fire 桶型定源产品面待证，宿主 set_ctx_slot3 注入）",
+                    0x6f1e_5df0,
+                )),
+            },
+            // GetDyingUnit 0x6f1e2110（E-0269 补记七 字节全臂）：键∈
+            // {0x80214,0x80235}（死亡双桶——SUB 0x80214 JZ / SUB 0x21
+            // JZ 双臂）→共享源解析器（JMP 0x6f1e4e5f=GetTrainedUnit 族
+            // 同目标）→返源单位；不匹配→**0**（asm XOR/RET 直证）。
+            "GetDyingUnit" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_source) {
+                    (Some(0x80214) | Some(0x80235), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
+            // GetKillingUnit 0x6f1e2dc0（E-0269 补记七 字节全臂）：键门
+            // 同 {0x80214,0x80235}（不匹配→0 同上）——**匹配臂=killer
+            // 解析体**（evt+0x2c/0x30 击杀源对——E-0240 填充锚在档、读
+            // 侧尾调体未逐）=结构化拒（禁猜）。
+            "GetKillingUnit" => match self.ctx_event_key {
+                Some(0x80214) | Some(0x80235) => Err(unsupported(
+                    name,
+                    "killer 解析体未逐（匹配臂尾调——evt+0x2c/0x30 击杀源对读侧，E-0240 填充锚在档）",
+                    0x6f1e_2dc0,
+                )),
+                _ => Ok(handle_slot(0)),
+            },
             // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
             // DestroyTrigger 同策略结构化拒）。
             "DestroyTimer" => Err(unsupported(

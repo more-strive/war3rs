@@ -1,0 +1,13 @@
+{
+  "name": "ev-e0269i-evtreaders",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f1e20f0", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2110", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e5df0", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2dc0", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2410", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2110", "length": 48}},
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2dc0", "length": 64}}
+  ]
+}
