@@ -23,14 +23,25 @@
 //!   子链遍历（当前屏帧=按钮/边框/文字）；槽9「绘制三元组先于子链」=
 //!   E-0216①。
 //!
-//! **模型面 Pending（不造占位）**：三层内容全为 MDLX 模型，模型渲染面
-//! （MDLX 解析/顶点/材质/动画）未实现——本模块只承载**结构化解析产物**
-//! （`SpriteLayerContent::Model`）与装配契约，不发射 quad、不用纯色/生成图
-//! 替代；CModelCinematic 模式驱动面（E-0124③/E-0147⑥）另行 Pending。
+//! **模型解析面（E-0235 刀1..12 已落码）**：三层内容全为 MDLX 模型，
+//! [`load_layer_asset`] 产出结构化解析产物（`MdlxModel`）；渲染面（视口/
+//! 绘制序/帧 alpha→像素映射）未证不发射 quad、不用纯色/生成图替代；
+//! CModelCinematic 模式驱动面（E-0124③/E-0147⑥）另行 Pending。
 //!
-//! 未决沿留（E-0233 未决 1/2/5）：三层帧矩形（FUN_6f0a2c20 体+锚
-//! FUN_6f0bd750(glue+0xb4,1) 布局面未逐体）；TopLeft/TopRight 与当前屏帧的
-//! 子链序；"Color" 偏好读链供给源——均归模型渲染/后续取证窗。
+//! **三层实例与装载（2026-11-18 增补刀）**：[`SpriteLayerSet`] 镜像
+//! FUN_6f2c2d10 的 CGlueMgr 域三层——每层独立幂等门（`this+{0x190,0x194,
+//! 0x198}==0`）、尾段显隐统一施加；[`load_layer_asset`] 消费 E-0235⑧ 装载
+//! 分派体（`.mdl` 尾字符改写 `'x'`→`.mdx` 优先开档、失败还原原名重开）；
+//! [`layer_frame_eval`] 消费 E-0235⑤/E-0140③/E-0222③（bd750 子填父形=层帧
+//! SetAllPoints 到宿主布局子基 glue+0xb4——默认双锚槽 0/8→求值=宿主矩形）。
+//! 生命周期两写方（唯一已登记调用点）：CGlueMgr 构造尾
+//! `FUN_6f2c2d10(DAT_6fbe55a8=='\0')`（-loadfile 值空→显，E-0004 ctor 摘要/
+//! E-0190）；退场族 FUN_6f2e2790 `FUN_6f2c2d10(mode!=7)`（Credits mode7→隐，
+//! E-0063 callsites 0x2e27d9）。E-0273③：SetScreen 体不重建层（CGlueMgr 域
+//! 存续）——切屏重建不在本模块实现。
+//!
+//! 未决沿留（E-0233 未决 2/5）：TopLeft/TopRight 与当前屏帧的子链序；"Color"
+//! 偏好读链供给源；角层像素绘制面——均归模型渲染/后续取证窗。
 
 /// 三层初始化体 FUN_6f2c2d10（E-0004；体全文在库摘要）。
 pub const FN_LAYER_INIT: u32 = 0x6f2c_2d10;
@@ -61,6 +72,11 @@ pub const HIDE_SLOT_VA_OFF: usize = 0xd0;
 pub const SHOW_SLOT_VA_OFF: usize = 0xd4;
 /// CGlueMgr 槽11 渲染覆写（3D 背景分支后转发基类；体全文 e0004-gluemgr-overrides）。
 pub const FN_GLUEMGR_RENDER_OVERRIDE: u32 = 0x6f2d_8110;
+
+use crate::fdf::layout::{
+    AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT, DEFAULT_ANCHOR_SLOTS,
+};
+use crate::model::MdlxModel;
 
 /// 三层精灵帧标识（建序即声明序：Background→TopLeft→TopRight）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -234,3 +250,267 @@ pub fn visibility_slot(param1_zero: bool) -> usize {
 /// MainMenuLogo 版本化基名（CMainMenu 槽55 安装面，E-0166①；与三层同为
 /// war3skins 键空间模型资产——E-0233① 表）。
 pub const MENU_LOGO_BASE: &str = "MainMenuLogo";
+
+// ---------------------------------------------------------------------------
+// 三层实例与装载（FUN_6f2c2d10 运行期镜像 + E-0235⑧ 装载分派体消费面）
+// ---------------------------------------------------------------------------
+
+/// 尾扩展名探针值（FUN_6f819e50：`'.'+'M'+'D'` 大小写不敏感〔&0xdf〕后
+/// `'L'`→0〔.mdl〕/`'X'`→1〔.mdx〕/其他→2——E-0235⑧）。
+pub const EXT_PROBE_MDL: u32 = 0;
+pub const EXT_PROBE_MDX: u32 = 1;
+pub const EXT_PROBE_OTHER: u32 = 2;
+
+/// 尾扩展名探针（FUN_6f819e50 消费面）：取最后一个 `'.'` 后缀，`&0xdf`
+/// 大小写不敏感比对 `M``D`，第三字符 `'L'`→0/`'X'`→1/其他→2；无 `'.'`、
+/// 后缀不足三字符或前缀不符→2。
+pub fn extension_probe(path: &str) -> u32 {
+    let bytes = path.as_bytes();
+    let Some(dot) = bytes.iter().rposition(|&b| b == b'.') else {
+        return EXT_PROBE_OTHER;
+    };
+    let suffix = &bytes[dot + 1..];
+    if suffix.len() < 3 || suffix[0] & 0xdf != b'M' || suffix[1] & 0xdf != b'D' {
+        return EXT_PROBE_OTHER;
+    }
+    match suffix[2] & 0xdf {
+        b'L' => EXT_PROBE_MDL,
+        b'X' => EXT_PROBE_MDX,
+        _ => EXT_PROBE_OTHER,
+    }
+}
+
+/// `.mdl` 尾字符改写 `'x'`（FUN_6f81ab30：键面 `.mdl` 尾字符改写 0x78→按
+/// `.mdx` 优先开档——E-0235⑧）。仅 probe==0 键面可改写；其余返回 None。
+pub fn mdx_open_path(skin_key_path: &str) -> Option<String> {
+    (extension_probe(skin_key_path) == EXT_PROBE_MDL).then(|| {
+        let mut s = skin_key_path.to_string();
+        s.pop();
+        s.push('x');
+        s
+    })
+}
+
+/// 开档路由（FUN_6f81ab30 分派消费面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpriteLayerOpenRoute {
+    /// 键面 `.mdl` 改写 `.mdx` 首开命中（E-0235⑧ 主路径——三层+Logo 语料
+    /// 全走此支：字面 `.mdl` 四档全 MISS、`.mdx` 变体在档=E-0233①/E-0183③）。
+    MdxRewrite,
+    /// 键面 `.mdx` 直开命中（probe==1 二进制直载）。
+    MdxKeyFace,
+}
+
+/// 一层资产装载结果（键解析→开档→MDLX 解析；失败分支均为结构化承载，
+/// 不伪造缺省值）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpriteLayerAsset {
+    /// 版本化键 miss（FUN_6f324ad0 解析 miss——E-0147① 负条目两段全 miss）。
+    NameMiss,
+    /// 开档+MDLX 解析成功（E-0235 刀1..12 解析核产物）。
+    Model {
+        open_path: String,
+        via: SpriteLayerOpenRoute,
+        /// 开档字节数（E-0233① 四档尺寸锚的可断言面）。
+        bytes_len: usize,
+        model: MdlxModel,
+    },
+    /// `.mdx` 首开失败→键面原名重开命中（E-0235⑧ 还原支）。重开 `.mdl`
+    /// 命中=文本模型面，**文法子系统未证**（E-0235 未决11）——结构化
+    /// Pending 不实现解析（语料零样本：字面 `.mdl` 四档全 MISS）。
+    MdlTextFace { open_path: String },
+    /// 双开档失败（`.mdx` 变体与键面原名均 miss）。
+    OpenMiss { mdx_path: String, key_path: String },
+    /// 开档命中但 MDLX 解析失败（E-0235 装载头/分节错误面承载）。
+    ParseFailed { open_path: String, error: String },
+    /// 键面非 `.mdl`/`.mdx`（探针==2）——原版该分支未证，不实现不猜。
+    KeyFaceUnclosed { probe: u32 },
+}
+
+/// 单层资产装载（E-0235⑧ FUN_6f81ab30 消费面；`read`=档案链开档闭包，
+/// 调用方绑定覆盖序）。
+pub fn load_layer_asset(
+    skin_key_path: &str,
+    mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> SpriteLayerAsset {
+    fn parse_binary(open_path: &str, bytes: &[u8], via: SpriteLayerOpenRoute) -> SpriteLayerAsset {
+        match crate::model::parse(bytes) {
+            Ok(model) => SpriteLayerAsset::Model {
+                open_path: open_path.to_string(),
+                via,
+                bytes_len: bytes.len(),
+                model,
+            },
+            Err(e) => SpriteLayerAsset::ParseFailed {
+                open_path: open_path.to_string(),
+                error: e.to_string(),
+            },
+        }
+    }
+    match extension_probe(skin_key_path) {
+        EXT_PROBE_MDL => {
+            let mdx_path = mdx_open_path(skin_key_path).expect("probe==0 键面必可改写");
+            match read(&mdx_path) {
+                Ok(bytes) => parse_binary(&mdx_path, &bytes, SpriteLayerOpenRoute::MdxRewrite),
+                Err(_) => match read(skin_key_path) {
+                    // 还原原名重开：命中即文本模型面（未证 Pending）。
+                    Ok(_) => SpriteLayerAsset::MdlTextFace {
+                        open_path: skin_key_path.to_string(),
+                    },
+                    Err(_) => SpriteLayerAsset::OpenMiss {
+                        mdx_path,
+                        key_path: skin_key_path.to_string(),
+                    },
+                },
+            }
+        }
+        EXT_PROBE_MDX => match read(skin_key_path) {
+            Ok(bytes) => parse_binary(skin_key_path, &bytes, SpriteLayerOpenRoute::MdxKeyFace),
+            Err(_) => SpriteLayerAsset::OpenMiss {
+                mdx_path: skin_key_path.to_string(),
+                key_path: skin_key_path.to_string(),
+            },
+        },
+        probe => SpriteLayerAsset::KeyFaceUnclosed { probe },
+    }
+}
+
+/// 层帧布局装配（FUN_6f0bd750(+0xb4,1) 消费面，E-0235⑤/E-0140③/E-0222③）：
+/// bd750 子填父形——默认双锚=**槽 0/8、id 0/8、偏移 (0,0)、relative=宿主
+/// 布局子基**（glue+0xb4 域），立即失效（param_2=1）后拉取求值=宿主矩形。
+/// 尺度=CLayoutFrame 构造初值 1.0f（E-0235 事实⑥）。
+pub fn layer_frame_eval(host: LayoutRect) -> SlotQuadEval {
+    let mut slots = [const { None }; ANCHOR_SLOT_COUNT];
+    for &slot in DEFAULT_ANCHOR_SLOTS.iter() {
+        slots[slot as usize] = Some(AnchorBinding {
+            anchor: slot,
+            offset: [0.0; 2],
+            relative: Some(host),
+        });
+    }
+    SlotQuadEval {
+        slots,
+        width_factor: None,
+        height_factor: None,
+        scale: 1.0,
+    }
+}
+
+/// 一层运行期实例（FUN_6f2c2d10 单段建的镜像：帧契约+装载产物+帧矩形）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpriteLayerInstance {
+    /// 帧契约（安装参形/flags/状态/Background 专属面/内容键面/可见位）。
+    pub frame: SpriteLayerFrame,
+    /// 装载产物（E-0235⑧ 开档+E-0235 解析面）。
+    pub asset: SpriteLayerAsset,
+    /// 帧矩形（bd750 SetAllPoints 求值产物=宿主矩形；哨兵语义=None 沿
+    /// [`SlotQuadEval::solve`] 返回形）。
+    pub frame_rect: Option<LayoutRect>,
+}
+
+/// 三层集合（CGlueMgr 域镜像：每层独立幂等门 `this+{0x190,0x194,0x198}==0`，
+/// 建序=Background→TopLeft→TopRight——三层绝不合并为单一背景对象）。
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SpriteLayerSet {
+    slots: [Option<SpriteLayerInstance>; 3],
+}
+
+impl SpriteLayerSet {
+    /// FUN_6f2c2d10 全体镜像：按建序逐层幂等 `ensure_layer` + 尾段显隐
+    /// 统一施加（`param_1==0`→全隐）。
+    ///
+    /// `visible_param1`=FUN_6f2c2d10(param_1) 原样。**已登记写方实参**：
+    /// CGlueMgr 构造尾=`DAT_6fbe55a8=='\0'`（-loadfile 值空→显，E-0004/
+    /// E-0190）；退场族 FUN_6f2e2790=`mode!=7`（Credits mode7→隐，E-0063
+    /// 0x2e27d9）。重复调用幂等建不重建已建层（指针门语义），显隐每调必施
+    /// （尾段循环独立于建段——退场族重建调用的可见性施加面）。
+    pub fn ensure_layers(
+        &mut self,
+        version: u32,
+        resolve: impl Fn(&str) -> Option<String>,
+        mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+        host: LayoutRect,
+        visible_param1: bool,
+    ) {
+        for &id in LAYER_BUILD_ORDER.iter() {
+            self.ensure_layer(id, version, &resolve, &mut read, host);
+        }
+        self.set_visible_all(visible_param1);
+    }
+
+    /// 单层幂等建（`this+field==0` 门镜像）：已建层零变更返 false；未建层
+    /// 建帧契约→键解析→开档装载→帧矩形求值，返 true。版本不复查（原版门
+    /// 只查指针非空；`DAT_6fb592f0` 会话期改写不触发重建）。
+    pub fn ensure_layer(
+        &mut self,
+        id: GlueSpriteLayerId,
+        version: u32,
+        resolve: impl Fn(&str) -> Option<String>,
+        read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+        host: LayoutRect,
+    ) -> bool {
+        let idx = Self::slot_index(id);
+        if self.slots[idx].is_some() {
+            return false;
+        }
+        let versioned_name = super::versioned_name(id.base_name(), version);
+        let content = match resolve(&versioned_name) {
+            Some(path) => SpriteLayerContent::Model {
+                skin_key_path: path,
+            },
+            None => SpriteLayerContent::Miss,
+        };
+        let asset = match &content {
+            SpriteLayerContent::Model { skin_key_path } => load_layer_asset(skin_key_path, read),
+            SpriteLayerContent::Miss => SpriteLayerAsset::NameMiss,
+        };
+        let frame = SpriteLayerFrame {
+            id,
+            versioned_name,
+            install_param2: id.install_param2(),
+            install_param3: id.install_param3(),
+            flags_mask: id.flags_mask(),
+            state_args: id.state_args(),
+            alpha: id.background_face().then_some(BACKGROUND_ALPHA),
+            color_pref: id.background_face().then_some(BACKGROUND_COLOR_PREF_KEY),
+            content,
+            visible: true,
+        };
+        self.slots[idx] = Some(SpriteLayerInstance {
+            frame,
+            asset,
+            frame_rect: layer_frame_eval(host).solve(),
+        });
+        true
+    }
+
+    /// 尾段显隐循环（FUN_6f2c2d10 尾段：`param_1==0`→已建层各 vt+0xd0 隐；
+    /// 非 0→vt+0xd4 显——E-0177 极性；统一施加三层，未建层无对象不施加）。
+    pub fn set_visible_all(&mut self, param1_nonzero: bool) {
+        for slot in self.slots.iter_mut().flatten() {
+            slot.frame.visible = param1_nonzero;
+        }
+    }
+
+    /// 取一层实例（未建=None）。
+    pub fn layer(&self, id: GlueSpriteLayerId) -> Option<&SpriteLayerInstance> {
+        self.slots[Self::slot_index(id)].as_ref()
+    }
+
+    /// 建序迭代已建层。
+    pub fn built_layers(&self) -> impl Iterator<Item = &SpriteLayerInstance> {
+        self.slots.iter().flatten()
+    }
+
+    /// 已建层数（0..=3）。
+    pub fn built_count(&self) -> usize {
+        self.slots.iter().flatten().count()
+    }
+
+    fn slot_index(id: GlueSpriteLayerId) -> usize {
+        LAYER_BUILD_ORDER
+            .iter()
+            .position(|&x| x == id)
+            .unwrap_or_else(|| panic!("未知层 id {id:?}"))
+    }
+}

@@ -504,49 +504,93 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         model_textures: Vec::new(),
         model_skeleton: None,
         model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
+        sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
         exit_requested: false,
         prefs_store,
     };
 
-    // 6. 精灵层结构化行（E-0233①②③：三层注册/内容/可见——内容全 MDLX 模型，
-    //    Background 层模型面由下方装载承载；TopLeft/TopRight 模型面沿留）。
-    let sprite_layers = crate::glue::spritelayers::build_layers(
+    // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
+    //    →键值→.mdx 开档→MDLX 解析，独立实例+帧矩形+安装参形+显隐；三层
+    //    不合并。显隐实参=CGlueMgr ctor 站 `DAT_6fbe55a8=='\0'`——boot 装配
+    //    无 -loadfile→显，E-0004/E-0190）。
+    menu.sprite_layers.ensure_layers(
         SPRITE_LAYER_VERSION,
         |name| menu.director.resolver.resolve(name),
+        |path| chain_read(&mut menu.chain, &menu.gamedir, path),
+        host,
         true,
     );
     println!(
-        "SPRITE-LAYERS version={SPRITE_LAYER_VERSION} count={}",
-        sprite_layers.len()
+        "SPRITE-LAYERS version={SPRITE_LAYER_VERSION} built={}/3",
+        menu.sprite_layers.built_count()
     );
-    for layer in &sprite_layers {
-        let (asset, kind) = match &layer.content {
+    for inst in menu.sprite_layers.built_layers() {
+        use crate::glue::spritelayers::SpriteLayerAsset;
+        let key = match &inst.frame.content {
             crate::glue::spritelayers::SpriteLayerContent::Model { skin_key_path } => {
-                (skin_key_path.as_str(), "model")
+                skin_key_path.as_str()
             }
-            crate::glue::spritelayers::SpriteLayerContent::Miss => ("-", "miss"),
+            crate::glue::spritelayers::SpriteLayerContent::Miss => "-",
         };
+        let (asset, face, extra) = match &inst.asset {
+            SpriteLayerAsset::Model {
+                open_path,
+                via,
+                bytes_len,
+                model,
+            } => (
+                open_path.as_str(),
+                format!("model-via-{via:?}"),
+                format!(
+                    " bytes={bytes_len} geosets={} verts={}",
+                    model.geosets.len(),
+                    model
+                        .geosets
+                        .iter()
+                        .map(|g| g.positions.len())
+                        .sum::<usize>()
+                ),
+            ),
+            SpriteLayerAsset::NameMiss => ("-", "name-miss".into(), String::new()),
+            SpriteLayerAsset::MdlTextFace { open_path } => (
+                open_path.as_str(),
+                "mdl-text-face-pending".into(),
+                String::new(),
+            ),
+            SpriteLayerAsset::OpenMiss { mdx_path, .. } => {
+                (mdx_path.as_str(), "open-miss".into(), String::new())
+            }
+            SpriteLayerAsset::ParseFailed { open_path, error } => (
+                open_path.as_str(),
+                "parse-failed".into(),
+                format!(" error={error}"),
+            ),
+            SpriteLayerAsset::KeyFaceUnclosed { probe } => (
+                "-",
+                format!("key-face-unclosed-probe{probe}"),
+                String::new(),
+            ),
+        };
+        let rect = inst
+            .frame_rect
+            .map(|r| format!("{:?}", r.c))
+            .unwrap_or_else(|| "unsolved".into());
         println!(
-            "SPRITE-LAYER id={:?} name={} asset={} content={kind} render=background-loaded top-left-right=pending visible={}",
-            layer.id, layer.versioned_name, asset, layer.visible
+            "SPRITE-LAYER id={:?} name={} key={} asset={} face={face}{extra} rect={rect} visible={} corner-render=pending",
+            inst.frame.id, inst.frame.versioned_name, key, asset, inst.frame.visible
         );
     }
 
-    // 7. 背景层模型装载（E-0233① 版本化键→资产：Expansion 变体优先/ROC 兜底；
-    //    .mdx 扩展名=E-0183③ 双串现象族；E-0235 解析面消费）。
-    let model_bg = [
-        "UI\\Glues\\MainMenu\\MainMenu3d_exp\\MainMenu3d_exp.mdx",
-        "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
-    ]
-    .iter()
-    .find_map(|p| chain_read(&mut menu.chain, &menu.gamedir, p).ok())
-    .and_then(|bytes| match crate::model::parse(&bytes) {
-        Ok(m) => Some(m),
-        Err(e) => {
-            println!("MODEL3D-BG-ERROR kind=parse detail={e}");
-            None
-        }
-    });
+    // 7. Background 渲染馈入（既有窗口渲染字段；模型=精灵层集合 Background
+    //    实例装载产物——版本化键装载链〔E-0233①+E-0235⑧〕替换旧硬编码
+    //    双路径；键 miss 不回退 ROC=原版注册表 miss 语义）。
+    let model_bg = menu
+        .sprite_layers
+        .layer(crate::glue::spritelayers::GlueSpriteLayerId::Background)
+        .and_then(|inst| match &inst.asset {
+            crate::glue::spritelayers::SpriteLayerAsset::Model { model, .. } => Some(model.clone()),
+            _ => None,
+        });
     if let Some(m) = &model_bg {
         let mesh = crate::render::ModelMesh::build(m);
         let mut tex_fail = 0usize;
@@ -618,7 +662,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
     if model_bg.is_some() {
         menu.model_bg = model_bg;
     } else {
-        println!("MODEL3D-BG-PENDING reason=model-absent");
+        println!("MODEL3D-BG-PENDING reason=background-layer-asset-miss");
     }
 
     // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain

@@ -334,3 +334,313 @@ fn corpus_mdx_presence_and_magic() {
         assert!(found, "{path} 在四档零命中（.mdx 在档性 E-0233①）");
     }
 }
+
+// ---------------------------------------------------------------------------
+// 增补刀（2026-11-18）：三层实例/装载/帧矩形/幂等/显隐/失败分支
+// （E-0233①②+E-0235⑧+E-0273 复核勘误消费面）
+// ---------------------------------------------------------------------------
+
+use war3::fdf::layout::LayoutRect;
+use war3::glue::spritelayers::{
+    extension_probe, layer_frame_eval, load_layer_asset, mdx_open_path, SpriteLayerAsset,
+    SpriteLayerOpenRoute, SpriteLayerSet, EXT_PROBE_MDL, EXT_PROBE_MDX, EXT_PROBE_OTHER,
+};
+
+/// 尾扩展名探针 + `.mdl` 尾字符改写（FUN_6f819e50/FUN_6f81ab30 消费面，
+/// E-0235⑧：`&0xdf` 大小写不敏感；仅 probe==0 可改写）。
+#[test]
+fn mdx_rewrite_and_probe() {
+    assert_eq!(extension_probe("UI\\X\\A.mdl"), EXT_PROBE_MDL);
+    assert_eq!(extension_probe("UI\\X\\A.MDL"), EXT_PROBE_MDL);
+    assert_eq!(extension_probe("UI\\X\\A.mdx"), EXT_PROBE_MDX);
+    assert_eq!(extension_probe("UI\\X\\A.MDX"), EXT_PROBE_MDX);
+    // 无 '.'/前缀不符/第三字符他者→2。
+    assert_eq!(extension_probe("UI\\X\\A"), EXT_PROBE_OTHER);
+    assert_eq!(extension_probe("UI\\X\\A.mdz"), EXT_PROBE_OTHER);
+    assert_eq!(extension_probe("UI\\X\\A.txt"), EXT_PROBE_OTHER);
+    assert_eq!(
+        mdx_open_path("UI\\Glues\\SpriteLayers\\TopLeftPanel.mdl").as_deref(),
+        Some("UI\\Glues\\SpriteLayers\\TopLeftPanel.mdx")
+    );
+    // 大写键面尾字符直写 'x'（0x78 非大小写保持；MPQ 名解析大小写不敏感）。
+    assert_eq!(
+        mdx_open_path("UI\\X\\Panel.MDL").as_deref(),
+        Some("UI\\X\\Panel.MDx")
+    );
+    assert_eq!(mdx_open_path("UI\\X\\A.mdx"), None);
+    assert_eq!(mdx_open_path("UI\\X\\A"), None);
+}
+
+/// 装载分派体全分支（stub 读闭包；E-0235⑧ 路径族 + 失败面结构化承载）。
+#[test]
+fn load_layer_asset_stub_branches() {
+    /// 魔数不过的最小 .mdx 桩（ParseFailed 面）。
+    const BAD_MDX: &[u8] = b"MDLX junk";
+    let hit = |p: &str| -> std::io::Result<Vec<u8>> {
+        match p {
+            "k\\a.mdx" => Ok(BAD_MDX.to_vec()),
+            "k\\b.mdx" => Err(std::io::Error::other("mdx miss")),
+            "k\\b.mdl" => Ok(Vec::new()),
+            "k\\c.mdx" => Err(std::io::Error::other("mdx miss")),
+            "k\\c.mdl" => Err(std::io::Error::other("mdl miss")),
+            _ => Err(std::io::Error::other("no stub")),
+        }
+    };
+    // .mdx 命中但解析失败（魔数门：File is not a binary model file）。
+    match load_layer_asset("k\\a.mdl", hit) {
+        SpriteLayerAsset::ParseFailed { open_path, error } => {
+            assert_eq!(open_path, "k\\a.mdx");
+            assert!(!error.is_empty());
+        }
+        other => panic!("a: {other:?}"),
+    }
+    // .mdx miss→原名重开命中=文本面未证 Pending（不实现解析）。
+    match load_layer_asset("k\\b.mdl", hit) {
+        SpriteLayerAsset::MdlTextFace { open_path } => assert_eq!(open_path, "k\\b.mdl"),
+        other => panic!("b: {other:?}"),
+    }
+    // 双开档 miss。
+    match load_layer_asset("k\\c.mdl", hit) {
+        SpriteLayerAsset::OpenMiss { mdx_path, key_path } => {
+            assert_eq!(mdx_path, "k\\c.mdx");
+            assert_eq!(key_path, "k\\c.mdl");
+        }
+        other => panic!("c: {other:?}"),
+    }
+    // 键面 .mdx 直开失败=OpenMiss（无改写回退支——回退支属 .mdl 分支）。
+    match load_layer_asset("k\\c.mdx", hit) {
+        SpriteLayerAsset::OpenMiss { mdx_path, key_path } => {
+            assert_eq!(mdx_path, "k\\c.mdx");
+            assert_eq!(key_path, "k\\c.mdx");
+        }
+        other => panic!("c-mdx: {other:?}"),
+    }
+    // probe==2 分支未证=结构化未闭（不实现不猜）。
+    match load_layer_asset("k\\e.txt", hit) {
+        SpriteLayerAsset::KeyFaceUnclosed { probe } => assert_eq!(probe, EXT_PROBE_OTHER),
+        other => panic!("e: {other:?}"),
+    }
+}
+
+/// 三层集合：幂等门/实例独立性/尾段显隐统一施加（FUN_6f2c2d10 体级镜像）。
+#[test]
+fn set_idempotent_independent_and_visibility() {
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let mut set = SpriteLayerSet::default();
+    // 最小 MDLX 桩（魔数门+VERS 节=E-0235 装载头最小可解析形；语料 VERS 恒 800）。
+    let minimal_mdlx: Vec<u8> = {
+        let mut v = b"MDLXVERS".to_vec();
+        v.extend_from_slice(&4u32.to_le_bytes());
+        v.extend_from_slice(&800u32.to_le_bytes());
+        v
+    };
+    // 首调：解析器只认 Background——三层全建（FUN_6f2c2d10 帧分配+存指针
+    // **先于**名解析：键 miss 层同样建帧，门即闭）；只有 Background 拿到
+    // 模型资产，角层=NameMiss——三层实例状态独立。
+    set.ensure_layers(
+        1,
+        |name| {
+            (name == "GlueSpriteLayerBackground_V1")
+                .then(|| "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdl".to_string())
+        },
+        |path| {
+            (path == "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx")
+                .then(|| minimal_mdlx.clone())
+                .ok_or_else(|| std::io::Error::other("stub miss"))
+        },
+        host,
+        true,
+    );
+    assert_eq!(set.built_count(), 3);
+    assert!(matches!(
+        &set.layer(GlueSpriteLayerId::Background).unwrap().asset,
+        SpriteLayerAsset::Model { .. }
+    ));
+    for id in [GlueSpriteLayerId::TopLeft, GlueSpriteLayerId::TopRight] {
+        assert!(
+            matches!(&set.layer(id).unwrap().asset, SpriteLayerAsset::NameMiss),
+            "{id:?} 残缺解析器下=NameMiss"
+        );
+    }
+    let bg0 = set.layer(GlueSpriteLayerId::Background).unwrap().clone();
+    let tl0 = set.layer(GlueSpriteLayerId::TopLeft).unwrap().clone();
+
+    // 二调：全量解析器——三层零重建（指针门语义；键 miss 层不重装载、
+    // 版本不复查）。显隐仍每调必施（尾段循环独立于建段）。
+    set.ensure_layers(
+        1,
+        |name| Some(format!("UI\\{name}.mdl")),
+        |_| Err(std::io::Error::other("stub miss")),
+        host,
+        true,
+    );
+    assert_eq!(set.built_count(), 3);
+    assert_eq!(*set.layer(GlueSpriteLayerId::Background).unwrap(), bg0);
+    assert!(matches!(
+        &set.layer(GlueSpriteLayerId::TopLeft).unwrap().asset,
+        SpriteLayerAsset::NameMiss
+    ));
+    // 单层幂等重入=false 且实例不变。
+    assert!(!set.ensure_layer(
+        GlueSpriteLayerId::TopLeft,
+        1,
+        |_| None,
+        |_| Err(std::io::Error::other("stub miss")),
+        host
+    ));
+    assert_eq!(*set.layer(GlueSpriteLayerId::TopLeft).unwrap(), tl0);
+
+    // 三层安装参形差异镜像（E-0273 勘误：Background 专属面不落角层）。
+    let bg = set.layer(GlueSpriteLayerId::Background).unwrap();
+    assert_eq!(
+        (bg.frame.install_param2, bg.frame.install_param3),
+        (0, FN_MAGIC_DISPATCH)
+    );
+    assert_eq!(bg.frame.flags_mask, 0x3);
+    assert_eq!(bg.frame.alpha, Some(BACKGROUND_ALPHA));
+    assert_eq!(bg.frame.color_pref, Some(BACKGROUND_COLOR_PREF_KEY));
+    for id in [GlueSpriteLayerId::TopLeft, GlueSpriteLayerId::TopRight] {
+        let l = set.layer(id).unwrap();
+        assert_eq!((l.frame.install_param2, l.frame.install_param3), (-1, 0));
+        assert_eq!(l.frame.flags_mask, 0x2);
+        assert_eq!(l.frame.state_args, CORNER_STATE_ARGS);
+        assert_eq!(l.frame.alpha, None);
+        assert_eq!(l.frame.color_pref, None);
+    }
+
+    // 尾段显隐统一施加（param_1==0→vt+0xd0 全隐；非 0→vt+0xd4 全显）。
+    set.set_visible_all(false);
+    assert!(set.built_layers().all(|l| !l.frame.visible));
+    set.set_visible_all(true);
+    assert!(set.built_layers().all(|l| l.frame.visible));
+
+    // 帧矩形=宿主（bd750 子填父形求值）。
+    for l in set.built_layers() {
+        assert_eq!(l.frame_rect, Some(host));
+    }
+}
+
+/// 帧矩形求值器直测（bd750 默认双锚槽 0/8→四分量全落宿主；E-0140③/E-0222③）。
+#[test]
+fn layer_frame_eval_solves_host() {
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    assert_eq!(layer_frame_eval(host).solve(), Some(host));
+    // 非零原点宿主同样满填（锚定分量直取宿主四角）。
+    let off = LayoutRect {
+        c: [10.0, 20.0, 610.0, 820.0],
+    };
+    assert_eq!(layer_frame_eval(off).solve(), Some(off));
+}
+
+/// 真档三层独立装载（V1 键面；E-0233① 尺寸锚：Background=War3x 798240B、
+/// TopLeft-Expansion=War3x 360016B、TopRight-Expansion=War3Patch 339976B
+/// 覆盖序胜出；全部经 .mdl→.mdx 改写首开=E-0235⑧ 主路径）。
+#[test]
+fn corpus_three_layer_load_v1() {
+    let (flow, _arcs, _crypt) = open_flow();
+    let flow = std::cell::RefCell::new(flow);
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let mut set = SpriteLayerSet::default();
+    set.ensure_layers(
+        1,
+        |name| flow.borrow().resolve_hit(name).ok(),
+        |path| flow.borrow_mut().read_asset(path),
+        host,
+        true,
+    );
+    assert_eq!(set.built_count(), 3);
+    let expected = [
+        (
+            GlueSpriteLayerId::Background,
+            "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+            798_240usize,
+        ),
+        (
+            GlueSpriteLayerId::TopLeft,
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+            360_016,
+        ),
+        (
+            GlueSpriteLayerId::TopRight,
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+            339_976,
+        ),
+    ];
+    for (id, open_path, bytes) in expected {
+        let inst = set.layer(id).expect("三层全建");
+        assert_eq!(inst.frame.id, id);
+        match &inst.asset {
+            SpriteLayerAsset::Model {
+                open_path: got_path,
+                via,
+                bytes_len,
+                model,
+            } => {
+                assert_eq!(got_path, open_path, "{id:?} 开档路径（键面改写）");
+                assert_eq!(*via, SpriteLayerOpenRoute::MdxRewrite);
+                assert_eq!(*bytes_len, bytes, "{id:?} 开档字节=E-0233① 尺寸锚");
+                assert!(
+                    !model.geosets.is_empty(),
+                    "{id:?} MDLX 解析产物非空（E-0235⑨ 全语料精确 EOF）"
+                );
+            }
+            other => panic!("{id:?} 装载 {other:?}"),
+        }
+        assert_eq!(inst.frame_rect, Some(host), "{id:?} 层帧=宿主满屏域");
+        assert!(inst.frame.visible);
+    }
+}
+
+/// 真档 V0 键面（ROC 面；E-0233①：TopLeft_V0/V1Beta 共面 TopLeftPanel.mdl
+/// →War3x 344228B；Background_V0→war3.mpq MainMenu3d.mdx 2142419B）。
+#[test]
+fn corpus_three_layer_load_v0() {
+    let (flow, _arcs, _crypt) = open_flow();
+    let flow = std::cell::RefCell::new(flow);
+    let mut set = SpriteLayerSet::default();
+    set.ensure_layers(
+        0,
+        |name| flow.borrow().resolve_hit(name).ok(),
+        |path| flow.borrow_mut().read_asset(path),
+        LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        },
+        true,
+    );
+    let expected = [
+        (
+            GlueSpriteLayerId::Background,
+            "UI\\Glues\\MainMenu\\MainMenu3D\\MainMenu3D.mdx",
+            2_142_419usize,
+        ),
+        (
+            GlueSpriteLayerId::TopLeft,
+            "UI\\Glues\\SpriteLayers\\TopLeftPanel.mdx",
+            344_228,
+        ),
+        (
+            GlueSpriteLayerId::TopRight,
+            "UI\\Glues\\SpriteLayers\\TopRightPanel.mdx",
+            319_376,
+        ),
+    ];
+    for (id, open_path, bytes) in expected {
+        match &set.layer(id).unwrap().asset {
+            SpriteLayerAsset::Model {
+                open_path: got,
+                bytes_len,
+                ..
+            } => {
+                assert_eq!(got, open_path, "{id:?} V0 开档路径");
+                assert_eq!(*bytes_len, bytes, "{id:?} V0 尺寸锚");
+            }
+            other => panic!("{id:?} V0 装载 {other:?}"),
+        }
+    }
+}

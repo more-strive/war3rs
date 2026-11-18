@@ -186,6 +186,10 @@ pub(crate) struct MenuRuntime {
     /// 动画面：骨架+组链解析产物（E-0260 ②消费：GNDX 直索引蒙皮输入面）。
     pub model_skeleton: Option<crate::render::Skeleton>,
     pub model_vertex_nodes: crate::render::anima::VertexNodeMap,
+    /// 三精灵层集合（E-0233①②/E-0235⑧/E-0273 勘误：三层独立实例+装载
+    /// 产物+帧矩形；Background 渲染馈入沿上方 model_* 字段，角层模型面
+    /// 供后续渲染消费——绘制序/视口未证不发射）。
+    pub sprite_layers: crate::glue::spritelayers::SpriteLayerSet,
     /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
