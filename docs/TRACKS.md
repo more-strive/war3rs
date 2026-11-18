@@ -163,6 +163,7 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 
 ## TR-RENDER 渲染线 S*｜P1-P2（方向档：docs/RENDER.md）
 
+- **2026-11-19 E-0287 21/22/23 slot55 对表班（w26，纯取证；3 job——batch 空体负观察+单体配方）**：三屏 vtable 头 read_bytes→槽3/槽55 指针与 E-0102 全对合；21=FUN_6f290fb0 子面板构建（+0x238 主对象+float 域组+FUN_6f0bf290(5,this,1) 通道注册=direct(5) 直证+零名注册；槽3 转发 FUN_6f296640 TeamSetup 域）；22=FUN_6f2bda00 四子帧零注册（e0064 在库互证）；23=FUN_6f290200 空桩返 1——**D1 全绿前置收口**（EvidencePendingSlot55 三枚改判解锁）。
 - **2026-11-19 E-0286 U-NAV 导航残余取证班（w26，纯取证零写码；5 job 共享热桥）**：U-NAV-2 闭=FUN_6f2e4410 直切族第三员全尸（清离场旗+写 0x178+屏乐 tag5；callers 三站含 LMLoad 槽21 覆写 0x6f2d7860 新行）；U-NAV-5 闭=LMLoad 槽55 FUN_6f2be0e0 全尸（注册对 OK→0/Cancel→1 与 E-0102 零冲突+字段域五枚+0x3e29999a 写点）；U-NAV-1 定谳=SP 布防生态全图（槽30 thunk 0x6f2d7c90 无档 arm 0x18/有档 0x19；ec6b0 组合开关勘误 E-0270④；0x15/0x16 源负结论=编排回投带候选）；U-NAV-4 零新取证（E-0271③④已闭）。
 - **2026-11-19 E-0285 增补刀四+消费勘正（w26；job e0285e 重投=驱动停摆残骸置换）**：FUN_6f13c200=PTYP→mode 跳转表映射定谳（非恒等：4→3/3→2/5→4/6→5/2→6 终止/>6→6；96B 字节+伪码双证，caller=段写方唯一）；段环逐句复核=mode 写映射后值+合并判定域 PTYP 原值+mode6 终止哨兵；E-0274 未决①销案（PTYP4→mode3→GL_TRIANGLES）；drawpass 勘正（PTYP_TO_MODE 表+终止哨兵+钉值）+语料测试勘正；余=趟记录 0x2c 逐字段+filter→blend。
 - **2026-11-19 E-0285 消费刀（w26，纯消费零新 job）**：drawpass 增量——模合并表/段计数环/段表合并支（PTYP∈{0,1,4,7} 同模 run 合一）/renderobj 锚常量组（两 ctor+构建体+段写方+pow2 caps+默认段 {3,0}）；lib +2 测+语料 5 测不变绿（单 PTYP=4 语料与合并规则互证）；test 269 套件 2703/0、build 0。余=run mode 实值+趟记录逐字段+filter→blend。
