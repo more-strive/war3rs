@@ -249,6 +249,9 @@ pub struct EventRuntime {
     pub watch_replay_gates: crate::glue::qrmodal::WatchReplayGates,
     /// LAN 会话生成体域驻留态（E-0271① 最小模型）。
     pub lan_session: crate::glue::lansession::LanSession,
+    /// TeamSetup/PlayerSlot 屏族运行时（E-0277②：域+行带+装载序+门读；
+    /// 缺省行数 0=行带重建门由装载序供给）。
+    pub teamsetup: crate::glue::teamsetup::TeamSetupRt,
     pub log: Vec<ActionEvent>,
 }
 
@@ -278,6 +281,7 @@ impl EventRuntime {
             lan_gate: crate::glue::lansession::LanGate::default(),
             lan_session: crate::glue::lansession::LanSession::default(),
             watch_replay_gates: crate::glue::qrmodal::WatchReplayGates::default(),
+            teamsetup: crate::glue::teamsetup::TeamSetupRt::default(),
             log: Vec::new(),
         }
     }
@@ -501,6 +505,25 @@ impl EventRuntime {
             2 => self.dispatch_main_menu(case, kind),
             3 => self.dispatch_options(case, kind),
             4 => self.dispatch_single_player(case),
+            // TeamSetup 槽3（E-0277② FUN_6f296bb0 11 case——
+            // [`crate::glue::teamsetup::TeamSetupRt::fire_teamsetup`]；
+            // payload=该 case 运行载荷〔+0x10/+0x14 域，双载荷 case 承主载荷〕）。
+            19 => {
+                if self.teamsetup.fire_teamsetup(case, kind).is_none() {
+                    self.log.push(ActionEvent::Recorded {
+                        screen: 19,
+                        case,
+                        handler_va: crate::glue::teamsetup::FN_TEAMSETUP_SLOT3,
+                        note: "TeamSetup case 表外（11 case 定谳表之外）",
+                    });
+                }
+            }
+            // PlayerSlot 槽3（E-0277② FUN_6f296ae0 6 case；default=屏族转发壳
+            // FUN_6f09b470 形状级；zero_selected=case2 +0x8f 门显式输入缺省
+            // false 承载）。
+            20 => {
+                let _ = self.teamsetup.fire_playerslot(case, kind, false);
+            }
             screen => {
                 let (va, note) = cases_note(screen, case);
                 self.log.push(ActionEvent::Recorded {

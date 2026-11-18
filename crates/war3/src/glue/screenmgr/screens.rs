@@ -154,18 +154,23 @@ pub const ALL_SCREENS: [u8; 24] = [
 /// 未支持屏（`24 − 16 = 8` 屏；构建门显式 `UnimplementedScreen`，不静默）。
 ///
 /// 逐屏未扩理由（扩屏纪律：不猜未证行为——缺的是 **`cases::CaseEntry` 语义
-/// 表**或**返回路径锚**，不是证据空白；其中 3 屏在 E-0102 已有槽3 **号集**，
-/// 只是「号→语义」未逐条转录，故不进 [`cases`]）：
+/// 表**或**返回路径锚**，不是证据空白；**2026-11-18 E-0277 消费刀升级注记**：
+/// 17/18/19/20 四屏的证据面已闭合或接线，清单为「构建面未扩」非「证据空白」）：
 /// - 16 BattleNetChatroom（11 号，E-0118 表 8+3 空消费在 [`super::bnet`]）：
-///   **返回路径未闭合**——E-0063 SetScreen 20 调用点零 host=0x6f2d0270 行
-///   （姊妹屏 15 已按六面闭合扩入 [`BNET_MAIN_BATCH`]，本屏不随刀）；
-/// - 17 QuickReplayDialog / 18 QuickReplayConfirmDialog：NoSwitch 对话框
-///   （槽3=0x6f0ac020 族共享二分支；入场非 SetScreen 描述符路径在档未证，
-///   E-0008 未决「0x11 哨兵与 17..23 命名空间」沿留）；
-/// - 19 TeamSetup（11 号，委托全局 [`super::events::TEAM_SETUP_GLOBAL_VA`]）/
-///   20 PlayerSlot（6 号）：对局内子屏，语义未转录；
+///   **返回路径未闭合**——E-0063 SetScreen 20 调用点零 host=0x6f2d0270 行；
+///   **E-0277③ 体级负结论维持**（八 case handler 体全解零切屏原语——退场
+///   经外域〔BN 状态机/对局链〕驱动=**待外部**）；
+/// - 17 QuickReplayDialog / 18 QuickReplayConfirmDialog：**E-0277① 定谳=模态
+///   创建族非 SetScreen 描述符路径**（17..23 对话框族不经 SetScreen 入场；
+///   0x11 哨兵命名空间与屏枚举零冲突）——建模归 [`crate::glue::qrmodal`]
+///   （槽位/事件对/锚五参+观看最近回放触发链+MM case8 接线在库），**非待证
+///   屏**（描述符表占位成员；扩屏无意义=NoSwitch 对话框）；
+/// - 19 TeamSetup（11 号）/ 20 PlayerSlot（6 号）：**E-0277② handler 体语义
+///   已转录**（[`crate::glue::teamsetup`] 模块+evtrt dispatch 19/20 接线在
+///   库）；扩屏=对局内子屏的入场面（对局链域）沿留；
 /// - 21 TeamColorMenu / 22 LoadingPlayerSlot / 23 MinimapImage：NoSwitch
-///   控件级屏（无 switch 体）。
+///   控件级屏（无 switch 体）；**slot55 对表未证**（E-0243 扩表八页不含
+///   21/22/23）=待取证。
 ///
 /// 屏名以 [`builders::BUILDERS`] `frame_def` 为准（本表只存枚举号，名字由
 /// 测试跨表对合）。

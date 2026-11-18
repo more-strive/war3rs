@@ -56,3 +56,12 @@
 2. **D4 专项轮（menuflow 集成）**：24 屏逐状态矩阵验证+全屏导航 e2e 真档 headless+menu_preview 重打包 REPRO match（sha256 记台账）——消费本轮三刀增量。
 3. **U-NAV-1/4/5+CLoading 槽3 执行面+LMLoad 槽55 对表取证窗（glue 域）**——D1 收口前置。
 4. （并行可写）evtrt 屏 19/20 dispatch 接线成面（teamsetup 模型消费接线——刀 B 模型已备，接线+e2e 归 D4 面）。
+
+## 第 2 轮（2026-11-18）
+
+- 刀 B'（glue 域·写码窗）D1 收口+D4 专项/E-0277②/提交：见下（哈希填于提交后）。
+  - 落码：`teamsetup.rs` 增 `TeamSetupRt` 运行时（域+行带+装载序+门读+子日志 `TeamSetupEvent` 14 变体；`fire_teamsetup`/`fire_playerslot` 全序）+evtrt dispatch 19/20 接线（表外 case→Recorded 登记）+`screenmgr/screens.rs` UNSUPPORTED_SCREENS 注记升级（17/18 模态重分类=非待证屏/16 待外部/19/20 已接线/21-23 待取证）。
+  - **D4 REPRO**：`war3rs.ps1 package-milestone` 双跑 match——`da43f51d003cee858820d9f8f1fe99609f2d5e8fe8c7d26ecd3b0d662989ce94`（menu_preview.exe release+render,fontraster,win32）。
+  - 验证输出摘要：`war3rs.ps1 test` 265 套件 2670 passed/0 failed；`build` exit 0。
+  - 新登记未决项：无新 E-ID；PlayerSlot case2 zero_selected(+0x8f) 与 case4/5 观战门值=显式输入缺省承载注记。
+- 刀 A（render 域·取证窗）E-0274 断点（段/趟写方+filter→blend）：进行中。

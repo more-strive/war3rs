@@ -169,3 +169,73 @@ fn listscroll_anchors() {
     );
     assert_eq!(sel.lazy_resolve(), Some(1));
 }
+
+/// evtrt 屏 19/20 dispatch 接线（E-0277② D1 收口刀·2026-11-18 第 2 轮）。
+#[test]
+fn evtrt_screen_19_20_dispatch_wired() {
+    use war3::glue::teamsetup::{TeamSetupEvent, TeamSetupRt};
+    let mut rt = EventRuntime::new();
+    rt.teamsetup = TeamSetupRt::new(4);
+    // TeamSetup case6 队伍 setter（<12 门）经 dispatch_case(19)。
+    rt.dispatch_case(19, 6, 5);
+    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+        e,
+        TeamSetupEvent::TeamSet {
+            team: 5,
+            accepted: true
+        }
+    )));
+    // case7 种族 setter 掩码门（0x41→1 过门）。
+    rt.dispatch_case(19, 7, 0x41);
+    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+        e,
+        TeamSetupEvent::RaceSet {
+            race: 1,
+            accepted: true
+        }
+    )));
+    // case0 行重建（+0x16c 计数门：0≠4→重建）。
+    rt.dispatch_case(19, 0, 0);
+    assert!(rt
+        .teamsetup
+        .log
+        .iter()
+        .any(|e| matches!(e, TeamSetupEvent::RowRebuilt)));
+    // 表外 case → Recorded 登记。
+    rt.dispatch_case(19, 0xc, 0);
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::Recorded {
+            screen: 19,
+            case: 0xc,
+            ..
+        }
+    )));
+    // PlayerSlot case1 种族选择（选项 3→位码 8；缺省 Local 门）。
+    rt.dispatch_case(20, 1, 3);
+    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+        e,
+        TeamSetupEvent::PsRaceSelect {
+            option: 3,
+            code: 8,
+            write: Some(war3::glue::teamsetup::DomainWrite::Local(0x6f28_6910))
+        }
+    )));
+    // case3 残障（选项 2→80）。
+    rt.dispatch_case(20, 3, 2);
+    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+        e,
+        TeamSetupEvent::PsHandicap {
+            option: 2,
+            value: 80,
+            ..
+        }
+    )));
+    // case4/5 懒建对话框（形状级）。
+    rt.dispatch_case(20, 4, 0);
+    assert!(rt
+        .teamsetup
+        .log
+        .iter()
+        .any(|e| matches!(e, TeamSetupEvent::PsLazyDialog)));
+}
