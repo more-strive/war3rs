@@ -176,6 +176,34 @@ pub const ALL_SCREENS: [u8; 24] = [
 /// 测试跨表对合）。
 pub const UNSUPPORTED_SCREENS: [u8; 8] = [16, 17, 18, 19, 20, 21, 22, 23];
 
+/// 16..23 逐屏处置枚举（D1 机械验面单一源；2026-11-18 菜单驱动窗第 2 轮——
+/// 与上方逐屏注记同步维护）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenDisposition {
+    /// 退场经外域（BN 状态机/对局链）驱动——体级负结论（E-0277③）＝待外部。
+    ExternalDomainExit,
+    /// 模态创建族非 SetScreen 屏（E-0277① 定谳；建模归 [`crate::glue::qrmodal`]）
+    /// ——非待证屏。
+    ModalNotScreen,
+    /// handler 体语义已转录+evtrt dispatch 接线在库（E-0277②→
+    /// [`crate::glue::teamsetup`]）；扩屏=对局链入场面沿留。
+    WiredPendingBuild,
+    /// slot55 对表未证（E-0243 扩表八页不含）＝待取证。
+    EvidencePendingSlot55,
+}
+
+/// 16..23 处置表（与 [`UNSUPPORTED_SCREENS`] 同序）。
+pub const UNSUPPORTED_DISPOSITIONS: [ScreenDisposition; 8] = [
+    ScreenDisposition::ExternalDomainExit, // 16 BattleNetChatroom
+    ScreenDisposition::ModalNotScreen,     // 17 QuickReplayDialog
+    ScreenDisposition::ModalNotScreen,     // 18 QuickReplayConfirmDialog
+    ScreenDisposition::WiredPendingBuild,  // 19 TeamSetup
+    ScreenDisposition::WiredPendingBuild,  // 20 PlayerSlot
+    ScreenDisposition::EvidencePendingSlot55, // 21 TeamColorMenu
+    ScreenDisposition::EvidencePendingSlot55, // 22 LoadingPlayerSlot
+    ScreenDisposition::EvidencePendingSlot55, // 23 MinimapImage
+];
+
 /// case 路由查表域（[`GlueMgr::route_case`] 背后 `case_for_screen` 的实际覆盖集）。
 ///
 /// = [`EXTENDED_BATCH`] 9 屏 ∪ [`BNET_MAIN_BATCH`] 1 屏（15 BN Main 走

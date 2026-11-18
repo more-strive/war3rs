@@ -1,0 +1,26 @@
+{
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f1216a0", "0x6f1219c0", "0x6f0f5100", "0x6f19a750", "0x6f317ca0", "0x6f318d90"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1216a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1219c0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f1216a0"}},
+  {"tool": "search_bytes", "args": {"pattern": "C7 81 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "C7 81 08 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "C7 86 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "C7 87 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "C7 83 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 86 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 87 04 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 08 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 86 08 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 87 1C 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 1C 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 86 1C 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 87 20 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 20 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 86 20 01 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 87 1C 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "89 81 1C 00 00 00"}}
+ ]
+}

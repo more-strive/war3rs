@@ -64,4 +64,14 @@
   - **D4 REPRO**：`war3rs.ps1 package-milestone` 双跑 match——`da43f51d003cee858820d9f8f1fe99609f2d5e8fe8c7d26ecd3b0d662989ce94`（menu_preview.exe release+render,fontraster,win32）。
   - 验证输出摘要：`war3rs.ps1 test` 265 套件 2670 passed/0 failed；`build` exit 0。
   - 新登记未决项：无新 E-ID；PlayerSlot case2 zero_selected(+0x8f) 与 case4/5 观战门值=显式输入缺省承载注记。
-- 刀 A（render 域·取证窗）E-0274 断点（段/趟写方+filter→blend）：进行中。
+- 刀 A（render 域·取证窗）**E-0285**（E-0274 未决①②断点班）/提交：见下（哈希填于提交后）。
+  - 产出：3 job 58 调用（e0283a/b/c）+3 raw+探针 `probe_e0283_render_writers.py`（14/14 双跑同）+摘要+详情档 e0283.md+EVIDENCE 索引行+TRACKS TR-RENDER 挂号；认领 20e972f1。
+  - 定谳：**渲染对象构建体=FUN_6f131320**（doc 直拷 +0x104/+0x108/+0x11c；段数组派生指针写法复位 {3,0}+count 累加；u16 索引 rebase；UV 0x2c memcpy；pow2 容量）；类身份 RTTI（CGeosetData/CModelComplex_/CGeoset+池标签 HGEOSET/HGEOSETDATA）；姊妹写方 FUN_6f13b940（0xffff assert 门）；方法学=SIB/C7 直写扫描在本域不适用（写方走派生指针小位移）。
+  - 未决移交：①两体后段逐段（段条目 append+趟记录写方）②filter→blend 写方（FUN_6f04f1e0 空体负观察后候选=6f131320 材质支）③FUN_6f132ff0/6f12e600 全尸在 raw a 未逐段（消费窗可直读）。
+  - 坑实录：rea-job 提交走后台+输出 `| head` 截断落盘行（完整结果行在 stdout 尾）；解析纪律=content[].text 单源（structuredContent 形状不同勿混用——本班 v3 解析器踩此坑后修正）。
+
+### 第 2 轮事故实录（深夜重整 main 跨窗丢提交）
+
+- 某窗深夜重整 main：melee a2113fda（E-0278 消费 438 行）与本窗 E-0283 认领 20e972f1 被丢出主线；本窗 E-0285 让号重编（音频旗标班同名在先——存活 main 先提交保号；jobs/raw 保留 e0283 前缀循 E-0120 先例）。
+- 本窗曾复原 melee 提交（4ffe3c16，EVIDENCE 行级并线+E-0278/E-0269 行随复原回归）后**主动撤回**：melee 窗（w25）活跃（1e7a37ae 在 E-0278 文档面续作）——恢复归归属窗自决，避免双复原；已在 EVIDENCE 工作尾留唯一提醒注记。
+- 本轮落库：E-0285 认领+取证班（3 job 58 调用/探针 14/14 双跑同/构建体 6f131320 全尸定谳）+D1 处置矩阵——哈希见提交。

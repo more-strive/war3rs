@@ -18,7 +18,10 @@ use war3::fdf::cframe::DefNode;
 use war3::glue::builders;
 use war3::glue::cases;
 use war3::glue::events;
+use war3::glue::evtrt;
+use war3::glue::qrmodal;
 use war3::glue::screenmgr::{self, BuildError, GlueMgr};
+use war3::glue::teamsetup;
 use war3::glue::vtables;
 
 fn empty_defs() -> DefNode {
@@ -352,4 +355,87 @@ fn case_table_domain_vs_slot3_number_domain() {
             "有号无语义的屏 {s} 必须登记在未支持域"
         );
     }
+}
+
+// ─────────────────────────
+// ⑥ 24 屏逐屏处置矩阵（D1 机械验面；2026-11-18 菜单驱动窗第 2 轮）
+// ─────────────────────────
+
+/// 残存 Unsupported 8 屏逐条处置：每屏带证据锚+阻塞注记（D1 口径「逐条列入
+/// 待外部/待取证区」），处置单一源=screenmgr::UNSUPPORTED_DISPOSITIONS。
+#[test]
+fn screen_disposition_matrix_d1() {
+    use screenmgr::{ScreenDisposition, UNSUPPORTED_DISPOSITIONS, UNSUPPORTED_SCREENS};
+
+    // 处置表与未支持屏同序全覆盖。
+    assert_eq!(UNSUPPORTED_DISPOSITIONS.len(), UNSUPPORTED_SCREENS.len());
+    for (i, d) in UNSUPPORTED_SCREENS
+        .iter()
+        .zip(UNSUPPORTED_DISPOSITIONS.iter())
+    {
+        match (*i, d) {
+            // 16：体级负结论（八 handler 体零切屏原语——E-0277③）＝待外部；
+            // 槽3 号集在库（E-0102 未决④ 非 FDF 通道 11 号）。
+            (16, ScreenDisposition::ExternalDomainExit) => {
+                let cases = events::slot3_cases(16).expect("16 号集在库");
+                assert!(matches!(cases, events::Slot3Cases::Known(_)));
+            }
+            // 17/18：模态创建族（E-0277① 定谳）——qrmodal 锚（帧槽 +0x368/
+            // +0x36c、事件对 {8,9}/{0xa,0xb}）在库＝非待证屏。
+            (17, ScreenDisposition::ModalNotScreen) | (18, ScreenDisposition::ModalNotScreen) => {
+                assert!(matches!(
+                    events::slot3_cases(*i as usize),
+                    Some(events::Slot3Cases::NoSwitch)
+                ));
+                assert_eq!(
+                    qrmodal::ModalKind::QuickReplayDialog.host_frame_slot(),
+                    0x368
+                );
+                assert_eq!(qrmodal::ModalKind::Confirm.host_frame_slot(), 0x36c);
+            }
+            // 19/20：语义已转录+evtrt dispatch 接线在库（E-0277②→teamsetup）；
+            // 扩屏=对局链入场面沿留。
+            (19, ScreenDisposition::WiredPendingBuild)
+            | (20, ScreenDisposition::WiredPendingBuild) => {
+                assert!(matches!(
+                    events::slot3_cases(*i as usize),
+                    Some(events::Slot3Cases::Known(_))
+                ));
+                let mut rt = evtrt::EventRuntime::new();
+                rt.teamsetup = teamsetup::TeamSetupRt::new(2);
+                if *i == 19 {
+                    rt.dispatch_case(19, 6, 3); // 队伍 setter
+                    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+                        e,
+                        teamsetup::TeamSetupEvent::TeamSet {
+                            team: 3,
+                            accepted: true
+                        }
+                    )));
+                } else {
+                    rt.dispatch_case(20, 3, 5); // 残障选择（5→50）
+                    assert!(rt.teamsetup.log.iter().any(|e| matches!(
+                        e,
+                        teamsetup::TeamSetupEvent::PsHandicap {
+                            option: 5,
+                            value: 50,
+                            ..
+                        }
+                    )));
+                }
+            }
+            // 21/22/23：slot55 对表未证（E-0243 扩表八页不含）＝待取证。
+            (21, ScreenDisposition::EvidencePendingSlot55)
+            | (22, ScreenDisposition::EvidencePendingSlot55)
+            | (23, ScreenDisposition::EvidencePendingSlot55) => {
+                assert!(matches!(
+                    events::slot3_cases(*i as usize),
+                    Some(events::Slot3Cases::NoSwitch)
+                ));
+            }
+            (i, d) => panic!("屏 {i} 处置 {d:?} 与矩阵不符"),
+        }
+    }
+    // 支持屏 16 屏处置=Supported（ROUTE_SCREENS 查表域覆盖由 ⑤ 已钉）。
+    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), 16);
 }

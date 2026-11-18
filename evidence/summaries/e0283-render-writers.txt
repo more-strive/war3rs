@@ -1,0 +1,14 @@
+PASS subject e04d1716 x3
+PASS class-identity CGeosetData/CModelComplex_ ctors
+PASS builder FUN_6f131320 pool-tags+CGeoset
+PASS builder doc-copy +0x104/+0x108/+0x11c
+PASS seg-array derived-pointer writes + u16 rebase
+PASS uv-table 0x2c-stride memcpy
+PASS sibling FUN_6f13b940 body
+PASS sib-scan render-band zero-hits (12 forms)
+PASS ctor-zeroing C7 81 CC @0x6f121720
+PASS writer-clusters +0x104/+0x108/+0x11c both builders
+PASS negative FUN_6f04f1e0 empty-thunk
+PASS callers-empty (indirect invocation)
+SUMMARY 14/14 PASS
+SUMMARY-INPUTS 6f9a46a651e161c13aeb3c90680a03777fb43e982589dc932f66b727d65d47e7
