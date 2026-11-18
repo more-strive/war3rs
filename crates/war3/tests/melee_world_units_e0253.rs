@@ -689,10 +689,13 @@ fn booty_chain_after_main(tag: &str) -> (WorldEntryChain, Vec<String>) {
             result: Err(VmError::NativeUnsupported { name, anchor, .. }),
             ..
         }) => {
-            assert_eq!(name, "GroupEnumUnitsInRange");
-            assert_eq!(anchor, 0x6f1e_6960);
+            // 2026-11-18 E-0269 §5/§6 消费刀推进：枚举链落码后停点自
+            // MeleeClearNearbyUnits 首查推进至 MeleeInitVictoryDefeat else
+            // 支 IsPlayerObserver（E-0253 §7 未决⑯ 沿留）。
+            assert_eq!(name, "IsPlayerObserver");
+            assert_eq!(anchor, 0x6f1e_8170);
         }
-        other => panic!("main 应深入 melee 动作环停枚举核（武装态）：{other:?}"),
+        other => panic!("main 应深入 melee 动作环停 IsPlayerObserver（武装态）：{other:?}"),
     }
     (chain, symbols)
 }
@@ -703,10 +706,12 @@ fn world_units_after_main_match_doo_oracle() {
     let core = &chain.script_exec_mut().expect("车道在场").core;
 
     // 战面钉值（war3map.j CreateAllUnits 三节）：59 单位=被动建筑 8+敌对 36
-    // +被动 15；句柄序=脚本 CreateUnit 调用序（BTreeMap 键=分配句柄）。
+    // +被动 15；+12=MeleeStartingUnits 两 PLAYING 槽 Human 族（TownHall+5
+    // 农民×2——停点推进后新执行段，2026-11-18 E-0269）；句柄序=脚本
+    // CreateUnit 调用序（BTreeMap 键=分配句柄）。
     let units: Vec<&war3::script_runtime::tick_exec::UnitRecord> = core.units().values().collect();
-    assert_eq!(units.len(), 59, "CreateAllUnits 全量");
-    assert_eq!(core.world_unit_count(), 59);
+    assert_eq!(units.len(), 71, "CreateAllUnits 59+StartingUnits 12");
+    assert_eq!(core.world_unit_count(), 71);
     assert_eq!((units[0].unit_id, units[0].owner), (0x6e67_6164, 15)); // 'ngad'
     assert_eq!(units[0].x, -320.0);
     assert_eq!(units[0].y, 256.0);
@@ -737,7 +742,15 @@ fn world_units_after_main_match_doo_oracle() {
     assert_eq!(units.iter().filter(|u| u.owner == 15).count(), 23);
     // 全单位零 removed/零能力（CreateAllUnits 面声——施加域在 melee 链）。
     assert!(units.iter().all(|u| !u.removed));
-    assert!(units.iter().all(|u| u.abilities.is_empty()));
+    // 零 removed；能力面：doo 59 单位全零 ∧ StartingUnits 段唯玩家 0
+    // （Human 族）TownHall 'htow' 带 'Amic'（UnitAddAbilityBJ@
+    // MeleeStartingUnitsHuman——melee71 closure 193 行在档；玩家 1=Orc 族
+    // 无民兵调用；停点推进后新执行段，2026-11-18 E-0269）。
+    assert!(units.iter().all(|u| !u.removed));
+    let amic: Vec<_> = units.iter().filter(|u| !u.abilities.is_empty()).collect();
+    assert_eq!(amic.len(), 1, "唯 TownHall 带 Amic");
+    assert_eq!((amic[0].unit_id, amic[0].owner), (0x6874_6f77, 0));
+    assert!(amic[0].abilities.contains_key(&0x416d_6963), "'Amic'");
 
     // ——doo oracle 对拍（同图同值）：war3mapUnits.doo 61 记录=2 sloc+59 单位
     //   ，脚本序（记录序）1:1 对合 type/x/y/rotation。——
@@ -772,7 +785,10 @@ fn world_units_after_main_match_doo_oracle() {
     placed_sorted.sort_by(|a, b| {
         (a.0, a.1.to_bits(), a.2.to_bits()).cmp(&(b.0, b.1.to_bits(), b.2.to_bits()))
     });
-    let mut units_sorted: Vec<_> = units
+    // doo oracle 面=CreateAllUnits 59（句柄域前段——BTreeMap 键=分配序；
+    // +12 StartingUnits 单位〔句柄后段〕不进对拍——停点推进后新增，
+    // 2026-11-18 E-0269）。
+    let mut units_sorted: Vec<_> = units[..59]
         .iter()
         .map(|u| (u.unit_id as u32, u.x, u.y, u.face))
         .collect();
@@ -863,8 +879,20 @@ fn melee_action_body_runs_to_enum_gap() {
         .collect();
     assert_eq!(
         regs.len(),
-        14,
-        "13(GrantHeroItems)+1(main InitNeutralBuildings stock 事件)"
+        20,
+        "13(GrantHeroItems)+1(main stock)+6(InitVictoryDefeat 三键×2 PLAYING 槽——停点推进后新执行段)"
+    );
+    assert_eq!(
+        regs.iter().filter(|r| r.key == Some(20 + 0x80200)).count(),
+        2
+    );
+    assert_eq!(
+        regs.iter().filter(|r| r.key == Some(26 + 0x80200)).count(),
+        2
+    );
+    assert_eq!(
+        regs.iter().filter(|r| r.key == Some(27 + 0x80200)).count(),
+        2
     );
     // TRAIN_FINISH=34 ×12（槽环）+SELL=269 ×1（neutral hire——E-0253 值域门
     // {0x12..0x32}∪{0x10d..0x117} 内 269=0x10d）+SELL_ITEM=271 ×1（main
@@ -921,7 +949,7 @@ fn melee_action_body_runs_to_enum_gap() {
         2048.0
     );
     // 世界单位集在停点不变（枚举核未及——禁静默：零成员假设=不写）。
-    assert_eq!(core.world_unit_count(), 59);
+    assert_eq!(core.world_unit_count(), 71);
     // journal 宿主运行带（〈init〉/config/main 三带在档；动作体带=武装激活
     // 后经 0x15 尾嵌套重入执行——HostRun 边仅记宿主显式带，嵌套环=
     // ActionRun/ReentrantDrain 边承载，动作体 HostRun 行不再出现〔旧直驱

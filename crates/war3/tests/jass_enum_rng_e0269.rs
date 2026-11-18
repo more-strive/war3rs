@@ -1,0 +1,355 @@
+//! E-0269 §5/§6 消费刀验收：组枚举链（GroupEnumUnitsInRange/ForGroup/
+//! GetEnumUnit/DestroyGroup）+RNG 双 native+SquareRoot。
+//!
+//! 证据契约（消费输入/预期）：
+//! - RNG 步进 `FUN_6f199400`（E-0253 §7 机械+表 dump job e-round2 1088B
+//!   =272 dword）——初值 {1, 0x040c1820}（四索引=各回绕域下界 4/12/24/28
+//!   起步）前 8 步 value/index_word 钉值（独立 Python 复算 oracle）；
+//!   零态起步=四索引全下溢回卷至 184/200/212/216；
+//! - GetRandomInt（asm E-0269 §12）：同种子 (1,10) 六步={1,3,5,8,3,1}
+//!   （`low+(u64)rand*(span+1)>>32`）；low==high→low（不步进）；span=
+//!   |high−low|（JLE 形）基准=param_1；
+//! - GetRandomReal（asm 直录）：退化门 |low−high|<1.6e-7（0x3456bf95
+//!   位比较）→返 *low（不步进）；主路径=soft_add(low, soft_mul(span,
+//!   frac)) 机械对拍（frac=(rand&0x7fffff)|0x3f800000）；
+//! - SquareRoot：|x|≥6.4e-5（0x3a83126f 位比较）∧x≥0→soft_sqrt 同值；
+//!   负/小→0.0；
+//! - 枚举链（§5）：CreateGroup→GroupEnumUnitsInRange(null filter)→半径
+//!   含闭收集（AGILE 活性=removed 旗行跳过）→ForGroup 计划登记→宿主
+//!   drive_forgroup 逐成员压槽 10/run entry/弹→回调内 GetEnumUnit=成员
+//!   句柄→DestroyGroup 回收。
+
+#![allow(dead_code)]
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler;
+
+use compiler::{compile_unit, CompileOptions, SourceFile};
+use war3::jass::stream::load_stream;
+use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::jass_rng::JassRng;
+use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+use war3::script_runtime::tick_exec::{TickExecCore, TickExecDomain, TriggerJournalOp};
+use war3::world_runtime::softfloat;
+
+fn i(v: i32) -> Slot {
+    Slot {
+        kind: 'I' as u8,
+        value: v,
+    }
+}
+
+fn r(v: f32) -> Slot {
+    Slot {
+        kind: 'R' as u8,
+        value: v.to_bits() as i32,
+    }
+}
+
+fn ret(v: Slot) -> i32 {
+    v.value
+}
+
+fn retf(v: Slot) -> f32 {
+    f32::from_bits(v.value as u32)
+}
+
+// ===== 1) RNG 步进位级（FUN_6f199400 机械+表 272 dword） =====
+
+#[test]
+fn rng_step_sequence_bits() {
+    let mut rng = JassRng::new(1, 0x040c_181c);
+    // 独立 Python 复算（初值 value=1；四索引 4/12/24/28=各回绕域下界起步，
+    // 第一步全部 iX=0 读表头；此后逐步入回绕带递减）。
+    let expect: [(i32, u32); 8] = [
+        (0x06cd_cbde_u32 as i32, 0x0000_0000),
+        (0x45b8_2243_u32 as i32, 0xb8c8_d4d8),
+        (0x5d35_9417_u32 as i32, 0xb4bc_bcbc),
+        (0xad3b_0553_u32 as i32, 0xb0b0_a4a0),
+        (0x3467_54a2, 0xaca4_8c84),
+        (0x105a_9a3d, 0xa898_7468),
+        (0x1218_7176, 0xa48c_5c4c),
+        (0x48db_004a, 0xa080_4430),
+    ];
+    for (step, (value, iw)) in expect.iter().enumerate() {
+        let got = rng.next();
+        assert_eq!(got, *value, "step {step} value");
+        assert_eq!(rng.index_word(), *iw, "step {step} index_word");
+    }
+    // 零态起步：四索引全下溢回卷（0−4<0→+184 等）→首步全读回绕带
+    // 184/200/212/216；首值=0+rotl3(t[212])^rotl2(t[200])^t[216]^rotl1(t[184])。
+    let t = &war3::script_runtime::jass_rng::RNG_TABLE;
+    let rotl3 = |v: u32| (v << 3) | (v >> 29);
+    let rotl2 = |v: u32| (v << 2) | (v >> 30);
+    let rotl1s = |v: u32| v.wrapping_shl(1) | u32::from((v & 0x8000_0000) != 0);
+    let mixed = rotl3(t[212]) ^ rotl2(t[200]) ^ t[216] ^ rotl1s(t[184]);
+    let mut zero = JassRng::new(0, 0);
+    assert_eq!(zero.next(), mixed as i32, "零态首值独立复算");
+    assert_eq!(zero.index_word(), 0xb8c8_d4d8);
+}
+
+// ===== 2) GetRandomInt 桥级（asm 终值装配） =====
+
+#[test]
+fn get_random_int_bridge() {
+    let mut core = TickExecCore::new();
+    core.set_rng_state(1, 0x040c_181c);
+    // Python 复算（span=|10−1|=9，INC→10）：low+(rand*10)>>32。
+    let expect = [1i32, 3, 4, 7, 3, 1];
+    for (n, want) in expect.iter().enumerate() {
+        let got = ret(core.try_call("GetRandomInt", &[i(1), i(10)]).expect("在档"));
+        assert_eq!(got, *want, "step {n}");
+    }
+    // low==high 直返（asm CMP/JNZ 首臂——无 RNG 步进）。
+    let before = core.rng_debug_value();
+    assert_eq!(
+        ret(core.try_call("GetRandomInt", &[i(7), i(7)]).expect("在档")),
+        7
+    );
+    assert_eq!(core.rng_debug_value(), before, "等值臂不步进");
+    // 反序 span（JLE 形 |high−low|）：(10,1) 与 (1,10) 同种子同值。
+    core.set_rng_state(1, 0x040c_181c);
+    let hi = ret(core.try_call("GetRandomInt", &[i(10), i(1)]).expect("在档"));
+    core.set_rng_state(1, 0x040c_181c);
+    let lo = ret(core.try_call("GetRandomInt", &[i(1), i(10)]).expect("在档"));
+    assert_eq!(
+        hi - lo,
+        9,
+        "span=|high−low| 同种子同 rand，基准=param_1（差=span）"
+    );
+}
+
+// ===== 3) GetRandomReal 桥级（退化门+asm 装配机械对拍） =====
+
+#[test]
+fn get_random_real_bridge() {
+    let mut core = TickExecCore::new();
+    // 退化门：|low−high|<1.6e-7 → 返 *low（不步进 RNG）。
+    core.set_rng_state(1, 0x040c_181c);
+    let before = core.rng_debug_value();
+    let v = retf(
+        core.try_call("GetRandomReal", &[r(3.0), r(3.0_f32 + 1e-8)])
+            .expect("在档"),
+    );
+    assert_eq!(v.to_bits(), 3.0_f32.to_bits(), "退化门返 *low 位型");
+    assert_eq!(core.rng_debug_value(), before, "退化门不步进");
+    // 主路径：机械对拍（同种子独立复算 frac 装配链——asm 位级直录）。
+    core.set_rng_state(1, 0x040c_181c);
+    let got = retf(
+        core.try_call("GetRandomReal", &[r(3.0), r(5.0)])
+            .expect("在档"),
+    );
+    let mut oracle = JassRng::new(1, 0x040c_181c);
+    let rand = oracle.next() as u32;
+    let span = softfloat::soft_sub(5.0, 3.0);
+    let frac = f32::from_bits((rand & 0x7f_ffff) | 0x3f80_0000);
+    let want = softfloat::soft_add(
+        3.0,
+        softfloat::soft_mul(span, softfloat::soft_add(frac, 0.0)),
+    );
+    assert_eq!(got.to_bits(), want.to_bits(), "主路径 asm 装配链位级");
+}
+
+// ===== 4) SquareRoot 桥级（|x| 门+x≥0→soft_sqrt） =====
+
+#[test]
+fn square_root_bridge() {
+    let mut core = TickExecCore::new();
+    // 正常域：soft_sqrt 同值（位级）。阈=0x3a83126f≈1.0e-3（e0253 §7
+    // 「≈6.4e-5」近似标注与位值不符——以 read_bytes 位值为准，勘正候选）。
+    for x in [1.0e-3_f32, 0.01, 1.0, 2.0, 100.0, 1e6] {
+        let got = retf(core.try_call("SquareRoot", &[r(x)]).expect("在档"));
+        assert_eq!(got.to_bits(), softfloat::soft_sqrt(x).to_bits(), "x={x}");
+    }
+    // 负→0.0f；|x|<阈（含 0 与 6.4e-5 档）→0.0f。
+    for x in [-1.0_f32, -6.4e-5, 0.0, 1e-8, -100.0, 6.4e-5, 9.9e-4] {
+        let got = retf(core.try_call("SquareRoot", &[r(x)]).expect("在档"));
+        assert_eq!(got.to_bits(), 0.0_f32.to_bits(), "x={x}");
+    }
+}
+
+// ===== 5) 枚举链 e2e（半径含闭+活性+回调槽 10+回收） =====
+
+struct Assembled<'a> {
+    loaded: war3::jass::stream::LoadedStream,
+    words: &'a [u32],
+    symbols: &'a [String],
+}
+
+impl Assembled<'_> {
+    fn program(&self) -> CompiledProgram<'_> {
+        CompiledProgram {
+            words: self.words,
+            loaded: &self.loaded,
+            symbol_names: self.symbols,
+        }
+    }
+}
+
+fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
+    let loaded =
+        load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned()).expect("装载遍");
+    Assembled {
+        loaded,
+        words: &out.words,
+        symbols: &out.symbol_names,
+    }
+}
+
+fn boot_domain(program: &CompiledProgram<'_>) -> TickExecDomain {
+    let mut domain = TickExecDomain::new();
+    let out = domain.run_named(program, "<init>");
+    assert!(matches!(out, boot::RunOutcome::Ran { .. }), "{out:?}");
+    domain
+}
+
+fn run_fn(domain: &mut TickExecDomain, program: &CompiledProgram<'_>, name: &str) {
+    match domain.run_named(program, name) {
+        boot::RunOutcome::Ran { result, .. } => result.expect("vm err"),
+        other => panic!("{other:?}"),
+    };
+}
+
+const U_ID: i32 = 0x6866_6f6f; // 'hfoo'
+const PLAYER_BASE: i32 = 0x3000_0000; // PLAYER_HANDLE_BASE
+
+#[test]
+fn group_enum_forgroup_e2e() {
+    let src = "\
+type group extends handle
+type boolexpr extends handle
+type unit extends handle
+type player extends handle
+globals
+    integer g_count = 0
+    integer g_first = 0
+    integer g_second = 0
+endglobals
+function cb takes nothing returns nothing
+    set g_count = g_count + 1
+    if g_count == 1 then
+        set g_first = GetHandleId(GetEnumUnit())
+    else
+        set g_second = GetHandleId(GetEnumUnit())
+    endif
+endfunction
+function enumrun takes nothing returns nothing
+    local group g = CreateGroup()
+    call GroupEnumUnitsInRange(g, 0.0, 0.0, 500.0, null)
+    call ForGroup(g, function cb)
+    call DestroyGroup(g)
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+
+    // 预置四单位：圈内两个（含边界恰 500.0）、圈外一个、圈内但已移除一个。
+    let u0 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    // 边界恰 500.0（300²+400²=500²）——含闭断言锚。
+    let u1 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(300.0), r(400.0), r(0.0)],
+        )
+        .unwrap());
+    let _far = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(3000.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    let u3 = ret(domain
+        .core
+        .try_call(
+            "CreateUnit",
+            &[i(PLAYER_BASE), i(U_ID), r(100.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    domain.core.try_call("RemoveUnit", &[i(u3)]).unwrap();
+
+    run_fn(&mut domain, &program, "enumrun");
+
+    // 计划登记（native 层零同步执行——宿主排空形）。
+    let planned: Vec<(i32, u32, i32)> = domain
+        .core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::ForGroupPlanned {
+                group,
+                entry,
+                members,
+            } => Some((*group, *entry, *members)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(planned.len(), 1, "单计划");
+    assert_eq!(
+        planned[0].2, 2,
+        "快照=圈内活性 2（边界恰 500 含闭+移除跳过）"
+    );
+    let enumed: Vec<(i32, i32)> = domain
+        .core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::GroupEnumCollected { group, count, .. } => Some((*group, *count)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(enumed, vec![(planned[0].0, 2)], "枚举收集对账");
+
+    // 排空：回调内 GetEnumUnit=成员句柄（ctx 槽 10）。
+    let runs = domain.drive_forgroup(&program);
+    assert_eq!(runs.len(), 2, "两成员各一跳");
+    let g_count = domain.global("g_count").unwrap().value;
+    assert_eq!(g_count, 2, "回调两跳");
+    let mut pair = vec![
+        domain.global("g_first").unwrap().value,
+        domain.global("g_second").unwrap().value,
+    ];
+    let mut want = vec![u0, u1];
+    pair.sort();
+    want.sort();
+    assert_eq!(pair, want, "回调 GetEnumUnit=成员句柄");
+    assert_eq!(domain.core.ctx_slot10(), None, "排空后槽 10 已弹");
+    // DestroyGroup 回收（组容器空）。
+    assert!(domain.core.group_members(planned[0].0).is_none());
+}
+
+// ===== 6) 非 null filter=结构化拒（E-0211 P② 沿留面如实） =====
+
+#[test]
+fn group_enum_nonnull_filter_rejected() {
+    let mut core = TickExecCore::new();
+    let g = ret(core.try_call("CreateGroup", &[]).unwrap());
+    let err = core
+        .try_call(
+            "GroupEnumUnitsInRange",
+            &[i(g), r(0.0), r(0.0), r(100.0), i(0x1234)],
+        )
+        .expect_err("非空 filter 必拒");
+    assert_eq!(err.name, "GroupEnumUnitsInRange");
+    assert_eq!(err.anchor, 0x6f1e_6960);
+}

@@ -350,10 +350,10 @@ mod tests {
     fn rcp_table_matches_evidence_hex() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../evidence/parsers/_dump/e0250-d1/rcp_table_0x6f952fc0.hex"
+            "/../../evidence/summaries/e0250-rcp-table-0x6f952fc0.hex"
         );
         let hex = std::fs::read_to_string(path)
-            .expect("rcp 表 hex 档在仓（evidence/parsers/_dump/e0250-d1/）");
+            .expect("rcp 表 hex 档在仓（evidence/summaries/——2026-11-18 自 gitignore 的 _dump/e0250-d1/ 入仓：原路径不入库=新 worktree 必红）");
         let data = hex.trim();
         assert_eq!(data.len(), 16_384, "8192B=16384 hex 字符");
         let words: Vec<u32> = (0..data.len() / 8)

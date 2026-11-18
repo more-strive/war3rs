@@ -109,6 +109,9 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::PlayerResultEmitted { .. } => "PlayerResultEmitted",
         TriggerJournalOp::PlayerResultFireCore { .. } => "PlayerResultFireCore",
         TriggerJournalOp::PlayerResultCleared { .. } => "PlayerResultCleared",
+        TriggerJournalOp::GroupEnumCollected { .. } => "GroupEnumCollected",
+        TriggerJournalOp::ForGroupPlanned { .. } => "ForGroupPlanned",
+        TriggerJournalOp::ForGroupMemberRun { .. } => "ForGroupMemberRun",
     }
 }
 

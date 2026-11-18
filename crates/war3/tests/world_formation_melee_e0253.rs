@@ -422,7 +422,13 @@ fn assert_store_matches_units(core: &TickExecCore) {
 
 /// doo oracle 对拍（集合口径——doo 记录序≠脚本书写序，键=(type,x,y) 排序
 /// 1:1；rotation=弧度 vs face=度双表示，容差同 melee_world 先例）。
-fn assert_doo_oracle(map_path: &Path, tag: &str, core: &TickExecCore, xy_tol: f32) {
+fn assert_doo_oracle(
+    map_path: &Path,
+    tag: &str,
+    core: &TickExecCore,
+    xy_tol: f32,
+    doo_span: usize,
+) {
     let mut map = MapArchive::open(map_path).expect("doo 侧地图开档");
     let bytes = map
         .read(b"war3mapUnits.doo")
@@ -435,8 +441,8 @@ fn assert_doo_oracle(map_path: &Path, tag: &str, core: &TickExecCore, xy_tol: f3
         .collect();
     assert_eq!(
         placed.len(),
-        core.world_unit_count(),
-        "{tag} sloc 外记录==脚本单位集（头计数含 2 sloc）"
+        doo_span,
+        "{tag} sloc 外记录==CreateAllUnits 段（头计数含 2 sloc；2026-11-18 E-0269 停点推进后账本含 StartingUnits 后段=doo_span 外）"
     );
     let mut placed_sorted: Vec<_> = placed
         .iter()
@@ -455,6 +461,7 @@ fn assert_doo_oracle(map_path: &Path, tag: &str, core: &TickExecCore, xy_tol: f3
     let mut units_sorted: Vec<_> = core
         .units()
         .values()
+        .take(doo_span)
         .map(|u| (u.unit_id as u32, u.x, u.y, u.face))
         .collect();
     units_sorted.sort_by(|a, b| {
@@ -490,21 +497,19 @@ fn melee_maps_world_units_pins_and_oracle() {
     {
         let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
         let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
-        // E-0269 §4 武装激活：main 嵌套 melee 动作环停 GroupEnumUnitsInRange
-        // （旧「完成码 1」=kind-0 休眠 U-B1 态；停点后账本照 59=CreateAllUnits
-        // 先于武装）。
+        // E-0269 §4 武装激活：main 嵌套 melee 动作环；2026-11-18 E-0269
+        // §5/§6 消费刀后停点推进至 IsPlayerObserver（InitVictoryDefeat
+        // else 支——E-0253 §7 未决⑯ 沿留）；途中 StartingUnits 12 单位
+        // 落账本（59+12=71——两 PLAYING 槽 Human/Orc 族）。
         match main_outcome {
             Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-                assert_eq!(
-                    (name.as_str(), anchor),
-                    ("GroupEnumUnitsInRange", 0x6f1e_6960)
-                );
+                assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
             }
-            other => panic!("Booty main 应停枚举核（武装态）：{other:?}"),
+            other => panic!("Booty main 应停 IsPlayerObserver（武装态）：{other:?}"),
         }
         let core = &chain.script_exec_mut().expect("车道在场").core;
-        assert_eq!(core.world_unit_count(), 59);
-        assert_eq!(core.world_store().len(), 59);
+        assert_eq!(core.world_unit_count(), 71);
+        assert_eq!(core.world_store().len(), 71);
         // 样本钉值（war3map.j CreateAllUnits 三节；与在库套件同源同值）。
         let units: Vec<&war3::script_runtime::tick_exec::UnitRecord> =
             core.units().values().collect();
@@ -525,7 +530,7 @@ fn melee_maps_world_units_pins_and_oracle() {
         assert_eq!(units.iter().filter(|u| u.owner == 12).count(), 36);
         assert_eq!(units.iter().filter(|u| u.owner == 15).count(), 23);
         assert_store_matches_units(core);
-        assert_doo_oracle(&tmp, "booty", core, 0.05);
+        assert_doo_oracle(&tmp, "booty", core, 0.05, 59);
         drop(core);
         let _ = std::fs::remove_file(&tmp);
     }
@@ -533,19 +538,17 @@ fn melee_maps_world_units_pins_and_oracle() {
     {
         let tmp = melee_path(MELEE_MAPS[1].0, MELEE_MAPS[1].1, "plunder");
         let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "plunder");
-        // 同 Booty：武装态停枚举核（停点后账本照 75）。
+        // 同 Booty：停点推进至 IsPlayerObserver（2026-11-18 E-0269 §5/§6
+        // 消费刀）；账本 75+12=87（StartingUnits 两 PLAYING 槽）。
         match main_outcome {
             Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-                assert_eq!(
-                    (name.as_str(), anchor),
-                    ("GroupEnumUnitsInRange", 0x6f1e_6960)
-                );
+                assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
             }
-            other => panic!("Plunder main 应停枚举核（武装态）：{other:?}"),
+            other => panic!("Plunder main 应停 IsPlayerObserver（武装态）：{other:?}"),
         }
         let core = &chain.script_exec_mut().expect("车道在场").core;
-        assert_eq!(core.world_unit_count(), 75);
-        assert_eq!(core.world_store().len(), 75);
+        assert_eq!(core.world_unit_count(), 87);
+        assert_eq!(core.world_store().len(), 87);
         let units: Vec<&war3::script_runtime::tick_exec::UnitRecord> =
             core.units().values().collect();
         // 金矿六矿（owner=15 被动，face 恒 270——钉值逐矿）。
@@ -599,7 +602,7 @@ fn melee_maps_world_units_pins_and_oracle() {
             parse_units_doo_file(&bytes).expect("doo 解析")
         };
         assert_eq!(doo.records.len(), 77, "头计数 77（2 sloc+75 单位）");
-        assert_doo_oracle(&tmp, "plunder", core, 0.1);
+        assert_doo_oracle(&tmp, "plunder", core, 0.1, 75);
         drop(core);
         let _ = std::fs::remove_file(&tmp);
     }

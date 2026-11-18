@@ -350,21 +350,18 @@ fn projection_face_joins_live_records_and_removed_flag() {
 fn booty_bay_world_read_face_cross_interface() {
     let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
-    // E-0269 §4 武装激活：main 停 GroupEnumUnitsInRange（U-B1 休眠态勘正；
-    // CreateAllUnits 先于武装→账本照 59）。
+    // E-0269 §4 武装激活+§5/§6 消费刀停点推进（2026-11-18）：main 停
+    // IsPlayerObserver；账本 59+12=71（StartingUnits 两 PLAYING 槽）。
     match main_outcome {
         Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!(
-                (name.as_str(), anchor),
-                ("GroupEnumUnitsInRange", 0x6f1e_6960)
-            );
+            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
         }
         other => panic!("Booty main 应停枚举核（武装态）：{other:?}"),
     }
     assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
-    assert_eq!(snap.script_units.units.len(), 59);
-    assert_eq!(snap.script_units.ledger, 59, "main 面零 RemoveUnit");
+    assert_eq!(snap.script_units.units.len(), 71);
+    assert_eq!(snap.script_units.ledger, 71, "main 面零 RemoveUnit");
     // 首行钉值（线D 在库同源：'ngad' 被动建筑首）。
     let first = &snap.script_units.units[0];
     assert_eq!(first.obj_id, *b"ngad");
@@ -378,19 +375,16 @@ fn booty_bay_world_read_face_cross_interface() {
 fn plunder_isle_world_read_face_pins() {
     let tmp = melee_path(MELEE_MAPS[1].0, MELEE_MAPS[1].1, "plunder");
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "plunder");
-    // 同 Booty 武装态停（账本照 75）。
+    // 同 Booty：停点推进至 IsPlayerObserver（账本 75+12=87）。
     match main_outcome {
         Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!(
-                (name.as_str(), anchor),
-                ("GroupEnumUnitsInRange", 0x6f1e_6960)
-            );
+            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
         }
         other => panic!("Plunder main 应停枚举核（武装态）：{other:?}"),
     }
     assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
-    assert_eq!(snap.script_units.units.len(), 75);
+    assert_eq!(snap.script_units.units.len(), 87);
     // 金矿六矿钉值（线D 在库同源逐矿）。
     let ngol_xy = [
         (4224.0, 5440.0),
@@ -418,12 +412,9 @@ fn hud_selection_reads_script_units() {
     let (mut chain, main_outcome) = melee_chain_after_main(&tmp, "booty");
     match main_outcome {
         Err(VmError::NativeUnsupported { name, anchor, .. }) => {
-            assert_eq!(
-                (name.as_str(), anchor),
-                ("GroupEnumUnitsInRange", 0x6f1e_6960)
-            );
+            assert_eq!((name.as_str(), anchor), ("IsPlayerObserver", 0x6f1e_8170));
         }
-        other => panic!("main 应停枚举核（武装态）：{other:?}"),
+        other => panic!("main 应停 IsPlayerObserver（武装态）：{other:?}"),
     }
     // 快照投影行（活记录单一源）→选择门（doo 前置仓未装配=纯脚本路径）。
     let first = chain.world_state().script_units.units[0];
@@ -433,7 +424,7 @@ fn hud_selection_reads_script_units() {
     );
     let snap = chain.world_state();
     assert_eq!(snap.selection, vec![first.entity], "选择模型落账");
-    assert_eq!(snap.script_units.units.len(), 59, "读侧面不随选择扰动");
+    assert_eq!(snap.script_units.units.len(), 71, "读侧面不随选择扰动");
     // HUD 世界数据投影（entities=None：doo 前置仓未装配——脚本面解析）。
     let wd = war3::game_hud::data::world_data(&snap, None);
     assert_eq!(wd.unresolved_selection.len(), 0);
