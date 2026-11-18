@@ -99,14 +99,11 @@ fn menu_vertical_boot_to_main_menu_and_back() {
     // 终态=MainMenu；首屏音乐槽 0=NoMusic（E-0029 表消费事实）。
     assert!(out.contains("SCREENSET final-current=2"));
     assert!(out.contains("AUDIO-ENTERED screen=0 outcome=NoMusic"));
-    // 音频过渡序（E-0029×E-0129）：屏 2/3 有离屏停+入屏编排行；屏 4 走直切
-    // 路（INTERNAL-SWITCH）=AUDIO-TRANSITION-SKIPPED 显式面（leave 先于卸载
-    // 序不可后置，screenmgr 时序注记）。
+    // 音频过渡序（E-0273 事实③证序——2026-11-18 收口：SetScreen 体内无前置
+    // 离屏停，AUDIO-LEFT 行随旧假设移除）：屏 2/3 有入屏编排行；屏 4 走直切
+    // 路（INTERNAL-SWITCH）=AUDIO-TRANSITION-SKIPPED 显式面（直切族音频序
+    // 锚不闭合沿留，screenmgr 时序注记）。
     for s in [2u8, 3] {
-        assert!(
-            out.contains(&format!("AUDIO-LEFT screen={s}")),
-            "AUDIO-LEFT screen={s} 缺行（离屏停序）"
-        );
         assert!(
             out.contains(&format!("AUDIO-ENTERED screen={s}")),
             "AUDIO-ENTERED screen={s} 缺行（入屏编排）"

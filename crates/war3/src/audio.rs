@@ -671,6 +671,16 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         self.session_present = false;
     }
 
+    /// 屏乐停（FUN_6f33d870=[`chain::SCREEN_MUSIC_STOP`] 单体调用形状——
+    /// E-0273 事实③：FUN_6f2e6520 音频槽 -1 支与屏乐查找 miss 支均直调本体）。
+    ///
+    /// 模型边界：原版体首 [`global::MUSIC_ACTIVE`] 门=运行期读数域未建模，
+    /// 停调用形状如实承载；与 [`AudioDirector::leave_screen`]（复合离屏链）
+    /// 非同体——SetScreen 体内无前置 leave（E-0273 raw 复读定谳）。
+    pub fn stop_screen_music(&mut self) {
+        self.backend.stop(&StopScope::AllMusic);
+    }
+
     /// 点击/复选音查找（E-0129 事实③ [`chain::CLICK_FIND`]→
     /// [`chain::CHECK_FIND`] 门序）：bit3 总门 → （复选路 bit8 → 全零参播
     /// [`PlayRequest::zeroed`]）→ 资产域解析 → 样本通道播放。

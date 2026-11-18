@@ -174,8 +174,10 @@ fn pageflow_dialog_ledger_replay() {
     // 请求（DialogChain 站点）→显示→关闭（回投在场）。
     let req = rt.mgr.request_popup(8, Some(0x00)).expect("LMJ c0 行");
     assert_eq!(req.display, DisplayLink::DialogChain);
-    assert!(rt.mgr.show_war3_dialog(2, "继续吗？", 5, true, 0.0));
-    let ev = rt.mgr.close_war3_dialog(5, 1).expect("staging 回投");
+    assert!(rt.mgr.show_war3_dialog(2, "继续吗？", 5, Some(2), 0.0));
+    let (ev, callback) = rt.mgr.close_war3_dialog(9, 1);
+    let ev = ev.expect("staging 回投");
+    assert_eq!(callback, Some(2), "callback 屏=显示期钉定值");
     assert_eq!(ev.event_key, popupface::DIALOG_CLOSE_EVENT_KEY);
 
     let flow = PageFlow::of(&rt);
@@ -189,10 +191,12 @@ fn pageflow_dialog_ledger_replay() {
             DialogUiRecord::Shown {
                 mode: 2,
                 kind: 5,
-                screen_hidden: true
+                screen_hidden: true,
+                callback: Some(2)
             },
             DialogUiRecord::Closed {
                 kind: 5,
+                payload: 9,
                 replayed: true
             },
         ]

@@ -337,14 +337,20 @@ pub const UNSUPPORTED_BRANCHES: [UnsupportedBranch; 11] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DialogUiRecord {
     /// 单例显示（`mode`=真窗型域、`kind`=[0x5d] 令牌、`screen_hidden`=
-    /// 屏恢复位 [0x5f] 记录）。
+    /// 屏恢复位 [0x5f] 记录、`callback`=显示期钉定的回投目标屏——E-0272）。
     Shown {
         mode: u8,
         kind: u32,
         screen_hidden: bool,
+        callback: Option<u8>,
     },
-    /// 单例关闭（`replayed=true`=staging 回投在场——事件键 0x40090064）。
-    Closed { kind: u32, replayed: bool },
+    /// 单例关闭（`replayed=true`=staging 回投在场——事件键 0x40090064；
+    /// `kind`=回投 case（[0x5d] 令牌）、`payload`=关闭位 ECX（staging+0x10））。
+    Closed {
+        kind: u32,
+        payload: u32,
+        replayed: bool,
+    },
 }
 
 /// 一屏的重放结果。
@@ -428,16 +434,23 @@ impl PageFlow {
                     mode,
                     kind,
                     screen_hidden,
+                    callback,
                 }) => {
                     flow.dialog.push(DialogUiRecord::Shown {
                         mode: *mode,
                         kind: *kind,
                         screen_hidden: *screen_hidden,
+                        callback: *callback,
                     });
                 }
-                ScreenEvent::Ext(ExtEvent::DialogClosed { kind, replayed }) => {
+                ScreenEvent::Ext(ExtEvent::DialogClosed {
+                    kind,
+                    payload,
+                    replayed,
+                }) => {
                     flow.dialog.push(DialogUiRecord::Closed {
                         kind: *kind,
+                        payload: *payload,
                         replayed: *replayed,
                     });
                 }

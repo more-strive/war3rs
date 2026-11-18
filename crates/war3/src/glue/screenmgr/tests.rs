@@ -158,7 +158,8 @@ fn title_pure_code_screen() {
     );
 }
 
-/// SetScreen 状态机：卸载旧屏（slot54 形）→ 当前屏写；未构建屏显式错。
+/// SetScreen 状态机（FUN_6f2e6520 逐句序——E-0273 事实③收口）：守卫→离场
+/// 旗→三域清→卸载→哨兵→通知→特殊→目标写→工厂成败；同屏非强制=no-op。
 #[test]
 fn set_screen_unloads_and_switches() {
     let mut m = GlueMgr::new();
@@ -175,8 +176,60 @@ fn set_screen_unloads_and_switches() {
         m.log.last(),
         Some(ScreenEvent::CurrentScreenSet { index: 3 })
     ));
-    // 未构建屏 → 显式错（模型两步承载：构建→切换）。
+    // 逐句序断言（E-0273 事实③：旗→三域清→卸载→哨兵清→通知→非 0xc 特殊
+    // →目标写；首切无旧屏=三域清/卸载/哨兵清缺席）。
+    let kinds = |m: &GlueMgr| -> Vec<&'static str> {
+        m.log
+            .iter()
+            .filter_map(|e| match e {
+                ScreenEvent::Ext(ExtEvent::SetScreenLeaveFlag) => Some("flag"),
+                ScreenEvent::Ext(ExtEvent::OrchestrationFieldsCleared) => Some("fields"),
+                ScreenEvent::ScreenUnloaded { .. } => Some("unload"),
+                ScreenEvent::CurrentScreenCleared => Some("cleared"),
+                ScreenEvent::Ext(ExtEvent::MgrBaseNotified) => Some("notify"),
+                ScreenEvent::Ext(ExtEvent::NonScoreSpecialBranch { .. }) => Some("special"),
+                ScreenEvent::CurrentScreenSet { .. } => Some("set"),
+                _ => None,
+            })
+            .collect()
+    };
+    // 首切（None→2）：无旧屏——旗→通知→特殊→写。
+    let first = kinds(&m);
+    assert!(first.starts_with(&["flag", "notify", "special"]));
+    // 二切（2→3）：旧屏在场——旗→三域清→卸载→哨兵清→通知→特殊→写。
+    let log2 = m.log.len();
+    m.set_screen(2, 0).unwrap();
+    let second: Vec<&'static str> = kinds(&m)[first.len()..].to_vec();
+    let _ = log2;
+    assert_eq!(
+        second,
+        vec!["flag", "fields", "unload", "cleared", "notify", "special", "set"],
+        "FUN_6f2e6520 逐句序（旧屏在场全序）"
+    );
+    // 0xc 目标 → 非 ScoreScreen 特殊分支跳过（E-0008：枚举 12=SS）。
+    m.build_screen(12, Some(&main_menu_defs()))
+        .expect("SS 域外树");
+    m.set_screen(12, 0).unwrap();
+    assert!(
+        !m.log.iter().any(|e| matches!(
+            e,
+            ScreenEvent::Ext(ExtEvent::NonScoreSpecialBranch { target: 12 })
+        )),
+        "目标 0xc：FUN_6f3392c0/FUN_6f2c2720 不达"
+    );
+    // 同屏重入：体首守卫不过=整段跳过（零新事件）。
+    let n = m.log.len();
+    assert_eq!(m.set_screen(12, 0), Ok(()));
+    assert_eq!(m.log.len(), n, "同屏非强制零事件零副作用");
+    assert_eq!(m.current, Some(12));
+    // 未构建屏 → 工厂失败面（E-0273 证序：旧屏卸载先行+哨兵 0x11+Err）。
     assert_eq!(m.set_screen(4, 0), Err(BuildError::UnimplementedScreen(4)));
+    assert_eq!(m.current, None, "mgr+0x180=0x11 哨兵态");
+    assert!(m.screen(12).unwrap().unloaded, "失败序旧屏卸载先行");
+    assert!(m.log.iter().any(|e| matches!(
+        e,
+        ScreenEvent::Ext(ExtEvent::ScreenFactoryFailed { target: 4 })
+    )));
 }
 
 /// MainMenu 延迟切屏闭环（E-0121 事实②）：写 +0x250=4 → case0x19 消费
@@ -218,7 +271,11 @@ fn delayed_screen_roundtrip_main_menu() {
     ));
 }
 
-/// Options OK→case0x16 消费闭环：清 SUSPEND 前置 + SetScreen([+0x180]=2)。
+/// Options OK→case0x16 消费闭环：SUSPEND|=1 前置 + SetScreen([+0x180]=2)。
+///
+/// SUSPEND 生命周期（E-0273 事实③①收口）：SetScreen 体首离场旗 |=1（位0=
+/// suspend 同步）——入场即置位；OK 流清 SUSPEND（FUN_6f29b6b0 内）在
+/// `evtrt::options_ok` case 动作侧，本 mgr 层直调不达。
 #[test]
 fn delayed_options_ok_roundtrip() {
     let mut m = GlueMgr::new();
@@ -226,8 +283,15 @@ fn delayed_options_ok_roundtrip() {
     m.build_screen(3, Some(&options_defs())).expect("Options");
     m.build_screen(2, Some(&main_menu_defs())).expect("MM");
     m.set_screen(3, 0).unwrap();
+    assert!(
+        m.suspend,
+        "SetScreen 体首 |=1（FUN_6f2e6520 第二句——E-0273）"
+    );
     m.write_options_ok_delayed().unwrap();
-    assert!(!m.suspend, "OK 流清 SUSPEND 由 case 动作侧（此处未置位）");
+    assert!(
+        m.suspend,
+        "清 SUSPEND 在 case 动作侧（evtrt::options_ok）——mgr 层不达"
+    );
     m.consume_delayed_options().unwrap();
     assert!(m.suspend, "case0x16 SUSPEND|=1 前置");
     assert_eq!(m.current, Some(2), "SetScreen([esi+0x180]=2 MainMenu)");

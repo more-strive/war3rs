@@ -242,6 +242,10 @@ pub struct GlueMgr {
     /// DialogWar3 弹窗单例宿主域（`DAT_6fbe535c` 同工位；E-0246 事实②×
     /// `dialog::face` 接线——懒建/屏恢复位 [0x5f]/回投门）。
     pub war3_dialog: Option<crate::dialog::face::DialogWar3Face>,
+    /// 弹窗 callback 屏（[0x5e] 换装面模型：**显示期钉定**——E-0272 刀二
+    /// 销案「callback（=屏对象）vt+0xc=屏槽3 直达」；关闭回投投给该屏，
+    /// 非「关闭时当前屏」）。
+    pub dialog_callback: Option<u8>,
     /// 屏恢复位（[0x5f]：显示期当前屏被隐藏的记录——关闭时恢复）。
     pub dialog_screen_hidden: bool,
     pub log: Vec<ScreenEvent>,
@@ -386,30 +390,75 @@ impl GlueMgr {
         Ok(frame.0)
     }
 
-    /// SetScreen（E-0008 状态机模型：旧屏卸载 slot54 → 当前屏写）。
+    /// SetScreen（FUN_6f2e6520 逐句模型：E-0008 状态机 × E-0273 事实③ 收口，
+    /// raw `out-20261111030014-e94b-event-pool-j9ox.json` 全文复读）。
     ///
-    /// 屏必须已由 [`GlueMgr::build_screen`] 构建——原版 SetScreen 体内经工厂
-    /// 链内建装载（E-0059③），模型以显式两步承载（构建→切换）。`aux` 为
-    /// EDX 辅助参（恒 0 观测=未决②，不消费不猜）。
+    /// `aux` 为 EDX 辅助参（**恒 0 观测**=E-0063 未决②，不消费）；同屏重入
+    /// =体首守卫 `(EDX!=0)||(mgr[0x60]!=目标)` 不过 ⇒ **整体跳过**（零事件
+    /// 零副作用）。屏必须已由 [`GlueMgr::build_screen`] 构建——原版工厂链
+    /// 内建装载（FUN_6f0909c0(0,0,0)），模型以显式两步承载；**失败序按
+    /// 原版**：旧屏卸载先行、`+0x180` 落 0x11 哨兵、错误面后 return（音频
+    /// 槽不到达）。
     pub fn set_screen(&mut self, target: u8, aux: u32) -> Result<(), BuildError> {
-        let _ = aux; // EDX 辅助参语义未决②
+        let _ = aux; // EDX 辅助参语义未决②（观测恒 0——强制门旁路无观测调用方）
         self.switch_to(target)
     }
 
+    /// SetScreen 主体（守卫已过；`aux==0` 语义——全部内调方按观测恒 0 承载）。
+    ///
+    /// 逐句序（FUN_6f2e6520；`piVar1[int*]` 索引×4=字节偏移）：
+    /// ① 离场旗 `_DAT_6fb662e8|=1`（位0=suspend 同步）；
+    /// ② 旧屏对象在场：`+0x19C=0/+0x1A4=0/+0x1A0=0x11`→旧屏 vt+0xd8(1)→
+    ///    `+0x184=0`→`+0x180=0x11`（无屏哨兵）；
+    /// ③ mgr vt+0x18(1) 通知（槽6；语义未证=调用形状）；
+    /// ④ 目标≠0xc → FUN_6f3392c0()+FUN_6f2c2720()（语义未证=调用形状）；
+    /// ⑤ `+0x180=目标`→工厂链 FUN_6f0909c0(0,0,0)：失败=framedef 报错串+
+    ///    FUN_6f18cb00+`+0x180=0x11`→Err（**旧屏卸载已先行**，哨兵态如实）；
+    /// ⑥ 成功=`+0x184=对象`（模型=屏在场门已过）+当前屏写。
+    /// 音频槽/ROC 特殊/尾调用（⑦⑧⑨）在 [`GlueMgr::set_screen_with_audio`]
+    /// （E-0273 事实③证序：工厂成功后单段目标屏槽处理）。
     fn switch_to(&mut self, target: u8) -> Result<(), BuildError> {
-        if self.screen(target).is_none() {
-            return Err(BuildError::UnimplementedScreen(target));
+        // 体首守卫：同屏非强制（EDX==0 观测域）⇒ 整段跳过。
+        if self.current == Some(target) {
+            return Ok(());
         }
-        if let Some(cur) = self.current.take() {
-            if cur != target {
+        // ① 离场旗 |=1（守卫通过即写——原版序第二句）。
+        self.leave_flag |= 1;
+        if self.leave_flag & 1 != 0 {
+            self.suspend = true;
+        }
+        self.log
+            .push(ScreenEvent::Ext(ExtEvent::SetScreenLeaveFlag));
+        // ② 旧屏对象在场（mgr+0x184≠0）：三域清→卸载→对象清→枚举哨兵。
+        if self.current.is_some() {
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::OrchestrationFieldsCleared));
+            if let Some(cur) = self.current.take() {
                 if let Some(s) = self.screen_mut(cur) {
-                    s.unloaded = true; // slot54 vt+0xd8(1)
+                    s.unloaded = true; // 旧屏 vt+0xd8(1) 槽54 卸载
                 }
                 self.log.push(ScreenEvent::ScreenUnloaded { index: cur });
-            } else {
-                self.current = Some(cur);
             }
+            // mgr+0x184=0 → mgr+0x180=0x11（当前屏清=无屏哨兵）。
+            self.log.push(ScreenEvent::CurrentScreenCleared);
         }
+        // ③ mgr 基类通知（vt+0x18(1)——CGlueMgr 槽6，语义未证=调用形状）。
+        self.log.push(ScreenEvent::Ext(ExtEvent::MgrBaseNotified));
+        // ④ 非 ScoreScreen 特殊分支（0xc 跳过；两体语义未证=调用形状）。
+        if target != 0xc {
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::NonScoreSpecialBranch { target }));
+        }
+        // ⑤ mgr+0x180=目标 → 工厂链（模型两步：屏在场门=工厂成败代理）。
+        if self.screen(target).is_none() {
+            // 失败面：`"Error, framedef for \"%s\" not found!"`（描述符标题串）
+            // + FUN_6f18cb00 + mgr+0x180=0x11 → return（哨兵态保持）。
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::ScreenFactoryFailed { target }));
+            self.log.push(ScreenEvent::CurrentScreenCleared);
+            return Err(BuildError::UnimplementedScreen(target));
+        }
+        // ⑥ +0x184=对象 + 当前屏写。
         self.current = Some(target);
         self.log
             .push(ScreenEvent::CurrentScreenSet { index: target });

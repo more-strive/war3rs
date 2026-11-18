@@ -12,10 +12,17 @@
 //!   A 显 B/C 隐、2：A 隐 B/C 显；写 [+0x170]=模式）→`SetText`(单例+0x18c
 //!   文案帧)→缩放 `FUN_6f0bd7c0(max(0.1613, v+0.133375))`→kind
 //!   `[0x5d]=p2?p1:0`（有 callback 才落令牌）→焦点/层→双 vt+0xd4 显示。
-//! - **关闭**（`FUN_6f28db50`）：弹窗/子帧 vt+0xd0 隐→`[0x5b]=0/[0x5f]=1`→
-//!   callback 在且 flag≠0：staging `{0x6fb68f00+0xc=单例,+8=保存 kind,
-//!   +0x10=ECX}`→callback vt+0xc（事件描述符 +0x1c=**0x40090064**）→弹窗
-//!   vt+0xd8(1) 销毁→单例=0。
+//! - **关闭**（`FUN_6f28db50`，raw `ev-p1-popup-g-class-o55q.json` 全文复读）：
+//!   门（单例≠0∧（flag≠0∨可见门））→屏恢复（FUN_6f0ca020(0) 对象；
+//!   [0x5f]==0→vt+0xd0 否则 vt+0xd4）→弹窗/子帧 vt+0xd0 隐→FUN_6f09c6f0→
+//!   vt+0x20(0)→`[0x5b]=0/[0x5f]=1`→FUN_6f30ecd0→**flag≠0∧callback[0x5e]≠0**：
+//!   staging `{+0xc=单例, +0x8=[0x5d] 显示期保存令牌, +0x10=关闭位 ECX}`→
+//!   callback vt+0xc（staging 即事件对象——E-0272 刀二未决②销案；描述符
+//!   +0x1c=**0x40090064** 槽3 case 族键）→弹窗 vt+0xd8(1) 销毁→单例=0。
+//!   槽3 侧读法（FUN_6f2d22f0/FUN_6f296850 `switch(*(event+8))` 直证）：
+//!   **回投 case=显示期 [0x5d] 令牌**（非关闭位 ECX），关闭位 ECX 落
+//!   staging+0x10（门控/注销载荷——FUN_6f2cc180 `FUN_6f30fa20(*(param+0x10))`
+//!   同域）。
 //! - **模态查询**（`FUN_6f292320`）：单例≠0 ∧ (+0xb0&3)==0 ∧ [+0x170]==3。
 //!
 //! **模型承载边界**：帧可见性以 `FrameBody::flags_c` 低 2 位（E-0216 槽9
@@ -37,11 +44,16 @@ pub struct DialogFaceError {
     pub missing: &'static str,
 }
 
-/// 关闭回投事件（staging →callback vt+0xc→屏槽3 case 族键 0x40090064；
-/// `kind`=站点约定令牌——显示期存单例 [0x5d]，关闭随 staging 回投）。
+/// 关闭回投事件（staging →callback vt+0xc→屏槽3 case 族键 0x40090064）。
+///
+/// - `kind` = 回投 case 号 = **显示期保存令牌 [0x5d]**（`p2?p1:0`——有
+///   callback 才落；staging+8）；
+/// - `payload` = 关闭位 ECX（staging+0x10 门控/注销载荷——E-0272 刀三
+///   常量族 {0,1,2}/延迟切屏域透传 `[+0x180]`/`[+0x184]`/0 的承载位）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DialogClosedEvent {
     pub kind: u32,
+    pub payload: u32,
     pub event_key: u32,
 }
 
@@ -137,20 +149,27 @@ impl DialogWar3Face {
 
     /// 关闭（`FUN_6f28db50` 编序模型）。
     ///
-    /// 返回 `Some` = staging 回投（callback 在场且 `flag≠0`——事件键
-    /// 0x40090064 携保存 kind，调用方分发到屏槽3 case）；`None`=无回投。
+    /// `payload` = 关闭位 ECX（staging+0x10）；`flag` = 关闭位 EDX。
+    /// 返回 `Some` = staging 回投（**flag≠0 ∧ callback 在场**——事件键
+    /// 0x40090064，`kind`=显示期保存令牌 [0x5d]，调用方分发到 **callback
+    /// 屏**槽3：`switch(*(event+8))`=令牌 ⇒ case=令牌）；`None`=无回投。
     /// 关闭后 `visible=false`（单例清零；vt+0xd8 销毁不模拟——模型位）。
-    /// 屏恢复（[0x5f]→当前屏显隐）归调用方。
-    pub fn close(&mut self, replay_kind: u32, flag: u32) -> Option<DialogClosedEvent> {
+    /// 屏恢复（[0x5f]→当前屏显隐）归调用方（先于回投——原版序）。
+    pub fn close(&mut self, payload: u32, flag: u32) -> Option<DialogClosedEvent> {
         self.visible = false;
         let mode = self.mode.take();
         let _ = mode;
         self.text.clear();
         if self.has_callback && flag != 0 {
-            Some(DialogClosedEvent {
-                kind: replay_kind,
+            let ev = DialogClosedEvent {
+                kind: self.kind,
+                payload,
                 event_key: DIALOG_CLOSE_EVENT_KEY,
-            })
+            };
+            // [0x5e]=0/[0x5d]=0（原版回投块内置位后即清——二次关闭不可能再回投）。
+            self.has_callback = false;
+            self.kind = 0;
+            Some(ev)
         } else {
             None
         }
@@ -259,17 +278,21 @@ mod tests {
         assert_eq!(arena.body(yesb).visible_gate_bits(), 0, "Yes 组显示");
         // 模态谓词：模式 2 非 3 → false。
         assert!(!face.is_modal(0));
-        // 关闭回投（flag=1）。
-        let ev = face.close(5, 1).expect("staging 回投");
+        // 关闭回投（flag=1；payload=关闭位 ECX，kind=显示期保存令牌 [0x5d]）。
+        let ev = face.close(9, 1).expect("staging 回投");
         assert_eq!(
             ev,
             DialogClosedEvent {
                 kind: 5,
+                payload: 9,
                 event_key: 0x4009_0064
             }
         );
         assert!(!face.is_visible());
         assert_eq!(face.mode(), None, "单例清零");
+        assert_eq!(face.kind(), 0, "[0x5d]=0 关闭块内清（二次回投不可能）");
+        // 二次关闭：可见门拒。
+        assert!(face.close(9, 1).is_none());
         // 再显模式 3 → 模态门开（b0&3==0）。
         face.show(&mut arena, 3, "err", 0, false, 1.0);
         assert!(face.is_modal(0));

@@ -454,22 +454,16 @@ fn preview_screen_graph_with_audio_transitions() {
         .expect("title-case1 过渡");
     assert_eq!(rt.mgr.current, Some(2));
     let calls = &dir.backend.calls[boot_n..];
-    // 过渡序：全部 Stop 先于入屏播；紧邻首播前的停=AllMusic（E-0126①③
-    // 「音频停先于 SetScreen」+E-0129 编排序的承载形状）。
+    // 过渡序（E-0273 事实③证序——2026-11-18 收口）：FUN_6f2e6520 体内无前置
+    // 离屏停——过渡段直接以入屏播起（屏 2 槽 {GlueMusic, GlueScreenLoop}
+    // 非空名→Stream 播→循环帧 Sample 播；零前置 Stop）。
     let first_play = calls
         .iter()
         .position(|c| matches!(c, BackendCall::Play(..)))
         .expect("入屏 2 有播");
-    assert!(
-        calls[..first_play]
-            .iter()
-            .all(|c| matches!(c, BackendCall::Stop(..))),
-        "过渡段停先于播"
-    );
     assert_eq!(
-        calls[first_play - 1],
-        BackendCall::Stop(StopScope::AllMusic),
-        "音乐全停收尾离屏停序"
+        first_play, 0,
+        "无前置停（旧「停先于播」承载形状随 E-0273 收口作废）"
     );
     // 逐字段比对（句柄逐次自增不可字面化——按通道+名断言）。
     let stream = calls.iter().find_map(|c| match c {
@@ -520,24 +514,11 @@ fn preview_screen_graph_with_audio_transitions() {
     );
     assert_eq!(rt.mgr.current, Some(4));
     let transition = &dir.backend.calls[before..];
-    assert!(
-        transition
-            .iter()
-            .all(|c| matches!(c, BackendCall::Stop(..))),
-        "过渡段=离屏停域（E-0126①③ 音频停先于 SetScreen 承载）"
-    );
-    assert!(
-        transition.contains(&BackendCall::Stop(StopScope::AllMusic)),
-        "音乐全停收尾离屏停序"
-    );
-    assert!(
-        ext_events(&rt)
-            .iter()
-            .any(|e| matches!(e, ExtEvent::AudioLeft { screen: 2 })),
-        "AUDIO-LEFT screen=2 在册"
-    );
-    // 入屏编排结果=描述符槽名消费（E-0029 屏 4 槽如实）：空串/NULL 槽名
-    // →NoVariant 早退零播；非空槽名→Played 有播。两分支都断言编排落位。
+    // 过渡段（E-0273 事实③证序——2026-11-18 收口）：FUN_6f2e6520 体内无前置
+    // 离屏停；音频=工厂成功后目标屏（4）单段槽处理（E-0029 屏 4 槽如实，
+    // patch 解析器真键值）。两分支按槽名内容断言：
+    // - 空串槽名（`*名==' '` raw 语义）→ NoMusic 零停零播；
+    // - 非空有名 miss → NoVariant+补停 FUN_6f33d870（AllMusic，无 Play）。
     let slot4_music_empty = screens
         .audio_for(4)
         .map(|s| s.music.map(str::is_empty).unwrap_or(true))
@@ -549,20 +530,37 @@ fn preview_screen_graph_with_audio_transitions() {
     if slot4_music_empty {
         assert_eq!(
             entered,
-            Some(ScreenMusicOutcome::NoVariant),
-            "屏 4 槽名空串形→NoVariant 早退（E-0029 NULL/空串区分保留）"
+            Some(ScreenMusicOutcome::NoMusic),
+            "屏 4 槽名空串形→不查找不停不播（E-0273 raw 空串支）"
+        );
+        // 屏乐面静默：无 Stream 播、无 AllMusic 停（空串支与有名 miss 补停
+        // 分离）；循环帧臂独立（槽 4 循环名非空时走臂内旧柄停+新播=表驱动）。
+        assert!(
+            !transition.iter().any(|c| matches!(
+                c,
+                BackendCall::Play(r, _) if r.channel == PlayChannel::Stream
+            )),
+            "空串屏乐名零屏乐播"
+        );
+        assert!(
+            !transition.contains(&BackendCall::Stop(StopScope::AllMusic)),
+            "空串屏乐名零音乐停"
         );
     } else {
         assert_eq!(
             entered,
-            Some(ScreenMusicOutcome::Played),
-            "屏 4 槽名非空→Played"
+            Some(ScreenMusicOutcome::NoVariant),
+            "屏 4 有名 miss→NoVariant（patch 解析器无屏 4 槽键）"
         );
         assert!(
             transition
                 .iter()
-                .any(|c| matches!(c, BackendCall::Play(..))),
-            "屏 4 有播"
+                .all(|c| matches!(c, BackendCall::Stop(..))),
+            "有名 miss 过渡段=补停域（FUN_6f33d870）"
+        );
+        assert!(
+            transition.contains(&BackendCall::Stop(StopScope::AllMusic)),
+            "查找 miss 补停=FUN_6f33d870（AllMusic）"
         );
     }
 
@@ -570,12 +568,18 @@ fn preview_screen_graph_with_audio_transitions() {
     // 音频离屏停无法前置——预览装配序②（本档只断言状态，不冒充音频内序）。
     rt.mgr.set_screen(13, 0).expect("VR 入场（装配步）");
     rt.mgr.route_case(13, 0x01).expect("VR Cancel case1 路由");
-    assert!(matches!(
-        ext_events(&rt).last(),
-        Some(ExtEvent::DirectSwitch {
+    // DirectSwitch 登记+切屏主体全序（E-0273：DirectSwitch 事件先于 switch_to
+    // 生命周期序——尾件=非 0xc 特殊分支形状）。
+    assert!(ext_events(&rt).iter().any(|e| matches!(
+        e,
+        ExtEvent::DirectSwitch {
             screen: 13,
             target: 4
-        })
+        }
+    )));
+    assert!(matches!(
+        ext_events(&rt).last(),
+        Some(ExtEvent::NonScoreSpecialBranch { target: 4 })
     ));
     assert_eq!(rt.mgr.current, Some(4), "DirectSwitch→SinglePlayerMenu");
     assert!(rt.mgr.screen(13).unwrap().unloaded, "旧屏 slot54 卸载位");
@@ -1023,12 +1027,8 @@ fn preview_options_cancel_returns_to_main_menu_with_audio() {
     );
     assert_eq!(rt.mgr.current, Some(2), "取消返回主菜单（E-0121②）");
     assert!(rt.mgr.suspend, "case0x16 消费 SUSPEND|=1 前置");
-    assert!(
-        ext_events(&rt)
-            .iter()
-            .any(|e| matches!(e, ExtEvent::AudioLeft { screen: 3 })),
-        "AUDIO-LEFT screen=3 在册"
-    );
+    // E-0273 事实③证序：过渡无前置离屏停——AudioLeft 已随旧假设移除；入场
+    // 编排 AudioEntered{2} 在册。
     assert!(
         ext_events(&rt)
             .iter()

@@ -525,12 +525,18 @@ fn ext_exit_semantics() {
         .unwrap_or_else(|e| panic!("SP 构建：{e:?}"));
     m.set_screen(13, 0).unwrap();
     m.route_case(13, 0x01).unwrap();
-    assert!(matches!(
-        ext_events(&m).last(),
-        Some(ExtEvent::DirectSwitch {
+    // DirectSwitch 登记+switch_to 生命周期序随后（E-0273——尾件 Ext=非 0xc
+    // 特殊分支形状；DirectSwitch 本体在序内）。
+    assert!(ext_events(&m).iter().any(|e| matches!(
+        e,
+        ExtEvent::DirectSwitch {
             screen: 13,
             target: 4
-        })
+        }
+    )));
+    assert!(matches!(
+        ext_events(&m).last(),
+        Some(ExtEvent::NonScoreSpecialBranch { target: 4 })
     ));
     assert_eq!(m.current, Some(4), "VR Cancel → SinglePlayerMenu");
     assert!(m.screen(13).unwrap().unloaded, "旧屏 slot54 卸载位");
@@ -869,28 +875,33 @@ fn ext_audio_transition_wiring() {
         })
     ));
 
-    // 屏间过渡（2→5）：离屏停三形态先于入屏播（leave_screen 序=按类停→循环
-    // 柄停→音乐全停；enter_screen 序=Stream→Sample）。屏 5 槽名与屏 2 同
-    // {GlueMusic, GlueScreenLoop}（E-0029 17 槽表）。
+    // 屏间过渡（2→5）——E-0273 事实③证序（2026-11-18 收口）：FUN_6f2e6520
+    // 体内**无前置离屏停**（旧 leave_screen 三停序随假设移除）；音频=工厂
+    // 成功后目标屏单段槽处理：enter_screen（Stream→Sample；循环帧臂内含
+    // 旧柄停=事实⑥内序）。屏 5 槽名与屏 2 同 {GlueMusic, GlueScreenLoop}
+    // （E-0029 17 槽表）。
     let old_loop = dir.loop_frame.handle;
     m.set_screen_with_audio(5, 0, &mut dir, &screens, 1, 0, 0)
         .expect("过渡 2→5");
     assert_eq!(m.current, Some(5));
-    assert_eq!(dir.backend.calls.len(), 7, "2 播 + 3 停 + 2 播");
+    assert_eq!(
+        dir.backend.calls.len(),
+        5,
+        "2 播（首屏）+ 旧循环柄停 + 2 播"
+    );
     match &dir.backend.calls[2..] {
-        [BackendCall::Stop(s1), BackendCall::Stop(s2), BackendCall::Stop(s3), BackendCall::Play(r4, _), BackendCall::Play(r5, h5)] =>
-        {
-            assert_eq!(s1, &war3::audio::StopScope::ByClass(0));
-            assert_eq!(
-                s2,
-                &war3::audio::StopScope::Handle(old_loop),
-                "循环帧柄停（离屏清前置柄）"
-            );
-            assert_eq!(s3, &war3::audio::StopScope::AllMusic);
+        // enter_screen 内序（E-0129 ④→⑥）：屏乐 Stream 播先 → 循环帧臂
+        // （旧柄停→新柄零音量播）。
+        [BackendCall::Play(r4, _), BackendCall::Stop(s1), BackendCall::Play(r5, h5)] => {
             assert_eq!(r4.channel, war3::audio::PlayChannel::Stream);
             assert_eq!(
                 r4.name, "Sound\\Music\\mp3Music\\War3XMainScreen.mp3",
                 "屏 5 槽名 GlueMusic 与屏 2 同槽名族（E-0029）"
+            );
+            assert_eq!(
+                s1,
+                &war3::audio::StopScope::Handle(old_loop),
+                "循环帧臂内旧柄停（enter_screen 事实⑥内序）"
             );
             assert_eq!(r5.channel, war3::audio::PlayChannel::Sample);
             assert_eq!(dir.loop_frame.handle, *h5);
@@ -898,38 +909,46 @@ fn ext_audio_transition_wiring() {
         other => panic!("过渡 2→5 调用序：{other:?}"),
     }
     assert!(matches!(
-        &m.log.iter().rev().find(|e| matches!(
-            e,
-            war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::AudioLeft { .. })
-        )),
-        Some(war3::glue::screenmgr::ScreenEvent::Ext(
-            ExtEvent::AudioLeft { screen: 2 }
-        ))
+        ext_events(&m).last(),
+        Some(ExtEvent::AudioEntered {
+            screen: 5,
+            outcome: ScreenMusicOutcome::Played
+        })
     ));
 
-    // 过渡 5→12（SS 槽 {"",""}——空串常量形态如实进编排：版本化名/原名双
-    // miss → NoVariant，早退不播；E-0029 NULL/空串区分保留）。
+    // 过渡 5→12（SS 槽 {"",""}——E-0273 raw 空串语义：`*名=='\0'` ⇒ 不查找
+    // 不停不播〔Some("") 映射 None〕→ NoMusic；与有名查找 miss（NULL→补停）
+    // 分离）。
     let out = m
         .set_screen_with_audio(12, 0, &mut dir, &screens, 1, 0, 0)
         .expect("过渡 5→12");
-    assert_eq!(out, Some(ScreenMusicOutcome::NoVariant));
-    assert_eq!(dir.backend.calls.len(), 10, "仅离屏 3 停（7+3），无新播");
+    assert_eq!(out, Some(ScreenMusicOutcome::NoMusic));
+    assert_eq!(dir.backend.calls.len(), 5, "空串槽名零调用（不停不播）");
     assert!(dir.session_present, "会话旗先置（编排头部）");
 
-    // 同屏重入：原版 SetScreen 同屏不卸载——音频两侧跳过。
+    // 同屏重入：体首守卫不过——整段跳过（零事件零音频）。
     let out = m
         .set_screen_with_audio(12, 0, &mut dir, &screens, 1, 0, 0)
         .expect("同屏重入");
     assert_eq!(out, None, "同屏无编排");
-    assert_eq!(dir.backend.calls.len(), 10, "零新调用");
+    assert_eq!(dir.backend.calls.len(), 5, "零新调用");
     assert_eq!(m.current, Some(12));
 
-    // 目标未构建 → 先显式错，音频面零副作用（前置门）。
+    // 目标未构建 → 工厂失败面（E-0273 证序：旧屏卸载先行+哨兵 0x11+报错
+    // 串；音频槽不到达=零音频副作用）。
     assert_eq!(
         m.set_screen_with_audio(10, 0, &mut dir, &screens, 1, 0, 0),
         Err(BuildError::UnimplementedScreen(10))
     );
-    assert_eq!(dir.backend.calls.len(), 10, "失败路零音频副作用");
+    assert_eq!(dir.backend.calls.len(), 5, "失败路零音频副作用");
+    assert_eq!(
+        m.current, None,
+        "工厂失败=mgr+0x180=0x11 哨兵态（旧屏已卸）"
+    );
+    assert!(
+        m.screen(12).unwrap().unloaded,
+        "失败序旧屏卸载先行（原版序）"
+    );
 
     // 音频 -1 槽（E-0008 对话框族）：描述符消费面 audio_for=None（接线面
     // AudioAbsent 分支在档；支持门内无 -1 屏——纯表消费断言）。

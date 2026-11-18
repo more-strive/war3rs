@@ -208,15 +208,11 @@ fn leg_load_success_enters_loading_and_exits_to_menu() {
             _ => None,
         })
         .collect();
+    // E-0273 事实③证序（2026-11-18 收口）：SetScreen 体内无前置离屏停——
+    // AudioLeft 已随旧假设移除；音频=工厂成功后目标屏（1）单段槽处理。
     assert!(
         ext.iter()
-            .any(|e| matches!(e, ExtEvent::AudioLeft { screen: 2 })),
-        "离屏停（MM）先行"
-    );
-    assert!(
-        ext.iter()
-            .any(|e| matches!(e, ExtEvent::AudioEntered { screen: 1, .. })
-                || matches!(e, ExtEvent::AudioAbsent { screen: 1 })),
+            .any(|e| matches!(e, ExtEvent::AudioEntered { screen: 1, .. })),
         "Loading 入屏编排（outcome={:?}）",
         outcome
     );

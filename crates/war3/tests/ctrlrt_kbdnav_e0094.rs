@@ -842,7 +842,13 @@ fn esc_slot21_n_table_direct_switch() {
         }],
         "MainMenu 未构建 → TargetNotBuilt(2) 结构化（支持域/装配面门）"
     );
-    assert_eq!(fresh.mgr.current, Some(4), "切屏未发生");
+    // E-0273 事实③证序（2026-11-18 收口）：SetScreen 旧屏卸载先行于工厂链
+    // ——失败面=mgr+0x180=0x11 哨兵态（旧屏已卸，TargetNotBuilt 结构化不变）。
+    assert_eq!(
+        fresh.mgr.current, None,
+        "工厂失败=无屏哨兵 0x11（旧屏已卸——原版序）"
+    );
+    assert!(fresh.mgr.screen(4).unwrap().unloaded, "失败序旧屏卸载先行");
     // LMLoad(10)=未扩屏：本屏不可构建，槽21 N=8 直切目标同样未建——
     // 路由面仍结构化透传（E-0008 门语义）。
     let out = fresh.escape_key(10, ESC_KEY_CODE, None);

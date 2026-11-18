@@ -216,14 +216,21 @@ impl MenuRuntime {
                 for e in &self.rt.mgr.log[log0..] {
                     if let ScreenEvent::Ext(x) = e {
                         match x {
-                            ExtEvent::AudioLeft { screen } => {
-                                println!("AUDIO-LEFT screen={screen}");
-                            }
                             ExtEvent::AudioEntered { screen, outcome } => {
                                 println!("AUDIO-ENTERED screen={screen} outcome={outcome:?}");
                             }
-                            ExtEvent::AudioAbsent { screen } => {
-                                println!("AUDIO-ABSENT screen={screen} (E-0008 音频 -1 槽)");
+                            ExtEvent::AudioStopped { screen } => {
+                                println!(
+                                    "AUDIO-STOPPED screen={screen} (FUN_6f33d870——E-0273 音频槽 -1/查找 miss 支)"
+                                );
+                            }
+                            ExtEvent::SetScreenLeaveFlag => {
+                                println!("SWITCH-LEAVE-FLAG (FUN_6f2e6520 |=1)");
+                            }
+                            ExtEvent::ScreenFactoryFailed { target } => {
+                                println!(
+                                    "SCREEN-FACTORY-FAILED target={target} (framedef not found——哨兵 0x11)"
+                                );
                             }
                             _ => {}
                         }
@@ -240,9 +247,21 @@ impl MenuRuntime {
     /// 键面运行期（E-0094④ 键面归类→tab/return/space/escape。批尾 pump 消费
     /// 延迟切屏边沿+可见状态单源重走）。
     pub fn feed_face(&mut self, face: KeyFace, r: &InputReadings) {
-        // 弹窗模态门（E-0246 [0x5f] 屏隐藏模型）：屏输入死。
+        // 弹窗模态门（E-0246 [0x5f] 屏隐藏模型）：屏输入死——**键面已证例外**
+        // =弹窗键处理器 FUN_6f297630（E-0272 事实③+刀三字节复译）：
+        // 回车 0x201/ESC 0x200 双门→点击音+close(ECX=宿主延迟切屏域,1)。
         if super::mouse::dialog_blocks(self) {
-            println!("DIALOG-BLOCK input=key face={face:?} (屏隐藏期键面不路由)");
+            let engine_key = match face {
+                KeyFace::Return => 0x201,
+                KeyFace::Escape => ESC_KEY_CODE,
+                _ => 0,
+            };
+            if engine_key != 0 && super::mouse::popup_key_close(self, engine_key) {
+                return;
+            }
+            println!(
+                "DIALOG-BLOCK input=key face={face:?} (屏隐藏期键面不路由——已证键路仅 ESC/回车)"
+            );
             return;
         }
         // Title case1（E-0126⑩ 事件1→SetScreen(2)）：触发源宿主侧未逐键取证，

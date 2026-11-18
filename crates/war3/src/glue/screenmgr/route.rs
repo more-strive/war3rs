@@ -43,17 +43,13 @@ pub enum ExtEvent {
     ExitSentinelWritten { screen: u8, value: u32 },
     /// SS 退场 guard 阻断（全局已是 [`cases::GAME_MODE_SENTINEL_IDLE`]）。
     ExitSentinelGuardBlocked { screen: u8 },
-    /// 过渡音频离屏停（[`crate::audio::AudioDirector::leave_screen`] 已执行；
-    /// 旧屏卸载步）。
-    AudioLeft { screen: u8 },
     /// 过渡音频入屏编排（[`crate::audio::AudioDirector::enter_screen`] 结果；
-    /// 当前屏写后的入场步）。
+    /// FUN_6f2e6520 音频槽有槽支=工厂成功后 FUN_6f33b540 屏乐+FUN_6f2afb60
+    /// 循环帧的模型承载——E-0273 事实③证序）。
     AudioEntered {
         screen: u8,
         outcome: crate::audio::ScreenMusicOutcome,
     },
-    /// 入场屏无音频槽（描述符音频 -1 形，E-0008/E-0029；编排跳过）。
-    AudioAbsent { screen: u8 },
     /// SS case0xe TeamColor 面板关闭链执行完成（E-0194 事实②四内层序；
     /// `empty_gate=true`=空谓词门早退位形〔不走内层〕，`players_cleaned`
     /// =逐玩家清理实跑数）。
@@ -73,15 +69,50 @@ pub enum ExtEvent {
         display: crate::glue::popupface::DisplayLink,
     },
     /// DialogWar3 单例显示（E-0246 事实②×`dialog::face` 宿主接线；
-    /// `screen_hidden`=显示期当前屏已隐藏——屏恢复位 [0x5f]）。
+    /// `screen_hidden`=显示期当前屏已隐藏——屏恢复位 [0x5f]；
+    /// `callback`=显示期钉定的回投目标屏（[0x5e] 换装面模型——E-0272 刀二
+    /// 销案「callback（=屏对象）vt+0xc=屏槽3 直达」；`None`=无 callback）。
     DialogShown {
         mode: u8,
         kind: u32,
         screen_hidden: bool,
+        callback: Option<u8>,
     },
     /// DialogWar3 单例关闭（`[0x5b]=0/[0x5f]=1`+屏恢复模型；
-    /// `replayed=true`=staging 回投在场——事件键 0x40090064 携 kind）。
-    DialogClosed { kind: u32, replayed: bool },
+    /// `replayed=true`=staging 回投在场——事件键 0x40090064，
+    /// `kind`=[0x5d] 显示期令牌（回投 case）+`payload`=关闭位 ECX
+    /// （staging+0x10 门控/注销载荷——E-0272 刀三值域））。
+    DialogClosed {
+        kind: u32,
+        payload: u32,
+        replayed: bool,
+    },
+    /// SetScreen 体首离场旗标（FUN_6f2e6520：`_DAT_6fb662e8|=1`——守卫
+    /// 通过即写，先于旧屏卸载序；位0 同步 SUSPEND——E-0273 事实③①）。
+    SetScreenLeaveFlag,
+    /// mgr 编排三域清（`+0x19C=0/+0x1A0=0x11/+0x1A4=0`——旧屏在场时随
+    /// 卸载序写；E-0272 刀二退出确认路 FUN_6f2ee6b0 同域互证）。
+    OrchestrationFieldsCleared,
+    /// mgr 基类通知（FUN_6f2e6520 `vt+0x18(1)`——CGlueMgr 槽6；语义未证=
+    /// 调用形状承载，不宣称副作用）。
+    MgrBaseNotified,
+    /// 非 ScoreScreen 特殊分支（目标≠0xc ⇒ FUN_6f3392c0()+FUN_6f2c2720()；
+    /// 两体语义未证=调用形状承载——E-0008「0xc 跳过」互证）。
+    NonScoreSpecialBranch { target: u8 },
+    /// SetScreen 工厂链失败（`"Error, framedef for \"%s\" not found!"`
+    /// 描述符标题串 + FUN_6f18cb00 + mgr+0x180=0x11 哨兵 → return；
+    /// 音频槽不到达——E-0273 事实③）。
+    ScreenFactoryFailed { target: u8 },
+    /// 音频槽停支（描述符==-1 ⇒ FUN_6f33d870=SCREEN_MUSIC_STOP——
+    /// [`crate::audio::AudioDirector::stop_screen_music`] 已执行）。
+    AudioStopped { screen: u8 },
+    /// ROC 特殊分支（目标 7 ∧ DAT_6fb592f0==0 ⇒ FUN_6f214220(0)/
+    /// FUN_6f209810/FUN_6f215210(0)——PROFILE/战役进度族锚（E-0273 事实⑤
+    /// 映射）；版本值运行期未证=调用方承载，本事件=调用形状）。
+    RocSpecialBranch { target: u8 },
+    /// SetScreen 尾调用（FUN_6f2b4880——语义未证=调用形状承载；循环帧
+    /// 早退支不达）。
+    SetScreenTail,
 }
 
 /// case 路由失败。
@@ -342,14 +373,15 @@ impl GlueMgr {
     /// `face.show`→当前屏隐藏+[0x5f] 记录→落档）。
     ///
     /// 返回 `false`=拒绝面（单例未建或已在显示——`+0x2c&3/[0x5c]!=3`
-    /// 可见门的重复显示承载）。`kind`=站点约定令牌（`has_callback=false`
-    /// 落 0——`[0x5d]=p2?p1:0`）。
+    /// 可见门的重复显示承载）。`kind`=站点约定令牌（`callback=None`
+    /// 落 0——`[0x5d]=p2?p1:0`）。**`callback`=显示期钉定的回投目标屏**
+    /// （[0x5e] 换装面——关闭回投投给该屏的槽3，E-0272 刀二销案）。
     pub fn show_war3_dialog(
         &mut self,
         mode: u8,
         text: &str,
         kind: u32,
-        has_callback: bool,
+        callback: Option<u8>,
         scale_value: f32,
     ) -> bool {
         let Some(face) = self.war3_dialog.as_mut() else {
@@ -358,6 +390,7 @@ impl GlueMgr {
         if face.is_visible() {
             return false;
         }
+        let has_callback = callback.is_some();
         face.show(&mut self.arena, mode, text, kind, has_callback, scale_value);
         let kind_token = face.kind();
         // 屏恢复位（[0x5f] 模型）：当前屏在场且可见 → 隐藏并记录。
@@ -372,31 +405,33 @@ impl GlueMgr {
             }
         }
         self.dialog_screen_hidden = hidden;
+        self.dialog_callback = callback;
         self.log.push(ScreenEvent::Ext(ExtEvent::DialogShown {
             mode: mode & 3,
             kind: kind_token,
             screen_hidden: hidden,
+            callback,
         }));
         true
     }
 
-    /// DialogWar3 关闭（`FUN_6f28db50` 宿主编序：`face.close`→屏恢复
-    /// （[0x5f]→当前屏 vt+d4/d0 模型：记录位真→恢复显示）→落档）。
+    /// DialogWar3 关闭（`FUN_6f28db50` 宿主编序：`face.close`→**屏恢复先于
+    /// 回投**（[0x5f]→当前屏 vt+d4/d0 模型：记录位真→恢复显示）→落档）。
     ///
-    /// 返回 staging 回投（callback 在场∧flag≠0——事件键 0x40090064 携
-    /// kind，调用方分发到屏槽3 case）；单例未建/未显示=`None`。
+    /// 返回（staging 回投, callback 屏）：回投在场=`Some`（**flag≠0 ∧
+    /// callback 在场**——`kind`=[0x5d] 显示期令牌=回投 case、`payload`=关闭
+    /// 位 ECX=staging+0x10 载荷），调用方分发到 **callback 屏槽3**
+    /// （`dispatch_case(屏, kind, payload)`——槽3 `switch(*(event+8))` 直证）；
+    /// 单例未建/未显示=（None, None）。callback 位随关闭清（[0x5e]=0）。
     pub fn close_war3_dialog(
         &mut self,
-        replay_kind: u32,
+        payload: u32,
         flag: u32,
-    ) -> Option<crate::dialog::face::DialogClosedEvent> {
-        let Some(face) = self.war3_dialog.as_mut() else {
-            return None;
-        };
-        if !face.is_visible() {
-            return None;
+    ) -> (Option<crate::dialog::face::DialogClosedEvent>, Option<u8>) {
+        if !self.war3_dialog.as_ref().is_some_and(|f| f.is_visible()) {
+            return (None, None);
         }
-        let ev = face.close(replay_kind, flag);
+        // 屏恢复先于回投（原版序：FUN_6f0ca020 恢复块在 callback 块之前）。
         if self.dialog_screen_hidden {
             if let Some(cur) = self.current {
                 if let Some(frame) = self.screen(cur).map(|s| s.frame) {
@@ -406,11 +441,18 @@ impl GlueMgr {
             }
             self.dialog_screen_hidden = false;
         }
+        let ev = self
+            .war3_dialog
+            .as_mut()
+            .expect("可见门已过——单例在场")
+            .close(payload, flag);
+        let callback = self.dialog_callback.take();
         self.log.push(ScreenEvent::Ext(ExtEvent::DialogClosed {
-            kind: replay_kind,
+            kind: ev.as_ref().map_or(0, |e| e.kind),
+            payload,
             replayed: ev.is_some(),
         }));
-        ev
+        (ev, callback)
     }
 
     /// SS case0xe 执行形（E-0194 事实②：case 体 `FUN_6f2ef090` 四内层序）。
@@ -436,24 +478,26 @@ impl GlueMgr {
         Ok(())
     }
 
-    /// SetScreen 过渡音频接线（消费 [`crate::audio::AudioDirector`] 已产品化
-    /// pub 面；audio.rs 本体零改动）。
+    /// SetScreen 过渡音频接线（FUN_6f2e6520 音频槽段——**E-0273 事实③证序**，
+    /// 2026-11-18 收口：替换 2026-11-13「离屏停先行」假设〔见 screens.rs 段头
+    /// 旧注记；E-0273 raw 复读证伪——体内无前置 leave，音频=工厂成功后的
+    /// 单段目标屏槽处理〕）。
     ///
-    /// 时序（已证锚+假设注记，见模块追加段头）：
-    /// 1. **离屏停**（旧屏在场且异屏切换）：[`crate::audio::AudioDirector::
-    ///    leave_screen`]（按类停→循环帧柄停→音乐全停→会话旗清）——SS 退场族
-    ///    已证序「音频停 FUN_6f76ecd0 先于 SetScreen」（E-0126 事实①③）；
-    /// 2. **切屏**：既有 [`GlueMgr::set_screen`]（E-0008 状态机：旧屏卸载
-    ///    slot54 → 当前屏写）；
-    /// 3. **入屏编排**：E-0029 描述符表查目标屏音频槽（24 描述符→17 音频槽
-    ///    索引，[`crate::glue::Screens::audio_for`]）→ [`crate::audio::
-    ///    AudioDirector::enter_screen`]（会话交接→屏乐→循环帧＝E-0129 事实
-    ///    ④⑤⑥ 转录序；SetScreen 体已证音频锚四件见段头）。音频 -1 槽屏
-    ///    → 无编排（[`ExtEvent::AudioAbsent`]）；`version/pick/rand` 原样
-    ///    透传（DAT_6fb592f0 运行期值未证，调用方承载）。
+    /// 证序（工厂成功后；`version/pick/rand` 原样透传——DAT_6fb592f0
+    /// 运行期值未证，调用方承载）：
+    /// 1. 描述符音频槽==-1 → [`crate::audio::AudioDirector::stop_screen_music`]
+    ///    （FUN_6f33d870=SCREEN_MUSIC_STOP 停形状）→ [`ExtEvent::AudioStopped`]；
+    ///    （支持域内 0..0x10 全有槽，-1 屏=17..23 未扩——本支当前不可达，
+    ///    扩屏后即达，按证序实装）；
+    /// 2. 有槽 → 屏乐/循环帧名版本化 `%s_V%d` 查找（FUN_6f324ad0）→
+    ///    [`crate::audio::AudioDirector::enter_screen`]（E-0129 事实④⑤⑥
+    ///    转录=FUN_6f33b540 屏乐+FUN_6f2afb60 循环帧）；**屏乐查找 miss
+    ///    （FUN_6f324ad0 返 NULL）→ 补停**（FUN_6f33d870——raw 定谳）；
+    /// 3. 循环帧已播 → 原版早退（ROC 特殊/尾调用不达——形状承载）；
+    ///    否则 ROC 特殊（目标 7∧version==0 域）+ 尾 FUN_6f2b4880 落事件。
     ///
-    /// 同屏重入（leaving==target）：原版 SetScreen 同屏不卸载（E-0008 同址
-    /// 判定沿），音频两侧均跳过；目标未构建 → 先显式错，音频面零副作用。
+    /// 同屏重入：体首守卫不过（[`GlueMgr::set_screen`] no-op）⇒ 音频零副作用；
+    /// 工厂失败：音频槽不到达（Err 路径先返回——原版序）。
     pub fn set_screen_with_audio<B: crate::audio::AudioBackend, R: crate::audio::NameResolver>(
         &mut self,
         target: u8,
@@ -464,42 +508,54 @@ impl GlueMgr {
         pick: i32,
         rand: u32,
     ) -> Result<Option<crate::audio::ScreenMusicOutcome>, BuildError> {
-        // 目标在场前置门（两步模型：构建→切换；失败零音频副作用）。
-        if self.screen(target).is_none() {
-            return Err(BuildError::UnimplementedScreen(target));
-        }
         let leaving = self.current;
         let transition = leaving != Some(target);
-        if transition {
-            if let Some(old) = leaving {
-                director.leave_screen();
-                self.log
-                    .push(ScreenEvent::Ext(ExtEvent::AudioLeft { screen: old }));
-            }
-        }
+        // 切屏主体（守卫/离场旗/卸载序/哨兵/通知/特殊/工厂成败——switch_to）。
         self.set_screen(target, aux)?;
+        if !transition {
+            return Ok(None); // 同屏非强制：整段跳过（零音频零事件）。
+        }
+        // 音频槽（工厂成功后——FUN_6f2e6520 尾段）。
         let mut outcome = None;
-        if transition {
-            match screens.audio_for(target as usize) {
-                Some(slot) => {
-                    outcome = Some(director.enter_screen(
-                        slot.music,
-                        slot.loop_frame,
-                        version,
-                        pick,
-                        rand,
-                    ));
-                    self.log.push(ScreenEvent::Ext(ExtEvent::AudioEntered {
-                        screen: target,
-                        outcome: outcome.expect("Some 已置"),
-                    }));
+        match screens.audio_for(target as usize) {
+            None => {
+                // -1 槽 → FUN_6f33d870 停（支持域外屏经工厂门先 Err，本支=扩屏后备）。
+                director.stop_screen_music();
+                self.log
+                    .push(ScreenEvent::Ext(ExtEvent::AudioStopped { screen: target }));
+            }
+            Some(slot) => {
+                // raw 空串语义：`*pcVar3=='\0'` ⇒ 不 sprintf 不查找不停不播
+                // （0x6f950d90 空串常量族）——Some("") 映射 None（跳过屏乐臂，
+                // 循环帧臂照走）；NULL 查找 miss（有名双 miss）才停。
+                let music_named = slot.music.is_some_and(|m| !m.is_empty());
+                let music_base = if music_named { slot.music } else { None };
+                let entered =
+                    director.enter_screen(music_base, slot.loop_frame, version, pick, rand);
+                // 屏乐有名查找 miss（FUN_6f324ad0 返 NULL）→ FUN_6f33d870 停
+                // （raw 定谳；enter_screen 的 NoVariant=版本化+原名双 miss 位）。
+                if music_named && matches!(entered, crate::audio::ScreenMusicOutcome::NoVariant) {
+                    director.stop_screen_music();
                 }
-                None => {
+                outcome = Some(entered);
+                self.log.push(ScreenEvent::Ext(ExtEvent::AudioEntered {
+                    screen: target,
+                    outcome: entered,
+                }));
+                // 循环帧名非空 → FUN_6f2afb60 后**早退**（ROC 特殊/尾调用不达——raw 定谳）。
+                if slot.loop_frame.is_some_and(|f| !f.is_empty()) {
+                    return Ok(outcome);
+                }
+                // ROC 特殊（目标 7 ∧ DAT_6fb592f0==0 → FUN_6f214220(0)/6f209810/6f215210(0)；
+                // version==0 判据=运行期读数，调用方透传域）——raw：ROC 在有槽支内。
+                if target == 7 && version == 0 {
                     self.log
-                        .push(ScreenEvent::Ext(ExtEvent::AudioAbsent { screen: target }));
+                        .push(ScreenEvent::Ext(ExtEvent::RocSpecialBranch { target }));
                 }
             }
         }
+        // 尾 FUN_6f2b4880（-1 支与有槽无循环帧支均达）。
+        self.log.push(ScreenEvent::Ext(ExtEvent::SetScreenTail));
         Ok(outcome)
     }
 }

@@ -353,7 +353,7 @@ fn bnet_main_audio_slot_and_transition() {
     assert!(screens.audio_for(15).is_some());
 
     let mut dir = AudioDirector {
-        backend: NullBackend,
+        backend: war3::audio::RecordingBackend::new(),
         resolver: MissResolver,
         master_flags: master::SCREEN_MUSIC,
         master_alt_gate: true,
@@ -380,32 +380,48 @@ fn bnet_main_audio_slot_and_transition() {
     // 首屏入场（current=None → 无离屏停）后过渡 2→15。
     m.set_screen_with_audio(2, 0, &mut dir, &screens, 1, 0, 0)
         .expect("首屏 MM 入场");
+    let calls_before_15 = dir.backend.calls.len();
     let out = m
         .set_screen_with_audio(15, 0, &mut dir, &screens, 1, 0, 0)
         .expect("过渡 2→15");
     assert_eq!(m.current, Some(15));
     let evs = ext_events(&m);
-    // 过渡事件序：MM 入场 → 离屏停 2 → BN Main 入场（首屏入场 AudioEntered{2}
-    // 在前——本断言只钉过渡两侧在案与相对次序）。
-    let left_pos = evs
+    // 过渡事件序（E-0273 事实③证序——2026-11-18 收口：FUN_6f2e6520 体内无
+    // 前置离屏停，音频=工厂成功后单段目标屏槽处理）：首屏入场 AudioEntered{2}
+    // 在前 → BN Main 入场 AudioEntered{15} 在尾（AudioLeft 已随旧假设移除）。
+    let entered2 = evs
         .iter()
-        .position(|e| matches!(e, ExtEvent::AudioLeft { screen: 2 }))
-        .expect("AudioLeft{2} 在案");
-    assert!(left_pos > 0, "首屏入场事件在前");
-    assert!(matches!(
-        evs.last(),
-        Some(ExtEvent::AudioEntered { screen: 15, .. })
-    ));
-    match evs.last() {
+        .position(|e| matches!(e, ExtEvent::AudioEntered { screen: 2, .. }))
+        .expect("AudioEntered{2} 在案");
+    let entered15 = evs
+        .iter()
+        .position(|e| matches!(e, ExtEvent::AudioEntered { screen: 15, .. }))
+        .expect("AudioEntered{15} 在案");
+    assert!(entered2 < entered15, "首屏入场事件在前");
+    assert!(
+        matches!(evs.last(), Some(ExtEvent::SetScreenTail)),
+        "尾调用 FUN_6f2b4880 事件殿后（E-0273 证序；15 槽无循环帧名→非早退）"
+    );
+    match evs.get(entered15) {
         Some(ExtEvent::AudioEntered {
             screen: 15,
             outcome,
         }) => {
-            // MissResolver：版本化名解析 miss → NoVariant（编排面事件在案，
-            // 槽名内容物真档断言归 ext ⑨ 族）。
-            assert_eq!(*outcome, war3::audio::ScreenMusicOutcome::NoVariant);
+            // BN Main 槽（真档 E-0029）：屏乐名=空串常量 + 循环帧名
+            // GlueScreenBnetLoop。E-0273 raw 空串语义：`*名==' '` ⇒ 不查找
+            // 不停不播（Some("") 映射 None→NoMusic）——与有名查找 miss
+            // （NoVariant→补停）分离；MissResolver 下循环帧臂解析 miss 零播。
+            assert_eq!(*outcome, war3::audio::ScreenMusicOutcome::NoMusic);
         }
         other => panic!("AudioEntered 缺席：{other:?}"),
     }
-    assert!(out.is_some(), "有槽屏入屏编排执行（≠AudioAbsent）");
+    assert!(out.is_some(), "有槽屏入屏编排执行（-1 停支不达——15 有槽）");
+    // 空串槽名=不停（区分于有名查找 miss 补停 FUN_6f33d870——E-0273 raw；
+    // 首屏 2 GlueMusic 有名 miss 补停在前=新证序，本过渡段零 Stop）。
+    assert!(
+        !dir.backend.calls[calls_before_15..]
+            .iter()
+            .any(|c| matches!(c, war3::audio::BackendCall::Stop(_))),
+        "空串屏乐名不停（raw：`*名==' '` 支无停无播）"
+    );
 }

@@ -34,7 +34,9 @@
 //! - 背景模型：E-0233①②③（三层精灵帧=MainMenu3D 模型；Title 三层同源=
 //!   matrix 行 0——本模块在 Title/MM 渲染 Background 层模型；TopLeft/
 //!   TopRight 层内容沿留）×E-0235/E-0260（解析/骨架/蒙皮）。
-//! - 弹窗：E-0246（DialogWar3 显示/关闭/模态门；回投分发=未决①沿留）。
+//! - 弹窗：E-0246（DialogWar3 显示/关闭/模态门）+E-0272（回投闭环：staging
+//!   即事件对象、callback vt+0xc=屏槽3 直达、case=[0x5d] 显示期令牌、键路
+//!   ESC/回车双门）。
 //! - 偏好持久化：E-0005/E-0032/E-0036（79 项表+HKCU→HKLM 读序+save 面）
 //!   +E-0121④（OK 写集 {0x1a..0x1e,5,9,10}→本模块 OK 边沿逐 id 落盘）；
 //!   `--prefs-store memory`=测试承载门（防测试污染真注册表）。
@@ -545,7 +547,7 @@ mod tests {
         assert!(base > 0, "MM 静态面出表");
         // 控件心先取（显窗后屏根隐藏=布局表清空，坐标不可再求）。
         let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
-        mouse::show_war3_dialog(&mut m, 3, "err", 0, false);
+        mouse::show_war3_dialog(&mut m, 3, "err", 0, None);
         assert!(mouse::dialog_blocks(&m), "弹窗在场");
         let hidden = m
             .frame
@@ -558,11 +560,27 @@ mod tests {
         let log_before = m.rt.log.len();
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
-        assert_eq!(m.rt.log.len(), log_before, "模态期零路由零分发");
+        assert_eq!(m.rt.log.len(), log_before, "模态期鼠标零路由零分发");
+        // 键面已证例外（FUN_6f297630，E-0272 事实③+刀三字节复译）：
+        // ESC 0x200 → 点击音 FUN_6f33b500+close(ECX=[宿主+0x184],1)——
+        // 无 callback ⇒ 零回投零业务事件派发。
         m.feed_face(KeyFace::Escape, &InputReadings::default());
-        assert_eq!(m.rt.log.len(), log_before, "模态期键面同样门死");
+        assert!(!mouse::dialog_blocks(&m), "ESC=弹窗键路关闭（原版双门）");
+        assert!(
+            m.rt.log[log_before..]
+                .iter()
+                .any(|e| matches!(e, ActionEvent::AudioCall { va, .. }
+                    if *va == crate::glue::cases::FN_CLICK_SOUND)),
+            "ESC 支点击音 FUN_6f33b500 在案"
+        );
+        assert!(
+            !m.rt.log[log_before..]
+                .iter()
+                .any(|e| matches!(e, ActionEvent::Dispatched { .. })),
+            "无 callback 关闭零业务事件派发"
+        );
         mouse::close_war3_dialog(&mut m, 0, 0);
-        assert!(!mouse::dialog_blocks(&m));
+        assert!(!mouse::dialog_blocks(&m), "二次关闭=可见门拒");
         assert_eq!(
             m.frame
                 .as_ref()

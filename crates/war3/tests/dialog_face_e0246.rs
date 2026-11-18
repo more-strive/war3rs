@@ -126,12 +126,14 @@ fn real_dialog_war3_assemble_and_mode_visibility() {
         Some("ui\\widgets\\glues\\dialogbox-error.blp")
     );
     assert!(face.is_modal(0));
-    // 关闭回投：staging 键 0x40090064+保存 kind。
-    let ev = face.close(5, 1).expect("回投");
+    // 关闭回投：staging 键 0x40090064；kind=显示期保存令牌（[0x5d]=5）、
+    // payload=关闭位 ECX（E-0272 刀三——两域分离承载）。
+    let ev = face.close(7, 1).expect("回投");
     assert_eq!(
         ev,
         DialogClosedEvent {
             kind: 5,
+            payload: 7,
             event_key: 0x4009_0064
         }
     );
@@ -198,8 +200,8 @@ fn host_show_close_with_screen_restore() {
 
     // 显示：MM 隐藏（[0x5f] 模型）+DialogShown 落档。
     assert!(
-        mgr.show_war3_dialog(2, "继续吗？", 5, true, 0.0),
-        "显示成功"
+        mgr.show_war3_dialog(2, "继续吗？", 5, Some(2), 0.0),
+        "显示成功（callback=MM——显示期钉定）"
     );
     assert_ne!(mgr.arena.body(mm_root).visible_gate_bits(), 0, "当前屏隐藏");
     assert!(mgr.dialog_screen_hidden, "[0x5f] 记录位");
@@ -210,19 +212,22 @@ fn host_show_close_with_screen_restore() {
             war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::DialogShown {
                 mode: 2,
                 kind: 5,
-                screen_hidden: true
+                screen_hidden: true,
+                callback: Some(2)
             })
         )),
         "DialogShown 落档"
     );
     // 重复显示=拒（可见门）。
-    assert!(!mgr.show_war3_dialog(0, "x", 0, true, 0.0), "重复显示拒");
+    assert!(!mgr.show_war3_dialog(0, "x", 0, Some(2), 0.0), "重复显示拒");
 
-    // 关闭：屏恢复+staging 回投+DialogClosed 落档。
-    let ev = mgr
-        .close_war3_dialog(5, 1)
-        .expect("staging 回投（callback∧flag≠0）");
+    // 关闭：屏恢复（先于回投）+staging 回投（kind=[0x5d] 令牌 5、payload=ECX 9）
+    // +callback 屏取回（显示期钉定值）+DialogClosed 落档。
+    let (ev, callback) = mgr.close_war3_dialog(9, 1);
+    let ev = ev.expect("staging 回投（callback∧flag≠0）");
+    assert_eq!(callback, Some(2), "callback 屏=显示期钉定");
     assert_eq!(ev.kind, 5);
+    assert_eq!(ev.payload, 9);
     assert_eq!(ev.event_key, 0x4009_0064);
     assert_eq!(mgr.arena.body(mm_root).visible_gate_bits(), 0, "屏恢复");
     assert!(!mgr.dialog_screen_hidden);
@@ -231,11 +236,12 @@ fn host_show_close_with_screen_restore() {
             e,
             war3::glue::screenmgr::ScreenEvent::Ext(ExtEvent::DialogClosed {
                 kind: 5,
+                payload: 9,
                 replayed: true
             })
         )),
         "DialogClosed 落档"
     );
-    // 未显示再关=None。
-    assert!(mgr.close_war3_dialog(5, 1).is_none());
+    // 未显示再关=None（二次关闭=可见门拒——一次关闭恰一次回投）。
+    assert!(mgr.close_war3_dialog(5, 1).0.is_none());
 }
