@@ -16,10 +16,10 @@ e0279.md 22:23 落盘后发现）——本窗全部工件迁出至 w27 零残留
 | 项 | 内容 | 状态 |
 |---|---|---|
 | C1 | 单位/装饰 file 域取证（E-0249 面① 续班）→world_scene 单位实例驱动（U-ER-1 单位半区闭合） | **✅ 取证+消费双闭**：E-0281 三族表+场景双域驱动+TerrainZ；BootyBay drawable=2011/models=67 |
-| C2 | tile BLP 消费站（E-0268 R1′=模型带走查器）→地面纹理化消费收口 | 取证一期=E-0282（R1′ 写侧定谳；读侧沿留 R1′-1） |
-| C3 | 世界基生产方（R2′）+法线首写体消费 | 取证一期=E-0282（R2′ 线索=FUN_6f13a0e0 基 B 支；R3′ 强候选=FUN_6f72ad30） |
+| C2 | tile BLP 消费站（E-0268 R1′=模型带走查器）→地面纹理化消费收口 | 三期=E-0282（R1′-1 find-or-insert+cliff 写方路径；R1′-2 材质接续=下一向量） |
+| C3 | 世界基生产方（R2′）+法线首写体消费 | **R2′ 语义闭（二期）**=基 B 逐节点世界变换（C7 位级对拍消费）；R3′ 六候选排除、真写方待定向猎杀 |
 | C4 | E-0254 投影构造体未决①+FUN_6f666d50 域语义消费 | **✅ 后半闭**：ManagerTargetCache 落码（e07ebe69）；投影构造体沿留 |
-| C5 | E-0265 U-B 序列选择取证→消费 | 未投（E-0282 沿留向量） |
+| C5 | E-0265 U-B 序列选择取证→消费 | 三期=E-0282（0x6f77 动画施加族+FUN_6f789c60 采样核消费带；U-B-2=采样核全尸+kind 表） |
 | C6 | 死态 D/S（w11 R2）结构化承载 | 未启 |
 | C7 | 验收：三图场景帧 GPU==CPU oracle 逐位对拍（合帧口径扩展） | **✅ 闭**：三图（BootyBay/IceCrown/Forestwalk）CPU+GPU oracle+跨图互异；Forestwalk dead=4=D 分支真图命中 |
 
@@ -112,6 +112,28 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   +GPU（世界矩阵=放置重建位级+双跑同哈希+差分）+跨图帧哈希互异。
 - **Forestwalk dead_state=4=E-0281 D 分支首批真图命中**（ATtr<v>D.mdx）。
 - 帧哈希锚：c542d2ac…/16370234…/82d9ccac…。
+
+
+### 第 2 轮（2026-11-18 深夜续）＝E-0282 二期+C7 消费刀+三期（三刀落 main：45481452/ad14ab72/69225b10）
+
+- **二期（R2′ 语义收口）**：FUN_6f13a510 精读（每模型节点恒装基 B via
+  FUN_6f0e39e0）+DAT_6fbe3fb8=零初始化暂存（实例局部合成经
+  FUN_6f19ebf0 写入）——**基 B=逐节点世界变换，「更上层全局生产方」
+  假说证伪**；与场景驱动 world 矩阵同构。
+- **C7 三图合帧 oracle**：BootyBay(L/LTlt)+IceCrown(N/WTst×4480 冬季)+
+  Forestwalk(A/ATtr numVar=5)；CPU 钉值+GPU 位级+跨图互异（帧哈希
+  c542d2ac…/16370234…/82d9ccac…）；**Forestwalk dead_state=4=E-0281
+  D 后缀分支首批真图命中**；探针三图拼名 miss=0。
+- **三期（U-B+R1′-1）**：0x6f77 带=世界对象动画施加族（FUN_6f77a940
+  序列选择/推进+FUN_6f77cdd0 施加+FUN_6f789c60 采样核）；tile BLP
+  句柄 find-or-insert（FUN_6f722f10）+cliff 装载带=主写方路径。
+- **坑**：①main 两度被并行窗前移（rebase×2，EVIDENCE 行冲突一次=
+  上游行保我行+E-0283 行取他窗已落码版）；②C7 期望修正——探针只算
+  S 形漏 D 形（Forestwalk 33≠31 → 死态 4 实测补集）；③heredoc 反斜杠
+  三复发（Write 通道纪律再证）。
+- **下一向量**：U-B-2（FUN_6f789c60 全尸+per-kind 0x8c 表）/R1′-2
+  （FUN_6f12a6a0 材质-纹理对接续）/R3′-2（cliff 带 FUN_6f747d80+叉积
+  形扫描）/R2′-asm（FUN_6f0e39e0 实参源）。
 
 （逐刀追加：目标/证据/实现/验证/坑）
 
