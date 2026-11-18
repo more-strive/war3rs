@@ -16,6 +16,16 @@
 2. 语料引用（零拷贝）：`cmd //c "mklink /J D:\code\GameCode\war3rs-w<N>\testdata D:\code\GameCode\war3rs\testdata"`——testdata 主树 gitignore（2.2G），Junction 只是目录别名，进程读它完全透明；**拆 worktree 前必须先 `cmd //c rmdir` 删链接**（递归删除会穿 Junction 摸真语料，工具链 #32）。
 3. 峰期并发：`CARGO_TARGET_DIR` 指向独立目录（现行隔离终验配方）。
 
+### 收刀清理（强制）
+
+- 每窗开工即记录 worktree 与 `CARGO_TARGET_DIR` 的绝对路径；target 优先放在本窗 worktree 内。外置 target 也归创建窗口负责清理，不得留给后续窗口猜归属。
+- 清理是任务交付的一部分：本窗提交已落 main、验证结果已登记且无需继续调试后，先停止本窗启动的编译/预览进程，再清理本窗独占 target（包括外置目录），最后移除 worktree。暂停、阻塞、未合入提交或未提交改动须保留，并在任务记录注明保留原因与路径。
+- 删除前核实绝对路径、目录归属及无其他窗口使用；禁止按 `war3rs-w*` / `target*` 通配符批量递归删除，禁止清理主树或他窗缓存。目录干净、提交已合入并不等于窗口已退出，不得据此代删他窗 worktree。
+- 先检查本窗 `testdata` 确为 Junction，只移除链接本身（PowerShell `Remove-Item -LiteralPath <链接绝对路径>`，不得加 `-Recurse`），确认主树语料仍在；递归清理 target 前也须确认其内部无重解析点。然后切到主树以外的安全目录，执行 `git -C <主树> worktree remove <本窗绝对路径>`，不用 `--force`；被未跟踪文件挡住时先核归属，不强删。
+- 主树 Git 操作前仍须运行 sentinel。用 `git worktree prune --dry-run --verbose` 核对后，`git worktree prune --verbose` 仅清失效登记；它不会删除仍存在的 worktree 或 target。收尾回读 `git worktree list` 与本窗目录/外置 target 不存在的检查结果，在最终回复说明清理完成或保留原因。
+
+2026-11-18 维护记录：本次仅补协作清理规范，不涉及原版行为、资源或 REA 依赖，无需行为证据契约；验证采用文档 diff 检查与 worktree 清理结果，不宣称游戏测试通过。
+
 ### 窗内提交与落 main
 - 窗内常规改动：`git add <本刀文件>` + `git commit -F <消息档>`——私有 index 他窗不可见，卷入通道天然消失；中文 message 仍走 -F 档（下文规则 5 不变）。
 - 落 main：`git update-ref refs/heads/main HEAD <落前 main 值>`（CAS）；被抢先→在自己窗内 `git rebase refs/heads/main`（自动合并他窗行）→重试 CAS。
