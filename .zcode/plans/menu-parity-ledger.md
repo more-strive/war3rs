@@ -117,3 +117,59 @@
 - **阻塞声明**：共享 REA 驱动停摆（三次拉起即亡、java 不驻留——环境级；队列 12 job 含他窗在途+本窗 e0285e 持久排队）。取证类刀面（U-NAV/E-0285 残余）全部阻塞待驱动恢复；消费类下一刀（D4 专项 e2e 的 case8 链——SP ViewReplayButton→SP case2→…→MM case0x1c kind1→延迟 8→MM case8 观看回放链）需 pagebind/SP case2 路由面先盘（fresh 窗口按本台账冷启动即可）。
 - **w26 保留不拆**（e0285e raw 落 spool 后的登记义务+testdata Junction 在位）；w23 已收窗（junction rmdir+worktree remove）。
 - 本会话最终 DoD：D1 半绿（矩阵单一源+机械验面）·D2 半绿大推进（段写方定谳+消费）·D3 半绿 ·D4 半绿（REPRO 在案）·**D5 绿**·D6 待外部。
+
+## 第 4 轮（2026-11-19）
+
+- 冷启动：哨兵报 real staged intent→逐路径 blob 比对=18 全命中纯陈旧+15
+  staged 删除（HEAD 有/index 无=他窗提交不入陈旧 index 形）→git reset+
+  main_resync --apply 79/79 字节对齐 HEAD→哨兵 clean。
+- 刀 A（glue 域·写码窗）D4 专项/E-0274②③+E-0270③④+E-0277①（纯消费零
+  新 job）/提交 **d226b48f**：evtrt 全屏导航 e2e 三链落测——SP ViewReplay
+  全链（点击只写 0x2c0〔E-0270③体级〕→case0x16 入场直达布防 0x1a→pump
+  到期→SetScreen(13)）/MM case0x1c kind1→延迟 8→case0x19 消费→SetScreen(8)/
+  MM case8 门序两态（缺省 ReplayAbsent+门全开 ConfirmChainBuilt）；24 屏
+  矩阵终验=既有 screen_disposition_matrix_d1；package-milestone 三跑
+  match **9dc191fc…**（新基线=main 前进他窗提交进 lib 产物，台账哈希
+  da43f51d 自然更替非回归）。test 2711/0+CAS 竞速一次（音频窗 64e83b28/
+  7e65763c 抢先→rebase 复验落）。
+- 刀 B（render 域·取证→消费两段）**E-0285 刀四**/提交 **5f491b91**：
+  e0285e 首跑 raw=停摆期桥冷残骸（三调用全 target_unavailable）→驱动
+  恢复（warm pid 51476+队列 14 清空）重投 99ms 真数据——**FUN_6f13c200=
+  PTYP→mode 跳转表映射定谳（非恒等！）**：PTYP{0→0,1→1,2→6,3→2,4→3,
+  5→4,6→5,>6→6}（96B 字节+伪码双证；caller=段写方唯一）；段环逐句复核
+  =mode 写映射后值+合并判定域 PTYP 原值+mode6 终止哨兵（break 走析构
+  退路）；**E-0274 未决①销案**（PTYP4→mode3→GL_TRIANGLES——旧「恒等→
+  STRIP」勘正；语义保持链 PTYP3→LINE_STRIP/5→STRIP/6→FAN 全咬合）；
+  drawpass 勘正消费（PTYP_TO_MODE 表+MODE_TERMINATOR+FN_PTYP_MODE_MAP 锚
+  +geoset_segments 映射+终止+钉值重钉+语料测试勘正）。test 2712/0+
+  evidence_index_format 5/5。CAS 竞速一次（R9 窗 f26b8840 抢先→rebase）。
+- 刀 C（glue 域·取证窗）**E-0286** U-NAV 导航残余班（5 job 共享热桥；
+  纯取证零写码）/提交 **31d0b030**：U-NAV-2 闭（6f2e4410 直切族第三员
+  全尸：清离场旗+写 0x178+屏乐 tag5；callers 三站含 **LMLoad 槽21 覆写
+  0x6f2d7860 新行**）；U-NAV-5 闭（LMLoad 槽55 FUN_6f2be0e0 全尸：注册对
+  OK→0/Cancel→1 与 E-0102 零冲突+字段域五枚+0x3e29999a 写点）；U-NAV-1
+  定谳=SP 布防生态全图（**SP 槽30 thunk 0x6f2d7c90：无档 arm 0x18/有档
+  0x19**；ec6b0 组合开关勘误 E-0270④——{0x15,0x16,0x14}=音频 tag 域非
+  case dispatch；0x15/0x16 源**负结论**=静态 arm 全集无此二站，候选=
+  FUN_6f2e9660 编排回投带〔登记形 EDX {7,1} 小结构非字面 id——0x6f2c8d10
+  asm 直证〕）；SP 槽21 0x200→6f2e4580(2) 双路对合）；U-NAV-4 零新取证
+  （E-0271③④已闭=消费建模材料齐）。EVIDENCE 282 条+索引头计数同步。
+- 新登记未决项：E-0286 未决①（FUN_6f2e9660 回投登记面逐句）②（0x6f2d9430
+  空体）③（U-NAV-4 消费建模=写码面）；E-0285 残余维持（趟记录 0x2c 逐
+  字段+filter→blend）。
+- 验证输出摘要：三轮刀各自 test 全绿（2711/0、2712/0、evidence 5/5）；
+  刀 A REPRO 三跑 match；驱动状态=运行中桥热。
+- DoD 复核（第 4 轮）：
+  - D1：**半绿（推进）**——U-NAV-1/2/5 闭+E-0286 在档；全绿前置仍=
+    21/22/23 slot55 对表+16 外域链裁决。
+  - D2：**半绿（大推进）**——PTYP→mode 定谳+消费勘正；残余=趟记录
+    0x2c 逐字段+filter→blend（候选=FUN_6f12cf20+doc 材质子结构装载写方）。
+  - D3：半绿（无新面；Options 初值装载域+E-0272③④⑤沿留）。
+  - D4：**半绿（推进）**——全屏导航 e2e 三链+REPRO match 9dc191fc 新基线。
+  - D5：绿（E-0285 刀四+E-0286 两级制+索引计数同步+格式回归 5/5）。
+  - D6：待外部。
+- 下一轮建议领面（第 5 轮）：①21/22/23（TeamColorMenu/LoadingPlayerSlot/
+  MinimapImage）slot55 对表取证（D1 全绿最后前置）；②E-0285 残余小批
+  （FUN_6f12cf20 全尸+doc 材质子结构装载写方→趟记录 0x2c 逐字段+filter→
+  blend）；③U-NAV-4 消费建模写码窗（CLoading 帧泵+预算 tick，材料=
+  E-0271③④）；④Options 初值装载域消费（E-0127/E-0184）+E-0272③④⑤。
