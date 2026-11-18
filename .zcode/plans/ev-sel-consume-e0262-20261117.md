@@ -102,3 +102,19 @@ tick_exec/world_entry/渲染；未接线即不宣称用户操作完成。零真�
   libwar3 rlib 新于 selection.rs=产物含本模块）。
 - 日志：/tmp/war3rs-test-e0262.log（246 ok 段+EXIT=0）、
   /tmp/war3rs-build-e0262.log（EXIT=0）。
+
+## 提交实录（2026-11-17 22:30 用户令后提交）
+
+- 主树哨兵 clean → `window_stage.py commit`（临时 index+plumbing+CAS）：
+  首笔 19977b6b **扫入事故**——e0250.md 提交了 69 行：纯度检查（22:29，18 行）
+  与提交（22:30）之间 he 窗 ev-unitmov-exec-e0250 追加了 ~51 行（事实O/
+  job 账本）被工作树整文件暂存卷入（**共享文件暂存必须在提交瞬间重验**，
+  记忆配方「以当前 HEAD 重建」的竞速新形态：检查与提交间的写入窗口）。
+- **CAS amend 修正**：blob=HEAD~1 e0250.md+仅本刀 18 行段（标记对切
+  `## 勘误候选（…E-0262…`..`## 增补三（…ev-unitmov-exec-e0250`，逐字节；
+  外窗关键词零断言过）→ 临时 index write-tree→commit-tree -p HEAD~1→
+  update-ref CAS → 终笔 **c00d1e35**（5 文件：selection.rs 新增+game_input.rs
+  +3+e0250.md 18 行+EVIDENCE.md 外科单行+任务记录；他窗在途内容留工作区
+  未动，归其窗自提交）。
+- 提交后核对：`git diff HEAD~1 HEAD` e0250.md 外窗关键词=0；EVIDENCE.md
+  blob=HEAD 基+单行（工具 SKIP-WORKTREE-SYNC=盘面他窗行未覆盖，正确）。
