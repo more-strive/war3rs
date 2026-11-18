@@ -7,7 +7,7 @@
 当前实现与边界：
 
 - 基础设施：已实现 MPQ 读取与多种压缩解码、FDF 解析与帧树、字体与贴图处理、窗口输入及渲染等模块。
-- 启动与菜单：`game_client` 已接入 Title、MainMenu、Options、SinglePlayer 首批四屏链路与部分键鼠交互；扩展页面、弹窗、hover 与部分控件运行期行为仍待补齐，不能将屏幕支持域视为全部页面可用。
+- 启动与菜单：`game_client`（`--map` 缺席）与 `menu_preview` 共用 `war3::menuflow` 统一实现（2026-11-18 起）：boot→Title→MainMenu 纵向、15 屏支持域装配、完整键鼠链（命中/焦点/激活/切屏/退出链）、Title/MM 背景模型、音频编排、弹窗模态门、设置偏好持久化（Options OK→注册表写集）；单人五模式屏/局域网/Battle.net/Credits 的自然进入受证据阻塞（case 触发链未证，结构化登记不猜）。
 - 本地对局：地图装载、世界入口、FrameDriver、HUD、JASS 编译/执行链已有实现，伤害与死亡等子系统部分落码。真实地图实体、地形、模型与相机整合、单位移动/寻路及完整对局生命周期仍未闭合。
 - 当前真实地图停点：Booty Bay 经生效资源覆盖链完成三份脚本加载、编译及 `config`，`main` 在未初始化槽位检查处受阻；入口返回脚本失败码 8，不进入对局帧循环。最小脚本的 GameTick 触发测试已通过，不能据此宣称真实地图可开局。
 
@@ -39,6 +39,6 @@
 
 现有程序入口为 `game_client`（菜单与地图/世界装配）、`war3_game`（无头帧驱动）及 `menu_preview`（主菜单预览，需 `render` + `fontraster`）。这些入口仍处开发与验证阶段。
 
-`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/menu-preview/` 下的主菜单预览程序与自述清单，范围为“主菜单预览·非成品”，首次生成后需再次运行核对产物哈希。
+`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/menu-preview/` 下的菜单流程预览程序（`menu_preview.exe`，特性 `render fontraster win32`）与自述清单，范围为“主菜单预览·非成品”，首次生成后需再次运行核对产物哈希。预览程序缺省不限运行预算（窗口交互直到关闭），鼠标可直接操作主菜单/设置等已接线页面。
 
 成品与预览包均不分发原版二进制或资产；运行依赖符合基准身份的原版安装资源。开发语料位于本机 `testdata/`，不入库、不随包分发，身份与资源覆盖规则见 [证据索引](docs/EVIDENCE.md)和 [立项资产策略](docs/PROJECT.md)。

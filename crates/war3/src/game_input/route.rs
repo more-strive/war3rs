@@ -554,21 +554,15 @@ pub fn apply_page_mouse_click(
         return None;
     };
     let screen = rt.mgr.current?;
-    // 候选域=**槽55 注册控件帧**（普通菜单按钮面——E-0244 事实⑦：fire 经
-    // 注册对到屏槽3，仅注册控件可承接；容器/装饰帧不入候选域）。
-    let table = crate::fdf::slot55::bind_table_for(screen)?;
-    let registered: std::collections::HashMap<&str, u32> = table
-        .rows
-        .iter()
-        .filter_map(|r| match r {
-            crate::fdf::slot55::BindRow::Fixed {
-                name,
-                event: Some(e),
-                ..
-            } => Some((*name, *e)),
-            _ => None,
-        })
-        .collect();
+    // 候选域=**注册控件帧**（普通菜单按钮面——E-0244 事实⑦：fire 经注册对到
+    // 屏槽3，仅注册控件可承接；容器/装饰帧不入候选域）。注册对单一源=
+    // [`crate::glue::events::named_pairs_for`]：槽55 字段域表优先，无表屏
+    // （OptionsMenu——E-0166 未对表）回落 E-0102 Named 注册对（同一注册机制
+    // FUN_6f2922d0(名,号) 的名→事件号载荷，2026-11-18 菜单流程交付窗）。
+    let registered: std::collections::HashMap<&str, u32> =
+        crate::glue::events::named_pairs_for(screen)
+            .into_iter()
+            .collect();
     let frame_event = |frame: FrameId| -> Option<u32> {
         let name = rt.mgr.arena.body(frame).fdf_name.as_deref()?;
         registered.get(name).copied()

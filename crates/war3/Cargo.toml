@@ -184,10 +184,12 @@ name = "harness_differ"
 required-features = ["harness"]
 
 [[bin]]
-# 主菜单预览包入口（P4 里程碑 package-milestone 配套，2026-11-12 用户拍板）：
-# 装配链=installroot(E-0218)+frameui(E-0216)+fontraster(E-0217/E-0150)，
-# 门=render+fontraster 双开（fontraster 重工具链不入默认构建；--registry
-# 分支另需 win32 门，非本门内则结构化拒用）。
+# 菜单流程交付入口（P4 里程碑 package-milestone 配套，2026-11-12 用户拍板；
+# 2026-11-18 菜单流程交付窗起=薄壳——实现统一收口 war3::menuflow，与
+# game_client 菜单相位同一源）：装配链=installroot(E-0218)+frameui(E-0216)
+# +fontraster(E-0217/E-0150)+win32（偏好注册表持久化真后端），
+# 门=render+fontraster 双开（fontraster 重工具链不入默认构建；package 构建
+# 特性=render fontraster win32）。
 name = "menu_preview"
 required-features = ["render", "fontraster"]
 

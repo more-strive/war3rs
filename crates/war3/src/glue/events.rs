@@ -78,6 +78,40 @@ pub struct EventRegistration {
     pub form: RegForm,
 }
 
+/// 名→事件号注册对视图（2026-11-18 菜单流程交付窗：鼠标候选准入单一源）。
+///
+/// 槽55 字段域表（E-0166 三屏+E-0243 八屏）优先；**无表屏回落 E-0102 注册对**
+/// （OptionsMenu 等：E-0166 未决「槽55 字段偏移未对表」——但 E-0102 注册对
+/// 就是同一注册机制 FUN_6f2922d0(名,号) 的名→事件号载荷，非新证据）。
+/// 只收 Named 形态（Direct/Loop 无控件名查找=无候选域承载）。
+pub fn named_pairs_for(index: u8) -> Vec<(&'static str, u32)> {
+    if let Some(t) = crate::fdf::slot55::bind_table_for(index) {
+        return t
+            .rows
+            .iter()
+            .filter_map(|r| match r {
+                crate::fdf::slot55::BindRow::Fixed {
+                    name,
+                    event: Some(e),
+                    ..
+                } => Some((*name, *e)),
+                _ => None,
+            })
+            .collect();
+    }
+    SCREEN_EVENTS
+        .iter()
+        .find(|s| s.index == index)
+        .map(|s| {
+            s.registrations
+                .iter()
+                .filter(|r| matches!(r.form, RegForm::Named))
+                .map(|r| (r.name, r.event))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// 展开（Loop 形态展开为逐事件；Named/Direct 原样）。
 pub fn expand_events(regs: &[EventRegistration]) -> Vec<u32> {
     let mut out = Vec::new();

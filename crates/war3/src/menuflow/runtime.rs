@@ -1,0 +1,807 @@
+//! menuflow 运行期：菜单流程统一实现的核心状态机（2026-11-18 菜单流程交付窗）。
+//!
+//! 来源=game_client/menu.rs 主体迁移（ev-menu-mouse 刀已验证面）+ menu_preview
+//! 能力并入（15 屏支持域/模型背景/SUBMIT-AUDIT/录音后端）；工程装配面，非行为
+//! 证据产出（AGENTS：纯工程面不伪造行为证据），装配序全部消费已登记证据与
+//! 已落码产品面，证据契约见 `menuflow.rs` 档头。
+//!
+//! 本文件承载：屏视觉槽（refresh 单源重走）、键面/批尾 pump（延迟切屏边沿+
+//! 退出链+偏好落盘边沿）、弹窗模态门、音频过渡入口。
+
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use crate::audio::AudioDirector;
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::FrameTree;
+use crate::game_input::route::InputRouter;
+use crate::glue::evtrt::{
+    self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, SiblingRow, ESC_KEY_CODE,
+};
+use crate::glue::mousehit::Viewport;
+use crate::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
+use crate::mpq::chain::{ArchiveChain, OpenedFile};
+#[cfg(feature = "fontraster")]
+use crate::render::UI_TEXTURE_FLAGS_BASE;
+use crate::render::{backdrop_background, DrawList};
+
+use super::assemble::PatchResolver;
+use super::{AudioBackendBox, MenuPrefsStore, HOST_W};
+
+/// UI 定标（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——有效像素尺度
+/// =宿主宽/0.8；800×600 下=1000。menu_preview/game_client 同源值）。
+pub(super) const UI_SCALE: f32 = HOST_W as f32 / 0.8;
+
+/// 激活门读数（逐控件 type/flags 归属不在库，调用方供给——激活路 type 集
+/// {6,10,0x10,0x14}（E-0094④ 跳表）取 10，flags 0=无 RETURN 不激活位）。
+pub(super) const MENU_ACTIVATE_GATE: evtrt::ActivateGate = evtrt::ActivateGate {
+    flags: 0,
+    obj_type: 10,
+};
+
+/// 焦点门 hwnd 对（宿主/OS 读数显式承载：键入只投递前台窗＝门开同形；真窗
+/// hwnd 读数归 TR-HARNESS）。
+pub(super) const MENU_HWND: u32 = 1;
+
+/// 音频编排调用方承载值（E-0029/E-0129：`version`=`DAT_6fb592f0` 运行期值未证，
+/// 调用方承载，不另立猜测）。
+pub(super) const AUDIO_VERSION: u32 = 1;
+pub(super) const AUDIO_PICK: i32 = 0;
+pub(super) const AUDIO_RAND: u32 = 0;
+
+/// 经链读整文件（`open_file`→`read_file_rec` 全读；本地盘分支〔Allow Local
+/// Files 散文件，E-0093 运行态门默认关〕不在本装配面——命中即报错不猜）。
+pub(super) fn chain_read(
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+    name: &str,
+) -> io::Result<Vec<u8>> {
+    let opened = chain.open_file(name.as_bytes(), 0, gamedir).map_err(|e| {
+        io::Error::other(format!(
+            "chain open_file({name}) last_error={}",
+            e.last_error
+        ))
+    })?;
+    let fid = match opened {
+        OpenedFile::ArchiveHit {
+            filerec: Some(fid), ..
+        } => fid,
+        other => {
+            return Err(io::Error::other(format!(
+                "chain open_file({name}) non-archive exit {other:?}"
+            )));
+        }
+    };
+    let real = chain.files[fid]
+        .block
+        .as_ref()
+        .map(|b| b.entry.real_size as usize)
+        .ok_or_else(|| io::Error::other(format!("chain filerec {name} without block")))?;
+    let mut buf = vec![0u8; real];
+    let mut done = 0usize;
+    while done < buf.len() {
+        let n = chain
+            .read_file_rec(fid, done as u64, &mut buf[done..])
+            .map_err(|e| {
+                io::Error::other(format!(
+                    "chain read_file_rec({name}) last_error={}",
+                    e.last_error
+                ))
+            })?;
+        if n == 0 {
+            return Err(io::Error::other(format!(
+                "chain read_file_rec({name}) short read"
+            )));
+        }
+        done += n;
+    }
+    Ok(buf)
+}
+
+/// 图集运行期句柄（'static 泄漏承载共享——fontraster_e0217 先例同注记：库存
+/// 活期被装箱逃逸延长，与进程等宽）。
+#[cfg(feature = "fontraster")]
+pub(super) struct FontRuntime {
+    pub cache: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>,
+    pub atlas: &'static std::cell::RefCell<crate::font::raster::GlyphAtlas>,
+}
+
+/// 一屏的呈现载体（list=`walk_screen`+TEXT 出字求值产物，**事件后可重走
+/// 刷新**；tree/root 持树供布局求值与候选域；payload_cache=路径→mip0，
+/// GPU 上传归呈现帧惰性）。
+pub(crate) struct ScreenVisual {
+    pub tree: FrameTree,
+    pub root: FrameId,
+    pub payload_cache: HashMap<String, (u32, u32, Vec<u8>)>,
+    pub list: DrawList,
+}
+
+/// 呈现帧合成物（当前屏 list+弹窗层合并后的一帧载体；payloads 与
+/// `list.textures` 严格对位）。
+pub(crate) struct FrameVisual {
+    pub list: DrawList,
+    pub payloads: Vec<(u32, u32, Vec<u8>)>,
+}
+
+/// 鼠标面记账（SUMMARY/`MOUSE-TALLY` 数据源）。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MouseTally {
+    pub moves: usize,
+    pub presses: usize,
+    pub clicks_in: usize,
+    pub fired: usize,
+    pub rejected: usize,
+    pub wheel: usize,
+}
+
+/// 键盘宿主读数（显式承载：修饰键带=winit 按下态；E-0117 入参侧）。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct InputReadings {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
+
+/// 菜单流程运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`；
+/// 事件后 `refresh()` 单源重走当前屏+弹窗层）。
+pub(crate) struct MenuRuntime {
+    pub rt: EventRuntime,
+    pub screens: crate::glue::Screens<'static>,
+    pub director: AudioDirector<AudioBackendBox, PatchResolver>,
+    pub slots: Vec<Option<ScreenVisual>>,
+    /// MPQ 链（刷新期纹理按需装载——弹窗层/首见路径）。
+    pub chain: ArchiveChain,
+    pub gamedir: PathBuf,
+    /// 宿主矩形（E-0005 800×600；布局单一源入参）。
+    pub host: LayoutRect,
+    /// 鼠标视口（case9 钳制域 ±1.0——E-0244 事实①）。
+    pub viewport: Viewport,
+    /// 输入路由器（E-0174 边沿链——press→release→click 同钮链）。
+    pub router: InputRouter,
+    /// 光标坐标缓存（clamped；DAT_6fbb9e04/08 模型位）。
+    pub cursor: Option<(f32, f32)>,
+    /// 鼠标面记账。
+    pub tally: MouseTally,
+    /// DialogWar3 弹窗层（E-0246：树/根/载荷缓存；face 在 mgr 内）。
+    pub dialog_tree: Option<FrameTree>,
+    pub dialog_root: Option<FrameId>,
+    pub dialog_cache: HashMap<String, (u32, u32, Vec<u8>)>,
+    /// 当前帧合成物（`refresh()` 产物——呈现层唯一消费点）。
+    pub frame: Option<FrameVisual>,
+    /// 可见状态版本号（每次 refresh 递增——GPU 纹理缓存失效键）。
+    pub visual_epoch: u64,
+    /// 字体运行期（fontraster 门内；门关=占位零面）。
+    #[cfg(feature = "fontraster")]
+    pub font: Option<FontRuntime>,
+    #[cfg(not(feature = "fontraster"))]
+    pub font: Option<()>,
+    /// 背景层模型（E-0233① 资产身份=E-0235 解析面；Expansion 变体优先）。
+    pub model_bg: Option<crate::model::MdlxModel>,
+    /// 背景网格（CPU 展开；刀3 纹理配对三源定谳消费面）。
+    pub model_mesh: Option<crate::render::ModelMesh>,
+    /// 背景纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目）。
+    pub model_textures: Vec<crate::render::TexturePayload>,
+    /// 动画面：骨架+组链解析产物（E-0260 ②消费：GNDX 直索引蒙皮输入面）。
+    pub model_skeleton: Option<crate::render::Skeleton>,
+    pub model_vertex_nodes: crate::render::anima::VertexNodeMap,
+    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
+    pub exit_requested: bool,
+    /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
+    pub prefs_store: MenuPrefsStore,
+}
+
+impl MenuRuntime {
+    /// SetScreen 统一过渡入口（E-0008 状态机+E-0029 描述符×E-0129 编排；
+    /// 支持域外屏=UnimplementedScreen 显式结构化行，不静默）。
+    pub(super) fn switch_with_audio(&mut self, target: u8, path: &str) {
+        let from = self.rt.mgr.current;
+        let log0 = self.rt.mgr.log.len();
+        match self.rt.mgr.set_screen_with_audio(
+            target,
+            0,
+            &mut self.director,
+            &self.screens,
+            AUDIO_VERSION,
+            AUDIO_PICK,
+            AUDIO_RAND,
+        ) {
+            Ok(_outcome) => {
+                println!("SCREEN-SWITCHED from={} to={} path={path}", opt_u8(from), target);
+                for e in &self.rt.mgr.log[log0..] {
+                    if let ScreenEvent::Ext(x) = e {
+                        match x {
+                            ExtEvent::AudioLeft { screen } => {
+                                println!("AUDIO-LEFT screen={screen}");
+                            }
+                            ExtEvent::AudioEntered { screen, outcome } => {
+                                println!("AUDIO-ENTERED screen={screen} outcome={outcome:?}");
+                            }
+                            ExtEvent::AudioAbsent { screen } => {
+                                println!("AUDIO-ABSENT screen={screen} (E-0008 音频 -1 槽)");
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            Err(BuildError::UnimplementedScreen(i)) => println!(
+                "UNIMPLEMENTED-SCREEN screen={i} path={path} reason=screen-not-built-or-unsupported (E-0008 framedef-not-found 同语义门)"
+            ),
+            Err(other) => println!("SCREEN-ERROR path={path} detail={other:?}"),
+        }
+    }
+
+    /// 键面运行期（E-0094④ 键面归类→tab/return/space/escape。批尾 pump 消费
+    /// 延迟切屏边沿+可见状态单源重走）。
+    pub fn feed_face(&mut self, face: KeyFace, r: &InputReadings) {
+        // 弹窗模态门（E-0246 [0x5f] 屏隐藏模型）：屏输入死。
+        if super::mouse::dialog_blocks(self) {
+            println!("DIALOG-BLOCK input=key face={face:?} (屏隐藏期键面不路由)");
+            return;
+        }
+        // Title case1（E-0126⑩ 事件1→SetScreen(2)）：触发源宿主侧未逐键取证，
+        // 菜单相位以四导航键面显式承载并统一走音频过渡入口（工程接线声明）。
+        // **鼠标不承接此触发**（E-0244 无 Title 鼠标注册控件面——不以鼠标=Enter
+        // 替代，见 consume_click HIT-MISS 支）。
+        if self.rt.mgr.current == Some(0) {
+            if matches!(
+                face,
+                KeyFace::Tab | KeyFace::Return | KeyFace::Space | KeyFace::Escape
+            ) {
+                self.switch_with_audio(2, "title-case1");
+                self.refresh();
+            } else {
+                println!("UNROUTED-KEY face=unrouted screen=0 (E-0102 口径：不在库键不造)");
+            }
+            return;
+        }
+        let Some(cur) = self.rt.mgr.current else {
+            return;
+        };
+        let since = self.rt.log.len();
+        match face {
+            KeyFace::Tab => {
+                let nav = nav_input(&self.rt, cur, r);
+                for e in self.rt.tab_key(cur, &nav) {
+                    print_kbdnav(&e);
+                }
+            }
+            KeyFace::Return => {
+                let out = self.rt.return_key(cur, &MENU_ACTIVATE_GATE);
+                self.after_activation(cur, &out);
+            }
+            KeyFace::Space => {
+                let out = self.rt.space_key(cur, &MENU_ACTIVATE_GATE);
+                self.after_activation(cur, &out);
+            }
+            KeyFace::Escape => {
+                // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
+                // 沿留⑤——路由登记不执行）；Options=Cancel 同体执行面；SP=N 表
+                // 直切族（E-0064③）——逐屏分档见 kbdnav escape_key 档注。
+                let out = self.rt.escape_key(cur, ESC_KEY_CODE, None);
+                for e in &out {
+                    print_kbdnav(e);
+                }
+            }
+            KeyFace::Unrouted => {
+                println!("UNROUTED-KEY face=unrouted screen={cur} (E-0102 口径：不在库键不造)");
+            }
+        }
+        self.pump_batch(Some(cur), since);
+    }
+
+    /// 激活批后置：扩屏 case 路由（E-0123/E-0125/E-0126 退场语义消费——
+    /// 路由门=`ROUTE_SCREENS`；首批三屏 case 全在 evtrt 内分发）。
+    pub(super) fn after_activation(&mut self, cur: u8, out: &[KbdNavEvent]) {
+        for e in out {
+            print_kbdnav(e);
+        }
+        if screenmgr::ROUTE_SCREENS.contains(&cur) {
+            let cases: Vec<u32> = out
+                .iter()
+                .filter_map(|e| match e {
+                    KbdNavEvent::Dispatched { case, .. } => Some(*case),
+                    _ => None,
+                })
+                .collect();
+            for case in cases {
+                let log0 = self.rt.mgr.log.len();
+                match self.rt.mgr.route_case(cur, case) {
+                    Ok(()) => {
+                        for e in &self.rt.mgr.log[log0..] {
+                            if let ScreenEvent::Ext(x) = e {
+                                println!("EXT-EVENT screen={cur} case={case:#x} event={x:?}");
+                            }
+                        }
+                    }
+                    Err(screenmgr::RouteError::UnknownCase { screen, code }) => {
+                        println!("ROUTE-UNKNOWN screen={screen} case={code:#x} (case 表=在案全集)");
+                    }
+                    Err(screenmgr::RouteError::ScreenUnsupported(i)) => {
+                        println!("UNIMPLEMENTED-SCREEN screen={i} reason=route-gate");
+                    }
+                }
+            }
+        }
+    }
+
+    /// 批尾 pump（E-0121 case0x19/0x16 的「SetScreen([字段])」步——经音频
+    /// 过渡入口承载；边沿=本批 DelayedWrite 事件；`==1` Loading 跳过与
+    /// `==0xf` BN Gateways 沿既有 consume 面）。
+    ///
+    /// 追加边沿（本窗）：
+    /// - `ExitRequested`（MM case0xc/0xd 退出链，E-0114②）→ `exit_requested=true`
+    ///   （进程退出承载见 menuflow 档头工程声明）；
+    /// - `PrefWritten`（Options OK 写集，E-0121④）→ 写集落盘边沿
+    ///   （E-0032/E-0036 save 面，后端=MenuPrefsStore）。
+    pub(super) fn pump_batch(&mut self, batch_cur: Option<u8>, since: usize) {
+        let mut switched = false;
+        let writes: Vec<(u8, u32)> = self.rt.log[since..]
+            .iter()
+            .filter_map(|e| match e {
+                ActionEvent::DelayedWrite { screen, value } => Some((*screen, *value)),
+                _ => None,
+            })
+            .collect();
+        for (screen, value) in writes {
+            match screen {
+                2 => {
+                    if value == 1 {
+                        let _ = self.rt.mgr.consume_delayed_main_menu();
+                        println!("LOADING-SKIP screen=2 value=1 (载入流自管，E-0121②)");
+                    } else if value == screenmgr::targets::DELAYED_BNET_GATEWAYS {
+                        let _ = self.rt.mgr.consume_delayed_main_menu();
+                        println!("BNET-GATEWAYS-DEFERRED screen=2 value=0xf (链体沿留，E-0121)");
+                    } else {
+                        self.switch_with_audio(value as u8, "delayed-main-0x250");
+                        switched = true;
+                    }
+                }
+                3 => {
+                    // E-0121 case0x16 形：`SUSPEND|=1` 前置 + SetScreen([+0x180])。
+                    self.rt.mgr.set_suspend();
+                    self.switch_with_audio(value as u8, "delayed-options-0x180");
+                    switched = true;
+                }
+                4 => {
+                    // SP 模式字段写（E-0122② +0x2c0）：**消费步 case0x1a 触发链
+                    // 未证**（NonFdf，E-0122⑤）——不自动切屏，结构化登记。
+                    println!(
+                        "MODE-FIELD-WRITTEN screen=4 id={value} (case-0x1a consumption trigger unproven - no auto switch, E-0122)"
+                    );
+                }
+                _ => {}
+            }
+        }
+        // 退出链边沿（E-0114② case0xc/0xd → FUN_6f057820→6f057830 系统族；
+        // E-0121 未决② sink 桶→引擎退出终结未逐句——用户可见效果=进程退出，
+        // 工程承载声明见 menuflow 档头）。
+        for e in &self.rt.log[since..] {
+            if let ActionEvent::ExitRequested { va } = e {
+                self.exit_requested = true;
+                println!("EXIT-REQUESTED va={va:#x} (MM case0xc/0xd 退出链——进程退出)");
+            }
+        }
+        // 偏好写集落盘边沿（Options OK；E-0121④ 写集 → E-0036 全量保存入口
+        // FUN_6f029280 同族：逐 id 单选择器保存，写侧哨兵 0x4f/0x50 域内）。
+        let pref_ids: Vec<u32> = {
+            let mut ids: Vec<u32> = self.rt.log[since..]
+                .iter()
+                .filter_map(|e| match e {
+                    ActionEvent::PrefWritten { id, .. } => Some(*id),
+                    _ => None,
+                })
+                .collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids
+        };
+        if !pref_ids.is_empty() {
+            self.save_prefs(&pref_ids);
+        }
+        let now = self.rt.mgr.current;
+        if !switched && now != batch_cur {
+            // 直切族（SP 槽21 N=2 等）：切屏在 screenmgr 内部完成——音频离屏
+            // 停无法前置（leave 先于卸载序），显式登记不静默。
+            println!(
+                "INTERNAL-SWITCH from={} to={}",
+                opt_u8(batch_cur),
+                opt_u8(now)
+            );
+            println!(
+                "AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr (leave-先于-unload 序不可后置，screenmgr 时序注记)"
+            );
+        }
+        self.refresh();
+    }
+
+    /// 偏好落盘（逐 id 保存；后端不可用=结构化行不静默）。
+    fn save_prefs(&mut self, ids: &[u32]) {
+        for &id in ids {
+            let selector = crate::prefs::Selector::One(id);
+            let outcome = match &mut self.prefs_store {
+                #[cfg(feature = "win32")]
+                MenuPrefsStore::Registry(store) => self
+                    .rt
+                    .prefs
+                    .save_to_registry(store, selector)
+                    .map(|_| "registry"),
+                MenuPrefsStore::Memory(store) => self
+                    .rt
+                    .prefs
+                    .save_to_registry(store, selector)
+                    .map(|_| "memory"),
+                MenuPrefsStore::Unavailable => {
+                    println!(
+                        "PREF-SAVE-SKIPPED id={id} reason=registry-backend-off-win32-feature (结构化降级，不静默)"
+                    );
+                    continue;
+                }
+            };
+            match outcome {
+                Ok(store) => println!("PREF-SAVED id={id} store={store} (E-0036 save 面)"),
+                Err(e) => println!("PREF-SAVE-ERROR id={id} detail={e:?}"),
+            }
+        }
+    }
+
+    /// 可见状态单源重走（事件后调用；`REFRESH-FRAME` 行=载体版本号推进）：
+    /// 当前屏重走（槽9 守卫位消费侧——弹窗隐藏屏根=整屏出表，E-0216）→
+    /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
+    pub fn refresh(&mut self) {
+        let dialog_visible = self.dialog_visible();
+        let frame;
+        {
+            let mut list = DrawList::default();
+            let Self {
+                slots,
+                chain,
+                gamedir,
+                rt,
+                font,
+                host,
+                dialog_tree,
+                dialog_root,
+                dialog_cache,
+                ..
+            } = self;
+            if let Some(cur) = rt.mgr.current {
+                if let Some(slot) = slots.get_mut(cur as usize) {
+                    if let Some(slot) = slot.as_mut() {
+                        walk_and_load(
+                            slot,
+                            chain,
+                            gamedir,
+                            &rt.mgr.arena,
+                            *host,
+                            cur,
+                            false,
+                            font.as_ref(),
+                        );
+                        merge_list(&mut list, slot.list.clone());
+                    }
+                }
+            }
+            if dialog_visible {
+                if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
+                    let dlg = walk_screen_pub(&rt.mgr.arena, tree, root, *host, UI_SCALE);
+                    load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
+                    merge_list(&mut list, dlg);
+                }
+            }
+            let textures = list.textures.clone();
+            let mut payloads = Vec::with_capacity(textures.len());
+            for path in &textures {
+                let hit = slots
+                    .iter()
+                    .flatten()
+                    .find_map(|s| s.payload_cache.get(path))
+                    .or_else(|| dialog_cache.get(path));
+                match hit {
+                    Some(p) => payloads.push(p.clone()),
+                    None => {
+                        println!(
+                            "TEXTURE-LOADING-MISS path={path} reason=not-in-cache fallback=1x1-transparent"
+                        );
+                        payloads.push((1, 1, vec![0, 0, 0, 0]));
+                    }
+                }
+            }
+            frame = FrameVisual { list, payloads };
+        }
+        self.frame = Some(frame);
+        self.visual_epoch += 1;
+        println!(
+            "REFRESH-FRAME epoch={} quads={} textures={}",
+            self.visual_epoch,
+            self.frame.as_ref().map(|f| f.list.quads.len()).unwrap_or(0),
+            self.frame
+                .as_ref()
+                .map(|f| f.list.textures.len())
+                .unwrap_or(0)
+        );
+    }
+
+    /// DialogWar3 在场位（face.is_visible——[0x5f] 屏隐藏模型输入门）。
+    pub fn dialog_visible(&self) -> bool {
+        self.rt
+            .mgr
+            .war3_dialog
+            .as_ref()
+            .is_some_and(|f| f.is_visible())
+    }
+
+    /// 退出时音频调用序登记（`--audio-backend recording`）。
+    pub fn print_audio_calls(&self) {
+        self.director.backend.print_calls();
+    }
+}
+
+/// 单屏重走+纹理装载（`walk_screen`→缓存补缺→TEXT 出字〔fontraster 门内〕
+/// →`slot.list` 落定）。`verbose`=装配期行（TEXTURE/TEXT-EMIT）；刷新期
+/// 静默。返回本轮**降级**纹理数（载荷对位账）。
+pub(super) fn walk_and_load(
+    slot: &mut ScreenVisual,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+    arena: &FrameArena,
+    host: LayoutRect,
+    screen: u8,
+    verbose: bool,
+    font: Option<&super::FontFace>,
+) -> usize {
+    let tree = &slot.tree;
+    let root = slot.root;
+    let list = walk_screen_pub(arena, tree, root, host, UI_SCALE);
+    let degraded = load_cache_misses(&mut slot.payload_cache, &list.textures, chain, gamedir);
+    if verbose {
+        for path in &list.textures {
+            if slot
+                .payload_cache
+                .get(path)
+                .is_some_and(|(_, _, p)| p.len() == 4)
+            {
+                println!("TEXTURE-DEGRADED path={path} fallback=1x1-transparent");
+            }
+        }
+    }
+    slot.list = list;
+    // TEXT 帧出字（fontraster 门内——E-0224②③ 消费接线；门关=装配期
+    // TEXT-EMIT-SKIPPED 结构化行，刷新期静默）。图集页=列表尾附直扩
+    // （page_base=基础纹理数；quads 携绝对下标——原版发射 pattern 同形；
+    // 载荷进缓存供刷新对位）。
+    #[cfg(feature = "fontraster")]
+    if let Some(f) = font {
+        let page_base = slot.list.textures.len() as u32;
+        let provider = crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base);
+        let emit = crate::render::emit_screen_text_quads(
+            arena,
+            tree,
+            root,
+            host,
+            UI_SCALE,
+            super::MENU_Y_SCALE,
+            &provider,
+        );
+        let glyph_quads = emit.quads.len();
+        slot.list.quads.extend(emit.quads);
+        for k in 0..provider.page_count() {
+            slot.list.textures.push(format!("atlas://frizqt/page{k}"));
+            slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+        }
+        for (k, (w, h, p)) in provider.page_payloads().iter().enumerate() {
+            slot.payload_cache
+                .insert(format!("atlas://frizqt/page{k}"), (*w, *h, p.clone()));
+        }
+        if verbose {
+            println!(
+                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={}",
+                emit.frames_emitted,
+                emit.frames_skipped,
+                glyph_quads,
+                provider.page_count(),
+                provider.placements(),
+            );
+        }
+    }
+    #[cfg(not(feature = "fontraster"))]
+    {
+        let _ = font;
+        if verbose {
+            println!("TEXT-EMIT-SKIPPED screen={screen} reason=fontraster-feature-off (结构化降级，不静默)");
+        }
+    }
+    degraded
+}
+
+/// `walk_screen` 门面（闭包=BackdropBackground 解析，menu_preview/game_client
+/// 同源）。
+pub(super) fn walk_screen_pub(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    scale: f32,
+) -> DrawList {
+    crate::render::walk_screen(arena, tree, root, host, scale, |n| {
+        backdrop_background(n).map(str::to_owned)
+    })
+}
+
+/// 纹理缓存补缺（缺失路径→链读+BLP 解码→mip0 载荷；失败=1×1 透明降级
+/// +`TEXTURE-LOADING-MISS` 结构化行）。已缓存路径跳过（图集页由 TEXT 面
+/// 直写，不在本面）。返回降级计数。
+pub(super) fn load_cache_misses(
+    cache: &mut HashMap<String, (u32, u32, Vec<u8>)>,
+    textures: &[String],
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> usize {
+    let mut degraded = 0usize;
+    for path in textures {
+        if cache.contains_key(path) || path.starts_with("atlas://") {
+            continue;
+        }
+        let mut fail = |why: String| {
+            println!("TEXTURE-LOADING-MISS path={path} reason={why} fallback=1x1-transparent");
+            cache.insert(path.clone(), (1, 1, vec![0, 0, 0, 0]));
+            degraded += 1;
+        };
+        let raw = match chain_read(chain, gamedir, path) {
+            Ok(d) => d,
+            Err(e) => {
+                fail(format!("chain-read: {e}"));
+                continue;
+            }
+        };
+        let surface = match crate::assetflow::decode_blp_bytes(&raw, 0) {
+            Ok(s) => s,
+            Err(e) => {
+                fail(format!("decode: {e:?}"));
+                continue;
+            }
+        };
+        match crate::render::rgba8_payload(&surface.pixels, 0) {
+            Ok(p) => {
+                cache.insert(path.clone(), (surface.width, surface.height, p));
+            }
+            Err(e) => fail(format!("payload: {e:?}")),
+        }
+    }
+    degraded
+}
+
+/// src list → out list 合并（纹理表去重+quad texture 下标重映射；
+/// painter 序保持=src 排 out 尾）。
+pub(super) fn merge_list(out: &mut DrawList, src: DrawList) {
+    let mut map = Vec::with_capacity(src.textures.len());
+    for (i, path) in src.textures.iter().enumerate() {
+        let idx = match out.textures.iter().position(|p| p == path) {
+            Some(i) => i as u32,
+            None => {
+                out.textures.push(path.clone());
+                out.texture_flags
+                    .push(src.texture_flags.get(i).copied().unwrap_or(0x11));
+                (out.textures.len() - 1) as u32
+            }
+        };
+        map.push(idx);
+    }
+    for mut q in src.quads {
+        q.texture = map[q.texture as usize];
+        out.quads.push(q);
+    }
+}
+
+pub(super) fn opt_u8(v: Option<u8>) -> String {
+    v.map(|n| n.to_string()).unwrap_or_else(|| "-".to_owned())
+}
+
+/// 兄弟序表行（读数形状：控件注册序投影+门读数显式开）。
+pub(super) fn nav_input(rt: &EventRuntime, screen: u8, r: &InputReadings) -> KbdNavInput {
+    let rows: Vec<SiblingRow> = rt.screens[screen as usize]
+        .as_ref()
+        .map(|s| {
+            s.control_set
+                .iter()
+                .enumerate()
+                .map(|(i, n)| SiblingRow {
+                    control: n.frame.0,
+                    order: i as i32,
+                    enabled: true,
+                    visible: true,
+                    child_hwnd: n.frame.0,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    KbdNavInput {
+        mgr_hwnd: MENU_HWND,
+        foreground_hwnd: MENU_HWND,
+        ctrl_down: r.ctrl,
+        shift_down: r.shift,
+        alt_down: r.alt,
+        table_gate_open: true,
+        rows,
+        list: None,
+    }
+}
+
+/// 键盘导航事件结构化行。
+pub(super) fn print_kbdnav(e: &KbdNavEvent) {
+    match e {
+        KbdNavEvent::FocusGate(open) => println!("FOCUS-GATE open={open}"),
+        KbdNavEvent::ModifierProbe { which, vk, down } => {
+            println!("MODIFIER-PROBE which={which} vk={vk:#x} down={down}");
+        }
+        KbdNavEvent::TabRoute(r) => println!("TAB-ROUTE {r:?}"),
+        KbdNavEvent::SiblingWalk(calls) => println!("SIBLING-WALK calls={}", calls.len()),
+        KbdNavEvent::ListStep(calls) => println!("LIST-STEP calls={}", calls.len()),
+        KbdNavEvent::FocusTransfer { control, set } => {
+            println!("FOCUS-TRANSFER control={control} set={set} (E-0169⑤)");
+        }
+        KbdNavEvent::NoTarget => println!("TAB-NO-TARGET (表门关/参与表空/type-0xF 无命中)"),
+        KbdNavEvent::Activated {
+            control,
+            key,
+            param,
+            face,
+        } => println!(
+            "ACTIVATED control={control} key={key:#x} param={param:#x} ctrl-events={}",
+            face.len()
+        ),
+        KbdNavEvent::ActivateBlocked { control, reason } => {
+            println!("ACTIVATE-BLOCKED control={control} reason={reason}");
+        }
+        KbdNavEvent::Dispatched { screen, case } => {
+            println!("CASE-DISPATCHED screen={screen} case={case:#x}");
+        }
+        KbdNavEvent::EscRouted {
+            screen,
+            handler_va,
+            status,
+        } => {
+            println!("ESC-ROUTED screen={screen} handler={handler_va:#x} status={status:?}");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 单元测（runtime 纯函数面 + 语料门集成面；自 game_client/menu.rs 随迁+扩）
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ui_scale_is_host_width_over_point_eight() {
+        // E-0235 定标面勘误②：0.8 FDF 单位=宿主满宽 ⇒ 800/0.8=1000。
+        assert!((UI_SCALE - 1000.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn merge_list_remaps_texture_indices() {
+        let mut out = DrawList::default();
+        out.textures.push("a".into());
+        out.texture_flags.push(0x11);
+        let mut src = DrawList::default();
+        src.textures.push("b".into());
+        src.textures.push("a".into());
+        src.texture_flags.push(0x11);
+        src.texture_flags.push(0x11);
+        src.quads.push(crate::render::frameui::DrawQuad {
+            dst: [0.0; 4],
+            uv: [0.0; 4],
+            texture: 1,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        });
+        merge_list(&mut out, src);
+        assert_eq!(out.textures.len(), 2);
+        assert_eq!(out.quads[0].texture, 0, "a 已在 out[0]——重映射到既有下标");
+    }
+}

@@ -48,7 +48,7 @@ try {
             # docs/P4_PACK_RESEARCH.md §7 设计）：产物=重建程序+自述清单，
             # 范围=主菜单预览·非成品。成败一律由 $LASTEXITCODE 判定（E-0028 纪律，
             # 不吞错、不改退出码、不跳过任何失败）。
-            Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster', '--bin', 'menu_preview')
+            Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster win32', '--bin', 'menu_preview')
             if ($LASTEXITCODE -ne 0) { Write-Error "package-milestone: cargo build failed (exit=$LASTEXITCODE)"; exit $LASTEXITCODE }
             $exe = Join-Path $PSScriptRoot 'target\release\menu_preview.exe'
             if (-not (Test-Path -LiteralPath $exe)) { Write-Error "package-milestone: artifact missing: $exe"; exit 1 }
@@ -89,7 +89,7 @@ try {
                 'artifact=menu_preview.exe'
                 "sha256=$hash"
                 'build-profile=release'
-                'features=render, fontraster'
+                'features=render, fontraster, win32'
                 "source-commit=$commit"
             )
             Set-Content -LiteralPath $manifest -Value $lines -Encoding UTF8

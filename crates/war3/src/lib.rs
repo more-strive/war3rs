@@ -114,6 +114,10 @@ pub mod live_state;
 pub mod loader;
 pub mod loadsrc;
 pub mod mapload;
+/// 菜单流程统一实现（render 门内：game_client 菜单相位 × menu_preview 交付
+/// exe 共用单一源；2026-11-18 菜单流程交付窗）。
+#[cfg(feature = "render")]
+pub mod menuflow;
 pub mod model;
 pub mod mpq;
 pub mod netcmd;

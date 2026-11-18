@@ -112,8 +112,36 @@ fn menu_vertical_boot_to_main_menu_and_back() {
             "AUDIO-ENTERED screen={s} 缺行（入屏编排）"
         );
     }
-    // 沿留显式登记（不静默）：背景层/提交带审计=下一刀。
-    assert!(out.contains("SPRITE-LAYERS-PENDING"));
+    // 背景层（2026-11-18 菜单流程交付窗起 menuflow 统一装配）：三层结构化
+    // 行+背景模型装载行（此前 SPRITE-LAYERS-PENDING 沿留面已收口）。
+    assert!(out.contains("SPRITE-LAYERS version="));
+    assert!(out.contains("MODEL3D-BG ok"), "背景模型装载行");
+}
+
+#[test]
+fn menu_exit_chain_via_keyboard_quits() {
+    if !install_ready() {
+        println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
+        return;
+    }
+    // Exit 链（E-0114② case0xc；E-0121 未决② sink 机械沿留——用户可见效果=
+    // 进程退出，menuflow 承载声明）：Tab 入 MM→Tab×5 焦点 ExitButton（注册序
+    // 第 6 项）→Return 激活 → EXIT-REQUESTED + exit-requested=true + 码 0。
+    // 键序=Tab（Title→MM）+Tab×6（兄弟序步进至第 6 项 ExitButton）+Return。
+    let script = "@0:key:09:down;@1:key:09:down;@2:key:09:down;@3:key:09:down;@4:key:09:down;@5:key:09:down;@6:key:09:down;@7:key:0d:down";
+    let (code, out) = run_menu(&["--input-script", script]);
+    assert_eq!(
+        code, 0,
+        "退出链退出码 0；stdout=
+{out}"
+    );
+    assert!(out.contains("SCREEN-SWITCHED from=0 to=2 path=title-case1"));
+    assert!(
+        out.contains("EXIT-REQUESTED"),
+        "MM case0xc 退出链结构化行（stdout=
+{out}）"
+    );
+    assert!(out.contains("EXITED exit-requested=true"));
 }
 
 #[test]

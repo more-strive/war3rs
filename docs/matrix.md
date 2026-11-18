@@ -163,6 +163,24 @@ LMCreate Play、Loading 进度值、各页弹窗显示链=结构化 Unsupported�
 测试=`tests/p1_page_flow_state.rs`（七页各一条状态转换测试+11 面闭合+失败/
 返回聚合）。
 
+**A 类统一交付收口（2026-11-18 菜单流程交付窗·w7，纯消费零新 REA job）**：
+菜单流程实现统一收口 `war3::menuflow`（lib 模块）——game_client 菜单相位 ×
+menu_preview 交付 exe 单一源双薄入口。新增落码面：①15 屏支持域全装配+鼠标
+候选/路由（`apply_page_mouse_click`+menuflow mouse）；②**无表屏鼠标准入**
+（OptionsMenu 等 E-0166 未对表屏）=`glue::events::named_pairs_for` 回落
+E-0102 Named 注册对（同一注册机制 FUN_6f2922d0(名,号) 名→事件号载荷，非新
+证据）；③Options OK→偏好写集落盘（win32 Win32Registry HKCU→HKLM 真后端+
+`--prefs-store memory` 测试门；装配期全量装载=重启读取，PREF-LOADED/PREF-SAVED
+结构化行）；④MM case0xc/0xd 退出链→exit_requested 位+退出码 0（E-0114②；
+E-0121 未决② sink 机械沿留注记）；⑤Title/MM 背景模型渲染（E-0233①
+Background 层=MainMenu3D；TopLeft/TopRight 层沿留）+SUBMIT-AUDIT/recording
+后端/物理像素窗（E-0235①）；⑥evtrt options_ok 补 DelayedWrite{3,2} 边沿账
+（E-0121②；此前只写 mgr 字段=OK 后不切屏接缝）；⑦交付 exe 缺省不限预算。
+自然进入阻塞面不变（SP case0x1a〔E-0122⑤〕/MM case3 LAN 链终态〔E-0114
+未决③〕/BN 运行期〔P3〕——结构化登记不猜）。测试：menuflow lib 18 单测
+（键鼠六面+弹窗模态+退出链+持久化往返+重启装载+15 屏）+子进程
+game_client_menu 5/menu_mouse 4/entry 7/preview_runtime 7/preview_pack 2。
+
 **B 类=行为面部分落码、屏级构建沿留**：21 TeamColor（teamcolor 开合链已落码；
 NoSwitch 控件级屏不进 SetScreen 族，随 SS case0xe 通道实装）。
 

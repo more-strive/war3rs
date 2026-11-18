@@ -119,8 +119,6 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Fullscreen, Window, WindowAttributes};
 
-mod menu;
-
 mod script_bootstrap;
 
 mod session_hud;
@@ -200,6 +198,9 @@ Options:
                      seconds (supply policy declared; [game+0x48] writer
                      unproven = E-0231 open-8; war3_game same form; NOT an
                      engine-semantics claim)
+  --prefs-store <s>  registry | memory (default registry). Preference
+                     persistence backend for the menu phase (memory =
+                     test harness: no real-registry side effects)
   -h | --help        this help
 
 Exit codes: 0 ok/exit; 2 usage; 3 install-root; 4 map/load; 5 gpu; 6 jass;
@@ -235,6 +236,8 @@ struct Args {
     sw_fullscreen: bool,
     sw_window: bool,
     timer_clock: bool,
+    /// 偏好持久化后端（memory=测试承载门；缺省 registry=原版行为）。
+    prefs_store_memory: bool,
 }
 
 impl Default for Args {
@@ -257,6 +260,7 @@ impl Default for Args {
             sw_fullscreen: false,
             sw_window: false,
             timer_clock: false,
+            prefs_store_memory: false,
         }
     }
 }
@@ -366,6 +370,18 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
             },
             "--fullscreen" => args.sw_fullscreen = true,
             "--window" => args.sw_window = true,
+            "--prefs-store" => match value().as_deref() {
+                Some("registry") => args.prefs_store_memory = false,
+                Some("memory") => args.prefs_store_memory = true,
+                _ => {
+                    eprintln!(
+                        "ARG-ERROR: --prefs-store needs registry|memory
+
+{USAGE}"
+                    );
+                    return Err(EXIT_USAGE);
+                }
+            },
             "--timer-clock" => match value().as_deref() {
                 Some("ts") => args.timer_clock = true,
                 other => {
@@ -1724,15 +1740,87 @@ fn run_windowed(
 // 主流程
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 菜单相位（war3::menuflow 统一实现；2026-11-18 菜单流程交付窗）
+// ---------------------------------------------------------------------------
+
+/// 世界模式专用参数在菜单相位的显式忽略清单（结构化行，不静默；返回忽略
+/// 项数供单元测）。
+fn print_ignored_args(args: &Args) -> usize {
+    let mut ignored: Vec<&str> = Vec::new();
+    if args.slots != 0 {
+        ignored.push("--slots");
+    }
+    if args.local_slot != 1 {
+        ignored.push("--local-slot");
+    }
+    if args.rate_tier != 0 {
+        ignored.push("--rate-tier");
+    }
+    if args.credit != Args::default().credit {
+        ignored.push("--credit");
+    }
+    if args.buffer != Args::default().buffer {
+        ignored.push("--buffer");
+    }
+    if args.open_gate {
+        ignored.push("--open-gate");
+    }
+    if args.jass_gate_closed {
+        ignored.push("--jass-gate");
+    }
+    if args.activate_gate_open {
+        ignored.push("--activate-gate");
+    }
+    if args.sw_fullscreen || args.sw_window {
+        ignored.push("--fullscreen/--window");
+    }
+    if !ignored.is_empty() {
+        println!("ARG-IGNORED-MENU flags=[{}]", ignored.join(","));
+    }
+    ignored.len()
+}
+
+/// 菜单相位入口（装配+运行=menuflow 单一源；证据契约见 menuflow.rs 档头）。
+fn run_menu_phase(args: &Args) -> i32 {
+    println!("MENU-MODE phase=menu (boot→Title→MainMenu；--map 缺席=菜单相位，原版启动链同序)");
+    print_ignored_args(args);
+    // 输入脚本 fail-fast 解析（文法与世界相位共用单文法）。
+    let schedule = match args.input_script.as_deref().map(parse_input_script) {
+        None => None,
+        Some(Ok(s)) => Some(s),
+        Some(Err(why)) => {
+            eprintln!("ARG-ERROR: --input-script {why}");
+            return EXIT_USAGE;
+        }
+    };
+    let cfg = war3::menuflow::MenuConfig {
+        datadir: args.datadir.clone(),
+        registry: false,
+        headless: args.headless,
+        budget_frames: args.max_frames,
+        budget_ms: args.max_ms,
+        audio_recording: false,
+        dump_frame: None,
+        prefs_store: if args.prefs_store_memory {
+            war3::menuflow::PrefsStoreKind::Memory
+        } else {
+            war3::menuflow::PrefsStoreKind::Registry
+        },
+    };
+    war3::menuflow::run(cfg, schedule.as_ref())
+}
+
 fn real_main() -> i32 {
     let started = Instant::now();
     let args = match parse_args() {
         Ok(a) => a,
         Err(code) => return code,
     };
-    // 相位分派（2026-11-16 菜单相位追加）：`--map` 缺席=菜单相位。
+    // 相位分派（2026-11-16 菜单相位追加；2026-11-18 起实现体=war3::menuflow
+    // 统一模块——与 menu_preview 交付 exe 同一源）：`--map` 缺席=菜单相位。
     let Some(map) = args.map.clone() else {
-        return menu::run_menu(&args, started);
+        return run_menu_phase(&args);
     };
 
     // 0b. 输入脚本 fail-fast 解析（坏 token=用法错，不进装载）。
@@ -2016,6 +2104,17 @@ mod tests {
         let b = c.next_ts();
         assert!(b >= a, "墙钟时间戳非单调：{a} → {b}");
         assert!(a >= 0 && b >= 0, "时间戳非负：{a} → {b}");
+    }
+
+    #[test]
+    fn ignored_arg_scan_covers_world_only_flags() {
+        let mut a = Args::default();
+        assert_eq!(print_ignored_args(&a), 0, "缺省参数零忽略");
+        a.open_gate = true;
+        a.slots = 2;
+        assert_eq!(print_ignored_args(&a), 2);
+        a.rate_tier = 1;
+        assert_eq!(print_ignored_args(&a), 3);
     }
 
     #[test]

@@ -1,0 +1,717 @@
+//! menuflow 在窗运行（winit 事件循环 + GpuUiRenderer 直绘 + 背景模型 +
+//! 提交带审计；game_client/menu.rs 与 menu_preview.rs 窗口胶水的合并单一源）。
+
+use std::sync::Arc;
+use std::time::Instant;
+
+use super::mouse;
+use super::runtime::{opt_u8, InputReadings, MenuRuntime};
+use super::{MenuConfig, HOST_H, HOST_W};
+use crate::game_input::source::{host_mouse_button, HostMouseButton, InputOrigin, NormalizedInput};
+use crate::glue::evtrt;
+use crate::render::frameui::submit_audit_e0234;
+use crate::render::shell::CLEAR_COLOR;
+use crate::render::{
+    clamp_surface_extent, derive_present_mode, derive_surface_config, pollster,
+    select_adapter_index, upload_rgba8_mips, wgpu, GpuUiRenderer, MAX_QUADS_PER_BATCH,
+    WINDOW_TITLE,
+};
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::Window;
+
+/// 背景层渲染的屏域（E-0233①：MM 全屏背景=Background 层 MainMenu3D 模型；
+/// matrix 行 0：Title 三层同=MainMenu3D——Background 层模型面在 Title/MM 渲染，
+/// 其余屏背景=各自 FDF 帧树 Backdrop；TopLeft/TopRight 层内容沿留）。
+const MODEL_BG_SCREENS: [u8; 2] = [0, 2];
+
+// ---------------------------------------------------------------------------
+// 窗口 GFX（三段适配器请求=ADR-0002 §3 同源策略）
+// ---------------------------------------------------------------------------
+
+pub(super) struct WindowGfx {
+    pub(super) device: wgpu::Device,
+    pub(super) queue: wgpu::Queue,
+    pub(super) surface: wgpu::Surface<'static>,
+    pub(super) format: wgpu::TextureFormat,
+    pub(super) present_mode: wgpu::PresentMode,
+    pub(super) alpha_mode: wgpu::CompositeAlphaMode,
+    pub(super) info: wgpu::AdapterInfo,
+    pub(super) window: Arc<Window>,
+}
+
+pub(super) fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
+    let instance = crate::render::headless_instance();
+    let surface = instance
+        .create_surface(window.clone())
+        .map_err(|e| format!("create_surface: {e:?}"))?;
+    let adapter = match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: Some(&surface),
+        apply_limit_buckets: false,
+    })) {
+        Ok(a) => Some(a),
+        Err(_) => {
+            let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+            let infos: Vec<wgpu::AdapterInfo> = adapters.iter().map(|a| a.get_info()).collect();
+            select_adapter_index(&infos)
+                .filter(|&i| adapters[i].is_surface_supported(&surface))
+                .map(|i| adapters[i].clone())
+                .or_else(|| {
+                    pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::None,
+                        force_fallback_adapter: false,
+                        compatible_surface: Some(&surface),
+                        apply_limit_buckets: false,
+                    }))
+                    .ok()
+                })
+        }
+    };
+    let adapter = adapter.ok_or_else(|| "no-adapter".to_string())?;
+    let info = adapter.get_info();
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("menuflow-device"),
+        required_features: wgpu::Features::empty(),
+        required_limits: wgpu::Limits::default(),
+        experimental_features: wgpu::ExperimentalFeatures::disabled(),
+        memory_hints: wgpu::MemoryHints::default(),
+        trace: wgpu::Trace::Off,
+    }))
+    .map_err(|e| format!("request_device: {e:?}"))?;
+    let caps = surface.get_capabilities(&adapter);
+    let (format, present_mode, alpha_mode) = match (
+        caps.formats.first().copied(),
+        derive_present_mode(&caps.present_modes),
+        caps.alpha_modes.first().copied(),
+    ) {
+        (Some(f), Some(p), Some(a)) => (f, p, a),
+        _ => return Err("surface-capability-empty".to_string()),
+    };
+    Ok(WindowGfx {
+        device,
+        queue,
+        surface,
+        format,
+        present_mode,
+        alpha_mode,
+        info,
+        window,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// 在窗应用
+// ---------------------------------------------------------------------------
+
+/// 背景层 3D 渲染态（格式跟踪=surface 重配重建）。
+struct Model3dState {
+    format: wgpu::TextureFormat,
+    renderer: crate::render::Model3dRenderer,
+    depth: wgpu::Texture,
+}
+
+struct MenuApp {
+    menu: MenuRuntime,
+    gfx: Option<WindowGfx>,
+    ui: Option<GpuUiRenderer>,
+    /// 当前帧 GPU 纹理缓存（`visual_epoch` 失效键——REFRESH-FRAME 推进即
+    /// 全量重上传；菜单规模帧内可承受）。
+    tex_cache: Option<Vec<wgpu::Texture>>,
+    tex_epoch: u64,
+    attrs: Option<winit::window::WindowAttributes>,
+    presented: u64,
+    started: Option<Instant>,
+    budget_frames: Option<u64>,
+    budget_ms: Option<u64>,
+    error: bool,
+    /// 退出链触发（MM case0xc/0xd——承载声明见 menuflow.rs 档头）。
+    exit_requested: bool,
+    /// 修饰键按下态（E-0117 两段体入参侧读数；winit 按下态显式喂入）。
+    mods: InputReadings,
+    /// 未路由键去重集（Debug 串退化哈希）。
+    unrouted_seen: std::collections::HashSet<u32>,
+    /// `--dump-frame` 落盘目标（首帧回读一次；工程诊断面）。
+    dump_frame: Option<String>,
+    dumped: bool,
+    /// 背景层 3D 渲染态。
+    model3d: Option<Model3dState>,
+    adapter_label: String,
+}
+
+impl MenuApp {
+    fn new(menu: MenuRuntime, cfg: &MenuConfig) -> Self {
+        // 物理像素窗（E-0235 增补·定标面勘误①：LogicalSize 在缩放 DPI 下得
+        // 1000×750 物理 surface 而内容按 800×600 像素空间不缩放绘制=L 形黑带；
+        // 原版=DPI 无感知物理像素窗）。
+        let attrs = winit::window::Window::default_attributes()
+            .with_title(WINDOW_TITLE)
+            .with_inner_size(winit::dpi::PhysicalSize::new(
+                f64::from(HOST_W),
+                f64::from(HOST_H),
+            ));
+        MenuApp {
+            menu,
+            gfx: None,
+            ui: None,
+            tex_cache: None,
+            tex_epoch: 0,
+            attrs: Some(attrs),
+            presented: 0,
+            started: None,
+            budget_frames: cfg.budget_frames,
+            budget_ms: cfg.budget_ms,
+            error: false,
+            exit_requested: false,
+            mods: InputReadings::default(),
+            unrouted_seen: std::collections::HashSet::new(),
+            dump_frame: cfg.dump_frame.clone(),
+            dumped: false,
+            model3d: None,
+            adapter_label: "none".to_string(),
+        }
+    }
+
+    fn budget_hit(&self) -> bool {
+        let frame_hit = self.budget_frames.is_some_and(|n| self.presented >= n);
+        let ms_hit = match (self.budget_ms, self.started) {
+            (Some(ms), Some(t)) => t.elapsed().as_millis() as u64 >= ms,
+            _ => false,
+        };
+        frame_hit || ms_hit
+    }
+
+    fn frame(&mut self, el: &ActiveEventLoop) {
+        let Some(gfx) = self.gfx.as_mut() else {
+            return;
+        };
+        let redraw_window = gfx.window.clone();
+        let frame = match gfx.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            _ => return,
+        };
+        let view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = gfx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("menuflow-frame"),
+            });
+        // 绘制序（E-0233③）：清屏 0xff000000〔黑不透明〕→〔三层精灵帧背景=
+        // Background 层模型面〕→帧树 quads（按钮面/边框/文字）。
+        {
+            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("menuflow-clear"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(CLEAR_COLOR),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+        }
+        // 背景层（Title/MM；E-0233①②——几何深度着色=工程承载声明见
+        // render::model3d 模块头：材质配对/灯光未证不实现）。
+        let show_model = self
+            .menu
+            .rt
+            .mgr
+            .current
+            .is_some_and(|cur| MODEL_BG_SCREENS.contains(&cur));
+        if show_model && self.menu.model_bg.is_some() {
+            let fmt = view.texture().format();
+            let need = match &self.model3d {
+                Some(st) => st.format != fmt,
+                None => true,
+            };
+            if need {
+                let mesh = self
+                    .menu
+                    .model_mesh
+                    .as_ref()
+                    .expect("model_mesh 与 model_bg 同生（装配段成对建立）");
+                let cam = match self.menu.model_bg.as_ref().unwrap().cameras.first() {
+                    Some(c) => crate::render::SceneCamera::from_first(c),
+                    None => crate::render::SceneCamera {
+                        eye: [0.0, -1000.0, 400.0],
+                        at: [0.0, 0.0, 0.0],
+                        fov: 0.54,
+                        near: 1.0,
+                        far: 35000.0,
+                    },
+                };
+                let mut renderer = crate::render::Model3dRenderer::with_skeleton(
+                    &gfx.device,
+                    &gfx.queue,
+                    fmt,
+                    mesh,
+                    &cam,
+                    &self.menu.model_textures,
+                    self.menu.model_skeleton.clone(),
+                    self.menu.model_vertex_nodes.clone(),
+                );
+                if renderer.has_skeleton() {
+                    renderer.render_animated(0.0);
+                }
+                let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("menuflow-model3d-depth"),
+                    size: view.texture().size(),
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Depth24Plus,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[],
+                });
+                self.model3d = Some(Model3dState {
+                    format: fmt,
+                    renderer,
+                    depth,
+                });
+            }
+            if let Some(st) = &mut self.model3d {
+                if st.renderer.has_skeleton() {
+                    // 动画时间轴：启动钟→序列毫秒域（render_animated 内取模）。
+                    let t = self
+                        .started
+                        .map(|s| s.elapsed().as_millis() as f32)
+                        .unwrap_or(0.0);
+                    st.renderer.render_animated(t);
+                }
+                let dv = st
+                    .depth
+                    .create_view(&wgpu::TextureViewDescriptor::default());
+                st.renderer.render(&mut encoder, &view, &dv);
+            }
+        }
+        // 呈现载体=REFRESH-FRAME 合成物（当前屏+弹窗层合并）。
+        if let Some(frame_vis) = self.menu.frame.as_ref() {
+            if self.tex_epoch != self.menu.visual_epoch || self.tex_cache.is_none() {
+                let texs: Vec<wgpu::Texture> = frame_vis
+                    .payloads
+                    .iter()
+                    .map(|(w, h, p)| {
+                        upload_rgba8_mips(&gfx.device, &gfx.queue, *w, *h, &[(0, p.clone())])
+                    })
+                    .collect();
+                self.tex_cache = Some(texs);
+                self.tex_epoch = self.menu.visual_epoch;
+            }
+            let format = view.texture().format();
+            let ui = self
+                .ui
+                .get_or_insert_with(|| GpuUiRenderer::new(&gfx.device, &gfx.queue, format));
+            // surface 重配后格式变化→原地换管线（同格式零动作）。
+            ui.ensure_format(&gfx.device, &gfx.queue, format);
+            // 纹理 epoch 边界（E-0216 刀D）：REFRESH-FRAME 推进即 bump——
+            // GpuUiRenderer 纹理缓存按 epoch 失效重建。
+            ui.set_texture_epoch(self.menu.visual_epoch);
+            // 提交带审计行（E-0234：每呈现帧对合成 DrawList 派生原版提交记账
+            // 等价形状；glFinish 门列=工程承载输入非观测——wgpu 呈现路径无
+            // 重建侧读数源，恒 false〔位清=门开=glFinish 支〕）。
+            const FINISH_GATE_FLAG_504_20: bool = false;
+            let audit = submit_audit_e0234(&frame_vis.list, FINISH_GATE_FLAG_504_20);
+            let cur = self.menu.rt.mgr.current.map(|c| c as u32);
+            println!(
+                "SUBMIT-AUDIT screen={} quads={} textures={} runs={} draws={} prims={} calls={} gl-finish-gate={} texture-epoch={:?}",
+                cur.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+                frame_vis.list.quads.len(),
+                frame_vis.list.textures.len(),
+                audit.runs.len(),
+                audit.stats.draw_acc_05c,
+                audit.stats.prims_acc_060,
+                audit.stats.calls_064,
+                if FINISH_GATE_FLAG_504_20 { "closed" } else { "open" },
+                ui.texture_epoch(),
+            );
+            let texs = self.tex_cache.as_ref().expect("上行刚建");
+            if let Err(e) = ui.render_list_to_view(
+                &gfx.device,
+                &gfx.queue,
+                &mut encoder,
+                &view,
+                &frame_vis.list,
+                texs,
+                None,
+                MAX_QUADS_PER_BATCH,
+            ) {
+                println!("GPU-FAILED stage=content kind=gpu-ui-direct detail={e:?}");
+                self.error = true;
+                el.exit();
+                return;
+            }
+        }
+        gfx.queue.submit([encoder.finish()]);
+        // --dump-frame：首帧呈现纹理回读落盘（工程诊断面）。
+        if let Some(path) = self.dump_frame.clone().filter(|_| !self.dumped) {
+            dump_frame_to(&gfx.device, &gfx.queue, &view, &path);
+            self.dumped = true;
+        }
+        drop(view);
+        gfx.queue.present(frame);
+        self.presented += 1;
+        let exit_now = self.exit_requested || self.menu.exit_requested || self.budget_hit();
+        if exit_now {
+            self.exit_requested = true;
+            el.exit();
+        } else {
+            redraw_window.request_redraw();
+        }
+    }
+}
+
+/// 首帧回读落盘（raw RGBA；menu_preview `--dump-frame` 同源诊断面）。
+fn dump_frame_to(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, path: &str) {
+    let tex = view.texture();
+    let w = tex.size().width;
+    let h = tex.size().height;
+    let bpr = (w * 4).next_multiple_of(256);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("menuflow-dump"),
+        size: bpr as u64 * h as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("menuflow-dump-enc"),
+    });
+    enc.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(bpr),
+                rows_per_image: None,
+            },
+        },
+        wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(enc.finish()));
+    let slice = readback.slice(..);
+    slice.map_async(wgpu::MapMode::Read, |_| {});
+    device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("dump poll");
+    let data = slice.get_mapped_range().expect("dump map");
+    let mut out = Vec::with_capacity(w as usize * h as usize * 4);
+    for row in 0..h as usize {
+        let start = row * bpr as usize;
+        out.extend_from_slice(&data[start..start + w as usize * 4]);
+    }
+    drop(data);
+    readback.unmap();
+    let mut hh = crate::loader::installroot::Sha256::new();
+    hh.update(&out);
+    let digest = crate::loader::installroot::hex_lower(&hh.finalize());
+    match std::fs::write(path, &out) {
+        Ok(()) => println!(
+            "DUMP-FRAME path={path} {w}x{h} rgba bytes={} sha256={digest}",
+            out.len()
+        ),
+        Err(e) => println!("DUMP-FRAME-ERROR path={path} detail={e:?}"),
+    }
+}
+
+/// winit VK 映射（物理键码→VK；导航键=已证键面域 {0x09,0x0D,0x20,0x1B}，
+/// 修饰键=0x10/0x11/0x12（E-0117 两段体入参侧）——读数喂入用，非键面）。
+fn vk_of(code: KeyCode) -> Option<u32> {
+    match code {
+        KeyCode::Tab => Some(0x09),
+        KeyCode::Enter => Some(0x0D),
+        KeyCode::Space => Some(0x20),
+        KeyCode::Escape => Some(0x1B),
+        KeyCode::ShiftLeft | KeyCode::ShiftRight => Some(0x10),
+        KeyCode::ControlLeft | KeyCode::ControlRight => Some(0x11),
+        KeyCode::AltLeft | KeyCode::AltRight => Some(0x12),
+        _ => None,
+    }
+}
+
+/// 未路由键去重键（KeyCode 无序数值面——Debug 串做去重键）。
+fn vk_of_unrouted(code: KeyCode) -> u32 {
+    let s = format!("{code:?}");
+    let mut h: u32 = 2166136261;
+    for b in s.as_bytes() {
+        h = h.wrapping_mul(16777619).wrapping_add(u32::from(*b));
+    }
+    h
+}
+
+impl ApplicationHandler for MenuApp {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if self.gfx.is_some() {
+            return;
+        }
+        let Some(attrs) = self.attrs.take() else {
+            return;
+        };
+        let window = match el.create_window(attrs) {
+            Ok(w) => Arc::new(w),
+            Err(e) => {
+                println!("GPU-FAILED stage=window kind=create_window detail={e:?}");
+                self.error = true;
+                el.exit();
+                return;
+            }
+        };
+        match window_gfx(window) {
+            Ok(gfx) => {
+                let (w, h) = clamp_surface_extent(HOST_W.max(1), HOST_H.max(1));
+                let config =
+                    derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+                // dump 诊断门内补 COPY_SRC（回读需）。
+                if self.dump_frame.is_some() {
+                    let mut config = config;
+                    config.usage |= wgpu::TextureUsages::COPY_SRC;
+                    gfx.surface.configure(&gfx.device, &config);
+                } else {
+                    gfx.surface.configure(&gfx.device, &config);
+                }
+                self.started.get_or_insert_with(Instant::now);
+                self.adapter_label = format!(
+                    "{} ({:?}, {:?})",
+                    gfx.info.name, gfx.info.device_type, gfx.info.backend
+                );
+                println!(
+                    "WINDOW ok {w}x{h} adapter={} ({:?}, {:?})",
+                    gfx.info.name, gfx.info.device_type, gfx.info.backend
+                );
+                gfx.window.request_redraw();
+                self.gfx = Some(gfx);
+            }
+            Err(e) => {
+                println!("GPU-FAILED stage=window kind={e}");
+                self.error = true;
+                el.exit();
+            }
+        }
+    }
+
+    fn suspended(&mut self, _el: &ActiveEventLoop) {}
+
+    fn window_event(
+        &mut self,
+        el: &ActiveEventLoop,
+        window_id: winit::window::WindowId,
+        event: WindowEvent,
+    ) {
+        let own = self
+            .gfx
+            .as_ref()
+            .is_some_and(|g| g.window.id() == window_id);
+        if !own {
+            return;
+        }
+        match event {
+            WindowEvent::CloseRequested => {
+                self.exit_requested = true;
+                el.exit();
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(gfx) = self.gfx.as_mut() {
+                    let (w, h) = clamp_surface_extent(size.width.max(1), size.height.max(1));
+                    let mut config =
+                        derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+                    if self.dump_frame.is_some() {
+                        config.usage |= wgpu::TextureUsages::COPY_SRC;
+                    }
+                    gfx.surface.configure(&gfx.device, &config);
+                    gfx.window.request_redraw();
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let PhysicalKey::Code(code) = event.physical_key else {
+                    return;
+                };
+                let Some(vk) = vk_of(code) else {
+                    if event.state == ElementState::Pressed
+                        && self.unrouted_seen.insert(vk_of_unrouted(code))
+                    {
+                        println!(
+                            "UNROUTED-KEY face=unrouted (E-0102 口径：不在库键不造) code={code:?}"
+                        );
+                    }
+                    return;
+                };
+                match (vk, event.state) {
+                    (0x10, ElementState::Pressed) => self.mods.shift = true,
+                    (0x10, ElementState::Released) => self.mods.shift = false,
+                    (0x11, ElementState::Pressed) => self.mods.ctrl = true,
+                    (0x11, ElementState::Released) => self.mods.ctrl = false,
+                    (0x12, ElementState::Pressed) => self.mods.alt = true,
+                    (0x12, ElementState::Released) => self.mods.alt = false,
+                    (_, ElementState::Pressed) => {
+                        let face = evtrt::key_face(vk);
+                        self.menu.feed_face(face, &self.mods);
+                        if self.menu.exit_requested {
+                            self.exit_requested = true;
+                            el.exit();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                // 物理像素=客户域（800×600 定径窗；引擎坐标=客户域像素——
+                // E-0174 D7 读侧；case9 视口钳制在鼠标面内）。
+                mouse::feed_move(
+                    &mut self.menu,
+                    true,
+                    position.x as i32,
+                    position.y as i32,
+                    false,
+                );
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let Some((x, y)) = self.menu.cursor else {
+                    println!("MOUSE-REJECT reason=no-cursor-yet (指针未入窗——丢弃)");
+                    return;
+                };
+                let pressed = state == ElementState::Pressed;
+                let button = match button {
+                    winit::event::MouseButton::Left => HostMouseButton::Left,
+                    winit::event::MouseButton::Right => HostMouseButton::Right,
+                    winit::event::MouseButton::Middle => HostMouseButton::Middle,
+                    winit::event::MouseButton::Other(b) => {
+                        println!("MOUSE-REJECT button={b:?} reason=host-unmapped (winit 他键不造)");
+                        return;
+                    }
+                    winit::event::MouseButton::Back => HostMouseButton::X1,
+                    winit::event::MouseButton::Forward => HostMouseButton::X2,
+                };
+                // winit 键事件→归一化（host_mouse_button 掩码门单一源）→
+                // 鼠标面（E-0174 路由→E-0244 命中链）。
+                let norm = host_mouse_button(button, pressed, x as i32, y as i32);
+                let NormalizedInput::MouseButton {
+                    mask,
+                    pressed,
+                    x,
+                    y,
+                } = norm
+                else {
+                    unreachable!("host_mouse_button 恒产 MouseButton");
+                };
+                mouse::feed_button(&mut self.menu, InputOrigin::Winit, mask, pressed, x, y);
+                if self.menu.exit_requested {
+                    self.exit_requested = true;
+                    el.exit();
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (x, y) = match delta {
+                    winit::event::MouseScrollDelta::LineDelta(_, dy) => (0.0, dy * 120.0),
+                    winit::event::MouseScrollDelta::PixelDelta(p) => (0.0, p.y as f32),
+                };
+                mouse::feed_wheel(&mut self.menu, x as i32, y as i32);
+            }
+            WindowEvent::Focused(false) => {
+                // WM_ACTIVATE→按钮掩码清（E-0174 D7 已证效果；路由边沿链
+                // 同步复位=工程承载注记）。
+                mouse::feed_focus_lost(&mut self.menu);
+            }
+            WindowEvent::RedrawRequested => self.frame(el),
+            _ => {}
+        }
+    }
+
+    fn exiting(&mut self, _el: &ActiveEventLoop) {
+        // 优雅关闭：先落 surface/device（raw handle 依赖窗口存活），再落窗口。
+        self.ui.take();
+        self.model3d.take();
+        self.tex_cache = None;
+        self.gfx.take();
+    }
+}
+
+/// 在窗菜单运行入口（winit 事件循环+预算；返回进程退出码——退出链/预算/
+/// 关窗统一码 0，GPU 失败码 5）。
+pub(super) fn run_windowed(menu: MenuRuntime, cfg: &MenuConfig, started: Instant) -> i32 {
+    println!(
+        "MODE menuflow=1 windowed=1 (winit event loop + GpuUiRenderer direct; budgets frames={:?} ms={:?})",
+        cfg.budget_frames, cfg.budget_ms
+    );
+    let event_loop = match EventLoop::builder().build() {
+        Ok(el) => el,
+        Err(e) => {
+            println!("GPU-FAILED stage=event-loop kind={e:?}");
+            return super::EXIT_GPU;
+        }
+    };
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let mut app = MenuApp::new(menu, cfg);
+    if event_loop.run_app(&mut app).is_err() {
+        println!("GPU-FAILED stage=window kind=event-loop-run");
+        return super::EXIT_GPU;
+    }
+    let adapter = app.adapter_label.clone();
+    app.menu.print_audio_calls();
+    println!(
+        "SCREENSET final-current={}",
+        opt_u8(app.menu.rt.mgr.current)
+    );
+    let t = app.menu.tally;
+    println!(
+        "MOUSE-TALLY moves={} presses={} clicks_in={} fired={} rejected={} wheel={}",
+        t.moves, t.presses, t.clicks_in, t.fired, t.rejected, t.wheel
+    );
+    println!(
+        "SUMMARY presented={} elapsed_ms={} exited={} budget_hit={} adapter={}",
+        app.presented,
+        started.elapsed().as_millis(),
+        app.exit_requested || app.menu.exit_requested,
+        app.budget_hit(),
+        adapter
+    );
+    if app.error {
+        return super::EXIT_GPU;
+    }
+    super::EXIT_OK
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vk_of_maps_menu_key_domain() {
+        use winit::keyboard::KeyCode;
+        assert_eq!(vk_of(KeyCode::Tab), Some(0x09));
+        assert_eq!(vk_of(KeyCode::Enter), Some(0x0D));
+        assert_eq!(vk_of(KeyCode::Space), Some(0x20));
+        assert_eq!(vk_of(KeyCode::Escape), Some(0x1B));
+        assert_eq!(vk_of(KeyCode::ShiftLeft), Some(0x10));
+        assert_eq!(vk_of(KeyCode::ControlLeft), Some(0x11));
+        assert_eq!(vk_of(KeyCode::AltLeft), Some(0x12));
+        assert_eq!(vk_of(KeyCode::KeyA), None);
+    }
+
+    #[test]
+    fn model_bg_screens_are_title_and_main_menu() {
+        assert_eq!(MODEL_BG_SCREENS, [0, 2]);
+    }
+}

@@ -756,6 +756,13 @@ impl EventRuntime {
         });
         self.mgr.suspend = false; // 清 SUSPEND（FUN_6f29b6b0(2) 内）
         let _ = self.mgr.write_options_ok_delayed();
+        // 延迟切屏边沿账（E-0121② OK=+0x180 写 2——与 options_cancel 同边沿
+        // 事件；2026-11-18 菜单流程交付窗补齐：此前只写 mgr 字段不记账，
+        // 消费方〔menuflow pump〕零边沿=OK 后不切屏的接缝）。
+        self.log.push(ActionEvent::DelayedWrite {
+            screen: 3,
+            value: 2,
+        });
     }
 
     /// Options Cancel（E-0120②/E-0121④：重读存储偏好+刷新——放弃修改=

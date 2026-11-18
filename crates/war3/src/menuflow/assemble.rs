@@ -1,0 +1,695 @@
+//! menuflow 装配（语料→静态面→15 屏→音频→背景模型→弹窗层→boot 入屏）。
+//!
+//! 来源=game_client/menu.rs `assemble`（首批四屏版）扩至 `SUPPORTED_SCREENS`
+//! 15 屏（menu_preview 既有支持域）+ menu_preview 背景模型/精灵层/录音后端
+//! 能力并入。工程装配面，证据契约见 `menuflow.rs` 档头。
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+#[cfg(feature = "fontraster")]
+use super::runtime::FontRuntime;
+use super::runtime::{chain_read, walk_and_load, MenuRuntime, ScreenVisual};
+use super::{AudioBackendBox, MenuPrefsStore, PrefsStoreKind};
+use crate::audio::{AudioDirector, LoopFrameState, NameResolver, NullBackend};
+use crate::fdf::cframe::{def_node_from_tree, FrameId};
+use crate::fdf::dfa::Dfa;
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::Definitions;
+use crate::fdf::value::ValueFaces;
+use crate::glue::builders;
+use crate::glue::screenmgr;
+use crate::glue::Screens;
+use crate::loader::installroot::{open_install_root_default, InstallRootError, OpenedInstallRoot};
+use crate::mpq::chain::ArchiveChain;
+use crate::pe::PeImage;
+use crate::render::DrawList;
+
+use super::{HOST_H, HOST_W};
+
+/// `Fonts\FRIZQT__.TTF` 真档锚（E-0105 双实现互证值；FRIZQT＝引擎硬编码回退
+/// 字体，E-0096 终裁①）。fontraster 门内校验（门关=字体面整体跳过）。
+#[cfg(feature = "fontraster")]
+const FRIZQT_LEN: usize = 62_316;
+#[cfg(feature = "fontraster")]
+const FRIZQT_SHA256: &str = "8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c";
+
+/// FrameDef 装载路径尾部三模板（E-0010 TOC 之外补载的模板档）。
+const EXTRA_TEMPLATE_PATHS: [&str; 3] = [
+    "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+    "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+    "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+];
+
+/// 精灵层装配调用方承载值（E-0233②：`DAT_6fb592f0` 供给=回放嗅探∪档案探测
+/// 合并〔E-0138：War3x.mpq 在档→1〕——TFT 安装档案探测缺省 1；与
+/// [`AUDIO_VERSION`] 同源同纪律，不另立猜测）。
+const SPRITE_LAYER_VERSION: u32 = 1;
+
+// ---------------------------------------------------------------------------
+// 安装根（E-0218）
+// ---------------------------------------------------------------------------
+
+fn print_install_root_error(e: &InstallRootError) {
+    let code = match e.fatal_code() {
+        Some(c) => format!("{c} (0x{c:x})"),
+        None => "none".to_string(),
+    };
+    let line = e
+        .startupstrings_line()
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| "-".to_string());
+    println!("INSTALL-ROOT-ERROR fatal_code={code} startupstrings_line={line} detail={e:?}");
+}
+
+/// `--datadir` 目录 → gamedir 形（绝对+反斜杠+尾杠；E-0218 gamedir 形）。
+pub(super) fn normalize_gamedir(raw: &str) -> Result<String, String> {
+    let path = Path::new(raw);
+    if !path.is_dir() {
+        return Err(format!("--datadir is not a directory: {raw}"));
+    }
+    let canon =
+        std::fs::canonicalize(path).map_err(|e| format!("--datadir canonicalize({raw}): {e}"))?;
+    let mut s = canon.to_string_lossy().into_owned();
+    if !s.ends_with(crate::loader::installroot::DIR_SEP) {
+        s.push(crate::loader::installroot::DIR_SEP);
+    }
+    Ok(s)
+}
+
+/// 定位→校验→四档开链（E-0218 运行时链；`--datadir` 显式给或 `current_exe`
+/// 缺省〔E-0218 R1〕；`registry=true` 走注册表注入分支〔win32 门〕）。
+pub(super) fn open_root_with_chain(
+    datadir: Option<&str>,
+    registry: bool,
+) -> Result<(OpenedInstallRoot, ArchiveChain), InstallRootError> {
+    let exe_like = match datadir {
+        Some(raw) => normalize_gamedir(raw).unwrap_or_else(|msg| {
+            eprintln!("ARG-ERROR: {msg}");
+            std::process::exit(2);
+        }),
+        None => std::env::current_exe()
+            .map_err(|_| InstallRootError::CurrentExeUnavailable)?
+            .to_string_lossy()
+            .into_owned(),
+    };
+    let mut chain = ArchiveChain::new();
+    let opened = if registry {
+        #[cfg(feature = "win32")]
+        {
+            let mut store = crate::prefs::win32_registry::Win32Registry::new();
+            crate::loader::installroot::open_install_root_with_registry(
+                &exe_like, &mut store, &mut chain,
+            )?
+        }
+        #[cfg(not(feature = "win32"))]
+        {
+            let _ = &exe_like;
+            eprintln!(
+                "ARG-ERROR: --registry requires a win32-feature build \
+                 (rebuild with --features \"render fontraster win32\")"
+            );
+            std::process::exit(2);
+        }
+    } else {
+        open_install_root_default(&exe_like, &mut chain)?
+    };
+    let chain_state: Vec<String> = opened
+        .chain_ids
+        .iter()
+        .map(|id| match id {
+            Some(n) => format!("node{n}"),
+            None => "absent".to_string(),
+        })
+        .collect();
+    println!(
+        "INSTALL-ROOT ok base={} source={:?} chain=[{}]",
+        opened.root.base(),
+        opened.root.source(),
+        chain_state.join(", ")
+    );
+    Ok((opened, chain))
+}
+
+// ---------------------------------------------------------------------------
+// 字体装配（fontraster 门内；E-0150/E-0217/E-0105/E-0224）
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "fontraster")]
+fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime, String> {
+    use crate::font::raster::{Align, FreetypeLibrary};
+    use crate::loader::installroot::{hex_lower, Sha256};
+
+    let ttf = chain_read(chain, gamedir, "Fonts\\FRIZQT__.TTF")
+        .map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
+    if ttf.len() != FRIZQT_LEN {
+        return Err(format!(
+            "FRIZQT__.TTF len {} != E-0105 anchor {FRIZQT_LEN}",
+            ttf.len()
+        ));
+    }
+    let mut h = Sha256::new();
+    h.update(&ttf);
+    let got = hex_lower(&h.finalize());
+    if got != FRIZQT_SHA256 {
+        return Err(format!(
+            "FRIZQT__.TTF sha256 {got} != E-0105 anchor {FRIZQT_SHA256}"
+        ));
+    }
+    let lib = Box::leak(Box::new(
+        FreetypeLibrary::init().map_err(|e| format!("FreetypeLibrary::init: {e}"))?,
+    ));
+    let face = lib
+        .new_memory_face(ttf.to_vec())
+        .map_err(|e| format!("new_memory_face: {e}"))?;
+    let cache = Box::leak(Box::new(std::cell::RefCell::new(
+        crate::font::raster::GlyphCache::new(face),
+    )));
+    let atlas = Box::leak(Box::new(std::cell::RefCell::new(
+        crate::font::raster::GlyphAtlas::new(super::ATLAS_PAGE_SIZE),
+    )));
+    let mut cache_probe = cache.borrow_mut();
+    let probe = cache_probe
+        .layout_line("Warcraft III", 16, f32::INFINITY, Align::Left)
+        .map_err(|e| format!("layout_line probe: {e}"))?;
+    drop(cache_probe);
+    let probe_provider = crate::render::AtlasGlyphProvider::new(cache, atlas, 0);
+    let probe_quads = crate::render::text_markup_quads_e0224(
+        "Warcraft III",
+        16,
+        0,
+        crate::font::MarkupAlign::Left,
+        f32::INFINITY,
+        [1.0; 4],
+        [0.0; 2],
+        16.0,
+        super::MENU_Y_SCALE,
+        &probe_provider,
+    );
+    println!(
+        "FONT ok face=FRIZQT__.TTF len={FRIZQT_LEN} sha256={got} upem={} probe=\"Warcraft III\"@16 width={:.3} glyph-quads={} atlas-pages={} placements={}",
+        cache.borrow().face().metrics().units_per_em,
+        probe.width,
+        probe_quads.len(),
+        probe_provider.page_count(),
+        probe_provider.placements(),
+    );
+    Ok(FontRuntime { cache, atlas })
+}
+
+// ---------------------------------------------------------------------------
+// 音频解析器（E-0029/E-0129：War3Patch.mpq war3skins 只读流）
+// ---------------------------------------------------------------------------
+
+pub(crate) struct PatchResolver {
+    pub flow: Option<crate::assetflow::AssetFlow>,
+}
+
+impl NameResolver for PatchResolver {
+    fn resolve(&self, name: &str) -> Option<String> {
+        self.flow.as_ref().and_then(|f| f.resolve_hit(name).ok())
+    }
+}
+
+fn open_patch_resolver(base: &Path) -> PatchResolver {
+    let mpq = base.join("War3Patch.mpq");
+    let flow = (|| -> std::io::Result<crate::assetflow::AssetFlow> {
+        let mut archive = crate::mpq::Archive::open(&mpq)?;
+        let crypt = crate::mpq::CryptTable::new();
+        let skins = archive.read_file(&crypt, b"UI\\war3skins.txt")?;
+        let mut flow = crate::assetflow::AssetFlow::open(&[mpq])?;
+        flow.install_skins_content(&skins);
+        Ok(flow)
+    })()
+    .map_err(|e| {
+        println!("AUDIO-RESOLVER patch=miss detail={e} (变体解析全 miss——enter_screen 失败回退原名语义内建)");
+        e
+    })
+    .ok();
+    if flow.is_some() {
+        println!("AUDIO-RESOLVER patch=war3skins ok");
+    }
+    PatchResolver { flow }
+}
+
+// ---------------------------------------------------------------------------
+// 主装配
+// ---------------------------------------------------------------------------
+
+/// 菜单流程装配（返回运行期或 (结构化行已打, 退出码)——与 game_client 菜单
+/// 相位既有契约同形：安装根/语料/字体失败统一码 3）。
+pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
+    // 1. 安装根：定位→校验→四档开链（E-0218；失败=INSTALL-ROOT-ERROR+码 3）。
+    let (opened, mut chain) = match open_root_with_chain(cfg.datadir.as_deref(), cfg.registry) {
+        Ok(pair) => pair,
+        Err(e) => {
+            print_install_root_error(&e);
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let gamedir = PathBuf::from(opened.root.base());
+
+    // 2. Game.dll 静态面（磁档直读→PE/DFA/ValueFaces/Screens 描述符表）。
+    let game_dll = match std::fs::read(opened.root.join("Game.dll")) {
+        Ok(b) => b,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Game.dll read: {e}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let leaked: &'static [u8] = Box::leak(game_dll.into_boxed_slice());
+    let pe = match PeImage::parse(leaked) {
+        Ok(p) => p,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=PeImage::parse Game.dll: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let dfa = match Dfa::from_pe(&pe) {
+        Ok(d) => d,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Dfa::from_pe: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let faces = match ValueFaces::from_pe(&pe) {
+        Ok(f) => f,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=ValueFaces::from_pe: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let screens_tbl = match Screens::parse(&pe) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Screens::parse: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+
+    // 3. FrameDef 语料（E-0010 TOC+三模板）。
+    let toc = match chain_read(&mut chain, &gamedir, "UI\\FrameDef\\FrameDef.toc") {
+        Ok(t) => t,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=FrameDef.toc: {e}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let mut paths: Vec<String> = match std::str::from_utf8(&toc) {
+        Ok(s) => s.split_whitespace().map(str::to_owned).collect(),
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=FrameDef.toc utf8: {e}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    println!("CORPUS framedef-toc entries={}", paths.len());
+    paths.extend(EXTRA_TEMPLATE_PATHS.map(str::to_owned));
+    let defs = match Definitions::load(paths, |p| chain_read(&mut chain, &gamedir, p)) {
+        Ok(d) => d,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Definitions::load: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    let compiler = match defs.compiler() {
+        Ok(c) => c,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Definitions::compiler: {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+
+    // 3.5 字体装配（fontraster 门：门关=TEXT-EMIT-SKIPPED 结构化行不静默）。
+    #[cfg(feature = "fontraster")]
+    let font: Option<FontRuntime> = match assemble_font(&mut chain, &gamedir) {
+        Ok(f) => Some(f),
+        Err(msg) => {
+            println!("BLOCKED stage=font detail={msg}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+    };
+    #[cfg(not(feature = "fontraster"))]
+    let font: Option<()> = None;
+    #[cfg(not(feature = "fontraster"))]
+    let _ = &font;
+
+    // 4. 运行期：偏好装载（E-0005/32/36 读链——HKCU→HKLM 回落在 win32 真后端
+    //    门内；后端选择=MenuConfig.prefs_store）→15 屏构建+事件注册。
+    let mut rt = crate::glue::evtrt::EventRuntime::new();
+    rt.mgr.set_ready();
+    let prefs_store = load_prefs(&mut rt, cfg.prefs_store);
+    let host = LayoutRect {
+        c: [0.0, 0.0, HOST_H as f32, HOST_W as f32],
+    };
+    let mut slots: Vec<Option<ScreenVisual>> = (0..24).map(|_| None).collect();
+    // 逐屏闭合审计（screen, events_registered, name_missed, textures_ok, textures_missing）。
+    let mut audit: Vec<(u8, usize, usize, usize, usize)> = Vec::new();
+    for &i in screenmgr::SUPPORTED_SCREENS.iter() {
+        if i == 0 {
+            // Title 纯代码屏（E-0102⑦/E-0059）：无 FDF 装载、无槽55 覆写；
+            // 视觉面=代码绘制（Background 层模型另由 menuflow 窗口面承载）。
+            if let Err(e) = rt.mgr.build_screen(0, None) {
+                println!("BLOCKED stage=runtime detail=build_screen(0): {e:?}");
+                return Err(super::EXIT_INSTALL_ROOT);
+            }
+            println!("NO-DRAW screen=0 reason=pure-code-title");
+            continue;
+        }
+        let name = builders::builder(i as usize)
+            .map(|b| b.frame_def)
+            .unwrap_or("");
+        let tree = match compiler.build(name, &dfa, &faces) {
+            Ok(t) => t,
+            Err(e) => {
+                println!(
+                    "FRAMEDEF-MISSING screen={i} name={name} detail={e:?} (E-0008 Ordinal_578 framedef-not-found 同语义)"
+                );
+                continue;
+            }
+        };
+        let node = def_node_from_tree(&tree, tree.root());
+        let root = match rt.mgr.build_screen(i, Some(&node)) {
+            Ok(r) => r,
+            Err(e) => {
+                println!("BLOCKED stage=runtime detail=build_screen({i}): {e:?}");
+                return Err(super::EXIT_INSTALL_ROOT);
+            }
+        };
+        // 屏根 FDF 名补登记（E-0166⑤ 建入端锚 FUN_6f09fee0 形——库内建入幂等）。
+        if let Some(name) = rt.mgr.arena.body(FrameId(root)).fdf_name.clone() {
+            rt.mgr.arena.register_child_name(&name, FrameId(root));
+        }
+        if let Err(e) = rt.register_screen(i, FrameId(root)) {
+            println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
+            return Err(super::EXIT_INSTALL_ROOT);
+        }
+        let mut slot = ScreenVisual {
+            tree,
+            root: FrameId(root),
+            payload_cache: HashMap::new(),
+            list: DrawList::default(),
+        };
+        let degraded = walk_and_load(
+            &mut slot,
+            &mut chain,
+            &gamedir,
+            &rt.mgr.arena,
+            host,
+            i,
+            true,
+            font.as_ref(),
+        );
+        let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
+        let textures = slot.list.textures.len();
+        let class = rt.mgr.screen(i).map(|s| s.class).unwrap_or("?");
+        println!(
+            "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={} tex-idx-max={} payload-ok={}/{}",
+            slot.list.quads.len(),
+            textures,
+            tex_idx_max.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+            textures - degraded,
+            textures
+        );
+        let registered = rt
+            .log
+            .iter()
+            .filter(|e| {
+                matches!(e, crate::glue::evtrt::ActionEvent::Registered { screen, .. } if *screen == i)
+            })
+            .count();
+        let name_missed = rt
+            .log
+            .iter()
+            .filter(|e| {
+                matches!(e, crate::glue::evtrt::ActionEvent::NameMissed { screen, .. } if *screen == i)
+            })
+            .count();
+        audit.push((i, registered, name_missed, textures - degraded, degraded));
+        slots[i as usize] = Some(slot);
+    }
+    let built = slots
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.is_some())
+        .map(|(i, _)| i.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    println!(
+        "SCREENSET built=[{built}] supported={}",
+        screenmgr::SUPPORTED_SCREENS.len()
+    );
+    for i in screenmgr::UNSUPPORTED_SCREENS {
+        let name = builders::builder(i as usize)
+            .map(|b| b.frame_def)
+            .unwrap_or("");
+        println!(
+            "UNSUPPORTED-SCREEN screen={i} name={name} reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)"
+        );
+    }
+    for (i, reg, miss, ok, bad) in &audit {
+        println!(
+            "SCREEN-CLOSURE screen={i} events_registered={reg} name_missed={miss} textures_ok={ok} textures_missing={bad}"
+        );
+    }
+
+    // 5. 音频编排（E-0029 描述符×E-0129 编排；后端=null/recording——真设备
+    //    输出归 TR-HARNESS）。
+    let backend = if cfg.audio_recording {
+        AudioBackendBox::Recording(crate::audio::RecordingBackend::new())
+    } else {
+        AudioBackendBox::Null(NullBackend)
+    };
+    let resolver = open_patch_resolver(Path::new(opened.root.base()));
+    let director = AudioDirector {
+        backend,
+        resolver,
+        master_flags: crate::audio::master::SCREEN_MUSIC,
+        master_alt_gate: true,
+        listener: [0.0; 3],
+        cutoff_cap: 0.0,
+        loop_frame: LoopFrameState {
+            flag: true,
+            handle: 0,
+        },
+        ui_volume: None,
+        music_load_failed: false,
+        session_present: false,
+    };
+
+    let mut menu = MenuRuntime {
+        rt,
+        screens: screens_tbl,
+        director,
+        slots,
+        chain,
+        gamedir: gamedir.clone(),
+        host,
+        viewport: crate::glue::mousehit::Viewport {
+            x0: 0.0,
+            x1: HOST_W as f32,
+            y0: 0.0,
+            y1: HOST_H as f32,
+        },
+        router: Default::default(),
+        cursor: None,
+        tally: Default::default(),
+        dialog_tree: None,
+        dialog_root: None,
+        dialog_cache: HashMap::new(),
+        frame: None,
+        visual_epoch: 0,
+        font,
+        model_bg: None,
+        model_mesh: None,
+        model_textures: Vec::new(),
+        model_skeleton: None,
+        model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
+        exit_requested: false,
+        prefs_store,
+    };
+
+    // 6. 精灵层结构化行（E-0233①②③：三层注册/内容/可见——内容全 MDLX 模型，
+    //    Background 层模型面由下方装载承载；TopLeft/TopRight 模型面沿留）。
+    let sprite_layers = crate::glue::spritelayers::build_layers(
+        SPRITE_LAYER_VERSION,
+        |name| menu.director.resolver.resolve(name),
+        true,
+    );
+    println!(
+        "SPRITE-LAYERS version={SPRITE_LAYER_VERSION} count={}",
+        sprite_layers.len()
+    );
+    for layer in &sprite_layers {
+        let (asset, kind) = match &layer.content {
+            crate::glue::spritelayers::SpriteLayerContent::Model { skin_key_path } => {
+                (skin_key_path.as_str(), "model")
+            }
+            crate::glue::spritelayers::SpriteLayerContent::Miss => ("-", "miss"),
+        };
+        println!(
+            "SPRITE-LAYER id={:?} name={} asset={} content={kind} render=background-loaded top-left-right=pending visible={}",
+            layer.id, layer.versioned_name, asset, layer.visible
+        );
+    }
+
+    // 7. 背景层模型装载（E-0233① 版本化键→资产：Expansion 变体优先/ROC 兜底；
+    //    .mdx 扩展名=E-0183③ 双串现象族；E-0235 解析面消费）。
+    let model_bg = [
+        "UI\\Glues\\MainMenu\\MainMenu3d_exp\\MainMenu3d_exp.mdx",
+        "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
+    ]
+    .iter()
+    .find_map(|p| chain_read(&mut menu.chain, &menu.gamedir, p).ok())
+    .and_then(|bytes| match crate::model::parse(&bytes) {
+        Ok(m) => Some(m),
+        Err(e) => {
+            println!("MODEL3D-BG-ERROR kind=parse detail={e}");
+            None
+        }
+    });
+    if let Some(m) = &model_bg {
+        let mesh = crate::render::ModelMesh::build(m);
+        let mut tex_fail = 0usize;
+        let mut model_textures = Vec::new();
+        for path in &mesh.texture_paths {
+            let load = chain_read(&mut menu.chain, &menu.gamedir, path)
+                .map_err(|e| e.to_string())
+                .and_then(|raw| {
+                    crate::assetflow::decode_blp_bytes(&raw, 0).map_err(|e| format!("{e:?}"))
+                })
+                .and_then(|surface| {
+                    let w = surface.width;
+                    let h = surface.height;
+                    crate::render::rgba8_payload(&surface.pixels, 0)
+                        .map(move |rgba| (w, h, rgba))
+                        .map_err(|e| format!("{e:?}"))
+                });
+            match load {
+                Ok((w, h, rgba)) => model_textures.push(crate::render::TexturePayload {
+                    width: w,
+                    height: h,
+                    rgba,
+                }),
+                Err(e) => {
+                    tex_fail += 1;
+                    println!("MODEL3D-TEX-FAIL path={path} detail={e}");
+                    // 对位垫（1×1 白）：texture_slot=texture_paths 下标。
+                    model_textures.push(crate::render::TexturePayload {
+                        width: 1,
+                        height: 1,
+                        rgba: vec![255, 255, 255, 255],
+                    });
+                }
+            }
+        }
+        println!(
+                "MODEL3D-BG ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={}",
+                m.geosets.len(),
+                m.materials.len(),
+                m.cameras.len(),
+                m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
+                m.geosets.iter().map(|g| g.indices.len()).sum::<usize>(),
+                mesh.parts.len(),
+                mesh.texture_paths.len(),
+                tex_fail
+            );
+        let skeleton = crate::render::Skeleton::build(m);
+        let model_vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {
+            Ok(vn) => {
+                println!(
+                    "MODEL3D-SKEL ok nodes={} period_ms={} skinned_verts={} multi_group_verts={}",
+                    skeleton.node_count(),
+                    skeleton.period_ms,
+                    vn.node_of_vertex.len(),
+                    vn.multi_group_vertices
+                );
+                vn
+            }
+            Err(e) => {
+                println!("MODEL3D-SKEL-PENDING reason=group-resolve:{e:?}");
+                crate::render::anima::VertexNodeMap::default()
+            }
+        };
+        menu.model_skeleton = Some(skeleton);
+        menu.model_vertex_nodes = model_vertex_nodes;
+        menu.model_textures = model_textures;
+        menu.model_mesh = Some(mesh);
+    }
+    if model_bg.is_some() {
+        menu.model_bg = model_bg;
+    } else {
+        println!("MODEL3D-BG-PENDING reason=model-absent");
+    }
+
+    // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
+    //    站点=菜单相位零自然触发——机制接入+测试驱动）。
+    match compiler.build("DialogWar3", &dfa, &faces) {
+        Ok(tree) => {
+            let node = def_node_from_tree(&tree, tree.root());
+            match menu.rt.mgr.build_war3_dialog(&node) {
+                Ok(()) => {
+                    menu.dialog_root = menu.rt.mgr.arena.find_child("DialogWar3");
+                    menu.dialog_tree = Some(tree);
+                    println!(
+                        "DIALOG-BUILD ok binds=8 frame=DialogWar3 (E-0246 单例装配；显示/关闭/模态门就绪)"
+                    );
+                }
+                Err(e) => println!(
+                    "DIALOG-BUILD miss reason=guard detail={e:?} (E-0178 八非零守卫——弹窗面不可用，菜单继续)"
+                ),
+            }
+        }
+        Err(e) => println!(
+            "DIALOG-BUILD miss reason=fdf detail={e:?} (DialogWar3 定义缺失——弹窗面不可用，菜单继续)"
+        ),
+    }
+
+    // 9. 候选表行（MOUSE-CANDIDATES=实际可操作控件清单；集成测试坐标来源）。
+    for &i in screenmgr::SUPPORTED_SCREENS.iter() {
+        if let Some(slot) = menu.slots[i as usize].as_ref() {
+            super::mouse::print_candidates(&menu, i, &slot.tree, slot.root);
+        }
+    }
+
+    // 10. boot 入屏（E-0015/E-0008：boot 默认首屏=Title 屏 0）+可见状态初走。
+    menu.switch_with_audio(0, "boot-entry");
+    menu.refresh();
+    Ok(menu)
+}
+
+/// 偏好装载（E-0005/32/36 读链；Selector::All=FUN_6f024bf0 全量装载形）。
+fn load_prefs(rt: &mut crate::glue::evtrt::EventRuntime, kind: PrefsStoreKind) -> MenuPrefsStore {
+    match kind {
+        PrefsStoreKind::Registry => {
+            #[cfg(feature = "win32")]
+            {
+                let mut store = crate::prefs::win32_registry::Win32Registry::new();
+                match rt.prefs.load_from_registry(&mut store, crate::prefs::Selector::All) {
+                    Ok(()) => println!(
+                        "PREF-LOADED store=registry selector=all (E-0005/32/36 读链：HKCU→HKLM 回落)"
+                    ),
+                    Err(e) => println!("PREF-LOAD-ERROR store=registry detail={e:?}"),
+                }
+                MenuPrefsStore::Registry(store)
+            }
+            #[cfg(not(feature = "win32"))]
+            {
+                println!(
+                    "PREF-LOAD-SKIPPED store=registry reason=win32-feature-off (结构化降级：读经默认值承载)"
+                );
+                MenuPrefsStore::Unavailable
+            }
+        }
+        PrefsStoreKind::Memory => {
+            let mut store = super::MemoryRegistryStore::default();
+            match rt
+                .prefs
+                .load_from_registry(&mut store, crate::prefs::Selector::All)
+            {
+                Ok(()) => println!("PREF-LOADED store=memory selector=all (测试承载)"),
+                Err(e) => println!("PREF-LOAD-ERROR store=memory detail={e:?}"),
+            }
+            MenuPrefsStore::Memory(store)
+        }
+    }
+}

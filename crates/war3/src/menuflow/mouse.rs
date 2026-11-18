@@ -1,37 +1,28 @@
-//! game_client 菜单鼠标面（ev-menu-mouse 写码窗 2026-11-17；`#[path]` 挂
-//! menu.rs 子模块，main.rs 零改动）。
+//! menuflow 鼠标面（自 game_client/menu_mouse.rs 随迁，ev-menu-mouse 刀已验证面）。
 //!
-//! 消费链（纯消费零新 REA job；证据契约见 menu.rs 档头鼠标段）：
+//! 消费链（纯消费零新 REA job）：
 //! 归一化输入（E-0174 `NormalizedInput`）→ `game_input::route::InputRouter`
 //! 页面相位边沿链（press→release→click 同钮链/拒绝面）→
 //! `apply_page_mouse_click`（E-0244×E-0174×E-0222 消费闭环：布局候选→
-//! topmost→`menu_button_click`→fire 0x40090064→槽55→屏槽3）→ menu.rs
-//! `pump_batch`（延迟写→切屏）→ [`super::MenuRuntime::refresh`]（可见状态
-//! 单源重走）。
+//! topmost→`menu_button_click`→fire 0x40090064→槽55→屏槽3）→ runtime
+//! `pump_batch`（延迟写→切屏/退出链/偏好落盘）→ [`MenuRuntime::refresh`]。
 //!
 //! **候选域=工程承载声明**（E-0244 hitwalk 定谳）：运行期子命中区表
 //! （0x18 步长 +0xc/+0x14）为运行期构建面、FDF 域无、构建写方未证 ⇒
 //! 本面候选=布局求值矩形∧槽55 已注册控件（`apply_page_mouse_click` 库面
 //! 同准入规则，本模块诊断同规则复算——不宣称等于原版命中表）。
-//!
-//! 结构化行（ASCII，GBK 控制台）：`MOUSE-MOVE`/`MOUSE-MOVE-SKIPPED`/
-//! `MOUSE-PRESS`/`MOUSE-CLICK-IN`/`MOUSE-REJECT`/`MOUSE-WHEEL`/
-//! `MOUSE-HIT-MISS`/`MOUSE-CLICK-NONE`/`MOUSE-CLICK-FIRED`/
-//! `FOCUS-MASK-CLEARED`/`DIALOG-BLOCK`/`DIALOG-SHOWN`/
-//! `DIALOG-SHOW-REJECTED`/`DIALOG-CLOSED`/`DIALOG-REPLAY-PENDING`。
 
-use war3::fdf::cframe::{FrameArena, FrameId};
-use war3::fdf::slot55::{bind_table_for, BindRow};
-use war3::fdf::tree::FrameTree;
-use war3::game_input::route::{
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::tree::FrameTree;
+use crate::game_input::route::{
     apply_page_mouse_click, RouteContext, RouteRecord, RouteReject, Routed, NOTE_MOUSE_MASK_SHAPE,
 };
-use war3::game_input::source::{InputOrigin, NormalizedInput};
-use war3::glue::mousehit::{self, HitCandidate};
-use war3::input_ring::RingEntry;
-use war3::render::layout_px_rects;
+use crate::game_input::source::{InputOrigin, NormalizedInput};
+use crate::glue::mousehit::{self, HitCandidate};
+use crate::input_ring::RingEntry;
+use crate::render::layout_px_rects;
 
-use super::{MenuRuntime, UI_SCALE};
+use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE, UI_SCALE};
 
 // ─────────────────────────
 // 输入喂入（归一化→路由→消费；窗口化/headless 共用单路径）
@@ -39,7 +30,7 @@ use super::{MenuRuntime, UI_SCALE};
 
 /// 鼠标键喂入（掩码域：1=左/2=中/4=右/8=X1/0x10=X2——`mouse_button_gate`
 /// 单一源产出，本面不重译）。
-pub(super) fn feed_button(
+pub(crate) fn feed_button(
     m: &mut MenuRuntime,
     origin: InputOrigin,
     mask: u32,
@@ -62,7 +53,7 @@ pub(super) fn feed_button(
             y,
         },
     };
-    let ctx = RouteContext::page_without_nav(super::MENU_ACTIVATE_GATE);
+    let ctx = RouteContext::page_without_nav(MENU_ACTIVATE_GATE);
     let rec = m.router.route(entry, &ctx);
     match &rec.routed {
         Routed::PageMousePress { btn, x, y } => {
@@ -97,7 +88,7 @@ pub(super) fn feed_button(
 
 /// 移动喂入（E-0244 事实① case9：钳制到视口 ±1.0 → 坐标缓存
 /// DAT_6fbb9e04/08 模型位；命中不在移动链——目标派生在点击链）。
-pub(super) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, verbose: bool) {
+pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, verbose: bool) {
     if !absolute {
         // Δ+回中形=引擎运行期读数域（E-0174 D7；winit 宿主恒绝对供给）。
         if verbose {
@@ -115,7 +106,7 @@ pub(super) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
 
 /// 滚轮喂入（E-0244 事实① case12=滚轮臂——菜单面无已证消费方
 /// 〔滚动列表未接线〕，结构化登记不静默）。
-pub(super) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
+pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
     println!(
         "MOUSE-WHEEL at_x={x} delta={delta} noted-not-routed reason=no-menu-consumer (case12 滚轮臂；滚动列表消费方沿留)"
     );
@@ -124,7 +115,7 @@ pub(super) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
 
 /// 焦点丢失喂入（E-0174 D7：WM_ACTIVATE→按钮掩码清——宿主侧边沿链复位；
 /// per-control 按住位与掩码清的联动=运行期面沿留）。
-pub(super) fn feed_focus_lost(m: &mut MenuRuntime) {
+pub(crate) fn feed_focus_lost(m: &mut MenuRuntime) {
     m.router = Default::default();
     println!(
         "FOCUS-MASK-CLEARED (E-0174 WM_ACTIVATE→button_mask=0；路由边沿链同步复位——工程承载注记)"
@@ -137,7 +128,7 @@ pub(super) fn feed_focus_lost(m: &mut MenuRuntime) {
 
 /// 点击消费：布局候选诊断（命中/错钮/拖出三态结构化行）→
 /// `apply_page_mouse_click` 产品化分发（Some=fire+case 已分发；None=零
-/// dispatch——分发只此一源）→ `pump_batch`（延迟写边沿→切屏）。
+/// dispatch——分发只此一源）→ `pump_batch`（延迟写边沿→切屏/退出/落盘）。
 fn consume_click(
     m: &mut MenuRuntime,
     rec: &RouteRecord,
@@ -227,21 +218,10 @@ fn registered_candidates(
     screen: u8,
     rects: &[(FrameId, [f32; 4])],
 ) -> Vec<HitCandidate> {
-    let registered: std::collections::HashSet<&str> = bind_table_for(screen)
-        .map(|t| {
-            t.rows
-                .iter()
-                .filter_map(|r| match r {
-                    BindRow::Fixed {
-                        name,
-                        event: Some(_),
-                        ..
-                    } => Some(*name),
-                    _ => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let registered: std::collections::HashSet<&str> = crate::glue::events::named_pairs_for(screen)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
     rects
         .iter()
         .rev()
@@ -285,7 +265,7 @@ fn frame_label(arena: &FrameArena, frame: FrameId) -> String {
 /// 弹窗在场（屏输入死=[0x5f] 屏隐藏模型——E-0246 显示序恒隐当前屏，键鼠
 /// 均门死；模态谓词 `is_modal`=mode3 特化，此处用可见位=更宽承载，注记
 /// 如实）。
-pub(super) fn dialog_blocks(m: &MenuRuntime) -> bool {
+pub(crate) fn dialog_blocks(m: &MenuRuntime) -> bool {
     m.rt.mgr
         .war3_dialog
         .as_ref()
@@ -296,7 +276,7 @@ pub(super) fn dialog_blocks(m: &MenuRuntime) -> bool {
 /// 首批屏 case 无 DialogChain 站点=菜单相位零自然触发——机制接入+测试
 /// 驱动（站点接线归扩屏刀）。
 #[cfg_attr(not(test), allow(dead_code))]
-pub(super) fn show_war3_dialog(
+pub(crate) fn show_war3_dialog(
     m: &mut MenuRuntime,
     mode: u8,
     text: &str,
@@ -325,7 +305,7 @@ pub(super) fn show_war3_dialog(
 /// 回投→屏槽3 case 分发=E-0246 未决①（staging→事件+0x14 搬运一跳未证）
 /// ——结构化沿留行，不猜分支。
 #[cfg_attr(not(test), allow(dead_code))]
-pub(super) fn close_war3_dialog(m: &mut MenuRuntime, kind: u32, flag: u32) {
+pub(crate) fn close_war3_dialog(m: &mut MenuRuntime, kind: u32, flag: u32) {
     let replay = m.rt.mgr.close_war3_dialog(kind, flag);
     match replay {
         Some(ev) => {
@@ -348,23 +328,15 @@ pub(super) fn close_war3_dialog(m: &mut MenuRuntime, kind: u32, flag: u32) {
 
 /// 装配期候选表行（`MOUSE-CANDIDATES`：槽55 注册控件∧布局矩形——交付
 /// 「实际可操作控件清单」；测试坐标来源=此行机器可读）。
-pub(super) fn print_candidates(m: &MenuRuntime, screen: u8, tree: &FrameTree, root: FrameId) {
+pub(crate) fn print_candidates(m: &MenuRuntime, screen: u8, tree: &FrameTree, root: FrameId) {
     let rects = layout_px_rects(&m.rt.mgr.arena, tree, root, m.host, UI_SCALE);
     let cands = registered_candidates(m, screen, &rects);
     for c in &cands {
         let name = frame_label(&m.rt.mgr.arena, c.frame);
-        let case = bind_table_for(screen)
-            .and_then(|t| {
-                t.rows.iter().find_map(|r| match r {
-                    BindRow::Fixed {
-                        name: n,
-                        event: Some(e),
-                        ..
-                    } if *n == name => Some(*e),
-                    _ => None,
-                })
-            })
-            .map(|c| format!("{c:#x}"))
+        let case = crate::glue::events::named_pairs_for(screen)
+            .into_iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, c)| format!("{c:#x}"))
             .unwrap_or_else(|| "-".into());
         println!(
             "MOUSE-CANDIDATES screen={screen} name={name} case={case} rect=[{:.0},{:.0},{:.0},{:.0}]",

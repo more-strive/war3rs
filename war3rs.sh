@@ -24,7 +24,7 @@ case "${1:-}" in
         exit 1
         ;;
     package-milestone)
-        cargo build --release -p war3 --features "render fontraster" --bin menu_preview
+        cargo build --release -p war3 --features "render fontraster win32" --bin menu_preview
         rc=$?
         if [ "$rc" -ne 0 ]; then
             echo "package-milestone: cargo build failed (exit=$rc)" >&2
