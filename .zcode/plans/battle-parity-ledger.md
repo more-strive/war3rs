@@ -77,3 +77,12 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - w23/w24 均为并行窗在途（w23=菜单 drawpass、w24=audio-asset ledger）；本窗=w25。
 - 误 cp 到 w24/.cargo/config.toml 一次——实害为零（内容与 HEAD 等价，仅 eol 噪声）；教训：多窗路径操作先验归属。
 - .cargo/config.toml 为入库文件，独立 target-dir 用 Edit 合并进既有 `[build]` 表（勿 printf 追加——TOML 重复表定义炸 cargo）。
+
+### R3（2026-11-18）B2 E-0264 残面消费刀——已收班
+
+- 面③ 队色总装 render/team_colors（16 全谱+皮肤覆写+装载分流+关系色键）
+  ∥面④ 影子域 render/unit_shadow（偏好位 0x100 双支+影态哨兵+复位表）
+  ∥面② 血条语料锚 9+9（偏好域写面=prefs 0x2b 在库）。
+- 语料发现：影子族 85=四档生效清单并集（war3.mpq 单档 74——探针口径
+  证合）；TeamGlow 独立目录（与选圈交叉锚同形）。
+- 验收：team_shadow_e0264 8/8+全量见下；B2 DoD 收口（未决③④=取证候选）。

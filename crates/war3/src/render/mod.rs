@@ -54,6 +54,16 @@ pub mod entity_render;
 /// 未决②与档值面未决⑨=显式输入边界。
 pub mod selection_circle;
 
+/// 队色总装体（E-0264 面③ 消费，2026-11-18）——FUN_6f335e90 三数组
+/// 16 全谱+`%s%02u` 拼名+装载分流+三关系色域；顶点色施加未决③/玩家→
+/// 索引站未决④=呈现侧另刀。
+pub mod team_colors;
+
+/// 单位影子域（E-0264 面④ 消费，2026-11-18）——unitshadows 偏好=渲染
+/// ctx+0x970 位 0x100 双支+影态 unit+0x25c 哨兵族+复位域表；叠层贴印
+/// 几何=render 装载域另刀。
+pub mod unit_shadow;
+
 /// tile 地面 pass 纯色 cell 系统（E-0268 面② 消费，2026-11-18）——
 /// **cell 地面 pass=纯色定谳**（tile BLP 不经此 pass）；0x94B cell 记录
 /// +装配体+逐层五对门发射；设备带=journal 承载。
