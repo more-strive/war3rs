@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f77a95d", "0x6f77ce7a", "0x6f77d2ad", "0x6f722f5e", "0x6f733395"]}}
+  ]
+}

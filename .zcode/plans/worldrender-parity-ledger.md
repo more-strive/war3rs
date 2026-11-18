@@ -21,7 +21,7 @@ e0279.md 22:23 落盘后发现）——本窗全部工件迁出至 w27 零残留
 | C4 | E-0254 投影构造体未决①+FUN_6f666d50 域语义消费 | **✅ 后半闭**：ManagerTargetCache 落码（e07ebe69）；投影构造体沿留 |
 | C5 | E-0265 U-B 序列选择取证→消费 | 未投（E-0282 沿留向量） |
 | C6 | 死态 D/S（w11 R2）结构化承载 | 未启 |
-| C7 | 验收：三图场景帧 GPU==CPU oracle 逐位对拍（合帧口径扩展） | 未启 |
+| C7 | 验收：三图场景帧 GPU==CPU oracle 逐位对拍（合帧口径扩展） | **✅ 闭**：三图（BootyBay/IceCrown/Forestwalk）CPU+GPU oracle+跨图互异；Forestwalk dead=4=D 分支真图命中 |
 
 领面起始：①C1 取证（单位/装饰 file 域一班）∥②C3/C4 已证面消费→③按取证产出滚动。
 
@@ -102,6 +102,16 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   补 open_binary 前导**（重启后驱动丢会话——E-0249 模板本有此前导，e0280
   后省略因桥常热；教训=**job 文件恒带 open_binary 首调**，桥死窗空结果
   如实弃用重投）。
+
+
+### 刀5（C7 消费，2026-11-18 第 2 轮）＝三图合帧 oracle
+
+- 选图：BootyBay(L/LTlt)+IceCrown(N/WTst×4480 冬季)+Forestwalk(A/ATtr
+  numVar=5)——三 tileset×三轻树族×两 numVar 域；探针三图拼名 miss=0。
+- 验收：CPU 钉值（2011/67·5966/52·4354/33+全可绘制+loadfail=0+S/D 泛化）
+  +GPU（世界矩阵=放置重建位级+双跑同哈希+差分）+跨图帧哈希互异。
+- **Forestwalk dead_state=4=E-0281 D 分支首批真图命中**（ATtr<v>D.mdx）。
+- 帧哈希锚：c542d2ac…/16370234…/82d9ccac…。
 
 （逐刀追加：目标/证据/实现/验证/坑）
 
