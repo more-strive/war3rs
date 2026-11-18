@@ -1,0 +1,8 @@
+{
+  "name": "ev-e0269c-atan2-consts",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fb59448", "length": 16}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb598ac", "length": 16}}
+  ]
+}
