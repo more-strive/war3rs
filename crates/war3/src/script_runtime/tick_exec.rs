@@ -286,6 +286,13 @@ pub struct UnitRecord {
     /// [+0x158]/[+0x15c] 域（IsUnitType case 0x19/0x1a 的 >0 判）。
     pub field_158: i32,
     pub field_15c: i32,
+    /// [unit+0x5c] 旗标域（E-0269f：IsUnitType case2 STRUCTURE=bit16、
+    /// case0 HERO 排除位=bit30——job e0269f 体级；缺省 0，写方=objdb
+    /// 集成沿留 U-D1+运行期族）。
+    pub flags_5c: u32,
+    /// [unit+0x248] 分类位掩码（E-0269f：IsUnitType 分类组 case
+    /// 9/10/14..20=表 0x6f966448 映射位测——9 项 dump 在档；缺省 0）。
+    pub class_bits_248: u32,
     /// 能力记录域（键=abilityId fourCC）：UnitAddAbility 0x6f1fa510
     /// （FUN_6f46f440 查重——**已有→false 不重复施加门**；miss→添加链→
     /// 记录创建≠0）与 UnitMakeAbilityPermanent 0x6f1fafa0（miss→0；
@@ -1330,6 +1337,20 @@ impl TickExecCore {
         }
     }
 
+    /// +0x5c 旗标域直注（IsUnitType case0 排除位/case2 STRUCTURE 位）。
+    pub fn set_unit_flags_5c(&mut self, unit: i32, flags: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.flags_5c = flags;
+        }
+    }
+
+    /// +0x248 分类位掩码直注（IsUnitType 分类组测试面）。
+    pub fn set_unit_class_bits(&mut self, unit: i32, bits: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.class_bits_248 = bits;
+        }
+    }
+
     /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
     /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
     /// ctx 槽 11 注入（GetEnumPlayer 宿主面——ForForce 跳板体未档）。
@@ -1689,11 +1710,17 @@ impl NativeBridge for TickExecCore {
                     value: i32::from(v),
                 })
             }
-            // IsUnitType 0x6f1e8cc0（E-0269 增补段伪码+asm 二十六臂谱）：
-            // unit 解析 FUN_6f1d1550→null→false。本刀落码=melee 面+直读
-            // 域四臂（case3 [+0x1fc]&2/case4 &0xd〔UNIT_TYPE_STRUCTURE〕/
-            // case0x19 [+0x158]>0/case0x1a [+0x15c]>0）；其余臂（0/1/2/
-            // 5..0x18 专体）=结构化拒（体未档禁静默）。
+            // IsUnitType 0x6f1e8cc0（E-0269 增补段+e0269f 十五体批：
+            // unit 解析 FUN_6f1d1550→null→false）。**枚举勘误**（common.j
+            // 567..591 对齐）：case2=STRUCTURE（6f66ea60：+0x5c bit16）、
+            // case3=FLYING（+0x1fc&2）、case4=GROUND（&0xd）——刀3 注记
+            // 「case4=STRUCTURE」笔误。落码臂=直读域七组：0 HERO（+0x33
+            // ∈A..Z〔=obj_id 首字母〕∧+0x5c bit30==0）、2 STRUCTURE
+            //（+0x5c bit16）、3/4 位测、9/10/14..20 分类组（表
+            // 0x6f966448 九项映射+0x248 位测——dump 在档）、0x19/0x1a。
+            // 结构化拒维持：1 DEAD（vt+0x13c 虚调）、5..8（攻击旗标槽
+            // [+0x218] 走查）、0xb..0xd/0x15..0x18（库存/增益走查族
+            // 6f470xxx——体在档，内部结构未集成）。
             "IsUnitType" => {
                 let ut = args.get(1).map(|s| s.value).unwrap_or(0);
                 let Some(rec) = self.units.get(&handle_arg(args, 0)) else {
@@ -1702,7 +1729,31 @@ impl NativeBridge for TickExecCore {
                         value: 0,
                     });
                 };
+                // 分类映射表（0x6f966448 九项 dump：{mask@+0, unittype@+4}×9）。
+                const CLASS_TABLE: [(i32, u32); 9] = [
+                    (9, 0x1),
+                    (10, 0x4),
+                    (14, 0x2),
+                    (15, 0x8),
+                    (16, 0x10),
+                    (17, 0x20),
+                    (18, 0x40),
+                    (19, 0x80),
+                    (20, 0x800),
+                ];
+                let first_char = ((rec.unit_id as u32) >> 24) as u8;
                 match ut {
+                    0 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(
+                            first_char.is_ascii_uppercase()
+                                && rec.flags_5c & 0x4000_0000 == 0,
+                        ),
+                    }),
+                    2 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.flags_5c & 0x1_0000 != 0),
+                    }),
                     3 => Ok(Slot {
                         kind: slot_kind::BOOLEAN,
                         value: i32::from(rec.type_flags_1fc & 2 != 0),
@@ -1711,6 +1762,17 @@ impl NativeBridge for TickExecCore {
                         kind: slot_kind::BOOLEAN,
                         value: i32::from(rec.type_flags_1fc & 0xd != 0),
                     }),
+                    9 | 10 | 14..=20 => {
+                        let mask = CLASS_TABLE
+                            .iter()
+                            .find(|(v, _)| *v == ut)
+                            .map(|(_, m)| *m)
+                            .unwrap_or(0);
+                        Ok(Slot {
+                            kind: slot_kind::BOOLEAN,
+                            value: i32::from(rec.class_bits_248 & mask != 0),
+                        })
+                    }
                     0x19 => Ok(Slot {
                         kind: slot_kind::BOOLEAN,
                         value: i32::from(rec.field_158 > 0),
@@ -1721,7 +1783,7 @@ impl NativeBridge for TickExecCore {
                     }),
                     _ => Err(unsupported(
                         name,
-                        "IsUnitType 该 unittype 臂专体未档（case 0/1/2/5..0x18——E-0269 增补段 switch 谱在档、体未取）",
+                        "IsUnitType 该 unittype 臂=虚调/走查族（case 1/5..8/0xb..0xd/0x15..0x18——体在档 e0269f，内部结构未集成）",
                         0x6f1e_8cc0,
                     )),
                 }

@@ -1,0 +1,7 @@
+{
+  "name": "ev-e0269g-classtable",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f966448", "length": 72}}
+  ]
+}

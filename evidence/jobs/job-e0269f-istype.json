@@ -1,0 +1,8 @@
+{
+  "name": "ev-e0269f-istype-arms",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f1e7af0", "0x6f66ea60", "0x6f47b960", "0x6f47b9b0", "0x6f47ba00", "0x6f47ba90", "0x6f1daf80", "0x6f470b80", "0x6f470920", "0x6f470b20", "0x6f470980", "0x6f4709e0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f470ac0", "0x6f470a60", "0x6f1e84d0"]}}
+  ]
+}

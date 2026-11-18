@@ -530,3 +530,80 @@ fn atan2_native_chain_semantics() {
     let d = atan2(&mut core, 2.0, 1.0);
     assert!((c - (PI - d)).abs() < 0.001, "x<0 折 π");
 }
+
+// ===== 12) IsUnitType 全谱补臂（E-0269f 十五体批：hero/structure/分类组） =====
+
+#[test]
+fn is_unit_type_hero_structure_classification() {
+    let mut core = TickExecCore::new();
+    // HERO：obj_id 首字母大写（'Hfoo'）∧ bit30==0。
+    let hero = ret(core
+        .try_call(
+            "CreateUnit",
+            &[i(0x3000_0000), i(0x4866_6f6f), r(0.0), r(0.0), r(0.0)], // 'Hfoo'
+        )
+        .unwrap());
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(0)]).unwrap()),
+        1
+    );
+    core.set_unit_flags_5c(hero, 0x4000_0000);
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(0)]).unwrap()),
+        0
+    );
+    core.set_unit_flags_5c(hero, 0);
+    // 小写首字母（'hfoo'）→非 hero。
+    let peon = ret(core
+        .try_call(
+            "CreateUnit",
+            &[i(0x3000_0000), i(0x6866_6f6f), r(0.0), r(0.0), r(0.0)],
+        )
+        .unwrap());
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(peon), i(0)]).unwrap()),
+        0
+    );
+    // STRUCTURE（case2）：+0x5c bit16。
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(2)]).unwrap()),
+        0
+    );
+    core.set_unit_flags_5c(hero, 0x1_0000);
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(2)]).unwrap()),
+        1
+    );
+    core.set_unit_flags_5c(hero, 0);
+    // 分类组（case 9/10/14..20）：表 0x6f966448 映射位测。
+    core.set_unit_class_bits(hero, 0x3);
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(9)]).unwrap()),
+        1
+    );
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(14)]).unwrap()),
+        1
+    );
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(10)]).unwrap()),
+        0
+    );
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(20)]).unwrap()),
+        0
+    );
+    core.set_unit_class_bits(hero, 0x800);
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(20)]).unwrap()),
+        1
+    );
+    core.set_unit_class_bits(hero, 0);
+    // 走查族臂维持结构化拒（体在档、结构未集成）。
+    for ut in [1i32, 5, 0xb, 0x15] {
+        assert!(
+            core.try_call("IsUnitType", &[i(hero), i(ut)]).is_err(),
+            "case {ut} 应拒"
+        );
+    }
+}
