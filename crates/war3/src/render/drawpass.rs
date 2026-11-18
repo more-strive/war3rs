@@ -6,8 +6,8 @@
 //!   `{mode dword, count dword}`）/`+0xe0` u16 索引流游标；逐段
 //!   `游标 += count×2` 字节。设备图元域={0..5}，经 GL 枚举表
 //!   `DAT_6fb66d8c {0,1,3,4,5,6}`（E-0234 k..l）；型 6+ 越界垫 0。
-//!   **PTYP dword→mode 恒等写方未证（未决①）**——本模块按语料域 {0..5}
-//!   承载并断言，PTYP=4→mode=4 当前全语料零反例，不宣称已证恒等。
+//!   **PTYP→mode 写方映射已定谳（E-0285e：FUN_6f13c200 跳转表——非恒等，
+//!   PTYP4→mode3→GL_TRIANGLES；PTYP2/越界→mode6=段环终止哨兵）**。
 //! - 事实③ 逐趟色算：色基 0x10 步条目 `{+0 基色 dword RGBA, +4/+5/+6=×B/×G/×R
 //!   标量字节}`；`out.RGB = ((基.通道×标量)+0xff)>>8 & 0xff`（≈/255 舍入调制）、
 //!   `out.A = 基.A`；再 `out.A = 帧字节数组[趟帧偏移] × 基.A / 0xff`
@@ -56,11 +56,12 @@ pub fn device_primitive(mode: u32) -> u32 {
 /// 段条目（渲染对象 `+0xcc` 段数组 8B 条目的消费端形状；E-0274 事实①）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SegEntry {
-    /// 段条目[0]（=文件 PCNT 语义域的消费端读数；段写方=FUN_6f13b940
-    /// 〔E-0285 刀三〕——合并 run 的 mode 实值支=残余未决，按语料域 {0..5}
-    /// 承载）。
+    /// 段条目[0]（=设备图元域 mode；写方=FUN_6f13b940 段环 `*piVar15=
+    /// FUN_6f13c200(PTYP)`——**E-0285e 跳转表映射后值**〔非恒等：PTYP4→3、
+    /// PTYP3→2、PTYP5→4、PTYP6→5、PTYP0/1→0/1〕；mode==6=终止哨兵）。
     pub mode: u32,
-    /// 段条目[1]（=该段 u16 索引数；游标推进 `count×2` 字节）。
+    /// 段条目[1]（=该段 u16 索引数；游标推进 `count×2` 字节；同段连续
+    /// 条目 count 累加〔`piVar15[1]+=PCNT[i]`〕）。
     pub count: u32,
 }
 
@@ -69,25 +70,43 @@ pub struct SegEntry {
 // ─────────────────────────
 
 /// **模合并表 local_30={1,1,0,0,1,0,0,1}**（E-0285 刀三：FUN_6f13b940 段
-/// 计数环）——`count++ ⟺ (mode≠前值) ∨ 表[mode]==0`：
-/// **PTYP∈{0,1,4,7}=同模连续段合并**（run 内不再计段）；
-/// **PTYP∈{2,3,5,6}=逐条目各一段**。
+/// 计数环）——`count++ ⟺ (PTYP_next≠PTYP_cur) ∨ 表[PTYP_next]==0`：
+/// **索引域=文件 PTYP 原值**（6f13b940 逐句：判定读 `*piVar13` 即 PTYP 数组
+/// 元素，与 mode 映射分立）；**PTYP∈{0,1,4}(7=越界垫域)=同值连续段合并**
+/// （run 内不再计段，count=Σ）；**PTYP∈{2,3,5,6}=逐条目各一段**。
 pub const PTYP_SEGMENT_MERGE_TABLE: [bool; 8] =
     [true, true, false, false, true, false, false, true];
 
-/// 段计数（模合并规则——FUN_6f13b940 段计数环消费端）。
+/// **PTYP→mode 设备域映射**（E-0285e 定谳：FUN_6f13c200 thiscall 跳转表
+/// `cmp ecx,6 / ja default / jmp [ecx*4+0x6f13c234]`——read_bytes 96B 字节
+/// 直证+伪码互证；caller=FUN_6f13b940 段写方唯一）。索引=文件 PTYP：
+/// {0→0, 1→1, 2→**6（终止哨兵）**, 3→2, 4→3, 5→4, 6→5}；
+/// **PTYP>6（default 臂）→6 同终止**。与 E-0274 设备枚举表
+/// [`DEVICE_PRIM_TABLE`] 语义保持咬合：PTYP4→mode3→表[3]=GL_TRIANGLES(4)、
+/// PTYP5→mode4→GL_TRIANGLE_STRIP(5)、PTYP6→mode5→GL_TRIANGLE_FAN(6)、
+/// PTYP3→mode2→GL_LINE_STRIP(3)。**勘正 E-0274「PTYP=4→mode=4 恒等」
+/// 假设面**（原口径「不宣称恒等」预留——本表为写方定谳实值）。
+pub const PTYP_TO_MODE: [u32; 7] = [0, 1, 6, 2, 3, 4, 5];
+
+/// PTYP→mode 终止哨兵值（段环 `if (*piVar15 == 6) break;`——走对象 vtable
+/// 析构退路；由 PTYP==2 或 PTYP>6 产生，真实 MDX 三角形语料不触）。
+pub const MODE_TERMINATOR: u32 = 6;
+
+/// 段计数（模合并规则——FUN_6f13b940 段计数环消费端；**判定域=PTYP 原值**，
+/// 与段条目 mode 映射〔`FUN_6f13c200()` 返回值〕分立——写方逐句
+/// `*piVar13_next≠cur ∨ local_30[next]==0` 计数）。
 pub fn segment_count_from_ptyps(ptyps: &[u32]) -> usize {
     let mut count = 0usize;
     let mut prev: Option<u32> = None;
-    for &mode in ptyps {
+    for &ptyp in ptyps {
         assert!(
-            mode < PTYP_SEGMENT_MERGE_TABLE.len() as u32,
+            ptyp < PTYP_SEGMENT_MERGE_TABLE.len() as u32,
             "PTYP 值域 <8（模合并表域）"
         );
-        if prev != Some(mode) || !PTYP_SEGMENT_MERGE_TABLE[mode as usize] {
+        if prev != Some(ptyp) || !PTYP_SEGMENT_MERGE_TABLE[ptyp as usize] {
             count += 1;
         }
-        prev = Some(mode);
+        prev = Some(ptyp);
     }
     count
 }
@@ -105,6 +124,10 @@ pub mod renderobj {
     /// 段条目写方（FUN_6f13b940：模合并段计数+段数组 pow2 cap 0x20+趟容器
     /// 0x2c 带+0xffff assert 门）。
     pub const FN_SEGMENT_WRITER: u32 = 0x6f13_b940;
+    /// PTYP→mode 映射函数（FUN_6f13c200：thiscall 跳转表 `cmp ecx,6/ja
+    /// default→6/jmp [ecx*4+0x6f13c234]`——E-0285e read_bytes 96B 直证，
+    /// caller=段写方唯一）。
+    pub const FN_PTYP_MODE_MAP: u32 = 0x6f13_c200;
     /// 池标签分配原语（FUN_6f04d150(0,"HGEOSET"/"HGEOSETDATA",…)）。
     pub const FN_POOL_ALLOC: u32 = 0x6f04_d150;
     /// 段数组容量 pow2 上限（FUN_6f13b940：<0x20 取低幂，≥0x20 垫 0x20）。
@@ -115,14 +138,17 @@ pub mod renderobj {
     pub const DEFAULT_SEG_ENTRY: super::SegEntry = super::SegEntry { mode: 3, count: 0 };
 }
 
-/// 段表构建（G1/G2 不变式断言+模合并规则——E-0274 事实①×E-0285 刀三）。
+/// 段表构建（G1/G2 不变式断言+模合并规则——E-0274 事实①×E-0285 刀三×
+/// E-0285e mode 映射定谳）。
 ///
 /// - G1：`len(PTYP)==len(PCNT)`（段数组自洽）。
 /// - G2：`sum(PCNT)==len(indices)`（u16 索引流全覆盖，游标终值闭合）。
-/// - 模合并：`PTYP∈{0,1,4,7}` 同模连续段合并为一段（count=Σ run PCNT）；
-///   `∈{2,3,5,6}` 逐条目一段——FUN_6f13b940 段计数环。
-/// - mode 值域断言 {0..5}：越界=写方域证据缺席，拒绝承载（不静默垫）；
-///   合并 run 的 mode=run 首值（实值写入支=残余未决，run 内同模首值承载）。
+/// - 模合并（**PTYP 原值域**）：`PTYP∈{0,1,4}` 同值连续 run 合并为一段
+///   （count=Σ run PCNT，段内条目 count 累加）；`∈{2,3,5,6}` 逐条目一段
+///   ——FUN_6f13b940 段计数环（判定读 PTYP 数组原值，与 mode 映射分立）。
+/// - **mode 写入域=映射后值**（`*piVar15=FUN_6f13c200(PTYP)`——PTYP4→3
+///   /3→2/5→4/6→5/0→0/1→1）；`mode==6`（PTYP2 或 >6）=段环终止哨兵
+///   （break 走析构退路，后续条目不消费）。
 pub fn geoset_segments(gs: &Geoset) -> Vec<SegEntry> {
     assert_eq!(
         gs.primitive_types.len(),
@@ -135,9 +161,17 @@ pub fn geoset_segments(gs: &Geoset) -> Vec<SegEntry> {
         "G2 索引流全覆盖（sum(PCNT)==len(indices)）"
     );
     let mut out: Vec<SegEntry> = Vec::new();
-    for (&mode, &count) in gs.primitive_types.iter().zip(&gs.primitive_counts) {
-        assert!(mode <= 5, "mode 值域 {{0..5}}（设备域承载；写方=未决①）");
-        let merges = PTYP_SEGMENT_MERGE_TABLE[mode as usize];
+    for (&ptyp, &count) in gs.primitive_types.iter().zip(&gs.primitive_counts) {
+        assert!(ptyp <= 6, "PTYP 文件域 {{0..6}}（>6=写方 default→终止）");
+        let mode = PTYP_TO_MODE[ptyp as usize];
+        if mode == MODE_TERMINATOR {
+            // 段环终止哨兵（`if (*piVar15 == 6) break;` → vtable 析构退路；
+            // PTYP==2 或越界产生，真实三角形语料不触）。
+            break;
+        }
+        // 合并判定域=PTYP 原值（写方逐句 `*piVar13_next≠cur ∨ 表[next]==0`
+        // 推进新段）；PTYP_TO_MODE 非终止域单射 ⇒ mode 比较等价 PTYP 比较。
+        let merges = PTYP_SEGMENT_MERGE_TABLE[ptyp as usize];
         if merges && out.last().is_some_and(|s: &SegEntry| s.mode == mode) {
             out.last_mut().expect("checked").count += count;
         } else {
@@ -584,11 +618,45 @@ mod tests {
         gs.primitive_counts = vec![10, 6, 8, 12];
         gs.indices = vec![0u16; 36];
         let segs = geoset_segments(&gs);
-        assert_eq!(segs.len(), 3, "4run+3+4 三段");
-        assert_eq!(segs[0], SegEntry { mode: 4, count: 16 }, "run count=Σ");
-        assert_eq!(segs[1], SegEntry { mode: 3, count: 8 });
-        assert_eq!(segs[2], SegEntry { mode: 4, count: 12 });
+        assert_eq!(segs.len(), 3, "PTYP4run+PTYP3+PTYP4 三段");
+        // E-0285e：mode=映射后值——PTYP4→3、PTYP3→2（非恒等勘正）。
+        assert_eq!(segs[0], SegEntry { mode: 3, count: 16 }, "run count=Σ");
+        assert_eq!(segs[1], SegEntry { mode: 2, count: 8 });
+        assert_eq!(segs[2], SegEntry { mode: 3, count: 12 });
         assert_eq!(segment_index_starts(&segs), vec![0, 16, 24]);
+        // 终止哨兵：PTYP=2 → mode6 → break（后续条目不消费）。
+        let mut gs2 = Geoset::default();
+        gs2.primitive_types = vec![4, 2, 4];
+        gs2.primitive_counts = vec![10, 8, 12];
+        gs2.indices = vec![0u16; 30];
+        assert_eq!(
+            geoset_segments(&gs2),
+            vec![SegEntry { mode: 3, count: 10 }],
+            "PTYP2 终止——后续 4 不消费"
+        );
+    }
+
+    /// E-0285e：PTYP→mode 跳转表映射（FUN_6f13c200 字节直证）。
+    #[test]
+    fn ptyp_to_mode_table_and_anchors() {
+        assert_eq!(PTYP_TO_MODE, [0, 1, 6, 2, 3, 4, 5]);
+        // 语义保持链：PTYP4→mode3→GL_TRIANGLES(4)（勘正旧「恒等→STRIP」）。
+        assert_eq!(device_primitive(PTYP_TO_MODE[4]), 4, "PTYP4→GL_TRIANGLES");
+        assert_eq!(
+            device_primitive(PTYP_TO_MODE[5]),
+            5,
+            "PTYP5→GL_TRIANGLE_STRIP"
+        );
+        assert_eq!(
+            device_primitive(PTYP_TO_MODE[6]),
+            6,
+            "PTYP6→GL_TRIANGLE_FAN"
+        );
+        assert_eq!(device_primitive(PTYP_TO_MODE[3]), 3, "PTYP3→GL_LINE_STRIP");
+        assert_eq!(PTYP_TO_MODE[2], MODE_TERMINATOR);
+        // 默认段条目 {3,0} 与 PTYP4→mode3 映射自洽（默认图元=三角形）。
+        assert_eq!(renderobj::DEFAULT_SEG_ENTRY.mode, PTYP_TO_MODE[4]);
+        assert_eq!(renderobj::FN_PTYP_MODE_MAP, 0x6f13_c200);
     }
 
     fn device_prim_table() {

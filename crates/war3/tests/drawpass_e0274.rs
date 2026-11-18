@@ -3,7 +3,8 @@
 //!
 //! 证据契约（写码前置）：
 //! - 段表：每 geoset PTYP/PCNT 对→段条目；菜单 8 模型 multi-segment=0
-//!   （每 geoset 单段）、PTYP 全=4（语料恒 4）⇒ mode=4→GL_TRIANGLE_STRIP(5)。
+//!   （每 geoset 单段）、PTYP 全=4（语料恒 4）⇒ mode=MAP[4]=3→GL_TRIANGLES(4)
+//!   （E-0285e 勘正：FUN_6f13c200 跳转表映射非恒等）。
 //! - G1/G2 不变式（len(PTYP)==len(PCNT)、sum(PCNT)==len(indices)）由
 //!   `geoset_segments` 构建断言。
 //! - 趟面：菜单语料全单材质单层⇒趟数=可见 geoset 数；uv_slot 0xffffffff↔-1；
@@ -151,11 +152,11 @@ fn menu8_segment_and_draw_counts() {
         );
         for (gi, segs) in table.segments.iter().enumerate() {
             assert_eq!(segs.len(), 1, "{inner} geoset{gi} multi-segment=0");
-            assert_eq!(segs[0].mode, 4, "{inner} geoset{gi} PTYP=4（语料恒 4）");
+            assert_eq!(segs[0].mode, 3, "{inner} geoset{gi} PTYP=4→mode3（E-0285e 映射）");
             assert_eq!(
                 device_primitive(segs[0].mode),
-                5,
-                "{inner} geoset{gi} mode4→GL_TRIANGLE_STRIP(0x0005)"
+                4,
+                "{inner} geoset{gi} mode3→GL_TRIANGLES(0x0004)"
             );
         }
         // 段计数总和=索引流（G2 外显复核）。
