@@ -106,6 +106,25 @@ ont.gid/.exp/.clh/.ccd**——Storm!279 读+srand(0x150b) rand 流解码〔msvcr
 - **2026-11-16 ev-p1-popup 取证窗（E-0246 挂号；号位=认领 E-0243 后被三并行窗先提交，让号取 0246）**：通用弹窗子系统静态面勘正——**FUN_6f090b00 定谳=按名取串原语**（`get_string(key@ECX, dest@EDX, size@栈)`；103B 恰 3 CALL；双表回退 0x6fbb9cd4→0x6fbb9cac；thunk 0x6f120634=Ordinal_501 strncpy；值 {0x20,0x80,0x100,0x200,0x400}=**缓冲容量非窗型**——E-0121 未决④销案；调用点 747 全集+25 站三元组/键串钉值）+**真弹窗链**=DialogWar3 帧单例（DAT_6fbe535c，帧名 'DialogWar3'=E-0178 FDF 同帧）×FUN_6f29e8f0 显示（模式选择 FUN_6f29c500 {0,1,2,3}→dialogbox-{message,error,question}.blp+三按钮组显隐=真窗型域）×FUN_6f28db50 关闭（staging 0x6fb68f00 带 0x40090064 键回投 callback；vt+0xd8(1) 销毁）+响应 kind=站点约定令牌（E-0126「窗型镜像」勘正）+SHAPE_ONLY 七行全补契约（BNet c1/c2/0xc/0xe「弹窗族」标签证伪）；勘误候选面归 E-0114/E-0121/E-0126/E-0165/E-0166/E-0172/E-0118/E-0192/E-0229 归属窗；11 job+12 raw+探针 76/76 双跑同哈希；popupface 消费改写归写码窗；详见 e0246.md。
 - **2026-11-14 P0 页面行为矩阵补齐班（写码窗，纯消费零新 REA job，基 ffb692a5）**：三刀——①`glue::teamcolor` 新模块（E-0163②③④/E-0195①②③/E-0194①②/E-0215①：95 槽六分组+皮肤登记表活档钉值+SS↔TeamColor 面板开合链最小模型〔开侧 caller 未证以原语承载〕；TeamColor 页面首刀落码）；②`dialog::confirm` 新段（E-0167⑤/E-0165/E-0192：COptionsConfirmDialog 倒计时+CDialog 关闭/确认回发 0x40120064/65 机制单源）；③`glue::evtrt::opttabs`（E-0167①②：Options 三 tab 三段切换序+OKButton 前缀+case3 卸载态；cases 三行陈旧注记勘正）。matrix.md 新增 §2b 逐页八面表（六页面+BN/LAN 静态面+全局行为面）；E-0121 未决⑤勘误落账 E-0114/E-0120 索引行。tests/p0_pages_e0163_e0167_e0194 5/5（冻结树单变量+回归 8 套件 91 过+lib 181 绿；主树他窗 window/input_wndproc 在途破编译不代修）。九索引行联动；消费注记六档尾。
 - **2026-11-13 E-0177 消费刀：`glue::gameover` 新模块**——CGameOverMenu 11 槽/ctor 注册对/字段面 + 三 case 去向（case0 未分胜负→离场·`+0x10==0`→模态回退·`+0x10!=0`→NoAction 如实登记）+ 离场链两分叉（0x40090081 注销→glue 复位→CScreenFrame 显→SetScreen(0xc) 或 SS 族 0x11 哨兵）+ 录像路六步（DirectSetScreen 实参未录/CGameUI 域四体不透明）+ GRD 四绑定/三接线/文案变体四档/高度公式/帧显隐极性；交叉消费 dialog/hudframes/gameui 不复制静态事实；tests/gameover_e0177 9/9+lib 9/9，全量 872 过/3 挂（render_e0135×3 环境白名单）；沿留=case2 投递方（E-0177 未决①）只建模接收侧。**E-0196 消费续刀（2026-11-13 同窗）**：五内层体锚+调用形（`inner`）、锚绑定同原语两站（GRD 槽55 `(4,+0xb4,0.108)` / 显示装配 `(8,+0x428,0.1625)`）、结果码 160B 单调转发壳（源与 `fdf::slot55` 同址跨模块断言）、查询核 1482B（壳/前置）、文案双参站内联 Ordinal_578（两键各绑 xref 站）——**E-0177 未决④⑤⑥ 收口，③ 收窄至源体返回域**；tests/gameover_e0177 10/10+lib 13/13。**E-0194 消费续刀（2026-11-13）**：SS case0xe 触发源五常量（`ScoreScreenTeamColorButton`@0x6f985afc→direct evt 0xe→+0x27c，与槽55 表跨表断言）+ 拆除族四内层体（66/188/297/964B，含 +0x20c 表/vt+0xf4/调用方 +0x184）+ 12/5/4 同值域（`SS_PLAYER_ROW_LIMIT=12`）——**E-0126 未决③④ 的消费侧闭合**（收口注记归 E-0126 归属窗）；glue_cases_e0144 23/23。
+- **2026-11-18 ev-menu-nav-evidence 取证窗（E-0270..E-0273 挂号，纯取证零写码；共享热桥 9 批 50+ 调用，探针 83/83 双跑同哈希）**：
+menuflow 交付窗沿留 §5 A/B/C 级缺口面收口——**A1 SP case0x1a 触发源定谳**
+（E-0270：case0x15/0x16 布防 CEventTimer tag 0x1a 到期回投槽3；模式钮只写 +0x2c0；
+入场编排 FUN_6f2e9660{mgr+0x19c/+0x1a4/+0x1a0 登记+FUN_6f186520 监视}+布防原语
+FUN_6f7c0480{+8 obj/+0x18 tag}+传播器 FUN_6f7c0e00）；**A2 LAN 链终态定谳**（E-0271：
+MM case3=对话框栈 push+注册+**FUN_6f30e610 LAN 会话生成体**{BLIZ/IX86/1b/Maps\Download
+回调对；失败投递 {5}}；FUN_6f2fda50=CDataStore 网络事件投递原语→MM case 族
+{0x14/0x15 kind 0·5/0x1c kind==1→延迟切屏 8}；kind=event+0x14；逐消息映射=P3）；
+**A3 装载路定谳+双销案**（E-0271：FUN_6f2d8880=通用装载原语尾接会话生成；帧推进体
+0x6f2b5054=体界伪影→到达面=CLoading 槽55（E-0238①闭）；+0x1f0 预算消费=槽3 case1
+FUN_6f2d58b0（E-0238②闭）；Loading 槽3 三分支=E-0102 勘误候选）；B 级（E-0272：
+Options 槽30=登记回投 case0x15/OK 退场=id0x16；staging=全局事件描述符（init
+0x6f946d50）+处理器表=TRefCnt 族；键码 0x201/0x203/0x309=回车/TAB/F9 零桥销案；
+E-0167③⑤闭⑥收窄）；C 级（E-0273：Credits=装载原语+"Blizzard"+credits 地图
+（E-0212 串锚）；Realm 域 {+0x4a8/+0x4a4/+0x4c0/slot21 +0x5d8}；SetScreen 体级
+全序；BN init 同 LAN 骨架+case0x1b 全支路（0xb/0x11/0x13/0x16=空支；失败回退族
+定谳）；档案族五体+回车复选翻转；D1 LMLoad 八 case 表（C→A 解锁）；D2 BNChatroom
+槽3 非空=勘误候选+返回外域负结论维持；D4 两屏 handler 表；DirectSwitch=停旧+条件
+播新；hover 三体=基座+屏域动作）；详 e0270-e0273.md+e270-menu-nav.txt。
 - 认领：P1 前端实装班线一运行期四刀已落码收班（45a7abb/bfcfb79/618a323/1a699c4+勘修 dc083d29，2026-11-12，快照）。
 
 - **2026-11-13 深夜消费写码班（E-0206/E-0228 消费刀）：`glue::evtctx` 新模块**——AUEvtContext 注册表静态契约产品化（targets 锚族/桶选-走查-查询状态门-状态机-清链归还-调度泵模型五件/ARM_SITES 四行布防站表/菜单态观测锚）+ tests/evtctx_e0206.rs 8 集成活档锚（哈希门/名签串/boot 布防 rel32/thunk 转移窗/互斥门 asm/disp32 站锚/.data 零页双态/22 站带计数）+ lib 8 单测；验证=隔离 target（-j 2 LNK1104 防噪）evtctx 8/8+lib 98/98+全量 **1000 过/3 挂**（render_e0135×3 既有白名单；修复前基线 999/4 已收 lookup_notify 缺陷）。未决沿承六项（布防实参语义/真体/分发体/key2-3 站/1→2 写方/TLS13 武装触发）不猜。**E-0198 消费刀（2026-11-14 Mac 循环窗）：①薄件四体定名锚+②扩容薄壳/行帧工厂实名+③0x40090067 注册对 attach/detach 模型（fire 本体≡槽60 中段同址互证）+④粘滞字写方带站表——ctrlrt.rs 追加段承载（与 E-0169 ⑥⑦ 同刀，注记见 TR-WIN 行）；tests/ctrlrt_texrows_e0169_e0198 15/15；沿留=bit8/4 独立写站/运行期消费，见 e0198.md 档尾**
@@ -133,6 +152,9 @@ ont.gid/.exp/.clh/.ccd**——Storm!279 读+srand(0x150b) rand 流解码〔msvcr
 - 待取证：—（**E-0184 已闭合挂号 2026-11-12 取证窗**：E-0161 未决①②④⑤+E-0127 未决①②③+E-0032 未决⑤ 全收口，沿留 vt0 双体/型1 直通见档；缓存桶布局与扩容+FUN_6f023cc0 已闭合 **E-0161**〔4fe5fcb+3ab3758，取证窗乙：TSHashTable<PrefString/PrefValue> 双缓存+惰性 4 桶+摊还扩容 mask×2+2 上限 0x2000、FUN_6f023cc0=注册表直读旁路+FUN_6f02c060 硬件探测播种体、hive/根前缀经 E-0038 交叉闭合〕；沿留六项见 e0161.md，运行期面后置）。**E-0204 已闭合挂号（2026-11-12 线二动态取证窗，禁令前合法观测）**：注册表实际 I/O 运行期观测——裸启 HKCU 偏好树零写入×2 跑（开放观察答案=负）；InstallPath/GamePath 壳自注册运行期证实=每次启动重写、落 HKLM（32 位进程 WOW64 重定向 WOW6432Node，值=各自 exe 目录/完整路径）；详情 docs/evidence/e0204.md
 - 已闭合挂号：**E-0227 Profile 半（2026-11-13 静态尾巴班·线G）**：SECTION/KEYVALUE 全布局（键节点 +0x18 首值内联）/畸形行三态静默丢弃/AUGATEWAY 语料侧（bnserver war3.mpq 锚）/持久化写侧大半（内存 API 12 站+序列化链三层，落盘原语沿留）/网关迭代无硬编码上界+异常=整池释放——闭 E-0095 五未决，勘误候选 E-0095×3 归属窗，未决八项见档
 - 已落码：E-0028（79 项静态表）/0036/0127（应用分发）/0131（S0 偏好→窗口参数）。**P1 线一⑤运行期接入已落码 618a323（evtrt 消费应用分发产品面：OK 写+逐 id 应用+清 SUSPEND/Cancel 条件重读回滚，2026-11-12；prefs.rs 零改动）**。
+- **2026-11-18 交界注记（E-0272）**：Options 入场链=槽30 登记回投 case0x15（显示
+ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控件态）写序归写码窗
+消费（E-0120 e116b raw 在库）；详 e0272.md。
 - 认领：P1 前端实装班线一⑤ E-0127 运行期接入已落码收班（618a323，2026-11-12，快照）。
 
 ## TR-RENDER 渲染线 S*｜P1-P2（方向档：docs/RENDER.md）

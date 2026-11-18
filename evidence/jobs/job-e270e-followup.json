@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"tool":"batch_decompile","args":{"addresses":["0x6f2e4580","0x6f2e9660","0x6f7c0480","0x6f2fda50"]}},
+    {"tool":"batch_decompile","args":{"addresses":["0x6f2cdba0","0x6f2d58b0","0x6f2da460","0x6f2e7960"]}},
+    {"tool":"xrefs","args":{"address":"0x6f2e9660"}},
+    {"tool":"xrefs","args":{"address":"0x6f2fda50"}}
+  ]
+}

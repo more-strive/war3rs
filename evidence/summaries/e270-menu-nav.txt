@@ -1,0 +1,33 @@
+E-0270..E-0273 菜单页取证窗：导航链/会话装载/弹窗回投/屏幕表面
+探针: evidence/parsers/probe_e270_menu_nav.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw: 9 份 out-20261118*-e270*.json（本探针逐份 subject 断言）
+
+断言 83/83 PASS
+
+== 事实表（详见 docs/evidence/e0270..e0273.md）==
+A1 SP case0x1a 触发源=case0x15/0x16 handler 布防 CEventTimer tag 0x1a（FUN_6f7c0480{obj=SP屏}）到期回投槽3；模式钮 FUN_6f2e4580(id) 仅写 +0x2c0
+A1 入场编排 FUN_6f2e9660(layer,phase,obj,id)=精灵层时长查询+登记回投 {mgr+0x19c=obj,+0x1a4=id,+0x1a0=当前屏}+FUN_6f186520 监视
+A1 FUN_6f7c0480=CEventTimer 布防 {+8 obj,+0xc,+0x10 delay,+0x14 柄,+0x18 tag}；FUN_6f7c0e00(mask)=屏级批量传播 {bit0→槽67,bit1→显隐}
+A2 MM case3=FUN_6f2b3110(对话框栈 +0x4c4 计数+首入清离场旗 bit0)+FUN_6f30eda0(注册)+FUN_6f30e610(LAN 会话生成 {BLIZ/IX86/1b,Warcraft III 串,Maps\\Download\ 回调对；失败投递 {5}})
+A2 FUN_6f2fda50=CDataStore 网络事件投递原语（FUN_6f30ba60(channel,payload,count)）；唯一 caller=FUN_6f30e610
+A2 后继事件=网络泵→MM 槽3 case 族 {0x14/0x15(kind 0/5→取串+弹窗 0x100)/0x1c(kind==1→延迟切屏 8)/0x1d/0x1e/0x1f/0x20}；kind=event+0x14
+A3 FUN_6f2d8880=通用装载原语（9 参；param_3&0x200→Ordinal_289 在档校验；尾接 FUN_6f30eda0+FUN_6f30e610）；callers={Credits,测试图}
+A3 帧推进体 0x6f2b5054=体界合并伪影（解析入 FUN_6f2b4fd0 泵；search_bytes 全映像零指针）→到达面=CLoading vftable 槽55（E-0226 销案）
+A3 CLoading+0x1f0 消费方=槽3 case1 FUN_6f2d58b0（remaining=+0x1f0-(FUN_6f154da0()-+0x1ec)；>0→FUN_6f2ed9d0；≤0/完→FUN_6f2e72b0(2)+FUN_6f2cdba0）
+A3 Loading 槽3=三分支 {0=FUN_6f2da460,1=预算,2=FUN_6f2cdba0}（E-0102「零 case」勘误候选）
+B1 Options 槽30=thunk→FUN_6f29b650=入场编排登记 id 0x15→case0x15=显示 ControlLayer(+0x17c)+音频 tag0x14；OK 退场=case0x13 登记 id0x16→case0x16 SetScreen([+0x180])
+B1 Options 槽55=FUN_6f2902c0 FDF 初始化（三 tab 钮+面板域+取串 0x800×6 控件文案；零偏好读）
+B2 弹窗键路=FUN_6f297630：ESC(0x200)/回车(0x201)双门→点击音+FUN_6f28db50() 关闭
+B3 staging 0x6fb68f00=全局事件描述符（init 0x6f946d50 MOV vtable 0x6f95214c）；处理器表 0x6f95cd30=4 三联组 {哨 0x6f031fb0,TRefCnt 族处理器,vtable}
+B4 键码销案（零桥 E-0174）：0x201=回车(VK 0xd)/0x203=TAB(VK 9)/0x309=F9(VK 0x79+0x290)；FUN_6f099e00=快缓存+桶链走查；+0x10 容器=CFrame.cpp:0xe2
+B4 Confirm ctor 零初值写；ctor 包装 FUN_6f2a26c0 零静态 caller=工厂间接（初值写方沿留）
+C1 Credits=Ordinal_578("%s_V%d","CreditsFile")→FUN_6f02a420→FUN_6f2d8880(...,"Blizzard")；失败取串 0x200+弹窗(0,0,0,4,1)；资源=WarcraftIIICredits.w3m/BonusCredits.w3m（E-0212）
+C2 Realm：OK=+0x4a8==0→FUN_6f2c1a00()→+0x4c0+FUN_6f2ec560(1)；Cancel=vt+0x14c(+0x4c0,1)+FUN_6f2ec560(0)；slot21=+0x5d8→relaunch/栈顶三路
+C3 SetScreen 体级=离场旗|=1→旧屏 vt+0xd8(1)+0x11 哨兵→基类通知→特殊分支→工厂链→FrameDef 失败串→音频槽 {屏乐+循环帧 版本化}→ROC 枚举7 三锚
+C4 BN init FUN_6f2c8120=realm 解析+"%s.WAR3.battle.net;%s"+FUN_6f30eda0/30e610（同 LAN）+push+SUSPEND|=1；case0x1b 支路 {1,0x10,0x11 空,0x13 空,0x14/0x15/0x17 错误文案,0x16 空,default 回退族}
+C5 档案族五体全解（Add/Delete 确认弹窗 kind 0x1c/0xe 模板 2；三装备链=档案存在性显隐+PROFILE 复用）；档案行回车复选翻转=FUN_6f2975d0
+D1 LMLoad 八 case 全表（case1=FUN_6f2e4410(8) 回 LMJoin；case4/7=退场族；case6=入场显示 tag4）
+D2 BNChatroom 槽3=非空分发（case0..8 各 handler；E-0118「空消费」勘误候选）；返回路径=负结论维持（外域驱动）；槽30=GlueData 门
+D4 TeamSetup 槽3=11 case handler 表；PlayerSlot 槽3=6 case+default 屏族转发
+E DirectSwitch FUN_6f76ecd0=Ordinal_252 停旧+（名非空∧Ordinal_293(0)==0）→Ordinal_266 播新；hover 三体=基座+屏域动作
