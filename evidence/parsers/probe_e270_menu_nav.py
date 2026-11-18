@@ -19,6 +19,8 @@ RAW = os.path.normpath(os.path.join(HERE, "..", "raw"))
 SUMMARY = os.path.normpath(os.path.join(HERE, "..", "summaries", "e270-menu-nav.txt"))
 GAME_SHA = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
 
+
+
 FILES = {
     "a": "out-20261118070733-e270a-nav-g5du.json",
     "b": "out-20261118070748-e270b-opt-popup-wn4g.json",
@@ -29,6 +31,10 @@ FILES = {
     "g": "out-20261118071552-e270g-terminals-iq68.json",
     "h": "out-20261118072256-e270h-final-0hfk.json",
     "i": "out-20261118072507-e270i-realm-supc.json",
+    "j": "out-20261118075947-e270j-lasthop-ygs9.json",
+    "k": "out-20261118075956-e270k-writers-ugqk.json",
+    "l": "out-20261118075957-e270l-controls-jxkz.json",
+    "m": "out-20261118080405-e270m-direction-wfyu.json",
 }
 
 results = []
@@ -325,6 +331,63 @@ def main():
     b_7440 = eb2["0x6f297440"]
     check("E hover C=FUN_6f0beb10+FUN_6f0aa210(&DAT_6fb68fa4)",
           "FUN_6f0beb10" in b_7440 and "6fb68fa4" in b_7440)
+
+    # ===== 续刀（同窗刀二）：静态残项清零 =====
+    jb = bodies(docs["j"], 0)
+    b_2ee6b0 = jb["0x6f2ee6c0"]
+    check("续 退出确认弹窗路=清编排三域+偏好重读 0xc",
+          "0x19c" in b_2ee6b0 and "0x1a4" in b_2ee6b0 and "FUN_6f023240(0xc)" in b_2ee6b0
+          and "FUN_6f28db50" in b_2ee6b0 and "0x180" in b_2ee6b0)
+    b_ca310 = jb["0x6f0ca310"]
+    check("续 槽28 屏幕激活=DAT_6fbba11c=this+FUN_6f0bd630(0)",
+          "DAT_6fbba11c" in b_ca310 and "FUN_6f0bd630(0)" in b_ca310)
+    b_cc180 = jb["0x6f2cc180"]
+    check("续 FUN_6f2cc180 kind 分流{1/5/其他}+event+0x14",
+          "+ 0x14" in b_cc180 and "FUN_6f29e8f0(0,0,0,4,1)" in b_cc180
+          and "FUN_6f283320" in b_cc180)
+    check("续 投递原语薄壳=FUN_6f30b940 网络队列",
+          "FUN_6f30b940" in jb["0x6f30ba60"])
+    r = docs["j"]["results"][1]
+    txt9 = "".join(c.get("text", "") for c in r["result"]["content"])
+    nr9 = json.loads(txt9)["normalized_result"]
+    check("续 staging 描述符 vtable 0x6f95214c=4 方法带（哨 0x6f031fb0×2 LE）",
+          nr9["bytes_hex"].startswith("b01f036fa0ee026f34b5a66f")
+          and "e0ed026f" in nr9["bytes_hex"] and "10ee026f" in nr9["bytes_hex"]
+          and nr9["returned_bytes"] == 32)
+    kb = bodies(docs["k"], 0)
+    b_f1190 = kb["0x6f2f1190"]
+    check("续 +0x5d8 写方=FUN_6f2f1190 gateway 对话框（+0x5f8 工厂+evt 0x21 注册）",
+          "0x5d8" in b_f1190 and "FUN_6f0ac090(0x21" in b_f1190)
+    check("续 gateway 对话框失败支 5/0xe→取串+弹窗",
+          "FUN_6f29e8f0(0,0,0,4,1)" in b_f1190)
+    b_c880 = kb["0x6f28c880"]
+    for fld, pid in [("+ 0x224", "0x4e"), ("+ 0x23c", "6"), ("+ 0x244", "8"),
+                     ("+ 0x248", "0xb"), ("+ 0x250", "0xe"), ("+ 0x254", "0xf"),
+                     ("+ 0x230", "0x15")]:
+        check(f"续 差异检测对 {fld}↔偏好 {pid}", fld in b_c880
+              and f"FUN_6f023ed0({pid}," in b_c880)
+    b_bdd0 = kb["0x6f29bdd0"]
+    check("续 档案应用=列表选择+写+0x1ec（零 +0x194 写）",
+          "FUN_6f0b41a0" in b_bdd0 and "+ 0x1ec" in b_bdd0 and "0x194" not in b_bdd0)
+    b_ctor = kb["0x6f380050"]
+    check("续 CEscMenu ctor 四帧+Backdrop 双宿主 +0x17c/+0x5a0",
+          "0x178" in b_ctor and "0x170" in b_ctor and "0x57c" in b_ctor
+          and "0x17c" in b_ctor and "0x5a0" in b_ctor)
+    b_bn3 = kb["0x6f2d0db0"]
+    check("续 BN Main 槽3 零 +0x168 写（负结论）", "0x168" not in b_bn3)
+    lb = bodies(docs["l"], 0)
+    b_wheel = lb["0x6f05a0e0"]
+    check("续 滚轮 case12=节点投递 FUN_6f05ae90",
+          "FUN_6f05ae90" in b_wheel and "FUN_6f059a50" in b_wheel)
+    b_eb14 = lb["0x6f0afa70"]
+    check("续 EditBox 槽14 点击=光标定位 +0x1f8/+0x1fc",
+          "+ 0x1f8" in b_eb14 and "+ 0x1fc" in b_eb14)
+    b_eb16 = lb["0x6f0afac0"]
+    check("续 EditBox 槽16 拖动=光标帧（+600 dword=+0x258）+选区域",
+          "+ 600" in b_eb16 and "+ 0x244" in b_eb16 and "0xd4" in b_eb16)
+    mb = bodies(docs["m"], 0)
+    check("续 字体差异支=ChatFont 解析+句柄重建 0.01f",
+          "ChatFont" in mb["0x6f2a1ee0"] and "0x3c23d70a" in mb["0x6f2e50d0"])
 
     # ===== 摘要 =====
     lines = []

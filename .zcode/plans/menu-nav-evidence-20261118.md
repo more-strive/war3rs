@@ -51,3 +51,21 @@ E-0273：①MM+0x5d8 写方 ②BN Main +0x168 写方 ③TeamSetup/PlayerSlot han
 - 探针：`python -X utf8 -I evidence/parsers/probe_e270_menu_nav.py` → **83/83 PASS**
   双跑同哈希（`ddf8c83b…d5168b`）。
 - 登记回归：`evidence_index_format` 等见收尾记录（§收尾）。
+
+
+## 刀二（同窗续：用户令「全部跑完」——静态残项清零，2026-11-18）
+
+- **零桥四件**：FUN_6f29cb60（e116b raw 复读=tab 切换体）；滚轮 case12=FUN_6f05a0e0
+  （E-0244 摘要）；FUN_6f2c2d10 三层体全文（e0004 摘要复读）；CGlueMgr 槽28=
+  FUN_6f0ca310（e0059 vtable dump）。
+- **REAI 四批**（j/k/l/m）：j=最后一跳七体+描述符 vtable；k=域写方六体
+  （FUN_6f2f1190/0x6f2d0db0/FUN_6f380050/FUN_6f28c880/FUN_6f29bdd0/FUN_6f292240）；
+  l=滚轮+EditBox 三覆写；m=字体差异支二体。
+- **处置三态**：闭 8 项（+0x5d8 写方/FUN_6f186520 真身/差异检测体/搬运一跳销案/
+  滚轮/EditBox/Backdrop 双宿主/三层装配）；负结论/域界收窄 4 项（case0x16 fire 站=
+  网络队列域 P3；BN Main +0x168=连接回调带；Confirm 初值=工厂路径；kind 值=
+  ECX/EDX 隐参汇编级）；偏好→控件初值装载=应用分发域（E-0127/E-0184）消费问题。
+- **结论：菜单页域内静态取证穷尽**——剩余沿留全部为跨域归属（P3 网络/应用分发/
+  运行期）或汇编级隐参，无本域可投空洞。
+- 验证：探针扩至 **108/108** 双跑同哈希（`272fbba7…0b99`）；evidence_index_format
+  5/5；全量 test 见提交前收尾。
