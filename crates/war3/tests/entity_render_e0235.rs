@@ -347,7 +347,9 @@ fn synth_boned_model() -> MdlxModel {
             parent_id: 0xffff_ffff,
             flags: 0,
             translation: Some(KeyTrackF32 {
-                line_type: 0,
+                // E-0276 事实①勘正后口径：1=线性（0/默认=帧A值保持——
+                // 位移真值断言走线性支）。
+                line_type: 1,
                 global_seq_id: 0xffff_ffff,
                 frames: vec![
                     KeyFrameF32 {

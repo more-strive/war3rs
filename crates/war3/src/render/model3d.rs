@@ -181,7 +181,29 @@ pub fn look_at_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
     ]
 }
 
-/// 相机参数（CAMS[0] 消费形；fov/far 工程承载见模块头）。
+// ─────────────────────────
+// E-0276 事实⑤ 消费：CAMS ctor 缺省（结构化钉值；未证域不进产品承载）
+// ─────────────────────────
+
+/// CAMS 运行期对象 ctor VA（FUN_6f837400——E-0235 未决10 收口）。
+pub const CAMS_CTOR: u32 = 0x6f83_7400;
+/// ctor 缺省 +0x60（0x447a0000=1000.0f——三 f32 域 {+0x5c,+0x60,+0x64}
+/// 之二；**字段名未证**〔E-0235 刀5 线格式在档未命域〕，值域钉死、
+/// 语义不定谳）。
+pub const CAMS_CTOR_F32_0X60: f32 = 1000.0;
+/// ctor 缺省 +0x64（0x41000000=8.0f——同上，字段名未证）。
+pub const CAMS_CTOR_F32_0X64: f32 = 8.0;
+/// ctor 四键轨槽头缺省 lineType（{+0x78,+0x90,+0xb4,+0xcc}=
+/// {2,0xffffffff}×4——KCTR/KTTR/KCRL/KCVS；**2=Hermite**，E-0276 事实①
+/// 基表勘正后口径）。
+pub const CAMS_CTOR_TRACK_LINE_TYPE: u32 = 2;
+/// ctor 四键轨槽头缺省 globalSeqId（0xffffffff=非全局序列）。
+pub const CAMS_CTOR_TRACK_GSEQ_NONE: u32 = 0xffff_ffff;
+
+/// 相机参数（CAMS[0] 消费形；fov/far 工程承载见模块头——**E-0276 相机面
+/// 已证域=ctor 缺省钉值（上方常量）**，+0x5c/+0x60/+0x64 三 f32 的
+/// fov/far/near 归属与相机→设备终站（FUN_6f1991a0/FUN_6f19f360）未证，
+/// 工程缺省承载不定谳）。
 pub struct SceneCamera {
     pub eye: [f32; 3],
     pub at: [f32; 3],
@@ -205,11 +227,13 @@ impl SceneCamera {
         }
     }
 
-    /// 按时间采样模型相机键轨（P2 摄像机刀·镜头动画面：E-0235 刀5 消费——
-    /// KCTR/KTTR dim3 位移键轨线性采样〔f0=[0,0,0] 语料互证=相对偏移加法
-    /// 承载；lineType>1 切线域未消费=线性承载，anima 同纪律〕，KCRL/KCVS
-    /// dim1 只读投影进 [`CameraAnimFace`]——roll 无矩阵消费面（未证），
-    /// KCVS 语料零样本）。t=毫秒（KeyFrameF32.time u32 域）。
+    /// 按时间采样模型相机键轨（P2 摄像机刀·镜头动画面：E-0235 刀5 消费+
+    /// **E-0276 事实①基表升级**——KCTR/KTTR dim3 位移键轨经 [`anima::
+    /// sample_track`] 基表求值〔lineType 2=Hermite/3=Bezier 真切线域；
+    /// 真档锚 MainMenu3d KTTR=lt3 Bezier〕，f0=[0,0,0] 语料互证=相对偏移
+    /// 加法承载；KCRL/KCVS dim1 只读投影进 [`CameraAnimFace`]——roll 无
+    /// 矩阵消费面（未证），KCVS 语料零样本）。t=毫秒（KeyFrameF32.time
+    /// u32 域）。
     pub fn animated_from(cam: &Camera, t_ms: f32) -> (Self, CameraAnimFace) {
         let mut eye = cam.position;
         let mut at = cam.target;
@@ -312,8 +336,9 @@ pub struct Model3dRenderer {
     /// 刀10 动画面：骨架+绑定姿态网格快照（CPU 蒙皮逐帧重写顶点缓冲）。
     skeleton: Option<crate::render::anima::Skeleton>,
     bind_pose: Vec<[f32; 5]>,
-    /// 组链解析产物（E-0260 ②消费：GNDX 直索引+几何集带选通+调色板构建
-    /// 侧首员带下标表；`node_of_vertex`=带下标交叉对拍面）。
+    /// 组链解析产物（E-0260 ②消费+E-0276 事实④组合升级：GNDX 直索引+
+    /// 几何集带选通+调色板构建侧**组员全员表**；`node_of_vertex`=带下标
+    /// 审计兼容面）。
     vertex_nodes: crate::render::anima::VertexNodeMap,
     /// 管线目标格式（frame3d 组合层格式前置检消费）。
     format: wgpu::TextureFormat,
@@ -372,8 +397,9 @@ impl Model3dRenderer {
     }
 
     /// 刀10 全参构造：骨架在场=CPU 蒙皮逐帧动画（`render_animated`）；
-    /// `vertex_nodes`=组链解析产物（E-0260 ②消费：GNDX 直索引+几何集带
-    /// 选通+调色板构建侧表；`node_of_vertex` 面保持兼容审计）。
+    /// `vertex_nodes`=组链解析产物（E-0260 ②消费+E-0276 事实④组合升级：
+    /// GNDX 直索引+几何集带选通+调色板构建侧**组员全员表**；
+    /// `node_of_vertex` 面保持审计兼容）。
     #[allow(clippy::too_many_arguments)]
     pub fn with_skeleton(
         device: &wgpu::Device,
@@ -693,11 +719,12 @@ impl Model3dRenderer {
         }
     }
 
-    /// 刀10+E-0260 ②消费：时刻 T（序列毫秒域）姿态重写顶点缓冲——CPU
-    /// 蒙皮走 **0x30 调色板路径**（FUN_6f0f1370 逐式转录：骨架世界矩阵→
-    /// 逐几何集调色板带〔条目=首员世界变换，U-① 未定谳承载〕→逐顶点
-    /// GNDX u8 直索引选条目→行·(x,y,z)+平移；零加权无混合）。UV/深度
-    /// 不参与。
+    /// 刀10+E-0260 ②消费+E-0276 事实④组合升级：时刻 T（序列毫秒域）姿态
+    /// 重写顶点缓冲——CPU 蒙皮走 **0x30 调色板路径**（FUN_6f0f1370 逐式
+    /// 转录：骨架世界矩阵→逐几何集调色板带〔条目=**组成员逐分量等权
+    /// 平均**——FUN_6f12e200 全分支定谳：1 员直拷/2 员 ×0.5/3 员
+    /// ×0.3333333f32/≥4 员累加÷N〕→逐顶点 GNDX u8 直索引选条目→
+    /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
         let Some(sk) = &self.skeleton else { return };
         if self.vertex_nodes.node_of_vertex.is_empty() {
@@ -706,22 +733,13 @@ impl Model3dRenderer {
         let period = sk.period_ms.max(1) as f32;
         let t = t_ms.rem_euclid(period);
         let world = sk.evaluate(t);
-        // 调色板带（逐消费几何集）：组 g 条目=首员带下标节点的世界变换
-        // （E-0260 ② 条目域=0x30 12 浮点；带下标越界=resolve 拒绝面外，
-        // 防御按恒等承载）。
+        // 调色板带（逐消费几何集，单一源 [`anima::build_palette_band`]：
+        // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合）。
         let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = self
             .vertex_nodes
-            .palette_nodes
+            .palette_members
             .iter()
-            .map(|band| {
-                band.iter()
-                    .map(|&n| {
-                        crate::render::anima::xform_to_palette_entry(
-                            world.get(n).unwrap_or(&crate::render::anima::IDENTITY),
-                        )
-                    })
-                    .collect()
-            })
+            .map(|band| crate::render::anima::build_palette_band(band, &world))
             .collect();
         let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
         for (i, v) in self.bind_pose.iter().enumerate() {
@@ -945,17 +963,17 @@ impl Model3dRenderer {
     /// 蒙皮调色板带数=消费几何集数（E-0260 ② 结构化统计面；真档锚
     /// MainMenu3d=33/HeroArchMage=3）。
     pub fn palette_band_count(&self) -> usize {
-        self.vertex_nodes.palette_nodes.len()
+        self.vertex_nodes.palette_members.len()
     }
 
     /// 蒙皮调色板条目总数=Σ逐几何集组数（E-0260 ② 结构化统计面；真档锚
     /// MainMenu3d=529/HeroArchMage=92）。
     pub fn palette_entry_total(&self) -> usize {
-        self.vertex_nodes.palette_nodes.iter().map(Vec::len).sum()
+        self.vertex_nodes.palette_members.iter().map(Vec::len).sum()
     }
 
-    /// 多骨组顶点计数（U-① 审计面透传；真档锚 MainMenu3d=910/
-    /// HeroArchMage=274）。
+    /// 多骨组顶点计数（E-0276 事实④等权平均组合的审计面透传；真档锚
+    /// MainMenu3d=910/HeroArchMage=274）。
     pub fn multi_group_vertices(&self) -> usize {
         self.vertex_nodes.multi_group_vertices
     }

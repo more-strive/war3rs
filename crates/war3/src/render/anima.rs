@@ -1,11 +1,18 @@
 //! 模型骨架动画求值器（E-0235 刀10·⑤班消费面：主菜单背景动画面）。
 //!
 //! **工程承载声明（未证处不实现——沿留登记）**：
-//! - 插值形：lineType 0=线性/1=线性/2=Bezier/3=Hermite——Bezier/Hermite
-//!   分段式样条系数未取 REA 体（切线域在档未消费，首程线性承载+登记；
-//!   lineType>1 帧首尾值锚定=线性段与其端点重合，形差有界）。
+//! - 插值形（**E-0276 事实①定谳·基表字节**）：分派体 FUN_6f77a720——
+//!   lineType 0/默认=帧A值保持（out=*(帧A+4)）、1=线性、**2=Hermite**
+//!   （基表 @0x6fb6a8b0）、**3=Bezier(Bernstein)**（基表 @0x6fb6a8f0）；
+//!   **勘正社区口径对调**（通行 MDX 说明相反，基表字节直证——与社区
+//!   文档不一致处以证据档为准）；>3=引擎不写 out（语料零样本，本面帧A
+//!   承载注记）。四基壳公式（FUN_6f789ab0 wrapper asm 钉）：
+//!   `out = a.value·φ0 + a.outTan·φ1 + b.inTan·φ2 + b.value·φ3`——
+//!   切线直接作控制点/切矢，无跨度归一化。
 //! - 旋转：KGRT dim4=四元数（wxyz 或 xyzw 布局未证——首程 wxyz 承载；
-//!   归一化+球面插值 slerp；布局若反=视觉差异非崩溃面，登记沿留）。
+//!   归一化+球面插值 slerp；E-0276 未决①负观察=通用采样核为逐分量
+//!   标量、未见 slerp 体——T·R·S 施加序/PIVT 消费/四元数→矩阵真身
+//!   未逐，slerp 承载沿留不定谳）。
 //! - 骨矩阵域：FUN_6f0f1370 蒙皮站实证=0x30 步进 {3×3 旋转缩放 +平移}
 //!   列主序乘位（`pfVar15[1] = m1·x + m4·y + m7·z + m10`）——本面同构
 //!   行列乘式组装。
@@ -30,20 +37,27 @@
 //!   ——源 `[文档+0x70 计数]/[+0x74 基]` 0x18 步长记录 `{+0 值,+0xc 长,
 //!   +0x10 u16 指针}`→槽 `[模型对象+0x74]`（与 FUN_6f749c10 准备体互补）
 //!   ——**u16 域证据闭合**；渲染分派形=FUN_6f7c0c20 侵入链循环虚调
-//!   `节点+0x10 对象 vtable 槽 0x10c`（this=[帧对象+4]——求值本体未达，
-//!   多骨组合语义维持沿留）。
-//!   **多骨组组合语义未证**（等权/加权混合沿留 vt+0x10c 求值真身取证）：
-//!   首组员刚性承载+`multi_group_vertices` 审计计数，不宣称原版行为。
+//!   `节点+0x10 对象 vtable 槽 0x10c`（this=[帧对象+4]——求值本体未达）。
+//!   **多骨组组合=E-0276 事实④定谳**（FUN_6f12e200 全分支+E-0265 U-①
+//!   收口）：**逐分量等权算术平均（含平移分量与别名重叠守护）**——
+//!   1 员=直拷/2 员=(A+B)×0.5/3 员=(A+B+C)×0.3333333f32（常量
+//!   0x3EAAAAAA 字节级钉）/≥4 员=首员拷贝+逐员累加+除以 N（除数=
+//!   (double)N）——非矩阵积、**非首员承载（E-0260 消费注记「首组员
+//!   刚性承载维持」就地证伪改判）**；构建侧=调色板写入 FUN_6f12e600
+//!   （节点组数 +0xf0==0→节点矩阵直拷，≠0→逐组 FUN_6f12e200 写 0x30
+//!   连续条目）。
 //! - **蒙皮施加形=E-0260 ② 定谳消费（0x30 调色板路径）**：FUN_6f0f1370
 //!   蒙皮核逐式转录——逐顶点 u8 索引（GNDX）→调色板条目 `[palette]+
 //!   idx*0x30`（12 浮点=4x3 列主序：三基列+平移列）→`out=行·(x,y,z)+平移`
 //!   ；法线=同矩阵免平移。**顶点级零多骨加权（u8 直索引，无权重域无混合
-//!   算术=定谳如实转录）**；多骨组语义唯一落点=调色板构建侧（U-① 组合
-//!   积 vs 首员未定谳——本面首员承载+审计注记原样，不升级不定谳）。
+//!   算术=定谳如实转录）**；多骨组组合语义=调色板构建侧（上方定谳）。
 //! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
-//!   保持（Morph Alternate 形态不进首程）。
+//!   保持（Morph Alternate 形态不进首程）。序列时间域 E-0276 事实②在档
+//!   （定位体 FUN_6f789eb0/全局序列支 GLBS 取模回绕+尾帧 b 回绕 0/非循环
+//!   门=节点 flags bit0 尾帧保持/循环路前向扫描）——**每序列当前时间
+//!   生产方未证**（e0276 适用范围），本面 t 取模+边界钳制=工程承载。
 
-use crate::model::{GenObject, KeyTrackF32, MdlxModel};
+use crate::model::{GenObject, KeyFrameF32, KeyTrackF32, MdlxModel};
 
 /// 4×4 变换（列主序；与 model3d::Mat4 同族）。
 pub type Xform = [f32; 16];
@@ -67,9 +81,117 @@ fn mul(a: &Xform, b: &Xform) -> Xform {
     o
 }
 
-/// 线性插值键轨采样（lineType>1 切线域未消费=线性承载，模块头声明）。
-/// crate 内公开=相机键轨（KCTR/KTTR/KCRL）镜头动画面复用（P2 摄像机刀）。
-pub(crate) fn sample_track(track: &KeyTrackF32, t: f32) -> Vec<f32> {
+// —————————————————
+// E-0276 事实①消费：插值基表与分派语义（基表字节定谳——2026-11-18）
+// —————————————————
+
+/// 分派体 VA（FUN_6f77a720(locator, span, out)：lineType=[ctx+0x18]；
+/// >3 返不写 out；0/默认=帧A值保持；1=线性；2/3=四基壳）。
+pub const FN_INTERP_DISPATCH: u32 = 0x6f77_a720;
+/// 回绕跨度体 VA（FUN_6f78a1b0(a,b,dur)=t(b)−t(a)，负则 +dur）。
+pub const FN_SPAN_WRAP: u32 = 0x6f78_a1b0;
+/// 基系数 Horner 求值体 VA（FUN_6f7897f0：`((c0·t+c1)·t+c2)·t+c3`，
+/// 内存序=c0..c3、行距 0x10）。
+pub const FN_BASIS_HORNER: u32 = 0x6f78_97f0;
+/// 线性求值体 VA（FUN_6f789510：`out=(1−t)·a+b·t`）。
+pub const FN_LINEAR_EVAL: u32 = 0x6f78_9510;
+/// lineType 2 基表 VA（@0x6fb6a8b0=Hermite——基表字节直读 raw e0276r）。
+pub const BASIS_TABLE_HERMITE: u32 = 0x6fb6_a8b0;
+/// lineType 3 基表 VA（@0x6fb6a8f0=Bezier(Bernstein)）。
+pub const BASIS_TABLE_BEZIER: u32 = 0x6fb6_a8f0;
+
+/// Hermite 基表（@0x6fb6a8b0 行 0..3 逐 float 字节直读）：行 r 系数
+/// (c0,c1,c2,c3) 依 Horner 展开为 `c0·t³+c1·t²+c2·t+c3`——
+/// h00=2t³−3t²+1、h10=t³−2t²+t、h01=t³−t²、h11=−2t³+3t²。
+pub const HERMITE_BASIS: [[f32; 4]; 4] = [
+    [2.0, -3.0, 0.0, 1.0],
+    [1.0, -2.0, 1.0, 0.0],
+    [1.0, -1.0, 0.0, 0.0],
+    [-2.0, 3.0, 0.0, 0.0],
+];
+
+/// Bezier(Bernstein) 基表（@0x6fb6a8f0 行 0..3）——(1−t)³、3t(1−t)²、
+/// 3t²(1−t)、t³。
+pub const BEZIER_BASIS: [[f32; 4]; 4] = [
+    [-1.0, 3.0, -3.0, 1.0],
+    [3.0, -6.0, 3.0, 0.0],
+    [-3.0, 3.0, 0.0, 0.0],
+    [1.0, 0.0, 0.0, 0.0],
+];
+
+/// 基系数单行 Horner（FUN_6f7897f0 逐式：`((c0·t+c1)·t+c2)·t+c3`）。
+fn basis_row(row: &[f32; 4], t: f32) -> f32 {
+    ((row[0] * t + row[1]) * t + row[2]) * t + row[3]
+}
+
+/// 回绕跨度（FUN_6f78a1b0 逐式：i32 域 `span=t(b)−t(a)`，负则 +dur——
+/// 全局序列支尾帧 b 回绕 0 时 t(b)<t(a) 的取模跨度）。
+pub fn wrap_span(t_a: i32, t_b: i32, dur: i32) -> i32 {
+    let s = t_b - t_a;
+    if s < 0 {
+        s + dur
+    } else {
+        s
+    }
+}
+
+/// 帧对求值·分派语义（FUN_6f77a720 全支转录；f=帧内时间/跨度，由
+/// [`sample_track`] 定位产出）：
+/// - 0/默认：帧A值保持（`out=*(帧A+4)`——FUN_6f77bb40 恒等包装后直读）；
+/// - 1：线性 `out=(1−f)·a+b·f`（FUN_6f789510）；
+/// - 2：Hermite 四基壳（FUN_6f789ab0→FUN_6f7891d0，基表
+///   [`HERMITE_BASIS`]）；
+/// - 3：Bezier 四基壳（FUN_6f789a00→FUN_6f788e90，基表 [`BEZIER_BASIS`]）；
+/// - >3：引擎不写 out——语料零样本，本面帧A承载注记（无旧值语境）。
+///
+/// 四基壳公式（wrapper asm 钉：ECX=a.value、EDX=a.outTan、栈参 b.inTan/
+/// b.value；系数=表行 0..3）：`out = a.value·φ0 + a.outTan·φ1 +
+/// b.inTan·φ2 + b.value·φ3`——切线直接作控制点/切矢，**无跨度归一化**。
+/// 帧内存序 `{time, values, inTan, outTan}`（E-0235 读体）：a.outTan=
+/// `tangents[dim+i]`、b.inTan=`tangents[i]`；切线缺席（解析读体
+/// lineType>1 必产——结构不可能面）=防御零承载。
+pub(crate) fn eval_pair(line_type: u32, a: &KeyFrameF32, b: &KeyFrameF32, f: f32) -> Vec<f32> {
+    let dim = a.values.len().min(b.values.len());
+    match line_type {
+        1 => (0..dim)
+            .map(|i| (1.0 - f) * a.values[i] + b.values[i] * f)
+            .collect(),
+        2 => basis_eval(&HERMITE_BASIS, a, b, f, dim),
+        3 => basis_eval(&BEZIER_BASIS, a, b, f, dim),
+        // 0/默认=帧A保持；>3=引擎不写 out（本面帧A承载注记，语料零样本）。
+        _ => a.values.clone(),
+    }
+}
+
+/// 四基壳共体（FUN_6f7891d0/6f788e90——两壳伪码同构，基表指针分表）。
+fn basis_eval(
+    table: &[[f32; 4]; 4],
+    a: &KeyFrameF32,
+    b: &KeyFrameF32,
+    f: f32,
+    dim: usize,
+) -> Vec<f32> {
+    let phi = [
+        basis_row(&table[0], f),
+        basis_row(&table[1], f),
+        basis_row(&table[2], f),
+        basis_row(&table[3], f),
+    ];
+    (0..dim)
+        .map(|i| {
+            let a_out = a.tangents.get(dim + i).copied().unwrap_or(0.0);
+            let b_in = b.tangents.get(i).copied().unwrap_or(0.0);
+            a.values[i] * phi[0] + a_out * phi[1] + b_in * phi[2] + b.values[i] * phi[3]
+        })
+        .collect()
+}
+
+/// 键轨采样（E-0276 事实①基表求值：帧对定位→[`eval_pair`] 分派）。
+/// 公开=相机键轨（KCTR/KTTR/KCRL）镜头动画面复用（P2 摄像机刀）+集成
+/// 测试真档逐值对拍（tests/model_anim_e0276）。
+/// 边界=帧值直取（t≤首帧/≥尾帧——循环路达尾即停的尾帧保持等效承载，
+/// 见模块头序列时间域注记）。
+pub fn sample_track(track: &KeyTrackF32, t: f32) -> Vec<f32> {
     let frames = &track.frames;
     if frames.is_empty() {
         return Vec::new();
@@ -84,18 +206,16 @@ pub(crate) fn sample_track(track: &KeyTrackF32, t: f32) -> Vec<f32> {
     for w in frames.windows(2) {
         let (a, b) = (&w[0], &w[1]);
         if t >= a.time as f32 && t <= b.time as f32 {
+            // 文件帧时升序（引擎前向扫描同前提）→span 恒正；回绕负跨度
+            // 仅全局序列支（FUN_6f789960 尾帧 b 回绕 0——本面未建模，
+            // [`wrap_span`] 为该支的已证原语）。
             let span = (b.time - a.time) as f32;
             let f = if span > 0.0 {
                 (t - a.time as f32) / span
             } else {
                 0.0
             };
-            return a
-                .values
-                .iter()
-                .zip(&b.values)
-                .map(|(x, y)| x + (y - x) * f)
-                .collect();
+            return eval_pair(track.line_type, a, b, f);
         }
     }
     last.values.clone()
@@ -382,8 +502,9 @@ impl Skeleton {
 
 /// 顶点蒙皮·带下标形（历史承载；**现役蒙皮面=下方 0x30 调色板路径**，
 /// 本体保留=交叉对拍面+零骨架兼容面）。`node`=**节点带下标**〔经 GNDX→
-/// 组→组员解析，u16 域〕；单骨组=证据闭合，多骨组=首组员刚性承载——
-/// 组合语义未证沿留 U-① 调色板构建体。
+/// 组→组员解析，u16 域〕；单骨组=证据闭合；多骨组此路径无原版对应
+/// （引擎组条目=成员等权平均，E-0276 事实④——调色板路径见
+/// [`palette_entry_for_group`]；本形对多骨组仅为审计兼容承载）。
 pub fn skin_vertex(v: [f32; 3], node: u16, world: &[Xform]) -> [f32; 3] {
     let m = world.get(node as usize).copied().unwrap_or(IDENTITY);
     [
@@ -445,23 +566,21 @@ pub fn palette_transform_normal(e: &PaletteEntry, n: [f32; 3]) -> [f32; 3] {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VertexNodeMap {
     /// 逐顶点节点带下标（GNDX 组链解析产物——单骨组=组员 id；多骨组=首
-    /// 组员〔组合语义未证的首程承载〕；0x30 调色板路径的交叉对拍面）。
+    /// 组员〔**审计兼容面**——E-0276 证伪首员承载后仅为旧带下标交叉对
+    /// 拍域与空判据，非调色板构建源〕）。
     pub node_of_vertex: Vec<u16>,
-    /// 多骨组顶点计数（首组员承载的审计面——U-① 取证前不宣称原版）。
+    /// 多骨组顶点计数（等权平均组合的审计面——E-0276 事实④定谳消费）。
     pub multi_group_vertices: usize,
     /// 逐顶点 GNDX 原值（**0x30 调色板直索引承载**——E-0260 ② 蒙皮核的
     /// 索引域：引擎逐顶点 u8 读带→`[palette]+idx*0x30` 选条目）。
     pub group_of_vertex: Vec<u8>,
-    /// 逐顶点消费几何集序（调色板带选通；下标进 [`Self::palette_nodes`]）
+    /// 逐顶点消费几何集序（调色板带选通；下标进 [`Self::palette_members`]）
     pub geoset_of_vertex: Vec<usize>,
-    /// 逐消费几何集调色板构建侧带下标表：`palette_nodes[s][g]`=几何集 s
-    /// 组 g **首组员**的节点带下标（条目=该节点世界变换经
-    /// [`xform_to_palette_entry`] 折算）。
-    ///
-    /// **U-① 未定谳承载原样**：多骨组语义唯一落点=调色板构建侧（E-0260
-    /// ③——逐组矩阵=成员矩阵组合积 vs 首员承载未定谳）；本面=首员承载+
-    /// 审计注记，不升级为定谳、不猜组合式。
-    pub palette_nodes: Vec<Vec<usize>>,
+    /// 逐消费几何集调色板构建侧**组员全员表**：`palette_members[s][g]`=
+    /// 几何集 s 组 g 的组员节点带下标序列（MATS 域序）——条目=该组经
+    /// [`palette_entry_for_group`] 组合（单员=直拷、多员=逐分量等权平均，
+    /// E-0276 事实④定谳）。
+    pub palette_members: Vec<Vec<Vec<usize>>>,
 }
 
 /// 组链解析失败面（结构化拒绝——语料零命中，档损承载）。
@@ -560,10 +679,95 @@ pub fn runtime_matrix_band(
     Ok(out)
 }
 
+/// 调色板写入体 VA（FUN_6f12e600：节点组数 +0xf0==0→节点矩阵直拷 12 浮点；
+/// ≠0→逐组 FUN_6f12e200 写 0x30 连续条目——E-0276 事实④）。
+pub const FN_PALETTE_WRITE: u32 = 0x6f12_e600;
+/// 多骨组组合体 VA（FUN_6f12e200(count, out)：成员条目=调色板槽表
+/// `*in_EDX·0x30+基` 取址——分支见 [`palette_entry_for_group`]）。
+pub const FN_MULTI_GROUP_COMBINE: u32 = 0x6f12_e200;
+/// 3 员除数常量地址（@0x6f96183c=0x3EAAAAAA=0.3333333f32——本地零桥
+/// 字节读钉谳：非 1/3 f32 的 0x3EAAAAAB）。
+pub const MULTI3_CONST_ADDR: u32 = 0x6f96_183c;
+/// 2 员除数常量地址（@0x6f950d88=0.5f）。
+pub const MULTI2_CONST_ADDR: u32 = 0x6f95_0d88;
+
+/// 3 员分支除数（FUN_6f12e200 体常量 0.3333333f32——字节钉
+/// 0x3EAAAAAA，与 1/3 f32 差 1 ulp）。
+pub const MULTI_GROUP_DIV3: f32 = 0.3333333_f32;
+/// 2 员分支除数（体常量 0.5f）。
+pub const MULTI_GROUP_DIV2: f32 = 0.5_f32;
+
+/// 组→调色板条目（**E-0276 事实④ U-① 定谳消费：FUN_6f12e200 全分支
+/// 逐式转录**）：
+/// - 1 员：条目直拷（12 浮点）；
+/// - 2 员：`(A+B)×0.5`（常量 @0x6f950d88）；
+/// - 3 员：`(A+B+C)×0.3333333f32`（常量 @0x6f96183c=0x3EAAAAAA）；
+/// - ≥4 员：首员拷贝+FUN_6f1aaba0 逐员累加+FUN_6f1aac20 除以 N（除数=
+///   `(double)N+DAT_6f9517c0[−(N>>31)]`——N>0 恒 `(double)N`；除法取
+///   f64 域后回 f32）。
+///
+/// **逐分量等权算术平均（含平移列），非矩阵积、非首员承载**（引擎体
+/// 另有别名重叠守护——out 与源条目 12 浮点区重叠时改偏移读形，数学同
+/// 式；本面分离目标条目无重叠面）。成员带下标越界=恒等承载（resolve
+/// 拒绝面外防御）；空组=引擎 `else` 支直读首槽的档损面，产品侧由
+/// [`resolve_vertex_nodes`] 结构化拒。
+pub fn palette_entry_for_group(members: &[usize], world: &[Xform]) -> PaletteEntry {
+    let entry_of = |n: usize| xform_to_palette_entry(world.get(n).unwrap_or(&IDENTITY));
+    match members.len() {
+        0 => [0.0; 12],
+        1 => entry_of(members[0]),
+        2 => {
+            let a = entry_of(members[0]);
+            let b = entry_of(members[1]);
+            let mut out = [0.0f32; 12];
+            for i in 0..12 {
+                out[i] = (a[i] + b[i]) * MULTI_GROUP_DIV2;
+            }
+            out
+        }
+        3 => {
+            let a = entry_of(members[0]);
+            let b = entry_of(members[1]);
+            let c = entry_of(members[2]);
+            let mut out = [0.0f32; 12];
+            for i in 0..12 {
+                out[i] = (a[i] + b[i] + c[i]) * MULTI_GROUP_DIV3;
+            }
+            out
+        }
+        n => {
+            // ≥4 员：首员拷贝+逐员累加+除以 N（除数=(double)N——f64 除后回
+            // f32 承载；FUN_6f1aaba0/6f1aac20 体内细节未逐=形态转录）。
+            let mut out = entry_of(members[0]);
+            for &m in &members[1..] {
+                let e = entry_of(m);
+                for i in 0..12 {
+                    out[i] += e[i];
+                }
+            }
+            for v in out.iter_mut() {
+                *v = ((*v as f64) / (n as f64)) as f32;
+            }
+            out
+        }
+    }
+}
+
+/// 逐消费几何集调色板带构建（单一源：`FUN_6f12e600` 语义——逐组
+/// [`palette_entry_for_group`]；entity_render::snapshot/model3d::
+/// render_animated 两装配方同源）。
+pub fn build_palette_band(members: &[Vec<usize>], world: &[Xform]) -> Vec<PaletteEntry> {
+    members
+        .iter()
+        .map(|group| palette_entry_for_group(group, world))
+        .collect()
+}
+
 /// GNDX→组→组员节点带下标解析+调色板构建侧表（单一源：entity_render/
 /// game_frame/menu_preview 三装配方同源；`matrix_indices.get(k)
 /// .copied().unwrap_or(0)` 直寻旧承载全数退役——非恒等映射常态下直寻=
-/// 错骨）。单走查同时产出带下标视图与 0x30 调色板输入视图。
+/// 错骨）。单走查同时产出带下标审计视图与 0x30 调色板输入视图
+/// （组员全员表——E-0276 事实④组合消费面）。
 pub fn resolve_vertex_nodes(
     model: &MdlxModel,
     skeleton: &Skeleton,
@@ -590,48 +794,51 @@ pub fn resolve_vertex_nodes(
                 sum: gs.matrix_group_counts.iter().map(|&c| c as usize).sum(),
                 mats: gs.matrix_nodes.len(),
             })?;
-        // 调色板构建侧（逐组一次）：组 g 首组员→带下标（空组=组门失败面
-        // 同 resolve 既有口径；非空组查带 miss=节点门失败面）。
-        let mut palette_band: Vec<usize> = Vec::with_capacity(groups.len());
+        // 调色板构建侧（逐组一次）：组 g 组员全员→带下标（空组=组门失败面
+        // ；任一组员查带 miss=节点门失败面——全员校验，非首员）。
+        let mut palette_band: Vec<Vec<usize>> = Vec::with_capacity(groups.len());
         for members in &groups {
-            let first =
-                members
-                    .first()
-                    .copied()
-                    .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
-                        geoset: gi,
-                        group: palette_band.len() as u8,
-                        group_count: groups.len(),
-                    })?;
-            let band =
-                id_to_index
-                    .get(&first)
-                    .copied()
-                    .ok_or(VertexNodeMapError::NodeOutOfBand {
-                        geoset: gi,
-                        node: first,
-                        band_size,
-                    })?;
-            palette_band.push(band);
+            let mut band_group: Vec<usize> = Vec::with_capacity(members.len());
+            for &node in members.iter() {
+                let band =
+                    id_to_index
+                        .get(&node)
+                        .copied()
+                        .ok_or(VertexNodeMapError::NodeOutOfBand {
+                            geoset: gi,
+                            node,
+                            band_size,
+                        })?;
+                band_group.push(band);
+            }
+            if band_group.is_empty() {
+                return Err(VertexNodeMapError::GroupIndexOutOfRange {
+                    geoset: gi,
+                    group: palette_band.len() as u8,
+                    group_count: groups.len(),
+                });
+            }
+            palette_band.push(band_group);
         }
         for k in 0..gs.positions.len() {
             let g = gs.matrix_indices.get(k).copied().unwrap_or(0);
-            let band =
-                *palette_band
+            let group =
+                palette_band
                     .get(g as usize)
                     .ok_or(VertexNodeMapError::GroupIndexOutOfRange {
                         geoset: gi,
                         group: g,
                         group_count: groups.len(),
                     })?;
-            if groups[g as usize].len() > 1 {
+            if group.len() > 1 {
                 map.multi_group_vertices += 1;
             }
             map.group_of_vertex.push(g);
-            map.geoset_of_vertex.push(map.palette_nodes.len());
-            map.node_of_vertex.push(band as u16);
+            map.geoset_of_vertex.push(map.palette_members.len());
+            // 审计兼容视图：单骨组=组员；多骨组=首组员（非构建源，见字段注）。
+            map.node_of_vertex.push(group[0] as u16);
         }
-        map.palette_nodes.push(palette_band);
+        map.palette_members.push(palette_band);
     }
     Ok(map)
 }
@@ -733,6 +940,9 @@ mod tests {
         assert!((m[0] - 1.0).abs() < 1e-6 && m[1].abs() < 1e-6);
     }
 
+    /// 边界采样（E-0276 事实①分派语义勘正后口径）：**lineType 0/默认=帧A
+    /// 值保持**（旧「0=线性」承载就地勘正——分派体 default 支=帧A直取）；
+    /// 1=线性；界外=帧值直取。
     #[test]
     fn track_sample_bounds() {
         let k = crate::model::KeyTrackF32 {
@@ -751,12 +961,19 @@ mod tests {
                 },
             ],
         };
+        // lt0/默认=帧A值保持（中点不再线性）。
         let mid = sample_track(&k, 500.0);
-        assert_eq!(mid, vec![5.0, 10.0, 15.0]);
+        assert_eq!(mid, vec![0.0, 0.0, 0.0], "default 支=帧A值保持");
         let before = sample_track(&k, -10.0);
         assert_eq!(before, vec![0.0, 0.0, 0.0]);
         let after = sample_track(&k, 5000.0);
         assert_eq!(after, vec![10.0, 20.0, 30.0]);
+        // lt1=线性（中点 (5,10,15)）。
+        let lin = crate::model::KeyTrackF32 {
+            line_type: 1,
+            ..k.clone()
+        };
+        assert_eq!(sample_track(&lin, 500.0), vec![5.0, 10.0, 15.0]);
     }
 
     #[test]
@@ -892,8 +1109,8 @@ mod tests {
     }
 
     /// 组链解析（FUN_6f749c10 语义消费）：GNDX=组下标→组员节点带下标；
-    /// 非恒等映射（组0 员=255——直寻承载的错骨面修复）+多骨组首员承载
-    /// +审计计数+失败三面。
+    /// 非恒等映射（组0 员=255——直寻承载的错骨面修复）+多骨组全员表
+    /// +审计计数+失败三面（节点门=全员校验——E-0276 组合消费面）。
     #[test]
     fn vertex_node_map_group_chain() {
         let mut m = MdlxModel::default();
@@ -909,7 +1126,7 @@ mod tests {
         gs.positions = vec![[0.0; 3]; 4];
         gs.indices = vec![0, 1, 2];
         // 组表：组0=[255] 单员、组1=[0,255] 双员（首员 0≠组下标 1——
-        // 非恒等映射+多骨组首员承载双证）。
+        // 非恒等映射+多骨组全员表双证）。
         gs.matrix_indices = vec![0, 1, 0, 0];
         gs.matrix_group_counts = vec![1, 2];
         gs.matrix_nodes = vec![255, 0, 255];
@@ -917,16 +1134,17 @@ mod tests {
         let sk = Skeleton::build(&m);
         assert_eq!(sk.node_count(), 256);
         let map = resolve_vertex_nodes(&m, &sk).expect("组链解析");
+        // 审计兼容视图：单骨组=组员、多骨组=首组员（非构建源——E-0276 注记）。
         assert_eq!(map.node_of_vertex, &[255, 0, 255, 255]);
         assert_eq!(map.multi_group_vertices, 1, "仅 GNDX=1 顶点入多骨组");
-        // 0x30 调色板输入视图（E-0260 ②消费）：GNDX 原值+几何集序+构建侧
-        // 首员带下标表（组0=[255]→带255；组1=[0,255]→首员 0→带0）。
+        // 0x30 调色板输入视图（E-0276 事实④组合消费面）：GNDX 原值+几何
+        // 集序+构建侧**全员表**（组0=[255]；组1=[0,255] 序保持 MATS 域序）。
         assert_eq!(map.group_of_vertex, &[0, 1, 0, 0], "GNDX 原值直索引");
         assert_eq!(map.geoset_of_vertex, &[0, 0, 0, 0], "单几何集带选通");
         assert_eq!(
-            map.palette_nodes,
-            vec![vec![255, 0]],
-            "首员承载（U-① 注记）"
+            map.palette_members,
+            vec![vec![vec![255], vec![0, 255]]],
+            "全员表（E-0276 定谳组合输入）"
         );
         // 失败三面。
         let mut bad = m.clone();
@@ -939,8 +1157,10 @@ mod tests {
                 group_count: 2,
             })
         );
+        // 节点门=全员校验：非首员越带同拒（E-0276 组合消费——旧承载仅查
+        // 首员的空洞）。
         let mut bad = m.clone();
-        bad.geosets[0].matrix_nodes = vec![255, 300, 0]; // 300 越带 256。
+        bad.geosets[0].matrix_nodes = vec![255, 0, 300]; // 300 越带 256（组1 末员）。
         assert_eq!(
             resolve_vertex_nodes(&bad, &sk),
             Err(VertexNodeMapError::NodeOutOfBand {
@@ -967,5 +1187,245 @@ mod tests {
             resolve_vertex_nodes(&none, &sk0).unwrap(),
             VertexNodeMap::default()
         );
+    }
+
+    /// E-0276 事实① 基表字节锚：四行系数=0x6fb6a8b0/0x6fb6a8f0 直读值；
+    /// Horner 展开=闭式多项式（独立计算对拍——非同式复制）。
+    #[test]
+    fn basis_tables_bytes_and_horner() {
+        assert_eq!(BASIS_TABLE_HERMITE, 0x6fb6_a8b0);
+        assert_eq!(BASIS_TABLE_BEZIER, 0x6fb6_a8f0);
+        assert_eq!(FN_INTERP_DISPATCH, 0x6f77_a720);
+        assert_eq!(FN_SPAN_WRAP, 0x6f78_a1b0);
+        assert_eq!(FN_BASIS_HORNER, 0x6f78_97f0);
+        assert_eq!(FN_LINEAR_EVAL, 0x6f78_9510);
+        // Hermite 行值（raw e0276r read_bytes 128B 解码 32 float 行 0..3）。
+        assert_eq!(
+            HERMITE_BASIS,
+            [
+                [2.0, -3.0, 0.0, 1.0],
+                [1.0, -2.0, 1.0, 0.0],
+                [1.0, -1.0, 0.0, 0.0],
+                [-2.0, 3.0, 0.0, 0.0]
+            ]
+        );
+        // Bezier(Bernstein) 行值（同读行 4..7=@0x6fb6a8f0）。
+        assert_eq!(
+            BEZIER_BASIS,
+            [
+                [-1.0, 3.0, -3.0, 1.0],
+                [3.0, -6.0, 3.0, 0.0],
+                [-3.0, 3.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0]
+            ]
+        );
+        // Horner=闭式对拍（独立多项式求值——t 采样含 0/½/1 与非对称点）。
+        for t in [0.0f32, 0.25, 1.0 / 3.0, 0.5, 0.75, 1.0] {
+            let (t2, t3) = (t * t, t * t * t);
+            // Hermite 闭式。
+            let h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
+            let h10 = t3 - 2.0 * t2 + t;
+            let h01 = t3 - t2;
+            let h11 = -2.0 * t3 + 3.0 * t2;
+            assert!(
+                (basis_row(&HERMITE_BASIS[0], t) - h00).abs() < 1e-6,
+                "h00@t={t}"
+            );
+            assert!(
+                (basis_row(&HERMITE_BASIS[1], t) - h10).abs() < 1e-6,
+                "h10@t={t}"
+            );
+            assert!(
+                (basis_row(&HERMITE_BASIS[2], t) - h01).abs() < 1e-6,
+                "h01@t={t}"
+            );
+            assert!(
+                (basis_row(&HERMITE_BASIS[3], t) - h11).abs() < 1e-6,
+                "h11@t={t}"
+            );
+            // Bernstein 闭式。
+            let b0 = (1.0 - t) * (1.0 - t) * (1.0 - t);
+            let b1 = 3.0 * t * (1.0 - t) * (1.0 - t);
+            let b2 = 3.0 * t * t * (1.0 - t);
+            let b3 = t3;
+            assert!(
+                (basis_row(&BEZIER_BASIS[0], t) - b0).abs() < 1e-6,
+                "B0@t={t}"
+            );
+            assert!(
+                (basis_row(&BEZIER_BASIS[1], t) - b1).abs() < 1e-6,
+                "B1@t={t}"
+            );
+            assert!(
+                (basis_row(&BEZIER_BASIS[2], t) - b2).abs() < 1e-6,
+                "B2@t={t}"
+            );
+            assert!(
+                (basis_row(&BEZIER_BASIS[3], t) - b3).abs() < 1e-6,
+                "B3@t={t}"
+            );
+            // 分割恒一（Bezier 四基和=1）；Hermite 值基恒等 φ0+φ3=1
+            // （切线基 h10+h01=t(2t−1)(t−1) 非恒零——仅端点/中点过零）。
+            assert!(
+                (b0 + b1 + b2 + b3 - 1.0).abs() < 1e-6,
+                "Bernstein 和=1@t={t}"
+            );
+            assert!((h00 + h11 - 1.0).abs() < 1e-6, "h00+h11=1@t={t}");
+        }
+    }
+
+    /// E-0276 事实① 分派语义逐值：0/默认=帧A保持、1=线性、2=Hermite、
+    /// 3=Bezier、>3=不写（帧A承载注记）；端点穿性质（t=0/1→帧值）与
+    /// 非对称切线中值（两表可区分——防对调回归）。
+    #[test]
+    fn interp_dispatch_pair_values() {
+        // dim1 帧对（asm 钉语境：+4 value、+8 inTan、+0xc outTan）。
+        let frame = |time: u32, value: f32, in_t: f32, out_t: f32| crate::model::KeyFrameF32 {
+            time,
+            values: vec![value],
+            tangents: vec![in_t, out_t],
+        };
+        let a = frame(0, 0.0, -9.0, 10.0);
+        let b = frame(1000, 4.0, 0.0, 8.0);
+        // 0/默认：帧A值保持。
+        assert_eq!(eval_pair(0, &a, &b, 0.5), vec![0.0]);
+        // >3：不写 out（帧A承载注记，语料零样本）。
+        assert_eq!(eval_pair(4, &a, &b, 0.5), vec![0.0]);
+        // 1：线性中点=2。
+        assert_eq!(eval_pair(1, &a, &b, 0.5), vec![2.0]);
+        // 端点穿性质（两样条基同过控制点值）。
+        assert_eq!(eval_pair(2, &a, &b, 0.0), vec![0.0]);
+        assert_eq!(eval_pair(2, &a, &b, 1.0), vec![4.0]);
+        assert_eq!(eval_pair(3, &a, &b, 0.0), vec![0.0]);
+        assert_eq!(eval_pair(3, &a, &b, 1.0), vec![4.0]);
+        // 中值手算（a.value=0, a.outTan=10, b.inTan=0, b.value=4）：
+        // Hermite@0.5：φ=(0.5, 0.125, −0.125, 0.5)→0+10·0.125+0+4·0.5=3.25。
+        assert!((eval_pair(2, &a, &b, 0.5)[0] - 3.25).abs() < 1e-6);
+        // Bezier@0.5：φ=(0.125, 0.375, 0.375, 0.125)→10·0.375+4·0.125=4.25。
+        assert!((eval_pair(3, &a, &b, 0.5)[0] - 4.25).abs() < 1e-6);
+        // @0.25 手算：Hermite φ=(0.84375, 0.140625, −0.046875, 0.15625)
+        // →10·0.140625+4·0.15625=2.03125；Bezier φ=(0.421875, 0.421875,
+        // 0.140625, 0.015625)→10·0.421875+4·0.015625=4.28125。
+        assert!((eval_pair(2, &a, &b, 0.25)[0] - 2.03125).abs() < 1e-6);
+        assert!((eval_pair(3, &a, &b, 0.25)[0] - 4.28125).abs() < 1e-6);
+        // 回绕跨度（FUN_6f78a1b0）：正跨度直返、负跨度 +dur、零保持。
+        assert_eq!(wrap_span(100, 300, 1000), 200);
+        assert_eq!(wrap_span(900, 100, 1000), 200, "回绕：100−900+1000");
+        assert_eq!(wrap_span(500, 500, 1000), 0);
+    }
+
+    /// E-0276 事实① 帧内比例驱动（sample_track→eval_pair 接线）：非整
+    /// 比例点按 (t−t(a))/span 进基；轨道级线性回归不变。
+    #[test]
+    fn sample_track_basis_wiring() {
+        let k = crate::model::KeyTrackF32 {
+            line_type: 2,
+            global_seq_id: 0xffff_ffff,
+            frames: vec![
+                crate::model::KeyFrameF32 {
+                    time: 0,
+                    values: vec![0.0],
+                    tangents: vec![-9.0, 10.0],
+                },
+                crate::model::KeyFrameF32 {
+                    time: 2000,
+                    values: vec![4.0],
+                    tangents: vec![0.0, 8.0],
+                },
+            ],
+        };
+        // t=500→f=0.25（同 interp_dispatch_pair_values 手算 2.03125）。
+        assert!((sample_track(&k, 500.0)[0] - 2.03125).abs() < 1e-6);
+        // 边界=帧值直取（尾帧保持承载）。
+        assert_eq!(sample_track(&k, 0.0), vec![0.0]);
+        assert_eq!(sample_track(&k, 2000.0), vec![4.0]);
+        assert_eq!(sample_track(&k, 9999.0), vec![4.0]);
+        // 线性轨道回归（既有 track_sample_bounds 语义不漂移）。
+        let lin = crate::model::KeyTrackF32 {
+            line_type: 1,
+            global_seq_id: 0xffff_ffff,
+            frames: vec![
+                crate::model::KeyFrameF32 {
+                    time: 0,
+                    values: vec![0.0, 0.0, 0.0],
+                    tangents: vec![],
+                },
+                crate::model::KeyFrameF32 {
+                    time: 1000,
+                    values: vec![10.0, 20.0, 30.0],
+                    tangents: vec![],
+                },
+            ],
+        };
+        assert_eq!(sample_track(&lin, 500.0), vec![5.0, 10.0, 15.0]);
+    }
+
+    /// E-0276 事实④ 多骨组组合钉值：1/2/3/≥4 员分支逐分量（含平移列）
+    /// 等权平均；3 员=×0.3333333f32（字节钉常量非 1/3）；≥4 员=累加÷N。
+    #[test]
+    fn multi_group_combine_pinned_values() {
+        // 三成员平移各异、基向量恒等——平均语义只看逐分量。
+        let mk = |x: f32| {
+            let mut m = IDENTITY;
+            m[12] = x;
+            m
+        };
+        let world = [mk(0.0), mk(3.0), mk(9.0), mk(30.0), mk(70.0)];
+        let translation = |e: &PaletteEntry| [e[9], e[10], e[11]];
+        // 1 员=直拷。
+        assert_eq!(
+            translation(&palette_entry_for_group(&[1], &world)),
+            [3.0, 0.0, 0.0]
+        );
+        // 2 员=(A+B)×0.5：(3+9)/2=6。
+        assert_eq!(
+            translation(&palette_entry_for_group(&[1, 2], &world)),
+            [6.0, 0.0, 0.0]
+        );
+        // 3 员=(A+B+C)×0.3333333（字节钉常量 0x3EAAAAAA——**非 1/3 f32**）：
+        // 成员 [0,1,3] 平移 (0,3,30)→33.0×0.3333333f32 舍入到
+        // 10.9999990463（0x412FFFFF，≠11.0）；若为 1/3 f32（0x3EAAAAAB）
+        // 则恰=11.0——**常量对调即红**的钉值。
+        let e3 = palette_entry_for_group(&[0, 1, 3], &world);
+        assert_eq!(translation(&e3), [33.0f32 * MULTI_GROUP_DIV3, 0.0, 0.0]);
+        assert_eq!((33.0f32 * MULTI_GROUP_DIV3).to_bits(), 0x412F_FFFF);
+        // ≥4 员=首员+累加÷N：(3+9+30+70)/4=28。
+        assert_eq!(
+            translation(&palette_entry_for_group(&[1, 2, 3, 4], &world)),
+            [28.0, 0.0, 0.0]
+        );
+        // 基向量分量同平均（平移非特例——含平移分量定谳）。
+        let rot_world = {
+            let mut w = world;
+            w[0] = {
+                let mut m = IDENTITY;
+                m[0] = 4.0;
+                m
+            };
+            w[1] = {
+                let mut m = IDENTITY;
+                m[0] = 8.0;
+                m
+            };
+            w
+        };
+        let e2 = palette_entry_for_group(&[0, 1], &rot_world);
+        assert_eq!(e2[0], 6.0, "基向量 e[0]=(4+8)×0.5");
+        // 组合≠矩阵积（平移非线性）与≠首员（E-0276 定谳双反例）：
+        // 首员承载=3、矩阵积（A·B⁻¹形）≠6——本断言锁平均语义。
+        assert_ne!(
+            translation(&palette_entry_for_group(&[1, 2], &world))[0],
+            3.0
+        );
+        // 带构建：逐组同源（build_palette_band）。
+        let band = build_palette_band(&[vec![1], vec![1, 2]], &world);
+        assert_eq!(band.len(), 2);
+        assert_eq!(translation(&band[1]), [6.0, 0.0, 0.0]);
+        // 常量字节锚：0.3333333f32=0x3EAAAAAA（非 1/3 的 0x3EAAAAAB）。
+        assert_eq!(MULTI_GROUP_DIV3.to_bits(), 0x3EAA_AAAA);
+        assert_eq!(FN_MULTI_GROUP_COMBINE, 0x6f12_e200);
+        assert_eq!(FN_PALETTE_WRITE, 0x6f12_e600);
+        assert_eq!(MULTI3_CONST_ADDR, 0x6f96_183c);
+        assert_eq!(MULTI2_CONST_ADDR, 0x6f95_0d88);
     }
 }

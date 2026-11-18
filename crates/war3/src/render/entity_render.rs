@@ -30,9 +30,7 @@
 //! 双编译形态退役，测试经 `war3::render::entity_render` 正式引用）。
 
 use crate::model::MdlxModel;
-use crate::render::anima::{
-    palette_transform_vertex, xform_to_palette_entry, Skeleton, VertexNodeMap, Xform,
-};
+use crate::render::anima::{palette_transform_vertex, Skeleton, VertexNodeMap, Xform};
 use crate::render::entity_binding::{
     first_loop_sequence, ModelBindingPlan, ModelSource, ModelTransform, SequenceBinding,
 };
@@ -439,26 +437,19 @@ impl EntityRenderRegistry {
         } else {
             (0, Vec::new())
         };
-        // 蒙皮（模型局部域，**0x30 调色板路径**——E-0260 ②消费：逐几何
-        // 集调色板带〔条目=首员世界变换，U-① 未定谳承载〕→逐顶点 GNDX
-        // u8 直索引→行·(x,y,z)+平移；零加权）→ 静态放置变换 T·Rz·S（世界
-        // 域）、UV 不变。旧入口 transform=单位：apply 逐值恒等（scale=1/
-        // rot=0/trans=0），既有 8 测真值不漂移。变换在蒙皮后施加（骨骼
-        // 姿态→世界摆放）。
+        // 蒙皮（模型局部域，**0x30 调色板路径**——E-0260 ②消费+E-0276
+        // 事实④组合升级：逐几何集调色板带〔条目=**组成员逐分量等权平均**
+        // （FUN_6f12e200 全分支定谳）〕→逐顶点 GNDX u8 直索引→行·(x,y,z)
+        // +平移；零加权）→ 静态放置变换 T·Rz·S（世界域）、UV 不变。旧入口
+        // transform=单位：apply 逐值恒等（scale=1/rot=0/trans=0），既有 8 测
+        // 真值不漂移。变换在蒙皮后施加（骨骼姿态→世界摆放）。
         let vertices: Vec<[f32; 5]> = if b.animated {
+            // 调色板带（单一源 [`anima::build_palette_band`]）。
             let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = b
                 .vertex_nodes
-                .palette_nodes
+                .palette_members
                 .iter()
-                .map(|band| {
-                    band.iter()
-                        .map(|&n| {
-                            xform_to_palette_entry(
-                                world.get(n).unwrap_or(&crate::render::anima::IDENTITY),
-                            )
-                        })
-                        .collect()
-                })
+                .map(|band| crate::render::anima::build_palette_band(band, &world))
                 .collect();
             b.mesh
                 .vertices

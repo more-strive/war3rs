@@ -1,12 +1,15 @@
-//! E-0260 ②消费·0x30 蒙皮调色板路径锚值验收（W2 写码班线B；2026-11-17）。
+//! E-0260 ②消费·0x30 蒙皮调色板路径锚值验收（W2 写码班线B；2026-11-17；
+//! **2026-11-18 E-0276 事实④组合升级**——多骨组条目=成员逐分量等权平均）。
 //!
 //! 消费证据（零新 REA job，纯消费）：
 //! - **E-0260 ②**：FUN_6f0f1370 蒙皮核逐式转录——逐顶点 u8 索引（GNDX）
 //!   →调色板条目 `[palette]+idx*0x30`（12 浮点=4x3 列主序：三基列+平移列）
 //!   →`out=行·(x,y,z)+平移`；法线=同矩阵免平移；**顶点级零多骨加权定谳**
 //!   （u8 直索引，无权重域无混合算术）。
-//! - **E-0260 ③**：多骨组语义唯一落点=调色板构建侧（组合积 vs 首员承载
-//!   U-① 未定谳）——本面首员承载+审计注记原样，不升级不定谳。
+//! - **E-0260 ③+E-0276 事实④**（E-0265 U-① 收口）：多骨组语义唯一落点=
+//!   调色板构建侧——FUN_6f12e200 全分支=**逐分量等权平均**（1 员直拷/
+//!   2 员 ×0.5/3 员 ×0.3333333f32/≥4 员累加÷N），非矩阵积、非首员承载
+//!   （旧「首员承载」就地证伪改判——组员全员表承载）。
 //! - **E-0235 组链消费刀/ak 班**：GNDX→MTGC/MATS→节点带三段间接链+
 //!   装载侧 0x18 步 `{值,长,u16 指针}` 带。
 //!
@@ -15,8 +18,9 @@
 //!    ——调色板带/条目/多骨顶点/GNDX 域（真值探针 `D:/Temp/e0260_anchor`
 //!    一次性对拍在案：MainMenu3d 33 集 529 组 GNDX max 129 多骨顶点 910；
 //!    ArchMage 3 集 92 组多骨 274；_exp 多骨 2687=bin MODEL3D-SKEL 行对合）；
-//! 2. 交叉对拍（真档 t=0 全顶点：0x30 调色板路径≡带下标路径——同一首员
-//!    矩阵的公式等价，双路径同锚 e235u raw）；
+//! 2. 交叉对拍（真档 t=0 全顶点：单骨组顶点=0x30 调色板路径≡带下标路径
+//!    〔同矩阵公式等价〕；多骨组顶点=调色板路径≡**独立重算等权平均**
+//!    〔E-0276 事实④〕）；
 //! 3. 世界帧模型层结构化统计（FrameOutcome+`Model3dRenderer` 调色板统计
 //!    访问器——WARP 离屏组合帧，模型 pass 独占）。
 
@@ -28,9 +32,7 @@ use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::anima::{resolve_vertex_nodes, Skeleton};
 use war3::render::frame3d::{Frame3d, FrameOutcome, ModelSlot, RenderFrame};
 use war3::render::frameui::DrawList;
-use war3::render::model3d::{
-    Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
-};
+use war3::render::model3d::{Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
 use war3::render::pollster;
 use war3::render::wgpu;
 
@@ -95,9 +97,9 @@ fn parse_or_skip(bytes: &[u8]) -> Option<war3::model::MdlxModel> {
 // ─────────────────────────
 
 /// MainMenu3d 真档锚：33 消费几何集=33 调色板带；条目总数 529=ΣMTGC；
-/// GNDX 域 max=129；多骨组顶点 910（首员承载审计面）；锚几何集组表
+/// GNDX 域 max=129；多骨组顶点 910（等权平均组合审计面）；锚几何集组表
 /// （集0 单组 [0]；集4 126 组、组0=[255]、组1=[255,256]——组链消费刀
-/// 非恒等映射锚）。
+/// 非恒等映射锚；E-0276 全员表承载）。
 #[test]
 fn palette_group_anchors_mainmenu3d() {
     let Some(data) = extract_model(
@@ -114,18 +116,18 @@ fn palette_group_anchors_mainmenu3d() {
     let skeleton = Skeleton::build(&model);
     let map = resolve_vertex_nodes(&model, &skeleton).expect("组链解析");
     assert_eq!(
-        map.palette_nodes.len(),
+        map.palette_members.len(),
         33,
         "调色板带数=消费几何集数（刀2 parts 锚同源）"
     );
-    let entries: usize = map.palette_nodes.iter().map(Vec::len).sum();
+    let entries: usize = map.palette_members.iter().map(Vec::len).sum();
     assert_eq!(entries, 529, "调色板条目总数=ΣMTGC（真值探针锚）");
     assert_eq!(map.multi_group_vertices, 910, "多骨组顶点（审计面）");
     // GNDX 直索引域：逐顶点组下标落带内（u8 原值域）。
     let gndx_max = map.group_of_vertex.iter().copied().max().unwrap_or(0);
     assert_eq!(usize::from(gndx_max), 129, "GNDX max（真值探针锚）");
     for (i, &g) in map.group_of_vertex.iter().enumerate() {
-        let band = &map.palette_nodes[map.geoset_of_vertex[i]];
+        let band = &map.palette_members[map.geoset_of_vertex[i]];
         assert!(
             (g as usize) < band.len(),
             "GNDX={} 越集 {} 组数 {}",
@@ -134,25 +136,31 @@ fn palette_group_anchors_mainmenu3d() {
             band.len()
         );
     }
-    // 带下标视图与调色板视图同源（首员一致）：node_of_vertex==palette_band[g]。
+    // 带下标审计视图与全员表同源：node_of_vertex==palette_members[s][g][0]
+    // （首组员——审计兼容面，非构建源）。
     for (i, &n) in map.node_of_vertex.iter().enumerate() {
         let s = map.geoset_of_vertex[i];
         let g = map.group_of_vertex[i] as usize;
         assert_eq!(
             usize::from(n),
-            map.palette_nodes[s][g],
-            "顶点 {i}：带下标视图=调色板首员视图"
+            map.palette_members[s][g][0],
+            "顶点 {i}：带下标视图=组员表首员（审计）"
         );
     }
-    // 锚几何集组表（真值探针锚；MainMenu3d 带零跳=带下标==objectId）。
-    assert_eq!(map.palette_nodes[0], vec![0], "集0 单组 [node0]");
-    assert_eq!(map.palette_nodes[4].len(), 126, "集4 组数");
-    assert_eq!(map.palette_nodes[4][0], 255, "集4 组0=[255]");
-    assert_eq!(map.palette_nodes[4][1], 255, "集4 组1=[255,256] 首员 255");
+    // 锚几何集组表（真值探针锚；MainMenu3d 带零跳=带下标==objectId；
+    // E-0276 全员表——组1=[255,256] 完整组员序）。
+    assert_eq!(map.palette_members[0], vec![vec![0]], "集0 单组 [node0]");
+    assert_eq!(map.palette_members[4].len(), 126, "集4 组数");
+    assert_eq!(map.palette_members[4][0], vec![255], "集4 组0=[255]");
+    assert_eq!(
+        map.palette_members[4][1],
+        vec![255, 256],
+        "集4 组1=[255,256]"
+    );
 }
 
-/// HeroArchMage 真档锚：3 带/92 条目/多骨 274；集0 79 组、组0=[1,2]
-/// 首员 1（多骨组首员承载锚——非恒等映射常态）。
+/// HeroArchMage 真档锚：3 带/92 条目/多骨 274；集0 79 组、组0=[1,2]、
+/// 组1=[1,2,13,14]（多骨组全员表锚——非恒等映射常态；首员=节点 1）。
 #[test]
 fn palette_group_anchors_archmage() {
     let Some(data) = extract_model(
@@ -168,26 +176,36 @@ fn palette_group_anchors_archmage() {
     };
     let skeleton = Skeleton::build(&model);
     let map = resolve_vertex_nodes(&model, &skeleton).expect("组链解析");
-    assert_eq!(map.palette_nodes.len(), 3, "带数=消费几何集数");
-    let entries: usize = map.palette_nodes.iter().map(Vec::len).sum();
+    assert_eq!(map.palette_members.len(), 3, "带数=消费几何集数");
+    let entries: usize = map.palette_members.iter().map(Vec::len).sum();
     assert_eq!(entries, 92, "条目总数=ΣMTGC");
     assert_eq!(map.multi_group_vertices, 274, "多骨组顶点（审计面）");
-    assert_eq!(map.palette_nodes[0].len(), 79, "集0 组数");
-    // 组0=[1,2]→首员 1；组1=[1,2,13,14]→首员 1（带 id→下标经查表）。
-    let band_of_1 = skeleton
-        .band_ids()
-        .iter()
-        .position(|&id| id == 1)
-        .expect("节点 id 1 在带");
-    assert_eq!(map.palette_nodes[0][0], band_of_1, "集0 组0 首员=节点1");
-    assert_eq!(map.palette_nodes[0][1], band_of_1, "集0 组1 首员=节点1");
-    // 首顶点带下标=其 GNDX 组的首员带下标（同源不变式；真档首顶点
+    assert_eq!(map.palette_members[0].len(), 79, "集0 组数");
+    // 组0=[1,2]；组1=[1,2,13,14]（带 id→下标经查表——非零跳带的查表面）。
+    let band_of = |id: u32| {
+        skeleton
+            .band_ids()
+            .iter()
+            .position(|&b| b == id)
+            .unwrap_or_else(|| panic!("节点 id {id} 在带"))
+    };
+    assert_eq!(
+        map.palette_members[0][0],
+        vec![band_of(1), band_of(2)],
+        "集0 组0=[1,2] 全员表"
+    );
+    assert_eq!(
+        map.palette_members[0][1],
+        vec![band_of(1), band_of(2), band_of(13), band_of(14)],
+        "集0 组1=[1,2,13,14] 全员表"
+    );
+    // 首顶点带下标=其 GNDX 组的首组员（审计同源不变式；真档首顶点
     // GNDX=30 非组0——组表锚不依赖首顶点假设）。
     let g0 = map.group_of_vertex[0] as usize;
     assert_eq!(
         usize::from(map.node_of_vertex[0]),
-        map.palette_nodes[0][g0],
-        "首顶点带下标=组链首员（同源）"
+        map.palette_members[0][g0][0],
+        "首顶点带下标=组链首员（审计同源）"
     );
 }
 
@@ -195,9 +213,11 @@ fn palette_group_anchors_archmage() {
 // 2. 交叉对拍（0x30 调色板路径≡带下标路径）
 // ─────────────────────────
 
-/// 真档 t=0 全顶点对拍：调色板条目（首员世界变换折算）×palette_transform_
-/// vertex ≡ skin_vertex（同首员带下标）——两路径同为 e235u raw 锚定的同一
-/// 矩阵乘式（E-0260 ② 位置臂），条目平移列=世界矩阵第 3 列逐顶点抽查。
+/// 真档 t=0 全顶点对拍（E-0276 事实④组合升级）：**单骨组顶点**=调色板
+/// 条目（成员世界变换折算）×palette_transform_vertex ≡ skin_vertex（同
+/// 带下标——两路径同为 e235u raw 锚定的同一矩阵乘式）；**多骨组顶点**=
+/// 调色板路径 ≡ 独立重算**等权平均**（成员条目逐分量 (A+B)×0.5 /
+/// (A+B+C)×0.3333333f32 / ≥4 累加÷N）。
 #[test]
 fn palette_path_matches_band_path_real_file() {
     let Some(data) = extract_model(
@@ -214,58 +234,102 @@ fn palette_path_matches_band_path_real_file() {
     let skeleton = Skeleton::build(&model);
     let map = resolve_vertex_nodes(&model, &skeleton).expect("组链解析");
     let world = skeleton.evaluate(0.0);
-    // 调色板带（消费面同式：render_animated/entity_render::snapshot 单源）。
+    // 调色板带（消费面同源：render_animated/entity_render::snapshot 单源
+    // build_palette_band——E-0276 事实④组合）。
     let palette: Vec<Vec<war3::render::anima::PaletteEntry>> = map
-        .palette_nodes
+        .palette_members
         .iter()
-        .map(|band| {
-            band.iter()
-                .map(|&n| {
-                    war3::render::anima::xform_to_palette_entry(
-                        world.get(n).expect("resolve 已守带界"),
-                    )
-                })
-                .collect()
-        })
+        .map(|band| war3::render::anima::build_palette_band(band, &world))
         .collect();
     let mut vi = 0usize;
+    let mut multi_checked = 0usize;
     for gs in &model.geosets {
         if gs.positions.is_empty() || gs.indices.is_empty() {
             continue;
         }
-        for (k, v) in gs.positions.iter().enumerate() {
+        for v in gs.positions.iter() {
             let s = map.geoset_of_vertex[vi];
             // 组下标与带下标视图同为全局顶点序（resolve 单走查串接序）。
             let g = map.group_of_vertex[vi] as usize;
-            let _ = k;
-            let entry = &palette[s][g];
-            let via_palette =
-                war3::render::anima::palette_transform_vertex(entry, *v);
-            let via_band = war3::render::anima::skin_vertex(
-                *v,
-                map.node_of_vertex[vi],
-                &world,
-            );
-            assert_eq!(via_palette, via_band, "顶点 {vi}：调色板路径≡带下标路径");
+            let members = &map.palette_members[s][g];
+            let via_palette = war3::render::anima::palette_transform_vertex(&palette[s][g], *v);
+            if members.len() == 1 {
+                let via_band = war3::render::anima::skin_vertex(*v, map.node_of_vertex[vi], &world);
+                assert_eq!(
+                    via_palette, via_band,
+                    "顶点 {vi}（单骨组）：调色板路径≡带下标路径"
+                );
+            } else {
+                // 多骨组=独立重算等权平均（E-0276 事实④——分支式与产品
+                // 单源不同路：此处显式重演分支算术）。
+                let entry_of = |n: usize| {
+                    war3::render::anima::xform_to_palette_entry(
+                        world.get(n).expect("resolve 已守带界"),
+                    )
+                };
+                let expected = match members.len() {
+                    2 => {
+                        let (a, b) = (entry_of(members[0]), entry_of(members[1]));
+                        let mut e = [0.0f32; 12];
+                        for i in 0..12 {
+                            e[i] = (a[i] + b[i]) * 0.5;
+                        }
+                        e
+                    }
+                    3 => {
+                        let (a, b, c) = (
+                            entry_of(members[0]),
+                            entry_of(members[1]),
+                            entry_of(members[2]),
+                        );
+                        let mut e = [0.0f32; 12];
+                        for i in 0..12 {
+                            e[i] = (a[i] + b[i] + c[i]) * 0.3333333_f32;
+                        }
+                        e
+                    }
+                    n => {
+                        let mut e = entry_of(members[0]);
+                        for &m in &members[1..] {
+                            let em = entry_of(m);
+                            for i in 0..12 {
+                                e[i] += em[i];
+                            }
+                        }
+                        for x in e.iter_mut() {
+                            *x = ((*x as f64) / (n as f64)) as f32;
+                        }
+                        e
+                    }
+                };
+                let via_expected = war3::render::anima::palette_transform_vertex(&expected, *v);
+                assert_eq!(
+                    via_palette,
+                    via_expected,
+                    "顶点 {vi}（多骨组 {} 员）：调色板路径≡等权平均",
+                    members.len()
+                );
+                multi_checked += 1;
+            }
             vi += 1;
         }
     }
     assert_eq!(vi, 9_307, "全顶点覆盖（刀2 锚）");
-    // 条目平移列=首员世界矩阵第 3 列（锚组抽查：集0 组0→带0；集4 组0/组1
-    // →带255——组链锚首员）。
-    let check_translation = |s: usize, g: usize| {
-        let e = &palette[s][g];
-        let w = &world[map.palette_nodes[s][g]];
+    assert_eq!(multi_checked, 910, "多骨组顶点全覆盖（审计计数对合）");
+    // 条目平移列锚：单骨组集0 组0=世界[带0]第 3 列；多骨组集4 组1=[255,256]
+    // =两成员第 3 列平均（E-0276 事实④含平移分量定谳）。
+    let e000 = &palette[0][0];
+    assert_eq!(e000[9..12], [world[0][12], world[0][13], world[0][14]]);
+    let e41 = &palette[4][1];
+    for i in 0..3 {
+        // 条目平移列=条目 [9..12]；Xform 平移列=m[12..15]（两布局索引差）。
+        let avg = (world[255][12 + i] + world[256][12 + i]) * 0.5;
         assert_eq!(
-            e[9..12],
-            [w[12], w[13], w[14]],
-            "集{s} 组{g} 平移列=世界[带{}]第 3 列",
-            map.palette_nodes[s][g]
+            e41[9 + i],
+            avg,
+            "集4 组1 平移分量 {i}=成员 255/256 平均（含平移列）"
         );
-    };
-    check_translation(0, 0);
-    check_translation(4, 0);
-    check_translation(4, 1);
+    }
 }
 
 // ─────────────────────────
@@ -281,10 +345,9 @@ fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
         apply_limit_buckets: false,
     })) {
         Ok(adapter) => {
-            let (device, queue) = pollster::block_on(
-                adapter.request_device(&wgpu::DeviceDescriptor::default()),
-            )
-            .expect("request_device");
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
             Some((device, queue))
         }
         Err(e) => {
@@ -315,8 +378,7 @@ fn world_frame_model_layer_statistics() {
     };
     let mesh = ModelMesh::build(&model);
     let skeleton = Skeleton::build(&model);
-    let vertex_nodes =
-        resolve_vertex_nodes(&model, &skeleton).expect("组链解析");
+    let vertex_nodes = resolve_vertex_nodes(&model, &skeleton).expect("组链解析");
     // 白垫纹理载荷（TEXS 路径索引对齐——frame3d 前置检消费；解码面非本刀）。
     let pads: Vec<TexturePayload> = mesh
         .texture_paths
@@ -349,7 +411,11 @@ fn world_frame_model_layer_statistics() {
     );
     // 模型层结构化统计（E-0260 ② 消费面）。
     assert!(renderer.has_skeleton());
-    assert_eq!(renderer.palette_band_count(), 3, "调色板带数（ArchMage 锚）");
+    assert_eq!(
+        renderer.palette_band_count(),
+        3,
+        "调色板带数（ArchMage 锚）"
+    );
     assert_eq!(renderer.palette_entry_total(), 92, "调色板条目总数");
     assert_eq!(renderer.multi_group_vertices(), 274, "多骨组顶点透传");
     assert_eq!(renderer.draw_vertex_count(), 672, "顶点总数（真值探针锚）");
@@ -383,8 +449,7 @@ fn world_frame_model_layer_statistics() {
         hud: &empty,
         hud_textures: &empty_tex,
         camera: None,
-world_models: None,
-
+        world_models: None,
     };
     let (_encoder, outcome) = f3d
         .encode_frame(
@@ -406,8 +471,7 @@ world_models: None,
         model_drawn: true,
         hud_quads: 0,
         anim_applied: Some(0.0),
-world_model_instances: 0,
-
+        world_model_instances: 0,
     };
     assert_eq!(outcome, expected, "世界帧模型层结构化统计（FrameOutcome）");
 }
