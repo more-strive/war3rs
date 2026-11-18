@@ -1,0 +1,8 @@
+{
+  "name": "ev-e0269l-pausecore",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2227f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2227f0"}}
+  ]
+}
