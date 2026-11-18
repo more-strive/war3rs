@@ -1,0 +1,189 @@
+0x6f6b2480: PUSH EBP
+0x6f6b2481: MOV EBP, ESP
+0x6f6b2483: SUB ESP, 0x38
+0x6f6b2486: PUSH EBX
+0x6f6b2487: MOV EBX, ECX
+0x6f6b2489: CALL 0x6f6b4aa0
+0x6f6b248e: MOV dword ptr [EBP + -0x10], EAX
+0x6f6b2491: TEST EAX, EAX
+0x6f6b2493: JZ 0x6f6b26a4
+0x6f6b2499: PUSH 0x6fbb81d8
+0x6f6b249e: PUSH EAX
+0x6f6b249f: LEA EAX, [EBP + -0xc]
+0x6f6b24a2: MOV ECX, EBX
+0x6f6b24a4: PUSH EAX
+0x6f6b24a5: CALL 0x6f6b1500
+0x6f6b24aa: DEC dword ptr [EBX + 0xb4]
+0x6f6b24b0: JZ 0x6f6b26a4
+0x6f6b24b6: MOV EAX, [0x6fbb81d4]
+0x6f6b24bb: LEA EDX, [EBP + -0x8]
+0x6f6b24be: MOV dword ptr [EBP + -0x4], EAX
+0x6f6b24c1: LEA ECX, [EBP + -0xc]
+0x6f6b24c4: MOV EAX, dword ptr [EBX + 0xc4]
+0x6f6b24ca: PUSH ESI
+0x6f6b24cb: MOV dword ptr [EBP + -0x8], EAX
+0x6f6b24ce: LEA EAX, [EBP + -0x4]
+0x6f6b24d1: PUSH EDI
+0x6f6b24d2: PUSH EAX
+0x6f6b24d3: CALL 0x6f0528b0
+0x6f6b24d8: MOVSS XMM0, dword ptr [0x6fb59398]
+0x6f6b24e0: MOV EAX, dword ptr [EAX]
+0x6f6b24e2: AND EAX, 0x7fffffff
+0x6f6b24e7: MOV dword ptr [EBP + -0x8], EAX
+0x6f6b24ea: COMISS XMM0, dword ptr [EBP + -0x8]
+0x6f6b24ee: JA 0x6f6b2569
+0x6f6b24f0: MOV EAX, dword ptr [EBX + 0xc4]
+0x6f6b24f6: LEA EDX, [EBP + -0x4]
+0x6f6b24f9: MOV dword ptr [EBP + -0x8], EAX
+0x6f6b24fc: LEA ECX, [EBP + -0xc]
+0x6f6b24ff: MOV EAX, [0x6fbb81d8]
+0x6f6b2504: MOV dword ptr [EBP + -0x4], EAX
+0x6f6b2507: LEA EAX, [EBP + -0x8]
+0x6f6b250a: PUSH EAX
+0x6f6b250b: CALL 0x6f0528b0
+0x6f6b2510: MOV ESI, dword ptr [EBX + 0x40]
+0x6f6b2513: LEA EAX, [EBP + -0xc]
+0x6f6b2516: PUSH 0x1
+0x6f6b2518: PUSH EAX
+0x6f6b2519: LEA EDX, [EBX + 0x44]
+0x6f6b251c: LEA ECX, [EBP + -0x14]
+0x6f6b251f: CALL 0x6f0527e0
+0x6f6b2524: PUSH EAX
+0x6f6b2525: LEA ECX, [EBX + 0x40]
+0x6f6b2528: CALL dword ptr [ESI]
+0x6f6b252a: MOV EAX, dword ptr [EBX + 0x44]
+0x6f6b252d: LEA EDX, [EBP + -0xc]
+0x6f6b2530: PUSH 0x6fbb81d4
+0x6f6b2535: LEA ECX, [EBP + -0x14]
+0x6f6b2538: MOV dword ptr [EBP + -0xc], EAX
+0x6f6b253b: CALL 0x6f0528b0
+0x6f6b2540: MOVSS XMM0, dword ptr [0x6fb59398]
+0x6f6b2548: MOV EAX, dword ptr [EAX]
+0x6f6b254a: AND EAX, 0x7fffffff
+0x6f6b254f: MOV dword ptr [EBP + -0xc], EAX
+0x6f6b2552: COMISS XMM0, dword ptr [EBP + -0xc]
+0x6f6b2556: JBE 0x6f6b2569
+0x6f6b2558: MOV EAX, dword ptr [EBX]
+0x6f6b255a: MOV ECX, EBX
+0x6f6b255c: CALL dword ptr [EAX + 0xa8]
+0x6f6b2562: POP EDI
+0x6f6b2563: POP ESI
+0x6f6b2564: POP EBX
+0x6f6b2565: MOV ESP, EBP
+0x6f6b2567: POP EBP
+0x6f6b2568: RET
+0x6f6b2569: MOV ECX, dword ptr [EBP + -0x10]
+0x6f6b256c: CALL 0x6f667a80
+0x6f6b2571: PUSH EAX
+0x6f6b2572: MOV ECX, EBX
+0x6f6b2574: CALL 0x6f6b36a0
+0x6f6b2579: MOV ESI, EAX
+0x6f6b257b: MOV ECX, EBX
+0x6f6b257d: TEST ESI, ESI
+0x6f6b257f: JNZ 0x6f6b2590
+0x6f6b2581: MOV EAX, dword ptr [EBX]
+0x6f6b2583: CALL dword ptr [EAX + 0xa8]
+0x6f6b2589: POP EDI
+0x6f6b258a: POP ESI
+0x6f6b258b: POP EBX
+0x6f6b258c: MOV ESP, EBP
+0x6f6b258e: POP EBP
+0x6f6b258f: RET
+0x6f6b2590: CALL 0x6f6b12e0
+0x6f6b2595: PUSH ESI
+0x6f6b2596: MOV ECX, EBX
+0x6f6b2598: CALL 0x6f6b8b20
+0x6f6b259d: MOV EAX, dword ptr [ESI]
+0x6f6b259f: MOV ECX, ESI
+0x6f6b25a1: CALL dword ptr [EAX + 0xb8]
+0x6f6b25a7: PUSH ESI
+0x6f6b25a8: MOV ECX, EBX
+0x6f6b25aa: MOV EDI, EAX
+0x6f6b25ac: CALL 0x6f6b6fb0
+0x6f6b25b1: MOV ECX, dword ptr [EBX + 0x30]
+0x6f6b25b4: AND ECX, dword ptr [EBX + 0x2c]
+0x6f6b25b7: CMP ECX, -0x1
+0x6f6b25ba: JNZ 0x6f6b25c0
+0x6f6b25bc: XOR EAX, EAX
+0x6f6b25be: JMP 0x6f6b25c8
+0x6f6b25c0: LEA ECX, [EBX + 0x2c]
+0x6f6b25c3: CALL 0x6f044150
+0x6f6b25c8: MOV dword ptr [EBP + -0x24], 0x0
+0x6f6b25cf: LEA ECX, [EBP + -0x38]
+0x6f6b25d2: MOV dword ptr [EBP + -0x28], 0x0
+0x6f6b25d9: MOV dword ptr [EBP + -0x2c], 0x0
+0x6f6b25e0: PUSH ECX
+0x6f6b25e1: TEST EAX, EAX
+0x6f6b25e3: JZ 0x6f6b25ee
+0x6f6b25e5: MOV ECX, EAX
+0x6f6b25e7: CALL 0x6f66edb0
+0x6f6b25ec: JMP 0x6f6b25f8
+0x6f6b25ee: MOV EAX, dword ptr [EBX]
+0x6f6b25f0: MOV ECX, EBX
+0x6f6b25f2: CALL dword ptr [EAX + 0xa0]
+0x6f6b25f8: MOVQ XMM0, qword ptr [EAX]
+0x6f6b25fc: MOV ECX, ESI
+0x6f6b25fe: MOVQ qword ptr [EBP + -0x2c], XMM0
+0x6f6b2603: MOV EAX, dword ptr [EAX + 0x8]
+0x6f6b2606: MOV dword ptr [EBP + -0x24], EAX
+0x6f6b2609: LEA EAX, [EBP + -0x38]
+0x6f6b260c: PUSH EAX
+0x6f6b260d: MOV EAX, dword ptr [ESI]
+0x6f6b260f: CALL dword ptr [EAX + 0xb8]
+0x6f6b2615: MOV ECX, EAX
+0x6f6b2617: CALL 0x6f03b720
+0x6f6b261c: MOV EAX, dword ptr [EBP + -0x38]
+0x6f6b261f: LEA ECX, [EBP + -0x38]
+0x6f6b2622: MOV dword ptr [EBP + -0x20], EAX
+0x6f6b2625: MOV EAX, dword ptr [EBP + -0x34]
+0x6f6b2628: MOVSS XMM0, dword ptr [EBP + -0x20]
+0x6f6b262d: MOV dword ptr [EBP + -0x1c], EAX
+0x6f6b2630: MOV EAX, dword ptr [EBP + -0x30]
+0x6f6b2633: PUSH 0x0
+0x6f6b2635: MOV dword ptr [EBP + -0x18], EAX
+0x6f6b2638: MOV EAX, dword ptr [ESI]
+0x6f6b263a: PUSH 0x0
+0x6f6b263c: PUSH -0x1
+0x6f6b263e: MOVSS dword ptr [EBP + -0x38], XMM0
+0x6f6b2643: MOVSS XMM0, dword ptr [EBP + -0x1c]
+0x6f6b2648: MOV EAX, dword ptr [EAX + 0xe4]
+0x6f6b264e: PUSH ECX
+0x6f6b264f: MOV ECX, ESI
+0x6f6b2651: MOVSS dword ptr [EBP + -0x34], XMM0
+0x6f6b2656: MOV dword ptr [EBP + -0x30], 0x0
+0x6f6b265d: CALL EAX
+0x6f6b265f: FSTP float ptr [EBP + -0x18]
+0x6f6b2662: MOV EAX, dword ptr [ESI]
+0x6f6b2664: LEA ECX, [EBP + -0x14]
+0x6f6b2667: PUSH ECX
+0x6f6b2668: MOV ECX, ESI
+0x6f6b266a: CALL dword ptr [EAX + 0x118]
+0x6f6b2670: PUSH EAX
+0x6f6b2671: LEA EDX, [EBP + -0x18]
+0x6f6b2674: LEA ECX, [EBP + -0x10]
+0x6f6b2677: CALL 0x6f0529d0
+0x6f6b267c: TEST byte ptr [EBX + 0x20], 0x8
+0x6f6b2680: MOV ECX, EBX
+0x6f6b2682: MOV EAX, dword ptr [EAX]
+0x6f6b2684: MOV dword ptr [EBP + -0x18], EAX
+0x6f6b2687: MOV EAX, 0x0
+0x6f6b268c: CMOVNZ EAX, EDI
+0x6f6b268f: PUSH EAX
+0x6f6b2690: LEA EAX, [EBP + -0x20]
+0x6f6b2693: PUSH EAX
+0x6f6b2694: LEA EAX, [EBP + -0x24]
+0x6f6b2697: PUSH EAX
+0x6f6b2698: CALL 0x6f6b6700
+0x6f6b269d: POP EDI
+0x6f6b269e: POP ESI
+0x6f6b269f: POP EBX
+0x6f6b26a0: MOV ESP, EBP
+0x6f6b26a2: POP EBP
+0x6f6b26a3: RET
+0x6f6b26a4: MOV EAX, dword ptr [EBX]
+0x6f6b26a6: MOV ECX, EBX
+0x6f6b26a8: CALL dword ptr [EAX + 0xa8]
+0x6f6b26ae: POP EBX
+0x6f6b26af: MOV ESP, EBP
+0x6f6b26b1: POP EBP
+0x6f6b26b2: RET

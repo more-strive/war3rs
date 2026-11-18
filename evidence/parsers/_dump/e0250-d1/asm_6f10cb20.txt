@@ -1,0 +1,74 @@
+0x6f10cb20: PUSH EBP
+0x6f10cb21: MOV EBP, ESP
+0x6f10cb23: SUB ESP, 0x2c
+0x6f10cb26: PUSH EBX
+0x6f10cb27: PUSH ESI
+0x6f10cb28: PUSH EDI
+0x6f10cb29: LEA EAX, [EBP + -0x8]
+0x6f10cb2c: MOV EBX, ECX
+0x6f10cb2e: PUSH EAX
+0x6f10cb2f: MOV dword ptr [EBP + -0x4], EBX
+0x6f10cb32: CALL 0x6f10d790
+0x6f10cb37: MOV EDI, EAX
+0x6f10cb39: LEA EDX, [EBX + 0x84]
+0x6f10cb3f: PUSH EDI
+0x6f10cb40: LEA ECX, [EBP + -0xc]
+0x6f10cb43: CALL 0x6f0527e0
+0x6f10cb48: PUSH EDI
+0x6f10cb49: LEA EDX, [EBX + 0x80]
+0x6f10cb4f: MOV ESI, EAX
+0x6f10cb51: LEA ECX, [EBP + -0x10]
+0x6f10cb54: CALL 0x6f0527e0
+0x6f10cb59: ADD EBX, 0x78
+0x6f10cb5c: MOV ECX, dword ptr [EAX]
+0x6f10cb5e: MOV dword ptr [EBP + -0x24], ECX
+0x6f10cb61: LEA EDX, [EBX + 0x4]
+0x6f10cb64: MOV EAX, dword ptr [ESI]
+0x6f10cb66: LEA ECX, [EBP + -0x14]
+0x6f10cb69: MOV dword ptr [EBP + -0x20], EAX
+0x6f10cb6c: LEA EAX, [EBP + -0x20]
+0x6f10cb6f: PUSH EAX
+0x6f10cb70: CALL 0x6f0529d0
+0x6f10cb75: MOV ESI, EAX
+0x6f10cb77: LEA ECX, [EBP + -0x18]
+0x6f10cb7a: LEA EAX, [EBP + -0x24]
+0x6f10cb7d: MOV EDX, EBX
+0x6f10cb7f: PUSH EAX
+0x6f10cb80: CALL 0x6f0529d0
+0x6f10cb85: LEA EDX, [EBP + -0x28]
+0x6f10cb88: MOV ECX, dword ptr [EAX]
+0x6f10cb8a: MOV dword ptr [EBP + -0x2c], ECX
+0x6f10cb8d: LEA ECX, [EBP + 0x8]
+0x6f10cb90: MOV EAX, dword ptr [ESI]
+0x6f10cb92: MOV ESI, dword ptr [EBP + 0x8]
+0x6f10cb95: MOV dword ptr [EBP + -0x28], EAX
+0x6f10cb98: LEA EAX, [ESI + 0x4]
+0x6f10cb9b: PUSH EAX
+0x6f10cb9c: CALL 0x6f0529d0
+0x6f10cba1: PUSH ESI
+0x6f10cba2: LEA EDX, [EBP + -0x2c]
+0x6f10cba5: MOV EDI, EAX
+0x6f10cba7: LEA ECX, [EBP + -0x1c]
+0x6f10cbaa: CALL 0x6f0529d0
+0x6f10cbaf: MOV ECX, dword ptr [EAX]
+0x6f10cbb1: MOV EAX, dword ptr [EDI]
+0x6f10cbb3: MOV EDI, dword ptr [EBP + -0x4]
+0x6f10cbb6: MOV dword ptr [EBX], ECX
+0x6f10cbb8: MOV ECX, EDI
+0x6f10cbba: MOV dword ptr [EBX + 0x4], EAX
+0x6f10cbbd: CALL 0x6f10d7e0
+0x6f10cbc2: PUSH EBX
+0x6f10cbc3: LEA ESI, [EDI + 0x90]
+0x6f10cbc9: MOV ECX, EDI
+0x6f10cbcb: PUSH ESI
+0x6f10cbcc: CALL 0x6f10cc20
+0x6f10cbd1: PUSH EBX
+0x6f10cbd2: PUSH ESI
+0x6f10cbd3: MOV ECX, EDI
+0x6f10cbd5: CALL 0x6f10cce0
+0x6f10cbda: POP EDI
+0x6f10cbdb: POP ESI
+0x6f10cbdc: POP EBX
+0x6f10cbdd: MOV ESP, EBP
+0x6f10cbdf: POP EBP
+0x6f10cbe0: RET 0x4
