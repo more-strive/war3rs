@@ -696,14 +696,15 @@ fn failure_and_return_are_structured() {
     let before = rt.mgr.log.len();
     assert_eq!(rt.mgr.request_popup(2, Some(0x00)), None);
     assert_eq!(rt.mgr.log.len(), before, "无行零副作用");
-    // 未支持屏（10 LMLoad/16 BNChatroom）路由显式拒绝。
-    assert_eq!(
-        rt.mgr.route_case(10, 0x00),
-        Err(RouteError::ScreenUnsupported(10))
-    );
+    // 未支持屏（16 BNChatroom/17 QuickReplayDialog）路由显式拒绝
+    // （10 LMLoad 已扩入支持域——E-0270/E-0271 消费刀）。
     assert_eq!(
         rt.mgr.route_case(16, 0x00),
         Err(RouteError::ScreenUnsupported(16))
+    );
+    assert_eq!(
+        rt.mgr.route_case(17, 0x00),
+        Err(RouteError::ScreenUnsupported(17))
     );
     // 弹窗 UI 面=已落 dialog::face（运行面）+沿留未决结构化声明（四子面）。
     assert!(popupface::DISPLAY_UI_RESIDUALS.contains("E-0246"));

@@ -130,6 +130,7 @@ const fn nonfdf(code: u32, va: u32, c: Confidence, s: &'static str) -> CaseEntry
 
 pub mod bnet_main;
 pub mod escmenu;
+pub mod lm_load;
 pub mod lmjoin_chatroom;
 pub mod main_menu;
 pub mod replay_saved_score;
@@ -139,6 +140,7 @@ pub mod skirmish_play;
 
 pub use bnet_main::*;
 pub use escmenu::*;
+pub use lm_load::*;
 pub use lmjoin_chatroom::*;
 pub use main_menu::*;
 pub use replay_saved_score::*;

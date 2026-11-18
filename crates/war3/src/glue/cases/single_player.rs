@@ -38,6 +38,17 @@ pub const SHARED_BLOCK_SELECT: (u32, u32) = (0x09, 0x0d);
 /// 字段驱动 SetScreen 目标=模式 id（[`MODE_IDS`] 值即屏枚举）。
 pub const SP_EXIT_CASE: u32 = 0x1a;
 
+/// case0x15 handler 体 VA（FUN_6f2c8e30：隐藏 this+0x2b8 对象（vt+0xd0）→
+/// `FUN_6f2e9660(2,0,0,0)` 查层 2 时长→`FUN_6f7c0480(d,0x1a,this,0)`——
+/// **0x1a 布防站一**；E-0270 事实③）。
+pub const SP_ARM_015_HANDLER: u32 = 0x6f2c_8e30;
+/// case0x16 handler 体 VA（FUN_6f2c8d60：隐藏 +0x2b8 与 +0x290 双对象后同式
+/// 布防 0x1a——**0x1a 布防站二/入场直达承载**；E-0270 事实③）。
+pub const SP_ARM_016_HANDLER: u32 = 0x6f2c_8d60;
+/// case0x14 handler 体 VA（FUN_6f2d94a0：退场侧——隐藏 +0x290+
+/// `FUN_6f2e9660(3,0,0,0)`→布防 tag 0x1b〔屏重载〕；E-0270 事实③）。
+pub const SP_ARM_014_HANDLER: u32 = 0x6f2d_94a0;
+
 /// 档案添加 `FUN_6f2c7060`（Ordinal_506 上限判定：0→POPUP 0x200+FUN_6f29e8f0(0x1c)；
 /// 成功→profile 系 FUN_6f214220/…+FUN_6f2ec6b0(1,1)；E-0060/E-0026 互证）。
 pub const PROFILE_ADD_HANDLER: u32 = 0x6f2c_7060;

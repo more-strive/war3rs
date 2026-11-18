@@ -47,9 +47,12 @@
 //!
 //! # 结构化沿留（本窗不实现，显式登记不静默）
 //!
-//! - SP case0x1a 触发源未证（E-0122⑤）→五模式屏自然进入阻塞（MODE-FIELD
-//!   -WRITTEN 行承载）；MM case3 LAN 链终态（E-0114 未决③）/case1 BN 运行期
-//!   （P3）同理。
+//! - ~~SP case0x1a 触发源未证（E-0122⑤）~~——**E-0270③ 消费解锁**（定时器
+//!   回投链：入场直达布防+pump 到期→五模式屏自然进入）；~~MM case3 LAN 链
+//!   终态（E-0114 未决③）~~——**E-0271① 消费解锁**（失败支 {5}→case0x15
+//!   弹窗请求；逐消息映射=P3 Pending）。**沿留**：SP 0x15/0x16 分发触发序
+//!   （E-0270 未决①——入场直达布防承载）/LAN 门 FUN_6f840080 语义（未决③
+//!   ——`LanGate::Failed` 承载声明）/case1 BN 运行期（P3）。
 //! - Options 控件初值↔偏好读入的控件态 init 面（ok_values 注入路径）。
 //! - Credits 页（非 24 屏族）/RealmSelect 子面/版本文字代码建帧（E-0166④）。
 
@@ -735,5 +738,131 @@ mod tests {
             assert!(built.contains(&i), "屏 {i} 在装配集");
         }
         assert!(m.model_bg.is_some(), "背景模型装载（语料门内）");
+    }
+
+    // ── 本刀（E-0270/E-0271 消费）：SP 定时器回投导航+LAN 失败支 ──────────
+
+    /// SP→Skirmish 全链（E-0270③）：MM 点 SinglePlayerButton→入 SP+入场布防
+    /// 0x1a→点 SkirmishButton（+0x2c0=5）→pump 到期回投 case0x1a→切 5。
+    #[test]
+    fn sp_entry_timer_replay_switches_to_skirmish() {
+        if !corpus_ready() {
+            println!("SKIP sp_timer: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        // 入 SP（延迟写 4→切屏+入场布防）。
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
+        assert_eq!(m.rt.mgr.current, Some(4), "延迟写 4→SP 屏");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerArmed { screen: 4, tag: 0x1a, site_va }
+                    if *site_va == crate::glue::cases::SP_ARM_016_HANDLER
+            )),
+            "入场编排直达布防 tag 0x1a（case0x16 布防体承载）"
+        );
+        // 点击 Skirmish（模式钮只写 +0x2c0=5）。
+        let (sx, sy) = control_center(&m, 4, "SkirmishButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, sx as i32, sy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, sx as i32, sy as i32);
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::ModeSelected { id: 5 })),
+            "模式钮只写目标域（FUN_6f2e4580(5)）"
+        );
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerExpired {
+                    screen: 4,
+                    tag: 0x1a
+                }
+            )),
+            "0x1a 到期回投（E-0170 泵）"
+        );
+        assert!(dispatched(&m, 4, 0x1a), "case0x1a 已分发");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(5),
+            "0x1a 消费→SetScreen([+0x2c0]=5) Skirmish（五模式屏自然进入）"
+        );
+    }
+
+    /// SP 入场后零点击到期：字段未写=结构化跳过（不猜初值）。
+    #[test]
+    fn sp_entry_timer_unset_field_stays() {
+        if !corpus_ready() {
+            println!("SKIP sp_unset: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
+        assert_eq!(m.rt.mgr.current, Some(4));
+        // 任一批输入（无点击）→泵到期→FieldUnset 结构化跳过。
+        m.feed_face(crate::glue::evtrt::KeyFace::Tab, &InputReadings::default());
+        assert!(dispatched(&m, 4, 0x1a), "到期回投分发到位");
+        assert_eq!(m.rt.mgr.current, Some(4), "模式字段未写=结构化跳过不切屏");
+    }
+
+    /// LAN 失败支（E-0271①）：MM 点 LocalAreaNetworkButton→case3 三段→
+    /// 失败投递 {5}→case0x15 kind=5→弹窗请求——不切屏。
+    #[test]
+    fn lan_button_failure_branch_requests_popup() {
+        if !corpus_ready() {
+            println!("SKIP lan_fail: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        assert_eq!(m.rt.lan_gate, crate::glue::lansession::LanGate::Failed);
+        let (cx, cy) = control_center(&m, 2, "LocalAreaNetworkButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
+        assert!(dispatched(&m, 2, 3), "MM case3 已分发");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::DialogStackPushed {
+                    screen: 2,
+                    first_entry: true,
+                    ..
+                }
+            )),
+            "对话框栈 push 首入"
+        );
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::NetEventDelivered {
+                    screen: 2,
+                    case: 0x15,
+                    kind: 5
+                }
+            )),
+            "失败投递 {{5}} 落 case0x15 kind=5"
+        );
+        assert!(dispatched(&m, 2, 0x15), "kind 分发到位");
+        assert!(
+            m.rt.mgr.log.iter().any(|e| matches!(
+                e,
+                crate::glue::screenmgr::ScreenEvent::Ext(
+                    crate::glue::screenmgr::ExtEvent::PopupRequested {
+                        screen: 2,
+                        case: Some(0x15),
+                        ..
+                    }
+                )
+            )),
+            "弹窗请求在案（取串 0x100 站点）"
+        );
+        assert_eq!(m.rt.mgr.current, Some(2), "失败支不切屏");
     }
 }

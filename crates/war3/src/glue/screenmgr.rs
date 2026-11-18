@@ -88,6 +88,10 @@ pub struct ScreenObject {
     pub field_domain: FieldDomain,
     /// 未对表屏名绑定（OptionsMenu 等：名→帧；字段偏移未证沿留）。
     pub name_bindings: Vec<(String, FrameId)>,
+    /// 对话框栈深度（`this+0x4c4`——FUN_6f2b3110 push `++`/MM case0x1a pop
+    /// `--` 对偶；E-0271①。通用对话框栈——MM case3 LAN/BN init/延迟写前置/
+    /// Realm 模式五 caller 站共用）。
+    pub dialog_depth: u32,
     /// 工厂创建的控件族子帧（GLUE* 派生表路由；（帧，契约类名））。
     pub controls: Vec<(FrameId, &'static str)>,
 }
@@ -334,6 +338,7 @@ impl GlueMgr {
             delayed_guard_clear: true, // +0x5d0==0 守卫开（构造清零态）
             field_domain: FieldDomain::new(),
             name_bindings: Vec::new(),
+            dialog_depth: 0,
             controls: Vec::new(),
         };
         let mut slot55_bound = 0usize;
@@ -629,6 +634,94 @@ impl GlueMgr {
                 field: crate::glue::cases::MODE_ID_FIELD,
             })?;
         self.consume_delayed_at(index, crate::glue::cases::MODE_ID_FIELD, value)
+    }
+
+    /// 通用对话框栈 push（E-0271①：FUN_6f2b3110——`this+0x4c4` 深度++；
+    /// **首入（旧值 0）**→清离场旗 bit0〔`_DAT_6fb662e8&=0xfffffffe`，
+    /// 位0 同步 suspend——执行〕+FUN_6f7c0f10+FUN_6f7c0c20(0)+FUN_6f09dd80
+    /// 〔三件=形状级，归调用方 Recorded〕）。返回（新深度, 是否首入）。
+    /// callers 五站={槽55 带/BN init/MM case3/延迟写前置/Realm 模式}——
+    /// 通用原语，非 LAN 专属。
+    pub fn push_main_menu_dialog_stack(&mut self) -> (u32, bool) {
+        let index = 2u8;
+        let first_entry = self
+            .screen(index)
+            .map(|s| s.dialog_depth == 0)
+            .unwrap_or(false);
+        if first_entry {
+            self.leave_flag &= !1;
+            if self.leave_flag & 1 == 0 {
+                self.suspend = false;
+            }
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::DialogStackFirstEntry {
+                    screen: index,
+                }));
+        }
+        let depth = match self.screen_mut(index) {
+            Some(s) => {
+                s.dialog_depth = s.dialog_depth.saturating_add(1);
+                s.dialog_depth
+            }
+            None => 0,
+        };
+        (depth, first_entry)
+    }
+
+    /// 通用对话框栈 pop（MM case0x1a：`+0x4c4--`——push 的对偶；饱和减）。
+    pub fn pop_main_menu_dialog_stack(&mut self) {
+        if let Some(s) = self.screen_mut(2) {
+            s.dialog_depth = s.dialog_depth.saturating_sub(1);
+        }
+    }
+
+    /// LMLoad 延迟切屏写（E-0273⑥ D1：case1 → `FUN_6f2e4410(8)` 延迟切屏回
+    /// LMJoin——写体=FUN_6f2e4xx0 家族形，**消费点=case7 SetScreen([esi+0x178])
+    /// 〔E-0063 CALLERS 0x6f2d23a1 行实锚〕；FUN_6f2e4410 体未投=写域机械
+    /// 闭合注记**）。写 `+0x178=value`。
+    pub fn request_delayed_lm_load(&mut self, value: u32) -> Result<(), BuildError> {
+        let index = 10u8;
+        let guard_clear = self
+            .screen(index)
+            .map(|s| s.delayed_guard_clear)
+            .ok_or(BuildError::UnimplementedScreen(index))?;
+        if let Some(s) = self.screen_mut(index) {
+            s.write_delayed(crate::glue::cases::LM_LOAD_DELAYED_FIELD, value);
+        }
+        self.log.push(ScreenEvent::DelayedWrite {
+            screen: index,
+            field: crate::glue::cases::LM_LOAD_DELAYED_FIELD,
+            value,
+            guard_clear,
+        });
+        Ok(())
+    }
+
+    /// LMLoad 延迟切屏消费（E-0273⑥ D1：case7 → 离场旗 `|=1` +
+    /// `SetScreen([esi+0x178])`——与 SP case0x1a〔+0x2c0〕/Options case0x16
+    /// 〔+0x180〕同族的字段驱动退场路）。字段未写 → [`BuildError::FieldUnset`]；
+    /// ==1 Loading 跳过/==0xf BN Gateways 沿 [`GlueMgr::consume_delayed_at`]
+    /// 既有面。
+    pub fn consume_delayed_lm_load(&mut self) -> Result<(), BuildError> {
+        let index = 10u8;
+        self.leave_flag |= 1;
+        if self.leave_flag & 1 != 0 {
+            self.suspend = true;
+        }
+        self.log.push(ScreenEvent::Ext(ExtEvent::LeaveFlagSet {
+            screen: index,
+            code: crate::glue::cases::LM_LOAD_EXIT_CASE,
+            kind: cases::LeaveKind::Light,
+        }));
+        let value = self
+            .screen(index)
+            .ok_or(BuildError::UnimplementedScreen(index))?
+            .delayed_value(crate::glue::cases::LM_LOAD_DELAYED_FIELD)
+            .ok_or(BuildError::FieldUnset {
+                screen: index,
+                field: crate::glue::cases::LM_LOAD_DELAYED_FIELD,
+            })?;
+        self.consume_delayed_at(index, crate::glue::cases::LM_LOAD_DELAYED_FIELD, value)
     }
 }
 

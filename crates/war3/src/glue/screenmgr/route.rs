@@ -113,6 +113,18 @@ pub enum ExtEvent {
     /// SetScreen 尾调用（FUN_6f2b4880——语义未证=调用形状承载；循环帧
     /// 早退支不达）。
     SetScreenTail,
+    /// 通用对话框栈首入（E-0271①：FUN_6f2b3110 push 时旧值 0 →
+    /// `FUN_6f7c0f10+FUN_6f7c0c20(0)`+**清离场旗 bit0**〔已执行〕
+    /// +FUN_6f09dd80〔形状级〕）。
+    DialogStackFirstEntry { screen: u8 },
+    /// 退场路消费读到**从未写入**的字段（LMLoad case7 `SetScreen([esi+0x178])`
+    /// 的未写分支——构造初值未证，结构化跳过不猜；与 evtrt SP case0x1a
+    /// FieldUnset Recorded 行同口径）。
+    ExitSwitchUnconsumed {
+        screen: u8,
+        code: u32,
+        arg_field: u32,
+    },
 }
 
 /// case 路由失败。
@@ -132,6 +144,7 @@ pub fn case_for_screen(screen: u8, code: u32) -> Option<cases::CaseEntry> {
         7 => cases::campaign_case(code),
         8 => cases::lm_join_case(code),
         9 => cases::lm_create_case(code),
+        10 => cases::lm_load_case(code),
         11 => cases::game_chatroom_case(code),
         12 => cases::score_screen_case(code),
         13 => cases::view_replay_case(code),
@@ -183,6 +196,7 @@ fn exit_switch_arg_field(screen: u8) -> Option<u32> {
         5 => cases::DISPATCH_SKIRMISH,
         8 => cases::DISPATCH_LM_JOIN,
         9 => cases::DISPATCH_LM_CREATE,
+        10 => cases::DISPATCH_LM_LOAD,
         13 => cases::DISPATCH_VIEW_REPLAY,
         14 => cases::DISPATCH_LOAD_SAVED,
         15 => cases::DISPATCH_BNET_MAIN,
@@ -255,6 +269,47 @@ impl GlueMgr {
             return self
                 .direct_switch(screen, LM_CREATE_CANCEL_TARGET)
                 .map_err(RouteError::from);
+        }
+        // LMLoad 返回路径（E-0273⑥ D1）：case1=`FUN_6f2e4410(8)` **延迟切屏
+        // 写** +0x178=8（写体=FUN_6f2e4xx0 家族形——体未投，消费点=case7
+        // CALLERS 行机械闭合注记）；case7=离场旗|=1+`SetScreen([esi+0x178])`
+        // 消费（与 SP case0x1a〔+0x2c0〕同族两步承载——**case7 分发触发源
+        // 未证**（无 E-0270 形定时器锚），调用方显式两步）；case4=退场侧
+        // inline 离场旗|=1（+FUN_6f09c700+FUN_6f09cca0(1,0,0) 形状级）。
+        if screen == 10 && code == 1 {
+            return self
+                .request_delayed_lm_load(cases::LM_LOAD_CANCEL_TARGET as u32)
+                .map_err(RouteError::from);
+        }
+        if screen == 10 && code == cases::LM_LOAD_EXIT_CASE {
+            return match self.consume_delayed_lm_load() {
+                Ok(()) => Ok(()),
+                Err(e) => match e {
+                    BuildError::FieldUnset { field, .. } => {
+                        // 字段未写：构造初值未证（不猜 SetScreen(0) 形）。
+                        self.log
+                            .push(ScreenEvent::Ext(ExtEvent::ExitSwitchUnconsumed {
+                                screen,
+                                code,
+                                arg_field: field,
+                            }));
+                        Ok(())
+                    }
+                    other => Err(RouteError::from(other)),
+                },
+            };
+        }
+        if screen == 10 && code == 4 {
+            self.leave_flag |= 1;
+            if self.leave_flag & 1 != 0 {
+                self.suspend = true;
+            }
+            self.log.push(ScreenEvent::Ext(ExtEvent::LeaveFlagSet {
+                screen,
+                code,
+                kind: cases::LeaveKind::Light,
+            }));
+            return Ok(());
         }
         // SS 退场/再战路特形（E-0126 事实①②③：DAT_6fbe4238 门两路收敛退场族
         // FUN_6f2e2790——门体形状级在 handler 锚；全局哨兵面已证：guard

@@ -355,12 +355,33 @@ impl MenuRuntime {
     /// `==0xf` BN Gateways 沿既有 consume 面）。
     ///
     /// 追加边沿（本窗）：
+    /// - **定时器泵**（E-0270②③/E-0170：CEventTimer 到期回投屏槽3——SP
+    ///   case0x1a 消费链解锁。**只发上一 pump 前已布防的定时器**：本 pump
+    ///   内新布防（SP 入场）顺延下一批——入场→点击→到期批序承载；delay
+    ///   数值=媒体时长运行期值未证，到期=pump 步显式承载）；
     /// - `ExitRequested`（MM case0xc/0xd 退出链，E-0114②）→ `exit_requested=true`
     ///   （进程退出承载见 menuflow 档头工程声明）；
     /// - `PrefWritten`（Options OK 写集，E-0121④）→ 写集落盘边沿
     ///   （E-0032/E-0036 save 面，后端=MenuPrefsStore）。
     pub(super) fn pump_batch(&mut self, batch_cur: Option<u8>, since: usize) {
-        let mut switched = false;
+        // 定时器到期回投先行（本批写入/切屏/布防之前的已布防集）。
+        let timer_since = self.rt.log.len();
+        self.rt.pump_case_timers();
+        for e in &self.rt.log[timer_since..] {
+            match e {
+                ActionEvent::TimerExpired { screen, tag } => println!(
+                    "TIMER-EXPIRED screen={screen} tag={tag:#x} (E-0170 泵回投——tag 即 case 号)"
+                ),
+                ActionEvent::ScreenSwitched { from, to } => {
+                    println!("TIMER-SWITCHED from={} to={}", opt_u8(*from), to)
+                }
+                _ => {}
+            }
+        }
+        // 定时器切换已以 TIMER-SWITCHED 行承载——不计入 INTERNAL-SWITCH 边沿。
+        let mut switched = self.rt.log[timer_since..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::ScreenSwitched { .. }));
         let writes: Vec<(u8, u32)> = self.rt.log[since..]
             .iter()
             .filter_map(|e| match e {
@@ -380,6 +401,19 @@ impl MenuRuntime {
                     } else {
                         self.switch_with_audio(value as u8, "delayed-main-0x250");
                         switched = true;
+                        // SP 入场编排（E-0270③④）：入场链（槽30 case5 门控→
+                        // …→过渡布防体）**直达布防终态** arm tag 0x1a——
+                        // 0x15/0x16 分发触发序=运行期未证（E-0270 未决①），
+                        // 本步以 case0x16 布防体为承载、中间连锁不建模；
+                        // intro 链（arm 0x12→case0x12）=媒体回调带不在本面。
+                        if self.rt.mgr.current == Some(4) {
+                            self.rt.arm_single_player_entry();
+                            println!(
+                                "SP-ENTRY-ARM tag={:#x} site={:#x} (E-0270③ case0x16 布防体直达；分发时序未证①——下一批 pump 到期)",
+                                crate::glue::cases::SP_EXIT_CASE,
+                                crate::glue::cases::SP_ARM_016_HANDLER
+                            );
+                        }
                     }
                 }
                 3 => {
@@ -389,10 +423,11 @@ impl MenuRuntime {
                     switched = true;
                 }
                 4 => {
-                    // SP 模式字段写（E-0122② +0x2c0）：**消费步 case0x1a 触发链
-                    // 未证**（NonFdf，E-0122⑤）——不自动切屏，结构化登记。
+                    // SP 模式字段写（E-0122② +0x2c0）：**消费=case0x1a 定时器
+                    // 回投**（E-0270③ 定谳——布防 0x1a 到期经 E-0170 泵回投
+                    // 槽3，不在写边沿自动切屏；入场布防见 SP-ENTRY-ARM）。
                     println!(
-                        "MODE-FIELD-WRITTEN screen=4 id={value} (case-0x1a consumption trigger unproven - no auto switch, E-0122)"
+                        "MODE-FIELD-WRITTEN screen=4 id={value} (consumption=case-0x1a timer replay, E-0270③)"
                     );
                 }
                 _ => {}

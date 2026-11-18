@@ -153,6 +153,27 @@ pub enum ActionEvent {
     ExitRequested { va: u32 },
     /// SUSPEND 旗标（case0x01 BN 初始化等置位）。
     SuspendSet,
+    /// CEventTimer 布防（E-0270②：FUN_6f7c0480{+8 obj=屏,+0x18 tag}；同
+    /// (屏,tag) 重布防=FUN_6f7c0420 拆旧替换。`site_va`=布防站 handler VA）。
+    TimerArmed { screen: u8, tag: u32, site_va: u32 },
+    /// 定时器到期回投（E-0170 泵：直调 obj 槽3 CKeyEvent{+8=tag}——tag 即
+    /// case 号；随后 [`ActionEvent::Dispatched`]）。delay 数值=FUN_6f2e9660
+    /// 媒体时长运行期值未证——到期=pump 步显式承载（不建模墙钟）。
+    TimerExpired { screen: u8, tag: u32 },
+    /// 对话框栈 push（E-0271①：FUN_6f2b3110——`this+0x4c4` 深度++；首入
+    /// （旧值 0）清离场旗 bit0〔执行〕+FUN_6f7c0f10/FUN_6f7c0c20(0)/
+    /// FUN_6f09dd80〔形状级〕）。
+    DialogStackPushed {
+        screen: u8,
+        depth: u32,
+        first_entry: bool,
+    },
+    /// LAN 会话生成体结果（E-0271①：FUN_6f30e610——固定域写+FUN_6f840080
+    /// 门两支；门读数=显式输入 [`EventRuntime::lan_gate`]）。
+    LanSessionGen { attached: bool },
+    /// 网络事件投递落屏（E-0271①：FUN_6f2fda50→FUN_6f30ba60 入队→泵→
+    /// 屏槽3；同步内联合成=网络泵异步性的模型承载——kind=事件结构 +0x14）。
+    NetEventDelivered { screen: u8, case: u32, kind: u32 },
     /// 语义登记（cases 语义表只读消费——执行面未列/沿留的 case）。
     Recorded {
         screen: u8,
@@ -169,6 +190,17 @@ pub enum RegError {
     UnknownScreen(u8),
     /// 屏运行时已装载（重复装载拒绝；去重重注册=表内 DedupUpdated 形）。
     AlreadyLoaded(u8),
+}
+
+/// 一枚已布防的 CEventTimer（E-0270②：FUN_6f7c0480 写域 {+8 obj=回投目标,
+/// +0xc param4, +0x10 delay, +0x14 柄, +0x18 tag}；到期经 E-0170 泵直调
+/// obj 槽3 CKeyEvent{+8=tag}——**tag 即 case 号**）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaseTimer {
+    /// 回投目标屏（+8 obj 的模型位）。
+    pub screen: u8,
+    /// 到期回投 case 号（+0x18 tag）。
+    pub tag: u32,
 }
 
 // ─────────────────────────
@@ -201,6 +233,14 @@ pub struct EventRuntime {
     pub options_profile_row_in_range: bool,
     /// Options 三 tab 三段切换序（E-0167①② 消费面；case0/1/2 接线）。
     pub tab_seq: OptionsTabs,
+    /// 已布防 CEventTimer 集（E-0270②：FUN_6f7c0480 模型——{obj=屏,tag}；
+    /// pump 到期回投）。
+    pub case_timers: Vec<CaseTimer>,
+    /// LAN 会话生成门读数（E-0271① 未决③：FUN_6f840080 门语义未证——
+    /// **显式输入**；menuflow 菜单相位无网络栈→Failed 承载声明）。
+    pub lan_gate: crate::glue::lansession::LanGate,
+    /// LAN 会话生成体域驻留态（E-0271① 最小模型）。
+    pub lan_session: crate::glue::lansession::LanSession,
     pub log: Vec<ActionEvent>,
 }
 
@@ -226,6 +266,9 @@ impl EventRuntime {
             ok_values: BTreeMap::new(),
             options_profile_row_in_range: true,
             tab_seq: OptionsTabs::new(),
+            case_timers: Vec::new(),
+            lan_gate: crate::glue::lansession::LanGate::default(),
+            lan_session: crate::glue::lansession::LanSession::default(),
             log: Vec::new(),
         }
     }
@@ -523,6 +566,47 @@ impl EventRuntime {
                 });
                 let _ = self.mgr.request_delayed_main_menu(3);
             }
+            // LAN 面板事件通道（E-0271① 三段体终态——E-0114 未决③ 闭）：
+            // ① FUN_6f2b3110 对话框栈 push（+0x4c4 深度++；首入清离场旗
+            //    bit0〔执行〕+FUN_6f7c0f10/FUN_6f7c0c20(0)/FUN_6f09dd80
+            //    〔形状级〕）；
+            // ② FUN_6f30eda0(this,0) 观察者注册 thin（通用，形状级）；
+            // ③ FUN_6f30e610 LAN 会话生成体（[`crate::glue::lansession`]
+            //    最小模型）：FUN_6f840080 门语义未证（E-0271 未决③）——
+            //    outcome=显式输入 [`EventRuntime::lan_gate`]；失败支
+            //    FUN_6f2fda50(1,{5},1) 投递→网络泵→MM case0x15 kind=5
+            //    （同步内联合成=泵异步性承载注记；成功支=挂接+下载回调对，
+            //    后继事件族由网络域投递——逐消息映射=P3 Pending）。
+            0x03 => {
+                let (depth, first_entry) = self.mgr.push_main_menu_dialog_stack();
+                self.log.push(ActionEvent::DialogStackPushed {
+                    screen: 2,
+                    depth,
+                    first_entry,
+                });
+                if first_entry {
+                    self.log.push(ActionEvent::Recorded {
+                        screen: 2,
+                        case,
+                        handler_va: crate::glue::lansession::FN_MM_LAN_CASE3,
+                        note: "首入清离场旗 bit0（已执行）+FUN_6f7c0f10/FUN_6f7c0c20(0)/FUN_6f09dd80+注册 thin FUN_6f30eda0(0)（形状级）",
+                    });
+                }
+                let outcome = self.lan_session.generate(self.lan_gate);
+                let attached = matches!(
+                    outcome,
+                    crate::glue::lansession::SessionGenOutcome::Attached { .. }
+                );
+                self.log.push(ActionEvent::LanSessionGen { attached });
+                if let crate::glue::lansession::SessionGenOutcome::FailedDelivered(d) = outcome {
+                    self.log.push(ActionEvent::NetEventDelivered {
+                        screen: 2,
+                        case: d.target_case,
+                        kind: d.payload[0],
+                    });
+                    self.dispatch_case(2, d.target_case, d.payload[0]);
+                }
+            }
             0x16 => {
                 // 卸载+全局切屏请求 2+延迟切屏 1（开始游戏装载路；E-0121 A）。
                 self.mgr.write_global_request(2);
@@ -541,10 +625,46 @@ impl EventRuntime {
                     }
                 }
             }
+            // 关闭一个对话框（E-0121 A 节 case0x1a：`+0x4c4--`——
+            // [`GlueMgr::push_main_menu_dialog_stack`] 的对偶；case0xf 落穿
+            // 入此）。
+            0x1a => {
+                self.mgr.pop_main_menu_dialog_stack();
+                let (va, note) = cases_note(2, 0x1a);
+                self.log.push(ActionEvent::Recorded {
+                    screen: 2,
+                    case: 0x1a,
+                    handler_va: va,
+                    note,
+                });
+            }
             0x0c | 0x0d => {
                 self.log.push(ActionEvent::ExitRequested {
                     va: targets::EXIT_CHAIN,
                 });
+            }
+            // kind 分流（E-0114/E-0121 case0x15 行 + E-0271① 后继链：
+            // 注销×2〔形状级〕+`kind==1`→注册支；`0/5/其他`→取串 0x100+
+            // FUN_6f29e8f0 回退——**kind=event+0x14 域**，LAN 失败投递 {5}
+            // 落此）。弹窗请求=[`GlueMgr::request_popup`]（popupface 站点
+            // buffer 0x100）；显示链沿留（DISPLAY_UI_RESIDUALS）。
+            0x15 => {
+                if kind == 1 {
+                    self.log.push(ActionEvent::Recorded {
+                        screen: 2,
+                        case,
+                        handler_va: 0x6f2d_3c80,
+                        note: "kind==1 注册支（形状级；E-0121 A 节）",
+                    });
+                } else {
+                    let _ = self.mgr.request_popup(2, Some(0x15));
+                    self.log.push(ActionEvent::Recorded {
+                        screen: 2,
+                        case,
+                        handler_va: 0x6f2d_3c80,
+                        note: "kind 0/5/其他：取串 0x100+FUN_6f29e8f0 回退（popupface 站点在案）",
+                    });
+                }
             }
             0x1c if kind == 1 => {
                 self.log.push(ActionEvent::DelayedWrite {
@@ -640,9 +760,12 @@ impl EventRuntime {
     /// FUN_6f2e4580 体级定案）；case 0x1a → 离场旗标 `|=1` +
     /// `SetScreen([esi+0x2c0])`（[`GlueMgr::consume_delayed_single_player`]，
     /// E-0063 CALLERS host 0x6f2d2a80 行）——模式 id 即目标屏枚举（E-0122
-    /// 未决① 机械闭合，见 [`GlueMgr::request_mode_select`] 档注）。case 0x1a
-    /// 触发源=NonFdf 未注册（E-0122⑤）——**本面不自动在模式选择后触发**，
-    /// 消费步为独立 case 输入（两步承载，与 MainMenu case0/case0x19 同构）。
+    /// 未决① 机械闭合，见 [`GlueMgr::request_mode_select`] 档注）。
+    /// **case 0x1a 触发源定谳（E-0270③，E-0122⑤ 闭）**：case0x15/0x16 过渡
+    /// 布防体 arm CEventTimer tag 0x1a，到期经 E-0170 泵回投槽3（tag 即
+    /// case 号）——本面 0x14/0x15/0x16 布防臂 + [`EventRuntime::pump_case_timers`]
+    /// 泵承载；入场布防=[`EventRuntime::arm_single_player_entry`]（分发时序
+    /// 未证①注记）。
     fn dispatch_single_player(&mut self, case: u32) {
         match case {
             0x00..=0x04 => {
@@ -671,6 +794,40 @@ impl EventRuntime {
                     value: 2,
                 });
                 let _ = self.mgr.request_mode_select(2);
+            }
+            // 过渡/退场布防体（E-0270 事实③勘正 E-0122⑤ 触发源定谳：case0x15
+            // （FUN_6f2c8e30）隐藏 +0x2b8 后 arm tag 0x1a；case0x16
+            // （FUN_6f2c8d60）隐藏 +0x2b8/+0x290 双对象后同式布防 0x1a；
+            // case0x14（FUN_6f2d94a0）退场侧 arm tag 0x1b。隐藏对象步骤=
+            // 子面板视觉面（形状级 Recorded）；**布防=可执行**（tag 0x1a 到期
+            // →case0x1a→SetScreen([+0x2c0])——五模式屏切换的触发机构）。
+            0x14 => {
+                self.log.push(ActionEvent::Recorded {
+                    screen: 4,
+                    case,
+                    handler_va: cases::SP_ARM_014_HANDLER,
+                    note: "退场侧：隐藏 this+0x290（形状级）；布防 tag 0x1b（E-0270③）",
+                });
+                self.arm_case_timer(4, 0x1b, cases::SP_ARM_014_HANDLER);
+            }
+            0x15 => {
+                self.log.push(ActionEvent::Recorded {
+                    screen: 4,
+                    case,
+                    handler_va: cases::SP_ARM_015_HANDLER,
+                    note: "过渡布防体：隐藏 this+0x2b8（形状级）；FUN_6f2e9660(2,0,0,0) 查时长（E-0270③）",
+                });
+                self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_015_HANDLER);
+            }
+            0x16 => {
+                self.log.push(ActionEvent::Recorded {
+                    screen: 4,
+                    case,
+                    handler_va: cases::SP_ARM_016_HANDLER,
+                    note:
+                        "过渡布防体：隐藏 +0x2b8/+0x290 双对象（形状级）；同式布防 0x1a（E-0270③）",
+                });
+                self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_016_HANDLER);
             }
             cases::SP_EXIT_CASE => {
                 let from = self.mgr.current;
@@ -718,6 +875,54 @@ impl EventRuntime {
                 });
             }
         }
+    }
+
+    /// CEventTimer 布防原语（E-0270②：FUN_6f7c0480(delay,tag,obj,param4)——
+    /// `0.0<delay` 建柄存 +0x14；+8=obj、+0x18=tag。**同 (屏,tag) 重布防=
+    /// FUN_6f7c0420 拆旧柄替换**。delay 数值=FUN_6f2e9660 媒体时长运行期值
+    /// 未证——不建模墙钟，到期= [`EventRuntime::pump_case_timers`] 显式承载。
+    pub fn arm_case_timer(&mut self, screen: u8, tag: u32, site_va: u32) {
+        let timer = CaseTimer { screen, tag };
+        if let Some(slot) = self
+            .case_timers
+            .iter_mut()
+            .find(|t| t.screen == screen && t.tag == tag)
+        {
+            *slot = timer; // 拆旧重布（FUN_6f7c0420 形）
+        } else {
+            self.case_timers.push(timer);
+        }
+        self.log.push(ActionEvent::TimerArmed {
+            screen,
+            tag,
+            site_va,
+        });
+    }
+
+    /// 定时器泵（E-0170：主泵 FUN_6f0603b0 出锁直调 obj 槽3
+    /// CKeyEvent{+8=tag}——tag 即 case 号）。**只发上一 pump 前已布防的
+    /// 定时器**：本 pump 内新布防（如 SP 入场编排）顺延下一泵——入场→
+    /// 点击→到期的批序承载。
+    pub fn pump_case_timers(&mut self) {
+        let firing: Vec<CaseTimer> = self.case_timers.drain(..).collect();
+        for t in firing {
+            self.log.push(ActionEvent::TimerExpired {
+                screen: t.screen,
+                tag: t.tag,
+            });
+            self.dispatch_case(t.screen, t.tag, 0);
+        }
+    }
+
+    /// SP 入场编排直达布防（E-0270③/④：入场链 槽30 case5 门控→…→过渡
+    /// 布防体 arm tag 0x1a）。**0x15/0x16 分发触发序=运行期未证（E-0270
+    /// 未决①——入场连锁 0x14-0x16 触发序/点击后是否重布防）**：本面以
+    /// case0x16 布防体（FUN_6f2c8d60——隐藏 +0x2b8/+0x290 双对象后同式
+    /// 布防 0x1a）为入场直达承载，中间连锁不建模（结构化注记不猜）。
+    /// 入场 intro 链（arm tag 0x12→case0x12 显示主面板）=媒体回调带
+    /// （E-0270 未决②回投执行侧），不在此面。
+    pub fn arm_single_player_entry(&mut self) {
+        self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_016_HANDLER);
     }
 
     /// 偏好缓存写+应用分发（FUN_6f025a70 写形 + FUN_6f023310 逐 id 分发形状；
@@ -845,6 +1050,7 @@ fn cases_note(screen: u8, case: u32) -> (u32, &'static str) {
         7 => cases::campaign_case(case),
         8 => cases::lm_join_case(case),
         9 => cases::lm_create_case(case),
+        10 => cases::lm_load_case(case),
         11 => cases::game_chatroom_case(case),
         12 => cases::score_screen_case(case),
         13 => cases::view_replay_case(case),

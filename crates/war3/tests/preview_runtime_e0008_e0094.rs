@@ -761,14 +761,15 @@ fn preview_unimplemented_screen_explicit_gate() {
     rt.mgr.set_ready();
     build_and_register(&mut rt, 2, &first_batch_defs(2));
     rt.mgr.set_screen(2, 0).unwrap();
-    // 10 LMLoad：无已产品化 case 表（扩屏段外）——构建/切屏/音频过渡三面全显式。
+    // 16 BNChatroom：返回路径未闭合（扩屏段外）——构建/切屏/音频过渡三面
+    // 全显式（10 LMLoad 已随 E-0270/E-0271 消费刀扩入支持域）。
     assert_eq!(
-        rt.mgr.build_screen(10, Some(&first_batch_defs(2))),
-        Err(BuildError::UnimplementedScreen(10))
+        rt.mgr.build_screen(16, Some(&first_batch_defs(2))),
+        Err(BuildError::UnimplementedScreen(16))
     );
     assert_eq!(
-        rt.mgr.set_screen(10, 0),
-        Err(BuildError::UnimplementedScreen(10))
+        rt.mgr.set_screen(16, 0),
+        Err(BuildError::UnimplementedScreen(16))
     );
     let screens = match game_dll() {
         Some(_) => screens(),
@@ -780,8 +781,8 @@ fn preview_unimplemented_screen_explicit_gate() {
     let mut dir = recording_director(miss_resolver);
     assert_eq!(
         rt.mgr
-            .set_screen_with_audio(10, 0, &mut dir, &screens, 1, 0, 0),
-        Err(BuildError::UnimplementedScreen(10))
+            .set_screen_with_audio(16, 0, &mut dir, &screens, 1, 0, 0),
+        Err(BuildError::UnimplementedScreen(16))
     );
     assert!(dir.backend.calls.is_empty(), "失败路零音频副作用（前置门）");
     // 同屏重入：音频两侧跳过（E-0008 同址判定沿）。
@@ -795,8 +796,8 @@ fn preview_unimplemented_screen_explicit_gate() {
     assert_eq!(dir.backend.calls.len(), n, "同屏重入零新调用");
     assert_eq!(
         rt.mgr
-            .set_screen_with_audio(10, 0, &mut dir, &screens, 1, 0, 0),
-        Err(BuildError::UnimplementedScreen(10))
+            .set_screen_with_audio(16, 0, &mut dir, &screens, 1, 0, 0),
+        Err(BuildError::UnimplementedScreen(16))
     );
     assert_eq!(dir.backend.calls.len(), n, "显式错后仍零新调用");
 }

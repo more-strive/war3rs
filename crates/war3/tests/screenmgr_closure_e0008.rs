@@ -66,14 +66,14 @@ fn all_screens_matches_builders_table() {
 // ② 三分清单闭合
 // ─────────────────────────
 
-/// 支持域与未支持域互斥，并集恰为 24 屏全集，且算术 15 + 9 = 24。
+/// 支持域与未支持域互斥，并集恰为 24 屏全集，且算术 16 + 8 = 24。
 ///
 /// 这条就是 `1=Loading` 漏项那次的「本该挂却没挂」的断言：当时未支持清单
 /// 只是注释里的 10 个名字，少写一个屏没有任何机制发现。
 #[test]
 fn supported_and_unsupported_partition_all() {
-    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), 15);
-    assert_eq!(screenmgr::UNSUPPORTED_SCREENS.len(), 9);
+    assert_eq!(screenmgr::SUPPORTED_SCREENS.len(), 16);
+    assert_eq!(screenmgr::UNSUPPORTED_SCREENS.len(), 8);
     assert_eq!(
         screenmgr::SUPPORTED_SCREENS.len() + screenmgr::UNSUPPORTED_SCREENS.len(),
         screenmgr::ALL_SCREENS.len(),
@@ -114,8 +114,7 @@ fn supported_and_unsupported_partition_all() {
 /// 屏名清单同时充当「为什么没扩」的登记簿：屏号本身不带语义，名字才是。
 #[test]
 fn unsupported_screen_names_registered() {
-    const EXPECT: [(u8, &str); 9] = [
-        (10, "LocalMultiplayerLoad"),
+    const EXPECT: [(u8, &str); 8] = [
         (16, "BattleNetChatroom"),
         (17, "QuickReplayDialog"),
         (18, "QuickReplayConfirmDialog"),
@@ -146,7 +145,7 @@ fn unsupported_screen_names_registered() {
 // ③ 构建门逐屏二分
 // ─────────────────────────
 
-/// 24 屏逐屏过构建门：支持屏 15/15 可建，未支持屏 9/9 显式拒绝。
+/// 24 屏逐屏过构建门：支持屏 16/16 可建，未支持屏 8/8 显式拒绝。
 ///
 /// 这是清单的**行为面**验证——光比常量长度不够，还要证明构建门真的按这两张
 /// 表分流（例如门写成 `index != 10` 之类的硬编码就过不了本测）。
@@ -209,6 +208,8 @@ fn route_domain_matches_lookup_table() {
     // 2026-11-14 刀1 起 ROUTE_SCREENS 不再是 EXTENDED_BATCH 的别名）。
     let mut expected = screenmgr::EXTENDED_BATCH.to_vec();
     expected.extend_from_slice(&screenmgr::BNET_MAIN_BATCH);
+    expected.extend_from_slice(&screenmgr::LM_LOAD_BATCH);
+    expected.sort_unstable();
     assert_eq!(screenmgr::ROUTE_SCREENS.to_vec(), expected);
 
     // 域面三分口径的负证：首批三屏有 physical case 表但**不进**查表。
@@ -295,8 +296,8 @@ fn four_screen_tables_agree_on_index() {
 /// 算术，避免下次把「有 8 个 case 号」误当成「可以扩」。
 #[test]
 fn case_table_domain_vs_slot3_number_domain() {
-    // ① 语义表 13 张，与支持域 − {0 Title, 1 Loading} 一一对应。
-    let tables: [(u8, usize); 13] = [
+    // ① 语义表 14 张，与支持域 − {0 Title, 1 Loading} 一一对应。
+    let tables: [(u8, usize); 14] = [
         (2, cases::MAIN_MENU_CASES.len()),
         (3, cases::OPTIONS_MENU_CASES.len()),
         (4, cases::SINGLE_PLAYER_MENU_CASES.len()),
@@ -305,6 +306,7 @@ fn case_table_domain_vs_slot3_number_domain() {
         (7, cases::CAMPAIGN_CASES.len()),
         (8, cases::LM_JOIN_CASES.len()),
         (9, cases::LM_CREATE_CASES.len()),
+        (10, cases::LM_LOAD_CASES.len()),
         (11, cases::GAME_CHATROOM_CASES.len()),
         (12, cases::SCORE_SCREEN_CASES.len()),
         (13, cases::VIEW_REPLAY_CASES.len()),
@@ -330,7 +332,7 @@ fn case_table_domain_vs_slot3_number_domain() {
         );
     }
 
-    // ③ 号集域 17 屏 = 语义表 13 屏 + 未支持 4 屏（有号无语义）。
+    // ③ 号集域 17 屏 = 语义表 14 屏 + 未支持 3 屏（有号无语义）。
     let known: Vec<u8> = screenmgr::ALL_SCREENS
         .iter()
         .zip(events::SCREEN_SLOT3_CASES.iter())
@@ -341,8 +343,8 @@ fn case_table_domain_vs_slot3_number_domain() {
     let extra: Vec<u8> = known.iter().copied().filter(|s| !got.contains(s)).collect();
     assert_eq!(
         extra,
-        vec![10, 16, 19, 20],
-        "号集 − 语义表 = 4 屏有号无语义（均在不支持域）"
+        vec![16, 19, 20],
+        "号集 − 语义表 = 3 屏有号无语义（均在不支持域）"
     );
     for s in &extra {
         assert!(

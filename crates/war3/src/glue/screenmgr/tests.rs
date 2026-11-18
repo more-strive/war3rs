@@ -150,11 +150,16 @@ fn title_pure_code_screen() {
     assert_eq!(s.class, "CTitle");
     assert_eq!(s.field_domain.bound_count(), 0);
     assert!(s.controls.is_empty());
-    // 非扩屏段屏显式拒绝（登记沿留；扩屏段后 5=Skirmish 已支持——
-    // 本断言改 10=LocalMultiplayerLoad〔无已产品化 case 表，扩屏段外〕）。
+    // 非扩屏段屏显式拒绝（登记沿留；扩屏段后 5=Skirmish/10=LMLoad〔E-0270/
+    // E-0271 消费刀扩入〕已支持——本断言改 16=BattleNetChatroom〔返回路径
+    // 未闭合〕/17=QuickReplayDialog：支持门先于 FDF 通道判）。
     assert_eq!(
-        m.build_screen(10, None),
-        Err(BuildError::UnimplementedScreen(10))
+        m.build_screen(16, None),
+        Err(BuildError::UnimplementedScreen(16))
+    );
+    assert_eq!(
+        m.build_screen(17, None),
+        Err(BuildError::UnimplementedScreen(17))
     );
 }
 
@@ -343,7 +348,7 @@ fn delayed_single_player_mode_roundtrip() {
             field: crate::glue::cases::MODE_ID_FIELD
         })
     );
-    // 目标屏未构建（模式 id=10 LMLoad 未扩屏）→ 支持域门透传。
+    // 目标屏未构建（模式 id=10 LMLoad 已扩入支持域但本测试未建）→ 门透传。
     fresh.request_mode_select(10).unwrap();
     assert_eq!(
         fresh.consume_delayed_single_player(),

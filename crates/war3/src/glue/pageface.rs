@@ -3,7 +3,7 @@
 //! 任务口径（页面纵向实现）：每页覆盖**资源装载/FrameTree 布局/文本字体
 //! 颜色贴图/焦点和命中区域/输入事件及状态转换/音频槽位/失败和返回路径**
 //! 八面；只有证据闭合的分支才有行为代码，其余显式 Pending/Unsupported。
-//! 本模块是该口径的**产品化登记面**：支持域 15+1 屏每页一条 [`PageFace`]
+//! 本模块是该口径的**产品化登记面**：支持域 16 屏每页一条 [`PageFace`]
 //! 记录，每面标注 [`FaceState`]（闭合面指向产品承载与证据；空洞面指向
 //! 阻塞原因与证据缺口）。屏枚举/FDF 名/类名**不在本表复制**——运行期经
 //! [`builders`]/[`vtables`] 单一源派生（[`PageFace::fdf`]/[`PageFace::class`]），
@@ -34,7 +34,7 @@
 //!
 //! 域外注记：TeamColor 菜单（屏 21 域=B 类）不在支持域（开合链最小模型归
 //! [`super::teamcolor`]；SS case0xe 触发源=E-0194①）；对局内 ESC Panel
-//! 族非 24 屏（[`super::cases::escmenu`] 承载）；UNSUPPORTED_SCREENS 九屏
+//! 族非 24 屏（[`super::cases::escmenu`] 承载）；UNSUPPORTED_SCREENS 八屏
 //! （§2c.3 C 类）由 [`screenmgr`] 闭合域声明，不在本表重复。
 
 use super::popupface;
@@ -168,8 +168,8 @@ const SLOT55_UNTABLED: (&str, FaceState) = (
     },
 );
 
-/// 逐页登记表（屏序==支持域 15+1 屏；闭合测试钉死）。
-pub const PAGES: [PageFace; 15] = [
+/// 逐页登记表（屏序==支持域 16 屏；闭合测试钉死）。
+pub const PAGES: [PageFace; 16] = [
     // ── 0 Title：纯代码屏（63 档零 Title 帧/57 槽仅覆写槽27 双证）──
     PageFace {
         screen: 0,
@@ -450,6 +450,30 @@ pub const PAGES: [PageFace; 15] = [
             },
         )],
     },
+    // ── 10 LMLoad（LocalMultiplayerLoad）──
+    PageFace {
+        screen: 10,
+        resource: fdf_closed(),
+        layout: layout_closed(),
+        text_texture: text_closed(),
+        focus: focus_closed("kbdnav TAB 兄弟序（注册序投影）"),
+        hit_area: hit_pending(),
+        input_state: route_closed("route_case 8 case（LM_LOAD_CASES；case1 延迟写+case7 消费+case4 退场旗）"),
+        audio: audio_closed(),
+        fail_return: FaceState::Closed {
+            surface: "case1=FUN_6f2e4410(8) 延迟写 +0x178→case7 SetScreen([esi+0x178]) 消费回 LMJoin；槽21 N 表 (10,8) 互证",
+            evidence: "E-0273⑥ D1/E-0063 CALLERS 0x6f2d23a1 行",
+        },
+        runtime_faces: &[
+            SLOT55_UNTABLED,
+            (
+                "case7 分发触发源",
+            FaceState::Pending {
+                blocker: "无 E-0270 形定时器锚——两步承载（调用方显式分发）",
+                hole: "E-0273 未决（D1 表只录 handler，触发源未逐）",
+            },
+        )],
+    },
     // ── 11 GameChatroom ──
     PageFace {
         screen: 11,
@@ -585,6 +609,8 @@ pub const PAGES: [PageFace; 15] = [
 /// - **4 SinglePlayer**：9 名对+direct 5（E-0102）+槽55 19 名（E-0166②）；
 ///   27 case+模式字段 `+0x2c0`（E-0122）；Cancel=模式 id 2→case0x1a 消费。
 /// - **5/6/7/11**：名对（E-0102）+ case 路由（E-0123/E-0125/E-0158）；
+/// - **10 LMLoad**：2 名对（E-0102[10]）+ 8 case（E-0273⑥ D1）；返回=
+///   case1 延迟写 +0x178→case7 消费回 LMJoin（两步承载）。
 ///   返回=Cancel/BackButton 路由命中（目标=case 行已证形状）。
 /// - **8 LMJoin**：4 名对（Create/Load/Join/Cancel）+14 case（E-0125）；
 ///   返回=case0x0d 退场路（置位武装，目标字段驱动）；Create/Load 的
@@ -598,7 +624,7 @@ pub const PAGES: [PageFace; 15] = [
 ///   +退场 mode=4。
 /// - **15 BN Main**：9 名对+direct 2+26 case（E-0118）；返回=case0x19
 ///   `SetScreen` 字段驱动 `esi+0x168`（静态不定值=武装不切）。
-pub const FLOW_FACES: [PageFlowFace; 15] = [
+pub const FLOW_FACES: [PageFlowFace; 16] = [
     PageFlowFace {
         screen: 0,
         buttons: FaceState::Closed {
@@ -748,6 +774,21 @@ pub const FLOW_FACES: [PageFlowFace; 15] = [
         },
     },
     PageFlowFace {
+        screen: 10,
+        buttons: FaceState::Closed {
+            surface: "2 名对（OK/Cancel）",
+            evidence: "E-0102[10]",
+        },
+        state_machine: FaceState::Closed {
+            surface: "8 case 路由；case1 延迟写 +0x178/case7 消费/case4·7 离场旗 |=1",
+            evidence: "E-0273⑥ D1/E-0063 CALLERS 行",
+        },
+        return_path: FaceState::Closed {
+            surface: "case1=FUN_6f2e4410(8) 延迟写→case7 SetScreen([esi+0x178]) 消费回 LMJoin（两步承载）",
+            evidence: "E-0273⑥ D1/overrides::CANCEL_TARGETS (10,8) 互证",
+        },
+    },
+    PageFlowFace {
         screen: 11,
         buttons: FaceState::Closed {
             surface: "2 名对（StartGame/Cancel）",
@@ -884,7 +925,7 @@ impl PageFace {
 mod tests {
     use super::*;
 
-    /// 闭合：页集==支持域 15+1 屏全等（与 screenmgr 支持门同一域）。
+    /// 闭合：页集==支持域 16 屏全等（与 screenmgr 支持门同一域）。
     #[test]
     fn pages_match_supported_domain() {
         let mut want: Vec<u8> = crate::glue::screenmgr::SUPPORTED_SCREENS.to_vec();

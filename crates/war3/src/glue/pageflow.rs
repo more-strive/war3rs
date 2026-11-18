@@ -205,6 +205,46 @@ pub fn transitions(screen: u8) -> Vec<Transition> {
                 "E-0008 返回已构建屏（再入）",
             );
         }
+        // LMLoad：延迟字段屏（case1 写 +0x178 / case7 SetScreen([esi+0x178])
+        // 消费——E-0273⑥ D1；形态同 2/3/4 延迟字段族）。
+        10 => {
+            push(
+                PagePhase::Active,
+                PagePhase::Armed,
+                StepCause::DelayedWrite,
+                "E-0273⑥ D1 case1=FUN_6f2e4410(8) 延迟写 +0x178（消费点=case7 CALLERS 行）",
+            );
+            push(
+                PagePhase::Armed,
+                PagePhase::Active,
+                StepCause::ConsumeHold,
+                "consume_delayed_at 值 1=Loading 跳过/0xf=BN Gateways（不切屏）",
+            );
+            push(
+                PagePhase::Armed,
+                PagePhase::Active,
+                StepCause::Enter,
+                "E-0008 消费切屏到同屏（SetScreen 同屏不卸载）",
+            );
+            push(
+                PagePhase::Armed,
+                PagePhase::Exited,
+                StepCause::Unload,
+                "E-0273⑥ D1 case7 离场旗|=1+SetScreen([esi+0x178])（旧屏卸载）",
+            );
+            push(
+                PagePhase::Active,
+                PagePhase::Exited,
+                StepCause::Unload,
+                "E-0008 卸载/退出链",
+            );
+            push(
+                PagePhase::Exited,
+                PagePhase::Active,
+                StepCause::Enter,
+                "E-0008 返回已构建屏（再入）",
+            );
+        }
         // LMJoin / LMCreate：路由屏 + 返回直切（9 Cancel→8）。
         8 | 9 => {
             push(
