@@ -1,0 +1,1 @@
+{"calls": [{"tool": "resolve_containing_procedure", "args": {"address": "0x6f2da7a0"}}, {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2da9d6"}}]}
