@@ -476,3 +476,20 @@ fn remove_location_recycles_container() {
     core.try_call("RemoveLocation", &[i(loc)])
         .expect("在档（静默）");
 }
+
+// ===== 11) GetEnumPlayer=ctx 槽 11 读回（E-0269 补记三 字节直读） =====
+
+#[test]
+fn get_enum_player_slot11_readback() {
+    let mut core = TickExecCore::new();
+    assert_eq!(
+        ret(core.try_call("GetEnumPlayer", &[]).unwrap()),
+        0,
+        "缺省 0"
+    );
+    core.set_ctx_slot11(0x3000_0005);
+    assert_eq!(
+        ret(core.try_call("GetEnumPlayer", &[]).unwrap()),
+        0x3000_0005
+    );
+}

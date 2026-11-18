@@ -1,0 +1,7 @@
+{
+  "name": "ev-e0269e-enumplayer",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f1e2190", "length": 24}}
+  ]
+}

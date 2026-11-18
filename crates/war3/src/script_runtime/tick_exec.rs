@@ -899,6 +899,11 @@ pub struct TickExecCore {
     /// 弹——E-0269 §5 GetEnumUnit=FUN_6f26b670(ctx,10) 读回；与槽 5
     /// GetExpiredTimer 同族分立）。
     ctx_slot10: Option<i32>,
+    /// ctx 槽 11（枚举玩家：GetEnumPlayer 0x6f1e2190 字节直读
+    /// `MOV ECX,[0x6fbe4238]; CALL 6f1c3200; PUSH 0xB; CALL 6f26b670`
+    /// ——与槽 10 GetEnumUnit 同族；**写入方=ForForce 每成员跳板体
+    /// 未档**→产品恒缺省 0+宿主注入面）。
+    ctx_slot11: Option<i32>,
     /// JASS RNG 单例产品面（`*0x6fbc5fb0`；E-0253 §7+E-0269 §6 消费——
     /// 种子=运行期未证域，缺省零态显式口径，宿主可注入）。
     rng: crate::script_runtime::jass_rng::JassRng,
@@ -1016,6 +1021,7 @@ impl TickExecCore {
             groups: BTreeMap::new(),
             forgroup_pending: Vec::new(),
             ctx_slot10: None,
+            ctx_slot11: None,
             rng: crate::script_runtime::jass_rng::JassRng::new(0, 0),
             player_observers: BTreeMap::new(),
             journal: Vec::new(),
@@ -1326,6 +1332,11 @@ impl TickExecCore {
 
     /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
     /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
+    /// ctx 槽 11 注入（GetEnumPlayer 宿主面——ForForce 跳板体未档）。
+    pub fn set_ctx_slot11(&mut self, player: i32) {
+        self.ctx_slot11 = Some(player);
+    }
+
     pub fn set_event_ctx(&mut self, key: u32, source: i32) {
         self.ctx_event_key = Some(key);
         self.ctx_event_source = Some(source);
@@ -1501,6 +1512,11 @@ impl NativeBridge for TickExecCore {
             // 回（FUN_6f26b670(ctx,10)——GetExpiredTimer 槽 5 同族）；非
             // 枚举窗=0。
             "GetEnumUnit" => Ok(handle_slot(self.ctx_slot10.unwrap_or(0))),
+            // GetEnumPlayer 0x6f1e2190（E-0269 增补段补记三 字节直读
+            // 17B 同形）：ctx 槽 11 读回（FUN_6f26b670(ctx,11)）；非枚举
+            // 窗=0。**E-0245 §5「压槽 8」与读侧 11 不对称=压侧读法待
+            // ForForce 跳板体复核（勘误候选注记）**。
+            "GetEnumPlayer" => Ok(handle_slot(self.ctx_slot11.unwrap_or(0))),
             // FUN_6f1e69d0（E-0253 §3/§7 薄包装形）：FUN_6f1d0010 loc 解析
             // →null→静默；解包 Location{+0x24=x,+0x28=y}→尾调 InRange
             // 主形（filter/count 预置同 native 层——非空 filter 同拒）。
