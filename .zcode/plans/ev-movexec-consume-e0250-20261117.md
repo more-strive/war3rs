@@ -319,3 +319,13 @@ cc592554/1498a590/9bbaf7b2/79dba288/a5500c51/884405f3/b672c2d2/
 - **教训入账**：window_stage 提交前未对共享文件 diff HEAD 直比（我工作
   树 tick_exec 与新 HEAD 的差异被我误当自己的增量）——**提交共享 src
   文件前必须 `git diff HEAD -- <file>` 复核增量净集**（工具链配方补充）。
+
+## 刀17（E-0268 面④ 世界坐标关系消费，2026-11-18）
+
+- 依据：e0268.md 面④（格映射行主序/原点公式/近角门/z 阈/循环域装配体）
+  ——E-0212 刀15 行/列映射闭合。
+- 落码：`render/world_coords.rs`（corner_index/corner_world_axis/
+  near_corner_gate/z_write_gate/assemble_loop_domain）+注册。
+- 期间他窗活跃：197cf4f1（Sin/Cos+IsPlayerObserver+**melee main 码 1**）
+  落库+下一刀在途暂存——本刀零共享文件（仅 render 车道）+净集复核通过。
+- 验证：lib 4 测；全量 2465 passed/0 failed（含他窗在途态）；build 0。
