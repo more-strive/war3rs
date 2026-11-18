@@ -1,0 +1,9 @@
+{
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f131320"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f13b940"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f12ae10", "0x6f12d710", "0x6f136b50", "0x6f121880"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1312a0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f13b940"}}
+ ]
+}
