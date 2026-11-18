@@ -179,7 +179,9 @@ fn confirm_dialog_vtable_slots_in_game_dll() {
 #[test]
 fn options_tab_sequence_wired_into_evtrt() {
     let mut rt = EventRuntime::new();
-    // case0（GameplayButton）：既有 TabSwitched/AudioCall 之上驱动三段序。
+    // case0（GameplayButton）：既有 TabSwitched/AudioCall 之上驱动核心序。
+    // e116b 体级精化：首入（无旧面板）=FUN_6f28c790(1) 直达显新段布防
+    // （不发射淡出——旧「首入也淡出」承载作废）。
     rt.dispatch_case(3, 0x00, 0);
     assert!(rt
         .log
@@ -187,18 +189,19 @@ fn options_tab_sequence_wired_into_evtrt() {
         .any(|e| matches!(e, ActionEvent::TabSwitched { tab: 0 })));
     assert!(matches!(
         rt.tab_seq.log.last(),
-        Some(war3::glue::evtrt::OptionsTabEvent::OldPanelFadeOut { old: None })
+        Some(war3::glue::evtrt::OptionsTabEvent::EntryThunkArmed {
+            id: 2,
+            next_tag: 0x11
+        })
     ));
-    // 三段相位到期（CEventTimer tag 0xf→0x12→0x11）。
-    rt.options_tab_timer(0x0f);
-    rt.options_tab_timer(0x12);
     rt.options_tab_timer(0x11);
     assert_eq!(rt.tab_seq.current, Some(0));
     // case3 卸载态支（+0x1e4 置 0——cases 表 case0x0a 状态机启动位同字段域
     // 注记不同字段；本支=tab 核心 case3）。
     rt.tab_seq.unload();
     assert_eq!(rt.tab_seq.current, None);
-    // case1/case2 同链（wrapper 纯 thunk 实参与 PANEL_FIELDS 对齐）。
+    // case1/case2 同链（旧面板在场路=三段序 0xf→0x12→0x11；
+    // wrapper 纯 thunk 实参与 PANEL_FIELDS 对齐）。
     for (case, field) in [(1u32, 1u8), (2, 2)] {
         rt.dispatch_case(3, case, 0);
         rt.options_tab_timer(0x0f);
