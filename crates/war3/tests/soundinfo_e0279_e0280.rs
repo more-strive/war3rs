@@ -202,6 +202,52 @@ fn sibling_tables_corpus_anchors() {
     assert!(dlg.entry("PHMusic").is_some(), "末条标签 PHMusic（Y2433）");
 }
 
+/// 轮 11：Ambience/AnimSounds 表真档锚（E-0279 面① SoundInfo 族全量五表）。
+#[test]
+fn ambience_anim_tables_corpus_anchors() {
+    use war3::soundinfo::{
+        AMBIENCE_SOUNDS_PATH, AMBIENCE_SOUNDS_ROWS, AMBIENCE_SOUNDS_SHA256, ANIM_SOUNDS_PATH,
+        ANIM_SOUNDS_ROWS, ANIM_SOUNDS_SHA256,
+    };
+    let war3 = Archive::open(&Path::new(CORPUS).join("war3.mpq")).expect("开 war3.mpq");
+    let crypt = CryptTable::new();
+    let mut patch = Archive::open(&Path::new(CORPUS).join("War3Patch.mpq")).expect("开 War3Patch");
+    // AmbienceSounds：15 列同族；HumanKnightMovement 三变体。
+    let bytes = patch
+        .read_file(&crypt, AMBIENCE_SOUNDS_PATH.as_bytes())
+        .unwrap_or_else(|e| panic!("抽取 {AMBIENCE_SOUNDS_PATH} 失败：{e}"));
+    assert_eq!(
+        sha256_hex(&bytes),
+        AMBIENCE_SOUNDS_SHA256,
+        "Ambience 哈希门"
+    );
+    let amb = SoundInfoTable::load(&bytes).expect("Ambience 装载");
+    assert_eq!(amb.len(), AMBIENCE_SOUNDS_ROWS, "90 数据行（B;X15;Y91）");
+    let knight = amb
+        .entry("HumanKnightMovement")
+        .expect("HumanKnightMovement");
+    assert_eq!(knight.files.len(), 3, "HorseLoop1..3 三变体");
+    assert_eq!(knight.dir_base, "Units\\Human\\Knight\\");
+    let p0 = knight.variant_paths()[0].clone();
+    assert_eq!(p0, "Units\\Human\\Knight\\HorseLoop1.wav");
+    assert!(war3.find(&crypt, p0.as_bytes()).is_some(), "{p0} 在档");
+    // AnimSounds：16 列声明（名集=15 标准名）；DeepFootstep 四变体+位域。
+    let bytes = patch
+        .read_file(&crypt, ANIM_SOUNDS_PATH.as_bytes())
+        .unwrap_or_else(|e| panic!("抽取 {ANIM_SOUNDS_PATH} 失败：{e}"));
+    assert_eq!(sha256_hex(&bytes), ANIM_SOUNDS_SHA256, "Anim 哈希门");
+    let anim = SoundInfoTable::load(&bytes).expect("Anim 装载");
+    assert_eq!(anim.len(), ANIM_SOUNDS_ROWS, "593 数据行（B;X16;Y594）");
+    let deep = anim.entry("DeepFootstep").expect("DeepFootstep");
+    assert_eq!(deep.files.len(), 4, "Step1..4 四变体");
+    assert_eq!(deep.dir_base, "Sound\\Units\\Footsteps\\");
+    assert_eq!(deep.flags, "WANT3D,RANDOMPITCH");
+    assert_eq!(deep.flags_bits, 0x1001, "WANT3D|RANDOMPITCH");
+    let p0 = deep.variant_paths()[0].clone();
+    assert_eq!(p0, "Sound\\Units\\Footsteps\\Step1.wav");
+    assert!(war3.find(&crypt, p0.as_bytes()).is_some(), "{p0} 在档");
+}
+
 /// E-0283 事实①+增补事实④：18 名位值表折算原语+五分隔符分词器。
 #[test]
 fn flags_bit_table_parsing() {

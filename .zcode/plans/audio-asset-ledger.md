@@ -114,3 +114,4 @@
 - 消费：UISOUNDS/DIALOG_SOUNDS 常量族+真档锚（InterfaceClick/MouseClick1.wav/ItemDrop WANT3D→1；DialogSounds 六列变体形=Flags@X5 管道分隔/FileNames ;E 残迹/.mp3 族/2438 标签〔游标承接行含〕）。
 - 坑：①手抄 64 位 sha 差一位（以 manifest grep 为单一源）；②探针显式 X1 过滤漏游标承接行（2230 vs 2438——装载器游标语义才是真值）；③slk.rs:19 doc 警告=既有非本刀。
 - 验证：soundinfo 4/slk 8/objdb 14/objdata 4/音频族回归绿；clippy 触及零新警。
+- 轮 11 收口：Ambience(90 行)/Anim(593 行·16 列声明) 双表消费——SoundInfo 族五表全量单一装载器；soundinfo 5/5+回归绿。坑复盘=python heredoc 双重编码 mojibake+反斜杠塌缩+相邻换位哈希（三轮手术）→**含中文/反斜杠/长哈希的代码与文档注入一律 Write 工具写块文件+python 只做字节拼接**（本轮配方固化）。

@@ -84,6 +84,21 @@ pub const DIALOG_SOUNDS_PATH: &str = "UI\\SoundInfo\\DialogSounds.slk";
 /// 胜出档 sha256（E-0130 主清单）。
 pub const DIALOG_SOUNDS_SHA256: &str =
     "96d3dbcea10b7bb3bc9dcc49df82022aebb71570072c049919bde82288aafb05";
+/// 环境音表胜出档内路径（War3Patch.mpq——E-0130 主清单行；15 列同族）。
+pub const AMBIENCE_SOUNDS_PATH: &str = "UI\\SoundInfo\\AmbienceSounds.slk";
+/// 胜出档 sha256（E-0130 主清单）。
+pub const AMBIENCE_SOUNDS_SHA256: &str =
+    "22cfa5a88ee69210c3c7f3a8417d465286f507fcb93fd551015a9e4ad6f59d42";
+/// 数据行数（B;X15;Y91 → 90 数据行）。
+pub const AMBIENCE_SOUNDS_ROWS: usize = 90;
+/// 动画音表胜出档内路径（War3Patch.mpq——**16 列声明**、名集=15 标准名；
+/// 足步族、`Sound\Units\` 域）。
+pub const ANIM_SOUNDS_PATH: &str = "UI\\SoundInfo\\AnimSounds.slk";
+/// 胜出档 sha256（E-0130 主清单）。
+pub const ANIM_SOUNDS_SHA256: &str =
+    "0ed5fd475ff046e22a7455c77cda3fa39580bfeb0a63e5ce47c64ae9e549905a";
+/// 数据行数（B;X16;Y594 → 593 数据行）。
+pub const ANIM_SOUNDS_ROWS: usize = 593;
 /// 对白音表标签数（含无显式 X 子键的游标承接行；显式 X1 子集=2230）。
 pub const DIALOG_SOUNDS_ROWS: usize = 2438;
 /// 全体数据行 Flags 列恒一值（E-0279 事实② 普查）。
