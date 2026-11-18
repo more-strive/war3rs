@@ -362,3 +362,167 @@ fn extended_cases_note_carries_table_semantics() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// D4 专项：全屏导航 e2e 扩展（2026-11-19 第 4 轮；纯消费零新 job——
+// E-0122②③+E-0270③④（SP ViewReplay 链）、E-0114/E-0121 case0x1c
+// （LAN kind1 延迟 8）、E-0277①（MM case8 观看最近回放门序））
+// ---------------------------------------------------------------------------
+
+fn sp_defs() -> DefNode {
+    let frame = |name: &str| DefNode {
+        fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+        name: Some(name.to_string()),
+        children: vec![],
+    };
+    DefNode {
+        fdf_kind: None,
+        name: None,
+        children: vec![frame("ViewReplayButton"), frame("CancelButton")],
+    }
+}
+
+fn vr_defs() -> DefNode {
+    DefNode {
+        fdf_kind: None,
+        name: None,
+        children: vec![DefNode {
+            fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+            name: Some("CancelButton".to_string()),
+            children: vec![],
+        }],
+    }
+}
+
+fn lm_defs() -> DefNode {
+    DefNode {
+        fdf_kind: None,
+        name: None,
+        children: vec![DefNode {
+            fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+            name: Some("CancelButton".to_string()),
+            children: vec![],
+        }],
+    }
+}
+
+/// SP ViewReplay 全链（E-0122②+E-0270③④）：ViewReplayButton 点击→槽55
+/// case2→模式选择 id=0xd（**点击只写目标域 +0x2c0**）→入场直达承载
+/// case0x16 布防 tag 0x1a→pump 到期（tag 即 case 号）→case0x1a→
+/// SetScreen([+0x2c0]=13 ViewReplayScreen)。0x15/0x16 分发触发序=运行期
+/// 未证（E-0270 未决①）——e2e 以显式 dispatch_case(4,0x16) 承载入场直达
+/// （FUN_6f2c8d60 布防站二），中间连锁不建模不猜。
+#[test]
+fn single_player_view_replay_full_chain() {
+    let mut rt = boot_menu_chain();
+    let sp = rt.mgr.build_screen(4, Some(&sp_defs())).unwrap();
+    rt.register_screen(4, FrameId(sp)).unwrap();
+    let vr = rt.mgr.build_screen(13, Some(&vr_defs())).unwrap();
+    rt.register_screen(13, FrameId(vr)).unwrap();
+    rt.mgr.set_screen(4, 0).unwrap();
+    // 点击 → fire → 屏槽3 case2（named("ViewReplayButton",2)）。
+    rt.click_control(4, "ViewReplayButton");
+    assert!(rt
+        .log
+        .iter()
+        .any(|e| matches!(e, ActionEvent::Dispatched { screen: 4, case: 2 })));
+    assert!(rt
+        .log
+        .iter()
+        .any(|e| matches!(e, ActionEvent::ModeSelected { id: 0xd })));
+    // 只写目标域：+0x2c0=0xd（未切屏）。
+    assert_eq!(
+        rt.mgr
+            .screen(4)
+            .unwrap()
+            .delayed_value(crate::glue::cases::MODE_ID_FIELD),
+        Some(0xd)
+    );
+    assert_eq!(rt.mgr.current, Some(4), "点击不切屏（E-0270③）");
+    // 入场直达承载：case0x16 布防 tag 0x1a（FUN_6f2c8d60）。
+    rt.dispatch_case(4, 0x16, 0);
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::TimerArmed {
+            screen: 4,
+            tag: 0x1a,
+            ..
+        }
+    )));
+    // 到期泵：tag 即 case 号 → case0x1a → SetScreen([+0x2c0]=13)。
+    rt.pump_case_timers();
+    assert_eq!(rt.mgr.current, Some(13), "0x1a 到期 SetScreen(13)");
+    assert!(rt.log.contains(&ActionEvent::ScreenSwitched {
+        from: Some(4),
+        to: 13,
+    }));
+}
+
+/// MM case0x1c kind1（E-0114 LAN 面板事件通道后继 + E-0121 A 节）：注销
+/// 〔形状级〕+kind==1→延迟切屏 +0x250=8 LocalMultiplayerJoin→case0x19
+/// 消费点→SetScreen(8)。
+#[test]
+fn main_menu_lan_case1c_kind1_delayed_switch_to_lmjoin() {
+    let mut rt = boot_menu_chain();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    let lm = rt.mgr.build_screen(8, Some(&lm_defs())).unwrap();
+    rt.register_screen(8, FrameId(lm)).unwrap();
+    rt.mgr.set_screen(2, 0).unwrap();
+    rt.dispatch_case(2, 0x1c, 1);
+    assert_eq!(
+        rt.mgr
+            .screen(2)
+            .unwrap()
+            .delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_MAIN),
+        Some(8)
+    );
+    assert_eq!(rt.mgr.current, Some(2), "kind1 只写延迟域");
+    rt.dispatch_case(2, 0x19, 0);
+    assert_eq!(rt.mgr.current, Some(8), "case0x19 消费 SetScreen(8)");
+    assert!(rt.log.contains(&ActionEvent::ScreenSwitched {
+        from: Some(2),
+        to: 8,
+    }));
+}
+
+/// MM case8 观看最近回放（E-0277① 定谳门序链 FUN_6f2da7f0）：门读数=
+/// 显式输入 [`EventRuntime::watch_replay_gates`]——缺省（菜单相位无回放
+/// 档挂接）→ReplayAbsent；门全开+版本对 {0x1b,0x17ab}→ConfirmChainBuilt。
+#[test]
+fn main_menu_case8_watch_last_replay_gates() {
+    let mut rt = boot_menu_chain();
+    let mm = rt.mgr.build_screen(2, Some(&mm_defs())).unwrap();
+    rt.register_screen(2, FrameId(mm)).unwrap();
+    rt.mgr.set_screen(2, 0).unwrap();
+    // 缺省门（全关）→ 回放缺席支。
+    rt.dispatch_case(2, 0x08, 0);
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::WatchReplayRun {
+            built_confirm: false
+        }
+    )));
+    assert!(rt.log.iter().any(
+        |e| matches!(e, ActionEvent::Recorded { screen: 2, case: 0x08, handler_va, .. }
+            if *handler_va == crate::glue::qrmodal::FN_WATCH_LAST_REPLAY)
+    ));
+    // 门全开+版本对 → Confirm 模态建链（QR 族=模态创建，非 SetScreen）。
+    rt.watch_replay_gates = crate::glue::qrmodal::WatchReplayGates {
+        replay_present: true,
+        session_gates: true,
+        version: (0x1b, 0x17ab),
+    };
+    rt.dispatch_case(2, 0x08, 0);
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::WatchReplayRun {
+            built_confirm: true
+        }
+    )));
+    assert_eq!(
+        rt.mgr.current,
+        Some(2),
+        "模态创建族不经 SetScreen（E-0277①）"
+    );
+}
