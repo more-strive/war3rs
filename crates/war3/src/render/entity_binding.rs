@@ -12,19 +12,23 @@
 //!   未决16 per-type 上限 `vt+0xdc` 未逐体）；
 //! - 位置/旋转/缩放=已证（E-0229 事实E-2 七浮点定名表；产品面
 //!   [`crate::mapload::DooPlacement`]）→ [`ModelTransform`]；
-//! - 模型路径=**未证 U-ER-1**（UnitUI/DoodadData `file` 域零取证）——
-//!   [`ModelSource::EntityDriven`] 只产 [`ModelResolution::Unresolved`]，
-//!   永不产猜测路径；仅 [`ModelSource::ExplicitCorpus`]（调用方显式声明的
-//!   已证语料档 + 证据锚）可闭合；
+//! - 模型路径=单位/装饰域**未证 U-ER-1**（UnitUI/DoodadData `file` 域消费
+//!   零取证）——[`ModelSource::EntityDriven`] 只产 [`ModelResolution::
+//!   Unresolved`]，永不产猜测路径；**destructable 域已证**（E-0249 面①
+//!   事实C：`<file><N>.mdx` 变体语料机制定谳——2026-11-18 场景实体驱动链刀）
+//!   → [`ModelSource::EntityDrivenDestructable`]（解析体=
+//!   [`crate::render::entity_model_source`]）；显式语料档=
+//!   [`ModelSource::ExplicitCorpus`] 沿用；
 //! - 玩家颜色=**未证**（库内仅 UI 队伍颜色 E-0163/E-0195、JASS
 //!   `ConvertPlayerColor` 句柄 E-0211、UnitUI 英雄界面 `green`，均非实体
 //!   渲染染色）→ [`BindingEvidence::player_color`] 显式标未证，不产颜色值；
 //! - 动画序列=解析已证（E-0235 刀1 SEQS）/ 实体级选择未证 U-ER-3 →
 //!   [`SequenceBinding::source`] = `FirstLoopCarry` 承载，不实现状态机。
 //!
-//! **两来源两分（任务红线）**：[`ModelSource::ExplicitCorpus`] =
-//! 「显式语料模型」；[`ModelSource::EntityDriven`] =「真实实体驱动模型」
-//! （未证）。本模块只闭合前者，后者显式沿留。
+//! **来源两分（任务红线）**：[`ModelSource::ExplicitCorpus`] =
+//! 「显式语料模型」；[`ModelSource::EntityDriven`] /
+//! [`ModelSource::EntityDrivenDestructable`] =「真实实体驱动模型」（前者
+//! 未证沿留；后者 destructable 域已证）。
 //!
 //! **零行为**：静态绑定解析 + 放置变换 + 审计，无移动/战斗/寻路/AI。
 
@@ -36,9 +40,10 @@ use crate::world_entities::{EntityId, EntityInstance};
 
 // ===== 未证面常量（机器可核对；禁止猜测的边界） =====
 
-/// 实体→模型路径未证（U-ER-1）。
+/// 实体→模型路径未证（U-ER-1 单位/装饰域沿留；destructable 域已由 E-0249
+/// 面① 语料机制闭合——2026-11-18 场景实体驱动链刀勘正）。
 pub const UER1_MODEL_PATH_REASON: &str =
-    "实体→模型路径未证（U-ER-1：UnitUI/DoodadData file 域零取证）";
+    "实体→模型路径未证（U-ER-1 单位/装饰域：UnitUI/DoodadData file 域消费零取证；destructable 域=E-0249 已闭）";
 /// 玩家颜色实体染色未证。
 pub const PLAYER_COLOR_UNPROVEN_REASON: &str =
     "实体渲染玩家颜色未证（库内仅 UI 队伍颜色 E-0163/E-0195 与 JASS ConvertPlayerColor E-0211）";
@@ -49,9 +54,10 @@ pub const VARIANT_MAPPING_UNPROVEN_REASON: &str =
 pub const SEQUENCE_SELECTION_UNPROVEN_REASON: &str =
     "实体级序列选择未证（U-ER-3：首循环序列承载，无状态机）";
 
-// ===== 模型来源（两分） =====
+// ===== 模型来源（三分） =====
 
-/// 模型来源两分（任务红线：显式语料模型 vs 真实实体驱动模型）。
+/// 模型来源（任务红线：显式语料模型 vs 真实实体驱动模型两分；destructable
+/// 域实体驱动已证=第三来源，2026-11-18 场景实体驱动链刀）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModelSource {
     /// 显式语料模型：调用方显式声明 obj_id → 已证 MDX/MDL 语料档 + 证据锚。
@@ -60,9 +66,16 @@ pub enum ModelSource {
         /// 证据锚（如 `E-0235 锚一 MainMenu3d.mdx sha256 cc2f5bc7…`）。
         evidence: &'static str,
     },
-    /// 真实实体驱动模型：引擎从对象数据 file 域解析路径——U-ER-1 未证。
+    /// 真实实体驱动模型（单位/装饰域）：U-ER-1 未证。
     /// 本来源永不产路径（只产出 [`ModelResolution::Unresolved`]）。
     EntityDriven,
+    /// 真实实体驱动模型（destructable 域已证）：引擎从对象数据 file 域+变体
+    /// 选择解析路径——E-0249 面① 事实C 语料机制定谳（`<file><N>.mdx`；
+    /// 解析体=[`crate::render::entity_model_source::DestructableModelTable`]）。
+    EntityDrivenDestructable {
+        /// 证据锚（=[`crate::render::entity_model_source::DESTRUCTABLE_CORPUS_EVIDENCE`]）。
+        evidence: &'static str,
+    },
 }
 
 impl ModelSource {
@@ -70,14 +83,18 @@ impl ModelSource {
     pub fn is_explicit_corpus(&self) -> bool {
         matches!(self, ModelSource::ExplicitCorpus { .. })
     }
-    /// 是否=真实实体驱动模型（未证）。
+    /// 是否=真实实体驱动模型（destructable 已证域含入）。
     pub fn is_entity_driven(&self) -> bool {
-        matches!(self, ModelSource::EntityDriven)
+        matches!(
+            self,
+            ModelSource::EntityDriven | ModelSource::EntityDrivenDestructable { .. }
+        )
     }
-    /// 证据锚（显式语料档有；实体驱动无）。
+    /// 证据锚（显式语料档与 destructable 实体驱动域有；未证域无）。
     pub fn evidence(&self) -> Option<&'static str> {
         match self {
-            ModelSource::ExplicitCorpus { evidence } => Some(evidence),
+            ModelSource::ExplicitCorpus { evidence }
+            | ModelSource::EntityDrivenDestructable { evidence } => Some(evidence),
             ModelSource::EntityDriven => None,
         }
     }

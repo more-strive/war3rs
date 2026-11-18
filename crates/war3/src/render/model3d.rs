@@ -323,6 +323,23 @@ pub struct Model3dRenderer {
     /// 顶点/索引总数（frame3d 空模型前置检消费）。
     vertex_total: usize,
     index_total: u32,
+    // ── 多实例绘制面（2026-11-18 场景实体驱动链刀；E-0249×E-0235 消费）──
+    /// 设备句柄（实例缓冲增长重建用；克隆=ARC 廉价）。
+    device: wgpu::Device,
+    /// 部件纹理视图（实例 bind group 重建用——与 `part_binds` 同序源）。
+    part_tex_views: Vec<wgpu::TextureView>,
+    /// 采样器（实例 bind group 重建用）。
+    sampler: wgpu::Sampler,
+    /// 深度灰阶 ramp 近端（构造相机 near——单/多实例共用）。
+    tone_near: f32,
+    /// 深度灰阶 ramp 远端（构造相机 far）。
+    tone_far: f32,
+    /// 实例 uniform 段缓冲（256B/段；容量不足增长重建）。
+    instance_uniforms: wgpu::Buffer,
+    /// 实例段容量（段数）。
+    instance_capacity: usize,
+    /// 部件×实例 bind group（binding 0=实例缓冲 dynamic offset）。
+    instance_binds: Vec<wgpu::BindGroup>,
 }
 
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
@@ -379,7 +396,9 @@ impl Model3dRenderer {
                     visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
+                        // 实例段 dynamic offset（2026-11-18 场景实体驱动链刀：
+                        // 多实例单 pass 绘制——段步长 [`INSTANCE_UNIFORM_STRIDE]）。
+                        has_dynamic_offset: true,
                         min_binding_size: None,
                     },
                     count: None,
@@ -584,12 +603,14 @@ impl Model3dRenderer {
         let white_view = white.create_view(&wgpu::TextureViewDescriptor::default());
         let mut part_ranges = Vec::new();
         let mut part_binds = Vec::new();
+        let mut part_tex_views = Vec::new();
         for part in &mesh.parts {
             let view = match part.texture_slot {
                 Some(s) => tex_views.get(s).unwrap_or(&white_view),
                 None => &white_view,
             };
             part_ranges.push(part.index_range);
+            part_tex_views.push(view.clone());
             part_binds.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-model3d-bg"),
                 layout: &bgl,
@@ -609,6 +630,40 @@ impl Model3dRenderer {
                 ],
             }));
         }
+        // 实例段缓冲初建（16 段=4KB；增长重建见 write_instance_uniforms）。
+        let instance_capacity = 16usize;
+        let instance_uniforms = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("war3-model3d-inst-ub"),
+            size: INSTANCE_UNIFORM_STRIDE * instance_capacity as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mk_instance_bg = |view: &wgpu::TextureView| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("war3-model3d-inst-bg"),
+                layout: &bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                            buffer: &instance_uniforms,
+                            offset: 0,
+                            size: Some(std::num::NonZero::new(80u64).expect("80B 段")),
+                        }),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::Sampler(&sampler),
+                    },
+                ],
+            })
+        };
+        let instance_binds: Vec<wgpu::BindGroup> =
+            part_tex_views.iter().map(&mk_instance_bg).collect();
         Self {
             pipeline,
             bgl,
@@ -626,6 +681,14 @@ impl Model3dRenderer {
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
             index_total: mesh.indices.len() as u32,
+            device: device.clone(),
+            part_tex_views,
+            sampler,
+            tone_near: camera.near,
+            tone_far: camera.far,
+            instance_uniforms,
+            instance_capacity,
+            instance_binds,
         }
     }
 
@@ -721,11 +784,106 @@ impl Model3dRenderer {
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
         for (range, bind) in self.part_ranges.iter().zip(&self.part_binds) {
-            pass.set_bind_group(0, bind, &[]);
+            pass.set_bind_group(0, bind, &[0]);
             pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
     }
+
+    /// 场景多实例绘制·uniform 段写入（pass 前——`queue.write_buffer` 序
+    /// 先于提交执行；2026-11-18 场景实体驱动链刀）。
+    ///
+    /// 每实例一段（步长 [`INSTANCE_UNIFORM_STRIDE`]）：段内 80B 有效负载
+    /// =MVP（`view_proj×world`——[`mat_mul`] 同式组合）+tone 双 float+垫。
+    /// 容量不足→实例缓冲与部件实例 bind group 重建（增长=需求与容量×2
+    /// 取大）。
+    pub fn write_instance_uniforms(&mut self, view_proj: &Mat4, worlds: &[Mat4]) {
+        if worlds.is_empty() {
+            return;
+        }
+        if worlds.len() > self.instance_capacity {
+            let cap = worlds.len().max(self.instance_capacity * 2).max(16);
+            let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("war3-model3d-inst-ub"),
+                size: INSTANCE_UNIFORM_STRIDE * cap as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let sampler = &self.sampler;
+            self.instance_binds = self
+                .part_tex_views
+                .iter()
+                .map(|view| {
+                    self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("war3-model3d-inst-bg"),
+                        layout: &self.bgl,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 0,
+                                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                                    buffer: &buf,
+                                    offset: 0,
+                                    size: Some(std::num::NonZero::new(80u64).expect("80B 段")),
+                                }),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 1,
+                                resource: wgpu::BindingResource::TextureView(view),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: wgpu::BindingResource::Sampler(sampler),
+                            },
+                        ],
+                    })
+                })
+                .collect();
+            self.instance_uniforms = buf;
+            self.instance_capacity = cap;
+        }
+        let mut bytes = Vec::with_capacity(worlds.len() * INSTANCE_UNIFORM_STRIDE as usize);
+        for world in worlds {
+            let mvp = mat_mul(view_proj, world);
+            for f in mvp {
+                bytes.extend_from_slice(&f.to_le_bytes());
+            }
+            bytes.extend_from_slice(&self.tone_near.to_le_bytes());
+            bytes.extend_from_slice(&self.tone_far.to_le_bytes());
+            bytes.extend_from_slice(&[0u8; 8]);
+            bytes.resize(bytes.len() + (INSTANCE_UNIFORM_STRIDE as usize - 80), 0);
+        }
+        self.queue.write_buffer(&self.instance_uniforms, 0, &bytes);
+    }
+
+    /// 场景多实例绘制·pass 内发射（调用方持 pass——**跨渲染器单 pass**
+    /// 保实例间深度交互；`count`=已写入段数，逐部件×逐实例 dynamic
+    /// offset 绑定+单实例 draw）。
+    pub fn draw_instances<'p>(&self, pass: &mut wgpu::RenderPass<'p>, count: usize) {
+        if count == 0 || self.instance_binds.is_empty() {
+            return;
+        }
+        pass.set_pipeline(&self.pipeline);
+        pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+        pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+        for (range, bind) in self.part_ranges.iter().zip(&self.instance_binds) {
+            for i in 0..count as u32 {
+                pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
+                pass.draw_indexed(range.0..range.1, 0, i..i + 1);
+            }
+        }
+    }
+
+    /// 构造相机视角的单模型 MVP（=构造期 uniforms 同式——单/多实例组合
+    /// 同源；宽高比 800/600 与构造面一致）。
+    pub fn view_proj_of(camera: &SceneCamera) -> Mat4 {
+        mat_mul(
+            &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
+            &look_at_z_up(camera.eye, camera.at),
+        )
+    }
 }
+
+/// 实例 uniform 段步长（256B 对齐——uniform dynamic offset 绑定粒度）。
+const INSTANCE_UNIFORM_STRIDE: u64 = 256;
 
 fn make_buffer(
     device: &wgpu::Device,

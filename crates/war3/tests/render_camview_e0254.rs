@@ -320,6 +320,7 @@ fn frame3d_camera_gates() {
                 hud: &hud,
                 hud_textures: &hud_tex,
                 camera: None,
+                world_models: None,
             },
             wgpu::Color::TRANSPARENT,
         )
@@ -338,6 +339,7 @@ fn frame3d_camera_gates() {
                 hud: &hud,
                 hud_textures: &hud_tex,
                 camera: Some(&cam),
+                world_models: None,
             },
             wgpu::Color::TRANSPARENT,
         )
@@ -355,6 +357,7 @@ fn frame3d_camera_gates() {
             hud: &hud,
             hud_textures: &hud_tex,
             camera: Some(&cam),
+            world_models: None,
         },
         wgpu::Color::TRANSPARENT,
     );
