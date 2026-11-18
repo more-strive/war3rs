@@ -115,3 +115,5 @@
 - 坑：①手抄 64 位 sha 差一位（以 manifest grep 为单一源）；②探针显式 X1 过滤漏游标承接行（2230 vs 2438——装载器游标语义才是真值）；③slk.rs:19 doc 警告=既有非本刀。
 - 验证：soundinfo 4/slk 8/objdb 14/objdata 4/音频族回归绿；clippy 触及零新警。
 - 轮 11 收口：Ambience(90 行)/Anim(593 行·16 列声明) 双表消费——SoundInfo 族五表全量单一装载器；soundinfo 5/5+回归绿。坑复盘=python heredoc 双重编码 mojibake+反斜杠塌缩+相邻换位哈希（三轮手术）→**含中文/反斜杠/长哈希的代码与文档注入一律 Write 工具写块文件+python 只做字节拼接**（本轮配方固化）。
+- 轮 12（验收刀）：全量 `powershell -File ./war3rs.ps1 test`（w24 隔离 target）实测 **270 套件 2708 passed / 0 failed / 0 ignored**（exit 0，含他窗轮间新落测试），日志 D:/Temp/w24-r12-full-test.log——轮 5..11 累计码面总验证收口。
+- 轮 12 查库定谳（零 REA）：点击链 FUN_6f33b500=纯转发、FUN_6f33bc20=thiscall ECX=调用方已解析对象（标签=逐调用站点、57 callers）——点击音标签源取证=逐屏菜单域（w22 在途），按撞面声明不越界，登记为菜单窗候选。
