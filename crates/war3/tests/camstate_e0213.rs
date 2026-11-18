@@ -537,3 +537,159 @@ fn send_gate_raw_shape_truth_table() {
     // 预算窗与刀3 同源（raw：0x3ff 溢出处理 / 0x400 内落写）。
     assert_eq!(war3::camstate::SEND_BUDGET_BYTES, 0x3ff);
 }
+
+// ===== 管理器目标点缓存（FUN_6f666d50，E-0254 事实D 消费·w27 刀4 C4） =====
+
+use war3::camstate::{ManagerDomainRead, ManagerTargetCache};
+
+/// 域读面 mock（计数器核验调用面）。
+#[derive(Default)]
+struct MockDomain {
+    base: [f32; 2],
+    w: f32,
+    requery_xy: [f32; 2],
+    requery_z: f32,
+    requery_flag_out: u32,
+    playable: bool,
+    block_seed: u32,
+    calls: Vec<&'static str>,
+}
+
+impl ManagerDomainRead for MockDomain {
+    fn base_point(&mut self, out: &mut [f32; 2]) {
+        out.copy_from_slice(&self.base);
+        self.calls.push("base");
+    }
+    fn width(&mut self, out: &mut f32) {
+        *out = self.w;
+        self.calls.push("width");
+    }
+    fn requery_target(&mut self, xy: &mut [f32; 2], flag: &mut u32) -> f32 {
+        xy.copy_from_slice(&self.requery_xy);
+        *flag = self.requery_flag_out;
+        self.calls.push("requery");
+        self.requery_z
+    }
+    fn playable(&mut self, _x: f32, _y: f32) -> bool {
+        self.calls.push("playable");
+        self.playable
+    }
+    fn state_block(&mut self, block: &mut [u32; 9], _x: f32) {
+        for (i, b) in block.iter_mut().enumerate() {
+            *b = self.block_seed + i as u32;
+        }
+        self.calls.push("state");
+    }
+}
+
+/// 门序直译：双静支（零重查零状态块+缓存写回基点）。
+#[test]
+fn manager_cache_quiet_path() {
+    let mut d = MockDomain {
+        base: [100.0, 200.0],
+        requery_xy: [100.0, 200.0],
+        w: 512.0,
+        ..Default::default()
+    };
+    // 预热缓存到同值（首刷必然疑变——缓存零初值；重查回同点）。
+    let mut cache = ManagerTargetCache::new();
+    let _ = cache.refresh(&mut d, false);
+    d.calls.clear();
+    let out = cache.refresh(&mut d, false);
+    assert_eq!(out, [100.0, 200.0, 0.0], "z=缓存值（未重查）");
+    assert_eq!(d.calls, ["base", "width"], "双静=只读基点+w");
+    assert_eq!(cache.target(), [100.0, 200.0, 0.0, 512.0], "回写缓存");
+}
+
+/// 疑变支：重查+旗+可玩域+状态块+z=重查返值。
+#[test]
+fn manager_cache_suspect_path() {
+    let mut d = MockDomain {
+        base: [100.0, 200.0],
+        w: 512.0,
+        requery_xy: [104.0, 201.0],
+        requery_z: 42.5,
+        requery_flag_out: 1,
+        playable: true,
+        block_seed: 7,
+        ..Default::default()
+    };
+    let mut cache = ManagerTargetCache::new();
+    let out = cache.refresh(&mut d, false);
+    // 首刷=疑变（缓存零初值 vs 基点）。
+    assert_eq!(out, [104.0, 201.0, 42.5], "xy=重查值 z=重查返值");
+    assert_eq!(d.calls, ["base", "width", "requery", "playable", "state"]);
+    assert_eq!(
+        cache.flags(),
+        ManagerTargetCache::FLAG_REQUERY | ManagerTargetCache::FLAG_PLAYABLE
+    );
+    assert_eq!(cache.target(), [104.0, 201.0, 42.5, 512.0]);
+    assert_eq!(cache.state_block()[0], 7);
+    assert_eq!(cache.state_block()[8], 15);
+}
+
+/// force-only 支：重查+旗但 w 未变→跳状态块。
+#[test]
+fn manager_cache_force_only_skips_state_block() {
+    let mut d = MockDomain {
+        base: [100.0, 200.0],
+        w: 512.0,
+        requery_xy: [100.0, 200.0],
+        requery_z: 9.0,
+        requery_flag_out: 0,
+        ..Default::default()
+    };
+    let mut cache = ManagerTargetCache::new();
+    let _ = cache.refresh(&mut d, false); // 预热
+    d.calls.clear();
+    d.requery_z = 33.0;
+    let out = cache.refresh(&mut d, true); // force、基点未变、w 未变
+    assert_eq!(out, [100.0, 200.0, 33.0], "z=重查返值");
+    assert_eq!(
+        d.calls,
+        ["base", "width", "requery", "playable"],
+        "跳状态块"
+    );
+    assert_eq!(
+        cache.flags() & ManagerTargetCache::FLAG_REQUERY,
+        0,
+        "重查旗=出参"
+    );
+    assert_eq!(cache.target(), [100.0, 200.0, 33.0, 512.0]);
+}
+
+/// 阈值边界：疑变门 0.01（含）、w 门 0.001（含）。
+#[test]
+fn manager_cache_threshold_boundaries() {
+    let mut d = MockDomain {
+        base: [100.0, 200.0],
+        requery_xy: [100.0, 200.0],
+        w: 512.0,
+        ..Default::default()
+    };
+    let mut cache = ManagerTargetCache::new();
+    let _ = cache.refresh(&mut d, false);
+    // 基点移 0.0099（<0.01）：静。
+    d.base = [100.0099, 200.0];
+    d.calls.clear();
+    let _ = cache.refresh(&mut d, false);
+    assert!(!d.calls.contains(&"requery"), "0.0099<0.01 静");
+    // 基点移 0.02（f32 精确值 0.02>0.01；边界位级值不可表示——域语义测
+    // 门距不测位）。
+    d.base = [100.02, 200.0];
+    d.calls.clear();
+    let _ = cache.refresh(&mut d, false);
+    assert!(d.calls.contains(&"requery"), "0.01<=|Δ| 疑变");
+    // w 移 0.0009（<0.001）：静；0.001（含）：状态块（无重查）。
+    d.base = [100.005, 200.0]; // 缓存已跟上（Δ<0.01 静）
+    let _ = cache.refresh(&mut d, false);
+    d.w = 512.0005;
+    d.calls.clear();
+    let _ = cache.refresh(&mut d, false);
+    assert!(!d.calls.contains(&"state"), "0.0005<0.001 静");
+    d.w = 512.002;
+    d.calls.clear();
+    let _ = cache.refresh(&mut d, false);
+    assert!(d.calls.contains(&"state"), "0.002>|Δw 门| 状态块");
+    assert!(!d.calls.contains(&"requery"), "w 变不触发重查");
+}

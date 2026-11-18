@@ -693,7 +693,8 @@ pub fn send_gate_proceeds(slot_match: bool, record: u32, queried_nonempty: bool)
 // - FUN_6f344ca0（reset：复位域序→清 target/旗标→gear/sub 清零→默认表）。
 //
 // **Pending（未证不实现，结构化注记）**：
-// - pan tick 目标映射 FUN_6f666d50 体未取（0x8026a 槽值→(x,y)）——输入面
+// - pan tick 目标映射 FUN_6f666d50 **已体级（E-0254 事实D）已消费**=
+//   [`ManagerTargetCache`]（管理器目标点缓存读出/刷新原语域语义）；输入面
 //   保持显式 {x,y} 载荷（game_input 未决① 同口径）；
 // - 边缘滚动输入读点（0x6f265xxx-0x6f267xxx 激发带逐体未取——E-0213
 //   未决①）——不实现光标边缘检测；
@@ -716,6 +717,119 @@ pub struct FieldTween {
     pub delta: f32,
     pub elapsed: f32,
     pub duration: f32,
+}
+
+// ===== 管理器目标点缓存（FUN_6f666d50，E-0254 事实D 消费·刀4 C4） =====
+
+/// 管理器域读面（FUN_6f666d50 的四个虚调/直调依赖抽象——测试注入域源；
+/// 引擎侧=管理器〔CGameUI+0x254〕vt 槽族）。
+pub trait ManagerDomainRead {
+    /// 基点读出（FUN_6f03b720(&out)——out[0]=x/out[1]=y）。
+    fn base_point(&mut self, out: &mut [f32; 2]);
+    /// 宽度读出（vt+0xb8()→vt+0x1c(&w)）。
+    fn width(&mut self, out: &mut f32);
+    /// 目标重查（vt+0xe4(&xy, 0xffffffff, &flag, flag)——**返 z**；
+    /// flag 入参=force、出参=重查旗）。
+    fn requery_target(&mut self, xy: &mut [f32; 2], flag: &mut u32) -> f32;
+    /// 可玩域判定（FUN_6f631570(x,y)!=0——以**基点**坐标判定）。
+    fn playable(&mut self, x: f32, y: f32) -> bool;
+    /// 状态块读出（vt+0x1b8(&block, &x)——9 dword）。
+    fn state_block(&mut self, block: &mut [u32; 9], x: f32);
+}
+
+/// 管理器目标点缓存（FUN_6f666d50 直译——域语义模型）。
+///
+/// 缓存域（管理器 +0xa0..+0xad）：旗标/+0xa1..+0xa4 目标 xyzw/+0xa5..+0xad
+/// 状态块。刷新序（体级，raw `out-20261117042742-e0251_b-pantick-readers`）：
+/// 基点→w 读出→疑变门（`0.01 <= |cache.x−x| ∨ 0.01 <= |cache.y−y|`）∧
+/// w 变门（`0.001 <= |w−cache.w|`）→ force∨疑变：重查（z=返值；bit1=重查旗；
+/// bit5=可玩域）→ 疑变∨w 变：状态块→回写缓存→出 (x,y,z) 12B。
+pub struct ManagerTargetCache {
+    flags: u32,
+    target: [f32; 4],
+    state_block: [u32; 9],
+}
+
+impl ManagerTargetCache {
+    /// bit1=重查旗（vt+0xe4 出参）。
+    pub const FLAG_REQUERY: u32 = 0x2;
+    /// bit5=可玩域（FUN_6f631570 判定）。
+    pub const FLAG_PLAYABLE: u32 = 0x20;
+
+    /// 全零初值（管理器 ctor 清零带口径）。
+    pub fn new() -> Self {
+        ManagerTargetCache {
+            flags: 0,
+            target: [0.0; 4],
+            state_block: [0; 9],
+        }
+    }
+
+    /// 旗标读面。
+    pub fn flags(&self) -> u32 {
+        self.flags
+    }
+
+    /// 缓存目标读面（x/y/z/w）。
+    pub fn target(&self) -> [f32; 4] {
+        self.target
+    }
+
+    /// 状态块读面。
+    pub fn state_block(&self) -> &[u32; 9] {
+        &self.state_block
+    }
+
+    /// 读出/刷新（FUN_6f666d50 体级直译；返回目标 (x,y,z) 三元组）。
+    pub fn refresh<D: ManagerDomainRead>(&mut self, d: &mut D, force: bool) -> [f32; 3] {
+        let mut base = [0.0f32; 2];
+        d.base_point(&mut base);
+        let mut xy = base;
+        // z：缓存值（重查支被返值覆写）。
+        let mut z = self.target[2];
+        let mut w = 0.0f32;
+        d.width(&mut w);
+        let w_changed = 0.001 <= (w - self.target[3]).abs();
+        let suspect =
+            0.01 <= (self.target[0] - base[0]).abs() || 0.01 <= (self.target[1] - base[1]).abs();
+        if force || suspect {
+            let mut flag = force as u32;
+            z = d.requery_target(&mut xy, &mut flag);
+            self.flags = if flag == 0 {
+                self.flags & !Self::FLAG_REQUERY
+            } else {
+                self.flags | Self::FLAG_REQUERY
+            };
+            // 可玩域以基点坐标判定（体级：FUN_6f631570(local_24, local_20)）。
+            self.flags = if d.playable(base[0], base[1]) {
+                self.flags | Self::FLAG_PLAYABLE
+            } else {
+                self.flags & !Self::FLAG_PLAYABLE
+            };
+            if !suspect && !w_changed {
+                // force-only 且 w 未变：跳状态块（LAB_6f666ea6→ee2 支）。
+                self.target = [xy[0], xy[1], z, w];
+                return [xy[0], xy[1], z];
+            }
+        } else if !w_changed {
+            // 双门皆静（LAB_6f666ea6→ee2 支）：跳状态块，仍回写缓存（尾段
+            // 统一写回口径——缓存 x/y 取基点新值、z 取缓存、w 取新值）。
+            self.target = [xy[0], xy[1], z, w];
+            return [xy[0], xy[1], z];
+        }
+        // 疑变∨w 变：状态块刷新（vt+0x1b8）。
+        let mut block = [0u32; 9];
+        d.state_block(&mut block, xy[0]);
+        self.state_block = block;
+        self.target = [xy[0], xy[1], z, w];
+        [xy[0], xy[1], z]
+    }
+}
+
+impl Default for ManagerTargetCache {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// 平移常速运动（FUN_6f03e6e0 建参 `(velocity, duration)`→挂 +0x464）。
