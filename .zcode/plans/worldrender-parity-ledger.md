@@ -181,6 +181,7 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   逐桶纹理绘制（桶序 0..19；纯色特桶色/α 表钉值）+中心纹素 oracle；
   GPU（WARP）==CPU 位级+双跑同哈希+全解绑差分；测试 8/8+全量
   **2726/0**+三图 oracle 互异保持（world_scene_threemaps 2/2）。
+  （终态树复验〔落 main 后含 w25 续班测〕：**2735/0**。）
 - 坑：①w27 树开工首动 bf348154 停旧链→checkout 74dffaca 推进（CAS
   误顶重放后树级一致例行）；②取证刀落 main 时 main 已前移（5c7ad8ed
   菜单窗 E-0289）→rebase 重试 CAS 一次过；③初稿 WGSL 杜撰内建
