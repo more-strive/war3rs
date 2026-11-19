@@ -22,8 +22,12 @@
 //!   回退；**uv 槽选择=层 uvSlot 域消费（E-0274 事实⑤⑦：0xffffffff=无
 //!   流→UV [0,0]；越界引用拒绝+计数如实承载——与
 //!   [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
-//! - 材质透明：filter→blend 写方已锚（E-0290）但趟记录字段对接序未闭
-//!   （E-0290/0291 未决）——`blend=None` 维持，不为画面可见自行补默认混合。
+//! - **材质透明（2026-11-19 消费升级）**：filter_mode 剥 bit0=设备混合档
+//!   直写（E-0290①「无查表+相邻域直通」）→ E-0234 六表 `blend_pair_e0234`
+//!   （SRC/DST）+`alpha_test_ref_e0234`（glAlphaFunc GL_GREATER 同门）——
+//!   逐档管线+逐档 uniform；片元 alpha=纹理 alpha（趟色 A≈1.0 菜单缺省）。
+//!   bit0 分立旗=E-0290 写方旗域（渲染效果未证=不实现）；域外档 6/7=档 0
+//!   承载注记；flush 站读形+趟 0x2c 四域对接序=E-0290/0291 未决沿留。
 //!
 //! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
 //! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）。
@@ -38,6 +42,9 @@ pub struct MeshPart {
     pub index_range: (u32, u32),
     /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
     pub texture_slot: Option<usize>,
+    /// 层0 filter_mode 文件域原值（E-0290①：剥 bit0→设备混合档直写+bit0
+    /// 分立旗——渲染侧 [`Model3dRenderer`] 按剥位值查 E-0234 六表）。
+    pub filter_mode: u32,
 }
 
 /// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；段表→TriangleList
@@ -162,6 +169,7 @@ impl ModelMesh {
             parts.push(MeshPart {
                 index_range: (start, indices.len() as u32),
                 texture_slot,
+                filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
             });
         }
         Self {
@@ -356,7 +364,10 @@ struct Uniforms {
     mvp: mat4x4f,
     tone_near: f32,
     tone_far: f32,
-    _pad: vec2f,
+    // alpha 测试阈值（E-0234 m2：glAlphaFunc(GL_GREATER, ref×1/255)——
+    // 混合档管线 ref=ALPHA_REF[档]/255；不透明管线=-1.0 恒过）。
+    alpha_ref: f32,
+    _pad: f32,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -382,24 +393,33 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     // 纹理色 × 深度灰阶 ramp（光照面未证不实现——模块头声明；灰部件绑
-    // 1×1 白贴图=同形退化）。
+    // 1×1 白贴图=同形退化）。alpha=纹理 alpha（E-0274③ 趟色 A 通道
+    // ≈1.0 菜单缺省承载）；alpha 测试=GL_GREATER 语义（a<=ref 丢弃——
+    // E-0234 m2 与混合同门启用）。
+    let texel = textureSample(tex, samp, in.uv);
+    if (texel.a <= u.alpha_ref) {
+        discard;
+    }
     let t = clamp((in.depth - u.tone_near) / max(u.tone_far - u.tone_near, 1.0), 0.0, 1.0);
     let shade = 0.88 - t * 0.82;
-    let texel = textureSample(tex, samp, in.uv);
-    return vec4f(texel.rgb * shade, 1.0);
+    return vec4f(texel.rgb * shade, texel.a);
 }
 "#;
 
 /// 纹理化模型渲染器（部件级换绑；灰部件=1×1 白贴图）。
 pub struct Model3dRenderer {
-    pipeline: wgpu::RenderPipeline,
     bgl: wgpu::BindGroupLayout,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
-    /// MVP uniform 缓冲（构造期入 bind group；字段=资源生命周期持有面，
-    /// 无读侧消费）。
-    #[allow(dead_code)]
-    uniforms: wgpu::Buffer,
+    /// 逐混合档管线（E-0290①×E-0234 m2/m3 消费：档 0=不混合 None；
+    /// 档 k→`blend_pair_e0234(k)` 六表对；域外档=档 0 不混合承载注记
+    /// 〔语料剥位域 {0,2,4}⊂{0..5} 零触〕）。序=首见档去重。
+    pipelines: Vec<(u32, wgpu::RenderPipeline)>,
+    /// 逐档 uniform 缓冲（与 `pipelines` 同序；差异面=alpha_ref：档 0=
+    /// −1.0 恒过/档 k=ALPHA_REF[k]/255——E-0234 m2 glAlphaFunc 实参）。
+    mode_uniforms: Vec<wgpu::Buffer>,
+    /// 部件剥位混合档（与 `part_ranges` 同序——部件→管线解引用）。
+    part_modes: Vec<u32>,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
@@ -524,56 +544,112 @@ impl Model3dRenderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("war3-model3d-pipeline"),
-            layout: Some(&pll),
-            vertex: wgpu::VertexState {
-                module: &module,
-                entry_point: Some("vs"),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: 20,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &[
-                        wgpu::VertexAttribute {
-                            format: wgpu::VertexFormat::Float32x3,
-                            offset: 0,
-                            shader_location: 0,
-                        },
-                        wgpu::VertexAttribute {
-                            format: wgpu::VertexFormat::Float32x2,
-                            offset: 12,
-                            shader_location: 1,
-                        },
-                    ],
-                })],
-                compilation_options: Default::default(),
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                cull_mode: None, // 绕序未证=关剔除（模块头声明）
-                ..Default::default()
-            },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: wgpu::TextureFormat::Depth24Plus,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(wgpu::CompareFunction::Less),
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: Default::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some("fs"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview_mask: None,
-            cache: None,
-        });
+        // 混合档管线工厂（E-0290① 剥位直写+E-0234 m3 六表：GL 常量→wgpu
+        // BlendFactor 映射——ONE→One/SRC_ALPHA→SrcAlpha/
+        // ONE_MINUS_SRC_ALPHA→OneMinusSrcAlpha/DST_COLOR→Dst/ZERO→Zero/
+        // SRC_COLOR→Src）。
+        let gl_factor = |c: u32| match c {
+            0x1 => wgpu::BlendFactor::One,
+            0x302 => wgpu::BlendFactor::SrcAlpha,
+            0x303 => wgpu::BlendFactor::OneMinusSrcAlpha,
+            0x306 => wgpu::BlendFactor::Dst,
+            0x300 => wgpu::BlendFactor::Src,
+            _ => wgpu::BlendFactor::Zero,
+        };
+        let make_pipeline = |blend: Option<(u32, u32)>| {
+            let blend_state = blend.map(|(src, dst)| wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: gl_factor(src),
+                    dst_factor: gl_factor(dst),
+                    operation: wgpu::BlendOperation::Add,
+                },
+                alpha: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::One,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+            });
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("war3-model3d-pipeline"),
+                layout: Some(&pll),
+                vertex: wgpu::VertexState {
+                    module: &module,
+                    entry_point: Some("vs"),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: 20,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &[
+                            wgpu::VertexAttribute {
+                                format: wgpu::VertexFormat::Float32x3,
+                                offset: 0,
+                                shader_location: 0,
+                            },
+                            wgpu::VertexAttribute {
+                                format: wgpu::VertexFormat::Float32x2,
+                                offset: 12,
+                                shader_location: 1,
+                            },
+                        ],
+                    })],
+                    compilation_options: Default::default(),
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    cull_mode: None, // 绕序未证=关剔除（模块头声明）
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: wgpu::TextureFormat::Depth24Plus,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &module,
+                    entry_point: Some("fs"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: blend_state,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        // 部件剥位档（E-0290①：filter_mode&!1；域外档 6/7=表 Err→档 0 不
+        // 混合承载注记——语料剥位域 {0,2,4} 零触）。
+        let part_modes: Vec<u32> = mesh
+            .parts
+            .iter()
+            .map(|prt| {
+                let stripped = prt.filter_mode & !1;
+                match crate::render::device::blend_pair_e0234(stripped) {
+                    Ok(_) => stripped,
+                    Err(_) => 0,
+                }
+            })
+            .collect();
+        let mut modes: Vec<u32> = Vec::new();
+        for &m in &part_modes {
+            if !modes.contains(&m) {
+                modes.push(m);
+            }
+        }
+        let pipelines: Vec<(u32, wgpu::RenderPipeline)> = modes
+            .iter()
+            .map(|&m| {
+                let blend = if m == 0 {
+                    None
+                } else {
+                    crate::render::device::blend_pair_e0234(m).ok()
+                };
+                (m, make_pipeline(blend))
+            })
+            .collect();
         let mut vbytes = Vec::with_capacity(mesh.vertices.len() * 20);
         for v in &mesh.vertices {
             for f in v {
@@ -602,20 +678,33 @@ impl Model3dRenderer {
             &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
             &look_at_z_up(camera.eye, camera.at),
         );
-        let mut udata = Vec::new();
-        for f in mvp {
-            udata.extend_from_slice(&f.to_le_bytes());
-        }
-        udata.extend_from_slice(&camera.near.to_le_bytes());
-        udata.extend_from_slice(&camera.far.to_le_bytes());
-        udata.extend_from_slice(&[0u8; 8]);
-        let uniforms = make_buffer(
-            device,
-            queue,
-            "war3-model3d-ub",
-            wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            &udata,
-        );
+        // 逐档 uniform（E-0234 m2：档 0 双 Disable=alpha_ref −1.0 恒过；
+        // 档 k=ALPHA_REF[k]/255——glAlphaFunc(GL_GREATER, …) 实参面）。
+        let mode_uniforms: Vec<wgpu::Buffer> = modes
+            .iter()
+            .map(|&m| {
+                let mut udata = Vec::new();
+                for f in mvp {
+                    udata.extend_from_slice(&f.to_le_bytes());
+                }
+                udata.extend_from_slice(&camera.near.to_le_bytes());
+                udata.extend_from_slice(&camera.far.to_le_bytes());
+                let alpha_ref = if m == 0 {
+                    -1.0f32
+                } else {
+                    crate::render::device::alpha_test_ref_e0234(m).unwrap_or(-1.0)
+                };
+                udata.extend_from_slice(&alpha_ref.to_le_bytes());
+                udata.extend_from_slice(&[0u8; 4]);
+                make_buffer(
+                    device,
+                    queue,
+                    "war3-model3d-ub",
+                    wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    &udata,
+                )
+            })
+            .collect();
         // 采样：TEXS flags=3=双轴 wrap（E-0235 事实⑩ wrap 表域）→ REPEAT；
         // LINEAR（lod 单层）。
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -702,11 +791,15 @@ impl Model3dRenderer {
         let mut part_ranges = Vec::new();
         let mut part_binds = Vec::new();
         let mut part_tex_views = Vec::new();
-        for part in &mesh.parts {
+        for (part, &pmode) in mesh.parts.iter().zip(&part_modes) {
             let view = match part.texture_slot {
                 Some(s) => tex_views.get(s).unwrap_or(&white_view),
                 None => &white_view,
             };
+            let mi = modes
+                .iter()
+                .position(|&m| m == pmode)
+                .expect("modes 含全部部件档");
             part_ranges.push(part.index_range);
             part_tex_views.push(view.clone());
             part_binds.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -715,7 +808,7 @@ impl Model3dRenderer {
                 entries: &[
                     wgpu::BindGroupEntry {
                         binding: 0,
-                        resource: uniforms.as_entire_binding(),
+                        resource: mode_uniforms[mi].as_entire_binding(),
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
@@ -763,11 +856,12 @@ impl Model3dRenderer {
         let instance_binds: Vec<wgpu::BindGroup> =
             part_tex_views.iter().map(&mk_instance_bg).collect();
         Self {
-            pipeline,
             bgl,
             vertex_buffer,
             index_buffer,
-            uniforms,
+            pipelines,
+            mode_uniforms,
+            part_modes,
             part_ranges,
             part_binds,
             queue: queue.clone(),
@@ -870,10 +964,21 @@ impl Model3dRenderer {
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        pass.set_pipeline(&self.pipeline);
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for (range, bind) in self.part_ranges.iter().zip(&self.part_binds) {
+        for ((range, bind), &mode) in self
+            .part_ranges
+            .iter()
+            .zip(&self.part_binds)
+            .zip(&self.part_modes)
+        {
+            let pipeline = &self
+                .pipelines
+                .iter()
+                .find(|(m, _)| *m == mode)
+                .expect("modes 含全部部件档")
+                .1;
+            pass.set_pipeline(pipeline);
             pass.set_bind_group(0, bind, &[0]);
             pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
@@ -938,7 +1043,11 @@ impl Model3dRenderer {
             }
             bytes.extend_from_slice(&self.tone_near.to_le_bytes());
             bytes.extend_from_slice(&self.tone_far.to_le_bytes());
-            bytes.extend_from_slice(&[0u8; 8]);
+            // 段内 alpha_ref=0.0 承载（多实例段无逐部件位——alpha 测试在
+            // 实例路=近似恒过〔仅 a==0 丢弃〕；逐部件 alpha_ref=实例段
+            // 扩展面沿留注记）。
+            bytes.extend_from_slice(&0.0f32.to_le_bytes());
+            bytes.extend_from_slice(&[0u8; 4]);
             bytes.resize(bytes.len() + (INSTANCE_UNIFORM_STRIDE as usize - 80), 0);
         }
         self.queue.write_buffer(&self.instance_uniforms, 0, &bytes);
@@ -951,10 +1060,21 @@ impl Model3dRenderer {
         if count == 0 || self.instance_binds.is_empty() {
             return;
         }
-        pass.set_pipeline(&self.pipeline);
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for (range, bind) in self.part_ranges.iter().zip(&self.instance_binds) {
+        for ((range, bind), &mode) in self
+            .part_ranges
+            .iter()
+            .zip(&self.instance_binds)
+            .zip(&self.part_modes)
+        {
+            let pipeline = &self
+                .pipelines
+                .iter()
+                .find(|(m, _)| *m == mode)
+                .expect("modes 含全部部件档")
+                .1;
+            pass.set_pipeline(pipeline);
             for i in 0..count as u32 {
                 pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
                 pass.draw_indexed(range.0..range.1, 0, i..i + 1);
@@ -1008,6 +1128,16 @@ impl Model3dRenderer {
     /// 部件数（空模型判据之一）。
     pub fn part_count(&self) -> usize {
         self.part_texture_slots.len()
+    }
+
+    /// 部件剥位混合档表（与部件序同序——E-0290①×E-0234 消费审计面）。
+    pub fn part_blend_modes(&self) -> &[u32] {
+        &self.part_modes
+    }
+
+    /// 已建混合档管线档集（去重序——结构审计面）。
+    pub fn pipeline_modes(&self) -> Vec<u32> {
+        self.pipelines.iter().map(|(m, _)| *m).collect()
     }
 
     /// 部件纹理槽表（Some(s) 须 s < [`Self::texture_payload_count`]——

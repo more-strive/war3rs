@@ -342,3 +342,61 @@ fn logo_model_structure_anchor() {
         gs.uv_sets.first().map(|s| s.as_slice())
     );
 }
+
+/// 材质透明消费（E-0290①×E-0234）：部件 filter_mode 透传+菜单语料剥位域
+/// {0,2,4} 锚（E-0290「菜单语料 filter∈{0,1,2,3,4}⇒剥位 {0,2,4}」）。
+#[test]
+fn menu8_filter_mode_stripped_domain() {
+    let mut ran = 0;
+    for &(archive, inner, len, sha16) in MENU8 {
+        let Some(model) = extract(archive, inner, len, sha16) else {
+            continue;
+        };
+        ran += 1;
+        let mesh = ModelMesh::build(&model);
+        let stripped: Vec<u32> =
+            mesh.parts.iter().map(|p| p.filter_mode & !1).collect();
+        assert!(
+            stripped.iter().all(|&m| m <= 5),
+            "{inner} 剥位域 ⊆ 设备六档 {{0..5}}"
+        );
+        // E-0290① 语料锚：剥位值域 {0,2,4}。
+        assert!(
+            stripped.iter().all(|&m| matches!(m, 0 | 2 | 4)),
+            "{inner} 剥位域 {{0,2,4}}（实测 {stripped:?}）"
+        );
+    }
+    assert!(ran > 0 || Path::new(INSTALL).join("war3.mpq").join("").exists());
+    eprintln!("menu8_filter_mode_stripped_domain ran={ran}");
+}
+
+/// filter_mode 部件透传+层缺席缺省 0（合成）。
+#[test]
+fn filter_mode_passthrough_synthetic() {
+    // 层 filter_mode=3 → 部件原值 3（剥位=2——渲染侧剥）。
+    let mesh = mesh_of(&[4], &[3], &[0, 1, 2], 3);
+    assert_eq!(mesh.parts[0].filter_mode, 0, "mesh_of 无材质层=缺省 0");
+    // 带层构造。
+    let mut m = MdlxModel::default();
+    let mut gs = Geoset::default();
+    gs.positions = vec![[0.0; 3], [1.0; 3], [0.0, 1.0, 0.0]];
+    gs.indices = vec![0, 1, 2];
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![3];
+    gs.uv_sets.push(vec![[0.0; 2]; 3]);
+    m.geosets.push(gs);
+    m.materials.push(Material {
+        priority: 0,
+        flags1: 0,
+        layers: vec![MaterialLayer {
+            filter_mode: 3,
+            shading_flags: 0,
+            texture_id: 0,
+            uv_slot: 0,
+            alpha_u32: 0,
+            alpha_f32: 1.0,
+        }],
+    });
+    let mesh = ModelMesh::build(&m);
+    assert_eq!(mesh.parts[0].filter_mode, 3, "层 filter_mode 原值透传");
+}

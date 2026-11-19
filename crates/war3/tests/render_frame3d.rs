@@ -186,6 +186,7 @@ fn full_cover_model_mesh() -> ModelMesh {
         parts: vec![MeshPart {
             index_range: (0, 6),
             texture_slot: Some(0),
+            filter_mode: 0,
         }],
         texture_paths: vec!["frame3d://solid-red".into()],
         ..Default::default()
