@@ -21,6 +21,10 @@
 | 7 | TeamSetup/PlayerSlot/QR 模态/滚动泵/CTitle 绘制序 | menu_de_consume_e0277 等套件 | 绿 |
 | 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 三跑 match `9dc191fc…l1b16f25`（menu_preview.exe release；基线推进注记=melee B8 他窗提交入 lib，非回归） | 绿 |
 | 9 | 证据账目 | EVIDENCE 287 条两级制+evidence_index_format 5/5 | 绿 |
+| 10 | **模型几何真实提交路径**（w30 刀1：ModelMesh 段表=geoset_segments 单一源；菜单 8 模型索引词数=Σ文件索引无条带放大） | model_mesh_segments_e0285（真档锚 4 测+GL 族分解钉值） | 绿 |
+| 11 | **四元数插值公式**（w30 刀3：slerp 阈值 0.9 两支+squad 球面 Hermite+lt 空桩分派——E-0235 ao 定谳消费） | anima lib 位级测（22.5° 中点/翻转/端点/退化自洽） | 绿 |
+| 12 | **Options 偏好初值生产接线**（w30 刀4：屏3 槽55 构建尾 38 事件装载→ok_values 单一源） | game_client_menu::menu_options_prefs_init_at_build | 绿 |
+| 13 | **Logo 装配链**（w30 刀5：MainMenuLogo_V1→war3skins→.mdx→quad 结构门；绘制=CSpriteUber 几何 E-0134 未决结构化沿留） | game_client_menu::menu_logo_sprite_assembly_chain | 绿（链）/沿留（绘制） |
 
 ## 二、差异报告（沿留深度语义注记——不阻塞验收面，逐项有档）
 

@@ -368,3 +368,46 @@
   79 geosets/9tex 零失败+TopRight 57/7；2735/0。
 - 验收包真机项 1 更新为完成态（口径=特征级三件套）。今日 War3 累计
   跑数 ~18（跨批含冷却）；批间零残留核查通过。
+
+## 第 11 轮（2026-11-19，w30 菜单还原续驱窗——审计报告消费轮）
+
+- 冷启动：主树哨兵 clean（他窗 _probe_b806b4b.py 未跟踪不碰）；建
+  `../war3rs-w30`（--detach@142268a2）+testdata Junction+独立 target。
+- 刀 1+3（render 域·写码窗）**ModelMesh 段表接线+四元数公式**/提交
+  **0db6aa3c**（纯消费零新 job；raw ao/ap 直读解 ABI）：
+  - ModelMesh::build 改经 drawpass::geoset_segments 单一源（E-0285e
+    PTYP→mode+模合并+G1/G2）——**勘正旧「PTYP=4 条带滑窗展开」工程承载**
+    （背景/角层几何形变直接根因：旧径 3(n−2) 索引）；GL 族分解（TRI
+    floor/STRIP 绕序翻转/FAN 扇出）+线族计数跳过；uv 槽=层 uvSlot 域
+    （E-0274⑤⑦：-1 无流/越界拒绝计数/有效槽选集）。
+  - quat_slerp 对齐 FUN_6f883ca0（阈值 **0.9** 勘正 0.9995+raw dot 分支域
+    +2⁻²¹ 守卫拷 a〔raw 体直证勘正摘要「拷 b」〕+nlerp 无翻转）；
+    quat_squad=fa0（r1=slerp(a.outTan,b.inTan)/r2=slerp(a.values,b.
+    values)/终=slerp(r2,r1,2t(1−t))——b40 实参+vec3 核 3c0 同构 ABI+端点
+    连续性三重自洽）；quat_eval lt 分派（0=A/1=slerp/2=squad/3·>3 空桩
+    ——语料 KGRT lt∈{1,2} 零 lt3）。
+  - 验证：model_mesh_segments_e0285 新测 4+1（菜单 8 模型真档锚=索引词数
+    无放大+uv 怪癖+GL 分解+logo 结构锚）；anima 位级 4；全量 2660/0。
+- 刀 2+4+5（menuflow 域·写码窗）**Options 初值装配接线+选择面真值化+
+  Logo 装配链**/提交 **c8b1106e**（纯消费零新 job）：
+  - Options 屏 3 槽55 构建尾=apply_options_prefs_init（E-0289⑤
+    FUN_6f295030 消费端）——ok_values 单一源落偏好初值（38 事件结构化
+    行）；CLoading 泵=阻塞登记（无真实装载任务生产方）。
+  - atlas emit_frame 选择先于出字+provider 文件声明（语料全注册键名→
+    DefaultFallback=原版 FRIZQT 父链默认档一致；**判读=glue 带中文文本
+    （dfst）差异属安装环/串源域未接线非选择链缺口**）。
+  - MainMenuLogo_V1 版本化键→war3skins→.mdx 变体→4 顶点 quad 结构门
+    （**新语料事实：生效档 MainMenu.fdf L13 BackgroundArt 注释化——
+    勘正 e0124 基档口径**）；绘制沿留=CSpriteUber 几何比例（E-0134 未决
+    族）结构化行。
+  - 验证：game_client_menu e2e +3；全量 default 2663/0+fontraster 2686/0。
+- DoD 复核（第 11 轮）：
+  - D1 绿（维持）；D2 **推进**（几何真实提交路径闭合——用户可见背景/
+    角层形变主根因修复；角层/Logo 像素装配仍待 blend+几何比例）；D3
+    **推进**（Options 初值生产接线闭环）；D4 半绿（REPRO 待本轮重跑刷新
+    基线）；D5 绿（消费注记 e0285 二/e0235 三/e0289 二/e0275 二/e0233 三
+    +索引五行联动+格式 5/5）；D6 待外部（维持）。
+- 下一轮建议：①E-0134 CSpriteUber 模型几何比例取证（Logo 绘制解锁+
+  角层相机链同域）；②glue 带安装环+串源取证（菜单中文文本面=dfst 差异
+  主根）；③趟字段 doc 侧对接（E-0290/0291 残余→blend）；④材质透明
+  apply 终形。
