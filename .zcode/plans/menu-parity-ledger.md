@@ -550,3 +550,33 @@
 
 - 刀 A（纯消费）**BN/Realm 禁用视觉面**/提交 509a342c：E-0209② 四态背板换绑（control_state_backdrop+walk_screen_with_state——RealmButton 禁用贴图组语料锚）+E-0275⑤ 文字灰化（域A ACTIVE 清）+BN 门计算前移；frameui_e0216 6/6+game_client_menu 9/9+全量 275 套件 2765/0。
 - 刀 B 首刀 **E-0297**（1 job）：带双走查器+CSpawn 动态带+装载回调 basis=恒等×scale 旗+**Logo 三变体局部域±0.11+骨零轨**⇒Logo 定位=带渲染投影组合（相机支 FUN_6f190160 先行）；下一向量=相机采样落屏计算+FUN_6f7625e0 逐句。
+
+## 第 18 轮（2026-11-19，w34——E-0297 续班取证批·带投影组合面）
+
+- 取证批 **E-0297 增补**（5 job b/c/f/g/h + 收编 w32 遗留 3 raw〔entryregistrar/loaderhost/singleroot，job 定义自 raw 内嵌 calls 重建〕）/提交 **0e3242bd**（CAS 两竞速 rebase 落）：
+  - **未决① 闭**：FUN_6f7625e0 全尸=0x3c 条目注册器（{柄/basis 12f/presence+0x34/flags+0x38〔bit1=scale·bit0∧2=渲染门〕}+空槽复用+granularity 生长）；
+  - **未决③ 闭**：FUN_6f76c710 asm 全解——**条目定位=模型 basis（vt+0x38 3×3）‖装载记录平移 3 dword（落 basis 末三槽）**+scale 旗（|scale−1|≥2^-20）；
+  - **未决② 半闭**：FUN_6f76f9b0 asm（相机槽 **7/8**〔勘误 E-0276⑤「槽3」〕+ECX=相机记录+槽11 序=装透视→驱动〔非绘制〕→态清→spawn 环）；FUN_6f139190 渲染体零投影安装——**渲染唯一在槽12 走查、投影=槽11 先装**；残余=MDLX 入带通道；
+  - **E-0295 未决④ 闭**：FUN_6f0d31d0 asm+三常量字节锚（0.5/1.0/−2.0）——tan 公式位级（m[5]=1/tan(fov·0.5/√(aspect²+1))、m[0]=1/(t·aspect)、m[10]/m[14]）；
+  - E-0295 未决③ 收窄：FUN_6f19b660 相机记录拷贝算子（+0x114 写方唯一相机带）+FUN_6f837ce0 CAMS 处理器（0xd4 节点带）——转换站 0x6f136250/6f13ef60 残余；
+  - 勘误：E-0276 残项② 标签作废（FUN_6f1991a0=spawn 步进环）；E-0233①「else 支」勘误候选（'MRF'=独立臂）；
+  - **'SPN' 七臂魔数语料零命中**（UI 域 2244 档负观察，probe_e0297_spnscan.py 双跑同哈希）。
+- 验证：evidence_index_format 5/5（三刀各跑）；零 crates 触碰。
+
+## 第 19 轮（2026-11-19，w34——入带通道+帧槽11 终判）
+
+- 取证批 **E-0297 增补二**（6 job i..n）/提交 **62446e62**（CAS 一竞速 rebase 落）：
+  - **CSpawnModel 注册表全解**（FUN_6f762cd0 RTTI 定名+FUN_6f75f6d0 ctor〔+0x124=名字非空门〕+FUN_6f7696d0 插入；勘正「内嵌模型」=按名建档）；
+  - 相机记录=0x164B 数组族（FUN_6f136250）；FUN_6f13ef60=CRibbonEmitter 同尺寸异类；
+  - **帧槽11 FUN_6f0a3680 全解（e277g 复读）**：+0x108==0→整帧渲染中止→支选择→逐内容 FUN_6f0caa90——**Logo 帧路死透定谳**（可见=带条目唯一）；角层满屏帧正交支=w30 正交消费机制级背书；
+  - FUN_6f765130 xrefs 20 站归类：BNet 头像四站（%s_portrait+CBattleNetGlueData）+世界 spawn 四站排除。
+
+## 第 20 轮（2026-11-19，w34——xrefs 全谱收口+渲染原语合流）
+
+- 取证批 **E-0297 增补三/四**（6 job o/o2/p/q/r/s）/提交 **e5a02298+b9692871**：
+  - xrefs 全 20 站容器归类收口：**ZFog 雾幕站**（FUN_6f2edd80="%s%s"+"ZFog" 串锚+Color 族读链）+16/256 环批装+世界 spawn 族——**菜单带喂入站全谱外**；
+  - **渲染原语合流**：FUN_6f0caa90=FUN_6f139860 记录渲染薄壳（帧内容=带条目同原语）；
+  - PTR_FUN_6fb662ec=0x6f186a90（tokenizer 完成终化体半读——CModelStatus 族）。
+- **消费刀（LOGO-EMIT-SKIP 退役）维持阻塞**：Logo 条目定位值（装载记录平移 3 dword）依赖未决⑤（菜单带 'SPN' 喂入站）——按纪律不猜定位值不接线。
+- DoD 复核（第 18-20 轮）：D1/D3/D5 绿维持（索引 294 条+纪律回归 5/5×4）；D2 维持（Logo 未落屏——取证大幅推进但定位值未闭）；D4 未动（REPRO 基线 c320b1ed 沿留）；D6 待外部。
+- **下一轮建议**：①FUN_6f186a90 后段逐句+0x6f09c6ea/0x6f0bf37e 邻站（'SPN' 打标站）→未决⑤ 闭→Logo 消费刀；②备选=E-0295 未决②（+0x108 创建方）/w33 小体批/CLoading 装载接线；③运行期 CSpawn 带转储（他机/用户配合口径）可直接钉条目平移值。
