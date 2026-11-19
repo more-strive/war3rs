@@ -271,3 +271,19 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   全还原，本刀改用 rustfmt --edition 2021 直调）；②war3rs.ps1 必须
   powershell 调（bash 直跑 BOM 炸）；③后台 tail 截统计（验收数字须
   另行汇总）。
+
+### 落 main（2026-11-19 w25 续班收口）
+
+- **让号实录**：E-0290 原认领（w25 私有 3011de02）→他窗渲染 D2 面
+  0a0fab6b 08:24 先落 main 保号（HMATERIAL 材质域）+E-0291 被占
+  （7d6be922）→按「先提交保号、后到让号」让至 **E-0292**；jobs/raw
+  文件名循 E-0120 先例保留 e0290 前缀（e0292.md 让号注记在档）。
+- **落库**：五提交（3011de02 认领→f611c651 定谳+消费→e53bd2e1 E-0284
+  消费→22379131 涟漪修复→473af5b9 让号收口）在撞号后以**重放终态法**
+  合并为单提交 0b3f89ec（基=a4ca4552；EVIDENCE 冲突=他窗 0289/0290/
+  0291 行∪我方 E-0292 行+计数 288）；快验 5 套件绿后 CAS 一次通过
+  （pre=a4ca4552→post=0b3f89ec），merge-base 双向验证零丢刀。
+- **下一轮入口**：B8 前沿=GetPlayerTypedUnitCount 拒面（E-0278 面⑥：
+  FUN_6f1c2870 类型名查+FUN_6f215f40 类型树递归计数体——取证+TechTree
+  消费接线）；DestroyGroup/RemoveLocation 先例=立即 remove 勘误候选
+  （E-0292 登记在档）归下刀对齐。
