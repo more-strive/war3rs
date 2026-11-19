@@ -352,6 +352,17 @@ impl GlueMgr {
                 .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
                 .map_err(RouteError::from);
         }
+        // Skirmish Cancel 直切族（2026-11-19 w34 接线·e0286b 体级）：
+        // case0x0c=FUN_6f2c8cd0——门 (this+0x1d4&1)==1 → FUN_6f2e45e0(4)
+        // （直切族第四员：目标写 +0x270 槽〔家族异槽——FUN_6f2e4410=+0x178〕
+        // +离场旗清 DAT_6fb662e8&=~1+FUN_6f7c0c20(0)+屏乐+FUN_6f30ecd0）——
+        // 实参 4=SinglePlayerMenu，与 VR/LS/CustomCampaign Cancel 同值目标；
+        // 前导 FUN_6f281680+FUN_6f30d840=面板域清理形状级（行为面归后续刀）。
+        if screen == 5 && code == cases::SKIRMISH_CANCEL_CASE {
+            return self
+                .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
+                .map_err(RouteError::from);
+        }
         // 离场旗标（结构表命中行；位面写入 [`GlueMgr::leave_flag`]，位0 同步
         // suspend——既有 SUSPEND 布尔面不动）。
         if let Some(kind) = leave_flag_for(screen, code) {

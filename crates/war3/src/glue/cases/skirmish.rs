@@ -167,17 +167,17 @@ pub const SKIRMISH_CASES: [CaseEntry; 15] = [
         "CancelButton",
         0x6f2c_8cd0,
         Confidence::Definite,
-        "Cancel（249B）",
+        "Cancel（249B；e0286b 体级：门 (this+0x1d4&1)==1→+0x16c 清+FUN_6f281680+FUN_6f30d840+FUN_6f2e45e0(4) 直切族第四员：+0x270 目标写+离场旗清 DAT_6fb662e8&=~1+FUN_6f7c0c20(0)+屏乐+FUN_6f30ecd0",
     ),
     nonfdf(0x0d, 0x6f2c_c4b0, Confidence::Definite, "透传（param_1）"),
-    nonfdf(0x0e, 0x6f2d_4200, Confidence::Definite, "透传（param_1）"),
+    nonfdf(0x0e, 0x6f2d_4200, Confidence::Definite, "透传（param_1；体=FUN_6f2e45e0 caller〔e0286b callers 直证〕——直切族同族通道）"),
 ];
 
 /// CampaignMenu 槽3 11 case 全表（{0,1,2,8,0xe,0xf,0x10,0x11,0x13,0x14,0x15}；
 /// E-0123 摘要逐行转录；E-0102 Known 集同口径）。
 pub const CAMPAIGN_CASES: [CaseEntry; 11] = [
     fdf(0x00, "BackButton", 0, Confidence::Definite,
-        "inline 装载分叉：DAT_6fbe5388 教程/战役旗→FUN_6f2ec5e0 / FUN_6f2ebb80（0x40c 分叉）"),
+        "inline 装载分叉：DAT_6fbe5388 教程/战役旗→FUN_6f2ec5e0 / FUN_6f2ebb80（0x40c 分叉）；callee〔e0286b〕：-1 全序=注册表停+FUN_6f7c0c20(0)+FUN_6f09dd80+FUN_6f76ecd0 档案重挂+FUN_6f2ee7a0(-1)、-2=FUN_6f2ee7a0(-2)；FUN_6f2ee7a0=mode 写 glue+0x3d8 双站〔-1 不直切+timer tag0x13 延迟路/-2=FUN_6f2e5ca0 直切+屏乐 tag0x11〕"),
     nonfdf(0x01, 0x6f21_4220, Confidence::Definite,
         "教程完成：param+0x10==1→FUN_6f214220(1)+FUN_6f209810+FUN_6f22bcf0(1) 写串 TutorialCleared+FUN_6f2ec4b0"),
     nonfdf(0x02, 0x6f2d_62a0, Confidence::Definite,
@@ -265,6 +265,12 @@ pub const CUSTOM_CAMPAIGN_CASES: [CaseEntry; 10] = [
 /// `FUN_6f1cb4e0`+音频 tag4+**`FUN_6f2e41c0(4)` 切屏**——实参 4=SinglePlayerMenu，
 /// 与 VR/LS Cancel `FUN_6f2e4290(4)` 同值目标）。
 pub const CUSTOM_CAMPAIGN_CANCEL_CASE: u32 = 0x01;
+
+/// Skirmish Cancel case 号（e0286b 体级：case0x0c=FUN_6f2c8cd0——
+/// 门 (this+0x1d4&1)==1 → `FUN_6f2e45e0(4)` 直切族第四员〔目标写 +0x270 槽+
+/// 离场旗清 DAT_6fb662e8&=~1+FUN_6f7c0c20(0)+屏乐+FUN_6f30ecd0〕——实参 4=
+/// SinglePlayerMenu，与 VR/LS/CustomCampaign Cancel 同值目标）。
+pub const SKIRMISH_CANCEL_CASE: u32 = 0x0c;
 
 /// LocalMultiplayerCreate 槽3 15 case 全表（0x0..0xe；E-0123 摘要逐行转录）。
 pub const LM_CREATE_CASES: [CaseEntry; 15] = [

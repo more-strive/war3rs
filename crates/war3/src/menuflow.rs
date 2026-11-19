@@ -1121,8 +1121,8 @@ mod tests {
         assert!(dispatched(&m, 5, 0x0c), "Skirmish CancelButton case0xc 已分发");
         assert_eq!(
             m.rt.mgr.current,
-            Some(5),
-            "Skirmish Cancel 体 FUN_6f2c8cd0（249B）语义未登记"
+            Some(4),
+            "Skirmish Cancel → SP（e0286b：FUN_6f2c8cd0 门→FUN_6f2e45e0(4) 直切族第四员）"
         );
     }
 

@@ -544,11 +544,29 @@ fn ext_exit_semantics() {
     m.set_screen(14, 0).unwrap();
     m.route_case(14, 0x01).unwrap();
     assert_eq!(m.current, Some(4), "LS Cancel → SinglePlayerMenu");
+    // Skirmish Cancel 直切族（e0286b 体级）：case0x0c=FUN_6f2c8cd0→
+    // FUN_6f2e45e0(4)——同值目标 4（+0x270 槽直切族第四员）。
+    m.set_screen(5, 0).unwrap();
+    m.route_case(5, 0x0c).unwrap();
+    assert!(ext_events(&m).iter().any(|e| matches!(
+        e,
+        ExtEvent::DirectSwitch {
+            screen: 5,
+            target: 4
+        }
+    )));
+    assert_eq!(m.current, Some(4), "Skirmish Cancel → SinglePlayerMenu");
     // 目标未构建 → 显式错（两步模型：构建→切换；直切路同守）。
     let mut m2 = ready_mgr_with_ext_screens();
     assert_eq!(
         m2.route_case(13, 0x01),
         Err(RouteError::ScreenUnsupported(4))
+    );
+    let mut m3 = ready_mgr_with_ext_screens();
+    assert_eq!(
+        m3.route_case(5, 0x0c),
+        Err(RouteError::ScreenUnsupported(4)),
+        "Skirmish Cancel 目标未构建同守"
     );
 
     // 退场路武装（handler==FN_SETSCREEN 行）：目标=字段驱动（E-0063 变量点），
