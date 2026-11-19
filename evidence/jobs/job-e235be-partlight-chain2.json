@@ -1,0 +1,32 @@
+{
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f944120" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f944100", "length": 128 }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f13f240" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f13f1b0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f13edd0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f13e9a0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f19a750" }
+  }
+ ]
+}

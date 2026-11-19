@@ -1,0 +1,125 @@
+E-0235 增补·粒子/光照残项收口班 bb..bi（w40 R1，2026-11-19/20，纯取证零码）
+=====================================================================
+
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（8 job 全 subject 断言同值；共享热桥秒级，32 calls 零 isError 除注记项）。
+任务面：e0235 增补·aq..au 未决①′（DAT_6fbba154 填充方）+②（PRE2 逐帧更新体）
++③（RIBB 更新/绘制体）。
+
+REA job/raw（job 文件 evidence/jobs/job-e235b[b-i]-*.json；raw 8 份 evidence/raw/）
+--------------------------------------------------------------------------------
+| job | raw | sha256 |
+|---|---|---|
+| bb-lightarray-fill | out-20261119164528-e235bb-lightarray-fill-pm9f.json | 82f97fe69979190e565676c79671a09128530378f98dbfe3f8870504c23c44ad |
+| bc-pre2-update | out-20261119164532-e235bc-pre2-update-1q3o.json | 6072480466f6c843f6852100a13396c51604c41767069a5052caefdce3cfd6a3 |
+| bd-ribb-update | out-20261119164536-e235bd-ribb-update-3c76.json | 221884d9b9f79b4990f4ca8362f76b8d60e4c76a15987e6f08912f42231c54df |
+| be-partlight-chain2 | out-20261119164746-e235be-partlight-chain2-t7gm.json | 32c787a346fbf2fe3549cf108ba5ecc09c44ffb6f7387dda88dd5637847db22e |
+| bf-partlight-chain3 | out-20261119164927-e235bf-partlight-chain3-yetq.json | 1efb0fd0c4489163807590b9f56297cc3feced44c3cdb6a3236bdf880dda30c6 |
+| bg-lightarray-writer | out-20261119165037-e235bg-lightarray-writer-au9w.json | c92580a3d2ae962d71646c3e817e8d2de0fdf6d5abaed773dde4f9f0f4a3fd9e |
+| bh-lightarray-final | out-20261119165129-e235bh-lightarray-final-efz0.json | 0878a199868989a2e59eb1abae1bc034e8cbf17bb3b542566ca04f9d988d5fd8 |
+| bi-lightarray-init | out-20261119165202-e235bi-lightarray-init-6x6j.json | 4baea6cf5c8f4947e1b05852ad8fa4b188324600817160743050eebba2e6804c |
+
+注记：bh 首两 call（FUN_6f8b6a80 伪码/callers）invalid_request——该址非 Ghidra
+函数（后经 bf/bi 定谳=Unwind funclet，Unwind@6f8b6a80 analysis 符号），按
+「空=isError=未取得」纪律该两 call 零证据，函数性结论全部来自 bi 批重投。
+
+判读探针：evidence/parsers/probe_e0235_partlight_r1.py v1（双跑同 sha256
+d8e5c9ac8243ca0f490c960291b6ee98c19cfb4ec0af2b99c1096885ca6dcc02）。
+
+事实㉛ 区域灯数组真形与填充方定谳（未决①′ 收口）
+--------------------------------------------------
+1. **DAT_6fbba15c = NTempest::CPriorityQ<CGxuLight*,CGxuLight> 全局实例**：
+   动态初始化器 FUN_6f002fb0（bb 批 0x6f002fe6 引用站定位，bi 批反编译）——
+   `local{0x20,0x20} → FUN_6f0cb500(&local,0,0,0)` 构造 + vftable 直标
+   `_DAT_6fbba15c = NTempest::CPriorityQ<CGxuLight*,CGxuLight>::vftable` +
+   `FUN_6f0cc190(0,1)`（重排）+ `FUN_6f77121f(&LAB_6f944100,cookie)` atexit
+   注册。**灯对象类名=CGxuLight**（模板参数；GxuLight.cpp 源标签 0x6f95d4bc
+   邻区字节直读 "CFramePoint.cpp"/"GxuLight.cpp"）。
+2. **容器布局**：DAT_6fbba150=元素计数、0x6fbba154=灯对象指针数组、
+   0x6fbba158=容量（grow 判定）、0x6fbba178=激活槽数（施加上界）、
+   0x6fbba1b4=上次 tile 键、0x6fbba1b8=帧戳。a/b 衰减系数在灯对象域
+   （local_4c/local_48 提取，cc650 隐藏参语境）。
+3. **静态引用穷尽**：xrefs(0x6fbba154)=[cc650×4 读站, 0x6f944120]；
+   xrefs(0x6fbba150)=[cc650×9]；xrefs(0x6fbba158)=[cc650×2]；
+   xrefs(0x6fbba15c)=[0x6f002fe6/0x6f002ffb/0x6f002007（动态 init 链）,
+   0x6f0cc874..0x6f0cc921（cc650 体内）, 0x6f8b6a80（Unwind funclet）,
+   0x6f944100/0x6f94410a（atexit 析构 thunk）]。0x6f944120 析构 thunk
+   指令直证（bg 批 inspect_native_instruction）：`MOV EAX,[0x6fbba154]`
+   （a1 54a1bb6f）→test→非空则以标签 0x6fb7dc70（"…PAVCGxuLight@@…"
+   RTTI 名串区）调释放；incoming=[0x6f003040 DATA]=CRT init 表注册。
+   0x6f944100 段=容器析构 thunk（mov [0x6fbba15c],0x6f95d4ac 调试域+
+   mov ecx→jmp FUN_6f1a6fd0=NTempest::CMemBlock→CEntity 析构链）。
+4. **FUN_6f0cc650 全尸（bg 批）=tile 灯选择+衰减计算+八灯环施加**（callers
+   0x6f13a510 批带+0x6f73a830 世界渲染带维持 ax..ba 判读）：
+   - tile 键 `(iy<<0x10)|(ix&0xffff)`（÷1024 floor）；FUN_6f0cd010 哈希查
+     /建缓存（miss→FUN_6f0ccc30）；
+   - 帧戳 `puVar3[10] != DAT_6fbba1b8` 门（同帧同 tile 不重算）；
+   - 遍历 DAT_6fbba150 个灯对象指针：`[0]!=0` 启用门 →`[1]==0` 恒强度支
+     `I=[8]`；否则方向光特判（`[2]==0&&[3]==0&&[4]==1.0` 跳过衰减）→
+     距离 `d=√(Δx²+Δy²+Δz²)`（Δx=tileX·1024−[2]、Δz=param_3−[4]）→
+     **`I = [8]/(d²·a + d·b + 1.0)`** → `[10] = (int)(I + [7])` 写回；
+     FUN_6f0cc0e0 逐灯后处理；
+   - tile 邻域计数 min(in_ECX,DAT_6fb6653c,DAT_6fbba178−1) →FUN_6f0cbfa0
+     灯选择器（caller 唯一=cc650）填 tile 灯 id 数组 puVar3[8]；
+   - 施加序：FUN_6f0cd270(0,DAT_6fbba178)+FUN_6f0cc190(0,1)+
+     DAT_6fb66538=1（脏）；键变化时逐灯 FUN_6f0e3410（整灯 thunk→槽33）
+     至 puVar3[7] 个+FUN_6f0e33f0（单域 thunk→槽34）**补满至 8 槽**。
+5. **未决①′ 终案**：DAT_6fbba154=CPriorityQ 内嵌数组域；CGxuLight 实例
+   创建/Insert 挂入站=CPriorityQ 成员（虚表在 0x6fbba15c 可反查，本班未
+   展开）；**模型 LITE 求值带（daa0 灯位带）与 CGxuLight 队列无直接对接**
+   ——区域灯（场景 tile 衰减通道）与模型灯（模型渲染域）两路独立，均终于
+   设备槽33 整灯 setter（aq..au「对接点=最后未决」按此收口：无对接）。
+
+事实㉜ PRE2 逐帧更新编排体定谳（未决② 收口）
+---------------------------------------------
+- **FUN_6f1260c0 = 模型 doc 逐帧更新编排体**（bc 批全尸，caller 唯一=
+  FUN_6f1261d0）：`FUN_6f13c3e0(p1,p2)` 前置 → `(char)p_1 ≥0` 时
+  FUN_6f1297a0→FUN_6f13def0→FUN_6f13e790(p2)→FUN_6f13edd0(p2) →
+  FUN_6f129b90(p1) 门：bit0x10→FUN_6f1297f0、bit0x40→FUN_6f132850、
+  bit0x100==0→FUN_6f13daa0 → 尾部四门 FUN_6f129970∧FUN_6f129bf0∧
+  FUN_6f13f240∧FUN_6f13f1b0。
+- **FUN_6f13e790=薄壳**（bf 批：`FUN_6f13e0f0(); return;`）——PRE2
+  安装链真身即 13e0f0（aq..au 在档），**1260c0 每帧经 e790 调用之**：
+  未决②「疑在 1260c0 材质带」定谳=1260c0 为编排宿主、13e0f0 每帧执行
+  （安装/更新同体，无独立步进体；PREM 族步进 19c520 平行面维持）。
+- **FUN_6f13f240=相机带重建**（be 批：[ECX+0x4548] 相机计数 vs 带容量→
+  FUN_6f135190 重建+FUN_6f18fae0 取 id+ed50/ec20 栈操作×相机）；
+  **FUN_6f13f1b0=0x50 步快照带重建**（FUN_6f12d330+memset+Ordinal_501
+  0xd4 步源→0x50 步目标拷贝）——1260c0 尾段=相机+快照两带，非粒子步进。
+
+事实㉝ RIBB 更新/构造链半收口（未决③ 前半）
+--------------------------------------------
+- **FUN_6f13e9a0=RIBB 发射器构造/更新体**（be 批全尸 24KB，caller 链
+  edd0←1260c0）：`FUN_6f13f100([ECX+0x55ec])` 容量生长→遍历 0x164 步
+  AVCRibbonEmitter 实例→每实例从 doc（param_1+0x30）取 0x168 步材质
+  记录带→逐材质构 **AVCGxMat**（s___AVCGxMat___6fb803ec 分配标签；
+  FUN_6f0e44a0=清零 ctor〔bf 批：thiscall ~0x18 域全清〕）+0x18 步
+  记录数组+&1 位标志带+0x2c 步浮点带→尾 FUN_6f19b0e0 粒子带构造+
+  **setter 族 FUN_6f19c0d0/19c120/19c500/19c300/19c330**（19c520
+  PREM 更新核同族=CParticleEmitter2 API 带）。
+- **RIBB 带管理三体闭合**（bd 批）：FUN_6f13ef60=0x164 步数组重分配
+  （Ordinal_405 realloc，s___AVCRibbonEmitter___6fb7fdac 分配标签=
+  **类名 AVCRibbonEmitter 直证**；缩容逐项 FUN_6f19aa80 析构；失败回退
+  Ordinal_401+逐项 FUN_6f19a4c0 拷贝+Ordinal_403 释放）；FUN_6f13f100=
+  生长体（ef60 重分配→增量区间逐新元素 FUN_6f19a750 ctor→[this+4] 更新；
+  param_1==0 支→FUN_6f13e920 清空）；FUN_6f19a750=清零 ctor（0x164 域
+  POD 式清零、无 vtable 填写）。
+- 沿留：RIBB 绘制体（未决③ 后半）；CGxuLight 创建/Insert 挂入站；
+  CPriorityQ 成员（虚表反查）；19c0d0 等 setter 族参数域；f1b0 快照带
+  0xd4 步源语义。
+
+互证
+----
+- ax..ba「callers=0x6f13a510/0x6f73a830=场景 pass 驱动」与 cc650 全尸
+  caller 面一致；「元素 {+2/+3/+4=位置xyz,+7=基,+8=强度,+1=衰减门}」
+  dword 域表升级为指针间接+域下标全表（[0] 启用门/[10] 写回为新增）。
+- av/aw 槽33/34/35 三 setter 与 cc650 尾段 FUN_6f0e3410/33f0 施加序对合
+  （8 槽环补满=设备八灯环 E-0234 m15 消费面口径互证）。
+- aq..au db20 case7=EVTS/case4=SNEM 提交族与 1260c0 编排体（PREM/EVTS/
+  SNEM 同宿主域）结构相容。
+
+适用范围
+--------
+静态语义（桥 Ghidra 12.1.4）+字节直读；不含运行期时序与真机验证（环境
+阻塞清单维持）。模型 LITE 灯值→LightStateE0234 接线消费刀就绪（区域灯
+衰减模型+八灯环施加序全形在档）。

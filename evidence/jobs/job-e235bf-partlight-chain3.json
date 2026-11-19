@@ -1,0 +1,36 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f13e790" }
+  },
+  {
+   "tool": "inspect_native_instruction",
+   "args": { "address": "0x6f944120" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f944120" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f95d480", "length": 192 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6fb7dc60", "length": 48 }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbba15c" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbba184" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f0e44a0" }
+  }
+ ]
+}

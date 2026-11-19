@@ -1,0 +1,16 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f002fe6" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f8b6a80" }
+  },
+  {
+   "tool": "inspect_native_instruction",
+   "args": { "address": "0x6f8b6a80" }
+  }
+ ]
+}

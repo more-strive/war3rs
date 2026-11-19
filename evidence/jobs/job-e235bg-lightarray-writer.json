@@ -1,0 +1,20 @@
+{
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0cc874" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0cc921" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0cc874" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f003030", "length": 64 }
+  }
+ ]
+}
