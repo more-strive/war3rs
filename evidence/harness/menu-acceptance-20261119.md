@@ -31,6 +31,7 @@
 | 17 | **版本串帧**（w30 刀9：代码建帧 "1.27.0.52240" BOTTOMRIGHT+FRIZQT@0.015） | game_client_menu::menu_version_text_frame | 绿 |
 | 18 | **角层 band 正交**（w30 刀10：FUN_6f0d30f0 转录+固定相机退役——域锚 x/y∈[0,1]+z∈(498)⊂[0,500]） | ortho_e0233_formula_pins+corner_model_coord_domain | 绿 |
 | 19 | E-0293/E-0294 取证（agent）：正交投影公式+安装环八站+串源链 | 摘要 33/33+30/30 双跑同哈希 | 在档 |
+| 20 | **CJK 字体接管**（w30 刀11·用户基准裁决：dfst 装载+帧名 miss→接管——菜单中文 dfst 字形出字） | game_client_menu::menu_cjk_font_takeover | 绿 |
 
 ## 二、差异报告（沿留深度语义注记——不阻塞验收面，逐项有档）
 

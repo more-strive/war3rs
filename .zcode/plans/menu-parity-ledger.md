@@ -479,3 +479,22 @@
   （FUN_6f0e7340/70a0 取值体）。
 - DoD：D2 **再推进**（角层正交+blend）；D3 维持；D1/D4/D5 绿维持
   （索引 290）；REPRO 新基线 f004c0a0。
+
+## 第 14 轮（2026-11-19，w30 续四——基准裁决+CJK 字体接管）
+
+- **用户基准裁决**：「跟随本机实测行为」——本安装运行期字体钩就字体面
+  =还原依据（E-0275③ 该面按令改判；裁定自洽性=语料 FDF 即 repack
+  本地化）。
+- 刀 11（menuflow+atlas·写码窗）**FDF 帧中文字体接管到 dfst**/提交
+  **61ccc79d**（纯消费零新 job）：
+  - FontRuntime.cjk_cache（dfst 尺寸锚 6221576B+CJK 探针）；
+  - 双 face **共享图集**（键 bit31 tagging）+FaceView 帧级路由；
+  - 接管门=装配带 DAT_6fbb9ca8 字体名覆写死支的运行期真值——帧名
+    miss→dfst（语料 MasterFont 族全中）；名缺席=父链 FRIZQT（版本帧
+    不变）；font-hooked=N 计数。
+  - **菜单中文文字面就此闭合**（dfst 字形出字——用户可见主项）。
+  - 验收：e2e menu_cjk_font_takeover；全量 2669/0+2695/0。
+- REPRO 新基线 c320b1ed；打包 exe 冒烟核对 CJK-FACE ok+font-hooked=8。
+- DoD：D2/D3 维持；**用户可见主项（背景几何/透明/中文文字/角层正交/
+  相机动画/版本帧/悬停按压）全部落证据域**；沿留=Logo 帧矩形源/背景
+  正交×相机复合/控件使能域/CLoading。
