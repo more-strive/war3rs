@@ -40,3 +40,20 @@ model_lights.rs）、mapload/war3map 格式解析、audio.rs、tests；render/mo
   材质带）+③（RIBB 13ef60/13f100 更新/绘制）。
 - 依赖：Game.dll sha256 e04d1716…d0c3a；共享热桥 rea-job.mjs。
 - 状态：在途。
+
+### R2（消费刀·bb..bk 落码，2026-11-20）
+
+- 刀面：scene_lights.rs 新模块（区域灯计算站数学面：CgxuLight 九 dword
+  域表/tile 键/衰减式/8 槽施加序）+model_lights.rs 边界勘正+集成对合测试。
+- 补证：bj（3410/33f0 thunk 形）+bk（cc650 asm 238 行）两 job——施加入参
+  fastcall+系数来源 thunk 3430+Δ=参数−灯位定谳。
+- 验证：scene_lights lib 6/6+集成 3/3；全量 war3rs.ps1 test=**冻结树
+  （e95861c5+本刀四文件）PS_EXIT=0+280 套件 ok 段+零 failed**
+  （/d/Temp/w40-frz-test-full.log；冻结树已拆）。
+- **多窗撞树事故记录**：本窗开工领用 w40 后发现另一会话以「w40 R26」
+  （E-0297 菜单取证班）在同一树并发作业——其 R26 已于 00:58 提交
+  cb91e62b（零 crates，未卷入本窗文件）；另有 E-0284 motion 在途改动
+  （anima.rs/world_entry/motion_* 未提交）=第三面在途。本窗全程只提交
+  自有文件、不碰他窗在途；教训=开工领树须查 .zcode 活动时间戳与
+  ledger 班次号，w40 已被多会话占用。
+- 提交：见 git log（R2 刀）。

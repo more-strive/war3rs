@@ -48,6 +48,9 @@ pub mod particles;
 // 光源节点（LITE）求值带（E-0235 增补 aq..au 消费·w38：daa0 臂世界矩阵
 // +KLAV 可见度+c440 量化；灯值→设备施加站未锚=值轨采样仅暴露）。
 pub mod model_lights;
+// 区域灯计算站（E-0235 增补 bb..bk 消费·w40 R2：CPriorityQ<CGxuLight*>
+// 队列+cc650 tile 衰减 I=[8]/(d²a+db+1)+8 槽施加序；挂入站未证=显式输入）。
+pub mod scene_lights;
 // 相机视图/投影矩阵组装链（E-0254+E-0249 面③ 消费·P2 线D D1：compose_3x4/
 // GL 双装载体逐项转录+域→基工程承载+每帧读点映射；写入体未逐=未决①③ 沿留）。
 pub mod camview;

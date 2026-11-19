@@ -123,3 +123,20 @@ d8e5c9ac8243ca0f490c960291b6ee98c19cfb4ec0af2b99c1096885ca6dcc02）。
 静态语义（桥 Ghidra 12.1.4）+字节直读；不含运行期时序与真机验证（环境
 阻塞清单维持）。模型 LITE 灯值→LightStateE0234 接线消费刀就绪（区域灯
 衰减模型+八灯环施加序全形在档）。
+
+
+R2 消费刀附记（bj/bk 补证+落码，2026-11-19/20 w40）
+----------------------------------------------------
+- 补证 job：e235bj-thunk-apply-args（3410/33f0=纯虚调 thunk，参数全寄存器）/
+  e235bk-cc650-asm（cc650 汇编 238 行）→ raw 两份
+  out-20261119165811-e235bj-thunk-apply-args-j5x5.json /
+  out-20261119165829-e235bk-cc650-asm-wshf.json。
+- asm 定谳：施加入参 ECX=idx、EDX=[灯数组+idx*4]（fastcall；灯对象基址
+  =槽33 setter ptr[9]——九 dword=CGxuLight [0..8] 本体）；禁用槽
+  =33f0(idx,0)；a/b=thunk FUN_6f0e3430 双出参（LEA ECX,[ESP+0x38]/
+  LEA EDX,[ESP+0x34] 后 CALL）；Δ=参数−灯位（EBP+8/0xc/0x10 原值）；
+  [ESI+0x8/0xc/0x10]=位置、+0x1c=基、+0x20=强度、+0x28=[10] 截断写回。
+- 落码：render/scene_lights.rs（CgxuLight/tile_key/
+  evaluate_tile_intensity/slot_apply_order/AttenCoeffs）+
+  tests/scene_lights_e0235.rs；model_lights.rs 边界勘正。
+  lib 6/6+集成 3/3+全量 war3rs.ps1 test（冻结树 e95861c5+四文件）。
