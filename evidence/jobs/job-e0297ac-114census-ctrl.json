@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? 14 01 00 00", "limit": 200}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f19b660"}}
+  ]
+}

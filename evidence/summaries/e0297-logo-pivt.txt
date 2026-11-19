@@ -1,0 +1,13 @@
+variant WarCraftIIILogo archive=war3.mpq inner=UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx bytes=1820 sha256=97f400788363da5e63319f80171dd9d274fc55043291e615a0a6e371760ecde9
+  chunks=VERS:4,MODL:372,SEQS:528,MTLS:176,TEXS:268,GEOS:288,BONE:104,PIVT:12
+  pivt=['(-0.000315905,-0.00244316,0)']
+  bone_size=104 bone_head=60000000506c616e65303200000000000000000000000000 node_count_if_0x98=None
+  geos_count_field=288 geos_vtx_counts=[0]
+  geos_vtx_domain=UNPARSED
+variant WarCraftIIILogo_exp archive=War3x.mpq inner=UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx bytes=1820 sha256=578245c64bc103b4fc2f9cf1b2ae6104935584a91a88d7f03874c63cf9537800
+  chunks=VERS:4,MODL:372,SEQS:528,MTLS:176,TEXS:268,GEOS:288,BONE:104,PIVT:12
+  pivt=['(-0.000315905,-0.00244316,0)']
+  bone_size=104 bone_head=60000000506c616e65303200000000000000000000000000 node_count_if_0x98=None
+  geos_count_field=288 geos_vtx_counts=[0]
+  geos_vtx_domain=UNPARSED
+variant WarCraftIIILogo_expbeta inner=UI\Glues\MainMenu\WarCraftIIILogo_expbeta\WarCraftIIILogo_expbeta.mdx NOT-IN-ARCHIVES
