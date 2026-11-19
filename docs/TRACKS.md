@@ -163,6 +163,7 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 
 ## TR-RENDER 渲染线 S*｜P1-P2（方向档：docs/RENDER.md）
 
+- **2026-11-19 E-0289 Options 初值装载域取证班（w26，纯取证；2 job 单体配方）**：6f023e00=CPreferencesWar3 单例惰性初始化（99 callers 全域前置）；Options 槽11 0x6f298040=+0x168 三态声卡族状态机（非装载主体）；**槽55 0x6f2902c0 850B 全尸=三组子帧带构造全表+E-0102 注册对直证**；**FUN_6f295030=偏好→控件初值装载主体（E-0272 未决①闭）**——逐 id 全表（滑条 5/复选 15 翻转门/列表 10/文本 0x2f/四联音量/尾六虚调 vt+0x10c 写槽）与 OK 11 对双向互证；FUN_6f299570=档案行装载（2 的幂 cap 0x40+>0x16 截断）。
 - **2026-11-19 E-0288 趟容器原语族小批（w26，纯取证；1 job 单体配方）**：FUN_6f12cf20/cfb0/cea0=Tempest 泛型内联容器拷贝族（cap/count/ptr+内联 5+Ordinal_405/403；C2Vector 8B/C3Vector 0xc/u16 2B）；趟记录 0x2c 头三槽=C2Vector 容器头定谳+零拷贝共享门（dst==doc 跳拷）；+0x14..+0x20 逐字段不在段写方环（收窄至 doc 装载侧整体构造候选）；cf20 callers 五站（四邻站按需）。
 - **2026-11-19 E-0287 21/22/23 slot55 对表班（w26，纯取证；3 job——batch 空体负观察+单体配方）**：三屏 vtable 头 read_bytes→槽3/槽55 指针与 E-0102 全对合；21=FUN_6f290fb0 子面板构建（+0x238 主对象+float 域组+FUN_6f0bf290(5,this,1) 通道注册=direct(5) 直证+零名注册；槽3 转发 FUN_6f296640 TeamSetup 域）；22=FUN_6f2bda00 四子帧零注册（e0064 在库互证）；23=FUN_6f290200 空桩返 1——**D1 全绿前置收口**（EvidencePendingSlot55 三枚改判解锁）。
 - **2026-11-19 E-0286 U-NAV 导航残余取证班（w26，纯取证零写码；5 job 共享热桥）**：U-NAV-2 闭=FUN_6f2e4410 直切族第三员全尸（清离场旗+写 0x178+屏乐 tag5；callers 三站含 LMLoad 槽21 覆写 0x6f2d7860 新行）；U-NAV-5 闭=LMLoad 槽55 FUN_6f2be0e0 全尸（注册对 OK→0/Cancel→1 与 E-0102 零冲突+字段域五枚+0x3e29999a 写点）；U-NAV-1 定谳=SP 布防生态全图（槽30 thunk 0x6f2d7c90 无档 arm 0x18/有档 0x19；ec6b0 组合开关勘误 E-0270④；0x15/0x16 源负结论=编排回投带候选）；U-NAV-4 零新取证（E-0271③④已闭）。
