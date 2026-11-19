@@ -1,0 +1,32 @@
+E-0235 增补·动画求值真身班（w28 取证窗 2026-11-19）事实台账
+目标=Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（班前 testdata 实测；五 job subject.digest 逐份一致；共享热桥 rea-job.mjs 全程单 target 零切桥）
+
+== raw 账本（job sha256 | raw sha256 | 内容）
+job-e235al-pose-trio.json 9b88b3ea86ce2e32 | out-20261119001228-e235al-pose-trio-vbec.json 3ae32608e43dcd78 | 姿态三施加体+kind/billboard 臂 20 体全 ok+xrefs 六
+job-e235am-cam-terminal.json 9683265e118034af | out-20261119001233-e235am-cam-terminal-ygrk.json 7e9ae9d47b20cb7f | 相机终站+实例提交 4 体全 ok+xrefs 二
+job-e235an-pose-helpers.json 2e9d04e57081156e | out-20261119001416-e235an-pose-helpers-v83u.json 3e350ac3563d18f8 | 辅助跳 15 体全 ok+xrefs 六
+job-e235ao-quat-interp.json 5760b65967c83318 | out-20261119001528-e235ao-quat-interp-lvo6.json 9da0641c0fefdafc | 四元插值核 14 体全 ok+xrefs 三
+job-e235ap-interp-cores.json 9d502f3d732b450b | out-20261119001702-e235ap-interp-cores-ealf.json c93b14e4b8c0d8b9 | interp cores 9 体全 ok+c440 asm+xrefs 一
+
+== 查库前置（零重投口径）
+- vt+0x10c 前提=E-0260 ① 已证伪（62 callers 链终点=UI 矩形槽族）——本窗不重走。
+- e0276 五件 raw 在库体盘点 93 体（i/j/k/l/q）：cc30/cab0/b190/b0e0/c730/e290/fb40/
+  a940/db20/940 等骨架全在；缺=T·R·S 三施加体+其辅助+相机终站=本班投递面。
+
+== 断言（探针 probe_e0235_pose_kgrt_lt.py v1 双跑 stdout 同 sha256 59989475…）
+A1 求值链拓扑：e290 walker→fb40 逐节点→bb80/b560/b620 三采样施加+billboard 臂→db20 kind 分派
+A2 db20 typeId byte[+0xb0] case3=BONE=调色板 12 浮点直拷（[node+0xac]*0x30+[[ECX+0x12]]）
+A3 c730=T·R·S 序 e4f0→eb40→fe10（c4f0 TRS 记录环 0x28 步→0x30 步出带）
+A4 e4f0=绕 (0.5,0.5,0) 旋转（b2d0-ac70-b2d0 负）；eb40=绕同点缩放（b240）；fe10=平移
+A5 ca0=真 slerp（dot<0.9 球面插值+符号翻转+反向对 ε 守卫；≥0.9 nlerp 归一）
+A6 fa0=球面 Hermite：slerp(slerp(a,b,t),slerp(c,d,t),2t(1−t))
+A7 quat lineType 3=未实现（d180 路 case3→6f789a90 空桩；ae30 内联 ≥3 不写）两路一致
+A8 语料：四模型 KGRT lt∈{1,2} 零 lt3（KGTR/KGSC 常用 lt3）——空桩与语料自洽
+A9 可见度量化=位型快速量化：asm MULSS 255.0(0x6f956ab0)+ADDSS 512.0(0x6f961898)+
+   SHR 0xe+MOV DL（无 cvttss2si）；实测 t→byte 线性 0→0/0.25→63/0.5→127/1→255
+A10 vec3 路 aad0 内联 switch 与 a720 标量路同基表不同壳（93c0/9080 均 4×97f0 Horner）
+A11 xrefs：三施加体仅 c730 三站；db20 仅 e290；bb80={fb40,0x6f77fd1f}；c730 仅 c4f0
+
+== 零桥直读（本机 PE 段表换算）
+0x6f956ab0=255.0f(0x437F0000) / 0x6f961898=512.0f(0x44000000) / 0x6f950d8c=1.0f

@@ -161,3 +161,17 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
 ## 未决项台账
 
 （滚动登记）
+
+
+### 互报注记（2026-11-19，动画求值真身驱动窗 w28 `../war3rs-w28` → w27）
+
+- w28 原派任务=vt+0x10c 猎捕（62 callers 反推路线）；查库=E-0260 已证伪销案
+  （62 callers 链终点=UI 矩形槽族，vt[0x10c] 体已取=rect getter）——路线不重走。
+  本窗取证面转向 E-0276 残项①④⑤（T·R·S 三施加体 FUN_6f77e4f0/6f77eb40/
+  6f77fe10+billboard 臂族+可见度施加 FUN_6f77bb80）+残项②相机终站
+  （FUN_6f1991a0/6f19f360）。
+- 与 w27 声明带（0x6f78/0x6f77/0x6f72/0x6f73）交叠声明：0x6f77/0x6f78 带内本窗
+  仅投 E-0276 残项登记目标（e4f0/eb40/fe10/bb80/c7f0/b560/b620/e650/e830/ea10/
+  e5a0/e020/f2d0/daa0/da20/eeb0/ec10/f9d0/e210/b130+0x6f19 带四体）；
+  **U-B-3（态值→序列索引 per-kind 0x8c 表映射体）/R3′-3/R2′-asm/C2 消费分刀
+  不触碰**——w27 沿留向量维持其归属。
