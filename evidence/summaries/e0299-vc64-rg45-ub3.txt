@@ -1,0 +1,31 @@
+E-0299 视域覆盖层 CModel 挂接域+R-G4/R-G5/U-B-3 收口班摘要（2026-11-20 w41；自足版，事实全文见 docs/evidence/e0299.md）
+目标 Game.dll e04d1716…b09d0c3a；5 raw+探针双跑 7e440142ed3d9b6f。
+
+核心定谳：
+1. FUN_6f7374a0（覆盖层 pass）全尸：门 ctx+0x970&4 ∧ ctx+0x110 视域计数；
+   逐视域 vc=ctx+0x114[i]：vc+0x64==0→FUN_6f7178d0(vc) 生成，随后立即
+   vc+0x64!=0→FUN_6f139620 渲染——先建后渲序（E-0268 面②3 时序补全）。
+2. vc+0x64=覆盖层 CModel 句柄：FUN_6f7178d0 尾段 FUN_6f12a400()（=CModel
+   创建体：HMODEL 池+TAllocatedHandleObjectLeaf<CModel,256>）→写
+   vc+0x64（写站 0x6f71817d）→逐桶 FUN_6f12a6a0 注册 ≤20 桶纯色 geoset。
+   FUN_6f12a400 xrefs 恰四 {UI×2, cliff 6f6ed730, 地面 6f7178d0} 与
+   FUN_6f12a6a0 callers 四站对合。
+3. W3 判读承载：对局地面外观=纯色覆盖层 CModel（20 桶纯色；tile BLP 不进
+   覆盖层）+cliff/水/过渡显式纹理带（E-0282 R1′ 收口链）。terrain_textured
+   全 tile 纹理=验证面非原版外观。
+4. R-G5 主闭：FUN_6f7275b0=slot 表源（ctx+0xf4 句柄表 id 直拷）；
+   FUN_6f13d350=三字段容器赋值原语；FUN_6f71d3d0=UTerrainTexture* 数组
+   释放体（ctx+0xf4 元素类型定谳）。计数器/桶业务名=运行期命名域负结论。
+5. R-G4 Game.dll 侧穷尽：FUN_6f7039a0=Ordinal_406(0,0,0) 裸转发；xrefs
+   恰两站均 FUN_6f6fe6d0 域（纹理默认 flags bit6/7）。Storm.dll 侧=跨目标
+   条件动作。
+6. U-B-3 机制定谳：FUN_6f789eb0 态值路=node+0x58（u8）→kind 表
+   ctx+0xc[state*8]（8B {start,count}）+per-kind 0x8c 表
+   owner+0x18+state*0x8c+4 →FUN_6f789940 段界推进；FUN_6f789830=索引
+   推进体。node+0x58 写方=运行期状态域不投。
+7. R-G1 全闭确认：CTerrainTextures 带=装载期 FUN_6f7275b0 拷贝+逐 cell
+   消费（E-0268 面②4 在库）。
+
+未决：vc+0x64 清零站（脏标记）；Storm.dll 406 体；计数器业务名。
+消费解锁：W3 纹理化进对局入口（诊断编码退役）判读已足；真法线消费
+（E-0298 六期 T 公式+七期 V 邻域）零新 job 可写。

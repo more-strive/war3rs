@@ -367,3 +367,31 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   FUN_6f0eddc0 变换分派；纯虚分派零直呼；FUN_6f0e5c40=空体勘正。
 - **未决⑤收官**：x/y 带终判=槽 9 立即批发射点 pos 实参源（设备窗面，
   E-0268 R-G2 立即发射带同域）。本窗未决⑤取证线闭合。
+
+## w41 续窗（2026-11-20 开，接 w27/w35 链）
+
+窗=`../war3rs-w41`（detached b195b373 起步）+testdata Junction+独立 target
+（../w41-target）。开工复核：Game.dll e04d1716…/War3.exe 487622df… 逐位同；
+REA 桥热（pid 18124，队列空）。**任务书残单勘正（查库先行）**：阶段一 C2
+两面（覆盖字节源+合帧接线）已闭于 w35 第 2/3 轮（28b00380/a0750ecc）；
+阶段二 R 残余中 R1′/R2′/R3′/R4′/R-G2/R-G3 已闭（E-0282/E-0298 六期/E-0268
+面②）。**真实剩余**=R-G4/R-G5/U-B-3 真空洞+vc+0x64 组织域（E-0282 沿留，
+W3 前置）+真法线消费+诊断编码退役。
+
+### w41 第 1 轮（2026-11-20）＝取证批：E-0299 五发收口班
+
+- **目标**：vc+0x64 组织域（W3 前置）+R-G4/R-G5/U-B-3（R 残余真空洞）。
+- **证据**：E-0299（5 发 raw+探针双跑 7e440142ed3d9b6f 入档；零行为码）。
+- **定谳**：①FUN_6f7374a0 全尸=先建后渲序（vc+0x64==0→FUN_6f7178d0
+  生成→立即 FUN_6f139620 渲染）；②**vc+0x64=覆盖层 CModel 句柄**
+  （FUN_6f7178d0 尾段 FUN_6f12a400=CModel 创建体〔HMODEL 池〕→写
+  vc+0x64〔0x6f71817d〕→逐桶 FUN_6f12a6a0 注册；xrefs 四站与 E-0252
+  事实⑦对合）；③R-G5 主闭（FUN_6f7275b0=slot 表源 ctx+0xf4 id 直拷/
+  FUN_6f13d350=容器原语/FUN_6f71d3d0=UTerrainTexture* 释放体）；④R-G4
+  Game.dll 侧穷尽（Ordinal_406 xrefs 恰两站=FUN_6f6fe6d0 域）；⑤U-B-3
+  机制定谳（node+0x58 u8 态值→kind 表 8B+per-kind 0x8c 表→段界推进）；
+  ⑥R-G1 全闭确认。
+- **W3 判读承载**：对局地面外观=纯色覆盖层 CModel（20 桶；tile BLP 不进
+  覆盖层）+cliff/水/过渡显式纹理带。terrain_textured 全 tile 纹理=验证面
+  非原版外观——W3 消费刀边界据此收窄。
+- **未决**：vc+0x64 清零站/Storm.dll 406 体（跨目标条件动作）/计数器业务名。
