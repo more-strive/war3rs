@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0295 a——Logo 帧矩形生产链残余+投影/相机取值体（w31 写码窗缺证补取，查库先行：e216a/b/c 判读后仅剩此五空）。①FUN_6f0a20f0/FUN_6f0a1f80（槽46/47 边界/内衬矩形体——代码建帧无锚时 bounds 语义=Logo 视口 rect 真身）；②FUN_6f324ad0（槽55 站名→句柄体——WarCraftIIILogo 建帧路径）；③DAT_6f964260 内容（层插入缺省宿主矩形表=E-0216⑤）；④FUN_6f0e7340/FUN_6f0e70a0（投影/相机取值体——E-0293 未决②，背景正交×相机复合消费面）；⑤xrefs DAT_6fbb9dcc（帧数据 rect 草稿写方普查）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a20f0", "0x6f0a1f80", "0x6f324ad0", "0x6f0e7340", "0x6f0e70a0"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6f964260", "length": 64 } },
+  { "tool": "xrefs", "args": { "address": "0x6fbb9dcc" } },
+  { "tool": "xrefs", "args": { "address": "0x6f964260" } }
+ ]
+}

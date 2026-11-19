@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0295 l——带条目安装真身 FUN_6f12f960（e0295k 判读 FUN_6f186d30 薄壳后收口：0x3c 条目+basis 3×4 写方——Logo 带定位值的最后一块）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f12f960"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f12f960" } }
+ ]
+}

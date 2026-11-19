@@ -1,0 +1,69 @@
+PASS ① slot11-call 槽11=(帧数据[0],帧数据[1],帧数据+0x18)
+PASS ① rectB-swap slot47 rect B 换入帧数据[6..9]
+PASS ① time-dec 时间步减
+PASS ① child-walk 子链同帧数据递归槽9
+PASS ① be30-writes [0]=alpha 源,[+4]=时间源
+PASS ① be30-clear +0x28/+0x2c 清零
+PASS ① be30-root 渲染根槽9 触发边
+PASS subject e0295a
+PASS ② 6f964260 层缺省宿主矩形={0,0,1.0,1.0}
+PASS ② 6f964260-f [0.0, 0.0, 1.0, 1.0]
+PASS subject e0295a
+PASS ③ slot46-solve 布局子对象 vt+0x10 求解
+PASS ③ slot46-clamp &8 支按帧数据矩形钳制+偏移
+PASS ③ slot47-rebase &8 支重定基(0,0,w,h)
+PASS subject e0295a
+PASS ③ ctor-factors0 +0x58/+0x5c 因子=0
+PASS ③ ctor-scale1 +0x60 scale=1.0
+PASS subject e0295a
+PASS ③ getter-w w=scale×+0x58
+PASS ③ getter-h h=scale×+0x5c
+PASS ④ 2300-gate +0x108 命中区对象门→返 0
+PASS ④ 2300-store rect→+0x12c..0x138/+0x13c=param_2
+PASS ④ 2300-ret1 过门恒返 1（rect 退化不拦截）
+PASS ⑤ ortho-center cx/cy=rect 中心
+PASS ⑤ ortho-args (y0−cy,y1−cy,x0−cx,x1−cx,−500,+500)
+PASS ⑤ view-trans 视图平移=(锚[0]−cy,锚[1]−cx) 交叉轴
+PASS subject e0295a
+PASS ⑥ 210-aspect aspect=帧 rect 高/宽
+PASS ⑥ 210-proj (+0x114,aspect,+0xcc,+0xac)
+PASS ⑥ 210-slot19 槽19/20 装载
+PASS ⑥ 2780-branch +0x140≠0→相机支；否则 +0x108→帧矩形正交支
+PASS subject e0295a
+PASS ⑥ 31d0-persp 透视构造器 D3D z 域(m11=1)
+PASS ⑥ 31d0-fov fov 修正式 1/√(aspect²+1)×p1×0.5→tan
+PASS ⑥ 31d0-m0 m[0]=1/(tan·p2)  m[5]=1/tan
+PASS ⑦ bg-camera-path 背景相机支=相机装配先行→带渲染
+PASS ⑦ bg-no-ortho 背景不走帧矩形正交——「切正交」前提勘正
+PASS subject e0295a
+PASS ⑧ getter-proj 投影=ctx+0xfc 16f
+PASS ⑧ getter-basis 基A=ctx+0x13c 12f
+PASS subject e0295a
+PASS ⑨ vt-slot11 0x6f0a3680
+PASS ⑨ vt-slot46 基体无覆写
+PASS ⑨ vt-slot47 
+PASS ⑨ vt-slot57 
+PASS ⑨ vt-slot58 
+PASS subject e0295a
+PASS ⑩ sprite-ctor CFrame ctor+布局 ctor
+PASS subject e0295a
+PASS ⑩ 185810-gate obj+0x20≠0∧版本门
+PASS ⑩ 2570-setter +0x140=相机/变换对象 setter
+PASS subject e0295a
+PASS ⑩ ver-flag +0x94&0x10→+0x100
+PASS subject e0295a
+PASS ⑩ slot57-body 槽57=纯失效环插入
+PASS subject e0295a
+PASS ⑩ slot52-body show=记录枚举+基类 show
+PASS ⑩ 3a10-140path param_2≠−1 门→+0x140 装载
+PASS ⑩ 3a10-band param_3≠0→带注册支
+PASS ⑩ 38c0-passthru param_2/3 直通
+PASS ⑪ band-loop 0x3c 步条目+presence 门
+PASS ⑪ band-scale15 +0x34 bit1→1.5f
+PASS ⑪ band-first 首记录 FUN_6f139860 先渲染
+PASS ⑫ mdlx 1820B
+PASS ⑫ vrtx x[-0.1121,+0.1115] y[-0.0582,+0.0533] z=0
+PASS ⑫ no-cams 零相机块⇒+0x140=0⇒帧矩形正交支
+PASS ⑫ chunkset ['VERS', 'MODL', 'SEQS', 'MTLS', 'TEXS', 'GEOS', 'BONE', 'PIVT']
+
+TOTAL 67/67 PASS

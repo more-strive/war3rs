@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 m——FUN_6f0d31d0 体（FUN_6f190210 内投影构造器——背景相机支 FUN_6f76f9b0→FUN_6f190160→210 链的投影语义终判：透视 frustum vs 正交；带相机基字段 this+0x114/+0xcc/+0xac 消费式）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0d31d0"] } }
+ ]
+}

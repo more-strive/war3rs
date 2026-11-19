@@ -237,7 +237,8 @@ pub(crate) struct MenuRuntime {
     pub hover_frame: Option<(u8, crate::fdf::cframe::FrameId)>,
     /// 按压目标（E-0275⑤ 域A bit2：press→release 瞬态——域B∧按下=按压
     /// 高亮支）。
-    pub pressed_frame: Option<(u8, crate::fdf::cframe::FrameId)>,    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
+    pub pressed_frame: Option<(u8, crate::fdf::cframe::FrameId)>,
+    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
     pub prefs_store: MenuPrefsStore,
@@ -594,12 +595,8 @@ impl MenuRuntime {
                             false,
                             font.as_ref(),
                             self_logo.as_ref(),
-                            hover_frame
-                                .filter(|(hs, _)| *hs == cur)
-                                .map(|(_, hf)| hf),
-                            pressed_frame
-                                .filter(|(ps, _)| *ps == cur)
-                                .map(|(_, pf)| pf),
+                            hover_frame.filter(|(hs, _)| *hs == cur).map(|(_, hf)| hf),
+                            pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                         );
                         merge_list(&mut list, slot.list.clone());
                     }
@@ -685,20 +682,17 @@ pub(super) fn walk_and_load(
     // BLP 装载。显示门 DAT_6fbe55a8≠0（TFT）=角层同 true 承载）。
     if screen == 2 {
         if let Some(logo) = logo {
-            let rect = arena
-                .find_child("WarCraftIIILogo")
-                .and_then(|fid| {
-                    crate::render::layout_px_rects(arena, tree, root, host, UI_SCALE)
-                        .into_iter()
-                        .find(|(id, _)| *id == fid)
-                        .map(|(_, r)| r)
-                });
+            let rect = arena.find_child("WarCraftIIILogo").and_then(|fid| {
+                crate::render::layout_px_rects(arena, tree, root, host, UI_SCALE)
+                    .into_iter()
+                    .find(|(id, _)| *id == fid)
+                    .map(|(_, r)| r)
+            });
             if let Some(rect) = rect {
                 let w = (rect[2] - rect[0]).max(0.0);
                 let h = (rect[3] - rect[1]).max(0.0);
                 if w > 0.0 && h > 0.0 {
-                    let texture = match list.textures.iter().position(|p| *p == logo.texture_path)
-                    {
+                    let texture = match list.textures.iter().position(|p| *p == logo.texture_path) {
                         Some(i) => i as u32,
                         None => {
                             list.textures.push(logo.texture_path.clone());
@@ -727,10 +721,15 @@ pub(super) fn walk_and_load(
                     println!("LOGO-EMIT-SKIP reason=zero-rect rect={rect:?}");
                 }
             } else if verbose {
-                // FDF 帧零宽高声明（SetPoint 单锚）——原版内容几何=CSpriteUber
-                // 模型路径（obj 几何×比例——E-0134 未决族未逐段），不猜尺寸。
+                // E-0295③⑫：单锚零尺寸帧（SetPoint TOPLEFT 0.13,0.04 无
+                // Width/Height/INHERITS）经布局求解瀑布（E-0143/E-0222）
+                // 对侧推导=因子缺省 0 ⇒ rect 静态退化——**帧树正交路径
+                // （FUN_6f190000）不可产生可见绘制**；原版可见 Logo=菜单
+                // 模型带条目（E-0274 八模型含 Logo V0/V1）位姿基
+                // （FUN_6f12f0a0 拷 3×4 基→ctx），basis 安装端写方=
+                // E-0295 未决①——不猜定位值。
                 println!(
-                    "LOGO-EMIT-SKIP reason=sprite-geometry-source-pending anchor=SetPoint-TOPLEFT-0.13-0.04 (CSpriteUber 模型几何比例=E-0134 未决；装配/模型/纹理链已闭合)"
+                    "LOGO-EMIT-SKIP reason=band-basis-writer-pending anchor=SetPoint-TOPLEFT-0.13-0.04 (E-0295③ 帧树 rect 静态退化；可见绘制=带条目 basis=E-0295 未决①)"
                 );
             }
         }
@@ -755,9 +754,8 @@ pub(super) fn walk_and_load(
     #[cfg(feature = "fontraster")]
     if let Some(f) = font {
         let page_base = slot.list.textures.len() as u32;
-        let mut provider =
-            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
-                .with_font_file(f.file);
+        let mut provider = crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+            .with_font_file(f.file);
         if let Some(cjk) = f.cjk_cache {
             provider = provider.with_cjk_cache(cjk);
         }

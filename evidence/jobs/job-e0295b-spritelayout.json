@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0295 b——CSpriteFrame 布局尺寸写方钉死（w31 续 a 刀：槽46 布局求解+单锚零尺寸帧的宽高因子来源）。①FUN_6f0a0b0（CSpriteFrame ctor——vtable VA+布局/内容初值）；②FUN_6f0a3a10（记录数组管理+装载调用）；③FUN_6f186fa0（模型装载器——是否写布局 extent 因子）；④search_bytes 三指针（FUN_6f0a20f0/FUN_6f0a1f80 基槽46/47 与 FUN_6f0a3680 槽11 的 .rdata LE 引用=vtable 归属：CSpriteFrame 是否覆写槽46/47）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a0b80", "0x6f0a3a10", "0x6f186fa0"] } },
+  { "tool": "search_bytes", "args": { "pattern": "f0200a6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "800f0a6f" } },
+  { "tool": "search_bytes", "args": { "pattern": "80360a6f" } }
+ ]
+}

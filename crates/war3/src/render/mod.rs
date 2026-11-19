@@ -163,8 +163,8 @@ pub use frameui::{
 };
 pub use gpu_ui::GpuUiRenderer;
 pub use model3d::{
-    look_at_z_up, mat_mul, ortho_e0233, perspective, Model3dRenderer, ModelMesh, SceneCamera,
-    TexturePayload,
+    look_at_z_up, mat_mul, ortho_e0233, perspective, perspective_e0295, Model3dRenderer, ModelMesh,
+    SceneCamera, TexturePayload, LAYER_DEFAULT_HOST_RECT_E0295,
 };
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,

@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0295 e——CSpriteFrame 槽57 内容安装钩子+布局 ctor 缺省因子：①read_bytes vtable 0x6f95a8a4..0x6f95a9a4（槽0..63——槽57=+0xe4 目标体 VA 定位）；②FUN_6f0bc420（CSpriteFrame ctor 内布局子对象构造——+0x58/+0x5c 尺寸因子缺省=E-0140 未决收口）。b 刀 search_bytes 已锚该 vtable（slot11=FUN_6f0a3680@+0x2c、slot46=FUN_6f0a20f0@+0xb8 双命中）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95a8a4", "length": 256 } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0bc420"] } }
+ ]
+}

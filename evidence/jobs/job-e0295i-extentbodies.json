@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 i——CLayoutFrame 槽6/7 宽高 getter 体（e0295h vtable 解码：slot6=0x6f0bce40/slot7=0x6f0bcdf0）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0bce40", "0x6f0bcdf0"] } }
+ ]
+}

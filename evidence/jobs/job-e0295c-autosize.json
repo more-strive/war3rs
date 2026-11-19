@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 c——CSpriteFrame auto-size 终点两体：FUN_6f185810（装载对象尺寸 getter——模型自然包围盒/帧域换算）+FUN_6f0a2570（帧尺寸 setter——写布局 extent 因子还是 SetAllPoints 等价物）。w31 b 刀判读 FUN_6f0a3a10 内 param_2!=-1 门内两连调的语义钉死。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f185810", "0x6f0a2570"] } }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 k——菜单模型带条目安装/basis 写方（e0274e FUN_6f7637e0 体判读后收口：0x3c 条目{-4=模型,+0x30=presence,+0x34=flags}+basis 3×4 位置朝向基；安装端候选=FUN_6f186d30（FUN_6f0a3a10 param_3!=0 支=内容装载的带注册）+FUN_6f12ee90（条目渲染对象装配——ECX/basis 源头确认））。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f186d30", "0x6f12ee90"] } }
+ ]
+}

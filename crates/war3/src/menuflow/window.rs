@@ -309,8 +309,11 @@ impl MenuApp {
                 // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
                 // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
                 // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
-                if let Some(cam_node) =
-                    self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
+                // E-0295⑦ 勘正注记：原版背景相机支（FUN_6f76f9b0）=
+                // FUN_6f190160→FUN_6f190210 相机透视装配——**背景投影=透视
+                // ×相机基**；「背景正交×相机复合」候选就此撤回，本透视
+                // 承载方向正确（fov 修正式精确对齐=E-0295 未决③）。
+                if let Some(cam_node) = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
                 {
                     let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t);
                     st.renderer.set_camera(&cam);
@@ -341,8 +344,9 @@ impl MenuApp {
                     // SetAllPoints 满屏+E-0216④ 层遍历 (rect,0,500)——
                     // 模型 authored x/y∈[0,1] 归一化域+z∈(490,500)，零相机
                     // =identity view ⇒ ortho(0,1,0,1,0,500) 直射；**勘正旧
-                    // 固定透视相机 [0,-1000,400] 工程承载**）。构造相机仅
-                    // 占位（ortho 随即覆写 uniform）。
+                    // 固定透视相机 [0,-1000,400] 工程承载**；E-0295②：正交
+                    // 域=层插入缺省宿主矩形 DAT_6f964260={0,0,1,1} 字节锚）。
+                    // 构造相机仅占位（ortho 随即覆写 uniform）。
                     let placeholder = crate::render::SceneCamera {
                         eye: [0.0, 0.0, 499.0],
                         at: [0.0, 0.0, 0.0],
@@ -360,10 +364,17 @@ impl MenuApp {
                         cm.skeleton.clone(),
                         cm.vertex_nodes.clone(),
                     );
-                    let band_ortho = crate::render::ortho_e0233(0.0, 1.0, 0.0, 1.0, 0.0, 500.0);
+                    let band_ortho = crate::render::ortho_e0233(
+                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[0],
+                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[2],
+                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[1],
+                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[3],
+                        0.0,
+                        500.0,
+                    );
                     renderer.set_view_proj(&band_ortho, 1.0, 2.0);
                     println!(
-                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交；tone 对=占位中性承载)",
+                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone 对=占位中性承载)",
                         cm.layer.base_name()
                     );
                     if renderer.has_skeleton() {

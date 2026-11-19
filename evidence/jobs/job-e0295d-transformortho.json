@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 d——CSpriteFrame +0x140 变换对象渲染支真身（w31 c 刀反转后收口）：①FUN_6f190210（FUN_6f190160 薄壳真身——变换对象正交/取值体=E-0293 未决①半块）；②FUN_6f190160；③FUN_6f0a2780（支选择体全尸）；④FUN_6f133600/FUN_6f133540（FUN_6f185810 版本门对——+0x140 装载条件钉死）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f190210", "0x6f190160", "0x6f0a2780", "0x6f133600", "0x6f133540"] } }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 h——CLayoutFrame 槽6/7 宽高 getter 体（vtable 0x6f95cb54：slot6@+0x18/slot7@+0x1c——E-0140 记「尺度 getter=scale×因子」但因子零时行为未证；单锚无尺寸 SPRITE 族（WarCraftIIILogo/PatchProgressBar 语料在档）原版可见⇒getter 或有内容回退）。read_bytes vtable 先行+按指针再取体。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95cb54", "length": 64 } }
+ ]
+}

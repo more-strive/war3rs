@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0295 g——帧数据 DAT_6fbb9dcc 第二写方 0x6f09bf24 宿主体（e0295a xrefs 命中未档——层 rect→双矩形草稿初值写方候选=Logo 视口 rect 源头收口）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f09bf24" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f09be30"] } }
+ ]
+}

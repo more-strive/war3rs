@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 j——CSpriteFrame slot52/slot53/slot10 覆写体（e0295e vtable：slot52=0x6f0a3430 show/slot53=0x6f0a3ba0 hide/slot10=0x6f0a35b0——E-0166 显示门 vt+0xd0 消费体；+0x108 写方/hit 区安装候选=Logo 帧树渲染门终判）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a3430", "0x6f0a3ba0", "0x6f0a35b0"] } }
+ ]
+}

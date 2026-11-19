@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0295 n——带条目 0x3c/basis 末段写方 FUN_6f7782c0（e0295l 判读 FUN_6f12f960 每对象调用体；Logo 带定位 basis 值的最后向量——闭不了即登记未决收窗）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f7782c0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7782c0" } }
+ ]
+}

@@ -64,6 +64,13 @@ required-features = ["render"]
 name = "render_e0135"
 required-features = ["render"]
 
+# E-0295 消费锚（w31 刀）：层插入缺省宿主矩形 DAT_6f964260={0,0,1,1} 字节
+# 锚（角层带正交域）+FUN_6f0d31d0 透视构造器公式转录（未接线=+0x114 fov
+# 域单位=E-0295 未决③）——纯数学面，手算期望。
+[[test]]
+name = "render_e0295"
+required-features = ["render"]
+
 [[test]]
 name = "frameui_e0216"
 required-features = ["render"]

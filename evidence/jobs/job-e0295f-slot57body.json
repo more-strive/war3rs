@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0295 f——槽57 内容安装钩子体（FUN_6f0a3750=CSpriteFrame vtable slot57@0x6f95a8a4+0xe4；FUN_6f0a3a10 尾虚调——auto-size/尺寸写方最后候选；e 刀已锚 vtable）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a3750", "0x6f0a1960"] } }
+ ]
+}

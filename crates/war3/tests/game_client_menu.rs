@@ -248,8 +248,8 @@ fn menu_logo_sprite_assembly_chain() {
         "TFT 贴图+4 序列锚"
     );
     assert!(
-        out.contains("LOGO-EMIT-SKIP reason=sprite-geometry-source-pending"),
-        "绘制几何源=E-0134 未决族——结构化沿留非静默"
+        out.contains("LOGO-EMIT-SKIP reason=band-basis-writer-pending"),
+        "帧树 rect 静态退化（E-0295③）——带条目 basis=E-0295 未决①，结构化沿留非静默"
     );
 }
 
@@ -261,7 +261,8 @@ fn menu_hover_press_state_lines() {
         println!("SKIP menu_hover_press: corpus missing ({CORPUS})");
         return;
     }
-    let script = "@0:key:09:down;@1:key:09:down;@3:move:680:141;@5:mouse:l:down:680:141;@6:move:400:300";
+    let script =
+        "@0:key:09:down;@1:key:09:down;@3:move:680:141;@5:mouse:l:down:680:141;@6:move:400:300";
     let (code, out) = run_menu(&["--input-script", script]);
     assert_eq!(code, 0, "stdout=\n{out}");
     assert!(
@@ -320,9 +321,13 @@ fn menu_cjk_font_takeover() {
     let (code, out) = run_menu(&[]);
     assert_eq!(code, 0, "stdout=\n{out}");
     assert!(
-        out.contains(r#"CJK-FACE ok file=Fonts\dfst-m3u.ttf len=6221576 probe="单人模式"@16 width="#),
+        out.contains(
+            r#"CJK-FACE ok file=Fonts\dfst-m3u.ttf len=6221576 probe="单人模式"@16 width="#
+        ),
         "dfst face 装载+CJK 栅格探针（{})",
-        out.lines().find(|l| l.starts_with("CJK-FACE")).unwrap_or("缺行")
+        out.lines()
+            .find(|l| l.starts_with("CJK-FACE"))
+            .unwrap_or("缺行")
     );
     // 屏 2：8 个具名帧全接管（MasterFont 族→dfst）。
     assert!(

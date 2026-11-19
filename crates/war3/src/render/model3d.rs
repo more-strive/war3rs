@@ -83,14 +83,9 @@ impl ModelMesh {
                 .materials
                 .get(gs.material_index() as usize)
                 .and_then(|m| m.layers.first());
-            let uv = match layer
-                .map(|l| l.uv_slot)
-                .unwrap_or(0xffff_ffff)
-            {
+            let uv = match layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff) {
                 0xffff_ffff => None,
-                slot if (slot as usize) < gs.uv_sets.len() => {
-                    Some(&gs.uv_sets[slot as usize])
-                }
+                slot if (slot as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[slot as usize]),
                 _ => {
                     uv_slot_rejected += 1;
                     None
@@ -127,11 +122,7 @@ impl ModelMesh {
                     4 => {
                         for j in 0..chunk.len().saturating_sub(2) {
                             let (a, b, c) = (j, j + 1, j + 2);
-                            let tri = if j % 2 == 0 {
-                                [a, b, c]
-                            } else {
-                                [b, a, c]
-                            };
+                            let tri = if j % 2 == 0 { [a, b, c] } else { [b, a, c] };
                             indices.extend_from_slice(&[
                                 base + u32::from(chunk[tri[0]]),
                                 base + u32::from(chunk[tri[1]]),
@@ -199,7 +190,8 @@ pub fn mat_mul(a: &Mat4, b: &Mat4) -> Mat4 {
     out
 }
 
-/// 透视（OpenGL 裁剪空间约定；fov=垂直弧度）。
+/// 透视（OpenGL 裁剪空间约定；fov=垂直弧度）。工程承载——原版相机支
+/// 透视构造器见 [`perspective_e0295`]（E-0295⑥⑦）。
 pub fn perspective(fov: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
     let f = 1.0 / (fov / 2.0).tan();
     let nf = 1.0 / (near - far);
@@ -219,6 +211,43 @@ pub fn perspective(fov: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
         0.0,
         0.0,
         2.0 * far * near * nf,
+        0.0,
+    ]
+}
+
+/// E-0295②：层插入缺省宿主矩形 `DAT_6f964260`＝{0,0,1,1}（read_bytes 64B
+/// 直证，其后即字符串区）——角层带正交 `ortho(0,1,0,1,0,500)` 域的
+/// 字节级锚（w30 刀10 推断域的证据钉定）。
+pub const LAYER_DEFAULT_HOST_RECT_E0295: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+
+/// E-0295⑥⑦：`FUN_6f0d31d0` 透视构造器公式转录（体级字节直证）。
+/// 与 [`perspective`]（GL 式工程承载）两处差异：
+/// - fov 修正式：`tan_half = tan(p1·0.5/√(p2²+1))`——原版以
+///   `1/√(aspect²+1)` 因子修正 fov 域（p2=帧 rect 高/宽，实参序
+///   `FUN_6f0d31d0(+0x114, aspect, +0xcc, +0xac)`）；
+/// - z 域 D3D 型：`m[11]=+1`、`m[10]=(n+f)/(f−n)`、`m[14]=−2fn/(f−n)`。
+/// **未接线**：+0x114 fov 域单位与装载器映射（MDX CAMS→相机对象域）
+/// =E-0295 未决③，闭合前不供背景相机支使用；仅公式面落码+锚测试。
+pub fn perspective_e0295(fov_param: f32, h_over_w: f32, near: f32, far: f32) -> Mat4 {
+    let k = (1.0 / (h_over_w * h_over_w + 1.0).sqrt()) * fov_param * 0.5;
+    let t = k.tan();
+    let nf = 1.0 / (far - near);
+    [
+        1.0 / (t * h_over_w),
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0 / t,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        (near + far) * nf,
+        1.0,
+        0.0,
+        0.0,
+        far * -2.0 * near * nf,
         0.0,
     ]
 }
