@@ -240,6 +240,10 @@ pub(crate) struct MenuRuntime {
     pub pressed_frame: Option<(u8, crate::fdf::cframe::FrameId)>,
     /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
+    /// BN/Realm 按钮禁用位（E-0296×E-0166：MainMenu 槽55
+    /// `enable=(FUN_6f029ab0()==0)`——记录域==2∧第二记录（font.exp 键）
+    /// 提取出参 A==0x13 ⇒ true=禁用；装配期自语料评估一次）。
+    pub bn_buttons_disabled: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
     pub prefs_store: MenuPrefsStore,
 }

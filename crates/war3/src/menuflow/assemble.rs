@@ -207,12 +207,11 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime
                 > = Box::leak(Box::new(std::cell::RefCell::new(
                     crate::font::raster::GlyphCache::new(face),
                 )));
-                let cell: &'static std::cell::RefCell<
-                    crate::font::raster::GlyphCache<'static>,
-                > = leaked;
-                let probe_cjk = cell
-                    .borrow_mut()
-                    .layout_line("单人模式", 16, f32::INFINITY, Align::Left);
+                let cell: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>> =
+                    leaked;
+                let probe_cjk =
+                    cell.borrow_mut()
+                        .layout_line("单人模式", 16, f32::INFINITY, Align::Left);
                 match probe_cjk {
                     Ok(p) if p.width > 0.0 => {
                         println!(
@@ -658,8 +657,43 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         hover_frame: None,
         pressed_frame: None,
         exit_requested: false,
+        bn_buttons_disabled: false,
         prefs_store,
     };
+
+    // 6a. BN 可用门（E-0296×E-0166 消费刀）：font.gid/font.exp 双记录解码
+    //     （E-0232 codec）→ 提取器（FUN_6f029ab0 asm 级转录）→ 出参 A==0x13
+    //     ⇒ BN/Realm 按钮禁用。任一档缺席=计数<2 ⇒ 门 0（不猜）。
+    {
+        let key_of = |chain: &mut ArchiveChain, name: &str| -> Option<[u8; 26]> {
+            let mut buf = chain_read(chain, &gamedir, name).ok()?;
+            let gate = crate::loader::shelltail::gate_prng_key(0x150b);
+            let n = crate::loadsrc::codec::decode_record(&mut buf, &gate).ok()? as usize;
+            if n < 26 {
+                return None;
+            }
+            let mut key = [0u8; 26];
+            key.copy_from_slice(&buf[..26]);
+            Some(key)
+        };
+        let gid = key_of(&mut menu.chain, "font\\font.gid");
+        let exp = key_of(&mut menu.chain, "font\\font.exp");
+        let count = [gid.is_some(), exp.is_some()]
+            .iter()
+            .filter(|&&b| b)
+            .count() as u32;
+        let (disabled, out_a) = match (&gid, &exp) {
+            (_, Some(k)) => {
+                let (a, _, _) = crate::glue::bngate::extract_key(k);
+                (crate::glue::bngate::bn_gate_disabled(count, k), a)
+            }
+            _ => (false, 0),
+        };
+        menu.bn_buttons_disabled = disabled;
+        println!(
+            "BN-GATE disabled={disabled} count={count} outA=0x{out_a:02x} (E-0296 FUN_6f029ab0 记录域==2∧第二记录出参 A==0x13；enable=(r==0) 消费面=E-0166)"
+        );
+    }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
     //    →键值→.mdx 开档→MDLX 解析，独立实例+帧矩形+安装参形+显隐；三层
@@ -865,13 +899,10 @@ fn assemble_logo_sprite(
 ) -> Option<super::runtime::LogoSprite> {
     let slot = slot2?;
     // 帧在场门（矩形载体——SetPoint TOPLEFT MainMenuFrame 0.13/0.04）。
-    slot.tree
-        .named("WarCraftIIILogo")
-        .next()
-        .or_else(|| {
-            println!("LOGO-ASSEMBLE-PENDING reason=sprite-frame-absent name=WarCraftIIILogo");
-            None
-        })?;
+    slot.tree.named("WarCraftIIILogo").next().or_else(|| {
+        println!("LOGO-ASSEMBLE-PENDING reason=sprite-frame-absent name=WarCraftIIILogo");
+        None
+    })?;
     // 资产源=**代码侧版本化键**（e0166 事实①：`"MainMenuLogo_V%d"` 经
     // FUN_6f324ad0→vt+0xe8 安装；生效档 FDF L13 BackgroundArt 已注释化
     // ——FDF 直告路在语料不可达，单一源=注册表）。键=MainMenuLogo_V{版本}
@@ -890,9 +921,7 @@ fn assemble_logo_sprite(
             art.clone()
         };
         chain_read(chain, gamedir, &mdx).map_err(|e2| {
-            println!(
-                "LOGO-ASSEMBLE-PENDING reason=open-miss mdl={e1} mdx={e2} art={art}"
-            );
+            println!("LOGO-ASSEMBLE-PENDING reason=open-miss mdl={e1} mdx={e2} art={art}");
             e2
         })
     });
@@ -944,8 +973,7 @@ fn assemble_logo_sprite(
 /// 归屏内事件泵——沿留注记非静默。
 fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
     use crate::glue::evtrt::opttabs::{
-        apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE,
-        OPTIONS_INIT_VT10C_SLOTS,
+        apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS,
     };
     // 读前置物化（FUN_6f023ed0 未命中 atol 默认值回存——读闭包 Fn 域，
     // 先读后查两段承载）。

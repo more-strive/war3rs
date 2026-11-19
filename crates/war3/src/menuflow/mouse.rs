@@ -119,7 +119,11 @@ fn update_hover(m: &mut MenuRuntime, x: f32, y: f32) {
         let slot = m.slots.get(cur as usize)?.as_ref()?;
         let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
         let cands = registered_candidates(m, cur, &rects);
-        topmost_at(&cands, x, y).map(|top| (cur, top.frame))
+        // 禁用控件不入悬停域（CControl 使能位门=E-0244 槽14 基座门 ∧
+        // 域A(2) 高亮支——禁用态无 MouseEnter 输入）。
+        topmost_at(&cands, x, y)
+            .filter(|top| top.enabled)
+            .map(|top| (cur, top.frame))
     })();
     if next == m.hover_frame {
         return;
@@ -149,7 +153,10 @@ fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
         let slot = m.slots.get(cur as usize)?.as_ref()?;
         let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
         let cands = registered_candidates(m, cur, &rects);
-        topmost_at(&cands, x, y).map(|top| (cur, top.frame))
+        // 禁用控件不入按压高亮域（同悬停门）。
+        topmost_at(&cands, x, y)
+            .filter(|top| top.enabled)
+            .map(|top| (cur, top.frame))
     })();
     let next = if down { target } else { None };
     if next == m.pressed_frame {
@@ -221,6 +228,15 @@ fn consume_click(
     };
     // 预诊断（不重复分发）：接受钮集门（this+0x1e0 承载=左键 0b1——E-0244
     // 事实④；btn≥1 在 `menu_button_click` 槽14 门恒拒，先结构化短路）。
+    // 先于钮集：控件使能门（CControl +0x1d4 bit0——禁用控件命中即无动作
+    // 不下穿；E-0166 BN/Realm `enable=(FUN_6f029ab0()==0)`=E-0296 转录门）。
+    if !top.enabled {
+        println!(
+            "MOUSE-CLICK-NONE screen={cur} btn={btn} frame={} reason=control-disabled (E-0166 enable=(FUN_6f029ab0()==0)——E-0296 BN 门转录)",
+            frame_label(&m.rt.mgr.arena, top.frame)
+        );
+        return;
+    }
     if btn != 0 {
         println!(
             "MOUSE-CLICK-NONE screen={cur} btn={btn} frame={} reason=button-not-accepted (槽14 接受钮集承载=0b1)",
@@ -271,9 +287,10 @@ fn consume_click(
 }
 
 /// 槽55 已注册控件候选（Fixed 行 Some(event) 准入——`apply_page_mouse_click`
-/// 同规则；`enabled` 承载恒 true：运行期 CControl 使能位（+0x1d4 bit0）无
-/// FDF 面=显式承载〔E-0244 边界注记；禁用门本体在 `mousehit::press_gate`
-/// 已证，库测试锁〕）。
+/// 同规则；`enabled`：运行期 CControl 使能位（+0x1d4 bit0）按控件消费——
+/// E-0166 BN/Realm 对 `enable=(FUN_6f029ab0()==0)`（E-0296 门转录，
+/// 装配期 `bn_buttons_disabled`）；其余控件无 FDF 面=恒 true 显式承载
+/// 〔E-0244 边界注记；禁用门本体在 `mousehit::press_gate` 已证，库测试锁〕）。
 fn registered_candidates(
     m: &MenuRuntime,
     screen: u8,
@@ -294,11 +311,17 @@ fn registered_candidates(
                 .as_deref()
                 .is_some_and(|n| registered.contains(n))
         })
-        .map(|&(frame, [x0, y0, x1, y1])| HitCandidate {
-            frame,
-            rect: mousehit::HitRect { x0, x1, y0, y1 },
-            accept_set: 0b1,
-            enabled: true,
+        .map(|&(frame, [x0, y0, x1, y1])| {
+            let name = m.rt.mgr.arena.body(frame).fdf_name.as_deref();
+            let bn_gated = screen == 2
+                && m.bn_buttons_disabled
+                && name.is_some_and(|n| n == "BattleNetButton" || n == "RealmButton");
+            HitCandidate {
+                frame,
+                rect: mousehit::HitRect { x0, x1, y0, y1 },
+                accept_set: 0b1,
+                enabled: !bn_gated,
+            }
         })
         .collect()
 }

@@ -251,6 +251,39 @@ fn menu_logo_sprite_assembly_chain() {
         out.contains("LOGO-EMIT-SKIP reason=band-basis-writer-pending"),
         "帧树 rect 静态退化（E-0295③）——带条目 basis=E-0295 未决①，结构化沿留非静默"
     );
+    assert!(
+        out.contains("BN-GATE disabled=true count=2 outA=0x13"),
+        "BN 可用门=禁用（E-0296：font.exp 第二记录提取出参 A==0x13——本语料）"
+    );
+}
+
+/// BN/Realm 按钮禁用面（E-0296×E-0166 消费刀）：本语料门=禁用 ⇒
+/// 悬停不入域（无 MOUSE-HOVER-ENTER）+点击结构化拒绝（control-disabled）。
+#[test]
+fn menu_bn_gate_disables_buttons() {
+    if !install_ready() {
+        println!("SKIP menu_bn_gate: corpus missing ({CORPUS})");
+        return;
+    }
+    // BattleNetButton 带=实测 y∈[195,215]（单点扫描悬停行定标）。
+    let script = "@1:key:09:down;@2:move:680:205;@4:mouse:l:down:680:205;@5:mouse:l:up:680:205;@6:move:400:300";
+    let (code, out) = run_menu(&["--input-script", script]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    assert!(out.contains("BN-GATE disabled=true"), "门=禁用（装配期行）");
+    assert!(
+        !out.contains("MOUSE-HOVER-ENTER screen=2 frame=BattleNetButton"),
+        "禁用控件不入悬停域（CControl 使能位门）"
+    );
+    assert!(
+        !out.contains("MOUSE-PRESS-STATE screen=2 frame=BattleNetButton"),
+        "禁用控件无按压高亮"
+    );
+    assert!(
+        out.contains(
+            "MOUSE-CLICK-NONE screen=2 btn=0 frame=BattleNetButton reason=control-disabled"
+        ),
+        "禁用控件点击=结构化拒绝不静默不下穿"
+    );
 }
 
 /// 悬停/按压三态面（E-0275⑤ 消费·w30 刀7）：MM 屏悬停 SinglePlayerButton

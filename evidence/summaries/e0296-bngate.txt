@@ -28,5 +28,12 @@ PASS ⑧ gf-sub 0x1d0 子段在场
 PASS ⑨ store-append 0x20 步追加+计数域
 PASS ⑨ store-marker 标记串比较
 PASS ⑨ store-reads 0x20/0x40 两记录形
+PASS ⑩ asm-mult5 乘数=5+肢数=4 字面
+PASS ⑩ asm-4limb 4 肢 16B 清零三写
+PASS ⑩ asm-feed52 倒序喂 digit[51]→[0]
+PASS ⑩ asm-outa outA=顶肢>>10
+PASS ⑩ asm-shuffle-copy 源窗 16B 全量拷贝
+PASS ⑩ asm-shuffle-walk 活路径=(src+0xb)%0x78；0x6d/0x62 支死码
+PASS ⑩ asm-shuffle-120 0x78 位循环
 
-TOTAL 30/30 PASS
+TOTAL 37/37 PASS

@@ -163,6 +163,22 @@ ok("⑨ store-marker", '"sgubon"' in t, "标记串比较")
 ok("⑨ store-reads", "FUN_6f3134d0(0x20,local_24)" in t and "FUN_6f3134d0(0x40,local_24)" in t,
    "0x20/0x40 两记录形")
 
+# ── ⑩ asm 保真复核（e0296f） ──────────────────────────────────────
+d = load_last("out-*-e0296f-shuffle-asm-*.json")
+a500 = text_of(d["results"][1])
+a5c0 = text_of(d["results"][2])
+ok("⑩ asm-mult5", "MOV EDX, 0x5" in a5c0 and "LEA ECX, [EDX + -0x1]" in a5c0,
+   "乘数=5+肢数=4 字面")
+ok("⑩ asm-4limb", "MOV dword ptr [EBP + -0x48], 0x0" in a5c0 and "MOVQ qword ptr [EBP + -0x44]" in a5c0,
+   "4 肢 16B 清零三写")
+ok("⑩ asm-feed52", "MOV ESI, 0x34" in a5c0 and "DEC ESI" in a5c0, "倒序喂 digit[51]→[0]")
+ok("⑩ asm-outa", "SHR EAX, 0xa" in a5c0, "outA=顶肢>>10")
+ok("⑩ asm-shuffle-copy", "MOVDQU XMM0" in a500 and "MOVDQU xmmword ptr [EBP + -0x14]" in a500,
+   "源窗 16B 全量拷贝")
+ok("⑩ asm-shuffle-walk", "ADD EAX, 0xb" in a500 and "CMP EAX, 0x78" in a500 and "SUB EAX, 0x78" in a500,
+   "活路径=(src+0xb)%0x78；0x6d/0x62 支死码")
+ok("⑩ asm-shuffle-120", "CMP ESI, 0x78" in a500, "0x78 位循环")
+
 print(f"\nTOTAL {checks[0]}/{checks[0]} PASS")
 if _OUT:
     sys.stdout.close()

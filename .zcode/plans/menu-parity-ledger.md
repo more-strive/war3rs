@@ -537,3 +537,11 @@
   创建方（帧树渲染门终判）。
 
 - 续班（同窗）：**E-0296**（5 job）控件使能域前置取证——BN 可用门 FUN_6f029ab0 门胶水 asm 钉定（第二记录/出参 A==0x13）+CD-key 验证数学四原语（值表 25 字符基 5 展开/96 位大数/GF 表 0x2d0B/120 位洗牌）+两表全量字节；转录材料齐（glue/bngate 可写，消费面=BN/Realm 按钮禁用+E-0275 statecolor）；保真未决=FUN_6f054500 源窗 asm 复核+本机门值独立 oracle（候选=用户实测原版 BN 按钮态）。probe 24/24 双跑同哈希。
+
+- 消费刀二（同窗续班）：**E-0296 消费**——glue/bngate.rs asm 级转录（GF 表
+  720B raw 程序化生成+逐字节校验）+**语料门值定谳：font.exp 第二记录
+  outA=0x13 ⇒ 本语料 BN/Realm 按钮禁用**（gid=0x10 互证门输入=第二记录）；
+  menuflow 接线=BN-GATE 装配行+候选 enabled+悬停/按压/点击三面拒绝；
+  glue_bngate_e0296 8/8+game_client_menu 9/9（BattleNetButton 带实测定标
+  y∈[195,215]）+全量 275 套件 2764/0。沿留=禁用色视觉面（E-0275 statecolor
+  已码，逐控件色覆盖接线）。

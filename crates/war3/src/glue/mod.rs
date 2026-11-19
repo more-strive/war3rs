@@ -61,6 +61,7 @@
 //! [`pageflow::UNSUPPORTED_BRANCHES`]；弹窗 UI 生命周期台账
 //! [`pageflow::DialogUiRecord`]）。
 
+pub mod bngate;
 pub mod bnet;
 pub mod builders;
 pub mod cases;

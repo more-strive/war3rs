@@ -71,6 +71,11 @@ required-features = ["render"]
 name = "render_e0295"
 required-features = ["render"]
 
+# E-0296 消费锚（w31 刀）：BN 可用门提取器转录（asm 级钉定）——值表/GF 表
+# 字节锚+手算中间值+语料 oracle（exp 键 outA=0x13=禁用/gid 0x10 互证）。
+[[test]]
+name = "glue_bngate_e0296"
+
 [[test]]
 name = "frameui_e0216"
 required-features = ["render"]
