@@ -776,6 +776,57 @@ pub(super) fn walk_and_load(
             slot.payload_cache
                 .insert(format!("atlas://frizqt/page{k}"), (*w, *h, p.clone()));
         }
+        // 版本串帧（E-0166④：代码建 CTextFrame@MainMenu+0x24c——非 FDF；
+        // 显示门 DAT_6fbe55a8≠0=TFT 同 Logo=true 承载；文本="1.27.0.52240"
+        // 〔%d.%d.%d.%d 1/0x1b/0/0xcc10——日期时间戳为压栈死参〕；锚=
+        // FUN_6f0bd8a0(8,屏基,8,-0.0082,0,1)=九宫槽 8 BOTTOMRIGHT↔
+        // BOTTOMRIGHT（E-0222 九宫域：id%3=2 右列/行 2 底行）；对齐
+        // FUN_6f0a9fc0(2)=+0x220 右（MarkupAlign 域 2=Right）；字体=父链
+        // CScreenFrame 缺省 FRIZQT@高 0.015（E-0275②+CSCREENFRAME_
+        // SETFONT_HEIGHT_F32）；色=ctor 缺省白（E-0275⑤ 表「正常态
+        // rt+0x1f4 ctor −1 白」）。
+        if screen == 2 {
+            let x_right = host.c[3] - 0.0082 * UI_SCALE;
+            let px_h = crate::font::metrics::pixel_height_e0236(
+                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * UI_SCALE,
+                super::MENU_Y_SCALE,
+            ) as f32;
+            let rect = [x_right - 200.0, host.c[2] - px_h, x_right, host.c[2]];
+            let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
+                "1.27.0.52240",
+                px_h as u16,
+                0,
+                crate::font::MarkupAlign::Right,
+                crate::render::frameui::MarkupVAlign::Top,
+                200.0,
+                [1.0; 4],
+                rect,
+                px_h,
+                super::MENU_Y_SCALE,
+                0.0,
+                &provider,
+            );
+            let vq = quads.len();
+            if verbose {
+                println!(
+                    "VERSION-EMIT screen={screen} text=1.27.0.52240 quads={vq} right={x_right:.1} px_h={px_h} (E-0166④ 代码建帧+0x24c；DAT_6fbe55a8 门=TFT)"
+                );
+            }
+            slot.list.quads.extend(quads);
+            for k in 0..provider.page_count() {
+                let key = format!("atlas://frizqt/page{k}");
+                if !slot.list.textures.contains(&key) {
+                    slot.list.textures.push(key.clone());
+                    slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                }
+            }
+            for (k, (w, h, p)) in provider.page_payloads().iter().enumerate() {
+                slot.payload_cache
+                    .entry(format!("atlas://frizqt/page{k}"))
+                    .or_insert_with(|| (*w, *h, p.clone()));
+            }
+            let _ = vq;
+        }
         if verbose {
             println!(
                 "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={} hover-hilite={} hilite-declared={}",

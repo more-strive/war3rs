@@ -277,3 +277,33 @@ fn menu_hover_press_state_lines() {
         "按压态行（域A bit2——域B∧按压高亮支输入）"
     );
 }
+
+/// MainMenu 版本串帧（E-0166④ 消费·w30 刀9）：代码建 CTextFrame@+0x24c
+/// 文本="1.27.0.52240"（%d.%d.%d.%d 1/27/0/52240——日期戳死参），
+/// BOTTOMRIGHT 锚（九宫槽 8）x=−0.0082，FRIZQT@0.015 父链缺省。
+#[cfg(feature = "fontraster")]
+#[test]
+fn menu_version_text_frame() {
+    if !install_ready() {
+        println!("SKIP menu_version: corpus missing ({CORPUS})");
+        return;
+    }
+    // 默认（无参）形态：装配期行在场。
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    assert!(
+        out.contains("VERSION-EMIT screen=2 text=1.27.0.52240 quads=12"),
+        "版本串 12 字符出字（{})",
+        out.lines()
+            .find(|l| l.starts_with("VERSION-EMIT"))
+            .unwrap_or("缺行")
+    );
+    assert!(
+        out.contains("right=791.8"),
+        "BOTTOMRIGHT 锚 −0.0082×UI_SCALE（right=800−8.2）"
+    );
+    assert!(
+        out.contains("px_h=15"),
+        "CScreenFrame 缺省高 0.015×UI_SCALE=15px"
+    );
+}
