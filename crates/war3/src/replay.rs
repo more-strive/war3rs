@@ -943,6 +943,9 @@ pub enum RecordError {
     BlockTooLarge(usize),
     /// 落盘 IO 失败。
     Io(String),
+    /// typed 记录体构造违例（cap 越限/内嵌 NUL/子码域外——E-0219 增补
+    /// typed 全表写侧对偶的门面）。
+    InvalidTypedBody(&'static str),
 }
 
 impl std::fmt::Display for RecordError {
@@ -952,6 +955,9 @@ impl std::fmt::Display for RecordError {
                 write!(f, "非开录触发命令 0x1b（得 {c:#x}）")
             }
             Self::State(s) => write!(f, "记录状态机违例（当前 {s:?}）"),
+            Self::InvalidTypedBody(what) => {
+                write!(f, "typed 记录体违例（{what}）")
+            }
             Self::UnprovenFrame(c) => {
                 write!(f, "子码 {c:#x} 帧写序未证（仅 0x1e/0x1f）")
             }
@@ -988,6 +994,55 @@ pub struct RecordOutcome {
     pub temp_path: Option<PathBuf>,
     /// Replay\LastReplay.w3g 落位路径（纯内存=None）。
     pub last_replay_path: Option<PathBuf>,
+}
+
+/// 块 0 游戏创建记录（0x10）体输入（E-0219 增补 typed 全表写侧对偶——
+/// 读器 6f83e290 定谳的 11 域；字段名=证据锚定位名〔引擎业务名未逐域
+/// 定名〕，真档 runA 对拍值见 e0219h-typed-dispatch.txt 四节）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameCreateInfo<'a> {
+    /// 域 1（dword；真档=1）。
+    pub dword1: u32,
+    /// 域 2（byte；真档=1）。
+    pub byte1: u8,
+    /// 域 3（cstr≤16；真档="WorldEdit"）。
+    pub str1: &'a str,
+    /// 域 4（blob≤8：[len u8][data]；真档 len=1 `00`）。
+    pub blob4: &'a [u8],
+    /// 域 5（cstr≤32；真档=中文名 27B）。
+    pub str5: &'a str,
+    /// 域 6（cstr≤16；真档=空串）。
+    pub str6: &'a str,
+    /// 域 7（cstr≤128；真档=79B 设置串）。
+    pub str7: &'a str,
+    /// 域 8/9/10（dword×3；真档=12/9/0x0135f758）。
+    pub dword8: u32,
+    pub dword9: u32,
+    pub dword10: u32,
+}
+
+/// cstr 写入（6f04dcb0 读侧对偶：NUL 含消费；内嵌 NUL/cap 越限=违例）。
+fn record_write_cstr(out: &mut Vec<u8>, text: &str, cap: usize) -> Result<(), RecordError> {
+    let bytes = text.as_bytes();
+    if bytes.contains(&0) {
+        return Err(RecordError::InvalidTypedBody("cstr 内嵌 NUL"));
+    }
+    if bytes.len() + 1 > cap {
+        return Err(RecordError::InvalidTypedBody("cstr cap 越限"));
+    }
+    out.extend_from_slice(bytes);
+    out.push(0);
+    Ok(())
+}
+
+/// blob≤8 写入（6f83d410 对偶：[len u8][data]，len>cap=违例）。
+fn record_write_blob8(out: &mut Vec<u8>, data: &[u8]) -> Result<(), RecordError> {
+    if data.len() > 8 {
+        return Err(RecordError::InvalidTypedBody("blob8 越限"));
+    }
+    out.push(data.len() as u8);
+    out.extend_from_slice(data);
+    Ok(())
 }
 
 /// E-0219 定谳① 写序原语①：子码 byte（FUN_6f04dfa0）。
@@ -1147,6 +1202,67 @@ impl Recorder {
         record_write_payload(&mut self.current, payload);
         // 块宽自动封（8192≤u16 域，无尺寸门；块界驱动站点未证〔E-0214 未决①〕
         // → 固定阈值承载，E-0230 增补3 语料形态）。
+        while self.current.len() >= RECORD_BLOCK_WIDTH {
+            self.seal_bytes(RECORD_BLOCK_WIDTH)?;
+        }
+        Ok(())
+    }
+
+    /// 步骤③（typed 前缀·0x10）：游戏创建记录写入（真档块 0 首记录——
+    /// E-0219 增补 typed 全表：[dword][byte][cstr≤16][blob≤8][cstr≤32]
+    /// [cstr≤16][cstr≤128][dword×3]；读侧 6f83e290 对偶）。
+    pub fn push_game_create(&mut self, info: &GameCreateInfo<'_>) -> Result<(), RecordError> {
+        if self.state != RecorderState::Recording {
+            return Err(RecordError::State(self.state));
+        }
+        record_write_subcode(&mut self.current, 0x10);
+        let mut body = Vec::new();
+        body.extend_from_slice(&info.dword1.to_le_bytes());
+        body.push(info.byte1);
+        record_write_cstr(&mut body, info.str1, 16)?;
+        record_write_blob8(&mut body, info.blob4)?;
+        record_write_cstr(&mut body, info.str5, 32)?;
+        record_write_cstr(&mut body, info.str6, 16)?;
+        record_write_cstr(&mut body, info.str7, 128)?;
+        body.extend_from_slice(&info.dword8.to_le_bytes());
+        body.extend_from_slice(&info.dword9.to_le_bytes());
+        body.extend_from_slice(&info.dword10.to_le_bytes());
+        self.current.extend_from_slice(&body);
+        while self.current.len() >= RECORD_BLOCK_WIDTH {
+            self.seal_bytes(RECORD_BLOCK_WIDTH)?;
+        }
+        Ok(())
+    }
+
+    /// 步骤③（typed 前缀·0x19）：槽位设置 blob 记录（[u16 L≤0x80][L 字节]；
+    /// 读侧 6f22f880 对偶——真档块 0 第二记录，79B 槽位数据）。
+    pub fn push_slot_blob(&mut self, data: &[u8]) -> Result<(), RecordError> {
+        if self.state != RecorderState::Recording {
+            return Err(RecordError::State(self.state));
+        }
+        if data.len() > 0x80 {
+            return Err(RecordError::InvalidTypedBody("0x19 blob cap 越限"));
+        }
+        record_write_subcode(&mut self.current, 0x19);
+        record_write_len_u16(&mut self.current, data.len() as u16);
+        record_write_payload(&mut self.current, data);
+        while self.current.len() >= RECORD_BLOCK_WIDTH {
+            self.seal_bytes(RECORD_BLOCK_WIDTH)?;
+        }
+        Ok(())
+    }
+
+    /// 步骤③（typed 前缀·0x1a/0x1b/0x1c）：dword 记录（读侧 6f83e280/
+    /// 410/3f0 对偶——真档块 0 三连记 dword=1）。
+    pub fn push_typed_dword(&mut self, subcode: u8, value: u32) -> Result<(), RecordError> {
+        if self.state != RecorderState::Recording {
+            return Err(RecordError::State(self.state));
+        }
+        if !matches!(subcode, 0x1a | 0x1b | 0x1c) {
+            return Err(RecordError::InvalidTypedBody("dword 记录子码域外"));
+        }
+        record_write_subcode(&mut self.current, subcode);
+        record_write_payload(&mut self.current, &value.to_le_bytes());
         while self.current.len() >= RECORD_BLOCK_WIDTH {
             self.seal_bytes(RECORD_BLOCK_WIDTH)?;
         }

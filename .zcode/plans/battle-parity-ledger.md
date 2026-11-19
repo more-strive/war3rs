@@ -384,3 +384,14 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   断言）；replay_record 7/7（+recorder_round_hash_echo_true_form：三周期
   11B 逐字节锚+typed 走查读回组形）——真档主流 [1f|02 00|6d 00][22 04
   hash] 产品复刻闭合。
+
+
+### R19（2026-11-19 w36 续班）Recorder 块 0 typed 前缀写方——真档对齐收口
+
+- 纯消费（R17 typed 全表的写侧对偶）：push_game_create（0x10 十一域）/
+  push_slot_blob（0x19）/push_typed_dword（0x1a/0x1b/0x1c）+
+  InvalidTypedBody 门面（cap/NUL/子码域外）。
+- replay_record 8/8（+block0_typed_prefix_true_form：首组形态+字节锚+
+  四门面）；全量 2792/0。
+- E-0214 沿留「Recorder vs 真档 0x10 实锤」面退役；块 0 字段业务名
+  未定名=沿留。

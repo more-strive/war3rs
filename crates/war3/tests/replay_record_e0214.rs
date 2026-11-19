@@ -16,9 +16,9 @@
 use std::path::{Path, PathBuf};
 
 use war3::replay::{
-    next_batch, next_load_group, parse, walk_frames, BatchInput, RecordError, RecordOutcome,
-    RecordPhase, Recorder, RecorderState, W3gBuilder, LAST_REPLAY_DIR, LAST_REPLAY_NAME,
-    MAGIC_PX3W, SUBCODE_TIME_EVENT, SUBCODE_TIME_SLOT, TEMP_REPLAY_FILE, VERSION,
+    next_batch, next_load_group, parse, walk_frames, BatchInput, GameCreateInfo, RecordError,
+    RecordOutcome, RecordPhase, Recorder, RecorderState, W3gBuilder, LAST_REPLAY_DIR,
+    LAST_REPLAY_NAME, MAGIC_PX3W, SUBCODE_TIME_EVENT, SUBCODE_TIME_SLOT, TEMP_REPLAY_FILE, VERSION,
 };
 
 const CORPUS: &str = concat!(
@@ -626,4 +626,83 @@ fn recorder_round_hash_echo_true_form() {
             "周期 i={i} 组=[0x22][1f]"
         );
     }
+}
+
+/// w36 R19：块 0 typed 前缀写方——真档首组 [0x10][0x19][0x1a][0x1b][0x1c]
+/// [0x1f₁] 形态对齐（E-0219 增补 typed 全表写侧对偶；真档计数见
+/// e0219h-typed-walk.py 探针）。
+#[test]
+fn recorder_block0_typed_prefix_true_form() {
+    let mut rec = Recorder::new();
+    rec.begin(None, 0x1b, MAGIC_PX3W, true).expect("开录");
+    let info = GameCreateInfo {
+        dword1: 1,
+        byte1: 1,
+        str1: "WorldEdit",
+        blob4: &[0x00],
+        str5: "当局域内的游戏",
+        str6: "",
+        str7: "slot-settings-blob-sample",
+        dword8: 12,
+        dword9: 9,
+        dword10: 0x0135_f758,
+    };
+    rec.push_game_create(&info).expect("0x10");
+    rec.push_slot_blob(&[0x60, 0x01, 0x64, 0x00, 0xff])
+        .expect("0x19");
+    rec.push_typed_dword(0x1a, 1).expect("0x1a");
+    rec.push_typed_dword(0x1b, 1).expect("0x1b");
+    rec.push_typed_dword(0x1c, 1).expect("0x1c");
+    rec.push_frame(SUBCODE_TIME_SLOT, &[0x64, 0x00])
+        .expect("首帧");
+    let outcome = rec.finish().expect("收尾");
+    let r = parse(&outcome.bytes).expect("严格读侧");
+    let plain = r.plaintext().expect("跨块明文");
+    // 首组走查（typed 全表+装载极性）：五 typed 记录+首帧含尾退出。
+    let g = next_load_group(&plain, 0);
+    assert_eq!(
+        g.others.iter().map(|o| o.subcode).collect::<Vec<_>>(),
+        vec![0x10, 0x19, 0x1a, 0x1b, 0x1c],
+        "块 0 typed 前缀五记录（真档首组形态）"
+    );
+    assert_eq!((g.frames.len(), g.stop, g.end), (1, None, plain.len()));
+    // 0x10 体字节锚（读器 6f83e290 文法逐段）。
+    let o10 = &plain[..g.others[0].len];
+    assert_eq!(o10[0], 0x10);
+    assert_eq!(&o10[1..5], &1u32.to_le_bytes()[..], "dword1");
+    assert_eq!(o10[5], 1, "byte1");
+    assert_eq!(&o10[6..16], b"WorldEdit ", "str1 cstr16");
+    assert_eq!(&o10[16..18], &[1, 0x00], "blob4 len=1+data");
+    let tail = &o10[g.others[0].len - 12..];
+    assert_eq!(&tail[..4], &12u32.to_le_bytes()[..], "dword8");
+
+    // 门面：cap 越限/内嵌 NUL/子码域外/0x19 越限。
+    let mut bad = info.clone();
+    bad.str1 = "0123456789abcdefg"; // 17>16
+    let mut r2 = Recorder::new();
+    r2.begin(None, 0x1b, MAGIC_PX3W, true).expect("开录");
+    assert!(matches!(
+        r2.push_game_create(&bad),
+        Err(RecordError::InvalidTypedBody(_))
+    ));
+    let mut bad2 = info.clone();
+    bad2.blob4 = &[0u8; 9]; // 9>8
+    assert!(matches!(
+        r2.push_game_create(&bad2),
+        Err(RecordError::InvalidTypedBody(_))
+    ));
+    let mut bad3 = info.clone();
+    bad3.str6 = "a b"; // 内嵌 NUL
+    assert!(matches!(
+        r2.push_game_create(&bad3),
+        Err(RecordError::InvalidTypedBody(_))
+    ));
+    assert!(matches!(
+        r2.push_typed_dword(0x1d, 1),
+        Err(RecordError::InvalidTypedBody(_))
+    ));
+    assert!(matches!(
+        r2.push_slot_blob(&[0u8; 0x81]),
+        Err(RecordError::InvalidTypedBody(_))
+    ));
 }
