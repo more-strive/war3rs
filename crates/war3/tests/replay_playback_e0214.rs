@@ -141,44 +141,91 @@ fn load_group_grammar_synthetic() {
     let g = next_load_group(&[], 0);
     assert_eq!((g.frames.len(), g.end, g.stop), (0, 0, None));
 
-    // 序：0x1f×2 续链 → 0x1e 断链含尾（一组）→ 0x1f 单帧 → 0x22 域外止步。
+    // 序（E-0219 增补极性勘误：装完一条 0x1f 含尾退出、非 0x1f 记录续读）：
+    // g1=[F1(0x1f)] → g2=[F2(0x1f)] → g3=[F3(0x1e),F4(0x1f)]（0x1e 续读）→
+    // g4=[0x22 记录]（typed 定界）→流尽自然收尾。
     let mut s = Vec::new();
     s.extend_from_slice(&frame_bytes(0x1f, &[0x6d, 0x00])); // F1: 5B
     s.extend_from_slice(&frame_bytes(0x1f, &[0x00, 0x01])); // F2: 5B
-    s.extend_from_slice(&frame_bytes(0x1e, &[0xaa])); // F3: 4B（断链含尾）
-    let after_1e = s.len(); // 14
+    s.extend_from_slice(&frame_bytes(0x1e, &[0xaa])); // F3: 4B
+    let after_f3 = s.len(); // 14
     s.extend_from_slice(&frame_bytes(0x1f, &[0x6e, 0x00])); // F4: 5B
-    let after_last_1f = s.len(); // 19
+    let after_f4 = s.len(); // 19
     s.extend_from_slice(&[0x22, 0x04, 1, 2, 3, 4]); // 0x22 记录（真档周期形）
 
     let g1 = next_load_group(&s, 0);
-    assert_eq!(g1.frames.len(), 3, "0x1f×2 续链+0x1e 断链含尾=一组");
-    assert_eq!(g1.stop, None, "0x1e 断链=自然收尾非止步");
-    assert_eq!(g1.end, after_1e);
-    assert_eq!(
-        g1.frames.iter().map(|f| f.head.subcode).collect::<Vec<_>>(),
-        vec![0x1f, 0x1f, 0x1e]
-    );
+    assert_eq!(g1.frames.len(), 1, "装完一条 0x1f 含尾退出");
+    assert_eq!(g1.stop, None);
+    assert_eq!(g1.end, 5);
+    assert_eq!(g1.frames[0].head.subcode, 0x1f);
     assert_eq!(g1.frames[0].payload, &[0x6d, 0x00]);
     // 校验值=登记向量 B（0x1f, `6d 00`）=0x002b6dc3（e0219 刀16 探针登记）。
     assert_eq!(g1.frames[0].checksum, 0x002b_6dc3);
-    assert_eq!(g1.frames[2].payload, &[0xaa]);
 
-    let g3 = next_load_group(&s, g1.end);
-    assert_eq!(g3.frames.len(), 1, "0x1f 单帧后域外");
+    let g2 = next_load_group(&s, g1.end);
+    assert_eq!((g2.frames.len(), g2.end, g2.stop), (1, 10, None));
+
+    let g3 = next_load_group(&s, g2.end);
+    assert_eq!(g3.frames.len(), 2, "0x1e 续读，组随 0x1f 含尾收");
     assert_eq!(
-        g3.stop,
-        Some(PlaybackStop::UnprovenRecord {
-            subcode: 0x22,
-            offset: after_last_1f
-        }),
-        "0x22 记录体 schema 未证→结构化止步"
+        g3.frames.iter().map(|f| f.head.subcode).collect::<Vec<_>>(),
+        vec![0x1e, 0x1f]
     );
-    assert_eq!(g3.end, after_last_1f, "止步时组尾=止步子码位置原样");
+    assert_eq!(g3.frames[0].payload, &[0xaa]);
+    assert_eq!((g3.end, g3.stop), (after_f4, None));
 
-    // 止步位置重复走查=幂等（同止步）。
+    // 0x22 typed 记录：定界装载（[len u8≤0x60][len 字节]，E-0219 增补），
+    // 不再止步；组以流尽自然收尾。
     let g4 = next_load_group(&s, g3.end);
-    assert_eq!((g4.frames.len(), g4.stop), (0, g3.stop));
+    assert_eq!((g4.frames.len(), g4.end, g4.stop), (0, s.len(), None));
+    assert_eq!(g4.others.len(), 1);
+    assert_eq!(
+        (g4.others[0].subcode, g4.others[0].offset, g4.others[0].len),
+        (0x22, after_f4, 6)
+    );
+
+    // 0x1a typed 记录（[dword]）：单条装载后续读至流尽。
+    let s2 = vec![0x1a, 1, 0, 0, 0, 0x1c, 9, 0, 0, 0];
+    let g5 = next_load_group(&s2, 0);
+    assert_eq!((g5.frames.len(), g5.others.len(), g5.stop), (0, 2, None));
+    assert_eq!(
+        (g5.others[0].subcode, g5.others[0].len),
+        (0x1a, 5),
+        "0x1a=[dword] 定界"
+    );
+    assert_eq!((g5.others[1].subcode, g5.others[1].len), (0x1c, 5));
+    assert_eq!(g5.end, s2.len());
+
+    // 0x10 游戏创建记录（typed 全文法）合成：块 0 首记录形态。
+    let mut g10 = vec![0x10u8];
+    g10.extend_from_slice(&1u32.to_le_bytes()); // dword
+    g10.push(1); // byte
+    g10.extend_from_slice(b"WorldEdit\0"); // cstr16
+    g10.extend_from_slice(&[1, 0x00]); // blob8：len=1+1B
+    g10.extend_from_slice("地图名\0".as_bytes()); // cstr32
+    g10.push(0); // cstr16：空串
+    g10.extend_from_slice(&[0x11, 0x11, 0x11, 0x11, 0]); // cstr128：4B+NUL
+    g10.extend_from_slice(&12u32.to_le_bytes());
+    g10.extend_from_slice(&9u32.to_le_bytes());
+    g10.extend_from_slice(&0x0135_f758u32.to_le_bytes());
+    let g6 = next_load_group(&g10, 0);
+    assert_eq!(
+        (g6.others.len(), g6.others[0].len, g6.stop),
+        (1, g10.len(), None),
+        "0x10 typed 全文法定界装载（含尾 dword×3）"
+    );
+
+    // 0x30/0x31 元素读器未证（E-0219 增补 u8）→ 域外止步不猜。
+    let s30 = vec![0x30, 0, 0, 0, 0];
+    let g7 = next_load_group(&s30, 0);
+    assert_eq!(
+        g7.stop,
+        Some(PlaybackStop::UnprovenRecord {
+            subcode: 0x30,
+            offset: 0
+        })
+    );
+    assert_eq!(g7.end, 0, "止步时组尾=止步位置原样");
 
     // 截断止流（bac0 end+1 形）：帧头切半/载荷缺尾。
     let t1: Vec<u8> = vec![0x1f, 0x02]; // N 域不齐
@@ -191,19 +238,31 @@ fn load_group_grammar_synthetic() {
         next_load_group(&t2, 0).stop,
         Some(PlaybackStop::Truncated { offset: 0 })
     );
-    // 已装载帧保留：[1f 完整帧][1f 截断] → 组=1 帧+Truncated。
-    let mut t3 = frame_bytes(0x1f, &[0x00]);
+    // 已装载记录保留：[0x22 完整][1f 帧头切半] → 组=1 记录+Truncated
+    // （0x1f 含尾退出在前——截断记录须先于退出帧出现才被本组命中）。
+    let mut t3 = vec![0x22u8, 0x02, 0xaa, 0xbb];
     let one_frame_end = t3.len();
     t3.extend_from_slice(&[0x1f, 0x02]);
-    let g5 = next_load_group(&t3, 0);
-    assert_eq!(g5.frames.len(), 1);
-    assert_eq!(g5.end, one_frame_end);
+    let g8 = next_load_group(&t3, 0);
+    assert_eq!(g8.others.len(), 1);
+    assert_eq!(g8.end, one_frame_end);
     assert_eq!(
-        g5.stop,
+        g8.stop,
         Some(PlaybackStop::Truncated {
             offset: one_frame_end
         })
     );
+
+    // blob cap 越限止流（0x22 len>0x60——6f83d4b0 EOF 哨兵）。
+    let mut t4 = vec![0x22u8, 0x61];
+    t4.extend_from_slice(&[0u8; 0x61]);
+    let g9 = next_load_group(&t4, 0);
+    assert_eq!(
+        (g9.stop, g9.end),
+        (Some(PlaybackStop::Truncated { offset: 0 }), 0),
+        "cap 越限=EOF 哨兵止流"
+    );
+    let _ = after_f3;
 }
 
 // ===== ② 跨块明文连续 =====
@@ -224,60 +283,145 @@ fn cross_block_plaintext_continuity() {
     assert_eq!(r.blocks.len(), 2);
     let joined = r.plaintext().expect("跨块拼接");
     assert_eq!(joined, plain, "拼接流=原明文逐字节");
-    // 走查域=拼接流：跨界 0x1e 帧完整读出。
+    // 走查域=拼接流（E-0219 增补极性：装完一条 0x1f 含尾退出）：
+    // g1=[0x1f 帧] → g2=[0x1e 帧]（续读至流尽自然收尾）。
     let g = next_load_group(&joined, 0);
-    assert_eq!(g.frames.len(), 2);
+    assert_eq!(g.frames.len(), 1);
     assert_eq!(g.stop, None);
-    assert_eq!(g.end, plain.len());
-    assert_eq!(g.frames[1].head.subcode, 0x1e);
-    assert_eq!(g.frames[1].payload, &[0x10, 0x20, 0x30, 0x40]);
-    // 逐块走查（反例锚）：块 0 内走查止于跨界截断——跨块拼接是走查前提。
+    assert_eq!(g.end, 7);
+    let g2 = next_load_group(&joined, g.end);
+    assert_eq!(g2.frames.len(), 1);
+    assert_eq!(g2.frames[0].head.subcode, 0x1e);
+    assert_eq!(g2.frames[0].payload, &[0x10, 0x20, 0x30, 0x40]);
+    assert_eq!((g2.end, g2.stop), (plain.len(), None));
+    // 逐块走查（反例锚）：块 0 内首组=[0x1f] 含尾退出；续组在跨界 0x1e
+    // 载荷切半处截断——跨块拼接是走查前提。
     let plain0 = r.blocks[0].plain().unwrap();
     let g0 = next_load_group(&plain0, 0);
+    assert_eq!((g0.frames.len(), g0.stop, g0.end), (1, None, 7));
+    let g0b = next_load_group(&plain0, g0.end);
     assert_eq!(
-        g0.stop,
-        Some(PlaybackStop::Truncated { offset: 4 + 3 }),
+        g0b.stop,
+        Some(PlaybackStop::Truncated { offset: 7 }),
         "块界切半=块内截断止流"
     );
 }
 
-// ===== ③ 真档三档结构化止步 =====
+// ===== ③ 真档三档全流走查（E-0219 增补 typed 分派解锁；探针对拍） =====
+
+/// 全流装载组走查（next_load_group 连续调用至终局）。返回
+/// （组数、帧数、typed 直方图、终局止步）。
+fn full_walk(
+    plain: &[u8],
+) -> (
+    usize,
+    usize,
+    std::collections::BTreeMap<u8, u32>,
+    Option<PlaybackStop>,
+) {
+    let mut groups = 0usize;
+    let mut frames = 0usize;
+    let mut hist = std::collections::BTreeMap::new();
+    let mut pos = 0usize;
+    let mut stop = None;
+    loop {
+        let g = next_load_group(plain, pos);
+        groups += 1;
+        frames += g.frames.len();
+        for o in &g.others {
+            *hist.entry(o.subcode).or_insert(0) += 1;
+        }
+        let ended = g.end;
+        stop = g.stop;
+        pos = ended;
+        if stop.is_some() || ended >= plain.len() {
+            break;
+        }
+    }
+    (groups, frames, hist, stop)
+}
 
 #[test]
-fn real_corpus_structured_stops() {
-    for &(file, sha, len, tail_first) in CORPUS {
+fn real_corpus_full_flow_unlocked() {
+    // 探针 e0219h-typed-walk.py 双跑同哈希对拍（E-0219 增补真档全流）：
+    // runA 组 723/0x1f×723（末条尾 {2}B 截断）/0x22×722；A2 组 1420；
+    // A3 组 1387。首组=[0x10][0x19][0x1a][0x1b][0x1c][0x1f₁]。
+    struct Row {
+        groups: usize,
+        frames: usize,
+        c22: u32,
+        tail_cut: usize,
+    }
+    let expect = [
+        Row {
+            groups: 723,
+            frames: 722,
+            c22: 722,
+            tail_cut: 2,
+        },
+        Row {
+            groups: 1420,
+            frames: 1419,
+            c22: 1419,
+            tail_cut: 3,
+        },
+        Row {
+            groups: 1387,
+            frames: 1386,
+            c22: 1386,
+            tail_cut: 2,
+        },
+    ];
+    for (i, &(file, sha, len, tail_first)) in CORPUS.iter().enumerate() {
         let plain = corpus_plain(file, sha, len);
-        // 块 0 首记录=子码 0x10（游戏信息族，E-0230 增补5）：域外即止。
+        let e = &expect[i];
+
+        // 首组：块 0 游戏信息前缀 typed 装载+首条 0x1f 含尾退出。
         let g0 = next_load_group(&plain, 0);
         assert_eq!(
-            (g0.frames.len(), g0.stop),
-            (
-                0,
-                Some(PlaybackStop::UnprovenRecord {
-                    subcode: 0x10,
-                    offset: 0
-                })
-            ),
-            "{file} 块 0 首记录 0x10 结构化止步"
+            g0.others.iter().map(|o| o.subcode).collect::<Vec<_>>(),
+            vec![0x10, 0x19, 0x1a, 0x1b, 0x1c],
+            "{file} 首组=游戏信息前缀+首帧"
         );
-        // 尾部周期链首：单帧组（N=2 截断批次载荷）后 0x22 止步。
-        let gt = next_load_group(&plain, tail_first);
-        assert_eq!(gt.frames.len(), 1, "{file} 周期帧单帧组");
-        assert_eq!(gt.frames[0].head.subcode, 0x1f);
-        assert_eq!(gt.frames[0].head.payload_len, Some(2));
-        assert_eq!(gt.frames[0].payload.len(), 2);
-        assert_eq!(gt.end, tail_first + 5);
+        assert_eq!(g0.frames.len(), 1);
+        assert_eq!(g0.frames[0].head.subcode, 0x1f);
+        assert_eq!(g0.stop, None, "{file} 0x10/0x19 typed 定界不再止步");
+
+        // 全流。
+        let (groups, frames, hist, stop) = full_walk(&plain);
+        assert_eq!(groups, e.groups, "{file} 装载组数（=0x1f 计数，探针对拍）");
+        assert_eq!(frames, e.frames, "{file} 装载帧数（末条截断不计）");
+        assert_eq!(hist.get(&0x22), Some(&e.c22), "{file} 0x22 缓存回声计数");
+        assert_eq!(hist.get(&0x10), Some(&1));
+        assert_eq!(hist.get(&0x19), Some(&1));
+        assert_eq!(hist.get(&0x1a), Some(&1));
+        assert_eq!(hist.get(&0x1b), Some(&1));
+        assert_eq!(hist.get(&0x1c), Some(&1));
+        assert_eq!(hist.len(), 6, "{file} 记录族恰六种");
         assert_eq!(
-            gt.stop,
-            Some(PlaybackStop::UnprovenRecord {
-                subcode: 0x22,
-                offset: tail_first + 5
+            stop,
+            Some(PlaybackStop::Truncated {
+                offset: plain.len() - e.tail_cut
             }),
-            "{file} 周期帧后 0x22 记录止步"
+            "{file} 终局=尾 {{2,3}}B 0x1f 帧头截断（E-0230 增补4 形态）"
         );
+
+        // 周期链首锚（向量 B/6e 复算——沿 2026-11-16 刀面保留）。
+        let gt = next_load_group(&plain, tail_first);
+        assert_eq!(gt.frames.len(), 1);
+        assert_eq!(gt.frames[0].head.payload_len, Some(2));
+        assert_eq!(gt.end, tail_first + 5);
+        // 其后一组=[0x22][0x1f]（typed 解锁后不再止步）。
+        let gn = next_load_group(&plain, gt.end);
+        assert_eq!(
+            gn.others.iter().map(|o| o.subcode).collect::<Vec<_>>(),
+            vec![0x22]
+        );
+        assert_eq!(gn.frames.len(), 1);
+        assert_eq!(gn.end, tail_first + 5 + 6 + 5);
     }
-    // 登记校验向量锚：runA3 链首周期载荷=`6d 00`（CorpusRow chain_first[3]=0x6d）
-    // → checksum=向量 B 0x002b6dc3；runA/runA2 链首=`6e 00` → 同函数值核对。
+    // 登记校验向量锚：runA3 链首周期载荷=`6d 00` → checksum=向量 B 0x002b6dc3；
+    // runA/runA2 链首=`6e 00` → 同函数值核对。
     let runa3 = corpus_plain(CORPUS[2].0, CORPUS[2].1, CORPUS[2].2);
     let g = next_load_group(&runa3, CORPUS[2].3);
     assert_eq!(g.frames[0].payload, &[0x6d, 0x00]);
@@ -373,19 +517,15 @@ fn run_full_cycle(
 #[test]
 fn playback_full_cycle_synthetic() {
     let stream = synth_stream();
-    // 组序：组 1=[f1(1f),f2(1e)]（0x1e 断链）→组 2=[f3(1f)]→流尽 Settled。
+    // 组序（E-0219 增补极性）：组 1=[f1(1f)]（0x1f 含尾退出）→组 2=
+    // [f2(1e),f3(1f)]（0x1e 续读，随 f3 收组）→流尽 Settled。
     let (journal, summary) = run_full_cycle(&stream, 1);
     assert_eq!(journal.len(), 3, "两帧装载+一帧结算后 no-op");
-    // 帧 1：组=[0x1f,0x1e] 两记录，fire Pause+AllyPing+Unpause；ArrowKey 抑制；
-    // 0x6f DefaultExit。
     let (r1, r2) = (&journal[0], &journal[1]);
-    assert_eq!(r1.group_frames, 2);
-    assert_eq!(
-        r1.paused, false,
-        "帧 1 内 0x01 后 0x02 fire →投影终值 false"
-    );
-    assert_eq!(r1.steps.len(), 2);
-    // 暂停投影中间态：步进报告序内 fired 顺序=[Pause, AllyPing, ..., Unpause]。
+    // 帧 1：组=[0x1f] 单帧，fire Pause+AllyPing。
+    assert_eq!(r1.group_frames, 1);
+    assert_eq!(r1.paused, true, "帧 1 内 0x01 fire →投影 true");
+    assert_eq!(r1.steps.len(), 1);
     let fired1: Vec<&str> = r1.steps[0]
         .events
         .iter()
@@ -395,7 +535,13 @@ fn playback_full_cycle_synthetic() {
         })
         .collect();
     assert_eq!(fired1, vec!["Pause", "AllyPing"]);
-    let fired2: Vec<&str> = r1.steps[1]
+
+    // 帧 2：组=[0x1e,0x1f] 两帧——Unpause fire+ArrowKey 抑制+0x6f
+    // DefaultExit；UnitOrderBasic 抑制；流尽 Settled。
+    assert_eq!(r2.group_frames, 2);
+    assert_eq!(r2.steps.len(), 2);
+    assert_eq!(r2.paused, false, "帧 2 内 0x02 fire →投影 false");
+    let fired2: Vec<&str> = r2.steps[0]
         .events
         .iter()
         .filter_map(|e| match e {
@@ -405,18 +551,15 @@ fn playback_full_cycle_synthetic() {
         .collect();
     assert_eq!(fired2, vec!["Unpause"]);
     assert_eq!(
-        r1.steps[1].stop,
+        r2.steps[0].stop,
         Some(war3::netcmd::StreamStop::DefaultExit(0x6f))
     );
-
-    // 帧 2：组=[0x1f] 单帧（UnitOrderBasic 抑制）→流尽 Settled。
-    assert_eq!(r2.group_frames, 1);
     assert_eq!(r2.state_after, PlaybackState::Settled);
     // 帧 3：no-op（终态照常落档）。
     assert_eq!(journal[2].group_frames, 0);
     assert_eq!(journal[2].state_after, PlaybackState::Settled);
 
-    // 结算摘要：fire/抑制计数+计量域投影。
+    // 结算摘要：fire/抑制计数+计量域投影（组切分不影响逐记录计量）。
     assert_eq!(
         summary.fired,
         [("AllyPing", 1), ("Pause", 1), ("Unpause", 1)]
@@ -431,8 +574,8 @@ fn playback_full_cycle_synthetic() {
             .collect::<std::collections::BTreeMap<_, _>>(),
         "UnitOrderBasic+ArrowKey=RealtimeGate 抑制×2"
     );
-    // 计量：consumed 帧 1 记录 1=0x01(1)+0x68(13)=14、记录 2=0x02(1)+0x75(2)
-    // +DefaultExit(1)=4；帧 2 记录 3=0x10(15)。round_count=3（泵槽 0 逐记录）；
+    // 计量：consumed 记录 1=0x01(1)+0x68(13)=14、记录 2=0x02(1)+0x75(2)
+    // +DefaultExit(1)=4；记录 3=0x10(15)。round_count=3（泵槽 0 逐记录）；
     // fold_hash=0x1f 记录两步：fold(0,14)=14>>3=1 → fold(1,15)=7+1=8；
     // credit_slot0=14+4+15=33。
     assert_eq!(summary.round_count, 3);
@@ -440,6 +583,7 @@ fn playback_full_cycle_synthetic() {
     assert_eq!(summary.credit_slot0, 33);
     assert_eq!(summary.stream_frames, 3);
     assert_eq!(summary.groups, 2);
+    assert!(summary.typed_records.is_empty(), "合成流无非帧 typed 记录");
 }
 
 #[test]
@@ -451,38 +595,73 @@ fn playback_double_run_determinism() {
     assert_eq!(j1, j2, "journal 双跑等值");
     assert_eq!(s1, s2, "summary 双跑等值");
 
-    // 真档双跑：三档解析→明文→短程回放（尾部周期起点）×2 等值。
-    for &(file, sha, len, tail_first) in CORPUS {
-        let p1 = corpus_plain(file, sha, len);
-        let p2 = corpus_plain(file, sha, len);
-        assert_eq!(p1, p2, "{file} 明文双跑等值");
-        let run = |plain: &[u8]| {
+    // 真档全流回放（B7 验收面）：三档从 0 起全流驱动至终局——组数=0x1f
+    // 计数、typed 直方图、终局尾截断（E-0219 增补探针对拍 723/1420/1387）；
+    // 双跑 journal+summary 逐字节等值。
+    struct Row {
+        groups: usize,
+        frames: usize,
+        c22: u32,
+        tail_cut: usize,
+    }
+    let expect = [
+        Row {
+            groups: 723,
+            frames: 722,
+            c22: 722,
+            tail_cut: 2,
+        },
+        Row {
+            groups: 1420,
+            frames: 1419,
+            c22: 1419,
+            tail_cut: 3,
+        },
+        Row {
+            groups: 1387,
+            frames: 1386,
+            c22: 1386,
+            tail_cut: 2,
+        },
+    ];
+    for (i, &(file, sha, len, _tail_first)) in CORPUS.iter().enumerate() {
+        let e = &expect[i];
+        let run = || {
+            let plain = corpus_plain(file, sha, len);
+            let plain_len = plain.len();
             let mut p = ReplayPlayback::new(
-                plain.to_vec(),
+                plain,
                 CommandPump::new(PumpMode::Gated).with_gate_env(GateEnv {
                     idle: true,
                     ..Default::default()
                 }),
                 0,
-            )
-            .with_start(tail_first);
-            for i in 0..3 {
+            );
+            let mut i = 0i32;
+            while p.state() == &PlaybackState::Running {
                 p.push_frame(1000 + 25 * i, &|k: u8| k);
+                i += 1;
             }
-            (p.journal().to_vec(), p.summary())
+            (p.journal().to_vec(), p.summary(), p.cursor(), plain_len)
         };
-        let (a1, b1) = run(&p1);
-        let (a2, b2) = run(&p2);
-        assert_eq!(a1, a2, "{file} 真档回放 journal 双跑等值");
-        assert_eq!(b1, b2, "{file} 真档回放 summary 双跑等值");
-        // 尾部起点首帧即 0x22 止步（结构化）。
+        let (a1, b1, c1, plen1) = run();
+        let (a2, b2, c2, plen2) = run();
+        assert_eq!(a1, a2, "{file} 真档全流 journal 双跑等值");
+        assert_eq!(b1, b2, "{file} 真档全流 summary 双跑等值");
+        assert_eq!(c1, c2);
+        assert_eq!(plen1, plen2);
+        assert_eq!(b1.groups, e.groups, "{file} 全流装载组数");
+        assert_eq!(b1.stream_frames, e.frames, "{file} 全流装载帧数");
+        assert_eq!(b1.typed_records.get(&0x22), Some(&e.c22));
+        assert_eq!(b1.typed_records.get(&0x10), Some(&1));
         assert_eq!(
-            a1[0].state_after,
-            PlaybackState::Stopped(PlaybackStop::UnprovenRecord {
-                subcode: 0x22,
-                offset: tail_first + 5
-            })
+            a1.last().map(|r| r.state_after.clone()),
+            Some(PlaybackState::Stopped(PlaybackStop::Truncated {
+                offset: plen1 - e.tail_cut
+            })),
+            "{file} 终局=尾 {{2,3}}B 截断（E-0230 增补4 形态）"
         );
+        assert_eq!(a1.len(), e.groups, "{file} journal 行数=装载组数");
     }
 }
 

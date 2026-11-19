@@ -1,0 +1,99 @@
+e0219h typed 分派与 0x10/0x22 schema 定谳摘要（w36 判读刀，2026-11-19）
+====================================================================
+
+来源 raw（subject.digest 全钉 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）：
+  evidence/raw/out-20261118181212-e0219g-pump-xi4t.json（bac0/ade0 伪码+ade0 asm——判读刀零 job 起点）
+  evidence/raw/out-20261112151953-e2219e-turnwalk-jrbl.json（98d0 全文——11-12 在库复用）
+  evidence/raw/out-20261113021335-e0219d16-a-ade0bac0-5gi5.json（bac0 伪码——在库复用）
+  evidence/raw/out-20261113024834-e0219d16-c-bac0asm-es1d.json（bac0 asm——在库复用）
+  evidence/raw/out-20261119105204-e0219h2-schema-rjt8.json（19 调：6f83e290±asm/6f83d4b0±asm/
+    6f83e790/280/410/3f0/450/480/400/420/540/670/690/6c0/6f3048c0/6f3107d0）
+  evidence/raw/out-20261119105640-e0219h3-strread-60mc.json（9 调：6f83e9b0±asm/6f83e840±asm/
+    6f04dc60/6f83d500/6f22f880/6f83d8b0/6f83d930）
+  evidence/raw/out-20261119105956-e0219h4-d410-dj1y.json（3 调：6f83d410±asm）
+  jobs: evidence/jobs/job-e0219h{2,3,4}-*.json（--calls 族形全部 JSON 数组，零 isError）
+
+一、bac0（FUN_6f30bac0）装载循环真形（勘误 E-0219 判读①）
+----------------------------------------------------------
+- 入口门：[env+0x614]∈{2,3} 才装载；+0x58c!=0 时 +0x628←+0xacc（游标对接）；+0x62c==-1 时
+  vt+0x20 槽（补载）；+0x62c←+0xac8。
+- 循环头：+0x628 < +0x62c 即 break（EOF 哨兵形）；6f04d3b0 读子码字节；
+  跳表 0x6f30c0fc 索引 subcode-0x10∈[0,0x21]（<0x10 或 >0x31 → default）。
+- **极性勘误**：循环旗标 ESI=(子码==0x1f)（0x6f30c036 XOR/CMP/SETZ + 0x6f30c042 MOV ESI），
+  回边 0x6f30c075 TEST ESI,ESI / JZ 0x6f30bb60 —— **装完一条 0x1f（含尾）即退出装载循环；
+  0x1e 与一切非 0x1f 记录续读**。返回值 EAX=ESI（终局是否落在 0x1f）。原判读①
+  「0x1f 续链、0x1e 断链」倒置。ade0 走查侧 `local_38`（0x1e/0x1f 置 1）→走查在处理完
+  一条 0x1e 或 0x1f 后 break（0x1e 留链待后续走查）——装载/走查两级极性分别钉定。
+- **文法勘误**：bac0 非统一 [子码][N u16][载荷] 装载。N u16 帧文法仅 0x1e/0x1f 帧路
+  （0x6f30bfa2..0x6f30c04a，维持判读① 该支结论）；其余子码各走 typed 读器填本地结构后
+  以 6f2fdxxx/6f2fexxx 类型装链；default=消费子码 1B + FUN_6f30e9c0（玩家态分派清理，
+  零游标推进——体在库：state==2→6f30d840；本机槽→6f840b60+vt[0x1c78+0x1c]+6f3123e0）
+  后循环继续。
+- 每记录装载后：env+0xbe4==1（录像态）→ FUN_6f78b670（再串行化钩，E-0214 刀E 同锚）。
+
+二、typed 读器全表（体级定谳；读原语：d4f0=dword/d3b0=byte/d420=word——E-0210 刀F；
+    cstr=6f04dcb0 NUL 含消费或 cap 封顶〔cap 尽无 NUL=EOF 哨兵 pos=limit+1〕——E-0212 同源；
+    blob=[len u8|u16][len bytes]，len 超 cap=EOF 哨兵；6f04dc60→6f04d5d0 读 N 字节）
+------------------------------------------------------------------------------------
+| 子码 | 读器链 | 体文法 | 装链函数 |
+|-----|--------|--------|----------|
+| 0x10 | 6f83e290（=d4f0+d3b0+6f83e9b0+6f83e840+d4f0） | [dword][byte][cstr≤16][blob≤8][cstr≤32][cstr≤16][cstr≤128][dword][dword][dword] | 6f2fdbd0 |
+| 0x16 | 6f83e450 | [byte][cstr≤16][blob≤8][dword] | 6f2fdf90 |
+| 0x17 | 6f83e480 | [dword][byte][dword][dword]（13B 定长） | 6f2fe050 |
+| 0x19 | 6f83e400→6f22f880 | [u16 L≤0x80][L 字节] | 6f2fdd50 |
+| 0x1a | 6f83e280 | [dword] | 6f2fdb10 |
+| 0x1b | 6f83e410 | [dword] | 6f2fde10 |
+| 0x1c | 6f83e3f0 | [dword] | 6f2fdc90 |
+| 0x1e/0x1f | 帧路（6f04d420+6f83f8e0+6f04d5d0） | [u16 N][N 字节] | 6f30b940（slot 归一 ≤0xff） |
+| 0x20 | 6f83e420→6f83d500 | [byte][u16 L≤0x100][L 字节] | 6f2fded0 |
+| 0x21 | 6f83e540 | [byte][byte] | 6f2fe110 |
+| 0x22 | 6f83e780→6f83d4b0 | **[len u8≤0x60][len 字节]** | 6f2fe410 |
+| 0x23 | 6f83e790 | [dword][blob≤0x60][cnt u8≤0x10][cnt 字节]（cnt≠现容→6f0355e0 池再分配） | 6f2fe4d0 |
+| 0x2f | 6f83e670 | [dword][dword] | 6f2fe1d0 |
+| 0x30 | 6f83e690 | [dword][dword]+6f83d8b0(0x10)（16×0x78 数组；元素读器 6f83eaa0 未取） | 6f2fe290 |
+| 0x31 | 6f83e6c0 | [dword]+6f83d930(0x10)（同上，6f83eac0 未取） | 6f2fe350 |
+| 其他 | default | （体=0；消费子码 1B+6f30e9c0） | 不装链 |
+
+6f83e9b0 = cstr≤16 + 第二槽 6f83d410（=blob≤8）；6f83e840 = cstr≤32+cstr≤16+cstr≤128+dword+dword。
+
+三、0x22 语义链（E-0219 未决③ 数据点收口）
+------------------------------------------
+- 读侧（98d0 case 0x22）：同一 blob 读器（6f83e780）+全消费校验（残量→FUN_6f310e40
+  =「CNetObserver::ParseError (%s)」——e0178 raw 在库复证）+门（uVar5==0 ∧ env+0x610≠0
+  ∧ env+0x2270==0 ∧ env+0x226c==0）→ FUN_6f02d2d0(buf,len)（记录数据 dump 族，与 ade0
+  case 0x21/0x2f 的 (data,len) 调用同形）+ FUN_6f3048c0（体=6f04d4f0 dword 读——env 侧
+  运行期域）。
+- 写侧（98d0 尾段，E-0210 刀E E 段体级化）：case 0x1f 处理后 local_1fc!=0 →
+  CDataStoreCache<97> 状态 {0,0,-1} 经 FUN_6f30cb80 绑定+FUN_6f304920 → vt+0x24 槽
+  （local_90[9]）读出 {len u8≤0x60, data} → memcpy 本地 → **FUN_6f2feb10(0x22, blob)
+  落 0x22 记录**。97=1 len+96 cap 与 cap 0x60 互证。**0x22=逐 0x1f 帧的缓存回声记录**；
+  缓存累积内容生产方（何写入 Cache<97>）沿留未证——walker 域不阻塞。
+- 真档形态：`[22][04][4 字节]`——len=4。
+
+四、0x10 语义链（块 0 首记录）
+------------------------------
+- 98d0 头段前置特判（slot 0x10）：玩家带 +0x278<1 门下读全档（6f83e290）→env+0x610=0
+  +env+0x1c74=([env+0x2288]==0x4c4f4f50「POOL」或 0x4e4f4e45「NONE」〔LE〕?0:1)
+  +FUN_6f30cd70()；local_98&0x100 支→env+0x1c74←env+0xac4、env+0x610=1。
+- CNetEvent 构造（主 switch case 0x10）= **CNetEventGameCreate**（解析器 FUN_6f3107d0：
+  [结构+0x14]==1 门→玩家域[slot]×0x304：+0x288=1、+0x28c=1、0x2e dword（184B）拷贝至
+  玩家+0x13c、FUN_6f306e60([+0x18],[+0x19])→+0x2dc；否则 FUN_6f8401c0([+0xec])）。
+- 真档 runA 对拍：体 138B=[dword=1][byte=1]["WorldEdit"\0][blob len=1 `00`][中文名 27B\0
+  （cstr32 槽）][空串（cstr16 槽）][cstr128 槽 79B\0][12][9][0x0135f758]。
+
+五、真档全流对拍（判读闭；探针 evidence/parsers/e0219h-typed-walk.py v1，双跑 stdout 同
+    哈希 d8c4897ade54628ff1f245b3da4484f8c79ea6f65e53ba09eee031bc4b100c99）
+------------------------------------------------------------------------------------
+  runA-vis2: len=8192  groups=723  records=1450 {10:1 19:1 1a:1 1b:1 1c:1 1f:723 22:722} trunc=尾{2}B（`1f 02`）
+  runA2:     len=16384 groups=1420 records=2844 {10:1 19:1 1a:1 1b:1 1c:1 1f:1420 22:1419} trunc=尾{3}B（`1f 02 00`）
+  runA3:     len=16384 groups=1387 records=2778 {10:1 19:1 1a:1 1b:1 1c:1 1f:1387 22:1386} trunc=尾{2}B（`1f 02`）
+  - 首组=[0x10][0x19(79B)][0x1a][0x1b][0x1c][0x1f₁]（exit-after-0x1f）；后续组=[0x22ₖ][0x1fₖ₊₁]；
+    末组=[0x22 末]+尾截断（EOF 哨兵 end=len+1）。
+  - 0x22 计数 722/1419/1386 与 E-0230 增补6「“22 04”命中数」逐一闭合；装载组数=0x1f 计数。
+
+六、未决（不猜）
+----------------
+u8 0x30/0x31 元素读器 6f83eaa0/6f83eac0 未取（语料缺席，非阻塞）。
+u9 0x22 Cache<97> 内容生产方（写侧缓存累积器）未锚——Recorder 0x22 回写接线前置。
+u10 98d0 case 0x22 的 FUN_6f3048c0 dword 读目标（env 运行期域）未定名。
+u1..u7 维持（u2 的 0x22 体 schema 部分本刀闭合；泵逐 case 命令体仍归 E-0210 域）。

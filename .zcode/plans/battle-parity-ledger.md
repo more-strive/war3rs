@@ -287,3 +287,34 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   FUN_6f1c2870 类型名查+FUN_6f215f40 类型树递归计数体——取证+TechTree
   消费接线）；DestroyGroup/RemoveLocation 先例=立即 remove 勘误候选
   （E-0292 登记在档）归下刀对齐。
+
+
+### R13（2026-11-19 w36 开窗）B7 判读刀——bac0 typed 分派定谳+E-0219 未决③收口
+
+- 判读刀（零新 job 起点）+补证三小批（e0219h2 19 调/h3 9 调/h4 3 调，
+  全 JSON 数组零 isError；jobs/raw/探针/摘要入 evidence/）。
+- **勘误一（极性倒置）**：bac0 装载循环=装完一条 0x1f（含尾）退出、
+  0x1e 与非 0x1f 记录续读（asm 0x6f30c075 TEST ESI,JZ 回边钉定）；
+  ade0 走查侧在 0x1e/0x1f 处理完后 break——装载/走查两级极性分别钉定。
+- **勘误二（文法以偏概全）**：bac0=typed 子码分派（跳表 0x6f30c0fc），
+  N u16 帧文法仅 0x1e/0x1f；typed 读器全表逐型定谳（0x10/0x16/0x17/
+  0x19/0x1a/0x1b/0x1c/0x20/0x21/0x22/0x23/0x2f）；default=消费 1B。
+- **0x22=[len u8≤0x60][data] 缓存回声记录**（写侧=CDataStoreCache<97>
+  →FUN_6f2feb10；读侧全消费校验=CNetObserver::ParseError）；
+  **0x10=游戏创建记录**（CNetEventGameCreate+POOL/NONE 态机）。
+- 真档全流对拍判读闭：runA 组 723/0x22×722、A2 1420/1419、A3 1387/1386
+  ——与 E-0230 增补 6 登记计数逐一闭合；探针双跑同哈希 d8c4897a…。
+- 登记：e0219.md 增补节+索引行+摘要 e0219h-typed-dispatch.txt。
+
+### R14（2026-11-19 w36）B7 消费刀——走查器全流解锁+ReplayPlayback 全流对拍
+
+- replay.rs：next_load_group 极性勘误落地+typed 记录族装载
+  （typed_read/cstr_len/blob_u8/blob_u16 定界族；LoadGroup.others）；
+  PlaybackStop::UnprovenRecord 收窄至 0x30/0x31（元素读器未证不猜）；
+  cap 越限=EOF 哨兵止流并入 Truncated。
+- replay_driver.rs：typed 直方图入 PlaybackSummary（typed_records）；
+  with_start 缺省 0=全流回放（块 0 前缀可走查）；模块文档极性同步。
+- 测试：replay_playback_e0214 8/8——真档三档全流（组数/直方图/尾截断
+  终局对拍探针）+全流双跑 journal+summary 逐字节等值+合成向量极性重导
+  +typed 定界向量（0x10 全文法/0x1a/0x22 cap 越限/0x30 止步）。
+- 「单组一帧即止步」退役；melee_parity_e2e_b8 基线随全量回归核对。

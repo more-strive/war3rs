@@ -5,9 +5,10 @@
 //! 对合）；crc32 与块 deflate 复用在库实现（`save::crc32`〔E-0082，表 0x6fa69168
 //! 同源〕× `mpq::inflate::zlib_decompress`〔E-0043 zlib 1.1.3〕）。
 //! 块内命令流文法=外层帧 0x1e/0x1f 文法已闭合（E-0219 定谳①，见下
-//! [`RecordHead`] 段）；块 0 游戏信息族（子码 0x00-0x1d 逐型）与其余子码
-//! 记录体 schema 未证（E-0219 未决③/UNPROVEN u2）——回放走查域外即止，
-//! 不猜跳过量。
+//! [`RecordHead`] 段）；**记录层=bac0 typed 分派全表闭合**（E-0219 增补
+//! 2026-11-19 w36 判读刀：0x10/0x16/0x17/0x19/0x1a/0x1b/0x1c/0x20/0x21/0x22/
+//! 0x23/0x2f typed 读器逐型定谳+装载循环极性勘误——装完一条 0x1f 含尾退出、
+//! 非 0x1f 记录续读；0x30/0x31 元素读器未取=域外止步不猜）。
 
 use crate::mpq::inflate::zlib_decompress_segment;
 use crate::save::crc32;
@@ -386,8 +387,8 @@ pub const SUBCODE_TIME_EVENT: u8 = 0x1e;
 pub const SUBCODE_TIME_SLOT: u8 = 0x1f;
 
 /// 外层记录帧头：`[子码 byte][0x1e/0x1f：载荷字节数 N u16 LE][载荷 N 字节]`
-/// （刀16 定谳）。仅 0x1e/0x1f 帧带 N 域；其余子码帧头 1B，载荷定界属
-/// schema 域（bac0 逐 case 体，未证）不在本结构。
+/// （刀16 定谳）。仅 0x1e/0x1f 帧带 N 域；其余子码帧头 1B，载荷定界=
+/// typed 读器族（E-0219 增补 typed 全表，[`typed_body_len`]）不在本结构。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RecordHead {
     pub subcode: u8,
@@ -563,21 +564,20 @@ pub fn walk_frames(block: &[u8], pos: usize) -> Vec<(RecordHead, RecordPayload<'
     out
 }
 
-// ===== 回放读侧流走查（E-0219 定谳① bac0 装载语义 × E-0230 增补4 跨块连续； =====
-// ===== 2026-11-16 P2 录像回放刀，纯消费零新取证） ================================
+// ===== 回放读侧流走查（E-0219 定谳①+增补 typed 分派 × E-0230 增补4 跨块连续） =====
+// ===== 2026-11-16 P2 录像回放刀；2026-11-19 w36 判读刀极性勘误+typed 全流解锁 ========
 
 /// 回放流走查止步（结构化；引擎侧=止流/域外，**非错误**）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaybackStop {
-    /// 非 0x1e/0x1f 子码记录：帧文法唯 0x1e/0x1f 定谳（载荷 N u16 域存在，
-    /// [`RecordHead`]）；其余子码记录体定界 schema 未证（E-0219 UNPROVEN
-    /// u2/未决③——块 0 游戏信息族 0x00-0x1d 逐型未证；0x22 记录体 5B 由
-    /// 真档周期性强制、体未逐句）→ **不猜跳过量**，止步登记（子码+全流偏移）。
-    /// 真档形态：主流 11B 周期 `[1f|02 00|6d/6e 00][22 04 ??×4]`（E-0230
-    /// 增补6）——每条 0x1f 帧后必跟 0x22 记录，走查器单组最多一帧即止步。
+    /// typed 读器未闭合的子码记录（E-0219 增补 u8：**0x30/0x31**——元素读器
+    /// 6f83eaa0/6f83eac0 未取，语料缺席）→ **不猜跳过量**，止步登记
+    /// （子码+全流偏移）。其余子码 typed 文法已闭合（[`typed_body_len`]），
+    /// 0x22/0x10 不再落此面（旧口径退役——「单组一帧即止步」已解锁）。
     UnprovenRecord { subcode: u8, offset: usize },
-    /// 帧头（子码+N u16）或载荷在流尾截断（bac0 止流形：`env+0x628−env+0x62c
-    /// < N` → 游标=end+1；真档尾截尾 {2,3}B=0x1f 帧头前缀=记录中段截断，
+    /// 帧头（子码+N u16）/载荷/typed 体在流尾截断或 cap 越限（bac0 止流形：
+    /// 读原语置游标=end+1〔`env+0x62c = env+0x628+1`——截断与 blob/cstr
+    /// cap 越限同哨兵〕；真档尾截尾 {2,3}B=0x1f 帧头前缀=记录中段截断，
     /// E-0230 增补4——残量在未落盘的下一块缓冲）。
     Truncated { offset: usize },
 }
@@ -591,12 +591,12 @@ impl std::fmt::Display for PlaybackStop {
                     "子码 {subcode:#x} 记录体 schema 未证（偏移 {offset:#x}）"
                 )
             }
-            Self::Truncated { offset } => write!(f, "帧在流尾截断（偏移 {offset:#x}）"),
+            Self::Truncated { offset } => write!(f, "记录在流尾截断（偏移 {offset:#x}）"),
         }
     }
 }
 
-/// 装载组单帧（bac0 装链记录 `[子码][N u16][载荷 N]` 的走查投影）。
+/// 装载组单帧（bac0 帧路装链记录 `[子码][N u16][载荷 N]` 的走查投影）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StreamFrame<'a> {
     /// 外层帧头（子码+载荷长 N）。
@@ -610,61 +610,214 @@ pub struct StreamFrame<'a> {
     pub offset: usize,
 }
 
-/// 装载组（bac0 一次调用装载的记录集；E-0219 定谳① 循环旗标=(子码==0x1f)）：
-/// `[0x1f 帧]…[0x1e 帧]`（0x1f 续链、0x1e 断链**含尾**）或 `[0x1f 帧]…` 后
-/// 域外止步。组内帧序=流序。
+/// 非帧类型记录（bac0 typed 分派装载；E-0219 增补 typed 全表）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TypedRecord {
+    /// 子码（0x10/0x16/0x17/0x19/0x1a/0x1b/0x1c/0x20/0x21/0x22/0x23/0x2f
+    /// 或 default 域 <0x10/>0x31）。
+    pub subcode: u8,
+    /// 记录起点（全流偏移，含子码字节）。
+    pub offset: usize,
+    /// 消费字节数（含子码；default 分支=1——FUN_6f30e9c0 玩家态清理无体）。
+    pub len: usize,
+}
+
+/// 装载组（bac0 一次调用装载的记录集；E-0219 增补极性勘误：循环旗标
+/// =(子码==0x1f)，**装完一条 0x1f 含尾即退出装载循环；0x1e 与一切非 0x1f
+/// 记录续读**——原「0x1f 续链/0x1e 断链」倒置）。组内记录序=流序；
+/// 走查侧（ade0）在处理完一条 0x1e 或 0x1f 后 break（0x1e 留链）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadGroup<'a> {
+    /// 0x1e/0x1f 帧（命令帧）。
     pub frames: Vec<StreamFrame<'a>>,
-    /// 组尾全流偏移（下一组起点=末帧帧尾；止步时=止步子码位置原样）。
+    /// 非帧 typed 记录（0x22 缓存回声/0x10 游戏创建/…；走查分派=98d0 域，
+    /// 本结构只承载定界与审计）。
+    pub others: Vec<TypedRecord>,
+    /// 组尾全流偏移（下一组起点=末记录尾；止步时=止步位置原样）。
     pub end: usize,
-    /// 止步原因（None=组以 0x1e 断链或流尽自然收尾）。
+    /// 止步原因（None=组以 0x1f 含尾退出或流尽自然收尾）。
     pub stop: Option<PlaybackStop>,
 }
 
-/// 从全流明文 `pos` 起装载下一组（bac0 装载循环产品面）：
-/// 逐帧 `[子码][N u16 LE][载荷 N]`（仅 0x1e/0x1f 带文法），0x1f 续链、
-/// 0x1e 含尾断链；遇非 0x1e/0x1f 子码（记录体 schema 未证，不猜跳过量）
-/// 或截断（bac0 止流形）即止——已装载帧保留在组内。
+/// typed 读器族读取结果（bac0 typed 分派；见 [`typed_body_len`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TypedRead {
+    /// 体消费字节数（含子码字节）。
+    Len(usize),
+    /// default 分支：仅消费子码 1B（FUN_6f30e9c0）。
+    DefaultSkip,
+    /// 读器未闭合（0x30/0x31）——不猜。
+    Unproven,
+    /// 止流（截断/cap 越限——EOF 哨兵）。
+    Stop,
+}
+
+/// cstr 读原语定界（6f04dcb0）：NUL 含消费；cap 内无 NUL（或流先尽）=止流。
+fn cstr_len(stream: &[u8], pos: usize, cap: usize) -> Option<usize> {
+    let end = (pos + cap).min(stream.len());
+    stream[pos..end].iter().position(|&b| b == 0).map(|i| i + 1)
+}
+
+/// blob 读原语定界（6f83d410/6f83d4b0 族）：`[len u8][len 字节]`，len>cap=止流。
+fn blob_u8_len(stream: &[u8], pos: usize, cap: u8) -> Option<usize> {
+    let len = *stream.get(pos)? as usize;
+    if len > cap as usize {
+        return None;
+    }
+    stream.get(pos + 1..pos + 1 + len).map(|_| 1 + len)
+}
+
+/// blob 读原语定界（6f22f880/6f83d500 族）：`[len u16 LE][len 字节]`，len>cap=止流。
+fn blob_u16_len(stream: &[u8], pos: usize, cap: u16) -> Option<usize> {
+    let b = stream.get(pos..pos + 2)?;
+    let len = u16::from_le_bytes([b[0], b[1]]) as usize;
+    if len > cap as usize {
+        return None;
+    }
+    stream.get(pos + 2..pos + 2 + len).map(|_| 2 + len)
+}
+
+/// bac0 typed 分派单记录定界（E-0219 增补 typed 全表；跳表 0x6f30c0fc 索引
+/// subcode-0x10∈[0,0x21]，体级读器逐型定谳——摘要
+/// `evidence/summaries/e0219h-typed-dispatch.txt` 二节）。
+///
+/// 读原语：dword=6f04d4f0（4B）/byte=6f04d3b0/cstr=6f04dcb0（NUL 含消费或
+/// cap 封顶=EOF 哨兵）/blob=读 len（u8/u16）→cap 校验→读 len 字节。
+/// 返回值不含子码字节（[`TypedRead::Len`] 为**体+子码**合计——调用方直接
+/// 推进游标）。
+fn typed_read(stream: &[u8], pos: usize, subcode: u8) -> TypedRead {
+    // pos=子码后一字节；流先尽（连子码都读不到）由调用方先行处理。
+    let p = pos + 1;
+    let rd = |n: usize| -> Option<usize> { stream.get(p..p + n).map(|_| n) };
+    let body = match subcode {
+        // 0x10（6f83e290）：
+        // [dword][byte][cstr≤16][blob≤8][cstr≤32][cstr≤16][cstr≤128][dword×3]
+        0x10 => rd(4)
+            .and_then(|n| cstr_len(stream, p + n + 1, 16).map(|m| n + 1 + m))
+            .and_then(|n| blob_u8_len(stream, p + n, 8).map(|m| n + m))
+            .and_then(|n| cstr_len(stream, p + n, 32).map(|m| n + m))
+            .and_then(|n| cstr_len(stream, p + n, 16).map(|m| n + m))
+            .and_then(|n| cstr_len(stream, p + n, 128).map(|m| n + m))
+            .and_then(|n| rd4(stream, p + n).map(|m| n + m))
+            .and_then(|n| rd4(stream, p + n).map(|m| n + m))
+            .and_then(|n| rd4(stream, p + n).map(|m| n + m)),
+        // 0x16（6f83e450）：[byte][cstr≤16][blob≤8][dword]
+        0x16 => cstr_len(stream, p + 1, 16)
+            .and_then(|n| blob_u8_len(stream, p + 1 + n, 8).map(|m| n + m))
+            .and_then(|n| rd4(stream, p + 1 + n).map(|m| n + m))
+            .map(|n| 1 + n),
+        // 0x17（6f83e480）：[dword][byte][dword][dword]（12B 体）
+        0x17 => rd(4 + 1 + 4 + 4),
+        // 0x19（6f83e400→6f22f880）：[u16 L≤0x80][L 字节]
+        0x19 => blob_u16_len(stream, p, 0x80),
+        // 0x1a/0x1b/0x1c（6f83e280/410/3f0）：[dword]
+        0x1a | 0x1b | 0x1c => rd(4),
+        // 0x20（6f83e420→6f83d500）：[byte][u16 L≤0x100][L 字节]
+        0x20 => blob_u16_len(stream, p + 1, 0x100).map(|n| 1 + n),
+        // 0x21（6f83e540）：[byte][byte]
+        0x21 => rd(2),
+        // 0x22（6f83e780→6f83d4b0）：[len u8≤0x60][len 字节]（缓存回声 blob）
+        0x22 => blob_u8_len(stream, p, 0x60),
+        // 0x23（6f83e790）：[dword][blob≤0x60][cnt u8≤0x10][cnt 字节]
+        0x23 => blob_u8_len(stream, p + 4, 0x60)
+            .and_then(|n| {
+                let cnt = *stream.get(p + 4 + n)? as usize;
+                (cnt <= 0x10)
+                    .then(|| stream.get(p + 5 + n..p + 5 + n + cnt).map(|_| cnt))
+                    .flatten()
+                    .map(|c| n + 1 + c)
+            })
+            .map(|n| 4 + n),
+        // 0x2f（6f83e670）：[dword][dword]
+        0x2f => rd(4 + 4),
+        // 0x30/0x31：元素读器（6f83eaa0/6f83eac0）未取——不猜。
+        0x30 | 0x31 => return TypedRead::Unproven,
+        // default（<0x10 或 >0x31）：消费子码 1B+FUN_6f30e9c0（玩家态清理）。
+        _ => return TypedRead::DefaultSkip,
+    };
+    match body {
+        Some(n) => TypedRead::Len(n + 1), // +1=子码字节
+        None => TypedRead::Stop,
+    }
+}
+
+/// dword 定界助手（6f04d4f0）。
+fn rd4(stream: &[u8], pos: usize) -> Option<usize> {
+    stream.get(pos..pos + 4).map(|_| 4)
+}
+
+/// 从全流明文 `pos` 起装载下一组（bac0 装载循环产品面，E-0219 增补极性）：
+/// 逐记录 typed 分派（帧路 0x1e/0x1f=`[子码][N u16 LE][载荷 N]`，其余
+/// typed 读器族逐型定界），**装完一条 0x1f（含尾）退出**；0x1e 与一切非
+/// 0x1f 记录续读；遇未证子码（0x30/0x31，不猜跳过量）或止流（截断/cap
+/// 越限）即止——已装载记录保留在组内。
 pub fn next_load_group(stream: &[u8], pos: usize) -> LoadGroup<'_> {
     let mut frames = Vec::new();
+    let mut others = Vec::new();
     let mut cur = pos;
     let mut stop = None;
     loop {
         let Some(&subcode) = stream.get(cur) else {
             break; // 流尽（pos==len 或空流）
         };
-        if subcode != SUBCODE_TIME_EVENT && subcode != SUBCODE_TIME_SLOT {
-            stop = Some(PlaybackStop::UnprovenRecord {
-                subcode,
+        if subcode == SUBCODE_TIME_EVENT || subcode == SUBCODE_TIME_SLOT {
+            // 帧路（判读① 维持）：帧头 3B（子码+N u16）+载荷 N，不足即止流
+            //（bac0 end+1 形）。
+            let Some(head) = RecordHead::read_at(stream, cur) else {
+                stop = Some(PlaybackStop::Truncated { offset: cur });
+                break;
+            };
+            let n = head.payload_len.expect("0x1e/0x1f 帧头必带 N 域") as usize;
+            let Some(payload) = stream.get(cur + head.head_len()..cur + head.head_len() + n) else {
+                stop = Some(PlaybackStop::Truncated { offset: cur });
+                break;
+            };
+            frames.push(StreamFrame {
+                head,
+                payload,
+                checksum: time_event_checksum(subcode, payload),
                 offset: cur,
             });
-            break;
+            cur += head.head_len() + n;
+            if subcode == SUBCODE_TIME_SLOT {
+                break; // 0x1f 含尾退出（E-0219 增补极性勘误）
+            }
+            // 0x1e 续读（留链——ade0 走查侧才在 0x1e/0x1f 后 break）
+            continue;
         }
-        // 帧头 3B（子码+N u16）+载荷 N：不足即止流（bac0 end+1 形）。
-        let Some(head) = RecordHead::read_at(stream, cur) else {
-            stop = Some(PlaybackStop::Truncated { offset: cur });
-            break;
-        };
-        let n = head.payload_len.expect("0x1e/0x1f 帧头必带 N 域") as usize;
-        let Some(payload) = stream.get(cur + head.head_len()..cur + head.head_len() + n) else {
-            stop = Some(PlaybackStop::Truncated { offset: cur });
-            break;
-        };
-        frames.push(StreamFrame {
-            head,
-            payload,
-            checksum: time_event_checksum(subcode, payload),
-            offset: cur,
-        });
-        cur += head.head_len() + n;
-        if subcode == SUBCODE_TIME_EVENT {
-            break; // 0x1e 断链（含尾帧）
+        match typed_read(stream, cur, subcode) {
+            TypedRead::Len(len) => {
+                others.push(TypedRecord {
+                    subcode,
+                    offset: cur,
+                    len,
+                });
+                cur += len;
+            }
+            TypedRead::DefaultSkip => {
+                others.push(TypedRecord {
+                    subcode,
+                    offset: cur,
+                    len: 1,
+                });
+                cur += 1;
+            }
+            TypedRead::Unproven => {
+                stop = Some(PlaybackStop::UnprovenRecord {
+                    subcode,
+                    offset: cur,
+                });
+                break;
+            }
+            TypedRead::Stop => {
+                stop = Some(PlaybackStop::Truncated { offset: cur });
+                break;
+            }
         }
-        // 0x1f 续链
     }
     LoadGroup {
         frames,
+        others,
         end: cur,
         stop,
     }

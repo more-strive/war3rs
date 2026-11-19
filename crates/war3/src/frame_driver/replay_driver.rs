@@ -6,11 +6,15 @@
 //!
 //! ```text
 //! ReplayPlayback::push_frame(ts, sender_of)
-//!   ─▶ ①装载组走查 next_load_group（bac0 装载语义：0x1f 续链→0x1e 断链
-//!      含尾；非 0x1e/0x1f 子码记录/截断=结构化止步）
+//!   ─▶ ①装载组走查 next_load_group（bac0 装载语义，E-0219 增补极性：
+//!      装完一条 0x1f 含尾退出、非 0x1f 记录续读；typed 记录族
+//!      〔0x10/0x19/0x1a/0x1b/0x1c/0x22/…〕逐型定界装载；0x30/0x31 或
+//!      截断=结构化止步）
 //!   ─▶ ②逐帧 ChainRecord::from_replay_frame 入链（FUN_6f30b940 装载锚）
 //!      + 链步进（FUN_6f310f20 形→走查/计量/泵：批次→命令→fire/抑制；
-//!      一帧一 push 一 step=流序保序，U5「一步一记录」承载同款）
+//!      一帧一 push 一 step=流序保序，U5「一步一记录」承载同款）；
+//!      非帧 typed 记录（0x22 缓存回声/0x10 游戏创建族）走查分派=98d0
+//!      运行期域——本驱动计数入结算（typed 直方图），不伪造命令语义
 //!   ─▶ ③暂停投影（fired 0x01/0x02 ↔ game_input::replay_command_toggle
 //!      ——命令锚定视图，非 GAME_STATE 机）
 //!   ─▶ ④journal 落档
@@ -20,12 +24,14 @@
 //!
 //! # 证据链（纯消费）
 //!
-//! - **E-0219 定谳①**（bac0 装载：`[子码][N u16][载荷 N]`、循环旗标=
-//!   (子码==0x1f)——0x1f 续链/0x1e 断链/其余子码单条即出；止流 end+1）；
-//!   事实①（FUN_6f30ff00 顶层帧泵 param_1=时间戳帧驱动、+0x224c 帧增量
-//!   ——固定帧步进面；记录对象 `{+8 数据,+0xc 长,+0x14 slot,+0x15 泵旗标}`）；
-//!   事实③（录像回放=0x1f 路驱动：走查体 case 0x1e→FUN_6f310c80(store,
-//!   uVar5,0)/case 0x1f→(…,1)，uVar5=[env+0x610]）。
+//! - **E-0219 定谳①+增补（w36 判读刀）**（bac0 装载=typed 子码分派：帧路
+//!   0x1e/0x1f=`[子码][N u16][载荷 N]` 维持、其余子码 typed 读器族逐型；
+//!   **循环极性勘误：装完一条 0x1f 含尾退出、0x1e 与非 0x1f 记录续读**；
+//!   止流 end+1〔截断与 cap 越限同哨兵〕）；事实①（FUN_6f30ff00 顶层帧泵
+//!   param_1=时间戳帧驱动、+0x224c 帧增量——固定帧步进面；记录对象
+//!   `{+8 数据,+0xc 长,+0x14 slot,+0x15 泵旗标}`）；事实③（录像回放=0x1f
+//!   路驱动：走查体 case 0x1e→FUN_6f310c80(store,uVar5,0)/case 0x1f→(…,1)，
+//!   uVar5=[env+0x610]）。
 //! - **E-0210 刀G**（泵 param_2=玩家槽位透传，实参二源 {0, env+0x610}；
 //!   槽 0=门控带、非零槽=全通；A 段记录布局+`uVar5=+0x15!=0?env+0x610:0`）
 //!   × 刀E C 段（**录像态旗标 `env+0xbe4==1`**：uVar5==0 ∧ slot∈再串行化
@@ -33,7 +39,8 @@
 //! - **E-0214 增补段/E-0230**（真档流形态：块=zlib 分段非记录边界跨块连续；
 //!   主流 11B 周期 `[1f|02 00|6d/6e 00][22 04 ??×4]` 每条 0x1f 帧后必跟
 //!   0x22 记录〔E 段 0x1f→CDataStoreCache<97> 缓存为 0x22 的文件侧形态〕
-//!   ——schema 未证即结构化止步，不猜跳过量）。
+//!   ——**schema 已闭（E-0219 增补 typed 分派）全流装载**；0x30/0x31 未证
+//!   止步不猜）。
 //! - **E-0213 面②**（0x01/0x02 暂停命令对）× E-0231 事实F（PLAYING→
 //!   PAUSING→PAUSED=世界域 GAME_STATE 机，**不在本驱动复刻**）。
 //!
@@ -66,7 +73,7 @@ use crate::replay::{next_load_group, PlaybackStop};
 pub enum PlaybackState {
     /// 回放中（流未尽、无止步）。
     Running,
-    /// 结构化止步（非 0x1e/0x1f 记录 schema 未证/流尾截断——引擎侧=域外/
+    /// 结构化止步（0x30/0x31 读器未证/流尾截断或 cap 越限——引擎侧=域外/
     /// 止流非错误，产品面=不可继续边界）。
     Stopped(PlaybackStop),
     /// 泵流错误（StreamError/Decode——装配面畸形，结构化上抛不静默；
@@ -104,6 +111,9 @@ pub struct PlaybackSummary {
     pub groups: usize,
     /// 装载帧总数（0x1e/0x1f 记录）。
     pub stream_frames: usize,
+    /// 非帧 typed 记录直方图（子码→计数；0x22 缓存回声/0x10 游戏创建族等，
+    /// E-0219 增补 typed 分派——走查分派=98d0 运行期域，此处只计数审计）。
+    pub typed_records: BTreeMap<u8, u32>,
     /// fire 命令计数（按命令名；COMMANDS 70 表名域）。
     pub fired: BTreeMap<&'static str, u32>,
     /// 抑制计数（按原因；泵门面结构化分类）。
@@ -128,6 +138,7 @@ pub struct ReplayPlayback {
     frames: u64,
     groups: usize,
     stream_frames: usize,
+    typed_records: BTreeMap<u8, u32>,
     fired: BTreeMap<&'static str, u32>,
     suppressed: BTreeMap<SuppressReason, u32>,
     journal: Vec<PlaybackFrameReport>,
@@ -150,6 +161,7 @@ impl ReplayPlayback {
             frames: 0,
             groups: 0,
             stream_frames: 0,
+            typed_records: BTreeMap::new(),
             fired: BTreeMap::new(),
             suppressed: BTreeMap::new(),
             journal: Vec::new(),
@@ -198,6 +210,7 @@ impl ReplayPlayback {
             frames: self.frames,
             groups: self.groups,
             stream_frames: self.stream_frames,
+            typed_records: self.typed_records.clone(),
             fired: self.fired.clone(),
             suppressed: self.suppressed.clone(),
             round_count: self.chain.metering().round_count,
@@ -231,6 +244,9 @@ impl ReplayPlayback {
             group_frames = group.frames.len();
             let group_end = group.end;
             let group_stop = group.stop;
+            for other in &group.others {
+                *self.typed_records.entry(other.subcode).or_insert(0) += 1;
+            }
             for f in &group.frames {
                 let record = ChainRecord::from_replay_frame(f.head.subcode, f.payload);
                 self.chain.push(record);
