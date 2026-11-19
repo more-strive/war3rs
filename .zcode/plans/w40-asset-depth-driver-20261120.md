@@ -107,3 +107,31 @@ model_lights.rs）、mapload/war3map 格式解析、audio.rs、tests；render/mo
 - **清理状态**：本窗冻结树（w40-frz×2）与重放树（w40-mv×2）均已拆；
   w40 worktree **保留不拆**——多会话共用中（w42/w43 等仍在途），拆除
   将损他窗作业；testdata Junction 保留。主树哨兵开工时 clean。
+
+### R4（续轮·A2 沿留消化：九 dword 位型定谳+值投影，2026-11-20）
+
+- 面选：用户令继续→A2 沿留三洞（挂入站/九 dword 映射/RIBB 绘制）。
+- bm/bn 两 job：ead80 全尸=九 dword 位型全闭合（[1]/[7]/[8] 计算面与
+  flush 面同域双用定谳）；139620 走查器+bc20 粒子绘制体+13a0e0 分发全尸
+  （RIBB 三路负观察）；read_bytes 0x6fbba15c 全零（.bss）→CPriorityQ
+  vftable 须走 0x6f002fb0 asm 立即数（挂入站沿留下轮）。
+- 消费刀：scene_lights.rs 域表重构+to_light_state 值投影（R2 边界解除）。
+- 验证：lib 7/7+集成 3/3+全量冻结树（0435d4cc 基）PS_EXIT=0+281 ok 段。
+- 撞面记录：本轮开工前全目录 grep（R3 教训执行）——ead80 在 e0234
+  沿留未深读=真空洞零撞面。
+
+### R5（续轮·挂入站向量班 bo/bp，纯取证，2026-11-20）
+
+- vftable=0x6f95d4ac 直证（FUN_6f002fb0 asm @0x6f003007）；xrefs 四站
+  +六槽表在档（槽1=.rdata 指针=非标准 vtable 形）；FUN_6f198c00 勘正
+  =发射器遍历门（aq..au 口径勘正）；FUN_6f19dff0=模型绘制前态准备；
+  RIBB 绘制体三路负观察加深。落 main=a515c540。
+- 挂入站体级沿留（下一向量=FUN_6f0cb500 全尸+槽函数逐体）；RIBB 绘制
+  下一向量=世界渲染带（0x6f73a830 域）。
+
+## 续轮总记（2026-11-20 R4+R5 收轮）
+
+- 用户令「继续」后两轮：R4（b317409e→重放 70968098：九 dword 位型
+  定谳+scene_lights 域表重构+to_light_state 值投影）+R5（a515c540：
+  vftable 定位+勘正两则+负观察）。A2 残面收敛为：挂入站体级/RIBB
+  绘制体/[10] 消费方/cc0e0 参数域——皆有显式下一向量在档。
