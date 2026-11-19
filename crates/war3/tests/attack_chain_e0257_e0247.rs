@@ -849,3 +849,19 @@ fn r5_slot_select_assembly_bases() {
         &[0x6f3f_8930, 0x6f3f_6a50, 0x6f3f_6a00]
     );
 }
+
+/// E-0257 增补四：瀑布门+位组装+码族锚。
+#[test]
+fn r6_gate_waterfall_anchors() {
+    use war3::world_runtime::attack_chain::{
+        ATTACK_GATE_CODES, FN_ATTACK_GATE_WATERFALL, FN_BITS_ASSEMBLER,
+    };
+    assert_eq!(FN_ATTACK_GATE_WATERFALL, 0x6f68_aa30);
+    assert_eq!(FN_BITS_ASSEMBLER, 0x6f69_1240);
+    assert_eq!(ATTACK_GATE_CODES.len(), 14);
+    assert!(
+        ATTACK_GATE_CODES.contains(&0xdd)
+            && ATTACK_GATE_CODES.contains(&0)
+            && ATTACK_GATE_CODES.contains(&0xcd)
+    );
+}

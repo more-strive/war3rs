@@ -1147,3 +1147,18 @@ pub const FN_EFFECT_TAIL: u32 = 0x6f3f_6cc0;
 /// FUN_6f3f6a50·6f6a00 承 case3/8〔case8=+0x94..0x9c 三零元，
 /// a/b=Execute 内 0x200 位分流对〕）。
 pub const EFFECT_ASSEMBLY_BASES: &[u32; 3] = &[0x6f3f_8930, 0x6f3f_6a50, 0x6f3f_6a00];
+/// 攻击允许位掩码瀑布门（E-0257 增补四：FUN_6f68aa30——ECX=
+/// [`FN_BITS_ASSEMBLER`] 组装位串〔寄存器参，Ghidra cdecl 渲染不可
+/// 见〕→FUN_6f68c7b0 归一化交→位段缺→返回码族；全过=0）。
+pub const FN_ATTACK_GATE_WATERFALL: u32 = 0x6f68_aa30;
+/// 攻击条件位组装体（FUN_6f691240：自目标大位串——[this+0x248]
+/// 三位段〔0x20→0x20000000/8→0x8000000/0x80→0x80000000〕+
+/// [this+0x33]∈A..Z→0x400000+0x1000000 族；非自目标→vt+0x114/0x13c
+/// 小位串）。
+pub const FN_BITS_ASSEMBLER: u32 = 0x6f69_1240;
+/// 瀑布门返回码族（FUN_6f68aa30 位段缺臂——0/0xdd 无能力位/0xf
+/// 目标旗/0xcd 资源门/0x72/0x5c/0x96/0x97/0x9b/0x9c/0x9d/0x9e 位段
+/// 缺族；0x36/0xbc=槽选择双旗体驱动）。
+pub const ATTACK_GATE_CODES: &[u32] = &[
+    0x00, 0x0f, 0x5c, 0x72, 0x96, 0x97, 0x9b, 0x9c, 0x9d, 0x9e, 0xbc, 0xcd, 0xdd, 0x36,
+];
