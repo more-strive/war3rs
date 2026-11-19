@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0296 e——CD-key 值表全量 256B（0x6f9563f0..0x6f9564ef——b 刀仅读 32B+d 刀窗口 160B；全量后转录零新 job）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9563f0", "length": 256 } }
+ ]
+}

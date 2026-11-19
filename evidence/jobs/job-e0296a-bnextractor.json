@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0296 a——BN 可用门提取器四原语体（FUN_6f0545c0 内层：FUN_6f054450 前置/FUN_6f0544c0 滚动校验步/FUN_6f054770/FUN_6f054500——E-0190① 仅外壳在档；闭后=FUN_6f029ab0 谓词可全量转录落码=控件使能域消费刀解锁）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f054450", "0x6f0544c0", "0x6f054770", "0x6f054500"] } }
+ ]
+}

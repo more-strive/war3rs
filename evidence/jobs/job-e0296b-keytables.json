@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0296 b——CD-key 验证两表字节（FUN_6f054450 值表 DAT_6f9563f0[26]+FUN_6f054770 GF 表 UNK_6f956210[0x2d0+]——a 判读 local_c 0x1d0 起步进 0x10 共 30 子段×0x100 寻址，读 0x320 覆盖）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f9563f0", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f956210", "length": 800 } }
+ ]
+}

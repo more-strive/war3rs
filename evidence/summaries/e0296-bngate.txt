@@ -1,0 +1,32 @@
+PASS ① asm-rec2 提取输入=第二记录（基+0x20）
+PASS ① asm-cmp13 出参 A==0x13
+PASS ① asm-setz 返回=(出参A==0x13)
+PASS ① asm-outa EDX=出参 A 槽
+PASS ① glue-load 记录装载
+PASS ① glue-count 计数域==2 门
+PASS ① glue-extract 提取调用
+PASS ② shell-loop 52 字节累加循环
+PASS ② shell-outs 三出参：A=top>>10/B=拼接/C=低 12B
+PASS ③ digitize-pos 位置游走 (pos+0x7b5)%52
+PASS ③ digitize-base5 v/5·v%5 基 5 对写入
+PASS ③ digitize-26 26 字符输入
+PASS ③ digitize-table 值表基址
+PASS ④ muladd 肢×乘数+进位（乘数=寄存参）
+PASS ④ muladd-carry 进位=高 32 位
+PASS ④ muladd-down 肢自顶向下
+PASS ⑤ gf-table GF 表基址
+PASS ⑤ gf-subtables 0x1d0 起 0x10 步子段
+PASS ⑤ gf-xor 双查表 XOR 混合 30 轮
+PASS ⑥ shuffle-120 0x78=120 位循环
+PASS ⑥ shuffle-walk 源索引游走 +0xb/−0x6d/−0x62
+PASS ⑥ shuffle-src 源=4 dword 窗
+PASS ⑦ valtab-len 
+PASS ⑦ valtab-entries 25 大写+小写镜像（2→0..Z→24），共 44 项
+PASS ⑧ gf-len 覆盖 0x2d0 需求（0x1d0+0x100）
+PASS ⑧ gf-head 首 8 字节
+PASS ⑧ gf-sub 0x1d0 子段在场
+PASS ⑨ store-append 0x20 步追加+计数域
+PASS ⑨ store-marker 标记串比较
+PASS ⑨ store-reads 0x20/0x40 两记录形
+
+TOTAL 30/30 PASS

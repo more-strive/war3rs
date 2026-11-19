@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0296 c——FUN_6f029ab0 本体（BN 可用门 glue：E-0180 汇编级在档但无伪码——转录需要钉记录索引/三出参比较面/返回支）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f029ab0", "0x6f3134d0"] } }
+ ]
+}
