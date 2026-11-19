@@ -271,6 +271,153 @@ impl EventRuntime {
     }
 }
 
+// ─────────────────────────
+// E-0289 消费：偏好→控件初值装载模型（FUN_6f295030 装载主体——Options
+// 槽55 装载尾站；与 OPTIONS_OK_DIFF_PAIRS/BARE_IDS 双向互证）
+// ─────────────────────────
+
+/// 装载主体锚（E-0289⑤）。
+pub const PREFS_INIT_BODY_VA: u32 = 0x6f29_5030;
+/// 偏好单例确保前置（FUN_6f023e00——装载首步；E-0289①）。
+pub const PREFS_SINGLETON_ENSURE_VA: u32 = 0x6f02_3e00;
+
+/// 装载步骤类型（E-0289⑤ 四类原语族）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrefsInitKind {
+    /// 滑条：`FUN_6f0ab3b0(float(abs(v)),1)`（&DAT_6f9517c0 符号索引=abs 形）。
+    Slider,
+    /// 复选：v==0→已选则 FUN_6f0bf2f0(0x20) 反选；v≠0→未选则
+    /// FUN_6f0be2d0(0x20) 选中；**仅翻转发 FUN_6f0ac320 音频**。
+    Checkbox,
+    /// 列表选择：`FUN_6f0b41a0(v)`。
+    ListSelect,
+    /// 文本：Ordinal_578(buf,0x20,fmt,v)+FUN_6f0b0450(buf,1)。
+    Text,
+    /// 四联音量 {0,1,2,3}→FUN_6f29be20（体未投〔E-0289 未决①〕）。
+    QuadVolume,
+}
+
+/// **装载序全表**（FUN_6f295030 体序逐点——**单表按原体序**，滑条/复选/
+/// 列表按 id 域交错）。
+pub const OPTIONS_INIT_SEQUENCE: [(u32, PrefsInitKind); 32] = [
+    (0x27, PrefsInitKind::Slider),
+    (0x28, PrefsInitKind::Checkbox),
+    (0x29, PrefsInitKind::Slider),
+    (0x2a, PrefsInitKind::Checkbox),
+    (0x2b, PrefsInitKind::Checkbox),
+    (0x3b, PrefsInitKind::Checkbox),
+    (0x2d, PrefsInitKind::Checkbox),
+    (0x3d, PrefsInitKind::Checkbox),
+    (0x2f, PrefsInitKind::Text),
+    (0x4e, PrefsInitKind::ListSelect),
+    (0x3f, PrefsInitKind::Checkbox),
+    (0, PrefsInitKind::QuadVolume),
+    (5, PrefsInitKind::Slider),
+    (6, PrefsInitKind::ListSelect),
+    (7, PrefsInitKind::ListSelect),
+    (8, PrefsInitKind::ListSelect),
+    (0xb, PrefsInitKind::ListSelect),
+    (0xc, PrefsInitKind::ListSelect),
+    (0xe, PrefsInitKind::ListSelect),
+    (0xf, PrefsInitKind::ListSelect),
+    (0x15, PrefsInitKind::ListSelect),
+    (0x1a, PrefsInitKind::Checkbox),
+    (0x1b, PrefsInitKind::Slider),
+    (0x1c, PrefsInitKind::Checkbox),
+    (0x1d, PrefsInitKind::Slider),
+    (0x1e, PrefsInitKind::Checkbox),
+    (0x1f, PrefsInitKind::Checkbox),
+    (0x20, PrefsInitKind::Checkbox),
+    (0x21, PrefsInitKind::Checkbox),
+    (0x19, PrefsInitKind::Checkbox),
+    (0x18, PrefsInitKind::Checkbox),
+    (0x17, PrefsInitKind::ListSelect),
+];
+
+/// vt+0x10c 写槽尾段（前四虚调 0x1c 值→{+0x274,+0x280,+0x284,+0x288}；
+/// 第 5=+0x27c 承载 0x1a 值；后两=复选读回刷新形不入表）。
+pub const OPTIONS_INIT_VT10C_SLOTS: [(u32, u32); 5] = [
+    (0x274, 0x1c),
+    (0x280, 0x1c),
+    (0x284, 0x1c),
+    (0x288, 0x1c),
+    (0x27c, 0x1a),
+];
+
+/// 装载事件（FUN_ 族形状级承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrefsInitEvent {
+    /// 首步：FUN_6f023e00 单例确保。
+    SingletonEnsured,
+    /// 滑条：abs(v) 值装载。
+    SliderSet { id: u32, value: i32 },
+    /// 复选翻转（门=控件当前态≠目标态；翻转才发音频 FUN_6f0ac320）。
+    CheckboxFlipped { id: u32, on: bool, audio: bool },
+    /// 复选已匹配（零动作）。
+    CheckboxMatched { id: u32 },
+    /// 列表选择。
+    ListSelected { id: u32, value: i32 },
+    /// 文本格式化装载。
+    TextFormatted { id: u32, value: i32 },
+    /// 四联音量。
+    QuadVolumeSet { values: [i32; 4] },
+    /// vt+0x10c 写槽（slot 偏移，承载 src_id 值）。
+    Vt10cWrite { slot: u32, src_id: u32, value: i32 },
+}
+
+/// 装载序执行（FUN_6f295030 消费端形状）。`read`=偏好读（FUN_6f023ed0 形）、
+/// `checkbox_state`=控件当前态（翻转门输入——装载时控件态=FDF 缺省）。
+pub fn apply_options_prefs_init(
+    read: &dyn Fn(u32) -> i32,
+    checkbox_state: &dyn Fn(u32) -> bool,
+    log: &mut Vec<PrefsInitEvent>,
+) {
+    log.push(PrefsInitEvent::SingletonEnsured);
+    for &(id, kind) in OPTIONS_INIT_SEQUENCE.iter() {
+        match kind {
+            PrefsInitKind::Slider => {
+                let v = read(id);
+                log.push(PrefsInitEvent::SliderSet { id, value: v.abs() });
+            }
+            PrefsInitKind::Checkbox => {
+                let on = read(id) != 0;
+                if checkbox_state(id) != on {
+                    log.push(PrefsInitEvent::CheckboxFlipped {
+                        id,
+                        on,
+                        audio: true,
+                    });
+                } else {
+                    log.push(PrefsInitEvent::CheckboxMatched { id });
+                }
+            }
+            PrefsInitKind::ListSelect => {
+                log.push(PrefsInitEvent::ListSelected {
+                    id,
+                    value: read(id),
+                });
+            }
+            PrefsInitKind::Text => {
+                log.push(PrefsInitEvent::TextFormatted {
+                    id,
+                    value: read(id),
+                });
+            }
+            PrefsInitKind::QuadVolume => {
+                let values = [read(0), read(1), read(2), read(3)];
+                log.push(PrefsInitEvent::QuadVolumeSet { values });
+            }
+        }
+    }
+    for &(slot, src_id) in OPTIONS_INIT_VT10C_SLOTS.iter() {
+        log.push(PrefsInitEvent::Vt10cWrite {
+            slot,
+            src_id,
+            value: read(src_id),
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -429,5 +576,90 @@ mod tests {
                 ][i]
             );
         }
+    }
+
+    /// E-0289 消费：装载序全表域计数+OK 11 对互证（装载 id 集⊇写回集）。
+    #[test]
+    fn prefs_init_table_domains_and_ok_parity() {
+        let sliders = OPTIONS_INIT_SEQUENCE
+            .iter()
+            .filter(|(_, k)| matches!(k, PrefsInitKind::Slider))
+            .count();
+        let checkboxes = OPTIONS_INIT_SEQUENCE
+            .iter()
+            .filter(|(_, k)| matches!(k, PrefsInitKind::Checkbox))
+            .count();
+        let lists = OPTIONS_INIT_SEQUENCE
+            .iter()
+            .filter(|(_, k)| matches!(k, PrefsInitKind::ListSelect))
+            .count();
+        assert_eq!((sliders, checkboxes, lists), (5, 15, 10));
+        assert_eq!(OPTIONS_INIT_SEQUENCE.len(), 32);
+        assert_eq!(OPTIONS_INIT_SEQUENCE[11], (0, PrefsInitKind::QuadVolume));
+        // 互证：OK 11 对偏好 id（含裸 4 枚）全部在装载表内（双向闭合）。
+        let init_ids: Vec<u32> = OPTIONS_INIT_SEQUENCE.iter().map(|(id, _)| *id).collect();
+        for &(_, pref) in OPTIONS_OK_DIFF_PAIRS.iter() {
+            assert!(init_ids.contains(&pref), "偏好 {pref:#x} 装载侧缺席");
+        }
+        for &bare in OPTIONS_OK_BARE_IDS.iter() {
+            assert!(init_ids.contains(&bare), "裸 id {bare:#x} 装载侧缺席");
+        }
+    }
+
+    /// E-0289 消费：装载序执行门（翻转门两态+滑条 abs+首步单例确保+尾 vt10c）。
+    #[test]
+    fn prefs_init_apply_gates() {
+        // 缺省偏好（全 0）+控件全未选：复选全 Matched（零翻转零音频）。
+        let mut log = Vec::new();
+        apply_options_prefs_init(&|_| 0, &|_| false, &mut log);
+        assert!(matches!(
+            log.first(),
+            Some(PrefsInitEvent::SingletonEnsured)
+        ));
+        assert_eq!(
+            log.iter()
+                .filter(|e| matches!(e, PrefsInitEvent::CheckboxMatched { .. }))
+                .count(),
+            15
+        );
+        assert_eq!(
+            log.iter()
+                .filter(|e| matches!(e, PrefsInitEvent::CheckboxFlipped { .. }))
+                .count(),
+            0
+        );
+        // 四联与 vt10c 尾（5 槽）。
+        assert!(log.iter().any(|e| matches!(
+            e,
+            PrefsInitEvent::QuadVolumeSet { values } if *values == [0, 0, 0, 0]
+        )));
+        assert_eq!(
+            log.iter()
+                .filter(|e| matches!(e, PrefsInitEvent::Vt10cWrite { .. }))
+                .count(),
+            5
+        );
+        // 翻转门+abs：偏好 0x28=1（控件未选→翻转发音频）；0x27=-7→abs 7。
+        let mut log2 = Vec::new();
+        apply_options_prefs_init(
+            &|id| match id {
+                0x28 => 1,
+                0x27 => -7,
+                _ => 0,
+            },
+            &|_| false,
+            &mut log2,
+        );
+        assert!(log2.iter().any(|e| matches!(
+            e,
+            PrefsInitEvent::CheckboxFlipped {
+                id: 0x28,
+                on: true,
+                audio: true
+            }
+        )));
+        assert!(log2
+            .iter()
+            .any(|e| matches!(e, PrefsInitEvent::SliderSet { id: 0x27, value: 7 })));
     }
 }
