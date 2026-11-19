@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0297 t——'SPN'/'SPL'/'UBR' 魔数常量写站直击（w34 R21；E-0297 未决⑤ 决定性向量）：FUN_6f186a90 尾段定谳=vt 槽23/24 回调转发（param_2/param_3 经 FUN_6f1a5f90/6f1a5eb0 解析）无打标——内容对象头 4CC 标签的赋值站=装载侧常量写。search_bytes 'C7 ?? 53 50 4E 00'（mov [reg],'SPN'）+'C7 ?? 53 50 4C 00'（'SPL'）+'C7 ?? 55 42 52 00'（'UBR'）——命中即打标站。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "search_bytes", "args": { "pattern": "C7 ?? 53 50 4E 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "C7 ?? 53 50 4C 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "C7 ?? 55 42 52 00" } },
+  { "tool": "search_bytes", "args": { "pattern": "C7 ?? 4D 52 46 00" } }
+ ]
+}

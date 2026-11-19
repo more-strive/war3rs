@@ -1,0 +1,7 @@
+[档] War3Patch.mpq listfile=768 首扇区不可读=0
+[档] War3xLocal.mpq listfile=1133 首扇区不可读=0
+[档] War3x.mpq listfile=5841 首扇区不可读=25
+[档] war3.mpq listfile=10682 首扇区不可读=34
+
+[七臂魔数命中合计] 0
+  （全语料零命中——七臂内容标签非文件头面〔或非 zlib 首扇区〕）
