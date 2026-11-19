@@ -580,3 +580,22 @@
 - **消费刀（LOGO-EMIT-SKIP 退役）维持阻塞**：Logo 条目定位值（装载记录平移 3 dword）依赖未决⑤（菜单带 'SPN' 喂入站）——按纪律不猜定位值不接线。
 - DoD 复核（第 18-20 轮）：D1/D3/D5 绿维持（索引 294 条+纪律回归 5/5×4）；D2 维持（Logo 未落屏——取证大幅推进但定位值未闭）；D4 未动（REPRO 基线 c320b1ed 沿留）；D6 待外部。
 - **下一轮建议**：①FUN_6f186a90 后段逐句+0x6f09c6ea/0x6f0bf37e 邻站（'SPN' 打标站）→未决⑤ 闭→Logo 消费刀；②备选=E-0295 未决②（+0x108 创建方）/w33 小体批/CLoading 装载接线；③运行期 CSpawn 带转储（他机/用户配合口径）可直接钉条目平移值。
+
+## 第 21 轮（2026-11-19，w34 续——打标站双负观察；Logo 阻塞面停追）
+
+- 取证批 **E-0297 增补五**（job e0297t+探针 probe_e0297u_magicscan）/提交 **edfa29c8**：
+  - 代码侧负观察：'SPN'/'SPL'/'UBR'/'MRF' 四魔数 mov-imm 形全档零命中（标签非立即数写形）；
+  - 语料侧负观察：四档全语料首扇区扫描（18,357 档可读+59 非 zlib 注记）七臂魔数零命中；
+  - 生效档字节复核：MainMenu.fdf L12-15 Logo 零 Width/Height（E-0295⑫ 复核成立）；
+  - **未决⑤ 残余=寄存器中转写/回调解析体；本窗停止追逐**（四轮未闭），Logo 消费刀维持证据阻塞，转备选面。
+- 坑实录：`git rebase | tail` 管道掩盖冲突退出码→冲突态继续 CAS——CAS 守卫（no-op 落原值）零损失拦截；配方=rebase 显式 exit 码+CAS 前核 status。
+
+## 第 22 轮（2026-11-19，w34 续——备选面 w33 小体批三 callee 收口+消费刀）
+
+- 取证 **E-0286 增补 e0286b**（1 job；查库先行=e123a 三壳在库零重投）+消费刀/提交 **429ced3a**（CAS 一竞速 rebase 落）：
+  - **Skirmish Cancel=直切族第四员**（FUN_6f2c8cd0 门 +0x1d4&1→FUN_6f2e45e0(4)：目标写 +0x270 异槽+离场旗清+屏乐；case0xe 0x6f2d4200=同族 caller 勘正）；
+  - **Campaign BackButton callee 闭**（FUN_6f2ee7a0(-1/-2) 全尸：mode 双站写 glue+0x3d8——-1 不直切+timer tag0x13 延迟路/-2=FUN_6f2e5ca0 直切+屏乐 tag0x11）；
+  - 消费：SKIRMISH_CANCEL_CASE+route 屏 5 case0x0c→direct_switch(4)+ext 测试扩展+menuflow page_matrix 断言随证据更新（Cancel→SP）。
+- 验证：`war3rs.ps1 test` 277 套件全 ok/0 FAILED/EXIT=0（裸跑原始退出码）+终树触及套件复验（ext 11/11+index 5/5+skirmish 16/16+lib page_matrix 1/1）。
+- DoD 复核（第 21-22 轮）：D1 绿再推进（Skirmish Cancel 返回路闭合）；D3 维持；D5 绿（索引 295 条纪律 5/5）；D2 维持（Logo 阻塞登记）；D4 未动；D6 待外部。
+- 下一轮建议：①Logo 主线=未决⑤ 残余（回调解析体 FUN_6f1a5f90/6f1a5eb0+寄存器中转写站）或运行期 CSpawn 带转储（他机/用户配合）——公式面（透视/渲染序/条目布局）已全就绪只差定位值；②备选=Campaign -2 支 FUN_6f2e5ca0 内 -1/-2 解析（E-0273 域）/CLoading 装载接线/E-0295 未决②。
