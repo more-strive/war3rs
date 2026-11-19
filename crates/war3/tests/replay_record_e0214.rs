@@ -16,9 +16,9 @@
 use std::path::{Path, PathBuf};
 
 use war3::replay::{
-    next_batch, parse, walk_frames, BatchInput, RecordError, RecordOutcome, RecordPhase, Recorder,
-    RecorderState, W3gBuilder, LAST_REPLAY_DIR, LAST_REPLAY_NAME, MAGIC_PX3W, SUBCODE_TIME_EVENT,
-    SUBCODE_TIME_SLOT, TEMP_REPLAY_FILE, VERSION,
+    next_batch, next_load_group, parse, walk_frames, BatchInput, RecordError, RecordOutcome,
+    RecordPhase, Recorder, RecorderState, W3gBuilder, LAST_REPLAY_DIR, LAST_REPLAY_NAME,
+    MAGIC_PX3W, SUBCODE_TIME_EVENT, SUBCODE_TIME_SLOT, TEMP_REPLAY_FILE, VERSION,
 };
 
 const CORPUS: &str = concat!(
@@ -579,4 +579,51 @@ fn block_width_auto_seal_corpus_shape() {
     let outcome2 = rec2.finish().expect("收尾 2");
     assert_eq!(outcome.bytes, outcome2.bytes, "确定性字节");
     assert_eq!(rec2.steps(), rec.steps(), "五步序留痕确定");
+}
+
+/// w36 R18：0x22 回声写方（push_round_hash）——真档主流 11B 周期形态对齐。
+/// 引擎面（E-0219 增补二 u9）：0x1f 帧后 [env+0x1c64] 回合哈希 dword 经
+/// CDataStoreCache<97> 落 [0x22][04][hash LE]；哈希值=宿主显式供给
+/// （FUN_6f3130c0 五项 rotl3 折叠=运行期域，公式在档）。
+#[test]
+fn recorder_round_hash_echo_true_form() {
+    let mut rec = Recorder::new();
+    rec.begin(None, 0x1b, MAGIC_PX3W, true).expect("开录");
+    let hashes = [0x8c01_701fu32, 0x0264_9ecb, 0x071d_abac];
+    // 三周期：[1f|02 00|6d 00][22 04 hash LE]=11B/周期（E-0230 增补6 主流形态）。
+    for (i, hash) in hashes.iter().enumerate() {
+        rec.push_frame(SUBCODE_TIME_SLOT, &[0x6d, 0x00])
+            .expect("周期帧");
+        rec.push_round_hash(*hash).expect("0x22 回声");
+        assert_eq!(rec.current_len(), (i + 1) * 11);
+    }
+    let outcome = rec.finish().expect("收尾");
+    let r = parse(&outcome.bytes).expect("严格读侧");
+    let plain = r.plaintext().expect("跨块明文");
+    assert_eq!(plain.len(), 33);
+    for (i, expect) in hashes.iter().enumerate() {
+        let c = &plain[i * 11..i * 11 + 11];
+        assert_eq!(&c[..5], &[0x1f, 0x02, 0x00, 0x6d, 0x00][..], "周期帧头");
+        assert_eq!(&c[5..7], &[0x22, 0x04][..], "回声头");
+        assert_eq!(&c[7..11], &expect.to_le_bytes()[..], "hash LE 快照");
+    }
+    // 走查读回（typed 全表+装载极性）：组 1=[1f]；后续组=[0x22][1f]。
+    let g1 = next_load_group(&plain, 0);
+    assert_eq!(
+        (g1.frames.len(), g1.others.len(), g1.end, g1.stop),
+        (1, 0, 5, None),
+        "首组=单 0x1f 含尾退出"
+    );
+    for i in 1..3 {
+        let g = next_load_group(&plain, (i - 1) * 11 + 5);
+        assert_eq!(
+            (
+                g.others.iter().map(|o| o.subcode).collect::<Vec<_>>(),
+                g.frames.len(),
+                g.stop
+            ),
+            (vec![0x22], 1, None),
+            "周期 i={i} 组=[0x22][1f]"
+        );
+    }
 }

@@ -8,7 +8,7 @@
 //! [`RecordHead`] 段）；**记录层=bac0 typed 分派全表闭合**（E-0219 增补
 //! 2026-11-19 w36 判读刀：0x10/0x16/0x17/0x19/0x1a/0x1b/0x1c/0x20/0x21/0x22/
 //! 0x23/0x2f typed 读器逐型定谳+装载循环极性勘误——装完一条 0x1f 含尾退出、
-//! 非 0x1f 记录续读；0x30/0x31 元素读器未取=域外止步不猜）。
+//! 非 0x1f 记录续读；0x30/0x31 计数数组族=u8 收口后 typed 全表完备）。
 
 use crate::mpq::inflate::zlib_decompress_segment;
 use crate::save::crc32;
@@ -570,11 +570,6 @@ pub fn walk_frames(block: &[u8], pos: usize) -> Vec<(RecordHead, RecordPayload<'
 /// 回放流走查止步（结构化；引擎侧=止流/域外，**非错误**）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaybackStop {
-    /// typed 读器未闭合的子码记录（E-0219 增补 u8：**0x30/0x31**——元素读器
-    /// 6f83eaa0/6f83eac0 未取，语料缺席）→ **不猜跳过量**，止步登记
-    /// （子码+全流偏移）。其余子码 typed 文法已闭合（[`typed_body_len`]），
-    /// 0x22/0x10 不再落此面（旧口径退役——「单组一帧即止步」已解锁）。
-    UnprovenRecord { subcode: u8, offset: usize },
     /// 帧头（子码+N u16）/载荷/typed 体在流尾截断或 cap 越限（bac0 止流形：
     /// 读原语置游标=end+1〔`env+0x62c = env+0x628+1`——截断与 blob/cstr
     /// cap 越限同哨兵〕；真档尾截尾 {2,3}B=0x1f 帧头前缀=记录中段截断，
@@ -585,12 +580,6 @@ pub enum PlaybackStop {
 impl std::fmt::Display for PlaybackStop {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::UnprovenRecord { subcode, offset } => {
-                write!(
-                    f,
-                    "子码 {subcode:#x} 记录体 schema 未证（偏移 {offset:#x}）"
-                )
-            }
             Self::Truncated { offset } => write!(f, "记录在流尾截断（偏移 {offset:#x}）"),
         }
     }
@@ -646,8 +635,6 @@ enum TypedRead {
     Len(usize),
     /// default 分支：仅消费子码 1B（FUN_6f30e9c0）。
     DefaultSkip,
-    /// 读器未闭合（0x30/0x31）——不猜。
-    Unproven,
     /// 止流（截断/cap 越限——EOF 哨兵）。
     Stop,
 }
@@ -675,6 +662,31 @@ fn blob_u16_len(stream: &[u8], pos: usize, cap: u16) -> Option<usize> {
         return None;
     }
     stream.get(pos + 2..pos + 2 + len).map(|_| 2 + len)
+}
+
+/// 计数头定界（6f83d8b0/6f83d930/6f83d680 计数读器族）：
+/// `[n u8]`，n>cap=止流；返回 (头跨距, n)。
+fn count_header(stream: &[u8], pos: usize, cap: u8) -> Option<(usize, usize)> {
+    let n = *stream.get(pos)? as usize;
+    (n <= cap as usize).then_some((1, n))
+}
+
+/// 0x30 元素扫描（6f83eaa0：blob≤0x60 + 6f83d680(0x10)=`[m u8≤0x10][m 字节]`）。
+fn elements_0x30_len(stream: &[u8], pos: usize, n: usize) -> Option<usize> {
+    let mut cur = pos;
+    for _ in 0..n {
+        let blob = blob_u8_len(stream, cur, 0x60)?;
+        let (hdr, m) = count_header(stream, cur + blob, 0x10)?;
+        stream.get(cur + blob + hdr..cur + blob + hdr + m)?;
+        cur += blob + hdr + m;
+    }
+    Some(cur - pos)
+}
+
+/// 0x31 元素扫描（6f83eac0：`[byte][dword][dword]`=9B 定长）。
+fn elements_0x31_len(stream: &[u8], pos: usize, n: usize) -> Option<usize> {
+    let end = pos.checked_add(n.checked_mul(9)?)?;
+    stream.get(pos..end).map(|_| end - pos)
 }
 
 /// bac0 typed 分派单记录定界（E-0219 增补 typed 全表；跳表 0x6f30c0fc 索引
@@ -730,8 +742,20 @@ fn typed_read(stream: &[u8], pos: usize, subcode: u8) -> TypedRead {
             .map(|n| 4 + n),
         // 0x2f（6f83e670）：[dword][dword]
         0x2f => rd(4 + 4),
-        // 0x30/0x31：元素读器（6f83eaa0/6f83eac0）未取——不猜。
-        0x30 | 0x31 => return TypedRead::Unproven,
+        // 0x30（6f83e690→6f83d8b0(0x10)，E-0219 增补二 u8 收口）：
+        // [dword][dword][n u8≤0x10][n×{blob≤0x60+[m u8≤0x10][m bytes]}]
+        0x30 => rd(8).and_then(|n| {
+            let (hdr, cnt) = count_header(stream, p + n, 0x10)?;
+            let elems = elements_0x30_len(stream, p + n + hdr, cnt)?;
+            Some(n + hdr + elems)
+        }),
+        // 0x31（6f83e6c0→6f83d930(0x10)）：[dword][n u8≤0x10]
+        // [n×{[byte][dword][dword]}]（元素=9B 定长）
+        0x31 => rd(4).and_then(|n| {
+            let (hdr, cnt) = count_header(stream, p + n, 0x10)?;
+            let elems = elements_0x31_len(stream, p + n + hdr, cnt)?;
+            Some(n + hdr + elems)
+        }),
         // default（<0x10 或 >0x31）：消费子码 1B+FUN_6f30e9c0（玩家态清理）。
         _ => return TypedRead::DefaultSkip,
     };
@@ -749,8 +773,8 @@ fn rd4(stream: &[u8], pos: usize) -> Option<usize> {
 /// 从全流明文 `pos` 起装载下一组（bac0 装载循环产品面，E-0219 增补极性）：
 /// 逐记录 typed 分派（帧路 0x1e/0x1f=`[子码][N u16 LE][载荷 N]`，其余
 /// typed 读器族逐型定界），**装完一条 0x1f（含尾）退出**；0x1e 与一切非
-/// 0x1f 记录续读；遇未证子码（0x30/0x31，不猜跳过量）或止流（截断/cap
-/// 越限）即止——已装载记录保留在组内。
+/// 0x1f 记录续读；止流（截断/cap 越限）即止——已装载记录保留在组内
+///（typed 全表完备——无未证子码面）。
 pub fn next_load_group(stream: &[u8], pos: usize) -> LoadGroup<'_> {
     let mut frames = Vec::new();
     let mut others = Vec::new();
@@ -801,13 +825,6 @@ pub fn next_load_group(stream: &[u8], pos: usize) -> LoadGroup<'_> {
                     len: 1,
                 });
                 cur += 1;
-            }
-            TypedRead::Unproven => {
-                stop = Some(PlaybackStop::UnprovenRecord {
-                    subcode,
-                    offset: cur,
-                });
-                break;
             }
             TypedRead::Stop => {
                 stop = Some(PlaybackStop::Truncated { offset: cur });
@@ -1113,8 +1130,9 @@ impl Recorder {
     /// 即**自动封满块**（E-0230 增补3：明文满 8192 即封——帧可跨界切半，
     /// 真档 runA2 0x1f 帧头/runA3 记录体切半实证；残量留缓冲不落盘）。
     ///
-    /// 仅收 0x1e/0x1f 帧（写序文法唯此两子码定谳；其余子码帧体 schema 未证
-    /// 〔E-0219 UNPROVEN u2〕→ [`RecordError::UnprovenFrame`]，不写猜测字节）。
+    /// 仅收 0x1e/0x1f 帧（帧路文法）；其余子码 typed 文法已全表闭合
+    /// （E-0219 增补+增补二）——非帧记录走专用写方（如 0x22 回声=
+    /// [`Recorder::push_round_hash`]），不经本门（保持帧路单一入口）。
     pub fn push_frame(&mut self, subcode: u8, payload: &[u8]) -> Result<(), RecordError> {
         if self.state != RecorderState::Recording {
             return Err(RecordError::State(self.state));
@@ -1135,6 +1153,26 @@ impl Recorder {
         Ok(())
     }
 
+    /// 步骤③（0x22 回声）：回合哈希记录写入（E-0219 增补二 u9 定谳：引擎
+    /// 在 0x1f 帧处理后以 CDataStoreCache<97> 写 [env+0x1c64] dword → 读回
+    /// {len=4,data} → FUN_6f2feb10(0x22, blob) 落 `[0x22][04][hash LE]`）。
+    /// 哈希值=宿主显式供给（引擎 FUN_6f3130c0 五项 rotl3 折叠=运行期域：
+    /// env+0x1c70〔0x2f8≠0 时 6f3071d0 覆写〕/6f025d00 枚举折叠^0x17ab/
+    /// DAT_6fbe40a4+0x40·+0x50/6f3131a0 RNG 项——公式在档 e0219.md 增补二）。
+    /// 真档对齐：逐 0x1f 帧后跟 0x22 记录（E-0230 增补6 主流形态）。
+    pub fn push_round_hash(&mut self, hash: u32) -> Result<(), RecordError> {
+        if self.state != RecorderState::Recording {
+            return Err(RecordError::State(self.state));
+        }
+        record_write_subcode(&mut self.current, 0x22);
+        self.current.push(4);
+        self.current.extend_from_slice(&hash.to_le_bytes());
+        // 块宽自动封（同 push_frame）。
+        while self.current.len() >= RECORD_BLOCK_WIDTH {
+            self.seal_bytes(RECORD_BLOCK_WIDTH)?;
+        }
+        Ok(())
+    }
     /// 步骤③（批次级）：泵批次链帧——载荷=批次链拼接（每批 [发送者键 byte]
     /// [命令流长 u16 LE][命令流]，E-0219 定谳②；读侧 `next_batch` 逐批消费）。
     /// 命令流字节作为输入，命令域不解析（netcmd/E-0210 面）。

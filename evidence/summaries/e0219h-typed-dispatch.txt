@@ -97,3 +97,12 @@ u8 0x30/0x31 元素读器 6f83eaa0/6f83eac0 未取（语料缺席，非阻塞）
 u9 0x22 Cache<97> 内容生产方（写侧缓存累积器）未锚——Recorder 0x22 回写接线前置。
 u10 98d0 case 0x22 的 FUN_6f3048c0 dword 读目标（env 运行期域）未定名。
 u1..u7 维持（u2 的 0x22 体 schema 部分本刀闭合；泵逐 case 命令体仍归 E-0210 域）。
+
+七、续班补遗（2026-11-19 w36 R17：e0219i/e0219j 两批——u9/u8 收口）
+------------------------------------------------------------
+- u9：0x22 载荷=[env+0x1c64] dword LE（98d0 尾段 asm 0x6f30ab30 直证：
+  LEA EDX,[ESI+0x1c64]→6f304920 写 dword→cache<97> 读回→6f2feb10 落记录）。
+  env+0x1c64=FUN_6f3130c0 回合哈希（五项 rotl3 折叠——见 e0219.md 增补二）。
+- u8：0x30=[dword][dword][n≤0x10][n×{blob60+[m≤0x10][m bytes]}]；
+  0x31=[dword][n≤0x10][n×{[byte][dword][dword]}]（6f83eaa0/eac0/d680 定谳）。
+  typed 分派全表完备（0x10..0x31 全型+default）——UnprovenRecord 止步面退役。

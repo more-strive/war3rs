@@ -8,8 +8,8 @@
 //! ReplayPlayback::push_frame(ts, sender_of)
 //!   ─▶ ①装载组走查 next_load_group（bac0 装载语义，E-0219 增补极性：
 //!      装完一条 0x1f 含尾退出、非 0x1f 记录续读；typed 记录族
-//!      〔0x10/0x19/0x1a/0x1b/0x1c/0x22/…〕逐型定界装载；0x30/0x31 或
-//!      截断=结构化止步）
+//!      〔0x10/0x19/0x1a/0x1b/0x1c/0x22/0x30/0x31/…〕逐型定界装载
+//!      （typed 全表完备）；截断/cap 越限=结构化止步）
 //!   ─▶ ②逐帧 ChainRecord::from_replay_frame 入链（FUN_6f30b940 装载锚）
 //!      + 链步进（FUN_6f310f20 形→走查/计量/泵：批次→命令→fire/抑制；
 //!      一帧一 push 一 step=流序保序，U5「一步一记录」承载同款）；
@@ -39,8 +39,7 @@
 //! - **E-0214 增补段/E-0230**（真档流形态：块=zlib 分段非记录边界跨块连续；
 //!   主流 11B 周期 `[1f|02 00|6d/6e 00][22 04 ??×4]` 每条 0x1f 帧后必跟
 //!   0x22 记录〔E 段 0x1f→CDataStoreCache<97> 缓存为 0x22 的文件侧形态〕
-//!   ——**schema 已闭（E-0219 增补 typed 分派）全流装载**；0x30/0x31 未证
-//!   止步不猜）。
+//!   ——**schema 已闭（E-0219 增补 typed 分派+增补二 u8 收口）全流装载**）。
 //! - **E-0213 面②**（0x01/0x02 暂停命令对）× E-0231 事实F（PLAYING→
 //!   PAUSING→PAUSED=世界域 GAME_STATE 机，**不在本驱动复刻**）。
 //!
@@ -73,8 +72,8 @@ use crate::replay::{next_load_group, PlaybackStop};
 pub enum PlaybackState {
     /// 回放中（流未尽、无止步）。
     Running,
-    /// 结构化止步（0x30/0x31 读器未证/流尾截断或 cap 越限——引擎侧=域外/
-    /// 止流非错误，产品面=不可继续边界）。
+    /// 结构化止步（流尾截断或 cap 越限——引擎侧=止流非错误，产品面=
+    /// 不可继续边界；typed 全表完备后无域外子码面）。
     Stopped(PlaybackStop),
     /// 泵流错误（StreamError/Decode——装配面畸形，结构化上抛不静默；
     /// `frame`=失败帧序）。

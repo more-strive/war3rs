@@ -359,3 +359,28 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   回写接线）/u8（0x30/0x31 元素读器 6f83eaa0/6f83eac0）/u10；B8 补检
   环全通后下一推进=延长 e2e 帧窗或深局 native 面；备选 E-0284
   G6/G8/G11/G12（w25 声明带）。
+
+
+### R17（2026-11-19 w36 续班）B7 u9/u8——0x22 载荷源定谳+typed 全表完备
+
+- 查库先行：6f2feb10（0x22 写方）在库（e0210g）；6f304920=写 dword 已谄
+  （E-0231 事实G）；FUN_6f3130c0 摘要在档（E-0231）。
+- 补证两小批（e0219i 6 调/e0219j 5 调零 isError）：98d0 尾段 asm 直证
+  **0x22 载荷=[env+0x1c64] dword LE**（LEA EDX,[ESI+0x1c64]→6f304920→
+  cache<97> 读回→6f2feb10）；env+0x1c64=**FUN_6f3130c0 回合哈希**（五项
+  rotl3 折叠 asm 全解——desync 哈希）；u8 收口：0x30/0x31=计数数组族
+  （6f83eaa0/eac0/d680 定谳）。
+- 登记：e0219.md 增补二+摘要七节+索引行（u8u9 闭）。
+
+### R18（2026-11-19 w36 续班）B7 消费——typed 全表完备+0x22 回写
+
+- replay.rs：0x30/0x31 typed 读器（count_header/elements_0x30_len/
+  elements_0x31_len）——**UnprovenRecord 止步面退役**（PlaybackStop 仅
+  Truncated；typed 分派 0x10..0x31 全型+default 零未证面）。
+- Recorder：**push_round_hash(hash)**——0x22 回声写方（[0x22][04]
+  [hash LE]，块宽自动封同 push_frame）；哈希=宿主显式供给（引擎
+  6f3130c0 五项=运行期域，公式在档）。
+- 测试：replay_playback 8/8（0x30 计数数组/0x31 定长数组向量替换旧止步
+  断言）；replay_record 7/7（+recorder_round_hash_echo_true_form：三周期
+  11B 逐字节锚+typed 走查读回组形）——真档主流 [1f|02 00|6d 00][22 04
+  hash] 产品复刻闭合。

@@ -215,17 +215,31 @@ fn load_group_grammar_synthetic() {
         "0x10 typed 全文法定界装载（含尾 dword×3）"
     );
 
-    // 0x30/0x31 元素读器未证（E-0219 增补 u8）→ 域外止步不猜。
-    let s30 = vec![0x30, 0, 0, 0, 0];
+    // 0x30/0x31 计数数组族（E-0219 增补二 u8 收口——typed 全表完备）：
+    // 0x30=[dword][dword][n≤0x10][n×{blob60+[m≤0x10][m bytes]}]。
+    let mut s30 = vec![0x30u8];
+    s30.extend_from_slice(&1u32.to_le_bytes());
+    s30.extend_from_slice(&2u32.to_le_bytes());
+    s30.push(2); // n=2 元素
+    s30.extend_from_slice(&[3, 0xaa, 0xbb, 0xcc, 2, 0x11, 0x22]); // e1: blob60 len=3+3B；m=2+2B
+    s30.extend_from_slice(&[0, 1, 0x09]); // e2: 空 blob；m=1+1B
     let g7 = next_load_group(&s30, 0);
     assert_eq!(
-        g7.stop,
-        Some(PlaybackStop::UnprovenRecord {
-            subcode: 0x30,
-            offset: 0
-        })
+        (g7.others.len(), g7.others[0].len, g7.stop),
+        (1, s30.len(), None),
+        "0x30 计数数组 typed 定界（UnprovenRecord 退役）"
     );
-    assert_eq!(g7.end, 0, "止步时组尾=止步位置原样");
+    // 0x31=[dword][n≤0x10][n×9B]。
+    let mut s31 = vec![0x31u8];
+    s31.extend_from_slice(&7u32.to_le_bytes());
+    s31.push(1);
+    s31.extend_from_slice(&[0x05, 1, 0, 0, 0, 2, 0, 0, 0]);
+    let g7b = next_load_group(&s31, 0);
+    assert_eq!(
+        (g7b.others.len(), g7b.others[0].len, g7b.stop),
+        (1, s31.len(), None),
+        "0x31 定长元素数组 typed 定界"
+    );
 
     // 截断止流（bac0 end+1 形）：帧头切半/载荷缺尾。
     let t1: Vec<u8> = vec![0x1f, 0x02]; // N 域不齐
