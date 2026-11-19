@@ -683,3 +683,30 @@
 - 下一轮（R4 收口）：D4 REPRO 基线刷新（package-milestone 双跑 match 记
   台账）+24 屏逐页矩阵终验+D6 材料包更新（本窗闭环行+剩余外域清单）→
   停轮报验收。
+
+## 第 25 轮（2026-11-19，w37 收口轮——D4 REPRO+矩阵终验+D6 更新→停轮报验收）
+
+- 刀 A（交付刀·文档+打包）**R4 收口**：
+  - **D4 REPRO 刷新**：`war3rs.ps1 package-milestone` 双跑 match
+    **`f305b5f9f0e267640ede4bf6c4a288191e109d1d5eb1592efc8a3be4b6a16a78`**
+    （前基线 c320b1ed〔w30〕→自然更替=他窗 lib 提交入产物非回归）。
+  - **24 屏逐页矩阵终验**：全量门 279 套件 2808/0（含
+    screen_disposition_matrix_d1+page_matrix 双测面）+本窗三枚 ⛔ 改判
+    e2e（campaign_back/skirmish_play/options_direct_controls）在案。
+  - **D6 材料包更新**（`evidence/harness/menu-acceptance-20261119.md`）：
+    基线行刷新（main 485ac9d6/279 套件 2808）+对拍清单 21..24 四行
+    （Options 对表双入口/BackButton 两跳/Play→Loading/⛔ 清零三枚）+
+    REPRO 新基线行+差异报告 3/6 勘新（投递源收窄归 E-0297⑤；Logo=
+    证据阻塞注记）+新增 8/9 两行（面板真矩形=render 布局窗；地图选择
+    态文本源）+第四节 w37 剩余外域清单。
+  - 验证：材料包为纯文档刀（无 src 触碰）；打包双跑 EXIT=0×2。
+- **w37 会话总结**：三轮五刀落 main（dad9ee16 E-0289②判读+消费 /
+  485ac9d6 E-0286④+E-0126⑦⑧判读+消费 / 本收口刀）——w33 七未决中
+  ①②③④⑤⑥ 全闭（⑦=LAN 消息族 P3 外域如实登记）；24 屏逐页矩阵 ⛔
+  清零三枚（屏 1/5/7）；REPRO 新基线 f305b5f9；E-0289④/E-0286①
+  收窄两项新登记（归 render 布局窗/E-0297⑤ 域）。全窗零新 REA job
+  （判读全落在库 raw——查库先行纪律全胜）。
+- **停轮报验收**：判停条件达成——主线（24 屏逐页 ⛔ 闭环+装载入口链+
+  Options 坐标命中）已尽；剩余面全为外域/他域（P3 网络/E-0297⑤ 证据
+  阻塞/render 布局窗）如实登记不硬做。D6 材料包就绪交用户；真机项执行
+  时序归用户裁决。

@@ -3,12 +3,16 @@
 > 交付对象：用户。口径：「和 war3 一样」=证据闭合+机械对拍（headless 帧/
 > oracle 哈希），非截图观感；禁视觉模型/OCR。**最终「菜单还原完成」宣告
 > 必须等本包真机项回绿**。
+>
+> **w37 收口轮更新（2026-11-19）**：Options 控件对表+坐标命中双入口
+> （E-0289②）/Campaign BackButton 两跳返回+Skirmish Play→装载屏入口
+> （E-0286④——24 屏逐页矩阵 ⛔ 清零三枚：屏 1 入口/屏 5 Play/屏 7
+> BackButton）；REPRO 新基线 `f305b5f9…6a16a78`。
 
 ## 一、headless 对拍清单（本机已绿——逐面可复验）
 
-基线：main `861f5260`（U-NAV-4 刀）之后连续文档/取证刀；全量
-`./war3rs.ps1 test` **2718 passed / 0 failed**（2026-11-19 第 7 轮实测；
-第 8/9 轮纯取证+文档刀零 `src/` 触碰）。
+基线：main `485ac9d6`（w37 R3 刀）；全量 `./war3rs.ps1 test`
+**279 套件 2808 passed / 0 failed**（2026-11-19 w37 收口轮实测）。
 
 | # | 对拍面 | 机械验面 | 状态 |
 |---|---|---|---|
@@ -19,7 +23,7 @@
 | 5 | Options 偏好初值装载（E-0289 32 序点表+OK 11 对双向互证）+OK/Cancel 反转闭环 | opttabs tests+p0_pages | 绿 |
 | 6 | CLoading 装载帧泵（预算三分支+双投机械形+槽55 算式） | loadingpump tests | 绿 |
 | 7 | TeamSetup/PlayerSlot/QR 模态/滚动泵/CTitle 绘制序 | menu_de_consume_e0277 等套件 | 绿 |
-| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 三跑 match `9dc191fc…l1b16f25`（menu_preview.exe release；基线推进注记=melee B8 他窗提交入 lib，非回归） | 绿 |
+| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 双跑 match `f305b5f9…6a16a78`（w37 收口轮；前基线 c320b1ed→9dc191fc 随窗推进——他窗 lib 提交入产物，非回归） | 绿 |
 | 9 | 证据账目 | EVIDENCE 287 条两级制+evidence_index_format 5/5 | 绿 |
 | 10 | **模型几何真实提交路径**（w30 刀1：ModelMesh 段表=geoset_segments 单一源；菜单 8 模型索引词数=Σ文件索引无条带放大） | model_mesh_segments_e0285（真档锚 4 测+GL 族分解钉值） | 绿 |
 | 11 | **四元数插值公式**（w30 刀3：slerp 阈值 0.9 两支+squad 球面 Hermite+lt 空桩分派——E-0235 ao 定谳消费） | anima lib 位级测（22.5° 中点/翻转/端点/退化自洽） | 绿 |
@@ -32,6 +36,10 @@
 | 18 | **角层 band 正交**（w30 刀10：FUN_6f0d30f0 转录+固定相机退役——域锚 x/y∈[0,1]+z∈(498)⊂[0,500]） | ortho_e0233_formula_pins+corner_model_coord_domain | 绿 |
 | 19 | E-0293/E-0294 取证（agent）：正交投影公式+安装环八站+串源链 | 摘要 33/33+30/30 双跑同哈希 | 在档 |
 | 20 | **CJK 字体接管**（w30 刀11·用户基准裁决：dfst 装载+帧名 miss→接管——菜单中文 dfst 字形出字） | game_client_menu::menu_cjk_font_takeover | 绿 |
+| 21 | **Options 控件对表+坐标命中双入口**（w37 R1：槽55 13 屏扩表 14 行+case0xe 档位派生+复选点击翻转——E-0289② 三方机械锚） | slot55 options_table_shape+optsedit 4 测+menuflow options_direct_controls_click_hit_mapping | 绿（组合证）/真矩形沿留 |
+| 22 | **Campaign BackButton 两跳返回**（w37 R3：case0 mode 域+arm 0x13→拆卸支 arm 0x15→直切 4——E-0286b×E-0191） | menuflow campaign_back_button_two_hop_return | 绿 |
+| 23 | **Skirmish Play→装载屏真实入口**（w37 R3：启动体 FUN_6f2848d0→SetScreen(1)+CLoading 懒建+队列种子——E-0229/e0212j） | menuflow skirmish_play_enters_loading_screen | 绿 |
+| 24 | **24 屏逐页矩阵 ⛔ 清零三枚**（屏 1 正常入口可达/屏 5 Play 装载入口/屏 7 BackButton 返回——w33 七未决中 ①②③④⑤⑥ 闭，⑦=P3 外域） | 上述 21..23 e2e+matrix 行改判 | 绿 |
 
 ## 二、差异报告（沿留深度语义注记——不阻塞验收面，逐项有档）
 
@@ -39,11 +47,13 @@
 |---|---|---|---|
 | 1 | FUN_6f13ac00 趟设置站细体（blend apply 最终形状） | E-0291 未决①（链路已锚） | 装配消费不阻塞；深度语义 |
 | 2 | HMATERIALDATA 七域↔趟记录 0x2c 四域对接序 | E-0290 未决② | 同上 |
-| 3 | SP case0x15/0x16 投递源 | E-0286 事实③负结论+回投带候选 | 消费端 case0x16 显式承载在库 |
+| 3 | SP case0x15/0x16 投递源 | E-0286④ 收窄定谳：投递方=媒体完成带（FUN_6f186a90→vt+0x5c/0x60）=E-0297 未决⑤ 同域（w34 四轮停追） | 消费端 case0x16 显式承载在库 |
 | 4 | DialogButton 逐钮绑定（装配期注入） | E-0272⑤改判归 E-0178/fdf 装配域 | 值域已闭 |
 | 5 | 16 BattleNetChatroom 退场 | 体级负结论（外域驱动） | D1 待外部位合法态 |
-| 6 | 角层/Logo 像素装配消费刀 | 材料齐（E-0285/0288/0290/0291 四班）待写码窗 | 装配执行面（下一写码窗领面） |
+| 6 | 角层/Logo 像素装配消费刀 | **证据阻塞**（E-0297 未决⑤='SPN' 喂入站四轮未闭——w34 停追；公式面全就绪只差定位值） | 装配执行面（解锁=E-0297⑤ 媒体完成带或运行期带转储） |
 | 7 | 网络消息→事件映射（U-NAV-3） | P3 网络域 | 菜单相位不触网 |
+| 8 | Options 面板子树真矩形（直发九控件真坐标点击 e2e） | **FDF 三面板零锚零尺寸**（OptionsMenu.fdf L100/270/505 裸 Frame——原版面板几何=代码侧写入未证）+TEXT 帧自适应尺寸未建模（SoundOptionsTitle 断链）——E-0289 未决④ | 归 render 布局窗（frameui 求解器域）；命中组合证+通道双入口已闭 |
+| 9 | Skirmish 地图选择态→装载请求名/预算文本源 | 选择状态建模未开 | 预算空集 basis=3.0 承载+队列单任务承载在案 |
 
 ## 三、真机项清单（需他机或用户手动——本机 War3.exe 运行禁令现行）
 
@@ -56,9 +66,14 @@
 
 ## 四、验收判定口径
 
-- **代码面**：D1..D5 全绿（2026-11-19 第 9 轮首次达成，台账在案）。
+- **代码面**：D1..D5 全绿（2026-11-19 第 9 轮首次达成；w37 收口轮维持并
+  再推进——24 屏逐页矩阵 ⛔ 清零三枚，台账第 23-25 轮在案）。
 - **宣告「菜单还原完成」前置**=本包第一节全绿维持+第三节真机项 1/2 回绿
   （帧面位级对拍通过）。第三/四节真机项由用户裁决执行时序。
+- **w37 剩余外域清单**（如实登记不硬做）：LMJoin/LMLoad/GameChatroom
+  后继消息族（E-0271 未决①=P3 网络）/BattleNetMain 连接链（P3）/
+  ScoreScreen 对局退场（P3）/Logo 像素装配（E-0297⑤ 证据阻塞）/
+  Options 面板真矩形（render 布局窗）。
 - 复验命令（本机）：`./war3rs.ps1 test`（全量）+`./war3rs.ps1
   package-milestone`（REPRO 双跑）+`cargo test -p war3 --test
   screenmgr_closure_e0008 --test drawpass_e0274`（矩阵+语料锚）。
