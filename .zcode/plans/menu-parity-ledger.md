@@ -710,3 +710,46 @@
   Options 坐标命中）已尽；剩余面全为外域/他域（P3 网络/E-0297⑤ 证据
   阻塞/render 布局窗）如实登记不硬做。D6 材料包就绪交用户；真机项执行
   时序归用户裁决。
+
+## 第 26 轮（2026-11-20，w40 菜单还原总驱动窗——R26 Logo 取证批：完成带后段+SprLinkTable+相机节点读体）
+
+- 冷启动：主树工作区再现混龄陈旧检出（71 项：33 M 盘面字节全部命中历史提交
+  〔逐文件 hash-object 对历史 blob 验证〕+38 D 零内容）→`git checkout -- .`
+  对齐 HEAD（b195b373）零损失；哨兵 clean；w39 未跟踪计划档保留不碰。
+  建 `../war3rs-w40`（--detach@b195b373）+testdata Junction+独立 target。
+  建档前核对：worktree list 仅主树（w34..w39 全收窗）、w37 台账末轮=第 25 轮
+  停轮报验收——本窗轮次接第 26 轮。
+- 查库先行判读（零新 job 直读在库）：job-1f94=FUN_6f186a90 **全尸已在库**
+  （R20「体半读」勘正——后段=bit22 门→双虚调）；e124b=FUN_6f765130 七臂
+  全尸；e0134③④⑤/e0147①④⑤=slot58 六步/loader 族/版本化名注册表（纯内存
+  键）/回调带；e0295d=FUN_6f133600/540；e0297g=FUN_6f837ce0；E-0235㉑=
+  终结体 id 表（十类零 CAMS）。
+- 取证批 **E-0297 增补六**（5 job v..z）/待提交：
+  - **事实⑭**：FUN_6f1a5f90/6f1a5eb0=**SprLinkTable.cpp 孪生惰性 entry
+    getter**（44B/哈希键/引用计数——vt+0x5c/0x60 收 link entry 非回调转发，
+    R20 尾注记勘正）；**FUN_6f09c6e0=PTR_FUN_6fb662ec 唯一写方**（默认
+    FUN_6f186a90+ECX 覆写两用）callers 恰二={Engine.cpp 引擎初始化体,
+    帧子系统子初始化}——**全档零运行期覆写站⇒回调覆写假说死透**；
+    FUN_6f0bf350=内容刷新 shim（vt+0xf8→完成终化重放→重装 p2=-1）。
+  - **事实⑮**：FUN_6f837b10=CAMS 节点读体——**fov/far/near 三 float 自文件
+    连读直落节点零换算**；FUN_6f133580 枚举门→FUN_6f132530=节点句柄化
+    append（非转换）；FUN_6f136250 callers 恰二=赋值同步壳；FUN_6f19a4c0/
+    ac90/130a10 复核；FUN_6f133600/540=纯 getter——**+0x100 记录带
+    （0x164 步）真写方未定位，节点 0xd4≠记录 0x164=结构转换体存在**。
+  - **未决⑤ 状态**：三假说排除（回调覆写/立即数/档头）+完成带全读零转发；
+    残余=tokenizer 请求记录构造端（菜单带请求方=三层 GlueSpriteLayer+
+    Logo 槽55"MainMenuLogo_V%d"；版本化名注册表插入函数=E-0147① 沿留）。
+    下一向量=①注册表插入函数②tokenizer 0x34B 请求构造③运行期（他机口径
+    不变）。
+- 坑实录：①procedure_callers 形参=`procedure` 非 `address`（w38 aq 前科复发，
+  invalid_request 如实记后修正）；②bash 管道接 python 解析 raw 会因
+  structuredContent 形状不稳炸——一律 Write 脚本文件跑；③tmp_dump 子串匹配
+  会命中「调用了目标函数的容器体」——按 pseudocode 块标题行定位再取。
+- 验证：evidence_index_format 回归绿（见提交）；零 crates 触碰。
+- DoD 复核（第 26 轮）：D1 绿维持；D2 维持（Logo 未落屏——⑤/③两阻塞仍在，
+  各收窄一轮）；D3/D4/D6 未动；D5 绿（E-0297 增补六+E-0295 注记二+索引
+  两行）。
+- 下一轮建议：①继续 ⑤=版本化名注册表插入函数（E-0147① 沿留未决——查库
+  e146a 五 wrapper callers 或投小批）+⑥=+0x100 记录带写方（转换体）——
+  两闭则 Logo 消费刀解锁（公式面全就绪）；②若 ⑤/⑥ 仍未闭且连续两轮无
+  进展，按停止条件评估转 D6 收口报验收。
