@@ -1,0 +1,12 @@
+{
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f95d4ac" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f95d4ac", "length": 64 }
+  }
+ ]
+}
