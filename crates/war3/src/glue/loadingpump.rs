@@ -79,6 +79,11 @@ pub fn budget_from_texts(texts: &[&str]) -> f32 {
     }
 }
 
+/// 装载队列种子任务标识（w37 R3：Skirmish Play 入口的地图装载任务——
+/// 原版任务标识集=运行期数据〔请求方 FUN_6f2d8880 族载荷的 id 序〕，
+/// 以单任务显式承载不冒充全集；值 1=首任务序占位注记）。
+pub const LOAD_TASK_MAP: u32 = 1;
+
 impl LoadingScreenRt {
     pub fn new(budget: f32) -> Self {
         Self {

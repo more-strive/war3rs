@@ -152,7 +152,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0123 | 对战与战役四屏槽3 逐事件号处理器语义合并刀 | 部分证据 | 部分（E-0123 同号写码刀=glue::cases 四屏追加段 51 case） | 2026-11-11 | 屏级语义第四~七屏批量 | [e0123.md](evidence/e0123.md) |
 | E-0124 | G2 首屏契约核验 | 部分证据 | 未开发 | 2026-11-11 | E-0165/0166 勘误三则（×13/1448B/SetText）+生效档口径；余见档 | [e0124.md](evidence/e0124.md) |
 | E-0125 | LMJoin+GameChatroom 两屏槽3 逐事件号处理器语义合并刀 | 部分证据 | 部分（E-0158） | 2026-11-11 | 见档 | [e0125.md](evidence/e0125.md) |
-| E-0126 | ViewReplay/LoadSaved/ScoreScreen/Title 四屏槽3 | 部分证据 | 已验证（glue::cases 五刀） | 2026-11-11 | E-0166 勘误一则（FUN_6f0aa130=SetText）；E-0177 事实⑪勘误候选（GRD slot3=0x6f3a01b0 本类分发器）；余见档 | [e0126.md](evidence/e0126.md) |
+| E-0126 | ViewReplay/LoadSaved/ScoreScreen/Title 四屏槽3 | 部分证据 | 已验证（glue::cases 五刀） | 2026-11-11 | E-0166 勘误一则（FUN_6f0aa130=SetText）；E-0177 事实⑪勘误候选（GRD slot3=0x6f3a01b0 本类分发器）；⑦⑧销（E-0286④孪生） | [e0126.md](evidence/e0126.md) |
 | E-0127 | 偏好应用分发逐 id 语义 | 部分证据 | 已验证（应用分发面）；运行期接入落码待验（evtrt 消费 618a323，2026-11-12） | 2026-11-11 | E-0169 FUN_6f771125=CRT 栈 cookie 附带收口；余见档 | [e0127.md](evidence/e0127.md) |
 | E-0128 | F-FONT-GLYPH 字形栅格化消费链 | 部分证据→契约闭合 | 已验证（font 字形消费链静态面） | 2026-11-11 | E-0033 计数→归因；E-0111 未决 b/E-0096 未决②收口；E-0077 未决⑥⑦窄化（GDI 参与排除）；余见档 | [e0128.md](evidence/e0128.md) |
 | E-0129 | F-AUDIO-ST 音频查找/播放静态消费面 | 部分证据 | 已验证（audio 静态面）；资源池+四契约落码（E-0237×E-0130 锚） | 2026-11-11 | 屏音效消费点 E-0102/0120 锚全接通 | [e0129.md](evidence/e0129.md) |
@@ -311,7 +311,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0283 | 音频旗标位域表+播放核 asm 裁决：18 名位值全表+da10 极性 | 部分证据 | 已落码（parse_flags+flags_bits；tests 在档） | 2026-11-18 | 收 E-0279②+E-0280①；SCALEPRIORITY=0x400 互证；残=6f3262e0/6f322960 体；11-19 增补班三收终态残+标签双域勘正 | [e0283.md](evidence/e0283.md) |
 | E-0284 | 运动链 G 清单班：clamp 装配/锚域/预步/键分发/装载 setup | 部分证据 | 落码待验（G1/G2/G4/G7/G9/G10） | 2026-11-18 | 承E-0250 G 清单；G1/G2/G4/G5半/G7/G9 闭；余见档 | [e0284.md](evidence/e0284.md) |
 | E-0285 | 渲染对象段/趟写方+filter→blend 断点 | 部分证据→契约闭合 | 部分（刀四勘正+ModelMesh 段表消费 11-19） | 2026-11-19 | 刀四：PTYP→mode 跳转表 6f13c200 定谳非恒等；余=趟字段+blend | [e0285.md](evidence/e0285.md) |
-| E-0286 | U-NAV 导航残余班：SP 布防生态+LMLoad 槽55/直切族 | 部分证据 | 待消费（U-NAV-2/5 闭；U-NAV-4 材料齐） | 2026-11-19 | 0x15/0x16 源负结论=编排回投带候选；槽21 覆写新行；e0286b：Cancel 直切族第四员+BackButton callee 闭 | [e0286.md](evidence/e0286.md) |
+| E-0286 | U-NAV 导航残余班：SP 布防生态+LMLoad 槽55/直切族 | 部分证据 | 部分（w37 R3：BackButton 两跳+Play 入口接线） | 2026-11-19 | 0x15/0x16 源负结论=编排回投带候选；槽21 覆写新行；e0286b：Cancel 直切族第四员+BackButton callee 闭；④62e9660 体级+未决①收窄归 E-0297⑤ | [e0286.md](evidence/e0286.md) |
 | E-0287 | 三屏 slot55 对表班（21/22/23） | 部分证据→部分闭合 | 待消费（处置改判解锁） | 2026-11-19 | 三屏 VA 全对合；21=通道 5 注册；22 四子帧；23 空桩 | [e0287.md](evidence/e0287.md) |
 | E-0288 | 趟容器原语族三体定谳（E-0285 残余向量一） | 部分证据 | 待消费（容器头公式可写） | 2026-11-19 | cf20/2f=Tempest 内联容器族；趟头=C2Vector 容器头；残余收窄 | [e0288.md](evidence/e0288.md) |
 | E-0289 | Options 偏好→控件初值装载域（D3 收口主刀） | 部分证据→部分闭合 | 部分（opttabs+w30+w37 命中面） | 2026-11-19 | 6f295030=装载主体逐 id 全表；E-0272 未决①闭；w37②对表闭+裁决+0xe 派生 | [e0289.md](evidence/e0289.md) |

@@ -272,6 +272,32 @@ pub const CUSTOM_CAMPAIGN_CANCEL_CASE: u32 = 0x01;
 /// SinglePlayerMenu，与 VR/LS/CustomCampaign Cancel 同值目标）。
 pub const SKIRMISH_CANCEL_CASE: u32 = 0x0c;
 
+/// Skirmish Play case 号（case0x0b=FUN_6f2da110 开始游戏→E-0229 面2 Play 链
+/// 十站→启动体 FUN_6f2848d0〔e0212j 体级：map 名→Ordinal_289 在档检查→
+/// FUN_6f1ce0f0/6f1ce170 开档链→FUN_6f051310+FUN_6f2e9790→**FUN_6f2e6520=
+/// SetScreen(1)**→0x80000 cinematic 门分岔〕——装载屏真实入口）。
+pub const SKIRMISH_PLAY_CASE: u32 = 0x0b;
+
+/// Campaign BackButton 两跳链常量族（E-0286b×E-0191；w37 R3）。
+pub mod campaign_back {
+    /// case0 BackButton callee 尾（FUN_6f2ec5e0→FUN_6f2ee7a0(-1)：mode 写
+    /// `glue+0x3d8` 双站〔DAT_6fb69018+域〕+屏乐淡出+arm tag0x13 布防站）。
+    pub const CALLEE: u32 = 0x6f2e_e7a0;
+    /// case0x13 入口门体（FUN_6f2ce650：`+0x3d8==-1`⇒拆卸支〔四派生帧隐+
+    /// arm tag0x15〕；≥0⇒Mission%d/OpenCinematic/Background 装载支）。
+    pub const MISSION_GATE: u32 = super::FN_CAMPAIGN_MISSION_LOAD;
+    /// case0x15 切屏体（FUN_6f2e4170 直切族——参数=(教程旗!=0)*2+4）。
+    pub const SWITCH_CASE: u32 = 0x15;
+    /// 直切目标缺省（教程旗=DAT_6fbe5388 运行期读数未证——false 支 4=
+    /// SinglePlayerMenu；true 支 +2=6，注记不猜）。
+    pub const TARGET: u8 = 4;
+}
+
+/// Campaign BackButton case 号（case0：DAT_6fbe5388 教程/战役旗分叉
+/// FUN_6f2ec5e0/FUN_6f2ebb80（0x40c 分叉）——两 callee 尾归
+/// [`campaign_back::CALLEE`](-1/-2)）。
+pub const CAMPAIGN_BACK_CASE: u32 = 0x00;
+
 /// LocalMultiplayerCreate 槽3 15 case 全表（0x0..0xe；E-0123 摘要逐行转录）。
 pub const LM_CREATE_CASES: [CaseEntry; 15] = [
     fdf(

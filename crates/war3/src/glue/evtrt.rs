@@ -251,6 +251,10 @@ pub struct EventRuntime {
     pub options_profile_row_in_range: bool,
     /// Options 三 tab 三段切换序（E-0167①② 消费面；case0/1/2 接线）。
     pub tab_seq: OptionsTabs,
+    /// Campaign 返回路 mode 域（`glue+0x3d8`——FUN_6f2ee7a0(-1) 写 −1；
+    /// E-0286b×E-0191 拆卸支门：case0x13 到期时 −1⇒拆卸+arm 0x15，否则
+    /// 走战役场景装载路。bool 承载=「−1 返回态 vs 其余」两态门）。
+    pub campaign_back_armed: bool,
     /// 已布防 CEventTimer 集（E-0270②：FUN_6f7c0480 模型——{obj=屏,tag}；
     /// pump 到期回投）。
     pub case_timers: Vec<CaseTimer>,
@@ -290,6 +294,7 @@ impl EventRuntime {
             ok_values: BTreeMap::new(),
             options_profile_row_in_range: true,
             tab_seq: OptionsTabs::new(),
+            campaign_back_armed: false,
             case_timers: Vec::new(),
             lan_gate: crate::glue::lansession::LanGate::default(),
             lan_session: crate::glue::lansession::LanSession::default(),
@@ -537,6 +542,14 @@ impl EventRuntime {
             20 => {
                 let _ = self.teamsetup.fire_playerslot(case, kind, false);
             }
+            // Campaign BackButton 两跳返回链（w37 R3·E-0286b×E-0191×E-0270②）：
+            // case0=FUN_6f2ec5e0→FUN_6f2ee7a0(-1)（mode 写 glue+0x3d8 双站+
+            // 屏乐淡出〔媒体时长+0.2s〕+arm tag0x13）；tag0x13 到期→
+            // FUN_6f2ce650 入口门 +0x3d8==-1 ⇒**拆卸支**（四派生帧隐+首帧
+            // sprite 对+arm tag0x15）；tag0x15→FUN_6f2e4170 直切（参数=
+            // (教程旗!=0)*2+4——目标公式归 route 域）。非返回路 0x13（战役
+            // 场景装载）回落既有路由承载。
+            7 if case == 0x00 || case == 0x13 => self.dispatch_campaign_back(case),
             // 扩屏十页（5..15）槽3：**路由执行面归 screenmgr**
             // （[`GlueMgr::route_case`]——E-0123/E-0125/E-0126/E-0118 写点表/
             // 直切族/离场旗/模式写/退场武装；既有分工：evtrt 登记形状、
@@ -578,6 +591,75 @@ impl EventRuntime {
                     note,
                 });
             }
+        }
+    }
+
+    /// Campaign BackButton 两跳返回链（w37 R3：E-0286b callee×E-0191 入口门×
+    /// E-0270② timer 回投）。
+    ///
+    /// - case0（BackButton）：`FUN_6f2ec5e0→FUN_6f2ee7a0(-1)`——mode −1 写
+    ///   `glue+0x3d8` 双站（[Self::campaign_back_armed] 承载）+屏乐淡出
+    ///   〔`FUN_6f3225f0`〔+0x3e0/+0x3e4〕×2——媒体时长域〕+arm tag 0x13
+    ///   （媒体时长+0.2s；不建模墙钟=pump 步显式承载）。
+    /// - case0x13（tag 到期）：`FUN_6f2ce650` 入口门 `+0x3d8`——**−1⇒拆卸支**
+    ///   （FUN_6f2e9790+FUN_6f2e9640+四派生帧 vt+0xd0 隐+首帧 sprite 对+
+    ///   arm tag 0x15+FUN_6f186d40(1)——形状级登记）；非 −1（战役场景装载
+    ///   Mission%d/OpenCinematic 支）=回落既有路由承载（不冒充装载）。
+    /// - tag0x15 到期→case0x15=FUN_6f2e4170 直切（目标公式
+    ///   `(教程旗!=0)*2+4`——route 域 [`crate::glue::screenmgr::GlueMgr::
+    ///   route_case`] 消费）。
+    fn dispatch_campaign_back(&mut self, case: u32) {
+        match case {
+            0x00 => {
+                self.campaign_back_armed = true;
+                self.arm_case_timer(7, 0x13, cases::skirmish::campaign_back::CALLEE);
+                self.log.push(ActionEvent::Recorded {
+                    screen: 7,
+                    case,
+                    handler_va: 0,
+                    note: "BackButton→FUN_6f2ee7a0(-1)：mode 写 glue+0x3d8 双站+屏乐淡出〔媒体时长+0.2s〕+arm tag0x13（e0286b）",
+                });
+            }
+            0x13 if self.campaign_back_armed => {
+                // 拆卸支（E-0191 入口门 −1 分支）——清 mode 域+arm 0x15。
+                self.campaign_back_armed = false;
+                self.arm_case_timer(7, 0x15, cases::skirmish::campaign_back::MISSION_GATE);
+                self.log.push(ActionEvent::Recorded {
+                    screen: 7,
+                    case,
+                    handler_va: cases::skirmish::campaign_back::MISSION_GATE,
+                    note: "拆卸支（+0x3d8==-1）：四派生帧隐+首帧 sprite 对+arm tag0x15（E-0191）",
+                });
+            }
+            0x13 => {
+                // 非返回路：战役场景装载（Mission%d/OpenCinematic）——回落路由。
+                self.route_extended_case(7, case);
+            }
+            _ => unreachable!("守卫臂只放行 0x00/0x13"),
+        }
+    }
+
+    /// 扩屏路由回落（ROUTE_SCREENS 域同体——[Self::dispatch_case] 主臂逻辑
+    /// 复用；w37 R3 抽出供 case0x13 非返回支复用）。
+    fn route_extended_case(&mut self, screen: u8, case: u32) {
+        match self.mgr.route_case(screen, case) {
+            Ok(()) => println!(
+                "CASE-ROUTED screen={screen} case={case:#x} current={}",
+                self.mgr
+                    .current
+                    .map(|c| c.to_string())
+                    .unwrap_or_else(|| "-".into())
+            ),
+            Err(crate::glue::screenmgr::RouteError::UnknownCase { .. }) => {
+                let (va, note) = cases_note(screen, case);
+                self.log.push(ActionEvent::Recorded {
+                    screen,
+                    case,
+                    handler_va: va,
+                    note,
+                });
+            }
+            Err(e) => println!("CASE-ROUTE-ERROR screen={screen} case={case:#x} detail={e:?}"),
         }
     }
 

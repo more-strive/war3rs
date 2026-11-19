@@ -1404,4 +1404,95 @@ mod tests {
         click_control(&mut m, 3, "GameplayButton");
         assert!(dispatched(&mut m, 3, 0), "tab 钮命中维持");
     }
+
+    /// Campaign BackButton 两跳返回链（w37 R3·E-0286b×E-0191×E-0270②）：
+    /// case0=mode 写+arm tag0x13 → 拆卸支 arm tag0x15 → case0x15 直切
+    /// （目标=(教程旗!=0)*2+4 缺省 4）——Campaign 返回可用 ⛔→✅。
+    #[test]
+    fn campaign_back_button_two_hop_return() {
+        if !corpus_ready() {
+            println!("SKIP campaign_back: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        // 入 SP（延迟写 4+入场布防 0x1a）→点 Campaign（mode 7）→0x1a 到期切 7。
+        click_control(&mut m, 2, "SinglePlayerButton");
+        assert_eq!(m.rt.mgr.current, Some(4));
+        click_control(&mut m, 4, "CampaignButton");
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::ModeSelected { id: 7 })),
+            "模式钮写 +0x2c0=7"
+        );
+        assert_eq!(m.rt.mgr.current, Some(7), "0x1a 到期→Campaign 屏");
+        // BackButton：不即切——mode 写+arm tag0x13（两跳链第一跳）。
+        click_control(&mut m, 7, "BackButton");
+        assert!(dispatched(&mut m, 7, 0x00), "BackButton case0 分发");
+        assert_eq!(m.rt.mgr.current, Some(7), "case0 不直切（-1 延迟路）");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerArmed { screen: 7, tag: 0x13, site_va }
+                    if *site_va == crate::glue::cases::skirmish::campaign_back::CALLEE
+            )),
+            "arm tag0x13（FUN_6f2ee7a0(-1) 布防站）"
+        );
+        // 点击批内 pump：0x13（dispatch 期布防）同批到期→拆卸支——
+        // arm tag0x15 顺延下一泵（泵语义：pump 内新布防顺延）。
+        assert!(dispatched(&mut m, 7, 0x13), "tag0x13 同批回投（拆卸支）");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerArmed { screen: 7, tag: 0x15, site_va }
+                    if *site_va == crate::glue::cases::skirmish::campaign_back::MISSION_GATE
+            )),
+            "拆卸支 arm tag0x15（E-0191 −1 分支）"
+        );
+        assert!(!m.rt.campaign_back_armed, "mode 域已清（拆卸支消费）");
+        // 第二跳到期：case0x15 直切 SP（缺省教程旗=false 支目标 4）。
+        m.rt.pump_case_timers();
+        assert!(dispatched(&mut m, 7, 0x15), "tag0x15 回投");
+        assert_eq!(m.rt.mgr.current, Some(4), "FUN_6f2e4170((教程旗!=0)*2+4)→4");
+    }
+
+    /// Skirmish Play→装载屏真实入口（w37 R3·E-0229 面2 链尾+e0212j 启动体）：
+    /// case0x0b→route LoadEntryRequested→pump 统一切屏 1+CLoading 懒建+队列
+    /// 种子——Loading「正常入口可达」⛔→✅；预算文本源=地图选择态沿留。
+    #[test]
+    fn skirmish_play_enters_loading_screen() {
+        if !corpus_ready() {
+            println!("SKIP skirmish_play: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        click_control(&mut m, 2, "SinglePlayerButton");
+        assert_eq!(m.rt.mgr.current, Some(4));
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish");
+        // Play：route 面 LoadEntryRequested→pump 消费（启动体尾 SetScreen(1)）。
+        click_control(&mut m, 5, "PlayGameButton");
+        assert!(dispatched(&mut m, 5, 0x0b), "PlayGameButton case0x0b");
+        assert_eq!(m.rt.mgr.current, Some(1), "启动体 FUN_6f2848d0→SetScreen(1)");
+        let loading = m.loading.as_ref().expect("CLoading 懒建");
+        assert_eq!(loading.queue.count, 1, "装载队列种子（单任务承载）");
+        assert!(
+            (3.0..=300.0).contains(&loading.budget),
+            "预算算式空集 basis=3.0（文本源沿留）"
+        );
+        // 预算 tick 到完成（会话装载=false 支：耗尽→满标度+完成通知）。
+        let done = m.pump_loading_tick(10.0, false, 0);
+        assert!(done, "装载完成（E-0271④ 满标度+完成体）");
+        assert!(
+            m.rt.mgr.log.iter().any(|e| matches!(
+                e,
+                crate::glue::screenmgr::ScreenEvent::Ext(
+                    crate::glue::screenmgr::ExtEvent::LoadEntryRequested { screen: 5, code: 0x0b }
+                )
+            )),
+            "入口请求事件在案"
+        );
+    }
 }

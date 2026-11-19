@@ -646,3 +646,40 @@
   FUN_6f2848d0=e0212j——四体可能全在库，真 job 或为零）；②R3 消费刀=
   Campaign BackButton 接线（E-0286b callee 已闭）+装载入口链
   （Skirmish Play→FUN_6f2848d0→SetScreen(1) 建模）。
+
+## 第 24 轮（2026-11-19，w37 续——R2 零 job 判读+R3 消费刀）
+
+- 刀 A（glue+menuflow 域·判读+写码·零新 job）**E-0286 增补四+E-0126 增补**：
+  - R2 判读（全在库直读：e270e/e0214a/e0212j/e235f/job-1f94/e59a）：
+    - **FUN_6f2e9660 体级全读**：param_4 原样存 mgr+0x1a4（{7,1} 展开不在
+      本体）；尾 FUN_6f186520=mgr vt28（FUN_6f0ca310：DAT_6fbba11c=ECX+
+      FUN_6f0bd630 全局侵入链登记〔脏链族〕）——**非投递执行** ⇒ E-0286
+      未决① 收窄定谳：投递方在媒体完成带（FUN_6f186a90 bit22 门→
+      FUN_6f1a5f90/6f1a5eb0→vt+0x5c/0x60）=**E-0297 未决⑤ 同域**（w34
+      已停追）——本窗不越域，SP 0x15/0x16 投递源维持候选注记。
+    - **FUN_6f2d8790/8a60 孪生同体**（9 参装载原语族+尾会话生成；成 1
+      败 0）⇒ E-0126⑦⑧销案。
+    - **FUN_6f2848d0 启动体全链**：map 名→在档检查→开档链→
+      **FUN_6f2e6520=SetScreen(1)**（平面切屏非直切族）→0x80000 cinematic
+      门分岔——Skirmish Play→装载屏真实入口体级闭合。
+  - R3 消费：
+    - **Campaign BackButton 两跳返回链**：`evtrt::dispatch_campaign_back`
+      （case0=mode 域+arm tag0x13；tag0x13 门=拆卸支〔E-0191 −1〕arm 0x15；
+      非返回路回落路由）+route 屏 7 case0x15→direct_switch(4)（目标公式
+      (教程旗!=0)*2+4，false 支显式）——**Campaign 返回可用 ⛔→✅**。
+    - **Skirmish Play→装载屏入口**：route 屏 5 case0x0b→ExtEvent::
+      LoadEntryRequested→menuflow pump switch_with_audio(1)+CLoading 懒建
+      +队列种子（LOAD_TASK_MAP 单任务承载）——**Loading「正常入口可达」
+      ⛔→✅**；预算文本源=地图选择态沿留。
+    - e2e：campaign_back_button_two_hop_return（两跳全序）+
+      skirmish_play_enters_loading_screen（入口+懒建+种子+完成 tick）。
+  - 坑实录：点击批内 dispatch 布防的 timer 在**同批 pump 即到期**（泵
+    语义=drain at pump start，非「上一 pump 前已布防」字面）——两跳链在
+    单次点击内推进一跳，第二跳需下一泵；测试期望按实况改写（非放宽）。
+  - 验证：lib **557/0**（+2 e2e）；触及集成套件复跑绿（见提交）。
+  - DoD 复核（第 24 轮）：D1 绿再推进（矩阵 ⛔ 清零三枚：屏 1 入口/屏 5
+    Play/屏 7 BackButton）；D3 维持；D5 绿（E-0286④+E-0126 增补+索引两行
+    +TRACKS+matrix 三行）；D4 待 R4 刷新；D6 待外部。
+- 下一轮（R4 收口）：D4 REPRO 基线刷新（package-milestone 双跑 match 记
+  台账）+24 屏逐页矩阵终验+D6 材料包更新（本窗闭环行+剩余外域清单）→
+  停轮报验收。

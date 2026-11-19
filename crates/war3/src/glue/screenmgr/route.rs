@@ -37,6 +37,11 @@ pub enum ExtEvent {
     /// Cancel 直切族（VR case1/LS case1——[`cases::CANCEL_SWITCH_TARGET_SCREEN`]
     /// 参数 4 已证目标；实际切换走既有 `switch_to`）。
     DirectSwitch { screen: u8, target: u8 },
+    /// 装载屏入口请求（Skirmish Play case0x0b——启动体 `FUN_6f2848d0` 尾
+    /// `FUN_6f2e6520`=SetScreen(1) 平面切屏〔e0212j 体级〕；切换执行+装载
+    /// 任务生产归 menuflow pump 消费〔`switch_with_audio(1)`+CLoading 队列
+    /// 种子〕——w37 R3）。
+    LoadEntryRequested { screen: u8, code: u32 },
     /// SS 退场哨兵写（case0xd guard `!=0x11` 通过后：全局写 0x11；音频停
     /// 先行序按 [`cases::FN_SS_EXIT_FAMILY`] 已证内序注记——接线见
     /// [`GlueMgr::set_screen_with_audio`]）。
@@ -362,6 +367,30 @@ impl GlueMgr {
             return self
                 .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
                 .map_err(RouteError::from);
+        }
+        // Campaign BackButton 两跳链尾（2026-11-19 w37 R3 接线·E-0286b×
+        // E-0191×E-0270②）：case0→arm tag0x13→拆卸支 arm tag0x15〔evtrt
+        // `dispatch_campaign_back` 两跳承载〕→本 case=FUN_6f2e4170 直切族
+        // ——参数=`(教程旗!=0)*2+4`：教程旗=DAT_6fbe5388 运行期读数未证，
+        // false 支目标 4（SinglePlayerMenu）显式承载；true 支 +2=6 不猜。
+        if screen == 7 && code == cases::skirmish::campaign_back::SWITCH_CASE {
+            return self
+                .direct_switch(screen, cases::skirmish::campaign_back::TARGET)
+                .map_err(RouteError::from);
+        }
+        // Skirmish Play→装载屏入口（2026-11-19 w37 R3 接线·E-0229 面2 Play
+        // 链十站尾+e0212j 启动体体级）：case0x0b=FUN_6f2da110→…→启动体
+        // `FUN_6f2848d0`（map 名→在档检查→开档链→**FUN_6f2e6520=SetScreen(1)**
+        // ——566B 平面切屏非直切族）⇒ 本臂叠加装载入口请求事件（不早退——
+        // CaseRouted 语义行保持既有断言面；切换+装载任务生产归 menuflow
+        // pump：`switch_with_audio(1)` 统一过渡+队列种子——CLoading 懒建/
+        // 预算算式既有面）。
+        if screen == 5 && code == cases::SKIRMISH_PLAY_CASE {
+            self.log
+                .push(ScreenEvent::Ext(ExtEvent::LoadEntryRequested {
+                    screen,
+                    code,
+                }));
         }
         // 离场旗标（结构表命中行；位面写入 [`GlueMgr::leave_flag`]，位0 同步
         // suspend——既有 SUSPEND 布尔面不动）。

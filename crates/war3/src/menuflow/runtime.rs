@@ -325,14 +325,15 @@ impl MenuRuntime {
     /// 装载屏进入（CLoading 槽55 初始化算式消费形：`+0x1f0` 预算）。
     ///
     /// 预算算式=`clamp(Σ(文本长×0.1)+3.0, ≤300)`（E-0238⑦ 已落
-    /// [`crate::glue::loadingpump::budget_from_texts`]）；**装载文本源未接线**
-    /// （装载目标名/任务串来自装载请求方，本窗无已证入口链）→ 以空集 basis
+    /// [`crate::glue::loadingpump::budget_from_texts`]）；入口链=Skirmish
+    /// Play→启动体 SetScreen(1)（w37 R3 已闭）——**预算文本源**（装载目标
+    /// 名/任务串来自装载请求载荷）=Skirmish 地图选择态沿留，以空集 basis
     /// 承载并结构化登记，不伪造文本。
     pub(super) fn enter_loading_screen(&mut self) {
         let budget = crate::glue::loadingpump::budget_from_texts(&[]);
         self.loading = Some(crate::glue::loadingpump::LoadingScreenRt::new(budget));
         println!(
-            "LOADING-INIT budget={budget:.1} basis=text-source-pending (E-0238⑦ 预算算式已落；装载文本源=阻塞项)"
+            "LOADING-INIT budget={budget:.1} basis=text-source-pending (E-0238⑦ 预算算式已落；文本源=地图选择态沿留)"
         );
     }
 
@@ -369,9 +370,9 @@ impl MenuRuntime {
             use crate::glue::loadingpump::LoadingEvent;
             match e {
                 LoadingEvent::BudgetUnregister => println!("LOADING-BUDGET-UNREGISTER"),
-                LoadingEvent::BudgetEarlyExit => println!(
-                    "LOADING-EARLY-EXIT slot168=4 (+0x168==4 早退支——失败返回形)"
-                ),
+                LoadingEvent::BudgetEarlyExit => {
+                    println!("LOADING-EARLY-EXIT slot168=4 (+0x168==4 早退支——失败返回形)")
+                }
                 LoadingEvent::BudgetWait { remaining_ms } => {
                     println!("LOADING-WAIT remaining_ms={remaining_ms}")
                 }
@@ -398,7 +399,10 @@ impl MenuRuntime {
             rt.completed,
             rt.log
                 .iter()
-                .filter(|e| matches!(e, crate::glue::loadingpump::LoadingEvent::FullScaleSubmitted))
+                .filter(|e| matches!(
+                    e,
+                    crate::glue::loadingpump::LoadingEvent::FullScaleSubmitted
+                ))
                 .count()
         );
         true
@@ -460,10 +464,7 @@ impl MenuRuntime {
         for e in &self.rt.log[since..] {
             match e {
                 ActionEvent::ControlEdited {
-                    case,
-                    id,
-                    value,
-                    ..
+                    case, id, value, ..
                 } => println!("OPTIONS-CONTROL-EDIT case={case:#x} id={id:#x} value={value}"),
                 ActionEvent::PrefApplied { id, returned } => println!(
                     "OPTIONS-CONTROL-APPLY id={id:#x} returned={returned} (编辑期应用，零落盘)"
@@ -681,6 +682,27 @@ impl MenuRuntime {
                     );
                 }
                 _ => {}
+            }
+        }
+        // Skirmish Play→装载屏入口（w37 R3·E-0229 面2 链尾+e0212j 启动体）：
+        // route 面只发 [`ExtEvent::LoadEntryRequested`]（启动体尾
+        // FUN_6f2e6520=SetScreen(1) 平面切屏）；本步消费=统一过渡切屏
+        // （CLoading 懒建既有钩子）+装载任务种子（标识值域=运行期数据，
+        // 单任务显式承载；请求名/预算文本源=Skirmish 地图选择态沿留）。
+        if self.rt.mgr.log[since..]
+            .iter()
+            .any(|e| matches!(e, ScreenEvent::Ext(ExtEvent::LoadEntryRequested { .. })))
+        {
+            println!(
+                "LOAD-ENTRY-REQUESTED source=skirmish-play (启动体 FUN_6f2848d0→SetScreen(1))"
+            );
+            self.switch_with_audio(1, "skirmish-play-start");
+            switched = true;
+            if self.loading.is_some() {
+                self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
+                println!(
+                    "LOAD-REQUEST source=skirmish-play map=selection-not-modeled (地图选择态→请求名/预算文本=沿留；队列种子=单任务)"
+                );
             }
         }
         // 退出链边沿（E-0114② case0xc/0xd → FUN_6f057820→6f057830 系统族；
@@ -1100,9 +1122,15 @@ pub(super) fn walk_screen_with_state_pub(
     scale: f32,
     disabled: &[FrameId],
 ) -> DrawList {
-    crate::render::walk_screen_with_state(arena, tree, root, host, scale, |n| {
-        backdrop_background(n).map(str::to_owned)
-    }, disabled)
+    crate::render::walk_screen_with_state(
+        arena,
+        tree,
+        root,
+        host,
+        scale,
+        |n| backdrop_background(n).map(str::to_owned),
+        disabled,
+    )
 }
 
 /// 纹理缓存补缺（缺失路径→链读+BLP 解码→mip0 载荷；失败=1×1 透明降级

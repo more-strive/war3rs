@@ -830,14 +830,23 @@ fn ext_skirmish_corpus_build_and_route() {
     assert!(reached, "PlayGameButton 父链上溯达屏根");
     // 真档树上 case 路由（Play=0x0b 开始游戏主路）+ 退场武装。
     m.route_case(5, 0x0b).unwrap();
+    // w37 R3：Play 追加装载入口请求事件（CaseRouted 先行既定序——新事件
+    // 为尾；两事件同时在案）。
     assert!(matches!(
         ext_events(&m).last(),
-        Some(ExtEvent::CaseRouted {
+        Some(ExtEvent::LoadEntryRequested {
+            screen: 5,
+            code: 0x0b,
+        })
+    ));
+    assert!(ext_events(&m).iter().any(|e| matches!(
+        e,
+        ExtEvent::CaseRouted {
             screen: 5,
             code: 0x0b,
             ..
-        })
-    ));
+        }
+    )));
     m.route_case(5, 0x03).unwrap();
     assert!(matches!(
         ext_events(&m).last(),
