@@ -1,0 +1,351 @@
+E-0235 ����������/������ֵ�ࣨw38 aq..au������ժҪ����˫��ͬԴ��
+Ŀ��=Game.dll e04d1716��d0c3a���� raw subject ��ݶ��ԣ�
+
+## A. ����ͼ��procedure_callers ȫֵ��
+callers 0x6f13e0f0 = ['0x6f13e790']
+callers 0x6f19fa50 = ['0x6f13e0f0', '0x6f744680', '0x6f77ece0']
+callers 0x6f13ef60 = ['0x6f13f100']
+callers 0x6f19c520 = ['0x6f77db20']
+callers 0x6f139620 = ['0x6f0a4450', '0x6f139620', '0x6f186300', '0x6f198c00', '0x6f7374a0']
+callers 0x6f77c260 = ['0x6f12e900', '0x6f12eb70']
+callers 0x6f13e790 = ['0x6f1260c0']
+glLightfv xrefs = 0x6f0ea5d3/0x6f0ea6c6/0x6f0ea752/0x6f0ea7c7/0x6f0eafc9/0x6f0eb08a/0x6f0eb11c + IAT
+glLightf xrefs = 0x6f0ea7ee/0x6f0ea80b/0x6f0eb196/0x6f0eb1b3 + IAT
+glLightModelfv xrefs = 0x6f0ea597 + IAT
+��=ȫ���� 0x6f0ea5xx..0x6f0eb1xx �豸����ea500 GL ��ʼ̬/ef590/ead80/efb60����ģ�Ͳ������ GL ��վ��
+
+## B. �ؼ���ժ¼
+### 0x6f135340 (out-20261119131927-e235aq-particle-runtime-6bxh.json)
+void FUN_6f135340(uint param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint uVar3;
+  uint *in_ECX;
+  undefined4 *puVar4;
+  
+  uVar1 = in_ECX[2];
+  *in_ECX = param_1;
+  uVar2 = Ordinal_405(uVar1,param_1 * 4,s__PAVCParticleEmitter2___6fb7fd8c,0xfffffffe,0x10);
+  in_ECX[2] = uVar2;
+  if (uVar2 == 0) {
+    uVar2 = Ordinal_401(param_1 * 4,s__PAVCParticleEmitter2___6fb7fd8c,0xfffffffe,0);
+    in_ECX[2] = uVar2;
+    if (uVar1 != 0) {
+      uVar2 = in_ECX[1];
+      if (param_1 < in_ECX[1]) {
+        uVar2 = param_1;
+      }
+      uVar3 = 0;
+      if (uVar2 != 0) {
+        do {
+          puVar4 = (undefined4 *)(in_ECX[2] + uVar3 * 4);
+          if (puVar4 != (undefined4 *)0x0) {
+            *puVar4 = *(undefined4 *)(uVar3 * 4 + uVar1);
+          }
+          uVar3 = uVar3 + 1;
+        } while (uVar3 < uVar2);
+      }
+      Ordinal_403(uVar1,s__PAVCParticleEmitter2___6fb7fd8c,0xfffffffe,0);
+    }
+  }
+  return;
+}
+
+### 0x6f19b430 (out-20261119131927-e235aq-particle-runtime-6bxh.json)
+void FUN_6f19b430(undefined4 param_1,float param_2,undefined4 param_3)
+
+{
+  float fVar1;
+  float fVar2;
+  float fVar3;
+  float fVar4;
+  int iVar5;
+  int iVar6;
+  int in_ECX;
+  float fVar7;
+  
+  fVar7 = 1.0 - param_2;
+  iVar5 = *(int *)(in_ECX + 0x10);
+  iVar6 = *(int *)(in_ECX + 0x38);
+  fVar1 = *(float *)(in_ECX + 0xb8);
+  fVar2 = *(float *)(in_ECX + 0xd0);
+  fVar3 = *(float *)(in_ECX + 0xac);
+  fVar4 = *(float *)(in_ECX + 0xc4);
+  *(ulonglong *)(iVar6 + iVar5 * 0x28) =
+       CONCAT44((*(float *)(in_ECX + 0xcc) - *(float *)(in_ECX + 0xb4) * fVar7) * param_2 +
+                (*(float *)(in_ECX + 0xc0) + *(float *)(in_ECX + 0xa8) * param_2) * fVar7,
+                (*(float *)(in_ECX + 200) - fVar7 * *(float *)(in_ECX + 0xb0)) * param_2 +
+                (*(float *)(in_ECX + 0xbc) + *(float *)(in_ECX + 0xa4) * param_2) * fVar7);
+  *(float *)(iVar6 + 8 + iVar5 * 0x28) =
+       (fVar2 - fVar1 * fVar7) * param_2 + (fVar4 + fVar3 * param_2) * fVar7;
+  fVar1 = *(float *)(in_ECX + 0xe8);
+  fVar2 = *(float *)(in_ECX + 0xb8);
+  fVar3 = *(float *)(in_ECX + 0xac);
+  fVar4 = *(float *)(in_ECX + 0xdc);
+  *(ulonglong *)(iVar6 + 0x14 + iVar5 * 0x28) =
+       CONCAT44((*(float *)(in_ECX + 0xe4) - *(float *)(in_ECX + 0xb4) * fVar7) * param_2 +
+                (*(float *)(in_ECX + 0xd8) + *(float *)(in_ECX + 0xa8) * param_2) * fVar7,
+                (*(float *)(in_ECX + 0xe0) - *(float *)(in_ECX + 0xb0) * fVar7) * param_2 +
+                (param_2 * *(float *)(in_ECX + 0xa4) + *(float *)(in_ECX + 0xd4)) * fVar7);
+  *(float *)(iVar6 + 0x1c + iVar5 * 0x28) =
+       (fVar1 - fVar2 * fVar7) * param_2 + (fVar4 + fVar3 * param_2) * fVar7;
+  *(undefined4 *)(*(int *)(in_ECX + 8) + *(int *)(in_ECX + 0x10) * 4) = param_1;
+  FUN_6f19ad00((int *)(in_ECX + 0x10),param_3);
+  return;
+}
+
+### 0x6f19ae90 (out-20261119131927-e235aq-particle-runtime-6bxh.json)
+void FUN_6f19ae90(void)
+
+{
+  int in_ECX;
+  float fVar1;
+  double dVar2;
+  float fVar3;
+  float fVar4;
+  
+  fVar4 = *(float *)(in_ECX + 0x28) - *(float *)(in_ECX + 0x148);
+  fVar3 = *(float *)(in_ECX + 0x24) - *(float *)(in_ECX + 0x144);
+  fVar1 = *(float *)(in_ECX + 0x2c) - *(float *)(in_ECX + 0x14c);
+  dVar2 = (double)(fVar4 * fVar4 + fVar3 * fVar3 + fVar1 * fVar1);
+  libm_sse2_sqrt_precise();
+  fVar1 = *(float *)(in_ECX + 0x15c);
+  fVar4 = (float)dVar2;
+  *(ulonglong *)(in_ECX + 0xbc) =
+       CONCAT44(*(float *)(in_ECX + 0x28) - *(float *)(in_ECX + 0x78) * fVar1,
+                *(float *)(in_ECX + 0x24) - *(float *)(in_ECX + 0x74) * fVar1);
+  *(float *)(in_ECX + 0xc4) = *(float *)(in_ECX + 0x2c) - *(float *)(in_ECX + 0x7c) * fVar1;
+  *(ulonglong *)(in_ECX + 200) =
+       CONCAT44(*(float *)(in_ECX + 0x148) - *(float *)(in_ECX + 0x84) * fVar1,
+                *(float *)(in_ECX + 0x144) - *(float *)(in_ECX + 0x80) * fVar1);
+  fVar3 = *(float *)(in_ECX + 0x158);
+  *(float *)(in_ECX + 0xd0) = *(float *)(in_ECX + 0x14c) - *(float *)(in_ECX + 0x88) * fVar1;
+  *(ulonglong *)(in_ECX + 0xd4) =
+       CONCAT44(*(float *)(in_ECX + 0x28) + *(float *)(in_ECX + 0x78) * fVar3,
+                *(float *)(in_ECX + 0x74) * fVar3 + *(float *)(in_ECX + 0x24));
+  *(float *)(in_ECX + 0xdc) = *(float *)(in_ECX + 0x2c) + *(float *)(in_ECX + 0x7c) * fVar3;
+  *(ulonglong *)(in_ECX + 0xe0) =
+       CONCAT44(*(float *)(in_ECX + 0x148) + *(float *)(in_ECX + 0x84) * fVar3,
+                *(float *)(in_ECX + 0x144) + *(float *)(in_ECX + 0x80) * fVar3);
+  *(float *)(in_ECX + 0xe8) = *(float *)(in_ECX + 0x14c) + *(float *)(in_ECX + 0x88) * fVar3;
+  *(ulonglong *)(in_ECX + 0xa4) =
+       CONCAT44(*(float *)(in_ECX + 0x90) * fVar4,*(float *)(in_ECX + 0x8c) * fVar4);
+  *(float *)(in_ECX + 0xac) = *(float *)(in_ECX + 0x94) * fVar4;
+  *(ulonglong *)(in_ECX + 0xb0) =
+       CONCAT44(*(float *)(in_ECX + 0x9c) * fVar4,*(float *)(in_ECX + 0x98) * fVar4);
+  *(float *)(in_ECX + 0xb8) = *(float *)(in_ECX + 0xa0) * fVar4;
+  return;
+}
+
+### 0x6f19ad00 (out-20261119131927-e235aq-particle-runtime-6bxh.json)
+void FUN_6f19ad00(uint *param_1,int param_2)
+
+{
+  int in_ECX;
+  
+  *param_1 = *param_1 + param_2;
+  if (*(uint *)(in_ECX + 4) <= *param_1) {
+    *param_1 = *param_1 - *(uint *)(in_ECX + 4);
+  }
+  return;
+}
+
+### 0x6f19bc20 (out-20261119131927-e235aq-particle-runtime-6bxh.json)
+undefined4 FUN_6f19bc20(void)
+
+{
+  int in_ECX;
+  uint uVar1;
+  int iVar2;
+  
+  if (*(int *)(in_ECX + 0x14) != *(int *)(in_ECX + 0x10)) {
+    FUN_6f0e38e0();
+    FUN_6f0e38d0();
+    FUN_6f0e35b0(0x14,0,0,in_ECX + 0x128,0,0,0,*(int *)(in_ECX + 0x38) + 0xc,0x14,0,0);
+    FUN_6f0e3550(*(int *)(in_ECX + 0x48) + *(int *)(in_ECX + 0x14) * 4);
+    uVar1 = 0;
+    if (*(int *)(in_ECX + 0xfc) != 0) {
+      do {
+        if ((~*(uint *)(*(int *)(in_ECX + 0x120) + uVar1 * 4) & 1) == 0) {
+          FUN_6f0e36d0();
+          FUN_6f0e3710(*(undefined4 *)(in_ECX + 0x128));
+          iVar2 = (uint)*(byte *)(in_ECX + 299) << 0x18;
+        }
+        else {
+          FUN_6f0e36d0();
+          FUN_6f0e3710(*(undefined4 *)(in_ECX + 0x128));
+          iVar2 = 0;
+        }
+        FUN_6f0e3710(iVar2);
+        FUN_6f0e34b0();
+        FUN_6f0e3540();
+        FUN_6f0e36c0();
+        uVar1 = uVar1 + 1;
+      } while (uVar1 < *(uint *)(in_ECX + 0xfc));
+    }
+    FUN_6f0e3640();
+    FUN_6f0e3670();
+    return 1;
+  }
+  return 0;
+}
+
+### 0x6f13e0f0 MISSING in aq1
+### 0x6f13f100 (out-20261119132127-e235as-update-stations-5gig.json)
+void FUN_6f13f100(uint param_1)
+
+{
+  int in_ECX;
+  uint uVar1;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b9ceb;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  if (param_1 != *(uint *)(in_ECX + 4)) {
+    if (param_1 == 0) {
+      FUN_6f13e920(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+      ExceptionList = local_10;
+      return;
+    }
+    FUN_6f13ef60(param_1);
+    for (uVar1 = *(uint *)(in_ECX + 4); uVar1 < param_1; uVar1 = uVar1 + 1) {
+      local_8 = 0;
+      if (uVar1 * 0x164 + *(int *)(in_ECX + 8) != 0) {
+        FUN_6f19a750();
+      }
+    }
+    *(uint *)(in_ECX + 4) = param_1;
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+### 0x6f77ece0 (out-20261119132127-e235as-update-stations-5gig.json)
+void FUN_6f77ece0(int param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  int in_EDX;
+  undefined4 local_c;
+  float local_8;
+  
+  local_8 = 0.0;
+  local_c = 0;
+  iVar1 = FUN_6f77a940(in_ECX,param_1 + 0x4c,&local_c,&local_8);
+  if ((iVar1 != 0) &&
+     (*(int *)(*(int *)(*(int *)(*(int *)(*(int *)(in_ECX + 0x48) + 0x1c) + 8) +
+                       *(int *)(in_EDX + 0xac) * 4) + 0x5c) == 1)) {
+    FUN_6f19fa50((local_8 * 3.1415927) / 180.0);
+  }
+  return;
+}
+
+### 0x6f77cf50 (out-20261119131931-e235ar-light-apply-ixzv.json)
+void FUN_6f77cf50(void)
+
+{
+  int in_ECX;
+  
+  *(uint *)(in_ECX + 0x54) = *(uint *)(in_ECX + 0x54) | 1;
+  return;
+}
+
+### 0x6f19f500 (out-20261119132352-e235at-symbol-sweep-durs.json)
+void FUN_6f19f500(void)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f19cc60();
+  *in_ECX = CPlaneParticleEmitter::vftable;
+  in_ECX[0x17] = 1;
+  in_ECX[0x72] = 0;
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  return;
+}
+
+
+
+## C. 事实定谳（判读结论；摘录见上 B 节）
+
+1. db20 kind 分派全臂（e0276l 在库复读+本班核）：case0 空/case1 平移+f2d0/
+   case2=LITE→daa0/default(3+8+9+10)=BONE 同款调色板直拷（+e210 门）/
+   case4=SNEM（eeb0+1991a0，记录带 [ctx+0x94] 0x80 步，字段+0x7c）/case5=ATCH
+   （f0a3d80+ec10+π/2 旋转+19f390，[ctx+0x9c] 0x8c 步，字段+0x88）/case6=PREM
+   （f9d0+19c520，[ctx+0xa4] 0x74 步，字段+0x70）/case7=EVTS（平移+da20）。
+   **PRE2/CLID/RIBB 节点无专属臂=落 default 调色板直拷**（矩阵承载节点）。
+2. daa0（LITE 求值臂，e235al 在库判读）：iVar1=[[*ECX+0x18]+node+0xa8*4]
+   （LITE 运行期记录指针数组）→a940(ECX, rec+0x28, out, rec+0x34) 可见度采样
+   （默认 1.0；双轨域 +0x28/+0x34）→当前栈顶 3×4 矩阵（DAT_6fbee648）整体拷贝
+   至 [[ECX[0x12]+0x24]+node+0xac)*0x30]（palette 宿主 +0x24 灯位带，0x30 步）。
+   灯值（六 f32+KLA 轨）不在本臂。
+3. PREM 粒子更新链全闭：19c520（唯一 caller=db20）=GetTickCount dt（ms/1000
+   钳≥0）+环形粒子带（head +0x10/tail +0x14/记录 +0x38 0x28 步/年龄 +0x8）+
+   生命界 +0xf4 重置块+发射率累积（+0x1c += rate(+0xf0)·dt，溢流逐个 b430）+
+   步进环（重力 +0x160 抛物线 2g·age·dt+g·dt²；位置=origin(+0x68/+0x6c)+
+   speed(+0x50)·speedScale(+0x54)·age 双点对写）；b430=发射（锥端点插值
+   (E−Tail(1−t))t+(H+Head·t)(1−t) 三分量两组+年龄写回+ad00 推进）；ae90=
+   发射锥端点构造（节点位 +0x24..0x2c 与方向 +0x144..0x14c 差向量 sqrt 归一
+   ×半宽 +0x158/+0x15c →四端点 +0xa4..+0xe8）；ad00=环形游标推进。
+4. 绘制链：q2 walker 138210（0x18 步记录 qsort 键[+4]/视距[+8] 比较器
+   1378d0）六类分派 {0→13a0e0, 1→198c00, 2→dff0, 3→bc20, 4→13a0b0,
+   5→vt 槽3}；**139620=递归模型绘制走查器**（callers=0x6f0a4450 UI/自递归/
+   0x6f186300 装载/198c00/7374a0 地形覆盖层）：序=13a0e0×[+0xc]→门[+0x94]&0x10
+   →**198c00×[+0xdc]（PREM 逐发射器可见度门）→dff0×[+0xe8]（模型变换）→
+   bc20×[+0xf4]（粒子绘制）→vt 调 0x24 步记录×[+0xa8]→递归子节点 [+0xc4]
+   （0xc 步指针+[+0xd4] byte 旗标 FUN_6f777fe0 可见性）**。bc20=立即数组
+   绘制（FUN_6f0e35b0(0x14,…顶点流 +0x38+0xc，步 0x14)+3550(索引=[+0x48]+
+   tail·4)+逐粒子色 36d0/3710（[+0x120] bit0 门→byte+299<<0x18）+34b0/3540/
+   36c0/3640/3670 收尾）；198c00=[+0x38]+[+0x48]+u1·4 的 0x28 步记录非零门
+   →逐发射器 139620。
+5. PRE2 安装器 13e0f0（唯一 caller=13e790 纯 thunk←1260c0 材质/装载带）：
+   doc+0x4c14 计数/doc+0x4c18 基=PRE2 运行期带；CParticleEmitter2 指针数组
+   （135340：Ordinal_405 重分配 4B 指针槽，tag ".PAVCParticleEmitter2@@"）；
+   记录域 [PRE2+0xac] filter switch {0→|8,2；1→|10,3；2→|10,4；3→|10,5；
+   4→1}（E-0274 已档）经 fa50（[ECX+0x1d0]=值）写发射器对象。
+   **ece0=PRE2 运行期角度臂**：a940 采样（rec+0x4c 轨）∧rec[+0x5c]==1 门→
+   fa50(deg·π/180)——+0x1d0 域=弧度角。fa50 三 caller=13e0f0/744680/ece0。
+6. 发射器对象族多态定谳：**19f500=CPlaneParticleEmitter 基 ctor**（Ghidra
+   直标 vftable；父 ctor 19cc60；+0x5c=1/+0x1c8..0x1d4 清零）；**744680=
+   CWeatherEmitter ctor**（Ghidra 直标 vftable；装载 .mdl 纹理经 6f6fe6d0+
+   FUN_6f747840/745760/197840/19efc0 环带）——db20 case6 的 0x74 步记录指向
+   该族对象。RIBB：13ef60=0x164 步带管理（tag "??_R0?AVCRibbonEmitter@@@8"
+   纯分配标签）；13f100=带生长（新槽 19a750 ctor=0x164 清零体）；13e920=清带。
+   RTTI 负结论：".PAVCParticleEmitter2@@"/".?AVCRibbonEmitter@@"=分配器标签
+   非类型描述符（TD 指针 84 fd b7 6f/a4 fd b7 6f 全镜像零命中）。
+7. 求值驱动链：c260（ctx+0x54 bit0x80→cc30 else cab0 双入口选择）callers=
+   **12e900/12eb70**（渲染对象帧更新体，e0223d 在库：矩阵栈 e820/e870 推拉+
+   c260 求值+ede0 材质绑带（04f200/04f1a0 句柄对+197840 纹理查询，0x24 步
+   9 槽记录）+fed0/fdc0/fd20/fd30 尾（fd20/fd30=DAT_6fbc6b7c/6b78 计数器））。
+8. 光照值施加站（KLA 轨→设备带写方）**未锚**——七向量穷尽：设备 +0x3ac/
+   +0x238/+0x4c8 写站零库外命中（efb60/ea500/ead80 全设备带内）；palette
+   +0x24 灯位带读站（+0x48)+0x24 形）零命中；LITE 记录带 doc+0x30e4 读者=
+   解析器族；场景 pass 分派 76f060 十七 case 全地形/世界带无灯 case；
+   q2 六类无灯型；search_procedures Emitter/Light/Ribbon 零符号（Light 仅
+   GL 导入三枚）；glLight{fv,f,Modelfv} 全 xrefs=设备带 0x6f0ea5xx..0x6f0eb1xx
+   （ea500 初始态+ef590/ead80/efb60 flush）⇒**模型侧灯值→设备唯一通道=设备
+   公共 API 虚槽 setter（DAT_6fbc5420 vt 槽族，未定哪个槽）**。设备七 thunk
+   槽映射（dff0 前奏）：3ad0→6f0e73c0 直调（基A带）/3a00→6f0e7340/39e0→
+   vt+0x54(槽21)/3970→vt+0x50(槽20)/38e0→vt+0x60(槽24)/38d0→vt+0x64(槽25)/
+   34b0→vt+0x98(槽38)。
+9. e790=纯尾跳 thunk；cf50=ctx+0x54|=1 走查收尾；1378d0=q2 比较器
+   （键 int[+4] 主序+float[+8] 视距次序）。
+
+## D. 适用范围与未决
+
+静态体级/调用图/字节直读（共享热桥 Ghidra 12.1.4，Game.dll e04d1716…）。
+未决：①灯值→设备带 setter 槽位与调用站（向量七穷尽，下一刀=设备 vt 槽
+系统性逐槽判读或 palette 宿主 ctor 反查）；②PRE2 更新步进体（安装器在档、
+逐帧更新未锚——疑在 1260c0 材质带或 6f19f 发射器族虚槽）；③RIBB 更新/
+绘制体（带管理+ctor 在档）；④19c520 六 f32 域语义细分（+0x50/+0x54/
++0x68/+0x6c/+0xf0/+0xf4/+0x160 已有机械语义，与 PREM 文件域对齐归消费刀）；
+⑤CWeatherEmitter/19cc60 族谱深读（天气子系统独立面）。

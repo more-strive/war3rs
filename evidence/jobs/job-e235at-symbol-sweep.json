@@ -1,0 +1,26 @@
+{
+ "calls": [
+  {
+   "tool": "search_procedures",
+   "args": { "pattern": "Emitter", "mode": "literal" }
+  },
+  {
+   "tool": "search_procedures",
+   "args": { "pattern": "Light", "mode": "literal" }
+  },
+  {
+   "tool": "search_procedures",
+   "args": { "pattern": "Ribbon", "mode": "literal" }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f19f500",
+     "0x6f19a750",
+     "0x6f13f100"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+# w38 资产纵深窗——MDL 残节+粒子/光照求值呈现（TR-ASSET/TR-RENDER）
+
+开窗 2026-11-19。worktree `../war3rs-w38`（detach 基=main 18001406）+testdata
+Junction+独立 target（`D:\code\GameCode\war3rs-w38\target`）。
+
+## 目标
+
+模型资产呈现链：残节解析补全+粒子发射器求值+光照轨施加（任务书面）。
+
+## 面修正（第 0 步查库定谳）
+
+任务书优先级 1「TXAN/EVTS/SNDS/SNEM 四节体出现率普查+解析」=**已完成面**：
+E-0235 事实⑮ 四节体在库（ac 班）+刀12 落码（model.rs 四节 parse）+事实⑨
+全语料直方图 3381 档含出现率（TXAN 78/EVTS 1014/SNDS 0/SNEM 0）。不重投。
+真空洞=刀9 沿留「粒子渲染子系统独立面」+刀7 沿留「光照施加语义」。
+
+## 第 1 轮（取证班 aq..au·E-0235 增补不占新号）
+
+- 目标：Game.dll e04d1716…（binary_session 班前断言+六 raw subject 同值）。
+- 查库：al..ap/e0276 五件/e0252-i/e0223d/e0234m/e0226d/e0265m/e0268-n 在库
+  体零重投（db20/daa0/1991a0 族/ead80/efb60/ef590/138210/12e900/12eb70
+  均库内复读判读）。判读工具=`evidence/parsers/dump_raw_body.py`（新）+
+  `probe_e0235_emitter_stock.py`（新，盘点）。
+- REA：5 job（aq 粒子运行期/ar 灯施加/as 更新站/at 符号扫/au glLight xrefs；
+  aq 首批 procedure_callers 形参误投→修正 `procedure` 键重投）。raw 五份
+  入仓：out-2026111913{1916,1927,1931,2127,2352,2423}-e235{aq,ar,as,at,au}*.json。
+- 摘要：`evidence/summaries/e0235-particle-light-eval.txt`（双跑同 sha256
+  da4d7224…1227；调用图全值+十体摘录+九条事实）。
+- 登记：e0235.md 增补·aq..au（事实㉙粒子三链+事实㉚光照臂/七向量负结论）；
+  EVIDENCE 索引行增补 token；工作尾认领；TRACKS TR-ASSET 挂号行。
+
+### 关键结论
+
+1. db20 全臂：case2=LITE→daa0（可见度采样+栈顶矩阵→palette+0x24 灯位带
+   0x30 步）；case4/5/6/7=SNEM/ATCH/PREM/EVTS（记录带 +0x94/+0x9c/+0xa4，
+   步 0x80/0x8c/0x74）；PRE2/CLID/RIBB 落 default=BONE 调色板直拷。
+2. PREM 链：19c520 更新（GetTickCount dt/环形带 0x28 步/发射率溢流/重力
+   抛物线/双端点位置）→b430 发射（锥端点插值）→ae90 锥端点构造→ad00 推进。
+3. 绘制：139620 递归走查器（绘制序全钉）→198c00 PREM 可见度门→bc20 立即
+   数组绘制；q2 六类+比较器 1378d0。
+4. PRE2：13e0f0 安装器（doc+0x4c14 带+CParticleEmitter2 指针数组+filter
+   switch→fa50）+ece0 角度臂（deg→rad→+0x1d0）。
+5. 发射器族多态：CPlaneParticleEmitter（19f500）/CWeatherEmitter（744680）
+   Ghidra 直标 vftable；RIBB 0x164 带（13ef60/13f100/19a750）。
+6. 灯值施加站未锚（七向量穷尽）：glLight{fv,f,Modelfv} 全 xrefs=设备带
+   ⇒模型侧灯值→设备唯一通道=设备虚槽 setter（槽位未定）。设备七 thunk
+   槽映射（20/21/24/25/38）在档。
+
+### 未决移交
+
+灯值 setter 槽位与调用站；PRE2 逐帧更新步进体；RIBB 更新/绘制体；
+19c520 域语义与文件域对齐（消费刀）；CWeatherEmitter 族谱（天气独立面）。
+
+## 验证
+
+R1 纯取证零行为码（无测试面）；登记格式受 evidence_index_format 回归锁
+（提交前跑）。

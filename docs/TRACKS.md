@@ -241,6 +241,8 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 
 范围：E-0134/0147/0149/0151/0152/0156/0159/0160/0235（+E-0124 G2 首屏契约互链，G2 门槛判定=满足）。
 
+- **2026-11-19 E-0235 增补 aq..au 挂号（资产纵深窗 w38 R1，纯取证零码；5 job 共享热桥+零桥判读，摘要双跑同 sha256 da4d7224…）**：粒子求值/发射/绘制三链闭合+光照求值臂——**db20 全臂定谳**（case2=LITE→daa0 灯位带写；case4/5/6/7=SNEM/ATCH/PREM/EVTS 提交族记录带 0x80/0x8c/0x74 步；**PRE2/CLID/RIBB 无专属臂=落 default 调色板直拷**）；**PREM 更新链**（19c520 GetTickCount dt+环形带+发射率溢流+重力抛物线；b430 锥端点插值发射；ae90 锥端点构造）；**绘制链**（139620 递归走查器绘制序：PREM 门→模型变换→粒子绘制→vt→子节点；bc20 立即数组 API；q2 比较器键+视距）；**PRE2 安装链**（13e0f0+doc+0x4c14 带+指针数组 135340+ece0 角度臂）；**发射器族多态定谳**（CPlaneParticleEmitter/CWeatherEmitter Ghidra 直标 vftable；RIBB 0x164 带管理）；**灯值施加站七向量穷尽负结论**（glLight* 全 xrefs=设备带⇒唯一通道=设备虚槽 setter 未锚）；设备七 thunk 槽映射在档；E-0297「1991a0/19f360 相机终站」标签在 db20 臂定谳下复核=SNEM 域提交族（勘误候选坐实）。消费刀就绪（粒子求值发射链+灯位带→渲染接线）；详 e0235.md 增补·aq..au。
+
 - 可写刀：**E-0235 MDL 解析核写码窗**（取证面已铺：MDLX 装载头+22 分节分派表+26 处理器体+读原语在库；按节转录 GEOS/MTLS/SEQS 字段→解析器；SNEM/PREM 语料直方图校验先行）。
 - 待取证：生产者链已闭合（E-0159）；沿留三件已由 **E-0160**〔取证窗T 续刀〕收口：容器=CCampaignListBox 侵入式双链+选择模型〔**+0x1F4=选中项指针，E-0159「队列窥视」定性勘误**〕、mode4 尾段=Mission%d 节循环+扩展名分流、CampaignList 读侧=MPQ 版本化名 CampaignFile_V%d/写侧=存档 Campaigns.w3p 双文件定案；沿留见 e0160.md 未决，运行期面待取证。
 - 已落码：E-0134 部分（精灵最小渲染单元经 E-0135 消费）；**E-0157**（E-0147/0149/0151/0152/0156 静态面产品化——`glue` 旁新模块 `assetreg`：注册表面/插入负缓存三层/双池/cinematic 请求链/CStatus 族+字节锚测试 6/6）。/**E-0159**（请求带生产者链产品化 assetreg §⑥——三站消费者/+0x10e 五位点全集/FUN_6f28b160 全字节锚/三源体/case2·case8 读方/GetOrAdd 五核+未决①队列容器 RTTI 链收口〔CListBoxWar3Node/CCampaignListBox/CCampaignListBoxData〕，2026-11-12 并行窗B 改派 bd77cd2）；**E-0160（容器与源档收尾产品化 assetreg §⑦，21c9769 并行窗U 零桥写码刀）**；**P1 线三①运行期对象模型+消费接线已落码 552445f（assetreg §⑧ RegistryHost/负缓存/双池+assetflow 内容源→%s_V%d→war3skins→DecodedSurface；真档回放 9/9，2026-11-12）**

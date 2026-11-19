@@ -1,0 +1,16 @@
+{
+ "calls": [
+  {
+   "tool": "find_xrefs_to_name",
+   "args": { "name": "OPENGL32.DLL::glLightfv" }
+  },
+  {
+   "tool": "find_xrefs_to_name",
+   "args": { "name": "OPENGL32.DLL::glLightf" }
+  },
+  {
+   "tool": "find_xrefs_to_name",
+   "args": { "name": "OPENGL32.DLL::glLightModelfv" }
+  }
+ ]
+}
