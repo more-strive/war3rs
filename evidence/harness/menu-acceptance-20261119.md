@@ -28,6 +28,9 @@
 | 14 | **材质透明 GPU 通道**（w30 刀6：filter 剥位→blend 六表+alpha test——逐档管线；菜单语料剥位域 {0,2,4} 锚） | model_mesh_segments_e0285::menu8_filter_mode_stripped_domain | 绿 |
 | 15 | **悬停/按压三态色**（w30 刀7：E-0275⑤ 真值表出字侧——按压高亮白/悬停不触发〔语料无 0x200=原版一致〕） | font_atlas_e0224::press_highlight_corpus_selection+e2e 行 | 绿 |
 | 16 | **背景相机键轨动画**（w30 刀8：KCTR/KTTR 逐帧采样+set_camera） | model_mesh_segments_e0285::menu_bg_camera_tracks_anchor | 绿 |
+| 17 | **版本串帧**（w30 刀9：代码建帧 "1.27.0.52240" BOTTOMRIGHT+FRIZQT@0.015） | game_client_menu::menu_version_text_frame | 绿 |
+| 18 | **角层 band 正交**（w30 刀10：FUN_6f0d30f0 转录+固定相机退役——域锚 x/y∈[0,1]+z∈(498)⊂[0,500]） | ortho_e0233_formula_pins+corner_model_coord_domain | 绿 |
+| 19 | E-0293/E-0294 取证（agent）：正交投影公式+安装环八站+串源链 | 摘要 33/33+30/30 双跑同哈希 | 在档 |
 
 ## 二、差异报告（沿留深度语义注记——不阻塞验收面，逐项有档）
 
