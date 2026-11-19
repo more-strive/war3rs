@@ -400,3 +400,56 @@ fn filter_mode_passthrough_synthetic() {
     let mesh = ModelMesh::build(&m);
     assert_eq!(mesh.parts[0].filter_mode, 3, "层 filter_mode 原值透传");
 }
+
+/// 菜单背景相机键轨结构锚（E-0276 相机面：KCTR/KTTR 采样消费输入）。
+#[test]
+fn menu_bg_camera_tracks_anchor() {
+    for &(archive, inner, len, sha16) in &[
+        (
+            "war3.mpq",
+            r"UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx",
+            2_142_419,
+            "cc2f5bc76ce3d0d4",
+        ),
+        (
+            "War3x.mpq",
+            r"UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdx",
+            798_240,
+            "d974d4863220d6ef",
+        ),
+        (
+            "War3x.mpq",
+            r"UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx",
+            360_016,
+            "b028fb844f38a68d",
+        ),
+        (
+            "War3Patch.mpq",
+            r"UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx",
+            339_976,
+            "cc7794778679554e",
+        ),
+    ] {
+        let Some(model) = extract(archive, inner, len, sha16) else {
+            continue;
+        };
+        let is_bg = inner.contains("MainMenu3");
+        if is_bg {
+            assert_eq!(model.cameras.len(), 1, "{inner} 单相机（menu8 锚）");
+            let c = &model.cameras[0];
+            let kctr = c.translation.as_ref().expect("KCTR 在场");
+            let kttr = c.target_translation.as_ref().expect("KTTR 在场");
+            assert!(kctr.frames.len() >= 13, "{inner} KCTR 帧数 ≥13");
+            assert!(kttr.frames.len() >= 14, "{inner} KTTR 帧数 ≥14");
+            assert!(
+                matches!(kctr.line_type, 1 | 2 | 3),
+                "{inner} KCTR lt∈{{1,2,3}}"
+            );
+        } else {
+            assert!(
+                model.cameras.is_empty(),
+                "{inner} 角层零相机（固定相机工程承载前提）"
+            );
+        }
+    }
+}

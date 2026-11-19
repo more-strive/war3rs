@@ -301,12 +301,21 @@ impl MenuApp {
                 });
             }
             if let Some(st) = &mut self.model3d {
+                // 动画时间轴：启动钟→序列毫秒域（render_animated 内取模）。
+                let t = self
+                    .started
+                    .map(|s| s.elapsed().as_millis() as f32)
+                    .unwrap_or(0.0);
+                // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
+                // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
+                // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
+                if let Some(cam_node) =
+                    self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
+                {
+                    let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t);
+                    st.renderer.set_camera(&cam);
+                }
                 if st.renderer.has_skeleton() {
-                    // 动画时间轴：启动钟→序列毫秒域（render_animated 内取模）。
-                    let t = self
-                        .started
-                        .map(|s| s.elapsed().as_millis() as f32)
-                        .unwrap_or(0.0);
                     st.renderer.render_animated(t);
                 }
                 let dv = st

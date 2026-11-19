@@ -933,6 +933,34 @@ impl Model3dRenderer {
         self.skeleton.is_some() && !self.vertex_nodes.node_of_vertex.is_empty()
     }
 
+    /// 相机更新（E-0276 相机键轨消费·w30 刀8：KCTR/KTTR 逐帧采样后重写
+    /// 全档 uniform 的 MVP+tone 对——alpha_ref 按档保持）。角层零相机模型
+    /// 不经此面（固定相机工程承载维持）。
+    pub fn set_camera(&mut self, camera: &SceneCamera) {
+        let mvp = mat_mul(
+            &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
+            &look_at_z_up(camera.eye, camera.at),
+        );
+        for (i, (mode, _)) in self.pipelines.iter().enumerate() {
+            let mut udata = Vec::with_capacity(80);
+            for f in mvp {
+                udata.extend_from_slice(&f.to_le_bytes());
+            }
+            udata.extend_from_slice(&camera.near.to_le_bytes());
+            udata.extend_from_slice(&camera.far.to_le_bytes());
+            let alpha_ref = if *mode == 0 {
+                -1.0f32
+            } else {
+                crate::render::device::alpha_test_ref_e0234(*mode).unwrap_or(-1.0)
+            };
+            udata.extend_from_slice(&alpha_ref.to_le_bytes());
+            udata.extend_from_slice(&[0u8; 4]);
+            self.queue.write_buffer(&self.mode_uniforms[i], 0, &udata);
+        }
+        self.tone_near = camera.near;
+        self.tone_far = camera.far;
+    }
+
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
     /// 部件序绘制=逐部件换绑+draw_indexed）。
     pub fn render(
