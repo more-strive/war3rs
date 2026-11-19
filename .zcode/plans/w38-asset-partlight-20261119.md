@@ -90,3 +90,14 @@ CAS 误顶（3f6f4073 直接顶掉 w39 两刀）。**立即重放修复**：merg
 →CAS 重放 3f6f4073→b75ee30e。修复后 w39 两刀在主线，触及面四套件复验
 绿（5+3+7+6）。教训再证：**CAS 前必须 merge-base --is-ancestor 先验**
 （本窗首犯——update-ref 的 expected-old 只保证原子性不保证非_FAST_FORWARD）。
+
+## 第 4 轮（小批取证 ax/ay/az/ba——灯喂送链全形）
+
+- search_bytes call 位移形（ff 50/90 {84,88,8c}）+resolve 定位转发 thunk
+  三连：3410（整灯→槽33）/33f0（单域→槽34）/3440（环境光→槽35）；
+  误命中 0x6f2963a0 排除（CMouseEvent 族同位移非设备）。
+- 喂送站：FUN_6f0cc650=区域 tile 灯计算站（tile 键 (iy<<16)|(ix&0xffff)
+  哈希缓存+灯数组 DAT_6fbba154 距离衰减 I/(d²a+db+1)；callers=
+  6f13a510+6f73a830=场景 pass）；FUN_6f027e20=全局环境光（caller=
+  GameMain 门控 0x27fb0）。
+- 灯值施加链全形在档；LITE 带↔DAT_6fbba154 对接点=最后未决（下一窗）。
