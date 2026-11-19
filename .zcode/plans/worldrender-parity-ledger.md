@@ -295,3 +295,22 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   FUN_6f76d960=界族分派（FUN_6f726b80=DAT_6fbede70 键配置覆盖版）。
 - **未决③闭**；未决④（wpm 显示生效时序）维持。
 - 零行为码；索引纪律随提交前回归。
+
+
+### w35 第 6 轮（2026-11-19 续窗二）＝取证批：E-0298 六期 R3′-asm+R4′ 收口
+
+- **目标**：R3′-asm（法线逐指令=轮 7 消费升级前置）+E-0268 R4′
+  （PTYP2 快速支 SSE+比对域）。
+- **证据**：E-0298 六期（job e0298e/f 两发 raw 入档）；零行为码。
+- **定谳**：①FUN_6f71f570 全钉——dx/dy（X9/Y10 位域−98304）、
+  dz_x/dz_y（h14−6144+cliff 旗记录 FUN_6f727a80(rec,7) 加成，带
+  cliff 旗优先选）、N=cross((dx,0,dz_x),(0,dy,dz_y))、inv=1/sqrt
+  （除法形）、out[0..2]=N.xyz·inv（三 POP[+12] 槽位追踪闭合）；
+  ②FUN_6f727a80 约定：RET 0x8 零漂移、x87 ST(0) 返回、idx=rec[1]
+  &0x3ffff→row/col 分解；常量 {6144.0@0x6fa59548, 98304.0@
+  0x6fa59554} 字节钉值；③FUN_6f0f1100=投影脏检分派（ctx+0xfc
+  16 dword 全等门）；④FUN_6f0ee210/310=MMX 字道重排（纯数据搬运，
+  24B wire+normal+UV→0x40B 交织；310=批 2）；⑤FUN_6f0ee430=重排+
+  调色板 3×4 变换（MULPS×3+ADDPS 链）。
+- **收口**：E-0252 R-G3 全闭；E-0268 残留面 R1′..R5′ 全数收口。
+- 边界支（邻记录空指针跳块）沿留。
