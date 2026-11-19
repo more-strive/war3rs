@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0297 c——相机层对象 fov 域写方+装载门补批（w34；E-0295 未决③收口向量）：①FUN_6f19b660=相机带唯一 +0x114 写方候选（search_bytes 47 命中中 0x6f19b88c 唯一落相机带——体级定谳 CAMS→层对象域映射）；②FUN_6f76a390=FUN_6f76c710 装载回调注册表门（'SPN' 路触发条件——E-0297 未决②条目分组邻证）；③FUN_6f12fa70=FUN_6f76c710 注册前调用体；④read_bytes 三浮点常量字节锚（0x6f950d88/0x6f950d8c=tan 公式 0.5/1.0、0x6f95d54c=m[14] 系数 ±2.0——E-0295 未决④ tan asm 复核收尾）；⑤procedure_callers 0x6f19b660=写方调用链。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f19b660", "0x6f76a390", "0x6f12fa70"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f19b660" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f950d80", "length": 16 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95d548", "length": 8 } }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0297 e——w32 遗留 spool 探针（2026-11-19 09:00 投递，未登记；w34 收编建档：job 定义自 raw results[].calls 重建）。刀面：FUN_6f770f50 体级（=DAT_6fbee150 静态根指针 getter）+FUN_6f766840 asm（CSpawn 惰性 getter 体界）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f770f50"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f766840" } }
+ ]
+}

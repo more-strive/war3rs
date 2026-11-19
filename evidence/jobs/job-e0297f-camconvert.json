@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0297 f——相机记录转换站+装载回调 asm 钉流（w34；E-0295 未决③/E-0297 未决② 收口）：①procedure_assembly 0x6f76c710=装载回调 asm（伪码栈布局不可靠——FUN_6f7625e0 源结构 basis 域来源〔模型 vt+0x38 vs SPN 记录〕+FUN_6f1859d0/FUN_6f137170 EDX/ECX 流钉定=Logo 条目定位值真身判据）；②batch_decompile 0x6f19a4c0/0x6f19ac90=FUN_6f19b660（相机记录整对象赋值算子）两 caller=CAMS→相机记录域映射转换站（+0x114 fov 写方上游）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f76c710" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f19a4c0", "0x6f19ac90"] } }
+ ]
+}

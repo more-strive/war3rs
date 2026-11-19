@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0297 g——CAMS→相机记录域映射终站（w34；E-0295 未决③ 收口）：①FUN_6f837ce0=CAMS 分节处理器（E-0235 分派表 53 行）——建节点+装载对象+0x100 挂接链=相机记录创建候选；②procedure_callers 0x6f19a4c0/0x6f19ac90=FUN_6f19b660 拷贝算子两 caller（转换站上游定位）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f837ce0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f19a4c0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f19ac90" } }
+ ]
+}

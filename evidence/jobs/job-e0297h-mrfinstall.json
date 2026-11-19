@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0297 h——'MRF' 臂 FUN_6f769380 体级（w34；E-0297 未决② 条目分组终环）：FUN_6f765130 w32 收编 raw 实证 0x46524d('MRF')→FUN_6f769380/0x44524d('MRD')→FUN_6f7693c0——E-0233①「MDL else 支=6f769380」判读与分派臂归属张力待体级定谳（菜单模型〔含 Logo〕入 CSpawn 带的真通道候选=模型渲染回调带安装〔E-0134④ 引用级〕）。①两臂全尸；②procedure_callers 0x6f769380。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f769380", "0x6f7693c0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f769380" } }
+ ]
+}

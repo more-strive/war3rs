@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0297 b——Logo 带渲染投影组合面取证批（w34；E-0297 未决①②③+E-0295 未决③④ 一批铺满）：①FUN_6f7625e0=0x3c 条目注册器体（未决① 条目字段序/basis 落槽——全库零尸）；②FUN_6f137170=basis 安装体（未决③ FUN_6f76c710 中段安装目标对象域——零尸）；③FUN_6f139190=槽12 渲染走查内层递归渲染（未决② 逐条目实际矩阵路径——零尸）；④FUN_6f1991a0/FUN_6f19f360=相机实例提交环基/投影装载真身（E-0276 残项②——零尸）；⑤FUN_6f0d31d0 asm=tan 实参结合次序复核（E-0295 未决④——伪码在 e0295m 缺 asm）；⑥FUN_6f76f9b0 asm=FUN_6f190160(0) 实参钉定（伪码 0 形可疑=thiscall 渲染伪影）；⑦search_bytes 89 ?? 14 01 00 00=相机记录对象 fov@+0x114 写方（E-0295 未决③ CAMS→相机记录域映射——CAMS ctor 0x6f837400 缺省 +0x60=1000/+0x64=8 与 +0x114/+0xcc/+0xac 两异对象已证，写方真空洞）；⑧procedure_callers 0x6f18ec20=槽3 写站 callers（相机记录来源链邻证）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f7625e0", "0x6f137170", "0x6f139190", "0x6f1991a0", "0x6f19f360"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7625e0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f137170" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f139190" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0d31d0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f76f9b0" } },
+  { "tool": "search_bytes", "args": { "pattern": "89 ?? 14 01 00 00" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f18ec20" } }
+ ]
+}

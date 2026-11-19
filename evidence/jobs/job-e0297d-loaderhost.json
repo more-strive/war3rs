@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0297 d——w32 遗留 spool 探针（2026-11-19 08:57 投递，未登记；w34 收编建档：job 定义自 raw results[].calls 重建）。刀面：FUN_6f765130 体级=4CC 资产类型分派器（'SPL'/'FPT'/'SND'/'SPN'→FUN_6f76c710/'UBR'/'MRF'→FUN_6f769380/'MRD'→FUN_6f7693c0；callers 空=经回调表间接）——E-0293①『MDL 魔数零臂』互证+带条目装载端归属。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f765130"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f765130" } }
+ ]
+}

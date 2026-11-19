@@ -1,0 +1,7 @@
+[档] War3Patch.mpq listfile=768 扫描域=141 可读=141
+[档] War3xLocal.mpq listfile=1133 扫描域=60 可读=3
+[档] War3x.mpq listfile=5841 扫描域=862 可读=861
+[档] war3.mpq listfile=10682 扫描域=1239 可读=1239
+
+[七臂魔数命中] （档, 魔数, 路径, 大小, 头8B）
+  （零命中——'SPN' 等七臂魔数非扫描域档面）
