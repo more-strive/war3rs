@@ -19,10 +19,11 @@
 
 use war3::entity_store::DeathGateOutcome;
 use war3::world_runtime::attack_chain::{
-    begin_decay, death_process, execute_attack, resolve_target, AttackChainEvent, AttackChainOp,
-    AttackCycleState, AttackExecuteInputs, AttackOutcome, AttackTargetFace, ChannelId,
-    DeathProcessInputs, DeathProcessOp, MissInputs, ReArmValues, TargetResolution,
-    TimerObjectPresence, WeaponSlotInputs,
+    attr_bonus_anchor, begin_decay, death_process, effect_case_slot, execute_attack,
+    resolve_target, AttackChainEvent, AttackChainOp, AttackCycleState, AttackExecuteInputs,
+    AttackOutcome, AttackTargetFace, ChannelId, DeathProcessInputs, DeathProcessOp, MissInputs,
+    ReArmValues, TargetResolution, TimerObjectPresence, WeaponSlotInputs, APPLY_GATE_SLOT_154,
+    ATTR_BONUS_KEYS, EFFECT_CASE_SLOTS, EXECUTE_CALLERS,
 };
 use war3::world_runtime::receive_damage::{
     DamageModifier, GamePlaySource, ReceiveDamageInputs, RuntimeGlobals, UnitDamageState,
@@ -97,7 +98,9 @@ fn inputs<'a>(weapon: &'a WeaponSlotInputs) -> AttackExecuteInputs<'a> {
         weapon,
         weapon_index: 0,
         miss: MissInputs::default(),
+        missile_flag: true,
         apply_gate_open: true,
+        effect_band_handled: false,
         death: death_inputs(),
     }
 }
@@ -208,12 +211,28 @@ fn t2_weapon_switch_branches() {
         let w = weapon(wtype);
         let mut t = target_face(30.0);
         let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        // E-0257 增补一：效果派发骨架（六槽表；handled=false 默认供给）。
+        let slot = effect_case_slot(wtype).unwrap();
         assert_eq!(
             report.outcome,
-            AttackOutcome::WeaponBranchUnsupported { wtype },
+            AttackOutcome::EffectBranch {
+                wtype,
+                slot,
+                handled: false
+            },
             "wtype={wtype}"
         );
-        assert_eq!(t.damage.life.value_78, 30.0, "未支持分支零状态变化");
+        // 引擎序勘正：伤害包/掷算 op 在 switch 前恒发（效果 case 亦然）。
+        let rolled = report
+            .ops
+            .iter()
+            .any(|o| matches!(o, AttackChainOp::DamageRolled { .. }));
+        let packet = report
+            .ops
+            .iter()
+            .any(|o| matches!(o, AttackChainOp::PacketBuilt { .. }));
+        assert!(rolled && packet, "wtype={wtype} 伤害包前置");
+        assert_eq!(t.damage.life.value_78, 30.0, "效果分支零承伤（深域未证）");
     }
     // default（0）=已证零动作。
     let w = weapon(0);
@@ -700,4 +719,107 @@ fn death_process_direct_and_decay_begin() {
         .iter()
         .any(|op| matches!(op, DecayOp::Armed(a) if a.timer_key_armed)));
     assert_eq!(t.decay.flags_5c & 0x400, 0x400, "腐化中位");
+}
+
+// ── E-0257 增补一（2026-11-20 w43 R2：case 判读+e0257g 消费） ──────────
+
+/// 六效果槽表+第七槽+属性名表+挂接锚（e0257g raw 直证）。
+#[test]
+fn effect_slots_attr_table_callers() {
+    // 六 case 槽表（FUN_6f662xxx 六体同构唯一差异）。
+    assert_eq!(
+        EFFECT_CASE_SLOTS,
+        &[
+            (2, 0x150),
+            (3, 0x140),
+            (5, 0x14c),
+            (6, 0x148),
+            (7, 0x144),
+            (8, 0x13c)
+        ]
+    );
+    for (w, s) in EFFECT_CASE_SLOTS {
+        assert_eq!(effect_case_slot(*w), Some(*s));
+    }
+    assert_eq!(effect_case_slot(1), None, "case 1/4 走 caseD_1 非效果槽");
+    assert_eq!(effect_case_slot(4), None);
+    // caseD_1 应用门=第七槽 0x154（e0278e 定谳互证）。
+    assert_eq!(APPLY_GATE_SLOT_154, 0x154);
+    // 属性加成名表（五体名串引擎原文；沿留①勘正）。
+    assert_eq!(attr_bonus_anchor("StrAttackBonus"), Some(0x6f50_afe0));
+    assert_eq!(attr_bonus_anchor("AgiAttackSpeedBonus"), Some(0x6f50_b030));
+    assert_eq!(attr_bonus_anchor("AgiDefenseBase"), Some(0x6f50_b0b0));
+    assert_eq!(attr_bonus_anchor("AgiDefenseBonus"), Some(0x6f50_b0b0));
+    assert_eq!(attr_bonus_anchor("AgiMoveBonus"), Some(0x6f50_b3c0));
+    assert_eq!(attr_bonus_anchor("IntManaBonus"), Some(0x6f50_b2a0));
+    assert_eq!(ATTR_BONUS_KEYS.len(), 5);
+    // Execute 上游两站（procedure_callers 直证）。
+    assert_eq!(EXECUTE_CALLERS, &[0x6f47_ce80, 0x6f4e_ded0]);
+}
+
+/// case 4 恒投掷（param_1=0x1——case dump 直证）与投掷旗门。
+#[test]
+fn case4_forced_missile_and_flag_gate() {
+    let cycle = AttackCycleState::default();
+    // case 1 + missile_flag=false：无弹道行。
+    let w = weapon(1);
+    let mut i = inputs(&w);
+    i.missile_flag = false;
+    let mut t = target_face(30.0);
+    let report = run(
+        &i,
+        &cycle,
+        Some(&mut t),
+        &mut std::iter::repeat(0x8000_0000),
+    );
+    assert!(matches!(report.outcome, AttackOutcome::Hit { .. }));
+    assert!(
+        !report
+            .ops
+            .iter()
+            .any(|o| matches!(o, AttackChainOp::MissileSpawn { .. })),
+        "case 1 无投掷旗→零弹道"
+    );
+    // case 4 + missile_flag=false：弹道恒发。
+    let w4 = weapon(4);
+    let mut i4 = inputs(&w4);
+    i4.missile_flag = false;
+    let mut t4 = target_face(30.0);
+    let report4 = run(
+        &i4,
+        &cycle,
+        Some(&mut t4),
+        &mut std::iter::repeat(0x8000_0000),
+    );
+    assert!(matches!(report4.outcome, AttackOutcome::Hit { .. }));
+    assert!(
+        report4
+            .ops
+            .iter()
+            .any(|o| matches!(o, AttackChainOp::MissileSpawn { .. })),
+        "case 4 param_1 恒 1→弹道恒发"
+    );
+}
+
+/// 效果带应答 handled=true 供给臂（骨架行承载；深域不落行为）。
+#[test]
+fn effect_band_handled_arm() {
+    let cycle = AttackCycleState::default();
+    let w = weapon(6);
+    let mut i = inputs(&w);
+    i.effect_band_handled = true;
+    let mut t = target_face(30.0);
+    let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    assert_eq!(
+        report.outcome,
+        AttackOutcome::EffectBranch {
+            wtype: 6,
+            slot: 0x148,
+            handled: true
+        }
+    );
+    assert_eq!(
+        t.damage.life.value_78, 30.0,
+        "handled 臂仍零承伤（深域未证）"
+    );
 }

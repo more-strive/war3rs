@@ -1,0 +1,106 @@
+E-0257 增补一判读摘要（Execute case 全谱+效果六槽+回退+属性换算；w43 R2）
+======================================================================
+材料：e0257-atk/_dump/6f476f80.txt（case dump 在库零新取证）+
+     raw/out-20261119172115-e0257g-atk-residual-wsqy.json（19 调零
+     isError，sha256 efa87877…）。subject.digest=e04d1716… 吻合。
+
+----------------------------------------------------------------------
+Execute（FUN_6f476f80）case 全谱判读（case dump）
+----------------------------------------------------------------------
+引擎序勘正：**目标段（FUN_6f47ad30→目标 vt+0xb8→FUN_6f47ad70→
+FUN_6f03e3a0 点判定→FUN_6f47b120/FUN_6f66eb20 双门→case∈{1,4}→
+MissText→退出）→掷算 FUN_6f47b230+伤害包 FUN_6f685690（dt=0x10/
+flags=param_3?0x180:0x100/weapontype=[+0xe8+i*4]）恒发（default 亦
+先发包后零动作）→switch [+0xdc+i*4]**；caseD_1 只做 miss 门→弹道→
+应用门→承伤 vt+0x120。
+
+- case 1：caseD_1（param_1=外部投掷旗）。
+- case 4：**param_1 恒 0x1**（goto caseD_1 前 `param_1=1` 直证——
+  投掷弹道恒发）。
+- caseD_1：FUN_6f6b7160 miss 门→missed→FUN_6f6b8c00 MissText；
+  命中→param_1≠0∧local_14≠0→弹道（fourCC 'irps'/'srif'→
+  FUN_6f66ea60(1)→FUN_6f6ba7b0）+local_44|=1→**FUN_6f6620e0 应用门
+  （=第七槽 vt+0x154）**→门过→FUN_6f1b9690→param_2 判定→
+  (param_2≠0∧FUN_6f46f0d0≠0)→param_1≠0→二次弹道→**承伤
+  vt+0x120(puVar9,local_50,1,0)**。两段弹道条件差（local_14 vs
+  FUN_6f46f0d0）沿留。
+- case 2：FUN_6f3cddf0 前缀+FUN_6f3f8930 构造+FUN_6f47efd0 装配+
+  local_44&0x400 投掷旗→FUN_6f47b160 弹道目标（vt+0xb8 坐标）→
+  **FUN_6f6624a0**→null→FUN_6f479df0 回退+FUN_6f6b5d20。
+- case 3：FUN_6f475160+FUN_6f47ad30+FUN_6f03d840+FUN_6f475ca0→
+  0x200 位分流（FUN_6f3f6a50 无/FUN_6f3f6a00 有+FUN_6f67ef60 域）→
+  装配+FUN_6f47f220(local_68,[+0x238+i*4])→**FUN_6f662220**→null→
+  FUN_6f479c90 回退+vt+0xc8 虚调。
+- case 5：FUN_6f475310+FUN_6f3f8790+装配+f220→FUN_6f47b160→
+  **FUN_6f662400**→null→FUN_6f47a000+vt+0xc8。
+- case 6：FUN_6f4751f0+FUN_6f3f86f0+装配；域 [iVar3+0x28]/
+  [+0xbc+i*0x10]/[+0x100+i*4]/[iVar3+0x20]&0xffff0fff|=0x10000；
+  FUN_6f66e870∧FUN_6f67c450==0→|=0x8000；FUN_6f47b160→
+  **FUN_6f6622c0**→null→FUN_6f479ea0+vt+0xc8。
+- case 7：FUN_6f475280+FUN_6f3f8740+装配；三域
+  [+0xbc+i*0x10]/[(i+0x11)*0x10]/[+0x134+i*0x10]+[iVar3+0x20]→
+  **FUN_6f662360**→null→FUN_6f479f50+vt+0xc8。
+- case 8：FUN_6f4750d0+case3 头同款（FUN_6f47ad30/6f03d840/
+  6f475ca0+0x200 分流 FUN_6f3f6750/6720）+case7 三域+local_94=1→
+  **FUN_6f662180**→null→FUN_6f479d40+**vt+0xd4**（尾差异）。
+- default：goto 尾部（零动作——伤害包已发）。
+
+----------------------------------------------------------------------
+效果六体同构（FUN_6f662xxx——唯一差异=施加槽）
+----------------------------------------------------------------------
+for kind=0x1b..0x29：[this+0x1dc]&[this+0x1e0]!=0xffffffff 门→
+FUN_6f044150 能力对象遍历（obj[10]&obj[9]==0xffffffff 失效停）→
+obj.vt+0x138()==kind 且 obj.**vt+槽**(param_1,param_2)→返 1。
+槽表：case2→0x150（FUN_6f6624a0）/case3→0x140（6f662220）/
+case5→0x14c（6f662400）/case6→0x148（6f6622c0）/case7→0x144
+（6f662360）/case8→0x13c（6f662180）；caseD_1 应用门
+FUN_6f6620e0=第七槽 0x154（e0278e 定谳同族互证）。**效果创建体=
+能力带 0x1b..0x29 六槽查询派发体族**。
+
+----------------------------------------------------------------------
+回退六体同构（FUN_6f479xxx——case 失败臂）
+----------------------------------------------------------------------
+FUN_6f6b47f0/4760/4830/4800/4810/4770（per-case 效果族首调）→
+FUN_6f0219f0→[+0x70]→FUN_6f6b47xx(域)→FUN_6f038b20→
+FUN_6f1012b0(1)→[+0x54] 效果对象→vt+0x1c→FUN_6f02fbf0 句柄解析→
+引用计数交换（旧 dtor/新 +1）→FUN_6f771125。=效果对象重挂+引用
+转移体（非攻击行为——case 失败恢复路径）。
+
+----------------------------------------------------------------------
+属性加成换算五体（沿留①勘正——非计时通道换算）
+----------------------------------------------------------------------
+- FUN_6f50afe0："StrAttackBonus"（力量→攻击；FUN_6f50b4c0 中间体）。
+- FUN_6f50b030：[this+0xe4]→FUN_6f039860 代理解析→
+  "AgiAttackSpeedBonus"（敏捷→攻速）。
+- FUN_6f50b0b0："AgiDefenseBase"+"AgiDefenseBonus" 双名连读
+  （敏捷→防御=基础+加成）。
+- FUN_6f50b3c0："AgiMoveBonus"（敏捷→移动）。
+- FUN_6f50b2a0：[this+0xdc] 双读→"IntManaBonus"（智力→魔法）。
+体序=域读→代理解析→软浮点乘加（FUN_6f053b90/6f0527e0/6f052f30）→
+FUN_6f02a4b0 按名查 Profile→读值。数值域=运行期面（产品显式供给）。
+**w10 未决①的「五通道↔dmgpt1 列名对位换算体」期待误判收正**：
+五通道重算站四体（FUN_6f509f90/6f50a010/6f50a080/6f50cfa0）=
+E-0257 事实B 在档原状；本五体=英雄属性系统换算。
+
+----------------------------------------------------------------------
+挂接链（沿留②③收窄）
+----------------------------------------------------------------------
+Execute callers=[0x6f47ce80（远程位判定体=E-0257 已档），
+0x6f4eded0（第二进入点——体未取）]；FUN_6f47ce80 callers=
+[0x6f47cec0（薄壳——体未取）]。fire→Execute 完整链沿留。
+
+----------------------------------------------------------------------
+消费（attack_chain.rs E-0257 增补一节）
+----------------------------------------------------------------------
+- ops 序勘正落地：DamageRolled/PacketBuilt 前移至 WeaponSwitch 前
+  （引擎序=switch 前恒发）；枚举删 WeaponBranchUnsupported→
+  EffectDispatched/EffectBranch（骨架行+结构化深域拒）。
+- EFFECT_CASE_SLOTS 六槽表+APPLY_GATE_SLOT_154+effect_case_slot。
+- ATTR_BONUS_KEYS 五名表+attr_bonus_anchor（数值显式供给）。
+- missile_flag 输入门+case 4 恒投掷（param_1=1 直证）。
+- EXECUTE_CALLERS 两站锚。
+- 测试：attack_chain_e0257_e0247 17/17（+effect_slots_attr_table_
+  callers/case4_forced_missile_and_flag_gate/effect_band_handled_arm；
+  T2 效果臂断言翻转+伤害包前置断言）；战斗域回归 11+6+12+5+19 绿。
+- 沿留：六效果深域（装配/效果/回退三段体族逐句）/两段弹道条件差/
+  6f4eded0+6f47cec0 体/可视判定段 FUN_6f47b120·6f66eb20 语义。

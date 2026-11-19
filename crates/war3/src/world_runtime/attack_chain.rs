@@ -17,11 +17,14 @@
 //! 订单队列移除 FUN_6f24bec0/腐化就绪位写方=死亡处理器侧）+`unit_decay`
 //! 腐化链单一源；E-0250（七槽对照+订单 id 名表——取消/替换=沿留⑨）。
 //!
-//! 红线（勿越）：五通道语义名/列名对位不猜（E-0257 沿留①——字母承载）；
-//! 武器类型 2/3/5/6/7/8 分支=结构化 Unsupported（沿留⑤）；弹道飞行积分
-//! 不实现（沿留④）；距离门/追击不判定（站未证——移动接口归宿主）；
-//! 应用门 FUN_6f6620e0 体未档=显式输入；运行期常量（cap/DA/DecayTime/
-//! 赏金表/DamageBonus）全显式供给不伪造；stop/replace 订单=
+//! 红线（勿越）：五通道语义名/列名对位不猜（E-0257 沿留①——字母承载；
+//! **勘正 2026-11-20**：FUN_6f50afe0 族五体=属性加成换算非通道换算，
+//! 见 [`ATTR_BONUS_KEYS`]）；武器类型 2/3/5/6/7/8 分支=效果派发骨架
+//! （E-0257 增补一：六槽查询派发形状+深域结构化——装配/效果/回退三段
+//! 体族未逐句不落行为）；弹道飞行积分不实现（沿留④）；距离门/追击不
+//! 判定（站未证——移动接口归宿主）；应用门 FUN_6f6620e0=能力带第七槽
+//! vt+0x154 查询派发（e0278e 定谳）读数显式输入；运行期常量（cap/DA/
+//! DecayTime/赏金表/DamageBonus）全显式供给不伪造；stop/replace 订单=
 //! [`OrderControlUnsupported`]。
 
 use crate::script_runtime::trigger_events;
@@ -618,8 +621,13 @@ pub struct AttackExecuteInputs<'a> {
     pub weapon_index: i32,
     /// miss 三源输入。
     pub miss: MissInputs,
+    /// 投掷旗（caseD_1 param_1——弹道生成条件之一；case 4 恒真）。
+    pub missile_flag: bool,
     /// 应用门读数（FUN_6f6620e0(target,packet)==0 才落承伤；体未档）。
     pub apply_gate_open: bool,
+    /// 效果带应答态（case 2/3/5/6/7/8——FUN_6f662xxx 六槽查询派发带内
+    /// 能力 vt+槽 应答；产品=显式输入）。
+    pub effect_band_handled: bool,
     /// 死亡处理输入（致死时消费）。
     pub death: DeathProcessInputs,
 }
@@ -670,10 +678,27 @@ pub enum AttackChainOp {
     SilentReturn,
     /// 目标解析产物。
     TargetResolved { resolution: TargetResolution },
+    /// 掷算产物（FUN_6f47b230——负值归零后；引擎序=switch 前恒发）。
+    DamageRolled { outcome: RollOutcome },
+    /// 伤害包构造（FUN_6f685690：dt=0x10 字面量/attacktype=构造器 0；
+    /// 引擎序=switch 前恒发〔E-0257 增补一 case dump 判读——default 分支
+    /// 亦先发包后零动作〕）。
+    PacketBuilt {
+        flags: u32,
+        dt: u32,
+        weapon_type: u32,
+        attack_type: u32,
+    },
     /// 武器 switch 分派（`this[0xdc+i*4]`）。
     WeaponSwitch { wtype: i32 },
-    /// 武器分支未支持（2/3/5/6/7/8——E-0257 沿留⑤；零伤害零状态变化）。
-    WeaponBranchUnsupported { wtype: i32 },
+    /// 效果派发骨架（case 2/3/5/6/7/8——FUN_6f662xxx 六体=能力带
+    /// 0x1b..0x29 六槽查询派发；handled=带内能力应答态，产品=显式
+    /// 供给；false→回退〔FUN_6f479xxx=效果对象重挂+引用转移〕）。
+    EffectDispatched {
+        wtype: i32,
+        slot: u32,
+        handled: bool,
+    },
     /// default 分支（0 等——已证零动作）。
     DefaultNoDamage { wtype: i32 },
     /// miss 三源判定（FUN_6f6b7160）。
@@ -685,15 +710,6 @@ pub enum AttackChainOp {
     MissileSpawn { key: u32, mtype: u32 },
     /// 应用门（FUN_6f6620e0；闭=零承伤）。
     ApplyGate { open: bool },
-    /// 掷算产物（FUN_6f47b230——负值归零后）。
-    DamageRolled { outcome: RollOutcome },
-    /// 伤害包构造（FUN_6f685690：dt=0x10 字面量/attacktype=构造器 0）。
-    PacketBuilt {
-        flags: u32,
-        dt: u32,
-        weapon_type: u32,
-        attack_type: u32,
-    },
     /// 承伤管线拒绝（`receive_damage` Err 面——含已死防线 DeadGate）。
     PipelineRefused { blocked: DamageBlocked },
     /// 承伤管线落血成功。
@@ -732,9 +748,15 @@ pub enum AttackChainEvent {
 pub enum AttackOutcome {
     /// 静默返回。
     SilentReturn,
-    /// 武器分支未支持（结构化——不静默）。
-    WeaponBranchUnsupported { wtype: i32 },
-    /// default 分支零动作（已证）。
+    /// 效果分支（case 2/3/5/6/7/8 骨架——伤害包已发、不进承伤；深域=
+    /// 装配/效果/回退三段 FUN_6f3f8xx/FUN_6f662xxx/FUN_6f479xxx 体族
+    /// 未逐句，结构化不静默）。
+    EffectBranch {
+        wtype: i32,
+        slot: u32,
+        handled: bool,
+    },
+    /// default 分支零动作（已证——伤害包已发、零承伤）。
     DefaultNoDamage { wtype: i32 },
     /// miss（零承伤）。
     Missed,
@@ -808,22 +830,61 @@ pub fn execute_attack(
         }
         _ => {}
     }
+    // 掷算+伤害包（FUN_6f47b230/FUN_6f685690——E-0257 增补一 case dump
+    // 判读：引擎序=switch 前恒发；caseD_1 只做 miss/应用门/承伤）。
+    let outcome_roll = get_damage_amount(&inputs.weapon.roll_params(), globals.cap_6fbb81d8, draws);
+    ops.push(AttackChainOp::DamageRolled {
+        outcome: outcome_roll,
+    });
+    let amount = match outcome_roll {
+        RollOutcome::Rolled(v) => v,
+        // dice≤0 告警臂/BogusZero 与 >16 结构化臂：零伤害面（不猜值）。
+        RollOutcome::BogusZero => 0.0,
+        RollOutcome::NormalApproxUnclosed { .. } => {
+            // 结构化未闭合：不落承伤（零伤害+未支持注记=DamageRolled 行
+            // 承载未闭合态）。
+            return AttackExecuteReport {
+                ops,
+                events,
+                outcome: AttackOutcome::ApplyGateClosed,
+                death: None,
+            };
+        }
+    };
+    let flags = damage_flags(inputs.ranged_bit);
+    ops.push(AttackChainOp::PacketBuilt {
+        flags,
+        dt: 0x10,
+        weapon_type: inputs.weapon.weapon_sound,
+        attack_type: 0,
+    });
     // 武器 switch（this[0xdc+i*4]）。
     let wtype = inputs.weapon.weapon_type;
     ops.push(AttackChainOp::WeaponSwitch { wtype });
     match wtype {
-        1 | 4 => {} // caseD_1 命中路径。
+        1 | 4 => {} // caseD_1 命中路径（case 4=param_1 恒 1 投掷旗）。
         2 | 3 | 5 | 6 | 7 | 8 => {
-            ops.push(AttackChainOp::WeaponBranchUnsupported { wtype });
+            // 效果派发骨架（FUN_6f662xxx 六槽查询派发；handled=带内能力
+            // 应答显式供给；false→回退 FUN_6f479xxx 形）。
+            let slot = effect_case_slot(wtype).expect("slot table");
+            ops.push(AttackChainOp::EffectDispatched {
+                wtype,
+                slot,
+                handled: inputs.effect_band_handled,
+            });
             return AttackExecuteReport {
                 ops,
                 events,
-                outcome: AttackOutcome::WeaponBranchUnsupported { wtype },
+                outcome: AttackOutcome::EffectBranch {
+                    wtype,
+                    slot,
+                    handled: inputs.effect_band_handled,
+                },
                 death: None,
             };
         }
         _ => {
-            // default 分支=已证零动作。
+            // default 分支=已证零动作（伤害包已发、零承伤）。
             ops.push(AttackChainOp::DefaultNoDamage { wtype });
             return AttackExecuteReport {
                 ops,
@@ -858,17 +919,23 @@ pub fn execute_attack(
             death: None,
         };
     }
-    // 弹道生成（目标在场——呈现逻辑面；FUN_6f66ea60(1) 类型选择）。
-    if let Some(t) = &target {
-        let (key, mtype) = if rd_inputs.q_66ea60_nonzero {
-            (chain_va::MISSILE_KEY_ISPR, 2)
-        } else {
-            (chain_va::MISSILE_KEY_ALT, 1)
-        };
-        ops.push(AttackChainOp::MissileSpawn { key, mtype });
-        let _ = t;
+    // 弹道生成（目标在场∧〔投掷旗∨case 4 恒投掷〕——呈现逻辑面；
+    // FUN_6f66ea60(1) 类型选择；case 4=param_1 恒 1=E-0257 增补一
+    // case dump 直证）。
+    let missile_flag = inputs.missile_flag || wtype == 4;
+    if missile_flag {
+        if let Some(t) = &target {
+            let (key, mtype) = if rd_inputs.q_66ea60_nonzero {
+                (chain_va::MISSILE_KEY_ISPR, 2)
+            } else {
+                (chain_va::MISSILE_KEY_ALT, 1)
+            };
+            ops.push(AttackChainOp::MissileSpawn { key, mtype });
+            let _ = t;
+        }
     }
-    // 应用门（FUN_6f6620e0；无目标+flag0x200 形=门闭）。
+    // 应用门（FUN_6f6620e0=能力带第七槽 vt+0x154 查询派发——六效果槽
+    // 0x13c..0x150 同族；无目标+flag0x200 形=门闭）。
     let gate_open = inputs.apply_gate_open && target.is_some();
     ops.push(AttackChainOp::ApplyGate { open: gate_open });
     if !gate_open {
@@ -880,29 +947,8 @@ pub fn execute_attack(
         };
     }
     let target = target.unwrap();
-    // 掷算（FUN_6f47b230——base=DAT_6fbb81d8 运行期值=cap 同源显式输入）。
-    let outcome_roll = get_damage_amount(&inputs.weapon.roll_params(), globals.cap_6fbb81d8, draws);
-    ops.push(AttackChainOp::DamageRolled {
-        outcome: outcome_roll,
-    });
-    let amount = match outcome_roll {
-        RollOutcome::Rolled(v) => v,
-        // dice≤0 告警臂/BogusZero 与 >16 结构化臂：零伤害面（不猜值）。
-        RollOutcome::BogusZero => 0.0,
-        RollOutcome::NormalApproxUnclosed { .. } => {
-            // 结构化未闭合：不落承伤（零伤害+未支持注记=MissGate 后
-            // DamageRolled 行承载未闭合态）。
-            return AttackExecuteReport {
-                ops,
-                events,
-                outcome: AttackOutcome::ApplyGateClosed,
-                death: None,
-            };
-        }
-    };
     // 伤害包（FUN_6f685690：dt=0x10 字面量；attacktype=构造器 0——覆写站
-    // 在 native 入口不在 Execute 路径）。
-    let flags = damage_flags(inputs.ranged_bit);
+    // 在 native 入口不在 Execute 路径；amount=switch 前掷算值）。
     let mut packet = WidgetDamageData::new(
         UnitRef::new(inputs.attacker),
         inputs.weapon.weapon_sound,
@@ -911,12 +957,6 @@ pub fn execute_attack(
         0x10,
         0,
     );
-    ops.push(AttackChainOp::PacketBuilt {
-        flags,
-        dt: 0x10,
-        weapon_type: inputs.weapon.weapon_sound,
-        attack_type: 0,
-    });
     // 承伤管线（vt+0x120=CUnit::ReceiveDamage——单一源）。
     match rd_receive_damage(
         &mut target.damage,
@@ -1022,3 +1062,64 @@ impl ChaseGap {
     pub const NOTE: &'static str =
         "attack range gate station unproven — chase via motion interface (host-side)";
 }
+
+// ===== E-0257 增补一（2026-11-20 w43 R2：case dump 判读+e0257g 六批） =====
+
+/// 效果 case→能力施加槽表（FUN_6f662xxx 六体同构唯一差异——case dump
+/// 直证；每体=能力带 0x1b..0x29 迭代〔vt+0x138 kind 匹配→vt+槽
+/// 施加(param_1,param_2)〕，FUN_6f044150 能力对象遍历+obj[10]&obj[9]
+/// 失效检测；与 caseD_1 应用门 FUN_6f6620e0 的 vt+0x154 同族七槽）。
+pub const EFFECT_CASE_SLOTS: &[(i32, u32)] = &[
+    (2, 0x150), // FUN_6f6624a0
+    (3, 0x140), // FUN_6f662220
+    (5, 0x14c), // FUN_6f662400
+    (6, 0x148), // FUN_6f6622c0
+    (7, 0x144), // FUN_6f662360
+    (8, 0x13c), // FUN_6f662180
+];
+
+/// caseD_1 应用门槽（FUN_6f6620e0——第七槽；e0278e 定谳能力带查询派发）。
+pub const APPLY_GATE_SLOT_154: u32 = 0x154;
+
+/// 效果 case 槽查询（表未含=非效果 case）。
+pub fn effect_case_slot(wtype: i32) -> Option<u32> {
+    EFFECT_CASE_SLOTS
+        .iter()
+        .find(|(w, _)| *w == wtype)
+        .map(|(_, s)| *s)
+}
+
+/// 属性加成换算名表（FUN_6f50afe0 族五体——E-0257 沿留①勘正：非计时
+/// 通道换算，=英雄属性→战斗数值加成；名串引擎原文）。
+pub const ATTR_BONUS_KEYS: &[(&str, u32, &[&str])] = &[
+    /// FUN_6f50afe0（"StrAttackBonus"——力量→攻击加成；FUN_6f50b4c0
+    /// 中间体）。
+    ("力量→攻击", 0x6f50_afe0, &["StrAttackBonus"]),
+    /// FUN_6f50b030（敏捷→攻击速度加成；域 [this+0xe4]→FUN_6f039860
+    /// 代理解析）。
+    ("敏捷→攻速", 0x6f50_b030, &["AgiAttackSpeedBonus"]),
+    /// FUN_6f50b0b0（敏捷→防御=基础+加成两名串连读）。
+    (
+        "敏捷→防御",
+        0x6f50_b0b0,
+        &["AgiDefenseBase", "AgiDefenseBonus"],
+    ),
+    /// FUN_6f50b3c0（敏捷→移动加成）。
+    ("敏捷→移动", 0x6f50_b3c0, &["AgiMoveBonus"]),
+    /// FUN_6f50b2a0（智力→魔法加成；域 [this+0xdc] 双读）。
+    ("智力→魔法", 0x6f50_b2a0, &["IntManaBonus"]),
+];
+
+/// 属性加成名→体锚查询（换算骨架：按名查=FUN_6f02a4b0 Profile 域，
+/// 数值=运行期面显式供给——不伪造）。
+pub fn attr_bonus_anchor(name: &str) -> Option<u32> {
+    ATTR_BONUS_KEYS
+        .iter()
+        .find(|(_, _, names)| names.contains(&name))
+        .map(|(_, va, _)| *va)
+}
+
+/// Execute 上游两站（procedure_callers 直证——挂接链收窄：6f47ce80=
+/// 远程位判定体〔E-0257 已档〕；6f4eded0=第二进入点体未取；6f47ce80
+/// ←6f47cec0 薄壳未取——fire→Execute 完整链沿留）。
+pub const EXECUTE_CALLERS: &[u32] = &[0x6f47_ce80, 0x6f4e_ded0];

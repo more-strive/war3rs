@@ -1,0 +1,25 @@
+{
+  "name": "ev-e0257g-atk-residual",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6624a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662220"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662400"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6622c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662360"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662180"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479df0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479c90"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f47a000"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479ea0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479f50"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479d40"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f50afe0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f50b030"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f50b0b0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f50b3c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f50b2a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f476f80"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f47ce80"}}
+  ]
+}
