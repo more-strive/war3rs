@@ -71,3 +71,22 @@ R1 纯取证零行为码（无测试面）；登记格式受 evidence_index_form
   exit 0。勘正：刀10 KPEV「线性」→lt 实值 0。
 - 沿留：灯值施加站（设备 45 槽逐槽判读/宿主 ctor 反查=下一向量）；PRE2
   逐帧更新体；RIBB 更新/绘制体；bc20 GPU 接线；域对齐刀。
+
+## 第 3 轮（小批取证 av/aw——灯 setter 槽定谳）
+
+- 消费 E-0106 §⑪ OGL 45 槽常量（devchain/glstate.rs 零桥）判读未名槽 22 体：
+  **槽33 FUN_6f0e5690=整灯 setter**（0x22c+idx·0x24 九 dword+使能/脏域
+  0x4c8+idx·4=影子带差分机制）/槽34 5660=单域/槽35 5760=全局环境光
+  （0x36c/0x370=ead80 比较域写方对合）。三 setter callers 全空=虚分派
+  ——喂送站经单例 thunk 带（下一向量）。
+- 登记：e0235.md 增补·av/aw（E-0106 45 槽语义推进联动注记）。
+
+## 多窗事故与修复实录（本窗第 2 轮提交时）
+
+R2 CAS 时 prev main=4f6e88c9（w39 两刀 488b37f5+4f6e88c9 已落）——首投
+CAS 误顶（3f6f4073 直接顶掉 w39 两刀）。**立即重放修复**：merge-base 祖先
+先验确认误顶→`git rebase --onto 4f6e88c9 d48883c9`（TRACKS 不同节区
+自动合并零冲突）→b75ee30e 树级=我 R2+w39 全量（delta 核对=恰 w39 文件）
+→CAS 重放 3f6f4073→b75ee30e。修复后 w39 两刀在主线，触及面四套件复验
+绿（5+3+7+6）。教训再证：**CAS 前必须 merge-base --is-ancestor 先验**
+（本窗首犯——update-ref 的 expected-old 只保证原子性不保证非_FAST_FORWARD）。
