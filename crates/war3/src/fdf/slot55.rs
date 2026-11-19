@@ -37,10 +37,12 @@
 pub mod bind;
 pub mod tables;
 pub mod tables_ext;
+pub mod tables_options;
 
 pub use bind::*;
 pub use tables::*;
 pub use tables_ext::*;
+pub use tables_options::*;
 
 // ─────────────────────────
 // 活档锚常量

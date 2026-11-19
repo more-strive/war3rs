@@ -74,6 +74,49 @@ fn single_player_table_shape() {
     assert_eq!(events, vec![0, 1, 2, 3, 4, 6, 7, 8, 9]);
 }
 
+/// Options 表 14 行（w37 判读收口：五名钮+九直发——注册段 asm
+/// `0x6f290b8e..` 原序）+ 事件号连续 0..0xe 缺 5 + 列族九行标记。
+#[test]
+fn options_table_shape() {
+    assert_eq!(OPTIONS_TABLE.index, 3);
+    assert_eq!(OPTIONS_TABLE.slot55_va, 0x6f29_02c0);
+    let expanded: Vec<_> = OPTIONS_TABLE.rows.iter().flat_map(|r| r.expand()).collect();
+    assert_eq!(expanded.len(), 14, "五名钮+九直发");
+    // 事件号全集 = {0,1,2,3,4,6,7,8,9,0xa,0xb,0xc,0xd,0xe}（无 5——
+    // E-0120① 分发 24 标签无 case5 同构）。
+    let mut events: Vec<u32> = expanded.iter().filter_map(|r| r.event).collect();
+    events.sort();
+    assert_eq!(
+        events,
+        vec![0, 1, 2, 3, 4, 6, 7, 8, 9, 0xa, 0xb, 0xc, 0xd, 0xe]
+    );
+    // 直发九行列族标记（0x400c0064 域承载；五名钮标准通道）。
+    let column = expanded.iter().filter(|r| r.column_channel).count();
+    assert_eq!(column, 9);
+    // 注册段 asm 字段×payload 锚（三例抽验：MusicCheckBox+0x278→6、
+    // GammaSlider+0x238→0xc、TextureQualityMenu+0x244→0xe）。
+    for (name, field, event) in [
+        ("MusicCheckBox", 0x278, 6),
+        ("GammaSlider", 0x238, 0xc),
+        ("TextureQualityMenu", 0x244, 0xe),
+    ] {
+        let row = expanded
+            .iter()
+            .find(|r| r.name == name)
+            .unwrap_or_else(|| panic!("{name} 在表"));
+        assert_eq!(row.event, Some(event), "{name} payload");
+        assert_eq!(row.field, Some(field), "{name} 字段域");
+    }
+    // 13 屏集合在册 + 鼠标准入面（named_pairs_for 优先槽55 表=14 对）。
+    assert_eq!(BIND_TABLES.len(), 13);
+    assert!(bind_table_for(3).is_some());
+    assert_eq!(
+        crate::glue::events::named_pairs_for(3).len(),
+        14,
+        "Options 鼠标准入=14 行"
+    );
+}
+
 /// SS 表展开：Loop 4+5+4 展开（E-0166 ③：列族 id 5..9、tab 0..3、双循环共享界）。
 #[test]
 fn score_screen_table_expansion() {

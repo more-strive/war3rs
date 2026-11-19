@@ -244,6 +244,20 @@ fn consume_click(
         );
         return;
     }
+    // Options 直发控件点击前置语义（w37 判读收口）：复选先翻转控件态再
+    // fire——handler 读新态应用（E-0289⑤ 选中/反选原语对×E-0244 点击链）。
+    // 仅屏 3 直发编辑控件生效（OPTIONS_CLICK_CONTROLS 名表）；与通道入口
+    // （`options_control_edit` case+值）双入口并存。
+    if cur == 3 {
+        let name = m.rt.mgr.arena.body(top.frame).fdf_name.clone();
+        if let Some(name) = name.as_deref() {
+            if let Some(case) = m.rt.options_control_click(name) {
+                println!(
+                    "OPTIONS-CLICK-TOGGLE name={name} case={case:#x} (控件点击前置——复选翻转/滑条原值)"
+                );
+            }
+        }
+    }
     // 产品化分发面（E-0244×E-0174×E-0222 消费闭环——Some=已 dispatch）。
     let outcome = apply_page_mouse_click(&mut m.rt, rec, &rects, true);
     match outcome {

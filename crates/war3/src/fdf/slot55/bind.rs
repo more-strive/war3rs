@@ -6,6 +6,7 @@ use super::tables_ext::{
     CAMPAIGN_TABLE, CHATROOM_TABLE, CUSTOM_CAMPAIGN_TABLE, LM_CREATE_TABLE, LM_JOIN_TABLE,
     LOAD_SAVED_TABLE, SKIRMISH_TABLE, VIEW_REPLAY_TABLE,
 };
+use super::tables_options::OPTIONS_TABLE;
 use super::targets;
 use crate::fdf::cframe::{FrameArena, FrameId};
 
@@ -216,11 +217,12 @@ pub fn loading_visibility_calls(custom_present: bool) -> &'static [LoadingVtCall
     }
 }
 
-/// 十二屏表集合（E-0166 三屏 + E-0165 CLoading + E-0243 扩屏八页；余屏未
-/// 对表=沿留不转录）。
-pub const BIND_TABLES: [BindTable; 12] = [
+/// 十三屏表集合（E-0166 三屏 + E-0165 CLoading + E-0243 扩屏八页 +
+/// E-0289③ 增补 OptionsMenu〔w37 判读收口〕；余屏未对表=沿留不转录）。
+pub const BIND_TABLES: [BindTable; 13] = [
     MAIN_MENU_TABLE,
     SINGLE_PLAYER_TABLE,
+    OPTIONS_TABLE,
     SCORE_SCREEN_TABLE,
     LOADING_TABLE,
     SKIRMISH_TABLE,

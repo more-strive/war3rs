@@ -564,9 +564,9 @@ impl EventRuntime {
                             note,
                         });
                     }
-                    Err(e) => println!(
-                        "CASE-ROUTE-ERROR screen={screen} case={case:#x} detail={e:?}"
-                    ),
+                    Err(e) => {
+                        println!("CASE-ROUTE-ERROR screen={screen} case={case:#x} detail={e:?}")
+                    }
                 }
             }
             screen => {
@@ -808,25 +808,35 @@ impl EventRuntime {
                     }
                 }
             }
-            // 设备族复选/滑值/三态（E-0121④ 写集；值源=控件态 ok_values）。
+            // 直发族复选/滑值（E-0121④ 写集；值源=控件态 ok_values）。
             //
-            // 2026-11-19（设置交互窗）：本支**不再写注册表**——编辑只应用
-            // 运行期（设备/音量），落盘归 OK 写集（语义分界见
-            // [`EventRuntime::apply_pref_only`]/[`optsedit`] 未决②）。
-            0x06 | 0x07 | 0x08 | 0x09 | 0x0b | 0x0c | 0x0e => {
-                let ids: &[u32] = match case {
-                    0x06 => &[0x1a],
-                    0x07 => &[0x1b],
-                    0x08 => &[0x1c],
-                    0x09 => &[0x1d],
-                    0x0b => &[0x1e],
-                    0x0c => &[5],
-                    _ => &[9, 10],
+            // case 体直证（raw e116a，w37 判读收口=未决②裁决）：
+            // `FUN_6f023310(id, 控件读数)`——**编辑即运行期应用**，零注册表
+            // 写/零落盘（落盘归 OK 写集；通道入口显式写值/鼠标入口
+            // [`EventRuntime::options_control_click`] 已翻转）。
+            0x06 | 0x07 | 0x08 | 0x09 | 0x0b | 0x0c => {
+                let id = match case {
+                    0x06 => 0x1a,
+                    0x07 => 0x1b,
+                    0x08 => 0x1c,
+                    0x09 => 0x1d,
+                    0x0b => 0x1e,
+                    _ => 5,
                 };
                 let _ = kind;
-                for &id in ids {
-                    if let Some(v) = self.ok_values.get(&id).copied() {
-                        self.apply_pref_only(id, v);
+                if let Some(v) = self.ok_values.get(&id).copied() {
+                    self.apply_pref_only(id, v);
+                }
+            }
+            // case0x0e=TextureQualityMenu 档位派生（FUN_6f298fe0 体级，w37
+            // 判读收口=未决④销案）：档位（=偏好 8 控件态）→{9 miplevel,
+            // 10 texcolordepth} 派生应用；档外 no-op（handler 返 1 形）。
+            0x0e => {
+                let (_, src, id_a, id_b) = optsedit::OPTIONS_EDIT_DERIVE;
+                if let Some(sel) = self.ok_values.get(&src).copied() {
+                    if let Some((va, vb)) = optsedit::texquality_derive(sel) {
+                        self.apply_pref_only(id_a, va);
+                        self.apply_pref_only(id_b, vb);
                     }
                 }
             }
@@ -1080,6 +1090,38 @@ impl EventRuntime {
         }
         self.dispatch_case(3, case, 0);
         true
+    }
+
+    /// Options 直发控件**点击**前置语义（w37 判读收口：鼠标命中分发前的
+    /// 控件侧行为——原版点击先翻转复选态再 fire，handler 读新态应用。
+    /// 翻转=E-0289⑤ 选中/反选原语对 `FUN_6f0be2d0/6f0bf2f0(0x20)` 的
+    /// 控件态承载）。滑条/菜单控件无前置值变（滑条拖动面未建模——
+    /// 点击分发按原值应用；菜单选择变化归通道/OK 差异检测面）。
+    ///
+    /// 返回 `Some(case)`=命中直发编辑控件（供命中面诊断）；`None`=非
+    /// 直发控件（名不在 [`optsedit::OPTIONS_CLICK_CONTROLS`]）。
+    pub fn options_control_click(&mut self, name: &str) -> Option<u32> {
+        let (case, kind) = optsedit::OPTIONS_CLICK_CONTROLS
+            .iter()
+            .find(|(n, _, _)| *n == name)
+            .map(|&(_, c, k)| (c, k))?;
+        if let EditKind::Checkbox = kind {
+            let id = optsedit::OPTIONS_EDIT_SINGLE
+                .iter()
+                .find(|r| r.0 == case)
+                .map(|r| r.1)
+                .unwrap_or(0);
+            let old = self.ok_values.get(&id).copied().unwrap_or(0);
+            let new = 1 - old;
+            self.ok_values.insert(id, new);
+            self.log.push(ActionEvent::ControlEdited {
+                screen: 3,
+                case,
+                id,
+                value: new,
+            });
+        }
+        Some(case)
     }
 
     /// Options OK（E-0120② 定案：写偏好 FUN_6f29b260+音频应用 FUN_6f29b6b0(2)

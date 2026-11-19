@@ -677,8 +677,14 @@ mod tests {
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
         assert_eq!(m.rt.mgr.current, Some(3));
-        assert!(m.edit_option_control(0x06, OptionsControlValue::One(1)), "复选编辑");
-        assert!(m.edit_option_control(0x0c, OptionsControlValue::One(300)), "滑值编辑");
+        assert!(
+            m.edit_option_control(0x06, OptionsControlValue::One(1)),
+            "复选编辑"
+        );
+        assert!(
+            m.edit_option_control(0x0c, OptionsControlValue::One(300)),
+            "滑值编辑"
+        );
         assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1));
         assert_eq!(m.rt.ok_values.get(&5).copied(), Some(300));
         // OKButton 点击→case3=OK：写集落盘+延迟 2 回 MM。
@@ -935,7 +941,11 @@ mod tests {
         open_options(&mut m);
         // ① 构建尾初值（E-0289⑤ 读数）：复选 0x1a=1、滑条 0x1b=40。
         assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1), "初值复选 0x1a");
-        assert_eq!(m.rt.ok_values.get(&0x1b).copied(), Some(40), "初值滑条 0x1b");
+        assert_eq!(
+            m.rt.ok_values.get(&0x1b).copied(),
+            Some(40),
+            "初值滑条 0x1b"
+        );
         assert_eq!(m.stored_int(0x1a), None, "未确认前零落盘");
         // ② 编辑：复选翻到 0（case0x06）、滑条设 55（case0x07）。
         assert!(m.edit_option_control(0x06, OptionsControlValue::One(0)));
@@ -955,10 +965,9 @@ mod tests {
             "ControlEdited 记账"
         );
         assert!(
-            m.rt.log.iter().any(|e| matches!(
-                e,
-                ActionEvent::PrefApplied { id: 0x1a, .. }
-            )),
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefApplied { id: 0x1a, .. })),
             "编辑期应用（FUN_6f023310 逐 id 形）"
         );
         // 编辑**不落盘**（Cancel 可恢复的前提；任务档未决②）。
@@ -980,9 +989,13 @@ mod tests {
             "OK 写 0x1a=0"
         );
         assert!(
-            m.rt.log
-                .iter()
-                .any(|e| matches!(e, ActionEvent::PrefWritten { id: 0x1b, value: 55 })),
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::PrefWritten {
+                    id: 0x1b,
+                    value: 55
+                }
+            )),
             "OK 写 0x1b=55"
         );
         assert_eq!(m.stored_int(0x1a), Some(0), "落盘 0x1a=0");
@@ -1029,7 +1042,11 @@ mod tests {
             )),
             "回滚读+条件重读"
         );
-        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "控件态回存储值");
+        assert_eq!(
+            m.rt.ok_values.get(&0x1a).copied(),
+            Some(0),
+            "控件态回存储值"
+        );
         assert_eq!(m.stored_int(0x1a), Some(0), "Cancel 零落盘（仍为基线）");
         assert_eq!(m.rt.mgr.current, Some(2), "Cancel 尾段同 OK 目标");
     }
@@ -1118,7 +1135,10 @@ mod tests {
         click_control(&mut m, 4, "SkirmishButton");
         assert_eq!(m.rt.mgr.current, Some(5));
         click_control(&mut m, 5, "CancelButton");
-        assert!(dispatched(&m, 5, 0x0c), "Skirmish CancelButton case0xc 已分发");
+        assert!(
+            dispatched(&m, 5, 0x0c),
+            "Skirmish CancelButton case0xc 已分发"
+        );
         assert_eq!(
             m.rt.mgr.current,
             Some(4),
@@ -1277,10 +1297,111 @@ mod tests {
         );
         open_options(&mut m);
         let before: Vec<(u32, i32)> = m.rt.ok_values.iter().map(|(k, v)| (*k, *v)).collect();
-        assert!(!m.edit_option_control(0x03, OptionsControlValue::One(1)), "OK 非编辑 case");
-        assert!(!m.edit_option_control(0x0e, OptionsControlValue::One(1)), "三态需对载荷");
-        assert!(!m.edit_option_control(0x06, OptionsControlValue::Pair(1, 0)), "复选需单值");
+        assert!(
+            !m.edit_option_control(0x03, OptionsControlValue::One(1)),
+            "OK 非编辑 case"
+        );
+        // 档位派生域校验（w37 判读收口：FUN_6f298fe0 档外 no-op 形=拒收）。
+        assert!(
+            !m.edit_option_control(0x0e, OptionsControlValue::One(9)),
+            "档位域外"
+        );
         let after: Vec<(u32, i32)> = m.rt.ok_values.iter().map(|(k, v)| (*k, *v)).collect();
         assert_eq!(before, after, "拒收零状态变更");
+    }
+
+    /// Options 直发控件**坐标命中映射**（w37 第 1 轮判读收口：
+    /// `BIND_TABLES` 12→13 屏扩表后鼠标准入=槽55 表 14 行——复选点击
+    /// 翻转/滑条原值应用/菜单档位派生；与通道入口双入口并存）。
+    ///
+    /// 证据链：e0167d 注册段 asm（字段×payload）×E-0167② 36 字段名表 ×
+    /// e116a case 体（apply id+FUN_6f298fe0 档位派生）×E-0009 注册名表。
+    #[test]
+    fn options_direct_controls_click_hit_mapping() {
+        if !corpus_ready() {
+            println!("SKIP options_click_map: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        open_options(&mut m);
+        // ① 复选点击语义=先翻转后应用（E-0289⑤ 选中/反选原语对×e116a case6 体：
+        // music 0x1a 初值 1 → 翻 0）。面板子树真矩形 e2e=布局缺口阻塞（TEXT
+        // 帧自适应尺寸未建模——SoundOptionsTitle w/h=None 断链，归 render
+        // 布局窗沿留），故点击组合证走 options_control_click×dispatch_case
+        // （与鼠标链 consume_click 内同一组合：前置翻转→fire→槽3）。
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1), "初值 music=1");
+        assert_eq!(m.rt.options_control_click("MusicCheckBox"), Some(0x06));
+        m.rt.dispatch_case(3, 0x06, 0);
+        assert!(dispatched(&mut m, 3, 0x06), "MusicCheckBox→case6");
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "点击翻转 1→0");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::ControlEdited {
+                    screen: 3,
+                    case: 0x06,
+                    id: 0x1a,
+                    value: 0
+                }
+            )),
+            "点击翻转记账"
+        );
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefApplied { id: 0x1a, .. })),
+            "编辑即应用（FUN_6f023310(0x1a, 新态)）"
+        );
+        // 再点翻回 1（翻转门双向）。
+        assert_eq!(m.rt.options_control_click("MusicCheckBox"), Some(0x06));
+        m.rt.dispatch_case(3, 0x06, 0);
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1), "再点翻转 0→1");
+        // ② 滑条点击=原值应用（sfxvolume 0x1d 初值 100；拖动面未建模注记）。
+        assert_eq!(m.rt.options_control_click("SoundVolumeSlider"), Some(0x09));
+        m.rt.dispatch_case(3, 0x09, 0);
+        assert!(dispatched(&mut m, 3, 0x09), "SoundVolumeSlider→case9");
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefApplied { id: 0x1d, .. })),
+            "滑条原值应用"
+        );
+        // 非直发控件名=None（tab 钮非编辑域——不翻转不误触）。
+        assert_eq!(m.rt.options_control_click("GameplayButton"), None);
+        // ③ 菜单档位派生（texquality 8 初值 1 → {9 miplevel=0,10 texcolordepth=0x10}）。
+        assert_eq!(
+            m.rt.ok_values.get(&8).copied(),
+            Some(1),
+            "初值 texquality=1"
+        );
+        // 菜单控件无前置控件行为（点击直发 case——选择变化归通道/OK 面）。
+        assert_eq!(m.rt.options_control_click("TextureQualityMenu"), None);
+        m.rt.dispatch_case(3, 0x0e, 0);
+        assert!(dispatched(&mut m, 3, 0x0e), "TextureQualityMenu→case0xe");
+        let n9 =
+            m.rt.log
+                .iter()
+                .filter(|e| matches!(e, ActionEvent::PrefApplied { id: 9, .. }))
+                .count();
+        let n10 =
+            m.rt.log
+                .iter()
+                .filter(|e| matches!(e, ActionEvent::PrefApplied { id: 10, .. }))
+                .count();
+        assert_eq!((n9, n10), (1, 1), "档 1 派生 {{9,10}} 各一投");
+        // 通道入口改档 2（ControlEdited 记 id=8 选择值）→ 点击同派生 (0,0x20)。
+        assert!(m.edit_option_control(0x0e, OptionsControlValue::One(2)));
+        assert_eq!(m.rt.ok_values.get(&8).copied(), Some(2), "通道改档 2");
+        m.rt.dispatch_case(3, 0x0e, 0);
+        let n10b =
+            m.rt.log
+                .iter()
+                .filter(|e| matches!(e, ActionEvent::PrefApplied { id: 10, .. }))
+                .count();
+        assert_eq!(n10b, 3, "点击两次+通道一次=三投（双入口并存）");
+        // ④ 命中面宽=14 行（五名钮+九直发）：顶层 tab 钮真矩形 e2e 维持
+        //（面板子树真矩形归布局窗解锁后补）。
+        click_control(&mut m, 3, "GameplayButton");
+        assert!(dispatched(&mut m, 3, 0), "tab 钮命中维持");
     }
 }

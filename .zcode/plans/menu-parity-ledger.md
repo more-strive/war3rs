@@ -599,3 +599,50 @@
 - 验证：`war3rs.ps1 test` 277 套件全 ok/0 FAILED/EXIT=0（裸跑原始退出码）+终树触及套件复验（ext 11/11+index 5/5+skirmish 16/16+lib page_matrix 1/1）。
 - DoD 复核（第 21-22 轮）：D1 绿再推进（Skirmish Cancel 返回路闭合）；D3 维持；D5 绿（索引 295 条纪律 5/5）；D2 维持（Logo 阻塞登记）；D4 未动；D6 待外部。
 - 下一轮建议：①Logo 主线=未决⑤ 残余（回调解析体 FUN_6f1a5f90/6f1a5eb0+寄存器中转写站）或运行期 CSpawn 带转储（他机/用户配合）——公式面（透视/渲染序/条目布局）已全就绪只差定位值；②备选=Campaign -2 支 FUN_6f2e5ca0 内 -1/-2 解析（E-0273 域）/CLoading 装载接线/E-0295 未决②。
+
+## 第 23 轮（2026-11-19，w37 菜单页面完整性收口窗——R1 判读刀+消费刀）
+
+- 冷启动：主树工作区=混龄陈旧检出（10 M 文件盘面字节全部命中历史提交、23 D
+  零内容）→`git checkout -- .` 对齐 HEAD（18001406）零损失；哨兵 clean；w32
+  prunable 登记 prune；建 `../war3rs-w37`（--detach@18001406）+testdata
+  Junction+私有 target。w34 状态核对=已明确阻塞收窗（R18-R22 纯取证零写码、
+  Logo 未决⑤停追、无在途菜单文件）——本窗串行前提成立。
+- 刀 A（glue 域·判读+写码·零新 job）**E-0289 增补二**：w33 未决①②④三销——
+  - 判读（全在库 raw 直读）：槽55 注册段 asm（e0167d `0x6f290b8e..`：九直发
+    `MOV ECX,[ESI+字段]×payload`——MusicCheckBox+0x278→6 …TextureQualityMenu
+    +0x244→0xe；**ProviderMenu+0x290→0xa=E-0102[3] direct 表外新行**）×
+    case 体（e116a：case6/8/0xb=FUN_6f023310(id,控件态) 编辑即应用——
+    **E-0120「设备族偏好读」vs E-0121④「写集」冲突裁决归一**；case0xe=
+    TextureQualityMenu 档位→{9,10} 派生机械式）×E-0009 注册名表（0x1a=music/
+    8=texquality/9=miplevel/10=texcolordepth）三方互证 ⇒ **控件名↔case↔偏好 id
+    对表机械闭合**（FUN_6f295030 装载侧逐 id ECX 靶=ABI 隐载未投——三方锚已
+    闭合对表，逐靶精化按需）。
+  - 消费：`fdf/slot55/tables_options.rs` OPTIONS_TABLE（14 行）+BIND_TABLES
+    12→13（Options 鼠标准入=named_pairs_for(3) 14 对）；optsedit 重构
+    （OPTIONS_EDIT_DERIVE+texquality_derive+OPTIONS_CLICK_CONTROLS；Pair 载荷
+    退役）；EventRuntime::options_control_click（复选点击翻转前置）+dispatch
+    臂精化（0x06..0x0c=控件态应用/0x0e=档位派生）；menuflow consume_click
+    屏 3 前置接线（编辑通道与坐标命中双入口并存）。
+  - 验证：lib **555/0**（optsedit 4 新测+options_table_shape+menuflow
+    options_direct_controls_click_hit_mapping）；触及集成套件
+    game_client_menu_mouse 9/9+p0_pages 5/5+screenmgr_ext 11/11+
+    glue_evtchain 9/9+game_client_menu 6/6；w33 回归基线（options 三测+9 测+
+    provenance）全绿。
+  - 新登记未决：**E-0289 未决④**=FDF 三面板帧零锚零尺寸（OptionsMenu.fdf
+    L100/L270/L505 裸 Frame——原版面板几何=代码侧写入未证）+TEXT 帧
+    SoundOptionsTitle w/h=None 断链（原版 TEXT 自适应文本尺寸未建模）⇒面板
+    子树真矩形不可解、直发九控件真矩形点击 e2e 阻塞——**归 render 布局窗**
+    （frameui 求解器=本窗撞面边界外）；命中组合证与通道双入口已闭。
+- 坑实录：①格式串 `{9,10}` 字面量进 assert 消息（旧坑复发，双花括号转义）；
+  ②探针测试 `..` 词法折叠把安装根解析到 `crates\`（canonicalize 先行修正）；
+  ③FDF 帧名=Frame 行第 2 引号串（`split('"')` 分隔位计档 nth(3)）；④菜单
+  控件无前置点击行为（不在行为表=返回 None，勿当断言 Some）。
+- DoD 复核（第 23 轮）：D1 绿维持；D3 **再推进**（Options 控件对表+坐标命中
+  映射双入口闭——余=面板子树真矩形〔render 布局窗〕+滑条拖动输入面）；
+  D2/D4 未动；D5 绿（E-0289 增补二+E-0120/E-0121 增补+索引三行+TRACKS）；
+  D6 待外部。
+- 下一轮建议：①R2 取证批查库先行收窄后仅剩真空洞投 job（FUN_6f2e9660
+  回投带逐句判读 e270e/e215b raw；FUN_6f2d8a60/8790=e0214a；启动体
+  FUN_6f2848d0=e0212j——四体可能全在库，真 job 或为零）；②R3 消费刀=
+  Campaign BackButton 接线（E-0286b callee 已闭）+装载入口链
+  （Skirmish Play→FUN_6f2848d0→SetScreen(1) 建模）。
