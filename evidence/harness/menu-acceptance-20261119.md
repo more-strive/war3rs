@@ -25,6 +25,9 @@
 | 11 | **四元数插值公式**（w30 刀3：slerp 阈值 0.9 两支+squad 球面 Hermite+lt 空桩分派——E-0235 ao 定谳消费） | anima lib 位级测（22.5° 中点/翻转/端点/退化自洽） | 绿 |
 | 12 | **Options 偏好初值生产接线**（w30 刀4：屏3 槽55 构建尾 38 事件装载→ok_values 单一源） | game_client_menu::menu_options_prefs_init_at_build | 绿 |
 | 13 | **Logo 装配链**（w30 刀5：MainMenuLogo_V1→war3skins→.mdx→quad 结构门；绘制=CSpriteUber 几何 E-0134 未决结构化沿留） | game_client_menu::menu_logo_sprite_assembly_chain | 绿（链）/沿留（绘制） |
+| 14 | **材质透明 GPU 通道**（w30 刀6：filter 剥位→blend 六表+alpha test——逐档管线；菜单语料剥位域 {0,2,4} 锚） | model_mesh_segments_e0285::menu8_filter_mode_stripped_domain | 绿 |
+| 15 | **悬停/按压三态色**（w30 刀7：E-0275⑤ 真值表出字侧——按压高亮白/悬停不触发〔语料无 0x200=原版一致〕） | font_atlas_e0224::press_highlight_corpus_selection+e2e 行 | 绿 |
+| 16 | **背景相机键轨动画**（w30 刀8：KCTR/KTTR 逐帧采样+set_camera） | model_mesh_segments_e0285::menu_bg_camera_tracks_anchor | 绿 |
 
 ## 二、差异报告（沿留深度语义注记——不阻塞验收面，逐项有档）
 

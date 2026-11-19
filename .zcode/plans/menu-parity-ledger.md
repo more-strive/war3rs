@@ -435,5 +435,10 @@
 - 取证子任务（后台代理）：E-0293（CSpriteUber MDL 几何——Logo 绘制
   解锁）+E-0294（glue 安装环键名表+串源/dfst 覆盖环）投递中——完成
   后消费归第 13 轮。
+- 刀 8（render+menuflow·写码窗）**背景相机键轨逐帧采样**/提交
+  **1b200f78**（纯消费零新 job；E-0276 相机面）：set_camera 逐档 uniform
+  重写+window 每帧 animated_from(CAMS[0], t)——背景静态相机→键轨动画
+  （原版缓动视差）；语料锚=MainMenu3d lt1×13+lt3×32/_exp lt1×14×2/
+  角层零相机断言。全量 2667/0。
 - DoD 复核（第 12 轮）：D2 **再推进**（blend GPU 通道消费——背景
   透明面）；D3 **再推进**（悬停/按压三态）；D1/D4/D5 维持；D6 待外部。
