@@ -1134,3 +1134,16 @@ pub const FN_ORDER_DISPATCH: u32 = 0x6f47_cec0;
 /// 与 FN_ATK_DUE_LAUNCHER 并立的双进入路径之一；0xd0196 运动键
 /// 〔E-0250/E-0284 G7〕→FUN_6f47bbe0(1) 邻臂互证）。
 pub const ORDER_DISPATCH_ATK_ARM: u32 = 0xd01b1;
+/// 武器槽选择体（E-0257 增补三全式：两槽迭代〔E-0269 FUN_6f47c060
+/// 有效体复用〕+TFT 版本门 DAT_6fb592f0+自目标双旗〔目标 vt+0x1c==
+/// FUN_6f667470→+0x15c/+0x158〕→武器卡≠1→FUN_6f68aa30 门→选中返
+/// {slot,0}；失败码族 0xdd/0x36/0xbc——门体四体沿留显式输入）。
+pub const FN_WEAPON_SLOT_SELECT: u32 = 0x6f47_9450;
+/// 效果装配公共尾（owner 解析→vt+0x2c4/0x2c8/0x2cc/0x2d0 四虚槽
+/// 连调→FUN_6f3ff2e0(owner,owner,&out)）。
+pub const FN_EFFECT_TAIL: u32 = 0x6f3f_6cc0;
+/// 装配族两基体（六 case 收敛——增补三定谳：FUN_6f3f8930 承
+/// case2/5/6/7〔case5=直通/case6·7=+0x7c..0x88 前缀〕；
+/// FUN_6f3f6a50·6f6a00 承 case3/8〔case8=+0x94..0x9c 三零元，
+/// a/b=Execute 内 0x200 位分流对〕）。
+pub const EFFECT_ASSEMBLY_BASES: &[u32; 3] = &[0x6f3f_8930, 0x6f3f_6a50, 0x6f3f_6a00];

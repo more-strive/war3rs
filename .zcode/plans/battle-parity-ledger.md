@@ -546,3 +546,16 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   ORDER_DISPATCH_ATK_ARM）+挂接注记+测试。
 - 沿留：FUN_6f3f6cc0 公共装配尾/FUN_6f479450 武器槽选择/case5..8
   装配族（6f3f8790/6f3f86f0/6f3f8740/6f3f6750·720）/分发器上游。
+
+### R24（2026-11-20 w43 续班）E-0257 增补三——武器槽选择全式+装配族收敛
+
+- 一批 e0257i（8 调零 isError）：FUN_6f479450=武器槽选择体全式
+  （两槽迭代+E-0269 有效体复用+TFT 版本门+自目标双旗+门体→选中
+  {slot,0}；失败码族 0xdd/0x36/0xbc）；装配族收敛（六 case=两基体
+  FUN_6f3f8930+FUN_6f3f6a50·6a00+per-case 前缀域写）；FUN_6f3f6cc0
+  公共尾（owner+四虚槽+FUN_6f3ff2e0）；到期发射体 callers=[]
+  （计时器族间接挂接）。
+- 消费：attack_chain FN_WEAPON_SLOT_SELECT/FN_EFFECT_TAIL/
+  EFFECT_ASSEMBLY_BASES 三常量+EffectDispatched 注记+测试。
+- 沿留：门体四体（6f68aa30/6f695270/6f6952b0/6f691240）/
+  FUN_6f3ff2e0/FUN_6f68c7b0/上游间接。

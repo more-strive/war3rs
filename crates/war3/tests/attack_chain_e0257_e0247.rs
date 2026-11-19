@@ -835,3 +835,17 @@ fn r4_hook_chain_anchors() {
     assert_eq!(ORDER_DISPATCH_ATK_ARM, 0xd01b1);
     assert!(EXECUTE_CALLERS.contains(&FN_ATK_DUE_LAUNCHER));
 }
+
+/// E-0257 增补三：武器槽选择+装配族收敛锚。
+#[test]
+fn r5_slot_select_assembly_bases() {
+    use war3::world_runtime::attack_chain::{
+        EFFECT_ASSEMBLY_BASES, FN_EFFECT_TAIL, FN_WEAPON_SLOT_SELECT,
+    };
+    assert_eq!(FN_WEAPON_SLOT_SELECT, 0x6f47_9450);
+    assert_eq!(FN_EFFECT_TAIL, 0x6f3f_6cc0);
+    assert_eq!(
+        EFFECT_ASSEMBLY_BASES,
+        &[0x6f3f_8930, 0x6f3f_6a50, 0x6f3f_6a00]
+    );
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ev-e0257i-atk-effect-tail",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f6cc0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f479450"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f8790"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f86f0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f8740"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f6750"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f6720"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f4eded0"}}
+  ]
+}
