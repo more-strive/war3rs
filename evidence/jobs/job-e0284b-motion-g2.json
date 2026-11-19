@@ -1,0 +1,16 @@
+{
+  "name": "ev-e0284b-motion-g2",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f306e60"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f306e60"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f306e60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6b2480"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f52d670"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f66b120"}},
+    {"tool": "search_bytes", "args": {"pattern": "81481400000080"}},
+    {"tool": "search_bytes", "args": {"pattern": "81491400000080"}},
+    {"tool": "search_bytes", "args": {"pattern": "814a1400000080"}},
+    {"tool": "search_bytes", "args": {"pattern": "814b1400000080"}}
+  ]
+}

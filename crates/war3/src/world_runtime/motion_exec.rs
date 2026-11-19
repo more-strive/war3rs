@@ -1246,5 +1246,103 @@ pub fn load_setup_b(param_1: bool, resolved: Option<&AgileAnchorObj>) -> LoadAnc
 /// +0xe4=0x6f650050（=E-0264 vt+0xe0 渲染位置同体——「速度 getter」
 /// 假说对位失败：槽标号差 4，速度 getter 在邻槽或任务档标号错位）。
 pub const CUNIT_VT_E4: u32 = 0x6f65_0050;
-/// +0x118=0x6f66b120（未档——后续 dump 候选）。
+/// +0x118=0x6f66b120（增补二定谳：混合双域读出器，见 [`vt118_mixed_read`]）。
 pub const CUNIT_VT_118: u32 = 0x6f66_b120;
+
+// ===== E-0284 增补二消费（G8 延迟体/G10 vt+0x118；2026-11-20） =====
+
+/// G8 延迟体状态域（FUN_6f6b2480 宿主延迟对象；包装体=FUN_6f52d670
+/// AGILE 借出→vt+0x1c→句柄解析 FUN_6f02fbf0→引用+1→本体→FUN_6f52ef50）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeferredMotionState {
+    /// +0xb4 重施加计数（本体头部 `-=1`；归零→vt+0xa8 终局）。
+    pub count: u32,
+    /// +0xc4 速度域（`|v|>=eps` 判定源；软浮点 ABS）。
+    pub speed: f32,
+    /// +0x44 回调值域（`|cb|<eps` 到达脱离门二）。
+    pub callback_value: f32,
+    /// +0x8 旗字节 bit3（置位→再施加第三实参=目标 vt+0xb8 返回值）。
+    pub flag8_bit3: bool,
+}
+
+/// G8 延迟体步进产物（FUN_6f6b2480 体序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeferredOutcome {
+    /// vt+0xa8 终局（门关/计数归零/到达脱离/目标解析 miss 四支汇合）。
+    Finalize,
+    /// FUN_6f6b6700 再施加（=装载首施加同体）；cb_arg=[this+8]&8 时
+    /// 目标 vt+0xb8 返回值，否则 0（体尾 `uVar8=0; if(bit3) uVar8=uVar2`）。
+    Reapply { cb_arg: Option<u32> },
+}
+
+/// G8 延迟体步进（FUN_6f6b2480 体序直录）：门（FUN_6f6b4aa0()≠0）→
+/// 计数递减→归零→终局；未归零且 `|speed|>=eps` 且 `|callback_value|<eps`
+/// →终局（到达脱离双门）；目标解析（FUN_6f6b36a0 形）miss→终局；
+/// 否则再施加。eps=`DAT_6fb59398`（0.001f——E-0211 增补N real 相等 ε）。
+///
+/// 体序注记（不建模沿留）：`|speed|>=eps` 支内另有 [this+0x40] fn 表
+/// 槽 0 双参调用（配置读值,1）——发射回调形，体语义未证；目标点选取
+/// this vt+0xa0 回退支（iVar4==0）与目标 vt+0xe4 三参/vt+0x118 连读
+/// =目标点/速度求值段，归 [`vt118_mixed_read`] 域。
+pub fn deferred_step(
+    st: &mut DeferredMotionState,
+    gate_open: bool,
+    eps: f32,
+    target_present: bool,
+    target_vt_b8_ret: u32,
+) -> DeferredOutcome {
+    if !gate_open {
+        return DeferredOutcome::Finalize;
+    }
+    st.count = st.count.saturating_sub(1);
+    if st.count == 0 {
+        return DeferredOutcome::Finalize;
+    }
+    if st.speed.abs() >= eps && st.callback_value.abs() < eps {
+        return DeferredOutcome::Finalize;
+    }
+    if !target_present {
+        return DeferredOutcome::Finalize;
+    }
+    DeferredOutcome::Reapply {
+        cb_arg: st.flag8_bit3.then_some(target_vt_b8_ret),
+    }
+}
+
+/// G10 vt+0x118 输入域（FUN_6f66b120 宿主 this 的四个读点）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Vt118Inputs {
+    /// [this+0x228] 默认域（uVar5 初值）。
+    pub dom_228: f32,
+    /// [this+0x22c] 域（uVar4 初值）。
+    pub dom_22c: f32,
+    /// FUN_6f61be20(1,0,1,1)+FUN_6f46f440(…,1,0,1,1) GetOrAdd 命中态
+    /// （FUN_6f46f440=E-0253 资源量+0x6c 同原语三用）。
+    pub get_or_add_hit: bool,
+    /// 命中覆写值（FUN_6f667780 读→uVar4/+0x22c 源）。
+    pub override_22c: f32,
+    /// 命中覆写值（FUN_6f667710 读→uVar5/+0x228 源）。
+    pub override_228: f32,
+    /// [this+0x1fc]（==0x20 门左）。
+    pub dom_1fc: u32,
+    /// [this+0x280] 旗字节（&0x20 门右）。
+    pub dom_280: u8,
+}
+
+/// G10 vt+0x118 混合双域读出器（FUN_6f66b120 体序直录）：初值
+/// uVar4=[this+0x22c]/uVar5=[this+0x228]；GetOrAdd 命中→双双覆写
+/// （FUN_6f667780/6f667710 读值）；门 `[this+0x1fc]==0x20 ∧
+/// [this+0x280]&0x20` →输出 uVar4（+0x22c 源），否则 uVar5
+/// （+0x228 源）。单出参（*param_1 写槽）。
+pub fn vt118_mixed_read(i: &Vt118Inputs) -> f32 {
+    let (mut u_var4, mut u_var5) = (i.dom_22c, i.dom_228);
+    if i.get_or_add_hit {
+        u_var4 = i.override_22c;
+        u_var5 = i.override_228;
+    }
+    if i.dom_1fc == 0x20 && (i.dom_280 & 0x20) != 0 {
+        u_var4
+    } else {
+        u_var5
+    }
+}

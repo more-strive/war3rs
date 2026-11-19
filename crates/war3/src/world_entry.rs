@@ -422,7 +422,8 @@ impl WorldEntryChain {
             ))),
         );
         // 单位命令消费带（MemberA=观察者对 +4 成员位；FUN_6f30ada0 两成员
-        // 恒皆调——与 MemberB 站族并存）。
+        // 恒皆调——与 MemberB 站族并存；成员位形=E-0284 增补二 G6 销案：
+        // +4/+0x10 内嵌 CObserver vt+0x10 虚调〔E-0231 增补af 互证〕）。
         let unit_order_band = std::rc::Rc::new(std::cell::RefCell::new(
             crate::world_runtime::motion_chain::UnitOrderBandPending::default(),
         ));

@@ -408,3 +408,62 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   6f304920/6f3130c0 摘要均在库——判读零重复）。
 - 坑：补丁脚本无缩进锚+模块级项误入 impl（现场定位修复——配方=锚带
   缩进+两级插入点分离核验）。
+
+
+### R20（2026-11-20 w43 开窗；开局误入 w40 worktree 与资产窗撞面——文件零交叠经备份-还原-迁移撤离，本窗定驻 w43）E-0284 增补二——G 清单十二项全处置收口
+
+- 开窗：w40 worktree（预建 HEAD=b195b373=main）；任务书阶段一/二
+  （B7/B1）经查库确认已被 w25/w36 收口——本轮入口=阶段三残件
+  E-0284 G6/G8/G11/G12+G3 逐句。
+- 判读（零新 job）：G3 全尸（e0284a raw call3 20868 字符）勘正=
+  **FUN_6f651920=AUPlacement 放置批量体**（尾部调试名钉定；e0250
+  「stop→复位站行为带」期待作废）；新事实 0xd0012 订单+
+  FUN_6f67e640/6f662bf0 绕队列直执行+三轴阈值轴数计数+返回码族。
+- 取证两小批（e0284b 10 调/e0284c 10 调零 isError）：**G8 定谳**
+  （FUN_6f6b2480：[this+0xb4] 计数递减→归零/门关/到达双门/目标
+  miss→vt+0xa8 终局；否则 FUN_6f6b6700 再施加=装载首施加同体；
+  ⑰ FUN_6f52d670=AGILE 借出包装）；**G10 vt+0x118 定谳**
+  （FUN_6f66b120 混合双域读出器：+0x228/+0x22c 双域+GetOrAdd
+  （FUN_6f46f440 E-0253 同原语）覆写+0x1fc==0x20∧0x280&0x20 位门
+  二选一）；**G6 销案**（观察者对=+4/+0x10 内嵌 CObserver 各调
+  vt+0x10〔FUN_6f30ada0 asm 补证+E-0231af vftable 0x6f95651c 互证〕；
+  装配方=E-0229L FUN_6f3119c0+0x6f30ed20 在库零新取证；附带负观察
+  FUN_6f306e60=per-player 记录构造非 G6 目标）；**G11 负观察**
+  （bit31 写方 OR×6+BTS×6 十二形全库零命中 complete=单队列承载
+  维持）；**G12 销案归 netcmd 域**（wire 形 [word,dword×3]=E-0210
+  刀18 在库；发侧域语义=e0210 未决⑥′；运动链不接 0x10 维持）。
+- 消费：motion_exec 增补二节（deferred_step/DeferredMotionState/
+  DeferredOutcome/vt118_mixed_read/Vt118Inputs+CUNIT_VT_118 注释）
+  +motion_chain 五注记（FN_DEFERRED_BODY/WRAPPER 两锚+G3 引用勘正
+  退役+G8 终局口径+G11 单队列注记+UnitOrderBandPending G6·G12 口径）
+  +world_entry MemberA 位形注记。
+- 验证：motion_g_e0284 **10/10**（+g8 四支+g10 五向量）+motion_chain
+  3/3+unit_cmdexec 6/6+entry_cmdqueue 5/5+evidence_index_format 5/5；
+  全量见收尾。
+- 登记：e0284.md 增补二+索引行（状态→契约闭合）+TRACKS 收口行+
+  jobs/job-e0284b/c+raw 两件（8f6c7b60…/01d7a509…）+摘要
+  e0284b-g2-g12-closeout.txt。
+- 坑×2 复发当场修：①rustfmt 单文件直调仍重排文件内既有非 clean
+  段（motion_chain/world_entry 还原重做编辑，最终 diff 四文件全净）；
+  ②bash 内联反引号吞字（e0284.md 追加段——Write 脚本配方重写）。
+- 下一轮入口：攻击链 w10 八项（未决④ case 判读=dump 在库零新 job
+  起步）/E-0256 完成落位③（真站 0x6f39c954 未定义体）/B8 深局
+  native 面。
+
+### R20 事故：开局误占 w40 worktree 与资产窗撞面（2026-11-20 01:05 撤离）
+
+- **现象**：开工时 w40 已存在且 HEAD=b195b373 干净无 plans 私有标记，
+  判为预建空树占用；01:03 git status 发现 render 域 modified/
+  untracked（anima/scene_lights/e235 jobs，01:02 仍在写入）+git log
+  --all 见 e95861c5「w40 R1」/cb91e62b「w40 R26」他窗提交——w40 实为
+  资产窗（E-0235/E-0297 面）活跃 worktree；w41=世界渲染窗/w42=菜单窗
+  同期在途。
+- **处置**：本窗 13 文件（motion 域+docs/evidence e0284+台账）与对方
+  render 域零交叠——D:/Temp/w40-evac 全量备份→w40 逐一 checkout/
+  rm 还原（对方 index 干净未 add，零误伤）→主树 worktree add
+  ../war3rs-w43 --detach 498f7e92+Junction→迁移（共享文档 EVIDENCE/
+  TRACKS 在 w43 版重放编辑，其余直接覆盖）→五套件复验绿。
+- **教训**：开工建树前必须 `git worktree list`+抽查目标树
+  `git log --all --oneline -- <树路径>` 的他窗提交痕迹（干净 HEAD
+  ≠空树——并行窗可能在 rebase/落库间隙）；plans 目录无本窗台账不
+  足为凭（对方台账在别的文件名）。

@@ -14,12 +14,14 @@
 //! [`UnitCommandRuntime::position_at`]（世界帧参数化；禁旁路改坐标）。
 //!
 //! **产品承载注记**（取证缺口 G1..G12 清单在
-//! `.zcode/plans/ev-motionchain-e0250-20261118.md`）：6f773bf0 实参装配
-//! 五连 clamp（0xfd 位域族）未转录——本链以显式供给 speed/target 直入
-//! apply；锚/帧写方（⑲）=施加时刻锚记账；到达脱离（vt+0xa8 体）=吸附+
-//! 脱离+记录消解承载（G3 张力如实登记）；停止触发行为带（6f651920）未
-//! 逐句——复位站 6f11da90 体已转录承载停走；队选位 [comp+0x14] bit31=
-//! 单队列模型承载。
+//! `.zcode/plans/ev-motionchain-e0250-20261118.md`；G1/G2/G4/G7/G9/G10
+//! 已消费于 `motion_exec` E-0284 节，G6/G8/G11/G12 处置见 e0284.md 增补二）：
+//! 6f773bf0 实参装配五连 clamp（0xfd 位域族）=`motion_exec::clamp_bits`；
+//! 锚/帧写方（⑲）=施加时刻锚记账；到达脱离=吸附+脱离+记录消解承载
+//! （G8 定谳后与 FUN_6f6b2480 体序对合：`motion_exec::deferred_step`）；
+//! 停止触发=复位站 6f11da90 体转录承载停走（原「行为带 6f651920」引用
+//! 经 G3 判读勘正退役——6f651920=AUPlacement 放置批量体非停走带）；
+//! 队选位 [comp+0x14] bit31=单队列模型承载（G11 负观察：十二形零命中）。
 
 use std::collections::BTreeMap;
 
@@ -45,6 +47,14 @@ use super::unit_orders::{
 pub const FN_DELAY_LOADER: u32 = 0x6f6b_2c70;
 /// 到期回调（装载族/延迟体共用；speed=[this+0x54]、p5=[this+0x8c]）。
 pub const FN_DUE_CALLBACK: u32 = 0x6f6b_6700;
+/// 延迟体核心（E-0284 G8 定谳：[this+0xb4] 计数递减→归零/门关/到达
+/// 脱离/目标 miss→vt+0xa8 终局；否则→FN_DUE_CALLBACK 再施加——
+/// 与装载首施加同体）。
+pub const FN_DEFERRED_BODY: u32 = 0x6f6b_2480;
+/// 延迟体 AGILE 借出包装（E-0284 增补二 ⑰：借出+vt+0x1c+句柄解析
+/// FUN_6f02fbf0→引用+1→FN_DEFERRED_BODY→FUN_6f52ef50；零 caller=
+/// 间接调用所以 xrefs 空）。
+pub const FN_DEFERRED_WRAPPER: u32 = 0x6f52_d670;
 /// 施加分发体（this=对象+0x78；地图域钳制+fba0/6f11fde0 双臂）。
 pub const FN_MOTION_DISPATCH: u32 = 0x6f77_3bf0;
 /// 地图域钳制（FUN_6f02f150：x/y 轴下界 max+余量减形）。
@@ -700,9 +710,12 @@ impl UnitCommandRuntime {
     ///
     /// 序：世界帧时钟 +=t→泵（FUN_6f02eef0：宿主门+快环量子切分+尾段；本
     /// 模型单队列——队选位 [comp+0x14] bit31 的 mgr+0xbc/mgr+0x110 分流=
-    /// 单队列承载注记）→walker 弹出到期（FUN_6f036fb0）→派发门分类
-    /// （FUN_6f037190）→延迟体（FUN_6f6b2480 族：读订单点→地图域钳制→
-    /// 再施加→尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+
+    /// 单队列承载注记〔E-0284 G11 负观察定谳：OR×6+BTS×6 十二形全库
+    /// 零命中=无独立置位站，单队列承载维持〕）→walker 弹出到期
+    /// （FUN_6f036fb0）→派发门分类（FUN_6f037190）→延迟体
+    /// （FUN_6f6b2480：计数递减→终局/再施加，见
+    /// `motion_exec::deferred_step`——读订单点→地图域钳制→再施加→
+    /// 尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+
     /// 脱离双门产品承载）。每轮点火时刻=该轮 walk 的 now（帧内精确）。
     pub fn drive(&mut self, host_gate_3c: u32, t: f32) {
         if host_gate_3c != 0 {
@@ -767,15 +780,18 @@ impl UnitCommandRuntime {
                         continue;
                     }
                     if order.current_id == ORDER_NONE {
-                        // 记录空：延迟体 vt+0xa0 回退（延迟对象自带点）=
-                        // G8 未档——脱离不再施加（订单已消解）。
+                        // 记录空：目标解析 miss→vt+0xa8 终局（E-0284 G8
+                        // 定谳：FUN_6f6b36a0 形 miss 支）；this vt+0xa0
+                        // 自带点回退仅存于目标点选取段（iVar4==0 支），
+                        // 记录消解后不再施加。
                         self.detach(unit);
                         continue;
                     }
                     let Some(point) = order.point else {
-                        // 无点订单（hold/驻守族）：行为带（6f651920）未逐句
-                        // （G3）——停走机制=复位站 6f11da90 同一承载（stop
-                        // 同门），不位移。
+                        // 无点订单（hold/驻守族）：停走承载=复位站
+                        // 6f11da90（E-0261；stop 同门），不位移。（原
+                        // 「行为带 6f651920」引用经 E-0284 增补二 G3 判读
+                        // 勘正退役：6f651920=AUPlacement 放置批量体。）
                         self.reset_station(unit);
                         continue;
                     };
@@ -912,14 +928,18 @@ pub struct BandPointCommand {
     pub sender: u8,
 }
 
-/// 单位命令消费带收集器（泵观察者成员位产品面；引擎成员位形未证〔沿留
-/// ⑱〕——产品=观察者对两成员之一订阅，收集后帧内排空广播）。
+/// 单位命令消费带收集器（泵观察者成员位产品面；观察者对结构已定谳
+/// 〔E-0284 增补二 G6 销案：FUN_6f30ada0 asm=+4/+0x10 内嵌 CObserver
+/// 子对象各调 vt+0x10，与 E-0231 增补af vftable 0x6f95651c 互证；handler
+/// 装配方=E-0229 事实L FUN_6f3119c0 CallbackObserver 注册体+0x6f30ed20
+/// 键族注册站〕——产品=观察者对两成员之一订阅，收集后帧内排空广播）。
 #[derive(Debug, Default)]
 pub struct UnitOrderBandPending {
     /// 待消费点单（0x11；按 fire 序）。
     pub point_commands: Vec<BandPointCommand>,
-    /// 0x10 UnitOrderBasic 收集计数（四域语义 UNPROVEN〔G12〕——不消费，
-    /// 仅审计）。
+    /// 0x10 UnitOrderBasic 收集计数（wire 形 [word,dword×3] 在库
+    /// E-0210 刀18；发侧四域语义未逐句=e0210 未决⑥′域〔G12 销案归
+    /// netcmd 域〕——不消费，仅审计）。
     pub basic_seen: u32,
 }
 

@@ -1,12 +1,14 @@
-//! E-0284 G 清单消费验收（w25 R12；运动链 G1/G2/G4/G7/G9/G10 六面）。
+//! E-0284 G 清单消费验收（w25 R12 六面+w40 增补二 G8/G10vt118）。
 //!
-//! 证据=e0284.md+summaries/e0284a-motion-g.txt（asm 权威）。G6/G8/G11
-//! 沿留、G12 归 B7 不动（本测试不含）。
+//! 证据=e0284.md+summaries/e0284a-motion-g.txt（asm 权威）+增补二
+//! （job e0284b/c raw）。G6/G11/G12=销案/负观察注记（e0284.md 增补二），
+//! 无行为面。
 
 use war3::world_runtime::motion_exec::{
-    clamp_bits, clamp_pentad, ensure_scheduled, load_setup_b, load_setup_reset, prestep_detach,
-    set_anchor_current, tail_dispatch, AgileAnchorObj, MotionCells, MotionComp, MotionQueue,
-    QueueEntry, ANCHOR_INVALID_BITS, CUNIT_VT_118, CUNIT_VT_E4, DISPATCH_KEY_40190065,
+    clamp_bits, clamp_pentad, deferred_step, ensure_scheduled, load_setup_b, load_setup_reset,
+    prestep_detach, set_anchor_current, tail_dispatch, vt118_mixed_read, AgileAnchorObj,
+    DeferredMotionState, DeferredOutcome, MotionCells, MotionComp, MotionQueue, QueueEntry,
+    Vt118Inputs, ANCHOR_INVALID_BITS, CUNIT_VT_118, CUNIT_VT_E4, DISPATCH_KEY_40190065,
 };
 
 /// G1 位级 clamp：手算位向量（公式同构复核——正正常数=指数域缩放、
@@ -123,9 +125,124 @@ fn g9_load_setup_dual() {
 }
 
 /// G10 vt 槽值钉：+0xe4=0x6f650050（渲染位置同体=速度 getter 假说
-/// 失败勘误承载）；+0x118=0x6f66b120（未档）。
+/// 失败勘误承载）；+0x118=0x6f66b120（增补二定谳=混合双域读出器）。
 #[test]
 fn g10_cunit_vt_slots() {
     assert_eq!(CUNIT_VT_E4, 0x6f65_0050);
     assert_eq!(CUNIT_VT_118, 0x6f66_b120);
+}
+
+/// G10 vt+0x118 混合双域读出器（FUN_6f66b120 体序）：默认 +0x228；
+/// GetOrAdd 命中→双覆写；门 0x1fc==0x20∧0x280&0x20→+0x22c 源，
+/// 否则 +0x228 源（覆写后）。
+#[test]
+fn g10_vt118_mixed_read() {
+    let base = Vt118Inputs {
+        dom_228: 1.0,
+        dom_22c: 2.0,
+        get_or_add_hit: false,
+        override_22c: 3.0,
+        override_228: 4.0,
+        dom_1fc: 0x20,
+        dom_280: 0x20,
+    };
+    // 门过（0x1fc==0x20∧0x280&0x20）→+0x22c 源；未命中→初值 2.0。
+    assert_eq!(
+        vt118_mixed_read(&base),
+        2.0,
+        "门过→22c 源（GetOrAdd 未命中=初值）"
+    );
+    // 门过+命中→覆写 22c 值。
+    let hit = Vt118Inputs {
+        get_or_add_hit: true,
+        ..base
+    };
+    assert_eq!(vt118_mixed_read(&hit), 3.0, "门过→22c 覆写值");
+    // 门左败（0x1fc≠0x20）→+0x228 源。
+    let gate_l = Vt118Inputs {
+        dom_1fc: 0x10,
+        ..hit
+    };
+    assert_eq!(vt118_mixed_read(&gate_l), 4.0, "门左败→228 覆写值");
+    // 门右败（0x280&0x20==0）→+0x228 源。
+    let gate_r = Vt118Inputs {
+        dom_280: 0x10,
+        ..hit
+    };
+    assert_eq!(vt118_mixed_read(&gate_r), 4.0, "门右败→228 覆写值");
+    // 两门败+未命中→默认 +0x228 初值。
+    let plain = Vt118Inputs {
+        dom_1fc: 0x10,
+        dom_280: 0x00,
+        get_or_add_hit: false,
+        ..base
+    };
+    assert_eq!(vt118_mixed_read(&plain), 1.0, "全败→228 初值");
+}
+
+/// G8 延迟体步进（FUN_6f6b2480 体序）：门关/计数归零/到达脱离/目标
+/// miss→Finalize 四支；存活→Reapply（bit3 决定 cb_arg）+计数递减序。
+#[test]
+fn g8_deferred_step_gates() {
+    let eps = 0.001f32;
+    let mk = |count: u32, speed: f32, cb: f32, bit3: bool| DeferredMotionState {
+        count,
+        speed,
+        callback_value: cb,
+        flag8_bit3: bit3,
+    };
+
+    // 门关→Finalize（计数不动）。
+    let mut st = mk(3, 1.0, 1.0, false);
+    assert_eq!(
+        deferred_step(&mut st, false, eps, true, 7),
+        DeferredOutcome::Finalize
+    );
+    assert_eq!(st.count, 3, "门关不递减");
+
+    // 计数归零→Finalize（3→2 存活；1→0 终局）。
+    let mut st = mk(1, 1.0, 1.0, false);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, true, 7),
+        DeferredOutcome::Finalize
+    );
+    assert_eq!(st.count, 0, "归零支");
+
+    // 到达脱离双门：|speed|≥ε ∧ |cb|<ε→Finalize。
+    let mut st = mk(5, 1.0, 0.0, false);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, true, 7),
+        DeferredOutcome::Finalize
+    );
+    assert_eq!(st.count, 4, "递减先行");
+
+    // |speed|<ε→跳过双门→按目标定。
+    let mut st = mk(5, 0.0, 0.0, false);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, false, 7),
+        DeferredOutcome::Finalize,
+        "低速+目标 miss→终局"
+    );
+
+    // 目标 miss→Finalize。
+    let mut st = mk(5, 1.0, 1.0, false);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, false, 7),
+        DeferredOutcome::Finalize
+    );
+
+    // 存活+目标 hit→Reapply；bit3=false→cb_arg=None（体尾 uVar8=0）。
+    let mut st = mk(2, 1.0, 1.0, false);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, true, 0xAB),
+        DeferredOutcome::Reapply { cb_arg: None }
+    );
+    assert_eq!(st.count, 1);
+
+    // bit3=true→cb_arg=目标 vt+0xb8 返回值透传。
+    let mut st = mk(2, 0.5, 2.0, true);
+    assert_eq!(
+        deferred_step(&mut st, true, eps, true, 0xAB),
+        DeferredOutcome::Reapply { cb_arg: Some(0xAB) }
+    );
 }
