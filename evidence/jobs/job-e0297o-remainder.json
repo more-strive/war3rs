@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0297 o——未决⑤ 余站终批（w34 R20）：FUN_6f765130 xrefs 余站容器定位（0x6f367 三连簇+0x6f3b2 四连簇+0x6f63cdcc/0x6f673c9f/0x6f33df56）+FUN_6f2edd80 体（glue 带单站——菜单 spawn 喂入终候选）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3670b2" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3671e2" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3b2cf7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3b3415" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f63cdcc" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f673c9f" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f33df56" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f2edd80"] } }
+ ]
+}

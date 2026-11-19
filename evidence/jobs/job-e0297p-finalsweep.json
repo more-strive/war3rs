@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0297 p——xrefs 余簇容器六体终扫（w34 R20；E-0297 未决⑤）：0x6f367040/0x6f3671c0（三连簇两容器）+0x6f3b2ce0/0x6f3b3370（四连簇两容器）+0x6f63cd50/0x6f673c30——FUN_6f765130 全 20 站容器归类收口（0x6f33df20=请求提交体自身免取）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f367040", "0x6f3671c0", "0x6f3b2ce0", "0x6f3b3370", "0x6f63cd50", "0x6f673c30"] } }
+ ]
+}
