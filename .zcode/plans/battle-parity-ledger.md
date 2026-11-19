@@ -216,3 +216,58 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 消费：TechTreeRecord 域+注入 API+真臂（分类器位义+生灭接线=显式
   供给沿留）；melee_e0278 9/9；**B8 前沿=DestroyTimer 拒面**（下一臂
   候选=E-0245 未决⑦ vt+0x5c 销毁链）。
+
+### R11（2026-11-19）认领：E-0292 DestroyTimer 拒面·vt+0x5c 销毁槽族定谳
+
+- 撞号核对：E-0289 菜单窗在途（d674ad72 未落 main 认领在先）→认 E-0292
+  （建档前 grep 零占用）。
+- 查库定界：调用形状（e0231w raw 0x6f1df790）/解析门 FUN_6f1d0dd0
+  （E-0269 补记九）/槽族四成员（E-0245/E-0253 §7/E-0269 §8）在库不重投；
+  真空洞=槽目标体未取（E-0245 未决⑦）+0x6f0385d0 语义冲突
+  （e0178 查询/重建 vs e0211 销毁链）。
+- job e0290a 计划：①FUN_6f1d0dd0 体；②0x6f0385d0 asm+FUN_6f108da0/
+  FUN_6f10aa60 体；③dword d085036f vt 表引用扫描；④0x6f1df790 asm。
+- 消费：槽族定谳后 DestroyTimer 臂解锁（同策或体级按证据定）+
+  melee_parity_e2e_b8 推进至下一拒面。
+- 同班刀2：E-0284 G 清单消费（G1/G2/G4/G7/G9/G10）——纯消费零新 job。
+
+### R11（2026-11-19）E-0292 DestroyTimer 拒面定谳班——取证收口
+
+- 撞号核对：E-0289 菜单窗在途（d674ad72 认领在先）→认 E-0292
+  （3011de02 保号）。
+- 查库定界：调用形状（e0231w raw）/解析门（E-0269 补记九）/槽族
+  四成员调用形状在库不重投；真空洞=槽目标体+0x6f0385d0 语义冲突。
+- 14 批零 isError 全链定谳：**vt+0x5c=延迟关系解除请求登记槽非
+  立即销毁**（Destroy*=解析门三重静默门→尾跳槽23=0x6f0385d0 薄壳
+  →0x6f10a830 登记 CSiRequest<VPrRelation> 一次性幂等）；槽23
+  继承三表直证（CTimerWar3/CForce/CRectWar3 RTTI 名串→槽22→
+  反搜法）；四档勘误（e0211 M③/e0245/e0253 §7/e0269 §8）；
+  RTTI 方法学（COL 绝对地址+vt[-1] 无 COL）。
+- 消费：DestroyTimer 臂=destroy_requested 一次性旗标（不立即
+  除名；泵沿留未决①）；DestroyGroup/RemoveLocation 先例=勘误
+  候选（立即 remove 时序分叉）归下刀对齐。
+
+### R12（2026-11-19）E-0284 G 清单消费刀——六面落码
+
+- 纯消费零新 job（R5 取证材料=e0284.md+摘要 asm 权威）。
+- 落码面：G1 clamp 位级公式+两臂五连/G2 步进锚域（MotionComp 新域
+  anchor_current）/G4 预步双体（prestep_detach+ensure_scheduled，
+  sched_link 新域）/G7 键分发形/G9 装载双 setup/G10 vt 槽钉。
+- G1 负值向量实测勘正：符号保留同缩放（−1.0→−0.03125）非「负号洗除」。
+- 验证：motion_g_e0284 8/8+motion_chain 3/3+unit_cmdexec 6/6。
+- B4 DoD：G1/G2/G4/G7/G9/G10 落码待验；G3 逐句+G6/G8/G11 沿留。
+
+### 收刀（2026-11-19 w25 续班 R11+R12）
+
+- 三提交：3011de02（E-0292 认领保号）→f611c651（E-0292 定谳+消费
+  41 文件）→e53bd2e1（E-0284 G 六面消费）→22379131（拒面样本退役
+  涟漪修复）。
+- 验证：全量 `war3rs.ps1 test`（powershell 调）exit 0；workspace
+  cargo test **2722 passed/0 FAILED**（271 套件行 ok；基线 2712+本班
+  +10）。
+- 函数带纪律：e0290 14 job 全在声明带（0x6f26/0x6f1d/0x6f10/0x6f03
+  函数带+0x6f93..0x6fb0 数据区扫描）；E-0284 消费零新 job。
+- 坑：①cargo fmt -p 带文件参仍整 crate（第三次复发—— victims 25 文件
+  全还原，本刀改用 rustfmt --edition 2021 直调）；②war3rs.ps1 必须
+  powershell 调（bash 直跑 BOM 炸）；③后台 tail 截统计（验收数字须
+  另行汇总）。

@@ -162,8 +162,8 @@ pub mod va {
     pub const FN_GET_EXPIRED_TIMER: u32 = 0x6f1e_2410;
     /// TimerGetElapsed elapsed 计算体 `FUN_6f2148d0`（**体未逐**——结构化拒锚）。
     pub const FN_TIMER_ELAPSED_BODY: u32 = 0x6f21_48d0;
-    /// 槽23 共享销毁体 `FUN_6f0385d0`（DestroyTimer/DestroyTrigger 同槽；
-    /// 体未转录——结构化拒锚）。
+    /// 槽23 共享体 `FUN_6f0385d0`（E-0292 定谳：PrRelation 请求登记
+    /// 薄壳非销毁体——「销毁」旧读法勘误；Destroy* 家族同槽全继承）。
     pub const FN_SLOT23_DESTROY: u32 = 0x6f03_85d0;
     /// GetExpiredTimer 到期上下文查询 `FUN_6f1e5d70`（[域+0x20] 写方未证
     /// ——产品恒走 ctx 槽 5 路）。
@@ -971,16 +971,26 @@ pub enum FireTarget {
 /// Timer 对象（FUN_6f20d9a0 惰建于 [timer+0x40] 子对象+FUN_6f1f5650
 /// handlerFunc 落 [子对象+0x24]——ae/af..ai 轮布局勘正后的产品面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct TimerObject {
+pub struct TimerObject {
     /// FUN_6f1f5650 登记的 JASS 回调进入字（None=未登记）。
-    handler_entry: Option<u32>,
+    pub handler_entry: Option<u32>,
     /// [timer+0x40] 惰建+排程已发生（TimerStart ①③ 步幂等面）。
-    started: bool,
+    pub started: bool,
     /// PauseTimer 0x6f1f1b00（E-0269 补记十：核 6f2227f0=vt+0x4c(node,1)
     /// 队列挂起虚调——产品=到期抑制旗；引擎=先于到期挂起，产品=到期抑制
     /// ——观察面一致〔无 ResumeTimer native，重挂=TimerStart 重排〕；
     /// **周期重臂抑制=沿留**，需 timer_domain 深集成）。
-    paused: bool,
+    pub paused: bool,
+    /// DestroyTimer 0x6f1df790（E-0292 定谳）：解析门三重静默门（句柄
+    /// miss/代理桶 {+0xc,+0x10} null·≠lga+·+0x20 已设）→尾跳
+    /// [CTimerWar3 vt+0x5c]=0x6f0385d0（槽23 全族继承基表——CTimerWar3/
+    /// CForce/CRectWar3 三表直证）→0x6f10a830 登记一次性
+    /// CSiRequest\<VPrRelation\> 延迟关系解除请求（幂等门=桶+0x20）。
+    /// **引擎无立即容器除名/排程取消**（真回收=请求泵，未取证=
+    /// E-0292 未决①）——产品=一次性旗标，不除名 timers（后续
+    /// TimerGetElapsed/PauseTimer 仍命中=泵未跑行为）；重复
+    /// DestroyTimer 静默（幂等）。
+    pub destroy_requested: bool,
 }
 
 /// sig 参数数（与 jass_runtime/jass_trigger 测试同口径的机械解析：`;` 跳过、
@@ -1420,6 +1430,12 @@ impl TickExecCore {
     /// dialog 容器读面（E-0278 面①：键=dialog 句柄）。
     pub fn dialogs(&self) -> &BTreeMap<i32, DialogRecord> {
         &self.dialogs
+    }
+
+    /// timer 容器读面（E-0292 消费：键=timer 句柄；destroy_requested
+    /// 一次性旗标观测）。
+    pub fn timers(&self) -> &BTreeMap<i32, TimerObject> {
+        &self.timers
     }
 
     /// 按钮句柄→(dialog 句柄, 添加序) 读面（E-0278 面①）。
@@ -2418,6 +2434,7 @@ impl NativeBridge for TickExecCore {
                         handler_entry: None,
                         started: false,
                         paused: false,
+                        destroy_requested: false,
                     },
                 );
                 Ok(handle_slot(h))
@@ -2579,13 +2596,20 @@ impl NativeBridge for TickExecCore {
                 "ownership 写原语 FUN_6f67b5b0 体未逐（双解析门+槽字节实参形状在档——e0269 补记九）",
                 0x6f1f_7870,
             )),
-            // FUN_6f1df790→vt+0x5c 槽23 共享销毁链（体未转录——与
-            // DestroyTrigger 同策略结构化拒）。
-            "DestroyTimer" => Err(unsupported(
-                name,
-                "槽23 共享销毁链体未转录（FUN_6f0385d0）",
-                va::FN_SLOT23_DESTROY,
-            )),
+            // FUN_6f1df790（E-0292 定谳，拒面解锁）：解析门 FUN_6f1d0dd0
+            // 三重静默门（句柄 miss→静默；句柄表 [ctx+0x19c] 12B/句柄基
+            // 0x100000→条目 vt+0x1c 借出失败→静默；代理桶 {+0xc,+0x10}
+            // null/≠lga+/+0x20 已设→静默）→尾跳 [CTimerWar3 vt+0x5c]=
+            // 0x6f0385d0（槽23 全族继承基表非销毁体）→0x6f10a830 登记
+            // 一次性 CSiRequest\<VPrRelation\> 延迟关系解除请求。**引擎
+            // 无立即容器除名/排程取消**（真回收=请求泵 E-0292 未决①）
+            // ——产品=destroy_requested 一次性旗标（幂等静默）。
+            "DestroyTimer" => {
+                if let Some(t) = self.timers.get_mut(&handle_arg(args, 0)) {
+                    t.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
             // ===== E-0211 增补V：config/main 体面（宿主单例+呈现域记录） =====
             // FUN_6f1f5f20：ECX=串 id→FUN_6f1fba20 解析链→地图信息对象
             // （[host+0x30]）+0x4 经 FUN_6f051310 RCString 引用赋值。产品=

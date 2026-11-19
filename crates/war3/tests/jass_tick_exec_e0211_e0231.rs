@@ -370,9 +370,10 @@ fn gate_pause_and_non_jass_families() {
 
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
-/// TimerGetElapsed（计算体未逐）/DestroyTimer（槽23 未转录）/表内未转录体
-/// （SetAllItemTypeSlots——E-0245 界外依赖登记不实现=记录形）/表外名
-/// ——四类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
+/// TimerGetElapsed（计算体未逐）/表内未转录体（SetAllItemTypeSlots——
+/// E-0245 界外依赖登记不实现=记录形）/表外名——三类全部结构化拒
+/// （fn_va 锚透出），运行中止非静默 0。（DestroyTimer 曾列此处拒面
+/// ——E-0292 定谳解锁为 destroy_requested 真臂，拒面样本退役。）
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -380,8 +381,6 @@ fn unsupported_natives_fail_structured() {
     let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
     let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
-    let err = core.try_call("DestroyTimer", &[h]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f03_85d0, "槽23 共享销毁锚");
     let err = core.try_call("UnitDamageTarget", &[h, h]).unwrap_err();
     assert_eq!(
         err.anchor,

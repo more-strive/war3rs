@@ -453,6 +453,15 @@ fn b8_melee_maps_full_chain_and_fires() {
         assert!(run.fires > 0, "{tag} 补检 timer 应 fire（2.0s<3.0s 窗）");
         assert!(run.game_ms >= 2000, "{tag} 世界钟走时（2.0s 火窗穿过）");
         assert!(run.alliance_check_ran, "{tag} 2.0s 补检动作环应真实执行");
+        // 前沿钉值（E-0292 DestroyTimer 解锁后推进）：动作环穿
+        // StructureCount 真读+DestroyTimer 登记至 TypedUnitCount 拒面
+        // （E-0278 面⑥：FUN_6f215f40 类型树递归计数未转录）。解锁该臂
+        // 时此断言显式更新=前沿防倒退闸。
+        assert_eq!(
+            run.alliance_first_block.as_deref(),
+            Some("GetPlayerTypedUnitCount"),
+            "{tag} 补检动作环前沿（E-0292 后）"
+        );
         eprintln!(
             "{tag} alliance-check frontier: {:?}",
             run.alliance_first_block

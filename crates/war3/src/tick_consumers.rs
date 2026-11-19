@@ -639,18 +639,20 @@ pub fn timer_get_elapsed_e0231(resolved: Option<f32>) -> Option<f32> {
     resolved
 }
 
-/// DestroyTimer（0x6f1df790）决策面：解析门→**vt+0x5c（槽23 共享体
-/// 0x6f0385d0）虚调**=DestroyTrigger 同槽（CAgent 族销毁链形状）。
+/// DestroyTimer（0x6f1df790）决策面：解析门→**尾跳 vt+0x5c（槽23
+/// 共享体 0x6f0385d0）**（E-0292 定谳勘正旧「销毁链」读法：槽23=
+/// **PrRelation 延迟关系解除请求登记薄壳**——CTimerWar3/CForce/
+/// CRectWar3 三表继承直证；Destroy* 家族同槽；幂等门=代理桶+0x20）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DestroyTimerFace {
-    /// 槽23 共享销毁体虚调形状（vt+0x5c）。
-    pub shared_slot23_destroy: bool,
+    /// 槽23 共享 PrRelation 请求登记体尾跳形状（vt+0x5c）。
+    pub shared_slot23_relation_request: bool,
 }
 
 /// DestroyTimer native（0x6f1df790）决策面。
 pub fn destroy_timer_e0231() -> DestroyTimerFace {
     DestroyTimerFace {
-        shared_slot23_destroy: true,
+        shared_slot23_relation_request: true,
     }
 }
 

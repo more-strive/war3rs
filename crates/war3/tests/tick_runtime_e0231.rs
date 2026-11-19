@@ -1123,7 +1123,8 @@ fn timer_native_table_anchor_e0231() {
 }
 
 /// CreateTimer 注册形状（类型 1 句柄注册——与 GetExpiredTimer 重注册
-/// 类型 0 对偶）+DestroyTimer 槽23 共享销毁形状。
+/// 类型 0 对偶）+DestroyTimer 槽23 共享形状（E-0292 勘正：PrRelation
+/// 延迟关系解除请求登记体，非销毁体）。
 #[test]
 fn timer_create_destroy_faces_e0231() {
     let c = tick_consumers::create_timer_e0231(0x1004);
@@ -1132,8 +1133,8 @@ fn timer_create_destroy_faces_e0231() {
     assert_eq!(c.handle, 0x1004, "注册产物句柄透传");
     let d = tick_consumers::destroy_timer_e0231();
     assert!(
-        d.shared_slot23_destroy,
-        "vt+0x5c 槽23 共享销毁（DestroyTrigger 同槽）"
+        d.shared_slot23_relation_request,
+        "vt+0x5c 槽23 共享 PrRelation 请求登记（Destroy* 家族同槽——E-0292 勘正）"
     );
 }
 

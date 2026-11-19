@@ -355,3 +355,29 @@ fn techtree_counter_domain() {
         0
     );
 }
+
+/// E-0292 DestroyTimer 消费：destroy_requested 一次性旗标（引擎=登记
+/// CSiRequest<VPrRelation> 延迟关系解除请求——槽23 全族继承非销毁体）；
+/// 无立即容器除名（后续 PauseTimer 仍命中=泵未跑行为）；miss→静默；
+/// 重复调用幂等静默；返 null slot（引擎 void）。
+#[test]
+fn destroy_timer_relation_request_flag() {
+    let mut core = TickExecCore::new();
+    let h = ret(core.try_call("CreateTimer", &[]).unwrap());
+    assert!(h != 0, "CreateTimer 工厂句柄");
+    // 首 DestroyTimer：登记请求（桶+0x20 幂等门首过）。
+    let out = core.try_call("DestroyTimer", &[i(h)]).unwrap();
+    assert_eq!(out.kind, 0, "void native 返 null slot");
+    let t = core.timers().get(&h).unwrap();
+    assert!(t.destroy_requested, "首次调用登记关系解除请求");
+    assert!(!t.paused, "无立即副作用：未触碰 paused 域");
+    // 重复调用：桶+0x20 已设→解析门静默（幂等，仍成功无错）。
+    core.try_call("DestroyTimer", &[i(h)]).unwrap();
+    // miss 句柄：解析门静默（不 Err 不 panic）。
+    core.try_call("DestroyTimer", &[i(0x9bad)]).unwrap();
+    // 无立即容器除名：已请求销毁的 timer 仍可 PauseTimer（引擎=泵未跑，
+    // E-0292 未决①）。
+    core.try_call("PauseTimer", &[i(h)]).unwrap();
+    let t = core.timers().get(&h).unwrap();
+    assert!(t.destroy_requested && t.paused, "容器不除名+旗标并存");
+}
