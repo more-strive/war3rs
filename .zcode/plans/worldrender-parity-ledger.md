@@ -249,3 +249,19 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
   直译修（引擎读方=全平面收集特标后折叠）。
 - **未决**：两网格桥接（E-0298 未决①）+桶选择 gate 实参（未决②）+
   引擎类实参=「原版路径显示外观」声明前置；z=flat+level 支沿留。
+
+
+### w35 第 3 轮（2026-11-19）＝消费刀②：E-0298 合帧接线落码
+
+- **目标**：C2 收口第二面——terrain_overlay 进 Frame3d 组合帧+对局入口
+  game_client 覆盖层呈现（消费 E-0298 装配面+E-0282 桶序）。
+- **证据**：E-0298（消费注记三）；零新 job。
+- **实现**：frame3d TerrainLayer 四态（Overlay+相机门结构化拒+
+  FrameOutcome 零扩字段）+terrain_overlay OverlayFace::from_map_file
+  （CPU 装配单源）+game_client 两呈现位（windowed frame()/headless）
+  覆盖层优先+SCENE-OVERLAY 结构化行+缺席显式降级诊断地形。
+- **验证**：render_terrain_overlay_wpm_e0298 8/8（含 frame3d 门测）+
+  game_client_entry 7/7+render_frame3d 8/8+全量 ./war3rs.ps1 test
+  **2790/0** EXIT=0。
+- **未决**：两网格桥接（E-0298 未决①）/gate 实参（未决②）/类实参/
+  运行期戳记域=「原版路径显示外观」声明前置；z=flat+level 支沿留。

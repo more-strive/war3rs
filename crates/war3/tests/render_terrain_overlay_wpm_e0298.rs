@@ -432,3 +432,110 @@ fn three_maps_gpu_frame_oracle() {
         }
     }
 }
+
+/// 合帧接线（E-0298 消费刀②）：Frame3d 地形槽 Overlay 四态——在场绘制
+/// +相机门结构化拒（NDC 验证面无相机 uniform）。
+#[test]
+fn frame3d_overlay_layer_gate_and_draw() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    use war3::render::frame3d::{Frame3d, Frame3dError, ModelSlot, RenderFrame, TerrainLayer};
+    use war3::render::terrain_gpu::TerrainCameraFrame;
+    use war3::render::DrawList;
+
+    let sub = OverlaySubgrid {
+        width: 3,
+        height: 2,
+    };
+    let cov = war3::render::terrain_overlay::OverlayCoverage {
+        bytes: vec![0x13, 0x05, 0x00, 0x09, 0x41, 0x81],
+        alternate: false,
+        dirty_version: false,
+    };
+    let z = vec![0.0f32; (sub.width as usize + 1) * (sub.height as usize + 1)];
+    let attrs = vec![[0u8; 12]; z.len()];
+    let corners = OverlayCornerSources {
+        z: &z,
+        attrs: &attrs,
+    };
+    let ov = TerrainOverlayMesh::build_subgrid(sub, &cov, &corners).expect("装配");
+    let mut plan = OverlayTexturePlan::empty();
+    for &b in &ov.tile_buckets {
+        let b = b as usize;
+        if b < OVERLAY_BUCKET_COUNT && plan.buckets[b].is_none() {
+            plan.buckets[b] = Some(OverlayBucketTexture::PureColor {
+                class: (b % 4) as u8,
+            });
+        }
+    }
+    let gpu = TerrainOverlayGpu::new(
+        &device,
+        &queue,
+        &ov,
+        war3::render::wgpu::TextureFormat::Rgba8Unorm,
+        &plan,
+        &[],
+        0x4e,
+    )
+    .expect("GPU 构造");
+    let mut frame3d = Frame3d::new(
+        &device,
+        &queue,
+        war3::render::wgpu::TextureFormat::Rgba8Unorm,
+    );
+    let target = device.create_texture(&war3::render::wgpu::TextureDescriptor {
+        label: Some("overlay-frame3d-target"),
+        size: war3::render::wgpu::Extent3d {
+            width: sub.width,
+            height: sub.height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: war3::render::wgpu::TextureDimension::D2,
+        format: war3::render::wgpu::TextureFormat::Rgba8Unorm,
+        usage: war3::render::wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    let view = target.create_view(&war3::render::wgpu::TextureViewDescriptor::default());
+    let hud = DrawList::default();
+    let frame = RenderFrame {
+        terrain: TerrainLayer::Overlay(&gpu),
+        model: ModelSlot::Absent,
+        world_models: None,
+        model_anim_ms: None,
+        hud: &hud,
+        hud_textures: &[],
+        camera: None,
+    };
+    let clear = war3::render::wgpu::Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0,
+    };
+    let outcome = frame3d
+        .render_frame(&device, &queue, &view, frame, clear)
+        .expect("合帧绘制");
+    assert!(outcome.terrain_drawn, "覆盖层在场绘制");
+    // 相机门：NDC 验证面不收相机帧（结构化拒——不沿用不隐式丢弃）。
+    let cam = TerrainCameraFrame {
+        view_proj: [1.0; 16],
+        world_origin: [0.0; 2],
+        world_scale: 128.0,
+    };
+    let frame_cam = RenderFrame {
+        terrain: TerrainLayer::Overlay(&gpu),
+        model: ModelSlot::Absent,
+        world_models: None,
+        model_anim_ms: None,
+        hud: &hud,
+        hud_textures: &[],
+        camera: Some(&cam),
+    };
+    let err = frame3d
+        .render_frame(&device, &queue, &view, frame_cam, clear)
+        .expect_err("相机门必拒");
+    assert!(matches!(err, Frame3dError::TerrainOverlayCameraUnsupported));
+}

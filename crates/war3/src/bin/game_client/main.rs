@@ -109,6 +109,7 @@ use war3::render::frame3d::WorldModels;
 use war3::render::game_frame::TerrainFace;
 use war3::render::terrain_gpu::TerrainGpu;
 use war3::render::terrain_mesh::TileLayout;
+use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::wgpu;
 use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
 use war3::render::{
@@ -1026,6 +1027,7 @@ fn run_headless(
     mut driver: FrameDriver<ClientHost>,
     mut hud: HudRuntime,
     terrain_face: Option<TerrainFace>,
+    overlay_face: Option<OverlayFace>,
     mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
@@ -1121,14 +1123,28 @@ fn run_headless(
                 view_formats: &[],
             });
             let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=诊断管线（边界声明
-            // 沿 render_game_frame）；世界模型层=实体驱动多实例（E-0249 面①
-            // 消费——每唯一模型一渲染器+逐实例世界矩阵）。
-            let terrain_gpu = terrain_face.as_ref().map(|t| {
+            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=覆盖层优先（E-0298
+            // 消费刀②——wpm 装载字节源子格域；「原版路径显示外观」声明
+            // 前置=两网格桥接+类实参沿留），覆盖层缺席=诊断管线回退（边界
+            // 声明沿 render_game_frame）；世界模型层=实体驱动多实例
+            // （E-0249 面①消费——每唯一模型一渲染器+逐实例世界矩阵）。
+            let overlay_gpu = overlay_face.as_ref().map(|o| {
+                TerrainOverlayGpu::new(
+                    &gfx.device,
+                    &gfx.queue,
+                    &o.mesh,
+                    wgpu::TextureFormat::Rgba8Unorm,
+                    &o.plan,
+                    &[],
+                    0x4e,
+                )
+                .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
+            });
+            let terrain_gpu = (overlay_gpu.is_none() && terrain_face.is_some()).then(|| {
                 TerrainGpu::new(
                     &gfx.device,
                     &gfx.queue,
-                    &t.mesh,
+                    &terrain_face.as_ref().unwrap().mesh,
                     wgpu::TextureFormat::Rgba8Unorm,
                 )
                 .expect("地形管线构建（mesh 已过结构层+网格双校验）")
@@ -1137,9 +1153,10 @@ fn run_headless(
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
             let frame = RenderFrame {
-                terrain: match &terrain_gpu {
-                    Some(t) => TerrainLayer::Diagnostic(t),
-                    None => TerrainLayer::None,
+                terrain: match (&overlay_gpu, &terrain_gpu) {
+                    (Some(o), _) => TerrainLayer::Overlay(o),
+                    (None, Some(t)) => TerrainLayer::Diagnostic(t),
+                    (None, None) => TerrainLayer::None,
                 },
                 model: ModelSlot::Absent,
                 world_models: world_gpu.as_mut().map(|w| {
@@ -1392,11 +1409,16 @@ struct ClientApp {
     /// 地形 CPU 面（真实地图 w3e；real_main 2.5 装配，None=装配失败降级
     /// HUD-only）。
     terrain_face: Option<TerrainFace>,
+    /// 覆盖层 CPU 面（真实地图 wpm 装载字节源；E-0298 消费刀②——对局
+    /// 呈现=覆盖层优先，None=地图无 wpm/维度依赖缺席→诊断地形回退）。
+    overlay_face: Option<OverlayFace>,
     /// 世界场景 CPU 面（实体驱动；real_main 3.0 装配，None=域装载失败）。
     world_scene: Option<WorldScene>,
     /// 地形 GPU 管线（格式绑定；surface 格式变化→重建——frame3d 前置检
     /// 会拒失配，重建先行）。
     terrain_gpu: Option<(wgpu::TextureFormat, TerrainGpu)>,
+    /// 覆盖层 GPU 管线（同上格式绑定；E-0298 消费刀②）。
+    overlay_gpu: Option<(wgpu::TextureFormat, TerrainOverlayGpu)>,
     /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
     world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
     cadence: WallCadence,
@@ -1427,6 +1449,7 @@ impl ClientApp {
         driver: FrameDriver<ClientHost>,
         hud: HudRuntime,
         terrain_face: Option<TerrainFace>,
+        overlay_face: Option<OverlayFace>,
         world_scene: Option<WorldScene>,
         args: &Args,
         gate: ActivateGate,
@@ -1443,8 +1466,10 @@ impl ClientApp {
             cache: HudTextureCache::default(),
             gpu_textures: None,
             terrain_face,
+            overlay_face,
             world_scene,
             terrain_gpu: None,
+            overlay_gpu: None,
             world_gpu: None,
             cadence: WallCadence::new(),
             budget_frames: args.max_frames,
@@ -1564,11 +1589,37 @@ impl ClientApp {
         // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
         // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
         let view_format = view.texture().format();
+        // 覆盖层 GPU（E-0298 消费刀②——覆盖层优先承载对局地形面；
+        // None=地图无 wpm→诊断地形回退，双链互斥不叠加）。
+        if let Some(o) = self.overlay_face.as_ref() {
+            let rebuild = !self
+                .overlay_gpu
+                .as_ref()
+                .is_some_and(|(f, _)| *f == view_format);
+            if rebuild {
+                self.overlay_gpu = Some((
+                    view_format,
+                    TerrainOverlayGpu::new(
+                        &gfx.device,
+                        &gfx.queue,
+                        &o.mesh,
+                        view_format,
+                        &o.plan,
+                        &[],
+                        0x4e,
+                    )
+                    .expect("覆盖层管线构建（mesh/plan 已过装配校验）"),
+                ));
+            }
+        }
         if let Some(t) = self.terrain_face.as_ref() {
             let rebuild = !self
                 .terrain_gpu
                 .as_ref()
-                .is_some_and(|(f, _)| *f == view_format);
+                .is_some_and(|(f, _)| *f == view_format)
+                && self.overlay_gpu
+                    .as_ref()
+                    .is_none_or(|(f, _)| *f != view_format);
             if rebuild {
                 self.terrain_gpu = Some((
                     view_format,
@@ -1598,9 +1649,11 @@ impl ClientApp {
             .frame3d
             .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
         frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
-        let terrain_layer = match self.terrain_gpu.as_ref() {
-            Some((_, t)) => TerrainLayer::Diagnostic(t),
-            None => TerrainLayer::None,
+        let terrain_layer = match (self.overlay_gpu.as_ref(), self.terrain_gpu.as_ref()) {
+            // 覆盖层优先（E-0298 消费刀②；覆盖层缺席=诊断回退）。
+            (Some((_, o)), _) => TerrainLayer::Overlay(o),
+            (None, Some((_, t))) => TerrainLayer::Diagnostic(t),
+            (None, None) => TerrainLayer::None,
         };
         let world_models = self
             .world_gpu
@@ -1763,6 +1816,7 @@ fn run_windowed(
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
     terrain_face: Option<TerrainFace>,
+    overlay_face: Option<OverlayFace>,
     world_scene: Option<WorldScene>,
     args: &Args,
     gate: ActivateGate,
@@ -1786,6 +1840,7 @@ fn run_windowed(
         driver,
         hud,
         terrain_face,
+        overlay_face,
         world_scene,
         args,
         gate,
@@ -2005,6 +2060,30 @@ fn real_main() -> i32 {
             None
         }
     };
+    // 2.5b 覆盖层 CPU 面（E-0298 消费刀②：wpm 装载字节源——对局地形呈现
+    //     覆盖层优先；None=无 wpm/维度缺席→诊断地形回退，结构化行显式
+    //     降级非静默）。
+    let overlay_face = match OverlayFace::from_map_file(Path::new(&map)) {
+        Some(o) => {
+            println!(
+                "SCENE-OVERLAY subgrid={}x{} buckets={} indices={}",
+                o.subgrid.width,
+                o.subgrid.height,
+                o.mesh
+                    .tile_buckets
+                    .iter()
+                    .filter(|&&b| (b as usize) < war3::render::terrain_overlay::OVERLAY_BUCKET_COUNT)
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len(),
+                o.mesh.index_count(),
+            );
+            Some(o)
+        }
+        None => {
+            println!("SCENE-OVERLAY-ABSENT reason=no-wpm-or-dims fallback=diagnostic-terrain");
+            None
+        }
+    };
     // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
     //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
     //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——
@@ -2180,6 +2259,7 @@ fn real_main() -> i32 {
             driver,
             hud,
             terrain_face,
+            overlay_face,
             world_scene,
             &args,
             input_schedule,
@@ -2191,6 +2271,7 @@ fn real_main() -> i32 {
             driver,
             hud,
             terrain_face,
+            overlay_face,
             world_scene,
             &args,
             gate,

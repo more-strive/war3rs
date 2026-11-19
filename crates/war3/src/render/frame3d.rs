@@ -52,6 +52,7 @@ use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
+use crate::render::terrain_overlay::TerrainOverlayGpu;
 use crate::render::terrain_textured::TerrainTexturedGpu;
 
 /// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
@@ -106,6 +107,9 @@ pub enum Frame3dError {
     /// （E-0252 纹理面逐 tile UV=R-G1 沿留；相机承载=诊断相机变体
     /// `TerrainGpu::new_with_camera`）。
     TerrainTexturedCameraUnsupported,
+    /// 覆盖层带帧相机——覆盖层为 NDC 验证面（E-0298 装载态字节源子格
+    /// 域画布），无相机 uniform；相机承载=诊断相机变体，不混装。
+    TerrainOverlayCameraUnsupported,
 }
 
 impl std::fmt::Display for Frame3dError {
@@ -143,6 +147,9 @@ impl std::fmt::Display for Frame3dError {
             Self::TerrainTexturedCameraUnsupported => {
                 write!(f, "纹理化地形管线不收相机帧（NDC 验证面，无相机 uniform）")
             }
+            Self::TerrainOverlayCameraUnsupported => {
+                write!(f, "覆盖层管线不收相机帧（NDC 验证面，无相机 uniform）")
+            }
         }
     }
 }
@@ -171,6 +178,10 @@ pub enum TerrainLayer<'a> {
     /// 纹理化管线（[`TerrainTexturedGpu`]；E-0252 纹理面消费——NDC
     /// 验证面编码，无相机 uniform；逐 tile UV=R-G1 沿留）。
     Textured(&'a TerrainTexturedGpu),
+    /// 覆盖层（[`TerrainOverlayGpu`]；E-0298 消费——wpm 装载字节源
+    /// 子格域纯色显示面；NDC 验证面编码无相机 uniform，「原版路径
+    /// 显示外观」声明前置=两网格桥接+类实参沿留）。
+    Overlay(&'a TerrainOverlayGpu),
 }
 
 /// 世界模型实例一条绘制（渲染器下标+世界矩阵；2026-11-18 场景实体
@@ -375,6 +386,20 @@ impl Frame3d {
                     return Err(Frame3dError::TerrainTexturedCameraUnsupported);
                 }
             }
+            TerrainLayer::Overlay(t) => {
+                if t.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Terrain,
+                        pipeline: t.format(),
+                        frame: self.format,
+                    });
+                }
+                // 覆盖层=NDC 验证面（E-0298 子格域），无相机 uniform——
+                // 带帧相机即结构化拒（相机承载=诊断相机变体，不混装）。
+                if frame.camera.is_some() {
+                    return Err(Frame3dError::TerrainOverlayCameraUnsupported);
+                }
+            }
         }
         match &frame.model {
             // 帧契约要求模型层而渲染器缺席（装载失败上抛面）。
@@ -475,6 +500,11 @@ impl Frame3d {
                 TerrainLayer::Textured(t) => {
                     t.draw(&mut pass, 0..t.index_count())
                         .map_err(Frame3dError::TerrainTextured)?;
+                }
+                // 覆盖层：逐桶序全绘制（桶序=引擎 FUN_6f712a6a0×≤20 序；
+                // E-0298 装载态字节源消费）。
+                TerrainLayer::Overlay(t) => {
+                    t.draw_all(&mut pass);
                 }
             }
         }

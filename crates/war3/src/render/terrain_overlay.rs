@@ -257,6 +257,62 @@ pub fn subgrid_corner_z(
     out
 }
 
+/// 对局覆盖层 CPU 装配（地图容器→wpm 装载字节源→子格 mesh+纯色计划；
+/// E-0298 消费刀②合帧接线承载面）。
+///
+/// None=地图无 wpm/维度依赖缺席（v<11 或原点缺）——调用方显式降级
+/// （诊断地形沿留承载；引擎小地图图像回退支=E-0298 事实⑥后半沿留）。
+/// 计划=非空桶纯色（类=桶号%4 验证面选择，引擎类实参=未决②）。
+#[derive(Debug, Clone)]
+pub struct OverlayFace {
+    pub subgrid: OverlaySubgrid,
+    pub mesh: TerrainOverlayMesh,
+    pub plan: OverlayTexturePlan,
+}
+
+impl OverlayFace {
+    /// 地图容器装配（w3e 维/原点/z+wpm 字节单源链）。
+    pub fn from_map_file(map_path: &std::path::Path) -> Option<Self> {
+        let mut archive = crate::mapload::MapArchive::open(map_path).ok()?;
+        let w3e_raw = archive.read(b"war3map.w3e").ok()?;
+        let wpm_raw = archive.read(b"war3map.wpm").ok()?;
+        let parsed = crate::mapload::parse_w3e_terrain(&w3e_raw).ok()?;
+        let data = super::terrain::TerrainRenderData::from_w3e(&parsed, w3e_raw.len()).ok()?;
+        let origin = data
+            .tail10
+            .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
+        let z_model = super::world_scene::TerrainZModel::from_terrain_data(&data)?;
+        let grid = crate::mapload::parse_wpm_grid(&wpm_raw)?;
+        let subgrid = OverlaySubgrid::from_w3e_dims(data.width, data.height);
+        // 维度等式（E-0298 事实⑥：wpm=(w−1)×4×(h−1)×4 子格域）。
+        if grid.width != subgrid.width || grid.height != subgrid.height {
+            return None;
+        }
+        let cov = overlay_coverage_from_wpm(&grid, 0xf, false, false);
+        let z = subgrid_corner_z(&z_model, origin, subgrid);
+        let attrs = vec![[0u8; 12]; z.len()];
+        let corners = OverlayCornerSources {
+            z: &z,
+            attrs: &attrs,
+        };
+        let mesh = TerrainOverlayMesh::build_subgrid(subgrid, &cov, &corners).ok()?;
+        let mut plan = OverlayTexturePlan::empty();
+        for &b in &mesh.tile_buckets {
+            let b = b as usize;
+            if b < OVERLAY_BUCKET_COUNT && plan.buckets[b].is_none() {
+                plan.buckets[b] = Some(OverlayBucketTexture::PureColor {
+                    class: (b % 4) as u8,
+                });
+            }
+        }
+        Some(Self {
+            subgrid,
+            mesh,
+            plan,
+        })
+    }
+}
+
 /// 角点源（高度与 rec+0x10 12B——E-0249/E-0252 在库算术的调用方注入面；
 /// 索引=角点序 `row×(width+1)+col`，同 FUN_6f718a70 角点寻址形）。
 #[derive(Debug, Clone)]
