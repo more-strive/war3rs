@@ -129,6 +129,10 @@ pub mod terrain_mesh;
 // 角点纹理下标重映射环/默认采样 flags 公式/四角法线族+ε 回写门/PTYP 顶点
 // 格式；R-G1..G5 沿留=设备绑定站与角点法线生成公式未逐）。
 pub mod terrain_blend;
+// 装载尾部角点法线刷新环（E-0298 六期 T/七期 V 消费：FUN_6f71f570 公式
+// asm 全钉转录+装载形态原点常量承载——法线真值域=编辑期，装载期退化形
+// 如实；R3′-asm 公式消费刀）。
+pub mod terrain_normal;
 // TerrainGpu 纹理/层混合扩展：数组纹理采样 + level_nibble 层筛选 +
 // E-0234 设备混合档映射（原版地形混合公式未证，层→档由调用方声明）。
 pub mod terrain_textured;
