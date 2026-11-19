@@ -411,3 +411,29 @@
   角层相机链同域）；②glue 带安装环+串源取证（菜单中文文本面=dfst 差异
   主根）；③趟字段 doc 侧对接（E-0290/0291 残余→blend）；④材质透明
   apply 终形。
+
+## 第 12 轮（2026-11-19，w30 续——材质透明+三态色两刀+取证子任务）
+
+- 刀 6（render 域·写码窗）**材质透明 GPU 通道**/提交 **41475ed2**
+  （纯消费零新 job；E-0290①×E-0234 m2/m3）：
+  - MeshPart.filter_mode 层0 透传；逐混合档管线（剥位值→
+    blend_pair_e0234 六表对→wgpu BlendFactor）+alpha_test_ref_e0234
+    （glAlphaFunc GL_GREATER 同门 discard）+逐档 uniform alpha_ref；
+  - 片元 alpha=纹理 alpha（旧 alpha=1.0 勘正）；域外档/多实例段 alpha
+    注记如实；
+  - 验证：menu8 真档锚剥位域 ⊆{0,2,4}；全量 2665/0+fontraster 2688/0。
+- 刀 7（menuflow+atlas·写码窗）**三态色运行链**/提交 **a852549b**
+  （纯消费零新 job；E-0275⑤）：
+  - FontHighlight/DisabledColor 解析+select_state_color 真值表出字侧
+    选色（域A HOVER=本帧或祖先父链/PRESSED 瞬态；ARGB 往返量化）；
+  - feed_move 悬停跟踪（ENTER/LEAVE 行+refresh）+update_pressed；
+  - **语料判读**：菜单 TEXT 全声明 hilite/disabled 无 0x200 ⇒ 悬停不
+    触发（原版一致）·按压高亮白；**菜单 FDF=zh-CN 中文直告**（"单人
+    模式"等——glue 串源面收窄）；中文字形 FRIZQT 缺字=安装环覆写面。
+  - 验证：press_highlight_corpus_selection（按压高亮≥1+变色对拍）+
+    e2e 行；全量 2665/0+fontraster 2689/0。
+- 取证子任务（后台代理）：E-0293（CSpriteUber MDL 几何——Logo 绘制
+  解锁）+E-0294（glue 安装环键名表+串源/dfst 覆盖环）投递中——完成
+  后消费归第 13 轮。
+- DoD 复核（第 12 轮）：D2 **再推进**（blend GPU 通道消费——背景
+  透明面）；D3 **再推进**（悬停/按压三态）；D1/D4/D5 维持；D6 待外部。
