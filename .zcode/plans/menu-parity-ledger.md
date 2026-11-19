@@ -318,3 +318,19 @@
   （D4 专项/D1 收口/U-NAV-4/E-0289 消费/E-0285 刀四勘正/文档勘正两枚）；
   CAS 竞速七次全 rebase 零冲突消化；驱动停摆恢复实录（warm+队列清空+
   e0285e 残骸重投配方）入档。
+
+## 锁屏验证批（2026-11-19，用户授权「锁屏的可以验证」）
+
+- 实验一 **War3.exe 菜单状态机探针对拍 7/7 链通过**（instA 隔离副本+
+  只读探针+PostMessage 键；零注入零写零终止；外部 taskkill 收进程）：
+  含 **D4 e2e 第一链真机坐实**（SP 点击 ViewReplay：+0x2c0 点击前 0→
+  点击后 0xd→~1s→SetScreen(13)）+VR/SP 退场链+CustomCampaignMenu 意外
+  收获。新观察登记：MM 返回后焦点停 CustomCampaignButton（复位语义=
+  后续取证面）。产物 experiments/menu-parity-lockscreen-20261119.jsonl
+  （b89bdc46…）+supplement（145daca9…）+记录档。
+- 实验二 **menu_preview 渲染确定**（窗口路径 WARP：--frames 1 双跑首帧
+  sha256 全同 9e4418…；60 跑首跑差异=dump 时机抖动已知形；headless
+  结构序同构真机）。
+- **D6 状态更新**：真机项 1 探针面✓（帧面仍他机）/项 2 本机✓（vs 原版
+  帧位级随帧面归他机）——验收包两行已更新。帧面（K2 DDA）锁屏不可行，
+  解锁后或他机执行=最终完成宣告的最后一环。

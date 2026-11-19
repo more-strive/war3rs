@@ -1,0 +1,14 @@
+{"ev": "start", "pid": 17868, "hwnd": "0x77d0b8a", "gbase": "0x79f70000", "screen": [2, "MainMenuFrame", "04dbc66d"], "t": 0.0}
+{"ev": "title", "screen": [2, "MainMenuFrame", "04dbc66d"], "t": 20.03}
+{"ev": "mainmenu", "screen": [2, "MainMenuFrame", "7205380c"], "t": 20.09}
+{"ev": "focus_mm", "name": "SinglePlayerButton", "tabs": 1, "t": 20.49}
+{"ev": "sp", "screen": [4, "SinglePlayerMenu", "e3cc052c"], "t": 21.74}
+{"ev": "sp_mode_before", "obj": "0xe600d0", "mode": 0, "t": 21.74}
+{"ev": "focus_vr", "name": "ViewReplayButton", "tabs": 6, "t": 24.15}
+{"ev": "sp_mode_after_click", "mode": 13, "t": 24.51}
+{"ev": "vr_screen", "screen": [13, "ViewReplayScreen", "628e7ffe"], "expect_mode_0xd": 13, "t": 25.51}
+{"ev": "vr_esc_back", "screen": [13, "ViewReplayScreen", "b07b0f26"], "t": 35.17}
+{"ev": "sp_esc_back", "screen": [4, "SinglePlayerMenu", "0ebd9b5b"], "t": 44.83}
+{"ev": "focus_opt", "name": "CustomCampaignButton", "tabs": 18, "t": 52.06}
+{"ev": "options", "screen": [6, "CustomCampaignMenu", "73925aff"], "t": 61.73}
+{"ev": "options_esc_back", "screen": [4, "SinglePlayerMenu", "b1d986e7"], "t": 71.39}
