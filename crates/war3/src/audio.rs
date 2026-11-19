@@ -1378,11 +1378,20 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     }
 
     /// 单位音效标签全链（E-0279 变体表数据源接入 E-0280 选择核）：
-    /// 标签查表 [`soundinfo::SoundInfoTable`]（miss = 资源缺失面
-    /// [`AudioPoolError::Missing`]，不播不装载）→ 条目变体全路径表
+    /// 标签查表 [`soundinfo::SoundInfoTable`]（**大小写不敏感**——E-0283
+    /// 增补事实⑤ `FUN_6f332c80` 哈希+strnicmp 双验证净语义；miss = 资源
+    /// 缺失面 [`AudioPoolError::Missing`]，不播不装载）→ 条目变体全路径表
     /// （`DirectoryBase`+`FileNames`）→ [`Self::play_unit_sound_variant_pooled`]
-    /// 全链。flags 取值归调用方显式输入（E-0279 未决②：文本旗标→位域
-    /// 映射体未证不折算）。
+    /// 全链。**池记忆键=条目 `label` 规范名**（同一标签的大小写变体=同一
+    /// 实例，+0x70 变体序号记忆不分叉）。flags 取值归调用方显式输入
+    /// （slk 静态位域见 `soundinfo::parse_flags`，播放模式参数与 slk
+    /// 旗标两域分立）。
+    ///
+    /// 标签 miss 警告面注记（E-0283 增补事实③⑧）：`FUN_6f3262e0` 双段
+    /// 尝试+`"Warning, unrecognized sound label %s!"`（门=param_1==0 ∧
+    /// `DAT_6fbe5d74&1` 调试位）——**播放核 da10 面 param_1=ECX|0x10 恒
+    /// 非零=警告门恒闭**（本链=da10 面不建模警告通道；活面=6f33cfa0，
+    /// 该面未建模不造）。两段尝试在确定性表上行为不可区分，不建模。
     #[allow(clippy::too_many_arguments)]
     pub fn play_unit_sound_label_pooled<S: SoundSource + ?Sized>(
         &mut self,
@@ -1401,7 +1410,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             return play;
         };
         let variants = entry.variant_paths();
-        self.play_unit_sound_variant_pooled(pool, source, label, &variants, req, mode, rand)
+        self.play_unit_sound_variant_pooled(pool, source, &entry.label, &variants, req, mode, rand)
     }
 
     /// 事件音效契约（E-0129 事实③ [`chain::CLICK_FIND`]→[`chain::CHECK_FIND`]

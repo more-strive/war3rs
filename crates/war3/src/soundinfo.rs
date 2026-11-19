@@ -10,8 +10,12 @@
 //! 产品语义分界（不猜原则）：
 //! - 列名→索引按行 0 表头（语料惯例）；缺列=该列缺席（不默认）。
 //! - 数值/旗标列（Volume/Pitch/Priority/Channel/Flags/…）**原文承载**
-//!   （字符串格）——文本旗标→位域映射体未取证（E-0279 未决②），播放侧
-//!   flags=显式输入（E-0280 三模式）。
+//!   （字符串格）——位域折算见 [`parse_flags`]（E-0283 事实① 已证，
+//!   播放模式参数与 slk 静态旗标两域分立）。
+//! - **标签查找大小写不敏感**（E-0283 增补事实⑤：`FUN_6f332c80` 命中判
+//!   `Ordinal_590(标签)` 哈希〔E-0221=大写化归一〕∧ `Ordinal_509`
+//!   〔E-0058 终裁=_strnicmp〕双验证——净语义=ASCII 大写折叠相等）。
+//!   键与查询同走 [`fold_label`] 单一源；条目 `label` 保留档内原大小写。
 //! - 全路径=DirectoryBase+FileName（Arthas 例锚）；FileNames 逗号切分
 //!   空段忽略。
 //! - 死亡音不在本表（E-0279 边界①：Peasant 死亡族零命中——走单位数据域）。
@@ -161,8 +165,16 @@ impl std::fmt::Display for SoundInfoError {
 
 impl std::error::Error for SoundInfoError {}
 
-/// 单位音效变体表（标签 → 条目；重复标签后行覆写前行——SLK 行键索引
-/// 惯例，objdb 同法）。
+/// 标签折叠键（E-0283 增补事实⑤ 播放侧查表净语义：`Ordinal_590` 大写化
+/// 归一哈希 + `Ordinal_509`〔=strnicmp〕串双验证 ⇒ ASCII 大写折叠相等；
+/// 斜杠归一属路径域，标签语料不含——不施加）。非 ASCII 折叠未证不猜。
+fn fold_label(label: &str) -> String {
+    label.chars().map(|c| c.to_ascii_uppercase()).collect()
+}
+
+/// 单位音效变体表（标签 → 条目；键= [`fold_label`] 折叠键——同一标签的
+/// 大小写变体=同一实例（单节点语义）；**同折叠键后行覆写前行**——SLK
+/// 行键索引惯例，objdb 同法）。
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SoundInfoTable {
     entries: BTreeMap<String, SoundInfoEntry>,
@@ -228,14 +240,15 @@ impl SoundInfoTable {
                 flags_bits: parse_flags(&pick(c_flags)),
                 distance_cutoff: pick(c_cut),
             };
-            entries.insert(label, entry);
+            entries.insert(fold_label(&label), entry);
         }
         Ok(Self { entries })
     }
 
-    /// 标签查询（miss=None——引擎查表 miss 同形）。
+    /// 标签查询（**大小写不敏感**——`fold_label` 单一源；miss=None——
+    /// 引擎查表 miss 同形，即 `FUN_6f332c80` 哈希+串双验证不中返 0）。
     pub fn entry(&self, label: &str) -> Option<&SoundInfoEntry> {
-        self.entries.get(label)
+        self.entries.get(&fold_label(label))
     }
 
     /// 条目数（断言面）。
@@ -248,9 +261,9 @@ impl SoundInfoTable {
         self.entries.is_empty()
     }
 
-    /// 标签清单（断言/诊断面）。
+    /// 标签清单（断言/诊断面；档内原大小写——键为折叠键不外泄）。
     pub fn labels(&self) -> Vec<&str> {
-        self.entries.keys().map(String::as_str).collect()
+        self.entries.values().map(|e| e.label.as_str()).collect()
     }
 
     /// 全体条目位域折算值迭代（普查断言面）。

@@ -141,6 +141,50 @@ fn table_shape_anchors() {
     );
 }
 
+/// E-0283 增补班三消费：标签查找大小写不敏感（`FUN_6f332c80` 双验证
+/// 净语义：Ordinal_590 大写化哈希+E-0058 终裁 509=_strnicmp）+池记忆
+/// 实例同一性（+0x70 变体序号单节点——大小写混拼不分叉）。
+#[test]
+fn label_lookup_case_fold_and_pool_memory() {
+    let table = load_unit_ack();
+    // 大小写变体=同一实例（哈希归一+strnicmp 双验证）。
+    let canon = table.entry("PeasantWhat").expect("规范形");
+    for probe in ["peasantwhat", "PEASANTWHAT", "PeAsAnTwHaT"] {
+        assert_eq!(table.entry(probe).expect(probe), canon, "大小写变体同实例");
+    }
+    // 条目 label 保留档内原大小写（折叠键不外泄）。
+    assert_eq!(canon.label, "PeasantWhat");
+    assert!(table.labels().contains(&"PeasantWhat"), "labels 原大小写");
+
+    // 池记忆键=条目规范名：跨大小写混拼序号记忆连续（顺序轮转 0→1→2）。
+    let mut flow = full_flow();
+    let mut pool = AudioPool::new();
+    let mut dir = director();
+    let mut names = Vec::new();
+    for spelling in ["PeasantWhat", "peasantwhat", "PEASANTWHAT"] {
+        let play = dir.play_unit_sound_label_pooled(
+            &mut pool,
+            &mut flow,
+            &table,
+            spelling,
+            &req(),
+            VariantMode::Sequential,
+            || 0,
+        );
+        assert!(play.error.is_none(), "混拼装载播放零错误：{:?}", play.error);
+        names.push(play.name);
+    }
+    assert_eq!(
+        names,
+        vec![
+            "Units\\Human\\Peasant\\PeasantWhat1.wav",
+            "Units\\Human\\Peasant\\PeasantWhat2.wav",
+            "Units\\Human\\Peasant\\PeasantWhat3.wav",
+        ],
+        "顺序轮转跨大小写混拼连续（记忆不分叉——单节点语义）"
+    );
+}
+
 /// 姊妹表真档锚（E-0279 面① SoundInfo 族）：UISounds（War3x）+
 /// DialogSounds（War3Patch，六列变体形——slk P 记录跳过〔e0229 勘误〕
 /// 为其装载前置）。
