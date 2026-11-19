@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0297 a——Logo 带条目 basis 写方取证（E-0295 未决①收口向量）：①FUN_6f76b420（0x3c 带遍历宿主/E-0277⑦ 尾调——体未在库）；②FUN_6f766840 全尸在库复核（CSpawn 惰性 getter+0x2c 单例）；③FUN_6f76c710（FUN_6f12f960 第三 caller=装载回调带——0x3c 条目/basis 安装候选）；④FUN_6f12f0a0 内 basis 源 EDX 确认（条目内偏移——e0274 raw 在库但 EDX 来源未钉）。目标=0x3c 条目+3×4 basis 的安装端与值域。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f76b420", "0x6f76c710", "0x6f766840"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f76b420" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f76c710" } }
+ ]
+}

@@ -545,3 +545,8 @@
   glue_bngate_e0296 8/8+game_client_menu 9/9（BattleNetButton 带实测定标
   y∈[195,215]）+全量 275 套件 2764/0。沿留=禁用色视觉面（E-0275 statecolor
   已码，逐控件色覆盖接线）。
+
+## 第 17 轮（2026-11-19，w32——禁用视觉面+带安装端取证）
+
+- 刀 A（纯消费）**BN/Realm 禁用视觉面**/提交 509a342c：E-0209② 四态背板换绑（control_state_backdrop+walk_screen_with_state——RealmButton 禁用贴图组语料锚）+E-0275⑤ 文字灰化（域A ACTIVE 清）+BN 门计算前移；frameui_e0216 6/6+game_client_menu 9/9+全量 275 套件 2765/0。
+- 刀 B 首刀 **E-0297**（1 job）：带双走查器+CSpawn 动态带+装载回调 basis=恒等×scale 旗+**Logo 三变体局部域±0.11+骨零轨**⇒Logo 定位=带渲染投影组合（相机支 FUN_6f190160 先行）；下一向量=相机采样落屏计算+FUN_6f7625e0 逐句。
