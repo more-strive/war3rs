@@ -1,0 +1,13 @@
+{
+  "id": "menu-vr-from-sp-20261119",
+  "description": "D4 chain frame capture (2026-11-19): SP screen focus to ViewReplayButton (TAB x6, probe-calibrated in lockscreen batch) then RETURN -> expect 0x1a expiry -> ViewReplayScreen(13); tail 6s to cover slow mode-machine transitions. Blind replay + post-capture probe joint verdict (no in-loop feedback in recorder).",
+  "steps": [
+    { "t_ms": 1500, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x1..x6 candidates: lockscreen batch measured ViewReplayButton at TAB=6 from SP entry focus" },
+    { "t_ms": 1900, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x2" },
+    { "t_ms": 2300, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x3" },
+    { "t_ms": 2700, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x4" },
+    { "t_ms": 3100, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x5" },
+    { "t_ms": 3500, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB x6 -> ViewReplayButton (probe-calibrated)" },
+    { "t_ms": 4200, "input": { "key": { "vk": 13, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "RETURN activate -> write +0x2c0=0xd -> 0x1a expiry -> screen 13" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "menu-d4-fullchain-20261119",
+  "description": "D4 full chain frame capture (2026-11-19): MainMenu TAB x1 -> SinglePlayerButton RETURN -> SP screen; then TAB x6 (probe-calibrated in lockscreen batch from SP entry focus) -> ViewReplayButton RETURN -> write +0x2c0=0xd -> 0x1a expiry -> ViewReplayScreen(13). Blind replay; post-capture probe joint verdict expects screen 13.",
+  "steps": [
+    { "t_ms": 1500, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "MM TAB x1 -> SinglePlayerButton (lockscreen batch calibrated)" },
+    { "t_ms": 2000, "input": { "key": { "vk": 13, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "RETURN -> screen 4" },
+    { "t_ms": 5000, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x1" },
+    { "t_ms": 5400, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x2" },
+    { "t_ms": 5800, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x3" },
+    { "t_ms": 6200, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x4" },
+    { "t_ms": 6600, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x5" },
+    { "t_ms": 7000, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "SP TAB x6 -> ViewReplayButton" },
+    { "t_ms": 7800, "input": { "key": { "vk": 13, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "RETURN -> +0x2c0=0xd -> 0x1a expiry -> screen 13" }
+  ]
+}
