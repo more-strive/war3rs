@@ -483,6 +483,9 @@ fn world_frame_static_model_zero_palette() {
     let mut gs = war3::model::Geoset::default();
     gs.positions = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
     gs.indices = vec![0, 1, 2];
+    // 文件域声明（G1/G2 不变式）：单段 PTYP=4→mode3→GL_TRIANGLES。
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![3];
     model.geosets.push(gs);
     let Some((device, queue)) = warp_device() else {
         return;

@@ -281,7 +281,7 @@ fn assemble_model_art(
         }
     }
     println!(
-        "MODEL3D-{tag} ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={}",
+        "MODEL3D-{tag} ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={} idx_expanded={} uv_slot_rej={} line_prim_segs={}",
         m.geosets.len(),
         m.materials.len(),
         m.cameras.len(),
@@ -289,7 +289,10 @@ fn assemble_model_art(
         m.geosets.iter().map(|g| g.indices.len()).sum::<usize>(),
         mesh.parts.len(),
         mesh.texture_paths.len(),
-        tex_fail
+        tex_fail,
+        mesh.indices.len(),
+        mesh.uv_slot_rejected,
+        mesh.line_prim_segments
     );
     let skeleton = crate::render::Skeleton::build(m);
     let vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {

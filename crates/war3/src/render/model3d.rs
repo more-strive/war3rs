@@ -5,17 +5,28 @@
 //!   =骨矩阵 CPU 变换，动画/骨骼链消费=后续刀）。
 //! - 相机=CAMS[0]（E-0189 契约=模型相机节点；fov/far 语义未逐域=f32 原值
 //!   承载：fov=垂直视场弧度工程假设、far=尾字段 35000 当远裁剪承载）。
-//! - PTYP=4 暂按条带展开；文件域→设备 PrimKind 映射未证（E-0235
-//!   2026-11-18 消费审计撤回「同域」结论），当前展开不能作为原版契约。
-//!   绕序未证=关剔除。
+//! - **图元分段（2026-11-19 消费升级）**：GEOS→设备图元=E-0285 定谳链
+//!   （PTYP→mode 跳转表 FUN_6f13c200+模合并段写方 FUN_6f13b940——经
+//!   [`crate::render::drawpass::geoset_segments`] 单一源；**勘正旧「PTYP=4
+//!   条带滑窗展开」工程承载**：PTYP4→mode3→GL_TRIANGLES=每三索引一三角，
+//!   旧展开多产 3(n−2) 索引非原版契约）。三角形族设备图元（TRIANGLES/
+//!   STRIP/FAN）按 GL 语义展开进 TriangleList 索引流（STRIP 奇数三角绕序
+//!   翻转=GL 规范分解；剔除仍关=绕序未证）。POINTS/LINES/LINE_STRIP 无
+//!   三角形等价发射——计数跳过（结构化承载 [`ModelMesh::line_prim_segments`]，
+//!   语料三角形族不触）。绕序未证=关剔除。
 //! - **刀3 纹理化**：配对=geoset.material_index()→材质→层0 textureId→
 //!   TEXS 路径（三源定谳：消费体 FUN_6f749c10〔`geoset[+0x90]×0xa4+材质
 //!   数组`+层 `+8` 域×0x10c TEXS 域+replaceable 分流〕+双档语料越界零
 //!   反例）。着色=纹理色×深度 ramp——**光照面未证不实现**（LITE 节点域/
 //!   灯链=后续刀）；replaceable 贴图（replaceable≠0）换色域未取=灰阶
-//!   回退；uv 槽选择（层 uvSlot）=缺省 0 承载。
+//!   回退；**uv 槽选择=层 uvSlot 域消费（E-0274 事实⑤⑦：0xffffffff=无
+//!   流→UV [0,0]；越界引用拒绝+计数如实承载——与
+//!   [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
+//! - 材质透明：filter→blend 写方已锚（E-0290）但趟记录字段对接序未闭
+//!   （E-0290/0291 未决）——`blend=None` 维持，不为画面可见自行补默认混合。
 //!
-//! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370。
+//! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
+//! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）。
 
 use std::borrow::Cow;
 
@@ -29,13 +40,22 @@ pub struct MeshPart {
     pub texture_slot: Option<usize>,
 }
 
-/// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；条带→三角形 CPU 展开）。
+/// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；段表→TriangleList
+/// 索引流 CPU 展开）。
+#[derive(Default)]
 pub struct ModelMesh {
     pub vertices: Vec<[f32; 5]>,
     pub indices: Vec<u32>,
     pub parts: Vec<MeshPart>,
     /// 唯一 TEXS 路径表（部件 texture_slot 解引用源；原样大小写）。
     pub texture_paths: Vec<String>,
+    /// 越界 uv_slot 拒绝计数（E-0274 事实⑦怪癖如实承载——MainMenu3d g27
+    /// uv_slot=1 仅 1 UVAS 集=1；与 [`crate::render::drawpass::MenuPassTable`]
+    /// 同口径非不变式）。
+    pub uv_slot_rejected: usize,
+    /// 非三角形设备图元段计数（POINTS/LINES/LINE_STRIP——TriangleList 管线
+    /// 无等价发射；跳过并计数=结构化承载，三角形族语料不触）。
+    pub line_prim_segments: usize,
 }
 
 impl ModelMesh {
@@ -44,52 +64,101 @@ impl ModelMesh {
         let mut indices = Vec::new();
         let mut parts = Vec::new();
         let mut texture_paths: Vec<String> = Vec::new();
+        let mut uv_slot_rejected = 0usize;
+        let mut line_prim_segments = 0usize;
         for gs in &model.geosets {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
+            // 层0 配对前置（三源定谳：材质索引→层0；uv 槽=层 uvSlot 域——
+            // E-0274 事实⑤⑦：0xffffffff=无流；越界=拒绝+计数）。
+            let layer = model
+                .materials
+                .get(gs.material_index() as usize)
+                .and_then(|m| m.layers.first());
+            let uv = match layer
+                .map(|l| l.uv_slot)
+                .unwrap_or(0xffff_ffff)
+            {
+                0xffff_ffff => None,
+                slot if (slot as usize) < gs.uv_sets.len() => {
+                    Some(&gs.uv_sets[slot as usize])
+                }
+                _ => {
+                    uv_slot_rejected += 1;
+                    None
+                }
+            };
             let base = vertices.len() as u32;
-            let uv = gs.uv_sets.first();
             for (i, p) in gs.positions.iter().enumerate() {
                 let t = uv.and_then(|s| s.get(i)).copied().unwrap_or([0.0, 0.0]);
                 vertices.push([p[0], p[1], p[2], t[0], t[1]]);
             }
-            let strip = gs.primitive_types.first().map(|&t| t == 4).unwrap_or(false);
+            // 段表（E-0285 定谳链单一源：PTYP→mode 映射+模合并+G1/G2 不变式
+            // 构建断言）；三角形族设备图元按 GL 语义展开（GL_TRIANGLES=
+            // floor(n/3) 三角〔GL 语义：不完整尾三角不画〕；STRIP 奇数三角
+            // 绕序翻转；FAN 首顶点扇出）。
+            let segs = crate::render::drawpass::geoset_segments(gs);
             let start = indices.len() as u32;
-            if strip {
-                for i in 0..gs.indices.len().saturating_sub(2) {
-                    indices.extend_from_slice(&[
-                        base + u32::from(gs.indices[i]),
-                        base + u32::from(gs.indices[i + 1]),
-                        base + u32::from(gs.indices[i + 2]),
-                    ]);
-                }
-            } else {
-                for tri in gs.indices.chunks_exact(3) {
-                    indices.extend_from_slice(&[
-                        base + u32::from(tri[0]),
-                        base + u32::from(tri[1]),
-                        base + u32::from(tri[2]),
-                    ]);
+            let mut cursor = 0usize;
+            for seg in &segs {
+                let chunk = &gs.indices[cursor..cursor + seg.count as usize];
+                cursor += seg.count as usize;
+                match seg.mode {
+                    // mode3=GL_TRIANGLES。
+                    3 => {
+                        for tri in chunk.chunks_exact(3) {
+                            indices.extend_from_slice(&[
+                                base + u32::from(tri[0]),
+                                base + u32::from(tri[1]),
+                                base + u32::from(tri[2]),
+                            ]);
+                        }
+                    }
+                    // mode4=GL_TRIANGLE_STRIP（GL 规范分解：三角 j=(j,j+1,j+2)，
+                    // 奇数 j 绕序翻转 (j+1,j,j+2)——剔除关=视觉等价）。
+                    4 => {
+                        for j in 0..chunk.len().saturating_sub(2) {
+                            let (a, b, c) = (j, j + 1, j + 2);
+                            let tri = if j % 2 == 0 {
+                                [a, b, c]
+                            } else {
+                                [b, a, c]
+                            };
+                            indices.extend_from_slice(&[
+                                base + u32::from(chunk[tri[0]]),
+                                base + u32::from(chunk[tri[1]]),
+                                base + u32::from(chunk[tri[2]]),
+                            ]);
+                        }
+                    }
+                    // mode5=GL_TRIANGLE_FAN（首顶点扇出：(0,j,j+1)）。
+                    5 => {
+                        for j in 1..chunk.len().saturating_sub(1) {
+                            indices.extend_from_slice(&[
+                                base + u32::from(chunk[0]),
+                                base + u32::from(chunk[j]),
+                                base + u32::from(chunk[j + 1]),
+                            ]);
+                        }
+                    }
+                    // mode0/1/2=POINTS/LINES/LINE_STRIP——无三角形等价发射。
+                    _ => line_prim_segments += 1,
                 }
             }
-            // 配对（三源定谳）：材质索引→层0 textureId→TEXS；replaceable≠0
+            // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable≠0
             // =换色域未取→灰阶回退；层缺席=回退。
-            let texture_slot = model
-                .materials
-                .get(gs.material_index() as usize)
-                .and_then(|m| m.layers.first())
-                .and_then(|layer| {
-                    let tex = model.textures.get(layer.texture_id as usize)?;
-                    (tex.replaceable == 0).then(|| {
-                        if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
-                            pos
-                        } else {
-                            texture_paths.push(tex.path.clone());
-                            texture_paths.len() - 1
-                        }
-                    })
-                });
+            let texture_slot = layer.and_then(|layer| {
+                let tex = model.textures.get(layer.texture_id as usize)?;
+                (tex.replaceable == 0).then(|| {
+                    if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
+                        pos
+                    } else {
+                        texture_paths.push(tex.path.clone());
+                        texture_paths.len() - 1
+                    }
+                })
+            });
             parts.push(MeshPart {
                 index_range: (start, indices.len() as u32),
                 texture_slot,
@@ -100,6 +169,8 @@ impl ModelMesh {
             indices,
             parts,
             texture_paths,
+            uv_slot_rejected,
+            line_prim_segments,
         }
     }
 }

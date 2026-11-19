@@ -188,6 +188,7 @@ fn full_cover_model_mesh() -> ModelMesh {
             texture_slot: Some(0),
         }],
         texture_paths: vec!["frame3d://solid-red".into()],
+        ..Default::default()
     }
 }
 
@@ -792,6 +793,7 @@ fn failure_faces() {
             indices: vec![],
             parts: vec![],
             texture_paths: vec![],
+            ..Default::default()
         },
         &cover_camera(),
         &[],

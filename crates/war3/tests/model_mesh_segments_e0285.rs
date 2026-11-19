@@ -1,0 +1,285 @@
+//! E-0285 消费刀验收：`ModelMesh::build` 真实提交路径段表消费
+//! （勘正旧 PTYP=4 条带滑窗展开工程承载）。
+//!
+//! 证据契约（写码前置）：
+//! - **段表单一源**：`ModelMesh::build` 经
+//!   [`war3::render::drawpass::geoset_segments`] 消费 E-0285e 定谳链
+//!   （PTYP→mode 跳转表 FUN_6f13c200+模合并 FUN_6f13b940+G1/G2 构建断言）。
+//! - **PTYP4→mode3→GL_TRIANGLES**：每三索引一三角（floor(n/3)，不完整尾
+//!   三角不画=GL 语义）；**旧条带展开产 3(n−2) 索引非原版契约**——本测
+//!   以真档锚证词数=Σgs.indices.len()（无展开放大）。
+//! - **STRIP/FAN GL 规范分解**：mode4 三角 j=(j,j+1,j+2) 奇数绕序翻转
+//!   (j+1,j,j+2)；mode5=(0,j,j+1)。
+//! - **POINTS/LINES/LINE_STRIP 无三角形等价**：计数跳过
+//!   （`line_prim_segments` 结构化承载）。
+//! - **uv 槽选择（E-0274 事实⑤⑦）**：层 uvSlot 0xffffffff=无流→UV [0,0]；
+//!   越界拒绝+计数（MainMenu3d g27=1 怪癖锚）；有效槽=选对应 UVAS 集。
+
+mod common;
+
+use std::path::Path;
+
+use war3::model::{Geoset, Material, MaterialLayer, MdlxModel};
+use war3::mpq::{crypt::CryptTable, Archive};
+use war3::render::ModelMesh;
+
+const INSTALL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// 菜单 8 模型真档锚（E-0274 摘要表；与 drawpass_e0274 同源）。
+const MENU8: &[(&str, &str, usize, &str)] = &[
+    (
+        "war3.mpq",
+        "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
+        2_142_419,
+        "cc2f5bc76ce3d0d4",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+        798_240,
+        "d974d4863220d6ef",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\SpriteLayers\\TopLeftPanel.mdx",
+        344_228,
+        "14ffa1f215517d1a",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+        360_016,
+        "b028fb844f38a68d",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\SpriteLayers\\TopRightPanel.mdx",
+        319_376,
+        "a830cf7339b34e1d",
+    ),
+    (
+        "War3Patch.mpq",
+        "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+        339_976,
+        "cc7794778679554e",
+    ),
+    (
+        "war3.mpq",
+        "UI\\Glues\\MainMenu\\WarCraftIIILogo\\WarCraftIIILogo.mdx",
+        1_820,
+        "97f400788363da5e",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\MainMenu\\WarCraftIIILogo_exp\\WarCraftIIILogo_exp.mdx",
+        1_820,
+        "578245c64bc103b4",
+    ),
+];
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+fn extract(archive: &str, inner: &str, len: usize, sha16: &str) -> Option<MdlxModel> {
+    let path = Path::new(INSTALL).join(archive);
+    if !path.exists() {
+        eprintln!("skip-with-reason: corpus missing: {}", path.display());
+        return None;
+    }
+    let crypt = CryptTable::new();
+    let Ok(mut arch) = Archive::open(&path) else {
+        eprintln!("skip-with-reason: {archive} open failed");
+        return None;
+    };
+    let Ok(data) = arch.read_file(&crypt, inner.as_bytes()) else {
+        eprintln!("skip-with-reason: {inner} extract failed");
+        return None;
+    };
+    assert_eq!(data.len(), len, "{inner} 解出长度");
+    assert!(
+        hex(&common::sha256(&data)).starts_with(sha16),
+        "{inner} SHA-256 前 16 位"
+    );
+    match war3::model::parse(&data) {
+        Ok(m) => Some(m),
+        Err(e) => {
+            eprintln!("skip-with-reason: parse failed: {e}");
+            None
+        }
+    }
+}
+
+/// 真档锚：菜单 8 模型（全 PTYP=4 单段语料）mesh 索引词数=Σ文件索引词数
+/// （**无条带展开放大**——旧路径产 Σ3(n−2)≈3×）；部件数=非空 geoset 数；
+/// 线族段=0；越界 uv_slot=MainMenu3d 1 处其余 0。
+#[test]
+fn menu8_mesh_index_counts_no_strip_expansion() {
+    let mut ran = 0;
+    for &(archive, inner, len, sha16) in MENU8 {
+        let Some(model) = extract(archive, inner, len, sha16) else {
+            continue;
+        };
+        ran += 1;
+        let mesh = ModelMesh::build(&model);
+        let nonempty = model
+            .geosets
+            .iter()
+            .filter(|g| !g.positions.is_empty() && !g.indices.is_empty());
+        let src_total: usize = nonempty.clone().map(|g| g.indices.len()).sum();
+        let nonempty_count = nonempty.count();
+        // 部件数=非空 geoset 数（部件序=geoset 序）。
+        assert_eq!(
+            mesh.parts.len(),
+            nonempty_count,
+            "{inner} 部件数=非空 geoset 数"
+        );
+        // 三角形族语料：floor 语义零损失（PCNT 均为 3 的倍数）⇒词数=Σ文件词数。
+        assert_eq!(
+            mesh.indices.len(),
+            src_total,
+            "{inner} 索引词数=Σ文件索引（无展开放大）"
+        );
+        // 部件区间连续全覆盖（合批缓冲拓扑自洽）。
+        let covered: u32 = mesh
+            .parts
+            .iter()
+            .map(|p| p.index_range.1 - p.index_range.0)
+            .sum();
+        assert_eq!(
+            covered as usize,
+            mesh.indices.len(),
+            "{inner} 部件区间覆盖=索引总数"
+        );
+        assert_eq!(
+            mesh.line_prim_segments, 0,
+            "{inner} 三角形族语料零线族段"
+        );
+        let expected_rej = if inner.contains("MainMenu3d.mdx") {
+            1
+        } else {
+            0
+        };
+        assert_eq!(
+            mesh.uv_slot_rejected, expected_rej,
+            "{inner} 越界 uv_slot 计数（E-0274 事实⑦怪癖锚）"
+        );
+    }
+    assert!(ran > 0 || Path::new(INSTALL).join("war3.mpq").join("").exists());
+    eprintln!("menu8_mesh_index_counts_no_strip_expansion ran={ran}");
+}
+
+/// 合成钉值：GL 族图元分解（TRIANGLES floor/STRIP 绕序翻转/FAN 扇出）。
+#[test]
+fn gl_family_decomposition_pins() {
+    // PTYP=4（mode3 TRIANGLES）PCNT=4：floor(4/3)=1 三角=(0,1,2)。
+    let mesh = mesh_of(&[4], &[4], &[0, 1, 2, 3], 4);
+    assert_eq!(mesh.indices, vec![0, 1, 2], "TRIANGLES floor 尾三角丢弃");
+    assert_eq!(mesh.line_prim_segments, 0);
+    // PTYP=5（mode4 STRIP）PCNT=5：三角 j 偶 (j,j+1,j+2)/奇 (j+1,j,j+2)。
+    let mesh = mesh_of(&[5], &[5], &[0, 1, 2, 3, 4], 5);
+    assert_eq!(
+        mesh.indices,
+        vec![0, 1, 2, 2, 1, 3, 2, 3, 4],
+        "STRIP GL 规范分解（奇数三角绕序翻转）"
+    );
+    // PTYP=6（mode5 FAN）PCNT=4：(0,1,2),(0,2,3)。
+    let mesh = mesh_of(&[6], &[4], &[0, 1, 2, 3], 4);
+    assert_eq!(mesh.indices, vec![0, 1, 2, 0, 2, 3], "FAN 首顶点扇出");
+    // 多段：PTYP[4,4]（模合并 run）⇒ 单段 count=Σ。
+    let mesh = mesh_of(&[4, 4], &[3, 3], &[0, 1, 2, 0, 2, 3], 4);
+    assert_eq!(mesh.indices.len(), 6, "同模 run 合并段");
+    // PTYP2 终止哨兵：首段后 break。
+    let mesh = mesh_of(&[4, 2, 4], &[3, 3, 3], &[0, 1, 2, 0, 1, 2, 0, 1, 2], 3);
+    assert_eq!(mesh.indices, vec![0, 1, 2], "PTYP2 终止——后续不消费");
+}
+
+/// 合成钉值：线族设备图元（mode0/1/2）无三角形等价发射——计数跳过。
+#[test]
+fn line_family_skipped_and_counted() {
+    let mesh = mesh_of(&[0, 1, 3], &[2, 2, 2], &[0, 1, 0, 1, 0, 1], 2);
+    assert!(
+        mesh.indices.is_empty(),
+        "POINTS/LINES/LINE_STRIP 零三角形发射"
+    );
+    assert_eq!(mesh.line_prim_segments, 3, "三线族段各自计数");
+    assert_eq!(mesh.parts.len(), 1, "部件仍建（空区间=绘制零次）");
+}
+
+/// 合成钉值：uv 槽选择（E-0274 事实⑤⑦——层 uvSlot 域）。
+#[test]
+fn uv_slot_stream_semantics() {
+    // uv_slot=0xffffffff=无流→UV [0,0]。
+    let mesh = mesh_uv(0xffff_ffff, 2);
+    assert_eq!(mesh.vertices[0][3], 0.0);
+    assert_eq!(mesh.vertices[1][3], 0.0, "无流=UV 全 [0,0]（任何集值不用）");
+    assert_eq!(mesh.uv_slot_rejected, 0);
+    // 有效槽=选对应 UVAS 集（第二集 u 值 [1,2,1]）。
+    let mesh = mesh_uv(1, 2);
+    assert_eq!(mesh.vertices[0][3], 1.0, "uv_slot=1→第二集");
+    assert_eq!(mesh.vertices[1][3], 2.0);
+    assert_eq!(mesh.uv_slot_rejected, 0);
+    // 越界槽=拒绝+计数+无流（[0,0]）。
+    let mesh = mesh_uv(5, 1);
+    assert_eq!(mesh.vertices[0][3], 0.0, "越界=无流");
+    assert_eq!(mesh.uv_slot_rejected, 1);
+    // 层缺席=无流（不 reject）。
+    let mut m = MdlxModel::default();
+    let mut gs = Geoset::default();
+    gs.positions = vec![[0.0; 3], [1.0; 3]];
+    gs.indices = vec![0, 1, 2];
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![3];
+    gs.uv_sets.push(vec![[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]]);
+    m.geosets.push(gs);
+    let mesh = ModelMesh::build(&m);
+    assert_eq!(mesh.vertices[0][3], 0.0, "层缺席=无流（材料域回退同旧径）");
+    assert_eq!(mesh.uv_slot_rejected, 0);
+}
+
+/// 合成 geoset 助手：positions=n 顶点（可区分 UV 由 mesh_uv 承载）。
+fn mesh_of(ptyps: &[u32], pcnts: &[u32], idx: &[u16], verts: usize) -> ModelMesh {
+    let mut m = MdlxModel::default();
+    let mut gs = Geoset::default();
+    gs.positions = (0..verts).map(|i| [i as f32, 0.0, 0.0]).collect();
+    gs.indices = idx.to_vec();
+    gs.primitive_types = ptyps.to_vec();
+    gs.primitive_counts = pcnts.to_vec();
+    m.geosets.push(gs);
+    ModelMesh::build(&m)
+}
+
+/// 两 UVAS 集（首集 0/次集 7,8——可区分）+uv_slot 承载。
+fn mesh_uv(uv_slot: u32, uv_sets: usize) -> ModelMesh {
+    let mut m = MdlxModel::default();
+    let mut gs = Geoset::default();
+    gs.positions = vec![[0.0; 3], [1.0; 3]];
+    gs.indices = vec![0, 1, 0];
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![3];
+    for s in 0..uv_sets {
+        gs.uv_sets
+            .push(vec![[s as f32, 0.0], [s as f32 + 1.0, 0.0], [s as f32, 0.0]]);
+    }
+    m.geosets.push(gs);
+    m.materials.push(Material {
+        priority: 0,
+        flags1: 0,
+        layers: vec![MaterialLayer {
+            filter_mode: 0,
+            shading_flags: 0,
+            texture_id: 0,
+            uv_slot,
+            alpha_u32: 0,
+            alpha_f32: 1.0,
+        }],
+    });
+    ModelMesh::build(&m)
+}

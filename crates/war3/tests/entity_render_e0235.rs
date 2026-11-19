@@ -372,7 +372,9 @@ fn synth_boned_model() -> MdlxModel {
     let mut gs = Geoset::default();
     gs.positions = vec![[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     gs.indices = vec![0, 1, 2];
-    gs.primitive_types = vec![0];
+    // 文件域声明（G1/G2 不变式）：单段 PTYP=4→mode3→GL_TRIANGLES。
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![3];
     // 组链（GNDX=组下标）：单组单员=node0（FUN_6f749c10 语义）。
     gs.matrix_indices = vec![0, 0, 0];
     gs.matrix_group_counts = vec![1];

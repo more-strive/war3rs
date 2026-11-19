@@ -167,6 +167,10 @@ fn synth_static_model() -> MdlxModel {
     let mut gs = war3::model::Geoset::default();
     gs.positions = vec![[1.0, 2.0, 3.0]];
     gs.indices = vec![0];
+    // 文件域声明（G1/G2 不变式）：PTYP=4/PCNT=1——floor(1/3)=0 三角
+    // （GL 语义：不完整尾三角不画）。
+    gs.primitive_types = vec![4];
+    gs.primitive_counts = vec![1];
     gs.uv_sets.push(vec![[0.5, 0.25]]);
     m.geosets.push(gs);
     m.materials.push(war3::model::Material {
