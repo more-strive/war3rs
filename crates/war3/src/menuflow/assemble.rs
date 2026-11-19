@@ -491,6 +491,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             true,
             font.as_ref(),
             None,
+            None,
+            None,
         );
         let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
         let textures = slot.list.textures.len();
@@ -600,6 +602,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
         corner_models: Vec::new(),
         logo: None,
+        hover_frame: None,
+        pressed_frame: None,
         exit_requested: false,
         prefs_store,
     };
@@ -753,6 +757,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                 true,
                 menu.font.as_ref(),
                 menu.logo.as_ref(),
+                None,
+                None,
             );
         }
     }

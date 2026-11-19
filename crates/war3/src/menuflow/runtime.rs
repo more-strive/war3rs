@@ -227,7 +227,14 @@ pub(crate) struct MenuRuntime {
     pub corner_models: Vec<CornerModelAssembly>,
     /// MainMenu Logo 精灵（装配期解析；None=BackgroundArt 缺席/模型非
     /// 4 顶点 quad 形——结构化行承载）。
-    pub logo: Option<LogoSprite>,    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
+    pub logo: Option<LogoSprite>,
+    /// 悬停目标（E-0275⑤ 域A 0x10 输入：屏号+注册控件帧；feed_move 悬停
+    /// 跟踪维护，变更即 refresh——E-0169 set/clear 原语族 MouseEnter/
+    /// Leave=0x10 位的工程承载面）。
+    pub hover_frame: Option<(u8, crate::fdf::cframe::FrameId)>,
+    /// 按压目标（E-0275⑤ 域A bit2：press→release 瞬态——域B∧按下=按压
+    /// 高亮支）。
+    pub pressed_frame: Option<(u8, crate::fdf::cframe::FrameId)>,    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
     pub prefs_store: MenuPrefsStore,
@@ -567,6 +574,8 @@ impl MenuRuntime {
                 dialog_root,
                 dialog_cache,
                 logo: self_logo,
+                hover_frame,
+                pressed_frame,
                 ..
             } = self;
             if let Some(cur) = rt.mgr.current {
@@ -582,6 +591,12 @@ impl MenuRuntime {
                             false,
                             font.as_ref(),
                             self_logo.as_ref(),
+                            hover_frame
+                                .filter(|(hs, _)| *hs == cur)
+                                .map(|(_, hf)| hf),
+                            pressed_frame
+                                .filter(|(ps, _)| *ps == cur)
+                                .map(|(_, pf)| pf),
                         );
                         merge_list(&mut list, slot.list.clone());
                     }
@@ -655,6 +670,8 @@ pub(super) fn walk_and_load(
     verbose: bool,
     font: Option<&super::FontFace>,
     logo: Option<&LogoSprite>,
+    hover: Option<crate::fdf::cframe::FrameId>,
+    pressed: Option<crate::fdf::cframe::FrameId>,
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
@@ -746,6 +763,8 @@ pub(super) fn walk_and_load(
             UI_SCALE,
             super::MENU_Y_SCALE,
             &provider,
+            hover,
+            pressed,
         );
         let glyph_quads = emit.quads.len();
         slot.list.quads.extend(emit.quads);
@@ -759,7 +778,7 @@ pub(super) fn walk_and_load(
         }
         if verbose {
             println!(
-                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={}",
+                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={} hover-hilite={} hilite-declared={}",
                 emit.frames_emitted,
                 emit.frames_skipped,
                 glyph_quads,
@@ -768,6 +787,8 @@ pub(super) fn walk_and_load(
                 emit.frames_named_font,
                 emit.frames_fallback_font,
                 emit.frames_font_unverified,
+                emit.frames_hover_hilite,
+                emit.frames_hilite_declared,
             );
         }
     }

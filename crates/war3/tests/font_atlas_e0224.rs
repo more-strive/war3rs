@@ -571,7 +571,7 @@ mod real_corpus {
             });
             let page_base = list.textures.len() as u32;
             let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
-            let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+            let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
             total_quads += emit.quads.len();
             total_frames += emit.frames_emitted;
             total_skipped += emit.frames_skipped;
@@ -622,7 +622,7 @@ mod real_corpus {
             .textures
             .len() as u32;
             let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
-            let emit2 = emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider);
+            let emit2 = emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider, None, None);
             assert_eq!(emit2.quads, first, "命中路径二次发射同值");
         }
     }
@@ -767,7 +767,19 @@ mod real_corpus {
         let font_size = font_pixel_height_e0224(0.013 * 800.0, 1.0);
         assert_eq!(font_size, 10, "语料字号 10.4→10（round）");
         let font_flags = war3::font::fontflags_flag("FIXEDSIZE").expect("八名表");
-        let color = [0.99, 0.827, 0.0705, 1.0];
+        // FDF 主色（ARGB 打包往返量化——E-0275④ RT 域 dword 承载面；
+        // w30 刀7 三态选择链后屏发射=量化值，锚同步）。
+        let color = {
+            let argb =
+                war3::font::statecolor::pack_argb(0.99, 0.827, 0.0705, 1.0);
+            let b = argb.to_le_bytes();
+            [
+                f32::from(b[3]) / 255.0,
+                f32::from(b[2]) / 255.0,
+                f32::from(b[1]) / 255.0,
+                f32::from(b[0]) / 255.0,
+            ]
+        };
 
         let (cache, atlas) = fresh_runtime(&ttf);
         let cache = std::cell::RefCell::new(cache);
@@ -825,7 +837,7 @@ mod real_corpus {
         let flags_c = arena.body(frame).flags_c;
         let guarded =
             (flags_c & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags_c & SLOT9_GUARD_EXTRA_MASK) != 0;
-        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
         assert!(emit.frames_emitted > 0, "屏发射非空");
         for q in &quads {
             assert_eq!(
@@ -926,7 +938,7 @@ mod real_corpus {
         let provider =
             AtlasGlyphProvider::new(&cache, &atlas, 0).with_font_file(war3::font::FRIZQT_TTF);
         assert_eq!(provider.font_file(), Some(war3::font::FRIZQT_TTF));
-        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
         assert!(emit.frames_emitted > 0, "MainMenu 真树出字");
         assert_eq!(emit.frames_font_unverified, 0, "已声明文件 ⇒ 无未验帧");
         assert_eq!(
@@ -942,12 +954,64 @@ mod real_corpus {
         // ② 未声明文件 → 未验计数（不猜），且发射产物逐值不变。
         let plain = AtlasGlyphProvider::new(&cache, &atlas, 0);
         assert_eq!(plain.font_file(), None);
-        let emit2 = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &plain);
+        let emit2 = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &plain, None, None);
         assert_eq!(
             emit2.frames_font_unverified, emit2.frames_emitted,
             "未声明 ⇒ 全部未验"
         );
         assert_eq!(emit2.frames_named_font + emit2.frames_fallback_font, 0);
         assert_eq!(emit2.quads, emit.quads, "计数不改变发射产物");
+    }
+
+    /// E-0275⑤ 三态色选择消费（w30 刀7）：真档 MainMenuFrame——按钮 TEXT 帧
+    /// 声明 FontHighlightColor（域B）+FontFlags 无 0x200（语料=FIXEDSIZE
+    /// 0x8）⇒ 悬停**不**高亮（真值表 0x200∧hover 支不触发=原版一致）；
+    /// **按压**（域A bit2∧域B）触发高亮——按压发射较基线变色且计数≥1。
+    #[test]
+    fn press_highlight_corpus_selection() {
+        let Some((_compiler, tree, arena, root)) = menu_chain() else {
+            println!("SKIP press_highlight: corpus missing");
+            return;
+        };
+        let Some(ttf) = frizqt_from_mpq() else {
+            println!("SKIP press_highlight: FRIZQT missing");
+            return;
+        };
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let host = LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        };
+        let button = arena
+            .find_child("SinglePlayerButton")
+            .expect("SinglePlayerButton 注册在册");
+        let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+        // 基线（无悬停无按压）。
+        let base = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
+        assert_eq!(base.frames_hover_hilite, 0, "静息态零高亮");
+        assert!(base.frames_hilite_declared > 0, "语料声明面在场");
+        // 悬停（无 0x200 旗=真值表不触发——原版一致承载）。
+        let hovered = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, Some(button), None);
+        assert_eq!(
+            hovered.frames_hover_hilite, 0,
+            "语料 FontFlags 无 HIGHLIGHTONMOUSEOVER——悬停支不触发（真值表）"
+        );
+        // 按压（域A bit2∧域B=按压高亮支）。
+        let pressed = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, Some(button));
+        assert!(
+            pressed.frames_hover_hilite >= 1,
+            "按压触发高亮（域B∧按下）——实测 {}",
+            pressed.frames_hover_hilite
+        );
+        // 变色对拍：同几何 quad 至少一枚颜色通道变化（高亮白 vs 基色）。
+        assert_eq!(pressed.quads.len(), base.quads.len(), "状态不影响几何");
+        let changed = pressed
+            .quads
+            .iter()
+            .zip(base.quads.iter())
+            .filter(|(p, b)| p.color != b.color)
+            .count();
+        assert!(changed >= 1, "按压发射变色 quad≥1（实测 {changed}）");
     }
 }

@@ -242,6 +242,8 @@ fn corpus_shadow_emission_interleave() {
             800.0,
             1.0,
             &provider,
+            None,
+            None,
         )
     };
     let emit = run(&cache, &atlas);

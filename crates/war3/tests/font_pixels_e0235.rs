@@ -380,7 +380,7 @@ fn menu_tree_text_scale_bands() {
         c: [0.0, 0.0, 600.0, 800.0],
     };
     let emit =
-        war3::render::emit_screen_text_quads(&arena, &tree, root, host, UI_SCALE, 1.0, &provider);
+        war3::render::emit_screen_text_quads(&arena, &tree, root, host, UI_SCALE, 1.0, &provider, None, None);
     assert!(emit.quads.len() > 0, "真树字形 quad 非空");
     // 屏内性：全部 quad 与 [0,800)×[0,600) 相交（定标后无屏外帧）。
     for q in &emit.quads {

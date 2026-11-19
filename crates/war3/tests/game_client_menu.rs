@@ -252,3 +252,28 @@ fn menu_logo_sprite_assembly_chain() {
         "绘制几何源=E-0134 未决族——结构化沿留非静默"
     );
 }
+
+/// 悬停/按压三态面（E-0275⑤ 消费·w30 刀7）：MM 屏悬停 SinglePlayerButton
+/// →MOUSE-HOVER-ENTER/LEAVE 行+refresh 重走（结构化）；按压态行。
+#[test]
+fn menu_hover_press_state_lines() {
+    if !install_ready() {
+        println!("SKIP menu_hover_press: corpus missing ({CORPUS})");
+        return;
+    }
+    let script = "@0:key:09:down;@1:key:09:down;@3:move:680:141;@5:mouse:l:down:680:141;@6:move:400:300";
+    let (code, out) = run_menu(&["--input-script", script]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    assert!(
+        out.contains("MOUSE-HOVER-ENTER screen=2 frame=SinglePlayerButton"),
+        "悬停进入行（E-0169 MouseEnter=域A 0x10）"
+    );
+    assert!(
+        out.contains("MOUSE-HOVER-LEAVE screen=2 frame=SinglePlayerButton"),
+        "悬停离开行"
+    );
+    assert!(
+        out.contains("MOUSE-PRESS-STATE screen=2 frame=SinglePlayerButton down=true"),
+        "按压态行（域A bit2——域B∧按压高亮支输入）"
+    );
+}

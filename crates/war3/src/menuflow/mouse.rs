@@ -59,6 +59,7 @@ pub(crate) fn feed_button(
         Routed::PageMousePress { btn, x, y } => {
             println!("MOUSE-PRESS btn={btn} at=({x},{y})");
             m.tally.presses += 1;
+            update_pressed(m, true, *x as f32, *y as f32);
         }
         Routed::PageMouseClick {
             btn,
@@ -70,6 +71,7 @@ pub(crate) fn feed_button(
                 press.0, press.1, release.0, release.1
             );
             m.tally.clicks_in += 1;
+            update_pressed(m, false, release.0 as f32, release.1 as f32);
             consume_click(m, &rec, *btn, *press, *release);
         }
         Routed::Rejected(RouteReject::MouseReleaseWithoutPress { btn }) => {
@@ -102,6 +104,65 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     if verbose {
         println!("MOUSE-MOVE raw=({a},{b}) clamped=({x:.3},{y:.3}) (case9 视口±1.0 钳制)");
     }
+    update_hover(m, x, y);
+}
+
+/// 悬停跟踪（E-0275⑤ 域A 0x10 输入面+E-0169 set/clear 原语族 MouseEnter/
+/// Leave 位的工程承载）：光标→当前屏注册控件 topmost 命中；变更即打印
+/// MOUSE-HOVER 行并 `refresh()`（+0x23c 脏标驱动的整屏重走承载——原版
+/// 逐 HTEXTBLOCK 重建，粒度差异=工程注记）。命中域与点击链同一源
+/// （registered_candidates∧布局矩形 topmost）。
+fn update_hover(m: &mut MenuRuntime, x: f32, y: f32) {
+    let cur = m.rt.mgr.current;
+    let next: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
+        let cur = cur?;
+        let slot = m.slots.get(cur as usize)?.as_ref()?;
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+        let cands = registered_candidates(m, cur, &rects);
+        topmost_at(&cands, x, y).map(|top| (cur, top.frame))
+    })();
+    if next == m.hover_frame {
+        return;
+    }
+    match (m.hover_frame, next) {
+        (Some((scr, f)), _) => println!(
+            "MOUSE-HOVER-LEAVE screen={scr} frame={} (E-0169 MouseLeave=域A 0x10 清)",
+            frame_label(&m.rt.mgr.arena, f)
+        ),
+        (None, Some((scr, f))) => println!(
+            "MOUSE-HOVER-ENTER screen={scr} frame={} (E-0169 MouseEnter=域A 0x10 置——E-0275⑤ 悬停高亮输入)",
+            frame_label(&m.rt.mgr.arena, f)
+        ),
+        (None, None) => {}
+    }
+    m.hover_frame = next;
+    m.refresh();
+}
+
+/// 按压瞬态（E-0275⑤ 域A bit2）：press 时命中注册控件→置按压目标+刷新
+/// （域B∧按下=按压高亮支——语料按钮 FontHighlightColor 白色按压闪现）；
+/// release 清（consume_click 前清——点击分发自身的重走在 pump/refresh）。
+fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
+    let cur = m.rt.mgr.current;
+    let target: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
+        let cur = cur?;
+        let slot = m.slots.get(cur as usize)?.as_ref()?;
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+        let cands = registered_candidates(m, cur, &rects);
+        topmost_at(&cands, x, y).map(|top| (cur, top.frame))
+    })();
+    let next = if down { target } else { None };
+    if next == m.pressed_frame {
+        return;
+    }
+    if let Some((scr, f)) = m.pressed_frame.or(next) {
+        println!(
+            "MOUSE-PRESS-STATE screen={scr} frame={} down={down} (E-0275⑤ 域A bit2——域B∧按压高亮支)",
+            frame_label(&m.rt.mgr.arena, f)
+        );
+    }
+    m.pressed_frame = next;
+    m.refresh();
 }
 
 /// 滚轮喂入（E-0244 事实① case12=滚轮臂——菜单面无已证消费方

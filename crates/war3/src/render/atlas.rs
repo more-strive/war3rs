@@ -256,6 +256,10 @@ pub struct ScreenTextEmit {
     pub frames_fallback_font: usize,
     /// 出字帧中 provider 未声明字体文件——选择面未验（不猜，E-0236 未决① 边界）。
     pub frames_font_unverified: usize,
+    /// 悬停高亮命中帧数（E-0275⑤ 真值表 Highlight 支——0x200∧悬停）。
+    pub frames_hover_hilite: usize,
+    /// 声明了高亮/禁用色的帧数（域B/旗标输入面审计）。
+    pub frames_hilite_declared: usize,
 }
 
 /// 屏 TEXT 帧出字（工程装配面：TEXT 帧→字体参数（E-0224②）→
@@ -272,6 +276,8 @@ pub fn emit_screen_text_quads(
     ui_scale: f32,
     y_scale: f32,
     provider: &AtlasGlyphProvider<'_>,
+    hover: Option<FrameId>,
+    pressed: Option<FrameId>,
 ) -> ScreenTextEmit {
     let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
@@ -283,9 +289,25 @@ pub fn emit_screen_text_quads(
         ui_scale,
         y_scale,
         provider,
+        hover,
+        pressed,
         &mut out,
     );
     out
+}
+
+/// 帧或其祖先==悬停目标（E-0275⑤ 域A 0x10 悬停位输入：命中目标=注册
+/// 控件帧；TEXT 子帧经父链继承高亮——槽66 重建域A 位的帧树传播面）。
+fn frame_under_hover(arena: &FrameArena, id: FrameId, hover: Option<FrameId>) -> bool {
+    let Some(target) = hover else { return false };
+    let mut cur = Some(id);
+    while let Some(c) = cur {
+        if c == target {
+            return true;
+        }
+        cur = arena.body(c).parent;
+    }
+    false
 }
 
 /// 布局镜像求值器（模块声明 1：`frameui::LayoutSolver` 槽语义的本地镜像，
@@ -431,6 +453,8 @@ fn emit_frame(
     ui_scale: f32,
     y_scale: f32,
     provider: &AtlasGlyphProvider<'_>,
+    hover: Option<FrameId>,
+    pressed: Option<FrameId>,
     out: &mut ScreenTextEmit,
 ) {
     let body = solver.arena.body(id);
@@ -445,6 +469,79 @@ fn emit_frame(
         match (solver.node_of_frame(id), solver.rect_of_frame(id)) {
             (Some(node), Some(rect)) => {
                 if let Some(params) = text_params(node, ui_scale, y_scale) {
+                    // 三态色选择（E-0275⑤ 槽66 真值表——
+                    // [`crate::font::statecolor::select_state_color`] 单源）：
+                    // 域A=ACTIVE（激活域恒置——非激活面=控件使能域未建沿
+                    // 留）+HOVER（悬停目标=本帧或祖先）；域B bit1=
+                    // FontHighlightColor 声明在场（&4 支置位源）；旗标块=
+                    // FDF FontFlags（0x200 HIGHLIGHTONMOUSEOVER）。按下位
+                    // （域A bit2∧域B=按压高亮）=按压域未建沿留。
+                    if params.highlight.is_some() || params.disabled.is_some() {
+                        out.frames_hilite_declared += 1;
+                    }
+                    let a_cur = crate::glue::ctrlrt::domain_a::ACTIVE
+                        | if frame_under_hover(solver.arena, id, hover) {
+                            crate::glue::ctrlrt::domain_a::HOVER
+                        } else {
+                            0
+                        }
+                        | if frame_under_hover(solver.arena, id, pressed) {
+                            crate::glue::ctrlrt::domain_a::PRESSED
+                        } else {
+                            0
+                        };
+                    let b_cur = if params.highlight.is_some() {
+                        crate::font::statecolor::DOMAIN_B_CUSTOM_COLOR_PRESENT
+                    } else {
+                        0
+                    };
+                    let colors = crate::font::statecolor::TextRuntimeColors {
+                        color: crate::font::statecolor::pack_argb(
+                            params.color[0], params.color[1], params.color[2], params.color[3],
+                        ),
+                        highlight: params
+                            .highlight
+                            .map(|c| {
+                                crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3])
+                            })
+                            .unwrap_or(
+                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT
+                                    .highlight,
+                            ),
+                        disabled: params
+                            .disabled
+                            .map(|c| {
+                                crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3])
+                            })
+                            .unwrap_or(
+                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT
+                                    .disabled,
+                            ),
+                    };
+                    let selection = crate::font::statecolor::select_state_color(
+                        a_cur, b_cur, params.font_flags, &colors,
+                    );
+                    let color = match selection {
+                        crate::font::statecolor::StateColorSelection::Highlight { argb }
+                        | crate::font::statecolor::StateColorSelection::Normal { argb }
+                        | crate::font::statecolor::StateColorSelection::Grayed { argb }
+                        | crate::font::statecolor::StateColorSelection::Disabled { argb } => {
+                            if matches!(
+                                selection,
+                                crate::font::statecolor::StateColorSelection::Highlight { .. }
+                            ) {
+                                out.frames_hover_hilite += 1;
+                            }
+                            let b = argb.to_le_bytes();
+                            // ARGB 打包（R<<24|G<<16|B<<8|A——低字节=alpha）。
+                            [
+                                f32::from(b[3]) / 255.0,
+                                f32::from(b[2]) / 255.0,
+                                f32::from(b[1]) / 255.0,
+                                f32::from(b[0]) / 255.0,
+                            ]
+                        }
+                    };
                     // 字体名选择面（E-0236①恒等绑定+E-0275②名→实文件双真路：
                     // 名=装载文件（不分大小写）→Named；miss（语料 FrameFont
                     // 全注册键名/空名）→父链→CScreenFrame FRIZQT 默认档
@@ -469,7 +566,7 @@ fn emit_frame(
                         params.align,
                         params.align_v,
                         max_width,
-                        params.color,
+                        color,
                         px,
                         params.frame_height,
                         y_scale,
@@ -498,7 +595,7 @@ fn emit_frame(
     }
     let children = solver.arena.children(id);
     for child in children {
-        emit_frame(solver, child, host, ui_scale, y_scale, provider, out);
+        emit_frame(solver, child, host, ui_scale, y_scale, provider, hover, pressed, out);
     }
 }
 
@@ -521,6 +618,11 @@ struct TextParams {
     /// 推断级——模块声明 3）。
     align_v: MarkupVAlign,
     color: [f32; 4],
+    /// FontHighlightColor 0x16e（E-0275④ &4 支=域B bit1 置位源——
+    /// 声明在场即「自定义高亮色在场」）。
+    highlight: Option<[f32; 4]>,
+    /// FontDisabledColor（E-0275④ &0x100 支=旗标 0x80 置位源）。
+    disabled: Option<[f32; 4]>,
     char_spacing: f32,
     /// 阴影面（E-0234① 消费刀）：`Some`=`FontShadowColor` 声明在场（门=
     /// 槽66 `FUN_6f0a9490(4)` 位——位 4 写方=影色 APPLY 推断级；**语料实证**
@@ -685,6 +787,20 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
                 .unwrap_or([0.0, 0.0]),
         }
     });
+    // 高亮/禁用色（E-0275④ 文法 NUM×4；缺席=None——运行色域用 ctor 缺省）。
+    let rgba4 = |name: &str| -> Option<[f32; 4]> {
+        last_prop(node, name).map(|v| {
+            let f = |i: usize| -> f32 {
+                v.get(i)
+                    .and_then(|x| match x {
+                        crate::fdf::Value::Num(st) => st.parse::<f32>().ok(),
+                        _ => None,
+                    })
+                    .unwrap_or(1.0)
+            };
+            [f(0), f(1), f(2), if v.len() >= 4 { f(3) } else { 1.0 }]
+        })
+    };
     Some(TextParams {
         text: text_node.value.clone(),
         font_size,
@@ -694,6 +810,8 @@ fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
         align,
         align_v,
         color,
+        highlight: rgba4("FontHighlightColor"),
+        disabled: rgba4("FontDisabledColor"),
         char_spacing,
         shadow,
     })
