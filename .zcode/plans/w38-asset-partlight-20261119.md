@@ -55,3 +55,19 @@ E-0235 事实⑮ 四节体在库（ac 班）+刀12 落码（model.rs 四节 pars
 
 R1 纯取证零行为码（无测试面）；登记格式受 evidence_index_format 回归锁
 （提交前跑）。
+
+## 第 2 轮（消费刀·纯消费零新 job）
+
+- 落码：`crates/war3/src/render/particles.rs`（PREM 求值域：advance_cursor/
+  ConeGeometry/cone_endpoints/ParticleRecord/PremInputs/PremRing::emit/
+  ::update——19c520/b430/ae90/ad00 体级转录；文件域→对象域映射未证=
+  显式输入承载）+`render/model_lights.rs`（visibility_quantize c440+
+  evaluate_light_band daa0 臂+LightBandEntry；灯值施加站未锚=值轨仅暴露）
+  +render/mod.rs 注册+tests 两新。
+- 验收：particles_e0235 7/7（锥代数/插值端点+轴对换/率溢流+重力抛物线/
+  超龄回收/生命界重置+负 dt/环回绕/ReviveDemon 真档锚+双跑确定性）+
+  model_lights_e0235 3/3（量化实测锚/MainMenu3d 5 灯带锚/lt0 时间恒值）；
+  索引纪律 5/5；全量 war3rs.ps1 test exit 0（聚合计数见台账行）+build
+  exit 0。勘正：刀10 KPEV「线性」→lt 实值 0。
+- 沿留：灯值施加站（设备 45 槽逐槽判读/宿主 ctor 反查=下一向量）；PRE2
+  逐帧更新体；RIBB 更新/绘制体；bc20 GPU 接线；域对齐刀。

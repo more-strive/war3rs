@@ -41,6 +41,13 @@ pub mod device;
 // 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
 // encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+// 粒子发射器 1（PREM）求值域（E-0235 增补 aq..au 消费·w38：更新核
+// FUN_6f19c520/发射体 6f19b430/锥端点 6f19ae90/环推进 6f19ad00 体级
+// 转录；文件域→对象域映射未证=显式输入承载）。
+pub mod particles;
+// 光源节点（LITE）求值带（E-0235 增补 aq..au 消费·w38：daa0 臂世界矩阵
+// +KLAV 可见度+c440 量化；灯值→设备施加站未锚=值轨采样仅暴露）。
+pub mod model_lights;
 // 相机视图/投影矩阵组装链（E-0254+E-0249 面③ 消费·P2 线D D1：compose_3x4/
 // GL 双装载体逐项转录+域→基工程承载+每帧读点映射；写入体未逐=未决①③ 沿留）。
 pub mod camview;
