@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0ef09c"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0ef329"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f68b403"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8454ea"}}
+  ]
+}

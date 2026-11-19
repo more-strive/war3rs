@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "ff 91 cc 00 00 00", "mask": "ff 0f ff ff ff ff", "limit": 200}},
+    {"tool": "search_bytes", "args": {"pattern": "ff 51 34", "mask": "ff 0f ff", "limit": 50}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f765660", "0x6f18e400"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7782c0"}}
+  ]
+}
