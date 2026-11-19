@@ -307,3 +307,30 @@ fn menu_version_text_frame() {
         "CScreenFrame 缺省高 0.015×UI_SCALE=15px"
     );
 }
+
+/// CJK 字体接管（用户令 2026-11-19「跟随本机实测行为」·刀11）：dfst-m3u
+/// 装载（尺寸锚 6221576B）+帧名 miss→接管——菜单中文以 dfst 字形出字。
+#[cfg(feature = "fontraster")]
+#[test]
+fn menu_cjk_font_takeover() {
+    if !install_ready() {
+        println!("SKIP menu_cjk: corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    assert!(
+        out.contains(r#"CJK-FACE ok file=Fonts\dfst-m3u.ttf len=6221576 probe="单人模式"@16 width="#),
+        "dfst face 装载+CJK 栅格探针（{})",
+        out.lines().find(|l| l.starts_with("CJK-FACE")).unwrap_or("缺行")
+    );
+    // 屏 2：8 个具名帧全接管（MasterFont 族→dfst）。
+    assert!(
+        out.contains("TEXT-EMIT screen=2 frames=8") && out.contains("font-hooked=8"),
+        "全帧接管计数"
+    );
+    assert!(
+        out.contains("font-fallback=8"),
+        "接管帧在选择面仍计 DefaultFallback（名 miss 语义）——hooked 独立计数"
+    );
+}

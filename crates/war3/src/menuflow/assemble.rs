@@ -194,8 +194,61 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime
         probe_provider.page_count(),
         probe_provider.placements(),
     );
+    // CJK face（用户令 2026-11-19「跟随本机实测行为」：本安装 dz_w3_plugin/
+    // version.dll 运行期字体钩=字体面还原依据——E-0275③ 装配带
+    // `DAT_6fbb9ca8!=0` 字体名覆写死支的运行期真值；FDF 帧名 miss→dfst
+    // 接管）。尺寸锚=e0275① 资源面 dfst-m3u.ttf=6221576B；装载失败=结构化
+    // 行降级回 FRIZQT（豆腐面如实）。
+    let cjk_cache = match chain_read(chain, gamedir, "Fonts\\dfst-m3u.ttf") {
+        Ok(bytes) if bytes.len() == 6_221_576 => match lib.new_memory_face(bytes.to_vec()) {
+            Ok(face) => {
+                let leaked: &'static mut std::cell::RefCell<
+                    crate::font::raster::GlyphCache<'static>,
+                > = Box::leak(Box::new(std::cell::RefCell::new(
+                    crate::font::raster::GlyphCache::new(face),
+                )));
+                let cell: &'static std::cell::RefCell<
+                    crate::font::raster::GlyphCache<'static>,
+                > = leaked;
+                let probe_cjk = cell
+                    .borrow_mut()
+                    .layout_line("单人模式", 16, f32::INFINITY, Align::Left);
+                match probe_cjk {
+                    Ok(p) if p.width > 0.0 => {
+                        println!(
+                            "CJK-FACE ok file=Fonts\\dfst-m3u.ttf len=6221576 probe=\"单人模式\"@16 width={:.3} (dfst 接管=运行期钩机械重建——用户令 2026-11-19)",
+                            p.width
+                        );
+                        Some(cell)
+                    }
+                    other => {
+                        println!(
+                            "CJK-FACE-MISS reason=cjk-probe-failed detail={other:?} (栅格无产出——降级 FRIZQT)"
+                        );
+                        None
+                    }
+                }
+            }
+            Err(e) => {
+                println!("CJK-FACE-MISS reason=new-memory-face detail={e}");
+                None
+            }
+        },
+        Ok(bytes) => {
+            println!(
+                "CJK-FACE-MISS reason=size-mismatch len={} expected=6221576 (e0275① 资源面锚)",
+                bytes.len()
+            );
+            None
+        }
+        Err(e) => {
+            println!("CJK-FACE-MISS reason=chain-read detail={e}");
+            None
+        }
+    };
     Ok(FontRuntime {
         cache,
+        cjk_cache,
         atlas,
         file: "Fonts\\FRIZQT__.TTF",
     })

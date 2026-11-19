@@ -90,6 +90,10 @@ use crate::render::frameui::{
 ///   `glyph_quad_from_slot_e0224` 承载）。
 pub struct AtlasGlyphProvider<'a> {
     cache: &'a RefCell<GlyphCache<'static>>,
+    /// 第二 face（CJK=dfst-m3u；用户令 2026-11-19「跟随本机实测行为」——
+    /// 本安装运行期字体钩的机械重建：帧名 miss→本 face 接管）。与主
+    /// face **共享图集**（字形键 bit31 面 tagging——size 域 ≤0x7FFF）。
+    cjk_cache: Option<&'a RefCell<GlyphCache<'static>>>,
     atlas: &'a RefCell<GlyphAtlas>,
     page_base: u32,
     /// 本 provider 实际装载的字体文件名（E-0236①：名字→文件=恒等绑定；声明
@@ -106,10 +110,44 @@ impl<'a> AtlasGlyphProvider<'a> {
     ) -> Self {
         Self {
             cache,
+            cjk_cache: None,
             atlas,
             page_base,
             font_file: None,
         }
+    }
+
+    /// 声明第二 face（CJK 接管面——与主 face 共享图集：键 bit31 tagging）。
+    pub fn with_cjk_cache(
+        mut self,
+        cjk: &'a RefCell<GlyphCache<'static>>,
+    ) -> Self {
+        self.cjk_cache = Some(cjk);
+        self
+    }
+
+    /// face 单元路由（cjk=true 需 [`Self::with_cjk_cache`] 已声明）。
+    fn cell_for(&self, cjk: bool) -> &RefCell<GlyphCache<'static>> {
+        if cjk {
+            self.cjk_cache.as_ref().expect("cjk 路由前置=接管门已核")
+        } else {
+            self.cache
+        }
+    }
+
+    /// 帧级 CJK 接管门（用户令 2026-11-19：本安装 dz_w3_plugin/version.dll
+    /// 运行期字体钩=E-0275③ 装配带 `DAT_6fbb9ca8!=0` 字体名覆写死支的
+    /// 运行期真值——帧名字面非可装载文件 ⇒ 接管；名缺席=父链 FRIZQT；
+    /// 名==装载文件=恒等）。
+    fn cjk_takeover(&self, font_name: Option<&str>) -> bool {
+        self.cjk_cache.is_some()
+            && match font_name {
+                Some(n) if !n.is_empty() => match self.font_file.as_deref() {
+                    Some(f) => !n.eq_ignore_ascii_case(f),
+                    None => true,
+                },
+                _ => false,
+            }
     }
 
     /// 声明本 provider 的字体文件名（E-0236① 恒等绑定面；链式构造，缺省未声明）。
@@ -146,11 +184,12 @@ impl<'a> AtlasGlyphProvider<'a> {
     }
 
     /// 发射槽（glyph_emit_slot 本体；栅格失败=无槽）。
-    fn slot_of(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
-        let key = glyph_cache_key(size, ch);
+    fn slot_of(&self, size: u16, ch: char, cjk: bool) -> Option<GlyphEmitSlot> {
+        // 双 face 键位（共享图集 tagging：CJK=bit31——size 域 ≤0x7FFF）。
+        let key = glyph_cache_key(size, ch) | u32::from(cjk) << 31;
         // 度量面（缓存命中不重栅格；失败=无槽，发射方回退/跳过）。
         let (bearing_x, bearing_y, width, rows) = {
-            let mut cache = self.cache.borrow_mut();
+            let mut cache = self.cell_for(cjk).borrow_mut();
             let e = cache.get_or_render(size, ch).ok()?;
             (e.bearing_x, e.bearing_y, e.width, e.rows)
         };
@@ -205,7 +244,7 @@ impl GlyphProvider for AtlasGlyphProvider<'_> {
         let mut out = Vec::new();
         for ch in text.chars() {
             let adv = self.advance(size, ch).unwrap_or(0.0);
-            if let Some(slot) = self.slot_of(size, ch) {
+            if let Some(slot) = self.slot_of(size, ch, false) {
                 out.push(crate::render::glyph_quad_from_slot_e0224(
                     &slot,
                     [pen, base_rect[1]],
@@ -226,14 +265,14 @@ impl GlyphProvider for AtlasGlyphProvider<'_> {
         origin: [f32; 2],
         color: [f32; 4],
     ) -> Option<DrawQuad> {
-        let slot = self.slot_of(size, ch)?;
+        let slot = self.slot_of(size, ch, false)?;
         Some(crate::render::glyph_quad_from_slot_e0224(
             &slot, origin, color,
         ))
     }
 
     fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
-        self.slot_of(size, ch)
+        self.slot_of(size, ch, false)
     }
 }
 
@@ -258,8 +297,62 @@ pub struct ScreenTextEmit {
     pub frames_font_unverified: usize,
     /// 悬停高亮命中帧数（E-0275⑤ 真值表 Highlight 支——0x200∧悬停）。
     pub frames_hover_hilite: usize,
+    /// 帧名接管到 CJK face 的帧数（用户令 2026-11-19 本机实测行为——
+    /// 运行期字体钩机械重建：帧名非可装载文件→dfst）。
+    pub frames_font_hooked: usize,
     /// 声明了高亮/禁用色的帧数（域B/旗标输入面审计）。
     pub frames_hilite_declared: usize,
+}
+
+/// 帧级 face 视图（刀11：CJK 接管——把 [`AtlasGlyphProvider`] 双 cache
+/// 按帧级接管门路由成 [`GlyphProvider`] 单面视图；共享图集/页基不变，
+/// trait 形状保持 E-0217 单 face 域）。
+pub struct FaceView<'p, 'a> {
+    provider: &'p AtlasGlyphProvider<'a>,
+    cjk: bool,
+}
+
+impl GlyphProvider for FaceView<'_, '_> {
+    fn advance(&self, size: u16, ch: char) -> Option<f32> {
+        let mut cache = self.provider.cell_for(self.cjk).borrow_mut();
+        cache.get_or_render(size, ch).ok().map(|e| e.advance)
+    }
+
+    fn glyph_quad(
+        &self,
+        size: u16,
+        ch: char,
+        origin: [f32; 2],
+        color: [f32; 4],
+    ) -> Option<DrawQuad> {
+        let slot = self.provider.slot_of(size, ch, self.cjk)?;
+        Some(crate::render::glyph_quad_from_slot_e0224(
+            &slot, origin, color,
+        ))
+    }
+
+    fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
+        self.provider.slot_of(size, ch, self.cjk)
+    }
+
+    /// 旧简单整段面（接管路径不走——markup 感知面在 anchored；本臂按
+    /// face 视图同形装配，legacy 调用者兼容）。
+    fn glyph_quads(&self, text: &str, size: u16, base_rect: [f32; 4]) -> Vec<DrawQuad> {
+        let mut pen = base_rect[0];
+        let mut out = Vec::new();
+        for ch in text.chars() {
+            let adv = self.advance(size, ch).unwrap_or(0.0);
+            if let Some(slot) = self.glyph_emit_slot(size, ch) {
+                out.push(crate::render::glyph_quad_from_slot_e0224(
+                    &slot,
+                    [pen, base_rect[1]],
+                    [1.0; 4],
+                ));
+            }
+            pen += adv;
+        }
+        out
+    }
 }
 
 /// 屏 TEXT 帧出字（工程装配面：TEXT 帧→字体参数（E-0224②）→
@@ -554,6 +647,13 @@ fn emit_frame(
                         TextFontSelection::DefaultFallback => out.frames_fallback_font += 1,
                         TextFontSelection::Unverified => out.frames_font_unverified += 1,
                     }
+                    // CJK 接管门（用户令 2026-11-19 本机实测行为——运行期
+                    // 字体钩机械重建：名非可装载文件→dfst face）。
+                    let cjk = provider.cjk_takeover(params.font_name.as_deref());
+                    if cjk {
+                        out.frames_font_hooked += 1;
+                    }
+                    let face = FaceView { provider, cjk };
                     let px = layout_to_px(&rect, &host);
                     let max_width = (px[2] - px[0]).max(0.0);
                     // 对齐锚（E-0224① db0c0 体：水平=左/中/右沿、垂直=JustV
@@ -571,7 +671,7 @@ fn emit_frame(
                         params.frame_height,
                         y_scale,
                         params.char_spacing,
-                        provider,
+                        &face,
                     );
                     // 阴影面（E-0234①：影先主后逐字形交织+影色单色+alpha=
                     // 基色；Δ=相对偏移×ui_scale 半元舍入，FDF y-up→屏幕

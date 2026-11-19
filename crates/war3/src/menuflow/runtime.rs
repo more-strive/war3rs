@@ -106,6 +106,9 @@ pub(super) fn chain_read(
 #[cfg(feature = "fontraster")]
 pub(super) struct FontRuntime {
     pub cache: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>,
+    /// CJK face（dfst-m3u——用户令 2026-11-19「跟随本机实测行为」：本安装
+    /// 运行期字体钩机械重建；None=装载失败结构化降级回 FRIZQT）。
+    pub cjk_cache: Option<&'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>>,
     pub atlas: &'static std::cell::RefCell<crate::font::raster::GlyphAtlas>,
     pub file: &'static str,
 }
@@ -752,9 +755,12 @@ pub(super) fn walk_and_load(
     #[cfg(feature = "fontraster")]
     if let Some(f) = font {
         let page_base = slot.list.textures.len() as u32;
-        let provider =
+        let mut provider =
             crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
                 .with_font_file(f.file);
+        if let Some(cjk) = f.cjk_cache {
+            provider = provider.with_cjk_cache(cjk);
+        }
         let emit = crate::render::emit_screen_text_quads(
             arena,
             tree,
@@ -829,7 +835,7 @@ pub(super) fn walk_and_load(
         }
         if verbose {
             println!(
-                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={} hover-hilite={} hilite-declared={}",
+                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={} font-hooked={} hover-hilite={} hilite-declared={}",
                 emit.frames_emitted,
                 emit.frames_skipped,
                 glyph_quads,
@@ -838,6 +844,7 @@ pub(super) fn walk_and_load(
                 emit.frames_named_font,
                 emit.frames_fallback_font,
                 emit.frames_font_unverified,
+                emit.frames_font_hooked,
                 emit.frames_hover_hilite,
                 emit.frames_hilite_declared,
             );
