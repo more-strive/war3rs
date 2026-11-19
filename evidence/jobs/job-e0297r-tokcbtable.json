@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0297 r——tokenizer 完成回调表终追（w34 R20 尾；inline --calls 投递，job 定义自 raw results[].calls 重建）：PTR_FUN_6fb662ec 表值 read_bytes+xrefs（E-0134② 引用级→值级）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb662ec", "length": 4 } },
+  { "tool": "xrefs", "args": { "address": "0x6fb662ec" } }
+ ]
+}

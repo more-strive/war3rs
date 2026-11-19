@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0297 s——tokenizer 完成回调本体（w34 R20 尾；inline --calls 投递，job 定义自 raw results[].calls 重建）：FUN_6f186a90（=PTR_FUN_6f6b62ec 表值真体）——内容装载完成终化（CModelStatus 族+相机枚举 FUN_6f133580）——'SPN'/'MRF' 打标站邻体。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f186a90"] } }
+ ]
+}
