@@ -5,8 +5,8 @@
 //! 限时文本记录（FromPlayer 前缀/ToPlayer 本地门）/锦标赛双读（ctx_event_key
 //! 0x80302/0x80301 门+[-0x20] 载荷；Score=拒）/作弊门 bit0x40·0x80/TimerDialog
 //! 双写（timer 绑定门）/CripplePlayer 掩码/GetLocalizedHotkey 显式输入/
-//! goldmine 'ngol' 工厂/IssueTargetOrder 记录；结构化拒 8 名
-//! （GetPlayerStructureCount/TypedUnitCount/StartMeleeAI/RecycleGuardPosition/
+//! goldmine 'ngol' 工厂/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
+//! （E-0278m）；结构化拒 6 名（StartMeleeAI/RecycleGuardPosition/
 //! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore）。
 
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
@@ -287,7 +287,6 @@ fn goldmine_factory_and_target_order() {
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
     for (name, anchor) in [
-        ("GetPlayerTypedUnitCount", 0x6f1e_4230),
         ("StartMeleeAI", 0x6f1f_8150),
         ("RecycleGuardPosition", 0x6f1f_2980),
         ("SetBlightLoc", 0x6f1f_3f80),
@@ -380,4 +379,96 @@ fn destroy_timer_relation_request_flag() {
     core.try_call("PauseTimer", &[i(h)]).unwrap();
     let t = core.timers().get(&h).unwrap();
     assert!(t.destroy_requested && t.paused, "容器不除名+旗标并存");
+}
+
+/// R15（w36）：GetPlayerTypedUnitCount 真臂——E-0278m asm 定谳消费。
+/// 名查（字面量表+typed_unit_names 显式供给——objdb 快照 U-D1 沿留）→
+/// 旗装配（param_3?0x16:0x10，param_4→|8）→FUN_6f215f40 递归计数
+/// （bit4→total/bit1→queued/bit2→other 旗选域；子项同旗；第二族+旗|2）。
+#[test]
+fn typed_unit_count_recursion() {
+    let mut core = TickExecCore::new();
+    let p1 = 0x3000_0000_i32.wrapping_add(1);
+    const HTOW: i32 = 0x6874_6f77; // 'htow'
+    const HKEE: i32 = 0x686b_6565; // 'hkee'
+    const HHOU: i32 = 0x6868_6f75; // 'hhou'
+                                   // 字面量串表：0="htow"、1="hkee"。
+    core.set_literal_strings(&["htow".to_string(), "hkee".to_string()]);
+    // 树缺席=门不过→0（引擎空树同面）。
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(0), i(0)])
+            .unwrap()),
+        0
+    );
+    // 名未登记（objdb miss 面）→0。
+    core.techtree_register(1, HTOW, 4);
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(0), i(0)])
+            .unwrap()),
+        0
+    );
+    core.typed_unit_name_register("htow", HTOW);
+    core.typed_unit_name_register("hkee", HKEE);
+    // 计数注入：htow 完成×2（total=2/queued=-2 零基如实）、hkee 异态×1
+    //（total=1/other=-1）。
+    core.techtree_add(1, HTOW, true);
+    core.techtree_add(1, HTOW, true);
+    core.techtree_add(1, HKEE, false);
+    // 基旗 0x10（param_3=0）：仅 total。
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(0), i(0)])
+            .unwrap()),
+        2,
+        "0x10=total_28 单域"
+    );
+    // 0x16（param_3=1）：total+queued+other。
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(1), i(0)])
+            .unwrap()),
+        2 + (-2) + 0,
+        "0x16=total+queued_20+other_24"
+    );
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(1), i(1), i(0)])
+            .unwrap()),
+        1 + 0 + (-1),
+        "hkee 0x16 面"
+    );
+    // 子树递归：htow→[hkee]（config+0x16c/+0x170 域供给）。
+    core.typed_children_register(HTOW, &[HKEE]);
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(0), i(0)])
+            .unwrap()),
+        2 + 1,
+        "子项同旗递归（EAX=子树和）"
+    );
+    // 第二族（param_4→|8）：旗|2 递归——hhou total=3/queued=-3。
+    core.techtree_register(1, HHOU, 0);
+    core.techtree_add(1, HHOU, true);
+    core.techtree_add(1, HHOU, true);
+    core.techtree_add(1, HHOU, true);
+    core.typed_second_family_register(HTOW, &[HHOU]);
+    assert_eq!(
+        ret(core
+            .try_call("GetPlayerTypedUnitCount", &[i(p1), i(0), i(0), i(1)])
+            .unwrap()),
+        2 + 1 + (3 + (-3)),
+        "bit8=第二族+旗|2（子项加 queued 域）"
+    );
+    // 玩家解析失败=0（引擎面）。
+    assert_eq!(
+        ret(core
+            .try_call(
+                "GetPlayerTypedUnitCount",
+                &[i(0x7fff_0000), i(0), i(0), i(0)]
+            )
+            .unwrap()),
+        0
+    );
 }

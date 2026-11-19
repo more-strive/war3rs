@@ -318,3 +318,17 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   终局对拍探针）+全流双跑 journal+summary 逐字节等值+合成向量极性重导
   +typed 定界向量（0x10 全文法/0x1a/0x22 cap 越限/0x30 止步）。
 - 「单组一帧即止步」退役；melee_parity_e2e_b8 基线随全量回归核对。
+
+
+### R15（2026-11-19 w36）B8 面⑥——GetPlayerTypedUnitCount 真臂+补检环全通
+
+- 判读：体在库复用（e0278b 三体）+补证一小批 e0278m（7 调零 isError）。
+- **FUN_6f215f40 递归计数 asm 定谳**：per 节点=旗选域和（bit0→+0x1c
+  互斥 else bit4→+0x28；bit1→+0x20；bit2→+0x24；EAX=子树和）；bit5 停
+  子递归；子项=config 子列表同旗；bit3→第二族逐项**旗|2**。6f04f110=
+  fourCC→cstring（调试名，非迭代前置——勘正 e0278b 判读）。
+- 消费：tick_exec 三显式供给面（typed_unit_names/children/second_family
+  ——objdb U-D1 沿留同策）+字面量串表接线（两 VmSession 站点）+
+  typed_unit_count 递归+native 真臂；melee_e0278 11/11。
+- **B8 前沿里程碑：2.0s 补检动作环全通无拒面**（b8 双图 frontier=None，
+  断言=防倒退闸）。登记：e0278.md 增补+索引行+E-0278m job/raw。

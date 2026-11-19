@@ -1115,6 +1115,18 @@ pub struct TickExecCore {
     /// （同 ai_difficulties 先例；CreateUnit 不自动登记——引擎分类=配置
     /// 表逐型查，产品误分类=行为分叉禁）。
     tech_trees: BTreeMap<i32, TechTreeRecord>,
+    /// 类型名→fourCC（E-0278m：FUN_6f1c2870=FUN_6f1c8450 objdb 名查→
+    /// [rec+0x18]——objdb 有效定义快照未集成〔U-D1〕=显式供给面）。
+    typed_unit_names: BTreeMap<String, i32>,
+    /// 类型树子关系（E-0278m：config+0x16c/+0x170 子列表——FUN_6f323bd0
+    /// 计数/FUN_6f323bf0 取子；显式供给面）。
+    typed_children: BTreeMap<i32, Vec<i32>>,
+    /// 第二族关系（config+0x178/+0x17c stride 0xc——FUN_6f3272e0 计数/
+    /// FUN_6f327320 取项；显式供给面）。
+    typed_second_family: BTreeMap<i32, Vec<i32>>,
+    /// 字面量串表快照（编译产物 symtab——桥内串 id 解析面；运行期串堆
+    /// =会话域不达桥，运行期拼串名解析沿留注记）。
+    literal_strings: Vec<String>,
     next_dialog_handle: i32,
     next_button_handle: i32,
     next_seq: u32,
@@ -1262,6 +1274,10 @@ impl TickExecCore {
             dialog_buttons: BTreeMap::new(),
             localized_hotkeys: BTreeMap::new(),
             tech_trees: BTreeMap::new(),
+            typed_unit_names: BTreeMap::new(),
+            typed_children: BTreeMap::new(),
+            typed_second_family: BTreeMap::new(),
+            literal_strings: Vec::new(),
             next_dialog_handle: 1,
             next_button_handle: 1,
             next_seq: 0,
@@ -1693,6 +1709,68 @@ impl TickExecCore {
     /// 科技树读面（计数器四域——B8/e2e 观测）。
     pub fn tech_tree(&self, slot: i32) -> Option<&TechTreeRecord> {
         self.tech_trees.get(&slot)
+    }
+
+    /// 类型名登记（E-0278m：FUN_6f1c2870 objdb 名查面的显式供给——
+    /// objdb 快照 U-D1 未集成的宿主注入域）。
+    pub fn typed_unit_name_register(&mut self, name: &str, fourcc: i32) {
+        self.typed_unit_names.insert(name.to_string(), fourcc);
+    }
+
+    /// 类型树子关系登记（config+0x16c/+0x170 域的显式供给）。
+    pub fn typed_children_register(&mut self, fourcc: i32, children: &[i32]) {
+        self.typed_children.insert(fourcc, children.to_vec());
+    }
+
+    /// 第二族关系登记（config+0x178/+0x17c 域的显式供给）。
+    pub fn typed_second_family_register(&mut self, fourcc: i32, items: &[i32]) {
+        self.typed_second_family.insert(fourcc, items.to_vec());
+    }
+
+    /// 字面量串表快照接线（编译产物 symtab——桥内串 id 解析面）。
+    pub fn set_literal_strings(&mut self, names: &[String]) {
+        self.literal_strings = names.to_vec();
+    }
+
+    /// FUN_6f215f40（E-0278m asm 定谳）：类型树递归计数。per 节点计数
+    /// =旗选 reg 域之和——bit0→[+0x1c]（互斥基值）else bit4→[+0x28]；
+    /// bit1→+= [+0x20]；bit2→+= [+0x24]；子项（config+0x16c/+0x170 列）
+    /// 同旗递归（bit5=停子递归）；bit3→第二族（config+0x178/+0x17c）
+    /// 逐项旗|2 递归；返回=子树和（EAX=ESI 累加）。
+    fn typed_unit_count(&self, slot: i32, fourcc: i32, flags: u32) -> i32 {
+        let mut total = 0i32;
+        if let Some(reg) = self
+            .tech_trees
+            .get(&slot)
+            .and_then(|tree| tree.regs.get(&fourcc))
+        {
+            if flags & 1 != 0 {
+                total += reg.active_1c;
+            } else if flags & 0x10 != 0 {
+                total += reg.total_28;
+            }
+            if flags & 2 != 0 {
+                total += reg.queued_20;
+            }
+            if flags & 4 != 0 {
+                total += reg.other_24;
+            }
+        }
+        if flags & 0x20 == 0 {
+            if let Some(children) = self.typed_children.get(&fourcc) {
+                for child in children {
+                    total += self.typed_unit_count(slot, *child, flags);
+                }
+            }
+        }
+        if flags & 8 != 0 {
+            if let Some(items) = self.typed_second_family.get(&fourcc) {
+                for item in items {
+                    total += self.typed_unit_count(slot, *item, flags | 2);
+                }
+            }
+        }
+        total
     }
 
     /// dialog 按钮登记（E-0278 面①：AddButton/AddQuitButton 共核——
@@ -3999,15 +4077,41 @@ impl NativeBridge for TickExecCore {
                     value: v,
                 })
             }
-            // FUN_6f1e4230：player 门+容器门→串→FUN_6f1c2870 类型名查
-            // （miss -1→0）→旗装配（param_3?0x16:0x10 (+|8)）→FUN_6f215f40
-            // 类型树递归计数（bit0x20 停/bit8 子族+|2/自递归）。树递归域
-            // 未逐=结构化拒（E-0266 关键建筑族脚本侧语义在档）。
-            "GetPlayerTypedUnitCount" => Err(unsupported(
-                name,
-                "类型名→fourCC 解析与 FUN_6f215f40 递归计数接线未转录（域体在档——e0256 §七/E-0278 面⑥）",
-                0x6f1e_4230,
-            )),
+            // FUN_6f1e4230（E-0278 面⑥+E-0278m asm）：player 门→
+            // [ctx+0x2d0] 树门→host DAT 门（产品=会话装载恒开面注记）→
+            // 串 id 解析→FUN_6f1c2870 名查（objdb 快照 U-D1 未集=
+            // typed_unit_names 显式供给；miss→0）→旗装配 param_3?0x16:
+            // 0x10（param_4→|8）→FUN_6f215f40 递归计数（旗选域/bit5 停/
+            // bit3 第二族+旗|2——见 typed_unit_count）。
+            "GetPlayerTypedUnitCount" => {
+                let v = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) if self.tech_trees.contains_key(&slot) => {
+                        let text = self
+                            .literal_strings
+                            .get(handle_arg(args, 1) as usize)
+                            .cloned();
+                        match text
+                            .as_deref()
+                            .and_then(|n| self.typed_unit_names.get(n).copied())
+                        {
+                            Some(fourcc) => {
+                                let mut flags =
+                                    if handle_arg(args, 2) != 0 { 0x16 } else { 0x10 };
+                                if handle_arg(args, 3) != 0 {
+                                    flags |= 8;
+                                }
+                                self.typed_unit_count(slot, fourcc, flags)
+                            }
+                            None => 0,
+                        }
+                    }
+                    _ => 0,
+                };
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: v,
+                })
+            }
             // FUN_6f1f8150：player 门→串解析→FUN_6f1fbb70(1) 核（AI 管理器
             // FUN_6f2877b0+脚本档 FUN_6f287680(0x104) 双门→FUN_6f895040 AI
             // 脚本装载）——AI 脚本域后置。
@@ -4204,6 +4308,9 @@ impl TickExecDomain {
         run_init: bool,
         op_limit: u32,
     ) -> crate::script_runtime::boot::RunOutcome {
+        // 桥内串 id 解析面：字面量 symtab 快照接线（E-0278m 消费——
+        // 引擎 native 自读 VM 串域的产品对应面）。
+        self.core.set_literal_strings(program.symbol_names);
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
             strings: std::mem::take(&mut self.strings),
@@ -4420,6 +4527,7 @@ impl TickExecDomain {
         program: &CompiledProgram<'_>,
         entry: u32,
     ) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
+        self.core.set_literal_strings(program.symbol_names);
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
             strings: std::mem::take(&mut self.strings),
