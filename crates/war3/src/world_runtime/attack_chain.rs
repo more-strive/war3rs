@@ -1119,7 +1119,18 @@ pub fn attr_bonus_anchor(name: &str) -> Option<u32> {
         .map(|(_, va, _)| *va)
 }
 
-/// Execute 上游两站（procedure_callers 直证——挂接链收窄：6f47ce80=
-/// 远程位判定体〔E-0257 已档〕；6f4eded0=第二进入点体未取；6f47ce80
-/// ←6f47cec0 薄壳未取——fire→Execute 完整链沿留）。
+/// Execute 上游两站（procedure_callers 直证）。
 pub const EXECUTE_CALLERS: &[u32] = &[0x6f47_ce80, 0x6f4e_ded0];
+
+/// 攻击到期发射体（E-0257 增补二定谳：[this+0x30] owner 惰建→
+/// [owner+0x1e8]≠0 门→FUN_6f479450 武器槽选择→槽<3→
+/// Execute(p1,slot,**1**,0,0,0)——param_3=1=远程 flags 0x180 支）。
+pub const FN_ATK_DUE_LAUNCHER: u32 = 0x6f4e_ded0;
+/// 订单 id 分发器（FUN_6f47cec0：[param_1+8]∈0xd0002..0xd02a4→
+/// 30+ 臂各处理器返 1/default 返 0；**callers=[]**=间接调用〔vt/生成
+/// 器——E-0256 12 事件类同判〕；上游沿留）。
+pub const FN_ORDER_DISPATCH: u32 = 0x6f47_cec0;
+/// 分发器攻击臂（0xd01b1→FUN_6f47ce80〔远程位判定〕→Execute——
+/// 与 FN_ATK_DUE_LAUNCHER 并立的双进入路径之一；0xd0196 运动键
+/// 〔E-0250/E-0284 G7〕→FUN_6f47bbe0(1) 邻臂互证）。
+pub const ORDER_DISPATCH_ATK_ARM: u32 = 0xd01b1;

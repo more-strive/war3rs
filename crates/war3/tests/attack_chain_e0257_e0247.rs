@@ -823,3 +823,15 @@ fn effect_band_handled_arm() {
         "handled 臂仍零承伤（深域未证）"
     );
 }
+
+/// E-0257 增补二：挂接链三锚（到期发射体/订单分发器/攻击臂）。
+#[test]
+fn r4_hook_chain_anchors() {
+    use war3::world_runtime::attack_chain::{
+        FN_ATK_DUE_LAUNCHER, FN_ORDER_DISPATCH, ORDER_DISPATCH_ATK_ARM,
+    };
+    assert_eq!(FN_ATK_DUE_LAUNCHER, 0x6f4e_ded0);
+    assert_eq!(FN_ORDER_DISPATCH, 0x6f47_cec0);
+    assert_eq!(ORDER_DISPATCH_ATK_ARM, 0xd01b1);
+    assert!(EXECUTE_CALLERS.contains(&FN_ATK_DUE_LAUNCHER));
+}

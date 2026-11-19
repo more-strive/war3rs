@@ -1,0 +1,16 @@
+{
+  "name": "ev-e0257h-atk-deep",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f4eded0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f47cec0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f47efd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3cddf0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f475160"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f8930"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3f6a50"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f47b120"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f66eb20"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f47cec0"}}
+  ]
+}
