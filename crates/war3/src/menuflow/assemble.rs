@@ -480,6 +480,39 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         c: [0.0, 0.0, HOST_H as f32, HOST_W as f32],
     };
     let mut slots: Vec<Option<ScreenVisual>> = (0..24).map(|_| None).collect();
+    // 6a. BN 可用门（E-0296×E-0166 消费刀）：font.gid/font.exp 双记录解码
+    //     （E-0232 codec）→ 提取器（FUN_6f029ab0 asm 级转录）→ 出参 A==0x13
+    //     ⇒ BN/Realm 按钮禁用。任一档缺席=计数<2 ⇒ 门 0（不猜）。
+    let menu_bn_gate = {
+        let key_of = |chain: &mut ArchiveChain, name: &str| -> Option<[u8; 26]> {
+            let mut buf = chain_read(chain, &gamedir, name).ok()?;
+            let gate = crate::loader::shelltail::gate_prng_key(0x150b);
+            let n = crate::loadsrc::codec::decode_record(&mut buf, &gate).ok()? as usize;
+            if n < 26 {
+                return None;
+            }
+            let mut key = [0u8; 26];
+            key.copy_from_slice(&buf[..26]);
+            Some(key)
+        };
+        let gid = key_of(&mut chain, "font\\font.gid");
+        let exp = key_of(&mut chain, "font\\font.exp");
+        let count = [gid.is_some(), exp.is_some()]
+            .iter()
+            .filter(|&&b| b)
+            .count() as u32;
+        let (disabled, out_a) = match (&gid, &exp) {
+            (_, Some(k)) => {
+                let (a, _, _) = crate::glue::bngate::extract_key(k);
+                (crate::glue::bngate::bn_gate_disabled(count, k), a)
+            }
+            _ => (false, 0),
+        };
+        println!(
+            "BN-GATE disabled={disabled} count={count} outA=0x{out_a:02x} (E-0296 FUN_6f029ab0 记录域==2∧第二记录出参 A==0x13；enable=(r==0) 消费面=E-0166)"
+        );
+        disabled
+    };
     // 逐屏闭合审计（screen, events_registered, name_missed, textures_ok, textures_missing）。
     let mut audit: Vec<(u8, usize, usize, usize, usize)> = Vec::new();
     for &i in screenmgr::SUPPORTED_SCREENS.iter() {
@@ -545,6 +578,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             None,
             None,
             None,
+            menu_bn_gate,
         );
         let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
         let textures = slot.list.textures.len();
@@ -657,43 +691,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         hover_frame: None,
         pressed_frame: None,
         exit_requested: false,
-        bn_buttons_disabled: false,
+        bn_buttons_disabled: menu_bn_gate,
         prefs_store,
     };
 
-    // 6a. BN 可用门（E-0296×E-0166 消费刀）：font.gid/font.exp 双记录解码
-    //     （E-0232 codec）→ 提取器（FUN_6f029ab0 asm 级转录）→ 出参 A==0x13
-    //     ⇒ BN/Realm 按钮禁用。任一档缺席=计数<2 ⇒ 门 0（不猜）。
-    {
-        let key_of = |chain: &mut ArchiveChain, name: &str| -> Option<[u8; 26]> {
-            let mut buf = chain_read(chain, &gamedir, name).ok()?;
-            let gate = crate::loader::shelltail::gate_prng_key(0x150b);
-            let n = crate::loadsrc::codec::decode_record(&mut buf, &gate).ok()? as usize;
-            if n < 26 {
-                return None;
-            }
-            let mut key = [0u8; 26];
-            key.copy_from_slice(&buf[..26]);
-            Some(key)
-        };
-        let gid = key_of(&mut menu.chain, "font\\font.gid");
-        let exp = key_of(&mut menu.chain, "font\\font.exp");
-        let count = [gid.is_some(), exp.is_some()]
-            .iter()
-            .filter(|&&b| b)
-            .count() as u32;
-        let (disabled, out_a) = match (&gid, &exp) {
-            (_, Some(k)) => {
-                let (a, _, _) = crate::glue::bngate::extract_key(k);
-                (crate::glue::bngate::bn_gate_disabled(count, k), a)
-            }
-            _ => (false, 0),
-        };
-        menu.bn_buttons_disabled = disabled;
-        println!(
-            "BN-GATE disabled={disabled} count={count} outA=0x{out_a:02x} (E-0296 FUN_6f029ab0 记录域==2∧第二记录出参 A==0x13；enable=(r==0) 消费面=E-0166)"
-        );
-    }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
     //    →键值→.mdx 开档→MDLX 解析，独立实例+帧矩形+安装参形+显隐；三层
@@ -846,6 +847,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                 menu.logo.as_ref(),
                 None,
                 None,
+                menu.bn_buttons_disabled,
             );
         }
     }

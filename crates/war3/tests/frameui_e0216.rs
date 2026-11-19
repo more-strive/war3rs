@@ -532,3 +532,77 @@ fn offscreen_real_tree_pixel_anchors() {
         );
     }
 }
+
+/// BN 门禁用视觉面（w32 刀 A·E-0209② 四态背板消费+E-0166/E-0296 门）：
+/// RealmButton 禁用 ⇒ CONTROL 绑定面换绑 `ControlDisabledBackdrop`——
+/// 禁用纹理组（bnet-mainmenu-options-disabled.blp +
+/// GlueScreen-Button2-BackdropBorder-Disabled.blp）入表；常态纹理组
+/// （-up/-Border）自表退场（Realm 面独占该组——语料锚）。
+#[test]
+fn bn_gate_disabled_backdrop_face_swap() {
+    let Some((tree, arena, root)) = menu_chain() else {
+        return;
+    };
+    let realm = arena
+        .find_child("RealmButton")
+        .expect("RealmButton 帧在树（语料 MainMenu.fdf L100）");
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let normal = war3::render::walk_screen(&arena, &tree, root, host, 800.0, |node| {
+        war3::render::backdrop_background(node).map(str::to_owned)
+    });
+    let disabled = war3::render::walk_screen_with_state(
+        &arena,
+        &tree,
+        root,
+        host,
+        800.0,
+        |node| war3::render::backdrop_background(node).map(str::to_owned),
+        &[realm],
+    );
+    // 常态：Realm 面=up/Border 组；无 disabled 组。
+    assert!(
+        normal
+            .textures
+            .iter()
+            .any(|t| t.ends_with("bnet-mainmenu-options-up.blp")),
+        "常态面=options-up（语料 RealmButtonBackdropTemplate）"
+    );
+    assert!(
+        !normal
+            .textures
+            .iter()
+            .any(|t| t.contains("disabled")),
+        "常态无禁用组"
+    );
+    // 禁用：disabled 组入表；Realm 独占的 up/Border 组退场（换绑=纹理差量）。
+    assert!(
+        disabled
+            .textures
+            .iter()
+            .any(|t| t.ends_with("bnet-mainmenu-options-disabled.blp")),
+        "禁用面=options-disabled（语料 RealmButtonDisabledBackdropTemplate）"
+    );
+    assert!(
+        disabled
+            .textures
+            .iter()
+            .any(|t| t.ends_with("GlueScreen-Button2-BackdropBorder-Disabled.blp")),
+        "禁用边框=Button2-BackdropBorder-Disabled"
+    );
+    assert!(
+        !disabled
+            .textures
+            .iter()
+            .any(|t| t.ends_with("bnet-mainmenu-options-up.blp")),
+        "换绑后常态背景退场（Realm 面独占该组=语料锚）"
+    );
+    assert!(
+        !disabled
+            .textures
+            .iter()
+            .any(|t| t.ends_with("GlueScreen-Button2-BackdropBorder.blp")),
+        "换绑后常态边框退场"
+    );
+}

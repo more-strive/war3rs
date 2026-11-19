@@ -584,6 +584,7 @@ impl MenuRuntime {
                 logo: self_logo,
                 hover_frame,
                 pressed_frame,
+                bn_buttons_disabled,
                 ..
             } = self;
             if let Some(cur) = rt.mgr.current {
@@ -601,6 +602,7 @@ impl MenuRuntime {
                             self_logo.as_ref(),
                             hover_frame.filter(|(hs, _)| *hs == cur).map(|(_, hf)| hf),
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
+                            *bn_buttons_disabled,
                         );
                         merge_list(&mut list, slot.list.clone());
                     }
@@ -676,10 +678,27 @@ pub(super) fn walk_and_load(
     logo: Option<&LogoSprite>,
     hover: Option<crate::fdf::cframe::FrameId>,
     pressed: Option<crate::fdf::cframe::FrameId>,
+    bn_buttons_disabled: bool,
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
-    let mut list = walk_screen_pub(arena, tree, root, host, UI_SCALE);
+    // BN 门禁用控件帧集（E-0166×E-0296：MM 屏 BattleNetButton/RealmButton——
+    // 背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）。
+    let disabled_frames: Vec<crate::fdf::cframe::FrameId> = if screen == 2 && bn_buttons_disabled {
+        ["BattleNetButton", "RealmButton"]
+            .iter()
+            .filter_map(|n| arena.find_child(n))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut list = walk_screen_with_state_pub(arena, tree, root, host, UI_SCALE, &disabled_frames);
+    if verbose && !disabled_frames.is_empty() {
+        println!(
+            "BN-DISABLED-VIS frames={} (E-0209② 四态背板禁用面换绑+E-0275⑤ 文字灰化)",
+            disabled_frames.len()
+        );
+    }
     // Logo 精灵 quad（E-0124 L12 SPRITE "WarCraftIIILogo"——MainMenu 屏；
     // 声明序首子 ⇒ quad 序最前〔painter 序〕；uv=[0,0,1,1]=模型 authored
     // UVAS 0 四角全铺〔结构锚〕；纹理载荷经下方 load_cache_misses 统一
@@ -871,9 +890,21 @@ pub(super) fn walk_screen_pub(
     host: LayoutRect,
     scale: f32,
 ) -> DrawList {
-    crate::render::walk_screen(arena, tree, root, host, scale, |n| {
+    walk_screen_with_state_pub(arena, tree, root, host, scale, &[])
+}
+
+/// [`walk_screen_pub`] 带控件禁用态（E-0209② 四态背板消费面）。
+pub(super) fn walk_screen_with_state_pub(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    scale: f32,
+    disabled: &[FrameId],
+) -> DrawList {
+    crate::render::walk_screen_with_state(arena, tree, root, host, scale, |n| {
         backdrop_background(n).map(str::to_owned)
-    })
+    }, disabled)
 }
 
 /// 纹理缓存补缺（缺失路径→链读+BLP 解码→mip0 载荷；失败=1×1 透明降级

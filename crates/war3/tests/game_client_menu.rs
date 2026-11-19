@@ -284,6 +284,10 @@ fn menu_bn_gate_disables_buttons() {
         ),
         "禁用控件点击=结构化拒绝不静默不下穿"
     );
+    assert!(
+        out.contains("BN-DISABLED-VIS frames=2"),
+        "禁用视觉面行（E-0209② 四态背板换绑+E-0275⑤ 文字灰化——w32 刀 A）"
+    );
 }
 
 /// 悬停/按压三态面（E-0275⑤ 消费·w30 刀7）：MM 屏悬停 SinglePlayerButton

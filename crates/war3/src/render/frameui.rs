@@ -129,18 +129,45 @@ pub fn backdrop_background(node: &Node) -> Option<&str> {
 
 /// `ControlBackdrop` 绑定名读取（CONTROL 族五连之一，E-0069 事实③
 /// 0x145-0x14a；语料形 `ControlBackdrop "ButtonBackdropTemplate"`——
-/// 按钮常态背景面帧名引用，同族 `ControlPushedBackdrop`/
-/// `ControlDisabledBackdrop`/`ControlMouseOverHighlight`=运行态切换绑定
-/// 〔切换机制未取证，不消费〕）。值取首个字符串字面。
+/// 按钮常态背景面帧名引用）。值取首个字符串字面。
 pub fn control_backdrop(node: &Node) -> Option<&str> {
+    control_state_backdrop(node, false)
+}
+
+/// CONTROL 族按态绑定名读取（E-0069③ 五连 0x145-0x14a）：常态=
+/// `ControlBackdrop`、禁用态=`ControlDisabledBackdrop`（切换机制=E-0209
+/// 未决② 收口：CONTROL 施加体四态门 def+0x170..0x17c + FUN_6f0be5a0(1,state)
+/// 四态背板预建〔每态建 CBackdropFrame 填满控件+隐藏存 +0x1bc..0x1c8〕+
+/// CButtonFrame 态机切态显隐——禁用态消费=禁用面子定义的纹理组）。
+/// Pushed/MouseOverHighlight 两态=按压/悬停面（按压域已有独立高亮承载，
+/// 本面沿留不消费）。值取首个字符串字面。
+pub fn control_state_backdrop(node: &Node, disabled: bool) -> Option<&str> {
+    let prop = if disabled {
+        "ControlDisabledBackdrop"
+    } else {
+        "ControlBackdrop"
+    };
     node.properties
         .iter()
-        .find(|p| p.name == "ControlBackdrop")
+        .find(|p| p.name == prop)
         .and_then(|p| p.values.first())
         .and_then(|v| match v {
             crate::fdf::Value::Str(s) => Some(s.as_str()),
             _ => None,
         })
+}
+
+/// 本帧或其祖先∈禁用集（同 [`crate::render::atlas`] 悬停父链判定的
+/// 禁用域镜像——CControl 使能位经子链传播面）。
+fn frame_in_set(arena: &FrameArena, id: FrameId, set: &[FrameId]) -> bool {
+    let mut cur = Some(id);
+    while let Some(c) = cur {
+        if set.contains(&c) {
+            return true;
+        }
+        cur = arena.body(c).parent;
+    }
+    false
 }
 
 // ─────────────────────────
@@ -376,6 +403,22 @@ pub fn walk_screen(
     ui_scale: f32,
     texture_of: impl Fn(&Node) -> Option<String>,
 ) -> DrawList {
+    walk_screen_with_state(arena, tree, root, host_rect, ui_scale, texture_of, &[])
+}
+
+/// [`walk_screen`] 带控件禁用态入参（E-0209② 四态背板消费面+E-0166/E-0296
+/// BN 门）：`disabled`＝禁用控件帧集（含子帧经父链继承判定）；禁用控件的
+/// CONTROL 族绑定面自常态 `ControlBackdrop` 切换为 `ControlDisabledBackdrop`
+/// （原版=四态预建背板切显隐——本层以同几何面帧换绑承载，纹理组即差量）。
+pub fn walk_screen_with_state(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+) -> DrawList {
     let mut solver = LayoutSolver::new(arena, tree, ui_scale);
     // 根矩形＝宿主矩形（不再求值根自身布局输入）。
     solver.solved.insert(root, Some(host_rect));
@@ -386,6 +429,7 @@ pub fn walk_screen(
         host: host_rect,
         texture_of: &texture_of,
         out: &mut out,
+        disabled,
     };
     walker.frame(root, clip);
     out
@@ -439,6 +483,8 @@ struct FrameWalker<'a, 'b, F> {
     host: LayoutRect,
     texture_of: &'a F,
     out: &'a mut DrawList,
+    /// 禁用控件帧集（E-0209② 四态背板消费面——CONTROL 绑定面按态换绑）。
+    disabled: &'a [FrameId],
 }
 
 impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
@@ -536,20 +582,23 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         }
     }
 
-    /// CONTROL 族 `ControlBackdrop` 绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何）：
-    /// owner 的常态背景面＝属性名引用的**子帧**（FDF 子帧形态不承载布局——
-    /// 原版侧背景面非独立布局帧：片元工厂四锚对宿主 `bd8a0`/insets、直发轨
-    /// `FUN_6f0a4cd0` 宿主矩形尺寸驱动，几何恒取宿主帧矩形）。面帧自身布局
-    /// 可解的罕见形由其自身走查发射（既有通例），此处只补无布局面帧——防
-    /// 双重发射。Pushed/Disabled/MouseOverHighlight 三态绑定=运行态切换面
-    /// （机制未取证）不消费，沿留。
+    /// CONTROL 族绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何；态选择=E-0209②
+    /// 四态机制消费）：owner 的背景面＝属性名引用的**子帧**（FDF 子帧形态
+    /// 不承载布局——原版侧背景面非独立布局帧：片元工厂四锚对宿主
+    /// `bd8a0`/insets、直发轨 `FUN_6f0a4cd0` 宿主矩形尺寸驱动，几何恒取
+    /// 宿主帧矩形）。**禁用控件**（本帧或祖先在 `disabled` 集）换绑
+    /// `ControlDisabledBackdrop` 面（原版=FUN_6f0be5a0 四态预建背板切显隐；
+    /// 本层同几何面换绑承载——纹理组即差量；Pushed/MouseOverHighlight
+    /// 两态沿留不消费）。面帧自身布局可解的罕见形由其自身走查发射（既有
+    /// 通例），此处只补无布局面帧——防双重发射。
     fn control_backdrop_face_node(&mut self, id: FrameId) -> Option<&'b Node> {
+        let arena = self.solver.arena;
+        let disabled = frame_in_set(arena, id, self.disabled);
         let name = self
             .solver
             .node_of_frame(id)
-            .and_then(control_backdrop)
+            .and_then(|n| control_state_backdrop(n, disabled))
             .map(str::to_owned)?;
-        let arena = self.solver.arena;
         let face_frame = arena
             .children(id)
             .into_iter()

@@ -155,11 +155,11 @@ pub use frameui::{
     glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
     layout_px_rects, modulated_white_color, run_texture_indices, run_texture_indices_into,
     split_file_band, text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized,
-    texture_runs, texture_runs_into, walk_screen, BackdropFace, BorderPiece, BorderPieceQuad,
-    DrawList, DrawQuad, FramePipeline, FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs,
-    TextureRun, BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z,
-    MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK,
-    SLOT9_GUARD_VISIBLE_MASK,
+    texture_runs, texture_runs_into, walk_screen, walk_screen_with_state, BackdropFace,
+    BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
+    GlyphEmitSlot, GlyphProvider, NoGlyphs, TextureRun, BORDER_PIECE_ORDER,
+    GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
+    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
 pub use model3d::{

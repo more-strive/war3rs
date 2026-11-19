@@ -118,10 +118,7 @@ impl<'a> AtlasGlyphProvider<'a> {
     }
 
     /// 声明第二 face（CJK 接管面——与主 face 共享图集：键 bit31 tagging）。
-    pub fn with_cjk_cache(
-        mut self,
-        cjk: &'a RefCell<GlyphCache<'static>>,
-    ) -> Self {
+    pub fn with_cjk_cache(mut self, cjk: &'a RefCell<GlyphCache<'static>>) -> Self {
         self.cjk_cache = Some(cjk);
         self
     }
@@ -372,6 +369,35 @@ pub fn emit_screen_text_quads(
     hover: Option<FrameId>,
     pressed: Option<FrameId>,
 ) -> ScreenTextEmit {
+    emit_screen_text_quads_with_state(
+        arena,
+        tree,
+        root,
+        host,
+        ui_scale,
+        y_scale,
+        provider,
+        hover,
+        pressed,
+        &[],
+    )
+}
+
+/// [`emit_screen_text_quads`] 带控件禁用态入参（E-0275⑤ 槽66 三态真值表
+/// 非激活支消费面）：`disabled`＝禁用控件帧集（本帧或祖先∈集=域A
+/// ACTIVE 清——非激活 ∧ 无 0x80 施加位 ⇒ 主色灰化 `gray_out`）。
+pub fn emit_screen_text_quads_with_state(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &AtlasGlyphProvider<'_>,
+    hover: Option<FrameId>,
+    pressed: Option<FrameId>,
+    disabled: &[FrameId],
+) -> ScreenTextEmit {
     let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
     let mut out = ScreenTextEmit::default();
@@ -384,6 +410,7 @@ pub fn emit_screen_text_quads(
         provider,
         hover,
         pressed,
+        disabled,
         &mut out,
     );
     out
@@ -391,6 +418,20 @@ pub fn emit_screen_text_quads(
 
 /// 帧或其祖先==悬停目标（E-0275⑤ 域A 0x10 悬停位输入：命中目标=注册
 /// 控件帧；TEXT 子帧经父链继承高亮——槽66 重建域A 位的帧树传播面）。
+/// 本帧或其祖先∈禁用集（E-0275⑤ 域A ACTIVE 位清的输入面——CControl
+/// 使能位经子链传播；禁用集=调用方按控件域求值，如 MM 屏 BN/Realm
+/// 〔E-0166/E-0296〕）。
+fn disabled_frame(arena: &FrameArena, id: FrameId, disabled: &[FrameId]) -> bool {
+    let mut cur = Some(id);
+    while let Some(c) = cur {
+        if disabled.contains(&c) {
+            return true;
+        }
+        cur = arena.body(c).parent;
+    }
+    false
+}
+
 fn frame_under_hover(arena: &FrameArena, id: FrameId, hover: Option<FrameId>) -> bool {
     let Some(target) = hover else { return false };
     let mut cur = Some(id);
@@ -548,6 +589,7 @@ fn emit_frame(
     provider: &AtlasGlyphProvider<'_>,
     hover: Option<FrameId>,
     pressed: Option<FrameId>,
+    disabled: &[FrameId],
     out: &mut ScreenTextEmit,
 ) {
     let body = solver.arena.body(id);
@@ -572,17 +614,21 @@ fn emit_frame(
                     if params.highlight.is_some() || params.disabled.is_some() {
                         out.frames_hilite_declared += 1;
                     }
-                    let a_cur = crate::glue::ctrlrt::domain_a::ACTIVE
-                        | if frame_under_hover(solver.arena, id, hover) {
-                            crate::glue::ctrlrt::domain_a::HOVER
-                        } else {
-                            0
-                        }
-                        | if frame_under_hover(solver.arena, id, pressed) {
-                            crate::glue::ctrlrt::domain_a::PRESSED
-                        } else {
-                            0
-                        };
+                    let a_cur = if disabled_frame(solver.arena, id, disabled) {
+                        // 禁用控件=域A ACTIVE 清（E-0275⑤ 真值表非激活支；
+                        // E-0166/E-0296 BN 门消费——灰化文字面）。
+                        0
+                    } else {
+                        crate::glue::ctrlrt::domain_a::ACTIVE
+                    } | if frame_under_hover(solver.arena, id, hover) {
+                        crate::glue::ctrlrt::domain_a::HOVER
+                    } else {
+                        0
+                    } | if frame_under_hover(solver.arena, id, pressed) {
+                        crate::glue::ctrlrt::domain_a::PRESSED
+                    } else {
+                        0
+                    };
                     let b_cur = if params.highlight.is_some() {
                         crate::font::statecolor::DOMAIN_B_CUSTOM_COLOR_PRESENT
                     } else {
@@ -590,29 +636,29 @@ fn emit_frame(
                     };
                     let colors = crate::font::statecolor::TextRuntimeColors {
                         color: crate::font::statecolor::pack_argb(
-                            params.color[0], params.color[1], params.color[2], params.color[3],
+                            params.color[0],
+                            params.color[1],
+                            params.color[2],
+                            params.color[3],
                         ),
                         highlight: params
                             .highlight
-                            .map(|c| {
-                                crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3])
-                            })
+                            .map(|c| crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3]))
                             .unwrap_or(
-                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT
-                                    .highlight,
+                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT.highlight,
                             ),
                         disabled: params
                             .disabled
-                            .map(|c| {
-                                crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3])
-                            })
+                            .map(|c| crate::font::statecolor::pack_argb(c[0], c[1], c[2], c[3]))
                             .unwrap_or(
-                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT
-                                    .disabled,
+                                crate::font::statecolor::TextRuntimeColors::CTOR_DEFAULT.disabled,
                             ),
                     };
                     let selection = crate::font::statecolor::select_state_color(
-                        a_cur, b_cur, params.font_flags, &colors,
+                        a_cur,
+                        b_cur,
+                        params.font_flags,
+                        &colors,
                     );
                     let color = match selection {
                         crate::font::statecolor::StateColorSelection::Highlight { argb }
@@ -695,7 +741,9 @@ fn emit_frame(
     }
     let children = solver.arena.children(id);
     for child in children {
-        emit_frame(solver, child, host, ui_scale, y_scale, provider, hover, pressed, out);
+        emit_frame(
+            solver, child, host, ui_scale, y_scale, provider, hover, pressed, disabled, out,
+        );
     }
 }
 
