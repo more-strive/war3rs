@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0297 i——入带通道+相机域转换站（w34 R19；E-0297 增补未决⑤⑥ 收口批）：①FUN_6f762cd0=FUN_6f76c710 注册表补登记支（条目记录创建端——装载记录平移值供给链上游）；②0x6f136250/0x6f13ef60=相机记录拷贝算子 FUN_6f19b660 两 caller（CAMS 节点域→相机记录域 +0x114/+0xcc/+0xac 转换站——E-0295 未决③ 残余）；③xrefs 0x6f765130=4CC 分派器数据引用（回调表注册点=内容对象打标/装载发起方——未决⑤）；④procedure_callers 0x6f762cd0。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f762cd0", "0x6f136250", "0x6f13ef60"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f765130" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f762cd0" } }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0297 k——菜单入带容器双体（w34 R19 终批；E-0297 未决⑤ 收口）：FUN_6f2e8b40/FUN_6f2e8c40=FUN_6f765130 xrefs 四连站容器（每体两站=菜单入场族）——内容安装完成回调注册处+装载记录（条目平移 3 dword）供给端。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f2e8b40", "0x6f2e8c40"] } }
+ ]
+}

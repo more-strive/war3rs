@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0297 m——FUN_6f765130 剩余 xref 簇定位（w34 R19 终批；E-0297 未决⑤）：0x6f6a0b2e/0x6f6a0dc0/0x6f6a0f8e/0x6f6a5b3a 四连簇（同 0x6f6a0 带肖像四站同型）+0x6f2edd97——resolve_containing_procedure×5 定容器（菜单带 spawn 安装终候选）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6a0b2e" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6a0dc0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6a0f8e" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6a5b3a" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2edd97" } }
+ ]
+}

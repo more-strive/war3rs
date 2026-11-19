@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0297 n——spawn 安装容器五体（w34 R19 收口批；E-0297 未决⑤）：0x6f6a0b10/0x6f6a0d80/0x6f6a0f60/0x6f6a59e0（四连簇容器）+0x6f2edd80（glue 带容器）——菜单带 spawn 注册终站（条目平移值供给端）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6a0b10", "0x6f6a0d80", "0x6f6a0f60", "0x6f6a59e0", "0x6f2edd80"] } }
+ ]
+}

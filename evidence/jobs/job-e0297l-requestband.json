@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0297 l——装载记录供给端终批（w34 R19；E-0297 未决⑤ 收口）：①FUN_6f6a7730/7760/7700=FUN_6f2e8b40/c40 容器内异步请求三连（实参 (8,1,FUN_6f765130)——装载记录=条目平移 3 dword 供给端候选）；②FUN_6f2c07c0=glue 域 getter（+0x33c=版本名表基域）；③FUN_6f2c1760=版本名解析器（buf 0x104——四站资产名真值面）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6a7730", "0x6f6a7760", "0x6f6a7700", "0x6f2c07c0", "0x6f2c1760"] } }
+ ]
+}

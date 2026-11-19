@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0297 j——菜单入带四连站+建档体（w34 R19 续；E-0297 未决⑤ 收口）：①resolve_containing_procedure×4（0x6f2e8b8f/bbf/c9a/cca——FUN_6f765130 xrefs 中唯一四连簇=菜单入场族容器）；②batch_decompile 0x6f7696d0（CSpawnModel 文件建档体）+0x6f75f6d0（档解析体——条目定位值供给端）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e8b8f" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e8bbf" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e8c9a" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e8cca" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f7696d0", "0x6f75f6d0"] } }
+ ]
+}
