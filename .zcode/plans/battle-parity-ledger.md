@@ -341,3 +341,21 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   后续操作仍命中=泵未跑行为）；GroupRecord/LocationRecord 加旗标域
   +groups() 读面。jass_enum_rng_e0269 两测翻转 19/19；melee/e2e 复跑绿。
 - 登记：e0292.md 消费注记二+索引行。
+
+
+### 收刀（2026-11-19 w36 对局纵深窗）
+
+- 三刀落 main：e8031df2（B7 判读+消费双刀——E-0219 typed 分派定谳+
+  未决③收口+极性双勘误+走查器/ReplayPlayback 全流解锁 2781/0）→
+  25c72b1c（B8 面⑥ TypedUnitCount 递归计数真臂+**补检动作环全通
+  里程碑** frontier=None 2782/0）→ 53089685（E-0292 槽族延迟请求对齐
+  2782/0；两次 rebase 撞 w34/w35 在途提交零冲突）。
+- 取证账：补证四小批全 JSON 数组零 isError（e0219h2 19 调/h3 9 调/
+  h4 3 调/e0278m 7 调）；判读起点全在库复用（e2219e 98d0/e0219d16
+  abc0 asm/e0278b 三体）——查库先行纪律执行。
+- 坑复发×1：heredoc/内联双引号反引号 bash 吞字（e0292.md 尾段被
+  command substitution 削——当场发现修复；配方=一律 Write 脚本）。
+- 沿留（下一窗入口）：B7 u9（Cache<97> 内容生产方→Recorder 0x22
+  回写接线）/u8（0x30/0x31 元素读器 6f83eaa0/6f83eac0）/u10；B8 补检
+  环全通后下一推进=延长 e2e 帧窗或深局 native 面；备选 E-0284
+  G6/G8/G11/G12（w25 声明带）。
