@@ -77,6 +77,8 @@ pub mod gluemgr;
 pub mod hostface;
 pub mod ingame;
 pub mod lansession;
+// U-NAV-4 消费建模：CLoading 装载帧泵执行面（E-0271③④+E-0238⑦）。
+pub mod loadingpump;
 // E-0277 消费刀：列表滚动泵链（首行计算/选择域状态机/行命中/事件 6·8）。
 pub mod listscroll;
 pub mod mousehit;
