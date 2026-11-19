@@ -228,3 +228,24 @@ entity_*/ground_pass/camview/viewport_station 等 station 族。
 - **实现范围**：纯取证零行为码。
 - **验证**：raw 10 份 sha256 入档；索引纪律由 evidence_index_format 回归
   （提交前随全量跑）。
+
+
+### w35 第 2 轮（2026-11-19）＝消费刀①：E-0298 覆盖字节源落码
+
+- **目标**：C2 收口第一面——真图覆盖字节生产端（wpm→E-0282 桶分组
+  装配字节输入），消费 E-0298 事实⑥⑦+E-0249 面②（E-0298 取证轮产出）。
+- **证据**：E-0298（消费注记二）；零新 job（写码轮纪律）。
+- **实现**：mapload WpmGrid/parse_wpm_grid（@16 数据直读）+
+  terrain_overlay 增补（wpm_byte_pathing_flags 位映射/PathingDwordGrid/
+  fold_coverage_byte 两段式折叠/overlay_coverage_from_wpm/
+  OverlaySubgrid+subgrid_corner_world·z+build_subgrid 装配核维度化）。
+- **验证**：render_terrain_overlay_wpm_e0298 7/7——三图 wpm 直读锚
+  （BootyBay 294928/768×384/IceCrown 589840/768×768/Forestwalk
+  409616/640×640；16+w×h=文件长+wpm 维=(w−1)×4×(h−1)×4 双等式；
+  bit5 三图全零=语料域事实；非空桶集={4,12,14,16}）+GPU WARP==CPU
+  oracle 位级+双跑同哈希+跨图互异（帧哈希 8e1aa4c2…/fb3b4201…/
+  00658e64…）；全量 ./war3rs.ps1 test 见收刀记录。
+- **缺陷修正**：fold 首版单遍流式在特标后现于 plane0 时漏剔——两段式
+  直译修（引擎读方=全平面收集特标后折叠）。
+- **未决**：两网格桥接（E-0298 未决①）+桶选择 gate 实参（未决②）+
+  引擎类实参=「原版路径显示外观」声明前置；z=flat+level 支沿留。

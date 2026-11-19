@@ -651,6 +651,41 @@ pub fn parse_wpm(buf: &[u8]) -> Option<WpmHeader> {
     })
 }
 
+/// war3map.wpm 路径图网格（E-0298 事实⑥：FUN_6f02f680 读序——魔数 u32
+/// →版本 u32 @4（读后不校验）→宽 u32 @8→高 u32 @12→`w×h` 字节数据
+/// 自 @16；BootyBay @8/@12={768,384}=（w3e w−1）×4×（h−1）×4 子格域）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WpmGrid {
+    /// @4（读后不校验域——六图恒 0）。
+    pub version: u32,
+    /// @8 宽（子格数；=（w3e 宽−1）×4）。
+    pub width: u32,
+    /// @12 高（子格数；=（w3e 高−1）×4）。
+    pub height: u32,
+    /// @16 起逐子格 1 字节（行主序；位语义=E-0298 装载位映射消费面）。
+    pub cells: Vec<u8>,
+}
+
+/// wpm 网格解码（头四域+数据直读；数据不足/零维=None）。
+pub fn parse_wpm_grid(buf: &[u8]) -> Option<WpmGrid> {
+    if buf.len() < 16 || buf[..4] != WPM_MAGIC {
+        return None;
+    }
+    fn u32at(b: &[u8], o: usize) -> Option<u32> {
+        Some(u32::from_le_bytes(b.get(o..o + 4)?.try_into().ok()?))
+    }
+    let width = u32at(buf, 8)?;
+    let height = u32at(buf, 12)?;
+    let count = width.checked_mul(height)? as usize;
+    let cells = buf.get(16..16 + count)?.to_vec();
+    Some(WpmGrid {
+        version: u32at(buf, 4)?,
+        width,
+        height,
+        cells,
+    })
+}
+
 /// 对象数据修改文件头（w3u 单位/w3b 可破坏物/w3d 能力/w3a 技能/w3q 升级
 /// 通用样式：version@0 + 段计数@4 + 首记录 orig 4CC@8）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

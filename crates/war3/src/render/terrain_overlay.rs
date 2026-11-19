@@ -14,8 +14,9 @@
 //!   后高度；UV 域=世界 xy（逐 tile UV 映射=R-G1 沿留——本验证面=中心
 //!   纹素采样，见下）。
 //! - **E-0252 ②（桶判别）**：`bucket_of_coverage_byte[_dirty]`
-//!   （terrain_blend 单源；覆盖字节=FUN_6f726960 抽取域——子格覆盖网格
-//!   w3e 写方未证=E-0249 R6，**调用方显式供给**）。
+//!   （terrain_blend 单源；覆盖字节=FUN_6f726960 抽取域——**E-0298 收口**：
+//!   w3e 写方假说证伪，装载字节源=war3map.wpm 位映射
+//!   [`overlay_coverage_from_wpm`]；运行期戳记域=footprint/blight）。
 //! - **E-0268 面②/E-0249**：两层 z 分离常量对——覆盖层 `+2.0`
 //!   （[`OVERLAY_Z_OFFSET`] ground_pass 单源）/cell pass `+2.5`；
 //!   「cell 地面 pass=纯色」定谳维持（本通道=非 cell pass 贴图）。
@@ -105,6 +106,157 @@ impl OverlayCoverage {
     }
 }
 
+// ── 覆盖字节源（E-0298 事实⑥⑦：wpm 装载位映射+读方折叠） ──
+
+/// wpm 装载体（war3map.wpm→路径网格；E-0298 事实⑥）。
+pub const FN_WPM_LOADER: u32 = 0x6f02_f680;
+/// 覆盖字节读方（gate 位选平面+OR 折叠；E-0298 事实⑦）。
+pub const FN_COVERAGE_READER: u32 = 0x6f72_6960;
+/// 覆盖字节写方（首个 gate 命中平面整字节替换；E-0298 事实⑦）。
+pub const FN_COVERAGE_WRITER: u32 = 0x6f73_7a70;
+
+/// wpm 字节位 → 路径网格 dword（byte3 平面）旗标 |= 表
+/// （FUN_6f02f680 逐子格位映射直译；bit7∨(bit1∧bit6) 复合支=追加）。
+pub fn wpm_byte_pathing_flags(byte: u8) -> u32 {
+    let mut d = 0u32;
+    if byte & 0x02 != 0 {
+        d |= 0x1300_0000;
+    }
+    if byte & 0x04 != 0 {
+        d |= 0x0500_0000;
+    }
+    if byte & 0x08 != 0 {
+        d |= 0x0900_0000;
+    }
+    if byte & 0x20 != 0 {
+        d |= 0x2000_0000;
+    }
+    if byte & 0x40 != 0 {
+        d |= 0x4100_0000;
+    }
+    if byte & 0x80 != 0 || byte & 0x42 == 0x42 {
+        d |= 0x8100_0000;
+    }
+    d
+}
+
+/// 装载态路径网格（4B/子格 dword；E-0298 事实⑥——FUN_6f02f680 装载
+/// 形：逐子格 `dword |= wpm_byte_pathing_flags(byte)`，余平面零）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathingDwordGrid {
+    pub width: u32,
+    pub height: u32,
+    /// 逐子格 dword（行主序；plane3=装载旗标，plane0..2=运行期戳记域）。
+    pub cells: Vec<u32>,
+}
+
+impl PathingDwordGrid {
+    /// wpm 网格 → 路径网格（装载位映射直译）。
+    pub fn from_wpm(grid: &crate::mapload::WpmGrid) -> Self {
+        Self {
+            width: grid.width,
+            height: grid.height,
+            cells: grid
+                .cells
+                .iter()
+                .map(|&b| wpm_byte_pathing_flags(b))
+                .collect(),
+        }
+    }
+}
+
+/// 覆盖字节抽取（FUN_6f726960 折叠语义直译，E-0298 事实⑦）：
+/// gate 位选参与平面（描述符 gate {1,2,4,8}=plane 0..3）；各选中平面
+/// 字节 `(dword&mask)>>shift`；**任一选中平面 bit0x40→平面 0 剔除**
+/// （两段式：特标跨全选中平面收集后折叠——plane0 先读后剔）；
+/// 选中平面字节 OR 折叠单字节。
+pub fn fold_coverage_byte(dword: u32, gate: u32) -> u8 {
+    const SHIFTS: [u32; 4] = [0, 8, 16, 24];
+    let mut bytes = [0u8; 4];
+    let mut special = false;
+    for (i, &g) in [1u32, 2, 4, 8].iter().enumerate() {
+        if g & gate == 0 {
+            continue;
+        }
+        let b = ((dword >> SHIFTS[i]) & 0xff) as u8;
+        bytes[i] = b;
+        if b & 0x40 != 0 {
+            special = true;
+        }
+    }
+    let plane0 = if special { 0 } else { bytes[0] };
+    plane0 | bytes[1] | bytes[2] | bytes[3]
+}
+
+/// wpm → 既有桶分组装配字节输入（装载态消费端单一源）。
+///
+/// `gate`=读方平面选择（桶选择器 gate 实参=E-0298 未决②——**调用方
+/// 显式供给**；装载态 plane0..2=0，gate 全平面 {0xf} 与 plane3-only
+/// {0x8} 同值）。`alternate`/`dirty_version`=桶判别支显式供给。
+pub fn overlay_coverage_from_wpm(
+    grid: &crate::mapload::WpmGrid,
+    gate: u32,
+    alternate: bool,
+    dirty_version: bool,
+) -> OverlayCoverage {
+    let pathing = PathingDwordGrid::from_wpm(grid);
+    OverlayCoverage {
+        bytes: pathing
+            .cells
+            .iter()
+            .map(|&d| fold_coverage_byte(d, gate))
+            .collect(),
+        alternate,
+        dirty_version,
+    }
+}
+
+/// 子格网格域（E-0249 事实E：FUN_6f7178d0 顶点网格=每 cell 4×4 细分；
+/// W4=(w3e 宽−1)×4、H4=(w3e 高−1)×4——wpm 网格同维，E-0298 事实⑥对合）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverlaySubgrid {
+    pub width: u32,
+    pub height: u32,
+}
+
+impl OverlaySubgrid {
+    /// w3e 宽高（读侧原值）→子格域。
+    pub fn from_w3e_dims(w3e_width: u32, w3e_height: u32) -> Self {
+        Self {
+            width: w3e_width.saturating_sub(1) * 4,
+            height: w3e_height.saturating_sub(1) * 4,
+        }
+    }
+}
+
+/// 子格角点世界坐标（E-0249 事实E FUN_6f7329a0：
+/// `x=(col%4)×32.0+角点世界 x`；角点世界 x=origin+cell×128）。
+pub fn subgrid_corner_world(origin: (f32, f32), sx: u32, sy: u32) -> (f32, f32) {
+    let x = origin.0 + (sx / 4) as f32 * 128.0 + (sx % 4) as f32 * 32.0;
+    let y = origin.1 + (sy / 4) as f32 * 128.0 + (sy % 4) as f32 * 32.0;
+    (x, y)
+}
+
+/// 子格角点 z 采样（FUN_6f7178d0 顶点域：`z=FUN_6f71f0c0(x,y,7)+2.0`；
+/// [`TerrainZModel::sample`]=flat+level 支承载——cliff 角加成/附加层=
+/// E-0281 刀2 既有残差口径；+2.0=OVERLAY_Z_OFFSET 由装配侧施加，本
+/// 函数返回**不含**分离偏移的采样值。`origin`=w3e 头双 float 原点
+/// （`TerrainRenderData::tail10` 位型，调用方显式供给）。
+pub fn subgrid_corner_z(
+    z_model: &super::world_scene::TerrainZModel,
+    origin: (f32, f32),
+    subgrid: OverlaySubgrid,
+) -> Vec<f32> {
+    let mut out = Vec::with_capacity((subgrid.width as usize + 1) * (subgrid.height as usize + 1));
+    for sy in 0..=subgrid.height {
+        for sx in 0..=subgrid.width {
+            let (x, y) = subgrid_corner_world(origin, sx, sy);
+            out.push(z_model.sample(x, y).unwrap_or(0.0));
+        }
+    }
+    out
+}
+
 /// 角点源（高度与 rec+0x10 12B——E-0249/E-0252 在库算术的调用方注入面；
 /// 索引=角点序 `row×(width+1)+col`，同 FUN_6f718a70 角点寻址形）。
 #[derive(Debug, Clone)]
@@ -163,21 +315,49 @@ impl TerrainOverlayMesh {
         coverage: &OverlayCoverage,
         corners: &OverlayCornerSources<'_>,
     ) -> Result<Self, OverlayMeshError> {
-        let tiles = (mesh.width as usize) * (mesh.height as usize);
+        Self::assemble(mesh.width, mesh.height, mesh.layout, coverage, corners)
+    }
+
+    /// 子格域装配（同装配核；子格网格=行主序 wpm 同维——覆盖字节=
+    /// [`overlay_coverage_from_wpm`] 产出，角点 z=[`subgrid_corner_z`]）。
+    pub fn build_subgrid(
+        subgrid: OverlaySubgrid,
+        coverage: &OverlayCoverage,
+        corners: &OverlayCornerSources<'_>,
+    ) -> Result<Self, OverlayMeshError> {
+        Self::assemble(
+            subgrid.width,
+            subgrid.height,
+            super::terrain_mesh::TileLayout::RowMajor,
+            coverage,
+            corners,
+        )
+    }
+
+    /// 装配核（维度无关；pos=格点整数坐标——验证面编码，见模块文档
+    /// 工程绑定 1）。
+    fn assemble(
+        width: u32,
+        height: u32,
+        layout: super::terrain_mesh::TileLayout,
+        coverage: &OverlayCoverage,
+        corners: &OverlayCornerSources<'_>,
+    ) -> Result<Self, OverlayMeshError> {
+        let tiles = (width as usize) * (height as usize);
         if coverage.bytes.len() != tiles {
             return Err(OverlayMeshError::CoverageLen {
                 got: coverage.bytes.len(),
                 expect: tiles,
             });
         }
-        let corner_count = (mesh.width as usize + 1) * (mesh.height as usize + 1);
+        let corner_count = (width as usize + 1) * (height as usize + 1);
         if corners.z.len() != corner_count || corners.attrs.len() != corner_count {
             return Err(OverlayMeshError::CornerLen {
                 got: corners.z.len().min(corners.attrs.len()),
                 expect: corner_count,
             });
         }
-        let stride = mesh.width as usize + 1;
+        let stride = width as usize + 1;
         let mut vertices = Vec::new();
         let mut bucket_indices = vec![Vec::new(); OVERLAY_BUCKET_COUNT];
         let mut tile_buckets = Vec::with_capacity(tiles);
@@ -187,7 +367,7 @@ impl TerrainOverlayMesh {
             if bucket == BUCKET_SKIP || bucket as usize >= OVERLAY_BUCKET_COUNT {
                 continue;
             }
-            let (col, row) = cell_of_index(idx, mesh.width, mesh.height, mesh.layout);
+            let (col, row) = cell_of_index(idx, width, height, layout);
             let base = vertices.len() as u32;
             // 四角（角点寻址 row×(w+1)+col——FUN_6f718a70 同形）。
             for (dc, dr) in [(0u32, 0u32), (1, 0), (1, 1), (0, 1)] {
@@ -212,8 +392,8 @@ impl TerrainOverlayMesh {
             ]);
         }
         Ok(Self {
-            width: mesh.width,
-            height: mesh.height,
+            width,
+            height,
             vertices,
             bucket_indices,
             tile_buckets,
