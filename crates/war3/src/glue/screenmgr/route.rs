@@ -343,6 +343,15 @@ impl GlueMgr {
                 .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
                 .map_err(RouteError::from);
         }
+        // CustomCampaign Cancel 直切族（2026-11-19 菜单资源管线窗接线）：
+        // case0x01=`FUN_6f2e41c0(4)`（E-0123 摘要行）——实参 4=SinglePlayerMenu，
+        // 与 VR/LS Cancel 同值目标；同走既有 direct_switch（目标屏未构建或
+        // 非支持域=UnimplementedScreen 结构化 Err）。
+        if screen == 6 && code == cases::CUSTOM_CAMPAIGN_CANCEL_CASE {
+            return self
+                .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
+                .map_err(RouteError::from);
+        }
         // 离场旗标（结构表命中行；位面写入 [`GlueMgr::leave_flag`]，位0 同步
         // suspend——既有 SUSPEND 布尔面不动）。
         if let Some(kind) = leave_flag_for(screen, code) {

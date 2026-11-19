@@ -261,6 +261,11 @@ pub const CUSTOM_CAMPAIGN_CASES: [CaseEntry; 10] = [
     ),
 ];
 
+/// CustomCampaignMenu Cancel case 号（E-0123 行：case0x01 Cancel=
+/// `FUN_6f1cb4e0`+音频 tag4+**`FUN_6f2e41c0(4)` 切屏**——实参 4=SinglePlayerMenu，
+/// 与 VR/LS Cancel `FUN_6f2e4290(4)` 同值目标）。
+pub const CUSTOM_CAMPAIGN_CANCEL_CASE: u32 = 0x01;
+
 /// LocalMultiplayerCreate 槽3 15 case 全表（0x0..0xe；E-0123 摘要逐行转录）。
 pub const LM_CREATE_CASES: [CaseEntry; 15] = [
     fdf(

@@ -693,6 +693,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         exit_requested: false,
         bn_buttons_disabled: menu_bn_gate,
         prefs_store,
+        loading: None,
     };
 
 
@@ -974,6 +975,25 @@ fn assemble_logo_sprite(
 /// 结构化行承载：装配期音频后端尚未建（director 在后段装配）且触发域
 /// 归屏内事件泵——沿留注记非静默。
 fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
+    apply_options_init_tagged(rt, "OPTIONS-PREFS-INIT");
+}
+
+/// 重进 Options 的初值重走（2026-11-19 设置交互窗；未决⑤ 对接口径——
+/// 原版按需构造屏〔构建尾装载 E-0289⑤〕，本窗 16 屏单趟构建 ⇒ 切入
+/// screen 3 时重走同一装载体，读源=落盘后端（由调用方先全量重载）。
+///
+/// 「重新进入读回」= 用户编辑值 → OK 落盘 → 重进屏控件态=落盘值。
+pub(super) fn reapply_options_init(
+    rt: &mut crate::glue::evtrt::EventRuntime,
+    why: &str,
+) {
+    apply_options_init_tagged(rt, &format!("OPTIONS-PREFS-REINIT why={why}"));
+}
+
+fn apply_options_init_tagged(
+    rt: &mut crate::glue::evtrt::EventRuntime,
+    line: &str,
+) {
     use crate::glue::evtrt::opttabs::{
         apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS,
     };
@@ -1022,7 +1042,7 @@ fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
     }
     rt.ok_values = ok;
     println!(
-        "OPTIONS-PREFS-INIT events={} writes={} flips={} seq={} vt10c={} values=[{}] (E-0289 FUN_6f295030 槽55 构建尾；audio-flags-on-flips=装配期未接线沿留)",
+        "{line} events={} writes={} flips={} seq={} vt10c={} values=[{}] (E-0289 FUN_6f295030 槽55 构建尾；audio-flags-on-flips=装配期未接线沿留)",
         log.len(),
         writes.len(),
         flips,

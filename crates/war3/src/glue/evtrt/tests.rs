@@ -206,7 +206,12 @@ fn options_ok_cancel_inversion() {
     assert!(rt.log.contains(&ActionEvent::UiRefreshed));
 }
 
-/// Options 设备族 case6 → 写偏好 0x1a+应用分发（E-0121④/E-0127）。
+/// Options 设备族 case6 → 控件态 + 应用分发（E-0121④/E-0127）。
+///
+/// **2026-11-19 设置交互窗口径修正**：E-0121④ 的「写集」落在**控件态**
+/// （`ok_values`）与运行期应用（`PrefApplied`），注册表/缓存落盘只由 OK
+/// 写集触发——依据 Cancel=重读存储放弃修改（同档④）这一语义约束；若编辑
+/// 即写缓存则 Cancel 无可恢复（详见 `optsedit` 未决②）。
 #[test]
 fn options_device_family_pref_write() {
     let mut rt = boot_menu_chain();
@@ -214,11 +219,24 @@ fn options_device_family_pref_write() {
     rt.register_screen(3, FrameId(opt)).unwrap();
     rt.ok_values.insert(0x1a, 1);
     rt.dispatch_case(3, 0x06, 0);
-    assert_eq!(rt.prefs.cached_int(0x1a), Some(1));
     assert!(rt
         .log
         .iter()
         .any(|e| matches!(e, ActionEvent::PrefApplied { id: 0x1a, .. })));
+    // 编辑不落缓存（缓存=落盘镜像，OK 写集才推入）。
+    assert_eq!(rt.prefs.cached_int(0x1a), None);
+    // 走真实编辑入口：控件态写入 + ControlEdited 记账。
+    assert!(rt.options_control_edit(0x06, OptionsControlValue::One(0)));
+    assert_eq!(rt.ok_values.get(&0x1a).copied(), Some(0));
+    assert!(rt.log.iter().any(|e| matches!(
+        e,
+        ActionEvent::ControlEdited {
+            screen: 3,
+            case: 0x06,
+            id: 0x1a,
+            value: 0
+        }
+    )));
 }
 
 /// Title case1 → SetScreen(2)（E-0126⑩/E-0063 常量点）。
@@ -337,9 +355,11 @@ fn main_menu_case1_bn_init_suspend() {
     assert!(rt.mgr.suspend);
 }
 
-/// 扩屏十屏 Recorded 审计保真（E-0123/E-0125/E-0126/E-0118 case 表消费：
-/// handler VA+summary 原样，不再「屏级语义表未覆盖」——路由执行面分工归
-/// screenmgr::route_case 不变）。
+/// 扩屏十屏 case 路由保真（E-0123/E-0125/E-0126/E-0118 case 表消费）：
+/// 5..15 走 [`crate::glue::screenmgr::GlueMgr::route_case`]（`CaseRouted` 携
+/// 表内 handler VA/summary/confidence）——**2026-11-19 菜单资源管线窗接线**：
+/// 此前该域只落 `Recorded`，鼠标点击到 case 后无路由副作用。
+/// 表外 case 仍落 `Recorded`（携真 handler VA，不冒充执行）。
 #[test]
 fn extended_cases_note_carries_table_semantics() {
     let mut rt = boot_menu_chain();
@@ -352,15 +372,32 @@ fn extended_cases_note_carries_table_semantics() {
         (12, 0x0d, crate::glue::cases::FN_SS_EXIT_ROUTE),
         (15, 0x19, cases::FN_SETSCREEN),
     ] {
-        let before = rt.log.len();
+        let before = rt.mgr.log.len();
         rt.dispatch_case(screen, case, 0);
         assert!(
-            rt.log[before..].iter().any(
-                |e| matches!(e, ActionEvent::Recorded { screen: s, case: c, handler_va, note } if *s == screen && *c == case && *handler_va == want_va && !note.contains("未覆盖"))
-            ),
-            "屏 {screen} case {case:#x} Recorded 携真 handler {want_va:#x}"
+            rt.mgr.log[before..].iter().any(|e| matches!(
+                e,
+                crate::glue::screenmgr::ScreenEvent::Ext(
+                    crate::glue::screenmgr::ExtEvent::CaseRouted {
+                        screen: s,
+                        code: c,
+                        handler_va,
+                        ..
+                    }
+                ) if *s == screen && *c == case && *handler_va == want_va
+            )),
+            "屏 {screen} case {case:#x} 路由携真 handler {want_va:#x}"
         );
     }
+    // 表外 case（同屏表无此行）→ Recorded 兜底（handler VA 走 cases_note）。
+    let before = rt.log.len();
+    rt.dispatch_case(5, 0x7f, 0);
+    assert!(
+        rt.log[before..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::Recorded { screen: 5, case: 0x7f, .. })),
+        "表外 case 落 Recorded（不冒充执行）"
+    );
 }
 
 // ---------------------------------------------------------------------------

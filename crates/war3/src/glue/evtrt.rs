@@ -59,6 +59,10 @@ pub mod opttabs;
 
 pub use opttabs::*;
 
+pub mod optsedit;
+
+pub use optsedit::*;
+
 pub mod targets;
 
 // ─────────────────────────
@@ -137,6 +141,15 @@ pub enum ActionEvent {
     ModeSelected { id: u32 },
     /// 偏好缓存写（FUN_6f025a70 形；OK 写集）。
     PrefWritten { id: u32, value: i32 },
+    /// Options 控件编辑（`0x400c0064` 直发族 case→控件态落点；**只改控件
+    /// 缓存 `ok_values`，零注册表写**——落盘归 OK 写集，见
+    /// [`EventRuntime::options_control_edit`] 与未决②）。
+    ControlEdited {
+        screen: u8,
+        case: u32,
+        id: u32,
+        value: i32,
+    },
     /// 偏好应用分发（FUN_6f023310 逐 id 形状；E-0127 产品面直译）。
     PrefApplied { id: u32, returned: bool },
     /// Cancel 比较读+条件重读（FUN_6f023ed0/6f023240 形；回滚集）。
@@ -524,6 +537,38 @@ impl EventRuntime {
             20 => {
                 let _ = self.teamsetup.fire_playerslot(case, kind, false);
             }
+            // 扩屏十页（5..15）槽3：**路由执行面归 screenmgr**
+            // （[`GlueMgr::route_case`]——E-0123/E-0125/E-0126/E-0118 写点表/
+            // 直切族/离场旗/模式写/退场武装；既有分工：evtrt 登记形状、
+            // screenmgr 路由）。表外 case → [`ActionEvent::Recorded`] 带真
+            // handler VA（不冒充执行）。
+            //
+            // 2026-11-19 菜单资源管线窗接线：此前该域仅 Recorded，鼠标点击
+            // 到 case 后无路由副作用（Cancel/返回不可用）——本臂把既有
+            // [`crate::glue::screenmgr::ROUTE_SCREENS`] 路由表接入运行期分发。
+            screen if crate::glue::screenmgr::ROUTE_SCREENS.contains(&screen) => {
+                match self.mgr.route_case(screen, case) {
+                    Ok(()) => println!(
+                        "CASE-ROUTED screen={screen} case={case:#x} current={}",
+                        self.mgr
+                            .current
+                            .map(|c| c.to_string())
+                            .unwrap_or_else(|| "-".into())
+                    ),
+                    Err(crate::glue::screenmgr::RouteError::UnknownCase { .. }) => {
+                        let (va, note) = cases_note(screen, case);
+                        self.log.push(ActionEvent::Recorded {
+                            screen,
+                            case,
+                            handler_va: va,
+                            note,
+                        });
+                    }
+                    Err(e) => println!(
+                        "CASE-ROUTE-ERROR screen={screen} case={case:#x} detail={e:?}"
+                    ),
+                }
+            }
             screen => {
                 let (va, note) = cases_note(screen, case);
                 self.log.push(ActionEvent::Recorded {
@@ -764,6 +809,10 @@ impl EventRuntime {
                 }
             }
             // 设备族复选/滑值/三态（E-0121④ 写集；值源=控件态 ok_values）。
+            //
+            // 2026-11-19（设置交互窗）：本支**不再写注册表**——编辑只应用
+            // 运行期（设备/音量），落盘归 OK 写集（语义分界见
+            // [`EventRuntime::apply_pref_only`]/[`optsedit`] 未决②）。
             0x06 | 0x07 | 0x08 | 0x09 | 0x0b | 0x0c | 0x0e => {
                 let ids: &[u32] = match case {
                     0x06 => &[0x1a],
@@ -777,7 +826,7 @@ impl EventRuntime {
                 let _ = kind;
                 for &id in ids {
                     if let Some(v) = self.ok_values.get(&id).copied() {
-                        self.write_and_apply_pref(id, v);
+                        self.apply_pref_only(id, v);
                     }
                 }
             }
@@ -994,6 +1043,45 @@ impl EventRuntime {
         });
     }
 
+    /// 偏好**应用**分发（无注册表写；Options 控件编辑面）。
+    ///
+    /// 语义分界（本窗登记，见 `optsedit` 未决②）：编辑只作用控件缓存
+    /// `ok_values` 与运行期应用（设备/音量），注册表落盘只由 OK 写集触发；
+    /// 依据=Cancel=重读存储放弃修改（E-0121④）——若编辑即落盘则 Cancel
+    /// 无可恢复。
+    fn apply_pref_only(&mut self, id: u32, value: i32) {
+        let record = apply_dispatch(&self.probe, id as i32, value);
+        self.log.push(ActionEvent::PrefApplied {
+            id,
+            returned: record.returned,
+        });
+    }
+
+    /// Options 控件编辑入口（`0x400c0064` 直发族；E-0102 事实③ +
+    /// E-0120 事实④ + E-0121④）。
+    ///
+    /// 状态序：控件态 `ok_values[id]=归一值` → [`ActionEvent::ControlEdited`]
+    /// → 槽3 case 分发（case 体内按控件态应用：`PrefApplied`）。**零
+    /// `PrefWritten`/零 `PREF-SAVED`**——落盘归 OK。
+    ///
+    /// 返回 `false`=通道外 case 或载荷形不匹配（结构化拒绝，不静默补零）。
+    pub fn options_control_edit(&mut self, case: u32, value: OptionsControlValue) -> bool {
+        let Some(edits) = optsedit::edits_for(case, value) else {
+            return false;
+        };
+        for e in &edits {
+            self.ok_values.insert(e.id, e.value);
+            self.log.push(ActionEvent::ControlEdited {
+                screen: 3,
+                case: e.case,
+                id: e.id,
+                value: e.value,
+            });
+        }
+        self.dispatch_case(3, case, 0);
+        true
+    }
+
     /// Options OK（E-0120② 定案：写偏好 FUN_6f29b260+音频应用 FUN_6f29b6b0(2)
     /// +清 SUSPEND+延迟切屏 +0x180=2 MainMenu；E-0121②）。
     pub fn options_ok(&mut self) {
@@ -1048,6 +1136,9 @@ impl EventRuntime {
                     id,
                     returned: record.returned,
                 });
+                // 重读后控件态=存储值（「条件重读」的落点：控件显示被刷新为
+                // 存储值，E-0121④ FUN_6f023240 条件重读 + FUN_6f0e3290 刷新）。
+                self.ok_values.insert(id, stored);
             }
             self.log.push(ActionEvent::RollbackRead {
                 id,

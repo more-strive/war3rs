@@ -18,7 +18,8 @@ use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
 use crate::game_input::route::InputRouter;
 use crate::glue::evtrt::{
-    self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, SiblingRow, ESC_KEY_CODE,
+    self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, OptionsControlValue,
+    SiblingRow, ESC_KEY_CODE,
 };
 use crate::glue::mousehit::Viewport;
 use crate::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
@@ -246,6 +247,9 @@ pub(crate) struct MenuRuntime {
     pub bn_buttons_disabled: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
     pub prefs_store: MenuPrefsStore,
+    /// 装载屏运行时（CLoading 槽3/槽55 域；切入 screen 1 时懒建——
+    /// E-0271③④ 消费面，见 [`MenuRuntime::pump_loading_tick`]）。
+    pub loading: Option<crate::glue::loadingpump::LoadingScreenRt>,
 }
 
 impl MenuRuntime {
@@ -288,11 +292,205 @@ impl MenuRuntime {
                         }
                     }
                 }
+                // 设置屏重进读回（E-0289⑤ 构建尾装载的重进对接；见
+                // [`Self::enter_options_controls`] 与任务档未决⑤）。
+                if target == 3 {
+                    self.enter_options_controls(path);
+                }
+                if target == 1 {
+                    self.enter_loading_screen();
+                }
             }
             Err(BuildError::UnimplementedScreen(i)) => println!(
                 "UNIMPLEMENTED-SCREEN screen={i} path={path} reason=screen-not-built-or-unsupported (E-0008 framedef-not-found 同语义门)"
             ),
             Err(other) => println!("SCREEN-ERROR path={path} detail={other:?}"),
+        }
+    }
+
+    /// 设置屏重进读回（2026-11-19 设置交互窗；任务档未决⑤ 对接口径）。
+    ///
+    /// 原版 Options 屏按需构造，初值装载在构造尾（E-0289⑤ `FUN_6f295030`）；
+    /// 本窗装配为 16 屏单趟构建 ⇒ 以「每次切入 screen 3」重走同一装载体对接：
+    /// ① 偏好后端全量重载（落盘值优先于内存缓存——`FUN_6f024bf0` 全量装载形，
+    /// E-0005/32/36 读链）→ ② `apply_options_prefs_init` 重算控件态
+    /// `ok_values`。故「OK 落盘 → 重进」的控件态=落盘值；「Cancel 回读 →
+    /// 重进」=原存储值。
+    pub(super) fn enter_options_controls(&mut self, why: &str) {
+        self.reload_prefs_from_store();
+        super::assemble::reapply_options_init(&mut self.rt, why);
+        self.refresh();
+    }
+
+    /// 装载屏进入（CLoading 槽55 初始化算式消费形：`+0x1f0` 预算）。
+    ///
+    /// 预算算式=`clamp(Σ(文本长×0.1)+3.0, ≤300)`（E-0238⑦ 已落
+    /// [`crate::glue::loadingpump::budget_from_texts`]）；**装载文本源未接线**
+    /// （装载目标名/任务串来自装载请求方，本窗无已证入口链）→ 以空集 basis
+    /// 承载并结构化登记，不伪造文本。
+    pub(super) fn enter_loading_screen(&mut self) {
+        let budget = crate::glue::loadingpump::budget_from_texts(&[]);
+        self.loading = Some(crate::glue::loadingpump::LoadingScreenRt::new(budget));
+        println!(
+            "LOADING-INIT budget={budget:.1} basis=text-source-pending (E-0238⑦ 预算算式已落；装载文本源=阻塞项)"
+        );
+    }
+
+    /// 装载队列推进（槽3 case0 = `FUN_6f2da460` 增量装载：标识入队+2 的幂
+    /// 扩容；E-0271③）。返回 `false`=不在装载屏/运行期未建。
+    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_enqueue(&mut self, ident: u32) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-ENQUEUE-NONE ident={ident} reason=loading-rt-absent");
+            return false;
+        };
+        rt.pump_case0(ident);
+        println!(
+            "LOADING-ENQUEUE ident={ident} count={} capacity={}",
+            rt.queue.count, rt.queue.capacity
+        );
+        true
+    }
+
+    /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④ 三支：
+    /// `slot168==4` 早退 / 装载中 remaining>0 等待 / 否则满标度+完成体）。
+    /// `now`=时间域显式输入（单位未证，与 `last_time` 同域）。
+    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn pump_loading_tick(&mut self, now: f32, session_loading: bool, slot168: u32) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-TICK-NONE reason=loading-rt-absent");
+            return false;
+        };
+        let before = rt.log.len();
+        rt.pump_case1(now, session_loading, slot168);
+        for e in &rt.log[before..] {
+            use crate::glue::loadingpump::LoadingEvent;
+            match e {
+                LoadingEvent::BudgetUnregister => println!("LOADING-BUDGET-UNREGISTER"),
+                LoadingEvent::BudgetEarlyExit => println!(
+                    "LOADING-EARLY-EXIT slot168=4 (+0x168==4 早退支——失败返回形)"
+                ),
+                LoadingEvent::BudgetWait { remaining_ms } => {
+                    println!("LOADING-WAIT remaining_ms={remaining_ms}")
+                }
+                LoadingEvent::FullScaleSubmitted => println!("LOADING-FULLSCALE"),
+                LoadingEvent::TimerDisarmed => println!("LOADING-TIMER-DISARMED"),
+                LoadingEvent::Completed => println!("LOADING-COMPLETED (FUN_6f2cdba0 完成体)"),
+                _ => {}
+            }
+        }
+        true
+    }
+
+    /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0271④）。
+    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_complete(&mut self) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-COMPLETE-NONE reason=loading-rt-absent");
+            return false;
+        };
+        rt.pump_case2();
+        println!(
+            "LOADING-COMPLETE-DIRECT completed={} fullscale={}",
+            rt.completed,
+            rt.log
+                .iter()
+                .filter(|e| matches!(e, crate::glue::loadingpump::LoadingEvent::FullScaleSubmitted))
+                .count()
+        );
+        true
+    }
+
+    /// 偏好后端全量重载（读链单一源；后端不可用=结构化行不静默）。
+    pub(super) fn reload_prefs_from_store(&mut self) {
+        let selector = crate::prefs::Selector::All;
+        let outcome = match &mut self.prefs_store {
+            #[cfg(feature = "win32")]
+            MenuPrefsStore::Registry(store) => self
+                .rt
+                .prefs
+                .load_from_registry(store, selector)
+                .map(|_| "registry"),
+            MenuPrefsStore::Memory(store) => self
+                .rt
+                .prefs
+                .load_from_registry(store, selector)
+                .map(|_| "memory"),
+            MenuPrefsStore::Unavailable => {
+                println!(
+                    "PREF-RELOAD-SKIPPED reason=registry-backend-unavailable (结构化降级：控件态读内存缓存)"
+                );
+                return;
+            }
+        };
+        match outcome {
+            Ok(store) => println!("PREF-RELOADED store={store} selector=all why=options-reentry"),
+            Err(e) => println!("PREF-RELOAD-ERROR detail={e:?}"),
+        }
+    }
+
+    /// Options 控件编辑（`0x400c0064` 直发族；E-0102 事实③ + E-0120 事实④）。
+    ///
+    /// 输入面=控件自身向槽3 投递的 (case, 值) ——**非坐标命中**（控件名→
+    /// 偏好 id 对表未登记，见任务档未决①）。副作用：控件态 `ok_values`
+    /// 更新 + 运行期应用（`PrefApplied`），**零落盘**（归 OK 写集）。
+    ///
+    /// 返回 `false`=通道外 case/载荷错形/当前屏非 3（结构化拒绝）。
+    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn edit_option_control(&mut self, case: u32, value: OptionsControlValue) -> bool {
+        let screen = self.rt.mgr.current;
+        if screen != Some(3) {
+            println!(
+                "OPTIONS-EDIT-NONE case={case} reason=not-options-screen current={}",
+                opt_u8(screen)
+            );
+            return false;
+        }
+        let since = self.rt.log.len();
+        if !self.rt.options_control_edit(case, value) {
+            println!(
+                "OPTIONS-EDIT-NONE case={case} reason=case-not-in-edit-domain (0x400c0064 对表外/载荷错形)"
+            );
+            return false;
+        }
+        for e in &self.rt.log[since..] {
+            match e {
+                ActionEvent::ControlEdited {
+                    case,
+                    id,
+                    value,
+                    ..
+                } => println!("OPTIONS-CONTROL-EDIT case={case:#x} id={id:#x} value={value}"),
+                ActionEvent::PrefApplied { id, returned } => println!(
+                    "OPTIONS-CONTROL-APPLY id={id:#x} returned={returned} (编辑期应用，零落盘)"
+                ),
+                _ => {}
+            }
+        }
+        self.refresh();
+        true
+    }
+
+    /// 落盘快照读（诊断/测试面）：**绕过内存缓存直读后端**，键映射与保存侧
+    /// 同源（`ENTRY_DATA[id].registry_key()/name`，E-0032 四字段形）。
+    ///
+    /// 用途=断言「用户编辑值 ↔ 控件态 ↔ 落盘值」三者对应；`None`=后端不可用
+    /// 或该 id 未落盘（未写过）。
+    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn stored_int(&mut self, id: u32) -> Option<i32> {
+        use crate::prefs::RegistryStore;
+        let entry = crate::prefs::static_entry(id)?;
+        let key = entry.registry_key();
+        match &mut self.prefs_store {
+            #[cfg(feature = "win32")]
+            MenuPrefsStore::Registry(s) => s.read_int(&key, entry.name),
+            MenuPrefsStore::Memory(s) => s.read_int(&key, entry.name),
+            MenuPrefsStore::Unavailable => None,
         }
     }
 

@@ -222,3 +222,121 @@ fn wheel_and_move_are_structured_not_silent() {
     );
     assert!(out.contains("SCREENSET final-current=2"), "停留 MM");
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// 设置屏交互子进程验收（2026-11-19 设置交互窗；契约见
+// `.zcode/plans/menu-settings-resource-pipeline-20261119.md` P1 节）
+// ─────────────────────────────────────────────────────────────────────────
+
+/// 运行无头菜单子进程（**隔离偏好后端**：`--prefs-store memory`——写集落盘
+/// 只进内存后端，零真注册表副作用；OK 面验收必须用此入口）。
+fn run_menu_memory(script: &str) -> (i32, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_game_client"))
+        .arg("--headless")
+        .arg("--datadir")
+        .arg(CORPUS)
+        .arg("--prefs-store")
+        .arg("memory")
+        .arg("--input-script")
+        .arg(script)
+        .output()
+        .expect("game_client 子进程启动失败");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
+}
+
+/// 设置交互全链（真坐标）：MM→OptionsButton（case0x4）→Options 屏重进读回
+/// →SoundButton（tab case0x2）→OKButton（case0x3 写集落盘）→延迟 +0x180=2
+/// 回 MM（E-0289⑤ / E-0120①② / E-0121④ / E-0166 槽3 注册对）。
+#[test]
+fn options_tab_ok_mouse_chain_persists_write_set() {
+    if !install_ready() {
+        println!("SKIP options_chain: corpus missing ({CORPUS})");
+        return;
+    }
+    // 探针取真实矩形（布局求值单源；零手工坐标）。
+    let (_c, probe) = run_menu("@0:key:09:down");
+    let (ox, oy) = center(probe_rect(&probe, 2, "OptionsButton").expect("OptionsButton 候选行"));
+    let (sx, sy) = center(probe_rect(&probe, 3, "SoundButton").expect("SoundButton 候选行"));
+    let (kx, ky) = center(probe_rect(&probe, 3, "OKButton").expect("OKButton 候选行"));
+    let script = format!(
+        "@0:key:09:down;@1:move:{ox}:{oy};@2:mouse:l:down:{ox}:{oy};@3:mouse:l:up:{ox}:{oy};\
+@5:move:{sx}:{sy};@6:mouse:l:down:{sx}:{sy};@7:mouse:l:up:{sx}:{sy};\
+@9:move:{kx}:{ky};@10:mouse:l:down:{kx}:{ky};@11:mouse:l:up:{kx}:{ky}"
+    );
+    let (code, out) = run_menu_memory(&script);
+    assert_eq!(code, 0, "退出码 0；stdout=\n{out}");
+    // 入口=MM case0x4（E-0121①）→ 屏 3。
+    assert!(
+        out.contains("MOUSE-CLICK-FIRED screen=2 case=0x4 btn=0 name=OptionsButton"),
+        "OptionsButton fire 行"
+    );
+    assert!(
+        out.contains("SCREEN-SWITCHED from=2 to=3 path=delayed-main-0x250"),
+        "延迟写 3 → Options 屏"
+    );
+    // 重进读回（E-0289⑤ 装载体在切入时重走；引擎衔接见任务档未决⑤）。
+    assert!(
+        out.contains("PREF-RELOADED store=memory selector=all why=options-reentry"),
+        "切入重载落盘值"
+    );
+    assert!(
+        out.contains("OPTIONS-PREFS-REINIT why=delayed-main-0x250 events=38"),
+        "重走初值装载（32 序 + vt10c 5）"
+    );
+    // tab 切换=SoundButton case0x2（E-0166 注册对 Sound=2）。
+    assert!(
+        out.contains("CASE-DISPATCHED screen=3 case=0x2"),
+        "SoundButton→case2 分发"
+    );
+    // OK=写集落盘（写集 {0x1a,0x1b,0x1c,0x1d,0x1e,5,9,10} ∩ 控件态 → 十进制
+    // id 26/27/28/29/30/5）+ 音频 + 延迟 2。
+    for id in [5u32, 26, 27, 28, 29, 30] {
+        assert!(
+            out.contains(&format!("PREF-SAVED id={id} store=memory")),
+            "写集落盘 id={id}（0x{id:x}）"
+        );
+    }
+    assert!(
+        out.contains("CASE-DISPATCHED screen=3 case=0x3"),
+        "OKButton→case3 分发"
+    );
+    assert!(
+        out.contains("SCREEN-SWITCHED from=3 to=2 path=delayed-options-0x180"),
+        "OK 延迟 +0x180=2 回 MM（E-0121②）"
+    );
+    assert!(out.contains("SCREENSET final-current=2"), "终态 MM");
+}
+
+/// Cancel=放弃修改：延迟尾段同目标回 MM，**零落盘**（E-0121④ 回滚语义）。
+#[test]
+fn options_cancel_mouse_chain_writes_nothing() {
+    if !install_ready() {
+        println!("SKIP options_cancel_chain: corpus missing ({CORPUS})");
+        return;
+    }
+    let (_c, probe) = run_menu("@0:key:09:down");
+    let (ox, oy) = center(probe_rect(&probe, 2, "OptionsButton").expect("OptionsButton 候选行"));
+    let (cx, cy) = center(probe_rect(&probe, 3, "CancelButton").expect("CancelButton 候选行"));
+    let script = format!(
+        "@0:key:09:down;@1:move:{ox}:{oy};@2:mouse:l:down:{ox}:{oy};@3:mouse:l:up:{ox}:{oy};\
+@5:move:{cx}:{cy};@6:mouse:l:down:{cx}:{cy};@7:mouse:l:up:{cx}:{cy}"
+    );
+    let (code, out) = run_menu_memory(&script);
+    assert_eq!(code, 0, "退出码 0；stdout=\n{out}");
+    assert!(
+        out.contains("CASE-DISPATCHED screen=3 case=0x4"),
+        "CancelButton→case4 分发"
+    );
+    assert!(
+        out.contains("SCREEN-SWITCHED from=3 to=2 path=delayed-options-0x180"),
+        "Cancel 尾段同 OK 目标（E-0121④）"
+    );
+    assert!(
+        !out.contains("PREF-SAVED"),
+        "Cancel 零落盘（回读存储，不写集）"
+    );
+    assert!(out.contains("SCREENSET final-current=2"), "终态 MM");
+}

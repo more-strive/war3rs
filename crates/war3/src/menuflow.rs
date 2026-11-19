@@ -352,7 +352,7 @@ fn run_headless(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::glue::evtrt::{ActionEvent, KeyFace};
+    use crate::glue::evtrt::{ActionEvent, KeyFace, OptionsControlValue};
     use crate::render::layout_px_rects;
 
     const CORPUS: &str = concat!(
@@ -670,14 +670,17 @@ mod tests {
         }
         let mut m = assemble_menu();
         to_main_menu(&mut m);
-        // 注入控件态（装配面由调用方给——evtrt ok_values 注入路径）。
-        m.rt.ok_values.insert(0x1a, 1);
-        m.rt.ok_values.insert(5, 300);
-        // OptionsButton 心点击→入 Options。
+        // 控件态来源=构建尾初值（E-0289⑤）＋控件编辑通道（0x400c0064 直发族）；
+        // 2026-11-19 起 `ok_values` 直插被重进读回覆盖——旧「调用方注入」
+        // 前提作废，改用真实编辑入口（本窗契约 P1）。
         let (cx, cy) = control_center(&m, 2, "OptionsButton");
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
         assert_eq!(m.rt.mgr.current, Some(3));
+        assert!(m.edit_option_control(0x06, OptionsControlValue::One(1)), "复选编辑");
+        assert!(m.edit_option_control(0x0c, OptionsControlValue::One(300)), "滑值编辑");
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1));
+        assert_eq!(m.rt.ok_values.get(&5).copied(), Some(300));
         // OKButton 点击→case3=OK：写集落盘+延迟 2 回 MM。
         let (cx, cy) = control_center(&m, 3, "OKButton");
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
@@ -864,5 +867,420 @@ mod tests {
             "弹窗请求在案（取串 0x100 站点）"
         );
         assert_eq!(m.rt.mgr.current, Some(2), "失败支不切屏");
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // 设置交互闭环（2026-11-19 设置交互窗；契约见
+    // `.zcode/plans/menu-settings-resource-pipeline-20261119.md` P1 节）
+    // ─────────────────────────────────────────────────────────────────
+
+    /// 单次完整左键点击（按下+抬起同钮；布局矩形中心=候选域同源）。
+    fn click_control(m: &mut MenuRuntime, screen: u8, name: &str) {
+        let (cx, cy) = control_center(m, screen, name);
+        mouse::feed_button(m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
+    }
+
+    /// Options 入口：boot→Title→MM（Tab）→鼠标点 OptionsButton（case0x4 →
+    /// 延迟写 3 → 切屏 3）。返回后断言屏位=3（E-0121①：MM case4→Options）。
+    fn open_options(m: &mut MenuRuntime) {
+        to_main_menu(m);
+        click_control(m, 2, "OptionsButton");
+        assert!(dispatched(m, 2, 4), "MM case0x4 已分发");
+        assert_eq!(m.rt.mgr.current, Some(3), "OptionsButton → 屏 3");
+    }
+
+    /// 三子页 tab 切换=真实鼠标坐标命中（Gameplay/Video/Sound 注册对
+    /// E-0166 槽3 注册；E-0120② 收敛 FUN_6f29cb60；E-0167 三段相位）。
+    #[test]
+    fn options_tab_switch_from_mouse_input() {
+        if !corpus_ready() {
+            println!("SKIP options_tab_switch: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        open_options(&mut m);
+        // GameplayButton=case0 → 选中 tab0（首入=当前 tab 亦 0，select 记日志）。
+        click_control(&mut m, 3, "GameplayButton");
+        assert!(dispatched(&m, 3, 0), "GameplayButton→case0");
+        assert_eq!(m.rt.tab_seq.selected_tab, Some(0));
+        // VideoButton=case1。
+        click_control(&mut m, 3, "VideoButton");
+        assert!(dispatched(&m, 3, 1), "VideoButton→case1");
+        assert_eq!(m.rt.tab_seq.selected_tab, Some(1));
+        // SoundButton=case2。
+        click_control(&mut m, 3, "SoundButton");
+        assert!(dispatched(&m, 3, 2), "SoundButton→case2");
+        assert_eq!(m.rt.tab_seq.selected_tab, Some(2));
+        // tab 音效形（E-0120② tab 切换带音频应用调用）。
+        assert!(m.rt.log.iter().any(|e| matches!(
+            e,
+            ActionEvent::AudioCall {
+                va: evtrt::targets::AUDIO_APPLY,
+                arg: 0
+            }
+        )));
+        assert_eq!(m.rt.mgr.current, Some(3), "tab 切换不切屏");
+    }
+
+    /// 初值 → 控件编辑 → OK 落盘 → 重进读回（E-0289⑤ 初值/ E-0121④ 写集
+    /// /E-0120③ OK 刷盘序）。断言：用户编辑值 ↔ 控件态 ↔ 落盘值三者对应。
+    #[test]
+    fn options_edit_ok_persist_and_reenter_readback() {
+        if !corpus_ready() {
+            println!("SKIP options_edit_ok: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        open_options(&mut m);
+        // ① 构建尾初值（E-0289⑤ 读数）：复选 0x1a=1、滑条 0x1b=40。
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1), "初值复选 0x1a");
+        assert_eq!(m.rt.ok_values.get(&0x1b).copied(), Some(40), "初值滑条 0x1b");
+        assert_eq!(m.stored_int(0x1a), None, "未确认前零落盘");
+        // ② 编辑：复选翻到 0（case0x06）、滑条设 55（case0x07）。
+        assert!(m.edit_option_control(0x06, OptionsControlValue::One(0)));
+        assert!(m.edit_option_control(0x07, OptionsControlValue::One(55)));
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "控件态已改");
+        assert_eq!(m.rt.ok_values.get(&0x1b).copied(), Some(55));
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::ControlEdited {
+                    screen: 3,
+                    case: 0x06,
+                    id: 0x1a,
+                    value: 0
+                }
+            )),
+            "ControlEdited 记账"
+        );
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::PrefApplied { id: 0x1a, .. }
+            )),
+            "编辑期应用（FUN_6f023310 逐 id 形）"
+        );
+        // 编辑**不落盘**（Cancel 可恢复的前提；任务档未决②）。
+        assert!(
+            !m.rt
+                .log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefWritten { id: 0x1a, .. })),
+            "编辑期零 PrefWritten"
+        );
+        assert_eq!(m.stored_int(0x1a), None, "编辑期零落盘");
+        // ③ OK（case0x3）→ 写集刷盘 + 延迟 +0x180=2 → 切回 MM。
+        click_control(&mut m, 3, "OKButton");
+        assert!(dispatched(&m, 3, 3), "OKButton→case3");
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefWritten { id: 0x1a, value: 0 })),
+            "OK 写 0x1a=0"
+        );
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::PrefWritten { id: 0x1b, value: 55 })),
+            "OK 写 0x1b=55"
+        );
+        assert_eq!(m.stored_int(0x1a), Some(0), "落盘 0x1a=0");
+        assert_eq!(m.stored_int(0x1b), Some(55), "落盘 0x1b=55");
+        assert_eq!(m.rt.mgr.current, Some(2), "OK→case0x16→MainMenu");
+        // ④ 重进读回：控件态=落盘值（重走 E-0289⑤ 装载体，读源=后端）。
+        click_control(&mut m, 2, "OptionsButton");
+        assert_eq!(m.rt.mgr.current, Some(3));
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "重进读回复选");
+        assert_eq!(m.rt.ok_values.get(&0x1b).copied(), Some(55), "重进读回滑条");
+    }
+
+    /// Cancel=放弃修改（E-0121④ 条件重读+刷新）：控件态回存储值、零落盘、
+    /// 尾段同 OK 目标（切回 MM）。
+    #[test]
+    fn options_edit_cancel_discards_and_zero_store() {
+        if !corpus_ready() {
+            println!("SKIP options_cancel: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        open_options(&mut m);
+        // 先制造「已落盘」基线：编辑 0x1a=0 后 OK。
+        assert!(m.edit_option_control(0x06, OptionsControlValue::One(0)));
+        click_control(&mut m, 3, "OKButton");
+        assert_eq!(m.stored_int(0x1a), Some(0));
+        // 重进 → 改成 1 → Cancel。
+        click_control(&mut m, 2, "OptionsButton");
+        assert_eq!(m.rt.mgr.current, Some(3));
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "重进=落盘值");
+        assert!(m.edit_option_control(0x06, OptionsControlValue::One(1)));
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1), "改动生效");
+        click_control(&mut m, 3, "CancelButton");
+        assert!(dispatched(&m, 3, 4), "CancelButton→case4");
+        // 回滚读（存储=0，控件态=1 → reapplied）。
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::RollbackRead {
+                    id: 0x1a,
+                    stored: 0,
+                    reapplied: true
+                }
+            )),
+            "回滚读+条件重读"
+        );
+        assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(0), "控件态回存储值");
+        assert_eq!(m.stored_int(0x1a), Some(0), "Cancel 零落盘（仍为基线）");
+        assert_eq!(m.rt.mgr.current, Some(2), "Cancel 尾段同 OK 目标");
+    }
+
+    /// 五模式入口（MM→SP→五钮→目标屏）：真实坐标点击 + 入场定时器回投链
+    /// （E-0122② 模式 id / E-0270③ case0x1a 消费）。验收矩阵「正常入口可达」列。
+    #[test]
+    fn page_matrix_mode_entries_reach_targets() {
+        if !corpus_ready() {
+            println!("SKIP page_matrix_entries: corpus missing ({CORPUS})");
+            return;
+        }
+        // (SP 钮名, 目标屏)：E-0122② MODE_IDS 值即屏枚举。
+        let cases = [
+            ("CampaignButton", 7u8),
+            ("LoadSavedButton", 14),
+            ("ViewReplayButton", 13),
+            ("SkirmishButton", 5),
+            ("CustomCampaignButton", 6),
+        ];
+        for (name, target) in cases {
+            let mut m = assemble_menu();
+            open_single_player(&mut m);
+            // 单次点击同批 pump：模式字段已在分发表写入 +0x2c0，定时器到期
+            // 回投 case0x1a 消费该字段 → SetScreen([+0x2c0])。
+            click_control(&mut m, 4, name);
+            assert_eq!(
+                m.rt.mgr.current,
+                Some(target),
+                "{name} → 屏 {target}（模式 id=屏枚举）"
+            );
+        }
+    }
+
+    /// MM→SP 入口（延迟写 4 + 入场布防）。
+    fn open_single_player(m: &mut MenuRuntime) {
+        to_main_menu(m);
+        click_control(m, 2, "SinglePlayerButton");
+        assert_eq!(m.rt.mgr.current, Some(4), "SinglePlayerButton → 屏 4");
+    }
+
+    /// 五页返回路（验收矩阵「返回可用」列）：
+    /// - 已证直切目标：CustomCampaign/LoadSaved/ViewReplay Cancel → 屏 4
+    ///   （`FUN_6f2e41c0(4)`/`FUN_6f2e4290(4)`/`FUN_6f2e4650(4)`，E-0123/E-0125）；
+    /// - SP Cancel → 模式 id 2 → case0x1a → 屏 2（E-0122②）；
+    /// - **Campaign Back / Skirmish Cancel = 未证回投目标**（见未决登记）：
+    ///   路由已到达（CASE-ROUTED），不伪造切屏。
+    #[test]
+    fn page_matrix_returns_are_routed_or_registered() {
+        if !corpus_ready() {
+            println!("SKIP page_matrix_returns: corpus missing ({CORPUS})");
+            return;
+        }
+        // 直切族三页：Cancel → 屏 4。
+        for (mode, page) in [
+            ("CustomCampaignButton", 6u8),
+            ("LoadSavedButton", 14),
+            ("ViewReplayButton", 13),
+        ] {
+            let mut m = assemble_menu();
+            open_single_player(&mut m);
+            click_control(&mut m, 4, mode);
+            assert_eq!(m.rt.mgr.current, Some(page));
+            click_control(&mut m, page, "CancelButton");
+            assert_eq!(m.rt.mgr.current, Some(4), "{mode} 页 Cancel → SP");
+        }
+        // SP Cancel（case0x6 → FUN_6f2e4580(2) → case0x1a）→ MM。
+        let mut m = assemble_menu();
+        open_single_player(&mut m);
+        click_control(&mut m, 4, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(2), "SP Cancel → MainMenu");
+        // 未证回投目标两页：路由到案、屏位不动（结构化不冒充）。
+        let mut m = assemble_menu();
+        open_single_player(&mut m);
+        click_control(&mut m, 4, "CampaignButton");
+        assert_eq!(m.rt.mgr.current, Some(7));
+        click_control(&mut m, 7, "BackButton");
+        assert!(dispatched(&m, 7, 0x00), "Campaign BackButton case0 已分发");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(7),
+            "Campaign BackButton 回投目标未登记（FUN_6f2ec5e0/FUN_6f2ebb80 体内 SetScreen 未逐）"
+        );
+        let mut m = assemble_menu();
+        open_single_player(&mut m);
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.rt.mgr.current, Some(5));
+        click_control(&mut m, 5, "CancelButton");
+        assert!(dispatched(&m, 5, 0x0c), "Skirmish CancelButton case0xc 已分发");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(5),
+            "Skirmish Cancel 体 FUN_6f2c8cd0（249B）语义未登记"
+        );
+    }
+
+    /// LAN 按钮两支（E-0271①）：失败=投递 {5}→MM case0x15；成功=会话挂接
+    /// （后继网络消息族 Pending，不伪造切屏）。
+    #[test]
+    fn lan_button_failure_and_success_branches() {
+        if !corpus_ready() {
+            println!("SKIP lan_branches: corpus missing ({CORPUS})");
+            return;
+        }
+        // 失败支（门默认 Failed）。
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        click_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert!(dispatched(&m, 2, 3), "LAN 按钮 case3");
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::DialogStackPushed { .. })),
+            "对话框栈 push（FUN_6f2b3110）"
+        );
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::LanSessionGen { attached: false })),
+            "会话生成失败支"
+        );
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::NetEventDelivered {
+                    screen: 2,
+                    case: 0x15,
+                    kind: 5
+                }
+            )),
+            "失败投递落 MM case0x15 kind=5"
+        );
+        assert_eq!(m.rt.mgr.current, Some(2), "失败支停留 MM（回退弹窗面）");
+        // 成功支：门=Attached（显式输入；FUN_6f840080 判定未证）。
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        m.rt.lan_gate = crate::glue::lansession::LanGate::Attached;
+        click_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert!(
+            m.rt.log
+                .iter()
+                .any(|e| matches!(e, ActionEvent::LanSessionGen { attached: true })),
+            "会话挂接支"
+        );
+        assert!(
+            !m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::NetEventDelivered {
+                    case: 0x15,
+                    kind: 5,
+                    ..
+                }
+            )),
+            "成功支无失败投递"
+        );
+        assert_eq!(m.rt.mgr.current, Some(2), "挂接后仍在本屏（面板内流程）");
+    }
+
+    /// 装载屏调用链（CLoading 槽3 三分支 + 槽55 预算算式；E-0271③④ /
+    /// E-0238⑦）：切入 screen 1 → 运行期懒建 → 队列 2 的幂推进 → 等待 →
+    /// 耗尽满标度+完成 → 早退失败支 → 完成体直达。
+    ///
+    /// 入口说明（任务档阻塞项）：**装载请求方链未建模**（地图/存档装载体
+    /// `FUN_6f2d8880` 族与装载文本源未接），本测试以真实切屏入口
+    /// （`switch_with_audio(1)`=SetScreen 状态机同源）+ 显式输入驱动泵，
+    /// 覆盖泵执行面；「用户如何走到装载屏」不在本窗可证域。
+    #[test]
+    fn loading_screen_chain_queue_budget_completion() {
+        use crate::glue::loadingpump::LoadingEvent;
+        if !corpus_ready() {
+            println!("SKIP loading_chain: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        m.switch_with_audio(1, "loading-test-entry");
+        assert_eq!(m.rt.mgr.current, Some(1), "真切屏入口进入装载屏");
+        let rt = m.loading.as_ref().expect("切入即懒建装载运行期");
+        assert!(
+            (rt.budget - 3.0).abs() < 1e-6,
+            "空文本 basis=3.0（E-0238⑦；文本源接线的阻塞登记见任务档）"
+        );
+        // ① 队列推进（case0 增量入队 + 2 的幂扩容 1→2→4）。
+        assert!(m.loading_enqueue(0x11));
+        assert!(m.loading_enqueue(0x12));
+        assert!(m.loading_enqueue(0x13));
+        let rt = m.loading.as_ref().unwrap();
+        assert_eq!((rt.queue.count, rt.queue.capacity), (3, 4), "2 的幂扩容");
+        assert_eq!(&rt.queue.items[..3], &[0x11, 0x12, 0x13]);
+        // ② 装载中且余量>0 → 等待支（不完成）。
+        m.loading.as_mut().unwrap().loading_active = true;
+        m.loading.as_mut().unwrap().last_time = 0.0;
+        assert!(m.pump_loading_tick(1.0, true, 0));
+        assert!(
+            m.loading
+                .as_ref()
+                .unwrap()
+                .log
+                .iter()
+                .any(|e| matches!(e, LoadingEvent::BudgetWait { .. })),
+            "预算等待支"
+        );
+        assert!(!m.loading.as_ref().unwrap().completed);
+        // ③ 预算耗尽 → 满标度+完成体（TimerDisarmed→FullScale→Completed）。
+        assert!(m.pump_loading_tick(10.0, true, 0));
+        let rt = m.loading.as_ref().unwrap();
+        assert!(rt.completed, "完成事件");
+        let tail: Vec<_> = rt.log.iter().rev().take(3).collect();
+        assert!(matches!(tail[0], LoadingEvent::Completed));
+        assert!(matches!(tail[1], LoadingEvent::FullScaleSubmitted));
+        assert!(matches!(tail[2], LoadingEvent::TimerDisarmed));
+        // ④ 失败返回形：`+0x168==4` 早退（注销后零完成）。
+        m.enter_loading_screen();
+        assert!(m.pump_loading_tick(0.0, true, 4));
+        let rt = m.loading.as_ref().unwrap();
+        assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
+        assert!(!rt.completed, "早退支不置完成（失败返回）");
+        // ⑤ 完成体直达（case2）：装载中=单投满标度。
+        m.enter_loading_screen();
+        m.loading.as_mut().unwrap().loading_active = true;
+        assert!(m.loading_complete());
+        let rt = m.loading.as_ref().unwrap();
+        assert!(rt.completed);
+        assert_eq!(
+            rt.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
+                .count(),
+            1,
+            "case2 直达=单投"
+        );
+    }
+
+    /// 编辑通道拒收面：通道外 case/错形载荷/非 Options 屏=结构化拒绝，零状态变更。
+    #[test]
+    fn options_edit_channel_rejects_out_of_domain() {
+        if !corpus_ready() {
+            println!("SKIP options_edit_reject: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        assert!(
+            !m.edit_option_control(0x06, OptionsControlValue::One(0)),
+            "MM 屏编辑拒收"
+        );
+        open_options(&mut m);
+        let before: Vec<(u32, i32)> = m.rt.ok_values.iter().map(|(k, v)| (*k, *v)).collect();
+        assert!(!m.edit_option_control(0x03, OptionsControlValue::One(1)), "OK 非编辑 case");
+        assert!(!m.edit_option_control(0x0e, OptionsControlValue::One(1)), "三态需对载荷");
+        assert!(!m.edit_option_control(0x06, OptionsControlValue::Pair(1, 0)), "复选需单值");
+        let after: Vec<(u32, i32)> = m.rt.ok_values.iter().map(|(k, v)| (*k, *v)).collect();
+        assert_eq!(before, after, "拒收零状态变更");
     }
 }

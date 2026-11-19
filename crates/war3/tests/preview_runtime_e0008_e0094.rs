@@ -902,15 +902,20 @@ fn preview_bnet_main_activation_routes_cases() {
         screen: 15,
         case: 16
     }));
-    // Recorded 审计携真 handler（cases join 表单源——cases_note 扩屏消费面）。
-    assert!(rt.log.iter().any(|e| matches!(
-        e,
-        ActionEvent::Recorded {
-            screen: 15,
-            case: 16,
-            ..
-        }
-    )));
+    // 路由执行面（2026-11-19 菜单资源管线窗接线）：15 属 ROUTE_SCREENS，槽3
+    // 分发直落 `GlueMgr::route_case` → `CaseRouted` 携真 handler（不再只
+    // Recorded）；表外 case 才回 Recorded。
+    assert!(
+        rt.mgr.log.iter().any(|e| matches!(
+            e,
+            ScreenEvent::Ext(ExtEvent::CaseRouted {
+                screen: 15,
+                code: 16,
+                ..
+            })
+        )),
+        "BN Main case16 分发即路由（CaseRouted 在册）"
+    );
 
     // 路由门组合（bin after_activation 同形）：ROUTE_SCREENS 含 15 →
     // route_case 消费 join 表行（CaseRouted 原样 handler/confidence/summary）。
