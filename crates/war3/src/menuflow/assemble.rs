@@ -194,7 +194,11 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime
         probe_provider.page_count(),
         probe_provider.placements(),
     );
-    Ok(FontRuntime { cache, atlas })
+    Ok(FontRuntime {
+        cache,
+        atlas,
+        file: "Fonts\\FRIZQT__.TTF",
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -465,6 +469,12 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
             return Err(super::EXIT_INSTALL_ROOT);
         }
+        if i == 3 {
+            // E-0289 事实⑤ 消费：Options 槽55 构建尾=偏好→控件初值装载主体
+            // （FUN_6f295030）——装配期即把存储偏好落到实时控件态
+            // （`ok_values` 单一源，OK/Cancel/回滚读同源）。
+            apply_options_init_at_build(&mut rt);
+        }
         let mut slot = ScreenVisual {
             tree,
             root: FrameId(root),
@@ -480,6 +490,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             i,
             true,
             font.as_ref(),
+            None,
         );
         let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
         let textures = slot.list.textures.len();
@@ -588,6 +599,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
         sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
         corner_models: Vec::new(),
+        logo: None,
         exit_requested: false,
         prefs_store,
     };
@@ -717,6 +729,34 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         }
     }
 
+    // 7c. MainMenu Logo 精灵装配（E-0124 MainMenu.fdf L12 SPRITE
+    //     "WarCraftIIILogo" BackgroundArt=.mdl→.mdx 变体〔E-0183 扩展名
+    //     切换〕；模型=4 顶点平面 quad〔结构锚〕+TFT 贴图+4 序列——序列
+    //     时间驱动面沿留=静态 Stand 姿态；e0233① 注册侧 MainMenuLogo_V1
+    //     同资产两路同源）。装配后对屏 2 重走一次（logo quad 进列表+
+    //     LOGO-EMIT 结构化行）。
+    menu.logo = assemble_logo_sprite(
+        &menu.director.resolver,
+        menu.slots[2].as_ref(),
+        &mut menu.chain,
+        &menu.gamedir,
+    );
+    if menu.logo.is_some() {
+        if let Some(slot) = menu.slots[2].as_mut() {
+            super::runtime::walk_and_load(
+                slot,
+                &mut menu.chain,
+                &menu.gamedir,
+                &menu.rt.mgr.arena,
+                menu.host,
+                2,
+                true,
+                menu.font.as_ref(),
+                menu.logo.as_ref(),
+            );
+        }
+    }
+
     // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
     //    站点=菜单相位零自然触发——机制接入+测试驱动）。
     match compiler.build("DialogWar3", &dfa, &faces) {
@@ -751,6 +791,156 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
     menu.switch_with_audio(0, "boot-entry");
     menu.refresh();
     Ok(menu)
+}
+
+/// Logo 精灵装配（MainMenu 屏 2——E-0124 L12 SPRITE "WarCraftIIILogo"）：
+/// FDF `BackgroundArt` 直告 .mdl 路径 → 字面开档 miss 则扩展名切换 .mdx
+/// （E-0183 装载链改写输入面）→ MDLX 解析 → 结构门（单 geoset 4 顶点平面
+/// quad〔语料锚〕，否则结构化行+None 不猜）。纹理=tex_paths[0]（BLP 装载
+/// 走 walk_and_load 的 load_cache_misses 统一面）。
+fn assemble_logo_sprite(
+    resolver: &dyn crate::audio::NameResolver,
+    slot2: Option<&ScreenVisual>,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> Option<super::runtime::LogoSprite> {
+    let slot = slot2?;
+    // 帧在场门（矩形载体——SetPoint TOPLEFT MainMenuFrame 0.13/0.04）。
+    slot.tree
+        .named("WarCraftIIILogo")
+        .next()
+        .or_else(|| {
+            println!("LOGO-ASSEMBLE-PENDING reason=sprite-frame-absent name=WarCraftIIILogo");
+            None
+        })?;
+    // 资产源=**代码侧版本化键**（e0166 事实①：`"MainMenuLogo_V%d"` 经
+    // FUN_6f324ad0→vt+0xe8 安装；生效档 FDF L13 BackgroundArt 已注释化
+    // ——FDF 直告路在语料不可达，单一源=注册表）。键=MainMenuLogo_V{版本}
+    // （SPRITE_LAYER_VERSION 同源 DAT_6fb592f0=1）；值=war3skins [Default]
+    // （e0233①：V1→WarCraftIIILogo_exp.mdl）→ .mdx 变体（E-0183）。
+    let key = format!("MainMenuLogo_V{SPRITE_LAYER_VERSION}");
+    let art = resolver.resolve(&key).or_else(|| {
+        println!("LOGO-ASSEMBLE-PENDING reason=versioned-key-miss key={key}");
+        None
+    })?;
+    let bytes = chain_read(chain, gamedir, &art).or_else(|e1| {
+        let lowered = art.to_ascii_lowercase();
+        let mdx = if lowered.ends_with(".mdl") {
+            format!("{}mdx", &art[..art.len() - 3])
+        } else {
+            art.clone()
+        };
+        chain_read(chain, gamedir, &mdx).map_err(|e2| {
+            println!(
+                "LOGO-ASSEMBLE-PENDING reason=open-miss mdl={e1} mdx={e2} art={art}"
+            );
+            e2
+        })
+    });
+    let bytes = match bytes {
+        Ok(b) => b,
+        Err(_) => return None,
+    };
+    let model = match crate::model::parse(&bytes) {
+        Ok(m) => m,
+        Err(e) => {
+            println!("LOGO-ASSEMBLE-PENDING reason=parse detail={e:?}");
+            return None;
+        }
+    };
+    let quad_ok = model.geosets.len() == 1
+        && model.geosets[0].positions.len() == 4
+        && model.geosets[0].indices.len() == 6;
+    if !quad_ok {
+        println!(
+            "LOGO-ASSEMBLE-PENDING reason=not-quad geosets={} verts={} (结构锚=1 geoset/4 顶点/6 索引)",
+            model.geosets.len(),
+            model.geosets.first().map(|g| g.positions.len()).unwrap_or(0)
+        );
+        return None;
+    }
+    // 段表/G1/G2 走 ModelMesh::build 单一源（顺带产出 tex_paths）。
+    let mesh = crate::render::ModelMesh::build(&model);
+    let texture_path = mesh.texture_paths.first().cloned()?;
+    let sequences: Vec<String> = model.sequences.iter().map(|s| s.name.clone()).collect();
+    println!(
+        "LOGO-ASSEMBLE ok art={art} geosets=1 verts=4 texture={texture_path} sequences={}",
+        sequences.len()
+    );
+    Some(super::runtime::LogoSprite {
+        texture_path,
+        sequences,
+    })
+}
+
+/// Options 槽55 构建尾初值装载（E-0289 事实⑤ 消费：FUN_6f295030 消费端
+/// 形状经 [`crate::glue::evtrt::opttabs::apply_options_prefs_init`]）。
+///
+/// 读=FUN_6f023ed0（`rt.prefs.read_int`：未命中物化 atol 默认值——装载
+/// 序首步单例确保+读前置统一原语，99 站口径）；复选翻转门输入=控件当前
+/// 态（`ok_values` 缺省 0=FDF 缺省承载）。结果写回 `ok_values`（滑条 abs/
+/// 复选 on/off/列表/文本/四联音量 id 0..3）——生产运行链 OK 写集与
+/// Cancel 回滚读同一控件态源。翻转支音频旗（FUN_6f0ac320 仅翻转发）=
+/// 结构化行承载：装配期音频后端尚未建（director 在后段装配）且触发域
+/// 归屏内事件泵——沿留注记非静默。
+fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
+    use crate::glue::evtrt::opttabs::{
+        apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE,
+        OPTIONS_INIT_VT10C_SLOTS,
+    };
+    // 读前置物化（FUN_6f023ed0 未命中 atol 默认值回存——读闭包 Fn 域，
+    // 先读后查两段承载）。
+    let mut reads = std::collections::BTreeMap::new();
+    for id in OPTIONS_INIT_SEQUENCE
+        .iter()
+        .map(|&(id, _)| id)
+        .chain(0..4u32)
+        .chain(OPTIONS_INIT_VT10C_SLOTS.iter().map(|&(_, src)| src))
+    {
+        let v = rt.prefs.read_int(id);
+        reads.insert(id, v);
+    }
+    let mut ok = std::mem::take(&mut rt.ok_values);
+    let mut log = Vec::new();
+    apply_options_prefs_init(
+        &|id| reads.get(&id).copied().unwrap_or(0),
+        &|id| ok.get(&id).copied().unwrap_or(0) != 0,
+        &mut log,
+    );
+    let mut writes = Vec::new();
+    let mut flips = 0usize;
+    for ev in &log {
+        match ev {
+            PrefsInitEvent::SliderSet { id, value }
+            | PrefsInitEvent::ListSelected { id, value }
+            | PrefsInitEvent::TextFormatted { id, value } => {
+                ok.insert(*id, *value);
+                writes.push(format!("{id:#x}={value}"));
+            }
+            PrefsInitEvent::CheckboxFlipped { id, on, .. } => {
+                ok.insert(*id, *on as i32);
+                flips += 1;
+                writes.push(format!("{id:#x}={}", *on as i32));
+            }
+            PrefsInitEvent::QuadVolumeSet { values } => {
+                for (k, &v) in values.iter().enumerate() {
+                    ok.insert(k as u32, v);
+                    writes.push(format!("{k:#x}={v}"));
+                }
+            }
+            _ => {}
+        }
+    }
+    rt.ok_values = ok;
+    println!(
+        "OPTIONS-PREFS-INIT events={} writes={} flips={} seq={} vt10c={} values=[{}] (E-0289 FUN_6f295030 槽55 构建尾；audio-flags-on-flips=装配期未接线沿留)",
+        log.len(),
+        writes.len(),
+        flips,
+        crate::glue::evtrt::opttabs::OPTIONS_INIT_SEQUENCE.len(),
+        crate::glue::evtrt::opttabs::OPTIONS_INIT_VT10C_SLOTS.len(),
+        writes.join(","),
+    );
 }
 
 /// 偏好装载（E-0005/32/36 读链；Selector::All=FUN_6f024bf0 全量装载形）。

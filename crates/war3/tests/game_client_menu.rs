@@ -197,3 +197,58 @@ fn menu_unrouted_key_and_sp_mode_field_are_structured() {
     );
     assert!(out.contains("SCREENSET final-current=4"));
 }
+
+/// Options 槽55 构建尾偏好初值装载（E-0289 事实⑤ 消费）：装配期
+/// `OPTIONS-PREFS-INIT` 结构化行在场+装载面计数（38 事件=单例 1+序点
+/// 32+vt10c 尾 5）+关键控件态落源（默认读 atol 域，值面随偏好装载态）。
+#[test]
+fn menu_options_prefs_init_at_build() {
+    if !install_ready() {
+        println!("SKIP menu_options_prefs_init: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "菜单相位退出码 0；stdout=\n{out}");
+    let line = out
+        .lines()
+        .find(|l| l.starts_with("OPTIONS-PREFS-INIT"))
+        .expect("OPTIONS-PREFS-INIT 结构化行缺席（E-0289 槽55 构建尾）");
+    // 事件面：1（单例确保）+32（序点表）+5（vt10c 尾）=38。
+    assert!(
+        line.contains("events=38"),
+        "装载事件计数 38（单例 1+序点 32+尾 5）：{line}"
+    );
+    assert!(line.contains("seq=32"), "序点表 32");
+    assert!(line.contains("vt10c=5"), "vt10c 尾 5");
+    // 四联音量 id 0..3 必在写集（装载序尾段 QuadVolumeSet）。
+    assert!(line.contains("0x0="), "四联音量 id0 在写集：{line}");
+    assert!(line.contains("0x3="), "四联音量 id3 在写集：{line}");
+    // 滑条族 id 0x27 在写集（abs 形——值域随偏好态，非钉值断言）。
+    assert!(line.contains("0x27="), "滑条 id 0x27 在写集：{line}");
+}
+
+/// MainMenu Logo 精灵装配链（e0166①+e0233①+E-0183 消费）：版本化键
+/// MainMenuLogo_V1→war3skins [Default]→.mdx 变体→MDLX 解析（4 顶点 quad
+/// 结构门）+TFT 贴图；绘制面=CSpriteUber 几何比例（E-0134 未决）结构化
+/// 沿留行。
+#[test]
+fn menu_logo_sprite_assembly_chain() {
+    if !install_ready() {
+        println!("SKIP menu_logo_sprite: install root corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    assert!(
+        out.contains(r"LOGO-ASSEMBLE ok art=UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdl geosets=1 verts=4"),
+        "版本化键解析+模型解析链（LOGO-ASSEMBLE 行）"
+    );
+    assert!(
+        out.contains(r"texture=ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp sequences=4"),
+        "TFT 贴图+4 序列锚"
+    );
+    assert!(
+        out.contains("LOGO-EMIT-SKIP reason=sprite-geometry-source-pending"),
+        "绘制几何源=E-0134 未决族——结构化沿留非静默"
+    );
+}

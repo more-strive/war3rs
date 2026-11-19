@@ -283,3 +283,62 @@ fn mesh_uv(uv_slot: u32, uv_sets: usize) -> ModelMesh {
     });
     ModelMesh::build(&m)
 }
+
+/// Logo 模型结构锚（MainMenu.fdf L12 SPRITE "WarCraftIIILogo" BackgroundArt
+/// =WarCraftIIILogo.mdx——e0124 语料；绘制面相机源裁决输入）。
+#[test]
+fn logo_model_structure_anchor() {
+    let Some(model) = extract(
+        "War3x.mpq",
+        r"UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx",
+        1_820,
+        "578245c64bc103b4",
+    ) else {
+        eprintln!("skip: corpus missing");
+        return;
+    };
+    let mesh = ModelMesh::build(&model);
+    eprintln!(
+        "LOGO-STRUCT cameras={} geosets={} verts={} indices={} materials={} textures={} sequences={}",
+        model.cameras.len(),
+        model.geosets.len(),
+        mesh.vertices.len(),
+        mesh.indices.len(),
+        model.materials.len(),
+        model.textures.len(),
+        model.sequences.len(),
+    );
+    for (i, c) in model.cameras.iter().enumerate() {
+        eprintln!(
+            "LOGO-CAM{i} pos={:?} target={:?} fov={} far={}",
+            c.position, c.target, c.fov, c.unknown_f32
+        );
+    }
+    assert_eq!(model.geosets.len(), 1, "Logo 单 geoset（menu8 锚）");
+    let mut mn = [f32::MAX; 3];
+    let mut mx = [f32::MIN; 3];
+    for v in &mesh.vertices {
+        for i in 0..3 {
+            mn[i] = mn[i].min(v[i]);
+            mx[i] = mx[i].max(v[i]);
+        }
+    }
+    eprintln!(
+        "LOGO-BOUNDS min={mn:?} max={mx:?} tex_paths={:?} uv0={:?} seqs={:?}",
+        mesh.texture_paths,
+        mesh.vertices.first().map(|v| [v[3], v[4]]),
+        model.sequences.iter().map(|s| s.name.clone()).collect::<Vec<_>>()
+    );
+    assert_eq!(mesh.vertices.len(), 4, "Logo=4 顶点平面 quad");
+    let gs = &model.geosets[0];
+    let layer = model
+        .materials
+        .get(gs.material_index() as usize)
+        .and_then(|m| m.layers.first());
+    eprintln!(
+        "LOGO-UV uv_slot={:x} uv_sets={} raw0={:?}",
+        layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff),
+        gs.uv_sets.len(),
+        gs.uv_sets.first().map(|s| s.as_slice())
+    );
+}

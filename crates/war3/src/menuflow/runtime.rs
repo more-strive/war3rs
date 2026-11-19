@@ -23,7 +23,6 @@ use crate::glue::evtrt::{
 use crate::glue::mousehit::Viewport;
 use crate::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
 use crate::mpq::chain::{ArchiveChain, OpenedFile};
-#[cfg(feature = "fontraster")]
 use crate::render::UI_TEXTURE_FLAGS_BASE;
 use crate::render::{backdrop_background, DrawList};
 
@@ -101,11 +100,14 @@ pub(super) fn chain_read(
 }
 
 /// 图集运行期句柄（'static 泄漏承载共享——fontraster_e0217 先例同注记：库存
-/// 活期被装箱逃逸延长，与进程等宽）。
+/// 活期被装箱逃逸延长，与进程等宽）。`file`=本 face 的装载文件名（E-0236①
+/// 恒等绑定面——provider 声明后逐帧选择分类真值化：名==文件→Named、
+/// miss→DefaultFallback〔E-0275② 父链→CScreenFrame FRIZQT 默认档〕）。
 #[cfg(feature = "fontraster")]
 pub(super) struct FontRuntime {
     pub cache: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>,
     pub atlas: &'static std::cell::RefCell<crate::font::raster::GlyphAtlas>,
+    pub file: &'static str,
 }
 
 /// 一屏的呈现载体（list=`walk_screen`+TEXT 出字求值产物，**事件后可重走
@@ -156,6 +158,20 @@ pub struct CornerModelAssembly {
     pub skeleton: Option<crate::render::Skeleton>,
     /// 顶点节点映射（E-0260 ② 消费面）。
     pub vertex_nodes: crate::render::anima::VertexNodeMap,
+}
+
+/// MainMenu Logo 精灵装配（E-0124 MainMenu.fdf L12 SPRITE "WarCraftIIILogo"
+/// BackgroundArt=WarCraftIIILogo.mdl→.mdx 变体〔E-0183 扩展名切换〕；
+/// e0233① [Default] MainMenuLogo_V1 注册侧同资产——FDF 直告与注册表两路
+/// 同源）。模型=4 顶点平面 quad（结构锚：cameras=0/单 geoset/4 序列
+/// Birth·Birth Alternate·Stand·Death）+TFT 贴图；**序列时间驱动面沿留
+/// （静态 Stand 姿态承载）**。
+pub(crate) struct LogoSprite {
+    /// 纹理路径（tex_paths[0]=ReplaceableTextures\WorldEditUI\
+    /// WarcraftIIIFTLogo.blp——语料锚）。
+    pub texture_path: String,
+    /// 序列名表（审计面）。
+    pub sequences: Vec<String>,
 }
 
 /// 菜单流程运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`；
@@ -209,7 +225,9 @@ pub(crate) struct MenuRuntime {
     /// 「槽11 Background→槽12 角层模型带→帧树」**——集合按
     /// [`GlueSpriteLayerId`] 声明序存（TopLeft→TopRight，消费侧序发射）。
     pub corner_models: Vec<CornerModelAssembly>,
-    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
+    /// MainMenu Logo 精灵（装配期解析；None=BackgroundArt 缺席/模型非
+    /// 4 顶点 quad 形——结构化行承载）。
+    pub logo: Option<LogoSprite>,    /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。
     pub prefs_store: MenuPrefsStore,
@@ -548,6 +566,7 @@ impl MenuRuntime {
                 dialog_tree,
                 dialog_root,
                 dialog_cache,
+                logo: self_logo,
                 ..
             } = self;
             if let Some(cur) = rt.mgr.current {
@@ -562,6 +581,7 @@ impl MenuRuntime {
                             cur,
                             false,
                             font.as_ref(),
+                            self_logo.as_ref(),
                         );
                         merge_list(&mut list, slot.list.clone());
                     }
@@ -634,10 +654,67 @@ pub(super) fn walk_and_load(
     screen: u8,
     verbose: bool,
     font: Option<&super::FontFace>,
+    logo: Option<&LogoSprite>,
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
-    let list = walk_screen_pub(arena, tree, root, host, UI_SCALE);
+    let mut list = walk_screen_pub(arena, tree, root, host, UI_SCALE);
+    // Logo 精灵 quad（E-0124 L12 SPRITE "WarCraftIIILogo"——MainMenu 屏；
+    // 声明序首子 ⇒ quad 序最前〔painter 序〕；uv=[0,0,1,1]=模型 authored
+    // UVAS 0 四角全铺〔结构锚〕；纹理载荷经下方 load_cache_misses 统一
+    // BLP 装载。显示门 DAT_6fbe55a8≠0（TFT）=角层同 true 承载）。
+    if screen == 2 {
+        if let Some(logo) = logo {
+            let rect = arena
+                .find_child("WarCraftIIILogo")
+                .and_then(|fid| {
+                    crate::render::layout_px_rects(arena, tree, root, host, UI_SCALE)
+                        .into_iter()
+                        .find(|(id, _)| *id == fid)
+                        .map(|(_, r)| r)
+                });
+            if let Some(rect) = rect {
+                let w = (rect[2] - rect[0]).max(0.0);
+                let h = (rect[3] - rect[1]).max(0.0);
+                if w > 0.0 && h > 0.0 {
+                    let texture = match list.textures.iter().position(|p| *p == logo.texture_path)
+                    {
+                        Some(i) => i as u32,
+                        None => {
+                            list.textures.push(logo.texture_path.clone());
+                            list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                            (list.textures.len() - 1) as u32
+                        }
+                    };
+                    list.quads.insert(
+                        0,
+                        crate::render::DrawQuad {
+                            dst: rect,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            texture,
+                            color: [1.0; 4],
+                            frame_alpha: 1.0,
+                            z: None,
+                        },
+                    );
+                    if verbose {
+                        println!(
+                            "LOGO-EMIT screen={screen} rect=[{:.0},{:.0},{:.0},{:.0}] texture={} seq={} (SPRITE 帧 quad；序列时间驱动面沿留=静态 Stand)",
+                            rect[0], rect[1], rect[2], rect[3], logo.texture_path, logo.sequences.len()
+                        );
+                    }
+                } else if verbose {
+                    println!("LOGO-EMIT-SKIP reason=zero-rect rect={rect:?}");
+                }
+            } else if verbose {
+                // FDF 帧零宽高声明（SetPoint 单锚）——原版内容几何=CSpriteUber
+                // 模型路径（obj 几何×比例——E-0134 未决族未逐段），不猜尺寸。
+                println!(
+                    "LOGO-EMIT-SKIP reason=sprite-geometry-source-pending anchor=SetPoint-TOPLEFT-0.13-0.04 (CSpriteUber 模型几何比例=E-0134 未决；装配/模型/纹理链已闭合)"
+                );
+            }
+        }
+    }
     let degraded = load_cache_misses(&mut slot.payload_cache, &list.textures, chain, gamedir);
     if verbose {
         for path in &list.textures {
@@ -658,7 +735,9 @@ pub(super) fn walk_and_load(
     #[cfg(feature = "fontraster")]
     if let Some(f) = font {
         let page_base = slot.list.textures.len() as u32;
-        let provider = crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base);
+        let provider =
+            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+                .with_font_file(f.file);
         let emit = crate::render::emit_screen_text_quads(
             arena,
             tree,
@@ -680,12 +759,15 @@ pub(super) fn walk_and_load(
         }
         if verbose {
             println!(
-                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={}",
+                "TEXT-EMIT screen={screen} frames={} skipped={} glyph-quads={} atlas-pages={} placements={} font-named={} font-fallback={} font-unverified={}",
                 emit.frames_emitted,
                 emit.frames_skipped,
                 glyph_quads,
                 provider.page_count(),
                 provider.placements(),
+                emit.frames_named_font,
+                emit.frames_fallback_font,
+                emit.frames_font_unverified,
             );
         }
     }

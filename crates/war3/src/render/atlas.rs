@@ -445,6 +445,18 @@ fn emit_frame(
         match (solver.node_of_frame(id), solver.rect_of_frame(id)) {
             (Some(node), Some(rect)) => {
                 if let Some(params) = text_params(node, ui_scale, y_scale) {
+                    // 字体名选择面（E-0236①恒等绑定+E-0275②名→实文件双真路：
+                    // 名=装载文件（不分大小写）→Named；miss（语料 FrameFont
+                    // 全注册键名/空名）→父链→CScreenFrame FRIZQT 默认档
+                    // =DefaultFallback。**选择先于出字**（E-0275 消费序：
+                    // 单 face 承载下分类先行，多 face 装载挂此点）。
+                    let selection =
+                        select_text_font(params.font_name.as_deref(), provider.font_file());
+                    match selection {
+                        TextFontSelection::Named => out.frames_named_font += 1,
+                        TextFontSelection::DefaultFallback => out.frames_fallback_font += 1,
+                        TextFontSelection::Unverified => out.frames_font_unverified += 1,
+                    }
                     let px = layout_to_px(&rect, &host);
                     let max_width = (px[2] - px[0]).max(0.0);
                     // 对齐锚（E-0224① db0c0 体：水平=左/中/右沿、垂直=JustV
@@ -476,12 +488,6 @@ fn emit_frame(
                         None => quads,
                     };
                     out.frames_emitted += 1;
-                    // 字体名选择面（E-0236①：名字→文件=恒等绑定；不可装载 → 默认档）。
-                    match select_text_font(params.font_name.as_deref(), provider.font_file()) {
-                        TextFontSelection::Named => out.frames_named_font += 1,
-                        TextFontSelection::DefaultFallback => out.frames_fallback_font += 1,
-                        TextFontSelection::Unverified => out.frames_font_unverified += 1,
-                    }
                     out.quads.extend(quads);
                 } else {
                     out.frames_skipped += 1;
