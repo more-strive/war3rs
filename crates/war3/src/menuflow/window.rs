@@ -142,6 +142,10 @@ struct MenuApp {
     dumped: bool,
     /// 背景层 3D 渲染态。
     model3d: Option<Model3dState>,
+    /// 角层 3D 渲染态带（TopLeft→TopRight 声明序——E-0277 C 级绘制序
+    /// 「Background→角层模型带→帧树」的消费端；与 menu.corner_models
+    /// 同序对位）。
+    corner3d: Vec<(crate::glue::spritelayers::GlueSpriteLayerId, Model3dState)>,
     adapter_label: String,
 }
 
@@ -174,6 +178,7 @@ impl MenuApp {
             dump_frame: cfg.dump_frame.clone(),
             dumped: false,
             model3d: None,
+            corner3d: Vec::new(),
             adapter_label: "none".to_string(),
         }
     }
@@ -302,6 +307,74 @@ impl MenuApp {
                         .started
                         .map(|s| s.elapsed().as_millis() as f32)
                         .unwrap_or(0.0);
+                    st.renderer.render_animated(t);
+                }
+                let dv = st
+                    .depth
+                    .create_view(&wgpu::TextureViewDescriptor::default());
+                st.renderer.render(&mut encoder, &view, &dv);
+            }
+            // 角层模型带（E-0277 C 级绘制序第二段：Background→角层→帧树；
+            // 深度共享面未证——每层独立 depth=工程承载注记，不冒充已证序）。
+            let fmt = view.texture().format();
+            let ext = view.texture().size();
+            let extent = [ext.width, ext.height];
+            let need_rebuild = self.corner3d.len() != self.menu.corner_models.len()
+                || self
+                    .corner3d
+                    .iter()
+                    .zip(self.menu.corner_models.iter())
+                    .any(|((_, st), _)| st.format != fmt || st.extent != extent);
+            if need_rebuild {
+                self.corner3d.clear();
+                for cm in &self.menu.corner_models {
+                    let cam = crate::render::SceneCamera {
+                        eye: [0.0, -1000.0, 400.0],
+                        at: [0.0, 0.0, 0.0],
+                        fov: 0.54,
+                        near: 1.0,
+                        far: 35000.0,
+                    };
+                    let mut renderer = crate::render::Model3dRenderer::with_skeleton(
+                        &gfx.device,
+                        &gfx.queue,
+                        fmt,
+                        &cm.mesh,
+                        &cam,
+                        &cm.textures,
+                        cm.skeleton.clone(),
+                        cm.vertex_nodes.clone(),
+                    );
+                    if renderer.has_skeleton() {
+                        renderer.render_animated(0.0);
+                    }
+                    let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                        label: Some("menuflow-corner3d-depth"),
+                        size: view.texture().size(),
+                        mip_level_count: 1,
+                        sample_count: 1,
+                        dimension: wgpu::TextureDimension::D2,
+                        format: wgpu::TextureFormat::Depth24Plus,
+                        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                        view_formats: &[],
+                    });
+                    self.corner3d.push((
+                        cm.layer,
+                        Model3dState {
+                            format: fmt,
+                            extent,
+                            renderer,
+                            depth,
+                        },
+                    ));
+                }
+            }
+            let t = self
+                .started
+                .map(|s| s.elapsed().as_millis() as f32)
+                .unwrap_or(0.0);
+            for (_, st) in &mut self.corner3d {
+                if st.renderer.has_skeleton() {
                     st.renderer.render_animated(t);
                 }
                 let dv = st

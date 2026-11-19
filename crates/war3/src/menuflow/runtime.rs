@@ -144,6 +144,20 @@ pub struct InputReadings {
     pub alt: bool,
 }
 
+/// 角层模型装配体（单层一套——与 Background 的 model_* 字段同构收纳）。
+pub struct CornerModelAssembly {
+    /// 层身份（TopLeft/TopRight——声明序即绘制序）。
+    pub layer: crate::glue::spritelayers::GlueSpriteLayerId,
+    /// 网格（CPU 展开；E-0285 刀四 PTYP→mode 段表在 drawpass 消费）。
+    pub mesh: crate::render::ModelMesh,
+    /// 纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目——对位垫白）。
+    pub textures: Vec<crate::render::TexturePayload>,
+    /// 骨架+组链（角层无 KMTA 零动画语料——Skeleton::build 产物原样）。
+    pub skeleton: Option<crate::render::Skeleton>,
+    /// 顶点节点映射（E-0260 ② 消费面）。
+    pub vertex_nodes: crate::render::anima::VertexNodeMap,
+}
+
 /// 菜单流程运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`；
 /// 事件后 `refresh()` 单源重走当前屏+弹窗层）。
 pub(crate) struct MenuRuntime {
@@ -187,9 +201,14 @@ pub(crate) struct MenuRuntime {
     pub model_skeleton: Option<crate::render::Skeleton>,
     pub model_vertex_nodes: crate::render::anima::VertexNodeMap,
     /// 三精灵层集合（E-0233①②/E-0235⑧/E-0273 勘误：三层独立实例+装载
-    /// 产物+帧矩形；Background 渲染馈入沿上方 model_* 字段，角层模型面
-    /// 供后续渲染消费——绘制序/视口未证不发射）。
+    /// 产物+帧矩形；Background 渲染馈入上方 model_* 字段；角层模型面=
+    /// [`Self::corner_models`]（2026-11-19 装配消费刀）。
     pub sprite_layers: crate::glue::spritelayers::SpriteLayerSet,
+    /// 角层模型装配体（TopLeft/TopRight——E-0233① 角部装饰板 .mdx；
+    /// 装配路=Background 同源公共函数；**绘制序=E-0277 C 级定谳
+    /// 「槽11 Background→槽12 角层模型带→帧树」**——集合按
+    /// [`GlueSpriteLayerId`] 声明序存（TopLeft→TopRight，消费侧序发射）。
+    pub corner_models: Vec<CornerModelAssembly>,
     /// 退出链请求位（MM case0xc/0xd——E-0114② 退出链；见 menuflow 档头声明）。
     pub exit_requested: bool,
     /// 偏好持久化后端（OK 写集落盘边沿消费；见 menuflow 档头）。

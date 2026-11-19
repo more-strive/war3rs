@@ -232,6 +232,85 @@ fn open_patch_resolver(base: &Path) -> PatchResolver {
     PatchResolver { flow }
 }
 
+/// 模型装配公共路（Background/角层同源——mesh+纹理解码+骨架+组链；
+/// 2026-11-19 装配消费刀：自 Background 段抽出，角层 TopLeft/TopRight
+/// 复用同路）。
+fn assemble_model_art(
+    tag: &str,
+    m: &crate::model::MdlxModel,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> (
+    crate::render::ModelMesh,
+    Vec<crate::render::TexturePayload>,
+    Option<crate::render::Skeleton>,
+    crate::render::anima::VertexNodeMap,
+) {
+    let mesh = crate::render::ModelMesh::build(m);
+    let mut tex_fail = 0usize;
+    let mut textures = Vec::new();
+    for path in &mesh.texture_paths {
+        let load = super::runtime::chain_read(chain, gamedir, path)
+            .map_err(|e| e.to_string())
+            .and_then(|raw| {
+                crate::assetflow::decode_blp_bytes(&raw, 0).map_err(|e| format!("{e:?}"))
+            })
+            .and_then(|surface| {
+                let w = surface.width;
+                let h = surface.height;
+                crate::render::rgba8_payload(&surface.pixels, 0)
+                    .map(move |rgba| (w, h, rgba))
+                    .map_err(|e| format!("{e:?}"))
+            });
+        match load {
+            Ok((w, h, rgba)) => textures.push(crate::render::TexturePayload {
+                width: w,
+                height: h,
+                rgba,
+            }),
+            Err(e) => {
+                tex_fail += 1;
+                println!("MODEL3D-TEX-FAIL[{tag}] path={path} detail={e}");
+                // 对位垫（1×1 白）：texture_slot=texture_paths 下标。
+                textures.push(crate::render::TexturePayload {
+                    width: 1,
+                    height: 1,
+                    rgba: vec![255, 255, 255, 255],
+                });
+            }
+        }
+    }
+    println!(
+        "MODEL3D-{tag} ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={}",
+        m.geosets.len(),
+        m.materials.len(),
+        m.cameras.len(),
+        m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
+        m.geosets.iter().map(|g| g.indices.len()).sum::<usize>(),
+        mesh.parts.len(),
+        mesh.texture_paths.len(),
+        tex_fail
+    );
+    let skeleton = crate::render::Skeleton::build(m);
+    let vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {
+        Ok(vn) => {
+            println!(
+                "MODEL3D-SKEL[{tag}] ok nodes={} period_ms={} skinned_verts={} multi_group_verts={}",
+                skeleton.node_count(),
+                skeleton.period_ms,
+                vn.node_of_vertex.len(),
+                vn.multi_group_vertices
+            );
+            vn
+        }
+        Err(e) => {
+            println!("MODEL3D-SKEL[{tag}]-PENDING reason=group-resolve:{e:?}");
+            crate::render::anima::VertexNodeMap::default()
+        }
+    };
+    (mesh, textures, Some(skeleton), vertex_nodes)
+}
+
 // ---------------------------------------------------------------------------
 // 主装配
 // ---------------------------------------------------------------------------
@@ -505,6 +584,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         model_skeleton: None,
         model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
         sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
+        corner_models: Vec::new(),
         exit_requested: false,
         prefs_store,
     };
@@ -583,7 +663,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
 
     // 7. Background 渲染馈入（既有窗口渲染字段；模型=精灵层集合 Background
     //    实例装载产物——版本化键装载链〔E-0233①+E-0235⑧〕替换旧硬编码
-    //    双路径；键 miss 不回退 ROC=原版注册表 miss 语义）。
+    //    双路径；键 miss 不回退 ROC=原版注册表 miss 语义）。装配路=
+    //    [`assemble_model_art`] 公共函数（角层同源——2026-11-19 装配消费刀）。
     let model_bg = menu
         .sprite_layers
         .layer(crate::glue::spritelayers::GlueSpriteLayerId::Background)
@@ -592,69 +673,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             _ => None,
         });
     if let Some(m) = &model_bg {
-        let mesh = crate::render::ModelMesh::build(m);
-        let mut tex_fail = 0usize;
-        let mut model_textures = Vec::new();
-        for path in &mesh.texture_paths {
-            let load = chain_read(&mut menu.chain, &menu.gamedir, path)
-                .map_err(|e| e.to_string())
-                .and_then(|raw| {
-                    crate::assetflow::decode_blp_bytes(&raw, 0).map_err(|e| format!("{e:?}"))
-                })
-                .and_then(|surface| {
-                    let w = surface.width;
-                    let h = surface.height;
-                    crate::render::rgba8_payload(&surface.pixels, 0)
-                        .map(move |rgba| (w, h, rgba))
-                        .map_err(|e| format!("{e:?}"))
-                });
-            match load {
-                Ok((w, h, rgba)) => model_textures.push(crate::render::TexturePayload {
-                    width: w,
-                    height: h,
-                    rgba,
-                }),
-                Err(e) => {
-                    tex_fail += 1;
-                    println!("MODEL3D-TEX-FAIL path={path} detail={e}");
-                    // 对位垫（1×1 白）：texture_slot=texture_paths 下标。
-                    model_textures.push(crate::render::TexturePayload {
-                        width: 1,
-                        height: 1,
-                        rgba: vec![255, 255, 255, 255],
-                    });
-                }
-            }
-        }
-        println!(
-                "MODEL3D-BG ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={}",
-                m.geosets.len(),
-                m.materials.len(),
-                m.cameras.len(),
-                m.geosets.iter().map(|g| g.positions.len()).sum::<usize>(),
-                m.geosets.iter().map(|g| g.indices.len()).sum::<usize>(),
-                mesh.parts.len(),
-                mesh.texture_paths.len(),
-                tex_fail
-            );
-        let skeleton = crate::render::Skeleton::build(m);
-        let model_vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {
-            Ok(vn) => {
-                println!(
-                    "MODEL3D-SKEL ok nodes={} period_ms={} skinned_verts={} multi_group_verts={}",
-                    skeleton.node_count(),
-                    skeleton.period_ms,
-                    vn.node_of_vertex.len(),
-                    vn.multi_group_vertices
-                );
-                vn
-            }
-            Err(e) => {
-                println!("MODEL3D-SKEL-PENDING reason=group-resolve:{e:?}");
-                crate::render::anima::VertexNodeMap::default()
-            }
-        };
-        menu.model_skeleton = Some(skeleton);
+        let (mesh, model_textures, skeleton, model_vertex_nodes) =
+            assemble_model_art("BG", m, &mut menu.chain, &menu.gamedir);
+        menu.model_skeleton = skeleton;
         menu.model_vertex_nodes = model_vertex_nodes;
         menu.model_textures = model_textures;
         menu.model_mesh = Some(mesh);
@@ -663,6 +684,34 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         menu.model_bg = model_bg;
     } else {
         println!("MODEL3D-BG-PENDING reason=background-layer-asset-miss");
+    }
+
+    // 7b. 角层模型装配（E-0233① 角部装饰板 .mdx——TopLeft/TopRight 按
+    //     声明序；装配路=Background 同源公共函数；**绘制序=E-0277 C 级
+    //     「槽11 Background→槽12 角层模型带→帧树」**——集合序即发射序，
+    //     窗口侧消费见 window.rs 角层绘制段）。
+    for layer in [
+        crate::glue::spritelayers::GlueSpriteLayerId::TopLeft,
+        crate::glue::spritelayers::GlueSpriteLayerId::TopRight,
+    ] {
+        let asset = menu.sprite_layers.layer(layer).map(|inst| &inst.asset);
+        if let Some(crate::glue::spritelayers::SpriteLayerAsset::Model { model, .. }) = asset {
+            let (mesh, textures, skeleton, vertex_nodes) =
+                assemble_model_art(layer.base_name(), model, &mut menu.chain, &menu.gamedir);
+            menu.corner_models
+                .push(super::runtime::CornerModelAssembly {
+                    layer,
+                    mesh,
+                    textures,
+                    skeleton,
+                    vertex_nodes,
+                });
+        } else {
+            println!(
+                "MODEL3D-CORNER-PENDING layer={} reason=asset-not-model",
+                layer.base_name()
+            );
+        }
     }
 
     // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
