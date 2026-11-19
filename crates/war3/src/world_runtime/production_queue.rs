@@ -439,6 +439,39 @@ pub struct RefundRates {
     pub revive: i32,
 }
 
+// ===== E-0256 增补七（2026-11-20 w43 R3：vt+0x32c 队首推进校验槽） =====
+
+/// vt+0x32c 转发桩（0x6f39c950：`mov eax,[ecx]; push 0; call
+/// [eax+0x32c]; ret`——call@0x6f39c954=**虚槽桩农场**成员〔0x6f39c8c0..
+/// 0x6f39c980 带：8×恒真桩+3×域测试桩+本桩+2×域对象桩——Instance
+/// Generator 模板墙实体；块边界手解=e0256i read_bytes〕；与
+/// FUN_6f3ff8a0（BuildQueue +0x324 内联形态）同构对偶）。
+pub const FN_VT32C_THUNK: u32 = 0x6f39_c950;
+/// BuildQueue vt+0x32c 槽值（FUN_6f4002d0=恒 0——建造出队恒放行）。
+pub const VT32C_BUILDQUEUE_RET: i32 = 0;
+/// Queue vt+0x32c 槽值（FUN_6f41bd40=恒 0x2100001——常量返回，
+/// 语义未证如实承载）。
+pub const VT32C_QUEUE_RET: i32 = 0x0210_0001;
+
+/// Research vt+0x32c 队首推进前置校验（FUN_6f3dcb10 体序直录）：
+/// 依赖门（FUN_6f6ace60==0→**0xdd**——增补段三科技依赖迭代体）→
+/// FUN_6f1c3330（世界编排族）+FUN_6f6ac3c0→门一（FUN_6f6ac570 域
+/// vs FUN_6f039860 读 /10——读<需求→**8**）→门二（FUN_6f6ad240 域
+/// vs 读 /10→**9**）→0 放行。两门域语义未证（8/9=E-0256 §4 返码
+/// 分层已登记族成员）——`domain1_ok`/`domain2_ok` 显式输入承载。
+pub fn research_advance_gate(deps_met: bool, domain1_ok: bool, domain2_ok: bool) -> i32 {
+    if !deps_met {
+        return 0xdd;
+    }
+    if !domain1_ok {
+        return 8;
+    }
+    if !domain2_ok {
+        return 9;
+    }
+    0
+}
+
 /// 目标单受理门（`FUN_6f3e00c0`=Queue +0x34c：订单族门〔`FUN_6f3ffff0`
 /// →thunk `6f31f800`→`FUN_6f3dd040` 链——体未 dump，族属=显式输入；
 /// 体内 `order−0xd003b` 为下游单位槽索引算术非族过滤〕+目标活性〔+agl

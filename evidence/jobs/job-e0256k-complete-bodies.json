@@ -1,0 +1,9 @@
+{
+  "name": "ev-e0256k-complete-bodies",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f4002d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f41bd40"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3dcb10"}}
+  ]
+}

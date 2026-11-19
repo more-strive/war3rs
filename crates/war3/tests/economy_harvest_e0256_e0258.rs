@@ -742,3 +742,20 @@ fn hud_reader_bridge() {
         "raw 存储域（÷10 归 resource_readout）"
     );
 }
+
+/// E-0256 增补七：vt+0x32c 队首推进校验槽（桩→槽→三体全链）。
+#[test]
+fn vt32c_advance_gate_and_slots() {
+    use war3::world_runtime::production_queue::{
+        research_advance_gate, FN_VT32C_THUNK, VT32C_BUILDQUEUE_RET, VT32C_QUEUE_RET,
+    };
+    // Research 校验链（FUN_6f3dcb10 体序）：依赖 0xdd→门一 8→门二 9→0。
+    assert_eq!(research_advance_gate(false, true, true), 0xdd);
+    assert_eq!(research_advance_gate(true, false, true), 8);
+    assert_eq!(research_advance_gate(true, true, false), 9);
+    assert_eq!(research_advance_gate(true, true, true), 0);
+    // 三槽值（read_bytes 0x6f9aa094/0x6f9a9910/0x6f9aa41c 直证）。
+    assert_eq!(VT32C_BUILDQUEUE_RET, 0);
+    assert_eq!(VT32C_QUEUE_RET, 0x0210_0001);
+    assert_eq!(FN_VT32C_THUNK, 0x6f39_c950);
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ev-e0256j-vt32c-targets",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f9aa094", "length": 4}},
+    {"tool": "read_bytes", "args": {"address": "0x6f9a9910", "length": 4}},
+    {"tool": "read_bytes", "args": {"address": "0x6f9aa41c", "length": 4}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3ff8a0"}}
+  ]
+}

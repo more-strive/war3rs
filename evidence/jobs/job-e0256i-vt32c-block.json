@@ -1,0 +1,12 @@
+{
+  "name": "ev-e0256i-vt32c-block",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f39c954"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f39c990"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f39c880", "length": 256}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f39c954"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f39c940"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f39c990"}}
+  ]
+}
