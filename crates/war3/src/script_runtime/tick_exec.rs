@@ -194,6 +194,11 @@ pub struct GroupRecord {
     /// 成员单位句柄（枚举收集序；产品=世界单位集线性扫描序——引擎
     /// CProximityMap 空间序=E-0269 未决② 深体沿留，集合语义一致面）。
     pub members: Vec<i32>,
+    /// E-0292 勘误对齐（w36 R16）：vt+0x5c=延迟关系解除请求登记槽——
+    /// DestroyGroup=置一次性旗标（幂等静默），不立即除名容器（引擎真
+    /// 回收=请求泵沿留未决①；已请求组后续枚举/ForGroup 仍命中=泵未跑
+    /// 行为）。
+    pub destroy_requested: bool,
 }
 
 /// ForGroup 待驱动计划（E-0269 §5 消费）：native 层登记（引擎=同步逐
@@ -415,6 +420,9 @@ pub struct RectRecord {
 pub struct LocationRecord {
     pub x: f32,
     pub y: f32,
+    /// E-0292 勘误对齐（w36 R16）：RemoveLocation=延迟关系解除请求登记
+    /// （同 vt+0x5c 槽族），不立即除名容器。
+    pub destroy_requested: bool,
 }
 
 /// timerdialog 容器记录面（E-0253 事实面E：CreateTimerDialog 0x6f1deb90
@@ -1493,7 +1501,14 @@ impl TickExecCore {
     fn create_location(&mut self, x: f32, y: f32) -> i32 {
         let h = self.next_location_handle;
         self.next_location_handle = self.next_location_handle.wrapping_add(1);
-        self.locations.insert(h, LocationRecord { x, y });
+        self.locations.insert(
+            h,
+            LocationRecord {
+                x,
+                y,
+                destroy_requested: false,
+            },
+        );
         h
     }
 
@@ -1807,6 +1822,11 @@ impl TickExecCore {
         self.groups.get(&group).map(|g| g.members.as_slice())
     }
 
+    /// 组容器读面（E-0292 勘误对齐 w36 R16——destroy_requested 审计）。
+    pub fn groups(&self) -> &BTreeMap<i32, GroupRecord> {
+        &self.groups
+    }
+
     /// 族1 订阅目标对账面。
     pub fn fire_target(&self, seq: u32) -> Option<FireTarget> {
         self.targets.get(&seq).copied()
@@ -1932,7 +1952,13 @@ impl NativeBridge for TickExecCore {
                     radius,
                     count,
                 });
-                self.groups.insert(g, GroupRecord { members });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
                 Ok(null_slot())
             }
             // FUN_6f1e0c50→FUN_6f2122a0：组门 miss→静默；code 存
@@ -2012,14 +2038,25 @@ impl NativeBridge for TickExecCore {
                     radius,
                     count,
                 });
-                self.groups.insert(g, GroupRecord { members });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
                 Ok(null_slot())
             }
-            // FUN_6f1df640（E-0253 §7+E-0269 §8）：vt+0x5c 析构槽第四成员
-            // （Rect/Force/Group/Location 槽族×4 齐）——产品=组容器回收；
-            // miss→静默。
+            // FUN_6f1df640（E-0253 §7+E-0269 §8+E-0292 勘误对齐 w36 R16）：
+            // vt+0x5c=延迟关系解除请求登记槽（槽族×4 共享——Rect/Force/
+            // Group/Location 同槽23 0x6f0385d0→0x6f10a830 CSiRequest
+            // <VPrRelation> 一次性幂等）——产品=置 destroy_requested 旗标，
+            // 不立即除名容器（真回收=请求泵沿留未决①；已请求组后续
+            // 枚举/ForGroup 仍命中=泵未跑行为）；miss→静默。
             "DestroyGroup" => {
-                self.groups.remove(&handle_arg(args, 0));
+                if let Some(rec) = self.groups.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
                 Ok(null_slot())
             }
             // ForceClear 0x6f1e0cf0（E-0269 补记九 体级）：force 门
@@ -2066,7 +2103,13 @@ impl NativeBridge for TickExecCore {
                     radius: 0.0,
                     count,
                 });
-                self.groups.insert(g, GroupRecord { members });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
                 Ok(null_slot())
             }
             // ForForce 0x6f1e0c30（E-0269 补记九 体级）：force 门→
@@ -2096,13 +2139,16 @@ impl NativeBridge for TickExecCore {
                 });
                 Ok(null_slot())
             }
-            // RemoveLocation 0x6f1f2d80（E-0269 §8「武装链内新体」：
-            // FUN_6f1d0010 门→vt+0x5c 析构槽**第四成员**——Rect/Force/
-            // Group/Location 槽族×4 齐证据）：产品=location 容器回收
-            //（DestroyGroup 同形）；miss→静默。PauseTimer 0x6f1f1b00=
-            // FUN_6f2227f0 暂停核沿留=结构化拒维持。
+            // RemoveLocation 0x6f1f2d80（E-0269 §8+E-0292 勘误对齐 w36
+            // R16）：FUN_6f1d0010 门→vt+0x5c=延迟关系解除请求登记槽
+            //（槽族×4 共享）——产品=置 destroy_requested 旗标不立即除名
+            //（已请求 location 后续 GetLocationX/Y 仍命中=泵未跑行为）；
+            // miss→静默。PauseTimer 0x6f1f1b00=FUN_6f2227f0 暂停核沿留
+            // =结构化拒维持。
             "RemoveLocation" => {
-                self.locations.remove(&handle_arg(args, 0));
+                if let Some(rec) = self.locations.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
                 Ok(null_slot())
             }
             // PauseTimer 0x6f1f1b00（E-0269 补记九/十：门 FUN_6f1d0dd0

@@ -333,8 +333,13 @@ endfunction
     want.sort();
     assert_eq!(pair, want, "回调 GetEnumUnit=成员句柄");
     assert_eq!(domain.core.ctx_slot10(), None, "排空后槽 10 已弹");
-    // DestroyGroup 回收（组容器空）。
-    assert!(domain.core.group_members(planned[0].0).is_none());
+    // DestroyGroup=延迟关系解除请求登记（E-0292 勘误对齐 w36 R16）：
+    // 组容器不立即除名（真回收=请求泵沿留）——成员仍在+旗标置位。
+    assert!(
+        domain.core.group_members(planned[0].0).is_some(),
+        "已请求组仍命中（泵未跑行为）"
+    );
+    assert!(domain.core.groups()[&planned[0].0].destroy_requested);
 }
 
 // ===== 6) 非 null filter=结构化拒（E-0211 P② 沿留面如实） =====
@@ -451,6 +456,13 @@ fn trained_sold_unit_key_match_read() {
     assert_eq!(ret(core.try_call("GetTrainedUnit", &[]).unwrap()), 0);
 }
 
+fn domain_loc_flag(core: &mut TickExecCore, loc: i32) -> bool {
+    core.locations()
+        .get(&loc)
+        .map(|r| r.destroy_requested)
+        .unwrap_or(false)
+}
+
 // ===== 10) RemoveLocation 容器回收（E-0269 §8 vt+0x5c 槽族第四成员） =====
 
 #[test]
@@ -466,12 +478,16 @@ fn remove_location_recycles_container() {
         8448.0
     );
     core.try_call("RemoveLocation", &[i(loc)]).expect("在档");
+    // E-0292 勘误对齐（w36 R16）：RemoveLocation=延迟关系解除请求登记——
+    // location 容器不立即除名（真回收=请求泵沿留）；已请求后读侧仍命中
+    // =泵未跑行为+旗标置位（幂等静默再请求不变）。
     assert_eq!(
         retf(core.try_call("GetLocationX", &[i(loc)]).expect("在档")),
-        0.0,
-        "回收后读侧 miss→0"
+        8448.0,
+        "已请求 location 读侧仍命中（泵未跑行为）"
     );
-    // miss 静默（引擎 nullgate）。
+    assert!(domain_loc_flag(&mut core, loc));
+    // miss 静默（引擎 nullgate）+重复请求幂等。
     core.try_call("RemoveLocation", &[i(loc)])
         .expect("在档（静默）");
 }
@@ -933,15 +949,18 @@ endfunction
     assert_eq!(domain.global("g_inner").unwrap().value, 4);
     // 排空序=外层成员先于嵌套计划（入队尾）——成员序钉值。
     let seq: Vec<(i32, i32)> = runs.iter().map(|r| (r.group, r.member)).collect();
-    assert_eq!(
-        (seq[0].1, seq[1].1),
-        (u0, u1),
-        "外层成员按句柄升序先跑"
+    assert_eq!((seq[0].1, seq[1].1), (u0, u1), "外层成员按句柄升序先跑");
+    assert!(
+        seq[2..].iter().all(|(g, _)| *g != planned[0].0),
+        "嵌套计划在后"
     );
-    assert!(seq[2..].iter().all(|(g, _)| *g != planned[0].0), "嵌套计划在后");
     // 槽 10 恢复：排空后弹出；外层回调余下语句读 GetEnumUnit 面保持外层
     // 成员（嵌套延后执行，回调内不串槽）——末跳外层成员=u1。
-    assert_eq!(domain.global("g_after").unwrap().value, u1, "回调内槽 10 保持外层");
+    assert_eq!(
+        domain.global("g_after").unwrap().value,
+        u1,
+        "回调内槽 10 保持外层"
+    );
     assert_eq!(domain.core.ctx_slot10(), None, "排空后槽 10 已弹");
 }
 
@@ -951,15 +970,18 @@ endfunction
 fn forgroup_invalid_handles_silent() {
     let mut core = TickExecCore::new();
     let bad = 0x7fff_0001;
-    core.try_call("ForGroup", &[i(bad), i(0)]).expect("组门 miss 静默");
+    core.try_call("ForGroup", &[i(bad), i(0)])
+        .expect("组门 miss 静默");
     core.try_call(
         "GroupEnumUnitsInRange",
         &[i(bad), r(0.0), r(0.0), r(100.0), i(0)],
     )
     .expect("组门 miss 静默");
-    core.try_call("DestroyGroup", &[i(bad)]).expect("回收 miss 静默");
+    core.try_call("DestroyGroup", &[i(bad)])
+        .expect("回收 miss 静默");
     let g = ret(core.try_call("CreateGroup", &[]).expect("在档"));
-    core.try_call("ForForce", &[i(g), i(0)]).expect("force 门 miss 静默");
+    core.try_call("ForForce", &[i(g), i(0)])
+        .expect("force 门 miss 静默");
     assert_eq!(core.ctx_slot10(), None, "无效组不压槽 10");
     assert_eq!(core.ctx_slot11(), None, "无效 force 不压槽 11");
     // 空组成员计划=登记零跑（members=0）。

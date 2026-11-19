@@ -332,3 +332,12 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   typed_unit_count 递归+native 真臂；melee_e0278 11/11。
 - **B8 前沿里程碑：2.0s 补检动作环全通无拒面**（b8 双图 frontier=None，
   断言=防倒退闸）。登记：e0278.md 增补+索引行+E-0278m job/raw。
+
+
+### R16（2026-11-19 w36）E-0292 勘误对齐——槽族延迟请求形全齐
+
+- DestroyGroup/RemoveLocation 臂改判：destroy_requested 一次性旗标
+  （幂等静默）不立即除名容器（真回收=请求泵沿留未决①；已请求对象
+  后续操作仍命中=泵未跑行为）；GroupRecord/LocationRecord 加旗标域
+  +groups() 读面。jass_enum_rng_e0269 两测翻转 19/19；melee/e2e 复跑绿。
+- 登记：e0292.md 消费注记二+索引行。
