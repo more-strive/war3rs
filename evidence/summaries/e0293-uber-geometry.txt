@@ -1,0 +1,431 @@
+E-0293 解析摘要（probe_e0293_uber_geometry v1，双跑同哈希）
+raw: out-20261119041253-e0293a-uber-geometry-elo9.json sha256=cb3abe493c7d82f6c423ba240df7abd47de61d1c11821f1e31d107500f0ec307; out-20261119041726-e0293b-record-render-wwci.json sha256=63354c5f18222b55dc5d0ffa927161577817691ac9ef15776b0138c49dc5cc0d
+[PASS] Game.dll sha256 基线 e04d1716…
+[PASS] out-20261119041253-e0293a-uber-geometry-elo9.json subject 逐份钉哈希（4 份）
+[PASS] out-20261119041726-e0293b-record-render-wwci.json subject 逐份钉哈希（3 份）
+[PASS] batch_decompile 16 体全取（实得 16）
+[PASS] FUN_6f76a410=开链哈希查询体（Ordinal_590 哈希+Ordinal_509 比名+this+0x24 掩码空返 0）
+[PASS] 节点匹配=node+8==hash（E-0134⑤ 版本化名注册表同族而节点布局异：+8 hash/+0x1c 名）
+[PASS] FUN_6f762ef0 miss 支挂 CSplatKeys::vftable（RTTI 定名）
+[PASS] 节点+0x20 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x24 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x28 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x2c 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x30 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x35 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 节点+0x3c 写站在 FUN_6f762ef0（成功/miss 双支）
+[PASS] 双分配器 FUN_6f769790（GetOrCreate+intern）/FUN_6f7682d0（LRU 重挂）
+[PASS] FUN_6f769790 intern 对=Ordinal_403(stpl.h:0xad7 释放)/Ordinal_507(stpl.h:0xad8)——E-0149 同源
+[PASS] FUN_6f7682d0=GetOrAdd 核（掩码门 in_ECX[9]==-1→FUN_6f767470 grow；vt+4 虚调分配；侵入链重挂）
+[PASS] FUN_6f765610=宿主懒建（DAT_6fbee130，0x7cB）
+[PASS] FUN_6f766910=5×0xBCB 惰性带（Ordinal_401(0xbc,…)×5+FUN_6f75fbb0 四全局参）——SPL 路专属
+[PASS] RTTI 串 .?AUCSplatKeys@@（struct 形，Ghidra 符号 CSplatKeys::vftable 同源）全映像恰一（file off 0xbb2e14 VA 0x6fbb4614）
+[PASS] 注册表模板 TD 双在档：TSExplicitList<CSplatKeys>/TSHashTable<CSplatKeys,HASHKEY_STRI>（E-0134⑤ 家族）
+  邻区 .?AUCUber* 命中 1 处（首 file off 0x0xbb2e30）
+[PASS] 零桥读 0x6fa5a900（ext1 缺省串）
+  ext1 @0x6fa5a900 = b'SUCK'
+[PASS] 零桥读 0x6fa5a8f8（ext2 缺省串）
+  ext2 @0x6fa5a8f8 = b'NULL'
+[PASS] FUN_6f139860=三步体{恒等矩阵→复合→角点提取}（FUN_6f0caa90 薄包装真身）
+[PASS] FUN_6f0d0af0=16 float 恒等矩阵（对角 1.0f×4）
+[PASS] FUN_6f0e3a10=复合体（FUN_6f0e7340 投影×FUN_6f0e70a0 相机经 FUN_6f1ab770 乘）→16 float 出
+[PASS] FUN_6f0d2830=视景角点提取（col0/col1/col2 ± col3 五角向量族）
+[PASS] FUN_6f190000=帧矩形正交投影（FUN_6f0d30f0 半宽高对+z 域字面量 0xc3fa0000/0x43fa0000）
+[PASS] z 域字面量位级解码=-500.0f/+500.0f（E-0233③ CGlueMgr 层带 (rect,0,500) 同族异域）
+[PASS] FUN_6f190000 尾=深度域映射(1,1,-1)+视图平移（EDX 点位-中心）
+[PASS] FUN_6f190170=FUN_6f18f030 薄壳（变换槽更新）
+[PASS] FUN_6f190160=FUN_6f190210 薄壳（变换槽选择）
+[PASS] ctor 域字面量复核 +0x19c=1.0f/+0x1a8=0.5f（E-0020/E-0124 同源）
+
+== 关键伪码摘录（e0293a/e0293b raw）==
+----- 0x6f76a410 -----
+int FUN_6f76a410(undefined4 param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x24) == -1) {
+    return 0;
+  }
+  uVar2 = Ordinal_590(param_1);
+  iVar1 = *(int *)(*(int *)(in_ECX + 0x1c) + 8 + (uVar2 & *(uint *)(in_ECX + 0x24)) * 0xc);
+  while( true ) {
+    if (iVar1 < 1) {
+      return 0;
+    }
+    if ((*(uint *)(iVar1 + 8) == uVar2) &&
+       (iVar3 = Ordinal_509(*(undefined4 *)(iVar1 + 0x1c),param_1,0x7fffffff), iVar3 == 0)) break;
+    iVar1 = *(int *)(*(int *)(*(int *)(in_ECX + 0x1c) + (uVar2 & *(uint *)(in_ECX + 0x24)) * 0xc) +
+                     4 + iVar1);
+  }
+  return iVar1;
+}
+----- 0x6f769790 -----
+int FUN_6f769790(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  
+  uVar2 = Ordinal_590(param_1);
+  iVar3 = FUN_6f7682d0(uVar2,param_2,param_3);
+  *(undefined4 *)(iVar3 + 8) = uVar2;
+  iVar1 = *(int *)(iVar3 + 0x1c);
+  if (iVar1 != param_1) {
+    if (iVar1 != 0) {
+      Ordinal_403(iVar1,"D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xad7
+                  ,0);
+    }
+    uVar2 = Ordinal_507(param_1,
+                        "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xad8
+                       );
+    *(undefined4 *)(iVar3 + 0x1c) = uVar2;
+  }
+  return iVar3;
+}
+----- 0x6f766910 -----
+undefined4 FUN_6f766910(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int in_ECX;
+  undefined4 *puVar3;
+  undefined1 local_30 [16];
+  int local_20;
+  int local_1c;
+  int local_18;
+  undefined4 *local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f93459b;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_1c = in_ECX;
+  iVar1 = FUN_6f770f50(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (*(int *)(iVar1 + 0x18 + in_ECX * 4) == 0) {
+    local_18 = iVar1;
+    FUN_6f76d940();
+    FUN_6f765660();
+    puVar3 = (undefined4 *)(iVar1 + 0x18);
+    iVar1 = 5;
+    local_14 = puVar3;
+    do {
+      local_20 = Ordinal_401(0xbc,&DAT_6f952094,0xffffffff,0);
+      local_8 = 0;
+      if (local_20 == 0) {
+        uVar2 = 0;
+      }
+      else {
+        uVar2 = FUN_6f7712e0();
+        uVar2 = FUN_6f75fbb0(local_30,DAT_6fb6a730,DAT_6fb6a730,DAT_6fb6a734,DAT_6fb6a738,uVar2);
+      }
+      *puVar3 = uVar2;
+      puVar3 = puVar3 + 1;
+      local_8 = 0xffffffff;
+      iVar1 = iVar1 + -1;
+    } while (iVar1 != 0);
+    FUN_6f76c4a0();
+    DAT_6fbedffc = iVar1;
+    ExceptionList = local_10;
+    return *(undefined4 *)(local_18 + 0x18 + local_1c * 4);
+  }
+  ExceptionList = local_10;
+  return *(undefined4 *)(iVar1 + 0x18 + in_ECX * 4);
+}
+----- 0x6f139860 -----
+void FUN_6f139860(void)
+
+{
+  FUN_6f0d0af0();
+  FUN_6f0e3a10();
+  FUN_6f0d2830();
+  return;
+}
+----- 0x6f0d0af0 -----
+void FUN_6f0d0af0(void)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = 0x3f800000;
+  in_ECX[1] = 0;
+  in_ECX[2] = 0;
+  in_ECX[3] = 0;
+  in_ECX[4] = 0;
+  in_ECX[5] = 0x3f800000;
+  in_ECX[6] = 0;
+  in_ECX[7] = 0;
+  in_ECX[8] = 0;
+  in_ECX[9] = 0;
+  in_ECX[10] = 0x3f800000;
+  in_ECX[0xb] = 0;
+  in_ECX[0xc] = 0;
+  in_ECX[0xd] = 0;
+  in_ECX[0xe] = 0;
+  in_ECX[0xf] = 0x3f800000;
+  return;
+}
+----- 0x6f190170 -----
+void FUN_6f190170(undefined4 param_1)
+
+{
+  FUN_6f18f030(param_1);
+  return;
+}
+----- 0x6f190160 -----
+void FUN_6f190160(undefined4 param_1)
+
+{
+  undefined4 in_EDX;
+  
+  FUN_6f190210(in_EDX,param_1);
+  return;
+}
+----- 0x6f762ef0（六域写站+CSplatKeys，首 42 行）-----
+void FUN_6f762ef0(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  uint uVar4;
+  uint uVar5;
+  uint uVar6;
+  undefined4 uVar7;
+  undefined4 uVar8;
+  undefined4 uVar9;
+  undefined4 uVar10;
+  int iVar11;
+  int in_ECX;
+  uint uVar12;
+  int *in_EDX;
+  float10 fVar13;
+  float fVar14;
+  undefined4 uVar15;
+  undefined1 local_104 [56];
+  undefined1 local_cc [56];
+  undefined **local_94;
+  undefined4 local_74;
+  undefined4 local_70;
+  undefined4 local_6c;
+  undefined4 local_68;
+  undefined1 local_64 [5];
+  undefined1 local_5f [7];
+  undefined4 local_58;
+  undefined **local_54;
+  undefined4 local_50;
+  undefined4 local_48;
+  undefined4 uStack_44;
+  undefined4 uStack_40;
+  undefined4 uStack_3c;
+  undefined4 local_38;
+  undefined4 local_34;
+  undefined4 local_30;
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined1 local_24 [5];
+----- 0x6f7682d0（GetOrAdd+LRU，首 42 行）-----
+int FUN_6f7682d0(uint param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int *in_ECX;
+  int *piVar3;
+  int *piVar4;
+  uint uVar5;
+  
+  if (in_ECX[9] == -1) {
+    FUN_6f767470();
+  }
+  uVar5 = param_1 & in_ECX[9];
+  iVar2 = FUN_6f7690b0(uVar5);
+  if (iVar2 != 0) {
+    uVar5 = param_1 & in_ECX[9];
+  }
+  iVar2 = (**(code **)(*in_ECX + 4))(in_ECX[7] + uVar5 * 0xc,param_2,param_3);
+  if (iVar2 == 0) {
+    piVar4 = in_ECX + 2;
+  }
+  else {
+    piVar4 = (int *)(in_ECX[1] + iVar2);
+  }
+  iVar1 = *piVar4;
+  if (iVar1 != 0) {
+    uVar5 = piVar4[1];
+    if ((int)uVar5 < 1) {
+      piVar3 = (int *)~uVar5;
+    }
+    else {
+      piVar3 = (int *)((int)piVar4 + (uVar5 - *(int *)(iVar1 + 4)));
+    }
+    *piVar3 = iVar1;
+    *(int *)(*piVar4 + 4) = piVar4[1];
+    *piVar4 = 0;
+    piVar4[1] = 0;
+  }
+  iVar1 = in_ECX[2];
+  *piVar4 = iVar1;
+  piVar4[1] = *(int *)(iVar1 + 4);
+----- 0x6f0e3a10（复合体，首 42 行）-----
+void FUN_6f0e3a10(void)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  undefined4 *puVar4;
+  undefined4 *in_ECX;
+  undefined1 *puVar5;
+  undefined1 local_74 [64];
+  undefined4 local_34;
+  undefined4 uStack_30;
+  undefined4 uStack_2c;
+  undefined4 uStack_28;
+  undefined4 local_24;
+  undefined4 uStack_20;
+  undefined4 uStack_1c;
+  undefined4 uStack_18;
+  undefined4 local_14;
+  undefined4 uStack_10;
+  undefined4 uStack_c;
+  undefined4 uStack_8;
+  
+  local_34 = 0x3f800000;
+  uStack_30 = 0;
+  uStack_2c = 0;
+  uStack_28 = 0;
+  local_24 = 0x3f800000;
+  uStack_20 = 0;
+  uStack_1c = 0;
+  uStack_18 = 0;
+  local_14 = 0x3f800000;
+  uStack_10 = 0;
+  uStack_c = 0;
+  uStack_8 = 0;
+  FUN_6f0d0af0();
+  FUN_6f0e7340(&local_34);
+  FUN_6f0e70a0(local_74);
+  puVar5 = local_74;
+  FUN_6f0d0a80(&local_34);
+  puVar4 = (undefined4 *)FUN_6f1ab770(puVar5);
+  uVar1 = puVar4[1];
+----- 0x6f0d2830（角点提取头，首 42 行）-----
+void FUN_6f0d2830(void)
+
+{
+  float fVar1;
+  float fVar2;
+  float fVar3;
+  float fVar4;
+  float fVar5;
+  float *in_ECX;
+  float *in_EDX;
+  float *pfVar6;
+  int iVar7;
+  double dVar8;
+  float fVar9;
+  
+  fVar1 = in_ECX[4];
+  fVar2 = in_ECX[7];
+  fVar9 = in_ECX[8];
+  fVar3 = in_ECX[0xb];
+  fVar4 = in_ECX[0xc];
+  fVar5 = in_ECX[0xf];
+  *in_EDX = *in_ECX - in_ECX[3];
+  in_EDX[1] = fVar1 - fVar2;
+  in_EDX[2] = fVar9 - fVar3;
+  in_EDX[3] = fVar4 - fVar5;
+  fVar1 = in_ECX[4];
+  fVar2 = in_ECX[8];
+  fVar9 = in_ECX[7];
+  fVar3 = in_ECX[0xc];
+  fVar4 = in_ECX[0xb];
+  fVar5 = in_ECX[0xf];
+  in_EDX[4] = -*in_ECX - in_ECX[3];
+  in_EDX[5] = -fVar1 - fVar9;
+  in_EDX[6] = -fVar2 - fVar4;
+  in_EDX[7] = -fVar3 - fVar5;
+  fVar1 = in_ECX[5];
+  fVar2 = in_ECX[7];
+  fVar9 = in_ECX[9];
+  fVar3 = in_ECX[0xb];
+  fVar4 = in_ECX[0xd];
+  fVar5 = in_ECX[0xf];
+  in_EDX[8] = in_ECX[1] - in_ECX[3];
+----- 0x6f190000（帧正交投影，首 42 行）-----
+void FUN_6f190000(void)
+
+{
+  float fVar1;
+  float *in_ECX;
+  float *in_EDX;
+  float fVar2;
+  float fVar3;
+  float fVar4;
+  float fVar5;
+  float fVar6;
+  float fVar7;
+  float fStack_10;
+  float fStack_c;
+  float fStack_8;
+  
+  fVar1 = *in_ECX;
+  fStack_10 = in_ECX[1];
+  fStack_c = in_ECX[2];
+  fStack_8 = in_ECX[3];
+  fVar3 = (in_ECX[2] + *in_ECX) * 0.5;
+  fVar6 = (in_ECX[3] + in_ECX[1]) * 0.5;
+  fVar4 = -fVar3;
+  fVar7 = -fVar6;
+  fVar5 = fVar4 + fStack_c;
+  fVar2 = fVar7 + fStack_10;
+  fVar7 = fVar7 + fStack_8;
+  FUN_6f0d0af0();
+  FUN_6f0d30f0(fVar2,fVar7,fVar4 + fVar1,fVar5,0xc3fa0000,0x43fa0000);
+  fStack_10 = 1.0;
+  fStack_c = 1.0;
+  fStack_8 = -1.0;
+  FUN_6f1add40(&fStack_10);
+  FUN_6f0e3940();
+  fStack_8 = 0.0;
+  fStack_10 = *in_EDX - fVar6;
+  fStack_c = in_EDX[1] - fVar3;
+  FUN_6f1ab2d0(&fStack_10);
+  FUN_6f0e3970();
+  return;
+}
+----- 0x6f765610（宿主懒建，首 42 行）-----
+undefined4 * FUN_6f765610(void)
+
+{
+  undefined4 uVar1;
+  
+  if (DAT_6fbee130 == (undefined4 *)0x0) {
+    DAT_6fbee130 = (undefined4 *)Ordinal_401(0x7c,&DAT_6f952094,0xffffffff,0);
+    if (DAT_6fbee130 == (undefined4 *)0x0) {
+      DAT_6fbee130 = (undefined4 *)0x0;
+    }
+    else {
+      *DAT_6fbee130 = 0;
+    }
+    uVar1 = FUN_6f17c020();
+    FUN_6f766dc0(uVar1);
+  }
+  return DAT_6fbee130;
+}
+----- 在库复用锚（零重投）-----
+FUN_6f765130 魔数分派（e124b）：SPL 0x4c5053/FPT 0x545046/SND 0x444e53/SPN 0x4e5053/UBR 0x524255→FUN_6f764ac0 门→FUN_6f76f800；MRF 0x46524d→FUN_6f769380；MRD 0x44524d→FUN_6f7693c0；MDL('MDL' 0x4c444d) 无臂零动作——模型装载走 tokenizer 独立带（FUN_6f186a90/E-0235①⑧）
+FUN_6f7646d0 SPL/FPT 装载（e134b）：FUN_6f76a410(in_ECX 名)→节点；local_50=*(节点+0x2c)；四点=fStack_64*2.0 族（B 矩阵元倍增）+base±s*行向量；local_94/90=节点+0x20/+0x24→FUN_6f87c410（四点几何累加，e146d：0x50B 批条目{+8 两域,+0x10 中心,+0x18 z,+0x1c 四点×0xc}+中心在界剔除非）
+FUN_6f0a3680 CSpriteFrame 槽11（e277g）：+0x1a4 门→alpha 钳 [0,+0x1a8]→FUN_6f0a2300（rect 存 +0x12c..0x138、+0x13c=param_2、+0x140≠0→FUN_6f190170）→FUN_6f0a2780（+0x140≠0→FUN_6f190160(0)；否则 +0x108≠0→FUN_6f190000）→FUN_6f0a1970(=+0x140)→thunk_FUN_6f0cab90→+0x174 计数×+0x178 数组逐记录 FUN_6f0caa90(记录,alpha,变换,0)
+FUN_6f0caa90（e146b）＝薄包装→FUN_6f139860()+FUN_6f1854a0(&{记录,alpha,变换,0,0})（时间有效递归走查器）
+FUN_6f180800 CSpriteUber_ ctor（e149e）：CDataMgr 基块 +0x20..+0x28=0/+0x2c=0xfffffffe 哨兵/+0x30 名缓冲/+0x36 字节/+0x3c 门=0——+0x20/+0x24/+0x2c 非「几何/比例」域（勘正 e0134④ 读法）
+断言 33/33

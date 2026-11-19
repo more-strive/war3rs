@@ -1,0 +1,385 @@
+E-0294 解析摘要（probe_e0294_ring_strings v1，双跑同哈希）
+raw: out-20261119041303-e0294a-ring-tables-ztyo.json sha256=b0b002cba2ec7598956f294266ff1b2bccbec9643c13f10c390faee26c5bd2ee; out-20261119042215-e0294b-string-producers-mlo0.json sha256=e141e47e0494cb2ea314debac38a4ef6b9e22f0080d19976f105dbf2cc87145d; out-20261119042319-e0294c-strfetch-chain-9rx9.json sha256=95a346528ab9200a95adcab32cc4c7129a78d910319d5d2425a0c4aee11ba5d0; out-20261118103723-e0275f-masterfont-reps-e2pu.json sha256=e63938606ca652d1c359104363bd1f9a954b4d61eac43d2923f251d30dc2c2b6
+[PASS] Game.dll sha256 基线 e04d1716…
+[PASS] out-20261119041303-e0294a-ring-tables-ztyo.json subject 逐份钉哈希（6 份）
+[PASS] out-20261119042215-e0294b-string-producers-mlo0.json subject 逐份钉哈希（3 份）
+[PASS] out-20261119042319-e0294c-strfetch-chain-9rx9.json subject 逐份钉哈希（3 份）
+[PASS] out-20261118103723-e0275f-masterfont-reps-e2pu.json subject 逐份钉哈希（4 份）
+[PASS] read_bytes 0x6fb69410 窗 64B 在档
+DAT_6fb69420=0xffffffff（R=0xff G=0xff B=0xff A=0xff）
+DAT_6fb69424=0xffeecc48（R=0xff G=0xee B=0xcc A=0x48）
+DAT_6fb69428=0xffffdb47（R=0xff G=0xff B=0xdb A=0x47）
+[PASS] DAT_6fb69420=0xffffffff 白不透明
+[PASS] DAT_6fb69424=0xffeecc48 暖白半透明（A=0x48）
+[PASS] DAT_6fb69428=0xffffdb47 金黄不透明
+[PASS] FUN_6f0aa0e0=Ordinal_578(buf,0x20,DAT_6f952fb0 格式,数字)+FUN_6f0aa130 SetText（数字→文本帧）
+DAT_6f952fb0 格式串=b'%d'
+FUN_6f2b52a0 [0x6f2b52a0,+0x538) 静态站：
+  CALL @0x6f2b5323 → FUN_6f2c1740 站取器
+  CALL @0x6f2b53a4 → FUN_6f2c1740 站取器
+  CALL @0x6f2b5431 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b544c → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b5455 → FUN_6f09ce60 SetFont
+  CALL @0x6f2b5466 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b5478 → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b5489 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b54a5 → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b54ae → FUN_6f09ce60 SetFont
+  CALL @0x6f2b54c0 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b54d2 → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b54df → FUN_6f0aa210 FontColor
+  CALL @0x6f2b5512 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b552e → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b5537 → FUN_6f09ce60 SetFont
+  CALL @0x6f2b5549 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b555b → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b556c → FUN_6f02a2f0 配置高
+  CALL @0x6f2b5588 → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b5591 → FUN_6f09ce60 SetFont
+  CALL @0x6f2b55a3 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b55b5 → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b55c2 → FUN_6f0aa210 FontColor
+  CALL @0x6f2b55f5 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b5611 → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b561a → FUN_6f09ce60 SetFont
+  CALL @0x6f2b562c → FUN_6f02a2f0 配置高
+  CALL @0x6f2b563e → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b564f → FUN_6f02a2f0 配置高
+  CALL @0x6f2b566b → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b5674 → FUN_6f09ce60 SetFont
+  CALL @0x6f2b5686 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b5698 → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b56a5 → FUN_6f0aa210 FontColor
+  CALL @0x6f2b56c8 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b56e4 → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b56ec → FUN_6f09ce60 SetFont
+  CALL @0x6f2b56fe → FUN_6f02a2f0 配置高
+  CALL @0x6f2b570d → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b571e → FUN_6f02a2f0 配置高
+  CALL @0x6f2b573a → FUN_6f324ad0 版本化名解析
+  CALL @0x6f2b5742 → FUN_6f09ce60 SetFont
+  CALL @0x6f2b5754 → FUN_6f02a2f0 配置高
+  CALL @0x6f2b5763 → FUN_6f0bd7c0 缩放
+  CALL @0x6f2b576f → FUN_6f0aa210 FontColor
+  CALL @0x6f2b577f → FUN_6f0aa0e0 数字设字
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b5442
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b549b
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b5524
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b557e
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b5607
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b5661
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b56da
+  MOV ECX,0x6f97756c "MasterFont" @0x6f2b5730
+  DAT_6fb69428 引用 @0x6f2b547e（PUSH imm32）
+  DAT_6fb69420 引用 @0x6f2b54d8（PUSH imm32）
+  DAT_6fb69428 引用 @0x6f2b5561（PUSH imm32）
+  DAT_6fb69420 引用 @0x6f2b55bb（PUSH imm32）
+  DAT_6fb69428 引用 @0x6f2b5644（PUSH imm32）
+  DAT_6fb69420 引用 @0x6f2b569e（PUSH imm32）
+  DAT_6fb69428 引用 @0x6f2b5713（PUSH imm32）
+  DAT_6fb69420 引用 @0x6f2b5769（PUSH imm32）
+[PASS] 八站静态形：MOV ECX "MasterFont"×8=解析×8=SetFont×8（e0275②「×8」零桥对合；伪码 4 直呼为折叠形）
+[PASS] 配置高 FUN_6f02a2f0×16（每站双读：SetName 前高+缩放前高）/缩放 FUN_6f0bd7c0×8
+[PASS] FontColor 静态站=4（每站双 PUSH DAT28/DAT20 分支择一——金/白成对）
+[PASS] 环体唯一 SetText 形=FUN_6f0aa0e0×1（序号 "%d" 设字，station+0x10+1）——描述文本写方在站体 FUN_6f2efb20 非环体
+[PASS] FUN_6f2c1740=站取器（idx*0x6c+*(this+0x1a4)——0x6cB 站记录带）
+[PASS] FUN_6f2efb20 站体：station+0x2c 门→DAT_6fb69420/24 双色→FUN_6f0aa210
+[PASS] FUN_6f2efb20 文本：FUN_6f2a2540 产串→FUN_6f0aa130 SetText；另 Ordinal_578 "ScoreScreenPlayer%s" 名族
+[PASS] FUN_6f2e7ed0=SS tab 体（三格式名族+查名显示对，E-0126⑨ 对合）
+[PASS] FUN_6f2e7ed0：FUN_6f0a99a0(0)→SetText→Ordinal_403(CScoreScreen.cpp:0x854)=重施加刷新非产源
+[PASS] FUN_6f0a99a0=CTextFrame::GetText intern（frame+0x1e8/0x1ec，CTextFrame.cpp:0x248）
+[PASS] FUN_6f2a2540=产串体（FUN_6f2a2300 换行格式→FUN_6f17fa90 字体引擎测宽→截断+Ordinal_503(DAT_6f974f6c) 省略号）
+[PASS] DAT_6f974f6c="..."（省略号串，邻串 "Realizing %s for player %d"）
+[PASS] FUN_6f17fa90=测宽包装（FUN_6f78a220 求值上下文对+FUN_6f0cefa0 字体引擎——E-0276 采样域+E-0275 字体域交界）
+[PASS] FUN_6f2a2300=换行格式化（FUN_6f0cf4f0 状态环+0x600/0x400 缓冲对）
+  UI\FrameDef\GlobalStrings.fdf 胜出档=War3Patch.mpq 69972B sha256=8f15e34c8b05a915daa4c3f55c5e00b5eaae6f5a792992a88056ab09bd9552d7 键=924 CJK=8249
+[PASS] UI\FrameDef\GlobalStrings.fdf=UTF-8 BOM 生效档 War3Patch（zh-CN 本地化档）
+  UI\FrameDef\NetworkStrings.fdf 胜出档=War3Patch.mpq 23199B sha256=79a97f8720106f006e9f8ba8108ade78732fe44b92a01a3ffdfdc1a6bbd89a47 键=195 CJK=3762
+[PASS] UI\FrameDef\NetworkStrings.fdf=UTF-8 BOM 生效档 War3Patch（zh-CN 本地化档）
+  UI\FrameDef\DateStrings.fdf 胜出档=War3Patch.mpq 861B sha256=8763854008e42dede5e390c48ff9136e31ab48e12af066b941913f112f11e722 键=19 CJK=47
+[PASS] UI\FrameDef\DateStrings.fdf=UTF-8 BOM 生效档 War3Patch（zh-CN 本地化档）
+[PASS] 三 StringList CJK 总字数 12058（zh-CN 串档语料面成立）
+[PASS] GlobalStrings 键样例 ACCEPT="接受"（zh-CN 值面）
+[PASS] KEY_BATTLE_NET 含 |Cffffffff 色标（E-0111 修饰文法域）：|CffffffffB|Rattle.net
+
+== 关键伪码摘录（e0294a/b/c + e0275f 复用 raw）==
+----- 0x6f2c1740 -----
+int FUN_6f2c1740(int param_1)
+
+{
+  int in_ECX;
+  
+  return param_1 * 0x6c + *(int *)(in_ECX + 0x1a4);
+}
+----- 0x6f0aa0e0 -----
+void FUN_6f0aa0e0(undefined4 param_1)
+
+{
+  undefined1 local_28 [32];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f0a94b0(1);
+  Ordinal_578(local_28,0x20,&DAT_6f952fb0,param_1);
+  FUN_6f0aa130(local_28);
+  FUN_6f771125();
+  return;
+}
+----- 0x6f0a99a0 -----
+undefined4 FUN_6f0a99a0(int param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int in_ECX;
+  
+  if (param_1 == 0) {
+    iVar1 = *(int *)(in_ECX + 0x1e8);
+  }
+  else {
+    iVar1 = *(int *)(in_ECX + 0x1ec);
+  }
+  if (iVar1 != 0) {
+    uVar2 = Ordinal_507(iVar1,"CTextFrame.cpp",0x248);
+    return uVar2;
+  }
+  return 0;
+}
+----- 0x6f17fa90 -----
+undefined4
+FUN_6f17fa90(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 *param_4,
+            undefined4 param_5,undefined4 param_6)
+
+{
+  undefined4 uVar1;
+  
+  FUN_6f78a220(0,param_1);
+  FUN_6f78a220(param_2,0);
+  uVar1 = FUN_6f0cefa0(param_1,param_2,param_3,param_4,param_5,param_6);
+  FUN_6f78a2d0(*param_4,0);
+  return uVar1;
+}
+----- 0x6f2efb20（站体头 60 行，首 60 行）-----
+void FUN_6f2efb20(undefined4 param_1)
+
+{
+  int *piVar1;
+  int iVar2;
+  int *piVar3;
+  int *piVar4;
+  char *pcVar5;
+  char *pcVar6;
+  int in_ECX;
+  float10 fVar7;
+  undefined4 uVar8;
+  float fVar9;
+  undefined4 uVar10;
+  undefined1 *puVar11;
+  undefined4 uVar12;
+  undefined *puVar13;
+  undefined4 uVar14;
+  undefined4 uVar15;
+  int local_11c;
+  int local_118;
+  int local_114;
+  undefined1 local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  piVar4 = (int *)FUN_6f2c1740(param_1);
+  piVar1 = *(int **)(*(int *)(in_ECX + 0x230) + *piVar4 * 4);
+  if (piVar4[0xb] == 0) {
+    puVar13 = &DAT_6fb69420;
+  }
+  else {
+    puVar13 = &DAT_6fb69424;
+  }
+  FUN_6f0aa210(puVar13);
+  thunk_FUN_6f0516f0();
+  uVar14 = 0x104;
+  puVar11 = local_10c;
+  fVar7 = (float10)FUN_6f0999d0(puVar11,0x104);
+  fVar9 = (float)fVar7;
+  FUN_6f0999b0(fVar9);
+  FUN_6f2a2540(0x3dee147b,fVar9,puVar11,uVar14);
+  FUN_6f0aa130(local_10c);
+  if (piVar4[4] == -1) {
+    (**(code **)(*piVar1 + 0xd0))();
+  }
+  else {
+    (**(code **)(*piVar1 + 0xd4))();
+    FUN_6f0aa0e0(piVar4[4] + 1);
+  }
+  uVar15 = 1;
+  uVar12 = 0;
+  uVar10 = 0;
+  uVar8 = 0;
+  uVar14 = FUN_6f324ad0(0,0,0,1);
+  FUN_6f0a62a0(uVar14,uVar8,uVar10,uVar12,uVar15);
+  uVar14 = FUN_6f1c33b0();
+  Ordinal_578(local_10c,0x104,"ScoreScreenPlayer%s",uVar14);
+  uVar15 = 1;
+  uVar12 = 0;
+----- 0x6f2e7ed0（tab 体头 46 行，首 60 行）-----
+void FUN_6f2e7ed0(int param_1)
+
+{
+  int iVar1;
+  int *piVar2;
+  undefined4 uVar3;
+  int iVar4;
+  int in_ECX;
+  uint uVar5;
+  undefined1 local_88 [64];
+  undefined1 local_48 [64];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if (param_1 == 0) {
+    piVar2 = (int *)FUN_6f09ef40();
+    (**(code **)(*piVar2 + 0xd0))();
+    piVar2 = (int *)FUN_6f09ef40();
+    (**(code **)(*piVar2 + 0xd4))();
+  }
+  else if (*(int *)(in_ECX + 0x188) == 0) {
+    piVar2 = (int *)FUN_6f09ef40();
+    (**(code **)(*piVar2 + 0xd4))();
+    piVar2 = (int *)FUN_6f09ef40();
+    (**(code **)(*piVar2 + 0xd0))();
+  }
+  (**(code **)(**(int **)(in_ECX + 0x24c) + 0xf4))();
+  FUN_6f12fa70(0);
+  (**(code **)(**(int **)(in_ECX + 0x250) + 0xf4))();
+  FUN_6f12fa70(0);
+  if (*(uint *)(in_ECX + 0x188) < 4) {
+    Ordinal_578(local_48,0x40,"ScoreScreenTabButton%d",*(uint *)(in_ECX + 0x188));
+    piVar2 = (int *)FUN_6f09ef40();
+    if (piVar2 != (int *)0x0) {
+      (**(code **)(*piVar2 + 0xd4))();
+    }
+    Ordinal_578(local_48,0x40,"ScoreScreenTabText%d",*(undefined4 *)(in_ECX + 0x188));
+    piVar2 = (int *)FUN_6f09ef40();
+    if (piVar2 != (int *)0x0) {
+      (**(code **)(*piVar2 + 0xd4))();
+    }
+  }
+  Ordinal_578(local_48,0x40,"ScoreScreenTabButton%d",param_1);
+  piVar2 = (int *)FUN_6f09ef40();
+  if (piVar2 != (int *)0x0) {
+    (**(code **)(*piVar2 + 0xd0))();
+  }
+  Ordinal_578(local_48,0x40,"ScoreScreenTabText%d",param_1);
+  piVar2 = (int *)FUN_6f09ef40();
+  if (piVar2 == (int *)0x0) {
+    piVar2 = (int *)0x0;
+  }
+  else {
+    (**(code **)(*piVar2 + 0xd0))();
+    piVar2 = piVar2 + 0x2d;
+  }
+  FUN_6f0bd8a0(7,piVar2,7,0,0,1);
+  uVar3 = FUN_6f0a99a0(0);
+  FUN_6f0aa130(uVar3);
+  Ordinal_403(uVar3,
+----- 0x6f2a2540（产串体头 42 行，首 60 行）-----
+void FUN_6f2a2540(undefined4 param_1,undefined4 param_2,undefined1 *param_3,int param_4)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  size_t _Size;
+  char *in_ECX;
+  char *pcVar4;
+  undefined4 uVar5;
+  undefined1 *puVar6;
+  undefined4 uVar7;
+  undefined1 local_208 [512];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if ((in_ECX != (char *)0x0) && (*in_ECX != '\0')) {
+    uVar7 = 0x200;
+    puVar6 = local_208;
+    pcVar4 = in_ECX;
+    Ordinal_506();
+    FUN_6f2a2300(pcVar4,puVar6);
+    puVar6 = local_208;
+    iVar1 = Ordinal_506(puVar6,uVar7);
+    uVar5 = 0x800;
+    uVar2 = Ordinal_506();
+    iVar3 = FUN_6f17fa90(param_2,param_1,uVar2,uVar5,puVar6,uVar7);
+    if (iVar3 != 0) {
+      do {
+        _Size = FUN_6f050150();
+        iVar3 = iVar3 + -1;
+      } while (iVar3 != 0);
+      if (_Size != 0) {
+        if (iVar1 <= (int)_Size) {
+          Ordinal_501(param_3);
+          FUN_6f771125();
+          return;
+        }
+        if (param_4 <= (int)_Size) {
+          _Size = param_4 - 1;
+        }
+        memcpy(param_3,in_ECX,_Size);
+        param_3[_Size] = 0;
+        if (_Size != 1 && -1 < (int)(_Size - 1)) {
+          iVar1 = 0;
+          do {
+            iVar3 = FUN_6f050190();
+            param_3[iVar3] = 0;
+            if (iVar3 == 1 || iVar3 + -1 < 0) break;
+            iVar1 = iVar1 + 1;
+          } while (iVar1 < 3);
+        }
+        Ordinal_503(param_3,&DAT_6f974f6c,0x7fffffff);
+        FUN_6f771125();
+        return;
+      }
+    }
+  }
+  *param_3 = 0;
+  FUN_6f771125();
+----- 0x6f2a2300（换行格式头 30 行，首 34 行）-----
+void FUN_6f2a2300(undefined1 *param_1,int param_2)
+
+{
+  int in_ECX;
+  int *piVar1;
+  undefined1 *puVar2;
+  undefined1 *puVar3;
+  undefined4 uVar4;
+  int local_40c;
+  undefined1 local_408 [1024];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if ((param_1 != (undefined1 *)0x0) && (param_2 != 0)) {
+    if (in_ECX != 0) {
+      local_40c = 0;
+      FUN_6f0cf4f0(0x600,param_1,param_2,&local_40c);
+      while (local_40c != 0) {
+        uVar4 = 0x400;
+        puVar2 = local_408;
+        puVar3 = param_1;
+        Ordinal_501(puVar2,param_1,0x400);
+        piVar1 = &local_40c;
+        Ordinal_506(local_408,0x600,param_1,param_2,piVar1);
+        FUN_6f0cf4f0(piVar1,puVar2,puVar3,uVar4);
+      }
+      FUN_6f771125();
+      return;
+    }
+    *param_1 = 0;
+  }
+  FUN_6f771125();
+  return;
+}
+----- 在库复用锚（零重投）-----
+FUN_6f0aa210（e0275c）＝if(frame[0x1f4]!=*p){frame[0x1f4]=*p; frame[0x23c]=1;}——单 dword 打包 FontColor 变值才写+脏
+FUN_6f0aa130＝CTextFrame::SetText（e0166④：+0x1e4 长/+0x1e8 intern/+0x1ec 指针+脏位组）
+FUN_6f09ce60＝SetFont、FUN_6f324ad0＝版本化名解析、FUN_6f02a2f0＝配置高（E-0275② 域）
+FUN_6f090b00＝按名取串原语（E-0246①；本环零调用——串档域在 FDF StringList 装载带 E-0111/E-0246）
+断言 30/30

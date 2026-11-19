@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0294 c——串取链内层。①FUN_6f17fa90（FUN_6f2a2540 主体——名→文件串取回，0x6f17f Storm 文件带）；②FUN_6f2a2300（名变换体——FUN_6f2a2540 首步）；③FUN_6f050150/FUN_6f050190（宽度度量对——截断环）；④read_bytes DAT_6f974f6c（Ordinal_503 第二参串——串后处理标记）；⑤procedure_info FUN_6f2b52a0（安装环体界——零桥站扫描用）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f17fa90", "0x6f2a2300", "0x6f050150", "0x6f050190"] } },
+  { "tool": "read_bytes", "args": { "address": "0x6f974f6c", "length": 32 } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f2b52a0" } }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0294 a——glue 安装环键名表与中文文本串源。①read_bytes DAT_6fb69420 窗（0x6fb69410 起 0x40B——e0275② 记「键名表 DAT_6fb69420/28 族」但 e0275f 伪码显示两 DAT 经 FUN_6f0aa210（E-0275④ 定谳=&2 支 FontColor ARGB setter）消费——本刀读值定谳键名表/色值两说）；②FUN_6f2c1740（安装环站取器——站描述符结构）；③FUN_6f2efb20（安装环 caller#2 体——glue 屏装载带）；④FUN_6f2e7ed0（caller#1 体=SS tab 体，库内仅引用无全尸）；⑤FUN_6f0aa0e0（环内逐槽 setter——SetText 候选）。xrefs 补 DAT 双址与站取器 caller 面。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb69410", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb69428", "length": 16 } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f2c1740", "0x6f2efb20", "0x6f2e7ed0", "0x6f0aa0e0"] } },
+  { "tool": "xrefs", "args": { "address": "0x6fb69420" } },
+  { "tool": "xrefs", "args": { "address": "0x6fb69428" } },
+  { "tool": "xrefs", "args": { "address": "0x6f2c1740" } }
+ ]
+}

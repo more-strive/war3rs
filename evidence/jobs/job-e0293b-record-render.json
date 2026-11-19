@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0293 b——记录渲染核三体+帧变换带。①FUN_6f139860 三被调（FUN_6f0d0af0/FUN_6f0e3a10 已在库但 6f0e3a10 为 wrapper 形复核、FUN_6f0d2830）＝HSPRITEBASE 记录绘制真身三步；②FUN_6f190170/FUN_6f190160/FUN_6f190000（CSpriteFrame +0x140 变换对象更新/选择带——帧矩形→渲染变换桥）；③FUN_6f769790/FUN_6f7682d0（FUN_6f762ef0 双分配器——CSplatKeys 注册表节点分配对，定名宿主）；④FUN_6f765610（FUN_6f762ef0 首门——SPL 内容识别门）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0d0af0", "0x6f0e3a10", "0x6f0d2830", "0x6f190170", "0x6f190160", "0x6f190000", "0x6f769790", "0x6f7682d0", "0x6f765610"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f0d0af0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f190170" } }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0293 a——CSpriteUber MDL 内容几何与绘制变换（Logo/角层绘制解锁）。查库先行已核零在库体的四空：①FUN_6f76a410（SPL 装载体取对象——+0x20/+0x24/+0x2c 域归属定名）；②FUN_6f762ef0（取对象失败支——错误串可锚对象身份）；③FUN_6f766910（SPL 体内在读 obj+0x2c 前的 thunk——懒装载/写方候选）；④FUN_6f139860（CSpriteFrame 槽11 逐记录渲染核——FUN_6f0caa90 薄包装真身，MDL 内容矩形链路）；⑤FUN_6f0a2780/FUN_6f0a1970（槽11 体内的变换对——帧矩形→渲染变换桥）；⑥FUN_6f1854a0（FUN_6f0caa90 第二调用）。xrefs 三件补 caller 面。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f76a410", "0x6f762ef0", "0x6f766910", "0x6f139860", "0x6f0a2780", "0x6f0a1970", "0x6f1854a0"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f139860" } },
+  { "tool": "xrefs", "args": { "address": "0x6f76a410" } },
+  { "tool": "xrefs", "args": { "address": "0x6f766910" } }
+ ]
+}

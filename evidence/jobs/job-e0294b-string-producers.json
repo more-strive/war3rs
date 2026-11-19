@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0294 b——安装环文本串源两生产体。①FUN_6f0a99a0（FUN_6f2e7ed0 SS tab 体内 SetText 直接上游——intern 串生产体，Ordinal_403 释放对）；②FUN_6f2a2540（FUN_6f2efb20 站体内 0x104 缓冲填充体——SetText 上游，0x6f2a25xx 文本格式带与 FUN_6f2a23d0(0.35f)/FUN_6f2a1f40 同族）；③DAT_6fb69424 邻值复核 read_bytes（FUN_6f2efb20 证实三色族 {6fb69420,6fb69424,6fb69428}——补 0x6fb6941c 起窗口含 +0x10/+0x14/+0x18 三 dword 定值）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a99a0", "0x6f2a2540"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f0a99a0" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb6941c", "length": 16 } }
+ ]
+}
