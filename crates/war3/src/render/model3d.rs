@@ -223,6 +223,22 @@ pub fn perspective(fov: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
     ]
 }
 
+/// 正交投影（FUN_6f0d30f0 转录——E-0216④/E-0233③/E-0293②：16 float 列主
+/// `m0=2/(x1−x0)、m12=−(x0+x1)/(x1−x0)、m5/m13 同构 y、m10/m14 同构 z、
+/// m15=1 余 0`）。band 层遍历实参 z 域 [0,500]；CSpriteFrame 支
+/// z∈[−500,+500]（两条 z 约定并存——E-0293②）。
+pub fn ortho_e0233(x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32) -> Mat4 {
+    let mut m = [0.0f32; 16];
+    m[0] = 2.0 / (x1 - x0);
+    m[5] = 2.0 / (y1 - y0);
+    m[10] = 2.0 / (z1 - z0);
+    m[12] = -(x0 + x1) / (x1 - x0);
+    m[13] = -(y0 + y1) / (y1 - y0);
+    m[14] = -(z0 + z1) / (z1 - z0);
+    m[15] = 1.0;
+    m
+}
+
 /// lookAt（Z 轴向上=war3 模型空间）。
 pub fn look_at_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
     let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -941,13 +957,22 @@ impl Model3dRenderer {
             &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
             &look_at_z_up(camera.eye, camera.at),
         );
+        self.set_view_proj(&mvp, camera.near, camera.far);
+    }
+
+    /// 直给视图-投影（E-0233① 收口+E-0216④ 消费·w30 刀10：band 层正交
+    /// 路——角层模型 authored 于 x/y∈[0,1] 归一化屏幕域+z∈(490,500)⊂
+    /// band 正交 z∈[0,500]，零相机=identity view ⇒ MVP=ortho(0,1,0,1,
+    /// 0,500) 直射）。tone 对=深度 ramp 占位参数（正交 w≡1——near=1.0
+    /// 取中性亮度承载，光照面未证注记维持）。
+    pub fn set_view_proj(&mut self, mvp: &Mat4, tone_near: f32, tone_far: f32) {
         for (i, (mode, _)) in self.pipelines.iter().enumerate() {
             let mut udata = Vec::with_capacity(80);
             for f in mvp {
                 udata.extend_from_slice(&f.to_le_bytes());
             }
-            udata.extend_from_slice(&camera.near.to_le_bytes());
-            udata.extend_from_slice(&camera.far.to_le_bytes());
+            udata.extend_from_slice(&tone_near.to_le_bytes());
+            udata.extend_from_slice(&tone_far.to_le_bytes());
             let alpha_ref = if *mode == 0 {
                 -1.0f32
             } else {
@@ -957,8 +982,8 @@ impl Model3dRenderer {
             udata.extend_from_slice(&[0u8; 4]);
             self.queue.write_buffer(&self.mode_uniforms[i], 0, &udata);
         }
-        self.tone_near = camera.near;
-        self.tone_far = camera.far;
+        self.tone_near = tone_near;
+        self.tone_far = tone_far;
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；

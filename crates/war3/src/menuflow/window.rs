@@ -337,22 +337,34 @@ impl MenuApp {
             if need_rebuild {
                 self.corner3d.clear();
                 for cm in &self.menu.corner_models {
-                    let cam = crate::render::SceneCamera {
-                        eye: [0.0, -1000.0, 400.0],
+                    // 角层=b_band 层正交路（E-0233① 收口：band 帧矩形=
+                    // SetAllPoints 满屏+E-0216④ 层遍历 (rect,0,500)——
+                    // 模型 authored x/y∈[0,1] 归一化域+z∈(490,500)，零相机
+                    // =identity view ⇒ ortho(0,1,0,1,0,500) 直射；**勘正旧
+                    // 固定透视相机 [0,-1000,400] 工程承载**）。构造相机仅
+                    // 占位（ortho 随即覆写 uniform）。
+                    let placeholder = crate::render::SceneCamera {
+                        eye: [0.0, 0.0, 499.0],
                         at: [0.0, 0.0, 0.0],
                         fov: 0.54,
                         near: 1.0,
-                        far: 35000.0,
+                        far: 500.0,
                     };
                     let mut renderer = crate::render::Model3dRenderer::with_skeleton(
                         &gfx.device,
                         &gfx.queue,
                         fmt,
                         &cm.mesh,
-                        &cam,
+                        &placeholder,
                         &cm.textures,
                         cm.skeleton.clone(),
                         cm.vertex_nodes.clone(),
+                    );
+                    let band_ortho = crate::render::ortho_e0233(0.0, 1.0, 0.0, 1.0, 0.0, 500.0);
+                    renderer.set_view_proj(&band_ortho, 1.0, 2.0);
+                    println!(
+                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交；tone 对=占位中性承载)",
+                        cm.layer.base_name()
                     );
                     if renderer.has_skeleton() {
                         renderer.render_animated(0.0);

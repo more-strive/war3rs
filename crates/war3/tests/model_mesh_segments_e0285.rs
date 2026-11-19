@@ -453,3 +453,85 @@ fn menu_bg_camera_tracks_anchor() {
         }
     }
 }
+
+/// 角层模型坐标域锚（E-0233① 收口：band 帧矩形=SetAllPoints 满屏+
+/// E-0216④ 正交 z∈[0,500]——ortho 直射坐标域输入）。
+#[test]
+fn corner_model_coord_domain() {
+    for &(archive, inner, len, sha16) in &[
+        (
+            "War3x.mpq",
+            r"UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx",
+            360_016,
+            "b028fb844f38a68d",
+        ),
+        (
+            "War3Patch.mpq",
+            r"UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx",
+            339_976,
+            "cc7794778679554e",
+        ),
+    ] {
+        let Some(model) = extract(archive, inner, len, sha16) else {
+            continue;
+        };
+        let mesh = ModelMesh::build(&model);
+        let mut mn = [f32::MAX; 3];
+        let mut mx = [f32::MIN; 3];
+        for v in &mesh.vertices {
+            for i in 0..3 {
+                mn[i] = mn[i].min(v[i]);
+                mx[i] = mx[i].max(v[i]);
+            }
+        }
+        eprintln!(
+            "CORNER-BOUNDS {inner} min={mn:?} max={mx:?} cams={}",
+            model.cameras.len()
+        );
+        assert!(model.cameras.is_empty(), "{inner} 零相机（identity view 前提）");
+        // 正交域锚：x/y∈[0,1] 归一化屏幕域+z∈[497.9,498.6]⊂band 正交
+        // z∈[0,500]（E-0216④ 层遍历 (rect,0,500)——模型 authored 在该域）。
+        assert!(
+            mn[0] > -0.2 && mx[0] < 1.2 && (mx[0] - mn[0]) > 0.4,
+            "{inner} x 归一化域带出血（实测 {mn:?}..{mx:?}）"
+        );
+        assert!(mn[1] < 0.0 && mx[1] > 1.0, "{inner} y 域满高出血");
+        assert!(
+            mn[2] > 490.0 && mx[2] < 500.0,
+            "{inner} z∈(490,500)⊂band 正交远半域（实测 {mn:?}..{mx:?}）"
+        );
+    }
+}
+
+/// 正交矩阵公式钉值（FUN_6f0d30f0 转录——E-0216④/E-0293②：m0=2/(x1−x0)、
+/// m12=−(x0+x1)/(x1−x0) 列主；band 域 (0,1,0,1,0,500)）。
+#[test]
+fn ortho_e0233_formula_pins() {
+    use war3::render::ortho_e0233;
+    let m = ortho_e0233(0.0, 1.0, 0.0, 1.0, 0.0, 500.0);
+    // 对角：m0=2/(1−0)=2、m5=2、m10=2/500=0.004、m15=1。
+    assert_eq!(m[0], 2.0, "m0=2/(x1−x0)");
+    assert_eq!(m[5], 2.0, "m5=2/(y1−y0)");
+    assert!((m[10] - 0.004).abs() < 1e-7, "m10=2/(z1−z0)=0.004");
+    assert_eq!(m[15], 1.0);
+    // 平移：x∈[0,1]⇒m12=−(0+1)/1=−1（域心 0.5→NDC 0）；z∈[0,500]⇒−1。
+    assert_eq!(m[12], -1.0, "m12=−(x0+x1)/(x1−x0)=−1（[0,1]→NDC 心 0）");
+    assert_eq!(m[13], -1.0);
+    assert_eq!(m[14], -1.0, "m14=−(z0+z1)/(z1−z0)=−1（z∈[0,500]）");
+    // 非对称域平移钉值：x∈[−0.5,0.5]→m12=0；x∈[1,3]→m0=1、m12=−2。
+    let n = ortho_e0233(1.0, 3.0, 0.0, 2.0, -500.0, 500.0);
+    assert_eq!(n[0], 1.0, "m0=2/2");
+    assert_eq!(n[12], -2.0, "m12=−(1+3)/2");
+    assert_eq!(n[14], 0.0, "z 对称 ⇒ m14=0（CSpriteFrame 支）");
+    // 角层顶点映射抽检：模型 (0.5, 1.0, 498) → clip x=0、y=+1、z∈(−1,1)。
+    let v = [0.5f32, 1.0, 498.0, 1.0];
+    let cx = m[0] * v[0] + m[12] * v[3];
+    let cy = m[5] * v[1] + m[13] * v[3];
+    let cz = m[10] * v[2] + m[14] * v[3];
+    assert_eq!(cx, 0.0, "x=0.5 → NDC 0（域心）");
+    assert_eq!(cy, 1.0, "y=1.0 → NDC +1（上缘）");
+    assert!(
+        (cz - (0.004 * 498.0 - 1.0)).abs() < 1e-6 && cz < 1.0 && cz > -1.0,
+        "z=498 → NDC 0.992∈(−1,1)（远侧在场）"
+    );
+}
