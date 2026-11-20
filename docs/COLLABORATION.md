@@ -12,14 +12,16 @@
 背景：共享一树一 index 的同族事故 6+ 起复发（2026-11-17 233 件幽灵删除=共享 index 落后五提交×五窗全绕 index 提交无人收口）。机械根治=私有 index，共享 index 退出每窗日常操作。
 
 ### 开工配方
-1. `git worktree add ../war3rs-w<N> --detach`（独立检出+私有 index；同一 branch 不可两处检出，一律 detached）。
-2. 语料引用（零拷贝）：`cmd //c "mklink /J D:\code\GameCode\war3rs-w<N>\testdata D:\code\GameCode\war3rs\testdata"`——testdata 主树 gitignore（2.2G），Junction 只是目录别名，进程读它完全透明；**拆 worktree 前必须先 `cmd //c rmdir` 删链接**（递归删除会穿 Junction 摸真语料，工具链 #32）。
-3. 峰期并发：`CARGO_TARGET_DIR` 指向独立目录（现行隔离终验配方）。
+1. 从主树创建 `.worktrees/` 后执行 `git worktree add --detach .worktrees/w<N>`。将 `<N>` 替换为本窗编号。各窗有独立检出和私有 index。
+2. 将 `.worktrees/w<N>/testdata` 建成指向主树 `testdata/` 的 Junction，共用同一份语料。拆工作树前按下方清理流程移除该链接。
+3. 把 `CARGO_TARGET_DIR` 设为当前工作树内 `target/` 的绝对路径。主树的发布产物在 `dist/`。
+4. 截图、诊断脚本、导出和临时日志放进主树 `.local/` 下的任务目录。`.worktrees/` 与 `.local/` 均已加入 `.gitignore`。证据正式入库和共享 REA 工具沿用各自约定。
 
 ### 收刀清理（强制）
 
-- 每窗开工即记录 worktree 与 `CARGO_TARGET_DIR` 的绝对路径；target 优先放在本窗 worktree 内。外置 target 也归创建窗口负责清理，不得留给后续窗口猜归属。
+- 每窗开工即记录 worktree 与 `CARGO_TARGET_DIR` 的绝对路径；新窗口的 target 固定在本窗 worktree 内。历史外置 target 由原创建窗口核对归属后清理。
 - 清理是任务交付的一部分：本窗提交已落 main、验证结果已登记且无需继续调试后，先停止本窗启动的编译/预览进程，再清理本窗独占 target（包括外置目录），最后移除 worktree。暂停、阻塞、未合入提交或未提交改动须保留，并在任务记录注明保留原因与路径。
+- 对 `.local/` 的本窗诊断保留复现所需的日志、样本和小结，并在任务记录注明路径。清理放大图等可从样本重建的中间文件和自有临时副本。
 - 删除前核实绝对路径、目录归属及无其他窗口使用；禁止按 `war3rs-w*` / `target*` 通配符批量递归删除，禁止清理主树或他窗缓存。目录干净、提交已合入并不等于窗口已退出，不得据此代删他窗 worktree。
 - 先检查本窗 `testdata` 确为 Junction，只移除链接本身（PowerShell `Remove-Item -LiteralPath <链接绝对路径>`，不得加 `-Recurse`），确认主树语料仍在；递归清理 target 前也须确认其内部无重解析点。然后切到主树以外的安全目录，执行 `git -C <主树> worktree remove <本窗绝对路径>`，不用 `--force`；被未跟踪文件挡住时先核归属，不强删。
 - 主树 Git 操作前仍须运行 sentinel。用 `git worktree prune --dry-run --verbose` 核对后，`git worktree prune --verbose` 仅清失效登记；它不会删除仍存在的 worktree 或 target。收尾回读 `git worktree list` 与本窗目录/外置 target 不存在的检查结果，在最终回复说明清理完成或保留原因。
@@ -60,5 +62,5 @@
 
 ## 相邻共享面纪律
 
-- 他窗编辑中的 crate 会瞬态破编译：轮询等待自愈，勿动他人文件救编译；提交态验证存疑（他窗在途改动可能造成假绿/假红）时，用冻结 worktree（`git worktree add --detach <临时目录> <基>`，用毕 remove，勿共享主树 target）隔离验证。
+- 他窗编辑中的 crate 会瞬态破编译：轮询等待自愈，勿动他人文件救编译；提交态验证存疑（他窗在途改动可能造成假绿/假红）时，在主树 `.worktrees/` 下用冻结 worktree 隔离验证，指定该工作树自己的 target，用毕按开工配方清理。
 - 验证结论只认 `./war3rs.ps1 test`/`build` 实际输出。

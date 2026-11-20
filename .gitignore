@@ -1,6 +1,10 @@
 /target
 /testdata
 /dist
+
+# 项目内的独立工作树和本地诊断产物
+/.worktrees/
+/.local/
 *.mpq
 *.w3x
 *.w3m
