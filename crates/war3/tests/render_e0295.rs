@@ -1,9 +1,13 @@
 //! E-0295 消费锚（w31 刀）：①层插入缺省宿主矩形 `DAT_6f964260`={0,0,1,1}
 //! 字节锚（角层带正交域）；②`FUN_6f0d31d0` 透视构造器公式转录
-//! （fov 修正式+D3D z 域，未接线=+0x114 fov 域单位=E-0295 未决③）。
+//! （fov 修正式+D3D z 域；**w46 已接线**——fov 单位域闭 E-0297⑱ ⇒
+//! `bg_camera_mvp_e0295`/`set_camera` 菜单背景相机支消费）。
 //! 期望值全部手算（坑则：断言期望先手算）。
 
-use war3::render::{ortho_e0233, perspective, perspective_e0295, LAYER_DEFAULT_HOST_RECT_E0295};
+use war3::render::{
+    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ortho_e0233, perspective,
+    perspective_e0295, SceneCamera, LAYER_DEFAULT_HOST_RECT_E0295,
+};
 
 /// 事实②：缺省宿主矩形=归一化全域（read_bytes 64B 直证，位级）。
 #[test]
@@ -73,4 +77,54 @@ fn perspective_e0295_square_aspect_factor() {
     let m = perspective_e0295(1.0f32, 1.0f32, 1.0f32, 100.0f32);
     let exp = (1.0 / (2.0f64).sqrt() * 0.5).tan();
     assert!((m[5] - (1.0 / exp) as f32).abs() < 1e-5);
+}
+
+/// w46 消费刀接线锚：`bg_camera_mvp_e0295`（`set_camera` 单一源）＝
+/// [`perspective_e0295`]（fov 修正式+D3D z 域）×[`look_at_z_up`]——
+/// ①与 GL 式泛型复合可分辨（m[11] 符号+m[5] 修正因子）；②h_over_w=
+/// 600/800（帧 rect 高/宽，E-0295⑥ 实参序 p2——非 w/h）；③CAMS 三参
+/// （fov/near/far）直传零换算（E-0297⑮⑱）。
+#[test]
+fn bg_camera_mvp_wiring_e0295() {
+    let cam = SceneCamera {
+        eye: [10.0, -20.0, 30.0],
+        at: [0.0, 0.0, 5.0],
+        fov: 0.54,
+        near: 7.0,
+        far: 900.0,
+    };
+    let mvp = bg_camera_mvp_e0295(&cam);
+    let exp = mat_mul(
+        &perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far),
+        &look_at_d3d_z_up(cam.eye, cam.at),
+    );
+    assert_eq!(mvp, exp, "单一源=透视×D3D 前向相机基复合");
+    // D3D 前向基=GL 基第三行取反（x/y 行保持——屏幕方位不变）
+    let v_d3d = look_at_d3d_z_up(cam.eye, cam.at);
+    let v_gl = look_at_z_up(cam.eye, cam.at);
+    assert_eq!(v_d3d[0], v_gl[0]);
+    assert_eq!(v_d3d[5], v_gl[5]);
+    assert_eq!(v_d3d[2], -v_gl[2]);
+    assert_eq!(v_d3d[10], -v_gl[10]);
+    assert_eq!(v_d3d[14], -v_gl[14]);
+    // 与 GL 式复合可分辨（两式异——z 域/fov 修正双差异必显于复合）
+    let gl = mat_mul(
+        &perspective(cam.fov, 800.0 / 600.0, cam.near, cam.far),
+        &look_at_z_up(cam.eye, cam.at),
+    );
+    assert_ne!(mvp, gl, "e0295 复合≠GL 复合（接线防回退锚）");
+    // 因子级特征（复合元素混入 view 分量，特征断言在投影因子上）：
+    // z 域 D3D 型逐位（手算）——m[10]=(n+f)/(f−n)=907/893、m[11]=+1、
+    // m[14]=−2fn/(f−n)；fov 修正因子使 m[5] 大于 GL 式同位。
+    let m = perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far);
+    let g = perspective(cam.fov, 800.0 / 600.0, cam.near, cam.far);
+    assert!((m[10] - 907.0 / 893.0).abs() < 1e-6, "m[10]={}", m[10]);
+    assert_eq!(m[11], 1.0);
+    assert_eq!(g[11], -1.0);
+    assert!(
+        (m[14] - -(2.0 * 7.0 * 900.0) / 893.0).abs() < 1e-4,
+        "m[14]={}",
+        m[14]
+    );
+    assert!(m[5] > g[5], "fov 修正因子：{} vs {}", m[5], g[5]);
 }

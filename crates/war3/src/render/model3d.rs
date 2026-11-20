@@ -226,8 +226,9 @@ pub const LAYER_DEFAULT_HOST_RECT_E0295: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 ///   `1/√(aspect²+1)` 因子修正 fov 域（p2=帧 rect 高/宽，实参序
 ///   `FUN_6f0d31d0(+0x114, aspect, +0xcc, +0xac)`）；
 /// - z 域 D3D 型：`m[11]=+1`、`m[10]=(n+f)/(f−n)`、`m[14]=−2fn/(f−n)`。
-/// **未接线**：+0x114 fov 域单位与装载器映射（MDX CAMS→相机对象域）
-/// =E-0295 未决③，闭合前不供背景相机支使用；仅公式面落码+锚测试。
+/// **已接线**（w46 消费刀）：fov 单位域闭（E-0297⑱——+0x114=CAMS
+/// FieldOfView 位级浮点零换算）⇒ [`bg_camera_mvp_e0295`]/
+/// [`Model3dRenderer::set_camera`] 菜单背景相机支消费本式。
 pub fn perspective_e0295(fov_param: f32, h_over_w: f32, near: f32, far: f32) -> Mat4 {
     let k = (1.0 / (h_over_w * h_over_w + 1.0).sqrt()) * fov_param * 0.5;
     let t = k.tan();
@@ -250,6 +251,36 @@ pub fn perspective_e0295(fov_param: f32, h_over_w: f32, near: f32, far: f32) -> 
         far * -2.0 * near * nf,
         0.0,
     ]
+}
+
+/// D3D 前向 view 基（w46 消费刀承载面）：与 [`look_at_z_up`]（GL 约定，
+/// view −z 前向）**同 x/y 行、第三行取反**（z 行=前向 `at−eye`）——
+/// `perspective_e0295` 的 `m[11]=+1`（D3D z 域，可见区 z_view∈[n,f]>0）
+/// 在矩阵代数上强制前向=+z；x/y 行保持 ⇒ 屏幕方位不变（无镜像/翻转）。
+/// 消费方= [`bg_camera_mvp_e0295`]（菜单背景支）。
+pub fn look_at_d3d_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
+    let gl = look_at_z_up(eye, at);
+    // 第三行（index 2/6/10）与平移 z 项（index 14）取反；x/y 行与列 3 不动。
+    let mut m = gl;
+    m[2] = -m[2];
+    m[6] = -m[6];
+    m[10] = -m[10];
+    m[14] = -m[14];
+    m
+}
+
+/// 菜单背景相机 MVP（w46 消费刀，单一源）：`透视×相机基`复合
+/// （E-0295⑦——`mat_mul(P, V)` 列主序）＝ [`perspective_e0295`]（原版
+/// `FUN_6f0d31d0`：fov 修正式+D3D z 域〔wgpu NDC z∈[0,1] 同形〕）
+/// × [`look_at_z_up`]。fov/near/far=相机记录域直传（E-0297⑮⑱：
+/// CAMS 三 float 零换算）；`h_over_w`＝帧 rect 高/宽＝600/800
+/// （E-0295⑥ 实参序 p2）。[`Model3dRenderer::set_camera`] 消费面；
+/// 世界场景相机（E-0254 域）不经此面。
+pub fn bg_camera_mvp_e0295(camera: &SceneCamera) -> Mat4 {
+    mat_mul(
+        &perspective_e0295(camera.fov, 600.0 / 800.0, camera.near, camera.far),
+        &look_at_d3d_z_up(camera.eye, camera.at),
+    )
 }
 
 /// 正交投影（FUN_6f0d30f0 转录——E-0216④/E-0233③/E-0293②：16 float 列主
@@ -980,12 +1011,12 @@ impl Model3dRenderer {
 
     /// 相机更新（E-0276 相机键轨消费·w30 刀8：KCTR/KTTR 逐帧采样后重写
     /// 全档 uniform 的 MVP+tone 对——alpha_ref 按档保持）。角层零相机模型
-    /// 不经此面（固定相机工程承载维持）。
+    /// 不经此面（固定相机工程承载维持）。**w46 消费刀**：投影=
+    /// [`bg_camera_mvp_e0295`]（原版 `FUN_6f0d31d0` 公式面〔E-0297⑤〕
+    /// ×fov 单位域〔E-0297⑱：CAMS FieldOfView 位级浮点零换算〕双闭接线
+    /// ——GL 式泛型 [`perspective`] 退役出此面）。
     pub fn set_camera(&mut self, camera: &SceneCamera) {
-        let mvp = mat_mul(
-            &perspective(camera.fov, 800.0 / 600.0, camera.near, camera.far),
-            &look_at_z_up(camera.eye, camera.at),
-        );
+        let mvp = bg_camera_mvp_e0295(camera);
         self.set_view_proj(&mvp, camera.near, camera.far);
     }
 

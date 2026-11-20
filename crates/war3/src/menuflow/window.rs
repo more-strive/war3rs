@@ -380,8 +380,10 @@ impl MenuApp {
                 // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
                 // E-0295⑦ 勘正注记：原版背景相机支（FUN_6f76f9b0）=
                 // FUN_6f190160→FUN_6f190210 相机透视装配——**背景投影=透视
-                // ×相机基**；「背景正交×相机复合」候选就此撤回，本透视
-                // 承载方向正确（fov 修正式精确对齐=E-0295 未决③）。
+                // ×相机基**；「背景正交×相机复合」候选就此撤回。**w46 消费
+                // 刀**：fov 修正式已接线（set_camera→bg_camera_mvp_e0295——
+                // 公式面 E-0297⑤+fov 单位域 E-0297⑱ 双闭；旧注「未决③」
+                // 随 w42 收口作废）。
                 if let Some(cam_node) = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
                 {
                     let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t);
