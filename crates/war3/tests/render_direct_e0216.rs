@@ -320,6 +320,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
                 "prog://t2".to_owned(),
             ],
             texture_flags: vec![0x11, 0x11, 0x11],
+            texture_modes: Vec::new(),
         },
         dims,
     )
@@ -357,6 +358,7 @@ fn texture_runs_merge_and_split() {
         quads: vec![q(0), q(0), q(1), q(0), q(2), q(2), q(2), q(1)],
         textures: vec!["a".into(), "b".into(), "c".into()],
         texture_flags: vec![0x11; 3],
+        texture_modes: Vec::new(),
     };
     let runs = texture_runs(&list, MAX_QUADS_PER_BATCH);
     assert_eq!(
@@ -397,6 +399,7 @@ fn texture_runs_merge_and_split() {
         quads: vec![q(0); 5],
         textures: vec!["a".into()],
         texture_flags: vec![0x11],
+        texture_modes: Vec::new(),
     };
     let runs = texture_runs(&list5, 2);
     assert_eq!(
@@ -439,6 +442,7 @@ fn assemble_geometry_shape() {
         }],
         textures: vec!["a".into()],
         texture_flags: vec![0x11],
+        texture_modes: Vec::new(),
     };
     let (verts, indices) = assemble_quad_geometry(&list, 64.0, 32.0);
     assert_eq!(verts.len(), 4 * 8);
@@ -472,6 +476,7 @@ fn assemble_into_reuse_matches_fresh() {
         quads: vec![list.quads[0]],
         textures: list.textures.clone(),
         texture_flags: list.texture_flags.clone(),
+        texture_modes: Vec::new(),
     };
     war3::render::assemble_quad_geometry_into(&short, 64.0, 64.0, &mut v, &mut i);
     let (sv, si) = assemble_quad_geometry(&short, 64.0, 64.0);
@@ -509,6 +514,7 @@ fn run_indices_dedup_first_seen() {
         quads: vec![q(1), q(1), q(3), q(1)],
         textures: vec!["a".into(); 5],
         texture_flags: vec![0x11; 5],
+        texture_modes: Vec::new(),
     };
     war3::render::texture_runs_into(&subset, MAX_QUADS_PER_BATCH, &mut runs);
     let mut idx = Vec::new();
@@ -542,6 +548,7 @@ fn direct_partial_texture_reference_equals_offscreen() {
             .collect(),
         textures: full.textures.clone(),
         texture_flags: full.texture_flags.clone(),
+        texture_modes: Vec::new(),
     };
     assert!(
         partial.quads.iter().all(|q| q.texture != 1),
@@ -954,6 +961,7 @@ fn direct_texel_identity_known_texture() {
             }],
             textures: vec!["identity://t".to_owned()],
             texture_flags: vec![war3::render::UI_TEXTURE_FLAGS_BASE],
+            texture_modes: Vec::new(),
         };
         let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
         let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, w, h);
@@ -1000,6 +1008,7 @@ fn direct_texel_identity_known_texture() {
         quads: vec![quad(0.0, 4.0, 0), quad(4.0, 8.0, 1)],
         textures: vec!["idx://t0".to_owned(), "idx://t1".to_owned()],
         texture_flags: vec![war3::render::UI_TEXTURE_FLAGS_BASE; 2],
+        texture_modes: Vec::new(),
     };
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 8, 4);
@@ -1055,6 +1064,7 @@ fn direct_flags_default_when_short() {
         }],
         textures: vec!["flags://t".to_owned()],
         texture_flags: flags,
+        texture_modes: Vec::new(),
     };
     let render = |renderer: &mut GpuUiRenderer, list: &DrawList| -> Vec<u8> {
         let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
@@ -1116,11 +1126,13 @@ fn direct_load_pass_stacking() {
         quads: list.quads[..split].to_vec(),
         textures: list.textures.clone(),
         texture_flags: list.texture_flags.clone(),
+        texture_modes: Vec::new(),
     };
     let second = DrawList {
         quads: list.quads[split..].to_vec(),
         textures: list.textures.clone(),
         texture_flags: list.texture_flags.clone(),
+        texture_modes: Vec::new(),
     };
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
@@ -1380,6 +1392,7 @@ fn direct_empty_list_texture_table_irrelevant() {
         quads: vec![],
         textures: list.textures.clone(),
         texture_flags: list.texture_flags.clone(),
+        texture_modes: Vec::new(),
     };
     let render = |list: &DrawList, textures: &[wgpu::Texture]| -> Vec<u8> {
         let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
@@ -1437,6 +1450,7 @@ fn direct_buffer_growth_large_list() {
         quads,
         textures: vec!["prog://growth".into()],
         texture_flags: vec![0x11],
+        texture_modes: Vec::new(),
     };
     let textures = vec![program_texture(&device, &queue, 4, 4, 9)];
     let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
@@ -1580,4 +1594,101 @@ fn real_tree_direct_equals_offscreen() {
     let b = render_direct();
     assert_eq!(a, b, "直绘双 run 逐位全等（WARP 确定性）");
     assert_eq!(a, offscreen, "真档链双路径逐位全等（8 quad 主菜单）");
+}
+
+/// **w46·UI alpha 混合消费锚（E-0223⑤ 语义×E-0234 表对档 2）**：
+/// mode 2（BLEND）＝`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` RGB/α 双通道 +
+/// alpha test `GL_GREATER 4/255` discard；mode 0＝不透明（混合/α test
+/// 双关）。α 阶梯 4 texel（0 / 2〔≤ref 丢弃〕/ 128 / 255）×不透明底：
+/// - α=0、α=2（≤4/255）→ discard → 底色逐字节保留；
+/// - α=128 → `src·a + dst·(1−a)`（含 α 通道自混）±2 量化容差；
+/// - α=255 → src 直写；
+/// - 同 list 直绘路径 == 离屏逐位（双管线两路径同选）。
+#[test]
+fn blend2_mode_semantics_e0223_e0234() {
+    let Some((device, queue)) = warp_device() else {
+        println!("SKIP_ENV：无 WARP 适配器（blend2 语义锚空转绿——真路径未执行）");
+        return;
+    };
+    let pipe = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // 底：全屏不透明 quad（mode 0），色 (10,20,220,255)。
+    let bg_payload: Vec<u8> = [10u8, 20, 220, 255].to_vec();
+    let bg_tex = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, bg_payload.clone())]);
+    // 前景：4×1 α 阶梯（RGB=(200,40,80)）mode 2。
+    let fg_payload: Vec<u8> = vec![
+        200, 40, 80, 0, // α=0 → discard
+        200, 40, 80, 2, // α=2 ≤4/255 → discard（GL_GREATER 严格大于）
+        200, 40, 80, 128, // α=128 → 半混
+        200, 40, 80, 255, // α=255 → 直写
+    ];
+    let fg_tex = upload_rgba8_mips(&device, &queue, 4, 1, &[(0, fg_payload.clone())]);
+    let quad = |dst: [f32; 4], tex: u32, uv: [f32; 4]| DrawQuad {
+        dst,
+        uv,
+        texture: tex,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let list = DrawList {
+        quads: vec![
+            quad([0.0, 0.0, 4.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0]),
+            quad([0.0, 0.0, 4.0, 1.0], 1, [0.0, 0.0, 1.0, 1.0]),
+        ],
+        textures: vec!["bg".into(), "fg".into()],
+        texture_flags: vec![0x11, 0x11],
+        // mode 0=底（不透明）/mode 2=前景（BLEND 档 2）——E-0223⑤。
+        texture_modes: vec![0, 2],
+    };
+    let px = pipe
+        .render_list_to_rgba8(
+            &device,
+            &queue,
+            &list,
+            &[bg_tex.clone(), fg_tex.clone()],
+            4,
+            1,
+        )
+        .expect("blend render");
+    let px_at = |x: usize| (px[x * 4], px[x * 4 + 1], px[x * 4 + 2], px[x * 4 + 3]);
+    // col0/col1：discard → 底色逐字节（含 α=255）。
+    assert_eq!(px_at(0), (10, 20, 220, 255), "α=0 → discard 保底");
+    assert_eq!(px_at(1), (10, 20, 220, 255), "α=2≤4/255 → discard 保底");
+    // col3：α=255 → src 直写。
+    assert_eq!(px_at(3), (200, 40, 80, 255), "α=255 → src 直写");
+    // col2：α=128 半混（f32 混合+UNORM 量化——±2 容差）。RGB=src·a+dst·
+    // (1−a)；α 通道=glBlendFunc 单式同因子=src.a×src.a+dst.a×(1−src.a)
+    // （src 因子 SRC_ALPHA 施于 α 自身 ⇒ 平方项——GL 语义，GPU 实测 191
+    // =128²/255+127≈191.25 自洽）。
+    let (r, g, b, a) = px_at(2);
+    let af = 128.0f32 / 255.0;
+    let exp = |s: u8, d: u8| (s as f32 * af + d as f32 * (1.0 - af)) as u8;
+    assert!((r as i32 - exp(200, 10) as i32).abs() <= 2, "r={r}");
+    assert!((g as i32 - exp(40, 20) as i32).abs() <= 2, "g={g}");
+    assert!((b as i32 - exp(80, 220) as i32).abs() <= 2, "b={b}");
+    let exp_a = (255.0 * af * af + 255.0 * (1.0 - af)) as u8;
+    assert!(
+        (a as i32 - exp_a as i32).abs() <= 2,
+        "α 通道自混 a={a} exp={exp_a}"
+    );
+    // 双路径恒等：直绘（同 mode 选管）== 离屏逐位。
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 4, 1);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("blend2-eq-enc"),
+    });
+    let mut ui = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    ui.render_list_to_view(
+        &device,
+        &queue,
+        &mut encoder,
+        &target.create_view(&wgpu::TextureViewDescriptor::default()),
+        &list,
+        &[bg_tex, fg_tex],
+        None,
+        MAX_QUADS_PER_BATCH,
+    )
+    .expect("blend direct");
+    queue.submit([encoder.finish()]);
+    let direct = read_target(&device, &queue, &target);
+    assert_eq!(direct, px, "blend2 双路径逐位恒等");
 }

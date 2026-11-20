@@ -155,6 +155,7 @@ fn glyph_pipeline_pixel_shape() {
         quads,
         textures: Vec::new(),
         texture_flags: Vec::new(),
+        texture_modes: Vec::new(),
     };
     for k in 0..provider.page_count() {
         list.textures.push(format!("atlas://page{k}"));
@@ -209,6 +210,7 @@ fn glyph_color_format_parity() {
         }],
         textures: vec!["white-block".into()],
         texture_flags: vec![UI_TEXTURE_FLAGS_BASE],
+        texture_modes: Vec::new(),
     };
     for fmt in [
         wgpu::TextureFormat::Rgba8Unorm,
@@ -409,6 +411,7 @@ fn menu_tree_text_scale_bands() {
         quads: emit.quads.clone(),
         textures: Vec::new(),
         texture_flags: Vec::new(),
+        texture_modes: Vec::new(),
     };
     for k in 0..provider.page_count() {
         list.textures.push(format!("atlas://page{k}"));

@@ -196,12 +196,17 @@ pub struct DrawQuad {
 /// → [`upload_rgba8_mips`] 上传后按下标喂 [`FramePipeline`]）；
 /// `texture_flags` 为逐纹理生产端 flags（E-0223⑤：`0x11 | 平铺位 0xC`，
 /// 与 `textures` 等长、同下标；walk 侧首见写入，外部手构列表可空＝全缺省
-/// `0x11`）。
+/// `0x11`）；`texture_modes` 为逐纹理 AlphaMode（E-0223⑤ 消费面：纹理
+/// 不透明位→`0=DISABLE`/含 α→`2=BLEND`；同下标对齐，空/短表＝全 0
+/// 〔不透明，外部手构列表缺省〕——mode 2 的混合方程=BLEND_SRC/DST 表
+/// 档 2（SRC_ALPHA, ONE_MINUS_SRC_ALPHA）+alpha test ref 4/255〔E-0234
+/// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DrawList {
     pub quads: Vec<DrawQuad>,
     pub textures: Vec<String>,
     pub texture_flags: Vec<u8>,
+    pub texture_modes: Vec<u8>,
 }
 
 // ─────────────────────────

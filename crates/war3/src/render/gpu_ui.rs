@@ -25,9 +25,10 @@
 //!   角序）。
 //!
 //! **批量绘制语义（painter 序保持）**：同纹理连续 quad 经 [`texture_runs`]
-//! 合并为一次 `draw_indexed`（段内/段间顺序均不变）——管线混合关闭
-//! （AlphaMode 语义在库但方程未证=E-0223 未决⑤，见限制 1）且无深度缓冲，
-//! 顺序 draw 的结果与逐 quad 绘制逐位等价（等价性由测试双路径恒等断言
+//! 合并为一次 `draw_indexed`（段内/段间顺序均不变）——**逐段按
+//! [`DrawList::texture_modes`] 选管**（mode 0 不透明无混合/mode 2 BLEND
+//! 档 2——同纹理连续段同 mode，E-0223 批记录同构）且无深度缓冲，顺序
+//! draw 的结果与逐 quad 绘制逐位等价（等价性由测试双路径恒等断言
 //! 承载）；纹理交替处换绑 bind group 即分段。u16 索引域单批上限
 //! [`MAX_QUADS_PER_BATCH`]，超限自动切段。
 //!
@@ -46,11 +47,9 @@
 //! **限制/未决（不冒充）**：
 //! 1. 过滤=LINEAR+`&0x10` 单层禁 mip（E-0223⑤ UI 生产端契约，经
 //!    [`crate::render::texture::ui_sampler_descriptor`] 与 FramePipeline
-//!    离屏面单源）；**混合关闭沿留**——E-0223⑤ AlphaMode 语义在库
-//!    （不透明位→DISABLE/含 α→BLEND），但混合方程消费体=批 flush→GL
-//!    状态面未开（E-0223 未决⑤）且逐纹理不透明度不在
-//!    [`DrawList`](crate::render::frameui::DrawList)（frameui.rs 面），
-//!    两空洞闭合前不猜方程；无 z 沿留。
+//!    离屏面单源）；**混合=逐纹理 AlphaMode 消费**（E-0223⑤ 语义×
+//!    E-0234 表对档 2——`texture_modes` 携带，空表=全不透明旧行为；
+//!    flush 体 setter 残余=E-0223 未决⑤a 有界链登记）；无 z 沿留。
 //! 2. 目标格式适配：管线按 view 格式创建；**sRGB 变体=写侧 encode 抵消
 //!    变体**（shader 先逆传递再让硬件 encode——原版固定管线无帧缓冲
 //!    gamma，E-0022/E-0106 状态面；gamma=显示 ramp E-0175 设备面）；
@@ -430,6 +429,7 @@ impl GpuUiRenderer {
                 &self.vertex_buffer,
                 &self.index_buffer,
                 index_count,
+                &list.texture_modes,
             )?;
         }
         Ok(())

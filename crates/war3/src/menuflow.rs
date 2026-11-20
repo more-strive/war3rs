@@ -1475,7 +1475,11 @@ mod tests {
         // Play：route 面 LoadEntryRequested→pump 消费（启动体尾 SetScreen(1)）。
         click_control(&mut m, 5, "PlayGameButton");
         assert!(dispatched(&mut m, 5, 0x0b), "PlayGameButton case0x0b");
-        assert_eq!(m.rt.mgr.current, Some(1), "启动体 FUN_6f2848d0→SetScreen(1)");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(1),
+            "启动体 FUN_6f2848d0→SetScreen(1)"
+        );
         let loading = m.loading.as_ref().expect("CLoading 懒建");
         assert_eq!(loading.queue.count, 1, "装载队列种子（单任务承载）");
         assert!(
@@ -1489,7 +1493,10 @@ mod tests {
             m.rt.mgr.log.iter().any(|e| matches!(
                 e,
                 crate::glue::screenmgr::ScreenEvent::Ext(
-                    crate::glue::screenmgr::ExtEvent::LoadEntryRequested { screen: 5, code: 0x0b }
+                    crate::glue::screenmgr::ExtEvent::LoadEntryRequested {
+                        screen: 5,
+                        code: 0x0b
+                    }
                 )
             )),
             "入口请求事件在案"

@@ -396,12 +396,14 @@ fn composite_real_first_frame_terrain_model_hud() {
         }],
         textures: vec!["game-frame://hud-green".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let hud_textures = vec![green_tex];
     let empty = DrawList {
         quads: vec![],
         textures: vec![],
         texture_flags: vec![],
+        texture_modes: Vec::new(),
     };
     let empty_tex: Vec<wgpu::Texture> = vec![];
 

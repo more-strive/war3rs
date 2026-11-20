@@ -696,7 +696,6 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         loading: None,
     };
 
-
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
     //    →键值→.mdx 开档→MDLX 解析，独立实例+帧矩形+安装参形+显隐；三层
     //    不合并。显隐实参=CGlueMgr ctor 站 `DAT_6fbe55a8=='\0'`——boot 装配
@@ -983,17 +982,11 @@ fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
 /// screen 3 时重走同一装载体，读源=落盘后端（由调用方先全量重载）。
 ///
 /// 「重新进入读回」= 用户编辑值 → OK 落盘 → 重进屏控件态=落盘值。
-pub(super) fn reapply_options_init(
-    rt: &mut crate::glue::evtrt::EventRuntime,
-    why: &str,
-) {
+pub(super) fn reapply_options_init(rt: &mut crate::glue::evtrt::EventRuntime, why: &str) {
     apply_options_init_tagged(rt, &format!("OPTIONS-PREFS-REINIT why={why}"));
 }
 
-fn apply_options_init_tagged(
-    rt: &mut crate::glue::evtrt::EventRuntime,
-    line: &str,
-) {
+fn apply_options_init_tagged(rt: &mut crate::glue::evtrt::EventRuntime, line: &str) {
     use crate::glue::evtrt::opttabs::{
         apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS,
     };

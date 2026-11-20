@@ -277,6 +277,7 @@ fn empty_hud() -> DrawList {
         quads: vec![],
         textures: vec![],
         texture_flags: vec![],
+        texture_modes: Vec::new(),
     }
 }
 
@@ -407,6 +408,7 @@ fn order_hud_over_all_full_coverage() {
         quads: vec![hud_quad([0.0, 0.0, W as f32, H as f32])],
         textures: vec!["hud-green".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let empty = empty_hud();
     let empty_tex: Vec<wgpu::Texture> = vec![];
@@ -487,6 +489,7 @@ fn order_half_screen_direct_bytes() {
         quads: vec![hud_quad([0.0, 0.0, W as f32 / 2.0, H as f32])],
         textures: vec!["hud-green".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let (frame, out) = read_frame(
@@ -594,6 +597,7 @@ fn double_run_byte_stability() {
         quads: vec![hud_quad([0.0, 0.0, W as f32, H as f32])],
         textures: vec!["hud-green".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let mut run = |model: &mut Model3dRenderer| {
@@ -866,6 +870,7 @@ fn failure_faces() {
         }],
         textures: vec!["only".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let one_tex = vec![solid_texture(
         &device,

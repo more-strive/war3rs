@@ -558,6 +558,7 @@ fn gpu_world_models_frame_oracle() {
         quads: vec![],
         textures: vec![],
         texture_flags: vec![],
+        texture_modes: Vec::new(),
     };
     let empty_tex: Vec<war3::render::wgpu::Texture> = vec![];
     let mut f3d = Frame3d::new(

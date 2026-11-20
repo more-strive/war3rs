@@ -333,6 +333,7 @@ fn combined_hud(w: u32, h: u32) -> (DrawList, Vec<[u8; 4]>) {
         ],
         textures: vec!["combined://hud-red".into(), "combined://hud-green".into()],
         texture_flags: vec![0, 0],
+        texture_modes: Vec::new(),
     };
     (list, colors)
 }
@@ -634,6 +635,7 @@ fn camera_matrix_combined_frame_matches_oracle() {
         }],
         textures: vec!["combined://hud-green-half".into()],
         texture_flags: vec![0],
+        texture_modes: Vec::new(),
     };
     let hud_tex = vec![solid_texture(&device, &queue, green, "combined-cam-hud")];
     let target = device.create_texture(&wgpu::TextureDescriptor {

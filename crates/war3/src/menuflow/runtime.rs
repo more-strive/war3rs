@@ -853,6 +853,20 @@ impl MenuRuntime {
                     }
                 }
             }
+            // 逐纹理 AlphaMode（E-0223⑤ 消费面）：纹理不透明位→0（DISABLE）
+            // /载荷含 α<255→2（BLEND）——装载端不透明位写方未逐体（原版
+            // 纹理对象 +0x10&1），以「载荷全不透明 α==255」为等价判据承载；
+            // mode 2 混合方程=E-0234 表对档 2（FramePipeline 双管线）。
+            list.texture_modes = payloads
+                .iter()
+                .map(|(_, _, p)| {
+                    if p.chunks_exact(4).all(|c| c[3] == 255) {
+                        0
+                    } else {
+                        2
+                    }
+                })
+                .collect();
             frame = FrameVisual { list, payloads };
         }
         self.frame = Some(frame);

@@ -35,6 +35,21 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
+/// 片段变体（BLEND 档 2 + alpha test）：discard 前置=alpha test 面——
+/// `glAlphaFunc(GL_GREATER, trunc(ALPHA_REF[2])×1/255)`（E-0234 alpha 表
+/// 档 2=4 → ref=4/255≈0.015686；GL_GREATER 严格大于过检 ⇒ ≤ref 丢弃）。
+/// 混合方程本体=管线固定状态（`blend_pair_e0234(2)`=（SRC_ALPHA,
+/// ONE_MINUS_SRC_ALPHA）——E-0234 混合表对档 2，RGB/alpha 双通道同参=
+/// glBlendFunc 单式语义），shader 不参与。
+const SHADER_FS_PLAIN_BLEND: &str = r#"
+@fragment
+fn fs(in: VsOut) -> @location(0) vec4f {
+    let out = textureSample(tex, samp, in.uv) * in.color;
+    if (out.a <= 0.015686275) { discard; }
+    return out;
+}
+"#;
+
 /// 片段变体（sRGB 目标补偿）：输出前先做 sRGB→线性逆传递（IEC 61966-2-1
 /// 标准分段式），抵消目标格式写侧的线性→sRGB 硬件 encode——呈现值贴近
 /// 非 sRGB 目标契约（**WARP 实测逐通道有界偏差 ≤1/255**：写侧 encode 的
@@ -56,16 +71,32 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
-/// 按目标格式取着色器源（sRGB 变体=写侧 encode 抵消，见 [`SHADER_FS_SRGB`]）。
-fn shader_src(srgb_target: bool) -> String {
-    format!(
-        "{SHADER_HEAD}{}",
-        if srgb_target {
-            SHADER_FS_SRGB
-        } else {
-            SHADER_FS_PLAIN
-        }
-    )
+/// sRGB 变体的 BLEND 档 2 形（decode 前 alpha test——GL 序=alpha test 在
+/// 混合前对片源 alpha 生效；decode 只作用于输出 RGB）。
+const SHADER_FS_SRGB_BLEND: &str = r#"
+fn srgb_decode(c: f32) -> f32 {
+    return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
+}
+
+@fragment
+fn fs(in: VsOut) -> @location(0) vec4f {
+    let out = textureSample(tex, samp, in.uv) * in.color;
+    if (out.a <= 0.015686275) { discard; }
+    return vec4f(srgb_decode(out.r), srgb_decode(out.g), srgb_decode(out.b), out.a);
+}
+"#;
+
+/// 按目标格式+混合档取着色器源（sRGB 变体=写侧 encode 抵消，见
+/// [`SHADER_FS_SRGB`]；blend 变体=alpha test discard，见
+/// [`SHADER_FS_PLAIN_BLEND`]）。
+fn shader_src(srgb_target: bool, blend2: bool) -> String {
+    let fs = match (srgb_target, blend2) {
+        (false, false) => SHADER_FS_PLAIN,
+        (false, true) => SHADER_FS_PLAIN_BLEND,
+        (true, false) => SHADER_FS_SRGB,
+        (true, true) => SHADER_FS_SRGB_BLEND,
+    };
+    format!("{SHADER_HEAD}{fs}")
 }
 
 /// DrawList → 顶点/索引载荷（CPU 预换算 NDC；像素空间顶行在上）——
@@ -221,14 +252,24 @@ pub enum FrameRenderError {
 /// 单源；寻址平铺位 0xC→双轴 REPEAT、缺省双轴 CLAMP_TO_EDGE——扩展活路径
 /// 同形）；**sRGB 目标=写侧 encode 抵消变体**（[`SHADER_FS_SRGB`]：原版
 /// 固定管线无帧缓冲 gamma，呈现值不随目标格式 sRGB 性漂移）。
-/// **混合仍关闭（本刀审计登记，不猜方程）**：E-0223⑤ AlphaMode 语义在库
-/// （纹理不透明位→不透明=0 DISABLE/否则=2 BLEND），但 (a) BLEND 的混合
-/// 方程消费体=批 flush→GL 状态面未开（E-0223 未决⑤）；(b) 逐纹理不透明度
-/// 不在 [`DrawList`]（frameui.rs 面，本刀不触）——两空洞闭合前保持关闭，
-/// 登记见消费注记（e0223.md）。
+/// **混合=逐纹理 AlphaMode 消费（E-0223⑤ 语义×E-0234 表对）**：mode 0
+/// （DISABLE）＝不透明管（混合/alpha test 双关）；mode 2（BLEND）＝
+/// `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` 双通道+alpha test ref 4/255 discard
+/// （E-0234 混合/alpha 六表族档 2 零桥钉值，`blend_pair_e0234`/
+/// `alpha_test_ref_e0234` 单源）。mode 经 [`DrawList::texture_modes`] 逐
+/// 纹理携带（空/短表＝全 0＝旧「混合关闭」行为——外部手构列表缺省）。
+/// 残余登记：UI 批 flush 体（AlphaMode→GL 状态 setter）零体沿留
+/// （E-0223 未决⑤a）——本消费按枚举+引擎级混合站（E-0234 `eb230`）有界
+/// 链承载，方程面全部零桥钉值非猜测。
 /// 绘制序＝DrawList 序（painter；无深度缓冲）。
 pub struct FramePipeline {
+    /// 不透明管线（AlphaMode 0=DISABLE——混合/alpha test 双关，E-0234
+    /// `eb230` 档 0 面）。
     pipeline: wgpu::RenderPipeline,
+    /// BLEND 档 2 管线（AlphaMode 2：`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`
+    /// RGB/alpha 双通道+alpha test ref 4/255 discard——E-0234 表对档 2，
+    /// 见 [`SHADER_FS_PLAIN_BLEND`]；其余 mode 值走不透明管=缺省承载）。
+    pipeline_blend2: wgpu::RenderPipeline,
     bind_group_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     sampler_repeat: wgpu::Sampler,
@@ -238,7 +279,11 @@ impl FramePipeline {
     pub fn new(device: &wgpu::Device, _queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-s2-frameui"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb()))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb(), false))),
+        });
+        let shader_blend = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("war3-s2-frameui-blend"),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb(), true))),
         });
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-s2-frameui-bgl"),
@@ -266,11 +311,9 @@ impl FramePipeline {
             bind_group_layouts: &[Some(&bind_group_layout)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("war3-s2-frameui-pipeline"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
+        fn vertex_state(module: &wgpu::ShaderModule) -> wgpu::VertexState<'_> {
+            wgpu::VertexState {
+                module,
                 entry_point: Some("vs"),
                 compilation_options: Default::default(),
                 buffers: &[Some(wgpu::VertexBufferLayout {
@@ -294,16 +337,56 @@ impl FramePipeline {
                         },
                     ],
                 })],
-            },
+            }
+        }
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s2-frameui-pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: vertex_state(&shader),
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
                 entry_point: Some("fs"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
-                    // 混合关闭：AlphaMode 语义在库（E-0223⑤）但方程未证
-                    // （E-0223 未决⑤）——见 FramePipeline 文档登记。
+                    // AlphaMode 0=DISABLE（E-0223⑤）：混合/alpha test 双关
+                    // ——E-0234 `eb230` 档 0 双 Disable 面。
                     blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        // BLEND 档 2（E-0234 表对档 2 消费）：glBlendFunc(SRC_ALPHA,
+        // ONE_MINUS_SRC_ALPHA) 单式=RGB/alpha 双通道同参；alpha test
+        // ref 4/255 在 shader discard 承载（见 SHADER_FS_PLAIN_BLEND）。
+        let blend2 = Some(wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+        });
+        let pipeline_blend2 = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s2-frameui-pipeline-blend2"),
+            layout: Some(&pipeline_layout),
+            vertex: vertex_state(&shader_blend),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader_blend,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: blend2,
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),
@@ -319,9 +402,20 @@ impl FramePipeline {
         let sampler_repeat = device.create_sampler(&ui_sampler_descriptor(true));
         Self {
             pipeline,
+            pipeline_blend2,
             bind_group_layout,
             sampler,
             sampler_repeat,
+        }
+    }
+
+    /// 按逐纹理 AlphaMode 选管（0/缺省=不透明；2=BLEND 档 2；其余值走
+    /// 不透明=缺省承载——UI 生产端域仅 {0,2}，E-0223⑤）。
+    fn pipeline_for_mode(&self, mode: u8) -> &wgpu::RenderPipeline {
+        if mode == 2 {
+            &self.pipeline_blend2
+        } else {
+            &self.pipeline
         }
     }
 
@@ -410,12 +504,14 @@ impl FramePipeline {
     }
 
     /// 在**已开的 render pass** 上按预计算纹理段直绘（直接绘制路径核心，
-    /// [`crate::render::gpu_ui`] 消费）：绑定管线+调用方持有的顶点/索引
-    /// buffer，逐段换绑+`draw_indexed`。`bind_groups`＝按下标稀疏表
-    /// （`textures.len()` 槽位，`None`=未建组——本帧未引用；run 引用到
-    /// `None` 槽＝纹理下标越界，返回 [`FrameRenderError::TextureMissing`]）；
-    /// `runs` 由调用方经 [`texture_runs_into`] 预计算（painter 序保持）；
-    /// `index_count`＝已写入索引数（0=仅绑定不绘制）。
+    /// [`crate::render::gpu_ui`] 消费）：绑定顶点/索引 buffer，逐段换绑+
+    /// `draw_indexed`；**逐段按 [`DrawList::texture_modes`] 选管**（段内同
+    /// 纹理⇒同 AlphaMode——E-0223 批记录逐纹理携带同构；mode 0=不透明/
+    /// 2=BLEND 档 2）。`bind_groups`＝按下标稀疏表（`textures.len()` 槽位，
+    /// `None`=未建组——本帧未引用；run 引用到 `None` 槽＝纹理下标越界，
+    /// 返回 [`FrameRenderError::TextureMissing`]）；`modes`＝逐纹理 AlphaMode
+    /// 表（短/缺＝全 0）；`runs` 由调用方经 [`texture_runs_into`] 预计算
+    /// （painter 序保持）；`index_count`＝已写入索引数（0=仅绑定不绘制）。
     pub fn draw_runs_into_pass(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
@@ -424,8 +520,8 @@ impl FramePipeline {
         vertex_buffer: &wgpu::Buffer,
         index_buffer: &wgpu::Buffer,
         index_count: u32,
+        modes: &[u8],
     ) -> Result<(), FrameRenderError> {
-        pass.set_pipeline(&self.pipeline);
         pass.set_vertex_buffer(0, vertex_buffer.slice(..));
         pass.set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
         if index_count == 0 {
@@ -436,6 +532,8 @@ impl FramePipeline {
                 .get(run.texture as usize)
                 .and_then(|slot| slot.as_ref())
                 .ok_or(FrameRenderError::TextureMissing { index: run.texture })?;
+            let mode = modes.get(run.texture as usize).copied().unwrap_or(0);
+            pass.set_pipeline(self.pipeline_for_mode(mode));
             pass.set_bind_group(0, bg, &[]);
             let first = run.start * 6;
             let end = first + run.count * 6;
@@ -533,7 +631,6 @@ impl FramePipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.pipeline);
             pass.set_vertex_buffer(0, vertex_buffer.slice(..));
             pass.set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
             for (i, quad) in list.quads.iter().enumerate() {
@@ -542,6 +639,12 @@ impl FramePipeline {
                         index: quad.texture,
                     },
                 )?;
+                let mode = list
+                    .texture_modes
+                    .get(quad.texture as usize)
+                    .copied()
+                    .unwrap_or(0);
+                pass.set_pipeline(self.pipeline_for_mode(mode));
                 pass.set_bind_group(0, bg, &[]);
                 pass.draw_indexed((i * 6) as u32..(i * 6 + 6) as u32, 0, 0..1);
             }

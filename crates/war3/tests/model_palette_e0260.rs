@@ -440,6 +440,7 @@ fn world_frame_model_layer_statistics() {
         quads: vec![],
         textures: vec![],
         texture_flags: vec![],
+        texture_modes: Vec::new(),
     };
     let empty_tex: Vec<wgpu::Texture> = vec![];
     let frame = RenderFrame {
