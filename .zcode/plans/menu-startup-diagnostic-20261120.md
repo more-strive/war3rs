@@ -13,4 +13,7 @@
 - 启动诊断进一步定位 `crates/war3/src/menuflow/window.rs`。`menuflow-present-blit` 原先把 `compose_tex`（背景和模型）送入 swapchain，已经完成 UI 合成的 `final_tex` 没有上屏。改为 blit `final_tex`。
 - 窗口复测使用 `Intel(R) Arc(TM) 130T` Vulkan，800×600，资源目录为 `testdata/WarcraftIIIFrozenThrone`。首屏 OCR 读取 `Warcraft III`，主菜单 early/mid/late/check 均读取到包含 `Warcraft III` 的结果。
 - 复测窗口日志保存在 `.local/diagnostics/startup-ocr-20261120/present-fix/`。表面回读 `s0` 与 `s2` 已重新生成，主菜单 `SUBMIT-AUDIT` 保持 `quads=165`。OCR 只作为窗口呈现诊断输入，不能替代证据验收。
-- 代码验证待本窗提交前执行 `war3rs.ps1 test`。原有编译警告仍存在于 world_runtime 文档注释、可见性和命名规则，未由本刀引入。
+- 呈现修复提交前 `war3rs.ps1 test` 全量通过（退出码 0）。原有编译警告仍存在于 world_runtime 文档注释、可见性和命名规则，未由本刀引入。
+
+- 2026-11-20 用户裁决：以后只用主目录开发，复用 `target/`。本次呈现修复已合入主分支；清理本任务遗留工作树，不触碰其他任务。
+- `a30dcf66` 预览包已更新，重复打包哈希一致（`58316126a3875349e41651ac89dbbb3f43088db677df5a829ee547a7b87bfb29`）。本任务临时工作树与约 7.8 GiB 独占编译缓存已清理。
