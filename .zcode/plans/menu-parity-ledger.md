@@ -890,3 +890,36 @@
 - **停轮**：可领静态面再尽——剩余=⑤/ timer 值源（两处同归层内容装载/
   运行期观察域）+LAN（用户裁决）。真机项 5（Logo 平移）与 timer 值源
   运行期观察可合并一次执行（D6 三节 5 口径）。
+
+## 第 32 轮（2026-11-20，w45——D2 阻塞：窗口呈现缺陷修复窗）
+
+- 任务：用户目测+屏幕直拷定谳——menu_preview 窗口路径 MM（screen=2）
+  SUBMIT-AUDIT quads=165 但屏幕零 UI+右侧黑矩形；离屏锚全绿（限定窗口
+  呈现路径）。零新 REA job（纯工程缺陷）。
+- **四因子定谳**（屏幕直拷 A/B 配对+表面回读双证，全链见
+  experiments/w45-window-present-20261120/README.md）：
+  ①适配器=WARP（`force_fallback_adapter:true` 首发）→WARP/Dx12 呈现表面
+  有 UI 而屏幕无=合成路径坏→**硬适配器优先**（ADR-0002 §3 WARP 契约=
+  无头验收面，窗口呈现两域分离）；②swapchain 格式 sRGB（caps 首列
+  Bgra8UnormSrgb）丢 UI pass→**首个非 sRGB 优先**+COPY_SRC 恒开；③
+  swapchain 上多 pass Load 链（清屏→3D→UI 分 pass）flaky+离屏内容跨秒
+  衰减（late-check beige 20199→1）→**离屏合成（Rgba8Unorm 附着收全部
+  内容 pass）+单 blit pass 上屏**（BlitPipeline::blit_into_pass 新增，
+  纯增面）；④呈现后无排空→**每帧 present 后 Wait 排空**。四因子叠加
+  5/5×三时点稳定+收口复验 w1/w3 RICH+UI（11215 色/beige=5302）。
+- 黑矩形定位（任务书问句）：非 UI quad 坐标错——BNet 禁用钮=Disabled
+  载荷真色 (24,28,24)（E-0296 正确内容）；其余=清屏色在 3D 背景未覆盖
+  处透出（全层离屏复现同形状；归 E-0233 深度着色承载+E-0295 未决③ 域）。
+- 顺带登记：**Title 屏 quads=0 差异报告新行**（验收档§二行 10——原版
+  Title 有徽标+press-any-key 文字，我方装配面零发射=Title 专属装配缺口
+  归取证域）；--dump-frame 升级逐屏首帧回读（`.s<screen>`，首帧锚不变）。
+- 未决如实登记：本机 Vulkan/DWM 有**阶段性整体灰屏态**（uniform 43,43,43，
+  3D 同灭，与代码配置无关）——窗口判绿采样以好相位为准；真机项 2 基线
+  随新适配器/格式重跑双跑确定（验收档已更新）。
+- 坑实录：①观测即改变——COPY_SRC/poll 等排空类「修复」与诊断回读自带
+  的排空强耦合，单因子结论必须隔离重跑（本窗 s-runs 单 pass 9/9「定谳」
+  即被 r-runs 揭穿为 poll 混淆）；②同型二进制跨时段 5/5↔0/7 摆动=
+  机器/驱动相位，禁止以单批次采样定配置胜负；③PS 5.1 无 BOM UTF-8 中文
+  注释坏 param() 解析（诊断脚本一律 ASCII 头）。
+- 验证：屏幕直拷验收（上）+`war3rs.ps1 test` 实际输出见提交行；离屏锚
+  （frameui/render_direct/font_pixels 等）随全量套件零回退。

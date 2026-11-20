@@ -1,0 +1,271 @@
+INSTALL-ROOT ok base=\\?\D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone\ source=ExeDir chain=[node0, node1, node2, node3]
+CORPUS framedef-toc entries=73
+FONT ok face=FRIZQT__.TTF len=62316 sha256=8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c upem=1000 probe="Warcraft III"@16 width=84.000 glyph-quads=12 atlas-pages=1 placements=8
+CJK-FACE ok file=Fonts\dfst-m3u.ttf len=6221576 probe="单人模式"@16 width=64.000 (dfst 接管=运行期钩机械重建——用户令 2026-11-19)
+PREF-LOADED store=memory selector=all (测试承载)
+NO-DRAW screen=0 reason=pure-code-title
+TEXT-EMIT screen=1 frames=0 skipped=7 glyph-quads=0 atlas-pages=1 placements=8 font-named=0 font-fallback=0 font-unverified=0 font-hooked=0 hover-hilite=0 hilite-declared=0
+SCREEN-BUILT index=1 class=CLoading name=Loading quads=0 textures=1 tex-idx-max=- payload-ok=1/1
+VERSION-EMIT screen=2 text=1.27.0.52240 quads=12 right=791.8 px_h=15 (E-0166④ 代码建帧+0x24c；DAT_6fbe55a8 门=TFT)
+TEXT-EMIT screen=2 frames=8 skipped=10 glyph-quads=84 atlas-pages=1 placements=46 font-named=0 font-fallback=8 font-unverified=0 font-hooked=8 hover-hilite=0 hilite-declared=8
+SCREEN-BUILT index=2 class=CMainMenu name=MainMenuFrame quads=165 textures=7 tex-idx-max=6 payload-ok=7/7
+OPTIONS-PREFS-INIT events=38 writes=29 flips=9 seq=32 vt10c=5 values=[0x27=50,0x29=50,0x2a=1,0x2d=1,0x2f=6112,0x4e=0,0x0=800,0x1=600,0x2=16,0x3=0,0x5=30,0x6=0,0x7=1,0x8=1,0xb=1,0xc=1,0xe=1,0xf=1,0x15=2,0x1a=1,0x1b=40,0x1c=1,0x1d=100,0x1e=1,0x1f=1,0x20=1,0x19=1,0x18=1,0x17=2] (E-0289 FUN_6f295030 槽55 构建尾；audio-flags-on-flips=装配期未接线沿留)
+TEXT-EMIT screen=3 frames=5 skipped=71 glyph-quads=52 atlas-pages=1 placements=56 font-named=0 font-fallback=5 font-unverified=0 font-hooked=5 hover-hilite=0 hilite-declared=5
+SCREEN-BUILT index=3 class=COptionsMenu name=OptionsMenu quads=92 textures=4 tex-idx-max=3 payload-ok=4/4
+TEXT-EMIT screen=4 frames=8 skipped=16 glyph-quads=92 atlas-pages=1 placements=72 font-named=0 font-fallback=8 font-unverified=0 font-hooked=8 hover-hilite=0 hilite-declared=8
+SCREEN-BUILT index=4 class=CSinglePlayerMenu name=SinglePlayerMenu quads=154 textures=8 tex-idx-max=7 payload-ok=8/8
+TEXT-EMIT screen=5 frames=4 skipped=5 glyph-quads=52 atlas-pages=1 placements=80 font-named=0 font-fallback=4 font-unverified=0 font-hooked=4 hover-hilite=0 hilite-declared=4
+SCREEN-BUILT index=5 class=CSkirmish name=Skirmish quads=84 textures=5 tex-idx-max=4 payload-ok=5/5
+TEXT-EMIT screen=6 frames=2 skipped=16 glyph-quads=26 atlas-pages=1 placements=83 font-named=0 font-fallback=2 font-unverified=0 font-hooked=2 hover-hilite=0 hilite-declared=2
+SCREEN-BUILT index=6 class=CCustomCampaignMenu name=CustomCampaignMenu quads=43 textures=5 tex-idx-max=4 payload-ok=5/5
+TEXTURE-LOADING-MISS path=EscMenuEditBoxBackground.blp reason=chain-read: chain open_file(EscMenuEditBoxBackground.blp) last_error=2 fallback=1x1-transparent
+TEXTURE-LOADING-MISS path=EscMenuEditBoxBorder.blp reason=chain-read: chain open_file(EscMenuEditBoxBorder.blp) last_error=2 fallback=1x1-transparent
+TEXTURE-DEGRADED path=EscMenuEditBoxBackground.blp fallback=1x1-transparent
+TEXTURE-DEGRADED path=EscMenuEditBoxBorder.blp fallback=1x1-transparent
+TEXT-EMIT screen=7 frames=1 skipped=7 glyph-quads=10 atlas-pages=1 placements=83 font-named=0 font-fallback=1 font-unverified=0 font-hooked=1 hover-hilite=0 hilite-declared=1
+SCREEN-BUILT index=7 class=CCampaignMenu name=CampaignMenu quads=29 textures=5 tex-idx-max=4 payload-ok=3/5
+TEXT-EMIT screen=8 frames=4 skipped=13 glyph-quads=52 atlas-pages=1 placements=88 font-named=0 font-fallback=4 font-unverified=0 font-hooked=4 hover-hilite=0 hilite-declared=4
+SCREEN-BUILT index=8 class=CLocalMultiplayerJoin name=LocalMultiplayerJoin quads=84 textures=5 tex-idx-max=4 payload-ok=5/5
+TEXT-EMIT screen=9 frames=4 skipped=8 glyph-quads=52 atlas-pages=1 placements=88 font-named=0 font-fallback=4 font-unverified=0 font-hooked=4 hover-hilite=0 hilite-declared=4
+SCREEN-BUILT index=9 class=CLocalMultiplayerCreate name=LocalMultiplayerCreate quads=84 textures=5 tex-idx-max=4 payload-ok=5/5
+TEXT-EMIT screen=10 frames=2 skipped=3 glyph-quads=24 atlas-pages=1 placements=88 font-named=0 font-fallback=2 font-unverified=0 font-hooked=2 hover-hilite=0 hilite-declared=2
+SCREEN-BUILT index=10 class=CLocalMultiplayerLoad name=LocalMultiplayerLoad quads=40 textures=4 tex-idx-max=3 payload-ok=4/4
+TEXT-EMIT screen=11 frames=2 skipped=4 glyph-quads=24 atlas-pages=1 placements=88 font-named=0 font-fallback=2 font-unverified=0 font-hooked=2 hover-hilite=0 hilite-declared=2
+SCREEN-BUILT index=11 class=CGameChatroom name=GameChatroom quads=41 textures=5 tex-idx-max=4 payload-ok=5/5
+TEXT-EMIT screen=12 frames=0 skipped=23 glyph-quads=0 atlas-pages=1 placements=88 font-named=0 font-fallback=0 font-unverified=0 font-hooked=0 hover-hilite=0 hilite-declared=0
+SCREEN-BUILT index=12 class=CScoreScreen name=ScoreScreenFrame quads=31 textures=3 tex-idx-max=1 payload-ok=3/3
+TEXT-EMIT screen=13 frames=2 skipped=5 glyph-quads=24 atlas-pages=1 placements=88 font-named=0 font-fallback=2 font-unverified=0 font-hooked=2 hover-hilite=0 hilite-declared=2
+SCREEN-BUILT index=13 class=CViewReplayScreen name=ViewReplayScreen quads=40 textures=4 tex-idx-max=3 payload-ok=4/4
+TEXT-EMIT screen=14 frames=2 skipped=3 glyph-quads=24 atlas-pages=1 placements=88 font-named=0 font-fallback=2 font-unverified=0 font-hooked=2 hover-hilite=0 hilite-declared=2
+SCREEN-BUILT index=14 class=CLoadSavedGameScreen name=LoadSavedGameScreen quads=40 textures=4 tex-idx-max=3 payload-ok=4/4
+TEXT-EMIT screen=15 frames=9 skipped=55 glyph-quads=120 atlas-pages=1 placements=111 font-named=0 font-fallback=9 font-unverified=0 font-hooked=9 hover-hilite=0 hilite-declared=9
+SCREEN-BUILT index=15 class=CBattleNetMain name=BattleNetMainFrame quads=192 textures=4 tex-idx-max=3 payload-ok=4/4
+SCREENSET built=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] supported=16
+UNSUPPORTED-SCREEN screen=16 name=BattleNetChatroom reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=17 name=QuickReplayDialog reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=18 name=QuickReplayConfirmDialog reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=19 name=TeamSetup reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=20 name=PlayerSlot reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=21 name=TeamColorMenu reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=22 name=LoadingPlayerSlot reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+UNSUPPORTED-SCREEN screen=23 name=MinimapImage reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)
+SCREEN-CLOSURE screen=1 events_registered=0 name_missed=0 textures_ok=1 textures_missing=0
+SCREEN-CLOSURE screen=2 events_registered=8 name_missed=0 textures_ok=7 textures_missing=0
+SCREEN-CLOSURE screen=3 events_registered=5 name_missed=0 textures_ok=4 textures_missing=0
+SCREEN-CLOSURE screen=4 events_registered=9 name_missed=0 textures_ok=8 textures_missing=0
+SCREEN-CLOSURE screen=5 events_registered=4 name_missed=0 textures_ok=5 textures_missing=0
+SCREEN-CLOSURE screen=6 events_registered=2 name_missed=0 textures_ok=5 textures_missing=0
+SCREEN-CLOSURE screen=7 events_registered=1 name_missed=0 textures_ok=3 textures_missing=2
+SCREEN-CLOSURE screen=8 events_registered=4 name_missed=0 textures_ok=5 textures_missing=0
+SCREEN-CLOSURE screen=9 events_registered=4 name_missed=0 textures_ok=5 textures_missing=0
+SCREEN-CLOSURE screen=10 events_registered=2 name_missed=0 textures_ok=4 textures_missing=0
+SCREEN-CLOSURE screen=11 events_registered=2 name_missed=0 textures_ok=5 textures_missing=0
+SCREEN-CLOSURE screen=12 events_registered=0 name_missed=0 textures_ok=3 textures_missing=0
+SCREEN-CLOSURE screen=13 events_registered=2 name_missed=0 textures_ok=4 textures_missing=0
+SCREEN-CLOSURE screen=14 events_registered=2 name_missed=0 textures_ok=4 textures_missing=0
+SCREEN-CLOSURE screen=15 events_registered=9 name_missed=0 textures_ok=4 textures_missing=0
+AUDIO-RESOLVER patch=war3skins ok
+BN-GATE disabled=true count=2 outA=0x13 (E-0296 FUN_6f029ab0 记录域==2∧第二记录出参 A==0x13；enable=(r==0) 消费面=E-0166)
+SPRITE-LAYERS version=1 built=3/3
+SPRITE-LAYER id=Background name=GlueSpriteLayerBackground_V1 key=UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdl asset=UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdx face=model-via-MdxRewrite bytes=798240 geosets=18 verts=15979 rect=[0.0, 0.0, 600.0, 800.0] visible=true corner-render=pending
+SPRITE-LAYER id=TopLeft name=GlueSpriteLayerTopLeft_V1 key=UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdl asset=UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx face=model-via-MdxRewrite bytes=360016 geosets=79 verts=1256 rect=[0.0, 0.0, 600.0, 800.0] visible=true corner-render=pending
+SPRITE-LAYER id=TopRight name=GlueSpriteLayerTopRight_V1 key=UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdl asset=UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx face=model-via-MdxRewrite bytes=339976 geosets=57 verts=780 rect=[0.0, 0.0, 600.0, 800.0] visible=true corner-render=pending
+MODEL3D-BG ok geosets=18 materials=14 cameras=1 verts=15979 tris_src=47889 parts=18 tex=12 tex_fail=0 idx_expanded=47889 uv_slot_rej=0 line_prim_segs=0
+MODEL3D-SKEL[BG] ok nodes=211 period_ms=33333 skinned_verts=15979 multi_group_verts=2687
+MODEL3D-GlueSpriteLayerTopLeft ok geosets=79 materials=18 cameras=0 verts=1256 tris_src=1932 parts=79 tex=9 tex_fail=0 idx_expanded=1932 uv_slot_rej=0 line_prim_segs=0
+MODEL3D-SKEL[GlueSpriteLayerTopLeft] ok nodes=90 period_ms=0 skinned_verts=1256 multi_group_verts=0
+MODEL3D-GlueSpriteLayerTopRight ok geosets=57 materials=17 cameras=0 verts=780 tris_src=1194 parts=57 tex=7 tex_fail=0 idx_expanded=1194 uv_slot_rej=0 line_prim_segs=0
+MODEL3D-SKEL[GlueSpriteLayerTopRight] ok nodes=69 period_ms=0 skinned_verts=780 multi_group_verts=0
+LOGO-ASSEMBLE ok art=UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdl geosets=1 verts=4 texture=ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp sequences=4
+LOGO-EMIT-SKIP reason=band-basis-writer-pending anchor=SetPoint-TOPLEFT-0.13-0.04 (E-0295③ 帧树 rect 静态退化；可见绘制=带条目 basis=E-0295 未决①)
+VERSION-EMIT screen=2 text=1.27.0.52240 quads=12 right=791.8 px_h=15 (E-0166④ 代码建帧+0x24c；DAT_6fbe55a8 门=TFT)
+TEXT-EMIT screen=2 frames=8 skipped=10 glyph-quads=84 atlas-pages=1 placements=111 font-named=0 font-fallback=8 font-unverified=0 font-hooked=8 hover-hilite=0 hilite-declared=8
+DIALOG-BUILD ok binds=8 frame=DialogWar3 (E-0246 单例装配；显示/关闭/模态门就绪)
+MOUSE-CANDIDATES screen=2 name=RealmSelectOKButton case=0x12 rect=[215,383,294,406]
+MOUSE-CANDIDATES screen=2 name=RealmSelectCancelButton case=0x13 rect=[35,383,114,406]
+MOUSE-CANDIDATES screen=2 name=SinglePlayerButton case=0x0 rect=[594,127,773,158]
+MOUSE-CANDIDATES screen=2 name=BattleNetButton case=0x1 rect=[594,186,743,217]
+MOUSE-CANDIDATES screen=2 name=LocalAreaNetworkButton case=0x3 rect=[594,245,773,276]
+MOUSE-CANDIDATES screen=2 name=OptionsButton case=0x4 rect=[594,304,773,335]
+MOUSE-CANDIDATES screen=2 name=CreditsButton case=0x5 rect=[594,363,773,394]
+MOUSE-CANDIDATES screen=2 name=ExitButton case=0xc rect=[605,502,773,534]
+MOUSE-CANDIDATES screen=3 name=GameplayButton case=0x0 rect=[594,127,773,158]
+MOUSE-CANDIDATES screen=3 name=VideoButton case=0x1 rect=[594,186,773,217]
+MOUSE-CANDIDATES screen=3 name=SoundButton case=0x2 rect=[594,245,773,276]
+MOUSE-CANDIDATES screen=3 name=OKButton case=0x3 rect=[605,478,773,510]
+MOUSE-CANDIDATES screen=3 name=CancelButton case=0x4 rect=[605,530,773,561]
+MOUSE-CANDIDATES screen=4 name=SelectProfileButton case=0x9 rect=[215,383,294,406]
+MOUSE-CANDIDATES screen=4 name=CancelButton case=0x6 rect=[605,502,773,534]
+MOUSE-CANDIDATES screen=4 name=CampaignButton case=0x0 rect=[594,166,773,198]
+MOUSE-CANDIDATES screen=4 name=LoadSavedButton case=0x1 rect=[594,216,773,248]
+MOUSE-CANDIDATES screen=4 name=ViewReplayButton case=0x2 rect=[594,266,773,298]
+MOUSE-CANDIDATES screen=4 name=CustomCampaignButton case=0x4 rect=[594,316,773,348]
+MOUSE-CANDIDATES screen=4 name=SkirmishButton case=0x3 rect=[594,366,773,398]
+MOUSE-CANDIDATES screen=5 name=MapInfoButton case=0xa rect=[566,374,753,405]
+MOUSE-CANDIDATES screen=5 name=AdvancedOptionsButton case=0x9 rect=[566,374,753,405]
+MOUSE-CANDIDATES screen=5 name=PlayGameButton case=0xb rect=[605,478,773,510]
+MOUSE-CANDIDATES screen=5 name=CancelButton case=0xc rect=[605,530,773,561]
+MOUSE-CANDIDATES screen=6 name=OKButton case=0x0 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=6 name=CancelButton case=0x1 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=7 name=BackButton case=0x0 rect=[592,550,760,586]
+MOUSE-CANDIDATES screen=8 name=CreateButton case=0x0 rect=[252,540,380,570]
+MOUSE-CANDIDATES screen=8 name=LoadButton case=0x1 rect=[94,540,222,570]
+MOUSE-CANDIDATES screen=8 name=JoinButton case=0x2 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=8 name=CancelButton case=0x3 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=9 name=MapInfoButton case=0x3 rect=[526,396,713,427]
+MOUSE-CANDIDATES screen=9 name=AdvancedOptionsButton case=0x2 rect=[526,396,713,427]
+MOUSE-CANDIDATES screen=9 name=PlayButton case=0x0 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=9 name=CancelButton case=0x1 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=10 name=OKButton case=0x0 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=10 name=CancelButton case=0x1 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=11 name=StartGameButton case=0x0 rect=[605,478,773,510]
+MOUSE-CANDIDATES screen=11 name=CancelButton case=0x1 rect=[605,530,773,561]
+MOUSE-CANDIDATES screen=12 name=ScoreScreenTeamsButton case=0xa rect=[8,85,44,98]
+MOUSE-CANDIDATES screen=12 name=ScoreScreenTeamColorButton case=0xe rect=[54,80,77,101]
+MOUSE-CANDIDATES screen=12 name=ScoreScreenSaveReplayButton case=0xb rect=[352,541,526,570]
+MOUSE-CANDIDATES screen=12 name=ScoreScreenOkButton case=0xd rect=[545,541,719,570]
+MOUSE-CANDIDATES screen=13 name=OKButton case=0x0 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=13 name=CancelButton case=0x1 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=14 name=OKButton case=0x0 rect=[606,492,774,523]
+MOUSE-CANDIDATES screen=14 name=CancelButton case=0x1 rect=[606,541,774,572]
+MOUSE-CANDIDATES screen=15 name=AgreeButton case=0x8 rect=[482,492,620,524]
+MOUSE-CANDIDATES screen=15 name=DisagreeButton case=0x9 rect=[644,492,782,524]
+MOUSE-CANDIDATES screen=15 name=CancelButton case=0x11 rect=[644,492,782,524]
+MOUSE-CANDIDATES screen=15 name=OKButton case=0x10 rect=[482,492,620,524]
+MOUSE-CANDIDATES screen=15 name=ChangeEmailButton case=0x4 rect=[35,492,214,524]
+MOUSE-CANDIDATES screen=15 name=ChangePasswordButton case=0x3 rect=[35,438,214,470]
+MOUSE-CANDIDATES screen=15 name=NewAccountButton case=0x1 rect=[35,384,214,416]
+MOUSE-CANDIDATES screen=15 name=TOSButton case=0x0 rect=[35,330,214,362]
+MOUSE-CANDIDATES screen=15 name=LogonButton case=0x5 rect=[482,492,620,524]
+SCREEN-SWITCHED from=- to=0 path=boot-entry
+SWITCH-LEAVE-FLAG (FUN_6f2e6520 |=1)
+AUDIO-ENTERED screen=0 outcome=NoMusic
+REFRESH-FRAME epoch=1 quads=0 textures=0
+MODE menuflow=1 windowed=1 (winit event loop + GpuUiRenderer direct; budgets frames=None ms=None)
+WINDOW ok 800x600 adapter=Microsoft Basic Render Driver (Cpu, Dx12)
+CORNER-ORTHO layer=GlueSpriteLayerTopLeft z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone 对=占位中性承载)
+CORNER-ORTHO layer=GlueSpriteLayerTopRight z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone 对=占位中性承载)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SUBMIT-AUDIT screen=0 quads=0 textures=0 runs=0 draws=1 prims=0 calls=0 gl-finish-gate=open texture-epoch=Some(1)
+SCREEN-SWITCHED from=0 to=2 path=title-case1
+SWITCH-LEAVE-FLAG (FUN_6f2e6520 |=1)
+AUDIO-ENTERED screen=2 outcome=Rejected
+REFRESH-FRAME epoch=2 quads=165 textures=7
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)
+SUBMIT-AUDIT screen=2 quads=165 textures=7 runs=27 draws=1 prims=330 calls=27 gl-finish-gate=open texture-epoch=Some(2)

@@ -28,7 +28,8 @@ use winit::window::Window;
 const MODEL_BG_SCREENS: [u8; 2] = [0, 2];
 
 // ---------------------------------------------------------------------------
-// 窗口 GFX（三段适配器请求=ADR-0002 §3 同源策略）
+// 窗口 GFX（三段适配器请求：硬适配器优先→枚举选择→WARP 兜底——w45 定谳
+// 注记见 window_gfx 档内；无头验收面仍 WARP〔ADR-0002 §3〕两域分离）
 // ---------------------------------------------------------------------------
 
 pub(super) struct WindowGfx {
@@ -47,9 +48,16 @@ pub(super) fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
     let surface = instance
         .create_surface(window.clone())
         .map_err(|e| format!("create_surface: {e:?}"))?;
+    // 适配器请求序（w45 窗口呈现缺陷窗定谳：2026-11-20 屏幕直拷+表面回读
+    // 双证——WARP（Microsoft Basic Render Driver/Dx12）下呈现表面逐帧含
+    // 完整 UI（--dump-frame 400k+ 彩色像素）而屏幕只见陈旧 3D+黑矩形，
+    // =WARP→DWM 合成路径缺陷；ADR-0002 §3 的 WARP 确定性契约是**无头
+    // 验收面**（「WARP 无头是验收面」，窗口呈现非逐位哈希域），在窗路径
+    // 改硬适配器优先（呈现交互面），WARP 降为兜底（无独显机仍可窗）：
+    // ①常规请求（硬适配器）→②枚举+select_adapter_index→③WARP 兜底。
     let adapter = match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::None,
-        force_fallback_adapter: true,
+        force_fallback_adapter: false,
         compatible_surface: Some(&surface),
         apply_limit_buckets: false,
     })) {
@@ -63,7 +71,7 @@ pub(super) fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
                 .or_else(|| {
                     pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                         power_preference: wgpu::PowerPreference::None,
-                        force_fallback_adapter: false,
+                        force_fallback_adapter: true,
                         compatible_surface: Some(&surface),
                         apply_limit_buckets: false,
                     }))
@@ -83,13 +91,27 @@ pub(super) fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
     }))
     .map_err(|e| format!("request_device: {e:?}"))?;
     let caps = surface.get_capabilities(&adapter);
+    // 格式选择（w45 窗口呈现缺陷窗定谳）：**首个非 sRGB 格式优先**——2026-11-20
+    // 本机 A/B 四象限实证（屏幕直拷 beige/gold UI 标记 + --dump-frame 表面回读
+    // 双证）：Intel Arc 130T/Vulkan 下 sRGB swapchain（Bgra8UnormSrgb=枚举
+    // 首列）呈现丢 UI pass 输出（3D 层在、按钮/文字全不可见），加 COPY_SRC
+    // usage 或改非 sRGB 格式均恢复——取非 sRGB 为正解（帧缓冲无 gamma=原版
+    // 固定管线口径，见 FramePipeline SHADER_FS_SRGB 档注；管线两变体都在，
+    // 仅剩 sRGB 格式可用时自动落补偿变体）。
     let (format, present_mode, alpha_mode) = match (
-        caps.formats.first().copied(),
+        caps.formats.iter().copied().find(|f| !f.is_srgb()),
         derive_present_mode(&caps.present_modes),
         caps.alpha_modes.first().copied(),
     ) {
         (Some(f), Some(p), Some(a)) => (f, p, a),
-        _ => return Err("surface-capability-empty".to_string()),
+        _ => match (
+            caps.formats.first().copied(),
+            derive_present_mode(&caps.present_modes),
+            caps.alpha_modes.first().copied(),
+        ) {
+            (Some(f), Some(p), Some(a)) => (f, p, a),
+            _ => return Err("surface-capability-empty".to_string()),
+        },
     };
     Ok(WindowGfx {
         device,
@@ -137,9 +159,19 @@ struct MenuApp {
     mods: InputReadings,
     /// 未路由键去重集（Debug 串退化哈希）。
     unrouted_seen: std::collections::HashSet<u32>,
-    /// `--dump-frame` 落盘目标（首帧回读一次；工程诊断面）。
+    /// `--dump-frame` 落盘目标（工程诊断面；w45 呈现缺陷窗起=逐屏首帧
+    /// 回读：每屏首帧落 `<path>.s<screen>`——首帧位级确定性锚（验收档真机
+    /// 项 2）不变，另增切屏后首帧供窗口路径对拍）。
     dump_frame: Option<String>,
-    dumped: bool,
+    dumped_screens: std::collections::HashSet<u8>,
+    /// 离屏合成附着（w45 呈现缺陷窗定谳承载：清屏/3D/UI 多 pass 全部落
+    /// 此纹理，swapchain 每帧只见**单 blit pass**——本机 Intel Arc/Vulkan
+    /// 实测 swapchain 上的多 pass Load 链呈现丢尾 pass 输出且纹理内容跨秒
+    /// 衰减〔late-check 离屏复渲染 beige 20199→1〕，单 pass 上屏 9/9 稳定；
+    /// 格式恒 Rgba8Unorm〔帧缓冲无 gamma=原版固定管线口径〕，尺寸跟 surface）。
+    compose: Option<(wgpu::Texture, [u32; 2])>,
+    /// 上屏 blit 管线（surface 格式键缓存；格式变化随 surface 重配重建）。
+    blit: Option<(wgpu::TextureFormat, crate::render::BlitPipeline)>,
     /// 背景层 3D 渲染态。
     model3d: Option<Model3dState>,
     /// 角层 3D 渲染态带（TopLeft→TopRight 声明序——E-0277 C 级绘制序
@@ -176,7 +208,9 @@ impl MenuApp {
             mods: InputReadings::default(),
             unrouted_seen: std::collections::HashSet::new(),
             dump_frame: cfg.dump_frame.clone(),
-            dumped: false,
+            dumped_screens: std::collections::HashSet::new(),
+            compose: None,
+            blit: None,
             model3d: None,
             corner3d: Vec::new(),
             adapter_label: "none".to_string(),
@@ -213,18 +247,49 @@ impl MenuApp {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        // 离屏合成附着（w45 定谳承载，见字段注记）：内容 pass 全落此处，
+        // swapchain 只收单 blit pass。
+        let surface_extent = {
+            let sz = frame.texture.size();
+            [sz.width, sz.height]
+        };
+        if self
+            .compose
+            .as_ref()
+            .is_none_or(|(_, ext)| *ext != surface_extent)
+        {
+            let tex = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("menuflow-compose"),
+                size: wgpu::Extent3d {
+                    width: surface_extent[0],
+                    height: surface_extent[1],
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            });
+            self.compose = Some((tex, surface_extent));
+        }
+        let compose_tex = self.compose.as_ref().expect("上行刚建").0.clone();
+        let compose_view = compose_tex.create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = gfx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("menuflow-frame"),
             });
-        // 绘制序（E-0233③）：清屏 0xff000000〔黑不透明〕→〔三层精灵帧背景=
-        // Background 层模型面〕→帧树 quads（按钮面/边框/文字）。
+        // 绘制序（E-0233③，目标=离屏合成附着）：清屏 0xff000000〔黑不透明〕
+        // →〔三层精灵帧背景=Background 层模型面〕→帧树 quads（按钮面/边框/
+        // 文字）→单 blit pass 上屏。
         {
             let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("menuflow-clear"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view: &compose_view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -247,9 +312,9 @@ impl MenuApp {
             .current
             .is_some_and(|cur| MODEL_BG_SCREENS.contains(&cur));
         if show_model && self.menu.model_bg.is_some() {
-            let fmt = view.texture().format();
-            let ext = view.texture().size();
-            let extent = [ext.width, ext.height];
+            // 内容侧格式恒 Rgba8Unorm（合成附着）；尺寸跟合成附着。
+            let fmt = wgpu::TextureFormat::Rgba8Unorm;
+            let extent = surface_extent;
             let need = match &self.model3d {
                 Some(st) => st.format != fmt || st.extent != extent,
                 None => true,
@@ -285,7 +350,11 @@ impl MenuApp {
                 }
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
-                    size: view.texture().size(),
+                    size: wgpu::Extent3d {
+                        width: extent[0],
+                        height: extent[1],
+                        depth_or_array_layers: 1,
+                    },
                     mip_level_count: 1,
                     sample_count: 1,
                     dimension: wgpu::TextureDimension::D2,
@@ -324,13 +393,12 @@ impl MenuApp {
                 let dv = st
                     .depth
                     .create_view(&wgpu::TextureViewDescriptor::default());
-                st.renderer.render(&mut encoder, &view, &dv);
+                st.renderer.render(&mut encoder, &compose_view, &dv);
             }
             // 角层模型带（E-0277 C 级绘制序第二段：Background→角层→帧树；
             // 深度共享面未证——每层独立 depth=工程承载注记，不冒充已证序）。
-            let fmt = view.texture().format();
-            let ext = view.texture().size();
-            let extent = [ext.width, ext.height];
+            let fmt = wgpu::TextureFormat::Rgba8Unorm;
+            let extent = surface_extent;
             let need_rebuild = self.corner3d.len() != self.menu.corner_models.len()
                 || self
                     .corner3d
@@ -382,7 +450,11 @@ impl MenuApp {
                     }
                     let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                         label: Some("menuflow-corner3d-depth"),
-                        size: view.texture().size(),
+                        size: wgpu::Extent3d {
+                            width: extent[0],
+                            height: extent[1],
+                            depth_or_array_layers: 1,
+                        },
                         mip_level_count: 1,
                         sample_count: 1,
                         dimension: wgpu::TextureDimension::D2,
@@ -412,7 +484,7 @@ impl MenuApp {
                 let dv = st
                     .depth
                     .create_view(&wgpu::TextureViewDescriptor::default());
-                st.renderer.render(&mut encoder, &view, &dv);
+                st.renderer.render(&mut encoder, &compose_view, &dv);
             }
         }
         // 呈现载体=REFRESH-FRAME 合成物（当前屏+弹窗层合并）。
@@ -428,12 +500,11 @@ impl MenuApp {
                 self.tex_cache = Some(texs);
                 self.tex_epoch = self.menu.visual_epoch;
             }
-            let format = view.texture().format();
-            let ui = self
-                .ui
-                .get_or_insert_with(|| GpuUiRenderer::new(&gfx.device, &gfx.queue, format));
-            // surface 重配后格式变化→原地换管线（同格式零动作）。
-            ui.ensure_format(&gfx.device, &gfx.queue, format);
+            // UI 直绘目标=离屏合成附着（格式恒 Rgba8Unorm；surface 格式变化
+            // 只影响 blit pass）。
+            let ui = self.ui.get_or_insert_with(|| {
+                GpuUiRenderer::new(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm)
+            });
             // 纹理 epoch 边界（E-0216 刀D）：REFRESH-FRAME 推进即 bump——
             // GpuUiRenderer 纹理缓存按 epoch 失效重建。
             ui.set_texture_epoch(self.menu.visual_epoch);
@@ -460,7 +531,7 @@ impl MenuApp {
                 &gfx.device,
                 &gfx.queue,
                 &mut encoder,
-                &view,
+                &compose_view,
                 &frame_vis.list,
                 texs,
                 None,
@@ -472,14 +543,59 @@ impl MenuApp {
                 return;
             }
         }
+        // 上屏（w45 定谳承载）：合成附着经**单 blit pass**落 swapchain——
+        // 本机实测 swapchain 上的多 pass Load 链（清屏→3D→UI 分 pass）呈现
+        // 丢尾 pass 输出/纹理内容跨秒衰减；swapchain 每帧只过一个 pass 即
+        // 稳定（9/9 屏幕直拷）。blit 管线按 surface 格式缓存。
+        let surface_format = view.texture().format();
+        if self.blit.as_ref().is_none_or(|(f, _)| *f != surface_format) {
+            self.blit = Some((
+                surface_format,
+                crate::render::BlitPipeline::new(&gfx.device, &gfx.queue, surface_format),
+            ));
+        }
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("menuflow-present-blit"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(CLEAR_COLOR),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.blit.as_ref().expect("上行刚建").1.blit_into_pass(
+                &gfx.device,
+                &compose_tex,
+                &mut pass,
+            );
+        }
         gfx.queue.submit([encoder.finish()]);
-        // --dump-frame：首帧呈现纹理回读落盘（工程诊断面）。
-        if let Some(path) = self.dump_frame.clone().filter(|_| !self.dumped) {
-            dump_frame_to(&gfx.device, &gfx.queue, &view, &path);
-            self.dumped = true;
+        // --dump-frame：逐屏首帧呈现纹理回读落盘（工程诊断面；首帧锚不变）。
+        if let Some(path) = self.dump_frame.clone() {
+            let screen = self.menu.rt.mgr.current.unwrap_or(u8::MAX);
+            if self.dumped_screens.insert(screen) {
+                dump_frame_to(&gfx.device, &gfx.queue, &view, &format!("{path}.s{screen}"));
+            }
         }
         drop(view);
         gfx.queue.present(frame);
+        // 呈现后排空（w45 定谳实证面）：每帧 present 后 Wait 排空——本机
+        // Intel Arc/Vulkan 无排空样本呈现内容数秒后衰减（late-check 离屏
+        // 复渲染 beige 20199→1；tex 逐纹理审计对照=带排空运行纹理全程
+        // 可采）；与「离屏合成+单 blit 上屏」叠加后 5/5 全程稳定。60fps
+        // 呈现循环成本可承受（菜单相位空闲占比高）。
+        let _ = gfx.device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        });
         self.presented += 1;
         let exit_now = self.exit_requested || self.menu.exit_requested || self.budget_hit();
         if exit_now {
@@ -601,16 +717,16 @@ impl ApplicationHandler for MenuApp {
         match window_gfx(window) {
             Ok(gfx) => {
                 let (w, h) = clamp_surface_extent(HOST_W.max(1), HOST_H.max(1));
-                let config =
+                let mut config =
                     derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
-                // dump 诊断门内补 COPY_SRC（回读需）。
-                if self.dump_frame.is_some() {
-                    let mut config = config;
-                    config.usage |= wgpu::TextureUsages::COPY_SRC;
-                    gfx.surface.configure(&gfx.device, &config);
-                } else {
-                    gfx.surface.configure(&gfx.device, &config);
-                }
+                // COPY_SRC 恒开（w45 窗口呈现缺陷窗定谳）：本机 A/B 实证
+                // （Intel Arc 130T/Vulkan，2026-11-20）——swapchain 图像带
+                // COPY_SRC usage 时呈现稳定含 UI pass 输出（4/4 屏幕直拷
+                // 绿），不带时 sRGB 恒丢 UI（3/3 红）且非 sRGB 亦偶丢（1/3
+                // 绿）=usage 集改变驱动呈现同步路径；--dump-frame 回读本需
+                // COPY_SRC，恒开即诊断门与呈现共用一配置。
+                config.usage |= wgpu::TextureUsages::COPY_SRC;
+                gfx.surface.configure(&gfx.device, &config);
                 self.started.get_or_insert_with(Instant::now);
                 self.adapter_label = format!(
                     "{} ({:?}, {:?})",
@@ -656,9 +772,8 @@ impl ApplicationHandler for MenuApp {
                     let (w, h) = clamp_surface_extent(size.width.max(1), size.height.max(1));
                     let mut config =
                         derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
-                    if self.dump_frame.is_some() {
-                        config.usage |= wgpu::TextureUsages::COPY_SRC;
-                    }
+                    // COPY_SRC 恒开（w45 定谳注记见 resumed 处；重配两路同源）。
+                    config.usage |= wgpu::TextureUsages::COPY_SRC;
                     gfx.surface.configure(&gfx.device, &config);
                     // 深度附着同随 surface 尺寸失效（重建归帧路径 extent 跟踪；
                     // 旧深度与新色附着尺寸不符=wgpu 校验 panic，2026-11-18 实跑
@@ -766,7 +881,10 @@ impl ApplicationHandler for MenuApp {
         // 优雅关闭：先落 surface/device（raw handle 依赖窗口存活），再落窗口。
         self.ui.take();
         self.model3d.take();
+        self.corner3d.clear();
         self.tex_cache = None;
+        self.compose = None;
+        self.blit = None;
         self.gfx.take();
     }
 }

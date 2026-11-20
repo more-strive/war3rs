@@ -372,4 +372,36 @@ impl BlitPipeline {
         readback.unmap();
         Ok(out)
     }
+
+    /// 在调用方已开的 render pass 上画全屏 blit quad（[`BlitPipeline`] 的
+    /// 复用承载面——`menuflow` 在窗呈现「离屏合成+单 pass 上屏」架构的
+    /// 上屏步；采样=直通最近邻=源纹素 1:1，与 [`BlitPipeline::render_to_
+    /// rgba8`] 同管线同 quad，零语义分叉）。
+    pub fn blit_into_pass(
+        &self,
+        device: &wgpu::Device,
+        texture: &wgpu::Texture,
+        pass: &mut wgpu::RenderPass<'_>,
+    ) {
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("war3-s1-blit-bg"),
+            layout: &self.bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+            ],
+        });
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &bind_group, &[]);
+        pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+        pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+        pass.draw_indexed(0..QUAD_INDICES.len() as u32, 0, 0..1);
+    }
 }
