@@ -114,21 +114,24 @@ pub(super) struct FontRuntime {
     pub file: &'static str,
 }
 
+type TexturePayload = (u32, u32, Vec<u8>);
+
 /// 一屏的呈现载体（list=`walk_screen`+TEXT 出字求值产物，**事件后可重走
 /// 刷新**；tree/root 持树供布局求值与候选域；payload_cache=路径→mip0，
 /// GPU 上传归呈现帧惰性）。
 pub(crate) struct ScreenVisual {
     pub tree: FrameTree,
     pub root: FrameId,
-    pub payload_cache: HashMap<String, (u32, u32, Vec<u8>)>,
+    pub payload_cache: HashMap<String, TexturePayload>,
     pub list: DrawList,
 }
 
 /// 呈现帧合成物（当前屏 list+弹窗层合并后的一帧载体；payloads 与
 /// `list.textures` 严格对位）。
+#[derive(Default)]
 pub(crate) struct FrameVisual {
     pub list: DrawList,
-    pub payloads: Vec<(u32, u32, Vec<u8>)>,
+    pub payloads: Vec<TexturePayload>,
 }
 
 /// 鼠标面记账（SUMMARY/`MOUSE-TALLY` 数据源）。
@@ -788,9 +791,8 @@ impl MenuRuntime {
     /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
     pub fn refresh(&mut self) {
         let dialog_visible = self.dialog_visible();
-        let frame;
+        let mut frame = FrameVisual::default();
         {
-            let mut list = DrawList::default();
             let Self {
                 slots,
                 chain,
@@ -824,7 +826,7 @@ impl MenuRuntime {
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                             *bn_buttons_disabled,
                         );
-                        merge_list(&mut list, slot.list.clone());
+                        frame.append(&slot.list, &slot.payload_cache);
                     }
                 }
             }
@@ -832,42 +834,9 @@ impl MenuRuntime {
                 if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
                     let dlg = walk_screen_pub(&rt.mgr.arena, tree, root, *host, UI_SCALE);
                     load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
-                    merge_list(&mut list, dlg);
+                    frame.append(&dlg, dialog_cache);
                 }
             }
-            let textures = list.textures.clone();
-            let mut payloads = Vec::with_capacity(textures.len());
-            for path in &textures {
-                let hit = slots
-                    .iter()
-                    .flatten()
-                    .find_map(|s| s.payload_cache.get(path))
-                    .or_else(|| dialog_cache.get(path));
-                match hit {
-                    Some(p) => payloads.push(p.clone()),
-                    None => {
-                        println!(
-                            "TEXTURE-LOADING-MISS path={path} reason=not-in-cache fallback=1x1-transparent"
-                        );
-                        payloads.push((1, 1, vec![0, 0, 0, 0]));
-                    }
-                }
-            }
-            // 逐纹理 AlphaMode（E-0223⑤ 消费面）：纹理不透明位→0（DISABLE）
-            // /载荷含 α<255→2（BLEND）——装载端不透明位写方未逐体（原版
-            // 纹理对象 +0x10&1），以「载荷全不透明 α==255」为等价判据承载；
-            // mode 2 混合方程=E-0234 表对档 2（FramePipeline 双管线）。
-            list.texture_modes = payloads
-                .iter()
-                .map(|(_, _, p)| {
-                    if p.chunks_exact(4).all(|c| c[3] == 255) {
-                        0
-                    } else {
-                        2
-                    }
-                })
-                .collect();
-            frame = FrameVisual { list, payloads };
         }
         self.frame = Some(frame);
         self.visual_epoch += 1;
@@ -1029,14 +998,6 @@ pub(super) fn walk_and_load(
         );
         let glyph_quads = emit.quads.len();
         slot.list.quads.extend(emit.quads);
-        for k in 0..provider.page_count() {
-            slot.list.textures.push(format!("atlas://frizqt/page{k}"));
-            slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
-        }
-        for (k, (w, h, p)) in provider.page_payloads().iter().enumerate() {
-            slot.payload_cache
-                .insert(format!("atlas://frizqt/page{k}"), (*w, *h, p.clone()));
-        }
         // 版本串帧（E-0166④：代码建 CTextFrame@MainMenu+0x24c——非 FDF；
         // 显示门 DAT_6fbe55a8≠0=TFT 同 Logo=true 承载；文本="1.27.0.52240"
         // 〔%d.%d.%d.%d 1/0x1b/0/0xcc10——日期时间戳为压栈死参〕；锚=
@@ -1074,19 +1035,13 @@ pub(super) fn walk_and_load(
                 );
             }
             slot.list.quads.extend(quads);
-            for k in 0..provider.page_count() {
-                let key = format!("atlas://frizqt/page{k}");
-                if !slot.list.textures.contains(&key) {
-                    slot.list.textures.push(key.clone());
-                    slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
-                }
-            }
-            for (k, (w, h, p)) in provider.page_payloads().iter().enumerate() {
-                slot.payload_cache
-                    .entry(format!("atlas://frizqt/page{k}"))
-                    .or_insert_with(|| (*w, *h, p.clone()));
-            }
-            let _ = vq;
+        }
+        // 版本串可能向图集追加新字形；所有字形出图后才拍取本屏快照。
+        for (k, payload) in provider.page_payloads().into_iter().enumerate() {
+            let key = format!("atlas://frizqt/page{k}");
+            slot.payload_cache.insert(key.clone(), payload);
+            slot.list.textures.push(key);
+            slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
         }
         if verbose {
             println!(
@@ -1190,25 +1145,46 @@ pub(super) fn load_cache_misses(
     degraded
 }
 
-/// src list → out list 合并（纹理表去重+quad texture 下标重映射；
-/// painter 序保持=src 排 out 尾）。
-pub(super) fn merge_list(out: &mut DrawList, src: DrawList) {
-    let mut map = Vec::with_capacity(src.textures.len());
-    for (i, path) in src.textures.iter().enumerate() {
-        let idx = match out.textures.iter().position(|p| p == path) {
-            Some(i) => i as u32,
-            None => {
-                out.textures.push(path.clone());
-                out.texture_flags
-                    .push(src.texture_flags.get(i).copied().unwrap_or(0x11));
-                (out.textures.len() - 1) as u32
-            }
-        };
-        map.push(idx);
-    }
-    for mut q in src.quads {
-        q.texture = map[q.texture as usize];
-        out.quads.push(q);
+impl FrameVisual {
+    /// 绘制表和载荷一起合并。相同资源路径可复用，但不能从未参与本帧的
+    /// 其他屏取图集：各屏同名 `atlas://` 页的快照包含不同的字形集合。
+    fn append(&mut self, src: &DrawList, cache: &HashMap<String, TexturePayload>) {
+        let mut map = Vec::with_capacity(src.textures.len());
+        for (i, path) in src.textures.iter().enumerate() {
+            let idx = match self.list.textures.iter().position(|p| p == path) {
+                Some(i) => i as u32,
+                None => {
+                    let payload = cache.get(path).cloned().unwrap_or_else(|| {
+                        println!(
+                            "TEXTURE-LOADING-MISS path={path} reason=not-in-cache fallback=1x1-transparent"
+                        );
+                        (1, 1, vec![0, 0, 0, 0])
+                    });
+                    // E-0223⑤/E-0234：不透明载荷→0；含 alpha→2。
+                    let mode = if payload.2.chunks_exact(4).all(|c| c[3] == 255) {
+                        0
+                    } else {
+                        2
+                    };
+                    self.list.textures.push(path.clone());
+                    self.list.texture_flags.push(
+                        src.texture_flags
+                            .get(i)
+                            .copied()
+                            .unwrap_or(UI_TEXTURE_FLAGS_BASE),
+                    );
+                    self.list.texture_modes.push(mode);
+                    self.payloads.push(payload);
+                    (self.payloads.len() - 1) as u32
+                }
+            };
+            map.push(idx);
+        }
+        self.list.quads.extend(src.quads.iter().map(|q| {
+            let mut q = *q;
+            q.texture = map[q.texture as usize];
+            q
+        }));
     }
 }
 
@@ -1300,25 +1276,49 @@ mod tests {
     }
 
     #[test]
-    fn merge_list_remaps_texture_indices() {
-        let mut out = DrawList::default();
-        out.textures.push("a".into());
-        out.texture_flags.push(0x11);
-        let mut src = DrawList::default();
-        src.textures.push("b".into());
-        src.textures.push("a".into());
-        src.texture_flags.push(0x11);
-        src.texture_flags.push(0x11);
-        src.quads.push(crate::render::frameui::DrawQuad {
+    fn frame_composition_keeps_active_atlas_and_remaps_dialog_textures() {
+        let atlas = "atlas://frizqt/page0";
+        let art = "button.blp";
+        let stale = (1, 1, vec![255, 255, 255, 0]);
+        let active = (1, 1, vec![255, 255, 255, 128]);
+        let backdrop = (1, 1, vec![0, 0, 0, 255]);
+        let quad = |texture| crate::render::frameui::DrawQuad {
             dst: [0.0; 4],
             uv: [0.0; 4],
-            texture: 1,
+            texture,
             color: [1.0; 4],
             frame_alpha: 1.0,
             z: None,
-        });
-        merge_list(&mut out, src);
-        assert_eq!(out.textures.len(), 2);
-        assert_eq!(out.quads[0].texture, 0, "a 已在 out[0]——重映射到既有下标");
+        };
+        let screen = DrawList {
+            textures: vec![atlas.into()],
+            quads: vec![quad(0)],
+            ..Default::default()
+        };
+        let dialog = DrawList {
+            textures: vec![art.into(), atlas.into()],
+            texture_flags: vec![0x19, UI_TEXTURE_FLAGS_BASE],
+            quads: vec![quad(0), quad(1)],
+            ..Default::default()
+        };
+        let mut frame = FrameVisual::default();
+        frame.append(&screen, &HashMap::from([(atlas.into(), active.clone())]));
+        frame.append(
+            &dialog,
+            &HashMap::from([(art.into(), backdrop.clone()), (atlas.into(), stale)]),
+        );
+        assert_eq!(frame.list.textures, [atlas, art]);
+        assert_eq!(frame.list.texture_flags, [UI_TEXTURE_FLAGS_BASE, 0x19]);
+        assert_eq!(frame.list.texture_modes, [2, 0]);
+        assert_eq!(frame.payloads, [active, backdrop]);
+        assert_eq!(
+            frame
+                .list
+                .quads
+                .iter()
+                .map(|q| q.texture)
+                .collect::<Vec<_>>(),
+            [0, 1, 0],
+        );
     }
 }

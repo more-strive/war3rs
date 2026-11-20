@@ -432,6 +432,37 @@ mod tests {
         assert_eq!(s.read_text("\\Misc", "name").as_deref(), Some("测试"));
     }
 
+    #[cfg(feature = "fontraster")]
+    #[test]
+    fn main_menu_refresh_uses_its_own_atlas_snapshot() {
+        if !corpus_ready() {
+            println!(
+                "SKIP main_menu_refresh_uses_its_own_atlas_snapshot: corpus missing ({CORPUS})"
+            );
+            return;
+        }
+        let mut menu = assemble_menu();
+        let key = "atlas://frizqt/page0";
+        // Loading (screen 1) precedes MainMenu in the cache and has an older
+        // copy of the same atlas page. It must not supply MainMenu's texture.
+        let wrong = (1, 1, vec![255, 255, 255, 0]);
+        menu.slots[1]
+            .as_mut()
+            .expect("Loading screen")
+            .payload_cache
+            .insert(key.into(), wrong.clone());
+        to_main_menu(&mut menu);
+        let frame = menu.frame.as_ref().expect("composed MainMenu");
+        let index = frame.list.textures.iter().position(|p| p == key).unwrap();
+        assert!(frame.list.quads.iter().any(|q| q.texture as usize == index));
+        assert_ne!(frame.payloads[index], wrong);
+        assert_eq!(
+            frame.payloads[index],
+            menu.slots[2].as_ref().unwrap().payload_cache[key],
+        );
+        assert!(frame.payloads[index].2.chunks_exact(4).any(|p| p[3] > 0));
+    }
+
     /// 点击→命中→fire→case0→延迟写 4→切 SP 屏（E-0244 事实⑦全链）。
     #[test]
     fn mouse_click_sp_button_switches_screen() {
