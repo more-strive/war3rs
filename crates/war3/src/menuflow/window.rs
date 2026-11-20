@@ -671,7 +671,7 @@ impl MenuApp {
             });
             self.blit.as_ref().expect("上行刚建").1.blit_into_pass(
                 &gfx.device,
-                &compose_tex,
+                &final_tex,
                 &mut pass,
             );
         }
