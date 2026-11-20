@@ -164,14 +164,21 @@ struct MenuApp {
     /// 项 2）不变，另增切屏后首帧供窗口路径对拍）。
     dump_frame: Option<String>,
     dumped_screens: std::collections::HashSet<u8>,
-    /// 离屏合成附着（w45 呈现缺陷窗定谳承载：清屏/3D/UI 多 pass 全部落
-    /// 此纹理，swapchain 每帧只见**单 blit pass**——本机 Intel Arc/Vulkan
-    /// 实测 swapchain 上的多 pass Load 链呈现丢尾 pass 输出且纹理内容跨秒
-    /// 衰减〔late-check 离屏复渲染 beige 20199→1〕，单 pass 上屏 9/9 稳定；
-    /// 格式恒 Rgba8Unorm〔帧缓冲无 gamma=原版固定管线口径〕，尺寸跟 surface）。
+    /// 离屏合成附着（w45 起：清屏+3D；**w48 定谳起 UI 不再画入**——本机
+    /// 实测「UI pass 画进已被 3D 画过的目标必丢、同代码画独立目标即成」
+    /// 〔--dump-frame 分层：compose gold=0 vs 全新管线独立目标 74518 全量〕，
+    /// 3D 与 UI 分离目标+预乘合成。格式恒 Rgba8Unorm，尺寸跟 surface）。
     compose: Option<(wgpu::Texture, [u32; 2])>,
-    /// 上屏 blit 管线（surface 格式键缓存；格式变化随 surface 重配重建）。
+    /// UI 独立附着（透明清屏收 UI pass——等价 render_list_to_rgba8 面，
+    /// 已验证稳定；内容为 α 预乘形）。
+    ui_target: Option<(wgpu::Texture, [u32; 2])>,
+    /// 终合成附着（3D 不透明 blit + UI 预乘 blit 两 pass；swapchain 每帧
+    /// 只见它的单 blit）。
+    final_tex: Option<(wgpu::Texture, [u32; 2])>,
+    /// 上屏 blit 管线（不透明；surface 格式键缓存）。
     blit: Option<(wgpu::TextureFormat, crate::render::BlitPipeline)>,
+    /// 预乘合成 blit 管线（终合成附着格式 Rgba8Unorm 固定，一次建）。
+    blit_premult: Option<crate::render::BlitPipeline>,
     /// 背景层 3D 渲染态。
     model3d: Option<Model3dState>,
     /// 角层 3D 渲染态带（TopLeft→TopRight 声明序——E-0277 C 级绘制序
@@ -210,7 +217,10 @@ impl MenuApp {
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),
             compose: None,
+            ui_target: None,
+            final_tex: None,
             blit: None,
+            blit_premult: None,
             model3d: None,
             corner3d: Vec::new(),
             adapter_label: "none".to_string(),
@@ -275,8 +285,32 @@ impl MenuApp {
             });
             self.compose = Some((tex, surface_extent));
         }
+        // w48：UI 独立附着+终合成附着（同尺寸同格式；见字段注记）。
+        for slot in [&mut self.ui_target, &mut self.final_tex] {
+            if slot.as_ref().is_none_or(|(_, ext)| *ext != surface_extent) {
+                let tex = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("menuflow-ui-target"),
+                    size: wgpu::Extent3d {
+                        width: surface_extent[0],
+                        height: surface_extent[1],
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                        | wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                });
+                *slot = Some((tex, surface_extent));
+            }
+        }
         let compose_tex = self.compose.as_ref().expect("上行刚建").0.clone();
         let compose_view = compose_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let ui_tex = self.ui_target.as_ref().expect("上行刚建").0.clone();
+        let ui_tex_view = ui_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let final_tex = self.final_tex.as_ref().expect("上行刚建").0.clone();
         let mut encoder = gfx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -502,17 +536,16 @@ impl MenuApp {
                 self.tex_cache = Some(texs);
                 self.tex_epoch = self.menu.visual_epoch;
             }
-            // UI 直绘目标=离屏合成附着（格式恒 Rgba8Unorm；surface 格式变化
-            // 只影响 blit pass）。
+            // UI 直绘目标=**独立附着**（w48 定谳架构：UI pass 不画进 3D
+            // 已画过的 compose——透明清屏进 ui_tex，等价已验证稳定的
+            // render_list_to_rgba8 面）。
             let ui = self.ui.get_or_insert_with(|| {
                 GpuUiRenderer::new(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm)
             });
             // 纹理 epoch 边界（E-0216 刀D）：REFRESH-FRAME 推进即 bump——
             // GpuUiRenderer 纹理缓存按 epoch 失效重建。
             ui.set_texture_epoch(self.menu.visual_epoch);
-            // 提交带审计行（E-0234：每呈现帧对合成 DrawList 派生原版提交记账
-            // 等价形状；glFinish 门列=工程承载输入非观测——wgpu 呈现路径无
-            // 重建侧读数源，恒 false〔位清=门开=glFinish 支〕）。
+            // 提交带审计行（E-0234）。
             const FINISH_GATE_FLAG_504_20: bool = false;
             let audit = submit_audit_e0234(&frame_vis.list, FINISH_GATE_FLAG_504_20);
             let cur = self.menu.rt.mgr.current.map(|c| c as u32);
@@ -533,10 +566,15 @@ impl MenuApp {
                 &gfx.device,
                 &gfx.queue,
                 &mut encoder,
-                &compose_view,
+                &ui_tex_view,
                 &frame_vis.list,
                 texs,
-                None,
+                Some(wgpu::Color {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.0,
+                }),
                 MAX_QUADS_PER_BATCH,
             ) {
                 println!("GPU-FAILED stage=content kind=gpu-ui-direct detail={e:?}");
@@ -545,10 +583,67 @@ impl MenuApp {
                 return;
             }
         }
-        // 上屏（w45 定谳承载）：合成附着经**单 blit pass**落 swapchain——
-        // 本机实测 swapchain 上的多 pass Load 链（清屏→3D→UI 分 pass）呈现
-        // 丢尾 pass 输出/纹理内容跨秒衰减；swapchain 每帧只过一个 pass 即
-        // 稳定（9/9 屏幕直拷）。blit 管线按 surface 格式缓存。
+        // 终合成（w48 架构）：final = compose（不透明 blit）→ ui_tex（预乘
+        // blit——UI 在透明清屏内已按 (SrcAlpha, OneMinus_SRC_ALPHA) 混合=α
+        // 预乘形，(One, OneMinusSrcAlpha) 合成=与直接画底代数等价）。
+        {
+            let final_view = final_tex.create_view(&wgpu::TextureViewDescriptor::default());
+            let blit_opaque = crate::render::BlitPipeline::new(
+                &gfx.device,
+                &gfx.queue,
+                wgpu::TextureFormat::Rgba8Unorm,
+            );
+            self.blit_premult.get_or_insert_with(|| {
+                crate::render::BlitPipeline::with_blend(
+                    &gfx.device,
+                    &gfx.queue,
+                    wgpu::TextureFormat::Rgba8Unorm,
+                )
+            });
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("menuflow-final-3d"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &final_view,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(CLEAR_COLOR),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                blit_opaque.blit_into_pass(&gfx.device, &compose_tex, &mut pass);
+            }
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("menuflow-final-ui"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &final_view,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                self.blit_premult
+                    .as_ref()
+                    .expect("上行刚建")
+                    .blit_into_pass(&gfx.device, &ui_tex, &mut pass);
+            }
+        }
+        // 上屏（w45 定谳承载）：**终合成附着**经单 blit pass 落 swapchain——
+        // swapchain 每帧只过一个 pass。blit 管线按 surface 格式缓存。
         let surface_format = view.texture().format();
         if self.blit.as_ref().is_none_or(|(f, _)| *f != surface_format) {
             self.blit = Some((
@@ -556,8 +651,9 @@ impl MenuApp {
                 crate::render::BlitPipeline::new(&gfx.device, &gfx.queue, surface_format),
             ));
         }
+        let mut blit_enc = encoder;
         {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            let mut pass = blit_enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("menuflow-present-blit"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &view,
@@ -579,7 +675,7 @@ impl MenuApp {
                 &mut pass,
             );
         }
-        gfx.queue.submit([encoder.finish()]);
+        gfx.queue.submit([blit_enc.finish()]);
         // --dump-frame：逐屏首帧呈现纹理回读落盘（工程诊断面；首帧锚不变）。
         if let Some(path) = self.dump_frame.clone() {
             let screen = self.menu.rt.mgr.current.unwrap_or(u8::MAX);
@@ -886,7 +982,10 @@ impl ApplicationHandler for MenuApp {
         self.corner3d.clear();
         self.tex_cache = None;
         self.compose = None;
+        self.ui_target = None;
+        self.final_tex = None;
         self.blit = None;
+        self.blit_premult = None;
         self.gfx.take();
     }
 }

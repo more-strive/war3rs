@@ -373,6 +373,69 @@ impl BlitPipeline {
         Ok(out)
     }
 
+    /// 预乘混合变体构造（w48 窗口呈现架构承载）：色/α 双通道
+    /// `(One, OneMinusSrcAlpha)`——UI 独立纹理（透明清屏内已按
+    /// `(SrcAlpha, OneMinusSrcAlpha)` 混合 ⇒ 内容为 α 预乘形）经本式
+    /// 合成=与直接画在底上代数等价（两层标准合成式）。
+    pub fn with_blend(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+    ) -> Self {
+        let mut this = Self::new(device, queue, format);
+        // 重建管线加混合态（BGL/采样器/顶点缓冲复用 new 的）。
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("war3-s1-blit"),
+            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(SHADER_SRC)),
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("war3-s1-blit-pl"),
+            bind_group_layouts: &[Some(&this.bind_group_layout)],
+            immediate_size: 0,
+        });
+        this.pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s1-blit-pipeline-premult"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: 16,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
+                })],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                        alpha: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                    }),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        this
+    }
+
     /// 在调用方已开的 render pass 上画全屏 blit quad（[`BlitPipeline`] 的
     /// 复用承载面——`menuflow` 在窗呈现「离屏合成+单 pass 上屏」架构的
     /// 上屏步；采样=直通最近邻=源纹素 1:1，与 [`BlitPipeline::render_to_
