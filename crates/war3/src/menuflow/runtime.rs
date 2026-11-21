@@ -253,6 +253,10 @@ pub(crate) struct MenuRuntime {
     /// 装载屏运行时（CLoading 槽3/槽55 域；切入 screen 1 时懒建——
     /// E-0271③④ 消费面，见 [`MenuRuntime::pump_loading_tick`]）。
     pub loading: Option<crate::glue::loadingpump::LoadingScreenRt>,
+    /// FPS 帧文本（用户裁定 2026-11-20：原版 1.27.0.52240 菜单**默认左下角**
+    /// 显示 FPS——行为面同 dfst 接管先例口径=用户原版实测即还原依据。
+    /// 窗口层每秒更新驱动；headless 不设文本=结构化行/测试计数零波及）。
+    pub fps_text: Option<String>,
 }
 
 impl MenuRuntime {
@@ -807,6 +811,7 @@ impl MenuRuntime {
                 hover_frame,
                 pressed_frame,
                 bn_buttons_disabled,
+                fps_text,
                 ..
             } = self;
             if let Some(cur) = rt.mgr.current {
@@ -826,6 +831,55 @@ impl MenuRuntime {
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                             *bn_buttons_disabled,
                         );
+                        // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单
+                        // **默认左下角**显示 FPS——版本帧〔E-0166④〕同机制代码
+                        // 建帧：FRIZQT 父链缺省高 0.015、ctor 缺省白、九宫槽
+                        // 0 TOPLEFT↔BOTTOMLEFT 域左下锚。文本由窗口层每秒
+                        // 更新并驱动本 refresh；headless 不设文本=零波及）。
+                        #[cfg(feature = "fontraster")]
+                        if let (Some(f), Some(text)) = (font.as_ref(), fps_text.as_deref()) {
+                            let page_base = slot.list.textures.len() as u32;
+                            let mut provider = crate::render::AtlasGlyphProvider::new(
+                                f.cache,
+                                f.atlas,
+                                page_base,
+                            )
+                            .with_font_file(f.file);
+                            if let Some(cjk) = f.cjk_cache {
+                                provider = provider.with_cjk_cache(cjk);
+                            }
+                            let px_h = crate::font::metrics::pixel_height_e0236(
+                                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * UI_SCALE,
+                                super::MENU_Y_SCALE,
+                            ) as f32;
+                            let x_left = host.c[0] + 0.0082 * UI_SCALE;
+                            let rect = [x_left, host.c[2] - px_h, x_left + 200.0, host.c[2]];
+                            let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
+                                text,
+                                px_h as u16,
+                                0,
+                                crate::font::MarkupAlign::Left,
+                                crate::render::frameui::MarkupVAlign::Top,
+                                200.0,
+                                [1.0; 4],
+                                rect,
+                                px_h,
+                                super::MENU_Y_SCALE,
+                                0.0,
+                                &provider,
+                            );
+                            println!(
+                                "FPS-EMIT screen={cur} text={text} quads={} left={x_left:.1} px_h={px_h} (用户裁定 2026-11-20：原版 1.27.0.52240 默认左下角)",
+                                quads.len()
+                            );
+                            slot.list.quads.extend(quads);
+                            for (k, payload) in provider.page_payloads().into_iter().enumerate() {
+                                let key = format!("atlas://frizqt/page{k}");
+                                slot.payload_cache.insert(key.clone(), payload);
+                                slot.list.textures.push(key);
+                                slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                            }
+                        }
                         frame.append(&slot.list, &slot.payload_cache);
                     }
                 }

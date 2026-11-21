@@ -1938,6 +1938,7 @@ fn run_menu_phase(args: &Args) -> i32 {
         } else {
             war3::menuflow::PrefsStoreKind::Registry
         },
+        boot_screen: None,
     };
     war3::menuflow::run(cfg, schedule.as_ref())
 }

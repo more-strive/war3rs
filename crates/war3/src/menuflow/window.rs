@@ -164,6 +164,9 @@ struct MenuApp {
     /// 项 2）不变，另增切屏后首帧供窗口路径对拍）。
     dump_frame: Option<String>,
     dumped_screens: std::collections::HashSet<u8>,
+    /// 上次 FPS 报告（时刻, presented 计数）——1s 节流（左下角 FPS 帧
+    /// 文本更新驱动）。
+    fps_report: Option<(Instant, u64)>,
     /// 离屏合成附着（w45 起：清屏+3D；**w48 定谳起 UI 不再画入**——本机
     /// 实测「UI pass 画进已被 3D 画过的目标必丢、同代码画独立目标即成」
     /// 〔--dump-frame 分层：compose gold=0 vs 全新管线独立目标 74518 全量〕，
@@ -216,6 +219,7 @@ impl MenuApp {
             unrouted_seen: std::collections::HashSet::new(),
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),
+            fps_report: None,
             compose: None,
             ui_target: None,
             final_tex: None,
@@ -478,7 +482,7 @@ impl MenuApp {
                     );
                     renderer.set_view_proj(&band_ortho, 1.0, 2.0);
                     println!(
-                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone 对=占位中性承载)",
+                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone=E-0274③ 调制恒等缺省承载)",
                         cm.layer.base_name()
                     );
                     if renderer.has_skeleton() {
@@ -695,6 +699,27 @@ impl MenuApp {
             timeout: None,
         });
         self.presented += 1;
+        // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单默认左下角显示
+        // FPS——窗口层每秒更新文本并驱动 refresh，帧发射在 refresh() 单源；
+        // 控制台行=同刻结构化记录）。
+        {
+            let now = Instant::now();
+            let fire = match self.fps_report {
+                None => true,
+                Some((t, _)) => now.duration_since(t).as_millis() >= 1000,
+            };
+            if fire {
+                if let Some((t, n0)) = self.fps_report.replace((now, self.presented)) {
+                    let dt = now.duration_since(t).as_secs_f64();
+                    if dt > 0.0 {
+                        let rate = (self.presented - n0) as f64 / dt;
+                        self.menu.fps_text = Some(format!("FPS: {rate:.0}"));
+                        self.menu.refresh();
+                        println!("FPS rate={rate:.1} presented={}", self.presented);
+                    }
+                }
+            }
+        }
         let exit_now = self.exit_requested || self.menu.exit_requested || self.budget_hit();
         if exit_now {
             self.exit_requested = true;

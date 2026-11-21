@@ -185,6 +185,9 @@ fn real_main() -> i32 {
         } else {
             PrefsStoreKind::Registry
         },
+        // 用户令 2026-11-20「默认就显示按钮」：交付 exe 直接进主菜单
+        // （Title 装配面证据未闭期承载；原版链=game_client/无头面）。
+        boot_screen: Some(2),
     };
     war3::menuflow::run(cfg, schedule.as_ref())
 }

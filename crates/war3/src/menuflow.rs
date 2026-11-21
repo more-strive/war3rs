@@ -126,6 +126,9 @@ pub struct MenuConfig {
     pub dump_frame: Option<String>,
     /// 偏好持久化后端（缺省 registry）。
     pub prefs_store: PrefsStoreKind,
+    /// boot 入屏覆写（用户令 2026-11-20「默认就显示按钮」：交付 exe 指定
+    /// 2=直接进主菜单；缺省 None=原版 Title 链〔E-0015〕不变）。
+    pub boot_screen: Option<u8>,
 }
 
 /// 菜单流程入口（装配→无头/在窗运行；返回进程退出码）。

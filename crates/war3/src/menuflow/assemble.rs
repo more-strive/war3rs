@@ -694,6 +694,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         bn_buttons_disabled: menu_bn_gate,
         prefs_store,
         loading: None,
+        fps_text: None,
     };
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
@@ -883,7 +884,16 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
     }
 
     // 10. boot 入屏（E-0015/E-0008：boot 默认首屏=Title 屏 0）+可见状态初走。
-    menu.switch_with_audio(0, "boot-entry");
+    // `boot_screen` 覆写门（用户令 2026-11-20「默认就显示按钮」）：交付
+    // exe（menu_preview）指定 2=直接进主菜单——Title 装配面证据未闭期
+    // （启动诊断档登记）的用户可见性承载；缺省 None=原版 Title 链不变
+    // （game_client/无头验证面零波及）。
+    let boot_target = cfg.boot_screen.unwrap_or(0);
+    if boot_target == 0 {
+        menu.switch_with_audio(0, "boot-entry");
+    } else {
+        menu.switch_with_audio(boot_target, "boot-entry-user-override");
+    }
     menu.refresh();
     Ok(menu)
 }
