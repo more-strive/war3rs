@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0301 Job B——记录渲染原语 FUN_6f139860 体级（E-0297 增补四已立 FUN_6f0caa90=薄壳关系，原语体本身按查库未见表级登记；四步若汇入此体=纹理采样/混合终点点位）+FUN_6f139190 复核上下文（e277g 在库不重证，仅 callees 对位四步调用点）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f139860" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f139860" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f139860" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f139190" } },
+  { "tool": "xrefs", "args": { "address": "0x6f139860" } }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0301 Job A——菜单模型渲染四步体级班（用户令 2026-11-20「贴图不对」根因取证）。查库先行：FUN_6f137540/4c0/790/460 四体全库零体级证据（e0277.md L242 仅一行提及——FUN_6f139190 渲染四步）；本批=四体伪码+callees+info，定位纹理绑定/顶点色/材质应用的真实执行序。目标 Game.dll e04d1716（共享桥不切目标）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f137540" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f1374c0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f137790" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f137460" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f137540" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1374c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f137790" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f137460" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f137540" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f1374c0" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f137790" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f137460" } }
+ ]
+}
