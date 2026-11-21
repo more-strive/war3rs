@@ -236,9 +236,11 @@ fn menu8_uv_slot_quirk_counts() {
     }
 }
 
-/// 批可合判分派面：两个 Background（MainMenu3d/_exp 各含 uv_a=0 与 -1
-/// 两族，摘要 uv_slot_hist {0:1,±1}）→不可合批（逐趟立即式 FUN_6f13a180）；
-/// 全 -1 单族角层/Logo→可合批（FUN_6f13a390 单设流多趟）。
+/// 批可合判分派面（2026-11-20 消费勘误后语义）：文件域 uv_slot 直方图
+/// {-1 为主,0:1} 不变，但运行期 -1=无指定→缺省集 0 ⇒ 全部趟 uv_a=0
+/// 单族→可合批（FUN_6f13a390 单设流多趟）；旧「两族→逐趟立即式」断言
+/// 系旧读法派生结论随勘误退役（文件直方图锚仍由
+/// menu8_uv_slot_rejected 计数测试承载）。
 #[test]
 fn menu8_batch_merge_dispatch() {
     for &(archive, inner, len, sha16, _g) in MENU8 {
@@ -246,26 +248,18 @@ fn menu8_batch_merge_dispatch() {
             continue;
         };
         let table = build_menu_pass_table(&model);
-        let background = inner.contains("MainMenu3d.mdx") || inner.contains("MainMenu3D_exp.mdx");
-        if background {
-            assert!(
-                table.passes.iter().any(|p| p.uv_a >= 0),
-                "{inner} 含 uv_a=0 族（摘要 uv_slot_hist {{0:1,…}}）"
-            );
-            assert!(
-                !batch_mergeable(&table.passes),
-                "{inner} UV 对两族→逐趟立即式（FUN_6f13a140 分派）"
-            );
-        } else {
-            assert!(
-                table.passes.iter().all(|p| p.uv_a == -1),
-                "{inner} 全 -1 族（摘要 uv_slot_hist 单 -1 桶）"
-            );
-            assert!(
-                batch_mergeable(&table.passes),
-                "{inner} 同 UV 对+同帧字节→可合批"
-            );
-        }
+        assert!(
+            table.passes.iter().all(|p| p.uv_a >= 0),
+            "{inner} 勘误后零 -1 无流域（-1→缺省集 0）"
+        );
+        assert!(
+            table.passes.iter().all(|p| p.uv_a == 0),
+            "{inner} 单族 uv_a=0（缺省+显式同归一）"
+        );
+        assert!(
+            batch_mergeable(&table.passes),
+            "{inner} 同 UV 对+同帧字节→可合批（FUN_6f13a390）"
+        );
     }
 }
 

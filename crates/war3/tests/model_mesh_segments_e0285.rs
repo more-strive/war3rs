@@ -12,8 +12,10 @@
 //!   (j+1,j,j+2)；mode5=(0,j,j+1)。
 //! - **POINTS/LINES/LINE_STRIP 无三角形等价**：计数跳过
 //!   （`line_prim_segments` 结构化承载）。
-//! - **uv 槽选择（E-0274 事实⑤⑦）**：层 uvSlot 0xffffffff=无流→UV [0,0]；
-//!   越界拒绝+计数（MainMenu3d g27=1 怪癖锚）；有效槽=选对应 UVAS 集。
+//! - **uv 槽选择（E-0274 事实⑤⑦；2026-11-20 消费勘误）**：层 uvSlot
+//!   0xffffffff=无指定→**缺省首 UVAS 集**（非「无流→UV[0,0]」——语料
+//!   机械矛盾定谳，详 e0274.md 勘误段）；越界拒绝+计数（MainMenu3d
+//!   g27=1 怪癖锚）；有效槽=选对应 UVAS 集。
 
 mod common;
 
@@ -213,13 +215,16 @@ fn line_family_skipped_and_counted() {
     assert_eq!(mesh.parts.len(), 1, "部件仍建（空区间=绘制零次）");
 }
 
-/// 合成钉值：uv 槽选择（E-0274 事实⑤⑦——层 uvSlot 域）。
+/// 合成钉值：uv 槽选择（E-0274 事实⑤⑦——层 uvSlot 域；2026-11-20 消费
+/// 勘误：0xffffffff=无指定→缺省首 UVAS 集，非「无流→UV[0,0]」——菜单
+/// 语料 17/18 层=-1 且 18/18 geoset 恰 1 集，原版满屏纹理与旧读法机械
+/// 矛盾；详 e0274.md 勘误段+e0301.md 消费注记）。
 #[test]
 fn uv_slot_stream_semantics() {
-    // uv_slot=0xffffffff=无流→UV [0,0]。
+    // uv_slot=0xffffffff=无指定→缺省首集（集 0 u 值 [0,1,0]——非 [0,0]）。
     let mesh = mesh_uv(0xffff_ffff, 2);
     assert_eq!(mesh.vertices[0][3], 0.0);
-    assert_eq!(mesh.vertices[1][3], 0.0, "无流=UV 全 [0,0]（任何集值不用）");
+    assert_eq!(mesh.vertices[1][3], 1.0, "无指定=缺省首集（集 0 实值消费）");
     assert_eq!(mesh.uv_slot_rejected, 0);
     // 有效槽=选对应 UVAS 集（第二集 u 值 [1,2,1]）。
     let mesh = mesh_uv(1, 2);
@@ -230,7 +235,7 @@ fn uv_slot_stream_semantics() {
     let mesh = mesh_uv(5, 1);
     assert_eq!(mesh.vertices[0][3], 0.0, "越界=无流");
     assert_eq!(mesh.uv_slot_rejected, 1);
-    // 层缺席=无流（不 reject）。
+    // 层缺席=同一缺省语义（集 0 实值消费；不 reject）。
     let mut m = MdlxModel::default();
     let mut gs = Geoset::default();
     gs.positions = vec![[0.0; 3], [1.0; 3]];
@@ -240,7 +245,7 @@ fn uv_slot_stream_semantics() {
     gs.uv_sets.push(vec![[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]]);
     m.geosets.push(gs);
     let mesh = ModelMesh::build(&m);
-    assert_eq!(mesh.vertices[0][3], 0.0, "层缺席=无流（材料域回退同旧径）");
+    assert_eq!(mesh.vertices[0][3], 1.0, "层缺席=缺省首集（与 -1 同语义）");
     assert_eq!(mesh.uv_slot_rejected, 0);
 }
 
