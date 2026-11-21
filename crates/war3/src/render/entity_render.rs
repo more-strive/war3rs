@@ -444,7 +444,8 @@ impl EntityRenderRegistry {
         // transform=单位：apply 逐值恒等（scale=1/rot=0/trans=0），既有 8 测
         // 真值不漂移。变换在蒙皮后施加（骨骼姿态→世界摆放）。
         let vertices: Vec<[f32; 5]> = if b.animated {
-            // 调色板带（单一源 [`anima::build_palette_band`]）。
+            // 调色板带（单一源 [`anima::build_palette_band`]——E-0265 ①
+            // 世界变换直乘口径；PIVT 补偿试验 2026-11-21 回滚〔e0301 注记〕）。
             let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = b
                 .vertex_nodes
                 .palette_members

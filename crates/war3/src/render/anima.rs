@@ -325,40 +325,59 @@ fn quat_to_mat3(q: &[f32]) -> [f32; 9] {
 }
 
 /// 节点局部变换（位移/旋转/缩放键轨采样→复合）。
-fn node_local(node: &GenObject, t: f32) -> Xform {
+/// 轨时间域解析（GLBS 全局序列回绕——2026-11-21 消费刀：BG 语料 ~350
+/// 节点轨仅 8 条非全局，其余全挂 GLBS〔933ms..999033ms 各自周期〕；裸 t
+/// 采样过轨尾即钳末键=场景冻结。语义=解析侧「GLBS 下标」注记的消费面：
+/// `t_track = t % GLBS[global_seq_id]`；非全局（0xffffffff）=原样 t〔按
+/// 播放序列区间，调用侧已 rem_euclid(period)〕）。
+fn track_time(gseqs: &[u32], track: &crate::model::KeyTrackF32, t: f32) -> f32 {
+    if track.global_seq_id == 0xffff_ffff {
+        t
+    } else {
+        let dur = gseqs
+            .get(track.global_seq_id as usize)
+            .copied()
+            .unwrap_or(0)
+            .max(1) as f32;
+        t.rem_euclid(dur)
+    }
+}
+
+fn node_local(node: &GenObject, t: f32, gseqs: &[u32]) -> Xform {
     let tr = node
         .translation
         .as_ref()
-        .and_then(|k| (k.dim() == 3).then(|| sample_track(k, t)))
+        .and_then(|k| (k.dim() == 3).then(|| sample_track(k, track_time(gseqs, k, t))))
         .unwrap_or_else(|| vec![0.0, 0.0, 0.0]);
     let sc = node
         .scale
         .as_ref()
-        .and_then(|k| (k.dim() == 3).then(|| sample_track(k, t)))
+        .and_then(|k| (k.dim() == 3).then(|| sample_track(k, track_time(gseqs, k, t))))
         .unwrap_or_else(|| vec![1.0, 1.0, 1.0]);
     let mut m = IDENTITY;
     let r3 = node
         .rotation
         .as_ref()
         .and_then(|k| {
+            let trt = track_time(gseqs, k, t);
             (k.dim() == 4).then(|| {
                 if k.frames.len() == 1 {
                     k.frames[0].values.clone()
                 } else {
                     // 逐段 slerp（采样窗口与线性同门）。
                     let frames = &k.frames;
-                    if t <= frames[0].time as f32 {
+                    if trt <= frames[0].time as f32 {
                         frames[0].values.clone()
-                    } else if t >= frames[frames.len() - 1].time as f32 {
+                    } else if trt >= frames[frames.len() - 1].time as f32 {
                         frames[frames.len() - 1].values.clone()
                     } else {
                         let mut out = frames[0].values.clone();
                         for w in frames.windows(2) {
                             let (a, b) = (&w[0], &w[1]);
-                            if t >= a.time as f32 && t <= b.time as f32 {
+                            if trt >= a.time as f32 && trt <= b.time as f32 {
                                 let span = (b.time - a.time) as f32;
                                 let f = if span > 0.0 {
-                                    (t - a.time as f32) / span
+                                    (trt - a.time as f32) / span
                                 } else {
                                     0.0
                                 };
@@ -400,6 +419,12 @@ pub struct Skeleton {
     parents: Vec<usize>,
     /// 节点名→带下标（父子解析；同名后见覆盖——与带序一致）。
     index: std::collections::HashMap<String, usize>,
+    /// 逐带 PIVT 枢轴（band_ids[i]↔objectId 恒等带锚下 `model.pivots[id]`；
+    /// 带外/缺席=[0,0,0] 承载——枢轴补偿零效应）。
+    pivots: Vec<[f32; 3]>,
+    /// GLBS 全局序列时长表（毫秒——轨 `global_seq_id` 解引用源；消费语义
+    /// =按区间回绕采样，model.rs 解析侧注记「消费语义归动画面」）。
+    global_sequences: Vec<u32>,
     /// 循环播放序列的毫秒周期。
     pub period_ms: u32,
 }
@@ -471,9 +496,23 @@ impl Skeleton {
             .find(|s| s.non_looping == 0)
             .map(|s| s.interval.1.saturating_sub(s.interval.0))
             .unwrap_or(0);
+        // PIVT 枢轴带（PIVT 记录按 objectId 稠密序——MainMenu3d 417 枢轴
+        // ↔ 417 对象锚；带 id→pivots[id]，带外/缺席=[0,0,0]）。
+        let pivots: Vec<[f32; 3]> = band_ids
+            .iter()
+            .map(|&id| {
+                model
+                    .pivots
+                    .get(id as usize)
+                    .copied()
+                    .unwrap_or([0.0, 0.0, 0.0])
+            })
+            .collect();
         Self {
             nodes: band,
             band_ids,
+            pivots,
+            global_sequences: model.global_sequences.clone(),
             parents,
             index,
             period_ms,
@@ -512,12 +551,12 @@ impl Skeleton {
             // 环=语料零样本面：按根局部承载（不 panic 不死循环），调试
             // 档断言在册。
             debug_assert!(false, "父链环（语料零样本）：节点带位 {i}");
-            let local = node_local(&self.nodes[i], t);
+            let local = node_local(&self.nodes[i], t, &self.global_sequences);
             world[i] = Some(local);
             return local;
         }
         visiting[i] = true;
-        let local = node_local(&self.nodes[i], t);
+        let local = node_local(&self.nodes[i], t, &self.global_sequences);
         let p = self.parents[i];
         let w = if p == usize::MAX {
             local
@@ -531,6 +570,12 @@ impl Skeleton {
 
     pub fn node_count(&self) -> usize {
         self.nodes.len()
+    }
+
+    /// 逐带 PIVT 枢轴（消费面=[`build_palette_band_pivoted`]——枢轴补偿
+    /// 的成员枢轴源）。
+    pub fn pivots(&self) -> &[[f32; 3]] {
+        &self.pivots
     }
 
     /// 带序节点 id（审计面；带下标↔objectId 对应关系见字段注）。
@@ -811,6 +856,88 @@ pub fn build_palette_band(members: &[Vec<usize>], world: &[Xform]) -> Vec<Palett
     members
         .iter()
         .map(|group| palette_entry_for_group(group, world))
+        .collect()
+}
+
+/// **PIVT 枢轴补偿条目**（2026-11-20 消费刀·用户定谳「部分格子没有缩放」
+/// ——带动画节点绕世界原点而非枢轴做 R/S 的修复面）：`T(p)·W·T(−p)`
+/// 矩阵代数上仅改平移项 `t' = t + p − R·p`（基向量列不变；W=节点世界
+/// 变换）。恒等节点补偿零效应（静置相位不动）；**施加序未证沿留**
+/// （E-0235 al ㉕「PIVT 消费未逐」——T·R·S 序/枢轴式形态=工程承载，
+/// 原版调色板写方体级证据待补录）。
+fn pivot_compensate(mut e: PaletteEntry, p: [f32; 3]) -> PaletteEntry {
+    // R·p（基向量列 0..2 内存序：e[0..3]/e[3..6]/e[6..9]）。
+    let rp = [
+        e[0] * p[0] + e[3] * p[1] + e[6] * p[2],
+        e[1] * p[0] + e[4] * p[1] + e[7] * p[2],
+        e[2] * p[0] + e[5] * p[1] + e[8] * p[2],
+    ];
+    e[9] += p[0] - rp[0];
+    e[10] += p[1] - rp[1];
+    e[11] += p[2] - rp[2];
+    e
+}
+
+/// 带枢轴补偿的组条目（成员先各自补偿再进等权平均——与原版
+/// 「平均调色板条目」语义同形：E-0276 事实④组合面之上叠补偿）。
+pub fn palette_entry_for_group_pivoted(
+    members: &[usize],
+    world: &[Xform],
+    pivots: &[[f32; 3]],
+) -> PaletteEntry {
+    let entry_of = |n: usize| {
+        let base = xform_to_palette_entry(world.get(n).unwrap_or(&IDENTITY));
+        let p = pivots.get(n).copied().unwrap_or([0.0, 0.0, 0.0]);
+        pivot_compensate(base, p)
+    };
+    match members.len() {
+        0 => [0.0; 12],
+        1 => entry_of(members[0]),
+        2 => {
+            let a = entry_of(members[0]);
+            let b = entry_of(members[1]);
+            let mut out = [0.0f32; 12];
+            for i in 0..12 {
+                out[i] = (a[i] + b[i]) * MULTI_GROUP_DIV2;
+            }
+            out
+        }
+        3 => {
+            let a = entry_of(members[0]);
+            let b = entry_of(members[1]);
+            let c = entry_of(members[2]);
+            let mut out = [0.0f32; 12];
+            for i in 0..12 {
+                out[i] = (a[i] + b[i] + c[i]) * MULTI_GROUP_DIV3;
+            }
+            out
+        }
+        n => {
+            let mut out = entry_of(members[0]);
+            for &m in &members[1..] {
+                let e = entry_of(m);
+                for i in 0..12 {
+                    out[i] += e[i];
+                }
+            }
+            for v in out.iter_mut() {
+                *v = ((*v as f64) / (n as f64)) as f32;
+            }
+            out
+        }
+    }
+}
+
+/// 带枢轴补偿的调色板带（消费面=model3d::render_animated 菜单模型路径
+/// +entity_render 蒙皮路径；pivots=逐带枢轴〔`Skeleton::pivots`〕）。
+pub fn build_palette_band_pivoted(
+    members: &[Vec<usize>],
+    world: &[Xform],
+    pivots: &[[f32; 3]],
+) -> Vec<PaletteEntry> {
+    members
+        .iter()
+        .map(|group| palette_entry_for_group_pivoted(group, world, pivots))
         .collect()
 }
 

@@ -424,9 +424,15 @@ pub fn build_menu_pass_table(model: &MdlxModel) -> MenuPassTable {
             // 层缺席=装载回退域（model3d 同口径）；不构成趟。
             continue;
         };
-        // uv_slot 文件域 0xffffffff ↔ 绘制端 -1=无流（事实⑦语义对合）。
+        // uv_slot 文件域 0xffffffff=无指定→缺省集 0（2026-11-20 消费勘误
+        // ——菜单语料 17/18 层=-1 且 18/18 恰 1 UVAS 集，「无流」读法与
+        // 原版满屏纹理机械矛盾；零 UVAS 集=真无流 -1 保持；model3d 同口径）。
         let uv_a = if layer.uv_slot == 0xffff_ffff {
-            -1
+            if uv_count == 0 {
+                -1
+            } else {
+                0
+            }
         } else {
             layer.uv_slot as i32
         };

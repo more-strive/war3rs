@@ -17,11 +17,13 @@
 //! - **刀3 纹理化**：配对=geoset.material_index()→材质→层0 textureId→
 //!   TEXS 路径（三源定谳：消费体 FUN_6f749c10〔`geoset[+0x90]×0xa4+材质
 //!   数组`+层 `+8` 域×0x10c TEXS 域+replaceable 分流〕+双档语料越界零
-//!   反例）。着色=纹理色×深度 ramp——**光照面未证不实现**（LITE 节点域/
-//!   灯链=后续刀）；replaceable 贴图（replaceable≠0）换色域未取=灰阶
-//!   回退；**uv 槽选择=层 uvSlot 域消费（E-0274 事实⑤⑦：0xffffffff=无
-//!   流→UV [0,0]；越界引用拒绝+计数如实承载——与
-//!   [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
+//!   反例）。着色=E-0274 事实③调制公式**菜单缺省恒等承载**（基色/标量/
+//!   帧字节写方=求值/安装域未证沿留——同「趟色 A≈1.0」缺省口径；旧
+//!   「纹理色×深度 ramp」零证据占位 2026-11-20 消费刀退役——屏幕级像素
+//!   对拍定谳其为菜单整体偏暗/贴图平色主根因）；replaceable 贴图
+//!   （replaceable≠0）换色域未取=灰阶回退；**uv 槽选择=层 uvSlot 域消费
+//!   （E-0274 事实⑤⑦：0xffffffff=无流→UV [0,0]；越界引用拒绝+计数如实
+//!   承载——与 [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
 //! - **材质透明（2026-11-19 消费升级）**：filter_mode 剥 bit0=设备混合档
 //!   直写（E-0290①「无查表+相邻域直通」）→ E-0234 六表 `blend_pair_e0234`
 //!   （SRC/DST）+`alpha_test_ref_e0234`（glAlphaFunc GL_GREATER 同门）——
@@ -77,14 +79,18 @@ impl ModelMesh {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
-            // 层0 配对前置（三源定谳：材质索引→层0；uv 槽=层 uvSlot 域——
-            // E-0274 事实⑤⑦：0xffffffff=无流；越界=拒绝+计数）。
+            // 层0 配对前置（三源定谳：材质索引→层0；uv 槽=层 uvSlot 域）。
+            // **0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦ 消费勘误
+            // 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
+            // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省
+            // 集合，语料域内与「唯一集」重合；零 UVAS 集=真无流 None；
+            // 越界值仍拒绝+计数〔MainMenu3d g27 怪癖锚不变〕）。
             let layer = model
                 .materials
                 .get(gs.material_index() as usize)
                 .and_then(|m| m.layers.first());
             let uv = match layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff) {
-                0xffff_ffff => None,
+                0xffff_ffff => gs.uv_sets.first(),
                 slot if (slot as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[slot as usize]),
                 _ => {
                     uv_slot_rejected += 1;
@@ -468,17 +474,18 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // 纹理色 × 深度灰阶 ramp（光照面未证不实现——模块头声明；灰部件绑
-    // 1×1 白贴图=同形退化）。alpha=纹理 alpha（E-0274③ 趟色 A 通道
-    // ≈1.0 菜单缺省承载）；alpha 测试=GL_GREATER 语义（a<=ref 丢弃——
-    // E-0234 m2 与混合同门启用）。
+    // E-0274 事实③调制消费·菜单缺省恒等承载：终色=texel ×
+    // pass_color(基色,标量,帧字节)——基色/标量/帧字节写方=求值/安装域
+    // 未证沿留（E-0274 未决「B 窗接口」），菜单缺省=白基/255 标量/255
+    // 帧字节（同「趟色 A≈1.0」缺省口径）⇒调制因子 1.0=纹理原样。
+    // 旧「深度灰阶 ramp」零证据占位已退役（2026-11-20 消费刀——屏幕级
+    // 像素对拍定谳其为菜单偏暗/平色主根因）。alpha=纹理 alpha；alpha
+    // 测试=GL_GREATER 语义（a<=ref 丢弃——E-0234 m2 与混合同门启用）。
     let texel = textureSample(tex, samp, in.uv);
     if (texel.a <= u.alpha_ref) {
         discard;
     }
-    let t = clamp((in.depth - u.tone_near) / max(u.tone_far - u.tone_near, 1.0), 0.0, 1.0);
-    let shade = 0.88 - t * 0.82;
-    return vec4f(texel.rgb * shade, texel.a);
+    return vec4f(texel.rgb, texel.a);
 }
 "#;
 
@@ -632,7 +639,13 @@ impl Model3dRenderer {
             0x300 => wgpu::BlendFactor::Src,
             _ => wgpu::BlendFactor::Zero,
         };
+        // 混合档管线工厂（E-0290① 剥位直写+E-0234 m3 六表：GL 常量→wgpu
+        // BlendFactor 映射——ONE→One/SRC_ALPHA→SrcAlpha/
+        // ONE_MINUS_SRC_ALPHA→OneMinusSrcAlpha/DST_COLOR→Dst/ZERO→Zero/
+        // SRC_COLOR→Src）。深度写=全档开（2026-11-21 双向实验定谳前的
+        // 原承载——「混合趟关门」刀已撤回待重新归因，详 e0301 注记二）。
         let make_pipeline = |blend: Option<(u32, u32)>| {
+            let depth_write = true;
             let blend_state = blend.map(|(src, dst)| wgpu::BlendState {
                 color: wgpu::BlendComponent {
                     src_factor: gl_factor(src),
@@ -676,7 +689,7 @@ impl Model3dRenderer {
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth24Plus,
-                    depth_write_enabled: Some(true),
+                    depth_write_enabled: Some(depth_write),
                     depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
@@ -975,7 +988,11 @@ impl Model3dRenderer {
         let t = t_ms.rem_euclid(period);
         let world = sk.evaluate(t);
         // 调色板带（逐消费几何集，单一源 [`anima::build_palette_band`]：
-        // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合）。
+        // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合。
+        // 2026-11-21 回滚注记：PIVT 枢轴补偿试验已撤——角层语料证伪
+        // （TopLeft 360/1256 顶点位移 max 996.5 于 [0,1] 归一化域=传送出屏，
+        // 详 e0301.md 消费注记二）；E-0265 ①「调色板=世界变换直乘」原口径
+        // 恢复为唯一消费面。
         let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = self
             .vertex_nodes
             .palette_members
@@ -1023,8 +1040,9 @@ impl Model3dRenderer {
     /// 直给视图-投影（E-0233① 收口+E-0216④ 消费·w30 刀10：band 层正交
     /// 路——角层模型 authored 于 x/y∈[0,1] 归一化屏幕域+z∈(490,500)⊂
     /// band 正交 z∈[0,500]，零相机=identity view ⇒ MVP=ortho(0,1,0,1,
-    /// 0,500) 直射）。tone 对=深度 ramp 占位参数（正交 w≡1——near=1.0
-    /// 取中性亮度承载，光照面未证注记维持）。
+    /// 0,500) 直射）。tone_near/tone_far=uniform 布局兼容参数（E-0274③
+    /// 调制消费刀后片元不再消费——80B 布局与写侧 ABI 保持，缺省恒等承载
+    /// 见 fs 注释）。
     pub fn set_view_proj(&mut self, mvp: &Mat4, tone_near: f32, tone_far: f32) {
         for (i, (mode, _)) in self.pipelines.iter().enumerate() {
             let mut udata = Vec::with_capacity(80);
@@ -1079,12 +1097,17 @@ impl Model3dRenderer {
         });
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for ((range, bind), &mode) in self
+        let exp = std::env::var_os("WAR3_EXP_PART").is_some();
+        for (i, ((range, bind), &mode)) in self
             .part_ranges
             .iter()
             .zip(&self.part_binds)
             .zip(&self.part_modes)
+            .enumerate()
         {
+            if exp && i != 14 && i != 16 && i != 17 {
+                continue;
+            }
             let pipeline = &self
                 .pipelines
                 .iter()
