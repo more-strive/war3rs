@@ -894,6 +894,38 @@ impl MenuRuntime {
         }
         self.frame = Some(frame);
         self.visual_epoch += 1;
+        // 工程诊断面（缺省关）：逐 quad 明细行——dst 矩形/纹理下标/调制色
+        // （消费侧对拍用，w49 台账「消费侧对拍」主刀的输入面）。
+        if std::env::var_os("WAR3_DUMP_QUADS").is_some() {
+            if let Some(f) = self.frame.as_ref() {
+                for (i, q) in f.list.quads.iter().enumerate() {
+                    println!(
+                        "QUAD {i} dst=[{:.0},{:.0},{:.0},{:.0}] uv=[{:.3},{:.3},{:.3},{:.3}] tex={} color=[{:.2},{:.2},{:.2},{:.2}] fa={:.2} z={:?}",
+                        q.dst[0],
+                        q.dst[1],
+                        q.dst[2],
+                        q.dst[3],
+                        q.uv[0],
+                        q.uv[1],
+                        q.uv[2],
+                        q.uv[3],
+                        q.texture,
+                        q.color[0],
+                        q.color[1],
+                        q.color[2],
+                        q.color[3],
+                        q.frame_alpha,
+                        q.z
+                    );
+                }
+                for (i, t) in f.list.textures.iter().enumerate() {
+                    println!(
+                        "QUAD-TEX {i} {t} mode={}",
+                        f.list.texture_modes.get(i).copied().unwrap_or(0)
+                    );
+                }
+            }
+        }
         println!(
             "REFRESH-FRAME epoch={} quads={} textures={}",
             self.visual_epoch,

@@ -178,7 +178,8 @@ pub use frameui::{
 pub use gpu_ui::GpuUiRenderer;
 pub use model3d::{
     bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ortho_e0233, perspective,
-    perspective_e0295, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
+    perspective_e0295, CAMERA_NEAR_RUNTIME_100, Model3dRenderer, ModelMesh, SceneCamera,
+    TexturePayload,
     LAYER_DEFAULT_HOST_RECT_E0295,
 };
 pub use params::{

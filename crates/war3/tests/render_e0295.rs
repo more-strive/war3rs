@@ -128,3 +128,34 @@ fn bg_camera_mvp_wiring_e0295() {
     );
     assert!(m[5] > g[5], "fov 修正因子：{} vs {}", m[5], g[5]);
 }
+
+/// near=100 运行期锚（2026-11-22 E-0297 增补·运行期观察）：CAMS 文件三
+/// float={fov, far, 第三值透传}（MainMenu3d/_exp: {1.04656, 70000, 331}、
+/// 主档 {0.5403, 35000, 500}——解析器 `cam_fields_probe` 实读）；运行期
+/// 相机记录实值 near=**100.0**/far=70000.0（引擎侧常量，文件域零源）——
+/// `SceneCamera::from_first` near 占位（1.0）退役消费面。
+#[test]
+fn camera_near_runtime_anchor_100() {
+    use war3::render::CAMERA_NEAR_RUNTIME_100;
+    assert_eq!(CAMERA_NEAR_RUNTIME_100, 100.0);
+    // 构造面：from_first 消费常量（占位 1.0 防回退）。
+    let cam = war3::model::Camera {
+        name: "probe".into(),
+        position: [4204.58, 506.313, 414.757],
+        fov: 1.04656,
+        far_z_hint: 331.0,
+        unknown_f32: 70000.0,
+        target: [-1802.13, 349.022, 940.456],
+        translation: None,
+        target_translation: None,
+        roll: None,
+        visibility: None,
+    };
+    let s = SceneCamera::from_first(&cam);
+    assert_eq!(s.near, 100.0, "near=运行期记录实值（引擎侧常量）");
+    assert_eq!(s.far, 70000.0, "far=文件 +4 float 零换算直传");
+    assert_eq!(s.fov, 1.04656);
+    // 运行期记录对合三要素（eye/target 逐位）。
+    assert_eq!(s.eye, [4204.58, 506.313, 414.757]);
+    assert_eq!(s.at, [-1802.13, 349.022, 940.456]);
+}

@@ -365,6 +365,12 @@ pub const CAMS_CTOR_TRACK_GSEQ_NONE: u32 = 0xffff_ffff;
 /// 已证域=ctor 缺省钉值（上方常量）**，+0x5c/+0x60/+0x64 三 f32 的
 /// fov/far/near 归属与相机→设备终站（FUN_6f1991a0/FUN_6f19f360）未证，
 /// 工程缺省承载不定谳）。
+///
+/// **near=100.0（2026-11-22 运行期证据修正）**：CAMS 文件三 float=
+/// {fov, far, 第三值（MainMenu3d=331/_exp 同/主档 500——透传域）}——
+/// 运行期相机记录（0x164 步，E-0297 增补·运行期观察）实值 near=**100**
+/// /far=70000/fov/eye/target 全对合，near 无文件源=引擎侧常量；旧占位
+/// near=1.0 退役。far=文件 +4 float（`unknown_f32`，零换算直传）。
 pub struct SceneCamera {
     pub eye: [f32; 3],
     pub at: [f32; 3],
@@ -373,13 +379,17 @@ pub struct SceneCamera {
     pub far: f32,
 }
 
+/// 运行期相机记录 near 实值（引擎侧常量——文件域零源；E-0297 增补·
+/// 运行期观察 2026-11-22：记录 near=100.0/far=70000.0 对合）。
+pub const CAMERA_NEAR_RUNTIME_100: f32 = 100.0;
+
 impl SceneCamera {
     pub fn from_first(cam: &Camera) -> Self {
         Self {
             eye: cam.position,
             at: cam.target,
             fov: if cam.fov > 0.0 { cam.fov } else { 0.54 },
-            near: 1.0,
+            near: CAMERA_NEAR_RUNTIME_100,
             far: if cam.unknown_f32 > 0.0 {
                 cam.unknown_f32
             } else {
