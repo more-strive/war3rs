@@ -12,6 +12,11 @@
 //! - **E-0216 事实①④**：呈现环合成序 clear→内容→present——本层三 pass
 //!   同形：清屏恒在首 pass（无地形=清屏空 pass），模型/HUD pass `Load`
 //!   追加。
+//! - **E-0300 增补三 L7**：`TerrainLayer::Geoset`——地面 tile 纹理游程带
+//!   （`terrain_geoset_gpu`：批发射顶点流+逐条目纹理绑定+FUN_6f705090 直绘
+//!   形）+可选覆盖层同 pass 序（E-0268 面② `FUN_6f736980` 四段序 ①→③）；
+//!   顶点=世界坐标，矩阵经层自身 `write_view_proj` 承载（帧相机=结构化
+//!   拒）；未闭合输入=层构造期显式给定，不注入缺省。
 //! - **E-0135 / ADR-0002 §3+审定点②**：WARP 离屏验证+双 run 字节级稳定
 //!   口径（验收=组合帧逐位稳定+层间覆盖序字节判别，见
 //!   `tests/render_frame3d.rs`）。
@@ -20,7 +25,7 @@
 //! 索引序/model 部件序/HUD painter 序）：
 //!
 //! 1. **pass1 地形**：恒 `Clear(clear)` 开帧；无地形=清屏空 pass（清屏
-//!    语义与层数无关，帧字节确定性面）。地形层三态见 [`TerrainLayer`]：
+//!    语义与层数无关，帧字节确定性面）。地形层见 [`TerrainLayer`]：
 //!    诊断管线（NDC/相机变体）或纹理化管线（E-0252 纹理面验证承载）。
 //! 2. **pass2 模型**：`Load` + 深度清 1.0（[`Model3dRenderer::render`]
 //!    既有 pass 面）；无模型=跳过。
@@ -44,13 +49,15 @@
 //!   `TerrainGpuError::EmptyTerrain`，测试锁链演示）。
 //!
 //! Pending（未证不实现，沿各层登记沿留——本层不添加默认行为）：光照、
-//! 剔除/绕序、材质混合（AlphaMode 方程）、地形纹理链路/分层/裁剪。诊断
-//! 编码色是验证面编码，**不是原版地形/模型外观**。相机接口仅接显式矩阵；
+//! 剔除/绕序、材质混合（AlphaMode 方程）、地形纹理链路的 cliff/水面/层环
+//! 三带与相机投影（地面游程带=`Geoset` 槽，未闭合输入显式给定）、裁剪。
+//! 诊断编码色是验证面编码，**不是原版地形/模型外观**。相机接口仅接显式矩阵；
 //! 域→矩阵写方未闭合，客户端未接该接口，不生成替代相机公式。
 
 use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
+use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError};
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 use crate::render::terrain_overlay::TerrainOverlayGpu;
 use crate::render::terrain_textured::TerrainTexturedGpu;
@@ -110,6 +117,13 @@ pub enum Frame3dError {
     /// 覆盖层带帧相机——覆盖层为 NDC 验证面（E-0298 装载态字节源子格
     /// 域画布），无相机 uniform；相机承载=诊断相机变体，不混装。
     TerrainOverlayCameraUnsupported,
+    /// 地面游程带（Terrain geoset）draw 面传播位（纹理引用/纯色未决/范围
+    /// 越界——`TerrainGeosetGpu` 结构化错误面）。
+    TerrainGeoset(TerrainGeosetGpuError),
+    /// 地面游程带带帧相机——该层顶点=世界坐标，变换矩阵由层自身
+    /// `write_view_proj`（显式列主序 clip 矩阵）承载，不走 `TerrainCameraFrame`
+    /// （格点→世界标度形）；带帧相机即结构化拒（两矩阵承载面不混装）。
+    TerrainGeosetCameraUnsupported,
 }
 
 impl std::fmt::Display for Frame3dError {
@@ -150,6 +164,10 @@ impl std::fmt::Display for Frame3dError {
             Self::TerrainOverlayCameraUnsupported => {
                 write!(f, "覆盖层管线不收相机帧（NDC 验证面，无相机 uniform）")
             }
+            Self::TerrainGeoset(e) => write!(f, "地面游程带失败：{e}"),
+            Self::TerrainGeosetCameraUnsupported => {
+                write!(f, "地面游程带不收帧相机（矩阵经 write_view_proj 承载）")
+            }
         }
     }
 }
@@ -182,6 +200,18 @@ pub enum TerrainLayer<'a> {
     /// 子格域纯色显示面；NDC 验证面编码无相机 uniform，「原版路径
     /// 显示外观」声明前置=两网格桥接+类实参沿留）。
     Overlay(&'a TerrainOverlayGpu),
+    /// 地面 tile 纹理游程带（[`TerrainGeosetGpu`]；E-0300 L7 消费）＋可选
+    /// 纯色覆盖层叠于其上——E-0268 面②`FUN_6f736980` 四段序（①`FUN_6f7376e0`
+    /// 地面游程带→②cliff→③`FUN_6f7374a0` 覆盖层）的 ①→③ 同 pass 序。
+    /// 层内矩阵=`write_view_proj`（顶点=世界坐标），帧相机必须 None；未闭合
+    /// 输入（角记录域/tile 表/特殊格谓词/UV 参数/混合档）=层构造期显式给定
+    /// （E-0300 消费契约；cliff/水面/层环三带=结构化 Unsupported 不在此槽）。
+    Geoset {
+        /// 地面游程带。
+        ground: &'a TerrainGeosetGpu,
+        /// 叠加的纯色覆盖层（None=仅地面游程带）。
+        overlay: Option<&'a TerrainOverlayGpu>,
+    },
 }
 
 /// 世界模型实例一条绘制（渲染器下标+世界矩阵；2026-11-18 场景实体
@@ -400,6 +430,28 @@ impl Frame3d {
                     return Err(Frame3dError::TerrainOverlayCameraUnsupported);
                 }
             }
+            TerrainLayer::Geoset { ground, overlay } => {
+                if ground.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Terrain,
+                        pipeline: ground.format(),
+                        frame: self.format,
+                    });
+                }
+                if let Some(o) = overlay {
+                    if o.format() != self.format {
+                        return Err(Frame3dError::LayerFormatMismatch {
+                            layer: FrameLayer::Terrain,
+                            pipeline: o.format(),
+                            frame: self.format,
+                        });
+                    }
+                }
+                // 地面游程带矩阵=层自身 write_view_proj 承载——带帧相机即结构化拒。
+                if frame.camera.is_some() {
+                    return Err(Frame3dError::TerrainGeosetCameraUnsupported);
+                }
+            }
         }
         match &frame.model {
             // 帧契约要求模型层而渲染器缺席（装载失败上抛面）。
@@ -454,7 +506,10 @@ impl Frame3d {
         self.validate(view, &frame)?;
         let mut outcome = FrameOutcome {
             terrain_drawn: !matches!(frame.terrain, TerrainLayer::None),
-            terrain_textured: matches!(frame.terrain, TerrainLayer::Textured(_)),
+            terrain_textured: matches!(
+                frame.terrain,
+                TerrainLayer::Textured(_) | TerrainLayer::Geoset { .. }
+            ),
             model_drawn: matches!(frame.model, ModelSlot::Attached(_)),
             hud_quads: frame.hud.quads.len(),
             anim_applied: None,
@@ -505,6 +560,16 @@ impl Frame3d {
                 // E-0298 装载态字节源消费）。
                 TerrainLayer::Overlay(t) => {
                     t.draw_all(&mut pass);
+                }
+                // 地面游程带（E-0300 L7：FUN_6f7376e0 逐块逐条目发射序）→
+                // 覆盖层叠于其上（E-0268 面② 四段序 ①→③）。
+                TerrainLayer::Geoset { ground, overlay } => {
+                    ground
+                        .draw_all(&mut pass)
+                        .map_err(Frame3dError::TerrainGeoset)?;
+                    if let Some(o) = overlay {
+                        o.draw_all(&mut pass);
+                    }
                 }
             }
         }

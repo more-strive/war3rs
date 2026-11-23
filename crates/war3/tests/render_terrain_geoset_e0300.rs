@@ -1,0 +1,1099 @@
+//! E-0300 消费·Terrain geoset 地面游程带验收（W3 消费刀，2026-11-23 写码窗；
+//! 零新 REA job）。
+//!
+//! # 证据契约（消费以 E-0300 增补三 J/K/L 节为准）
+//!
+//! 构建体（FUN_6f72a230/72a590/729b80/71e7e0/43c60/43d70/740ac0/740cb0/
+//! 741610/718400）与绘制带（FUN_6f7376e0→FUN_6f737860→FUN_6f7377b0，J7 asm；
+//! FUN_6f705090 conv=0→mode 3=GL_TRIANGLES；E-0234 枚举表零桥钉值）的结构面
+//! 逐式转录，库内单测逐函数钉值（`terrain_geoset::tests`）。
+//!
+//! # 未闭合面=声明输入（**非引擎取值**；`GEOSET_UNSUPPORTED` 注册表 15 项）
+//!
+//! 三图（BootyBay/IceCrown/Forestwalk，E-0282 C7 同选）在下列**声明输入**下
+//! 对拍——每项对应一处证据洞；对拍只证「GPU 合帧==CPU 光栅」的传输等价，
+//! **不宣称原版地面外观**：
+//! - 角记录 +8：全角按普通角 `0xe0|钳后 nibble`（`FUN_6f741980` 的 cliff/water
+//!   角分类体不在档——`CornerTileClassifier`）；+9/+0xa=w3e byte9/byte10 直存。
+//! - 特殊格谓词 `FUN_6f72d060`=全 false（`LowCliffCornerKind`/
+//!   `NoGroundGateWriter`）；水格支闭合面单独钉值（`cell_is_water` 计数）。
+//! - tile 表=三图 w3e 头 tileset id 表序（三图 `tileset_flag=0` 走字母路径
+//!   `FUN_6f72f640`，表序展开未逐——`TileTableLetterPath`）。
+//! - 变体旗两套声明：A=全 false；B=`载荷宽==512`（资源形态：512×256=左半
+//!   16 格过渡+右半 16 变体——仅验证面声明，`TileVariantFlagSource`）。
+//! - UV 参数 P=64（`uv_shift=0`；资源尺寸 4P=256 自洽，运行期源
+//!   `FUN_6f0e4f00` 体不在档——`UvParamRuntime`）。
+//! - 混合档=全 Opaque（fmt 应用侧语义未证——`FmtApplication`；α 档无 CPU
+//!   oracle，只做确定性）；采样器=NEAREST 验证面（非 E-0252 ③ LINEAR 契约）。
+//! - z=flat+level 支（cliff 角型/附加层残差——`CliffTypeHeight`）；法线=+z
+//!   常量（E-0298 刷新环输出未接入，本面不消费）；位置=原点+格×128（E-0268
+//!   面④ col/row↔世界闭合；三图原点皆 128 整数倍）。
+//!
+//! # 验收输入/预期
+//!
+//! 1. 合成 8×8 角点：GPU 全帧==CPU oracle；逐发射隔离对拍（每发射单画）；
+//!    双跑同哈希；α 档计划=无 oracle+双跑确定+与 Opaque 差分非零。
+//! 2. 三图声明输入：结构锚（格数/块数/层数直方图→CellInfo 总数/水格数——
+//!    仅依赖角 tile 号与特殊格=∅）；GPU 全帧==oracle（A/B 两套）；抽样发射
+//!    隔离对拍；双跑同哈希；跨图互异；A≠B。
+//! 3. frame3d `TerrainLayer::Geoset`：合帧==独立离屏==oracle；覆盖层叠于
+//!    其上（E-0268 面②四段序 ①→③：桶格=覆盖层色、SKIP 格=游程带纹素）；
+//!    结构化拒（帧相机/格式失配/范围越界/缺纹理/纯色未决）。
+//!
+//! # 资源溯源
+//!
+//! 三图容器=`war3.mpq` 档内 `(2)BootyBay.w3m`/`(12)IceCrown.w3m`/
+//! `(3)Forestwalk.w3m`→`war3map.w3e`（sha256 随 REPRO 行打印；BootyBay
+//! `3e7529c3…`=E-0249 在档钉值，131116B）；tile 纹理=`TerrainArt\Terrain.slk`
+//! （War3Patch.mpq 胜出档）→`TerrainArt\<tileset>\<file>.blp`，覆盖序=
+//! AssetFlow 级联 War3Patch→War3xLocal→War3x→war3（E-0252 ① 链）。
+//!
+//! 语料/WARP 缺=skip-with-reason（既有套件口径）。
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+use common::sha256;
+use war3::assetflow::AssetFlow;
+use war3::render::device::BlendModeE0234;
+use war3::render::frame3d::{
+    Frame3d, Frame3dError, FrameLayer, ModelSlot, RenderFrame, TerrainLayer,
+};
+use war3::render::frameui::DrawList;
+use war3::render::pollster;
+use war3::render::terrain::TerrainRenderData;
+use war3::render::terrain_art::{TerrainTextureAssembly, TerrainTexturePayload};
+use war3::render::terrain_geoset::{
+    block_grid, build_terrain_geoset, cell_is_water, corner_tile_number, geoset_opaque_oracle,
+    CornerGrid, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow, TerrainGeoset,
+    CELL_WORLD_UNITS,
+};
+use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu, TerrainGeosetGpuError};
+use war3::render::terrain_gpu::TerrainCameraFrame;
+use war3::render::terrain_normal::{CONST_LAYER_ADDENDUM, CONST_STEP_128, CONST_Z_OFFSET};
+use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu, OVERLAY_BUCKET_COUNT};
+use war3::render::wgpu;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// 三图（E-0282 C7 同选——三 tileset 域）。期望=(角点宽, 角点高, 格数,
+/// 块数, 单/双/三/四 tile 层数, 水格数, 512 宽纹理数)；锚=本窗探针（w3e
+/// 直读+生效链纹理装配）。
+struct MapExpect {
+    name: &'static str,
+    cols: u32,
+    rows: u32,
+    blocks: u32,
+    /// 一/二/三/四 tile 格数。
+    layer_hist: [usize; 4],
+    water_cells: usize,
+    wide_textures: usize,
+}
+
+const MAPS: &[MapExpect] = &[
+    MapExpect {
+        name: "(2)BootyBay.w3m",
+        cols: 193,
+        rows: 97,
+        blocks: 48 * 24,
+        layer_hist: [13895, 3770, 726, 41],
+        water_cells: 2496,
+        wide_textures: 6,
+    },
+    MapExpect {
+        name: "(12)IceCrown.w3m",
+        cols: 193,
+        rows: 193,
+        blocks: 48 * 48,
+        layer_hist: [21896, 13608, 1336, 24],
+        water_cells: 2436,
+        wide_textures: 5,
+    },
+    MapExpect {
+        name: "(3)Forestwalk.w3m",
+        cols: 161,
+        rows: 161,
+        blocks: 40 * 40,
+        layer_hist: [16073, 7830, 1629, 68],
+        water_cells: 10,
+        wide_textures: 4,
+    },
+];
+
+/// 顶视正交视图：每格 [`K`] 像素、y 向下。
+const K: u32 = 4;
+/// 起始帧色（非黑——隔离发射未覆盖区=保持此色）。
+const CLEAR: [u8; 4] = [0x12, 0x34, 0x56, 0x78];
+
+fn corpus_ready() -> bool {
+    Path::new(CORPUS).join("war3.mpq").exists()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// war3.mpq 内图容器提取到临时盘。
+fn map_file(name: &str, tag: &str) -> Option<PathBuf> {
+    let src = Path::new(CORPUS).join("war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).ok()?;
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive.read_file(&crypt, name.as_bytes()).ok()?;
+    let safe = name.replace(['(', ')'], "_");
+    let tmp = std::env::temp_dir().join(format!("geoset_{tag}_{safe}.w3m"));
+    std::fs::write(&tmp, &blob).ok()?;
+    Some(tmp)
+}
+
+/// w3e 装载（返回 TerrainRenderData 与 `war3map.w3e` 源字节 sha256——资源
+/// 溯源：war3.mpq 档内路径 `<图名>`→`war3map.w3e`）。
+fn load_terrain(map: &Path) -> Option<(TerrainRenderData, [u8; 32])> {
+    let mut archive = war3::mapload::MapArchive::open(map).ok()?;
+    let w3e = archive.read(b"war3map.w3e").ok()?;
+    let parsed = war3::mapload::parse_w3e_terrain(&w3e).ok()?;
+    let data = TerrainRenderData::from_w3e(&parsed, w3e.len()).ok()?;
+    Some((data, sha256(&w3e)))
+}
+
+fn asset_flow() -> Option<AssetFlow> {
+    let paths = ["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+        .iter()
+        .map(|n| Path::new(CORPUS).join(n))
+        .collect::<Vec<_>>();
+    if paths.iter().any(|p| !p.exists()) {
+        eprintln!(
+            "SKIP_ENV: 基准 MPQ 级联不完整：{}",
+            Path::new(CORPUS).display()
+        );
+        return None;
+    }
+    match AssetFlow::open(&paths) {
+        Ok(f) => Some(f),
+        Err(e) => {
+            eprintln!("SKIP_ENV: MPQ 级联打开失败：{e}");
+            None
+        }
+    }
+}
+
+fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    let instance = war3::render::headless_instance();
+    match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: None,
+        apply_limit_buckets: false,
+    })) {
+        Ok(adapter) => {
+            let info = adapter.get_info();
+            assert_eq!(
+                info.device_type,
+                wgpu::DeviceType::Cpu,
+                "要求 WARP 软件适配器"
+            );
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
+            Some((device, queue))
+        }
+        Err(e) => {
+            eprintln!("SKIP_ENV: geoset oracle WARP 测试空转绿（{e:?}）");
+            None
+        }
+    }
+}
+
+fn clear_color() -> wgpu::Color {
+    wgpu::Color {
+        r: f64::from(CLEAR[0]) / 255.0,
+        g: f64::from(CLEAR[1]) / 255.0,
+        b: f64::from(CLEAR[2]) / 255.0,
+        a: f64::from(CLEAR[3]) / 255.0,
+    }
+}
+
+fn opaque_plan() -> GeosetBlendPlan {
+    GeosetBlendPlan {
+        fmt0: BlendModeE0234::Opaque,
+        fmt2: BlendModeE0234::Opaque,
+    }
+}
+
+fn view_for(origin: [f32; 2]) -> GeosetRasterView {
+    GeosetRasterView {
+        origin,
+        pixels_per_cell: K,
+    }
+}
+
+fn full_range(geoset: &TerrainGeoset) -> std::ops::Range<usize> {
+    0..geoset.emissions.len()
+}
+
+/// 声明输入角网格（普通角源；见文件头「未闭合面=声明输入」）。
+fn declared_grid(data: &TerrainRenderData) -> (CornerGrid, [f32; 2]) {
+    let (cols, rows) = (data.width, data.height);
+    let origin = data
+        .tail10
+        .map(|(a, b)| [f32::from_bits(a), f32::from_bits(b)])
+        .expect("v11 原点双 float");
+    for o in origin {
+        assert_eq!(
+            o % CELL_WORLD_UNITS,
+            0.0,
+            "原点须 128 整数倍（非整倍量化式未证）：{origin:?}"
+        );
+    }
+    let count = data.tileset_ids.len();
+    let n = data.tiles.len();
+    let mut tile_byte = Vec::with_capacity(n);
+    let mut position = Vec::with_capacity(n);
+    for (i, t) in data.tiles.iter().enumerate() {
+        // FUN_6f733490 装载钳制：`ctx+0xf0 <= nibble`→0；普通角标记 0xe0。
+        let nib = if count <= usize::from(t.level_nibble()) {
+            0
+        } else {
+            t.level_nibble()
+        };
+        tile_byte.push(0xe0 | nib);
+        let (x, y) = ((i as u32) % cols, (i as u32) / cols);
+        // z=FUN_6f7279d0 param=7 的 flat+level 支（bit1/bit2 残差=Unsupported）。
+        let z = f32::from_bits((u32::from(t.ground14()) | 0x22_c000) << 9) - CONST_Z_OFFSET
+            + f32::from(t.byte10 & 0xf) * CONST_STEP_128
+            + CONST_LAYER_ADDENDUM;
+        position.push([
+            origin[0] + x as f32 * CELL_WORLD_UNITS,
+            origin[1] + y as f32 * CELL_WORLD_UNITS,
+            z,
+        ]);
+    }
+    let grid = CornerGrid::new(
+        cols,
+        rows,
+        tile_byte,
+        data.tiles.iter().map(|t| t.byte9).collect(),
+        data.tiles.iter().map(|t| t.byte10).collect(),
+        position,
+        vec![[0.0, 0.0, 1.0]; n],
+    )
+    .expect("声明角网格");
+    (grid, origin)
+}
+
+fn declared_tiles(data: &TerrainRenderData, variant_flag: &[bool]) -> Vec<GroundTileRow> {
+    data.tileset_ids
+        .iter()
+        .enumerate()
+        .map(|(i, &id)| GroundTileRow {
+            id,
+            variant_flag: variant_flag[i],
+        })
+        .collect()
+}
+
+/// 声明输入构建（特殊格=全 false；P=64）。
+fn declared_build(grid: &CornerGrid, tiles: &[GroundTileRow]) -> TerrainGeoset {
+    let special = vec![false; grid.cell_count()];
+    build_terrain_geoset(&GeosetBuildInput {
+        grid,
+        tiles,
+        special_cells: &special,
+        uv_shift: 0,
+    })
+    .expect("声明输入构建")
+}
+
+/// 合成 8×8 角点 geoset（同库内单测布局；角 tile 5 ⟺ (x≥4∧y≥3)∨(3,3)；
+/// 格 (2,2) 特殊；格边 128、原点 (0,0)；`table_len`=tile 表行长——角
+/// tile ≥表长即越界纯色）。
+fn synthetic_geoset(table_len: u8) -> TerrainGeoset {
+    let (cols, rows) = (8u32, 8u32);
+    let mut tile = vec![0xe4u8; 64];
+    for y in 3..8 {
+        for x in 4..8 {
+            tile[(y * cols + x) as usize] = 0xe5;
+        }
+    }
+    tile[(3 * cols + 3) as usize] = 0xe5;
+    let mut position = Vec::with_capacity(64);
+    for i in 0..64u32 {
+        position.push([(i % cols) as f32 * 128.0, (i / cols) as f32 * 128.0, 0.0]);
+    }
+    let grid = CornerGrid::new(
+        cols,
+        rows,
+        tile,
+        vec![1; 64],
+        vec![0; 64],
+        position,
+        vec![[0.0, 0.0, 1.0]; 64],
+    )
+    .unwrap();
+    let tiles: Vec<GroundTileRow> = (0..table_len)
+        .map(|i| GroundTileRow {
+            id: [b'T', b'0' + i, 0, 0],
+            variant_flag: false,
+        })
+        .collect();
+    let mut special = vec![false; 49];
+    special[2 * 7 + 2] = true;
+    build_terrain_geoset(&GeosetBuildInput {
+        grid: &grid,
+        tiles: &tiles,
+        special_cells: &special,
+        uv_shift: 0,
+    })
+    .unwrap()
+}
+
+/// 合成载荷：256×256 逐纹素唯一渐变（槽 4=暖色系、槽 5=冷色系；
+/// `alpha_split`=x+y 为偶的纹素 α=128——供 α 档差分）。
+fn synthetic_payload(slot: usize, alpha_split: bool) -> TerrainTexturePayload {
+    const W: u32 = 256;
+    let mut rgba = Vec::with_capacity((W * W * 4) as usize);
+    for y in 0..W {
+        for x in 0..W {
+            let a = if alpha_split && (x + y) % 2 == 0 {
+                128
+            } else {
+                255
+            };
+            let (r, g, b) = if slot == 4 {
+                (x as u8, y as u8, 0x40)
+            } else {
+                (0xff - x as u8, (y / 2) as u8, 0xc0)
+            };
+            rgba.extend_from_slice(&[r, g, b, a]);
+        }
+    }
+    TerrainTexturePayload {
+        slot,
+        tile_id: format!("T{slot}"),
+        blp_path: String::new(),
+        width: W,
+        height: W,
+        rgba,
+    }
+}
+
+fn pixel(frame: &[u8], width: u32, x: usize, y: usize) -> [u8; 4] {
+    let i = (y * width as usize + x) * 4;
+    [frame[i], frame[i + 1], frame[i + 2], frame[i + 3]]
+}
+
+/// 合成 geoset：GPU 全帧==CPU oracle+逐发射隔离+双跑；手算纹素锚。
+#[test]
+fn synthetic_geoset_gpu_matches_cpu_oracle() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let textures = vec![synthetic_payload(4, false), synthetic_payload(5, false)];
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &view.view_proj(&geoset),
+    )
+    .unwrap_or_else(|e| panic!("合成管线：{e}"));
+    assert_eq!(gpu.emission_count(), 7);
+    let run = |r: std::ops::Range<usize>| {
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), r)
+            .unwrap()
+    };
+    let oracle = |r: std::ops::Range<usize>| {
+        geoset_opaque_oracle(&geoset, &textures, &opaque_plan(), &view, r, CLEAR)
+            .expect("Opaque 计划 oracle")
+    };
+    let all = full_range(&geoset);
+    let a = run(all.clone());
+    assert_eq!(a.len(), 7 * 8 * 7 * 8 * 4);
+    assert_eq!(a, oracle(all.clone()), "全帧 GPU==CPU oracle");
+    assert_eq!(a, run(all.clone()), "双跑同哈希");
+    eprintln!(
+        "GEOSET-REPRO synthetic 56x56 emissions=7 frame_sha256={}",
+        hex(&sha256(&a))
+    );
+    // 逐发射隔离对拍（FUN_6f7377b0 单条目形）。
+    for e in 0..7 {
+        assert_eq!(run(e..e + 1), oracle(e..e + 1), "发射 {e} 隔离");
+    }
+    // 手算锚（不经 oracle）：格 (0,0) 底 tile 4、F=0xf→四角 UV=(TL,TR,BL,BR)=
+    // (193,255)(255,255)(193,193)(255,193)/256；8 像素/格→像素 (0,0) 中心
+    // fx=fy=0.0625→纹素 (193+62·0.0625, 255−62·0.0625)=(196.875,251.125)→
+    // (196,251)；载荷 4=(x,y,0x40,0xff)。
+    assert_eq!(pixel(&a, 56, 0, 0), [196, 251, 0x40, 0xff], "手算纹素锚");
+    // 特殊格 (2,2) 不入游程=保持 clear；相邻格不保持。
+    assert_eq!(pixel(&a, 56, 2 * 8 + 1, 2 * 8 + 1), CLEAR);
+    assert_ne!(pixel(&a, 56, 1, 1), CLEAR);
+    // 范围越界=结构化拒。
+    assert_eq!(
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), 0..8)
+            .err()
+            .expect("范围越界"),
+        TerrainGeosetGpuError::DrawRangeExceeded { end: 8, count: 7 }
+    );
+}
+
+/// 合成 geoset：α 档计划无 CPU oracle；双跑确定；与 Opaque 帧差分非零。
+#[test]
+fn synthetic_alpha_plan_deterministic_without_oracle() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let textures = vec![synthetic_payload(4, false), synthetic_payload(5, true)];
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let alpha_plan = GeosetBlendPlan {
+        fmt0: BlendModeE0234::Opaque,
+        fmt2: BlendModeE0234::Alpha,
+    };
+    let all = full_range(&geoset);
+    assert!(
+        geoset_opaque_oracle(&geoset, &textures, &alpha_plan, &view, all.clone(), CLEAR).is_none(),
+        "α 档无 CPU oracle"
+    );
+    let mk = |plan: &GeosetBlendPlan| {
+        TerrainGeosetGpu::new(
+            &device,
+            &queue,
+            &geoset,
+            wgpu::TextureFormat::Rgba8Unorm,
+            &textures,
+            plan,
+            GeosetSampler::VerificationNearest,
+            &view.view_proj(&geoset),
+        )
+        .unwrap()
+    };
+    let opaque = mk(&opaque_plan());
+    let alpha = mk(&alpha_plan);
+    let run = |g: &TerrainGeosetGpu| {
+        g.render_offscreen_rgba8(&device, &queue, &view, clear_color(), 0..7)
+            .unwrap()
+    };
+    let a1 = run(&alpha);
+    assert_eq!(a1, run(&alpha), "α 档双跑同哈希");
+    assert_ne!(
+        sha256(&a1),
+        sha256(&run(&opaque)),
+        "α 档与 Opaque 帧差分非零"
+    );
+    eprintln!(
+        "GEOSET-REPRO synthetic alpha_plan 56x56 frame_sha256={}",
+        hex(&sha256(&a1))
+    );
+}
+
+/// GPU 构造错误面：缺纹理载荷/槽号重复/载荷不自洽/纯色未决。
+#[test]
+fn gpu_construction_error_faces() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: K,
+    };
+    let mk = |geoset: &TerrainGeoset, textures: &[TerrainTexturePayload]| {
+        TerrainGeosetGpu::new(
+            &device,
+            &queue,
+            geoset,
+            wgpu::TextureFormat::Rgba8Unorm,
+            textures,
+            &opaque_plan(),
+            GeosetSampler::VerificationNearest,
+            &view.view_proj(geoset),
+        )
+    };
+    let geoset = synthetic_geoset(6);
+    assert_eq!(
+        mk(&geoset, &[]).err().expect("缺纹理"),
+        TerrainGeosetGpuError::TextureMissing {
+            emission: 0,
+            tile: 4
+        }
+    );
+    let dup = vec![synthetic_payload(4, false), synthetic_payload(4, false)];
+    assert_eq!(
+        mk(&geoset, &dup).err().expect("槽号重复"),
+        TerrainGeosetGpuError::TextureSlotMismatch { index: 1, slot: 4 }
+    );
+    let mut bad = synthetic_payload(4, false);
+    bad.rgba.truncate(10);
+    // tile 5 载荷在场（缺纹理检先于尺寸检）。
+    let partial = vec![bad, synthetic_payload(5, false)];
+    assert_eq!(
+        mk(&geoset, &partial).err().expect("载荷不自洽"),
+        TerrainGeosetGpuError::TextureSizeInvalid {
+            index: 0,
+            slot: 4,
+            width: 256,
+            height: 256,
+            bytes: 10
+        }
+    );
+    // 纯色未决：tile 表仅 0..3→角 tile 4/5 越界→CellTexture::PureColor。
+    let pure = synthetic_geoset(4);
+    assert!(pure
+        .emissions
+        .iter()
+        .all(|e| e.texture == war3::render::terrain_geoset::CellTexture::PureColor));
+    assert_eq!(
+        mk(&pure, &[synthetic_payload(4, false)])
+            .err()
+            .expect("纯色未决"),
+        TerrainGeosetGpuError::PureColorTextureUnresolved { emission: 0 }
+    );
+}
+
+/// frame3d 合帧+读回（`encode_frame`→copy_texture_to_buffer）。
+fn compose_and_read(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    width: u32,
+    height: u32,
+    terrain: TerrainLayer<'_>,
+    camera: Option<&TerrainCameraFrame>,
+) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
+    let empty = DrawList {
+        quads: vec![],
+        textures: vec![],
+        texture_flags: vec![],
+        texture_modes: Vec::new(),
+    };
+    let no_tex: Vec<wgpu::Texture> = Vec::new();
+    let frame = RenderFrame {
+        terrain,
+        model: ModelSlot::Absent,
+        world_models: None,
+        model_anim_ms: None,
+        hud: &empty,
+        hud_textures: &no_tex,
+        camera,
+    };
+    let target = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("geoset-frame3d-target"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let (mut encoder, outcome) = f3d.encode_frame(device, queue, &view, frame, clear_color())?;
+    let padded = (width * 4).next_multiple_of(256);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("geoset-frame3d-readback"),
+        size: padded as u64 * height as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: &target,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: None,
+            },
+        },
+        wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(encoder.finish()));
+    let slice = readback.slice(..);
+    slice.map_async(wgpu::MapMode::Read, |_| ());
+    device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("WARP poll");
+    let data = slice.get_mapped_range().expect("读回映射");
+    let mut out = Vec::with_capacity((width * height * 4) as usize);
+    for row in 0..height as usize {
+        let start = row * padded as usize;
+        out.extend_from_slice(&data[start..start + (width * 4) as usize]);
+    }
+    drop(data);
+    readback.unmap();
+    Ok((out, outcome))
+}
+
+/// frame3d `TerrainLayer::Geoset`：合帧==独立离屏==oracle；覆盖层叠于其上
+/// （E-0268 面②四段序 ①→③）；结构化拒（帧相机/格式失配）。
+#[test]
+fn frame3d_geoset_layer_composite_and_overlay_order() {
+    use war3::render::terrain_overlay::{
+        OverlayBucketTexture, OverlayCornerSources, OverlayCoverage, OverlaySubgrid,
+        OverlayTexturePlan, TerrainOverlayMesh,
+    };
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let textures = vec![synthetic_payload(4, false), synthetic_payload(5, false)];
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let vp = view.view_proj(&geoset);
+    let gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &vp,
+    )
+    .unwrap();
+    let standalone = gpu
+        .render_offscreen_rgba8(&device, &queue, &view, clear_color(), full_range(&geoset))
+        .unwrap();
+    let oracle = geoset_opaque_oracle(
+        &geoset,
+        &textures,
+        &opaque_plan(),
+        &view,
+        full_range(&geoset),
+        CLEAR,
+    )
+    .unwrap();
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // ① 仅地面游程带：合帧==独立离屏==oracle。
+    let (frame, outcome) = compose_and_read(
+        &mut f3d,
+        &device,
+        &queue,
+        56,
+        56,
+        TerrainLayer::Geoset {
+            ground: &gpu,
+            overlay: None,
+        },
+        None,
+    )
+    .unwrap();
+    assert!(outcome.terrain_drawn && outcome.terrain_textured);
+    assert_eq!(frame, standalone, "合帧==独立离屏");
+    assert_eq!(frame, oracle, "合帧==CPU oracle");
+    // ② 覆盖层叠于其上：7×7 子格棋盘（偶格桶 4=纯色 [0,0,0,0x40]）。
+    let subgrid = OverlaySubgrid {
+        width: 7,
+        height: 7,
+    };
+    let bytes: Vec<u8> = (0..49)
+        .map(|i| if (i % 7 + i / 7) % 2 == 0 { 0x01 } else { 0x00 })
+        .collect();
+    let coverage = OverlayCoverage {
+        bytes,
+        alternate: false,
+        dirty_version: false,
+    };
+    let corners = OverlayCornerSources {
+        z: &vec![0.0; 64],
+        attrs: &vec![[0u8; 12]; 64],
+    };
+    let mesh = TerrainOverlayMesh::build_subgrid(subgrid, &coverage, &corners).unwrap();
+    let mut buckets = [None; OVERLAY_BUCKET_COUNT];
+    buckets[4] = Some(OverlayBucketTexture::PureColor { class: 0 });
+    let plan = OverlayTexturePlan::new(buckets);
+    let overlay = TerrainOverlayGpu::new(
+        &device,
+        &queue,
+        &mesh,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &plan,
+        &[],
+        0x4e,
+    )
+    .unwrap();
+    let (stacked, _) = compose_and_read(
+        &mut f3d,
+        &device,
+        &queue,
+        56,
+        56,
+        TerrainLayer::Geoset {
+            ground: &gpu,
+            overlay: Some(&overlay),
+        },
+        None,
+    )
+    .unwrap();
+    assert_ne!(stacked, frame, "覆盖层在场改变帧");
+    let overlay_color = OverlayTexturePlan::pure_color_rgba(4, 0).unwrap();
+    assert_eq!(overlay_color, [0x00, 0x00, 0x00, 0x40]);
+    for y in 0..56usize {
+        for x in 0..56usize {
+            let p = pixel(&stacked, 56, x, y);
+            if (x / 8 + y / 8) % 2 == 0 {
+                assert_eq!(p, overlay_color, "桶格=覆盖层色（后画覆写）@{x},{y}");
+            } else {
+                assert_eq!(p, pixel(&frame, 56, x, y), "SKIP 格=游程带纹素@{x},{y}");
+            }
+        }
+    }
+    // ③ 结构化拒：帧相机（矩阵承载面不混装）。
+    let cam = TerrainCameraFrame {
+        view_proj: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
+        world_origin: [0.0, 0.0],
+        world_scale: 128.0,
+    };
+    assert_eq!(
+        compose_and_read(
+            &mut f3d,
+            &device,
+            &queue,
+            56,
+            56,
+            TerrainLayer::Geoset {
+                ground: &gpu,
+                overlay: None,
+            },
+            Some(&cam)
+        )
+        .unwrap_err(),
+        Frame3dError::TerrainGeosetCameraUnsupported
+    );
+    // ④ 格式失配：游程带管线 Bgra8Unorm≠帧 Rgba8Unorm。
+    let bgra = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Bgra8Unorm,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &vp,
+    )
+    .unwrap();
+    assert_eq!(
+        compose_and_read(
+            &mut f3d,
+            &device,
+            &queue,
+            56,
+            56,
+            TerrainLayer::Geoset {
+                ground: &bgra,
+                overlay: None
+            },
+            None
+        )
+        .unwrap_err(),
+        Frame3dError::LayerFormatMismatch {
+            layer: FrameLayer::Terrain,
+            pipeline: wgpu::TextureFormat::Bgra8Unorm,
+            frame: wgpu::TextureFormat::Rgba8Unorm
+        }
+    );
+}
+
+/// 三图声明输入：结构锚+GPU==oracle（A/B 两套变体旗）+抽样隔离+双跑+跨图互异。
+#[test]
+fn three_maps_declared_inputs_oracle() {
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let Some(mut flow) = asset_flow() else {
+        return;
+    };
+    let mut hashes_a: Vec<[u8; 32]> = Vec::new();
+    for m in MAPS {
+        let Some(map) = map_file(m.name, "declared") else {
+            eprintln!("skip-with-reason: {} 提取失败", m.name);
+            return;
+        };
+        let Some((data, w3e_sha)) = load_terrain(&map) else {
+            let _ = std::fs::remove_file(&map);
+            eprintln!("skip-with-reason: {} w3e 装载失败", m.name);
+            return;
+        };
+        // 资源锚：BootyBay w3e sha256=E-0249 在档钉值（131116B）。
+        if m.name == "(2)BootyBay.w3m" {
+            assert_eq!(
+                hex(&w3e_sha),
+                "3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d",
+                "BootyBay war3map.w3e 源哈希（E-0249）"
+            );
+            assert_eq!(data.source_len, 131116);
+        }
+        let asm = TerrainTextureAssembly::from_reader(&data, &mut |n| flow.read_asset(n));
+        let _ = std::fs::remove_file(&map);
+        assert!(
+            asm.is_complete(),
+            "{} tileset 装载完整：{:?}",
+            m.name,
+            asm.errors()
+        );
+        let payloads = asm.uploadable();
+        assert_eq!(payloads.len(), data.tileset_ids.len());
+        assert_eq!(
+            payloads.iter().filter(|p| p.width == 512).count(),
+            m.wide_textures,
+            "{} 512 宽纹理数（资源形态锚）",
+            m.name
+        );
+        let (grid, origin) = declared_grid(&data);
+        assert_eq!((grid.cols, grid.rows), (m.cols, m.rows));
+        let (block_cols, block_rows) = block_grid(grid.cols, grid.rows);
+        assert_eq!(block_cols * block_rows, m.blocks, "{} 块数", m.name);
+        // 结构锚（仅依赖角 tile 号=钳后 nibble、特殊格=∅）：层数直方图与
+        // 水格数（FUN_6f72cf30 闭合面）。
+        let (cx, cy) = (grid.cols - 1, grid.rows - 1);
+        let mut hist = [0usize; 4];
+        let mut water = 0usize;
+        for y in 0..cy {
+            for x in 0..cx {
+                let corner = |px: u32, py: u32| {
+                    corner_tile_number(grid.tile_byte[grid.corner(px, py).unwrap()])
+                };
+                let mut sorted = vec![
+                    corner(x, y),
+                    corner(x + 1, y),
+                    corner(x, y + 1),
+                    corner(x + 1, y + 1),
+                ];
+                sorted.sort_unstable();
+                sorted.dedup();
+                hist[sorted.len() - 1] += 1;
+                if cell_is_water(&grid, x, y) {
+                    water += 1;
+                }
+            }
+        }
+        assert_eq!(hist, m.layer_hist, "{} 层数直方图", m.name);
+        assert_eq!(water, m.water_cells, "{} 水格数", m.name);
+        let items: usize = hist.iter().enumerate().map(|(i, &n)| n * (i + 1)).sum();
+        let view = view_for(origin);
+        let flags_a = vec![false; payloads.len()];
+        let flags_b: Vec<bool> = payloads.iter().map(|p| p.width == 512).collect();
+        let mut frames: Vec<Vec<u8>> = Vec::new();
+        for (tag, flags) in [("A", &flags_a), ("B", &flags_b)] {
+            let geoset = declared_build(&grid, &declared_tiles(&data, flags));
+            assert_eq!(geoset.blocks.len() as u32, m.blocks);
+            let built: usize = geoset
+                .blocks
+                .iter()
+                .map(|b| b.entries.iter().map(|e| e.cells.len()).sum::<usize>())
+                .sum();
+            assert_eq!(built, items, "{} CellInfo 总数（变体旗 {tag}）", m.name);
+            let gpu = TerrainGeosetGpu::new(
+                &device,
+                &queue,
+                &geoset,
+                wgpu::TextureFormat::Rgba8Unorm,
+                &payloads,
+                &opaque_plan(),
+                GeosetSampler::VerificationNearest,
+                &view.view_proj(&geoset),
+            )
+            .unwrap_or_else(|e| panic!("{} 管线（变体旗 {tag}）：{e}", m.name));
+            let (w, h) = view.target_size(&geoset);
+            let all = full_range(&geoset);
+            let run = |r: std::ops::Range<usize>| {
+                gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), r)
+                    .unwrap()
+            };
+            let oracle = |r: std::ops::Range<usize>| {
+                geoset_opaque_oracle(&geoset, &payloads, &opaque_plan(), &view, r, CLEAR).unwrap()
+            };
+            let a = run(all.clone());
+            assert_eq!(
+                a,
+                oracle(all.clone()),
+                "{} 变体旗 {tag} 全帧 GPU==CPU oracle",
+                m.name
+            );
+            assert_eq!(a, run(all.clone()), "{} 变体旗 {tag} 双跑同哈希", m.name);
+            // 抽样发射隔离对拍（16 发射等距）。
+            let n = geoset.emissions.len();
+            let samples = 16.min(n);
+            for k in 0..samples {
+                let e = k * n / samples;
+                assert_eq!(
+                    run(e..e + 1),
+                    oracle(e..e + 1),
+                    "{} 变体旗 {tag} 发射 {e} 隔离",
+                    m.name
+                );
+            }
+            eprintln!(
+                "GEOSET-REPRO {} {}x{} policy={} blocks={} emissions={} items={} w3e_len={} w3e_sha256={} frame_sha256={}",
+                m.name,
+                w,
+                h,
+                tag,
+                geoset.blocks.len(),
+                n,
+                built,
+                data.source_len,
+                hex(&w3e_sha),
+                hex(&sha256(&a))
+            );
+            if tag == "A" {
+                hashes_a.push(sha256(&a));
+            }
+            frames.push(a);
+        }
+        assert_ne!(
+            sha256(&frames[0]),
+            sha256(&frames[1]),
+            "{} 变体旗 A≠B",
+            m.name
+        );
+    }
+    // 跨图互异（三 tileset 帧各不相同）。
+    assert_eq!(hashes_a.len(), 3);
+    assert_ne!(hashes_a[0], hashes_a[1], "跨图帧互异 0-1");
+    assert_ne!(hashes_a[0], hashes_a[2], "跨图帧互异 0-2");
+    assert_ne!(hashes_a[1], hashes_a[2], "跨图帧互异 1-2");
+}
+
+/// BootyBay 真图：frame3d `Geoset{ground, Some(overlay)}`——纯色覆盖层叠于
+/// 地面游程带之上（E-0268 面②四段序 ①→③：桶格=覆盖层纯色后画覆写、SKIP
+/// 格=游程带纹素）。
+#[test]
+fn frame3d_geoset_under_real_overlay() {
+    use war3::render::terrain_overlay::OverlayTexturePlan;
+    if !corpus_ready() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let Some(map) = map_file("(2)BootyBay.w3m", "stack") else {
+        eprintln!("skip-with-reason: 提取失败");
+        return;
+    };
+    let loaded = load_terrain(&map);
+    let face = OverlayFace::from_map_file(&map);
+    let _ = std::fs::remove_file(&map);
+    let (Some((data, w3e_sha)), Some(face)) = (loaded, face) else {
+        eprintln!("skip-with-reason: w3e/wpm 装载失败");
+        return;
+    };
+    let Some(mut flow) = asset_flow() else {
+        return;
+    };
+    let asm = TerrainTextureAssembly::from_reader(&data, &mut |n| flow.read_asset(n));
+    assert!(asm.is_complete());
+    let payloads = asm.uploadable();
+    let (grid, origin) = declared_grid(&data);
+    let geoset = declared_build(&grid, &declared_tiles(&data, &vec![false; payloads.len()]));
+    let view = view_for(origin);
+    let (w, h) = view.target_size(&geoset);
+    // k=4 游程带目标维==覆盖层子格维（一格 4 子格）——两画布逐像素对位。
+    assert_eq!((w, h), (face.subgrid.width, face.subgrid.height));
+    let gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &payloads,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &view.view_proj(&geoset),
+    )
+    .unwrap();
+    let overlay = TerrainOverlayGpu::new(
+        &device,
+        &queue,
+        &face.mesh,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &face.plan,
+        &[],
+        0x4e,
+    )
+    .unwrap();
+    let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let (stacked, outcome) = compose_and_read(
+        &mut f3d,
+        &device,
+        &queue,
+        w,
+        h,
+        TerrainLayer::Geoset {
+            ground: &gpu,
+            overlay: Some(&overlay),
+        },
+        None,
+    )
+    .unwrap();
+    assert!(outcome.terrain_drawn && outcome.terrain_textured);
+    // 预期：底=游程带 oracle；已绑定桶的子格=覆盖层纯色（后画覆写）。
+    let mut expect = geoset_opaque_oracle(
+        &geoset,
+        &payloads,
+        &opaque_plan(),
+        &view,
+        full_range(&geoset),
+        CLEAR,
+    )
+    .unwrap();
+    let mut overlaid = 0usize;
+    for (idx, &bucket) in face.mesh.tile_buckets.iter().enumerate() {
+        let Some(war3::render::terrain_overlay::OverlayBucketTexture::PureColor { class }) =
+            face.plan.buckets.get(bucket as usize).copied().flatten()
+        else {
+            continue;
+        };
+        let rgba = OverlayTexturePlan::pure_color_rgba(bucket, class).unwrap();
+        let at = idx * 4;
+        expect[at..at + 4].copy_from_slice(&rgba);
+        overlaid += 1;
+    }
+    assert!(overlaid > 0, "覆盖层有桶格");
+    assert_eq!(stacked, expect, "合帧==游程带 oracle+覆盖层纯色覆写");
+    eprintln!(
+        "GEOSET-REPRO (2)BootyBay.w3m stacked {}x{} overlaid_subcells={} w3e_sha256={} frame_sha256={}",
+        w,
+        h,
+        overlaid,
+        hex(&w3e_sha),
+        hex(&sha256(&stacked))
+    );
+}

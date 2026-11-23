@@ -142,6 +142,13 @@ pub mod terrain_textured;
 // 覆盖层 GPU 通道：模型带覆盖层几何+逐桶纹理绘制（E-0252 装配面+
 // E-0282 R1′ 收口消费——C2 首刀）。
 pub mod terrain_overlay;
+// Terrain geoset 数据层：地面 tile 纹理游程带（E-0300 增补三 J/K/L 消费——
+// 逐格分层/CellInfo/qsort/游程条目/槽顶点流+UV+索引/发射清单+CPU 光栅 oracle；
+// 未闭合输入=显式入参，Unsupported 注册表见 GEOSET_UNSUPPORTED）。
+pub mod terrain_geoset;
+// Terrain geoset GPU 绘制带：批发射顶点流+逐条目纹理绑定+FUN_6f705090 直绘形
+// （conv=0/mode 3=GL_TRIANGLES）；fmt→E-0234 混合档由调用方显式声明。
+pub mod terrain_geoset_gpu;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

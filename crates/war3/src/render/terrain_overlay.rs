@@ -391,7 +391,12 @@ impl TerrainOverlayMesh {
     }
 
     /// 装配核（维度无关；pos=格点整数坐标——验证面编码，见模块文档
-    /// 工程绑定 1）。
+    /// 工程绑定 1）。**四角顶点序=角偏移表 DAT_6fa583c4/d4 序
+    /// {(0,0),(1,0),(0,1),(1,1)}=TL,TR,BL,BR**（E-0298 八期 X「四角环」）
+    /// ——与三角剖分 `{i,i+1,i+2, i+2,i+1,i+3}` 配对铺满方格。原消费刀
+    /// （w35 R2）误取 terrain_mesh 的 TL,TR,BR,BL 序：两三角同落 TR–BL
+    /// 反对角线一侧、每子格左楔形漏画；一子格一像素验证面的像素中心恰在
+    /// 对角线上故未暴露（E-0300 消费刀合成叠放 k=8 暴露，2026-11-23 修）。
     fn assemble(
         width: u32,
         height: u32,
@@ -425,8 +430,9 @@ impl TerrainOverlayMesh {
             }
             let (col, row) = cell_of_index(idx, width, height, layout);
             let base = vertices.len() as u32;
-            // 四角（角点寻址 row×(w+1)+col——FUN_6f718a70 同形）。
-            for (dc, dr) in [(0u32, 0u32), (1, 0), (1, 1), (0, 1)] {
+            // 四角（角点寻址 row×(w+1)+col——FUN_6f718a70 同形；角序=角偏移
+            // 表序 TL,TR,BL,BR）。
+            for (dc, dr) in [(0u32, 0u32), (1, 0), (0, 1), (1, 1)] {
                 let cid = (row + dr) as usize * stride + (col + dc) as usize;
                 vertices.push(OverlayVertex {
                     pos: [

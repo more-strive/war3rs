@@ -84,11 +84,16 @@ fn assembly_bucket_grouping_and_triangulation() {
     assert_eq!(ov.index_count(), 18);
     // z=角点高度+2.0（角点寻址 row×(w+1)+col；tile0 角 (0,0)=z[0]）。
     assert_eq!(ov.vertices[0].pos, [0.0, 0.0, 2.0]);
-    // tile0 角 (1,1)=cid 1*3+1=4 → z=1.0。
-    assert_eq!(ov.vertices[2].pos, [1.0, 1.0, 3.0]);
-    // attr 直拷（角点 0 全 0x00；角点 4 全 4%251）。
+    // 角序=角偏移表 DAT_6fa583c4/d4 序 TL,TR,BL,BR（E-0298 八期 X「四角环」
+    // ——与三角剖分 {i,i+1,i+2, i+2,i+1,i+3} 配对铺满方格；2026-11-23
+    // E-0300 消费刀勘正：原钉 BR,BL 互换序=左楔形漏画缺陷）。
+    assert_eq!(ov.vertices[1].pos, [1.0, 0.0, 2.25]);
+    assert_eq!(ov.vertices[2].pos, [0.0, 1.0, 2.75], "BL=cid 1*3+0");
+    assert_eq!(ov.vertices[3].pos, [1.0, 1.0, 3.0], "BR=cid 1*3+1");
+    // attr 直拷（角点 i 全 i%251）。
     assert_eq!(ov.vertices[0].corner_attr, [0u8; 12]);
-    assert_eq!(ov.vertices[2].corner_attr, [4u8; 12]);
+    assert_eq!(ov.vertices[2].corner_attr, [3u8; 12]);
+    assert_eq!(ov.vertices[3].corner_attr, [4u8; 12]);
 }
 
 #[test]
