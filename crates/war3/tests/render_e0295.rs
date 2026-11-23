@@ -36,7 +36,8 @@ fn corner_band_ortho_from_host_rect() {
     assert_eq!(m, prev);
 }
 
-/// 事实⑥：FUN_6f0d31d0 公式锚——手算期望（p1=1.0 rad、p2=h/w=0.75、n=1、f=500）：
+/// 事实⑥：FUN_6f0d31d0 公式锚——手算期望（p1=1.0 rad、p2=0.75、n=1、f=500；
+/// p2 此处为公式数值锚——参数域语义=宽/高见 `bg_camera_aspect_axis_e0295w51`）：
 /// k=(1/√(0.75²+1))·1.0·0.5=0.4；t=tan(0.4)；
 /// m[5]=1/t；m[0]=1/(t·0.75)；m[10]=501/499；m[14]=−1000/499；m[11]=+1（D3D）。
 #[test]
@@ -79,11 +80,13 @@ fn perspective_e0295_square_aspect_factor() {
     assert!((m[5] - (1.0 / exp) as f32).abs() < 1e-5);
 }
 
-/// w46 消费刀接线锚：`bg_camera_mvp_e0295`（`set_camera` 单一源）＝
-/// [`perspective_e0295`]（fov 修正式+D3D z 域）×[`look_at_z_up`]——
-/// ①与 GL 式泛型复合可分辨（m[11] 符号+m[5] 修正因子）；②h_over_w=
-/// 600/800（帧 rect 高/宽，E-0295⑥ 实参序 p2——非 w/h）；③CAMS 三参
-/// （fov/near/far）直传零换算（E-0297⑮⑱）。
+/// w46 消费刀接线锚（w51 aspect 轴序随勘正）：`bg_camera_mvp_e0295`
+/// （`set_camera` 单一源）＝ [`perspective_e0295`]（fov 修正式+D3D z 域）
+/// ×[`look_at_d3d_z_up`]——①与 GL 式泛型复合可分辨（m[11] 符号+m[5]
+/// 修正因子）；②aspect=**800/600（帧 rect 宽/高）**——E-0295 增补注记五
+/// 勘误候选（w51：asm 字节公式 `([rect+0xc]−[rect+4])/([rect+8]−[rect])`
+/// =X 界/Y 界，原⑥注文「高/宽」作废）；③CAMS 三参（fov/near/far）直传
+/// 零换算（E-0297⑮⑱）。
 #[test]
 fn bg_camera_mvp_wiring_e0295() {
     let cam = SceneCamera {
@@ -95,7 +98,7 @@ fn bg_camera_mvp_wiring_e0295() {
     };
     let mvp = bg_camera_mvp_e0295(&cam);
     let exp = mat_mul(
-        &perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far),
+        &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),
     );
     assert_eq!(mvp, exp, "单一源=透视×D3D 前向相机基复合");
@@ -116,7 +119,7 @@ fn bg_camera_mvp_wiring_e0295() {
     // 因子级特征（复合元素混入 view 分量，特征断言在投影因子上）：
     // z 域 D3D 型逐位（手算）——m[10]=(n+f)/(f−n)=907/893、m[11]=+1、
     // m[14]=−2fn/(f−n)；fov 修正因子使 m[5] 大于 GL 式同位。
-    let m = perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far);
+    let m = perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far);
     let g = perspective(cam.fov, 800.0 / 600.0, cam.near, cam.far);
     assert!((m[10] - 907.0 / 893.0).abs() < 1e-6, "m[10]={}", m[10]);
     assert_eq!(m[11], 1.0);
@@ -158,4 +161,108 @@ fn camera_near_runtime_anchor_100() {
     // 运行期记录对合三要素（eye/target 逐位）。
     assert_eq!(s.eye, [4204.58, 506.313, 414.757]);
     assert_eq!(s.at, [-1802.13, 349.022, 940.456]);
+}
+
+/// E-0295 增补注记五·事实⑭⑮（w51 取证窗；job e0295o，raw
+/// out-20261123012227-e0295o-viewbasis-gb2j.json 704dce68…）：原版
+/// `FUN_6f190210`（相机支渲染装配）实参——at=rec[+0x64/+0x68/+0x6c]、
+/// eye=rec[+0x3c/+0x40/+0x44]、up=正弦对 sin/cos(fov/2)=[+0x144]/[+0x140]
+/// ×记录域 [+0xf0]/[+0xf4]/[+0x168]/[+0x16c]（**未决④：源域值未证**——
+/// +0x168/+0x16c 越 0x164 记录界；缺省 (0,0,0,1) 型 ⇒ v∥ẑ，与运行期
+/// 「记录基=identity」观察〔E-0297 增补二〕相容）；`FUN_6f0d2ad0`=
+/// 通用 lookAt 基构造器（D3D LH 形）：f=norm(at−eye)、s=norm(cross(f,up))、
+/// u=norm(cross(s,f))，行主 3×4 行=(s,u,f)，平移=尾调 `FUN_6f1ab2d0`
+/// 写 −(s,u,f)·eye。**契约结论：与我方 [`look_at_d3d_z_up`] 逐元素等价
+/// （up∥ẑ 前提）——view 基非根因，本刀不改基**。验收输入=运行期记录
+/// 实值（E-0297 运行期事实⑤ eye/at 逐位对合）。
+#[test]
+fn view_basis_FUN_6f0d2ad0_contract_e0295w51() {
+    let eye = [4204.58f32, 506.313, 414.757];
+    let at = [-1802.13f32, 349.022, 940.456];
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let norm = |v: [f32; 3]| {
+        let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+        [v[0] / l, v[1] / l, v[2] / l]
+    };
+    let cross = |a: [f32; 3], b: [f32; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    // 契约公式逐句转录（FUN_6f0d2ad0；up=ẑ=未决④缺省假设承载）。
+    let up = [0.0f32, 0.0, 1.0];
+    let f = norm(sub(at, eye));
+    let s = norm(cross(f, up));
+    let u = norm(cross(s, f));
+    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // 行主 3×4 行=(s,u,f)+平移 −(s,u,f)·eye → 列主 16 float 手排。
+    let mut exp = [0f32; 16];
+    for (r, row) in [s, u, f].iter().enumerate() {
+        for c in 0..3 {
+            exp[c * 4 + r] = row[c];
+        }
+    }
+    exp[12] = -dot(s, eye);
+    exp[13] = -dot(u, eye);
+    exp[14] = -dot(f, eye);
+    exp[15] = 1.0;
+    let got = look_at_d3d_z_up(eye, at);
+    for i in 0..16 {
+        assert!(
+            (got[i] - exp[i]).abs() < 1e-4,
+            "index {i}: got={} exp={}",
+            got[i],
+            exp[i]
+        );
+    }
+    // LH 定谳自检（事实⑮）：cross(s,u)=−f（左手系，f=+z 前向）。
+    let su = cross(s, u);
+    for i in 0..3 {
+        assert!((su[i] + f[i]).abs() < 1e-4, "cross(s,u)=−f（LH）分量 {i}");
+    }
+}
+
+/// E-0295 增补注记五·勘误候选（w51；asm 字节公式直证——`FUN_6f190210`
+/// 投影段 `aspect=([rect+0xc]−[rect+4])/([rect+8]−[rect])`=X 界/Y 界=
+/// **宽/高**〔⑤轴序 (c1,c3)=X 对/(c0,c2)=Y 对；800×600⇒4/3〕）：原⑥
+/// 注文「aspect=高/宽」作废；对角 fov 语义（E-0297⑤：m[5]=1/tan((fov·0.5)/
+/// √(aspect²+1))、m[0]=m[5]/aspect）仅在 w/h 读法下自洽（vHalf<diagHalf
+/// 恒成立）。域值验收（fov=1.047 运行期记录值）：**vFOV=36.0°/hFOV=46.8°
+/// （原版域）**；旧读法 h/w=0.75 ⇒ ~48°/~37°=vFOV/hFOV 双倒置（台账
+/// 第 37/38 轮口径 48.2°/37°）。
+#[test]
+fn bg_camera_aspect_axis_e0295w51() {
+    let fov = 1.047f64;
+    let aspect = 4.0f64 / 3.0;
+    let t = (fov * 0.5 / (aspect * aspect + 1.0).sqrt()).tan();
+    let v_fov = 2.0 * t.atan().to_degrees();
+    let h_fov = 2.0 * (t * aspect).atan().to_degrees();
+    assert!((v_fov - 36.0).abs() < 0.1, "vFOV={}°（原版域 36.0）", v_fov);
+    assert!((h_fov - 46.8).abs() < 0.1, "hFOV={}°（原版域 46.8）", h_fov);
+    // 接线面：bg_camera_mvp_e0295 传 w/h=800/600（w46 的 600/800 退役）。
+    let cam = SceneCamera {
+        eye: [4204.58, 506.313, 414.757],
+        at: [-1802.13, 349.022, 940.456],
+        fov: 1.04656,
+        near: 100.0,
+        far: 70000.0,
+    };
+    let mvp = bg_camera_mvp_e0295(&cam);
+    let exp = mat_mul(
+        &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
+        &look_at_d3d_z_up(cam.eye, cam.at),
+    );
+    assert_eq!(mvp, exp, "单一源=透视（w/h 域）×D3D 前向基");
+    let old = mat_mul(
+        &perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far),
+        &look_at_d3d_z_up(cam.eye, cam.at),
+    );
+    assert_ne!(mvp, old, "轴序勘误防回退锚（h/w 读法退役）");
+    // 投影因子直证（E-0297⑤ asm 域）：m[5]=1/t、m[0]=m[5]/aspect。
+    let m = perspective_e0295(1.047, 800.0 / 600.0, 100.0, 70000.0);
+    let t32 = (1.047f32 * 0.5 / ((800.0f32 / 600.0) * (800.0f32 / 600.0) + 1.0).sqrt()).tan();
+    assert!((m[5] - 1.0 / t32).abs() < 1e-4, "m[5]={}", m[5]);
+    assert!((m[0] - m[5] / (800.0 / 600.0)).abs() < 1e-4, "m[0]={}", m[0]);
 }

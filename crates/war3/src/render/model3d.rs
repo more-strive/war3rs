@@ -229,18 +229,22 @@ pub const LAYER_DEFAULT_HOST_RECT_E0295: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 /// E-0295⑥⑦：`FUN_6f0d31d0` 透视构造器公式转录（体级字节直证）。
 /// 与 [`perspective`]（GL 式工程承载）两处差异：
 /// - fov 修正式：`tan_half = tan(p1·0.5/√(p2²+1))`——原版以
-///   `1/√(aspect²+1)` 因子修正 fov 域（p2=帧 rect 高/宽，实参序
+///   `1/√(aspect²+1)` 因子修正 fov 域（**p2=帧 rect 宽/高**——E-0295
+///   增补注记五勘误候选〔w51：`FUN_6f190210` asm 字节公式
+///   `([rect+0xc]−[rect+4])/([rect+8]−[rect])`=X 界/Y 界；原⑥注文
+///   「高/宽」作废——对角 fov 语义仅 w/h 读法自洽〕，实参序
 ///   `FUN_6f0d31d0(+0x114, aspect, +0xcc, +0xac)`）；
 /// - z 域 D3D 型：`m[11]=+1`、`m[10]=(n+f)/(f−n)`、`m[14]=−2fn/(f−n)`。
-/// **已接线**（w46 消费刀）：fov 单位域闭（E-0297⑱——+0x114=CAMS
-/// FieldOfView 位级浮点零换算）⇒ [`bg_camera_mvp_e0295`]/
-/// [`Model3dRenderer::set_camera`] 菜单背景相机支消费本式。
-pub fn perspective_e0295(fov_param: f32, h_over_w: f32, near: f32, far: f32) -> Mat4 {
-    let k = (1.0 / (h_over_w * h_over_w + 1.0).sqrt()) * fov_param * 0.5;
+/// **已接线**（w46 消费刀+w51 aspect 轴序勘正落地）：fov 单位域闭
+/// （E-0297⑱——+0x114=CAMS FieldOfView 位级浮点零换算）⇒
+/// [`bg_camera_mvp_e0295`]/[`Model3dRenderer::set_camera`] 菜单背景
+/// 相机支消费本式。
+pub fn perspective_e0295(fov_param: f32, w_over_h: f32, near: f32, far: f32) -> Mat4 {
+    let k = (1.0 / (w_over_h * w_over_h + 1.0).sqrt()) * fov_param * 0.5;
     let t = k.tan();
     let nf = 1.0 / (far - near);
     [
-        1.0 / (t * h_over_w),
+        1.0 / (t * w_over_h),
         0.0,
         0.0,
         0.0,
@@ -263,6 +267,12 @@ pub fn perspective_e0295(fov_param: f32, h_over_w: f32, near: f32, far: f32) -> 
 /// view −z 前向）**同 x/y 行、第三行取反**（z 行=前向 `at−eye`）——
 /// `perspective_e0295` 的 `m[11]=+1`（D3D z 域，可见区 z_view∈[n,f]>0）
 /// 在矩阵代数上强制前向=+z；x/y 行保持 ⇒ 屏幕方位不变（无镜像/翻转）。
+/// **w51 契约对合（E-0295 增补注记五·事实⑮）**：原版基构造器
+/// `FUN_6f0d2ad0`（f=norm(at−eye)、s=norm(cross(f,up))、u=norm(cross(s,f))，
+/// 行=(s,u,f)，平移=尾调 FUN_6f1ab2d0 写 −(s,u,f)·eye）与本式**逐元素
+/// 等价**（up∥ẑ 前提——up 源域=未决④，缺省 (0,0,0,1) 型假设承载）⇒
+/// view 基非根因，本刀不改基；等价性由
+/// `view_basis_FUN_6f0d2ad0_contract_e0295w51` 测试锁定。
 /// 消费方= [`bg_camera_mvp_e0295`]（菜单背景支）。
 pub fn look_at_d3d_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
     let gl = look_at_z_up(eye, at);
@@ -275,16 +285,19 @@ pub fn look_at_d3d_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
     m
 }
 
-/// 菜单背景相机 MVP（w46 消费刀，单一源）：`透视×相机基`复合
-/// （E-0295⑦——`mat_mul(P, V)` 列主序）＝ [`perspective_e0295`]（原版
-/// `FUN_6f0d31d0`：fov 修正式+D3D z 域〔wgpu NDC z∈[0,1] 同形〕）
-/// × [`look_at_z_up`]。fov/near/far=相机记录域直传（E-0297⑮⑱：
-/// CAMS 三 float 零换算）；`h_over_w`＝帧 rect 高/宽＝600/800
-/// （E-0295⑥ 实参序 p2）。[`Model3dRenderer::set_camera`] 消费面；
+/// 菜单背景相机 MVP（w46 消费刀+w51 aspect 轴序勘正，单一源）：
+/// `透视×相机基`复合（E-0295⑦——`mat_mul(P, V)` 列主序）＝
+/// [`perspective_e0295`]（原版 `FUN_6f0d31d0`：fov 修正式+D3D z 域
+/// 〔wgpu NDC z∈[0,1] 同形〕）× [`look_at_d3d_z_up`]（≡原版
+/// `FUN_6f0d2ad0` 基，见其注记）。fov/near/far=相机记录域直传
+/// （E-0297⑮⑱：CAMS 三 float 零换算）；**aspect＝帧 rect 宽/高＝
+/// 800/600**（E-0295 增补注记五勘误候选——w46 的 600/800 高/宽读法
+/// 致 vFOV/hFOV 双倒置 ~48°/~37° vs 原版 36°/46.8°，w51 asm 字节
+/// 公式直证后勘正）。[`Model3dRenderer::set_camera`] 消费面；
 /// 世界场景相机（E-0254 域）不经此面。
 pub fn bg_camera_mvp_e0295(camera: &SceneCamera) -> Mat4 {
     mat_mul(
-        &perspective_e0295(camera.fov, 600.0 / 800.0, camera.near, camera.far),
+        &perspective_e0295(camera.fov, 800.0 / 600.0, camera.near, camera.far),
         &look_at_d3d_z_up(camera.eye, camera.at),
     )
 }
@@ -1038,9 +1051,10 @@ impl Model3dRenderer {
 
     /// 相机更新（E-0276 相机键轨消费·w30 刀8：KCTR/KTTR 逐帧采样后重写
     /// 全档 uniform 的 MVP+tone 对——alpha_ref 按档保持）。角层零相机模型
-    /// 不经此面（固定相机工程承载维持）。**w46 消费刀**：投影=
+    /// 不经此面（固定相机工程承载维持）。**w46 消费刀+w51 勘正**：投影=
     /// [`bg_camera_mvp_e0295`]（原版 `FUN_6f0d31d0` 公式面〔E-0297⑤〕
-    /// ×fov 单位域〔E-0297⑱：CAMS FieldOfView 位级浮点零换算〕双闭接线
+    /// ×fov 单位域〔E-0297⑱：CAMS FieldOfView 位级浮点零换算〕×aspect
+    /// 宽/高轴序〔E-0295 增补注记五勘误候选〕接线
     /// ——GL 式泛型 [`perspective`] 退役出此面）。
     pub fn set_camera(&mut self, camera: &SceneCamera) {
         let mvp = bg_camera_mvp_e0295(camera);
