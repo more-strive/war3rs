@@ -16,12 +16,23 @@
 > 同哈希——模型无自定位）⇒ Logo 落屏仅剩**条目平移值一项=运行期观察面**
 > （⑤ 静态六轮穷尽〔w34 四轮+w42 三轮〕停追，观察配方在档）；全量门
 > 279 套件 **2810/0**+REPRO 新基线 `16497788…01bb461`。
+>
+> **第 39 轮复验基线更新（2026-11-23，菜单线复验基线窗·只验证零码）**：
+> 全量门 284 套件 **2844/0**+build EXIT=0；预览包特性集补充门 7 套件
+> **78/0**（默认门禁不含的 feature 门后面）。REPRO 在档口径双跑 match，
+> **但第二跑=cargo 空比对**——同源强制重链接三次三哈希（差异仅 24 字节
+> =PE 时间戳+PDB GUID，代码/数据逐节哈希相同），逐位可复现性**实质未验**。
+> 像素差距三项读数与第 37 轮持平（上带我方 14–17 vs 参考 135–173）。
+> 基线换 main `fb8c2d82`/REPRO `faaa6080…`。详见台账第 39 轮。
 
 ## 一、headless 对拍清单（本机已绿——逐面可复验）
 
-基线：main `e5ce7615`（w42 R28 刀，含 w43 E-0284 刀 7a25c117）；全量
-`./war3rs.ps1 test` **279 套件 2810 passed / 0 failed**（2026-11-20 w42
-收口轮实测）。
+基线：main `fb8c2d82`（2026-11-23 第 39 轮复验基线窗实测；前基线 main
+`e5ce7615`〔w42 R28〕）；全量 `./war3rs.ps1 test` **284 套件 2844 passed /
+0 failed**；补充门（预览包特性集 `render fontraster win32`——**非项目定义
+门禁**，覆盖默认门禁 feature 门后的 7 套件，含本表行 13/15/17/20 引用测试）
+`cargo test -p war3 --features "render fontraster win32" --test …`×7
+**7 套件 78 passed / 0 failed**。
 
 | # | 对拍面 | 机械验面 | 状态 |
 |---|---|---|---|
@@ -32,8 +43,8 @@
 | 5 | Options 偏好初值装载（E-0289 32 序点表+OK 11 对双向互证）+OK/Cancel 反转闭环 | opttabs tests+p0_pages | 绿 |
 | 6 | CLoading 装载帧泵（预算三分支+双投机械形+槽55 算式） | loadingpump tests | 绿 |
 | 7 | TeamSetup/PlayerSlot/QR 模态/滚动泵/CTitle 绘制序 | menu_de_consume_e0277 等套件 | 绿 |
-| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 双跑 match `16497788…01bb461`（w42 收口轮；前基线 f305b5f9→16497788 随窗推进——他窗 lib 提交入产物，非回归） | 绿 |
-| 9 | 证据账目 | EVIDENCE 295 条两级制+evidence_index_format 5/5 | 绿 |
+| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 双跑 match `faaa6080…fc4f4`（第 39 轮 2026-11-23；前基线 f305b5f9→16497788→5b31fbb3→faaa6080 随窗推进——他窗 lib 提交入产物，非回归） | 在档口径 match／**实质未验**（第二跑=cargo 空比对；同源强制重链接三次三哈希，差异仅 24 字节链接元数据——台账第 39 轮未决①） |
+| 9 | 证据账目 | EVIDENCE 297 条两级制+evidence_index_format 5/5（第 39 轮机械核：表行 297=唯一 ID 297，升序无重，末条 E-0301） | 绿 |
 | 10 | **模型几何真实提交路径**（w30 刀1：ModelMesh 段表=geoset_segments 单一源；菜单 8 模型索引词数=Σ文件索引无条带放大） | model_mesh_segments_e0285（真档锚 4 测+GL 族分解钉值） | 绿 |
 | 11 | **四元数插值公式**（w30 刀3：slerp 阈值 0.9 两支+squad 球面 Hermite+lt 空桩分派——E-0235 ao 定谳消费） | anima lib 位级测（22.5° 中点/翻转/端点/退化自洽） | 绿 |
 | 12 | **Options 偏好初值生产接线**（w30 刀4：屏3 槽55 构建尾 38 事件装载→ok_values 单一源） | game_client_menu::menu_options_prefs_init_at_build | 绿 |
@@ -64,6 +75,9 @@
 | 8 | Options 面板子树真矩形（直发九控件真坐标点击 e2e） | **FDF 三面板零锚零尺寸**（OptionsMenu.fdf L100/270/505 裸 Frame——原版面板几何=代码侧写入未证）+TEXT 帧自适应尺寸未建模（SoundOptionsTitle 断链）——E-0289 未决④ | 归 render 布局窗（frameui 求解器域）；命中组合证+通道双入口已闭 |
 | 9 | Skirmish 地图选择态→装载请求名/预算文本源 | 选择状态建模未开 | 预算空集 basis=3.0 承载+队列单任务承载在案 |
 | 10 | **Title 屏（screen=0）quads=0——原版有徽标+press-any-key 文字而我方零 UI** | w45 差异报告新行（2026-11-20 屏幕直拷+SUBMIT-AUDIT 双证：Title 帧 DrawList 空=装配面无帧树 TEXT/SPRITE 帧发射；MM 同法 165 quad 正常——Title 专属装配缺口） | 归 Title 装配取证面（徽标=MainMenuLogo 带域〔E-0297 未决⑤ 同源〕+press-any-key 文字帧未建模）；不阻塞 MM 呈现验收 |
+| 11 | **预览包构建逐位不可复现（链接元数据级）** | 第 39 轮实测（2026-11-23）：同源（lib 缓存不动）强制重链接三次三哈希 `4e98eee2`/`50e3c3d1`/`faaa6080`；两产物 9,449,472 字节仅 **24 字节异**=COFF TimeDateStamp+调试目录 3 条目时间戳+CodeView RSDS GUID；`.text/.data/.pdata/.reloc` 逐节 sha256 相同 | 在档「双跑」第二跑恒为 cargo 空比对故未暴露；修法涉全工作区构建配置（rustflags/调试信息）——归用户裁决 |
+| 12 | **首帧 dump 非确定（取帧口径）** | 第 39 轮实测：同 exe 5 跑 5 哈希，两两像素差 3.6–6.2%（其中一跑与其余各差 14.7–15.0%；`SUMMARY elapsed_ms` 5531–7351 各异），差异集中中带与上带、底带≈0%；成因未单独取证 | 像素面验收若要可复验读数，须先定确定性取帧口径——归用户裁决 |
+| 13 | 屏 7 CampaignMenu 两贴图链读缺失 | 第 39 轮 dump 日志：`TEXTURE-LOADING-MISS` EscMenuEditBoxBackground.blp / EscMenuEditBoxBorder.blp（last_error=2→1×1 透明回落），`SCREEN-BUILT index=7 … payload-ok=3/5` | 成因未查（FDF 引用名/MPQ 链域）——归资产链取证/消费评估 |
 
 ## 三、真机项清单（需他机或用户手动——本机 War3.exe 运行禁令现行）
 
@@ -80,6 +94,14 @@
 - **代码面**：D1..D5 全绿（2026-11-19 第 9 轮首次达成；w37 收口轮再推进
   ⛔ 清零三枚；**w42 收口轮维持全绿**——全量 2810/0+REPRO 新基线
   `16497788…01bb461`，台账第 26-29 轮在案）。
+- **第 39 轮复验重判（2026-11-23，按当轮实际输出；本节上一条为 w42 口径，
+  冲突处以本条为准）**：D1 绿（处置矩阵+页矩阵双测面 ok、15 屏 SCREEN-BUILT
+  全建）；D2 **红**（像素一致面三项读数与第 37 轮持平未收敛：上带 y0–200
+  我方 luma 14–17 vs 参考 135–173、中行首格 RGB (76,69,65) vs (153,153,176)、
+  全帧均 RGB (50,43,41) vs (102.5,106.8,126.8)；窗口呈现链本身绿=MM
+  quads=165）；D3 绿（机械面：back 两跳/Play 入口/Options 命中/near=100 锚
+  本轮 ok）；D4 绿（测试面）／REPRO 分项**实质未验**（差异报告行 11）；
+  D5 绿（回归面）。
 - **宣告「菜单还原完成」前置**=本包第一节全绿维持+第三节真机项 1/2 回绿
   （帧面位级对拍通过）。第三/四节真机项由用户裁决执行时序。
 - **w42 剩余外域/待决清单**（如实登记不硬做）：Logo 条目平移值（⑤ 运行期
@@ -88,4 +110,8 @@
   对局退场（P3）/Options 面板真矩形（render 布局窗）。
 - 复验命令（本机）：`./war3rs.ps1 test`（全量）+`./war3rs.ps1
   package-milestone`（REPRO 双跑）+`cargo test -p war3 --test
-  screenmgr_closure_e0008 --test drawpass_e0274`（矩阵+语料锚）。
+  screenmgr_closure_e0008 --test drawpass_e0274`（矩阵+语料锚）；补充门
+  （预览包特性集，第 39 轮起）：`cargo test -p war3 --features "render
+  fontraster win32" --test font_emit_e0224 --test font_atlas_e0224 --test
+  font_kern_e0234 --test font_shadow_e0234 --test font_markup_e0111 --test
+  game_client_menu --test window_pump_backend_e0104`。
