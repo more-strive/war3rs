@@ -1,0 +1,111 @@
+E-0295 o/p/q——菜单相机支 view 基构造链体级（w51 取证窗，2026-11-23）
+目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（三 raw subject 逐份钉同值）
+raw：
+  out-20261123012227-e0295o-viewbasis-gb2j.json  sha256 704dce6871de0ce3a80820dc70a2ac9643bd4f3dd51a32aad51cd08f03c29e6b
+    （双跑复核 out-…13832-…-7hao.json 全 8 call 规范化摘要逐 call 同哈希：
+      open_binary c11ea29e462a59f2 / batch_decompile 4110611820c44e6f /
+      asm210 3d008efb0e428e15 / asm2ad0 a844416ca77ee355 / asm2780 a073001af2528a05 /
+      asm160 57da60c8498c823f / xrefs2ad0 411b810bcd54a750 / xrefs210 81957651f76af338）
+  out-20261123014811-e0295p-updomain-ww06.json  sha256 8481304a5acb98f54b57a67265c7692743d90a9c9d937f191c11079cc05073ac
+  out-20261123015158-e0295q-consts-1vfd.json    sha256 df2fc92be4896b4b490ac4ebfbcdfa46935715a0c9ea41c7219af827ea0a1fe6
+    （q 双跑 out-…15159-…-2ws8.json 规范化摘要同哈希 d3011ef50ae6ba42）
+job：evidence/jobs/job-e0295o-viewbasis.json / job-e0295p-updomain.json / job-e0295q-consts.json
+
+════════ 一、调用链与实参装载（asm 直证，e0295o） ════════
+
+FUN_6f0a2780（帧树支选择，ECX=帧对象）：
+  EAX=[ECX+0x140]（相机对象柄）；非零→
+    LEA EDX,[ECX+0x12c]（帧 rect，4 float=FUN_6f0a2300 所存 param_3[0..3]）
+    MOV ECX,EAX；PUSH 0；CALL FUN_6f190160
+FUN_6f190160（13B 壳）：PUSH [EBP+8]; PUSH EDX; CALL FUN_6f190210; RET 4
+  ⇒ FUN_6f190210(ECX=相机记录对象, EDX=rect 指针, [EBP+8]=rect, [EBP+0xc]=0)
+FUN_6f0a2570：frame+0x140 = FUN_6f04f200(param_1)；FUN_6f04f1e0=空函数（return;）
+  ⇒ 柄=对象本体直存（+0x4=引用计数自增域），无句柄表间接。
+装载来源：FUN_6f0a3a10 param_2≠-1 支→FUN_6f185810(ECX=装载 doc, EDX=idx)=
+  doc+0x20≠0 ∧ FUN_6f133600 门 ∧ FUN_6f133540(doc,idx)→FUN_6f04f200(记录)。
+xrefs（引用管理器）：
+  FUN_6f0d2ad0 ← 唯一 0x6f19035e（FUN_6f190210 体内）——专用单站非通用库函数
+  FUN_6f190210 ← 唯一 0x6f190167（FUN_6f190160 壳）
+
+════════ 二、FUN_6f190210 体级（asm 全 61 行 e0295o） ════════
+
+签名 void FUN_6f190210(ECX=记录 ESI, EDX/栈=rect float[4])；帧 0x94。
+①投影段：
+  LEA ECX,[EBP-0x94]; CALL FUN_6f0d0af0（16f 恒等）
+  栈四参 = fov=[ESI+0x114], aspect=([rect+0xc]-[rect+4])/([rect+8]-[rect+0]),
+          near=[ESI+0xcc], far=[ESI+0xac]；CALL FUN_6f0d31d0（ECX 出=[EBP-0x94]）
+  LEA ECX,[EBP-0x94]; CALL FUN_6f0e3940（槽19 安装，实参承载=ECX）
+  ▶ aspect=(rect[3]-rect[1])/(rect[2]-rect[0])；按 E-0295⑤ 轴序 (c1,c3)=X 对、
+    (c0,c2)=Y 对 ⇒ aspect=宽/高（**⑥ 注文「高/宽」勘误候选**，影响 w46 消费
+    h_over_w=600/800——见未决②）。
+②基矩阵缓冲 [EBP-0x54]（48B=12 dword）：MOVUPS 三行常量 [0x6f95ac20]={1,0,0,0}
+  ⇒ 恒等 3×4 行主（伪码栈名 -0x58 系 Ghidra 偏移假象，asm 为准）。
+③三向量装填：
+  at  = [EBP-0x24..-0x1c] = rec[+0x64],rec[+0x68],rec[+0x6c]  （LEA EDX）
+  eye = [EBP-0x18..-0x10] = rec[+0x3c],rec[+0x40],rec[+0x44]  （LEA ECX）
+  up  = [EBP-0xc..-0x4]，逐元素（XMM6=sin=rec[+0x144], XMM1=cos=rec[+0x140]）：
+     up.x =  sin·rec[+0x16c] − (rec[+0xf4]·rec[+0x168])·cos
+     up.y = −sin·rec[+0x168] − (rec[+0xf4]·rec[+0x16c])·cos
+     up.z =  sin·0.0[0x6f950d84] + rec[+0xf0]·cos
+④PUSH &mat（先）/ PUSH &up（后）⇒ FUN_6f0d2ad0(param_1=up, param_2=mat,
+  ECX=eye, EDX=at)；随后 LEA ECX,[EBP-0x54]; CALL FUN_6f0e3970（槽20 安装=12f）。
+
+════════ 三、FUN_6f0d2ad0 体级（伪码 2231B+asm 153 行，e0295o） ════════
+
+语义=**通用 lookAt 基构造器（D3D LH 形）**：
+  f = normalize(at − eye)                 [EDX−ECX；sqrt=CALL 0x6f771f7a]
+  s = normalize(cross(f, up))             [asm: XMM3=uz·fy−uy·fz 等，cross(f,up) 向序]
+  u = normalize(cross(s, f))
+出参 param_2（12 float，**行主 3×4，行=(s,u,f)，平移列初 0**）：
+  out[0]=s.x out[1]=u.x out[2]=f.x | out[3]=s.y out[4]=u.y out[5]=f.y |
+  out[6]=s.z out[7]=u.z out[8]=f.z | out[9..11] 平移
+尾段：v3=(−eye.x,−eye.y,−eye.z)（XORPS 符号掩码 [0x6f95a590]=0x80000000）；
+  ECX=EDI=出矩阵；PUSH &v3；CALL FUN_6f1ab2d0。
+FUN_6f1ab2d0（e235an 在库复读）：
+  m[9]  += m[0]·v.x + m[3]·v.y + m[6]·v.z
+  m[10] += m[1]·v.x + m[4]·v.y + m[7]·v.z
+  m[11] += m[2]·v.x + m[5]·v.y + m[8]·v.z
+  ⇒ 平移列 = −(s·eye, u·eye, f·eye)（旋转后取负点积，非裸 −eye）。
+**最终基 A（槽20→FUN_6f0f11b0→FUN_6f0e71a0 12f→ctx+0x13c+脏旗 ctx+0xbe0=1）**：
+  行主：row0=(s.x,u.x,f.x,−s·eye) row1=(s.y,u.y,f.y,−u·eye) row2=(s.z,u.z,f.z,−f·eye)
+  手性：cross(s,u)=−f ⇒ 左手系（f=+z 前向=at−eye），同 D3D 前向。
+
+════════ 四、安装端与常量锚 ════════
+
+FUN_6f0e3940/FUN_6f0e3970=13B thunk（设备单例 DAT_6fbc5420 槽19/20 虚调，
+e0268-m 在库复读）；FUN_6f0f11b0=FUN_6f0e71a0(param_1)+ctx+0xbe0=1（e0268-d）；
+FUN_6f0e71a0=12 float 平拷 →ctx+0x13c..+0x168（e0268-g）。
+常量（e0295q read_bytes，双跑同哈希）：
+  [0x6f95ac20]=00 00 80 3F,0,0,0 = {1.0f,0,0,0}
+  [0x6f950d84]=0x00000000=0.0f；[0x6f950d88]=0x3F000000=0.5f（w34 同址复核）
+  [0x6f950d8c]=0x3F800000=1.0f；[0x6f95a590]=0x80000000 符号掩码
+
+════════ 五、up 源域与记录界张力（e0295p） ════════
+
+FUN_6f19b660（记录整赋值算子，e0297c 在库）xrefs=恰二：0x6f19a738（FUN_6f19a4c0
+拷贝 ctor 尾）、0x6f19ac99（FUN_6f19aa80 域）。FUN_6f19a4c0 xrefs=恰二：
+0x6f1362ab（FUN_6f136250 同步壳）/0x6f13f03a（FUN_6f13ef60 增容环）——**两站均
+0x164 步带算术，与堆扫描 0x164 步互证=记录尺寸 0x164**（赋值算子末字段 +0x160，
+Ordinal_405(count×0x164) 分配）。
+FUN_6f19aa80（e235aq 复读）=元素析构非默认 ctor：释放子池对象
+（+0x8="M"/+0x38=AUCRibbonVertex/+0x48="G"/+0x100=**AVCGxMat**/+0x110/+0x120="I"，
++0xec 清零）——**记录+0x100=CGxMat 池对象指针（新事实）**。
+FUN_6f837ce0（CAMS 处理器，e0295p 全文）=0xd4 步**节点**带增容+逐节点
+FUN_6f837400 ctor+FUN_6f837b10 读体驱动——不写 0x164 记录；**节点→记录转换站
+仍未定位（E-0297⑮ 维持）**。
+⇒ up 源域 +0xf0/+0xf4（记录内，ctor 零化窗 +0xd8..+0xf4 跳过段）与
++0x168/+0x16c（**越过 0x164 记录界**）写方未证——见未决①。
+
+════════ 六、适用范围与未决 ════════
+
+适用：帧树 +0x140 相机支（菜单背景 3D；FUN_6f76f9b0 驱动带）。世界场景相机
+（E-0254 域）不经此链。
+未决：
+① up 源域写方/值：+0xf0/+0xf4/+0x168/+0x16c 无已定位写方；+0x168/+0x16c 越
+  0x164 界三候选（ESI 错位／记录实际更大与 0x164 步矛盾／相邻元素读）。
+  运行期 identity-basis 观察（E-0297 增补二）+全零假说 ⇒ up∥(0,0,1)——未证。
+② aspect 轴序勘误候选：⑥ 注文「aspect=帧 rect 高/宽」与⑤轴序矛盾；asm 字节
+  公式=宽/高（800×600⇒4/3）。影响 perspective_e0295 消费（w46 h_over_w=600/800
+  ⇒ vFOV/hFOV 双倒置：48.2°/37° vs 原版 36°/46.8°）。
+③ eye/at 记录域↔CAMS 文件域映射：转换站未定位；语义自洽（f=+0x64−+0x3c 须朝
+  场景 ⇒ +0x3c=eye、+0x64=at）为强推定非直证。

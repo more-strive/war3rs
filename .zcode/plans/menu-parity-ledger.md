@@ -1098,3 +1098,32 @@
   - 三次用户按键跑数=本日运行期累计 12 次启动（超 ≤5 纪律两批——每批
     均用户明示批准；冷却与收尾核查全程执行，注册表每跑复原）。
 - 善后：无残留进程；InstallPath=用户原值；instA 副本保留（下窗复用）。
+
+
+## 第 38 轮（2026-11-23 w51 取证窗——菜单 view 基构造链体级〔E-0297 运行期事实④ 收口〕，纯取证零代码零运行期）
+
+- 目标：FUN_6f190210 调 FUN_6f0d2ad0 再调 FUN_6f0e3970（设备槽 20 安装）链逐句定谳+落码契约。
+- 证据：E-0295 增补注记五（事实⑬-⑯+落码契约+未决④）；job evidence/jobs/job-e0295{o,p,q}-*.json ×3；
+  raw out-20261123012227-e0295o-viewbasis-gb2j.json（704dce68…，双跑 out-…13832-7hao 八 call 同哈希）/
+  out-20261123014811-e0295p-updomain-ww06.json（8481304a…）/out-20261123015158-e0295q-consts-1vfd.json
+  （df2fc92b…，双跑同哈希 d3011ef5）；摘要 evidence/summaries/e0295o-viewbasis.txt。
+- 定谳：①FUN_6f0d2ad0=通用 lookAt 基构造器——f=normalize(at−eye)、s=normalize(cross(f,up))、
+  u=normalize(cross(s,f))，出参行主 3×4 行=(s,u,f)，平移=尾调 FUN_6f1ab2d0 写 −(s,u,f)·eye，
+  左手系 f=+z；全库唯一调用站=FUN_6f190210 体内（xrefs）。②FUN_6f190210 asm：ECX=相机记录
+  （frame+0x140=FUN_6f04f200 产物；FUN_6f04f1e0=空函数=柄即对象本体）、EDX=rect@frame+0x12c；
+  at=rec[+0x64/+0x68/+0x6c]、eye=rec[+0x3c/+0x40/+0x44]、up=正弦对 sin/cos(fov/2)=[+0x144]/[+0x140]
+  与域值 [+0xf0]/[+0xf4]/[+0x168]/[+0x16c] 线性组合（逐元素公式在档）。③记录尺寸 0x164 三证钉死
+  （赋值算子末字段+0x160+两站带算术+分配 count×0x164）⇒ up 源域 +0x168/+0x16c 越界=新未决④；
+  记录+0x100=AVCGxMat 池对象指针（新事实）；FUN_6f837ce0=节点带驱动器（转换站未定位维持）。
+- **落码契约结论**：与我方 look_at_d3d_z_up(eye,at) 构造公式逐元素等价（up∥ẑ 前提下）——
+  构造差异唯一候选=up 源域值（未决④）；**非 view 域差异=aspect 轴序勘误候选**（E-0295⑥ 注文
+  「高/宽」与⑤轴序矛盾，asm=宽/高 4/3——w46 消费 h_over_w=600/800 致 vFOV/hFOV 双倒置
+  48.2/37 vs 原版 36/46.8）。天空另走他路候选四条在档（aspect 复核重投影/基B 槽21 值/
+  FUN_6f18ea90 相机基对取值面/up 域运行期定点转储）。
+- 验证：evidence_index_format 5/5（cargo test -p war3 --test evidence_index_format 实际输出）；
+  双跑同哈希 o/q 两班；零 crates/ 触碰、零 War3.exe 启动/attach；驱动共享会话冷启动一次
+  （PID 18124 已死于 11-20 后，--warm 协议复起 pid 35340，队列零 pending 投前投后核对）。
+- 坑：①驱动崩溃残骸（driver.log 尾 Node 栈）——README 协议 --warm 即可，不单开冷桥；
+  ②Ghidra 伪码栈名偏移假象（FUN_6f190210 伪码 local_58 vs asm 实为 EBP-0x54）——栈布局判读
+  一律 asm 为准；③war3rs.ps1 从 Git Bash 直跑=语法错误（PowerShell 脚本），须 powershell -File；
+  ④全量 test 首跑撞 LNK1104（已知双杀软概率失败）——单测重试即绿。

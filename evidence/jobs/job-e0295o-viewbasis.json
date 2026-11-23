@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0295 o——菜单相机支 view 基构造链体级（w51 取证窗；E-0295 未决③残余+E-0297 运行期事实④ 主刀）：①FUN_6f0d2ad0 本体（全库 grep 缺=本批核心——FUN_6f190210 传入 (vec3, mat4) 后的变换语义：转置/求逆/相乘/拷贝）；②FUN_6f190210 汇编（伪码在库 e0295d——栈布局+浮点运算次序+FUN_6f0d2ad0/FUN_6f0e3970 隐匿 ECX/EDX 装载序列+投影局部复用判定）；③FUN_6f0a2780 汇编（ECX 装载源=记录 vs 包装对象——+0x168/+0x16c 越界 0x164 记录界的判据）；④FUN_6f190160 汇编（转发壳实参）；⑤FUN_6f0d2ad0 xrefs（通用角色判定）+⑥FUN_6f190210 xrefs（调用面穷尽）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f0d2ad0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f190210" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0d2ad0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a2780" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f190160" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0d2ad0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f190210" } }
+  ]
+}

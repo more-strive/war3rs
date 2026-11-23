@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0295 q——FUN_6f190210/FUN_6f0d2ad0 常量锚四读（w51 取证窗收尾）：0x6f95ac20=基矩阵行 MOVAPS 十六字节常量（预期 {1,0,0,0}）；0x6f950d84=up 公式 0.0 因子；0x6f950d8c=1.0f（FUN_6f0d2ad0 归一倒数除子——w34 已证同址，复核）；0x6f95a590=符号翻转掩码 0x80000000。双跑同哈希验收。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95ac20", "length": 16 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f950d80", "length": 32 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95a590", "length": 4 } }
+  ]
+}

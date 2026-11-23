@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0295 p——up 向量源域写方班（w51 取证窗；e0295o 后续）：FUN_6f190210 up 向量 v=sin(+0x144)·(+0x16c,−+0x168,0)+cos(+0x140)·(−+0xf4·+0x168, −+0xf4·+0x16c, +0xf0) 的源域 +0xf0/+0xf4/+0x168/+0x16c 写方未证（+0x168/+0x16c 越过 0x164 记录界=E-0295 未决③ 残余新洞）。①FUN_6f19b660（整记录赋值算子）xrefs=记录整写站清单（含 CAMS→记录转换体定位）；②FUN_6f19a4c0（记录拷贝 ctor）xrefs=拷贝站清单；③FUN_6f837ce0 本体（CAMS 处理器——节点带 0xd4 步走查→记录转换分派）；④FUN_6f04f1e0 本体（FUN_6f04f200 柄核——frame+0x140 存的柄是否即记录对象本体）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "xrefs", "args": { "address": "0x6f19b660" } },
+    { "tool": "xrefs", "args": { "address": "0x6f19a4c0" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f837ce0", "0x6f04f1e0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f837ce0" } }
+  ]
+}
