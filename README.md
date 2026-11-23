@@ -2,21 +2,21 @@
 
 以原版 war3.exe 为唯一目标从零开发：完整还原功能、UI、操作及全部细节，客户端验收后再考虑服务端。只使用 REA 和原始文件解析数据，不使用视觉模型。
 
-当前处于 **P1 前端实装与 P2 本地对局链路整合阶段，尚不可完整游玩**（2026-11-17 状态快照）。已有资源解析、窗口输入、渲染、菜单、地图装载、世界帧驱动与脚本执行等模块及程序入口；局部实现与工程测试通过不代表完整客户端已还原或已通过原版一致性验收。
+当前处于 **P1 前端实装与 P2 本地对局链路整合阶段，尚不可完整游玩**（2026-11-23 状态快照；逐轮实况以[开发轨道](docs/TRACKS.md)「逐轮实况台账」所指四本台账末节为准）。已有资源解析、窗口输入、渲染、菜单、地图装载、世界帧驱动与脚本执行等模块及程序入口；局部实现与工程测试通过不代表完整客户端已还原或已通过原版一致性验收——**目前没有任何功能面通过原版一致性验收**（菜单像素面以用户 2026-11-22 目测「还是不对」为准）。
 
 当前实现与边界：
 
 - 基础设施：已实现 MPQ 读取与多种压缩解码、FDF 解析与帧树、字体与贴图处理、窗口输入及渲染等模块。
-- 启动与菜单：`game_client`（`--map` 缺席）与 `menu_preview` 共用 `war3::menuflow` 统一实现（2026-11-18 起）：boot→Title→MainMenu 纵向、15 屏支持域装配、完整键鼠链（命中/焦点/激活/切屏/退出链）、Title/MM 背景模型、音频编排、弹窗模态门、设置偏好持久化（Options OK→注册表写集）；单人五模式屏/局域网/Battle.net/Credits 的自然进入受证据阻塞（case 触发链未证，结构化登记不猜）。
-- 菜单外观尚未还原：TopLeft/TopRight/Logo 等模型层、逐帧字体选择、材质透明与动画求值仍有缺口；背景文件图元到设备枚举的映射待证。当前预览包的背景、文字和布局不具备原版一致性保证，详见 [菜单失真审计](.zcode/plans/menu-fidelity-audit-20261118.md)。
-- 本地对局：地图装载、世界入口、FrameDriver、HUD、JASS 编译/执行链已有实现，伤害与死亡等子系统部分落码。真实地图实体、地形、模型与相机整合、单位移动/寻路及完整对局生命周期仍未闭合。
-- 当前真实地图停点：Booty Bay 经生效资源覆盖链完成三份脚本加载、编译及 `config`，`main` 在未初始化槽位检查处受阻；入口返回脚本失败码 8，不进入对局帧循环。最小脚本的 GameTick 触发测试已通过，不能据此宣称真实地图可开局。
+- 启动与菜单：`game_client`（`--map` 缺席）与 `menu_preview` 共用 `war3::menuflow` 统一实现（2026-11-18 起）：boot→Title→MainMenu 纵向、15 屏支持域装配、完整键鼠链（命中/焦点/激活/切屏/退出链）、Title/MM 背景模型、音频编排、弹窗模态门、设置偏好持久化（Options OK→注册表写集）；单人五模式屏定时器回投（E-0270）、LAN 入口链（E-0271）与装载原语（E-0273）的静态触发链已定谳并部分消费；Credits 等其余 C 类屏仍待消费，Battle.net 连接链与网络态消息映射归 P3（结构化登记不猜）。
+- 菜单像素面尚未还原：菜单模型段表/混合通道/透视与材质透明、逐帧字体选择、动画求值已有消费落码，但与原版参考图仍有确定性差距（上方天空带与中带亮度/色相；按钮列位置与亮度同级）。原版菜单 view 基构造链（FUN_6f190210→FUN_6f0d2ad0）已体级取证——与我方构造公式逐元素等价，差异候选收窄为 up 源域值（E-0295 未决④）与非 view 域的 aspect 轴序勘误候选，消费刀未落（E-0295 增补注记五，菜单台账第 38 轮）；Title 屏装配面、Logo 落屏与 Options 面板真矩形沿留。用户 2026-11-22 目测「还是不对」；当前预览包的背景、文字和布局不具备原版一致性保证。基线审计见 [菜单失真审计](.zcode/plans/menu-fidelity-audit-20261118.md)，逐轮实况见[菜单对拍台账](.zcode/plans/menu-parity-ledger.md)。
+- 本地对局：地图装载、世界入口、FrameDriver、HUD、JASS 编译/执行链已有实现；运动执行、攻击、生产、采集、迷雾、录像回放等子系统部分落码，melee 116 名 native 武装审计归零（E-0278）。真实地图的完整对局生命周期、寻路（E-0261 调用面穷尽级负结论）、地形/模型/相机整合与对局画面呈现仍未闭合（世界场景 W3 进行中）。
+- 当前真实地图停点：melee 双图（(2)BootyBay.w3m、(4)LostTemple.w3m）headless e2e 在库——三文件编译→`config`/`main`（完成码 1）→开跑站→200 帧驱动，2.0s 补检定时器真 fire 且动作环全通无拒面，双跑 digest 全等（`melee_parity_e2e_b8`；对局台账 R8/R15）；开跑站为显式注入（E-0231 触发源未证），digest 只覆盖引擎可观察面、不含渲染与墙钟。DotA v6.83d 为非 melee 剧本，仅按实记录停点确定性（env 门控，不入常规套件预算）。完整对局生命周期与画面呈现仍未闭合，不能据此宣称真实地图可开局游玩。
 
-进度与未决项以 [页面/行为矩阵](docs/matrix.md)、[开发轨道](docs/TRACKS.md)及对应证据详情为准；当前地图脚本接线与验证记录见 [2026-11-17 任务记录](.zcode/plans/ev-script-bootstrap-20261117.md)。
+进度与未决项以 [页面/行为矩阵](docs/matrix.md)、[开发轨道](docs/TRACKS.md)及对应证据详情为准；对局链逐轮实况见[对局玩法台账](.zcode/plans/battle-parity-ledger.md)（脚本接线起点=[2026-11-17 任务记录](.zcode/plans/ev-script-bootstrap-20261117.md)），世界场景与音频资产分别见[世界场景渲染台账](.zcode/plans/worldrender-parity-ledger.md)与[音频资产台账](.zcode/plans/audio-asset-ledger.md)。
 
 开发入口：[AGENTS.md](AGENTS.md)；立项：[docs/PROJECT.md](docs/PROJECT.md)；证据索引：[docs/EVIDENCE.md](docs/EVIDENCE.md)（条目详情 [docs/evidence/](docs/evidence/)）；多窗提交纪律：[docs/COLLABORATION.md](docs/COLLABORATION.md)；证据库（REA 原始输出/解析产物，git 管理）：[evidence/](evidence/README.md)。
 
-多窗口并行开发共享同一工作树：每窗只提交自己完成且已验证的改动，禁止跨窗口提交；commit 前以 `git diff --cached --stat` 硬校验暂存清单。
+多窗口并行开发共享同一工作树：每窗只提交自己完成且已验证的改动，禁止跨窗口提交；提交走 `python -I scripts/window_stage.py commit`（临时 index），提交后以 `git show --stat` 核对清单，纪律见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。
 
 日常入口为测试、编译、成品打包；另有主菜单里程碑预览打包。Windows 用 PowerShell、macOS/Linux 用 shell（两者命令行为对应）：
 
