@@ -8,7 +8,11 @@
 //! [`evasion_check`]（FUN_6f46f3a0 能力链 best-rate+EvadeAttack 门+
 //! CAbilityEvasion 双门）×miss 三源 [`missed`]（FUN_6f6b7160：闪避→
 //! 第二判定〔体未取=沿留③〕→ChanceToMiss+高低地）×七槽契约常量
-//! （CAbility 基类三同体四覆写）。
+//! （CAbility 基类三同体四覆写）×攻击允许门（E-0257 增补四：
+//! 位组装 [`assemble_attack_bits`] FUN_6f691240+归一化
+//! [`normalize_attack_mask`] FUN_6f68c7b0+瀑布门 [`attack_gate_waterfall`]
+//! FUN_6f68aa30+自目标双旗 [`self_target_flag_a4`]/[`self_target_flag_12356`]
+//! ——武器槽选择体 FUN_6f479450 中游门族，槽选择全式行为=沿留）。
 //!
 //! 复用面（不重证）：护甲减伤公式/负护甲表/DamageBonus 乘法表=
 //! [`super::receive_damage`]（E-0240 消费侧同 asm）；RNG 核
@@ -201,6 +205,277 @@ pub fn missed(
     // 源③：随机门（FUN_6f675f70 随机值对 ChanceToMiss 常量的比较=
     // 调用方供给布尔）∧高低地比对 h1<h2。
     chance_to_miss_draw_ge && attacker_height < defender_height
+}
+
+// ===== 攻击允许门（E-0257 增补四：位组装 FUN_6f691240+归一化 =====
+// ===== FUN_6f68c7b0+瀑布门 FUN_6f68aa30+自目标双旗；2026-11-23 消费刀） =====
+
+/// 位掩码归一化体（FUN_6f68c7b0——瀑布门中游 callee；thiscall ECX=位串）。
+pub const FN_MASK_NORMALIZE: u32 = 0x6f68_c7b0;
+/// 自目标双旗判定体①（FUN_6f695270——槽选择 0x36 码驱动；
+/// receive_damage 侧同体以布尔显式供给消费〔E-0240 域〕不重写）。
+pub const FN_SELF_FLAG_A4: u32 = 0x6f69_5270;
+/// 自目标双旗判定体②（FUN_6f6952b0——槽选择 0xbc 码驱动）。
+pub const FN_SELF_FLAG_12356: u32 = 0x6f69_52b0;
+/// 双旗体公共前置查询（FUN_6f02a380(0)——体未取，非零态=显式供给）。
+pub const FN_FLAG_PREQUERY: u32 = 0x6f02_a380;
+
+/// 瀑布门尾体三件（体未取证——返回值经 [`AttackGateInputs`] 显式输入承载）。
+pub mod gate_tails {
+    /// 下一门（归一交后 0x7fe 段空臂——结构不可达注记见
+    /// [`super::attack_gate_waterfall`]）。
+    pub const FN_NEXT_690DD0: u32 = 0x6f69_0dd0;
+    /// 子门（param_1≠-1 时咨询；实参=param_2 目标+param_3/param_4 转发）。
+    pub const FN_SUB_68A650: u32 = 0x6f68_a650;
+    /// 资源门（目标在场时咨询；非零∧归一化位 0x400000 空→0xcd）。
+    pub const FN_RES_470A60: u32 = 0x6f47_0a60;
+}
+
+/// 位掩码归一化体（FUN_6f68c7b0 逐句——八段「段空→补默认位形」饱和展开）。
+///
+/// raw 八项 select 惯用式 `(-(段非空) & m) + b`，m=−b（mod 2^32）⇒
+/// **段非空贡献 m+b=0（2^32 截断）、段空贡献 b**；末项 `|原值`。
+pub fn normalize_attack_mask(mask: u32) -> u32 {
+    let mut out = mask;
+    // (段, 段空补位) 序=raw 项序；m 值入注记备勘。
+    if mask & 0x0300_0000 == 0 {
+        out |= 0x0100_0000; // m=0xff000000
+    }
+    if mask & 0x0001_f000 == 0 {
+        out |= 0x0001_f000; // m=0xfffe1000
+    }
+    if mask & 0xc000_0000 == 0 {
+        out |= 0xc000_0000; // m=0x40000000
+    }
+    if mask & 0x0c00_0000 == 0 {
+        out |= 0x0c00_0000; // m=0xf4000000
+    }
+    if mask & 0x3000_0000 == 0 {
+        out |= 0x3000_0000; // m=0xd0000000
+    }
+    if mask & 0x0000_07fe == 0 {
+        out |= 0x0000_000e; // m=0xfffffff2
+    }
+    if mask & 0x00c0_0000 == 0 {
+        out |= 0x00c0_0000; // m=0xff400000
+    }
+    if mask & 0x0030_0000 == 0 {
+        out |= 0x0010_0000; // m=0xfff00000
+    }
+    out
+}
+
+/// 攻击条件位组装体输入（FUN_6f691240 实参域；this=CAbilityAttack——
+/// 虚槽读值与 this 域值=宿主显式供给）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackBitsInputs {
+    /// vt+0x1c() 返回（目标域查询——与自域常量比较定分支）。
+    pub domain_query: i32,
+    /// FUN_6f667470() 返回（自目标域常量——运行期值显式供给）。
+    pub self_domain_constant: i32,
+    /// [this+8] 字节（bit3→0x200000/否则 0x100000——两支共用）。
+    pub byte_08: u8,
+    /// [this+0x248] dword（三位段旗源 0x20/0x8/0x80）。
+    pub dword_248: u32,
+    /// [this+0x33] 字节（'A'..'Z' 域检测）。
+    pub byte_33: u8,
+    /// [this+0x5c] dword（bit8=0x100→0x1000000 族）。
+    pub dword_5c: u32,
+    /// [this+0x24c] dword（自目标支原样 OR）。
+    pub dword_24c: u32,
+    /// vt+0x114() 返回（非自目标支原样 OR）。
+    pub vt_114_value: u32,
+    /// vt+0x13c() 返回（非自目标支非零检测→0x1000000 族）。
+    pub vt_13c_value: i32,
+}
+
+/// 攻击条件位组装体（FUN_6f691240 逐句——自目标大位串/非自目标小位串）。
+pub fn assemble_attack_bits(inputs: &AttackBitsInputs) -> u32 {
+    // [this+8]&8（两支共用）。
+    let bits_08 = if inputs.byte_08 & 8 != 0 {
+        0x0020_0000
+    } else {
+        0x0010_0000
+    };
+    if inputs.domain_query == inputs.self_domain_constant {
+        // 自目标支：[this+0x248] 三位段。
+        let seg = inputs.dword_248;
+        let t_0x20 = if seg & 0x20 != 0 {
+            0x2000_0000
+        } else {
+            0x1000_0000
+        };
+        let t_08 = if seg & 8 != 0 {
+            0x0800_0000
+        } else {
+            0x0400_0000
+        };
+        let t_80 = if seg & 0x80 != 0 {
+            0x8000_0000
+        } else {
+            0x4000_0000
+        };
+        // [this+0x33]∈'A'..'Z'（无符号域检——raw 有符号渲染按摘要 A..Z 判读）。
+        let az = if (0x41..=0x5A).contains(&inputs.byte_33) {
+            0x0040_0000
+        } else {
+            0x0080_0000
+        };
+        // [this+0x5c]&0x100→真值 0x2000000/否则 0x1000000（select 惯用式
+        // m=0x1000000/b=0x1000000——摘要漏 0x2000000 变体，勘正②）。
+        let m_5c = if inputs.dword_5c & 0x100 != 0 {
+            0x0200_0000
+        } else {
+            0x0100_0000
+        };
+        m_5c | bits_08 | inputs.dword_24c | t_0x20 | t_08 | t_80 | az
+    } else {
+        // 非自目标支：vt+0x114 原样 OR+vt+0x13c 非零→真值 0x2000000
+        // （同形 select——勘正③）。
+        let m_13c = if inputs.vt_13c_value != 0 {
+            0x0200_0000
+        } else {
+            0x0100_0000
+        };
+        bits_08 | inputs.vt_114_value | m_13c
+    }
+}
+
+/// 瀑布门目标面（param_2——[+0x60]&1 覆写门；句柄域不参判）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackGateTarget {
+    /// [target+0x60] 字节 bit0（置→param_1 覆写 0xf）。
+    pub byte60_bit0: bool,
+}
+
+/// 攻击允许位掩码瀑布门输入（FUN_6f68aa30——ECX/EDX 寄存器参+param_1..4
+/// 栈参；尾体三件体未取=返回值显式供给）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackGateInputs {
+    /// ECX=位组装产物（FUN_6f691240 返回——寄存器参，Ghidra cdecl 渲染
+    /// 不可见=E-0251 方学说）。
+    pub mask: u32,
+    /// EDX=旗（调用站来源未证——bit0 参与头门）。
+    pub flag_edx: u32,
+    /// param_1 目标族（-1=无族；目标旗覆写后=0xf——子门咨询门）。
+    pub family: i32,
+    /// param_2 目标（None=空——0xf 覆写门+子门转发+0xcd 前置）。
+    pub target: Option<AttackGateTarget>,
+    /// param_3/param_4（子门 FUN_6f68a650 转发实参——不透明承载）。
+    pub subgate_p3: u32,
+    pub subgate_p4: u32,
+    /// FUN_6f690dd0 返回值（下一门——结构不可达注记见函数文档）。
+    pub next_gate_6f690dd0: i32,
+    /// FUN_6f68a650 返回值（子门——family≠-1 时被咨询，非零即返）。
+    pub subgate_6f68a650: i32,
+    /// FUN_6f470a60 返回值（资源门——目标在场时被咨询）。
+    pub res_gate_6f470a60: i32,
+}
+
+/// 攻击允许位掩码瀑布门（FUN_6f68aa30 逐句；返回 0=允许）。
+///
+/// 头门：目标旗→family 覆写 0xf；(ECX|EDX)&1≠0 或 ECX&0x7fe==0→0xdd。
+/// 中游：`uVar3 = ECX ∧ 归一化`——归一化末项 `|原值` ⇒ **uVar3≡ECX 恒等**
+/// ⇒ 尾体 6f690dd0 臂与全部七个位段的变体值（0x74/0x96/0x9b/0x97/0x9d/
+/// 0x9e——变体判定位皆属其位段〔段 0x3000000=bits 24,25 含判定位
+/// 0x1000000=bit24〕）结构不可达，逐句保留（0x74=raw `(-c&0xffffffdc)
+/// +0x98`=−36+152=116——勘正①）；可达返回族=0/0xdd/0x98/0x5c/0x9c/
+/// 0x72/0xcd/子门值。位段序：0x3000000→0x300000→(ECX&0x1e 内进：
+/// 0xc000000→子门→0xc00000→0xcd→0x30000000→0xc0000000)→0。
+pub fn attack_gate_waterfall(inputs: &AttackGateInputs) -> i32 {
+    let mut family = inputs.family;
+    let mask = inputs.mask;
+    // [param_2+0x60]&1 → param_1=0xf。
+    if let Some(t) = inputs.target {
+        if t.byte60_bit0 {
+            family = 0xf;
+        }
+    }
+    // 头门（0xdd=无攻击能力位）。
+    if ((mask | inputs.flag_edx) & 1) != 0 || (mask & 0x7fe) == 0 {
+        return 0xdd;
+    }
+    let normalized = normalize_attack_mask(mask);
+    let u_var3 = mask & normalized;
+    // 下一门臂（结构不可达：头门已滤 0x7fe 空 ∧ uVar3≡mask）。
+    if (u_var3 & 0x7fe) == 0 {
+        return inputs.next_gate_6f690dd0;
+    }
+    // 位段一（0x3000000）。
+    if (u_var3 & 0x0300_0000) == 0 {
+        return if (mask & 0x0100_0000) != 0 {
+            0x74
+        } else {
+            0x98
+        };
+    }
+    // 位段二（0x300000）。
+    if (u_var3 & 0x0030_0000) == 0 {
+        return if (mask & 0x0020_0000) != 0 {
+            0x96
+        } else {
+            0x5c
+        };
+    }
+    if (mask & 0x1e) != 0 {
+        // 位段三（0xc000000）。
+        if (u_var3 & 0x0c00_0000) == 0 {
+            return if (mask & 0x0800_0000) != 0 {
+                0x9b
+            } else {
+                0x9c
+            };
+        }
+        // 子门（family≠-1——0xf 覆写后亦≠-1；非零即返）。
+        if family != -1 {
+            let v = inputs.subgate_6f68a650;
+            if v != 0 {
+                return v;
+            }
+        }
+        // 位段四（0xc00000）。
+        if (u_var3 & 0x00c0_0000) == 0 {
+            return if (mask & 0x0040_0000) != 0 {
+                0x97
+            } else {
+                0x72
+            };
+        }
+        // 资源门 0xcd（判据=归一化〔非 uVar3〕位 0x400000 空）。
+        if inputs.target.is_some()
+            && inputs.res_gate_6f470a60 != 0
+            && (normalized & 0x0040_0000) == 0
+        {
+            return 0xcd;
+        }
+        // 位段六（0x30000000）。
+        if (u_var3 & 0x3000_0000) == 0 {
+            return if (mask & 0x2000_0000) != 0 {
+                0x9d
+            } else {
+                0x5c
+            };
+        }
+        // 位段七（0xc0000000）。
+        if (u_var3 & 0xc000_0000) == 0 {
+            return if (mask & 0x8000_0000) != 0 {
+                0x9e
+            } else {
+                0x5c
+            };
+        }
+    }
+    0
+}
+
+/// 自目标双旗判定体①（FUN_6f695270 逐句：前置查询非零∧ECX==4）。
+pub fn self_target_flag_a4(prequery_nonzero: bool, ecx: u32) -> bool {
+    prequery_nonzero && ecx == 4
+}
+
+/// 自目标双旗判定体②（FUN_6f6952b0 逐句：前置查询非零∧ECX∈{1,2,3,5,6}）。
+pub fn self_target_flag_12356(prequery_nonzero: bool, ecx: u32) -> bool {
+    prequery_nonzero && matches!(ecx, 1 | 2 | 3 | 5 | 6)
 }
 
 #[cfg(test)]

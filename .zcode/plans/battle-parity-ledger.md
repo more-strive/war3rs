@@ -589,3 +589,45 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   瀑布门（FUN_6f68aa30 位段序）落 attack_exec/attack_chain——e0257j
   摘要即 oracle；尾体五小件（6f690dd0/6f68a650/6f470a60/6f185a40/
   6f6a0ad0）按需补证。
+
+### R26（2026-11-23 写码窗）E-0257 增补四消费——位组装+瀑布门行为落码
+
+- 盘点（四摘要 e0257g/h/i/j × attack_chain/attack_exec 现状——「证据已闭、行为码未落」清单）：
+  1. FUN_6f68c7b0 位掩码归一化体（e0257j raw 全式）——零常量零码 → **本刀**（瀑布门 callee）。
+  2. FUN_6f691240 攻击条件位组装体（e0257j raw 全式）——仅 FN_BITS_ASSEMBLER 常量+注记 → **本刀**。
+  3. FUN_6f68aa30 攻击允许位掩码瀑布门（e0257j raw 全式；尾体 6f690dd0/6f68a650/6f470a60 未取=显式输入承载）——仅 FN_ATTACK_GATE_WATERFALL+ATTACK_GATE_CODES 常量 → **本刀**。
+  4. FUN_6f695270/6f6952b0 自目标双旗判定体（e0257j raw 全式）——本体纯函数未转录（receive_damage 侧以布尔显式供给消费=E-0240 域，不重写）→ **本刀**（小件）。
+  5. FUN_6f479450 武器槽选择体全式（e0257i raw 在库）——行为未落=**沿留**（下一窗入口；本刀瀑布门即其中游门体）。
+  6. 效果装配族（构造器/拷贝体/两基体/公共尾/发布体 6f3ff2e0——e0257h/i/j raw 在库）——骨架级在档、行为未落=**沿留**（EffectBranch 红线维持）。
+- 证据契约：oracle=e0257j raw 六体伪码直算；摘要数值三处勘正登记（收尾入 e0257.md 消费注记）：
+  ①瀑布门位段一变体 0x9c→**0x74**（raw `(-c&0xffffffdc)+0x98`＝−36+152=116=0x74；0xffffffdc 非 ±4 对差）；
+  ②位组装自目标 0x1000000 族缺变体——raw select 惯用式 m=0x1000000/b=0x1000000→真值 **0x2000000**（[this+0x5c]&0x100 位）；
+  ③非自目标 vt+0x13c 同形→≠0 时 **0x2000000**。
+- 结构负观察（转录注记）：归一化末项 `|原值` ⇒ uVar3=mask∧normalized≡mask 恒等 → 尾体 6f690dd0 臂+全部七位段变体值（0x74/0x96/0x9b/0x97/0x9d/0x9e）结构不可达（变体判定位皆属其位段——段 0x3000000=bits 24,25 含判定位 0x1000000=bit24；盘点初记「位段一可达」为段位图手算滑位，当场勘正）；可达返回族=0/0xdd/0x98/0x5c/0x9c/0x72/0xcd/子门值。
+- 落码面（收尾补记）：attack_exec.rs 新节「攻击允许门」——
+  normalize_attack_mask（FUN_6f68c7b0 八段 select 惯用式解码：m=−b ⇒
+  段非空贡献 0/段空贡献 b+末项 |原值）/assemble_attack_bits
+  （FUN_6f691240 自目标大位串+非自目标小位串，A..Z 无符号域检按摘要
+  判读）/attack_gate_waterfall（FUN_6f68aa30：目标旗 0xf 覆写→头门
+  0xdd→归一化交→七位段序+内块 0x1e 门+子门/0xcd；尾体三件显式输入）/
+  self_target_flag_a4·12356（FUN_6f695270/6f6952b0）+常量锚四组；
+  attack_chain.rs ATTACK_GATE_CODES 勘正收窄（14→13：0xf/0x36/0xbc 移
+  注记=非本门返回，+0x74/0x98 raw 直算值）。
+- 验证：attack_chain_e0257_e0247 **24/24**（+r26 四向量组：归一化段补/
+  不动点/超集恒等、位组装自/非自目标+A..Z 边界、瀑布门全梯〔头门三态/
+  位段序/子门三态/0xcd 三反例/内块跳过〕、双旗体）；战斗域逐套件直跑
+  全绿=receive_damage 19+damage_native 12+battle_state 11+combat_rules
+  6+death_source 5+trigger_journal 5+melee_armed 3+melee_closure 1+
+  melee_e0278 11+melee_world_units 3；melee_parity_e2e_b8 3/3（双图
+  基线不回退）；evidence_index_format 5/5；cargo check --tests 零新警。
+- **全量 ./war3rs.ps1 test 未取得绿**（环境阻塞，如实登记）：LNK1104
+  杀软风暴 2026-11-23 晨活跃——deps exe 总数实测 2217→2178（**杀软在
+  隔离删除新链接 exe**⇒指纹失效⇒每轮全量重链⇒每轮随机死 1-7 个链接）；
+  ps1 整跑 10 次+--no-run 烧穿环 20+ 轮（-j2/-j1/逐套件单建——单建
+  100% 成功、整跑恒新死）无一次全绿；治本=target/ 杀软加白**仍待用户
+  手动**（在档 2026-11-16 基线注记同源）。全部运行日志留
+  .local/r26-e0257-gates/（full-test-run2..8/final2+norun-*/bd-*/）。
+- 未决：尾体三件（6f690dd0/6f68a650/6f470a60）+EDX 旗来源+
+  FUN_6f02a380 体+归一化寄存器 plumbing（asm 面——恒等破则变体臂复活）
+  ＝取证窗候选；武器槽选择体 FUN_6f479450 全式+效果装配族/发布体深域
+  =下一写码窗入口；备选 E-0292 未动（验证时间被环境风暴吃尽——留窗）。

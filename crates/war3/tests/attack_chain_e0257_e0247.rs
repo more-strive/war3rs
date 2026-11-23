@@ -850,7 +850,7 @@ fn r5_slot_select_assembly_bases() {
     );
 }
 
-/// E-0257 增补四：瀑布门+位组装+码族锚。
+/// E-0257 增补四：瀑布门+位组装+码族锚（r26 勘正后=raw 直算面）。
 #[test]
 fn r6_gate_waterfall_anchors() {
     use war3::world_runtime::attack_chain::{
@@ -858,10 +858,186 @@ fn r6_gate_waterfall_anchors() {
     };
     assert_eq!(FN_ATTACK_GATE_WATERFALL, 0x6f68_aa30);
     assert_eq!(FN_BITS_ASSEMBLER, 0x6f69_1240);
-    assert_eq!(ATTACK_GATE_CODES.len(), 14);
+    // 码族=本门全臂字面量（0xf/0x36/0xbc 非本门返回——0x74/0x98 勘正①入族）。
+    assert_eq!(ATTACK_GATE_CODES.len(), 13);
     assert!(
         ATTACK_GATE_CODES.contains(&0xdd)
             && ATTACK_GATE_CODES.contains(&0)
             && ATTACK_GATE_CODES.contains(&0xcd)
     );
+    assert!(ATTACK_GATE_CODES.contains(&0x74) && ATTACK_GATE_CODES.contains(&0x98));
+    assert!(!ATTACK_GATE_CODES.contains(&0x0f));
+}
+
+// ── E-0257 增补四消费（2026-11-23 写码窗：位组装+归一化+瀑布门+双旗） ──
+
+/// 归一化体（FUN_6f68c7b0）——oracle=raw 八项 select 惯用式手算：
+/// 段非空贡献 m+b=0（m=−b，2^32 截断）、段空贡献 b、末项 |原值。
+#[test]
+fn r26_mask_normalize_segments() {
+    use war3::world_runtime::attack_exec::normalize_attack_mask;
+    // mask=0：八段全空→八项默认位形全补。
+    // 0x01000000|0x0001f000|0xc0000000|0x0c000000|0x30000000
+    // |0x0e|0x00c00000|0x00100000：byte3=0x01|0xc0|0x0c|0x30=0xFD ⇒
+    // 0xFDD1F00E。
+    assert_eq!(normalize_attack_mask(0), 0xFDD1_F00E);
+    // 仅 0x7fe 段满：其余七段全补（0x7fe 并入）。
+    assert_eq!(normalize_attack_mask(0x7FE), 0xFDD1_F7FE);
+    // 全默认并集=不动点。
+    assert_eq!(normalize_attack_mask(0xFDD1_F00E), 0xFDD1_F00E);
+    // 逐段例（段 0x3000000=bits 24,25/段 0x300000=bits 20,21——补位
+    // 0x1000000/0x100000 各属其段，仅对侧位可观察「不补」）：
+    // 仅 bit25（段 0x3000000 非空）→不补 bit24。
+    assert_eq!(normalize_attack_mask(0x0230_07FE) & 0x0100_0000, 0);
+    // 仅 bit21（段 0x300000 非空）→不补 bit20；段 0xc00000 空→补全段。
+    let n2 = normalize_attack_mask(0x0220_07FE);
+    assert_eq!(n2 & 0x0010_0000, 0);
+    assert_eq!(n2 & 0x00c0_0000, 0x00c0_0000);
+    // 超集恒等（末项 |原值——瀑布门 uVar3≡mask 的结构前提）。
+    for x in [0u32, 0x7FE, 0x0220_07FE, 0xFDD1_F00E, 0xFFFF_FFFF] {
+        assert_eq!(normalize_attack_mask(x) & x, x, "x={x:#010x}");
+    }
+}
+
+/// 位组装体（FUN_6f691240）——oracle=raw 逐位手算。
+#[test]
+fn r26_assemble_bits_self_and_nonself() {
+    use war3::world_runtime::attack_exec::{assemble_attack_bits, AttackBitsInputs};
+    let base = AttackBitsInputs {
+        domain_query: 7,
+        self_domain_constant: 7, // 自目标支（vt+0x1c()==FUN_6f667470()）。
+        byte_08: 0,
+        dword_248: 0,
+        byte_33: b'A',
+        dword_5c: 0,
+        dword_24c: 0,
+        vt_114_value: 0,
+        vt_13c_value: 0,
+    };
+    // 自目标最小像：0x100000|0x10000000|0x4000000|0x40000000|0x400000
+    // |0x1000000 = 0x55500000。
+    assert_eq!(assemble_attack_bits(&base), 0x5550_0000);
+    // 满置像：[this+8]&8→0x200000；0x248 三段全置（0x20|8|0x80→
+    // 0x20000000|0x8000000|0x80000000）；'Z'→0x400000；[this+0x5c]&0x100
+    // →**0x2000000**（勘正②——摘要漏变体）；0x24c=0x30 原样 OR。
+    let full = AttackBitsInputs {
+        byte_08: 8,
+        dword_248: 0x20 | 8 | 0x80,
+        byte_33: b'Z',
+        dword_5c: 0x100,
+        dword_24c: 0x30,
+        ..base
+    };
+    assert_eq!(assemble_attack_bits(&full), 0xAA60_0030);
+    // A..Z 域边界（0x41/0x5A 内→0x400000；0x40/0x5B 外→0x800000）。
+    let mut edge = base;
+    edge.byte_33 = 0x40;
+    assert_eq!(assemble_attack_bits(&edge), 0x5590_0000);
+    edge.byte_33 = 0x5B;
+    assert_eq!(assemble_attack_bits(&edge), 0x5590_0000);
+    edge.byte_33 = 0x5A;
+    assert_eq!(assemble_attack_bits(&edge), 0x5550_0000);
+    // 非自目标支：0x100000|vt114|（vt13c≠0→**0x2000000**〔勘正③〕）。
+    let mut non = base;
+    non.domain_query = 8;
+    non.vt_114_value = 0x0008_0000;
+    non.vt_13c_value = 5;
+    assert_eq!(assemble_attack_bits(&non), 0x0218_0000);
+    non.vt_13c_value = 0;
+    assert_eq!(assemble_attack_bits(&non), 0x0118_0000);
+    non.byte_08 = 8;
+    assert_eq!(assemble_attack_bits(&non), 0x0128_0000);
+}
+
+/// 瀑布门（FUN_6f68aa30）全梯——oracle=raw 位段序直算（勘正①=0x74 锚）。
+#[test]
+fn r26_gate_waterfall_full_ladder() {
+    use war3::world_runtime::attack_exec::{
+        attack_gate_waterfall, AttackGateInputs, AttackGateTarget,
+    };
+    let g = |mask: u32,
+             flag: u32,
+             family: i32,
+             target: Option<AttackGateTarget>,
+             sub: i32,
+             res: i32| {
+        attack_gate_waterfall(&AttackGateInputs {
+            mask,
+            flag_edx: flag,
+            family,
+            target,
+            subgate_p3: 0,
+            subgate_p4: 0xffff_ffff,
+            next_gate_6f690dd0: 0xEE,
+            subgate_6f68a650: sub,
+            res_gate_6f470a60: res,
+        })
+    };
+    let no_target = || None;
+    let plain_target = || Some(AttackGateTarget { byte60_bit0: false });
+    // 头门 0xdd：bit0（ECX|EDX）或 0x7fe 段空。
+    assert_eq!(g(0x0100_0000, 0, -1, no_target(), 0, 0), 0xdd, "0x7fe 段空");
+    assert_eq!(g(0x7FF, 0, -1, no_target(), 0, 0), 0xdd, "ECX bit0");
+    assert_eq!(g(0x7FE, 1, -1, no_target(), 0, 0), 0xdd, "EDX bit0");
+    // 位段一（0x3000000=bits 24,25 空）→0x98；变体判定位 bit24∈段 ⇒
+    // 0x74=结构死臂字面量（值锚在 ATTACK_GATE_CODES/r6——位段序证伪向量：
+    // bit24 置位=段非空→位段一不触发，落位段二）。
+    assert_eq!(g(0x7FE, 0, -1, no_target(), 0, 0), 0x98);
+    assert_eq!(g(0x7FE | 0x0100_0000, 0, -1, no_target(), 0, 0), 0x5c);
+    // 位段二（0x300000 空）→0x5c（0x96=死臂字面量）。
+    assert_eq!(g(0x7FE | 0x0200_0000, 0, -1, no_target(), 0, 0), 0x5c);
+    // (ECX&0x1e)==0 → 内块整体跳过→全段过=0（0x7E0=0x7fe 减 bits1..4）。
+    assert_eq!(g(0xFFF0_07E0, 0, -1, no_target(), 0, 0), 0);
+    // 位段三（0xc000000 空，bits26/27 清）→0x9c（0x9b=死臂）。
+    assert_eq!(g(0xF230_07FE, 0, -1, no_target(), 0, 0), 0x9c);
+    // 子门：family≠-1 时咨询、非零即返；-1 不咨询。
+    let full = 0xFFF0_07FE;
+    assert_eq!(g(full, 0, 0, no_target(), 0x77, 0), 0x77);
+    assert_eq!(g(full, 0, 0, no_target(), 0, 0), 0, "子门零→续走全过");
+    assert_eq!(g(full, 0, -1, no_target(), 0x77, 0), 0, "family=-1 不咨询");
+    // 0xf 覆写：目标 [+0x60]&1→family=0xf≠-1→子门咨询。
+    assert_eq!(
+        g(
+            full,
+            0,
+            -1,
+            Some(AttackGateTarget { byte60_bit0: true }),
+            0x55,
+            0
+        ),
+        0x55
+    );
+    // 位段四（0xc00000 空，bits22/23 清）→0x72（0x97=死臂）。
+    assert_eq!(g(0xFF30_07FE, 0, -1, no_target(), 0, 0), 0x72);
+    // 资源门 0xcd：目标在场∧资源门非零∧**归一化** bit22 空（byte2=0xB0：
+    // bits 20,21 置过位段二+bit23 置段 0xc00000 非空→T7 零贡献→bit22 维持空）。
+    assert_eq!(g(0xFFB0_07FE, 0, -1, plain_target(), 0, 1), 0xcd);
+    // 反例：mask bit22 置（byte2=0xF0）→归一化 bit22 置→0xcd 关→全段过。
+    assert_eq!(g(0xFFF0_07FE, 0, -1, plain_target(), 0, 1), 0);
+    // 反例：资源门零。
+    assert_eq!(g(0xFFB0_07FE, 0, -1, plain_target(), 0, 0), 0);
+    // 反例：目标缺席。
+    assert_eq!(g(0xFFB0_07FE, 0, -1, no_target(), 0, 1), 0);
+    // 位段六（0x30000000 空）→0x5c（0x9d=死臂）。
+    assert_eq!(g(0xCFF0_07FE, 0, -1, no_target(), 0, 0), 0x5c);
+    // 位段七（0xc0000000 空）→0x5c（0x9e=死臂）。
+    assert_eq!(g(0x3FF0_07FE, 0, -1, no_target(), 0, 0), 0x5c);
+    // 全段过=0。
+    assert_eq!(g(0xFFF0_07FE, 0, -1, no_target(), 0, 0), 0);
+}
+
+/// 自目标双旗判定体（FUN_6f695270/6f6952b0）。
+#[test]
+fn r26_self_target_flags() {
+    use war3::world_runtime::attack_exec::{self_target_flag_12356, self_target_flag_a4};
+    assert!(self_target_flag_a4(true, 4));
+    assert!(!self_target_flag_a4(false, 4), "前置查询零→false");
+    assert!(!self_target_flag_a4(true, 5), "ECX≠4");
+    assert!(self_target_flag_12356(true, 1));
+    assert!(self_target_flag_12356(true, 2));
+    assert!(self_target_flag_12356(true, 3));
+    assert!(self_target_flag_12356(true, 5));
+    assert!(self_target_flag_12356(true, 6));
+    assert!(!self_target_flag_12356(true, 4), "4 归 a4 体");
+    assert!(!self_target_flag_12356(false, 1));
 }
