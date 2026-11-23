@@ -138,3 +138,18 @@ win32" --test font_emit_e0224 --test font_atlas_e0224 --test font_kern_e0234
 ③ 首帧 dump 非确定——像素面验收须先定确定性取帧口径。④ 默认门禁不覆盖预览
 包特性集——是否纳入门禁归用户裁决。⑤ 任务书所称 aspect 轴序修正 `a4b6b4b8`
 /第 38 轮/「文档账目窗记录」不在本仓——如确有其物须先落 main 再复验。
+
+## 收班补记（2026-11-23 深夜）
+
+- 提交：主笔 `261f7341`（本记录+台账第 39 轮+材料包三件）+ 勘正笔
+  `39b61e06`。主笔把验收材料包的 CRLF 检出形整文件入库（该文件入库 blob
+  自建档即 LF）→ 主笔内此文件 diff 呈 +117/−91 整重写；勘正笔以 LF 形
+  重装同内容，对 `fb8c2d82` 净差回到 +32/−6，盘面同步为 blob 字节。
+- 提交间隙他窗落 6 笔纯 docs（`b0273774`/`b7d372b8`/`ce131ccc`/`349a0b09`
+  TR-* 瘦身、`aa1733f8` matrix、`aa577a2f` gaps 表），本窗文件零卷入；
+  `attack_chain.rs`/`attack_exec.rs` 在途改动=r27 消费窗活笔（22:51），
+  未消费未触碰。**代码面自 `fb8c2d82` 后零变化 ⇒ 预览包
+  （source-commit fb8c2d82）即当前 main 代码之包。**
+- 产物留存：`.local/menu-baseline-20261123/`（帧×6、参考解码件、四脚本、
+  各步 log/exit/meta、exe-relink-A/B 样本、manifest.prev.txt、两个提交
+  消息件、台账第 39 轮底稿）；`dist/menu-preview/` 终态见 B 节。
