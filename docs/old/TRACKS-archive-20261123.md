@@ -622,3 +622,32 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 - **2026-11-18 E-0269 补消费刀（写码窗 w8·JASS 执行桥/地图引导轨道，纯消费零新 job）**：LT 解锁=`NewSoundEnvironment` 记录臂（§7 两调用薄包装，无门无返回）→Lost Temple main 完成码 1（doo 113=4 sloc+109+起始 12=121，环境串解析 "Default"，再调零副作用）；`GetAIDifficulty` 臂（E-0253 §6 `[player+0x26c]` 读=显式输入 `ai_difficulties`，解析失败 0）→审计台账 **91/25/0**（NotInTable 恒 0）；**自然入口零注入面** e2e（slot state/race/version 全宿主初值→main 码 1 但 StartingUnits 槽门不命中=59，与注入面 71 分别验收，缺口归手交接）；ForGroup 回调边界补测（回调内 DestroyGroup 不中断快照迭代/嵌套 ForGroup 计划入队尾〔引擎 native 内同步的时序差异沿留〕/无效组与 force 句柄 miss 静默/ctx 槽 11 accessor）；tests world_formation 4/4+world_read_units 5/5+melee_world_units 3/3+jass_enum_rng 19/19；取证交接清单见任务档 `.zcode/plans/w8-p3-arm-consume-20261118.md`（会话域自然供给/E-0253 未决⑫⑰⑱/boolexpr vt+0x78/RNG 种子/IsUnitType 特例）；消费注记=e0269.md 注记五。
 - **2026-11-18 E-0257/E-0247 攻击执行链接线刀（写码窗 w10·战斗执行链，纯消费零新 job）**：`world_runtime/attack_chain`——五通道计时域+重调度站四体转录（FUN_6f509f90→A,D,C,B〔E 不动〕/6f50a010→A,E/6f50a080→A/6f50cfa0→A,D,C,B,E；对象在位门 owner+0x1e8/+0x1ec 逐站）×命中站 caseD_1 全式（目标解析〔掩码对+flag0x200〕→miss 三源→MissText/弹道 journal〔fourCC+FUN_6f66ea60(1) 类型选择〕→应用门〔FUN_6f6620e0 体未档=显式输入〕→掷算〔base=DAT_6fbb81d8 与 cap 同源〕→伤害包〔**dt=0x10 字面量≠DT_BIT_ARMOR(0x2)⇒已登记管线攻击包不进护甲公式支**——护甲生效站疑=应用门未决〕→承伤管线单一源→死亡跨越 0.1f 门）×死亡处理七步（E-0264 面⑤ callee 级：赏金门 +0x19&0x800/资源支 &0x200/life 归零=FUN_6f03afb0 直写/订单队列移除 FUN_6f24bec0/造尸 kind 0x502/腐化就绪位 0x200 同 dword 单源/三键发射契约引擎序——真分发归 tick_exec::emit_unit_death）+begin_decay（FUN_6f67e8c0 独立站=unit_decay 直通）；武器 2/3/5/6/7/8=结构化 Unsupported（沿留⑤）、stop/replace=结构化拒（沿留⑨）、追击=移动接口边界行（距离门站未证）；attack_exec 补 PartialEq derive 一行；attack_chain_e0257_e0247 14/14+同域 8 套件全绿+全量 253 套件 0 败+build 0；剩余取证八项（五通道列名对位/fire→Execute 挂接链/距离门/应用门体等）在任务档 `.zcode/plans/attack-chain-w10-20261118.md`。
 - **2026-11-17 E-0269 已闭合挂号（取证窗 ev-p3-arm·R3 线D：melee 正常初始化武装链，纯取证零码；19 job 热桥 driver 24588+零桥语料探针双跑同哈希 3b5438f6；让号记录=开工核 spool E-0268 已被 terrain 窗在途，让出取 E-0269）**：**①点火链定谳（语料三图接线逐字全同）**=main→InitCustomTriggers（CreateTrigger+TriggerAddAction **零事件**）→RunInitializationTriggers→ConditionalTriggerExecute→**TriggerEvaluate（零条件）→TriggerExecute**——melee 武装唯一门=零条件评估真，不经 timer；LT 停点=main call[2] NewSoundEnvironment。**②kind 域收口至静态极限**：ctor FUN_6f277600 全写值（vt 0x6f975340 唯一写站 0x6f277661；三侵入链表头 {self,~self}；**+0x48/+0x64=嵌入 IntMini 对象** vt=0x6f96fd88 {0,−1,−1}）；InstanceGenerator<CTriggerWar3> vt 0x6f975330 三槽生命周期；折算环根 kind 读 +0x48 单元/七槽跳表 dump（0·2 直返/1 取反/3 差异/4·6 与升/5 或非升）/**零条件 AND∈{2,6} 空=真**；fire 门=+0x64 kind≠0（asm 钉）；TriggerEvaluate null→false；IntMini attach 写方=运行期域对象 slot17 单点（静态死路钉界+消费桥=零条件 AND true）。**③组枚举全闭**：6f211410 空间查询（[代理+0x44] 类型过滤+0x14fd0000 基掩码+CProximityMap 域）+ForGroup 跳板 ctx 压槽10+**GetEnumUnit=ctx 槽10 读回（17B 字节解码）**+快照收集 6f275d90+早退面。**④软浮点/RNG**：Sin/Cos 核唯一差异=象限+1、系数对表 0x6f953fc4 dump（4104B）；Atan2/Sqrt 核形+常数；**RNG 单例=*0x6fbc5fb0**+表 1088B dump+GetRandomReal 终值 asm 全录（E-0253⑥⑦收口）。**⑤LT 停点勘误定案**：本机自产复跑 chain_hash=0x63a3963d+BLOCKED NewSoundEnvironment@0x6f1f15b0（K⑥「码1/0xda9fd8」不可复现，e0211.md 勘误已回写）；NewSoundEnvironment=两调用薄包装（串访问+声音域记录面）。**⑥U-B4 分母裁决=116 名**（71+46 EXTRA 全表）；GetTrainedUnit/GetSoldUnit 锚有效销案（E-0253 §10 勘误候选销）+RemoveLocation/PauseTimer 体。未决①..⑧见 e0269.md；详 e0269.md+ev-p3-arm_master.txt（双跑 d1489a16）+任务档 `.zcode/plans/ev-p3-arm-e0269-20261117.md`。
+
+## 轨道总览与维护纪律（重写前原文）
+
+原 `docs/TRACKS.md` 行 16–17 与行 24–38（基线 fb8c2d82）。2026-11-23 按各轨道节当前事实重写；旧行原样留档。
+
+### 轨道总览（重写前）（原行 24–38）
+
+（原行 24–38）
+| 轨道 | 主线映射 | 现状一句话（2026-11-11 快照） |
+|---|---|---|
+| TR-SHELL 启动链（壳） | P1 | 静态面/装载链/门控全落码；壳行为面余运行期取证 |
+| TR-STORM MPQ/Storm 资源 | P1 基建 | 查档/解密/装载序产品化；嵌套挂载运行期面沿留；**R1 定案（E-0218）+定位刀已落码 2c88cf7** |
+| TR-FDF FrameDef/FDF 体系 | P1 | 解析五面全落码；控件契约与值→字段写面待写码（**TEXT 族 12 字段已落码（E-0236 消费刀 2026-11-16；四 Pending 闭+E-0275 消费刀 2026-11-18）**） |
+| TR-GLUE 屏幕族 | P1 | 两屏+单人+netsetup+bnet 静态面落码；case 第三刀就绪 |
+| TR-WIN 窗口/消息/输入 | P1 | wndproc/泵/观察者/输入门禁全落码；通知槽面待取证 |
+| TR-PREFS 偏好/设置 | P1 | 全链落码（读表/应用分发/S0 消费）；运行期缓存面未证 |
+| TR-RENDER 渲染线 S* | P1-P2 | S0/S1 已验证；**S2 布局+帧树呈现首刀已落码（E-0216 d8cb673）**；D3D9 后端收口面就绪 |
+| TR-FONT 字体线 | P1 | 装载序/消费链落码；**栅格刀已落码（E-0217 ac03c93，fontraster 门）**；**E-0236 消费刀已落码（chain/textblock/metrics/text_apply，2026-11-16）** |
+| TR-AUDIO 音频线 | P1-P2 | 查找/播放静态面落码；动态面归资产链联动 |
+| TR-ASSET 资产装载链 | P1-P2 | 证据面五刀铺齐+**静态面首刀 E-0157 落码（assetreg.rs）**；余运行期面待取证 |
+| TR-SAVE 存档线 | P2 | 读侧全链落码；写侧落盘面待写 |
+| TR-NET 客户端联网表面 | P3 | netsetup+bnet 静态面落码；运行期面后置 |
+| TR-HARNESS 动态验收 | 横切 | E-0107 首版交付；真机开窗/呈现消费方待接 |
+
+### 维护纪律（改写前两行）（原行 16–17）
+
+（原行 16–17）
+- 取证窗登记新 E-ID：在对应轨道节「挂号」（范围/队列/认领三处同步）。
+- 写码窗收刀：可写刀 → 已落码移行，与 `docs/EVIDENCE.md` 开发列同一动作联动更新。
