@@ -1,0 +1,23 @@
+{
+  "_": "E-0300 增补四 job j（w41 R8，2026-11-23）：复核勘误候选⑿「装载形态原点常量」——伪码全在库（e0212d15c/d、e0249a/b/c/d、e0252f、e0298c）不重投，仅补 asm：tile 装载体 6f733490（逐记录循环内两次 6f7712e0 的 x87 实参=疑点）/tile 字段读体 6f743820·6f7438d0/float→int64 6f7712e0/世界 xy 读方 6f7441f0·6f725fe0·6f722900·6f729920/高度读出 6f7279d0·6f727a80·6f71f0c0。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f733490"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f743820"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7438d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7712e0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7441f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f725fe0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f722900"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f729920"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7279d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f727a80"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f71f0c0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f733490"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7712e0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f733490"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f743820"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f7438d0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f7712e0"}}
+  ]
+}

@@ -1,0 +1,167 @@
+# E-0300 增补四摘要：W3 契约洞清单收口班（w41 R8，2026-11-23）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 桥：共享驱动恢复（冷开 520286ms，pid 30856，rea 6.8.0/Ghidra 12.1.4）后 10 发全热秒回；
+#     210 调用零 isError 零空结果，subject digest 全发=e04d1716…。
+# 双跑：job k 八关键体 asm 与首轮规范化摘要哈希 8/8 ALL-MATCH。
+# 本摘要自足：消费窗不回读 raw 即可落码；逐体伪码/汇编全文见 evidence/raw/ 十份。
+
+== 范围声明 ==
+任务书所引「增补三/M 未决项清单/⑾⑿ 编号/台账 w41 R6·R7/地面游程带已落码」在本机
+main（==origin/main，2026-11-23 20:46 fetch 无新提交）、stash、worktree、悬空提交、
+其他克隆与全部可达存储均不存在。本班按任务书给出的具体函数地址执行；「六项清单」
+编号为本班重建，与缺失底稿的对应关系以函数地址为准。
+
+== raw 清单（sha256 全 64 位见 e0300.md 增补四表） ==
+e=cliffclassify  f=lrs-clifftype  g=tiletable-letter  h=pruntime-src
+i=fmt-apply  j=loadform-origin  p=band-datasrc-probe  q=passb  k=double  r=orient-table
+
+== K：角记录 +8 高 nibble 分类体四件+写方链（asm 级全钉） ==
+FUN_6f72e390(c,r,mode,*oc,*or) thiscall RET 0x14：
+  角偏移表 DAT_6fa583c4={0,1,0,1}/DAT_6fa583d4={0,0,1,1}（本 cell 四角）逐试：
+  域门(0≤c'<W ∧ 0≤r'<H) ∧ FUN_6f72e020(c',r')≠0
+  ∧ (mode==0 ∨ FUN_6f732fa0(c',r')==0)；命中回填返 1。
+FUN_6f72e020(c,r)=cliff cell 门：四角经 FUN_6f726e80 分类，任一 'R'/'S' 即真。
+FUN_6f732fa0(c,r)=复杂 cliff 门：FUN_6f726e20 四字方位串中 'R'(+1)+'S'(+2) 计数>1。
+FUN_6f72e210：同环+FUN_6f72cf30(邻)≠0 门。FUN_6f72cf30=cell 角0 层(rec byte10&0xf)
+  与其余三角（偏移 (1,0),(0,1),(1,1)）任一不同（层差/水边界 cell）。
+FUN_6f72e290：同环+邻 cell rec+0xc bit3 门。
+FUN_6f7262b0(c,r,*min,*max)=本 cell 四角 byte10&0xf 的 min/max（两两分支非排序）。
+写方 FUN_6f741980 asm 分支表：
+  cliff 邻 → FUN_6f726c70(邻)：自身+四正交邻 cliff cell 的全部角中 byte10&0xf 最大者
+    的 byte10>>4；非 cliff/方位门不过=0xf。
+  水邻 → FUN_6f725350(邻)：cell 四角中首个高 nibble≠0xf 者的 byte10>>4（全 0xf 则
+    5×5 邻域回退扫描；miss=0+报错）；副出参=byte9>>5（变体）。
+    +FUN_6f7262b0 min/max 比对得 local_18。
+  bit3 邻 → 本记录 byte10>>4。
+  终段：值≥ctx+0x130（ref 计数，无符号 JC）→rec[8]|=0xe0；否则
+    ECX=[ctx+0x134]+值×0x150（w3e ref 集 0x150B 条目）→FUN_6f725520
+    （thiscall=条目首 dword：FUN_6f17a710 名哈希+缓存链查；
+     miss→FUN_6f7013f0=CCliffDB 单例惰建（DAT_6fbed490←FUN_6f6bf6f0，
+     PDB 锚 WEUtilities.cpp:0xd63）+FUN_6f7190b0 行构造
+     〔四 0x104 串槽 @+9/+0x4a/+0x8b/+0xcc dwords，6f6c8430/6f6c8330/
+       6f6df090/6f6c8310 填充〕）
+    →EAX==0x48544f4e('NOTH')→rec[8]|=0xf0；
+    否则 fourcc=[记录+0x1c 或 +0x20]（local_18 选槽）→FUN_6f722f10(fourcc,1)
+    （thiscall RET 0x8：ctx+0xf4 句柄表 0x10 步线性扫；miss∧param_2≠0→
+      FUN_6f713e40 插入〔FUN_6f7274a0→FUN_6f713e90(ctx+0x1c,0)→尾槽=id〕返新索引）
+    →rec[8]=(idx&0xf)<<4 | rec[8]&0xf。
+⑾ 收口：+8 高 nibble=ctx+0xf4 tile 句柄表下标（与地面 tile 同表）；哨兵 0xf='NOTH'
+  fourcc、0xe=越界/缺记录；变体旗=byte9>>5。
+
+== L：L/R/S 判定链（返回值 asm 钉定） ==
+FUN_6f727010(c,r) RET 0x8 返回 {−1,0,1,2}：
+  非 cliff 角(rec+0xc&2==0)→−1；FUN_6f72d1d0≠0（高侧）→0；
+  3×3 邻域全在且全层同（spread==0）→−1；cliff 层差>1→−1；
+  A=左右邻对(c±1,r) 双 cliff 且层异；B=上下邻对(c,r±1) 同；
+  A∧B→spread≤1?2:−1；A⊕B→spread≤1?1:−1；¬A∧¬B→全9 在?2:0。
+  语义={−1 不适用，0 高侧，1 直边中点，2 拐角}。
+FUN_6f72d1d0(c,r)：非装载∧rec+0xc bit11→缓存 (>>10)&1；慢径=四对角 cell（cliff 角）
+  byte10&0xf 的 min/max→本角层==max；写回 bit10/bit11 缓存。
+FUN_6f726e80(c,r) 角分类字符：非 cliff→'A'(低)/'B'(高)；cliff：高侧→'H'；
+  6f727010→0='L'，1='R'，2='S'，其他='!'。
+FUN_6f726e20(c,r,out4) 方位串={(c,r+1),(c+1,r+1),(c+1,r),(c,r)}。
+FUN_6f726f10(c,r,gate) RET 0xc：'H'∧gate→128.0；'R'→64.0；'S'→FUN_6f71cc30
+  ∈{0,1,2}→{32,96,64}；其余 0.0。乘数钉值 0x6f950d88=0.5、0x6f9517a0=0.25、
+  0x6f9654a0=0.75、基 0x6fb6a6a4=128.0。
+FUN_6f71cc30：仅 6f727010==2 继续；3×3 全角字符→四角位 {0,2,6,8} 计 'L'/'H'；
+  {L=1,H=3}/{L=2,H=2}/{L=3,H=1} 三型经映射表（0x6fa59590={0,0,0,2}、
+  0x6fa595a0={2,0,2,2}）模式比对→{−1,0,1,2}。E-0249 'S' 三档 32|96|64 asm 闭环。
+FUN_6f733040(c,r,&idx)：cliff cell+方位串→0x6fa58408 起 16×0x18 表线性匹配。
+  表钉值：模式 {HRAA,RHAA,AARH,AAHR,AHRA,ARHA,HAAR,RAAH}+B 变体 {HRAB,RHBA,
+  BARH,ABHR,BHRA,ARHB,HBAR,RABH}；每条 {4B 模式，4B 镜像串('R'→'L')，
+  4×{−1,0,1} 偏移}——E-0300 H 方位偏移表 0x6fa58418/41c 即表内偏移字段。
+
+== M：字母路径与 FUN_6f6fe930 ==
+FUN_6f6d1860(letter)：FUN_6f6cffa0() 行数→this+0x1d4 行表（0x41 步）线性扫
+  行首字节==letter→行号/−1（CTerrainDB=Terrain.slk）。
+FUN_6f6d18d0(rowIdx,&out)：全行环 FUN_6f6cabe0+FUN_6f6d1810→同首字母行的
+  4CC id 收集进 Tempest 数组 {count@0,idx@4,ptr@8,cap@0xc}（pow2 增长/64 上限）。
+callers：6f72f640←{6f729260,6f733230,0x6f73d6f0}；6f6d1860←{6f6d1810,6f6f0bc0,
+  6f72f640}；6f6d18d0←{6f6bffa0（CTerrainDB ctor）,6f722f80,6f72f640}。
+FUN_6f6fe930=纹理对解析器（非装载核）：ECX=名对象，EDX/[EBP+8]=双出参；
+  缓存 FUN_6f197800（名对象 vt+0xc/vt+0x10）→miss：DAT_6fb6a4f4==0→
+  FUN_6f197890（vt+8+FUN_6f1978c0）否则 FUN_6f70a180（FUN_6f197830/6f6f30c0
+  注册表路径+stpl 名池 Ordinal_590/507）→成功 FUN_6f197ab0（Ordinal_403 释放）。
+  xrefs={0x6f6d1720,0x6f6ebc20,0x6f6ecc70}；DAT_6fb6a4f4 引用六站（0x6f6e/6f6ec 带）。
+E-0300 事实⑤勘误：FUN_6f6c8d00 非「cliff 模型装载核」——4CC→5 字节串助手
+  （四字节+NUU），callers=0x6f6c5/63 读体带；cliff 装载带真装载仍走
+  FUN_6f713fa0（查重）+FUN_6f7029a0（纹理缓存装载）。
+
+== N：P 运行期源 ==
+FUN_6f0e4f00=7B thiscall `MOV EAX,[ECX+0xd4]; RET`=设备 +0xd4（mip 钳制域，
+E-0252 既档）getter；唯一 caller FUN_6f0e2e80（纯尾包装）。
+
+== O：fmt=0/2 应用侧（绑定块→设备纹理级→GL 混合） ==
+FUN_6f704970 asm：写 0x6fbedb08 六 dword 块 {b08=EDX, b0c=1, b1c=fmt(param),
+  b14=ECX}→FUN_6f0e34b0（设备单例槽 38 纯虚分派，ECX=块址；三表槽 38 同体
+  0x6f0e5840，字节钉值）→FUN_6f0e5840：块拷 device+0x38c..0x3a0（SoA：
+  mode[0]=b0c≡1、mode[1]=b10、tex[0]=b14、tex[1]=b18）vs 镜像 0x508 比对→脏旗
+  0x520。b10/b18 xrefs 空=无静态写方（二级纹理单元恒禁用）。
+FUN_6f704950 后半：FUN_6f0e3710(DAT_6fb6a508=−1)→FUN_6f0e6530(通道1,−1)→
+  FUN_6f0e53e0 渲染态通道 1 行复位 −1（材质色缓存失效，E-0274 通道域对合）。
+消费端 FUN_6f0eb230 asm：门 [0x520]∨FUN_6f0e5220(块)（min(级数,2) 级
+  mode≠0∧tex≠0∧[tex]≠0 才过）；逐级 mode==0→glDisable(0xde1)+
+  glDisableClientState(0x8078)；否则 vt0(tex)+glBindTexture([tex+0x30])+
+  glTexEnvi(0x2300,0x2200,(mode!=1)+0x2100)（==1→MODULATE 其余 DECAL）。
+尾段 [块+0x14]=b1c=fmt：==0→glDisable(0xbe2)；≠0→glEnable(0xbe2)+
+  glBlendFunc(src=DAT_6fb66c30[fmt], dst=DAT_6fb66c48[fmt])+FUN_6f0e5200(fmt)
+  →glAlphaFunc。表钉值 src={1,0x302,0x302,0x302} dst={0,0x303,0x303,0x1}：
+  fmt=1→(ONE,ZERO)；2→(SRC_ALPHA,ONE_MINUS_SRC_ALPHA)；3→(SRC_ALPHA,ONE) 加性。
+  ⇒ fmt=混合档（0=禁混合）。
+四带实参（asm）：cliff 纹理面 6f704950(fmt=2, ECX=[组], EDX=0)；过渡带
+  fmt=param_2=FUN_6f737860 逐条目 {首 0/后续 2}——fmt=0/2 真源（首条目不混合、
+  后续条目 α 混合）；层环 fmt=[层表+0x154+idx×0x17c]、EDX=[层表+0x158+idx×0x17c]
+  （层表条目新字段 +0x158）；水面带无 6f704950 调用，绘制站点
+  6f705090(idx=[vc+0x84], stat=2, conv=0, −1) ECX=3/EDX=[vc+0x80]——
+  E-0300 事实②「vc+0x84=水面纹理」勘正=elements idx、vc+0x80=count 门。
+FUN_6f197840=2B getter [ECX+0xc]（tex[0] 池柄）。
+
+== P：⑿ 装载形态原点常量→翻案定谳（asm 级） ==
+FUN_6f733490 循环内（v>10 支）：DIV [width]→col/row→(MOVD+CVTDQ2PD+0x6f9517c0
+修正表{0,2^32})→CVTPD2PS→×[0x6f95d80c=128.0]→+[origin_x 局部]→+
+[0x6fa5954c=32768.0]→×[0x6f952108=0.0078125]→FUN_6f7712e0（SSE float→int64，
+NaN/inf/溢出门）→SHL 0x17；Y 同构（origin_y，SHL 0xe）。
+⇒ X9/Y9 = 逐角世界坐标量化 (origin+col×128)/128+256——**非原点常量**。
+连锁：E-0249 事实D「X9/Y10=原点整型标度」勘误；E-0298 七期 W/九期 AB 主假说
+（装载期 x/y 窗=原点常量⇒法线全 NaN 退化）证伪；八期 Z「x/y 场装载期写站未定位」
+闭（写站=装载体自身 0x6f7335c9/0x6f733619 两 CALL 站）；FUN_6f729920（首/末角
+X9/Y10 窗→ctx+0xc4..0xd0 世界界缓存，asm 确认）语义自洽恢复。
+w41 R2 消费注记四「装载形态全 NaN」前提作废——terrain_normal.rs 装载形态模型
+须按逐角坐标重写（归消费窗，连锁勘误）。
+
+== Q：续窗入口②首波（0x1c/0x4c 联合生产体） ==
+FUN_6f72a230（callers={FUN_6f721a50（重建分派域），0x6f72f1e0}）：
+  槽缺→FUN_6f7131c0(3)；FUN_6f720b00+FUN_6f725030 脏区；逐 cell 写槽+0x44
+  短数组（FUN_6f7433c0 模板+idx×4，6 短/项）；FUN_6f729b80 收集→
+  qsort(CellInfo 0x18 步, FUN_6f7431c0)→按组（+8 字段分组）：0x1c 步条目
+  （{cap,count,ptr} 容器 pow2/9 上限）分配清零 {+8..+0x14=0, +0x18=−1}→
+  FUN_6f72a590(组计数, 组基, 基 col, 基 row, stride, 条目)：
+    条目[6] 缺→6f7131c0(3)；条目[4] 索引数组=(角坐标−基)线性化；
+    槽+0x44 六短/项=模板+idx×4；槽+0x34 顶点流=FUN_6f743c60/d70 双浮点对逐角 8B。
+  ⇒ 0x1c 步条目分配+清零与 0x4c 槽 +0x34 顶点流/+0x44 索引填充方现身
+  （E-0300 未决「0x1c 条目生产/0x4c cell 域」主闭；+0x24 法线仍未现身）。
+  FUN_6f73ee20 亦调 6f72a590（四角旗 OR 域，E-0252 ⑥）。
+FUN_6f712950（callers={FUN_6f712360 水放置}）水体在档待判读。
+0x24 步分配器 FUN_6f731960 callers={6f712950, 6f713700, 6f715d20, 6f71d880}。
+
+== W3 入口落码契约（写码窗只认本段） ==
+接 game_client 入口（W3 纹理化进对局）所需输入与证据源：
+1. 四带绘制形：12 顶点批发射+FUN_6f705090 conv 绘制+FUN_6f704950 fmt 绑定
+   〔E-0300 事实①-④+本班 O：fmt=混合档、glBlendFunc/AlphaFunc 表值已钉、
+     四带 fmt 实参已钉〕——闭。
+2. 三容器生产：0x24 条目业务填充=E-0300 H；0x1c 条目+0x4c 槽 +0x34 顶点流/
+   +0x44 索引=本班 Q——闭；0x4c 槽 +0x24 法线=未决①（结构化缺口，
+   不阻塞其余带）。
+3. 角记录双 nibble：+8 高=句柄表下标（本班 K，哨兵 0xf/0xe）；+8 低=E-0252 ①1
+   重映射环——闭。
+4. 逐角坐标装载形态（本班 P）——闭；法线真值域按逐角坐标重推
+   （E-0298 消费窗连锁勘误，非本窗）。
+5. L/R/S 角型+高度加成（本班 L，含 'S' 三档表值与 16×0x18 方位表）——闭。
+6. 装载双路径（字母/显式 id）＝E-0300 ⑤+I+本班 M——闭。
+未闭输入清单：0x4c 槽 +0x24 法线填充方；层表条目 +0x154/+0x158 写方；
+b08（绑定块首 dword）语义；DAT_6fb6a4f4 旗标写方；FUN_6f712950 判读。
+结论：六项清单全闭（含 ⑾⑿ 两复核项，⑿ 为翻案）；W3 消费刀可开工。
+
+== 验证 ==
+raw 10 份 sha256 入档（e0300.md 增补四表）；双跑 8/8 ALL-MATCH；
+零行为码零 crates/ 改动。

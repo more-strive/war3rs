@@ -1,0 +1,25 @@
+{
+  "_": "E-0300 增补四 job g（w41 R8，2026-11-23）：FUN_6f6fe930（tile 表字母路径：表序与变体旗源）——全库零本体（仅 e0234h/e0268-b 内作被调者）→伪码+asm+callers/callees/xrefs；字母路径链 6f72f640/6f6d1860/6f6d18d0/6f73d020 伪码在库（e0300d/e0249b/e0252g/e0252p）不重投、仅补 asm。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f6fe930"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6fe930"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f72f640"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6d1860"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6d18d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f73d020"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f6fe930"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f6fe930"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f72f640"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f6d1860"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f6d18d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6fe930"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f72f640"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6d1860"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6d18d0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6fe930"}},
+    {"tool": "xrefs", "args": {"address": "0x6f72f640"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6d1860"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6d18d0"}}
+  ]
+}
