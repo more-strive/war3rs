@@ -259,6 +259,11 @@ ControlLayer）+槽55 FDF 初始化零偏好读——控件初值（偏好→控
 （原行 216）
 - **2026-11-18 对局场景实体驱动链刀（场景呈现窗 w11，纯消费零新 REA job；基 f52984e3）**：差距评估 A 面推进——正式入口场景从「固定 HeroArchMage+诊断地形+camera None」升级为**真实 doo 实体驱动**：①render/entity_model_source.rs（E-0249 面① 事实A/C 消费：DestructableData file 列+变体拼名语料机制；死态 D/S〔R2〕/随机变体〔E-0229 E-2〕结构化拒绝不猜）+entity_binding 增 EntityDrivenDestructable 来源（U-ER-1 destructable 半区闭合、单位/装饰域沿留）；②render/world_scene.rs（prelude doo 2011 实例→场景实例集：七浮点变换+生命域+族分流；ScriptUnitsFace 差分更新+显式可见性=死亡呈现输入面；模型装载失败软记录不白垫）；③model3d dynamic-offset uniform 段（80B/256B 步长，跨渲染器单 pass 保实例深度交互）+frame3d world_models 槽（FrameOutcome 增 world_model_instances）；④game_client 两路接线：PROVEN_MODEL_MPQ_PATH 固定示例模型退役、SCENE-ENTITIES 结构化行+PRESENTED world_instances。Booty Bay 实测：placed=2011/models=10（LordaeronTree 全变体）/drawable=1411/doodad=600 审计/loadfail=0、e2e exit 0 world_instances=1411。验收=tests/world_scene_e0249 5 测（LTlt file 列+LordaeronTree4.mdx sha256 c9d26494… 语料锚/rec0 七浮点变换锚/脚本单位差分/拒绝域审计/WARP 多实例帧双跑同哈希+平移差分=世界矩阵到像素直证〔显式探针相机——世界相机合成未证不猜〕）+触及套件全绿+全量 test/build 见任务档；沿留缺口清单=E-0254 未决① 投影构造体/E-0268 R2′ 世界基生产方/单位·装饰 file 域/死态 D/S/E-0268 R1′ tile BLP 消费站/E-0264 未决④ 队色索引/E-0265 U-B 序列选择（归取证窗）；任务档 .zcode/plans/worldscene-e0249-20261118.md、消费注记 e0249.md 尾。
 
+### 他窗并发新增（瘦身期间落库；HEAD 提交 fb53a95d0e78）
+
+（HEAD 行 108）
+- 2026-11-23 E-0300 增补四（w41 R8 收口取证班，纯取证 10 job+双跑 8/8）：待取证②主闭——0x1c 条目+0x4c 槽 +0x34 顶点流/+0x44 索引联合生产体=FUN_6f72a230/6f72a590（qsort CellInfo 分组），+0x24 法线沿留；另 fmt=混合档（glBlendFunc 双表钉值；过渡带 {首 0/后续 2}）、⑾=+8 高 nibble 句柄表下标、⑿ 翻案=X9/Y9 逐角坐标量化非原点常量（E-0249/E-0298 勘误链，w41 R2「装载形态全 NaN」前提作废）——W3 消费刀解锁；详 e0300.md 增补四。
+
 ## TR-FONT 字体线｜P1
 
 原 `docs/TRACKS.md` 行 219–234（基线 fb8c2d82）。以下各行逐字节原样搬入，只读存档；证据事实以 `docs/EVIDENCE.md` 与 `docs/evidence/` 详情档为准。
