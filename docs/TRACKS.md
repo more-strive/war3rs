@@ -121,16 +121,13 @@
 
 ## TR-AUDIO 音频线｜P1-P2
 
-范围：E-0029/0129（+资产链播放核 E-0151 关联面）+ E-0237 解码产物消费面。
+范围：E-0029/0129（+资产链播放核 E-0151 关联面）+ E-0237 解码产物消费面／补登（2026-11-23 按本节记录归集）：E-0279（单位音效变体枚举面：SoundInfo slk 数据源）/0280（音频变体选择体 FUN_6f3327a0）/0283（音频旗标位域表+播放核 asm 裁决；本节原挂号行标为 E-0285，见待核清单 #1）。
 
-- 可写刀：—（静态面+资源池+四契约已落码；真设备输出面待 TR-HARNESS）。
-- 待取证：播放核运行期行为（E-0151 沿留：+0x10e 队列生产者、负缓存活插入路径消费端）；~~循环帧拼装体 FUN_6f3327a0 逐体~~（**E-0280 已闭合挂号 2026-11-18 取证窗 w24**：勘误「拼装体」=变体选择+名解析体——三模式选择〔随机重试≤11/顺序轮转/显式索引越界即败〕+尾序号记忆 +0x70+Ordinal_501 名解析，callers 恰=播放核 6f32da10+循环帧 ctor 6f339670 两站）；~~单位音效变体枚举体~~（**E-0279 已闭合挂号 2026-11-18 同窗**：数据源=UI\SoundInfo\UnitAckSounds.slk 15 列〔FileNames 逗号分隔变体+DirectoryBase 全路径〕1155 行+主指针数组 0x6f988698+装载族 CSoundManagerI.cpp 出土；文本旗标→位域映射体未证=消费侧显式输入）。
-- 已落码：E-0029/0129（查找/播放静态消费面+音量状态机）。**P1 线三②注入接口已落码 c7e2891（audio.rs 追加：AudioBackend trait+null 后端+查找→资产域→播放编排状态机；真档链路对拍 10/10；真设备输出归 TR-HARNESS 后置，2026-11-12）**。。**E-0008 consumption · SetScreen transition audio wiring landed (138a383, 2026-11-13 line three: GlueMgr::set_screen_with_audio = leave-screen stop three-form order → set_screen → enter-screen orchestration Screens::audio_for descriptor slot lookup; audio.rs zero changes; in-transition per-sentence order of the state machine body unevidenced = timing assumptions noted in doc)**。**2026-11-16 P1/P2 音频消费刀（纯消费零新 REA job）**：E-0237 解码产物接入 `audio::AudioPool`（名→单次装载驻留=事实⑨查重面+事实⑤ HSOUND 池镜像；Missing/Decode/Format 三错误面显式）+ assetflow `read_sound`（find 先行二分）+ `parse_wav`（RIFF 机械解析；真档容器不一致例 PeasantDeath 处理规则在档）+ 四契约池化方法（页面音乐/过渡/单位/事件——`play_*_pooled` 族，装载失败=零播放原版 open 失败同型）+ 停止/切换生命周期（`screen_transition_pooled` 与 glue 同序纯音频面）；E-0130 逐文件 SHA-256 oracle+E-0237 FNV 双锚第三实现对合，`audio_pool_e0237_e0129` 5/5+回归 6 套件 40 测绿（冻结树）；**E-0237 未决④ 定谳=缺陷扇区消费面不容忍**；真机声音验证归 TR-HARNESS 单独登记。
-- 认领：P1 前端实装班线三② 已落码收班（c7e2891，2026-11-12，快照）；2026-11-16 音频消费刀已收（见已落码末条）。
-- **2026-11-18 E-0285 已闭合挂号（同窗轮 5·纯取证零码；5 job 共享热桥——开工驱动未运行按 README --warm 复热+open_binary 复开，解锁他窗积压 7）**：E-0279② 收口=18 名文本旗标→位值全表（{名指针,+4 位值} stride 8 @0x6f98a138+查表环 FUN_6f32fbb0+Ordinal_509=token 比对+caller 6f322960；**非 1<<索引序**：SCALEPRIORITY=0x400/NOECHODELAY=0x200 对调+0x10000 缺席=位值列权威）；E-0280① 收口=da10 asm 裁决（picker this=EDI=6f3262e0 返回对象〔≠入参 this 两读法销案〕；+0x40=slk 旗标位域四门互证〔SCALEPRIORITY=优先级加变体序号〕；提交非零→+0x70 恢复旧值/零→保持〔6f144e30 返 0=禁音/4=槽上限〕）；残=6f3262e0/6f322960 体+Ordinal_509 名。详 e0283.md。
-- 认领（2026-11-18 音频与资产装载驱动窗 w24）：E-0280/E-0279 消费刀（D1/D2）+E-0130 光标 skin 消费面半条（D3）——E-0151 运行期面只登记不领（D4 外部阻塞）。**已收**：E-0280 消费（d2906229）+E-0130 半条（a1acecec）+E-0279 消费+D5 全链验收（本刀）——音频池推进到「装配原语+变体枚举」全链。
-- **2026-11-19 E-0283 增补班三（音频残件收口窗 w39·纯取证）**：终态两残收口——桶宿主构造体=6f32c140 惰性初始化（-1 哨兵→6f329f50 grow，侵入式双向链桶挂接+全局节点链）+Ordinal_504 零桥定谳 strtok_s 形态分词原语（state=入出游标/buf=纯出参/p5 模式位恒 0）；**标签双域勘正**：DAT_6fbe61e0 全库单引用=装载侧查重表，播放侧 6f332c80 宿主=ECX 链上下文对象内嵌表（同构异表，勘正 e0283⑤）；6f33b890=播放核薄门（"master sounds disabled, aborting" 新锚+类别位对表+E-0129② 部分解锁）；6f3262e0 四 caller param_1 全表（警告门活面=6f33cfa0）；DAT_6fbe5d74=音频调试位域字；slk 行装载族+6f32b020 节点名写方。详 e0283.md 增补班三。
-- **2026-11-19 E-0283 消费注记三（同窗消费刀）**：标签查找大小写不敏感落码（fold_label 折叠键单一源+entry 折叠查询+labels 原大小写）+池记忆键=条目规范名（+0x70 单节点不分叉）+警告面注记（da10 面恒闭不造通道）；soundinfo 6/6（新增混拼锚）+全量 277 套件绿。详 e0283.md 消费注记三。
+- 可写刀：—（E-0029/0129/0237 已验证；E-0279/0280/0283 索引开发列均「已落码」）。
+- 待取证：E-0151 运行期面（播放核运行期行为：+0x10e 队列生产者、负缓存活插入路径消费端）=外部阻塞面，只登记不领（音频台账 D4）；E-0279 未决①③④（主表遍历体/.slk 拼接体/死亡音单位数据域）；点击音标签源（FUN_6f33bc20=57 callers 逐调用站点，逐屏菜单域——音频台账轮 12 登记为菜单窗候选）。
+- 认领：空（2026-11-23 快照；以证据档认领块与 git log 为准）。
+- 前沿与下一入口：音频台账 DoD 五项全闭（D1–D5），轮 12 全量 270 套件 2708/0；无在做刀。下一刀=**取证**（E-0279 未决①③④或点击音标签源逐屏站）；阻塞=E-0151 运行期=外部阻塞只登记不领；真设备输出面归 TR-HARNESS。
+- 归档：原行 235–247 全部原文（重写前范围/可写刀/待取证/认领行；已闭合挂号／已落码／班次记录）→ `docs/old/TRACKS-archive-20261123.md`「TR-AUDIO」节。
 
 ## TR-ASSET 资产装载链（精灵/名注册表/播放）｜P1-P2
 
