@@ -1,0 +1,5 @@
+{
+  "calls": [
+    {"tool": "binary_session", "args": {}}
+  ]
+}

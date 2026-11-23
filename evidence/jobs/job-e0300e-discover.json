@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72a26d"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72a5af"}},
+    {"tool": "xrefs", "args": {"address": "0x6f72a230"}},
+    {"tool": "xrefs", "args": {"address": "0x6f725f70"}},
+    {"tool": "xrefs", "args": {"address": "0x6f734ec0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f723170"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7131c0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f721a50"}},
+    {"tool": "xrefs", "args": {"address": "0x6f717820"}},
+    {"tool": "xrefs", "args": {"address": "0x6f713700"}},
+    {"tool": "xrefs", "args": {"address": "0x6f712360"}},
+    {"tool": "xrefs", "args": {"address": "0x6f731960"}},
+    {"tool": "xrefs", "args": {"address": "0x6f742080"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7374a0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7178d0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f715bd0"}},
+    {"tool": "search_bytes", "args": {"pattern": "69 ?? ?? 1C 00 00 00", "start": "0x6f710000", "end": "0x6f760000", "limit": 400}},
+    {"tool": "search_bytes", "args": {"pattern": "69 ?? ?? 4C 00 00 00", "start": "0x6f710000", "end": "0x6f760000", "limit": 400}},
+    {"tool": "search_bytes", "args": {"pattern": "80 ?? 4C 04", "mask": "FF F0 FF FF", "start": "0x6f710000", "end": "0x6f760000", "limit": 200}},
+    {"tool": "search_bytes", "args": {"pattern": "66 83 ?? 4C 04", "mask": "FF FF F0 FF FF", "start": "0x6f710000", "end": "0x6f760000", "limit": 200}},
+    {"tool": "search_bytes", "args": {"pattern": "83 ?? 4C 04", "mask": "FF F0 FF FF", "start": "0x6f710000", "end": "0x6f760000", "limit": 200}},
+    {"tool": "search_bytes", "args": {"pattern": "80 ?? 4C 80", "mask": "FF F0 FF FF", "start": "0x6f710000", "end": "0x6f760000", "limit": 200}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7131c0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f713700"}}
+  ]
+}
