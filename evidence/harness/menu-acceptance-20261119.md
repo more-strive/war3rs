@@ -32,13 +32,22 @@
 > 但**天空带仍未入画**（上带三格我方 15.8–16.0/6.7–6.8/19.4–19.6 vs 参考 135.3/173.4/140.9，中格恶化）⇒ D2 仍红、aspect 非主差距主因。
 > REPRO 同型（紧连 match=空比对；强制重链接三链三哈希，仅 20/24 字节链接元数据；另=构建目录路径入包）。
 > 预览包基线换 source `1a505323`/REPRO `fd649b09…`；本轮未重跑全量门（任务书未列）。详见台账第 40 轮。
+>
+> **第 42 轮更新（2026-11-24，菜单像素面同相位对拍与运行期相位观察窗；B1 诊断参数落码+运行期臂 1 次启动〔用户明确同意〕）**：
+> 预览包基线换 `ad9e3443…71370e`（source `b3d5775f`；本机 RTX 3060/target2 构建；A3 校准参考侧五项读数+bright 238,508 精确复现在档值）。
+> **A1 事故如实注记**：`war3rs.ps1` package-milestone 写死读 `targetelease`，而 `.cargo/config.toml` 已钉 `target-dir="target2"`
+> （24630e50）⇒ 脚本把第 39 轮旧产物（`faaa6080`）当新包拷入 dist 并写了不实 source-commit、REPRO「match」=旧vs旧空比对；
+> 本轮手工纠正 dist=`ad9e3443`，**war3rs.ps1 路径失配=报备待修**（非本窗码改范围）。候选⑤（对拍帧相机相位）**我方侧证伪**：
+> `--time-offset` 诊断参数（工程面）把相机精确置 Stand Alternate（DUMP-CAM 实证）仍无天空（上带 luma 23/19/18 vs 参考 135/173/141）
+> ⇒ D2 红的根因转我方穹顶渲染面（geoset[14] GPU 零贡献 vs CPU 光栅 100%）+参考图相位来源两问；运行期臂：CCamera **near=331（文件域）定谳**、
+> 运行期注记二「near=100」=误读 +0x8c（轨 id1 ctor 缺省）、up≡ẑ 运行期证实、234s 相位时间线零切换（E-0297 运行期注记三；第二跑征询=用户裁决不跑）。
+> 全量门 287 结果块 **2912 passed / 0 failed**（第一轮 EXIT=101=本窗 game_client 编辑事故，修复后二轮绿——台账第 42 轮坑实录）。详见台账第 42 轮。
 
 ## 一、headless 对拍清单（本机已绿——逐面可复验）
 
-基线：预览包 main `1a505323`（2026-11-24 第 40 轮复验窗，基点 `dab0939c`；前基线
-main `fb8c2d82`〔第 39 轮〕/`e5ce7615`〔w42 R28〕）；全量 `./war3rs.ps1 test` 数字沿
-第 39 轮实测 **284 套件 2844 passed / 0 failed**（第 40 轮未重跑——任务书未列；其后
-各刀自报全量 2850/0〔a4b6b4b8〕、2856/0〔battle R27〕）；
+基线：预览包 main `b3d5775f`（2026-11-24 第 42 轮窗，本机 target2 构建 `ad9e3443…71370e`；前基线
+`1a505323`/`fd649b09`〔第 40 轮〕、`fb8c2d82`/`faaa6080`〔第 39 轮〕）；全量 `./war3rs.ps1 test` 第 42 轮实测
+**287 结果块 2912 passed / 0 failed**；
 补充门（预览包特性集 `render fontraster win32`——**非项目定义
 门禁**，覆盖默认门禁 feature 门后的 7 套件，含本表行 13/15/17/20 引用测试）
 `cargo test -p war3 --features "render fontraster win32" --test …`×7
@@ -55,7 +64,7 @@ main `fb8c2d82`〔第 39 轮〕/`e5ce7615`〔w42 R28〕）；全量 `./war3rs.ps
 | 5 | Options 偏好初值装载（E-0289 32 序点表+OK 11 对双向互证）+OK/Cancel 反转闭环 | opttabs tests+p0_pages | 绿 |
 | 6 | CLoading 装载帧泵（预算三分支+双投机械形+槽55 算式） | loadingpump tests | 绿 |
 | 7 | TeamSetup/PlayerSlot/QR 模态/滚动泵/CTitle 绘制序 | menu_de_consume_e0277 等套件 | 绿 |
-| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 双跑 match `fd649b09…8832`（第 40 轮 2026-11-24，source `1a505323`；前基线 f305b5f9→16497788→5b31fbb3→faaa6080〔第 39 轮，他机〕→fd649b09 随窗推进——他窗 lib 提交入产物，非回归；合并前本机未推送线另有 `4c348ef5`〔source `b8146ec7`〕一打，随 2026-11-24 合并收编；基点 dab0939c 隔离树包=`f02a2a07…`） | 在档口径 match／**实质未验**（第二跑=cargo 空比对；同源强制重链接三次三哈希，差异仅 20/24 字节链接元数据、且构建目录路径入包——台账第 39 轮未决①/第 40 轮补注） |
+| 8 | **重打包 REPRO** | `war3rs.ps1 package-milestone` 双跑 match `fd649b09…8832`（第 40 轮 2026-11-24，source `1a505323`；前基线 f305b5f9→16497788→5b31fbb3→faaa6080〔第 39 轮，他机〕→fd649b09 随窗推进——他窗 lib 提交入产物，非回归；合并前本机未推送线另有 `4c348ef5`〔source `b8146ec7`〕一打，随 2026-11-24 合并收编；基点 dab0939c 隔离树包=`f02a2a07…`；**第 42 轮**：`ad9e3443…71370e`〔source `b3d5775f`，target2 构建——并定谳 war3rs.ps1 读 `targetelease` 的拷贝失配事故：脚本 REPRO「match」=旧vs旧空比对，dist 手工纠正〕） | 在档口径 match／**实质未验**（第二跑=cargo 空比对；同源强制重链接三次三哈希，差异仅 20/24 字节链接元数据、且构建目录路径入包——台账第 39 轮未决①/第 40 轮补注） |
 | 9 | 证据账目 | EVIDENCE 300 条两级制+evidence_index_format 5/5（2026-11-23：补登 E-0110/0115/0117 三行+开发列联动十行；第 39 轮机械核：升序无重，末条 E-0301） | 绿 |
 | 10 | **模型几何真实提交路径**（w30 刀1：ModelMesh 段表=geoset_segments 单一源；菜单 8 模型索引词数=Σ文件索引无条带放大） | model_mesh_segments_e0285（真档锚 4 测+GL 族分解钉值） | 绿 |
 | 11 | **四元数插值公式**（w30 刀3：slerp 阈值 0.9 两支+squad 球面 Hermite+lt 空桩分派——E-0235 ao 定谳消费） | anima lib 位级测（22.5° 中点/翻转/端点/退化自洽） | 绿 |

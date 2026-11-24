@@ -44,6 +44,12 @@ Options:
                   harness without real-registry side effects)
   --dump-frame <p> write the first presented frame (raw RGBA) to <p>
                   (engineering diagnostic; window-path parity source)
+  --time-offset <ms>  add a constant offset (milliseconds) to the animation
+                  clock, pinning the per-screen first frame to a chosen
+                  animation phase (engineering diagnostic for same-phase
+                  comparison; default 0 = default-path behavior bit-identical;
+                  the dump log line prints the effective t and the active
+                  background camera eye/at/fov/near/far)
   -h | --help     this help
 
 Exit codes: 0 ok (incl. exit-chain/window close); 2 usage; 3 install-root
@@ -63,6 +69,7 @@ struct Args {
     audio_recording: bool,
     dump_frame: Option<String>,
     prefs_memory: bool,
+    time_offset_ms: u64,
 }
 
 fn parse_args() -> Result<Args, i32> {
@@ -82,6 +89,7 @@ fn parse_args() -> Result<Args, i32> {
         audio_recording: false,
         dump_frame: None,
         prefs_memory: false,
+        time_offset_ms: 0,
     };
     let mut i = 0;
     while i < argv.len() {
@@ -126,6 +134,13 @@ fn parse_args() -> Result<Args, i32> {
                 Some("recording") => args.audio_recording = true,
                 _ => {
                     eprintln!("ARG-ERROR: --audio-backend needs null|recording\n\n{USAGE}");
+                    return Err(2);
+                }
+            },
+            "--time-offset" => match value().and_then(|v| v.parse::<u64>().ok()) {
+                Some(n) => args.time_offset_ms = n,
+                None => {
+                    eprintln!("ARG-ERROR: --time-offset needs a non-negative integer\n\n{USAGE}");
                     return Err(2);
                 }
             },
@@ -188,6 +203,7 @@ fn real_main() -> i32 {
         // 用户令 2026-11-20「默认就显示按钮」：交付 exe 直接进主菜单
         // （Title 装配面证据未闭期承载；原版链=game_client/无头面）。
         boot_screen: Some(2),
+        time_offset_ms: args.time_offset_ms,
     };
     war3::menuflow::run(cfg, schedule.as_ref())
 }

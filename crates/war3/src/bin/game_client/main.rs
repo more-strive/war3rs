@@ -2046,6 +2046,9 @@ fn run_menu_phase(args: &Args) -> i32 {
             war3::menuflow::PrefsStoreKind::Registry
         },
         boot_screen: None,
+        // 动画时钟偏移=0（工程诊断面归 menu_preview --time-offset 独占；
+        // 对局入口菜单相位保持缺省行为）。
+        time_offset_ms: 0,
     };
     war3::menuflow::run(cfg, schedule.as_ref())
 }

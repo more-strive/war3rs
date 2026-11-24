@@ -164,6 +164,9 @@ struct MenuApp {
     /// 项 2）不变，另增切屏后首帧供窗口路径对拍）。
     dump_frame: Option<String>,
     dumped_screens: std::collections::HashSet<u8>,
+    /// 动画时钟常量偏移毫秒（`--time-offset` 工程诊断面——同相位对拍；
+    /// 0=默认路径行为逐位不变）。
+    time_offset_ms: f32,
     /// 上次 FPS 报告（时刻, presented 计数）——1s 节流（左下角 FPS 帧
     /// 文本更新驱动）。
     fps_report: Option<(Instant, u64)>,
@@ -219,6 +222,7 @@ impl MenuApp {
             unrouted_seen: std::collections::HashSet::new(),
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),
+            time_offset_ms: cfg.time_offset_ms as f32,
             fps_report: None,
             compose: None,
             ui_target: None,
@@ -241,6 +245,9 @@ impl MenuApp {
     }
 
     fn frame(&mut self, el: &ActiveEventLoop) {
+        // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面——函数级
+        // 声明：3D 段与落盘站分属不同作用域）。
+        let mut bg_cam_diag: Option<(f32, [f32; 3], [f32; 3], f32, f32, f32)> = None;
         let Some(gfx) = self.gfx.as_mut() else {
             return;
         };
@@ -407,12 +414,15 @@ impl MenuApp {
                     depth,
                 });
             }
+            // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
             if let Some(st) = &mut self.model3d {
                 // 动画时间轴：启动钟→序列毫秒域（render_animated 内取模）。
+                // --time-offset=诊断常量偏移（同相位对拍；0=行为逐位不变）。
                 let t = self
                     .started
                     .map(|s| s.elapsed().as_millis() as f32)
-                    .unwrap_or(0.0);
+                    .unwrap_or(0.0)
+                    + self.time_offset_ms;
                 // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
                 // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
                 // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
@@ -426,6 +436,7 @@ impl MenuApp {
                 {
                     let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t);
                     st.renderer.set_camera(&cam);
+                    bg_cam_diag = Some((t, cam.eye, cam.at, cam.fov, cam.near, cam.far));
                 }
                 if st.renderer.has_skeleton() {
                     st.renderer.render_animated(t);
@@ -516,7 +527,8 @@ impl MenuApp {
             let t = self
                 .started
                 .map(|s| s.elapsed().as_millis() as f32)
-                .unwrap_or(0.0);
+                .unwrap_or(0.0)
+                + self.time_offset_ms;
             for (_, st) in &mut self.corner3d {
                 if st.renderer.has_skeleton() {
                     st.renderer.render_animated(t);
@@ -681,10 +693,20 @@ impl MenuApp {
         }
         gfx.queue.submit([blit_enc.finish()]);
         // --dump-frame：逐屏首帧呈现纹理回读落盘（工程诊断面；首帧锚不变）。
+        // 落盘行旁印本帧动画 t 与背景相机实值（--time-offset 对拍判读用）。
         if let Some(path) = self.dump_frame.clone() {
             let screen = self.menu.rt.mgr.current.unwrap_or(u8::MAX);
             if self.dumped_screens.insert(screen) {
                 dump_frame_to(&gfx.device, &gfx.queue, &view, &format!("{path}.s{screen}"));
+                if let Some((t, eye, at, fov, near, far)) = bg_cam_diag {
+                    println!(
+                        "DUMP-CAM t={:.1}ms eye=({:.2},{:.2},{:.2}) at=({:.2},{:.2},{:.2}) fov={:.5} near={:.1} far={:.1}",
+                        t,
+                        eye[0], eye[1], eye[2],
+                        at[0], at[1], at[2],
+                        fov, near, far
+                    );
+                }
             }
         }
         drop(view);
