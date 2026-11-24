@@ -701,8 +701,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   ——相邻共享面纪律：混合态不作提交态验证，不改他人文件救编译）。实际执行
   的验证=该测试源码的逐条 Python 复刻全过（rows=300/头计数/表结构/行序/
   标题56/状态枚举/日期/单段45·50/链接在档；脚本=.local/r28-attack-forensics
-  -20261124/evidence_index_replica.py）；邻窗落码后首跑 war3rs.ps1 test 的
-  窗口即完成原生回归复核。
+  -20261124/evidence_index_replica.py）。**原生回归随后补跑绿**：邻窗存盘后
+  `cargo test -p war3 --test evidence_index_format`（D: 工具链 1.96.0）=
+  5 passed / 0 failed（复刻与原生双口径一致，收刀验证闭合）。
 - 事故补记：R28 首笔提交（d3ddbd4d）经 window_stage --no-filters 把 e0257.md
   盘面残留 CRLF（fa2409f3 事故盘面半步未竟）整文翻转入库——勘正笔 96ded665
   行尾归位（勘正后 blob CR=0；对基点净 diff=增补五 19 行纯增）。防再犯：触及
