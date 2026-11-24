@@ -15,17 +15,34 @@ python 文本往返即毁。本工具把两条铁律固化：
       已偏离则跳过并警告（不覆盖他窗在途编辑）。
 2. 共享行尾混合文件（EVIDENCE.md）的行插入**按字节逐行保留各自 CR 后缀**，
    禁止一切文本模式读改写。
+3. 行尾守卫（2026-11-24 定型：24 小时内 39b61e06/dab0939c/96ded665/e6003061 四笔
+   行尾修复的根治）。系统级 core.autocrlf=true 下 LF blob 检出即 CRLF，--no-filters
+   按盘面路径入库=整文件行尾翻转。commit 对**按工作树路径**入库的条目先过表
+   （H=基点 blob、C=盘面字节；含 NUL 视为二进制直接放行；PATH=BLOBFILE 与 -PATH
+   不走此表，维持现状）：
+     ① H 不存在、C 纯 CRLF      → 转 LF 入库
+     ② H 纯 LF、C 纯 CRLF       → 转 LF 入库（盘面为 autocrlf 检出形）
+     ③ H 纯 LF、C 混合          → 拒绝，改用 PATH=BLOBFILE（自 git show HEAD:path 出发）
+     ④ H 混合                   → 一律拒绝：只差行尾=无可提交内容；否则改用 PATH=BLOBFILE
+     ⑤ H 纯 CRLF、C 纯 LF/混合  → 拒绝（整文件行尾翻转）；有意的归一须显式 --allow-eol-flip
+     ⑥ 归一后 C 与 H 逐字节相同 → 跳过；全部跳过=无可提交内容
+   有拒绝项即整笔不入库。纯 LF=不含 CR；纯 CRLF=CR 与 LF 只以 \\r\\n 成对出现；其余=混合
+   （裸 CR、\\r\\r\\n、CRLF/LF 混排都算——「每个 LF 前都有 CR」的从严版，防 \\r\\r\\n 档
+   被当成 CRLF 归一而毁字节）。
 
 命令：
   claim     追加认领块到证据详情档（additive，UTF-8 LF，块前保证空行分隔）
   index-row 在 EVIDENCE.md 索引表锚行后插一行（--blob-out 输出 blob 文件供 commit 引用）
-  commit    临时 index 提交：位置参数=工作树文件；--blob PATH=FILE=预先构造的字节文件
+  commit    临时 index 提交：位置参数=工作树文件，或 PATH=BLOBFILE（预先构造的字节文件）；
+            --allow-eol-flip 放行第 ⑤ 行
   sentinel  共享 index 陈旧化哨兵（write-tree 比对历史提交树；--fix 仅定点复位可证陈旧）
   self-test 在临时 git 仓库全链路自测
 
 自动窗提交纪律：commit 输出的 files changed 数必须回读核对（COLLABORATION 规则 4）。
 """
 import argparse
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -33,18 +50,18 @@ import tempfile
 from pathlib import Path
 
 
-def run(args, cwd=None, check=True, env=None):
+def run(args, cwd=None, check=True, env=None, input=None):
     e = dict(os.environ)
     if env:
         e.update(env)
-    r = subprocess.run(args, cwd=cwd, capture_output=True, env=e)
+    r = subprocess.run(args, cwd=cwd, capture_output=True, env=e, input=input)
     if check and r.returncode != 0:
         raise RuntimeError("%s failed (%d): %s" % (" ".join(args), r.returncode, r.stderr.decode("utf-8", "replace")))
     return r
 
 
-def git(repo, *args, env=None, check=True):
-    return run(["git"] + list(args), cwd=str(repo), check=check, env=env)
+def git(repo, *args, env=None, check=True, input=None):
+    return run(["git"] + list(args), cwd=str(repo), check=check, env=env, input=input)
 
 
 # ── EOL 逐行保后缀（混合行尾文件唯一合法的改法） ──
@@ -66,6 +83,16 @@ def join_lines_eol(lines):
     for text, cr in lines:
         buf += text + cr + b"\n"
     return buf
+
+
+def eol_form(data):
+    """行尾形三分：'lf' 不含 CR；'crlf' CR 与 LF 只以 \\r\\n 成对出现（autocrlf 检出形）；
+    'mixed' 其余（裸 CR、\\r\\r\\n、CRLF/LF 混排、行中 CR）。口径见文件头铁律 3。"""
+    if b"\r" not in data:
+        return "lf"
+    if data.count(b"\r") == data.count(b"\r\n") == data.count(b"\n"):
+        return "crlf"
+    return "mixed"
 
 
 # ── claim：追加认领块 ──
@@ -153,34 +180,106 @@ def _post_commit_sync(repo: Path, args, commit: str, base: str, blob_entries):
         pf.write_bytes(want)
 
 
+def _eol_guard(repo, base, paths, allow_flip):
+    """commit 的行尾守卫（规则表见文件头铁律 3）。返回 (entries, skipped, refusals)：
+    entries 保序，每项 ("del", path, None) / ("blob", path, blobfile) /
+    ("wt", path, (入库字节, 提示))；skipped=归一后与 H 逐字节相同的路径；
+    refusals 非空=整笔拒绝，任何路径都不入库。
+    "wt" 项的入库字节即此处读到的盘面字节，后续按字节入库不再回读盘面——
+    杜绝「检查后、入库前」窗口期他窗写入（检查过的字节=入库的字节）。"""
+    entries, skipped, refusals = [], [], []
+    for p in paths:
+        if p.startswith("-"):
+            entries.append(("del", p[1:], None))
+            continue
+        path, _, blobfile = p.partition("=")
+        if blobfile:
+            entries.append(("blob", path, blobfile))
+            continue
+        try:
+            c = (repo / path).read_bytes()
+        except OSError as e:
+            refusals.append("%s 读不到盘面字节（已删除的文件请用 -PATH）：%s" % (path, e))
+            continue
+        r = git(repo, "cat-file", "blob", "%s:%s" % (base, path), check=False)
+        h = r.stdout if r.returncode == 0 else None
+        if b"\0" in c or (h is not None and b"\0" in h):
+            entries.append(("wt", path, (c, None)))  # 二进制：放行
+            continue
+        hf = None if h is None else eol_form(h)
+        cf = eol_form(c)
+        data, note = c, None
+        if hf is None:  # ① 新文件
+            if cf == "crlf":
+                data, note = c.replace(b"\r\n", b"\n"), "新文件盘面为纯 CRLF，已转 LF 入库"
+        elif hf == "lf":
+            if cf == "crlf":  # ②
+                data, note = c.replace(b"\r\n", b"\n"), "盘面为 autocrlf 检出形，已按入库形归一"
+            elif cf == "mixed":  # ③
+                refusals.append("%s HEAD blob 为纯 LF 而盘面为混合行尾；"
+                                "请从 git show HEAD:%s 出发构造 blob，改用 PATH=BLOBFILE 提交" % (path, path))
+                continue
+        elif hf == "crlf":
+            if cf != "crlf" and not allow_flip:  # ⑤
+                refusals.append("%s HEAD blob 为纯 CRLF，盘面为%s——整文件行尾翻转；"
+                                "确属有意的归一请显式加 --allow-eol-flip"
+                                % (path, "纯 LF" if cf == "lf" else "混合行尾"))
+                continue
+        else:  # ④ H 混合：一律拒绝
+            if [t for t, _ in split_lines_eol(h)] == [t for t, _ in split_lines_eol(c)]:
+                refusals.append("%s HEAD blob 为混合行尾，盘面与之只差行尾——无可提交内容" % path)
+            else:
+                refusals.append("%s HEAD blob 为混合行尾；请从 git show HEAD:%s 出发逐行保留原行尾"
+                                "构造 blob，改用 PATH=BLOBFILE 提交" % (path, path))
+            continue
+        if data == h:  # ⑥
+            skipped.append(path)
+            continue
+        entries.append(("wt", path, (data, note)))
+    return entries, skipped, refusals
+
+
 def cmd_commit(args, repo=None):
     repo = Path(repo or ".")
     base = args.base or git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+    # 行尾守卫先行（铁律 3）：有拒绝项即整笔不入库，对象库零写入
+    entries, skipped, refusals = _eol_guard(
+        repo, base, args.paths, getattr(args, "allow_eol_flip", False))
+    if refusals:
+        for m in refusals:
+            print("COMMIT-REFUSE: %s" % m)
+        print("COMMIT-REFUSE: nothing committed (%d path(s) refused by eol guard)" % len(refusals))
+        return 2
+    for path in skipped:
+        print("EOL-SKIP: %s 归一后与 HEAD blob 逐字节相同，跳过" % path)
+    if not entries:
+        print("COMMIT-REFUSE: %s" % ("no paths given" if not args.paths else
+                                    "nothing to commit (all paths identical to HEAD after normalization)"))
+        return 2
     envd, idx = _tmp_index(repo)
     try:
         git(repo, "read-tree", base, env={"GIT_INDEX_FILE": str(idx)})
         n_files = 0
         blob_entries = []
-        for p in args.paths:
-            if p.startswith("-"):
-                path = p[1:]  # 删除：-PATH
+        for kind, path, payload in entries:
+            if kind == "del":  # 删除：-PATH
                 git(repo, "update-index", "--force-remove", path,
                     env={"GIT_INDEX_FILE": str(idx)})
             else:
                 # --no-filters：字节保真铁律——autocrlf 过滤会把盘上 CR 剥掉入库
                 # （0dd51e84/8fa08cef 行尾 CR 事故族根因，第三次复发后根治）
-                path, _, blobfile = p.partition("=")
-                if blobfile:
-                    blob_entries.append((path, blobfile))
-                    sha = git(repo, "hash-object", "-w", "--no-filters", blobfile).stdout.decode().strip()
+                if kind == "blob":
+                    blob_entries.append((path, payload))
+                    sha = git(repo, "hash-object", "-w", "--no-filters", payload).stdout.decode().strip()
                 else:
-                    sha = git(repo, "hash-object", "-w", "--no-filters", path).stdout.decode().strip()
+                    data, note = payload
+                    if note:
+                        print("EOL-NORMALIZE: %s %s" % (path, note))
+                    sha = git(repo, "hash-object", "-w", "--no-filters", "--stdin",
+                              input=data).stdout.decode().strip()
                 git(repo, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (sha, path),
                     env={"GIT_INDEX_FILE": str(idx)})
             n_files += 1
-        if n_files == 0:
-            print("COMMIT-REFUSE: no paths given")
-            return 2
         tree = git(repo, "write-tree", env={"GIT_INDEX_FILE": str(idx)}).stdout.decode().strip()
         commit = git(repo, "commit-tree", tree, "-p", base, "-F", args.msg_file).stdout.decode().strip()
         if args.dry_run:
@@ -351,12 +450,99 @@ def cmd_self_test(args):
         rc = cmd_sentinel(argparse.Namespace(fix=False), repo=repo)
         rc == 0 or failures.append("sentinel clean rc=%r" % rc)
 
+        # ⑧ 行尾守卫六行（规则表见文件头铁律 3）；⑦ 之后真实 index == HEAD 树
+        git(repo, "config", "core.eol", "crlf")  # 检出形显式钉 CRLF：Windows 上与系统级 autocrlf=true 等价，不依赖平台
+
+        def ns(paths, **kw):
+            return argparse.Namespace(paths=paths, msg_file=str(msg), branch="main",
+                                      dry_run=False, base=None, **kw)
+
+        def head():
+            return git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+
+        def landed(path):
+            return git(repo, "show", "HEAD:%s" % path).stdout
+
+        # ⑧-1 新文件盘面纯 CRLF → 转 LF 入库；含 NUL 的二进制放行不转
+        (repo / "g-new.md").write_bytes(b"alpha\r\nbeta\r\n")
+        rc = cmd_commit(ns(["g-new.md"]), repo=repo)
+        (rc == 0 and landed("g-new.md") == b"alpha\nbeta\n") or \
+            failures.append("row1 new crlf file -> lf: rc=%r %r" % (rc, landed("g-new.md")))
+        (repo / "g-bin.dat").write_bytes(b"a\r\n\x00b\r\n")
+        rc = cmd_commit(ns(["g-bin.dat"]), repo=repo)
+        (rc == 0 and landed("g-bin.dat") == b"a\r\n\x00b\r\n") or \
+            failures.append("binary with NUL must pass through untouched: rc=%r" % rc)
+
+        # ⑧-2 autocrlf=true 检出后按盘面路径提交（完整链路）：LF blob 入库 → git checkout
+        #      把盘面检出成 CRLF → 沿盘面行尾续写 → 按路径提交 → 入库 blob 仍为 LF
+        (repo / "g-lf.md").write_bytes(b"l1\nl2\n")
+        rc = cmd_commit(ns(["g-lf.md"]), repo=repo)
+        (repo / "g-lf.md").unlink()
+        git(repo, "checkout", "--", "g-lf.md")
+        smudged = (repo / "g-lf.md").read_bytes()
+        (rc == 0 and smudged == b"l1\r\nl2\r\n") or failures.append("row2 premise: checkout gave %r" % smudged)
+        (repo / "g-lf.md").write_bytes(smudged + b"l3\r\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = cmd_commit(ns(["g-lf.md"]), repo=repo)
+        (rc == 0 and landed("g-lf.md") == b"l1\nl2\nl3\n") or \
+            failures.append("row2 autocrlf checkout form must land as LF: rc=%r %r" % (rc, landed("g-lf.md")))
+        ("盘面为 autocrlf 检出形，已按入库形归一" in out.getvalue()) or failures.append("row2 notice not printed")
+
+        # ⑧-3 H 纯 LF、盘面混合（检出形旧段+LF 追加段）→ 拒绝，HEAD 不动
+        (repo / "g-lf.md").write_bytes(b"l1\r\nl2\r\nl3\r\nl4\n")
+        h0 = head()
+        rc = cmd_commit(ns(["g-lf.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row3 mixed disk over lf blob must refuse: rc=%r" % rc)
+
+        # ⑧-4 H 混合行尾：只差行尾 / 有内容增量两种都拒绝；提示的 PATH=BLOBFILE 通道照常落库
+        h0 = head()
+        (repo / "cr.md").write_bytes(b"## t\n| a | 1 |\n| b | 2 |\nend\n")  # 逐行同文，仅 CR 后缀被洗
+        rc = cmd_commit(ns(["cr.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row4 eol-only rewrite of mixed blob must refuse: rc=%r" % rc)
+        (repo / "cr.md").write_bytes(b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n+appended\n")
+        rc = cmd_commit(ns(["cr.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row4 real edit over mixed blob must refuse: rc=%r" % rc)
+        (repo / "cr.blob").write_bytes(b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n+appended\n")
+        rc = cmd_commit(ns(["cr.md=%s" % (repo / "cr.blob")]), repo=repo)
+        (rc == 0 and landed("cr.md") == b"## t\n| a | 1 |\r\n| b | 2 |\r\r\nend\n+appended\n") or \
+            failures.append("row4 blobfile remedy must land: rc=%r" % rc)
+
+        # ⑧-5 H 纯 CRLF、盘面纯 LF/混合 → 拒绝（整文件行尾翻转）；--allow-eol-flip 显式放行
+        (repo / "g-crlf.blob").write_bytes(b"c1\r\nc2\r\n")
+        rc = cmd_commit(ns(["g-crlf.md=%s" % (repo / "g-crlf.blob")]), repo=repo)  # BLOBFILE 不过表
+        (rc == 0 and landed("g-crlf.md") == b"c1\r\nc2\r\n") or \
+            failures.append("row5 setup crlf blob: rc=%r %r" % (rc, landed("g-crlf.md")))
+        h0 = head()
+        (repo / "g-crlf.md").write_bytes(b"c1\nc2\n")
+        rc = cmd_commit(ns(["g-crlf.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row5 crlf -> lf flip must refuse: rc=%r" % rc)
+        (repo / "g-crlf.md").write_bytes(b"c1\r\nc2\n")
+        rc = cmd_commit(ns(["g-crlf.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row5 crlf -> mixed must refuse: rc=%r" % rc)
+        (repo / "g-crlf.md").write_bytes(b"c1\nc2\n")
+        rc = cmd_commit(ns(["g-crlf.md"], allow_eol_flip=True), repo=repo)
+        (rc == 0 and landed("g-crlf.md") == b"c1\nc2\n") or \
+            failures.append("row5 --allow-eol-flip must land: rc=%r %r" % (rc, landed("g-crlf.md")))
+
+        # ⑧-6 归一后与 H 逐字节相同 → 跳过该路径（同批其余路径照常入库）；全部跳过 → 无可提交内容
+        h0 = head()
+        (repo / "g-lf.md").write_bytes(b"l1\r\nl2\r\nl3\r\n")  # 内容未动，仅检出形
+        (repo / "g-skip.txt").write_bytes(b"real change\n")
+        rc = cmd_commit(ns(["g-lf.md", "g-skip.txt"]), repo=repo)
+        tree = git(repo, "ls-tree", "-r", "--name-only", "HEAD").stdout.decode().split()
+        (rc == 0 and head() != h0 and landed("g-lf.md") == b"l1\nl2\nl3\n" and "g-skip.txt" in tree) or \
+            failures.append("row6 identical path skipped while others land: rc=%r" % rc)
+        h0 = head()
+        rc = cmd_commit(ns(["g-lf.md"]), repo=repo)
+        (rc == 2 and head() == h0) or failures.append("row6 all skipped -> nothing to commit: rc=%r" % rc)
+
     if failures:
         print("SELF-TEST FAIL:")
         for f in failures:
             print("  -", f)
         return 1
-    print("SELF-TEST OK (13/13)")
+    print("SELF-TEST OK (28/28)")
     return 0
 
 
@@ -386,6 +572,8 @@ def main(argv):
     p.add_argument("--branch", default="main")
     p.add_argument("--base", default=None, help="显式基提交（缺省取当前 HEAD；自动窗可传认领时核定的基）")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--allow-eol-flip", action="store_true",
+                   help="放行行尾守卫第 ⑤ 行：HEAD blob 为纯 CRLF 而盘面为纯 LF/混合（有意的整文件归一）")
     p.set_defaults(fn=cmd_commit)
 
     p = sub.add_parser("sentinel", help="共享 index 陈旧化哨兵（--fix 仅复位可证陈旧）")
