@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0295 ac——槽 11 3D 姿态带搬运体+内容安装第一段+FDF 相机字段引用站（w41 菜单像素面取证窗；静态臂 A3/写站收口，e0295ab 后续）：e0295ab 普查示 FUN_6f2d8110 内 FUN_6f18ec20 调用 EDX=1（非既有登记 E-0274/E-0276「写相机眼位轨」读法）、FUN_6f0a38ad∈FUN_6f0a3880（EDX=2，实参=[ECX+0x114]×[EBP+0xc]）。①procedure_assembly FUN_6f2d8110（两读两写的 ECX 对象与 EDX 轨号字节钉定）；②procedure_assembly+batch_decompile+xrefs FUN_6f0a3880（写的是哪个对象的 #2 轨、被乘数域）；③xrefs FDF 相机字段串 SpriteCamera/Camera/CameraFieldOfView/CameraFarZ/CameraPosition/CameraRotation/CameraTarget（帧相机描述符 frame+0x98 的字段→偏移映射入口=FUN_6f0956b0 所读 +0x4/+0x10/+0x14/+0x20/+0x24/+0x28/+0x2c 的来源）；④xrefs FUN_6f0956b0（帧自定义相机安装的调用面）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2d8110" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a3880" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a3880"] } },
+    { "tool": "xrefs", "args": { "address": "0x6f0a3880" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0956b0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f958fbc" } },
+    { "tool": "xrefs", "args": { "address": "0x6f958ffc" } },
+    { "tool": "xrefs", "args": { "address": "0x6f959004" } },
+    { "tool": "xrefs", "args": { "address": "0x6f959040" } }
+  ]
+}

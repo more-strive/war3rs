@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0295 aj——CSpriteUber_ vtable 读表（w41 菜单像素面取证窗；静态臂 A3 收口，e0295ai 后续）：e0295ai asm 钉 FUN_6f1850d0(ECX≠0)=FUN_6f04d150(\"HSPRITEUBER\")→FUN_6f180800→vtable=0x6f96485c（TAllocatedHandleObjectLeaf<CSpriteUber_,128>）；ECX=0 支=\"HSPRITEMINI\"→vtable 0x6f9648d4（CSpriteMini_ 256）；FUN_6f184f00=CALL [vt+0xc](α, this, cam, param)。①read_bytes 0x6f96485c 64B（CSpriteUber_ vtable 16 槽=槽3 Draw 地址）；②read_bytes 0x6f9648d4 64B（CSpriteMini_ vtable 对照）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f96485c", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f9648d4", "length": 64 } }
+  ]
+}

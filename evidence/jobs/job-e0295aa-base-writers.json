@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0295 aa——基 A/基 B 全写站枚举+呈现环基 B 实参（w41 菜单像素面取证窗；静态臂 A2/A3 收口，e0295z 后续）：e0295s/z 已读 FUN_6f0e39e0 十七站中的模型带/FUN_6f2d7cc0/实例渲染 FUN_6f19dff0；余站与「去平移留旋转」假设的穷尽判据=基 A/基 B 的每一写站装入的矩阵来源。①xrefs：FUN_6f0e3970（基 A 包装）/FUN_6f0e71a0（基 A 落 ctx+0x13c）/FUN_6f0e7230（基 B 落 ctx+0x16c）/FUN_6f0f11b0（槽20 体）/FUN_6f0f12c0（槽21 体）——全写站清单；②procedure_assembly：FUN_6f0dee80/FUN_6f0df070（0x6f0df 两站容器——设备带基 B 写方）；③xrefs：FUN_6f139060（调色板条目寻址读方）与 DAT_6fbc6bd0（调色板基址写方）——分支 B「基 B←调色板条目前 12 浮点」的条目来源。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0e3970" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0e71a0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0e7230" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0f11b0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0f12c0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f139060" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc6bd0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0dee80" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0df070" } }
+  ]
+}

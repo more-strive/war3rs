@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0295 w——CCamera 构造 asm 钉值+源结构身份+轨子对象类（w41 菜单像素面取证窗；静态臂 A1 续，e0295v 后续）：e0295v 伪码示 FUN_6f18fb70=Ordinal_401(0x170,\"HCAMERA\",-2,0,cookie)+FUN_6f18f180 基 ctor+九轨子对象装配（轨@+0x20/48/70/90/b0/d0/f8/120/148，各自 vt+0xc 收源 +0x3c/64/8c/ac/cc/ec/114/13c/164——源偏移恒=新偏移+0x1c）。①FUN_6f18fb70/FUN_6f18fae0 asm（分配尺寸立即数 0x170 字节钉定=判 +0x168/+0x16c 在对象内的直证；ECX 实参在调用点的装载）；②FUN_6f18f180 伪码+asm（基 ctor：vftable 写入+九轨子对象 vtable 地址=轨类定名入口）；③xrefs：FUN_6f18fb70/FUN_6f18fae0/FUN_6f18f180（调用面=源结构构造站）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fb70" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fae0" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f18f180"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18f180" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18fb70" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18fae0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18f180" } }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0295 y——CCamera 角度轨写方穷尽（w41 菜单像素面取证窗；静态臂 A1 收口，e0295x 后续）：FUN_6f190210 up 公式=cos/sin(轨 id0/id5/id6)；几何展开=仰角 a0+yaw a6+滚转 a5 的相机 up 向量（a5=0 ⇒ 与 ẑ 等价）——根因判据收敛为「菜单相机轨 id5（角 +0x13c）是否为 0」。①FUN_6f13f240 asm（MDX CAMS→CCamera 转换站：四次 FUN_6f18ed50 与两次 FUN_6f18ec20 的 EDX 轨号实参）；②FUN_6f18ed50 asm+batch_decompile（float/angle 静态写体的轨号形参与写法）+xrefs（全站）；③FUN_6f18ec20 xrefs（vec3 静态写全站）；④CAngle vftable 四方法 batch_decompile：0x6f18f900/0x6f187460/0x6f187650/0x6f1901a0（运行期 角→cos/sin 写方=+0x20/+0x24 字段写站）+CCamera vftable 槽0 0x6f18f960；⑤read_bytes TManaged<float>::vftable 0x6f964644 / TManaged<C3Vector>::vftable 0x6f96476c 各 32B；⑥常量 0x6fbe3ed8 16B（0x6fbe3edc=1/2π、0x6fb689e4=2π、0x6fb689e8=缺省 fov）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13f240" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f18ed50", "0x6f18f900", "0x6f187460", "0x6f187650", "0x6f1901a0", "0x6f18f960"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18ed50" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18ed50" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18ec20" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f964644", "length": 32 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f96476c", "length": 32 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fb689e4", "length": 8 } },
+    { "tool": "read_bytes", "args": { "address": "0x6fbe3edc", "length": 4 } }
+  ]
+}

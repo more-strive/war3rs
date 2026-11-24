@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0295 u——相机记录类定名与构造/分配位（w41 菜单像素面取证窗；静态臂 A1 续，e0295r 后续）：e0295r search_strings 命中 'HCAMERA'(0x6f964ab8)/RTTI '.?AVCCamera@@'(0x6fb81d80)/'.PAUHCAMERA__@@'(0x6fb7fdcc)/'.?AUMDLCAMERASECTION@@'(0x6fb7fb0c)/'.?AUCAnimCameraObj@@'(0x6fbb4ee4)——模型相机记录类候选=CCamera。①xrefs：HCAMERA 串（句柄分配站=FUN_6f04d150(0,\"HCAMERA\",-2) 形的构造包装 callers）、.?AVCCamera@@（RTTI 类型描述符→vtable RTTI 定位器→vftable）、.PAUHCAMERA__@@、CAnimCameraObj；②search_bytes：'?AVCCamera@@' RTTI 同型族普查（确认无同名异类）。目的=拿到 CCamera vftable 地址与构造站，供 e0295v 取 ctor 体级+分配尺寸（判 +0x168/+0x16c 是否在对象内）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "xrefs", "args": { "address": "0x6f964ab8" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb81d80" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb7fdcc" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbb4ee4" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb7fb0c" } },
+    { "tool": "search_bytes", "args": { "pattern": "89 ?? 04 01 00 00", "start": "0x6f130000", "end": "0x6f140000", "limit": 200 } },
+    { "tool": "search_bytes", "args": { "pattern": "89 ?? 10 01 00 00", "start": "0x6f130000", "end": "0x6f140000", "limit": 200 } },
+    { "tool": "search_bytes", "args": { "pattern": "89 ?? 0C 01 00 00", "start": "0x6f130000", "end": "0x6f140000", "limit": 200 } }
+  ]
+}

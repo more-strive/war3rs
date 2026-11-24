@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0295 s——基 B（设备槽 21，FUN_6f0e39e0）写方族与复合序（w41 菜单像素面取证窗；静态臂 A2 候选②+A3 假设「穹顶部件基去平移留旋转」落点）：在库 FUN_6f13a510（e0265k）示节点绘制前基 B 三分支——+0x104 旗→FUN_6f0e3920（槽22 调色板）；FUN_6f139060 门→FUN_6f0e39e0 直装；否则 FUN_6f0a3d80（不在库）后再装。①FUN_6f13a0e0/FUN_6f13a510/FUN_6f13a140 asm（各分支 ECX 实参=装的哪个矩阵、条件字节语义）；②batch_decompile：FUN_6f0a3d80（基 B 变换体=假设直证位）、FUN_6f139060、FUN_6f13a180、FUN_6f13a390；③FUN_6f1aa2b0/FUN_6f0ead80 asm（复合序 A=push、B=lea edx、out=lea ecx 字节复核+E-0254 在库伪码对拍）；④FUN_6f175550 asm（呈现环每视口基 B 实参=菜单态基 B 复位值）；⑤xrefs：FUN_6f0e39e0/FUN_6f0a3d80/FUN_6f13a0e0/FUN_6f13a510（基 B 写方调用面穷尽）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13a0e0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13a510" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13a140" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f0a3d80", "0x6f139060", "0x6f13a180", "0x6f13a390"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f1aa2b0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0ead80" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f175550" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0e39e0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0a3d80" } },
+    { "tool": "xrefs", "args": { "address": "0x6f13a0e0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f13a510" } }
+  ]
+}

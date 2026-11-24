@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0295 ad——3D 姿态对象 0x6f87 段基 A/基 B 写站（w41 菜单像素面取证窗；静态臂 A3 新线索，e0295ac 后续）：e0295ac asm 钉 FUN_6f2d8110=读相机轨#7/#8→拷姿态对象 [0x6fbe559c] 轨#1/#0→FUN_6f33d280 写全局，尾门 FUN_6f878580(dt)（0x6f87 段）；e0295aa/s 写站表中基 A 0x6f87abc1/0x6f87b0e3 与基 B 0x6f87abb7/0x6f87b0d9 同落 0x6f87 段——同时写两基的函数族=「穹顶/天空类部件用独立基绘制」假设的直证位。①batch_decompile：四站所在函数+FUN_6f878580+FUN_6f33d280；②procedure_assembly：0x6f87abc1 与 0x6f87b0e3 两站所在函数（基 A/基 B 实参矩阵的构造字节：是否去平移）；③xrefs：FUN_6f878580、DAT_6fbe559c、DAT_6fbe61b0（姿态对象/相机对全局的全部消费方）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f87abb7", "0x6f87b0d9", "0x6f878580", "0x6f33d280"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f87abc1" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f87b0e3" } },
+    { "tool": "xrefs", "args": { "address": "0x6f878580" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbe559c" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbe61b0" } }
+  ]
+}

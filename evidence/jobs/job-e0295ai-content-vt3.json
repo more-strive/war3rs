@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0295 ai——内容对象虚槽3（Draw）实现定位（w41 菜单像素面取证窗；静态臂 A3 收口，e0295ah 后续）：e0295ah 伪码 FUN_6f184f00=(*(this->vt+0xc))(…) 薄壳（xrefs 20 站）——相机指针经此透传给内容对象虚槽3。①procedure_assembly FUN_6f184f00（实参透传形：EDX/栈参是否原样）；②search_strings 正则 'SpriteUber|CSprite'（类名/断言串→RTTI/vtable 定位）；③batch_decompile+procedure_assembly FUN_6f1850d0（精灵池取柄体=E-0134② 所记 ECX=1 池——内容对象的 vtable 来源候选）+xrefs；④batch_decompile FUN_6f186a90 后段复核不投（E-0297 增补四在库）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f184f00" } },
+    { "tool": "search_strings", "args": { "pattern": "SpriteUber|CSpriteBase|CSprite[^A-Z]", "mode": "regex" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f1850d0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f1850d0" } }
+  ]
+}

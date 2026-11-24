@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0295 v——CCamera 构造/分配站体级（w41 菜单像素面取证窗；静态臂 A1 续，e0295u 后续）：e0295u xrefs 'HCAMERA'(0x6f964ab8) 恰四站 0x6f18fb09/0x6f18fb4e/0x6f18fb9d/0x6f18fd53（相机类域 0x6f18fxxx，紧邻 FUN_6f190160/210）。①batch_decompile 四站所在函数（内点地址→规范入口）；②procedure_assembly 同四站（分配尺寸立即数+vftable 写入字节钉定——判 +0x168/+0x16c 是否在对象内）；③resolve_containing_procedure 四站（入口定名）；④xrefs 0x6f1238c2 容器（MDLCAMERASECTION RTTI 的 0x6f12 域引用=CModel 侧相机节消费候选）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f18fb09" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f18fb4e" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f18fb9d" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f18fd53" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f18fb09", "0x6f18fb4e", "0x6f18fb9d", "0x6f18fd53", "0x6f1238c2"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fb09" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fb4e" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fb9d" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18fd53" } }
+  ]
+}

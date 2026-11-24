@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0295 x——CCamera 角度域语义（w41 菜单像素面取证窗；静态臂 A1 续，e0295w 后续）：e0295w 钉 CCamera ctor FUN_6f18f180（vftable 0x6f964aac）内九 TManaged 轨 managed id↔偏移：id7@+0x20/id8@+0x48（TManaged<C3Vector> 0x6f96476c）、id1@+0x70/id2@+0x90/id3@+0xb0（TManaged<float> 0x6f964644）、id0@+0xd0/id4@+0xf8/id5@+0x120/id6@+0x148（CAngle 0x6f964a98：角 +0x1c、cos +0x20、sin +0x24）。FUN_6f190210 up 公式=cos/sin(id0,id5,id6) 三角组合——id0/id5/id6 语义未证。①batch_decompile：缺省 ctor FUN_6f18fae0 四调用站 0x6f13f2c1/0x6f0956c4/0x6f343589/0x6f3437e8 与拷贝 ctor FUN_6f18fb70 唯一调用站 0x6f132148 所在函数（MDX CAMS→CCamera 字段映射站候选）+缺省值体 FUN_6f18e9c0+注册体 FUN_6f18e920/FUN_6f18e980/FUN_6f183eb0；②procedure_assembly FUN_6f18e9c0；③read_bytes CAngle::vftable(0x6f964a98) 64B 与 CCamera::vftable(0x6f964aac) 128B（方法表=运行期 cos/sin 写方入口）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f13f2c1", "0x6f132148", "0x6f0956c4", "0x6f343589", "0x6f3437e8", "0x6f18e9c0", "0x6f18e920", "0x6f18e980", "0x6f183eb0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18e9c0" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f964a98", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f964aac", "length": 128 } }
+  ]
+}

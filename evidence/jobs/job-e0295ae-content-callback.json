@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0295 ae——帧内容绘制回调链（w41 菜单像素面取证窗；静态臂 A3 收口，e0295ac 后续）：在库伪码示 FUN_6f0a3680→FUN_6f0a2780（相机支装投影+基 A）→FUN_6f0caa90(content, α, cam=frame+0x140, 0)→FUN_6f139860+FUN_6f1854a0(&{content,α,cam,0})→(*in_EDX)() 回调——回调拿得到相机记录指针，「穹顶类部件按相机改基」假设的最后一环。①procedure_assembly：thunk_FUN_6f0cab90（EDX 回调指针装载）、FUN_6f0caa90、FUN_6f1854a0（回调调用点实参）；②xrefs：FUN_6f0caa90、FUN_6f1854a0。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0cab90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0caa90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f1854a0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0caa90" } },
+    { "tool": "xrefs", "args": { "address": "0x6f1854a0" } }
+  ]
+}

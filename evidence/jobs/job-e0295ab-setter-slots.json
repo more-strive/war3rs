@@ -1,0 +1,663 @@
+{
+  "_comment": "E-0295 ab——CCamera 静态写站轨号普查+精灵帧内容安装体（w41 菜单像素面取证窗；静态臂 A1 收口，e0295y 后续）：e0295y xrefs FUN_6f18ed50（float/angle 静态写，55 站）与 FUN_6f18ec20（vec3 静态写，33 站）合并去重 88 站，逐站 read_bytes 调用前 28 字节取 `MOV EDX,imm32`（BA xx 00 00 00）轨号实参——判有无轨 #5（roll）/#0/#6 写站落在菜单路径；其中 0x6f0a38ad∈FUN_6f0a38c0（CSpriteFrame 槽58 内容安装，菜单直达路径）取 asm+伪码+xrefs；0x6f094e5d/0x6f094eb3/0x6f0956e8..0x6f095965 六站容器 FUN_6f0956b0 族取伪码+asm；基 A 写站 0x6f190154 容器（FUN_6f190120 候选）取 asm 判是否在 FUN_6f190210 之后被调。",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f094e10",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f094e41",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f094e69",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f094e97",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0956cc",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0956e9",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f09571b",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f095739",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f095752",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f09576f",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f095949",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0a3891",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0c987a",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f2be",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f2d4",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f2eb",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f2ff",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f311",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f13f323",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f1f7a52",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f29c795",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2b9c6e",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2b9ca4",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2b9cf0",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2bace5",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2bad27",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2bad8b",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2c2e74",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2c2e94",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2c2eb4",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2cec0f",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2cec29",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2cec43",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d58e5",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d819d",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d81b0",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d822c",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d8254",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d847f",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2d8492",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2e7460",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2edf2b",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2edf45",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f2edf5f",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f34600e",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f34604d",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f346121",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f34783e",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f347852",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f35f9c6",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f35f9de",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3638d5",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f368dc5",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36c3ec",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36c41b",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36c44a",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36d9c3",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36d9de",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36d9f9",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f36db72",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f383711",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f383747",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f383793",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f38dff9",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3934d8",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3934ea",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f393ff5",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f39402b",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f394077",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3be956",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3d829a",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3da184",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3da207",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f3eee03",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f4a5536",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f4ab836",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f4bb340",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f4c5ec4",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f4c90ed",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f631ab1",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f654223",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f66d632",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f673db6",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f67aae7",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f67ef24",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f77c611",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f77c699",
+        "length": 28
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f77c6d1",
+        "length": 28
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f0a38c0"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0a38c0",
+          "0x6f0956b0",
+          "0x6f190154"
+        ]
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f0956b0"
+      }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": {
+        "procedure": "0x6f190120"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f0a38c0"
+      }
+    }
+  ]
+}

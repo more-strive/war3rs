@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0295 ag——帧内容绘制回调 0x6f0cb4a0 取体（w41 菜单像素面取证窗；静态臂 A3 收口，e0295af 后续）：e0295af 实录 0x6f0cb4a0 在 Ghidra 无函数定义（batch_decompile procedure.status=unknown / procedure_assembly invalid_request『No procedure exists at the requested address』——仅作函数指针立即数被引用未成函数），零证据如实登记。本刀按工具补救路径：①batch_decompile addresses=[\"file-offset:0xca8a0\"]（PE 节表换算：RVA 0xcb4a0 − .text VA 0x1000 + PointerToRawData 0x400；换算对 0x6f13be59→1290841 既有 search_bytes file_offset 复核一致）；②read_bytes 0x6f0cb4a0 384B（零桥字节=反编译不可得时的判读底料）；③xrefs 0x6f0cab1b 容器旁证（回调第二引用站）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["file-offset:0xca8a0"] } },
+    { "tool": "read_bytes", "args": { "address": "0x6f0cb4a0", "length": 384 } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0cab1b" } }
+  ]
+}

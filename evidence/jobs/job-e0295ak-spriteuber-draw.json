@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0295 ak——CSpriteUber_::Draw 0x6f182300 体级（w41 菜单像素面取证窗；静态臂 A3 收口，e0295aj 后续）：e0295aj read_bytes 钉 CSpriteUber_ vtable 0x6f96485c 槽3(+0xc)=0x6f182300（CSpriteMini_ 对照 0x6f1820c0）；e0295ai 钉调用形 (α, this, cam, param)。①batch_decompile+procedure_assembly 0x6f182300（相机指针参数的全部消费站）；②xrefs 0x6f182300。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f182300"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f182300" } },
+    { "tool": "xrefs", "args": { "address": "0x6f182300" } }
+  ]
+}

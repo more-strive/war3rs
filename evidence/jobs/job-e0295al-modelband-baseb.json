@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0295 al——模型/粒子渲染路径剩余基 B 写站读体（w41 菜单像素面取证窗；静态臂 A2/A3 收口补刀，e0295aa 后续）：基 B 包装 FUN_6f0e39e0 十七站中，菜单模型渲染可达而未读体的三站——0x6f13a816（FUN_6f13a510 的兄弟绘制容器 FUN_6f13a780）、0x6f19e0a6/0x6f19e1b1（实例渲染 FUN_6f19dff0；E-0254 记为实例矩阵→DAT_6fbee3fb8）、0x6f0df18a（0x6f0df070 设备带）。判据=各站装入基 B 的矩阵来源是否含「去平移」形。①resolve_containing_procedure 三站；②procedure_assembly FUN_6f13a780/FUN_6f19dff0/FUN_6f0df070。世界带各站（0x6f37../0x6f39../0x6f3a../0x6f3b..）不在菜单路径，本刀不投、登记为未读。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f13a816" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f19e0a6" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0df18a" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13a780" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f19dff0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0df070" } }
+  ]
+}

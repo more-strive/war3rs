@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0295 z——基 B 调用面收口+菜单域基 B 写方（w41 菜单像素面取证窗；静态臂 A2 续，e0295s 后续）：e0295s xrefs FUN_6f0e39e0 恰 17 站，其中 0x6f2d7d5c 落 0x6f2d7 段（紧邻 CGlueMgr 槽11 FUN_6f2d8110=菜单 3D 驱动）——菜单域基 B 写方候选；模型带 0x6f13a6f8/0x6f13a816 两站（FUN_6f13a510 的另二调用容器）待读。①batch_decompile：0x6f2d7d5c/0x6f13a6f8/0x6f13a816/0x6f0df041/0x6f0df18a/0x6f19e0a6/0x6f19e1b1 七站所在函数；②procedure_assembly：0x6f2d7d5c 与 0x6f13a6f8 两站所在函数（内点地址→规范入口；基 B 实参矩阵的构造字节）；③FUN_6f13a0e0 两调用站 0x6f138281/0x6f139664 所在函数 batch_decompile（geoset 绘制分派=旗字节语义）；④address_name 0x6f771fb6/0x6f77212e（sin/cos 导入名钉定=CAngle cos+0x20/sin+0x24 读法复核）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2d7d5c", "0x6f13a6f8", "0x6f13a816", "0x6f0df041", "0x6f0df18a", "0x6f19e0a6", "0x6f19e1b1", "0x6f138281", "0x6f139664"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2d7d5c" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f13a6f8" } },
+    { "tool": "address_name", "args": { "address": "0x6f771fb6" } },
+    { "tool": "address_name", "args": { "address": "0x6f77212e" } }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0295 t——相机对读体 FUN_6f18ea90×2 与槽 20 的关系（w41 菜单像素面取证窗；静态臂 A3 候选③）：在库 FUN_6f76f9b0 asm（e0297b）钉 FUN_6f18ea90(EDX=8 先、7 后) 两栈向量经 FUN_6f766840→FUN_6f7637e0 喂带驱动，ECX 与 FUN_6f190160 同一 this；在库伪码（e0251_f）示 FUN_6f18ea90→FUN_6f18e700(3,param_1) 读 [[this+0x10]+槽*4] 记录 +0x1c 12B。①FUN_6f18ea90/FUN_6f18e700/FUN_6f18ec20/FUN_6f18e850 asm（EDX 槽号透传与记录字段地址字节钉定=「相机基对」是 vec3 位置对还是矩阵）；②FUN_6f7637e0/FUN_6f139860 asm（带驱动对两向量的全部消费站+首记录三步的 ECX 流）；③batch_decompile：FUN_6f18e850（槽写体，不在库）、FUN_6f76d1b0（带态清，不在库）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18ea90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18e700" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f18ec20" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f18e850", "0x6f76d1b0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f7637e0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f139860" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18ea90" } },
+    { "tool": "xrefs", "args": { "address": "0x6f18e850" } }
+  ]
+}

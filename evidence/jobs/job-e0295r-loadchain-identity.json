@@ -1,0 +1,21 @@
+{
+  "_comment": "E-0295 r——相机记录身份与装载链 asm（w41 菜单像素面取证窗；静态臂 A1 未决④ 前置）：任务书称 FUN_6f04f200 为「相机记录构造」，在库伪码（e0274h）实为「ECX==0→0；否则 [EAX+4]+=1 返回 EAX」取柄形；且「0x164 记录界三证」所在类经 e0297i（FUN_6f13ef60）分配串 s___AVCRibbonEmitter___ 自证为 CRibbonEmitter——相机记录真实类/尺寸/基址偏移须 asm 重定。①FUN_6f133540/FUN_6f133600/FUN_6f185810 asm（记录指针自 doc+0x100/+0x10c/+0x110 的计算式与 FUN_6f04f200 的 ECX 实参）；②FUN_6f04f200/FUN_6f04f1e0 asm（取柄是否原样返回 ECX）；③FUN_6f132530/FUN_6f133580 asm（句柄数组 append：链表步进与逐节点 FUN_6f04f200 的 ECX）；④FUN_6f0a2570/FUN_6f0a3a10 asm（frame+0x140 写站实参）；⑤xrefs：FUN_6f04f200（取柄全站=记录对象的产生面）、FUN_6f132530/FUN_6f133580/FUN_6f133540/FUN_6f185810（装载链调用面）；⑥search_strings [Cc]amera（类名/断言串/RTTI=记录类定名候选）。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f133540" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f133600" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f185810" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f04f200" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f04f1e0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f132530" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f133580" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a2570" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a3a10" } },
+    { "tool": "xrefs", "args": { "address": "0x6f04f200" } },
+    { "tool": "xrefs", "args": { "address": "0x6f132530" } },
+    { "tool": "xrefs", "args": { "address": "0x6f133580" } },
+    { "tool": "xrefs", "args": { "address": "0x6f133540" } },
+    { "tool": "xrefs", "args": { "address": "0x6f185810" } },
+    { "tool": "search_strings", "args": { "pattern": "[Cc]amera", "mode": "regex" } }
+  ]
+}

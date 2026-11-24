@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0295 af——帧内容绘制回调 FUN_6f0cb4a0 体级（w41 菜单像素面取证窗；静态臂 A3 收口，e0295ae 后续）：e0295ae asm 钉 FUN_6f0caa90→FUN_6f1854a0(ECX=content, EDX=0x6f0cb4a0, &ctx{content,α,cam=frame+0x140,0})→CALL EDI——回调拿得到相机记录指针。①batch_decompile+procedure_assembly FUN_6f0cb4a0（相机指针的全部消费站：有无按相机改基/去平移/求逆）；②xrefs FUN_6f0cb4a0；③若转发模型渲染则追 FUN_6f12f960(…,cam)（E-0295⑩ 相机柄存储）消费方：batch_decompile FUN_6f12e900 已在库不投。",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f0cb4a0"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0cb4a0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0cb4a0" } }
+  ]
+}
