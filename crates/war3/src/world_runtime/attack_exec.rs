@@ -14,7 +14,8 @@
 //! [`super::receive_damage`]（E-0240 消费侧同 asm）；RNG 核
 //! FUN_6f199400=E-0253 域——抽签值=调用方显式供给（V2 他机输入）。
 //!
-//! 武器槽选择域（E-0257 增补三/四消费，2026-11-23 R27）：位掩码归一化
+//! 武器槽选择域（E-0257 增补三/四消费，2026-11-23 R27；增补五 asm 勘正，2026-11-24
+//! R29）：位掩码归一化
 //! [`mask_normalize`]（FUN_6f68c7b0）×攻击条件位组装 [`attack_bits_assemble`]
 //! （FUN_6f691240）×攻击允许瀑布门 [`attack_gate`]（FUN_6f68aa30）×自目标双旗
 //! [`self_flag_a`]/[`self_flag_b`]（FUN_6f695270/6f6952b0）×武器槽有效体
@@ -162,16 +163,15 @@ pub fn damage_flags(ranged: bool) -> u32 {
     }
 }
 
-// ===== 武器槽选择域（E-0257 增补三/四消费，2026-11-23 R27） =====
+// ===== 武器槽选择域（E-0257 增补三/四消费，2026-11-23 R27；增补五 asm 勘正，R29） =====
 //
-// raw（库内只有伪码、无 asm）：e0257i #1=FUN_6f479450、#0..#5 前缀/公共尾；
-// e0257j #0=FUN_6f68aa30、#1/#2=FUN_6f695270/6f6952b0、#3=FUN_6f691240、
-// #5=FUN_6f68c7b0；E-0269 e0269h=FUN_6f47c060。oracle 全部从伪码直算——任务档
-// `.zcode/plans/battle-r27-attack-consume-20261123.md` 契约 G1..G6。
+// raw：e0257m #5=FUN_6f68aa30 门体 asm、e0257k #1=FUN_6f479450 槽选择体 asm（增补五
+// 取证班）；e0257j #0/#1/#2/#3/#5 伪码（R27 面）；E-0269 e0269h=FUN_6f47c060。oracle=
+// 解释器直接执行两份 asm listing 的输出（任务档
+// `.zcode/plans/battle-r29-gate-consume-20261124.md` 契约 C1..C4）。
 //
-// 红线：thiscall/fastcall 寄存器参（ECX/EDX）被反编译器折叠不可见——一律建模为
-// 显式输入，**不推定来源、不假定逐调用点不变**。体未入库的被调（FUN_6f47bfc0/
-// FUN_6f39c990/FUN_6f68a650/FUN_6f690dd0）以返值显式供给。
+// 红线：体未入库/未转录的被调（FUN_6f47bfc0/FUN_6f39c990/FUN_6f68a650/FUN_6f690dd0）以
+// 返值显式供给；域语义未证的偏移不发明名字。
 
 /// 单位类 type id（FUN_6f667470 常量体 `return 0x2b773375`——raw e0258h 批内）。
 pub const UNIT_CLASS_TYPE_ID: u32 = 0x2b77_3375;
@@ -187,8 +187,14 @@ pub const FN_WEAPON_SLOT_VALID: u32 = 0x6f47_c060;
 pub const FN_UNIT_CLASS_TYPE_ID: u32 = 0x6f66_7470;
 /// 按键配置读体（双旗门 `FUN_6f02a380(0)`——键在 ECX/EDX 不可见）。
 pub const FN_KEYED_SETTING_READ: u32 = 0x6f02_a380;
-/// 能力链走查体（任一能力 `vt+0x1a0()`≠0——瀑布门 0xcd 臂）。
+/// 能力链走查体（任一能力 `vt+0x1a0()`≠0——瀑布门 0xcd 臂；ECX=门的 param_2）。
 pub const FN_CHAIN_ANY_VT_1A0: u32 = 0x6f47_0a60;
+/// 门④臂低段枚举体（FUN_6f690dd0；ECX=掩码/EDX=n(旗)，纯寄存器体——raw e0257k #9
+/// asm 在库，本刀未转录=返值显式供给）。
+pub const FN_GATE_LOW_ENUM: u32 = 0x6f69_0dd0;
+/// 门⑦臂关系咨询体（FUN_6f68a650；`RET 0xc`——raw e0257k #10；依赖 0x6fbe4238 单例与
+/// 两 callee〔沿留〕，返值显式供给）。
+pub const FN_GATE_CONSULT: u32 = 0x6f68_a650;
 /// 武器槽启用位基（`[this+0x20] & (0x80000 << slot)`——bit 19/20）。
 pub const WEAPON_SLOT_ENABLE_BIT_BASE: u32 = 0x8_0000;
 /// 武器槽选择体失败码：自目标旗 A 触发（`local_8 = 0x36`）。
@@ -298,113 +304,164 @@ pub fn attack_bits_assemble(i: &AttackBitsInputs) -> u32 {
     seg_24_25 | seg_20_21 | i.word_24c | seg_28_29 | seg_26_27 | seg_30_31 | seg_22_23
 }
 
-/// 瀑布门输入（FUN_6f68aa30 的寄存器参+栈参+无体被调返值）。
+/// 瀑布门输入（FUN_6f68aa30 的寄存器参+四栈参+未转录被调返值）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AttackGateInputs {
     /// ECX=攻击允许位掩码（来源不可见=显式；[`attack_bits_assemble`] 为其可见
     /// 产出面之一——低段 0x7fe/0x1f000 的生产方未证）。
     pub mask: u32,
-    /// EDX=旗寄存器参（仅 bit0 被读；来源未证）。
+    /// EDX=旗（武器卡或逐槽归一化 OR 累积卡——增补五）。头门读 bit0（0x6f68aa4f）；
+    /// **③臂归一化的实参**（0x6f68aa69 `MOV ECX,EDX`）：n(旗) 与掩码相与，并存
+    /// `[EBP+8]` 供 0xcd 臂与咨询体使用。
     pub flags: u32,
-    /// param_1（`-1` 时跳过 FUN_6f68a650 咨询；见 `p2_byte_60_bit0` 改写）。
+    /// param_1 `[EBP+8]`（`-1` 时跳过 FUN_6f68a650 咨询；见 `p2_byte_60_bit0` 改写）。
+    /// 0x6f68aa72 会以 n(旗) 覆写该栈槽——原值只在 EDI 中存活。
     pub p1: i32,
-    /// param_2 对象句柄（0=null）。
+    /// param_2 `[EBP+0xc]` 对象句柄（0=null）：`[p2+0x60]&1` 改写 param_1；0xcd 臂走查体
+    /// FUN_6f470a60 的 ECX（0x6f68ab3d）；并作咨询体首栈参。
     pub p2: u32,
+    /// param_3 `[EBP+0x10]`（原样透传咨询体第二栈参，0x6f68ab04）。
+    pub p3: u32,
+    /// param_4 `[EBP+0x14]`（原样透传咨询体第三栈参，0x6f68aafd）。
+    pub p4: u32,
     /// `*(byte *)(param_2 + 0x60) & 1`（param_2≠0 才读；置位把 param_1 改写为 0xf）。
     pub p2_byte_60_bit0: bool,
-    /// FUN_6f68a650(param_2,param_3,param_4) 返值（体未入库=显式；仅 param_1≠-1
-    /// 时被读）。
+    /// FUN_6f68a650 返值（体在库 e0257k #10 未转录=显式；仅 param_1≠-1 时被读）。
     pub r_68a650: i32,
-    /// FUN_6f470a60() 返值（体在库 e0269f——[`ability_chain_any_vt_1a0`]；ECX 绑定
-    /// 未证=显式；仅 param_2≠0 时被读）。
+    /// FUN_6f470a60 返值（体在库 e0269f——[`ability_chain_any_vt_1a0`]；仅 param_2≠0
+    /// 时被读）。
     pub r_470a60: i32,
-    /// FUN_6f690dd0() 返值（体未入库=显式；所在臂结构性不可达，见 [`attack_gate`]）。
+    /// FUN_6f690dd0 返值（体在库 e0257k #9 未转录=显式；④臂）。
     pub r_690dd0: i32,
 }
 
-/// 瀑布门产出（返回码+两无体/走查被调是否被咨询）。
+/// FUN_6f690dd0 实参（④臂 0x6f68aa7f..0x6f68aa83）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GateLowEnumArgs {
+    /// ECX=EBX=原始掩码。
+    pub ecx: u32,
+    /// EDX=EAX=n(旗)。
+    pub edx: u32,
+}
+
+/// FUN_6f68a650 实参（0x6f68aafd..0x6f68ab0a；被调 `RET 0xc`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GateConsultArgs {
+    /// ECX=EAX=n(旗)（0x6f68ab02——EAX 自归一化返回后未改写）。被调首句
+    /// `(ECX&0x1f000)==0x1f000 → 返 0`。
+    pub ecx: u32,
+    /// EDX=EDI=param_1（或 0xf 改写值）。
+    pub edx: i32,
+    /// 栈参=门的 param_2/param_3/param_4（压栈序 0x6f68aafd/0x6f68ab04/0x6f68ab07）。
+    pub stack: [u32; 3],
+}
+
+/// 瀑布门产出（返回码+三被调的触达与实参）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AttackGateResult {
-    /// 返回码（可达字面码集 0/0xdd/0x98/0x5c/0x9c/0x72/0xcd+直通返值）。
+    /// 返回码（字面码族 0/0x5c/0x72/0x74/0x96/0x97/0x98/0x9b/0x9c/0x9d/0x9e/0xcd/0xdd
+    /// +④臂/咨询体直通返值）。
     pub code: i32,
-    /// FUN_6f68a650 是否被咨询（param_1≠-1 臂）。
-    pub consulted_68a650: bool,
+    /// ④臂 FUN_6f690dd0 被调时的实参（None=未触达）。
+    pub low_enum: Option<GateLowEnumArgs>,
+    /// FUN_6f68a650 被咨询时的实参（None=未咨询）。
+    pub consult: Option<GateConsultArgs>,
     /// FUN_6f470a60 是否被咨询（param_2≠0 臂）。
     pub consulted_470a60: bool,
 }
 
-/// 攻击允许位掩码瀑布门（FUN_6f68aa30：ECX=掩码/EDX=旗；逐句转录）。
+/// 攻击允许位掩码瀑布门（FUN_6f68aa30：ECX=掩码/EDX=旗+四栈参，`RET 0x10`；逐句
+/// 转录——raw e0257m #5 asm）。
 ///
-/// **结构负观察（保留勿清）**：归一化 [`mask_normalize`] 末项或入原值 ⇒ `n(m) ⊇ m`
-/// ⇒ 下文 `uvar3 = m & n(m)` 恒等于 `m`。故 (a) `uvar3 & 0x7fe == 0` 臂不可达（入口
-/// 已保证 `m & 0x7fe != 0`）；(b) 六个「段空」臂内判别位必为 0，各 `sel` 的变体值
-/// ——24-25 段 0x74、20-21 段 0x96、26-27 段 0x9b、22-23 段 0x97、28-29 段 0x9d、
-/// 30-31 段 0x9e——结构性不可达（基码依次 0x98/0x5c/0x9c/0x72/0x5c/0x5c）。共七臂
-/// 死码；转录保留原式不化简。另：`m & 0x1e != 0` 门只包住 26-27/22-23/28-29/
-/// 30-31 四段，24-25 与 20-21 两段在其之前检查。
+/// **增补五勘正（R29）**：③臂归一化的实参是 EDX 旗而非 ECX 掩码（0x6f68aa69
+/// `MOV ECX,EDX`），交值 `esi = 掩码 ∧ n(旗)`。n(旗) 每段只保留旗自有位或该段单一
+/// 默认位，可缺掩码的位 ⇒ ④臂与六段空变体臂（0x74/0x96/0x97/0x9b/0x9d/0x9e）全部
+/// 可达——R26/R27「`掩码 ∧ n(掩码) ≡ 掩码` ⇒ 死码」负观察撤销。段空测试读交值，
+/// 变体/基码由原始掩码的判定位选择；`TEST BL,0x1e`（0x6f68aad0）亦读原始掩码。
 pub fn attack_gate(i: &AttackGateInputs) -> AttackGateResult {
     let m = i.mask;
     let mut out = AttackGateResult {
         code: 0,
-        consulted_68a650: false,
+        low_enum: None,
+        consult: None,
         consulted_470a60: false,
     };
-    // `param_2 != 0 && *(byte *)(param_2 + 0x60) & 1` → param_1 = 0xf。
+    // ① `param_2 != 0 && *(byte *)(param_2 + 0x60) & 1` → param_1 = 0xf
+    // （0x6f68aa3d..0x6f68aa4a `CMOVNZ EDI,0xf`）。
     let mut p1 = i.p1;
     if i.p2 != 0 && i.p2_byte_60_bit0 {
         p1 = GATE_P1_OVERRIDE;
     }
+    // ② 头门（0x6f68aa4d..0x6f68aa66）：`(ECX|EDX)&1` 或 `ECX&0x7fe==0` → 0xdd。
     if ((m | i.flags) & 1) != 0 || (m & 0x7fe) == 0 {
         out.code = GATE_CODE_NO_ABILITY_BITS;
         return out;
     }
-    let normalized = mask_normalize(m);
-    let uvar3 = m & normalized;
-    if (uvar3 & 0x7fe) == 0 {
-        // 结构性不可达（见函数注）。
+    // ③ 归一化（0x6f68aa69..0x6f68aa75）：ECX=EDX 旗；返值存 [EBP+8]，
+    // ESI=EBX∧EAX。
+    let n = mask_normalize(i.flags);
+    let esi = m & n;
+    // ④ 低段空（0x6f68aa77..0x6f68aa8c）：FUN_6f690dd0(ECX=EBX 掩码, EDX=EAX n(旗))。
+    if (esi & 0x7fe) == 0 {
+        out.low_enum = Some(GateLowEnumArgs { ecx: m, edx: n });
         out.code = i.r_690dd0;
         return out;
     }
-    if (uvar3 & 0x0300_0000) == 0 {
+    // ⑤ 段 24-25 空（0x6f68aa8f..0x6f68aaae）：原始掩码 bit24 在→0x74，否则 0x98。
+    if (esi & 0x0300_0000) == 0 {
         out.code = sel(m & 0x0100_0000 != 0, 0xffff_ffdc, 0x98) as i32;
         return out;
     }
-    if (uvar3 & 0x0030_0000) == 0 {
+    // ⑥ 段 20-21 空（0x6f68aab1..0x6f68aacd）：bit21 在→0x96，否则 0x5c。
+    if (esi & 0x0030_0000) == 0 {
         out.code = sel(m & 0x0020_0000 != 0, 0x3a, 0x5c) as i32;
         return out;
     }
+    // ⑦ `TEST BL,0x1e`（0x6f68aad0）：原始掩码 bits 1..4 全清→直接过（0x6f68ab9b）。
     if (m & 0x1e) != 0 {
-        if (uvar3 & 0x0c00_0000) == 0 {
+        // 段 26-27 空（0x6f68aad9..0x6f68aaf5）：bit27 在→0x9b，否则 0x9c。
+        if (esi & 0x0c00_0000) == 0 {
             out.code = 0x9c - (m & 0x0800_0000 != 0) as i32;
             return out;
         }
+        // 关系咨询（0x6f68aaf8..0x6f68ab11）：EDI==-1 不调；返值非零即返。
         if p1 != -1 {
-            out.consulted_68a650 = true;
+            out.consult = Some(GateConsultArgs {
+                ecx: n,
+                edx: p1,
+                stack: [i.p2, i.p3, i.p4],
+            });
             if i.r_68a650 != 0 {
                 out.code = i.r_68a650;
                 return out;
             }
         }
-        if (uvar3 & 0x00c0_0000) == 0 {
+        // 段 22-23 空（0x6f68ab17..0x6f68ab33）：bit22 在→0x97，否则 0x72。
+        if (esi & 0x00c0_0000) == 0 {
             out.code = sel(m & 0x0040_0000 != 0, 0x25, 0x72) as i32;
             return out;
         }
+        // 0xcd（0x6f68ab36..0x6f68ab5a）：param_2≠0 → FUN_6f470a60(ECX=param_2)≠0 ∧
+        // n(旗)&0x400000==0。
         if i.p2 != 0 {
             out.consulted_470a60 = true;
-            if i.r_470a60 != 0 && (normalized & 0x0040_0000) == 0 {
+            if i.r_470a60 != 0 && (n & 0x0040_0000) == 0 {
                 out.code = 0xcd;
                 return out;
             }
         }
-        if (uvar3 & 0x3000_0000) == 0 {
+        // 段 28-29 空（0x6f68ab5d..0x6f68ab79）：bit29 在→0x9d，否则 0x5c。
+        if (esi & 0x3000_0000) == 0 {
             out.code = sel(m & 0x2000_0000 != 0, 0x41, 0x5c) as i32;
             return out;
         }
-        if (uvar3 & 0xc000_0000) == 0 {
+        // 段 30-31 空（0x6f68ab7c..0x6f68ab98）：bit31 在→0x9e，否则 0x5c。
+        if (esi & 0xc000_0000) == 0 {
             out.code = sel(m & 0x8000_0000 != 0, 0x42, 0x5c) as i32;
             return out;
         }
     }
+    // 终（0x6f68ab9b `XOR EAX,EAX`）。
     out.code = 0;
     out
 }
@@ -422,12 +479,13 @@ pub fn self_flag_b(setting_nonzero: bool, ecx: u32) -> bool {
 
 /// 能力链走查（FUN_6f470a60——raw e0269f 批内）：掩码对 `+0x1dc&+0x1e0 ==
 /// 0xffffffff`=链关→0；否则沿 FUN_6f044150 走查，任一能力 `vt+0x1a0()`≠0 → 1。
+/// 门内以 ECX=param_2 调用（0x6f68ab3d `MOV ECX,EAX`——增补五 asm）。
 pub fn ability_chain_any_vt_1a0(chain_closed: bool, vt_1a0_results: &[bool]) -> bool {
     !chain_closed && vt_1a0_results.iter().any(|&hit| hit)
 }
 
 /// 武器卡是否属于 {1,0x40,0x80,0x100}（有效体二级门通过集；选择体走查非空支的
-/// 跳过集——同一集合）。
+/// 跳过集——同一集合；asm 钉死 0x6f47950f..0x6f479527）。
 fn weapon_card_in_set(card: u32) -> bool {
     matches!(card, 1 | 0x40 | 0x80 | 0x100)
 }
@@ -439,6 +497,9 @@ pub struct WeaponSlotFace {
     pub card: u32,
     /// 武器类型 `[this+0xdc+slot*4]`。
     pub weapon_type: i32,
+    /// `[this+0xf4+slot*4]`（objdb 武器记录 rec[0x13] 拷贝域——事实B 来源拷贝表）；
+    /// 自目标双旗 FUN_6f695270/6f6952b0 的 ECX（0x6f47959f/0x6f4795a8/0x6f4795c6）。
+    pub field_f4: u32,
     /// FUN_6f47bfc0(slot) 返值（体未入库=显式；`[this+0x228]>0` 才被读）。
     pub inhibit_47bfc0: i32,
     /// FUN_6f39c990(slot) 返值（库内仅元数据=显式；`[this+0x22c]>0` 才被读）。
@@ -474,39 +535,88 @@ pub fn weapon_slot_valid(
     true
 }
 
-/// 自目标旗输入。
+/// 自目标旗输入（FUN_6f695270/6f6952b0 的按键读体面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SelfFlagInputs {
     /// `FUN_6f02a380(0) != 0`（键在寄存器不可见=显式；两旗各自供给）。
     pub setting_nonzero: bool,
-    /// 旗体 ECX 实参，逐槽（寄存器参不可见——不假定与槽无关）。
-    pub ecx: [u32; 2],
 }
 
-/// 武器槽选择体的门调用点（FUN_6f68aa30 在 FUN_6f479450 内的两类调用站）。
+/// 武器槽选择体的门调用站（FUN_6f68aa30 在 FUN_6f479450 内的两类调用站）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WeaponGateSite {
-    /// 逐槽评估臂（`LAB_6f479529`；每评估一槽一次）。
+    /// 逐槽评估臂（`0x6f479552`；每评估一槽一次）。
     SlotEval { slot: u32 },
-    /// 槽尽复查臂（评估计数≠1 且双旗未触发时再调一次）。
+    /// 槽尽复查臂（评估计数>1 且结果码仍为 0xdd 时再调一次，`0x6f4795fc`）。
     Final,
+}
+
+/// 门四栈参（FUN_6f68aa30 被调侧 param_1..4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GateStackArgs {
+    pub p1: i32,
+    pub p2: u32,
+    pub p3: u32,
+    pub p4: u32,
+}
+
+/// 武器槽选择体的一次门调用实参（两站同形）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeaponGateCall {
+    /// 调用站。
+    pub site: WeaponGateSite,
+    /// ECX=`[EBP-0x20]`=位组装返值（`0x6f479484 CALL 6f691240`〔ECX=param_1 目标〕→
+    /// `0x6f47948b` 存；`0x6f479544`/`0x6f4795f1` 取——全程恒定）。
+    pub mask: u32,
+    /// EDX=旗：逐槽站=武器卡 `[this+0x218+slot*4]`（`0x6f47953d`）；复查站=
+    /// `[EBP-0x10]` 逐槽归一化 OR 累积（`0x6f4795ee`）。
+    pub flags: u32,
+}
+
+impl WeaponGateCall {
+    /// 两站的门栈参恒 `(-1,0,0,-1)`（`0x6f47954a..0x6f479550`、
+    /// `0x6f4795f4..0x6f4795fa`）⇒ 门内咨询体（p1==-1）与走查体（p2==0）不被咨询，
+    /// 未转录被调中只有 ④臂体 FUN_6f690dd0 可能被调。
+    pub const STACK: GateStackArgs = GateStackArgs {
+        p1: -1,
+        p2: 0,
+        p3: 0,
+        p4: 0xffff_ffff,
+    };
+
+    /// 该调用的门体入参（④臂体返值取 `r_690dd0`）。
+    pub fn gate_inputs(&self, r_690dd0: i32) -> AttackGateInputs {
+        AttackGateInputs {
+            mask: self.mask,
+            flags: self.flags,
+            p1: Self::STACK.p1,
+            p2: Self::STACK.p2,
+            p3: Self::STACK.p3,
+            p4: Self::STACK.p4,
+            p2_byte_60_bit0: false,
+            r_68a650: 0,
+            r_470a60: 0,
+            r_690dd0,
+        }
+    }
 }
 
 /// 武器槽选择体可观察调用序（journal 面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WeaponSlotOp {
-    /// 入口无条件调用位组装体 FUN_6f691240（返值去向=寄存器流不可见）。
-    BitsAssembled,
-    /// 武器槽有效体 FUN_6f47c060(slot)。
+    /// 入口位组装体 FUN_6f691240（ECX=param_1 目标；`0x6f479484`）——返值即门掩码。
+    BitsAssembled { mask: u32 },
+    /// 武器槽有效体 FUN_6f47c060(slot)（`0x6f4794e5`）。
     SlotValid { slot: u32, valid: bool },
-    /// 归一化体 FUN_6f68c7b0（每次门调用之前；ECX/返值去向不可见）。
-    Normalize,
-    /// 瀑布门 FUN_6f68aa30(0xffffffff,0,0,0xffffffff)。
-    Gate { site: WeaponGateSite, code: i32 },
-    /// 自目标旗 A FUN_6f695270（仅 bVar2 置位且门过后被调）。
-    SelfFlagA { slot: u32, tripped: bool },
-    /// 自目标旗 B FUN_6f6952b0（仅 bVar3 置位且旗 A 未触发时被调）。
-    SelfFlagB { slot: u32, tripped: bool },
+    /// 归一化体 FUN_6f68c7b0（ECX=武器卡；`0x6f479538`）——返值 OR 入累积
+    /// `[EBP-0x10]`（`0x6f479547`）。
+    Normalize { card: u32, value: u32 },
+    /// 瀑布门 FUN_6f68aa30(栈参 -1,0,0,-1)（`0x6f479552`/`0x6f4795fc`）。
+    Gate { call: WeaponGateCall, code: i32 },
+    /// 自目标旗 A FUN_6f695270（ECX=`[this+0xf4+slot*4]`；仅 bVar2 置位且门过后被调）。
+    SelfFlagA { slot: u32, ecx: u32, tripped: bool },
+    /// 自目标旗 B FUN_6f6952b0（ECX 同上；仅 bVar3 置位且旗 A 未触发时被调）。
+    SelfFlagB { slot: u32, ecx: u32, tripped: bool },
 }
 
 /// 武器槽选择产出（FUN_6f479450 返回值+`*param_2` 出参）。
@@ -515,7 +625,7 @@ pub enum WeaponSlotSelectOutcome {
     /// 选中：返 0，`*param_2 = slot`。
     Selected { slot: u32 },
     /// 未选中：返失败码，`*param_2 = 0xffffffff`；`evaluated`=进入门评估的槽数
-    /// （local_10）。失败码族 0xdd/0x36/0xbc+门体返码。
+    /// （`[EBP-0xc]`）。失败码族 0xdd/0x36/0xbc+门体返码。
     Failed { code: i32, evaluated: i32 },
 }
 
@@ -526,8 +636,9 @@ pub struct WeaponSlotSelectReport {
     pub ops: Vec<WeaponSlotOp>,
 }
 
-/// 武器槽选择输入（FUN_6f479450）。
-pub struct WeaponSlotSelectInputs<'a> {
+/// 武器槽选择输入（FUN_6f479450；ECX=能力对象）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WeaponSlotSelectInputs {
     /// `[this+0x20]`（槽启用位 `0x80000<<slot` 在 bit 19/20）。
     pub ability_flags_20: u32,
     /// `[this+0x224]`。
@@ -538,13 +649,14 @@ pub struct WeaponSlotSelectInputs<'a> {
     pub count_22c: i32,
     /// 两武器槽（下标=槽号）。
     pub slots: [WeaponSlotFace; 2],
-    /// local_18：`[this+0x2c0]&[this+0x2bc]≠0xffffffff` 时走查体 FUN_6f044150 首元素
-    /// 非空（走查体 ECX 参不可见=显式布尔）。
+    /// 走查体 FUN_6f044150 首元素非空（`0x6f479469` 掩码对 `+0x2c0&+0x2bc≠-1` 时才调；
+    /// 走查体内部读数不可见=显式布尔）。
     pub walker_first_nonnull: bool,
-    /// TFT 版本门 `DAT_6fb592f0 != 0`（运行期值=显式）。
+    /// TFT 版本门 `[0x6fb592f0] != 0`（运行期值=显式）。
     pub tft_version_gate: bool,
-    /// 目标 `vt+0x1c()` 返值（TFT 门开后才读）。
-    pub target_type_id: u32,
+    /// 目标对象读面（param_1）：位组装的 ECX（`0x6f479482`）与 TFT 门后的 `vt+0x1c()`
+    /// （`0x6f4794b3`）同出此对象。
+    pub target: AttackBitsInputs,
     /// `[param_1+0x15c]`（有符号；`>0` → bVar2）。
     pub target_15c: i32,
     /// `[param_1+0x158]`（有符号；`>0` → bVar3）。
@@ -553,34 +665,49 @@ pub struct WeaponSlotSelectInputs<'a> {
     pub flag_a: SelfFlagInputs,
     /// 自目标旗 B（驱动 0xbc）。
     pub flag_b: SelfFlagInputs,
-    /// 瀑布门逐调用点返回码（实参恒 `(0xffffffff,0,0,0xffffffff)`；ECX/EDX 来源
-    /// 不可见——宿主以 [`attack_gate`] 按自家供给的位掩码/旗求值，不假定调用间
-    /// 不变）。
-    pub gate: &'a mut dyn FnMut(WeaponGateSite) -> i32,
+    /// 门④臂体 FUN_6f690dd0 返值（体在库未转录=显式；栈参恒 (-1,0,0,-1) ⇒ 门内
+    /// 未转录被调只有它会被调）。
+    pub r_690dd0: i32,
 }
 
-/// 武器槽选择体（FUN_6f479450；到期发射体中游——逐句转录）。
+/// 武器槽选择体（FUN_6f479450；thiscall+2 栈参 `RET 0x8`——到期发射体中游；raw
+/// e0257k #1 asm 逐句转录，门体按 [`attack_gate`] 真接线）。
 ///
-/// 序：入口位组装（返值不可见）→TFT 门∧目标为单位→`bVar2=[+0x15c]>0`、
-/// `bVar3=[+0x158]>0`→两槽循环：槽有效 ∧〔走查空→评估｜走查非空∧类型∈2..8：
-/// 卡∉{1,0x40,0x80,0x100}→评估，否则跳过｜其余跳过〕→评估（卡≠1）：计数++、
-/// 归一化、门；门=0→`bVar2∧旗A`→0x36，否则 `!bVar3∨旗B==0`→`{slot,0}` 选中，
-/// 否则 0xbc；门≠0→`best=min(携带码,门码)`→槽尽：`*out=0xffffffff`；
-/// `local_8==0xdd`→取携带码，计数≠1：计数==0→0xdd，否则再调门一次≠0 则覆写。
-pub fn weapon_slot_select(inputs: WeaponSlotSelectInputs<'_>) -> WeaponSlotSelectReport {
-    let mut ops = vec![WeaponSlotOp::BitsAssembled];
-    // local_10 / local_c / local_8。
+/// 序：入口位组装（ECX=param_1 目标，返值 `[EBP-0x20]`=门掩码，恒定）→TFT 门∧目标为
+/// 单位→`bVar2=[+0x15c]>0`、`bVar3=[+0x158]>0`→两槽循环：槽有效 ∧〔走查空→评估｜
+/// 走查非空∧类型∈2..8：卡∉{1,0x40,0x80,0x100}→评估，否则跳过｜其余跳过〕→
+/// 评估（卡≠1）：计数++、`n(卡)` OR 入累积、门(ECX=掩码, EDX=卡)；门≠0→携带码=
+/// min(携带码,门码)（有符号）；门=0→`bVar2∧旗A(ECX=[this+0xf4+slot*4])`→0x36，否则
+/// `bVar3∧旗B`→0xbc，否则 `{slot,0}` 选中即返（0x36/0xbc 存码续循环）→槽尽：
+/// `*out=0xffffffff`；结果码≠0xdd→即返；计数==1→携带码；计数==0→0xdd；否则复查门
+/// (ECX=掩码, EDX=累积)≠0 则覆写携带码。
+pub fn weapon_slot_select(inputs: WeaponSlotSelectInputs) -> WeaponSlotSelectReport {
+    let r_690dd0 = inputs.r_690dd0;
+    weapon_slot_select_with(inputs, |call| attack_gate(&call.gate_inputs(r_690dd0)).code)
+}
+
+/// 武器槽选择体（门体可注入形）：`gate` 按 [`WeaponGateCall`] 实参供给门返码——
+/// 生产路径由 [`weapon_slot_select`] 接 [`attack_gate`]；场景测试可脚本化门码流。
+pub fn weapon_slot_select_with(
+    inputs: WeaponSlotSelectInputs,
+    mut gate: impl FnMut(WeaponGateCall) -> i32,
+) -> WeaponSlotSelectReport {
+    let mut ops = Vec::new();
+    // 位组装（0x6f479482..0x6f47948b）：ECX=param_1 目标，返值存 [EBP-0x20]。
+    let mask = attack_bits_assemble(&inputs.target);
+    ops.push(WeaponSlotOp::BitsAssembled { mask });
+    // [EBP-0xc] 评估计数 / [EBP-0x10] 归一化 OR 累积 / EBX 携带码 / [EBP-4] 结果码
+    // （0x6f479489..0x6f4794a4 全零/0xdd 初始化）。
     let mut evaluated: i32 = 0;
-    let mut best: i32 = SLOT_SELECT_CODE_NO_EVAL;
+    let mut or_accum: u32 = 0;
+    let mut carried: i32 = SLOT_SELECT_CODE_NO_EVAL;
     let mut result_code: i32 = SLOT_SELECT_CODE_NO_EVAL;
-    // TFT 版本门 → 自目标双旗基（bVar2 / bVar3）。
+    // TFT 版本门 → 自目标双旗基（bVar2 / bVar3；目标 vt+0x1c()==单位类才置）。
     let (mut flag_a_base, mut flag_b_base) = (false, false);
-    if inputs.tft_version_gate && inputs.target_type_id == UNIT_CLASS_TYPE_ID {
+    if inputs.tft_version_gate && inputs.target.obj_type_id == UNIT_CLASS_TYPE_ID {
         flag_a_base = inputs.target_15c > 0;
         flag_b_base = inputs.target_158 > 0;
     }
-    // iVar4：上一轮携带码。
-    let mut carried: i32 = SLOT_SELECT_CODE_NO_EVAL;
     let mut slot: u32 = 0;
     loop {
         let face = &inputs.slots[slot as usize];
@@ -593,97 +720,103 @@ pub fn weapon_slot_select(inputs: WeaponSlotSelectInputs<'_>) -> WeaponSlotSelec
             face,
         );
         ops.push(WeaponSlotOp::SlotValid { slot, valid });
-        // iVar5。
-        let mut cur = carried;
+        // 卡跳过阶梯 0x6f4794ee..0x6f479533。
         let mut evaluate = false;
         if valid {
             if !inputs.walker_first_nonnull {
                 evaluate = true;
             } else if (face.weapon_type as u32).wrapping_sub(2) < 7 {
-                // 走查非空 ∧ 类型∈2..8：卡∈{1,0x80}→跳过；卡∈{0x40,0x100}→跳过；
-                // 其余→评估。
+                // 走查非空 ∧ 类型∈2..8：卡∉{1,0x40,0x80,0x100}→评估。
                 evaluate = !weapon_card_in_set(face.card);
             }
         }
         if evaluate && face.card != 1 {
             evaluated = evaluated.wrapping_add(1);
-            ops.push(WeaponSlotOp::Normalize);
-            let site = WeaponGateSite::SlotEval { slot };
-            let code = (inputs.gate)(site);
-            ops.push(WeaponSlotOp::Gate { site, code });
+            // 归一化（0x6f479529..0x6f479547）：ECX=武器卡，返值 OR 入累积。
+            let value = mask_normalize(face.card);
+            or_accum |= value;
+            ops.push(WeaponSlotOp::Normalize {
+                card: face.card,
+                value,
+            });
+            let call = WeaponGateCall {
+                site: WeaponGateSite::SlotEval { slot },
+                mask,
+                flags: face.card,
+            };
+            let code = gate(call);
+            ops.push(WeaponSlotOp::Gate { call, code });
             if code == 0 {
-                cur = best;
-                let idx = slot as usize;
-                let trip_a = flag_a_base
-                    && self_flag_a(inputs.flag_a.setting_nonzero, inputs.flag_a.ecx[idx]);
-                if flag_a_base {
+                // 双旗支（0x6f47959b..0x6f4795de）：EBX←[this+0xf4+slot*4]（两旗同源）。
+                let ecx = face.field_f4;
+                let trip_a = flag_a_base && {
+                    let t = self_flag_a(inputs.flag_a.setting_nonzero, ecx);
                     ops.push(WeaponSlotOp::SelfFlagA {
                         slot,
-                        tripped: trip_a,
+                        ecx,
+                        tripped: t,
                     });
-                }
+                    t
+                };
+                let trip_b = !trip_a && flag_b_base && {
+                    let t = self_flag_b(inputs.flag_b.setting_nonzero, ecx);
+                    ops.push(WeaponSlotOp::SelfFlagB {
+                        slot,
+                        ecx,
+                        tripped: t,
+                    });
+                    t
+                };
                 if trip_a {
                     result_code = SLOT_SELECT_CODE_FLAG_A;
-                } else {
-                    let trip_b = flag_b_base
-                        && self_flag_b(inputs.flag_b.setting_nonzero, inputs.flag_b.ecx[idx]);
-                    if flag_b_base {
-                        ops.push(WeaponSlotOp::SelfFlagB {
-                            slot,
-                            tripped: trip_b,
-                        });
-                    }
-                    if !trip_b {
-                        return WeaponSlotSelectReport {
-                            outcome: WeaponSlotSelectOutcome::Selected { slot },
-                            ops,
-                        };
-                    }
+                } else if trip_b {
                     result_code = SLOT_SELECT_CODE_FLAG_B;
+                } else {
+                    return WeaponSlotSelectReport {
+                        outcome: WeaponSlotSelectOutcome::Selected { slot },
+                        ops,
+                    };
                 }
             } else {
-                best = code;
-                if carried < code {
-                    cur = carried;
-                    best = carried;
-                } else {
-                    cur = code;
-                }
+                // `CMP EBX,EAX; CMOVL EAX,EBX`（0x6f47955b..0x6f479562）=有符号 min。
+                carried = carried.min(code);
             }
         }
-        carried = cur;
         slot += 1;
         if slot > 1 {
-            if result_code == 0xdd {
-                result_code = carried;
-                if evaluated != 1 {
-                    if evaluated == 0 {
-                        return WeaponSlotSelectReport {
-                            outcome: WeaponSlotSelectOutcome::Failed {
-                                code: SLOT_SELECT_CODE_NO_EVAL,
-                                evaluated,
-                            },
-                            ops,
-                        };
-                    }
-                    let code = (inputs.gate)(WeaponGateSite::Final);
-                    ops.push(WeaponSlotOp::Gate {
-                        site: WeaponGateSite::Final,
-                        code,
-                    });
-                    if code != 0 {
-                        result_code = code;
-                    }
+            // 槽尽（0x6f479572..0x6f479608）。
+            if result_code == SLOT_SELECT_CODE_NO_EVAL {
+                if evaluated == 1 {
+                    return WeaponSlotSelectReport {
+                        outcome: WeaponSlotSelectOutcome::Failed {
+                            code: carried,
+                            evaluated,
+                        },
+                        ops,
+                    };
                 }
+                if evaluated == 0 {
+                    break;
+                }
+                // 复查门（0x6f4795ee..0x6f479603）：ECX=掩码、EDX=OR 累积。
+                let call = WeaponGateCall {
+                    site: WeaponGateSite::Final,
+                    mask,
+                    flags: or_accum,
+                };
+                let code = gate(call);
+                ops.push(WeaponSlotOp::Gate { call, code });
+                result_code = if code != 0 { code } else { carried };
             }
-            return WeaponSlotSelectReport {
-                outcome: WeaponSlotSelectOutcome::Failed {
-                    code: result_code,
-                    evaluated,
-                },
-                ops,
-            };
+            break;
         }
+    }
+    WeaponSlotSelectReport {
+        outcome: WeaponSlotSelectOutcome::Failed {
+            code: result_code,
+            evaluated,
+        },
+        ops,
     }
 }
 
