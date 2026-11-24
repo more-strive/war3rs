@@ -1099,7 +1099,6 @@
     均用户明示批准；冷却与收尾核查全程执行，注册表每跑复原）。
 - 善后：无残留进程；InstallPath=用户原值；instA 副本保留（下窗复用）。
 
-
 ## 第 38 轮（2026-11-23 w51 取证窗——菜单 view 基构造链体级〔E-0297 运行期事实④ 收口〕，纯取证零代码零运行期）
 
 - 目标：FUN_6f190210 调 FUN_6f0d2ad0 再调 FUN_6f0e3970（设备槽 20 安装）链逐句定谳+落码契约。
@@ -1156,3 +1155,151 @@
   扫；⑤matrix §3 逐行深面/世界渲染行与 P0_EVIDENCE_GAPS 余项表逐行
   回填=第二轮；⑥matrix §3「对局镜头控制」行证据列 `E-0189/124/184/21`
   疑缺字，本窗未动；⑦全量 test 未取得绿（LNK1104 环境面，见「验证」行）——本提交的全量绿未确立，加白后须在 main 重跑一次补记。
+
+> 合并注记（2026-11-24）：第 38 轮与上方「文档账目窗记录」为本机两笔、
+> 当时未推送——下轮第 39 轮「任务书前提勘误/未决⑤」所引三件（aspect 轴序
+> 修正 a4b6b4b8/第 38 轮/文档账目窗记录）随本合并落 main；第 39 轮各项读数
+> 系无 aspect 修正的 main 基线（如实保留），aspect 修正消费后的复验归续窗。
+
+## 第 39 轮（2026-11-23，菜单线复验基线窗——只验证/量化/记账：全量门+REPRO+差距复测+DoD 复核）
+
+- 任务：用户令——第 32 轮以来未重跑 D1..D5 矩阵，基于当前 main 出完整
+  基线交用户复看裁决。零 REA job、零 `crates/` 触碰、零 War3.exe 启动/
+  attach；任务记录 `.zcode/plans/menu-baseline-reverify-20261123.md`。
+- **基点**：main `fb8c2d82`（2026-11-22 15:36；`git ls-remote` 远端同值，
+  A..D 全程 HEAD 未变）；基准身份 War3.exe `487622df…`/Game.dll
+  `e04d1716…` 与 EVIDENCE 逐位同；各步前 tasklist 均无并发 cargo。
+- **任务书前提勘误（如实登记，均经 `git cat-file`/全文 grep 核）**：
+  aspect 轴序修正 `a4b6b4b8`（称 11-23 落库）、前基线 `b8146ec7`/
+  `4c348ef5…`、`.local/menu-gap-20261123/run-offscreen.ps1`+`mm.s2`、
+  台账「文档账目窗记录」未解决项①至⑦与第 38 轮、TRACKS「逐轮实况台账」
+  节、e0295「增补注记五」「落码契约」、台账项「全量 test 未取得绿、须在
+  main 重跑补记」——**本仓均不存在**。本轮按实际 main 执行：**main 无
+  aspect 修正**，新预览包菜单代码=用户 11-22 目测的 near=100 版（ffbdbd67
+  之后仅台账一笔）。「全量 test 未取得绿」项无可改写对象，本轮实测见 A。
+  `.local/docledger2/` 显示文档账目窗 21:13 起在产，其产出本轮未消费；
+  本条按用户令编号第 39 轮（本仓台账无第 38 轮）。
+- **A 全量门**：`war3rs.ps1 test` **EXIT=0，284 套件 2844 passed / 0 failed /
+  0 ignored**（21:13:35–21:18:49；日志 `.local/menu-baseline-20261123/
+  test.log`）；`war3rs.ps1 build` **EXIT=0**（1m03s，0 error，`war3` lib
+  14 warning=既有）；零 LNK1104、零锁等待、零重试。
+- **补充门（本轮新开，非项目定义门禁）**：默认门禁 feature 仅 render，
+  预览包特性集 `render fontraster win32` 下 7 套件被 `cfg(feature)` 挡在
+  默认门外（font_emit_e0224 21/font_atlas_e0224 11/font_kern_e0234 10/
+  font_markup_e0111 13/font_shadow_e0234 4/game_client_menu 11/
+  window_pump_backend_e0104 8——含 D6 行 17/20 引用的门后测试）；
+  `cargo test -p war3 --features "render fontraster win32" --test …`×7
+  **EXIT=0，78 passed / 0 failed**（21:48:34–21:50:28）。
+- **B REPRO**（`war3rs.ps1 package-milestone`）：
+  - 盘面旧基线 `5b31fbb3…`/source `09fef8b9`（11-21 22:41；w49 值）——
+    旧清单备份 `manifest.prev.txt` 后清起。
+  - 紧连双跑：run1 首跑 `4e98eee2a4b4…`（EXIT=0，lib 重编 54.5s）；run2
+    `REPRO previous=4e98eee2… current=4e98eee2… result=match`（EXIT=0）。
+  - **run2=cargo 零重编译（Finished 0.20s）——该 match 是同一缓存产物的
+    空比对**，不构成可复现证据。
+  - 加强检查：删 `target/release{,/deps}/menu_preview.exe` 强制重链接
+    （lib 缓存不动）两跑→`50e3c3d1…`、`faaa6080…`，**同源三次链接三个
+    哈希**，两跑均 mismatch EXIT=1。
+  - 逐字节比对（`exe-diff.py`，产物 `exe-relink-A/B.exe`）：9,449,472 字节
+    仅 **24 字节异**=COFF TimeDateStamp（墙钟秒 0x6b043ed1→0x6b043f01）
+    +调试目录 3 条目时间戳各 2 字节+CodeView RSDS GUID 16 字节；
+    `.text/.data/.pdata/.reloc` 逐节 sha256 相同，`.rdata` 仅差上述 20
+    字节；时间戳+GUID 清零后内容哈希两产物同为 `049cd0e9…`。
+  - 定性：**链接元数据级非确定性，代码/数据逐位同一**；非回归、非他窗
+    在途（HEAD/工作树全程未变）。在档「双跑」配方第二跑恒为空比对，故
+    此前各轮 REPRO match 从未触达实链接。修法（rustflags/调试信息配置）
+    令全工作区缓存失效，验证窗不擅动→**未决①**。
+  - **终态新基线**：`dist/menu-preview/menu_preview.exe` sha256
+    **`faaa6080744c321d3439c7274d28db9aa0c38db3bc311eda55ce60af95efc4f4`**，
+    source-commit `fb8c2d82`（收口跑 match/EXIT=0；该哈希是「这一次
+    链接」的身份，同源重链接即变）。
+- **C 差距复测**（参考图=第 37 轮同一张 `.local/run-menu-preview-20261120/
+  reference-user.png`〔文件实为 JPEG，1999×1125，System.Drawing 解码〕；
+  任务书参考图路径为未填占位符）：
+  - 取帧：dist 预览包 exe `--datadir testdata/WarcraftIIIFrozenThrone
+    --dump-frame <p> --frames 5`（余皆缺省；偏好走只读路径）×5 跑
+    EXIT=0×5；`SUBMIT-AUDIT screen=2 quads=165 textures=9 runs=27 draws=1`；
+    adapter=NVIDIA GeForce RTX 3060（Vulkan）。
+  - 归一化：两图分辨率与纵横比不同（800×600 4:3 vs 1999×1125 16:9），
+    区域按全帧相对坐标映射 `floor(low·size)..floor(high·size)`，各在
+    原生像素上统计，不重采样；luma=Rec.601；dump 通道序=RGBA（应用自报
+    `rgba`）。
+  - 口径校准（旧帧 `cur.s2` 重算对第 37 轮读数）：上带/中带复现（参考
+    上带 134.8–171.7 vs 记 134–172；中行首格我方 (77,69,65) 逐位同）；
+    **第 37 轮「中带」读数实为中行首格 (x0–200,y200–400)**；「按钮列
+    33/22」在 47 个使我方≈33 的候选纵向范围下均不可复现（参考最近
+    26）→本轮按钮列按明示口径报（x529–785×全高+三行分带），不与 33/22
+    并列。
+  - **帧面非确定**：同 exe 5 跑 5 个哈希；`SUMMARY elapsed_ms`
+    5531–7351 各异；两两像素差 3.6–6.2%，其中一跑（mm5）与其余各差
+    14.7–15.0%；差异集中中带 r1（各格 5–21%，对 mm5 达 20–45%）与上带
+    r0（1–6%，对 mm5 达 13–30%），底带 r2≈0% ⇒ 读数报 5 跑 min–max；
+    成因未单独取证。
+  - **三项读数（第 37 轮旧帧 → 本轮 5 跑 min–max ‖ 参考）**：
+    - 上带 y0–200 三格 c0/c1/c2 luma：16.0/14.5/17.5 → 15.3–16.0 /
+      13.9–14.5 / 17.4–17.5 ‖ 135.3/173.4/140.9（第 37 轮记我方 14–16、
+      参考 134–172）。
+    - 中行首格 RGB：(77,69,65) → (75.5–76.7, 68.6–69.0, 65.1–65.3) ‖
+      (153,153,176)。
+    - 按钮列 x529–785 全高 luma：40.7 → 39.0–40.7 ‖ 53.3（三行分带
+      r0/r1/r2：28.1–28.6 / 39.8–45.4 / 48.6–48.7 ‖ 78.6/35.4/45.9）。
+    - 旁证 bright（601>140，2× 抽样）：15,820 → 15,569–15,850 ‖
+      238,508；全帧均 RGB：(50,43,41) → (48.9–50.1, 42.5–42.9, 40.7–40.8)
+      ‖ (102.5,106.8,126.8)。
+  - 旧帧与 5 新帧两两像素差 3.7–15.0%，落在新帧互差同一范围 ⇒ **当前
+    main 帧面=第 37 轮所量帧面，三项差距持平未收敛**（与 main 无 aspect
+    修正互证）。产物全在 `.local/menu-baseline-20261123/`（mm.s2、
+    mm2..5.s2、frames-summary.txt、gapgrid.py、decode-ref.ps1、exe-diff.py、
+    各步日志与 .exit）。
+
+### DoD 复核（第 39 轮，按当轮实际输出重判；D6 材料包同步）
+
+- D1 24 屏矩阵：**绿**——全量门内 `screen_disposition_matrix_d1` ok
+  （screenmgr_closure_e0008 8/8）+`menuflow::tests::page_matrix_*`×2 ok；
+  dump 日志 SCREEN-BUILT index=1..15 全建。观察项：屏 7 CampaignMenu
+  payload-ok=3/5（两条 `TEXTURE-LOADING-MISS`：EscMenuEditBoxBackground/
+  Border.blp，last_error=2→1×1 透明回落；台账此前无录）→**未决②**。
+- D2 渲染一致面：**红**——窗口呈现链绿（MM quads=165，SUBMIT-AUDIT 在
+  案），但像素一致面三项读数与第 37 轮持平：上带我方 luma 14–17 vs
+  参考 135–173；中行首格 luma 70 vs 156，我方 R>G>B、参考 B>R≈G；全帧
+  均 RGB 我方低 2.0–3.1×。main 自第 37 轮后无新消费刀，未收敛。
+- D3 动态控件面：**绿（机械面）**——本轮 ok：campaign_back_button_two_
+  hop_return / skirmish_play_enters_loading_screen /
+  options_direct_controls_click_hit_mapping / camera_near_runtime_anchor_100
+  / menu_logo_sprite_assembly_chain / menu_version_text_frame /
+  menu_cjk_font_takeover（后两者仅在补充门内跑到）。沿留项（Options 面板
+  真矩形等）不变。
+- D4 menuflow 集成：**绿（测试面）；REPRO 分项=在档口径 match、实质
+  未验**——全量门 284/2844/0+补充门 78/0；REPRO 紧连双跑 match 但为空
+  比对，实重链接三次三哈希（未决①）。REPRO 基线 `16497788…`〔R29〕→
+  `5b31fbb3…`〔w49，第 36 轮记〕→ **`faaa6080…`**（自然更替，非回归）。
+- D5 证据账目：**绿（回归面）**——evidence_index_format 5/5；EVIDENCE
+  索引头 297 条=表行 297=唯一 ID 297，升序无重，末条 E-0301。文档账目
+  一致性（任务书所称「文档账目窗记录」）本仓尚无产出，本轮不判。
+- D6 验收材料包：**已按本轮基线更新**（`evidence/harness/menu-acceptance-
+  20261119.md`：头部注记+基线行+行 8/9+差异报告新增行 11..13+第四节
+  重判+复验命令补补充门）——状态待外部：用户目测新预览包并裁决像素面
+  验收口径。
+
+### 未决项（第 39 轮新增）
+
+① REPRO 实质不可复现（链接元数据 24 字节）+在档双跑配方空比对——修法
+涉全工作区构建配置，归用户裁决。② 屏 7 CampaignMenu 两贴图链读缺失
+回落——成因未查，归资产链取证/消费评估。③ 首帧 dump 非确定——像素面
+验收若要可复验读数，须先定确定性取帧口径，归用户裁决。④ 默认门禁不
+覆盖预览包特性集（约 37 个 feature 门后测试）——是否纳入门禁归用户
+裁决。⑤ 任务书所称 aspect 轴序修正/第 38 轮/文档账目窗记录不在本仓
+——如确有其物，须先落 main 再复验。
+
+### 第 39 轮收口补记（2026-11-23 深夜）
+
+- 提交两笔：261f7341（任务记录+台账+材料包三件）+ 39b61e06（勘正笔）。
+  261f7341 把验收材料包的 CRLF 检出形整文件入库（该文件入库 blob 自建档
+  即 LF）→ 该提交内此文件 diff 呈 +117/−91 整重写；39b61e06 以 LF 形重装
+  同内容，对 fb8c2d82 净差回到 +32/−6，盘面同步为 blob 字节（防复发）。
+  教训入册：window_stage 提交共享文档前先核**入库 blob 行尾形**
+  （--no-filters=盘面形即入库形；git diff --numstat 不显行尾翻转）。
+- 提交间隙他窗落 6 笔纯 docs（TR-* 瘦身×4/matrix/gaps），本窗文件零卷入；
+  attack_chain/attack_exec 在途改动=r27 消费窗（22:51 活笔），未消费未触碰。
+  代码面自 fb8c2d82 后零变化 → 预览包（source-commit fb8c2d82）即当前
+  main 代码之包，用户可径直目测。

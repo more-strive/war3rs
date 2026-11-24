@@ -1,0 +1,14 @@
+{
+  "_": "E-0300 增补四 job k（w41 R8 双跑，2026-11-23）：八关键体 asm 重跑，与首轮（job e/f/g/i）规范化摘要哈希比对（raw 解析后 sha256(asm text)）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f733490"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f727010"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f741980"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f726f10"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f71cc30"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f704970"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0e5840"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6fe930"}}
+  ]
+}

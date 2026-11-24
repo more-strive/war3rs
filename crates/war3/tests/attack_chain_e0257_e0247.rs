@@ -16,14 +16,36 @@
 //!   0x80214→0x80235→0x80259；赏金门=+0x19&0x800（E-0264 面⑤）；
 //! - 重调度站通道集：FUN_6f509f90→A,D,C,B（E 不动）/FUN_6f50a010→A,E
 //!   （dump `_dump/e0257-atk/6f509f90.txt`/`6f50a010.txt` 逐站）。
+//! - R27（E-0257 增补三/四行为落码，2026-11-23）：武器槽选择域与效果装配族
+//!   oracle 全部从 raw 伪码直算（不抄摘要）——raw=`evidence/raw/`
+//!   out-20261119233702-e0257i-atk-effect-tail-tm5z.json（#0 公共尾/#1
+//!   FUN_6f479450/#2..#6 前缀）、out-20261119234609-e0257j-atk-gates-8bse.json
+//!   （#0 FUN_6f68aa30/#1,#2 双旗/#3 FUN_6f691240/#4 FUN_6f3ff2e0/#5
+//!   FUN_6f68c7b0）、out-20261119232333-e0257h-atk-deep-5opf.json（#0
+//!   FUN_6f4eded0/#5 FUN_6f3f8930/#6 FUN_6f3f6a50）、out-20261118013748-
+//!   job-522c.json（E-0269：FUN_6f47c060）、out-20261117070331-e0258-h-events-
+//!   twd7.json（FUN_6f667470=`return 0x2b773375`）、`evidence/parsers/_dump/
+//!   e0257-atk/6f476f80.txt`（Execute case 臂 L144..L391）；机械转录 oracle=
+//!   `.local/r27-attack-consume-20261123/oracle_r27.py`。
 
 use war3::entity_store::DeathGateOutcome;
 use war3::world_runtime::attack_chain::{
-    attr_bonus_anchor, begin_decay, death_process, effect_case_slot, execute_attack,
-    resolve_target, AttackChainEvent, AttackChainOp, AttackCycleState, AttackExecuteInputs,
-    AttackOutcome, AttackTargetFace, ChannelId, DeathProcessInputs, DeathProcessOp, MissInputs,
-    ReArmValues, TargetResolution, TimerObjectPresence, WeaponSlotInputs, APPLY_GATE_SLOT_154,
-    ATTR_BONUS_KEYS, EFFECT_CASE_SLOTS, EXECUTE_CALLERS,
+    assemble_effect, attack_due_launch, attr_bonus_anchor, begin_decay, death_process,
+    effect_case_slot, effect_publish, effect_tail, execute_attack, resolve_target,
+    AttackChainEvent, AttackChainOp, AttackCycleState, AttackExecuteInputs, AttackOutcome,
+    AttackTargetFace, ChannelId, DeathProcessInputs, DeathProcessOp, DueLaunchOutcome,
+    EffectAssemblyCall, EffectAssemblyInputs, EffectAssemblyPath, EffectAssemblyUnsupported,
+    EffectFieldWrite, EffectObjectAssembly, EffectOwnerVia, EffectPublishInputs,
+    EffectPublishOwner, EffectTailInputs, EffectTailResult, MissInputs, ReArmValues,
+    TargetResolution, TimerObjectPresence, WeaponSlotInputs, APPLY_GATE_SLOT_154,
+    ATTACK_GATE_DEAD_VARIANTS, ATTR_BONUS_KEYS, EFFECT_CASE_SLOTS, EXECUTE_CALLERS,
+};
+use war3::world_runtime::attack_exec::{
+    ability_chain_any_vt_1a0, attack_bits_assemble, attack_gate, mask_normalize, self_flag_a,
+    self_flag_b, weapon_slot_select, weapon_slot_valid, AttackBitsInputs, AttackGateInputs,
+    AttackGateResult, SelfFlagInputs, WeaponGateSite, WeaponSlotFace, WeaponSlotOp,
+    WeaponSlotSelectInputs, WeaponSlotSelectOutcome, WeaponSlotSelectReport, MASK_NORMALIZE_GROUPS,
+    UNIT_CLASS_TYPE_ID,
 };
 use war3::world_runtime::receive_damage::{
     DamageModifier, GamePlaySource, ReceiveDamageInputs, RuntimeGlobals, UnitDamageState,
@@ -101,6 +123,8 @@ fn inputs<'a>(weapon: &'a WeaponSlotInputs) -> AttackExecuteInputs<'a> {
         missile_flag: true,
         apply_gate_open: true,
         effect_band_handled: false,
+        // R27：效果装配输入全零面（local_48=0→公共尾落 FUN_6f3f88b0 未支持臂）。
+        effect: EffectAssemblyInputs::default(),
         death: death_inputs(),
     }
 }
@@ -850,7 +874,7 @@ fn r5_slot_select_assembly_bases() {
     );
 }
 
-/// E-0257 增补四：瀑布门+位组装+码族锚（r26 勘正后=raw 直算面）。
+/// E-0257 增补四：瀑布门+位组装+码族锚。
 #[test]
 fn r6_gate_waterfall_anchors() {
     use war3::world_runtime::attack_chain::{
@@ -858,186 +882,1801 @@ fn r6_gate_waterfall_anchors() {
     };
     assert_eq!(FN_ATTACK_GATE_WATERFALL, 0x6f68_aa30);
     assert_eq!(FN_BITS_ASSEMBLER, 0x6f69_1240);
-    // 码族=本门全臂字面量（0xf/0x36/0xbc 非本门返回——0x74/0x98 勘正①入族）。
-    assert_eq!(ATTACK_GATE_CODES.len(), 13);
-    assert!(
-        ATTACK_GATE_CODES.contains(&0xdd)
-            && ATTACK_GATE_CODES.contains(&0)
-            && ATTACK_GATE_CODES.contains(&0xcd)
+    // R27 勘正（raw e0257j #0 直算）：可达返回码族七值——原 R6 表把 param_1
+    // 改写值 0xf、槽选择体码 0x36/0xbc 与不可达变体混入，且漏 0x98/0x74。
+    assert_eq!(
+        ATTACK_GATE_CODES,
+        &[0x00, 0x5c, 0x72, 0x98, 0x9c, 0xcd, 0xdd]
     );
-    assert!(ATTACK_GATE_CODES.contains(&0x74) && ATTACK_GATE_CODES.contains(&0x98));
-    assert!(!ATTACK_GATE_CODES.contains(&0x0f));
+    assert_eq!(
+        ATTACK_GATE_DEAD_VARIANTS,
+        &[0x74, 0x96, 0x97, 0x9b, 0x9d, 0x9e]
+    );
 }
 
-// ── E-0257 增补四消费（2026-11-23 写码窗：位组装+归一化+瀑布门+双旗） ──
+// ══ R27：E-0257 增补三/四行为落码（契约 G1..G10——任务档
+// `.zcode/plans/battle-r27-attack-consume-20261123.md`）════════════════════
+//
+// 预期值全部由 raw 伪码机械转录（oracle_r27.py）直算；raw 文件名逐组标注。
 
-/// 归一化体（FUN_6f68c7b0）——oracle=raw 八项 select 惯用式手算：
-/// 段非空贡献 m+b=0（m=−b，2^32 截断）、段空贡献 b、末项 |原值。
+// ── G1 归一化 FUN_6f68c7b0 ── raw out-20261119234609-e0257j-atk-gates-8bse.json #5 ──
+
 #[test]
-fn r26_mask_normalize_segments() {
-    use war3::world_runtime::attack_exec::normalize_attack_mask;
-    // mask=0：八段全空→八项默认位形全补。
-    // 0x01000000|0x0001f000|0xc0000000|0x0c000000|0x30000000
-    // |0x0e|0x00c00000|0x00100000：byte3=0x01|0xc0|0x0c|0x30=0xFD ⇒
-    // 0xFDD1F00E。
-    assert_eq!(normalize_attack_mask(0), 0xFDD1_F00E);
-    // 仅 0x7fe 段满：其余七段全补（0x7fe 并入）。
-    assert_eq!(normalize_attack_mask(0x7FE), 0xFDD1_F7FE);
-    // 全默认并集=不动点。
-    assert_eq!(normalize_attack_mask(0xFDD1_F00E), 0xFDD1_F00E);
-    // 逐段例（段 0x3000000=bits 24,25/段 0x300000=bits 20,21——补位
-    // 0x1000000/0x100000 各属其段，仅对侧位可观察「不补」）：
-    // 仅 bit25（段 0x3000000 非空）→不补 bit24。
-    assert_eq!(normalize_attack_mask(0x0230_07FE) & 0x0100_0000, 0);
-    // 仅 bit21（段 0x300000 非空）→不补 bit20；段 0xc00000 空→补全段。
-    let n2 = normalize_attack_mask(0x0220_07FE);
-    assert_eq!(n2 & 0x0010_0000, 0);
-    assert_eq!(n2 & 0x00c0_0000, 0x00c0_0000);
-    // 超集恒等（末项 |原值——瀑布门 uVar3≡mask 的结构前提）。
-    for x in [0u32, 0x7FE, 0x0220_07FE, 0xFDD1_F00E, 0xFFFF_FFFF] {
-        assert_eq!(normalize_attack_mask(x) & x, x, "x={x:#010x}");
+fn r27_g1_mask_normalize() {
+    assert_eq!(MASK_NORMALIZE_GROUPS.len(), 8, "八段（摘要「九段」勘正）");
+    // 八项 `(-(uint)((m&S)!=0)&M)+A` 相或：段空→补默认位。
+    assert_eq!(mask_normalize(0), 0xfdd1_f00e);
+    assert_eq!(mask_normalize(0xffff_ffff), 0xffff_ffff);
+    assert_eq!(mask_normalize(0x1), 0xfdd1_f00f);
+    assert_eq!(mask_normalize(0x400), 0xfdd1_f400);
+    assert_eq!(mask_normalize(0x800), 0xfdd1_f80e);
+    assert_eq!(mask_normalize(0x1000), 0xfdd0_100e);
+    assert_eq!(mask_normalize(0x2_0000), 0xfdd3_f00e);
+    assert_eq!(
+        mask_normalize(0x10_0000),
+        0xfdd1_f00e,
+        "默认位自身不改变结果"
+    );
+    assert_eq!(mask_normalize(0x20_0000), 0xfde1_f00e);
+    assert_eq!(mask_normalize(0x7ff0_0000), 0x7ff1_f00e);
+    assert_eq!(mask_normalize(0xfff0_0ffe), 0xfff1_fffe);
+    assert_eq!(mask_normalize(0x0000_0ffe), 0xfdd1_fffe);
+    assert_eq!(mask_normalize(0xaaa5_5a5a), 0xaaa5_5a5a);
+    assert_eq!(mask_normalize(0x1357_9bdf), 0xdf57_9bdf);
+    // 性质（由同一式推出——瀑布门负观察的根据）：n(m)⊇m、幂等、八段全非空。
+    let mut x: u32 = 0x1234_5678;
+    for _ in 0..4096 {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let n = mask_normalize(x);
+        assert_eq!(n & x, x, "m={x:#010x}");
+        assert_eq!(mask_normalize(n), n, "m={x:#010x}");
+        for &(segment, _) in MASK_NORMALIZE_GROUPS.iter() {
+            assert!(n & segment != 0, "m={x:#010x} segment={segment:#x}");
+        }
     }
 }
 
-/// 位组装体（FUN_6f691240）——oracle=raw 逐位手算。
+// ── G2 位组装 FUN_6f691240 ── raw …e0257j-atk-gates-8bse.json #3 ──
+
+fn bits(obj_type_id: u32) -> AttackBitsInputs {
+    AttackBitsInputs {
+        obj_type_id,
+        byte_20: 0,
+        class_bits_248: 0,
+        word_24c: 0,
+        flags_5c: 0,
+        first_letter_33: b'a',
+        vt_114: 0,
+        vt_13c: 0,
+    }
+}
+
 #[test]
-fn r26_assemble_bits_self_and_nonself() {
-    use war3::world_runtime::attack_exec::{assemble_attack_bits, AttackBitsInputs};
-    let base = AttackBitsInputs {
-        domain_query: 7,
-        self_domain_constant: 7, // 自目标支（vt+0x1c()==FUN_6f667470()）。
-        byte_08: 0,
-        dword_248: 0,
-        byte_33: b'A',
-        dword_5c: 0,
-        dword_24c: 0,
-        vt_114_value: 0,
-        vt_13c_value: 0,
+fn r27_g2_attack_bits_assemble() {
+    // 大位串（对象=单位）：六段默认 0x1000000|0x100000|0x10000000|0x4000000|
+    // 0x40000000|0x800000=0x55900000。
+    assert_eq!(attack_bits_assemble(&bits(UNIT_CLASS_TYPE_ID)), 0x5590_0000);
+    let with = |id: u32, f: fn(&mut AttackBitsInputs)| -> u32 {
+        let mut b = bits(id);
+        f(&mut b);
+        attack_bits_assemble(&b)
     };
-    // 自目标最小像：0x100000|0x10000000|0x4000000|0x40000000|0x400000
-    // |0x1000000 = 0x55500000。
-    assert_eq!(assemble_attack_bits(&base), 0x5550_0000);
-    // 满置像：[this+8]&8→0x200000；0x248 三段全置（0x20|8|0x80→
-    // 0x20000000|0x8000000|0x80000000）；'Z'→0x400000；[this+0x5c]&0x100
-    // →**0x2000000**（勘正②——摘要漏变体）；0x24c=0x30 原样 OR。
-    let full = AttackBitsInputs {
-        byte_08: 8,
-        dword_248: 0x20 | 8 | 0x80,
-        byte_33: b'Z',
-        dword_5c: 0x100,
-        dword_24c: 0x30,
+    assert_eq!(with(UNIT_CLASS_TYPE_ID, |b| b.byte_20 = 8), 0x55a0_0000);
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.class_bits_248 = 8),
+        0x5990_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.class_bits_248 = 0x20),
+        0x6590_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.class_bits_248 = 0x80),
+        0x9590_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.flags_5c = 0x100),
+        0x5690_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.first_letter_33 = b'A'),
+        0x5550_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.first_letter_33 = b'Z'),
+        0x5550_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.first_letter_33 = b'@'),
+        0x5590_0000
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.first_letter_33 = b'['),
+        0x5590_0000
+    );
+    // `[+0x24c]` 整字原样或入（摘要漏记项）。
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| b.word_24c = 0x000f_f801),
+        0x559f_f801
+    );
+    assert_eq!(
+        with(UNIT_CLASS_TYPE_ID, |b| {
+            b.byte_20 = 8;
+            b.class_bits_248 = 0xa8;
+            b.word_24c = 0x1000;
+            b.flags_5c = 0x300;
+            b.first_letter_33 = b'H';
+        }),
+        0xaa60_1000
+    );
+    // 小位串（非单位）：`[+0x20]&8` 位 | vt+0x114() | (vt+0x13c()!=0 ?
+    // 0x2000000 : 0x1000000)；`[+0x248]/[+0x24c]/[+0x5c]/[+0x33]` 不读。
+    assert_eq!(
+        with(0x1111_1111, |b| {
+            b.class_bits_248 = 0xa8;
+            b.word_24c = 0xffff_ffff;
+            b.flags_5c = 0x100;
+            b.first_letter_33 = b'A';
+            b.vt_114 = 0x00f0_0002;
+            b.vt_13c = 0;
+        }),
+        0x01f0_0002
+    );
+    assert_eq!(
+        with(0x1111_1111, |b| {
+            b.byte_20 = 8;
+            b.vt_13c = 7;
+        }),
+        0x0220_0000
+    );
+}
+
+// ── G3 瀑布门 FUN_6f68aa30 ── raw …e0257j-atk-gates-8bse.json #0 ──
+
+/// 六段全非空的基掩码（bits 1..11 + 16..31）。
+const GATE_FULL: u32 = 0xfff0_0ffe;
+
+fn gate_with(mask: u32, f: fn(&mut AttackGateInputs)) -> AttackGateResult {
+    attack_gate(&{
+        let mut g = AttackGateInputs {
+            mask,
+            flags: 0,
+            p1: -1,
+            p2: 0,
+            p2_byte_60_bit0: false,
+            r_68a650: 0,
+            r_470a60: 0,
+            r_690dd0: 0,
+        };
+        f(&mut g);
+        g
+    })
+}
+
+fn code_of(mask: u32, f: fn(&mut AttackGateInputs)) -> i32 {
+    gate_with(mask, f).code
+}
+
+#[test]
+fn r27_g3_attack_gate_waterfall() {
+    let plain = |mask: u32| code_of(mask, |_| {});
+    // 全过→0；ECX bit0 / EDX bit0 / 无 0x7fe → 0xdd；EDX 仅 bit1 被读。
+    assert_eq!(plain(GATE_FULL), 0);
+    assert_eq!(plain(GATE_FULL | 1), 0xdd);
+    assert_eq!(code_of(GATE_FULL, |g| g.flags = 1), 0xdd);
+    assert_eq!(code_of(GATE_FULL, |g| g.flags = 2), 0);
+    assert_eq!(plain(GATE_FULL & !0x7fe), 0xdd);
+    assert_eq!(
+        plain((GATE_FULL & !0x7fe) | 0x800),
+        0xdd,
+        "仅 bit11 仍无能力位"
+    );
+    // 六个「段空」基码（检查序=原文序）。
+    assert_eq!(plain(GATE_FULL & !0x300_0000), 0x98);
+    assert_eq!(plain(GATE_FULL & !0x30_0000), 0x5c);
+    assert_eq!(plain(GATE_FULL & !0xc00_0000), 0x9c);
+    assert_eq!(plain(GATE_FULL & !0xc0_0000), 0x72);
+    assert_eq!(plain(GATE_FULL & !0x3000_0000), 0x5c);
+    assert_eq!(plain(GATE_FULL & !0xc000_0000), 0x5c);
+    // 各段仅一位=段非空→不触发。
+    for one in [
+        0x100_0000,
+        0x200_0000,
+        0x10_0000,
+        0x20_0000,
+        0x400_0000,
+        0x800_0000,
+        0x40_0000,
+        0x80_0000,
+        0x1000_0000,
+        0x2000_0000,
+        0x4000_0000,
+        0x8000_0000,
+    ] {
+        assert_eq!(plain(GATE_FULL & !one), 0, "cleared bit {one:#x}");
+    }
+    // `m & 0x1e != 0` 门只包住 26-27/22-23/28-29/30-31 四段；24-25 与 20-21
+    // 两段在门之前检查。
+    assert_eq!(plain(GATE_FULL & !0x1e), 0, "块跳过");
+    assert_eq!(plain(GATE_FULL & !0x1e & !0x300_0000), 0x98);
+    assert_eq!(plain(GATE_FULL & !0x1e & !0x30_0000), 0x5c);
+    assert_eq!(
+        plain(GATE_FULL & !0x1e & !0xc00_0000 & !0xc0_0000 & !0x3000_0000 & !0xc000_0000),
+        0,
+        "块内四段全空仍 0"
+    );
+    assert_eq!(plain((GATE_FULL & !0x1e) | 0x10), 0);
+    // FUN_6f68a650 直通臂：仅 param_1≠-1 且行至此处才被咨询。
+    let pass = code_of(GATE_FULL, |g| {
+        g.p1 = 0;
+        g.r_68a650 = 0x77;
+    });
+    assert_eq!(pass, 0x77);
+    assert!(gate_with(GATE_FULL, |g| g.p1 = 0).consulted_68a650);
+    assert_eq!(
+        code_of(GATE_FULL, |g| {
+            g.p1 = 0;
+            g.r_68a650 = 0;
+        }),
+        0
+    );
+    let skip = gate_with(GATE_FULL & !0xc00_0000, |g| {
+        g.p1 = 0;
+        g.r_68a650 = 0x77;
+    });
+    assert_eq!(skip.code, 0x9c, "26-27 段空先于 68a650");
+    assert!(!skip.consulted_68a650);
+    // `[param_2+0x60]&1` → param_1 改写 0xf（=-1 时亦咨询 68a650；非返回码）。
+    let overridden = gate_with(GATE_FULL, |g| {
+        g.p2 = 0x2000;
+        g.p2_byte_60_bit0 = true;
+        g.r_68a650 = 0x55;
+    });
+    assert_eq!(overridden.code, 0x55);
+    assert!(overridden.consulted_68a650);
+    let no_override = gate_with(GATE_FULL, |g| {
+        g.p2 = 0x3000;
+        g.r_68a650 = 0x55;
+    });
+    assert_eq!(no_override.code, 0);
+    assert!(!no_override.consulted_68a650 && no_override.consulted_470a60);
+    // 0xcd 臂：param_2≠0 ∧ FUN_6f470a60≠0 ∧ n(m)&0x400000==0（22-23 段仅
+    // bit23）；bit22 在则不触发。
+    let cd = gate_with(GATE_FULL & !0x40_0000, |g| {
+        g.p2 = 0x3000;
+        g.r_470a60 = 1;
+    });
+    assert_eq!(cd.code, 0xcd);
+    assert!(cd.consulted_470a60 && !cd.consulted_68a650);
+    assert_eq!(
+        code_of(GATE_FULL & !0x40_0000, |g| {
+            g.p2 = 0x3000;
+            g.r_470a60 = 0;
+        }),
+        0
+    );
+    assert_eq!(
+        code_of(GATE_FULL, |g| {
+            g.p2 = 0x3000;
+            g.r_470a60 = 1;
+        }),
+        0,
+        "bit22 在位"
+    );
+    // 结构负观察扫描：可达字面码集外无值；FUN_6f690dd0 臂永不触达。
+    let mut x: u32 = 0x2026_1123;
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..8192 {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        for flags in [0u32, 1, 0x10] {
+            let r = attack_gate(&AttackGateInputs {
+                mask: x,
+                flags,
+                p1: -1,
+                p2: 0,
+                p2_byte_60_bit0: false,
+                r_68a650: 0,
+                r_470a60: 0,
+                r_690dd0: 0x5a5a,
+            });
+            assert_ne!(r.code, 0x5a5a, "690dd0 臂不可达 m={x:#010x}");
+            seen.insert(r.code);
+        }
+    }
+    assert_eq!(
+        seen.into_iter().collect::<Vec<_>>(),
+        vec![0, 0x5c, 0x72, 0x98, 0x9c, 0xdd]
+    );
+}
+
+// ── G4 自目标双旗 FUN_6f695270/6f6952b0 ── raw …e0257j-atk-gates-8bse.json #1/#2 ──
+
+#[test]
+fn r27_g4_self_flags() {
+    // A：设置非零 ∧ ECX==4。
+    assert!(!self_flag_a(false, 4));
+    assert!(self_flag_a(true, 4));
+    assert!(!self_flag_a(true, 0));
+    assert!(!self_flag_a(true, 5));
+    // B：设置非零 ∧ ECX∈{1,2,3,5,6}。
+    assert!(!self_flag_b(false, 1));
+    for ecx in [1u32, 2, 3, 5, 6] {
+        assert!(self_flag_b(true, ecx), "ecx={ecx}");
+    }
+    for ecx in [0u32, 4, 7] {
+        assert!(!self_flag_b(true, ecx), "ecx={ecx}");
+    }
+    // FUN_6f470a60 走查（raw out-20261118012914-e0269f-istype-wwr0.json #1）。
+    assert!(!ability_chain_any_vt_1a0(true, &[true]));
+    assert!(!ability_chain_any_vt_1a0(false, &[false, false]));
+    assert!(!ability_chain_any_vt_1a0(false, &[]));
+    assert!(ability_chain_any_vt_1a0(false, &[false, true]));
+}
+
+// ── G5 武器槽有效体 FUN_6f47c060 ── raw out-20261118013748-job-522c.json #0 ──
+
+fn face(card: u32, weapon_type: i32) -> WeaponSlotFace {
+    WeaponSlotFace {
+        card,
+        weapon_type,
+        inhibit_47bfc0: 0,
+        inhibit_39c990: 0,
+    }
+}
+
+#[test]
+fn r27_g5_weapon_slot_valid() {
+    // 启用位 `0x80000<<slot`（bit 19/20——E-0269 摘要「1<<i」勘正）。
+    assert!(!weapon_slot_valid(0, 0x10_0000, 0, 0, 0, &face(0x20, 2)));
+    assert!(weapon_slot_valid(0, 0x18_0000, 0, 0, 0, &face(0x20, 2)));
+    assert!(weapon_slot_valid(1, 0x10_0000, 0, 0, 0, &face(0x20, 2)));
+    // `[+0x224]>0 ∧ 类型==1`：卡须属于 {1,0x40,0x80,0x100}。
+    for card in [1u32, 0x40, 0x80, 0x100] {
+        assert!(
+            weapon_slot_valid(0, 0x18_0000, 1, 0, 0, &face(card, 1)),
+            "{card:#x}"
+        );
+    }
+    assert!(!weapon_slot_valid(0, 0x18_0000, 1, 0, 0, &face(7, 1)));
+    assert!(weapon_slot_valid(0, 0x18_0000, 1, 0, 0, &face(7, 2)));
+    assert!(weapon_slot_valid(0, 0x18_0000, 0, 0, 0, &face(7, 1)));
+    assert!(weapon_slot_valid(0, 0x18_0000, -1, 0, 0, &face(7, 1)));
+    // slot=-1：移位 `(byte)(-1)&0x1f`=31；二级门因 slot!=-1 假而跳过。
+    assert!(!weapon_slot_valid(-1, 0x4000_0000, 1, 0, 0, &face(1, 1)));
+    assert!(!weapon_slot_valid(-1, 0x18_0000, 1, 0, 0, &face(1, 1)));
+    // 二级抑制检。
+    let mut inh = face(0x20, 2);
+    inh.inhibit_47bfc0 = 5;
+    assert!(!weapon_slot_valid(0, 0x18_0000, 0, 1, 0, &inh));
+    assert!(
+        weapon_slot_valid(0, 0x18_0000, 0, 0, 0, &inh),
+        "[+0x228]≤0 不读"
+    );
+    let mut inh = face(0x20, 2);
+    inh.inhibit_39c990 = 9;
+    assert!(!weapon_slot_valid(0, 0x18_0000, 0, 0, 1, &inh));
+    assert!(weapon_slot_valid(0, 0x18_0000, 0, 0, 0, &inh));
+}
+
+// ── G6 武器槽选择体 FUN_6f479450 ── raw out-20261119233702-e0257i-atk-effect-tail-tm5z.json #1 ──
+
+#[derive(Clone)]
+struct SelSpec {
+    flags_20: u32,
+    c224: i32,
+    c228: i32,
+    c22c: i32,
+    cards: [u32; 2],
+    wtypes: [i32; 2],
+    r47bfc0: [i32; 2],
+    r39c990: [i32; 2],
+    walker: bool,
+    tft: bool,
+    tgt_type: u32,
+    t15c: i32,
+    t158: i32,
+    fa_setting: bool,
+    fa_ecx: [u32; 2],
+    fb_setting: bool,
+    fb_ecx: [u32; 2],
+}
+
+impl Default for SelSpec {
+    fn default() -> Self {
+        SelSpec {
+            flags_20: 0x18_0000,
+            c224: 0,
+            c228: 0,
+            c22c: 0,
+            cards: [0x20, 0x20],
+            wtypes: [2, 2],
+            r47bfc0: [0, 0],
+            r39c990: [0, 0],
+            walker: false,
+            tft: false,
+            tgt_type: UNIT_CLASS_TYPE_ID,
+            t15c: 0,
+            t158: 0,
+            fa_setting: false,
+            fa_ecx: [0, 0],
+            fb_setting: false,
+            fb_ecx: [0, 0],
+        }
+    }
+}
+
+/// 以脚本化门码流（按调用序消费，多用即 panic）跑选择体；返回
+/// (产出, 门码调用序, journal)。
+fn run_sel(s: &SelSpec, codes: &[i32]) -> (WeaponSlotSelectOutcome, Vec<i32>, Vec<WeaponSlotOp>) {
+    let mut queue = codes.to_vec();
+    let inputs = WeaponSlotSelectInputs {
+        ability_flags_20: s.flags_20,
+        count_224: s.c224,
+        count_228: s.c228,
+        count_22c: s.c22c,
+        slots: [
+            WeaponSlotFace {
+                card: s.cards[0],
+                weapon_type: s.wtypes[0],
+                inhibit_47bfc0: s.r47bfc0[0],
+                inhibit_39c990: s.r39c990[0],
+            },
+            WeaponSlotFace {
+                card: s.cards[1],
+                weapon_type: s.wtypes[1],
+                inhibit_47bfc0: s.r47bfc0[1],
+                inhibit_39c990: s.r39c990[1],
+            },
+        ],
+        walker_first_nonnull: s.walker,
+        tft_version_gate: s.tft,
+        target_type_id: s.tgt_type,
+        target_15c: s.t15c,
+        target_158: s.t158,
+        flag_a: SelfFlagInputs {
+            setting_nonzero: s.fa_setting,
+            ecx: s.fa_ecx,
+        },
+        flag_b: SelfFlagInputs {
+            setting_nonzero: s.fb_setting,
+            ecx: s.fb_ecx,
+        },
+        gate: &mut |_site: WeaponGateSite| queue.remove(0),
+    };
+    let report = weapon_slot_select(inputs);
+    let gates = report
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            WeaponSlotOp::Gate { code, .. } => Some(*code),
+            _ => None,
+        })
+        .collect();
+    (report.outcome, gates, report.ops)
+}
+
+fn selected(slot: u32) -> WeaponSlotSelectOutcome {
+    WeaponSlotSelectOutcome::Selected { slot }
+}
+
+fn failed(code: i32, evaluated: i32) -> WeaponSlotSelectOutcome {
+    WeaponSlotSelectOutcome::Failed { code, evaluated }
+}
+
+/// 场景行：(名称, 输入, 门码流, 预期产出, 预期门调用序)。
+type SelCase = (
+    &'static str,
+    SelSpec,
+    Vec<i32>,
+    WeaponSlotSelectOutcome,
+    Vec<i32>,
+);
+
+#[test]
+fn r27_g6_weapon_slot_select() {
+    let spec = |f: fn(&mut SelSpec)| -> SelSpec {
+        let mut s = SelSpec::default();
+        f(&mut s);
+        s
+    };
+    let cases: Vec<SelCase> = vec![
+        (
+            "a 槽0 过→选中",
+            SelSpec::default(),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "b 槽0 无效→槽1",
+            spec(|s| s.flags_20 = 0x10_0000),
+            vec![0],
+            selected(1),
+            vec![0],
+        ),
+        (
+            "c 两槽败 0x98+末次复查",
+            SelSpec::default(),
+            vec![0x98; 3],
+            failed(0x98, 2),
+            vec![0x98; 3],
+        ),
+        (
+            "d 全无效→0xdd 零门调",
+            spec(|s| s.flags_20 = 0),
+            vec![],
+            failed(0xdd, 0),
+            vec![],
+        ),
+        (
+            "e 仅槽1 评估败（无末次复查）",
+            spec(|s| s.flags_20 = 0x10_0000),
+            vec![0x72],
+            failed(0x72, 1),
+            vec![0x72],
+        ),
+        (
+            "f 旗 A 触发 0x36",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = 3;
+                s.fa_setting = true;
+                s.fa_ecx = [4, 4];
+            }),
+            vec![0, 0],
+            failed(0x36, 2),
+            vec![0, 0],
+        ),
+        (
+            "g 旗 B 触发 0xbc",
+            spec(|s| {
+                s.tft = true;
+                s.t158 = 1;
+                s.fb_setting = true;
+                s.fb_ecx = [6, 6];
+            }),
+            vec![0, 0],
+            failed(0xbc, 2),
+            vec![0, 0],
+        ),
+        (
+            "h 槽0 触发 0x36 槽1 过→选中槽1",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = 1;
+                s.fa_setting = true;
+                s.fa_ecx = [4, 2];
+            }),
+            vec![0, 0],
+            selected(1),
+            vec![0, 0],
+        ),
+        (
+            "i 走查非空∧类型∉2..8→跳过",
+            spec(|s| {
+                s.walker = true;
+                s.wtypes = [1, 9];
+            }),
+            vec![],
+            failed(0xdd, 0),
+            vec![],
+        ),
+        (
+            "i2 走查非空∧类型 4 卡 0x20→评估",
+            spec(|s| {
+                s.walker = true;
+                s.wtypes = [1, 4];
+            }),
+            vec![0],
+            selected(1),
+            vec![0],
+        ),
+        (
+            "j 走查非空∧卡∈{0x40,0x100}→跳过",
+            spec(|s| {
+                s.walker = true;
+                s.cards = [0x40, 0x100];
+            }),
+            vec![],
+            failed(0xdd, 0),
+            vec![],
+        ),
+        (
+            "k 卡==1 不评估",
+            spec(|s| s.cards = [1, 1]),
+            vec![],
+            failed(0xdd, 0),
+            vec![],
+        ),
+        (
+            "l 门流 98,5c 末次 cd",
+            SelSpec::default(),
+            vec![0x98, 0x5c, 0xcd],
+            failed(0xcd, 2),
+            vec![0x98, 0x5c, 0xcd],
+        ),
+        (
+            "m 门流 98,5c 末次 0→携带码 5c",
+            SelSpec::default(),
+            vec![0x98, 0x5c, 0],
+            failed(0x5c, 2),
+            vec![0x98, 0x5c, 0],
+        ),
+        (
+            "n min(5c,98) 末次 0→5c",
+            SelSpec::default(),
+            vec![0x5c, 0x98, 0],
+            failed(0x5c, 2),
+            vec![0x5c, 0x98, 0],
+        ),
+        (
+            "o 槽0 败 0x72 槽1 旗 B→0xbc",
+            spec(|s| {
+                s.tft = true;
+                s.t158 = 2;
+                s.fb_setting = true;
+                s.fb_ecx = [1, 1];
+            }),
+            vec![0x72, 0],
+            failed(0xbc, 2),
+            vec![0x72, 0],
+        ),
+        (
+            "p bVar2 置位旗 A 假∧bVar3 清→选中",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = 9;
+                s.fa_setting = true;
+                s.fa_ecx = [2, 2];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "q bVar2 清∧bVar3 置位旗 B 设置关→选中",
+            spec(|s| {
+                s.tft = true;
+                s.t158 = 9;
+                s.fb_ecx = [6, 6];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "r TFT 门开但目标非单位→双旗基清",
+            spec(|s| {
+                s.tft = true;
+                s.tgt_type = 0x1111_1111;
+                s.t15c = 1;
+                s.t158 = 1;
+                s.fa_setting = true;
+                s.fa_ecx = [4, 4];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "s 走查非空∧卡 5∉集合→评估",
+            spec(|s| {
+                s.walker = true;
+                s.cards = [5, 0x80];
+                s.wtypes = [3, 3];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "t 两槽均旗 A 触发",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = 1;
+                s.fa_setting = true;
+                s.fa_ecx = [4, 4];
+            }),
+            vec![0, 0],
+            failed(0x36, 2),
+            vec![0, 0],
+        ),
+        (
+            "u +0x15c/+0x158 负域→双旗基清",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = -1;
+                s.t158 = -5;
+                s.fa_setting = true;
+                s.fa_ecx = [4, 4];
+                s.fb_setting = true;
+                s.fb_ecx = [6, 6];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "v [+0x224] 门致槽0 无效",
+            spec(|s| {
+                s.c224 = 1;
+                s.cards = [7, 0x20];
+                s.wtypes = [1, 2];
+            }),
+            vec![0],
+            selected(1),
+            vec![0],
+        ),
+        (
+            "w [+0x228] 抑制槽0",
+            spec(|s| {
+                s.c228 = 1;
+                s.r47bfc0 = [1, 0];
+            }),
+            vec![0],
+            selected(1),
+            vec![0],
+        ),
+        (
+            "x [+0x22c] 抑制槽1",
+            spec(|s| {
+                s.c22c = 1;
+                s.r39c990 = [0, 1];
+            }),
+            vec![0],
+            selected(0),
+            vec![0],
+        ),
+        (
+            "y 旗 A 假旗 B 真→0xbc",
+            spec(|s| {
+                s.tft = true;
+                s.t15c = 1;
+                s.t158 = 1;
+                s.fa_setting = true;
+                s.fa_ecx = [1, 1];
+                s.fb_setting = true;
+                s.fb_ecx = [3, 3];
+            }),
+            vec![0, 0],
+            failed(0xbc, 2),
+            vec![0, 0],
+        ),
+        (
+            "z 槽0 败 0x9c 槽1 卡==1→单评估无复查",
+            spec(|s| s.cards = [0x20, 1]),
+            vec![0x9c],
+            failed(0x9c, 1),
+            vec![0x9c],
+        ),
+    ];
+    for (name, s, codes, want, want_gates) in &cases {
+        let (got, gates, ops) = run_sel(s, codes);
+        assert_eq!(&got, want, "{name}");
+        assert_eq!(&gates, want_gates, "{name}");
+        assert_eq!(
+            ops.first(),
+            Some(&WeaponSlotOp::BitsAssembled),
+            "{name} 入口位组装"
+        );
+        let evals = ops
+            .iter()
+            .filter(|op| matches!(op, WeaponSlotOp::Normalize))
+            .count() as i32;
+        if let WeaponSlotSelectOutcome::Failed { evaluated, .. } = got {
+            assert_eq!(evals, evaluated, "{name} 评估计数（归一化行数）");
+        }
+    }
+    // journal 全序（场景 h：旗 A 实参 [4,2]——槽0 触发 0x36、槽1 未触发→选中槽1）：
+    // 入口位组装→槽有效→归一化→门→旗 A(真)→槽1 同序→旗 A(假)。
+    let h = spec(|s| {
+        s.tft = true;
+        s.t15c = 1;
+        s.fa_setting = true;
+        s.fa_ecx = [4, 2];
+    });
+    let (got, _, ops) = run_sel(&h, &[0, 0]);
+    assert_eq!(got, selected(1));
+    assert_eq!(
+        ops,
+        vec![
+            WeaponSlotOp::BitsAssembled,
+            WeaponSlotOp::SlotValid {
+                slot: 0,
+                valid: true
+            },
+            WeaponSlotOp::Normalize,
+            WeaponSlotOp::Gate {
+                site: WeaponGateSite::SlotEval { slot: 0 },
+                code: 0
+            },
+            WeaponSlotOp::SelfFlagA {
+                slot: 0,
+                tripped: true
+            },
+            WeaponSlotOp::SlotValid {
+                slot: 1,
+                valid: true
+            },
+            WeaponSlotOp::Normalize,
+            WeaponSlotOp::Gate {
+                site: WeaponGateSite::SlotEval { slot: 1 },
+                code: 0
+            },
+            WeaponSlotOp::SelfFlagA {
+                slot: 1,
+                tripped: false
+            },
+        ]
+    );
+    // 末次复查臂的调用点=Final（场景 c）。
+    let (_, _, ops) = run_sel(&SelSpec::default(), &[0x98, 0x98, 0x98]);
+    assert_eq!(
+        ops.last(),
+        Some(&WeaponSlotOp::Gate {
+            site: WeaponGateSite::Final,
+            code: 0x98
+        })
+    );
+}
+
+// ── G6 随机对拍：槽选择体 oracle 转录 × 256 场景（LCG 种子 20261123） ──
+// 输入由下方镜像生成器按固定抽取序复现；期望表=`oracle_r27.py` 的
+// `slot_select` 输出（`.local/r27-attack-consume-20261123/gen_random_sel.py`）。
+
+struct Lcg(u32);
+
+impl Lcg {
+    fn next(&mut self) -> u32 {
+        self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        self.0
+    }
+}
+
+/// 镜像生成器（与 gen_random_sel.py `make_case` 逐字段同抽取序）。
+fn random_sel_specs(count: usize, seed: u32) -> Vec<(SelSpec, Vec<i32>)> {
+    const CARD_POOL: [u32; 7] = [1, 5, 0x40, 0x80, 0x100, 0x20, 0x81];
+    const CODE_POOL: [i32; 9] = [0, 0, 0, 0x98, 0x5c, 0x9c, 0x72, 0xcd, 0xdd];
+    let mut rng = Lcg(seed);
+    let mut r = |k: u32| rng.next() % k;
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let b19 = r(2);
+        let b20 = r(2);
+        let c224 = r(3) as i32 - 1;
+        let c228 = r(2) as i32;
+        let c22c = r(2) as i32;
+        let cards = [CARD_POOL[r(7) as usize], CARD_POOL[r(7) as usize]];
+        let wtypes = [r(10) as i32, r(10) as i32];
+        let r47bfc0 = [r(2) as i32, r(2) as i32];
+        let r39c990 = [r(2) as i32, r(2) as i32];
+        let walker = r(2) != 0;
+        let tft = r(4) != 0;
+        let tgt_type = if r(4) != 0 {
+            UNIT_CLASS_TYPE_ID
+        } else {
+            0x1111_1111
+        };
+        let t15c = r(4) as i32 - 1;
+        let t158 = r(4) as i32 - 1;
+        let fa_setting = r(4) != 0;
+        let fa_ecx = [1 + r(7), 1 + r(7)];
+        let fb_setting = r(4) != 0;
+        let fb_ecx = [1 + r(7), 1 + r(7)];
+        let codes: Vec<i32> = (0..3).map(|_| CODE_POOL[r(9) as usize]).collect();
+        out.push((
+            SelSpec {
+                flags_20: b19 << 19 | b20 << 20,
+                c224,
+                c228,
+                c22c,
+                cards,
+                wtypes,
+                r47bfc0,
+                r39c990,
+                walker,
+                tft,
+                tgt_type,
+                t15c,
+                t158,
+                fa_setting,
+                fa_ecx,
+                fb_setting,
+                fb_ecx,
+            },
+            codes,
+        ));
+    }
+    out
+}
+
+#[test]
+fn r27_g6_random_cross_check() {
+    // (返回码, `*param_2`, 门调用数, 评估槽数)——oracle 输出直录。
+    const EXPECTED: [(u32, u32, usize, i32); 256] = [
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000bc, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000bc, 0xffffffff, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000001, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000072, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000098, 0xffffffff, 1, 1),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x0000009c, 0xffffffff, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x00000000, 0x00000000, 1, 1),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000dd, 0xffffffff, 0, 0),
+        (0x000000cd, 0xffffffff, 1, 1),
+        (0x0000005c, 0xffffffff, 1, 1),
+    ];
+    let specs = random_sel_specs(EXPECTED.len(), 20_261_123);
+    for (i, ((spec, codes), want)) in specs.iter().zip(EXPECTED.iter()).enumerate() {
+        let (got, gates, ops) = run_sel(spec, codes);
+        let (ret, out) = match got {
+            WeaponSlotSelectOutcome::Selected { slot } => (0, slot),
+            WeaponSlotSelectOutcome::Failed { code, .. } => (code as u32, 0xffff_ffff),
+        };
+        let evaluated = ops
+            .iter()
+            .filter(|op| matches!(op, WeaponSlotOp::Normalize))
+            .count() as i32;
+        assert_eq!((ret, out, gates.len(), evaluated), *want, "case #{i}");
+    }
+}
+
+// ── G7..G10 效果装配族/公共尾/发布体/到期发射体 ──
+// raw：out-20261119232333-e0257h-atk-deep-5opf.json（#0 FUN_6f4eded0/#5
+// FUN_6f3f8930/#6 FUN_6f3f6a50）、out-20261119233702-e0257i-atk-effect-tail-tm5z.json
+// （#0 FUN_6f3f6cc0/#2..#6 前缀）、out-20261119234609-e0257j-atk-gates-8bse.json
+// （#4 FUN_6f3ff2e0）、`evidence/parsers/_dump/e0257-atk/6f476f80.txt`（case 臂）。
+
+fn w(pairs: &[(u32, u32)]) -> Vec<EffectFieldWrite> {
+    pairs
+        .iter()
+        .map(|&(offset, value)| EffectFieldWrite { offset, value })
+        .collect()
+}
+
+/// 装配固定输入：target=0x3333、local_48=0x4444、param_1=0x1234、f3fa750=0x5a5a、
+/// vec=(1.0f,2.0f,3.0f)、owner 槽=0x555、DAT_6fbb81d4=0。
+fn asm_inputs() -> EffectAssemblyInputs {
+    EffectAssemblyInputs {
+        ability_flag_0x200: false,
+        target: 0x3333,
+        vec_init: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+        f_3fa750: 0x5a5a,
+        local_48: 0x4444,
+        param_1_value: 0x1234,
+        tail: EffectTailInputs {
+            ability_owner_30: 0x555,
+            fallback_owner_038ae0: 0x777,
+            publish_p3: 0xaaaa,
+            publish_p4: 0xbbbb,
+            publish_p5: 0xcccc,
+            publish_p6: 0xdddd,
+            publish_string_edx: 0x31,
+            vt_2c4_out: 0x2c4,
+            vt_2c8_out: 0x2c8,
+            owner_face: Some(EffectPublishOwner {
+                pos_vt1c_out: 0x3fc0_0000,
+                coords_66edb0: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+                byte_280: 0,
+                scale_vt44: 2.0,
+                vt_ec: 9,
+            }),
+            dat_6fbb81d4: 0,
+        },
+    }
+}
+
+/// 基体 A 域写（FUN_6f3f8930）。
+const W_BASE_A: [(u32, u32); 4] = [(0x6c, 0x3333), (0x70, 0), (0x74, 0), (0x78, 0)];
+/// 基体 B 域写（FUN_6f3f6a50）。
+const W_BASE_B: [(u32, u32); 5] = [
+    (0x6c, 0x3333),
+    (0x7c, 0x5a5a),
+    (0x70, 0x3f80_0000),
+    (0x74, 0x4000_0000),
+    (0x78, 0x1234),
+];
+/// 发布体 21 写（FUN_6f3ff2e0；尾调用形 owner=0x555 兼 param_2）。
+const W_PUBLISH: [(u32, u32); 21] = [
+    (0x38, 0x555),
+    (0x4c, 0xaaaa),
+    (0x50, 0xbbbb),
+    (0x64, 0xcccc),
+    (0x54, 0xdddd),
+    (0x58, 0),
+    (0x44, 0),
+    (0x3c, 0x10),
+    (0x48, 0),
+    (0x40, 0),
+    (0x5c, 0),
+    (0x60, 0),
+    (0x18, 0),
+    (0x0c, 0x3fc0_0000),
+    (0x68, 0),
+    (0x00, 0x3f80_0000),
+    (0x04, 0x4000_0000),
+    (0x08, 0x4040_0000),
+    (0x10, 0x3f80_0000),
+    (0x14, 0xffff_ffff),
+    (0x28, 9),
+];
+/// 公共尾四虚槽+发布体调用序（无缩放位；vt+0x2c4/0x2c8 出参=固定输入回显）。
+fn tail_calls() -> Vec<EffectAssemblyCall> {
+    vec![
+        EffectAssemblyCall::TailVt2d0,
+        EffectAssemblyCall::TailVt2cc,
+        EffectAssemblyCall::TailVt2c4 { out: 0x2c4 },
+        EffectAssemblyCall::TailVt2c8 { out: 0x2c8 },
+        EffectAssemblyCall::PublishStringAssign { source: 0x31 },
+        EffectAssemblyCall::PublishOwnerVtB8,
+        EffectAssemblyCall::PublishPosVt1c,
+        EffectAssemblyCall::PublishCoords,
+        EffectAssemblyCall::PublishOwnerVtEc,
+    ]
+}
+
+#[test]
+fn r27_g7_assemble_effect_cases() {
+    // case 2：直调基体 A(obj,target,local_48,0)。
+    let r = assemble_effect(2, &asm_inputs());
+    assert_eq!(r.path, EffectAssemblyPath::Case2BaseA);
+    assert_eq!(r.unsupported, None);
+    let mut want = w(&W_BASE_A);
+    want.extend(w(&W_PUBLISH));
+    assert_eq!(r.writes, want);
+    assert_eq!(r.calls, tail_calls());
+    assert_eq!(
+        r.owner,
+        Some(EffectTailResult {
+            owner: 0x555,
+            owner_via: EffectOwnerVia::AbilitySlot30,
+        })
+    );
+    // case 5：直通壳 FUN_6f3f8790——域写与 case 2 全同。
+    let r5 = assemble_effect(5, &asm_inputs());
+    assert_eq!(r5.path, EffectAssemblyPath::Case5Thunk8790);
+    assert_eq!(r5.writes, want, "case 5 直通");
+    // case 6：前缀 FUN_6f3f86f0（+0x80←1）→基体 A。
+    let r6 = assemble_effect(6, &asm_inputs());
+    assert_eq!(r6.path, EffectAssemblyPath::Case6Prefix86f0);
+    let mut want6 = w(&[(0x7c, 0x5a5a), (0x80, 1), (0x84, 0), (0x88, 0)]);
+    want6.extend(w(&W_BASE_A));
+    want6.extend(w(&W_PUBLISH));
+    assert_eq!(r6.writes, want6);
+    assert_eq!(r6.calls, tail_calls());
+    // case 7：前缀 FUN_6f3f8740（+0x80←DAT）→基体 A。
+    let r7 = assemble_effect(7, &asm_inputs());
+    assert_eq!(r7.path, EffectAssemblyPath::Case7Prefix8740);
+    let mut want7 = w(&[(0x7c, 0x5a5a), (0x80, 0), (0x84, 0), (0x88, 0)]);
+    want7.extend(w(&W_BASE_A));
+    want7.extend(w(&W_PUBLISH));
+    assert_eq!(r7.writes, want7);
+    // case 3：基体 B(obj,target,&param_1,local_48,0)。
+    let r3 = assemble_effect(3, &asm_inputs());
+    assert_eq!(r3.path, EffectAssemblyPath::Case3BaseB);
+    let mut want3 = w(&W_BASE_B);
+    want3.extend(w(&W_PUBLISH));
+    assert_eq!(r3.writes, want3);
+    let mut calls3 = vec![
+        EffectAssemblyCall::TargetVtB8,
+        EffectAssemblyCall::VecInit {
+            vec: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+        },
+    ];
+    calls3.extend(tail_calls());
+    assert_eq!(r3.calls, calls3);
+    // case 8：三零前缀 FUN_6f3f6750（+0x94..+0x9c）→基体 B。
+    let r8 = assemble_effect(8, &asm_inputs());
+    assert_eq!(r8.path, EffectAssemblyPath::Case8Prefix6750);
+    let mut want8 = w(&[(0x94, 0), (0x98, 0), (0x9c, 0)]);
+    want8.extend(w(&W_BASE_B));
+    want8.extend(w(&W_PUBLISH));
+    assert_eq!(r8.writes, want8);
+    assert_eq!(r8.calls, calls3);
+    // 0x200 位置位→基体 B′ FUN_6f3f6a00：库内无体=结构化未支持。
+    let mut flagged = asm_inputs();
+    flagged.ability_flag_0x200 = true;
+    let r3f = assemble_effect(3, &flagged);
+    assert_eq!(r3f.path, EffectAssemblyPath::Case3BaseBPrime6a00);
+    assert_eq!(
+        r3f.unsupported,
+        Some(EffectAssemblyUnsupported::BaseBPrime6a00)
+    );
+    assert!(r3f.writes.is_empty(), "case 3 B′ 分支零域写");
+    assert_eq!(r3f.owner, None);
+    let r8f = assemble_effect(8, &flagged);
+    assert_eq!(r8f.path, EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00);
+    assert_eq!(
+        r8f.unsupported,
+        Some(EffectAssemblyUnsupported::BaseBPrime6a00)
+    );
+    assert_eq!(
+        r8f.writes,
+        w(&[(0x94, 0), (0x98, 0), (0x9c, 0)]),
+        "三零元已写"
+    );
+    // 路径表：非效果 case=None。
+    for wtype in [0, 1, 4, 9] {
+        assert_eq!(EffectAssemblyPath::for_weapon(wtype, false), None);
+    }
+}
+
+// ── G8 公共尾 FUN_6f3f6cc0 ── raw …e0257i-atk-effect-tail-tm5z.json #0 ──
+
+#[test]
+fn r27_g8_effect_tail() {
+    // p3≠0：直取（不读能力槽、不调回退）。
+    let t = asm_inputs().tail;
+    let mut out = EffectObjectAssembly::default();
+    let (res, stopped) = effect_tail(0x4444, 0x999, &t, &mut out);
+    assert_eq!(
+        res,
+        EffectTailResult {
+            owner: 0x999,
+            owner_via: EffectOwnerVia::Param3
+        }
+    );
+    assert_eq!(stopped, None);
+    assert_eq!(out.calls, tail_calls());
+    assert_eq!(out.last_write(0x38), Some(0x999), "发布体 param_2=owner");
+    assert_eq!(out.last_write(0x0c), Some(0x3fc0_0000));
+    assert_eq!(out.last_write(0x28), Some(9));
+    // p3==0 ∧ 槽=0 → FUN_6f038ae0 回退（显式 0x777）。
+    let mut out = EffectObjectAssembly::default();
+    let t0 = EffectTailInputs {
+        ability_owner_30: 0,
+        ..t
+    };
+    let (res, stopped) = effect_tail(0x4444, 0, &t0, &mut out);
+    assert_eq!(res.owner, 0x777);
+    assert_eq!(res.owner_via, EffectOwnerVia::Fallback038ae0);
+    assert_eq!(stopped, None);
+    assert_eq!(out.calls.first(), Some(&EffectAssemblyCall::OwnerFallback));
+    assert_eq!(out.last_write(0x38), Some(0x777));
+    // p2==0 → FUN_6f3f88b0（库内无体）：记后即止，零虚槽/发布写。
+    let mut out = EffectObjectAssembly::default();
+    let (res, stopped) = effect_tail(0, 0x999, &t, &mut out);
+    assert_eq!(stopped, Some(EffectAssemblyUnsupported::TailF3f88b0));
+    assert_eq!(res.owner, 0x999);
+    assert_eq!(out.calls, vec![EffectAssemblyCall::TailF3f88b0]);
+    assert!(out.writes.is_empty());
+    // owner 解析非空但 owner 面未供给 → 发布体 owner 虚调读数缺省=未支持。
+    let mut out = EffectObjectAssembly::default();
+    let t_no_face = EffectTailInputs {
+        owner_face: None,
+        ..t
+    };
+    let (_, stopped) = effect_tail(0x4444, 0x999, &t_no_face, &mut out);
+    assert_eq!(
+        stopped,
+        Some(EffectAssemblyUnsupported::PublishOwnerFaceMissing)
+    );
+    assert_eq!(out.writes.len(), 12, "发布体前 12 域已写");
+    // 装配入口：local_48=0 → 基体前缀写保留、止于 FUN_6f3f88b0。
+    let mut i = asm_inputs();
+    i.local_48 = 0;
+    let r = assemble_effect(2, &i);
+    assert_eq!(r.writes, w(&W_BASE_A));
+    assert_eq!(r.calls, vec![EffectAssemblyCall::TailF3f88b0]);
+    assert_eq!(r.unsupported, Some(EffectAssemblyUnsupported::TailF3f88b0));
+    let r3 = assemble_effect(3, &i);
+    assert_eq!(r3.writes, w(&W_BASE_B));
+    assert_eq!(
+        r3.calls,
+        vec![
+            EffectAssemblyCall::TargetVtB8,
+            EffectAssemblyCall::VecInit {
+                vec: [0x3f80_0000, 0x4000_0000, 0x4040_0000]
+            },
+            EffectAssemblyCall::TailF3f88b0,
+        ]
+    );
+}
+
+// ── G9 发布体 FUN_6f3ff2e0 ── raw …e0257j-atk-gates-8bse.json #4 ──
+
+#[test]
+fn r27_g9_effect_publish() {
+    let base = EffectPublishInputs {
+        p2: 0x3f00_0000,
+        p3: 0x1111_1111,
+        p4: 0x2222_2222,
+        p5: 0x3333_3333,
+        p6: 0x4444_4444,
+        owner: 0,
+        owner_face: None,
+        string_edx: 0,
+        dat_6fbb81d4: 0,
+    };
+    // owner 空：`[0x0c]=D`、坐标三零、缩放 1.0f、`[0x28]=0xf`；仅换串一调。
+    let mut out = EffectObjectAssembly::default();
+    assert_eq!(effect_publish(&base, &mut out), Ok(()));
+    assert_eq!(
+        out.writes,
+        w(&[
+            (0x38, 0x3f00_0000),
+            (0x4c, 0x1111_1111),
+            (0x50, 0x2222_2222),
+            (0x64, 0x3333_3333),
+            (0x54, 0x4444_4444),
+            (0x58, 0),
+            (0x44, 0),
+            (0x3c, 0x10),
+            (0x48, 0),
+            (0x40, 0),
+            (0x5c, 0),
+            (0x60, 0),
+            (0x18, 0),
+            (0x0c, 0),
+            (0x68, 0),
+            (0x00, 0),
+            (0x04, 0),
+            (0x08, 0),
+            (0x10, 0x3f80_0000),
+            (0x14, 0xffff_ffff),
+            (0x28, 0xf),
+        ])
+    );
+    assert_eq!(
+        out.calls,
+        vec![EffectAssemblyCall::PublishStringAssign { source: 0 }]
+    );
+    // owner 在位、`[owner+0x280]&0x10==0`：缩放 1.0f；调用序
+    // 换串→vt+b8→vt+1c→66edb0→vt+ec。
+    let owner_face = EffectPublishOwner {
+        pos_vt1c_out: 0x40f0_0000,
+        coords_66edb0: [1, 2, 3],
+        byte_280: 0,
+        scale_vt44: 2.0,
+        vt_ec: 5,
+    };
+    let with_owner = EffectPublishInputs {
+        owner: 0xabc,
+        owner_face: Some(owner_face),
         ..base
     };
-    assert_eq!(assemble_attack_bits(&full), 0xAA60_0030);
-    // A..Z 域边界（0x41/0x5A 内→0x400000；0x40/0x5B 外→0x800000）。
-    let mut edge = base;
-    edge.byte_33 = 0x40;
-    assert_eq!(assemble_attack_bits(&edge), 0x5590_0000);
-    edge.byte_33 = 0x5B;
-    assert_eq!(assemble_attack_bits(&edge), 0x5590_0000);
-    edge.byte_33 = 0x5A;
-    assert_eq!(assemble_attack_bits(&edge), 0x5550_0000);
-    // 非自目标支：0x100000|vt114|（vt13c≠0→**0x2000000**〔勘正③〕）。
-    let mut non = base;
-    non.domain_query = 8;
-    non.vt_114_value = 0x0008_0000;
-    non.vt_13c_value = 5;
-    assert_eq!(assemble_attack_bits(&non), 0x0218_0000);
-    non.vt_13c_value = 0;
-    assert_eq!(assemble_attack_bits(&non), 0x0118_0000);
-    non.byte_08 = 8;
-    assert_eq!(assemble_attack_bits(&non), 0x0128_0000);
-}
-
-/// 瀑布门（FUN_6f68aa30）全梯——oracle=raw 位段序直算（勘正①=0x74 锚）。
-#[test]
-fn r26_gate_waterfall_full_ladder() {
-    use war3::world_runtime::attack_exec::{
-        attack_gate_waterfall, AttackGateInputs, AttackGateTarget,
-    };
-    let g = |mask: u32,
-             flag: u32,
-             family: i32,
-             target: Option<AttackGateTarget>,
-             sub: i32,
-             res: i32| {
-        attack_gate_waterfall(&AttackGateInputs {
-            mask,
-            flag_edx: flag,
-            family,
-            target,
-            subgate_p3: 0,
-            subgate_p4: 0xffff_ffff,
-            next_gate_6f690dd0: 0xEE,
-            subgate_6f68a650: sub,
-            res_gate_6f470a60: res,
-        })
-    };
-    let no_target = || None;
-    let plain_target = || Some(AttackGateTarget { byte60_bit0: false });
-    // 头门 0xdd：bit0（ECX|EDX）或 0x7fe 段空。
-    assert_eq!(g(0x0100_0000, 0, -1, no_target(), 0, 0), 0xdd, "0x7fe 段空");
-    assert_eq!(g(0x7FF, 0, -1, no_target(), 0, 0), 0xdd, "ECX bit0");
-    assert_eq!(g(0x7FE, 1, -1, no_target(), 0, 0), 0xdd, "EDX bit0");
-    // 位段一（0x3000000=bits 24,25 空）→0x98；变体判定位 bit24∈段 ⇒
-    // 0x74=结构死臂字面量（值锚在 ATTACK_GATE_CODES/r6——位段序证伪向量：
-    // bit24 置位=段非空→位段一不触发，落位段二）。
-    assert_eq!(g(0x7FE, 0, -1, no_target(), 0, 0), 0x98);
-    assert_eq!(g(0x7FE | 0x0100_0000, 0, -1, no_target(), 0, 0), 0x5c);
-    // 位段二（0x300000 空）→0x5c（0x96=死臂字面量）。
-    assert_eq!(g(0x7FE | 0x0200_0000, 0, -1, no_target(), 0, 0), 0x5c);
-    // (ECX&0x1e)==0 → 内块整体跳过→全段过=0（0x7E0=0x7fe 减 bits1..4）。
-    assert_eq!(g(0xFFF0_07E0, 0, -1, no_target(), 0, 0), 0);
-    // 位段三（0xc000000 空，bits26/27 清）→0x9c（0x9b=死臂）。
-    assert_eq!(g(0xF230_07FE, 0, -1, no_target(), 0, 0), 0x9c);
-    // 子门：family≠-1 时咨询、非零即返；-1 不咨询。
-    let full = 0xFFF0_07FE;
-    assert_eq!(g(full, 0, 0, no_target(), 0x77, 0), 0x77);
-    assert_eq!(g(full, 0, 0, no_target(), 0, 0), 0, "子门零→续走全过");
-    assert_eq!(g(full, 0, -1, no_target(), 0x77, 0), 0, "family=-1 不咨询");
-    // 0xf 覆写：目标 [+0x60]&1→family=0xf≠-1→子门咨询。
+    let mut out = EffectObjectAssembly::default();
+    assert_eq!(effect_publish(&with_owner, &mut out), Ok(()));
+    let tail12 = w(&[
+        (0x38, 0x3f00_0000),
+        (0x4c, 0x1111_1111),
+        (0x50, 0x2222_2222),
+        (0x64, 0x3333_3333),
+        (0x54, 0x4444_4444),
+        (0x58, 0),
+        (0x44, 0),
+        (0x3c, 0x10),
+        (0x48, 0),
+        (0x40, 0),
+        (0x5c, 0),
+        (0x60, 0),
+    ]);
+    let mut want = tail12.clone();
+    want.extend(w(&[
+        (0x18, 0),
+        (0x0c, 0x40f0_0000),
+        (0x68, 0),
+        (0x00, 1),
+        (0x04, 2),
+        (0x08, 3),
+        (0x10, 0x3f80_0000),
+        (0x14, 0xffff_ffff),
+        (0x28, 5),
+    ]));
+    assert_eq!(out.writes, want);
     assert_eq!(
-        g(
-            full,
-            0,
-            -1,
-            Some(AttackGateTarget { byte60_bit0: true }),
-            0x55,
-            0
-        ),
-        0x55
+        out.calls,
+        vec![
+            EffectAssemblyCall::PublishStringAssign { source: 0 },
+            EffectAssemblyCall::PublishOwnerVtB8,
+            EffectAssemblyCall::PublishPosVt1c,
+            EffectAssemblyCall::PublishCoords,
+            EffectAssemblyCall::PublishOwnerVtEc,
+        ]
     );
-    // 位段四（0xc00000 空，bits22/23 清）→0x72（0x97=死臂）。
-    assert_eq!(g(0xFF30_07FE, 0, -1, no_target(), 0, 0), 0x72);
-    // 资源门 0xcd：目标在场∧资源门非零∧**归一化** bit22 空（byte2=0xB0：
-    // bits 20,21 置过位段二+bit23 置段 0xc00000 非空→T7 零贡献→bit22 维持空）。
-    assert_eq!(g(0xFFB0_07FE, 0, -1, plain_target(), 0, 1), 0xcd);
-    // 反例：mask bit22 置（byte2=0xF0）→归一化 bit22 置→0xcd 关→全段过。
-    assert_eq!(g(0xFFF0_07FE, 0, -1, plain_target(), 0, 1), 0);
-    // 反例：资源门零。
-    assert_eq!(g(0xFFB0_07FE, 0, -1, plain_target(), 0, 0), 0);
-    // 反例：目标缺席。
-    assert_eq!(g(0xFFB0_07FE, 0, -1, no_target(), 0, 1), 0);
-    // 位段六（0x30000000 空）→0x5c（0x9d=死臂）。
-    assert_eq!(g(0xCFF0_07FE, 0, -1, no_target(), 0, 0), 0x5c);
-    // 位段七（0xc0000000 空）→0x5c（0x9e=死臂）。
-    assert_eq!(g(0x3FF0_07FE, 0, -1, no_target(), 0, 0), 0x5c);
-    // 全段过=0。
-    assert_eq!(g(0xFFF0_07FE, 0, -1, no_target(), 0, 0), 0);
+    // 缩放位置位：DAT_6fbb81d4=1.0f 时 `[0x44]/[0x48]=D`、缩放链
+    // `[0x10]=0.25f`（`[0x0c]`=位置读数非缩放）；调用序在坐标与 vt+ec
+    // 之间多一缩放项。
+    let scaled = EffectPublishInputs {
+        owner: 0xabc,
+        owner_face: Some(EffectPublishOwner {
+            byte_280: 0x10,
+            scale_vt44: 0.25,
+            ..owner_face
+        }),
+        dat_6fbb81d4: 0x3f80_0000,
+        ..base
+    };
+    let mut out = EffectObjectAssembly::default();
+    assert_eq!(effect_publish(&scaled, &mut out), Ok(()));
+    assert_eq!(
+        out.writes,
+        w(&[
+            (0x38, 0x3f00_0000),
+            (0x4c, 0x1111_1111),
+            (0x50, 0x2222_2222),
+            (0x64, 0x3333_3333),
+            (0x54, 0x4444_4444),
+            (0x58, 0),
+            (0x44, 0x3f80_0000),
+            (0x3c, 0x10),
+            (0x48, 0x3f80_0000),
+            (0x40, 0),
+            (0x5c, 0),
+            (0x60, 0),
+            (0x18, 0),
+            (0x0c, 0x40f0_0000),
+            (0x68, 0),
+            (0x00, 1),
+            (0x04, 2),
+            (0x08, 3),
+            (0x10, 0x3e80_0000),
+            (0x14, 0xffff_ffff),
+            (0x28, 5),
+        ])
+    );
+    assert_eq!(
+        out.calls,
+        vec![
+            EffectAssemblyCall::PublishStringAssign { source: 0 },
+            EffectAssemblyCall::PublishOwnerVtB8,
+            EffectAssemblyCall::PublishPosVt1c,
+            EffectAssemblyCall::PublishCoords,
+            EffectAssemblyCall::PublishScale,
+            EffectAssemblyCall::PublishOwnerVtEc,
+        ]
+    );
+    // owner 非空但 owner 面未供给：前 12 域已写后拒绝。
+    let mut out = EffectObjectAssembly::default();
+    let bare = EffectPublishInputs {
+        owner: 0xabc,
+        ..base
+    };
+    assert_eq!(
+        effect_publish(&bare, &mut out),
+        Err(EffectAssemblyUnsupported::PublishOwnerFaceMissing)
+    );
+    assert_eq!(out.writes.len(), 12);
 }
 
-/// 自目标双旗判定体（FUN_6f695270/6f6952b0）。
+// ── G10 到期发射体 FUN_6f4eded0 ── raw out-20261119232333-e0257h-atk-deep-5opf.json #0 ──
+
 #[test]
-fn r26_self_target_flags() {
-    use war3::world_runtime::attack_exec::{self_target_flag_12356, self_target_flag_a4};
-    assert!(self_target_flag_a4(true, 4));
-    assert!(!self_target_flag_a4(false, 4), "前置查询零→false");
-    assert!(!self_target_flag_a4(true, 5), "ECX≠4");
-    assert!(self_target_flag_12356(true, 1));
-    assert!(self_target_flag_12356(true, 2));
-    assert!(self_target_flag_12356(true, 3));
-    assert!(self_target_flag_12356(true, 5));
-    assert!(self_target_flag_12356(true, 6));
-    assert!(!self_target_flag_12356(true, 4), "4 归 a4 体");
-    assert!(!self_target_flag_12356(false, 1));
+fn r27_g10_attack_due_launch() {
+    // `[owner+0x1e8]==0`：选择体不被调用（select 闭包未被取用）。
+    let r = attack_due_launch(0x555, 0x777, 0, || -> WeaponSlotSelectReport {
+        panic!("owner 门关时不得调用选择体")
+    });
+    assert_eq!(r.owner, 0x555);
+    assert!(r.select.is_none());
+    assert_eq!(r.outcome, DueLaunchOutcome::OwnerGateClosed);
+    // 选中槽 1 → `槽<3` → Execute(target,1,1,0,0,0)。
+    let spec = SelSpec {
+        flags_20: 0x10_0000,
+        ..SelSpec::default()
+    };
+    let r = attack_due_launch(0x555, 0x777, 1, || run_sel_report(&spec, &[0]));
+    assert_eq!(
+        r.outcome,
+        DueLaunchOutcome::Launch { slot: 1 },
+        "选择体返回码被丢弃，只读槽出参"
+    );
+    assert!(r.select.is_some());
+    // 未选中：出参 0xffffffff（无符号不 <3）→不发射。
+    let r = attack_due_launch(0x555, 0x777, 1, || {
+        run_sel_report(&SelSpec::default(), &[0x98, 0x98, 0x98])
+    });
+    assert_eq!(r.outcome, DueLaunchOutcome::NoLaunch);
+    // owner 槽 0 → 回退 FUN_6f038ae0；门值负数亦≠0（有符号比较）。
+    let spec0 = SelSpec::default();
+    let r = attack_due_launch(0, 0x777, -1, || run_sel_report(&spec0, &[0]));
+    assert_eq!(r.owner, 0x777);
+    assert_eq!(r.outcome, DueLaunchOutcome::Launch { slot: 0 });
+}
+
+/// 跑选择体（门码流脚本化），只取报告。
+fn run_sel_report(s: &SelSpec, codes: &[i32]) -> WeaponSlotSelectReport {
+    let mut queue = codes.to_vec();
+    let inputs = WeaponSlotSelectInputs {
+        ability_flags_20: s.flags_20,
+        count_224: s.c224,
+        count_228: s.c228,
+        count_22c: s.c22c,
+        slots: [
+            WeaponSlotFace {
+                card: s.cards[0],
+                weapon_type: s.wtypes[0],
+                inhibit_47bfc0: s.r47bfc0[0],
+                inhibit_39c990: s.r39c990[0],
+            },
+            WeaponSlotFace {
+                card: s.cards[1],
+                weapon_type: s.wtypes[1],
+                inhibit_47bfc0: s.r47bfc0[1],
+                inhibit_39c990: s.r39c990[1],
+            },
+        ],
+        walker_first_nonnull: s.walker,
+        tft_version_gate: s.tft,
+        target_type_id: s.tgt_type,
+        target_15c: s.t15c,
+        target_158: s.t158,
+        flag_a: SelfFlagInputs {
+            setting_nonzero: s.fa_setting,
+            ecx: s.fa_ecx,
+        },
+        flag_b: SelfFlagInputs {
+            setting_nonzero: s.fb_setting,
+            ecx: s.fb_ecx,
+        },
+        gate: &mut |_site: WeaponGateSite| queue.remove(0),
+    };
+    weapon_slot_select(inputs)
+}
+
+// ── 接线：execute_attack 效果臂 → EffectAssembled 行（引擎序先于能力带派发） ──
+
+#[test]
+fn r27_execute_wires_effect_assembly() {
+    let cycle = AttackCycleState::default();
+    // case 6 + 全链供给：前缀 4+基体 A 4+发布 21=29 域写，零未支持。
+    let w = weapon(6);
+    let mut i = inputs(&w);
+    i.effect = asm_inputs();
+    let mut t = target_face(30.0);
+    let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    let assembled: Vec<_> = report
+        .ops
+        .iter()
+        .filter(|op| matches!(op, AttackChainOp::EffectAssembled { .. }))
+        .collect();
+    assert_eq!(
+        assembled,
+        vec![&AttackChainOp::EffectAssembled {
+            path: EffectAssemblyPath::Case6Prefix86f0,
+            writes: 29,
+            unsupported: None,
+        }]
+    );
+    // 引擎序：…WeaponSwitch→EffectAssembled→EffectDispatched（末行）。
+    let names: Vec<&str> = report
+        .ops
+        .iter()
+        .map(|op| match op {
+            AttackChainOp::WeaponSwitch { .. } => "switch",
+            AttackChainOp::EffectAssembled { .. } => "assembled",
+            AttackChainOp::EffectDispatched { .. } => "dispatched",
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(
+        &names[..],
+        &[
+            "other",
+            "other",
+            "other",
+            "switch",
+            "assembled",
+            "dispatched"
+        ]
+    );
+    assert_eq!(t.damage.life.value_78, 30.0, "效果分支零承伤");
+    // switch 前三行（既有锚：目标在场〔0x200 位不改变有目标解析〕/掷算
+    // 2d6+1=1.0/近战包 dt=0x10）。
+    let prefix = || {
+        vec![
+            AttackChainOp::TargetResolved {
+                resolution: TargetResolution::Target(TARGET),
+            },
+            AttackChainOp::DamageRolled {
+                outcome: war3::world_runtime::attack_exec::RollOutcome::Rolled(1.0),
+            },
+            AttackChainOp::PacketBuilt {
+                flags: 0x100,
+                dt: 0x10,
+                weapon_type: 0x0a,
+                attack_type: 0,
+            },
+        ]
+    };
+    // 缺省面（local_48=0）：前缀+基体写保留、止于 FUN_6f3f88b0。
+    for (wtype, path, writes) in [
+        (2, EffectAssemblyPath::Case2BaseA, 4),
+        (5, EffectAssemblyPath::Case5Thunk8790, 4),
+        (6, EffectAssemblyPath::Case6Prefix86f0, 8),
+        (7, EffectAssemblyPath::Case7Prefix8740, 8),
+        (3, EffectAssemblyPath::Case3BaseB, 5),
+        (8, EffectAssemblyPath::Case8Prefix6750, 8),
+    ] {
+        let w = weapon(wtype);
+        let mut t = target_face(30.0);
+        let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        let mut want = prefix();
+        want.extend([
+            AttackChainOp::WeaponSwitch { wtype },
+            AttackChainOp::EffectAssembled {
+                path,
+                writes,
+                unsupported: Some(EffectAssemblyUnsupported::TailF3f88b0),
+            },
+            AttackChainOp::EffectDispatched {
+                wtype,
+                slot: effect_case_slot(wtype).unwrap(),
+                handled: false,
+            },
+        ]);
+        assert_eq!(report.ops, want, "wtype={wtype}");
+    }
+    // 0x200 位置位：case 3 → 基体 B′（零写）；case 8 → 三零元后止。
+    for (wtype, path, writes) in [
+        (3, EffectAssemblyPath::Case3BaseBPrime6a00, 0),
+        (8, EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00, 3),
+    ] {
+        let w = weapon(wtype);
+        let mut i = inputs(&w);
+        i.ability_flag_0x200 = true;
+        i.effect.ability_flag_0x200 = true;
+        let mut t = target_face(30.0);
+        let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        let mut want = prefix();
+        want.extend([
+            AttackChainOp::WeaponSwitch { wtype },
+            AttackChainOp::EffectAssembled {
+                path,
+                writes,
+                unsupported: Some(EffectAssemblyUnsupported::BaseBPrime6a00),
+            },
+            AttackChainOp::EffectDispatched {
+                wtype,
+                slot: effect_case_slot(wtype).unwrap(),
+                handled: false,
+            },
+        ]);
+        assert_eq!(report.ops, want, "wtype={wtype} 0x200 置位");
+    }
 }

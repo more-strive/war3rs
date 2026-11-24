@@ -1,0 +1,12 @@
+{
+  "_": "E-0300 增补四 job r（w41 R8 尾批，2026-11-23）：FUN_6f733040 的 16×0x18 方位模式表字节钉值（0x6fa58408..0x6fa58588）+ 0x1c/0x4c 生产体 callers。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa58408", "length": 384}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f72a230"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f72a590"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f712950"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f72a230"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f72a590"}}
+  ]
+}

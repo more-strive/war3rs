@@ -1,0 +1,28 @@
+{
+  "_": "E-0300 增补四 job p（w41 R8，2026-11-23，续窗入口② 首波·三带数据源探针）：0x4c 槽分配器 6f7131c0 两 callers（0x6f72a26d/0x6f72a5af）宿主定位；cliff/水/层环生产方 callers/callees 全谱（6f713700 放置/6f6c8d00 装载核〔E-0300 未决③，伪码首取〕/6f712360 水放置/6f733230 装载带/6f731960·6f727fa0 分配寻址）；6f7377b0/6f737500/6f737960 消费站 callers=条目生产方候选集。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72a26d"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72a5af"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f6c8d00"]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7131c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f713700"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f731960"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f727fa0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f733230"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f6c8d00"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7377b0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f737500"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f737960"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f737860"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f712360"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7376e0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f713700"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f6c8d00"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f712360"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f733230"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7131c0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f731960"}},
+    {"tool": "xrefs", "args": {"address": "0x6f727fa0"}}
+  ]
+}

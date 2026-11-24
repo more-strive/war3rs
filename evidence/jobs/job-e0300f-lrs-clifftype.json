@@ -1,0 +1,26 @@
+{
+  "_": "E-0300 增补四 job f（w41 R8，2026-11-23）：FUN_6f727010 返回值语义（L/R/S 判定）+FUN_6f72d1d0 内部+FUN_6f71cc30（悬崖角型三档）——全库零本体→伪码+asm+callers/callees/xrefs；FUN_6f726f10 伪码在库（e0249d）不重投、仅补 asm。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f727010", "0x6f72d1d0", "0x6f71cc30"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f727010"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f72d1d0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f71cc30"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f726f10"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f727010"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f72d1d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f71cc30"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f727010"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f72d1d0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f71cc30"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f726f10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f727010"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f72d1d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f71cc30"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f726f10"}},
+    {"tool": "xrefs", "args": {"address": "0x6f727010"}},
+    {"tool": "xrefs", "args": {"address": "0x6f72d1d0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f71cc30"}},
+    {"tool": "xrefs", "args": {"address": "0x6f726f10"}}
+  ]
+}
