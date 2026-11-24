@@ -700,3 +700,7 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   日期/单段45·50/链接在档全过；脚本=.local/r28-attack-forensics-20261124/
   evidence_index_replica.py，按字节切分管线修复后全过）；工具链恢复后首跑
   war3rs.ps1 test 的窗口即完成原生回归复核。
+- 事故补记：R28 首笔提交（d3ddbd4d）经 window_stage --no-filters 把 e0257.md
+  盘面残留 CRLF（fa2409f3 事故盘面半步未竟）整文翻转入库——勘正笔 96ded665
+  行尾归位（勘正后 blob CR=0；对基点净 diff=增补五 19 行纯增）。防再犯：触及
+  该域文件先核盘面 CR。
