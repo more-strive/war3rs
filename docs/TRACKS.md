@@ -51,7 +51,7 @@
 |---|---|---|---|---|
 | 菜单还原对拍台账 | `menu-parity-ledger.md` | 第 39 轮（2026-11-23） | TR-GLUE/TR-FONT/TR-RENDER（菜单面）/TR-ASSET | 复验基线：全量门 284/2844/0；D2 像素一致面红（三项差距与第 37 轮持平；主刀=view 基构造取证 FUN_6f190210/FUN_6f0d2ad0）；REPRO 空比对勘破（链接元数据级）；新增未决①–④归用户裁决；验收档=`evidence/harness/menu-acceptance-20261119.md` |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R27（2026-11-23；本机平行 R26 轮随 2026-11-24 合并入档） | TR-BATTLE | 攻击域行为落码（R27：attack_chain_e0257_e0247 32/32、全量 2856/0）；下一刀=取证（写码面余量小） |
-| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w41 第 8 轮（2026-11-23，随 2026-11-24 合并入档） | TR-RENDER（对局地面） | W1/W2/W4 绿；W3 两洞主闭（e0300.md 增补四：六项清单全闭，消费刀可开工；余五项）；本机增补三+W3 消费刀两轮同随合并在档 |
+| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w41 状态勘正（2026-11-24，W2 回开） | TR-RENDER（对局地面） | W1/W4 绿；**W2 回开**（停轮注记「装载形态法线全 NaN」依据被 e0300 增补四 P 翻案——terrain_normal.rs 逐角坐标重写归消费窗，见台账末节）；W3 两洞主闭（增补四：六项清单全闭，消费刀可开工；余五项）；本机增补三+W3 消费刀两轮+第 8 轮同随合并在档 |
 | 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 10–12（2026-11-19） | TR-AUDIO（+E-0130 光标 skin 半条） | DoD 五项全闭；余=E-0151 运行期面（只登记不领）+点击音标签源（菜单窗候选） |
 
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
