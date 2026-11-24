@@ -27,3 +27,9 @@
 
 ## 环境与合规
 - 基点 7ceaefb0=origin/main；War3.exe/Game.dll 哈希逐位符；零 War3.exe 启动/attach/探针；共享 REA 驱动 pid 26348 未切目标未终止。
+
+## 卷入事故补记（2026-11-25 00:3x，收班核对检出）
+
+- `4b9cc076` 的 docs/TRACKS.md 混入字体线窗在途 TR-FONT 三行（E-0294 消费宣称：可写刀/待取证/前沿——其 crates/font 代码、EVIDENCE E-0294 行、e0294.md 增补当时均未提交，现仍在工作树在途）。成因=本窗按工作树路径提交 TRACKS.md 时该窗恰在编辑（本窗开工核对时 TRACKS 干净，轮中被编辑）。
+- 处置=按 COLLABORATION「对方已收口完整成品→干净退场」：不回滚、不 amend、不 reset（已推送，且对方窗可能已基于该 HEAD 作业）；其三行所述工作在其工作树已完成，待其窗自行提交代码+EVIDENCE+e0294.md 后 main 恢复一致。留此补记+对方 git log 自见。
+- 本窗自查范围：EVIDENCE.md 走 HEAD 增量 blob（parent→mine diff 仅计数 300→301+E-0302 行，零卷入）；其余 30 文件=本窗清单精确匹配。
