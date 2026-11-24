@@ -1494,3 +1494,9 @@
 - 下一写码窗入口：**无**——三候选均非根因，按任务书停轮、不自开新一轮；去向（同相位对拍／序列选择链取证／运行期核实／其它）交用户裁决后另开。
 - 运行期臂请示（待用户答复）：目的已由静态臂降为「可选核实」（读 CCamera 记录 +0xf0/+0xf4/+0x168/+0x16c 及三角度轨，预期全为 1.0/0.0/1.0/0.0/0/0/0，并核 near=331 抑或 100）。需用户定三项：在哪台机器做（本机无隔离副本，须从 testdata 重建；参考图与 instA 副本在用户真机）、启动次数（建议 1 次，双跑则 2 次，单批≤5）、物理按键次数（每次进入主菜单需用户按 1 次）。口径只认 AGENTS 2026-11-13 15:58 令。
 - 产物留存（`.local/menu-evidence41-20261124/`）：`double-run.json`（双跑清单）、`raw-manifest.json`、`run2-paths.txt`、`run-al-paths.txt`、`parse-run{1,2}.log`/`parse-final.log`、`probe-run{1,2}.log`/`sky-run{1,2}.log`、`summary-draft{,-2}.txt`、`menu-node-flags-{1,2}.txt`、`sky-phase-coverage-{1,2}.txt`、`evidence_index_format.log`、正文底稿 `e0295-note6.md`/`e0297-corrigendum.md` 与一次性拼接入档/补丁脚本（`splice_docs.py`/`patch_*.py`/`new-tail.py.txt`/`e0297.blob`）。run2 raw 留共享 spool（`out-2026112412143x..55-e0295*-*.json`、`out-20261124130021-e0295al-*.json`，不入库）。
+
+### 第 41 轮收班补记（2026-11-24）
+
+- 提交 `d02ca15b`（54 文件：job×21 / raw×21 / 脚本×4 / 摘要×3 / `e0295.md` 增补注记六 / `e0297.md` 勘误节 / EVIDENCE 两行 token / TRACKS 六处指针 / 本台账）经 window_stage 临时 index 落 main 并推送，`origin/main` 核对同值。回读核对：`e0295.md` 入库形纯 CRLF 保持；`e0297.md` 的 HEAD blob 为混合行尾，走「HEAD 字节+本窗 LF 增量」预构造 blob（仅追加 LF 行）；`EVIDENCE.md` 仅 E-0295/E-0297 两行变、`TRACKS.md` 六行变、三档纯追加；零他窗文件卷入。
+- **运行期臂用户同意记录**：收班时已向用户发出请示（四选项：本机一次启动两项并做〔未决④定点核实+候选⑤相位时间线〕／本机仅做原计划定点转储／不做运行期只交静态臂／他机执行；各选项均写明启动次数 1–2 次与每次物理按键 1 次），**用户未答复 ⇒ 未取得明确同意 ⇒ 未启动 War3.exe、未挂探针**（启动 0 次、按键 0 次、注册表未触碰）。按任务书只交静态臂；上列选项与候选⑤的去向待用户裁决后另开窗。
+- 本窗未做：全量门未重跑（零 `crates/` 触碰）；D6 验收材料包未更新（纯取证轮，无新预览包）。
