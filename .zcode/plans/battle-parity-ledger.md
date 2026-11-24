@@ -693,13 +693,16 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   前沿③不动。
 - 产出落位：e0257.md 增补五+EVIDENCE 索引行增补列联动+TRACKS TR-BATTLE 前沿
   刷新（下一刀=门勘正消费刀）+本条目。
-- 验证：纯取证窗零行为码；共享 Rust 工具链中断（本日 10:26 起 cargo/rustc
-  代理缺失、rustup 组件标记丢失，非本窗所为；已触发 rustup 修复在途）致
-  cargo 定向回归不可执行——evidence_index_format 全断言已用其测试源码的
-  逐条 Python 复刻实际执行（rows=300/头计数/表结构/行序/标题56/状态枚举/
-  日期/单段45·50/链接在档全过；脚本=.local/r28-attack-forensics-20261124/
-  evidence_index_replica.py，按字节切分管线修复后全过）；工具链恢复后首跑
-  war3rs.ps1 test 的窗口即完成原生回归复核。
+- 验证：纯取证窗零行为码。本窗会话继承旧环境误判「cargo 不在 PATH」——
+  事后查明=工具链本日 10:26 已迁 D:\c-migrated（他窗操作；曾误跑 C: 残壳
+  rustup「修复」拉下载，已停并清残件复原迁移残壳态）。D: 真工具链
+  （cargo/rustc 1.96.0）下原生 evidence_index_format 两次尝试均被**邻窗在途
+  bin 编译红**挡住（game_client E0061/E0308/E0609，其 mtime 13:41 仍在编辑
+  ——相邻共享面纪律：混合态不作提交态验证，不改他人文件救编译）。实际执行
+  的验证=该测试源码的逐条 Python 复刻全过（rows=300/头计数/表结构/行序/
+  标题56/状态枚举/日期/单段45·50/链接在档；脚本=.local/r28-attack-forensics
+  -20261124/evidence_index_replica.py）；邻窗落码后首跑 war3rs.ps1 test 的
+  窗口即完成原生回归复核。
 - 事故补记：R28 首笔提交（d3ddbd4d）经 window_stage --no-filters 把 e0257.md
   盘面残留 CRLF（fa2409f3 事故盘面半步未竟）整文翻转入库——勘正笔 96ded665
   行尾归位（勘正后 blob CR=0；对基点净 diff=增补五 19 行纯增）。防再犯：触及
