@@ -12,17 +12,21 @@
 //! - **装载尾部挂点**（E-0298 事实②③）：w3e 装载尾部
 //!   `FUN_6f73cd30(0,0,0xffffffff,0xffffffff)` 全图角点 12B 法线刷新；
 //!   逐角 `FUN_6f71f570(&local, col, row)` → 写 rec+0x10/+0x14/+0x18。
-//! - **装载形态承载**（E-0298 九期 AB 主假说+E-0249 事实）：dword0 =
-//!   `X9<<23 | h14 | Y10<<14`，其中 **X9/Y10 = 原点常量**（FUN_6f733490
-//!   头处理一次打包；FUN_6f7712e0 float→int）。X/Y 提取窗掩码 0x7fc000
-//!   = rec0 bits23-31（X）/bits14-22（Y）——恰为 X9/Y10 打包域；装载
-//!   形态下两窗恒常量 ⇒ `dx ≡ dy ≡ 0` ⇒ `N ≡ 0` ⇒ `inv = inf` ⇒
-//!   **out = NaN 全图退化**（主假说机械推论，如实承载不静默修正）。
-//!   法线真值域=编辑期（x/y 窗被编辑带改写后）；与 rec+0x10 渲染消费
-//!   （E-0268 面②5 cell 装配边缘直拷）的张力=**E-0298 七期 W 位号写法
-//!   勘正候选**（「Y 窗 bits10-22 含 h14 高 4 位」→掩码实义 bits14-22，
-//!   七期 W「dy 仅随 h14 高 4 位变化」随之改「dy≡0」；x/y 带终判=
-//!   设备窗面沿留）。
+//! - **装载形态承载**（E-0300 增补四 P 翻案+E-0249 事实D/E-0298 事实② 字段
+//!   展开）：dword0 = `X9<<23 | h14 | Y10<<14`，其中 **X9/Y10 = 逐角世界坐标
+//!   量化，非原点常量**——dword0 打包在 FUN_6f733490 **逐 tile 循环体内**
+//!   （asm 0x6f73358b–0x6f733626）：`DIV [width]` 余数=col、商=row；
+//!   `X9 = trunc(((f32(col)×128.0 + origin_x) + 32768.0) × 0.0078125)`、
+//!   `Y10 = trunc(((f32(row)×128.0 + origin_y) + 32768.0) × 0.0078125)`
+//!   （FUN_6f7712e0 向零截断取低 dword）。X/Y 提取窗掩码 0x7fc000 = rec0
+//!   bits23-31（X）/bits14-22（Y），各 9 位 ⇒ 解码 `128×(n−256)` = 128 网格
+//!   上的角点世界坐标。装载形态下相邻角 X9/Y10 **恒差 1** ⇒ 内部角
+//!   `dx ≡ dy ≡ 256`、`N = (−256·dz_x, −256·dz_y, 65536)`——**装载期法线
+//!   即真值，无 NaN 退化**。E-0298 七期 W/九期 AB「x/y 窗=原点常量 ⇒ 全图
+//!   NaN」主假说**证伪**（原点常量=循环体被打包误读为头处理）；七期 W
+//!   「dy 仅随 h14 高 4 位变化」与消费注记四「dy≡0 ⇒ 全 NaN」两推论随之
+//!   作废。位号勘正独立保留（Y 窗=掩码 0x7fc000 实义 bits14-22，非「bits10-22
+//!   含 h14 高 4 位」）。
 //! - **高度式**（E-0249，FUN_6f7279d0）：基面 `= f32((h14|0x22c000)<<9) −
 //!   6144.0`（≡ h14×0.25 − 2048.0）；param=7（全加成）＝基面 + bit0
 //!   `(byte10&0xf)×128.0 + (−256.0)`（DAT_6fbede6c 运行期值=语料裁决）
@@ -49,24 +53,53 @@ pub const FN_FULLZ_THUNK: u32 = 0x6f72_7a80;
 pub const CONST_XY_OFFSET: f32 = 98_304.0;
 /// 常量 [0x6fa59548] = 6144.0（Z 位域偏移）。
 pub const CONST_Z_OFFSET: f32 = 6_144.0;
+/// 常量 [0x6fa5954c] = 32768.0（逐角坐标量化偏置；字节 00000047）。
+pub const CONST_QUANT_BIAS: f32 = 32_768.0;
+/// 常量 [0x6f952108] = 0.0078125（=1/128；逐角坐标量化标度；字节 0000003c）。
+pub const CONST_QUANT_SCALE: f32 = 0.0078125;
 /// DAT_6fb6a6a4 = 128.0（水层步进/悬崖 'H' 档共用源）。
 pub const CONST_STEP_128: f32 = 128.0;
 /// DAT_6fbede6c 运行期值（语料裁决 =−256.0；写方 0x6f74 带未逐体）。
 pub const CONST_LAYER_ADDENDUM: f32 = -256.0;
 
-/// 原点整型标度（E-0249 探针量化式：`n = (w + 32768)/128`；world =
-/// 128×(n−256)）。返回 (X9, Y10)。
+/// FUN_6f733490 循环内单轴坐标量化（asm 0x6f73358b–0x6f7335c9 X 轴 /
+/// 0x6f7335ce–0x6f733619 Y 轴同构）。`offset` = col（DIV 余数）或 row（商），
+/// `origin` = 对应轴文件原点 f32。
+///
+/// 逐指令：CVTDQ2PD+修正表 `[0x6f9517c0]={0,2^32}` = 无符号 dword→double
+/// （`SHR EDX,0x1f` 选表项）；CVTPD2PS→f32；`MULSS [0x6f95d80c]=128.0` →
+/// `ADDSS origin` → `ADDSS [0x6fa5954c]=32768.0` → `MULSS [0x6f952108]=
+/// 0.0078125`；`CALL FUN_6f7712e0` = float→int64 **向零截断**。
+///
+/// 返回 int64（调用方取低 dword=EAX）。NaN/±inf 走 FUN_6f7712e0 的
+/// 0x6f77146b 门=`0x8000000000000000`（asm 直读）；越界阈 `[0x6fa5aad8]/
+/// [0x6fa5aad0]` 未在档字节读——`|v|<2^63` 域内不达，沿留（Rust `as`
+/// 饱和与引擎门仅在该未读阈外有差）。
+pub fn quantize_corner_axis(offset: u32, origin: f32) -> i64 {
+    let v = (offset as f64) as f32 * CONST_STEP_128 + origin + CONST_QUANT_BIAS;
+    let v = v * CONST_QUANT_SCALE;
+    if v.is_finite() {
+        v as i64
+    } else {
+        i64::MIN
+    }
+}
+
+/// 原点角（col=row=0）量化（E-0249 探针式 `n = (w + 32768)/128` 与 asm 同形；
+/// world = 128×(n−256)）。返回 (X9, Y10)。
 pub fn pack_origin(origin: (f32, f32)) -> (u32, u32) {
-    let x9 = (origin.0 / 128.0) as i32 + 256;
-    let y10 = (origin.1 / 128.0) as i32 + 256;
-    (x9 as u32, y10 as u32)
+    (
+        quantize_corner_axis(0, origin.0) as u32,
+        quantize_corner_axis(0, origin.1) as u32,
+    )
 }
 
 /// 装载形态角点记录（0x1c 记录的消费域子集；E-0249 事实 FUN_6f733490
-/// 打包 + FUN_6f743820 字段展开）。
+/// 循环内打包 + FUN_6f743820 字段展开）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CornerRecordLoad {
-    /// dword0 = `X9<<23 | h14 | Y10<<14`（X9/Y10=原点常量）。
+    /// dword0 = `X9<<23 | h14 | Y10<<14`（X9/Y10=逐角坐标量化，见
+    /// [`quantize_corner_axis`]）。
     pub rec0: u32,
     /// dword1 = `idx | short_b<<18`（低 18 位=线性 idx）。
     pub rec1: u32,
@@ -81,10 +114,21 @@ pub struct CornerRecordLoad {
 }
 
 impl CornerRecordLoad {
-    /// 从 w3e tile 字段 + 原点常量组装（FUN_6f733490 + FUN_6f743820 读序）。
-    pub fn from_w3e(idx: u32, tile: &W3eTileV11, origin: (u32, u32)) -> Self {
-        let (x9, y10) = origin;
-        let rec0 = (x9 << 23) | (tile.ground14() as u32) | (y10 << 14);
+    /// 从 w3e tile 字段 + 逐角坐标组装（FUN_6f733490 + FUN_6f743820 读序）。
+    ///
+    /// `idx` = 线性 tile 序，`width` = DIV 除数（w3e 宽，须非零——引擎
+    /// `DIV [EBP-4]` 除零=处理器异常，本层整数除零同样不静默），
+    /// `origin` = 文件双 float 原点 (x, y)。
+    ///
+    /// 打包按 asm 次序：`ESI=X9<<23 | h14`→`AND 0xff803fff`（清 Y 窗）→
+    /// `OR Y10<<14`。X9/Y10 为 9 位域 `[0,512)` 时无损；越界=引擎同形位
+    /// 混叠（X9 高位溢出丢弃、Y10 高位串入 X 窗），如实转录不修正。
+    pub fn from_w3e(idx: u32, width: u32, tile: &W3eTileV11, origin: (f32, f32)) -> Self {
+        // 0x6f73358d–0x6f733592：`MOV EAX,EDI; DIV [EBP-4]` → 商=row、余数=col。
+        let (row, col) = (idx / width, idx % width);
+        let x9 = quantize_corner_axis(col, origin.0) as u32;
+        let y10 = quantize_corner_axis(row, origin.1) as u32;
+        let rec0 = (((x9 << 23) | (tile.ground14() as u32)) & 0xff80_3fff) | (y10 << 14);
         let rec1 = tile.short_b_shifted18() | (idx & 0x3_ffff);
         let mut flags12: u16 = 0;
         if tile.short_b_bit14() {
@@ -112,12 +156,14 @@ impl CornerRecordLoad {
         }
     }
 
-    /// X 提取窗（bits19-31；E-0298 七期 W / E-0249 原点提取式）。
+    /// X 提取窗（`rec0>>9 & 0x7fc000` = bits23-31；E-0249 三站同构提取式，
+    /// E-0300 J2 `FUN_6f740ac0` 位置流同式）→ 角点世界 x = `128×(X9−256)`。
     pub fn decode_x(&self) -> f32 {
         f32::from_bits(((self.rec0 >> 9) & 0x7f_c000) | 0x4780_0000) - CONST_XY_OFFSET
     }
 
-    /// Y 提取窗（掩码 0x7fc000 = bits14-22 = Y10 域；装载形态恒常量）。
+    /// Y 提取窗（`rec0 & 0x7fc000` = bits14-22 = Y10 域）→ 角点世界 y =
+    /// `128×(Y10−256)`。
     pub fn decode_y(&self) -> f32 {
         f32::from_bits((self.rec0 & 0x7f_c000) | 0x4780_0000) - CONST_XY_OFFSET
     }
@@ -192,7 +238,7 @@ pub fn corner_normal(
 /// 边界角（col=0/w−1、row=0/h−1）邻域越界=跳过刷新（保持 `[0.0;3]`
 /// 初值；引擎跳块读缺省槽未逐指令=沿留）。
 ///
-/// 返回逐记录法线（NaN/±x 退化形如实承载，见模块文档）。
+/// 返回逐记录法线（装载形态=逐角坐标真值；内部角 `dx≡dy≡256`，无 NaN）。
 pub fn loadtail_normal_pass(
     corners: &[CornerRecordLoad],
     width: usize,

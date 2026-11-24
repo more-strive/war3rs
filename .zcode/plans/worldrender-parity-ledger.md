@@ -592,3 +592,62 @@ TerrainModel+0x78 写方、层表装载写方）。
   `tests/terrain_normal_e0298.rs` 的 NaN 退化钉值随勘正；重写落地前 W2 记
   **回开**（DoD 对照现值：W1 ✅｜W2 回开｜W3 半闭·入口已解锁｜W4 ✅）。
 - TRACKS「台账末节索引」本轨行已同步（2026-11-24）。
+
+## w42 续窗（2026-11-24 开，世界渲染消费窗·主目录）
+
+窗=主目录（COLLABORATION 2026-11-20 改制；基点 dab0939c=origin/main）。撞面声明：
+主域 render/terrain_*+game_client 对局入口；禁触 world_runtime/attack_*（战斗
+R28 班并行）与菜单域（复验窗并行）。开工复核：Game.dll e04d1716…/War3.exe
+487622df… 逐位同；纯消费零新 job。
+
+### w42 第①轮（2026-11-24）＝消费刀：terrain_normal 装载形态逐角坐标重写（W2 复绿）
+
+- **目标**：台账「w41 状态勘正」待办——E-0300 增补四 P 翻案消费；
+  `render/terrain_normal.rs` 装载形态模型按逐角坐标重写；公式/邻域/刷新环
+  主体不动。
+- **证据直读（零新 job，在档 raw）**：①`FUN_6f733490` 循环体 asm（job j
+  `out-20261123141651-e0300j-loadform-origin-jrca.json`；双跑 job k 同体汇编
+  149 行逐字节一致，规范化 sha256 前 16=`146877a531de7443`）：
+  `DIV [width]` 余数=col、商=row；X 轴=CVTDQ2PD（`SHR EDX,0x1f` 选修正表
+  `[0x6f9517c0]={0,2^32}`=无符号 dword→double）→CVTPD2PS→`MULSS
+  [0x6f95d80c]=128.0`→`ADDSS origin_x`→`ADDSS [0x6fa5954c]=32768.0`→
+  `MULSS [0x6f952108]=0.0078125`→`CALL FUN_6f7712e0`→`SHL 0x17`；Y 轴同构
+  （origin_y，商，`SHL 0xe`）；打包次序 `ESI=X9<<23|h14`→`AND 0xff803fff`→
+  `OR Y10<<14`。四常量字节=job q read_bytes（00000043/00000047/0000003c，
+  subject e04d1716 同）+修正表字节=E-0017/E-0231 在档读（00000000×7+
+  0000f041）。②`FUN_6f7712e0` 全尸 asm（job j results[4]）：float→int64
+  **向零截断**；NaN/±inf 走 0x6f77146b 门=`0x8000000000000000`（低 dword 0）；
+  越界阈 [0x6fa5aad8]/[0x6fa5aad0] 字节未在档=沿留（|v|<2^63 域内不达）。
+- **实现**（公式/邻域/刷新环主体逐字不动）：`quantize_corner_axis(offset,
+  origin)`=逐指令转录（u32→f64→f32→×128+origin+32768→×1/128→trunc；非有限
+  →i64::MIN）；`pack_origin` 改=原点角（col=row=0）经同式（旧式 `origin/128
+  +256` 退役——截断形与旧式在非 128 网格原点上可区分，测试钉值
+  (-100,100)→(255,256)）；`from_w3e(idx,width,tile,origin)` 增 width 实参
+  （DIV 除数）改双 float 原点、内部 (row,col)=(idx/w, idx%w)、按 asm 次序
+  `AND 0xff803fff` 打包；模块文档「装载形态=原点常量⇒全图 NaN」段整段翻案
+  重写（相邻角恒差 1 ⇒ 内部角 dx≡dy≡256、N=(−256·dz_x,−256·dz_y,65536)、
+  装载期法线即真值）。
+- **验收**（`tests/terrain_normal_e0298.rs` 重写 **6/6**）：①量化转录锚
+  （BootyBay 原点角 X9=158/Y10=206 探针锚+逐角 rec0 位域直读 bits23-31/
+  14-22/0-13+相邻角恒差 1+decode==origin+128×col/row 位级+截断形
+  (-100,100)→(255,256)+向零截断 ±0.5→0+无符号偏移 0x80000000→2^31+256+
+  NaN/±inf→i64::MIN）；②decode_z 位算术锚（不变）；③公式锚改=装载形态
+  手算 N=(−256,−256,65536)+合成退化输入（全同记录）NaN 不静默修正；
+  ④flat 合成例改=内部角 (0,0,1) 位级 z=1.0 零 NaN；⑤三图 oracle=逐角
+  坐标位级（decode==origin+128×col/row 全角）+内部角零 NaN+单位长+
+  独立 flat5 计数（五记录 key 全同，严于公式 flat）+双跑同哈希。
+  **新钉值**：NaN 角=0（翻案后装载期零 NaN，旧 {18145,36481,25281} 作废）、
+  flat 角 {10319,15200,11018}、flat5={0,0,0}、边界零 {576,768,640}、总角
+  {18721,37249,25921}、hash `49b49165b74dd20d`。⑥触及回归
+  render_terrain_geoset_e0300 6/6 绿。
+- **连锁账目**：E-0249 事实D「X9/Y10=原点整型标度」勘误；E-0298 索引行
+  翻案 token 回写（七期 W/九期 AB 主假说证伪+消费注记四全 NaN 前提作废）
+  =TRACKS 待核清单行 11 裁决（归本窗，行删）；E-0300 消费注记（本轮）；
+  台账 W2 复绿（DoD 对照：W1 ✅｜W2 ✅｜W3 半闭·入口已解锁｜W4 ✅）。
+- **坑**：①本机 Rust 工具链已迁 `D:\c-migrated`（CARGO_HOME/RUSTUP_HOME
+  User 环境变量+PATH 指向）——裸跑 rustup 会从 C: 空壳拉下载（本轮误触发
+  一次，仅留 downloads/*.partial 已清，D: 侧未动）；cargo 调用一律显式
+  `CARGO_HOME='D:\c-migrated\.cargo' RUSTUP_HOME='D:\c-migrated\.rustup'
+  PATH="/d/c-migrated/.cargo/bin:$PATH"`。②工作树含战斗 R28 班在途改动
+  （battle 台账/EVIDENCE/TRACKS/e0257.md）——本窗 EVIDENCE/TRACKS 行与其
+  零重叠，提交走 HEAD+仅本窗增量 blob。
