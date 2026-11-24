@@ -663,3 +663,40 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 下一刀=取证（写码面余量小）：FUN_6f479450 与 FUN_6f3f6cc0 的 asm
   （寄存器参/被吞压栈）+FUN_6f3f6a00/6f3f88b0/6f3fa750/6f66edb0/
   6f038ae0 体级。
+
+### R28（2026-11-24 对局攻击域取证窗）E-0257 增补五——槽选择/公共尾 asm+无体七件+门调用点全谱（纯取证零码）
+
+- 基点：origin/main=dab0939c（开工 fetch 复核同步）；Game.dll e04d1716… 开工
+  sha256sum 吻合，五 raw subject.digest 同值。撞面=零 crates/ 触碰。
+- 共享桥：冷死复热（--warm 后台拉起 pid 26348）；**e0257k 首投缺 open_binary
+  头全员工 target_unavailable**（--warm≠会话 open，e0219 配方同型复发；误投
+  out-…042322 未入仓）——补 open_binary（game127.snapshot+ghidra）重投全绿。
+- 证据（五 job 五 raw，全零 isError）：e0257k（槽选择/公共尾 asm+七体伪码 asm
+  +门/组装/回退三 xrefs）/e0257l（四站归属）/e0257m（四簇宿主体+门体自身 asm）
+  /e0257n（门第 6 站薄壳）/e0257o（两常量直读）。自足摘要=
+  summaries/e0257k-atk-asm.txt；登记=e0257.md 增补五。
+- **门③臂勘正（重大）**：`MOV ECX,EDX; CALL 6f68c7b0`——门内归一化实参=**EDX
+  旗**非 ECX 掩码，交值=掩码∧n(旗)。R26/R27「恒等⇒④臂+六段空变体臂死码」
+  结构负观察**翻案**（R26 护栏条款触发）；RET 0x10 四栈参；0xcd 臂位测试=
+  n(旗)&0x400000；咨询体实参=(n(旗),p1..p4)。
+- R27 未决①②③⑤ 收口：门六调用点全谱（选择体两站=组装(目标)掩码+武器卡
+  EDX；第二选择体 FUN_6f479620 两站=[p1+0x4] 预组装域；复合体 FUN_6f68abb0=
+  组装(自身)+效果面目标族+0xa9/0xaa 早退；薄壳 FUN_6f68acb0=[ctx+4]+EDX 透传）
+  ；组装四站 ECX 谱（目标/自身/自身快照 FUN_6f685560/目标弹道编排 FUN_6f6bd110
+  位强制后作发射掩码种子）；双旗 ECX=[this+0xf4+slot*4]（objdb rec[0x13]）；
+  复查门 EDX=逐槽 n(卡) OR 累积；发布体 param_4..6=2c4/2c8 栈弹跳驻栈出参区。
+- 无体七件定谳：6f3f6a00 基体 B′/6f3f88b0=默认弹道艺术串按索引解析（名串
+  "CAbility::GetMissileArt"）/6f3fa750=0x68 步长记录表取条/6f66edb0=坐标 vec3
+  合成/6f038ae0=owner 回退原语（'lga+' 0x2b61676c 门；xrefs 3048 站引擎级）
+  /6f690dd0=低段枚举体/6f68a650=关系咨询体（0x6fbe4238 单例两性检查）。
+- 预算裁定：备选④（0xd019c 供给层）**不扩面**——纯攻击域窗纪律，归 TR-BATTLE
+  前沿③不动。
+- 产出落位：e0257.md 增补五+EVIDENCE 索引行增补列联动+TRACKS TR-BATTLE 前沿
+  刷新（下一刀=门勘正消费刀）+本条目。
+- 验证：纯取证窗零行为码；共享 Rust 工具链中断（本日 10:26 起 cargo/rustc
+  代理缺失、rustup 组件标记丢失，非本窗所为；已触发 rustup 修复在途）致
+  cargo 定向回归不可执行——evidence_index_format 全断言已用其测试源码的
+  逐条 Python 复刻实际执行（rows=300/头计数/表结构/行序/标题56/状态枚举/
+  日期/单段45·50/链接在档全过；脚本=.local/r28-attack-forensics-20261124/
+  evidence_index_replica.py，按字节切分管线修复后全过）；工具链恢复后首跑
+  war3rs.ps1 test 的窗口即完成原生回归复核。

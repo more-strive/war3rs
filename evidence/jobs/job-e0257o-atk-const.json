@@ -1,0 +1,8 @@
+{
+  "name": "ev-e0257o-atk-const",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f995f2c", "length": 64}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbe4238", "length": 8}}
+  ]
+}

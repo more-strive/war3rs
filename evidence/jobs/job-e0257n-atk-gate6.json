@@ -1,0 +1,9 @@
+{
+  "name": "ev-e0257n-atk-gate6",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f68accb"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f68accb"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f68accb"}}
+  ]
+}

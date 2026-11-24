@@ -1,0 +1,12 @@
+{
+  "name": "ev-e0257m-atk-callsite-bodies",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f479620", "0x6f68abb0", "0x6f685560", "0x6f6bd110"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f479620"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f68abb0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f685560"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6bd110"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f68aa30"}}
+  ]
+}
