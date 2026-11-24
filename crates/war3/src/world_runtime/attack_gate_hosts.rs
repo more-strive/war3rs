@@ -1,0 +1,646 @@
+//! 攻击允许门的其余四调用站宿主（E-0257 增补五消费，2026-11-24 R30）。
+//!
+//! 门体 FUN_6f68aa30（[`super::attack_exec::attack_gate`]）共六个调用站：槽选择体
+//! FUN_6f479450（R29 已接线）与本模块四宿主——
+//! - 第二选择体 [`context_slot_select`]（FUN_6f479620：掩码取上下文 `[ctx+4]`）；
+//! - 快照体 [`attack_context_snapshot`]（FUN_6f685560：攻击上下文五域）；
+//! - 复合查询体 [`attack_query`]（FUN_6f68abb0：早退域 0xa9/0xaa + 主路门）；
+//! - 薄壳 [`snapshot_gate`]（FUN_6f68acb0：上下文→门）。
+//!
+//! raw=`evidence/raw/out-20261124043905-e0257m-atk-callsite-bodies-0x6z.json` #1/#2/#3、
+//! `out-20261124044140-e0257n-atk-gate6-yzow.json` #2（asm 逐句转录）。oracle=解释器
+//! 直接执行各 listing 的输出——任务档 `.zcode/plans/battle-r30-attack-gate-rest-20261124.md`
+//! 契约 C3..C6。
+//!
+//! 红线：库内无体被调（6f63a8d0/6f53b6f0/6f46f440/6f52b590/6f1b9690/6f02fbf0/6f03b720/
+//! vt+0xb8·0xec·0）以读数显式供给、按地址命名，不发明域语义。
+
+use super::attack_exec::{
+    attack_bits_assemble, attack_gate, mask_normalize, weapon_card_in_set, weapon_slot_valid,
+    AttackBitsInputs, AttackGateInputs, AttackGateResult, WeaponSlotFace, WeaponSlotSelectOutcome,
+    SLOT_SELECT_CODE_NO_EVAL, UNIT_CLASS_TYPE_ID,
+};
+use super::attack_gate_tail::GateConsultSide;
+
+/// 第二选择体（掩码取上下文 `[param_1+4]`）。
+pub const FN_CONTEXT_SLOT_SELECT: u32 = 0x6f47_9620;
+/// 攻击上下文快照体。
+pub const FN_ATTACK_CONTEXT_SNAPSHOT: u32 = 0x6f68_5560;
+/// 攻击允许复合查询体。
+pub const FN_ATTACK_QUERY: u32 = 0x6f68_abb0;
+/// 快照→门薄壳。
+pub const FN_SNAPSHOT_GATE: u32 = 0x6f68_acb0;
+/// AGILE is-derived 判定（E-0197/E-0215/E-0239 定谳；快照体类型门）。
+pub const FN_AGILE_IS_DERIVED: u32 = 0x6f02_fbf0;
+/// 位置提供者展开（E-0250/E-0253 定谳；out[0]=x/out[1]=y）。
+pub const FN_POSITION_EXPAND: u32 = 0x6f03_b720;
+/// 复合查询体早退域类型常量 getter（体不在库）。
+pub const FN_QUERY_TYPE_CONST: u32 = 0x6f63_a8d0;
+/// 记录构造体 FUN_6f53b6f0(0,0,1,1)（体不在库）。
+pub const FN_RECORD_NEW: u32 = 0x6f53_b6f0;
+/// 能力记录 GetOrAdd（E-0257 事实A 同原语；本站体不在库）。
+pub const FN_RECORD_GET_OR_ADD: u32 = 0x6f46_f440;
+/// 记录检查体 FUN_6f52b590(记录, unit)（体不在库）。
+pub const FN_RECORD_CHECK: u32 = 0x6f52_b590;
+/// 错误对象生成体（体不在库；ECX=出参槽、栈参 unit）。
+pub const FN_ERROR_OBJECT: u32 = 0x6f1b_9690;
+
+/// 宿主向门传递的实参：ECX/EDX + 四栈参（被调侧 param_1..4）+ 门对 param_2 对象的
+/// `[+0x60]&1` 读数。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HostGateCall {
+    /// ECX=掩码。
+    pub mask: u32,
+    /// EDX=旗。
+    pub flags: u32,
+    pub p1: i32,
+    pub p2: u32,
+    pub p3: u32,
+    pub p4: u32,
+    /// `*(byte *)(param_2 + 0x60) & 1`（门体首句读数；param_2==0 时不读=假）。
+    pub p2_byte_60_bit0: bool,
+}
+
+impl HostGateCall {
+    /// 该调用的门体入参：走查体 FUN_6f470a60 返值与咨询体侧输入由宿主供给。
+    pub fn gate_inputs(&self, walk: i32, consult: GateConsultSide) -> AttackGateInputs {
+        AttackGateInputs {
+            mask: self.mask,
+            flags: self.flags,
+            p1: self.p1,
+            p2: self.p2,
+            p3: self.p3,
+            p4: self.p4,
+            p2_byte_60_bit0: self.p2_byte_60_bit0,
+            r_470a60: walk,
+            consult,
+        }
+    }
+}
+
+/// 咨询体两检查侧输入（ECX=全局单例 `DAT_6fbe4238`；两被调体不在库）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ConsultChecks {
+    pub singleton: u32,
+    pub check_a: i32,
+    pub check_b: i32,
+}
+
+impl ConsultChecks {
+    /// 并入门体咨询侧输入（`p3_vt_ec`=门 param_3 对象的 `vt+0xec()` 返值）。
+    fn side(&self, p3_vt_ec: u32) -> GateConsultSide {
+        GateConsultSide {
+            p3_vt_ec,
+            singleton: self.singleton,
+            check_a: self.check_a,
+            check_b: self.check_b,
+        }
+    }
+}
+
+// ===== 第二选择体 FUN_6f479620 =====
+
+/// 第二选择体的门调用站。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContextGateSite {
+    /// 逐槽评估臂（`0x6f4796de`）。
+    SlotEval { slot: u32 },
+    /// 槽尽复查臂（评估计数>1 时再调一次，`0x6f479739`）。
+    Final,
+}
+
+/// 第二选择体的一次门调用实参（栈参恒 `(-1,0,0,-1)`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContextGateCall {
+    pub site: ContextGateSite,
+    /// ECX=`[param_1+4]`（`0x6f47965c` 取、`[EBP-0xc]` 驻留，全程恒定）。
+    pub mask: u32,
+    /// EDX：逐槽站=武器卡 `[this+0x218+slot*4]`（`0x6f4796c9`）；复查站=`[EBP-4]`
+    /// 归一化 OR 累积（`0x6f47972b`）。
+    pub flags: u32,
+}
+
+impl ContextGateCall {
+    /// 两站的门栈参恒 `(-1,0,0,-1)`（`0x6f4796d6..0x6f4796dc`、`0x6f479731..0x6f479737`）
+    /// ⇒ 门内咨询体（p1==-1）与走查体（p2==0）不被咨询，门尾两体中只有 ④臂体
+    /// FUN_6f690dd0 可能被调。
+    pub const STACK: (i32, u32, u32, u32) = (-1, 0, 0, 0xffff_ffff);
+}
+
+/// 第二选择体可观察调用序。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContextSlotOp {
+    /// 武器槽有效体 FUN_6f47c060(slot)（`0x6f479673`）。
+    SlotValid { slot: u32, valid: bool },
+    /// 归一化体 FUN_6f68c7b0（ECX=武器卡；`0x6f4796c4`）——返值 OR 入 `[EBP-4]`
+    /// （`0x6f4796d3`）。
+    Normalize { card: u32, value: u32 },
+    /// 瀑布门 FUN_6f68aa30。
+    Gate { call: ContextGateCall, code: i32 },
+}
+
+/// 第二选择体报告。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContextSlotSelectReport {
+    /// 返回值+`*param_2`（0xffffffff=未选中）；`evaluated`=`[EBP+8]` 评估计数。
+    pub outcome: WeaponSlotSelectOutcome,
+    pub ops: Vec<ContextSlotOp>,
+}
+
+/// 第二选择体输入（FUN_6f479620；ECX=能力对象、param_1=上下文记录、param_2=出参槽）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ContextSlotSelectInputs {
+    pub ability_flags_20: u32,
+    pub count_224: i32,
+    pub count_228: i32,
+    pub count_22c: i32,
+    /// 两武器槽（下标=槽号）。本体不读 `field_f4`（无自目标双旗）。
+    pub slots: [WeaponSlotFace; 2],
+    /// 走查体 FUN_6f044150 首元素非空（掩码对 `+0x2c0&+0x2bc≠-1` 时才调，`0x6f479639`；
+    /// 与 FUN_6f479450 同形）。
+    pub walker_first_nonnull: bool,
+    /// `[param_1+4]` 预组装掩码（`0x6f47965c`；FUN_6f685560 快照体的 `out+4` 产出域）。
+    pub ctx_mask: u32,
+}
+
+/// 第二选择体（FUN_6f479620；thiscall+2 栈参 `RET 0x8`——raw e0257m #1 asm 逐句
+/// 转录，门体按 [`attack_gate`] 真接线）。
+///
+/// 与 FUN_6f479450 同构但**无位组装调用、无 TFT 自目标双旗**：掩码直取 `[param_1+4]`；
+/// 槽循环（有效体→走查阶梯→卡跳过集→计数++→`n(卡)` OR 累积→门）同序；门=0 即
+/// `{slot,0}` 选中；门≠0 → 携带码=min(携带码,门码)（有符号）；槽尽：评估数==1→
+/// 携码；==0→0xdd；否则复查门(ECX=掩码, EDX=OR 累积)≠0 则覆写。
+pub fn context_slot_select(inputs: ContextSlotSelectInputs) -> ContextSlotSelectReport {
+    context_slot_select_with(inputs, |call| {
+        let (p1, p2, p3, p4) = ContextGateCall::STACK;
+        attack_gate(
+            &HostGateCall {
+                mask: call.mask,
+                flags: call.flags,
+                p1,
+                p2,
+                p3,
+                p4,
+                p2_byte_60_bit0: false,
+            }
+            .gate_inputs(0, GateConsultSide::default()),
+        )
+        .code
+    })
+}
+
+/// 第二选择体（门体可注入形）：`gate` 按 [`ContextGateCall`] 实参供给门返码——生产
+/// 路径由 [`context_slot_select`] 接 [`attack_gate`]；场景测试可脚本化门码流。
+pub fn context_slot_select_with(
+    inputs: ContextSlotSelectInputs,
+    mut gate: impl FnMut(ContextGateCall) -> i32,
+) -> ContextSlotSelectReport {
+    let mut ops = Vec::new();
+    // 0x6f47964f..0x6f479664：掩码=[param_1+4]（[EBP-0xc]）；评估计数=0（[EBP+8]，
+    // 复用 param_1 槽）；OR 累积=0（[EBP-4]）；携带码=0xdd（EBX）。
+    let mask = inputs.ctx_mask;
+    let mut evaluated: i32 = 0;
+    let mut or_accum: u32 = 0;
+    let mut carried: i32 = SLOT_SELECT_CODE_NO_EVAL;
+    let mut slot: u32 = 0;
+    loop {
+        let face = &inputs.slots[slot as usize];
+        let valid = weapon_slot_valid(
+            slot as i32,
+            inputs.ability_flags_20,
+            inputs.count_224,
+            inputs.count_228,
+            inputs.count_22c,
+            face,
+        );
+        ops.push(ContextSlotOp::SlotValid { slot, valid });
+        // 卡跳过阶梯 0x6f47967c..0x6f4796bf。
+        let mut evaluate = false;
+        if valid {
+            if !inputs.walker_first_nonnull {
+                evaluate = true;
+            } else if (face.weapon_type as u32).wrapping_sub(2) < 7 {
+                evaluate = !weapon_card_in_set(face.card);
+            }
+        }
+        if evaluate && face.card != 1 {
+            evaluated = evaluated.wrapping_add(1);
+            let value = mask_normalize(face.card);
+            or_accum |= value;
+            ops.push(ContextSlotOp::Normalize {
+                card: face.card,
+                value,
+            });
+            let call = ContextGateCall {
+                site: ContextGateSite::SlotEval { slot },
+                mask,
+                flags: face.card,
+            };
+            let code = gate(call);
+            ops.push(ContextSlotOp::Gate { call, code });
+            if code == 0 {
+                // 0x6f47971b：`*param_2=slot`、返 0。
+                return ContextSlotSelectReport {
+                    outcome: WeaponSlotSelectOutcome::Selected { slot },
+                    ops,
+                };
+            }
+            // `CMP EBX,EAX; CMOVL EAX,EBX`（0x6f4796e7..0x6f4796ec）=有符号 min。
+            carried = carried.min(code);
+        }
+        slot += 1;
+        if slot > 1 {
+            break;
+        }
+    }
+    // 槽尽 0x6f4796f8..0x6f47974b：`*param_2=-1`（由 outcome 表达）。
+    if evaluated != 0 {
+        if evaluated == 1 {
+            // 0x6f479704..0x6f479707。
+            return ContextSlotSelectReport {
+                outcome: WeaponSlotSelectOutcome::Failed {
+                    code: carried,
+                    evaluated,
+                },
+                ops,
+            };
+        }
+        // 复查门 0x6f47972b..0x6f479740：ECX=掩码、EDX=OR 累积；`CMOVNZ EBX,EAX`。
+        let call = ContextGateCall {
+            site: ContextGateSite::Final,
+            mask,
+            flags: or_accum,
+        };
+        let code = gate(call);
+        ops.push(ContextSlotOp::Gate { call, code });
+        if code != 0 {
+            carried = code;
+        }
+    }
+    ContextSlotSelectReport {
+        outcome: WeaponSlotSelectOutcome::Failed {
+            code: carried,
+            evaluated,
+        },
+        ops,
+    }
+}
+
+// ===== 快照体 FUN_6f685560 =====
+
+/// 攻击上下文（FUN_6f685560 的 out 结构：`+0..+0x14` 五域）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AttackContextSnapshot {
+    /// `+0x00 = [unit+0x30]`（fourCC 类标签；`+0x33` 即其首字母——位组装读）。
+    pub unit_30: u32,
+    /// `+0x04 = FUN_6f691240(unit)`（位组装掩码；第二选择体/薄壳的掩码源）。
+    pub mask: u32,
+    /// `+0x08 = is-derived ? [unit+0x248] : 0`。
+    pub bits_248: u32,
+    /// `+0x0c = unit->vt+0xec()`（效果面；薄壳的门 param_1 源）。
+    pub effect_face: u32,
+    /// `+0x10/+0x14 = FUN_6f03b720 写出的两分量`。
+    pub pos: [u32; 2],
+}
+
+/// 快照体输入。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnapshotInputs {
+    /// 位串域读面（`vt+0x1c()` 返值=`obj_type_id`；`class_bits_248` 即 `[unit+0x248]`）。
+    pub bits: AttackBitsInputs,
+    /// `[unit+0x30]`。
+    pub unit_30: u32,
+    /// `unit->vt+0xec()` 返值。
+    pub effect_face: u32,
+    /// `[unit+4]` 引用计数（INC 前）。
+    pub refcount: u32,
+    /// `FUN_6f02fbf0(unit->vt+0x1c(), 0x2b773375)` 返值≠0。
+    pub is_derived: bool,
+    /// `unit->vt+0xb8(&v)` 返值（位置提供者）。
+    pub pos_provider: u32,
+    /// `FUN_6f03b720(提供者, &v)` 写出的两分量。
+    pub pos: [u32; 2],
+}
+
+/// 快照体可观察调用序。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnapshotOp {
+    /// `unit->vt+0xb8(&v)`（`0x6f685595`）→位置提供者。
+    PosProvider,
+    /// `FUN_6f03b720(提供者, &v)`（`0x6f68559d`）。
+    PosExpand,
+    /// `unit->vt+0xec()`（`0x6f6855ab`）。
+    EffectFace,
+    /// `FUN_6f691240(unit)`（`0x6f6855b6`）——体内先读一次 `vt+0x1c()`。
+    BitsAssembled { mask: u32 },
+    /// 类型门读 `unit->vt+0x1c()`（`0x6f6855de`）。
+    TypeRead,
+    /// `FUN_6f02fbf0(类型, 0x2b773375)`（`0x6f6855e5`）。
+    IsDerived,
+    /// `INC [unit+4]`（`0x6f6855f3`；仅 is-derived）。
+    RefInc,
+    /// `DEC [unit+4]`（`0x6f685612`；仅 is-derived）。
+    RefDec,
+    /// 归零释放 `unit->vt[0]()`（`0x6f68561b`）。
+    Release,
+}
+
+/// 快照体报告。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnapshotReport {
+    pub out: AttackContextSnapshot,
+    /// `[unit+4]` 终值。
+    pub refcount: u32,
+    pub ops: Vec<SnapshotOp>,
+}
+
+/// 攻击上下文快照体（FUN_6f685560；`ECX=out`、`param_1=unit`，`RET 0x4`；返回
+/// `EAX=out`——raw e0257m #3 asm 逐句转录；SEH 帧登记/注销非语义，不建模）。
+///
+/// 序：`vt+0xb8(&v)`→`6f03b720(提供者,&v)`→写 `out+0=[unit+0x30]`→`out+0xc=
+/// vt+0xec()`→`out+4=FUN_6f691240(unit)`→`out+0x10/+0x14=v`→类型门
+/// `6f02fbf0(vt+0x1c(), FUN_6f667470())`：过则 `INC [unit+4]`、`out+8=[unit+0x248]`，
+/// 否则 `out+8=0`→过则 `DEC [unit+4]`，归零调 `unit->vt[0]()`。
+pub fn attack_context_snapshot(i: &SnapshotInputs) -> SnapshotReport {
+    let mut ops = Vec::new();
+    let mut rc = i.refcount;
+    ops.push(SnapshotOp::PosProvider);
+    ops.push(SnapshotOp::PosExpand);
+    let mut out = AttackContextSnapshot {
+        // 0x6f6855a2..0x6f6855a7。
+        unit_30: i.unit_30,
+        ..AttackContextSnapshot::default()
+    };
+    // 0x6f6855ab..0x6f6855b3。
+    out.effect_face = i.effect_face;
+    ops.push(SnapshotOp::EffectFace);
+    // 0x6f6855b6..0x6f6855bb。
+    out.mask = attack_bits_assemble(&i.bits);
+    ops.push(SnapshotOp::BitsAssembled { mask: out.mask });
+    // 0x6f6855c0..0x6f6855c9。
+    out.pos = i.pos;
+    // 0x6f6855d2..0x6f6855e5。
+    ops.push(SnapshotOp::TypeRead);
+    ops.push(SnapshotOp::IsDerived);
+    if i.is_derived {
+        // 0x6f6855ee..0x6f6855f3。
+        rc = rc.wrapping_add(1);
+        ops.push(SnapshotOp::RefInc);
+        // 0x6f685601。
+        out.bits_248 = i.bits.class_bits_248;
+    } else {
+        // 0x6f685609。
+        out.bits_248 = 0;
+    }
+    // 0x6f68560b：`out+8` 写。
+    if i.is_derived {
+        // 0x6f685612..0x6f68561b。
+        rc = rc.wrapping_sub(1);
+        ops.push(SnapshotOp::RefDec);
+        if rc == 0 {
+            ops.push(SnapshotOp::Release);
+        }
+    }
+    SnapshotReport {
+        out,
+        refcount: rc,
+        ops,
+    }
+}
+
+// ===== 复合查询体 FUN_6f68abb0 =====
+
+/// 复合查询体输入。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttackQueryInputs {
+    /// 自身对象句柄（ECX；单位类时作门 param_2）。
+    pub unit: u32,
+    /// 位串域读面（`vt+0x1c()` 返值=`obj_type_id`）。
+    pub bits: AttackBitsInputs,
+    /// `[unit+0x20] & 1`（`0x6f68abd6`）。
+    pub unit_20_bit0: bool,
+    /// `unit->vt+0xec()` 返值（`0x6f68ac7b`；类型为单位类时作门 param_1）。
+    pub effect_face: u32,
+    /// `*(byte *)(unit + 0x60) & 1`（门体首句读数；门 param_2=unit）。
+    pub unit_60_bit0: bool,
+    /// EDX 旗（透传给门）。
+    pub flags: u32,
+    /// param_1（0=null；门 param_3）。
+    pub p1: u32,
+    /// `(param_1 + 0x20) & 1`（`0x6f68abe9`）。
+    pub p1_20_bit0: bool,
+    /// `param_1->vt+0xec()` 返值（咨询体经门 param_3 读，`0x6f68a691`）。
+    pub p1_effect_face: u32,
+    /// param_2（门 param_4）。
+    pub p2: u32,
+    /// `FUN_6f63a8d0()` 返值。
+    pub type_const: u32,
+    /// `FUN_6f53b6f0(0,0,1,1)` 返值（记录）。
+    pub record: u32,
+    /// `FUN_6f46f440(param_1, 记录)` 返值（0=null）。
+    pub get_or_add: u32,
+    /// `FUN_6f52b590(记录, unit)` 返值。
+    pub rec_check: i32,
+    /// `FUN_6f1b9690` 写出的错误对象（0=null）。
+    pub err_obj: u32,
+    /// 错误对象 `[+0x5c] & 0x10`（`0x6f68ac32`）。
+    pub err_obj_5c_bit4: bool,
+    /// 错误对象 `[+4]` 引用计数（DEC 前）。
+    pub err_refcount: u32,
+    /// 走查体 FUN_6f470a60(ECX=门 param_2) 返值（0xcd 臂）。
+    pub walk: i32,
+    /// 咨询体两检查侧输入。
+    pub checks: ConsultChecks,
+}
+
+/// 复合查询体可观察调用序。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttackQueryOp {
+    /// `unit->vt+0x1c()`（`0x6f68abc2`）。
+    TypeRead,
+    /// `FUN_6f63a8d0()`（`0x6f68abdc`）。
+    TypeConst { value: u32 },
+    /// `FUN_6f1b9690(&槽, unit)`（`0x6f68ac26`）→错误对象。
+    ErrorObject { obj: u32 },
+    /// 错误对象 `DEC [obj+4]`（`0x6f68ac46`）。
+    ErrorRefDec,
+    /// 错误对象归零释放 `obj->vt[0]()`（`0x6f68ac4d`）。
+    ErrorRelease,
+    /// `FUN_6f53b6f0(0,0,1,1)`（`0x6f68abf7`）。
+    RecordNew { record: u32 },
+    /// `FUN_6f46f440(param_1, 记录)`（`0x6f68abff`）。
+    GetOrAdd { value: u32 },
+    /// `FUN_6f52b590(记录, unit)`（`0x6f68ac0b`）。
+    RecCheck { value: i32 },
+    /// `FUN_6f691240(unit)`（`0x6f68ac5c`）。
+    BitsAssembled { mask: u32 },
+    /// `unit->vt+0xec()`（`0x6f68ac7b`；仅单位类）。
+    EffectFace,
+    /// 门（`0x6f68ac94`）。
+    Gate {
+        call: HostGateCall,
+        result: AttackGateResult,
+    },
+}
+
+/// 复合查询体报告。
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttackQueryReport {
+    /// 返回值：门返码，或早退域 0xa9/0xaa。
+    pub code: i32,
+    /// 错误对象 `[+4]` 终值（未走错误对象路径或对象空=0）。
+    pub err_refcount: u32,
+    pub ops: Vec<AttackQueryOp>,
+}
+
+/// 攻击允许复合查询体（FUN_6f68abb0；`ECX=unit`、`EDX=旗`、2 栈参，`RET 0x8`——
+/// raw e0257m #2 asm 逐句转录）。
+///
+/// 早退域 = `(旗 & 0x800)==0 ∧ [unit+0x20]&1`：`类型 != FUN_6f63a8d0()` ∨ `param_1==0`
+/// ∨ `(param_1+0x20)&1` → 错误对象路径（返 0xa9/0xaa，对象引用计数减一、归零释放）；
+/// 否则 `6f53b6f0(0,0,1,1)`→`6f46f440(param_1, 记录)`：空→0xaa；`6f52b590(记录, unit)`
+/// ==0→0xaa；≠0→主路。主路：`mask=FUN_6f691240(unit)`；单位类 → 门
+/// `(mask, 旗, p1=vt+0xec(), p2=unit, p3=param_1, p4=param_2)`，否则
+/// `(mask, 旗, -1, 0, param_1, param_2)`；门返值即返。
+pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
+    let mut ops = Vec::new();
+    // 0x6f68abc0..0x6f68abc5。
+    ops.push(AttackQueryOp::TypeRead);
+    // 0x6f68abc5..0x6f68abda：早退域。
+    if i.flags & 0x800 == 0 && i.unit_20_bit0 {
+        // 0x6f68abdc..0x6f68abed。
+        ops.push(AttackQueryOp::TypeConst {
+            value: i.type_const,
+        });
+        let error_path = i.bits.obj_type_id != i.type_const || i.p1 == 0 || i.p1_20_bit0;
+        if error_path {
+            // 0x6f68ac22..0x6f68ac26。
+            let obj = i.err_obj;
+            ops.push(AttackQueryOp::ErrorObject { obj });
+            let mut code = 0xaa;
+            let mut rc = 0;
+            // 0x6f68ac2b..0x6f68ac3b。
+            if obj != 0 && i.err_obj_5c_bit4 {
+                code = 0xa9;
+            }
+            // 0x6f68ac42..0x6f68ac4d。
+            if obj != 0 {
+                rc = i.err_refcount.wrapping_sub(1);
+                ops.push(AttackQueryOp::ErrorRefDec);
+                if rc == 0 {
+                    ops.push(AttackQueryOp::ErrorRelease);
+                }
+            }
+            return AttackQueryReport {
+                code,
+                err_refcount: rc,
+                ops,
+            };
+        }
+        // 0x6f68abef..0x6f68ac12。
+        ops.push(AttackQueryOp::RecordNew { record: i.record });
+        ops.push(AttackQueryOp::GetOrAdd {
+            value: i.get_or_add,
+        });
+        let mut go_main = false;
+        if i.get_or_add != 0 {
+            ops.push(AttackQueryOp::RecCheck { value: i.rec_check });
+            go_main = i.rec_check != 0;
+        }
+        if !go_main {
+            // 0x6f68ac14..0x6f68ac1f。
+            return AttackQueryReport {
+                code: 0xaa,
+                err_refcount: 0,
+                ops,
+            };
+        }
+    }
+    // 主路 0x6f68ac5a..0x6f68ac9f。
+    let mask = attack_bits_assemble(&i.bits);
+    ops.push(AttackQueryOp::BitsAssembled { mask });
+    let is_unit = i.bits.obj_type_id == UNIT_CLASS_TYPE_ID;
+    let p1 = if is_unit {
+        // 0x6f68ac74..0x6f68ac7b：`[EBP+8]=ESI`（自身句柄，门 param_2）、`EDX=vt+0xec()`。
+        ops.push(AttackQueryOp::EffectFace);
+        i.effect_face as i32
+    } else {
+        // 0x6f68ac83：`OR EAX,-1`。
+        -1
+    };
+    let p2 = if is_unit { i.unit } else { 0 };
+    let call = HostGateCall {
+        mask,
+        flags: i.flags,
+        p1,
+        p2,
+        p3: i.p1,
+        p4: i.p2,
+        p2_byte_60_bit0: i.unit_60_bit0,
+    };
+    let consult = i.checks.side(i.p1_effect_face);
+    let result = attack_gate(&call.gate_inputs(i.walk, consult));
+    let code = result.code;
+    ops.push(AttackQueryOp::Gate { call, result });
+    AttackQueryReport {
+        code,
+        err_refcount: 0,
+        ops,
+    }
+}
+
+// ===== 薄壳 FUN_6f68acb0 =====
+
+/// 薄壳输入。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnapshotGateInputs {
+    /// `[ctx+4]`（快照 `out+4`=位组装掩码）。
+    pub ctx_mask: u32,
+    /// `[ctx+0xc]`（快照 `out+0xc`=效果面）。
+    pub ctx_face: u32,
+    /// EDX 旗（原样透传给门）。
+    pub flags: u32,
+    pub p1: u32,
+    pub p2: u32,
+    /// `param_1->vt+0xec()` 返值（咨询体经门 param_3 读）。
+    pub p1_effect_face: u32,
+    pub checks: ConsultChecks,
+}
+
+/// 薄壳报告。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SnapshotGateReport {
+    pub code: i32,
+    /// 门 param_1 是否取 `[ctx+0xc]`（否则 -1）。
+    pub p1_is_face: bool,
+    pub call: HostGateCall,
+    pub result: AttackGateResult,
+}
+
+/// 快照→门薄壳（FUN_6f68acb0；`ECX=ctx`、`EDX=旗`、2 栈参，`RET 0x8`——raw e0257n #2
+/// asm 逐句转录）：`[ctx+4] 低字节 & 0x1e ≠ 0` → 门 param_1=`[ctx+0xc]`，否则 -1；
+/// 门 `(ECX=[ctx+4], EDX=透传, p1, p2=0, p3=param_1, p4=param_2)`。门 param_2 恒 0
+/// （`0x6f68acc8 PUSH 0x0`）⇒ 走查体不被咨询。
+pub fn snapshot_gate(i: &SnapshotGateInputs) -> SnapshotGateReport {
+    // 0x6f68acb3..0x6f68acbc：`OR EAX,-1`；`TEST byte ptr [ECX+4], 0x1e`。
+    let p1_is_face = i.ctx_mask as u8 & 0x1e != 0;
+    let p1 = if p1_is_face { i.ctx_face as i32 } else { -1 };
+    // 0x6f68acbf..0x6f68accb。
+    let call = HostGateCall {
+        mask: i.ctx_mask,
+        flags: i.flags,
+        p1,
+        p2: 0,
+        p3: i.p1,
+        p4: i.p2,
+        p2_byte_60_bit0: false,
+    };
+    let consult = i.checks.side(i.p1_effect_face);
+    let result = attack_gate(&call.gate_inputs(0, consult));
+    SnapshotGateReport {
+        code: result.code,
+        p1_is_face,
+        call,
+        result,
+    }
+}

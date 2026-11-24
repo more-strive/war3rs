@@ -35,6 +35,10 @@
 //!   （x86emu_r29.py / selftest_r29.py / oracle_r29.py / oracle_out.txt /
 //!   expected_r29.json）；契约与验收=任务档
 //!   `.zcode/plans/battle-r29-gate-consume-20261124.md`。
+//! - R30（E-0257 增补五余面消费，2026-11-24——门尾两体转录+四调用站）：门④/⑦臂改真调
+//!   `attack_gate_tail::gate_low_enum/gate_consult`，R29 的两脚本返值入参与 0x1557 哨兵撤销；
+//!   扫描段/真门流/W1 预期值按 `.local/r30-attack-gate-rest-20261124/oracle_r30.py`
+//!   （C/D/E/J 段）重导。门尾两体与四宿主的行为测试在 `tests/attack_gate_e0257.rs`。
 
 use war3::entity_store::DeathGateOutcome;
 use war3::world_runtime::attack_chain::{
@@ -51,10 +55,10 @@ use war3::world_runtime::attack_chain::{
 use war3::world_runtime::attack_exec::{
     ability_chain_any_vt_1a0, attack_bits_assemble, attack_gate, mask_normalize, self_flag_a,
     self_flag_b, weapon_slot_select, weapon_slot_select_with, weapon_slot_valid, AttackBitsInputs,
-    AttackGateInputs, AttackGateResult, GateConsultArgs, GateLowEnumArgs, SelfFlagInputs,
-    WeaponGateCall, WeaponGateSite, WeaponSlotFace, WeaponSlotOp, WeaponSlotSelectInputs,
-    WeaponSlotSelectOutcome, WeaponSlotSelectReport, FN_GATE_CONSULT, FN_GATE_LOW_ENUM,
-    MASK_NORMALIZE_GROUPS, UNIT_CLASS_TYPE_ID,
+    AttackGateInputs, AttackGateResult, GateConsultArgs, GateConsultSide, GateLowEnumArgs,
+    SelfFlagInputs, WeaponGateCall, WeaponGateSite, WeaponSlotFace, WeaponSlotOp,
+    WeaponSlotSelectInputs, WeaponSlotSelectOutcome, WeaponSlotSelectReport, FN_GATE_CONSULT,
+    FN_GATE_LOW_ENUM, MASK_NORMALIZE_GROUPS, UNIT_CLASS_TYPE_ID,
 };
 use war3::world_runtime::receive_damage::{
     DamageModifier, GamePlaySource, ReceiveDamageInputs, RuntimeGlobals, UnitDamageState,
@@ -899,7 +903,7 @@ fn r6_gate_waterfall_anchors() {
         ATTACK_GATE_CODES,
         &[0x00, 0x5c, 0x72, 0x74, 0x96, 0x97, 0x98, 0x9b, 0x9c, 0x9d, 0x9e, 0xcd, 0xdd]
     );
-    // 门尾两体（e0257k #9/#10 asm 在库，本刀未转录）。
+    // 门尾两体（e0257k #9/#10 asm；R30 已转录于 attack_gate_tail）。
     assert_eq!(FN_GATE_LOW_ENUM, 0x6f69_0dd0);
     assert_eq!(FN_GATE_CONSULT, 0x6f68_a650);
     // 槽选择体两站门栈参恒 (-1,0,0,-1)（raw e0257k #1：0x6f47954a..0x6f479550、
@@ -955,7 +959,7 @@ fn r27_g1_mask_normalize() {
 fn bits(obj_type_id: u32) -> AttackBitsInputs {
     AttackBitsInputs {
         obj_type_id,
-        byte_20: 0,
+        byte_08: 0,
         class_bits_248: 0,
         word_24c: 0,
         flags_5c: 0,
@@ -975,7 +979,7 @@ fn r27_g2_attack_bits_assemble() {
         f(&mut b);
         attack_bits_assemble(&b)
     };
-    assert_eq!(with(UNIT_CLASS_TYPE_ID, |b| b.byte_20 = 8), 0x55a0_0000);
+    assert_eq!(with(UNIT_CLASS_TYPE_ID, |b| b.byte_08 = 8), 0x55a0_0000);
     assert_eq!(
         with(UNIT_CLASS_TYPE_ID, |b| b.class_bits_248 = 8),
         0x5990_0000
@@ -1015,7 +1019,7 @@ fn r27_g2_attack_bits_assemble() {
     );
     assert_eq!(
         with(UNIT_CLASS_TYPE_ID, |b| {
-            b.byte_20 = 8;
+            b.byte_08 = 8;
             b.class_bits_248 = 0xa8;
             b.word_24c = 0x1000;
             b.flags_5c = 0x300;
@@ -1023,7 +1027,7 @@ fn r27_g2_attack_bits_assemble() {
         }),
         0xaa60_1000
     );
-    // 小位串（非单位）：`[+0x20]&8` 位 | vt+0x114() | (vt+0x13c()!=0 ?
+    // 小位串（非单位）：`[+8]&8` 位 | vt+0x114() | (vt+0x13c()!=0 ?
     // 0x2000000 : 0x1000000)；`[+0x248]/[+0x24c]/[+0x5c]/[+0x33]` 不读。
     assert_eq!(
         with(0x1111_1111, |b| {
@@ -1038,7 +1042,7 @@ fn r27_g2_attack_bits_assemble() {
     );
     assert_eq!(
         with(0x1111_1111, |b| {
-            b.byte_20 = 8;
+            b.byte_08 = 8;
             b.vt_13c = 7;
         }),
         0x0220_0000
@@ -1052,12 +1056,10 @@ fn r27_g2_attack_bits_assemble() {
 
 /// 六段全非空的基掩码（bits 1..11 + 16..31）。
 const GATE_FULL: u32 = 0xfff0_0ffe;
-/// 脚本 FUN_6f690dd0 返值哨兵（门自身码族外——④臂直通的可观察标记）。
-const LOW: i32 = 0x1557;
 /// 旗低位=掩码低位 {bit9,bit10,bit11}（0x1e 块向量用）。
 const LOW_BITS: u32 = 0xe00;
 
-/// 门体缺省入参（p1=-1、p2=0：咨询体/走查体不触；④臂返值=LOW）。
+/// 门体缺省入参（p1=-1、p2=0：咨询体/走查体不触；咨询侧输入取缺省）。
 fn gate_inputs(mask: u32, flags: u32) -> AttackGateInputs {
     AttackGateInputs {
         mask,
@@ -1067,9 +1069,8 @@ fn gate_inputs(mask: u32, flags: u32) -> AttackGateInputs {
         p3: 0,
         p4: 0,
         p2_byte_60_bit0: false,
-        r_68a650: 0,
         r_470a60: 0,
-        r_690dd0: LOW,
+        consult: GateConsultSide::default(),
     }
 }
 
@@ -1122,7 +1123,14 @@ fn gate_words(r: &AttackGateResult) -> Vec<u32> {
         None => ws.push(0),
     }
     match r.consult {
-        Some(c) => ws.extend([1, c.ecx, c.edx as u32, c.stack[0], c.stack[1], c.stack[2]]),
+        Some(c) => ws.extend([
+            1,
+            c.args.ecx,
+            c.args.edx as u32,
+            c.args.stack[0],
+            c.args.stack[1],
+            c.args.stack[2],
+        ]),
         None => ws.push(0),
     }
     ws.push(r.consulted_470a60 as u32);
@@ -1141,9 +1149,10 @@ fn r29_g3_flag_zero() {
     assert_eq!(code_of((GATE_FULL & !0x300_0000) | 0x200_0000, 0), 0x98);
     // c3 段内两位齐：旗缺位也不空。
     assert_eq!(code_of(GATE_FULL, 0x200_0000), 0);
-    // a4 n(0)&0x7fe={bit1,bit2,bit3}，掩码低位只有 bit10⇒④臂。
+    // a4 n(0)&0x7fe={bit1,bit2,bit3}，掩码低位只有 bit10⇒④臂
+    // FUN_6f690dd0(0xfff00c00, 0xfdd1f00e)=0x93（oracle_r30 C 段 a4）。
     let r = gate_with((GATE_FULL & !0x7fe) | 0x400, 0, |_| {});
-    assert_eq!(r.code, LOW);
+    assert_eq!(r.code, 0x93);
     assert_eq!(
         r.low_enum,
         Some(GateLowEnumArgs {
@@ -1182,9 +1191,10 @@ fn r29_g3_six_variant_arms() {
 
 #[test]
 fn r29_g3_low_enum_arm() {
-    // c2 旗 bit9 不在掩码低位⇒交值 0x7fe 段空→④臂（0x6f68aa7f..0x6f68aa83）。
+    // c2 旗 bit9 不在掩码低位⇒交值 0x7fe 段空→④臂（0x6f68aa7f..0x6f68aa83）；
+    // FUN_6f690dd0(0xfff00c00, 0xfdd1f200)=0x66（旗位 0x200 单例——oracle_r30 C 段 c2）。
     let r = gate_with((GATE_FULL & !0x7fe) | 0x400, 0x200, |_| {});
-    assert_eq!(r.code, LOW);
+    assert_eq!(r.code, 0x66);
     assert_eq!(
         r.low_enum,
         Some(GateLowEnumArgs {
@@ -1234,22 +1244,26 @@ fn r29_g3_cd_arm_tests_normalized_flag() {
     assert_eq!((r.code, r.consulted_470a60), (0, false));
 }
 
-// ── 咨询体实参 (n(旗), p1, p2, p3, p4) ──
+// ── 咨询体实参 (n(旗), p1, p2, p3, p4) 与门尾真接（R30；oracle_r30 C 段 e1..e6）──
 
 #[test]
 fn r29_g3_consult_args() {
     // e1：ECX=n(旗)=n(0x5a5a)=0xfdd05a5a（旗自身在 0x7fe/0x1f000 段有位⇒该两段不补
-    // 默认位；0x6f68ab02 `MOV ECX,EAX`）；EDX=p1；栈参=门的 p2,p3,p4。
+    // 默认位；0x6f68ab02 `MOV ECX,EAX`）；EDX=p1；栈参=门的 p2,p3,p4。咨询体（R30 真调）：
+    // EDI=vt+0xec(0x1111)=0xec2≠EDX → 检查一=0 → bit16 清 → 0x88。
     let r = gate_with(GATE_FULL, 0x5a5a, |g| {
         g.p1 = 0;
         g.p2 = 0x3000;
         g.p3 = 0x1111;
         g.p4 = 0x2222;
-        g.r_68a650 = 0x55;
+        g.consult = GateConsultSide {
+            p3_vt_ec: 0xec2,
+            ..GateConsultSide::default()
+        };
     });
-    assert_eq!(r.code, 0x55);
+    assert_eq!(r.code, 0x88);
     assert_eq!(
-        r.consult,
+        r.consult.map(|c| c.args),
         Some(GateConsultArgs {
             ecx: 0xfdd0_5a5a,
             edx: 0,
@@ -1263,12 +1277,15 @@ fn r29_g3_consult_args() {
         g.p2_byte_60_bit0 = true;
         g.p3 = 0x1111;
         g.p4 = 0x2222;
-        g.r_68a650 = 0x55;
+        g.consult = GateConsultSide {
+            p3_vt_ec: 0xec2,
+            ..GateConsultSide::default()
+        };
     });
     assert_eq!(
-        (r.code, r.consult),
+        (r.code, r.consult.map(|c| c.args)),
         (
-            0x55,
+            0x88,
             Some(GateConsultArgs {
                 ecx: 0xfdd0_5a5a,
                 edx: 0xf,
@@ -1282,7 +1299,7 @@ fn r29_g3_consult_args() {
         g.p2 = 0x3000;
         g.p3 = 0x1111;
         g.p4 = 0x2222;
-        g.r_68a650 = 0x55;
+        g.r_470a60 = 1;
     });
     assert_eq!(
         (r.code, r.consult.is_none(), r.consulted_470a60),
@@ -1292,16 +1309,42 @@ fn r29_g3_consult_args() {
     let r = gate_with(GATE_FULL & !0xc000_000, 0x5a5a, |g| {
         g.p1 = 0;
         g.p2 = 0;
-        g.r_68a650 = 0x55;
     });
     assert_eq!((r.code, r.consult.is_none()), (0x9c, true));
-    // e5 咨询返 0→续行至走查。
-    let r = gate_with(GATE_FULL, 0x5a5a, |g| {
-        g.p1 = 0;
+    // e5 自比较臂（p1==p2）∧bit12 清→0x85——R29 以脚本返 0 假定「咨询返 0 续行走查」；
+    // 真咨询体对 p1==p2 出 0x85，门即返、不走查（先读 vt+0xec 再判自比较）。
+    let r = gate_with(GATE_FULL, 0x2000, |g| {
+        g.p1 = 0x3000;
         g.p2 = 0x3000;
-        g.p3 = 0x1111;
+        g.p3 = 0x3000;
         g.p4 = 0x2222;
-        g.r_68a650 = 0;
+        g.r_470a60 = 1;
+        g.consult = GateConsultSide {
+            p3_vt_ec: 0xec1,
+            ..GateConsultSide::default()
+        };
+    });
+    let consult = r.consult.as_ref().unwrap();
+    assert_eq!(
+        (
+            r.code,
+            r.consulted_470a60,
+            consult.result.code,
+            consult.result.vt_ec_read
+        ),
+        (0x85, false, 0x85, Some((0x3000, 0xec1)))
+    );
+    // e6 同形旗 bit12 在→咨询返 0→续行走查。
+    let r = gate_with(GATE_FULL, 0x1000, |g| {
+        g.p1 = 0x3000;
+        g.p2 = 0x3000;
+        g.p3 = 0x3000;
+        g.p4 = 0x2222;
+        g.r_470a60 = 1;
+        g.consult = GateConsultSide {
+            p3_vt_ec: 0xec1,
+            ..GateConsultSide::default()
+        };
     });
     assert_eq!(
         (r.code, r.consult.is_some(), r.consulted_470a60),
@@ -1380,22 +1423,25 @@ fn r29_g3_scan_cross_check() {
         let mask = (if i % 2 == 0 { x } else { x | 6 }) & 0xffff_fffe;
         let flags = y & 0xffff_fffe;
         let r = attack_gate(&gate_inputs(mask, flags));
-        let key = if r.low_enum.is_some() {
-            u32::MAX
-        } else {
-            r.code as u32
-        };
-        *hist.entry(key).or_insert(0u32) += 1;
+        *hist.entry(r.code as u32).or_insert(0u32) += 1;
         for w in gate_words(&r) {
             h.word(w);
         }
     }
-    // 六个「死变体」全部出现；④臂（u32::MAX 键）64 次。
+    // 六个「死变体」全部出现；④臂 64 次的码=低段枚举体真值 0x62..0x67/0x89（R30；R29 以
+    // u32::MAX 键计 64 次——oracle_r30 D 段回归：④臂触达集合一致）。
     let want: Vec<(u32, u32)> = vec![
         (0, 195),
         (0x5c, 972),
+        (0x62, 4),
+        (0x63, 4),
+        (0x64, 4),
+        (0x65, 4),
+        (0x66, 4),
+        (0x67, 4),
         (0x72, 237),
         (0x74, 246),
+        (0x89, 40),
         (0x96, 286),
         (0x97, 49),
         (0x98, 1547),
@@ -1403,18 +1449,19 @@ fn r29_g3_scan_cross_check() {
         (0x9c, 389),
         (0x9d, 25),
         (0x9e, 15),
-        (u32::MAX, 64),
     ];
     assert_eq!(hist.into_iter().collect::<Vec<_>>(), want);
-    assert_eq!(h.0, 0x9eed_88a0);
+    assert_eq!(h.0, 0x5e64_af28);
 }
 
 #[test]
 fn r29_g3_scan_full_arms_cross_check() {
-    // oracle B2：LCG 种子 20261125；p1/p2/改写位/走查/咨询返值按 y 的位取。
+    // oracle_r30 D 段 D2：LCG 种子 20261125；p1/p2/改写位/走查/咨询侧输入按 y 的位取
+    // （`scan_b2_args`）。
     let mut rng = Lcg(20_261_125);
     let (mut h, mut low, mut con, mut walk, mut cd, mut dd) =
         (Fnv::new(), 0u32, 0u32, 0u32, 0u32, 0u32);
+    let (mut vtec, mut cha, mut chb) = (0u32, 0u32, 0u32);
     for i in 0..4096u32 {
         let (x, y) = (rng.next(), rng.next());
         let mask = (if i % 2 == 0 { x } else { x | 6 }) & 0xffff_fffe;
@@ -1424,24 +1471,44 @@ fn r29_g3_scan_full_arms_cross_check() {
             flags,
             p1: if y & 0x100 != 0 { 0 } else { -1 },
             p2: if y & 0x200 != 0 { 0x3000 } else { 0 },
-            p3: 0x1111,
+            p3: if y & 0x1000 != 0 { 0x3000 } else { 0x1111 },
             p4: 0x2222,
             p2_byte_60_bit0: y & 0x400 != 0,
-            r_68a650: if y & 0x1000 != 0 { 0x66 } else { 0 },
             r_470a60: if y & 0x800 != 0 { 1 } else { 0 },
-            r_690dd0: LOW,
+            // 咨询体经门 param_3 读 `vt+0xec()`：p3=0x3000（y bit12）时取 0x3000 的面，
+            // 否则取 0x1111 的面（恒 0）。
+            consult: GateConsultSide {
+                p3_vt_ec: if y & 0x1000 == 0 {
+                    0
+                } else if y & 0x2000 == 0 {
+                    0xec1
+                } else if y & 0x4000 == 0 {
+                    0
+                } else {
+                    0xf
+                },
+                singleton: 0x6000_0000,
+                check_a: (y & 0x8000 != 0) as i32,
+                check_b: (y & 0x10000 != 0) as i32,
+            },
         });
         low += r.low_enum.is_some() as u32;
         con += r.consult.is_some() as u32;
         walk += r.consulted_470a60 as u32;
         cd += (r.code == 0xcd) as u32;
         dd += (r.code == 0xdd) as u32;
+        if let Some(c) = &r.consult {
+            vtec += c.result.vt_ec_read.is_some() as u32;
+            cha += c.result.check_a.is_some() as u32;
+            chb += c.result.check_b.is_some() as u32;
+        }
         for w in gate_words(&r) {
             h.word(w);
         }
     }
-    assert_eq!((low, con, walk, cd, dd), (384, 450, 144, 10, 4));
-    assert_eq!(h.0, 0xae80_2b10);
+    assert_eq!((low, con, walk, cd, dd), (384, 450, 201, 12, 4));
+    assert_eq!((vtec, cha, chb), (428, 150, 83));
+    assert_eq!(h.0, 0x99a1_b73b);
 }
 
 // ── G4 自目标双旗 FUN_6f695270/6f6952b0 ── raw …e0257j-atk-gates-8bse.json #1/#2 ──
@@ -1539,8 +1606,6 @@ struct SelSpec {
     f4: [u32; 2],
     fa_setting: bool,
     fb_setting: bool,
-    /// 门④臂体 FUN_6f690dd0 返值。
-    low: i32,
 }
 
 impl Default for SelSpec {
@@ -1562,7 +1627,6 @@ impl Default for SelSpec {
             f4: [0, 0],
             fa_setting: false,
             fb_setting: false,
-            low: 0,
         }
     }
 }
@@ -1600,7 +1664,6 @@ fn sel_inputs(s: &SelSpec) -> WeaponSlotSelectInputs {
         flag_b: SelfFlagInputs {
             setting_nonzero: s.fb_setting,
         },
-        r_690dd0: s.low,
     }
 }
 
@@ -2032,19 +2095,19 @@ fn r29_g6_weapon_slot_select_scenarios() {
         .any(|op| matches!(op, WeaponSlotOp::SelfFlagA { .. })));
 }
 
-// ── 槽选择体四处接线（真门；oracle C 段 W1..W4；任务档 V3）──
+// ── 槽选择体四处接线（真门；oracle_r29 C 段 W1..W4、oracle_r30 J 段重导；任务档 V3）──
 
 #[test]
 fn r29_g6_selector_wiring_vectors() {
     // W1 位组装 ECX=目标对象、返值被捕获为门掩码（0x6f479482..0x6f47948b）：目标=
-    // 非单位，小位串=`[+0x20]&8` 段 0x100000 | vt+0x114()=0x55d00106 | 24-25 段 0x1000000。
-    // 槽0 卡 0x200→交值 0x7fe 段空→④臂→返 r_690dd0(0x60)；槽1 卡 2→门过→选中。
+    // 非单位，小位串=`[+8]&8` 段 0x100000 | vt+0x114()=0x55d00106 | 24-25 段 0x1000000。
+    // 槽0 卡 0x200→交值 0x7fe 段空→④臂 FUN_6f690dd0(0x55d00106, 0xfdd1f200)=0x66（旗位
+    // 单例；oracle_r30 J 段 W1）；槽1 卡 2→门过→选中。
     let mut target = bits(0x1111_1111);
     target.vt_114 = 0x55d0_0106;
     let s = SelSpec {
         cards: [0x200, 2],
         target,
-        low: 0x60,
         ..SelSpec::default()
     };
     let r = weapon_slot_select(sel_inputs(&s));
@@ -2063,7 +2126,7 @@ fn r29_g6_selector_wiring_vectors() {
             },
             WeaponSlotOp::Gate {
                 call: slot_eval(0, 0x55d0_0106, 0x200),
-                code: 0x60
+                code: 0x66
             },
             WeaponSlotOp::SlotValid {
                 slot: 1,
@@ -2257,7 +2320,6 @@ fn random_sel_specs(count: usize, seed: u32) -> Vec<(SelSpec, Vec<i32>)> {
                 f4,
                 fa_setting,
                 fb_setting,
-                low: 0,
             },
             codes,
         ));
@@ -2582,7 +2644,7 @@ fn r29_g6_scripted_random_cross_check() {
     assert_eq!(h.0, 0xb22a_5436);
 }
 
-// ── 真门随机对拍（选择体×门体一体；LCG 种子 20261124；oracle E 段；任务档 V5）──
+// ── 真门随机对拍（选择体×门体一体；LCG 种子 20261124；oracle_r30 E 段；任务档 V5）──
 // 镜像生成器与 oracle `real_specs` 逐字段同抽取序；位组装/旗清 bit0（LCG 奇偶交替伪影）。
 
 #[test]
@@ -2620,7 +2682,7 @@ fn r29_g6_real_gate_cross_check() {
         let fa_setting = rng.r(4) != 0;
         let f4 = [1 + rng.r(7), 1 + rng.r(7)];
         let fb_setting = rng.r(4) != 0;
-        let byte_20 = (rng.r(2) * 8) as u8;
+        let byte_08 = (rng.r(2) * 8) as u8;
         let class_bits_248 = rng.r(256);
         let word_24c = rng.next() & 0x07ff_fffe;
         let flags_5c = rng.r(2) * 0x100;
@@ -2640,7 +2702,7 @@ fn r29_g6_real_gate_cross_check() {
             tft,
             target: AttackBitsInputs {
                 obj_type_id,
-                byte_20,
+                byte_08,
                 class_bits_248,
                 word_24c,
                 flags_5c,
@@ -2653,7 +2715,6 @@ fn r29_g6_real_gate_cross_check() {
             f4,
             fa_setting,
             fb_setting,
-            low: LOW,
         };
         let report = weapon_slot_select(sel_inputs(&spec));
         let key = match report.outcome {
@@ -2671,16 +2732,27 @@ fn r29_g6_real_gate_cross_check() {
         vec![
             ((0, 0), 158),
             ((0, 1), 195),
+            ((0x5e, u32::MAX), 94),
+            ((0x63, u32::MAX), 152),
+            ((0x65, u32::MAX), 159),
             ((0x72, u32::MAX), 55),
+            ((0x8c, u32::MAX), 203),
+            ((0x8d, u32::MAX), 199),
+            ((0x8e, u32::MAX), 57),
+            ((0x8f, u32::MAX), 17),
+            ((0x90, u32::MAX), 6),
+            ((0x91, u32::MAX), 6),
+            ((0x92, u32::MAX), 4),
+            ((0x93, u32::MAX), 1),
             ((0x96, u32::MAX), 284),
             ((0x98, u32::MAX), 445),
             ((0x9c, u32::MAX), 92),
             ((0xbc, u32::MAX), 47),
-            ((0xdd, u32::MAX), 2820),
+            ((0xdd, u32::MAX), 1922),
         ]
     );
     // 全轨迹 FNV（ret/out+逐 journal 事件）。
-    assert_eq!(h.0, 0x1821_b5e9);
+    assert_eq!(h.0, 0xe9fe_34d5);
 }
 
 // ── G7..G10 效果装配族/公共尾/发布体/到期发射体 ──

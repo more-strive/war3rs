@@ -746,3 +746,36 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 沿留：四虚槽目标体与驻栈字↔发布体 param 对位（未证边界）；门尾两体转录（FUN_6f690dd0 可
   全闭/FUN_6f68a650）；门其余四调用站行为落码；R28 所列其余不变。
 - 下一刀=写码（门尾两体+门其余四调用站，asm 在库）；其后取证班=四虚槽目标体+unit 域写站。
+
+### R30（2026-11-24 对局线写码窗）E-0257 增补五余面落码——门尾两体转录+门其余四调用站宿主（纯消费零新 job）
+
+- 基点：开工 HEAD=origin/main=83c27ac4（R29 落位）；作业期间他窗落三笔纯文档提交（ef9de063/d02ca15b/
+  b3d5775f），提交前复核 HEAD=origin/main=b3d5775f，域内文件零交叠。工作树他窗在途改动=`.gitignore`，
+  不碰不提交。Game.dll e04d1716… 开工 sha256sum 吻合。
+- 证据（零新 job，全在库）：e0257k #9/#10（④臂体/咨询体 asm）、e0257m #1/#2/#3（第二选择体/复合查询体/
+  快照体 asm）、e0257n #2（薄壳 asm）；门体 e0257m #5 与槽选择体 e0257k #1 沿用。任务档
+  `battle-r30-attack-gate-rest-20261124.md`（契约 C1..C6+验收 V1..V9）。
+- **oracle 方法**：R29 解释器不改，扩展模块并入六份 listing（门尾两体由脚本钩子改为被解释）；回归=
+  R29 旧 oracle 同流 4096 样本逐样本同码、④臂触达集合一致。定向向量逐字序列/矩阵表/直方图由脚本从
+  oracle 输出机械拼入测试。工具=`.local/r30-attack-gate-rest-20261124/`。
+- 落码：①`attack_gate_tail.rs`——`gate_low_enum`（FUN_6f690dd0 全闭：`EDX&0x7fe` 单例位型→
+  0x5e..0x67/0x78；多位型按原始掩码低位枚举 0x89..0x93 或 0）/`gate_consult`（FUN_6f68a650：段满放行→
+  自比较臂 bit12→同效果面臂 bit13→检查一 bit16→检查二 bit14/bit15；位置位=返 0）；②`attack_gate` ④/⑦臂
+  真调，两脚本返值入参与哨兵撤销；`AttackBitsInputs.byte_20`→`byte_08`（R27 命名/文档勘正）；③新
+  `attack_gate_hosts.rs`——第二选择体 `context_slot_select`（掩码=[ctx+4]）/快照体
+  `attack_context_snapshot`（五域+is-derived 引用增减）/复合查询体 `attack_query`（早退域 0xa9/0xaa+
+  记录检查前置+主路门）/薄壳 `snapshot_gate`。
+- **R28/R27 判读勘正三条**：咨询体「或 0x100」笔误（位置位实返 0——33×12 穷举矩阵无 0x100）；掩码侧
+  bit1/bit2 为两值（0x89/0x8a、0x89/0x8b）；R27 `byte_20` 字段名/文档「+0x20」错（实读 [obj+8]）。
+- 验证：attack_chain_e0257_e0247 **41/41**（门尾真接后扫描段/真门流/W1 预期值重导）；
+  新 attack_gate_e0257 **16/16**（低段枚举穷举 51200 码 FNV、咨询体 33×12 矩阵、门体 34 向量、W1..W4、
+  四宿主定向向量逐字+四条随机流 FNV）；melee_parity_e2e_b8 3/3；evidence_index_format 5/5；
+  全量 war3rs.ps1 test 2912 passed/0 failed/0 ignored（287 结果块全 ok、退出码 0；LNK1104 风暴下 41 轮
+  `cargo test --workspace --no-run` 预热后正式轮零 LNK1104，22:26:54–22:34:52）。
+- 实录：D2 扫描红一轮=测试侧 p3 仍留 R29 常量（两侧逐样本 dump 4096 行全等后钉出，实现零错）；宿主
+  首稿占位句柄与两处注释地址错、oracle 初稿三处输入面缺口、新测试首稿写入损坏作废重写——详见任务档
+  「实录」。
+- 沿留：库内无体被调（两检查/类型常量/记录构造与检查/错误对象/is-derived/位置展开/vt+0xb8·0xec·0）
+  显式输入；四宿主未接上层调用方；e0257k #4..#8 五体 asm 在库未转录；R29 沿留不变。
+- 下一刀=写码（零新 job）：FUN_6f3f6a00/FUN_6f3f88b0/FUN_6f3fa750/FUN_6f66edb0/FUN_6f038ae0 五体
+  转录（效果装配族「结构化未支持」各缝）；其后取证班=四虚槽目标体+unit 域写站。

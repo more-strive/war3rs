@@ -22,6 +22,12 @@
 //! [`weapon_slot_valid`]（FUN_6f47c060，E-0269）×武器槽选择体
 //! [`weapon_slot_select`]（FUN_6f479450 全式）。
 
+pub use super::attack_gate_tail::{
+    gate_consult, gate_low_enum, GateCheckCall, GateConsultArgs, GateConsultCall,
+    GateConsultResult, GateConsultSide, GateLowEnumArgs, FN_CONSULT_CHECK_A, FN_CONSULT_CHECK_B,
+    FN_GATE_CONSULT, FN_GATE_LOW_ENUM, GLOBAL_SINGLETON_6FBE4238,
+};
+
 // ===== 常量锚（e0257.md 事实A/C/F） =====
 
 /// CAbilityAttack vtable（RTTI 链 TD 0x6fb92804→COL 0x6fa90770）。
@@ -170,8 +176,9 @@ pub fn damage_flags(ranged: bool) -> u32 {
 // 解释器直接执行两份 asm listing 的输出（任务档
 // `.zcode/plans/battle-r29-gate-consume-20261124.md` 契约 C1..C4）。
 //
-// 红线：体未入库/未转录的被调（FUN_6f47bfc0/FUN_6f39c990/FUN_6f68a650/FUN_6f690dd0）以
-// 返值显式供给；域语义未证的偏移不发明名字。
+// 红线：体未入库的被调（FUN_6f47bfc0/FUN_6f39c990/FUN_6f470a60）以返值显式供给；
+// 门尾两体（FUN_6f690dd0/FUN_6f68a650）转录于 [`super::attack_gate_tail`]（R30）；
+// 域语义未证的偏移不发明名字。
 
 /// 单位类 type id（FUN_6f667470 常量体 `return 0x2b773375`——raw e0258h 批内）。
 pub const UNIT_CLASS_TYPE_ID: u32 = 0x2b77_3375;
@@ -189,12 +196,6 @@ pub const FN_UNIT_CLASS_TYPE_ID: u32 = 0x6f66_7470;
 pub const FN_KEYED_SETTING_READ: u32 = 0x6f02_a380;
 /// 能力链走查体（任一能力 `vt+0x1a0()`≠0——瀑布门 0xcd 臂；ECX=门的 param_2）。
 pub const FN_CHAIN_ANY_VT_1A0: u32 = 0x6f47_0a60;
-/// 门④臂低段枚举体（FUN_6f690dd0；ECX=掩码/EDX=n(旗)，纯寄存器体——raw e0257k #9
-/// asm 在库，本刀未转录=返值显式供给）。
-pub const FN_GATE_LOW_ENUM: u32 = 0x6f69_0dd0;
-/// 门⑦臂关系咨询体（FUN_6f68a650；`RET 0xc`——raw e0257k #10；依赖 0x6fbe4238 单例与
-/// 两 callee〔沿留〕，返值显式供给）。
-pub const FN_GATE_CONSULT: u32 = 0x6f68_a650;
 /// 武器槽启用位基（`[this+0x20] & (0x80000 << slot)`——bit 19/20）。
 pub const WEAPON_SLOT_ENABLE_BIT_BASE: u32 = 0x8_0000;
 /// 武器槽选择体失败码：自目标旗 A 触发（`local_8 = 0x36`）。
@@ -248,8 +249,9 @@ pub fn mask_normalize(mask: u32) -> u32 {
 pub struct AttackBitsInputs {
     /// `vt+0x1c()` 返值（对象 type id；==[`UNIT_CLASS_TYPE_ID`] 走大位串）。
     pub obj_type_id: u32,
-    /// `[obj+0x20]` 低字节（bit3 分派 0x100000/0x200000）。
-    pub byte_20: u8,
+    /// `[obj+8]` 低字节（bit3 分派 0x100000/0x200000——e0257j #3 伪码
+    /// `*(byte *)(in_ECX + 8) & 8`；R27 字段名/文档「+0x20」勘正，R30）。
+    pub byte_08: u8,
     /// `[obj+0x248]` 类位字（大位串三位段 26-27/28-29/30-31）。
     pub class_bits_248: u32,
     /// `[obj+0x24c]` 整字（大位串原样或入）。
@@ -268,7 +270,7 @@ pub struct AttackBitsInputs {
 /// 六段+`[+0x24c]`；否则小位串=段 20-21+`vt+0x114()`+段 24-25。
 pub fn attack_bits_assemble(i: &AttackBitsInputs) -> u32 {
     // 段 20-21：`*(byte *)(in_ECX + 8) & 8`。
-    let seg_20_21 = if i.byte_20 & 0x8 != 0 {
+    let seg_20_21 = if i.byte_08 & 0x8 != 0 {
         0x0020_0000
     } else {
         0x0010_0000
@@ -304,13 +306,13 @@ pub fn attack_bits_assemble(i: &AttackBitsInputs) -> u32 {
     seg_24_25 | seg_20_21 | i.word_24c | seg_28_29 | seg_26_27 | seg_30_31 | seg_22_23
 }
 
-/// 瀑布门输入（FUN_6f68aa30 的寄存器参+四栈参+未转录被调返值）。
+/// 瀑布门输入（FUN_6f68aa30 的寄存器参+四栈参+体内读数）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AttackGateInputs {
     /// ECX=攻击允许位掩码（来源不可见=显式；[`attack_bits_assemble`] 为其可见
     /// 产出面之一——低段 0x7fe/0x1f000 的生产方未证）。
     pub mask: u32,
-    /// EDX=旗（武器卡或逐槽归一化 OR 累积卡——增补五）。头门读 bit0（0x6f68aa4f）；
+    /// EDX=旗（武器卡或逐槽归一化 OR 累积卡——增补五；或宿主透传旗——R30 四调用站）。头门读 bit0（0x6f68aa4f）；
     /// **③臂归一化的实参**（0x6f68aa69 `MOV ECX,EDX`）：n(旗) 与掩码相与，并存
     /// `[EBP+8]` 供 0xcd 臂与咨询体使用。
     pub flags: u32,
@@ -326,46 +328,24 @@ pub struct AttackGateInputs {
     pub p4: u32,
     /// `*(byte *)(param_2 + 0x60) & 1`（param_2≠0 才读；置位把 param_1 改写为 0xf）。
     pub p2_byte_60_bit0: bool,
-    /// FUN_6f68a650 返值（体在库 e0257k #10 未转录=显式；仅 param_1≠-1 时被读）。
-    pub r_68a650: i32,
     /// FUN_6f470a60 返值（体在库 e0269f——[`ability_chain_any_vt_1a0`]；仅 param_2≠0
     /// 时被读）。
     pub r_470a60: i32,
-    /// FUN_6f690dd0 返值（体在库 e0257k #9 未转录=显式；④臂）。
-    pub r_690dd0: i32,
-}
-
-/// FUN_6f690dd0 实参（④臂 0x6f68aa7f..0x6f68aa83）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GateLowEnumArgs {
-    /// ECX=EBX=原始掩码。
-    pub ecx: u32,
-    /// EDX=EAX=n(旗)。
-    pub edx: u32,
-}
-
-/// FUN_6f68a650 实参（0x6f68aafd..0x6f68ab0a；被调 `RET 0xc`）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GateConsultArgs {
-    /// ECX=EAX=n(旗)（0x6f68ab02——EAX 自归一化返回后未改写）。被调首句
-    /// `(ECX&0x1f000)==0x1f000 → 返 0`。
-    pub ecx: u32,
-    /// EDX=EDI=param_1（或 0xf 改写值）。
-    pub edx: i32,
-    /// 栈参=门的 param_2/param_3/param_4（压栈序 0x6f68aafd/0x6f68ab04/0x6f68ab07）。
-    pub stack: [u32; 3],
+    /// 咨询体侧显式输入（FUN_6f68a650 体内读数与两检查——被调体不在库；仅 param_1≠-1
+    /// 时被读）。门尾两体本身已转录（[`super::attack_gate_tail`]，R30）。
+    pub consult: GateConsultSide,
 }
 
 /// 瀑布门产出（返回码+三被调的触达与实参）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AttackGateResult {
     /// 返回码（字面码族 0/0x5c/0x72/0x74/0x96/0x97/0x98/0x9b/0x9c/0x9d/0x9e/0xcd/0xdd
-    /// +④臂/咨询体直通返值）。
+    /// +④臂低段枚举体 0x5e..0x67/0x78/0x89..0x93+咨询体 0x84..0x88）。
     pub code: i32,
-    /// ④臂 FUN_6f690dd0 被调时的实参（None=未触达）。
+    /// ④臂 FUN_6f690dd0 被调时的实参（None=未触达；返值即 `code`）。
     pub low_enum: Option<GateLowEnumArgs>,
-    /// FUN_6f68a650 被咨询时的实参（None=未咨询）。
-    pub consult: Option<GateConsultArgs>,
+    /// FUN_6f68a650 被咨询时的实参与产出（None=未咨询）。
+    pub consult: Option<GateConsultCall>,
     /// FUN_6f470a60 是否被咨询（param_2≠0 臂）。
     pub consulted_470a60: bool,
 }
@@ -378,6 +358,9 @@ pub struct AttackGateResult {
 /// 默认位，可缺掩码的位 ⇒ ④臂与六段空变体臂（0x74/0x96/0x97/0x9b/0x9d/0x9e）全部
 /// 可达——R26/R27「`掩码 ∧ n(掩码) ≡ 掩码` ⇒ 死码」负观察撤销。段空测试读交值，
 /// 变体/基码由原始掩码的判定位选择；`TEST BL,0x1e`（0x6f68aad0）亦读原始掩码。
+///
+/// **门尾真接（R30）**：④臂调 [`gate_low_enum`]（全闭）；⑦臂调 [`gate_consult`]
+/// （两检查结果经 `consult` 显式供给）。
 pub fn attack_gate(i: &AttackGateInputs) -> AttackGateResult {
     let m = i.mask;
     let mut out = AttackGateResult {
@@ -404,7 +387,7 @@ pub fn attack_gate(i: &AttackGateInputs) -> AttackGateResult {
     // ④ 低段空（0x6f68aa77..0x6f68aa8c）：FUN_6f690dd0(ECX=EBX 掩码, EDX=EAX n(旗))。
     if (esi & 0x7fe) == 0 {
         out.low_enum = Some(GateLowEnumArgs { ecx: m, edx: n });
-        out.code = i.r_690dd0;
+        out.code = gate_low_enum(m, n) as i32;
         return out;
     }
     // ⑤ 段 24-25 空（0x6f68aa8f..0x6f68aaae）：原始掩码 bit24 在→0x74，否则 0x98。
@@ -426,13 +409,17 @@ pub fn attack_gate(i: &AttackGateInputs) -> AttackGateResult {
         }
         // 关系咨询（0x6f68aaf8..0x6f68ab11）：EDI==-1 不调；返值非零即返。
         if p1 != -1 {
-            out.consult = Some(GateConsultArgs {
-                ecx: n,
-                edx: p1,
-                stack: [i.p2, i.p3, i.p4],
-            });
-            if i.r_68a650 != 0 {
-                out.code = i.r_68a650;
+            let call = gate_consult(
+                &GateConsultArgs {
+                    ecx: n,
+                    edx: p1,
+                    stack: [i.p2, i.p3, i.p4],
+                },
+                &i.consult,
+            );
+            out.consult = Some(call);
+            if call.result.code != 0 {
+                out.code = call.result.code;
                 return out;
             }
         }
@@ -486,7 +473,7 @@ pub fn ability_chain_any_vt_1a0(chain_closed: bool, vt_1a0_results: &[bool]) -> 
 
 /// 武器卡是否属于 {1,0x40,0x80,0x100}（有效体二级门通过集；选择体走查非空支的
 /// 跳过集——同一集合；asm 钉死 0x6f47950f..0x6f479527）。
-fn weapon_card_in_set(card: u32) -> bool {
+pub(crate) fn weapon_card_in_set(card: u32) -> bool {
     matches!(card, 1 | 0x40 | 0x80 | 0x100)
 }
 
@@ -576,7 +563,7 @@ pub struct WeaponGateCall {
 impl WeaponGateCall {
     /// 两站的门栈参恒 `(-1,0,0,-1)`（`0x6f47954a..0x6f479550`、
     /// `0x6f4795f4..0x6f4795fa`）⇒ 门内咨询体（p1==-1）与走查体（p2==0）不被咨询，
-    /// 未转录被调中只有 ④臂体 FUN_6f690dd0 可能被调。
+    /// 门尾两体中只有 ④臂体 FUN_6f690dd0 可能被调（R30 已转录）。
     pub const STACK: GateStackArgs = GateStackArgs {
         p1: -1,
         p2: 0,
@@ -584,8 +571,9 @@ impl WeaponGateCall {
         p4: 0xffff_ffff,
     };
 
-    /// 该调用的门体入参（④臂体返值取 `r_690dd0`）。
-    pub fn gate_inputs(&self, r_690dd0: i32) -> AttackGateInputs {
+    /// 该调用的门体入参（栈参恒 [`Self::STACK`] ⇒ 咨询体/走查体不被咨询、其侧输入取
+    /// 缺省；④臂低段枚举体由门体真调）。
+    pub fn gate_inputs(&self) -> AttackGateInputs {
         AttackGateInputs {
             mask: self.mask,
             flags: self.flags,
@@ -594,9 +582,8 @@ impl WeaponGateCall {
             p3: Self::STACK.p3,
             p4: Self::STACK.p4,
             p2_byte_60_bit0: false,
-            r_68a650: 0,
             r_470a60: 0,
-            r_690dd0,
+            consult: GateConsultSide::default(),
         }
     }
 }
@@ -665,9 +652,6 @@ pub struct WeaponSlotSelectInputs {
     pub flag_a: SelfFlagInputs,
     /// 自目标旗 B（驱动 0xbc）。
     pub flag_b: SelfFlagInputs,
-    /// 门④臂体 FUN_6f690dd0 返值（体在库未转录=显式；栈参恒 (-1,0,0,-1) ⇒ 门内
-    /// 未转录被调只有它会被调）。
-    pub r_690dd0: i32,
 }
 
 /// 武器槽选择体（FUN_6f479450；thiscall+2 栈参 `RET 0x8`——到期发射体中游；raw
@@ -682,8 +666,7 @@ pub struct WeaponSlotSelectInputs {
 /// `*out=0xffffffff`；结果码≠0xdd→即返；计数==1→携带码；计数==0→0xdd；否则复查门
 /// (ECX=掩码, EDX=累积)≠0 则覆写携带码。
 pub fn weapon_slot_select(inputs: WeaponSlotSelectInputs) -> WeaponSlotSelectReport {
-    let r_690dd0 = inputs.r_690dd0;
-    weapon_slot_select_with(inputs, |call| attack_gate(&call.gate_inputs(r_690dd0)).code)
+    weapon_slot_select_with(inputs, |call| attack_gate(&call.gate_inputs()).code)
 }
 
 /// 武器槽选择体（门体可注入形）：`gate` 按 [`WeaponGateCall`] 实参供给门返码——
