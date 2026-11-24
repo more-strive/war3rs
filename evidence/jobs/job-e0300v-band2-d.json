@@ -1,0 +1,12 @@
+{
+  "_": "E-0300 增补五 job v（W3 第二批取证窗，2026-11-24）pass D：双跑关键体（asm 4 体+伪码 4 体，与首轮规范化 sha256 比对）+ FUN_6f73d020 另两 caller（6f736190/6f73e3f0——层表装载写方最后两候选）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8280"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f713e90"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f740cb0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f722f80"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f721930", "0x6f740da0", "0x6f7190b0", "0x6f715ff0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f736190", "0x6f73e3f0"]}}
+  ]
+}

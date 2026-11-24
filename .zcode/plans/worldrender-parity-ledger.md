@@ -696,3 +696,93 @@ R28 班并行）与菜单域（复验窗并行）。开工复核：Game.dll e04d
   3. 全量 `war3rs.ps1 test` 绿。
 - **验证（正式验收线）**：`./war3rs.ps1 test` **EXIT=0、2885/0、286 套件零 LNK1104**（CARGO_TARGET_DIR=target2 定向）。全量含本刀新套件 render_terrain_geoset_source 5/5+terrain_normal_e0298 重写 6/6+game_client_entry e2e 7/7+真档 BootyBay headless smoke EXIT=0（SCENE-GEOSET blocks=1152/slots=3929/emissions=2777 与 w41 结构锚一致；PRESENTED terrain=1）。
 - **环境事件（target2 换目录根因，归用户域）**：旧 `target/` 产物中发现 **202 个"墓碑" exe**（360 安全卫士 10:17-10:18 批量隔离：getsize=0/句柄锁死/rm·mv·Get-Item 全 Permission denied；探测脚本在 .local/w42r1/ 无入仓件）——workspace 形态复用旧 metadata hash 文件名必撞 LNK1104，且失败集逐轮随机不收敛（每轮 5~8 个、前轮已过的后轮再败）。`-p` 单建形态因 feature unification 指纹不同链新文件名可绕，但与 workspace 轮产物不兼容（不递减）。**CARGO_TARGET_DIR=target2 换目录后一次全链通过**。在档口径「LNK1104 根因=360+Defender 双杀软零排除，治本加白仍待用户手动」——本轮实证其形态升级（隔离墓碑化），加白建议面=`target*/debug/deps/*.exe`。target2 留存（磁盘增量~40G），用户可裁定回收。
+
+## W3 第二批取证窗（2026-11-24 开，主目录·纯取证零码）
+
+窗=主目录（COLLABORATION 改制）。撞面声明：只取证登记不触 crates/；git 操作走
+sentinel+window_stage，仅本窗文件（docs/evidence/e0300.md、docs/EVIDENCE.md E-0300 行、
+docs/TRACKS.md TR-RENDER 行、evidence/jobs·raw·summaries 增件、本台账本节）。
+开工复核：git fetch 齐平（origin/main==HEAD==24630e50；4b1fee5d/fb53a95d 均可见）；
+Game.dll e04d1716…b09d0c3a 逐位同（13187048B）；共享桥热（pid 26348，未冷启未终止，
+binary_session 绑定=同目标）。
+
+### 目标与查库先行
+
+`render/terrain_geoset.rs` GEOSET_UNSUPPORTED 17 项按价值序批量收口（任务书九项）。
+查库先行：`e0300-rawindex.py` 全库索引（11014 结果/5644 地址）+逐句读在档体约 45 个；
+**在档体零重投**，真空洞才投 job。任务书候选与库况差异：九项涉及的绘制/装载体大多
+在档（增补三/四已铺），真空洞集中在 SLK 访问器族（6f6c8280 等七体）、Terrain.slk 行带
+（6f6cffa0/6f6d1810/6f6cabe0/6f6dd650/6f6c9520/6f722980/6f722f80）、层表装载候选、
+纹理对数值域、旗标/b08 站。
+
+### 证据：E-0300 增补五（4 发 51 调用零 isError；双跑 7/8 ALL-MATCH）
+
+| job | raw | sha256 前 16 |
+|---|---|---|
+| job-e0300s-band2-a | out-20261124124553-e0300s-band2-a-89ay.json | 6ace41032206135d |
+| job-e0300t-band2-b | out-20261124125448-e0300t-band2-b-n54x.json | 94bfeb6cf2cc7c86 |
+| job-e0300u-band2-c | out-20261124125757-e0300u-band2-c-kevc.json | 0a3b3c9699433db1 |
+| job-e0300v-band2-d | out-20261124125948-e0300v-band2-d-ya06.json | 0c3021e32469e3db |
+
+摘要=`evidence/summaries/e0300-band2-nines.txt`（自足含摘录）。登记格式纪律测试见收班验证。
+
+### 九项状态（销案 4／改述 7／核 6）
+
+1. CliffBand：**改述**——五体链钉（6f748c90 池 get-or-create/6f749a00 深拷贝〔RTTI
+   AUCliffGeoset〕/6f742080 放置/6f73e130 变换/6f714650+6f714520+6f72c2f0 吸附 conform/
+   6f7279d0 角高核）；**6f713700 模型名 %d 恒 0**（变体仅纹理换）；余=Storm MDL 文件体
+   解析核 FUN_6f749130。
+2. WaterBand：**改述**——斜坡链闭（6f712950/6f712360/6f715ff0/6f717820 全编排）；
+   TerrainModel+0x78 写方仍未定位；**M⑵ 候选勘误排除**（6f7160f0 的 +0x78=u16 变体
+   索引缓冲非水纹理指针）。
+3. LayerRingBand/LayerTableLoad：**改述**——结构面全钉+**勘正：ctx+0x310=堆指针**
+   （事实④/J7 渲染丢间接层）；head +0x108/条目 0x17c 步全字段（+0x10c/0x140/0x144/
+   0x154/0x158/0x15c/0x160/0x164/0x178）；teardown=6f721930；层带门=6f721d60；层对象
+   生产=6f718a70（6f71a0f0 层覆盖测试）；ShoreWave=层对象 +0x44/+0x48（6f721870/
+   6f7425e0/6f715110）；**装载写方未定位**（四路负面结论在档；下一向量=ctx+0x964/
+   968/96c 置位方反查+6f72ee70 上游）。
+4. SlotNormalFill：**销案**——FUN_6f72a230 尾 `6f73ee20+6f740da0` 级联；游程槽
+   +0x24 法线=块级槽法线（6f740ac0 产）按条目线格序拷贝（6f740cb0），无独立填充体。
+5. TileTableLetterPath：**销案**——表内容=输入 4CC 列表序（6f73d020 append+重映射环
+   +尾段 Terrain.slk 全行 col1 匹配 6f722980）；字母路径=同首字母行收集序（6f6d18d0）；
+   **自动判选 6f722f80**（直方图 argmax→同字母行全等→ctx+0x1cc=0）。
+6. TileVariantFlagSource：**改述**——比较式 asm 钉：**+0xc=(uint)(FUN_6f6fe930 出参
+   EDX > 栈出参) 有符号**；**勘误：E-0268 b/增补三 J6「出参<param_1」读法作废**
+   （param_1 槽被 EDX 出参就地覆写）；出参=装载对象 +0x18/+0x20，数值命名沿留
+   〔推断：512×256 宽>高⇒旗=横向图集位〕；debug 色=6f6ecf00 平均色。
+7. CliffWaterNibbleRebuild：**改述**——**列映射闭**：6f6c8280 asm 字段号=6−(col≠0)
+   （col1→field6、col0→field5；col0 空/`_` 回落 col1、col1 空返 0）；**行+0x1c=
+   upperTile、行+0x20=groundTile**；四串槽 +0x24=field0 组合路径（"%s_%d" 变体名）/
+   +0x128=field0/+0x22c=field1/+0x330=field7/+0x434=field8；余=序依赖重建扫描落码面。
+8. CliffTypeHeight：**销案**——3×3 上下文=6f727b70 收集+6f726e80 角字符+四角位
+   {0,2,6,8} 计 L/H 三型→{32,96,64}（与 R8 钉值全合）；bit2 附加层=6f727660 式
+   （6f72e140+6f725e50 位置分类==4 门；ctx+4/+8 数组 0x78 步 float 网格采样）——
+   ctx+4/+8 装载写方沿留。
+9. BindBlockB08：**改述**——**DAT_6fb6a4f4 写方闭**=6f6fe9e0（23B setter，清零时
+   6f6ef750(0)）；六站 resolve=五读者+一写者（语义=注册表路径纹理装载开关）；b08
+   xrefs={0x6f017a50,0x6f70497c/990(6f704970 写站)}；0x6f017a50=未分析 thunk
+   （read_bytes：`MOV ECX,0x6fbedb08; JMP FUN_6f0c44a0`）；**6f0c44a0 反编译
+   invalid_request=读者体沿留**。
+10. WaterGeom：**销案**——FUN_6f712950/6f712360 判读+FUN_6f720b00（三槽类释放）/
+    6f729b80（CellInfo 收集）细节钉。
+11. 三运行期项确认：NoGroundGateWriter/UvParamRuntime/VisibilityOrder 静态侧无写方
+    （不追，任务书口径）。
+
+### 未决与下一写码窗入口
+
+- 取证余项（下批向量）：①层表装载写方（收窄后两路）；②TerrainModel+0x78 写方
+  （M⑵ 排除后真空洞）；③Storm MDL 文件体解析核 FUN_6f749130（cliff/水面带绘制
+  前置=文件体域）；④FUN_6f0c44a0 体（b08 读者）；⑤FUN_6f6fe930 出参数值命名；
+  ⑥ctx+4/+8 附加层数组装载写方。
+- **写码窗入口（第二批消费契约，e0300.md 增补五末段）**：SlotNormalFill 落码
+  （6f740da0 式级联）＋CliffWaterNibbleRebuild 半壁（双源 fourCC 选择）＋
+  TileTableLetterPath 断言转录＋CliffTypeHeight 3×3 上下文+bit2 空集形＋
+  TileVariantFlagSource 布尔面——**cliff/水面带绘制仍阻塞于 MDL 文件体解析域**。
+- 坑：①查库提取器两改形（xrefs/resolve 的 normalized_result=列表/字典/字符串三形，
+  batch_decompile 体走递归走读；procedure_assembly 的 normalized_result=纯字符串）；
+  ②in-place 覆写参数槽是 Ghidra 伪码比较式误读高发形（6f713e90「出参<param_1」
+  实为两出参互比——asm 定谳）；③F 首报 TLS 中断重试即过。
+
+### 验证
+
+evidence_index_format 5/5（`war3rs.ps1 test` 单套件实跑）；提交清单恰为本窗文件。

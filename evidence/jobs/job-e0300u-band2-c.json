@@ -1,0 +1,11 @@
+{
+  "_": "E-0300 增补五 job u（W3 第二批取证窗，2026-11-24）pass C：地形装载级联余体（6f72ee70 编排内 6f723970/6f73dc00/6f7140f0/6f7296f0/6f72ad30/6f7360f0 + 6f729260 装载带编排/6f723d50·6f71c400 水初始化 callers） hunting 层表 ctx+0x310 堆数组装载写方；b08 读者 FUN_6f0c44a0；层表 teardown 后重建次序（6f721930 teardown 已档）；DAT_6fb6a4f4 setter callers。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f723970", "0x6f73dc00", "0x6f7140f0", "0x6f7296f0", "0x6f72ad30", "0x6f7360f0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f729260", "0x6f723d50", "0x6f71c400", "0x6f0c44a0"]}},
+    {"tool": "xrefs", "args": {"address": "0x6f6fe9e0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f72b160"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f72ee70"}}
+  ]
+}

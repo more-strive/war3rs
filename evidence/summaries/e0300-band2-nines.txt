@@ -1,0 +1,214 @@
+# E-0300 增补五摘要：W3 第二批取证·注册表九项批量收口（2026-11-24，世界渲染线 W3 第二批取证窗）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+#       （开工逐位核对 testdata/WarcraftIIIFrozenThrone/Game.dll 13187048B；4 发 open_binary subject digest 全复核）
+# 桥：共享驱动 pid 26348 热（探针秒级，未冷启未终止）；4 发 51 调用零 isError 零空结果
+# 双跑：job v 八关键体规范化摘要哈希 7/8 ALL-MATCH（0x6f722f80 asm 首轮未投=单发如实登记）
+# 查库先行：e0300-rawindex.py 全库索引（本窗 11014 结果/5644 地址）；在档体零重投，真空洞才投 job
+# 本摘要自足：消费窗不回读 raw 即可落码；raw 4 份 sha256 全 64 位见 e0300.md 增补五表
+
+== raw 清单 ==
+s=band2-a（SLK 访问器族+层候选+纹理对+水+五 resolve+xrefs）
+t=band2-b（层带三体+旗标三站+图像装载+field0+五 resolve+b08 字节+6f713e90 asm）
+u=band2-c（装载级联九体+6f729260/6f723d50/6f71c400/6f0c44a0+三 xrefs）
+v=band2-d（双跑 8 体+6f736190/6f73e3f0 尾两体）
+
+== ① CliffBand：装载池→深拷贝→放置→变换→吸附五体链钉（文件体解析仍缺） ==
+FUN_6f748610=Storm 模型装载包装（1433B）：FUN_6f749130 查重→FUN_6f81a750/6f81a820 状态对→
+  FUN_6f04f870==0→FUN_6f04f840+FUN_6f18cb00→thunk_FUN_6f04f1a0+Ordinal_590 取名→
+  FUN_6f748c90(name,0,0)→stpl.h 句柄缓存 obj+5→FUN_6f749a00。
+  内部 MDL 解析核 FUN_6f749130 不在档（本窗未投）=剩余大头。
+FUN_6f748c90=模型池 get-or-create（1021B）：{+9==-1→惰建 FUN_6f748ab0}→name&mask→
+  FUN_6f748e40→vt+4 键比（桶数组 +7，0xc 步）→miss 建+链表头插（+1/+2 链头）。
+FUN_6f749a00=CliffGeoset 深拷贝体（3651B；RTTI 分配串 s___AUCliffGeoset___6fbb3910，
+  FUN_6f04d150(0,名,0xfffffffe)）：逐节点（ctx+0x1c 链）拷贝——
+  节点三容器指针 +0x38/+0x48/+0x58（Ordinal_403 释放形）；组循环 src+0x10→dest+0x4
+  （0x18 步：组项 {+0 纹理值,+4 槽号,+0xc count,+0x10 流指针}）；内层项循环 src+0x74→
+  dest+0x74（0x18 步：{+0,+4 设备缓冲,+8 count,+0xc u16 索引〔Ordinal_405 重分配逐 u16 拷〕,+0x14}）。
+  实例节点域与绘制读形（FUN_6f736c20：节点+0x40/+0x44 位置、+0x50/+0x54 法线、+0x70/+0x74 组）同构。
+FUN_6f742080=放置体（2299B）：FUN_6f733040(行=x,列=y,&local_18 方位 idx)→
+  四角 byte10&0xf 最小层 bVar8（行 idx=(*(W+1)*(y+1)+x) 与 (*(W+1)*y+x) 两记录的 +0xa/+0x26）→
+  逐节点 +0x34 原始位置数组拷工作副本 +0x44（12B/顶点）→rec0=角记录首 dword：
+  local_24=DAT_6fa58410[idx*0x18]*128+(x−98304)、local_20=DAT_6fa58414[idx*0x18]*128+(y−98304)、
+  local_1c=bVar8*DAT_6fb6a6a4(128)+DAT_6fbede6c、local_10=DAT_6fb6a66c*−90（旋转）→
+  FUN_6f73e130(条目,&local_24,&local_10,param_2)→FUN_6f714650(条目,1)。
+FUN_6f73e130=变换施加（2387B）：FUN_6f1ad590(*param_3,&栈矩阵,1)（{0,0,1.0}→旋转换阵）→
+  逐节点 +0x40 计数×+0x44 数组逐顶点变换写回；param_4≠0→同变换写 +0x50 计数×+0x54 法线数组。
+FUN_6f714650=格角吸附体（3202B）：逐节点逐顶点→FUN_6f722900（492B：uVar2=(x−[ctx+0xc8])*0.0078125、
+  uVar1=(y−[ctx+0xc4])*0.0078125，越界返 0xffffffff，命中返 rec+4&0x3ffff 格 idx）→
+  四角（偏移表 6fa583c4/d4 钳 W/H 界）→FUN_6f7279d0(col,row,rec,4)→FUN_6f714520。
+FUN_6f714520=吸附+conform（1189B）：顶点−世界 xy；snap 门=（|dx|、|dx−128| 取小<4）∧（dy 同）；
+  FUN_6f72c2f0(&xy,四角高,snap,节点+0x54 法线槽+idx*0xc,四角法线)——
+  四角双线性 z 增量公式（fVar6=1−fy/fVar5=1−fx 权重和）+snap 时法线=四角法线双线性混合/√归一；
+  z 变化>2.3841858e-07→写回返 1。
+FUN_6f7279d0=角高核（880B）：z=(rec0&0x3fff|0x22c000)<<9−6144 基值；
+  bit0→+（byte10&0xf）*DAT_6fb6a6a4(128)+DAT_6fbede6c；
+  bit1∧rec+0xc&2→+FUN_6f726f10('H'128/'R'64/'S'三档)；
+  bit2∧ctx+0x790≠0∧[ctx+0x790]+0x1c>0→+FUN_6f727660。FUN_6f727a80=包装（rec+4&0x3ffff→col/row）。
+FUN_6f748380=组纹理换入（562B）：组项+4==param_1(0xb 占位槽号)→+0=EDX。
+FUN_6f725bc0=变体纹理惰性装载（834B）：ctx+0x134[变体×0x150]+4 空→FUN_6f6fe6d0(1,1)→
+  仍空→FUN_6f703b80+FUN_6f04f200 纯色+FUN_6f703460(3) 色值。
+FUN_6f713700=cliff 放置编排（2534B 复核）：FUN_6f72e020→FUN_6f732fa0==0→FUN_6f733040→
+  FUN_6f726e20 方位串 'R'→'L'→FUN_6f726c70 变体（0xf→0，仅喂 FUN_6f725bc0 纹理换）→
+  FUN_6f725520≠0→Ordinal_578("%s\\%s%c%c%c%c%d%s","Doodads\\Terrain",tileset+0x22c,
+  方位 4 字符,0,DAT_6f970c50)——**模型名 %d 恒 0（变体不入名，仅纹理换变体）**→
+  FUN_6f748610→FUN_6f731960 条目→FUN_6f748ed0 搬链→条目填充
+  {+0=y(param_2),+4=x(param_1)〔K1〕,+8=T41c[idx*0x18]+y,+0xc=T418[idx*0x18]+x,+0x20=−1}→
+  FUN_6f742080(条目,1)→FUN_6f725bc0(变体)→FUN_6f748380(0xb)→FUN_6f747d80。
+判定：结构面全钉；余=Storm MDL 文件体解析核 FUN_6f749130（不在档）+运行期取值。
+
+== ② WaterBand：斜坡模型链闭；TerrainModel+0x78 写方仍未定位（M⑵ 候选勘误排除） ==
+FUN_6f712950=水斜坡放置（2704B）：四角层 {uVar4=max,uVar5=min}；层差>2→四角钳 min+2；
+  四角−=min；uVar4>ctx+0x988 拒；FUN_6f726570(tile 号,&层四元组)→变体数；
+  FUN_6f725990(&层四元组,tile 号,变体%变体数,名,0x104) 拼名；
+  FUN_6f748610 装载（变换参数块 {+0/+8=param_2,+4/+0xc=param_1,+0x10=0,+0x20=−1,+尾 Tempest 链}）；
+  FUN_6f73f610(&块,1) 变换放置；FUN_6f725bc0(tile 号)→FUN_6f748380(0xb)；
+  FUN_6f731960+FUN_6f748ed0 条目化；FUN_6f747d80 尾。
+FUN_6f712360=水格放置（1105B）：FUN_6f72cf30 门→四角 byte10&0xf→FUN_6f725350(tile,&变体)→FUN_6f712950。
+FUN_6f715ff0=块级 cliff/water 放置驱动（1362B）：FUN_6f71cf00→块+0x60=0x20→FUN_6f725030 块界→
+  逐格 rec+0xc bit3==0→FUN_6f72e020？FUN_6f713700(格,行,块+0x54) : FUN_6f72cf30？FUN_6f712360(格,行,块+0x54)
+  →FUN_6f715f70→DAT_6fb6a5f8→FUN_6f730520→DAT_6fbed448==0→FUN_6f71d880（第三 0x24 生产方）。
+FUN_6f717820=块重建全编排（710B）：FUN_6f725030→FUN_6f741980（nibble 重建）→FUN_6f73cd30（法线刷新）
+  →FUN_6f715ff0→FUN_6f718a70（层对象）→FUN_6f7160f0→FUN_6f7178d0→FUN_6f742430→FUN_6f71f370
+  →块+0x4e|=2（已建）、+0x4c=0（清脏）。
+**M⑵ 候选勘误排除**：FUN_6f7160f0（41KB）的 +0x78=u16 变体索引缓冲
+  （Ordinal_403(s__G_6fb7e030) 释放形+逐变体 u16 写），**非 TerrainModel+0x78 水纹理指针**——
+  fieldscan 0x78 全带唯一命中即此，写方仍真空洞；水面绘制读方=FUN_6f737500 [块+0x1e]→[+8]（J7 既档）。
+
+== ③ LayerRingBand/LayerTableLoad：结构面全钉+指针勘正；装载写方未定位 ==
+**勘正（事实④/J7）：ctx+0x310=堆指针非内联表**——FUN_6f737960 伪码
+  `FUN_6f704950(*(*(int *)(ctx+0x310) + 0x154 + idx*0x17c))`（增补三 J7 渲染丢间接层）；
+  FUN_6f715110/6f723d50/6f71c400 同形读 base+0x108。计数=ctx+0x30c。
+表结构（消费侧全钉）：head +0x108=水面高(float)｜条目 0x17c 步：
+  +0x10c=1/计数（FUN_6f718a70 分母）、+0x140=纹理计数、+0x144=纹理指针数组、
+  +0x154=fmt（FUN_6f704950 栈参）、+0x158=EDX（第二参）、+0x15c/+0x160=UV（FUN_6f72f790/72f6e0
+  写 this+0x750）、+0x164=位置（写 this+0x740）、+0x178=层对象 idx→FUN_6f727fa0(宿主,0)
+  =宿主+0x70[idx*0x50]（宿主=FUN_6f737960 的 param_1=块）层对象 +0x34 门/+0x38 纹理。
+teardown=FUN_6f721930（949B）：逐条目释放 +0x144 数组×+0x140 纹理（FUN_6f04f1a0）→
+  FUN_6f70ea80→ctx+0x308/0x30c/0x310=0。调用站=FUN_6f72b160(1)（水初始化重置支）。
+层带门=FUN_6f721d60（215B）：ctx+0x964≠0∧（ctx+0x968∨ctx+0x96c）。
+层对象生产=FUN_6f718a70：FUN_6f7219e0→FUN_6f725030→逐层逐格 FUN_6f71a0f0(cell,row,层idx)
+  （543B：四角 FUN_6f72e430(rec,层idx,0) 层覆盖测试）→计数→FUN_6f734d10 增长→层对象建
+  （FUN_6f70ddc0）；读 base+0x10c+层idx*0x17c。callers={FUN_6f717820,0x6f721b2d(FUN_6f721b70)}。
+ShoreWave=层对象 +0x44/+0x48 数组（0x14 步）；FUN_6f721870=释放（RTTI s___AUShoreWaveModel___6fbb3d44，
+  逐项 FUN_6f04f1a0）；FUN_6f7425e0=逐项上色绘制（FUN_6f725e50 位置分类+FUN_6f63e110 按位置查色→
+  FUN_6f134760/6f1330e0）；FUN_6f715110=ShoreWave 动画站（高度=base+0x108+base+0x164+0.1）。
+**装载写方未定位（四路负面结论）**：
+  ①fieldscan 0x30c/0x310/0x314 全带（0x6f600000-0x6f7a0000）唯一命中=FUN_6f72b160 读形；
+  ②FUN_6f73d020（9026B 全尸）零 +0x310 写（仅 +0xf0/+0xf4 tile 表）；
+  ③装载级联 FUN_6f72ee70（1101B 全编排：v4 读→FUN_6f733230→FUN_6f733490→FUN_6f723970(v>6)→
+    FUN_6f73dc00→FUN_6f72a8c0→FUN_6f7140f0→FUN_6f724980(调试门)→FUN_6f72b160(1)→FUN_6f7296f0→
+    FUN_6f72ad30(1,−1)→FUN_6f7360f0(v<9)）+九体（6f723970/6f73dc00/6f7140f0/6f7296f0/6f72ad30/
+    6f7360f0/6f729260/6f723d50/6f71c400）grep 零 +0x310 写；
+  ④0x17c 全库 grep 命中仅消费站三体（6f718a70/6f72f790/6f737960）+杂域假命中；
+  FUN_6f737960 零直接 caller=虚分派；FUN_6f736190(109B)/6f73e3f0(106B)=微型桩零层表触。
+  下一向量：ctx+0x964/0x968/0x96c 置位方反查；FUN_6f72ee70 上游（零直接 caller）。
+
+== ④ SlotNormalFill：销案——FUN_6f740da0 级联闭链 ==
+FUN_6f72a230 尾段（4944B）：`FUN_6f740ac0(param_1,0)`（块级槽）→…→`FUN_6f73ee20(param_1); FUN_6f740da0(param_1);`。
+FUN_6f740da0=级联体（371B）：`for (i=块+8 计数; i!=0; i--) FUN_6f740cb0(块, 块+0xc 数组+i*0x1c);`
+  `FUN_6f740cb0(块, 块+0x14 内联条目);`——逐游程条目+内联条目全量级联。
+FUN_6f740cb0=条目槽拷贝体（pseudo 1369B+asm 2903B）：门=块级槽≠−1∧条目+0x18≠−1；
+  逐格（条目+0xc 游程长）逐 4 角拷 12B 位置（源=块级槽+0x14、目的=条目槽+0x14）
+  与 12B 法线（+0x24 双方）；源格 idx=条目+0x10[i]（线格序）；尾 FUN_6f741610(条目+0x18) 上传。
+**判定：游程槽 +0x24 法线=块级槽法线（FUN_6f740ac0 产）按条目线格序拷贝，无独立填充体**。
+xrefs(0x6f740cb0)={0x6f73f05f→FUN_6f73ee20（内联带同调）、0x6f740dca/0x6f740ddb→FUN_6f740da0 内部}。
+
+== ⑤ TileTableLetterPath：销案——表内容↔w3e nibble 对合双环+自动判选闭 ==
+表内容=输入 4CC 列表序：FUN_6f73d020(param_1={+4 计数,+8 数组},param_2)（9026B 全尸）：
+  FUN_6f7275b0 快照比对→FUN_6f71d3d0 清表（699B：逐条目 +4 纹理 FUN_6f04f1a0→表释放→0xec/0xf0/0xf4=0）
+  →逐条 FUN_6f713e40(4CC) append（**表下标=列表序**）→FUN_6f6c9520(4CC,ctx) 就地转换→
+  角低 nibble 重映射环（`iVar5=*(int*)(uVar4*4); ==−1∧uVar4>=ctx+0xf0→byte8&=0xf0；否则低 nibble=iVar5`）
+  →ref 集（ctx+0x130/0x134 0x150 步）处理→尾段 Terrain.slk 全行×表 fourCC 匹配
+  （FUN_6f6dd650 行数、FUN_6f6cabe0(rowIdx) 行对象、FUN_6f6c8280(row,1)==表项→FUN_6f722980(row,1)）。
+字母路径内容=Terrain.slk 同首字母行收集序：FUN_6f6d18d0(rowIdx,数组)（1368B）：
+  全行环 FUN_6f6d1810(row,0)==letter→4CC 收集（Tempest {count,idx,ptr,cap}，pow2/64 增长）。
+**自动判选 FUN_6f722f80（2869B+asm）**：ctx+0x1d0==0→FUN_6f6cffa0() 行数→
+  表 fourCC→行首字节直方图（FUN_6f6d1810(fourCC,0)）→argmax→FUN_6f6d1840(letter)→ctx+0x1d0=letter
+  →FUN_6f6d18d0 收集→`收集数==表数∧逐项全等→ctx+0x1cc=0（字母路径合法）else 1`。
+  调用站=FUN_6f733230（装载带 v5 尾 0x6f7333d2）。
+判定：三图 tileset_flag=0 的表=tileset_ids 序⇔字母路径由引擎自证（ctx+0x1cc=0）；
+  对合双环（正=重映射环、反=尾段匹配环）闭。
+
+== ⑥ CliffWaterNibbleRebuild：列映射洞闭——upperTile/groundTile 双源命名 ==
+FUN_6f6c8280(row,col)=SLK 字段值 getter（asm 1504B 全钉）：
+  `EAX=col; NEG EAX; SBB EAX,EAX; ADD EAX,6` ⇒ **字段号=6−(col!=0)：col=1→field6、col=0→field5**；
+  `CALL dword ptr [EDX+0x14]`（vt 槽 5，args=(row, 字段号, &out[8], 5 类型)）；
+  out[0]=='\0'||'_'→FUN_6f6c8d20（4CC→5 串助手，K4 既名）；
+  **col==0 空/占位→递归 col=1（groundTile 空→回落 upperTile）；col==1 空→EAX=0**。
+  伪码 void 返回=Ghidra 丢 EAX（实际 EAX=dword fourCC）。
+行构造 FUN_6f7190b0（733B）：**+0x1c=col1=field6=upperTile；+0x20=col0=field5=groundTile**
+  （CCliffDB 字段名表 0x6fa515c0 零桥钉值 field5=groundTile/field6=upperTile 对合）；
+  四串槽：+0x24=FUN_6f6c8430（field0 组合路径：FUN_6f6caa50（824B：FUN_6f6c8d00 取值+
+  ctx+0x1a0 时 "%s_%d" 变体名 FUN_6f6deb20 缓存查）+FUN_6f17c1a0 拼 [ESI+0x144]/[ESI+0xd8]
+  CCliffDB 基目录域）、+0x128=FUN_6f6c8330（field0 直接）、+0x22c=FUN_6f6df090（field1）、
+  +0x330=FUN_6f6c8310（field7）；+0x434=FUN_6f6dde30（field8，vt+0x18 槽 6）。
+判定：K 班 asm「fourcc=[记录+0x1c 或 +0x20]（local_18 选槽）」语义命名完成——
+  **+0x1c=upperTile、+0x20=groundTile（空回落 upper）**；
+  余=序依赖重建扫描（水支 FUN_6f725350 读已重建邻角 rec+8 高 nibble）=落码面沿留。
+
+== ⑦ TileVariantFlagSource+DAT_6fb6a4f4+b08：比较式 asm 钉+旗标写方闭 ==
+FUN_6f713e90 asm（2903B）钉比较式：
+  纹理对象=FUN_6f6fe6d0(param_2==0 旗变换 EAX=param2&~0x2e|0x11,1) 装载；
+  `FUN_6f6fe930` thiscall ECX=纹理对象，**EDX 出参→[EBP+8]（就地覆写 FUN_6f713e90 的 param_1 槽）、
+  栈出参→[EBP−4]**；
+  `MOV EAX,[EBP+8]; CMP EAX,[EBP−4]; SETG CL; MOV [ESI+0xc],ECX`
+  ⇒ **tile 表 +0xc=(uint)(out_EDX > out_stack) 有符号比较**。
+  **勘误（E-0268 b/增补三 J6）：「FUN_6f6fe930()出参 < param_1」读法错**——param_1 槽被 EDX
+  出参就地覆写，比较实为 FUN_6f6fe930 两出参互比。
+  出参=装载对象字段：out_EDX=对象+0x18、out_stack=对象+0x20（FUN_6f70a180 缓存命中
+  {return=+0x18, EDX=+0x1c, param_1=+0x20, param_2=+0x24} 与 miss 同形）。
+  **数值命名（+0x18/+0x20=宽/高）沿留**——tile 纹理 512×256（宽>高）⇒三图旗=1
+  〔推断标注：横向图集位假说，未 asm 命名〕。
+  debug 色：DAT_6fbed448≠0→FUN_6f6ecf00（1946B：纹理子区平均色，BGRA 逐像素和/数→0xRRGGBB，
+  空回 DAT_6fb6a508）α=[EBP+8]<=[EBP−4]？0x3e800000(0.25):0x3e000000(0.125)；非 debug→+8=0xff000000。
+FUN_6f6fe390=mip 裁剪主力（4406B）：旗标双路装载→mip 级收敛（(坐标×2/rect 宽高)≤图像宽高
+  逐级 >>1，修正表 0x6f9517c0={0,2^32} 无符号→double）→param_6 float rect→像素 rect→
+  FUN_6f6fc9f0 分配→子区逐行拷贝→尺寸差 FUN_6f0d20d0 重缩放→
+  VCImVector（s___AVCImVector_NTempest___6fb7dfec）像素数组+宽高出参。
+FUN_6f6fe930 全尸（151B）：缓存 FUN_6f197800（350B）→miss：DAT_6fb6a4f4==0→FUN_6f197890
+  （Storm vt+8 装载→FUN_6f1978c0 图像分派）else FUN_6f70a180（FUN_6f197830 名源〔265B，
+  jumptable 警告〕→FUN_6f6f30c0 注册表哈希查（676B）→miss 构造 FUN_6f6efab0 池（1021B））→
+  成功 FUN_6f197ab0 释放旧。FUN_6f1978c0（601B）：FUN_6f193690() 格式→0=FUN_6f195ce0
+  （Storm+FUN_6f195b50）/1=FUN_6f195830（FUN_6f7bfa50+FUN_6f1957a0）/
+  else "Error loading texure file \"%s\": unsupported image format"。
+**DAT_6fb6a4f4 旗标写方闭**：写方=FUN_6f6fe9e0（23B setter）：
+  `if (DAT_6fb6a4f4 != ECX) { DAT_6fb6a4f4 = ECX; if (ECX==0) FUN_6f6ef750(0); }`；
+  xrefs 六站 resolve：FUN_6f6e9510（93B 读形选装载路）、FUN_6f6ecf00、FUN_6f6fe390、
+  FUN_6f6fe930（读）、FUN_6f6fe9e0（写）、0x6f6fe9e8 同站。语义=注册表路径纹理装载开关（读形全为双路分派）。
+b08（0x6fbedb08 块首 dword）：xrefs 三站={0x6f017a50, 0x6f70497c, 0x6f704990}——
+  后两站=FUN_6f704970 写站（O 班既档）；0x6f017a50=**未分析 thunk**：
+  read_bytes 0x6f017a40 48B=`68 90 c5 94 6f | e8 d5 97 75 00 | 59 | cc cc cc | b9 08 db be 6f | e9 46 ca 0c 00`
+  ⇒ 0x6f017a50=`MOV ECX,0x6fbedb08; JMP FUN_6f0c44a0`（target=0x6f017a5a+0x00cacc46）。
+  **FUN_6f0c44a0 反编译 invalid_request（未取得）**——b08 读者体沿留。
+
+== ⑧ 三运行期项确认（不追） ==
+UvParamRuntime（ctx+0x960=设备+0xd4 getter）/VisibilityOrder（FUN_6f721b70 逐帧收集）/
+NoGroundGateWriter（rec+0xc bit3 运行期置位）——静态侧确认无写方可取，本窗不追。
+
+== ⑨ CliffTypeHeight：销案——3×3 邻域上下文+bit2 结构闭 ==
+FUN_6f727b70（3×3 收集）：param_3[9]=记录指针，(c−1..c+1, r−1..r+1) 行主序，越界=0。
+FUN_6f71cc30（3000B 全尸复核）：FUN_6f727010==2 门→FUN_6f727b70→
+  逐邻 rec+4&0x3ffff→col=uVar3/(W+1)、row=uVar3%(W+1)→FUN_6f726e80(col,row) 角字符→chars[0..8]；
+  **四角位=chars{0,2,6,8}**（local_14/local_13[1]/local_13[5]/local_d[1]）计 L(iVar2)/H(iVar4)
+  →三型 {L1H3, L2H2, L3H1}→模式判定（伪码早退形+R8 asm 映射表 0x6fa59590={0,0,0,2}/
+  0x6fa595a0={2,0,2,2}）→返回∈{−1,0,1,2}。
+FUN_6f726f10（691B 复核）：'H'∧gate→128；'R'→64；'S'→FUN_6f71cc30
+  {0→32(×0.25), 1→96(×0.75), 2→64(×0.5)}；其余 0。
+bit2 附加层=FUN_6f727660（759B）：门=FUN_6f7279d0 flags bit2 ∧ ctx+0x790≠0 ∧ [ctx+0x790]+0x1c>0；
+  体=FUN_6f72e140（713B：rec0→世界 xyz→FUN_6f725e50（184B：FUN_6f725e80(pos,0) byte<0x40→4，
+  else 2−(0xc0<byte)）==4 才加）→ctx+4 计数×ctx+8 数组（0x78 步）entry+4≠0→
+  FUN_6f725d00（rect [+0x10,+0x18]×[+0x14,+0x1c]，网格 +0x70 float 采样，越界 0）求和。
+  **ctx+4/+8 附加层数组的装载写方沿留**。
+
+== WaterGeom 判读补充（注册表销案依据） ==
+FUN_6f720b00（655B）=三槽类释放：param_2==0∧块级槽≠−1→FUN_6f720a80+置 −1；
+  逐游程条目（块+2 计数×块+3 数组 0x1c 步）条目+0x18 槽≠−1→释放；块+0xb（+0x2c 内联槽）释放。
+  FUN_6f72a230 重建前调用（callee 谱证）。
+FUN_6f729b80（3545B）=CellInfo 收集（增补三 J6 判读维持，双跑在档）。
+
+== 双跑 ==
+job v vs 首轮规范化摘要哈希（sha256(规范化空白)）：
+  0x6f6c8280 asm=3e0ba2ce3a8540ed ALL-MATCH｜0x6f713e90 asm=c5d240d753bab941 ALL-MATCH｜
+  0x6f740cb0 asm=f07978f304379daa ALL-MATCH｜0x6f721930 pseudo=34e3b942eec01019 ALL-MATCH｜
+  0x6f740da0 pseudo=d13613f69f84eaa0 ALL-MATCH｜0x6f7190b0 pseudo=fd1df7e32b8d9f86 ALL-MATCH｜
+  0x6f715ff0 pseudo=07b833578bec551c ALL-MATCH｜0x6f722f80 asm=单发（首轮未投 asm，pseudo 首轮=job s）

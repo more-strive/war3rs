@@ -1,0 +1,16 @@
+{
+  "_": "E-0300 增补五 job t（W3 第二批取证窗，2026-11-24）pass B：层表装载邻域（6f721930=6f72b160 前置/6f721d60=层带门/6f71a0f0=层格测试）、DAT_6fb6a4f4 三站宿主（6f6e9510 写/6f6fe390 写/6f6fe9e0 读）、纹理对图像装载两体（6f195ce0/6f195830——6f1978c0 分派目标）、field0 串 getter（6f6caa50）、五站 resolve（水初始化 callers/第二 bit2 消费站）、b08 未分析读者站字节、变体旗比较式 asm（6f713e90）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f721930", "0x6f721d60", "0x6f71a0f0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f6e9510", "0x6f6fe390", "0x6f6fe9e0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f195ce0", "0x6f195830", "0x6f6caa50"]}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f71c784"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f723e8a"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7295d6"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72ef35"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f72f889"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f017a40", "length": 48}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f713e90"}}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_": "E-0300 增补五 job s（W3 第二批取证窗，2026-11-24）：九项注册表批量收口 pass A。查库先行已判：SLK 访问器族（6f6c8280/6f6c8430/6f6c8330/6f6df090/6f6c8310/6f6dde30/6f6d5740）、Terrain.slk 行带（6f6cffa0/6f6d1810/6f6cabe0/6f6dd650/6f6c9520/6f722980/6f722f80）、层表装载候选（6f715110/6f721870/6f7425e0）、纹理对数值域（6f1978c0/6f719180/6f6f30c0/6f197830/6f6efab0）、水带（6f717820/6f725e50/6f6ecf00）均不在档=真空洞；旗标六站/b08 读者/6f740cb0 调用站先 resolve 宿主再 pass B 补投。asm 取 SLK 访问器列号（Ghidra 隐匿寄存器实参）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f6c8280", "0x6f6c8430", "0x6f6c8330", "0x6f6df090", "0x6f6c8310", "0x6f6dde30", "0x6f6d5740"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f6cffa0", "0x6f6d1810", "0x6f6cabe0", "0x6f6dd650", "0x6f6c9520", "0x6f722980", "0x6f722f80"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f715110", "0x6f721870", "0x6f7425e0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f1978c0", "0x6f719180", "0x6f6f30c0", "0x6f197830", "0x6f6efab0"]}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f717820", "0x6f725e50", "0x6f6ecf00"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8280"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8430"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8330"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6df090"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8310"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6e951c"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6fe3c3"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6fe965"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6fe9e0"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6fe9e8"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f017a50"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f73f05f"}},
+    {"tool": "xrefs", "args": {"address": "0x6f72b160"}},
+    {"tool": "xrefs", "args": {"address": "0x6f727660"}},
+    {"tool": "xrefs", "args": {"address": "0x6f722f80"}},
+    {"tool": "xrefs", "args": {"address": "0x6f73f610"}},
+    {"tool": "xrefs", "args": {"address": "0x6f71d880"}}
+  ]
+}
