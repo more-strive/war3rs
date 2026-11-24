@@ -1469,4 +1469,9 @@
 - 打包：`b-run1..5.*`·`b-iso-run1..5.*`·`b-iso-sync2-1a505323.*`·
   `exe-relink-{A,B}.exe`·`exe-inplace-relink-{A,B}.exe`·`exe-iso-1a505323.exe`·
   `exe-prev-b8146ec7.exe`·`manifest.prev.txt`·`exe-*diff*.txt`。
-- 隔离树：`src-head-dab0939c/`（已同步至 `1a505323`；构建输入 670 文件）。
+- 隔离 HEAD 树 `src-head-dab0939c/` 收班已清理（可再生：构建输入=主目录盘面拷贝，
+  在途文件以 `git cat-file --filters` 还原；构建缓存 739MB）；留存样本包
+  `pkg-iso-dab0939c/`（exe=`f02a2a07…`）与 `pkg-iso-1a505323/`（exe=`4ad39158…`，
+  对账用同步构建），清单取自当时 run 记录。
+- 提交：`e6003061`（台账纯行尾归一 LF）+`989c1a51`（第 40 轮四文件）+本补记；
+  收班推送 `origin/main`。
