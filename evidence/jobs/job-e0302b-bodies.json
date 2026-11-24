@@ -1,0 +1,121 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f77b8e0",
+     "0x6f780f50",
+     "0x6f781fb0",
+     "0x6f784260",
+     "0x6f7d8170",
+     "0x6f77a1e0",
+     "0x6f125130",
+     "0x6f777810",
+     "0x6f77a1b0",
+     "0x6f77a5b0",
+     "0x6f77c080",
+     "0x6f6c3850",
+     "0x6f6cafc0",
+     "0x6f6cafe0",
+     "0x6f6cb020",
+     "0x6f77c280",
+     "0x6f777d60",
+     "0x6f77d290",
+     "0x6f77d460",
+     "0x6f885d60"
+    ]
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7d8170"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77b8e0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f780f50"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f781fb0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f784260"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77a1e0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f125130"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77c280"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f777d60"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77a1b0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77a5b0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77c080"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f77a1e0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f77b8e0"
+   }
+  }
+ ]
+}

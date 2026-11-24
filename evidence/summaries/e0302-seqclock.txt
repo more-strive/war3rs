@@ -1,0 +1,301 @@
+# e0302-seqclock.txt — E-0302 定点断言与摘录（parse_e0302_seqclock.py v1 产出）
+# 目标 Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（11 raw subject 逐份钉同值）
+
+PASS A1 CAnim ctor 含 vtable 直名
+PASS A1b ctor 清零 +0x58（undefined4* 指针算术 +0x16 元素=字节 0x58）
+PASS A1c ctor +0x48=1.0f（播放速率缺省）
+PASS A2 CAnimComplex_ ctor（基 ctor 0x80）
+PASS A3 CAnimData ctor（HANIMDATA 文档类）
+PASS B1 SetSequence 写 [+0x58]=state
+PASS B2 门 state<序列数 [+0xc]
+PASS B3 相位携带调用
+PASS B4 0x10 记录 +4 bit31 激活翻转
+PASS B5 b8e0 callers 全落 FUN_6f77a450 内
+PASS C1 挑选器含 rand()
+PASS C2 rand()/32767.0 缩放
+PASS C3 权重=0x8c 记录 +0x10 float
+PASS C4 b2d0 唯一 caller=FUN_6f77a450
+PASS C5 a450→b8e0 接线
+PASS C6 槽表 -1 门（无候选不选）
+PASS D1 0x6f77a489 宿主=FUN_6f77a450
+PASS D2 12fa10=选择请求包装（gate +0x98）
+PASS D3 12fa10 xrefs 空（rel32 口径）
+PASS E1 dt=(now−last)×常数
+PASS E2 回绕核实参=当前区间内时间+delta
+PASS E3 时间槽=[[CAnim+8]+state*0x10]
+PASS E4 bit0x80 支喂 dt 秒值给子记录族
+PASS E5 a340 取钟推进
+PASS E6 a4f0 显式时刻推进
+PASS F1 区间长=0x8c 记录 [1]−[0]
+PASS F2 非循环=bit31 停活
+PASS F3 循环=be00 回绕
+PASS F4 非循环旗标=0x8c 记录 +0xc bit0
+PASS F5 真模（负数安全）回绕式
+PASS G1 钟=全局 DAT_6fbdabe4
+PASS G2 钟写体
+PASS G3 钟写方含呈现环站 0x6f175584（FUN_6f175550）
+PASS G4 第二时刻源写体（游戏侧）
+PASS H1 sprite 旗标 bit0x20000 门
+PASS H2 →FUN_6f12ee90（取钟推进树走）
+PASS H3 bit0x40000 门
+PASS H4 →显式时刻 [0x6fbe3d70]
+PASS H5 →FUN_6f12faa0（显式时刻推进树走）
+PASS I1 0x6fb6a7a0=1.0f（dt 缩放恒 1）
+PASS I2 0x6fbee63c=0（全局旗标 OR 掩码静态零）
+PASS J1 12ee90 树走调 a340
+PASS J2 12ee90 callers 含 Draw 站/7637e0 站/帧树站
+PASS J3 Reset 置 last=now
+PASS J4 HANIMDATA→CAnim 工厂
+PASS K1 6f766dc0=流反序列化体（读原语×N）
+PASS K2 6f766f90=流反序列化体
+PASS K3 6f7d8170=字体解析（写 1 站假阳性）
+
+assertions 48/48 (fail=0)
+
+# —— 关键摘录（消费窗引据，不必回读 raw）——
+
+## EX1 FUN_6f780f50（CAnim ctor；+0x48=1.0f、+0x58=0、+0x54=param）
+```
+void FUN_6f780f50(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[1] = 0;
+  *in_ECX = CAnim::vftable;
+  in_ECX[2] = 0;
+  in_ECX[3] = 0;
+  in_ECX[4] = 0;
+  in_ECX[5] = 0;
+  in_ECX[6] = 0;
+  in_ECX[7] = 0;
+  in_ECX[8] = 0;
+  in_ECX[9] = 0;
+  in_ECX[10] = 0;
+  in_ECX[0xb] = 0;
+  in_ECX[0xc] = 0;
+  in_ECX[0xd] = 0;
+  in_ECX[0xe] = 0;
+  in_ECX[0xf] = 0;
+  in_ECX[0x10] = 0;
+  in_ECX[0x15] = param_1;
+  in_ECX[0x11] = 0;
+  in_ECX[0x12] = 0x3f800000;
+  in_ECX[0x13] = 0;
+  *(undefined1 *)(in_ECX + 0x16) = 0;
+  return;
+}
+```
+## EX2 FUN_6f77b8e0（SetSequence：写态+激活位+相位携带）核心行
+```
+  uint uVar7;
+    uVar7 = ~(param_2 >> 1) & 1;
+    iVar2 = *(int *)(uVar8 * 0x8c + *(int *)(in_EDX + 0x18));
+    bVar1 = *(byte *)(in_ECX + 0x58);
+    *(byte *)(in_ECX + 0x58) = param_1;
+    *(uint *)(iVar6 + 4) = (uVar4 + 1 ^ uVar4) & 0x7fffffff ^ uVar4;
+      *(uint *)(iVar6 + 4) = (uVar4 - 1 ^ uVar4) & 0x7fffffff ^ uVar4;
+    if ((uVar8 < *(uint *)(in_ECX + 0xc)) && (uVar7 != 0)) {
+        iVar6 = FUN_6f77a5b0(uVar8,(uint)bVar1);
+        if (((*puVar5 & 0x7fffffff) == 0) || ((uVar4 == uVar8 && (uVar7 != 0)))) {
+          *puVar5 = *puVar5 & 0x7fffffff;
+```
+## EX3 FUN_6f77a1e0（每帧推进；回绕核实参=区间内时间+delta）核心行
+```
+    fVar6 = (float)(param_1 - *(int *)(in_ECX + 0x4c)) * _DAT_6fb6a7a0;
+  *(int *)(in_ECX + 0x4c) = param_1;
+    if (*(float *)(in_ECX + 0x48) * fVar6 <= 0.0) {
+    *(int *)(in_ECX + 0x50) = iVar2;
+    piVar3 = (int *)((uint)*(byte *)(in_ECX + 0x58) * 0x10 + *(int *)(in_ECX + 8));
+    piVar5 = (int *)((uint)*(byte *)(in_ECX + 0x58) * 0x8c + *(int *)(in_EDX + 0x18));
+    iVar2 = FUN_6f77ba30(piVar5,piVar3,(*piVar3 - *piVar5) + *(int *)(in_ECX + 0x50));
+    *(undefined4 *)(in_ECX + 0x50) = 0;
+    fVar6 = fVar6 * 0.001;
+```
+## EX4 FUN_6f77ba30（回绕核）+ FUN_6f77be00（真模）
+```
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_6f77ba30(int *param_1,int *param_2,int param_3)
+
+{
+  uint uVar1;
+  bool bVar2;
+  int in_ECX;
+  int iVar3;
+  int in_EDX;
+  bool bVar4;
+  
+  uVar1 = param_2[1];
+  if ((uVar1 & 0x7fffffff) != 0) {
+    iVar3 = param_1[1] - *param_1;
+    bVar2 = false;
+    if (0.0 <= *(float *)(in_ECX + 0x48) * _DAT_6fb6a7a0) {
+      bVar4 = iVar3 <= param_3;
+    }
+    else {
+      bVar4 = param_3 < 0;
+    }
+    if (bVar4) {
+      if ((*(byte *)(param_1 + 3) & 1) != 0) {
+        param_2[1] = uVar1 | 0x80000000;
+      }
+      if (-1 < (int)uVar1) {
+        bVar2 = true;
+      }
+    }
+    else {
+      param_2[1] = uVar1 & 0x7fffffff;
+    }
+    if ((*(byte *)(param_1 + 3) & 1) == 0) {
+      iVar3 = FUN_6f77be00();
+    }
+    else if ((param_3 <= iVar3) && (iVar3 = param_3, param_3 < 0)) {
+      iVar3 = 0;
+    }
+    *param_2 = *param_1 + iVar3;
+    if (!bVar2) {
+      return 1;
+    }
+    if ((*(code **)(in_ECX + 0x3c) != (code *)0x0) &&
+       (iVar3 = (**(code **)(in_ECX + 0x3c))(), iVar3 == 0)) {
+      return 0;
+    }
+    if ((*(int *)(*(int *)(in_ECX + 8) + 8 + in_EDX * 0x10) != 0) &&
+       (iVar3 = (**(code **)(*(int *)(in_ECX + 8) + 8 + in_EDX * 0x10))(), iVar3 == 0)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+---
+int FUN_6f77be00(void)
+
+{
+  int in_ECX;
+  int in_EDX;
+  
+  if (in_EDX == 0) {
+    return 0;
+  }
+  if (-1 < in_ECX) {
+    return in_ECX % in_EDX;
+  }
+  return in_EDX - -in_ECX % in_EDX;
+}
+```
+## EX5 FUN_6f77b2d0（加权随机挑选器）核心行
+```
+  float local_8;
+  uVar8 = 0;
+  local_8 = *(float *)((uint)*(byte *)(in_ECX + 2) * 0x8c + 0x10 + iVar7);
+      uVar8 = uVar8 + 4;
+      local_8 = local_8 + *(float *)((uint)*pbVar3 * 0x8c + 0x10 + iVar7) +
+                *(float *)((uint)*pbVar1 * 0x8c + 0x10 + iVar7) +
+                *(float *)((uint)bVar5 * 0x8c + 0x10 + iVar7) +
+                *(float *)((uint)*pbVar2 * 0x8c + 0x10 + iVar7);
+      uVar8 = uVar8 + 1;
+      local_8 = local_8 + *(float *)((uint)*pbVar10 * 0x8c + 0x10 + iVar7);
+  iVar7 = rand();
+  uVar8 = (uint)*(byte *)(in_ECX + 2);
+  fVar11 = ((float)iVar7 * local_8) / 32767.0;
+  fVar4 = *(float *)(uVar8 * 0x8c + 0x10 + *in_EDX);
+    uVar8 = 0;
+        uVar8 = (uint)*(byte *)(*in_ECX + uVar9);
+        fVar4 = *(float *)(uVar8 * 0x8c + 0x10 + *in_EDX);
+```
+## EX6 FUN_6f182300（CSpriteUber_::Draw）advance 双门 asm 窗
+```
+0x6f182392: CALL 0x6f12fb80
+0x6f182397: MOV EAX, dword ptr [EDI + 0x28]
+0x6f18239a: MOV ECX, dword ptr [EDI + 0x20]
+0x6f18239d: TEST EAX, 0x20000
+0x6f1823a2: JZ 0x6f1823b7
+0x6f1823a4: CALL 0x6f12ee90
+0x6f1823a9: TEST EAX, EAX
+0x6f1823ab: JNZ 0x6f182425
+0x6f1823ad: POP EDI
+0x6f1823ae: XOR EAX, EAX
+0x6f1823b0: POP ESI
+0x6f1823b1: MOV ESP, EBP
+0x6f1823b3: POP EBP
+0x6f1823b4: RET 0x10
+0x6f1823b7: TEST EAX, 0x40000
+0x6f1823bc: JZ 0x6f1823d5
+0x6f1823be: MOV EDX, dword ptr [0x6fbe3d70]
+0x6f1823c4: CALL 0x6f12faa0
+0x6f1823c9: TEST EAX, EAX
+```
+## EX7 FUN_6f12fa10（选择请求包装；静态零引用）
+```
+undefined4 FUN_6f12fa10(void)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x98) == 0) {
+    Ordinal_465(3);
+    return 0;
+  }
+  uVar1 = FUN_6f77a450();
+  return uVar1;
+}
+```
+## EX8 FUN_6f7781c0（CAnim::Reset）
+```
+void FUN_6f7781c0(void)
+
+{
+  uint *puVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  uint uVar4;
+  int iVar5;
+  int iVar6;
+  
+  uVar3 = FUN_6f154930();
+  *(uint *)(in_ECX + 0x54) = *(uint *)(in_ECX + 0x54) & 0xffffffbe;
+  *(undefined4 *)(in_ECX + 0x4c) = uVar3;
+  if ((*(byte *)(in_ECX + 0x54) & 0x80) != 0) {
+    uVar2 = *(uint *)(in_ECX + 0x74);
+    uVar4 = 0;
+    if (uVar2 != 0) {
+      do {
+        *(undefined4 *)(*(int *)(in_ECX + 0x70) + uVar4 * 4) = 0;
+        uVar4 = uVar4 + 1;
+      } while (uVar4 < uVar2);
+    }
+    *(undefined8 *)(in_ECX + 0xcc) = 0;
+  }
+  iVar6 = *(int *)(in_ECX + 0xc);
+  if (iVar6 != 0) {
+    iVar5 = 0;
+    do {
+      puVar1 = (uint *)(iVar5 + 4 + *(int *)(in_ECX + 8));
+      *puVar1 = *puVar1 & 0x80000000;
+      puVar1 = (uint *)(iVar5 + 4 + *(int *)(in_ECX + 8));
+      *puVar1 = *puVar1 & 0x7fffffff;
+      *(undefined4 *)(iVar5 + 8 + *(int *)(in_ECX + 8)) = 0;
+      iVar6 = iVar6 + -1;
+      iVar5 = iVar5 + 0x10;
+    } while (iVar6 != 0);
+  }
+  *(undefined8 *)(in_ECX + 0x3c) = 0;
+  return;
+}
+```
+# —— 双跑比对（run1=入库 raw；run2=重投，逐 call 规范化摘要 sha256）——
+double a run1=420924cb72ff5bdd run2=420924cb72ff5bdd SAME (out-20261124161959-e0302a-resolve-vfoa.json)
+double b run1=fea566714bdab2ee run2=fea566714bdab2ee SAME (out-20261124162012-e0302b-bodies-qsyb.json)
+double c run1=5749d61b8990bdbc run2=5749d61b8990bdbc SAME (out-20261124162013-e0302c-resolve2-yc9m.json)
+double d run1=279c0d9aeab3548d run2=279c0d9aeab3548d SAME (out-20261124162014-e0302d-core-n8vj.json)
+double e run1=29d7c63f241711ef run2=29d7c63f241711ef SAME (out-20261124162014-e0302e-clock-iw6f.json)
+double f run1=8fac72f23c566def run2=8fac72f23c566def SAME (out-20261124162015-e0302f-seqload-lnyy.json)
+double g run1=79b2b3eb703bcacb run2=79b2b3eb703bcacb SAME (out-20261124162016-e0302g-final-n8jy.json)
+double h run1=262d937d68abd8db run2=262d937d68abd8db SAME (out-20261124162016-e0302h-resolve3-jlmi.json)
+double i run1=0f25fbbc48bea29f run2=0f25fbbc48bea29f SAME (out-20261124162017-e0302i-dword-lmet.json)
+double j run1=b3eb9e221684d9f0 run2=b3eb9e221684d9f0 SAME (out-20261124162017-e0302j-r4-nvtt.json)
+double k run1=ea355d4267a59267 run2=ea355d4267a59267 SAME (out-20261124162018-e0302k-timer2-xzjr.json)
+
