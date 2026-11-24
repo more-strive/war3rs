@@ -84,7 +84,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use war3::assetflow::decode_blp_bytes;
+use war3::assetflow::{decode_blp_bytes, AssetFlow};
 use war3::devchain::backend::{fullscreen_select, nearest_mode, ModePrefs, ModeRecord};
 use war3::entity_store::DooFamilyBands;
 use war3::frame_driver::{FrameDriver, FrameInput};
@@ -102,12 +102,16 @@ use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::prefs::RuntimePreferences;
-use war3::render::entity_model_source::{
-    DestructableModelTable, DoodadModelTable, UnitModelTable,
-};
+use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable, UnitModelTable};
 use war3::render::frame3d::WorldModels;
 use war3::render::game_frame::TerrainFace;
-use war3::render::terrain_gpu::TerrainGpu;
+use war3::render::terrain_art::TerrainTextureAssembly;
+use war3::render::terrain_geoset::{
+    build_terrain_geoset, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow,
+    TerrainGeoset,
+};
+use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
+use war3::render::terrain_geoset_source::corner_grid_from_w3e;
 use war3::render::terrain_mesh::TileLayout;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::wgpu;
@@ -1020,13 +1024,109 @@ fn finish_run(
 }
 
 // ---------------------------------------------------------------------------
+// 地面游程带（Terrain geoset）装配面（w42 第②轮 W3 入口；E-0300 增补三 J/
+// 增补四 O+第①轮逐角坐标真值链；零新 REA job）
+// ---------------------------------------------------------------------------
+
+/// Geoset CPU 面（构建体产物+纹理载荷；结构化声明域见各字段注）。
+struct GeosetFaceCpu {
+    /// 游程带构建体（E-0300 增补三 J 转录）。
+    geoset: TerrainGeoset,
+    /// tile 纹理载荷（Terrain.slk dir/file→BLP——E-0252 ①链；槽序=tileset_ids）。
+    payloads: Vec<war3::render::terrain_art::TerrainTexturePayload>,
+    /// 顶视正交验证面视图（原点=四段序矩阵的显式声明域——帧相机=结构化拒，
+    /// 见 frame3d `TerrainLayer::Geoset` 文档）。
+    view: GeosetRasterView,
+}
+
+/// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
+///
+/// 声明输入（注册表口径，E-0300 增补四未闭域）：特殊格=∅〔谓词链
+/// `SpecialCellPredicate` 沿留〕、变体旗=全 false〔`TileVariantFlagSource`
+/// 沿留〕、P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=
+/// w3e tileset_ids 序〔`TileTableLetterPath` 对合沿留〕。cliff/water 角
+/// 高 nibble=普通角形（装载钳制+FUN_6f741980 终段 0xe0 支；重建支=
+/// `CliffWaterNibbleRebuild` 沿留）。
+fn build_geoset_cpu(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<GeosetFaceCpu, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let grid = corner_grid_from_w3e(
+        data.width,
+        data.height,
+        origin,
+        data.tileset_ids.len(),
+        &data.tiles,
+    )
+    .map_err(|e| format!("corner grid: {e}"))?;
+    let tiles: Vec<GroundTileRow> = data
+        .tileset_ids
+        .iter()
+        .map(|&id| GroundTileRow {
+            id,
+            variant_flag: false,
+        })
+        .collect();
+    let cells = (data.width - 1) as usize * (data.height - 1) as usize;
+    let geoset = build_terrain_geoset(&GeosetBuildInput {
+        grid: &grid,
+        tiles: &tiles,
+        special_cells: &vec![false; cells],
+        uv_shift: 0,
+    })
+    .map_err(|e| format!("geoset build: {e}"))?;
+    let asm = TerrainTextureAssembly::from_reader(data, read);
+    let errs = asm.errors();
+    if !errs.is_empty() {
+        return Err(format!("tile textures incomplete: {errs:?}"));
+    }
+    let payloads = asm.uploadable();
+    Ok(GeosetFaceCpu {
+        view: GeosetRasterView {
+            origin: [origin.0, origin.1],
+            pixels_per_cell: 16,
+        },
+        geoset,
+        payloads,
+    })
+}
+
+/// Geoset GPU 面构建（格式绑定；混合档=`GeosetBlendPlan::e0300_o`〔增补四 O
+/// 表钉值〕；采样器=生产契约 `storm406_bits=0x4e`〔入口既有声明先例，
+/// E-0252 ③公式显式入参〕；矩阵=顶视正交验证面）。
+fn build_geoset_gpu(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    format: wgpu::TextureFormat,
+    face: &GeosetFaceCpu,
+) -> Result<TerrainGeosetGpu, String> {
+    let vp = face.view.view_proj(&face.geoset);
+    TerrainGeosetGpu::new(
+        device,
+        queue,
+        &face.geoset,
+        format,
+        &face.payloads,
+        &GeosetBlendPlan::e0300_o(),
+        GeosetSampler::Terrain {
+            storm406_bits: 0x4e,
+        },
+        &vp,
+    )
+    .map_err(|e| format!("geoset gpu: {e}"))
+}
+
+// ---------------------------------------------------------------------------
 // 无头模式：固定帧驱动 + 末帧一次离屏呈现
 // ---------------------------------------------------------------------------
 
 fn run_headless(
     mut driver: FrameDriver<ClientHost>,
     mut hud: HudRuntime,
-    terrain_face: Option<TerrainFace>,
+    geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
     mut world_scene: Option<WorldScene>,
     args: &Args,
@@ -1123,11 +1223,19 @@ fn run_headless(
                 view_formats: &[],
             });
             let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=覆盖层优先（E-0298
-            // 消费刀②——wpm 装载字节源子格域；「原版路径显示外观」声明
-            // 前置=两网格桥接+类实参沿留），覆盖层缺席=诊断管线回退（边界
-            // 声明沿 render_game_frame）；世界模型层=实体驱动多实例
-            // （E-0249 面①消费——每唯一模型一渲染器+逐实例世界矩阵）。
+            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=地面游程带主路径
+            // （w42 第②轮 W3 入口——E-0300 增补四契约六输入闭面承载；诊断
+            // 编码退役=构建失败不回落诊断管线，显式结构化行）；覆盖层=
+            // 纯色路径显示叠层（E-0298 消费刀②——E-0268 四段序 ①→③）；
+            // 世界模型层=实体驱动多实例（E-0249 面①消费——每唯一模型一
+            // 渲染器+逐实例世界矩阵）。
+            let geoset_gpu = geoset_face
+                .as_ref()
+                .map(|f| {
+                    build_geoset_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, f)
+                })
+                .transpose()
+                .expect("geoset gpu 构建不应失败（CPU 面已过校验）");
             let overlay_gpu = overlay_face.as_ref().map(|o| {
                 TerrainOverlayGpu::new(
                     &gfx.device,
@@ -1140,24 +1248,25 @@ fn run_headless(
                 )
                 .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
             });
-            let terrain_gpu = (overlay_gpu.is_none() && terrain_face.is_some()).then(|| {
-                TerrainGpu::new(
-                    &gfx.device,
-                    &gfx.queue,
-                    &terrain_face.as_ref().unwrap().mesh,
-                    wgpu::TextureFormat::Rgba8Unorm,
-                )
-                .expect("地形管线构建（mesh 已过结构层+网格双校验）")
-            });
+            let terrain = match (&geoset_gpu, &overlay_gpu) {
+                // 地面游程带主路径（w42 第②轮 W3 入口；诊断编码退役——
+                // 无 geoset 不回落诊断管线）。headless 面=非元组 Option。
+                (Some(g), Some(o)) => TerrainLayer::Geoset {
+                    ground: g,
+                    overlay: Some(o),
+                },
+                (None, Some(o)) => TerrainLayer::Overlay(o),
+                (Some(g), None) => TerrainLayer::Geoset {
+                    ground: g,
+                    overlay: None,
+                },
+                (None, None) => TerrainLayer::None,
+            };
             let mut world_gpu = world_scene.as_ref().and_then(|s| {
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
             let frame = RenderFrame {
-                terrain: match (&overlay_gpu, &terrain_gpu) {
-                    (Some(o), _) => TerrainLayer::Overlay(o),
-                    (None, Some(t)) => TerrainLayer::Diagnostic(t),
-                    (None, None) => TerrainLayer::None,
-                },
+                terrain,
                 model: ModelSlot::Absent,
                 world_models: world_gpu.as_mut().map(|w| {
                     let WorldModelsGpu {
@@ -1406,17 +1515,16 @@ struct ClientApp {
     cache: HudTextureCache,
     /// GPU 侧纹理（epoch 对齐；表变→全量重传）。
     gpu_textures: Option<(u64, Vec<wgpu::Texture>)>,
-    /// 地形 CPU 面（真实地图 w3e；real_main 2.5 装配，None=装配失败降级
-    /// HUD-only）。
-    terrain_face: Option<TerrainFace>,
     /// 覆盖层 CPU 面（真实地图 wpm 装载字节源；E-0298 消费刀②——对局
     /// 呈现=覆盖层优先，None=地图无 wpm/维度依赖缺席→诊断地形回退）。
     overlay_face: Option<OverlayFace>,
+    /// 地面游程带 CPU 面（w42 第②轮 W3 入口；None=装配失败=SCENE-GEOSET
+    /// 结构化行，不回落诊断管线）。
+    geoset_face: Option<GeosetFaceCpu>,
     /// 世界场景 CPU 面（实体驱动；real_main 3.0 装配，None=域装载失败）。
     world_scene: Option<WorldScene>,
-    /// 地形 GPU 管线（格式绑定；surface 格式变化→重建——frame3d 前置检
-    /// 会拒失配，重建先行）。
-    terrain_gpu: Option<(wgpu::TextureFormat, TerrainGpu)>,
+    /// 地面游程带 GPU 管线（格式绑定；E-0300 增补四契约承载）。
+    geoset_gpu: Option<(wgpu::TextureFormat, TerrainGeosetGpu)>,
     /// 覆盖层 GPU 管线（同上格式绑定；E-0298 消费刀②）。
     overlay_gpu: Option<(wgpu::TextureFormat, TerrainOverlayGpu)>,
     /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
@@ -1448,7 +1556,7 @@ impl ClientApp {
     fn new(
         driver: FrameDriver<ClientHost>,
         hud: HudRuntime,
-        terrain_face: Option<TerrainFace>,
+        geoset_face: Option<GeosetFaceCpu>,
         overlay_face: Option<OverlayFace>,
         world_scene: Option<WorldScene>,
         args: &Args,
@@ -1465,10 +1573,10 @@ impl ClientApp {
             frame3d: None,
             cache: HudTextureCache::default(),
             gpu_textures: None,
-            terrain_face,
+            geoset_face,
             overlay_face,
             world_scene,
-            terrain_gpu: None,
+            geoset_gpu: None,
             overlay_gpu: None,
             world_gpu: None,
             cadence: WallCadence::new(),
@@ -1589,8 +1697,8 @@ impl ClientApp {
         // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
         // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
         let view_format = view.texture().format();
-        // 覆盖层 GPU（E-0298 消费刀②——覆盖层优先承载对局地形面；
-        // None=地图无 wpm→诊断地形回退，双链互斥不叠加）。
+        // 覆盖层 GPU（E-0298 消费刀②——纯色路径显示叠层；Geoset 主路径在
+        // 其上叠加=E-0268 四段序 ①→③）。
         if let Some(o) = self.overlay_face.as_ref() {
             let rebuild = !self
                 .overlay_gpu
@@ -1612,20 +1720,15 @@ impl ClientApp {
                 ));
             }
         }
-        if let Some(t) = self.terrain_face.as_ref() {
+        if let Some(f) = self.geoset_face.as_ref() {
             let rebuild = !self
-                .terrain_gpu
+                .geoset_gpu
                 .as_ref()
-                .is_some_and(|(f, _)| *f == view_format)
-                && self.overlay_gpu
-                    .as_ref()
-                    .is_none_or(|(f, _)| *f != view_format);
+                .is_some_and(|(fmt, _)| *fmt == view_format);
             if rebuild {
-                self.terrain_gpu = Some((
-                    view_format,
-                    TerrainGpu::new(&gfx.device, &gfx.queue, &t.mesh, view_format)
-                        .expect("地形管线构建（mesh 已过双校验）"),
-                ));
+                let gpu = build_geoset_gpu(&gfx.device, &gfx.queue, view_format, f)
+                    .expect("geoset gpu 构建（CPU 面已过校验）");
+                self.geoset_gpu = Some((view_format, gpu));
             }
         }
         if let Some(scene) = self.world_scene.as_ref() {
@@ -1649,10 +1752,14 @@ impl ClientApp {
             .frame3d
             .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
         frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
-        let terrain_layer = match (self.overlay_gpu.as_ref(), self.terrain_gpu.as_ref()) {
-            // 覆盖层优先（E-0298 消费刀②；覆盖层缺席=诊断回退）。
-            (Some((_, o)), _) => TerrainLayer::Overlay(o),
-            (None, Some((_, t))) => TerrainLayer::Diagnostic(t),
+        let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {
+            // 地面游程带主路径+覆盖层叠层（w42 第②轮 W3 入口；诊断编码
+            // 退役——无 geoset 不回落诊断管线）。
+            (Some((_, g)), overlay) => TerrainLayer::Geoset {
+                ground: g,
+                overlay: overlay.map(|(_, o)| o),
+            },
+            (None, Some((_, o))) => TerrainLayer::Overlay(o),
             (None, None) => TerrainLayer::None,
         };
         let world_models = self
@@ -1807,7 +1914,7 @@ impl ApplicationHandler for ClientApp {
         self.gfx.take();
         self.frame3d.take();
         self.gpu_textures.take();
-        self.terrain_gpu.take();
+        self.geoset_gpu.take();
         self.world_gpu.take();
     }
 }
@@ -1815,7 +1922,7 @@ impl ApplicationHandler for ClientApp {
 fn run_windowed(
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
-    terrain_face: Option<TerrainFace>,
+    geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
     world_scene: Option<WorldScene>,
     args: &Args,
@@ -1839,7 +1946,7 @@ fn run_windowed(
     let mut app = ClientApp::new(
         driver,
         hud,
-        terrain_face,
+        geoset_face,
         overlay_face,
         world_scene,
         args,
@@ -2085,6 +2192,55 @@ fn real_main() -> i32 {
             None
         }
     };
+    // 2.5c 地面游程带 CPU 面（w42 第②轮 W3 入口；E-0300 增补三 J/增补四
+    //     契约+第①轮逐角坐标真值链）。声明输入（注册表口径）：特殊格=∅/
+    //     变体旗=false/P=64/tile 表=tileset_ids 序/cliff-water 角=普通角形。
+    //     纹理=Terrain.slk dir/file→BLP（E-0252 ①链，覆盖序级联）；纹理不
+    //     完整=结构化失败（不白垫）。诊断编码退役：geoset 缺席/失败不回落
+    //     诊断管线（SCENE-GEOSET-UNRESOLVED 显式行）。
+    let geoset_face = {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=asset-flow error={e}");
+                None
+            }
+        };
+        let terrain_ref = terrain_face.as_ref();
+        match (terrain_ref, flow.as_mut()) {
+            (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
+                Ok(f) => {
+                    println!(
+                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} declared=special0,flagsA,p64",
+                        f.geoset.blocks.len(),
+                        f.geoset.slots.len(),
+                        f.geoset.emissions.len(),
+                        f.geoset.cell_cols,
+                        f.geoset.cell_rows,
+                        f.geoset.p,
+                    );
+                    Some(f)
+                }
+                Err(e) => {
+                    println!("SCENE-GEOSET-UNRESOLVED reason={e}");
+                    None
+                }
+            },
+            (None, _) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-terrain-face");
+                None
+            }
+            (_, None) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-asset-flow");
+                None
+            }
+        }
+    };
     // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
     //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
     //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——
@@ -2259,7 +2415,7 @@ fn real_main() -> i32 {
         run_headless(
             driver,
             hud,
-            terrain_face,
+            geoset_face,
             overlay_face,
             world_scene,
             &args,
@@ -2271,7 +2427,7 @@ fn real_main() -> i32 {
         run_windowed(
             driver,
             hud,
-            terrain_face,
+            geoset_face,
             overlay_face,
             world_scene,
             &args,

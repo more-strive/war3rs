@@ -651,3 +651,48 @@ R28 班并行）与菜单域（复验窗并行）。开工复核：Game.dll e04d
   PATH="/d/c-migrated/.cargo/bin:$PATH"`。②工作树含战斗 R28 班在途改动
   （battle 台账/EVIDENCE/TRACKS/e0257.md）——本窗 EVIDENCE/TRACKS 行与其
   零重叠，提交走 HEAD+仅本窗增量 blob。
+
+### w42 第②轮（2026-11-24）＝消费刀：W3 入口接线（game_client 对局入口接地面游程带+诊断退役）
+
+- **证据契约（写码窗只认 e0300.md「W3 入口落码契约」段+增补四 K/L/M/N/O；零新 job）**：
+  - 六输入闭面承载：①四带绘制形（fmt=混合档：O 班表钉值 src={1,0x302,0x302,0x302}/
+    dst={0,0x303,0x303,0x1} 与 E-0234 m 表 `BLEND_SRC/DST_E0234` **同表互证**——
+    fmt0=glDisable(GL_BLEND)≡BlendModeE0234::Opaque、fmt2=(SRC_ALPHA,
+    ONE_MINUS_SRC_ALPHA)≡::Alpha）；②三容器生产（0x1c+0x4c(+0x34/+0x44)=Q 班闭；
+    +0x24 法线=未决①结构化缺口不阻塞）；③双 nibble（K 班闭：高=ctx+0xf4 句柄
+    表下标+哨兵 0xe0/0xf0+变体=byte9>>5）；④逐角坐标（P 班闭+第①轮重写）；
+    ⑤L/R/S（L 班闭）；⑥双装载路径（M 班闭）。
+  - **注册表重映射**（GEOSET_UNSUPPORTED 15 项→按增补四未决 1..5+K 残余）：
+    - 销案 2：LowCliffCornerKind（L 班 FUN_6f727010 asm 钉）、FmtApplication
+      （O 班表钉值）。
+    - 改述 5：CornerTileClassifier→CliffWaterNibbleRebuild（K 班判别/值公式
+      asm 在档；**序依赖重建**〔水支读已重建邻角 rec+8 高 nibble〕+ref 行
+      fourCC=FUN_6f6c8280 列映射未证——CliffTypes.slk 列序（零桥 PE 直读：12 列）
+      +字段名表 6fa515c0（field5=groundTile/field6=upperTile）钉值在案）；TileTableLetterPath→
+      改述（M 班展开序钉；表内容↔w3e nibble 对合未逐）；UvParamRuntime→改述
+      （N 班 getter 体级闭=设备 +0xd4；运行期值未证）；CliffTypeHeight→改述
+      （'S' 三档钉值 {32,96,64}=L 班；full_z 单记录形未接 3×3 邻域上下文）；
+      NoGroundGateWriter→改述（装载态 bit3=0=FUN_6f73d9f0 构造清 0xd6 有据；
+      运行期置位方沿留）。
+    - 新增 4（增补四未决）：SlotNormalFill（0x4c 游程槽 +0x24 法线填充方）、
+      LayerTableLoad（层表 +0x154/+0x158 写方）、BindBlockB08（b08 语义+
+      DAT_6fb6a4f4 写方）、WaterGeom（FUN_6f712950 判读+6f720b00/6f729b80 细节）。
+    - 保留 7+1：ConvPath/SortedListPath/InlineEntryBand/CliffBand/WaterBand/
+      LayerRingBand/VisibilityOrder+TileVariantFlagSource（改述：6f6fe930=纹理
+      对解析器判读在档、返回值数值语义未证）。
+  - **诊断编码退役声明**：对局入口 terrain 选择=Geoset 主路径（成功→
+    `Geoset{ground, overlay}` 四段序 ①→③）；构建失败=SCENE-GEOSET-FAILED/
+    ABSENT 结构化行+**不回落 Diagnostic 管线**（`TerrainLayer::Diagnostic`
+    枚举保留〔测试面〕、对局入口退役）。
+- **验收输入/预期**：
+  1. `render_terrain_geoset_source`（新套件）：三图 GeosetSource::from_w3e→
+     build→oracle——position.z 升级 full_z（cliff 门 'H'/'R')+normal=第①轮
+     法线刷新环 vs w41 声明输入（z=flat+level、normal=(0,0,1)）——**顶视
+     oracle/GPU 帧 xy 不变 ⇒ w41 三图帧哈希钉值保持**（621ad552…/7b2bc8f7…/
+     33b7bc06…——位级回归锚：decode==origin+128×col/row 已在第①轮测试位级
+     断言）；特殊格=∅/P=64/变体旗 A=全 false 维持声明口径。
+  2. game_client 入口（headless 末帧）：SCENE-GEOSET 行（blocks/emissions/
+     cliff-water-cells 审计）+PRESENTED terrain=1；三图 smoke（BootyBay）。
+  3. 全量 `war3rs.ps1 test` 绿。
+- **验证（正式验收线）**：`./war3rs.ps1 test` **EXIT=0、2885/0、286 套件零 LNK1104**（CARGO_TARGET_DIR=target2 定向）。全量含本刀新套件 render_terrain_geoset_source 5/5+terrain_normal_e0298 重写 6/6+game_client_entry e2e 7/7+真档 BootyBay headless smoke EXIT=0（SCENE-GEOSET blocks=1152/slots=3929/emissions=2777 与 w41 结构锚一致；PRESENTED terrain=1）。
+- **环境事件（target2 换目录根因，归用户域）**：旧 `target/` 产物中发现 **202 个"墓碑" exe**（360 安全卫士 10:17-10:18 批量隔离：getsize=0/句柄锁死/rm·mv·Get-Item 全 Permission denied；探测脚本在 .local/w42r1/ 无入仓件）——workspace 形态复用旧 metadata hash 文件名必撞 LNK1104，且失败集逐轮随机不收敛（每轮 5~8 个、前轮已过的后轮再败）。`-p` 单建形态因 feature unification 指纹不同链新文件名可绕，但与 workspace 轮产物不兼容（不递减）。**CARGO_TARGET_DIR=target2 换目录后一次全链通过**。在档口径「LNK1104 根因=360+Defender 双杀软零排除，治本加白仍待用户手动」——本轮实证其形态升级（隔离墓碑化），加白建议面=`target*/debug/deps/*.exe`。target2 留存（磁盘增量~40G），用户可裁定回收。
