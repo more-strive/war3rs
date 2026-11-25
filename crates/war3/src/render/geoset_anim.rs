@@ -40,6 +40,10 @@ pub const GSEQ_NONE: u32 = 0xffff_ffff;
 /// 同源恒等白=FUN_6f12ae10 dword0/1=0xffffffff）。
 pub const FRAME_BYTE_DEFAULT: u8 = 255;
 
+/// 色基 RGB 缺省恒等白（E-0303 事实①：FUN_6f12ae10 dword0=0xffffffff 的
+/// RGB 分量；无 GEOA/无色记录部件持此值）。
+pub const COLOR_RGB_DEFAULT: [u8; 3] = [255, 255, 255];
+
 /// 色基三分量量化（E-0303 事实①：`FUN_6f77b7a0` 对 KGAC 采样逐分量同式
 /// `clamp[0,1]→(v*255+512)>>14`）——与 [`visibility_byte`] 同一公式
 /// （引擎共用 FUN_6f77c440 形位型量化）。KGAC 休眠路径用（菜单语料
@@ -57,11 +61,15 @@ pub fn visibility_byte(alpha: f32) -> u8 {
     ((alpha.clamp(0.0, 1.0) * 255.0 + 512.0).to_bits() >> 14) as u8
 }
 
-/// 单部件 GEOA alpha 源（静态值+可选 KGAO 轨）。
+/// 单部件 GEOA alpha 源（静态值+可选 KGAO 轨）+色基 RGB 源。
 #[derive(Debug, Clone, PartialEq)]
 pub struct GeosetAlpha {
     pub static_alpha: f32,
     pub track: Option<KeyTrackF32>,
+    /// 色基 RGB 源（E-0303 运行期注记：静态色施加实测——flags&0x2 色记录
+    /// 形 ⇒ Some(逐分量量化)；无色记录=None=缺省白）。A 不入此（基.A 走
+    /// 缺省 1.0 单路施加政策）。
+    pub base_rgb: Option<[u8; 3]>,
 }
 
 /// 模型级可见度表（部件序=`ModelMesh::parts` 序）。
@@ -88,6 +96,15 @@ impl GeosetAlphaTable {
                     .map(|a| GeosetAlpha {
                         static_alpha: a.alpha,
                         track: a.alpha_track.clone(),
+                        base_rgb: if a.flags & 0x2 != 0 {
+                            Some([
+                                quantize_byte(a.color[0]),
+                                quantize_byte(a.color[1]),
+                                quantize_byte(a.color[2]),
+                            ])
+                        } else {
+                            None
+                        },
                     })
             })
             .collect();
@@ -183,6 +200,15 @@ impl GeosetAlphaTable {
     /// 可见度字节（E-0235 事实㉗量化）；无 alpha 源=None。
     pub fn byte_at(&self, part: usize, seq: usize, t_ms: f32) -> Option<u8> {
         self.alpha_at(part, seq, t_ms).map(visibility_byte)
+    }
+
+    /// 部件色基 RGB（E-0303 运行期注记：静态色施加实测——flags&0x2 色记录
+    /// 逐分量量化；无源/无色记录=[`COLOR_RGB_DEFAULT`] 恒等白）。
+    pub fn base_color_at(&self, part: usize) -> [u8; 3] {
+        match self.parts.get(part) {
+            Some(Some(src)) => src.base_rgb.unwrap_or(COLOR_RGB_DEFAULT),
+            _ => COLOR_RGB_DEFAULT,
+        }
     }
 
     /// 绘制门（E-0274 事实③④：帧字节≠0）。无 alpha 源=[`FRAME_BYTE_DEFAULT`]

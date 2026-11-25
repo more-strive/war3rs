@@ -254,6 +254,29 @@ fn synthetic_sequence_scoped_alpha() {
     let table = GeosetAlphaTable::build(&model, &[0, 1, 2, 3, 4, 5]);
     assert_eq!(table.len(), 6);
 
+    // 色基 RGB（E-0303 运行期注记消费）：flags&0x2 色记录形=逐分量量化；
+    // 无色记录/无 GEOA=缺省恒等白。
+    model.geoset_animations.push(GeosetAnimation {
+        alpha: 1.0,
+        flags: 0x2,
+        color: [0.5, 1.0, 0.0],
+        geoset_id: 6,
+        color_track: None,
+        alpha_track: None,
+    });
+    let colored = GeosetAlphaTable::build(&model, &[6, 5]);
+    assert_eq!(
+        colored.base_color_at(0),
+        [127, 255, 0],
+        "静态色量化 floor 级（0.5→127，同 visibility_byte 锚）"
+    );
+    assert_eq!(colored.base_color_at(1), [255, 255, 255], "无记录=缺省白");
+    assert_eq!(
+        table.base_color_at(0),
+        [255, 255, 255],
+        "flags=0 件=缺省白（语料域 flags=0 全白锚）"
+    );
+
     // Loop 序列 [0,1000)：帧内时间=真模。
     assert_eq!(table.sequence_frame_time(0, 1_500.0), Some(500.0));
     // gs0（hold）：帧A=时刻≤t 的末帧——t<500 取键(0)=0 隐藏；t=500 取
@@ -366,6 +389,31 @@ fn menu_corpus_kgac_zero_anchor() {
             assert!(
                 is_white(&dome.color),
                 "穹顶 gs14 静态色=白（无 tint，第 44 轮读数一致性互证）"
+            );
+            // 色基 RGB 锚（E-0303 运行期注记消费）：gs5 蓝静态色量化=
+            // [128,203,253]——文件 f32 略低于十进制 129/255 等，floor 级
+            // 量化的真值（引擎 FUN_6f77b7a0 同式 f32 运算逐位等价）；
+            // 穹顶=白。
+            let tbl = GeosetAlphaTable::build(&m, &[5, 14]);
+            assert_eq!(
+                tbl.base_color_at(0),
+                [128, 203, 253],
+                "gs5 静态色量化锚（f32 floor 真值）"
+            );
+            assert_eq!(tbl.base_color_at(1), [255, 255, 255], "穹顶=白");
+        }
+        if i == 3 || i == 5 {
+            // TL_V1 gs4 / TR_V1 gs0：193 灰（运行期探针条目实测对合件）。
+            let rec = m
+                .geoset_animations
+                .iter()
+                .find(|a| a.flags & 0x2 != 0 && !is_white(&a.color))
+                .expect("角层色记录件在档");
+            let tbl = GeosetAlphaTable::build(&m, &[rec.geoset_id]);
+            assert_eq!(
+                tbl.base_color_at(0),
+                [193, 193, 193],
+                "角层 193 灰锚（=运行期条目实测，[{arc}]）"
             );
         }
     }

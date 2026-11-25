@@ -522,6 +522,9 @@ struct Uniforms {
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
+// 逐部件色基 RGB（已归一 /255；E-0303 运行期注记=静态色施加实测，
+// 缺省白=恒等——GL_MODULATE 语义）。
+@group(0) @binding(3) var<uniform> base_col: vec4f;
 @group(0) @binding(1) var tex: texture_2d<f32>;
 @group(0) @binding(2) var samp: sampler;
 
@@ -543,19 +546,20 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // E-0274 事实③调制消费（**写方 E-0303①② 已闭**）：终色=texel ×
-    // pass_color(基色,标量,帧字节)——色基条目缺省=FUN_6f12ae10 恒等白、
-    // 标量四环族零写方=恒 0xff（E-0303①）、帧字节=FUN_6f77c440 KGAO 量化
-    // （本仓消费=render::geoset_anim 表）；菜单语料 KGAC 全域零轨⇒色基
-    // 全部件恒等白（消费刀语料锚）⇒调制因子 1.0=纹理原样。
-    // 旧「深度灰阶 ramp」零证据占位已退役（2026-11-20 消费刀——屏幕级
-    // 像素对拍定谳其为菜单偏暗/平色主根因）。alpha=纹理 alpha；alpha
-    // 测试=GL_GREATER 语义（a<=ref 丢弃——E-0234 m2 与混合同门启用）。
+    // E-0274 事实③调制消费（**写方 E-0303①② 已闭+运行期注记=静态色施加
+    // 实测**）：终色 RGB=texel × 基色（uniform 逐部件注入）——色基条目
+    // 缺省=FUN_6f12ae10 恒等白、标量四环族零写方=恒 0xff（E-0303①）；
+    // 菜单语料 KGAC 零轨、**GEOA 静态色（flags&0x2）施加进条目 RGB**
+    // （运行期：TL/TR 色记录件条目=193 灰=0.7569×255）⇒ 基色=静态色量化
+    // 或缺省白；帧字节=FUN_6f77c440 KGAO 量化（本仓消费=render::geoset_anim
+    // 表，经绘制门单路施加）。alpha=纹理 alpha（基.A 单路施加政策）；
+    // alpha 测试=GL_GREATER 语义（a<=ref 丢弃——E-0234 m2 与混合同门启用）。
+    // 旧「深度灰阶 ramp」零证据占位已退役（2026-11-20 消费刀）。
     let texel = textureSample(tex, samp, in.uv);
     if (texel.a <= u.alpha_ref) {
         discard;
     }
-    return vec4f(texel.rgb, texel.a);
+    return vec4f(texel.rgb * base_col.rgb, texel.a);
 }
 "#;
 
@@ -573,6 +577,9 @@ pub struct Model3dRenderer {
     mode_uniforms: Vec<wgpu::Buffer>,
     /// 部件剥位混合档（与 `part_ranges` 同序——部件→管线解引用）。
     part_modes: Vec<u32>,
+    /// 逐部件色基 RGB uniform 缓冲（16B [r,g,b,1.0]×f32 已归一；E-0303
+    /// 运行期注记=静态色施加实测，缺省白=恒等；与 `part_ranges` 同序）。
+    part_colors: Vec<wgpu::Buffer>,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
@@ -698,6 +705,18 @@ impl Model3dRenderer {
                     binding: 2,
                     visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    // 逐部件色基 RGB（E-0303 运行期注记：静态色施加实测——
+                    // GL_MODULATE 语义 texel.rgb×基色；缺省白=恒等）。
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
                     count: None,
                 },
             ],
@@ -961,7 +980,33 @@ impl Model3dRenderer {
         let mut part_ranges = Vec::new();
         let mut part_binds = Vec::new();
         let mut part_tex_views = Vec::new();
-        for (part, &pmode) in mesh.parts.iter().zip(&part_modes) {
+        // 逐部件色基 RGB 缓冲（E-0303 运行期注记=静态色施加实测；
+        // GL_MODULATE 语义=texel×基色，缺省白恒等）。
+        let part_colors: Vec<wgpu::Buffer> = mesh
+            .parts
+            .iter()
+            .enumerate()
+            .map(|(i, _)| {
+                let rgb = mesh.geoset_alpha.base_color_at(i);
+                let mut bytes = Vec::with_capacity(16);
+                for v in [
+                    rgb[0] as f32 / 255.0,
+                    rgb[1] as f32 / 255.0,
+                    rgb[2] as f32 / 255.0,
+                    1.0f32,
+                ] {
+                    bytes.extend_from_slice(&v.to_le_bytes());
+                }
+                make_buffer(
+                    device,
+                    queue,
+                    "war3-model3d-part-col",
+                    wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    &bytes,
+                )
+            })
+            .collect();
+        for (part_i, (part, &pmode)) in mesh.parts.iter().zip(&part_modes).enumerate() {
             let view = match part.texture_slot {
                 Some(s) => tex_views.get(s).unwrap_or(&white_view),
                 None => &white_view,
@@ -988,6 +1033,10 @@ impl Model3dRenderer {
                         binding: 2,
                         resource: wgpu::BindingResource::Sampler(&sampler),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: part_colors[part_i].as_entire_binding(),
+                    },
                 ],
             }));
         }
@@ -999,7 +1048,7 @@ impl Model3dRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mk_instance_bg = |view: &wgpu::TextureView| {
+        let mk_instance_bg = |view: &wgpu::TextureView, color: &wgpu::Buffer| {
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-model3d-inst-bg"),
                 layout: &bgl,
@@ -1020,11 +1069,18 @@ impl Model3dRenderer {
                         binding: 2,
                         resource: wgpu::BindingResource::Sampler(&sampler),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: color.as_entire_binding(),
+                    },
                 ],
             })
         };
-        let instance_binds: Vec<wgpu::BindGroup> =
-            part_tex_views.iter().map(&mk_instance_bg).collect();
+        let instance_binds: Vec<wgpu::BindGroup> = part_tex_views
+            .iter()
+            .zip(&part_colors)
+            .map(|(view, color)| mk_instance_bg(view, color))
+            .collect();
         Self {
             bgl,
             vertex_buffer,
@@ -1039,6 +1095,7 @@ impl Model3dRenderer {
             bind_pose: mesh.vertices.clone(),
             vertex_nodes,
             format,
+            part_colors,
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
@@ -1265,7 +1322,8 @@ impl Model3dRenderer {
             self.instance_binds = self
                 .part_tex_views
                 .iter()
-                .map(|view| {
+                .zip(&self.part_colors)
+                .map(|(view, color)| {
                     self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                         label: Some("war3-model3d-inst-bg"),
                         layout: &self.bgl,
@@ -1285,6 +1343,10 @@ impl Model3dRenderer {
                             wgpu::BindGroupEntry {
                                 binding: 2,
                                 resource: wgpu::BindingResource::Sampler(sampler),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 3,
+                                resource: color.as_entire_binding(),
                             },
                         ],
                     })
