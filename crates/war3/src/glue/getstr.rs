@@ -9,7 +9,9 @@
 //!   清空）。
 //! - **域填充者**：FDF StringList 装载体 `FUN_6f060bd0`+scope 插入
 //!   0x6f06a3ef/45c+惰建 0x6f090d8f——语料侧 `UI\FrameDef\GlobalStrings.fdf`
-//!   /`NetworkStrings.fdf`/`DateStrings.fdf`（E-0011 861 条域同族）。
+//!   /`NetworkStrings.fdf`/`DateStrings.fdf`（E-0011 861 条域同族；
+//!   **e0294 事实④ 三档语料锚**＝[`STRLIST_CORPUS`]——生效档均 War3Patch
+//!   胜出、UTF-8 BOM、zh-CN 值面带 |C 色标）。
 //! - **双表内容归属未证**（E-0246 未决②——哪张装哪些档）：`main`/
 //!   `fallback` 由调用方指派；查找序只在键冲突时影响结果。
 //!
@@ -80,6 +82,66 @@ pub fn fetch_text_for(
     }
     None
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 三档语料锚（e0294 事实④：glue 屏 UI StringList zh-CN 串档——生效链
+// War3Patch 胜出〔E-0130 8>3>1>0〕；FDF StringList 装载带 E-0111 域→
+// 本模块双表消费）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 一档 UI StringList 语料锚（e0294 事实④ 表行逐值）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StrListCorpusAnchor {
+    /// MPQ 内路径。
+    pub path: &'static str,
+    /// 胜出档（三档均 War3Patch.mpq——基档 war3.mpq 被覆盖）。
+    pub archive: &'static str,
+    /// 字节长。
+    pub bytes: u64,
+    /// sha256（十六进制小写）。
+    pub sha256: &'static str,
+    /// 键数（probe 格式名提取**下界**；装载器口径含尾/异形——Global/Network
+    /// 装载器数为 929/200〔E-0246 追记四〕）。
+    pub keys_probe_lower_bound: usize,
+    /// CJK 字数（probe 口径）。
+    pub cjk_chars: usize,
+}
+
+/// glue 屏三档语料锚（e0294 事实④：GlobalStrings 头注释自述「strings used
+/// through out the glue screens and in-game ui」——glue 屏中文串源语料=本
+/// 三档；值面带 `|Cffffffff` 色标〔E-0111 修饰文法域语料实证〕）。
+pub const STRLIST_CORPUS: [StrListCorpusAnchor; 3] = [
+    StrListCorpusAnchor {
+        path: "UI\\FrameDef\\GlobalStrings.fdf",
+        archive: "War3Patch.mpq",
+        bytes: 69_972,
+        sha256: "8f15e34c8b05a915daa4c3f55c5e00b5eaae6f5a792992a88056ab09bd9552d7",
+        keys_probe_lower_bound: 924,
+        cjk_chars: 8249,
+    },
+    StrListCorpusAnchor {
+        path: "UI\\FrameDef\\NetworkStrings.fdf",
+        archive: "War3Patch.mpq",
+        bytes: 23_199,
+        sha256: "79a97f8720106f006e9f8ba8108ade78732fe44b92a01a3ffdfdc1a6bbd89a47",
+        keys_probe_lower_bound: 195,
+        cjk_chars: 3762,
+    },
+    StrListCorpusAnchor {
+        path: "UI\\FrameDef\\DateStrings.fdf",
+        archive: "War3Patch.mpq",
+        bytes: 861,
+        sha256: "8763854008e42dede5e390c48ff9136e31ab48e12af066b941913f112f11e722",
+        keys_probe_lower_bound: 19,
+        cjk_chars: 47,
+    },
+];
+
+/// 三档 UTF-8 BOM（EF BB BF——zh-CN 值面）。
+pub const STRLIST_CORPUS_BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
+
+/// 三档 CJK 总字数（probe 口径——zh-CN 串档语料面成立判据）。
+pub const STRLIST_CORPUS_CJK_TOTAL: usize = 12_058;
 
 #[cfg(test)]
 mod tests {

@@ -5,6 +5,10 @@
 //! `evidence/summaries/e0275-fontsel-colors.txt`（30/30）+
 //! `e0275-fontres.txt`（4/4）。静态断言零真档依赖；语料锚段读真档 MPQ
 //! （config.txt/war3skins.txt/Fonts\ 六件）——语料缺失=红不跳过、不造档。
+//!
+//! E-0294 消费段（九..十一，2026-11-25 字体线消费刀·纯消费零新 job）：色值
+//! 表勘正（DAT_6fb69420/24/28 三色族+两色对）/SS 站带装配环八站静态形/站体
+//! 产串链（截断+省略号+显隐+零按名取串负结论）。
 
 use std::path::Path;
 
@@ -260,10 +264,12 @@ fn control_install_ring_setfont_plans() {
         SetFontStep::WriteHandle(FontHandle::INVALID)
     );
     assert_eq!(miss.set_font[2], SetFontStep::NotifyFontChanged);
-    // 锚：安装环/代表体/callers。
+    // 锚：安装环（e0294 勘正＝CScoreScreen 站带，八站静态形）/代表体/callers。
     assert_eq!(fl::CONTROL_INSTALL_RING_FN, 0x6f2b_52a0);
     assert_eq!(fl::CONTROL_INSTALL_RING_CALLERS, [0x6f2e_7ed0, 0x6f2e_fb20]);
-    assert_eq!(fl::CLOADING_TEXTFRAME_HOST_FN, 0x6f28_8840);
+    // e0294 勘正：FUN_6f288840＝CGlueToolTipWar3 ctor（e0275②「CLoading 域
+    // 代表体」读法作废——vftable 直证）。
+    assert_eq!(fl::GLUETOOLTIP_WAR3_CTOR_FN, 0x6f28_8840);
     assert_eq!(fl::MASTERFONT_REF_SITE_COUNT, 63);
 }
 
@@ -704,4 +710,273 @@ fn corpus_fonts_six_files_and_identity_miss() {
             }
         );
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 九、E-0294 事实①：色值表勘正（DAT_6fb69420/24/28＝FontColor 三色族+两色对）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 三色族定值+分量解码（R<<24|G<<16|B<<8|A——E-0275④ 字节序）+两色对选择。
+#[test]
+fn ss_fontcolor_family_and_pairs_e0294() {
+    use war3::glue::cases::replay_saved_score as rss;
+
+    assert_eq!(
+        sc::SS_FONTCOLOR_TABLE_ADDR,
+        0x6fb6_9420,
+        "表基=e0275② 曾读「安装环键名表」址（e0294 勘正）"
+    );
+    // 定值（read_bytes，e0294a/b）。
+    assert_eq!(sc::SS_FONTCOLOR_WHITE, 0xFFFF_FFFF);
+    assert_eq!(sc::SS_FONTCOLOR_WARM_WHITE, 0xFFEE_CC48);
+    assert_eq!(sc::SS_FONTCOLOR_GOLD, 0xFFFF_DB47);
+    // 分量解码（摘要行口径：白 R255 G255 B255 A255／暖白 R255 G238 B204
+    // A72／金 R255 G255 B219 A71——e0294.md 金行组件注记勘正候选见其
+    // 消费注记）。
+    let comps = |v: u32| [v >> 24, v >> 16 & 0xff, v >> 8 & 0xff, v & 0xff];
+    assert_eq!(comps(sc::SS_FONTCOLOR_WHITE), [0xff, 0xff, 0xff, 0xff]);
+    assert_eq!(
+        comps(sc::SS_FONTCOLOR_WARM_WHITE),
+        [0xff, 0xee, 0xcc, 0x48],
+        "暖白 A=72 半透明"
+    );
+    assert_eq!(
+        comps(sc::SS_FONTCOLOR_GOLD),
+        [0xff, 0xff, 0xdb, 0x47],
+        "金 A=71（摘要行 R=0xff G=0xff B=0xdb A=0x47）"
+    );
+    // 白＝APPLY 打包式（E-0275④）全 1 输出对合——同格式族。
+    assert_eq!(pack_argb(1.0, 1.0, 1.0, 1.0), sc::SS_FONTCOLOR_WHITE);
+    // 安装环选中对（事实①：bVar2→金 : 白）。
+    assert_eq!(sc::ss_install_ring_color(true), sc::SS_FONTCOLOR_GOLD);
+    assert_eq!(sc::ss_install_ring_color(false), sc::SS_FONTCOLOR_WHITE);
+    // 站体常态对（事实①：station+0x2c==0→白 : 暖白）。
+    assert_eq!(sc::ss_station_body_color(true), sc::SS_FONTCOLOR_WHITE);
+    assert_eq!(
+        sc::ss_station_body_color(false),
+        sc::SS_FONTCOLOR_WARM_WHITE
+    );
+    // 环体/站体域锚对合（face_load 同体）。
+    assert_eq!(rss::SS_STATION_RING_FN, fl::CONTROL_INSTALL_RING_FN);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 十、E-0294 事实②：SS 站带装配环（FUN_6f2b52a0 八站静态形+双环步序）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 八站静态表+站记录消费面域+装配步序（首环 max+八站安装+四色站+尾设字）。
+#[test]
+fn ss_station_ring_static_shape_e0294() {
+    use war3::glue::cases::replay_saved_score as rss;
+    use war3::glue::cases::replay_saved_score::SsRingStep;
+
+    // 环体/站取器锚：与 face_load 安装环同体；站取器与 E-0194 拆除族逐玩家
+    // 清理同体（一体两消费）。
+    assert_eq!(rss::SS_STATION_RING_FN, 0x6f2b_52a0);
+    assert_eq!(rss::SS_RING_BODY_SPAN, 0x538, "1336B/32 块");
+    assert_eq!(
+        rss::SS_STATION_ACCESSOR_FN,
+        war3::glue::teamcolor::targets::PLAYER_CLEAN_INNER_VA,
+        "站取器=拆除族逐玩家清理同体（idx*0x6c+*(this+0x1a4)）"
+    );
+    // 站记录消费面域（0x6cB 带四域；全布局未取=e0294 未决③）。
+    assert_eq!(rss::SS_STATION_RECORD_STRIDE, 0x6c);
+    assert_eq!(rss::SS_STATION_TABLE_OFF, 0x1a4);
+    assert_eq!(rss::SS_STATION_DESC_ID_OFF, 0x0);
+    assert_eq!(rss::SS_STATION_INDEX_OFF, 0x10);
+    assert_eq!(rss::SS_STATION_COLOR_GATE_OFF, 0x2c);
+    assert_eq!(rss::SS_STATION_FRAMES_OFF, 0x5c);
+    assert_eq!(rss::SS_STATION_FRAME_SLOTS, 5);
+    assert_eq!(rss::SS_HOST_TABLE_OFFS, [0x1b0, 0x230, 0x23c, 0x248]);
+
+    // 八站 MasterFont 站址逐值；色站恰 4（第 2/4/6/8 站后随，0 基 1/3/5/7）。
+    let sites: [u32; 8] = rss::SS_RING_STATIONS.map(|s| s.masterfont_site);
+    assert_eq!(
+        sites,
+        [
+            0x6f2b_5442,
+            0x6f2b_549b,
+            0x6f2b_5524,
+            0x6f2b_557e,
+            0x6f2b_5607,
+            0x6f2b_5661,
+            0x6f2b_56da,
+            0x6f2b_5730,
+        ]
+    );
+    let color_stations: Vec<usize> = rss::SS_RING_STATIONS
+        .iter()
+        .filter(|s| s.color_push_sites.is_some())
+        .map(|s| s.index)
+        .collect();
+    assert_eq!(color_stations, [1, 3, 5, 7]);
+    // 金/白 PUSH 站址对（首/末对逐值）。
+    assert_eq!(
+        rss::SS_RING_STATIONS[1].color_push_sites,
+        Some([0x6f2b_547e, 0x6f2b_54d8])
+    );
+    assert_eq!(
+        rss::SS_RING_STATIONS[7].color_push_sites,
+        Some([0x6f2b_5713, 0x6f2b_5769])
+    );
+    // 静态计数：配置高×16（每站双读）/缩放×8/站取器×2（双环）/尾设字×1。
+    assert_eq!(rss::SS_RING_CONFIG_HEIGHT_READS, 16);
+    assert_eq!(rss::SS_RING_SCALE_CALLS, 8);
+    assert_eq!(rss::SS_RING_ACCESSOR_CALLS, 2);
+    assert_eq!(rss::SS_RING_TAIL_SETTEXT_SITE, 0x6f2b_577f);
+
+    // 装配步序：首环 max+八站安装+四色站（金/白按 selected）+尾设字×1。
+    let plan = rss::ss_station_ring_static_plan(&[true, false, false, true], Some(3));
+    assert!(matches!(plan.first(), Some(SsRingStep::MaxTrackDomains)));
+    let installs: Vec<usize> = plan
+        .iter()
+        .filter_map(|s| match s {
+            SsRingStep::StationFontInstall { station } => Some(*station),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(installs, [0, 1, 2, 3, 4, 5, 6, 7]);
+    let colors: Vec<u32> = plan
+        .iter()
+        .filter_map(|s| match s {
+            SsRingStep::ColorApply { argb } => Some(*argb),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        colors,
+        [
+            sc::SS_FONTCOLOR_GOLD,
+            sc::SS_FONTCOLOR_WHITE,
+            sc::SS_FONTCOLOR_WHITE,
+            sc::SS_FONTCOLOR_GOLD,
+        ],
+        "四色站金/白=selected 逐站择一"
+    );
+    assert_eq!(plan.len(), 1 + 8 + 4 + 1);
+    assert!(matches!(
+        plan.last(),
+        Some(SsRingStep::TailIndexSetText { slot: 3 })
+    ));
+    // 首槽 i==0 无设字（文本在建帧期已有——e0294 未决④）。
+    let plan0 = rss::ss_station_ring_static_plan(&[], None);
+    assert!(plan0
+        .iter()
+        .all(|s| !matches!(s, SsRingStep::TailIndexSetText { .. })));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 十一、E-0294 事实③：站体产串链（FUN_6f2a2540 截断+省略号+显隐+负结论）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 站体产串链锚+文本面三态（门/钳制/截断环/省略号）+显隐+零按名取串负结论。
+#[test]
+fn ss_station_text_produce_e0294() {
+    use war3::glue::cases::replay_saved_score as rss;
+    use war3::glue::cases::replay_saved_score::{
+        ss_station_text_produce, ss_station_visibility, SsStationText, SsStationVisibility,
+    };
+
+    // 域锚：站体=安装环 caller 之二；产串链族。
+    assert_eq!(rss::SS_STATION_BODY_FN, 0x6f2e_fb20);
+    assert_eq!(
+        fl::CONTROL_INSTALL_RING_CALLERS,
+        [0x6f2e_7ed0, rss::SS_STATION_BODY_FN]
+    );
+    assert_eq!(rss::SS_TEXT_PRODUCE_FN, 0x6f2a_2540);
+    assert_eq!(
+        rss::SS_TEXT_PRODUCE_PARAM_BITS,
+        0x3dee_147b,
+        "≈0.465f 未决①"
+    );
+    assert_eq!(rss::SS_TEXT_PRODUCE_BUF_CAP, 0x104);
+    assert_eq!(rss::SS_LINE_WRAP_FN, 0x6f2a_2300);
+    assert_eq!(rss::SS_MEASURE_WIDTH_FN, 0x6f17_fa90);
+    assert_eq!(rss::SS_ELLIPSIS_LITERAL_VA, 0x6f97_4f6c);
+    assert_eq!(rss::SS_ELLIPSIS, "...");
+    assert_eq!(rss::SS_TRUNCATION_MAX_STEPS, 3);
+    assert_eq!(rss::SS_PLAYER_ROW_NAME_FORMAT, "ScoreScreenPlayer%s");
+    assert_eq!(rss::CTEXTFRAME_GETTEXT_INTERN_FN, 0x6f0a_99a0);
+    assert!(
+        !rss::SS_DOMAIN_USES_GETSTR_PRIMITIVE,
+        "SS 域零 FUN_6f090b00 负结论（安装环/站体/tab 体）"
+    );
+
+    // —— 文本面三态（体序转录；测宽核未决①=显式输入）——
+    // 空名门/测宽零/游标终值 0 → Empty。
+    assert_eq!(
+        ss_station_text_produce("", 9, 5, 9, 0x104, &[]),
+        SsStationText::Empty
+    );
+    assert_eq!(
+        ss_station_text_produce("Player", 0, 5, 9, 0x104, &[]),
+        SsStationText::Empty
+    );
+    assert_eq!(
+        ss_station_text_produce("Player", 9, 0, 9, 0x104, &[]),
+        SsStationText::Empty
+    );
+    // 格式化长 ≤ 游标终值 → EmptyByClamp（Ordinal_501 空串支）。
+    assert_eq!(
+        ss_station_text_produce("Player", 9, 9, 9, 0x104, &[]),
+        SsStationText::EmptyByClamp
+    );
+    // 基本拷贝：游标 5 < 名长 → 5 字节+省略号（拷贝源=原始名）。
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 5, 10, 0x104, &[]),
+        SsStationText::Truncated {
+            bytes: b"Playe...".to_vec()
+        }
+    );
+    // 容量钳制：capacity(4) <= 游标(9) → copy capacity-1=3。
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 9, 10, 4, &[]),
+        SsStationText::Truncated {
+            bytes: b"Pla...".to_vec()
+        }
+    );
+    // copy_len==1 → 截断环不入（入环条件 copy_len>1）。
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 1, 10, 0x104, &[0]),
+        SsStationText::Truncated {
+            bytes: b"P...".to_vec()
+        }
+    );
+    // 截断环：回退位清零（C 串 NUL 语义=最前清零位生效）。
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 8, 10, 0x104, &[6]),
+        SsStationText::Truncated {
+            bytes: b"Player...".to_vec()
+        }
+    );
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 8, 10, 0x104, &[7, 6, 5]),
+        SsStationText::Truncated {
+            bytes: b"Playe...".to_vec()
+        },
+        "三位回退 [7,6,5] → 最前位 5 生效"
+    );
+    assert_eq!(
+        ss_station_text_produce("PlayerName", 9, 8, 10, 0x104, &[6, 1, 5]),
+        SsStationText::Truncated {
+            bytes: b"P...".to_vec()
+        },
+        "位≤1 即断：位 1 已清零后停（≤3 位内）"
+    );
+
+    // —— 显隐+序号设字（station+0x10 门）——
+    assert_eq!(ss_station_visibility(-1), SsStationVisibility::Hidden);
+    assert_eq!(
+        ss_station_visibility(2),
+        SsStationVisibility::Shown {
+            slot_text: "3".into()
+        },
+        "设字=+0x10+1（「%d」纯数字序号）"
+    );
+    assert_eq!(
+        ss_station_visibility(0),
+        SsStationVisibility::Shown {
+            slot_text: "1".into()
+        }
+    );
 }

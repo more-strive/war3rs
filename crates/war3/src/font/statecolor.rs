@@ -290,3 +290,48 @@ pub fn set_alpha(byte: u8, propagate: bool, current: u8) -> Vec<SetAlphaAction> 
 pub fn apply_frame_alpha(argb: u32, frame_alpha: u8) -> u32 {
     argb & !0xff | frame_alpha as u32
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 六、SS 域 FontColor 三色族（e0294 事实①——DAT_6fb69420/24/28 read_bytes 定值；
+//     消费面＝FUN_6f0aa210 主色 setter，即本模块 [`apply_color`] 的调用方）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// SS 域 FontColor 三色表基（`DAT_6fb69420`；e0294 勘正：e0275② 曾读作
+/// 「安装环键名表」——实为单 dword 打包 ARGB 三色族，键名面唯 `"MasterFont"`
+/// 字面×8 站）。
+pub const SS_FONTCOLOR_TABLE_ADDR: u32 = 0x6fb6_9420;
+
+/// 白（`DAT_6fb69420`=0xffffffff；R255 G255 B255 A255 不透明）——安装环
+/// 非选中支/站体常态支。
+pub const SS_FONTCOLOR_WHITE: u32 = 0xffff_ffff;
+
+/// 暖白（`DAT_6fb69424`=0xffeecc48；R255 G238 B204 A72 半透明）——站体
+/// `+0x2c` 非 0 支。
+pub const SS_FONTCOLOR_WARM_WHITE: u32 = 0xffee_cc48;
+
+/// 金（`DAT_6fb69428`=0xffffdb47；R255 G255 B219 **A71 半透明**——e0294.md
+/// 事实① 行内组件注记「R255 G219 B71 A255」与其自引摘要行〔R=0xff G=0xff
+/// B=0xdb A=0x47〕及 E-0275④⑤ 字节序〔R<<24|…|A 低字节〕冲突，按摘要+
+/// 已立字节序勘正；见 e0294.md 消费注记）——安装环选中支。
+pub const SS_FONTCOLOR_GOLD: u32 = 0xffff_db47;
+
+/// 安装环选中对（e0294 事实①：`bVar2→DAT_6fb69428 金 : DAT_6fb69420 白`——
+/// `bVar2`＝次环「站帧域==首环 max」选中判定，见
+/// `glue::cases::replay_saved_score` 装配环模型）。
+pub fn ss_install_ring_color(selected: bool) -> u32 {
+    if selected {
+        SS_FONTCOLOR_GOLD
+    } else {
+        SS_FONTCOLOR_WHITE
+    }
+}
+
+/// 站体常态对（e0294 事实①：`station+0x2c==0→DAT_6fb69420 白 :
+/// DAT_6fb69424 暖白`——站体 FUN_6f2efb20 色门两支）。
+pub fn ss_station_body_color(color_gate_zero: bool) -> u32 {
+    if color_gate_zero {
+        SS_FONTCOLOR_WHITE
+    } else {
+        SS_FONTCOLOR_WARM_WHITE
+    }
+}

@@ -145,6 +145,270 @@ pub const SS_TEAM_COLOR_DIRECT_KEY: u32 = 0x4009_0064;
 /// 玩家行上限（E-0194 事实③；12=玩家行，E-0061 已坐实）。
 pub const SS_PLAYER_ROW_LIMIT: u32 = 12;
 
+// —— E-0294 事实②③（2026-11-25 字体线消费刀·纯消费零新 job）：SS 站带
+//    装配环（FUN_6f2b52a0 八站静态形＝站带字体+金白颜色装配）+ 站体产串链
+//    （FUN_6f2efb20→FUN_6f2a2540 换行格式化→测宽→截断+省略号）。——
+
+/// 站带装配环体（e0294 事实②：`FUN_6f2b52a0`＝CScoreScreen 站带字体+颜色
+/// 装配环；＝font::face_load `CONTROL_INSTALL_RING_FN` 同体，callers=
+/// {`FN_SS_TAB_SWITCH` tab 体, `SS_STATION_BODY_FN` 站体}）。
+pub const SS_STATION_RING_FN: u32 = 0x6f2b_52a0;
+/// 环体范围（`[0x6f2b52a0,+0x538)`＝1336B/32 块）。
+pub const SS_RING_BODY_SPAN: u32 = 0x538;
+/// 站取器（`FUN_6f2c1740(idx)`＝`idx*0x6c+*(this+0x1a4)`——0x6cB 站记录带；
+/// E-0194 拆除族逐玩家清理同体〔`super::super::glue::teamcolor::
+/// PLAYER_CLEAN_INNER_VA`〕）。
+pub const SS_STATION_ACCESSOR_FN: u32 = 0x6f2c_1740;
+/// 站记录步长（0x6cB 带；**全字段布局未取=e0294 未决③**——本族只钉消费面
+/// 四域 +0/+0x10/+0x2c/+0x5c）。
+pub const SS_STATION_RECORD_STRIDE: u32 = 0x6c;
+/// 站表宿主域（`this+0x1a4`）。
+pub const SS_STATION_TABLE_OFF: u32 = 0x1a4;
+/// 站记录域：描述符 id（`+0`——宿主表 `this+0x230` 以 `*station` 为下标取帧）。
+pub const SS_STATION_DESC_ID_OFF: u32 = 0x0;
+/// 站记录域：序号（`+0x10`——==-1 隐藏；否则显示+设字 `+0x10+1`）。
+pub const SS_STATION_INDEX_OFF: u32 = 0x10;
+/// 站记录域：色门（`+0x2c`——==0→白/非 0→暖白，e0294 事实① 站体对）。
+pub const SS_STATION_COLOR_GATE_OFF: u32 = 0x2c;
+/// 站记录域：帧指针[5]（`+0x5c`）。
+pub const SS_STATION_FRAMES_OFF: u32 = 0x5c;
+/// 帧槽数（站记录 `+0x5c` 帧指针[5]；次环「i==0 三连+其余单站」的 5 槽装配
+/// 面——逐槽语义未逐体，未决③ 深度受限保持结构化）。
+pub const SS_STATION_FRAME_SLOTS: usize = 5;
+/// 宿主表四域（`this+0x1b0`（`+8+id*0xc`→帧槽[5]）/`+0x230`/`+0x23c`/
+/// `+0x248`）。
+pub const SS_HOST_TABLE_OFFS: [u32; 4] = [0x1b0, 0x230, 0x23c, 0x248];
+
+/// 一个装配站的静态形（e0294 事实② 零桥扫描：每站「配置高→MasterFont 解析
+/// →SetFont→配置高→缩放」五调用带站址锚）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SsRingStation {
+    /// 站序（0..8）。
+    pub index: usize,
+    /// `MOV ECX,0x6f97756c "MasterFont"` 站址。
+    pub masterfont_site: u32,
+    /// 金/白 PUSH 站址对 `[金站, 白站]`（仅 2/4/6/8 号站后随——FUN_6f0aa210
+    /// 静态站=4，每站 `PUSH DAT_6fb69428/PUSH DAT_6fb69420` 成对分支择一；
+    /// 色值=font::statecolor 三色族）。
+    pub color_push_sites: Option<[u32; 2]>,
+}
+
+/// 装配环八站静态表（e0294 事实② 定形；运行期站数=`this+0x184` 计数域）。
+pub const SS_RING_STATIONS: [SsRingStation; 8] = [
+    SsRingStation {
+        index: 0,
+        masterfont_site: 0x6f2b_5442,
+        color_push_sites: None,
+    },
+    SsRingStation {
+        index: 1,
+        masterfont_site: 0x6f2b_549b,
+        color_push_sites: Some([0x6f2b_547e, 0x6f2b_54d8]),
+    },
+    SsRingStation {
+        index: 2,
+        masterfont_site: 0x6f2b_5524,
+        color_push_sites: None,
+    },
+    SsRingStation {
+        index: 3,
+        masterfont_site: 0x6f2b_557e,
+        color_push_sites: Some([0x6f2b_5561, 0x6f2b_55bb]),
+    },
+    SsRingStation {
+        index: 4,
+        masterfont_site: 0x6f2b_5607,
+        color_push_sites: None,
+    },
+    SsRingStation {
+        index: 5,
+        masterfont_site: 0x6f2b_5661,
+        color_push_sites: Some([0x6f2b_5644, 0x6f2b_569e]),
+    },
+    SsRingStation {
+        index: 6,
+        masterfont_site: 0x6f2b_56da,
+        color_push_sites: None,
+    },
+    SsRingStation {
+        index: 7,
+        masterfont_site: 0x6f2b_5730,
+        color_push_sites: Some([0x6f2b_5713, 0x6f2b_5769]),
+    },
+];
+
+/// 配置高读次数（`FUN_6f02a2f0`×16——每站双读：SetName 前高+缩放前高）。
+pub const SS_RING_CONFIG_HEIGHT_READS: usize = 16;
+/// 缩放调用数（`FUN_6f0bd7c0`×8——每站一次）。
+pub const SS_RING_SCALE_CALLS: usize = 8;
+/// 站取器调用数（`FUN_6f2c1740`×2——双环：首环四域 max 追踪+次环逐站装配）。
+pub const SS_RING_ACCESSOR_CALLS: usize = 2;
+/// 环体唯一 SetText 形站址（`FUN_6f0aa0e0`×1 @0x6f2b577f——尾站序号设字；
+/// 描述性文本写方不在环体，在站体 `SS_STATION_BODY_FN`）。
+pub const SS_RING_TAIL_SETTEXT_SITE: u32 = 0x6f2b_577f;
+
+/// 装配环一步（e0294 事实② 两环体序的可执行形）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum SsRingStep {
+    /// 首环：站帧四域 {+4,+8,+0xc,+0x10} 跨站取 max 入栈阵（选中判定数据）。
+    MaxTrackDomains,
+    /// 次环逐站：配置高（双读）→MasterFont 解析→SetFont→缩放（八站）。
+    StationFontInstall { station: usize },
+    /// 颜色装配（FUN_6f0aa210×4：金/白成对分支择一——`argb` 取
+    /// font::statecolor `ss_install_ring_color` 产物）。
+    ColorApply { argb: u32 },
+    /// 尾站序号设字（`FUN_6f0aa0e0`：`Ordinal_578(buf,0x20,"%d",
+    /// station+0x10+1)`——纯数字序号，slot 1..4 槽文本；首槽 i==0 无设字
+    /// 〔文本在建帧期已有，e0294 未决④〕）。
+    TailIndexSetText { slot: u32 },
+}
+
+/// 装配环静态步序（e0294 事实② 零桥扫描定形：八站安装+四色站〔2/4/6/8 号
+/// 站后随〕+尾站设字×1 调用站）。
+///
+/// `selected`＝四色站选中判定（首环 max 追踪的产出——站帧域语义未逐体
+/// 〔未决③〕，此处显式输入）；`tail_slot`＝尾站序号设字的槽号（None＝首槽
+/// i==0 无设字——文本在建帧期已有〔e0294 未决④〕）。深度受限处保持结构化，
+/// 不写回退。
+pub fn ss_station_ring_static_plan(selected: &[bool], tail_slot: Option<u32>) -> Vec<SsRingStep> {
+    let mut out = vec![SsRingStep::MaxTrackDomains];
+    let mut color_idx = 0usize;
+    for station in SS_RING_STATIONS {
+        out.push(SsRingStep::StationFontInstall {
+            station: station.index,
+        });
+        if station.color_push_sites.is_some() {
+            let sel = selected.get(color_idx).copied().unwrap_or(false);
+            out.push(SsRingStep::ColorApply {
+                argb: crate::font::statecolor::ss_install_ring_color(sel),
+            });
+            color_idx += 1;
+        }
+    }
+    if let Some(slot) = tail_slot {
+        out.push(SsRingStep::TailIndexSetText { slot });
+    }
+    out
+}
+
+/// SS 站体（e0294 事实③：`FUN_6f2efb20`——站帧色门→字体度量对→产串→
+/// SetText→显隐+序号设字→`"ScoreScreenPlayer%s"` 名族×2+柄装配对）。
+pub const SS_STATION_BODY_FN: u32 = 0x6f2e_fb20;
+/// 产串体（`FUN_6f2a2540(0x3dee147b,高,buf,0x104)`——换行格式化→测宽→
+/// 长度钳制+memcpy+截断环+省略号；见 [`ss_station_text_produce`]）。
+pub const SS_TEXT_PRODUCE_FN: u32 = 0x6f2a_2540;
+/// 产串体首参位型（0x3dee147b≈0.465f——测宽时间/标度参数，语义未逐体
+/// 〔e0294 未决①〕）。
+pub const SS_TEXT_PRODUCE_PARAM_BITS: u32 = 0x3dee_147b;
+/// 产串缓冲容量（param_4=0x104；站体局部 `local_10c[260]`）。
+pub const SS_TEXT_PRODUCE_BUF_CAP: usize = 0x104;
+/// 换行格式化体（`FUN_6f2a2300`——`FUN_6f0cf4f0` 状态环+0x400/0x600
+/// 双缓冲）。
+pub const SS_LINE_WRAP_FN: u32 = 0x6f2a_2300;
+/// 测宽包装（`FUN_6f17fa90`——`FUN_6f78a220` 求值上下文对+`FUN_6f0cefa0`
+/// 字体引擎〔未逐体，e0294 未决①〕）。
+pub const SS_MEASURE_WIDTH_FN: u32 = 0x6f17_fa90;
+/// 省略号串 VA（`DAT_6f974f6c="..."`——`Ordinal_503` 尾接，容量 0x7fffffff）。
+pub const SS_ELLIPSIS_LITERAL_VA: u32 = 0x6f97_4f6c;
+/// 省略号字面量。
+pub const SS_ELLIPSIS: &str = "...";
+/// 截断环上限（至多 3 位——`FUN_6f050190`〔＝`FUN_6f050160(-1)`〕游标
+/// 回退位清零；`FUN_6f050150`＝`FUN_6f050160(1)` 推进位为环前导）。
+pub const SS_TRUNCATION_MAX_STEPS: usize = 3;
+/// 玩家行名族格式串（站体 `Ordinal_578(buf,0x104,"ScoreScreenPlayer%s",
+/// FUN_6f1c33b0())` ×2——`FUN_6f0a62a0` 柄装配对后随；%s 实参源
+/// `FUN_6f1c33b0` 未逐体〔e0294 未决②〕）。
+pub const SS_PLAYER_ROW_NAME_FORMAT: &str = "ScoreScreenPlayer%s";
+/// CTextFrame::GetText intern（`FUN_6f0a99a0(param)`：`frame+0x1e8(param==0)/
+/// +0x1ec`→Ordinal_507，CTextFrame.cpp:0x248——tab 体读回自帧文本域再
+/// SetText＝**重施加刷新非新串源**，e0294 事实③ 定谳）。
+pub const CTEXTFRAME_GETTEXT_INTERN_FN: u32 = 0x6f0a_99a0;
+/// SS 域零按名取串负结论（e0294 事实③：安装环/站体/tab 体零 `FUN_6f090b00`
+/// 调用——SS 域建帧文本不经按名取串原语；其消费面=弹窗/PlayerSlot 槽55 等
+/// 他域〔E-0246①/E-0277②〕）。
+pub const SS_DOMAIN_USES_GETSTR_PRIMITIVE: bool = false;
+
+/// 站体产串输出（e0294 事实③ `FUN_6f2a2540` 文本面三态；`Truncated.bytes`
+/// ＝引擎 char 缓冲字节面——截断按字节域如实承载）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SsStationText {
+    /// 空名门/测宽零/游标终值 0 → 空串（`*buf=0`）。
+    Empty,
+    /// 格式化长度 ≤ 游标终值 → 空串（`Ordinal_501` 支——e0294 摘要
+    /// 「iVar1<=_Size→空串」）。
+    EmptyByClamp,
+    /// memcpy（**自原始名**，非格式化缓冲）+至多 3 位截断环+省略号尾接。
+    Truncated { bytes: Vec<u8> },
+}
+
+/// 站体产串文本面（e0294 事实③ 体序转录；测宽核与游标步进语义未逐体
+/// 〔未决①〕——`width_result`/`cursor_final`/`retreat_positions` 为显式
+/// 输入，不建模推导）。
+///
+/// 体序：名非空门→换行格式化（`formatted_len`＝格式化后长度）→测宽非零门
+/// （`width_result`）→游标推进环（`cursor_final`＝终值）→`formatted_len<=
+/// cursor_final→空串`→`capacity<=cursor_final→copy_len=capacity-1`→
+/// memcpy→截断环（位≤1 即断，至多 [`SS_TRUNCATION_MAX_STEPS`] 位清零）→
+/// 尾接 `"..."`。
+pub fn ss_station_text_produce(
+    name: &str,
+    width_result: usize,
+    cursor_final: usize,
+    formatted_len: usize,
+    capacity: usize,
+    retreat_positions: &[usize],
+) -> SsStationText {
+    if name.is_empty() || width_result == 0 || cursor_final == 0 {
+        return SsStationText::Empty;
+    }
+    if formatted_len <= cursor_final {
+        return SsStationText::EmptyByClamp;
+    }
+    let mut copy_len = cursor_final;
+    if capacity <= cursor_final && capacity > 0 {
+        copy_len = capacity - 1;
+    }
+    // memcpy(param_3, in_ECX 名, copy_len)——拷贝源为原始名。
+    let mut bytes: Vec<u8> = name.as_bytes()[..copy_len.min(name.len())].to_vec();
+    // 截断环（入环条件 copy_len>1）：游标回退位清零，位≤1 即断。
+    if copy_len > 1 {
+        for &pos in retreat_positions.iter().take(SS_TRUNCATION_MAX_STEPS) {
+            if pos < bytes.len() {
+                bytes[pos] = 0;
+            }
+            if pos <= 1 {
+                break;
+            }
+        }
+    }
+    // Ordinal_503 尾接省略号（C 串语义：NUL 前缀截断后的有效文本+“...”）。
+    let cut = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    let mut out = bytes[..cut].to_vec();
+    out.extend_from_slice(SS_ELLIPSIS.as_bytes());
+    SsStationText::Truncated { bytes: out }
+}
+
+/// 站体显隐+序号设字（e0294 事实③：`station+0x10==-1→vt+0xd0 隐；否则
+/// vt+0xd4 显+FUN_6f0aa0e0(+0x10+1)`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SsStationVisibility {
+    /// 序号 -1 → 隐藏（vt+0xd0）。
+    Hidden,
+    /// 显示（vt+0xd4）+序号设字 `+0x10+1`。
+    Shown { slot_text: String },
+}
+
+/// 站体显隐判定（`index_field`＝站记录 `+0x10` 序号域）。
+pub fn ss_station_visibility(index_field: i32) -> SsStationVisibility {
+    if index_field == -1 {
+        SsStationVisibility::Hidden
+    } else {
+        SsStationVisibility::Shown {
+            slot_text: format!("{}", index_field + 1),
+        }
+    }
+}
+
 /// Title 槽3=57 槽族槽3 基线体，126B **无 switch**（事实⑩，E-0102 未决②
 /// 闭合）：`*(param+8)==1` → [`FN_SETSCREEN`]，`return 1`——单一退场事件、
 /// 零全局读写、零 case 表（本刀不为 Title 立 case 表）。构造期魔法常对

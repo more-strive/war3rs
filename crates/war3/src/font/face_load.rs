@@ -16,9 +16,12 @@
 //!   成实名后 SetFont——语料侧 `UI\war3skins.txt` `[Default]` 六键全＝
 //!   `Fonts\dfst-m3u.ttf`（注册表写入端逐体沿留，E-0124 未决② 同面）。屏带预建
 //!   `FUN_6f2e50d0` 的 `DAT_6fbe55a0` 仅建/释**零渲染读方**（惰性键缓存预热）。
-//! - **逐控件选择链（事实②）**：`"MasterFont"` 串立即数引用 63 站；代表体
-//!   `FUN_6f288840`（CLoading 域：建 TEXT 帧→配置高→`FUN_6f324ad0`→SetFont）与
-//!   安装环 `FUN_6f2b52a0`（13 连站，逐文本帧「配置高→解析名→SetFont」×8）。
+//! - **逐控件选择链（事实②；e0294 勘正）**：`"MasterFont"` 串立即数引用 63 站；
+//!   安装环 `FUN_6f2b52a0`＝**CScoreScreen 站带字体+颜色装配环**（静态形=
+//!   **八站**：MasterFont×8＝解析×8＝SetFont×8，运行期站数=`this+0x184`
+//!   计数域；站带模型见 `glue::cases::replay_saved_score`）；`FUN_6f288840`＝
+//!   CGlueToolTipWar3 ctor（vftable 直证——e0275②「CLoading 域代表体」读法
+//!   勘正，e0294 勘误汇总）。
 //! - **运行期名钩负结论（事实③）**：`DAT_6fbb9ca8` 读位 36 站全落 FDF 装配带、
 //!   写位六形全零——**静态无安装方**，纯原版二进制该分支恒死。
 //! - **基准语料（事实⑦）**：`config.txt` `[Game] LANGID=0x00000804`（zh-CN）→
@@ -369,23 +372,32 @@ pub fn fdf_frame_font_face(name: &str, archive: &chain::FontInventory) -> MenuTe
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 五、逐控件选择链（事实②：安装环 FUN_6f2b52a0 + 代表体 FUN_6f288840）
+// 五、逐控件选择链（事实②：安装环 FUN_6f2b52a0〔e0294 勘正＝CScoreScreen
+//     站带装配环，八站静态形〕+ 代表体 FUN_6f288840〔e0294 勘正＝
+//     CGlueToolTipWar3 ctor〕）
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// 安装环体（`FUN_6f2b52a0`；callers=`{0x6f2e7ed0, 0x6f2efb20}` glue 屏装载带）。
+/// 安装环体（`FUN_6f2b52a0`；**e0294 勘正**：域归属=CScoreScreen（SS）——
+/// callers=`{FUN_6f2e7ed0 SS tab 体, FUN_6f2efb20 站体}`；站带模型与八站
+/// 静态形常量族见 `glue::cases::replay_saved_score`）。
 pub const CONTROL_INSTALL_RING_FN: u32 = 0x6f2b_52a0;
 
-/// 安装环 callers（glue 屏装载带两站）。
+/// 安装环 callers（SS 域两站：tab 体+站体——e0126⑨ SS tab 尾派发四填充体
+/// 之一）。
 pub const CONTROL_INSTALL_RING_CALLERS: [u32; 2] = [0x6f2e_7ed0, 0x6f2e_fb20];
 
-/// 代表消费体（CLoading 域 `FUN_6f288840`；站 0x6f28898e）。
-pub const CLOADING_TEXTFRAME_HOST_FN: u32 = 0x6f28_8840;
+/// CGlueToolTipWar3 ctor（`FUN_6f288840`；站 0x6f28898e。**e0294 勘正**：
+/// e0275② 曾读「CLoading 域代表体」——vftable 复读直证为 tooltip ctor，
+/// 域归属以 callers 为准；「建 TEXT 帧→配置高→解析→SetFont」链形不变）。
+pub const GLUETOOLTIP_WAR3_CTOR_FN: u32 = 0x6f28_8840;
 
 /// 配置高读体（`FUN_6f02a2f0(cfg)`；**体未取证**——高度为安装环显式输入）。
 pub const CONFIG_HEIGHT_READER_FN: u32 = 0x6f02_a2f0;
 
-/// 安装环键名表（`DAT_6fb69420/28` 族）。
-pub const INSTALL_RING_KEY_TABLE_ADDR: u32 = 0x6fb6_9420;
+/// ~~安装环键名表~~（e0294 事实① 勘正：`DAT_6fb69420/24/28` 族＝FontColor
+/// 打包 ARGB 三色族 {白， 暖白 A72， 金}——定值与金/白·白/暖白两色对见
+/// [`crate::font::statecolor`] `SS_FONTCOLOR_*` 常量族；键名面唯
+/// `"MasterFont"` 字面×8 站，无键名表）。
 
 /// 一个控件的字体安装输入（安装环逐帧描述符）。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -412,7 +424,8 @@ pub struct ControlFontInstall {
     pub set_font: Vec<SetFontStep>,
 }
 
-/// 逐控件安装环（`FUN_6f2b52a0` 体序：逐文本帧解析名+SetFont；代表 ×8）。
+/// 逐控件安装环（`FUN_6f2b52a0` 体序：逐文本帧解析名+SetFont；静态形=八站
+/// ——e0294 勘正，e0275②「13 连站」读法作废）。
 ///
 /// SetFont 的名实参＝**解析出的实名**（Miss 支＝键名原样、柄 0——解析失败的
 /// 帧走 FDF 帧级同款父链回退）。
