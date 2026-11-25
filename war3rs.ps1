@@ -50,7 +50,22 @@ try {
             # 不吞错、不改退出码、不跳过任何失败）。
             Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster win32', '--bin', 'menu_preview')
             if ($LASTEXITCODE -ne 0) { Write-Error "package-milestone: cargo build failed (exit=$LASTEXITCODE)"; exit $LASTEXITCODE }
-            $exe = Join-Path $PSScriptRoot 'target\release\menu_preview.exe'
+            # 产物路径随 cargo 实际 target 目录解析（2026-11-25 修）：`.cargo/config.toml`
+            # 钉 target-dir 之后，写死 target\release 会拷到旧产物并报假 REPRO match
+            # （菜单台账第 42 轮）。cargo metadata 认 CARGO_TARGET_DIR 与配置，不写死目录名。
+            # 临时切 UTF-8 解码，防非 ASCII 仓库路径被控制台代码页改坏。
+            $prevEnc = [Console]::OutputEncoding
+            try {
+                [Console]::OutputEncoding = [Text.Encoding]::UTF8
+                $meta = & $cargo.Source metadata --format-version 1 --no-deps
+                $metaExit = $LASTEXITCODE
+            } finally {
+                [Console]::OutputEncoding = $prevEnc
+            }
+            if ($metaExit -ne 0 -or -not "$meta") { Write-Error "package-milestone: cargo metadata failed (exit=$metaExit)"; exit 125 }
+            $targetDir = ($meta -join '') | ConvertFrom-Json | Select-Object -ExpandProperty target_directory
+            if (-not "$targetDir") { Write-Error 'package-milestone: target_directory unresolved'; exit 125 }
+            $exe = Join-Path $targetDir 'release\menu_preview.exe'
             if (-not (Test-Path -LiteralPath $exe)) { Write-Error "package-milestone: artifact missing: $exe"; exit 1 }
             $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
             if (-not $hash) { Write-Error 'package-milestone: hash computation failed'; exit 1 }

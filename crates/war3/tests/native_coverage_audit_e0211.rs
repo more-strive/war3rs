@@ -1,0 +1,327 @@
+//! E-0211 native 注册表全表 × 现行 native 桥支持面台账（全局审计面）。
+//!
+//! 名册=`war3::jass::NATIVE_TABLE` 全 1291 唯一名（E-0211 刀14：原版注册器
+//! 机械扫描转录，`tests/jass_e0211.rs` 对 Game.dll .text 逐名逐值对合）；
+//! 脚本可用面=真档 `Scripts\common.j`（E-0130 生效档 War3Patch.mpq，166690B，
+//! sha256 见 `dialog_jass_corpus_e0197` 钉值）的 `native` 声明全集。
+//!
+//! 分类口径与 `melee_closure_audit_e0269.rs` 同：`TickExecCore::try_call(名,
+//! 空参)` 桥级探针，五类：
+//! - **ArmedOk**＝空参返回 Ok（臂有产出）；
+//! - **ArmedReject**＝具名臂在档、空参被臂内 null 门/域门结构化拒（拒因
+//!   `what` 另出直方图，供判读是否实为未取证面）；
+//! - **TableUnsupported**＝catch-all 兜底（`BodyNotTranscribed`/`AiStubFn`
+//!   ——表内在档、实现体未转录=取证缺口台账主体）；
+//! - **NotInTable**＝表内名落「不在注册表」（查询面缺陷）；
+//! - **Panic**＝臂对空参发散（如实登记，不并入任何一类）。
+//!
+//! 「有臂」只说明桥上存在具名分支，不代表该 native 的行为已与原版闭合。
+//! 族＝[`family`] 的机械分组（按 JASS 命名约定的名序规则，先中先得；**仅
+//! 用于分组统计，不是原版分类**）。本测为审计面：只锁「各类之和=表长」
+//! 「表内名不落 NotInTable」与「common.j 声明全在表」，不锁具体支持数
+//! （随消费刀推进单调上升，锁数=频繁假红）。`cargo test -- --nocapture`
+//! 可读台账；另设环境变量 `NATIVE_AUDIT_NAMES` 时附各族未转录名单。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::Path;
+use std::sync::OnceLock;
+
+use war3::jass::NATIVE_TABLE;
+use war3::mpq::{Archive, CryptTable};
+use war3::script_runtime::stream_vm::NativeBridge;
+use war3::script_runtime::tick_exec::TickExecCore;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// E-0130 登记的 common.j 生效档字节数（War3Patch.mpq `Scripts\common.j`）。
+const COMMON_J_SIZE: usize = 166_690;
+
+/// 桥级分类。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Class {
+    ArmedOk,
+    ArmedReject,
+    TableUnsupported,
+    NotInTable,
+    Panic,
+}
+
+/// 命名族（机械分组；先中先得）。
+fn family(name: &str, ai_only: bool) -> &'static str {
+    let has = |k: &str| name.contains(k);
+    let save_load = name.starts_with("Save") || name.starts_with("Load");
+    if ai_only {
+        "AI 专属（仅 AI 块注册）"
+    } else if has("AI") {
+        "AI 入口/难度"
+    } else if save_load && name.ends_with("Handle") {
+        "存档句柄序列化（Save/Load*Handle）"
+    } else if has("Stored")
+        || name.starts_with("Store")
+        || name.starts_with("HaveStored")
+        || name.starts_with("GetStored")
+        || name.starts_with("Flush")
+        || name.starts_with("RemoveSaved")
+        || has("GameCache")
+        || has("Hashtable")
+        || (save_load
+            && (name.ends_with("Boolean")
+                || name.ends_with("Integer")
+                || name.ends_with("Real")
+                || name.ends_with("Str")))
+    {
+        "游戏缓存/同步存储/哈希表"
+    } else if has("Quest") || has("Leaderboard") || has("Multiboard") {
+        "任务/排行榜/多面板"
+    } else if has("Hero") {
+        "英雄"
+    } else if has("Ability") || has("Spell") || has("Skill") {
+        "技能/能力"
+    } else if has("Item") {
+        "物品"
+    } else if has("Tech") || has("Upgrad") {
+        "科技升级"
+    } else if has("TimeOfDay") || has("DayNight") || has("SkyModel") {
+        "昼夜/天空"
+    } else if has("Weather") || has("Lightning") || has("Effect") {
+        "天气/闪电/特效"
+    } else if has("Fog") || has("Visib") {
+        "战争迷雾/可见性"
+    } else if has("Destructable") || has("Trackable") || has("Doodad") {
+        "可破坏物/可跟踪物/装饰物"
+    } else if has("Sound") || has("Music") || has("Speech") {
+        "声音/音乐"
+    } else if has("Dialog") || has("Text") || has("Message") {
+        "对话/文本"
+    } else if has("Image") {
+        "图像"
+    } else if has("Camera") {
+        "镜头"
+    } else if has("Timer") || has("Time") {
+        "计时器/时间"
+    } else if has("Trigger")
+        || has("Event")
+        || has("Condition")
+        || has("BoolExpr")
+        || name == "Filter"
+    {
+        "触发器/条件/事件"
+    } else if has("Order") {
+        "命令/订单"
+    } else if has("Select") {
+        "选择"
+    } else if has("Widget") || has("Life") || has("Mana") {
+        "生命值/法力/血条"
+    } else if has("Terrain") || has("Pathable") || has("Water") {
+        "地形/可通行/水面"
+    } else if has("Unit") {
+        "单位"
+    } else if has("Player") {
+        "玩家"
+    } else if has("Group") || has("Location") || has("Rect") || has("Region") {
+        "组/点/矩形/区域"
+    } else if has("Game")
+        || has("Sync")
+        || has("Save")
+        || has("Load")
+        || has("Pause")
+        || has("Restart")
+    {
+        "对局流程/存读档"
+    } else if has("MapFlag") || has("Cheat") || has("Preload") || name.starts_with("Debug") {
+        "地图标志/作弊/预载"
+    } else if has("Quest") || has("Leaderboard") || has("Multiboard") {
+        "任务/排行榜/多面板"
+    } else {
+        "其他（基础类型/句柄/杂项）"
+    }
+}
+
+/// 单名桥级探针（panic 截获；发散后宿主整体换新）。第二项=拒因（仅结构化拒时有）。
+fn probe(core: &mut TickExecCore, name: &str) -> (Class, Option<&'static str>) {
+    match catch_unwind(AssertUnwindSafe(|| {
+        core.try_call(name, &[]).map_err(|e| e.what)
+    })) {
+        Err(_) => {
+            *core = TickExecCore::new();
+            (Class::Panic, None)
+        }
+        Ok(Ok(_)) => (Class::ArmedOk, None),
+        Ok(Err(what)) => {
+            let class = if what.contains("不在注册表") {
+                Class::NotInTable
+            } else if what.contains("实现体未取证") || what.contains("仅 AI 块注册") {
+                Class::TableUnsupported
+            } else {
+                Class::ArmedReject
+            };
+            (class, Some(what))
+        }
+    }
+}
+
+/// 全表单遍分类：名→(族, 类, 拒因)。进程内只算一次（[`OnceLock`]）——panic
+/// 钩子的静默窗只在一个线程里切换与恢复，不与并行测试竞速。
+fn classified() -> &'static BTreeMap<&'static str, (&'static str, Class, Option<&'static str>)> {
+    static ALL: OnceLock<BTreeMap<&'static str, (&'static str, Class, Option<&'static str>)>> =
+        OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut core = TickExecCore::new();
+        let mut out = BTreeMap::new();
+        let prev_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        for entry in NATIVE_TABLE.iter() {
+            let (class, what) = probe(&mut core, entry.name);
+            out.insert(entry.name, (family(entry.name, entry.ai_only), class, what));
+        }
+        std::panic::set_hook(prev_hook);
+        out
+    })
+}
+
+/// 打印一组名的族台账；返回各类合计。
+fn print_ledger(
+    title: &str,
+    rows: &[(&'static str, &'static str, Class, Option<&'static str>)],
+) -> BTreeMap<Class, usize> {
+    let mut by_family: BTreeMap<&'static str, BTreeMap<Class, usize>> = BTreeMap::new();
+    let mut total: BTreeMap<Class, usize> = BTreeMap::new();
+    let mut hist: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut panics = Vec::new();
+    for (name, fam, class, what) in rows {
+        *by_family.entry(fam).or_default().entry(*class).or_insert(0) += 1;
+        *total.entry(*class).or_insert(0) += 1;
+        if *class == Class::ArmedReject {
+            if let Some(w) = what {
+                *hist.entry(w).or_insert(0) += 1;
+            }
+        }
+        if *class == Class::Panic {
+            panics.push(*name);
+        }
+    }
+    println!("== {title}：{} 名 ==", rows.len());
+    println!(
+        "ArmedOk={} ArmedReject={} TableUnsupported={} NotInTable={} Panic={}",
+        total.get(&Class::ArmedOk).copied().unwrap_or(0),
+        total.get(&Class::ArmedReject).copied().unwrap_or(0),
+        total.get(&Class::TableUnsupported).copied().unwrap_or(0),
+        total.get(&Class::NotInTable).copied().unwrap_or(0),
+        total.get(&Class::Panic).copied().unwrap_or(0),
+    );
+    println!("-- 族 | 总数 | 有臂(ArmedOk+ArmedReject) | TableUnsupported --");
+    for (fam, counts) in &by_family {
+        let n = counts.values().sum::<usize>();
+        let armed = counts.get(&Class::ArmedOk).copied().unwrap_or(0)
+            + counts.get(&Class::ArmedReject).copied().unwrap_or(0);
+        let uns = counts.get(&Class::TableUnsupported).copied().unwrap_or(0);
+        println!("{fam} | {n} | {armed} | {uns}");
+    }
+    // 环境变量 NATIVE_AUDIT_NAMES 非空时附各族未转录名单（取证窗领面用）。
+    if std::env::var_os("NATIVE_AUDIT_NAMES").is_some() {
+        let mut names: BTreeMap<&'static str, Vec<&'static str>> = BTreeMap::new();
+        for (name, fam, class, _) in rows {
+            if *class == Class::TableUnsupported {
+                names.entry(fam).or_default().push(name);
+            }
+        }
+        println!("-- 各族 TableUnsupported 名单 --");
+        for (fam, ns) in &names {
+            println!("[{fam}] {} 名：{}", ns.len(), ns.join(" "));
+        }
+    }
+    if !hist.is_empty() {
+        println!("-- ArmedReject 拒因直方图 --");
+        for (what, n) in &hist {
+            println!("  {n:4}  {what}");
+        }
+    }
+    if !panics.is_empty() {
+        println!("-- Panic（空参发散）--");
+        println!("  {}", panics.join(" "));
+    }
+    total
+}
+
+/// 真档 common.j 的 `native`/`constant native` 声明名全集（按链序探查，首个命中档生效）。
+fn common_j_native_declarations() -> Vec<String> {
+    let crypt = CryptTable::new();
+    for label in ["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"] {
+        let p = Path::new(CORPUS).join(label);
+        if !p.is_file() {
+            continue;
+        }
+        let Ok(mut arch) = Archive::open(&p) else {
+            continue;
+        };
+        let Ok(data) = arch.read_file(&crypt, b"Scripts\\common.j") else {
+            continue;
+        };
+        let mut names = Vec::new();
+        for raw in String::from_utf8_lossy(&data).lines() {
+            let line = raw.split("//").next().unwrap_or("").trim();
+            let line = line.strip_prefix("constant ").unwrap_or(line).trim();
+            if let Some(name) = line
+                .strip_prefix("native ")
+                .and_then(|r| r.split_whitespace().next())
+            {
+                names.push(name.to_string());
+            }
+        }
+        println!(
+            "common.j 生效档={label} 字节={}（E-0130 登记 {COMMON_J_SIZE}）声明 native={}",
+            data.len(),
+            names.len()
+        );
+        assert_eq!(
+            data.len(),
+            COMMON_J_SIZE,
+            "common.j 字节数偏离 E-0130 登记（语料漂移）"
+        );
+        return names;
+    }
+    panic!("四档均无 Scripts\\common.j（语料缺失=红，不静默）");
+}
+
+#[test]
+fn native_registry_support_ledger() {
+    let all = classified();
+    let rows: Vec<_> = all.iter().map(|(n, (f, c, w))| (*n, *f, *c, *w)).collect();
+    let total = print_ledger("E-0211 native 注册表全表 × 桥支持面台账", &rows);
+    assert_eq!(
+        total.get(&Class::NotInTable).copied().unwrap_or(0),
+        0,
+        "注册表名落 NotInTable（查询面缺陷）"
+    );
+    let sum: usize = total.values().sum();
+    assert_eq!(sum, NATIVE_TABLE.len(), "分类之和须等于表长");
+}
+
+#[test]
+fn common_j_declarations_all_registered_and_ledger() {
+    let declared = common_j_native_declarations();
+    let declared_set: BTreeSet<&str> = declared.iter().map(String::as_str).collect();
+    let table: BTreeSet<&str> = NATIVE_TABLE.iter().map(|e| e.name).collect();
+    let missing: Vec<&str> = declared_set
+        .iter()
+        .copied()
+        .filter(|n| !table.contains(n))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "common.j 声明而 NATIVE_TABLE 缺名（注册面缺陷）：{missing:?}"
+    );
+    assert_eq!(declared.len(), declared_set.len(), "common.j 声明重名");
+
+    let all = classified();
+    let rows: Vec<_> = all
+        .iter()
+        .filter(|(n, _)| declared_set.contains(**n))
+        .map(|(n, (f, c, w))| (*n, *f, *c, *w))
+        .collect();
+    print_ledger("common.j 声明面 × 桥支持面台账（脚本可用面）", &rows);
+}

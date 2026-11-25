@@ -1,6 +1,6 @@
 # war3rs 当前架构
 
-本文描述仓库在 **2026-11-14** 的实际代码结构。它是实现现状说明，不是完整还原计划；证据事实以 [`EVIDENCE.md`](EVIDENCE.md) 为准，阶段目标以 [`PROJECT.md`](PROJECT.md) 为准。
+本文描述仓库在 **2026-11-25** 的实际代码结构（前版 2026-11-14，当时尚无菜单流程统一实现、JASS 编译执行与世界运行链）。它是实现现状说明，不是完整还原计划；证据事实以 [`EVIDENCE.md`](EVIDENCE.md) 为准，阶段目标以 [`PROJECT.md`](PROJECT.md) 为准，逐轨道进度以 [`TRACKS.md`](TRACKS.md) 为准。
 
 ## 1. 工作区与构建边界
 
@@ -8,11 +8,11 @@
 
 ```text
 war3rs/
-├─ crates/war3             核心库、解析器、会话模型、UI 与渲染切片
+├─ crates/war3             核心库、解析器、菜单与对局运行链、渲染；另含三个程序入口
 └─ crates/war3-recorder    Windows 原版侧动态验证工具，不属于成品运行时
 ```
 
-`war3` 默认启用 `render` feature，因此默认构建包含 `wgpu 30.0.1`、`winit 0.30.13` 和 `pollster 0.4.0`。`win32`、`harness`、`harness-render` 和 `fontraster` 是额外能力门；它们不会自动改变核心数据模型。
+`war3` 默认启用 `render` feature，因此默认构建包含 `wgpu 30.0.1`、`winit 0.30.13` 和 `pollster 4.0.0`。可选能力门：`win32`（真窗口后端）、`fontraster`（FreeType 字形栅格化）、`harness`（动态验证场景与 diff，零依赖门）、`harness-render`（帧哈希对拍）。它们不会自动改变核心数据模型；默认门禁 `./war3rs.ps1 test` 不覆盖门后代码。
 
 ## 2. 总体分层
 
@@ -20,17 +20,18 @@ war3rs/
 flowchart TD
     A[原版文件与资源] --> B[基础解析层]
     B --> C[资产与 UI 数据层]
-    C --> D[Glue 菜单/屏幕模型]
+    C --> D[menuflow 菜单流程 / Glue 屏幕模型]
     C --> E[地图与 GameSession]
-    E --> F[输入/脚本/录像接口]
-    E --> G[HUD 快照]
-    D --> H[运行宿主]
-    G --> H
-    H --> I[DrawList / FramePipeline]
-    I --> J[wgpu + winit 呈现]
-    K[测试与 harness] -.验证.-> B
-    K -.验证.-> H
-    L[war3-recorder] -.原版侧事实流.-> K
+    E --> F[输入 / 命令队列]
+    E --> G[JASS 编译执行与世界运行链]
+    G --> H[HUD 快照 / 世界场景]
+    D --> I[运行宿主]
+    H --> I
+    I --> J[Frame3d / DrawList]
+    J --> K[wgpu + winit 呈现]
+    L[测试与 harness] -.验证.-> B
+    L -.验证.-> I
+    M[war3-recorder] -.原版侧事实流.-> L
 ```
 
 代码中的“层”主要通过模块边界表达，并非多个可独立发布的库。解析器和纯模型可以在没有窗口或 GPU 的情况下测试；窗口、GPU、字体栅格化和动态 harness 由 feature 控制。
@@ -40,30 +41,32 @@ flowchart TD
 ### 3.1 基础格式、装载与身份
 
 - `pe`、`rtti`、`imports`：PE 段、MSVC RTTI/vtable 和导入/导出静态分析。
-- `storm`、`mpq`：Storm 序号语义、MPQ 查找、解密、压缩和覆盖序。
-- `loader`、`loadsrc`、`boot`、`gamemain`：War3.exe → Game.dll 的启动、命令行和门控结构。
-- `blp`、`replay`、`save`、`profile`、`slk`：纹理、录像、存档、配置 profile 和对象数据文本格式。
-- `mapload`、`objdata`、`objdb`：地图容器、`war3map.*` 文件和对象数据读取。
+- `storm`、`mpq`：Storm 序号语义、MPQ 查找、解密、压缩解码（含 Huffman/ADPCM 解码器）和覆盖序。
+- `loader`、`loadsrc`、`boot`、`gamemain`：War3.exe → Game.dll 的启动、命令行、门控与装载序。
+- `blp`、`tga`：贴理解码。
+- `replay`、`save`、`profile`、`slk`：录像容器、存档会话、配置 profile 和 SLK 对象数据文本格式。
+- `objdata`、`objdb`、`soundinfo`：对象数据装载链与有效定义查询、单位音效变体表。
+- `mapload`：地图容器与 `war3map.*` 头族（w3e／w3i／units.doo 等）。
 
 这一层输出结构化 Rust 数据，尽量不携带窗口或 GPU 状态。
 
-### 3.2 UI 定义、资源和 Glue
+### 3.2 UI 定义、资源与菜单
 
 - `fdf`、`framedef`、`frametype`：FDF 词法/语法、布局求值、属性、继承、帧工厂和帧类型。
-- `font`：字体注册、标记文本、字形 provider；真实 FreeType 栅格化由 `fontraster` 门控制。
-- `assetreg`、`assetflow`、`uidref`：版本化资源名、资源池、MPQ 内容到 BLP/纹理数据的链接。
-- `glue`、`dialog`：主菜单和子屏幕、屏幕切换、控制器、事件泵、Battle.net/对话框静态模型。
-- `prefs`、`audio`：偏好值和音频槽位/后端契约。
+- `font`：字体注册、标记文本、字形 provider；FreeType 栅格化由 `fontraster` 门控制。
+- `assetreg`、`assetflow`、`uidref`、`model`：版本化资源名、资源池、UI 资源引用闭包，以及 MDL/MDLX 模型容器与分节解析。
+- `glue`、`dialog`：屏幕静态表、屏幕管理器、事件链运行期、逐页纵向状态机、弹窗族与对话框。
+- `menuflow`：菜单流程统一实现（装配、运行期状态机、鼠标面、在窗运行）；`menu_preview` 与 `game_client` 菜单相位共用同一实现。
+- `prefs`、`audio`、`live_state`：偏好值、音频编排与后端契约、外部观测进入 Live 的显式门。
 
-### 3.3 会话、输入和游戏模型
+### 3.3 会话、输入、脚本与世界
 
-- `game_session`：地图装载结果、会话元数据、Glue 相位、命令提交、退出路径；自主 headless 推进上限仍是 `WaitWorld`。
-- `game_input`、`camstate`、`netcmd`：输入事件、镜头状态和单位操作命令的结构化模型。
-- `script_runtime`、`jass`：JASS 文件扫描、native 查询和最小调用记录；完整 VM/触发器执行仍是未完成面。
-- `hudframes`、`game_hud`：HUD 帧绑定、快照到 DrawList 的发射；`game_hud` 受 `render` feature 控制。
-- `live_state`：外部观测进入 Live 的显式门，禁止用模型自身状态冒充原版运行期事实。
-
-仓库还包含 `worldstart`、`worldclock`、`world_events`、`session_runtime`、`world_runtime` 和 `tick_runtime` 等世界推进模型文件。它们目前主要由专项测试和宿主接缝消费；尚未接入完整的真实对局模拟，也没有在 `lib.rs` 中作为完整公共运行时面导出。
+- `game_session`：地图装载管线、对象数据合入、会话命令与录像记录接点。
+- `game_input`、`input_ring`：输入来源归一、四去向路由、镜头/命令队列总线、对局选择域与控制组。
+- `camstate`、`netcmd`、`netsession`、`hudframes`、`game_hud`：镜头状态、单位操作命令、会话状态机、HUD 帧族绑定与快照。
+- `jass`、`script_runtime`：JASS 注册表全表与指令流契约；源码→指令流编译器、指令流解释器、GameTick 执行域（JASS/Trigger/Timer 三面 native 桥）、触发器对象宿主与事件注册族、软浮点数学与 RNG。
+- 世界运行链：`worldstart`（初始化序）、`worldclock`（时钟泵）、`session_runtime`、`world_entry`（主菜单→地图装载→世界初始化→GameTick 的入口接缝）、`tick_runtime`／`tick_consumers`／`world_events`（世界 tick 消费链）、`frame_driver`（headless 确定性帧驱动）、`world_state`／`world_entities`／`entity_store`／`world_prelude`（世界快照、实体仓与前置快照）。
+- `world_runtime`：世界运行时装配及其子模块——移动（`motion_chain`／`motion_exec`／`movement`／`unit_orders`）、战斗（`attack_*`／`receive_damage`／`damage`／`combat_rules`）、生产与资源（`production*`／`economy`）、采集（`harvest`）、迷雾（`fog`）、寻路与订单验证（`pathing`／`order_validation`／`formation_band`）、区域检测与尸体腐化、软浮点 ABI。
 
 ## 4. 窗口、渲染与运行宿主
 
@@ -73,30 +76,32 @@ flowchart TD
 
 ### 渲染层
 
-`render` 只在 `render` feature 下编译，主要模块如下：
+`render` 只在 `render` feature 下编译，主要模块按面分组：
 
-- `params`：偏好和显示真值 → 窗口/surface 参数。
-- `shell`：winit `ApplicationHandler`、surface 生命周期和事件循环。
-- `adapter`：优先选择 CPU/WARP 软件适配器以获得确定性测试。
-- `frameui`：FrameTree/DrawList/布局后的 UI 几何。
-- `gpu_ui`、`quad`、`texture`：wgpu 顶点/索引缓冲、纹理上传、采样器和 UI quad 绘制。
-- `present`：呈现循环状态机。
-- `device`：设备初始化、GL/D3D 设备契约和 gamma/初始状态静态模型。
-- `atlas`：`fontraster` 开启时的字形图集和文本 quad 发射。
+- 呈现与 UI：`params`、`shell`、`adapter`、`present`、`frameui`、`gpu_ui`、`quad`、`texture`、`device`、`atlas`。
+- 帧组合：`frame3d`（Terrain→Model→HUD 固定绘制序）、`game_frame`（对局帧装配）。
+- 模型与动画：`model3d`、`anima`、`drawpass`、`geoset_anim`、`model_lights`、`particles`、`scene_lights`。
+- 地形：`terrain`／`terrain_mesh`／`terrain_gpu`／`terrain_art`／`terrain_blend`／`terrain_textured`／`terrain_normal`／`terrain_geoset`／`terrain_geoset_gpu`／`terrain_geoset_source`／`terrain_overlay`／`ground_pass`。
+- 世界场景：`world_scene`、`entity_binding`／`entity_model_source`／`entity_render`、`selection_circle`、`team_colors`、`unit_shadow`。
+- 设备带与坐标：`viewport_station`、`vstream_station`、`world_coords`、`camview`。
 
 `wgpu` 是重建侧的当前 GPU 后端。原版证据中的 Game.dll 渲染导入面仍以 OpenGL 为主要锚点，两者属于“原版行为证据”和“重建侧实现后端”两个不同层次。
 
 ### 运行宿主与入口
 
-`runtime_host` 负责把菜单 Play 边沿、地图装载、`GameSession`、HUD DrawList、离屏呈现和退出返回串成结构级生命周期；它保留 `WorldRuntime`/`TickConsumer` 接缝，但不声称实现完整世界模拟。
+`runtime_host` 把菜单 Play 边沿、地图装载、`GameSession`、HUD DrawList 和退出返回串成结构级生命周期，并持有正式世界域（`WorldRuntime`＋`TickRuntime`）与旧世界接缝预留面；它不声称实现完整世界模拟。
 
-当前可执行预览入口是 `menu_preview`，要求 `render + fontraster`，用于主菜单/首帧内容的预览和确定性验证。它不是最终完整客户端入口。
+三个程序入口：
+
+- `game_client`：正式入口。`--map` 缺席为菜单相位（`menuflow`）；`--map` 在场为对局相位（窗口化呈现或无头离屏，对局入口地形走 Geoset 主路径）。
+- `war3_game`：headless 帧驱动入口（无墙钟、双跑同输出；开跑站、时间戳与记录流均为显式输入）。
+- `menu_preview`：主菜单预览包的薄壳（`package-milestone` 交付面），要求 `render + fontraster`。
 
 ## 5. 验证工具链
 
-`harness` 提供场景 schema、计划、事件/指标 diff 和渲染 runner 接口；`harness-render` 增加帧哈希消费面。`war3-recorder` 在 Windows 原版侧通过 SendInput/PostMessage、DXGI Desktop Duplication 和 WASAPI loopback 生成哈希事实流。它不注入 DLL、不参与成品运行，也不把原始媒体提交到仓库。
+`harness` 提供场景 schema、计划、事件/指标 diff、渲染 runner 接口和 K2 标定断言；`harness-render` 增加帧哈希消费面。`war3-recorder` 在 Windows 原版侧通过 SendInput/PostMessage、DXGI Desktop Duplication 和 WASAPI loopback 生成哈希事实流。它不注入 DLL、不参与成品运行，也不把原始媒体提交到仓库。
 
-测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。常用门禁是：
+测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。审计类测试（如 `melee_closure_audit_e0269`、`native_coverage_audit_e0211`）只打印支持面台账、不锁支持数。常用门禁是：
 
 ```text
 ./war3rs.ps1 test
@@ -111,23 +116,21 @@ flowchart TD
 
 ```text
 偏好/安装根
-  → MPQ 覆盖序与 FDF/字体/BLP 资源
-  → Glue 屏幕与 FrameTree
-  → FrameUI DrawList
+  → MPQ 覆盖序与 FDF/字体/BLP/MDX 资源
+  → menuflow 运行期（Glue 屏幕、事件链、弹窗模态门）
+  → FrameUI DrawList ＋ 菜单模型带
   → GpuUiRenderer / FramePipeline
   → wgpu surface 或离屏纹理
 ```
 
-### Play 到 HUD 首帧
+### Play 到对局帧
 
 ```text
 Glue Play 请求
   → LoadSession / mapload
-  → GameSession
-  → HudRuntime::bind
-  → HudSnapshot
-  → FrameTree/ConsoleUI 发射
-  → DrawList
+  → WorldEntryChain（世界初始化、JASS 脚本车道、世界 tick 消费链）
+  → FrameDriver（输入采集→命令泵→世界单泵→HUD 面→RenderFrame 通知）
+  → Terrain / 模型 / HUD 的 frame3d 组合
   → 离屏或窗口呈现
 ```
 
@@ -135,4 +138,11 @@ Glue Play 请求
 
 ## 7. 当前边界
 
-当前架构已经具备解析、UI 数据模型、菜单/会话纵向链和 wgpu 呈现切片，但仍不是完整 War3 客户端。完整世界模拟、完整 JASS VM、全部 UI/交互分支、原版运行期一致性、网络服务端和最终成品入口仍属于后续证据驱动工作。
+当前架构已具备解析、UI 数据模型、菜单纵向链、JASS 编译与执行、世界运行链和 wgpu 呈现切片，但仍不是完整 War3 客户端：
+
+- 自主运动未闭合：运动执行核依赖的运行期常量须显式供给，到期派发目标体未取证。
+- 脚本接口面：common.j 声明的 1160 名 native 中 234 名有臂；有臂不代表行为闭合（台账见 `native_coverage_audit_e0211`）。
+- 生产完成站、寻路未闭合，AI 未开工。
+- 生产路径音频后端为 Null，没有真实声音输出。
+- 原版运行期一致性目前没有任何功能面通过验收（现行口径见 PROJECT.md／TRACKS.md）。
+- 联网客户端表面、网络服务端和最终成品入口属于后续工作。

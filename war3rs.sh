@@ -30,12 +30,23 @@ case "${1:-}" in
             echo "package-milestone: cargo build failed (exit=$rc)" >&2
             exit "$rc"
         fi
+        # 产物路径随 cargo 实际 target 目录解析（与 ps1 同修，2026-11-25）：配置钉
+        # target-dir 之后写死 target/release 会拷到旧产物并报假 REPRO match。
+        if ! td=$(cargo metadata --format-version 1 --no-deps 2>/dev/null \
+             | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p' | sed 's/\\\\/\\/g'); then
+            echo 'package-milestone: cargo metadata failed' >&2
+            exit 125
+        fi
+        if [ -z "$td" ]; then
+            echo 'package-milestone: target_directory unresolved' >&2
+            exit 125
+        fi
         exe=''
-        for cand in target/release/menu_preview.exe target/release/menu_preview; do
+        for cand in "$td/release/menu_preview.exe" "$td/release/menu_preview"; do
             if [ -f "$cand" ]; then exe="$cand"; break; fi
         done
         if [ -z "$exe" ]; then
-            echo 'package-milestone: artifact missing (target/release/menu_preview[.exe])' >&2
+            echo "package-milestone: artifact missing ($td/release/menu_preview[.exe])" >&2
             exit 1
         fi
         if command -v sha256sum >/dev/null 2>&1; then
