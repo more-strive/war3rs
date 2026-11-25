@@ -295,16 +295,22 @@ pub struct Material {
 
 /// 相机（FUN_6f837b10 体：`[incl][名 0x50][pos vec3][f32×3][target vec3]`
 /// 定长头 0x78+KCTR/KTTR（dim3）/KCRL/KCVS（dim1）子块族+未知跳段〔刀5
-/// 全链转录〕；E-0189 契约=模型相机节点。三 f32=+0x5c/+0x60/+0x64（真档
-/// 0.5403/35000/500；fov=E-0189 定名，余二语义未证原样承载）。
+/// 全链转录〕；E-0189 契约=模型相机节点）。三 f32 语义（E-0295 事实⑱⑳：
+/// 转换站 `FUN_6f13f240` 把节点三浮点零换算写入 `CCamera` 轨——**字段名
+/// 2026-11-25 勘正**：旧 `unknown_f32`/`far_z_hint` 系语义未证时的占位名）：
+/// 节点 +0x5c=**fov**（轨 #4 → +0x114）、+0x60=**far**（轨 #2 → +0xac）、
+/// +0x64=**near**（轨 #3 → +0xcc）；运行期对合=E-0297 运行期注记三
+/// （`_exp` 相机 +0xac=70000.0/+0xcc=331.0）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Camera {
     pub name: String,
     pub position: [f32; 3],
-    /// 视场角（E-0189 FieldOfView 域）。
+    /// 视场角（E-0189 FieldOfView 域；节点 +0x5c，零换算）。
     pub fov: f32,
-    pub far_z_hint: f32,
-    pub unknown_f32: f32,
+    /// 远裁剪（节点 +0x60，零换算；`_exp` 真档 70000.0）。
+    pub far_clip: f32,
+    /// 近裁剪（节点 +0x64，零换算；`_exp` 真档 331.0/基档 500.0）。
+    pub near_clip: f32,
     pub target: [f32; 3],
     /// KCTR 位移键轨（dim3；FUN_6f81bd40 消费面——「translation keys」错串）。
     pub translation: Option<KeyTrackF32>,
@@ -1320,17 +1326,19 @@ fn parse_cameras(section: &[u8], out: &mut Vec<Camera>) -> Result<(), MdlxError>
         let name = fixed_str_at(section, p, 0x50);
         p += 0x50;
         let position = read_vec3(section, &mut p)?;
+        // 三 f32 定长域（记录 +0x60 起，紧随 position）：fov / far / near——
+        // 与引擎节点域 +0x5c/+0x60/+0x64 字段序一一对应（E-0295 事实⑱⑳）。
         let fov = f32_at(section, p);
-        let unknown_f32 = f32_at(section, p + 4);
-        let far_z_hint = f32_at(section, p + 8);
+        let far_clip = f32_at(section, p + 4);
+        let near_clip = f32_at(section, p + 8);
         p += 12;
         let target = read_vec3(section, &mut p)?;
         let mut cam = Camera {
             name,
             position,
             fov,
-            far_z_hint,
-            unknown_f32,
+            far_clip,
+            near_clip,
             target,
             translation: None,
             target_translation: None,

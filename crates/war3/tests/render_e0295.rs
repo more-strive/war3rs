@@ -5,8 +5,9 @@
 //! 期望值全部手算（坑则：断言期望先手算）。
 
 use war3::render::{
-    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ortho_e0233, perspective,
-    perspective_e0295, SceneCamera, LAYER_DEFAULT_HOST_RECT_E0295,
+    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range,
+    ortho_e0233, perspective, perspective_e0295, SceneCamera,
+    LAYER_DEFAULT_HOST_RECT_E0295,
 };
 
 /// 事实②：缺省宿主矩形=归一化全域（read_bytes 64B 直证，位级）。
@@ -97,11 +98,11 @@ fn bg_camera_mvp_wiring_e0295() {
         far: 900.0,
     };
     let mvp = bg_camera_mvp_e0295(&cam);
-    let exp = mat_mul(
+    let exp = ndc_z_unit_range(&mat_mul(
         &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),
-    );
-    assert_eq!(mvp, exp, "单一源=透视×D3D 前向相机基复合");
+    ));
+    assert_eq!(mvp, exp, "单一源=透视×D3D 前向相机基复合×z 域适配");
     // D3D 前向基=GL 基第三行取反（x/y 行保持——屏幕方位不变）
     let v_d3d = look_at_d3d_z_up(cam.eye, cam.at);
     let v_gl = look_at_z_up(cam.eye, cam.at);
@@ -132,22 +133,22 @@ fn bg_camera_mvp_wiring_e0295() {
     assert!(m[5] > g[5], "fov 修正因子：{} vs {}", m[5], g[5]);
 }
 
-/// near=100 运行期锚（2026-11-22 E-0297 增补·运行期观察）：CAMS 文件三
-/// float={fov, far, 第三值透传}（MainMenu3d/_exp: {1.04656, 70000, 331}、
+/// near=文件域（2026-11-25 勘误·E-0297 运行期注记三+E-0295 事实⑱⑳）：
+/// CAMS 文件三 float={fov, far, near}（`_exp`={1.04656, 70000, 331}、
 /// 主档 {0.5403, 35000, 500}——解析器 `cam_fields_probe` 实读）；运行期
-/// 相机记录实值 near=**100.0**/far=70000.0（引擎侧常量，文件域零源）——
-/// `SceneCamera::from_first` near 占位（1.0）退役消费面。
+/// `CCamera` 全字段转储：近裁剪轨 #3 域 +0xcc=**331.0**（文件域）、
+/// +0x8c=100.0=轨 id1 ctor 缺省（非近裁剪域——E-0297 运行期注记二
+/// 「near=100」定谳=误读）。`SceneCamera::from_first` near=文件域零换算
+/// （旧 `CAMERA_NEAR_RUNTIME_100` 退役）；`animated_from` 经 from_first
+/// 同源。
 #[test]
-fn camera_near_runtime_anchor_100() {
-    use war3::render::CAMERA_NEAR_RUNTIME_100;
-    assert_eq!(CAMERA_NEAR_RUNTIME_100, 100.0);
-    // 构造面：from_first 消费常量（占位 1.0 防回退）。
+fn camera_near_file_domain_e0297() {
     let cam = war3::model::Camera {
         name: "probe".into(),
         position: [4204.58, 506.313, 414.757],
         fov: 1.04656,
-        far_z_hint: 331.0,
-        unknown_f32: 70000.0,
+        far_clip: 70000.0,
+        near_clip: 331.0,
         target: [-1802.13, 349.022, 940.456],
         translation: None,
         target_translation: None,
@@ -155,12 +156,59 @@ fn camera_near_runtime_anchor_100() {
         visibility: None,
     };
     let s = SceneCamera::from_first(&cam);
-    assert_eq!(s.near, 100.0, "near=运行期记录实值（引擎侧常量）");
-    assert_eq!(s.far, 70000.0, "far=文件 +4 float 零换算直传");
+    assert_eq!(s.near, 331.0, "near=文件域 +0x64 零换算（非 100）");
+    assert_eq!(s.far, 70000.0, "far=文件域 +0x60 零换算直传");
     assert_eq!(s.fov, 1.04656);
     // 运行期记录对合三要素（eye/target 逐位）。
     assert_eq!(s.eye, [4204.58, 506.313, 414.757]);
     assert_eq!(s.at, [-1802.13, 349.022, 940.456]);
+    // animated_from（无键轨）与 from_first 同源。
+    let (a, face) = SceneCamera::animated_from(&cam, 110_000.0);
+    assert_eq!((a.near, a.far, a.fov), (331.0, 70000.0, 1.04656));
+    assert!(!face.translation_sampled);
+    // 文件域非正=不可用值 → ctor 缺省钉值兜底（工程守卫，语料零触）。
+    let bad = war3::model::Camera {
+        near_clip: 0.0,
+        far_clip: -1.0,
+        ..cam.clone()
+    };
+    let s = SceneCamera::from_first(&bad);
+    assert_eq!(s.near, war3::render::model3d::CAMS_CTOR_F32_0X64);
+    assert_eq!(s.far, 35000.0);
+}
+
+/// NDC z 域适配（2026-11-25 勘误）：原版 z 行为 GL 域式（z/w∈[−1,+1]），
+/// wgpu 裁剪体 z/w∈[0,1]——`ndc_z_unit_range` 使视深 n→0、f→1、中点单调；
+/// 未适配形的等效近裁剪=2fn/(n+f)（n=331,f=70000→659.0）。
+#[test]
+fn ndc_z_unit_range_near_far_anchors() {
+    let (n, f) = (331.0f32, 70000.0f32);
+    let m = perspective_e0295(1.04656, 800.0 / 600.0, n, f);
+    // 未适配：视深 n → z/w=−1、f → +1（GL 域）。
+    let zw = |m: &[f32; 16], z: f32| (m[10] * z + m[14]) / (m[11] * z);
+    assert!((zw(&m, n) + 1.0).abs() < 1e-4, "未适配 near z/w={}", zw(&m, n));
+    assert!((zw(&m, f) - 1.0).abs() < 1e-4, "未适配 far z/w={}", zw(&m, f));
+    // 未适配形在 wgpu [0,1] 裁剪体下的等效近平面。
+    let eff = 2.0 * f * n / (n + f);
+    assert!((eff - 659.0).abs() < 0.5, "等效近裁剪={eff}");
+    assert!((zw(&m, eff)).abs() < 1e-4);
+    // 适配后：n→0、f→1、半程严格介于其间。
+    let a = ndc_z_unit_range(&m);
+    assert!(zw(&a, n).abs() < 1e-5, "适配 near z/w={}", zw(&a, n));
+    assert!((zw(&a, f) - 1.0).abs() < 1e-5, "适配 far z/w={}", zw(&a, f));
+    let mid = zw(&a, 0.5 * (n + f));
+    assert!(mid > 0.0 && mid < 1.0, "mid={mid}");
+    // 适配前被裁掉的视段（n..eff）适配后落在可见域内。
+    let z_in_slab = 0.5 * (n + eff);
+    assert!(zw(&a, z_in_slab) > 0.0 && zw(&a, z_in_slab) < 1.0);
+    assert!(zw(&m, z_in_slab) < 0.0);
+    // x/y/w 行不动（仅行 2 变）。
+    for i in 0..16 {
+        if i % 4 != 2 {
+            assert_eq!(a[i], m[i], "index {i}");
+        }
+    }
+    assert_eq!(a[15], m[15]);
 }
 
 /// E-0295 增补注记五·事实⑭⑮（w51 取证窗；job e0295o，raw
@@ -250,15 +298,15 @@ fn bg_camera_aspect_axis_e0295w51() {
         far: 70000.0,
     };
     let mvp = bg_camera_mvp_e0295(&cam);
-    let exp = mat_mul(
+    let exp = ndc_z_unit_range(&mat_mul(
         &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),
-    );
-    assert_eq!(mvp, exp, "单一源=透视（w/h 域）×D3D 前向基");
-    let old = mat_mul(
+    ));
+    assert_eq!(mvp, exp, "单一源=透视（w/h 域）×D3D 前向基×z 域适配");
+    let old = ndc_z_unit_range(&mat_mul(
         &perspective_e0295(cam.fov, 600.0 / 800.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),
-    );
+    ));
     assert_ne!(mvp, old, "轴序勘误防回退锚（h/w 读法退役）");
     // 投影因子直证（E-0297⑤ asm 域）：m[5]=1/t、m[0]=m[5]/aspect。
     let m = perspective_e0295(1.047, 800.0 / 600.0, 100.0, 70000.0);

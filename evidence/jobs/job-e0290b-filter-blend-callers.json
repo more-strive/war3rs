@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0290 未决①补录第二发：FUN_6f704950(fmt,…) 13 调用站所在函数反编译——fmt（=设备混合档，经 DAT_6fbedb1c→槽38 6f0e5840 记录第 6 dword→ctx+0x3a0→eb230 glBlendFunc）的实参来源（是否=HMATERIAL 属性[1]=filter&~1、bit0 分立旗何往）。调用站清单见 out-…-e0290a-filter-blend-fmt-9d5e.json xrefs：0x6f6f4c8b/0x6f6f4d43/0x6f70517b/0x6f736c8b/0x6f73702b/0x6f737231/0x6f737256/0x6f737275/0x6f7372a3/0x6f7372e0/0x6f7373a4/0x6f7377e8/0x6f737a23。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f6f4c8b", "0x6f6f4d43", "0x6f70517b", "0x6f736c8b", "0x6f73702b", "0x6f737231", "0x6f737256", "0x6f737275", "0x6f7372a3", "0x6f7372e0", "0x6f7373a4", "0x6f7377e8", "0x6f737a23"] } }
+  ]
+}

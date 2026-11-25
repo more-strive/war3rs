@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0290 未决①补录（菜单台账第 44 轮·天空根因消费窗）：filter_mode→设备混合档的消费形状。链在库已知：HMATERIAL 属性对象[1]=filter&~1（E-0290①）→ 趟记录+0x04 纹理绑定对象（E-0274⑤）→ FUN_6f704950(fmt,texobj,EDX)→FUN_6f704970 写全局绑定态块{DAT_6fbedb1c=fmt}→FUN_6f0e34b0(槽38)→eb230 读 ctx+0x3a0（=混合档下标，0=双Disable；SRC/DST 表 DAT_6fb66c30/48）。待答：①FUN_6f704950 的 callers 及其 fmt 实参来源（是否=属性对象[1]，bit0 分立旗是否另有消费）；②FUN_6f704970 体（fmt 落全局块哪个槽、槽38 虚调如何把 fmt 搬进 ctx+0x3a0）；③FUN_6f0e5840（槽38 共享体）复核四 dword 暂存域是否含 +0x3a0。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…，零切桥。",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f704950" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f704970" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e5840" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f704970" } }
+  ]
+}

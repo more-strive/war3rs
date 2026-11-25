@@ -244,7 +244,7 @@ fn menuscene_full_parse_anchors() {
     let cam = &model.cameras[0];
     assert_eq!(cam.name, "Camera01");
     assert_eq!(cam.fov, 0.5403019785881042);
-    assert_eq!(cam.unknown_f32, 35000.0);
+    assert_eq!(cam.far_clip, 35000.0);
     assert_eq!(
         cam.position,
         [3119.43994140625, 139.8249969482422, 157.781005859375]
@@ -357,8 +357,8 @@ fn menuscene_camera_track_anchors() {
     assert_eq!(cam.name, "Camera01");
     // 三 f32 序（+0x5c/+0x60/+0x64 真档 0.5403/35000/500）。
     assert_eq!(cam.fov, 0.5403019785881042);
-    assert_eq!(cam.unknown_f32, 35000.0);
-    assert_eq!(cam.far_z_hint, 500.0);
+    assert_eq!(cam.far_clip, 35000.0);
+    assert_eq!(cam.near_clip, 500.0);
     // KCTR：13 帧线性、f0=(0,[0,0,0])、尾帧 69767=Morph 尾界。
     let kctr = cam.translation.as_ref().expect("KCTR 在档");
     assert_eq!(kctr.line_type, 1);
@@ -951,8 +951,8 @@ fn synthetic_camera_faces() {
     let cam = &model.cameras[0];
     assert_eq!(cam.name, "CamA");
     assert_eq!(cam.fov, 0.5);
-    assert_eq!(cam.unknown_f32, 2.5);
-    assert_eq!(cam.far_z_hint, 3.5);
+    assert_eq!(cam.far_clip, 2.5);
+    assert_eq!(cam.near_clip, 3.5);
     let t = cam.translation.as_ref().expect("KCTR");
     assert_eq!(t.frames.len(), 2);
     assert_eq!(t.frames[1].time, 5);

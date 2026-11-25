@@ -1547,3 +1547,21 @@
 ### 第 43 轮收班补记（2026-11-25）
 
 - 提交 `4b9cc076`（31 文件）经 window_stage 落 main 并推送；回读核对检出 docs/TRACKS.md 混入字体线窗在途 TR-FONT 三行（E-0294 消费宣称，其代码/证据档当时未提交）——按「对方成品干净退场」不回滚，补记在任务档；EVIDENCE 索引行走 HEAD 增量 blob 零卷入，索引纪律对 HEAD blob 复验 301 行全过（工作树版含他窗在途，cargo 测试须由其窗收口后重跑）。
+
+## 第 44 轮（2026-11-25，菜单天空根因消费窗——根因①定谳+落码：GEOA 可见度门+通道序勘误+near=331/z 域消费；E-0290 fmt 链 3 job 补录；判读=部分达标停轮交裁决）
+
+- 任务：用户令（任务书，轮号按当时台账末轮顺延=第 44 轮——第 43 轮已被 E-0302 取证窗占用）。主体=根因定谳+落码修复+near=331 消费勘误；零 War3.exe 启动/attach。开发机执行（Intel Arc 130T/Vulkan）。
+- 基点：开工 fetch 后 HEAD=origin/main=7ceaefb0；轮中他窗连落多笔（084ad8e8/4b9cc076/bbb6c8e5…），本窗文件零重叠；**主目录他窗在途 `crates/` 红树**（attack_chain 半成品+字体窗 6 件）⇒ 构建/验证全走**隔离树**（`git archive` HEAD bbb6c8e5+本窗 9 文件叠加，testdata=Junction 零拷贝，独立 target2；.local/menu-sky43-20261124/iso）。基准身份 War3.exe/Game.dll 两哈希逐位符（开工核）。
+- **根因定谳（GPU 二分，工程诊断法）**：泛化 WAR3_EXP_PART 为部件白/黑名单（渲染器身份门=部件数 18/79/57——E-0301 坑实录「钩子污染角层」配方）逐部件单画取帧 38 张：
+  1. 穹顶三件**在绘制集且被画出**（gs[14] 单画 t=110000 全帧覆盖 81.7%/t=0 67.7%）——第 42 轮「穹顶 GPU 零贡献」判读作废；
+  2. **压暗源=角层两模型全屏幕面板叠画**（TopLeft 79 件中 73 件带 KGAO 可见度轨、TopRight 57 件中 50 件；SEQS[0] 态应可见 TL 7/TR 11 件）；
+  3. **.s2=BGRA**（WINDOW 行补 surface=Bgra8Unorm 实证）——第 39..42 轮读数 R/B 对调成系统性误读（SKY2 均值 (78,81,100) 冷色与我方穹顶「暖色」互换 R/B 后同域=互证）。
+- **落码（9 文件）**：`render/geoset_anim.rs` 新模块（按序列分帧采样+㉗位型量化+绘制门；边界=半透明施加未消费〔语料键值仅 {0,1}〕/序列 end 时刻键归属未证/回绕插值未建模）+`model3d.rs`（渲染器逐部件门控+near 文件域+`ndc_z_unit_range` z 域适配+`diag_part_filter` 转正+诊断行）+`model.rs`（Camera 字段改名 far_clip/near_clip）+`render/mod.rs` 登记+测试 3 件（geoset_anim_e0235 新 5 测/render_e0295 勘正 10 测/model_mesh_segments_e0285+model_mdlx_e0235 字段名同步）。`CAMERA_NEAR_RUNTIME_100` 退役。
+- **补录循环（E-0290 未决①收口）**：共享热桥 3 job（`job-e0290{a,b,c}-*.json`→raw×3 入库）——fmt→混合档链定谳：`FUN_6f704950(fmt)`→`6f704970`（DAT_6fbedb1c=fmt）→槽38 `6f0e5840`（记录第 6 dword→ctx+0x3a0）→`eb230`（glBlendFunc(SRC[mode],DST[mode])）；13 调用站全反编译=fmt 恒常量 2/参数/查表 DAT_6fa585d0={2×6}——**观测面零 filter 派生值**；菜单带精确绑定站未及（0x6f13 带无直呼，疑经趟+0x4 对象虚表）=沿留，本窗不改现行剥位管线（不写猜测）。
+- **D 验收（判读规则预登记如实判）**：t=110000×5 上带 **103.95/86.71/57.18**（真序 BGRA；门槛「全部 ≥100」c0 过/c1/c2 未达）；中行首格 (61.2,64.3,80.3) B>G>R 转冷✓；t=0×5 上带 **74.79/27.11/56.74**（第 42 轮 A2 区间之上=修复引入的 Stand 相位可见变化：穹顶入画+隐藏面板退场+近裁剪归位——原版行为对读：装载态 SEQS[0]（E-0302）+穹顶几何盖带（GPU 实证）+Death 态角层件集，证据链在案；**参考图相位来源问句就此消解**——参考图与 Stand 相位自洽，无需 Stand Alternate，E-0295 ㉓「形态吻合 Stand Alternate」判读降级）。**判定=部分达标**：残差（上带 1.3..2.5×）归三洞=趟色/基色/标量/帧字节亮度链（E-0274 B-窗接口+E-0233② Background alpha 0.5 逆数候选）+菜单路径灯光值（E-0274⑥）+混合档菜单绑定站（E-0290 增补）。按任务书「不硬凑」停轮交裁决。
+- **㉓ 探针勘正**：`probe_e0295_sky_phase_coverage.py` PTYP=4 按三角带滑窗展开（契约=列表，E-0285e）——对拍=穹顶结论不敏感（Stand 0%/Alt 100% 两口径同值）、其他 geoset 占比与三角计数受染；近平面「整片丢弃」致 Stand 相位穹顶覆盖被记 0%——「Stand 相位穹顶不可见」行作废；near=100 取旧误读（不影响几何）。
+- 验证：隔离树定向 9 套件全绿（geoset_anim_e0235 5/5+render_e0295 10/10+model_mesh_segments_e0285 10/10+drawpass_e0274 5/5+model_anim_e0276 6/6+model_palette_e0260 5/5+render_frame3d 8/8+model_layer_audit 2/2+game_client_menu 9/9）；**全量门=隔离树 `cargo test --workspace`=288 套件 2919/0 EXIT=0**（主目录他窗红树不可用，第 40 轮隔离树配方）；`evidence_index_format` 5/5（主目录）。构建：隔离树 release `84a239a4…b1b86f`（dist 手工更正待提交后重打）。
+- 卷入实录（双窗双向，如实记档）：①**EVIDENCE.md 四 token 被字体窗 7d7decaf 卷入**（其 E-0294 消费刀经工作树路径提交时扫入我在途的 E-0295/E-0297/E-0235/E-0290 四行 token——内容已入库无损，本窗不重提不回滚，本笔提交不含 EVIDENCE.md）；②**TRACKS.md 混对局窗 R31 在途两行**（TR-BATTLE 前沿行+battle 台账索引行）——本笔走 BLOBFILE（HEAD+仅本窗两处）。
+- 坑实录：①Edit 工具插行继承 CRLF 但 heredoc/python `<<PYEOF` 写 Rust 源会吞反斜杠转义（两次撞网：char literal `''`/raw string）——批量写源一律 Write/文件级脚本；②`grep "a\|b"` 在 Git Bash 双引号下管道歧义致漏检（model_mdlx_e0235 旧字段名漏扫→全量第一轮红）——用两次独立 grep；③隔离树 `git archive` 不带 `.cargo`？带（HEAD 内）；但 testdata 须 Junction（`mklink /J`，清理只可 `.Delete()`）；④war3rs.ps1 target2 失配仍在（dist 手工更正配方沿第 42 轮）；⑤window_stage 行尾守卫表覆盖本窗全部场景（e0297 混合 blob 走 BLOBFILE）。
+- 未决（本轮现行）：①亮度链（趟色基色/标量/帧字节写方=E-0274 B-窗接口+Background alpha 0.5 逆数候选）=下一取证主刀；②菜单带混合档精确绑定站（E-0290 增补沿留）；③GEOA 半透明施加/KGAC 色轨（语料外）；④用户裁决：D 部分达标收口口径（含 t=0 读数变化接受度）与亮度链开窗。
+- 产物留存：`.local/menu-sky43-20261124/`（gpu1..gpu-fix 帧+日志、probe-out 探针产物、readfix.py/partcov.py/corner_vis_table.py 等读数脚本、iso 隔离树、iso-test*.log/iso-fulltest*.log/iso-build-*.log）。

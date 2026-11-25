@@ -3,8 +3,16 @@
 //! **工程承载声明（未证处不实现——沿留登记）**：
 //! - 静态绑定姿态：GEOS 顶点=绑定空间原值直绘（蒙皮站 FUN_6f0f1370 已证
 //!   =骨矩阵 CPU 变换，动画/骨骼链消费=后续刀）。
-//! - 相机=CAMS[0]（E-0189 契约=模型相机节点；fov/far 语义未逐域=f32 原值
-//!   承载：fov=垂直视场弧度工程假设、far=尾字段 35000 当远裁剪承载）。
+//! - 相机=CAMS[0]（E-0189 契约=模型相机节点）。三浮点语义已证（E-0295
+//!   事实⑱⑳+E-0297⑱+运行期注记三）：fov/far/near=文件域零换算——
+//!   near 取文件域（`_exp`=331），旧 near=100「引擎侧常量」=误读 +0x8c
+//!   （轨 id1 ctor 缺省），2026-11-25 退役；投影 z 行须经
+//!   [`ndc_z_unit_range`] 适配 wgpu 裁剪体。
+//! - **几何集可见度（2026-11-25 消费）**：GEOA alpha 经 E-0235 ㉗量化成
+//!   帧字节，字节 0 的部件不进绘制集（E-0274 ③④）——求值按序列分帧
+//!   （E-0276 ②）、活动序列=SEQS[0]（E-0302），见
+//!   [`crate::render::geoset_anim`]。半透明（0<alpha<1）施加与 filter bit0
+//!   alpha 混合未消费（E-0291 未决①/E-0274 基色写方沿留）。
 //! - **图元分段（2026-11-19 消费升级）**：GEOS→设备图元=E-0285 定谳链
 //!   （PTYP→mode 跳转表 FUN_6f13c200+模合并段写方 FUN_6f13b940——经
 //!   [`crate::render::drawpass::geoset_segments`] 单一源；**勘正旧「PTYP=4
@@ -65,6 +73,11 @@ pub struct ModelMesh {
     /// 非三角形设备图元段计数（POINTS/LINES/LINE_STRIP——TriangleList 管线
     /// 无等价发射；跳过并计数=结构化承载，三角形族语料不触）。
     pub line_prim_segments: usize,
+    /// 逐部件 geoset 下标（与 `parts` 同序——GEOA 可见度表的配对键）。
+    pub part_geoset: Vec<u32>,
+    /// GEOA 可见度表（E-0235 刀8+E-0276 ②+E-0235 ㉗+E-0274 ③④+E-0302；
+    /// [`Model3dRenderer::render`] 逐帧门控单一源）。
+    pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
 }
 
 impl ModelMesh {
@@ -75,10 +88,12 @@ impl ModelMesh {
         let mut texture_paths: Vec<String> = Vec::new();
         let mut uv_slot_rejected = 0usize;
         let mut line_prim_segments = 0usize;
-        for gs in &model.geosets {
+        let mut part_geoset: Vec<u32> = Vec::new();
+        for (gs_index, gs) in model.geosets.iter().enumerate() {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
+            part_geoset.push(gs_index as u32);
             // 层0 配对前置（三源定谳：材质索引→层0；uv 槽=层 uvSlot 域）。
             // **0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦ 消费勘误
             // 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
@@ -176,6 +191,8 @@ impl ModelMesh {
             texture_paths,
             uv_slot_rejected,
             line_prim_segments,
+            geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable::build(model, &part_geoset),
+            part_geoset,
         }
     }
 }
@@ -288,18 +305,38 @@ pub fn look_at_d3d_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
 /// 菜单背景相机 MVP（w46 消费刀+w51 aspect 轴序勘正，单一源）：
 /// `透视×相机基`复合（E-0295⑦——`mat_mul(P, V)` 列主序）＝
 /// [`perspective_e0295`]（原版 `FUN_6f0d31d0`：fov 修正式+D3D z 域
-/// 〔wgpu NDC z∈[0,1] 同形〕）× [`look_at_d3d_z_up`]（≡原版
+/// 〔**2026-11-25 勘正**：原注「wgpu NDC z∈[0,1] 同形」不成立——z 行是
+/// GL 域式（z/w∈[−1,+1]），须经 [`ndc_z_unit_range`] 适配〕）×
+/// [`look_at_d3d_z_up`]（≡原版
 /// `FUN_6f0d2ad0` 基，见其注记）。fov/near/far=相机记录域直传
-/// （E-0297⑮⑱：CAMS 三 float 零换算）；**aspect＝帧 rect 宽/高＝
+/// （E-0297⑮⑱：CAMS 三 float 零换算；near=文件域，见 [`SceneCamera`]）；**aspect＝帧 rect 宽/高＝
 /// 800/600**（E-0295 增补注记五勘误候选——w46 的 600/800 高/宽读法
 /// 致 vFOV/hFOV 双倒置 ~48°/~37° vs 原版 36°/46.8°，w51 asm 字节
 /// 公式直证后勘正）。[`Model3dRenderer::set_camera`] 消费面；
 /// 世界场景相机（E-0254 域）不经此面。
 pub fn bg_camera_mvp_e0295(camera: &SceneCamera) -> Mat4 {
-    mat_mul(
+    ndc_z_unit_range(&mat_mul(
         &perspective_e0295(camera.fov, 800.0 / 600.0, camera.near, camera.far),
         &look_at_d3d_z_up(camera.eye, camera.at),
-    )
+    ))
+}
+
+/// NDC z 域适配（2026-11-25 勘误，随 near=文件域消费勘误连带）：原版
+/// `FUN_6f0d31d0` 的 z 行是 GL 域式（`z/w=(n+f)/(f−n)−2fn/((f−n)·z_view)`，
+/// 可见区映 **[−1,+1]**）而 `m[11]=+1`（w=+z_view）。wgpu 裁剪体 z/w∈
+/// **[0,1]**——原样送入则 z/w<0 的视段（视深 n..2fn/(n+f)）被近平面裁掉，
+/// 等效近裁剪落在 `2fn/(n+f)`（n=100→199.7；n=331→659.0）而非 n。本函数
+/// 做域变换 `z'=(z+w)/2`（行 2 ← 0.5·行 2+0.5·行 3）：可见区精确映到
+/// [0,1]、近裁剪=n、远裁剪=f；x/y/w 行不动（屏幕方位与深度序不变，仅
+/// 近平面与深度精度归位）。纯坐标域换算（证据矩阵式×后端裁剪体语义），
+/// 不含行为参数；原版 GL 装载翻转支（`FUN_6f0f1010`，E-0254 事实C）的
+/// 最终深度域归属=沿留未决，不影响「可见区映满深度域」这一等价性。
+pub fn ndc_z_unit_range(m: &Mat4) -> Mat4 {
+    let mut out = *m;
+    for c in 0..4 {
+        out[c * 4 + 2] = 0.5 * m[c * 4 + 2] + 0.5 * m[c * 4 + 3];
+    }
+    out
 }
 
 /// 正交投影（FUN_6f0d30f0 转录——E-0216④/E-0233③/E-0293②：16 float 列主
@@ -362,10 +399,11 @@ pub fn look_at_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
 /// CAMS 运行期对象 ctor VA（FUN_6f837400——E-0235 未决10 收口）。
 pub const CAMS_CTOR: u32 = 0x6f83_7400;
 /// ctor 缺省 +0x60（0x447a0000=1000.0f——三 f32 域 {+0x5c,+0x60,+0x64}
-/// 之二；**字段名未证**〔E-0235 刀5 线格式在档未命域〕，值域钉死、
-/// 语义不定谳）。
+/// 之二）。**语义勘正（2026-11-25，E-0295 事实⑱⑳）**：三 f32=fov/far/
+/// near——本域=**far** 缺省（旧注「字段名未证」销案）。
 pub const CAMS_CTOR_F32_0X60: f32 = 1000.0;
-/// ctor 缺省 +0x64（0x41000000=8.0f——同上，字段名未证）。
+/// ctor 缺省 +0x64（0x41000000=8.0f——同域之三）=**near** 缺省（语义
+/// 勘正同上；`SceneCamera::from_first` 文件域非正时的工程守卫值）。
 pub const CAMS_CTOR_F32_0X64: f32 = 8.0;
 /// ctor 四键轨槽头缺省 lineType（{+0x78,+0x90,+0xb4,+0xcc}=
 /// {2,0xffffffff}×4——KCTR/KTTR/KCRL/KCVS；**2=Hermite**，E-0276 事实①
@@ -374,16 +412,17 @@ pub const CAMS_CTOR_TRACK_LINE_TYPE: u32 = 2;
 /// ctor 四键轨槽头缺省 globalSeqId（0xffffffff=非全局序列）。
 pub const CAMS_CTOR_TRACK_GSEQ_NONE: u32 = 0xffff_ffff;
 
-/// 相机参数（CAMS[0] 消费形；fov/far 工程承载见模块头——**E-0276 相机面
-/// 已证域=ctor 缺省钉值（上方常量）**，+0x5c/+0x60/+0x64 三 f32 的
-/// fov/far/near 归属与相机→设备终站（FUN_6f1991a0/FUN_6f19f360）未证，
-/// 工程缺省承载不定谳）。
+/// 相机参数（CAMS[0] 消费形）。
 ///
-/// **near=100.0（2026-11-22 运行期证据修正）**：CAMS 文件三 float=
-/// {fov, far, 第三值（MainMenu3d=331/_exp 同/主档 500——透传域）}——
-/// 运行期相机记录（0x164 步，E-0297 增补·运行期观察）实值 near=**100**
-/// /far=70000/fov/eye/target 全对合，near 无文件源=引擎侧常量；旧占位
-/// near=1.0 退役。far=文件 +4 float（`unknown_f32`，零换算直传）。
+/// **near/far=文件域零换算（2026-11-25 勘误·E-0295 事实⑱⑳+E-0297 运行期
+/// 注记三）**：转换站 `FUN_6f13f240` 把 CAMS 节点三浮点 MOVSS 直传——
+/// +0x5c=fov（轨 #4→+0x114）、+0x60=far（轨 #2→+0xac）、+0x64=near
+/// （轨 #3→+0xcc）；运行期 `CCamera` 全字段转储实证 `_exp` 相机
+/// +0xcc=**331.0**（文件域）/+0xac=70000.0。旧 `CAMERA_NEAR_RUNTIME_100`
+/// （near=100「引擎侧常量」）=E-0297 运行期注记二**误读 +0x8c**（轨 id1
+/// ctor 缺省 100.0，非近裁剪域）——本刀退役。文件域非正=不可用值，
+/// 近裁剪落 ctor 缺省钉值 [`CAMS_CTOR_F32_0X64`]（工程守卫，语料零触：
+/// `_exp`=331/基档=500）。
 pub struct SceneCamera {
     pub eye: [f32; 3],
     pub at: [f32; 3],
@@ -392,22 +431,18 @@ pub struct SceneCamera {
     pub far: f32,
 }
 
-/// 运行期相机记录 near 实值（引擎侧常量——文件域零源；E-0297 增补·
-/// 运行期观察 2026-11-22：记录 near=100.0/far=70000.0 对合）。
-pub const CAMERA_NEAR_RUNTIME_100: f32 = 100.0;
-
 impl SceneCamera {
     pub fn from_first(cam: &Camera) -> Self {
         Self {
             eye: cam.position,
             at: cam.target,
             fov: if cam.fov > 0.0 { cam.fov } else { 0.54 },
-            near: CAMERA_NEAR_RUNTIME_100,
-            far: if cam.unknown_f32 > 0.0 {
-                cam.unknown_f32
+            near: if cam.near_clip > 0.0 {
+                cam.near_clip
             } else {
-                35000.0
+                CAMS_CTOR_F32_0X64
             },
+            far: if cam.far_clip > 0.0 { cam.far_clip } else { 35000.0 },
         }
     }
 
@@ -563,6 +598,16 @@ pub struct Model3dRenderer {
     instance_capacity: usize,
     /// 部件×实例 bind group（binding 0=实例缓冲 dynamic offset）。
     instance_binds: Vec<wgpu::BindGroup>,
+    /// GEOA 可见度表（逐部件，构造自 [`ModelMesh::geoset_alpha`]；
+    /// [`Self::render`] 逐帧门控单一源——E-0235 刀8+E-0276 ②+E-0235 ㉗+
+    /// E-0274 ③④+E-0302）。
+    geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
+    /// 动画钟（毫秒；[`Self::render_animated`] 写入，GEOA 门控的采样时刻；
+    /// 未推进=0）。
+    anim_t_ms: f32,
+    /// 活动序列下标（E-0302 事实①②③：装载不选，态字节清零=SEQS[0]；
+    /// 菜单路径无序列切换站）。
+    active_sequence: usize,
 }
 
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
@@ -993,6 +1038,9 @@ impl Model3dRenderer {
             instance_uniforms,
             instance_capacity,
             instance_binds,
+            geoset_alpha: mesh.geoset_alpha.clone(),
+            anim_t_ms: 0.0,
+            active_sequence: 0,
         }
     }
 
@@ -1003,6 +1051,8 @@ impl Model3dRenderer {
     /// ×0.3333333f32/≥4 员累加÷N〕→逐顶点 GNDX u8 直索引选条目→
     /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
+        // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
+        self.anim_t_ms = t_ms;
         let Some(sk) = &self.skeleton else { return };
         if self.vertex_nodes.node_of_vertex.is_empty() {
             return;
@@ -1089,7 +1139,10 @@ impl Model3dRenderer {
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
-    /// 部件序绘制=逐部件换绑+draw_indexed）。
+    /// 部件序绘制=逐部件换绑+draw_indexed）。**GEOA 绘制门**：帧字节=0 的
+    /// 部件（活动序列+动画钟下 KGAO alpha 为 0）不进绘制集——
+    /// [`crate::render::geoset_anim`]（菜单台账第 44 轮：角层模型把各屏幕
+    /// 面板装在一件模型里靠可见度轨分屏显示，旧路径全量叠画致天空被压暗）。
     pub fn render(
         &self,
         encoder: &mut wgpu::CommandEncoder,
@@ -1121,7 +1174,12 @@ impl Model3dRenderer {
         });
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        let exp = std::env::var_os("WAR3_EXP_PART").is_some();
+        let part_filter = self.diag_part_filter();
+        // GEOA 绘制门（E-0274 ③④：帧字节≠0 才画）——逐部件按活动序列+
+        // 动画钟求值；字节 0 的部件整体跳过（不进绘制集）。
+        let hidden: Vec<bool> = (0..self.part_ranges.len())
+            .map(|i| !self.geoset_alpha.visible(i, self.active_sequence, self.anim_t_ms))
+            .collect();
         for (i, ((range, bind), &mode)) in self
             .part_ranges
             .iter()
@@ -1129,7 +1187,7 @@ impl Model3dRenderer {
             .zip(&self.part_modes)
             .enumerate()
         {
-            if exp && i != 14 && i != 16 && i != 17 {
+            if hidden[i] || part_filter.as_ref().is_some_and(|f| !f.contains(&i)) {
                 continue;
             }
             let pipeline = &self
@@ -1142,6 +1200,33 @@ impl Model3dRenderer {
             pass.set_bind_group(0, bind, &[0]);
             pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
+    }
+
+    /// 工程诊断钩子（环境变量，缺省全画=产品路径零影响）：按渲染器身份
+    /// （部件数：18=菜单背景 `_exp`/79=TopLeft 角层/57=TopRight 角层）读取
+    /// `WAR3_EXP_PART`/`WAR3_EXP_PART_TL`/`WAR3_EXP_PART_TR`——值为逗号分隔
+    /// 部件下标白名单；`!a,b,…`=黑名单（其余全画）；空值=历史固定集
+    /// {14,16,17}（E-0301 消费注记二穹顶实验兼容）。**身份门=E-0301 坑实录**
+    /// （钩子设在本共用体、角层渲染器同函数——无门时部件二分被角层连带
+    /// 污染）。只过滤发射，不改任何契约值。
+    fn diag_part_filter(&self) -> Option<std::collections::HashSet<usize>> {
+        let n = self.part_ranges.len();
+        let key = match n {
+            18 => "WAR3_EXP_PART",
+            79 => "WAR3_EXP_PART_TL",
+            57 => "WAR3_EXP_PART_TR",
+            _ => return None,
+        };
+        let spec = std::env::var(key).ok()?;
+        let set = |items: &[usize]| items.iter().copied().collect::<std::collections::HashSet<usize>>();
+        if let Some(list) = spec.strip_prefix('!') {
+            let excl = set(&list.split(',').filter_map(|s| s.trim().parse().ok()).collect::<Vec<_>>());
+            return Some((0..n).filter(|i| !excl.contains(i)).collect());
+        }
+        if spec.trim().is_empty() {
+            return Some(set(&[14, 16, 17]));
+        }
+        Some(set(&spec.split(',').filter_map(|s| s.trim().parse().ok()).collect::<Vec<_>>()))
     }
 
     /// 场景多实例绘制·uniform 段写入（pass 前——`queue.write_buffer` 序
@@ -1298,6 +1383,17 @@ impl Model3dRenderer {
     /// 已建混合档管线档集（去重序——结构审计面）。
     pub fn pipeline_modes(&self) -> Vec<u32> {
         self.pipelines.iter().map(|(m, _)| *m).collect()
+    }
+
+    /// GEOA 可见度表（审计面；部件序同 `part_blend_modes`）。
+    pub fn geoset_alpha_table(&self) -> &crate::render::geoset_anim::GeosetAlphaTable {
+        &self.geoset_alpha
+    }
+
+    /// 当前动画钟下被 GEOA 门挡掉的部件下标表（审计面；活动序列=SEQS[0]）。
+    pub fn geoset_hidden_parts(&self) -> Vec<usize> {
+        self.geoset_alpha
+            .hidden_parts(self.active_sequence, self.anim_t_ms)
     }
 
     /// 部件纹理槽表（Some(s) 须 s < [`Self::texture_payload_count`]——

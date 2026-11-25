@@ -41,6 +41,10 @@ pub mod device;
 // 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
 // encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+// 几何集动画可见度消费面（GEOA alpha→帧字节→绘制门：E-0235 刀8 解析+
+// E-0276 ②按序列分帧采样+E-0235 ㉗量化+E-0274 ③④绘制门+E-0302 序列时钟
+// 契约；菜单台账第 44 轮消费）。
+pub mod geoset_anim;
 // 粒子发射器 1（PREM）求值域（E-0235 增补 aq..au 消费·w38：更新核
 // FUN_6f19c520/发射体 6f19b430/锥端点 6f19ae90/环推进 6f19ad00 体级
 // 转录；文件域→对象域映射未证=显式输入承载）。
@@ -158,6 +162,7 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
+pub use geoset_anim::{visibility_byte, GeosetAlpha, GeosetAlphaTable};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use camview::{
@@ -189,10 +194,9 @@ pub use frameui::{
 };
 pub use gpu_ui::GpuUiRenderer;
 pub use model3d::{
-    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ortho_e0233, perspective,
-    perspective_e0295, CAMERA_NEAR_RUNTIME_100, Model3dRenderer, ModelMesh, SceneCamera,
-    TexturePayload,
-    LAYER_DEFAULT_HOST_RECT_E0295,
+    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range,
+    ortho_e0233, perspective, perspective_e0295, Model3dRenderer, ModelMesh, SceneCamera,
+    TexturePayload, LAYER_DEFAULT_HOST_RECT_E0295,
 };
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,

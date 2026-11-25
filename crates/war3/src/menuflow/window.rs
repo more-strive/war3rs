@@ -752,7 +752,8 @@ impl MenuApp {
     }
 }
 
-/// 首帧回读落盘（raw RGBA；menu_preview `--dump-frame` 同源诊断面）。
+/// 首帧回读落盘（呈现面原始字节零重排——通道序随呈现面格式，见行内
+/// `DUMP-FRAME` 标注；menu_preview `--dump-frame` 同源诊断面）。
 fn dump_frame_to(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, path: &str) {
     let tex = view.texture();
     let w = tex.size().width;
@@ -808,9 +809,22 @@ fn dump_frame_to(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::Textur
     let mut hh = crate::loader::installroot::Sha256::new();
     hh.update(&out);
     let digest = crate::loader::installroot::hex_lower(&hh.finalize());
+    // 通道序如实标注（第 43 轮勘误）：回读对象=呈现面纹理、零重排——
+    // `Bgra8Unorm`/`Bgra8UnormSrgb` 面的字节序=B,G,R,A（窗口呈现面格式=
+    // 「首个非 sRGB」选择，Intel/NVIDIA Vulkan 下即 Bgra8Unorm）；此前恒印
+    // `rgba` 致读数脚本 R/B 对调。文件字节保持不变（历轮帧 sha256 与读数
+    // 口径可比性维持），只改标签——通道语义以本标注为准。
+    let channels = if matches!(
+        tex.format(),
+        wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb
+    ) {
+        "bgra"
+    } else {
+        "rgba"
+    };
     match std::fs::write(path, &out) {
         Ok(()) => println!(
-            "DUMP-FRAME path={path} {w}x{h} rgba bytes={} sha256={digest}",
+            "DUMP-FRAME path={path} {w}x{h} {channels} bytes={} sha256={digest}",
             out.len()
         ),
         Err(e) => println!("DUMP-FRAME-ERROR path={path} detail={e:?}"),
@@ -878,8 +892,12 @@ impl ApplicationHandler for MenuApp {
                     gfx.info.name, gfx.info.device_type, gfx.info.backend
                 );
                 println!(
-                    "WINDOW ok {w}x{h} adapter={} ({:?}, {:?})",
-                    gfx.info.name, gfx.info.device_type, gfx.info.backend
+                    "WINDOW ok {w}x{h} adapter={} ({:?}, {:?}) surface={:?} alpha-mode={:?}",
+                    gfx.info.name,
+                    gfx.info.device_type,
+                    gfx.info.backend,
+                    gfx.format,
+                    gfx.alpha_mode
                 );
                 gfx.window.request_redraw();
                 self.gfx = Some(gfx);

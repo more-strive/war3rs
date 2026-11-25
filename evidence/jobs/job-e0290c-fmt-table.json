@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0290 未决①补录第三发：读 FUN_6f737310 的 fmt 查表 DAT_6fa585d0（记录[0]→设备混合档）与 6f737310 callers（确认菜单模型带可达性）。",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6fa585d0", "length": 64 } },
+    { "tool": "xrefs", "args": { "address": "0x6f737310" } },
+    { "tool": "xrefs", "args": { "address": "0x6fa585d0" } }
+  ]
+}

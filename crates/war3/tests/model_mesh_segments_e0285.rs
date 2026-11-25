@@ -315,8 +315,8 @@ fn logo_model_structure_anchor() {
     );
     for (i, c) in model.cameras.iter().enumerate() {
         eprintln!(
-            "LOGO-CAM{i} pos={:?} target={:?} fov={} far={}",
-            c.position, c.target, c.fov, c.unknown_f32
+            "LOGO-CAM{i} pos={:?} target={:?} fov={} far={} near={}",
+            c.position, c.target, c.fov, c.far_clip, c.near_clip
         );
     }
     assert_eq!(model.geosets.len(), 1, "Logo 单 geoset（menu8 锚）");
