@@ -1,0 +1,209 @@
+E-0257 增补六判读摘要（攻击域取证班 R32：四虚槽目标体全链/门宿主被调七件/unit 域写站/余量十六件；2026-11-25）
+======================================================================
+窗口：battle 台账 R32（R31 收刀「下一刀=取证班」）。目标 sha256 e04d1716603c075e…09d0c3a（开工复核吻合；七 raw subject.digest 同值）。
+共享桥 node 26348 沿用，七 job 串行零 isError 零切目标；每 job 带 open_binary 头（game127.snapshot+ghidra）。
+
+材料（七 raw 全入 evidence/raw/；sha256=HEAD blob 值）：
+- out-20261125030220-e0257p-atk-vt-targets-e46h.json（d272059abd03680b…，12 调：A 四体伪码+asm、Evasion 四槽 asm、6f3ff2e0 asm、6f1b9690 asm）
+- out-20261125030255-e0257q-atk-dcallees-k4o9.json（c802a1c6e2417c0c…，15 调：D 七件伪码+asm、查询体/第二选择体/快照体/薄壳 xrefs）
+- out-20261125030329-e0257r-atk-writers-ymm8.json（86e3c4cd9502bedf…，8 调：位组装 asm、search_bytes 四 pattern、CUnit/CWidget vtable +0x100..0x160）
+- out-20261125030359-e0257s-atk-surplus1-cd9y.json（c08bb9fafb7ff545…，10 调：66edb0 链四件+88b0 两表+惰建+67ef60 伪码+asm）
+- out-20261125030424-e0257t-atk-surplus2-ie08.json（69ea5800339b7e1a…，7 调：R27 余五件+6fbd110 伪码+五件 asm）
+- out-20261125031821-e0257u-atk-tail-targets-p9yj.json（249aecae743601a5…，8 调：6f3256c0/670/6f0 三体伪码+asm、回退名串三读）
+- out-20261125033759-e0257v-atk-writers2-oem9.json（e0678b41ac569ecc…，21 调：四槽体伪码+asm、6f327020 伪码+asm、表名串三读、写站宿主 resolve 12 站）
+A 面第一步（在库登记）：vtable dump=raw out-20261117063549-r2-atk-f-vtdump-asm-a6m9.json（sha256 1a1892990b9329e4…，E-0257 主档 REA 表已登记）——#0 read_bytes 0x6f9addbc 800B（CAbilityAttack）+#1 0x6fa26b44 800B（CAbilityEvasion）；四槽值与消费注记六勘误②一致（本班 raw 直读复核）。
+工具与输出=.local/r32-atk-ev-20261125/（extract.py / vtable_a6m9.py / tailsim_r32.py / vtslots.py 与各面提取件）。
+
+----------------------------------------------------------------------
+一、A 面：公共尾 FUN_6f3f6cc0 四虚槽目标体全链（CAbilityAttack vtable 0x6f9addbc）
+----------------------------------------------------------------------
+四槽值（a6m9 #0 直读+本班复核一致）：
+  +0x2d0=0x6f47b870  +0x2cc=0x6f47b4d0  +0x2c4=0x6f47b4a0  +0x2c8=0x6f47b4f0
+  （CAbilityEvasion vtable 0x6fa26b44 同四槽=0x6f3fae20/0x6f3f8910/0x6f3f8840/0x6f3f8980）
+
+1. FUN_6f47b870（vt+0x2d0）asm 全录（3 instr）：
+   MOV EAX,[ECX+0x2b8]；MOV EAX,[ECX+EAX*4+0xe8]；RET
+   =裸 RET 零栈参。返值 r1=`this[0xe8+武器索引*4]`=武器记录 rec[0x12] 域（事实B 拷贝表 +0xe8+i*4←rec[0x12]）
+   ——语义=**当前武器 attacktype**。Evasion 版 0x6f3fae20=XOR EAX,EAX;RET（attacktype 恒 0）。
+2. FUN_6f47b4d0（vt+0x2cc）asm：owner=this+0x30∨6f038ae0 → MOV ECX,[owner+0x30]、MOV EDX,ESI([能力+0x2b8] 武器索引)
+   → **尾跳 JMP 0x6f3256c0**。调用形 thiscall ECX=能力+1 幽灵栈参（r1，体不读）；**RET 0（6f3256c0 尾裸 RET）**。
+   r2=6f3256c0 返值。Evasion 版 0x6f3f8910=ESI=[this+0x34]→CALL 6f3fac30(this)；0→6f322c30(ESI, 0x6f995f78
+   "CAbility::GetMissileHoming")；返 [表+0x70]；裸 RET。
+3. FUN_6f3256c0（2cc 尾跳目标）asm 逐句：PUSH ESI；MOV ESI,EDX（ESI=武器索引入参）；MOV EDX,0x6f98aa24
+   （**="rangeMissileHoming" 名串**）；CALL 0x6f327020（ECX=[owner+0x30]=查表对象）→EAX=表项；表项 0/[表项+0x78]
+   (count)==0→0；EAX=[表项+0x7c](数组)；DEC ECX；CMP ECX,ESI；CMOVC ESI,ECX；MOV EAX,[EAX+ESI*4]；POP ESI；RET
+   =**返 arr[min(武器索引,count−1)]（Homing 表取值），RET 0**。出口 ECX=count−1（残值）。
+4. FUN_6f47b4a0（vt+0x2c4）asm：栈参 [EBP+8]=出参区地址；owner 解析→MOV EDX,[owner+0x30]、MOV ECX,[EBP+8]、
+   PUSH ESI(武器索引)、CALL 0x6f325670→MOV EAX,[EBP+8]；RET **0x4**（自清出参地址栈参）。
+   FUN_6f325670：查表核 6f327020（ECX=owner[+0x30]、EDX=0x6f98aa00 **"rangeMissileArc"**）→count=[+0x6c]、
+   数组=[+0x70]→**MOV [ESI=出参地址], arr[min(idx,count−1)]**；表空→[出参地址]=[0x6fbb81d4]；返出参地址；
+   RET 0x4（清武器索引）。出口 ECX=count−1。
+5. FUN_6f47b4f0（vt+0x2c8）：与 b4a0 同构，内层 FUN_6f3256f0（EDX=0x6f98aa10 **"rangeMissileSpeed"**、
+   count=[+0x60]、数组=[+0x64]、缺省臂=[出参地址]=[0x6fbe617c]）；RET 0x4；出口 ECX=count−1。
+6. 6f327020（查表核，三尾体共同 callee）伪码：FUN_6f17a710()（名串哈希）→DAT_6fbe6138(掩码)!=0xffffffff→
+   DAT_6fbe6130+(掩码&哈希)*0xc 桶链（条目 stride 0xc：[1]=哈希、[6]=ECX 对象）命中返；未中 FUN_6f32d970 惰建。
+   **无栈参**（thiscall ECX+EDX 双寄存器）；RET 0=由公共尾全链栈平衡唯一自洽解推导（模拟器扫描 n∈{0,4,8} 仅
+   n=0 平衡+POPs 对位成立，tailsim_r32.py）——体级 asm 未取=沿留（判读按推导标注）。
+7. **公共尾全链栈对位（机械直证）**：发布体 FUN_6f3ff2e0 的六栈参=
+   {param_1=owner(EDI#2), param_2=owner(EDI#1), param_3=B1=vt+0x2c8 出参区写入值(rangeMissileSpeed arr[]),
+    param_4=A1=vt+0x2c4 出参区写入值(rangeMissileArc arr[]), param_5=r2=rangeMissileHoming arr[],
+    param_6=r1=attacktype}；RET 0x18 清 6 参。
+   **R31 判读翻案两处**：①「发布体清 5 参（EDI×2+区₂this+区₁this+区₁r2）」→ 实清 6 参；param_3/4=两出参区
+   写入值（非「this」——PUSH ECX 压的寄存器残值槽恰为出参区首址，被写入值覆写）；②「r1 已被 2cc 清（渲染多算）
+   /r1 不驻栈」→ r1 不被清、**驻 param_6**。R29「{this,r2} 压栈」半翻案：r2 驻 param_5 ✓，「this」✗。
+   现行码 publish_bounce[4] 四字语义精化={B1,A1,r2,r1}，A1/B1 可真算（6f325670/6f0 转录）。
+   幽灵参链：公共尾压 r1（attacktype）→vt+0x2cc 目标体不读→6f3256c0 RET 0 不清→驻栈→发布体 RET 0x18 清。
+
+----------------------------------------------------------------------
+二、B 面：发布体 FUN_6f3ff2e0 asm 逐句核对（e0257p #10，15784B）
+----------------------------------------------------------------------
+- 序（0x6f3ff2e0..0x6f3ff419）：PUSH EBP/SUB ESP,0xc/PUSH ESI/PUSH EDI/**PUSH EDX**（param_2 位型先保）→
+  FUN_6f051310（ECX=ESI+0x2c，引用计数串赋值）→`[ESI+0x38]=[EBP+0xc]`（原 param_2）、`[0x4c]=[EBP+0x10]`、
+  `[0x50]=[EBP+0x14]`、`[0x64]=[EBP+0x18]`、`[0x54]=[EBP+0x1c]`、`[0x58]=0`、`[0x44]=[0x6fbb81d4]`、
+  `[0x3c]=0x10`、`[0x48]=D`、`[0x40]=0`、`[0x5c]=0`、`[0x60]=0`（12 域序与 R31 现行码一致）→owner 三分支
+  （非零：vt+0xb8()→`LEA ECX,[EBP+0xc]` **栈槽复用作输出缓冲**→provider vt+0x1c(&槽)；零：[槽]=[0x6fbb81d4]）→
+  `[0x18]=0`、`[0x0c]=槽覆写后值`、`[0x68]=0`→坐标（非零：CALL 0x6f66edb0（ECX=owner、栈=&[EBP-0xc] vec3）→
+  EDX=返值；零：三零）→`[0x00/04/08]=vec3`→缩放（`TEST [owner+0x280],0x10`→6f6a0ad0→6f185a40→FSTP [EBP+0xc]；
+  零：MOVSS XMM0,[0x6f950d8c]=1.0f 常量）→`[0x10]=XMM0`、`[0x14]=0xffffffff`→`[0x28]=vt+0xec()∨0xf`→
+  **RET 0x18（清 6 栈参）**。
+- 与 R31 现行码 effect_publish 对核：store 序、owner 三分支、坐标 6f66edb0 直调、缩放链、[0x28] 全一致 ✓；
+  唯 RET 0x18=清 6 参（R31「清 5 参」翻案，见 A 面 §7）。
+
+----------------------------------------------------------------------
+三、C 面：FUN_6f1b9690 asm 全录（e0257p #11）——R31 伪码转录复核
+----------------------------------------------------------------------
+- 调用形：thiscall（ECX=出参指针）+1 栈参（unit）→ **RET 0x4**；SEH 帧（handler 0x6f8bcf08、cookie [0x6fb6a774]）。
+- 体序：MOV EDI,ECX；`[EDI]=0`（首句清出参）→EBX=[EBP+8](unit)；TEST EBX/JZ fail；CALL 6f667470（0x2b773375）→
+  EDX=[unit]（vtable）、CALL [EDX+0x1c]（类型 id）→MOV EDX,ESI(常量)、MOV ECX,EAX、CALL 0x6f02fbf0（is-derived）
+  →TEST/JZ fail→ESI=unit→`MOV ECX,[EDI]`（旧值，此时恒 0）；CMP ECX,ESI；JZ 出口（**旧==新短路：unit==0 时
+  相等→不加引用不写（out 已 0）**）；旧非零→DEC [旧+4] 归零 `CALL [旧+0]`（vt[0] 释放）——**单次调用语境下不可达
+  =死码（R31 判读成立，结构性：通用置换原语形+首句清 0）**；TEST ESI/JZ→TEST EBX/JZ→INC [unit+4]（引用加一）→
+  `[EDI]=unit`；返 EAX=EDI（出参指针）。
+- 结论：R31 行为转录与 asm 一致；结构定性=「类型校验的单位强引用获取/置换原语」。
+
+----------------------------------------------------------------------
+四、D 面：门宿主无体被调七件（e0257q #1..#7）
+----------------------------------------------------------------------
+1. FUN_6f1c4fe0（检查一）asm：PUSH [EBP+8]→CALL 0x6f1c3330→MOV ECX,EAX→CALL 0x6f23de10→**LEA ECX,[EAX+0x38]**→
+   CALL 0x6f039860（stat 读核，E-0257 事实B 同体）→MOV ECX,[EBP+0xc]（bit 号）→`SHL EDX=1<<CL`→AND→NEG/SBB/NEG
+   布尔化→**RET 0x8**（2 栈参、无 ECX 参）。=**单例([0x6fbe4238]) stat(+0x38) 位测试**。
+2. FUN_6f1ccfd0（检查二）：与 6f1c4fe0 全同、唯一差 **LEA ECX,[EAX+0x78]**。=stat(+0x78) 位测试。
+3. FUN_6f63a8d0（类型门）=常量体 `return 0x6974656d`=**fourCC 'item'**（物品）。
+4. FUN_6f53b6f0（记录构造）=常量体 `return 0x41496e76`=**fourCC 'AInv'**（AbilityInventory 物品栏能力）。
+5. FUN_6f46f440（R30 称 GetOrAdd——**勘正=按 kind 找能力 FindAbility，非添加**）asm 逐句：thiscall ECX=单位
+   +5 栈参 RET 0x14。快表直返：'AInv'(0x41496e76)→[单位+0x1f8]；'AHre'(0x41486572)→[+0x1f0]；'Atak'(0x4161746b)
+   →[+0x1e8]；'Amov'(0x416d6f76)→[+0x1ec]；'ANbv'/'AHbv'/'AEbu'/'AGbu'/'AObu'/'AUbu' 六族→[+0x1f4]
+   （**单位能力快表五槽域**）。未中→掩码对门（[+0x1e0]&[+0x1dc]!=−1）→FUN_6f044150 walker；链尾判
+   ([能力+0x28]&[能力+0x24]==−1)；`byte[能力+0x20]&0x20 ? 栈参[0x18] : 栈参[0x14]` 门；`EAX=[能力+0x34]`；
+   vt+0x1c() 类型；`param_3!=0 ? [EBP+8]==ESI(kind) : EAX==ESI`；param_2!=0→FUN_6f02fbf0(vt+0x1c(),kind)
+   is-derived 兜底。命中返能力指针；不中返 0。
+6. FUN_6f52b590（记录检查）asm：thiscall ECX=容器（AInv 记录）+1 栈参（item）RET 0x4；item==0→0；
+   `ESI=[容器+0x6c]`（容量）→do{PUSH ESI-1；CALL 0x6f53bbf0（ECX=容器，第 idx 项取值）}while(EAX!=item)→命中 1。
+   =**「物品栏（AInv 记录）是否含 item」**。
+7. FUN_6f02fbf0（is-derived）：`EDX!=0x2b616761('aga+') && ECX!=EDX → FUN_6f02fc20(EDX)`；否则 1。
+   =派生判定（同类型直真；'aga+' 根通配——E-0239 增补互证）。
+8. **查询体 FUN_6f68abb0 早退域语义（判读候选，勿直接当命名依据）**：早退域调用链重构=
+   `6f53b6f0() 返 'AInv'`→`6f46f440(目标 p1, ·)`（找目标的物品栏能力）→`6f52b590(记录, unit)`（物品栏是否含
+   本查询的 unit）——语义=「目标 item 的持有者物品栏含被查询单位检查」。0xaa=AInv 找不到或 item 不在栏；
+   0xa9=p1 空/`[p1+0x20]&1`（丢弃态）/类型非 'item'。**行为面维持 R30 asm 转录不变**；0xa9/0xaa 两码的精确
+   分流边界仍以 e0257m asm 为准，本班只补域语义判读。
+9. 四宿主上层调用方（xrefs 站级）：查询体 FUN_6f68abb0=17 站（0x6f4a180a/0x6f4f0b9d/0x6f5654f6/0x6f5655ea/
+   0x6f56b3bd/0x6f58966d/0x6f58d006/0x6f590add/0x6f590cbd/0x6f60785b/0x6f6352d9/0x6f654a1c/0x6f66eae9/
+   0x6f6b02f8/0x6f6b04c0/0x6f6b05df/0x6f6b0a7a——含 CMissile 域 0x6f6bxxxx 四站）；第二选择体 FUN_6f479620=
+   3 站（0x6f4793e9/0x6f47ae4e/0x6f48194b）；快照体 FUN_6f685560=8 站（0x6f37719f/0x6f3a5f8e/0x6f3a6481/
+   0x6f3c3157/0x6f3c32a3/0x6f3c37e3/0x6f414d0e/0x6f414f4e）；薄壳 FUN_6f68acb0=1 站（0x6f654a3c——与查询体站
+   0x6f654a1c 同宿主函数=同一函数连调两体）。函数级 resolve=沿留。
+
+----------------------------------------------------------------------
+五、E 面：unit 域写站与槽体（e0257r + e0257v）
+----------------------------------------------------------------------
+1. 位组装 FUN_6f691240 asm 全式（分流+读点钉死）：
+   - 分流：`obj vt+0x1c()==6f667470()（0x2b773375）`？自目标支 : 非自目标支。
+   - 自目标支（CUnit）：`([+0x5c]&0x100)?0x2000000:0x1000000`；`byte[+0x20]&8 ? 0x200000 : 0x100000`；
+     **`byte[+0x33]`（首字符）与 0x5a('Z') 比较：≤'Z'→0x800000、>'Z'→0x400000**（CMP 0x19,EAX('c'-0x41)+SBB/
+     INC/CMOVNZ——R26「A..Z 域」判读的 asm 精化=只分两支）；
+     **`[+0x248] 低字节`三位分类：bit5→{0x10000000|0x20000000}、bit3→{0x8000000|0x4000000}、
+     bit7→{0x80000000|0x40000000}**；**`OR dword [+0x24c] 整字`**（0x6f691293——R27 勘正⑥ asm 确认）。
+   - 非自目标支：`OR obj vt+0x114() 返值`（直接入掩码）；`vt+0x13c()!=0 ? 0x2000000 : 0x1000000`；
+     `byte[+0x20]&8 ? 0x200000 : 0x100000`。
+2. CUnit vtable 0x6fa4a704 槽值（read_bytes +0x100..0x160，e0257r #6）：
+   **+0x114=0x6f6693e0**、**+0x13c=0x6f671fc0**（邻槽 +0x110=0x6f634900、+0x118=0x6f66b120、+0x120=0x6f67dc40
+   =E-0240 ReceiveDamage ✓ 表基互证）。
+   CWidget vtable 0x6fa49f4c 同段（e0257r #7）：**+0x114=0x6f634ea0**、**+0x13c=0x6f635550**。
+3. 四槽体（e0257v batch+asm）：
+   - 0x6f6693e0（CUnit vt+0x114）= `return this[+0x24c]`——**大位串第二字直读**（与自目标支 [+0x24c] 同源）。
+   - 0x6f671fc0（CUnit vt+0x13c）= `return this[+0x5c]>>8&1`——**bit8=[+0x5c]&0x100 同一位**：自目标/非自目标
+     两支汇同（R26 自目标支 [this+0x5c]&0x100 与非自目标支 vt+0x13c() 读同一位）。
+   - 0x6f634ea0（CWidget vt+0x114）= `return 0`——恒 0（widget 无大位串贡献）。
+   - 0x6f635550（CWidget vt+0x13c）= `vt+0x12c(&local) 取 float → return *pf <= DAT_6fbb81d4(0.0f)`
+     ——零/负值谓词（高度面候选，语义=判读候选）。
+4. **[+0x248]/[+0x24c] 写站**（search_bytes 四 pattern：`89 ?? 48 02 00 00` 39 站、`89 ?? 4c 02 00 00` 31 站、
+   `c7 ?? 48 02 00 00` 47 站、`c7 ?? 4c 02 00 00` 35 站=152 站候选）。CUnit 核区精选 12 站 resolve 宿主：
+   FUN_6f64e810（0x6f64f6fa/f70a 成对写）、**FUN_6f66c930（CUnit 初始化器——e0265「+0x1ac=0x6f66c930（初始化）」
+   库内互证）**（0x6f66ca48/ce7c 成对）、FUN_6f66f310（0x6f66fa64/fa78 成对）、FUN_6f677ef0（0x6f677fb3）、
+   FUN_6f67b5b0（0x6f67b727）、FUN_6f67c110（0x6f67c125）、FUN_6f652c80（0x6f652d66）、
+   **FUN_6f656da0（死亡处理器七步体）**（0x6f656e82）、FUN_6f65a140（0x6f65a4f0）。
+   其余区站（0x6f0xxxxx 脚本域/0x6f2xxxxx 订单域/0x6f8xxxxx 会话域）未 resolve=沿留；**disp32=0x248/0x24c
+   非专属性——命中含其他结构同偏移的噪声，宿主域语义须逐体核**（登记为站级证据，非全量定谳）。
+5. 门掩码低段位（0x7fe=bits 1..10）生产方结论：位组装自身公式只产 ≥bit20（asm 全式确认：最低项
+   0x100000/0x200000/0x400000/0x800000 全在 bit20+）；**bits 1..10 只能来自 [unit+0x24c] 整字（自目标）或
+   vt+0x114() 返值（非自目标）**——即 FUN_6f66c930 等写站与 FUN_6f6693e0 直读构成生产链。0x1f000 段（bits
+   12..16）在门内由 n(EDX 旗) 默认填充（e0257k 既有结论维持）。
+
+----------------------------------------------------------------------
+六、余量面十六件（e0257s/t/u/v）
+----------------------------------------------------------------------
+- FUN_6f66ed10（66edb0 基准向量）伪码：out[0..3]={…[+0x230]^0x80000000…}（this+0x230/234/238/23c 四域快照）→
+  FUN_6f61be20(1,0,1,1)（'AInv' kind 生成器族）→6f46f440 找能力→非零：FUN_6f667920()/6f6679b0() 覆写 out；
+  `[this+0x1fc]==0x20 && byte[this+0x280]&0x20 → out[1]=uVar6`。=owner 基础位置域快照（带 AInv 修正）。
+- FUN_6f8826f0=vec3×4x3 矩阵变换（软浮点 6f0527e0 乘/6f0529d0 加/6f0528b0 减，in_EDX=矩阵）。
+- FUN_6f4df530=3x3 矩阵乘（ECX=out、param_1=双矩阵 12 float 布局 0x00..0x2c）。
+- FUN_6f669be0（附件点）：`owner vt+0xb8(&v)`→FUN_6f03b720 展开→out vec3；`param_2!=0 → owner vt+0xe4(&v,
+  param_3,param_4,0)` 返 float10 → **out[2]=fVar2（vt+0xe4=附件高度查询槽）**；`[owner+8]&0x1000 → out=
+  常量点 DAT_6fbec4c0/c4/c8 覆盖`。
+- FUN_6f3fac30（88b0 主路）=[this+0x54]==0→FUN_6f68edf0() 存回；[表+0x2c]!=0→返 [表+0x28]（**当前弹道艺术
+  索引/游标域**）；否则 0。
+- FUN_6f322c30（回退表体）=与 6f327020 同构名串哈希缓存（表基 DAT_6fbe6158/掩码 DAT_6fbe6160、
+  FUN_6f32d330 惰建、条目 [1]=哈希 [6]=ECX）。
+- FUN_6f68edf0（惰建）=FUN_6f17a710(哈希)→FUN_6f696560(查/建)==0→FUN_6f689d70()。
+- FUN_6f6a0ad0=`return this[+0x28]`（位置对象域 getter——发布体缩放链入口）。
+- FUN_6f67ef60（B′ 坐标外部源）=`[this+0x178]&[this+0x174]==0xffffffff→0`；否则 FUN_6f044150() 返 walker
+  首能力。=「能力链非空的首能力获取」。
+- FUN_6f3246d0=6f327020 同核查表（count=[表项+0x40]、数组=[+0x44]）→arr[min(EDX 入参,count−1)]；基体 A 的
+  local_48=本体制。6f3256c0 家族同构（0x78/0x7c 与 0x6c/0x70 与 0x60/0x64 与 0x40/0x44 四对 count/数组域）。
+- FUN_6f671a50=低段施加族：能力链双遍——第一遍 kind 0xb..0x19 逐能力 `vt+0x130()`（kind getter）匹配→
+  `vt+0x134(param_1,param_2)`（施加）非零停；第二遍 kind 0x1a。与六槽查询派发族（0x1b..0x29）互补的
+  **低段施加域**。
+- FUN_6f47bfc0=`param_1!=-1 && 类型 [this+0xdc+idx*4]−2U<7 && 卡 [this+0x218+idx*4]∉{0x80,1,0x40,0x100}→1`
+  =「武器槽可用且卡非跳过集」；FUN_6f39c990=同卡集∈→1（互补谓词，无类型门）。
+- FUN_6f6bd110（弹道发射编排体）伪码全谱（asm 未取=沿留）：owner 句柄 FUN_6f037350→'lga+' 门→
+  [句柄+0x14/0x18]→发射者两域；矩阵族初始化（6f185250/a10/f10/220/a40→f20/9d0/ec0 单位阵/a60/f80/d40）；
+  效果域准备（6f03b630/6f03f350(1)/6f03f480(1)/6f03edd0）；目标 is-derived→引用+1；`FUN_6f66ea60(1)!=0 →
+  发射类型=0x4a` 否则 `目标 vt+0x160()`→in_ECX[0x15]；**FUN_6f691240() 位组装→in_ECX[0x16]=EAX&0xfdffffff|
+  0x1000000（bit25 清 bit24 置）**；目标 CUnit：`[目标+0x92]→in_ECX[0x17]`、`目标 vt+0xec()→word[+0x12]`、
+  `6f66e8f0()→|0x100`、**目标[0x18]>>8&1<<0xd | 目标[0x18]>>7&1<<0xe | 目标[0x17]>>0x12&1<<0x9**（目标位域
+  →发射位）、`6f66ea60(0)→|0x1000`、`目标[0xb4]!=-1→local_14=6f76daf0()`、in_ECX[0x14]=目标[0xc]；非 CUnit
+  目标：in_ECX[0x17]=0、word[+0x12]=0x400、6f1d3600(param_1)、`param_1[8]&0x100→|0x800`、in_ECX[0x14]=
+  param_1[0xc]、6f6364c0()→in_ECX[0x18]；`目标 vt+0x170()→in_ECX[0x10]`（∈{-2,-3} 保留否则 1）；**vt+0x40()
+  虚调触发**；引用计数安全收尾（SEH 帧）。
+- 表名串三读（e0257v）：0x6f98aa00="rangeMissileArc"、0x6f98aa10="rangeMissileSpeed"、0x6f98aa24=
+  "rangeMissileHoming"——三尾体查表键=**GamePlay 数据按名缓存（AInv/弹道参数族）**。
+- 回退名串三读（e0257u）：0x6f995f44="CAbility::GetMissileSpeed"、0x6f995f60="CAbility::GetMissileArc"、
+  0x6f995f78="CAbility::GetMissileHoming"（Evasion 版回退键）。
+
+----------------------------------------------------------------------
+适用范围：静态语义与调用形状（共享桥 Ghidra 12.1.4；七 job 七 raw；asm 逐站钉定；栈对位=模拟器机械直证）。
+**不含**：6f327020/6f32d970/6f17a710/6f696560/6f689d70/6f32d330/6f61be20/6f667920/6f6679b0/6f53bbf0/6f1c3330/
+6f23de10/6f02fc20/6f667a40 等下层 callee 体级；写站 152 站的逐体域语义（噪声甄别）；6f6bd110 asm；查询体
+0xa9/0xaa 码级的精确语义（行为面维持 R30）；四宿主的函数级上层宿主 resolve；双旗 FUN_6f02a380 键名（沿留）。
+零真机步骤，零行为代码。
+
+未决项（沿留）：
+1. 6f327020/6f322c30 查表核体级 asm（RET 0 判读=平衡推导非体级直读）；FUN_6f17a710 哈希核与 DAT_6fbe6130/
+   6158 两表基身份。
+2. 写站 152 站逐体域语义（FUN_6f66c930 初始化器与 FUN_6f656da0 死亡处理器两站已有库内互证；其余=噪声甄别
+   待逐体）。
+3. 0xa9/0xaa 码级语义（判读候选在档；行为面=R30 asm 转录）。
+4. FUN_6f6bd110 asm 与 CWidget vt+0x13c 谓词（vt+0x12c）语义。
+5. 四宿主上层函数级 resolve（站级 xrefs 在档）。
+6. FUN_6f02a380 键名（R27 沿留③承袭，未投）。
