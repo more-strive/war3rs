@@ -7,8 +7,9 @@
 //!
 //! # 菜单相位（2026-11-16 P1 启动链/主菜单纵向窗追加）
 //!
-//! `--map` 缺席 → **菜单相位**（`mod menu`；原版启动链同序：boot→Title→
-//! MainMenu→SinglePlayer/Options 纵向——消费 `glue::screenmgr`/`glue::evtrt`
+//! `--map` 缺席 → **菜单相位**（`mod menu`；boot 直达 MainMenu→
+//! SinglePlayer/Options 纵向——第 50 轮 A4 运行期实证消费〔boot 不经 Title
+//! 键盘门；Title/E-0126⑩ 建模沿留〕——消费 `glue::screenmgr`/`glue::evtrt`
 //! 运行期+E-0029×E-0129 音频过渡+menu_preview 同源装配，证据契约见 menu.rs
 //! 档头）。`--map` 在场 → 对局相位（下文世界入口链，行为不变）。
 //!
@@ -162,7 +163,7 @@ const USAGE: &str = "\
 game-client -- war3rs formal game entry (menu phase | map/world composition root;
 NOT playable)
 
-Usage: game_client [options]              (menu phase: boot->Title->MainMenu)
+Usage: game_client [options]              (menu phase: boot->MainMenu direct)
        game_client [options] --map <path> (map phase: world entry chain)
 
 Menu phase (--map absent): glue menu chain over screenmgr/evtrt runtimes with
@@ -412,8 +413,8 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
         }
         i += 1;
     }
-    // `--map` 缺席=菜单相位（原版启动链同序：boot→Title→MainMenu）；在场=
-    // 对局相位（世界入口链）。两相位用法见 USAGE。
+    // `--map` 缺席=菜单相位（boot 直达 MainMenu——A4 运行期实证，第 50 轮）；
+    // 在场=对局相位（世界入口链）。两相位用法见 USAGE。
     Ok(args)
 }
 

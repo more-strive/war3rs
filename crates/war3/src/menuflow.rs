@@ -381,10 +381,9 @@ mod tests {
         assemble::assemble(&cfg).expect("菜单装配（语料门已过）")
     }
 
-    /// Title→MM（键面工程承载——E-0126⑩；鼠标不承接此触发）。
+    /// boot 直达 MM（第 50 轮 A4 消费）——装配即屏 2，键面零介入。
     fn to_main_menu(m: &mut MenuRuntime) {
-        m.feed_face(KeyFace::Tab, &InputReadings::default());
-        assert_eq!(m.rt.mgr.current, Some(2));
+        assert_eq!(m.rt.mgr.current, Some(2), "boot 直达 MainMenu");
     }
 
     /// 注册控件矩形中心（布局求值单一源；与 MOUSE-CANDIDATES 行同源）。
@@ -555,13 +554,21 @@ mod tests {
     }
 
     /// Title 屏鼠标惰性：纯代码屏无注册控件——零触发（不以鼠标=Enter 替代）。
+    /// boot_screen 覆写门 Some(0) 显式落 Title（第 50 轮：缺省直达 MM 后，
+    /// Title 建模经覆写门保持可达——本测即其存活证明）。
     #[test]
     fn mouse_title_is_inert() {
         if !corpus_ready() {
             println!("SKIP mouse_title: corpus missing ({CORPUS})");
             return;
         }
-        let mut m = assemble_menu();
+        let cfg = MenuConfig {
+            datadir: Some(CORPUS.to_owned()),
+            prefs_store: PrefsStoreKind::Memory,
+            boot_screen: Some(0),
+            ..MenuConfig::default()
+        };
+        let mut m = assemble::assemble(&cfg).expect("菜单装配（语料门已过）");
         assert_eq!(m.rt.mgr.current, Some(0));
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, 400, 300);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, 400, 300);

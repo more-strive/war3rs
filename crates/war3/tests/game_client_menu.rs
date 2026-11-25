@@ -1,13 +1,14 @@
-//! game_client 菜单相位验收（2026-11-16 P1 启动链/主菜单纵向窗）：`CARGO_BIN_EXE_
-//! game_client` 子进程断言——`--map` 缺席菜单相位（boot→Title→MainMenu→
-//! SinglePlayer→Options 纵向）的结构化行+退出码面。
+//! game_client 菜单相位验收（2026-11-16 P1 启动链/主菜单纵向窗；第 50 轮
+//! boot 直达改写）：`CARGO_BIN_EXE_game_client` 子进程断言——`--map` 缺席
+//! 菜单相位（boot→MainMenu→SinglePlayer→Options 纵向）的结构化行+退出码面。
 //!
-//! 证据（在库，零新取证）：E-0015/E-0008（boot 默认首屏=Title）、E-0126⑩
-//! （Title 事件 1→SetScreen(2)）、E-0114（MM 34 case）/E-0121（延迟切屏闭环
-//! case0x19/0x16）/E-0122（SP case0 延迟写 +0x250=4）、E-0064③（SP 槽21 N=2
-//! 直切回 MM）、E-0167⑥（Options ESC=Cancel 同体→延迟写 +0x180=2）、
-//! E-0029×E-0129（音频过渡编排）、E-0094 族（kbdnav）。消费面=screenmgr/evtrt
-//! 产品面（menu.rs 档头证据契约）。
+//! 证据（在库，零新取证）：E-0008（24 屏枚举/状态机）+第 49 轮运行期 A4
+//! （boot 直达主菜单——零键盘输入先行+scr==2 首样本，Title 物理键盘门
+//! 不设防；E-0126⑩ Title 事件 1→2 建模沿留）、E-0114（MM 34 case）/E-0121
+//! （延迟切屏闭环 case0x19/0x16）/E-0122（SP case0 延迟写 +0x250=4）、
+//! E-0064③（SP 槽21 N=2 直切回 MM）、E-0167⑥（Options ESC=Cancel 同体→
+//! 延迟写 +0x180=2）、E-0029×E-0129（音频过渡编排）、E-0094 族（kbdnav）。
+//! 消费面=screenmgr/evtrt 产品面（menu.rs 档头证据契约）。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）缺失即 skip（带原因行，不静默）。
 //! 无头面不触 GPU；窗口化真机开窗验证归 TR-HARNESS/他机（E-0131 口径）。
@@ -46,9 +47,9 @@ fn run_menu(args: &[&str]) -> (i32, String) {
     )
 }
 
-/// 全纵向键脚本（工程演示序，非行为证据）：Title→MM→SP→MM→Options→MM
-/// （每条转换均有在库证据锚；见套件头注）。
-const VERTICAL_SCRIPT: &str = "@0:key:09:down;@1:key:09:down;@2:key:0d:down;@3:key:1b:down;@4:key:09:down;@5:key:09:down;@6:key:09:down;@7:key:0d:down;@8:key:1b:down";
+/// 全纵向键脚本（工程演示序，非行为证据）：boot 直达 MM（第 50 轮）→SP→
+/// MM→Options→MM（每条转换均有在库证据锚；见套件头注）。
+const VERTICAL_SCRIPT: &str = "@0:key:09:down;@1:key:0d:down;@2:key:1b:down;@3:key:09:down;@4:key:09:down;@5:key:09:down;@6:key:0d:down;@7:key:1b:down";
 
 #[test]
 fn menu_vertical_boot_to_main_menu_and_back() {
@@ -59,21 +60,21 @@ fn menu_vertical_boot_to_main_menu_and_back() {
     let (code, out) = run_menu(&["--input-script", VERTICAL_SCRIPT]);
     assert_eq!(code, 0, "菜单相位纵向退出码 0；stdout=\n{out}");
 
-    // boot 默认首屏=Title 屏 0（E-0015/E-0008 构造初值）。
+    // boot 直达 MainMenu（第 50 轮 A4 运行期实证消费——零键盘输入先行）。
     assert!(
-        out.contains("SCREEN-SWITCHED from=- to=0 path=boot-entry"),
-        "boot 入屏 Title 缺行"
+        out.contains("SCREEN-SWITCHED from=- to=2 path=boot-entry"),
+        "boot 直达 MainMenu 缺行"
     );
-    // Title 事件 1→SetScreen(2)（E-0126⑩；导航键面承载=工程接线声明）。
+    // Title 相位不设防：title-case1 过渡行不得出现（NO-DRAW screen=0 为装配
+    // 期逐屏走查行，与 boot 入屏无关，不断言其缺席）。
     assert!(
-        out.contains("SCREEN-SWITCHED from=0 to=2 path=title-case1"),
-        "Title→MainMenu 缺行"
+        !out.contains("title-case1"),
+        "boot 直达后 Title 过渡行不应出现"
     );
-    // 首批四屏装配（E-0166 生效档；Title=纯代码屏 NO-DRAW）。
+    // 首批四屏装配（E-0166 生效档）。
     assert!(out.contains("SCREEN-BUILT index=2 class=CMainMenu name=MainMenuFrame"));
     assert!(out.contains("SCREEN-BUILT index=3 class=COptionsMenu name=OptionsMenu"));
     assert!(out.contains("SCREEN-BUILT index=4 class=CSinglePlayerMenu name=SinglePlayerMenu"));
-    assert!(out.contains("NO-DRAW screen=0 reason=pure-code-title"));
 
     // MM case0 → 延迟写 +0x250=4 → pump 过渡入 SP（E-0114/E-0121②/E-0122）。
     assert!(out.contains("CASE-DISPATCHED screen=2 case=0x0"));
@@ -96,9 +97,9 @@ fn menu_vertical_boot_to_main_menu_and_back() {
     );
     assert!(out.contains("SCREEN-SWITCHED from=3 to=2 path=delayed-options-0x180"));
 
-    // 终态=MainMenu；首屏音乐槽 0=NoMusic（E-0029 表消费事实）。
+    // 终态=MainMenu（boot 直达后首屏音乐=屏 2 槽 {GlueMusic,GlueScreenLoop}；
+    // 屏 0 槽 0=NoMusic 表事实由 preview_runtime_e0008_e0094 库级面锚定）。
     assert!(out.contains("SCREENSET final-current=2"));
-    assert!(out.contains("AUDIO-ENTERED screen=0 outcome=NoMusic"));
     // 音频过渡序（E-0273 事实③证序——2026-11-18 收口：SetScreen 体内无前置
     // 离屏停，AUDIO-LEFT 行随旧假设移除）：屏 2/3 有入屏编排行；屏 4 走直切
     // 路（INTERNAL-SWITCH）=AUDIO-TRANSITION-SKIPPED 显式面（直切族音频序
@@ -122,17 +123,16 @@ fn menu_exit_chain_via_keyboard_quits() {
         return;
     }
     // Exit 链（E-0114② case0xc；E-0121 未决② sink 机械沿留——用户可见效果=
-    // 进程退出，menuflow 承载声明）：Tab 入 MM→Tab×5 焦点 ExitButton（注册序
-    // 第 6 项）→Return 激活 → EXIT-REQUESTED + exit-requested=true + 码 0。
-    // 键序=Tab（Title→MM）+Tab×6（兄弟序步进至第 6 项 ExitButton）+Return。
-    let script = "@0:key:09:down;@1:key:09:down;@2:key:09:down;@3:key:09:down;@4:key:09:down;@5:key:09:down;@6:key:09:down;@7:key:0d:down";
+    // 进程退出，menuflow 承载声明）：boot 直达 MM（第 50 轮）→Tab×6 焦点
+    // ExitButton（注册序第 6 项）→Return 激活 → EXIT-REQUESTED +
+    // exit-requested=true + 码 0。
+    let script = "@0:key:09:down;@1:key:09:down;@2:key:09:down;@3:key:09:down;@4:key:09:down;@5:key:09:down;@6:key:0d:down";
     let (code, out) = run_menu(&["--input-script", script]);
     assert_eq!(
         code, 0,
         "退出链退出码 0；stdout=
 {out}"
     );
-    assert!(out.contains("SCREEN-SWITCHED from=0 to=2 path=title-case1"));
     assert!(
         out.contains("EXIT-REQUESTED"),
         "MM case0xc 退出链结构化行（stdout=
@@ -142,16 +142,16 @@ fn menu_exit_chain_via_keyboard_quits() {
 }
 
 #[test]
-fn menu_boot_only_rests_on_title() {
+fn menu_boot_only_lands_on_main_menu() {
     if !install_ready() {
         println!("SKIP game_client_menu: install root corpus missing ({CORPUS})");
         return;
     }
     let (code, out) = run_menu(&[]);
     assert_eq!(code, 0, "boot-only 退出码 0；stdout=\n{out}");
-    assert!(out.contains("SCREEN-SWITCHED from=- to=0 path=boot-entry"));
-    // 无脚本=Title 入屏后停驻（屏 0 无 SetScreen 入口，NoSwitch）。
-    assert!(out.contains("SCREENSET final-current=0"));
+    // 无脚本=boot 直达 MM 停驻（第 50 轮 A4：原版零输入即处主菜单）。
+    assert!(out.contains("SCREEN-SWITCHED from=- to=2 path=boot-entry"));
+    assert!(out.contains("SCREENSET final-current=2"));
     assert!(out.contains("INPUT-SCRIPT absent"));
 }
 
@@ -177,7 +177,7 @@ fn menu_unrouted_key_and_sp_mode_field_are_structured() {
     }
     let (code, out) = run_menu(&[
         "--input-script",
-        "@0:key:09:down;@1:key:31:down;@2:key:09:down;@3:key:0d:down;@4:key:09:down;@5:key:0d:down",
+        "@0:key:31:down;@1:key:09:down;@2:key:0d:down;@3:key:09:down;@4:key:0d:down",
     ]);
     assert_eq!(code, 0);
     // @1：MM 屏上非导航键（0x31='1'）→UNROUTED-KEY（E-0102 口径：不在库键

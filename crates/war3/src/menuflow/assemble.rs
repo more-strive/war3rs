@@ -883,17 +883,15 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         }
     }
 
-    // 10. boot 入屏（E-0015/E-0008：boot 默认首屏=Title 屏 0）+可见状态初走。
-    // `boot_screen` 覆写门（用户令 2026-11-20「默认就显示按钮」）：交付
-    // exe（menu_preview）指定 2=直接进主菜单——Title 装配面证据未闭期
-    // （启动诊断档登记）的用户可见性承载；缺省 None=原版 Title 链不变
-    // （game_client/无头验证面零波及）。
-    let boot_target = cfg.boot_screen.unwrap_or(0);
-    if boot_target == 0 {
-        menu.switch_with_audio(0, "boot-entry");
-    } else {
-        menu.switch_with_audio(boot_target, "boot-entry-user-override");
-    }
+    // 10. boot 入屏+可见状态初走。缺省=2 MainMenu（菜单台账第 50 轮消费：
+    // 运行期实证 boot 直达主菜单——instA/-window 相位 MM 于 t+5.4s 前达成且
+    // 全程零键盘输入，Title 物理键盘门不设防〔evidence/experiments/
+    // menu49-runtime-probe.md A4；三跑〕）。静态面 E-0008 描述符表 Title=屏 0
+    // 与 E-0126⑩ 事件 1→2 建模沿留（`boot_screen` 覆写门 Some(0) 可达）；
+    // 全屏配置 boot 面未证=注记。2026-11-20 用户令「默认就显示按钮」的
+    // menu_preview 显式 Some(2) 由本缺省承载退役。
+    let boot_target = cfg.boot_screen.unwrap_or(2);
+    menu.switch_with_audio(boot_target, "boot-entry");
     menu.refresh();
     Ok(menu)
 }

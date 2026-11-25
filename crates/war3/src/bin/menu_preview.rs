@@ -200,9 +200,8 @@ fn real_main() -> i32 {
         } else {
             PrefsStoreKind::Registry
         },
-        // 用户令 2026-11-20「默认就显示按钮」：交付 exe 直接进主菜单
-        // （Title 装配面证据未闭期承载；原版链=game_client/无头面）。
-        boot_screen: Some(2),
+        // boot 直达主菜单=menuflow 缺省（第 50 轮 A4 运行期实证消费）；
+        // 2026-11-20 用户令「默认就显示按钮」的显式 Some(2) 退役（单一源）。
         time_offset_ms: args.time_offset_ms,
     };
     war3::menuflow::run(cfg, schedule.as_ref())

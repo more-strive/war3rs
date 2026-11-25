@@ -1620,3 +1620,11 @@
 - 坑实录：①q1 记录 0x14 步=5 dword 索引（E-0274「5 dword 逐字节」+47 轮「rec[4]」互证）误作字节偏移——两跑材料数据尽毁，跑 2 诊断（计数直方图+全局区 raw 快照）定位后跑 3 修正（seen=15/rejected 全零）；②客户端矩形 1520×764 非默认 800×600（注册表无 Video 键）——预置点击坐标全打偏，四映射补救仍无效（见④判读）；③GetKeyboardState 反映调用线程消息队列（焦点在游戏侧）——按键仪器化改 GetAsyncKeyState 轮询；④引用基险情——e0303/EVIDENCE 尾部读到他窗在途未提交内容（零桥增补⑦–⑩/fmt=filter_mode 重读）一度按在档定谳引用，共享文档收档前须对 HEAD 核对引用基，本窗共享增量按 HEAD 重建（e0303/EVIDENCE/e0297 走 BLOBFILE）。
 - 未决（现行）：①混合档消费刀（契约 4 更新版=filter_mode 直映+filter 1/3 部件档修正）=写码窗口入口；②A3 SP 相位输入通道裁决（窗口在屏授权/他机/静态链三向，归用户）；③纹理 alpha 有无×fmt 离线普查（8 模型 LAYS×BLP——geoset_anim_e0235 锚测试为底座，免启动）；④child 侧色基链 MM 相位未接通（部分 child +0x11c=堆指针非小索引，与 47 轮 Title 相位差异未逐）；⑤趟记录 +0x38/+0x10 链未验证。
 - 验证：进程外观察零码改，全量门不适用（沿第 48 轮 2938/0 基线）；三启动收班=taskkill 三发皆中、War3.exe 残留零、注册表 InstallPath 复原同值。
+
+## 第 50 轮（2026-11-25，boot 直达主菜单消费刀——A4 运行期实证消费；行为变更=菜单相位 boot 入屏 2）
+- 任务：用户令「结合取证进行修改」→消费第 49 轮 A4（boot 直达 MM：三跑零键盘先行+scr==2 首样本）。任务记录=.zcode/plans/menu-boot50-20261125.md（契约预登记）。
+- 落码（4 文件）：`menuflow/assemble.rs` boot 缺省 `unwrap_or(0)`→`unwrap_or(2)`（注释按 A4 改写；boot-entry 单一路径，user-override 分支并入）；`bin/menu_preview.rs` 显式 `Some(2)` 退役（2026-11-20「默认就显示按钮」由缺省承载，单一源）；`bin/game_client/main.rs` 头注/用法三处更新；`menuflow.rs` 测试助手 `to_main_menu` 改断言直达+`mouse_title_is_inert` 改走 `boot_screen: Some(0)` 覆写门（Title/E-0126⑩ 建模存活的证明面）；`tests/game_client_menu.rs` 三测改写（纵向去 Title 首键、退出链 Tab×6、boot-only 停驻 2）+头注证据面更新。
+- 行为变更：菜单相位 boot 直达 MainMenu（原先 Title 屏 quads=0 空白停驻等按键——与原版零输入即达 MM 的运行期实证直接冲突的用户可见差异就此消除）。不变面：屏 0 支持与 title-case1 建模（覆写门可达）、FIRST_BATCH 装配、E-0029 音频表。
+- 边界（如实）：全屏配置 boot 面未证（本刀只消费窗口态实证）；「直达」与「Title 短暂自进」两机制观测不可分——取最小建模不发明停留时长。
+- 验证：定向 game_client_menu 9/9+preview_runtime 7/7+lib 582/582；全量门（回填见任务记录）。
+- 未决：全屏 boot 面（归后续取证/他机）；Title 屏装配面（quads=0）不因本刀改变。
