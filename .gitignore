@@ -18,6 +18,7 @@
 *.w3r
 *.log
 .tgt-p0menu
+target2
 /replays/
 /target-audit/
 /target-objd/
