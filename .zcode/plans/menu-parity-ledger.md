@@ -1579,3 +1579,8 @@
 - 坑实录：①job b 扫描 200/段截断（0x6f26 处止）→b2 分段补扫全量 837 命中；②disp32 命中大量他类同偏移域假阳性——每命中须 resolve+体级定性（SNDOBJECT/CParticleEmitter2/TEXTMSG 计时链等七类假阳性家族）；③callers 工具在本带九站全空=E-0285④ 族已知行为，改用字段扫描+参数接线；④Ghidra 裸字符串 normalized_result（procedure_assembly）解析走 _text 回退；⑤probe 断言串空格差三次返工——统一 space-strip 双侧。
 - 未决（本轮现行）：①注册站调用方=混合 fmt 实值+帧字节偏移分配（运行期探针首选）；②[ctx+0xc4] 带对象图拼接；③标量四环族外写方；④运行期三值班（混合档/灯雾初值/环境块+kgac 色值——只读探针，需用户批准口径）；⑤精灵态机/Color 偏好施加链；⑥趟记录 +0x24/+0x28 与 UV 覆写体。
 - 验证：`evidence_index_format` 单套件（见下）；零 `crates/` 改动、零 War3.exe 启动/attach；产物 evidence/{jobs×8,raw×8,parsers/probe_e0303_extract.py,summaries/e0303-brightness-chain.txt}+docs/evidence/e0303.md+索引行+本节+任务记录 `.zcode/plans/menu-evidence45-20261125.md`。
+- 第 45 轮收班补记（卷入实录+干净退场，2026-11-25 14:1x）：提交 9868b812 扫入 w43a 在途
+  E-0300 行四行（EVIDENCE 一行/TRACKS 三行）——拟 amend 对切时 CAS 前置失败（main 已前移）
+  拦住；确认 w43a 自落 030bc9de（消费刀完整成品）后按纪律干净退场。细节入
+  `.zcode/plans/menu-evidence45-20261125.md` 卷入实录节。护栏教训=对切 amend 的 CAS 前置
+  校验须先于 blob 构造。
