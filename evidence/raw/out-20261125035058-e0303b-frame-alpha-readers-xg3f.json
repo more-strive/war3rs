@@ -1,0 +1,3957 @@
+{
+ "started": "2026-11-25T03:50:58.717Z",
+ "results": [
+  {
+   "call": {
+    "tool": "procedure_callers",
+    "args": {
+     "procedure": "0x6f0a3930"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_a7a0200cd53d78b69d820ea2ef4f452f886fa5d917aa12c4ae8ff4a293257c81\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_callers\",\"parameters\":{\"procedure\":\"0x6f0a3930\"},\"raw_result\":null,\"normalized_result\":[\"0x6f2c2d10\"],\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":{\"status\":\"complete\",\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\"]},\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_a7a0200cd53d78b69d820ea2ef4f452f886fa5d917aa12c4ae8ff4a293257c81",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_callers",
+     "parameters": {
+      "procedure": "0x6f0a3930"
+     },
+     "raw_result": null,
+     "normalized_result": [
+      "0x6f2c2d10"
+     ],
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": {
+      "status": "complete",
+      "diagnostics": [
+       "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals."
+      ]
+     },
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "search_bytes",
+    "args": {
+     "pattern": "a4 01 00 00",
+     "start": "0x6f000000",
+     "end": "0x6fa00000",
+     "limit": 200
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_22f5db5a0d799f15c79d8c339cf0f7d68f2d6fe30fc394427c3a1813602e4c24\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"search_bytes\",\"parameters\":{\"pattern\":\"a4 01 00 00\",\"start\":\"0x6f000000\",\"end\":\"0x6fa00000\",\"limit\":200},\"raw_result\":null,\"normalized_result\":{\"matches\":[{\"address\":\"0x6f00d183\",\"segment\":\".text\",\"file_offset\":50563,\"procedure\":null},{\"address\":\"0x6f00d4b3\",\"segment\":\".text\",\"file_offset\":51379,\"procedure\":null},{\"address\":\"0x6f00f5a3\",\"segment\":\".text\",\"file_offset\":59811,\"procedure\":null},{\"address\":\"0x6f011e03\",\"segment\":\".text\",\"file_offset\":70147,\"procedure\":null},{\"address\":\"0x6f06e13f\",\"segment\":\".text\",\"file_offset\":447807,\"procedure\":{\"address\":\"0x6f06d6d0\",\"name\":\"FUN_6f06d6d0\"}},{\"address\":\"0x6f071165\",\"segment\":\".text\",\"file_offset\":460133,\"procedure\":{\"address\":\"0x6f071120\",\"name\":\"FUN_6f071120\"}},{\"address\":\"0x6f07116b\",\"segment\":\".text\",\"file_offset\":460139,\"procedure\":{\"address\":\"0x6f071120\",\"name\":\"FUN_6f071120\"}},{\"address\":\"0x6f0716bc\",\"segment\":\".text\",\"file_offset\":461500,\"procedure\":{\"address\":\"0x6f071680\",\"name\":\"FUN_6f071680\"}},{\"address\":\"0x6f0716c2\",\"segment\":\".text\",\"file_offset\":461506,\"procedure\":{\"address\":\"0x6f071680\",\"name\":\"FUN_6f071680\"}},{\"address\":\"0x6f08157a\",\"segment\":\".text\",\"file_offset\":526714,\"procedure\":{\"address\":\"0x6f081530\",\"name\":\"FUN_6f081530\"}},{\"address\":\"0x6f083f61\",\"segment\":\".text\",\"file_offset\":537441,\"procedure\":{\"address\":\"0x6f083ed0\",\"name\":\"FUN_6f083ed0\"}},{\"address\":\"0x6f084040\",\"segment\":\".text\",\"file_offset\":537664,\"procedure\":{\"address\":\"0x6f084000\",\"name\":\"FUN_6f084000\"}},{\"address\":\"0x6f08410c\",\"segment\":\".text\",\"file_offset\":537868,\"procedure\":{\"address\":\"0x6f084100\",\"name\":\"FUN_6f084100\"}},{\"address\":\"0x6f08418b\",\"segment\":\".text\",\"file_offset\":537995,\"procedure\":{\"address\":\"0x6f084100\",\"name\":\"FUN_6f084100\"}},{\"address\":\"0x6f084962\",\"segment\":\".text\",\"file_offset\":540002,\"procedure\":{\"address\":\"0x6f0848f0\",\"name\":\"FUN_6f0848f0\"}},{\"address\":\"0x6f084b6e\",\"segment\":\".text\",\"file_offset\":540526,\"procedure\":{\"address\":\"0x6f084ad0\",\"name\":\"FUN_6f084ad0\"}},{\"address\":\"0x6f084b76\",\"segment\":\".text\",\"file_offset\":540534,\"procedure\":{\"address\":\"0x6f084ad0\",\"name\":\"FUN_6f084ad0\"}},{\"address\":\"0x6f084c85\",\"segment\":\".text\",\"file_offset\":540805,\"procedure\":null},{\"address\":\"0x6f084c8d\",\"segment\":\".text\",\"file_offset\":540813,\"procedure\":null},{\"address\":\"0x6f084db9\",\"segment\":\".text\",\"file_offset\":541113,\"procedure\":{\"address\":\"0x6f084cf0\",\"name\":\"FUN_6f084cf0\"}},{\"address\":\"0x6f0854a5\",\"segment\":\".text\",\"file_offset\":542885,\"procedure\":{\"address\":\"0x6f085490\",\"name\":\"FUN_6f085490\"}},{\"address\":\"0x6f08b81a\",\"segment\":\".text\",\"file_offset\":568346,\"procedure\":{\"address\":\"0x6f08b7d0\",\"name\":\"FUN_6f08b7d0\"}},{\"address\":\"0x6f08bb51\",\"segment\":\".text\",\"file_offset\":569169,\"procedure\":null},{\"address\":\"0x6f08bb57\",\"segment\":\".text\",\"file_offset\":569175,\"procedure\":null},{\"address\":\"0x6f08bbcb\",\"segment\":\".text\",\"file_offset\":569291,\"procedure\":{\"address\":\"0x6f08bbb0\",\"name\":\"FUN_6f08bbb0\"}},{\"address\":\"0x6f08bc54\",\"segment\":\".text\",\"file_offset\":569428,\"procedure\":{\"address\":\"0x6f08bbb0\",\"name\":\"FUN_6f08bbb0\"}},{\"address\":\"0x6f08c123\",\"segment\":\".text\",\"file_offset\":570659,\"procedure\":{\"address\":\"0x6f08c110\",\"name\":\"FUN_6f08c110\"}},{\"address\":\"0x6f08cec7\",\"segment\":\".text\",\"file_offset\":574151,\"procedure\":{\"address\":\"0x6f08ce40\",\"name\":\"FUN_6f08ce40\"}},{\"address\":\"0x6f08d263\",\"segment\":\".text\",\"file_offset\":575075,\"procedure\":{\"address\":\"0x6f08d250\",\"name\":\"FUN_6f08d250\"}},{\"address\":\"0x6f08d31f\",\"segment\":\".text\",\"file_offset\":575263,\"procedure\":null},{\"address\":\"0x6f08d325\",\"segment\":\".text\",\"file_offset\":575269,\"procedure\":null},{\"address\":\"0x6f08d3bf\",\"segment\":\".text\",\"file_offset\":575423,\"procedure\":{\"address\":\"0x6f08d350\",\"name\":\"FUN_6f08d350\"}},{\"address\":\"0x6f09315f\",\"segment\":\".text\",\"file_offset\":599391,\"procedure\":{\"address\":\"0x6f092fd0\",\"name\":\"FUN_6f092fd0\"}},{\"address\":\"0x6f0936b2\",\"segment\":\".text\",\"file_offset\":600754,\"procedure\":{\"address\":\"0x6f093690\",\"name\":\"FUN_6f093690\"}},{\"address\":\"0x6f0936c5\",\"segment\":\".text\",\"file_offset\":600773,\"procedure\":{\"address\":\"0x6f093690\",\"name\":\"FUN_6f093690\"}},{\"address\":\"0x6f093851\",\"segment\":\".text\",\"file_offset\":601169,\"procedure\":{\"address\":\"0x6f0937d0\",\"name\":\"FUN_6f0937d0\"}},{\"address\":\"0x6f0945cb\",\"segment\":\".text\",\"file_offset\":604619,\"procedure\":{\"address\":\"0x6f0945a0\",\"name\":\"FUN_6f0945a0\"}},{\"address\":\"0x6f0948b1\",\"segment\":\".text\",\"file_offset\":605361,\"procedure\":{\"address\":\"0x6f094840\",\"name\":\"FUN_6f094840\"}},{\"address\":\"0x6f0a2cd3\",\"segment\":\".text\",\"file_offset\":663763,\"procedure\":{\"address\":\"0x6f0a2c20\",\"name\":\"FUN_6f0a2c20\"}},{\"address\":\"0x6f0a3692\",\"segment\":\".text\",\"file_offset\":666258,\"procedure\":{\"address\":\"0x6f0a3680\",\"name\":\"FUN_6f0a3680\"}},{\"address\":\"0x6f0a396c\",\"segment\":\".text\",\"file_offset\":666988,\"procedure\":{\"address\":\"0x6f0a3930\",\"name\":\"FUN_6f0a3930\"}},{\"address\":\"0x6f0a397c\",\"segment\":\".text\",\"file_offset\":667004,\"procedure\":{\"address\":\"0x6f0a3930\",\"name\":\"FUN_6f0a3930\"}},{\"address\":\"0x6f0a643a\",\"segment\":\".text\",\"file_offset\":677946,\"procedure\":{\"address\":\"0x6f0a6380\",\"name\":\"FUN_6f0a6380\"}},{\"address\":\"0x6f0a72d2\",\"segment\":\".text\",\"file_offset\":681682,\"procedure\":{\"address\":\"0x6f0a71b0\",\"name\":\"FUN_6f0a71b0\"}},{\"address\":\"0x6f0e40d2\",\"segment\":\".text\",\"file_offset\":931026,\"procedure\":{\"address\":\"0x6f0e3ee0\",\"name\":\"FUN_6f0e3ee0\"}},{\"address\":\"0x6f0e7164\",\"segment\":\".text\",\"file_offset\":943460,\"procedure\":{\"address\":\"0x6f0e7140\",\"name\":\"FUN_6f0e7140\"}},{\"address\":\"0x6f0e7271\",\"segment\":\".text\",\"file_offset\":943729,\"procedure\":{\"address\":\"0x6f0e7260\",\"name\":\"FUN_6f0e7260\"}},{\"address\":\"0x6f0ed886\",\"segment\":\".text\",\"file_offset\":969862,\"procedure\":{\"address\":\"0x6f0ed840\",\"name\":\"FUN_6f0ed840\"}},{\"address\":\"0x6f0f1192\",\"segment\":\".text\",\"file_offset\":984466,\"procedure\":{\"address\":\"0x6f0f1150\",\"name\":\"FUN_6f0f1150\"}},{\"address\":\"0x6f0f916b\",\"segment\":\".text\",\"file_offset\":1017195,\"procedure\":{\"address\":\"0x6f0f90f0\",\"name\":\"FUN_6f0f90f0\"}},{\"address\":\"0x6f0f99f0\",\"segment\":\".text\",\"file_offset\":1019376,\"procedure\":{\"address\":\"0x6f0f9930\",\"name\":\"FUN_6f0f9930\"}},{\"address\":\"0x6f13fcbe\",\"segment\":\".text\",\"file_offset\":1306814,\"procedure\":{\"address\":\"0x6f13fb50\",\"name\":\"FUN_6f13fb50\"}},{\"address\":\"0x6f16d1d8\",\"segment\":\".text\",\"file_offset\":1492440,\"procedure\":{\"address\":\"0x6f16d180\",\"name\":\"FUN_6f16d180\"}},{\"address\":\"0x6f16f582\",\"segment\":\".text\",\"file_offset\":1501570,\"procedure\":{\"address\":\"0x6f16f550\",\"name\":\"FUN_6f16f550\"}},{\"address\":\"0x6f19cbce\",\"segment\":\".text\",\"file_offset\":1687502,\"procedure\":{\"address\":\"0x6f19ca80\",\"name\":\"FUN_6f19ca80\"}},{\"address\":\"0x6f19cdaf\",\"segment\":\".text\",\"file_offset\":1687983,\"procedure\":{\"address\":\"0x6f19cc60\",\"name\":\"FUN_6f19cc60\"}},{\"address\":\"0x6f23071e\",\"segment\":\".text\",\"file_offset\":2292510,\"procedure\":{\"address\":\"0x6f230210\",\"name\":\"FUN_6f230210\"}},{\"address\":\"0x6f262bec\",\"segment\":\".text\",\"file_offset\":2498540,\"procedure\":{\"address\":\"0x6f262a60\",\"name\":\"FUN_6f262a60\"}},{\"address\":\"0x6f262bf7\",\"segment\":\".text\",\"file_offset\":2498551,\"procedure\":{\"address\":\"0x6f262a60\",\"name\":\"FUN_6f262a60\"}},{\"address\":\"0x6f263f10\",\"segment\":\".text\",\"file_offset\":2503440,\"procedure\":{\"address\":\"0x6f263e60\",\"name\":\"FUN_6f263e60\"}},{\"address\":\"0x6f2652bc\",\"segment\":\".text\",\"file_offset\":2508476,\"procedure\":{\"address\":\"0x6f2651d0\",\"name\":\"FUN_6f2651d0\"}},{\"address\":\"0x6f26a570\",\"segment\":\".text\",\"file_offset\":2529648,\"procedure\":{\"address\":\"0x6f269d40\",\"name\":\"FUN_6f269d40\"}},{\"address\":\"0x6f26c74a\",\"segment\":\".text\",\"file_offset\":2538314,\"procedure\":{\"address\":\"0x6f26c6a0\",\"name\":\"FUN_6f26c6a0\"}},{\"address\":\"0x6f26c755\",\"segment\":\".text\",\"file_offset\":2538325,\"procedure\":{\"address\":\"0x6f26c6a0\",\"name\":\"FUN_6f26c6a0\"}},{\"address\":\"0x6f26c75b\",\"segment\":\".text\",\"file_offset\":2538331,\"procedure\":{\"address\":\"0x6f26c6a0\",\"name\":\"FUN_6f26c6a0\"}},{\"address\":\"0x6f26cbc5\",\"segment\":\".text\",\"file_offset\":2539461,\"procedure\":{\"address\":\"0x6f26cad0\",\"name\":\"FUN_6f26cad0\"}},{\"address\":\"0x6f26ee04\",\"segment\":\".text\",\"file_offset\":2548228,\"procedure\":{\"address\":\"0x6f26ed70\",\"name\":\"FUN_6f26ed70\"}},{\"address\":\"0x6f26f27e\",\"segment\":\".text\",\"file_offset\":2549374,\"procedure\":{\"address\":\"0x6f26f130\",\"name\":\"FUN_6f26f130\"}},{\"address\":\"0x6f270c3d\",\"segment\":\".text\",\"file_offset\":2555965,\"procedure\":{\"address\":\"0x6f270ae0\",\"name\":\"FUN_6f270ae0\"}},{\"address\":\"0x6f272085\",\"segment\":\".text\",\"file_offset\":2561157,\"procedure\":{\"address\":\"0x6f271f20\",\"name\":\"FUN_6f271f20\"}},{\"address\":\"0x6f272372\",\"segment\":\".text\",\"file_offset\":2561906,\"procedure\":{\"address\":\"0x6f272370\",\"name\":\"FUN_6f272370\"}},{\"address\":\"0x6f272e84\",\"segment\":\".text\",\"file_offset\":2564740,\"procedure\":{\"address\":\"0x6f272e10\",\"name\":\"FUN_6f272e10\"}},{\"address\":\"0x6f275023\",\"segment\":\".text\",\"file_offset\":2573347,\"procedure\":{\"address\":\"0x6f274fb0\",\"name\":\"FUN_6f274fb0\"}},{\"address\":\"0x6f275482\",\"segment\":\".text\",\"file_offset\":2574466,\"procedure\":{\"address\":\"0x6f275450\",\"name\":\"FUN_6f275450\"}},{\"address\":\"0x6f2754a4\",\"segment\":\".text\",\"file_offset\":2574500,\"procedure\":{\"address\":\"0x6f275450\",\"name\":\"FUN_6f275450\"}},{\"address\":\"0x6f28ea19\",\"segment\":\".text\",\"file_offset\":2678297,\"procedure\":{\"address\":\"0x6f28e9f0\",\"name\":\"FUN_6f28e9f0\"}},{\"address\":\"0x6f28fdce\",\"segment\":\".text\",\"file_offset\":2683342,\"procedure\":{\"address\":\"0x6f28fcf0\",\"name\":\"FUN_6f28fcf0\"}},{\"address\":\"0x6f28fe33\",\"segment\":\".text\",\"file_offset\":2683443,\"procedure\":{\"address\":\"0x6f28fcf0\",\"name\":\"FUN_6f28fcf0\"}},{\"address\":\"0x6f290ce4\",\"segment\":\".text\",\"file_offset\":2687204,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290d81\",\"segment\":\".text\",\"file_offset\":2687361,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290e28\",\"segment\":\".text\",\"file_offset\":2687528,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290e38\",\"segment\":\".text\",\"file_offset\":2687544,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290e4e\",\"segment\":\".text\",\"file_offset\":2687566,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290eef\",\"segment\":\".text\",\"file_offset\":2687727,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290f73\",\"segment\":\".text\",\"file_offset\":2687859,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f298566\",\"segment\":\".text\",\"file_offset\":2718054,\"procedure\":{\"address\":\"0x6f298560\",\"name\":\"FUN_6f298560\"}},{\"address\":\"0x6f29c555\",\"segment\":\".text\",\"file_offset\":2734421,\"procedure\":{\"address\":\"0x6f29c500\",\"name\":\"FUN_6f29c500\"}},{\"address\":\"0x6f29c58b\",\"segment\":\".text\",\"file_offset\":2734475,\"procedure\":{\"address\":\"0x6f29c500\",\"name\":\"FUN_6f29c500\"}},{\"address\":\"0x6f29cd4d\",\"segment\":\".text\",\"file_offset\":2736461,\"procedure\":{\"address\":\"0x6f29cd20\",\"name\":\"FUN_6f29cd20\"}},{\"address\":\"0x6f29cd61\",\"segment\":\".text\",\"file_offset\":2736481,\"procedure\":{\"address\":\"0x6f29cd20\",\"name\":\"FUN_6f29cd20\"}},{\"address\":\"0x6f29cd75\",\"segment\":\".text\",\"file_offset\":2736501,\"procedure\":{\"address\":\"0x6f29cd20\",\"name\":\"FUN_6f29cd20\"}},{\"address\":\"0x6f29cd89\",\"segment\":\".text\",\"file_offset\":2736521,\"procedure\":{\"address\":\"0x6f29cd20\",\"name\":\"FUN_6f29cd20\"}},{\"address\":\"0x6f29cd9a\",\"segment\":\".text\",\"file_offset\":2736538,\"procedure\":{\"address\":\"0x6f29cd20\",\"name\":\"FUN_6f29cd20\"}},{\"address\":\"0x6f29ce12\",\"segment\":\".text\",\"file_offset\":2736658,\"procedure\":{\"address\":\"0x6f29cde0\",\"name\":\"FUN_6f29cde0\"}},{\"address\":\"0x6f29d109\",\"segment\":\".text\",\"file_offset\":2737417,\"procedure\":{\"address\":\"0x6f29cfe0\",\"name\":\"FUN_6f29cfe0\"}},{\"address\":\"0x6f29d171\",\"segment\":\".text\",\"file_offset\":2737521,\"procedure\":{\"address\":\"0x6f29cfe0\",\"name\":\"FUN_6f29cfe0\"}},{\"address\":\"0x6f29e684\",\"segment\":\".text\",\"file_offset\":2742916,\"procedure\":{\"address\":\"0x6f29e650\",\"name\":\"FUN_6f29e650\"}},{\"address\":\"0x6f2a73ec\",\"segment\":\".text\",\"file_offset\":2779116,\"procedure\":{\"address\":\"0x6f2a7320\",\"name\":\"FUN_6f2a7320\"}},{\"address\":\"0x6f2a76f5\",\"segment\":\".text\",\"file_offset\":2779893,\"procedure\":{\"address\":\"0x6f2a7660\",\"name\":\"FUN_6f2a7660\"}},{\"address\":\"0x6f2a84e9\",\"segment\":\".text\",\"file_offset\":2783465,\"procedure\":{\"address\":\"0x6f2a8440\",\"name\":\"FUN_6f2a8440\"}},{\"address\":\"0x6f2a8872\",\"segment\":\".text\",\"file_offset\":2784370,\"procedure\":{\"address\":\"0x6f2a8440\",\"name\":\"FUN_6f2a8440\"}},{\"address\":\"0x6f2aec13\",\"segment\":\".text\",\"file_offset\":2809875,\"procedure\":null},{\"address\":\"0x6f2aec2e\",\"segment\":\".text\",\"file_offset\":2809902,\"procedure\":null},{\"address\":\"0x6f2aec58\",\"segment\":\".text\",\"file_offset\":2809944,\"procedure\":null},{\"address\":\"0x6f2b4b05\",\"segment\":\".text\",\"file_offset\":2834181,\"procedure\":{\"address\":\"0x6f2b4b00\",\"name\":\"FUN_6f2b4b00\"}},{\"address\":\"0x6f2bbb8c\",\"segment\":\".text\",\"file_offset\":2862988,\"procedure\":{\"address\":\"0x6f2bbaf0\",\"name\":\"FUN_6f2bbaf0\"}},{\"address\":\"0x6f2bbc22\",\"segment\":\".text\",\"file_offset\":2863138,\"procedure\":{\"address\":\"0x6f2bbaf0\",\"name\":\"FUN_6f2bbaf0\"}},{\"address\":\"0x6f2bc6c2\",\"segment\":\".text\",\"file_offset\":2865858,\"procedure\":{\"address\":\"0x6f2bbe90\",\"name\":\"FUN_6f2bbe90\"}},{\"address\":\"0x6f2bd55e\",\"segment\":\".text\",\"file_offset\":2869598,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2bd5b6\",\"segment\":\".text\",\"file_offset\":2869686,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2bd67a\",\"segment\":\".text\",\"file_offset\":2869882,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2c1749\",\"segment\":\".text\",\"file_offset\":2886473,\"procedure\":{\"address\":\"0x6f2c1740\",\"name\":\"FUN_6f2c1740\"}},{\"address\":\"0x6f2d28d2\",\"segment\":\".text\",\"file_offset\":2956498,\"procedure\":{\"address\":\"0x6f2d2860\",\"name\":\"FUN_6f2d2860\"}},{\"address\":\"0x6f2daf0d\",\"segment\":\".text\",\"file_offset\":2990861,\"procedure\":{\"address\":\"0x6f2daee0\",\"name\":\"FUN_6f2daee0\"}},{\"address\":\"0x6f2db719\",\"segment\":\".text\",\"file_offset\":2992921,\"procedure\":{\"address\":\"0x6f2db540\",\"name\":\"FUN_6f2db540\"}},{\"address\":\"0x6f2dba95\",\"segment\":\".text\",\"file_offset\":2993813,\"procedure\":{\"address\":\"0x6f2db540\",\"name\":\"FUN_6f2db540\"}},{\"address\":\"0x6f2dd216\",\"segment\":\".text\",\"file_offset\":2999830,\"procedure\":{\"address\":\"0x6f2dd210\",\"name\":\"FUN_6f2dd210\"}},{\"address\":\"0x6f2de89e\",\"segment\":\".text\",\"file_offset\":3005598,\"procedure\":{\"address\":\"0x6f2de760\",\"name\":\"FUN_6f2de760\"}},{\"address\":\"0x6f2e656e\",\"segment\":\".text\",\"file_offset\":3037550,\"procedure\":{\"address\":\"0x6f2e6520\",\"name\":\"FUN_6f2e6520\"}},{\"address\":\"0x6f2e9741\",\"segment\":\".text\",\"file_offset\":3050305,\"procedure\":{\"address\":\"0x6f2e9660\",\"name\":\"FUN_6f2e9660\"}},{\"address\":\"0x6f2ec39f\",\"segment\":\".text\",\"file_offset\":3061663,\"procedure\":{\"address\":\"0x6f2ec2b0\",\"name\":\"FUN_6f2ec2b0\"}},{\"address\":\"0x6f2ee6eb\",\"segment\":\".text\",\"file_offset\":3070699,\"procedure\":{\"address\":\"0x6f2ee6b0\",\"name\":\"FUN_6f2ee6b0\"}},{\"address\":\"0x6f3190af\",\"segment\":\".text\",\"file_offset\":3245231,\"procedure\":{\"address\":\"0x6f318d90\",\"name\":\"FUN_6f318d90\"}},{\"address\":\"0x6f31cd04\",\"segment\":\".text\",\"file_offset\":3260676,\"procedure\":{\"address\":\"0x6f31cae0\",\"name\":\"FUN_6f31cae0\"}},{\"address\":\"0x6f338ab1\",\"segment\":\".text\",\"file_offset\":3374769,\"procedure\":{\"address\":\"0x6f338a20\",\"name\":\"FUN_6f338a20\"}},{\"address\":\"0x6f340231\",\"segment\":\".text\",\"file_offset\":3405361,\"procedure\":{\"address\":\"0x6f33fdd0\",\"name\":\"FUN_6f33fdd0\"}},{\"address\":\"0x6f340a84\",\"segment\":\".text\",\"file_offset\":3407492,\"procedure\":{\"address\":\"0x6f340990\",\"name\":\"FUN_6f340990\"}},{\"address\":\"0x6f341a3d\",\"segment\":\".text\",\"file_offset\":3411517,\"procedure\":{\"address\":\"0x6f341950\",\"name\":\"FUN_6f341950\"}},{\"address\":\"0x6f341d6a\",\"segment\":\".text\",\"file_offset\":3412330,\"procedure\":{\"address\":\"0x6f341d10\",\"name\":\"FUN_6f341d10\"}},{\"address\":\"0x6f341e57\",\"segment\":\".text\",\"file_offset\":3412567,\"procedure\":{\"address\":\"0x6f341d10\",\"name\":\"FUN_6f341d10\"}},{\"address\":\"0x6f342067\",\"segment\":\".text\",\"file_offset\":3413095,\"procedure\":{\"address\":\"0x6f342020\",\"name\":\"FUN_6f342020\"}},{\"address\":\"0x6f3422a8\",\"segment\":\".text\",\"file_offset\":3413672,\"procedure\":{\"address\":\"0x6f342020\",\"name\":\"FUN_6f342020\"}},{\"address\":\"0x6f342d07\",\"segment\":\".text\",\"file_offset\":3416327,\"procedure\":{\"address\":\"0x6f3428e0\",\"name\":\"FUN_6f3428e0\"}},{\"address\":\"0x6f3433a5\",\"segment\":\".text\",\"file_offset\":3418021,\"procedure\":{\"address\":\"0x6f343290\",\"name\":\"FUN_6f343290\"}},{\"address\":\"0x6f3443ef\",\"segment\":\".text\",\"file_offset\":3422191,\"procedure\":{\"address\":\"0x6f344350\",\"name\":\"FUN_6f344350\"}},{\"address\":\"0x6f3444d0\",\"segment\":\".text\",\"file_offset\":3422416,\"procedure\":{\"address\":\"0x6f344420\",\"name\":\"FUN_6f344420\"}},{\"address\":\"0x6f3446ac\",\"segment\":\".text\",\"file_offset\":3422892,\"procedure\":{\"address\":\"0x6f344420\",\"name\":\"FUN_6f344420\"}},{\"address\":\"0x6f34483a\",\"segment\":\".text\",\"file_offset\":3423290,\"procedure\":{\"address\":\"0x6f344750\",\"name\":\"FUN_6f344750\"}},{\"address\":\"0x6f344890\",\"segment\":\".text\",\"file_offset\":3423376,\"procedure\":{\"address\":\"0x6f344750\",\"name\":\"FUN_6f344750\"}},{\"address\":\"0x6f344a58\",\"segment\":\".text\",\"file_offset\":3423832,\"procedure\":{\"address\":\"0x6f344750\",\"name\":\"FUN_6f344750\"}},{\"address\":\"0x6f344ce1\",\"segment\":\".text\",\"file_offset\":3424481,\"procedure\":{\"address\":\"0x6f344ca0\",\"name\":\"FUN_6f344ca0\"}},{\"address\":\"0x6f345f51\",\"segment\":\".text\",\"file_offset\":3429201,\"procedure\":{\"address\":\"0x6f345f40\",\"name\":\"FUN_6f345f40\"}},{\"address\":\"0x6f346035\",\"segment\":\".text\",\"file_offset\":3429429,\"procedure\":{\"address\":\"0x6f345f40\",\"name\":\"FUN_6f345f40\"}},{\"address\":\"0x6f3463d8\",\"segment\":\".text\",\"file_offset\":3430360,\"procedure\":{\"address\":\"0x6f3463b0\",\"name\":\"FUN_6f3463b0\"}},{\"address\":\"0x6f3464a4\",\"segment\":\".text\",\"file_offset\":3430564,\"procedure\":{\"address\":\"0x6f346440\",\"name\":\"FUN_6f346440\"}},{\"address\":\"0x6f347a78\",\"segment\":\".text\",\"file_offset\":3436152,\"procedure\":{\"address\":\"0x6f347970\",\"name\":\"FUN_6f347970\"}},{\"address\":\"0x6f34ac0a\",\"segment\":\".text\",\"file_offset\":3448842,\"procedure\":{\"address\":\"0x6f349fa0\",\"name\":\"FUN_6f349fa0\"}},{\"address\":\"0x6f34f662\",\"segment\":\".text\",\"file_offset\":3467874,\"procedure\":null},{\"address\":\"0x6f356956\",\"segment\":\".text\",\"file_offset\":3497302,\"procedure\":{\"address\":\"0x6f356900\",\"name\":\"FUN_6f356900\"}},{\"address\":\"0x6f35f0ee\",\"segment\":\".text\",\"file_offset\":3532014,\"procedure\":{\"address\":\"0x6f35efb0\",\"name\":\"FUN_6f35efb0\"}},{\"address\":\"0x6f367d92\",\"segment\":\".text\",\"file_offset\":3568018,\"procedure\":{\"address\":\"0x6f367c70\",\"name\":\"FUN_6f367c70\"}},{\"address\":\"0x6f36d6e8\",\"segment\":\".text\",\"file_offset\":3590888,\"procedure\":{\"address\":\"0x6f36d6e0\",\"name\":\"FUN_6f36d6e0\"}},{\"address\":\"0x6f37f2e7\",\"segment\":\".text\",\"file_offset\":3663591,\"procedure\":{\"address\":\"0x6f37f280\",\"name\":\"FUN_6f37f280\"}},{\"address\":\"0x6f37fe72\",\"segment\":\".text\",\"file_offset\":3666546,\"procedure\":{\"address\":\"0x6f37fe10\",\"name\":\"FUN_6f37fe10\"}},{\"address\":\"0x6f3803cc\",\"segment\":\".text\",\"file_offset\":3667916,\"procedure\":{\"address\":\"0x6f380310\",\"name\":\"FUN_6f380310\"}},{\"address\":\"0x6f38059f\",\"segment\":\".text\",\"file_offset\":3668383,\"procedure\":{\"address\":\"0x6f3804f0\",\"name\":\"FUN_6f3804f0\"}},{\"address\":\"0x6f382227\",\"segment\":\".text\",\"file_offset\":3675687,\"procedure\":{\"address\":\"0x6f382140\",\"name\":\"FUN_6f382140\"}},{\"address\":\"0x6f382f42\",\"segment\":\".text\",\"file_offset\":3679042,\"procedure\":{\"address\":\"0x6f382140\",\"name\":\"FUN_6f382140\"}},{\"address\":\"0x6f382f58\",\"segment\":\".text\",\"file_offset\":3679064,\"procedure\":{\"address\":\"0x6f382140\",\"name\":\"FUN_6f382140\"}},{\"address\":\"0x6f382f80\",\"segment\":\".text\",\"file_offset\":3679104,\"procedure\":{\"address\":\"0x6f382140\",\"name\":\"FUN_6f382140\"}},{\"address\":\"0x6f386d67\",\"segment\":\".text\",\"file_offset\":3694951,\"procedure\":{\"address\":\"0x6f386b50\",\"name\":\"FUN_6f386b50\"}},{\"address\":\"0x6f3871ca\",\"segment\":\".text\",\"file_offset\":3696074,\"procedure\":{\"address\":\"0x6f386e60\",\"name\":\"FUN_6f386e60\"}},{\"address\":\"0x6f387e97\",\"segment\":\".text\",\"file_offset\":3699351,\"procedure\":{\"address\":\"0x6f387dd0\",\"name\":\"FUN_6f387dd0\"}},{\"address\":\"0x6f387ea9\",\"segment\":\".text\",\"file_offset\":3699369,\"procedure\":{\"address\":\"0x6f387dd0\",\"name\":\"FUN_6f387dd0\"}},{\"address\":\"0x6f38801c\",\"segment\":\".text\",\"file_offset\":3699740,\"procedure\":{\"address\":\"0x6f387dd0\",\"name\":\"FUN_6f387dd0\"}},{\"address\":\"0x6f38d427\",\"segment\":\".text\",\"file_offset\":3721255,\"procedure\":{\"address\":\"0x6f38d400\",\"name\":\"FUN_6f38d400\"}},{\"address\":\"0x6f38e7b7\",\"segment\":\".text\",\"file_offset\":3726263,\"procedure\":{\"address\":\"0x6f38e650\",\"name\":\"FUN_6f38e650\"}},{\"address\":\"0x6f38e7d6\",\"segment\":\".text\",\"file_offset\":3726294,\"procedure\":{\"address\":\"0x6f38e650\",\"name\":\"FUN_6f38e650\"}},{\"address\":\"0x6f3902e4\",\"segment\":\".text\",\"file_offset\":3733220,\"procedure\":{\"address\":\"0x6f3901d0\",\"name\":\"FUN_6f3901d0\"}},{\"address\":\"0x6f39203b\",\"segment\":\".text\",\"file_offset\":3740731,\"procedure\":{\"address\":\"0x6f391fb0\",\"name\":\"FUN_6f391fb0\"}},{\"address\":\"0x6f3922ab\",\"segment\":\".text\",\"file_offset\":3741355,\"procedure\":{\"address\":\"0x6f392290\",\"name\":\"FUN_6f392290\"}},{\"address\":\"0x6f392775\",\"segment\":\".text\",\"file_offset\":3742581,\"procedure\":{\"address\":\"0x6f392740\",\"name\":\"FUN_6f392740\"}},{\"address\":\"0x6f393a0a\",\"segment\":\".text\",\"file_offset\":3747338,\"procedure\":{\"address\":\"0x6f3938e0\",\"name\":\"FUN_6f3938e0\"}},{\"address\":\"0x6f393a2a\",\"segment\":\".text\",\"file_offset\":3747370,\"procedure\":{\"address\":\"0x6f3938e0\",\"name\":\"FUN_6f3938e0\"}},{\"address\":\"0x6f393a60\",\"segment\":\".text\",\"file_offset\":3747424,\"procedure\":{\"address\":\"0x6f3938e0\",\"name\":\"FUN_6f3938e0\"}},{\"address\":\"0x6f393a70\",\"segment\":\".text\",\"file_offset\":3747440,\"procedure\":{\"address\":\"0x6f3938e0\",\"name\":\"FUN_6f3938e0\"}},{\"address\":\"0x6f393b4f\",\"segment\":\".text\",\"file_offset\":3747663,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393c09\",\"segment\":\".text\",\"file_offset\":3747849,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393c46\",\"segment\":\".text\",\"file_offset\":3747910,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393c63\",\"segment\":\".text\",\"file_offset\":3747939,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393c83\",\"segment\":\".text\",\"file_offset\":3747971,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393ca3\",\"segment\":\".text\",\"file_offset\":3748003,\"procedure\":{\"address\":\"0x6f393aa0\",\"name\":\"FUN_6f393aa0\"}},{\"address\":\"0x6f393f89\",\"segment\":\".text\",\"file_offset\":3748745,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f393fbd\",\"segment\":\".text\",\"file_offset\":3748797,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f3940af\",\"segment\":\".text\",\"file_offset\":3749039,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f39439b\",\"segment\":\".text\",\"file_offset\":3749787,\"procedure\":{\"address\":\"0x6f3940e0\",\"name\":\"FUN_6f3940e0\"}},{\"address\":\"0x6f3949f8\",\"segment\":\".text\",\"file_offset\":3751416,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f394aa0\",\"segment\":\".text\",\"file_offset\":3751584,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f394c3e\",\"segment\":\".text\",\"file_offset\":3751998,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f39530d\",\"segment\":\".text\",\"file_offset\":3753741,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f3972cc\",\"segment\":\".text\",\"file_offset\":3761868,\"procedure\":{\"address\":\"0x6f396c90\",\"name\":\"FUN_6f396c90\"}},{\"address\":\"0x6f3972e1\",\"segment\":\".text\",\"file_offset\":3761889,\"procedure\":{\"address\":\"0x6f396c90\",\"name\":\"FUN_6f396c90\"}},{\"address\":\"0x6f3973c1\",\"segment\":\".text\",\"file_offset\":3762113,\"procedure\":{\"address\":\"0x6f396c90\",\"name\":\"FUN_6f396c90\"}},{\"address\":\"0x6f3988e2\",\"segment\":\".text\",\"file_offset\":3767522,\"procedure\":{\"address\":\"0x6f398ca0\",\"name\":\"FUN_6f398ca0\"}},{\"address\":\"0x6f3992b9\",\"segment\":\".text\",\"file_offset\":3770041,\"procedure\":{\"address\":\"0x6f399290\",\"name\":\"FUN_6f399290\"}},{\"address\":\"0x6f39d933\",\"segment\":\".text\",\"file_offset\":3788083,\"procedure\":{\"address\":\"0x6f39d810\",\"name\":\"FUN_6f39d810\"}},{\"address\":\"0x6f39ee8f\",\"segment\":\".text\",\"file_offset\":3793551,\"procedure\":{\"address\":\"0x6f39ed80\",\"name\":\"FUN_6f39ed80\"}},{\"address\":\"0x6f39ef0c\",\"segment\":\".text\",\"file_offset\":3793676,\"procedure\":{\"address\":\"0x6f39ed80\",\"name\":\"FUN_6f39ed80\"}},{\"address\":\"0x6f39f9e8\",\"segment\":\".text\",\"file_offset\":3796456,\"procedure\":{\"address\":\"0x6f39f9b0\",\"name\":\"FUN_6f39f9b0\"}},{\"address\":\"0x6f39fa34\",\"segment\":\".text\",\"file_offset\":3796532,\"procedure\":{\"address\":\"0x6f39f9b0\",\"name\":\"FUN_6f39f9b0\"}}],\"searched\":{\"blocks\":[{\"segment\":\"Headers\",\"start\":\"0x6f000000\",\"end\":\"0x6f0003ff\",\"bytes\":1024},{\"segment\":\".text\",\"start\":\"0x6f001000\",\"end\":\"0x6f3a0ece\",\"bytes\":3800783}],\"bytes\":3801807,\"skipped_uninitialized\":[],\"skipped_not_loaded\":[]},\"complete\":false,\"next_cursor\":\"4afdb6597c85b1844af7d94776641b3b2c785805c97c26edd6194aca8c7f6d88:0x6f3a0ecb\"},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Searches initialized loader-adjusted memory independently per block, in provider address order. Bounds and page coverage ends are inclusive. Uninitialized blocks are listed separately. Overlapping matches are included; patterns never cross block boundaries. A cursor resumes the same target, profile and query. Cancellation discards the active search and returns no successful partial page.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_22f5db5a0d799f15c79d8c339cf0f7d68f2d6fe30fc394427c3a1813602e4c24",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "search_bytes",
+     "parameters": {
+      "pattern": "a4 01 00 00",
+      "start": "0x6f000000",
+      "end": "0x6fa00000",
+      "limit": 200
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "matches": [
+       {
+        "address": "0x6f00d183",
+        "segment": ".text",
+        "file_offset": 50563,
+        "procedure": null
+       },
+       {
+        "address": "0x6f00d4b3",
+        "segment": ".text",
+        "file_offset": 51379,
+        "procedure": null
+       },
+       {
+        "address": "0x6f00f5a3",
+        "segment": ".text",
+        "file_offset": 59811,
+        "procedure": null
+       },
+       {
+        "address": "0x6f011e03",
+        "segment": ".text",
+        "file_offset": 70147,
+        "procedure": null
+       },
+       {
+        "address": "0x6f06e13f",
+        "segment": ".text",
+        "file_offset": 447807,
+        "procedure": {
+         "address": "0x6f06d6d0",
+         "name": "FUN_6f06d6d0"
+        }
+       },
+       {
+        "address": "0x6f071165",
+        "segment": ".text",
+        "file_offset": 460133,
+        "procedure": {
+         "address": "0x6f071120",
+         "name": "FUN_6f071120"
+        }
+       },
+       {
+        "address": "0x6f07116b",
+        "segment": ".text",
+        "file_offset": 460139,
+        "procedure": {
+         "address": "0x6f071120",
+         "name": "FUN_6f071120"
+        }
+       },
+       {
+        "address": "0x6f0716bc",
+        "segment": ".text",
+        "file_offset": 461500,
+        "procedure": {
+         "address": "0x6f071680",
+         "name": "FUN_6f071680"
+        }
+       },
+       {
+        "address": "0x6f0716c2",
+        "segment": ".text",
+        "file_offset": 461506,
+        "procedure": {
+         "address": "0x6f071680",
+         "name": "FUN_6f071680"
+        }
+       },
+       {
+        "address": "0x6f08157a",
+        "segment": ".text",
+        "file_offset": 526714,
+        "procedure": {
+         "address": "0x6f081530",
+         "name": "FUN_6f081530"
+        }
+       },
+       {
+        "address": "0x6f083f61",
+        "segment": ".text",
+        "file_offset": 537441,
+        "procedure": {
+         "address": "0x6f083ed0",
+         "name": "FUN_6f083ed0"
+        }
+       },
+       {
+        "address": "0x6f084040",
+        "segment": ".text",
+        "file_offset": 537664,
+        "procedure": {
+         "address": "0x6f084000",
+         "name": "FUN_6f084000"
+        }
+       },
+       {
+        "address": "0x6f08410c",
+        "segment": ".text",
+        "file_offset": 537868,
+        "procedure": {
+         "address": "0x6f084100",
+         "name": "FUN_6f084100"
+        }
+       },
+       {
+        "address": "0x6f08418b",
+        "segment": ".text",
+        "file_offset": 537995,
+        "procedure": {
+         "address": "0x6f084100",
+         "name": "FUN_6f084100"
+        }
+       },
+       {
+        "address": "0x6f084962",
+        "segment": ".text",
+        "file_offset": 540002,
+        "procedure": {
+         "address": "0x6f0848f0",
+         "name": "FUN_6f0848f0"
+        }
+       },
+       {
+        "address": "0x6f084b6e",
+        "segment": ".text",
+        "file_offset": 540526,
+        "procedure": {
+         "address": "0x6f084ad0",
+         "name": "FUN_6f084ad0"
+        }
+       },
+       {
+        "address": "0x6f084b76",
+        "segment": ".text",
+        "file_offset": 540534,
+        "procedure": {
+         "address": "0x6f084ad0",
+         "name": "FUN_6f084ad0"
+        }
+       },
+       {
+        "address": "0x6f084c85",
+        "segment": ".text",
+        "file_offset": 540805,
+        "procedure": null
+       },
+       {
+        "address": "0x6f084c8d",
+        "segment": ".text",
+        "file_offset": 540813,
+        "procedure": null
+       },
+       {
+        "address": "0x6f084db9",
+        "segment": ".text",
+        "file_offset": 541113,
+        "procedure": {
+         "address": "0x6f084cf0",
+         "name": "FUN_6f084cf0"
+        }
+       },
+       {
+        "address": "0x6f0854a5",
+        "segment": ".text",
+        "file_offset": 542885,
+        "procedure": {
+         "address": "0x6f085490",
+         "name": "FUN_6f085490"
+        }
+       },
+       {
+        "address": "0x6f08b81a",
+        "segment": ".text",
+        "file_offset": 568346,
+        "procedure": {
+         "address": "0x6f08b7d0",
+         "name": "FUN_6f08b7d0"
+        }
+       },
+       {
+        "address": "0x6f08bb51",
+        "segment": ".text",
+        "file_offset": 569169,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08bb57",
+        "segment": ".text",
+        "file_offset": 569175,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08bbcb",
+        "segment": ".text",
+        "file_offset": 569291,
+        "procedure": {
+         "address": "0x6f08bbb0",
+         "name": "FUN_6f08bbb0"
+        }
+       },
+       {
+        "address": "0x6f08bc54",
+        "segment": ".text",
+        "file_offset": 569428,
+        "procedure": {
+         "address": "0x6f08bbb0",
+         "name": "FUN_6f08bbb0"
+        }
+       },
+       {
+        "address": "0x6f08c123",
+        "segment": ".text",
+        "file_offset": 570659,
+        "procedure": {
+         "address": "0x6f08c110",
+         "name": "FUN_6f08c110"
+        }
+       },
+       {
+        "address": "0x6f08cec7",
+        "segment": ".text",
+        "file_offset": 574151,
+        "procedure": {
+         "address": "0x6f08ce40",
+         "name": "FUN_6f08ce40"
+        }
+       },
+       {
+        "address": "0x6f08d263",
+        "segment": ".text",
+        "file_offset": 575075,
+        "procedure": {
+         "address": "0x6f08d250",
+         "name": "FUN_6f08d250"
+        }
+       },
+       {
+        "address": "0x6f08d31f",
+        "segment": ".text",
+        "file_offset": 575263,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08d325",
+        "segment": ".text",
+        "file_offset": 575269,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08d3bf",
+        "segment": ".text",
+        "file_offset": 575423,
+        "procedure": {
+         "address": "0x6f08d350",
+         "name": "FUN_6f08d350"
+        }
+       },
+       {
+        "address": "0x6f09315f",
+        "segment": ".text",
+        "file_offset": 599391,
+        "procedure": {
+         "address": "0x6f092fd0",
+         "name": "FUN_6f092fd0"
+        }
+       },
+       {
+        "address": "0x6f0936b2",
+        "segment": ".text",
+        "file_offset": 600754,
+        "procedure": {
+         "address": "0x6f093690",
+         "name": "FUN_6f093690"
+        }
+       },
+       {
+        "address": "0x6f0936c5",
+        "segment": ".text",
+        "file_offset": 600773,
+        "procedure": {
+         "address": "0x6f093690",
+         "name": "FUN_6f093690"
+        }
+       },
+       {
+        "address": "0x6f093851",
+        "segment": ".text",
+        "file_offset": 601169,
+        "procedure": {
+         "address": "0x6f0937d0",
+         "name": "FUN_6f0937d0"
+        }
+       },
+       {
+        "address": "0x6f0945cb",
+        "segment": ".text",
+        "file_offset": 604619,
+        "procedure": {
+         "address": "0x6f0945a0",
+         "name": "FUN_6f0945a0"
+        }
+       },
+       {
+        "address": "0x6f0948b1",
+        "segment": ".text",
+        "file_offset": 605361,
+        "procedure": {
+         "address": "0x6f094840",
+         "name": "FUN_6f094840"
+        }
+       },
+       {
+        "address": "0x6f0a2cd3",
+        "segment": ".text",
+        "file_offset": 663763,
+        "procedure": {
+         "address": "0x6f0a2c20",
+         "name": "FUN_6f0a2c20"
+        }
+       },
+       {
+        "address": "0x6f0a3692",
+        "segment": ".text",
+        "file_offset": 666258,
+        "procedure": {
+         "address": "0x6f0a3680",
+         "name": "FUN_6f0a3680"
+        }
+       },
+       {
+        "address": "0x6f0a396c",
+        "segment": ".text",
+        "file_offset": 666988,
+        "procedure": {
+         "address": "0x6f0a3930",
+         "name": "FUN_6f0a3930"
+        }
+       },
+       {
+        "address": "0x6f0a397c",
+        "segment": ".text",
+        "file_offset": 667004,
+        "procedure": {
+         "address": "0x6f0a3930",
+         "name": "FUN_6f0a3930"
+        }
+       },
+       {
+        "address": "0x6f0a643a",
+        "segment": ".text",
+        "file_offset": 677946,
+        "procedure": {
+         "address": "0x6f0a6380",
+         "name": "FUN_6f0a6380"
+        }
+       },
+       {
+        "address": "0x6f0a72d2",
+        "segment": ".text",
+        "file_offset": 681682,
+        "procedure": {
+         "address": "0x6f0a71b0",
+         "name": "FUN_6f0a71b0"
+        }
+       },
+       {
+        "address": "0x6f0e40d2",
+        "segment": ".text",
+        "file_offset": 931026,
+        "procedure": {
+         "address": "0x6f0e3ee0",
+         "name": "FUN_6f0e3ee0"
+        }
+       },
+       {
+        "address": "0x6f0e7164",
+        "segment": ".text",
+        "file_offset": 943460,
+        "procedure": {
+         "address": "0x6f0e7140",
+         "name": "FUN_6f0e7140"
+        }
+       },
+       {
+        "address": "0x6f0e7271",
+        "segment": ".text",
+        "file_offset": 943729,
+        "procedure": {
+         "address": "0x6f0e7260",
+         "name": "FUN_6f0e7260"
+        }
+       },
+       {
+        "address": "0x6f0ed886",
+        "segment": ".text",
+        "file_offset": 969862,
+        "procedure": {
+         "address": "0x6f0ed840",
+         "name": "FUN_6f0ed840"
+        }
+       },
+       {
+        "address": "0x6f0f1192",
+        "segment": ".text",
+        "file_offset": 984466,
+        "procedure": {
+         "address": "0x6f0f1150",
+         "name": "FUN_6f0f1150"
+        }
+       },
+       {
+        "address": "0x6f0f916b",
+        "segment": ".text",
+        "file_offset": 1017195,
+        "procedure": {
+         "address": "0x6f0f90f0",
+         "name": "FUN_6f0f90f0"
+        }
+       },
+       {
+        "address": "0x6f0f99f0",
+        "segment": ".text",
+        "file_offset": 1019376,
+        "procedure": {
+         "address": "0x6f0f9930",
+         "name": "FUN_6f0f9930"
+        }
+       },
+       {
+        "address": "0x6f13fcbe",
+        "segment": ".text",
+        "file_offset": 1306814,
+        "procedure": {
+         "address": "0x6f13fb50",
+         "name": "FUN_6f13fb50"
+        }
+       },
+       {
+        "address": "0x6f16d1d8",
+        "segment": ".text",
+        "file_offset": 1492440,
+        "procedure": {
+         "address": "0x6f16d180",
+         "name": "FUN_6f16d180"
+        }
+       },
+       {
+        "address": "0x6f16f582",
+        "segment": ".text",
+        "file_offset": 1501570,
+        "procedure": {
+         "address": "0x6f16f550",
+         "name": "FUN_6f16f550"
+        }
+       },
+       {
+        "address": "0x6f19cbce",
+        "segment": ".text",
+        "file_offset": 1687502,
+        "procedure": {
+         "address": "0x6f19ca80",
+         "name": "FUN_6f19ca80"
+        }
+       },
+       {
+        "address": "0x6f19cdaf",
+        "segment": ".text",
+        "file_offset": 1687983,
+        "procedure": {
+         "address": "0x6f19cc60",
+         "name": "FUN_6f19cc60"
+        }
+       },
+       {
+        "address": "0x6f23071e",
+        "segment": ".text",
+        "file_offset": 2292510,
+        "procedure": {
+         "address": "0x6f230210",
+         "name": "FUN_6f230210"
+        }
+       },
+       {
+        "address": "0x6f262bec",
+        "segment": ".text",
+        "file_offset": 2498540,
+        "procedure": {
+         "address": "0x6f262a60",
+         "name": "FUN_6f262a60"
+        }
+       },
+       {
+        "address": "0x6f262bf7",
+        "segment": ".text",
+        "file_offset": 2498551,
+        "procedure": {
+         "address": "0x6f262a60",
+         "name": "FUN_6f262a60"
+        }
+       },
+       {
+        "address": "0x6f263f10",
+        "segment": ".text",
+        "file_offset": 2503440,
+        "procedure": {
+         "address": "0x6f263e60",
+         "name": "FUN_6f263e60"
+        }
+       },
+       {
+        "address": "0x6f2652bc",
+        "segment": ".text",
+        "file_offset": 2508476,
+        "procedure": {
+         "address": "0x6f2651d0",
+         "name": "FUN_6f2651d0"
+        }
+       },
+       {
+        "address": "0x6f26a570",
+        "segment": ".text",
+        "file_offset": 2529648,
+        "procedure": {
+         "address": "0x6f269d40",
+         "name": "FUN_6f269d40"
+        }
+       },
+       {
+        "address": "0x6f26c74a",
+        "segment": ".text",
+        "file_offset": 2538314,
+        "procedure": {
+         "address": "0x6f26c6a0",
+         "name": "FUN_6f26c6a0"
+        }
+       },
+       {
+        "address": "0x6f26c755",
+        "segment": ".text",
+        "file_offset": 2538325,
+        "procedure": {
+         "address": "0x6f26c6a0",
+         "name": "FUN_6f26c6a0"
+        }
+       },
+       {
+        "address": "0x6f26c75b",
+        "segment": ".text",
+        "file_offset": 2538331,
+        "procedure": {
+         "address": "0x6f26c6a0",
+         "name": "FUN_6f26c6a0"
+        }
+       },
+       {
+        "address": "0x6f26cbc5",
+        "segment": ".text",
+        "file_offset": 2539461,
+        "procedure": {
+         "address": "0x6f26cad0",
+         "name": "FUN_6f26cad0"
+        }
+       },
+       {
+        "address": "0x6f26ee04",
+        "segment": ".text",
+        "file_offset": 2548228,
+        "procedure": {
+         "address": "0x6f26ed70",
+         "name": "FUN_6f26ed70"
+        }
+       },
+       {
+        "address": "0x6f26f27e",
+        "segment": ".text",
+        "file_offset": 2549374,
+        "procedure": {
+         "address": "0x6f26f130",
+         "name": "FUN_6f26f130"
+        }
+       },
+       {
+        "address": "0x6f270c3d",
+        "segment": ".text",
+        "file_offset": 2555965,
+        "procedure": {
+         "address": "0x6f270ae0",
+         "name": "FUN_6f270ae0"
+        }
+       },
+       {
+        "address": "0x6f272085",
+        "segment": ".text",
+        "file_offset": 2561157,
+        "procedure": {
+         "address": "0x6f271f20",
+         "name": "FUN_6f271f20"
+        }
+       },
+       {
+        "address": "0x6f272372",
+        "segment": ".text",
+        "file_offset": 2561906,
+        "procedure": {
+         "address": "0x6f272370",
+         "name": "FUN_6f272370"
+        }
+       },
+       {
+        "address": "0x6f272e84",
+        "segment": ".text",
+        "file_offset": 2564740,
+        "procedure": {
+         "address": "0x6f272e10",
+         "name": "FUN_6f272e10"
+        }
+       },
+       {
+        "address": "0x6f275023",
+        "segment": ".text",
+        "file_offset": 2573347,
+        "procedure": {
+         "address": "0x6f274fb0",
+         "name": "FUN_6f274fb0"
+        }
+       },
+       {
+        "address": "0x6f275482",
+        "segment": ".text",
+        "file_offset": 2574466,
+        "procedure": {
+         "address": "0x6f275450",
+         "name": "FUN_6f275450"
+        }
+       },
+       {
+        "address": "0x6f2754a4",
+        "segment": ".text",
+        "file_offset": 2574500,
+        "procedure": {
+         "address": "0x6f275450",
+         "name": "FUN_6f275450"
+        }
+       },
+       {
+        "address": "0x6f28ea19",
+        "segment": ".text",
+        "file_offset": 2678297,
+        "procedure": {
+         "address": "0x6f28e9f0",
+         "name": "FUN_6f28e9f0"
+        }
+       },
+       {
+        "address": "0x6f28fdce",
+        "segment": ".text",
+        "file_offset": 2683342,
+        "procedure": {
+         "address": "0x6f28fcf0",
+         "name": "FUN_6f28fcf0"
+        }
+       },
+       {
+        "address": "0x6f28fe33",
+        "segment": ".text",
+        "file_offset": 2683443,
+        "procedure": {
+         "address": "0x6f28fcf0",
+         "name": "FUN_6f28fcf0"
+        }
+       },
+       {
+        "address": "0x6f290ce4",
+        "segment": ".text",
+        "file_offset": 2687204,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290d81",
+        "segment": ".text",
+        "file_offset": 2687361,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290e28",
+        "segment": ".text",
+        "file_offset": 2687528,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290e38",
+        "segment": ".text",
+        "file_offset": 2687544,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290e4e",
+        "segment": ".text",
+        "file_offset": 2687566,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290eef",
+        "segment": ".text",
+        "file_offset": 2687727,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290f73",
+        "segment": ".text",
+        "file_offset": 2687859,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f298566",
+        "segment": ".text",
+        "file_offset": 2718054,
+        "procedure": {
+         "address": "0x6f298560",
+         "name": "FUN_6f298560"
+        }
+       },
+       {
+        "address": "0x6f29c555",
+        "segment": ".text",
+        "file_offset": 2734421,
+        "procedure": {
+         "address": "0x6f29c500",
+         "name": "FUN_6f29c500"
+        }
+       },
+       {
+        "address": "0x6f29c58b",
+        "segment": ".text",
+        "file_offset": 2734475,
+        "procedure": {
+         "address": "0x6f29c500",
+         "name": "FUN_6f29c500"
+        }
+       },
+       {
+        "address": "0x6f29cd4d",
+        "segment": ".text",
+        "file_offset": 2736461,
+        "procedure": {
+         "address": "0x6f29cd20",
+         "name": "FUN_6f29cd20"
+        }
+       },
+       {
+        "address": "0x6f29cd61",
+        "segment": ".text",
+        "file_offset": 2736481,
+        "procedure": {
+         "address": "0x6f29cd20",
+         "name": "FUN_6f29cd20"
+        }
+       },
+       {
+        "address": "0x6f29cd75",
+        "segment": ".text",
+        "file_offset": 2736501,
+        "procedure": {
+         "address": "0x6f29cd20",
+         "name": "FUN_6f29cd20"
+        }
+       },
+       {
+        "address": "0x6f29cd89",
+        "segment": ".text",
+        "file_offset": 2736521,
+        "procedure": {
+         "address": "0x6f29cd20",
+         "name": "FUN_6f29cd20"
+        }
+       },
+       {
+        "address": "0x6f29cd9a",
+        "segment": ".text",
+        "file_offset": 2736538,
+        "procedure": {
+         "address": "0x6f29cd20",
+         "name": "FUN_6f29cd20"
+        }
+       },
+       {
+        "address": "0x6f29ce12",
+        "segment": ".text",
+        "file_offset": 2736658,
+        "procedure": {
+         "address": "0x6f29cde0",
+         "name": "FUN_6f29cde0"
+        }
+       },
+       {
+        "address": "0x6f29d109",
+        "segment": ".text",
+        "file_offset": 2737417,
+        "procedure": {
+         "address": "0x6f29cfe0",
+         "name": "FUN_6f29cfe0"
+        }
+       },
+       {
+        "address": "0x6f29d171",
+        "segment": ".text",
+        "file_offset": 2737521,
+        "procedure": {
+         "address": "0x6f29cfe0",
+         "name": "FUN_6f29cfe0"
+        }
+       },
+       {
+        "address": "0x6f29e684",
+        "segment": ".text",
+        "file_offset": 2742916,
+        "procedure": {
+         "address": "0x6f29e650",
+         "name": "FUN_6f29e650"
+        }
+       },
+       {
+        "address": "0x6f2a73ec",
+        "segment": ".text",
+        "file_offset": 2779116,
+        "procedure": {
+         "address": "0x6f2a7320",
+         "name": "FUN_6f2a7320"
+        }
+       },
+       {
+        "address": "0x6f2a76f5",
+        "segment": ".text",
+        "file_offset": 2779893,
+        "procedure": {
+         "address": "0x6f2a7660",
+         "name": "FUN_6f2a7660"
+        }
+       },
+       {
+        "address": "0x6f2a84e9",
+        "segment": ".text",
+        "file_offset": 2783465,
+        "procedure": {
+         "address": "0x6f2a8440",
+         "name": "FUN_6f2a8440"
+        }
+       },
+       {
+        "address": "0x6f2a8872",
+        "segment": ".text",
+        "file_offset": 2784370,
+        "procedure": {
+         "address": "0x6f2a8440",
+         "name": "FUN_6f2a8440"
+        }
+       },
+       {
+        "address": "0x6f2aec13",
+        "segment": ".text",
+        "file_offset": 2809875,
+        "procedure": null
+       },
+       {
+        "address": "0x6f2aec2e",
+        "segment": ".text",
+        "file_offset": 2809902,
+        "procedure": null
+       },
+       {
+        "address": "0x6f2aec58",
+        "segment": ".text",
+        "file_offset": 2809944,
+        "procedure": null
+       },
+       {
+        "address": "0x6f2b4b05",
+        "segment": ".text",
+        "file_offset": 2834181,
+        "procedure": {
+         "address": "0x6f2b4b00",
+         "name": "FUN_6f2b4b00"
+        }
+       },
+       {
+        "address": "0x6f2bbb8c",
+        "segment": ".text",
+        "file_offset": 2862988,
+        "procedure": {
+         "address": "0x6f2bbaf0",
+         "name": "FUN_6f2bbaf0"
+        }
+       },
+       {
+        "address": "0x6f2bbc22",
+        "segment": ".text",
+        "file_offset": 2863138,
+        "procedure": {
+         "address": "0x6f2bbaf0",
+         "name": "FUN_6f2bbaf0"
+        }
+       },
+       {
+        "address": "0x6f2bc6c2",
+        "segment": ".text",
+        "file_offset": 2865858,
+        "procedure": {
+         "address": "0x6f2bbe90",
+         "name": "FUN_6f2bbe90"
+        }
+       },
+       {
+        "address": "0x6f2bd55e",
+        "segment": ".text",
+        "file_offset": 2869598,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2bd5b6",
+        "segment": ".text",
+        "file_offset": 2869686,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2bd67a",
+        "segment": ".text",
+        "file_offset": 2869882,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2c1749",
+        "segment": ".text",
+        "file_offset": 2886473,
+        "procedure": {
+         "address": "0x6f2c1740",
+         "name": "FUN_6f2c1740"
+        }
+       },
+       {
+        "address": "0x6f2d28d2",
+        "segment": ".text",
+        "file_offset": 2956498,
+        "procedure": {
+         "address": "0x6f2d2860",
+         "name": "FUN_6f2d2860"
+        }
+       },
+       {
+        "address": "0x6f2daf0d",
+        "segment": ".text",
+        "file_offset": 2990861,
+        "procedure": {
+         "address": "0x6f2daee0",
+         "name": "FUN_6f2daee0"
+        }
+       },
+       {
+        "address": "0x6f2db719",
+        "segment": ".text",
+        "file_offset": 2992921,
+        "procedure": {
+         "address": "0x6f2db540",
+         "name": "FUN_6f2db540"
+        }
+       },
+       {
+        "address": "0x6f2dba95",
+        "segment": ".text",
+        "file_offset": 2993813,
+        "procedure": {
+         "address": "0x6f2db540",
+         "name": "FUN_6f2db540"
+        }
+       },
+       {
+        "address": "0x6f2dd216",
+        "segment": ".text",
+        "file_offset": 2999830,
+        "procedure": {
+         "address": "0x6f2dd210",
+         "name": "FUN_6f2dd210"
+        }
+       },
+       {
+        "address": "0x6f2de89e",
+        "segment": ".text",
+        "file_offset": 3005598,
+        "procedure": {
+         "address": "0x6f2de760",
+         "name": "FUN_6f2de760"
+        }
+       },
+       {
+        "address": "0x6f2e656e",
+        "segment": ".text",
+        "file_offset": 3037550,
+        "procedure": {
+         "address": "0x6f2e6520",
+         "name": "FUN_6f2e6520"
+        }
+       },
+       {
+        "address": "0x6f2e9741",
+        "segment": ".text",
+        "file_offset": 3050305,
+        "procedure": {
+         "address": "0x6f2e9660",
+         "name": "FUN_6f2e9660"
+        }
+       },
+       {
+        "address": "0x6f2ec39f",
+        "segment": ".text",
+        "file_offset": 3061663,
+        "procedure": {
+         "address": "0x6f2ec2b0",
+         "name": "FUN_6f2ec2b0"
+        }
+       },
+       {
+        "address": "0x6f2ee6eb",
+        "segment": ".text",
+        "file_offset": 3070699,
+        "procedure": {
+         "address": "0x6f2ee6b0",
+         "name": "FUN_6f2ee6b0"
+        }
+       },
+       {
+        "address": "0x6f3190af",
+        "segment": ".text",
+        "file_offset": 3245231,
+        "procedure": {
+         "address": "0x6f318d90",
+         "name": "FUN_6f318d90"
+        }
+       },
+       {
+        "address": "0x6f31cd04",
+        "segment": ".text",
+        "file_offset": 3260676,
+        "procedure": {
+         "address": "0x6f31cae0",
+         "name": "FUN_6f31cae0"
+        }
+       },
+       {
+        "address": "0x6f338ab1",
+        "segment": ".text",
+        "file_offset": 3374769,
+        "procedure": {
+         "address": "0x6f338a20",
+         "name": "FUN_6f338a20"
+        }
+       },
+       {
+        "address": "0x6f340231",
+        "segment": ".text",
+        "file_offset": 3405361,
+        "procedure": {
+         "address": "0x6f33fdd0",
+         "name": "FUN_6f33fdd0"
+        }
+       },
+       {
+        "address": "0x6f340a84",
+        "segment": ".text",
+        "file_offset": 3407492,
+        "procedure": {
+         "address": "0x6f340990",
+         "name": "FUN_6f340990"
+        }
+       },
+       {
+        "address": "0x6f341a3d",
+        "segment": ".text",
+        "file_offset": 3411517,
+        "procedure": {
+         "address": "0x6f341950",
+         "name": "FUN_6f341950"
+        }
+       },
+       {
+        "address": "0x6f341d6a",
+        "segment": ".text",
+        "file_offset": 3412330,
+        "procedure": {
+         "address": "0x6f341d10",
+         "name": "FUN_6f341d10"
+        }
+       },
+       {
+        "address": "0x6f341e57",
+        "segment": ".text",
+        "file_offset": 3412567,
+        "procedure": {
+         "address": "0x6f341d10",
+         "name": "FUN_6f341d10"
+        }
+       },
+       {
+        "address": "0x6f342067",
+        "segment": ".text",
+        "file_offset": 3413095,
+        "procedure": {
+         "address": "0x6f342020",
+         "name": "FUN_6f342020"
+        }
+       },
+       {
+        "address": "0x6f3422a8",
+        "segment": ".text",
+        "file_offset": 3413672,
+        "procedure": {
+         "address": "0x6f342020",
+         "name": "FUN_6f342020"
+        }
+       },
+       {
+        "address": "0x6f342d07",
+        "segment": ".text",
+        "file_offset": 3416327,
+        "procedure": {
+         "address": "0x6f3428e0",
+         "name": "FUN_6f3428e0"
+        }
+       },
+       {
+        "address": "0x6f3433a5",
+        "segment": ".text",
+        "file_offset": 3418021,
+        "procedure": {
+         "address": "0x6f343290",
+         "name": "FUN_6f343290"
+        }
+       },
+       {
+        "address": "0x6f3443ef",
+        "segment": ".text",
+        "file_offset": 3422191,
+        "procedure": {
+         "address": "0x6f344350",
+         "name": "FUN_6f344350"
+        }
+       },
+       {
+        "address": "0x6f3444d0",
+        "segment": ".text",
+        "file_offset": 3422416,
+        "procedure": {
+         "address": "0x6f344420",
+         "name": "FUN_6f344420"
+        }
+       },
+       {
+        "address": "0x6f3446ac",
+        "segment": ".text",
+        "file_offset": 3422892,
+        "procedure": {
+         "address": "0x6f344420",
+         "name": "FUN_6f344420"
+        }
+       },
+       {
+        "address": "0x6f34483a",
+        "segment": ".text",
+        "file_offset": 3423290,
+        "procedure": {
+         "address": "0x6f344750",
+         "name": "FUN_6f344750"
+        }
+       },
+       {
+        "address": "0x6f344890",
+        "segment": ".text",
+        "file_offset": 3423376,
+        "procedure": {
+         "address": "0x6f344750",
+         "name": "FUN_6f344750"
+        }
+       },
+       {
+        "address": "0x6f344a58",
+        "segment": ".text",
+        "file_offset": 3423832,
+        "procedure": {
+         "address": "0x6f344750",
+         "name": "FUN_6f344750"
+        }
+       },
+       {
+        "address": "0x6f344ce1",
+        "segment": ".text",
+        "file_offset": 3424481,
+        "procedure": {
+         "address": "0x6f344ca0",
+         "name": "FUN_6f344ca0"
+        }
+       },
+       {
+        "address": "0x6f345f51",
+        "segment": ".text",
+        "file_offset": 3429201,
+        "procedure": {
+         "address": "0x6f345f40",
+         "name": "FUN_6f345f40"
+        }
+       },
+       {
+        "address": "0x6f346035",
+        "segment": ".text",
+        "file_offset": 3429429,
+        "procedure": {
+         "address": "0x6f345f40",
+         "name": "FUN_6f345f40"
+        }
+       },
+       {
+        "address": "0x6f3463d8",
+        "segment": ".text",
+        "file_offset": 3430360,
+        "procedure": {
+         "address": "0x6f3463b0",
+         "name": "FUN_6f3463b0"
+        }
+       },
+       {
+        "address": "0x6f3464a4",
+        "segment": ".text",
+        "file_offset": 3430564,
+        "procedure": {
+         "address": "0x6f346440",
+         "name": "FUN_6f346440"
+        }
+       },
+       {
+        "address": "0x6f347a78",
+        "segment": ".text",
+        "file_offset": 3436152,
+        "procedure": {
+         "address": "0x6f347970",
+         "name": "FUN_6f347970"
+        }
+       },
+       {
+        "address": "0x6f34ac0a",
+        "segment": ".text",
+        "file_offset": 3448842,
+        "procedure": {
+         "address": "0x6f349fa0",
+         "name": "FUN_6f349fa0"
+        }
+       },
+       {
+        "address": "0x6f34f662",
+        "segment": ".text",
+        "file_offset": 3467874,
+        "procedure": null
+       },
+       {
+        "address": "0x6f356956",
+        "segment": ".text",
+        "file_offset": 3497302,
+        "procedure": {
+         "address": "0x6f356900",
+         "name": "FUN_6f356900"
+        }
+       },
+       {
+        "address": "0x6f35f0ee",
+        "segment": ".text",
+        "file_offset": 3532014,
+        "procedure": {
+         "address": "0x6f35efb0",
+         "name": "FUN_6f35efb0"
+        }
+       },
+       {
+        "address": "0x6f367d92",
+        "segment": ".text",
+        "file_offset": 3568018,
+        "procedure": {
+         "address": "0x6f367c70",
+         "name": "FUN_6f367c70"
+        }
+       },
+       {
+        "address": "0x6f36d6e8",
+        "segment": ".text",
+        "file_offset": 3590888,
+        "procedure": {
+         "address": "0x6f36d6e0",
+         "name": "FUN_6f36d6e0"
+        }
+       },
+       {
+        "address": "0x6f37f2e7",
+        "segment": ".text",
+        "file_offset": 3663591,
+        "procedure": {
+         "address": "0x6f37f280",
+         "name": "FUN_6f37f280"
+        }
+       },
+       {
+        "address": "0x6f37fe72",
+        "segment": ".text",
+        "file_offset": 3666546,
+        "procedure": {
+         "address": "0x6f37fe10",
+         "name": "FUN_6f37fe10"
+        }
+       },
+       {
+        "address": "0x6f3803cc",
+        "segment": ".text",
+        "file_offset": 3667916,
+        "procedure": {
+         "address": "0x6f380310",
+         "name": "FUN_6f380310"
+        }
+       },
+       {
+        "address": "0x6f38059f",
+        "segment": ".text",
+        "file_offset": 3668383,
+        "procedure": {
+         "address": "0x6f3804f0",
+         "name": "FUN_6f3804f0"
+        }
+       },
+       {
+        "address": "0x6f382227",
+        "segment": ".text",
+        "file_offset": 3675687,
+        "procedure": {
+         "address": "0x6f382140",
+         "name": "FUN_6f382140"
+        }
+       },
+       {
+        "address": "0x6f382f42",
+        "segment": ".text",
+        "file_offset": 3679042,
+        "procedure": {
+         "address": "0x6f382140",
+         "name": "FUN_6f382140"
+        }
+       },
+       {
+        "address": "0x6f382f58",
+        "segment": ".text",
+        "file_offset": 3679064,
+        "procedure": {
+         "address": "0x6f382140",
+         "name": "FUN_6f382140"
+        }
+       },
+       {
+        "address": "0x6f382f80",
+        "segment": ".text",
+        "file_offset": 3679104,
+        "procedure": {
+         "address": "0x6f382140",
+         "name": "FUN_6f382140"
+        }
+       },
+       {
+        "address": "0x6f386d67",
+        "segment": ".text",
+        "file_offset": 3694951,
+        "procedure": {
+         "address": "0x6f386b50",
+         "name": "FUN_6f386b50"
+        }
+       },
+       {
+        "address": "0x6f3871ca",
+        "segment": ".text",
+        "file_offset": 3696074,
+        "procedure": {
+         "address": "0x6f386e60",
+         "name": "FUN_6f386e60"
+        }
+       },
+       {
+        "address": "0x6f387e97",
+        "segment": ".text",
+        "file_offset": 3699351,
+        "procedure": {
+         "address": "0x6f387dd0",
+         "name": "FUN_6f387dd0"
+        }
+       },
+       {
+        "address": "0x6f387ea9",
+        "segment": ".text",
+        "file_offset": 3699369,
+        "procedure": {
+         "address": "0x6f387dd0",
+         "name": "FUN_6f387dd0"
+        }
+       },
+       {
+        "address": "0x6f38801c",
+        "segment": ".text",
+        "file_offset": 3699740,
+        "procedure": {
+         "address": "0x6f387dd0",
+         "name": "FUN_6f387dd0"
+        }
+       },
+       {
+        "address": "0x6f38d427",
+        "segment": ".text",
+        "file_offset": 3721255,
+        "procedure": {
+         "address": "0x6f38d400",
+         "name": "FUN_6f38d400"
+        }
+       },
+       {
+        "address": "0x6f38e7b7",
+        "segment": ".text",
+        "file_offset": 3726263,
+        "procedure": {
+         "address": "0x6f38e650",
+         "name": "FUN_6f38e650"
+        }
+       },
+       {
+        "address": "0x6f38e7d6",
+        "segment": ".text",
+        "file_offset": 3726294,
+        "procedure": {
+         "address": "0x6f38e650",
+         "name": "FUN_6f38e650"
+        }
+       },
+       {
+        "address": "0x6f3902e4",
+        "segment": ".text",
+        "file_offset": 3733220,
+        "procedure": {
+         "address": "0x6f3901d0",
+         "name": "FUN_6f3901d0"
+        }
+       },
+       {
+        "address": "0x6f39203b",
+        "segment": ".text",
+        "file_offset": 3740731,
+        "procedure": {
+         "address": "0x6f391fb0",
+         "name": "FUN_6f391fb0"
+        }
+       },
+       {
+        "address": "0x6f3922ab",
+        "segment": ".text",
+        "file_offset": 3741355,
+        "procedure": {
+         "address": "0x6f392290",
+         "name": "FUN_6f392290"
+        }
+       },
+       {
+        "address": "0x6f392775",
+        "segment": ".text",
+        "file_offset": 3742581,
+        "procedure": {
+         "address": "0x6f392740",
+         "name": "FUN_6f392740"
+        }
+       },
+       {
+        "address": "0x6f393a0a",
+        "segment": ".text",
+        "file_offset": 3747338,
+        "procedure": {
+         "address": "0x6f3938e0",
+         "name": "FUN_6f3938e0"
+        }
+       },
+       {
+        "address": "0x6f393a2a",
+        "segment": ".text",
+        "file_offset": 3747370,
+        "procedure": {
+         "address": "0x6f3938e0",
+         "name": "FUN_6f3938e0"
+        }
+       },
+       {
+        "address": "0x6f393a60",
+        "segment": ".text",
+        "file_offset": 3747424,
+        "procedure": {
+         "address": "0x6f3938e0",
+         "name": "FUN_6f3938e0"
+        }
+       },
+       {
+        "address": "0x6f393a70",
+        "segment": ".text",
+        "file_offset": 3747440,
+        "procedure": {
+         "address": "0x6f3938e0",
+         "name": "FUN_6f3938e0"
+        }
+       },
+       {
+        "address": "0x6f393b4f",
+        "segment": ".text",
+        "file_offset": 3747663,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393c09",
+        "segment": ".text",
+        "file_offset": 3747849,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393c46",
+        "segment": ".text",
+        "file_offset": 3747910,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393c63",
+        "segment": ".text",
+        "file_offset": 3747939,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393c83",
+        "segment": ".text",
+        "file_offset": 3747971,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393ca3",
+        "segment": ".text",
+        "file_offset": 3748003,
+        "procedure": {
+         "address": "0x6f393aa0",
+         "name": "FUN_6f393aa0"
+        }
+       },
+       {
+        "address": "0x6f393f89",
+        "segment": ".text",
+        "file_offset": 3748745,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f393fbd",
+        "segment": ".text",
+        "file_offset": 3748797,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f3940af",
+        "segment": ".text",
+        "file_offset": 3749039,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f39439b",
+        "segment": ".text",
+        "file_offset": 3749787,
+        "procedure": {
+         "address": "0x6f3940e0",
+         "name": "FUN_6f3940e0"
+        }
+       },
+       {
+        "address": "0x6f3949f8",
+        "segment": ".text",
+        "file_offset": 3751416,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f394aa0",
+        "segment": ".text",
+        "file_offset": 3751584,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f394c3e",
+        "segment": ".text",
+        "file_offset": 3751998,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f39530d",
+        "segment": ".text",
+        "file_offset": 3753741,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f3972cc",
+        "segment": ".text",
+        "file_offset": 3761868,
+        "procedure": {
+         "address": "0x6f396c90",
+         "name": "FUN_6f396c90"
+        }
+       },
+       {
+        "address": "0x6f3972e1",
+        "segment": ".text",
+        "file_offset": 3761889,
+        "procedure": {
+         "address": "0x6f396c90",
+         "name": "FUN_6f396c90"
+        }
+       },
+       {
+        "address": "0x6f3973c1",
+        "segment": ".text",
+        "file_offset": 3762113,
+        "procedure": {
+         "address": "0x6f396c90",
+         "name": "FUN_6f396c90"
+        }
+       },
+       {
+        "address": "0x6f3988e2",
+        "segment": ".text",
+        "file_offset": 3767522,
+        "procedure": {
+         "address": "0x6f398ca0",
+         "name": "FUN_6f398ca0"
+        }
+       },
+       {
+        "address": "0x6f3992b9",
+        "segment": ".text",
+        "file_offset": 3770041,
+        "procedure": {
+         "address": "0x6f399290",
+         "name": "FUN_6f399290"
+        }
+       },
+       {
+        "address": "0x6f39d933",
+        "segment": ".text",
+        "file_offset": 3788083,
+        "procedure": {
+         "address": "0x6f39d810",
+         "name": "FUN_6f39d810"
+        }
+       },
+       {
+        "address": "0x6f39ee8f",
+        "segment": ".text",
+        "file_offset": 3793551,
+        "procedure": {
+         "address": "0x6f39ed80",
+         "name": "FUN_6f39ed80"
+        }
+       },
+       {
+        "address": "0x6f39ef0c",
+        "segment": ".text",
+        "file_offset": 3793676,
+        "procedure": {
+         "address": "0x6f39ed80",
+         "name": "FUN_6f39ed80"
+        }
+       },
+       {
+        "address": "0x6f39f9e8",
+        "segment": ".text",
+        "file_offset": 3796456,
+        "procedure": {
+         "address": "0x6f39f9b0",
+         "name": "FUN_6f39f9b0"
+        }
+       },
+       {
+        "address": "0x6f39fa34",
+        "segment": ".text",
+        "file_offset": 3796532,
+        "procedure": {
+         "address": "0x6f39f9b0",
+         "name": "FUN_6f39f9b0"
+        }
+       }
+      ],
+      "searched": {
+       "blocks": [
+        {
+         "segment": "Headers",
+         "start": "0x6f000000",
+         "end": "0x6f0003ff",
+         "bytes": 1024
+        },
+        {
+         "segment": ".text",
+         "start": "0x6f001000",
+         "end": "0x6f3a0ece",
+         "bytes": 3800783
+        }
+       ],
+       "bytes": 3801807,
+       "skipped_uninitialized": [],
+       "skipped_not_loaded": []
+      },
+      "complete": false,
+      "next_cursor": "4afdb6597c85b1844af7d94776641b3b2c785805c97c26edd6194aca8c7f6d88:0x6f3a0ecb"
+     },
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Searches initialized loader-adjusted memory independently per block, in provider address order. Bounds and page coverage ends are inclusive. Uninitialized blocks are listed separately. Overlapping matches are included; patterns never cross block boundaries. A cursor resumes the same target, profile and query. Cancellation discards the active search and returns no successful partial page.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "search_bytes",
+    "args": {
+     "pattern": "a8 01 00 00",
+     "start": "0x6f000000",
+     "end": "0x6fa00000",
+     "limit": 200
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_095b8a43b4c30a24c6d5531f8156b736779e67b92bff1a58b0652c163422cf8a\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"search_bytes\",\"parameters\":{\"pattern\":\"a8 01 00 00\",\"start\":\"0x6f000000\",\"end\":\"0x6fa00000\",\"limit\":200},\"raw_result\":null,\"normalized_result\":{\"matches\":[{\"address\":\"0x6f00f5d3\",\"segment\":\".text\",\"file_offset\":59859,\"procedure\":null},{\"address\":\"0x6f043f94\",\"segment\":\".text\",\"file_offset\":275348,\"procedure\":{\"address\":\"0x6f043f80\",\"name\":\"FUN_6f043f80\"}},{\"address\":\"0x6f06e16f\",\"segment\":\".text\",\"file_offset\":447855,\"procedure\":{\"address\":\"0x6f06d6d0\",\"name\":\"FUN_6f06d6d0\"}},{\"address\":\"0x6f070af6\",\"segment\":\".text\",\"file_offset\":458486,\"procedure\":{\"address\":\"0x6f070ac0\",\"name\":\"FUN_6f070ac0\"}},{\"address\":\"0x6f070afc\",\"segment\":\".text\",\"file_offset\":458492,\"procedure\":{\"address\":\"0x6f070ac0\",\"name\":\"FUN_6f070ac0\"}},{\"address\":\"0x6f071173\",\"segment\":\".text\",\"file_offset\":460147,\"procedure\":{\"address\":\"0x6f071120\",\"name\":\"FUN_6f071120\"}},{\"address\":\"0x6f07117b\",\"segment\":\".text\",\"file_offset\":460155,\"procedure\":{\"address\":\"0x6f071120\",\"name\":\"FUN_6f071120\"}},{\"address\":\"0x6f0716c8\",\"segment\":\".text\",\"file_offset\":461512,\"procedure\":{\"address\":\"0x6f071680\",\"name\":\"FUN_6f071680\"}},{\"address\":\"0x6f0716ce\",\"segment\":\".text\",\"file_offset\":461518,\"procedure\":{\"address\":\"0x6f071680\",\"name\":\"FUN_6f071680\"}},{\"address\":\"0x6f073cc1\",\"segment\":\".text\",\"file_offset\":471233,\"procedure\":{\"address\":\"0x6f073c20\",\"name\":\"FUN_6f073c20\"}},{\"address\":\"0x6f076952\",\"segment\":\".text\",\"file_offset\":482642,\"procedure\":{\"address\":\"0x6f076920\",\"name\":\"FUN_6f076920\"}},{\"address\":\"0x6f081584\",\"segment\":\".text\",\"file_offset\":526724,\"procedure\":{\"address\":\"0x6f081530\",\"name\":\"FUN_6f081530\"}},{\"address\":\"0x6f0816e4\",\"segment\":\".text\",\"file_offset\":527076,\"procedure\":{\"address\":\"0x6f0816a0\",\"name\":\"FUN_6f0816a0\"}},{\"address\":\"0x6f0816ec\",\"segment\":\".text\",\"file_offset\":527084,\"procedure\":{\"address\":\"0x6f0816a0\",\"name\":\"FUN_6f0816a0\"}},{\"address\":\"0x6f082035\",\"segment\":\".text\",\"file_offset\":529461,\"procedure\":{\"address\":\"0x6f082020\",\"name\":\"FUN_6f082020\"}},{\"address\":\"0x6f0821a7\",\"segment\":\".text\",\"file_offset\":529831,\"procedure\":{\"address\":\"0x6f082160\",\"name\":\"FUN_6f082160\"}},{\"address\":\"0x6f0821af\",\"segment\":\".text\",\"file_offset\":529839,\"procedure\":{\"address\":\"0x6f082160\",\"name\":\"FUN_6f082160\"}},{\"address\":\"0x6f0822dc\",\"segment\":\".text\",\"file_offset\":530140,\"procedure\":{\"address\":\"0x6f082280\",\"name\":\"FUN_6f082280\"}},{\"address\":\"0x6f08496c\",\"segment\":\".text\",\"file_offset\":540012,\"procedure\":{\"address\":\"0x6f0848f0\",\"name\":\"FUN_6f0848f0\"}},{\"address\":\"0x6f0855d3\",\"segment\":\".text\",\"file_offset\":543187,\"procedure\":{\"address\":\"0x6f085530\",\"name\":\"FUN_6f085530\"}},{\"address\":\"0x6f085742\",\"segment\":\".text\",\"file_offset\":543554,\"procedure\":{\"address\":\"0x6f0856b0\",\"name\":\"FUN_6f0856b0\"}},{\"address\":\"0x6f0857fc\",\"segment\":\".text\",\"file_offset\":543740,\"procedure\":{\"address\":\"0x6f0857f0\",\"name\":\"FUN_6f0857f0\"}},{\"address\":\"0x6f08587b\",\"segment\":\".text\",\"file_offset\":543867,\"procedure\":{\"address\":\"0x6f0857f0\",\"name\":\"FUN_6f0857f0\"}},{\"address\":\"0x6f08b824\",\"segment\":\".text\",\"file_offset\":568356,\"procedure\":{\"address\":\"0x6f08b7d0\",\"name\":\"FUN_6f08b7d0\"}},{\"address\":\"0x6f08bb5f\",\"segment\":\".text\",\"file_offset\":569183,\"procedure\":null},{\"address\":\"0x6f08bb67\",\"segment\":\".text\",\"file_offset\":569191,\"procedure\":null},{\"address\":\"0x6f08bbea\",\"segment\":\".text\",\"file_offset\":569322,\"procedure\":{\"address\":\"0x6f08bbb0\",\"name\":\"FUN_6f08bbb0\"}},{\"address\":\"0x6f08c143\",\"segment\":\".text\",\"file_offset\":570691,\"procedure\":{\"address\":\"0x6f08c130\",\"name\":\"FUN_6f08c130\"}},{\"address\":\"0x6f08c8b3\",\"segment\":\".text\",\"file_offset\":572595,\"procedure\":{\"address\":\"0x6f08c810\",\"name\":\"FUN_6f08c810\"}},{\"address\":\"0x6f08cb41\",\"segment\":\".text\",\"file_offset\":573249,\"procedure\":{\"address\":\"0x6f08cb30\",\"name\":\"FUN_6f08cb30\"}},{\"address\":\"0x6f08cbe1\",\"segment\":\".text\",\"file_offset\":573409,\"procedure\":{\"address\":\"0x6f08cb30\",\"name\":\"FUN_6f08cb30\"}},{\"address\":\"0x6f08cc54\",\"segment\":\".text\",\"file_offset\":573524,\"procedure\":{\"address\":\"0x6f08cb30\",\"name\":\"FUN_6f08cb30\"}},{\"address\":\"0x6f08ced1\",\"segment\":\".text\",\"file_offset\":574161,\"procedure\":{\"address\":\"0x6f08ce40\",\"name\":\"FUN_6f08ce40\"}},{\"address\":\"0x6f08d243\",\"segment\":\".text\",\"file_offset\":575043,\"procedure\":{\"address\":\"0x6f08d230\",\"name\":\"FUN_6f08d230\"}},{\"address\":\"0x6f08d337\",\"segment\":\".text\",\"file_offset\":575287,\"procedure\":null},{\"address\":\"0x6f08d33d\",\"segment\":\".text\",\"file_offset\":575293,\"procedure\":null},{\"address\":\"0x6f08d3e0\",\"segment\":\".text\",\"file_offset\":575456,\"procedure\":{\"address\":\"0x6f08d350\",\"name\":\"FUN_6f08d350\"}},{\"address\":\"0x6f09319b\",\"segment\":\".text\",\"file_offset\":599451,\"procedure\":{\"address\":\"0x6f092fd0\",\"name\":\"FUN_6f092fd0\"}},{\"address\":\"0x6f093861\",\"segment\":\".text\",\"file_offset\":601185,\"procedure\":{\"address\":\"0x6f0937d0\",\"name\":\"FUN_6f0937d0\"}},{\"address\":\"0x6f093bd3\",\"segment\":\".text\",\"file_offset\":602067,\"procedure\":{\"address\":\"0x6f093a60\",\"name\":\"FUN_6f093a60\"}},{\"address\":\"0x6f094661\",\"segment\":\".text\",\"file_offset\":604769,\"procedure\":{\"address\":\"0x6f0945a0\",\"name\":\"FUN_6f0945a0\"}},{\"address\":\"0x6f0947c4\",\"segment\":\".text\",\"file_offset\":605124,\"procedure\":{\"address\":\"0x6f0947a0\",\"name\":\"FUN_6f0947a0\"}},{\"address\":\"0x6f0948da\",\"segment\":\".text\",\"file_offset\":605402,\"procedure\":{\"address\":\"0x6f094840\",\"name\":\"FUN_6f094840\"}},{\"address\":\"0x6f0a2cdd\",\"segment\":\".text\",\"file_offset\":663773,\"procedure\":{\"address\":\"0x6f0a2c20\",\"name\":\"FUN_6f0a2c20\"}},{\"address\":\"0x6f0a369d\",\"segment\":\".text\",\"file_offset\":666269,\"procedure\":{\"address\":\"0x6f0a3680\",\"name\":\"FUN_6f0a3680\"}},{\"address\":\"0x6f0a398d\",\"segment\":\".text\",\"file_offset\":667021,\"procedure\":{\"address\":\"0x6f0a3930\",\"name\":\"FUN_6f0a3930\"}},{\"address\":\"0x6f0a645b\",\"segment\":\".text\",\"file_offset\":677979,\"procedure\":{\"address\":\"0x6f0a6380\",\"name\":\"FUN_6f0a6380\"}},{\"address\":\"0x6f0a72ff\",\"segment\":\".text\",\"file_offset\":681727,\"procedure\":{\"address\":\"0x6f0a71b0\",\"name\":\"FUN_6f0a71b0\"}},{\"address\":\"0x6f0a765a\",\"segment\":\".text\",\"file_offset\":682586,\"procedure\":{\"address\":\"0x6f0a75e0\",\"name\":\"FUN_6f0a75e0\"}},{\"address\":\"0x6f0a7c6b\",\"segment\":\".text\",\"file_offset\":684139,\"procedure\":{\"address\":\"0x6f0a7a80\",\"name\":\"FUN_6f0a7a80\"}},{\"address\":\"0x6f0a7e83\",\"segment\":\".text\",\"file_offset\":684675,\"procedure\":{\"address\":\"0x6f0a7e50\",\"name\":\"FUN_6f0a7e50\"}},{\"address\":\"0x6f0a8717\",\"segment\":\".text\",\"file_offset\":686871,\"procedure\":{\"address\":\"0x6f0a8600\",\"name\":\"FUN_6f0a8600\"}},{\"address\":\"0x6f0a9304\",\"segment\":\".text\",\"file_offset\":689924,\"procedure\":{\"address\":\"0x6f0a92b0\",\"name\":\"FUN_6f0a92b0\"}},{\"address\":\"0x6f0afe91\",\"segment\":\".text\",\"file_offset\":717457,\"procedure\":{\"address\":\"0x6f0afe20\",\"name\":\"FUN_6f0afe20\"}},{\"address\":\"0x6f0b5964\",\"segment\":\".text\",\"file_offset\":740708,\"procedure\":{\"address\":\"0x6f0b5950\",\"name\":\"FUN_6f0b5950\"}},{\"address\":\"0x6f0d8e61\",\"segment\":\".text\",\"file_offset\":885345,\"procedure\":{\"address\":\"0x6f0d8e40\",\"name\":\"FUN_6f0d8e40\"}},{\"address\":\"0x6f0e40dc\",\"segment\":\".text\",\"file_offset\":931036,\"procedure\":{\"address\":\"0x6f0e3ee0\",\"name\":\"FUN_6f0e3ee0\"}},{\"address\":\"0x6f0e727f\",\"segment\":\".text\",\"file_offset\":943743,\"procedure\":{\"address\":\"0x6f0e7260\",\"name\":\"FUN_6f0e7260\"}},{\"address\":\"0x6f0e79d5\",\"segment\":\".text\",\"file_offset\":945621,\"procedure\":{\"address\":\"0x6f0e7980\",\"name\":\"FUN_6f0e7980\"}},{\"address\":\"0x6f0e79f8\",\"segment\":\".text\",\"file_offset\":945656,\"procedure\":{\"address\":\"0x6f0e7980\",\"name\":\"FUN_6f0e7980\"}},{\"address\":\"0x6f0e7b9a\",\"segment\":\".text\",\"file_offset\":946074,\"procedure\":{\"address\":\"0x6f0e7b70\",\"name\":\"FUN_6f0e7b70\"}},{\"address\":\"0x6f0e7bbd\",\"segment\":\".text\",\"file_offset\":946109,\"procedure\":{\"address\":\"0x6f0e7b70\",\"name\":\"FUN_6f0e7b70\"}},{\"address\":\"0x6f0ed894\",\"segment\":\".text\",\"file_offset\":969876,\"procedure\":{\"address\":\"0x6f0ed840\",\"name\":\"FUN_6f0ed840\"}},{\"address\":\"0x6f13fcc8\",\"segment\":\".text\",\"file_offset\":1306824,\"procedure\":{\"address\":\"0x6f13fb50\",\"name\":\"FUN_6f13fb50\"}},{\"address\":\"0x6f16d1a3\",\"segment\":\".text\",\"file_offset\":1492387,\"procedure\":{\"address\":\"0x6f16d180\",\"name\":\"FUN_6f16d180\"}},{\"address\":\"0x6f16d1b2\",\"segment\":\".text\",\"file_offset\":1492402,\"procedure\":{\"address\":\"0x6f16d180\",\"name\":\"FUN_6f16d180\"}},{\"address\":\"0x6f171c20\",\"segment\":\".text\",\"file_offset\":1511456,\"procedure\":{\"address\":\"0x6f171ba0\",\"name\":\"FUN_6f171ba0\"}},{\"address\":\"0x6f19cbd8\",\"segment\":\".text\",\"file_offset\":1687512,\"procedure\":{\"address\":\"0x6f19ca80\",\"name\":\"FUN_6f19ca80\"}},{\"address\":\"0x6f19cdb9\",\"segment\":\".text\",\"file_offset\":1687993,\"procedure\":{\"address\":\"0x6f19cc60\",\"name\":\"FUN_6f19cc60\"}},{\"address\":\"0x6f19f3b6\",\"segment\":\".text\",\"file_offset\":1697718,\"procedure\":{\"address\":\"0x6f19f390\",\"name\":\"FUN_6f19f390\"}},{\"address\":\"0x6f26d3e5\",\"segment\":\".text\",\"file_offset\":2541541,\"procedure\":{\"address\":\"0x6f26ce70\",\"name\":\"FUN_6f26ce70\"}},{\"address\":\"0x6f26ee0e\",\"segment\":\".text\",\"file_offset\":2548238,\"procedure\":{\"address\":\"0x6f26ed70\",\"name\":\"FUN_6f26ed70\"}},{\"address\":\"0x6f26f267\",\"segment\":\".text\",\"file_offset\":2549351,\"procedure\":{\"address\":\"0x6f26f130\",\"name\":\"FUN_6f26f130\"}},{\"address\":\"0x6f26f9cc\",\"segment\":\".text\",\"file_offset\":2551244,\"procedure\":{\"address\":\"0x6f26f990\",\"name\":\"FUN_6f26f990\"}},{\"address\":\"0x6f26f9ee\",\"segment\":\".text\",\"file_offset\":2551278,\"procedure\":{\"address\":\"0x6f26f990\",\"name\":\"FUN_6f26f990\"}},{\"address\":\"0x6f270c55\",\"segment\":\".text\",\"file_offset\":2555989,\"procedure\":{\"address\":\"0x6f270ae0\",\"name\":\"FUN_6f270ae0\"}},{\"address\":\"0x6f2718c5\",\"segment\":\".text\",\"file_offset\":2559173,\"procedure\":{\"address\":\"0x6f2718c0\",\"name\":\"FUN_6f2718c0\"}},{\"address\":\"0x6f2718d8\",\"segment\":\".text\",\"file_offset\":2559192,\"procedure\":{\"address\":\"0x6f2718c0\",\"name\":\"FUN_6f2718c0\"}},{\"address\":\"0x6f2720b3\",\"segment\":\".text\",\"file_offset\":2561203,\"procedure\":{\"address\":\"0x6f271f20\",\"name\":\"FUN_6f271f20\"}},{\"address\":\"0x6f2724b2\",\"segment\":\".text\",\"file_offset\":2562226,\"procedure\":{\"address\":\"0x6f2724b0\",\"name\":\"FUN_6f2724b0\"}},{\"address\":\"0x6f272e91\",\"segment\":\".text\",\"file_offset\":2564753,\"procedure\":{\"address\":\"0x6f272e10\",\"name\":\"FUN_6f272e10\"}},{\"address\":\"0x6f27502e\",\"segment\":\".text\",\"file_offset\":2573358,\"procedure\":{\"address\":\"0x6f274fb0\",\"name\":\"FUN_6f274fb0\"}},{\"address\":\"0x6f28ea2d\",\"segment\":\".text\",\"file_offset\":2678317,\"procedure\":{\"address\":\"0x6f28e9f0\",\"name\":\"FUN_6f28e9f0\"}},{\"address\":\"0x6f28fde5\",\"segment\":\".text\",\"file_offset\":2683365,\"procedure\":{\"address\":\"0x6f28fcf0\",\"name\":\"FUN_6f28fcf0\"}},{\"address\":\"0x6f290cf6\",\"segment\":\".text\",\"file_offset\":2687222,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290d8e\",\"segment\":\".text\",\"file_offset\":2687374,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290e64\",\"segment\":\".text\",\"file_offset\":2687588,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f290eff\",\"segment\":\".text\",\"file_offset\":2687743,\"procedure\":{\"address\":\"0x6f290c90\",\"name\":\"FUN_6f290c90\"}},{\"address\":\"0x6f298f3a\",\"segment\":\".text\",\"file_offset\":2720570,\"procedure\":{\"address\":\"0x6f298ec0\",\"name\":\"FUN_6f298ec0\"}},{\"address\":\"0x6f29c563\",\"segment\":\".text\",\"file_offset\":2734435,\"procedure\":{\"address\":\"0x6f29c500\",\"name\":\"FUN_6f29c500\"}},{\"address\":\"0x6f29c599\",\"segment\":\".text\",\"file_offset\":2734489,\"procedure\":{\"address\":\"0x6f29c500\",\"name\":\"FUN_6f29c500\"}},{\"address\":\"0x6f29d125\",\"segment\":\".text\",\"file_offset\":2737445,\"procedure\":{\"address\":\"0x6f29cfe0\",\"name\":\"FUN_6f29cfe0\"}},{\"address\":\"0x6f29d18d\",\"segment\":\".text\",\"file_offset\":2737549,\"procedure\":{\"address\":\"0x6f29cfe0\",\"name\":\"FUN_6f29cfe0\"}},{\"address\":\"0x6f29e6a3\",\"segment\":\".text\",\"file_offset\":2742947,\"procedure\":{\"address\":\"0x6f29e650\",\"name\":\"FUN_6f29e650\"}},{\"address\":\"0x6f2a3fb2\",\"segment\":\".text\",\"file_offset\":2765746,\"procedure\":{\"address\":\"0x6f2a3f80\",\"name\":\"FUN_6f2a3f80\"}},{\"address\":\"0x6f2a76b9\",\"segment\":\".text\",\"file_offset\":2779833,\"procedure\":{\"address\":\"0x6f2a7660\",\"name\":\"FUN_6f2a7660\"}},{\"address\":\"0x6f2a7949\",\"segment\":\".text\",\"file_offset\":2780489,\"procedure\":{\"address\":\"0x6f2a78c0\",\"name\":\"FUN_6f2a78c0\"}},{\"address\":\"0x6f2a84f3\",\"segment\":\".text\",\"file_offset\":2783475,\"procedure\":{\"address\":\"0x6f2a8440\",\"name\":\"FUN_6f2a8440\"}},{\"address\":\"0x6f2a869b\",\"segment\":\".text\",\"file_offset\":2783899,\"procedure\":{\"address\":\"0x6f2a8440\",\"name\":\"FUN_6f2a8440\"}},{\"address\":\"0x6f2ab43d\",\"segment\":\".text\",\"file_offset\":2795581,\"procedure\":{\"address\":\"0x6f2ab400\",\"name\":\"FUN_6f2ab400\"}},{\"address\":\"0x6f2abd79\",\"segment\":\".text\",\"file_offset\":2797945,\"procedure\":{\"address\":\"0x6f2abc80\",\"name\":\"FUN_6f2abc80\"}},{\"address\":\"0x6f2ade4d\",\"segment\":\".text\",\"file_offset\":2806349,\"procedure\":{\"address\":\"0x6f2ade10\",\"name\":\"FUN_6f2ade10\"}},{\"address\":\"0x6f2b2faa\",\"segment\":\".text\",\"file_offset\":2827178,\"procedure\":{\"address\":\"0x6f2b2fa0\",\"name\":\"FUN_6f2b2fa0\"}},{\"address\":\"0x6f2b2fbe\",\"segment\":\".text\",\"file_offset\":2827198,\"procedure\":{\"address\":\"0x6f2b2fa0\",\"name\":\"FUN_6f2b2fa0\"}},{\"address\":\"0x6f2bbb9e\",\"segment\":\".text\",\"file_offset\":2863006,\"procedure\":{\"address\":\"0x6f2bbaf0\",\"name\":\"FUN_6f2bbaf0\"}},{\"address\":\"0x6f2bbc2f\",\"segment\":\".text\",\"file_offset\":2863151,\"procedure\":{\"address\":\"0x6f2bbaf0\",\"name\":\"FUN_6f2bbaf0\"}},{\"address\":\"0x6f2bcb05\",\"segment\":\".text\",\"file_offset\":2866949,\"procedure\":{\"address\":\"0x6f2bca60\",\"name\":\"FUN_6f2bca60\"}},{\"address\":\"0x6f2bcb4a\",\"segment\":\".text\",\"file_offset\":2867018,\"procedure\":{\"address\":\"0x6f2bca60\",\"name\":\"FUN_6f2bca60\"}},{\"address\":\"0x6f2bd570\",\"segment\":\".text\",\"file_offset\":2869616,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2bd5c9\",\"segment\":\".text\",\"file_offset\":2869705,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2bd932\",\"segment\":\".text\",\"file_offset\":2870578,\"procedure\":{\"address\":\"0x6f2bd430\",\"name\":\"FUN_6f2bd430\"}},{\"address\":\"0x6f2c36d5\",\"segment\":\".text\",\"file_offset\":2894549,\"procedure\":{\"address\":\"0x6f2c36c0\",\"name\":\"FUN_6f2c36c0\"}},{\"address\":\"0x6f2d1b09\",\"segment\":\".text\",\"file_offset\":2952969,\"procedure\":{\"address\":\"0x6f2d19e0\",\"name\":\"FUN_6f2d19e0\"}},{\"address\":\"0x6f2d3727\",\"segment\":\".text\",\"file_offset\":2960167,\"procedure\":{\"address\":\"0x6f2d36d0\",\"name\":\"FUN_6f2d36d0\"}},{\"address\":\"0x6f2d4649\",\"segment\":\".text\",\"file_offset\":2964041,\"procedure\":{\"address\":\"0x6f2d4570\",\"name\":\"FUN_6f2d4570\"}},{\"address\":\"0x6f2e41dd\",\"segment\":\".text\",\"file_offset\":3028445,\"procedure\":{\"address\":\"0x6f2e41c0\",\"name\":\"FUN_6f2e41c0\"}},{\"address\":\"0x6f2e7a4e\",\"segment\":\".text\",\"file_offset\":3042894,\"procedure\":{\"address\":\"0x6f2e7a00\",\"name\":\"FUN_6f2e7a00\"}},{\"address\":\"0x6f2e7aa0\",\"segment\":\".text\",\"file_offset\":3042976,\"procedure\":{\"address\":\"0x6f2e7a00\",\"name\":\"FUN_6f2e7a00\"}},{\"address\":\"0x6f2e7ac5\",\"segment\":\".text\",\"file_offset\":3043013,\"procedure\":{\"address\":\"0x6f2e7a00\",\"name\":\"FUN_6f2e7a00\"}},{\"address\":\"0x6f2e7afb\",\"segment\":\".text\",\"file_offset\":3043067,\"procedure\":{\"address\":\"0x6f2e7a00\",\"name\":\"FUN_6f2e7a00\"}},{\"address\":\"0x6f317fd0\",\"segment\":\".text\",\"file_offset\":3240912,\"procedure\":{\"address\":\"0x6f317ca0\",\"name\":\"FUN_6f317ca0\"}},{\"address\":\"0x6f3190b9\",\"segment\":\".text\",\"file_offset\":3245241,\"procedure\":{\"address\":\"0x6f318d90\",\"name\":\"FUN_6f318d90\"}},{\"address\":\"0x6f31bfd6\",\"segment\":\".text\",\"file_offset\":3257302,\"procedure\":{\"address\":\"0x6f31bef0\",\"name\":\"FUN_6f31bef0\"}},{\"address\":\"0x6f3267a3\",\"segment\":\".text\",\"file_offset\":3300259,\"procedure\":{\"address\":\"0x6f326790\",\"name\":\"FUN_6f326790\"}},{\"address\":\"0x6f3267e3\",\"segment\":\".text\",\"file_offset\":3300323,\"procedure\":{\"address\":\"0x6f3267d0\",\"name\":\"FUN_6f3267d0\"}},{\"address\":\"0x6f338970\",\"segment\":\".text\",\"file_offset\":3374448,\"procedure\":{\"address\":\"0x6f338420\",\"name\":\"FUN_6f338420\"}},{\"address\":\"0x6f33c539\",\"segment\":\".text\",\"file_offset\":3389753,\"procedure\":{\"address\":\"0x6f33c420\",\"name\":\"FUN_6f33c420\"}},{\"address\":\"0x6f340213\",\"segment\":\".text\",\"file_offset\":3405331,\"procedure\":{\"address\":\"0x6f33fdd0\",\"name\":\"FUN_6f33fdd0\"}},{\"address\":\"0x6f348c55\",\"segment\":\".text\",\"file_offset\":3440725,\"procedure\":{\"address\":\"0x6f348c20\",\"name\":\"FUN_6f348c20\"}},{\"address\":\"0x6f348ce2\",\"segment\":\".text\",\"file_offset\":3440866,\"procedure\":{\"address\":\"0x6f348cb0\",\"name\":\"FUN_6f348cb0\"}},{\"address\":\"0x6f348ff2\",\"segment\":\".text\",\"file_offset\":3441650,\"procedure\":{\"address\":\"0x6f348fc0\",\"name\":\"FUN_6f348fc0\"}},{\"address\":\"0x6f358d70\",\"segment\":\".text\",\"file_offset\":3506544,\"procedure\":{\"address\":\"0x6f358cf0\",\"name\":\"FUN_6f358cf0\"}},{\"address\":\"0x6f35f0f8\",\"segment\":\".text\",\"file_offset\":3532024,\"procedure\":{\"address\":\"0x6f35efb0\",\"name\":\"FUN_6f35efb0\"}},{\"address\":\"0x6f367e46\",\"segment\":\".text\",\"file_offset\":3568198,\"procedure\":{\"address\":\"0x6f367c70\",\"name\":\"FUN_6f367c70\"}},{\"address\":\"0x6f36d9a8\",\"segment\":\".text\",\"file_offset\":3591592,\"procedure\":{\"address\":\"0x6f36d9a0\",\"name\":\"FUN_6f36d9a0\"}},{\"address\":\"0x6f36f058\",\"segment\":\".text\",\"file_offset\":3597400,\"procedure\":{\"address\":\"0x6f36ec40\",\"name\":\"FUN_6f36ec40\"}},{\"address\":\"0x6f36f0ea\",\"segment\":\".text\",\"file_offset\":3597546,\"procedure\":{\"address\":\"0x6f36ec40\",\"name\":\"FUN_6f36ec40\"}},{\"address\":\"0x6f36f19c\",\"segment\":\".text\",\"file_offset\":3597724,\"procedure\":{\"address\":\"0x6f36ec40\",\"name\":\"FUN_6f36ec40\"}},{\"address\":\"0x6f36fc75\",\"segment\":\".text\",\"file_offset\":3600501,\"procedure\":{\"address\":\"0x6f36f950\",\"name\":\"FUN_6f36f950\"}},{\"address\":\"0x6f37025c\",\"segment\":\".text\",\"file_offset\":3602012,\"procedure\":{\"address\":\"0x6f370160\",\"name\":\"FUN_6f370160\"}},{\"address\":\"0x6f370a48\",\"segment\":\".text\",\"file_offset\":3604040,\"procedure\":{\"address\":\"0x6f370920\",\"name\":\"FUN_6f370920\"}},{\"address\":\"0x6f37ff10\",\"segment\":\".text\",\"file_offset\":3666704,\"procedure\":{\"address\":\"0x6f37fe10\",\"name\":\"FUN_6f37fe10\"}},{\"address\":\"0x6f3803d6\",\"segment\":\".text\",\"file_offset\":3667926,\"procedure\":{\"address\":\"0x6f380310\",\"name\":\"FUN_6f380310\"}},{\"address\":\"0x6f3805a9\",\"segment\":\".text\",\"file_offset\":3668393,\"procedure\":{\"address\":\"0x6f3804f0\",\"name\":\"FUN_6f3804f0\"}},{\"address\":\"0x6f382231\",\"segment\":\".text\",\"file_offset\":3675697,\"procedure\":{\"address\":\"0x6f382140\",\"name\":\"FUN_6f382140\"}},{\"address\":\"0x6f386d50\",\"segment\":\".text\",\"file_offset\":3694928,\"procedure\":{\"address\":\"0x6f386b50\",\"name\":\"FUN_6f386b50\"}},{\"address\":\"0x6f3871b3\",\"segment\":\".text\",\"file_offset\":3696051,\"procedure\":{\"address\":\"0x6f386e60\",\"name\":\"FUN_6f386e60\"}},{\"address\":\"0x6f38e815\",\"segment\":\".text\",\"file_offset\":3726357,\"procedure\":{\"address\":\"0x6f38e650\",\"name\":\"FUN_6f38e650\"}},{\"address\":\"0x6f38e834\",\"segment\":\".text\",\"file_offset\":3726388,\"procedure\":{\"address\":\"0x6f38e650\",\"name\":\"FUN_6f38e650\"}},{\"address\":\"0x6f390110\",\"segment\":\".text\",\"file_offset\":3732752,\"procedure\":{\"address\":\"0x6f3900a0\",\"name\":\"FUN_6f3900a0\"}},{\"address\":\"0x6f39012d\",\"segment\":\".text\",\"file_offset\":3732781,\"procedure\":{\"address\":\"0x6f3900a0\",\"name\":\"FUN_6f3900a0\"}},{\"address\":\"0x6f39013a\",\"segment\":\".text\",\"file_offset\":3732794,\"procedure\":{\"address\":\"0x6f3900a0\",\"name\":\"FUN_6f3900a0\"}},{\"address\":\"0x6f39014e\",\"segment\":\".text\",\"file_offset\":3732814,\"procedure\":{\"address\":\"0x6f3900a0\",\"name\":\"FUN_6f3900a0\"}},{\"address\":\"0x6f390184\",\"segment\":\".text\",\"file_offset\":3732868,\"procedure\":{\"address\":\"0x6f3900a0\",\"name\":\"FUN_6f3900a0\"}},{\"address\":\"0x6f393d06\",\"segment\":\".text\",\"file_offset\":3748102,\"procedure\":{\"address\":\"0x6f393ce0\",\"name\":\"FUN_6f393ce0\"}},{\"address\":\"0x6f393d7e\",\"segment\":\".text\",\"file_offset\":3748222,\"procedure\":{\"address\":\"0x6f393ce0\",\"name\":\"FUN_6f393ce0\"}},{\"address\":\"0x6f393dad\",\"segment\":\".text\",\"file_offset\":3748269,\"procedure\":{\"address\":\"0x6f393ce0\",\"name\":\"FUN_6f393ce0\"}},{\"address\":\"0x6f393eb3\",\"segment\":\".text\",\"file_offset\":3748531,\"procedure\":{\"address\":\"0x6f393ce0\",\"name\":\"FUN_6f393ce0\"}},{\"address\":\"0x6f393ed4\",\"segment\":\".text\",\"file_offset\":3748564,\"procedure\":{\"address\":\"0x6f393ce0\",\"name\":\"FUN_6f393ce0\"}},{\"address\":\"0x6f393f9b\",\"segment\":\".text\",\"file_offset\":3748763,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f393fd0\",\"segment\":\".text\",\"file_offset\":3748816,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f39409a\",\"segment\":\".text\",\"file_offset\":3749018,\"procedure\":{\"address\":\"0x6f393f70\",\"name\":\"FUN_6f393f70\"}},{\"address\":\"0x6f3943b5\",\"segment\":\".text\",\"file_offset\":3749813,\"procedure\":{\"address\":\"0x6f3940e0\",\"name\":\"FUN_6f3940e0\"}},{\"address\":\"0x6f394417\",\"segment\":\".text\",\"file_offset\":3749911,\"procedure\":{\"address\":\"0x6f3940e0\",\"name\":\"FUN_6f3940e0\"}},{\"address\":\"0x6f394a10\",\"segment\":\".text\",\"file_offset\":3751440,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f394aad\",\"segment\":\".text\",\"file_offset\":3751597,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f394c4e\",\"segment\":\".text\",\"file_offset\":3752014,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f39531d\",\"segment\":\".text\",\"file_offset\":3753757,\"procedure\":{\"address\":\"0x6f394700\",\"name\":\"FUN_6f394700\"}},{\"address\":\"0x6f39d976\",\"segment\":\".text\",\"file_offset\":3788150,\"procedure\":{\"address\":\"0x6f39d810\",\"name\":\"FUN_6f39d810\"}},{\"address\":\"0x6f3a0ef3\",\"segment\":\".text\",\"file_offset\":3801843,\"procedure\":{\"address\":\"0x6f3a0e00\",\"name\":\"FUN_6f3a0e00\"}},{\"address\":\"0x6f3a269f\",\"segment\":\".text\",\"file_offset\":3807903,\"procedure\":{\"address\":\"0x6f3a2640\",\"name\":\"FUN_6f3a2640\"}},{\"address\":\"0x6f3a578f\",\"segment\":\".text\",\"file_offset\":3820431,\"procedure\":{\"address\":\"0x6f3a5780\",\"name\":\"FUN_6f3a5780\"}},{\"address\":\"0x6f3a57f1\",\"segment\":\".text\",\"file_offset\":3820529,\"procedure\":{\"address\":\"0x6f3a5780\",\"name\":\"FUN_6f3a5780\"}},{\"address\":\"0x6f3a78d6\",\"segment\":\".text\",\"file_offset\":3828950,\"procedure\":{\"address\":\"0x6f3a78d0\",\"name\":\"FUN_6f3a78d0\"}},{\"address\":\"0x6f3a9404\",\"segment\":\".text\",\"file_offset\":3835908,\"procedure\":{\"address\":\"0x6f3a92f0\",\"name\":\"FUN_6f3a92f0\"}},{\"address\":\"0x6f3a943d\",\"segment\":\".text\",\"file_offset\":3835965,\"procedure\":{\"address\":\"0x6f3a92f0\",\"name\":\"FUN_6f3a92f0\"}},{\"address\":\"0x6f3a94a2\",\"segment\":\".text\",\"file_offset\":3836066,\"procedure\":{\"address\":\"0x6f3a92f0\",\"name\":\"FUN_6f3a92f0\"}},{\"address\":\"0x6f3a94eb\",\"segment\":\".text\",\"file_offset\":3836139,\"procedure\":{\"address\":\"0x6f3a92f0\",\"name\":\"FUN_6f3a92f0\"}},{\"address\":\"0x6f3ae232\",\"segment\":\".text\",\"file_offset\":3855922,\"procedure\":{\"address\":\"0x6f3ae180\",\"name\":\"FUN_6f3ae180\"}},{\"address\":\"0x6f3af0ae\",\"segment\":\".text\",\"file_offset\":3859630,\"procedure\":{\"address\":\"0x6f3af0a0\",\"name\":\"FUN_6f3af0a0\"}},{\"address\":\"0x6f3af0d6\",\"segment\":\".text\",\"file_offset\":3859670,\"procedure\":{\"address\":\"0x6f3af0a0\",\"name\":\"FUN_6f3af0a0\"}},{\"address\":\"0x6f3afbc5\",\"segment\":\".text\",\"file_offset\":3862469,\"procedure\":{\"address\":\"0x6f3afbb0\",\"name\":\"FUN_6f3afbb0\"}},{\"address\":\"0x6f3b344b\",\"segment\":\".text\",\"file_offset\":3876939,\"procedure\":{\"address\":\"0x6f3b3370\",\"name\":\"FUN_6f3b3370\"}},{\"address\":\"0x6f3b3467\",\"segment\":\".text\",\"file_offset\":3876967,\"procedure\":{\"address\":\"0x6f3b3370\",\"name\":\"FUN_6f3b3370\"}},{\"address\":\"0x6f3bd4b4\",\"segment\":\".text\",\"file_offset\":3918004,\"procedure\":{\"address\":\"0x6f3bd490\",\"name\":\"FUN_6f3bd490\"}},{\"address\":\"0x6f3bf31b\",\"segment\":\".text\",\"file_offset\":3925787,\"procedure\":{\"address\":\"0x6f3bf210\",\"name\":\"FUN_6f3bf210\"}},{\"address\":\"0x6f3c0302\",\"segment\":\".text\",\"file_offset\":3929858,\"procedure\":{\"address\":\"0x6f3c0140\",\"name\":\"FUN_6f3c0140\"}},{\"address\":\"0x6f3c031e\",\"segment\":\".text\",\"file_offset\":3929886,\"procedure\":{\"address\":\"0x6f3c0140\",\"name\":\"FUN_6f3c0140\"}},{\"address\":\"0x6f3c0334\",\"segment\":\".text\",\"file_offset\":3929908,\"procedure\":{\"address\":\"0x6f3c0140\",\"name\":\"FUN_6f3c0140\"}},{\"address\":\"0x6f3c0910\",\"segment\":\".text\",\"file_offset\":3931408,\"procedure\":{\"address\":\"0x6f3c08a0\",\"name\":\"FUN_6f3c08a0\"}},{\"address\":\"0x6f3c094d\",\"segment\":\".text\",\"file_offset\":3931469,\"procedure\":{\"address\":\"0x6f3c08a0\",\"name\":\"FUN_6f3c08a0\"}},{\"address\":\"0x6f3c09b5\",\"segment\":\".text\",\"file_offset\":3931573,\"procedure\":{\"address\":\"0x6f3c08a0\",\"name\":\"FUN_6f3c08a0\"}},{\"address\":\"0x6f3c09c6\",\"segment\":\".text\",\"file_offset\":3931590,\"procedure\":{\"address\":\"0x6f3c08a0\",\"name\":\"FUN_6f3c08a0\"}},{\"address\":\"0x6f3c1012\",\"segment\":\".text\",\"file_offset\":3933202,\"procedure\":{\"address\":\"0x6f3c0fb0\",\"name\":\"FUN_6f3c0fb0\"}},{\"address\":\"0x6f3c10d7\",\"segment\":\".text\",\"file_offset\":3933399,\"procedure\":{\"address\":\"0x6f3c10b0\",\"name\":\"FUN_6f3c10b0\"}},{\"address\":\"0x6f3cb9dd\",\"segment\":\".text\",\"file_offset\":3976669,\"procedure\":{\"address\":\"0x6f3cb980\",\"name\":\"FUN_6f3cb980\"}},{\"address\":\"0x6f3cc5e7\",\"segment\":\".text\",\"file_offset\":3979751,\"procedure\":{\"address\":\"0x6f3cc450\",\"name\":\"FUN_6f3cc450\"}},{\"address\":\"0x6f3fa692\",\"segment\":\".text\",\"file_offset\":4168338,\"procedure\":null},{\"address\":\"0x6f419d4d\",\"segment\":\".text\",\"file_offset\":4297037,\"procedure\":{\"address\":\"0x6f419c90\",\"name\":\"FUN_6f419c90\"}},{\"address\":\"0x6f4711ab\",\"segment\":\".text\",\"file_offset\":4654507,\"procedure\":{\"address\":\"0x6f471160\",\"name\":\"FUN_6f471160\"}}],\"searched\":{\"blocks\":[{\"segment\":\"Headers\",\"start\":\"0x6f000000\",\"end\":\"0x6f0003ff\",\"bytes\":1024},{\"segment\":\".text\",\"start\":\"0x6f001000\",\"end\":\"0x6f4711d1\",\"bytes\":4653522}],\"bytes\":4654546,\"skipped_uninitialized\":[],\"skipped_not_loaded\":[]},\"complete\":false,\"next_cursor\":\"84fe15f9cf62ec81af1be7657a02770be2d7c50c311e172775dbb686feaa899a:0x6f4711ce\"},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Searches initialized loader-adjusted memory independently per block, in provider address order. Bounds and page coverage ends are inclusive. Uninitialized blocks are listed separately. Overlapping matches are included; patterns never cross block boundaries. A cursor resumes the same target, profile and query. Cancellation discards the active search and returns no successful partial page.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_095b8a43b4c30a24c6d5531f8156b736779e67b92bff1a58b0652c163422cf8a",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "search_bytes",
+     "parameters": {
+      "pattern": "a8 01 00 00",
+      "start": "0x6f000000",
+      "end": "0x6fa00000",
+      "limit": 200
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "matches": [
+       {
+        "address": "0x6f00f5d3",
+        "segment": ".text",
+        "file_offset": 59859,
+        "procedure": null
+       },
+       {
+        "address": "0x6f043f94",
+        "segment": ".text",
+        "file_offset": 275348,
+        "procedure": {
+         "address": "0x6f043f80",
+         "name": "FUN_6f043f80"
+        }
+       },
+       {
+        "address": "0x6f06e16f",
+        "segment": ".text",
+        "file_offset": 447855,
+        "procedure": {
+         "address": "0x6f06d6d0",
+         "name": "FUN_6f06d6d0"
+        }
+       },
+       {
+        "address": "0x6f070af6",
+        "segment": ".text",
+        "file_offset": 458486,
+        "procedure": {
+         "address": "0x6f070ac0",
+         "name": "FUN_6f070ac0"
+        }
+       },
+       {
+        "address": "0x6f070afc",
+        "segment": ".text",
+        "file_offset": 458492,
+        "procedure": {
+         "address": "0x6f070ac0",
+         "name": "FUN_6f070ac0"
+        }
+       },
+       {
+        "address": "0x6f071173",
+        "segment": ".text",
+        "file_offset": 460147,
+        "procedure": {
+         "address": "0x6f071120",
+         "name": "FUN_6f071120"
+        }
+       },
+       {
+        "address": "0x6f07117b",
+        "segment": ".text",
+        "file_offset": 460155,
+        "procedure": {
+         "address": "0x6f071120",
+         "name": "FUN_6f071120"
+        }
+       },
+       {
+        "address": "0x6f0716c8",
+        "segment": ".text",
+        "file_offset": 461512,
+        "procedure": {
+         "address": "0x6f071680",
+         "name": "FUN_6f071680"
+        }
+       },
+       {
+        "address": "0x6f0716ce",
+        "segment": ".text",
+        "file_offset": 461518,
+        "procedure": {
+         "address": "0x6f071680",
+         "name": "FUN_6f071680"
+        }
+       },
+       {
+        "address": "0x6f073cc1",
+        "segment": ".text",
+        "file_offset": 471233,
+        "procedure": {
+         "address": "0x6f073c20",
+         "name": "FUN_6f073c20"
+        }
+       },
+       {
+        "address": "0x6f076952",
+        "segment": ".text",
+        "file_offset": 482642,
+        "procedure": {
+         "address": "0x6f076920",
+         "name": "FUN_6f076920"
+        }
+       },
+       {
+        "address": "0x6f081584",
+        "segment": ".text",
+        "file_offset": 526724,
+        "procedure": {
+         "address": "0x6f081530",
+         "name": "FUN_6f081530"
+        }
+       },
+       {
+        "address": "0x6f0816e4",
+        "segment": ".text",
+        "file_offset": 527076,
+        "procedure": {
+         "address": "0x6f0816a0",
+         "name": "FUN_6f0816a0"
+        }
+       },
+       {
+        "address": "0x6f0816ec",
+        "segment": ".text",
+        "file_offset": 527084,
+        "procedure": {
+         "address": "0x6f0816a0",
+         "name": "FUN_6f0816a0"
+        }
+       },
+       {
+        "address": "0x6f082035",
+        "segment": ".text",
+        "file_offset": 529461,
+        "procedure": {
+         "address": "0x6f082020",
+         "name": "FUN_6f082020"
+        }
+       },
+       {
+        "address": "0x6f0821a7",
+        "segment": ".text",
+        "file_offset": 529831,
+        "procedure": {
+         "address": "0x6f082160",
+         "name": "FUN_6f082160"
+        }
+       },
+       {
+        "address": "0x6f0821af",
+        "segment": ".text",
+        "file_offset": 529839,
+        "procedure": {
+         "address": "0x6f082160",
+         "name": "FUN_6f082160"
+        }
+       },
+       {
+        "address": "0x6f0822dc",
+        "segment": ".text",
+        "file_offset": 530140,
+        "procedure": {
+         "address": "0x6f082280",
+         "name": "FUN_6f082280"
+        }
+       },
+       {
+        "address": "0x6f08496c",
+        "segment": ".text",
+        "file_offset": 540012,
+        "procedure": {
+         "address": "0x6f0848f0",
+         "name": "FUN_6f0848f0"
+        }
+       },
+       {
+        "address": "0x6f0855d3",
+        "segment": ".text",
+        "file_offset": 543187,
+        "procedure": {
+         "address": "0x6f085530",
+         "name": "FUN_6f085530"
+        }
+       },
+       {
+        "address": "0x6f085742",
+        "segment": ".text",
+        "file_offset": 543554,
+        "procedure": {
+         "address": "0x6f0856b0",
+         "name": "FUN_6f0856b0"
+        }
+       },
+       {
+        "address": "0x6f0857fc",
+        "segment": ".text",
+        "file_offset": 543740,
+        "procedure": {
+         "address": "0x6f0857f0",
+         "name": "FUN_6f0857f0"
+        }
+       },
+       {
+        "address": "0x6f08587b",
+        "segment": ".text",
+        "file_offset": 543867,
+        "procedure": {
+         "address": "0x6f0857f0",
+         "name": "FUN_6f0857f0"
+        }
+       },
+       {
+        "address": "0x6f08b824",
+        "segment": ".text",
+        "file_offset": 568356,
+        "procedure": {
+         "address": "0x6f08b7d0",
+         "name": "FUN_6f08b7d0"
+        }
+       },
+       {
+        "address": "0x6f08bb5f",
+        "segment": ".text",
+        "file_offset": 569183,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08bb67",
+        "segment": ".text",
+        "file_offset": 569191,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08bbea",
+        "segment": ".text",
+        "file_offset": 569322,
+        "procedure": {
+         "address": "0x6f08bbb0",
+         "name": "FUN_6f08bbb0"
+        }
+       },
+       {
+        "address": "0x6f08c143",
+        "segment": ".text",
+        "file_offset": 570691,
+        "procedure": {
+         "address": "0x6f08c130",
+         "name": "FUN_6f08c130"
+        }
+       },
+       {
+        "address": "0x6f08c8b3",
+        "segment": ".text",
+        "file_offset": 572595,
+        "procedure": {
+         "address": "0x6f08c810",
+         "name": "FUN_6f08c810"
+        }
+       },
+       {
+        "address": "0x6f08cb41",
+        "segment": ".text",
+        "file_offset": 573249,
+        "procedure": {
+         "address": "0x6f08cb30",
+         "name": "FUN_6f08cb30"
+        }
+       },
+       {
+        "address": "0x6f08cbe1",
+        "segment": ".text",
+        "file_offset": 573409,
+        "procedure": {
+         "address": "0x6f08cb30",
+         "name": "FUN_6f08cb30"
+        }
+       },
+       {
+        "address": "0x6f08cc54",
+        "segment": ".text",
+        "file_offset": 573524,
+        "procedure": {
+         "address": "0x6f08cb30",
+         "name": "FUN_6f08cb30"
+        }
+       },
+       {
+        "address": "0x6f08ced1",
+        "segment": ".text",
+        "file_offset": 574161,
+        "procedure": {
+         "address": "0x6f08ce40",
+         "name": "FUN_6f08ce40"
+        }
+       },
+       {
+        "address": "0x6f08d243",
+        "segment": ".text",
+        "file_offset": 575043,
+        "procedure": {
+         "address": "0x6f08d230",
+         "name": "FUN_6f08d230"
+        }
+       },
+       {
+        "address": "0x6f08d337",
+        "segment": ".text",
+        "file_offset": 575287,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08d33d",
+        "segment": ".text",
+        "file_offset": 575293,
+        "procedure": null
+       },
+       {
+        "address": "0x6f08d3e0",
+        "segment": ".text",
+        "file_offset": 575456,
+        "procedure": {
+         "address": "0x6f08d350",
+         "name": "FUN_6f08d350"
+        }
+       },
+       {
+        "address": "0x6f09319b",
+        "segment": ".text",
+        "file_offset": 599451,
+        "procedure": {
+         "address": "0x6f092fd0",
+         "name": "FUN_6f092fd0"
+        }
+       },
+       {
+        "address": "0x6f093861",
+        "segment": ".text",
+        "file_offset": 601185,
+        "procedure": {
+         "address": "0x6f0937d0",
+         "name": "FUN_6f0937d0"
+        }
+       },
+       {
+        "address": "0x6f093bd3",
+        "segment": ".text",
+        "file_offset": 602067,
+        "procedure": {
+         "address": "0x6f093a60",
+         "name": "FUN_6f093a60"
+        }
+       },
+       {
+        "address": "0x6f094661",
+        "segment": ".text",
+        "file_offset": 604769,
+        "procedure": {
+         "address": "0x6f0945a0",
+         "name": "FUN_6f0945a0"
+        }
+       },
+       {
+        "address": "0x6f0947c4",
+        "segment": ".text",
+        "file_offset": 605124,
+        "procedure": {
+         "address": "0x6f0947a0",
+         "name": "FUN_6f0947a0"
+        }
+       },
+       {
+        "address": "0x6f0948da",
+        "segment": ".text",
+        "file_offset": 605402,
+        "procedure": {
+         "address": "0x6f094840",
+         "name": "FUN_6f094840"
+        }
+       },
+       {
+        "address": "0x6f0a2cdd",
+        "segment": ".text",
+        "file_offset": 663773,
+        "procedure": {
+         "address": "0x6f0a2c20",
+         "name": "FUN_6f0a2c20"
+        }
+       },
+       {
+        "address": "0x6f0a369d",
+        "segment": ".text",
+        "file_offset": 666269,
+        "procedure": {
+         "address": "0x6f0a3680",
+         "name": "FUN_6f0a3680"
+        }
+       },
+       {
+        "address": "0x6f0a398d",
+        "segment": ".text",
+        "file_offset": 667021,
+        "procedure": {
+         "address": "0x6f0a3930",
+         "name": "FUN_6f0a3930"
+        }
+       },
+       {
+        "address": "0x6f0a645b",
+        "segment": ".text",
+        "file_offset": 677979,
+        "procedure": {
+         "address": "0x6f0a6380",
+         "name": "FUN_6f0a6380"
+        }
+       },
+       {
+        "address": "0x6f0a72ff",
+        "segment": ".text",
+        "file_offset": 681727,
+        "procedure": {
+         "address": "0x6f0a71b0",
+         "name": "FUN_6f0a71b0"
+        }
+       },
+       {
+        "address": "0x6f0a765a",
+        "segment": ".text",
+        "file_offset": 682586,
+        "procedure": {
+         "address": "0x6f0a75e0",
+         "name": "FUN_6f0a75e0"
+        }
+       },
+       {
+        "address": "0x6f0a7c6b",
+        "segment": ".text",
+        "file_offset": 684139,
+        "procedure": {
+         "address": "0x6f0a7a80",
+         "name": "FUN_6f0a7a80"
+        }
+       },
+       {
+        "address": "0x6f0a7e83",
+        "segment": ".text",
+        "file_offset": 684675,
+        "procedure": {
+         "address": "0x6f0a7e50",
+         "name": "FUN_6f0a7e50"
+        }
+       },
+       {
+        "address": "0x6f0a8717",
+        "segment": ".text",
+        "file_offset": 686871,
+        "procedure": {
+         "address": "0x6f0a8600",
+         "name": "FUN_6f0a8600"
+        }
+       },
+       {
+        "address": "0x6f0a9304",
+        "segment": ".text",
+        "file_offset": 689924,
+        "procedure": {
+         "address": "0x6f0a92b0",
+         "name": "FUN_6f0a92b0"
+        }
+       },
+       {
+        "address": "0x6f0afe91",
+        "segment": ".text",
+        "file_offset": 717457,
+        "procedure": {
+         "address": "0x6f0afe20",
+         "name": "FUN_6f0afe20"
+        }
+       },
+       {
+        "address": "0x6f0b5964",
+        "segment": ".text",
+        "file_offset": 740708,
+        "procedure": {
+         "address": "0x6f0b5950",
+         "name": "FUN_6f0b5950"
+        }
+       },
+       {
+        "address": "0x6f0d8e61",
+        "segment": ".text",
+        "file_offset": 885345,
+        "procedure": {
+         "address": "0x6f0d8e40",
+         "name": "FUN_6f0d8e40"
+        }
+       },
+       {
+        "address": "0x6f0e40dc",
+        "segment": ".text",
+        "file_offset": 931036,
+        "procedure": {
+         "address": "0x6f0e3ee0",
+         "name": "FUN_6f0e3ee0"
+        }
+       },
+       {
+        "address": "0x6f0e727f",
+        "segment": ".text",
+        "file_offset": 943743,
+        "procedure": {
+         "address": "0x6f0e7260",
+         "name": "FUN_6f0e7260"
+        }
+       },
+       {
+        "address": "0x6f0e79d5",
+        "segment": ".text",
+        "file_offset": 945621,
+        "procedure": {
+         "address": "0x6f0e7980",
+         "name": "FUN_6f0e7980"
+        }
+       },
+       {
+        "address": "0x6f0e79f8",
+        "segment": ".text",
+        "file_offset": 945656,
+        "procedure": {
+         "address": "0x6f0e7980",
+         "name": "FUN_6f0e7980"
+        }
+       },
+       {
+        "address": "0x6f0e7b9a",
+        "segment": ".text",
+        "file_offset": 946074,
+        "procedure": {
+         "address": "0x6f0e7b70",
+         "name": "FUN_6f0e7b70"
+        }
+       },
+       {
+        "address": "0x6f0e7bbd",
+        "segment": ".text",
+        "file_offset": 946109,
+        "procedure": {
+         "address": "0x6f0e7b70",
+         "name": "FUN_6f0e7b70"
+        }
+       },
+       {
+        "address": "0x6f0ed894",
+        "segment": ".text",
+        "file_offset": 969876,
+        "procedure": {
+         "address": "0x6f0ed840",
+         "name": "FUN_6f0ed840"
+        }
+       },
+       {
+        "address": "0x6f13fcc8",
+        "segment": ".text",
+        "file_offset": 1306824,
+        "procedure": {
+         "address": "0x6f13fb50",
+         "name": "FUN_6f13fb50"
+        }
+       },
+       {
+        "address": "0x6f16d1a3",
+        "segment": ".text",
+        "file_offset": 1492387,
+        "procedure": {
+         "address": "0x6f16d180",
+         "name": "FUN_6f16d180"
+        }
+       },
+       {
+        "address": "0x6f16d1b2",
+        "segment": ".text",
+        "file_offset": 1492402,
+        "procedure": {
+         "address": "0x6f16d180",
+         "name": "FUN_6f16d180"
+        }
+       },
+       {
+        "address": "0x6f171c20",
+        "segment": ".text",
+        "file_offset": 1511456,
+        "procedure": {
+         "address": "0x6f171ba0",
+         "name": "FUN_6f171ba0"
+        }
+       },
+       {
+        "address": "0x6f19cbd8",
+        "segment": ".text",
+        "file_offset": 1687512,
+        "procedure": {
+         "address": "0x6f19ca80",
+         "name": "FUN_6f19ca80"
+        }
+       },
+       {
+        "address": "0x6f19cdb9",
+        "segment": ".text",
+        "file_offset": 1687993,
+        "procedure": {
+         "address": "0x6f19cc60",
+         "name": "FUN_6f19cc60"
+        }
+       },
+       {
+        "address": "0x6f19f3b6",
+        "segment": ".text",
+        "file_offset": 1697718,
+        "procedure": {
+         "address": "0x6f19f390",
+         "name": "FUN_6f19f390"
+        }
+       },
+       {
+        "address": "0x6f26d3e5",
+        "segment": ".text",
+        "file_offset": 2541541,
+        "procedure": {
+         "address": "0x6f26ce70",
+         "name": "FUN_6f26ce70"
+        }
+       },
+       {
+        "address": "0x6f26ee0e",
+        "segment": ".text",
+        "file_offset": 2548238,
+        "procedure": {
+         "address": "0x6f26ed70",
+         "name": "FUN_6f26ed70"
+        }
+       },
+       {
+        "address": "0x6f26f267",
+        "segment": ".text",
+        "file_offset": 2549351,
+        "procedure": {
+         "address": "0x6f26f130",
+         "name": "FUN_6f26f130"
+        }
+       },
+       {
+        "address": "0x6f26f9cc",
+        "segment": ".text",
+        "file_offset": 2551244,
+        "procedure": {
+         "address": "0x6f26f990",
+         "name": "FUN_6f26f990"
+        }
+       },
+       {
+        "address": "0x6f26f9ee",
+        "segment": ".text",
+        "file_offset": 2551278,
+        "procedure": {
+         "address": "0x6f26f990",
+         "name": "FUN_6f26f990"
+        }
+       },
+       {
+        "address": "0x6f270c55",
+        "segment": ".text",
+        "file_offset": 2555989,
+        "procedure": {
+         "address": "0x6f270ae0",
+         "name": "FUN_6f270ae0"
+        }
+       },
+       {
+        "address": "0x6f2718c5",
+        "segment": ".text",
+        "file_offset": 2559173,
+        "procedure": {
+         "address": "0x6f2718c0",
+         "name": "FUN_6f2718c0"
+        }
+       },
+       {
+        "address": "0x6f2718d8",
+        "segment": ".text",
+        "file_offset": 2559192,
+        "procedure": {
+         "address": "0x6f2718c0",
+         "name": "FUN_6f2718c0"
+        }
+       },
+       {
+        "address": "0x6f2720b3",
+        "segment": ".text",
+        "file_offset": 2561203,
+        "procedure": {
+         "address": "0x6f271f20",
+         "name": "FUN_6f271f20"
+        }
+       },
+       {
+        "address": "0x6f2724b2",
+        "segment": ".text",
+        "file_offset": 2562226,
+        "procedure": {
+         "address": "0x6f2724b0",
+         "name": "FUN_6f2724b0"
+        }
+       },
+       {
+        "address": "0x6f272e91",
+        "segment": ".text",
+        "file_offset": 2564753,
+        "procedure": {
+         "address": "0x6f272e10",
+         "name": "FUN_6f272e10"
+        }
+       },
+       {
+        "address": "0x6f27502e",
+        "segment": ".text",
+        "file_offset": 2573358,
+        "procedure": {
+         "address": "0x6f274fb0",
+         "name": "FUN_6f274fb0"
+        }
+       },
+       {
+        "address": "0x6f28ea2d",
+        "segment": ".text",
+        "file_offset": 2678317,
+        "procedure": {
+         "address": "0x6f28e9f0",
+         "name": "FUN_6f28e9f0"
+        }
+       },
+       {
+        "address": "0x6f28fde5",
+        "segment": ".text",
+        "file_offset": 2683365,
+        "procedure": {
+         "address": "0x6f28fcf0",
+         "name": "FUN_6f28fcf0"
+        }
+       },
+       {
+        "address": "0x6f290cf6",
+        "segment": ".text",
+        "file_offset": 2687222,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290d8e",
+        "segment": ".text",
+        "file_offset": 2687374,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290e64",
+        "segment": ".text",
+        "file_offset": 2687588,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f290eff",
+        "segment": ".text",
+        "file_offset": 2687743,
+        "procedure": {
+         "address": "0x6f290c90",
+         "name": "FUN_6f290c90"
+        }
+       },
+       {
+        "address": "0x6f298f3a",
+        "segment": ".text",
+        "file_offset": 2720570,
+        "procedure": {
+         "address": "0x6f298ec0",
+         "name": "FUN_6f298ec0"
+        }
+       },
+       {
+        "address": "0x6f29c563",
+        "segment": ".text",
+        "file_offset": 2734435,
+        "procedure": {
+         "address": "0x6f29c500",
+         "name": "FUN_6f29c500"
+        }
+       },
+       {
+        "address": "0x6f29c599",
+        "segment": ".text",
+        "file_offset": 2734489,
+        "procedure": {
+         "address": "0x6f29c500",
+         "name": "FUN_6f29c500"
+        }
+       },
+       {
+        "address": "0x6f29d125",
+        "segment": ".text",
+        "file_offset": 2737445,
+        "procedure": {
+         "address": "0x6f29cfe0",
+         "name": "FUN_6f29cfe0"
+        }
+       },
+       {
+        "address": "0x6f29d18d",
+        "segment": ".text",
+        "file_offset": 2737549,
+        "procedure": {
+         "address": "0x6f29cfe0",
+         "name": "FUN_6f29cfe0"
+        }
+       },
+       {
+        "address": "0x6f29e6a3",
+        "segment": ".text",
+        "file_offset": 2742947,
+        "procedure": {
+         "address": "0x6f29e650",
+         "name": "FUN_6f29e650"
+        }
+       },
+       {
+        "address": "0x6f2a3fb2",
+        "segment": ".text",
+        "file_offset": 2765746,
+        "procedure": {
+         "address": "0x6f2a3f80",
+         "name": "FUN_6f2a3f80"
+        }
+       },
+       {
+        "address": "0x6f2a76b9",
+        "segment": ".text",
+        "file_offset": 2779833,
+        "procedure": {
+         "address": "0x6f2a7660",
+         "name": "FUN_6f2a7660"
+        }
+       },
+       {
+        "address": "0x6f2a7949",
+        "segment": ".text",
+        "file_offset": 2780489,
+        "procedure": {
+         "address": "0x6f2a78c0",
+         "name": "FUN_6f2a78c0"
+        }
+       },
+       {
+        "address": "0x6f2a84f3",
+        "segment": ".text",
+        "file_offset": 2783475,
+        "procedure": {
+         "address": "0x6f2a8440",
+         "name": "FUN_6f2a8440"
+        }
+       },
+       {
+        "address": "0x6f2a869b",
+        "segment": ".text",
+        "file_offset": 2783899,
+        "procedure": {
+         "address": "0x6f2a8440",
+         "name": "FUN_6f2a8440"
+        }
+       },
+       {
+        "address": "0x6f2ab43d",
+        "segment": ".text",
+        "file_offset": 2795581,
+        "procedure": {
+         "address": "0x6f2ab400",
+         "name": "FUN_6f2ab400"
+        }
+       },
+       {
+        "address": "0x6f2abd79",
+        "segment": ".text",
+        "file_offset": 2797945,
+        "procedure": {
+         "address": "0x6f2abc80",
+         "name": "FUN_6f2abc80"
+        }
+       },
+       {
+        "address": "0x6f2ade4d",
+        "segment": ".text",
+        "file_offset": 2806349,
+        "procedure": {
+         "address": "0x6f2ade10",
+         "name": "FUN_6f2ade10"
+        }
+       },
+       {
+        "address": "0x6f2b2faa",
+        "segment": ".text",
+        "file_offset": 2827178,
+        "procedure": {
+         "address": "0x6f2b2fa0",
+         "name": "FUN_6f2b2fa0"
+        }
+       },
+       {
+        "address": "0x6f2b2fbe",
+        "segment": ".text",
+        "file_offset": 2827198,
+        "procedure": {
+         "address": "0x6f2b2fa0",
+         "name": "FUN_6f2b2fa0"
+        }
+       },
+       {
+        "address": "0x6f2bbb9e",
+        "segment": ".text",
+        "file_offset": 2863006,
+        "procedure": {
+         "address": "0x6f2bbaf0",
+         "name": "FUN_6f2bbaf0"
+        }
+       },
+       {
+        "address": "0x6f2bbc2f",
+        "segment": ".text",
+        "file_offset": 2863151,
+        "procedure": {
+         "address": "0x6f2bbaf0",
+         "name": "FUN_6f2bbaf0"
+        }
+       },
+       {
+        "address": "0x6f2bcb05",
+        "segment": ".text",
+        "file_offset": 2866949,
+        "procedure": {
+         "address": "0x6f2bca60",
+         "name": "FUN_6f2bca60"
+        }
+       },
+       {
+        "address": "0x6f2bcb4a",
+        "segment": ".text",
+        "file_offset": 2867018,
+        "procedure": {
+         "address": "0x6f2bca60",
+         "name": "FUN_6f2bca60"
+        }
+       },
+       {
+        "address": "0x6f2bd570",
+        "segment": ".text",
+        "file_offset": 2869616,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2bd5c9",
+        "segment": ".text",
+        "file_offset": 2869705,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2bd932",
+        "segment": ".text",
+        "file_offset": 2870578,
+        "procedure": {
+         "address": "0x6f2bd430",
+         "name": "FUN_6f2bd430"
+        }
+       },
+       {
+        "address": "0x6f2c36d5",
+        "segment": ".text",
+        "file_offset": 2894549,
+        "procedure": {
+         "address": "0x6f2c36c0",
+         "name": "FUN_6f2c36c0"
+        }
+       },
+       {
+        "address": "0x6f2d1b09",
+        "segment": ".text",
+        "file_offset": 2952969,
+        "procedure": {
+         "address": "0x6f2d19e0",
+         "name": "FUN_6f2d19e0"
+        }
+       },
+       {
+        "address": "0x6f2d3727",
+        "segment": ".text",
+        "file_offset": 2960167,
+        "procedure": {
+         "address": "0x6f2d36d0",
+         "name": "FUN_6f2d36d0"
+        }
+       },
+       {
+        "address": "0x6f2d4649",
+        "segment": ".text",
+        "file_offset": 2964041,
+        "procedure": {
+         "address": "0x6f2d4570",
+         "name": "FUN_6f2d4570"
+        }
+       },
+       {
+        "address": "0x6f2e41dd",
+        "segment": ".text",
+        "file_offset": 3028445,
+        "procedure": {
+         "address": "0x6f2e41c0",
+         "name": "FUN_6f2e41c0"
+        }
+       },
+       {
+        "address": "0x6f2e7a4e",
+        "segment": ".text",
+        "file_offset": 3042894,
+        "procedure": {
+         "address": "0x6f2e7a00",
+         "name": "FUN_6f2e7a00"
+        }
+       },
+       {
+        "address": "0x6f2e7aa0",
+        "segment": ".text",
+        "file_offset": 3042976,
+        "procedure": {
+         "address": "0x6f2e7a00",
+         "name": "FUN_6f2e7a00"
+        }
+       },
+       {
+        "address": "0x6f2e7ac5",
+        "segment": ".text",
+        "file_offset": 3043013,
+        "procedure": {
+         "address": "0x6f2e7a00",
+         "name": "FUN_6f2e7a00"
+        }
+       },
+       {
+        "address": "0x6f2e7afb",
+        "segment": ".text",
+        "file_offset": 3043067,
+        "procedure": {
+         "address": "0x6f2e7a00",
+         "name": "FUN_6f2e7a00"
+        }
+       },
+       {
+        "address": "0x6f317fd0",
+        "segment": ".text",
+        "file_offset": 3240912,
+        "procedure": {
+         "address": "0x6f317ca0",
+         "name": "FUN_6f317ca0"
+        }
+       },
+       {
+        "address": "0x6f3190b9",
+        "segment": ".text",
+        "file_offset": 3245241,
+        "procedure": {
+         "address": "0x6f318d90",
+         "name": "FUN_6f318d90"
+        }
+       },
+       {
+        "address": "0x6f31bfd6",
+        "segment": ".text",
+        "file_offset": 3257302,
+        "procedure": {
+         "address": "0x6f31bef0",
+         "name": "FUN_6f31bef0"
+        }
+       },
+       {
+        "address": "0x6f3267a3",
+        "segment": ".text",
+        "file_offset": 3300259,
+        "procedure": {
+         "address": "0x6f326790",
+         "name": "FUN_6f326790"
+        }
+       },
+       {
+        "address": "0x6f3267e3",
+        "segment": ".text",
+        "file_offset": 3300323,
+        "procedure": {
+         "address": "0x6f3267d0",
+         "name": "FUN_6f3267d0"
+        }
+       },
+       {
+        "address": "0x6f338970",
+        "segment": ".text",
+        "file_offset": 3374448,
+        "procedure": {
+         "address": "0x6f338420",
+         "name": "FUN_6f338420"
+        }
+       },
+       {
+        "address": "0x6f33c539",
+        "segment": ".text",
+        "file_offset": 3389753,
+        "procedure": {
+         "address": "0x6f33c420",
+         "name": "FUN_6f33c420"
+        }
+       },
+       {
+        "address": "0x6f340213",
+        "segment": ".text",
+        "file_offset": 3405331,
+        "procedure": {
+         "address": "0x6f33fdd0",
+         "name": "FUN_6f33fdd0"
+        }
+       },
+       {
+        "address": "0x6f348c55",
+        "segment": ".text",
+        "file_offset": 3440725,
+        "procedure": {
+         "address": "0x6f348c20",
+         "name": "FUN_6f348c20"
+        }
+       },
+       {
+        "address": "0x6f348ce2",
+        "segment": ".text",
+        "file_offset": 3440866,
+        "procedure": {
+         "address": "0x6f348cb0",
+         "name": "FUN_6f348cb0"
+        }
+       },
+       {
+        "address": "0x6f348ff2",
+        "segment": ".text",
+        "file_offset": 3441650,
+        "procedure": {
+         "address": "0x6f348fc0",
+         "name": "FUN_6f348fc0"
+        }
+       },
+       {
+        "address": "0x6f358d70",
+        "segment": ".text",
+        "file_offset": 3506544,
+        "procedure": {
+         "address": "0x6f358cf0",
+         "name": "FUN_6f358cf0"
+        }
+       },
+       {
+        "address": "0x6f35f0f8",
+        "segment": ".text",
+        "file_offset": 3532024,
+        "procedure": {
+         "address": "0x6f35efb0",
+         "name": "FUN_6f35efb0"
+        }
+       },
+       {
+        "address": "0x6f367e46",
+        "segment": ".text",
+        "file_offset": 3568198,
+        "procedure": {
+         "address": "0x6f367c70",
+         "name": "FUN_6f367c70"
+        }
+       },
+       {
+        "address": "0x6f36d9a8",
+        "segment": ".text",
+        "file_offset": 3591592,
+        "procedure": {
+         "address": "0x6f36d9a0",
+         "name": "FUN_6f36d9a0"
+        }
+       },
+       {
+        "address": "0x6f36f058",
+        "segment": ".text",
+        "file_offset": 3597400,
+        "procedure": {
+         "address": "0x6f36ec40",
+         "name": "FUN_6f36ec40"
+        }
+       },
+       {
+        "address": "0x6f36f0ea",
+        "segment": ".text",
+        "file_offset": 3597546,
+        "procedure": {
+         "address": "0x6f36ec40",
+         "name": "FUN_6f36ec40"
+        }
+       },
+       {
+        "address": "0x6f36f19c",
+        "segment": ".text",
+        "file_offset": 3597724,
+        "procedure": {
+         "address": "0x6f36ec40",
+         "name": "FUN_6f36ec40"
+        }
+       },
+       {
+        "address": "0x6f36fc75",
+        "segment": ".text",
+        "file_offset": 3600501,
+        "procedure": {
+         "address": "0x6f36f950",
+         "name": "FUN_6f36f950"
+        }
+       },
+       {
+        "address": "0x6f37025c",
+        "segment": ".text",
+        "file_offset": 3602012,
+        "procedure": {
+         "address": "0x6f370160",
+         "name": "FUN_6f370160"
+        }
+       },
+       {
+        "address": "0x6f370a48",
+        "segment": ".text",
+        "file_offset": 3604040,
+        "procedure": {
+         "address": "0x6f370920",
+         "name": "FUN_6f370920"
+        }
+       },
+       {
+        "address": "0x6f37ff10",
+        "segment": ".text",
+        "file_offset": 3666704,
+        "procedure": {
+         "address": "0x6f37fe10",
+         "name": "FUN_6f37fe10"
+        }
+       },
+       {
+        "address": "0x6f3803d6",
+        "segment": ".text",
+        "file_offset": 3667926,
+        "procedure": {
+         "address": "0x6f380310",
+         "name": "FUN_6f380310"
+        }
+       },
+       {
+        "address": "0x6f3805a9",
+        "segment": ".text",
+        "file_offset": 3668393,
+        "procedure": {
+         "address": "0x6f3804f0",
+         "name": "FUN_6f3804f0"
+        }
+       },
+       {
+        "address": "0x6f382231",
+        "segment": ".text",
+        "file_offset": 3675697,
+        "procedure": {
+         "address": "0x6f382140",
+         "name": "FUN_6f382140"
+        }
+       },
+       {
+        "address": "0x6f386d50",
+        "segment": ".text",
+        "file_offset": 3694928,
+        "procedure": {
+         "address": "0x6f386b50",
+         "name": "FUN_6f386b50"
+        }
+       },
+       {
+        "address": "0x6f3871b3",
+        "segment": ".text",
+        "file_offset": 3696051,
+        "procedure": {
+         "address": "0x6f386e60",
+         "name": "FUN_6f386e60"
+        }
+       },
+       {
+        "address": "0x6f38e815",
+        "segment": ".text",
+        "file_offset": 3726357,
+        "procedure": {
+         "address": "0x6f38e650",
+         "name": "FUN_6f38e650"
+        }
+       },
+       {
+        "address": "0x6f38e834",
+        "segment": ".text",
+        "file_offset": 3726388,
+        "procedure": {
+         "address": "0x6f38e650",
+         "name": "FUN_6f38e650"
+        }
+       },
+       {
+        "address": "0x6f390110",
+        "segment": ".text",
+        "file_offset": 3732752,
+        "procedure": {
+         "address": "0x6f3900a0",
+         "name": "FUN_6f3900a0"
+        }
+       },
+       {
+        "address": "0x6f39012d",
+        "segment": ".text",
+        "file_offset": 3732781,
+        "procedure": {
+         "address": "0x6f3900a0",
+         "name": "FUN_6f3900a0"
+        }
+       },
+       {
+        "address": "0x6f39013a",
+        "segment": ".text",
+        "file_offset": 3732794,
+        "procedure": {
+         "address": "0x6f3900a0",
+         "name": "FUN_6f3900a0"
+        }
+       },
+       {
+        "address": "0x6f39014e",
+        "segment": ".text",
+        "file_offset": 3732814,
+        "procedure": {
+         "address": "0x6f3900a0",
+         "name": "FUN_6f3900a0"
+        }
+       },
+       {
+        "address": "0x6f390184",
+        "segment": ".text",
+        "file_offset": 3732868,
+        "procedure": {
+         "address": "0x6f3900a0",
+         "name": "FUN_6f3900a0"
+        }
+       },
+       {
+        "address": "0x6f393d06",
+        "segment": ".text",
+        "file_offset": 3748102,
+        "procedure": {
+         "address": "0x6f393ce0",
+         "name": "FUN_6f393ce0"
+        }
+       },
+       {
+        "address": "0x6f393d7e",
+        "segment": ".text",
+        "file_offset": 3748222,
+        "procedure": {
+         "address": "0x6f393ce0",
+         "name": "FUN_6f393ce0"
+        }
+       },
+       {
+        "address": "0x6f393dad",
+        "segment": ".text",
+        "file_offset": 3748269,
+        "procedure": {
+         "address": "0x6f393ce0",
+         "name": "FUN_6f393ce0"
+        }
+       },
+       {
+        "address": "0x6f393eb3",
+        "segment": ".text",
+        "file_offset": 3748531,
+        "procedure": {
+         "address": "0x6f393ce0",
+         "name": "FUN_6f393ce0"
+        }
+       },
+       {
+        "address": "0x6f393ed4",
+        "segment": ".text",
+        "file_offset": 3748564,
+        "procedure": {
+         "address": "0x6f393ce0",
+         "name": "FUN_6f393ce0"
+        }
+       },
+       {
+        "address": "0x6f393f9b",
+        "segment": ".text",
+        "file_offset": 3748763,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f393fd0",
+        "segment": ".text",
+        "file_offset": 3748816,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f39409a",
+        "segment": ".text",
+        "file_offset": 3749018,
+        "procedure": {
+         "address": "0x6f393f70",
+         "name": "FUN_6f393f70"
+        }
+       },
+       {
+        "address": "0x6f3943b5",
+        "segment": ".text",
+        "file_offset": 3749813,
+        "procedure": {
+         "address": "0x6f3940e0",
+         "name": "FUN_6f3940e0"
+        }
+       },
+       {
+        "address": "0x6f394417",
+        "segment": ".text",
+        "file_offset": 3749911,
+        "procedure": {
+         "address": "0x6f3940e0",
+         "name": "FUN_6f3940e0"
+        }
+       },
+       {
+        "address": "0x6f394a10",
+        "segment": ".text",
+        "file_offset": 3751440,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f394aad",
+        "segment": ".text",
+        "file_offset": 3751597,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f394c4e",
+        "segment": ".text",
+        "file_offset": 3752014,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f39531d",
+        "segment": ".text",
+        "file_offset": 3753757,
+        "procedure": {
+         "address": "0x6f394700",
+         "name": "FUN_6f394700"
+        }
+       },
+       {
+        "address": "0x6f39d976",
+        "segment": ".text",
+        "file_offset": 3788150,
+        "procedure": {
+         "address": "0x6f39d810",
+         "name": "FUN_6f39d810"
+        }
+       },
+       {
+        "address": "0x6f3a0ef3",
+        "segment": ".text",
+        "file_offset": 3801843,
+        "procedure": {
+         "address": "0x6f3a0e00",
+         "name": "FUN_6f3a0e00"
+        }
+       },
+       {
+        "address": "0x6f3a269f",
+        "segment": ".text",
+        "file_offset": 3807903,
+        "procedure": {
+         "address": "0x6f3a2640",
+         "name": "FUN_6f3a2640"
+        }
+       },
+       {
+        "address": "0x6f3a578f",
+        "segment": ".text",
+        "file_offset": 3820431,
+        "procedure": {
+         "address": "0x6f3a5780",
+         "name": "FUN_6f3a5780"
+        }
+       },
+       {
+        "address": "0x6f3a57f1",
+        "segment": ".text",
+        "file_offset": 3820529,
+        "procedure": {
+         "address": "0x6f3a5780",
+         "name": "FUN_6f3a5780"
+        }
+       },
+       {
+        "address": "0x6f3a78d6",
+        "segment": ".text",
+        "file_offset": 3828950,
+        "procedure": {
+         "address": "0x6f3a78d0",
+         "name": "FUN_6f3a78d0"
+        }
+       },
+       {
+        "address": "0x6f3a9404",
+        "segment": ".text",
+        "file_offset": 3835908,
+        "procedure": {
+         "address": "0x6f3a92f0",
+         "name": "FUN_6f3a92f0"
+        }
+       },
+       {
+        "address": "0x6f3a943d",
+        "segment": ".text",
+        "file_offset": 3835965,
+        "procedure": {
+         "address": "0x6f3a92f0",
+         "name": "FUN_6f3a92f0"
+        }
+       },
+       {
+        "address": "0x6f3a94a2",
+        "segment": ".text",
+        "file_offset": 3836066,
+        "procedure": {
+         "address": "0x6f3a92f0",
+         "name": "FUN_6f3a92f0"
+        }
+       },
+       {
+        "address": "0x6f3a94eb",
+        "segment": ".text",
+        "file_offset": 3836139,
+        "procedure": {
+         "address": "0x6f3a92f0",
+         "name": "FUN_6f3a92f0"
+        }
+       },
+       {
+        "address": "0x6f3ae232",
+        "segment": ".text",
+        "file_offset": 3855922,
+        "procedure": {
+         "address": "0x6f3ae180",
+         "name": "FUN_6f3ae180"
+        }
+       },
+       {
+        "address": "0x6f3af0ae",
+        "segment": ".text",
+        "file_offset": 3859630,
+        "procedure": {
+         "address": "0x6f3af0a0",
+         "name": "FUN_6f3af0a0"
+        }
+       },
+       {
+        "address": "0x6f3af0d6",
+        "segment": ".text",
+        "file_offset": 3859670,
+        "procedure": {
+         "address": "0x6f3af0a0",
+         "name": "FUN_6f3af0a0"
+        }
+       },
+       {
+        "address": "0x6f3afbc5",
+        "segment": ".text",
+        "file_offset": 3862469,
+        "procedure": {
+         "address": "0x6f3afbb0",
+         "name": "FUN_6f3afbb0"
+        }
+       },
+       {
+        "address": "0x6f3b344b",
+        "segment": ".text",
+        "file_offset": 3876939,
+        "procedure": {
+         "address": "0x6f3b3370",
+         "name": "FUN_6f3b3370"
+        }
+       },
+       {
+        "address": "0x6f3b3467",
+        "segment": ".text",
+        "file_offset": 3876967,
+        "procedure": {
+         "address": "0x6f3b3370",
+         "name": "FUN_6f3b3370"
+        }
+       },
+       {
+        "address": "0x6f3bd4b4",
+        "segment": ".text",
+        "file_offset": 3918004,
+        "procedure": {
+         "address": "0x6f3bd490",
+         "name": "FUN_6f3bd490"
+        }
+       },
+       {
+        "address": "0x6f3bf31b",
+        "segment": ".text",
+        "file_offset": 3925787,
+        "procedure": {
+         "address": "0x6f3bf210",
+         "name": "FUN_6f3bf210"
+        }
+       },
+       {
+        "address": "0x6f3c0302",
+        "segment": ".text",
+        "file_offset": 3929858,
+        "procedure": {
+         "address": "0x6f3c0140",
+         "name": "FUN_6f3c0140"
+        }
+       },
+       {
+        "address": "0x6f3c031e",
+        "segment": ".text",
+        "file_offset": 3929886,
+        "procedure": {
+         "address": "0x6f3c0140",
+         "name": "FUN_6f3c0140"
+        }
+       },
+       {
+        "address": "0x6f3c0334",
+        "segment": ".text",
+        "file_offset": 3929908,
+        "procedure": {
+         "address": "0x6f3c0140",
+         "name": "FUN_6f3c0140"
+        }
+       },
+       {
+        "address": "0x6f3c0910",
+        "segment": ".text",
+        "file_offset": 3931408,
+        "procedure": {
+         "address": "0x6f3c08a0",
+         "name": "FUN_6f3c08a0"
+        }
+       },
+       {
+        "address": "0x6f3c094d",
+        "segment": ".text",
+        "file_offset": 3931469,
+        "procedure": {
+         "address": "0x6f3c08a0",
+         "name": "FUN_6f3c08a0"
+        }
+       },
+       {
+        "address": "0x6f3c09b5",
+        "segment": ".text",
+        "file_offset": 3931573,
+        "procedure": {
+         "address": "0x6f3c08a0",
+         "name": "FUN_6f3c08a0"
+        }
+       },
+       {
+        "address": "0x6f3c09c6",
+        "segment": ".text",
+        "file_offset": 3931590,
+        "procedure": {
+         "address": "0x6f3c08a0",
+         "name": "FUN_6f3c08a0"
+        }
+       },
+       {
+        "address": "0x6f3c1012",
+        "segment": ".text",
+        "file_offset": 3933202,
+        "procedure": {
+         "address": "0x6f3c0fb0",
+         "name": "FUN_6f3c0fb0"
+        }
+       },
+       {
+        "address": "0x6f3c10d7",
+        "segment": ".text",
+        "file_offset": 3933399,
+        "procedure": {
+         "address": "0x6f3c10b0",
+         "name": "FUN_6f3c10b0"
+        }
+       },
+       {
+        "address": "0x6f3cb9dd",
+        "segment": ".text",
+        "file_offset": 3976669,
+        "procedure": {
+         "address": "0x6f3cb980",
+         "name": "FUN_6f3cb980"
+        }
+       },
+       {
+        "address": "0x6f3cc5e7",
+        "segment": ".text",
+        "file_offset": 3979751,
+        "procedure": {
+         "address": "0x6f3cc450",
+         "name": "FUN_6f3cc450"
+        }
+       },
+       {
+        "address": "0x6f3fa692",
+        "segment": ".text",
+        "file_offset": 4168338,
+        "procedure": null
+       },
+       {
+        "address": "0x6f419d4d",
+        "segment": ".text",
+        "file_offset": 4297037,
+        "procedure": {
+         "address": "0x6f419c90",
+         "name": "FUN_6f419c90"
+        }
+       },
+       {
+        "address": "0x6f4711ab",
+        "segment": ".text",
+        "file_offset": 4654507,
+        "procedure": {
+         "address": "0x6f471160",
+         "name": "FUN_6f471160"
+        }
+       }
+      ],
+      "searched": {
+       "blocks": [
+        {
+         "segment": "Headers",
+         "start": "0x6f000000",
+         "end": "0x6f0003ff",
+         "bytes": 1024
+        },
+        {
+         "segment": ".text",
+         "start": "0x6f001000",
+         "end": "0x6f4711d1",
+         "bytes": 4653522
+        }
+       ],
+       "bytes": 4654546,
+       "skipped_uninitialized": [],
+       "skipped_not_loaded": []
+      },
+      "complete": false,
+      "next_cursor": "84fe15f9cf62ec81af1be7657a02770be2d7c50c311e172775dbb686feaa899a:0x6f4711ce"
+     },
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Searches initialized loader-adjusted memory independently per block, in provider address order. Bounds and page coverage ends are inclusive. Uninitialized blocks are listed separately. Overlapping matches are included; patterns never cross block boundaries. A cursor resumes the same target, profile and query. Cancellation discards the active search and returns no successful partial page.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-25T03:50:59.418Z"
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0303 菜单亮度链取证窗 job c（Q4 灯光雾 + Q6 注册 EDX=混合 fmt）。零桥已定谳：槽38 record=槽带条目+0x04 起六 dword（FUN_6f13a180 asm 0x6f13a30a ECX=[材质+0x10]+0x4+趟*0x24）→FUN_6f0e5840 六域→ctx+0x38c..0x3a0（=ctx[0xe3..0xe8]）→FUN_6f0eb230：纹理=record[3]=entry+0x10=FUN_6f197840()=[ctx+0xc] 纹理对象（glBindTexture 0xde1,[texobj+0x30]）、TexEnv=record[1]=entry+0x08（恒1→GL_MODULATE 0x2100）、混合 fmt=record[5]=entry+0x18=FUN_6f1263c0 注册站 EDX（glBlendFunc DAT_6fb66c30/48[fmt]+glAlphaFunc FUN_6f0e5200(fmt)）。简路门 FUN_6f1387e0=首可见趟槽带+0x18(fmt)<2→q2。菜单链（槽11/6f76f960/6f76f9b0/6f7637e0/求值带/相机带/菜单尾）零灯雾调用已扫。待答：①FUN_6f12a6a0（注册站）callers→调用点 EDX/参数接线（fmt 实值+LAYS shading 旗标流向——Q4 shading 去向）；②FUN_6f0ef590（8灯装配）callers（是否仅世界/对局路径）；③FUN_6f0e8630（CGxDeviceOpenGl ctor 0xBFC 分配）体→灯使能 +0x3a8/雾模式 +0x4f0/环境 RGBA +0x500..503/呈现标志 +0x504 的构造缺省值（Q4 静态闭口）。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…，零切桥。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f12a6a0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0ef590" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e8630" } }
+  ]
+}

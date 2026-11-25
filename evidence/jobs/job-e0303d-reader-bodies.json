@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0303 job d（Q3 读者三体反编译）。job b2 定点：+0x1a4/+0x1a8 成对读命中所在过程=FUN_6f13fb50（模型带 0x6f13！含 0x6f13fcbe/fcc8 两命中）、FUN_6f0a6380、FUN_6f0a71b0（帧带）。三体反编译→判定 Background 帧 alpha 0.5 是否进模型带（顶点色/混合常数/帧字节哪条路）。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f13fb50", "0x6f0a6380", "0x6f0a71b0"] } }
+  ]
+}

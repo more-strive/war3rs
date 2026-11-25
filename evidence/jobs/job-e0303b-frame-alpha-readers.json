@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0303 菜单亮度链取证窗 job b（Q3 Background 帧 alpha 0.5 的读者面）。零桥已定谳写方：FUN_6f0a3930(x) 体（e124b raw）=|x|<FLT_EPSILON→+0x1a4=0，否则 +0x1a4=1 且 +0x1a8=x（写原值 0.5 非 1/x——e0233②「1/x 写到 +0x1a8」为误读，逆数 2.0 候选写方侧否证）。已知读者线索：E-0070 MinimapImage 槽11 渲染前 alpha 钳制 [0,this+0x1a8]；CTitle 构造 0.5f 同 setter（E-0015）；Background 层另做 FUN_6f186590(2,0x200)/(1,0)+FUN_6f184f00→vt+0xc 转发。待答：①FUN_6f0a3930 的 callers 全表（除 Background/CTitle 外是否还有站）；②全 .text 对 +0x1a4/+0x1a8 的 disp32 读扫描（a4 01 00 00 / a8 01 00 00 四字节序列，定点→读者地址集）；③命中读者所在过程后续 job b2 逐体。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…，零切桥。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0a3930" } },
+    { "tool": "search_bytes", "args": { "pattern": "a4 01 00 00", "start": "0x6f000000", "end": "0x6fa00000", "limit": 200 } },
+    { "tool": "search_bytes", "args": { "pattern": "a8 01 00 00", "start": "0x6f000000", "end": "0x6fa00000", "limit": 200 } }
+  ]
+}

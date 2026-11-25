@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0303 job b4（Q3 读者七体反编译）。b3 定点：帧带六容器 {FUN_6f0a75e0,6f0a7a80,6f0a7e50,6f0a8600,6f0a92b0,6f0afe20}（+0x1a8 独读）+态带 FUN_6f19ca80（+0x1a4/+0x1a8 成对读 0x6f19cbce/cbd8）。全反编译→判定帧 alpha 读者与消费形。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f19ca80", "0x6f0a75e0", "0x6f0a7a80", "0x6f0a7e50", "0x6f0a8600", "0x6f0a92b0", "0x6f0afe20"] } }
+  ]
+}

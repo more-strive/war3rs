@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0303 job e（Q6 注册 EDX 收口+Q5 趟记录带写方）。FUN_6f749a00（装载工作体，e235af）调 FUN_6f13d4d0（材质编排候选）——取其体+callers；顺取 FUN_6f12b100（CMaterialShared 七域写方，E-0290① 引用体，全库零全尸）与 FUN_6f04f1c0/FUN_6f04f1a0（池登记/释放对）。待答：①FUN_6f13d4d0 是否调 FUN_6f12a6a0（注册站）及其 EDX/参数接线（fmt 实值=LAYS shading 或 filter 派生）；②FUN_6f12b100 体（趟记录带 @shared+0x10 的分配+首条目初始化=Q5 对接序最后一段）。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f13d4d0", "0x6f12b100"] } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f13d4d0" } }
+  ]
+}

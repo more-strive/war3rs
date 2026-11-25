@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0303 job b3（Q3 帧带真读者定点）。job b 帧带 a8 独命中 {0x6f0a765a,0x6f0a7c6b,0x6f0a7e83,0x6f0a8717,0x6f0a9304,0x6f0afe91} 与 0x6f19 态带命中 {0x6f19cbce,0x6f19cdaf,0x6f19cbd8,0x6f19cdb9,0x6f19f3b6}、a4 命中 0x6f0a2cd3/0x6f0a3692（FUN_6f0a2c20 ctor 内）。job b2/b3 已核三对均为 ctor 假阳性（SNDOBJECT/动画 ctor/CMessageFrame ctor）。待答：六处 a8 独命中与五处 0x6f19 命中的所在过程+反编译（判定 CSpriteFrame+0x1a8 的真读者与消费形——帧 alpha 0.5 是否在帧渲染槽内被读）。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a765a" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a7c6b" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a7e83" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a8717" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a9304" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0afe91" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f19cbce" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f19cbd8" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f19f3b6" } }
+  ]
+}

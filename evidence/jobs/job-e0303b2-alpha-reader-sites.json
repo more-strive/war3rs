@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0303 job b2（Q3 读者定点+补扫）。job b 扫描（0x6f000000-0x6fa00000，limit 200 截断至 0x6f26）带内命中：成对读 +0x1a4/+0x1a8 的站点=0x6f13fcbe/0x6f13fcc8（模型带！）与 0x6f0a643a/0x6f0a645b、0x6f0a72d2/0x6f0a72ff（帧带）。待答：①三对命中所在过程（resolve_containing_procedure）+两条模型带命中的指令字节（inspect_native_instruction）；②未覆盖区间补扫（0x6f1a0000-0x6f780000 与 0x6f780000-0x6fa00000，limit 1000）。procedure_callers 对 FUN_6f0a3930 返回空（E-0285④ 同族 Ghidra 行为），读者面以字段扫描为准。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f13fcbe" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a643a" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0a72d2" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f13fcbe" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f13fcc8" } },
+    { "tool": "search_bytes", "args": { "pattern": "a4 01 00 00", "start": "0x6f1a0000", "end": "0x6f780000", "limit": 1000 } },
+    { "tool": "search_bytes", "args": { "pattern": "a8 01 00 00", "start": "0x6f1a0000", "end": "0x6f780000", "limit": 1000 } },
+    { "tool": "search_bytes", "args": { "pattern": "a4 01 00 00", "start": "0x6f780000", "end": "0x6fa00000", "limit": 1000 } },
+    { "tool": "search_bytes", "args": { "pattern": "a8 01 00 00", "start": "0x6f780000", "end": "0x6fa00000", "limit": 1000 } }
+  ]
+}

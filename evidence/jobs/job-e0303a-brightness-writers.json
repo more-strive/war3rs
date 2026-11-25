@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0303 菜单亮度链取证窗 job a（Q1/Q2 色基与帧字节写方拼图）。零桥已定：四记录环族（FUN_6f77c440=KGAO→帧字节 [[ctx+0x48]+0x38]+8+rec+0x1c、FUN_6f77c360=色基带 @[ctx+0xc4] 0x10步→c700→*entry=0xffffffff+FUN_6f77d290 采样、FUN_6f77c3d0=色基带 @[ctx+0x48]+0x2c 按 0x3c步geoset记录+0x38 索引→a520→b710(+3=+0xc浮点×KGAO)/b7a0(+0..+2=KGAC色)、FUN_6f77c4f0=调色板带 @[ctx+0x48]+0x08 0x30步）；色基条目初始化=FUN_6f12ae10 {0xffffffff,0xffffffff,1.0f,1.0f}。待答：①四环的 caller（每帧求值驱动体+ctx 对象图拼接 ctx+0x48→节点）；②FUN_6f12ae10 的 callers（色基带构造站=挂到节点哪条带）；③c700 的两个 dword 写方体 d330/cf60 与 b7a0 的色采样体 a9e0（KGAC 采样产出形）。共享热桥 driver pid 26348 同目标 Game.dll e04d1716…，零切桥。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f77c440" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f77c360" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f77c3d0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f77c4f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f12ae10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f77d330" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f77cf60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f77a9e0" } }
+  ]
+}
