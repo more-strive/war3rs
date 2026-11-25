@@ -786,3 +786,51 @@ binary_session 绑定=同目标）。
 ### 验证
 
 evidence_index_format 5/5（`war3rs.ps1 test` 单套件实跑）；提交清单恰为本窗文件。
+
+## w43 续窗（2026-11-25 开，世界渲染第二批消费窗·主目录）
+
+窗=主目录。撞面声明：render/terrain_normal+terrain_geoset+terrain_geoset_source+
+game_client Geoset 面+新测试；菜单域（第 45 轮取证窗并行，E-0303）零接触。
+开工复核：29173344==origin/main、ef9de063 在史；Game.dll e04d1716…/War3.exe
+487622df… 逐位同；纯消费零新 job、本机零启动零 attach。
+
+### w43 第①轮（2026-11-25）＝消费刀：W3 第二批消费（E-0300 增补五契约 1/3/4/5；契约 2 停落）
+
+- **目标**：任务书五条——SlotNormalFill 级联/CliffWaterNibbleRebuild 半壁/
+  TileTableLetterPath/CliffTypeHeight/TileVariantFlagSource 布尔面；注册表 17→13。
+- **查库复核（逐体回读 raw，摘要自足声明不采信）**：四份 band2 raw sha256 与
+  登记表逐位同；契约 1/3/4/5 asm 相符落码；**契约 2 两洞停落**（红线）：
+  ①契约文字「col=1→field6=upperTile、+0x1c=upperTile、groundTile 空回落
+  upperTile」与 asm 反写——FUN_6f6c8280 asm `6−(col≠0)`⇒col=1→field5、
+  FUN_6f7190b0 +0x1c=field5、名表 [5]=groundTile/[6]=upperTile（零桥）、
+  FUN_6f73d020 尾段 CCliffDB 单例取 field5 匹配、CliffTypes 语料 upperTile
+  列仅 COrd 有值、「groundTile∈表」行序 ref 集==三图 w3e ref_ids 同序全等
+  （CLdi,CLgr/CNdi,CNsn/CAgr,CAdi）——四处互证；②行 +0x24 组合路径依赖
+  FUN_6f17c1a0/6f6deb20 体不在档。登记任务记录未决，不动证据档原文
+  （消费注记四登记勘误候选三条，归 E-0300 归属窗）。
+- **证据直读增得（零新 job）**：FUN_6f7279d0 高度读出站对 FUN_6f726f10 第
+  三参=**PUSH 0**（零桥字节 0x6f7279f1）——'H' 档高度加成 0；FUN_6f72d1d0
+  扫描集=4 记录（角偏移表相减）非 4 cell×4 角；FUN_6f727010 尾段分派三格
+  (ra≤1?1:−1)；T 表 0x6fa59590/5a0 16B={0,0,0,2,2,0,2,2}、乘数 0.25/0.75/0.5
+  零桥复核；**w42① 前的 `byte9==b'H'/'R'` 字面角型读法作废**（三图 byte9==0x48
+  命中 352/1756/1155 ≠链式 'H' 64/0/0——角字符=链计算非字面量）。
+- **落码**：terrain_normal.rs 角型链五函数+S_TYPE_TABLE+full_z 网格化
+  （bit2=空集形态）+corner_normal/loadtail 网格索引形；terrain_geoset.rs
+  FUN_6f740da0 级联重构（条目槽零填→块尾级联，位级等价）+tile_variant_flag
+  布尔面+注册表 17→13+evidence() 全改写；terrain_geoset_source.rs 契约 3
+  双路径（字母路径+自动判选+对合断言=结构化拒）+layer_cap 入参+链式 z；
+  game_client 入口接字母路径+变体旗（载荷宽>高，推断标注）+cap15；新测试
+  render_terrain_geoset_band2 8 测。
+- **验收**（预期值=探针 e0300-band2-consume-probe 机械生成，双跑
+  ALL-MATCH sha a72414d5…）：定向 band2 8/8+terrain_normal_e0298 重钉 6/6
+  （BootyBay flat 10313〔旧 10319〕、oracle hash 14a5b31f…〔旧 49b49165…
+  作废〕）+geoset_source 5/5（**w41 三图帧哈希钉值保持**——链式 z 不入顶视
+  xy；z 加成角数重钉 93/0/0）+geoset_e0300 6/6+gpu_e0212 4/4+
+  evidence_index_format **5/5**；全量 `war3rs.ps1 test` **2937/0、289 套件、零 LNK1104、EXIT=0**（target2 双跑双绿）。
+- **连锁账目**：e0300.md 消费注记四（勘误候选三条：契约 2 反写/字面角型
+  作废/'H' PUSH 0）+EVIDENCE E-0300 行开发/增补列+TRACKS TR-RENDER 三行+
+  本节；任务记录 worldrender-w43a-20261125.md。
+- **坑**：①探针原型两处转录错误（16 记录集/分派三格）被 asm 复核纠正——
+  「自足」摘要必须逐体回读；②并行测试临时文件竞态（原子序号后缀）；
+  ③python -I GBK 坑复发；④共享 EVIDENCE/TRACKS 与菜单 45 轮取证窗在途
+  撞面——提交走 HEAD+仅本窗增量 blob。

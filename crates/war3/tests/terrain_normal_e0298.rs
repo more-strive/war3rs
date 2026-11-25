@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 
 use war3::mapload::parse_w3e_terrain;
 use war3::render::terrain_normal::{
-    corner_normal, loadtail_normal_pass, pack_origin, quantize_corner_axis, CornerRecordLoad,
+    corner_normal, full_z_at, loadtail_normal_pass, pack_origin, quantize_corner_axis,
+    CornerRecordLoad,
     CONST_LAYER_ADDENDUM, CONST_QUANT_BIAS, CONST_QUANT_SCALE, CONST_STEP_128, CONST_XY_OFFSET,
     CONST_Z_OFFSET, FN_CORNER_NORMAL, FN_FULLZ_THUNK, FN_HEIGHT_READ, FN_LOADTAIL_PASS,
     FN_NEIGHBORHOOD,
@@ -143,14 +144,16 @@ fn decode_z_bit_arithmetic_anchor() {
     assert_eq!(mk(0).decode_z(), -2048.0);
     assert_eq!(mk(0x2000).decode_z(), 0.0);
     assert_eq!(mk(0x3fff).decode_z(), 0x3fff as f32 * 0.25 - 2048.0);
-    // full_z 基面+bit0（'S' 档沿留 0.0）。
+    // full_z 链式（w43①）：基面+bit0；角型加成=链计算（单记录无邻域 ⇒
+    // 角字符='A'〔无 cliff 旗〕→加成 0——byte9 字面 'H'/'R' 不再参与）。
     let mut rec = mk(0x2000);
     rec.byte10 = 0x21;
-    assert_eq!(rec.full_z(), 0.0 + 1.0 * 128.0 + CONST_LAYER_ADDENDUM);
+    let grid = [rec];
+    assert_eq!(full_z_at(&grid, 1, 0, 15), 0.0 + 1.0 * 128.0 + CONST_LAYER_ADDENDUM);
     rec.byte9 = b'H';
-    assert_eq!(rec.full_z(), 128.0 - 256.0 + 128.0);
+    assert_eq!(full_z_at(&[rec], 1, 0, 15), 128.0 + CONST_LAYER_ADDENDUM);
     rec.byte9 = b'R';
-    assert_eq!(rec.full_z(), 128.0 - 256.0 + 64.0);
+    assert_eq!(full_z_at(&[rec], 1, 0, 15), 128.0 + CONST_LAYER_ADDENDUM);
 }
 
 #[test]
@@ -172,7 +175,9 @@ fn formula_transcription_anchors() {
     let b = mk(0x2004, 159, 206);
     let c = mk(0x2004, 158, 207);
     let d = mk(0x2000, 158, 205);
-    let n = corner_normal(&base, &a, &b, &c, &d);
+    let records = [a, base, b, d, c]; // 索引：0=a 1=base 2=b 3=d 4=c
+    let zf = [0.0f32; 5]; // 合成记录无 cliff 旗 → 门假，z_full 不入式。
+    let n = corner_normal(&records, 1, 0, 2, 4, 3, &zf);
     let inv = 1.0 / (256.0 * 256.0 + 256.0 * 256.0 + 65536.0 * 65536.0f32).sqrt();
     for i in 0..3 {
         let expect = [-256.0f32 * inv, -256.0 * inv, 65536.0 * inv][i];
@@ -186,7 +191,9 @@ fn formula_transcription_anchors() {
     // （b）合成退化输入（X9/Y10 全同——装载形态不可达：相邻角恒差 1）：
     //     仅钉公式对 N≡0 不静默修正（inv=inf ⇒ out=NaN）。
     let same = mk(0x2000, 158, 206);
-    let n0 = corner_normal(&same, &same, &same, &same, &same);
+    let records0 = [same; 5];
+    let zf0 = [0.0f32; 5];
+    let n0 = corner_normal(&records0, 0, 0, 0, 0, 0, &zf0);
     assert!(
         n0[0].is_nan() && n0[1].is_nan() && n0[2].is_nan(),
         "合成退化输入 N≡0 ⇒ NaN（不静默修正）"
@@ -202,7 +209,7 @@ fn flat_synthetic_up_normal() {
     let corners: Vec<CornerRecordLoad> = (0..16u32)
         .map(|i| CornerRecordLoad::from_w3e(i, 4, &tile, (-12544.0, -6400.0)))
         .collect();
-    let out = loadtail_normal_pass(&corners, 4, 4);
+    let out = loadtail_normal_pass(&corners, 4, 4, 15);
     // 边界 12 角=跳过（零初值）。
     assert_eq!(out[0], [0.0, 0.0, 0.0]);
     assert_eq!(out[3 * 4 + 3], [0.0, 0.0, 0.0]);
@@ -266,7 +273,7 @@ fn run_pass(maps: &[&str]) -> (u64, Vec<MapStats>) {
                 "{name} 角 {i} 世界 y"
             );
         }
-        let normals = loadtail_normal_pass(&corners, w, h);
+        let normals = loadtail_normal_pass(&corners, w, h, 15);
         let nan_count = normals
             .iter()
             .filter(|n| n[0].is_nan() || n[1].is_nan() || n[2].is_nan())
@@ -330,10 +337,10 @@ fn three_maps_loadtail_normal_oracle() {
     // 钉值：图 → (NaN 角=0〔翻案后装载期零 NaN〕, 法线==(0,0,1) 角,
     // 独立 flat5 角, 边界零初值角=2w+2h−4, 总角)。
     let expect: &[MapStats] = &[
-        (0, 10319, 0, 576, 18721), // BootyBay 193×97
+        (0, 10313, 0, 576, 18721), // BootyBay 193×97
         (0, 15200, 0, 768, 37249), // IceCrown 193×193
         (0, 11018, 0, 640, 25921), // Forestwalk 161×161
     ];
     assert_eq!(&s1, expect);
-    assert_eq!(h1, 0x49b4_9165_b74d_d20d);
+    assert_eq!(h1, 0x14a5_b31f_d893_45ef); // w43① 链式角型重钉（旧 49b49165… 作废）
 }

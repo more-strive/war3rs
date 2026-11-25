@@ -165,7 +165,7 @@ fn origin_off_grid_rejected() {
         4
     ];
     // 4 角=2×2 格网；原点 −100.5（非 128 网格）→显式拒。
-    let e = corner_grid_from_w3e(2, 2, (-100.5, -6400.0), 1, &tiles).unwrap_err();
+    let e = corner_grid_from_w3e(2, 2, (-100.5, -6400.0), 1, &tiles, 15).unwrap_err();
     assert!(
         matches!(
             e,
@@ -174,7 +174,7 @@ fn origin_off_grid_rejected() {
         "{e}"
     );
     // 空维=DIV 除数 0 拒。
-    let e = corner_grid_from_w3e(0, 2, (0.0, 0.0), 1, &tiles).unwrap_err();
+    let e = corner_grid_from_w3e(0, 2, (0.0, 0.0), 1, &tiles, 15).unwrap_err();
     assert!(matches!(
         e,
         war3::render::terrain_geoset_source::GeosetSourceError::EmptyDims
@@ -220,6 +220,7 @@ fn three_maps_source_truth_chain_oracle() {
             origin,
             data.tileset_ids.len(),
             &data.tiles,
+            15,
         )
         .expect("装配面构建");
         assert_eq!(
@@ -243,7 +244,14 @@ fn three_maps_source_truth_chain_oracle() {
             .enumerate()
             .filter(|(i, p)| (p[2] - flat_z(*i)).abs() > f32::EPSILON)
             .count();
-        assert!(z_diff > 0, "{name} cliff 门 z 差异角数>0（full_z 生效）");
+        // w43① 链式角型重钉：加成角计数=探针 addendum64 钉值（BootyBay 93
+        // 〔'R'→+64〕；IceCrown/Forestwalk 0——字面 byte9 读法作废后无加成）。
+        let expect_diff: usize = match *name {
+            "(2)BootyBay.w3m" => 93,
+            "(12)IceCrown.w3m" => 0,
+            _ => 0,
+        };
+        assert_eq!(z_diff, expect_diff, "{name} cliff 门 z 加成角数（链式 full_z）");
         // 真值链生效证明 ②：normal=刷新环——非恒 (0,0,1)（斜坡角存在）。
         let up = grid
             .normal
@@ -392,19 +400,28 @@ fn geoset_unsupported_registry_w42() {
             "已销案项残留：{stale}"
         );
     }
-    // 新项在册（增补四未决 1..4）。
+    // w43① 增补五改述项在册（增补五 R/S/T/W/X 节）。
     for want in [
-        "E-0300 增补四未决①",
-        "E-0300 增补四未决②",
-        "E-0300 增补四未决③",
-        "E-0300 增补四未决④",
+        "E-0300 增补五 W",
+        "E-0300 增补五 R",
+        "E-0300 增补五 S",
+        "E-0300 增补五 T",
+        "E-0300 增补五 X",
     ] {
         assert!(
             GEOSET_UNSUPPORTED
                 .iter()
                 .any(|v| v.evidence().contains(want)),
-            "增补四未决项缺失：{want}"
+            "增补五改述项缺失：{want}"
         );
     }
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 17);
+    // 增补五销案项不在册（SlotNormalFill/TileTableLetterPath/CliffTypeHeight/
+    // WaterGeom）。
+    for gone in ["增补四未决①", "增补四 L：'S' 三档", "增补四 M：展开序钉"] {
+        assert!(
+            !GEOSET_UNSUPPORTED.iter().any(|v| v.evidence().contains(gone)),
+            "已销案项残留：{gone}"
+        );
+    }
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 13);
 }

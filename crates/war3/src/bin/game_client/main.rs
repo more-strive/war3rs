@@ -111,7 +111,10 @@ use war3::render::terrain_geoset::{
     TerrainGeoset,
 };
 use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
-use war3::render::terrain_geoset_source::corner_grid_from_w3e;
+use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
+/// 层号上限（ctx+0x988 写方不在档=声明入参；w43①——三图域内 cap≥图内
+/// 最大层不敏感，探针 e0300-band2-consume-probe 钉值）。
+const LAYER_CAP_DECLARED: u8 = 15;
 use war3::render::terrain_mesh::TileLayout;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::wgpu;
@@ -1041,12 +1044,14 @@ struct GeosetFaceCpu {
 
 /// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
 ///
-/// 声明输入（注册表口径，E-0300 增补四未闭域）：特殊格=∅〔谓词链
-/// `SpecialCellPredicate` 沿留〕、变体旗=全 false〔`TileVariantFlagSource`
-/// 沿留〕、P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=
-/// w3e tileset_ids 序〔`TileTableLetterPath` 对合沿留〕。cliff/water 角
-/// 高 nibble=普通角形（装载钳制+FUN_6f741980 终段 0xe0 支；重建支=
-/// `CliffWaterNibbleRebuild` 沿留）。
+/// 声明输入（注册表口径，E-0300 增补五后）：特殊格=∅〔谓词链
+/// `SpecialCellPredicate` 沿留〕、变体旗=载荷宽>高〔w43① 契约 5：比较式
+/// `(out_EDX>out_stack)` 布尔面；出参数值命名沿留——宽/高假说，推断标注〕、
+/// P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=双路径装载
+/// 〔w43① 契约 3：flag==0 字母路径收集序+自动判选+对合断言；≠0 逐 id 序〕、
+/// layer_cap=15〔ctx+0x988 写方不在档=显式入参；三图域内不敏感〕。cliff/water
+/// 角高 nibble=普通角形（装载钳制+FUN_6f741980 终段 0xe0 支；重建支=
+/// `CliffWaterNibbleRebuild` 沿留——w43① 契约 2 停落）。
 fn build_geoset_cpu(
     terrain: &TerrainFace,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
@@ -1060,14 +1065,36 @@ fn build_geoset_cpu(
         origin,
         data.tileset_ids.len(),
         &data.tiles,
+        LAYER_CAP_DECLARED,
     )
     .map_err(|e| format!("corner grid: {e}"))?;
-    let tiles: Vec<GroundTileRow> = data
-        .tileset_ids
+    // tile 表（w43① 契约 3：FUN_6f733230 双路径）。
+    let slk = read(war3::render::terrain_art::TERRAIN_SLK_PATH)
+        .map_err(|e| format!("Terrain.slk 读取失败：{e}"))?;
+    let table_ids = tile_table_ids(
+        data.tileset_flag,
+        data.tileset_letter,
+        &data.tileset_ids,
+        &slk,
+    )
+    .map_err(|e| format!("tile table: {e}"))?;
+    let asm = TerrainTextureAssembly::from_reader(data, read);
+    let errs = asm.errors();
+    if !errs.is_empty() {
+        return Err(format!("tile textures incomplete: {errs:?}"));
+    }
+    let payloads = asm.uploadable();
+    // 变体旗（w43① 契约 5）：出参数值命名沿留——按载荷宽>高推导（推断
+    // 标注：tile 纹理 512×256 宽>高 ⇒ 两出参互比为真）。
+    let tiles: Vec<GroundTileRow> = table_ids
         .iter()
-        .map(|&id| GroundTileRow {
+        .enumerate()
+        .map(|(i, &id)| GroundTileRow {
             id,
-            variant_flag: false,
+            variant_flag: payloads
+                .iter()
+                .find(|p| p.slot == i)
+                .is_some_and(|p| p.width > p.height),
         })
         .collect();
     let cells = (data.width - 1) as usize * (data.height - 1) as usize;
@@ -1078,12 +1105,6 @@ fn build_geoset_cpu(
         uv_shift: 0,
     })
     .map_err(|e| format!("geoset build: {e}"))?;
-    let asm = TerrainTextureAssembly::from_reader(data, read);
-    let errs = asm.errors();
-    if !errs.is_empty() {
-        return Err(format!("tile textures incomplete: {errs:?}"));
-    }
-    let payloads = asm.uploadable();
     Ok(GeosetFaceCpu {
         view: GeosetRasterView {
             origin: [origin.0, origin.1],
@@ -2219,7 +2240,7 @@ fn real_main() -> i32 {
             (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
                 Ok(f) => {
                     println!(
-                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} declared=special0,flagsA,p64",
+                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} declared=special0,flagsW>H,p64,letter-path,cap15",
                         f.geoset.blocks.len(),
                         f.geoset.slots.len(),
                         f.geoset.emissions.len(),

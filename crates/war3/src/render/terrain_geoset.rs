@@ -34,10 +34,14 @@
 //!   ¬cliff 格∧`FUN_6f72cf30`}：bit3 运行期置位方未定位、cliff 格=`FUN_6f72e020`
 //!   （角字符 R/S）依赖 `FUN_6f727010` 返回值（伪码丢失、无 asm，E-0300 M⑸）→
 //!   [`GeosetBuildInput::special_cells`] 为输入；水格支 [`cell_is_water`] 闭合。
-//! - tile 表 `+0xc` 变体旗=`(FUN_6f6fe930() < rec+0x1c)`（`FUN_6f713e90` 体在档
-//!   E-0268 b raw）——两源均未登记；`tileset_flag==0` 字母路径
-//!   `FUN_6f72f640→FUN_6f6d1860/6f6d18d0→FUN_6f73d020` 表序展开未逐 →
-//!   [`GroundTileRow`] 为输入。
+//! - tile 表 `+0xc` 变体旗：比较式=FUN_6f713e90 asm 钉 **`(out_EDX >
+//!   out_stack)` 有符号**（FUN_6f6fe930 两出参互比——增补五 X 勘误
+//!   E-0268 b「出参<param_1」读法）——布尔面已落码（[`tile_variant_flag`]，
+//!   w43①）；**出参数值命名沿留**（=装载对象 +0x18/+0x20，宽/高假说）→
+//!   调用方按语料形态（tile 纹理 512×256 宽>高⇒旗=true，推断标注）供给。
+//!   `tileset_flag==0` 字母路径表内容（FUN_6f72f640→FUN_6f6d1860/6f6d18d0
+//!   同首字母行收集序）+FUN_6f722f80 自动判选+FUN_6f73d020 重映射环对合
+//!   已落码（w43① 契约 3，`terrain_geoset_source::tile_table_ids`）。
 //! - UV 参数 `P=0x40>>(ctx+0x960&0x1f)`，ctx+0x960=`FUN_6f0e4f00()`（体不在档）
 //!   → [`GeosetBuildInput::uv_shift`] 为输入。能力位 `cap=DAT_6fbedf20/28` 在内缩表
 //!   `{1,−1}`×4 下**对 UV 无影响**（索引 `c+(2·cap+(P==0x40))·2` 恒偶偏移，
@@ -85,6 +89,9 @@ pub const FN_BLOCK_BOUNDS: u32 = 0x6f72_5030;
 pub const FN_SLOT_POSITIONS: u32 = 0x6f74_0ac0;
 /// FUN_6f740cb0（条目槽自块级槽按线性格序拷位置/法线）。
 pub const FN_SLOT_COPY: u32 = 0x6f74_0cb0;
+/// FUN_6f740da0（槽填充级联：FUN_6f72a230 尾段逐条目调 FUN_6f740cb0；
+/// 增补五 U 销案 SlotNormalFill=游程槽法线无独立填充体）。
+pub const FN_SLOT_CASCADE: u32 = 0x6f74_0da0;
 /// FUN_6f741610（槽上 GPU：32B/顶点交织+u16 索引）。
 pub const FN_SLOT_UPLOAD: u32 = 0x6f74_1610;
 /// FUN_6f718400（块级 UV+块级索引+cliff 节点 UV）。
@@ -130,31 +137,29 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 
 /// W3 消费面的未闭合缝（每项=一处证据洞；绘制/取值不实现、不猜）。
 ///
-/// 2026-11-24 w42 第②轮按 E-0300 增补四（K/L/M/N/O+未决 1..5）重映射：
-/// 销案 2（LowCliffCornerKind/FmtApplication）、改述 5、新增 4（增补四未决
-/// 1..4）、保留 8——见各变体文档与 `evidence/summaries/e0300-w3-contract-bands.txt`。
+/// 2026-11-25 w43① 按 E-0300 增补五（判定总览：销案 4/改述 7/核 6）重映射：
+/// 销案 4（SlotNormalFill/TileTableLetterPath/CliffTypeHeight/WaterGeom——
+/// 落码销案或判读销案）、改述剩余 9、核 4 不变——见各变体文档与
+/// `evidence/summaries/e0300-band2-nines.txt`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
-    /// 角记录 +8 高 nibble 的 cliff/water 角重建链（E-0300 增补四 K：判别
-    /// 体 FUN_6f72e390/6f72e210/6f72e290/6f7262b0+写方 FUN_6f741980 分支表
-    /// asm **已钉**；余洞=①重建为**序依赖扫描**〔水支 FUN_6f725350 读已重建
-    /// 邻角 rec+8 高 nibble〕②ref 行 fourCC=`FUN_6f6c8280` 列映射未证——
-    /// CliffTypes.slk 12 列序与 CCliffDB 字段名表（field5=groundTile/
-    /// field6=upperTile，零桥 PE 直读钉值）在案、行+0x1c/+0x20↔列对合缺一环）。
+    /// 角记录 +8 高 nibble 的 cliff/water 角重建链（E-0300 增补五 W 改述）：
+    /// 判别体+写方 FUN_6f741980 分支表 asm 钉；FUN_6f6c8280 列映射闭
+    /// （字段号=6−(col≠0)）。余洞=①重建为**序依赖扫描**〔水支
+    /// FUN_6f725350 读已重建邻角 rec+8 高 nibble〕②ref 行 fourCC 列映射
+    /// **契约文字与 asm 反写**（w43① 停下登记：col=1→field5=groundTile、
+    /// +0x1c=groundTile，upperTile 空/`_` 回落 groundTile——四处互证）③
+    /// 行 +0x24 组合路径依赖 FUN_6f17c1a0/6f6deb20 体不在档。
     CliffWaterNibbleRebuild,
-    /// rec+0xc bit3「无地面门」的**运行期**置位方未定位（装载态 bit3=0 有据：
-    /// `FUN_6f73d9f0` 构造对块内各角 `&=0xd6` 清位——E-0300 J6）。
+    /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
+    /// 静态侧无写方可取——运行期不追）。
     NoGroundGateWriter,
-    /// tile 表字母路径的**表内容↔w3e nibble 对合**未逐（E-0300 增补四 M：
-    /// FUN_6f72f640→FUN_6f6d1860 行首字母扫→FUN_6f6d18d0 同首字母 4CC 收集
-    /// 展开序已钉；Terrain.slk 行序→ctx+0xf4 表内容与 w3e tileset_ids 序的
-    /// 对合〔编辑器下标域〕未证）。
-    TileTableLetterPath,
-    /// tile 表 +0xc 变体旗取值源（`FUN_6f713e90`：`FUN_6f6fe930()<rec+0x1c`；
-    /// 增补四 M：6f6fe930=纹理对解析器判读在档——**返回值数值语义**未证）。
+    /// tile 表 +0xc 变体旗取值源（E-0300 增补五 X 改述）：比较式 asm 钉=
+    /// `(out_EDX>out_stack)` 有符号（布尔面已落码 w43①）；余=**出参数值
+    /// 命名**（=装载对象 +0x18/+0x20，宽/高假说未 asm 命名）。
     TileVariantFlagSource,
-    /// UV 参数 P 的运行期值（ctx+0x960=`FUN_6f0e4f00()`；增补四 N：getter
-    /// 体级闭=设备 +0xd4 mip 钳制域 7B thiscall——**运行期取值**未证）。
+    /// UV 参数 P 的运行期值（E-0300 增补五⑧ 核：ctx+0x960=设备 +0xd4
+    /// mip 钳制域 getter 体级闭——运行期取值不追）。
     UvParamRuntime,
     /// conv≠0 索引转换支（`FUN_6f705120` ECX=3）。
     ConvPath,
@@ -162,33 +167,28 @@ pub enum GeosetUnsupported {
     SortedListPath,
     /// 内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）。
     InlineEntryBand,
-    /// cliff 面+裙边带（`FUN_6f7370a0→FUN_6f736c20/6f736d50`）：CliffModel
-    /// 文件体→节点生成方未逐（E-0300 M⑷）。
+    /// cliff 面+裙边带（E-0300 增补五 R 改述）：装载池→深拷贝→放置→变换
+    /// →吸附五体链钉；余=**Storm MDL 文件体解析核 FUN_6f749130**（绘制
+    /// 前置=模型文件内容域）。
     CliffBand,
-    /// 水面带（`FUN_6f737620→FUN_6f737500`）：`TerrainModel+0x78` 纹理记录
-    /// 写方未定位（M⑵）+斜坡 CliffModel 节点（M⑷）。
+    /// 水面带（E-0300 增补五 S 改述）：斜坡模型链闭（FUN_6f712950/6f712360/
+    /// 6f715ff0/6f717820）；余=**TerrainModel+0x78 写方**（M⑵ 候选勘误
+    /// 排除=真空洞）+CliffBand 同域。
     WaterBand,
-    /// 层环带（`FUN_6f737960`）：层表 ctx+0x310 装载写方未逐（M⑶）。
+    /// 层环带（E-0300 增补五 T 改述）：结构面全钉+**ctx+0x310=堆指针勘正**
+    /// （0x17c 步条目全字段）；余=**装载写方未定位**（四路负面结论在档；
+    /// 下一向量=ctx+0x964/968/96c 置位方反查+FUN_6f72ee70 上游）。
     LayerRingBand,
-    /// 全加成 z 的 bit1 cliff 角型加成：'H'/'R' 两档在码；**'S' 三档**钉值
-    /// {32,96,64}（E-0300 增补四 L：FUN_6f71cc30 三型映射表 0x6fa59590/5a0）
-    /// 已闭但需 3×3 角字符邻域上下文——`full_z` 单记录形未接（bit2 附加层
-    /// ctx+4 层表装载期域未证同沿留）。
-    CliffTypeHeight,
-    /// 可见块表 ctx+0x114 的逐帧收集序（`FUN_6f721b70`）=运行期态。
+    /// 可见块表 ctx+0x114 的逐帧收集序（`FUN_6f721b70`）=运行期态
+    /// （E-0300 增补五⑧ 核：不追）。
     VisibilityOrder,
-    /// 0x4c 槽**游程槽** +0x24 法线填充方（E-0300 增补四未决①：+0x34 顶点流/
-    /// +0x44 索引=FUN_6f72a230/6f72a590 闭；块级槽法线=FUN_6f740ac0 闭）。
-    SlotNormalFill,
-    /// 层表条目 +0x154（fmt 值）/+0x158（EDX 值）写方（层装载侧；E-0300
-    /// 增补四未决②）。
+    /// 层表条目 +0x154（fmt 值）/+0x158（EDX 值）写方（E-0300 增补五 T
+    /// 同面：层装载侧未定位）。
     LayerTableLoad,
-    /// 绑定块 b08（device+0x38c）语义与读者；DAT_6fb6a4f4 旗标写方（六站在
-    /// 0x6f6e/0x6f6ec 带；E-0300 增补四未决③）。
+    /// 绑定块 b08（E-0300 增补五 X 改述）：DAT_6fb6a4f4 写方闭（FUN_6f6fe9e0
+    /// setter=注册表路径纹理装载开关）；余=**b08 读者体 FUN_6f0c44a0**
+    /// （反编译 invalid_request=未取得）。
     BindBlockB08,
-    /// FUN_6f712950（水几何）判读；FUN_6f72a230 内 6f720b00/6f729b80 细节
-    /// （E-0300 增补四未决④）。
-    WaterGeom,
 }
 
 impl GeosetUnsupported {
@@ -196,32 +196,34 @@ impl GeosetUnsupported {
     pub fn evidence(self) -> &'static str {
         match self {
             Self::CliffWaterNibbleRebuild => {
-                "E-0300 增补四 K：FUN_6f741980 分支表 asm+分类体全钉；余洞=序依赖重建+FUN_6f6c8280 列映射"
+                "E-0300 增补五 W：列映射闭=FUN_6f6c8280 asm；余=序依赖扫描+契约 2 反写停落（6f17c1a0/6f6deb20 不在档）"
             }
             Self::NoGroundGateWriter => {
-                "E-0300 J6/增补四：rec+0xc bit3 运行期置位方（装载态=构造清 0xd6 有据）"
+                "E-0300 增补五⑧：rec+0xc bit3 运行期置位方（静态无写方=不追；装载态=构造清 0xd6 有据）"
             }
-            Self::TileTableLetterPath => "E-0300 增补四 M：展开序钉；表内容↔w3e nibble 对合未逐",
             Self::TileVariantFlagSource => {
-                "E-0268 b raw FUN_6f713e90：+0xc=(FUN_6f6fe930()<rec+0x1c)；6f6fe930=纹理对解析器（M），返回值数值语义未证"
+                "E-0300 增补五 X：+0xc=(out_EDX>out_stack) 有符号（布尔面已落码）；余=出参数值命名（+0x18/+0x20）"
             }
             Self::UvParamRuntime => {
-                "E-0300 增补四 N：ctx+0x960=设备 +0xd4 getter（7B）——运行期取值未证"
+                "E-0300 增补五⑧：ctx+0x960=设备 +0xd4 getter（7B）——运行期取值不追"
             }
             Self::ConvPath => "E-0268 面①：FUN_6f705120 conv 支（ECX=3 条带展开）",
             Self::SortedListPath => "E-0300 事实⑥/J7：DAT_6fb6a624≠0→FUN_6f73de70 清单走查",
             Self::InlineEntryBand => "E-0300 L10：FUN_6f73ee20（ctx+0x970&0x400）",
-            Self::CliffBand => "E-0300 L8/M⑷：CliffModel 节点生成（FUN_6f748610/6f73e130/6f714650）",
-            Self::WaterBand => "E-0300 L9/M⑵⑷：TerrainModel+0x78 写方+斜坡 CliffModel",
-            Self::LayerRingBand => "E-0300 L11/M⑶：层表 ctx+0x310（0x17c 步）装载写方",
-            Self::CliffTypeHeight => {
-                "E-0300 增补四 L：'S' 三档钉值 {32,96,64}；full_z 单记录形未接 3×3 邻域+bit2 附加层沿留"
+            Self::CliffBand => {
+                "E-0300 增补五 R：五体链钉（6f748c90/6f749a00/6f742080/6f73e130/6f714650）；余=Storm MDL 解析核 6f749130"
             }
-            Self::VisibilityOrder => "E-0300 J5：FUN_6f721b70 可见块收集（ctx+0x114）",
-            Self::SlotNormalFill => "E-0300 增补四未决①：0x4c 游程槽 +0x24 法线填充方",
-            Self::LayerTableLoad => "E-0300 增补四未决②：层表条目 +0x154/+0x158 写方",
-            Self::BindBlockB08 => "E-0300 增补四未决③：b08 语义+DAT_6fb6a4f4 写方",
-            Self::WaterGeom => "E-0300 增补四未决④：FUN_6f712950 判读+6f720b00/6f729b80 细节",
+            Self::WaterBand => {
+                "E-0300 增补五 S：斜坡链闭；余=TerrainModel+0x78 写方（M⑵ 候选勘误排除=真空洞）"
+            }
+            Self::LayerRingBand => {
+                "E-0300 增补五 T：结构面全钉+ctx+0x310=堆指针勘正；余=装载写方未定位（四路负面结论）"
+            }
+            Self::VisibilityOrder => "E-0300 增补五⑧：FUN_6f721b70 可见块逐帧收集（ctx+0x114）=运行期态不追",
+            Self::LayerTableLoad => "E-0300 增补五 T：层表条目 0x17c 全字段钉；余=+0x154/+0x158 装载写方",
+            Self::BindBlockB08 => {
+                "E-0300 增补五 X：DAT_6fb6a4f4 写方闭（6f6fe9e0 setter）；余=b08 读者 6f0c44a0（invalid_request）"
+            }
         }
     }
 }
@@ -230,7 +232,6 @@ impl GeosetUnsupported {
 pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::CliffWaterNibbleRebuild,
     GeosetUnsupported::NoGroundGateWriter,
-    GeosetUnsupported::TileTableLetterPath,
     GeosetUnsupported::TileVariantFlagSource,
     GeosetUnsupported::UvParamRuntime,
     GeosetUnsupported::ConvPath,
@@ -239,12 +240,9 @@ pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::CliffBand,
     GeosetUnsupported::WaterBand,
     GeosetUnsupported::LayerRingBand,
-    GeosetUnsupported::CliffTypeHeight,
     GeosetUnsupported::VisibilityOrder,
-    GeosetUnsupported::SlotNormalFill,
     GeosetUnsupported::LayerTableLoad,
     GeosetUnsupported::BindBlockB08,
-    GeosetUnsupported::WaterGeom,
 ];
 
 // ── 输入域 ──
@@ -357,13 +355,25 @@ impl CornerGrid {
 }
 
 /// 地面 tile 表一行（ctx+0xf4[0x10 步]{+0 id,+4 纹理对象,+0xc 变体旗}；
-/// 表序=下标空间——字母路径/逐 id 路径的展开未证，由调用方给定）。
+/// 表序=下标空间——w43① 起双路径装载落码 `terrain_geoset_source::
+/// tile_table_ids`（字母路径收集序/逐 id 序），旗由调用方按语料形态供给）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GroundTileRow {
     /// tile id（4 字符）。
     pub id: [u8; 4],
-    /// +0xc 变体旗（`FUN_6f713e90`：`FUN_6f6fe930()<rec+0x1c`——取值源未证）。
+    /// +0xc 变体旗（FUN_6f713e90 asm：`(out_EDX>out_stack)` 有符号互比——
+    /// 布尔面见 [`tile_variant_flag`]；出参数值命名沿留，调用方按语料
+    /// 形态推导=推断标注）。
     pub variant_flag: bool,
+}
+
+/// FUN_6f713e90 比较式（asm 钉，w43① 契约 5）：`FUN_6f6fe930` 的 EDX 出参
+/// 就地覆写 param_1 槽（`[EBP+8]`）、栈出参（`[EBP−4]`）→
+/// `CMP [EBP+8],[EBP−4]; SETG` ⇒ 旗=**(out_EDX > out_stack) 有符号**。
+///
+/// 出参=装载对象 +0x18/+0x20（数值命名沿留——宽/高假说未 asm 命名）。
+pub fn tile_variant_flag(out_edx: i32, out_stack: i32) -> bool {
+    out_edx > out_stack
 }
 
 /// CellInfo 纹理对象身份（FUN_6f729b80 的 `+8`：行唯一纹理对象；越界=纯色）。
@@ -599,6 +609,26 @@ impl SlotGeoset {
         }
         out
     }
+}
+
+/// FUN_6f740cb0（条目槽拷贝体，w43① 契约 1 落码）：门=块级槽≠−1∧条目槽
+/// ≠−1（本模型槽号恒有=门恒真；引擎 −1 检查保留为文档）；外环 i=count−1..0、
+/// 内环 c=3..0——条目槽顶点 `4i+c` ← 块级槽顶点 `4·linear[i]+c`（12B 位置
+/// +12B 法线；倒序遍历与正序数据面等价）。返回 `(positions, normals)`。
+pub fn entry_slot_copy(
+    block_slot: &SlotGeoset,
+    linear: &[u32],
+) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+    let n = linear.len();
+    let mut positions = vec![[0.0f32; 3]; n * 4];
+    let mut normals = vec![[0.0f32; 3]; n * 4];
+    for i in (0..n).rev() {
+        let src = linear[i] as usize * 4;
+        let dst = i * 4;
+        positions[dst..dst + 4].copy_from_slice(&block_slot.positions[src..src + 4]);
+        normals[dst..dst + 4].copy_from_slice(&block_slot.normals[src..src + 4]);
+    }
+    (positions, normals)
 }
 
 /// FUN_6f740ac0（块级槽位置/法线）：逐格（y 外环 x 内环）×四角（dx/dy 表）→
@@ -885,8 +915,10 @@ impl TerrainGeoset {
 /// `FUN_6f718400` 同批）＋发射清单（`FUN_6f7376e0`/`FUN_6f737860`）。
 ///
 /// 逐块：块级槽（分配+整矩形索引+位置/法线+块级 UV/索引）→4×4 窗 CellInfo
-/// 收集→qsort→按纹理连续相等分组→逐游程 `FUN_6f72a590`（线性序/索引/UV）+
-/// `FUN_6f740cb0`（自块级槽拷位置/法线）→`FUN_6f737860` 发射（首条目 fmt=0）。
+/// 收集→qsort→按纹理连续相等分组→逐游程 `FUN_6f72a590`（线性序/索引/UV；
+/// **位置/法线零填**）→块尾 `FUN_6f740da0` 级联（逐条目 `FUN_6f740cb0`
+/// 自块级槽拷位置/法线——w43① 契约 1 重排对齐引擎序）→`FUN_6f737860`
+/// 发射（首条目 fmt=0）。
 pub fn build_terrain_geoset(
     input: &GeosetBuildInput<'_>,
 ) -> Result<TerrainGeoset, GeosetBuildError> {
@@ -966,14 +998,6 @@ pub fn build_terrain_geoset(
                         slot.uvs[k * 4 + kk] = [uv_u(p, item.flags, dx), uv_v(p, item.flags, dy)];
                     }
                 }
-                // FUN_6f740cb0：条目槽顶点 j·4+c ← 块级槽顶点 linear[j]·4+c。
-                for (j, &lin) in linear.iter().enumerate() {
-                    let src = lin as usize * 4;
-                    let dst = j * 4;
-                    slot.positions[dst..dst + 4]
-                        .copy_from_slice(&block_slot.positions[src..src + 4]);
-                    slot.normals[dst..dst + 4].copy_from_slice(&block_slot.normals[src..src + 4]);
-                }
                 let slot_no = out.slots.len() as u32;
                 out.slots.push(slot);
                 entries.push(GeosetEntry {
@@ -985,6 +1009,16 @@ pub fn build_terrain_geoset(
                 });
             }
             out.slots[block_slot_no as usize] = block_slot;
+            // FUN_6f740da0 级联（w43① 契约 1）：逐游程条目 FUN_6f740cb0——
+            // 条目槽位置/法线=块级槽（FUN_6f740ac0 产）按线格序拷贝；内联
+            // 条目带=InlineEntryBand 不产。
+            for e in &entries {
+                let (positions, normals) =
+                    entry_slot_copy(&out.slots[block_slot_no as usize], &e.linear);
+                let slot = &mut out.slots[e.slot as usize];
+                slot.positions = positions;
+                slot.normals = normals;
+            }
             // FUN_6f737860：逐条目 FUN_6f7377b0(fmt=(i≠0)?2:0, flush=1)。
             let block_no = out.blocks.len() as u32;
             for (entry_no, e) in entries.iter().enumerate() {
@@ -1477,21 +1511,33 @@ mod tests {
         );
     }
 
-    /// Unsupported 注册表全量+证据指针非空（w42 第②轮重映射后 17 项）。
+    /// Unsupported 注册表全量+证据指针非空（w43① 增补五重映射后 13 项）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 17);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 13);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::CliffBand));
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::WaterBand));
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerRingBand));
-        // w42 第②轮新增（增补四未决 1..4）。
-        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::SlotNormalFill));
+        // w43① 增补五销案项不再在册（SlotNormalFill/TileTableLetterPath/
+        // CliffTypeHeight/WaterGeom）。
+        for gone in [
+            "增补四未决①",
+            "增补四未决②",
+            "增补四未决③",
+            "增补四未决④",
+            "增补四 L：'S' 三档",
+            "增补四 M：展开序钉",
+        ] {
+            assert!(
+                !GEOSET_UNSUPPORTED.iter().any(|v| v.evidence().contains(gone)),
+                "已销案项残留：{gone}"
+            );
+        }
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerTableLoad));
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::BindBlockB08));
-        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::WaterGeom));
     }
 
     /// 8×8 角点（7×7 格=2×2 块，末块 3×3）合成构建：游程分组/线性序/索引/UV/

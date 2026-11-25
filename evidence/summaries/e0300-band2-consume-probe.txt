@@ -1,0 +1,79 @@
+# e0300-band2-consume-probe（W3 第二批消费窗·三图预期值机械生成）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准核对=OK）
+# Terrain.slk effective=War3Patch.mpq size=50162 sha256=ea046ed80be44c984917b0a284fe91144d57e40083ecfcf847c510b3d44cd3ce rows=177
+# CliffTypes.slk effective=War3x.mpq size=7573 sha256=200d75101bb0eaea4853d9f34df27c65e00513eb42af5fb11908dfd74eefa999 rows=36
+
+== (2)BootyBay.w3m ==
+w3e size=131116 sha256=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d ver=11 letter=L flag=0 193x97 origin=(-12544.0, -6400.0)
+ground_ids=Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd
+ref_ids=CLdi,CLgr
+letter_path=Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd
+letter_path==ground_ids: True
+auto_select letter=L argmax_group_row=0 legal=True
+remap_ring_identity: True
+cliff_refset(groundTile in table)=CLdi,CLgr
+refset==ref_ids: True
+tex Ldrt 512x256 flag=True (war3.mpq)
+tex Ldro 512x256 flag=True (war3.mpq)
+tex Ldrg 512x256 flag=True (war3.mpq)
+tex Lrok 512x256 flag=True (war3.mpq)
+tex Lgrs 512x256 flag=True (war3.mpq)
+tex Lgrd 512x256 flag=True (war3.mpq)
+variant_flag_true_count=6
+corner_chars={'A': 18438, 'B': 4, 'H': 64, 'L': 122, 'R': 93}
+corner_addenda={0.0: 18628, 64.0: 93}
+corner_stype={}
+cliff_corners=279 max_level=8
+addenda_cap=maxlevel(8): {0.0: 18628, 64.0: 93}
+
+== (12)IceCrown.w3m ==
+w3e size=260816 sha256=f2bb832ff7d2cd55bc4797fc438651d479279cba2909b240484cf0c153bab9f8 ver=11 letter=N flag=0 193x193 origin=(-12288.0, -12288.0)
+ground_ids=Ndrt,Ndrd,Nrck,Ngrs,Nice,Nsnw,Nsnr
+ref_ids=CNdi,CNsn
+letter_path=Ndrt,Ndrd,Nrck,Ngrs,Nice,Nsnw,Nsnr
+letter_path==ground_ids: True
+auto_select letter=N argmax_group_row=41 legal=True
+remap_ring_identity: True
+cliff_refset(groundTile in table)=CNdi,CNsn
+refset==ref_ids: True
+tex Ndrt 512x256 flag=True (war3.mpq)
+tex Ndrd 256x256 flag=False (war3.mpq)
+tex Nrck 512x256 flag=True (war3.mpq)
+tex Ngrs 512x256 flag=True (war3.mpq)
+tex Nice 512x256 flag=True (war3.mpq)
+tex Nsnw 512x256 flag=True (war3.mpq)
+tex Nsnr 256x256 flag=False (war3.mpq)
+variant_flag_true_count=5
+corner_chars={'A': 37249}
+corner_addenda={0.0: 37249}
+corner_stype={}
+cliff_corners=0 max_level=4
+addenda_cap=maxlevel(4): {0.0: 37249}
+
+== (3)Forestwalk.w3m ==
+w3e size=181524 sha256=47cf8fdbbef59718ce947d562f1f684aaeaece4c0893b91ccad9a7b3a5dddef3 ver=11 letter=A flag=0 161x161 origin=(-10240.0, -10240.0)
+ground_ids=Adrt,Adrd,Agrs,Arck,Agrd,Avin,Adrg,Alvd
+ref_ids=CAgr,CAdi
+letter_path=Adrt,Adrd,Agrs,Arck,Agrd,Avin,Adrg,Alvd
+letter_path==ground_ids: True
+auto_select letter=A argmax_group_row=26 legal=True
+remap_ring_identity: True
+cliff_refset(groundTile in table)=CAgr,CAdi
+refset==ref_ids: True
+tex Adrt 512x256 flag=True (war3.mpq)
+tex Adrd 256x256 flag=False (war3.mpq)
+tex Agrs 512x256 flag=True (war3.mpq)
+tex Arck 512x256 flag=True (war3.mpq)
+tex Agrd 512x256 flag=True (war3.mpq)
+tex Avin 256x256 flag=False (war3.mpq)
+tex Adrg 256x256 flag=False (war3.mpq)
+tex Alvd 256x256 flag=False (war3.mpq)
+variant_flag_true_count=4
+corner_chars={'A': 38, 'B': 25866, 'L': 17}
+corner_addenda={0.0: 25921}
+corner_stype={}
+cliff_corners=17 max_level=2
+addenda_cap=maxlevel(2): {0.0: 25921}
+
+# probe_output_sha256=a72414d59a838faf7fc17bc1d812c9d4109fb6f22a30eea5b21f75f6ef1375b9
+
