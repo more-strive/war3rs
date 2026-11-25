@@ -1584,3 +1584,4 @@
   拦住；确认 w43a 自落 030bc9de（消费刀完整成品）后按纪律干净退场。细节入
   `.zcode/plans/menu-evidence45-20261125.md` 卷入实录节。护栏教训=对切 amend 的 CAS 前置
   校验须先于 blob 构造。
+- 第 45 轮补刀（收班后静态穷尽，同日）：Q6 唯一静洞升级=注册站 FUN_6f12a6a0 全镜像可达面双零（procedure_callers ∅+地址字节 `a0 a6 12 6f` 三段扫描 ∅，0x6f000000-0x6fe00000）；**xrefs 通道带内不可信对照在案**（对已知直呼 1263c0←a6a0 也返 0，f 发负结果作废）——负结论只认 procedure_callers+search_bytes 双已证工具；静态穷尽，运行期探针=唯一剩余通道。3 job 入档（f/g/h），e0303.md 增补节。

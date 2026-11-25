@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0303 补刀（Q6 唯一静洞的剩余搜索空间）：procedure_callers 对 FUN_6f12a6a0/FUN_6f0ef590 空（E-0285④ 族），本 job 走 xrefs（含数据引用=函数指针表项/地址取用）+指针字节扫描（a0 a6 12 6f 在 rdata/data 带与 0x6f12 带本域）。命中→定位注册带宿主→追 EDX/fmt 实值；全空→负结论升级为『xrefs+指针扫描级』。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f12a6a0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0ef590" } },
+    { "tool": "search_bytes", "args": { "pattern": "a0 a6 12 6f", "start": "0x6f930000", "end": "0x6fc70000", "limit": 200 } },
+    { "tool": "search_bytes", "args": { "pattern": "a0 a6 12 6f", "start": "0x6f120000", "end": "0x6f140000", "limit": 200 } }
+  ]
+}

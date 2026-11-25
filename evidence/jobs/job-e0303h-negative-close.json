@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0303 补刀三（负结论闭界）：①read_bytes 0x6f12a6a0 前 16B（入口 prologue——供内联副本字节扫描用）；②镜像尾段指针扫描 0x6fc70000-0x6fe00000（f/g 发并集=0x6f000000-0x6fc70000，补尾段闭界）；③prologue 前 8B 全 .text 扫描（命中=内联副本/-thunk 候选——a6a0 可达机制的候选解释）。注：g 发对照证明 xrefs 工具在本带返回恒空（对已知直呼 1263c0←a6a0 也返 0）=不可信，负结论只认 procedure_callers（E-0290 已证可用）+search_bytes（裸字节扫描可用）。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f12a6a0", "length": 16 } },
+    { "tool": "search_bytes", "args": { "pattern": "a0 a6 12 6f", "start": "0x6fc70000", "end": "0x6fe00000", "limit": 200 } }
+  ]
+}

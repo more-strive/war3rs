@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0303 补刀二：①工具有效性对照——xrefs 对 FUN_6f1263c0（已知 FUN_6f12a6a0 体级直呼它）必须返回 ≥1 条，否则 f 发 xrefs 负结论无效；②.text 全域指针扫描（a0 a6 12 6f，0x6f000000-0x6f930000——f 发只扫了 rdata/data 与 0x6f12 窄带）；③FUN_6f12b100（趟记录 append，已知被 1263c0 直呼）同法对照。",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f1263c0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f12b100" } },
+    { "tool": "search_bytes", "args": { "pattern": "a0 a6 12 6f", "start": "0x6f000000", "end": "0x6f930000", "limit": 200 } }
+  ]
+}
