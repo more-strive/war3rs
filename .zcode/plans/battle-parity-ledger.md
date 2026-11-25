@@ -783,3 +783,46 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   作命名——无证据；库内伪码显示它是类型校验的单位引用获取体（是 CUnit 则写出参并加引用）。行为转录不受影响，
   命名与建模勘正归 R31。另：四虚槽目标体地址已在库（vtable dump a6m9，四体=6f47b870/6f47b4d0/6f47b4a0/
   6f47b4f0），R32 登记后取体。
+
+
+## R31（2026-11-25 写码窗：效果装配族五体转录+6f1b9690 命名勘正；纯消费零新 job）
+
+- 目标：闭 R30 沿留「e0257k #4..#8 五体 asm 在库未转录」+注记六自查勘误①；任务档
+  `battle-r31-attack-assembly-20261125.md`（契约 C1..C6+验收 V1..V5）。
+- 证据（全在库，零新 job）：e0257k #3 batch items[0..4] 伪码+#4..#8 asm（B′/88b0/3fa750/66edb0/
+  038ae0）；e0257k #2 公共尾 asm；e0211r #8 6f037350 asm（ev-r2h #7 同文复核）；e0250-d1 dump
+  6f0529d0 软浮点加 asm；6f1b9690 伪码（parallel-ev-damage #0 items[7]）；Execute 站实参形=
+  `evidence/parsers/_dump/e0257-atk/6f476f80.txt` case3/c8 0x200 置位支（B′ 三坐标外部源
+  FUN_6f67ef60()+0x38/+0x40+`&param_1` 现值）。
+- 落码（`attack_chain.rs`）：①`effect_base_b_prime`（B′ 五写+尾）；②`missile_art_6f3f88b0`
+  （主/回退表+count 门+CMOVC 夹取）；③`record_entry_3fa750`（JS 负界/惰建 6f68edf0 journal 行/
+  三门/0x68 步长条目）；④`coords_66edb0`（6f66ed10→v={D81d4,D81d4,D81d8}→vt+0xb8→vt+0x1c(&h)→
+  6f8826f0→6f4df530 12B→6f669be0 附件点→三分量 `soft_add` 真算）；⑤`owner_fallback_038ae0`+
+  `resolve_6f037350`（主/副表界/tag==-2/[+0x18] 校验→lga+ 门→[+0x30]/[+0x20]/[+0x54] 链）；⑥公共尾
+  EDX=p2∨88b0(0)（asm 0x6f3f6d1f 直证——R27 publish_string_edx 显式域撤销）；`EffectAssemblyUnsupported`
+  收窄至 PublishOwnerFaceMissing；陈旧注释（:25/:1173/:1207/:1251/:1272/:1300 等「库内无体」）改正。
+- 落码（`attack_gate_hosts.rs`，行为不变）：FN_ERROR_OBJECT→FN_UNIT_REF_ACQUIRE；新增
+  `unit_ref_acquire_6f1b9690` 转录（伪码；置换式旧值释放支=首句清 0 下死码不建模）；查询体输入面
+  err_obj/err_refcount/err_obj_5c_bit4→unit_is_cunit/unit_refcount（INC 前）/unit_5c_bit4；
+  AttackQueryOp 三事件与报告字段中性命名；早退域注释重述。
+- oracle：`x86emu_r31`（并入七 listing+新指令 SAR/SHR/SHL·CL/CDQ/IMUL/MOVQ；软加真解释+NLZ 语义钩；
+  6f1b9690 伪码语义钩）。**栈平衡直证**：发布体清 5 参（EDI×2+区₂this+区₁this+区₁r2；Ghidra 6 参含
+  已被 vt+0x2cc RET 0x4 清掉的 r1=渲染多算）；**LCG 勘误**=首版生成器 1103515245 系错（Rust/r30 均为
+  1664525 系 `(next>>8)%k`/`>>16&1`），逐样本词数 69484 对拍钉出后重生成全部常量。
+- 验证（隔离 HEAD 树 `.local/r31-verify/`——主树他窗在途 model3d 红挡编译）：attack_chain_e0257_e0247
+  **47/47**（r27 五处重导+r31 新六测）；attack_gate_e0257 **16/16**（H 段 15 向量+随机 4096 重导：
+  words=69484/FNV 0x3ec9b03b）；melee_parity_e2e_b8 3/3；evidence_index_format 5/5；全量见下。
+- 全量：隔离树（提交前基 7d7decaf+本窗增量——本机他窗字体刀前移 main 后重建树重验）war3rs.ps1 test **2922 passed/0 failed/0 ignored**（287 结果块全 ok、退出码 0；testdata 以 Junction 接入隔离树；LNK1104 预热一轮即收敛——独立 target 无竞速；084ad8e8 基首轮=2918/0 同构）。
+- 实录：①主树他窗（字体/菜单窗）在途 8 文件红挡编译——隔离 HEAD 树验证（git archive+五文件叠加，
+  独立 target）；①′本机他窗两次前移 main（7d7decaf→8fd5d2fc）且字体刀把我工作树在途的 EVIDENCE.md
+  E-0257 行卷入其提交（已成 main 事实，本刀不重提）；TRACKS.md 旧基（会回退菜单窗 43/44 轮行）——
+  checkout 新基重放四行、7d7decaf 基重建隔离树全量重验；
+②位型 1/2/3 是次正规非 1.0f/2.0f/3.0f，g9 期望一度写错（软加「对侧直取」臂）；
+  ③heredoc `
+` 被降级两度咬人（gen 脚本改 print() 空行+Write 工具直写）；④隔离/主树 cwd 漂移一轮
+  假红（ndc_z 报错行=主树文件）。详见任务档「实录」。
+- 沿留：无体被调读数显式（6f3fac30/6f322c30/6f68edf0/6f66ed10/6f8826f0/6f4df530/6f669be0/
+  6f67ef60/四虚槽与发布体目标体/两检查/6f63a8d0/6f53b6f0/6f46f440/6f52b590/6f02fbf0）；6f1b9690
+  asm；驻栈字↔param_3..6 对位余半；B′ 惰建缓存写回以 journal 行承载；R29/R30 沿留不变。
+- 下一刀=取证班：四虚槽目标体（a6m9 四体 6f47b870/6f47b4d0/6f47b4a0/6f47b4f0——R32 先登记后取体）
+  与栈清理约定、unit 域写站、门宿主无体被调、6f1b9690 asm。

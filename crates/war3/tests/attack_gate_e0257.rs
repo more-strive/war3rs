@@ -14,7 +14,7 @@
 //! `.zcode/plans/battle-r30-attack-gate-rest-20261124.md`。
 //!
 //! 字序列编码与 oracle `host_words` 同构（逐 u32 小端四字节 FNV-1a）：事件 tag——类型读 1、
-//! 类型常量 2、错误对象 3、记录构造 4、GetOrAdd 5、记录检查 6、低段枚举 7、咨询入口 8、
+//! 类型常量 2、unit 引用获取 3（R31：6f1b9690 中性命名）、记录构造 4、GetOrAdd 5、记录检查 6、低段枚举 7、咨询入口 8、
 //! 效果面读 9、检查一/二 10/11、走查 12、位组装 13、is-derived 14、释放 15、位置提供者 16、
 //! 位置展开 17、门调用站 18（随后 mask,flags,p1..p4,code）。假对象地址与 oracle 同值。
 
@@ -31,8 +31,8 @@ use war3::world_runtime::attack_gate_hosts::{
     ConsultChecks, ContextGateCall, ContextSlotOp, ContextSlotSelectInputs,
     ContextSlotSelectReport, HostGateCall, SnapshotGateInputs, SnapshotGateReport, SnapshotInputs,
     SnapshotOp, SnapshotReport, FN_AGILE_IS_DERIVED, FN_ATTACK_CONTEXT_SNAPSHOT, FN_ATTACK_QUERY,
-    FN_CONTEXT_SLOT_SELECT, FN_ERROR_OBJECT, FN_POSITION_EXPAND, FN_QUERY_TYPE_CONST,
-    FN_RECORD_CHECK, FN_RECORD_GET_OR_ADD, FN_RECORD_NEW, FN_SNAPSHOT_GATE,
+    FN_CONTEXT_SLOT_SELECT, FN_POSITION_EXPAND, FN_QUERY_TYPE_CONST, FN_RECORD_CHECK,
+    FN_RECORD_GET_OR_ADD, FN_RECORD_NEW, FN_SNAPSHOT_GATE, FN_UNIT_REF_ACQUIRE,
 };
 use war3::world_runtime::attack_gate_tail::{
     gate_consult, gate_low_enum, GateCheckCall, GateConsultCall, GateConsultResult,
@@ -46,8 +46,6 @@ use war3::world_runtime::attack_gate_tail::{
 const UNIT: u32 = 0x2000_0000;
 /// param_1 假对象。
 const P1: u32 = 0x2100_0000;
-/// 错误对象假对象。
-const ERROBJ: u32 = 0x2300_0000;
 /// `[0x6fbe4238]` 全局单例（两检查的 ECX）。
 const SINGLETON: u32 = 0x6000_0000;
 /// `vt+0xb8()` 返值（位置提供者）。
@@ -123,9 +121,9 @@ struct Unit {
     record: u32,
     get_or_add: u32,
     rec_check: i32,
-    err_obj: u32,
-    err_refcount: u32,
-    err_obj_5c_bit4: bool,
+    unit_is_cunit: bool,
+    unit_refcount: u32,
+    unit_5c_bit4: bool,
     // 入参与门侧输入
     flags: u32,
     p1: u32,
@@ -159,9 +157,9 @@ impl Default for Unit {
             record: RECORD,
             get_or_add: GET_OR_ADD,
             rec_check: 0,
-            err_obj: 0,
-            err_refcount: 3,
-            err_obj_5c_bit4: false,
+            unit_is_cunit: false,
+            unit_refcount: 3,
+            unit_5c_bit4: false,
             flags: 0,
             p1: 0,
             p1_20: 0,
@@ -213,9 +211,9 @@ impl Unit {
             record: self.record,
             get_or_add: self.get_or_add,
             rec_check: self.rec_check,
-            err_obj: self.err_obj,
-            err_obj_5c_bit4: self.err_obj_5c_bit4,
-            err_refcount: self.err_refcount,
+            unit_is_cunit: self.unit_is_cunit,
+            unit_5c_bit4: self.unit_5c_bit4,
+            unit_refcount: self.unit_refcount,
             walk: self.walk,
             checks: self.checks(),
         }
@@ -306,14 +304,14 @@ fn host_call_words(call: &HostGateCall, walk: i32, result: &AttackGateResult) ->
 }
 
 fn query_words(i: &AttackQueryInputs, r: &AttackQueryReport) -> Vec<u32> {
-    let mut ws = vec![r.code as u32, r.err_refcount];
+    let mut ws = vec![r.code as u32, r.unit_refcount];
     for op in &r.ops {
         match *op {
             AttackQueryOp::TypeRead => ws.extend([1, i.unit]),
             AttackQueryOp::TypeConst { value } => ws.extend([2, value]),
-            AttackQueryOp::ErrorObject { obj } => ws.extend([3, obj]),
-            AttackQueryOp::ErrorRefDec => {}
-            AttackQueryOp::ErrorRelease => ws.extend([15, i.err_obj]),
+            AttackQueryOp::UnitRefAcquire { obj } => ws.extend([3, obj]),
+            AttackQueryOp::UnitRefDec => {}
+            AttackQueryOp::UnitRefRelease => ws.extend([15, i.unit]),
             AttackQueryOp::RecordNew { record } => ws.extend([4, record, 0, 0, 1, 1]),
             AttackQueryOp::GetOrAdd { value } => ws.extend([5, value]),
             AttackQueryOp::RecCheck { value } => ws.extend([6, value as u32]),
@@ -386,7 +384,7 @@ fn r30_anchors() {
     assert_eq!(FN_RECORD_NEW, 0x6f53_b6f0);
     assert_eq!(FN_RECORD_GET_OR_ADD, 0x6f46_f440);
     assert_eq!(FN_RECORD_CHECK, 0x6f52_b590);
-    assert_eq!(FN_ERROR_OBJECT, 0x6f1b_9690);
+    assert_eq!(FN_UNIT_REF_ACQUIRE, 0x6f1b_9690);
 }
 
 // ── A. 低段枚举体 FUN_6f690dd0 ── raw …e0257k… #9（oracle A 段）──────────
@@ -1429,12 +1427,12 @@ const QUERY_Q_WORDS: [&[u32]; 15] = [
         0x55900006, 0x00000000, 0x00000ec0, 0x20000000, 0x00000000, 0x00000000, 0x00000000,
     ],
     &[
-        0x000000aa, 0x00000002, 0x00000001, 0x20000000, 0x00000002, 0x33333333, 0x00000003,
-        0x23000000,
+        0x000000aa, 0x00000003, 0x00000001, 0x20000000, 0x00000002, 0x33333333, 0x00000003,
+        0x20000000,
     ],
     &[
         0x000000a9, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000003,
-        0x23000000, 0x0000000f, 0x23000000,
+        0x20000000, 0x0000000f, 0x20000000,
     ],
     &[
         0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000003,
@@ -2025,30 +2023,30 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
             },
         ),
         (
-            "Q3 早退域：类型≠常量→错误对象路径",
+            "Q3 早退域：类型≠常量→unit 引用获取/减一（3→3 不释放）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
                 type_const: 0x3333_3333,
                 p1: P1,
-                err_obj: ERROBJ,
-                err_refcount: 3,
-                err_obj_5c_bit4: false,
+                unit_is_cunit: true,
+                unit_refcount: 3,
+                unit_5c_bit4: false,
                 ..Unit::default()
             },
         ),
         (
-            "Q4 早退域：param_1==0",
+            "Q4 早退域：param_1==0（引用归零释放+0xa9）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
                 type_const: UNIT_CLASS_TYPE_ID,
                 p1: 0,
-                err_obj: ERROBJ,
-                err_refcount: 1,
-                err_obj_5c_bit4: true,
+                unit_is_cunit: true,
+                unit_refcount: 0,
+                unit_5c_bit4: true,
                 ..Unit::default()
             },
         ),
@@ -2061,7 +2059,6 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
                 type_const: UNIT_CLASS_TYPE_ID,
                 p1: P1,
                 p1_20: 1,
-                err_obj: 0,
                 ..Unit::default()
             },
         ),
@@ -2166,13 +2163,13 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
             },
         ),
         (
-            "Q13 错误对象在位但未走错误路径→不动其引用计数",
+            "Q13 unit 是 CUnit 但未走早退域→不动其引用计数",
             Unit {
                 c24c: 6,
                 flags: 0x800,
-                err_obj: ERROBJ,
-                err_refcount: 3,
-                err_obj_5c_bit4: true,
+                unit_is_cunit: true,
+                unit_refcount: 3,
+                unit_5c_bit4: true,
                 ..Unit::default()
             },
         ),
@@ -2263,22 +2260,23 @@ fn r30_h_query_vectors() {
         (call.p1, call.p2, r.consult.is_none(), r.consulted_470a60),
         (-1, 0, true, false)
     );
-    // 错误对象路径的返回码与引用计数终值（Q3 3→2 不释放；Q4 1→0 释放）。
+    // unit 引用获取路径的返回码与引用计数终值（Q3 3→INC→DEC=3 不释放；
+    // Q4 0→INC→DEC=0 归零释放——6f1b9690 转录形）。
     let q3 = attack_query(&vectors[2].1.query_inputs());
     let q4 = attack_query(&vectors[3].1.query_inputs());
     assert_eq!(
         (
             q3.code,
-            q3.err_refcount,
-            q3.ops.contains(&AttackQueryOp::ErrorRelease)
+            q3.unit_refcount,
+            q3.ops.contains(&AttackQueryOp::UnitRefRelease)
         ),
-        (0xaa, 2, false)
+        (0xaa, 3, false)
     );
     assert_eq!(
         (
             q4.code,
-            q4.err_refcount,
-            q4.ops.contains(&AttackQueryOp::ErrorRelease)
+            q4.unit_refcount,
+            q4.ops.contains(&AttackQueryOp::UnitRefRelease)
         ),
         (0xa9, 0, true)
     );
@@ -2304,9 +2302,9 @@ fn query_specs(n: usize, seed: u32) -> Vec<Unit> {
             let walk = rng.rb() as i32;
             let get_or_add = if rng.rb() != 0 { GET_OR_ADD } else { 0 };
             let rec_check = rng.rb() as i32;
-            let err_obj = if rng.rb() != 0 { ERROBJ } else { 0 };
-            let err_refcount = 1 + rng.rb();
-            let err_obj_5c_bit4 = rng.rb() == 1;
+            let unit_is_cunit = rng.rb() != 0;
+            let unit_refcount = 1 + rng.rb();
+            let unit_5c_bit4 = rng.rb() == 1;
             let f30 = (LETTER_POOL[rng.r(4) as usize] << 24) | (rng.next() & 0x00ff_ffff);
             let c248 = rng.r(256);
             let c24c = rng.next() & 0x07ff_fffe;
@@ -2330,9 +2328,9 @@ fn query_specs(n: usize, seed: u32) -> Vec<Unit> {
                 walk,
                 get_or_add,
                 rec_check,
-                err_obj,
-                err_refcount,
-                err_obj_5c_bit4,
+                unit_is_cunit,
+                unit_refcount,
+                unit_5c_bit4,
                 f30,
                 c248,
                 c24c,
@@ -2365,9 +2363,9 @@ fn r30_h_query_cross_check() {
         words += ws.len();
         h.words(&ws);
     }
-    assert_eq!(words, 70046);
+    assert_eq!(words, 69484);
     assert_eq!(hist.into_iter().collect::<Vec<_>>(), QUERY_HIST.to_vec());
-    assert_eq!(h.0, 0x6023_396f);
+    assert_eq!(h.0, 0x3ec9_b03b);
 }
 
 // ── I. 薄壳 FUN_6f68acb0 ── raw …e0257n… #2（oracle I 段）────────────────

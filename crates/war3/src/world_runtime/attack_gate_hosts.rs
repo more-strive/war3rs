@@ -12,8 +12,10 @@
 //! 直接执行各 listing 的输出——任务档 `.zcode/plans/battle-r30-attack-gate-rest-20261124.md`
 //! 契约 C3..C6。
 //!
-//! 红线：库内无体被调（6f63a8d0/6f53b6f0/6f46f440/6f52b590/6f1b9690/6f02fbf0/6f03b720/
-//! vt+0xb8·0xec·0）以读数显式供给、按地址命名，不发明域语义。
+//! 红线：库内无体被调（6f63a8d0/6f53b6f0/6f46f440/6f52b590/6f02fbf0/6f03b720/
+//! vt+0xb8·0xec·0）以读数显式供给、按地址命名，不发明域语义（6f1b9690=仅伪码
+//! 在库，R31 按 e0257.md 注记六自查勘误① 中性命名转录
+//! [`unit_ref_acquire_6f1b9690`]——是 CUnit 才写出参并加引用）。
 
 use super::attack_exec::{
     attack_bits_assemble, attack_gate, mask_normalize, weapon_card_in_set, weapon_slot_valid,
@@ -42,8 +44,9 @@ pub const FN_RECORD_NEW: u32 = 0x6f53_b6f0;
 pub const FN_RECORD_GET_OR_ADD: u32 = 0x6f46_f440;
 /// 记录检查体 FUN_6f52b590(记录, unit)（体不在库）。
 pub const FN_RECORD_CHECK: u32 = 0x6f52_b590;
-/// 错误对象生成体（体不在库；ECX=出参槽、栈参 unit）。
-pub const FN_ERROR_OBJECT: u32 = 0x6f1b_9690;
+/// 类型校验的单位引用获取体（仅伪码在库无 asm——e0257.md 注记六自查勘误①；
+/// ECX=出参槽、栈参 unit。R31 中性命名转录 [`unit_ref_acquire_6f1b9690`]）。
+pub const FN_UNIT_REF_ACQUIRE: u32 = 0x6f1b_9690;
 
 /// 宿主向门传递的实参：ECX/EDX + 四栈参（被调侧 param_1..4）+ 门对 param_2 对象的
 /// `[+0x60]&1` 读数。
@@ -410,10 +413,50 @@ pub fn attack_context_snapshot(i: &SnapshotInputs) -> SnapshotReport {
 
 // ===== 复合查询体 FUN_6f68abb0 =====
 
+/// 类型校验的单位引用获取体输入（FUN_6f1b9690——仅伪码在库：
+/// `out-…-parallel-ev-damage-20261116_c-apply-rslz.json` #0 items[7]；
+/// ECX=出参槽、栈参 unit）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitRefAcquireInputs {
+    /// 栈参 unit（0=null）。
+    pub unit: u32,
+    /// `FUN_6f02fbf0(unit->vt+0x1c(), FUN_6f667470())` 返值≠0（两体不在库=
+    /// 读数显式；快照体同门 asm 直读类型常量=0x2b773375=`UNIT_CLASS_TYPE_ID`）。
+    pub is_cunit: bool,
+    /// `unit[+4]` 引用计数（INC 前；命中时 +1）。
+    pub refcount: u32,
+}
+
+/// 类型校验的单位引用获取体报告。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitRefAcquireReport {
+    /// `*out` 新值（命中=unit，否则 0——伪码首句即清 0）。
+    pub out: u32,
+    /// `unit[+4]` 终值。
+    pub refcount: u32,
+}
+
+/// FUN_6f1b9690 转录（伪码）：`*out=0`；`unit≠0 ∧ is-derived` → `unit[+4]+=1`、
+/// `*out=unit`。〔伪码另有置换式旧值释放支（`*out≠` 新值时旧对象引用减一、归零
+/// `vt[0]()`）——在首句「`*out=0`」下旧值恒 0、该支不可达=死码，不建模；asm 归
+/// 取证班后如需再勘。〕
+pub fn unit_ref_acquire_6f1b9690(i: &UnitRefAcquireInputs) -> UnitRefAcquireReport {
+    if i.unit != 0 && i.is_cunit {
+        return UnitRefAcquireReport {
+            out: i.unit,
+            refcount: i.refcount.wrapping_add(1),
+        };
+    }
+    UnitRefAcquireReport {
+        out: 0,
+        refcount: i.refcount,
+    }
+}
+
 /// 复合查询体输入。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AttackQueryInputs {
-    /// 自身对象句柄（ECX；单位类时作门 param_2）。
+    /// 自身对象句柄（ECX；单位类时作门 param_2；亦为 6f1b9690 的栈参 unit）。
     pub unit: u32,
     /// 位串域读面（`vt+0x1c()` 返值=`obj_type_id`）。
     pub bits: AttackBitsInputs,
@@ -441,12 +484,14 @@ pub struct AttackQueryInputs {
     pub get_or_add: u32,
     /// `FUN_6f52b590(记录, unit)` 返值。
     pub rec_check: i32,
-    /// `FUN_6f1b9690` 写出的错误对象（0=null）。
-    pub err_obj: u32,
-    /// 错误对象 `[+0x5c] & 0x10`（`0x6f68ac32`）。
-    pub err_obj_5c_bit4: bool,
-    /// 错误对象 `[+4]` 引用计数（DEC 前）。
-    pub err_refcount: u32,
+    /// `FUN_6f1b9690` 的 is-derived 判定读数（unit 是否 CUnit——早退域内
+    /// `*out=unit` 的条件）。
+    pub unit_is_cunit: bool,
+    /// 查询体自身 unit 的 `[+0x5c] & 0x10` 读数（`0x6f68ac32`；6f1b9690 写出
+    /// 的 unit 引用非空时消费）。
+    pub unit_5c_bit4: bool,
+    /// unit `[+4]` 引用计数（6f1b9690 INC 前；早退域尾部 DEC、归零释放）。
+    pub unit_refcount: u32,
     /// 走查体 FUN_6f470a60(ECX=门 param_2) 返值（0xcd 臂）。
     pub walk: i32,
     /// 咨询体两检查侧输入。
@@ -460,12 +505,13 @@ pub enum AttackQueryOp {
     TypeRead,
     /// `FUN_6f63a8d0()`（`0x6f68abdc`）。
     TypeConst { value: u32 },
-    /// `FUN_6f1b9690(&槽, unit)`（`0x6f68ac26`）→错误对象。
-    ErrorObject { obj: u32 },
-    /// 错误对象 `DEC [obj+4]`（`0x6f68ac46`）。
-    ErrorRefDec,
-    /// 错误对象归零释放 `obj->vt[0]()`（`0x6f68ac4d`）。
-    ErrorRelease,
+    /// `FUN_6f1b9690(&槽, unit)`（`0x6f68ac26`）→写出的 unit 引用
+    /// （类型校验通过=*out=unit 且 `[+4]+=1`，否则 0）。
+    UnitRefAcquire { obj: u32 },
+    /// unit 引用 `DEC [obj+4]`（`0x6f68ac46`）。
+    UnitRefDec,
+    /// unit 引用归零释放 `obj->vt[0]()`（`0x6f68ac4d`）。
+    UnitRefRelease,
     /// `FUN_6f53b6f0(0,0,1,1)`（`0x6f68abf7`）。
     RecordNew { record: u32 },
     /// `FUN_6f46f440(param_1, 记录)`（`0x6f68abff`）。
@@ -486,20 +532,23 @@ pub enum AttackQueryOp {
 /// 复合查询体报告。
 #[derive(Debug, Clone, PartialEq)]
 pub struct AttackQueryReport {
-    /// 返回值：门返码，或早退域 0xa9/0xaa。
+    /// 返回值：门返码，或早退域 0xa9/0xaa（域语义未证——不发明）。
     pub code: i32,
-    /// 错误对象 `[+4]` 终值（未走错误对象路径或对象空=0）。
-    pub err_refcount: u32,
+    /// 查询体自身 unit 的 `[+4]` 终值（未走早退域或引用空=0）。
+    pub unit_refcount: u32,
     pub ops: Vec<AttackQueryOp>,
 }
 
 /// 攻击允许复合查询体（FUN_6f68abb0；`ECX=unit`、`EDX=旗`、2 栈参，`RET 0x8`——
-/// raw e0257m #2 asm 逐句转录）。
+/// raw e0257m #2 asm 逐句转录；R31 按 e0257.md 注记六自查勘误① 改 6f1b9690
+/// 命名与输入面——行为不变）。
 ///
 /// 早退域 = `(旗 & 0x800)==0 ∧ [unit+0x20]&1`：`类型 != FUN_6f63a8d0()` ∨ `param_1==0`
-/// ∨ `(param_1+0x20)&1` → 错误对象路径（返 0xa9/0xaa，对象引用计数减一、归零释放）；
-/// 否则 `6f53b6f0(0,0,1,1)`→`6f46f440(param_1, 记录)`：空→0xaa；`6f52b590(记录, unit)`
-/// ==0→0xaa；≠0→主路。主路：`mask=FUN_6f691240(unit)`；单位类 → 门
+/// ∨ `(param_1+0x20)&1` → 6f1b9690 获取查询体自身的 unit 引用（是 CUnit 才写出
+/// 参并加引用），随后该 unit 引用被读 `[+0x5c]&0x10`、引用减一、归零 `vt[0]()`
+/// 释放（返 0xa9/0xaa——**域语义未证**）；否则 `6f53b6f0(0,0,1,1)`→
+/// `6f46f440(param_1, 记录)`：空→0xaa；`6f52b590(记录, unit)`==0→0xaa；≠0→主路。
+/// 主路：`mask=FUN_6f691240(unit)`；单位类 → 门
 /// `(mask, 旗, p1=vt+0xec(), p2=unit, p3=param_1, p4=param_2)`，否则
 /// `(mask, 旗, -1, 0, param_1, param_2)`；门返值即返。
 pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
@@ -512,28 +561,35 @@ pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
         ops.push(AttackQueryOp::TypeConst {
             value: i.type_const,
         });
-        let error_path = i.bits.obj_type_id != i.type_const || i.p1 == 0 || i.p1_20_bit0;
-        if error_path {
-            // 0x6f68ac22..0x6f68ac26。
-            let obj = i.err_obj;
-            ops.push(AttackQueryOp::ErrorObject { obj });
+        let early_path = i.bits.obj_type_id != i.type_const || i.p1 == 0 || i.p1_20_bit0;
+        if early_path {
+            // 0x6f68ac22..0x6f68ac26：6f1b9690(&槽, unit)——类型校验的单位引用获取。
+            let acquired = unit_ref_acquire_6f1b9690(&UnitRefAcquireInputs {
+                unit: i.unit,
+                is_cunit: i.unit_is_cunit,
+                refcount: i.unit_refcount,
+            });
+            let obj = acquired.out;
+            ops.push(AttackQueryOp::UnitRefAcquire { obj });
             let mut code = 0xaa;
-            let mut rc = 0;
-            // 0x6f68ac2b..0x6f68ac3b。
-            if obj != 0 && i.err_obj_5c_bit4 {
+            // 0x6f68ac2b..0x6f68ac3b：unit 引用非空时读 `[+0x5c]&0x10`。
+            if obj != 0 && i.unit_5c_bit4 {
                 code = 0xa9;
             }
-            // 0x6f68ac42..0x6f68ac4d。
-            if obj != 0 {
-                rc = i.err_refcount.wrapping_sub(1);
-                ops.push(AttackQueryOp::ErrorRefDec);
+            // 0x6f68ac42..0x6f68ac4d：引用减一、归零释放。
+            let rc = if obj != 0 {
+                let rc = acquired.refcount.wrapping_sub(1);
+                ops.push(AttackQueryOp::UnitRefDec);
                 if rc == 0 {
-                    ops.push(AttackQueryOp::ErrorRelease);
+                    ops.push(AttackQueryOp::UnitRefRelease);
                 }
-            }
+                rc
+            } else {
+                0
+            };
             return AttackQueryReport {
                 code,
-                err_refcount: rc,
+                unit_refcount: rc,
                 ops,
             };
         }
@@ -551,7 +607,7 @@ pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
             // 0x6f68ac14..0x6f68ac1f。
             return AttackQueryReport {
                 code: 0xaa,
-                err_refcount: 0,
+                unit_refcount: 0,
                 ops,
             };
         }
@@ -584,7 +640,7 @@ pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
     ops.push(AttackQueryOp::Gate { call, result });
     AttackQueryReport {
         code,
-        err_refcount: 0,
+        unit_refcount: 0,
         ops,
     }
 }

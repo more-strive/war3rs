@@ -42,15 +42,17 @@
 
 use war3::entity_store::DeathGateOutcome;
 use war3::world_runtime::attack_chain::{
-    assemble_effect, attack_due_launch, attr_bonus_anchor, begin_decay, death_process,
-    effect_case_slot, effect_publish, effect_tail, execute_attack, resolve_target,
-    AttackChainEvent, AttackChainOp, AttackCycleState, AttackExecuteInputs, AttackOutcome,
-    AttackTargetFace, ChannelId, DeathProcessInputs, DeathProcessOp, DueLaunchOutcome,
-    EffectAssemblyCall, EffectAssemblyInputs, EffectAssemblyPath, EffectAssemblyUnsupported,
-    EffectFieldWrite, EffectObjectAssembly, EffectOwnerVia, EffectPublishInputs,
-    EffectPublishOwner, EffectTailInputs, EffectTailResult, MissInputs, ReArmValues,
-    TargetResolution, TimerObjectPresence, WeaponSlotInputs, APPLY_GATE_SLOT_154, ATTR_BONUS_KEYS,
-    EFFECT_CASE_SLOTS, EXECUTE_CALLERS,
+    assemble_effect, attack_due_launch, attr_bonus_anchor, begin_decay, coords_66edb0,
+    death_process, effect_case_slot, effect_publish, effect_tail, execute_attack,
+    missile_art_6f3f88b0, owner_fallback_038ae0, record_entry_3fa750, resolve_6f037350,
+    resolve_target, AbilityRecordFace, AttackChainEvent, AttackChainOp, AttackCycleState,
+    AttackExecuteInputs, AttackOutcome, AttackTargetFace, ChannelId, DeathProcessInputs,
+    DeathProcessOp, DueLaunchOutcome, EffectAssemblyCall, EffectAssemblyInputs, EffectAssemblyPath,
+    EffectAssemblyUnsupported, EffectFieldWrite, EffectObjectAssembly, EffectOwnerVia,
+    EffectPublishInputs, EffectPublishOwner, EffectTailInputs, EffectTailResult, HandleResolveFace,
+    HandleSlot, MissInputs, MissileArtFace, MissileArtTable, OwnerFallback038ae0,
+    OwnerFallbackObjFace, PublishCoordsInputs, ReArmValues, TargetResolution, TimerObjectPresence,
+    WeaponSlotInputs, APPLY_GATE_SLOT_154, ATTR_BONUS_KEYS, EFFECT_CASE_SLOTS, EXECUTE_CALLERS,
 };
 use war3::world_runtime::attack_exec::{
     ability_chain_any_vt_1a0, attack_bits_assemble, attack_gate, mask_normalize, self_flag_a,
@@ -2768,20 +2770,51 @@ fn w(pairs: &[(u32, u32)]) -> Vec<EffectFieldWrite> {
         .collect()
 }
 
-/// 装配固定输入：target=0x3333、local_48=0x4444、param_1=0x1234、f3fa750=0x5a5a、
-/// vec=(1.0f,2.0f,3.0f)、owner 槽=0x555、DAT_6fbb81d4=0。
+/// 装配固定输入：target=0x3333、local_48=0x4444、param_1=0x1234、记录条目=
+/// 0x5a5a（idx_50=0）、vec=(1.0f,2.0f,3.0f)、owner 槽=0x555、owner 回退面真算
+/// =0x777、DAT_6fbb81d4=0（R31：3fa750/038ae0/88b0/66edb0 真算面）。
 fn asm_inputs() -> EffectAssemblyInputs {
     EffectAssemblyInputs {
         ability_flag_0x200: false,
         target: 0x3333,
         vec_init: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
-        f_3fa750: 0x5a5a,
+        ability_records: AbilityRecordFace {
+            idx_50: 0,
+            cache_54: 1,
+            lazy_table: 0,
+            t_2c: 1,
+            t_50: 4,
+            entries: [0x5a5a, 0, 0, 0],
+        },
         local_48: 0x4444,
         param_1_value: 0x1234,
+        b_prime_source_67ef60: [0x4130_0000, 0x41b0_0000],
         tail: EffectTailInputs {
             ability_owner_30: 0x555,
-            fallback_owner_038ae0: 0x777,
-            publish_string_edx: 0x31,
+            fallback_038ae0: OwnerFallback038ae0 {
+                handle_c: 0,
+                check_10: 0x1234,
+                resolve: HandleResolveFace {
+                    bound_1c: 1,
+                    main_slots: {
+                        let mut a = [HandleSlot::default(); 4];
+                        a[0] = HandleSlot {
+                            tag: 0xffff_fffe,
+                            obj_18: 0x1234,
+                            obj: 0x2b00_0000,
+                        };
+                        a
+                    },
+                    ..HandleResolveFace::default()
+                },
+                resolved: Some(OwnerFallbackObjFace {
+                    type_c: 0x2b61_676c,
+                    field_30: 0x2b10_0000,
+                    f30_20: 0,
+                    f30_54: 0x777,
+                }),
+            },
+            missile_art: MissileArtFace::default(),
             vt_2d0_out: 0x11,
             vt_2cc_out: 0x22,
             vt_2c4_out: 0x2c4,
@@ -2790,7 +2823,11 @@ fn asm_inputs() -> EffectAssemblyInputs {
             publish_bounce: [0xaaaa, 0xbbbb, 0xcccc, 0xdddd],
             owner_face: Some(EffectPublishOwner {
                 pos_vt1c_out: 0x3fc0_0000,
-                coords_66edb0: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+                coords: PublishCoordsInputs {
+                    r_6f4df530: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+                    attach_6f669be0: [0; 3],
+                    ..PublishCoordsInputs::default()
+                },
                 byte_280: 0,
                 scale_vt44: 2.0,
                 vt_ec: 9,
@@ -2808,6 +2845,14 @@ const W_BASE_B: [(u32, u32); 5] = [
     (0x7c, 0x5a5a),
     (0x70, 0x3f80_0000),
     (0x74, 0x4000_0000),
+    (0x78, 0x1234),
+];
+/// 基体 B′ 域写（FUN_6f3f6a00——R31 转录；坐标=11.0f/22.0f+param_1 现值）。
+const W_BASE_BP: [(u32, u32); 5] = [
+    (0x6c, 0),
+    (0x7c, 0x5a5a),
+    (0x70, 0x4130_0000),
+    (0x74, 0x41b0_0000),
     (0x78, 0x1234),
 ];
 /// 发布体 21 写（FUN_6f3ff2e0；尾调用形 owner=0x555 兼 param_2）。
@@ -2836,6 +2881,12 @@ const W_PUBLISH: [(u32, u32); 21] = [
 ];
 /// 公共尾四虚槽+发布体调用序（无缩放位；vt+0x2d0/0x2cc/0x2c4/0x2c8 返值=固定输入
 /// 回显——r1=vt+0x2cc 的栈参）。
+fn tail_calls_src(src: u32) -> Vec<EffectAssemblyCall> {
+    let mut v = tail_calls();
+    v[4] = EffectAssemblyCall::PublishStringAssign { source: src };
+    v
+}
+
 fn tail_calls() -> Vec<EffectAssemblyCall> {
     vec![
         EffectAssemblyCall::TailVt2d0 { out: 0x11 },
@@ -2845,7 +2896,7 @@ fn tail_calls() -> Vec<EffectAssemblyCall> {
         },
         EffectAssemblyCall::TailVt2c4 { out: 0x2c4 },
         EffectAssemblyCall::TailVt2c8 { out: 0x2c8 },
-        EffectAssemblyCall::PublishStringAssign { source: 0x31 },
+        EffectAssemblyCall::PublishStringAssign { source: 0x4444 },
         EffectAssemblyCall::PublishOwnerVtB8,
         EffectAssemblyCall::PublishPosVt1c,
         EffectAssemblyCall::PublishCoords,
@@ -2881,7 +2932,12 @@ fn r27_g7_assemble_effect_cases() {
     want6.extend(w(&W_BASE_A));
     want6.extend(w(&W_PUBLISH));
     assert_eq!(r6.writes, want6);
-    assert_eq!(r6.calls, tail_calls());
+    let mut calls6 = vec![EffectAssemblyCall::RecordEntry3fa750 {
+        idx: 0,
+        entry: 0x5a5a,
+    }];
+    calls6.extend(tail_calls());
+    assert_eq!(r6.calls, calls6);
     // case 7：前缀 FUN_6f3f8740（+0x80←DAT）→基体 A。
     let r7 = assemble_effect(7, &asm_inputs());
     assert_eq!(r7.path, EffectAssemblyPath::Case7Prefix8740);
@@ -2900,6 +2956,10 @@ fn r27_g7_assemble_effect_cases() {
         EffectAssemblyCall::VecInit {
             vec: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
         },
+        EffectAssemblyCall::RecordEntry3fa750 {
+            idx: 0,
+            entry: 0x5a5a,
+        },
     ];
     calls3.extend(tail_calls());
     assert_eq!(r3.calls, calls3);
@@ -2911,28 +2971,37 @@ fn r27_g7_assemble_effect_cases() {
     want8.extend(w(&W_PUBLISH));
     assert_eq!(r8.writes, want8);
     assert_eq!(r8.calls, calls3);
-    // 0x200 位置位→基体 B′ FUN_6f3f6a00：库内无体=结构化未支持。
+    // 0x200 位置位→基体 B′ FUN_6f3f6a00（R31 转录）：[0x6c]=0、[0x7c]=条目、
+    // [0x70/74]=FUN_6f67ef60()+0x38/+0x40 两坐标、[0x78]=param_1 现值→尾→发布。
     let mut flagged = asm_inputs();
     flagged.ability_flag_0x200 = true;
     let r3f = assemble_effect(3, &flagged);
     assert_eq!(r3f.path, EffectAssemblyPath::Case3BaseBPrime6a00);
+    assert_eq!(r3f.unsupported, None);
+    let mut want3f = w(&W_BASE_BP);
+    want3f.extend(w(&W_PUBLISH));
+    assert_eq!(r3f.writes, want3f);
+    let mut calls3f = vec![EffectAssemblyCall::RecordEntry3fa750 {
+        idx: 0,
+        entry: 0x5a5a,
+    }];
+    calls3f.extend(tail_calls());
+    assert_eq!(r3f.calls, calls3f);
     assert_eq!(
-        r3f.unsupported,
-        Some(EffectAssemblyUnsupported::BaseBPrime6a00)
+        r3f.owner,
+        Some(EffectTailResult {
+            owner: 0x555,
+            owner_via: EffectOwnerVia::AbilitySlot30,
+        })
     );
-    assert!(r3f.writes.is_empty(), "case 3 B′ 分支零域写");
-    assert_eq!(r3f.owner, None);
     let r8f = assemble_effect(8, &flagged);
     assert_eq!(r8f.path, EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00);
-    assert_eq!(
-        r8f.unsupported,
-        Some(EffectAssemblyUnsupported::BaseBPrime6a00)
-    );
-    assert_eq!(
-        r8f.writes,
-        w(&[(0x94, 0), (0x98, 0), (0x9c, 0)]),
-        "三零元已写"
-    );
+    assert_eq!(r8f.unsupported, None);
+    let mut want8f = w(&[(0x94, 0), (0x98, 0), (0x9c, 0)]);
+    want8f.extend(w(&W_BASE_BP));
+    want8f.extend(w(&W_PUBLISH));
+    assert_eq!(r8f.writes, want8f, "三零元已写+B′ 全链");
+    assert_eq!(r8f.calls, calls3f);
     // 路径表：非效果 case=None。
     for wtype in [0, 1, 4, 9] {
         assert_eq!(EffectAssemblyPath::for_weapon(wtype, false), None);
@@ -2981,13 +3050,18 @@ fn r27_g8_effect_tail() {
     assert_eq!(stopped, None);
     assert_eq!(out.calls.first(), Some(&EffectAssemblyCall::OwnerFallback));
     assert_eq!(out.last_write(0x38), Some(0x777));
-    // p2==0 → FUN_6f3f88b0（库内无体）：记后即止，零虚槽/发布写。
+    // p2==0 → FUN_6f3f88b0(能力,0)（R31 转录）→EBX=串句柄（面空=0）→四虚槽+
+    // 发布（EDX=0）。不终止。
     let mut out = EffectObjectAssembly::default();
     let (res, stopped) = effect_tail(0, 0x999, &t, &mut out);
-    assert_eq!(stopped, Some(EffectAssemblyUnsupported::TailF3f88b0));
+    assert_eq!(stopped, None);
     assert_eq!(res.owner, 0x999);
-    assert_eq!(out.calls, vec![EffectAssemblyCall::TailF3f88b0]);
-    assert!(out.writes.is_empty());
+    let mut calls88b0 = vec![EffectAssemblyCall::TailF3f88b0 { art: 0 }];
+    calls88b0.extend(tail_calls_src(0));
+    assert_eq!(out.calls, calls88b0);
+    assert_eq!(out.last_write(0x38), Some(0x999), "发布体 param_2=owner");
+    assert_eq!(out.last_write(0x0c), Some(0x3fc0_0000));
+    assert_eq!(out.last_write(0x28), Some(9));
     // owner 解析非空但 owner 面未供给 → 发布体 owner 虚调读数缺省=未支持。
     let mut out = EffectObjectAssembly::default();
     let t_no_face = EffectTailInputs {
@@ -3000,25 +3074,34 @@ fn r27_g8_effect_tail() {
         Some(EffectAssemblyUnsupported::PublishOwnerFaceMissing)
     );
     assert_eq!(out.writes.len(), 12, "发布体前 12 域已写");
-    // 装配入口：local_48=0 → 基体前缀写保留、止于 FUN_6f3f88b0。
+    // 装配入口：local_48=0 → 基体域写保留、公共尾走 88b0 默认串臂（面空=0）。
     let mut i = asm_inputs();
     i.local_48 = 0;
     let r = assemble_effect(2, &i);
-    assert_eq!(r.writes, w(&W_BASE_A));
-    assert_eq!(r.calls, vec![EffectAssemblyCall::TailF3f88b0]);
-    assert_eq!(r.unsupported, Some(EffectAssemblyUnsupported::TailF3f88b0));
+    let mut want = w(&W_BASE_A);
+    want.extend(w(&W_PUBLISH));
+    assert_eq!(r.writes, want);
+    let mut calls = vec![EffectAssemblyCall::TailF3f88b0 { art: 0 }];
+    calls.extend(tail_calls_src(0));
+    assert_eq!(r.calls, calls);
+    assert_eq!(r.unsupported, None);
     let r3 = assemble_effect(3, &i);
-    assert_eq!(r3.writes, w(&W_BASE_B));
-    assert_eq!(
-        r3.calls,
-        vec![
-            EffectAssemblyCall::TargetVtB8,
-            EffectAssemblyCall::VecInit {
-                vec: [0x3f80_0000, 0x4000_0000, 0x4040_0000]
-            },
-            EffectAssemblyCall::TailF3f88b0,
-        ]
-    );
+    let mut want3 = w(&W_BASE_B);
+    want3.extend(w(&W_PUBLISH));
+    assert_eq!(r3.writes, want3);
+    let mut calls3 = vec![
+        EffectAssemblyCall::TargetVtB8,
+        EffectAssemblyCall::VecInit {
+            vec: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+        },
+        EffectAssemblyCall::RecordEntry3fa750 {
+            idx: 0,
+            entry: 0x5a5a,
+        },
+        EffectAssemblyCall::TailF3f88b0 { art: 0 },
+    ];
+    calls3.extend(tail_calls_src(0));
+    assert_eq!(r3.calls, calls3);
 }
 
 // ── G9 发布体 FUN_6f3ff2e0 ── raw …e0257j-atk-gates-8bse.json #4 ──
@@ -3070,10 +3153,14 @@ fn r27_g9_effect_publish() {
         vec![EffectAssemblyCall::PublishStringAssign { source: 0 }]
     );
     // owner 在位、`[owner+0x280]&0x10==0`：缩放 1.0f；调用序
-    // 换串→vt+b8→vt+1c→66edb0→vt+ec。
+    // 换串→vt+b8→vt+1c→66edb0→vt+ec。坐标=R31 真算（基准 [1,2,3]+附件 [0,0,0]）。
     let owner_face = EffectPublishOwner {
         pos_vt1c_out: 0x40f0_0000,
-        coords_66edb0: [1, 2, 3],
+        coords: PublishCoordsInputs {
+            r_6f4df530: [0x3f80_0000, 0x4000_0000, 0x4040_0000],
+            attach_6f669be0: [0; 3],
+            ..PublishCoordsInputs::default()
+        },
         byte_280: 0,
         scale_vt44: 2.0,
         vt_ec: 5,
@@ -3104,9 +3191,9 @@ fn r27_g9_effect_publish() {
         (0x18, 0),
         (0x0c, 0x40f0_0000),
         (0x68, 0),
-        (0x00, 1),
-        (0x04, 2),
-        (0x08, 3),
+        (0x00, 0x3f80_0000),
+        (0x04, 0x4000_0000),
+        (0x08, 0x4040_0000),
         (0x10, 0x3f80_0000),
         (0x14, 0xffff_ffff),
         (0x28, 5),
@@ -3155,9 +3242,9 @@ fn r27_g9_effect_publish() {
             (0x18, 0),
             (0x0c, 0x40f0_0000),
             (0x68, 0),
-            (0x00, 1),
-            (0x04, 2),
-            (0x08, 3),
+            (0x00, 0x3f80_0000),
+            (0x04, 0x4000_0000),
+            (0x08, 0x4040_0000),
             (0x10, 0x3e80_0000),
             (0x14, 0xffff_ffff),
             (0x28, 5),
@@ -3191,8 +3278,9 @@ fn r27_g9_effect_publish() {
 
 #[test]
 fn r27_g10_attack_due_launch() {
-    // `[owner+0x1e8]==0`：选择体不被调用（select 闭包未被取用）。
-    let r = attack_due_launch(0x555, 0x777, 0, || -> WeaponSlotSelectReport {
+    let fb = &asm_inputs().tail.fallback_038ae0; // 真算面 → 0x777
+                                                 // `[owner+0x1e8]==0`：选择体不被调用（select 闭包未被取用）。
+    let r = attack_due_launch(0x555, fb, 0, || -> WeaponSlotSelectReport {
         panic!("owner 门关时不得调用选择体")
     });
     assert_eq!(r.owner, 0x555);
@@ -3203,7 +3291,7 @@ fn r27_g10_attack_due_launch() {
         flags_20: 0x10_0000,
         ..SelSpec::default()
     };
-    let r = attack_due_launch(0x555, 0x777, 1, || run_sel_report(&spec, &[0]));
+    let r = attack_due_launch(0x555, fb, 1, || run_sel_report(&spec, &[0]));
     assert_eq!(
         r.outcome,
         DueLaunchOutcome::Launch { slot: 1 },
@@ -3211,13 +3299,13 @@ fn r27_g10_attack_due_launch() {
     );
     assert!(r.select.is_some());
     // 未选中：出参 0xffffffff（无符号不 <3）→不发射。
-    let r = attack_due_launch(0x555, 0x777, 1, || {
+    let r = attack_due_launch(0x555, fb, 1, || {
         run_sel_report(&SelSpec::default(), &[0x98, 0x98, 0x98])
     });
     assert_eq!(r.outcome, DueLaunchOutcome::NoLaunch);
-    // owner 槽 0 → 回退 FUN_6f038ae0；门值负数亦≠0（有符号比较）。
+    // owner 槽 0 → 回退 FUN_6f038ae0（R31 真算）；门值负数亦≠0（有符号比较）。
     let spec0 = SelSpec::default();
-    let r = attack_due_launch(0, 0x777, -1, || run_sel_report(&spec0, &[0]));
+    let r = attack_due_launch(0, fb, -1, || run_sel_report(&spec0, &[0]));
     assert_eq!(r.owner, 0x777);
     assert_eq!(r.outcome, DueLaunchOutcome::Launch { slot: 0 });
 }
@@ -3293,14 +3381,15 @@ fn r27_execute_wires_effect_assembly() {
             },
         ]
     };
-    // 缺省面（local_48=0）：前缀+基体写保留、止于 FUN_6f3f88b0。
+    // 缺省面（local_48=0）：88b0 臂 R31 真算走通（面空→EDX=0）——前缀+基体+
+    // 发布全链（owner 空：fallback 真算 0）。
     for (wtype, path, writes) in [
-        (2, EffectAssemblyPath::Case2BaseA, 4),
-        (5, EffectAssemblyPath::Case5Thunk8790, 4),
-        (6, EffectAssemblyPath::Case6Prefix86f0, 8),
-        (7, EffectAssemblyPath::Case7Prefix8740, 8),
-        (3, EffectAssemblyPath::Case3BaseB, 5),
-        (8, EffectAssemblyPath::Case8Prefix6750, 8),
+        (2, EffectAssemblyPath::Case2BaseA, 25),
+        (5, EffectAssemblyPath::Case5Thunk8790, 25),
+        (6, EffectAssemblyPath::Case6Prefix86f0, 29),
+        (7, EffectAssemblyPath::Case7Prefix8740, 29),
+        (3, EffectAssemblyPath::Case3BaseB, 26),
+        (8, EffectAssemblyPath::Case8Prefix6750, 29),
     ] {
         let w = weapon(wtype);
         let mut t = target_face(30.0);
@@ -3311,7 +3400,7 @@ fn r27_execute_wires_effect_assembly() {
             AttackChainOp::EffectAssembled {
                 path,
                 writes,
-                unsupported: Some(EffectAssemblyUnsupported::TailF3f88b0),
+                unsupported: None,
             },
             AttackChainOp::EffectDispatched {
                 wtype,
@@ -3321,10 +3410,10 @@ fn r27_execute_wires_effect_assembly() {
         ]);
         assert_eq!(report.ops, want, "wtype={wtype}");
     }
-    // 0x200 位置位：case 3 → 基体 B′（零写）；case 8 → 三零元后止。
+    // 0x200 位置位：基体 B′ 全链（R31 转录——同走发布）。
     for (wtype, path, writes) in [
-        (3, EffectAssemblyPath::Case3BaseBPrime6a00, 0),
-        (8, EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00, 3),
+        (3, EffectAssemblyPath::Case3BaseBPrime6a00, 26),
+        (8, EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00, 29),
     ] {
         let w = weapon(wtype);
         let mut i = inputs(&w);
@@ -3338,7 +3427,7 @@ fn r27_execute_wires_effect_assembly() {
             AttackChainOp::EffectAssembled {
                 path,
                 writes,
-                unsupported: Some(EffectAssemblyUnsupported::BaseBPrime6a00),
+                unsupported: None,
             },
             AttackChainOp::EffectDispatched {
                 wtype,
@@ -3348,4 +3437,326 @@ fn r27_execute_wires_effect_assembly() {
         ]);
         assert_eq!(report.ops, want, "wtype={wtype} 0x200 置位");
     }
+}
+
+// ── R31：效果装配族五体转录（e0257k #4..#8+e0211r #8+e0250-d1 dump）──
+// 预期值全部由解释器 oracle 直算（.local/r31-attack-assembly-20261125/gen_r31.txt
+// ——B1..B5/C/D 段），不手算。
+
+/// B1：FUN_6f3f88b0 默认弹道艺术串（主/回退×count/idx 六向量）。
+#[test]
+fn r31_b1_missile_art_6f3f88b0() {
+    let mk = |primary: bool, count: u32, arts: [u32; 4]| MissileArtFace {
+        t_6f3fac30: if primary { 0x2800_0000 } else { 0 },
+        t_6f322c30: 0x2900_0000,
+        primary: MissileArtTable {
+            count_ec: if primary { count } else { 0 },
+            arts: if primary { arts } else { [0; 4] },
+        },
+        fallback: MissileArtTable {
+            count_ec: if primary { 0 } else { count },
+            arts: if primary { [0; 4] } else { arts },
+        },
+    };
+    // 主路 idx=5 count=3 → min(5,2)=2 → arts[2]。
+    assert_eq!(
+        missile_art_6f3f88b0(&mk(true, 3, [0x1111, 0x2222, 0x3333, 0]), 5),
+        0x3333
+    );
+    assert_eq!(
+        missile_art_6f3f88b0(&mk(true, 2, [0x91, 0x92, 0, 0]), 0),
+        0x91
+    );
+    assert_eq!(
+        missile_art_6f3f88b0(&mk(true, 0, [7, 7, 7, 7]), 0),
+        0,
+        "count=0"
+    );
+    // 回退路（主路返 0）：idx 夹取。
+    assert_eq!(
+        missile_art_6f3f88b0(&mk(false, 2, [0xa1, 0xa2, 0, 0]), 7),
+        0xa2
+    );
+    assert_eq!(
+        missile_art_6f3f88b0(&mk(false, 1, [0xb1, 0, 0, 0]), 0),
+        0xb1
+    );
+    assert_eq!(
+        missile_art_6f3f88b0(&MissileArtFace::default(), 3),
+        0,
+        "两路皆空"
+    );
+}
+
+/// B2：FUN_6f3fa750 记录表取条目（门序六向量：惰建/缓存/负界/上界/表门/表空）。
+#[test]
+fn r31_b2_record_entry_3fa750() {
+    let face = |cache: u32, lazy: u32, t_2c: u32| AbilityRecordFace {
+        idx_50: 0,
+        cache_54: cache,
+        lazy_table: lazy,
+        t_2c,
+        t_50: 4,
+        entries: [0x1111_1111, 0x2222_2222, 0, 0],
+    };
+    // 命中 idx=1（cache=0→惰建行+条目行）。
+    let (e, c) = record_entry_3fa750(&AbilityRecordFace {
+        idx_50: 1,
+        ..face(0, 0x2700_0000, 1)
+    });
+    assert_eq!(e, 0x2222_2222);
+    assert_eq!(
+        c,
+        vec![
+            EffectAssemblyCall::LazyTable6f68edf0 { out: 0x2700_0000 },
+            EffectAssemblyCall::RecordEntry3fa750 {
+                idx: 1,
+                entry: 0x2222_2222
+            },
+        ]
+    );
+    // 命中 idx=0（缓存直取：仅条目行）。
+    let (e, c) = record_entry_3fa750(&face(0x2700_0000, 0, 1));
+    assert_eq!(e, 0x1111_1111);
+    assert_eq!(
+        c,
+        vec![EffectAssemblyCall::RecordEntry3fa750 {
+            idx: 0,
+            entry: 0x1111_1111
+        }]
+    );
+    let mut bad_idx = face(0x2700_0000, 0, 1);
+    bad_idx.idx_50 = 0xffff_ff9c;
+    let mut bad_bound = face(0x2700_0000, 0, 1);
+    bad_bound.idx_50 = 4;
+    for (name, f) in [
+        ("idx<0（有符号）", bad_idx),
+        ("idx>=t_50（无符号）", bad_bound),
+        ("t_2c=0", face(0x2700_0000, 0, 0)),
+        ("表空（惰建 0）", face(0, 0, 1)),
+    ] {
+        let (e, c) = record_entry_3fa750(&f);
+        assert_eq!(e, 0, "{name}");
+        let expect_lazy = name == "表空（惰建 0）";
+        assert_eq!(
+            c.len(),
+            if expect_lazy { 1 } else { 0 },
+            "{name}——惰建行仅在 cache==0"
+        );
+    }
+}
+
+/// B3：FUN_6f037350 句柄解析（主/副×界/tag/校验六向量）。
+#[test]
+fn r31_b3_resolve_6f037350() {
+    fn one_slot(s: Option<(u32, u32, u32)>) -> [HandleSlot; 4] {
+        let mut a = [HandleSlot::default(); 4];
+        if let Some((tag, o18, obj)) = s {
+            a[0] = HandleSlot {
+                tag,
+                obj_18: o18,
+                obj,
+            };
+        }
+        a
+    }
+    let face = |main: Option<(u32, u32, u32)>, alt: Option<(u32, u32, u32)>| HandleResolveFace {
+        bound_1c: if main.is_some() { 1 } else { 0 },
+        main_slots: one_slot(main),
+        bound_3c: if alt.is_some() { 1 } else { 0 },
+        alt_slots: one_slot(alt),
+    };
+    let obj = 0x2b00_0000;
+    let good = (0xffff_fffe, 0x1234, obj);
+    assert_eq!(
+        resolve_6f037350(&face(Some(good), None), 0, 0x1234),
+        obj,
+        "主表命中"
+    );
+    assert_eq!(
+        resolve_6f037350(&face(Some(good), None), 1, 0x1234),
+        0,
+        "主表界外"
+    );
+    assert_eq!(
+        resolve_6f037350(&face(Some((0xffff_fffd, 0x1234, obj)), None), 0, 0x1234),
+        0,
+        "tag≠-2"
+    );
+    assert_eq!(
+        resolve_6f037350(&face(Some(good), None), 0, 0x9999),
+        0,
+        "校验不符"
+    );
+    assert_eq!(
+        resolve_6f037350(
+            &face(None, Some((0xffff_fffe, 0x77, obj))),
+            0x8000_0000,
+            0x77
+        ),
+        obj,
+        "副表命中（bit31 置+0x7fffffff 索引）"
+    );
+    assert_eq!(
+        resolve_6f037350(
+            &face(None, Some((0xffff_fffe, 0x77, obj))),
+            0x8000_0001,
+            0x77
+        ),
+        0,
+        "副表界外"
+    );
+}
+
+/// B4：FUN_6f038ae0 owner 回退原语（五臂；未防护读按登记判读以返 0 承载）。
+#[test]
+fn r31_b4_owner_fallback_038ae0() {
+    let mut f = OwnerFallback038ae0 {
+        handle_c: 0,
+        check_10: 0x1234,
+        resolve: HandleResolveFace {
+            bound_1c: 1,
+            main_slots: {
+                let mut a = [HandleSlot::default(); 4];
+                a[0] = HandleSlot {
+                    tag: 0xffff_fffe,
+                    obj_18: 0x1234,
+                    obj: 0x2b00_0000,
+                };
+                a
+            },
+            ..HandleResolveFace::default()
+        },
+        resolved: Some(OwnerFallbackObjFace {
+            type_c: 0x2b61_676c,
+            field_30: 0x2b10_0000,
+            f30_20: 0,
+            f30_54: 0x777,
+        }),
+    };
+    assert_eq!(owner_fallback_038ae0(&f), 0x777, "命中→[+0x54]");
+    let mut alt = f;
+    alt.handle_c = 0x8000_0000;
+    alt.check_10 = 0x999;
+    alt.resolve.bound_1c = 0;
+    alt.resolve.bound_3c = 1;
+    alt.resolve.main_slots = [HandleSlot::default(); 4];
+    alt.resolve.alt_slots = {
+        let mut a = [HandleSlot::default(); 4];
+        a[0] = HandleSlot {
+            tag: 0xffff_fffe,
+            obj_18: 0x999,
+            obj: 0x2b00_0000,
+        };
+        a
+    };
+    alt.resolved.as_mut().unwrap().f30_54 = 0x778;
+    assert_eq!(owner_fallback_038ae0(&alt), 0x778, "副表命中");
+    let mut bad_type = f;
+    bad_type.resolved.as_mut().unwrap().type_c = 0x1111_1111;
+    assert_eq!(owner_fallback_038ae0(&bad_type), 0, "类型≠lga+");
+    let mut gate20 = f;
+    gate20.resolved.as_mut().unwrap().f30_20 = 5;
+    assert_eq!(owner_fallback_038ae0(&gate20), 0, "[+0x20]≠0");
+    let mut null30 = f;
+    null30.resolved.as_mut().unwrap().field_30 = 0;
+    assert_eq!(owner_fallback_038ae0(&null30), 0, "[obj+0x30]=0");
+    let mut none = f;
+    none.resolved = None;
+    assert_eq!(owner_fallback_038ae0(&none), 0, "无命中槽");
+}
+
+/// B5：FUN_6f66edb0 坐标合成（软浮点加真算两条向量——oracle 逐位直出）。
+#[test]
+fn r31_b5_coords_66edb0() {
+    let b = |f: f32| f.to_bits();
+    let v1 = coords_66edb0(&PublishCoordsInputs {
+        r_6f4df530: [b(100.0), b(20.0), b(3.0)],
+        attach_6f669be0: [b(0.5), b(0.25), b(-1.0)],
+        ..PublishCoordsInputs::default()
+    });
+    assert_eq!(v1, [b(100.5), b(20.25), b(2.0)], "v1 常规量级");
+    let v2 = coords_66edb0(&PublishCoordsInputs {
+        base_6f66ed10: [1, 2, 3],
+        h_vt1c: 0x999,
+        t_6f8826f0: [4, 5, 6],
+        r_6f4df530: [b(-0.5), b(1048576.0), b(1e-30)],
+        attach_6f669be0: [b(0.5), b(1.0), b(1e30)],
+        dat_6fbb81d4: b(2.0),
+        dat_6fbb81d8: b(3.0),
+    });
+    // oracle v2 = [0x0, 0x49800008, 0x7149f2ca]（−0.5+0.5 冲零、大值末位截断、
+    // 次正规+巨值对阶吞并——软浮点截断族特征）。
+    assert_eq!(v2, [0x0, 0x4980_0008, 0x7149_f2ca], "v2 极端量级");
+}
+
+/// C+D：B′ 全链与公共尾 p2==0 臂（oracle：6a00 域写/惰建/发布 owner·EDX）。
+#[test]
+fn r31_cd_base_b_prime_and_tail() {
+    // C：基体 B′ 全链（g7 的 case3 flagged 形=oracle C 段同面）——惰建行、
+    // idx_50=1 取条目、发布 owner=0x555/EDX=local_48。
+    let mut i = asm_inputs();
+    i.ability_flag_0x200 = true;
+    i.ability_records = AbilityRecordFace {
+        idx_50: 1,
+        cache_54: 0,
+        lazy_table: 0x2700_0000,
+        t_2c: 1,
+        t_50: 4,
+        entries: [0x1111_1111, 0x2222_2222, 0, 0],
+    };
+    let r = assemble_effect(3, &i);
+    assert_eq!(r.unsupported, None);
+    assert_eq!(
+        r.writes.last().map(|w| (w.offset, w.value)),
+        Some((0x28, 9))
+    );
+    assert_eq!(
+        r.calls.first(),
+        Some(&EffectAssemblyCall::LazyTable6f68edf0 { out: 0x2700_0000 })
+    );
+    assert_eq!(
+        r.writes.iter().find(|w| w.offset == 0x7c).map(|w| w.value),
+        Some(0x2222_2222),
+        "idx_50=1 惰建后取条目"
+    );
+    // D：公共尾 p2==0——面空 EDX=0；主路命中 EDX=arts[0]（oracle D/D2）。
+    let mut t = EffectTailInputs::default();
+    t.ability_owner_30 = 0x555;
+    t.owner_face = asm_inputs().tail.owner_face;
+    let mut out = EffectObjectAssembly::default();
+    let (res, stopped) = effect_tail(0, 0, &t, &mut out);
+    assert_eq!(stopped, None);
+    assert_eq!(res.owner, 0x555);
+    assert_eq!(
+        out.calls.first(),
+        Some(&EffectAssemblyCall::TailF3f88b0 { art: 0 }),
+        "D：两路皆空 EDX=0"
+    );
+    assert_eq!(
+        out.calls
+            .iter()
+            .find(|c| matches!(c, EffectAssemblyCall::PublishStringAssign { .. })),
+        Some(&EffectAssemblyCall::PublishStringAssign { source: 0 })
+    );
+    let mut t2 = t;
+    t2.ability_owner_30 = 0;
+    t2.missile_art.t_6f3fac30 = 0x2800_0000;
+    t2.missile_art.primary = MissileArtTable {
+        count_ec: 3,
+        arts: [0x1111, 0x2222, 0x3333, 0],
+    };
+    t2.fallback_038ae0 = asm_inputs().tail.fallback_038ae0; // 真算 0x777
+    t2.owner_face = asm_inputs().tail.owner_face; // 发布 owner 虚调读数面
+    let mut out = EffectObjectAssembly::default();
+    let (res, stopped) = effect_tail(0, 0, &t2, &mut out);
+    assert_eq!(stopped, None);
+    assert_eq!(res.owner, 0x777, "D2：038ae0 回退");
+    assert_eq!(
+        out.calls
+            .iter()
+            .find(|c| matches!(c, EffectAssemblyCall::PublishStringAssign { .. })),
+        Some(&EffectAssemblyCall::PublishStringAssign { source: 0x1111 }),
+        "D2：EDX=88b0 主路 arts[0]"
+    );
 }

@@ -22,8 +22,9 @@
 //! 见 [`ATTR_BONUS_KEYS`]）；武器类型 2/3/5/6/7/8 分支=效果派发骨架
 //! （E-0257 增补一：六槽查询派发形状；**增补三/四消费 2026-11-23 R27**：
 //! 装配族〔两基体+五前缀〕+公共尾+发布体已逐句转录=[`assemble_effect`]，
-//! 基体 B′ FUN_6f3f6a00 与尾 FUN_6f3f88b0 库内无体=结构化未支持；效果带
-//! 派发/回退两段仍未逐句）；到期发射体 [`attack_due_launch`]（FUN_6f4eded0：
+//! 基体 B′ FUN_6f3f6a00/尾 FUN_6f3f88b0/记录表 FUN_6f3fa750/坐标合成
+//! FUN_6f66edb0/owner 回退 FUN_6f038ae0 五体亦已转录（**R31**，e0257k #4..#8
+//! asm）；效果带派发/回退两段仍未逐句）；到期发射体 [`attack_due_launch`]（FUN_6f4eded0：
 //! owner+0x1e8 门→[`atk::weapon_slot_select`]→槽<3→Execute）；弹道飞行积分不实现（沿留④）；距离门/追击不
 //! 判定（站未证——移动接口归宿主）；应用门 FUN_6f6620e0=能力带第七槽
 //! vt+0x154 查询派发（e0278e 定谳）读数显式输入；运行期常量（cap/DA/
@@ -40,6 +41,7 @@ use crate::world_runtime::receive_damage::{
     self as rd, receive_damage as rd_receive_damage, DamageBlocked, DamageModifier, GamePlaySource,
     ReceiveDamageInputs, RuntimeGlobals, UnitDamageState,
 };
+use crate::world_runtime::softfloat::soft_add;
 use crate::world_runtime::unit_decay::{self as decay_mod, decay_trigger, DecayOp, DecayUnitState};
 
 // ===== 常量锚（本刀新增；掷算/miss/七槽锚见 attack_exec，不重复） =====
@@ -1170,7 +1172,7 @@ pub const FN_EFFECT_TAIL: u32 = 0x6f3f_6cc0;
 /// 装配族两基体（六 case 收敛——增补三定谳：FUN_6f3f8930 承
 /// case2/5/6/7〔case5=直通/case6·7=+0x7c..0x88 前缀〕；
 /// FUN_6f3f6a50·6f6a00 承 case3/8〔case8=+0x94..0x9c 三零元，
-/// a/b=Execute 内 0x200 位分流对〕；6f6a00 库内无体=结构化未支持）。
+/// a/b=Execute 内 0x200 位分流对〕；6f6a00 已转录=R31 [`effect_base_b_prime`]）。
 pub const EFFECT_ASSEMBLY_BASES: &[u32; 3] = &[0x6f3f_8930, 0x6f3f_6a50, 0x6f3f_6a00];
 /// 效果发布体（行为落码 [`effect_publish`]）。
 pub const FN_EFFECT_PUBLISH: u32 = 0x6f3f_f2e0;
@@ -1204,14 +1206,17 @@ pub const ATTACK_GATE_CODES: &[u32] = &[
 // L144..L391。契约 G7..G10 见任务档
 // `.zcode/plans/battle-r27-attack-consume-20261123.md`。
 //
-// 红线：库内无体=结构化未支持，不写猜测回退——基体 B′ FUN_6f3f6a00（case 3/8
-// 的 0x200 位置位支）、尾 FUN_6f3f88b0（param_2==0 臂）。域语义未证=偏移承载
-// 不发明名字；DAT_6fbb81d4 等运行期值显式供给。
+// 红线：体不在库被调（6f3fac30/6f322c30/6f68edf0/6f66ed10/6f8826f0/6f4df530/
+// 6f669be0/6f052b50 及四虚槽/发布体目标体）以读数显式供给、按地址命名，不发明
+// 域语义；域语义未证=偏移承载不发明名字；DAT_6fbb81d4/81d8 等运行期值显式供给。
 //
 // R29（2026-11-24，增补五消费）：公共尾 FUN_6f3f6cc0 asm 在库（e0257k #2）——四虚槽
-// 连调形与发布尾调实参按 asm 改正（见 [`effect_tail`]）；基体 B′ FUN_6f3f6a00、
-// FUN_6f3f88b0/FUN_6f3fa750/FUN_6f038ae0 的体亦已入库（e0257k #4..#8），本刀未转录
-// =维持显式供给/结构化未支持。
+// 连调形与发布尾调实参按 asm 改正（见 [`effect_tail`]）。
+//
+// R31（2026-11-25，e0257k #4..#8 消费）：基体 B′ FUN_6f3f6a00、串句柄解析
+// FUN_6f3f88b0、记录表取条目 FUN_6f3fa750、坐标合成 FUN_6f66edb0（软浮点加
+// 6f0529d0=e0250-d1 dump 真算）、owner 回退 FUN_6f038ae0（+句柄解析 6f037350
+// =e0211r #8）五体转录——结构化未支持面收窄至 owner 面缺省一项。
 
 /// 效果对象域写（偏移承载；`value`=原始位型；序=引擎写序）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1227,10 +1232,17 @@ pub enum EffectAssemblyCall {
     TargetVtB8,
     /// 基体 B：向量初始化 FUN_6f03b720→FUN_6f03d790（产物 x',y',DAT_6fbb81d4）。
     VecInit { vec: [u32; 3] },
-    /// 公共尾 owner 回退 FUN_6f038ae0()（体在库 e0257k #8 未转录=显式返值）。
+    /// 公共尾 owner 回退 FUN_6f038ae0()（R31 转录=e0257k #8+e0211r #8 真算）。
     OwnerFallback,
-    /// 公共尾 FUN_6f3f88b0()（param_2==0 臂；体在库 e0257k #5 未转录——记后即止）。
-    TailF3f88b0,
+    /// 公共尾 FUN_6f3f88b0(能力, 0)（param_2==0 臂；R31 转录=e0257k #5——返值
+    /// 即发布体 EDX 串句柄，0x6f3f6ce4..0x6f3f6cec）。
+    TailF3f88b0 { art: u32 },
+    /// FUN_6f3fa750(能力, [能力+0x50]) 记录表取条目（R31 转录=e0257k #6；基体
+    /// B/B′ 与 case6/7 前缀三消费站同源）。
+    RecordEntry3fa750 { idx: u32, entry: u32 },
+    /// [能力+0x54]==0 时的惰建 FUN_6f68edf0([能力+0x34], 0)（体不在库——读数
+    /// 显式 `AbilityRecordFace::lazy_table`，0x6f3fa764..0x6f3fa76e）。
+    LazyTable6f68edf0 { out: u32 },
     /// 公共尾能力虚槽 vt+0x2d0()（ECX=能力；返值 r1=下一槽栈参，0x6f3f6cf2）。
     TailVt2d0 { out: u32 },
     /// 公共尾能力虚槽 vt+0x2cc(this, r1)（返值 r2=弹跳驻栈字，0x6f3f6cfd/
@@ -1248,7 +1260,8 @@ pub enum EffectAssemblyCall {
     PublishOwnerVtB8,
     /// 发布体位置提供者 `vt+0x1c(&out)` 写回 float。
     PublishPosVt1c,
-    /// 发布体 FUN_6f66edb0(&out) 坐标 vec3（体未入库）。
+    /// 发布体 FUN_6f66edb0(&out) 坐标 vec3（R31 转录=e0257k #7——三分量软浮点加
+    /// 6f0529d0 真算，读数显式 [`PublishCoordsInputs`]）。
     PublishCoords,
     /// 发布体缩放链 FUN_6f6a0ad0→FUN_6f185a40（=vt+0x44 转发壳）。
     PublishScale,
@@ -1269,11 +1282,11 @@ pub enum EffectAssemblyPath {
     Case7Prefix8740,
     /// case 3：`[this+0x20]&0x200==0`→直调基体 B FUN_6f3f6a50。
     Case3BaseB,
-    /// case 3：0x200 位置位→基体 B′ FUN_6f3f6a00（库内无体）。
+    /// case 3：0x200 位置位→基体 B′ FUN_6f3f6a00（R31 转录）。
     Case3BaseBPrime6a00,
     /// case 8：0x200 位清→三零前缀 FUN_6f3f6750→基体 B。
     Case8Prefix6750,
-    /// case 8：0x200 位置位→三零前缀 FUN_6f3f6720→基体 B′（库内无体）。
+    /// case 8：0x200 位置位→三零前缀 FUN_6f3f6720→基体 B′（R31 转录）。
     Case8Prefix6720BaseBPrime6a00,
 }
 
@@ -1294,13 +1307,9 @@ impl EffectAssemblyPath {
     }
 }
 
-/// 装配未支持面（库内无体/输入缺省——结构化拒，不静默）。
+/// 装配未支持面（输入缺省——结构化拒，不静默；R31 后仅此一项：五体已转录）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EffectAssemblyUnsupported {
-    /// 基体 B′ FUN_6f3f6a00 库内无体（0x200 位置位变体）。
-    BaseBPrime6a00,
-    /// 公共尾 param_2==0 臂 FUN_6f3f88b0（体在库 e0257k #5 未转录）。
-    TailF3f88b0,
     /// owner 解析非空但 owner 面未供给（发布体 owner 虚调读数）。
     PublishOwnerFaceMissing,
 }
@@ -1327,13 +1336,232 @@ impl EffectObjectAssembly {
     }
 }
 
+// ===== R31 五体转录（e0257k #4..#8 + e0211r #8 + e0250-d1 dump） =====
+
+/// 记录表条目面（FUN_6f3fa750 输入；ECX=能力、栈参 idx、RET 4——asm 逐句）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AbilityRecordFace {
+    /// [ability+0x50]（记录索引——基体 B/B′ 与 case6/7 前缀三消费站同源）。
+    pub idx_50: u32,
+    /// [ability+0x54] 缓存现值（0→惰建，0x6f3fa75e..62）。
+    pub cache_54: u32,
+    /// 惰建 FUN_6f68edf0([ability+0x34], 0) 返值（体不在库——读数显式；
+    /// 0x6f3fa764..6e 存回 [ability+0x54]）。
+    pub lazy_table: u32,
+    /// 表域 [table+0x2c]（0x6f3fa778..7c 门）。
+    pub t_2c: u32,
+    /// 表域 [table+0x50]（记录数上界——idx 无符号小于才过，0x6f3fa77e..81）。
+    pub t_50: u32,
+    /// [[table+0x54]+i*0x68] 条目数组（步长 0x68 与 E-0257 事实B 武器记录带
+    /// 同值——测试域上界 4）。
+    pub entries: [u32; 4],
+}
+
+/// FUN_6f3fa750 记录表取条目（0x6f3fa750..0x6f3fa797）：idx<0（有符号）→0；
+/// [能力+0x54]==0→惰建存回；表空/[表+0x2c]==0/[表+0x50]<=idx（无符号）→0；
+/// 否则返 `[[表+0x54]+idx*0x68]`。返回 (条目, journal 调用行)。
+pub fn record_entry_3fa750(face: &AbilityRecordFace) -> (u32, Vec<EffectAssemblyCall>) {
+    let mut calls = Vec::new();
+    let idx = face.idx_50 as i32;
+    if idx < 0 {
+        return (0, calls); // 0x6f3fa75c JS。
+    }
+    let table = if face.cache_54 == 0 {
+        calls.push(EffectAssemblyCall::LazyTable6f68edf0 {
+            out: face.lazy_table,
+        });
+        face.lazy_table
+    } else {
+        face.cache_54
+    };
+    if table == 0 || face.t_2c == 0 || (idx as u32) >= face.t_50 {
+        return (0, calls); // 0x6f3fa776/7c/781 三门。
+    }
+    let entry = face.entries.get(idx as usize).copied().unwrap_or(0);
+    calls.push(EffectAssemblyCall::RecordEntry3fa750 {
+        idx: face.idx_50,
+        entry,
+    });
+    (entry, calls)
+}
+
+/// 单张弹道艺术表（[表+0xec]=count、[[表+0xf0]+i*4]=数组——测试域上界 4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MissileArtTable {
+    pub count_ec: u32,
+    pub arts: [u32; 4],
+}
+
+/// 默认弹道艺术串面（FUN_6f3f88b0 输入；ECX=能力、栈参 idx、RET 4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MissileArtFace {
+    /// FUN_6f3fac30(能力) 返值（主路表；体不在库——读数显式，0x6f3f88b7）。
+    pub t_6f3fac30: u32,
+    /// FUN_6f322c30([能力+0x34], 0x6f995f2c="CAbility::GetMissileArt") 返值
+    /// （主路 0 时的回退表；体不在库——读数显式，0x6f3f88c2..ce）。
+    pub t_6f322c30: u32,
+    /// 主路表面（t_6f3fac30≠0 时用）。
+    pub primary: MissileArtTable,
+    /// 回退表面（t_6f3fac30==0 时用）。
+    pub fallback: MissileArtTable,
+}
+
+/// FUN_6f3f88b0 默认弹道艺术串（0x6f3f88b0..0x6f3f88f2）：主路 0→回退；
+/// count=[表+0xec]==0→0；否则 `idx=min(idx,count-1)`（无符号夹取，CMOVC
+/// 0x6f3f88e5）→返 `[[表+0xf0]+idx*4]`。
+pub fn missile_art_6f3f88b0(face: &MissileArtFace, idx: u32) -> u32 {
+    let (count, arts) = if face.t_6f3fac30 != 0 {
+        (face.primary.count_ec, &face.primary.arts)
+    } else {
+        (face.fallback.count_ec, &face.fallback.arts)
+    };
+    if count == 0 {
+        return 0; // 0x6f3f88d7..db。
+    }
+    let clamped = idx.min(count - 1);
+    arts.get(clamped as usize).copied().unwrap_or(0)
+}
+
+/// 句柄表槽（步 8：`[i]`=-2 有效、`[i+4]`=对象；`[obj+0x18]`=校验域）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HandleSlot {
+    pub tag: u32,
+    pub obj_18: u32,
+    pub obj: u32,
+}
+
+/// 句柄解析表面（FUN_6f037350——引擎级共用原语 xrefs 3048 站；全局
+/// [0x6fbe40a8] 读数显式；主/副条目数组测试域上界 4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HandleResolveFace {
+    /// [table+0x1c]（主界——handle 无符号小于才查）。
+    pub bound_1c: u32,
+    /// [table+0xc] 主条目数组。
+    pub main_slots: [HandleSlot; 4],
+    /// [table+0x3c]（副界——handle bit31 置位时，索引=handle&0x7fffffff）。
+    pub bound_3c: u32,
+    /// [table+0x2c] 副条目数组。
+    pub alt_slots: [HandleSlot; 4],
+}
+
+/// FUN_6f037350 句柄解析（0x6f037350..0x6f037bd，e0211r #8 asm 逐句——ev-r2h
+/// #7 同文复核）：bit31 清→主表（界 [表+0x1c]、数组 [表+0xc]）；置→副表
+/// （handle&0x7fffffff，界 [表+0x3c]、数组 [表+0x2c]）；界外或条目≠-2→0；
+/// 否则取 `[数组+idx*8+4]` 对象，`[obj+0x18]==check`（CMOVZ）才返对象。
+pub fn resolve_6f037350(face: &HandleResolveFace, handle: u32, check: u32) -> u32 {
+    let (bound, slots, idx) = if handle & 0x8000_0000 == 0 {
+        (face.bound_1c, &face.main_slots, handle)
+    } else {
+        (face.bound_3c, &face.alt_slots, handle & 0x7fff_ffff)
+    };
+    if idx >= bound {
+        return 0; // 0x6f037364..67 / 0x6f037380..83（JNC/JBE 界门）。
+    }
+    let slot = match slots.get(idx as usize) {
+        Some(s) => s,
+        None => return 0,
+    };
+    if slot.tag != 0xffff_fffe {
+        return 0; // 0x6f03736c..70（==−2 才走提取）。
+    }
+    if slot.obj_18 != check {
+        return 0; // 0x6f0373a3/3b6 CMOVZ。
+    }
+    slot.obj
+}
+
+/// 6f037350 命中对象的域面（None=解析必返 0——域读数不被消费）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OwnerFallbackObjFace {
+    /// [obj+0xc]（fourCC 类型——须 0x2b61676c "lga+"）。
+    pub type_c: u32,
+    /// [obj+0x30]（内层对象指针）。
+    pub field_30: u32,
+    /// [[obj+0x30]+0x20]（非 0→返 0）。
+    pub f30_20: u32,
+    /// [[obj+0x30]+0x54]（终值）。
+    pub f30_54: u32,
+}
+
+/// owner 回退面（FUN_6f038ae0 输入；ECX=能力、零栈参、裸 RET）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OwnerFallback038ae0 {
+    /// [ability+0xc]（→6f037350 的 ECX handle）。
+    pub handle_c: u32,
+    /// [ability+0x10]（→6f037350 的 EDX 校验值）。
+    pub check_10: u32,
+    /// 全局句柄表面（[0x6fbe40a8] 读数）。
+    pub resolve: HandleResolveFace,
+    /// 命中对象域面。
+    pub resolved: Option<OwnerFallbackObjFace>,
+}
+
+/// FUN_6f038ae0 owner 回退原语（0x6f038ae0..0x6f038b10 asm 逐句）：
+/// `EDX=[能力+0x10]、ECX=[能力+0xc]→6f037350`→对象 0 或 `[obj+0xc]!=
+/// 0x2b61676c`→0（asm 对 EAX=0 的 `[+0x30]` 为未防护读——按登记判读以返 0
+/// 承载，见 e0257.md 增补五 §三.5）→`[obj+0x30]` 0→0→`[+0x20]!=0`→0→返
+/// `[+0x54]`。
+pub fn owner_fallback_038ae0(i: &OwnerFallback038ae0) -> u32 {
+    let obj = resolve_6f037350(&i.resolve, i.handle_c, i.check_10);
+    let face = match (obj, &i.resolved) {
+        (0, _) | (_, None) => return 0,
+        (_, Some(f)) => f,
+    };
+    if face.type_c != 0x2b61_676c {
+        return 0; // 0x6f038af3..fa CMOVZ。
+    }
+    if face.field_30 == 0 || face.f30_20 != 0 {
+        return 0; // 0x6f038b00..08。
+    }
+    face.f30_54
+}
+
+/// 发布体坐标合成输入（FUN_6f66edb0 的无体被调读数——显式供给；体本身
+/// R31 转录，三分量软浮点加真算）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PublishCoordsInputs {
+    /// FUN_6f66ed10(owner, &base) 写出的基准（体不在库——读数显式；只被
+    /// 6f4df530 消费，0x6f3f66edb9..c4）。
+    pub base_6f66ed10: [u32; 3],
+    /// owner `vt+0xb8()`→位置提供者 `vt+0x1c(&h)` 写回的 h 位型（虚槽读数；
+    /// 0x6f66edd9..e9——与发布体自己的 vt+0x1c float 出参为两次独立调用）。
+    pub h_vt1c: u32,
+    /// FUN_6f8826f0(&t, &h, &v, 1) 写出（体不在库——读数显式，0x6f66edec..fd）。
+    pub t_6f8826f0: [u32; 3],
+    /// FUN_6f4df530(&v, &base, &t) 返值 12B（体不在库——读数显式；
+    /// 0x6f66ee00..07 返回后被 12 字节拷入基准位，即 soft_add 的基准侧）。
+    pub r_6f4df530: [u32; 3],
+    /// FUN_6f669be0(owner, &v, 1, -1, 0) 附件点三浮点位型（体不在库——读数
+    /// 显式，0x6f66ee0e..27）。
+    pub attach_6f669be0: [u32; 3],
+    /// DAT_6fbb81d4 运行期值（位型；默认向量 {D, D, DAT_6fbb81d8} 的前两元）。
+    pub dat_6fbb81d4: u32,
+    /// DAT_6fbb81d8 运行期值（位型；默认向量第三元）。
+    pub dat_6fbb81d8: u32,
+}
+
+/// FUN_6f66edb0 发布体坐标合成（0x6f66edb0..0x6f66ee75 asm 逐句）：
+/// `6f66ed10(owner,&base)`→v={DAT_6fbb81d4, DAT_6fbb81d4, DAT_6fbb81d8}→
+/// `owner vt+0xb8()`（位置提供器同槽 E-0250 事实B）→`provider vt+0x1c(&h)`→
+/// `6f8826f0(&t,&h,&v,1)`→`6f4df530(&v,&base,&t)` 取 12B 拷入基准→
+/// `6f669be0(owner,&v,1,-1,0)` 附件点→三分量 `6f0529d0` 软浮点加（基准+附件，
+/// `softfloat::soft_add` 真算）写 out vec3。
+pub fn coords_66edb0(i: &PublishCoordsInputs) -> [u32; 3] {
+    let add = |a: u32, b: u32| soft_add(f32::from_bits(a), f32::from_bits(b)).to_bits();
+    [
+        add(i.r_6f4df530[0], i.attach_6f669be0[0]),
+        add(i.r_6f4df530[1], i.attach_6f669be0[1]),
+        add(i.r_6f4df530[2], i.attach_6f669be0[2]),
+    ]
+}
+
 /// 发布体 owner 面（owner 非空时的虚调/无体读数——显式供给）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EffectPublishOwner {
     /// owner `vt+0xb8()`→位置提供者 `vt+0x1c(&out)` 写回的 float 位型。
     pub pos_vt1c_out: u32,
-    /// FUN_6f66edb0(&out) 坐标 vec3（体未入库）。
-    pub coords_66edb0: [u32; 3],
+    /// FUN_6f66edb0(&out) 坐标 vec3 输入面（R31 转录——真算 [`coords_66edb0`]）。
+    pub coords: PublishCoordsInputs,
     /// `[owner+0x280]` 字节（bit4=缩放链门）。
     pub byte_280: u8,
     /// 缩放链 `FUN_6f6a0ad0→FUN_6f185a40`（=vt+0x44 转发）float10→float。
@@ -1409,7 +1637,7 @@ pub fn effect_publish(
     let coords = match face {
         Some(f) => {
             out.calls.push(EffectAssemblyCall::PublishCoords);
-            f.coords_66edb0
+            coords_66edb0(&f.coords)
         }
         None => [0; 3],
     };
@@ -1442,7 +1670,7 @@ pub enum EffectOwnerVia {
     Param3,
     /// param_3==0→能力对象 `[this+0x30]`。
     AbilitySlot30,
-    /// 两处皆 0→FUN_6f038ae0() 返值。
+    /// 两处皆 0→FUN_6f038ae0() 返值（R31 真算 [`owner_fallback_038ae0`]）。
     Fallback038ae0,
 }
 
@@ -1458,10 +1686,10 @@ pub struct EffectTailResult {
 pub struct EffectTailInputs {
     /// 能力对象 `[this+0x30]`（ECX=能力对象；param_3==0 时第一回退）。
     pub ability_owner_30: u32,
-    /// FUN_6f038ae0() 返值（体在库 e0257k #8 未转录=显式；两处皆 0 时第二回退）。
-    pub fallback_owner_038ae0: u32,
-    /// EDX 串句柄（FUN_6f051310 换串源）。
-    pub publish_string_edx: u32,
+    /// FUN_6f038ae0() 真算面（R31 转录——两处皆 0 时第二回退）。
+    pub fallback_038ae0: OwnerFallback038ae0,
+    /// 默认弹道艺术串面（param_2==0 臂 FUN_6f3f88b0 真算——R31 转录）。
+    pub missile_art: MissileArtFace,
     /// 能力虚槽 vt+0x2d0() 返值 r1（→vt+0x2cc 栈参；目标体未取=显式）。
     pub vt_2d0_out: u32,
     /// 能力虚槽 vt+0x2cc(this, r1) 返值 r2（→弹跳驻栈区首字区₁={this, r2}；显式）。
@@ -1485,8 +1713,8 @@ impl Default for EffectTailInputs {
     fn default() -> Self {
         EffectTailInputs {
             ability_owner_30: 0,
-            fallback_owner_038ae0: 0,
-            publish_string_edx: 0,
+            fallback_038ae0: OwnerFallback038ae0::default(),
+            missile_art: MissileArtFace::default(),
             vt_2d0_out: 0,
             vt_2cc_out: 0,
             vt_2c4_out: 0,
@@ -1499,21 +1727,26 @@ impl Default for EffectTailInputs {
 }
 
 /// 效果装配公共尾（FUN_6f3f6cc0；thiscall+3 栈参 `RET 0xc`，ECX=能力对象——raw
-/// e0257k #2 asm 逐句转录；R29 按增补五改正四虚槽连调形与发布尾调实参）。
+/// e0257k #2 asm 逐句转录；R29 按增补五改正四虚槽连调形与发布尾调实参；R31
+/// owner 回退/串句柄解析两臂真算）。
 ///
-/// 序：owner 解析（p3→`[this+0x30]`→FUN_6f038ae0〔ECX=能力，0x6f3f6cd6〕）→
-/// `p2==0`→FUN_6f3f88b0(能力, 0)（体在库未转录=未支持，止于此）→四虚槽
+/// 序：owner 解析（p3→`[this+0x30]`→FUN_6f038ae0〔ECX=能力，0x6f3f6cd6——真算
+/// [`owner_fallback_038ae0`]〕）→`p2==0`→FUN_6f3f88b0(能力, 0)→EBX=返值（真算
+/// [`missile_art_6f3f88b0`]，此后 **EBX=p2∨默认串**=发布体 EDX——0x6f3f6d1f
+/// `MOV EDX,EBX` 直证）→四虚槽
 /// `vt+0x2d0()`→r1；`PUSH r1`→`vt+0x2cc(this, r1)`→r2；`PUSH r2; PUSH this; PUSH ESP`
 /// →`vt+0x2c4(this, &区₁)`；`PUSH this; PUSH ESP`→`vt+0x2c8(this, &区₂)`→发布尾调
 /// （`MOV ECX,[EBP+8]`、`MOV EDX,EBX`、`PUSH EDI`×2、`CALL 6f3ff2e0`）。
 ///
-/// **发布体深栈参（增补五定谳，R29 落码）**：被调侧读六栈参——param_1/param_2=两次
-/// `PUSH EDI`（owner）；param_3..6=紧邻其下的驻栈字=上述弹跳残留经两虚槽目标体写回
-/// 后的终值，**不是**为本调用独立压入的实参。R27 记「param_3=vt+0x2c8 出参地址、
-/// 调用侧只见 3 个压栈、param_4..6 缺真值」系 Ghidra 按 cdecl 假设渲染的伪影
-/// （伪码 `FUN_6f3ff2e0(param_3,param_3,&uStack_24)`）。驻栈字↔param_3..6 的逐字
-/// 对位取决于 vt+0x2cc/0x2c4/0x2c8 目标体的栈清理约定——目标体沿留=未证，故
-/// `publish_bounce` 以四字终值显式供给，不拆独立实参、不推定对位。
+/// **发布体深栈参（增补五定谳，R29 落码；R31 oracle 栈平衡直证）**：被调侧读
+/// 六栈参——param_1/param_2=两次 `PUSH EDI`（owner）；param_3..6=紧邻其下的驻栈字
+/// =上述弹跳残留经两虚槽目标体写回后的终值，**不是**为本调用独立压入的实参。
+/// R27 记「param_3=vt+0x2c8 出参地址、调用侧只见 3 个压栈、param_4..6 缺真值」
+/// 系 Ghidra 按 cdecl 假设渲染的伪影（伪码 `FUN_6f3ff2e0(param_3,param_3,&uStack_24)`）。
+/// 驻栈字↔param_3..6 的逐字对位取决于 vt+0x2cc/0x2c4/0x2c8 目标体的栈清理约定——
+/// 目标体沿留=未证，故 `publish_bounce` 以四字终值显式供给，不拆独立实参、不推定
+/// 对位（R31 oracle 直证：r1 被 vt+0x2cc 的 RET 0x4 清掉、发布体清 5 参=EDI×2+
+/// 区₂this+区₁this+区₁r2——Ghidra 6 参含已清字=渲染多算）。
 pub fn effect_tail(
     p2: u32,
     p3: u32,
@@ -1526,20 +1759,18 @@ pub fn effect_tail(
         via = EffectOwnerVia::AbilitySlot30;
         if owner == 0 {
             out.calls.push(EffectAssemblyCall::OwnerFallback);
-            owner = t.fallback_owner_038ae0;
+            owner = owner_fallback_038ae0(&t.fallback_038ae0);
             via = EffectOwnerVia::Fallback038ae0;
         }
     }
-    if p2 == 0 {
-        out.calls.push(EffectAssemblyCall::TailF3f88b0);
-        return (
-            EffectTailResult {
-                owner,
-                owner_via: via,
-            },
-            Some(EffectAssemblyUnsupported::TailF3f88b0),
-        );
-    }
+    let string_edx = if p2 == 0 {
+        // 0x6f3f6ce4..0x6f3f6cec：PUSH EBX(0)、CALL 6f3f88b0 → EBX=EAX。
+        let art = missile_art_6f3f88b0(&t.missile_art, 0);
+        out.calls.push(EffectAssemblyCall::TailF3f88b0 { art });
+        art
+    } else {
+        p2
+    };
     // 四虚槽（0x6f3f6cee..0x6f3f6d16）：r1→2cc 栈参；r2 与 this 驻栈成弹跳出参区。
     out.calls
         .push(EffectAssemblyCall::TailVt2d0 { out: t.vt_2d0_out });
@@ -1561,7 +1792,7 @@ pub fn effect_tail(
             p6: t.publish_bounce[3],
             owner,
             owner_face: t.owner_face,
-            string_edx: t.publish_string_edx,
+            string_edx,
             dat_6fbb81d4: t.dat_6fbb81d4,
         },
         out,
@@ -1586,27 +1817,32 @@ pub struct EffectAssemblyInputs {
     /// 向量初始化产物 FUN_6f03b720→FUN_6f03d790=(x',y',z')（基体 B；内部读数
     /// 不可见=显式）。
     pub vec_init: [u32; 3],
-    /// FUN_6f3fa750([this+0x50]) 返值（体未入库=显式）。
-    pub f_3fa750: u32,
+    /// 能力记录表面（FUN_6f3fa750 真算——R31 转录；基体 B/B′ 与 case6/7 前缀
+    /// 三消费站同源 `[能力+0x50]`）。
+    pub ability_records: AbilityRecordFace,
     /// local_48=FUN_6f3246d0() 返值（基体 param_3/param_4→公共尾 param_2；0
-    /// 触发 FUN_6f3f88b0 臂=未支持）。
+    /// 时公共尾走 FUN_6f3f88b0 默认串臂——R31 真算）。
     pub local_48: u32,
     /// case 3/8 `&param_1` 现值（FUN_6f475ca0()!=0→DAT_6fbb81d4，否则 0；→
-    /// `[obj+0x78]`）。
+    /// `[obj+0x78]`——基体 B 的 `*p` 与 B′ 的 `*p4` 同源）。
     pub param_1_value: u32,
+    /// B′ 前两坐标 `*p2/*p3`（Execute 栈局部=&local_20/&param_3——外部源
+    /// FUN_6f67ef60() 返值对象的 +0x38/+0x40 两域；体不在库=读数显式）。
+    pub b_prime_source_67ef60: [u32; 2],
     pub tail: EffectTailInputs,
 }
 
 impl Default for EffectAssemblyInputs {
-    /// 全零面（0x200 位清；local_48=0→公共尾落 FUN_6f3f88b0 未支持臂）。
+    /// 全零面（0x200 位清；记录表面全零→三消费站取 0）。
     fn default() -> Self {
         EffectAssemblyInputs {
             ability_flag_0x200: false,
             target: 0,
             vec_init: [0; 3],
-            f_3fa750: 0,
+            ability_records: AbilityRecordFace::default(),
             local_48: 0,
             param_1_value: 0,
+            b_prime_source_67ef60: [0; 2],
             tail: EffectTailInputs::default(),
         }
     }
@@ -1652,12 +1888,33 @@ fn effect_base_b(
     out.calls.push(EffectAssemblyCall::TargetVtB8);
     out.calls
         .push(EffectAssemblyCall::VecInit { vec: i.vec_init });
+    let (entry, mut calls) = record_entry_3fa750(&i.ability_records);
+    out.calls.append(&mut calls);
     out.store(0x6c, target);
-    out.store(0x7c, i.f_3fa750);
+    out.store(0x7c, entry);
     out.store(0x70, i.vec_init[0]);
     out.store(0x74, i.vec_init[1]);
     out.store(0x78, p_p);
     effect_tail(p4, p5, &i.tail, out)
+}
+
+/// 基体 B′（FUN_6f3f6a00——R31 转录，e0257k #4 asm 逐句：`[obj+0x6c]=0`(6a0a)
+/// →CALL 6f3fa750(ECX=能力, [能力+0x50])(6a11..14)→`[obj+0x7c]=EAX`(6a1c)→
+/// `[obj+0x70]=*p2/[0x74]=*p3/[0x78]=*p4` 三指针解引用写坐标（6a21..3a，无空检
+/// ——Execute 站三坐标=FUN_6f67ef60()+0x38/+0x40+`&param_1` 现值）→CALL
+/// 6f3f6cc0(ECX=EDI=能力, 栈=obj,p5,p6)(6a3d)）。
+fn effect_base_b_prime(
+    i: &EffectAssemblyInputs,
+    out: &mut EffectObjectAssembly,
+) -> (EffectTailResult, Option<EffectAssemblyUnsupported>) {
+    out.store(0x6c, 0);
+    let (entry, mut calls) = record_entry_3fa750(&i.ability_records);
+    out.calls.append(&mut calls);
+    out.store(0x7c, entry);
+    out.store(0x70, i.b_prime_source_67ef60[0]);
+    out.store(0x74, i.b_prime_source_67ef60[1]);
+    out.store(0x78, i.param_1_value);
+    effect_tail(i.local_48, 0, &i.tail, out)
 }
 
 /// 效果装配族（Execute case 2/3/5/6/7/8 臂：per-case 前缀→基体→公共尾→发布体
@@ -1665,8 +1922,8 @@ fn effect_base_b(
 ///
 /// case 2 `A(obj,target,local_48,0)`；case 5 经直通壳同形；case 6 前缀
 /// `+0x7c=f3fa750,[+0x80]=1,+0x84/+0x88=D`→A；case 7 前缀同但 `+0x80=D`→A；
-/// case 3 `B(obj,target,&param_1,local_48,0)`／0x200 位置位→B′（无体）；
-/// case 8 三零前缀 `+0x94..+0x9c=D`→B／0x200 位置位→B′（无体）。
+/// case 3 `B(obj,target,&param_1,local_48,0)`／0x200 位置位→B′（R31 转录）；
+/// case 8 三零前缀 `+0x94..+0x9c=D`→B／0x200 位置位→三零前缀 FUN_6f3f6720→B′。
 pub fn assemble_effect(wtype: i32, i: &EffectAssemblyInputs) -> EffectAssemblyReport {
     let path = EffectAssemblyPath::for_weapon(wtype, i.ability_flag_0x200)
         .expect("effect case weapon type");
@@ -1674,14 +1931,16 @@ pub fn assemble_effect(wtype: i32, i: &EffectAssemblyInputs) -> EffectAssemblyRe
     let (owner, unsupported): (Option<EffectTailResult>, Option<EffectAssemblyUnsupported>) =
         match path {
             EffectAssemblyPath::Case3BaseBPrime6a00 => {
-                (None, Some(EffectAssemblyUnsupported::BaseBPrime6a00))
+                let (reached, stopped) = effect_base_b_prime(i, &mut out);
+                (Some(reached), stopped)
             }
             EffectAssemblyPath::Case8Prefix6720BaseBPrime6a00 => {
-                // FUN_6f3f6720：三零元已写→FUN_6f3f6a00（库内无体，止于此）。
+                // FUN_6f3f6720：三零元已写→FUN_6f3f6a00。
                 for offset in [0x94u32, 0x98, 0x9c] {
                     out.store(offset, i.tail.dat_6fbb81d4);
                 }
-                (None, Some(EffectAssemblyUnsupported::BaseBPrime6a00))
+                let (reached, stopped) = effect_base_b_prime(i, &mut out);
+                (Some(reached), stopped)
             }
             base_a @ (EffectAssemblyPath::Case2BaseA
             | EffectAssemblyPath::Case5Thunk8790
@@ -1692,14 +1951,18 @@ pub fn assemble_effect(wtype: i32, i: &EffectAssemblyInputs) -> EffectAssemblyRe
                     EffectAssemblyPath::Case6Prefix86f0 => {
                         // FUN_6f3f86f0：`[p1+0x7c]=f3fa750,[p1+0x80]=1,
                         // [p1+0x84]=D,[p1+0x88]=D`。
-                        out.store(0x7c, i.f_3fa750);
+                        let (entry, mut calls) = record_entry_3fa750(&i.ability_records);
+                        out.calls.append(&mut calls);
+                        out.store(0x7c, entry);
                         out.store(0x80, 1);
                         out.store(0x84, i.tail.dat_6fbb81d4);
                         out.store(0x88, i.tail.dat_6fbb81d4);
                     }
                     EffectAssemblyPath::Case7Prefix8740 => {
                         // FUN_6f3f8740：同 case 6 头但 `+0x80/+0x84/+0x88=D`。
-                        out.store(0x7c, i.f_3fa750);
+                        let (entry, mut calls) = record_entry_3fa750(&i.ability_records);
+                        out.calls.append(&mut calls);
+                        out.store(0x7c, entry);
                         out.store(0x80, i.tail.dat_6fbb81d4);
                         out.store(0x84, i.tail.dat_6fbb81d4);
                         out.store(0x88, i.tail.dat_6fbb81d4);
@@ -1754,12 +2017,13 @@ pub struct DueLaunchReport {
     pub outcome: DueLaunchOutcome,
 }
 
-/// 攻击到期发射体（FUN_6f4eded0：owner=`[this+0x30]`∨FUN_6f038ae0；`[owner+
-/// 0x1e8]!=0`→[`atk::weapon_slot_select`]→`槽<3`→Execute）。`select` 仅在 owner
+/// 攻击到期发射体（FUN_6f4eded0：owner=`[this+0x30]`∨FUN_6f038ae0（R31 真算
+/// [`owner_fallback_038ae0`]）；`[owner+0x1e8]!=0`→[`atk::weapon_slot_select`]→
+/// `槽<3`→Execute）。`select` 仅在 owner
 /// 门开后被调用一次（=E-0231 `TimerObjectPresence::obj_1e8_present` 同一门）。
 pub fn attack_due_launch<F>(
     owner_30: u32,
-    fallback_owner_038ae0: u32,
+    fallback_038ae0: &OwnerFallback038ae0,
     owner_1e8: i32,
     mut select: F,
 ) -> DueLaunchReport
@@ -1769,7 +2033,7 @@ where
     let owner = if owner_30 != 0 {
         owner_30
     } else {
-        fallback_owner_038ae0
+        owner_fallback_038ae0(fallback_038ae0)
     };
     if owner_1e8 == 0 {
         return DueLaunchReport {
