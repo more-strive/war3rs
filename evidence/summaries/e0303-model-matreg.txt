@@ -1,0 +1,362 @@
+# E-0303 增补·模型路径材质注册链＋混合档实参（零桥摘要 v1，evidence/parsers/e0303_matreg_extract.py）
+
+A. 目标身份
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (=EVIDENCE 基准)
+
+B. 相对调用扫描（E8/E9 rel32；evidence/parsers/zero_scan_callers.py；逐字节视作操作码，命中由 C 节回读核实）
+  rc=0
+  ImageBase=0x6f000000 bytes=13187048
+  可执行节合计字节=9752218
+    目标 0x6f1263c0：E8/E9 rel32 命中 1 处
+    call @ 0x6f12a6c8（节 .text）
+    目标 0x6f12a6a0：E8/E9 rel32 命中 12 处
+    call @ 0x6f0a50ba（节 .text）
+    call @ 0x6f0a52c5（节 .text）
+    call @ 0x6f0a54db（节 .text）
+    call @ 0x6f0a5703（节 .text）
+    call @ 0x6f0a592b（节 .text）
+    call @ 0x6f0a5b0f（节 .text）
+    call @ 0x6f0a5cfe（节 .text）
+    call @ 0x6f0a5f61（节 .text）
+    call @ 0x6f0a61bc（节 .text）
+    call @ 0x6f0a6978（节 .text）
+    call @ 0x6f6ed819（节 .text）
+    call @ 0x6f7181ba（节 .text）
+    目标 0x6f12ae10：E8/E9 rel32 命中 2 处
+    call @ 0x6f12a79d（节 .text）
+    call @ 0x6f1313f6（节 .text）
+    目标 0x6f12b040：E8/E9 rel32 命中 2 处
+    call @ 0x6f126415（节 .text）
+    call @ 0x6f133a7b（节 .text）
+    目标 0x6f12b100：E8/E9 rel32 命中 2 处
+    call @ 0x6f12648d（节 .text）
+    call @ 0x6f133ab1（节 .text）
+    目标 0x6f126250：E8/E9 rel32 命中 1 处
+    call @ 0x6f12a77c（节 .text）
+    目标 0x6f128420：E8/E9 rel32 命中 1 处
+    call @ 0x6f12a7ac（节 .text）
+    目标 0x6f12ad70：E8/E9 rel32 命中 1 处
+    call @ 0x6f12a793（节 .text）
+    目标 0x6f133a20：E8/E9 rel32 命中 1 处
+    call @ 0x6f183c94（节 .text）
+    目标 0x6f183c40：E8/E9 rel32 命中 0 处
+    目标 0x6f186220：E8/E9 rel32 命中 2 处
+    call @ 0x6f6a53ad（节 .text）
+    call @ 0x6f6bd78f（节 .text）
+    目标 0x6f1333f0：E8/E9 rel32 命中 5 处
+    call @ 0x6f12aac1（节 .text）
+    call @ 0x6f186158（节 .text）
+    call @ 0x6f186254（节 .text）
+    call @ 0x6f6ece93（节 .text）
+    jmp @ 0x6f18548b（节 .text）
+
+C. 定点反汇编（evidence/parsers/zero_disasm_site.py；=> 标站点指令）
+-- C1 FUN_6f12a6a0 调材质创建体 FUN_6f1263c0 的实参装载（站点=0x6f12a6c8）
+   函数入口=0x6f12a6a0 站点=0x6f12a6c8（入口起第 15 条）
+       0x6f12a6a1: mov    ebp,esp
+       0x6f12a6a3: sub    esp,0xc
+       0x6f12a6a6: push   ebx
+       0x6f12a6a7: push   DWORD PTR [ebp+0x30]
+       0x6f12a6aa: mov    ebx,ecx
+       0x6f12a6ac: mov    DWORD PTR [ebp-0x8],edx
+       0x6f12a6af: mov    edx,DWORD PTR [ebp+0x24]
+       0x6f12a6b2: mov    ecx,DWORD PTR [ebp+0x20]
+       0x6f12a6b5: mov    eax,DWORD PTR [ebx+0x9c]
+       0x6f12a6bb: mov    DWORD PTR [ebp-0xc],eax
+       0x6f12a6be: mov    eax,DWORD PTR [ebx+0x2c]
+       0x6f12a6c1: push   eax
+       0x6f12a6c2: push   DWORD PTR [ebp+0x28]
+       0x6f12a6c5: mov    DWORD PTR [ebp-0x4],eax
+   
+
+-- C2 FUN_6f133a20 全函数（模型路径材质注册：槽带条目＋趟记录＋0xff 字节槽）
+   函数入口=0x6f133a20 站点=0x6f133ab1（入口起第 47 条）
+       0x6f133a20: push   ebp
+       0x6f133a21: mov    ebp,esp
+       0x6f133a23: sub    esp,0x8
+       0x6f133a26: push   ebx
+       0x6f133a27: mov    ebx,ecx
+       0x6f133a29: lea    ecx,[edx*4+0x0]
+       0x6f133a30: push   esi
+       0x6f133a31: push   edi
+       0x6f133a32: mov    DWORD PTR [ebp-0x4],ecx
+       0x6f133a35: mov    eax,DWORD PTR [ebx+0x30]
+       0x6f133a38: mov    DWORD PTR [ebp-0x8],ebx
+       0x6f133a3b: mov    edi,DWORD PTR [ecx+eax*1]
+       0x6f133a3e: mov    ecx,edi
+       0x6f133a40: call   0x6f132d10
+       0x6f133a45: test   eax,eax
+       0x6f133a47: jne    0x6f133a62
+       0x6f133a49: mov    esi,edi
+       0x6f133a4b: call   0x6f132b90
+       0x6f133a50: mov    ecx,DWORD PTR [ebp-0x4]
+       0x6f133a53: mov    edi,eax
+       0x6f133a55: mov    eax,DWORD PTR [ebx+0x30]
+       0x6f133a58: mov    DWORD PTR [ecx+eax*1],edi
+       0x6f133a5b: mov    ecx,esi
+       0x6f133a5d: call   0x6f04f1a0
+       0x6f133a62: mov    ecx,edi
+       0x6f133a64: call   0x6f132ce0
+       0x6f133a69: test   eax,eax
+       0x6f133a6b: je     0x6f133a72
+       0x6f133a6d: call   0x6f132c20
+       0x6f133a72: mov    eax,DWORD PTR [edi+0x38]
+       0x6f133a75: lea    ecx,[edi+0x8]
+       0x6f133a78: mov    DWORD PTR [ebp-0x4],eax
+       0x6f133a7b: call   0x6f12b040
+       0x6f133a80: mov    ecx,DWORD PTR [ebp+0x10]
+       0x6f133a83: mov    ebx,eax
+       0x6f133a85: mov    DWORD PTR [ebx+0x4],ecx
+       0x6f133a88: mov    ecx,DWORD PTR [ebp+0x8]
+       0x6f133a8b: mov    DWORD PTR [ebx+0x8],0x1
+       0x6f133a92: call   0x6f197840
+       0x6f133a97: mov    edi,DWORD PTR [ebp+0xc]
+       0x6f133a9a: mov    ecx,DWORD PTR [ebp+0x8]
+       0x6f133a9d: mov    DWORD PTR [ebx+0x10],eax
+       0x6f133aa0: mov    DWORD PTR [ebx+0x18],edi
+       0x6f133aa3: call   0x6f04f200
+       0x6f133aa8: mov    ecx,DWORD PTR [ebp-0x4]
+       0x6f133aab: add    ecx,0x8
+       0x6f133aae: mov    DWORD PTR [ebx+0x1c],eax
+     =>0x6f133ab1: call   0x6f12b100
+       0x6f133ab6: mov    esi,DWORD PTR [ebp-0x8]
+       0x6f133ab9: mov    DWORD PTR [eax],edi
+       0x6f133abb: mov    ecx,DWORD PTR [esi+0x4c]
+       0x6f133abe: mov    DWORD PTR [eax+0x1c],ecx
+       0x6f133ac1: mov    edi,DWORD PTR [esi+0x4c]
+       0x6f133ac4: inc    edi
+       0x6f133ac5: cmp    edi,DWORD PTR [esi+0x48]
+       0x6f133ac8: jbe    0x6f133af3
+       0x6f133aca: mov    ecx,DWORD PTR [esi+0x54]
+       0x6f133acd: test   ecx,ecx
+       0x6f133acf: jne    0x6f133adc
+       0x6f133ad1: push   edi
+       0x6f133ad2: lea    ecx,[esi+0x48]
+       0x6f133ad5: call   0x6f031430
+       0x6f133ada: mov    ecx,eax
+       0x6f133adc: xor    edx,edx
+       0x6f133ade: mov    eax,edi
+       0x6f133ae0: div    ecx
+       0x6f133ae2: test   edx,edx
+       0x6f133ae4: je     0x6f133aea
+       0x6f133ae6: sub    ecx,edx
+       0x6f133ae8: add    edi,ecx
+       0x6f133aea: push   edi
+       0x6f133aeb: lea    ecx,[esi+0x48]
+       0x6f133aee: call   0x6f0355e0
+       0x6f133af3: mov    eax,DWORD PTR [esi+0x4c]
+       0x6f133af6: mov    ecx,DWORD PTR [esi+0x50]
+   
+
+-- C3 FUN_6f183c40（去重回调：请求记录→FUN_6f133a20 三实参）
+   函数入口=0x6f183c40 站点=0x6f183c94（入口起第 35 条）
+       0x6f183c40: push   ebp
+       0x6f183c41: mov    ebp,esp
+       0x6f183c43: push   ecx
+       0x6f183c44: push   ebx
+       0x6f183c45: mov    ebx,edx
+       0x6f183c47: mov    DWORD PTR [ebp-0x4],ecx
+       0x6f183c4a: push   esi
+       0x6f183c4b: mov    esi,DWORD PTR [ebp+0x8]
+       0x6f183c4e: push   edi
+       0x6f183c4f: mov    edi,DWORD PTR [ebx+0x4]
+       0x6f183c52: lea    eax,[edi+edi*2]
+       0x6f183c55: shl    eax,0x3
+       0x6f183c58: mov    ecx,edi
+       0x6f183c5a: lea    eax,[eax-0x18]
+       0x6f183c5d: dec    edi
+       0x6f183c5e: test   ecx,ecx
+       0x6f183c60: je     0x6f183c99
+       0x6f183c62: mov    edx,DWORD PTR [esi+0x14]
+       0x6f183c65: test   dl,0x1
+       0x6f183c68: je     0x6f183c76
+       0x6f183c6a: mov    ecx,DWORD PTR [ebx+0x8]
+       0x6f183c6d: mov    ecx,DWORD PTR [eax+ecx*1+0x8]
+       0x6f183c71: cmp    ecx,DWORD PTR [esi+0xc]
+       0x6f183c74: jne    0x6f183c58
+       0x6f183c76: test   dl,0x2
+       0x6f183c79: je     0x6f183c87
+       0x6f183c7b: mov    ecx,DWORD PTR [ebx+0x8]
+       0x6f183c7e: mov    ecx,DWORD PTR [eax+ecx*1+0x10]
+       0x6f183c82: cmp    ecx,DWORD PTR [esi+0x10]
+       0x6f183c85: jne    0x6f183c58
+       0x6f183c87: mov    edx,DWORD PTR [ebp-0x4]
+       0x6f183c8a: mov    ecx,DWORD PTR [esi]
+       0x6f183c8c: push   0x0
+       0x6f183c8e: push   DWORD PTR [esi+0x8]
+       0x6f183c91: push   DWORD PTR [esi+0x4]
+     =>0x6f183c94: call   0x6f133a20
+       0x6f183c99: pop    edi
+       0x6f183c9a: pop    esi
+   
+
+-- C4 FUN_6f186220（包装器：回调=FUN_6f183c40，请求记录拼装）
+   函数入口=0x6f186220 站点=0x6f18624c（入口起第 16 条）
+       0x6f186220: push   ebp
+       0x6f186221: mov    ebp,esp
+       0x6f186223: mov    ecx,DWORD PTR [ecx+0x20]
+       0x6f186226: sub    esp,0x1c
+       0x6f186229: test   ecx,ecx
+       0x6f18622b: je     0x6f186259
+       0x6f18622d: mov    eax,DWORD PTR [ebp+0x8]
+       0x6f186230: mov    DWORD PTR [ebp-0x14],eax
+       0x6f186233: mov    eax,DWORD PTR [ebp+0xc]
+       0x6f186236: mov    DWORD PTR [ebp-0x10],eax
+       0x6f186239: mov    eax,DWORD PTR [ebp+0x10]
+       0x6f18623c: mov    DWORD PTR [ebp-0xc],eax
+       0x6f18623f: mov    eax,DWORD PTR [ebp+0x14]
+       0x6f186242: mov    DWORD PTR [ebp-0x8],eax
+       0x6f186245: lea    eax,[ebp-0x1c]
+       0x6f186248: mov    DWORD PTR [ebp-0x18],edx
+       0x6f18624b: mov    edx,0x6f183c40
+       0x6f186250: push   eax
+       0x6f186251: mov    DWORD PTR [ebp-0x1c],ecx
+       0x6f186254: call   0x6f1333f0
+       0x6f186259: mov    esp,ebp
+   
+
+-- C5 调用点 0x6f6a53ad（FUN_6f6a5310 内）
+   函数入口=0x6f6a5310 站点=0x6f6a53ad（入口起第 54 条）
+       0x6f6a5396: mov    ecx,DWORD PTR [ebp-0x8]
+       0x6f6a5399: test   ecx,ecx
+       0x6f6a539b: je     0x6f6a549d
+       0x6f6a53a1: push   0x2
+       0x6f6a53a3: push   ecx
+       0x6f6a53a4: mov    ecx,DWORD PTR [edi+0x28]
+       0x6f6a53a7: mov    edx,eax
+       0x6f6a53a9: push   0x3
+       0x6f6a53ab: push   0x3
+     =>0x6f6a53ad: call   0x6f186220
+   
+
+-- C6 调用点 0x6f6bd78f（FUN_6f6bd6f0 内）
+   函数入口=0x6f6bd6f0 站点=0x6f6bd78f（入口起第 55 条）
+       0x6f6bd778: mov    ecx,DWORD PTR [ebp-0x8]
+       0x6f6bd77b: test   ecx,ecx
+       0x6f6bd77d: je     0x6f6bd83e
+       0x6f6bd783: push   0x2
+       0x6f6bd785: push   ecx
+       0x6f6bd786: mov    ecx,DWORD PTR [esi+0x2c]
+       0x6f6bd789: mov    edx,eax
+       0x6f6bd78b: push   0x3
+       0x6f6bd78d: push   0x3
+     =>0x6f6bd78f: call   0x6f186220
+   
+
+-- C7 调用点 0x6f6ed819（FUN_6f6ed730 悬崖瓦片带内；P8=fmt=(实参?2:0)，P9=0xd）
+   函数入口=0x6f6ed730 站点=0x6f6ed819（入口起第 70 条）
+       0x6f6ed7d0: xor    ecx,ebp
+       0x6f6ed7d2: call   0x6f771125
+       0x6f6ed7d7: mov    esp,ebp
+       0x6f6ed7d9: pop    ebp
+       0x6f6ed7da: ret    0x4
+       0x6f6ed7dd: push   0x0
+       0x6f6ed7df: push   ecx
+       0x6f6ed7e0: mov    eax,esp
+       0x6f6ed7e2: mov    edx,0x4
+       0x6f6ed7e7: push   0xd
+       0x6f6ed7e9: mov    ecx,edi
+       0x6f6ed7eb: mov    DWORD PTR [eax],0xffffffff
+       0x6f6ed7f1: mov    eax,DWORD PTR [ebp+0x8]
+       0x6f6ed7f4: neg    eax
+       0x6f6ed7f6: sbb    eax,eax
+       0x6f6ed7f8: and    eax,0x2
+       0x6f6ed7fb: test   esi,esi
+       0x6f6ed7fd: push   eax
+       0x6f6ed7fe: push   ebx
+       0x6f6ed7ff: push   0x4
+       0x6f6ed801: lea    eax,[ebp-0xc]
+       0x6f6ed804: push   eax
+       0x6f6ed805: push   0x4
+       0x6f6ed807: lea    eax,[ebp-0x2c]
+       0x6f6ed80a: cmovne eax,esi
+       0x6f6ed80d: push   eax
+       0x6f6ed80e: lea    eax,[ebp-0x5c]
+       0x6f6ed811: push   eax
+       0x6f6ed812: lea    eax,[ebp-0x8c]
+       0x6f6ed818: push   eax
+     =>0x6f6ed819: call   0x6f12a6a0
+   
+
+-- C8 调用点 0x6f7181ba（FUN_6f7178d0 地面网格重建内；P8=fmt=2，P9=0x9）
+   函数入口=0x6f7178d0 站点=0x6f7181ba（入口起第 640 条）
+       0x6f718190: push   0x9
+       0x6f718192: push   0x2
+       0x6f718194: mov    DWORD PTR [eax],0xffffffff
+       0x6f71819a: mov    eax,DWORD PTR [ebp-0x198]
+       0x6f7181a0: mov    ecx,DWORD PTR [ecx+0x64]
+       0x6f7181a3: push   DWORD PTR [eax+edi*4]
+       0x6f7181a6: push   DWORD PTR [esi]
+       0x6f7181a8: push   DWORD PTR [esi+0x4]
+       0x6f7181ab: push   0x3
+       0x6f7181ad: push   DWORD PTR [ebp-0x1bc]
+       0x6f7181b3: push   DWORD PTR [ebp-0x1a8]
+       0x6f7181b9: push   ebx
+     =>0x6f7181ba: call   0x6f12a6a0
+   
+
+   站点反汇编成功数=8/8
+
+D. 在库共享桥汇编交叉核对（raw out-20261117044003-e0252-c-followups-t5u3.json）
+   subject sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+   FUN_6f12a6a0 前 17 条：
+     0x6f12a6a0: PUSH EBP
+     0x6f12a6a1: MOV EBP, ESP
+     0x6f12a6a3: SUB ESP, 0xc
+     0x6f12a6a6: PUSH EBX
+     0x6f12a6a7: PUSH dword ptr [EBP + 0x30]
+     0x6f12a6aa: MOV EBX, ECX
+     0x6f12a6ac: MOV dword ptr [EBP + -0x8], EDX
+     0x6f12a6af: MOV EDX, dword ptr [EBP + 0x24]
+     0x6f12a6b2: MOV ECX, dword ptr [EBP + 0x20]
+     0x6f12a6b5: MOV EAX, dword ptr [EBX + 0x9c]
+     0x6f12a6bb: MOV dword ptr [EBP + -0xc], EAX
+     0x6f12a6be: MOV EAX, dword ptr [EBX + 0x2c]
+     0x6f12a6c1: PUSH EAX
+     0x6f12a6c2: PUSH dword ptr [EBP + 0x28]
+     0x6f12a6c5: MOV dword ptr [EBP + -0x4], EAX
+     0x6f12a6c8: CALL 0x6f1263c0
+     0x6f12a6cd: MOV dword ptr [EBP + 0x30], EAX
+
+E. 资源表（tests/menu_bg_material_table_e0303.rs 输出转录；断言面在该测试）
+   test sha256_fips_vector ... ok
+   MDX bytes=798240 sha256=d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec
+   geosets=18 materials=14 textures=49 geoas=8
+     mat[ 0] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=Iceberg_New.blp
+     mat[ 1] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=Ice_Natural01.blp
+     mat[ 2] filter_mode=3 shading_flags=161 alpha=0.7200 tex=Blue_Glow2.blp
+     mat[ 3] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=SnowyRocksdull2.blp
+     mat[ 4] filter_mode=3 shading_flags= 33 alpha=0.2300 tex=lensflare1Ax.blp
+     mat[ 5] filter_mode=3 shading_flags= 16 alpha=0.3500 tex=Ice_Ice.blp
+     mat[ 6] filter_mode=1 shading_flags= 16 alpha=1.0000 tex=Chains_silver.blp
+     mat[ 7] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=Ice_Icedull.blp
+     mat[ 8] filter_mode=1 shading_flags=  0 alpha=1.0000 tex=Albatross.blp
+     mat[ 9] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=FrostWyrm.blp
+     mat[10] filter_mode=3 shading_flags= 33 alpha=0.5500 tex=grad1.blp
+     mat[11] filter_mode=3 shading_flags= 33 alpha=0.3900 tex=grad1.blp
+     mat[12] filter_mode=0 shading_flags=  1 alpha=1.0000 tex=SKY2.blp
+     mat[13] filter_mode=0 shading_flags=  0 alpha=1.0000 tex=Iceberg_New.blp
+     GEOA gs[ 1] flags=0 color=(1.000000,1.000000,1.000000) kgao=t=95333 v=0
+     GEOA gs[ 2] flags=0 color=(1.000000,1.000000,1.000000) kgao=t=95333 v=0
+     GEOA gs[ 6] flags=2 color=(0.000000,0.070588,1.000000) kgao=none
+     GEOA gs[12] flags=2 color=(0.360784,0.156863,0.588235) kgao=none
+     GEOA gs[13] flags=2 color=(0.156863,0.462745,0.258824) kgao=none
+     GEOA gs[15] flags=0 color=(1.000000,1.000000,1.000000) kgao=t=95333 v=0
+     GEOA gs[16] flags=0 color=(1.000000,1.000000,1.000000) kgao=t=95333 v=0
+     GEOA gs[17] flags=0 color=(1.000000,1.000000,1.000000) kgao=t=95333 v=0
+   our-eval: Stand t=0/15/5000/30000 hidden=[] ; Stand Alternate hidden=[1, 2, 15, 16, 17]
+   test menu_bg_material_table_anchor ... ok
+
+F. 判读（供详情档引用；事实以 B–E 节字节为准）
+   F1 槽带条目 +0x18 与趟记录 +0x00=混合档 fmt；条目 +0x04=旗标（&~1）——两实参分立，两条注册路径同构：
+      UI/地形路径 FUN_6f12a6a0→FUN_6f1263c0：EDX=a6a0 第 8 栈参(+0x24，伪码 param_8)=fmt，
+      FUN_6f1263c0 的 param_1=a6a0 第 9 栈参(+0x28，伪码 param_9)=旗标；ECX=第 7 栈参(+0x20)。
+      运行期 ctx+0x38c/+0x3a0 对 (8,2)/(12,2) 与 C7/C8 两站点实参（0x9→8／0xd→12，fmt 2）逐对吻合。
+      模型路径 FUN_6f133a20：arg2=fmt，arg3=旗标（其调用方 FUN_6f183c40 恒传 0）。
+   F2 FUN_6f12a6a0 的直接调用点 12 处／4 函数（背景片×9、UI 片×1、悬崖瓦片带×1、地面网格×1），
+      与 E-0235⑧/E-0299⑦「callers 恰四站且均非 MDL 模型路」一致；E-0303⑥残洞与补刀三发的
+      「调用方 callers 空、静态可达面双零」=共享桥引用库假阴性（相对调用不产生绝对地址字节）。
+   F3 模型路径创建链：FUN_6f133a20←FUN_6f183c40←(回调)FUN_6f1333f0←FUN_6f186220←{0x6f6a53ad,0x6f6bd78f}；
+      两直接调用点实参=(3,3,ecx,2)——fmt=常量 3；逐层 filter_mode 的写入点未在本摘要闭合（未决）。
+   F4 资源侧：加色材质 5 件（filter_mode=3）恰为第 47 轮探针样本带缺席的 5 件——它们非 KGAO 隐藏，
+      而是不在 fmt∈{0,1} 的采样域；13/13 非加色部件 fmt=filter_mode（0→0、1→1）。
