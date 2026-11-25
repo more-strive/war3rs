@@ -12,6 +12,10 @@
 //!   序列选择=装载不选（态字节清零 ⇒ SEQS[0]，E-0302 事实①②③）。
 //! - 量化=E-0235 事实㉗（`FUN_6f77c440` asm：clamp[0,1] → ×255.0+512.0 →
 //!   浮点位型 `SHR 0xe` 取低字节；在档实测 0→0/0.25→63/0.5→127/1→255）。
+//! - **帧字节写方（E-0303 事实②闭）**：`FUN_6f77c440` 可见度记录环逐记录
+//!   采样（`FUN_6f77a940`，无轨缺省 1.0）→量化→写
+//!   `[[ctx+0x48]+0x38]+8+rec[+0x1c]`（与消费端 `[node+0x50]+趟+0x1c`
+//!   同位）；色基条目缺省=FUN_6f12ae10 恒等白（E-0303 事实①）。
 //! - 绘制门=E-0274 事实③④：趟可见性门帧字节≠0、提交门色基 alpha 字节≠0
 //!   ——字节 0 的部件整体不进绘制（菜单语料材质全单层=部件级门等价趟级门）。
 //!
@@ -30,6 +34,19 @@ use crate::model::{KeyFrameF32, KeyTrackF32, MdlxModel};
 
 /// `globalSeqId==0xffffffff`=非全局序列（轨头模板，E-0235 事实⑦）。
 pub const GSEQ_NONE: u32 = 0xffff_ffff;
+
+/// 无 GEOA 记录/无轨部件的帧字节缺省（E-0303 事实②：`FUN_6f77c440` 经
+/// `FUN_6f77a940` 无轨取缺省 1.0（0x3f800000）→量化 255=恒可见；色基面
+/// 同源恒等白=FUN_6f12ae10 dword0/1=0xffffffff）。
+pub const FRAME_BYTE_DEFAULT: u8 = 255;
+
+/// 色基三分量量化（E-0303 事实①：`FUN_6f77b7a0` 对 KGAC 采样逐分量同式
+/// `clamp[0,1]→(v*255+512)>>14`）——与 [`visibility_byte`] 同一公式
+/// （引擎共用 FUN_6f77c440 形位型量化）。KGAC 休眠路径用（菜单语料
+/// KGAC 全域零轨——消费刀语料锚）。
+pub fn quantize_byte(v: f32) -> u8 {
+    visibility_byte(v)
+}
 
 /// 可见度字节量化（E-0235 事实㉗：`FUN_6f77c440` 位型快速取整）。
 /// clamp[0,1] → ×255.0+512.0 → f32 位型右移 14 取低字节；NaN→0。
@@ -168,9 +185,10 @@ impl GeosetAlphaTable {
         self.alpha_at(part, seq, t_ms).map(visibility_byte)
     }
 
-    /// 绘制门（E-0274 事实③④：帧字节≠0）。无 alpha 源=恒可见。
+    /// 绘制门（E-0274 事实③④：帧字节≠0）。无 alpha 源=[`FRAME_BYTE_DEFAULT`]
+    /// （255=恒可见，E-0303 事实②）。
     pub fn visible(&self, part: usize, seq: usize, t_ms: f32) -> bool {
-        self.byte_at(part, seq, t_ms).unwrap_or(255) != 0
+        self.byte_at(part, seq, t_ms).unwrap_or(FRAME_BYTE_DEFAULT) != 0
     }
 
     /// 当前不可绘部件下标表（审计/诊断面）。

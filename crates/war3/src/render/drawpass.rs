@@ -193,13 +193,17 @@ pub fn segment_index_starts(segs: &[SegEntry]) -> Vec<u32> {
     starts
 }
 
-/// 逐趟色算（事实③ 公式直转录）。
+/// 逐趟色算（事实③ 公式直转录；**写方 E-0303①② 已闭**）。
 ///
-/// - `base`：0x10 步色基条目 +0 的基色（RGBA 通道分量）。
+/// - `base`：0x10 步色基条目 +0 的基色（RGBA 通道分量）。条目初始化=
+///   FUN_6f12ae10 恒等白（[`COLOR_ENTRY_DEFAULT`]）；逐帧写方=
+///   FUN_6f77c3d0→FUN_6f77b7a0（KGAC 采样量化 RGB）/FUN_6f77b710
+///   （A=基alpha浮点×KGAO 量化）——菜单语料 KGAC 全域零轨⇒全部件缺省白
+///   （E-0303 事实①+消费刀语料锚）。
 /// - `scalar_bgr`：+4/+5/+6 标量字节（证据序=×B/×G/×R；此处按 [r,g,b] 入参，
-///   调用方按证据序映射）。
-/// - `frame_byte`：帧字节数组 `[ctx+0x50]+趟帧偏移`（写方=未决②归求值域，
-///   显式输入；三层精灵帧 0.5 等经求值域换算后入此）。
+///   调用方按证据序映射）。四记录环族零写方=恒 0xff 恒等调制（E-0303①）。
+/// - `frame_byte`：帧字节数组 `[node+0x50]+趟+0x1c`（写方=FUN_6f77c440
+///   KGAO→量化，E-0303 事实②闭；本仓消费=`render::geoset_anim` 表）。
 ///
 /// 输出通道分量 `[r,g,b,a]`：RGB=舍入调制 `((基×标量)+0xff)>>8 & 0xff`；
 /// A=基.A 再乘帧字节 `/0xff`（0x80808081 魔数除法=精确整除 255）。
@@ -213,6 +217,23 @@ pub fn pass_color(base: [u8; 4], scalar_rgb: [u8; 3], frame_byte: u8) -> [u8; 4]
     let a = ((frame_byte as u32) * (base[3] as u32) / 0xff) as u8;
     [r, g, b, a]
 }
+
+/// 色基条目消费端形状（E-0303 事实①：0x10 步条目 `[node+0x20]+趟*0x10`）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ColorEntry {
+    /// 基色 BGRA 字节（byte0=B/byte1=G/byte2=R/byte3=A——FUN_6f137bd0 伪码
+    /// 逐字节序：byte0×标量+4、byte1×+5、byte2×+6、byte3=A 域）。
+    pub bgra: [u8; 4],
+    /// ×B/×G/×R 标量字节（条目 +4/+5/+6）。
+    pub scalar_bgr: [u8; 3],
+}
+
+/// 色基条目缺省=FUN_6f12ae10 初始化 {dword0=0xffffffff, dword1=0xffffffff}
+/// =恒等白（E-0303 事实①）；菜单语料 KGAC 全域零轨⇒全部件持缺省。
+pub const COLOR_ENTRY_DEFAULT: ColorEntry = ColorEntry {
+    bgra: [0xff; 4],
+    scalar_bgr: [0xff; 3],
+};
 
 /// 双通道色提交通道 1 载荷（3710 ECX=1 支；事实③）。
 /// 趟标志 bit0 置位 → `alpha<<24`；清零 → 全色。
@@ -474,6 +495,10 @@ mod tests {
         assert_eq!(out[3], 128, "A=0x80×0xff/0xff");
         // 标量全 255 ⇒ RGB≈(x×255+255)>>8=x（+255 舍入=x 当 x<256）。
         let ident = pass_color([1, 127, 254, 200], [255, 255, 255], 255);
+    // E-0303 事实①：缺省色基条目=恒等白（ae10 初始化）。
+    let d = COLOR_ENTRY_DEFAULT;
+    assert_eq!(pass_color(d.bgra, [d.scalar_bgr[2], d.scalar_bgr[1], d.scalar_bgr[0]], 255),
+               [255, 255, 255, 255]);
         assert_eq!(ident[..3], [1, 127, 254]);
         assert_eq!(ident[3], 200, "帧 255 ⇒ A=基.A");
     }

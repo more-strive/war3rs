@@ -12,7 +12,7 @@ use std::path::Path;
 
 use war3::model::{GeosetAnimation, KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
 use war3::mpq::{crypt::CryptTable, Archive};
-use war3::render::{visibility_byte, GeosetAlphaTable, ModelMesh};
+use war3::render::{quantize_byte, visibility_byte, FRAME_BYTE_DEFAULT, GeosetAlphaTable, ModelMesh};
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -281,4 +281,103 @@ fn synthetic_sequence_scoped_alpha() {
     assert!(table.visible(3, 0, 350.0));
     assert!(!table.visible(3, 1, 700.0), "700 mod 600=100 ⇒ 隐藏");
     assert!(table.visible(3, 0, 950.0), "950 mod 600=350 ⇒ 可见");
+}
+
+
+/// E-0303 消费刀语料锚（2026-11-25 第 46 轮写码窗，零桥真档普查转永久锚）：
+/// 菜单 8 模型 GEOA 全记录 **KGAC 零轨**（b7a0 无轨不写 ⇒ 色基全部件=
+/// FUN_6f12ae10 缺省恒等白，E-0303 事实①的语料现实）；逐模型 GEOA 计数与
+/// 非白静态色计数；MainMenu3d 穹顶 gs14 静态色=白（第 44 轮读数一致性互证）。
+#[test]
+fn menu_corpus_kgac_zero_anchor() {
+    // (archive, inner, bytes, geoa_count, nonwhite_static)
+    const MODELS: &[(&str, &str, usize, usize, usize)] = &[
+        (
+            "war3.mpq",
+            "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
+            2_142_419, 12, 7,
+        ),
+        (
+            "War3x.mpq",
+            "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+            798_240, 8, 3,
+        ),
+        (
+            "War3x.mpq",
+            "UI\\Glues\\SpriteLayers\\TopLeftPanel.mdx",
+            344_228, 67, 1,
+        ),
+        (
+            "War3x.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+            360_016, 73, 1,
+        ),
+        (
+            "War3x.mpq",
+            "UI\\Glues\\SpriteLayers\\TopRightPanel.mdx",
+            319_376, 43, 1,
+        ),
+        (
+            "War3Patch.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+            339_976, 51, 1,
+        ),
+        (
+            "war3.mpq",
+            "UI\\Glues\\MainMenu\\WarCraftIIILogo\\WarCraftIIILogo.mdx",
+            1_820, 0, 0,
+        ),
+        (
+            "War3x.mpq",
+            "UI\\Glues\\MainMenu\\WarCraftIIILogo_exp\\WarCraftIIILogo_exp.mdx",
+            1_820, 0, 0,
+        ),
+    ];
+    let is_white = |c: &[f32; 3]| c.iter().all(|&v| (v - 1.0).abs() < 1e-4);
+    for (i, &(arc, inner, bytes, geoa_n, nonwhite_n)) in MODELS.iter().enumerate() {
+        let Some(m) = extract((arc, inner, bytes)) else {
+            continue; // 语料缺席 skip-with-reason（套件惯例）
+        };
+        assert_eq!(
+            m.geoset_animations.len(),
+            geoa_n,
+            "GEOA 计数锚 [{arc} {inner}]"
+        );
+        for a in &m.geoset_animations {
+            assert!(
+                a.color_track.is_none(),
+                "KGAC 零轨锚 [{arc}] gs={} 有轨",
+                a.geoset_id
+            );
+        }
+        let nonwhite = m
+            .geoset_animations
+            .iter()
+            .filter(|a| a.flags & 0x2 != 0 && !is_white(&a.color))
+            .count();
+        assert_eq!(nonwhite, nonwhite_n, "非白静态色计数锚 [{arc}]");
+        if i == 0 {
+            let dome = m
+                .geoset_animations
+                .iter()
+                .find(|a| a.geoset_id == 14)
+                .expect("MainMenu3d 穹顶 gs14 GEOA 记录在档");
+            assert_eq!(dome.flags & 0x2, 0x2, "穹顶记录=色记录形");
+            assert!(
+                is_white(&dome.color),
+                "穹顶 gs14 静态色=白（无 tint，第 44 轮读数一致性互证）"
+            );
+        }
+    }
+    // 帧字节缺省显式化（E-0303 事实②）+量化别名（b7a0 同式，E-0303①）。
+    assert_eq!(FRAME_BYTE_DEFAULT, 255);
+    let table = GeosetAlphaTable::default();
+    assert!(
+        table.visible(0, 0, 0.0),
+        "无源部件=FRAME_BYTE_DEFAULT 255 恒可见"
+    );
+    for v in [0.0f32, 0.25, 0.5, 1.0] {
+        assert_eq!(quantize_byte(v), visibility_byte(v), "量化别名同式");
+    }
+    assert_eq!(quantize_byte(0.5), 127);
 }

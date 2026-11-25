@@ -32,12 +32,21 @@
 //!   （replaceable≠0）换色域未取=灰阶回退；**uv 槽选择=层 uvSlot 域消费
 //!   （E-0274 事实⑤⑦：0xffffffff=无流→UV [0,0]；越界引用拒绝+计数如实
 //!   承载——与 [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
-//! - **材质透明（2026-11-19 消费升级）**：filter_mode 剥 bit0=设备混合档
-//!   直写（E-0290①「无查表+相邻域直通」）→ E-0234 六表 `blend_pair_e0234`
-//!   （SRC/DST）+`alpha_test_ref_e0234`（glAlphaFunc GL_GREATER 同门）——
-//!   逐档管线+逐档 uniform；片元 alpha=纹理 alpha（趟色 A≈1.0 菜单缺省）。
-//!   bit0 分立旗=E-0290 写方旗域（渲染效果未证=不实现）；域外档 6/7=档 0
-//!   承载注记；flush 站读形+趟 0x2c 四域对接序=E-0290/0291 未决沿留。
+//! - **材质透明（2026-11-19 消费升级；2026-11-25 注记改述）**：filter_mode
+//!   剥 bit0 → E-0234 六表 `blend_pair_e0234`（SRC/DST）+
+//!   `alpha_test_ref_e0234`（glAlphaFunc GL_GREATER 同门）——逐档管线+
+//!   逐档 uniform；片元 alpha=纹理 alpha（趟色 A≈1.0 菜单缺省）。
+//!   **改述（E-0303 事实⑥+增补）**：E-0290①「剥位=设备混合档直写」的
+//!   消费读法不成立——剥位值落 ctx+0x38c（predraw 纹理域不消费），设备
+//!   混合档=注册站 EDX（条目+0x18→ctx+0x3a0→glBlendFunc/glAlphaFunc），
+//!   其静态可达面穷尽（callers ∅+地址字节全镜像 ∅）⇒ **现行剥位值=fmt
+//!   候选值承载**：语料 filter∈{2,3} 部件与观测面 fmt=2 重合，filter=0/1
+//!   部件分歧待运行期探针（ctx+0x3a0）——探针前不裁决不换管线。菜单带
+//!   直呼槽38（FUN_6f0e34b0，record=槽带条目基址）、不经 6f704950/6f737xxx
+//!   （地形域专属）；TexEnv=MODULATE（条目+0x08 恒 1）；简路门
+//!   FUN_6f1387e0=首可见趟 fmt<2→q2 免逐趟排序。bit0 分立旗=趟记录+0x20
+//!   bit0=双通道色提交倒置旗（E-0303 事实⑤写消两证合一）；域外档 6/7=
+//!   档 0 承载注记。
 //!
 //! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
 //! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）。
@@ -52,8 +61,10 @@ pub struct MeshPart {
     pub index_range: (u32, u32),
     /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
     pub texture_slot: Option<usize>,
-    /// 层0 filter_mode 文件域原值（E-0290①：剥 bit0→设备混合档直写+bit0
-    /// 分立旗——渲染侧 [`Model3dRenderer`] 按剥位值查 E-0234 六表）。
+    /// 层0 filter_mode 文件域原值（E-0290① 写方+E-0303⑥ 改述：剥位值=
+    /// **fmt 候选值承载**——设备混合档实值=注册站 EDX 静态穷尽待运行期
+    /// 探针；bit0=趟记录双通道色提交倒置旗——渲染侧 [`Model3dRenderer`]
+    /// 暂按剥位值查 E-0234 六表）。
     pub filter_mode: u32,
 }
 
@@ -532,10 +543,11 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // E-0274 事实③调制消费·菜单缺省恒等承载：终色=texel ×
-    // pass_color(基色,标量,帧字节)——基色/标量/帧字节写方=求值/安装域
-    // 未证沿留（E-0274 未决「B 窗接口」），菜单缺省=白基/255 标量/255
-    // 帧字节（同「趟色 A≈1.0」缺省口径）⇒调制因子 1.0=纹理原样。
+    // E-0274 事实③调制消费（**写方 E-0303①② 已闭**）：终色=texel ×
+    // pass_color(基色,标量,帧字节)——色基条目缺省=FUN_6f12ae10 恒等白、
+    // 标量四环族零写方=恒 0xff（E-0303①）、帧字节=FUN_6f77c440 KGAO 量化
+    // （本仓消费=render::geoset_anim 表）；菜单语料 KGAC 全域零轨⇒色基
+    // 全部件恒等白（消费刀语料锚）⇒调制因子 1.0=纹理原样。
     // 旧「深度灰阶 ramp」零证据占位已退役（2026-11-20 消费刀——屏幕级
     // 像素对拍定谳其为菜单偏暗/平色主根因）。alpha=纹理 alpha；alpha
     // 测试=GL_GREATER 语义（a<=ref 丢弃——E-0234 m2 与混合同门启用）。
@@ -777,8 +789,9 @@ impl Model3dRenderer {
                 cache: None,
             })
         };
-        // 部件剥位档（E-0290①：filter_mode&!1；域外档 6/7=表 Err→档 0 不
-        // 混合承载注记——语料剥位域 {0,2,4} 零触）。
+        // 部件剥位档（E-0290① filter_mode&!1=E-0303⑥ 改述后=**fmt 候选值**
+        // ——设备档实值=注册站 EDX 静态穷尽（callers ∅+地址字节 ∅），运行期
+        // 探针 ctx+0x3a0 前不裁决；域外档 6/7=表 Err→档 0 不混合承载注记）。
         let part_modes: Vec<u32> = mesh
             .parts
             .iter()

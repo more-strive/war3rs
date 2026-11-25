@@ -162,7 +162,9 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
-pub use geoset_anim::{visibility_byte, GeosetAlpha, GeosetAlphaTable};
+pub use geoset_anim::{
+    quantize_byte, visibility_byte, FRAME_BYTE_DEFAULT, GeosetAlpha, GeosetAlphaTable,
+};
 #[cfg(feature = "fontraster")]
 pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use camview::{

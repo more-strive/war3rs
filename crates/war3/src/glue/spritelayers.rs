@@ -62,9 +62,15 @@ pub const CONTENT_INSTALL_VT_OFF: usize = 0xe8;
 pub const FN_MAGIC_DISPATCH: u32 = 0x6f76_5130;
 /// 版本化名解析器（assetreg [`FN_NAME_RESOLVER`](crate::assetreg::FN_NAME_RESOLVER) 同体）。
 pub const FN_NAME_RESOLVER_VA: u32 = 0x6f32_4ad0;
-/// Background 层 alpha setter FUN_6f0a3930（|x|<ε→+0x1a4=0，否则 1/x→+0x1a8）。
+/// Background 层 alpha setter FUN_6f0a3930（E-0303 事实③体级：|x|<FLT_EPSILON
+/// →+0x1a4=0；否则 +0x1a4=1 使能且 **+0x1a8=原值**——e0233②「1/x 写到 +0x1a8」
+/// 为误读，E-0303 勘正；E-0124/E-0015 setter 族同构）。
 pub const FN_ALPHA_SETTER: u32 = 0x6f0a_3930;
-/// Background 层 alpha 值 0.5f（0x3f000000；×2 倒数存 +0x1a8）。
+/// Background 层 alpha 值 0.5f（0x3f000000；**原值存 +0x1a8**，非倒数——
+/// E-0303 事实③勘正）。语义=CSpriteFrame 帧态域（+0x1a4 使能/+0x1a8 值）：
+/// **模型带零读者**（E-0303③ disp32 全 .text 扫描+容器逐一定性：0x6f12/0x6f13
+/// 带零真命中、帧带六命中全他类假阳性）⇒ 本值 record-only，不进模型亮度链
+/// （逆数 2.0 候选写方+读者双否证）。
 pub const BACKGROUND_ALPHA: f32 = 0.5;
 /// Background 层 "Color" 偏好键（RGB 三通道读，FUN_6f02a2f0+FUN_6f18ed50×3）。
 pub const BACKGROUND_COLOR_PREF_KEY: &str = "Color";
@@ -212,7 +218,8 @@ pub struct SpriteLayerFrame {
     pub flags_mask: u32,
     /// 状态实参（FUN_6f186590）。
     pub state_args: (u32, u32),
-    /// Background 专属 alpha（其余层 None=不施加）。
+    /// Background 专属 alpha（其余层 None=不施加）。record-only：CSpriteFrame
+    /// 帧态域值，模型带零读者（E-0303 事实③）——渲染管线零消费点。
     pub alpha: Option<f32>,
     /// Background 专属 "Color" 偏好读面（供给源=E-0233 未决⑤沿留）。
     pub color_pref: Option<&'static str>,
