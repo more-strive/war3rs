@@ -111,14 +111,16 @@
 - 聚焦口径（零行为代码不跑全量）：`cargo test --workspace --test evidence_index_format`＝**exit 0，5 passed／
   0 failed／0 ignored**（缓存热，Finished in 0.25s；日志 `.local/battle-motion-ev2-20261126/eif.log`）。
 - 探针双跑：两次 sha256 相同（`d5402eb2…6a5f`），10735 行，零 CR，自检 a–s 全过。
-- 行尾：四个共享文档与三件证据均 LF；`docs/evidence/e0250.md` 相对 HEAD 仅插入（+112＋认领 2 行，零删行，
-  HEAD 全部行按序保留）；对局台账仅文末追加（+45）；TRACKS 4 行、EVIDENCE 1 行。
+- 行尾：四个共享文档与三件证据均 LF；`docs/evidence/e0250.md` 相对 HEAD 仅插入（认领块 2 行＋增补五 110 行
+  ＝+112，638→750 行，零删行，HEAD 全部行按序保留）；对局台账仅文末追加（+45）；TRACKS 4 行、EVIDENCE 1 行。
 - 提交与推送结果见下「收班」。
 
 ## 收班
 
 - 提交基=`75231b47`（提交前重取，origin/main 同；两次 fetch 路由均通）；sentinel=clean（index==HEAD tree）；
-  提交走 `window_stage.py commit`，共享四文档均为「HEAD＋仅本窗增量」：e0250.md +114 行（认领块 2＋增补五 112，
+  提交走 `window_stage.py commit`，共享四文档均为「HEAD＋仅本窗增量」：e0250.md +112 行（认领块 2＋增补五 110，
   零删行）、对局台账 +45 行、TRACKS 4 行、EVIDENCE 1 行；新件=探针＋两份摘要＋本任务记录。
+- 提交＝`5d761364`（8 件，13079 插入／5 删除；`git show --stat` 回读相符）。本段其后的一笔仅改本任务记录
+  （上行数笔误勘正：初稿误写「+114（认领 2＋增补五 112）」）。
 - 下一窗入口：**写码窗**消费增补五落码契约 C11..C17（台账 R37「下一刀」）；写码后的取证面=路径带 CLrPath 族
   每帧步进体（单位行走）。
