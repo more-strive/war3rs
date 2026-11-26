@@ -1,0 +1,74 @@
+# E-0303 增补·菜单模型材质装载链＋fmt/旗标/层alpha 摘要（零桥 v1）
+
+A. 目标身份
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+B. FUN_6f6a5310/FUN_6f6bd6f0 调用方（勘正事实⑨：非 MDL 模型路）
+  FUN_6f6a5310: 4 站 0x6f3637f7(call), 0x6f3703a6(call), 0x6f370801(call), 0x6f37080c(call)
+  FUN_6f6bd6f0: 4 站 0x6f363643(call), 0x6f3703f7(call), 0x6f3706bf(call), 0x6f37070d(call)
+  [PASS] 6f6a5310/6f6bd6f0 各恰 4 直呼站
+  调用方体：0x6f363650（E-0264 目标指示环 8 槽）、FUN_6f3702a0（0x6f370 带）——非 0x6f13 模型带
+
+C. CMaterial vftable 0x6f9616cc / CMaterialShared 0x6f9616ac 全 .text 写站
+  CMaterial: 0x6f1217eb, 0x6f1241ab, 0x6f1258db, 0x6f1263ee, 0x6f132bb6, 0x6f13ca34
+  CMaterialShared: 0x6f12181b, 0x6f12646d, 0x6f132c4a, 0x6f13ca80
+  [PASS] FUN_6f13ca00 同体写两 vftable（模型路材质创建站）
+  [PASS] FUN_6f1263c0 同体写两 vftable（a6a0 UI/地形路）
+  [PASS] FUN_6f132b90 同体写两 vftable（133a20 指示环路）
+
+D. FUN_6f13ca00（模型路：CMaterial+CMaterialShared 创建+逐层槽条目/趟记录）
+  [PASS] 0x6f13ca32 写 CMaterial vftable
+  [PASS] 0x6f13ca7e 写 CMaterialShared vftable
+  fmt 跳转表 @0x6f13cc04 = 0x6f13cb24, 0x6f13cb01, 0x6f13cb08, 0x6f13cb0f, 0x6f13cb0f, 0x6f13cb16
+  fmt = M(filter_mode)：{0→0, 1→1, 2→2, 3→3, 4→3, 5→4}（>5 走默认 0x6f13cb24→0；0x6f13cb1d(eax=5) 无表引用=死臂）
+  [PASS] 跳转表映射 {0→0,1→1,2→2,3→3,4→3,5→4}
+  [PASS] filter 分派：=2→8；∈{3..6}→0xA；{0,1,>6}→0
+  [PASS] shading 取自 layer+4
+  [PASS] shading 位映射：0x10→|0x10；0x20→|2；0x40→|4；bit31→|8
+  [PASS] 槽条目 +0x04 = 旗标公式值
+  [PASS] 层记录步长 0x48（edi += 0x48）
+  [PASS] 槽条目 +0x00 head=([layer+0x28]==-1?0:2)
+  [PASS] 槽条目步长 0x24
+  [PASS] 趟记录步长 0x2c
+  [PASS] 槽条目 +0x18 = 趟记录 +0x00 = M(filter)
+
+E. FUN_6f13c890（材质带编排：逐 CMaterial 逐层帧字节初始化）
+  C1 @0x6f956ab0 = 0x437f0000 = 255.000000
+  C2 @0x6f961898 = 0x44000000 = 512.000000
+  [PASS] 量化常数 C1=255.0f C2=512.0f（(v*255+512)>>14 位抽取式）
+  [PASS] 0x6f13c9b0 读 [layer+0x44]（ebx=层+0x44）
+  [PASS] ×255 +512
+  [PASS] f32 bits>>14 低字节 → 写帧字节数组[趟记录+0x1c]（eax=[arg3+8] 带基）
+  [PASS] 帧字节数组基 = [arg3+8]（容器带）
+  [PASS] 偏移 = [趟记录+0x1c]
+  [PASS] CMaterial+0x38=CMaterialShared 对合
+  [PASS] CMaterialShared+0x10=趟记录带
+
+F. MDX MATS/LAYS 解析链（doc 材质 0xa4 @manager+0xdc8；层 0x48）
+  [PASS] FUN_6f8280a0 @0x6f8280af fstp [layer+0x44]（静态 alpha 直写；有轨走 +0x2c=FUN_6f827100）
+  [PASS] LAYS chunk→[layer+0x00]=filter_mode（FUN_6f8280d0 枚举）
+  [PASS] shading 九 chunk 臂 → [layer+0x4] 位累积（|1 |2 |4 |8 |0x10 |0x20 |0x40 |0x80）
+  [PASS] [layer+0x08]=纹理 id（版本门 0x320=800）
+  [PASS] [layer+0x24]/[layer+0x28]=两 int（texcoord 动画 id；0x28==-1→槽条目 head=0）
+  [PASS] filter 枚举臂 eax∈1..6（chunk id→值映射）
+  filter chunk id→值 @0x6f82816c/0x6f82814c = 0x12e→3, 0x12f→4, 0x141→2, 0x181→5, 0x182→6, 0x1c6→1
+  [PASS] filter chunk 映射 {0x12e→3,0x12f→4,0x141→2,0x181→5,0x182→6,0x1c6→1}
+
+G. 调用链（调用方 E8 全集）
+  FUN_6f13ca00 ← 1 站: 0x6f13c90e
+  [PASS] FUN_6f13ca00 直呼站数=1
+  FUN_6f13c890 ← 1 站: 0x6f13c47a
+  [PASS] FUN_6f13c890 直呼站数=1
+  FUN_6f13c3e0 ← 2 站: 0x6f1260d1, 0x6f1264f1
+  FUN_6f131320 ← 1 站: 0x6f13442b
+  [PASS] FUN_6f131320 直呼站数=1
+  [PASS] c3e0: doc 材质容器 @manager+0xdc0（带=+0xdc8，E-0303④ 对合）
+  [PASS] c3e0: doc 纹理容器 @manager+0x12ec（0x10c 步）
+  [PASS] HMODEL+0x78 = geoset 数
+
+H. 设备消费（引 E-0234 m/n 在库钉值）
+  混合表对 DAT_6fb66c30(SRC)={1,0x302,0x302,0x302,0x306,0x306} DAT_6fb66c48(DST)={0,0x303,0x303,1,0,0x300}；alpha ref DAT_6fb66618={255,192,4,4,4,4}
+  [PASS] 三表活档逐值对合
+  档 3（加色）=SRC_ALPHA(0x302)/ONE(1)，alpha ref=4
+
+-- 断言 38/38 PASS；digest 47bf359ef406481d
