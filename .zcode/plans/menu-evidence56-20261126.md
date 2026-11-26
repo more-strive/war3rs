@@ -102,3 +102,10 @@
 ## 坑实录
 
 见菜单台账第 56 轮节（六条）。
+
+## 收尾补记（2026-11-27）
+
+- 远端：`458abf60` 经直连推送落 origin/main（reflog「update by push」02:53:33）；收尾时经代理 `ls-remote` 复核 `refs/heads/main=458abf60…`（直连路由此刻被重置，属网络波动）。
+- 账目订正：本记录「后续消费接口」与台账第 56 轮「契约记账」原把 `e0302.md`「勘正候选」计为六条，证据档实为**五条**（第 179–183 行：`quat_to_mat3` 序／`sample_track` 节点轨用法／`geoset_anim.rs` 闭区间与缺省／全局轨时间基／E-0276② 已求值旗）；补提交 `f05570a2` 订正（两文件各一行；TRACKS 与 EVIDENCE 行无此计数）。
+- 盘面复核：`e0303.md`／`e0302.md` 盘面字节与 HEAD blob 逐字节相同（首笔提交输出的 `SKIP-WORKTREE-SYNC: docs/evidence/e0303.md` 系工具对已被本窗改过的盘面保守不覆盖，终态无偏差）；三份入库摘要 sha256 与上表一致。
+- `.local/menu-evidence56-20261126/` 清理：删可再生中间产物（raw 文本抽取件 `dump/` 31 件、各轮跑出、与入库摘要相同的副本、增补草稿与 blob 构造件），留 scratch 脚本 15 件与提交说明／提交输出／`evidence_index_format.log`。
