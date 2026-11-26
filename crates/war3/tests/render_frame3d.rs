@@ -32,7 +32,9 @@ use war3::render::frame3d::{
     Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
 use war3::render::frameui::{DrawList, DrawQuad};
-use war3::render::model3d::{MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
+use war3::render::model3d::{
+    MenuMaterial, MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
+};
 use war3::render::pollster;
 use war3::render::terrain_gpu::{diagnostic_encode_pixel, TerrainGpu, TerrainGpuError};
 use war3::render::terrain_mesh::{TerrainMesh, TerrainVertex, TileLayout};
@@ -187,6 +189,7 @@ fn full_cover_model_mesh() -> ModelMesh {
             index_range: (0, 6),
             texture_slot: Some(0),
             filter_mode: 0,
+            menu_material: Default::default(),
         }],
         texture_paths: vec!["frame3d://solid-red".into()],
         ..Default::default()
@@ -1041,4 +1044,144 @@ fn empty_frame_clear_only() {
         assert_eq!(px, &expect, "空帧=清屏色");
     }
     drop(tex);
+}
+
+/// E-0303：在真正的菜单材质构造器、shader 和 RenderPass 上验证。
+#[test]
+fn menu_material_blend_alpha_depth_and_culling() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_tex, view) = make_target(&device, W, H, format);
+    let mut frame = Frame3d::new(&device, &queue, format);
+    let mut draw = |layers: &[(u32, u32, f32, f32, bool, [u8; 4])]| {
+        let mut mesh = ModelMesh::default();
+        let mut textures = Vec::new();
+        for (i, &(filter, shading, alpha, depth, back, rgba)) in layers.iter().enumerate() {
+            let start = mesh.indices.len() as u32;
+            let base = mesh.vertices.len() as u32;
+            // 两三角覆盖视口；back 切换原始绕序，不交换屏幕采样面。
+            mesh.vertices.extend([
+                [-1.0, -1.0, depth, 0.0, 0.0],
+                [1.0, -1.0, depth, 0.0, 0.0],
+                [1.0, 1.0, depth, 0.0, 0.0],
+                [-1.0, 1.0, depth, 0.0, 0.0],
+            ]);
+            mesh.indices.extend(
+                if back {
+                    [0, 2, 1, 0, 3, 2]
+                } else {
+                    [0, 1, 2, 0, 2, 3]
+                }
+                .map(|j| j + base),
+            );
+            mesh.parts.push(MeshPart {
+                index_range: (start, start + 6),
+                texture_slot: Some(i),
+                filter_mode: filter,
+                menu_material: MenuMaterial::from_layer(filter, shading, alpha),
+            });
+            textures.push(TexturePayload {
+                width: 1,
+                height: 1,
+                rgba: rgba.to_vec(),
+            });
+        }
+        let mut model = Model3dRenderer::with_menu_skeleton(
+            &device,
+            &queue,
+            format,
+            &mesh,
+            &cover_camera(),
+            &textures,
+            None,
+            Default::default(),
+        );
+        model.set_view_proj(
+            &[
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+            1.0,
+            2.0,
+        );
+        let (bytes, _) = read_frame(
+            &mut frame,
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: TerrainLayer::None,
+                model: ModelSlot::Attached(&mut model),
+                model_anim_ms: None,
+                hud: &empty_hud(),
+                hud_textures: &[],
+                camera: None,
+                world_models: None,
+            },
+        )
+        .expect("menu material draw");
+        let px = ((W + 2) * 4) as usize;
+        <[u8; 3]>::try_from(&bytes[px..px + 3]).unwrap()
+    };
+    let clear = [51, 102, 153];
+    let red = [200, 0, 0, 255];
+    let green = [0, 200, 0, 255];
+    let blue = [0, 0, 200, 255];
+    let add = draw(&[(3, 0, 0.5, 0.25, false, red)]);
+    assert!(
+        add[0].abs_diff(151) <= 1,
+        "SRC_ALPHA/ONE + layer alpha: {add:?}"
+    );
+    assert_eq!(&add[1..], &clear[1..]);
+    assert_eq!(
+        draw(&[(3, 0, 0.01, 0.25, false, red)]),
+        clear,
+        "test alpha after modulation"
+    );
+    assert_eq!(
+        draw(&[(1, 0, 0.5, 0.25, false, red)]),
+        clear,
+        "mode 1 keeps ref 192"
+    );
+    assert_eq!(
+        draw(&[
+            (3, 0, 0.5, 0.25, false, red),
+            (0, 0x40, 1.0, 0.5, false, green)
+        ]),
+        add,
+        "additive writes depth; farther LEQUAL fails"
+    );
+    assert_eq!(
+        draw(&[
+            (0, 0, 1.0, 0.25, false, red),
+            (0, 0x40, 1.0, 0.5, false, green)
+        ]),
+        [0, 200, 0],
+        "opaque without flag leaves depth unchanged"
+    );
+    assert_eq!(
+        draw(&[
+            (3, 0, 0.5, 0.25, false, red),
+            (0, 0x40, 1.0, 0.5, false, green),
+            (0, 0, 1.0, 0.75, false, blue)
+        ]),
+        [0, 0, 200],
+        "same mode but ALWAYS ignores depth"
+    );
+    assert_eq!(
+        draw(&[(0, 0x10, 1.0, 0.25, true, red)]),
+        clear,
+        "back face culled"
+    );
+    assert_eq!(
+        draw(&[(0, 0x10, 1.0, 0.25, false, red)]),
+        [200, 0, 0],
+        "front face draws"
+    );
+    assert_eq!(
+        draw(&[(0, 0, 1.0, 0.25, true, red)]),
+        [200, 0, 0],
+        "without cull flag, back face draws"
+    );
 }

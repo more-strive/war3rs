@@ -380,7 +380,7 @@ impl MenuApp {
                         far: 35000.0,
                     },
                 };
-                let mut renderer = crate::render::Model3dRenderer::with_skeleton(
+                let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
                     &gfx.device,
                     &gfx.queue,
                     fmt,
@@ -473,7 +473,7 @@ impl MenuApp {
                         near: 1.0,
                         far: 500.0,
                     };
-                    let mut renderer = crate::render::Model3dRenderer::with_skeleton(
+                    let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
                         &gfx.device,
                         &gfx.queue,
                         fmt,

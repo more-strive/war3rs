@@ -1657,3 +1657,8 @@
 - 未决（现行）：①可见度记录带种群（运行期单点或静态构建体定位）；②FUN_6f13c1b0/c270+拷贝算子族细面（非阻塞）；③加色 5 件 q1 带缺席机制（非阻塞）；④第 51 节未决③④原样沿留。
 - 验证：`e0303_matfmt_extract.py` 断言 38/38 PASS、`--summary` 双跑逐字节相同（哈希在档）；零行为代码故全量门不适用（沿第 48 轮 2938/0 基线）；evidence_index_format 5/5（提交后复跑）+摘要三跑同哈希 dd3999cd…；落库提交=b38258d0（TRACKS 走 BLOBFILE 保他窗 R33 两行在途不卷入）。
 - 坑实录：①heredoc 截断复发（e0303.md 补节被截半行）——按既知纪律改 Write 工具+python 拼接，截回 180 行原基再追加；②台账文件为纯 CRLF、e0303.md/EVIDENCE/TRACKS 为纯 LF——补节须按目标文件行尾分别写入（python newline='' 直写）；③capstone rel32 扫描基址用错 ImageBase（应减节 VA）——zero_scan_callers 口径（绝对 VA 条件）为准；④disasm 早停在首个 ret（多臂跳转表体须 stop_at_ret=False）；⑤capstone 小立即数渲染为十进制（or dword ptr [x],2 非 0x2）——断言期望串按渲染形态构造。
+
+## 第 53 轮（2026-11-26，E-0303 菜单材质消费窗）
+
+- 契约 4/7/8 落码：背景/左右角层改用设备混合档、LAYS 与 KGAO 帧字节调制、逐部件深度和剔除态；对局模型不改。补 `menu_preview` 第 50 轮漏填的 boot 默认字段；零新 REA、零原版启动/attach。
+- 验证及范围见 `.zcode/plans/menu-material53-20261126.md`。下一步为相同相位和宽高比的原版机械对拍；E-0303 可见度记录带种群/UV/q1/Logo 与下角亮度沿留，E-0302 时钟契约仍待写码。

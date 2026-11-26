@@ -19,6 +19,7 @@ use std::path::Path;
 
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::render::model3d::{MenuMaterial, ModelMesh};
 use war3::render::GeosetAlphaTable;
 
 const INSTALL: &str = concat!(
@@ -30,6 +31,35 @@ const INSTALL: &str = concat!(
 const MDX_BYTES: usize = 798_240;
 /// 本窗实测并钉入的档内 sha256（摘要 `evidence/summaries/e0303-model-matreg.txt` E 节同值）。
 const MDX_SHA256: &str = "d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec";
+
+#[test]
+fn material_state_matches_file_enum_and_device_flags() {
+    let actual: Vec<_> = [0, 1, 2, 3, 4, 5, 6, 7, u32::MAX]
+        .map(|filter| MenuMaterial::from_layer(filter, 0, 1.0))
+        .into();
+    assert_eq!(
+        actual.iter().map(|s| s.blend_mode).collect::<Vec<_>>(),
+        [0, 1, 2, 3, 3, 4, 0, 0, 0]
+    );
+    assert_eq!(
+        actual.iter().map(|s| s.render_flags).collect::<Vec<_>>(),
+        [0, 0, 8, 10, 10, 10, 10, 0, 0]
+    );
+    for (shading, flags) in [
+        (0x10, 16),
+        (0x20, 2),
+        (0x40, 4),
+        (1 << 31, 8),
+        (0x8000_0070, 30),
+        (0x8f, 0),
+    ] {
+        assert_eq!(
+            MenuMaterial::from_layer(1, shading, 1.0).render_flags,
+            flags
+        );
+    }
+    assert_eq!(MenuMaterial::from_layer(3, 16, 0.5).layer_alpha, 127);
+}
 
 #[test]
 fn sha256_fips_vector() {
@@ -268,6 +298,41 @@ fn menu_bg_material_table_anchor() {
                 want[c]
             );
         }
+    }
+
+    // 经实际网格构建接出层0 状态，断言几何集的材质索引而非直接重读测试表。
+    let mesh = ModelMesh::build(&m);
+    let actual = |gid| {
+        let i = mesh.part_geoset.iter().position(|&id| id == gid).unwrap();
+        mesh.parts[i].menu_material
+    };
+    for (gid, alpha, flags) in [
+        (6, 183, 10),
+        (7, 58, 10),
+        (8, 89, 26),
+        (12, 140, 10),
+        (13, 99, 10),
+    ] {
+        assert_eq!(
+            actual(gid),
+            MenuMaterial {
+                blend_mode: 3,
+                layer_alpha: alpha,
+                render_flags: flags
+            },
+            "gs{gid}"
+        );
+    }
+    for (gid, flags) in [(0, 0), (9, 16), (15, 16)] {
+        assert_eq!(
+            actual(gid),
+            MenuMaterial {
+                blend_mode: 1,
+                layer_alpha: 255,
+                render_flags: flags
+            },
+            "gs{gid}"
+        );
     }
 
     // 我方可见度求值：Stand 相位 18 件全可见；Stand Alternate 下带 KGAO 轨的 5 件隐藏。

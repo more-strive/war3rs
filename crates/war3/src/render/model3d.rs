@@ -11,17 +11,15 @@
 //! - **几何集可见度（2026-11-25 消费）**：GEOA alpha 经 E-0235 ㉗量化成
 //!   帧字节，字节 0 的部件不进绘制集（E-0274 ③④）——求值按序列分帧
 //!   （E-0276 ②）、活动序列=SEQS[0]（E-0302），见
-//!   [`crate::render::geoset_anim`]。半透明（0<alpha<1）施加与 filter bit0
-//!   alpha 混合未消费（E-0291 未决①/E-0274 基色写方沿留）。
+//!   [`crate::render::geoset_anim`]。菜单片元 alpha 另按 E-0303 契约 7 调制。
 //! - **图元分段（2026-11-19 消费升级）**：GEOS→设备图元=E-0285 定谳链
 //!   （PTYP→mode 跳转表 FUN_6f13c200+模合并段写方 FUN_6f13b940——经
 //!   [`crate::render::drawpass::geoset_segments`] 单一源；**勘正旧「PTYP=4
 //!   条带滑窗展开」工程承载**：PTYP4→mode3→GL_TRIANGLES=每三索引一三角，
 //!   旧展开多产 3(n−2) 索引非原版契约）。三角形族设备图元（TRIANGLES/
 //!   STRIP/FAN）按 GL 语义展开进 TriangleList 索引流（STRIP 奇数三角绕序
-//!   翻转=GL 规范分解；剔除仍关=绕序未证）。POINTS/LINES/LINE_STRIP 无
-//!   三角形等价发射——计数跳过（结构化承载 [`ModelMesh::line_prim_segments`]，
-//!   语料三角形族不触）。绕序未证=关剔除。
+//!   翻转=GL 规范分解）。POINTS/LINES/LINE_STRIP 无三角形等价发射——计数跳过
+//!   （结构化承载 [`ModelMesh::line_prim_segments`]，语料三角形族不触）。
 //! - **刀3 纹理化**：配对=geoset.material_index()→材质→层0 textureId→
 //!   TEXS 路径（三源定谳：消费体 FUN_6f749c10〔`geoset[+0x90]×0xa4+材质
 //!   数组`+层 `+8` 域×0x10c TEXS 域+replaceable 分流〕+双档语料越界零
@@ -32,21 +30,10 @@
 //!   （replaceable≠0）换色域未取=灰阶回退；**uv 槽选择=层 uvSlot 域消费
 //!   （E-0274 事实⑤⑦：0xffffffff=无流→UV [0,0]；越界引用拒绝+计数如实
 //!   承载——与 [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
-//! - **材质透明（2026-11-19 消费升级；2026-11-25 注记改述）**：filter_mode
-//!   剥 bit0 → E-0234 六表 `blend_pair_e0234`（SRC/DST）+
-//!   `alpha_test_ref_e0234`（glAlphaFunc GL_GREATER 同门）——逐档管线+
-//!   逐档 uniform；片元 alpha=纹理 alpha（趟色 A≈1.0 菜单缺省）。
-//!   **改述（E-0303 事实⑥+增补）**：E-0290①「剥位=设备混合档直写」的
-//!   消费读法不成立——剥位值落 ctx+0x38c（predraw 纹理域不消费），设备
-//!   混合档=注册站 EDX（条目+0x18→ctx+0x3a0→glBlendFunc/glAlphaFunc），
-//!   其静态可达面穷尽（callers ∅+地址字节全镜像 ∅）⇒ **现行剥位值=fmt
-//!   候选值承载**：语料 filter∈{2,3} 部件与观测面 fmt=2 重合，filter=0/1
-//!   部件分歧待运行期探针（ctx+0x3a0）——探针前不裁决不换管线。菜单带
-//!   直呼槽38（FUN_6f0e34b0，record=槽带条目基址）、不经 6f704950/6f737xxx
-//!   （地形域专属）；TexEnv=MODULATE（条目+0x08 恒 1）；简路门
-//!   FUN_6f1387e0=首可见趟 fmt<2→q2 免逐趟排序。bit0 分立旗=趟记录+0x20
-//!   bit0=双通道色提交倒置旗（E-0303 事实⑤写消两证合一）；域外档 6/7=
-//!   档 0 承载注记。
+//! - **菜单材质（E-0303 契约 4/7/8）**：LAYS 层0→设备混合档、层 alpha
+//!   帧字节和逐部件渲染态。层 alpha 和 KGAO 可见度字节独立调制纹理 alpha，
+//!   不写色基 alpha；E-0234 的 alpha 测试取调制后的值。此链只由菜单构造器启用；
+//!   对局渲染沿用原承载。
 //!
 //! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
 //! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）。
@@ -61,11 +48,94 @@ pub struct MeshPart {
     pub index_range: (u32, u32),
     /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
     pub texture_slot: Option<usize>,
-    /// 层0 filter_mode 文件域原值（E-0290① 写方+E-0303⑥ 改述：剥位值=
-    /// **fmt 候选值承载**——设备混合档实值=注册站 EDX 静态穷尽待运行期
-    /// 探针；bit0=趟记录双通道色提交倒置旗——渲染侧 [`Model3dRenderer`]
-    /// 暂按剥位值查 E-0234 六表）。
+    /// 层0 filter_mode 文件原值；对局旧承载仍读取此字段。
     pub filter_mode: u32,
+    pub menu_material: MenuMaterial,
+}
+
+/// E-0303 ⑪–⑭：层0 的设备混合档、帧字节初值与 +0x04 渲染态。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MenuMaterial {
+    pub blend_mode: u32,
+    pub layer_alpha: u8,
+    pub render_flags: u32,
+}
+
+impl MenuMaterial {
+    pub fn from_layer(filter: u32, shading: u32, alpha: f32) -> Self {
+        let blend_mode = match filter {
+            1 => 1,
+            2 => 2,
+            3 | 4 => 3,
+            5 => 4,
+            _ => 0,
+        };
+        let render_flags = match filter {
+            2 => 0x8,
+            3..=6 => 0xa,
+            _ => 0,
+        } | (shading & 0x10)
+            | ((shading & 0x20) >> 4)
+            | ((shading & 0x40) >> 4)
+            | ((shading >> 28) & 0x8);
+        Self {
+            blend_mode,
+            layer_alpha: crate::render::geoset_anim::quantize_byte(alpha),
+            render_flags,
+        }
+    }
+}
+
+impl Default for MenuMaterial {
+    fn default() -> Self {
+        Self::from_layer(0, 0, 1.0)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct PartPipeline {
+    mode: u32,
+    depth_compare: wgpu::CompareFunction,
+    depth_write: bool,
+    cull_back: bool,
+}
+
+impl PartPipeline {
+    fn for_part(part: &MeshPart, menu_materials: bool) -> Self {
+        if menu_materials {
+            let flags = part.menu_material.render_flags;
+            // Bits 0/1 stay in the material record; E-0303 menu evidence
+            // does not call for lighting or fog contributions on this path.
+            Self {
+                mode: part.menu_material.blend_mode,
+                depth_compare: if flags & 0x4 != 0 {
+                    wgpu::CompareFunction::LessEqual
+                } else {
+                    wgpu::CompareFunction::Always
+                },
+                depth_write: flags & 0x8 != 0,
+                cull_back: flags & 0x10 != 0,
+            }
+        } else {
+            // E-0303 本刀只验菜单语料；对局保留旧模型管线。
+            let mode = part.filter_mode & !1;
+            Self {
+                mode: if mode <= 5 { mode } else { 0 },
+                depth_compare: wgpu::CompareFunction::Less,
+                depth_write: true,
+                cull_back: false,
+            }
+        }
+    }
+
+    fn alpha_ref(self) -> f32 {
+        // E-0234 m2：档0禁用 alpha test；其余档 GL_GREATER。
+        if self.mode == 0 {
+            -1.0
+        } else {
+            crate::render::device::alpha_test_ref_e0234(self.mode).expect("valid blend mode")
+        }
+    }
 }
 
 /// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；段表→TriangleList
@@ -193,6 +263,9 @@ impl ModelMesh {
                 index_range: (start, indices.len() as u32),
                 texture_slot,
                 filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
+                menu_material: layer
+                    .map(|l| MenuMaterial::from_layer(l.filter_mode, l.shading_flags, l.alpha_f32))
+                    .unwrap_or_default(),
             });
         }
         Self {
@@ -453,7 +526,11 @@ impl SceneCamera {
             } else {
                 CAMS_CTOR_F32_0X64
             },
-            far: if cam.far_clip > 0.0 { cam.far_clip } else { 35000.0 },
+            far: if cam.far_clip > 0.0 {
+                cam.far_clip
+            } else {
+                35000.0
+            },
         }
     }
 
@@ -522,9 +599,8 @@ struct Uniforms {
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
-// 逐部件色基 RGB（已归一 /255；E-0303 运行期注记=静态色施加实测，
-// 缺省白=恒等——GL_MODULATE 语义）。
-@group(0) @binding(3) var<uniform> base_col: vec4f;
+// rgb=色基 RGB；w=层 alpha × KGAO 的帧字节调制量，非色基 alpha。
+@group(0) @binding(3) var<uniform> modulation: vec4f;
 @group(0) @binding(1) var tex: texture_2d<f32>;
 @group(0) @binding(2) var samp: sampler;
 
@@ -546,20 +622,13 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // E-0274 事实③调制消费（**写方 E-0303①② 已闭+运行期注记=静态色施加
-    // 实测**）：终色 RGB=texel × 基色（uniform 逐部件注入）——色基条目
-    // 缺省=FUN_6f12ae10 恒等白、标量四环族零写方=恒 0xff（E-0303①）；
-    // 菜单语料 KGAC 零轨、**GEOA 静态色（flags&0x2）施加进条目 RGB**
-    // （运行期：TL/TR 色记录件条目=193 灰=0.7569×255）⇒ 基色=静态色量化
-    // 或缺省白；帧字节=FUN_6f77c440 KGAO 量化（本仓消费=render::geoset_anim
-    // 表，经绘制门单路施加）。alpha=纹理 alpha（基.A 单路施加政策）；
-    // alpha 测试=GL_GREATER 语义（a<=ref 丢弃——E-0234 m2 与混合同门启用）。
-    // 旧「深度灰阶 ramp」零证据占位已退役（2026-11-20 消费刀）。
     let texel = textureSample(tex, samp, in.uv);
-    if (texel.a <= u.alpha_ref) {
+    // E-0303 契约7 / E-0274③：调制先于 E-0234 的 GL_GREATER 门与混合。
+    let alpha = texel.a * modulation.w;
+    if (alpha <= u.alpha_ref) {
         discard;
     }
-    return vec4f(texel.rgb * base_col.rgb, texel.a);
+    return vec4f(texel.rgb * modulation.rgb, alpha);
 }
 "#;
 
@@ -568,18 +637,14 @@ pub struct Model3dRenderer {
     bgl: wgpu::BindGroupLayout,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
-    /// 逐混合档管线（E-0290①×E-0234 m2/m3 消费：档 0=不混合 None；
-    /// 档 k→`blend_pair_e0234(k)` 六表对；域外档=档 0 不混合承载注记
-    /// 〔语料剥位域 {0,2,4}⊂{0..5} 零触〕）。序=首见档去重。
-    pipelines: Vec<(u32, wgpu::RenderPipeline)>,
-    /// 逐档 uniform 缓冲（与 `pipelines` 同序；差异面=alpha_ref：档 0=
-    /// −1.0 恒过/档 k=ALPHA_REF[k]/255——E-0234 m2 glAlphaFunc 实参）。
+    /// 按混合档和设备渲染态去重；同档不同深度/剔除态必须分管线。
+    pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)>,
     mode_uniforms: Vec<wgpu::Buffer>,
-    /// 部件剥位混合档（与 `part_ranges` 同序——部件→管线解引用）。
+    part_pipelines: Vec<usize>,
     part_modes: Vec<u32>,
-    /// 逐部件色基 RGB uniform 缓冲（16B [r,g,b,1.0]×f32 已归一；E-0303
-    /// 运行期注记=静态色施加实测，缺省白=恒等；与 `part_ranges` 同序）。
+    /// 每部件 vec4：色基 RGB + 独立帧 alpha 调制量。
     part_colors: Vec<wgpu::Buffer>,
+    menu_layer_alpha: Option<Vec<u8>>,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
@@ -629,6 +694,11 @@ pub struct Model3dRenderer {
     active_sequence: usize,
 }
 
+/// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
+fn frame_alpha(layer: u8, geoset: Option<u8>) -> f32 {
+    (f32::from(layer) * f32::from(geoset.unwrap_or(255))) / (255.0 * 255.0)
+}
+
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
 pub struct TexturePayload {
     pub width: u32,
@@ -671,6 +741,56 @@ impl Model3dRenderer {
         textures: &[TexturePayload],
         skeleton: Option<crate::render::anima::Skeleton>,
         vertex_nodes: crate::render::anima::VertexNodeMap,
+    ) -> Self {
+        Self::with_materials(
+            device,
+            queue,
+            format,
+            mesh,
+            camera,
+            textures,
+            skeleton,
+            vertex_nodes,
+            false,
+        )
+    }
+
+    /// 菜单背景与角层的模型材质路径（E-0303）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_menu_skeleton(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        mesh: &ModelMesh,
+        camera: &SceneCamera,
+        textures: &[TexturePayload],
+        skeleton: Option<crate::render::anima::Skeleton>,
+        vertex_nodes: crate::render::anima::VertexNodeMap,
+    ) -> Self {
+        Self::with_materials(
+            device,
+            queue,
+            format,
+            mesh,
+            camera,
+            textures,
+            skeleton,
+            vertex_nodes,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn with_materials(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        mesh: &ModelMesh,
+        camera: &SceneCamera,
+        textures: &[TexturePayload],
+        skeleton: Option<crate::render::anima::Skeleton>,
+        vertex_nodes: crate::render::anima::VertexNodeMap,
+        menu_materials: bool,
     ) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-model3d"),
@@ -726,10 +846,6 @@ impl Model3dRenderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        // 混合档管线工厂（E-0290① 剥位直写+E-0234 m3 六表：GL 常量→wgpu
-        // BlendFactor 映射——ONE→One/SRC_ALPHA→SrcAlpha/
-        // ONE_MINUS_SRC_ALPHA→OneMinusSrcAlpha/DST_COLOR→Dst/ZERO→Zero/
-        // SRC_COLOR→Src）。
         let gl_factor = |c: u32| match c {
             0x1 => wgpu::BlendFactor::One,
             0x302 => wgpu::BlendFactor::SrcAlpha,
@@ -738,24 +854,41 @@ impl Model3dRenderer {
             0x300 => wgpu::BlendFactor::Src,
             _ => wgpu::BlendFactor::Zero,
         };
-        // 混合档管线工厂（E-0290① 剥位直写+E-0234 m3 六表：GL 常量→wgpu
-        // BlendFactor 映射——ONE→One/SRC_ALPHA→SrcAlpha/
-        // ONE_MINUS_SRC_ALPHA→OneMinusSrcAlpha/DST_COLOR→Dst/ZERO→Zero/
-        // SRC_COLOR→Src）。深度写=全档开（2026-11-21 双向实验定谳前的
-        // 原承载——「混合趟关门」刀已撤回待重新归因，详 e0301 注记二）。
-        let make_pipeline = |blend: Option<(u32, u32)>| {
-            let depth_write = true;
-            let blend_state = blend.map(|(src, dst)| wgpu::BlendState {
-                color: wgpu::BlendComponent {
+        let make_pipeline = |state: PartPipeline| {
+            let blend_state = (state.mode != 0).then(|| {
+                let (src, dst) =
+                    crate::render::device::blend_pair_e0234(state.mode).expect("valid blend mode");
+                let color = wgpu::BlendComponent {
                     src_factor: gl_factor(src),
                     dst_factor: gl_factor(dst),
                     operation: wgpu::BlendOperation::Add,
-                },
-                alpha: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
-                },
+                };
+                wgpu::BlendState {
+                    color,
+                    alpha: if menu_materials {
+                        // glBlendFunc applies to RGBA; GL_*_COLOR uses the alpha
+                        // component when evaluating the alpha blend equation.
+                        wgpu::BlendComponent {
+                            src_factor: if src == 0x306 {
+                                wgpu::BlendFactor::DstAlpha
+                            } else {
+                                gl_factor(src)
+                            },
+                            dst_factor: if dst == 0x300 {
+                                wgpu::BlendFactor::SrcAlpha
+                            } else {
+                                gl_factor(dst)
+                            },
+                            operation: wgpu::BlendOperation::Add,
+                        }
+                    } else {
+                        wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::One,
+                            operation: wgpu::BlendOperation::Add,
+                        }
+                    },
+                }
             });
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("war3-model3d-pipeline"),
@@ -783,13 +916,15 @@ impl Model3dRenderer {
                 },
                 primitive: wgpu::PrimitiveState {
                     topology: wgpu::PrimitiveTopology::TriangleList,
-                    cull_mode: None, // 绕序未证=关剔除（模块头声明）
+                    // GL 1.3 §3.5.1 初值：CCW 正面，剔除 BACK。
+                    front_face: wgpu::FrontFace::Ccw,
+                    cull_mode: state.cull_back.then_some(wgpu::Face::Back),
                     ..Default::default()
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth24Plus,
-                    depth_write_enabled: Some(depth_write),
-                    depth_compare: Some(wgpu::CompareFunction::Less),
+                    depth_write_enabled: Some(state.depth_write),
+                    depth_compare: Some(state.depth_compare),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -808,37 +943,22 @@ impl Model3dRenderer {
                 cache: None,
             })
         };
-        // 部件剥位档（E-0290① filter_mode&!1=E-0303⑥ 改述后=**fmt 候选值**
-        // ——设备档实值=注册站 EDX 静态穷尽（callers ∅+地址字节 ∅），运行期
-        // 探针 ctx+0x3a0 前不裁决；域外档 6/7=表 Err→档 0 不混合承载注记）。
-        let part_modes: Vec<u32> = mesh
+        let mut states = Vec::new();
+        let part_pipelines: Vec<usize> = mesh
             .parts
             .iter()
-            .map(|prt| {
-                let stripped = prt.filter_mode & !1;
-                match crate::render::device::blend_pair_e0234(stripped) {
-                    Ok(_) => stripped,
-                    Err(_) => 0,
+            .map(|part| {
+                let state = PartPipeline::for_part(part, menu_materials);
+                if let Some(i) = states.iter().position(|s| *s == state) {
+                    i
+                } else {
+                    states.push(state);
+                    states.len() - 1
                 }
             })
             .collect();
-        let mut modes: Vec<u32> = Vec::new();
-        for &m in &part_modes {
-            if !modes.contains(&m) {
-                modes.push(m);
-            }
-        }
-        let pipelines: Vec<(u32, wgpu::RenderPipeline)> = modes
-            .iter()
-            .map(|&m| {
-                let blend = if m == 0 {
-                    None
-                } else {
-                    crate::render::device::blend_pair_e0234(m).ok()
-                };
-                (m, make_pipeline(blend))
-            })
-            .collect();
+        let part_modes = part_pipelines.iter().map(|&i| states[i].mode).collect();
+        let pipelines = states.iter().map(|&s| (s, make_pipeline(s))).collect();
         let mut vbytes = Vec::with_capacity(mesh.vertices.len() * 20);
         for v in &mesh.vertices {
             for f in v {
@@ -869,21 +989,16 @@ impl Model3dRenderer {
         );
         // 逐档 uniform（E-0234 m2：档 0 双 Disable=alpha_ref −1.0 恒过；
         // 档 k=ALPHA_REF[k]/255——glAlphaFunc(GL_GREATER, …) 实参面）。
-        let mode_uniforms: Vec<wgpu::Buffer> = modes
+        let mode_uniforms: Vec<wgpu::Buffer> = states
             .iter()
-            .map(|&m| {
+            .map(|&state| {
                 let mut udata = Vec::new();
                 for f in mvp {
                     udata.extend_from_slice(&f.to_le_bytes());
                 }
                 udata.extend_from_slice(&camera.near.to_le_bytes());
                 udata.extend_from_slice(&camera.far.to_le_bytes());
-                let alpha_ref = if m == 0 {
-                    -1.0f32
-                } else {
-                    crate::render::device::alpha_test_ref_e0234(m).unwrap_or(-1.0)
-                };
-                udata.extend_from_slice(&alpha_ref.to_le_bytes());
+                udata.extend_from_slice(&state.alpha_ref().to_le_bytes());
                 udata.extend_from_slice(&[0u8; 4]);
                 make_buffer(
                     device,
@@ -986,14 +1101,22 @@ impl Model3dRenderer {
             .parts
             .iter()
             .enumerate()
-            .map(|(i, _)| {
+            .map(|(i, part)| {
                 let rgb = mesh.geoset_alpha.base_color_at(i);
+                let alpha = if menu_materials {
+                    frame_alpha(
+                        part.menu_material.layer_alpha,
+                        mesh.geoset_alpha.byte_at(i, 0, 0.0),
+                    )
+                } else {
+                    1.0
+                };
                 let mut bytes = Vec::with_capacity(16);
                 for v in [
                     rgb[0] as f32 / 255.0,
                     rgb[1] as f32 / 255.0,
                     rgb[2] as f32 / 255.0,
-                    1.0f32,
+                    alpha,
                 ] {
                     bytes.extend_from_slice(&v.to_le_bytes());
                 }
@@ -1006,15 +1129,11 @@ impl Model3dRenderer {
                 )
             })
             .collect();
-        for (part_i, (part, &pmode)) in mesh.parts.iter().zip(&part_modes).enumerate() {
+        for (part_i, (part, &mi)) in mesh.parts.iter().zip(&part_pipelines).enumerate() {
             let view = match part.texture_slot {
                 Some(s) => tex_views.get(s).unwrap_or(&white_view),
                 None => &white_view,
             };
-            let mi = modes
-                .iter()
-                .position(|&m| m == pmode)
-                .expect("modes 含全部部件档");
             part_ranges.push(part.index_range);
             part_tex_views.push(view.clone());
             part_binds.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -1087,6 +1206,7 @@ impl Model3dRenderer {
             index_buffer,
             pipelines,
             mode_uniforms,
+            part_pipelines,
             part_modes,
             part_ranges,
             part_binds,
@@ -1096,6 +1216,12 @@ impl Model3dRenderer {
             vertex_nodes,
             format,
             part_colors,
+            menu_layer_alpha: menu_materials.then(|| {
+                mesh.parts
+                    .iter()
+                    .map(|p| p.menu_material.layer_alpha)
+                    .collect()
+            }),
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
@@ -1122,6 +1248,21 @@ impl Model3dRenderer {
     /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
+        if let Some(layer_alpha) = &self.menu_layer_alpha {
+            for (i, &layer) in layer_alpha.iter().enumerate() {
+                let prev = self
+                    .geoset_alpha
+                    .byte_at(i, self.active_sequence, self.anim_t_ms);
+                let next = self.geoset_alpha.byte_at(i, self.active_sequence, t_ms);
+                if prev != next {
+                    self.queue.write_buffer(
+                        &self.part_colors[i],
+                        12,
+                        &frame_alpha(layer, next).to_le_bytes(),
+                    );
+                }
+            }
+        }
         self.anim_t_ms = t_ms;
         let Some(sk) = &self.skeleton else { return };
         if self.vertex_nodes.node_of_vertex.is_empty() {
@@ -1188,19 +1329,14 @@ impl Model3dRenderer {
     /// 调制消费刀后片元不再消费——80B 布局与写侧 ABI 保持，缺省恒等承载
     /// 见 fs 注释）。
     pub fn set_view_proj(&mut self, mvp: &Mat4, tone_near: f32, tone_far: f32) {
-        for (i, (mode, _)) in self.pipelines.iter().enumerate() {
+        for (i, (state, _)) in self.pipelines.iter().enumerate() {
             let mut udata = Vec::with_capacity(80);
             for f in mvp {
                 udata.extend_from_slice(&f.to_le_bytes());
             }
             udata.extend_from_slice(&tone_near.to_le_bytes());
             udata.extend_from_slice(&tone_far.to_le_bytes());
-            let alpha_ref = if *mode == 0 {
-                -1.0f32
-            } else {
-                crate::render::device::alpha_test_ref_e0234(*mode).unwrap_or(-1.0)
-            };
-            udata.extend_from_slice(&alpha_ref.to_le_bytes());
+            udata.extend_from_slice(&state.alpha_ref().to_le_bytes());
             udata.extend_from_slice(&[0u8; 4]);
             self.queue.write_buffer(&self.mode_uniforms[i], 0, &udata);
         }
@@ -1248,25 +1384,23 @@ impl Model3dRenderer {
         // GEOA 绘制门（E-0274 ③④：帧字节≠0 才画）——逐部件按活动序列+
         // 动画钟求值；字节 0 的部件整体跳过（不进绘制集）。
         let hidden: Vec<bool> = (0..self.part_ranges.len())
-            .map(|i| !self.geoset_alpha.visible(i, self.active_sequence, self.anim_t_ms))
+            .map(|i| {
+                !self
+                    .geoset_alpha
+                    .visible(i, self.active_sequence, self.anim_t_ms)
+            })
             .collect();
-        for (i, ((range, bind), &mode)) in self
+        for (i, ((range, bind), &pipeline)) in self
             .part_ranges
             .iter()
             .zip(&self.part_binds)
-            .zip(&self.part_modes)
+            .zip(&self.part_pipelines)
             .enumerate()
         {
             if hidden[i] || part_filter.as_ref().is_some_and(|f| !f.contains(&i)) {
                 continue;
             }
-            let pipeline = &self
-                .pipelines
-                .iter()
-                .find(|(m, _)| *m == mode)
-                .expect("modes 含全部部件档")
-                .1;
-            pass.set_pipeline(pipeline);
+            pass.set_pipeline(&self.pipelines[pipeline].1);
             pass.set_bind_group(0, bind, &[0]);
             pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
@@ -1288,15 +1422,26 @@ impl Model3dRenderer {
             _ => return None,
         };
         let spec = std::env::var(key).ok()?;
-        let set = |items: &[usize]| items.iter().copied().collect::<std::collections::HashSet<usize>>();
+        let set = |items: &[usize]| {
+            items
+                .iter()
+                .copied()
+                .collect::<std::collections::HashSet<usize>>()
+        };
         if let Some(list) = spec.strip_prefix('!') {
-            let excl = set(&list.split(',').filter_map(|s| s.trim().parse().ok()).collect::<Vec<_>>());
+            let excl = set(&list
+                .split(',')
+                .filter_map(|s| s.trim().parse().ok())
+                .collect::<Vec<_>>());
             return Some((0..n).filter(|i| !excl.contains(i)).collect());
         }
         if spec.trim().is_empty() {
             return Some(set(&[14, 16, 17]));
         }
-        Some(set(&spec.split(',').filter_map(|s| s.trim().parse().ok()).collect::<Vec<_>>()))
+        Some(set(&spec
+            .split(',')
+            .filter_map(|s| s.trim().parse().ok())
+            .collect::<Vec<_>>()))
     }
 
     /// 场景多实例绘制·uniform 段写入（pass 前——`queue.write_buffer` 序
@@ -1382,19 +1527,13 @@ impl Model3dRenderer {
         }
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for ((range, bind), &mode) in self
+        for ((range, bind), &pipeline) in self
             .part_ranges
             .iter()
             .zip(&self.instance_binds)
-            .zip(&self.part_modes)
+            .zip(&self.part_pipelines)
         {
-            let pipeline = &self
-                .pipelines
-                .iter()
-                .find(|(m, _)| *m == mode)
-                .expect("modes 含全部部件档")
-                .1;
-            pass.set_pipeline(pipeline);
+            pass.set_pipeline(&self.pipelines[pipeline].1);
             for i in 0..count as u32 {
                 pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
                 pass.draw_indexed(range.0..range.1, 0, i..i + 1);
@@ -1450,14 +1589,20 @@ impl Model3dRenderer {
         self.part_texture_slots.len()
     }
 
-    /// 部件剥位混合档表（与部件序同序——E-0290①×E-0234 消费审计面）。
+    /// 与部件同序的设备混合档。
     pub fn part_blend_modes(&self) -> &[u32] {
         &self.part_modes
     }
 
     /// 已建混合档管线档集（去重序——结构审计面）。
     pub fn pipeline_modes(&self) -> Vec<u32> {
-        self.pipelines.iter().map(|(m, _)| *m).collect()
+        let mut modes = Vec::new();
+        for (state, _) in &self.pipelines {
+            if !modes.contains(&state.mode) {
+                modes.push(state.mode);
+            }
+        }
+        modes
     }
 
     /// GEOA 可见度表（审计面；部件序同 `part_blend_modes`）。

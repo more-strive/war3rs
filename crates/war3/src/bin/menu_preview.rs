@@ -202,6 +202,7 @@ fn real_main() -> i32 {
         },
         // boot 直达主菜单=menuflow 缺省（第 50 轮 A4 运行期实证消费）；
         // 2026-11-20 用户令「默认就显示按钮」的显式 Some(2) 退役（单一源）。
+        boot_screen: None,
         time_offset_ms: args.time_offset_ms,
     };
     war3::menuflow::run(cfg, schedule.as_ref())
