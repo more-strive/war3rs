@@ -1007,3 +1007,48 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   初值（工程承载）；域面缺席；脚本点单 native 未实现；位置单一源未贯通；两个 bin 未打印审计行。
 - 下一刀=**取证班**（T1 在途：地图域下界来源＋挂接输入的引擎侧读点对照表＋R35 沿留）→出后一小刀接下界
   真值并按对照表对拍四个输入。
+
+
+## R37（2026-11-27 取证窗：运动域 E-0250 增补五——地图域下界来源/装配期挂接引擎读点/沿留收口＋施加核适用范围；纯取证零码零 job）
+
+- 窗口：battle 台账 R37（T1 取证窗；R36 末「下一刀=取证班」）。零 REA job（共享桥全程冷、未预热）、零
+  War3.exe 启动、零 attach、零 `crates/` 触碰；全部结论出自盘面字节直读（capstone 5.0.7，asm 为权威）。
+  任务记录=`.zcode/plans/battle-motion-ev2-20261126.md`；账目=e0250.md 增补五。
+- 材料：`evidence/parsers/probe_e0250g_agile.py`（sha256 `943e5bf9…e5f2`）→`evidence/summaries/e0250g-agile-asm.txt`
+  （`d5402eb2…6a5f`，10735 行，自检 a–s 全过，双跑同哈希，LF）；判读摘要=`evidence/summaries/e0250g-agile-judgement.txt`
+  （`4c11eef5…a3d8`）。位型值全由位级模型算出（软浮点沿 R34 模型，本窗新增软开方/整数开方/世界↔provider 位型模型）。
+- **地图域下界（任务①）**：`[Agile+0x6c/0x70]`＝宿主单例 `UAGILE_DATA`（指针槽 `DAT_6fbb82bc`）的地图矩形左下角，
+  世界坐标。写方恰两处（别名追踪＋字段地址传出两路通道）：地图装载 `FUN_6f02f680`（矩形来自地形点表
+  `FUN_6f724e60`：`x_min=T(Xfirst)`、`y_min=T(Yfirst)`、`x_max=T(Xlast)`、`y_max=T(Ylast)`，
+  `T(n)=128·(n−256)`，角坐标＝首/末记录 dword0 的 9 位段；常量 C＝Float(−98304)）与读档 `FUN_6f02fcf0`
+  （流读写穿、往返保持）。构造缺省 0。钳制 `FUN_6f02f150`：`x∈[x_min, x_max−32]`、`y∈[y_min, y_max−32]`。
+  **Booty Bay 期望 (−12544,−6400)…(12032,5888)**，与 E-0268 地形原点相等是静态推导结论（同常量、同角坐标源）
+  ——消费注记五「等同关系未证」可销。
+- **世界↔provider 域**：provider＝世界÷32、原点＝矩形左下角（W2P＝软减下界后指数域减 5；P2W＝指数域加 5
+  后软加下界）；GetUnitX/Y 核心 `FUN_6f03d790` 即 P2W——消费注记四「provider 域是否÷32 未证」可销。
+- **装配期挂接的引擎读点（任务②）＋对照表**（e0250.md 事实AB）：位置＝放置体 `[unit vt+0xd8]`＝`FUN_6f635de0`
+  （地图域钳制→邻位搜索→碰撞调整→写 provider→**终值写回描述块**：CreateUnit 实参只是期望位置）；速度＝类型表项
+  →描述块 +0x154→`[unit+0xe4]`，当前移速走 `[unit+0x1ec]` 子对象；订单「掩码对」＝句柄对，构造 −1/−1（门关），
+  运行期赋值站未定界；死亡门位 `+0x5c` bit8 构造 0，创建核心 2 条＋初始化器 11 条写均不触 ⇒ 创建后＝0。
+  五个挂接输入逐项判：位置/速度/死亡旗 bit8 初值/地图域下界＝同源；订单掩码＝工程承载（维持）。
+- **施加核适用范围（本窗最重要的一条，勘正候选 15）**：步进核 `FUN_6f11fba0`/`FUN_6f11fde0` 的全部静态来路
+  是 `FUN_6f773bf0`←`FUN_6f6b6700`←弹道族四个虚槽方法（CMissileBounce +0xbc 等）；四体函数指针字为零；路径带
+  997 处直接站零指向施加核；CBhPoProjectile 只经 `ProjectilePosition`（驱动体 +0x78；provider＝CPoPosBh）
+  的 vt+0x0c 惰建；CUnit 内嵌的是 `SmartPosition`（+0x164；provider＝CPoPosCl），初始化时放进 provider +0xa8 的
+  是 **`CLrPath`**（路径带＝其方法族）。⇒ 增补三「运动执行链」是**弹道/驱动体**的运动步进，不是单位行走；
+  R35 `b8_motion_position_chain_real_map` 与 R36 挂接 e2e 证明的是「投射步进核在单位输入上自洽」，不是引擎
+  单位行走的还原口径。单位行走的步进体在路径带，**未取证**。
+- **沿留收口（任务③）**：缩放支 `FUN_6f10c3c0`＋`FUN_6f054380`＋软开方 `FUN_6f054290`/整数开方 `FUN_6f054340`
+  （位级模型，对 IEEE 最大相对误差 2.04e-05）；'e~jp' 到期消费第二支（不把 `[entry+0x1c]` 当对象指针：清
+  `comp+0x20` 槽＋以事件码通知）；复位站 `FUN_6f11da90` 四站 this 均＝provider（勘正候选 14 成立）；类型 #1/#2
+  五对体归一化零差异；`FUN_6f661060` 跳表 32 臂；`FUN_6f6afb60` 主路 callee 十体；`[prov+0x88]` 构造初值
+  FLT_MAX；X 的类（CPoPosBh／CPoPosCl 两种）与 X+0xa8 三写方。勘正候选 15..19、落码契约 C11..C17 在档。
+- 验证（聚焦口径，零行为代码不跑全量）：`evidence_index_format` 套件须绿（结果见任务记录）；探针双跑同哈希、
+  自检 a–s 全过。`crates/` 零触碰，无构建面变化。
+- 未决（e0250.md 增补五「沿留」）：路径带（CLrPath 族）每帧步进体＝下一取证面；'umvs'→类型表项列映射；
+  +0x1dc/+0x1e0 赋值站；[Agile+0x7c/0x80] 语义；'e~jp' 监听者 vt+0x18；provider 行为数组头登记站；单位包装器
+  绑 provider 站；+0x5c bit8 置位站对象类型（死亡域）；Ghidra 伪码与 xrefs（待桥，非阻塞）。
+- 下一刀=**写码窗**（消费 C11..C17）：C11 入口供给地图域矩形（下界＋上界）→审计行翻「已供给」；C14 把步进核
+  与 0xd019c 到期链的口径改标「弹道/驱动体运动步进」；C15 缩放支（`ScaleToCapUnclosed` 撤）；C16 'e~jp'
+  到期消费补正（`DueTargetUnclosed` 撤）；C17 复位站 this 注记。写码后的取证面=路径带 CLrPath 步进体。
+
