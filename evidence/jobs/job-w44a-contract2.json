@@ -1,0 +1,14 @@
+{
+  "_": "E-0300 增补六 job w44a（W3 取证窗，2026-11-26）：契约 2（CliffWaterNibbleRebuild）收口批。查库先行已判：6f17c1a0（CCliffDB 基目录拼串助手）/6f6deb20（注册表查名）/6f6cda40（编号回落装载）/6f6dcc90（注册表登记）/6f1205d4（格式化）/6f6c8d20（4CC→串消费侧）/6f6c85e0（FUN_6f6c8430 尾处理）均不在档=真空洞。asm 取 6f7190b0（+0x1c/+0x20 写序体级钉）与 6f6caa50/6f70a180（列映射/出参命名复核）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f17c1a0", "0x6f6deb20", "0x6f6cda40", "0x6f6dcc90", "0x6f1205d4", "0x6f6c8d20", "0x6f6c85e0"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f17c1a0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6deb20"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7190b0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6caa50"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f70a180"}},
+    {"tool": "xrefs", "args": {"address": "0x6f17c1a0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6deb20"}}
+  ]
+}

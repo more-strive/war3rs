@@ -1,0 +1,10 @@
+{
+  "_": "E-0300 增补六 job w44c（W3 取证窗，2026-11-26）：向量①⑥ 收口批。零桥字节扫已定位：FUN_6f770320=层表装载体（构造后经 FUN_6f722210 挂 ctx+0x964，含 was_null 旗）、FUN_6f70be00=地形显示配置初始化（连写 +0x964=1/+0x968=1/+0x96c=0/+0x970=0x7d91/+0x988=int((MaxHeight 注册表−DAT_6fbede6c)/DAT_6fb6a6a4)）、FUN_6f7232a0 上游 FUN_6f73fa20=附加层施加驱动。五体均不在档=真空洞，一并 batch_decompile。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f770320", "0x6f76f8b0", "0x6f722210", "0x6f70be00", "0x6f73fa20", "0x6f725e80"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f722210"}},
+    {"tool": "xrefs", "args": {"address": "0x6f770320"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7232a0"}}
+  ]
+}

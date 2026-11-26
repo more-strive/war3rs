@@ -1,0 +1,11 @@
+{
+  "_": "E-0300 增补六 job w44b（W3 取证窗，2026-11-26）：③ Storm MDL 文件体解析簇批。零桥预探修正：FUN_6f749130=名→条目哈希查重（mask+0x24/桶+0x1c/0xc 步/strcmp@+0x14）非解析核；真解析簇=FUN_6f748c90 建造支：6f748ab0(0x55)→{6f7496e0(0xf5),6f7498c0(0x43)}、6f7496e0→{6f748210(0x65),6f749380(0x184 递归)}、6f748850(0x2b5)、6f748e40(0x163)、6f7498c0 叶原语——八体全不在档=真空洞，一批发全（cliff/水面带绘制前置）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f749130", "0x6f748ab0", "0x6f7496e0", "0x6f749380", "0x6f748210", "0x6f748850", "0x6f748e40", "0x6f7498c0", "0x6f0c44a0"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7498c0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f749380"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7498c0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f748850"}}
+  ]
+}

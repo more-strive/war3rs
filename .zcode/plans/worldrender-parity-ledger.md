@@ -834,3 +834,56 @@ game_client Geoset 面+新测试；菜单域（第 45 轮取证窗并行，E-030
   「自足」摘要必须逐体回读；②并行测试临时文件竞态（原子序号后缀）；
   ③python -I GBK 坑复发；④共享 EVIDENCE/TRACKS 与菜单 45 轮取证窗在途
   撞面——提交走 HEAD+仅本窗增量 blob。
+
+## w44 续窗（2026-11-26 开，世界渲染取证班·主目录·纯取证零码）
+
+窗=主目录。撞面声明：只取证登记不触 crates/；git 操作走 sentinel+window_stage，
+仅本窗文件（docs/evidence/e0300.md 增补六、docs/EVIDENCE.md E-0300 行、
+docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries·parsers
+增件、本台账本节）。开工复核：16abe04f==origin/main；Game.dll e04d1716…b09d0c3a
+逐位同（13187048B）；共享桥冷死→--warm 恢复（pid 36964）。
+
+### w44 第①轮（2026-11-26）＝取证班：契约 2 收口+增补五余向量批+MDL 域边界（E-0300 增补六，5 发）
+
+- **目标**：任务书三目标——契约 2 两洞补证+三条勘误候选裁定；增补五「仍未闭
+  的面」六向量+ctx+0x988；MDL 解析核族与 cliff/水面带契约。
+- **方法**：查库先行（rawindex 11311 结果/5783 地址：四体+七助手+层表候选族
+  全不在档）；零桥先行攒批（本机无 w64devkit objdump——那是另一台机器，新写
+  capstone 版 `zero_disasm_cs.py` 入 evidence/parsers/）；共享桥 5 发 55 调用
+  零 isError（job a/b/c/d/e），摘要双跑同哈希 1afbb7dc…，asm 双跑 5/5
+  ALL-MATCH（含跨会话 6f6c8280 一例）。
+- **定谳**：
+  - **勘误三条终裁（消费注记四→本窗）**：①列映射反写成立——FUN_6f6c8280
+    asm `6−(col≠0)`+名表 0x6fa515c0 零桥 12 项全钉（[5]=groundTile/[6]=
+    upperTile）+FUN_6f7190b0 asm `PUSH 1→+0x1c/PUSH 0→+0x20`+语料 upperTile
+    全 `'_'` 唯 COrd——**正读法：+0x1c=groundTile、+0x20=upperTile**；②byte9
+    字面角型作废成立；③'H' PUSH 0 成立但**地址修正**（6a 00 实址=0x6f727a3a、
+    调用站=0x6f727a42 全库唯一 E8；w43① 记 0x6f7279f1=字节转录误差）。
+  - **契约 2 定稿**：行四串槽+双 fourCC+oldID 布局钉；组合路径=
+    sprintf("%s\%s%s", Q(texDir), Q(texFile), ".blp")（变参骑栈 asm 钉；
+    Q=Tempest 注册表覆盖查询；域绑定=推断标注；clone=SLK 列直拼）；CCliffDB
+    ctor/注册表查登记三助手钉；CliffTypes 12 列序钉。
+  - **六向量处置**：⑤宽高定谳（池记录 +0x1c=W/+0x20=H，旗=(W>H) 升定谳；
+    w43①「+0x18/+0x20」微勘）；④b08 闭案（FUN_6f0c44a0=零置原语非读者，
+    Ghidra not_in_procedure 根因）；⑥附加层语义闭案（FUN_6f73fa20 逐帧驱动+
+    条目域图+FUN_6f7232a0 终施）；①半闭（**CTerrain ctor=FUN_6f70be00**：
+    ctx+0x154=CPriorityQ<TerrainLayerPriority>+显示缺省 0x964=1/968=1/96c=0/
+    970=0x7d91+**ctx+0x988=int((MaxHeight 注册表−DAT_6fbede6c)/128)**+
+    ctx+0x964 setter=FUN_6f722210 置脏；**层表 ctx+0x310 装载写方仍未定位**
+    （FUN_6f7281d0=CPriorityQ push 排除；入口疑虚分派））；②+0x78 沿留真空洞。
+  - **③ MDL 域边界契约**：**勘误 FUN_6f749130=名→条目哈希查重非解析核**；
+    装载链 asm 全钉（池单例 0x6fbedf5c→**MDLHANDLER**（"HMDLHANDLER"，
+    vftable=0x6fa643fc 8 槽）→FUN_6f8193a0 装载+装配回调→FUN_6f748c90 vt+4
+    工厂→FUN_6f749a00 深拷贝）；**vt0=FUN_6f819a50 含 MDLX 魔数=文件读取分派
+    入口**；RTTI 域名=MDLDATA/CMdlScanner/mdl_scan；**FUN_6f749c10=CliffGeoset
+    装配体**（MDLDATA 源容器→节点三流+组项+纹理槽全布局）。**真缺段=文件体
+    读取器**（FUN_6f819a50+CMdlScanner/mdl_scan→MDLDATA），建议独立取证班。
+- **未决**：层表装载写方（虚分派消除）；TerrainModel+0x78 写方；MDL 文件体
+  读取器；附加层条目生产方；FUN_6f73f7a0 细读（低优先）。
+- **坑**：①bash heredoc 中文长文截断复发（e0300.md 追加半途而废）——改
+  Write 工具写临时档+cat 拼接收口；②本机无 w64devkit objdump（零桥脚本原依赖
+  是另一台机器的）——capstone 5.0.7 替代成 `evidence/parsers/zero_disasm_cs.py`；
+  ③`zero_disasm_cs.py` 首版回溯把文件偏移当 VA（修复=site+(i−off)）；④w43①
+  的 PUSH 0 地址记载为字节转录误差（asm 复核纠偏）。
+- **验证**：raw 5 份 sha256 入档；subject digest 全发=e04d1716…；摘要双跑
+  同哈希；零写码零 crates/ 改动（evidence_index_format 收班跑）。

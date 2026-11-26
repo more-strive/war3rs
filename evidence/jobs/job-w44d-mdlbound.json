@@ -1,0 +1,12 @@
+{
+  "_": "E-0300 增补六 job w44d（W3 取证窗，2026-11-26）：③ MDL 文件体→模型对象边界批。零桥+job B 已钉：池单例=0x6fbedf5c、装载链 FUN_6f748610→FUN_6f81a750/FUN_6f81a820(带 0x6f749c10)→FUN_6f748c90 vt+4 工厂→FUN_6f749a00 深拷贝。0x6f749c10 疑似模型装配体（读 [obj+0x1bb0]）。本批：0x6f749c10 全尸+FUN_6f81a820/FUN_6f81a750 定参形；6f0c44a0 双路重试（read_function_instructions+resolve_containing_procedure）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f749c10"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f749c10", "0x6f81a820", "0x6f81a750", "0x6f81a4c0"]}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f749c10"}},
+    {"tool": "read_function_instructions", "args": {"procedure": "0x6f0c44a0"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c44a0"}},
+    {"tool": "xrefs", "args": {"address": "0x6fbedf5c"}}
+  ]
+}

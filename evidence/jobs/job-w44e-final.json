@@ -1,0 +1,15 @@
+{
+  "_": "E-0300 增补六 job w44e（W3 取证窗，2026-11-26）：终批=层表装载候选 FUN_6f7281d0（CTerrain ctor 中 CPriorityQ<TerrainLayerPriority> 初始化后直调，ctx+0x310 写方最后候选）+装配体助手 6f73c450/6f73c520；八体 asm 双跑（与 job a/c/d 首轮比对规范化哈希）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f7281d0", "0x6f73c450", "0x6f73c520"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7190b0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6c8280"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f749130"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f749c10"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f722210"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f6deb20"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f17c1a0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f725e80"}}
+  ]
+}
