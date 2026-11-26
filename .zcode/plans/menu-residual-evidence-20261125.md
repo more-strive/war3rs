@@ -45,4 +45,4 @@
 
 ## 验证结果
 
-（收班回填）
+（2026-11-26 文档账目窗代录回填）本窗新增的 `crates/war3/tests/menu_bg_material_table_e0303.rs` 两测包含在 HEAD `16abe04f` 的全量门里并通过：2026-11-26 本机全量 `./war3rs.ps1 test` **EXIT=0（291 块 2942/0/0）**，日志 `.local/progress-assessment-20261126/test.log`（套件行在档），`test-exit.txt` 记录 `HEAD=16abe04f`。注：本回填为账目窗代录——该取证窗收班时自身有没有跑过全量门已无从考证（原留「（收班回填）」未回填；零桥取证刀全量门不适用，新测试当时至少未登记跑数）。
