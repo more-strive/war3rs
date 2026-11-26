@@ -154,6 +154,7 @@ pub mod terrain_geoset;
 // 增补四 P 消费——位置=FUN_6f740ac0 式、法线=FUN_6f73cd30 刷新环〔第①轮
 // 逐角坐标重写〕、tile 字节=装载钳制+终段 0xe0 支；cliff/water 重建支=
 // 注册表沿留）。
+pub mod terrain_cliff_types;
 pub mod terrain_geoset_source;
 // Terrain geoset GPU 绘制带：批发射顶点流+逐条目纹理绑定+FUN_6f705090 直绘形
 // （conv=0/mode 3=GL_TRIANGLES）；fmt→E-0234 混合档由调用方显式声明。

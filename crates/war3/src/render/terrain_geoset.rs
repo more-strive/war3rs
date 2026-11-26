@@ -25,11 +25,12 @@
 //! # 未闭合面（结构化 Unsupported——见 [`GEOSET_UNSUPPORTED`]）
 //!
 //! 构建体的结构面闭合；**喂数据源多处未登记**，本层一律显式入参、不注入缺省：
-//! - 角记录 `+8` 高 nibble=`FUN_6f741980` 重建（cliff/water 角→tileset 记录
-//!   +0x1c/+0x20 的 4CC 经 find-or-insert 的表下标；'NOTH'→0xf0；普通角→
-//!   `0xe0|低 nibble`），其分类体 `FUN_6f72e390/6f72e210/6f72e290/6f7262b0`
-//!   **raw 均不在档**（E-0298 事实④/E-0282 M 仅一行登记）→
-//!   [`CornerGrid::tile_byte`] 为输入。
+//! - 角记录 `+8` 高 nibble=`FUN_6f741980` 重建（cliff/water/bit3 角→tileset
+//!   记录 +0x1c=groundTile/+0x20=upperTile 槽的 4CC 经 find-or-insert 的表
+//!   下标；'NOTH'→0xf0；越界/未分类角→`0xe0|低 nibble`）——**w44② 契约 2
+//!   定稿落码**（[`crate::render::terrain_cliff_types::rebuild_corner_nibbles`]，
+//!   E-0300 增补六 O 节；读域全装载态 ⇒ 序无关），装配源
+//!   [`CornerGrid::tile_byte`] 为重建后值（`refs=[]` ⇒ 声明输入形）。
 //! - 特殊格谓词 `FUN_6f72d060`={rec+0xc bit3 ∨ cliff 格∧`FUN_6f732f20` ∨
 //!   ¬cliff 格∧`FUN_6f72cf30`}：bit3 运行期置位方未定位、cliff 格=`FUN_6f72e020`
 //!   （角字符 R/S）依赖 `FUN_6f727010` 返回值（伪码丢失、无 asm，E-0300 M⑸）→
@@ -143,14 +144,6 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// `evidence/summaries/e0300-band2-nines.txt`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
-    /// 角记录 +8 高 nibble 的 cliff/water 角重建链（E-0300 增补五 W 改述）：
-    /// 判别体+写方 FUN_6f741980 分支表 asm 钉；FUN_6f6c8280 列映射闭
-    /// （字段号=6−(col≠0)）。余洞=①重建为**序依赖扫描**〔水支
-    /// FUN_6f725350 读已重建邻角 rec+8 高 nibble〕②ref 行 fourCC 列映射
-    /// **契约文字与 asm 反写**（w43① 停下登记：col=1→field5=groundTile、
-    /// +0x1c=groundTile，upperTile 空/`_` 回落 groundTile——四处互证）③
-    /// 行 +0x24 组合路径依赖 FUN_6f17c1a0/6f6deb20 体不在档。
-    CliffWaterNibbleRebuild,
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
     /// 静态侧无写方可取——运行期不追）。
     NoGroundGateWriter,
@@ -195,9 +188,6 @@ impl GeosetUnsupported {
     /// 证据指针（节号/函数地址）。
     pub fn evidence(self) -> &'static str {
         match self {
-            Self::CliffWaterNibbleRebuild => {
-                "E-0300 增补五 W：列映射闭=FUN_6f6c8280 asm；余=序依赖扫描+契约 2 反写停落（6f17c1a0/6f6deb20 不在档）"
-            }
             Self::NoGroundGateWriter => {
                 "E-0300 增补五⑧：rec+0xc bit3 运行期置位方（静态无写方=不追；装载态=构造清 0xd6 有据）"
             }
@@ -230,7 +220,6 @@ impl GeosetUnsupported {
 
 /// 注册表全量（消费面边界的单一源；测试锁死）。
 pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
-    GeosetUnsupported::CliffWaterNibbleRebuild,
     GeosetUnsupported::NoGroundGateWriter,
     GeosetUnsupported::TileVariantFlagSource,
     GeosetUnsupported::UvParamRuntime,
@@ -615,10 +604,7 @@ impl SlotGeoset {
 /// ≠−1（本模型槽号恒有=门恒真；引擎 −1 检查保留为文档）；外环 i=count−1..0、
 /// 内环 c=3..0——条目槽顶点 `4i+c` ← 块级槽顶点 `4·linear[i]+c`（12B 位置
 /// +12B 法线；倒序遍历与正序数据面等价）。返回 `(positions, normals)`。
-pub fn entry_slot_copy(
-    block_slot: &SlotGeoset,
-    linear: &[u32],
-) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+pub fn entry_slot_copy(block_slot: &SlotGeoset, linear: &[u32]) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
     let n = linear.len();
     let mut positions = vec![[0.0f32; 3]; n * 4];
     let mut normals = vec![[0.0f32; 3]; n * 4];
@@ -1511,10 +1497,10 @@ mod tests {
         );
     }
 
-    /// Unsupported 注册表全量+证据指针非空（w43① 增补五重映射后 13 项）。
+    /// Unsupported 注册表全量+证据指针非空（w44② 契约 2 落码销案后 12 项）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 13);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 12);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
@@ -1532,7 +1518,9 @@ mod tests {
             "增补四 M：展开序钉",
         ] {
             assert!(
-                !GEOSET_UNSUPPORTED.iter().any(|v| v.evidence().contains(gone)),
+                !GEOSET_UNSUPPORTED
+                    .iter()
+                    .any(|v| v.evidence().contains(gone)),
                 "已销案项残留：{gone}"
             );
         }

@@ -23,19 +23,19 @@ mod common;
 use std::path::Path;
 
 use war3::mapload::parse_w3e_terrain;
+use war3::render::terrain_art::{TerrainTextureAssembly, TERRAIN_SLK_PATH};
 use war3::render::terrain_geoset::{
-    block_positions, entry_slot_copy, tile_variant_flag, CornerGrid, SlotGeoset,
-    FN_SLOT_CASCADE, FN_SLOT_COPY,
+    block_positions, entry_slot_copy, tile_variant_flag, CornerGrid, SlotGeoset, FN_SLOT_CASCADE,
+    FN_SLOT_COPY,
 };
 use war3::render::terrain_geoset_source::{
     corner_grid_from_w3e, letter_path_auto_select_legal, letter_path_ids, tile_table_ids,
     GeosetSourceError,
 };
-use war3::render::terrain_art::{TerrainTextureAssembly, TERRAIN_SLK_PATH};
 use war3::render::terrain_normal::{
     cliff_corner_addendum, corner_char, corner_is_high, corner_kind, corner_s_type, full_z_at,
-    CornerRecordLoad, S_TYPE_TABLE, FN_CORNER_ADDENDUM, FN_CORNER_CHAR, FN_CORNER_HIGH,
-    FN_CORNER_KIND, FN_CORNER_S_TYPE,
+    CornerRecordLoad, FN_CORNER_ADDENDUM, FN_CORNER_CHAR, FN_CORNER_HIGH, FN_CORNER_KIND,
+    FN_CORNER_S_TYPE, S_TYPE_TABLE,
 };
 
 const CORPUS: &str = concat!(
@@ -102,7 +102,14 @@ fn asset_flow() -> Option<war3::assetflow::AssetFlow> {
     war3::assetflow::AssetFlow::open(&paths).ok()
 }
 
-fn load_map(name: &str) -> Option<(war3::mapload::w3e::W3eTerrain, Vec<CornerRecordLoad>, usize, usize)> {
+fn load_map(
+    name: &str,
+) -> Option<(
+    war3::mapload::w3e::W3eTerrain,
+    Vec<CornerRecordLoad>,
+    usize,
+    usize,
+)> {
     let src = Path::new(CORPUS).join("war3.mpq");
     let mut archive = war3::mpq::Archive::open(&src).ok()?;
     let crypt = war3::mpq::CryptTable::new();
@@ -119,10 +126,7 @@ fn load_map(name: &str) -> Option<(war3::mapload::w3e::W3eTerrain, Vec<CornerRec
     let Some((a, b)) = parsed.tail10 else {
         return None;
     };
-    let origin = (
-        f32::from_bits(a),
-        f32::from_bits(b),
-    );
+    let origin = (f32::from_bits(a), f32::from_bits(b));
     let w = parsed.width;
     let records: Vec<CornerRecordLoad> = parsed
         .tiles
@@ -216,13 +220,7 @@ fn cascade_build_matches_block_subset() {
         vec![1; n],
         vec![0; n],
         (0..n as u32)
-            .map(|i| {
-                [
-                    (i % cols) as f32,
-                    (i / cols) as f32,
-                    100.0,
-                ]
-            })
+            .map(|i| [(i % cols) as f32, (i / cols) as f32, 100.0])
             .collect(),
         vec![[0.0, 0.0, 1.0]; n],
     )
@@ -297,7 +295,12 @@ fn three_maps_band2_pinned() {
                 b'S' => {
                     chars[5] += 1;
                     // 三图 S 型全 −1（探针 corner_stype 钉值）。
-                    assert_eq!(corner_s_type(&records, w, c, r, 15), -1, "{name} S 型", name = m.name);
+                    assert_eq!(
+                        corner_s_type(&records, w, c, r, 15),
+                        -1,
+                        "{name} S 型",
+                        name = m.name
+                    );
                 }
                 other => panic!("{} 意外角字符 {}", m.name, other as char),
             }
@@ -309,7 +312,11 @@ fn three_maps_band2_pinned() {
         }
         assert_eq!(chars, m.chars, "{} 角字符分布", m.name);
         assert_eq!(addendum64, m.addendum64, "{} +64 加成计数", m.name);
-        assert_eq!(addendum_other, 0, "{} 无 32/96/128 档（'H' gate=0/'S' 未命中）", m.name);
+        assert_eq!(
+            addendum_other, 0,
+            "{} 无 32/96/128 档（'H' gate=0/'S' 未命中）",
+            m.name
+        );
         let cliff_n = records.iter().filter(|r| r.cliff_flag()).count();
         assert_eq!(cliff_n, m.cliff_corners, "{} cliff 旗角数", m.name);
 
@@ -392,7 +399,11 @@ fn synthetic_corner_addendum_anchors() {
     recs3[4].byte10 = 2; // 中心层 2=4 记录集 max（{2,1,0,0}）
     assert!(corner_is_high(&recs3, 3, 1, 1, 15));
     assert_eq!(corner_char(&recs3, 3, 1, 1, 15), b'H');
-    assert_eq!(cliff_corner_addendum(&recs3, 3, 1, 1, 15, false), 0.0, "PUSH 0 站");
+    assert_eq!(
+        cliff_corner_addendum(&recs3, 3, 1, 1, 15, false),
+        0.0,
+        "PUSH 0 站"
+    );
     assert_eq!(cliff_corner_addendum(&recs3, 3, 1, 1, 15, true), 128.0);
 
     // full_z_at：基面+bit0+角型（gate=0）。中心 h14=0x2000 → 基面 0；
@@ -408,7 +419,8 @@ C;X1;Y1;K\"tileID\"
 C;X1;Y2;K\"Zdrt\"
 C;X1;Y3;K\"Zgrs\"
 E
-".to_vec();
+"
+    .to_vec();
     let lp = letter_path_ids(&slk, b'Z').expect("字母路径");
     assert_eq!(lp.len(), 2);
     assert!(letter_path_auto_select_legal(&slk, &lp).expect("判选"));
@@ -420,7 +432,10 @@ E
     );
     // 未知字母→空表→判选不合法。
     let e2 = tile_table_ids(0, b'Q', &[], &slk).unwrap_err();
-    assert!(matches!(e2, GeosetSourceError::LetterPathIllegal { .. }), "{e2}");
+    assert!(
+        matches!(e2, GeosetSourceError::LetterPathIllegal { .. }),
+        "{e2}"
+    );
     // flag≠0 逐 id 序透传。
     let t = tile_table_ids(1, b'Q', &[lp[1], lp[0]], &slk).expect("逐 id");
     assert_eq!(t.len(), 2);
@@ -438,7 +453,9 @@ fn three_maps_cascade_positions_pin() {
         let Some((w3e, records, _, _)) = load_map(m.name) else {
             panic!("{} 装载失败", m.name);
         };
-        let Some((a, b)) = w3e.tail10 else { panic!("原点") };
+        let Some((a, b)) = w3e.tail10 else {
+            panic!("原点")
+        };
         let origin = (f32::from_bits(a), f32::from_bits(b));
         let grid = corner_grid_from_w3e(
             w3e.width,
@@ -447,6 +464,8 @@ fn three_maps_cascade_positions_pin() {
             w3e.tileset_ids.len(),
             &w3e.tiles,
             15,
+            &[],
+            &mut Vec::new(),
         )
         .expect("角网格");
         // 级联产物抽查：位置 xy==origin+128×col/row（位级——链式 z 只改 z 分量）。

@@ -1,0 +1,63 @@
+D:\code\GameCode\war3rs\evidence\parsers\e0300-w45-rebuild-probe.py:379: SyntaxWarning: invalid escape sequence '\C'
+  src2, cslk = mpq.effective(b"TerrainArt\CliffTypes.slk")
+# e0300-w45-rebuild-probe（W3 契约 2 落码窗·三图预期值机械生成）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准核对=OK）
+# CliffTypes.slk effective=War3x.mpq size=7573 sha256=200d75101bb0eaea4853d9f34df27c65e00513eb42af5fb11908dfd74eefa999 rows=36
+# 列映射钉值抽查：CLdi=(Ldrt,None) COrd=(Oaby,Osmb) CLdi 组合=ReplaceableTextures\Cliff\Cliff0.blp
+
+== (2)BootyBay.w3m ==
+ground_ids=Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd ref_ids=CLdi,CLgr
+ref rows ground/upper: [('Ldrt', None), ('Lgrs', None)]
+byte8_high_hist={4: 4265, 14: 14456}
+raw_tile10_high_hist={1: 17978, 15: 743}
+tile_table_before=6 after=6 added=[]
+ref_branch_events=4265
+branch_value_hist={(6, 1): 3, (7, 1): 15, (8, 1): 38, (9, 1): 49, (10, 1): 50, (11, 1): 41, (12, 1): 36, (13, 1): 40, (14, 1): 38, (15, 1): 58, (16, 1): 84, (17, 1): 81, (18, 1): 45, (19, 1): 9, (20, 1): 6, (21, 1): 5, (22, 1): 7, (23, 1): 6, (24, 1): 5, (25, 1): 6, (26, 1): 6, (27, 1): 20, (28, 1): 53, (29, 1): 70, (30, 1): 77, (31, 1): 66, (32, 1): 51, (33, 1): 48, (34, 1): 51, (35, 1): 51, (36, 1): 61, (37, 1): 75, (38, 1): 85, (39, 1): 79, (40, 1): 59, (41, 1): 54, (42, 1): 64, (43, 1): 74, (44, 1): 79, (45, 1): 66, (46, 1): 58, (47, 1): 58, (48, 1): 49, (49, 1): 37, (50, 1): 42, (51, 1): 49, (52, 1): 50, (53, 1): 47, (54, 1): 40, (55, 1): 42, (56, 1): 44, (57, 1): 48, (58, 1): 52, (59, 1): 47, (60, 1): 41, (61, 1): 43, (62, 1): 49, (63, 1): 47, (64, 1): 41, (65, 1): 44, (66, 1): 45, (67, 1): 41, (68, 1): 35, (69, 1): 30, (70, 1): 28, (71, 1): 30, (72, 1): 37, (73, 1): 37, (74, 1): 36, (75, 1): 47, (76, 1): 56, (77, 1): 79, (78, 1): 102, (79, 1): 110, (80, 1): 87, (81, 1): 61, (82, 1): 48, (83, 1): 44, (84, 1): 42, (85, 1): 39, (86, 1): 44, (87, 1): 47, (88, 1): 45, (89, 1): 43, (90, 1): 45, (91, 1): 47, (92, 1): 54, (93, 1): 54, (94, 1): 46, (95, 1): 36, (96, 1): 31}
+slot_ground_count=2201/4265
+  corner(0,37) branch=water value=1 slot_ground=True -> Lgrs@4
+  corner(0,38) branch=water value=1 slot_ground=True -> Lgrs@4
+  corner(0,39) branch=water value=1 slot_ground=False -> Lgrs@4
+  corner(1,37) branch=water value=1 slot_ground=True -> Lgrs@4
+  corner(1,38) branch=water value=1 slot_ground=False -> Lgrs@4
+  corner(1,39) branch=water value=1 slot_ground=False -> Lgrs@4
+  corner(2,37) branch=water value=1 slot_ground=True -> Lgrs@4
+  corner(2,38) branch=water value=1 slot_ground=False -> Lgrs@4
+
+== (12)IceCrown.w3m ==
+ground_ids=Ndrt,Ndrd,Nrck,Ngrs,Nice,Nsnw,Nsnr ref_ids=CNdi,CNsn
+ref rows ground/upper: [('Ndrt', None), ('Nsnw', None)]
+byte8_high_hist={0: 181, 5: 4179, 14: 32889}
+raw_tile10_high_hist={0: 182, 1: 36525, 15: 542}
+tile_table_before=7 after=7 added=[]
+ref_branch_events=4360
+branch_value_hist={(1, 1): 3, (2, 1): 20, (3, 1): 61, (4, 1): 99, (5, 1): 90, (6, 1): 80, (7, 1): 67, (8, 1): 58, (9, 1): 46, (10, 1): 46, (11, 1): 51, (12, 1): 47, (13, 1): 36, (14, 1): 34, (15, 1): 32, (16, 1): 27, (17, 1): 26, (18, 1): 25, (19, 1): 22, (20, 1): 20, (21, 1): 13, (22, 1): 17, (23, 1): 18, (24, 1): 14, (25, 1): 16, (26, 1): 19, (27, 1): 13, (28, 1): 10, (29, 1): 9, (30, 1): 16, (31, 1): 21, (32, 1): 21, (33, 1): 20, (34, 1): 13, (35, 1): 12, (36, 1): 12, (37, 1): 11, (38, 1): 6, (39, 1): 8, (40, 1): 8, (41, 1): 11, (42, 1): 13, (43, 1): 11, (44, 1): 5, (45, 1): 8, (46, 1): 9, (47, 1): 9, (48, 1): 6, (49, 1): 7, (50, 1): 6, (51, 1): 11, (52, 1): 11, (53, 1): 12, (54, 1): 15, (55, 1): 18, (56, 1): 18, (57, 1): 16, (58, 1): 20, (59, 1): 31, (60, 1): 41, (61, 1): 44, (62, 1): 40, (63, 1): 31, (64, 1): 21, (65, 1): 29, (66, 1): 32, (67, 1): 32, (68, 1): 29, (69, 1): 24, (70, 1): 24, (71, 1): 22, (72, 1): 13, (73, 1): 9, (74, 1): 5, (75, 1): 8, (76, 1): 9, (77, 1): 12, (78, 1): 14, (79, 1): 14, (80, 1): 12, (81, 1): 12, (82, 1): 12, (83, 1): 11, (84, 1): 11, (85, 1): 12, (86, 1): 18, (87, 1): 21, (88, 0): 4, (88, 1): 19, (89, 0): 7, (89, 1): 15, (90, 0): 9, (90, 1): 20, (91, 0): 9, (91, 1): 22, (92, 0): 12, (92, 1): 17, (93, 0): 12, (93, 1): 11, (94, 0): 13, (94, 1): 12, (95, 0): 11, (95, 1): 12, (96, 0): 11, (96, 1): 15, (97, 0): 11, (97, 1): 15, (98, 0): 11, (98, 1): 11, (99, 0): 11, (99, 1): 11, (100, 0): 10, (100, 1): 13, (101, 0): 10, (101, 1): 14, (102, 0): 10, (102, 1): 15, (103, 0): 8, (103, 1): 13, (104, 0): 6, (104, 1): 11, (105, 0): 6, (105, 1): 9, (106, 0): 6, (106, 1): 9, (107, 0): 4, (107, 1): 13, (108, 1): 14, (109, 1): 22, (110, 1): 29, (111, 1): 35, (112, 1): 33, (113, 1): 39, (114, 1): 43, (115, 1): 43, (116, 1): 38, (117, 1): 38, (118, 1): 34, (119, 1): 33, (120, 1): 25, (121, 1): 21, (122, 1): 18, (123, 1): 19, (124, 1): 15, (125, 1): 15, (126, 1): 17, (127, 1): 17, (128, 1): 14, (129, 1): 17, (130, 1): 18, (131, 1): 15, (132, 1): 18, (133, 1): 16, (134, 1): 12, (135, 1): 12, (136, 1): 10, (137, 1): 7, (138, 1): 6, (139, 1): 5, (140, 1): 6, (141, 1): 6, (142, 1): 11, (143, 1): 15, (144, 1): 18, (145, 1): 19, (146, 1): 16, (147, 1): 11, (148, 1): 12, (149, 1): 18, (150, 1): 27, (151, 1): 21, (152, 1): 15, (153, 1): 10, (154, 1): 11, (155, 1): 9, (156, 1): 9, (157, 1): 8, (158, 1): 9, (159, 1): 9, (160, 1): 8, (161, 1): 8, (162, 1): 9, (163, 1): 10, (164, 1): 10, (165, 1): 11, (166, 1): 10, (167, 1): 9, (168, 1): 13, (169, 1): 21, (170, 1): 23, (171, 1): 24, (172, 1): 24, (173, 1): 29, (174, 1): 32, (175, 1): 35, (176, 1): 45, (177, 1): 64, (178, 1): 83, (179, 1): 83, (180, 1): 89, (181, 1): 99, (182, 1): 84, (183, 1): 74, (184, 1): 51, (185, 1): 27, (186, 1): 3}
+slot_ground_count=2122/4360
+  corner(3,82) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(3,83) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(3,84) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(4,75) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(4,76) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(4,77) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(4,78) branch=water value=1 slot_ground=True -> Nsnw@5
+  corner(4,79) branch=water value=1 slot_ground=True -> Nsnw@5
+
+== (3)Forestwalk.w3m ==
+ground_ids=Adrt,Adrd,Agrs,Arck,Agrd,Avin,Adrg,Alvd ref_ids=CAgr,CAdi
+ref rows ground/upper: [('Agrs', None), ('Adrt', None)]
+byte8_high_hist={2: 25, 14: 25896}
+raw_tile10_high_hist={0: 25921}
+tile_table_before=8 after=8 added=[]
+ref_branch_events=25
+branch_value_hist={(0, 0): 3, (1, 0): 3, (9, 0): 3, (10, 0): 3, (11, 0): 3, (159, 0): 5, (160, 0): 5}
+slot_ground_count=20/25
+  corner(83,159) branch=water value=0 slot_ground=True -> Agrs@2
+  corner(83,160) branch=water value=0 slot_ground=True -> Agrs@2
+  corner(84,159) branch=water value=0 slot_ground=True -> Agrs@2
+  corner(84,160) branch=water value=0 slot_ground=False -> Agrs@2
+  corner(85,159) branch=water value=0 slot_ground=True -> Agrs@2
+  corner(85,160) branch=water value=0 slot_ground=False -> Agrs@2
+  corner(86,159) branch=water value=0 slot_ground=True -> Agrs@2
+  corner(86,160) branch=water value=0 slot_ground=False -> Agrs@2
+
+# probe_output_sha256=8111821c979b04de1466a3a884afc4c97d2c15decaeb92efef6be37fd2141bec
+

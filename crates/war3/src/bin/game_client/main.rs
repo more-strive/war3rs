@@ -1038,6 +1038,9 @@ struct GeosetFaceCpu {
     geoset: TerrainGeoset,
     /// tile 纹理载荷（Terrain.slk dir/file→BLP——E-0252 ①链；槽序=tileset_ids）。
     payloads: Vec<war3::render::terrain_art::TerrainTexturePayload>,
+    /// 重建审计（w44② 契约 2）：ref 行数+非 0xe 角数（探针钉值对拍面）。
+    rebuild_refs: usize,
+    rebuild_corners: usize,
     /// 顶视正交验证面视图（原点=四段序矩阵的显式声明域——帧相机=结构化拒，
     /// 见 frame3d `TerrainLayer::Geoset` 文档）。
     view: GeosetRasterView,
@@ -1045,14 +1048,15 @@ struct GeosetFaceCpu {
 
 /// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
 ///
-/// 声明输入（注册表口径，E-0300 增补五后）：特殊格=∅〔谓词链
+/// 声明输入（注册表口径，E-0300 增补六后）：特殊格=∅〔谓词链
 /// `SpecialCellPredicate` 沿留〕、变体旗=载荷宽>高〔w43① 契约 5：比较式
 /// `(out_EDX>out_stack)` 布尔面；出参数值命名沿留——宽/高假说，推断标注〕、
 /// P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=双路径装载
 /// 〔w43① 契约 3：flag==0 字母路径收集序+自动判选+对合断言；≠0 逐 id 序〕、
 /// layer_cap=15〔ctx+0x988 写方不在档=显式入参；三图域内不敏感〕。cliff/water
-/// 角高 nibble=普通角形（装载钳制+FUN_6f741980 终段 0xe0 支；重建支=
-/// `CliffWaterNibbleRebuild` 沿留——w43① 契约 2 停落）。
+/// 角高 nibble=FUN_6f741980 重建（w44② 契约 2 定稿：CliffTypes ref 行
+/// 〔+0x1c=groundTile/+0x20=upperTile 槽〕+查插；`CliffWaterNibbleRebuild`
+/// 销案——注册表移除）。组合纹理路径的注册表覆盖支=声明不实现。
 fn build_geoset_cpu(
     terrain: &TerrainFace,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
@@ -1060,6 +1064,25 @@ fn build_geoset_cpu(
     let data = &terrain.data;
     let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
     let origin = (f32::from_bits(a), f32::from_bits(b));
+    // tile 表（w43① 契约 3：FUN_6f733230 双路径）。
+    let slk = read(war3::render::terrain_art::TERRAIN_SLK_PATH)
+        .map_err(|e| format!("Terrain.slk 读取失败：{e}"))?;
+    let mut table_ids = tile_table_ids(
+        data.tileset_flag,
+        data.tileset_letter,
+        &data.tileset_ids,
+        &slk,
+    )
+    .map_err(|e| format!("tile table: {e}"))?;
+    // ref 行（w44② 契约 2：FUN_6f733230 v>6 装载 w3e ref_ids→FUN_6f725520
+    // 行获取=CliffTypes 行序）。
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = war3::render::terrain_cliff_types::CliffTypesTable::parse(&cslk)
+        .map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
     let grid = corner_grid_from_w3e(
         data.width,
         data.height,
@@ -1067,19 +1090,11 @@ fn build_geoset_cpu(
         data.tileset_ids.len(),
         &data.tiles,
         LAYER_CAP_DECLARED,
+        &refs,
+        &mut table_ids,
     )
     .map_err(|e| format!("corner grid: {e}"))?;
-    // tile 表（w43① 契约 3：FUN_6f733230 双路径）。
-    let slk = read(war3::render::terrain_art::TERRAIN_SLK_PATH)
-        .map_err(|e| format!("Terrain.slk 读取失败：{e}"))?;
-    let table_ids = tile_table_ids(
-        data.tileset_flag,
-        data.tileset_letter,
-        &data.tileset_ids,
-        &slk,
-    )
-    .map_err(|e| format!("tile table: {e}"))?;
-    let asm = TerrainTextureAssembly::from_reader(data, read);
+    let asm = TerrainTextureAssembly::from_ids(&table_ids, read);
     let errs = asm.errors();
     if !errs.is_empty() {
         return Err(format!("tile textures incomplete: {errs:?}"));
@@ -1106,7 +1121,14 @@ fn build_geoset_cpu(
         uv_shift: 0,
     })
     .map_err(|e| format!("geoset build: {e}"))?;
+    let rebuild_corners = grid
+        .tile_byte
+        .iter()
+        .filter(|b| **b >> 4 != 14)
+        .count();
     Ok(GeosetFaceCpu {
+        rebuild_refs: refs.len(),
+        rebuild_corners,
         view: GeosetRasterView {
             origin: [origin.0, origin.1],
             pixels_per_cell: 16,
@@ -2218,8 +2240,8 @@ fn real_main() -> i32 {
         }
     };
     // 2.5c 地面游程带 CPU 面（w42 第②轮 W3 入口；E-0300 增补三 J/增补四
-    //     契约+第①轮逐角坐标真值链）。声明输入（注册表口径）：特殊格=∅/
-    //     变体旗=false/P=64/tile 表=tileset_ids 序/cliff-water 角=普通角形。
+    //     契约+第①轮逐角坐标真值链；w44② 契约 2 高 nibble 重建落地）。声明
+    //     输入（注册表口径）：特殊格=∅/变体旗=载荷宽>高/P=64/tile 表=双路径。
     //     纹理=Terrain.slk dir/file→BLP（E-0252 ①链，覆盖序级联）；纹理不
     //     完整=结构化失败（不白垫）。诊断编码退役：geoset 缺席/失败不回落
     //     诊断管线（SCENE-GEOSET-UNRESOLVED 显式行）。
@@ -2241,13 +2263,15 @@ fn real_main() -> i32 {
             (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
                 Ok(f) => {
                     println!(
-                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} declared=special0,flagsW>H,p64,letter-path,cap15",
+                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special0,flagsW>H,p64,letter-path,cap15",
                         f.geoset.blocks.len(),
                         f.geoset.slots.len(),
                         f.geoset.emissions.len(),
                         f.geoset.cell_cols,
                         f.geoset.cell_rows,
                         f.geoset.p,
+                        f.rebuild_refs,
+                        f.rebuild_corners,
                     );
                     Some(f)
                 }

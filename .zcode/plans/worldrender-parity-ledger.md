@@ -887,3 +887,35 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   的 PUSH 0 地址记载为字节转录误差（asm 复核纠偏）。
 - **验证**：raw 5 份 sha256 入档；subject digest 全发=e04d1716…；摘要双跑
   同哈希；零写码零 crates/ 改动（evidence_index_format 收班跑）。
+
+### w44 第②轮（2026-11-26）＝消费刀：契约 2 定稿落码（E-0300 增补六 O 节；纯消费零新 job）
+
+- **目标**：增补六「契约 2 定稿版」（CliffWaterNibbleRebuild）全量落码+注册表
+  销案+入口接线。用户令「直接开始写码」即本刀。
+- **查库复核（逐体回读，零新 job）**：FUN_6f741980 全尸+四分类体+两索引源+
+  查插/行获取/方位串全在档（e0249s/e0300e/e0300i）；关键读法 asm 复核。
+- **消费中勘误候选两条（归 E-0300 归属窗裁定）**：
+  1. **「序依赖」读法作废**：FUN_6f725350 asm 0x6f725437 读 `[rec+0xa]` 非
+     `[rec+8]`——重建读域全装载态 ⇒ **序无关**（增补五 W/消费注记四两读法废）。
+  2. **「每图恰 1 角 <ref 计数」不符**：实测 byte10>>4 分布 BootyBay
+     {1:17978,15:743} 等；重建覆盖=4265/4360/25 角（消费注记三记载有误）。
+- **落码**：新模块 `render/terrain_cliff_types.rs`（CliffTypes 12 列解析+行域
+  {+0x1c=groundTile/+0x20=upperTile 回落}+组合路径 texDir\texFile.blp+
+  ref_rows+`rebuild_corner_nibbles`=FUN_6f741980 全图单遍转录〔三支分类+
+  水支双槽+NOTH/查插/0xe0 终段〕）；`corner_grid_from_w3e` 签名扩
+  （refs+&mut tile_table；`refs=[]`=声明输入形）；game_client 入口接
+  CliffTypes 装载+真 ref 行+SCENE-GEOSET 审计 `rebuild=refs{N},nonE{M}`；
+  `TerrainTextureAssembly::from_ids`；GEOSET_UNSUPPORTED 13→**12**（销案
+  CliffWaterNibbleRebuild）。
+- **验收**（预期值=探针 `e0300-w45-rebuild-probe.py` 双跑 ALL-MATCH sha
+  684d1f26…）：新套件 render_terrain_cliff_types **6/6**（语料列映射/ref 行/
+  合成双槽/bit3/NOTH/查插/三图直方图钉值）+source **5/5**（w41 帧哈希保持=
+  声明输入形回归口径）+band2 8/8+geoset_e0300 6/6+terrain_normal 6/6+
+  gpu_e0212 4/4+entry **7/7**+lib **591/0**；BootyBay headless smoke EXIT=0
+  （SCENE-GEOSET rebuild=refs2,nonE4265=探针钉值位级吻合；emissions
+  2777→2723=水岸角并入游程分组的引擎真值形）。全量见任务记录。
+- **坑**：①RUSTUP_HOME 正确值=`D:\c-migrated\rustup`（无点——记忆里
+  `.rustup` 为半态副本，误用触发组件重装报错；CARGO_HOME=`D:\c-migrated\cargo`
+  的 bin/cargo.exe 直呼可绕 shim）；②合成测试表 fixture 笔误（upper fourCC
+  不在表→插入 idx2≠预期 1）——探针/Rust 双实现互证即刻暴露；③mod.rs 整文件
+  EOL 翻转（python 编辑 LF vs HEAD CRLF）——盘面归一收口。

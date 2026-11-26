@@ -13,11 +13,12 @@
 //!   换路径）。`tileset_flag≠0`（逐 id 路径）→FUN_6f713e40 append 序=
 //!   `tileset_ids` 原序。
 //! - **tile 字节**（+8）：低 nibble=w3e `flag&0xf` 经装载钳制（FUN_6f733490：
-//!   `ctx+0xf0 ≤ nibble`→清 0）；高 nibble 装载态=`FUN_6f741980` 重建终段
-//!   asm（E-0300 增补四 K）：值≥ctx+0x130（ref 计数）→`rec[8]|=0xe0`。本层
-//!   落码=「普通角形」`0xe0|低 nibble`——cliff/water 角的重建支（序依赖扫描
-//!   +ref 行 fourCC 列映射）=[`crate::render::terrain_geoset::
-//!   GeosetUnsupported::CliffWaterNibbleRebuild`]（声明沿留，不注入缺省值）。
+//!   `ctx+0xf0 ≤ nibble`→清 0）；高 nibble=`FUN_6f741980` 重建终段（w44②
+//!   契约 2 定稿落码——[`crate::render::terrain_cliff_types::rebuild_corner_nibbles`]，
+//!   E-0300 增补六 O 节：cliff/water/bit3 三支分类→ref 行 fourCC〔+0x1c=
+//!   groundTile/+0x20=upperTile 槽〕→FUN_6f722f10 查插→`(idx&0xf)<<4|低`；
+//!   'NOTH'→`|0xf0`；越界/未分类→`0xe0|低`；读域全装载态 ⇒ 序无关——
+//!   增补五 W「序依赖」读法作废）。`refs=[]` ⇒ 全角 `0xe0|低`（声明输入形）。
 //! - **位置**（FUN_6f740ac0，J2 asm）：`x=f32(rec0>>9&0x7fc000|0x47800000)
 //!   −98304`、`y=f32(rec0&0x7fc000|0x47800000)−98304`（E-0300 J2 与第①轮
 //!   `decode_x/decode_y` 同式）、`z=FUN_6f727a80(rec,7)`（w43① 链式全加成
@@ -40,6 +41,7 @@
 //! 口径）——本层只供角网格与 tile 表。
 
 use crate::mapload::w3e::W3eTileV11;
+use crate::render::terrain_cliff_types::{rebuild_corner_nibbles, CliffTypesRow};
 use crate::render::terrain_geoset::CornerGrid;
 use crate::render::terrain_normal::{full_z_pass, loadtail_normal_pass, CornerRecordLoad};
 use crate::slk::parse_slk;
@@ -119,9 +121,10 @@ pub fn letter_path_auto_select_legal(
             best = i;
         }
     }
-    let letter = rows.get(best).map(|id| id[0]).ok_or(GeosetSourceError::SlkParse(
-        "空表无行组".into(),
-    ))?;
+    let letter = rows
+        .get(best)
+        .map(|id| id[0])
+        .ok_or(GeosetSourceError::SlkParse("空表无行组".into()))?;
     let collected = letter_path_ids(terrain_slk, letter)?;
     Ok(collected.len() == table_ids.len()
         && table_ids.iter().zip(collected.iter()).all(|(a, b)| a == b))
@@ -177,7 +180,11 @@ pub enum GeosetSourceError {
     LetterPathIllegal { letter: u8 },
     /// 字母路径与 w3e tileset_ids 不全等（FUN_6f73d020 对合断言失败——
     /// 重映射环非恒等=装载序不闭合，拒）。
-    LetterPathMismatch { letter: u8, got: usize, expect: usize },
+    LetterPathMismatch {
+        letter: u8,
+        got: usize,
+        expect: usize,
+    },
 }
 
 impl std::fmt::Display for GeosetSourceError {
@@ -206,13 +213,16 @@ impl std::fmt::Display for GeosetSourceError {
 impl std::error::Error for GeosetSourceError {}
 
 /// `W3eTerrain` 装载形态→[`CornerGrid`]（E-0300 增补三 J2 + 增补四 P；
-/// w43① z=链式全加成）。
+/// w43① z=链式全加成；w44② tile 高 nibble=FUN_6f741980 重建〔契约 2〕）。
 ///
 /// `layer_cap`=角型链层号上限（引擎 ctx+0x988；写方不在档=显式入参——
-/// 三图域内 cap≥图内最大层不敏感）。输出域：tile_byte（普通角源，见上）、
-/// variant_byte（byte9）、layer_byte（byte10）、position（decode_x/y 位域
-/// +链式 full_z）、normal（法线刷新环，边界角=零初值）。原点须 128 网格
-/// （语料事实断言；非整倍=量化截断形未证——显式拒，不静默）。
+/// 三图域内 cap≥图内最大层不敏感）。`refs`=w3e ref_ids 的 CliffTypes 行序
+/// （[`crate::render::terrain_cliff_types::CliffTypesTable::ref_rows`]；空集 ⇒
+/// 全角 `0xe0|低`=既有声明输入形）。`tile_table`=tile 表（引擎 ctx+0xf4；
+/// find-or-insert 可增长——重建插入的 fourCC 由调用方按增长后表解析纹理）。
+/// 输出域：tile_byte（重建后）、variant_byte（byte9）、layer_byte（byte10）、
+/// position（decode_x/y 位域+链式 full_z）、normal（法线刷新环，边界角=零初值）。
+/// 原点须 128 网格（语料事实断言；非整倍=量化截断形未证——显式拒，不静默）。
 pub fn corner_grid_from_w3e(
     width: u32,
     height: u32,
@@ -220,6 +230,8 @@ pub fn corner_grid_from_w3e(
     tileset_count: usize,
     tiles: &[W3eTileV11],
     layer_cap: u8,
+    refs: &[&CliffTypesRow],
+    tile_table: &mut Vec<[u8; 4]>,
 ) -> Result<CornerGrid, GeosetSourceError> {
     if width == 0 || height == 0 {
         return Err(GeosetSourceError::EmptyDims);
@@ -258,6 +270,17 @@ pub fn corner_grid_from_w3e(
         // z=FUN_6f727a80(rec,7) 全加成（链式：基面+bit0 水层+bit1 角型+bit2 空）。
         position.push([rec.decode_x(), rec.decode_y(), z_full[i]]);
     }
+    // FUN_6f741980 高 nibble 重建（契约 2 定稿——w44②；`refs=[]` ⇒ 全角
+    // `0xe0|低`=既有声明输入形）。tile 表 find-or-insert 可增长（引擎 ctx+0xf4）。
+    rebuild_corner_nibbles(
+        &records,
+        width,
+        height,
+        layer_cap,
+        refs,
+        &mut tile_byte,
+        tile_table,
+    );
     CornerGrid::new(
         width,
         height,

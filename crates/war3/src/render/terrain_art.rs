@@ -251,6 +251,15 @@ impl TerrainTextureAssembly {
         terrain: &TerrainRenderData,
         read: &mut impl FnMut(&str) -> io::Result<Vec<u8>>,
     ) -> Self {
+        Self::from_ids(&terrain.tileset_ids, read)
+    }
+
+    /// 从 tile 表 fourCC 序装配（`from_reader` 的表参数形——FUN_6f741980 重建
+    /// 的 find-or-insert 可使引擎 ctx+0xf4 表增长，纹理按增长后表解析）。
+    pub fn from_ids(
+        tile_table: &[[u8; 4]],
+        read: &mut impl FnMut(&str) -> io::Result<Vec<u8>>,
+    ) -> Self {
         let table_bytes = read(TERRAIN_SLK_PATH);
         let table = table_bytes
             .as_ref()
@@ -259,8 +268,8 @@ impl TerrainTextureAssembly {
                 reason: e.to_string(),
             })
             .and_then(|bytes| TerrainArtTable::parse(bytes).map_err(TerrainTextureError::Table));
-        let mut slots = Vec::with_capacity(terrain.tileset_ids.len());
-        for (slot, id) in terrain.tileset_ids.iter().enumerate() {
+        let mut slots = Vec::with_capacity(tile_table.len());
+        for (slot, id) in tile_table.iter().enumerate() {
             let tile_id = String::from_utf8_lossy(id).into_owned();
             let result = match &table {
                 Err(e) => Err(e.clone()),

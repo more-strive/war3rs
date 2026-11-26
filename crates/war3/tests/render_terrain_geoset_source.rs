@@ -165,7 +165,8 @@ fn origin_off_grid_rejected() {
         4
     ];
     // 4 角=2×2 格网；原点 −100.5（非 128 网格）→显式拒。
-    let e = corner_grid_from_w3e(2, 2, (-100.5, -6400.0), 1, &tiles, 15).unwrap_err();
+    let e = corner_grid_from_w3e(2, 2, (-100.5, -6400.0), 1, &tiles, 15, &[], &mut Vec::new())
+        .unwrap_err();
     assert!(
         matches!(
             e,
@@ -174,7 +175,8 @@ fn origin_off_grid_rejected() {
         "{e}"
     );
     // 空维=DIV 除数 0 拒。
-    let e = corner_grid_from_w3e(0, 2, (0.0, 0.0), 1, &tiles, 15).unwrap_err();
+    let e =
+        corner_grid_from_w3e(0, 2, (0.0, 0.0), 1, &tiles, 15, &[], &mut Vec::new()).unwrap_err();
     assert!(matches!(
         e,
         war3::render::terrain_geoset_source::GeosetSourceError::EmptyDims
@@ -214,6 +216,8 @@ fn three_maps_source_truth_chain_oracle() {
         let origin = (f32::from_bits(a), f32::from_bits(b));
         let _ = std::fs::remove_file(&map);
 
+        // 声明输入形（refs=[]⇒全角 0xe0|低）：w41 帧哈希钉值的回归口径；
+        // 引擎真值重建面（契约 2 落码）见 render_terrain_cliff_types 套件。
         let grid = corner_grid_from_w3e(
             data.width,
             data.height,
@@ -221,6 +225,8 @@ fn three_maps_source_truth_chain_oracle() {
             data.tileset_ids.len(),
             &data.tiles,
             15,
+            &[],
+            &mut Vec::new(),
         )
         .expect("装配面构建");
         assert_eq!(
@@ -251,7 +257,10 @@ fn three_maps_source_truth_chain_oracle() {
             "(12)IceCrown.w3m" => 0,
             _ => 0,
         };
-        assert_eq!(z_diff, expect_diff, "{name} cliff 门 z 加成角数（链式 full_z）");
+        assert_eq!(
+            z_diff, expect_diff,
+            "{name} cliff 门 z 加成角数（链式 full_z）"
+        );
         // 真值链生效证明 ②：normal=刷新环——非恒 (0,0,1)（斜坡角存在）。
         let up = grid
             .normal
@@ -382,7 +391,7 @@ fn three_maps_source_truth_chain_oracle() {
     }
 }
 
-/// 注册表重映射锁死/// 注册表重映射锁死（w42 第②轮：17 项；销案/改述/新增见项文档）。
+/// 注册表重映射锁死（w42 第②轮：17 项；w44② 契约 2 销案后 12 项）。
 #[test]
 fn geoset_unsupported_registry_w42() {
     let names: Vec<&'static str> = GEOSET_UNSUPPORTED
@@ -400,9 +409,9 @@ fn geoset_unsupported_registry_w42() {
             "已销案项残留：{stale}"
         );
     }
-    // w43① 增补五改述项在册（增补五 R/S/T/W/X 节）。
+    // w43① 增补五改述项在册（增补五 R/S/T/X 节；W 节项=CliffWaterNibbleRebuild
+    // 已 w44② 契约 2 落码销案）。
     for want in [
-        "E-0300 增补五 W",
         "E-0300 增补五 R",
         "E-0300 增补五 S",
         "E-0300 增补五 T",
@@ -417,11 +426,18 @@ fn geoset_unsupported_registry_w42() {
     }
     // 增补五销案项不在册（SlotNormalFill/TileTableLetterPath/CliffTypeHeight/
     // WaterGeom）。
-    for gone in ["增补四未决①", "增补四 L：'S' 三档", "增补四 M：展开序钉"] {
+    for gone in [
+        "增补四未决①",
+        "增补四 L：'S' 三档",
+        "增补四 M：展开序钉",
+        "E-0300 增补五 W",
+    ] {
         assert!(
-            !GEOSET_UNSUPPORTED.iter().any(|v| v.evidence().contains(gone)),
+            !GEOSET_UNSUPPORTED
+                .iter()
+                .any(|v| v.evidence().contains(gone)),
             "已销案项残留：{gone}"
         );
     }
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 13);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 12);
 }
