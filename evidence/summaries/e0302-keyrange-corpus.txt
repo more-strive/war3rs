@@ -1,0 +1,189 @@
+# E-0302 增补·采样核键范围语料探针 v1（闭区间读法对拍；纯文件数据域）
+
+A. 目标身份（覆盖序 War3Patch.mpq→War3xLocal.mpq→War3x.mpq→war3.mpq，首中即用）
+   引擎侧规则体=FUN_6f78a090（闭区间）/FUN_6f789eb0/FUN_6f77a720/FUN_6f775c90/FUN_6f785260——asm 断言见 e0303_keyrange_extract.py
+   MainMenu3d               war3.mpq!UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx  2142419B sha256=cc2f5bc76ce3d0d456bf193338ed02ffdbebbf6271fbbefe630d7f954e89bf6a
+   MainMenu3D_exp           War3x.mpq!UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdx  798240B sha256=d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec
+   TopLeftPanel             War3x.mpq!UI\Glues\SpriteLayers\TopLeftPanel.mdx  344228B sha256=14ffa1f215517d1a08d8d93323bd03e2624c0697d495652d9ef7e5c245a4e46e
+   TopLeftPanel-Expansion   War3x.mpq!UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx  360016B sha256=b028fb844f38a68d3504f5ce663e68b5dccd4795eba1647731e2ffb458f2f0e4
+   TopRightPanel            War3x.mpq!UI\Glues\SpriteLayers\TopRightPanel.mdx  319376B sha256=a830cf7339b34e1db691978dce7533a3d34c40141e93b2ece77767f2e83fe5eb
+   TopRightPanel-Expansion  War3Patch.mpq!UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx  339976B sha256=cc7794778679554eafc2f0e98e3136d249bac949d8a938850133abc215144fa6
+   WarCraftIIILogo          war3.mpq!UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx  1820B sha256=97f400788363da5e63319f80171dd9d274fc55043291e615a0a6e371760ecde9
+   WarCraftIIILogo_exp      War3x.mpq!UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx  1820B sha256=578245c64bc103b4fc2f9cf1b2ae6104935584a91a88d7f03874c63cf9537800
+
+B. SEQS[0]
+   MainMenu3d               SEQS=4  SEQS[0]=Stand        [0,16667) nonLooping=0
+   MainMenu3D_exp           SEQS=3  SEQS[0]=Stand        [0,33333) nonLooping=0
+   TopLeftPanel             SEQS=62  SEQS[0]=Death        [0,667) nonLooping=1
+   TopLeftPanel-Expansion   SEQS=62  SEQS[0]=Death        [0,667) nonLooping=1
+   TopRightPanel            SEQS=62  SEQS[0]=Death        [0,667) nonLooping=1
+   TopRightPanel-Expansion  SEQS=62  SEQS[0]=Death        [0,667) nonLooping=1
+   WarCraftIIILogo          SEQS=4  SEQS[0]=Birth        [0,500) nonLooping=1
+   WarCraftIIILogo_exp      SEQS=4  SEQS[0]=Birth        [0,500) nonLooping=1
+
+C. 层 alpha 键轨（KMTA）普查 ⇒ CAnimMaterialLayer 种群
+   （引擎 FUN_6f775c90 预计数=[层+0x30]≠0 的层数；FUN_6f785260 同门追加，记录+0x1c=层全局序号=帧字节偏移）
+   MainMenu3d               层数=31  KMTA 层=0  KMTF 层=0  静态 alpha 域=['0.3', '0.55', '1']
+      趟记录模式码：+0x20 Unshaded 层数=4  +0x24 分布={10: 29, 12: 2}  filter 域=[0, 1, 2, 3, 4]  shading 域=[0, 16, 33, 144, 161]
+   MainMenu3D_exp           层数=14  KMTA 层=0  KMTF 层=1  静态 alpha 域=['0.23', '0.35', '0.39', '0.55', '0.72', '1']
+      趟记录模式码：+0x20 Unshaded 层数=5  +0x24 分布={10: 13, 12: 1}  filter 域=[0, 1, 3]  shading 域=[0, 1, 16, 33, 161]
+   TopLeftPanel             层数=17  KMTA 层=0  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=17  +0x24 分布={10: 17}  filter 域=[1, 2]  shading 域=[1]
+   TopLeftPanel-Expansion   层数=18  KMTA 层=0  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=18  +0x24 分布={10: 18}  filter 域=[1, 2]  shading 域=[1, 193]
+   TopRightPanel            层数=13  KMTA 层=0  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=13  +0x24 分布={10: 13}  filter 域=[1, 2]  shading 域=[1]
+   TopRightPanel-Expansion  层数=17  KMTA 层=0  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=17  +0x24 分布={10: 17}  filter 域=[1, 2]  shading 域=[1, 193]
+   WarCraftIIILogo          层数=1  KMTA 层=1  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=1  +0x24 分布={10: 1}  filter 域=[2]  shading 域=[65]
+   WarCraftIIILogo_exp      层数=1  KMTA 层=1  KMTF 层=0  静态 alpha 域=['1']
+      趟记录模式码：+0x20 Unshaded 层数=1  +0x24 分布={10: 1}  filter 域=[2]  shading 域=[65]
+  [PASS] 背景两档+角层四档：KMTA 层数=0 ⇒ CAnimMaterialLayer 计数（CAnimData+0x8c）=0，FUN_6f77c440 环体不执行
+  [PASS] Logo 两档：各 1 层带 KMTA
+      WarCraftIIILogo KMTA lt=3 gseq=4294967295 keys=0:0 500:1 1333:0 2667:0 3167:1 65000:1 65500:0
+         SEQS=0=Birth[0,500); 1=Birth Alternate[1333,3167); 2=Stand[5000,60000); 3=Death[65000,65500)
+         SEQS[0] 闭区间键=0:0 500:1 (n=2)  半开 n=1
+      WarCraftIIILogo_exp KMTA lt=3 gseq=4294967295 keys=0:0 500:1 1333:0 2667:0 3167:1 65000:1 65500:0
+         SEQS=0=Birth[0,500); 1=Birth Alternate[1333,3167); 2=Stand[5000,60000); 3=Death[65000,65500)
+         SEQS[0] 闭区间键=0:0 500:1 (n=2)  半开 n=1
+
+D. KGAO 在 SEQS[0]：闭/半开读法差别（读法值：n=0→闭=1.0〔引擎 KGAO 路缺省，FUN_6f77b710〕/半开=GEOA 静态 alpha〔现行产品承载〕）
+   MainMenu3d               GEOS=33 GEOA=12（无 GEOA 记录件=21）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=30 半开=30 ‖ 尾帧(t=16666)：闭=30 半开=30
+      首帧可见集 闭=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+   MainMenu3D_exp           GEOS=18 GEOA=8（无 GEOA 记录件=10）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=18 半开=18 ‖ 尾帧(t=33332)：闭=18 半开=18
+      首帧可见集 闭=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+   TopLeftPanel             GEOS=73 GEOA=67（无 GEOA 记录件=6）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=7 半开=7 ‖ 尾帧(t=667)：闭=7 半开=7
+      首帧可见集 闭=[0, 1, 2, 3, 4, 5, 6]
+   TopLeftPanel-Expansion   GEOS=79 GEOA=73（无 GEOA 记录件=6）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=7 半开=7 ‖ 尾帧(t=667)：闭=7 半开=7
+      首帧可见集 闭=[0, 1, 2, 3, 4, 5, 6]
+   TopRightPanel            GEOS=49 GEOA=43（无 GEOA 记录件=6）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=10 半开=10 ‖ 尾帧(t=667)：闭=10 半开=10
+      首帧可见集 闭=[0, 1, 8, 9, 10, 11, 12, 18, 19, 20]
+   TopRightPanel-Expansion  GEOS=57 GEOA=51（无 GEOA 记录件=6）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=11 半开=11 ‖ 尾帧(t=667)：闭=11 半开=11
+      首帧可见集 闭=[0, 1, 9, 10, 11, 12, 13, 20, 21, 22, 23]
+   WarCraftIIILogo          GEOS=1 GEOA=0（无 GEOA 记录件=1）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=1 半开=1 ‖ 尾帧(t=500)：闭=1 半开=1
+      首帧可见集 闭=[0]
+   WarCraftIIILogo_exp      GEOS=1 GEOA=0（无 GEOA 记录件=1）  闭≠半开记录=0  首帧取值不同=0  尾帧取值不同=0
+      可见件数 首帧：闭=1 半开=1 ‖ 尾帧(t=500)：闭=1 半开=1
+      首帧可见集 闭=[0]
+
+D2. KGAO 端点键全表：键时刻恰等于某序列 end 的非全局 KGAO 键（闭区间把它计入『结束于该时刻的序列』）
+   MainMenu3d               端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] MainMenu3d：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   MainMenu3D_exp           端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] MainMenu3D_exp：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   TopLeftPanel             端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] TopLeftPanel：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   TopLeftPanel-Expansion   端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] TopLeftPanel-Expansion：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   TopRightPanel            端点键 KGAO 记录=5（其中属 SEQS[0]=0）
+      gs[2] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[3] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[4] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[5] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[6] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+  [PASS] TopRightPanel：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   TopRightPanel-Expansion  端点键 KGAO 记录=6（其中属 SEQS[0]=0）
+      gs[2] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[3] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[4] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[5] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[6] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+      gs[8] t=13833『SinglePlayer Death Alternate[13167,13833)』键值=0 闭 n=2 半开 n=1
+  [PASS] TopRightPanel-Expansion：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   WarCraftIIILogo          端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] WarCraftIIILogo：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+   WarCraftIIILogo_exp      端点键 KGAO 记录=0（其中属 SEQS[0]=0）
+  [PASS] WarCraftIIILogo_exp：SEQS[0] 内无 KGAO 端点键（菜单态 KGAO 闭/半开同值）
+
+E. 节点轨（BONE+HELP，非全局）在 SEQS[0] 闭区间内 (无键, 有键)——对第 55 轮 corpus_unresolved4 计数
+   MainMenu3d               节点=385  KGTR(无,有)=(2, 15)  KGRT=(5, 217)  KGSC=(1, 0)  非零 PIVT=0/0
+   MainMenu3D_exp           节点=173  KGTR(无,有)=(0, 5)  KGRT=(0, 3)  KGSC=(0, 0)  非零 PIVT=0/0
+  [PASS] _exp Stand 闭区间 KGTR 轨=103 全非空（约束三）
+      _exp KGTR：Stand 端点键(33333)为尾键且前有内键的轨=1 值同前一内键=True
+  [PASS] _exp Stand KGTR 端点键值同前一内键（约束三）
+  [PASS] _exp Stand 闭区间 KGRT 轨=157 全非空（约束三）
+      _exp KGRT：Stand 端点键(33333)为尾键且前有内键的轨=1 值同前一内键=True
+  [PASS] _exp Stand KGRT 端点键值同前一内键（约束三）
+  [PASS] _exp Stand 闭区间 KGSC 轨=6 全非空（约束三）
+      _exp KGSC：Stand 端点键(33333)为尾键且前有内键的轨=0 值同前一内键=True
+  [PASS] _exp Stand KGSC 端点键值同前一内键（约束三）
+   TopLeftPanel             节点=88  KGTR(无,有)=(15, 7)  KGRT=(66, 4)  KGSC=(0, 0)  非零 PIVT=0/0
+   TopLeftPanel-Expansion   节点=88  KGTR(无,有)=(15, 7)  KGRT=(66, 4)  KGSC=(0, 0)  非零 PIVT=0/0
+  [PASS] TopLeft-Expansion Death 闭区间：KGTR (15,7) KGRT (66,4)（第 55 轮锚同值）
+   TopRightPanel            节点=65  KGTR(无,有)=(10, 7)  KGRT=(51, 0)  KGSC=(0, 0)  非零 PIVT=0/0
+   TopRightPanel-Expansion  节点=65  KGTR(无,有)=(10, 7)  KGRT=(51, 0)  KGSC=(0, 0)  非零 PIVT=0/0
+  [PASS] TopRight-Expansion Death 闭区间：KGTR (10,7) KGRT (51,0)（第 55 轮锚同值）
+   WarCraftIIILogo          节点=1  KGTR(无,有)=(0, 0)  KGRT=(0, 0)  KGSC=(0, 0)  非零 PIVT=0/0
+   WarCraftIIILogo_exp      节点=1  KGTR(无,有)=(0, 0)  KGRT=(0, 0)  KGSC=(0, 0)  非零 PIVT=0/0
+
+F. 端点键（t==SEQS[0].end）：闭≠半开的非全局轨数 / 其中『半开无键→闭有键』数（节点轨三族+KGAO+KMTA）
+   MainMenu3d               KGTR=15/0  KGRT=217/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   MainMenu3D_exp           KGTR=1/0  KGRT=1/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   TopLeftPanel             KGTR=7/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   TopLeftPanel-Expansion   KGTR=7/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   TopRightPanel            KGTR=7/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   TopRightPanel-Expansion  KGTR=7/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=0/0
+   WarCraftIIILogo          KGTR=0/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=1/0
+   WarCraftIIILogo_exp      KGTR=0/0  KGRT=0/0  KGSC=0/0  KGAO=0/0  KMTA=1/0
+
+G. 角层 Death 态（闭区间 KGAO 读法）可见件**直接绑定骨**的 Death 内键况（文件域清单；祖先链与 FK 见 probe_e0302_corner_death_pose.py）
+   TopLeftPanel-Expansion：Death [0,667] nonLooping=1
+      gs[ 0] 无 GEOA 顶点=8 AABB=x[-0.0304,0.10445] y[-0.0384,0.0601] z[498.148,498.148] 组数=2 用组=[0, 1] 骨=['Gear05', 'Gear06']
+            Gear05 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+            Gear05 KGRT Death 内无键 lt=2 首键=5667『RealmSelection Birth』=(0.000,0.000,0.000,1.000) 末键=63000
+            Gear06 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+            Gear06 KGRT Death 内无键 lt=2 首键=5667『RealmSelection Birth』=(0.000,0.000,0.000,1.000) 末键=63000
+      gs[ 1] 无 GEOA 顶点=8 AABB=x[0.0147,0.0881] y[0,0.0454] z[498.138,498.138] 组数=2 用组=[0, 1] 骨=['Gear07', 'Gear08']
+            Gear07 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+            Gear07 KGRT Death 内无键 lt=2 首键=5667『RealmSelection Birth』=(0.000,0.000,0.000,1.000) 末键=63000
+            Gear08 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+            Gear08 KGRT Death 内无键 lt=2 首键=5667『RealmSelection Birth』=(0.000,0.000,0.000,1.000) 末键=63000
+      gs[ 2] 无 GEOA 顶点=32 AABB=x[0.0187,0.24146] y[-0.10492,0.071] z[498.079,498.079] 组数=1 用组=[0] 骨=['Thin Link 22']
+            Thin Link 22 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+      gs[ 3] 无 GEOA 顶点=32 AABB=x[0,0.23717] y[-0.10363,0.0898] z[497.896,497.896] 组数=1 用组=[0] 骨=['Thin Link 22']
+            Thin Link 22 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+      gs[ 4] KGAO 闭读法>0 顶点=4 AABB=x[0.003,0.0186] y[0,0.60029] z[498.158,498.158] 组数=1 用组=[0] 骨=['Right Rail [Back]01']
+            Right Rail [Back]01 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(-0.021,0.000,0.000)
+      gs[ 5] 无 GEOA 顶点=4 AABB=x[-0.003,0.0116] y[0,0.60029] z[498.621,498.621] 组数=1 用组=[0] 骨=['Right Rail [Back]01']
+            Right Rail [Back]01 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(-0.021,0.000,0.000)
+      gs[ 6] 无 GEOA 顶点=4 AABB=x[0.002,0.11925] y[-0.004,0.0855] z[498.116,498.116] 组数=1 用组=[0] 骨=['Plane06']
+            Plane06 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.092,0.000)
+   TopRightPanel-Expansion：Death [0,667] nonLooping=1
+      gs[ 0] KGAO 闭读法>0 顶点=4 AABB=x[0.77818,0.79317] y[0,0.59999] z[498.158,498.158] 组数=1 用组=[0] 骨=['Right Rail [Back]']
+            Right Rail [Back] KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.024,0.000,0.000)
+      gs[ 1] 无 GEOA 顶点=4 AABB=x[0.78499,0.8] y[0,0.59999] z[498.621,498.621] 组数=1 用组=[0] 骨=['Right Rail [Back]']
+            Right Rail [Back] KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.024,0.000,0.000)
+      gs[ 9] 无 GEOA 顶点=8 AABB=x[0.69602,0.83096] y[-0.0384,0.0601] z[498.148,498.148] 组数=2 用组=[0, 1] 骨=['Gear1', 'Gear02']
+            Gear1 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+            Gear1 KGRT Death 内无键 lt=2 首键=2500『MainMenu Birth』=(0.000,0.000,0.000,1.000) 末键=59833
+            Gear02 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+            Gear02 KGRT Death 内无键 lt=2 首键=2500『MainMenu Birth』=(0.000,0.000,0.000,1.000) 末键=59833
+      gs[10] 无 GEOA 顶点=8 AABB=x[0.71227,0.78574] y[0,0.0454] z[498.138,498.138] 组数=2 用组=[0, 1] 骨=['Gear03', 'Gear04']
+            Gear03 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+            Gear03 KGRT Death 内无键 lt=2 首键=2500『MainMenu Birth』=(0.000,0.000,0.000,1.000) 末键=59833
+            Gear04 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+            Gear04 KGRT Death 内无键 lt=2 首键=2500『MainMenu Birth』=(0.000,0.000,0.000,1.000) 末键=59833
+      gs[11] 无 GEOA 顶点=32 AABB=x[0.56305,0.78562] y[-0.10716,0.0688] z[498.079,498.079] 组数=1 用组=[0] 骨=['Thin Link 12']
+            Thin Link 12 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+      gs[12] 无 GEOA 顶点=32 AABB=x[0.56734,0.80564] y[-0.10587,0.0874] z[497.896,497.896] 组数=1 用组=[0] 骨=['Thin Link 12']
+            Thin Link 12 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+      gs[13] 无 GEOA 顶点=4 AABB=x[0.68164,0.79864] y[-0.008,0.0817] z[498.116,498.116] 组数=1 用组=[0] 骨=['Plane04']
+            Plane04 KGTR Death 内有键 n=2 lt=3 键=0:(0.000,0.000,0.000) 667:(0.000,-0.084,0.000)
+      gs[20] KGAO 闭读法>0 顶点=4 AABB=x[0.57336,0.97337] y[0.61848,0.73047] z[498.367,498.367] 组数=1 用组=[0] 骨=['Plane21']
+            Plane21 KGTR Death 内无键 lt=3 首键=2500『MainMenu Birth』=(0.000,0.000,0.000) 末键=59833
+      gs[21] KGAO 闭读法>0 顶点=4 AABB=x[0.55618,0.58117] y[0.63473,0.71973] z[498.507,498.507] 组数=1 用组=[0] 骨=['Plane21']
+            Plane21 KGTR Death 内无键 lt=3 首键=2500『MainMenu Birth』=(0.000,0.000,0.000) 末键=59833
+      gs[22] KGAO 闭读法>0 顶点=16 AABB=x[0.55618,0.95617] y[0.60974,0.74474] z[498.5,498.5] 组数=1 用组=[0] 骨=['Plane21']
+            Plane21 KGTR Death 内无键 lt=3 首键=2500『MainMenu Birth』=(0.000,0.000,0.000) 末键=59833
+      gs[23] KGAO 闭读法>0 顶点=4 AABB=x[0.55114,0.65614] y[0.72126,0.75625] z[498.574,498.574] 组数=1 用组=[0] 骨=['Plane21']
+            Plane21 KGTR Death 内无键 lt=3 首键=2500『MainMenu Birth』=(0.000,0.000,0.000) 末键=59833
+
+-- 断言 18/18 PASS

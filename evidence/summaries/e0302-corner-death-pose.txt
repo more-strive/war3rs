@@ -1,0 +1,312 @@
+# E-0302 增补·菜单模型姿态两读法对拍 v1（文件数据域 FK；BIND/ENG/PROD 三姿态＋四元数序＋全局钟）
+
+A. 目标身份（覆盖序 War3Patch.mpq→War3xLocal.mpq→War3x.mpq→war3.mpq）与节点轨普查（BONE+HELP）
+   MainMenu3d               war3.mpq  2142419B sha256=cc2f5bc76ce3d0d456bf193338ed02ffdbebbf6271fbbefe630d7f954e89bf6a
+      SEQS=4 SEQS[0]=Stand[0,16667) nonLooping=0  GLBS=37  节点=385 GEOS=33
+      节点轨(全局,非全局): KGTR=(127, 17) KGRT=(123, 222) KGSC=(14, 1)
+      KGRT 键=52747  恒等形(0,0,0,1)=2402  恒等形(1,0,0,0)=0  |q[3]|>=max=46754  |q[0]|>=max=587
+  [PASS] MainMenu3d：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   MainMenu3D_exp           War3x.mpq  798240B sha256=d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec
+      SEQS=3 SEQS[0]=Stand[0,33333) nonLooping=0  GLBS=37  节点=173 GEOS=18
+      节点轨(全局,非全局): KGTR=(98, 5) KGRT=(154, 3) KGSC=(6, 0)
+      KGRT 键=1684  恒等形(0,0,0,1)=308  恒等形(1,0,0,0)=0  |q[3]|>=max=1656  |q[0]|>=max=24
+  [PASS] MainMenu3D_exp：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   TopLeftPanel             War3x.mpq  344228B sha256=14ffa1f215517d1a08d8d93323bd03e2624c0697d495652d9ef7e5c245a4e46e
+      SEQS=62 SEQS[0]=Death[0,667) nonLooping=1  GLBS=0  节点=88 GEOS=73
+      节点轨(全局,非全局): KGTR=(0, 22) KGRT=(0, 70) KGSC=(0, 0)
+      KGRT 键=1724  恒等形(0,0,0,1)=558  恒等形(1,0,0,0)=0  |q[3]|>=max=1192  |q[0]|>=max=0
+  [PASS] TopLeftPanel：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   TopLeftPanel-Expansion   War3x.mpq  360016B sha256=b028fb844f38a68d3504f5ce663e68b5dccd4795eba1647731e2ffb458f2f0e4
+      SEQS=62 SEQS[0]=Death[0,667) nonLooping=1  GLBS=0  节点=88 GEOS=79
+      节点轨(全局,非全局): KGTR=(0, 22) KGRT=(0, 70) KGSC=(0, 0)
+      KGRT 键=1724  恒等形(0,0,0,1)=558  恒等形(1,0,0,0)=0  |q[3]|>=max=1192  |q[0]|>=max=0
+  [PASS] TopLeftPanel-Expansion：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   TopRightPanel            War3x.mpq  319376B sha256=a830cf7339b34e1db691978dce7533a3d34c40141e93b2ece77767f2e83fe5eb
+      SEQS=62 SEQS[0]=Death[0,667) nonLooping=1  GLBS=0  节点=65 GEOS=49
+      节点轨(全局,非全局): KGTR=(0, 17) KGRT=(0, 51) KGSC=(0, 0)
+      KGRT 键=2513  恒等形(0,0,0,1)=407  恒等形(1,0,0,0)=0  |q[3]|>=max=1689  |q[0]|>=max=0
+  [PASS] TopRightPanel：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   TopRightPanel-Expansion  War3Patch.mpq  339976B sha256=cc7794778679554eafc2f0e98e3136d249bac949d8a938850133abc215144fa6
+      SEQS=62 SEQS[0]=Death[0,667) nonLooping=1  GLBS=0  节点=65 GEOS=57
+      节点轨(全局,非全局): KGTR=(0, 17) KGRT=(0, 51) KGSC=(0, 0)
+      KGRT 键=2513  恒等形(0,0,0,1)=407  恒等形(1,0,0,0)=0  |q[3]|>=max=1689  |q[0]|>=max=0
+  [PASS] TopRightPanel-Expansion：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   WarCraftIIILogo          war3.mpq  1820B sha256=97f400788363da5e63319f80171dd9d274fc55043291e615a0a6e371760ecde9
+      SEQS=4 SEQS[0]=Birth[0,500) nonLooping=1  GLBS=0  节点=1 GEOS=1
+      节点轨(全局,非全局): KGTR=(0, 0) KGRT=(0, 0) KGSC=(0, 0)
+      KGRT 键=0  恒等形(0,0,0,1)=0  恒等形(1,0,0,0)=0  |q[3]|>=max=0  |q[0]|>=max=0
+  [PASS] WarCraftIIILogo：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+   WarCraftIIILogo_exp      War3x.mpq  1820B sha256=578245c64bc103b4fc2f9cf1b2ae6104935584a91a88d7f03874c63cf9537800
+      SEQS=4 SEQS[0]=Birth[0,500) nonLooping=1  GLBS=0  节点=1 GEOS=1
+      节点轨(全局,非全局): KGTR=(0, 0) KGRT=(0, 0) KGSC=(0, 0)
+      KGRT 键=0  恒等形(0,0,0,1)=0  恒等形(1,0,0,0)=0  |q[3]|>=max=0  |q[0]|>=max=0
+  [PASS] WarCraftIIILogo_exp：KGRT 恒等键只以 (0,0,0,1) 出现（实部在末）
+
+B. 角层 Death 态可见件（闭区间 KGAO 读法）三姿态世界 AABB（x,y）与顶点位移（四元数按 wxyz=产品假设；两读法差异面=C 节泄漏轨）
+   TopLeftPanel-Expansion：可见件=[0, 1, 2, 3, 4, 5, 6]；Death 内有键 KGRT=4 条（['Thin Link 79', 'Thin Link 09', 'Thin Link 166', 'Thin Link 196']）
+      首帧 t=0：可见件顶点位移 max |ENG−PROD|=0.22257  |ENG−BIND|=0.00000  |PROD−BIND|=0.22257
+         gs[ 0] ENG x[-0.0304, 0.1045] y[-0.0384, 0.0601] ‖ PROD x[-0.1045, 0.0304] y[-0.0601, 0.0384] ‖ |ENG−PROD|max=0.2226
+         gs[ 1] ENG x[ 0.0147, 0.0881] y[ 0.0000, 0.0454] ‖ PROD x[-0.0881,-0.0147] y[-0.0454, 0.0000] ‖ |ENG−PROD|max=0.1942
+         gs[ 2] ENG x[ 0.0187, 0.2415] y[-0.1049, 0.0710] ‖ PROD x[ 0.0187, 0.2415] y[-0.1049, 0.0710] ‖ |ENG−PROD|max=0.0000
+         gs[ 3] ENG x[ 0.0000, 0.2372] y[-0.1036, 0.0898] ‖ PROD x[ 0.0000, 0.2372] y[-0.1036, 0.0898] ‖ |ENG−PROD|max=0.0000
+         gs[ 4] ENG x[ 0.0030, 0.0186] y[ 0.0000, 0.6003] ‖ PROD x[ 0.0030, 0.0186] y[ 0.0000, 0.6003] ‖ |ENG−PROD|max=0.0000
+         gs[ 5] ENG x[-0.0030, 0.0116] y[ 0.0000, 0.6003] ‖ PROD x[-0.0030, 0.0116] y[ 0.0000, 0.6003] ‖ |ENG−PROD|max=0.0000
+         gs[ 6] ENG x[ 0.0020, 0.1192] y[-0.0040, 0.0855] ‖ PROD x[ 0.0020, 0.1192] y[-0.0040, 0.0855] ‖ |ENG−PROD|max=0.0000
+  [PASS] TopLeftPanel-Expansion 首帧 |ENG−PROD|=0.22257 对上第 55 轮登记值 0.22254（±2e-3）
+  [PASS] TopLeftPanel-Expansion 首帧 |ENG−PROD| ≥ 第 55 轮断言下界
+  [PASS] TopLeftPanel-Expansion 首帧 |ENG−BIND|=0（引擎规则下 Death 首帧=绑定姿态）
+      尾帧 t=667：可见件顶点位移 max |ENG−PROD|=0.22257  |ENG−BIND|=0.09151  |PROD−BIND|=0.26578
+         gs[ 0] ENG x[-0.0304, 0.1045] y[-0.1299,-0.0314] ‖ PROD x[-0.1045, 0.0304] y[-0.1516,-0.0531] ‖ |ENG−PROD|max=0.2226
+         gs[ 1] ENG x[ 0.0147, 0.0881] y[-0.0915,-0.0461] ‖ PROD x[-0.0881,-0.0147] y[-0.1369,-0.0915] ‖ |ENG−PROD|max=0.1942
+         gs[ 2] ENG x[ 0.0187, 0.2415] y[-0.1964,-0.0205] ‖ PROD x[ 0.0187, 0.2415] y[-0.1964,-0.0205] ‖ |ENG−PROD|max=0.0000
+         gs[ 3] ENG x[ 0.0000, 0.2372] y[-0.1951,-0.0017] ‖ PROD x[ 0.0000, 0.2372] y[-0.1951,-0.0017] ‖ |ENG−PROD|max=0.0000
+         gs[ 4] ENG x[-0.0184,-0.0028] y[ 0.0000, 0.6003] ‖ PROD x[-0.0184,-0.0028] y[ 0.0000, 0.6003] ‖ |ENG−PROD|max=0.0000
+         gs[ 5] ENG x[-0.0244,-0.0098] y[ 0.0000, 0.6003] ‖ PROD x[-0.0244,-0.0098] y[ 0.0000, 0.6003] ‖ |ENG−PROD|max=0.0000
+         gs[ 6] ENG x[ 0.0020, 0.1192] y[-0.0955,-0.0060] ‖ PROD x[ 0.0020, 0.1192] y[-0.0955,-0.0060] ‖ |ENG−PROD|max=0.0000
+   TopRightPanel-Expansion：可见件=[0, 1, 9, 10, 11, 12, 13, 20, 21, 22, 23]；Death 内有键 KGRT=0 条
+      首帧 t=0：可见件顶点位移 max |ENG−PROD|=1.66626  |ENG−BIND|=0.00000  |PROD−BIND|=1.66626
+         gs[ 0] ENG x[ 0.7782, 0.7932] y[ 0.0000, 0.6000] ‖ PROD x[ 0.7782, 0.7932] y[ 0.0000, 0.6000] ‖ |ENG−PROD|max=0.0000
+         gs[ 1] ENG x[ 0.7850, 0.8000] y[ 0.0000, 0.6000] ‖ PROD x[ 0.7850, 0.8000] y[ 0.0000, 0.6000] ‖ |ENG−PROD|max=0.0000
+         gs[ 9] ENG x[ 0.6960, 0.8310] y[-0.0384, 0.0601] ‖ PROD x[-0.8310,-0.6960] y[-0.0601, 0.0384] ‖ |ENG−PROD|max=1.6663
+         gs[10] ENG x[ 0.7123, 0.7857] y[ 0.0000, 0.0454] ‖ PROD x[-0.7857,-0.7123] y[-0.0454, 0.0000] ‖ |ENG−PROD|max=1.5741
+         gs[11] ENG x[ 0.5630, 0.7856] y[-0.1072, 0.0688] ‖ PROD x[ 0.5630, 0.7856] y[-0.1072, 0.0688] ‖ |ENG−PROD|max=0.0000
+         gs[12] ENG x[ 0.5673, 0.8056] y[-0.1059, 0.0874] ‖ PROD x[ 0.5673, 0.8056] y[-0.1059, 0.0874] ‖ |ENG−PROD|max=0.0000
+         gs[13] ENG x[ 0.6816, 0.7986] y[-0.0080, 0.0817] ‖ PROD x[ 0.6816, 0.7986] y[-0.0080, 0.0817] ‖ |ENG−PROD|max=0.0000
+         gs[20] ENG x[ 0.5734, 0.9734] y[ 0.6185, 0.7305] ‖ PROD x[ 0.5734, 0.9734] y[ 0.6185, 0.7305] ‖ |ENG−PROD|max=0.0000
+         gs[21] ENG x[ 0.5562, 0.5812] y[ 0.6347, 0.7197] ‖ PROD x[ 0.5562, 0.5812] y[ 0.6347, 0.7197] ‖ |ENG−PROD|max=0.0000
+         gs[22] ENG x[ 0.5562, 0.9562] y[ 0.6097, 0.7447] ‖ PROD x[ 0.5562, 0.9562] y[ 0.6097, 0.7447] ‖ |ENG−PROD|max=0.0000
+         gs[23] ENG x[ 0.5511, 0.6561] y[ 0.7213, 0.7563] ‖ PROD x[ 0.5511, 0.6561] y[ 0.7213, 0.7563] ‖ |ENG−PROD|max=0.0000
+  [PASS] TopRightPanel-Expansion 首帧 |ENG−PROD|=1.66626 对上第 55 轮登记值 1.66627（±2e-3）
+  [PASS] TopRightPanel-Expansion 首帧 |ENG−PROD| ≥ 第 55 轮断言下界
+  [PASS] TopRightPanel-Expansion 首帧 |ENG−BIND|=0（引擎规则下 Death 首帧=绑定姿态）
+      尾帧 t=667：可见件顶点位移 max |ENG−PROD|=1.66626  |ENG−BIND|=0.08379  |PROD−BIND|=1.67439
+         gs[ 0] ENG x[ 0.8017, 0.8167] y[ 0.0000, 0.6000] ‖ PROD x[ 0.8017, 0.8167] y[ 0.0000, 0.6000] ‖ |ENG−PROD|max=0.0000
+         gs[ 1] ENG x[ 0.8085, 0.8236] y[ 0.0000, 0.6000] ‖ PROD x[ 0.8085, 0.8236] y[ 0.0000, 0.6000] ‖ |ENG−PROD|max=0.0000
+         gs[ 9] ENG x[ 0.6960, 0.8310] y[-0.1222,-0.0237] ‖ PROD x[-0.8310,-0.6960] y[-0.1439,-0.0454] ‖ |ENG−PROD|max=1.6663
+         gs[10] ENG x[ 0.7123, 0.7857] y[-0.0838,-0.0384] ‖ PROD x[-0.7857,-0.7123] y[-0.1292,-0.0838] ‖ |ENG−PROD|max=1.5741
+         gs[11] ENG x[ 0.5630, 0.7856] y[-0.1909,-0.0150] ‖ PROD x[ 0.5630, 0.7856] y[-0.1909,-0.0150] ‖ |ENG−PROD|max=0.0000
+         gs[12] ENG x[ 0.5673, 0.8056] y[-0.1897, 0.0036] ‖ PROD x[ 0.5673, 0.8056] y[-0.1897, 0.0036] ‖ |ENG−PROD|max=0.0000
+         gs[13] ENG x[ 0.6816, 0.7986] y[-0.0918,-0.0021] ‖ PROD x[ 0.6816, 0.7986] y[-0.0918,-0.0021] ‖ |ENG−PROD|max=0.0000
+         gs[20] ENG x[ 0.5734, 0.9734] y[ 0.6185, 0.7305] ‖ PROD x[ 0.5734, 0.9734] y[ 0.6185, 0.7305] ‖ |ENG−PROD|max=0.0000
+         gs[21] ENG x[ 0.5562, 0.5812] y[ 0.6347, 0.7197] ‖ PROD x[ 0.5562, 0.5812] y[ 0.6347, 0.7197] ‖ |ENG−PROD|max=0.0000
+         gs[22] ENG x[ 0.5562, 0.9562] y[ 0.6097, 0.7447] ‖ PROD x[ 0.5562, 0.9562] y[ 0.6097, 0.7447] ‖ |ENG−PROD|max=0.0000
+         gs[23] ENG x[ 0.5511, 0.6561] y[ 0.7213, 0.7563] ‖ PROD x[ 0.5511, 0.6561] y[ 0.7213, 0.7563] ‖ |ENG−PROD|max=0.0000
+
+C. 泄漏轨清单：首帧局部值 ENG≠PROD 的节点轨（Death 内无键、现行读法按首键保持而引擎不施加）
+   TopLeftPanel-Expansion：66 条；族=['KGRT']
+      Flat Link 11       KGRT lt=2 gseq=4294967295 首键 t=53667『MultiplayerPreGameChat Birth』=(0,0,0.001294,-1)
+      Flat Link 122      KGRT lt=2 gseq=4294967295 首键 t=40167『BattlenetCustom Birth』=(0,0,0,1)
+      Flat Link 125      KGRT lt=2 gseq=4294967295 首键 t=40167『BattlenetCustom Birth』=(0,0,0,1)
+      Flat Link 126      KGRT lt=2 gseq=4294967295 首键 t=37000『BattlenetAMM Birth』=(0,0,0,1)
+      Flat Link 127      KGRT lt=2 gseq=4294967295 首键 t=37000『BattlenetAMM Birth』=(0,0,0,1)
+      Flat Link 128      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 129      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0.02181,0.9998)
+      Flat Link 130      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,-0.1693,0.9856)
+      Flat Link 131      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0,1)
+      Flat Link 132      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,-0.02181,-0.9998)
+      Flat Link 133      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0.1693,-0.9856)
+      Flat Link 134      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 135      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,0,1)
+      Flat Link 140      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Flat Link 141      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Flat Link 142      KGRT lt=2 gseq=4294967295 首键 t=48500『BattlenetTeamChat Birth』=(0,0,0,1)
+      Flat Link 143      KGRT lt=2 gseq=4294967295 首键 t=48500『BattlenetTeamChat Birth』=(0,0,0,1)
+      Flat Link 144      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0.1693,-0.9856)
+      Flat Link 145      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0.0915,-0.9958)
+      Flat Link 146      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0,1)
+      Flat Link 147      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0,1)
+      Flat Link 148      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0.0915,-0.9958)
+      Flat Link 149      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0.1693,-0.9856)
+      Flat Link 150      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,-0.02181,-0.9998)
+      Flat Link 151      KGRT lt=1 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,0.02181,0.9998)
+      Flat Link 152      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0.1693,-0.9856)
+      Flat Link 153      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 154      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Flat Link 155      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Flat Link 156      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 157      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0.1693,-0.9856)
+      Flat Link 158      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,-0.02181,-0.9998)
+      Flat Link 159      KGRT lt=1 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0.02181,0.9998)
+      Flat Link 68       KGRT lt=1 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0.02181,0.9998)
+      Flat Link 69       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0.1693,-0.9856)
+      Flat Link 70       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 71       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 72       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0.0915,-0.9958)
+      Flat Link 73       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0.1693,-0.9856)
+      Flat Link 74       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 75       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,-0.02181,-0.9998)
+      Flat Link 93       KGRT lt=2 gseq=4294967295 首键 t=53667『MultiplayerPreGameChat Birth』=(0,0,-0.0001404,-1)
+      Gear05             KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Gear06             KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Gear07             KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Gear08             KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,0,1)
+      Thin Link 109      KGRT lt=2 gseq=4294967295 首键 t=53667『MultiplayerPreGameChat Birth』=(0,0,0.0007161,1)
+      Thin Link 113      KGRT lt=2 gseq=4294967295 首键 t=53667『MultiplayerPreGameChat Birth』=(0,0,0.008023,-1)
+      Thin Link 151      KGRT lt=2 gseq=4294967295 首键 t=40167『BattlenetCustom Birth』=(0,0,0,1)
+      Thin Link 156      KGRT lt=2 gseq=4294967295 首键 t=40167『BattlenetCustom Birth』=(0,0,0,1)
+      Thin Link 158      KGRT lt=2 gseq=4294967295 首键 t=37000『BattlenetAMM Birth』=(0,0,0,1)
+      Thin Link 160      KGRT lt=2 gseq=4294967295 首键 t=37000『BattlenetAMM Birth』=(0,0,0,1)
+      Thin Link 162      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,-0.1349,-0.9909)
+      Thin Link 167      KGRT lt=2 gseq=4294967295 首键 t=30667『BattlenetChannel Birth』=(0,0,-0.1349,-0.9909)
+      Thin Link 178      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Thin Link 180      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Thin Link 182      KGRT lt=2 gseq=4294967295 首键 t=48500『BattlenetTeamChat Birth』=(0,0,0,1)
+      Thin Link 184      KGRT lt=2 gseq=4294967295 首键 t=48500『BattlenetTeamChat Birth』=(0,0,0,1)
+      Thin Link 194      KGRT lt=1 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,-0.1349,-0.9909)
+      Thin Link 195      KGRT lt=2 gseq=4294967295 首键 t=60000『Options Morph』=(0,0,-0.1349,-0.9909)
+      Thin Link 204      KGRT lt=1 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,-0.1349,-0.9909)
+      Thin Link 205      KGRT lt=2 gseq=4294967295 首键 t=5667『RealmSelection Birth』=(0,0,-0.1349,-0.9909)
+      Thin Link 30       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Thin Link 35       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Thin Link 80       KGRT lt=1 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,-0.1349,-0.9909)
+      Thin Link 85       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,-0.1349,-0.9909)
+  [PASS] TopLeftPanel-Expansion：泄漏轨全为 KGRT（KGTR 无键轨首键=(0,0,0)=缺省，两读法同值）
+   TopRightPanel-Expansion：51 条；族=['KGRT']
+      Flat Link 1        KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 106      KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 108      KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 109      KGRT lt=2 gseq=4294967295 首键 t=46500『BattlenetAdvancedOptions Morph』=(0,0,0,1)
+      Flat Link 112      KGRT lt=2 gseq=4294967295 首键 t=46500『BattlenetAdvancedOptions Morph』=(0,0,0,1)
+      Flat Link 117      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Flat Link 120      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Flat Link 16       KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 17       KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 18       KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 2        KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 3        KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Flat Link 37       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Flat Link 41       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Flat Link 45       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 46       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 47       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 48       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 49       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 50       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Flat Link 60       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 61       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 62       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 63       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 64       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 65       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 66       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 67       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Flat Link 76       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 77       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 78       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 80       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 81       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Flat Link 82       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Gear02             KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Gear03             KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Gear04             KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Gear1              KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Thin Link 1        KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Thin Link 135      KGRT lt=2 gseq=4294967295 首键 t=46500『BattlenetAdvancedOptions Morph』=(0,0,0,1)
+      Thin Link 145      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Thin Link 149      KGRT lt=2 gseq=4294967295 首键 t=33833『BattlenetProfile Birth』=(0,0,0,1)
+      Thin Link 16       KGRT lt=2 gseq=4294967295 首键 t=2500『MainMenu Birth』=(0,0,0,1)
+      Thin Link 40       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Thin Link 45       KGRT lt=2 gseq=4294967295 首键 t=17167『SinglePlayerSkirmish Birth』=(0,0,0,1)
+      Thin Link 50       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Thin Link 55       KGRT lt=2 gseq=4294967295 首键 t=56833『Options Birth』=(0,0,0,1)
+      Thin Link 70       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Thin Link 74       KGRT lt=2 gseq=4294967295 首键 t=22333『BattlenetChatRoom Birth』=(0,0,0,1)
+      Thin Link 90       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+      Thin Link 94       KGRT lt=2 gseq=4294967295 首键 t=27500『BattlenetWelcome Birth』=(0,0,0,1)
+  [PASS] TopRightPanel-Expansion：泄漏轨全为 KGRT（KGTR 无键轨首键=(0,0,0)=缺省，两读法同值）
+
+D. 四元数分量序敏感性（SEQS[0] 首帧、ENG 姿态、全几何集全顶点）：按 wxyz（产品假设）与 xyzw（语料恒等键/引擎缺省常量所指）读同一批键
+   TopLeftPanel-Expansion   首帧 max|wxyz−xyzw|=2.59749  受影响几何集=4/79=[18, 30, 49, 75]
+      全顶点 AABB wxyz: x[-0.16956,0.4997] y[-1.29272,1.29309] z[-498.519,498.621]
+      全顶点 AABB xyzw: x[-0.20456,0.4997] y[-0.10492,1.29309] z[-498.519,498.621]
+   TopRightPanel-Expansion  首帧 max|wxyz−xyzw|=0.00000  受影响几何集=0/57=[]
+      全顶点 AABB wxyz: x[0.42429,0.97337] y[-0.10716,1.25261] z[497.896,498.621]
+      全顶点 AABB xyzw: x[0.42429,0.97337] y[-0.10716,1.25261] z[497.896,498.621]
+  [PASS] TopRight-Expansion 首帧四元数序不敏感（Death 内有键 KGRT=0）
+   MainMenu3D_exp           首帧 max|wxyz−xyzw|=8398.03109  受影响几何集=4/18=[0, 2, 10, 11]
+      全顶点 AABB wxyz: x[-13433.8,76110.8] y[-29040.3,25750.9] z[-1840.85,27866.8]
+      全顶点 AABB xyzw: x[-13433.8,76110.8] y[-29040.3,25750.9] z[-1840.85,27866.8]
+   MainMenu3d               首帧 max|wxyz−xyzw|=4720.57996  受影响几何集=8/33=[4, 8, 9, 11, 14, 15, 24, 30]
+      全顶点 AABB wxyz: x[-51864.2,34801.5] y[-29875.8,31632.3] z[-4882.62,7945.36]
+      全顶点 AABB xyzw: x[-51864.2,34801.5] y[-29875.8,31632.3] z[-4882.62,7945.36]
+
+E. 背景 `_exp` SEQS[0]=Stand：键范围/回绕读法差（ENG vs PROD，四元数同按 xyzw，全局钟同取首圈内累加=gtime=t）
+   t=0      max|ENG−PROD|=279.57053  局部值不同轨=16 {'KGRT': 15, 'KGTR': 1}  例=['Mesh01/KGRT', 'Mesh07/KGRT', 'Mesh10/KGRT', 'Mesh13/KGRT', 'Mesh16/KGRT', 'Mesh19/KGRT']
+   t=16666  max|ENG−PROD|=60.95296  局部值不同轨=3 {'KGTR': 1, 'KGRT': 2}  例=['Cylinder29/KGTR', 'Cylinder29/KGRT', 'Box04/KGRT']
+   t=33332  max|ENG−PROD|=659.42108  局部值不同轨=3 {'KGTR': 1, 'KGRT': 2}  例=['Cylinder29/KGTR', 'Cylinder29/KGRT', 'Box04/KGRT']
+
+F. 全局序列钟口径差（`_exp`，ENG 采样不变只换全局钟）：引擎=累加钟 gtime mod dur（FUN_6f77b8a0）vs 产品=区间时刻 mod dur
+   （Stand [0,33333) 循环：经过 ms=elapsed 时区间帧内时刻=elapsed mod 33333）
+   elapsed=16667   区间时刻=16667  max|引擎全局钟−产品全局钟|=0.00000  （首圈内两钟同值）
+   elapsed=40000   区间时刻=6667   max|引擎全局钟−产品全局钟|=3996.01775
+   elapsed=50000   区间时刻=16667  max|引擎全局钟−产品全局钟|=4671.96111
+   elapsed=100000  区间时刻=1      max|引擎全局钟−产品全局钟|=4399.15585
+
+G. 角层 Death 态可见件屏幕落位（层正交域 world x,y∈[0,1]、y 向上：px=(x·800,(1−y)·600)；产品 menuflow/window.rs
+   corner3d=ortho(0,1,0,1,0,500)×identity view，E-0233①/E-0295②）：AABB 像素矩形与在屏顶点比（0≤x,y≤1）
+   TopLeftPanel-Expansion
+      首帧 t=0：在屏件数 ENG=7 PROD=6（共 7）
+         gs[ 0] ENG x[ -24,  84] y[564,623] 在屏顶点 3/8 ‖ PROD x[ -84,  24] y[577,636] 在屏顶点 1/8
+         gs[ 1] ENG x[  12,  70] y[573,600] 在屏顶点 8/8 ‖ PROD x[ -70, -12] y[600,627] 在屏顶点 0/8
+         gs[ 2] ENG x[  15, 193] y[557,663] 在屏顶点 13/32 ‖ PROD x[  15, 193] y[557,663] 在屏顶点 13/32
+         gs[ 3] ENG x[   0, 190] y[546,662] 在屏顶点 16/32 ‖ PROD x[   0, 190] y[546,662] 在屏顶点 16/32
+         gs[ 4] ENG x[   2,  15] y[240,600] 在屏顶点 4/4 ‖ PROD x[   2,  15] y[240,600] 在屏顶点 4/4
+         gs[ 5] ENG x[  -2,   9] y[240,600] 在屏顶点 2/4 ‖ PROD x[  -2,   9] y[240,600] 在屏顶点 2/4
+         gs[ 6] ENG x[   2,  95] y[549,602] 在屏顶点 2/4 ‖ PROD x[   2,  95] y[549,602] 在屏顶点 2/4
+  [PASS] TopLeftPanel-Expansion 首帧齿轮件 [0, 1] 引擎规则下均有在屏顶点（屏幕底角）
+  [PASS] TopLeftPanel-Expansion 首帧齿轮件 [0, 1] 产品现行读法下至多 1 个顶点在屏（镜像到 x<0）
+      尾帧 t=667：在屏件数 ENG=0 PROD=0（共 7）
+         gs[ 0] ENG x[ -24,  84] y[619,678] 在屏顶点 0/8 ‖ PROD x[ -84,  24] y[632,691] 在屏顶点 0/8
+         gs[ 1] ENG x[  12,  70] y[628,655] 在屏顶点 0/8 ‖ PROD x[ -70, -12] y[655,682] 在屏顶点 0/8
+         gs[ 2] ENG x[  15, 193] y[612,718] 在屏顶点 0/32 ‖ PROD x[  15, 193] y[612,718] 在屏顶点 0/32
+         gs[ 3] ENG x[   0, 190] y[601,717] 在屏顶点 0/32 ‖ PROD x[   0, 190] y[601,717] 在屏顶点 0/32
+         gs[ 4] ENG x[ -15,  -2] y[240,600] 在屏顶点 0/4 ‖ PROD x[ -15,  -2] y[240,600] 在屏顶点 0/4
+         gs[ 5] ENG x[ -20,  -8] y[240,600] 在屏顶点 0/4 ‖ PROD x[ -20,  -8] y[240,600] 在屏顶点 0/4
+         gs[ 6] ENG x[   2,  95] y[604,657] 在屏顶点 0/4 ‖ PROD x[   2,  95] y[604,657] 在屏顶点 0/4
+      尾帧引擎规则：全出屏=[0, 1, 2, 3, 4, 5, 6]  全在屏=[]
+  [PASS] TopLeftPanel-Expansion 尾帧引擎规则下出屏件集合=Death 退场件（位移轨把件送出正交域）
+  [PASS] TopLeftPanel-Expansion 尾帧引擎规则下留屏件集合
+   TopRightPanel-Expansion
+      首帧 t=0：在屏件数 ENG=11 PROD=9（共 11）
+         gs[ 0] ENG x[ 623, 635] y[240,600] 在屏顶点 4/4 ‖ PROD x[ 623, 635] y[240,600] 在屏顶点 4/4
+         gs[ 1] ENG x[ 628, 640] y[240,600] 在屏顶点 4/4 ‖ PROD x[ 628, 640] y[240,600] 在屏顶点 4/4
+         gs[ 9] ENG x[ 557, 665] y[564,623] 在屏顶点 4/8 ‖ PROD x[-665,-557] y[577,636] 在屏顶点 0/8
+         gs[10] ENG x[ 570, 629] y[573,600] 在屏顶点 8/8 ‖ PROD x[-629,-570] y[600,627] 在屏顶点 0/8
+         gs[11] ENG x[ 450, 628] y[559,664] 在屏顶点 12/32 ‖ PROD x[ 450, 628] y[559,664] 在屏顶点 12/32
+         gs[12] ENG x[ 454, 645] y[548,664] 在屏顶点 16/32 ‖ PROD x[ 454, 645] y[548,664] 在屏顶点 16/32
+         gs[13] ENG x[ 545, 639] y[551,605] 在屏顶点 2/4 ‖ PROD x[ 545, 639] y[551,605] 在屏顶点 2/4
+         gs[20] ENG x[ 459, 779] y[162,229] 在屏顶点 4/4 ‖ PROD x[ 459, 779] y[162,229] 在屏顶点 4/4
+         gs[21] ENG x[ 445, 465] y[168,219] 在屏顶点 4/4 ‖ PROD x[ 445, 465] y[168,219] 在屏顶点 4/4
+         gs[22] ENG x[ 445, 765] y[153,234] 在屏顶点 16/16 ‖ PROD x[ 445, 765] y[153,234] 在屏顶点 16/16
+         gs[23] ENG x[ 441, 525] y[146,167] 在屏顶点 4/4 ‖ PROD x[ 441, 525] y[146,167] 在屏顶点 4/4
+  [PASS] TopRightPanel-Expansion 首帧齿轮件 [9, 10] 引擎规则下均有在屏顶点（屏幕底角）
+  [PASS] TopRightPanel-Expansion 首帧齿轮件 [9, 10] 产品现行读法下至多 1 个顶点在屏（镜像到 x<0）
+      尾帧 t=667：在屏件数 ENG=7 PROD=7（共 11）
+         gs[ 0] ENG x[ 641, 653] y[240,600] 在屏顶点 4/4 ‖ PROD x[ 641, 653] y[240,600] 在屏顶点 4/4
+         gs[ 1] ENG x[ 647, 659] y[240,600] 在屏顶点 4/4 ‖ PROD x[ 647, 659] y[240,600] 在屏顶点 4/4
+         gs[ 9] ENG x[ 557, 665] y[614,673] 在屏顶点 0/8 ‖ PROD x[-665,-557] y[627,686] 在屏顶点 0/8
+         gs[10] ENG x[ 570, 629] y[623,650] 在屏顶点 0/8 ‖ PROD x[-629,-570] y[650,678] 在屏顶点 0/8
+         gs[11] ENG x[ 450, 628] y[609,715] 在屏顶点 0/32 ‖ PROD x[ 450, 628] y[609,715] 在屏顶点 0/32
+         gs[12] ENG x[ 454, 645] y[598,714] 在屏顶点 1/32 ‖ PROD x[ 454, 645] y[598,714] 在屏顶点 1/32
+         gs[13] ENG x[ 545, 639] y[601,655] 在屏顶点 0/4 ‖ PROD x[ 545, 639] y[601,655] 在屏顶点 0/4
+         gs[20] ENG x[ 459, 779] y[162,229] 在屏顶点 4/4 ‖ PROD x[ 459, 779] y[162,229] 在屏顶点 4/4
+         gs[21] ENG x[ 445, 465] y[168,219] 在屏顶点 4/4 ‖ PROD x[ 445, 465] y[168,219] 在屏顶点 4/4
+         gs[22] ENG x[ 445, 765] y[153,234] 在屏顶点 16/16 ‖ PROD x[ 445, 765] y[153,234] 在屏顶点 16/16
+         gs[23] ENG x[ 441, 525] y[146,167] 在屏顶点 4/4 ‖ PROD x[ 441, 525] y[146,167] 在屏顶点 4/4
+      尾帧引擎规则：全出屏=[9, 10, 11, 13]  全在屏=[0, 1, 20, 21, 22, 23]
+  [PASS] TopRightPanel-Expansion 尾帧引擎规则下出屏件集合=Death 退场件（位移轨把件送出正交域）
+  [PASS] TopRightPanel-Expansion 尾帧引擎规则下留屏件集合
+
+H. 背景 `_exp` 首帧（Stand t=0）四元数序差的屏幕落位：产品相机与投影（**产品口径，非引擎证据**——
+   相机=第 55 轮首帧日志 DUMP-CAM t=0 行 eye/at/fov/near，投影=render::perspective_e0295＋D3D 前向 view 基；800×600）
+   eye=(4204.58, 506.31, 414.76) at=(-1802.13, 349.02, 940.46) fov=1.04656 near=331.0 aspect=1.3333
+      gs[ 0] wxyz（产品假设）: 视锥内顶点 624/624 屏内 535 投影包络 x[  -142,   805] y[  185,  248] ‖ xyzw（引擎序）: 视锥内 624/624 屏内 156 投影包络 x[  -142,    11] y[  200,  248]
+      gs[ 2] wxyz（产品假设）: 视锥内顶点 5285/5285 屏内 4850 投影包络 x[ -1206,  1006] y[  411,  600] ‖ xyzw（引擎序）: 视锥内 5285/5285 屏内 3895 投影包络 x[ -1206,  2268] y[  411,  627]
+      gs[10] wxyz（产品假设）: 视锥内顶点 279/279 屏内 233 投影包络 x[    69,   846] y[  420,  570] ‖ xyzw（引擎序）: 视锥内 279/279 屏内 233 投影包络 x[    69,   846] y[  462,  570]
+      gs[11] wxyz（产品假设）: 视锥内顶点 577/577 屏内 577 投影包络 x[   122,   695] y[  436,  595] ‖ xyzw（引擎序）: 视锥内 577/577 屏内 494 投影包络 x[   545,   645] y[  497,  703]
+  [PASS] _exp gs0 首帧：产品假设下屏内顶点数≥引擎序的 3 倍且投影包络宽度≥2 倍（整条横带 vs 左缘小片）
+  [PASS] _exp gs11 首帧：产品假设下投影包络宽度>引擎序的 3 倍（散到下半屏 vs 右下小片）
+
+-- 断言 27/27 PASS
+-- 口径：FK=产品 Skeleton::evaluate 同构（T·R·S；世界=父×局部；组调色板=组员等权平均；无 PIVT 补偿=model3d::animate 现行）。
+--      纯文件数据域读数；引擎 T·R·S 施加序与 PIVT 消费的体级证据沿 E-0235 ㉕/E-0276 残项；locator 缓存下标的瞬态（首扫/倒退）未建模，取稳态全扫。

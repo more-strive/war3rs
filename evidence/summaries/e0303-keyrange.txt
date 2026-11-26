@@ -1,0 +1,367 @@
+# E-0303/E-0302 第 56 轮增补摘要（零桥 v1）：层 alpha 键轨记录带／采样核键范围／提交分拣门
+
+A. 目标身份
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 与基准一致
+
+B. Q1 层 alpha 键轨（KMTA）→ CAnimMaterialLayer 记录带 → 帧字节
+B1 二进制读体 FUN_6f828c60（LAYS 层：基段六域+alpha，子块族到 incl 耗尽）
+  [PASS] 静态 alpha→层+0x44  @0x6f828cc0 fstp dword ptr [edi + 0x44]
+  [PASS] 子块 tag=='KMTA'  @0x6f828cd2 cmp eax, 0x41544d4b
+  [PASS] KMTA 轨目的=层+0x2c  @0x6f828cdf lea ecx, [edi + 0x2c]
+  [PASS] KMTA 轨读体=FUN_6f826dc0（与 KGAO/KCVS/KLAV 同读体）  @0x6f828ce2 call 0x6f826dc0
+  [PASS] 子块 tag=='KMTF'  @0x6f828ce9 cmp eax, 0x46544d4b
+  [PASS] KMTF 轨目的=层+0xc  @0x6f828cf6 lea ecx, [edi + 0xc]
+  [PASS] KMTF 轨读体=FUN_6f826ed0  @0x6f828cf9 call 0x6f826ed0
+  [PASS] FUN_6f826dc0 的直呼站含 0x6f828ce2（KMTA 与 KGAO 同读体）
+  FUN_6f826dc0 直呼站=0x6f828ce2(call), 0x6f82be0d(call), 0x6f83193f(call), 0x6f832b83(call), 0x6f834842(call), 0x6f836ce6(call), 0x6f837c73(call), 0x6f83b6ce(call)
+B2 轨解析体 FUN_6f827100：键数→轨+4、键数组→轨+8（即层+0x30/层+0x34）
+  [PASS] 取键数  @0x6f8271d3 mov eax, dword ptr [edi + 4]
+  [PASS] 键数+1  @0x6f8271db lea eax, [eax + 1]
+  [PASS] 键数写回轨+4  @0x6f8271de mov dword ptr [edi + 4], eax
+  [PASS] 旧键数  @0x6f8271d6 mov esi, eax
+  [PASS] 新键槽=键数组基（轨+8）+旧键数×0x10  @0x6f8271e1 add esi, dword ptr [edi + 8]
+B3 预计数 FUN_6f775c90（ECX=模型文档，逐材质逐层）
+  [PASS] doc 材质计数 @模型+0xdc4  @0x6f775cb0 mov eax, dword ptr [ecx + 0xdc4]
+  [PASS] doc 材质带 @模型+0xdc8  @0x6f775cb6 mov edx, dword ptr [ecx + 0xdc8]
+  [PASS] eax=层+0x10  @0x6f775cd0 add eax, 0x10
+  [PASS] 总层数+1  @0x6f775cd3 inc dword ptr [edi]
+  [PASS] 门=层+0x30（KMTA 键数）≠0  @0x6f775cd6 cmp dword ptr [eax + 0x20], 0
+  [PASS] KMTA 层数+1  @0x6f775cdc inc dword ptr [esi]
+  [PASS] 有 KMTF 键→旗=1（读层+0x10）  @0x6f775ce3 mov dword ptr [ebx], 1
+  [PASS] 层步长 0x48  @0x6f775ce9 add eax, 0x48
+  [PASS] 材质步长 0xa4  @0x6f775cf3 add edx, 0xa4
+B4 工厂 FUN_6f7855c0：CAnimData+0x88 带=CAnimMaterialLayer[]（步长 0x20）
+  [PASS] 容量=第 2 实参  @0x6f7856f2 push dword ptr [ebp + 0xc]
+  [PASS] 目的容器=CAnimData+0x88  @0x6f7856f5 lea ecx, [esi + 0x88]
+  [PASS] 分配器=FUN_6f787a40  @0x6f7856fb call 0x6f787a40
+  [PASS] +0x78 容器←第 1 实参  @0x6f7856ed call 0x6f786e30
+  [PASS] +0x90 容器（CAnimFlipbookObj）  @0x6f785703 lea ecx, [esi + 0x90]
+  [PASS] ←第 3 实参  @0x6f785709 call 0x6f7874f0
+  [PASS] 析构步长 0x20  @0x6f787a79 push 0x20
+  [PASS] 元素步长 0x20  @0x6f787abc mov edx, 0x20
+  [PASS] 类名字串地址  @0x6f787ab3 mov dword ptr [ebp + 8], 0x6fbb4f5c
+  [PASS] 类名=.?AUCAnimMaterialLayer@@
+B5 编排 FUN_6f774a60（ECX=模型文档，EDX=CAnimData）
+  [PASS] 实参=模型文档+0xdc0 材质容器  @0x6f774b3c lea eax, [ebx + 0xdc0]
+  [PASS] →层遍历体 FUN_6f776790  @0x6f774b47 call 0x6f776790
+  [PASS] FUN_6f776790 唯一直呼站=0x6f774b47
+  [PASS] FUN_6f7855c0 唯一直呼站=0x6f774cdc
+B6 层遍历 FUN_6f776790（ECX=CAnimData，EDX=数据段；材质 0xa4 步/层 0x48 步；层序号 esi 跨材质累加）
+  [PASS] 支选择=CAnimData+0xc8  @0x6f7767ae cmp dword ptr [eax + 0xc8], esi
+  [PASS] 层步长 0x48  @0x6f776801 add edi, 0x48
+  [PASS] 材质步长 0xa4  @0x6f776812 add ecx, 0xa4
+  [PASS] 实参 2=层全局序号  @0x6f7767d7 push esi
+  [PASS] 实参 1=层记录  @0x6f7767dd push edi
+  [PASS] 支 A 追加站  @0x6f7767de call 0x6f785260
+  [PASS] 支 B 追加站  @0x6f77684c call 0x6f785260
+  [PASS] FUN_6f785260 直呼站恰两处（均层遍历体内）
+B7 追加体 FUN_6f785260（ECX=CAnimData，EDX=数据段；栈参=层记录, 层序号, 旗）
+  [PASS] 门=[层+0x30]（KMTA 键数）≠0  @0x6f78526a cmp dword ptr [esi + 0x30], 0
+  [PASS] 旧计数=数据段+0x8c  @0x6f785270 mov eax, dword ptr [edx + 0x8c]
+  [PASS] 记录=带基+旧计数×0x20  @0x6f78527b shl ecx, 5
+  [PASS] 带基=数据段+0x88  @0x6f78527f add ecx, dword ptr [edx + 0x88]
+  [PASS] 计数=旧+1  @0x6f785285 mov dword ptr [edx + 0x8c], eax
+  [PASS] 记录+0x1c=层全局序号  @0x6f78528f mov dword ptr [ecx + 0x1c], eax
+  [PASS] 轨源=层+0x2c（KMTA 轨）  @0x6f785292 lea eax, [esi + 0x2c]
+  [PASS] →通用轨构造体 FUN_6f780270  @0x6f785298 call 0x6f780270
+  [PASS] FUN_6f780270 直呼站恰三处（GEOA 记录 0x6f78523c／KMTA 记录 0x6f785298／薄壳 0x6f7863ac）
+B8 GEOA 记录构建体 FUN_6f785170：无门逐 GEOA 追加 CAnimGeoset（0x3c 步，+0x38=geoset id）
+  [PASS] 旧计数=数据段+0x34  @0x6f785181 mov edi, eax
+  [PASS] 记录=带基+旧计数×0x3c  @0x6f78518b shl esi, 4
+  [PASS] 计数=旧+1（无门）  @0x6f785199 mov dword ptr [ebx + 0x34], eax
+  [PASS] 记录+0x38=geoset id  @0x6f785236 mov dword ptr [ecx + 0x38], eax
+  [PASS] KGAO 轨→记录+0x00  @0x6f78523c call 0x6f780270
+B9 帧字节写方 FUN_6f77c440（ECX=求值上下文；环体=记录带逐条）
+  [PASS] 计数=数据段+0x8c  @0x6f77c44d mov ebx, dword ptr [edx + 0x8c]
+  [PASS] 带基=数据段+0x88  @0x6f77c453 mov esi, dword ptr [edx + 0x88]
+  [PASS] 定位槽带=节点+0xbc  @0x6f77c45d mov edi, dword ptr [eax + 0xbc]
+  [PASS] ECX=记录  @0x6f77c482 mov ecx, esi
+  [PASS] →标量采样器  @0x6f77c484 call 0x6f77a940
+  [PASS] 采样器返 0 即跳过  @0x6f77c489 test eax, eax
+  [PASS] →下一条记录  @0x6f77c48b je 0x6f77c4d7
+  [PASS] 帧字节偏移=记录+0x1c（层序号）  @0x6f77c4ce mov eax, dword ptr [esi + 0x1c]
+  [PASS] 写帧字节数组[层序号]  @0x6f77c4d4 mov byte ptr [ecx + eax], dl
+  [PASS] 记录步长 0x20  @0x6f77c4da add esi, 0x20
+B10 标量采样器 FUN_6f77a940（ECX=轨对象；栈参=上下文, 定位槽, 缺省, 出参）
+  [PASS] 门 1：轨键数==0 → 返 0  @0x6f77a946 cmp dword ptr [esi + 4], 0
+  [PASS]   @0x6f77a950 ret 0x10
+  [PASS] 门 2：节点 +0x54 bit0（已求值旗）置位且 n<=1 → 返 0  @0x6f77a969 test byte ptr [ecx + 0x54], 1
+  [PASS]   @0x6f77a975 ret 0x10
+  [PASS] n==1 首遍→单键取值  @0x6f77a97a jne 0x6f77a992
+  [PASS] n==0 首遍→*出参=*缺省，返 1  @0x6f77a989 mov eax, 1
+  [PASS] 单键体 FUN_6f77aa80  @0x6f77a998 call 0x6f77aa80
+  [PASS] n>1→分派体  @0x6f77a9c2 call 0x6f77a720
+  [PASS]   @0x6f77a9c9 mov eax, 1
+  [PASS] FUN_6f77aa80：出参=键+4（键值）  @0x6f77aa8d mov ecx, dword ptr [eax + 4]
+  [PASS] FUN_6f77cf50：节点+0x54 |= 1  @0x6f77cf50 or dword ptr [ecx + 0x54], 1
+  [PASS] FUN_6f77cf50 直呼站=cab0 尾 0x6f77cc14＋cc30 尾 0x6f77cdb4
+  [PASS] 分派 FUN_6f77c260：EDX=节点+0x44（数据段）  @0x6f77c264 mov eax, dword ptr [ecx + 0x44]
+  [PASS]   @0x6f77c260 test byte ptr [ecx + 0x54], 0x80
+  [PASS] 上下文初始化 FUN_6f77bfe0：ctx[0]=节点  @0x6f77c010 mov dword ptr [ecx], eax
+  [PASS] ctx[1]=数据段  @0x6f77c02a mov dword ptr [ecx + 4], eax
+  [PASS] ctx+0x44=模型+0x10  @0x6f77c045 mov dword ptr [ecx + 0x44], eax
+  [PASS] cc30 支调帧字节写方  @0x6f77cd5a call 0x6f77c440
+  [PASS] cab0 支调 KGAO 施加环 FUN_6f77c3d0  @0x6f77cbbc call 0x6f77c3d0
+  [PASS] cc30 支调 KGAO 施加环 FUN_6f77c3d0  @0x6f77cd51 call 0x6f77c3d0
+B11 KGAO 施加 FUN_6f77b710：缺省=1.0f、写色基条目 +3（非帧字节）
+  [PASS] 门：CAnimGeoset 记录键数==0→不写  @0x6f77b716 cmp dword ptr [edx + 4], 0
+  [PASS] 缺省=1.0f  @0x6f77b726 mov dword ptr [ebp - 8], 0x3f800000
+  [PASS]   @0x6f77b73c call 0x6f77a940
+  [PASS] 采样器返 0→不写  @0x6f77b743 je 0x6f77b791
+  [PASS] 写色基条目 +3（基 alpha 字节）  @0x6f77b78e mov byte ptr [ecx + 3], al
+
+C. Q2 采样核键范围构造与采样支路
+C1 通用轨构造体 FUN_6f780270（栈参=源轨, 目的轨, 维/旗；EDX=数据段）
+  [PASS] 源+0x10=插值类型  @0x6f78027e mov eax, dword ptr [edi + 0x10]
+  [PASS] 源键数==0→不建  @0x6f7802be cmp dword ptr [edi + 4], 0
+  [PASS] 数据段+0x1c（序列数）==0→不建  @0x6f7802cb cmp dword ptr [edx + 0x1c], 0
+  [PASS] 目的+0x14=全局序列号（源+0x14）  @0x6f7802e0 mov dword ptr [ebx + 0x14], eax
+  [PASS] 目的+0x18=插值类型  @0x6f7802f6 mov dword ptr [ebx + 0x18], ecx
+  [PASS] 分配逐序列 {首帧,帧数} 数组→目的+0xc  @0x6f7802fe call 0x6f788c30
+  [PASS] 实参=数据段+0x18（序列记录带）  @0x6f780352 add eax, 0x18
+  [PASS] 尾调帧范围构造体  @0x6f780356 call 0x6f78a090
+  [PASS] FUN_6f78a090 直呼站=11 处（轨构造体族 0x6f780270+k×0x100 尾部 10 站+0x6f786012）——全轨族共用同一帧范围构造体
+  FUN_6f78a090 直呼站=0x6f780356, 0x6f780456, 0x6f780556, 0x6f780656, 0x6f780756, 0x6f780856, 0x6f780956, 0x6f780a56, 0x6f780ae2, 0x6f780b62, 0x6f786012
+C2 **帧范围构造体 FUN_6f78a090**（ECX=轨；实参=序列记录带）：闭区间 [start,end]
+  [PASS] 全局轨（gseq!=-1）→直接返回  @0x6f78a097 cmp dword ptr [edi + 0x14], -1
+  [PASS] 逐序列数组分配  @0x6f78a10b call 0x6f78a000
+  [PASS] ebx=序列记录（+0=start,+4=end）  @0x6f78a11d mov ebx, dword ptr [eax]
+  [PASS] 逐序列帧数=0  @0x6f78a131 mov dword ptr [edx + 4], 0
+  [PASS] 跳过环：键时 > end → 出  @0x6f78a142 cmp eax, dword ptr [ebx + 4]
+  [PASS]   @0x6f78a145 jg 0x6f78a15b
+  [PASS] 跳过环：键时 >= start → 出  @0x6f78a147 cmp eax, dword ptr [ebx]
+  [PASS]   @0x6f78a149 jge 0x6f78a15b
+  [PASS] 否则跳一键（键时 < start）  @0x6f78a14f call 0x6f789e30
+  [PASS] 逐序列首帧=游标  @0x6f78a161 mov dword ptr [edx], esi
+  [PASS] 计数环：键时 > end → 停  @0x6f78a16a cmp eax, dword ptr [ebx + 4]
+  [PASS]   @0x6f78a16d jg 0x6f78a185
+  [PASS] 帧数+1（键时 <= end 计入）  @0x6f78a16f inc dword ptr [edx + 4]
+  [PASS] 逐序列记录 8B  @0x6f78a188 add edx, 8
+  [PASS] 序列记录 0x8c 步  @0x6f78a18b add ebx, 0x8c
+C3 定位体 FUN_6f789eb0（ECX=轨；栈参=出参定位槽, 上下文）
+  [PASS] gseq  @0x6f789eb9 mov edx, dword ptr [edi + 0x14]
+  [PASS]   @0x6f789ebc cmp edx, -1
+  [PASS] 全局支：键数==0→返 0  @0x6f789ec1 cmp dword ptr [edi + 4], 0
+  [PASS] 序列支：逐序列数组  @0x6f789efb mov eax, dword ptr [edi + 0xc]
+  [PASS] 序列号=节点+0x58  @0x6f789f02 movzx ebx, byte ptr [esi + 0x58]
+  [PASS] 帧数  @0x6f789f0c mov eax, dword ptr [eax + 4]
+  [PASS] 帧数==0→返 0  @0x6f789f12 test eax, eax
+  [PASS] 序列数==0→直接返帧数  @0x6f789f22 cmp dword ptr [edx + 0x1c], 0
+  [PASS] 时间=节点+8[序列]（0x10 步记录）  @0x6f789f33 mov eax, dword ptr [eax + ecx*8]
+  [PASS] 序列记录带=数据段+0x18  @0x6f789f3f mov eax, dword ptr [edx + 0x18]
+  [PASS] 序列 end=记录+4  @0x6f789f42 mov eax, dword ptr [ecx + eax + 4]
+  [PASS] 节点旗标  @0x6f789f49 mov eax, dword ptr [esi + 0x54]
+  [PASS] bit0 置位→帧对钳 [首,末]  @0x6f789f51 test al, 1
+  [PASS] 前向扫描  @0x6f789f7b call 0x6f789830
+  [PASS] 帧 A 记录  @0x6f789f85 call 0x6f789940
+  [PASS] 帧内分=时间−t(帧 A)  @0x6f789f93 sub ecx, dword ptr [eax]
+  [PASS] 单键→帧 B=帧 A 返 1  @0x6f789f98 cmp edx, 1
+  [PASS]   @0x6f789f9f mov dword ptr [esi + 4], eax
+  [PASS] 帧 A==首帧  @0x6f789fb2 cmp ecx, dword ptr [eax + ebx*8]
+  [PASS] 且 t(首帧)>时间  @0x6f789fbd cmp dword ptr [eax], edx
+  [PASS]   @0x6f789fc2 jle 0x6f789fd5
+  [PASS] →以序列 end 重扫（帧 A=末键）  @0x6f789fc4 push dword ptr [ebp - 0xc]
+  [PASS]   @0x6f789fcb call 0x6f789830
+  [PASS] 帧 B=帧 A==末键?末键:帧 A+1（无回绕）  @0x6f789fe4 cmp edi, eax
+  [PASS]   @0x6f789feb mov dword ptr [esi + 4], ecx
+  [PASS]   @0x6f789fe8 lea ecx, [edi + 1]
+C4 前向扫描 FUN_6f789830（ECX=轨；栈参=序列号, 起始下标, 时刻）
+  [PASS] 帧数  @0x6f789841 mov eax, dword ptr [esi + 4]
+  [PASS] 帧数==1→返首帧  @0x6f789847 cmp eax, 1
+  [PASS]   @0x6f78984c mov eax, dword ptr [esi]
+  [PASS] 时刻<t(起始帧)→从首帧起扫  @0x6f789863 cmp ecx, dword ptr [eax]
+  [PASS] edi=首帧  @0x6f78986c mov edi, eax
+  [PASS] 时刻<t(下一帧)→停  @0x6f789888 jl 0x6f7898ad
+  [PASS] 返「时刻<=t 的末帧」  @0x6f7898ad mov eax, edi
+C5 分派体 FUN_6f77a720（ECX=轨；栈参=定位槽, 跨度, 出参）
+  [PASS]   @0x6f77a72b push dword ptr [ebx]
+  [PASS]   @0x6f77a732 push dword ptr [ebx + 4]
+  [PASS] 跨度=FUN_6f78a1b0(a,b,段长)  @0x6f77a747 call 0x6f78a1b0
+  [PASS] 跨度 0→插值类型 0/帧内分 0  @0x6f77a74e je 0x6f77a774
+  [PASS] 帧内分=定位槽[2]/跨度  @0x6f77a765 divss xmm1, xmm0
+  [PASS] 插值类型>3→不写直接返  @0x6f77a76c ja 0x6f77a80b
+  分派跳转表 @0x6f77a814 = 0x6f77a780, 0x6f77a797, 0x6f77a7c0, 0x6f77a7e9
+  [PASS] 跳转表四臂={0:0x6f77a780, 1:0x6f77a797, 2:0x6f77a7c0, 3:0x6f77a7e9}
+  [PASS] 臂 0：帧 A  @0x6f77a783 call 0x6f77bb40
+  [PASS] 臂 0：出参=帧 A 值  @0x6f77a78b mov ecx, dword ptr [eax + 4]
+  [PASS] 臂 1：线性 FUN_6f789b90  @0x6f77a7b4 call 0x6f789b90
+  [PASS] 臂 2：Hermite 基表 FUN_6f789ab0  @0x6f77a7dd call 0x6f789ab0
+  [PASS] 臂 3：Bezier 基表 FUN_6f789a00  @0x6f77a806 call 0x6f789a00
+  [PASS] 跨度体 FUN_6f78a1b0：t(b)−t(a)  @0x6f78a1bb sub eax, dword ptr [ecx]
+  [PASS] 负则 +段长  @0x6f78a1bf add eax, dword ptr [ebp + 0x10]
+C6 节点采样器帧 b 回绕 FUN_6f77b2a0（ECX=轨；栈参=序列号, 帧 a 下标）
+  [PASS]   @0x6f77b2a3 mov ecx, dword ptr [ecx + 0xc]
+  [PASS] 末键下标=首帧+帧数−1  @0x6f77b2b3 dec ecx
+  [PASS]   @0x6f77b2b8 jne 0x6f77b2c0
+  [PASS] 帧 a==末键→帧 b=首帧（回绕）  @0x6f77b2ba mov eax, edx
+  [PASS] 否则帧 a+1  @0x6f77b2c0 inc eax
+C7 节点 vec3 采样器 FUN_6f77aad0（ECX=轨；EDX=上下文；栈参=定位槽, 出参, 缺省）
+  [PASS] 出参三分量先置缺省  @0x6f77aae5 movss dword ptr [ebx + 8], xmm0
+  [PASS] 键数==0→返 0  @0x6f77aaf3 mov eax, dword ptr [esi + 4]
+  [PASS]   @0x6f77aafb je 0x6f77ae10
+  [PASS] 序列支：帧数  @0x6f77abaf mov eax, dword ptr [eax + edx*8 + 4]
+  [PASS] 帧数==0→返 0（出参=缺省）  @0x6f77abb8 je 0x6f77ae05
+  [PASS] 节点旗标 bit0 置位→帧对钳 [首,首+1]  @0x6f77abfe je 0x6f77ac17
+  [PASS]   @0x6f77ac1f call 0x6f789830
+  [PASS] 帧 A==首帧  @0x6f77ac5b cmp edx, dword ptr [eax + ecx*8]
+  [PASS] 且 t(首帧)>时间  @0x6f77ac66 cmp dword ptr [ebx], eax
+  [PASS] 且 t(首帧)>时间→以序列 end 重扫  @0x6f77ac6b jle 0x6f77ac81
+  [PASS]   @0x6f77ac74 call 0x6f789830
+  [PASS] 帧内分=时间−t(重扫前帧 A 指针=首帧)  @0x6f77ac87 sub eax, dword ptr [edx]
+  [PASS] 帧 b（末键回绕首帧）  @0x6f77ac8e call 0x6f77b2a0
+  [PASS] 跨度负则 +序列长  @0x6f77ad00 jns 0x6f77ad15
+  [PASS] 插值类型>3→不写返 1  @0x6f77ad32 ja 0x6f77acbd
+  [PASS] 跳转表四臂={0:帧 A, 1:线性, 2:FUN_6f789b10, 3:FUN_6f789a60}
+  [PASS] 臂 2  @0x6f77add4 call 0x6f789b10
+  [PASS] 臂 3  @0x6f77adf2 call 0x6f789a60
+  [PASS] n==0 支返 0  @0x6f77ae07 xor eax, eax
+C8 节点四元数采样器 FUN_6f77ae30（缺省恒等=(0,0,0,1)@0x6f95fec0；实部在末）
+  [PASS] 常量 0x6f95fec0 = (0,0,0,1.0)（引擎恒等四元数的存储形）
+  0x6f95fec0 = 0x00000000, 0x00000000, 0x00000000, 0x3f800000
+  [PASS] 出参先置恒等  @0x6f77ae39 movaps xmm0, xmmword ptr [0x6f95fec0]
+  [PASS] 键数==0→返 0  @0x6f77ae4a mov eax, dword ptr [esi + 4]
+  [PASS]   @0x6f77ae52 je 0x6f77b0cd
+  [PASS] 帧数  @0x6f77aeeb mov eax, dword ptr [eax + edx*8 + 4]
+  [PASS] 帧数==0→返 0  @0x6f77aef4 je 0x6f77b0c2
+  [PASS] 以序列 end 重扫  @0x6f77afad call 0x6f789830
+  [PASS] 帧 b 回绕  @0x6f77afc4 call 0x6f77b2a0
+  [PASS] 臂 1=slerp  @0x6f77b0b3 call 0x6f883ca0
+  [PASS] 臂 2=squad  @0x6f77b07e call 0x6f883fa0
+  [PASS]   @0x6f77b090 mov eax, 1
+  [PASS] n==0 支返 0  @0x6f77b0c4 xor eax, eax
+C9 节点三施加体：位移缺省生效、旋转/缩放返 0 不施加
+  [PASS] 位移 FUN_6f77bb80：调 vec3 采样器  @0x6f77bbca call 0x6f77aad0
+  [PASS] 返回值不测——出参（含缺省 0）直接进平移列  @0x6f77bbcf movss xmm1, dword ptr [ebp - 4]
+  [PASS] 旋转 FUN_6f77b560：调四元数采样器  @0x6f77b5ab call 0x6f77ae30
+  [PASS] 返回值存局部  @0x6f77b5b0 mov dword ptr [ebp - 4], eax
+  [PASS] 返 0  @0x6f77b5f5 cmp dword ptr [ebp - 4], 0
+  [PASS]   @0x6f77b5f9 jne 0x6f77b5ff
+  [PASS] 且混合计数<=0  @0x6f77b5fb test edi, edi
+  [PASS] →不施加旋转  @0x6f77b5fd jle 0x6f77b60e
+  [PASS] →施加  @0x6f77b609 call 0x6f1aac70
+  [PASS] 缩放 FUN_6f77b620：调 vec3 采样器  @0x6f77b684 call 0x6f77aad0
+  [PASS] 缩放施加体  @0x6f77b6f6 call 0x6f780230
+C10 TRS 记录路 vec3 采样器 FUN_6f77d460：出参先置缺省；n==0 返 0（调方不施加）
+  [PASS]   @0x6f77d46d movdqu xmm0, xmmword ptr [eax]
+  [PASS] 出参=缺省（4 浮点）  @0x6f77d471 movdqu xmmword ptr [edi], xmm0
+  [PASS] 键数==0→返 0  @0x6f77d475 cmp dword ptr [esi + 4], 0
+  [PASS]   @0x6f77d490 test eax, eax
+  [PASS]   @0x6f77d492 jne 0x6f77d49b
+  [PASS] n==0 返 0  @0x6f77d498 ret 0x10
+C11 全局序列钟：FUN_6f77a1e0 每帧（旗标 0x80）调 FUN_6f77b8a0：time_g=(time_g+delta) mod dur
+  [PASS]   @0x6f77a270 test byte ptr [edi + 0x54], 0x80
+  [PASS]   @0x6f77a27e call 0x6f77b8a0
+  [PASS] time_g 数组=节点+0x5c  @0x6f77b8a4 mov esi, dword ptr [ecx + 0x5c]
+  [PASS] 条数=节点+0x60  @0x6f77b8a7 mov ecx, dword ptr [ecx + 0x60]
+  [PASS] 时长表=数据段+0x20  @0x6f77b8ab mov edi, dword ptr [edx + 0x20]
+  [PASS]   @0x6f77b8bc mov eax, dword ptr [esi]
+  [PASS] +delta  @0x6f77b8be add eax, dword ptr [ebp + 8]
+  [PASS] mod dur  @0x6f77b8c1 div ebx
+  [PASS] 写回余数  @0x6f77b8c3 mov dword ptr [esi], edx
+  [PASS] FUN_6f77b8a0 唯一直呼站=FUN_6f77a1e0@0x6f77a27e
+C12 全局轨前向扫描 FUN_6f77b1e0（时刻<首键→从首键起；返「时刻<=t 的末帧」）
+  [PASS]   @0x6f77b201 cmp edi, dword ptr [eax + ecx]
+  [PASS]   @0x6f77b206 xor edx, edx
+  [PASS]   @0x6f77b21e jl 0x6f77b22e
+C13 四元数施加原语 FUN_6f1aac70（ECX=矩阵；栈参=四元数）：实部=+0xc 分量
+  [PASS] 常量 0x6f95ad98=2.0、0x6f950d8c=1.0
+  [PASS]   @0x6f1aac7c movss xmm0, dword ptr [0x6f95ad98]
+  [PASS] q2=[q+8]  @0x6f1aac8e movss xmm4, dword ptr [eax + 8]
+  [PASS] q0=[q+0]  @0x6f1aac96 movss xmm1, dword ptr [eax]
+  [PASS] q1=[q+4]  @0x6f1aac9d movss xmm5, dword ptr [eax + 4]
+  [PASS] q3=[q+0xc]  @0x6f1aaca2 movss xmm6, dword ptr [eax + 0xc]
+  [PASS] 2q0  @0x6f1aacaa mulss xmm1, xmm0
+  [PASS] 2q1  @0x6f1aacb2 mulss xmm2, xmm0
+  [PASS] 2q2  @0x6f1aacbd mulss xmm3, xmm0
+  [PASS] q3·2q0  @0x6f1aaccb mulss xmm0, xmm1
+  [PASS] 2q2²  @0x6f1aaccf mulss xmm4, xmm3
+  [PASS] q0·2q0  @0x6f1aacdc mulss xmm0, xmm1
+  [PASS] q1·2q1  @0x6f1aace4 mulss xmm5, xmm2
+  [PASS] q0·2q1  @0x6f1aacf0 mulss xmm0, xmm2
+  [PASS] q0·2q2  @0x6f1aacf4 mulss xmm1, xmm3
+  [PASS] q1·2q2  @0x6f1aad02 mulss xmm0, xmm3
+  [PASS] 1.0  @0x6f1aad0b movss xmm1, dword ptr [0x6f950d8c]
+  [PASS]   @0x6f1aad18 movaps xmm0, xmm4
+  [PASS] 2q2²+2q1²  @0x6f1aad1b addss xmm0, xmm5
+  [PASS] q3·2q2  @0x6f1aad1f mulss xmm6, xmm3
+  [PASS] 2q1²+2q0²  @0x6f1aad23 addss xmm5, dword ptr [ebp - 0x10]
+  [PASS]   @0x6f1aad2d movaps xmm4, xmm1
+  [PASS] q3·2q1  @0x6f1aad30 mulss xmm7, xmm2
+  [PASS] 矩阵[0]=1−(2q1²+2q2²)  @0x6f1aad39 subss xmm4, xmm0
+  [PASS] 2q0q1−2q2q3  @0x6f1aad49 subss xmm0, xmm6
+  [PASS] 2q0q1+2q2q3  @0x6f1aad4d addss xmm3, xmm6
+  [PASS] 2q0q2−2q1q3  @0x6f1aad45 subss xmm2, xmm7
+  [PASS] 2q0q2+2q1q3  @0x6f1aad56 addss xmm6, xmm7
+  [PASS] 存矩阵[0]  @0x6f1aad5a movss dword ptr [ebp - 0x44], xmm4
+  [PASS] FUN_6f1aac70 直呼站含节点旋转施加 0x6f77b609
+C14 序列选择入口静态不可达（零桥 E8/E9 rel32 第二通道，互证 E-0302 事实③）
+  [PASS] FUN_6f12fa10 零 E8/E9 直呼/尾跳
+  [PASS] FUN_6f77a450 仅由 FUN_6f12fa10 尾跳进入
+  [PASS] FUN_6f77b8e0 直呼站仅 FUN_6f77a450 两处
+
+D. Q3 提交分拣门与趟记录模式码
+D1 分拣门 FUN_6f1387e0：返「首可见趟（帧字节≠0）槽 fmt<2」；无可见趟→1
+  [PASS] 槽条目 +0x18（fmt）<2  @0x6f138824 cmp dword ptr [esi + 0x18], 2
+  [PASS]   @0x6f138829 setl al
+  [PASS] 帧字节≠0=可见  @0x6f13880a cmp byte ptr [edi + ecx], 0
+  [PASS] 趟记录 0x2c 步  @0x6f138813 add eax, 0x2c
+  [PASS] 槽条目 0x24 步  @0x6f138810 add esi, 0x24
+  [PASS]   @0x6f13881b mov eax, 1
+D2 提交体 FUN_6f1375c0：门真→逐趟记录带 DAT_6fbc6bb0（0x14 步）；门假（fmt>=2）→FUN_6f137af0
+  [PASS] 色基 alpha 字节≠0 才提交  @0x6f1375ff cmp byte ptr [eax + ecx*8 + 3], 0
+  [PASS]   @0x6f137611 call 0x6f1387e0
+  [PASS]   @0x6f137616 test eax, eax
+  [PASS] 门真→0x6f137641 逐趟带  @0x6f137618 jne 0x6f137641
+  [PASS] 门假→距离带追加体  @0x6f137637 call 0x6f137af0
+  [PASS] 逐趟带计数 DAT_6fbc6bac  @0x6f13768f mov edx, dword ptr [0x6fbc6bac]
+  [PASS] 逐趟带基 DAT_6fbc6bb0  @0x6f1376d6 mov eax, dword ptr [0x6fbc6bb0]
+  [PASS] 记录=基+计数×0x14  @0x6f1376db lea ecx, [edx + edx*4]
+  [PASS] FUN_6f1387e0 唯一直呼站=0x6f137611
+D3 距离带追加体 FUN_6f137af0：DAT_6fbc6bc0（0x18 步）整件一条，键=到视点距离平方
+  [PASS] −视点 y  @0x6f137b06 subss xmm2, dword ptr [0x6fbc6bdc]
+  [PASS] −视点 x  @0x6f137b0e subss xmm1, dword ptr [0x6fbc6bd8]
+  [PASS] −视点 z  @0x6f137b1b subss xmm0, dword ptr [0x6fbc6be0]
+  [PASS] 容量 DAT_6fbc6bb8  @0x6f137b44 cmp esi, dword ptr [0x6fbc6bb8]
+  [PASS] 带基 DAT_6fbc6bc0  @0x6f137b86 mov ecx, dword ptr [0x6fbc6bc0]
+  [PASS]   @0x6f137b8c lea edx, [eax + eax*2]
+  [PASS] 计数 DAT_6fbc6bbc  @0x6f137b90 mov dword ptr [0x6fbc6bbc], eax
+  [PASS] 记录+0  @0x6f137b98 mov dword ptr [ecx + edx*8], edi
+  [PASS] 记录+8=距离平方  @0x6f137ba5 movss dword ptr [ecx + edx*8 + 8], xmm2
+D4 趟记录模式码（FUN_6f13ca00 逐层创建）
+  [PASS]   @0x6f13cb45 call 0x6f13c270
+  [PASS] 趟记录+0x24=FUN_6f13c270(层)  @0x6f13cb4a mov dword ptr [ebx + 0x24], eax
+  [PASS]   @0x6f13cb4d call 0x6f13c1b0
+  [PASS] 趟记录+0x20=FUN_6f13c1b0(层)  @0x6f13cb52 mov dword ptr [ebx + 0x20], eax
+  [PASS]   @0x6f13cb2b mov eax, dword ptr [ecx]
+  [PASS] 趟记录+0x1c=帧字节计数器（层序号）  @0x6f13cb2d mov dword ptr [ebx + 0x1c], eax
+  [PASS]   @0x6f13cb30 inc dword ptr [ecx]
+  [PASS] 层 shading bit1（SphereEnvMap）  @0x6f13cb32 test byte ptr [edi + 4], 2
+  [PASS] →趟记录+0x14=−1  @0x6f13cb38 or eax, 0xffffffff
+  [PASS] 否则=层+0x28  @0x6f13cb3d mov eax, dword ptr [edi + 0x28]
+  [PASS]   @0x6f13cb42 mov dword ptr [ebx + 0x14], eax
+  [PASS] FUN_6f13c1b0：缺省 0  @0x6f13c1b0 xor eax, eax
+  [PASS] Unshaded 位  @0x6f13c1b2 test byte ptr [ecx + 4], 1
+  [PASS]   @0x6f13c1b6 mov ecx, 1
+  [PASS] →1/0  @0x6f13c1bb cmovne eax, ecx
+  [PASS] FUN_6f13c270：SphereEnvMap 位→0xb  @0x6f13c270 test byte ptr [ecx + 4], 2
+  [PASS]   @0x6f13c276 mov eax, 0xb
+  [PASS] 层+0x24!=-1→0xc，否则 0xa  @0x6f13c27e cmp dword ptr [ecx + 0x24], -1
+  [PASS]   @0x6f13c285 lea eax, [eax*2 + 0xa]
+D5 趟记录+0x20 消费站 FUN_6f13aba0（ECX=趟记录；EDX=色基条目）：按 Unshaded 改写材质色通道取向
+  [PASS]   @0x6f13aba0 test byte ptr [ecx + 0x20], 1
+  [PASS]   @0x6f13abae je 0x6f13abd2
+  [PASS] Unshaded：通道 2←色基 RGB  @0x6f13abb0 mov ecx, 2
+  [PASS]   @0x6f13abb5 call 0x6f0e3710
+  [PASS] 通道 1←色基 alpha<<24  @0x6f13abc1 shl eax, 0x18
+  [PASS]   @0x6f13abcb call 0x6f0e3710
+  [PASS] 受光：通道 1←色基  @0x6f13abd2 mov ecx, 1
+  [PASS]   @0x6f13abd7 call 0x6f0e3710
+  [PASS] 通道 2←0  @0x6f13abe4 mov dword ptr [eax], 0
+  [PASS]   @0x6f13abea call 0x6f0e3710
+D6 设备态记录消费 FUN_6f0e5840 只拷 6 dword（record[0..5]→ctx+0x38c..0x3a3），不读 +0x1c/+0x20
+  [PASS]   @0x6f0e584f movdqu xmm0, xmmword ptr [edx]
+  [PASS]   @0x6f0e585d movq xmm0, qword ptr [edx + 0x10]
+  [PASS]   @0x6f0e5868 movq qword ptr [eax + 0x10], xmm0
+
+-- 断言 320/320 PASS；digest 32971a6ef415ca71
