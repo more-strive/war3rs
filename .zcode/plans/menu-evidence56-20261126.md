@@ -95,7 +95,7 @@
 
 ## 后续消费接口（写码窗）
 
-- 只认 `e0302.md` 第 56 轮「落码契约」五条与「勘正候选」六条；`e0303.md` 第 56 轮契约 7（维持）／8（KMTA）／9（提交带）。
+- 只认 `e0302.md` 第 56 轮「落码契约」五条与「勘正候选」五条；`e0303.md` 第 56 轮契约 7（维持）／8（KMTA）／9（提交带）。
 - 首刀建议＝四元数分量序 xyzw（`render/anima.rs::quat_to_mat3` 一处），落码后重取第 54 轮同口径读数再归因。
 - 可复跑命令：`python -I evidence/parsers/e0303_keyrange_extract.py testdata/WarcraftIIIFrozenThrone/Game.dll --summary`；`python -I evidence/parsers/probe_e0302_keyrange_corpus.py testdata/WarcraftIIIFrozenThrone <out>`；`python -I evidence/parsers/probe_e0302_corner_death_pose.py testdata/WarcraftIIIFrozenThrone <out>`。
 
