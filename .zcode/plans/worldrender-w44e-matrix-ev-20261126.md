@@ -104,4 +104,8 @@ E-0300（消费注记六阻塞清单、增补三 J/K、增补四 L、增补五 R
   0 ignored`，EXIT=0（日志 `.local/w44e/fmt-test.txt`）。
 - 共享桥冷：未预热、未投 job（需用户决定谁预热）。`git fetch`：开工时两次 TLS 断连、收班直连
   （`git -c http.proxy=`）两次 `Could not connect to server`；收班末次按配置代理 `git fetch` rc=0——
-  `origin/main`=`c9265676`=本地 HEAD，无需重放；提交后 `git push` 结果见下方「收班」行。
+  `origin/main`=`c9265676`=本地 HEAD，无需重放。
+- **收班**：`window_stage sentinel --fix`=clean → `window_stage.py commit -F … `（13 件，仅本窗文件）=
+  `c19bdc26`（+9324/−5）→ `git push origin main` rc=0（`c9265676..c19bdc26`）；他窗在途
+  （`docs/evidence/e0250.md`、`battle-motion-ev2`、`parallel-development-prompts`、`probe_e0250g_agile.py`、
+  `e0250g-agile-*.txt`）未触碰、未卷入提交。
