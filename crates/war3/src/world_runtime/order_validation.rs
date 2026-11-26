@@ -213,7 +213,10 @@ impl<'g> WalkabilityProbe<'g> {
         if col < 0 || row < 0 || col >= self.grid.width as i64 || row >= self.grid.height as i64 {
             return ProbeOutcome::Blocked;
         }
-        match self.grid.query_point(col as u32, row as u32, self.query_mask) {
+        match self
+            .grid
+            .query_point(col as u32, row as u32, self.query_mask)
+        {
             Some(WalkabilityOutcome::Free) => ProbeOutcome::Pass,
             Some(WalkabilityOutcome::Blocked) => ProbeOutcome::Blocked,
             Some(WalkabilityOutcome::RegionChain { .. }) => ProbeOutcome::Undetermined,
@@ -697,15 +700,8 @@ pub fn waypoint_chain_validate<B: ProbeBackend>(
     if i != 0 {
         loop {
             let wp = comp.waypoints[(i - 1) as usize]; // +i*8−8
-            let report = line_scan_validate(
-                backend,
-                start,
-                &wp,
-                step,
-                distance,
-                query_mode,
-                to_cell,
-            );
+            let report =
+                line_scan_validate(backend, start, &wp, step, distance, query_mode, to_cell);
             if report.outcome != LineScanOutcome::Pass {
                 return i; // 任一段返 0→返回剩余段号
             }
@@ -1022,7 +1018,12 @@ pub fn revalidate_target<B: ProbeBackend>(
     to_cell: &impl Fn(f32, f32) -> Option<(i64, i64)>,
     mut position_write: impl FnMut([f32; 2]),
 ) -> RevalidateOutcome {
-    let mode = query_mode_from_threshold(comp_mode_source, thresholds[0], thresholds[1], thresholds[2]);
+    let mode = query_mode_from_threshold(
+        comp_mode_source,
+        thresholds[0],
+        thresholds[1],
+        thresholds[2],
+    );
     // 直查：现位格点形探针（FUN_6f0f5ad0→FUN_6f0f5a10）。
     let direct = match to_cell(current[0], current[1]) {
         Some(cell) => backend.probe(mode, 0, cell),
@@ -1137,7 +1138,15 @@ mod tests {
         let grid = open_grid();
         let mut probe = WalkabilityProbe::new(&grid, 0x02);
         let cell = to_cell_128(0.0, 0.0);
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 64.0, 448.0, 1, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            64.0,
+            448.0,
+            1,
+            &cell,
+        );
         assert_eq!(r.outcome, LineScanOutcome::Pass);
         assert_eq!(r.rounds, 7);
         assert_eq!(r.probed_cells, vec![(2, 1), (3, 1), (4, 1)]);
@@ -1149,7 +1158,15 @@ mod tests {
         block_cell(&mut grid, 2, 0); // 臂探针跨度格（行 0 col2）
         let mut probe = WalkabilityProbe::new(&grid, 0x02);
         let cell = to_cell_128(0.0, 0.0);
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 64.0, 448.0, 1, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            64.0,
+            448.0,
+            1,
+            &cell,
+        );
         assert_eq!(r.outcome, LineScanOutcome::Blocked);
         assert_eq!(r.probed_cells, vec![(2, 1)], "首跨越站臂探针即阻");
     }
@@ -1160,10 +1177,26 @@ mod tests {
         let mut probe = WalkabilityProbe::new(&grid, 0x02);
         let cell = to_cell_128(0.0, 0.0);
         // 步长≥距离→不经循环返 1（dump 门形）。
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 448.0, 448.0, 1, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            448.0,
+            448.0,
+            1,
+            &cell,
+        );
         assert_eq!(r.outcome, LineScanOutcome::Pass);
         assert_eq!(r.rounds, 0);
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 600.0, 448.0, 1, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            600.0,
+            448.0,
+            1,
+            &cell,
+        );
         assert_eq!(r.rounds, 0);
     }
 
@@ -1172,10 +1205,26 @@ mod tests {
         let grid = open_grid();
         let mut probe = WalkabilityProbe::new(&grid, 0x02);
         let cell = to_cell_128(0.0, 0.0);
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 64.0, 448.0, 0, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            64.0,
+            448.0,
+            0,
+            &cell,
+        );
         assert_eq!(r.outcome, LineScanOutcome::UnprovenArmMode0);
         // 界外模式→default=Blocked（两壳 default 同形）。
-        let r = line_scan_validate(&mut probe, &[0.0, 64.0], &[448.0, 64.0], 64.0, 448.0, 7, &cell);
+        let r = line_scan_validate(
+            &mut probe,
+            &[0.0, 64.0],
+            &[448.0, 64.0],
+            64.0,
+            448.0,
+            7,
+            &cell,
+        );
         assert_eq!(r.outcome, LineScanOutcome::Blocked);
     }
 
@@ -1452,9 +1501,7 @@ mod tests {
         // 现位块阻+环扫命中（形 0）→写站=贴墙偏移对（N8 显式供给）。
         // 回退基格=目标 (256,64)→(3,1)；环扫探针脚本：轮 2 A 扫首探 (0,1) 命中。
         let mut probe3 = RecordingProbe::default();
-        probe3
-            .probe_overrides
-            .insert((0, 1), ProbeOutcome::Pass);
+        probe3.probe_overrides.insert((0, 1), ProbeOutcome::Pass);
         let mut flag3 = 0u32;
         let mut writes3: Vec<[f32; 2]> = Vec::new();
         let o3 = revalidate_target(

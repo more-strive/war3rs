@@ -727,7 +727,9 @@ mod tests {
         let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
         match out {
             MemberOrderOutcome::Dispatched {
-                target, target_unit, ..
+                target,
+                target_unit,
+                ..
             } => {
                 assert_eq!(target, [300.0, 400.0]);
                 assert_eq!(target_unit, Some(9), "门败路径 arg2 不清 0");
@@ -736,7 +738,16 @@ mod tests {
         }
         assert!(o.queries.is_empty());
         // 组长参≠this→链不入。
-        let out2 = group_member_order(&m, ORDER_PATROL, Some(42), Some(9), 300.0, 400.0, &c, &mut o);
+        let out2 = group_member_order(
+            &m,
+            ORDER_PATROL,
+            Some(42),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out2 {
             MemberOrderOutcome::Dispatched { target_unit, .. } => {
                 assert_eq!(target_unit, Some(42));

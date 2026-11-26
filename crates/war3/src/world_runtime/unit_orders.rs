@@ -225,7 +225,13 @@ mod tests {
         let mut rec = CUnitOrderRecord::default();
         // 掩码门开→点集受理→记录写 id/点。
         assert_eq!(
-            push_point_order(&UnitOrderMasks::open(0xf3f3_f3f3, 0xf3f3_f3f3), &mut rec, ORDER_MOVE, 100.0, 0.0),
+            push_point_order(
+                &UnitOrderMasks::open(0xf3f3_f3f3, 0xf3f3_f3f3),
+                &mut rec,
+                ORDER_MOVE,
+                100.0,
+                0.0
+            ),
             OrderIntake::Accepted
         );
         assert_eq!(rec.current_id, ORDER_MOVE);

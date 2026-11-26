@@ -25,15 +25,17 @@
 
 use std::collections::BTreeMap;
 
-use super::motion_exec::{
-    apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome,
-    MotionCells, MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
-};
 use super::formation_band::{
-    group_member_order, GroupOrderContext, MemberOrderFields, MemberOrderOutcome,
-    PlacementOracle, PlacementQuery, UnitRef,
+    group_member_order, GroupOrderContext, MemberOrderFields, MemberOrderOutcome, PlacementOracle,
+    PlacementQuery, UnitRef,
 };
-use super::order_validation::{ring_fallback, RingFallbackArgs, RingFallbackResult, WalkabilityProbe};
+use super::motion_exec::{
+    apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome, MotionCells,
+    MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
+};
+use super::order_validation::{
+    ring_fallback, RingFallbackArgs, RingFallbackResult, WalkabilityProbe,
+};
 use super::pathing::{world_to_grid, WalkabilityGrid};
 use super::softfloat::{soft_add, soft_sub};
 use super::unit_orders::{
@@ -155,10 +157,17 @@ struct GridPlacementOracle<'g> {
 
 impl PlacementOracle for GridPlacementOracle<'_> {
     fn placement_exists(&mut self, q: &PlacementQuery) -> bool {
-        world_to_grid(q.center[0], q.center[1], self.origin[0], self.origin[1], self.dims.0, self.dims.1)
-            .and_then(|(c, r)| self.grid.query_point(c, r, self.query_mask))
-            .map(|o| !matches!(o, super::pathing::WalkabilityOutcome::Blocked))
-            .unwrap_or(false)
+        world_to_grid(
+            q.center[0],
+            q.center[1],
+            self.origin[0],
+            self.origin[1],
+            self.dims.0,
+            self.dims.1,
+        )
+        .and_then(|(c, r)| self.grid.query_point(c, r, self.query_mask))
+        .map(|o| !matches!(o, super::pathing::WalkabilityOutcome::Blocked))
+        .unwrap_or(false)
     }
 }
 
@@ -216,16 +225,9 @@ pub enum MotionChainRow {
     /// 重臂旧条目抑制派发（|=0x10000；FUN_6f037190 SuppressedOld）。
     SuppressedOld { unit: u32 },
     /// 尾发射（FUN_6f039010(this,0xd019c,id)）。
-    MotionEventEmitted {
-        unit: u32,
-        key: u32,
-        order_id: u32,
-    },
+    MotionEventEmitted { unit: u32, key: u32, order_id: u32 },
     /// 到达脱离（吸附+脱离双门的产品承载；vt+0xa8 体=G8 未档）。
-    ArrivalDetached {
-        unit: u32,
-        position: [f32; 2],
-    },
+    ArrivalDetached { unit: u32, position: [f32; 2] },
     /// 复位站（FUN_6f11da90：再锚定+速度清零+comp 清+旗标）。
     ResetStation { unit: u32, base: [f32; 2] },
     /// 单位移除（E-0264 死亡处理器「停单」+订单队列清空面）。
@@ -508,8 +510,15 @@ impl UnitCommandRuntime {
         let mut flag = 0u32;
         let mut probe = WalkabilityProbe::new(&face.grid, face.query_mask);
         let to_cell = |wx: f32, wy: f32| {
-            world_to_grid(wx, wy, face.origin[0], face.origin[1], face.engine_dims.0, face.engine_dims.1)
-                .map(|(c, r)| (c as i64, r as i64))
+            world_to_grid(
+                wx,
+                wy,
+                face.origin[0],
+                face.origin[1],
+                face.engine_dims.0,
+                face.engine_dims.1,
+            )
+            .map(|(c, r)| (c as i64, r as i64))
         };
         match ring_fallback(&args, &mut flag, &mut probe, &to_cell) {
             RingFallbackResult::TargetDirect(p)
@@ -563,7 +572,8 @@ impl UnitCommandRuntime {
         let not_removed = self.units.get(&unit).is_some_and(|s| !s.removed);
         if outcome == OrderIntake::Accepted && order_id == ORDER_MOVE && !speed_ok {
             // R-UM-1 沿留承载：零/负速不装载（零臂+吸附合成面未闭，不瞬移）。
-            self.journal.push(MotionChainRow::ZeroSpeedHeld { unit, order_id });
+            self.journal
+                .push(MotionChainRow::ZeroSpeedHeld { unit, order_id });
         }
         let load = outcome == OrderIntake::Accepted
             && order_id == ORDER_MOVE
@@ -662,9 +672,7 @@ impl UnitCommandRuntime {
             anchor_frame: 0,
             rate: 0.0,
         };
-        let UnitCommandRuntime {
-            units, queue, ..
-        } = self;
+        let UnitCommandRuntime { units, queue, .. } = self;
         let st = units.get_mut(&unit)?;
         if st.removed {
             return None;
@@ -737,14 +745,18 @@ impl UnitCommandRuntime {
             let fired = self.queue.walk(cells.quantum, &cells);
             t_rem = soft_sub(t_rem, cells.quantum);
             self.journal
-                .push(MotionChainRow::Pump(PumpStep::QuantumRound(vec![fired.len()])));
+                .push(MotionChainRow::Pump(PumpStep::QuantumRound(vec![
+                    fired.len()
+                ])));
             let fire_t = soft_sub(t_end, t_rem);
             self.process_fired(fired, fire_t);
         }
         if !(t_rem < cells.zero_cell) {
             let fired = self.queue.walk(t_rem, &cells);
             self.journal
-                .push(MotionChainRow::Pump(PumpStep::TailRemainder(vec![fired.len()])));
+                .push(MotionChainRow::Pump(PumpStep::TailRemainder(vec![
+                    fired.len()
+                ])));
             let fire_t = t_end;
             self.process_fired(fired, fire_t);
         } else {
@@ -758,9 +770,8 @@ impl UnitCommandRuntime {
         for e in fired {
             match dispatch_outcome(&e) {
                 DispatchOutcome::SuppressedOld => {
-                    self.journal.push(MotionChainRow::SuppressedOld {
-                        unit: e.comp,
-                    });
+                    self.journal
+                        .push(MotionChainRow::SuppressedOld { unit: e.comp });
                 }
                 DispatchOutcome::Fired | DispatchOutcome::FiredReinsertUnclosed => {
                     // 重插臂（FUN_6f036530 体未档）=结构化登记：运动条目
@@ -877,7 +888,8 @@ impl UnitCommandRuntime {
         st.provider.anchor = world_t;
         st.comp.snap_slots = [cells.zero_cell; 2];
         st.owner_flag |= RESET_OWNER_FLAG;
-        self.journal.push(MotionChainRow::ResetStation { unit, base });
+        self.journal
+            .push(MotionChainRow::ResetStation { unit, base });
         // 待发条目撤队（停走产品承载）。
         self.queue.entries.retain(|e| e.comp != unit);
         self.queue.next_due = self
@@ -959,10 +971,7 @@ impl crate::netcmd::NetCommandObserver for UnitOrderBandPending {
                 };
                 self.point_commands.push(BandPointCommand {
                     order_id: dword(1),
-                    point: [
-                        f32::from_bits(dword(2)),
-                        f32::from_bits(dword(3)),
-                    ],
+                    point: [f32::from_bits(dword(2)), f32::from_bits(dword(3))],
                     sender: cmd.sender,
                 });
             }
@@ -975,8 +984,8 @@ impl crate::netcmd::NetCommandObserver for UnitOrderBandPending {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::unit_orders::UnitOrderMasks;
+    use super::*;
 
     fn cells(p4: f32, quantum: f32) -> MotionChainCells {
         MotionChainCells {
@@ -1023,7 +1032,10 @@ mod tests {
         // 装载即首施加：位置=0（vel 装位≈(60,80)，软浮点截断容差）。
         assert_eq!(rt.position(1), Some([0.0, 0.0]));
         let v0 = rt.velocity(1).unwrap();
-        assert!(approx(v0[0], 60.0, 1e-2) && approx(v0[1], 80.0, 1e-2), "vel={v0:?}");
+        assert!(
+            approx(v0[0], 60.0, 1e-2) && approx(v0[1], 80.0, 1e-2),
+            "vel={v0:?}"
+        );
         let dt = 0.05f32;
         let mut t;
         let mut last = [0.0f32; 2];
@@ -1190,7 +1202,10 @@ mod tests {
             }
         });
         let v = rt.velocity(1).unwrap();
-        assert!(approx(v[0], 100.0, 1e-2) && approx(v[1], 0.0, 1e-2), "朝修正点 v={v:?}");
+        assert!(
+            approx(v[0], 100.0, 1e-2) && approx(v[1], 0.0, 1e-2),
+            "朝修正点 v={v:?}"
+        );
         assert!(rt
             .journal()
             .iter()
@@ -1219,7 +1234,10 @@ mod tests {
         let p1 = rt.position(1).unwrap();
         let p2 = rt.position(2).unwrap();
         // 单位 1 速度 100 先到 (100,0)；单位 2 速度 50 在途中。
-        assert!(approx(p1[0], 100.0, 1.0) && approx(p1[1], 0.0, 1.0), "p1={p1:?}");
+        assert!(
+            approx(p1[0], 100.0, 1.0) && approx(p1[1], 0.0, 1.0),
+            "p1={p1:?}"
+        );
         assert!(approx(p2[0], 10.0 + 50.0 * 1.5, 2.0), "p2={p2:?}");
         // 单位 2 继续到站。
         for _ in 0..20 {
