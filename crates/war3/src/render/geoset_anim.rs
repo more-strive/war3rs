@@ -142,6 +142,15 @@ impl GeosetAlphaTable {
             .map(|&(start, end, _)| (start, end))
     }
 
+    /// 序列区间与循环位（E-0302 时钟契约的钟参数源——[`super::SeqClock`] 的
+    /// 区间输入；采样语义仍走 [`Self::sequence_frame_time`]，本访问器只读）；
+    /// 越界=None。
+    pub fn sequence_span(&self, seq: usize) -> Option<super::SequenceSpan> {
+        self.sequences
+            .get(seq)
+            .map(|&(start, end, looping)| super::SequenceSpan::new(start, end, looping))
+    }
+
     /// 序列帧内时间（E-0302 落码契约）：循环=真模回绕 `t mod len`
     /// （len=0 → 0）；非循环=钳尾（停活）；无该序列=None。
     pub fn sequence_frame_time(&self, seq: usize, t_ms: f32) -> Option<f32> {

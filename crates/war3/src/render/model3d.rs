@@ -1242,18 +1242,48 @@ impl Model3dRenderer {
 
     /// 刀10+E-0260 ②消费+E-0276 事实④组合升级：时刻 T（序列毫秒域）姿态
     /// 重写顶点缓冲——CPU 蒙皮走 **0x30 调色板路径**（FUN_6f0f1370 逐式
+    /// 对局实体／旧组合层入口的动画推进：`t_ms`=序列内裸时间，骨架按
+    /// `t_ms mod Skeleton::period_ms`（首个循环序列区间长）求值——**不在 E-0302
+    /// 契约面**（对局实体路径承载，维持不改）。菜单背景／角层走
+    /// [`Self::render_animated_in_sequence`]。
+    ///
     /// 转录：骨架世界矩阵→逐几何集调色板带〔条目=**组成员逐分量等权
     /// 平均**——FUN_6f12e200 全分支定谳：1 员直拷/2 员 ×0.5/3 员
     /// ×0.3333333f32/≥4 员累加÷N〕→逐顶点 GNDX u8 直索引选条目→
     /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
+        self.animate(t_ms, None);
+    }
+
+    /// 菜单背景／角层路径的动画推进（E-0302 时钟契约）：`frame_ms`=SEQS[0]
+    /// **帧内时间**（毫秒；由调用方 [`crate::render::SeqClock`] 按循环真模回绕／
+    /// 非循环钳尾产出）。骨架求值时刻＝「区间起点＋帧内时间」（绝对轴）——采样
+    /// 时刻恒在 SEQS[0] 内；GEOA 门沿帧内时间采样。模型无 SEQS＝退回
+    /// [`Self::render_animated`] 的旧承载。
+    pub fn render_animated_in_sequence(&mut self, frame_ms: f32) {
+        let eval_t = self
+            .sequence_span()
+            .map(|span| span.start_ms as f32 + frame_ms);
+        self.animate(frame_ms, eval_t);
+    }
+
+    /// 活动序列（SEQS[0]，E-0302 事实①②③）的区间与循环位——调用方序列钟的
+    /// 区间输入；模型无 SEQS=None。
+    pub fn sequence_span(&self) -> Option<crate::render::SequenceSpan> {
+        self.geoset_alpha.sequence_span(self.active_sequence)
+    }
+
+    /// 动画钟落账＋蒙皮写回共体：`frame_t`=GEOA 门采样时刻（帧内时间域）；
+    /// `eval_t`=骨架求值时刻（Some=菜单路径「区间起点＋帧内时间」；None=旧承载
+    /// `frame_t mod period_ms`）。
+    fn animate(&mut self, frame_t: f32, eval_t: Option<f32>) {
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
         if let Some(layer_alpha) = &self.menu_layer_alpha {
             for (i, &layer) in layer_alpha.iter().enumerate() {
                 let prev = self
                     .geoset_alpha
                     .byte_at(i, self.active_sequence, self.anim_t_ms);
-                let next = self.geoset_alpha.byte_at(i, self.active_sequence, t_ms);
+                let next = self.geoset_alpha.byte_at(i, self.active_sequence, frame_t);
                 if prev != next {
                     self.queue.write_buffer(
                         &self.part_colors[i],
@@ -1263,13 +1293,18 @@ impl Model3dRenderer {
                 }
             }
         }
-        self.anim_t_ms = t_ms;
+        self.anim_t_ms = frame_t;
         let Some(sk) = &self.skeleton else { return };
         if self.vertex_nodes.node_of_vertex.is_empty() {
             return;
         }
-        let period = sk.period_ms.max(1) as f32;
-        let t = t_ms.rem_euclid(period);
+        let t = match eval_t {
+            Some(t) => t,
+            None => {
+                let period = sk.period_ms.max(1) as f32;
+                frame_t.rem_euclid(period)
+            }
+        };
         let world = sk.evaluate(t);
         // 调色板带（逐消费几何集，单一源 [`anima::build_palette_band`]：
         // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合。

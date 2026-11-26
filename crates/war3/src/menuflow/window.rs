@@ -137,6 +137,70 @@ struct Model3dState {
     extent: [u32; 2],
     renderer: crate::render::Model3dRenderer,
     depth: wgpu::Texture,
+    /// 序列钟（E-0302 时钟契约：恒 SEQS[0]／「区间起点＋帧内时间」／循环真模
+    /// 回绕／非循环钳尾）；None=模型无 SEQS，走旧裸时间承载。
+    clock: Option<crate::render::SeqClock>,
+}
+
+impl Model3dState {
+    /// 建态＋构造期初始姿态。序列钟 Reset 于本帧（last=`now_ms`），同帧首推进
+    /// dt=0（E-0302 契约「首帧 dt=0」）；`prev`=重建前的钟——surface 重配/尺寸
+    /// 变化只重建渲染器、不重置动画（区间相同即沿用）；`offset_ms`=工程诊断初相
+    /// （menu_preview `--time-offset`，默认 0=契约缺省态）。
+    fn new(
+        format: wgpu::TextureFormat,
+        extent: [u32; 2],
+        mut renderer: crate::render::Model3dRenderer,
+        depth: wgpu::Texture,
+        now_ms: u32,
+        offset_ms: i64,
+        prev: Option<crate::render::SeqClock>,
+    ) -> Self {
+        let clock = renderer.sequence_span().map(|span| match prev {
+            Some(c) if c.span() == span => c,
+            _ => crate::render::SeqClock::reset_at_phase(span, i64::from(now_ms), offset_ms),
+        });
+        if renderer.has_skeleton() {
+            match &clock {
+                Some(c) => renderer.render_animated_in_sequence(c.frame_ms() as f32),
+                None => renderer.render_animated(0.0),
+            }
+        }
+        Self {
+            format,
+            extent,
+            renderer,
+            depth,
+            clock,
+        }
+    }
+
+    /// 本帧动画时刻（E-0302）＝`(帧内时间, 区间起点＋帧内时间)`：有序列钟=推进
+    /// 一帧；无 SEQS=旧裸时间承载（二者同值）。
+    fn advance_anim(&mut self, now_ms: u32, offset_ms: f32) -> (f32, f32) {
+        match &mut self.clock {
+            Some(c) => {
+                let s = c.advance(i64::from(now_ms));
+                (s.frame_ms as f32, s.t_abs_ms as f32)
+            }
+            None => {
+                let t = now_ms as f32 + offset_ms;
+                (t, t)
+            }
+        }
+    }
+
+    /// 按本帧时刻推进渲染器动画（无骨架不写——沿构造期同门）。
+    fn render_animated(&mut self, t: f32) {
+        if !self.renderer.has_skeleton() {
+            return;
+        }
+        if self.clock.is_some() {
+            self.renderer.render_animated_in_sequence(t);
+        } else {
+            self.renderer.render_animated(t);
+        }
+    }
 }
 
 struct MenuApp {
@@ -164,9 +228,10 @@ struct MenuApp {
     /// 项 2）不变，另增切屏后首帧供窗口路径对拍）。
     dump_frame: Option<String>,
     dumped_screens: std::collections::HashSet<u8>,
-    /// 动画时钟常量偏移毫秒（`--time-offset` 工程诊断面——同相位对拍；
-    /// 0=默认路径行为逐位不变）。
-    time_offset_ms: f32,
+    /// 动画时钟常量偏移毫秒（`--time-offset` 工程诊断面——同相位对拍；E-0302
+    /// 起=序列钟初相〔SEQS[0] 帧内时间，经回绕核折进区间〕；0=默认路径=契约
+    /// 缺省态）。整数域=序列钟输入原形。
+    time_offset_ms: i64,
     /// 上次 FPS 报告（时刻, presented 计数）——1s 节流（左下角 FPS 帧
     /// 文本更新驱动）。
     fps_report: Option<(Instant, u64)>,
@@ -222,7 +287,7 @@ impl MenuApp {
             unrouted_seen: std::collections::HashSet::new(),
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),
-            time_offset_ms: cfg.time_offset_ms as f32,
+            time_offset_ms: cfg.time_offset_ms.min(i64::MAX as u64) as i64,
             fps_report: None,
             compose: None,
             ui_target: None,
@@ -357,6 +422,12 @@ impl MenuApp {
             .current
             .is_some_and(|cur| MODEL_BG_SCREENS.contains(&cur));
         if show_model && self.menu.model_bg.is_some() {
+            // 全局帧钟（E-0302 事实⑤：呈现环每帧写一次）：本帧毫秒值，背景与角层
+            // 各模型实例的序列钟共用（未绘制的帧不推进＝引擎经绘制路径推进）。
+            let now_ms: u32 = self
+                .started
+                .map(|s| s.elapsed().as_millis() as u32)
+                .unwrap_or(0);
             // 内容侧格式恒 Rgba8Unorm（合成附着）；尺寸跟合成附着。
             let fmt = wgpu::TextureFormat::Rgba8Unorm;
             let extent = surface_extent;
@@ -380,7 +451,7 @@ impl MenuApp {
                         far: 35000.0,
                     },
                 };
-                let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
+                let renderer = crate::render::Model3dRenderer::with_menu_skeleton(
                     &gfx.device,
                     &gfx.queue,
                     fmt,
@@ -390,9 +461,6 @@ impl MenuApp {
                     self.menu.model_skeleton.clone(),
                     self.menu.model_vertex_nodes.clone(),
                 );
-                if renderer.has_skeleton() {
-                    renderer.render_animated(0.0);
-                }
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
                     size: wgpu::Extent3d {
@@ -407,22 +475,25 @@ impl MenuApp {
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                     view_formats: &[],
                 });
-                self.model3d = Some(Model3dState {
-                    format: fmt,
+                // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态；重建
+                // 沿用旧钟（重配不重置动画）。
+                self.model3d = Some(Model3dState::new(
+                    fmt,
                     extent,
                     renderer,
                     depth,
-                });
+                    now_ms,
+                    self.time_offset_ms,
+                    self.model3d.as_ref().and_then(|st| st.clock),
+                ));
             }
             // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
             if let Some(st) = &mut self.model3d {
-                // 动画时间轴：启动钟→序列毫秒域（render_animated 内取模）。
-                // --time-offset=诊断常量偏移（同相位对拍；0=行为逐位不变）。
-                let t = self
-                    .started
-                    .map(|s| s.elapsed().as_millis() as f32)
-                    .unwrap_or(0.0)
-                    + self.time_offset_ms;
+                // 动画时刻（E-0302 时钟契约）：序列钟推进一帧——`(帧内时间,
+                // 区间起点＋帧内时间)`；首帧 dt=0，`--time-offset`=序列钟初相。
+                // 相机键轨与骨架轨吃同一绝对轴时刻，采样时刻恒在 SEQS[0] 内
+                // （菜单态恒 Stand，E-0302 事实④）；无 SEQS 的模型走旧裸时间承载。
+                let (t, t_abs) = st.advance_anim(now_ms, self.time_offset_ms as f32);
                 // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
                 // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
                 // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
@@ -434,13 +505,11 @@ impl MenuApp {
                 // 随 w42 收口作废）。
                 if let Some(cam_node) = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
                 {
-                    let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t);
+                    let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t_abs);
                     st.renderer.set_camera(&cam);
                     bg_cam_diag = Some((t, cam.eye, cam.at, cam.fov, cam.near, cam.far));
                 }
-                if st.renderer.has_skeleton() {
-                    st.renderer.render_animated(t);
-                }
+                st.render_animated(t);
                 let dv = st
                     .depth
                     .create_view(&wgpu::TextureViewDescriptor::default());
@@ -457,8 +526,11 @@ impl MenuApp {
                     .zip(self.menu.corner_models.iter())
                     .any(|((_, st), _)| st.format != fmt || st.extent != extent);
             if need_rebuild {
+                // 重建前的序列钟（层序与区间不变即沿用——重配不重置动画）。
+                let prev_clocks: Vec<Option<crate::render::SeqClock>> =
+                    self.corner3d.iter().map(|(_, st)| st.clock).collect();
                 self.corner3d.clear();
-                for cm in &self.menu.corner_models {
+                for (cm_index, cm) in self.menu.corner_models.iter().enumerate() {
                     // 角层=b_band 层正交路（E-0233① 收口：band 帧矩形=
                     // SetAllPoints 满屏+E-0216④ 层遍历 (rect,0,500)——
                     // 模型 authored x/y∈[0,1] 归一化域+z∈(490,500)，零相机
@@ -496,9 +568,6 @@ impl MenuApp {
                         "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone=E-0274③ 调制恒等缺省承载)",
                         cm.layer.base_name()
                     );
-                    if renderer.has_skeleton() {
-                        renderer.render_animated(0.0);
-                    }
                     let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                         label: Some("menuflow-corner3d-depth"),
                         size: wgpu::Extent3d {
@@ -513,26 +582,25 @@ impl MenuApp {
                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                         view_formats: &[],
                     });
+                    // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态。
                     self.corner3d.push((
                         cm.layer,
-                        Model3dState {
-                            format: fmt,
+                        Model3dState::new(
+                            fmt,
                             extent,
                             renderer,
                             depth,
-                        },
+                            now_ms,
+                            self.time_offset_ms,
+                            prev_clocks.get(cm_index).copied().flatten(),
+                        ),
                     ));
                 }
             }
-            let t = self
-                .started
-                .map(|s| s.elapsed().as_millis() as f32)
-                .unwrap_or(0.0)
-                + self.time_offset_ms;
             for (_, st) in &mut self.corner3d {
-                if st.renderer.has_skeleton() {
-                    st.renderer.render_animated(t);
-                }
+                // 动画时刻（E-0302）：各角层模型实例各持序列钟，与背景共用本帧帧钟。
+                let (t, _) = st.advance_anim(now_ms, self.time_offset_ms as f32);
+                st.render_animated(t);
                 let dv = st
                     .depth
                     .create_view(&wgpu::TextureViewDescriptor::default());

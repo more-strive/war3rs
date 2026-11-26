@@ -54,11 +54,15 @@
 //!   idx*0x30`（12 浮点=4x3 列主序：三基列+平移列）→`out=行·(x,y,z)+平移`
 //!   ；法线=同矩阵免平移。**顶点级零多骨加权（u8 直索引，无权重域无混合
 //!   算术=定谳如实转录）**；多骨组组合语义=调色板构建侧（上方定谳）。
-//! - 序列选一：首程 Stand（sequences[0]）区间循环；nonLooping 门=尾帧
-//!   保持（Morph Alternate 形态不进首程）。序列时间域 E-0276 事实②在档
-//!   （定位体 FUN_6f789eb0/全局序列支 GLBS 取模回绕+尾帧 b 回绕 0/非循环
-//!   门=节点 flags bit0 尾帧保持/循环路前向扫描）——**每序列当前时间
-//!   生产方未证**（e0276 适用范围），本面 t 取模+边界钳制=工程承载。
+//! - 序列时间域（E-0276 事实②采样核结构＋**E-0302 时间生产方定谳**，第 55 轮
+//!   消费）：每序列时间＝「区间起点＋帧内时间」绝对轴值；装载不选恒 SEQS[0]；
+//!   循环序列帧内真模回绕、非循环钳尾停活、首帧 dt=0——推进与回绕见
+//!   [`crate::render::anima_seqclock`]（菜单背景模型路径的消费面：骨架轨／
+//!   相机轨以该时刻直接喂本模块采样器）。本模块 [`Skeleton::period_ms`]（首个
+//!   循环序列区间长）＝对局实体路径的取模周期承载（`render/entity_render.rs`），
+//!   不在 E-0302 契约面、维持不改。**采样核的键范围构造（端点键归属／区间内
+//!   无键的缺省）＝E-0302 未决④未落**：`sample_track` 的整轨前向定位＋尾帧
+//!   保持＝工程承载（语料约束见 e0302.md 消费注记）。
 
 use crate::model::{GenObject, KeyFrameF32, KeyTrackF32, MdlxModel};
 
@@ -328,8 +332,9 @@ fn quat_to_mat3(q: &[f32]) -> [f32; 9] {
 /// 轨时间域解析（GLBS 全局序列回绕——2026-11-21 消费刀：BG 语料 ~350
 /// 节点轨仅 8 条非全局，其余全挂 GLBS〔933ms..999033ms 各自周期〕；裸 t
 /// 采样过轨尾即钳末键=场景冻结。语义=解析侧「GLBS 下标」注记的消费面：
-/// `t_track = t % GLBS[global_seq_id]`；非全局（0xffffffff）=原样 t〔按
-/// 播放序列区间，调用侧已 rem_euclid(period)〕）。
+/// `t_track = t % GLBS[global_seq_id]`；非全局（0xffffffff）=原样 t〔按播放序列
+/// 区间：对局侧调用方已 rem_euclid(period)；菜单侧=E-0302「区间起点＋帧内时间」
+/// 经 `Model3dRenderer::render_animated_in_sequence`〕）。
 fn track_time(gseqs: &[u32], track: &crate::model::KeyTrackF32, t: f32) -> f32 {
     if track.global_seq_id == 0xffff_ffff {
         t
@@ -425,13 +430,15 @@ pub struct Skeleton {
     /// GLBS 全局序列时长表（毫秒——轨 `global_seq_id` 解引用源；消费语义
     /// =按区间回绕采样，model.rs 解析侧注记「消费语义归动画面」）。
     global_sequences: Vec<u32>,
-    /// 循环播放序列的毫秒周期。
+    /// 首个循环序列的区间长（毫秒；无循环序列=0）——对局实体路径的取模周期
+    /// 承载（`render/entity_render.rs`），不在 E-0302 契约面；菜单背景模型经
+    /// [`crate::render::anima_seqclock`] 取时刻，不读本字段。
     pub period_ms: u32,
 }
 
 impl Skeleton {
     /// 以模型建（节点域=跨节全局 id 带：十节 gen 核按 objectId 升序，
-    /// E-0235 事实㉑ id 表序；序列=首个循环序列）。
+    /// E-0235 事实㉑ id 表序；`period_ms`=首个循环序列的区间长）。
     pub fn build(model: &MdlxModel) -> Self {
         // 十节 gen 核收集（顺序无关——收尾统一按 id 升序成带；与
         // `MdlxModel::node_registry` 同节集合，GEOA/TXAN/CAMS 无 id 注册
@@ -519,7 +526,9 @@ impl Skeleton {
         }
     }
 
-    /// 时刻 T（毫秒，序列域内已取模）→全骨世界变换。
+    /// 时刻 T（毫秒）→全骨世界变换。菜单路径（E-0302）＝「区间起点＋帧内
+    /// 时间」绝对轴时刻（经 `Model3dRenderer::render_animated_in_sequence`，
+    /// 恒在 SEQS[0] 区间内）；对局／旧组合层路径＝调用方已取模的序列内时间。
     ///
     /// **带序≠拓扑序（真档定谳·带升级刀实测）**：跨节全局 id 带按
     /// objectId 升序，但真档含**后向父链**（子 id<父 id——如骨父定在

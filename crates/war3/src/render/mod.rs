@@ -41,6 +41,9 @@ pub mod device;
 // 正式 RenderFrame 数据组合（Terrain→Model→HUD 固定绘制序，单一
 // encoder/帧目标；E-0212/E-0216/E-0235/E-0135 既有证据纯组合消费）。
 pub mod anima;
+// 序列钟（E-0302 落码契约消费：菜单背景模型恒 SEQS[0]／「区间起点＋帧内时间」／
+// 循环真模回绕／非循环钳尾停活／首帧 dt=0；菜单台账第 55 轮消费）。
+pub mod anima_seqclock;
 // 几何集动画可见度消费面（GEOA alpha→帧字节→绘制门：E-0235 刀8 解析+
 // E-0276 ②按序列分帧采样+E-0235 ㉗量化+E-0274 ③④绘制门+E-0302 序列时钟
 // 契约；菜单台账第 44 轮消费）。
@@ -169,6 +172,7 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
+pub use anima_seqclock::{SeqClock, SeqSample, SequenceSpan};
 pub use geoset_anim::{
     quantize_byte, visibility_byte, FRAME_BYTE_DEFAULT, GeosetAlpha, GeosetAlphaTable,
 };
