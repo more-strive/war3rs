@@ -53,7 +53,7 @@
 - `e0303_matfmt_extract.py` 断言 **38/38 PASS**；`--summary` 双跑逐字节相同，摘要 sha256 `dd3999cdb46ab8b3f3340f0293cd7ee56303a5ef70db6a6b4e7b102f4997b48d`。
 - `evidence_index_format` 5/5 PASS（增补列拆段后；首投单段 58 字超限即红即修——列字数纪律实测生效）。
 - 零 `crates/` 改动、零 REA job、零 War3.exe 启动/attach ⇒ 全量门不适用（沿第 48 轮 2938/0 基线）。
-- commit 门：window_stage sentinel+commit（见 ledger 第 52 轮验证节回填）。
+- commit 门：window_stage 圈定提交 **b38258d0**（8 文件；TRACKS.md 走 BLOBFILE=HEAD 基+仅本窗一行，他窗 R33 两行在途不卷入——SKIP-WORKTREE-SYNC 实证；evidence_index_format 提交后复跑 5/5）。
 
 ## 坑实录
 
