@@ -54,6 +54,15 @@
 //!   （门→四步→族1 fire→分发站→点火→动作环→JASS 帧栈；**单一定时器管理器
 //!   域**——车道在场时 tick_runtime 形状域不双步）。读数（gate/paused/now）
 //!   经既有 WorldTickHost 钩显式供给（写方未证=E-0231 未决⑧）。
+//! - 运动链装配期挂接接缝（2026-11-26 对局线整合窗，E-0250 消费注记四
+//!   「登记给整合窗」消费）：脚本单位落世界的同一站（
+//!   [`WorldEntryChain::script_run_named`] 尾／帧内脚本 tick 钩／帧首兜底）
+//!   经 [`crate::world_runtime::motion_wire::reconcile`] 对账进运动链——
+//!   位置＝放置事实、速度＝对象库 `umvs`（库侧输入供给站
+//!   [`WorldEntryChain::assemble_prelude`]／
+//!   [`WorldEntryChain::install_unit_object_db`]）；订单掩码与死亡旗＝
+//!   工程承载、地图域下界＝占位（缺省 0）。入口不调 `attach_unit`；审计=
+//!   [`WorldEntryChain::motion_wire_audit`]。
 //! - HUD 快照接缝（刀6）=[`WorldEntryChain::hud_face`]：会话域
 //!   [`GameSession::hud_snapshot`]（E-0209/E-0177/E-0193 的消费侧=game_hud
 //!   既有动态层）+ 世界域 tick 面（GAME_STATE/[env+0x1c70] 游戏毫秒/CGameUI
@@ -387,6 +396,9 @@ pub struct WorldEntryChain {
     /// 单位命令消费带收集柄（泵观察者对 MemberA 订阅；FUN_6f216530 消费带
     /// 产品面——观察者成员位形未证〔沿留⑱〕=两成员之一订阅注记）。
     unit_order_band: std::rc::Rc<std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>>,
+    /// 运动链装配期挂接状态（速度表＋自挂账＋累计计数；E-0250 消费注记四
+    /// 「登记给整合窗」消费——[`crate::world_runtime::motion_wire`] 单一源）。
+    motion_wire: crate::world_runtime::motion_wire::MotionWireState,
 }
 
 impl WorldEntryChain {
@@ -436,6 +448,7 @@ impl WorldEntryChain {
         WorldEntryChain {
             unit_commands: crate::world_runtime::motion_chain::UnitCommandRuntime::new(),
             unit_order_band,
+            motion_wire: crate::world_runtime::motion_wire::MotionWireState::default(),
             session,
             world,
             ticks: TickRuntime::new(),
@@ -574,7 +587,42 @@ impl WorldEntryChain {
             loaded,
             symbol_names,
         };
-        Some(domain.run_named_full(&program, name, run_init, BOOT_OP_LIMIT))
+        let outcome = domain.run_named_full(&program, name, run_init, BOOT_OP_LIMIT);
+        // 落世界对账（脚本单位进世界单位集的同一站→运动链；装配期挂接接缝）。
+        self.wire_motion_units();
+        Some(outcome)
+    }
+
+    /// 运动链装配期挂接的对账站（见模块头「运动链装配期挂接接缝」）：车道
+    /// 活性单位集 ⇄ 运动链（[`crate::world_runtime::motion_wire::reconcile`]
+    /// 单一源，幂等）。车道未装=零效果。调用站三处＝
+    /// [`Self::script_run_named`] 尾／帧内脚本 tick 钩／[`Self::frame`] 帧首。
+    fn wire_motion_units(&mut self) {
+        let Self {
+            script,
+            unit_commands,
+            motion_wire,
+            ..
+        } = self;
+        if let Some(lane) = script.as_ref() {
+            crate::world_runtime::motion_wire::reconcile(
+                unit_commands,
+                motion_wire,
+                &lane.domain.core,
+            );
+        }
+    }
+
+    /// 对象库供给站（运动链装配期挂接的速度源）：从对象库装配单位速度表
+    /// （`umvs` 标准值＋会话对象档 `.w3u` 覆盖，E-0229／E-0250 事实C）并对
+    /// 账一次（已挂接而速度未解的单位回填）。[`Self::assemble_prelude`] 在
+    /// 同一站供给。对象库未供给时挂接照常，只是速度＝0、订单接收门关（审计
+    /// `speed_unresolved` 可见）。幂等重装。
+    pub fn install_unit_object_db(&mut self, db: &UnitObjDb) {
+        let map = self.session.object_data().loaded(".w3u");
+        let speeds = crate::world_runtime::motion_wire::UnitSpeedTable::from_objdb(db, map);
+        self.motion_wire.install_speeds(speeds);
+        self.wire_motion_units();
     }
 
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面——fires/dispatch/
@@ -891,6 +939,7 @@ impl WorldEntryChain {
             state_tag_reading,
             unit_commands,
             unit_order_band,
+            motion_wire,
             selection,
             ..
         } = self;
@@ -908,12 +957,22 @@ impl WorldEntryChain {
             .iter()
             .map(|r| r.state_0278.max(0) as u32)
             .collect();
+        // 落世界对账（帧首兜底：宿主在帧间经显式推进面造/删单位；帧内脚本
+        // tick 钩后另有同一对账——装配期挂接接缝）。
+        if let Some(lane) = script.as_ref() {
+            crate::world_runtime::motion_wire::reconcile(
+                unit_commands,
+                motion_wire,
+                &lane.domain.core,
+            );
+        }
         let mut bridge = ChainHostBridge {
             host,
             chain,
             pump,
             unit_commands,
             unit_order_band,
+            motion_wire,
             selection,
             sender_map: sender_map.clone(),
             local_slot,
@@ -1253,6 +1312,10 @@ impl WorldEntryChain {
     /// 单位命令与运动运行时可变访问（接单/驱动/复位/暂停面；E-0250 持续
     /// 执行链单一源=本链 `unit_commands` 域——消费带/AsyncIdle 驱动在
     /// `frame` 内自动接线）。
+    ///
+    /// 装配期挂接后，车道活性单位已在链内（模块头「运动链装配期挂接接缝」）；
+    /// 宿主/测试不要再经本面 `attach_unit` 挂脚本单位——`attach_unit` 是整体
+    /// 覆写，会把走动过的单位拉回放置事实。
     pub fn unit_commands_mut(
         &mut self,
     ) -> &mut crate::world_runtime::motion_chain::UnitCommandRuntime {
@@ -1260,11 +1323,15 @@ impl WorldEntryChain {
     }
 
     /// 运行期 cell 组供给（BSS/运行期值显式输入；`MotionChainCells` 档）。
+    /// 缺省＝静态初值（E-0250 增补四 C1），入口不调。**地图域下界
+    /// `map_lo_x/y` 缺省 `(0,0)` 是占位**：未供给时负坐标目标被钳到 0（取值
+    /// 来源未证，E-0250 消费注记五；[`Self::motion_wire_audit`] 明示）。
     pub fn set_motion_cells(&mut self, cells: crate::world_runtime::motion_chain::MotionChainCells) {
         self.unit_commands.set_cells(cells);
     }
 
-    /// 运动域面供给（格面+格映射+环回退+编队布点；None=缺席零修正）。
+    /// 运动域面供给（格面+格映射+环回退+编队布点；None=缺席零修正）。入口无
+    /// 域面装配面＝缺席（[`Self::motion_wire_audit`] 的 `domain_face`）。
     pub fn set_motion_domain_face(
         &mut self,
         face: Option<crate::world_runtime::motion_chain::MotionDomainFace>,
@@ -1282,10 +1349,34 @@ impl WorldEntryChain {
         &self.unit_commands
     }
 
-    /// 单位位置单一源读面（provider 对解；t=当前世界帧时钟。JASS 查询/
-    /// 实体快照/呈现接口共此一面——禁旁路改坐标）。
+    /// 单位位置单一源读面（provider 对解；t=当前世界帧时钟）。挂接面内的
+    /// 单位（装配期挂接的活性世界单位）由运动链 provider 作答；禁旁路改坐标。
+    ///
+    /// **核对现状（2026-11-26 整合窗）**：本面在 `src/` 零调用方——JASS 查询
+    /// （GetUnitX/Y/Loc、范围枚举）、实体快照（`world_state::script_units_face`）、
+    /// HUD 与世界场景（经同一快照）当前都读单位记录的放置事实
+    /// （`UnitRecord.x/y`），单位走动后读到的仍是放置坐标。改读归各消费方
+    /// 归属窗（清单=E-0250 消费注记五「位置消费方核对表」）。
     pub fn unit_position(&self, unit: u32) -> Option<[f32; 2]> {
         self.unit_commands.position(unit)
+    }
+
+    /// 运动链装配期挂接审计（数据形：世界单位集⇄运动链的覆盖读数、速度源、
+    /// 地图域下界占位——[`crate::world_runtime::motion_wire::audit`] 单一源）。
+    /// 车道未装＝世界单位集 0。行文本见 [`Self::motion_wire_audit_lines`]。
+    pub fn motion_wire_audit(&self) -> crate::world_runtime::motion_wire::MotionWireAudit {
+        crate::world_runtime::motion_wire::audit(
+            &self.unit_commands,
+            &self.motion_wire,
+            self.script.as_ref().map(|lane| &lane.domain.core),
+        )
+    }
+
+    /// 装配期挂接审计两行（对局入口审计行）：首行＝世界里单位数／可移动
+    /// 单位数与运动链里单位数／可移动单位数，次行＝地图域下界——未供给时
+    /// 明示占位（负坐标目标会被钳到 0，不是引擎值）。
+    pub fn motion_wire_audit_lines(&self) -> String {
+        crate::world_runtime::motion_wire::audit_lines(&self.motion_wire_audit())
     }
 
     /// **单位命令提交接缝**（E-0210 0x10/0x11 载荷；见 [`crate::world_order`]）。
@@ -1293,8 +1384,10 @@ impl WorldEntryChain {
     /// 编码 → 出站门（发送门三条件+0x400 数据量门，`netcmd` 单一源）→ 出站
     /// 缓冲。上线仍由调用方显式 [`WorldEntryChain::flush_outbox`]（帧文法
     /// 0x1e/0x1f）并在 [`WorldEntryChain::frame`] 内过泵——本面**零执行**：
-    /// 单位接单审计=`crate::world_runtime::unit_orders`（E-0250 消费刀，
-    /// tick 只返回 Pending；此处尚未接入消费带）；寻路=可走性查询面（pathing）+主算法
+    /// 帧内经泵观察者 MemberA 消费带→CGroup 广播（本地选择快照）→接单
+    /// （`crate::world_runtime::unit_orders`）→装载→到期批处理逐帧（E-0250
+    /// 持续执行链；单位由装配期挂接入链，模块头「运动链装配期挂接接缝」）；
+    /// 寻路=可走性查询面（pathing）+主算法
     /// Pending；战斗/AI=Unsupported 在册。选择族 0x16/0x17 因 ArrayPrep 编解码
     /// 沿留不提供编码。
     pub fn submit_unit_order(
@@ -1447,7 +1540,12 @@ impl WorldEntryChain {
     /// 带装载依赖安装根语料（[`crate::objdb::EffectChain`]），链本体不持有
     /// 环境。快照是**只读审计面**：不推进相位机/时钟/实体行为（实体≠可操作
     /// 单位，[`crate::world_prelude::EntitySnapshot::is_operational_units`]）。
+    ///
+    /// 同一站兼运动链装配期挂接的速度源供给（对象库→`umvs` 速度表，经
+    /// [`Self::install_unit_object_db`]）：库侧输入在此交给链，运动链接线随之
+    /// 就位——不新增供给阶段。
     pub fn assemble_prelude(&mut self, db: &UnitObjDb, families: &DooFamilyBands) -> &WorldPrelude {
+        self.install_unit_object_db(db);
         self.prelude = Some(crate::world_prelude::assemble(&self.session, db, families));
         self.prelude.as_ref().expect("刚装配")
     }
@@ -1485,6 +1583,7 @@ impl std::fmt::Debug for WorldEntryChain {
             .field("prelude", &self.prelude.is_some())
             .field("script", &self.script.is_some())
             .field("script_ticks", &self.script_ticks.len())
+            .field("motion_wire", &self.motion_wire_audit())
             .finish()
     }
 }
@@ -1505,6 +1604,8 @@ struct ChainHostBridge<'a> {
     >,
     /// 本地选择模型（CGroup 广播成员=选择快照；E-0262 选择域本地槽承载）。
     selection: &'a crate::world_state::SelectionModel,
+    /// 运动链装配期挂接状态（帧内脚本 tick 钩后的对账用）。
+    motion_wire: &'a mut crate::world_runtime::motion_wire::MotionWireState,
     sender_map: BTreeMap<u8, u8>,
     local_slot: u8,
     pump_errors: &'a mut u32,
@@ -1698,6 +1799,13 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
             symbol_names,
         };
         let report = domain.on_game_tick(&program, true, paused, now);
+        // 落世界对账（脚本 tick 造/删单位→运动链；装配期挂接接缝——单位进
+        // 世界单位集的同一站）。
+        crate::world_runtime::motion_wire::reconcile(
+            self.unit_commands,
+            self.motion_wire,
+            &domain.core,
+        );
         let summary = summarize_script_tick(&report);
         self.script_ticks.push(report);
         Some(summary)

@@ -419,6 +419,19 @@ impl UnitCommandRuntime {
         self.units.get(&u).and_then(|s| s.comp.sched_entry)
     }
 
+    /// 链内单位行只读迭代（键升序；`(unit, speed, removed)`——装配期挂接的
+    /// 对账与审计读面，见 [`super::motion_wire`]）。
+    pub fn unit_rows(&self) -> impl Iterator<Item = (u32, f32, bool)> + '_ {
+        self.units
+            .iter()
+            .map(|(&unit, st)| (unit, st.speed, st.removed))
+    }
+
+    /// 运动域面是否在场（装配审计读面）。
+    pub fn domain_face_present(&self) -> bool {
+        self.domain_face.is_some()
+    }
+
     // ── 接单（消费带模型层：CGroup 广播语义） ────────────────────────
 
     /// 点单命令消费（FUN_6f2110e0 选组广播→FUN_6f216530→FUN_6f680620；

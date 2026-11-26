@@ -968,3 +968,42 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 下一刀=**取证班**（运动线沿留：6f10c3c0 与 6f054380、`'e~jp'` 消费站、provider 域单位、6f11da90 调用站）或
   **整合窗**（world_entry 装配期单位挂接+地图域下界供给）。
 
+## R36（2026-11-26 写码窗：运动链装配期挂接——E-0250 消费注记四「登记给整合窗」消费；纯消费零新 job）
+
+- 窗口：battle 台账 R36（J 整合窗；R35 下一刀=整合窗）。消费对象=消费注记四「登记给整合窗」两项：装配期
+  单位挂接＋地图域下界占位。零 REA job、零 War3.exe 启动、零 attach，未读盘面。`tick_exec.rs`／
+  `worldstart.rs`／两个 bin／`melee_parity_e2e_b8.rs` 未改（R35 的 `b8_motion_position_chain_real_map`
+  保留作对照，仍过）。任务记录=`.zcode/plans/battle-motion-wire-20261126.md`；账目=e0250.md 消费注记五。
+- **挂接站（源码定站）**：世界单位集＝脚本序活性集（`TickExecCore::units` 非 removed 行，E-0253 U-B6），成员
+  只在 `create_unit_world`／`RemoveUnit` 变化，而该域拿不到链侧运动运行时 ⇒ 链侧在「脚本刚跑完」的三处对账：
+  `script_run_named` 尾（〈init〉／config／main／宿主具名推进全经此）／帧内脚本 tick 钩 `script_game_tick`／
+  `frame` 帧首（兜住宿主帧间显式推进）。新子模块 `world_runtime/motion_wire.rs::reconcile`，幂等：不在链内
+  的活性单位→`attach_unit`；挂接面自挂而已不在活性集→`remove_unit`（E-0264 停单承载）；已在链内不重挂
+  （`attach_unit` 是整体覆写）。运动链键＝落世界实体锚 `EntityId::get()`。`motion_chain.rs` 只增两个只读面
+  （`unit_rows`／`domain_face_present`）。入口不调 `set_motion_cells`（缺省＝静态初值）／
+  `set_motion_domain_face`（无域面装配面＝缺席零修正）。
+- **四个挂接输入**：①位置＝放置事实（脚本单位行 x/y；提供者初始锚的引擎写方未证）；doo 放置单位不挂——
+  产品里是静态审计快照（`is_operational_units` 恒 false），没有物化站。②速度＝对象库 `umvs`（标准值全量＋
+  会话 `.w3u` 覆盖；供给站 `assemble_prelude`／`install_unit_object_db`，晚供给回填；钳制对未证不施加）。
+  ③订单掩码真值取不到（E-0250 事实K 只有订单 id 集；e0257 把同一对读作「能力链非空」，两读法并存未裁定）
+  →**工程承载**：可移动单位开门位形、其余用产品既有的关断位形；死亡旗＝`UnitRecord::flags_5c` 现值。
+  ④地图域下界不填：产品缺省 (0,0)＝占位，入口审计两行明示「负坐标目标被钳到 0，不是引擎值」。
+- 测试：新 `tests/motion_wire_e0250.rs` 4 测——真图零手工挂接（Booty Bay 沿 `b8_open` 装配开到开跑站、库侧
+  输入经 `assemble_prelude` 供给：main 前 0/0，开跑站后 `world_units=chain_units=71`〔CreateAllUnits 59＋
+  StartingUnits 12〕、`world_movable=chain_movable=61`、零速度未解；农民 (−8256,1568) umvs 190 经 0x11 正式
+  提交 1739 帧、最大偏差 0.1074、到达 (0,1536)，与 R35 手工挂接对照逐数相同）／对局中创建与移除（自定义
+  脚本叠加真图会话：具名运行站与帧内 timer 回调两站入链，同站创建即移除者从未入链，在途单位第 20 帧被移除
+  →`UnitRemoved`＋速度清零＋位置冻结）／对象库晚供给的速度回填／入口零手工挂接源码回归锁；`motion_wire.rs`
+  模块内 6 测。`melee_parity_e2e_b8.rs` 零改动。
+- 验证：**全量门在主目录出正式数**（`crates/` 下只含本窗改动，跑前后 `git status --porcelain` 在档）：
+  `war3rs.ps1 test` **exit 0，297 结果块全 ok，3036 passed／0 failed／0 ignored**（本窗套件 motion_wire_e0250
+  4/0、melee_parity_e2e_b8 4/0、motion_truth_e0250 19/0、motion_chain_e0250 3/0、motion_g_e0284 10/0、
+  unit_cmdexec_e0250 6/0、evidence_index_format 5/0）；`war3rs.ps1 build` **exit 0**（release）。
+- 现象登记（如实记，非缺陷）：`WorldEntryChain::unit_position` 注记原称「JASS 查询／实体快照／呈现接口共此
+  一面」，核对后该面在 `src/` 零调用方——脚本侧 GetUnitX/Y/Loc 与范围枚举、`world_state::script_units_face`、
+  HUD 与世界场景都读单位记录的放置事实，单位走动后读到的仍是放置坐标。本刀未改它们，注记已按现状改写
+  （核对表=e0250.md 消费注记五）。
+- 未接项：doo 放置单位；死亡→停单（脚本单位记录面无死亡标记）；地图域下界占位；速度钳制对；掩码与死亡旗
+  初值（工程承载）；域面缺席；脚本点单 native 未实现；位置单一源未贯通；两个 bin 未打印审计行。
+- 下一刀=**取证班**（T1 在途：地图域下界来源＋挂接输入的引擎侧读点对照表＋R35 沿留）→出后一小刀接下界
+  真值并按对照表对拍四个输入。

@@ -1,0 +1,998 @@
+//! 运动链装配期挂接 e2e（对局线整合窗，2026-11-26；纯消费零新 job）。
+//!
+//! 消费 E-0250 消费注记四「登记给整合窗」：世界单位集（脚本序活性集）成员在
+//! 落世界的同一站进入运动链，对局入口不靠手工挂接。
+//!
+//! 验收向量（任务记录 `.zcode/plans/battle-motion-wire-20261126.md` §6）：
+//! - **V-W1／V-W2**：真图 Booty Bay，沿 `melee_parity_e2e_b8::b8_open` 的装配
+//!   方式开到开跑站，库侧输入经 game_client 同一站 `assemble_prelude` 供给——
+//!   世界里单位数＝运动链里单位数、可移动单位数两两相等；全程不调挂接面
+//!   （不调 attach_unit、不调任何 `set_*`）；投递移动订单后逐帧位移与到达。
+//!   **地图域下界的占位行为照实断言**：产品缺省下界 `(0,0)` 不是引擎值，
+//!   负坐标目标被钳到 x=0——到达点 `(0, sy−32)` 是这条被占位钳过的链的结局。
+//! - **V-W3**：对局中由脚本创建／移除的单位跟随世界单位集（自定义脚本叠加
+//!   真图会话：具名运行站、帧内 timer 回调两站）。
+//! - **V-W4**：两个 bin 与本文件源码不含手工挂接调用形（回归锁）。
+//! - 另：对象库供给晚于挂接时的速度回填。
+//!
+//! 对照=`melee_parity_e2e_b8::b8_motion_position_chain_real_map`（R35：测试
+//! 代码手工挂入同一单位走同一条链）。
+
+#![allow(dead_code)]
+
+use std::cell::RefCell;
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler;
+
+use compiler::{compile_unit, CompileOptions, SourceFile};
+use war3::game_session::{self, LoadPolicy, StartOutcome};
+use war3::jass::EXIT_COMPLETED;
+use war3::mapload::MapArchive;
+use war3::mpq::{crypt::CryptTable, Archive};
+use war3::netcmd::SendGateReadings;
+use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::objdb::{FieldValue, UnitObjDb};
+use war3::script_runtime::boot::{self, FileStore, RunOutcome};
+use war3::script_runtime::stream_vm::{VmError, VmExit};
+use war3::tick_runtime::WorldTickHost;
+use war3::world_entities::EntityId;
+use war3::world_entry::WorldEntryChain;
+use war3::world_order::UnitOrder;
+use war3::world_runtime::motion_chain::MotionChainRow;
+use war3::world_runtime::motion_dispatch::KEY_FOLLOW_UP_EJP;
+use war3::world_runtime::motion_wire::{MotionWireAudit, FIELD_UMVS};
+use war3::world_runtime::unit_orders::{OrderIntake, ORDER_MOVE, ORDER_REJECT_UNRECOGNIZED};
+use war3::worldstart::WorldStartHost;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+const FRAME_MS: i32 = 25;
+
+/// 从 MPQ 档内提取地图到临时盘（序号唯一路径防并行互踩）。
+fn extract_map(archive: &str, inner: &str, tag: &str) -> Option<PathBuf> {
+    let p = Path::new(CORPUS).join(archive);
+    if !p.exists() {
+        eprintln!("SKIP_ENV 语料缺席：{archive}");
+        return None;
+    }
+    let mut arch = Archive::open(&p).ok()?;
+    let crypt = CryptTable::new();
+    let bytes = arch.read_file(&crypt, inner.as_bytes()).ok()?;
+    let tmp = std::env::temp_dir().join(format!("motion_wire_{tag}_{}.w3m", std::process::id()));
+    std::fs::write(&tmp, &bytes).expect("临时盘写入");
+    Some(tmp)
+}
+
+/// 语料供给＝生效覆盖序（E-0044/E-0130：地图档链首＋安装根键降序——
+/// `melee_parity_e2e_b8::EffectiveStore` 同构）；`script` 给定时替换
+/// `war3map.j` 文本（自定义脚本叠加），common.j／blizzard.j 仍取生效份。
+struct EffectiveStore {
+    map: RefCell<MapArchive>,
+    game: Vec<(&'static str, RefCell<Archive>)>,
+    crypt: CryptTable,
+    script: Option<Vec<u8>>,
+}
+
+impl EffectiveStore {
+    fn open(map_path: &Path, script: Option<&str>) -> Self {
+        let root = Path::new(CORPUS);
+        let mut game = Vec::new();
+        for (name, _k, _f) in war3::loader::installroot::ARCHIVE_OPEN_TABLE.iter() {
+            let name: &str = name;
+            let arch = Archive::open(&root.join(name)).expect("安装根档开档");
+            game.push((name, RefCell::new(arch)));
+        }
+        game.reverse();
+        EffectiveStore {
+            map: RefCell::new(MapArchive::open(map_path).expect("HM3W 开档失败")),
+            game,
+            crypt: CryptTable::new(),
+            script: script.map(|s| s.as_bytes().to_vec()),
+        }
+    }
+}
+
+impl FileStore for EffectiveStore {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        if let (Some(text), "war3map.j") = (&self.script, name) {
+            return Some(text.clone());
+        }
+        if let Ok(bytes) = self.map.borrow_mut().read(name.as_bytes()) {
+            return Some(bytes);
+        }
+        let nb = name.as_bytes();
+        for (_, a) in &self.game {
+            if let Ok(bytes) = a.borrow_mut().read_file(&self.crypt, nb) {
+                return Some(bytes);
+            }
+        }
+        None
+    }
+}
+
+/// 运动驱动宿主：到期批处理三门全开（`[CGameUI+0x258]==0 ∧
+/// `[DAT_6fbb82bc+0x3c]==0`——`melee_parity_e2e_b8::MotionHost` 同口径）。
+struct WireHost {
+    paused_04c: bool,
+    now_sec: f32,
+}
+
+impl WorldStartHost for WireHost {
+    fn world_init(&mut self) -> bool {
+        true
+    }
+    fn gate_flag(&mut self) -> bool {
+        true
+    }
+    fn session_switch_reset(&mut self) -> bool {
+        true
+    }
+    fn gate_0x104(&mut self) -> bool {
+        true
+    }
+    fn mapset_ready(&mut self) -> bool {
+        true
+    }
+    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+        true
+    }
+    fn rate_idx_param(&mut self) -> u32 {
+        0
+    }
+    fn probe_0210a0(&mut self) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn in_game_mode(&mut self) -> bool {
+        true
+    }
+    fn gfx_adapter_ok(&mut self) -> bool {
+        true
+    }
+    fn has_pending_result(&mut self) -> bool {
+        false
+    }
+}
+
+impl WorldTickHost for WireHost {
+    fn timer_gate_38(&mut self) -> bool {
+        true
+    }
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        self.paused_04c
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.now_sec
+    }
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        true
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        true
+    }
+    fn command_chain_step(&mut self) -> Option<i32> {
+        Some(50)
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {}
+    fn hud_refresh(&mut self, _cause: war3::tick_runtime::HudRefreshCause) {}
+}
+
+/// 真图 Booty Bay 开到开跑站——`melee_parity_e2e_b8::b8_open` 同式（三文件编译
+/// ＋车道＋〈init〉／config＋会话域输入＋begin_world＋main＋F3 三站），
+/// `supply`＝库侧输入供给站（game_client 在 begin_world 之前调
+/// `assemble_prelude`，同一位置）。main 非完成＝不开跑站，`Err`＝停点描述。
+fn open_booty(
+    host: &mut WireHost,
+    map_tmp: &Path,
+    tag: &str,
+    supply: impl FnOnce(&mut WorldEntryChain),
+) -> Result<WorldEntryChain, String> {
+    let store = EffectiveStore::open(map_tmp, None);
+    let unit = boot::load_script_unit(&store, "war3map.j")
+        .unwrap_or_else(|e| panic!("{tag} 三文件单元装载失败: {e:?}"));
+    let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[
+            SourceFile {
+                name: "common.j",
+                text: &text(&unit.common_j),
+            },
+            SourceFile {
+                name: "blizzard.j",
+                text: &text(&unit.blizzard_j),
+            },
+            SourceFile {
+                name: "war3map.j",
+                text: &text(&unit.third),
+            },
+        ],
+        &opts,
+    )
+    .unwrap_or_else(|e| panic!("{tag} 全量编译失败: {e:?}"));
+    let session = match game_session::LoadSession::new(map_tmp, LoadPolicy::default()).run() {
+        StartOutcome::Started(s) => s,
+        other => panic!("{tag} 会话应成功，得 {other:?}"),
+    };
+    let mut chain = WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("车道装载");
+    match chain.script_run_named("<init>", false) {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => assert_eq!(exit.code, EXIT_COMPLETED, "{tag} 〈init〉至完成"),
+        other => panic!("{tag} 〈init〉应完成：{other:?}"),
+    }
+    match chain.script_boot_config() {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => assert_eq!(exit.code, EXIT_COMPLETED, "{tag} config 码 1"),
+        other => panic!("{tag} config 应完成：{other:?}"),
+    }
+    // main 之前：世界里没有单位，运动链里也没有（挂接面零手工挂入）。
+    let before = chain.motion_wire_audit();
+    assert_eq!(
+        (before.world_units, before.chain_units),
+        (0, 0),
+        "{tag} main 前"
+    );
+    assert_eq!(before.totals.attached, 0, "{tag} main 前未挂入任何单位");
+
+    supply(&mut chain);
+    {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let map_host = exec.core.map_host_mut();
+        map_host.slot_states.insert(0, 1);
+        map_host.slot_states.insert(1, 1);
+        map_host.races.insert(0, 1);
+        map_host.races.insert(1, 2);
+        map_host.version = Some(1);
+    }
+    chain.register_tick_handlers();
+    chain
+        .begin_world(host, true, 0, 0)
+        .unwrap_or_else(|e| panic!("{tag} world start 失败: {e:?}"));
+    let main_outcome: Result<VmExit, VmError> = match chain.script_run_named("main", false) {
+        Some(RunOutcome::Ran { result, .. }) => result,
+        other => panic!("{tag} main 异常：{other:?}"),
+    };
+    match &main_outcome {
+        Ok(exit) if exit.code == EXIT_COMPLETED => {}
+        Ok(exit) => return Err(format!("main 码 {}", exit.code)),
+        Err(e) => return Err(format!("{e:?}")),
+    }
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+    let gate_opened = chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok()
+        && chain.net_event_state3(host, 0, 1).is_ok()
+        && chain.net_event_playing(host, 0, 1).is_ok();
+    assert!(gate_opened, "{tag} 开跑站链应全过");
+    Ok(chain)
+}
+
+fn open_db() -> UnitObjDb {
+    let mut chain = war3::objdb::EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    UnitObjDb::load(&mut chain).expect("单位族装载")
+}
+
+fn open_families() -> war3::entity_store::DooFamilyBands {
+    let mut chain = war3::objdb::EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    war3::entity_store::DooFamilyBands::load(&mut chain).expect("族带装载")
+}
+
+/// 对象库 `umvs` 标准值的独立读（`melee_parity_e2e_b8::unit_move_speed` 同式；
+/// 不经运动链——对拍挂接面给链的速度）。脚本侧 `unit_id`＝大端四字，对象库行
+/// 键取其大端字节；字段键＝JASS 四字面量位型。
+fn unit_move_speed(db: &UnitObjDb, type_id: i32) -> Option<i32> {
+    let id = type_id.to_be_bytes();
+    match db.standard_field(&id, FIELD_UMVS) {
+        Ok(FieldValue::Int(v)) => Some(v),
+        _ => None,
+    }
+}
+
+type Picked = (EntityId, i32, f32, f32, i32);
+
+/// 玩家 `owner` 的首个可移动活性单位（句柄升序＝`units` 迭代序；umvs>0——
+/// 建筑为 0）。读的是车道单位记录与对象库，不经运动链。
+fn pick_player_unit(chain: &mut WorldEntryChain, db: &UnitObjDb, owner: i32) -> Option<Picked> {
+    let exec = chain.script_exec_mut().expect("车道在场");
+    let core = &exec.core;
+    let mut pick = None;
+    for (&handle, rec) in core.units() {
+        if rec.removed || rec.owner != owner {
+            continue;
+        }
+        let Some(speed) = unit_move_speed(db, rec.unit_id).filter(|v| *v > 0) else {
+            continue;
+        };
+        let Some(entity) = core.world_entity_of(handle) else {
+            continue;
+        };
+        pick = Some((entity, handle, rec.x, rec.y, speed));
+        break;
+    }
+    pick
+}
+
+/// 0x11 正式提交→出站缓冲→环回入链（E-0250 事实G wire 22B）。
+fn submit_move(chain: &mut WorldEntryChain, target: [f32; 2]) {
+    let receipt = chain
+        .submit_unit_order(
+            UnitOrder::point_order(ORDER_MOVE, target[0], target[1]),
+            &SendGateReadings::OPEN,
+        )
+        .expect("出站门放行");
+    assert_eq!(receipt.code, 0x000a_0011);
+    assert_eq!(receipt.payload.len(), 22, "E-0250 事实G wire=22B");
+    let record = chain.flush_outbox(0x1f, 0x42, 0, true).expect("非空缓冲");
+    assert_eq!(record.frame, 0x1f);
+}
+
+/// 走帧；每帧位置对拍「起点＋方向·速度·Δt」（Δt＝运动域世界帧时钟相对起步
+/// 时刻的增量；容差 2.0——`b8_motion_position_chain_real_map` 同口径），直到
+/// 到达并脱离。`first_frame`＝起始帧号（帧时间戳＝帧号×25ms；前面已走过的
+/// 帧不计入时间戳与时钟）。返回（步数，末帧号，最大偏差）。
+fn drive_to_arrival(
+    chain: &mut WorldEntryChain,
+    host: &mut WireHost,
+    first_frame: i32,
+    unit: u32,
+    start: [f32; 2],
+    speed: f32,
+    arrival: [f32; 2],
+    budget: usize,
+) -> (usize, i32, f32) {
+    let delta = [arrival[0] - start[0], arrival[1] - start[1]];
+    let dist = (delta[0] * delta[0] + delta[1] * delta[1]).sqrt();
+    let dir = [delta[0] / dist, delta[1] / dist];
+    // 运动域世界帧时钟相对起步时刻的增量（前面已走过的帧不计）。
+    let t0 = chain.unit_commands_ref().world_t();
+    let mut max_err = 0.0f32;
+    let mut last_t = 0.0f32;
+    let mut last_pos = start;
+    let mut frames = 0usize;
+    let mut arrived = false;
+    for i in 1..=budget {
+        let frame = first_frame + i as i32 - 1;
+        host.now_sec = frame as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(host, frame * FRAME_MS).expect("帧应过");
+        frames = i;
+        let t = chain.unit_commands_ref().world_t() - t0;
+        let p = chain.unit_position(unit).expect("位置单一源");
+        assert!(t >= last_t, "运动域世界帧时钟单调：t={t} last={last_t}");
+        last_t = t;
+        last_pos = p;
+        let landed = (p[0] - arrival[0]).abs() < 1e-2 && (p[1] - arrival[1]).abs() < 1e-2;
+        let detached = chain
+            .unit_commands_journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::ArrivalDetached { unit: u, .. } if *u == unit));
+        if landed && chain.unit_commands_ref().velocity(unit) == Some([0.0, 0.0]) && detached {
+            arrived = true;
+            break;
+        }
+        let expect = [start[0] + dir[0] * speed * t, start[1] + dir[1] * speed * t];
+        let err = ((p[0] - expect[0]).powi(2) + (p[1] - expect[1]).powi(2)).sqrt();
+        max_err = max_err.max(err);
+        assert!(
+            err < 2.0,
+            "i={i} t={t} p={p:?} expect={expect:?}（起点+方向·速度·Δt）"
+        );
+    }
+    assert!(
+        arrived,
+        "{budget} 帧内未到达：frames={frames} last_t={last_t} last_pos={last_pos:?} \
+         arrival={arrival:?} audit={:?}",
+        chain.motion_wire_audit()
+    );
+    (frames, first_frame + frames as i32 - 1, max_err)
+}
+
+fn has_row(journal: &[MotionChainRow], f: impl Fn(&MotionChainRow) -> bool) -> bool {
+    journal.iter().any(f)
+}
+
+/// 活性单位按（owner，类型四字）计数（日志用——世界单位集的构成）。
+fn unit_histogram(chain: &mut WorldEntryChain) -> Vec<((i32, String), usize)> {
+    let exec = chain.script_exec_mut().expect("车道在场");
+    let mut hist: std::collections::BTreeMap<(i32, String), usize> = Default::default();
+    for rec in exec.core.units().values() {
+        if rec.removed {
+            continue;
+        }
+        *hist
+            .entry((
+                rec.owner,
+                String::from_utf8_lossy(&rec.unit_id.to_be_bytes()).into_owned(),
+            ))
+            .or_default() += 1;
+    }
+    hist.into_iter().collect()
+}
+
+fn assert_counts_agree(tag: &str, a: &MotionWireAudit) {
+    eprintln!(
+        "{tag} audit:\n{}",
+        war3::world_runtime::motion_wire::audit_lines(a)
+    );
+    assert_eq!(
+        a.world_units, a.chain_units,
+        "{tag} 世界里单位数＝运动链里单位数"
+    );
+    assert_eq!(
+        a.world_movable, a.chain_movable,
+        "{tag} 世界里可移动单位数＝运动链里可移动单位数"
+    );
+    assert_eq!(a.foreign_in_chain, 0, "{tag} 链内无手工挂入行");
+}
+
+// ===== V-W1／V-W2：真图零手工挂接——入链、逐帧位移、占位钳制的到达 =====
+
+/// 真图 Booty Bay：开跑站后世界里每个单位都在运动链里（没人调挂接面）；
+/// 投递移动订单后单位逐帧位移并到达。
+///
+/// **地图域下界的占位行为**：`[Agile+0x6c/0x70]` 取值来源未证，产品缺省
+/// `(0,0)` 是占位、不是引擎值——Booty Bay 玩家 0 的起始单位全在负 x 区，
+/// 目标 `(sx+512, sy)` 的 x 为负，被占位下界钳到 0；到达点 `(0, sy−32)`
+/// （y 在界内，减地图域余量静态初值 32.0）。
+#[test]
+fn real_map_units_enter_chain_and_move_without_manual_attach() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty") else {
+        return;
+    };
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let db = open_db();
+    let families = open_families();
+    let mut chain = open_booty(&mut host, &map, "booty_wire", |chain| {
+        // 库侧输入供给站（game_client 同一站、同一时点：begin_world 之前）。
+        chain.assemble_prelude(&db, &families);
+    })
+    .expect("Booty Bay main 码 1、开跑站全过");
+    let _ = std::fs::remove_file(&map);
+
+    // V-W1：覆盖读数——世界单位集与运动链逐数相等；速度源已就位、零未解。
+    // 世界单位数钉值沿用 `melee_world_units_e0253.rs`：main 完整跑完后 71＝
+    // CreateAllUnits 59（war3map.j 预置中立单位）＋StartingUnits 12（玩家 0/1
+    // 各一主城＋五工人）；并以车道活性集计数作独立读数对拍。
+    let audit = chain.motion_wire_audit();
+    assert_counts_agree("booty_wire 开跑站", &audit);
+    eprintln!(
+        "booty_wire units by owner/type: {:?}",
+        unit_histogram(&mut chain)
+    );
+    assert_eq!(
+        audit.world_units, 71,
+        "Booty Bay main 后世界单位集（E-0253 钉值：CreateAllUnits 59＋StartingUnits 12）"
+    );
+    assert_eq!(
+        audit.totals.attached, audit.world_units,
+        "每个单位恰挂入一次"
+    );
+    assert!(audit.world_movable > 0, "世界里可移动单位非空");
+    assert!(audit.speed_source, "对象库速度表已供给");
+    assert_eq!(audit.speed_unresolved, 0);
+    assert!(!audit.domain_face, "域面缺席＝零修正");
+    assert_eq!(
+        audit.world_units,
+        chain.script_exec_mut().unwrap().core.world_unit_count(),
+        "世界单位集计数＝车道活性集计数（独立读数）"
+    );
+
+    // 审计两行：次行＝地图域下界占位。
+    let lines = chain.motion_wire_audit_lines();
+    let mut it = lines.lines();
+    let first = it.next().unwrap();
+    let second = it.next().unwrap();
+    assert!(it.next().is_none(), "恰两行：{lines}");
+    assert!(
+        first.contains(&format!(
+            "world_units={} world_movable={} chain_units={} chain_movable={}",
+            audit.world_units, audit.world_movable, audit.chain_units, audit.chain_movable
+        )),
+        "{first}"
+    );
+    assert!(audit.map_lo_placeholder);
+    assert_eq!(audit.map_lo, [0.0, 0.0], "占位＝产品缺省下界");
+    assert!(second.contains("map_lo=(0,0) 占位"), "{second}");
+    assert!(second.contains("负坐标目标被钳到 0"), "{second}");
+
+    // 单位取自车道记录与对象库（不经运动链）；挂接面给链的位置＝放置事实、
+    // 速度＝umvs、行未移除。
+    let (entity, _handle, sx, sy, speed) =
+        pick_player_unit(&mut chain, &db, 0).expect("Booty Bay 玩家 0 的可移动起始单位");
+    let unit = entity.get();
+    let speed = speed as f32;
+    eprintln!("booty_wire pick start=({sx}, {sy}) speed={speed}");
+    assert_eq!(
+        chain.unit_position(unit),
+        Some([sx, sy]),
+        "未调挂接面：位置单一源已可答＝放置事实"
+    );
+    let row = chain
+        .unit_commands_ref()
+        .unit_rows()
+        .find(|(u, _, _)| *u == unit)
+        .expect("单位已在运动链里");
+    assert_eq!(row.1, speed, "链内速度＝对象库 umvs");
+    assert!(!row.2, "未移除");
+    assert!(chain.select_entity(entity), "脚本单位可单选");
+
+    // V-W2：正式入口投递移动订单→逐帧位移→到达（占位钳制）→冻结。
+    let target = [sx + 512.0, sy];
+    assert!(
+        target[0] < 0.0 && target[1] > 0.0,
+        "场景前提：目标 x 落占位下界外"
+    );
+    submit_move(&mut chain, target);
+    // 占位：x 被缺省下界 0 钳；y 在界内减余量 32.0（E-0250 增补四 C1）。
+    let arrival = [0.0f32, sy - 32.0];
+    let (frames, end_frame, max_err) = drive_to_arrival(
+        &mut chain,
+        &mut host,
+        1,
+        unit,
+        [sx, sy],
+        speed,
+        arrival,
+        6000,
+    );
+    assert!(frames > 8, "位置链帧数={frames}");
+    assert!(max_err < 2.0, "逐帧最大偏差={max_err}");
+
+    // 到达后：位置冻结。
+    let frozen_at = end_frame;
+    for k in 1..=5i32 {
+        host.now_sec = (frozen_at + k) as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, (frozen_at + k) * FRAME_MS).ok();
+    }
+    let frozen = chain.unit_position(unit).expect("位置单一源");
+    assert!(
+        (frozen[0] - arrival[0]).abs() < 1e-2 && (frozen[1] - arrival[1]).abs() < 1e-2,
+        "到达后冻结：frozen={frozen:?} arrival={arrival:?}"
+    );
+
+    let journal = chain.unit_commands_journal();
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::Intake {
+            unit: u,
+            outcome: OrderIntake::Accepted,
+            ..
+        } if *u == unit
+    )));
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::LoaderApplied { unit: u, .. } if *u == unit
+    )));
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::DueTargetPrestep {
+            unit: u,
+            follow_up: Some(_),
+            ..
+        } if *u == unit
+    )));
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::ArrivalDetached { unit: u, .. } if *u == unit
+    )));
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::DueTargetUnclosed {
+            unit: u,
+            argc: KEY_FOLLOW_UP_EJP,
+            ..
+        } if *u == unit
+    )));
+    // 全程走完后覆盖读数不变（对账幂等：走动过的单位不被重挂回放置事实）。
+    let after = chain.motion_wire_audit();
+    assert_counts_agree("booty_wire 到达后", &after);
+    assert_eq!(
+        after.totals.attached, audit.totals.attached,
+        "无重挂：累计挂入不变"
+    );
+    eprintln!(
+        "booty_wire arrived: frames={frames} dist={:.1} speed={speed} max_err={max_err:.4} arrival={arrival:?}",
+        ((arrival[0] - sx).powi(2) + (arrival[1] - sy).powi(2)).sqrt()
+    );
+}
+
+// ===== V-W3：对局中创建／移除的单位跟随世界单位集 =====
+
+/// 自定义脚本（叠加真图会话）：`wire_spawn`＝具名运行站——造一个同站即移除的
+/// 单位、两个留存单位、起一个 0.5s 一次性 timer；`wire_tick`＝帧内回调——再造
+/// 一个单位并移除正在走动的 `gw_doomed`。
+const WIRE_SCRIPT: &str = r#"
+globals
+    unit gw_keep = null
+    unit gw_doomed = null
+    timer gw_timer = null
+endglobals
+
+function wire_tick takes nothing returns nothing
+    call CreateUnit(Player(0), 'hfoo', -5000.0, 500.0, 0.0)
+    call RemoveUnit(gw_doomed)
+endfunction
+
+function wire_spawn takes nothing returns nothing
+    local unit ephemeral = null
+    set ephemeral = CreateUnit(Player(1), 'hfoo', 100.0, 100.0, 0.0)
+    call RemoveUnit(ephemeral)
+    set gw_keep = CreateUnit(Player(0), 'hpea', -4096.0, 0.0, 0.0)
+    set gw_doomed = CreateUnit(Player(1), 'hfoo', 200.0, 300.0, 0.0)
+    set gw_timer = CreateTimer()
+    call TimerStart(gw_timer, 0.5, false, function wire_tick)
+endfunction
+"#;
+
+fn open_overlay(host: &mut WireHost, map_tmp: &Path, db: &UnitObjDb) -> WorldEntryChain {
+    let store = EffectiveStore::open(map_tmp, Some(WIRE_SCRIPT));
+    let unit = boot::load_script_unit(&store, "war3map.j").expect("叠加脚本三文件单元装载");
+    let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[
+            SourceFile {
+                name: "common.j",
+                text: &text(&unit.common_j),
+            },
+            SourceFile {
+                name: "blizzard.j",
+                text: &text(&unit.blizzard_j),
+            },
+            SourceFile {
+                name: "war3map.j",
+                text: &text(&unit.third),
+            },
+        ],
+        &opts,
+    )
+    .expect("叠加脚本全量编译");
+    let session = match game_session::LoadSession::new(map_tmp, LoadPolicy::default()).run() {
+        StartOutcome::Started(s) => s,
+        other => panic!("会话应成功，得 {other:?}"),
+    };
+    let mut chain = WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("车道装载");
+    chain.assemble_prelude(db, &open_families());
+    chain.register_tick_handlers();
+    chain
+        .begin_world(host, true, 0, 0)
+        .expect("world start 失败");
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+    assert!(
+        chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok()
+            && chain.net_event_state3(host, 0, 1).is_ok()
+            && chain.net_event_playing(host, 0, 1).is_ok(),
+        "开跑站链应全过"
+    );
+    chain
+}
+
+/// 单位在车道里的实体锚（按放置坐标找；`removed` 行一并搜——同站即移除的
+/// 单位只存在于已移除行）。
+fn entity_at(chain: &mut WorldEntryChain, x: f32, y: f32) -> Option<(EntityId, i32)> {
+    let exec = chain.script_exec_mut().expect("车道在场");
+    let core = &exec.core;
+    core.units()
+        .iter()
+        .find(|(_, rec)| rec.x == x && rec.y == y)
+        .and_then(|(&h, _)| core.world_entity_of(h).map(|e| (e, h)))
+}
+
+fn units_at(chain: &mut WorldEntryChain, x: f32, y: f32) -> usize {
+    chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .units()
+        .values()
+        .filter(|r| !r.removed && r.x == x && r.y == y)
+        .count()
+}
+
+/// 具名运行站与帧内回调站造／删的单位：进世界单位集即入运动链，移除即走
+/// E-0264 停单承载；同站创建即移除的单位从未入链。
+#[test]
+fn units_created_or_removed_during_game_follow_the_world_set() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_overlay") else {
+        return;
+    };
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let db = open_db();
+    let mut chain = open_overlay(&mut host, &map, &db);
+    let _ = std::fs::remove_file(&map);
+
+    // 站 0：开跑站后世界里零单位、链里零单位。
+    let a0 = chain.motion_wire_audit();
+    assert_counts_agree("overlay 开跑站", &a0);
+    assert_eq!((a0.world_units, a0.chain_units), (0, 0));
+
+    // 站 1：具名运行——单位落世界的同一站入链。
+    match chain.script_run_named("wire_spawn", false) {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => assert_eq!(exit.code, EXIT_COMPLETED, "wire_spawn 至完成"),
+        other => panic!("wire_spawn 异常：{other:?}"),
+    }
+    let a1 = chain.motion_wire_audit();
+    assert_counts_agree("overlay 具名运行后", &a1);
+    assert_eq!(a1.world_units, 2, "留存两个（同站即移除的不计）");
+    assert_eq!(a1.totals.attached, 2, "同站创建即移除的单位从未入链");
+    let (keep_id, _) = entity_at(&mut chain, -4096.0, 0.0).expect("gw_keep");
+    let (doomed_id, _) = entity_at(&mut chain, 200.0, 300.0).expect("gw_doomed");
+    let (ephemeral_id, _) = entity_at(&mut chain, 100.0, 100.0).expect("同站即移除单位的已移除行");
+    let keep = keep_id.get();
+    let doomed = doomed_id.get();
+    assert_eq!(chain.unit_position(keep), Some([-4096.0, 0.0]));
+    assert_eq!(chain.unit_position(doomed), Some([200.0, 300.0]));
+    assert!(
+        chain.unit_position(ephemeral_id.get()).is_none(),
+        "同站即移除＝从未入链"
+    );
+
+    // gw_doomed 走起来（正 x 目标，在占位下界内）；0.5s timer 到期前在途。
+    // 期望线＝起点→到达点（目标减地图域余量 32.0）。
+    let hfoo = i32::from_be_bytes(*b"hfoo");
+    let hfoo_speed = unit_move_speed(&db, hfoo)
+        .filter(|v| *v > 0)
+        .expect("hfoo umvs") as f32;
+    let doomed_start = [200.0f32, 300.0f32];
+    let doomed_arrival = [2000.0f32 - 32.0, 300.0f32 - 32.0];
+    let leg = [
+        doomed_arrival[0] - doomed_start[0],
+        doomed_arrival[1] - doomed_start[1],
+    ];
+    let leg_len = (leg[0] * leg[0] + leg[1] * leg[1]).sqrt();
+    let dir = [leg[0] / leg_len, leg[1] / leg_len];
+    assert!(chain.select_entity(doomed_id));
+    submit_move(&mut chain, [2000.0, 300.0]);
+    let mut tick_frame = None;
+    let mut pos_at_tick = None;
+    for i in 1..=80 {
+        host.now_sec = i as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, i * FRAME_MS).expect("帧应过");
+        if units_at(&mut chain, -5000.0, 500.0) == 1 {
+            tick_frame = Some(i);
+            pos_at_tick = chain.unit_position(doomed);
+            break;
+        }
+        // timer 到期前：gw_doomed 逐帧位移（起点＋方向·速度·t，容差 2.0）。
+        let t = chain.unit_commands_ref().world_t();
+        let p = chain.unit_position(doomed).expect("在途单位位置单一源");
+        let expect = [
+            doomed_start[0] + dir[0] * hfoo_speed * t,
+            doomed_start[1] + dir[1] * hfoo_speed * t,
+        ];
+        let err = ((p[0] - expect[0]).powi(2) + (p[1] - expect[1]).powi(2)).sqrt();
+        assert!(err < 2.0, "i={i} t={t} p={p:?} expect={expect:?}");
+    }
+    let tick_frame = tick_frame.expect("80 帧内 timer 回调应造出新单位");
+    let removed_at = pos_at_tick.expect("移除点");
+    eprintln!("overlay tick_frame={tick_frame} doomed_at_tick={removed_at:?}");
+    assert!(
+        removed_at[0] > doomed_start[0] + 1.0,
+        "移除前已在途：{removed_at:?}"
+    );
+    assert!(
+        removed_at[0] < doomed_arrival[0] - 1.0,
+        "移除发生在到达前：{removed_at:?}"
+    );
+
+    // 站 2：帧内回调——新单位入链；在途单位被移除→停单承载（速度清零、
+    // 位置冻结在移除点）。
+    let (new_id, _) = entity_at(&mut chain, -5000.0, 500.0).expect("帧内回调造出的单位");
+    assert_eq!(chain.unit_position(new_id.get()), Some([-5000.0, 500.0]));
+    assert_eq!(chain.unit_commands_ref().velocity(doomed), Some([0.0, 0.0]));
+    let a2 = chain.motion_wire_audit();
+    assert_counts_agree("overlay 回调后", &a2);
+    assert_eq!(a2.world_units, 2, "gw_keep＋帧内新单位");
+    assert_eq!(a2.totals.attached, 3);
+    assert_eq!(a2.totals.removed, 1);
+    let journal = chain.unit_commands_journal();
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::UnitRemoved { unit: u } if *u == doomed
+    )));
+    assert!(has_row(journal, |r| matches!(
+        r,
+        MotionChainRow::ResetStation { unit: u, .. } if *u == doomed
+    )));
+    assert!(
+        !has_row(journal, |r| matches!(
+            r,
+            MotionChainRow::ArrivalDetached { unit: u, .. } if *u == doomed
+        )),
+        "移除的单位不再到达"
+    );
+    for k in 1..=12 {
+        host.now_sec = (tick_frame + k) as f32 * FRAME_MS as f32 / 1000.0;
+        chain
+            .frame(&mut host, (tick_frame + k) * FRAME_MS)
+            .expect("帧应过");
+    }
+    assert_eq!(
+        chain.unit_position(doomed),
+        Some(removed_at),
+        "移除后位置冻结在移除点"
+    );
+    let a3 = chain.motion_wire_audit();
+    assert_counts_agree("overlay 再走 12 帧", &a3);
+    assert_eq!((a3.totals.attached, a3.totals.removed), (3, 1), "对账幂等");
+}
+
+// ===== 对象库供给晚于挂接：速度回填 =====
+
+/// `b8_open` 原式（不供给对象库）开到开跑站：单位照样入链，速度未解＝0、
+/// 订单接收门关（移动订单拒 `0xdd`）；对象库到位后同一站回填速度，未动过的
+/// 可移动单位换开门位形，随后同一订单入口可走。
+#[test]
+fn object_db_supplied_after_units_backfills_speed() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_late") else {
+        return;
+    };
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let mut chain =
+        open_booty(&mut host, &map, "booty_late", |_| {}).expect("Booty Bay main 码 1、开跑站全过");
+    let _ = std::fs::remove_file(&map);
+
+    // 速度源未供给：覆盖照常完整，速度全未解（可移动数读作 0）。
+    let a0 = chain.motion_wire_audit();
+    assert_counts_agree("booty_late 未供给对象库", &a0);
+    let n = a0.world_units;
+    assert_eq!(
+        n, 71,
+        "Booty Bay main 后世界单位集（E-0253 钉值：CreateAllUnits 59＋StartingUnits 12）"
+    );
+    assert!(!a0.speed_source);
+    assert_eq!(a0.speed_unresolved, n);
+    assert_eq!((a0.world_movable, a0.chain_movable), (0, 0));
+
+    let db = open_db();
+    let (entity, _handle, sx, sy, speed) =
+        pick_player_unit(&mut chain, &db, 0).expect("Booty Bay 玩家 0 的可移动起始单位");
+    let unit = entity.get();
+    assert!(chain.select_entity(entity));
+    // 门关：移动订单被拒（工程承载的保守位形），单位不动。
+    submit_move(&mut chain, [sx + 512.0, sy]);
+    for i in 1..=4 {
+        host.now_sec = i as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, i * FRAME_MS).expect("帧应过");
+    }
+    assert_eq!(chain.unit_position(unit), Some([sx, sy]), "门关：单位未动");
+    assert!(has_row(chain.unit_commands_journal(), |r| matches!(
+        r,
+        MotionChainRow::Intake {
+            unit: u,
+            outcome: OrderIntake::Rejected(code),
+            ..
+        } if *u == unit && *code == ORDER_REJECT_UNRECOGNIZED
+    )));
+
+    // 对象库到位：同一供给站回填。
+    chain.install_unit_object_db(&db);
+    let a1 = chain.motion_wire_audit();
+    assert_counts_agree("booty_late 供给对象库后", &a1);
+    assert!(a1.speed_source);
+    assert_eq!(a1.speed_unresolved, 0);
+    assert!(a1.world_movable > 0);
+    assert_eq!(a1.totals.speed_backfilled, n);
+    assert_eq!(a1.totals.attached, n, "回填不新增挂入");
+    assert_eq!(
+        chain
+            .unit_commands_ref()
+            .unit_rows()
+            .find(|(u, _, _)| *u == unit)
+            .map(|r| r.1),
+        Some(speed as f32),
+        "链内速度已回填＝umvs"
+    );
+
+    // 同一订单入口：现在可走——逐帧位移到占位钳制的到达点（前面「门关」段
+    // 已走 4 帧，帧号从 5 起）。
+    submit_move(&mut chain, [sx + 512.0, sy]);
+    let arrival = [0.0f32, sy - 32.0];
+    let (frames, _end_frame, max_err) = drive_to_arrival(
+        &mut chain,
+        &mut host,
+        5,
+        unit,
+        [sx, sy],
+        speed as f32,
+        arrival,
+        6000,
+    );
+    assert!(frames > 8, "位置链帧数={frames}");
+    assert!(max_err < 2.0, "逐帧最大偏差={max_err}");
+    eprintln!("booty_late arrived: frames={frames} max_err={max_err:.4} arrival={arrival:?}");
+}
+
+// ===== V-W4：入口零手工挂接回归锁 =====
+
+/// 递归收集 `src/bin` 下全部 Rust 源文件（路径，源码）。
+fn bin_sources() -> Vec<(PathBuf, String)> {
+    fn walk(dir: &Path, out: &mut Vec<(PathBuf, String)>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .expect("读 src/bin")
+            .map(|e| e.expect("目录项"))
+            .collect();
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().is_some_and(|x| x == "rs") {
+                let text = std::fs::read_to_string(&path).expect("读 bin 源文件");
+                out.push((path, text));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join("bin"),
+        &mut out,
+    );
+    out
+}
+
+/// 全部 bin 与本文件的源码不含手工挂接调用形（挂接只发生在
+/// `world_runtime::motion_wire` 的对账里）。调用形按片段拼出，本测试源码
+/// 自身不落完整字面。
+#[test]
+fn entries_never_call_manual_attach() {
+    let banned = [
+        [".attach", "_unit("].concat(),
+        [".set", "_motion_cells("].concat(),
+        [".set", "_motion_domain_face("].concat(),
+        [".set", "_unit_speed("].concat(),
+        [".remove", "_unit("].concat(),
+        [".set", "_cells("].concat(),
+    ];
+    let mut sources = bin_sources();
+    assert!(sources.len() >= 5, "bin 源文件数={}", sources.len());
+    sources.push((
+        PathBuf::from("tests/motion_wire_e0250.rs"),
+        include_str!("motion_wire_e0250.rs").to_string(),
+    ));
+    for banned in &banned {
+        for (path, src) in &sources {
+            assert!(
+                !src.contains(banned.as_str()),
+                "{} 含手工挂接调用形 {banned}",
+                path.display()
+            );
+        }
+    }
+}

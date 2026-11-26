@@ -138,6 +138,14 @@ pub mod motion_dispatch;
 /// FUN_6f6b6700→FUN_6f773bf0（五连 ÷2⁵ 缩放＋宿主原点减）×各门体。
 pub mod motion_supply;
 
+/// 运动链装配期挂接（E-0250 消费注记四「登记给整合窗」消费，2026-11-26 对局线
+/// 整合窗）——世界单位集（脚本序活性集，E-0253 U-B6 落世界站）成员对账入链
+/// [`motion_chain::UnitCommandRuntime`]：位置＝放置事实、速度＝对象库 `umvs`
+/// （E-0229／E-0250 事实C）、订单掩码与死亡旗＝工程承载、移除走 E-0264 停单
+/// 承载；地图域下界不填（缺省＝占位，审计行明示）。宿主面=
+/// `world_entry::WorldEntryChain`。
+pub mod motion_wire;
+
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
 /// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——
