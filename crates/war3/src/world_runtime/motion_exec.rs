@@ -1,87 +1,102 @@
-//! 运动执行核（E-0250 主班+增补一/二/三消费；纯消费零新取证，2026-11-17）。
+//! 运动执行核（E-0250 主班+增补一/二/三消费，2026-11-17；增补四落码契约
+//! C1..C10 消费，2026-11-26 B2 写码窗——证据=B1 取证班 R34）。
 //!
-//! 可执行转录链（asm 权威，`_dump/e0250-c3/c4/d1`）：
+//! 可执行转录链（asm 权威，`_dump/e0250-c3/c4/d1` 与
+//! `evidence/summaries/e0250e-bodies-asm.txt`）：
 //! 步进合成 [`step_compose`]（FUN_6f11ff20 全式）×施加体主序 [`apply_step`]
 //! （FUN_6f11fba0 自 e4f0(1,0,0) 起）×位置双域 [`MotionProvider`]（现行位=
 //! 锚/帧外插读 FUN_6f1095f0+对解 FUN_6f03ebf0+仿射写 FUN_6f10cb20）×重臂
 //! [`MotionQueue::re_arm`]（FUN_6f11dfc0）×到期推进 [`MotionQueue::walk`]
 //! （FUN_6f036fb0 walker）。软浮点全族=[`super::softfloat`]。
 //!
-//! **BSS 零镜像纪律**（E-0250 增补三【九】）：零元 DAT_6fbb81d4、步进门
-//! DAT_6fbc6a48、尾乘窗 DAT_6fbc6a4c、夹取减数 DAT_6fbb81d8 磁盘零≠运行期值
-//! ——一律经 [`MotionCells`] 显式供给，不入常量。
+//! **cell 供给（增补四 C1）**：七个 BSS 运行期 cell 各恰一处写站＝静态初始化
+//! 器 thunk（[`super::motion_values`]），[`MotionCells::default`]＝
+//! DLL_PROCESS_ATTACH 后的静态初值——产品缺省即引擎初值，不再依赖显式
+//! 供给；运行期若被改写（本档未证）仍可经 `set_cells` 覆盖。
+//!
+//! **增补四闭合面**：角度主臂（[`super::motion_angle::angle_of`]：门比 |v|、
+//! acos 核两表转录）；FLT_MAX 三连（[`super::motion_provider::MotionProvider::
+//! install_velocity`]：确定性写 provider +0x88/+0xc4/+0xc8）；ce30 全式
+//! （[`super::motion_provider::MotionProvider::accel_increment`]）；预步
+//! callee 与 vt+0x48 目标体（[`super::motion_dispatch`]）；重插臂与堆序
+//! （FUN_6f0364c0 转录，派发三态门不变）；provider 锚帧同步
+//! （[`MotionProvider::affine_write`] 尾＝FUN_6f10d7e0）。
 //!
 //! 未闭边界（结构化登记，不猜不吞）：
-//! - 角度主臂：FUN_6f1b6f70 门后 FUN_6f052db0 体未档 → [`AngleValue::Unclosed`]；
-//! - FLT_MAX 三连（FUN_6f10c690/6f11f460/6f11f480）：体未档 → 装位序 journal
-//!   [`ApplyStep::TrioUnclosed`]，不改 provider 状态（三连若触及
-//!   vel/pos 域=风险披露，非证）；
-//! - ce30（增量写第二原语）体未档：`vel += delta` 语义按两调用点实参构造
-//!   闭环（预步 {−v0x80,−v0x84} 清零 / 装位 {target−v} 到值）；
-//! - 预步 FUN_6f11f9d0 主体已入 [`apply_step`]（asm 直读：门=[comp+0x1c]
-//!   非空→再锚定+清零）；callee 6f11e060/6f1203a0 体未档（journal 承载）；
-//! - 派发目标：037190 `[obj vt+0x48]` 调用体=0xd019c 到期链（供给层缺口，
-//!   见 [`dispatch_outcome`]）；FUN_6f036530 重插臂体未档；
-//!   堆弹核 FUN_6f0321e0/入队 sift-up FUN_6f032700 体未档（序=(due,serial)
-//!   模型级）；泵三 walker（0325c0/032600/0325e0）与 036fb0 体级同一性=
-//!   E-0231 四族同形注记级；
-//! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行。
+//! - ce30 超限缩放支：`FUN_6f10c3c0` 内调 `FUN_6f054380` 体不在库→
+//!   [`super::motion_provider::AccelOutcome::ScaleToCapUnclosed`]（cap=FLT_MAX
+//!   时对有限速度不可达）；
+//! - `'e~jp'` 后续请求条目到期的消费站：vt+0x48 第二支把 `[entry+0x1c]`
+//!   （fourCC 值）当对象指针，对合未证→
+//!   [`super::motion_dispatch::Vt48Outcome::ArgObjectUnclosed`]；
+//! - 类型 #1 时同步 0x6f034fd0／堆弹核 0x6f0320d0 逐句未做（弹环与时同步
+//!   现行转录自类型 #2 的 0x6f0351a0／0x6f035010；四 walker、四弹环归一化
+//!   零差异=增补四事实W 直证）；
+//! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行；
+//! - 时钟头 mgr+0x14／+0x68 在产品以绝对时间单钟承载（E-0284 G11 单队列
+//!   注记同源）；comp+0x14 bit31 置位的 AsyncIdle 域不建模。
 
+use super::motion_values::{FLUSH_EPS_BITS, SNAP_EPS_BITS, WALKER_TOL_BITS};
 use super::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_rcp, soft_sqrt, soft_sub};
 
-// ===== 常量锚（E-0250 增补三【九】read_bytes 钉值） =====
+// ===== 常量锚（E-0250 增补三【九】read_bytes 钉值；增补四 C2 位型勘正） =====
 
-/// 外插 flush 阈 DAT_6fb59394（位型 0x38d1b717≈1e-4）；重臂下限同 cell。
-const FLUSH_EPS: f32 = 1.0e-4;
-/// 吸附阈 DAT_6fb59398（位型 0x3a83126f=9.7656e-4）。
-const SNAP_EPS: f32 = 9.765_6e-4;
-/// walker 冲零容差 DAT_6fb59470（位型 0x3556bf95≈2.133e-6）。
-const WALKER_TOL: f32 = 2.133e-6;
-/// FLT_MAX DAT_6fb59478（0x7f7fffff）——速度装位三连实参钉值。
-const FLT_MAX_BITS: u32 = 0x7f7f_ffff;
-/// 角度门比较数（位型域比较，0x3727c5ac）。
-const ANGLE_GATE_BITS: u32 = 0x3727_c5ac;
+/// 外插 flush 阈 DAT_6fb59394（位型 0x38D1B717≈1e-4）；重臂下限同 cell。
+pub const FLUSH_EPS: f32 = f32::from_bits(FLUSH_EPS_BITS);
+/// 吸附阈 DAT_6fb59398（位型 0x3A83126F＝0.00100000005；增补四 C2）。
+const SNAP_EPS: f32 = f32::from_bits(SNAP_EPS_BITS);
+/// walker 冲零容差 DAT_6fb59470（位型 0x3556BF95＝8.00000009e-07；增补四 C2）。
+const WALKER_TOL: f32 = f32::from_bits(WALKER_TOL_BITS);
 /// 重入队旗（dfc0 旧条目 |=0x10000）。
 const REARM_OLD_FLAG: u32 = 0x1_0000;
 /// 到期条目旗（池化节点 entry+0x10=0x20000）。
 const ENTRY_FLAG: u32 = 0x2_0000;
 
-// ===== BSS 零镜像 cell 组（运行期值=显式供给） =====
+// ===== BSS 零镜像 cell 组（静态初值=增补四事实U 写站 thunk；运行期可显式覆盖） =====
 
-/// BSS 零镜像 cell 组（磁盘零≠运行期值；E-0250 增补三【九】留界五处之四，
-/// 第五处 DAT_6fbb8238=地图域钳制界属 0xd019c 供给层；另加泵步长
-/// DAT_6fbb82d4=刀2 补列）。
+/// BSS 运行期 cell 组（E-0250 增补四事实U：写站＝.text 静态初始化器 thunk，
+/// 由 `MSVCR120!_initterm` 在 DLL_PROCESS_ATTACH 时调用——磁盘零≠运行期
+/// 值）。[`Default`]＝静态初值位型；调用方按运行期域经 `set_cells` 覆盖。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MotionCells {
-    /// DAT_6fbb81d4 零元 cell（步进门 1/零臂输出/冲零/walker 五处同用）。
+    /// DAT_6fbb81d4 零元 cell（步进门 1/零臂输出/冲零/walker 五处同用）；
+    /// thunk 0x6f001a30 `Float(0)`。
     pub zero_cell: f32,
-    /// DAT_6fbc6a48 步进门 2 乘子（「本 tick 可达」量纲候选）。
+    /// DAT_6fbc6a48 步进门 2 乘子；thunk 0x6f004650 `软除(1,100)`＝
+    /// 0x3C23D70B（比 IEEE 0.01f 高 1 ulp）。
     pub step_gate: f32,
-    /// DAT_6fbc6a4c 尾乘窗（OUT_A 两输出式的 t=D6a4c·p5）。
+    /// DAT_6fbc6a4c 尾乘窗（OUT_A 两输出式的 t=D6a4c·p5）；thunk 0x6f004690
+    /// `Float(−4)`。
     pub tail_window: f32,
-    /// DAT_6fbb81d8 夹取减数（cap=[queue+0x48]−D81d8；兼线扫步长）。
+    /// DAT_6fbb81d8 夹取减数（cap=[queue+0x48]−D81d8；兼线扫步长）；thunk
+    /// 0x6f001b30 `Float(1)`。
     pub cap_subtrahend: f32,
-    /// DAT_6fbb82d4 泵步长（到期批处理快环量子；运行期值显式供给）。
+    /// DAT_6fbb82d4 泵步长（到期批处理快环量子）；thunk 0x6f001e20
+    /// `Float(299)`。
     pub quantum: f32,
 }
 
 impl Default for MotionCells {
-    /// 显式供给面（默认 0 仅为构造便利；调用方须按运行期域给值）。
+    /// 七 cell 静态初值（C1）：位型出自各自初始化器 thunk 的写入值。
     fn default() -> Self {
         Self {
-            zero_cell: 0.0,
-            step_gate: 0.0,
-            tail_window: 0.0,
-            cap_subtrahend: 0.0,
-            quantum: 0.0,
+            zero_cell: f32::from_bits(super::motion_values::CELL_ZERO_CELL_BITS),
+            step_gate: f32::from_bits(super::motion_values::CELL_STEP_GATE_BITS),
+            tail_window: f32::from_bits(super::motion_values::CELL_TAIL_WINDOW_BITS),
+            cap_subtrahend: f32::from_bits(super::motion_values::CELL_CAP_SUBTRAHEND_BITS),
+            quantum: f32::from_bits(super::motion_values::CELL_QUANTUM_BITS),
         }
     }
 }
 
 // ===== 位置双域（事实R：现行位=锚/帧外插读，非直存） =====
 
-/// 时钟节点（FUN_6f1095f0 域：node+0x40/+0x44/+0x48={锚 x,锚帧 u32,速率}；
-/// 装配方沿留⑲——显式输入）。
+/// 时钟头快照（FUN_6f1095f0 域：head+0x40/+0x44/+0x48={last,帧计数,速率}）。
+///
+/// 增补四事实Y.7：仿射写尾 FUN_6f10d7e0 把 `{head.last, head.frame}` 拷入
+/// provider 锚/帧（[`MotionProvider::affine_write`]）——本类型即该拷贝的源
+/// 快照。head 由 `[prov+0x14]` bit31 选 mgr+0x68／mgr+0x14；产品单钟承载：
+/// last＝绝对时刻、帧计数恒 0、速率（head+0x48）未建模。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ClockNode {
     /// node+0x40 锚 x（f32）。
@@ -108,6 +123,22 @@ pub struct MotionProvider {
     pub vel: [f32; 2],
     /// 写序 journal（每次 cb20 一行；派发对/通知=journal 承载）。
     pub writes: Vec<ProviderWrite>,
+    /// `[prov+0x88]` 速度上限（FUN_6f10c690 写；ce30 超限缩放与节点 bit29
+    /// 的依据）。构造初值未证——产品以 0 位型承载（建模流内首个 ce30 之前
+    /// 必经三连写入）。
+    pub cap_88: f32,
+    /// `[prov+0xc4]` 上限域（FUN_6f11f460 写，this=provider；增补四 C5）。
+    pub lim_c4: f32,
+    /// `[prov+0xc8]` 上限域（FUN_6f11f480 写，this=provider；增补四 C5）。
+    pub lim_c8: f32,
+    /// `[[prov+0x98]+0x40]` 节点旗（ce30 按 cap 置/清 bit29）。
+    pub node_flags_40: u32,
+    /// `[prov+0x30]` 监听者对象在否（FUN_6f1204b0 的通知门）。
+    pub listener_present: bool,
+    /// `prov->vt[0x50]()` 通知计数（ce30 flag≠0 支）。
+    pub vt50_notify_count: u32,
+    /// `[[prov+0x30]->vt[0x20]](&记录)` 监听者通知计数（FUN_6f1204b0）。
+    pub listener_notify_count: u32,
 }
 
 /// 一次仿射写（FUN_6f10cb20 序 + 派发对；bf00 加通知位）。
@@ -134,6 +165,13 @@ impl MotionProvider {
             pos,
             vel,
             writes: Vec::new(),
+            cap_88: 0.0,
+            lim_c4: 0.0,
+            lim_c8: 0.0,
+            node_flags_40: 0,
+            listener_present: false,
+            vt50_notify_count: 0,
+            listener_notify_count: 0,
         }
     }
 
@@ -165,8 +203,10 @@ impl MotionProvider {
     }
 
     /// 仿射写（FUN_6f10cb20 全式）：syn 重读→`pos += vel·syn + delta`（软乘
-    /// 软加×2）→派发对（FUN_6f10cc20/cce0 经 d7e0；体未档→journal 承载零
-    /// 状态效果，锚/帧写方沿留⑲）。`notified`=bf00 的 vt 槽21 通知位。
+    /// 软加×2）→**锚帧同步**（C10：0x6f10cbbd `FUN_6f10d7e0(prov)`＝
+    /// `prov+0x70:=head.last、prov+0x74:=head.frame`，head＝时钟头快照
+    /// `node`）→派发对（FUN_6f10cc20/cce0 经 d7e0；体未档→journal 承载零
+    /// 状态效果）。`notified`=bf00 的 vt 槽21 通知位。
     pub fn affine_write(
         &mut self,
         delta: [f32; 2],
@@ -188,20 +228,10 @@ impl MotionProvider {
             delta,
             notified,
         });
+        // FUN_6f10d7e0→FUN_6f108e40：*a=[head+0x40]（last）、*f=[head+0x44]（帧）。
+        self.anchor = node.anchor;
+        self.frame = node.anchor_frame;
         self.pos
-    }
-
-    /// 速度装位尾段（FUN_6f120320 转录面）：三连未档（journal 标记由
-    /// [`apply_step`] 记）→`delta={vel.x−prov.vel.x, vel.y−prov.vel.y}`（软
-    /// 减×2）→bf30=cb20({0,0}) 先漂移+ce30 增量 `prov.vel += delta`（语义=
-    /// 两调用点实参构造闭环；flag=1 挂 ce30 段——漂移行不带通知位）。
-    pub fn install_velocity(&mut self, vel: [f32; 2], node: &ClockNode, cells: &MotionCells) {
-        self.affine_write([cells.zero_cell, cells.zero_cell], node, cells, false);
-        let delta = [soft_sub(vel[0], self.vel[0]), soft_sub(vel[1], self.vel[1])];
-        self.vel = [
-            soft_add(self.vel[0], delta[0]),
-            soft_add(self.vel[1], delta[1]),
-        ];
     }
 }
 
@@ -275,39 +305,36 @@ pub fn clamp_step(out_c: f32, queue_next_due: f32, cells: &MotionCells, p4: f32)
     t
 }
 
-// ===== 角度（FUN_6f1b6f70 门面；主臂体未档） =====
+// ===== 到期队列与重臂（事实P/walker；增补四事实W 条目布局） =====
 
-/// comp+0x5c 角度槽：门 `|v²|>0x3727c5ac`（位域幅值比较）过→主臂
-/// FUN_6f052db0 体未档；不过→零元。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum AngleValue {
-    /// 零元 cell 值。
-    ZeroCell,
-    /// 主臂未档（结构化登记，不猜值）。
-    Unclosed,
+/// 条目的 comp 指针槽（FUN_6f11e410 入队时由调用方体决定存入 comp+0x1c
+/// 还是 comp+0x20；产品=条目身份标签）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntrySlot {
+    /// 定时条目（FUN_6f11dfc0 存 `[comp+0x1c]`；fba0 重臂）。
+    Timer,
+    /// 后续请求条目（FUN_6f11df40 存 `[comp+0x20]`；FUN_6f1203a0 惰建，键 'e~jp'）。
+    Sched,
 }
 
-fn angle_of(v2: f32) -> AngleValue {
-    if v2.to_bits() & 0x7fff_ffff > ANGLE_GATE_BITS {
-        AngleValue::Unclosed
-    } else {
-        AngleValue::ZeroCell
-    }
-}
-
-// ===== 到期队列与重臂（事实P/walker） =====
-
-/// 到期条目（池化节点 entry：键=float due、+0x10 旗、+0x18 comp）。
+/// 到期条目（池化节点 entry，基=节点+4：键=float due、+0x08 t′、+0x10 旗、
+/// +0x14 序号、+0x18 comp、+0x1c argC——增补四事实W）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct QueueEntry {
     /// 键=float due（[queue+0x40]+t′）。
     pub due: f32,
-    /// 入队序（[queue+0x50] serial++）。
+    /// t′（重插间隔；重插臂 `due′=last+t′`）。
+    pub interval: f32,
+    /// 入队序（[queue+0x50] serial++；平键裁决；产品=条目身份）。
     pub serial: u32,
     /// 目标 comp（entry+0x18）。
     pub comp: u32,
+    /// argC（entry+0x1c；定时条目=0、后续请求条目=fourCC 键）。
+    pub argc: u32,
     /// 旗（新=0x20000；重臂旧条目 |=0x10000；弹出清 0x20000）。
     pub flags: u32,
+    /// comp 侧指针槽（+0x1c／+0x20）。
+    pub slot: EntrySlot,
 }
 
 /// 到期队列（walker 域：+0x40 last/+0x44 帧计数/+0x48 顶 due/+0x4c 旗
@@ -365,18 +392,36 @@ impl MotionQueue {
     /// 异源/越界=池节点语义零效果）。
     pub fn re_arm(&mut self, old_entry: Option<usize>, comp: u32, t: f32) -> usize {
         if let Some(i) = old_entry {
-            if i < self.entries.len() && self.entries[i].comp == comp {
-                self.entries[i].flags |= REARM_OLD_FLAG;
+            if let Some(e) = self.entries.get_mut(i) {
+                if e.comp == comp {
+                    e.flags |= REARM_OLD_FLAG;
+                }
             }
         }
+        self.enqueue(comp, t, 0, EntrySlot::Timer).0
+    }
+
+    /// FUN_6f11dfc0／6f11df40 公共尾（FUN_6f11e410 池化插入）：`t′=max(t,
+    /// 1e-4)`（COMISS/CMOVA 正向式，NaN 照传）→`serial++`→`due=软加(last,t′)`→
+    /// 入堆（FUN_6f032700；产品=按 (due,serial) 有序 Vec）。返回 (下标, serial)。
+    pub(crate) fn enqueue(
+        &mut self,
+        comp: u32,
+        t: f32,
+        argc: u32,
+        slot: EntrySlot,
+    ) -> (usize, u32) {
         let t_prime = if FLUSH_EPS > t { FLUSH_EPS } else { t };
         self.serial = self.serial.wrapping_add(1);
         let due = soft_add(self.last, t_prime);
         let entry = QueueEntry {
             due,
+            interval: t_prime,
             serial: self.serial,
             comp,
+            argc,
             flags: ENTRY_FLAG,
+            slot,
         };
         let idx = self
             .entries
@@ -385,7 +430,7 @@ impl MotionQueue {
         if due < self.next_due {
             self.next_due = due;
         }
-        idx
+        (idx, self.serial)
     }
 
     /// walker 推进（FUN_6f036fb0 全式 + FUN_6f0351a0 弹环 + FUN_6f035010
@@ -433,32 +478,33 @@ impl MotionQueue {
     }
 }
 
-// ===== 派发门（FUN_6f037190）与到期批处理泵（FUN_6f02eef0） =====
+// ===== 派发门（FUN_6f037140／037190 同模板）与到期批处理泵（FUN_6f02eef0） =====
 
-/// 弹出条目的派发结局（FUN_6f037190 门模型）。
+/// 弹出条目的派发结局（FUN_6f037140 门模型；`037190≡037140` 零差异——
+/// 增补四事实W）。
 ///
-/// 序（.c 直读）：`flags bit16`（u16@entry+0x12 低序位=+0x10 dword bit16）
-/// **清**→`[obj vt+0x48]` 派发（=0xd019c 到期链入口；目标体未档）；派发后
-/// `bit0 置∧bit16 清`→FUN_6f036530 重插臂（体未档）**且不池归还**，否则池
-/// 归还；bit16 置→不派发直接池归还。运动条目（bit0 恒 0）=派发+池归还；
-/// 重臂旧条目 |=0x10000（bit16）=**派发抑制**。
+/// 序（asm 直读）：`movzx eax,word[entry+0x12]; not; test al,1`＝**bit16 清**
+/// →`obj->vt[0x48](entry)`（目标体＝[`super::motion_dispatch::vt48_dispatch`]）；
+/// 派发后 `bit0 置∧bit16 清`→重插臂（类型 #1＝FUN_6f0364c0，
+/// [`MotionQueue::reinsert_364c0`]）**且不池归还**；否则池归还；bit16 置→
+/// 不派发直接池归还。运动定时条目（bit0 恒 0）=派发+池归还；重臂/预步旧
+/// 条目 `|=0x10000`（bit16）=**派发抑制**。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispatchOutcome {
-    /// bit16 清∧bit0 清：vt 槽48 派发+池归还（运动条目恒此路）。
+    /// bit16 清∧bit0 清：vt 槽48 派发+池归还（运动定时条目恒此路）。
     Fired,
-    /// bit16 清∧bit0 置：派发+FUN_6f036530 重插臂（体未档=结构化登记，
-    /// 不池归还）。
-    FiredReinsertUnclosed,
-    /// bit16 置（重臂旧条目）：不派发，池归还。
+    /// bit16 清∧bit0 置：派发+重插臂 FUN_6f0364c0（`due′=last+t′`），不池归还。
+    FiredReinsert,
+    /// bit16 置（重臂/预步旧条目）：不派发，池归还。
     SuppressedOld,
 }
 
-/// 派发门分类（FUN_6f037190 头部门；vt 槽 48 目标体未档=0xd019c 链）。
+/// 派发门分类（FUN_6f037140／FUN_6f037190 头部门同式）。
 pub fn dispatch_outcome(e: &QueueEntry) -> DispatchOutcome {
     if e.flags & REARM_OLD_FLAG != 0 {
         DispatchOutcome::SuppressedOld
     } else if e.flags & 1 != 0 {
-        DispatchOutcome::FiredReinsertUnclosed
+        DispatchOutcome::FiredReinsert
     } else {
         DispatchOutcome::Fired
     }
@@ -518,17 +564,18 @@ pub fn pump_due_batches(
 
 // ===== 施加体主序（FUN_6f11fba0 自 e4f0(1,0,0) 起） =====
 
-/// 运动组件槽位（comp：+0x30 旗/+0x38 OUT_A/+0x40 镜像/+0x48·4c z 域/
-/// +0x50 OUT_B/+0x58 |v|/+0x5c 角度/+0x60·64 快照/+0x74·78 镜像/+0x1c 队条目）。
+/// 运动组件 `NIpse::CBhPoProjectile` 槽位（增补四事实V 字段表：+0x30 旗/
+/// +0x38 OUT_A/+0x40 镜像/+0x48·4c z 域/+0x50 OUT_B/+0x58 |v|/+0x5c 角度/
+/// +0x60·64 快照/+0x74·78 镜像/+0x1c·0x20 两指针槽）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MotionComp {
-    /// +0x30 旗（bit1=e4f0 位）。
+    /// +0x30 旗（bit0=有效、bit1=e4f0 位、bit18=复位标）。
     pub state_30: u32,
     /// +0x38/+0x3c OUT_A 两输出式。
     pub out_a: [f32; 2],
     /// +0x40/+0x44 现位镜像（施加体每轮自对解重写）。
     pub cur_mirror: [f32; 2],
-    /// +0x48（*p1 写槽；z 基域——p1 业务名沿留⑯）。
+    /// +0x48（*p1 写槽；z 域——p1 业务名沿留⑯）。
     pub z_basis: f32,
     /// +0x4c（p3[2] 写槽）。
     pub z_target: f32,
@@ -536,23 +583,28 @@ pub struct MotionComp {
     pub out_b: [f32; 2],
     /// +0x58 |v|。
     pub v_magnitude: f32,
-    /// +0x5c 角度（主臂未档）。
-    pub angle: AngleValue,
+    /// +0x5c 角度（增补四 C3：[`super::motion_angle::angle_of`] 数值槽，
+    /// ∈[0,2π)，门不过=零元）。
+    pub angle: f32,
     /// +0x60/+0x64 快照槽（queue.last/queue.+0x44）。
     pub snap_slots: [f32; 2],
     /// +0x74 speed 镜像。
     pub speed_mirror: f32,
     /// +0x78 *p4 镜像。
     pub p4_mirror: f32,
-    /// +0x1c 队条目下标（comp 承载位）。
-    pub queue_entry: Option<usize>,
+    /// +0x1c 定时条目指针槽（FUN_6f11dfc0 存；产品=条目 serial 身份，None=0）。
+    pub timer_entry: Option<u32>,
     /// +0x68/+0x6c 当前锚对（E-0284 G2：fde0 步进尾段 p3 锚写——
-    /// Some({+0x14,+0x18})→位对直写；p3==0→双槽 0xFFFFFFFF（NaN 位型
+    /// Some{+0x14,+0x18}→位对直写；p3==0→双槽 0xFFFFFFFF（NaN 位型
     /// 无效锚）。位对承载（消费侧 from_bits）。
     pub anchor_current: [u32; 2],
-    /// +0x20 排程链（E-0284 G4b：FUN_6f1203a0 门域——==0 未挂→
-    /// FUN_6f11df40(zero_cell, 0x706a7e65) 惰建重臂）。
-    pub sched_link: u32,
+    /// +0x20 后续请求条目指针槽（FUN_6f11df40 存；FUN_6f1203a0 门
+    /// `==0` 惰建——键 'e~jp'；到期消费站未证）。产品=条目 serial 身份。
+    pub sched_entry: Option<u32>,
+    /// +0xc 基类字（CPrBehavior 构造清零；FUN_6f1204b0 监听者记录读；写方未取）。
+    pub word_c: u32,
+    /// +0x10 基类字（同上）。
+    pub word_10: u32,
 }
 
 impl Default for MotionComp {
@@ -565,13 +617,15 @@ impl Default for MotionComp {
             z_target: 0.0,
             out_b: [0.0; 2],
             v_magnitude: 0.0,
-            angle: AngleValue::ZeroCell,
+            angle: 0.0,
             snap_slots: [0.0; 2],
             speed_mirror: 0.0,
             p4_mirror: 0.0,
-            queue_entry: None,
+            timer_entry: None,
             anchor_current: [0; 2],
-            sched_link: 0,
+            sched_entry: None,
+            word_c: 0,
+            word_10: 0,
         }
     }
 }
@@ -585,7 +639,7 @@ pub struct ApplyArgs {
     pub speed: f32,
     /// p3 三元组 {t0,t1,t2}。
     pub target: [f32; 3],
-    /// *p4（BSS 8240 运行期值；夹取第二成员）。
+    /// *p4（BSS DAT_6fbb8240 运行期值；夹取第二成员——静态初值 60.0）。
     pub p4: f32,
     /// *p5（下单域 param_5；尾乘窗乘子源）。
     pub p5: f32,
@@ -596,14 +650,19 @@ pub struct ApplyArgs {
 /// 施加序 journal 步（审计带；未闭体=显式行）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApplyStep {
-    /// 预步（fba0 头 `CALL 6f11f9d0`；门=[comp+0x1c] 队条目非空）：
-    /// bf30({−vy,−vx},1)=cb20({0,0}) 再锚定（base+=vel·syn）+ce30 增量
-    /// 速度清零（asm_6f11f9d0 主体直读；callee 6f11e060/6f1203a0 体未档）。
-    /// 首施加（装载时 comp+0x1c 空）跳过。
-    PreStep { base: [f32; 2] },
+    /// 预步（fba0 头 `CALL 6f11f9d0`；门=[comp+0x1c] 队条目非空）：摘链＋
+    /// （复位标时 `e4f0(1,0,0)`）＋再锚定（base+=vel·syn）＋速度清零
+    /// （`bf30({−vx,−vy},1)`）＋惰建后续请求（`FUN_6f1203a0`）。首施加
+    /// （装载时 comp+0x1c 空）跳过。
+    PreStep {
+        /// 再锚定基点（provider 在场时）。
+        base: Option<[f32; 2]>,
+        /// 新建的后续请求条目 serial。
+        follow_up: Option<u32>,
+    },
     /// e4f0 置位（+0x30|=2）。
     StateOn,
-    /// e4f0 清位（+0x30&=~2；p1=0 支）。
+    /// e4f0 清位（+0x30&=~2；on==0 支）。
     StateOff,
     /// 步进合成零臂触发。
     StepZeroArm,
@@ -613,10 +672,16 @@ pub enum ApplyStep {
     Snapshot([f32; 2]),
     /// 重臂（due/serial）。
     ReArmed { due: f32, serial: u32 },
-    /// 速度装位三连（FUN_6f10c690/6f11f460/6f11f480 体未档；不改状态）。
-    TrioUnclosed { arg_bits: u32 },
+    /// 速度装位三连（增补四 C5 确定性写：`[prov+0x88]`／`[prov+0xc4]`／
+    /// `[prov+0xc8]`←实参；三槽同为 FLT_MAX 位型 0x7F7FFFFF）。
+    LimitsInstalled { cap: u32, c4: u32, c8: u32 },
+    /// 6c690 的 `|v|>cap` 支（零增量 `bf30({零元,零元},0)`：速度不变，ce30
+    /// 随后入缩放未闭支；cap=FLT_MAX 时对有限速度不触发）。
+    CapExceeded,
     /// 速度装位尾段完成（vel 新值）。
     VelocityInstalled([f32; 2]),
+    /// ce30 flag≠0 支的 `prov->vt[0x50]()` 通知。
+    VelocityNotify,
 }
 
 /// 施加体主序结果。
@@ -635,11 +700,13 @@ pub struct ApplyOutcome {
 
 /// 施加体主序（FUN_6f11fba0 含头段预步 6f11f9d0）。
 ///
-/// 全序：**预步**（门=[comp+0x1c] 非空：再锚定+速度清零）→e4f0(1,0,0)→
-/// speed/p4 镜像→syn 读+对解→镜像/槽写→三槽软减→
-/// [`step_compose`]→[`clamp_step`]→|v|/角度→吸附臂（`SNAP_EPS>|v|−zero|`
-/// JBE 正向式）→快照→[`MotionQueue::re_arm`]（夹取 t）→速度装位→
-/// e4f0(0,1,1)。
+/// 全序：**预步**（门=[comp+0x1c] 非空：[`super::motion_dispatch::prestep_f9d0`]
+/// →摘链＋再锚定＋速度清零＋惰建后续请求）→e4f0(1,0,0)→speed/p4 镜像→
+/// syn 读+对解→镜像/槽写→三槽软减→[`step_compose`]→[`clamp_step`]→
+/// |v|/角度（[`super::motion_angle::angle_of`]）→吸附臂（`SNAP_EPS>|v|−zero|`
+/// JBE 正向式）→快照→重臂 [`super::motion_dispatch::MotionQueue::re_arm_timer`]
+/// （夹取 t）→速度装位（[`super::motion_provider::MotionProvider::install_velocity`]：
+/// 三连＋bf30）→e4f0(0,1,1)。
 pub fn apply_step(
     comp: &mut MotionComp,
     prov: &mut MotionProvider,
@@ -648,16 +715,19 @@ pub fn apply_step(
     args: &ApplyArgs,
     cells: &MotionCells,
 ) -> ApplyOutcome {
+    use super::motion_angle::angle_of;
+    use super::motion_dispatch::{prestep_f9d0, state_4f0};
+
     let mut journal = Vec::new();
-    // 预步（asm_6f11f9d0）：门=[comp+0x1c] 队条目非空（首施加空=跳过）→
-    // bf30({−vy,−vx},1)：cb20({0,0}) 再锚定（base+=vel·syn）+vel 清零。
-    if comp.queue_entry.is_some() {
-        let base = prov.affine_write([0.0, 0.0], node, cells, false);
-        let d = [soft_sub(0.0, prov.vel[0]), soft_sub(0.0, prov.vel[1])];
-        prov.vel = [soft_add(prov.vel[0], d[0]), soft_add(prov.vel[1], d[1])];
-        journal.push(ApplyStep::PreStep { base });
+    // 预步（fba0 头无条件 CALL；门在体内=[comp+0x1c]≠0）。
+    let pre = prestep_f9d0(args.comp_id, comp, Some(prov), queue, node, cells);
+    if pre.ran {
+        journal.push(ApplyStep::PreStep {
+            base: pre.accel.map(|(_, base)| base),
+            follow_up: pre.follow_up_created,
+        });
     }
-    comp.state_30 |= 2;
+    state_4f0(comp, true, false, false, queue); // FUN_6f11e4f0(comp,1,0,0)
     journal.push(ApplyStep::StateOn);
     comp.speed_mirror = args.speed;
     comp.p4_mirror = args.p4;
@@ -685,7 +755,13 @@ pub fn apply_step(
         soft_mul(comp.out_b[1], comp.out_b[1]),
     );
     comp.v_magnitude = soft_sqrt(v2);
-    comp.angle = angle_of(v2);
+    // fba0 0x6f11fcc6..0x6f11fd16：门比 |v|（非 v²）；out 写 comp+0x5c。
+    comp.angle = angle_of(
+        comp.out_b[0],
+        comp.out_b[1],
+        comp.v_magnitude,
+        cells.zero_cell,
+    );
 
     let diff = soft_sub(comp.v_magnitude, cells.zero_cell);
     let mut snapped = false;
@@ -708,22 +784,28 @@ pub fn apply_step(
     comp.snap_slots = snap;
     journal.push(ApplyStep::Snapshot(snap));
 
-    let old = comp.queue_entry;
-    let idx = queue.re_arm(old, args.comp_id, clamped_t);
-    comp.queue_entry = Some(idx);
+    // 重臂 FUN_6f11dfc0(comp,&t,0)：预步已清 +0x1c 时无旧标记。
+    let old = comp.timer_entry.take();
+    let serial = queue.re_arm_timer(old, args.comp_id, clamped_t);
+    comp.timer_entry = Some(serial);
     journal.push(ApplyStep::ReArmed {
-        due: queue.entries[idx].due,
-        serial: queue.entries[idx].serial,
+        due: queue.entry_by_serial(serial).map_or(0.0, |e| e.due),
+        serial,
     });
 
-    // 速度装位（FUN_6f120320）：三连未档→journal；尾段=bf30 转录面。
-    journal.push(ApplyStep::TrioUnclosed {
-        arg_bits: FLT_MAX_BITS,
+    // 速度装位（FUN_6f120320）：三连确定性写＋bf30(&delta,1)。
+    let inst = prov.install_velocity(comp.out_b, node, cells);
+    journal.push(ApplyStep::LimitsInstalled {
+        cap: inst.written[0],
+        c4: inst.written[1],
+        c8: inst.written[2],
     });
-    prov.install_velocity(comp.out_b, node, cells);
+    if inst.cap_exceeded {
+        journal.push(ApplyStep::CapExceeded);
+    }
     journal.push(ApplyStep::VelocityInstalled(prov.vel));
-
-    comp.state_30 &= !2;
+    journal.push(ApplyStep::VelocityNotify);
+    state_4f0(comp, false, true, true, queue); // FUN_6f11e4f0(comp,0,1,1)
     journal.push(ApplyStep::StateOff);
     ApplyOutcome {
         journal,
@@ -928,9 +1010,12 @@ mod tests {
         // 新条目（0x20000）：bit16 清→Fired。
         let fresh = QueueEntry {
             due: 1.0,
+            interval: 1.0,
             serial: 1,
             comp: 1,
+            argc: 0,
             flags: ENTRY_FLAG,
+            slot: EntrySlot::Timer,
         };
         assert_eq!(dispatch_outcome(&fresh), DispatchOutcome::Fired);
         // 重臂旧条目（|=0x10000）：bit16 置→SuppressedOld（重臂=派发抑制）。
@@ -939,15 +1024,12 @@ mod tests {
             ..fresh
         };
         assert_eq!(dispatch_outcome(&old), DispatchOutcome::SuppressedOld);
-        // bit0 置（周期位）∧bit16 清→重插臂未档。
+        // bit0 置（周期位）∧bit16 清→重插臂 FUN_6f0364c0（增补四已转录）。
         let periodic = QueueEntry {
             flags: ENTRY_FLAG | 1,
             ..fresh
         };
-        assert_eq!(
-            dispatch_outcome(&periodic),
-            DispatchOutcome::FiredReinsertUnclosed
-        );
+        assert_eq!(dispatch_outcome(&periodic), DispatchOutcome::FiredReinsert);
     }
 
     #[test]
@@ -1022,20 +1104,33 @@ mod tests {
             (landed[0] - 3.0).abs() < 1e-3 && (landed[1] - 4.0).abs() < 1e-3,
             "吸附落点=目标 {landed:?}"
         );
-        assert!(
-            matches!(comp.angle, AngleValue::ZeroCell),
-            "零臂 v² 不过角度门"
-        );
+        // 零臂 |v|=0 不过角度门（比 |v|）→角度槽=零元。
+        assert_eq!(comp.angle, c.zero_cell, "零臂 v² 不过角度门");
         assert_eq!(comp.state_30 & 2, 0, "尾 e4f0 清位");
         assert!(matches!(out.journal.last(), Some(ApplyStep::StateOff)));
-        assert!(out
+        // 三连确定性写（增补四 C5）：三槽 FLT_MAX 位型。
+        let trio = out
             .journal
             .iter()
-            .any(|s| matches!(s, ApplyStep::TrioUnclosed { .. })));
+            .find_map(|s| match s {
+                ApplyStep::LimitsInstalled { cap, c4, c8 } => Some((*cap, *c4, *c8)),
+                _ => None,
+            })
+            .expect("三连 journal 行");
+        assert_eq!(trio, (0x7f7f_ffff, 0x7f7f_ffff, 0x7f7f_ffff));
+        assert_eq!(prov.cap_88.to_bits(), 0x7f7f_ffff);
+        assert_eq!(prov.lim_c4.to_bits(), 0x7f7f_ffff);
+        assert_eq!(prov.lim_c8.to_bits(), 0x7f7f_ffff);
         // 重臂以夹取 t：零臂 OUT_C=0 → t=min(0,cap,p4)=0 → t'=1e-4 下限。
-        assert!((queue.entries[comp.queue_entry.unwrap()].due - 1.0e-4).abs() < 1e-9);
+        let timer = queue
+            .entry_by_serial(comp.timer_entry.unwrap())
+            .expect("comp+0x1c 条目在队");
+        assert!((timer.due - 1.0e-4).abs() < 1e-9);
         // 速度装位：OUT_B=零元 → vel 装零元。
         assert_eq!(prov.vel, [c.zero_cell; 2]);
+        // 首施加无预步（comp+0x1c 空）：无后续请求条目。
+        assert!(comp.sched_entry.is_none());
+        assert_eq!(queue.entries.len(), 1);
     }
 
     #[test]
@@ -1069,7 +1164,13 @@ mod tests {
             "|v|={}",
             comp.v_magnitude
         );
-        assert!(matches!(comp.angle, AngleValue::Unclosed), "v²=10⁴ 过门");
+        // 角度主臂（增补四 C3）：OUT_B≈(60,80)→acos(0.6)≈0.9272952（表插值
+        // 精度内），y>0 不折叠。
+        assert!(
+            (comp.angle - 0.927_295_2).abs() < 1e-4,
+            "angle={}",
+            comp.angle
+        );
         // 非吸附：|v|−0=100 ≥ 吸附阈 →无 bf00 写。
         assert!(!prov.writes.iter().any(|w| w.notified));
         // 速度装位=OUT_B。
@@ -1078,8 +1179,11 @@ mod tests {
                 && (prov.vel[1] - comp.out_b[1]).abs() < 1e-3
         );
         // 重臂 due=last(0)+min(5,3,1000)=3。
-        let e = &queue.entries[comp.queue_entry.unwrap()];
+        let e = queue
+            .entry_by_serial(comp.timer_entry.unwrap())
+            .expect("comp+0x1c 条目在队");
         assert!((e.due - 3.0).abs() < 1e-4);
+        assert!((e.interval - 3.0).abs() < 1e-4, "条目 +0x08 t′=夹取后 t");
     }
 }
 
@@ -1144,13 +1248,14 @@ pub fn set_anchor_current(comp: &mut MotionComp, anchor: Option<[f32; 2]>) -> u3
     1
 }
 
-/// G4 预步 a（FUN_6f11e060）：[comp+0x1c]≠0→**队条目 |=0x10000 挂起旗
-/// +comp+0x1c 摘链（置空）**；==0→无操作。返=是否摘链。
-/// （+0x10000 与 re_arm 旧条目旗同值同域——挂起/重臂共用池节点旗位。）
+/// G4 预步 a（FUN_6f11e060）：`[comp+0x1c]≠0`→**该条目 |=0x10000 抑制旗
+/// （在队才标记；已弹出的池节点=零效果）+comp+0x1c 摘链（置空）**；==0→
+/// 无操作。返=是否摘链。（+0x10000 与 re_arm 旧条目旗同值同域——挂起/重臂
+/// 共用条目旗位；增补四事实W：comp+0x1c＝定时条目指针，产品=serial 身份。）
 pub fn prestep_detach(comp: &mut MotionComp, queue: &mut MotionQueue) -> bool {
-    match comp.queue_entry.take() {
-        Some(idx) => {
-            if let Some(e) = queue.entries.get_mut(idx) {
+    match comp.timer_entry.take() {
+        Some(serial) => {
+            if let Some(e) = queue.entry_mut_by_serial(serial) {
                 e.flags |= REARM_OLD_FLAG;
             }
             true
@@ -1168,14 +1273,14 @@ pub struct SchedRequest {
     pub key: u32,
 }
 
-/// G4 预步 b（FUN_6f1203a0）：[comp+0x20]==0→FUN_6f11df40(&zero_cell,
-/// 0x706a7e65) 惰建重臂请求；≠0→无操作（返 None）。请求执行（重臂+
-/// sched_link 置位）归调用方（E-0250 [`MotionQueue::re_arm`] 面）。
+/// G4 预步 b（FUN_6f1203a0）：`[comp+0x20]==0`→`FUN_6f11df40(&zero_cell,
+/// 0x706a7e65)` 惰建后续请求；≠0→无操作（返 None）。请求执行（入队+
+/// `sched_entry` 置位）见 [`super::motion_dispatch::ensure_follow_up_3a0`]。
 pub fn ensure_scheduled(comp: &MotionComp, cells: &MotionCells) -> Option<SchedRequest> {
-    if comp.sched_link == 0 {
+    if comp.sched_entry.is_none() {
         Some(SchedRequest {
             zero_cell: cells.zero_cell,
-            key: 0x706a_7e65,
+            key: super::motion_dispatch::KEY_FOLLOW_UP_EJP,
         })
     } else {
         None
@@ -1251,8 +1356,13 @@ pub const CUNIT_VT_118: u32 = 0x6f66_b120;
 
 // ===== E-0284 增补二消费（G8 延迟体/G10 vt+0x118；2026-11-20） =====
 
-/// G8 延迟体状态域（FUN_6f6b2480 宿主延迟对象；包装体=FUN_6f52d670
+/// G8 延迟体状态域（`FUN_6f6b2480` 宿主延迟对象；包装体=FUN_6f52d670
 /// AGILE 借出→vt+0x1c→句柄解析 FUN_6f02fbf0→引用+1→本体→FUN_6f52ef50）。
+/// 增补四事实X：宿主类＝**`CMissileBounce`**（vftable 0x6f9ebe4c 的 +0xBC
+/// 槽，由其 +0xB4 更新体 `FUN_6f6afb60` 路由）——与队节点 entry+0x18 的 comp
+/// （`NIpse::CBhPoProjectile`）**不是同一对象**；连接边＝施加分发体
+/// `FUN_6f773bf0` 经 `FUN_6f773b90` 取 comp（见
+/// [`super::motion_supply`]）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DeferredMotionState {
     /// +0xb4 重施加计数（本体头部 `-=1`；归零→vt+0xa8 终局）。
@@ -1278,7 +1388,8 @@ pub enum DeferredOutcome {
 /// G8 延迟体步进（FUN_6f6b2480 体序直录）：门（FUN_6f6b4aa0()≠0）→
 /// 计数递减→归零→终局；未归零且 `|speed|>=eps` 且 `|callback_value|<eps`
 /// →终局（到达脱离双门）；目标解析（FUN_6f6b36a0 形）miss→终局；
-/// 否则再施加。eps=`DAT_6fb59398`（0.001f——E-0211 增补N real 相等 ε）。
+/// 否则再施加。eps=`DAT_6fb59398`（位型 0x3A83126F＝0.00100000005——增补四
+/// C2 勘正；旧记 9.7656e-4）。
 ///
 /// 体序注记（不建模沿留）：`|speed|>=eps` 支内另有 [this+0x40] fn 表
 /// 槽 0 双参调用（配置读值,1）——发射回调形，体语义未证；目标点选取

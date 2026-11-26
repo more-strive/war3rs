@@ -921,3 +921,50 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 下一刀=**写码**：消费 e0250.md 增补四「落码契约 C1..C10」（cell 真值常量＋常量勘正＋角度＋ce30＋三连＋
   vt+0x48 目标体＋驱动归属注记＋条目布局＋comp 字段表＋锚帧同步）；写码窗先拿 V-C1b 对拍产品 `soft_mul`。
 
+## R35（2026-11-26 写码窗：E-0250 增补四消费刀——落码契约 C1..C10；纯消费零新 job）
+
+- 窗口：battle 台账 R35（B2 写码窗；R34 下一刀=写码）。判读出处=e0250.md 增补四+落码契约；**B1 入库 asm 产物
+  `e0250e-bodies-asm.txt`（6674 行）逐体回读**（判读摘要只作导航）。零 REA job、零 War3.exe 启动、零 attach；
+  `tick_exec.rs`／`world_entry.rs` 入口段未改。
+- **判读出入五处（asm 直读仲裁，落码按 asm）**：①契约 C5「[comp+0xc4]／[comp+0xc8]」——`FUN_6f120320` 三次调用
+  this 同为 `FUN_6f11ef20` 返回的 provider（`mov ecx,ebx`×3）=**三连写 provider**；②事实Y.2「`|v|>cap` 才清速」／
+  摘要「bf30({0,0},0) 清速度」——该支=零增量（cb20 再锚定＋ce30 零 delta），**速度不变**，超限速度由 ce30 的
+  `speed>cap` 支带进 `FUN_6f10c3c0`（未闭）；③*p4 指针槽表内序号 55→56；④契约 C1 验收「OUT_A={−20,+20}」为理想值
+  （产品 OUT_A[0]=−19.999733）；⑤ce30 非冲零支 bit29 两向写（cap≤零元走 0x6f10cecc **清**，摘要只记置位一支）。
+  另登记现行码注记候选：`motion_chain::reset_station` 把 `FUN_6f11da90` 的 +0xc0/+0xc4 记为 comp 快照槽，asm 显示
+  this=provider（本刀不改行为）。归档=e0250.md 消费注记四「勘正候选 10..14」。
+- 落码（五个新子模块，`crates/war3/src/world_runtime/`）：`motion_values.rs`（C1/C2：七 thunk 地址、写入位型、
+  `_initterm` 指针槽常量；`MotionCells::default`／`MotionChainCells::default`＝静态初值）；`motion_angle.rs`（C3：
+  `angle_of` 门比 |v|＋acos 核 `FUN_6f052db0` 两表定点插值转录＋2π 折叠）；`motion_provider.rs`（C4/C5：ce30 全式
+  `accel_increment`、bf30 `reanchor_accel`、6c690 `set_cap_6c690`、120320 `install_velocity`——`TrioUnclosed` 撤）；
+  `motion_dispatch.rs`（C6..C9：vt+0x48 `vt48_dispatch`、预步 `prestep_f9d0`、重插臂 `reinsert_364c0`、复位站
+  vt+0x0c、CBhPoProjectile vtable/字段锚）；`motion_supply.rs`（事实X 0xd019c 实参供给层，中性命名纯函数——只转录
+  不改承载）。`motion_exec.rs`／`motion_chain.rs` 改写：`QueueEntry` 增 t′／argC／槽位，comp +0x1c/+0x20 改条目
+  serial 身份，`apply_step` 接 ce30/角度主臂/锚帧同步，链点火臂先过 vt+0x48 目标体（定时条目到期=预步，自身不
+  重新施加），`detach` 只撤定时槽条目，头注「未闭边界」按增补四逐项改写。
+- 测试：新 `tests/motion_truth_e0250.rs` 19 测（C1 七位型+thunk 复现+1 ulp 决定步进门+尾乘窗+泵量子+夹取减数／
+  C2 冲零容差与吸附阈／C4 ce30 四支／C5 三连／C6 目标体三支／C7 重插臂／C8 条目布局／C9 复位站／C10 锚帧同步／
+  供给层三测／链级缺省 cell 两测／地图域余量）；`motion_angle.rs` 模块内 7 测（两表逐词锁、格点位型、锚值、
+  IEEE 对照+单调、**独立位级模型 2001 点逐位相等**、截断、角度门）；`melee_parity_e2e_b8.rs` 新增
+  `b8_motion_position_chain_real_map`（Booty Bay 真图：开跑站→农民 (−8256,1568) umvs 190→公开 API 挂入→0x11 提交
+  →逐帧位置=起点+方向·速度·t→到达 (0,1536)→冻结；1739 帧、最大偏差 0.1074；零 `set_motion_cells`、不调
+  `apply_step`）。独立模型探针入库：`evidence/parsers/probe_e0250f_acos_model.py`→`evidence/summaries/
+  e0250f-acos-model.txt`（sha256 c56fadef…8f5，双跑同哈希）。
+- 验证：**全量门在主目录出正式数**（前后 `git status --porcelain` 一致、无他窗在途；`--no-run` 预热 61 轮收敛
+  〔累计 242 次 LNK1104〕）：`war3rs.ps1 test` **exit 0，296 结果块全 ok，3026 passed／0 failed／0 ignored**
+  （Doc-tests war3 块 0/0/0 通过；本窗套件 motion_truth_e0250 19/0、melee_parity_e2e_b8 4/0、motion_chain_e0250
+  3/0、motion_g_e0284 10/0、unit_cmdexec_e0250 6/0、evidence_index_format 5/0、lib 649/0）；
+  `war3rs.ps1 build` **exit 0**（release 25.32s）。
+- 实录：①acos 表转录错 1 处（T1[912]）与尾支负数折叠用了未缩放值——均被自写向量抓到（机械对拍+单调性）；
+  ②e2e 末条 journal 断言失败→根因=到达帧惰建的 `'e~jp'` 条目被 `detach` 连带撤队，改 `detach` 只撤定时槽条目；
+  ③`vec![(x; 3)]`、`|v|==cap` 边界（软开方近似式下不成立）等测试期望错若干，逐个修正；④Git Bash
+  `grep -c $'\r'` 对纯 LF 文件报全行命中（假阳性）——判行尾一律用 python 字节计数。
+- 现象登记（如实记，非缺陷）：地图域下界 `[Agile+0x6c/0x70]` 不在增补四契约内、产品缺省 0 ⇒ 负坐标目标被钳到
+  x=0（占位位形，非引擎值）；产品侧 `attach_unit`／`set_unit_speed`／`set_motion_domain_face`／`set_motion_cells`
+  在 `src/` 零调用方 ⇒ 真实对局里运动链为空——装配期挂接=`world_entry` 接线面，**登记给整合窗**。
+- 沿留：`FUN_6f10c3c0` 缩放支（内调 `FUN_6f054380` 体不在库）；`'e~jp'` 条目到期消费站；类型 #1 时同步／堆弹核
+  逐句；provider 域单位（÷32 未证）；`FUN_6f11da90` 调用站与 this 身份；产品承载近似三条（再施加节拍／单
+  `drive`／延迟体承载）。
+- 下一刀=**取证班**（运动线沿留：6f10c3c0 与 6f054380、`'e~jp'` 消费站、provider 域单位、6f11da90 调用站）或
+  **整合窗**（world_entry 装配期单位挂接+地图域下界供给）。
+

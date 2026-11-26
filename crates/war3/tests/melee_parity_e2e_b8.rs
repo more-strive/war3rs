@@ -33,11 +33,16 @@ use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::EXIT_COMPLETED;
 use war3::mapload::MapArchive;
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::world_entry::WorldEntryChain;
+use war3::world_order::UnitOrder;
+use war3::world_runtime::motion_chain::MotionChainRow;
+use war3::world_runtime::motion_dispatch::KEY_FOLLOW_UP_EJP;
+use war3::world_runtime::unit_orders::{UnitOrderMasks, ORDER_MOVE};
 use war3::worldstart::WorldStartHost;
 
 const CORPUS: &str = concat!(
@@ -219,7 +224,18 @@ struct B8Run {
     digest: u64,
 }
 
-fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
+/// main 未至完成的停点（不假开局）：(main 码, 停点描述)。
+type B8Stop = (Option<u32>, Option<String>);
+
+/// 三文件编译+车道+〈init〉/config→begin_world→main→开跑站链（F3 三站显式
+/// 注入——E-0231 触发源未证纪律）；返回可继续帧驱动的链。`Err`=main 未至
+/// 完成（不开跑站）。2026-11-26 自 `b8_run` 抽出（行为不变），供运动位置链
+/// e2e 换宿主复用。
+fn b8_open(
+    host: &mut (impl war3::worldstart::WorldStartHost + war3::tick_runtime::WorldTickHost),
+    map_tmp: &Path,
+    tag: &str,
+) -> Result<WorldEntryChain, B8Stop> {
     // 三文件编译+车道+〈init〉/config（world_formation harness 同式）。
     let store = EffectiveStore::open(map_tmp);
     let unit = boot::load_script_unit(&store, "war3map.j")
@@ -276,13 +292,9 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
         host.races.insert(1, 2);
         host.version = Some(1);
     }
-    let mut host = ExecHost {
-        paused_04c: false,
-        now_sec: 0.0,
-    };
     chain.register_tick_handlers();
     chain
-        .begin_world(&mut host, true, 0, 0)
+        .begin_world(host, true, 0, 0)
         .unwrap_or_else(|e| panic!("{tag} world start 失败: {e:?}"));
     let main_outcome: Result<VmExit, VmError> = match chain.script_run_named("main", false) {
         Some(RunOutcome::Ran { result, .. }) => result,
@@ -294,37 +306,47 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
     };
     if main_code != Some(EXIT_COMPLETED) {
         // 不假开局（bin 同纪律）：不开跑站、不进帧循环——停点本身=对拍面。
-        let mut h = DefaultHasher::new();
-        main_block.hash(&mut h);
-        return B8Run {
-            main_code,
-            main_block,
-            gate_opened: false,
-            drove_frames: false,
-            frames: 0,
-            fires: 0,
-            game_ms: 0,
-            world_units: 0,
-            alliance_check_ran: false,
-            alliance_first_block: None,
-            digest: h.finish(),
-        };
+        return Err((main_code, main_block));
     }
     // 开跑站链（--open-gate 同式：F3 三站显式注入）。
     let desc = [0u32; DESCRIPTOR_DWORDS];
-    let gate_opened = chain
-        .net_join(&mut host, 0, 1, true, &desc, 1, 7)
-        .is_ok_and(|_| {
-            chain
-                .net_event_state3(&mut host, 0, 1)
-                .is_ok_and(|_| chain.net_event_playing(&mut host, 0, 1).is_ok())
-        });
+    let gate_opened = chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok()
+        && chain.net_event_state3(host, 0, 1).is_ok()
+        && chain.net_event_playing(host, 0, 1).is_ok();
     assert!(gate_opened, "{tag} 开跑站链应全过");
     eprintln!(
         "{tag} gate_state={} rec0_state={}",
         chain.world().session_gate_state(),
         chain.world().session.records[0].state_0278
     );
+    Ok(chain)
+}
+
+fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
+    let mut host = ExecHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let mut chain = match b8_open(&mut host, map_tmp, tag) {
+        Ok(c) => c,
+        Err((main_code, main_block)) => {
+            let mut h = DefaultHasher::new();
+            main_block.hash(&mut h);
+            return B8Run {
+                main_code,
+                main_block,
+                gate_opened: false,
+                drove_frames: false,
+                frames: 0,
+                fires: 0,
+                game_ms: 0,
+                world_units: 0,
+                alliance_check_ran: false,
+                alliance_first_block: None,
+                digest: h.finish(),
+            };
+        }
+    };
     // 帧驱动：25ms 固定步；host timer_refresh_048 同步（--timer-clock ts
     // 供给同式——E-0231 未决⑧ 读数显式供给纪律）。
     let mut hasher = DefaultHasher::new();
@@ -420,9 +442,9 @@ fn b8_run(map_tmp: &Path, tag: &str) -> B8Run {
     fires.hash(&mut hasher);
     let digest = hasher.finish();
     B8Run {
-        main_code,
+        main_code: Some(EXIT_COMPLETED),
         main_block: None,
-        gate_opened,
+        gate_opened: true,
         drove_frames: true,
         frames,
         fires,
@@ -516,4 +538,280 @@ fn b8_dota_recorded_outcome_determinism() {
     );
     assert_eq!(a.digest, b.digest, "DotA 双跑确定性（结局面口径）");
     assert_eq!(a.main_code, b.main_code);
+}
+
+// ===== 运动位置链 e2e（E-0250 增补四落码契约 C1/C6/C10 消费验收；2026-11-26） =====
+
+/// 运动驱动宿主：`ExecHost` 读数面＋运动到期批处理三门全开
+/// （`[CGameUI+0x258]==0 ∧ [DAT_6fbb82bc+0x3c]==0`——motion_chain_e0250
+/// `FullHost` 同口径）。
+struct MotionHost {
+    paused_04c: bool,
+    now_sec: f32,
+}
+
+impl WorldStartHost for MotionHost {
+    fn world_init(&mut self) -> bool {
+        true
+    }
+    fn gate_flag(&mut self) -> bool {
+        true
+    }
+    fn session_switch_reset(&mut self) -> bool {
+        true
+    }
+    fn gate_0x104(&mut self) -> bool {
+        true
+    }
+    fn mapset_ready(&mut self) -> bool {
+        true
+    }
+    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+        true
+    }
+    fn rate_idx_param(&mut self) -> u32 {
+        0
+    }
+    fn probe_0210a0(&mut self) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn in_game_mode(&mut self) -> bool {
+        true
+    }
+    fn gfx_adapter_ok(&mut self) -> bool {
+        true
+    }
+    fn has_pending_result(&mut self) -> bool {
+        false
+    }
+}
+
+impl war3::tick_runtime::WorldTickHost for MotionHost {
+    fn timer_gate_38(&mut self) -> bool {
+        true
+    }
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        self.paused_04c
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.now_sec
+    }
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        true
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        true
+    }
+    fn command_chain_step(&mut self) -> Option<i32> {
+        Some(50)
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {}
+    fn hud_refresh(&mut self, _cause: war3::tick_runtime::HudRefreshCause) {}
+}
+
+/// 单位移动速度（UnitBalance `umvs` 标准值）。脚本侧 `unit_id`＝大端四字
+/// （`0x68706561`＝`hpea`），对象库行键取其大端字节；字段键＝JASS 四字面量
+/// 位型（小端字节序展开）。
+fn unit_move_speed(db: &war3::objdb::UnitObjDb, type_id: i32) -> Option<i32> {
+    let id = type_id.to_be_bytes();
+    match db.standard_field(&id, u32::from_le_bytes(*b"umvs")) {
+        Ok(war3::objdb::FieldValue::Int(v)) => Some(v),
+        _ => None,
+    }
+}
+
+/// 真图 Booty Bay 全链上的「下令→逐帧位移→到达」位置链。
+///
+/// 同 `b8_run` 开到开跑站（main 码 1）→取脚本序创建的真实起始单位（melee 图
+/// 单位放置权威=脚本序）→经公开 API 挂入运动链（位置=放置事实、速度=对象库
+/// `umvs`）→单选→0x11 正式提交→出站缓冲→帧驱动（泵 fire→消费带→接单→
+/// 装载首施加→到期批处理逐帧）→位置单一源逐帧对拍→到达→冻结。
+///
+/// **零 `set_motion_cells`**（七 cell＝引擎静态初值，E-0250 增补四事实U）、
+/// 不调 `apply_step`、不写位置/速度、不注域面。仍为显式的输入面：开跑站三站
+/// （E-0231 触发源未证纪律）与单位挂入的两项真实数据（产品侧装配期挂接=
+/// world_entry 接线面，归整合窗）。
+///
+/// **地图域下界的占位位形**：`[Agile+0x6c/0x70]` 不在增补四契约内、产品缺省
+/// 0——Booty Bay 玩家 0 的起始单位全在负 x 区，任何负坐标目标都被下界钳到
+/// x=0（产品未接线的占位行为，**不是引擎值**）。本 e2e 不注入该域，照实走
+/// 这条被钳的链：目标 `(sx+512, sy)`→到达点 `(0, sy−32)`（y 在界内，减地图域
+/// 余量静态初值 32.0）。
+#[test]
+fn b8_motion_position_chain_real_map() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_motion") else {
+        return;
+    };
+    let mut host = MotionHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let mut chain =
+        b8_open(&mut host, &map, "booty_motion").expect("Booty Bay main 码 1、开跑站全过");
+    let _ = std::fs::remove_file(&map);
+
+    let mut effect = war3::objdb::EffectChain::open(Path::new(CORPUS)).expect("生效链打开");
+    let db = war3::objdb::UnitObjDb::load(&mut effect).expect("单位族装载");
+
+    // 真实单位：玩家 0 的首个可移动起始单位（umvs>0——建筑为 0）。
+    type Picked = (war3::world_entities::EntityId, i32, f32, f32, f32);
+    let mut pick: Option<Picked> = None;
+    {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let core = &exec.core;
+        assert!(core.world_unit_count() > 0, "脚本序起始单位非空");
+        for (&h, rec) in core.units() {
+            if rec.removed || rec.owner != 0 {
+                continue;
+            }
+            let Some(speed) = unit_move_speed(&db, rec.unit_id).filter(|v| *v > 0) else {
+                continue;
+            };
+            let Some(entity) = core.world_entity_of(h) else {
+                continue;
+            };
+            eprintln!(
+                "booty_motion cand handle={h} type={} pos=({:.1}, {:.1}) umvs={speed}",
+                String::from_utf8_lossy(&rec.unit_id.to_be_bytes()),
+                rec.x,
+                rec.y
+            );
+            if pick.is_none() {
+                pick = Some((entity, h, rec.x, rec.y, speed as f32));
+            }
+        }
+    }
+    let (entity, handle, sx, sy, speed) = pick.expect("Booty Bay 玩家 0 的可移动起始单位");
+    eprintln!("booty_motion pick handle={handle} start=({sx}, {sy}) speed={speed}");
+    let unit = entity.get();
+    chain
+        .unit_commands_mut()
+        .attach_unit(unit, UnitOrderMasks::open(1, 1), 0, speed, sx, sy);
+    assert!(chain.select_entity(entity), "脚本单位可单选");
+    assert_eq!(
+        chain.unit_position(unit),
+        Some([sx, sy]),
+        "挂入即位置单一源"
+    );
+
+    // 正式提交：0x11 wire→出站门→出站缓冲；装配环回后帧内泵 fire。
+    let target = [sx + 512.0, sy];
+    assert!(
+        target[0] < 0.0 && target[1] > 0.0,
+        "场景前提：目标 x 落下界外"
+    );
+    let receipt = chain
+        .submit_unit_order(
+            UnitOrder::point_order(ORDER_MOVE, target[0], target[1]),
+            &SendGateReadings::OPEN,
+        )
+        .expect("出站门放行");
+    assert_eq!(receipt.code, 0x000a_0011);
+    assert_eq!(receipt.payload.len(), 22, "E-0250 事实G wire=22B");
+    let record = chain.flush_outbox(0x1f, 0x42, 0, true).expect("非空缓冲");
+    assert_eq!(record.frame, 0x1f);
+
+    // 到达点：x 被未供给的下界（缺省 0）钳到 0；y 在界内减余量 32.0（C1）。
+    let arrival = [0.0f32, sy - 32.0];
+    let delta = [arrival[0] - sx, arrival[1] - sy];
+    let dist = (delta[0] * delta[0] + delta[1] * delta[1]).sqrt();
+    let dir = [delta[0] / dist, delta[1] / dist];
+
+    // 逐帧：位置=起点+方向·速度·t（t=运动域世界帧时钟）。链长≈8256 单位
+    // （43 秒游戏时），帧预算 6000。
+    let mut arrived = false;
+    let mut last_t = 0.0f32;
+    let mut max_err = 0.0f32;
+    let mut last_pos = [sx, sy];
+    let mut frames = 0usize;
+    for i in 1..=6000 {
+        host.now_sec = i as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, i * FRAME_MS).expect("帧应过");
+        frames = i as usize;
+        let t = chain.unit_commands_ref().world_t();
+        let p = chain.unit_position(unit).expect("位置单一源");
+        assert!(t >= last_t, "运动域世界帧时钟单调：t={t} last={last_t}");
+        last_t = t;
+        last_pos = p;
+        let landed = (p[0] - arrival[0]).abs() < 1e-2 && (p[1] - arrival[1]).abs() < 1e-2;
+        if landed
+            && chain.unit_commands_ref().velocity(unit) == Some([0.0, 0.0])
+            && chain
+                .unit_commands_journal()
+                .iter()
+                .any(|r| matches!(r, MotionChainRow::ArrivalDetached { .. }))
+        {
+            arrived = true;
+            break;
+        }
+        let expect = [sx + dir[0] * speed * t, sy + dir[1] * speed * t];
+        let err = ((p[0] - expect[0]).powi(2) + (p[1] - expect[1]).powi(2)).sqrt();
+        max_err = max_err.max(err);
+        assert!(
+            err < 2.0,
+            "i={i} t={t} p={p:?} expect={expect:?}（起点+方向·速度·t）"
+        );
+    }
+    assert!(
+        arrived,
+        "6000 帧内未到达：frames={frames} last_t={last_t} last_pos={last_pos:?} arrival={arrival:?} journal={:?}",
+        chain.unit_commands_journal()
+    );
+    // 到达前至少走过一段（逐帧位移链非空）。
+    assert!(frames > 8, "位置链帧数={frames}");
+    assert!(max_err < 2.0, "逐帧最大偏差={max_err}");
+
+    // 到达后：位置冻结。
+    for k in 1..=5i32 {
+        host.now_sec = (frames as i32 + k) as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, (frames as i32 + k) * FRAME_MS).ok();
+    }
+    let frozen = chain.unit_position(unit).expect("位置单一源");
+    assert!(
+        (frozen[0] - arrival[0]).abs() < 1e-2 && (frozen[1] - arrival[1]).abs() < 1e-2,
+        "到达后冻结：frozen={frozen:?} arrival={arrival:?}"
+    );
+
+    // journal：装载首施加→（到期）vt+0x48 定时条目支预步＋惰建后续请求→
+    // 到达脱离→后续请求条目到期（消费站未证登记行）。
+    let journal = chain.unit_commands_journal();
+    let has = |f: &dyn Fn(&MotionChainRow) -> bool| journal.iter().any(|r| f(r));
+    assert!(has(&|r| matches!(
+        r,
+        MotionChainRow::Intake {
+            outcome: war3::world_runtime::unit_orders::OrderIntake::Accepted,
+            ..
+        }
+    )));
+    assert!(has(&|r| matches!(r, MotionChainRow::LoaderApplied { .. })));
+    assert!(has(&|r| matches!(
+        r,
+        MotionChainRow::DueTargetPrestep {
+            follow_up: Some(_),
+            ..
+        }
+    )));
+    assert!(has(&|r| matches!(
+        r,
+        MotionChainRow::ArrivalDetached { .. }
+    )));
+    assert!(has(&|r| matches!(
+        r,
+        MotionChainRow::DueTargetUnclosed {
+            argc: KEY_FOLLOW_UP_EJP,
+            ..
+        }
+    )));
+    eprintln!(
+        "booty_motion arrived: frames={frames} t={last_t:.4} dist={dist:.1} speed={speed} max_err={max_err:.4} arrival={arrival:?}"
+    );
 }

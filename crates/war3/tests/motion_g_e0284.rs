@@ -3,12 +3,16 @@
 //! 证据=e0284.md+summaries/e0284a-motion-g.txt（asm 权威）+增补二
 //! （job e0284b/c raw）。G6/G11/G12=销案/负观察注记（e0284.md 增补二），
 //! 无行为面。
+//!
+//! 2026-11-26（E-0250 增补四消费，B2 写码窗）：comp+0x1c／+0x20 两指针槽改
+//! 以条目 serial 身份承载（增补四事实W），`QueueEntry` 增 t′／argC／槽位
+//! 三域——断言语义不变。
 
 use war3::world_runtime::motion_exec::{
     clamp_bits, clamp_pentad, deferred_step, ensure_scheduled, load_setup_b, load_setup_reset,
     prestep_detach, set_anchor_current, tail_dispatch, vt118_mixed_read, AgileAnchorObj,
-    DeferredMotionState, DeferredOutcome, MotionCells, MotionComp, MotionQueue, QueueEntry,
-    Vt118Inputs, ANCHOR_INVALID_BITS, CUNIT_VT_118, CUNIT_VT_E4, DISPATCH_KEY_40190065,
+    DeferredMotionState, DeferredOutcome, EntrySlot, MotionCells, MotionComp, MotionQueue,
+    QueueEntry, Vt118Inputs, ANCHOR_INVALID_BITS, CUNIT_VT_118, CUNIT_VT_E4, DISPATCH_KEY_40190065,
 };
 
 /// G1 位级 clamp：手算位向量（公式同构复核——正正常数=指数域缩放、
@@ -64,25 +68,29 @@ fn g2_anchor_write_dual() {
 }
 
 /// G4 预步 a：队条目非空→|=0x10000 挂起旗+摘链；空→无操作。
+/// （2026-11-26：comp+0x1c＝条目 serial 身份。）
 #[test]
 fn g4a_prestep_detach() {
     let mut queue = MotionQueue::default();
     queue.entries.push(QueueEntry {
         due: 1.0,
+        interval: 1.0,
         serial: 7,
         comp: 0x11,
+        argc: 0,
         flags: 0x2_0000,
+        slot: EntrySlot::Timer,
     });
     let mut comp = MotionComp::default();
-    comp.queue_entry = Some(0);
+    comp.timer_entry = Some(7);
     assert!(prestep_detach(&mut comp, &mut queue), "非空→摘链");
-    assert_eq!(comp.queue_entry, None, "comp+0x1c 置空");
+    assert_eq!(comp.timer_entry, None, "comp+0x1c 置空");
     assert_eq!(queue.entries[0].flags, 0x3_0000, "|=0x10000 挂起旗");
     assert!(!prestep_detach(&mut comp, &mut queue), "空→无操作");
 }
 
-/// G4 预步 b：sched_link==0→惰建请求（zero cell+fourCC 0x706a7e65）；
-/// ≠0→None。
+/// G4 预步 b：sched_entry 空→惰建请求（zero cell+fourCC 0x706a7e65）；
+/// 已挂→None。
 #[test]
 fn g4b_ensure_sched() {
     let cells = MotionCells {
@@ -92,8 +100,8 @@ fn g4b_ensure_sched() {
     let mut comp = MotionComp::default();
     let req = ensure_scheduled(&comp, &cells).expect("+0x20==0→惰建");
     assert_eq!(req.key, 0x706a_7e65);
-    assert_eq!(req.zero_cell, 0.5, "BSS 零镜像经 cells 供给");
-    comp.sched_link = 1;
+    assert_eq!(req.zero_cell, 0.5, "BSS 零元经 cells 供给");
+    comp.sched_entry = Some(1);
     assert!(ensure_scheduled(&comp, &cells).is_none(), "已挂→无操作");
 }
 

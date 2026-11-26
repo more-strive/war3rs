@@ -1,27 +1,44 @@
-//! 单位移动持续执行链（E-0250 主班+增补一/二/三+E-0261/E-0262 消费；
-//! 2026-11-18 移动窗接线刀，纯消费零新取证）。
+//! 单位移动持续执行链（E-0250 主班+增补一/二/三+E-0261/E-0262 消费，2026-11-18
+//! 移动窗接线刀；增补四落码契约 C1..C10 接线，2026-11-26 B2 写码窗；纯消费零
+//! 新取证）。
 //!
-//! 把既有部件接成持续执行链（本模块前各部件互未接线、`tick` 仅返 Pending）：
-//! 接单（[`super::unit_orders`] 纯函数）→**装载即时首施加**（FUN_6f6b2c70：
-//! 下单装载即直调 FUN_6f6b6700——asm 直读定谳，无独立首臂 t 选择）→
-//! [`super::motion_exec::apply_step`]（预步再锚定/步进/夹取/吸附/重臂/速度
-//! 装位）→provider 双域位置（`base+vel·syn`）→AsyncIdle 到期批处理门驱动
-//! （FUN_6f02eef0 泵+FUN_6f036fb0 walker，宿主=本链 `drive`）→延迟体
-//! （FUN_6f6b2480 族：读订单点→地图域钳制→再施加）→尾发射
+//! 把既有部件接成持续执行链：接单（[`super::unit_orders`] 纯函数）→**装载即时
+//! 首施加**（FUN_6f6b2c70：下单装载即直调 FUN_6f6b6700——asm 直读定谳，无
+//! 独立首臂 t 选择）→[`super::motion_exec::apply_step`]（预步/步进/夹取/吸附/
+//! 重臂/速度装位）→provider 双域位置（`base+vel·syn`）→到期批处理门驱动
+//! （FUN_6f02eef0 泵+FUN_6f036fb0 walker，宿主=本链 `drive`）→**到期派发**
+//! （FUN_6f037140 三态门→vt+0x48 目标体
+//! [`super::motion_dispatch::vt48_dispatch`]：定时条目到期＝预步〔锚定＋速度
+//! 清零＋惰建后续请求〕，自身不重新施加）→延迟体再施加承载（CMissileBounce
+//! +0xBC `FUN_6f6b2480` 族：读订单点→地图域钳制→再施加）→尾发射
 //! FUN_6f039010(this,0xd019c,id)。
 //!
 //! 位置单一源=provider 对解：JASS 查询/实体快照/呈现接口一律经
 //! [`UnitCommandRuntime::position_at`]（世界帧参数化；禁旁路改坐标）。
 //!
+//! **cell 供给（增补四 C1）**：[`MotionChainCells::default`]＝静态初值（七 cell
+//! 由 [`super::motion_values`] 的初始化器 thunk 位型给出）；p5（延迟对象 +0x8c）
+//! 与地图域下界（[Agile+0x6c/0x70]）是对象/运行期域、不在 C1，保持显式。
+//!
 //! **产品承载注记**（取证缺口 G1..G12 清单在
 //! `.zcode/plans/ev-motionchain-e0250-20261118.md`；G1/G2/G4/G7/G9/G10
 //! 已消费于 `motion_exec` E-0284 节，G6/G8/G11/G12 处置见 e0284.md 增补二）：
-//! 6f773bf0 实参装配五连 clamp（0xfd 位域族）=`motion_exec::clamp_bits`；
-//! 锚/帧写方（⑲）=施加时刻锚记账；到达脱离=吸附+脱离+记录消解承载
-//! （G8 定谳后与 FUN_6f6b2480 体序对合：`motion_exec::deferred_step`）；
-//! 停止触发=复位站 6f11da90 体转录承载停走（原「行为带 6f651920」引用
-//! 经 G3 判读勘正退役——6f651920=AUPlacement 放置批量体非停走带）；
-//! 队选位 [comp+0x14] bit31=单队列模型承载（G11 负观察：十二形零命中）。
+//! - **驱动归属（增补四 C7）**：引擎里默认 comp 队列 mgr+0xbc 只由 GameTick
+//!   门体 `FUN_6f02efc0` 驱动（不切量子），comp+0x14 bit31 置的 mgr+0x110 才由
+//!   AsyncIdle 泵驱动；本链沿用单一 `drive` 承载，默认域位形＝`quantum=299.0`
+//!   使快环零轮，等价于不切量子。
+//! - **再施加的节拍**：引擎里定时条目到期只做预步，再施加来自 CMissileBounce
+//!   更新体路由的延迟体（节拍未证）；本链以「定时条目到期→预步→延迟体再施加」
+//!   的产品承载驱动——该耦合是产品近似，不是引擎接线。
+//! - `'e~jp'` 后续请求条目：按 `FUN_6f1203a0`／`FUN_6f11df40` 真实入队（due=
+//!   last+1e-4，参与 `[queue+0x48]` 夹取），到期消费站未证→
+//!   [`MotionChainRow::DueTargetUnclosed`] 登记行、零状态效果。
+//! - 6f773bf0 实参装配（五连 ÷2⁵ 缩放＋宿主原点减）已转录于
+//!   [`super::motion_supply::dispatch_plan`]；本链仍以世界单位显式供给直入
+//!   （E-0284 G1 既定口径——provider 域单位未证）。
+//! - 锚/帧写方（⑲）=仿射写尾同步（增补四 C10）；到达脱离=吸附+脱离+记录消解
+//!   承载；停止触发=复位站 6f11da90 承载停走（原「行为带 6f651920」引用经 G3
+//!   判读勘正退役）；队选位 [comp+0x14] bit31=单队列模型承载（G11 负观察）。
 
 use std::collections::BTreeMap;
 
@@ -29,10 +46,12 @@ use super::formation_band::{
     group_member_order, GroupOrderContext, MemberOrderFields, MemberOrderOutcome, PlacementOracle,
     PlacementQuery, UnitRef,
 };
+use super::motion_dispatch::{vt48_dispatch, Vt48Outcome};
 use super::motion_exec::{
-    apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome, MotionCells,
-    MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
+    apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome, EntrySlot,
+    MotionCells, MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
 };
+use super::motion_values::{CELL_MAP_MARGIN_BITS, CELL_P4_BITS};
 use super::order_validation::{
     ring_fallback, RingFallbackArgs, RingFallbackResult, WalkabilityProbe,
 };
@@ -43,7 +62,7 @@ use super::unit_orders::{
     ORDER_MOVE, ORDER_NONE, ORDER_STOP,
 };
 
-// ===== VA/常量锚（E-0250 增补二/三+E-0261；只锚证据面） =====
+// ===== VA/常量锚（E-0250 增补二/三+E-0261；增补四事实V/W/X；只锚证据面） =====
 
 /// 延迟域装载族（下单装载即直调 6f6b6700；本链装载首施加的依据）。
 pub const FN_DELAY_LOADER: u32 = 0x6f6b_2c70;
@@ -51,15 +70,19 @@ pub const FN_DELAY_LOADER: u32 = 0x6f6b_2c70;
 pub const FN_DUE_CALLBACK: u32 = 0x6f6b_6700;
 /// 延迟体核心（E-0284 G8 定谳：[this+0xb4] 计数递减→归零/门关/到达
 /// 脱离/目标 miss→vt+0xa8 终局；否则→FN_DUE_CALLBACK 再施加——
-/// 与装载首施加同体）。
+/// 与装载首施加同体）。增补四事实X：宿主类＝`CMissileBounce`（vftable
+/// 0x6f9ebe4c），本体是其 **+0xBC 槽**（槽地址 0x6f9ebf08），由 +0xB4 更新体
+/// `FUN_6f6afb60` 经基类 thunk 路由。
 pub const FN_DEFERRED_BODY: u32 = 0x6f6b_2480;
 /// 延迟体 AGILE 借出包装（E-0284 增补二 ⑰：借出+vt+0x1c+句柄解析
 /// FUN_6f02fbf0→引用+1→FN_DEFERRED_BODY→FUN_6f52ef50；零 caller=
 /// 间接调用所以 xrefs 空）。
 pub const FN_DEFERRED_WRAPPER: u32 = 0x6f52_d670;
-/// 施加分发体（this=对象+0x78；地图域钳制+fba0/6f11fde0 双臂）。
+/// 施加分发体（this=延迟对象+0x78 子对象；`comp=FUN_6f773b90(this)`；
+/// 地图域钳制+fba0/6f11fde0 双臂——实参装配见
+/// [`super::motion_supply::dispatch_plan`]）。
 pub const FN_MOTION_DISPATCH: u32 = 0x6f77_3bf0;
-/// 地图域钳制（FUN_6f02f150：x/y 轴下界 max+余量减形）。
+/// 地图域钳制（FUN_6f02f150：每轴 `lo>v→lo`，否则减余量 cell）。
 pub const FN_MAP_CLAMP: u32 = 0x6f02_f150;
 /// 组件复位站（FUN_6f11da90：再锚定+速度清零+comp 清+0x88|=0x100000）。
 pub const FN_COMPONENT_RESET: u32 = 0x6f11_da90;
@@ -70,35 +93,38 @@ pub const KEY_MOTION_EVENT: u32 = 0xd019c;
 /// 复位站持有对象旗（[comp 持有者+0x88]|=0x100000）。
 pub const RESET_OWNER_FLAG: u32 = 0x10_0000;
 
-// ===== 运行期 cell 组（BSS/运行期值=显式供给；磁盘零≠运行期值） =====
+// ===== 运行期 cell 组（静态初值=增补四事实U；p5/map_lo=显式供给） =====
 
-/// 持续执行链 cell 组（`MotionCells` 六 cell + 本链五 cell）。
+/// 持续执行链 cell 组（`MotionCells` 五 cell＋地图域余量＋p4＋p5＋地图域
+/// 下界）。缺省＝引擎静态初值（C1）；p5 与 map_lo 不属静态 cell，保持显式。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MotionChainCells {
     /// 步进/泵 cell 组（零元/步进门/尾乘窗/夹取减数/泵步长）。
     pub motion: MotionCells,
-    /// *p4（BSS `DAT_6fbb8240` 运行期值；夹取第二成员）。
+    /// *p4（DAT_6fbb8240；初始化器 thunk 0x6f001cc0 `Float(60)`＝夹取第二
+    /// 成员——`FUN_6f773bf0` 以 `push 0x6fbb8240` 直传 fba0）。
     pub p4: f32,
-    /// p5（延迟对象 +0x8c；尾乘窗乘子源）。
+    /// p5（延迟对象 +0x8c；尾乘窗乘子源）——对象域，写方未证，显式供给。
     pub p5: f32,
-    /// 地图域 x 下界（`[DAT_6fbb82bc+0x6c]` 运行期读）。
+    /// 地图域 x 下界（`[DAT_6fbb82bc+0x6c]` 运行期读）——宿主对象域，显式供给。
     pub map_lo_x: f32,
-    /// 地图域 y 下界（`[DAT_6fbb82bc+0x70]` 运行期读）。
+    /// 地图域 y 下界（`[DAT_6fbb82bc+0x70]` 运行期读）——宿主对象域，显式供给。
     pub map_lo_y: f32,
-    /// 地图域余量（BSS `DAT_6fbb8238`；运行期 0 位形=纯下界钳）。
+    /// 地图域余量（DAT_6fbb8238；初始化器 thunk 0x6f001c20 `Float(32)`）。
     pub map_margin: f32,
 }
 
 impl Default for MotionChainCells {
-    /// 显式供给面（默认 0 仅构造便利；调用方按运行期域给值）。
+    /// 静态初值（C1）：motion 五 cell、p4、map_margin 取初始化器位型；p5 与
+    /// 地图域下界以 0 位型承载（构造便利——调用方按运行期域给值）。
     fn default() -> Self {
         Self {
             motion: MotionCells::default(),
-            p4: 0.0,
+            p4: f32::from_bits(CELL_P4_BITS),
             p5: 0.0,
             map_lo_x: 0.0,
             map_lo_y: 0.0,
-            map_margin: 0.0,
+            map_margin: f32::from_bits(CELL_MAP_MARGIN_BITS),
         }
     }
 }
@@ -171,10 +197,10 @@ impl PlacementOracle for GridPlacementOracle<'_> {
     }
 }
 
-/// 地图域钳制（FUN_6f02f150 全式）。
+/// 地图域钳制（FUN_6f02f150 全式；伪码档 `_dump/e0250-d1/6f02f150.c`）。
 ///
-/// 每轴：`lo > v → v = lo`；否则余量位形（margin>0 时 `v−margin`，运行期
-/// 0=原值）。y 轴同构。
+/// 每轴：`lo > v → v = lo`；否则 `余量≤v ∧ v≠余量 → v−余量`（余量=0 时
+/// 原值）。y 轴同构。余量静态初值＝32.0（增补四事实U）⇒ 界内坐标两轴各减 32。
 pub fn map_domain_clamp(target: [f32; 2], cells: &MotionChainCells) -> [f32; 2] {
     let clamp_axis = |v: f32, lo: f32| -> f32 {
         if v < lo {
@@ -216,13 +242,19 @@ pub enum MotionChainRow {
         order_id: u32,
         snapped: bool,
     },
-    /// 到期条目派发（FUN_6f037190 Fired 执行侧；world_t=点火世界帧）。
+    /// 到期条目派发（FUN_6f037140 Fired 执行侧；world_t=点火世界帧）。
     DueFired {
         unit: u32,
         order_id: u32,
         world_t: f32,
     },
-    /// 重臂旧条目抑制派发（|=0x10000；FUN_6f037190 SuppressedOld）。
+    /// vt+0x48 目标体的定时条目支：预步已跑（FUN_6f11f9d0——锚定＋速度清零；
+    /// follow_up=惰建后续请求条目 serial，已挂=None）。
+    DueTargetPrestep { unit: u32, follow_up: Option<u32> },
+    /// vt+0x48 目标体第二支遇到不可解的对象指针（`'e~jp'` 后续请求条目
+    /// 到期——argc=fourCC）：消费站未证，零状态效果。
+    DueTargetUnclosed { unit: u32, argc: u32 },
+    /// 重臂/预步旧条目抑制派发（|=0x10000；FUN_6f037140 SuppressedOld）。
     SuppressedOld { unit: u32 },
     /// 尾发射（FUN_6f039010(this,0xd019c,id)）。
     MotionEventEmitted { unit: u32, key: u32, order_id: u32 },
@@ -286,7 +318,7 @@ impl UnitCommandRuntime {
         Self::default()
     }
 
-    /// cell 组（BSS/运行期值显式供给；缺省 0=占位）。
+    /// cell 组（缺省＝引擎静态初值 C1；显式覆盖=运行期域给值）。
     pub fn set_cells(&mut self, cells: MotionChainCells) {
         self.cells = cells;
     }
@@ -377,16 +409,14 @@ impl UnitCommandRuntime {
         self.units.get(&u).map(|s| &s.order)
     }
 
-    /// 该单位最新在队条目下标（serial 最大者；Vec 弹出后索引漂移的稳定
-    /// 复原——引擎=comp+0x1c 池节点指针，产品=按 comp 复原）。
-    fn live_entry_of(&self, unit: u32) -> Option<usize> {
-        self.queue
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.comp == unit)
-            .max_by_key(|(_, e)| e.serial)
-            .map(|(i, _)| i)
+    /// comp+0x1c 定时条目（serial 身份；审计面）。
+    pub fn timer_entry_of(&self, u: u32) -> Option<u32> {
+        self.units.get(&u).and_then(|s| s.comp.timer_entry)
+    }
+
+    /// comp+0x20 后续请求条目（serial 身份；审计面）。
+    pub fn sched_entry_of(&self, u: u32) -> Option<u32> {
+        self.units.get(&u).and_then(|s| s.comp.sched_entry)
     }
 
     // ── 接单（消费带模型层：CGroup 广播语义） ────────────────────────
@@ -657,8 +687,9 @@ impl UnitCommandRuntime {
 
     /// 对一单位执行一次施加（FUN_6f773bf0 执行侧+fba0 全序）。
     ///
-    /// 施加前复原 comp 队条目索引（Vec 模型的漂移复原）；施加后
-    /// provider 锚=点火时刻（⑲ 产品承载）。返回=吸附臂触发。
+    /// comp+0x1c／+0x20 两指针槽以条目 serial 身份持有（增补四事实W——
+    /// 预步、重臂、摘链均按 serial 定位，Vec 弹出不再漂移）；provider 锚帧由
+    /// 仿射写尾同步（C10）。返回=吸附臂触发。
     fn apply_for_unit(
         &mut self,
         unit: u32,
@@ -677,20 +708,6 @@ impl UnitCommandRuntime {
         if st.removed {
             return None;
         }
-        // 队条目索引复原（引擎 comp+0x1c 池指针的 Vec 模型等价）：有活条目
-        // →刷到最新（重下令场景）；无（到期弹出后）→保留陈旧 Some——
-        // 预步门（comp+0x1c 非空）须照引擎运行（弹出节点未清引用；吸附
-        // 路径依赖预步清零避免双重推进），re_arm 旧标记=池节点语义跳过。
-        if let Some(live) = queue
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.comp == unit)
-            .max_by_key(|(_, e)| e.serial)
-            .map(|(i, _)| i)
-        {
-            st.comp.queue_entry = Some(live);
-        }
         let args = ApplyArgs {
             opx: st.comp.z_basis,
             speed: st.speed,
@@ -707,7 +724,6 @@ impl UnitCommandRuntime {
             &args,
             &cells.motion,
         );
-        st.provider.anchor = fire_t;
         let _ = order_id;
         Some(snapped)
     }
@@ -719,11 +735,12 @@ impl UnitCommandRuntime {
     /// 序：世界帧时钟 +=t→泵（FUN_6f02eef0：宿主门+快环量子切分+尾段；本
     /// 模型单队列——队选位 [comp+0x14] bit31 的 mgr+0xbc/mgr+0x110 分流=
     /// 单队列承载注记〔E-0284 G11 负观察定谳：OR×6+BTS×6 十二形全库
-    /// 零命中=无独立置位站，单队列承载维持〕）→walker 弹出到期
-    /// （FUN_6f036fb0）→派发门分类（FUN_6f037190）→延迟体
-    /// （FUN_6f6b2480：计数递减→终局/再施加，见
-    /// `motion_exec::deferred_step`——读订单点→地图域钳制→再施加→
-    /// 尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+
+    /// 零命中=无独立置位站，单队列承载维持〕。增补四 C7：默认 comp 队列在
+    /// 引擎里由 GameTick 门体驱动、不切量子——缺省 `quantum=299.0` 使快环
+    /// 零轮，与该位形等价）→walker 弹出到期（FUN_6f036fb0）→派发门分类
+    /// （FUN_6f037140）→vt+0x48 目标体→延迟体（FUN_6f6b2480：计数递减→
+    /// 终局/再施加，见 `motion_exec::deferred_step`——读订单点→地图域钳制→
+    /// 再施加→尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+
     /// 脱离双门产品承载）。每轮点火时刻=该轮 walk 的 now（帧内精确）。
     pub fn drive(&mut self, host_gate_3c: u32, t: f32) {
         if host_gate_3c != 0 {
@@ -765,21 +782,74 @@ impl UnitCommandRuntime {
         }
     }
 
-    /// 弹出条目处理（派发门 FUN_6f037190+延迟体 FUN_6f6b2480+尾发射）。
+    /// 弹出条目处理（派发门 FUN_6f037140＋vt+0x48 目标体＋延迟体
+    /// FUN_6f6b2480 再施加承载＋尾发射）。
     fn process_fired(&mut self, fired: Vec<QueueEntry>, fire_t: f32) {
+        let cells = self.cells;
+        let node = ClockNode {
+            anchor: fire_t,
+            anchor_frame: 0,
+            rate: 0.0,
+        };
         for e in fired {
             match dispatch_outcome(&e) {
                 DispatchOutcome::SuppressedOld => {
                     self.journal
                         .push(MotionChainRow::SuppressedOld { unit: e.comp });
                 }
-                DispatchOutcome::Fired | DispatchOutcome::FiredReinsertUnclosed => {
-                    // 重插臂（FUN_6f036530 体未档）=结构化登记：运动条目
-                    // bit0 恒 0，本链不可达（与派发门模型一致）。
+                DispatchOutcome::Fired | DispatchOutcome::FiredReinsert => {
                     let unit = e.comp;
-                    let Some(st) = self.units.get(&unit) else {
+                    // bit0 置（周期位）∧bit16 清→派发后重插臂 FUN_6f0364c0
+                    // （增补四已转录）；运动定时条目 bit0 恒 0，本链不可达。
+                    let reinsert = matches!(dispatch_outcome(&e), DispatchOutcome::FiredReinsert);
+                    let UnitCommandRuntime {
+                        units,
+                        queue,
+                        journal,
+                        ..
+                    } = self;
+                    let Some(st) = units.get_mut(&unit) else {
                         continue;
                     };
+                    // vt+0x48 目标体（FUN_6f120440；增补四 C6）。`arg_comp`：
+                    // 第二支对象指针 `[entry+0x1c]`——本链条目只带定时条目
+                    // （argc=0）与 'e~jp' 后续请求条目（argc=fourCC），无对象
+                    // 指针形 → 恒不可解。
+                    let outcome = vt48_dispatch(
+                        &e,
+                        unit,
+                        &mut st.comp,
+                        Some(&mut st.provider),
+                        None,
+                        queue,
+                        &node,
+                        &cells.motion,
+                    );
+                    match outcome {
+                        Vt48Outcome::Prestep(pre) => {
+                            journal.push(MotionChainRow::DueTargetPrestep {
+                                unit,
+                                follow_up: pre.follow_up_created,
+                            });
+                        }
+                        Vt48Outcome::DetachNotify { .. } => {
+                            // 本链不产生对象指针形条目（见上）——不可达。
+                            journal.push(MotionChainRow::DueTargetUnclosed { unit, argc: e.argc });
+                            continue;
+                        }
+                        Vt48Outcome::ArgObjectUnclosed { argc } => {
+                            // 到期消费站未证（'e~jp' 等）：登记、零状态效果。
+                            journal.push(MotionChainRow::DueTargetUnclosed { unit, argc });
+                            continue;
+                        }
+                    }
+                    if reinsert {
+                        let mut again = e;
+                        self.queue.reinsert_364c0(&mut again);
+                        continue;
+                    }
+                    // —— 延迟体再施加的产品承载（CMissileBounce +0xBC，节拍
+                    // 未证；见模块头注）——
                     let order = st.order.clone();
                     let removed = st.removed;
                     self.journal.push(MotionChainRow::DueFired {
@@ -843,9 +913,14 @@ impl UnitCommandRuntime {
         }
     }
 
-    /// 脱离（到达/消解：该单位全部队条目撤队+comp+0x1c 清）。
+    /// 脱离（到达/消解：该单位的**定时条目**撤队＋comp+0x1c 清）。后续请求
+    /// 条目（comp+0x20，键 'e~jp'）不撤——引擎里无到达即取消它的证据，留到
+    /// 到期经 vt+0x48 第二支登记为未证（零状态效果）；本槽 `sched_entry` 亦
+    /// 不清（仅 FUN_6f11e040 摘）。
     fn detach(&mut self, unit: u32) {
-        self.queue.entries.retain(|e| e.comp != unit);
+        self.queue
+            .entries
+            .retain(|e| !(e.comp == unit && e.slot == EntrySlot::Timer));
         self.queue.next_due = self
             .queue
             .entries
@@ -853,7 +928,7 @@ impl UnitCommandRuntime {
             .map(|e| e.due)
             .unwrap_or(f32::MAX);
         if let Some(st) = self.units.get_mut(&unit) {
-            st.comp.queue_entry = None;
+            st.comp.timer_entry = None;
         }
     }
 
@@ -890,7 +965,8 @@ impl UnitCommandRuntime {
         st.owner_flag |= RESET_OWNER_FLAG;
         self.journal
             .push(MotionChainRow::ResetStation { unit, base });
-        // 待发条目撤队（停走产品承载）。
+        // 待发条目撤队（停走产品承载）；comp+0x1c 清（+0x20 后续请求槽沿引擎
+        // 语义不清——仅 FUN_6f11e040 摘）。
         self.queue.entries.retain(|e| e.comp != unit);
         self.queue.next_due = self
             .queue
@@ -898,7 +974,7 @@ impl UnitCommandRuntime {
             .first()
             .map(|e| e.due)
             .unwrap_or(f32::MAX);
-        st.comp.queue_entry = None;
+        st.comp.timer_entry = None;
     }
 
     /// 单位移除（死亡/销毁：E-0264 死亡处理器「停单」+订单队列清空面）。

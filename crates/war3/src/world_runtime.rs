@@ -97,21 +97,46 @@ pub mod fog;
 /// 0x6f952fc0 近似倒数表 1025×u32（hex 档逐字节锁定；跨机确定性算术）。
 pub mod softfloat;
 
-/// 运动执行核（E-0250 主班+增补三消费，2026-11-17 刀2 含到期泵）——步进
-/// 合成 FUN_6f11ff20 全式×施加体 FUN_6f11fba0 主序×位置双域（锚/帧外插+
-/// 仿射写）×重臂 FUN_6f11dfc0×walker+弹环+时同步（6f036fb0/0351a0/035010）
-/// ×派发门 6f037190×到期批处理泵 FUN_6f02eef0；BSS 零镜像六 cell=
-/// 显式供给；未闭体（角度主臂/FLT_MAX 三连/ce30/预步）结构化登记不猜
-/// （见 [`motion_exec`] 模块档）。
+/// 运动执行核（E-0250 主班+增补三消费，2026-11-17 刀2 含到期泵；增补四
+/// 落码契约 C1..C10 消费，2026-11-26）——步进合成 FUN_6f11ff20 全式×施加体
+/// FUN_6f11fba0 主序×位置双域（锚/帧外插+仿射写）×重臂 FUN_6f11dfc0×walker+
+/// 弹环+时同步（6f036fb0/0351a0/035010）×派发门 6f037140×到期批处理泵
+/// FUN_6f02eef0；BSS 运行期 cell 缺省=静态初值（见 [`motion_values`]）；余未闭
+/// 体结构化登记不猜（见 [`motion_exec`] 模块档）。
 pub mod motion_exec;
 
 /// 单位移动持续执行链（E-0250 全班+E-0261/E-0262 消费，2026-11-18 移动
-/// 窗接线刀）——接单（unit_orders 纯函数）×装载即时首施加（FUN_6f6b2c70
-/// 直调 6f6b6700 定谳）×到期批处理驱动（FUN_6f02eef0 泵+walker+延迟体+
-/// 0xd019c 尾发射）×复位站 FUN_6f11da90（停止/移除）×暂停门×位置单一源
-/// （provider 对解；JASS 查询/实体快照/呈现共面）——运行时组装面
-/// [`motion_chain::UnitCommandRuntime`]；取证缺口 G1..G12 在任务档。
+/// 窗接线刀；增补四 C1/C6/C7 接线，2026-11-26）——接单（unit_orders 纯函数）
+/// ×装载即时首施加（FUN_6f6b2c70 直调 6f6b6700 定谳）×到期批处理驱动
+/// （FUN_6f02eef0 泵+walker+派发门+vt+0x48 目标体+延迟体+0xd019c 尾发射）
+/// ×复位站 FUN_6f11da90（停止/移除）×暂停门×位置单一源（provider 对解；
+/// JASS 查询/实体快照/呈现共面）——运行时组装面
+/// [`motion_chain::UnitCommandRuntime`]。
 pub mod motion_chain;
+
+/// 运动域运行期 cell 的静态初值与常量锚（E-0250 增补四事实U／事实Y.8；
+/// 契约 C1／C2，2026-11-26）——七 cell 各一处写站=.text 静态初始化器 thunk，
+/// 由 `MSVCR120!_initterm` 在 DLL_PROCESS_ATTACH 时调用。
+pub mod motion_values;
+
+/// 角度主臂（E-0250 增补四事实Y.1；契约 C3，2026-11-26）——FUN_6f1b6f70
+/// 门（比 |v|）＋acos 核 FUN_6f052db0 两表定点插值转录＋2π 折叠。
+pub mod motion_angle;
+
+/// provider 带原语（E-0250 增补四事实Y.2／Y.3；契约 C4／C5，2026-11-26）——
+/// bf30 再锚定＋ce30 加速度增量全式（冲零支／节点 bit29／vt+0x50 通知）＋
+/// 6c690 上限＋120320 速度装位三连（this=provider）。
+pub mod motion_provider;
+
+/// 到期派发目标体与 comp 元数据（E-0250 增补四事实V／W；契约 C6..C9，
+/// 2026-11-26）——CBhPoProjectile vtable/字段锚×条目布局×预步 FUN_6f11f9d0
+/// 全式×vt+0x48 FUN_6f120440×重插臂 FUN_6f0364c0×复位站 vt+0x0c。
+pub mod motion_dispatch;
+
+/// 0xd019c 实参供给层（E-0250 增补四事实X，2026-11-26；中性命名）——延迟
+/// 对象类 CMissileBounce 身份×更新路由×comp 解析 FUN_6f773b90×实参装配
+/// FUN_6f6b6700→FUN_6f773bf0（五连 ÷2⁵ 缩放＋宿主原点减）×各门体。
+pub mod motion_supply;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
