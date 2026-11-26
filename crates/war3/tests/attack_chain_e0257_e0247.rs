@@ -62,6 +62,7 @@ use war3::world_runtime::attack_exec::{
     WeaponSlotSelectInputs, WeaponSlotSelectOutcome, WeaponSlotSelectReport, FN_GATE_CONSULT,
     FN_GATE_LOW_ENUM, MASK_NORMALIZE_GROUPS, UNIT_CLASS_TYPE_ID,
 };
+use war3::world_runtime::attack_tail_slots::{PlayDataMissileFace, TailVtSlotsFace};
 use war3::world_runtime::receive_damage::{
     DamageModifier, GamePlaySource, ReceiveDamageInputs, RuntimeGlobals, UnitDamageState,
 };
@@ -2815,12 +2816,30 @@ fn asm_inputs() -> EffectAssemblyInputs {
                 }),
             },
             missile_art: MissileArtFace::default(),
-            vt_2d0_out: 0x11,
-            vt_2cc_out: 0x22,
-            vt_2c4_out: 0x2c4,
-            vt_2c8_out: 0x2c8,
-            // 驻栈出参区四字=发布体 param_3..6 的读位（非独立实参——增补五）。
-            publish_bounce: [0xaaaa, 0xbbbb, 0xcccc, 0xdddd],
+            // 四虚槽真算面（R33 增补六 C1/C2）：attacktype 带 [0x11,·]+idx 0→r1=0x11；
+            // 三表各 count=1/首元 {0x22, 0x2c4, 0x2c8}→r2/A1/B1（发布体
+            // param_5/4/3——与 W_PUBLISH 四字对位）。
+            slots: TailVtSlotsFace {
+                weapon_idx_2b8: 0,
+                attacktype_band_e8: [0x11, 0],
+                owner_field_30: 0x585,
+                homing: PlayDataMissileFace {
+                    entry: 1,
+                    count: 1,
+                    array: [0x22, 0, 0, 0],
+                },
+                arc: PlayDataMissileFace {
+                    entry: 1,
+                    count: 1,
+                    array: [0x2c4, 0, 0, 0],
+                },
+                speed: PlayDataMissileFace {
+                    entry: 1,
+                    count: 1,
+                    array: [0x2c8, 0, 0, 0],
+                },
+                dat_6fbe617c: 0,
+            },
             owner_face: Some(EffectPublishOwner {
                 pos_vt1c_out: 0x3fc0_0000,
                 coords: PublishCoordsInputs {
@@ -2855,13 +2874,14 @@ const W_BASE_BP: [(u32, u32); 5] = [
     (0x74, 0x41b0_0000),
     (0x78, 0x1234),
 ];
-/// 发布体 21 写（FUN_6f3ff2e0；尾调用形 owner=0x555 兼 param_2）。
+/// 发布体 21 写（FUN_6f3ff2e0；尾调用形 owner=0x555 兼 param_2；param_3..6=
+/// 四虚槽真算 {B1=0x2c8, A1=0x2c4, r2=0x22, r1=0x11}——R33 增补六 C2 对位）。
 const W_PUBLISH: [(u32, u32); 21] = [
     (0x38, 0x555),
-    (0x4c, 0xaaaa),
-    (0x50, 0xbbbb),
-    (0x64, 0xcccc),
-    (0x54, 0xdddd),
+    (0x4c, 0x2c8),
+    (0x50, 0x2c4),
+    (0x64, 0x22),
+    (0x54, 0x11),
     (0x58, 0),
     (0x44, 0),
     (0x3c, 0x10),
@@ -3028,7 +3048,8 @@ fn r27_g8_effect_tail() {
     assert_eq!(out.last_write(0x38), Some(0x999), "发布体 param_2=owner");
     assert_eq!(out.last_write(0x0c), Some(0x3fc0_0000));
     assert_eq!(out.last_write(0x28), Some(9));
-    // 发布体 param_3..6=驻栈出参区四字（R29）：直落 [0x4c]/[0x50]/[0x64]/[0x54]。
+    // 发布体 param_3..6=四虚槽真算 {B1,A1,r2,r1}（R33 增补六 C2 对位）：直落
+    // [0x4c]/[0x50]/[0x64]/[0x54]。
     assert_eq!(
         (
             out.last_write(0x4c),
@@ -3036,7 +3057,7 @@ fn r27_g8_effect_tail() {
             out.last_write(0x64),
             out.last_write(0x54),
         ),
-        (Some(0xaaaa), Some(0xbbbb), Some(0xcccc), Some(0xdddd))
+        (Some(0x2c8), Some(0x2c4), Some(0x22), Some(0x11))
     );
     // p3==0 ∧ 槽=0 → FUN_6f038ae0 回退（显式 0x777）。
     let mut out = EffectObjectAssembly::default();

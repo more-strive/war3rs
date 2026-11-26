@@ -36,6 +36,7 @@ use crate::world_runtime::attack_exec::{
     self as atk, damage_flags, get_damage_amount, missed, EvasionAbility, RollOutcome,
     WeaponRollParams,
 };
+use crate::world_runtime::attack_tail_slots::{tail_vt_slots, TailVtSlotsFace};
 use crate::world_runtime::damage::{UnitRef, WidgetDamageData};
 use crate::world_runtime::receive_damage::{
     self as rd, receive_damage as rd_receive_damage, DamageBlocked, DamageModifier, GamePlaySource,
@@ -1166,8 +1167,9 @@ pub const ORDER_DISPATCH_ATK_ARM: u32 = 0xd01b1;
 /// 〔ECX=目标〕返值、EDX=武器卡，复查门 EDX=归一化 OR 累积）。
 pub const FN_WEAPON_SLOT_SELECT: u32 = 0x6f47_9450;
 /// 效果装配公共尾（行为落码 [`effect_tail`]：owner 解析→四虚槽序 vt+0x2d0()→
-/// vt+0x2cc(r1)→vt+0x2c4/vt+0x2c8〔栈弹跳出参区〕→FUN_6f3ff2e0〔ECX=p1、EDX=串、
-/// 栈参 EDI×2+驻栈出参区〕——R29 按 asm 改正）。
+/// vt+0x2cc(r1)→vt+0x2c4/vt+0x2c8〔栈弹跳出参区〕→FUN_6f3ff2e0〔六参
+/// {owner,owner,B1,A1,r2,r1}——R33 增补六 C2 对位真算〕；四槽目标体
+/// `0x6f47b870/b4d0/b4a0/b4f0`+三查表体 6f3256c0/670/6f0 转录=``attack_tail_slots``）。
 pub const FN_EFFECT_TAIL: u32 = 0x6f3f_6cc0;
 /// 装配族两基体（六 case 收敛——增补三定谳：FUN_6f3f8930 承
 /// case2/5/6/7〔case5=直通/case6·7=+0x7c..0x88 前缀〕；
@@ -1182,9 +1184,12 @@ pub const FN_EFFECT_PUBLISH: u32 = 0x6f3f_f2e0;
 /// EDX 旗、交值=掩码∧n(旗)、`RET 0x10` 四栈参）。
 pub const FN_ATTACK_GATE_WATERFALL: u32 = 0x6f68_aa30;
 /// 攻击条件位组装体（FUN_6f691240——行为落码 [`atk::attack_bits_assemble`]：
-/// 对象为单位〔vt+0x1c==0x2b773375〕大位串——[+0x20]&8/[+0x5c]&0x100/
-/// [+0x248] 三位段/[+0x33]∈A..Z 六段+[+0x24c] 整字；否则 vt+0x114/+0x13c
-/// 小位串）。
+/// 对象为单位〔vt+0x1c==0x2b773375〕大位串——`byte[+0x20]&8`/`[+0x5c]&0x100`/
+/// `[+0x248]` 低字节 bit5/bit3/bit7 三位段/`byte[+0x33]` 两支（'Z' 分界）+
+/// `[+0x24c]` 整字；否则 vt+0x114/+0x13c 小位串。R33 增补六 E 面 asm 全式
+/// 复核：`byte[+0x33]` 只分两支且 `'A'..='Z'→0x400000`、其余→0x800000 维持
+/// R27 判——**增补六摘要「≤'Z'→0x800000」极性与 asm 反向**（CMOVNZ 语义同
+/// 段内 bit5/3/7 三处），勘正候选归 e0257.md 注记八）。
 pub const FN_BITS_ASSEMBLER: u32 = 0x6f69_1240;
 /// 瀑布门**可达**字面返回码族（raw e0257m #5 asm 直算——**增补五勘正 2026-11-24
 /// R29**：归一化实参=EDX 旗，交值=掩码∧n(旗)，段空臂的变体值全部可达；R27
@@ -1243,16 +1248,17 @@ pub enum EffectAssemblyCall {
     /// [能力+0x54]==0 时的惰建 FUN_6f68edf0([能力+0x34], 0)（体不在库——读数
     /// 显式 `AbilityRecordFace::lazy_table`，0x6f3fa764..0x6f3fa76e）。
     LazyTable6f68edf0 { out: u32 },
-    /// 公共尾能力虚槽 vt+0x2d0()（ECX=能力；返值 r1=下一槽栈参，0x6f3f6cf2）。
+    /// 公共尾能力虚槽 vt+0x2d0()（ECX=能力；返值 r1=attacktype 真算=下一槽栈参，
+    /// 0x6f3f6cf2——R33 真算 [`attack_tail_slots::tail_vt_2d0`]）。
     TailVt2d0 { out: u32 },
-    /// 公共尾能力虚槽 vt+0x2cc(this, r1)（返值 r2=弹跳驻栈字，0x6f3f6cfd/
-    /// 0x6f3f6d03）。
+    /// 公共尾能力虚槽 vt+0x2cc(this, r1)（返值 r2=rangeMissileHoming arr[] 真算，
+    /// 0x6f3f6cfd/0x6f3f6d03——r1 幽灵栈参不清、驻发布体 param_6）。
     TailVt2cc { arg: u32, out: u32 },
-    /// 公共尾能力虚槽 vt+0x2c4(this, &区₁)（区₁={this, r2} 驻栈——`PUSH ECX; PUSH
-    /// ESP`，0x6f3f6d06..0x6f3f6d0a；`out`=写回值——目标体未取，显式供给）。
+    /// 公共尾能力虚槽 vt+0x2c4(this, &区₁)（区₁首字被 Arc 写入值覆写——`PUSH ECX;
+    /// PUSH ESP`，0x6f3f6d06..0x6f3f6d0a；`out`=写回值 A1 真算=`missile_table_write_arc`）。
     TailVt2c4 { out: u32 },
     /// 公共尾能力虚槽 vt+0x2c8(this, &区₂)（`PUSH ECX; PUSH ESP`，0x6f3f6d12..
-    /// 0x6f3f6d16；区₂首字=this，次字取决于 vt+0x2c4 的栈清理〔未证〕；`out`=写回值）。
+    /// 0x6f3f6d16；`out`=写回值 B1 真算=`missile_table_write_speed`，驻发布体 param_3）。
     TailVt2c8 { out: u32 },
     /// 发布体首动作 FUN_6f051310(EDX)：引用计数串赋值 `[this+8]`。
     PublishStringAssign { source: u32 },
@@ -1532,7 +1538,8 @@ pub struct PublishCoordsInputs {
     /// 0x6f66ee00..07 返回后被 12 字节拷入基准位，即 soft_add 的基准侧）。
     pub r_6f4df530: [u32; 3],
     /// FUN_6f669be0(owner, &v, 1, -1, 0) 附件点三浮点位型（体不在库——读数
-    /// 显式，0x6f66ee0e..27）。
+    /// 显式，0x6f66ee0e..27；体内 `param_2≠0→owner vt+0xe4(&v,p3,p4,0)` 返
+    /// float10→out[2]——**vt+0xe4=附件高度查询槽**，R33 增补六余量面注记）。
     pub attach_6f669be0: [u32; 3],
     /// DAT_6fbb81d4 运行期值（位型；默认向量 {D, D, DAT_6fbb81d8} 的前两元）。
     pub dat_6fbb81d4: u32,
@@ -1570,17 +1577,20 @@ pub struct EffectPublishOwner {
     pub vt_ec: u32,
 }
 
-/// 发布体输入（FUN_6f3ff2e0 的栈参+寄存器参）。
+/// 发布体输入（FUN_6f3ff2e0 的栈参+寄存器参——R33 六参对位后 param_3..6=四虚槽
+/// 真算值 B1/A1/r2/r1，经 [`effect_tail`] 供给）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EffectPublishInputs {
-    /// param_2 位型（→`[this+0x38]`；owner 非空时该栈槽随后被 vt+0x1c 出参
-    /// 覆写再入 `[this+0x0c]`）。
+    /// param_2 位型（→`[this+0x38]`；owner 非空时该栈槽复用作 vt+0x1c 输出缓冲、
+    /// 覆写后值再入 `[this+0x0c]`——0x6f3ff355 `LEA ECX,[EBP+0xc]`）。
     pub p2: u32,
-    /// param_3..6（→`[this+0x4c]/[0x50]/[0x64]/[0x54]`）。公共尾调用点处=栈弹跳
-    /// 驻栈出参区四字（[`EffectTailInputs::publish_bounce`]），非独立实参。
+    /// param_3=B1（vt+0x2c8 出参区写入值——rangeMissileSpeed arr[]）→`[this+0x4c]`。
     pub p3: u32,
+    /// param_4=A1（vt+0x2c4 出参区写入值——rangeMissileArc arr[]）→`[this+0x50]`。
     pub p4: u32,
+    /// param_5=r2（vt+0x2cc 返值——rangeMissileHoming arr[]）→`[this+0x64]`。
     pub p5: u32,
+    /// param_6=r1（vt+0x2d0 返值——attacktype；2cc 不清驻栈至此）→`[this+0x54]`。
     pub p6: u32,
     /// param_1 owner（0=null）。
     pub owner: u32,
@@ -1681,27 +1691,19 @@ pub struct EffectTailResult {
     pub owner_via: EffectOwnerVia,
 }
 
-/// 公共尾输入（能力对象面+四虚槽/发布体未取面）。
+/// 公共尾输入（能力对象面+四虚槽真算面——R33 增补六消费）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EffectTailInputs {
-    /// 能力对象 `[this+0x30]`（ECX=能力对象；param_3==0 时第一回退）。
+    /// 能力对象 `[this+0x30]`（ECX=能力对象；param_3==0 时第一回退；亦为槽族
+    /// owner 解析第一取）。
     pub ability_owner_30: u32,
     /// FUN_6f038ae0() 真算面（R31 转录——两处皆 0 时第二回退）。
     pub fallback_038ae0: OwnerFallback038ae0,
     /// 默认弹道艺术串面（param_2==0 臂 FUN_6f3f88b0 真算——R31 转录）。
     pub missile_art: MissileArtFace,
-    /// 能力虚槽 vt+0x2d0() 返值 r1（→vt+0x2cc 栈参；目标体未取=显式）。
-    pub vt_2d0_out: u32,
-    /// 能力虚槽 vt+0x2cc(this, r1) 返值 r2（→弹跳驻栈区首字区₁={this, r2}；显式）。
-    pub vt_2cc_out: u32,
-    /// 能力虚槽 vt+0x2c4 / vt+0x2c8 的出参写回值（目标体未取=显式；记入调用序
-    /// [`EffectAssemblyCall::TailVt2c4`]/[`EffectAssemblyCall::TailVt2c8`]）。
-    pub vt_2c4_out: u32,
-    pub vt_2c8_out: u32,
-    /// 发布体 param_3..6 的读位——公共尾栈上两次 `PUSH ECX; PUSH ESP` 弹跳留下的
-    /// 驻栈出参区四字（终值，由 vt+0x2c4/0x2c8 目标体写回决定；显式）。**非独立
-    /// 实参**：发布尾调只显式压 `EDI`×2（0x6f3f6d21/0x6f3f6d22）。
-    pub publish_bounce: [u32; 4],
+    /// 四虚槽真算面（R33——E-0257 增补六 C1/C2：attacktype 直读+rangeMissile
+    /// 三表；产出 r1/r2/A1/B1 即发布体 param_6/5/4/3）。
+    pub slots: TailVtSlotsFace,
     /// owner 面（owner 解析非空时发布体需要）。
     pub owner_face: Option<EffectPublishOwner>,
     /// DAT_6fbb81d4 运行期值（位型）。
@@ -1709,17 +1711,13 @@ pub struct EffectTailInputs {
 }
 
 impl Default for EffectTailInputs {
-    /// 全零面（owner 解析必落回退值 0=null owner；驻栈出参区=0）。
+    /// 全零面（owner 解析必落回退值 0=null owner；四虚槽产出全 0）。
     fn default() -> Self {
         EffectTailInputs {
             ability_owner_30: 0,
             fallback_038ae0: OwnerFallback038ae0::default(),
             missile_art: MissileArtFace::default(),
-            vt_2d0_out: 0,
-            vt_2cc_out: 0,
-            vt_2c4_out: 0,
-            vt_2c8_out: 0,
-            publish_bounce: [0; 4],
+            slots: TailVtSlotsFace::default(),
             owner_face: None,
             dat_6fbb81d4: 0,
         }
@@ -1728,25 +1726,25 @@ impl Default for EffectTailInputs {
 
 /// 效果装配公共尾（FUN_6f3f6cc0；thiscall+3 栈参 `RET 0xc`，ECX=能力对象——raw
 /// e0257k #2 asm 逐句转录；R29 按增补五改正四虚槽连调形与发布尾调实参；R31
-/// owner 回退/串句柄解析两臂真算）。
+/// owner 回退/串句柄解析两臂真算；**R33 增补六 C1/C2 四虚槽真算+发布体六参对位**）。
 ///
 /// 序：owner 解析（p3→`[this+0x30]`→FUN_6f038ae0〔ECX=能力，0x6f3f6cd6——真算
 /// [`owner_fallback_038ae0`]〕）→`p2==0`→FUN_6f3f88b0(能力, 0)→EBX=返值（真算
 /// [`missile_art_6f3f88b0`]，此后 **EBX=p2∨默认串**=发布体 EDX——0x6f3f6d1f
 /// `MOV EDX,EBX` 直证）→四虚槽
-/// `vt+0x2d0()`→r1；`PUSH r1`→`vt+0x2cc(this, r1)`→r2；`PUSH r2; PUSH this; PUSH ESP`
-/// →`vt+0x2c4(this, &区₁)`；`PUSH this; PUSH ESP`→`vt+0x2c8(this, &区₂)`→发布尾调
+/// `vt+0x2d0()`→r1；`PUSH r1`→`vt+0x2cc(this, r1)`→r2；`PUSH r2; PUSH ECX; PUSH ESP`
+/// →`vt+0x2c4(this, &区₁)`；`PUSH ECX; PUSH ESP`→`vt+0x2c8(this, &区₂)`→发布尾调
 /// （`MOV ECX,[EBP+8]`、`MOV EDX,EBX`、`PUSH EDI`×2、`CALL 6f3ff2e0`）。
 ///
-/// **发布体深栈参（增补五定谳，R29 落码；R31 oracle 栈平衡直证）**：被调侧读
-/// 六栈参——param_1/param_2=两次 `PUSH EDI`（owner）；param_3..6=紧邻其下的驻栈字
-/// =上述弹跳残留经两虚槽目标体写回后的终值，**不是**为本调用独立压入的实参。
-/// R27 记「param_3=vt+0x2c8 出参地址、调用侧只见 3 个压栈、param_4..6 缺真值」
-/// 系 Ghidra 按 cdecl 假设渲染的伪影（伪码 `FUN_6f3ff2e0(param_3,param_3,&uStack_24)`）。
-/// 驻栈字↔param_3..6 的逐字对位取决于 vt+0x2cc/0x2c4/0x2c8 目标体的栈清理约定——
-/// 目标体沿留=未证，故 `publish_bounce` 以四字终值显式供给，不拆独立实参、不推定
-/// 对位（R31 oracle 直证：r1 被 vt+0x2cc 的 RET 0x4 清掉、发布体清 5 参=EDI×2+
-/// 区₂this+区₁this+区₁r2——Ghidra 6 参含已清字=渲染多算）。
+/// **发布体六参对位（R32 增补六栈平衡机械直证+本班 asm 复核；R29/R31 两处判读
+/// 翻案）**：被调侧读六栈参 `RET 0x18`——param_1=param_2=两次 `PUSH EDI`（owner）；
+/// param_3=**B1**（vt+0x2c8 出参区写入值=rangeMissileSpeed arr[]）、param_4=**A1**
+/// （vt+0x2c4 出参区写入值=rangeMissileArc arr[]）、param_5=**r2**（rangeMissileHoming
+/// arr[]）、param_6=**r1**（attacktype）。PUSH ECX 压的寄存器残值槽恰为出参区首址、
+/// 被写入值覆写——R29「{this,r2} 压栈」半翻案（r2 驻 param_5 ✓、「this」✗）；
+/// R31「发布体清 5 参/r1 已被 2cc 清不驻栈」翻案（2cc 尾跳 6f3256c0 裸 RET 不清
+/// r1、驻 param_6）。四虚槽产出经 [`tail_vt_slots`] 真算（attacktype 带+三查表面
+/// 显式——查表核 6f327020 哈希层沿留）。
 pub fn effect_tail(
     p2: u32,
     p3: u32,
@@ -1771,25 +1769,32 @@ pub fn effect_tail(
     } else {
         p2
     };
-    // 四虚槽（0x6f3f6cee..0x6f3f6d16）：r1→2cc 栈参；r2 与 this 驻栈成弹跳出参区。
+    // 四虚槽（0x6f3f6cee..0x6f3f6d16）真算（R33——槽族 owner 解析独立于 p3）：
+    // r1=attacktype；r2=Homing arr[]；A1=Arc 写出参；B1=Speed 写出参。
+    let slots = tail_vt_slots(
+        &t.slots,
+        t.ability_owner_30,
+        &t.fallback_038ae0,
+        t.dat_6fbb81d4,
+    );
     out.calls
-        .push(EffectAssemblyCall::TailVt2d0 { out: t.vt_2d0_out });
+        .push(EffectAssemblyCall::TailVt2d0 { out: slots.r1 });
     out.calls.push(EffectAssemblyCall::TailVt2cc {
-        arg: t.vt_2d0_out,
-        out: t.vt_2cc_out,
+        arg: slots.r1,
+        out: slots.r2,
     });
     out.calls
-        .push(EffectAssemblyCall::TailVt2c4 { out: t.vt_2c4_out });
+        .push(EffectAssemblyCall::TailVt2c4 { out: slots.a1 });
     out.calls
-        .push(EffectAssemblyCall::TailVt2c8 { out: t.vt_2c8_out });
-    // 发布尾调（0x6f3f6d1c..0x6f3f6d23）：param_1=param_2=owner；param_3..6=驻栈出参区。
+        .push(EffectAssemblyCall::TailVt2c8 { out: slots.b1 });
+    // 发布尾调（0x6f3f6d1c..0x6f3f6d23）：六参真值 {owner, owner, B1, A1, r2, r1}。
     let unsupported = effect_publish(
         &EffectPublishInputs {
             p2: owner,
-            p3: t.publish_bounce[0],
-            p4: t.publish_bounce[1],
-            p5: t.publish_bounce[2],
-            p6: t.publish_bounce[3],
+            p3: slots.b1,
+            p4: slots.a1,
+            p5: slots.r2,
+            p6: slots.r1,
             owner,
             owner_face: t.owner_face,
             string_edx,

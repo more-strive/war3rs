@@ -12,16 +12,19 @@
 //! 直接执行各 listing 的输出——任务档 `.zcode/plans/battle-r30-attack-gate-rest-20261124.md`
 //! 契约 C3..C6。
 //!
-//! 红线：库内无体被调（6f63a8d0/6f53b6f0/6f46f440/6f52b590/6f02fbf0/6f03b720/
-//! vt+0xb8·0xec·0）以读数显式供给、按地址命名，不发明域语义（6f1b9690=仅伪码
-//! 在库，R31 按 e0257.md 注记六自查勘误① 中性命名转录
-//! [`unit_ref_acquire_6f1b9690`]——是 CUnit 才写出参并加引用）。
+//! 红线：库内无体被调（6f03b720/vt+0xb8·0xec·0）以读数显式供给、按地址命名，
+//! 不发明域语义。R33 增补六消费后收窄：两常量体 6f63a8d0/6f53b6f0=真算常量
+//! （'item'/'AInv'）；6f46f440/6f52b590/6f02fbf0 已按 e0257q asm 转录
+//! （[`super::attack_find_ability`]——查询体读数域仍显式）；6f1b9690=R31 按
+//! e0257.md 注记六自查勘误① 中性命名转录 [`unit_ref_acquire_6f1b9690`]（R32
+//! 已取 asm 复核与 R31 转录一致：`RET 0x4`/旧==新短路/DEC 支死码）。
 
 use super::attack_exec::{
     attack_bits_assemble, attack_gate, mask_normalize, weapon_card_in_set, weapon_slot_valid,
     AttackBitsInputs, AttackGateInputs, AttackGateResult, WeaponSlotFace, WeaponSlotSelectOutcome,
     SLOT_SELECT_CODE_NO_EVAL, UNIT_CLASS_TYPE_ID,
 };
+use super::attack_find_ability::{FOURCC_AINV, FOURCC_ITEM};
 use super::attack_gate_tail::GateConsultSide;
 
 /// 第二选择体（掩码取上下文 `[param_1+4]`）。
@@ -32,18 +35,15 @@ pub const FN_ATTACK_CONTEXT_SNAPSHOT: u32 = 0x6f68_5560;
 pub const FN_ATTACK_QUERY: u32 = 0x6f68_abb0;
 /// 快照→门薄壳。
 pub const FN_SNAPSHOT_GATE: u32 = 0x6f68_acb0;
-/// AGILE is-derived 判定（E-0197/E-0215/E-0239 定谳；快照体类型门）。
+/// AGILE is-derived 判定（E-0197/E-0215/E-0239 定谳；快照体类型门；R33 转录=
+/// [`super::attack_find_ability::is_derived_6f02fbf0`]）。
 pub const FN_AGILE_IS_DERIVED: u32 = 0x6f02_fbf0;
-/// 位置提供者展开（E-0250/E-0253 定谳；out[0]=x/out[1]=y）。
+/// 位置提供者展开（E-0250/E-0253 定谳；out[0]=x/out[1]=y；R33 注记：同族
+/// FUN_6f669be0 内 `vt+0xe4`=附件高度查询槽——发布体坐标链）。
 pub const FN_POSITION_EXPAND: u32 = 0x6f03_b720;
-/// 复合查询体早退域类型常量 getter（体不在库）。
-pub const FN_QUERY_TYPE_CONST: u32 = 0x6f63_a8d0;
-/// 记录构造体 FUN_6f53b6f0(0,0,1,1)（体不在库）。
-pub const FN_RECORD_NEW: u32 = 0x6f53_b6f0;
-/// 能力记录 GetOrAdd（E-0257 事实A 同原语；本站体不在库）。
-pub const FN_RECORD_GET_OR_ADD: u32 = 0x6f46_f440;
-/// 记录检查体 FUN_6f52b590(记录, unit)（体不在库）。
-pub const FN_RECORD_CHECK: u32 = 0x6f52_b590;
+pub use super::attack_find_ability::{
+    FN_FIND_ABILITY, FN_FOURCC_AINV, FN_FOURCC_ITEM, FN_RECORD_CONTAINS,
+};
 /// 类型校验的单位引用获取体（仅伪码在库无 asm——e0257.md 注记六自查勘误①；
 /// ECX=出参槽、栈参 unit。R31 中性命名转录 [`unit_ref_acquire_6f1b9690`]）。
 pub const FN_UNIT_REF_ACQUIRE: u32 = 0x6f1b_9690;
@@ -476,14 +476,12 @@ pub struct AttackQueryInputs {
     pub p1_effect_face: u32,
     /// param_2（门 param_4）。
     pub p2: u32,
-    /// `FUN_6f63a8d0()` 返值。
-    pub type_const: u32,
-    /// `FUN_6f53b6f0(0,0,1,1)` 返值（记录）。
-    pub record: u32,
-    /// `FUN_6f46f440(param_1, 记录)` 返值（0=null）。
-    pub get_or_add: u32,
-    /// `FUN_6f52b590(记录, unit)` 返值。
-    pub rec_check: i32,
+    /// `FUN_6f46f440(param_1, 'AInv')` 返值（0=null；R33 转录=
+    /// [`super::attack_find_ability::find_ability_6f46f440`]，本站读数维持显式）。
+    pub find_ability: u32,
+    /// `FUN_6f52b590(记录, unit)` 返值（R33 转录=
+    /// [`super::attack_find_ability::record_contains_6f52b590`]，读数维持显式）。
+    pub record_contains: i32,
     /// `FUN_6f1b9690` 的 is-derived 判定读数（unit 是否 CUnit——早退域内
     /// `*out=unit` 的条件）。
     pub unit_is_cunit: bool,
@@ -503,8 +501,8 @@ pub struct AttackQueryInputs {
 pub enum AttackQueryOp {
     /// `unit->vt+0x1c()`（`0x6f68abc2`）。
     TypeRead,
-    /// `FUN_6f63a8d0()`（`0x6f68abdc`）。
-    TypeConst { value: u32 },
+    /// `FUN_6f63a8d0()`（`0x6f68abdc`）——常量体真算返 fourCC 'item'（R33）。
+    FourccItem { value: u32 },
     /// `FUN_6f1b9690(&槽, unit)`（`0x6f68ac26`）→写出的 unit 引用
     /// （类型校验通过=*out=unit 且 `[+4]+=1`，否则 0）。
     UnitRefAcquire { obj: u32 },
@@ -512,12 +510,13 @@ pub enum AttackQueryOp {
     UnitRefDec,
     /// unit 引用归零释放 `obj->vt[0]()`（`0x6f68ac4d`）。
     UnitRefRelease,
-    /// `FUN_6f53b6f0(0,0,1,1)`（`0x6f68abf7`）。
-    RecordNew { record: u32 },
-    /// `FUN_6f46f440(param_1, 记录)`（`0x6f68abff`）。
-    GetOrAdd { value: u32 },
-    /// `FUN_6f52b590(记录, unit)`（`0x6f68ac0b`）。
-    RecCheck { value: i32 },
+    /// `FUN_6f53b6f0(0,0,1,1)`（`0x6f68abf7`）——常量体真算返 fourCC 'AInv'（R33）。
+    FourccAinv { value: u32 },
+    /// `FUN_6f46f440(param_1, 'AInv')`（`0x6f68abff`）——FindAbility（非 GetOrAdd，
+    /// R33 勘正；读数显式）。
+    FindAbility { value: u32 },
+    /// `FUN_6f52b590(记录, unit)`（`0x6f68ac0b`）——容器是否含 item（读数显式）。
+    RecordContains { value: i32 },
     /// `FUN_6f691240(unit)`（`0x6f68ac5c`）。
     BitsAssembled { mask: u32 },
     /// `unit->vt+0xec()`（`0x6f68ac7b`；仅单位类）。
@@ -541,13 +540,16 @@ pub struct AttackQueryReport {
 
 /// 攻击允许复合查询体（FUN_6f68abb0；`ECX=unit`、`EDX=旗`、2 栈参，`RET 0x8`——
 /// raw e0257m #2 asm 逐句转录；R31 按 e0257.md 注记六自查勘误① 改 6f1b9690
-/// 命名与输入面——行为不变）。
+/// 命名与输入面；R33 两常量体真算+FindAbility/容器包含勘正命名——行为序不变）。
 ///
-/// 早退域 = `(旗 & 0x800)==0 ∧ [unit+0x20]&1`：`类型 != FUN_6f63a8d0()` ∨ `param_1==0`
-/// ∨ `(param_1+0x20)&1` → 6f1b9690 获取查询体自身的 unit 引用（是 CUnit 才写出
-/// 参并加引用），随后该 unit 引用被读 `[+0x5c]&0x10`、引用减一、归零 `vt[0]()`
-/// 释放（返 0xa9/0xaa——**域语义未证**）；否则 `6f53b6f0(0,0,1,1)`→
-/// `6f46f440(param_1, 记录)`：空→0xaa；`6f52b590(记录, unit)`==0→0xaa；≠0→主路。
+/// 早退域 = `(旗 & 0x800)==0 ∧ [unit+0x20]&1`：`类型 != 'item'`（`FUN_6f63a8d0()`
+/// =常量体真算）∨ `param_1==0` ∨ `(param_1+0x20)&1` → 6f1b9690 获取查询体自身的
+/// unit 引用（是 CUnit 才写出参并加引用），随后该 unit 引用被读 `[+0x5c]&0x10`、
+/// 引用减一、归零 `vt[0]()` 释放（返 0xa9/0xaa）；否则 `6f53b6f0(0,0,1,1)`=常量体
+/// 真算 'AInv' →`6f46f440(param_1, 'AInv')`（FindAbility——找目标的物品栏能力）：
+/// 空→0xaa；`6f52b590(记录, unit)`（容器是否含 item）==0→0xaa；≠0→主路。
+/// （R32 增补六 D.8 判读候选：0xaa=AInv 找不到或 item 不在栏；0xa9=p1 空/
+/// `[p1+0x20]&1`/类型非 'item'——0xa9/0xaa 码级语义未证，行为面维持 asm 转录。）
 /// 主路：`mask=FUN_6f691240(unit)`；单位类 → 门
 /// `(mask, 旗, p1=vt+0xec(), p2=unit, p3=param_1, p4=param_2)`，否则
 /// `(mask, 旗, -1, 0, param_1, param_2)`；门返值即返。
@@ -557,11 +559,9 @@ pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
     ops.push(AttackQueryOp::TypeRead);
     // 0x6f68abc5..0x6f68abda：早退域。
     if i.flags & 0x800 == 0 && i.unit_20_bit0 {
-        // 0x6f68abdc..0x6f68abed。
-        ops.push(AttackQueryOp::TypeConst {
-            value: i.type_const,
-        });
-        let early_path = i.bits.obj_type_id != i.type_const || i.p1 == 0 || i.p1_20_bit0;
+        // 0x6f68abdc..0x6f68abed：FUN_6f63a8d0()=常量体真算 fourCC 'item'。
+        ops.push(AttackQueryOp::FourccItem { value: FOURCC_ITEM });
+        let early_path = i.bits.obj_type_id != FOURCC_ITEM || i.p1 == 0 || i.p1_20_bit0;
         if early_path {
             // 0x6f68ac22..0x6f68ac26：6f1b9690(&槽, unit)——类型校验的单位引用获取。
             let acquired = unit_ref_acquire_6f1b9690(&UnitRefAcquireInputs {
@@ -593,15 +593,17 @@ pub fn attack_query(i: &AttackQueryInputs) -> AttackQueryReport {
                 ops,
             };
         }
-        // 0x6f68abef..0x6f68ac12。
-        ops.push(AttackQueryOp::RecordNew { record: i.record });
-        ops.push(AttackQueryOp::GetOrAdd {
-            value: i.get_or_add,
+        // 0x6f68abef..0x6f68ac12：FUN_6f53b6f0(0,0,1,1)=常量体真算 fourCC 'AInv'。
+        ops.push(AttackQueryOp::FourccAinv { value: FOURCC_AINV });
+        ops.push(AttackQueryOp::FindAbility {
+            value: i.find_ability,
         });
         let mut go_main = false;
-        if i.get_or_add != 0 {
-            ops.push(AttackQueryOp::RecCheck { value: i.rec_check });
-            go_main = i.rec_check != 0;
+        if i.find_ability != 0 {
+            ops.push(AttackQueryOp::RecordContains {
+                value: i.record_contains,
+            });
+            go_main = i.record_contains != 0;
         }
         if !go_main {
             // 0x6f68ac14..0x6f68ac1f。

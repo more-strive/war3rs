@@ -839,3 +839,43 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **余量面**：66edb0 链四件（6f66ed10=owner 位置快照带 'AInv' 修正/6f8826f0=vec3×4x3 变换/6f4df530=3x3 乘/6f669be0=附件点+**vt+0xe4 高度槽**+常量点覆盖）；88b0 两表（6f3fac30=[+0x54] 惰建+游标域/6f322c30=同构哈希缓存 DAT_6fbe6158/6160）；惰建 6f68edf0；B′ 外部源 6f67ef60=walker 首能力；R27 余六件全取（6f6a0ad0=[+0x28] getter/6f3246d0=查表 [0x40]/[0x44]/6f671a50=**低段施加族 0xb..0x1a 双遍**（vt+0x130 kind/vt+0x134 施加）/6f47bfc0+6f39c990=互补卡集谓词）；6f6bd110 弹道编排伪码全谱（asm 沿留）。表名串="rangeMissileArc/Speed/Homing"、回退名="CAbility::GetMissile{Arc,Speed,Homing}"。
 - 验证：evidence_index_format 5/5（零码改不重跑全量门——见任务档）。
 - 下一刀=**写码**：消费 e0257.md 增补六「落码契约 C1..C6」（槽族真算/发布体六参对位/门宿主真算候选/位组装三点补真算/命名勘正 C6——FindAbility/AInv/item 中性名）。残面沿留=e0257.md 增补六沿留清单。
+
+## R33（2026-11-26 写码窗：E-0257 增补六消费刀——落码契约 C1..C6；纯消费零新 job）
+
+- 窗口：battle 台账 R33（R32 收刀「下一刀=写码」）。判读出处=e0257.md 增补六+落码契约+摘要；**七 raw
+  逐体 asm 回读**（摘要「自足」不采信）：e0257p（四槽体/6f3ff2e0/6f1b9690/Evasion 四槽）、e0257q（D 七件）、
+  e0257r（位组装）、e0257u（三查表体+回退名串）、e0257v（四槽体+6f327020+表名串）。
+- **判读出入三处（asm 直读仲裁）**：①`byte[+0x33]` 极性——增补六摘要/契约记「≤'Z'→0x800000、
+  >'Z'→0x400000」；asm 逐句（CMP 0x19,c−0x41→SBB→INC→CMOVNZ，同段 bit5/3/7 三处交叉钉 CMOV 语义）
+  =**'A'..'Z'→0x400000、其余→0x800000**，与 R27/R29 oracle 及现行码一致——按「asm 为权威」维持现行，
+  摘要极性登记勘正候选（台账 R32 行同句同错）；②6f327020 两出口裸 RET=**asm 直读升格**（沿留①「平衡
+  推导」前半闭）；③Evasion 2c4/2c8 两表全空时**不写出参**（与 CAbilityAttack 版缺省臂必写不同形）。
+- 落码：新模块 `attack_tail_slots.rs`（C1：tail_vt_2d0/三查表体/tail_vt_slots 聚合——槽族 owner 解析
+  独立于发布尾 p3 链；RET n 序 [0,0,4,4,0x18] 常量；Evasion 四槽=登记注记）+`attack_find_ability.rs`
+  （C3：'item'/'AInv' 常量体+find_ability_6f46f440〔快表五槽+链遍历+门二分+param_3 匹配二分+is-derived
+  兜底〕+record_contains_6f52b590+is_derived_6f02fbf0）；`attack_chain.rs` C2 六参对位（EffectTailInputs
+  显式四字域撤销改 slots 真算；发布六参 {owner,owner,B1,A1,r2,r1}；R29/R31 旧注记按 asm 改写）；
+  `attack_gate_hosts.rs` 常量真算（type_const/record 输入域撤销）+AttackQueryOp 四事件改名；
+  `attack_exec.rs` C4 NonUnitBitsFace（CUnit/CWidget/Other）+四槽体锚+byte33/248 注记；C6 命名勘正
+  （FN_FIND_ABILITY/FN_FOURCC_AINV/FN_FOURCC_ITEM/FN_RECORD_CONTAINS+两检查/附件高度注记）。
+  两检查=单例 stat(+0x38/+0x78) 位测试对——6f1c3330/6f23de10 转发体不在库，按契约维持显式不转录。
+- 测试：新 `tests/attack_tail_e0257r32.rs` 11 测（A 面三态×三态×三键矩阵+缺省臂+槽 owner 独立；对位=
+  六参真值序+journal 序+RET n 序+case 2 全链；D 面边界；E 面 byte33 边界按 asm 极性/248 八组合/非自目标
+  三支含 NaN）。H 段 oracle 再生成（`.local/r33-atk-consume-20261126/`：gen_r33_h.py+fmt_tables.py 复用
+  x86emu_r31 注入钉死常量；抽取序=type_const 撤一抽+type 池换入 'item'；words 69484→70056/FNV
+  0x3ec9b03b→0x4045a51c/直方图 29→36 项）。attack_chain G8 四字断言+W_PUBLISH 改真算派生值。
+- 验证：定向 attack_chain_e0257_e0247 47/47、attack_gate_e0257 16/16、attack_tail_e0257r32 11/11、
+  melee_parity_e2e_b8 5/5、evidence_index_format 3/3、lib 内联（attack_* 单测 16/16）；
+  全量+build=**隔离 HEAD 树**（6c0059bc 基+本刀 12 文件叠加；主树他窗在途 terrain_cliff_types.rs 未跟踪
+  红挡+工具链迁移清理尾段——旧 .cargo/.rustup 当场删除、按记忆切 D:/c-migrated/{cargo,rustup} 新套）：
+  war3rs.ps1 test 2961 passed/0 failed/0 ignored（292 结果块全 ok、Doc-tests war3 块 0 测试通过（旧工具链态 E0462 在新套下不复现））；
+  build --release exit 0。共享树同日全量=291 块全 ok/0 failed（11:55 轮；唯一败笔 Doc-tests war3
+  E0462=std 以 .dll.lib 形态被 rustdoc 拾取——工具链态非代码面，随后旧家消失证实）。
+- 实录：①H 段两表 python 拼接事故——块尾搜索 '];' 命中表头 `[&[u32]; 15]` 内同形子串（新表插表头中段+
+  旧表残行滞留；二次修复又误删 Q 表与 HIST 间 SHELL_H_WORDS/SELECT620_HIST 两表）——教训=大表拼接必须
+  行首/行尾锚整行匹配；②内联向量三处自伤由全量 lib 目标跑出（定向集成目标不覆盖 lib 单测）：'AInv' 误作
+  搜索 kind（快表 kind 恒先于链门直返）×2+is-derived 兜底期望错（6f02fc20(b) 只依赖 kind⇒兜底值对全部
+  a≠b 成员一致、命中必为首个过门成员）；③LNK1104 风暴 40+ 轮不收敛后转投隔离树（与 R31 同判）。
+- 沿留：增补六沿留①（余半）..⑥ 不变；查询体 find/contains 链面真算接线（契约可选项）与
+  NonUnitBitsFace 并入 AttackBitsInputs 改型均未做；下一刀=**取证班**（沿留①..⑥ 或 0xd019c 供给层）。
+

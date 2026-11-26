@@ -156,12 +156,20 @@ pub mod production_queue;
 /// receive_damage（E-0240 同 asm）。
 pub mod attack_exec;
 
-/// 攻击允许门门尾两体（E-0257 增补五消费，2026-11-24 R30）：④臂低段枚举体
-/// FUN_6f690dd0（纯寄存器、全闭）×⑦臂关系咨询体 FUN_6f68a650（两检查结果显式）。
-pub mod attack_gate_tail;
+/// 门宿主被调常量体与可真算件（E-0257 增补六消费，2026-11-26 R33）：fourCC
+/// 'item'/'AInv' 常量×FindAbility 6f46f440（快表五槽+链遍历）×容器包含
+/// 6f52b590×is-derived 6f02fbf0。
+pub mod attack_find_ability;
 /// 攻击允许门其余四调用站宿主（E-0257 增补五消费，2026-11-24 R30）：第二选择体
 /// FUN_6f479620／快照体 FUN_6f685560／复合查询体 FUN_6f68abb0／薄壳 FUN_6f68acb0。
 pub mod attack_gate_hosts;
+/// 攻击允许门门尾两体（E-0257 增补五消费，2026-11-24 R30）：④臂低段枚举体
+/// FUN_6f690dd0（纯寄存器、全闭）×⑦臂关系咨询体 FUN_6f68a650（两检查结果显式）。
+pub mod attack_gate_tail;
+/// 公共尾四虚槽目标体全链（E-0257 增补六消费，2026-11-26 R33）：CAbilityAttack
+/// vt+0x2d0/0x2cc/0x2c4/0x2c8 四槽+rangeMissile 三查表体——发布体六参
+/// {owner,owner,B1,A1,r2,r1} 真算面。
+pub mod attack_tail_slots;
 
 /// 攻击执行链——持续运行链接线（E-0257/E-0240/E-0247/E-0263/E-0264 消费，
 /// 2026-11-18）：五通道重调度站×命中站 caseD_1 全式（目标解析→miss 三源

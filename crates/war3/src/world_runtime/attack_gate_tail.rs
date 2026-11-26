@@ -19,9 +19,12 @@ pub const FN_GATE_CONSULT: u32 = 0x6f68_a650;
 /// 全局对象单例 `DAT_6fbe4238`（两检查的 ECX；静态零=运行期单例——E-0109/E-0124/
 /// E-0126/E-0132/E-0138/E-0147 多处互证）。
 pub const GLOBAL_SINGLETON_6FBE4238: u32 = 0x6f_be_4238;
-/// 咨询体检查一（体不在库——ECX=单例，栈参 EDI、EDX）。
+/// 咨询体检查一（R33 增补六 D 面已取 asm——`RET 0x8`：`FUN_6f1c3330(param_1)`→
+/// `FUN_6f23de10`→`stat=FUN_6f039860(obj+0x38)`→`TEST bit(stat, param_2&0x1f)`=
+/// **单例 stat(+0x38) 位测试对**；两转发体 6f1c3330/6f23de10 不在库=stat 读数
+/// 显式，本模型维持显式 check 返值不转录）。
 pub const FN_CONSULT_CHECK_A: u32 = 0x6f1c_4fe0;
-/// 咨询体检查二（体不在库——同形）。
+/// 咨询体检查二（同形——stat 域 `+0x78`）。
 pub const FN_CONSULT_CHECK_B: u32 = 0x6f1c_cfd0;
 
 /// Ghidra 条件选择习语 `(-(uint)(cond) & mask) + add`（cond∈{0,1}；32 位回绕）。

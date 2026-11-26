@@ -31,8 +31,8 @@ use war3::world_runtime::attack_gate_hosts::{
     ConsultChecks, ContextGateCall, ContextSlotOp, ContextSlotSelectInputs,
     ContextSlotSelectReport, HostGateCall, SnapshotGateInputs, SnapshotGateReport, SnapshotInputs,
     SnapshotOp, SnapshotReport, FN_AGILE_IS_DERIVED, FN_ATTACK_CONTEXT_SNAPSHOT, FN_ATTACK_QUERY,
-    FN_CONTEXT_SLOT_SELECT, FN_POSITION_EXPAND, FN_QUERY_TYPE_CONST, FN_RECORD_CHECK,
-    FN_RECORD_GET_OR_ADD, FN_RECORD_NEW, FN_SNAPSHOT_GATE, FN_UNIT_REF_ACQUIRE,
+    FN_CONTEXT_SLOT_SELECT, FN_FIND_ABILITY, FN_FOURCC_AINV, FN_FOURCC_ITEM, FN_POSITION_EXPAND,
+    FN_RECORD_CONTAINS, FN_SNAPSHOT_GATE, FN_UNIT_REF_ACQUIRE,
 };
 use war3::world_runtime::attack_gate_tail::{
     gate_consult, gate_low_enum, GateCheckCall, GateConsultCall, GateConsultResult,
@@ -50,10 +50,10 @@ const P1: u32 = 0x2100_0000;
 const SINGLETON: u32 = 0x6000_0000;
 /// `vt+0xb8()` 返值（位置提供者）。
 const POS_PROVIDER: u32 = 0x5200_0000;
-/// `FUN_6f53b6f0(0,0,1,1)` 返值。
-const RECORD: u32 = 0x5000_0000;
-/// `FUN_6f46f440` 非空返值。
-const GET_OR_ADD: u32 = 0x5100_0000;
+/// `FUN_6f46f440` 非空返值（R33 命名勘正=FindAbility）。
+const FIND_AB: u32 = 0x5100_0000;
+/// fourCC 'item'（常量体真算——R33 增补六 C3）。
+const Q_ITEM: u32 = 0x6974_656d;
 /// 六段全非空的基掩码（bits 1..11 + 16..31）。
 const FULL: u32 = 0xfff0_0ffe;
 
@@ -117,10 +117,8 @@ struct Unit {
     is_derived: bool,
     pos: [u32; 2],
     pos_provider: u32,
-    type_const: u32,
-    record: u32,
-    get_or_add: u32,
-    rec_check: i32,
+    find_ability: u32,
+    record_contains: i32,
     unit_is_cunit: bool,
     unit_refcount: u32,
     unit_5c_bit4: bool,
@@ -153,10 +151,8 @@ impl Default for Unit {
             is_derived: false,
             pos: [0; 2],
             pos_provider: POS_PROVIDER,
-            type_const: 0x1111_1111,
-            record: RECORD,
-            get_or_add: GET_OR_ADD,
-            rec_check: 0,
+            find_ability: FIND_AB,
+            record_contains: 0,
             unit_is_cunit: false,
             unit_refcount: 3,
             unit_5c_bit4: false,
@@ -207,10 +203,8 @@ impl Unit {
             p1_20_bit0: self.p1_20 & 1 != 0,
             p1_effect_face: self.p1_vt_ec,
             p2: self.p2,
-            type_const: self.type_const,
-            record: self.record,
-            get_or_add: self.get_or_add,
-            rec_check: self.rec_check,
+            find_ability: self.find_ability,
+            record_contains: self.record_contains,
             unit_is_cunit: self.unit_is_cunit,
             unit_5c_bit4: self.unit_5c_bit4,
             unit_refcount: self.unit_refcount,
@@ -308,13 +302,13 @@ fn query_words(i: &AttackQueryInputs, r: &AttackQueryReport) -> Vec<u32> {
     for op in &r.ops {
         match *op {
             AttackQueryOp::TypeRead => ws.extend([1, i.unit]),
-            AttackQueryOp::TypeConst { value } => ws.extend([2, value]),
+            AttackQueryOp::FourccItem { value } => ws.extend([2, value]),
             AttackQueryOp::UnitRefAcquire { obj } => ws.extend([3, obj]),
             AttackQueryOp::UnitRefDec => {}
             AttackQueryOp::UnitRefRelease => ws.extend([15, i.unit]),
-            AttackQueryOp::RecordNew { record } => ws.extend([4, record, 0, 0, 1, 1]),
-            AttackQueryOp::GetOrAdd { value } => ws.extend([5, value]),
-            AttackQueryOp::RecCheck { value } => ws.extend([6, value as u32]),
+            AttackQueryOp::FourccAinv { value } => ws.extend([4, value, 0, 0, 1, 1]),
+            AttackQueryOp::FindAbility { value } => ws.extend([5, value]),
+            AttackQueryOp::RecordContains { value } => ws.extend([6, value as u32]),
             AttackQueryOp::BitsAssembled { mask } => ws.extend([1, i.unit, 13, mask]),
             AttackQueryOp::EffectFace => ws.extend([9, i.unit, i.effect_face]),
             AttackQueryOp::Gate { call, ref result } => {
@@ -380,10 +374,11 @@ fn r30_anchors() {
     assert_eq!(FN_SNAPSHOT_GATE, 0x6f68_acb0);
     assert_eq!(FN_AGILE_IS_DERIVED, 0x6f02_fbf0);
     assert_eq!(FN_POSITION_EXPAND, 0x6f03_b720);
-    assert_eq!(FN_QUERY_TYPE_CONST, 0x6f63_a8d0);
-    assert_eq!(FN_RECORD_NEW, 0x6f53_b6f0);
-    assert_eq!(FN_RECORD_GET_OR_ADD, 0x6f46_f440);
-    assert_eq!(FN_RECORD_CHECK, 0x6f52_b590);
+    // R33 增补六 C6 命名勘正：常量体 fourCC + FindAbility（非 GetOrAdd）。
+    assert_eq!(FN_FOURCC_ITEM, 0x6f63_a8d0);
+    assert_eq!(FN_FOURCC_AINV, 0x6f53_b6f0);
+    assert_eq!(FN_FIND_ABILITY, 0x6f46_f440);
+    assert_eq!(FN_RECORD_CONTAINS, 0x6f52_b590);
     assert_eq!(FN_UNIT_REF_ACQUIRE, 0x6f1b_9690);
 }
 
@@ -1427,33 +1422,31 @@ const QUERY_Q_WORDS: [&[u32]; 15] = [
         0x55900006, 0x00000000, 0x00000ec0, 0x20000000, 0x00000000, 0x00000000, 0x00000000,
     ],
     &[
-        0x000000aa, 0x00000003, 0x00000001, 0x20000000, 0x00000002, 0x33333333, 0x00000003,
+        0x000000aa, 0x00000003, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000003,
         0x20000000,
     ],
     &[
-        0x000000a9, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000003,
+        0x000000a9, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000003,
         0x20000000, 0x0000000f, 0x20000000,
     ],
     &[
-        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000003,
+        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000003,
         0x00000000,
     ],
     &[
-        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000004,
-        0x50000000, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x00000000,
+        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000004,
+        0x41496e76, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x00000000,
     ],
     &[
-        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000004,
-        0x50000000, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
+        0x000000aa, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000004,
+        0x41496e76, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
         0x00000006, 0x00000000,
     ],
     &[
-        0x00000000, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000004,
-        0x50000000, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
-        0x00000006, 0x00000001, 0x00000001, 0x20000000, 0x0000000d, 0x55900006, 0x00000009,
-        0x20000000, 0x00000ec1, 0x00000008, 0xfdd1f00e, 0x00000ec1, 0x20000000, 0x21000000,
-        0x00000000, 0x0000000c, 0x20000000, 0x00000000, 0x00000012, 0x55900006, 0x00000000,
-        0x00000ec1, 0x20000000, 0x21000000, 0x00000000, 0x00000000,
+        0x000000dd, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000004,
+        0x41496e76, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
+        0x00000006, 0x00000001, 0x00000001, 0x20000000, 0x0000000d, 0x01100000, 0x00000012,
+        0x01100000, 0x00000000, 0xffffffff, 0x00000000, 0x21000000, 0x00000000, 0x000000dd,
     ],
     &[
         0x0000009c, 0x00000000, 0x00000001, 0x20000000, 0x00000001, 0x20000000, 0x0000000d,
@@ -1493,12 +1486,10 @@ const QUERY_Q_WORDS: [&[u32]; 15] = [
         0x55900006, 0x00000800, 0x00000ec0, 0x20000000, 0x00000000, 0x00000000, 0x00000000,
     ],
     &[
-        0x00000000, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x2b773375, 0x00000004,
-        0x50000000, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
-        0x00000006, 0x00000001, 0x00000001, 0x20000000, 0x0000000d, 0x55900006, 0x00000009,
-        0x20000000, 0x00000ec1, 0x00000008, 0xfdd1f00e, 0x00000ec1, 0x20000000, 0x21000000,
-        0x00000000, 0x0000000c, 0x20000000, 0x00000000, 0x00000012, 0x55900006, 0x00000000,
-        0x00000ec1, 0x20000000, 0x21000000, 0x00000000, 0x00000000,
+        0x000000dd, 0x00000000, 0x00000001, 0x20000000, 0x00000002, 0x6974656d, 0x00000004,
+        0x41496e76, 0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000005, 0x51000000,
+        0x00000006, 0x00000001, 0x00000001, 0x20000000, 0x0000000d, 0x01100000, 0x00000012,
+        0x01100000, 0x00000000, 0xffffffff, 0x00000000, 0x21000000, 0x00000000, 0x000000dd,
     ],
 ];
 
@@ -1542,36 +1533,45 @@ const SELECT620_HIST: [((u32, u32), u32); 18] = [
 ];
 
 /// oracle H 段随机流返回码直方图。
-const QUERY_HIST: [(u32, u32); 29] = [
-    (0x00, 230),
-    (0x5c, 199),
-    (0x5f, 4),
-    (0x63, 1),
-    (0x64, 1),
-    (0x67, 3),
+
+/// oracle H 段随机流返回码直方图。
+const QUERY_HIST: [(u32, u32); 36] = [
+    (0x00, 219),
+    (0x5c, 203),
+    (0x5f, 1),
+    (0x60, 1),
+    (0x61, 3),
+    (0x62, 2),
+    (0x63, 4),
+    (0x65, 4),
+    (0x66, 1),
+    (0x67, 2),
     (0x72, 15),
-    (0x74, 190),
-    (0x86, 59),
-    (0x87, 57),
-    (0x88, 121),
-    (0x89, 5),
-    (0x8c, 12),
-    (0x8d, 27),
-    (0x8e, 23),
-    (0x90, 8),
+    (0x74, 188),
+    (0x86, 57),
+    (0x87, 55),
+    (0x88, 138),
+    (0x89, 57),
+    (0x8a, 19),
+    (0x8b, 1),
+    (0x8c, 53),
+    (0x8d, 12),
+    (0x8e, 7),
+    (0x8f, 13),
+    (0x90, 3),
     (0x92, 2),
-    (0x93, 3),
-    (0x96, 300),
-    (0x97, 21),
-    (0x98, 354),
-    (0x9b, 31),
-    (0x9c, 1268),
-    (0x9d, 27),
-    (0x9e, 20),
-    (0xa9, 278),
-    (0xaa, 795),
-    (0xcd, 39),
-    (0xdd, 3),
+    (0x93, 1),
+    (0x96, 252),
+    (0x97, 26),
+    (0x98, 360),
+    (0x9b, 52),
+    (0x9c, 1257),
+    (0x9d, 26),
+    (0x9e, 17),
+    (0xa9, 235),
+    (0xaa, 774),
+    (0xcd, 31),
+    (0xdd, 5),
 ];
 
 /// oracle I 段随机流返回码直方图。
@@ -2023,12 +2023,11 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
             },
         ),
         (
-            "Q3 早退域：类型≠常量→unit 引用获取/减一（3→3 不释放）",
+            "Q3 早退域：类型≠'item'→unit 引用获取/减一（3→3 不释放）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: 0x3333_3333,
                 p1: P1,
                 unit_is_cunit: true,
                 unit_refcount: 3,
@@ -2042,7 +2041,6 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
                 p1: 0,
                 unit_is_cunit: true,
                 unit_refcount: 0,
@@ -2056,47 +2054,46 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
                 p1: P1,
                 p1_20: 1,
                 ..Unit::default()
             },
         ),
         (
-            "Q6 记录检查前置：GetOrAdd 空→0xaa",
+            "Q6 FindAbility 空→0xaa（自身为 item 过类型门）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
+                type_id: Q_ITEM,
                 p1: P1,
-                get_or_add: 0,
+                find_ability: 0,
                 ..Unit::default()
             },
         ),
         (
-            "Q7 FUN_6f52b590==0→0xaa",
+            "Q7 容器不含 item→0xaa",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
+                type_id: Q_ITEM,
                 p1: P1,
-                get_or_add: GET_OR_ADD,
-                rec_check: 0,
+                find_ability: FIND_AB,
+                record_contains: 0,
                 ..Unit::default()
             },
         ),
         (
-            "Q8 FUN_6f52b590≠0→主路",
+            "Q8 容器含 item→主路（item 自身→非单位路由 p1=-1/p2=0）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
+                type_id: Q_ITEM,
                 p1: P1,
-                get_or_add: GET_OR_ADD,
-                rec_check: 1,
+                find_ability: FIND_AB,
+                record_contains: 1,
                 u_vt_ec: 0xec1,
                 ..Unit::default()
             },
@@ -2174,15 +2171,15 @@ fn query_vectors() -> Vec<(&'static str, Unit)> {
             },
         ),
         (
-            "Q14 记录检查过→主路（旗无 bit11）",
+            "Q14 容器检查过→主路（旗无 bit11；item 自身→非单位路由）",
             Unit {
                 c24c: 6,
                 flags: 0,
                 unit_20: 1,
-                type_const: UNIT_CLASS_TYPE_ID,
+                type_id: Q_ITEM,
                 p1: P1,
-                get_or_add: GET_OR_ADD,
-                rec_check: 1,
+                find_ability: FIND_AB,
+                record_contains: 1,
                 u_vt_ec: 0xec1,
                 p1_vt_ec: 0xec1,
                 ..Unit::default()
@@ -2282,26 +2279,23 @@ fn r30_h_query_vectors() {
     );
 }
 
-/// oracle `query_specs` 镜像（逐字段同抽取序）。
+/// oracle `query_specs` 镜像（逐字段同抽取序；R33：type_const 抽取撤销=常量
+/// 'item' 真算、type 池局部换入 'item' 保 r(3) 抽取数——快照流共用池不动）。
 fn query_specs(n: usize, seed: u32) -> Vec<Unit> {
     const LETTER_POOL: [u32; 4] = [b'A' as u32, b'Z' as u32, b'[' as u32, b'0' as u32];
+    const QUERY_TYPE_POOL: [u32; 3] = [UNIT_CLASS_TYPE_ID, Q_ITEM, 0x1111_1111];
     let mut rng = Lcg(seed);
     (0..n)
         .map(|_| {
             let flags = rng.next() & 0xffff_fffe;
             let unit_20 = rng.rb();
-            let type_id = UNIT_TYPE_POOL[rng.r(3) as usize];
-            let type_const = if rng.rb() != 0 {
-                UNIT_CLASS_TYPE_ID
-            } else {
-                0x3333_3333
-            };
+            let type_id = QUERY_TYPE_POOL[rng.r(3) as usize];
             let p1 = if rng.rb() != 0 { P1 } else { 0 };
             let p1_20 = rng.rb();
             let unit_60_bit0 = rng.rb();
             let walk = rng.rb() as i32;
-            let get_or_add = if rng.rb() != 0 { GET_OR_ADD } else { 0 };
-            let rec_check = rng.rb() as i32;
+            let find_ability = if rng.rb() != 0 { FIND_AB } else { 0 };
+            let record_contains = rng.rb() as i32;
             let unit_is_cunit = rng.rb() != 0;
             let unit_refcount = 1 + rng.rb();
             let unit_5c_bit4 = rng.rb() == 1;
@@ -2321,13 +2315,12 @@ fn query_specs(n: usize, seed: u32) -> Vec<Unit> {
                 flags,
                 unit_20: unit_20 as u8,
                 type_id,
-                type_const,
                 p1,
                 p1_20: p1_20 as u8,
                 unit_60_bit0: unit_60_bit0 as u8,
                 walk,
-                get_or_add,
-                rec_check,
+                find_ability,
+                record_contains,
                 unit_is_cunit,
                 unit_refcount,
                 unit_5c_bit4,
@@ -2363,9 +2356,9 @@ fn r30_h_query_cross_check() {
         words += ws.len();
         h.words(&ws);
     }
-    assert_eq!(words, 69484);
+    assert_eq!(words, 70056);
     assert_eq!(hist.into_iter().collect::<Vec<_>>(), QUERY_HIST.to_vec());
-    assert_eq!(h.0, 0x3ec9_b03b);
+    assert_eq!(h.0, 0x4045_a51c);
 }
 
 // ── I. 薄壳 FUN_6f68acb0 ── raw …e0257n… #2（oracle I 段）────────────────

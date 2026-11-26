@@ -244,25 +244,28 @@ pub fn mask_normalize(mask: u32) -> u32 {
     out
 }
 
-/// 攻击条件位组装输入（FUN_6f691240 的对象读面——对象=ECX，来源不可见=显式）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// 攻击条件位组装输入（FUN_6f691240 的对象读面——对象=ECX，来源不可见=显式；
+/// 非自目标支两槽读数可经 [`NonUnitBitsFace`] 类型化真算解出）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct AttackBitsInputs {
     /// `vt+0x1c()` 返值（对象 type id；==[`UNIT_CLASS_TYPE_ID`] 走大位串）。
     pub obj_type_id: u32,
     /// `[obj+8]` 低字节（bit3 分派 0x100000/0x200000——e0257j #3 伪码
     /// `*(byte *)(in_ECX + 8) & 8`；R27 字段名/文档「+0x20」勘正，R30）。
     pub byte_08: u8,
-    /// `[obj+0x248]` 类位字（大位串三位段 26-27/28-29/30-31）。
+    /// `[obj+0x248]`（asm 读 CL=**低字节** bit5/bit3/bit7 三位段——全字掩码
+    /// 0x20/0x8/0x80 只落低字节，等价承载；快照体 out+8 同域直取全字）。
     pub class_bits_248: u32,
-    /// `[obj+0x24c]` 整字（大位串原样或入）。
+    /// `[obj+0x24c]` 整字（大位串原样或入——0x6f691293 asm 复核）。
     pub word_24c: u32,
     /// `[obj+0x5c]`（bit8 分派 0x1000000/0x2000000）。
     pub flags_5c: u32,
-    /// `[obj+0x33]` 字节（∈`'A'..='Z'` → 0x400000，否则 0x800000）。
+    /// `[obj+0x33]` 字节（∈`'A'..='Z'` → 0x400000，否则 0x800000——R33 asm
+    /// 全式复核维持 R27 极性；详见 [`FN_BITS_ASSEMBLER`]）。
     pub first_letter_33: u8,
-    /// `vt+0x114()` 返值（小位串原样或入）。
+    /// `vt+0x114()` 返值（小位串原样或入——类型已知时经 [`NonUnitBitsFace`] 真算）。
     pub vt_114: u32,
-    /// `vt+0x13c()` 返值（≠0 → 0x2000000，否则 0x1000000）。
+    /// `vt+0x13c()` 返值（≠0 → 0x2000000，否则 0x1000000——同上）。
     pub vt_13c: i32,
 }
 
@@ -304,6 +307,59 @@ pub fn attack_bits_assemble(i: &AttackBitsInputs) -> u32 {
     };
     let seg_24_25 = sel(i.flags_5c & 0x100 != 0, 0x100_0000, 0x100_0000);
     seg_24_25 | seg_20_21 | i.word_24c | seg_28_29 | seg_26_27 | seg_30_31 | seg_22_23
+}
+
+// ===== 非自目标支 vt+0x114/0x13c 槽体（E-0257 增补六 E 面，2026-11-26 R33） =====
+//
+// raw `out-20261125030329-e0257r-atk-writers-ymm8.json` #6/#7（CUnit/CWidget
+// vtable +0x100..0x160 read_bytes）+ `out-20261125033759-e0257v-atk-writers2-oem9.json`
+// 四槽体伪码+asm：CUnit vtable 0x6fa4a704 +0x114=0x6f6693e0/+0x13c=0x6f671fc0
+// （邻槽 +0x120=0x6f67dc40=E-0240 ReceiveDamage 表基互证）；CWidget vtable
+// 0x6fa49f4c +0x114=0x6f634ea0/+0x13c=0x6f635550。
+
+/// CUnit vt+0x114 目标体（`MOV EAX,[ECX+0x24c]; RET`——大位串第二字直读，
+/// 与自目标支 `[+0x24c]` 同源）。
+pub const FN_UNIT_VT_114: u32 = 0x6f66_93e0;
+/// CUnit vt+0x13c 目标体（`MOV EAX,[ECX+0x5c]; SHR EAX,8; AND EAX,1; RET`——
+/// bit8=`[+0x5c]`&0x100：自目标/非自目标两支汇同一位）。
+pub const FN_UNIT_VT_13C: u32 = 0x6f67_1fc0;
+/// CWidget vt+0x114 目标体（`XOR EAX,EAX; RET`——恒 0，无大位串贡献）。
+pub const FN_WIDGET_VT_114: u32 = 0x6f63_4ea0;
+/// CWidget vt+0x13c 目标体（`vt+0x12c(&local)` 取 float→COMISS `[0x6fbb81d4]`
+/// →SETNC=`*pf<=D` 零/负值谓词——高度面候选，语义=判读候选；NaN→0）。
+pub const FN_WIDGET_VT_13C: u32 = 0x6f63_5550;
+
+/// 非自目标支两槽读面（类型已知 CUnit/CWidget 时真算；其他类显式——多态
+/// 穷举=增补六沿留）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum NonUnitBitsFace {
+    /// CUnit（vt+0x114=`[+0x24c]` 直读；vt+0x13c=`[+0x5c]>>8&1`）。
+    CUnit { word_24c: u32, flags_5c: u32 },
+    /// CWidget（vt+0x114 恒 0；vt+0x13c=`vt+0x12c()` 出参 float 与
+    /// `[0x6fbb81d4]` 运行期值的 `<=` 谓词）。
+    CWidget { vt_12c_out: f32, dat_6fbb81d4: f32 },
+    /// 其他类（两槽返值显式）。
+    Other { vt_114: u32, vt_13c: i32 },
+}
+
+impl NonUnitBitsFace {
+    /// 解出 (vt+0x114, vt+0x13c) 两读数（喂 [`AttackBitsInputs::vt_114`]/
+    /// [`AttackBitsInputs::vt_13c`]）。
+    pub fn resolve(&self) -> (u32, i32) {
+        match *self {
+            // 0x6f6693e0 / 0x6f671fc0。
+            NonUnitBitsFace::CUnit { word_24c, flags_5c } => {
+                (word_24c, ((flags_5c >> 8) & 1) as i32)
+            }
+            // 0x6f634ea0 / 0x6f635550：MOVSS D+COMISS [EAX]+SETNC（NaN→CF=1→0，
+            // Rust `<=` 同判）。
+            NonUnitBitsFace::CWidget {
+                vt_12c_out,
+                dat_6fbb81d4,
+            } => (0, (vt_12c_out <= dat_6fbb81d4) as i32),
+            NonUnitBitsFace::Other { vt_114, vt_13c } => (vt_114, vt_13c),
+        }
+    }
 }
 
 /// 瀑布门输入（FUN_6f68aa30 的寄存器参+四栈参+体内读数）。
