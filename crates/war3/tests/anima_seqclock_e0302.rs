@@ -13,7 +13,8 @@
 //!   SEQS[0]＋背景 `_exp` 帧钟 300s 相机采样恒在 Stand 键值包络内。
 //!
 //! 边界（如实）：采样核的键范围构造（端点键归属／区间内无键的缺省）＝E-0302
-//! 未决④，本套件不断言；`Skeleton::period_ms`（对局实体承载）只作不变锚。
+//! 未决④，本套件不断言其读法，只把支撑「不落」判定的语料约束钉成锚
+//! （`corpus_unresolved4_*` 三测）；`Skeleton::period_ms`（对局实体承载）只作不变锚。
 
 use std::path::Path;
 
@@ -22,7 +23,9 @@ use war3::model::{
     Sequence, Texture,
 };
 use war3::mpq::{crypt::CryptTable, Archive};
-use war3::render::anima::{Skeleton, VertexNodeMap};
+use war3::render::anima::{
+    build_palette_band, palette_transform_vertex, resolve_vertex_nodes, Skeleton, VertexNodeMap,
+};
 use war3::render::anima_seqclock::{true_mod, wrap_core};
 use war3::render::model3d::{Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
 use war3::render::{wgpu, SeqClock, SeqSample, SequenceSpan};
@@ -740,4 +743,256 @@ fn corpus_exp_camera_stays_in_stand() {
         (gone.eye[0] - cam.position[0]).abs() > 1000.0,
         "旧路径裸时间 50000ms 离开 Stand（飞行段键）"
     );
+}
+
+// ─────────────────────────
+// E-0302 未决④语料约束（e0302.md 消费注记「不落」一节数字的锚；普查 2026-11-26）
+// ─────────────────────────
+
+/// 普查节点集＝BONE＋HELP 两节的 gen 核（普查脚本同集）。
+fn bone_helper_nodes(m: &MdlxModel) -> Vec<&GenObject> {
+    m.bones
+        .iter()
+        .map(|b| &b.node)
+        .chain(m.helpers.iter())
+        .collect()
+}
+
+/// 闭区间 `[s0,e0]` 内是否至少一键。
+fn has_key_in(k: &KeyTrackF32, s0: u32, e0: u32) -> bool {
+    k.frames.iter().any(|f| f.time >= s0 && f.time <= e0)
+}
+
+/// 非全局轨在闭区间内的 (无键轨数, 有键轨数)。
+fn count_non_global(
+    nodes: &[&GenObject],
+    pick: fn(&GenObject) -> &Option<KeyTrackF32>,
+    s0: u32,
+    e0: u32,
+) -> (usize, usize) {
+    let (mut empty, mut inside) = (0usize, 0usize);
+    for n in nodes {
+        if let Some(k) = pick(n) {
+            if k.global_seq_id != 0xffff_ffff {
+                continue;
+            }
+            if has_key_in(k, s0, e0) {
+                inside += 1;
+            } else {
+                empty += 1;
+            }
+        }
+    }
+    (empty, inside)
+}
+
+/// 未决④约束一：菜单角层两生效模型 SEQS[0]=Death [0,667] 内**无键**的非全局节点轨
+/// （KGTR／KGRT；首键严格晚于区间终点）远多于有键轨——「区间内无键→取缺省」读法
+/// 在这些轨上生效，可见后果见下一测。
+#[test]
+fn corpus_unresolved4_corner_out_of_span_track_counts() {
+    // (archive, inner, bytes, 名, KGTR(无键,有键), KGRT(无键,有键))
+    const ROWS: &[(&str, &str, usize, &str, (usize, usize), (usize, usize))] = &[
+        (
+            "War3x.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+            360_016,
+            "TopLeft",
+            (15, 7),
+            (66, 4),
+        ),
+        (
+            "War3Patch.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+            339_976,
+            "TopRight",
+            (10, 7),
+            (51, 0),
+        ),
+    ];
+    for &(archive, inner, bytes, name, kgtr, kgrt) in ROWS {
+        let Some(m) = extract(archive, inner, bytes) else {
+            continue;
+        };
+        assert_eq!(m.sequences[0].interval, (0, 667), "{name} Death [0,667)");
+        let nodes = bone_helper_nodes(&m);
+        assert_eq!(
+            count_non_global(&nodes, |n| &n.translation, 0, 667),
+            kgtr,
+            "{name} KGTR (区间内无键, 有键)"
+        );
+        assert_eq!(
+            count_non_global(&nodes, |n| &n.rotation, 0, 667),
+            kgrt,
+            "{name} KGRT (区间内无键, 有键)"
+        );
+    }
+}
+
+/// 把 SEQS[0] 闭区间内无键的非全局轨整条摘除＝「区间内无键→取缺省（位移 0／恒等）」
+/// 读法的等价模型（骨/助手/光源/挂点四节）。
+fn strip_out_of_span_tracks(mut m: MdlxModel) -> MdlxModel {
+    let (s0, e0) = m.sequences[0].interval;
+    let fix = |k: &mut Option<KeyTrackF32>| {
+        if let Some(t) = k {
+            if t.global_seq_id == 0xffff_ffff && !has_key_in(t, s0, e0) {
+                *k = None;
+            }
+        }
+    };
+    let fix_node = |n: &mut GenObject| {
+        fix(&mut n.translation);
+        fix(&mut n.rotation);
+        fix(&mut n.scale);
+    };
+    for b in &mut m.bones {
+        fix_node(&mut b.node);
+    }
+    for h in &mut m.helpers {
+        fix_node(h);
+    }
+    for l in &mut m.lights {
+        fix_node(&mut l.node);
+    }
+    for a in &mut m.attachments {
+        fix_node(&mut a.node);
+    }
+    m
+}
+
+/// CPU 蒙皮（与 `Model3dRenderer::animate` 同源：逐几何集调色板带→逐顶点直索引）。
+fn skinned(mesh: &ModelMesh, vn: &VertexNodeMap, world: &[war3::render::Xform]) -> Vec<[f32; 3]> {
+    let palette: Vec<Vec<war3::render::anima::PaletteEntry>> = vn
+        .palette_members
+        .iter()
+        .map(|band| build_palette_band(band, world))
+        .collect();
+    mesh.vertices
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let e = vn
+                .geoset_of_vertex
+                .get(i)
+                .and_then(|&s| palette.get(s))
+                .and_then(|band| {
+                    vn.group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                });
+            match e {
+                Some(e) => palette_transform_vertex(e, [v[0], v[1], v[2]]),
+                None => [v[0], v[1], v[2]],
+            }
+        })
+        .collect()
+}
+
+/// 未决④约束二：角层 Death 态下，若把区间内无键的节点轨按「取缺省」处理，**可见部件**
+/// （SEQS[0] 下 KGAO 门可见）顶点位移的最大值达 0.22（TopLeft）／1.67（TopRight）
+/// 模型归一化域——与现行画面（角层面板在位）不容。现行姿态=骨架求值时刻≈0
+/// （旧承载 `period_ms=0→t mod 1`）。断言锁量级下界。
+#[test]
+fn corpus_unresolved4_default_reading_displaces_visible_parts() {
+    // (archive, inner, bytes, 名, 可见部件顶点位移下界)
+    const ROWS: &[(&str, &str, usize, &str, f32)] = &[
+        (
+            "War3x.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+            360_016,
+            "TopLeft",
+            0.15,
+        ),
+        (
+            "War3Patch.mpq",
+            "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+            339_976,
+            "TopRight",
+            1.0,
+        ),
+    ];
+    for &(archive, inner, bytes, name, floor) in ROWS {
+        let Some(m) = extract(archive, inner, bytes) else {
+            continue;
+        };
+        let mesh = ModelMesh::build(&m);
+        let visible: Vec<usize> = (0..mesh.parts.len())
+            .filter(|&i| mesh.geoset_alpha.visible(i, 0, 0.0))
+            .collect();
+        assert_eq!(visible.len(), if name == "TopLeft" { 7 } else { 11 });
+        let sk_cur = Skeleton::build(&m);
+        let vn_cur = resolve_vertex_nodes(&m, &sk_cur).expect("组链（现行）");
+        let m2 = strip_out_of_span_tracks(m);
+        let sk_new = Skeleton::build(&m2);
+        let vn_new = resolve_vertex_nodes(&m2, &sk_new).expect("组链（缺省读法）");
+        let cur = skinned(&mesh, &vn_cur, &sk_cur.evaluate(0.4));
+        let dflt = skinned(&mesh, &vn_new, &sk_new.evaluate(0.0));
+        let mut per_geoset: std::collections::BTreeMap<usize, f32> = Default::default();
+        for (&g, (a, b)) in vn_cur
+            .geoset_of_vertex
+            .iter()
+            .zip(cur.iter().zip(dflt.iter()))
+        {
+            let d = ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
+            let e = per_geoset.entry(g).or_insert(0.0);
+            *e = e.max(d);
+        }
+        let mut max = 0.0f32;
+        for pi in &visible {
+            if let Some(&d) = per_geoset.get(&(mesh.part_geoset[*pi] as usize)) {
+                max = max.max(d);
+            }
+        }
+        println!("{name}: Death 可见部件在「区间内无键→取缺省」读法下的顶点位移 max={max:.5}");
+        assert!(
+            max >= floor,
+            "{name}: 可见部件位移 {max:.5} 低于量级下界 {floor}（语料变了？复核未决④约束）"
+        );
+    }
+}
+
+/// 未决④约束三：菜单背景 `_exp` 的 Stand [0,33333] 内节点轨全非空、端点键（33333）值
+/// 同前一内键——三读法在背景上取值相同（不落不影响菜单背景姿态）。
+#[test]
+fn corpus_unresolved4_exp_node_tracks_full_in_stand() {
+    let Some(m) = extract(
+        "War3x.mpq",
+        "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+        798_240,
+    ) else {
+        return;
+    };
+    assert_eq!(m.sequences[0].interval, (0, 33_333));
+    let nodes = bone_helper_nodes(&m);
+    let picks: &[(&str, fn(&GenObject) -> &Option<KeyTrackF32>)] = &[
+        ("KGTR", |n| &n.translation),
+        ("KGRT", |n| &n.rotation),
+        ("KGSC", |n| &n.scale),
+    ];
+    for (kind, pick) in picks {
+        let tracks: Vec<&KeyTrackF32> = nodes.iter().filter_map(|n| pick(n).as_ref()).collect();
+        let expected: (&str, usize) = match *kind {
+            "KGTR" => ("KGTR", 103),
+            "KGRT" => ("KGRT", 157),
+            _ => ("KGSC", 6),
+        };
+        assert_eq!((*kind, tracks.len()), expected, "轨数（普查 2026-11-26）");
+        let mut end_key_tracks = 0usize;
+        for k in &tracks {
+            assert!(
+                has_key_in(k, 0, 33_333),
+                "{kind} 轨在 Stand 闭区间内零键（语料变了？）"
+            );
+            if let Some(i) = k.frames.iter().position(|f| f.time == 33_333) {
+                if i > 0 {
+                    end_key_tracks += 1;
+                    let (a, b) = (&k.frames[i - 1].values, &k.frames[i].values);
+                    for c in 0..a.len().min(b.len()) {
+                        assert!((a[c] - b[c]).abs() < 1e-6, "{kind} 端点键值异于前一内键");
+                    }
+                }
+            }
+        }
+        assert_eq!(end_key_tracks, if *kind == "KGSC" { 0 } else { 1 });
+    }
 }
