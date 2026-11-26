@@ -1,0 +1,97 @@
+E-0300 增补七摘要（W3 取证窗 2026-11-26 第③轮：MDL/MDX 文件体读取器面闭合，7 发 job w44f..l 零 isError）
+
+== 零桥钉值（Game.dll e04d1716…b09d0c3a）==
+RTTI 族（0x6fbb6c60 带）：.?AU?$MDLHANDLERTYPE@P6IHABUMDLDATA@@JPBDPAVCStatus@@@Z@@/
+  .?AU?$MDLHANDLERTYPE@P6IHAAUMDLDATA@@…@@/.?AUMDLHANDLER@@/.?AVCMdlScanner@@/.?AVmdl_scan@@
+vtable（col 反解互证）：MDLHANDLER=0x6fa643fc（真身 3 槽={vt0=6f819a50 析构,6f0e2170,6f0e1cf0}
+  ——增补六 Q『8 槽』勘误：槽 4 起实为 CMdlScanner col 0x6facee00@0x6fa64408+CMdlScanner vtable；
+  CMdlScanner=0x6fa6440c（5 槽）；mdl_scan=0x6fa659ac（5 槽，仅槽 1 异）
+mdl_scan/CMdlScanner=文本词法扫描器类：ctor FUN_6f81ed70（行缓冲 new[]/行表/行号/输出=stdout）；
+  槽1=错误上报 fprintf(stderr,"Error (line %d): %s\n")（6f81efb0 大体=它非解析核——勘误）
+
+== 装载链（FUN_6f748610 起，全 asm/伪码钉）==
+池查重(0x6fbedf5c,FUN_6f749130)→FUN_6f81a750=MDLHANDLER get-or-create→FUN_6f81a820→
+  FUN_6f8193a0=回调注册（Ordinal_401(0x14,RTTI 名) 条目 {+0=callback,+1=param,+2=ctx} 双链表挂接）
+  ——0x6f749c10=解析器逐 geoset 装配回调（注册者），非装载器
+FUN_6f81ab30=装载仲裁：FUN_6f819e50 探测→=2 fail/=0 名尾改 'x' 重开→mode1→二进制 FUN_6f819a80；
+  否则文本路 FUN_6f81ad30（mdl_scan/CMdlScanner 词法）
+
+== MDX 二进制容器（FUN_6f819a80 全尸+asm）==
+
+undefined4 FUN_6f819a80(undefined4 param_1,int *param_2)
+
+{
+  char cVar1;
+  int iVar2;
+  uint uVar3;
+  int iVar4;
+  undefined4 uVar5;
+  int in_ECX;
+  uint in_EDX;
+  char cVar6;
+  uint uVar7;
+  bool bVar8;
+  bool bVar9;
+  undefined4 local_10;
+  undefined4 local_8;
+  
+…
+  ⇒ {magic 'MDLX'} + 循环 {tag u32, len u32, payload}；len 消费=FUN_6f81b330（块分发器）；
+  恰好消费到尾（overran 检查）→FUN_6f81dd60 收尾；错误串簇 0x6fa64420 起
+FUN_6f81b330 块表（in_ECX=tag 4CC 直比较，22 块）：VERS→6f820240 MODL→6f8227b0 SEQS→6f8259b0
+  GLBS→6f825940 TEXS→6f826800 TXAN→6f82a1c0 MTLS→6f828f30 GEOS→6f82df10 GEOA→6f82dd50
+  BONE→6f82f6e0 LITE→6f8319f0 HELP→6f832300 ATCH→6f832be0 PIVT→6f833050 PREM→6f834910
+  PRE2→6f836d80 RIBB→6f83b730 EVTS→6f8387e0 CLID→6f839920 SDNS→6f83c390 CAMS→6f837ce0
+  SNEM→6f83cf00；未知→警告+FUN_6f8ae880(len) 跳过
+
+== 块处理器（已取全尸者）==
+VERS：len==4→u32→MDLDATA+0x3a8；MODL：len==0x174→{+0x208 0x50B,+0x258 0x104B,+0x3a0 float,
+  +0x388 vec3,+0x394 vec3,+0x3a4 u32}
+
+undefined4 FUN_6f826800(int param_1,int *param_2)
+
+{
+  undefined4 *puVar1;
+  undefined4 uVar2;
+  uint in_EDX;
+  uint uVar3;
+  
+  uVar3 = in_EDX / 0x10c;
+  if (in_EDX == uVar3 * 0x10c) {
+    FUN_6f826ba0(uVar3);
+…
+  ⇒ TEXS：len=N×0x10c；N 条 {u32, char[0x104] 路径, u32}→MDLDATA+0x12f4 数组（0x10c 步）
+MTLS：N 条 0xa4 材质→MDLDATA{+0xdc0 容量,+0xdc4 计数,+0xdc8 数组}；每材质 {+0..+8 清零,
+  +0x9c/+0xa0 清零}→u32→FUN_6f828d40 体：{+0x9c,+0xa0}=读 u32×2；循环 tag：LAYS(0x5359414c)→
+  count→N×0x48 层记录缺省 {+8=-1,+0x24=-1,+0x3c=2,+0x40=-1,+0x44=1.0f}→FUN_6f828c60 层体
+GEOS：N×200B 记录→MDLDATA{+0x1bb0 计数,+0x1bb4 数组基,+0x1bac 容量}（FUN_6f82df10 循环+
+  FUN_6f82b3a0 ctor）；记录解析 FUN_6f82dc70：头 u32→FUN_6f82de30（定序表 8 子段）→
+  {+0x90 材质数,+0xc0,+0xc4,+0xac float,+0x94 vec3,+0xa0 vec3}→FUN_6f82bd00：VRTX=0x1c/顶点
+  交织 {pos vec3,+0xc nrm vec3,+0x18 float}→记录+0xb8 数组→FUN_6f82be60 可选子块（UVAS=
+  0x53415655 纹理坐标数组；余=FUN_6f81e7f0 通用跳读）
+定序表（PTR_s_vertex 0x6fb77fc0 带，8 项 {kind,name,offset,tag}）：NRMS/PTYP@+0x10/PCNT@+0x40/
+  PVTX@+0x50/GNDX@+0x60/MTGC@+0x30/MATS@+0x70/VRTX@+0x80；handler 五形：
+  FUN_6f82dbf0=vec3 数组（tag 检查+count+N×12B）；FUN_6f82bff0=PTYP（tag==0x50595450+count+N×u32）；
+  FUN_6f82aa30=u32 数组；FUN_6f82a980=u16 数组；FUN_6f82a8d0=u8 数组
+
+== 消费闭合（FUN_6f749c10 读形互证）==
+geoset 记录：+4 顶点数/+8 位置数组(0xc)/+0x18 法线/+0x44 组数/+0x58 组引用/+0x68 u16 索引池/
+  +0x90 材质数；材质 0xa4→层 0x48→纹理 id→TEXS 路径→FUN_6f6fe6d0 装载/失败纯色
+
+== 摘录（定序表 runner FUN_6f82de30）==
+
+int FUN_6f82de30(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  int in_EDX;
+  undefined **ppuVar2;
+  int iVar3;
+  int iVar4;
+  
+  ppuVar2 = &PTR_s_vertex_6fb77fc8;
+  iVar4 = 8;
+  do {
+    iVar3 = iVar4;
+
+== 摘要正文与体摘录均机械生成；双跑同哈希 ==

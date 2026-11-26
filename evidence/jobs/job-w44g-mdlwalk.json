@@ -1,0 +1,11 @@
+{
+  "_": "E-0300 增补七 job w44g：MDX/MDL 装载与块遍历全尸批。w44f+零桥已钉：FUN_6f819a80=二进制 MDX 装载器（resolve 定谳；MDLX cmp@0x6f819a9a+sec 错误串三枚内聚）+错误串簇给出块结构={tag 4CC,len u32}+文本关键词表（Geoset/Textures/Materials/Bone 等）@0x6fa64c14..；FUN_6f81ab30=分派层（E8 调 6f819a80）；FUN_6f81b330=Unknown tag 警告（section-loop 助手）；FUN_6f8195e0=CMdlScanner 实例化（文本路入口）；FUN_6f82df10=文本解析函数（Geoset 关键词引用）；FUN_6f81a060=6f81a860 查找包装的宿主。本批取全尸伪码+装载器 asm（块表判读）。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f819a80", "0x6f81ab30", "0x6f81b330", "0x6f81a060", "0x6f8195e0", "0x6f82df10", "0x6f81a750"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f819a80"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f819a80"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f82df10"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f81ab30"}}
+  ]
+}

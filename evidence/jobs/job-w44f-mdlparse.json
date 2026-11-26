@@ -1,0 +1,13 @@
+{
+  "_": "E-0300 增补七 job w44f（W3 取证窗 2026-11-26 第③轮）：MDL/MDX 文件体读取器批（增补六 Q 缺段收口）。零桥已钉：MDLHANDLER vftable=0x6fa643fc（真身 3 槽={6f819a50,6f0e2170,6f0e1cf0}——增补六 Q 节『8 槽』读法勘误：槽 4 起实为 CMdlScanner vtable[-1] COL+下一 vtable）；CMdlScanner vftable=0x6fa6440c（5 槽 {6f81b000,6f81afc0,6f81b010,6f81afa0,6f819ef0}）；mdl_scan vftable=0x6fa659ac（仅槽 1 异=6f81efb0 大解析核 4563B）；RTTI 族=MDLHANDLERTYPE<int(*)(int,MDLDATA const&,long,char const*,CStatus*)> 两实例+MDLHANDLER+CMdlScanner+mdl_scan。本批取：装载编排 6f8193a0/6f8198f0（文件读取域）/vt0 6f819a50（MDLX 魔数@0x6f819a9b）/大解析核 6f81efb0 全尸+asm/CMdlScanner 槽1 6f81afc0/虚分派桩 6f81ee10/查找器 6f819210。",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f8193a0", "0x6f8198f0", "0x6f819a50", "0x6f81efb0", "0x6f81afc0", "0x6f819ef0", "0x6f81ee10", "0x6f819210"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f819a50"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f81afc0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f8193a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f81efb0"}},
+    {"tool": "xrefs", "args": {"address": "0x6fa6440c"}},
+    {"tool": "xrefs", "args": {"address": "0x6fa659ac"}}
+  ]
+}

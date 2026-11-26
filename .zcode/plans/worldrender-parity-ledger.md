@@ -919,3 +919,25 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   的 bin/cargo.exe 直呼可绕 shim）；②合成测试表 fixture 笔误（upper fourCC
   不在表→插入 idx2≠预期 1）——探针/Rust 双实现互证即刻暴露；③mod.rs 整文件
   EOL 翻转（python 编辑 LF vs HEAD CRLF）——盘面归一收口。
+
+### w44 第③轮（2026-11-26）＝取证班：MDL/MDX 文件体读取器面闭合（E-0300 增补七，7 发）
+
+- **目标**：增补六 Q 缺段（cliff/水面带绘制最后前置）。用户续令「继续下一刀」。
+- **方法**：查库先行（MDL 族全不在档=真空洞）；零桥三跳 RTTI 反解（td→col→
+  vtable[-1]，MDLHANDLER col 反解=已知 vftable 互证）定位类族+两处 MDLX 比较
+  点；桥批 w44f..l 七发全取全尸（resolve_containing_procedure 裁定粘连区边界）。
+- **定谳（增补七 R/S/T 节）**：勘误两条（MDLHANDLER vftable 真身 3 槽/6f81efb0=
+  错误上报非解析核；Q 节「vt0=MDLX 分派」「大解析核」读法作废）；mdl_scan/
+  CMdlScanner=文本词法扫描器类；**MDX 容器定稿**（MDLX+{tag,len,payload} 恰尾
+  消费+装载仲裁名尾改 'x'+块表 22 块全钉）；**块记录结构**（VERS 4B/MODL 0x174B/
+  TEXS 0x10c→+0x12f4/MTLS 0xa4→+0xdc8〔LAYS 0x48 层〕/GEOS 200B→+0x1bb4
+  〔VRTX 0x1c 交织+定序表 8 子段+UVAS〕）；消费闭合互证（解析容器偏移↔
+  FUN_6f749c10 读形五处同构）。**T 节=cliff/水面带最终契约：实现前置全闭**
+  （容器读取器+块子集 VERS/MODL/TEXS/MTLS/GEOS+跳过兜底+三记录结构+装配+
+  绘制形；文本路声明不实现——消费域=二进制 .mdx）。
+- **未决**：层体字段（6f828c60）/装载收尾（6f81dd60）/anim-track 族/SNEM/
+  定序表字节钉（增补七 1..5）。
+- **环境**：360 加白交互（手动步骤已交用户；验证=链接重测待用户确认）。
+- **坑**：无 cc 填充打包区让零桥 body() 越界（边界以 resolve 为准）；4CC 手工
+  字节序解码两处翻车（以块处理器语义反证为准）。
+- **验证**：raw 7 份+摘要双跑同哈希 f9c63bd5…；零写码零 crates/ 改动。
