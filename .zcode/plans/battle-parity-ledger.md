@@ -879,3 +879,45 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 沿留：增补六沿留①（余半）..⑥ 不变；查询体 find/contains 链面真算接线（契约可选项）与
   NonUnitBitsFace 并入 AttackBitsInputs 改型均未做；下一刀=**取证班**（沿留①..⑥ 或 0xd019c 供给层）。
 
+## R34（2026-11-26 取证窗：运动域 E-0250 增补四——运行期 cell 写站/到期派发目标体/未闭边界；纯取证零码）
+
+- 窗口：battle 台账 R34（B1 取证窗；任务=对局主线「单位按命令持续移动」静态证据补齐）。目标 sha256 `e04d1716…09d0c3a`
+  开工复核吻合；开工基 89722cbd、收口基 a518cb72。**共享 REA 桥开工判活=冷、全程未热**（已报用户；未预热、
+  未投任何 job）——全窗零桥 capstone 5.0.7 盘面字节直读，asm 为权威。**查库先行**：六 cell 地址、派发目标
+  （FUN_6f037190／FUN_6f6b2480／vtable 表窗）与未闭边界各函数 grep `docs/evidence/`＋`evidence/summaries/`——
+  只有地址级引用（E-0250 事实M/T、E-0261 N8、E-0269 增补段补记四对 1.0f 的数值反推），体级与写站全空。
+- 材料（入库，双跑同哈希）：`evidence/parsers/probe_e0250e_cells.py`→`evidence/summaries/e0250e-cells-scan.txt`
+  （sha256 7230a438…6945，2028 行，自检 a–d 全过）；`evidence/parsers/probe_e0250e_bodies.py`→
+  `evidence/summaries/e0250e-bodies-asm.txt`（sha256 d6e55ed3…2ea，6674 行）；判读摘要
+  `evidence/summaries/e0250e-cells-dispatch.txt`。落档=docs/evidence/e0250.md 增补四（事实U..Y＋勘正候选＋落码契约）。
+- **A 面（cell 写站）定谳**：七个 cell（任务六枚＋旁证 DAT_6fbb8240）磁盘上都在 .data raw 之后；全镜像出现点逐一
+  定界，**每个恰一处写站=静态初始化器 thunk**，同被指针表 [0x6f94eb54,0x6f950a94) 收录，由 MSVCR120!_initterm 在
+  DLL_PROCESS_ATTACH 时逐项调用（链：PE 入口 0x6f77190a→0x6f77192d→0x6f771713〔仅 reason==1〕→
+  `push 0x6f950a94; push 0x6f94eb54; call 0x6f77267c`→IAT=MSVCR120!_initterm→盘面 msvcr120 体逐项 call）。
+  真值：DAT_6fbb81d4=Float(0)；DAT_6fbb81d8=Float(1)=1.0；DAT_6fbb8238=Float(32)；DAT_6fbb8240=Float(60)；
+  DAT_6fbb82d4=Float(299)；DAT_6fbc6a4c=Float(−4)；**DAT_6fbc6a48=软除(1,100)=0x3C23D70B（比 IEEE 0.01f 高 1 ulp）**。
+  无其他写方：直接写站点 0；取址落 ECX 的站逐站有归宿，被调体数据流只有七个 thunk 的被调体命中。
+- **B 面（派发目标与类身份）定谳**：**运动组件 comp=`NIpse::CBhPoProjectile`**（RTTI：vftable 0x6f960af8、
+  构造 0x6f0fbc40 的字段初始化与 fba0 写的 comp 布局逐项吻合；基类 CPrBehavior 19 槽、+0x44=_purecall）。
+  **vt+0x48=FUN_6f120440**（`entry==[comp+0x1c]`→预步 FUN_6f11f9d0；否则摘 `[entry+0x1c]` 对象的后续条目并发
+  监听者通知）——抛射体定时条目到期=锚定＋速度清零＋挂后续请求，自身不重新施加一步。队列模板族四实例
+  （walker 4×52 条归一化零差异）；**comp 队列=类型 #1（mgr+0xbc／mgr+0x110，派发 FUN_6f037140）**。
+  **两线索不是同一对象**：E-0250 的「延迟对象」是 `.?AVCMissileBounce@@`（vftable 0x6f9ebe4c，FUN_6f6b2480=其
+  +0xBC 槽），经 `FUN_6f773bf0(this=对象+0x78)→FUN_6f773b90→comp=*(*(X+0xa8))` 取到 comp。
+- **C 面（未闭边界八项）**：角度=门（比 |v| 非 v²，门值 1e-5）＋acos 核 FUN_6f052db0＋2π 折叠；FLT_MAX 三连=
+  `[prov+0x88]`/`[comp+0xc4]`/`[comp+0xc8]` 三写；ce30=加速度增量原语（冲零阈 2e-7／超上限缩放／节点旗 bit29／
+  vt+0x50 通知）；预步 callee、重插臂 0x6f036530、堆弹核 0x6f0321e0、sift-up 0x6f032700 全录；walker 同一性
+  升格直证；prov+0x70/+0x74 写方=仿射写尾 `FUN_6f10d7e0→FUN_6f108e40`（自时钟头 mgr+0x14／mgr+0x68 拷贝）。
+- **勘正候选（归 e0250）**：DAT_6fb59470=8e-7（非 2.133e-6；现行 WALKER_TOL 偏差）；DAT_6fb59398=0.001
+  （非 9.7656e-4；现行 SNAP_EPS 偏差）；comp 队列派发=FUN_6f037140 非 037190；默认 comp 队列 mgr+0xbc 由
+  GameTick 门体 FUN_6f02efc0 驱动（不在 AsyncIdle 泵）；角度门比较量=|v|；ce30 不止 `vel+=delta`；
+  延迟对象类名=CMissileBounce（沿留⑰ 闭）。
+- 验证：`cargo test --workspace --test evidence_index_format` **5 passed / 0 failed / 0 ignored**（exit 0；共享
+  工作区态，仅编译 war3；本窗 EVIDENCE blob=HEAD＋仅 E-0250 行，逐行检查可加）；零桥脚本自检 a–d 全过、两份
+  机器产物双跑同哈希；零行为代码不跑全量门。
+- 沿留：acos 核数值转录；类型 #1 重插臂/时同步/堆弹核逐句；`e~jp` 后续请求条目的到期消费站（vt+0x48 第二支把
+  `[entry+0x1c]` 当对象指针，而该条目的 +0x1c 是 fourCC——对合未证）；CMissileBounce 角色、`X` 的类与
+  `X+0xa8` 写方、FUN_6f661060 跳表各臂；零元／1.0 cell 按址传参站的写穿；待桥项=新转录各体的伪码与 xrefs。
+- 下一刀=**写码**：消费 e0250.md 增补四「落码契约 C1..C10」（cell 真值常量＋常量勘正＋角度＋ce30＋三连＋
+  vt+0x48 目标体＋驱动归属注记＋条目布局＋comp 字段表＋锚帧同步）；写码窗先拿 V-C1b 对拍产品 `soft_mul`。
+

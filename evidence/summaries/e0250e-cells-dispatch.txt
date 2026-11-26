@@ -1,0 +1,343 @@
+E-0250 增补四判读摘要（B1 取证窗 2026-11-26：运动域运行期 cell 写站／到期派发目标体／运动执行核未闭边界；纯取证零码）
+======================================================================
+
+窗口：对局主线运动域静态取证（任务记录 `.zcode/plans/battle-motion-static-evidence-20261126.md`）。
+目标：`testdata/WarcraftIIIFrozenThrone/Game.dll` sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（开工 sha256sum 复核吻合）。
+辅助静态输入：同目录 `msvcr120.dll` sha256 129f4d54cb4de378e96b32d8cde3a36f053b0e3c443f3b11760206201d614252（仅读其导出 `_initterm` 体）。
+通道：**全程零桥 capstone 5.0.7 盘面字节直读**。共享 REA 桥开工判活=冷，已报用户，本窗未预热、未投任何 job；
+所有结论以本摘要 + 两份机器产物为准，asm 为权威。War3.exe 启动 0 次、attach 0 次。
+
+材料（全部入库；哈希=HEAD blob 值）
+- `evidence/parsers/probe_e0250e_cells.py`（sha256 6fd29bd95a2dcfcef791e6e5ff1718f47b15b8716bb8b8f6910c8fb8a59f86b9）
+  → `evidence/summaries/e0250e-cells-scan.txt`（sha256 7230a43870bcc83c8161e3d4d286cd48c907317409a1db1a8db4a8b8c5de6945；2028 行）
+  命令：python -I evidence/parsers/probe_e0250e_cells.py testdata/WarcraftIIIFrozenThrone/Game.dll --crt testdata/WarcraftIIIFrozenThrone/msvcr120.dll
+- `evidence/parsers/probe_e0250e_bodies.py`（sha256 285c51649c0292fef0e1a03dc3b0cc265e13ab5c2e91510156bdad75092f461e）
+  → `evidence/summaries/e0250e-bodies-asm.txt`（sha256 d6e55ed3ae33ddfb389914361335f54060b4dfd399a0be5c27f394d5160812ea；6674 行）
+  命令：`.local/b1-motion-ev-20261126/gen_e0250e_bodies.sh`（全文见本摘要附录 A；该目录不入库，故命令全文抄在附录）
+- 两份产物均双跑同哈希、LF 行尾、零「无法解码」；cells 产物末尾自检 a–d 全过（退出码 0）。
+
+----------------------------------------------------------------------
+一、运行期 cell 的写站与真值（任务书①）
+----------------------------------------------------------------------
+七个 cell（任务书六个 + E-0250 事实T 同批零镜像留界的 DAT_6fbb8240）磁盘上都在 .data raw 数据之后
+（.data raw 末 VA=0x6fbb8000，加载时清零）。全镜像小端 4 字节出现点逐一定界后，**每个 cell 恰有一处写站，
+全部是 .text 开头的静态初始化器 thunk**，被同一张函数指针表收录，由 MSVCR120!_initterm 在
+DLL_PROCESS_ATTACH 时逐项调用：
+
+| cell            | thunk     | thunk 体（asm 直读）                                              | 写入位型     | 值        | 指针槽       | 表内序号 |
+|-----------------|-----------|-------------------------------------------------------------------|--------------|-----------|--------------|----------|
+| DAT_6fbb81d4    | 0x6f001a30| xor edx,edx; mov ecx,cell; jmp 0x6f053b90                        | 0x00000000   | 0.0       | 0x6f94ebc8   | 29       |
+| DAT_6fbb81d8    | 0x6f001b30| mov edx,1; mov ecx,cell; jmp 0x6f053b90                          | 0x3F800000   | 1.0       | 0x6f94ebcc   | 30       |
+| DAT_6fbb8238    | 0x6f001c20| mov edx,0x20; mov ecx,cell; jmp 0x6f053b90                       | 0x42000000   | 32.0      | 0x6f94ec2c   | 54       |
+| DAT_6fbb8240    | 0x6f001cc0| mov edx,0x3c; mov ecx,cell; jmp 0x6f053b90                       | 0x42700000   | 60.0      | 0x6f94ec34   | 55       |
+| DAT_6fbb82d4    | 0x6f001e20| mov edx,0x12b; mov ecx,cell; jmp 0x6f053b90                      | 0x43958000   | 299.0     | 0x6f94eca8   | 85       |
+| DAT_6fbc6a48    | 0x6f004650| [ebp-4]=Float(100); [ebp-8]=Float(1); ecx=cell,edx=&[ebp-8]; call 0x6f052af0（软除，栈参=&[ebp-4]） | 0x3C23D70B | 0.010000000707805157 | 0x6f94ef68 | 261 |
+| DAT_6fbc6a4c    | 0x6f004690| mov edx,0xfffffffc; mov ecx,cell; jmp 0x6f053b90              | 0xC0800000   | −4.0      | 0x6f94ef6c   | 262      |
+
+表内序号自表首 0x6f94eb54 起算（0 基）。位型由 `probe_e0250e_cells.py` 内的软浮点位级模型算出：
+- `FUN_6f053b90` = Float(int) 构造器：dst=ECX、v=EDX 有符号；v==0→写 0；否则 `cdq` 取符号位、`(v^sign)−sign`
+  取绝对值、`FUN_6f052b50` 求前导零数 n、按 `nlz−8` 左/右对阶后 `& 0x7fffff`（**截断、无舍入**）、
+  指数 `(0x1f−n+0x7f)<<23`、OR 符号位 → 写 `[dst]`。上表六个整数值都 ≤2^24，转换精确。
+- `FUN_6f052af0` 软除：`*a==*b`（位型）→写 1.0f；否则 `mul(a, rcp(b))`。DAT_6fbc6a48 = mul(Float(1), rcp(Float(100)))
+  = 0x3C23D70B。**它不等于 IEEE 的 0.01f（0x3C23D70A），高 1 ulp**——现行码若以字面 0.01 供给即为偏差。
+  模型自检锚（产物末）：Float(int) 对 IEEE 11 例（含 (1<<24)+1 与 0x7fffffff 的截断例）、rcp(1)=1、rcp(2)=0.5、
+  mul(1,3.5)=3.5、div(7,7)=1 全过；模型的 rcp 公式与产品 `softfloat::soft_rcp` 现行转录逐项同形。
+
+启动链（全部盘面字节直证；转录见 cells 产物「表尾地址的取用站」与「PE 入口链」两段）：
+1. PE `AddressOfEntryPoint=0x6f77190a`：`cmp [ebp+0xc](reason),1; jne L; call 0x6f772578; L: push [ebp+0x10];
+   push [ebp+0xc]; push [ebp+8]; call 0x6f77192d; add esp,0xc; ret 0xc`。
+2. `0x6f77192d`：`mov edi,[ebp+0xc]`（reason）；`cmp edi,1; je 0x6f77196b; cmp edi,2; jne 0x6f7719a3`；
+   0x6f77196b：（可选 `call [0x6fa5ab24]`）→ `test esi,esi; je 0x6f771a3b` → **`call 0x6f771713`**。
+3. `0x6f771713`：入口 `cmp [ebp+0xc],0; jne 0x6f77184e`；0x6f77184e：`cmp [ebp+0xc],1; jne 0x6f7718fe`
+   （返回 1）——**只有 reason==1（DLL_PROCESS_ATTACH）继续**；`cmp [0x6fbfa62c],0; push 2; pop edi;
+   je 0x6f771895` → 0x6f771895：`_initterm_e(0x6f950a98,0x6f950aa8)`（0x6f772682→MSVCR120.dll!_initterm_e）；
+   `[0x6fbfa62c]=1`；返回非 0 则返 0；**0x6f7718b4：`push 0x6f950a94; push 0x6f94eb54; call 0x6f77267c`**。
+4. 0x6f77267c = `jmp dword ptr [0x6f94e338]`；IAT 槽 0x6f94e338 = **MSVCR120.dll!_initterm**（Game.dll 导入表直读）。
+5. 盘面 msvcr120.dll 导出 `_initterm`=0x1001cc50（序号 781）：`count=(end−start+3)>>2`（end>start 时）；
+   循环 `eax=[esi]; test eax,eax; je skip; call eax; skip: esi+=4`——**逐项调用非空指针**。
+成对实参表 = [0x6f94eb54, 0x6f950a94) 共 2000 项，首项为 NULL；上表七个 thunk 的指针槽全在表内（脚本断言 True）。
+
+「有没有别的写方」的分流结果（cells 产物逐站列出；分类计数）：
+- 直接写（内存操作数写访问）：七个 cell 全部 **0 处**。各 cell 出现点：
+  DAT_6fbb81d4 3611（读 2648／取址 963）、DAT_6fbb81d8 418（读 173／取址 245）、DAT_6fbc6a48 2、DAT_6fbc6a4c 2、
+  DAT_6fbb82d4 7、DAT_6fbb8238 6、DAT_6fbb8240 4——全部出现点都在 .text，已全部定界（零未解析）。
+- 取址落 ECX（软浮点 ABI 的目的指针）：零元 cell 22 站、1.0 cell 6 站，逐站有归宿——thunk 本身；尾跳到
+  0x6f7e3b90（零元 cell 3 站；该体 18 条只做 `mov eax,[edi]` 读后登记）；`mov r,[ecx]` 直读（含 cmov 条件支 4 站）；
+  ECX 在 call 前被覆盖（13＋5 站，地址未传出）。被调体做前向数据流（ECX 及 mov 副本、下游 call/尾跳转递归 3 层）
+  找「经 ECX、位移 0」的写：**只有七个 thunk 的被调体命中**（Float 构造器 `mov [edi],edx`／`mov [edi],eax`；
+  软除 `mov [esi],0x3f800000` 及其下游乘法 `mov [edi],edx/ecx/0`）。
+- 小 cell 的取址站全部带被调：DAT_6fbc6a48 `push`→乘法（读）；DAT_6fbc6a4c `mov edx`→乘法（读）；
+  DAT_6fbb82d4 `push`→三个壳 0x6f0325c0/0x6f0325e0/0x6f032600（作时间指针实参）与软减（读）；
+  DAT_6fbb8238：读 2 站、`mov edx`→软加、`push`→0x6f03d3e0 与 `push`→间接 `[eax+0xb8]`（后两站按址传参，被调是否
+  写穿未追）；DAT_6fbb8240：`push`→软除、`push`→FUN_6f11fba0、`push`→FUN_6f11fde0（按在库 asm 读法为夹取第二成员，只读）。
+- **未闭（如实）**：零元／1.0 两个大 cell 的「按址传参」站（push/栈槽/非 ECX 寄存器→被调）只按被调分组列出，未逐体追
+  被调是否写穿该指针；其中软浮点族（乘/加/减/除/开方/倒数）按 E-0250 事实O 的 ABI 只经 ECX 写。
+  「经 ECX 的写」模型不跟栈槽中转的副本、间接转移后继未知——未命中=该模型内无。
+
+----------------------------------------------------------------------
+二、运动组件的类身份（任务书②前半；RTTI 直读）
+----------------------------------------------------------------------
+- NIpse 类族（vftable−4 → 完整对象定位器 → 类型名；`--vtslots` 段头）：
+  `NIpse::CPrBehavior` vftable 0x6f9601e4，19 槽（+0x00..+0x44），**+0x44 = 0x6f771134 = 导入跳板
+  `jmp [0x6f94e484]` → MSVCR120.dll!_purecall（纯虚）**；构造 0x6f0fc330。
+  `NIpse::CBhPoBehavior` vftable 0x6f960a98，同 19 槽（+0x44 仍是 _purecall）；构造 0x6f0fbc20（调 0x6f0fc330）。
+  `NIpse::CBhPoProjectile` vftable **0x6f960af8**，20 槽（+0x00..+0x48；+0x44 实现、**+0x48 新增**）；
+  COL 0x6fa7157c、TD 0x6fb7ecac；构造 **0x6f0fbc40**（调 0x6f0fc330 → 写 vftable → 清 +0x38..+0x64、
+  +0x68/+0x6c=0xffffffff、+0x70=0、+0x74/+0x78=零元）。
+  （`--vt`/`--vtslots` 里紧跟各表的 dword 0x6f506842 是类名字串的字节 "BhPo"，不是槽；脚本已标「?非典型入口」。）
+- **运动组件 comp = `NIpse::CBhPoProjectile` 实例**。依据两条互证：(a) 构造 0x6f0fbc40 的字段初始化与
+  FUN_6f11fba0 写的 comp 布局逐项吻合（+0x38/+0x3c OUT_A、+0x40/+0x44 现位、+0x48、+0x50/+0x54 OUT_B、
+  +0x58/+0x5c、+0x60、+0x68/+0x6c 无效锚 0xFFFFFFFF、+0x74 速度镜像、+0x78 p4 镜像）；(b) 该 vtable 的 +0x44 槽
+  （FUN_6f120520）以 `this` 调 FUN_6f120130→FUN_6f11fba0。
+- CBhPoProjectile vtable（20 槽）：+0x00 0x6f101eb0｜+0x04 0x6f100730｜+0x08 0x6f0fce30｜**+0x0c 0x6f11f730（复位站）**｜
+  +0x10 0x6f11e0c0｜+0x14 0x6f03a750｜+0x18 0x6f03a830｜+0x1c 0x6f03a970｜+0x20 0x6f11e1a0｜**+0x24 0x6f11f8b0（读档）**｜
+  **+0x28 0x6f11f7d0（存档）**｜+0x2c 0x6f03a4c0｜+0x30 0x6f03a8c0｜+0x34 0x6f03a490｜+0x38 0x6f03a8a0｜+0x3c 0x6f0fe980｜
+  +0x40 0x6f0fdfb0｜**+0x44 0x6f120520**｜**+0x48 0x6f120440**。
+- comp 字段表（构造＋复位站 FUN_6f11f730＋读/存档 FUN_6f11f8b0/0x6f11f7d0 三体互证；+0x38..+0x78 为 float 域）：
+  +0x14 旗（bit31=时间域选择位，见三.4 与六.10）；+0x1c 定时条目指针（FUN_6f11dfc0 返回值）；+0x20 后续请求条目指针
+  （FUN_6f11df40 返回值）；+0x24/+0x28 provider 句柄对（FUN_6f11ef20：门 `[comp+0x30] bit0` →
+  `FUN_6f037350([comp+0x24],[comp+0x28])`）；+0x30 旗（bit0=有效、bit1=e4f0 态、bit18=0x40000 复位标）；
+  +0x38/+0x3c OUT_A；+0x40/+0x44 现位镜像；+0x48/+0x4c z 域；+0x50/+0x54 OUT_B 速度向量；+0x58 |v|；
+  +0x5c 角度；+0x60/+0x64 快照；+0x68/+0x6c 当前锚对（−1/−1=无效）；+0x70 0；+0x74 速度镜像；
+  +0x78 p4 镜像；+0xc4/+0x78(提供者)见五.2。存档体的版本门：`vt+0x14() >= 0x1771(6001)` 才存 +0x68..+0x78。
+- 复位站 `FUN_6f11f730(this, arg)`（vt+0x0c，RET 4）：`FUN_6f11e080(arg)`；+0x50/+0x54=0；+0x40/+0x44=0；
+  +0x48=0；+0x60/+0x5c/+0x58/+0x4c=零元；+0x64=0；+0x6c/+0x68=−1；+0x78/+0x74=零元；`[this+0x30] |= 0x40000`。
+
+----------------------------------------------------------------------
+三、到期派发协议与 vt+0x48 目标体（任务书②）
+----------------------------------------------------------------------
+1. 队列模板族四实例（`--same` 归一化比对：walker 4×52 条零差异、弹环 4×30 条零差异）：
+
+| 类型 | 壳(thiscall,t*)     | walker   | 弹环      | 堆弹核    | 派发       | 对 obj=[entry+0x18] 的调用 | 重插臂    | 被谁驱动                                       |
+|------|---------------------|----------|-----------|-----------|------------|-----------------------------|-----------|------------------------------------------------|
+| #0   | 0x6f0325c0          | 0x6f036e70 | 0x6f035100 | 0x6f031fc0 | 0x6f0370f0 | `obj->vt[0x0c](&entry)`      | 0x6f036450 | 宿主 +0x40（GameTick）／+0x44（AsyncIdle 泵） |
+| #1   | 0x6f0325e0          | 0x6f036f10 | 0x6f035150 | 0x6f0320d0 | **0x6f037140** | `obj->vt[0x48](&entry)`      | 0x6f0364c0 | **mgr+0xbc（GameTick 门体）／mgr+0x110（AsyncIdle 泵）** |
+| #2   | 0x6f032600          | 0x6f036fb0 | 0x6f0351a0 | 0x6f0321e0 | 0x6f037190 | `obj->vt[0x48](&entry)`      | 0x6f036530 | mgr+0x14（GameTick 门体）／mgr+0x68（AsyncIdle 泵） |
+| #3   | 0x6f032620          | 0x6f037050 | 0x6f0351f0 | 0x6f0322f0 | 0x6f0371e0 | 非虚 `FUN_6f0fa680(obj)`     | 0x6f0365a0 | mgr+0x164（GameTick 门体）                     |
+
+   派发四体同模板：`037190 ≡ 037140`（零差异）、`0370f0` 只差虚槽 0x48→0x0c、`0371e0` 调非虚函数。
+2. 管理器布局（构造 FUN_6f105930 尾段：`lea ecx,[ebx+X]` 依次调构造/初始化并写入索引字节）：
+   +0x14 时钟头（索引 −1）｜+0x68 时钟头（索引 0）｜+0xbc 请求队列（索引 1）｜+0x110 请求队列（索引 2）｜
+   +0x164 子对象（索引 3）｜+0x1b8 链表。管理器单例 = DAT_6fbc5fb0。
+3. 两个驱动体的实参（asm 直读）：
+   AsyncIdle 到期批处理泵 `FUN_6f02eef0(ECX=&t)`：门 `[host+0x3c]!=0` 返回；`t > DAT_6fbb82d4(299.0)` 循环
+   {`0325c0([host+0x44],&quantum)`；`032600(mgr+0x68,&quantum)`；`0325e0(mgr+0x110,&quantum)`；`t=软减(t,quantum)`}；
+   尾段 `t >= 0` 同三体走 `&t`。
+   GameTick 门体 `FUN_6f02efc0(ECX=&t)`：门 `[host+0x38]!=0` 返回；否则 `0325c0([host+0x40])`；
+   `032600(mgr+0x14)`；`0325e0(mgr+0xbc)`；`032620(mgr+0x164)`——**不切量子**。
+4. **comp 条目所在队列 = 类型 #1**：选队 `FUN_6f1064a0(mgr, comp)` = `[comp+0x14] bit31 置 ? &mgr+0x110 : &mgr+0xbc`
+   （RET 4，9 条）。⇒ bit31 清：时钟头 mgr+0x14 ＋ 请求队列 mgr+0xbc，两者都由 GameTick 门体驱动；
+   bit31 置：时钟头 mgr+0x68 ＋ 请求队列 mgr+0x110，两者都由 AsyncIdle 泵驱动（两对配对自洽）。
+   入队 `FUN_6f11dfc0(comp,&t,argC)` 以 `ecx=该队列`、`arg1=comp` 调 `FUN_6f11e410`，条目 +0x18=comp。
+5. 条目布局（FUN_6f11e410 全转录；基 = 节点+4）：+0x00=0｜**+0x04=due（堆键，f32）**｜**+0x08=t′（重插间隔）**｜
+   +0x0c=队列（池宿主）｜+0x10=旗（入队 0x20000；bit16=派发抑制；bit17=在堆；bit0=周期）｜**+0x14=序号（平键裁决）**｜
+   **+0x18=comp**｜+0x1c=argC。节点+0=空闲链。FUN_6f11e410 实参序 = (comp, &argC, t′, &due, serial)。
+6. `FUN_6f11dfc0`（定时条目，存 `[comp+0x1c]`）与 `FUN_6f11df40`（后续请求条目，存 `[comp+0x20]`）44 条仅差这两处
+   槽位（`--same` 2 条差异）：旧条目 `|=0x10000`；`t′=max(t,1e-4)`；`serial++`；`due=软加(queue.last,t′)`；入队。
+   `FUN_6f1203a0(comp)` = `[comp+0x20]==0 → FUN_6f11df40(comp, &零元, 0x706a7e65)`（fourCC 'e~jp'，经槽 6 分派的
+   事件键之一，E-0211/E-0267 在库）。
+7. **vt+0x48 目标体 `FUN_6f120440(this=comp, entry)`**（22 条，RET 4）：
+   ```
+   esi = entry; edi = this
+   if (esi == [comp+0x1c]) { FUN_6f11f9d0(comp); return; }        // 自己当前的定时条目 → 预步
+   esi = [entry+0x1c]; u = FUN_6f11e040(esi);                        // 摘该对象的后续条目并取回
+   FUN_6f1204b0(comp, u); return;                                    // 监听者通知
+   ```
+   预步 `FUN_6f11f9d0(comp)`（53 条）：`[comp+0x1c]!=0` 才做——`FUN_6f11e060`（旧条目 `|=0x10000`、
+   `[comp+0x1c]=0`）→ `[comp+0x30]&0x40000` 时 `FUN_6f11e4f0(comp,1,0,0)` → `prov=FUN_6f11ef20(comp,0)` →
+   非 NULL 时软减 {0−prov.vel.y, 0−prov.vel.x} → `FUN_6f10bf30(prov,{−vy,−vx},1)`（再锚定＋速度清零）→
+   `FUN_6f1203a0(comp)`（惰建后续请求）。
+   `FUN_6f11e040(obj)`：`e=[obj+0x20]; if e { e->flags|=0x10000; [obj+0x20]=0 } return e`。
+   `FUN_6f11e4f0(comp,on,detachTimer,detachSched)`（23 条，RET 0xc）：on≠0 时按两标志摘 +0x1c/+0x20 链并
+   `[comp+0x30]|=2`；on==0 时 `[comp+0x30]&=~2`。
+   `FUN_6f1204b0(this, obj)`：`prov=FUN_6f11ef20(this,0)`；非 NULL 时栈构记录 {this+0xc, this+0x10, obj, prov, 0,0,−1,−1}
+   → `l=[prov+0x30]` 非 NULL 时 `l->vt[0x20](&记录)`。
+   ⇒ **抛射体定时条目到期时，vt+0x48 做的是「在外插位置锚定、速度清零、挂后续请求」，自己不重新施加一步。**
+8. 弹环 `FUN_6f0351a0(this=队列)`（类型 #2 实例；#1 的 0x6f035150 与之零差异）：count≤1 返回；存 last；
+   循环 {`last < 顶条目.key` 则退出；`e=堆弹核(队列+4)`；`queue.last=e.key`；`e->flags &= ~0x20000`；`派发(e)`；
+   count>1 继续}；恢复 last。堆弹核 0x6f0321e0（104 条）：数组在 [队列+0xc]、1 基、count 在 [队列+0x1c]；
+   先 `FUN_6f035ba0(队列,count−1,1)`，再按 (key@e+4 f32，平键比 [e+0x14]) 下滤。sift-up 0x6f032700（69 条）：
+   `FUN_6f032cf0(队列,0,1)` 预留后按同序上滤；重插臂用的 0x6f0327b0 与之零差异（预留函数换 0x6f032d80）。
+   重插臂（类型 #2）`FUN_6f036530(this=队列, entry)`（24 条，RET 4）：`due′=软加(queue.last, entry.t′)`→
+   `entry.key=due′`；`flags=(flags&~0x10000)|0x20000`；`FUN_6f0327b0(队列+4, entry)`。类型 #1 的重插臂是
+   0x6f0364c0（体在产物，未逐句）。
+
+----------------------------------------------------------------------
+四、两条线索是不是同一个对象（任务书②）：不是
+----------------------------------------------------------------------
+- 线索 A「延迟对象」（FUN_6f6b2480 的 this）：E-0250 记「vtable 表窗 0x6f9ebe70..0x6f9ebf18 槽 0x6f9ebf08、
+  类名未钉」。本窗按 RTTI 定谳：该表窗是 **vftable 0x6f9ebe4c = `.?AVCMissileBounce@@`**（52 槽，
+  COL 0x6faa35dc、TD 0x6fb9c358）的中段；0x6f9ebf08 = 该表 **+0xBC 槽 = FUN_6f6b2480**；构造 0x6f51c5c0。
+  0x6f6b0000..0x6f6b8000 带是 CMissile 类族的方法带（同带 vtable：CBulletBase/CBullet/CMissile/
+  CMissileSplash/CBuffMissile(Splash)/CMissilePoisonAttack(Splash)/CMissileAcidBomb/CMissileTransmute/
+  CMissileDarkSummoning/CMissileCriticalStrike/CRope…）。
+- 线索 B「队节点类 NIpse::CSiRequest<CPrBehavior,J>，entry+0x18=comp」：entry+0x18 就是
+  **`NIpse::CBhPoProjectile` 实例**（二、三.4）。
+- 两者类族不同、对象不同。连接边（asm 直读）：`FUN_6f773bf0(this = 延迟对象+0x78 子对象, 9 栈参, RET 0x24)`：
+  `comp = FUN_6f773b90(this)`；地图域钳制 `FUN_6f02f150`；按 param_9 分两臂调 **`FUN_6f11fba0(ECX=comp)`**
+  或 **`FUN_6f11fde0(ECX=comp)`**；尾 `this->vt[0x14]()` → `FUN_6f039010(结果, 覆写值, [ebp+0x1c])`。
+  `FUN_6f773b90(sub)`（10 条）：`X=FUN_6f037350([sub+8],[sub+0xc])`；`[X+0xb8]==0` 返回 0；
+  否则 **`comp = *(*(X+0xa8))`**。
+- 触发侧（字节级 `--vcall`）：CMissileBounce 的 +0xB4 槽 = FUN_6f6afb60（SEH 包裹的更新体：`[this+0x20]`
+  含 0x20000000/0x10000000 或不含 2 则退出；`FUN_6f6b4aa0` 取目标；目标类型核对…）；+0xB4 的基类实现是 7 字节
+  thunk `0x6f6afb50: mov eax,[ecx]; jmp [eax+0xbc]`，被 CBulletBase/CBullet/CMissileDarkSummoning 等 10 张
+  vtable 的 +0xB4 槽引用。0x6f6b 带内调 `vt+0xB4` 的站：0x6f6b7703、0x6f6bbb83（函数归属未定界）。
+- **未证（如实）**：CMissileBounce 在「单位移动订单」里扮演什么角色（是单位移动的执行体，还是弹道追踪）、
+  `X`（FUN_6f037350 的解析对象）的类、`X+0xa8` 的写方——本窗静态证据不足以定。
+- 0xd019c 供给层主臂未档体（E-0250 沿留⑳，本窗转录，语义名为中性描述）：
+  `FUN_6f044150(handlePair)`：`o=FUN_6f037350(*,[+4])`；o 为 0 或 `[o+0x20]!=0` → 0；否则 `[o+0x54]`（11 条）。
+  `FUN_6f667a80(this)`：this 为 0→0；`o=FUN_6f037350([this+0xc],[this+0x10])`；o 的 `[o+0xc]=='lga+'`
+  ∧`[o+0x20]==0`；`this->vt[0x1c]()` 须等于 `FUN_6f667470()`；`[this+0x5c]&0x100` 则 0 否则 this（34 条）。
+  `FUN_6f6b8b20(this,&handlePair)`：`FUN_6f6b12e0(this)`；pair 非 0→`FUN_6f6356a0(*pair,this,1)`；解析为 'lga+'
+  对象→`[this+0xa0]=[o+0x14]`、`[this+0xa4]=[o+0x18]`，否则双 −1（37 条）。
+  `FUN_6f6b3750(this,&候选)`：`r=(*候选)->vt[0xcc]([候选+0x14], this)`，r==0→返回 1；否则
+  `this->vt[0xb8](&out,&候选[4],&候选[8],1)`；`FUN_6f03dfe0(r)`；`候选[0x10] > out` 时
+  `候选[0xc]=this; 候选[0x10]=out`；返回 1（38 条）——「更近者胜」探测回调。
+  `FUN_6f661060(回调, ctx, …可变参)`：SEH 框；构造查询记录 {回调∨缺省 0x6f671fb0, ctx, −1, 0xffff, 0,0,0,
+  FLT_MAX,FLT_MAX, 0x80, …0x118…}；`FUN_6f031020()` 结果折入 +0x5c；随后 `jmp [ecx*4+0x6f661bf0]` 跳表消费
+  可变参（0x1d/0xf/0x1f）——**通用对象枚举查询**，跳表各臂未取（65 条到跳表止）。
+
+----------------------------------------------------------------------
+五、运动执行核未闭边界（任务书③；逐项处置）
+----------------------------------------------------------------------
+1. 角度主臂——闭合到「门＋折叠」，核为查表 acos：
+   fba0 段 0x6f11fcc6..0x6f11fd16：`v²=vx²+vy²`（软乘软加）→ `|v|=软开方(v²)`→`[comp+0x58]=|v|` →
+   `FUN_6f1b6f70(this=&comp[0x50], &out, &[comp+0x58])` → `[comp+0x5c]=out`。
+   `FUN_6f1b6f70(this={x,y}, &out, &mag)`（53 条，RET 8）：
+   ```
+   if ((mag & 0x7fffffff) <= 0x3727c5ac(=1e-5)) { out = 零元; return; }
+   r = FUN_6f052db0(&r, 软除(this.x, mag))          // acos 核
+   if ((r & 0x7fffffff) <= 0x3727c5ac) { out = 零元; return; }
+   out = (0.0 > this.y) ? 软减([0x6fb5945c]=2π, r) : r
+   ```
+   ⇒ 角度 ∈ [0, 2π)，x 轴正向起算。**门比较的是 |v|，不是 v²**（现行 `angle_of(v2)` 比的是 v²，且门值取
+   0x3727c5ac 对应 1e-5）。`FUN_6f052db0(dst, src)`（132 条）= acos 核：`|x|<=0x3f7e8000` 支
+   `x·2^30→FUN_6f052f30 定点化→(n>>20)&0x3ff 查表 0x6f954fd0（镜像 0x6f955fd0−4·idx）线性插值`；
+   否则 `1−|x|` 路查表 0x6f955fd8，结果 ×2^−34；`src<0` 时 `[0x6fb59454]=π − 结果`。两表已随产物入库
+   （0x6f954fd0 起 1025 字、0x6f955fd8 起 160 字）。`FUN_6f052f30` 体在 E-0269 在库，本产物亦转录。
+2. FLT_MAX 三连——闭合：
+   `FUN_6f120320(comp,&vel)`（48 条，RET 4）：`prov=FUN_6f11ef20(comp,0)`，为 0 返回；
+   `FUN_6f10c690(prov,&FLT_MAX)`；`FUN_6f11f460(comp,&FLT_MAX)`；`FUN_6f11f480(comp,&FLT_MAX)`；
+   `dx=软减(vel.x,prov.vel.x)`、`dy=软减(vel.y,prov.vel.y)`→`FUN_6f10bf30(prov,{dx,dy},1)`。
+   `FUN_6f10c690(prov,&cap)`（44 条）：`[prov+0x88]=cap`；`|v|=软开方(vx²+vy²)`；`|v| > cap` 时
+   `FUN_6f10bf30(prov,{0,0},0)`（清速度）——cap=FLT_MAX 时对有限速度不触发。
+   `FUN_6f11f460(comp,&v)`：`[comp+0xc4]=*v`。`FUN_6f11f480(comp,&v)`：`[comp+0xc8]=*v`。
+   ⇒ 三连对 provider 的唯一状态效果是写 `[prov+0x88]`；不改位置/速度。
+3. ce30——闭合：`FUN_6f10bf30(prov,&delta,flag)`（19 条，RET 8）= `FUN_6f10cb20(prov,{0,0})` 再
+   `FUN_6f10ce30(prov,&delta,flag)`。`FUN_6f10ce30`（76 条）= **加速度增量原语**：
+   `vx=软加(vx,dx)`；`vy=软加(vy,dy)`；`v²=软加(软乘(vy,vy),软乘(vx,vx))`；
+   `|v²−零元| < [0x6fb59468]=2e-7` → `vel={0,0}`、`[[prov+0x98]+0x40] &= ~0x20000000`；
+   否则 `speed=软开方(v²)`；`speed > [prov+0x88]` → `FUN_6f10c3c0(&vel,&[prov+0x88])`（缩到上限，体在产物）；
+   `[prov+0x88] > 零元` → `[[prov+0x98]+0x40] |= 0x20000000`；`flag != 0` → `prov->vt[0x50]()`。
+   现行模型只有第一步 `vel += delta`。
+4. 预步 callee——闭合（三.7）。复位站 vt+0x0c 见二。
+5. 重插臂、堆弹核、sift-up——闭合（三.8）。
+6. walker 体级同一性——升格直证（三.1）：现行 `MotionQueue::walk`（转录自 0x6f036fb0）对四个 walker
+   逐指令等价，对类型 #1 的队列同样适用；差别只在弹环/时同步对。
+7. prov+0x70/+0x74（锚时间、帧）的更新写方——闭合到「从时钟头拷贝」：
+   provider 带 [0x6f108000,0x6f10e000) 内对 +0x70/+0x74 的 17 处访问全是读或取址、零直接写。
+   `FUN_6f10d7e0(prov)` = `mgr->FUN_6f108e40(prov, &prov[0x70], &prov[0x74])`；
+   `FUN_6f108e40`（12 条）：`head=FUN_6f108da0(prov)`；`*a=[head+0x40]`；`*f=[head+0x44]`。
+   `FUN_6f108da0(prov)`：`[prov+0x14] bit31 置 ? &mgr+0x68 : &mgr+0x14`。
+   调用站三处（E8 扫描）：0x6f10cbbd（FUN_6f10cb20 仿射写尾，每次写位后）、0x6f10d6b0、0x6f10eae7。
+   两个时钟头（mgr+0x14、mgr+0x68）都由壳 0x6f032600 → walker 0x6f036fb0 驱动，其 +0x40=walker 的 `last`、
+   +0x44=时同步 0x6f035010 的帧计数（两者在库已转录，E-0250 增补三事实P）。
+   ⇒ 沿留⑲ 的「锚/帧写方」= 仿射写尾的同步；现行「施加时刻锚记账」模型与此对合。
+8. 常量窗（按节映射直读；IEEE 解释）：0x6fb59440 起 1/(2π)、1/π、π/6、π/4、π/2、π(0x6fb59454)、3π/2、
+   2π(0x6fb5945c)、180/π、1e-7、2e-7(0x6fb59468)、4e-7、**8e-7(0x6fb59470)**、√2、FLT_MAX(0x6fb59478)、−FLT_MAX。
+
+----------------------------------------------------------------------
+六、勘正候选（归属见各条；asm 权威）
+----------------------------------------------------------------------
+1. 【归 E-0250 本档】事实T「0x6fb59470=0x3556bf95（≈2.133e-6）」→ 该位型 = **8.00000009e-07**；
+   现行 `motion_exec::WALKER_TOL = 2.133e-6` 随之偏差。
+2. 【归 E-0250 本档】增补三事实M/R「DAT_6fb59398=0x3a83126f=9.7656e-4」→ 该位型 = **0.00100000005**；
+   现行 `motion_exec::SNAP_EPS = 9.7656e-4` 随之偏差。
+3. 【归 E-0250 本档】事实M「DAT_6fbc6a48=量纲 Δt² 候选」→ = 软除(1,100) = 0x3C23D70B。
+4. 【归 E-0250 本档】事实L/P「到期派发沿 FUN_6f037190」→ comp 条目所在队列（mgr+0xbc／mgr+0x110）的派发是
+   **FUN_6f037140**；FUN_6f037190 服务 mgr+0x14／mgr+0x68 那一族。两者协议相同（vt+0x48）。
+5. 【归 E-0250 本档】事实L/H「GameTick 门体不直驱／三步族」→ 门体 FUN_6f02efc0 调四壳，其中 **mgr+0xbc
+   （默认 comp 队列）只由它驱动**；AsyncIdle 泵驱动 mgr+0x110（bit31 置的 comp 队列）。
+6. 【归 E-0250 消费注记三】现行角度门比较量 v² → 应为 |v|；门值 1e-5。
+7. 【归 E-0250 消费注记二】ce30 不止 `vel += delta`（五.3）。
+8. 【归 E-0250 增补三沿留⑰】延迟对象类名 = CMissileBounce（vftable 0x6f9ebe4c，槽 +0xBC）。
+9. 【旁证，归 E-0253】E-0253 记 DAT_6fb59468「≈1.6e-7」→ 2.00000002e-07（本窗未改 e0253.md）。
+10.【判读候选，非定谳】`[comp+0x14]`／`[prov+0x14]` bit31 = 「实时（AsyncIdle 帧时钟）域」选择位——
+   两条独立链（选队 0x6f1064a0、选时钟头 0x6f108da0）与两个驱动体的对象配对自洽；该位自身写方未取
+   （E-0284 G11 已记无独立置位站）。
+
+----------------------------------------------------------------------
+七、落码契约（交写码窗；每条附验收向量；值全部出自本摘要，无经验公式）
+----------------------------------------------------------------------
+C1 cell 静态初值（替换 MotionCells/MotionChainCells 的缺省 0）：
+   zero_cell=0x00000000；step_gate=0x3C23D70B；tail_window=0xC0800000；cap_subtrahend=0x3F800000；
+   quantum=0x43958000；map_margin=0x42000000；p4=0x42700000。
+   V-C1：七位型逐一相等；step_gate != f32::from_bits(0x3C23D70A)。
+   V-C1b：`step_compose({52.2,0,0}, 522.0, p5, cells)` → zero_arm==true（引擎乘子：g2=0x452A4D71 > d2=0x452A4D70）；
+          step_gate 取 0x3C23D70A → zero_arm==false（g2=d2=0x452A4D70，严格大于不成立）。
+          注：这两个期望位型由本窗 Python 位级模型算出；写码窗先用它对拍产品 `soft_mul`，位级一致才采信。
+   V-C1c：`step_compose({3,4,0}, 5.0, 1.0, cells)` → OUT_A={−20.0, +20.0}（t=−4·p5）；
+          现行缺省 0 给出 {0,0}。
+   V-C1d：泵 t=300 → 量子 1 轮＋尾段 1.0；t=200 → 零量子轮。
+   V-C1e：夹取 `clamp_step(OUT_C=5, next_due=3.0, cells, p4)` = 2.0（减 1.0）；p4 取 60.0 不夹。
+C2 常量勘正：WALKER_TOL=0x3556BF95；SNAP_EPS=0x3A83126F；ce30 冲零阈 0x3456BF95；角度门 0x3727C5AC 比 |v|。
+   V-C2：walker carry=1.5e-6 → 不冲零（> 8e-7；旧 2.133e-6 会冲）；|v|=9.9e-4 → 吸附（< 1e-3；旧 9.7656e-4 不吸附）。
+C3 角度：comp+0x58=|v|；comp+0x5c 按五.1 公式；acos 核可选落码（表与 asm 在产物），未落前对 |v|>1e-5 的臂
+   保持 Unclosed 但门与 2π 折叠先落。
+   V-C3：(0,0)→0；(1e-3,0)→|v|=1e-3>1e-5 入主臂；(0,−1e-3)→ 2π−r；(−3,4) 与 (3,−4) 不等；
+          (1e-6, 5.0)→|v|≈5 入主臂（按 v² 比会把 25 与 1e-5 比，同样过门；差异出在 |v|∈(1e-5,3.16e-5) 带：
+          如 (3e-5,0)：|v|>1e-5 过门而 v²=9e-10<1e-5 不过门）。
+C4 ce30 全式（五.3）：增量→v²→冲零分支（清速＋清节点 bit29）／开方＋超限缩放＋bit29 置位→flag 通知。
+   V-C4：delta={−vx,−vy} 后 |v²|<2e-7 → vel={0,0} 且节点 bit29 清；flag=1 → 记一条 vt+0x50 通知。
+C5 FLT_MAX 三连改为确定性写：prov+0x88=FLT_MAX；comp+0xc4=FLT_MAX；comp+0xc8=FLT_MAX；journal 的
+   TrioUnclosed 撤除。
+C6 派发目标：comp 类名 CBhPoProjectile；vt+0x48=FUN_6f120440 全式（三.7），含预步三 callee。
+   V-C6：entry==[comp+0x1c] → 走预步（旧条目置抑制位、速度清零、惰建后续请求）；
+          entry≠定时条目 → 摘 [entry+0x1c] 对象的 +0x20 条目并发一次监听者通知。
+C7 驱动归属注记：默认 comp 队列 mgr+0xbc ← GameTick 门体 FUN_6f02efc0（不切量子）；bit31 置 ← AsyncIdle 泵
+   FUN_6f02eef0（t>299 切量子）；派发函数 0x6f037140、重插臂 0x6f0364c0。现行 `dispatch_outcome` 三态模型不变。
+C8 条目布局与堆序：(due@+0x04, 序号@+0x14)；重插臂公式（三.8）。
+C9 comp 字段表与复位站 vt+0x0c（二）。
+C10 provider 锚帧同步（五.7）：每次仿射写后 prov+0x70:=head.last、prov+0x74:=head.frame；
+   head 由 [prov+0x14] bit31 选 mgr+0x68／mgr+0x14。
+
+----------------------------------------------------------------------
+八、沿留（未取得证据，不猜）
+----------------------------------------------------------------------
+- acos 核 FUN_6f052db0 的数值转录（asm 与两表在档，未落码验证）；FUN_6f052f30 以 E-0269 在库 asm 为准。
+- 类型 #1 重插臂 0x6f0364c0、类型 #1 时同步 0x6f034fd0 与堆弹核 0x6f0320d0 的逐句（与类型 #2 对应体的
+  归一化比对未做；#2 的 0x6f036530/0x6f0321e0 已转录）。
+- FUN_6f10c3c0（按上限缩放速度）、FUN_6f10cb20 的逐句（后者在库 asm_6f10cb20.txt）。
+- `e~jp` 后续请求条目（存 [comp+0x20]）到期时的消费站与 FUN_6f120440 第二支对它的处置——
+  第二支把 `[entry+0x1c]` 当对象指针，而该条目的 +0x1c 是 fourCC 值，二者如何对合未证。
+- CMissileBounce 的角色、X 的类与 `X+0xa8` 写方、FUN_6f661060 跳表各臂、0x6f6b7703/0x6f6bbb83 的函数归属。
+- 零元／1.0 两个 cell 的按址传参站：被调是否写穿未逐体追。
+- 待桥项（非阻塞）：本窗新转录各体的 Ghidra 伪码与 xrefs（桥全程冷；xrefs 在本镜像有假阴性前科）。
+
+----------------------------------------------------------------------
+附录 A　e0250e-bodies-asm.txt 生成命令
+----------------------------------------------------------------------
+python -I evidence/parsers/probe_e0250e_bodies.py testdata/WarcraftIIIFrozenThrone/Game.dll \
+  --words 0x6fb59390 0x10 --words 0x6fb59440 0x10 --words 0x6fb59478 1 \
+  --vt 0x6f9601e4 0x6f960234 --vt 0x6f960a98 0x6f960b48 --vt 0x6f9ebe4c 0x6f9ebf30 \
+  --vtslots 0x6f9ebe00 0x6f9ec000 0x6f6b0000 0x6f6b8000 \
+  --vtslots 0x6f94e000 0x6fb5825a 0x6f108000 0x6f120800 \
+  --fieldscan-any 0x6f108000 0x6f10e000 0x70 0x74 \
+  --fieldscan 0x6f108000 0x6f10e000 0x40 0x44 0x48 \
+  --vcall 0xbc --vcall 0xb4 \
+  --same 0x6f036fb0 0x6f036e70 0x6f036f10 0x6f037050 \
+  --same 0x6f037190 0x6f0370f0 0x6f037140 0x6f0371e0 \
+  --same 0x6f0351a0 0x6f035100 0x6f035150 0x6f0351f0 \
+  --same 0x6f11dfc0 0x6f11df40 --same 0x6f032700 0x6f0327b0 \
+  --dump 0x6f120440 0x6f120520 0x6f1204b0 0x6f0fbc40 0x6f0fbc20 0x6f0fc330 0x6f11e410 0x6f11dfc0 0x6f11df40 \
+          0x6f0370f0 0x6f037140 0x6f037190 0x6f0371e0 0x6f036530 0x6f036450 0x6f0364c0 0x6f0365a0 \
+          0x6f035100 0x6f035150 0x6f0351a0 0x6f0351f0 0x6f031fc0 0x6f0320d0 0x6f0321e0 0x6f0322f0 0x6f032700 0x6f0327b0 \
+          0x6f0325c0 0x6f032600 0x6f0325e0 0x6f032620 0x6f036e70 0x6f036f10 0x6f036fb0 0x6f037050 0x6f02eef0 0x6f02efc0 \
+          0x6f1064a0 0x6f105930 0x6f106520 0x6f11f9d0 0x6f11e060 0x6f11e040 0x6f1203a0 0x6f11ef20 0x6f11e4f0 0x6f120130 0x6f120080 \
+          0x6f11f730 0x6f11f8b0 0x6f11f7d0 0x6f11e080 0x6f11e0c0 0x6f11e1a0 0x6f11e350 0x6f11e260 \
+          0x6f11fba0 0x6f11fde0 0x6f11ff20 0x6f11da90 0x6f1b6f70 0x6f052db0 0x6f052f30 \
+          0x6f120320 0x6f10c690 0x6f11f460 0x6f11f480 0x6f10bf30 0x6f10ce30 0x6f10c3c0 0x6f10cb20 0x6f10bf00 \
+          0x6f10d790 0x6f10d7e0 0x6f108e10 0x6f108e40 0x6f108da0 0x6f1095f0 0x6f10bfc0 0x6f10cc20 0x6f10cce0 \
+          0x6f773bf0 0x6f773b90 0x6f773bb0 0x6f6b2480 0x6f6b6700 0x6f6afb60 0x6f6afb50 0x6f6b4aa0 0x6f6b1500 0x6f6b36a0 0x6f6b8b20 \
+          0x6f661060 0x6f6b3750 0x6f044150 0x6f667a80 0x6f6b2c70 0x6f6b1280 0x6f6b8a40 0x6f52d670 \
+  --words 0x6f954fd0 0x401 --words 0x6f955fd8 0xa0
