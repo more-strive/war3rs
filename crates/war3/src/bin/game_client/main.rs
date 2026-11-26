@@ -107,12 +107,16 @@ use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable
 use war3::render::frame3d::WorldModels;
 use war3::render::game_frame::TerrainFace;
 use war3::render::terrain_art::TerrainTextureAssembly;
+use war3::render::terrain_cliff_model::assemble;
+use war3::render::terrain_cliff_types::CliffTypesTable;
 use war3::render::terrain_geoset::{
     build_terrain_geoset, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow,
     TerrainGeoset,
 };
 use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
 use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
+use war3::render::terrain_model_load::load_terrain_models;
+use war3::render::terrain_normal::CornerRecordLoad;
 /// 层号上限（ctx+0x988 写方不在档=声明入参；w43①——三图域内 cap≥图内
 /// 最大层不敏感，探针 e0300-band2-consume-probe 钉值）。
 const LAYER_CAP_DECLARED: u8 = 15;
@@ -1161,6 +1165,111 @@ fn build_geoset_gpu(
         &vp,
     )
     .map_err(|e| format!("geoset gpu: {e}"))
+}
+
+// ---------------------------------------------------------------------------
+// cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/六 Q/七 T
+// ×E-0235 对账消费；零新 REA job）
+// ---------------------------------------------------------------------------
+
+/// cliff/斜坡模型链审计计数。
+struct CliffModelAudit {
+    /// cliff 过渡放置请求数（复杂门/方位表不中后）。
+    cliff: u32,
+    /// 水面斜坡放置请求数。
+    ramp: u32,
+    /// 复杂 cliff 跳过数（`FUN_6f732fa0`）。
+    complex: u32,
+    /// 方位串不在表（`FUN_6f733040` 返 0）。
+    orient: u32,
+    /// 越界类结构化拒数（引擎不设防处）。
+    issues: usize,
+    /// 池条目数（`.mdl` 请求名去重）。
+    pool: usize,
+    /// 池内装载成功/失败数。
+    loaded: usize,
+    failed: usize,
+    /// 装配（`FUN_6f749c10` 模型对象侧契约）成功/结构化拒数。
+    assembled: usize,
+    asm_failed: usize,
+}
+
+impl CliffModelAudit {
+    fn line(&self) -> String {
+        format!(
+            "requests=cliff{},ramp{} skips=complex{},orient{} issues={} pool={} loaded={} failed={} asm-ok={} asm-fail={} band=blocked(transform-primitives)",
+            self.cliff,
+            self.ramp,
+            self.complex,
+            self.orient,
+            self.issues,
+            self.pool,
+            self.loaded,
+            self.failed,
+            self.assembled,
+            self.asm_failed
+        )
+    }
+}
+
+/// cliff/斜坡模型链审计（w44④；只到「请求名＋池内解析产物＋模型对象侧契约」）。
+///
+/// 装载链=格枚举 `FUN_6f715ff0`→cliff 放置拼名 `FUN_6f713700`/斜坡拼名
+/// `FUN_6f725990`→变体探测 `FUN_6f726570`→池 `FUN_6f748610`→仲裁 `FUN_6f81ab30`
+/// （`.mdl`→`.mdx`）→装载头 `FUN_6f819a80`（=`model::parse`）；装配=`FUN_6f749c10`。
+/// **不产带几何**：放置·变换·吸附·绘制所依赖的变换步矩阵原语（`FUN_6f1ad590`/
+/// `6f1ab630`/`6f1ade60`/`6f729040`）不在库——`GEOSET_UNSUPPORTED::CliffBand`/
+/// `WaterBand` 沿留，本审计行不入呈现。声明输入同 Geoset 面（layer_cap=15）。
+fn build_cliff_model_audit(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<CliffModelAudit, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = CliffTypesTable::parse(&cslk).map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    let (scan, pool, _cache) = load_terrain_models(
+        &records,
+        data.width,
+        data.height,
+        &refs,
+        LAYER_CAP_DECLARED,
+        read,
+    );
+    let mut audit = CliffModelAudit {
+        cliff: scan.stats.cliff_cells - scan.stats.complex_skips - scan.stats.orient_unmatched,
+        ramp: scan.stats.ramp_cells - scan.stats.ramp_gate_skips - scan.stats.no_model_skips,
+        complex: scan.stats.complex_skips,
+        orient: scan.stats.orient_unmatched,
+        issues: scan.issues.len(),
+        pool: pool.len(),
+        loaded: 0,
+        failed: 0,
+        assembled: 0,
+        asm_failed: 0,
+    };
+    for (name, entry) in pool.iter() {
+        match entry.model() {
+            Some(model) => match assemble(model, name) {
+                Ok(_) => audit.assembled += 1,
+                Err(_) => audit.asm_failed += 1,
+            },
+            None => audit.failed += 1,
+        }
+    }
+    audit.loaded = audit.pool - audit.failed;
+    Ok(audit)
 }
 
 // ---------------------------------------------------------------------------
@@ -2290,6 +2399,35 @@ fn real_main() -> i32 {
             }
         }
     };
+    // 2.5d cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/
+    //     六 Q/七 T×E-0235 对账消费）：只到「请求名＋池内解析产物＋模型对象侧契约」；
+    //     放置·变换·吸附·绘制=变换步矩阵原语不在库（注册表 CliffBand/WaterBand
+    //     沿留），不产带几何、不入呈现。
+    {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                eprintln!("cliff model asset-flow open failed: {e}");
+                None
+            }
+        };
+        let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            (Some(t), Some(flow)) => {
+                build_cliff_model_audit(t, &mut |p| flow.read_asset(p)).map(|a| a.line())
+            }
+            (None, _) => Err("no-terrain-face".to_string()),
+            (_, None) => Err("no-asset-flow".to_string()),
+        };
+        match outcome {
+            Ok(line) => println!("SCENE-CLIFFMODEL {line}"),
+            Err(reason) => println!("SCENE-CLIFFMODEL-UNRESOLVED reason={reason}"),
+        }
+    }
     // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
     //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
     //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——

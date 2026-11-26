@@ -86,7 +86,81 @@ EDX（缺省纯色桶类别）残留值（`FUN_6f73c520`/`FUN_6f6fe6d0` 返回�
 
 ## 实现范围（本窗实际）
 
-（随写随记，见下「实现」与「验证结果」。）
+- **① 装载链**（`crates/war3/src/render/terrain_model_load.rs`，新）：`enumerate_requests`=
+  `FUN_6f715ff0`（块序内 x 外环 y 内环）→cliff 拼名（`FUN_6f713700` asm：复杂门→方位串
+  `FUN_6f726e20`→`FUN_6f733040` 表匹配→'R'→'L'→`cliff_model_name`）／斜坡拼名
+  （`FUN_6f712360`+`FUN_6f712950` 前置段：层钳制/门→`FUN_6f725350` 双出参→
+  `variant_count`=`FUN_6f726570`→`ramp_model_name`=`FUN_6f725990`）；`ModelPool`=
+  `FUN_6f748610`+`FUN_6f749130`；`arbitrate_and_load`=`FUN_6f81ab30`+`FUN_6f819e50`
+  （`.mdl`→`.mdx`）→`model::parse`；`resolve_texture_path`=`FUN_6f6fe6d0`。行串槽
+  `row_model_dir`=`FUN_6f6c8330/6f6df090` 的 `"%s\%s"`。结构化拒：`ModelLoadError`
+  六面＋`RequestScan::issues`。
+- **② 装配**（`render/terrain_cliff_model.rs`，新）：`assemble`=`FUN_6f749c10`（节点三流／
+  绘制组 PTYP×PCNT×PVTX／纹理槽逐材质层，UV 集=层 +0x28）；`substitute_replaceable`=
+  `FUN_6f748380`；`resolve_texture_keys`；`canonical_text`（跨语言对拍规范串）；
+  `AssembleError` 六面。
+- **⑤ 部分**：`bin/game_client/main.rs` 对局入口新增 `SCENE-CLIFFMODEL` 审计行（不入呈现）；
+  `render/terrain_geoset.rs` 仅模块文档一行＋`GEOSET_UNSUPPORTED` 的 CliffBand/WaterBand
+  文案改述（**不销案**，12 项不变——余项改为变换步矩阵原语洞）；`render/terrain_cliff_types.rs`
+  四谓词开 `pub(crate)`＋`water_index_source`；`render/mod.rs` 两条 mod 声明（CRLF 保持）。
+- **model.rs 对账直接补丁**（每处有出处）：①零长节不分派（`FUN_6f819a80` `if (iVar2 != 0)`）；
+  ②`MaterialLayer::uv_set_id`／`field_24` 访问器＋字段文档（文件序→内存偏移
+  {+0x00,+0x04,+0x08,+0x24,+0x28,+0x44}；旧名 `uv_slot`/`alpha_u32` 错位，字段名保持不扰
+  既有消费方）；③`Geoset` 的 MTGC／MATS／`matrix_groups`／`group_extents` 文档归属勘正。
+- **③④ 不落**：cliff 带／水面带的放置·变换·吸附·绘制整段登记为下一刀（阻塞清单见上）。
+  未新建 `terrain_cliff_band.rs`／`terrain_water_band.rs`。
+- **探针**（`evidence/parsers/`）：`e0300-w44d-static-pins-probe.py` v1（Game.dll 零桥静态钉值：
+  GEOS 定序表/方位表/扩展名表/串/常量）与 `e0300-w44d-model-probe.py` v1（三图语料预期值，
+  独立 Python MDX 解析）；摘要 `evidence/summaries/e0300-w44d-{static-pins,model}-probe.txt`
+  双跑 ALL-MATCH（输出 sha256 `5659f2fc…5304f`／`f46991d5…8736`）。
+- **测试**（新文件 `crates/war3/tests/render_terrain_model_load.rs`）：静态锚／拼名／三图装载＋
+  装配／文本与缺档拒面／入口审计行，5 测。
+
+## 对账中追加钉出的两条（原表外）
+
+- **行串槽自拼接**：`FUN_6f7190b0` 写 +0x128/+0x22c 经 `FUN_6f6c8330`（列 0）／
+  `FUN_6f6df090`（列 1），asm e0300s 二者仅差列号，均为 `sprintf("%s\%s", v, v)`
+  （格式串 @0x6f962da4 零桥钉）——槽值=`Cliffs\Cliffs`／`CliffTrans\CliffTrans`。增补六 O
+  「+0x128=field0 列值」漏此步；语料路径 `Doodads\Terrain\Cliffs\CliffsAABB0.mdx` 对合。
+- **`FUN_6f726570` 缓存槽单射**：`(l1+1+(l2·3+l3)·3+tile·0x1c)·3+l0`=
+  `3+3·l1+27·l2+9·l3+84·tile+l0`，相对层 0..2 域内位权互不重叠（探针三图碰撞=0）。
+
+## 验证结果（只认命令实际输出；日志在 `.local/w44d/logs/`）
+
+- **定向**（主目录，2026-11-26 19:3x–19:5x）：`cargo check --workspace --all-targets` EXIT=0
+  （`check2.log`）；`cargo test --workspace --lib` **642/0**（`t-liball-1.log`）；
+  回归 14 套件 EXIT=0（`t-reg1.log`）：drawpass_e0274 5／entity_model_binding_e0229_e0235 9／
+  evidence_index_format 5／game_client_entry 7／model_mdlx_e0235 19／model_mesh_segments_e0285 10／
+  render_game_frame 4／render_terrain_cliff_types 6／render_terrain_geoset_band2 8／
+  render_terrain_geoset_e0300 6／render_terrain_geoset_source 5（w41 三图帧哈希钉值保持）／
+  render_terrain_gpu_e0212 4／render_terrain_model_load 5／terrain_normal_e0298 6。
+  rustfmt：新三文件 `--check` 0 差异；model.rs／terrain_cliff_types.rs／terrain_geoset.rs 0 差异；
+  main.rs 与 render/mod.rs 仅有 HEAD 既存差异，本窗行零新增差异。
+- **全量门·主目录**：`./war3rs.ps1 test` **编译即红 EXIT=101**（`full-test.log`，19:55）——
+  8 个错误全在菜单窗在途文件（`render/geoset_anim.rs:150–153`、`menuflow/window.rs:187`、
+  `render/model3d.rs:1266`），本窗文件零错误；按纪律不代修，不作本窗验证数。
+- **全量门·隔离树（正式数）**：基准=HEAD `335db76f`＋仅本窗文件叠加（`git archive HEAD`；
+  `render/mod.rs` 用 HEAD blob＋本窗 6 行的构造 blob，因工作树同文件含菜单窗在途的
+  `anima_seqclock` 声明；`docs/EVIDENCE.md` 取含本窗两行的版本），树在
+  `.local/w44d/iso`（独立 `target/` 冷构建，testdata 为 Junction）：
+  - `./war3rs.ps1 test`：**EXIT=0，294 套件，2985 passed／0 failed／0 ignored**，
+    零 LNK1104（`iso-test.log`，19:57:12–20:03:58，sha256 `4f0437ac…9441`）。
+    与基线对账：记忆所载 HEAD 89722cbd 本机 293 块 2970/0/0 → ＋本窗新套件 1 块 5 测
+    ＋库内新单测 10 ＝ 294 块 2985 ✓。
+  - `./war3rs.ps1 build`：**EXIT=0**（release Finished 1m01s；`iso-build.log`，
+    sha256 `8e4ae2e3…6cde`）。
+- **未解决**：③④ 带绘制（阻塞清单）；勘正候选 11 条待归属窗裁定；缺省纯色桶像素、
+  `DAT_6fbede6c` 运行期值、`TerrainModel+0x78` 写方沿留。
+
+## 后续消费接口
+
+- `terrain_model_load::load_terrain_models(records, width, height, refs, layer_cap, src) ->
+  (RequestScan, ModelPool, VariantCache)`：请求序（引擎块序）＋池；`ModelRequest` 带格坐标、
+  变体/tile、模型名。下一刀（带绘制）据此取放置请求，再接变换/吸附/绘制。
+- `terrain_cliff_model::{assemble, substitute_replaceable, resolve_texture_keys}`：模型对象侧
+  契约（节点 +0x34/+0x44/+0x54 三流、绘制组、纹理槽）；`REPLACEABLE_CLIFF`=0xb 替换键。
+- `model::MaterialLayer::uv_set_id()`：UV 集 id 正读法（层 +0x28）。
+- 下一取证班向量：e0300.md 消费注记六「阻塞清单」。
 
 ## 语料勘正（开工自查）
 

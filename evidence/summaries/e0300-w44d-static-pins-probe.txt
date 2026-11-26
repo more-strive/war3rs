@@ -1,0 +1,58 @@
+# e0300-w44d-static-pins-probe v1（世界渲染 w44④ 零桥静态钉值）
+# Game.dll size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准核对=OK）
+# imagebase=0x6f000000 sections=.text,.rdata,.data,_RDATA,.rsrc,.reloc
+
+== 1 GEOS 定序表 @0x6fb77fc0（8×0x10）==
+geos_table_sha256=e18b36d3d2b3c816455abfbc02a8c97dc3fd78f229db78dd3a73c3a9f60f0c35
+geos_slot[0] kind=0 tag='VRTX' name_ptr=0x6fa65d0c name='vertex' rec_off=+0x00
+geos_slot[1] kind=0 tag='NRMS' name_ptr=0x6fa4e51c name='normal' rec_off=+0x10
+geos_slot[2] kind=1 tag='PTYP' name_ptr=0x6fa65d14 name='primitives type' rec_off=+0x40
+geos_slot[3] kind=2 tag='PCNT' name_ptr=0x6fa65d24 name='primitives count' rec_off=+0x50
+geos_slot[4] kind=3 tag='PVTX' name_ptr=0x6fa65d38 name='primitives vertices' rec_off=+0x60
+geos_slot[5] kind=4 tag='GNDX' name_ptr=0x6fa65d4c name='vertex group indices' rec_off=+0x30
+geos_slot[6] kind=2 tag='MTGC' name_ptr=0x6fa65d64 name='group matrix counts' rec_off=+0x70
+geos_slot[7] kind=2 tag='MATS' name_ptr=0x6fa65d78 name='matrices' rec_off=+0x80
+
+== 2 方位表 @0x6fa58408（16×0x18，上界 0x6fa58588）==
+orient_table_sha256=9464200bead3adc7c792b054195c976856411e0db06aa2e1520cfe28bb562324
+orient[ 0] code=HRAA code2=RLAA a=0 c=0 dx=1 dy=0
+orient[ 1] code=RHAA code2=LRAA a=-1 c=0 dx=-1 dy=0
+orient[ 2] code=AARH code2=AALR a=0 c=0 dx=1 dy=0
+orient[ 3] code=AAHR code2=AARL a=-1 c=0 dx=-1 dy=0
+orient[ 4] code=AHRA code2=ARLA a=0 c=-1 dx=0 dy=-1
+orient[ 5] code=ARHA code2=ALRA a=0 c=0 dx=0 dy=1
+orient[ 6] code=HAAR code2=RAAL a=0 c=-1 dx=0 dy=-1
+orient[ 7] code=RAAH code2=LAAR a=0 c=0 dx=0 dy=1
+orient[ 8] code=HRAB code2=RLAA a=0 c=0 dx=1 dy=0
+orient[ 9] code=RHBA code2=LRAA a=-1 c=0 dx=-1 dy=0
+orient[10] code=BARH code2=AALR a=0 c=0 dx=1 dy=0
+orient[11] code=ABHR code2=AARL a=-1 c=0 dx=-1 dy=0
+orient[12] code=BHRA code2=ARLA a=0 c=-1 dx=0 dy=-1
+orient[13] code=ARHB code2=ALRA a=0 c=0 dx=0 dy=1
+orient[14] code=HBAR code2=RAAL a=0 c=-1 dx=0 dy=-1
+orient[15] code=RABH code2=LAAR a=0 c=0 dx=0 dy=1
+
+== 3 纹理扩展名表 @0x6fa53854（5 字节步进，上界 0x6fa5385e）==
+ext_candidates=['.tga', '.blp'] sha256=3ecd22543d19d58adc35fb3f05ceaf2279ced47104cdf30c8d965dd09f70bb4a
+
+== 4 格式串与常量串 ==
+fmt_cliff_name @0x6fa58abc = '%s\\%s%c%c%c%c%d%s'
+doodads_terrain @0x6fa589e0 = 'Doodads\\Terrain'
+ext_mdl @0x6f970c50 = '.mdl'
+ext_mdx @0x6f970c48 = '.mdx'
+fmt_row_slot_dbl @0x6f962da4 = '%s\\%s'
+
+== 5 常量（f32 LE 位型）==
+DAT_6fb6a66c @0x6fb6a66c bits=35fa8e3c value=0.01745329238474369
+DAT_6fb6a6a4 @0x6fb6a6a4 bits=00000043 value=128.0
+DAT_6fb6a674 @0x6fb6a674 bits=00000044 value=512.0
+inset_u[8] @0x6fb6a62c = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
+inset_v[8] @0x6fb6a64c = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
+corner_dx[4] @0x6fa583c4 = [0, 1, 0, 1]
+corner_dy[4] @0x6fa583d4 = [0, 0, 1, 1]
+
+== 6 BSS 核对 ==
+DAT_6fbede6c @0x6fbede6c section=.data raw_bytes=no
+DAT_6fbed4e0 @0x6fbed4e0 section=.data raw_bytes=no
+DAT_6fbedf5c @0x6fbedf5c section=.data raw_bytes=no
+# probe_output_sha256=5659f2fc0d5caf2e663825f6923fa9c322258a2bf9b68f637d0a0b7f54f5304f

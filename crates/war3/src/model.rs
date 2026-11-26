@@ -226,12 +226,16 @@ pub struct Geoset {
     pub indices: Vec<u16>,
     /// GNDX：每顶点矩阵（骨）索引 u8（FUN_6f0f1370 蒙皮站字节消费实证）。
     pub matrix_indices: Vec<u8>,
-    /// MTGC：矩阵组尺寸族（u32/组——FUN_6f749c10 `doc+0x58` ×4 步读）。
+    /// MTGC 数组（GEOS 定序表记录容器 +0x70，引擎标签 "group matrix counts"）。
+    /// **归属勘正（2026-11-26 w44④ 对账）**：`FUN_6f749c10` 的组环**不读**本数组
+    /// （其 `+0x58` 读的是 PCNT@+0x50——定序表字节钉 `e0300-w44d-static-pins-probe.py`；
+    /// 原注「FUN_6f749c10 doc+0x58 ×4 步读」作废）。下述切片规则系本 crate 的
+    /// 组链模型（E-0235 组链刀），非 FUN_6f749c10 语义。
     pub matrix_group_counts: Vec<u32>,
-    /// MATS：矩阵组员扁平节点 id 表（u32/员；FUN_6f749c10 运行偏移步进消费
-    /// ——组 i 员=`matrix_nodes[off..off+matrix_group_counts[i]]`，运行偏移
-    /// 逐组累加；GNDX=组下标本体。运行期 u16 数组（`组尺寸×2` 分配+逐 u16
-    /// 拷贝）＝节点 id 域证据；字段旧名 `material_slots` 系误读勘正）。
+    /// MATS 数组（GEOS 定序表记录容器 +0x80，引擎标签 "matrices"；字段旧名
+    /// `material_slots` 系误读勘正）。本 crate 组链模型：组 i 员=
+    /// `matrix_nodes[off..off+matrix_group_counts[i]]`，运行偏移逐组累加；
+    /// `FUN_6f749c10` 的 `+0x68` 读的是 PVTX@+0x60（同上归属勘正）。
     pub matrix_nodes: Vec<u32>,
     /// 尾直读段（FUN_6f82dc70 体：u32×3+f32+vec3×2）。**首 u32=材质索引**
     /// （写域 +0x90；三源定谳：消费体 FUN_6f749c10 `geoset[+0x90]×0xa4+
@@ -239,7 +243,10 @@ pub struct Geoset {
     /// E-0235 刀3 定谳；早前「≠materialId 证伪」系快查脚本漏跳 MATS 载荷
     /// 的勘误在案）。
     pub tail: ([u32; 3], f32, [f32; 3], [f32; 3]),
-    /// 组范围段（FUN_6f82bd00：count+n×(f32+vec3+vec3)）。
+    /// 组范围段（FUN_6f82bd00：`[count][n×(f32,vec3,vec3)]`，文件序 f32 在前；
+    /// 存入记录 +0xb8 数组，内存布局 {+0 vec3,+0xc vec3,+0x18 f32}——2026-11-26
+    /// w44④ 对账回读：E-0300 增补七 S 节「VRTX 0x1c/顶点交织」读法与之不符，
+    /// 勘正候选归 E-0300 归属窗）。
     pub group_extents: Vec<(f32, [f32; 3], [f32; 3])>,
     /// UVAS：每集 UV（f32×2/顶点；FUN_6f8aeb40 读体+真档 3024=378×8 定宽）。
     pub uv_sets: Vec<Vec<[f32; 2]>>,
@@ -251,8 +258,10 @@ impl Geoset {
         self.tail.0[0]
     }
 
-    /// 矩阵组切片族（FUN_6f749c10 运行偏移步进语义：组 i 员=
-    /// `matrix_nodes[off..off+matrix_group_counts[i]]`，偏移逐组累加）。
+    /// 矩阵组切片族（**本 crate 组链模型**：组 i 员=
+    /// `matrix_nodes[off..off+matrix_group_counts[i]]`，偏移逐组累加——
+    /// 2026-11-26 w44④ 对账勘正：非 `FUN_6f749c10` 语义，其组环读 PTYP/PCNT/
+    /// PVTX，见 `matrix_group_counts` 字段注）。
     /// `sum(MTGC) != MATS 数`＝表失配（语料三模型 54 集全等；失配=调用方
     /// 结构化拒绝面）。
     pub fn matrix_groups(&self) -> Option<Vec<&[u32]>> {
@@ -274,15 +283,39 @@ impl Geoset {
 
 /// 材质层（FUN_6f828c60 体转录：incl+6 字段+KMTA/KMTF 键轨段〔键轨体
 /// FUN_6f81bd40 消费面=沿留，载荷按 incl 跳段〕）。
+///
+/// 文件序→内存偏移（2026-11-26 w44④ 对账回读，raw e235r/e235q；`FUN_6f828c60`
+/// 顺序读流）：`[incl][→+0x00][→+0x04][→+0x08 纹理下标][→+0x24]
+/// [→+0x28 UV 集 id][→+0x44 f32]`。**字段旧名勘正**：`uv_slot` 实为层 +0x24 域
+/// （文件第 4 u32，语义未证），`alpha_u32` 实为层 +0x28 域＝UV 集 id
+/// （`FUN_6f749c10` asm 0x6f749efd 读层 +0x28 选 `UVAS` 集）。为不扰动既有
+/// 消费方，字段名保持；正读法经 [`MaterialLayer::uv_set_id`]／
+/// [`MaterialLayer::field_24`] 取。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaterialLayer {
     pub filter_mode: u32,
     pub shading_flags: u32,
-    /// TEXS 贴图下标。
+    /// TEXS 贴图下标（层 +0x08）。
     pub texture_id: u32,
+    /// 层 +0x24 域（文件第 4 u32；旧名 `uv_slot`——非 UV 集 id，语义未证）。
     pub uv_slot: u32,
+    /// 层 +0x28 域＝UV 集 id（文件第 5 u32；旧名 `alpha_u32`——正读法见
+    /// [`Self::uv_set_id`]）。
     pub alpha_u32: u32,
     pub alpha_f32: f32,
+}
+
+impl MaterialLayer {
+    /// 层 +0x28＝UV 集 id（`FUN_6f749c10` asm 0x6f749efd–0x6f749f23 据此取
+    /// `UVAS[集]` 逐顶点 UV）。
+    pub fn uv_set_id(&self) -> u32 {
+        self.alpha_u32
+    }
+
+    /// 层 +0x24 域（文件第 4 u32；语义未证=原样承载）。
+    pub fn field_24(&self) -> u32 {
+        self.uv_slot
+    }
 }
 
 /// 材质（FUN_6f828d40 体：incl+2 字段+LYRS{count,n×层}；层内非键轨块跳段）。
@@ -964,6 +997,13 @@ pub fn parse(bytes: &[u8]) -> Result<MdlxModel, MdlxError> {
             start,
             end,
         };
+        // 零长节不分派（FUN_6f819a80 `if (iVar2 != 0)`：越界门之后仅非零节进
+        // 装载头——2026-11-26 w44④ 对账补丁，伪码 e235f 在档）；区间照录。
+        if length == 0 {
+            model.sections.push(span);
+            walked = end;
+            continue;
+        }
         // 分派（FUN_6f81b330 等值臂；未知=区间保留跳段）。
         match SectionTag::from_u32(tag) {
             SectionTag::Vers => {

@@ -1,0 +1,199 @@
+# e0300-w44d-model-probe v1（世界渲染 w44④·三图装载链+装配预期值机械生成）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准核对=OK）
+# CliffTypes.slk effective=War3x.mpq size=7573 sha256=200d75101bb0eaea4853d9f34df27c65e00513eb42af5fb11908dfd74eefa999 rows=36
+# cliffModelDir 集合=['CityCliffs', 'Cliffs'] rampModelDir 集合=['CityCliffTrans', 'CliffTrans']
+# 扩展名探针自检：{'a.mdl': 0, 'A.MDX': 1, 'a.blp': 2}
+
+== (2)BootyBay.w3m ==
+map_archive=War3x.mpq w3e_size=131116 w3e_sha256=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d ver=11 letter=L flag=0 dims=193x97
+tileset_ids=Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd ref_ids=CLdi,CLgr
+requests cliff=12 ramp=2393 skips={'bit3': 0, 'complex': 166, 'no_model': 0, 'orient': 28, 'ramp_gate': 0, 'ramp_ref': 0, 'ref_miss': 0}
+distinct names cliff=3 ramp=75
+request_sha256=cae67181a762a2c0d6fbe8d6273c3a3830cd90570c5ee401fbfd9c18ef1e3e8e
+  first16 R 43 7 1 2220 1 Doodads\Terrain\Cliffs\CliffsCACC1.mdl
+  first16 R 44 7 1 2200 1 Doodads\Terrain\Cliffs\CliffsAACC1.mdl
+  first16 R 45 7 1 2202 1 Doodads\Terrain\Cliffs\CliffsACCC1.mdl
+  first16 R 105 7 1 2220 0 Doodads\Terrain\Cliffs\CliffsCACC0.mdl
+  first16 R 106 7 1 2200 1 Doodads\Terrain\Cliffs\CliffsAACC1.mdl
+  first16 R 107 7 1 2202 1 Doodads\Terrain\Cliffs\CliffsACCC1.mdl
+  first16 R 129 7 1 2220 1 Doodads\Terrain\Cliffs\CliffsCACC1.mdl
+  first16 R 130 6 1 2220 0 Doodads\Terrain\Cliffs\CliffsCACC0.mdl
+  first16 R 130 7 1 2000 0 Doodads\Terrain\Cliffs\CliffsAAAC0.mdl
+  first16 R 131 6 1 2202 0 Doodads\Terrain\Cliffs\CliffsACCC0.mdl
+  first16 R 131 7 1 0200 1 Doodads\Terrain\Cliffs\CliffsAACA1.mdl
+  first16 R 132 7 1 2200 1 Doodads\Terrain\Cliffs\CliffsAACC1.mdl
+  first16 R 133 7 1 2200 1 Doodads\Terrain\Cliffs\CliffsAACC1.mdl
+  first16 R 134 7 1 2202 0 Doodads\Terrain\Cliffs\CliffsACCC0.mdl
+  first16 R 37 10 1 2220 0 Doodads\Terrain\Cliffs\CliffsCACC0.mdl
+  first16 R 37 11 1 2022 0 Doodads\Terrain\Cliffs\CliffsCCAC0.mdl
+variant_cache slots=49 distinct_keys=49 collisions=0 []
+variant_count_hist={1: 23, 2: 24, 3: 2}
+pool distinct=78 stats={'asm_flags': {'nrm_mismatch': 0, 'idx_overrun': 0, 'mat_oob': 0, 'tex_oob': 0, 'uv_oob': 0, 'uv_len': 0}, 'badext': 0, 'groups': 78, 'loaded': 78, 'missing': 0, 'nodes': 78, 'slots': 78, 'text': 0}
+group_mode_hist={3: 78} slot_kind_hist={('D', 11): 78}
+ref[0]=CLdi cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff0.blp -> ('ReplaceableTextures\\Cliff\\Cliff0.blp', 'war3.mpq', 90592, '8aa48aaf1e492ef27986bc89269300c1fe1a0295326dfb29261eb3cbbf1f97f1')
+ref[1]=CLgr cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff1.blp -> ('ReplaceableTextures\\Cliff\\Cliff1.blp', 'war3.mpq', 111150, '871c4535cb9741007d8e2ae7c425e8e5a028a787896f7c605d5f243c7d1d3709')
+
+== (4)LostTemple.w3m ==
+map_archive=War3x.mpq w3e_size=181524 w3e_sha256=c0bf29380aac3962add36d531f16d7fe5596bf411828fd193099921729fe71b4 ver=11 letter=L flag=1 dims=161x161
+tileset_ids=Ldrt,Ldro,Ldrg,Ysqd,Yrtl,Lgrs,Yhdg ref_ids=CLdi,CLgr,CYsq
+requests cliff=28 ramp=3154 skips={'bit3': 0, 'complex': 444, 'no_model': 0, 'orient': 88, 'ramp_gate': 0, 'ramp_ref': 0, 'ref_miss': 0}
+distinct names cliff=6 ramp=82
+request_sha256=3cc1511a69787570f2906453b8fa4a571f6fcbc7e6f27fb15462b6b20f2d474b
+  first16 R 25 0 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 25 1 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 25 2 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 25 3 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 26 0 1 0202 0 Doodads\Terrain\Cliffs\CliffsACCA0.mdl
+  first16 R 26 1 1 0202 0 Doodads\Terrain\Cliffs\CliffsACCA0.mdl
+  first16 R 26 2 1 0202 0 Doodads\Terrain\Cliffs\CliffsACCA0.mdl
+  first16 R 26 3 1 0202 0 Doodads\Terrain\Cliffs\CliffsACCA0.mdl
+  first16 R 38 0 1 1010 1 Doodads\Terrain\Cliffs\CliffsBAAB1.mdl
+  first16 R 38 1 1 1010 1 Doodads\Terrain\Cliffs\CliffsBAAB1.mdl
+  first16 R 38 2 1 1010 1 Doodads\Terrain\Cliffs\CliffsBAAB1.mdl
+  first16 R 38 3 1 1010 1 Doodads\Terrain\Cliffs\CliffsBAAB1.mdl
+  first16 R 59 0 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 59 1 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 59 2 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  first16 R 59 3 1 0101 0 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+variant_cache slots=55 distinct_keys=55 collisions=0 []
+variant_count_hist={1: 29, 2: 24, 3: 2}
+pool distinct=88 stats={'asm_flags': {'nrm_mismatch': 0, 'idx_overrun': 0, 'mat_oob': 0, 'tex_oob': 0, 'uv_oob': 0, 'uv_len': 0}, 'badext': 0, 'groups': 88, 'loaded': 88, 'missing': 0, 'nodes': 88, 'slots': 88, 'text': 0}
+group_mode_hist={3: 88} slot_kind_hist={('D', 11): 88}
+ref[0]=CLdi cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff0.blp -> ('ReplaceableTextures\\Cliff\\Cliff0.blp', 'war3.mpq', 90592, '8aa48aaf1e492ef27986bc89269300c1fe1a0295326dfb29261eb3cbbf1f97f1')
+ref[1]=CLgr cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff1.blp -> ('ReplaceableTextures\\Cliff\\Cliff1.blp', 'war3.mpq', 111150, '871c4535cb9741007d8e2ae7c425e8e5a028a787896f7c605d5f243c7d1d3709')
+ref[2]=CYsq cm=CityCliffs rm=CityCliffTrans tex=ReplaceableTextures\Cliff\Cliff1.blp -> ('ReplaceableTextures\\Cliff\\Cliff1.blp', 'war3.mpq', 111150, '871c4535cb9741007d8e2ae7c425e8e5a028a787896f7c605d5f243c7d1d3709')
+
+== DotA v6.83d.w3x ==
+map_archive=file:DotA v6.83d.w3x w3e_size=116568 w3e_sha256=bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7 ver=11 letter=C flag=1 dims=129x129
+tileset_ids=Cdrt,Cdrd,Cvin,Cgrs,Clvg,Zvin,Zbks,Ndrd,Arck ref_ids=CCgr,CCdi
+requests cliff=39 ramp=2153 skips={'bit3': 0, 'complex': 388, 'no_model': 0, 'orient': 123, 'ramp_gate': 0, 'ramp_ref': 0, 'ref_miss': 0}
+distinct names cliff=6 ramp=94
+request_sha256=6f4a76b12ed1ced6a62d8b8c744516bce6cdd0934be051c65126a487ccbe0121
+  first16 R 0 0 0 0001 0 Doodads\Terrain\Cliffs\CliffsABAA0.mdl
+  first16 R 0 1 0 0111 0 Doodads\Terrain\Cliffs\CliffsBBBA0.mdl
+  first16 R 1 0 0 0111 0 Doodads\Terrain\Cliffs\CliffsBBBA0.mdl
+  first16 R 2 0 0 1011 1 Doodads\Terrain\Cliffs\CliffsBBAB1.mdl
+  first16 R 3 0 0 0111 0 Doodads\Terrain\Cliffs\CliffsBBBA0.mdl
+  first16 R 11 0 0 1011 1 Doodads\Terrain\Cliffs\CliffsBBAB1.mdl
+  first16 R 12 0 0 0010 1 Doodads\Terrain\Cliffs\CliffsBAAA1.mdl
+  first16 R 12 1 0 1011 1 Doodads\Terrain\Cliffs\CliffsBBAB1.mdl
+  first16 R 13 1 0 0010 0 Doodads\Terrain\Cliffs\CliffsBAAA0.mdl
+  first16 R 13 2 0 1011 0 Doodads\Terrain\Cliffs\CliffsBBAB0.mdl
+  first16 R 14 2 0 0010 0 Doodads\Terrain\Cliffs\CliffsBAAA0.mdl
+  first16 R 14 3 0 1010 1 Doodads\Terrain\Cliffs\CliffsBAAB1.mdl
+  first16 R 38 1 1 1110 1 Doodads\Terrain\Cliffs\CliffsBABB1.mdl
+  first16 R 38 2 1 1010 0 Doodads\Terrain\Cliffs\CliffsBAAB0.mdl
+  first16 R 38 3 1 1010 0 Doodads\Terrain\Cliffs\CliffsBAAB0.mdl
+  first16 R 39 0 1 2020 0 Doodads\Terrain\Cliffs\CliffsCAAC0.mdl
+variant_cache slots=108 distinct_keys=108 collisions=0 []
+variant_count_hist={1: 54, 2: 50, 3: 4}
+pool distinct=100 stats={'asm_flags': {'nrm_mismatch': 0, 'idx_overrun': 0, 'mat_oob': 0, 'tex_oob': 0, 'uv_oob': 0, 'uv_len': 0}, 'badext': 0, 'groups': 100, 'loaded': 100, 'missing': 0, 'nodes': 100, 'slots': 100, 'text': 0}
+group_mode_hist={3: 100} slot_kind_hist={('D', 11): 100}
+ref[0]=CCgr cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff1.blp -> ('ReplaceableTextures\\Cliff\\Cliff1.blp', 'war3.mpq', 111150, '871c4535cb9741007d8e2ae7c425e8e5a028a787896f7c605d5f243c7d1d3709')
+ref[1]=CCdi cm=Cliffs rm=CliffTrans tex=ReplaceableTextures\Cliff\Cliff0.blp -> ('ReplaceableTextures\\Cliff\\Cliff0.blp', 'war3.mpq', 90592, '8aa48aaf1e492ef27986bc89269300c1fe1a0295326dfb29261eb3cbbf1f97f1')
+
+== 全局模型池（三图并集，按名排序）==
+global_distinct_models=100
+model name=Doodads\Terrain\CliffTrans\CliffTransAAHL0.mdl canon_sha256=af6a117739aae540a4de6342aba3d42b05eabc100ae10ef8f5a24a7ac34ac7eb nodes=1 verts=30 groups=1 slots=1 src=war3.mpq size=2238 mdx_sha256=15488d7de248f8099a1326ec1282be3630d42359aac8bde1d2e52e451367fd78 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\CliffTrans\CliffTransABHL0.mdl canon_sha256=f2e86c7fd11e1c063c7506f837974c5f5bcf40ee19aadc7a460417facc33f74a nodes=1 verts=32 groups=1 slots=1 src=war3.mpq size=2304 mdx_sha256=5f5ed37f8ae3aa5639f0abab56ea7e84d43cb05650e680b0c2b47d46a2e56398 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\CliffTrans\CliffTransAHLA0.mdl canon_sha256=cfd64203d95ee05b27cfe33319f31bf360d32e9abea5605d1a55211b6f1385c3 nodes=1 verts=29 groups=1 slots=1 src=war3.mpq size=2205 mdx_sha256=86c5130603160528187bbea30526a151baf74fd43e0885e93561a4286731c1d9 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\CliffTrans\CliffTransHAAL0.mdl canon_sha256=87cf63dcd90a6c1afb6005f1fbbd5ba36a9237da5e0e040df660d7d5dc7fe388 nodes=1 verts=29 groups=1 slots=1 src=war3.mpq size=2205 mdx_sha256=f006a0e6ecfff605ef521c360a70bd9cd2570fd3dcc89f271ef426d095b9dbfe vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\CliffTrans\CliffTransHBAL0.mdl canon_sha256=07d1aba3fe0c95d7a530023dd8ed7334af292593b6f2c71a1daad909daacc3d8 nodes=1 verts=31 groups=1 slots=1 src=war3.mpq size=2271 mdx_sha256=276dc2f223caba6bf06b0fd13950faa07875aac06c1ec3a574cf9e3bb6d92b46 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\CliffTrans\CliffTransLHAA0.mdl canon_sha256=6d8e5d48e4b7d98820d003cf3f3c15fd73214786cf1e4897e79342c663b93f23 nodes=1 verts=29 groups=1 slots=1 src=war3.mpq size=2205 mdx_sha256=9cff63de6300a0a2acc29d19a5e1692f2f174ab22a31120f6ffb6ab21357a3fa vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAAAB0.mdl canon_sha256=96a806aa3e8bfef36f7ee0f25b93833458e98c83ba70b3d39203d913a123cc7d nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=aca9b7933091001ae9732d9f70c27aad65bf74a3fd10a7a2952914ee38be99ed vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAAAB1.mdl canon_sha256=522a2dae0cd81f03596629867a3c206bae8158e047e6555b31aae3682a861448 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=1063239b8c05279514609c0938ee54a3d8e5db25ecd94192c6d80317a1ae132b vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAAAC0.mdl canon_sha256=9d15b75d166059e198aa3d482bfd8125d425e4708373d0c3efac3eea5b14067b nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=d028b954323464f35f929c39a6d8df3bebe14e023bb708c2652c0092931d09a3 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAAAC1.mdl canon_sha256=a4fd5f268a9116fb7dcdeb1f8b07920b96caab7d9d463d5e3665339e6e921041 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=36b3b6c908e4ca118c03345efe3bc093cbbb5c3fa11637c0fe5cdfbeb1de265c vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABA0.mdl canon_sha256=a384b80f3c29b6591c16b88b25dcbdf443f2785223d4bf7e8b858ca5e115811b nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=21a01f445d3feb39c7fe695647ff392a947224026faec0d0952e6b1577e64a1a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABA1.mdl canon_sha256=8074247ed7cc75c6c3c4ac1431e9fea6c9e412e44f14e7cd6ca8703e369e41b0 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=204e45651a45226d065d2c08093823f49ac963e0f38e2a97eed816678f23e2c9 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABB0.mdl canon_sha256=1839ab90119b368338c8fc2f246fce456fcc0264099603b6d4cf27b7e7e01d27 nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=314f946483deef9c8fb19da21de0c871e4bf7a28f61b0746c5fecf48724e4373 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABB1.mdl canon_sha256=90ff8fbdcae2c873f9216b73f341465e1cd81843e6f1eb3f98e082384bd55052 nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=c8cb3366938103e04380cb2e267739d19b7cf4e6fd7815d238cfe71f6fcb607a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABB2.mdl canon_sha256=39ff9e2324abb76ab26f200e6f322e95c298a66f29d1b17e3d75cdba79d2001a nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=dc5965b7ad36315abc4c1a14996457d6562a6824ee20e009d249a6e4607c6176 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAABC0.mdl canon_sha256=d29c3845a56e0ca0c9d93e5b95fe443e802813f3296f39b550b405747050be3d nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=a01bb56699470a02905968dfc51bc2a9a499a822179081733bc657fa05749c67 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAACA0.mdl canon_sha256=2b790a831ca85d7eb8fe6063e086edc329ab29066b07519123a729e314b7de0f nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=5baad38996e78690fd56df16cd1cd8aa3706fc63552d42d99c5f3e2d6468e25e vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAACA1.mdl canon_sha256=55cd920de1e7702a623e6a159e74f7930f2d809b2ede3f2b1e4337fd127e888a nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=36a79b82631e8a5298a19add9a77b2e38ad8f64b9b94b0a8711060b82315149a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAACB0.mdl canon_sha256=8e09ebebf95410978d2720c2c4e212798dcdfd237a94427a38cd8e10394d2be1 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=c4c4fcaff894b08810cb4493e81bb4389a9cf6ddc9fab39654aef4161080504c vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAACC0.mdl canon_sha256=42cbf507075595ca5285176061b7568f784aeba9b737865042f9a347401597a9 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=71dc0eccdb11568fcc68098776eaeed3d9f1bbd916df1f3f013b211a2ab39ff3 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsAACC1.mdl canon_sha256=71180261211f99f25961c415d97b2866c7169a3c2da79a0a146b0872a57dbe64 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=e0a621938b78b781290492e91c6d7aaa5fb7ac8eff2d8ec8b1804ae956d26ac7 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABAA0.mdl canon_sha256=74fd1ce60189ed56023c8aeccf34b10c2e9de68e01a633447594e17894004e11 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=0a998f610d90eefa914038ad43274f60fdda68739ee421c7aab60e7333cbb5fe vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABAA1.mdl canon_sha256=b2a405b0fae321032c0e99dd49b1ca8f0d4ab61a118b91751c78b632f0e3598b nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=4129d7a437161f2e55b240a1a0536fb0b53ff588f5648b96d87630c0d93bfe56 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABAB0.mdl canon_sha256=89ee57a22e79963fe155d09000190d0fc87d4a56f0e24ccd497e60f18f0af0cf nodes=1 verts=31 groups=1 slots=1 src=war3.mpq size=2271 mdx_sha256=00f0107eb7de50623d753a56d27e5808d9a216e40345d52340ff44c325fe8850 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABAB1.mdl canon_sha256=fa363bcb249cd01dc26dc0bdce2584ced1e38ed222f3e090b2f1d224abe81c13 nodes=1 verts=31 groups=1 slots=1 src=war3.mpq size=2271 mdx_sha256=8ba34757318be442df1aa934e119083794ef630c552e95606f38ac59146d6123 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABAC0.mdl canon_sha256=1eed684413ad26863a038e7db32fd94ef58c1a4d03dfc995c21dafc05c9cf6a9 nodes=1 verts=30 groups=1 slots=1 src=war3.mpq size=2262 mdx_sha256=0a919a312c96507164ed70993b295fb6cb57d9899ea9af65186d291bce1a2c12 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBA0.mdl canon_sha256=e64fe322154ecae0bb91c81779d8ff52b92dafd5be5f3e07f843d6156da8af2c nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=2d97cb378de549edc83f2aa29eacecf956238625de7db51eeaae812a4f282b36 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBA1.mdl canon_sha256=5e213f50337d1e7683382d5d60b88bbfd31dd5c364051e6912f800f1a40ccf5c nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=e103ba8ccdaa409476fa851fee36af48831660b7a212bd2fa1ecec876179aefe vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBA2.mdl canon_sha256=9bf2ce9a1b3192934ad2df8a8d3ff8e87de763545ec9fb06c7714b694c42bdcb nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=5ba5e52c64ea6c7db698e7edc382cb5fbea049f3b818ee539fdc5b387256b1eb vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBB0.mdl canon_sha256=6a578639ad7dbc7d02bf9d0d992559deb474baf66c0c443f76da29739fe212bb nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=6ec03e34b8a871ec5cb4ecf04bdd4372752aac4a534ab8d7e1aff108b13f5e7b vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBB1.mdl canon_sha256=5b6aeb0430fbfe03dca1eff00663d15ecc369fe137f2e09ae9a0e05b9715776d nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=d76fa862cebcafe6b156f8b118bbe74599c559c91cdc6b75720759a2be904ac9 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABBC0.mdl canon_sha256=40b22e2606b61dbfd5223af13c40bf300ed206434180e00f9b1c5dbc251d1ffe nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=f1001b25ec95a7d91ada9af7151553f8431d9a2110218b464eea9f2603d2b829 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABCA0.mdl canon_sha256=05d590ba63a72a95b3e201152d98bf522053fa37c21f9bc82e54a3544adb86e6 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=f027812e35924e8ec0e963794af281aff3a9a4e5a72c4b48c2fc7d266b854f28 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABCB0.mdl canon_sha256=82d28d9f93079fac821ea8ab56f279e1ed2473a0f49adf2c6e4c568b4fda834f nodes=1 verts=32 groups=1 slots=1 src=war3.mpq size=2304 mdx_sha256=74d120c5f1be678f5a1e1afdbf6b1e67c280e648ec45520fa240b15f8de85441 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsABCC0.mdl canon_sha256=81bf64617de57652acf07e9d8c5e4897af29c886f14e4ddb6b6293ff8355b64e nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=f9eef2b35b4c0236da540d806f61975aef92267c81dfeb01c0c555eb4ee2d1b8 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACAA0.mdl canon_sha256=766f7f350507aca2f324a1b2cf9f10543cb06323986090fffc77a6281bbd29eb nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=ff7f33ad4f552b8abb8d75b0105ed562a8428c373a2f498eef40e5392e90ebdb vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACAA1.mdl canon_sha256=c86d971b397caec20b86d891e3a07702851675cc899b94ead6f0c34750dcca5d nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=c0d4f34ecf6e04053457a7ffa63c7398596f99672b76a84f3a07023f7c5cb7f3 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACAB0.mdl canon_sha256=9670ab51e06d9878e9bee2e02f5866fc398f1cb26870c0e45ada2706bce4abe1 nodes=1 verts=35 groups=1 slots=1 src=war3.mpq size=2427 mdx_sha256=d6af01e1d22f7906bbde0a308ca03a6c5e723c9b29af5ca8a1fc1e07ac8ee93d vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACAC0.mdl canon_sha256=0c7ad02a7e6454828bdbfb4694a74888eadf27a534c135c0d6fc3750eed71680 nodes=1 verts=37 groups=1 slots=1 src=war3.mpq size=2517 mdx_sha256=074bbcd164889ef0f292ced745843ff4514e8907017add1e9adb0c5afeb936bf vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACAC1.mdl canon_sha256=e7bccf126b75a662df051071d632dbfcaa173773c9236c421835f7121f2a16b3 nodes=1 verts=37 groups=1 slots=1 src=war3.mpq size=2517 mdx_sha256=1c7a0ae7a500d78787c004df2353fccc35a3e0e4ed9f626df62d292266b24995 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACBA0.mdl canon_sha256=52e4269303b629e1cea0df055757b6101ec1ba7da4cba1a1c1434dee662a969b nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=40bb7364e2bca1dc6364f6f33738d9f0ea26018b681b65a95fb567e596706c13 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACBB0.mdl canon_sha256=5355e92e2e9f4496db6d4d9a24ec80a9eb506bf0e225097ae570d8e1476d361a nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=20cfa25f5a932a5a9d00a83cb15aa056cb85aaf66c0712ae6ef6bfde64acc03f vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACBC0.mdl canon_sha256=9e7b622ee430a4728f7c22ff3c6ce2ec7574e024f9cbe8991b573a044d88aacf nodes=1 verts=36 groups=1 slots=1 src=war3.mpq size=2460 mdx_sha256=19ed1f4278147e9a34f5c88bbeee20f5d4525dd306e9d1873777e6ca5094be73 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACCA0.mdl canon_sha256=7b41f8b3de148f7ff0dcdcebe7cdfe23c725377c188cc7bc31ebc254f1b57bcd nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1896 mdx_sha256=6d32d88dd9ebe735dbda6c91076b35f18594d93160707b872784ddcce6c13da0 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACCA1.mdl canon_sha256=138e5bab40f228b06096004423b77e1be1913c42c5c717b4fe50c66cc0918775 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=c2d18f645024841082e20f2a8668c6e87f4342290822d1019558c08b00575035 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACCB0.mdl canon_sha256=6a4ca4ea6a683bb37906b718f26c756c790ec2099e2d4f77c2c1b3b82e726485 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=2a80aa7d81b019074319f3a99a36922cd79e425f55219e9940152ae1189a2d04 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACCC0.mdl canon_sha256=64275e10053ffe912c42c88528239983f2a2931336d8b30de5e4e5f0546f514f nodes=1 verts=21 groups=1 slots=1 src=war3.mpq size=1929 mdx_sha256=a90dd8d25298999ea6d36e847e9ca392e399bc7e19167df8fe891ef5c8f393cd vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsACCC1.mdl canon_sha256=5e63aed6a91224a4a6fa1d2da3171a8ce355b0edef46df23d0a3db5efca339ec nodes=1 verts=21 groups=1 slots=1 src=war3.mpq size=1929 mdx_sha256=208f4ea60b7e903da2852d9f5c564ce3788de97757744cbc053f7e54fb4b4c2f vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBAAA0.mdl canon_sha256=e7977b1ead11989f4bcca88f5cb784b419fd6d193a130e73d6d1d68b1b7ae980 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=b04e5f6c1197d2b3445743408b12b3f19710c555a68ff44b71f15a87285e51b1 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBAAA1.mdl canon_sha256=6b0359f4812f3116c5796e62e8cf149bad26c4e74594652acec6d5ff568be68a nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=d1fc3862d74b3ee2ba156f090359c9223c07e3b7bedf90943d8d8922a4c52ae1 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBAAB0.mdl canon_sha256=f144dd05d82db71ebab9fe7019f5d6b80ce000ac9a4fe89ca2420556cc41928e nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=19c07653faa28c626f1ca60e1de52e68c997fceb8f2c258170a8accf9a60e7b8 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBAAB1.mdl canon_sha256=3be7f2e88faa00b17e02e51847950a40161a08905ac275fa984b3096366ccf6d nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=d196ba48037e2753ea5646880b69153eed805fe287b566671111ee98287877d3 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBAAC0.mdl canon_sha256=d0383d46051ba83efb673d5ee884db6bffa13f074565b12e3c5c7a8161faa2d1 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=6886ab48b13705818f6a82791f73e01215d8a020372195199a48f802e36cffbc vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBABA0.mdl canon_sha256=bffd6d68464bc35919095ae4974bf4c949aaea87c3fa3efe221705d661011b41 nodes=1 verts=31 groups=1 slots=1 src=war3.mpq size=2271 mdx_sha256=2f56b81526a0fe4a47d6f217aed52d7bec81027c7e553ad561d10cf61e9f9bc8 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBABA1.mdl canon_sha256=b21e5117fc24328ce4cdd08b10b75ad9773bdb32c76bab2d414066dae933f791 nodes=1 verts=31 groups=1 slots=1 src=war3.mpq size=2271 mdx_sha256=bc36748f29bea7cc3e6386739e345d5e75d8ab61f50b62925ccf2ea511b31a57 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBABB0.mdl canon_sha256=4131cd5cca985010590e689aaf4092b4f6b797f19188a65963eb33be698c00b8 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=5079545bdc1323d3aba938af552b2d5db54558f5e78193769b78a9f0d0a3b37e vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBABB1.mdl canon_sha256=7584b19da510852b69a1aeff05331f2e04f28e9c8ec3791924bf41371117148c nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1890 mdx_sha256=0e1e3d6312bed7d0c04f5d0583716eb96c40733dcdd266c5d1935bda41ec8e4b vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBABC0.mdl canon_sha256=29c67bd692d2cd1462725da7cb484bd14234970f772405b8f6f970e472148096 nodes=1 verts=32 groups=1 slots=1 src=war3.mpq size=2304 mdx_sha256=084864f64e23145ffc09b1df455a976e51fc766b589d47b8758355a544c23525 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBACA0.mdl canon_sha256=a3bd28f725006ddfb633d9d19caf67a6c8720e2cc0ac3d7573c3cc4dd80f19be nodes=1 verts=34 groups=1 slots=1 src=war3.mpq size=2394 mdx_sha256=15c0a8a41784d3a9c1ac2a0211602acfd70e8373ff42a5102877784cb4e2786d vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBACB0.mdl canon_sha256=eeccd8dc246c9ad8e1b28d6dcaa9eef9363041c99e83d5a1003821cf3e2d4bab nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=939005014159a874231fa3374e3eb32a2a694e7c0445b6fe3d8cee0273f9a01d vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBACC0.mdl canon_sha256=89b6bc15da78671f245779dbeda5fe6374f68125064c7ce6f7eb271e03f03406 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=737c4caead079000113e2cb2a385b852b80c04f2b95c057d7fbd352a9299199e vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBAA0.mdl canon_sha256=5dd1a8276e118dfb3ab5d9d352dde00a666a8e25d4e176b1e954f0f0be6da66b nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=a507fe12cfd03381f1f898b3fd14d97746371b507a7a8216f058ea90371811b6 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBAA1.mdl canon_sha256=f0a5f6cea0ba09d2afc1d8bd013a73b2360b32b93bf88873391866f074d85033 nodes=1 verts=16 groups=1 slots=1 src=war3.mpq size=1740 mdx_sha256=09e195f1d91497bb89bf6229aa434378c7de20016d03333d333d95c2fed5f6e1 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBAB0.mdl canon_sha256=f34cd7d3d1591adacfd9cadd346e7d2c68fbde2767f961d2e43c7d5c8342ffba nodes=1 verts=22 groups=1 slots=1 src=war3.mpq size=1950 mdx_sha256=4f10e4af4ef3c4cad1edece3fc122d3d31df9b7fc20a5dd9951abebf77fbd905 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBAB1.mdl canon_sha256=7f98733770d9af8bb331cdfd15873b64245016449ffde04d6d8010d39ea4b69f nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=7cc0e55e3c7b56096988cb4e8cb6161c087e95c6d8297baf7b838fef7c06afd6 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBAC0.mdl canon_sha256=92f02dd50d912ecccd44db1fa1467a6e08cf1cac7217a53234fad050c6494320 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=0e1e217f3484e32be6aad214d4d237e85c8ab2a66841b2b0c1df6e9cb508c1b7 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBBA0.mdl canon_sha256=2b9ecd9e44a9a831c42f289eb2c3c83fadbaf1d42257d634d2ba3e1849618876 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=9ca98578a792293ac603c4f2c780a3340643f66f593a5e78a9ee9b1b1bf9453b vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBBA1.mdl canon_sha256=111512abfdab34b410283ea34f5d2b384140eeb6be669f670fcd54c37e7aa0e7 nodes=1 verts=20 groups=1 slots=1 src=war3.mpq size=1884 mdx_sha256=67602360a0727fa31923e9a749c515b4e1aab1c75e3cff5d039c9943a1fec903 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBBCA0.mdl canon_sha256=a9459df4b7a4954ab8c59be1243238f6f8c3427135a9bb3aa3d21d3463e23130 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=3aba700970296eb3722f75ec0e31aee1fdc26ccddfd56503a5c8822b8c10356a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBCAA0.mdl canon_sha256=61beeb894c2f0437d19b365805ac5c4068ae7b553f30faaddc4f8d535302c4d0 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=62d839323b23b7bb5561b5ab165f2905ecdd73f9da598be983e032eb1214ae07 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBCAB0.mdl canon_sha256=86f2ba6a2c058d33cf35f65cbf2d5fe2257be03c868da37631095b4782e87b26 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=0027a54b012d6ced613a42d569d29fb8b0f783eecf35ef5e024bb34611d7f861 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBCAC0.mdl canon_sha256=42b02ab0729cafe87af6b8f66792308579d6ffd35efcb8ab32951bf1cdbd494d nodes=1 verts=36 groups=1 slots=1 src=war3.mpq size=2460 mdx_sha256=2c34b568e5360c7afa2b1cbd67b97e07e1e317fe1ba0d2658d1338c290989d35 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBCBA0.mdl canon_sha256=f64e4e9ac0d50d31fbce21b2d05c6ecc19dd0f2d65ba0e6bd44d9cdc1a1a4c89 nodes=1 verts=32 groups=1 slots=1 src=war3.mpq size=2304 mdx_sha256=98bd631e835c8f3ec07a4dba9532b804630267636c0e0e77940f5dbbfd216a9a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsBCCA0.mdl canon_sha256=414bc51be9052476e5fdf7285de0e985f6da970a8987c1e78b8feca0a0098ce9 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=85ca42b8d31071cfe637a94ee86195c04190b9ead4f4e07e78232f128f64b320 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCAAA0.mdl canon_sha256=35d77c54a95e65d4f9783b099f26f8e6a35af7f1fb692195e21e0045ff14c2a7 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=adfca96c161306524a215ce00aae353e77d7e859c1318f47abb846b513648b7c vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCAAA1.mdl canon_sha256=5e476c194866443857f2cb3408753710eb253d17a206d219edb47eb0930c95ea nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=8040c2634a7ff741f26bb58a7ca78754c81c53a8d0ab10d99ef45956635ba719 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCAAB0.mdl canon_sha256=30652eaa9d3be6f73e7deee9c524510858db952779c1c8755c1cc97cb20776bd nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=0c000de852521a403cef7217a88347f0ec6daffe9c206fdb5a36d218b1c21c41 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCAAC0.mdl canon_sha256=be9f1f2e1ab7ed57464263a64019a3a6e12f316638f9cda578695602288361d6 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=e170bd72054ea6ba17948432854de440c1fef54daf786d4df49a6a7dd0bb377f vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCAAC1.mdl canon_sha256=3aebbc678f4a5014fc1af1739b8223f2039c4a5af11aa89363438d25613f1b18 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=13e16f79f0bc27b283b6693aa5c8dd718d11d25129764e185852035f2453cbe4 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCABA0.mdl canon_sha256=dadfe2bf4268af026edf1fb7ad236c6df47c526735eea27b0b4a81dcb9e6617f nodes=1 verts=34 groups=1 slots=1 src=war3.mpq size=2394 mdx_sha256=ac8a58dd0bf4e0aac1374008cc2d1cf366c4a76a0dd0e482f601ba7a3fd335f8 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCABB0.mdl canon_sha256=52c8e377dd360af97062d601f84a536468a3a16808350579321949c56103eaa5 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=bba74c5628c242b4fd5538f60032f30c6ab3ce4de95dd65a4843e648ab0164e6 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCABC0.mdl canon_sha256=2f08bd10d9b110a80813fcab7e59c1a016e97fcac115e71511206e5f7fa4458e nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=2c8af4e258b45d9e423e41387c030d1948c107067a09224b82a20481b73e5082 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCACA0.mdl canon_sha256=3aecb4eee54723e939ff00a90f0199e1b9771943b7cd9f947473d85aa8593687 nodes=1 verts=37 groups=1 slots=1 src=war3.mpq size=2517 mdx_sha256=bd0b19ea125a579d858506e78dbeaad359a91827a329c09c6c3d53619e56b8c2 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCACA1.mdl canon_sha256=dd201e677e8d713e6bbdcceb1f927c809b6b0df3fc035b8110a1e9fa68d9d925 nodes=1 verts=37 groups=1 slots=1 src=war3.mpq size=2517 mdx_sha256=e55d6e835feb9d3dfccca6d58e9418f8fd68bd660aa346a7f444b279f6bc298a vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCACB0.mdl canon_sha256=36045971b36f00450e3e982747d7519398fe6603492154035d94c77b92308977 nodes=1 verts=36 groups=1 slots=1 src=war3.mpq size=2460 mdx_sha256=5a05fd8b31e130ef9d260a35f9881e9a841117c7017d0cf0ab40c7564640c36c vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCACC0.mdl canon_sha256=73ca8c2fe3644ae0b0b6c2af302bfe4c88cf966a4197a509f660d4e59c22d412 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=e668a0dd5238ffccf1584d4105e8022199a600b3a396feb0e04cf634bb72f305 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCACC1.mdl canon_sha256=f4001b00f8b47cbaac79b4576ea4cebdd1745836ad2ed1fb546d1c06851c6b26 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=2718df901334bb431dcba01b532b03490023cc5bfdd3c9cf643852ae88c08a39 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCBAA0.mdl canon_sha256=2c9308af4333dbc650ca8cc6eec4600cb720ac79fd0689d61120d62fa5e0f652 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=55fd06e1faf2991356f0359996e909dc691c1f975390defa08e8c4659881e3b2 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCBAB0.mdl canon_sha256=9d17948872ab4c264206789385c9ebfdc7411f607aba245c9a252412bbb7f5be nodes=1 verts=28 groups=1 slots=1 src=war3.mpq size=2172 mdx_sha256=3633da3dff95d4135aa11a7250efe8e8a2aba981631b5281449e1605dbeef5f6 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCBAC0.mdl canon_sha256=3e19f29ca70902ad0f659941623c58b0153119ef1a5784c2fa2f5d48711a8a12 nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=8493db6b4b1b92bde81cad2e8a96bdbe277d89defc4a6518dd9034c8c01674d8 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCBBA0.mdl canon_sha256=7f1dfc57730f348269a456c32cefb8e750fba1825bfe4ff6ba308963464793ea nodes=1 verts=27 groups=1 slots=1 src=war3.mpq size=2133 mdx_sha256=c5e065963e0d45555c2c8e48f4a192af81fefdde06d2408b897d1cc2fc6e1729 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCBCA0.mdl canon_sha256=5c33849c4363080c8b331af64d5cc3cc0ede606289bceab1052a6ed81c1e4c2e nodes=1 verts=36 groups=1 slots=1 src=war3.mpq size=2460 mdx_sha256=abcca1b4a247d76d7556570c6ec7d0727a39780c16067edb3337bd9375769e63 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCAA0.mdl canon_sha256=5cdaecc797d5734660f5faed6f804284f473143963dd76e075b85fa9f39b4b12 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=b7522f3aaf197c1b34dc7dc9345b2646bc8cefc799d6b0d1059224f06f9692e3 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCAA1.mdl canon_sha256=bf167d0871912f198dba3b57381a0dc301b8241e96b5703689f7ed692fe39659 nodes=1 verts=19 groups=1 slots=1 src=war3.mpq size=1863 mdx_sha256=e286e84a0dfb1923a106ff431305b6b72ef659a3cbc7d0386bde39e6aaacd73d vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCAB0.mdl canon_sha256=28c6c53f519f99e01b3c0d29d0036d3f26977189e288b2c32e82bc0c09ea6885 nodes=1 verts=29 groups=1 slots=1 src=war3.mpq size=2211 mdx_sha256=a7863cb4fce88b623a25fb8880576fb4378ab5189d97776f8b65e2c126e2e215 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCAC0.mdl canon_sha256=3db2af0d18ca51a938b5a94140fe3165769196878182ff8f23e99cc6f6aecdc9 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=89150307295ab96fce97d7a9af26cb0568d8224a48cf799e33afd4de1d83f411 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCAC1.mdl canon_sha256=8af7708558d62655919fc2ecfc40bccab088e7fe2b1a3217a932db2afc652405 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=bbce19631760518fe64f2df0ed22e820276ae244274eb273104cd762e03e174d vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCBA0.mdl canon_sha256=c93e624e467ce8ae14835e436d898f1d6d463628996218e6a24f8bd97d1c7aa3 nodes=1 verts=29 groups=1 slots=1 src=war3.mpq size=2211 mdx_sha256=f35cc43dec52cd83a95c665c7e91fb84a3b9ff7afca084aad144ea9956cf36d4 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCCA0.mdl canon_sha256=d082328bbd3e2382491d71f019153ed5e2b2ca1556018ca029c3d027d01a4fa0 nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=fd9501aa7d453a9adb04ed982ea8428b5db60e93041874b4bddff2e8cecdd3fa vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+model name=Doodads\Terrain\Cliffs\CliffsCCCA1.mdl canon_sha256=04fa4185bd3c51c89e5f8b320029180dd9e63ba012258fe4e232f90411cbee2b nodes=1 verts=23 groups=1 slots=1 src=war3.mpq size=2007 mdx_sha256=038744603ce5939b3acda8b469c70c5f9d18c588f7cf95b7b4919b4766389b85 vers=800 tags=VERS,MODL,SEQS,MTLS,TEXS,GEOS,BONE,PIVT
+global_model_canon_sha256=774713ecf7d1b25a235924e50321fb7b85a86766c2c5bb07a8f72323a03cae97
+used_ref_ids=CCdi,CCgr,CLdi,CLgr,CYsq
+# probe_output_sha256=f46991d583021312e48dc120a029aa5501b3a33babfc50f9cfafbbb69d3b8736

@@ -258,7 +258,7 @@ impl CliffTypesTable {
 // ── 重建链（FUN_6f741980 转录） ──
 
 /// FUN_6f72e020：cliff 格（cell 四角任一 'R'/'S'）。
-fn cell_is_cliff(
+pub(crate) fn cell_is_cliff(
     records: &[CornerRecordLoad],
     width: usize,
     cx: i32,
@@ -279,7 +279,7 @@ fn cell_is_cliff(
 
 /// FUN_6f732fa0：复杂 cliff（方位串 'R'+1/'S'+2 计>1；方位串=角
 /// (c,r+1),(c+1,r+1),(c+1,r),(c,r) 的字符——FUN_6f726e20）。
-fn cell_is_complex_cliff(
+pub(crate) fn cell_is_complex_cliff(
     records: &[CornerRecordLoad],
     width: usize,
     cx: i32,
@@ -303,7 +303,12 @@ fn cell_is_complex_cliff(
 }
 
 /// FUN_6f72cf30：水格（cell 角 0 层与 (x+1,y)/(x,y+1)/(x+1,y+1) 任一不等）。
-fn cell_is_water_records(records: &[CornerRecordLoad], width: usize, cx: i32, cy: i32) -> bool {
+pub(crate) fn cell_is_water_records(
+    records: &[CornerRecordLoad],
+    width: usize,
+    cx: i32,
+    cy: i32,
+) -> bool {
     let base = records[cy as usize * width + cx as usize].layer();
     [(1, 0), (0, 1), (1, 1)]
         .iter()
@@ -336,7 +341,7 @@ fn cell_min_layer(records: &[CornerRecordLoad], width: usize, cx: i32, cy: i32) 
 
 /// FUN_6f726c70：cliff 索引源（自身+四正交邻 cliff cell 全角**层最大者**的
 /// `byte10>>4`；无候选=None——重建路径不可达〔入口已验 cliff∧非复杂〕）。
-fn cliff_variant(
+pub(crate) fn cliff_variant(
     records: &[CornerRecordLoad],
     width: usize,
     cells_w: i32,
@@ -398,6 +403,36 @@ fn water_tile_no(
         }
     }
     0
+}
+
+/// FUN_6f725350 双出参形（w44④：斜坡模型索引源）：`(tile=byte10>>4,
+/// variant=byte9>>5)`——两者取自**同一命中记录**；全 0xf0（含 5×5 回退）→`(0, 0)`。
+pub(crate) fn water_index_source(
+    records: &[CornerRecordLoad],
+    width: usize,
+    corner_w: i32,
+    corner_h: i32,
+    cx: i32,
+    cy: i32,
+) -> (u8, u8) {
+    let pick = |rec: &CornerRecordLoad| (rec.byte10 >> 4, rec.byte9 >> 5);
+    for &(dx, dy) in &CORNER_DXDY {
+        let rec = &records[(cy + dy) as usize * width + (cx + dx) as usize];
+        if rec.byte10 & 0xf0 != 0xf0 {
+            return pick(rec);
+        }
+    }
+    for xx in cx - 2..=cx + 2 {
+        for yy in cy - 2..=cy + 2 {
+            if 0 <= xx && xx <= corner_w && 0 <= yy && yy <= corner_h {
+                let rec = &records[yy as usize * width + xx as usize];
+                if rec.byte10 & 0xf0 != 0xf0 {
+                    return pick(rec);
+                }
+            }
+        }
+    }
+    (0, 0)
 }
 
 /// FUN_6f722f10(fourcc, 1)：tile 表 find-or-insert（fourCC=0→−1；

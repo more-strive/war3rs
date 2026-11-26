@@ -51,9 +51,10 @@
 //!   [`GeosetBlendPlan`] 由调用方显式声明（同 `TerrainLayerPlan` 口径）。
 //! - conv≠0 索引转换支（`FUN_6f705120` ECX=3）、`DAT_6fb6a624≠0` 清单走查支、
 //!   内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）不实现。
-//! - cliff 面（`FUN_6f736c20`）/水面（`FUN_6f737500`）/层环（`FUN_6f737960`）
-//!   三带=结构面在档、数据源未闭（CliffModel 节点生成/`TerrainModel+0x78`
-//!   写方/层表装载写方）——不产几何，登记。
+//! - cliff 面（`FUN_6f736c20`）/水面（`FUN_6f737500`）两带：模型装载链与装配体
+//!   已落（`terrain_model_load`/`terrain_cliff_model`，w44④）；放置·变换·吸附·绘制
+//!   =变换步矩阵原语不在库（`FUN_6f1ad590` 等，见注册表 `CliffBand`/`WaterBand`）
+//!   ——不产几何。层环（`FUN_6f737960`）=结构面在档、装载写方未闭——不产几何。
 //!
 //! 工程绑定（显式声明，不冒充原版）：块枚举序=行主序（可见块表 ctx+0x114
 //! 逐帧序=运行期态）；槽号=构建序（首建形；重建期空闲表复用序不建模）；
@@ -160,13 +161,15 @@ pub enum GeosetUnsupported {
     SortedListPath,
     /// 内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）。
     InlineEntryBand,
-    /// cliff 面+裙边带（E-0300 增补五 R 改述）：装载池→深拷贝→放置→变换
-    /// →吸附五体链钉；余=**Storm MDL 文件体解析核 FUN_6f749130**（绘制
-    /// 前置=模型文件内容域）。
+    /// cliff 面+裙边带：装载链（拼名/变体探测/池→`model::parse`）与装配体
+    /// （`terrain_model_load`/`terrain_cliff_model`，w44④）已落；余=**变换步
+    /// 矩阵原语** `FUN_6f1ad590`/`6f1ab630`/`6f1ade60`/`6f729040` 本体不在库
+    /// （放置→变换→吸附→绘制不落）。增补五 R「Storm MDL 解析核 FUN_6f749130」
+    /// 读法作废：6f749130=池查重，文件体=E-0235 `model::parse`。
     CliffBand,
-    /// 水面带（E-0300 增补五 S 改述）：斜坡模型链闭（FUN_6f712950/6f712360/
-    /// 6f715ff0/6f717820）；余=**TerrainModel+0x78 写方**（M⑵ 候选勘误
-    /// 排除=真空洞）+CliffBand 同域。
+    /// 水面带：斜坡模型链（拼名/变体/装载）与装配已落（w44④）；余=同一
+    /// **变换步矩阵原语**洞（`FUN_6f73f610` 尾调 `FUN_6f73e130`）+
+    /// **TerrainModel+0x78 写方**（M⑵ 候选勘误排除=真空洞）。
     WaterBand,
     /// 层环带（E-0300 增补五 T 改述）：结构面全钉+**ctx+0x310=堆指针勘正**
     /// （0x17c 步条目全字段）；余=**装载写方未定位**（四路负面结论在档；
@@ -201,10 +204,10 @@ impl GeosetUnsupported {
             Self::SortedListPath => "E-0300 事实⑥/J7：DAT_6fb6a624≠0→FUN_6f73de70 清单走查",
             Self::InlineEntryBand => "E-0300 L10：FUN_6f73ee20（ctx+0x970&0x400）",
             Self::CliffBand => {
-                "E-0300 增补五 R：五体链钉（6f748c90/6f749a00/6f742080/6f73e130/6f714650）；余=Storm MDL 解析核 6f749130"
+                "E-0300 增补五 R+消费注记六（w44④）：装载/装配已落；余=变换原语 FUN_6f1ad590/6f1ab630/6f1ade60/6f729040 不在库"
             }
             Self::WaterBand => {
-                "E-0300 增补五 S：斜坡链闭；余=TerrainModel+0x78 写方（M⑵ 候选勘误排除=真空洞）"
+                "E-0300 增补五 S+消费注记六（w44④）：斜坡装载/装配已落；余=变换原语同 CliffBand+TerrainModel+0x78 写方（真空洞）"
             }
             Self::LayerRingBand => {
                 "E-0300 增补五 T：结构面全钉+ctx+0x310=堆指针勘正；余=装载写方未定位（四路负面结论）"

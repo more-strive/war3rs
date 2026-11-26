@@ -941,3 +941,57 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **坑**：无 cc 填充打包区让零桥 body() 越界（边界以 resolve 为准）；4CC 手工
   字节序解码两处翻车（以块处理器语义反证为准）。
 - **验证**：raw 7 份+摘要双跑同哈希 f9c63bd5…；零写码零 crates/ 改动。
+
+### w44 第④轮（2026-11-26）＝消费刀：cliff/水面带装载链＋装配落码＋E-0235 对账回写（带绘制阻塞登记；纯消费零新 job）
+
+- **目标**：任务书五步——①装载链 ②装配 ③cliff 带 ④水面带 ⑤入口接线＋注册表销案；并先行
+  对账「E-0300 增补五 R／六 Q／七 S 的文件体读取与装载编排条目」×E-0235×model.rs。
+- **前提纠正（用户令，核实成立）**：MDX 文件体读取面早在 E-0235 取证并落码
+  `crates/war3/src/model.rs`（`parse()`＝FUN_6f819a80；分派表/读原语/TEXS·MTLS·GEOS/
+  层体/SNEM/收尾/仲裁/装配体/池表全在库）——w44③ 只查了 REA rawindex 而重取一轮。
+  本窗不新写读取器，MDX 一律走 `model::parse`。
+- **对账（第一步，零码）**：13 体＋增补七未决 1..5 逐条回读在档伪码/asm（表在 e0300.md
+  消费注记六）。增补七未决 1/2/4/5 销案（1=E-0235 事实⑧、2 定性不成立、4=事实⑮＋刀12、
+  5=本窗零桥钉）、3 大部已闭。两档读法冲突三处按 asm/字节权威裁定：
+  ①GEOS 定序表（零桥 0x6fb77fc0，带引擎标签串）＝VRTX+0x00/NRMS+0x10/PTYP+0x40/PCNT+0x50/
+  PVTX+0x60/GNDX+0x30/MTGC+0x70/MATS+0x80——增补七 S 节 VRTX/NRMS 记反；
+  ②`FUN_6f749c10` 组环＝PTYP×PCNT×PVTX 绘制组（asm w44e）——E-0235 事实⑭③/㉓③「矩阵组展开
+  （MTGC/MATS）」读法不符；纹理门＝`TEXS.path[0]≠0` 非「replaceable 分流」；
+  ③`FUN_6f82bd00`＝`[count][n×{f32,vec3,vec3}]`→记录 +0xb8（E-0235 文件序正确，增补七
+  「VRTX 交织」读法不符）。途中又钉一条：行 +0x128/+0x22c 串槽＝`FUN_6f6c8330/6f6df090`
+  的 `"%s\%s"` 自拼接（增补六 O「列值」漏此步——语料路径 `Cliffs\Cliffs…` 对合）。
+- **阻塞登记（③④ 整段留下一刀，不半落）**：`FUN_6f742080`／`FUN_6f73f610` 尾调同一变换体
+  `FUN_6f73e130`，其旋转换阵 `FUN_6f1ad590`／逐顶点变换 `FUN_6f1ab630`／平移写入
+  `FUN_6f1ade60`／`FUN_6f729040` 本体**不在库**（全库 raw/文档零命中）＋`FUN_6f726380`；
+  连带仅伪码单发体的 asm、缺省纯色桶类别实参、`DAT_6fbede6c` 运行期值、`TerrainModel+0x78`
+  写方——向量清单在 e0300.md 消费注记六「阻塞清单」。
+- **落码**：`render/terrain_model_load.rs`（格枚举 FUN_6f715ff0→cliff 拼名 FUN_6f713700／
+  斜坡拼名 FUN_6f725990→变体探测 FUN_6f726570→池 FUN_6f748610/6f749130→仲裁 FUN_6f81ab30
+  〔`.mdl`→`.mdx`；文本路=结构化拒〕→`model::parse`；纹理路径 FUN_6f6fe6d0）；
+  `render/terrain_cliff_model.rs`（FUN_6f749c10 装配：节点三流/绘制组/纹理槽＋替换
+  FUN_6f748380＋跨语言规范串）；`model.rs` 三处对账直接补丁（零长节门／`MaterialLayer::
+  uv_set_id` 访问器〔旧名 uv_slot/alpha_u32 错位〕／MTGC·MATS 文档归属）；
+  `terrain_cliff_types.rs` 谓词开 crate 可见＋`water_index_source`；`terrain_geoset.rs`
+  仅注册表文案（CliffBand/WaterBand 改述余项，不销案，12 项不变）；game_client 入口新增
+  `SCENE-CLIFFMODEL` 审计行。
+- **验收**（预期值=探针机械生成：`evidence/parsers/e0300-w44d-static-pins-probe.py`
+  ＋`e0300-w44d-model-probe.py`〔任务书三图 BootyBay／LostTemple／DotA v6.83d，独立 Python
+  MDX 解析〕，摘要双跑 ALL-MATCH）：新套件 `render_terrain_model_load` **5/5**——三图请求序
+  哈希／计数（BootyBay cliff12·ramp2393／LostTemple 28·3154／DotA 39·2153）／三图并集
+  **100 模型装配规范串哈希 Rust＝探针**（`774713ec…`）／形状（每模型 1 节点·1 绘制组 mode 3·
+  1 纹理槽 replaceable 0xb）／组合纹理 sha256／入口审计行；库内单测 +10。
+- **验证**：`cargo check --workspace --all-targets` EXIT=0；lib 642/0；回归 14 套件全绿
+  （含 w41 三图帧哈希钉值保持、BootyBay smoke `SCENE-GEOSET rebuild=refs2,nonE4265` 保持）；
+  **全量门（隔离树：HEAD 335db76f＋仅本窗文件叠加，testdata 为 Junction）`war3rs.ps1 test`
+  294 套件 2985/0/0 EXIT=0、`build` EXIT=0**——主目录同刻因菜单窗在途改动（`render/geoset_anim.rs`
+  等 8 错）编译即红，不代修不采信；日志与基准声明在任务记录。
+- **勘正候选 11 条**归 E-0300／E-0235 归属窗（e0300.md 消费注记六）：E-0300 侧八（「文件体
+  读取器=唯一阻塞」「MDL 族全不在档」与 E-0235 重叠、定序表记反、6f82bd00 读法、未决销案、
+  SDNS 笔误、Q 节组项/槽字段、**增补六 O 行串槽自拼接**、J8 ×32→×128）；E-0235 侧三
+  （矩阵组展开读法〔连带 anima.rs 注记〕、replaceable 分流门、MaterialLayer 字段命名错位
+  〔连带 drawpass/model3d 的 uv_slot 消费面，归菜单窗复核〕）。
+- **坑**：①探针/测试里方位表「匹配键」是表内原串（HRAA/AHRA…），镜像串只出现在文件名；
+  ②`MapArchive::open` 要求整档（HM3W 头），地图夹具不可手工剥 0x200；③探针漏
+  `sys.stdout.reconfigure` 即 GBK（记忆在档的坑复发）；④LNK1104 本窗再现且可收敛
+  （lib 单测 8 轮、14 目标 4 轮），不预设归因；⑤自己早先对 `FUN_6f726570` 缓存槽式的
+  「非单射」心算是错的（展开=3+3·l1+27·l2+9·l3+84·tile+l0，值域内单射）——以探针实测为准。

@@ -159,6 +159,12 @@ pub mod terrain_geoset_source;
 // Terrain geoset GPU 绘制带：批发射顶点流+逐条目纹理绑定+FUN_6f705090 直绘形
 // （conv=0/mode 3=GL_TRIANGLES）；fmt→E-0234 混合档由调用方显式声明。
 pub mod terrain_geoset_gpu;
+// Terrain 模型装载链：cliff 过渡/水面斜坡模型的拼名・变体探测・格枚举・池与装载仲裁
+// （E-0300 增补二 H/三 J8/四 L/五 R·S/六 O·Q/七 T × E-0235 对账消费；w44④）。
+pub mod terrain_model_load;
+// CliffModel 装配体：MDX 解析产物→节点三流/绘制组/纹理槽（FUN_6f749c10 asm w44e）
+// +纹理槽替换 FUN_6f748380（w44④）。
+pub mod terrain_cliff_model;
 pub mod texture;
 
 pub use adapter::select_adapter_index;
