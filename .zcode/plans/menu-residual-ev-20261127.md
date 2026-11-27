@@ -121,4 +121,20 @@
 
 ## 提交清单
 
-（收班时填）
+- **`f8636c76`**（`window_stage.py commit`，临时 index＋CAS；基点 `2c9644ca`＝origin/main，收班前 `git fetch` 无上游移动）：
+  - 新增：`evidence/parsers/probe_e0302_billboard_emu.py`、`probe_e0302_camera_emu.py`、`probe_e0303_kmta_emu.py`；
+    `evidence/summaries/e0302-billboard-emu.txt`、`e0302-camera-emu.txt`、`e0303-kmta-emu.txt`；本任务记录。
+  - 共享文档走「`git show HEAD:path`＋本窗增量」构造 blob（`路径=blob文件`）：`docs/evidence/e0302.md`（＋142 行）、
+    `docs/evidence/e0303.md`（＋73 行）、`docs/EVIDENCE.md`（第 333／334 行增补列各加一段 token）、
+    `docs/TRACKS.md`（第 140 行待取证①一句、第 142 行前沿①一句）、`.zcode/plans/menu-parity-ledger.md`（文末第 59 节，18 行）。
+  - 提交后 `git show --stat`＝12 files、2853 insertions／4 deletions；共享文件相对基点的改动块逐个核过只含本窗行。
+    工具对五个 blob 路径均报 `SKIP-WORKTREE-SYNC`（盘面含他窗在途行）⇒ 他窗在途改动原样留在工作区
+    （`docs/EVIDENCE.md` 第 16 行、`docs/TRACKS.md` 第 43／142／201／203 行、台账第 58 节内 1 行），未卷入、未覆盖。
+  - 不碰：`README.md`、`docs/PROJECT.md`、两份未跟踪派工文档。
+- 已推送：`git push origin main`（`2c9644ca..f8636c76`），`git ls-remote origin main` 与本地 HEAD 逐位一致。
+- `.local/menu-residual-ev-20261127/`：本窗可再生中间文件（asm 转储、双跑日志、增补节源文本、blob、提交消息）收班时整目录清理；
+  耐久内容全部在库（两增补节、三摘要、三探针、本记录）。
+- 项目记忆：新写 `war3rs-menu-l2-ev59-20261127.md`（指针行进 `INDEX-menu.md`「菜单像素面·取证轮次与窗口呈现」小节最前）；
+  既有两条各补一段——`war3rs-hand-copied-formulas-need-mechanical-check`（负结论未对拍不报）、`war3rs-unicorn-exec-channel`（坑⑤⑥）。
+- 收班复核：`git status --porcelain` 无本窗文件残留（余下＝他窗在途：`README.md`、`docs/PROJECT.md`、`docs/EVIDENCE.md` 第 16 行、
+  `docs/TRACKS.md` 第 43／142／201／203 行、菜单台账第 58 节内 1 行、两份未跟踪派工文档）。
