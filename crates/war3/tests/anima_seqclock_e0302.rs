@@ -888,30 +888,31 @@ fn skinned(mesh: &ModelMesh, vn: &VertexNodeMap, world: &[war3::render::Xform]) 
         .collect()
 }
 
-/// 未决④约束二：角层 Death 态下，若把区间内无键的节点轨按「取缺省」处理，**可见部件**
-/// （SEQS[0] 下 KGAO 门可见）顶点位移的最大值达 0.22（TopLeft）／1.67（TopRight）
-/// 模型归一化域——与现行画面（角层面板在位）不容。现行姿态=骨架求值时刻≈0
-/// （旧承载 `period_ms=0→t mod 1`）。断言锁量级下界。
+/// 未决④约束二（2026-11-27 第 58 轮刀①后改写，原名
+/// `corpus_unresolved4_default_reading_displaces_visible_parts`）：第 55 轮登记的「把区间内无键的节点轨按
+/// 『取缺省』处理 ⇒ 可见部件顶点位移 0.22（TopLeft）／1.67（TopRight）」不是面板位移——是旧产品把齿轮骨
+/// Death 内无键的 KGRT 首键 (0,0,0,1) 按 wxyz 读成绕 z 180° 的指纹（E-0302 事实⑨＋第 57 轮语料对合 (a)）。
+/// 四元数按 (x,y,z,w) 读后，旧整轨读法在首帧可见件上与「取缺省」读法逐位一致。
 #[test]
-fn corpus_unresolved4_default_reading_displaces_visible_parts() {
-    // (archive, inner, bytes, 名, 可见部件顶点位移下界)
-    const ROWS: &[(&str, &str, usize, &str, f32)] = &[
+fn corpus_unresolved4_default_reading_equals_whole_track_at_first_frame() {
+    // (archive, inner, bytes, 名, 可见部件数)
+    const ROWS: &[(&str, &str, usize, &str, usize)] = &[
         (
             "War3x.mpq",
             "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
             360_016,
             "TopLeft",
-            0.15,
+            7,
         ),
         (
             "War3Patch.mpq",
             "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
             339_976,
             "TopRight",
-            1.0,
+            11,
         ),
     ];
-    for &(archive, inner, bytes, name, floor) in ROWS {
+    for &(archive, inner, bytes, name, visible_n) in ROWS {
         let Some(m) = extract(archive, inner, bytes) else {
             continue;
         };
@@ -919,13 +920,13 @@ fn corpus_unresolved4_default_reading_displaces_visible_parts() {
         let visible: Vec<usize> = (0..mesh.parts.len())
             .filter(|&i| mesh.geoset_alpha.visible(i, 0, 0.0))
             .collect();
-        assert_eq!(visible.len(), if name == "TopLeft" { 7 } else { 11 });
+        assert_eq!(visible.len(), visible_n, "{name} 首帧可见件数");
         let sk_cur = Skeleton::build(&m);
         let vn_cur = resolve_vertex_nodes(&m, &sk_cur).expect("组链（现行）");
         let m2 = strip_out_of_span_tracks(m);
         let sk_new = Skeleton::build(&m2);
         let vn_new = resolve_vertex_nodes(&m2, &sk_new).expect("组链（缺省读法）");
-        let cur = skinned(&mesh, &vn_cur, &sk_cur.evaluate(0.4));
+        let cur = skinned(&mesh, &vn_cur, &sk_cur.evaluate(0.0));
         let dflt = skinned(&mesh, &vn_new, &sk_new.evaluate(0.0));
         let mut per_geoset: std::collections::BTreeMap<usize, f32> = Default::default();
         for (&g, (a, b)) in vn_cur
@@ -943,10 +944,10 @@ fn corpus_unresolved4_default_reading_displaces_visible_parts() {
                 max = max.max(d);
             }
         }
-        println!("{name}: Death 可见部件在「区间内无键→取缺省」读法下的顶点位移 max={max:.5}");
+        println!("{name}: Death 首帧可见件「整轨读法」对「区间内无键→取缺省」读法的顶点位移 max={max:.7}");
         assert!(
-            max >= floor,
-            "{name}: 可见部件位移 {max:.5} 低于量级下界 {floor}（语料变了？复核未决④约束）"
+            max < 1e-6,
+            "{name}: 可见部件位移 {max:.7}——两读法在首帧可见件上应逐位一致（齿轮骨恒等首键不再被读成绕 z 180°）"
         );
     }
 }

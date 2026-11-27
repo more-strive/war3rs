@@ -9,13 +9,16 @@
 //!   承载注记）。四基壳公式（FUN_6f789ab0 wrapper asm 钉）：
 //!   `out = a.value·φ0 + a.outTan·φ1 + b.inTan·φ2 + b.value·φ3`——
 //!   切线直接作控制点/切矢，无跨度归一化。
-//! - 旋转：KGRT dim4=四元数（wxyz 或 xyzw 布局未证——首程 wxyz 承载）。
+//! - 旋转：KGRT dim4=四元数，**分量序＝(x,y,z,w)、实部在末**（E-0302 事实⑨＋第 57
+//!   轮勘正 5：施加原语 FUN_6f1aac70 的 `this←S·this`、this＝12 浮点行主序 3×4；
+//!   文件＝引擎＝(x,y,z,w)，恒等=(0,0,0,1)——原「wxyz 承载」首程假设证伪，2026-11-27
+//!   菜单第 58 轮刀①改读）。
 //!   **插值定谳消费（E-0235 ao 事实㉖·w30 消费刀）**：lineType 1=slerp
 //!   真身 FUN_6f883ca0（dot<0.9 球面+符号翻转+2⁻²¹ 守卫/dot≥0.9 nlerp
 //!   归一）、2=球面 Hermite FUN_6f883fa0（squad 形双 slerp+2t(1−t) 中参，
 //!   不走基表张量）、3/>3=空桩保持缺省、0=帧 A 拷贝（d180/ae30 双路）。
-//!   T·R·S 施加序/PIVT 消费/四元数→矩阵真身未逐（施加面=E-0235 al 事实㉕
-//!   在档）=沿留。
+//!   T·R·S 施加序与 PIVT 消费＝E-0302 第 57 轮事实⑫⑬（菜单路径落码归后续刀；
+//!   本文件旧入口 `evaluate` 不含枢轴差）。
 //! - 骨矩阵域：FUN_6f0f1370 蒙皮站实证=0x30 步进 {3×3 旋转缩放 +平移}
 //!   列主序乘位（`pfVar15[1] = m1·x + m4·y + m7·z + m10`）——本面同构
 //!   行列乘式组装。
@@ -299,22 +302,24 @@ fn quat_squad(a: &KeyFrameF32, b: &KeyFrameF32, f: f32) -> [f32; 4] {
 /// **quat 轨 lineType 分派（E-0235 ao 事实㉖·d180/ae30 双路）**：
 /// 0/默认=帧 A 拷贝（d180 switch default）、1=slerp（FUN_6f789c20→ca0）、
 /// 2=球面 Hermite（FUN_6f789b40→fa0 squad）、**3=空桩**（FUN_6f789a90
-/// return 无操作；ae30 内联 ≥3 不写 out——两路一致保持缺省四元数）、
-/// >3 同不写（d180 前置 `3<uVar5` return）。缺省=恒等 {1,0,0,0}。
+/// return 无操作；ae30 内联 ≥3 不写 out——两路一致保持缺省四元数；E-0302
+/// 第 57 轮契约 8 机械确认）、>3 同不写（d180 前置 `3<uVar5` return）。
+/// 缺省=恒等 {0,0,0,1}（(x,y,z,w)；引擎恒等常量 0x6f95fec0）。
 fn quat_eval(line_type: u32, a: &KeyFrameF32, b: &KeyFrameF32, f: f32) -> [f32; 4] {
     match line_type {
         1 => quat_slerp(&a.values, &b.values, f),
         2 => quat_squad(a, b, f),
-        0 => [
-            a.values[0], a.values[1], a.values[2], a.values[3],
-        ],
-        _ => [1.0, 0.0, 0.0, 0.0],
+        0 => [a.values[0], a.values[1], a.values[2], a.values[3]],
+        _ => [0.0, 0.0, 0.0, 1.0],
     }
 }
 
-/// 四元数（wxyz 承载）→3×3（列主序 9 元）。
+/// 四元数 (x,y,z,w)→3×3（列主序 9 元；E-0302 事实⑨＋第 57 轮勘正 5 消费——
+/// 文件＝引擎＝(x,y,z,w)，实部在 +0xc：施加原语 FUN_6f1aac70 的 q3 只以一次方
+/// 出现＝实部；引擎恒等常量 0x6f95fec0=(0,0,0,1) 同序。旧「wxyz 承载」读法把
+/// 恒等键 (0,0,0,1) 读成绕 z 180°＝E-0301「证伪锚」360/996.5 的来源）。
 fn quat_to_mat3(q: &[f32]) -> [f32; 9] {
-    let (x, y, z, w) = (q[1], q[2], q[3], q[0]);
+    let (x, y, z, w) = (q[0], q[1], q[2], q[3]);
     [
         1.0 - 2.0 * (y * y + z * z),
         2.0 * (x * y + z * w),
@@ -397,7 +402,7 @@ fn node_local(node: &GenObject, t: f32, gseqs: &[u32]) -> Xform {
                 }
             })
         })
-        .unwrap_or_else(|| vec![1.0, 0.0, 0.0, 0.0]);
+        .unwrap_or_else(|| vec![0.0, 0.0, 0.0, 1.0]);
     let rot = quat_to_mat3(&r3);
     // 列主序：旋转×缩放（逐列缩放）+平移。
     for c in 0..3 {
@@ -1116,14 +1121,83 @@ mod tests {
 
     #[test]
     fn quat_slerp_identity() {
-        let a = [1.0, 0.0, 0.0, 0.0];
+        let a = [0.0, 0.0, 0.0, 1.0];
         let q = quat_slerp(&a, &a, 0.5);
-        assert!((q[0] - 1.0).abs() < 1e-6);
+        assert!((q[3] - 1.0).abs() < 1e-6);
+    }
+
+    /// 四元数分量序（E-0302 事实⑨＋第 57 轮勘正 5）：文件＝引擎＝(x,y,z,w)。引擎真实执行读数
+    /// （`evidence/summaries/e0302-pivot-trs-emu.txt` F 第 3 行、`e0302-sampler-emu.txt` E 节）。
+    #[test]
+    fn quat_to_mat3_xyzw_identity_and_engine_vectors() {
+        // 恒等键 (0,0,0,1)＝单位旋转（旧 wxyz 读法把它读成 diag(1,−1,−1)）。
+        let m = quat_to_mat3(&[0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(m, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+        // (1,0,0,0)＝绕 x 180°（实部 0）。
+        let mx = quat_to_mat3(&[1.0, 0.0, 0.0, 0.0]);
+        assert_eq!(mx, [1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0]);
+        // 绕 z 90° (0,0,0.7071068,0.7071068)：引擎 12 元基向量块（行主序行向量，与列主序
+        // 列向量同数列）＝[0xb4000000,0x3f800001,0, 0xbf800001,0xb4000000,0, 0,0,0x3f800000]。
+        let e = [
+            0xb400_0000u32,
+            0x3f80_0001,
+            0x0000_0000,
+            0xbf80_0001,
+            0xb400_0000,
+            0x0000_0000,
+            0x0000_0000,
+            0x0000_0000,
+            0x3f80_0000,
+        ]
+        .map(f32::from_bits);
+        let mz = quat_to_mat3(&[0.0, 0.0, 0.707_106_8, 0.707_106_8]);
+        for i in 0..9 {
+            assert!((mz[i] - e[i]).abs() < 1e-5, "绕 z 90° [{i}]={}", mz[i]);
+        }
+    }
+
+    /// 引擎施加原语 FUN_6f1aac70 读数（sampler-emu E 节）：this=RotZ90＋平移行 (10,20,30)，
+    /// q=(0.3826834,0,0,0.9238795) ⇒ out=[0,-1,0, 0.707107,0,0.707107, -0.707107,0,0.707107,
+    /// 10,20,30]（`this←S·this`；引擎行主序行向量 12 元＝产品列主序列向量 Xform 同数列）。
+    #[test]
+    fn quat_order_engine_apply_nonunit_this() {
+        let this: [f32; 12] = [
+            0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 10.0, 20.0, 30.0,
+        ];
+        let mut a = IDENTITY;
+        for c in 0..3 {
+            for r in 0..3 {
+                a[c * 4 + r] = this[c * 3 + r];
+            }
+        }
+        a[12..15].copy_from_slice(&this[9..12]);
+        let mut node = synth_node(0, 0xffff_ffff, None);
+        node.rotation = Some(crate::model::KeyTrackF32 {
+            line_type: 1,
+            global_seq_id: 0xffff_ffff,
+            frames: vec![crate::model::KeyFrameF32 {
+                time: 0,
+                values: vec![0.382_683_4, 0.0, 0.0, 0.923_879_5],
+                tangents: vec![],
+            }],
+        });
+        let out = mul(&a, &node_local(&node, 0.0, &[]));
+        let want = [
+            0.0, -1.0, 0.0, 0.707_107, 0.0, 0.707_107, -0.707_107, 0.0, 0.707_107, 10.0, 20.0, 30.0,
+        ];
+        for c in 0..3 {
+            for r in 0..3 {
+                assert!((out[c * 4 + r] - want[c * 3 + r]).abs() < 1e-5);
+            }
+        }
+        for c in 0..3 {
+            assert_eq!(out[12 + c], want[9 + c]);
+        }
     }
 
     #[test]
     fn quat_to_mat3_identity() {
-        let m = quat_to_mat3(&[1.0, 0.0, 0.0, 0.0]);
+        let m = quat_to_mat3(&[0.0, 0.0, 0.0, 1.0]);
         assert!((m[0] - 1.0).abs() < 1e-6 && m[1].abs() < 1e-6);
     }
 
@@ -1131,31 +1205,52 @@ mod tests {
     /// 阈值 0.9 两支（球面/nlerp）、负 dot 翻转、端点恒等。
     #[test]
     fn quat_slerp_e0235ao_two_branches() {
-        // dot≈0.707<0.9 球面支：90° 弧中点=22.5°（球面精确，非 nlerp）。
-        let a = [1.0f32, 0.0, 0.0, 0.0];
-        let b = [45.0f32.to_radians().cos(), 45.0f32.to_radians().sin(), 0.0, 0.0];
+        // dot≈0.707<0.9 球面支：90° 弧中点=22.5°（球面精确，非 nlerp）。四元数
+        // (x,y,z,w)：恒等 (0,0,0,1)、绕 z 90° (0,0,0.707,0.707)。
+        let a = [0.0f32, 0.0, 0.0, 1.0];
+        let b = [
+            0.0,
+            0.0,
+            45.0f32.to_radians().sin(),
+            45.0f32.to_radians().cos(),
+        ];
         let m = quat_slerp(&a, &b, 0.5);
-        let exp = [22.5f32.to_radians().cos(), 22.5f32.to_radians().sin(), 0.0, 0.0];
+        let exp = [
+            0.0,
+            0.0,
+            22.5f32.to_radians().sin(),
+            22.5f32.to_radians().cos(),
+        ];
         for i in 0..4 {
             assert!(
                 (m[i] - exp[i]).abs() < 1e-6,
-                "球面支中点 22.5°（m[{i}]={})",
+                "球面支中点 22.5°（m[{i}]={}",
                 m[i]
             );
         }
         // dot≥0.9 nlerp 支：dot=0.95——线性组合归一（角度线性中点=半角
         // 的 nlerp 近似；断言=单位范数+落在 a,b 之间单调）。
-        let c = [0.95f32, (1.0f32 - 0.95 * 0.95).sqrt(), 0.0, 0.0];
+        let c = [0.0, 0.0, (1.0f32 - 0.95 * 0.95).sqrt(), 0.95f32];
         let n = quat_slerp(&a, &c, 0.5);
         let l = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] + n[3] * n[3]).sqrt();
         assert!((l - 1.0).abs() < 1e-6, "nlerp 归一（|q|={l}）");
-        assert!(n[0] < a[0] && n[0] > c[0], "nlerp 介间");
+        assert!(n[3] < a[3] && n[3] > c[3], "nlerp 介间");
         // 负 dot 翻转：d=（−cos30°,+sin30°）与 a 反半球——dot=−cos30°<0 →
-        // 翻转 b′=（cos30°,−sin30°），a↔b′ 30° 弧中点=（cos15°,−sin15°）。
-        let d = [-30.0f32.to_radians().cos(), 30.0f32.to_radians().sin(), 0.0, 0.0];
+        // 翻转 b′=（cos30°，−sin30°），a↔b′ 30° 弧中点=（cos15°，−sin15°）。
+        let d = [
+            0.0,
+            0.0,
+            30.0f32.to_radians().sin(),
+            -30.0f32.to_radians().cos(),
+        ];
         let neg = quat_slerp(&a, &d, 0.5);
-        let exp_neg = [15.0f32.to_radians().cos(), -15.0f32.to_radians().sin(), 0.0, 0.0];
-        for i in 0..2 {
+        let exp_neg = [
+            0.0,
+            0.0,
+            -15.0f32.to_radians().sin(),
+            15.0f32.to_radians().cos(),
+        ];
+        for i in 0..4 {
             assert!(
                 (neg[i] - exp_neg[i]).abs() < 1e-6,
                 "负 dot 翻转球面（neg[{i}]={}）",
@@ -1176,17 +1271,17 @@ mod tests {
     #[test]
     fn quat_line_type_dispatch_e0235ao() {
         // tangents 布局=[inTan(4), outTan(4)]（E-0235 读体）——a 出切线=槽
-        // [4..8]、b 入切线=槽 [0..4]。
+        // [4..8]、b 入切线=槽 [0..4]。值序 (x,y,z,w)：a=恒等、b=绕 z 90°。
         let mk = |tan_a: [f32; 8], tan_b: [f32; 8]| {
             (
                 crate::model::KeyFrameF32 {
                     time: 0,
-                    values: vec![1.0, 0.0, 0.0, 0.0],
+                    values: vec![0.0, 0.0, 0.0, 1.0],
                     tangents: tan_a.to_vec(),
                 },
                 crate::model::KeyFrameF32 {
                     time: 1000,
-                    values: vec![0.0, 1.0, 0.0, 0.0],
+                    values: vec![0.0, 0.0, 1.0, 0.0],
                     tangents: tan_b.to_vec(),
                 },
             )
@@ -1194,18 +1289,18 @@ mod tests {
         let f = 0.5f32;
         let plain = mk([0.0; 8], [0.0; 8]);
         // 0=帧 A 拷贝（d180 default 支）。
-        assert_eq!(quat_eval(0, &plain.0, &plain.1, f), [1.0, 0.0, 0.0, 0.0]);
-        // 1=slerp：dot=0<0.9 球面——90° 弧中点 45°。
+        assert_eq!(quat_eval(0, &plain.0, &plain.1, f), [0.0, 0.0, 0.0, 1.0]);
+        // 1=slerp：dot=0<0.9 球面——90° 弧中点 45°（z=w=√2/2）。
         let m = quat_eval(1, &plain.0, &plain.1, f);
         let s2 = 2.0f32.sqrt() / 2.0;
-        for i in 0..2 {
+        for i in 2..4 {
             assert!((m[i] - s2).abs() < 1e-6, "lt1 球面中点（m[{i}]={}）", m[i]);
         }
         // 2=squad：退化切线（a.outTan=a.values、b.inTan=b.values）⇒
         // r1=slerp(a,b)、r2=slerp(a,b) → 终值=slerp(a,b)（slerp 自洽退化）。
         let degen = mk(
-            [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
         let sq = quat_eval(2, &degen.0, &degen.1, f);
         let sl = quat_eval(1, &degen.0, &degen.1, f);
@@ -1226,7 +1321,7 @@ mod tests {
         // 非退化切线：squad≠slerp（中参 2t(1−t)=0.5 混入切线对）。
         let rich = mk(
             [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
         let sqn = quat_eval(2, &rich.0, &rich.1, f);
         let sln = quat_eval(1, &rich.0, &rich.1, f);
@@ -1234,15 +1329,9 @@ mod tests {
             (sqn[2] - sln[2]).abs() > 1e-3 || (sqn[3] - sln[3]).abs() > 1e-3,
             "非退化切线 squad≠slerp"
         );
-        // 3=空桩（FUN_6f789a90 无操作）+>3 不写（d180 前置 return）=缺省恒等。
-        assert_eq!(
-            quat_eval(3, &plain.0, &plain.1, f),
-            [1.0, 0.0, 0.0, 0.0]
-        );
-        assert_eq!(
-            quat_eval(9, &plain.0, &plain.1, f),
-            [1.0, 0.0, 0.0, 0.0]
-        );
+        // 3=空桩（FUN_6f789a90 无操作）+>3 不写（d180 前置 return）=缺省恒等 (0,0,0,1)。
+        assert_eq!(quat_eval(3, &plain.0, &plain.1, f), [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(quat_eval(9, &plain.0, &plain.1, f), [0.0, 0.0, 0.0, 1.0]);
     }
 
     /// 边界采样（E-0276 事实①分派语义勘正后口径）：**lineType 0/默认=帧A
