@@ -1,0 +1,148 @@
+probe_e0297_logo_framepath v1（零桥 capstone 结构断言＋uc_emu32 真实字节执行；只读盘面文件；不启动/不 attach 任何进程）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 目标二进制哈希核对＝e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  ImageBase=0x6f000000 SizeOfImage=0xcd8000 导入项=706
+  [PASS] T1 FUN_6f78a1b0 跨度体 2000 点对拍（thiscall＋3 栈参自清）不符=0
+  [PASS] T2 FUN_6f789940 键地址=基+步长×下标
+  [PASS] T2 FUN_6f789e30 指针推进=栈上指针+轨步长（+8）
+  [PASS] T2 FUN_6f789e40 取键基
+  [PASS] T3 FUN_6f77b8a0 全局钟 300 点对拍不符=0
+  [PASS] T4 FUN_6f1aac70 恒等四元数×单位阵（含平移保留）：SSE／movdqu／call 通路
+  转跳 0x6f120628→[0x6f94e678]=('Storm.dll', '#401')；0x6f1205ce→[0x6f94e5c8]=('Storm.dll', '#403')
+  [PASS] T5 FUN_6f78a000（3 条）经导入替身分配：[0]=零化数组指针、[4]=3
+  [PASS] T5 导入日志仅含分配/释放两项
+  [PASS] T6 FUN_6f7891d0 标量 Hermite u=0 → 2.000000（x87 基表通路；端点值=2.0）
+  [PASS] T6 FUN_6f7891d0 标量 Hermite u=1 → 5.000000（x87 基表通路；端点值=5.0）
+-- 自检 10/10 PASS
+  [PASS] E0 uc_emu32 标定自检（与Logo无关的独立函数对拍：调用约定/映射/整数/浮点/x87 通路）
+-- S 结构断言（零桥 capstone；盘面字节）--
+  [PASS] S1 CSpriteFrame 主表 0x6f95a8a4：槽9=FUN_6f099210 槽11=FUN_6f0a3680 槽46=FUN_6f0a20f0 槽47=FUN_6f0a1f80
+  [PASS] S2 次表槽6/7：CSpriteFrame=FUN_6f0a3320/6f0a3260（内容界回退）；CFrame/CScreenFrame=FUN_6f0bce40/6f0bcdf0（scale×因子）
+  [PASS] S3 vt+0xd0：CSpriteFrame=FUN_6f0a3430（→FUN_6f185450(rec,0)+FUN_6f09a320 置 flags1 bit0＝隐）；vt+0xd4=FUN_6f0a3ba0（显）
+  [PASS] S4 槽57=FUN_6f0a3750（add ecx,0xb4 → FUN_6f0bd630 入环）；内容安装 FUN_6f0a3a10 尾 call [vt+0xe4]（0x6f0a3b28）
+  [PASS] S5 +0x108 门：FUN_6f0a22b0 `add ecx,0xb4`→FUN_6f0bd460 `[ecx+0x54]`；FUN_6f0a2300 `[esi+0x108]`（＝布局+0x54）
+  [PASS] S6 +0x54 写方：FUN_6f0bd920 置 1；FUN_6f0a2730←FUN_6f0a1600（flags2 bit6=0 支）；FUN_6f0bd7e0 清 0（eax=0）
+  [PASS] S7 FUN_6f0a1600：四分量与屏矩形逐对取交后就地写回 [esi]，c2>c0 ∧ c3>c1 才返回 1
+  [PASS] S8 槽46/FUN_6f0a20f0 与槽47/FUN_6f0a1f80 均以 flags2(frame+0xc) bit0 为门：bit0=0 且 bit3=0 → 直接返 0（矩形无效）
+  [PASS] S9 CScreenFrame 构造体置 flags3|=1/flags2|=1；CScrollFrame 构造体置 flags3|=8/flags2|=8
+  [PASS] S10 CLayer 构造体：flags2/flags3 清 0；flags1=(旧&~0x33)|0x0c（bit2/3 缺省置位＝槽9 门缺省通过）
+  [PASS] S11 挂父体 FUN_6f09d2b0：flags2=(flags2&~0x40)|flags3（bit0 只能经 flags3 进入 flags2）
+  [PASS] S12 正交支 FUN_6f0a27a0：门 +0x108；原点对=(布局 c1+clipX, c0+clipY)；this=frame+0x12c（槽9 传入矩形副本）
+  [PASS] S13 FUN_6f190000：mX=(c3+c1)/2、mY=(c2+c0)/2；栈参 [c3−mX, c1−mX, c0−mY, c2−mY, −500, +500]→FUN_6f0d30f0；FUN_6f1add40→槽19 装载；视图基恒等经 FUN_6f1ab2d0(EDX[0]−mX, EDX[1]−mY, 0)→槽20 装载
+  [PASS] S14 FUN_6f0d30f0：m[0]=2/(a1−a0)、m[12]=−(a0+a1)/(a1−a0)……＝glOrtho 同型（左=a0、右=a1、下=a2、上=a3、近=a4、远=a5）
+  [PASS] S15 槽9：槽46→A、槽47→B；flags1 bit2∧bit3 门（构造缺省 0x0c 通过）
+  [PASS] S16 槽9 视口调用 FUN_6f0e3980(g0,g2,g1,g3,…)＝(左,右,下,上) 归一化（FUN_6f78a1d0：÷0.8/÷0.6）
+  [PASS] S17 槽9→槽11 实参=(ctx.R2.c0, ctx.R2.c1, &ctx.R2)（ctx.R2＝最近一个 B 有效祖先的矩形）
+  [PASS] S18 FUN_6f0a2300：槽11 传入矩形→frame+0x12c 副本（正交盒尺寸取自此，原点取自本帧布局 c1/c0）
+  [PASS] S19 求值哨兵 DAT_6fbba120＝+inf（静态初始化桩 0x6f002f30 ← [0x6fb66530]=0x7f800000）
+  [PASS] S20 锚位模板：左={0,3,6} 上={0,1,2} 右={2,5,8} 下={6,7,8} 中列={1,4,7} 中行={3,4,5}（E-0143/E-0222 同值）
+  [PASS] S21 锚点求值：x 类0=offX×s+c1、类2=offX×s+c3；y 类0=offY×s+c2、类2=offY×s+c0（偏移原号相加，无翻转）
+  [PASS] S22 FDF 锚名→槽 id（按引擎 x/y 类表反查）：TOPLEFT=0 TOP=1 TOPRIGHT=2 LEFT=3 CENTER=4 RIGHT=5 BOTTOMLEFT=6 BOTTOM=7 BOTTOMRIGHT=8（与 E-0097 槽序 TL/T/TR/L/C/R/BL/B/BR 一致）
+-- N 负结论双通道：flags2(+0xc)/flags3(+0x10) 的 bit0/bit3 置位站 --
+  全 .text：通道 A（字节型编码扫）候选=202，通道 B（自锚点线性反汇编）站点=236（带外两通道在数据区/跳转表区各有线性解码假象，不作全镜像一致性断言）
+  帧带 [0x6f090000,0x6f0d0000)：通道 A 站点=38，通道 B 站点=38，并集=38，采信（≥2 锚点线性扫一致＋自函数入口线性可达）=38
+  [PASS] N1 帧带内两通道站点集合一致且全部采信（38 站）＝编码模式与助记符过滤互相零漏、无数据区假阳性
+  帧带内立即数置位站（imm∈{1,8}）：0x6f0a3c8c/+0x10|8 0x6f0a3c90/+0xc|8 0x6f0c9c6f/+0x10|1 0x6f0c9c75/+0xc|1
+  [PASS] N2 帧带内立即数置位站恰 4 处＝CScrollFrame 构造（|8）＋CScreenFrame 构造（|1）；帧带内无其它 `or […+0xc/+0x10], 1|8` 站
+    fn=0x6f094dd0 0x6f094dd9 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, dword ptr [ebp + 8]（死码）
+    fn=0x6f0956b0 0x6f095798 or [+0xc], eax  ← mov eax, dword ptr [ebx + 0x10] → or eax, 1（或入常量位 0x1）
+    fn=0x6f095ab0 0x6f095abc or [+0xc], eax  ← mov eax, dword ptr [edx + 0x10] → or eax, ecx
+    fn=0x6f09d2b0 0x6f09d35c or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 0x40（或入常量位 0x40）
+    fn=0x6f09d3d0 0x6f09d41b or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0a3ce0 0x6f0a3ce6 or [+0x10], eax  ← mov eax, dword ptr [ebp + 8]（死码）
+    fn=0x6f0a3ce0 0x6f0a3ce9 or [+0xc], eax  ← mov eax, dword ptr [ebp + 8]（死码）
+    fn=0x6f0a66a0 0x6f0a675d or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0a70b0 0x6f0a730d or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0aa8f0 0x6f0aa9ad or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae415 or [+0xc], ecx  ← mov ecx, dword ptr [eax + 0x10] → or ecx, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae44d or [+0xc], ecx  ← mov ecx, dword ptr [eax + 0x10] → or ecx, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae4d2 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae59b or [+0xc], ecx  ← mov ecx, dword ptr [eax + 0x10] → or ecx, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae5f3 or [+0xc], ecx  ← mov ecx, dword ptr [eax + 0x10] → or ecx, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae6b8 or [+0xc], ecx  ← mov ecx, dword ptr [eax + 0x10] → or ecx, 2（或入常量位 0x2）
+    fn=0x6f0ae290 0x6f0ae747 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b12e0 0x6f0b136b or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b2010 0x6f0b20df or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b37d0 0x6f0b39ab or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b39b6 0x6f0b3a4e or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b4df0 0x6f0b4f43 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0b5c90 0x6f0b5ee7 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0bd520 0x6f0bd576 or [+0x10], eax  ← mov eax, dword ptr [ebp + 0xc]（FRAMENODE.mask（基址 edx＝依赖表节点，非帧对象））
+    fn=0x6f0c9850 0x6f0c993c or [+0xc], eax  ← mov eax, dword ptr [esi + 0x10] → or eax, 2（或入常量位 0x2）
+    fn=0x6f0ca1d0 0x6f0ca244 or [+0xc], eax  ← mov eax, dword ptr [ecx + 0x10] → or eax, 2（或入常量位 0x2）
+  [PASS] N3 帧带内寄存器型 or 写站 26 处：定值链首元∈{flags3(+0x10) 装载, 常量, xor 自零} 或整函数属死码或非帧对象；不合规=0
+  [PASS] N4 帧带内经寄存器或入 bit0/bit3 的写站恰 1 处＝0x6f095798（FUN_6f0956b0 相机附着体：`or eax,1`→`or [ebx+0xc],eax`）；bit3 无寄存器型写站
+  [PASS] N5 相机附着体 FUN_6f0956b0(精灵,帧)：门 [精灵+0x98]≠0（精灵相机定义块；写方唯 FUN_6f184970 虚调，置位条件沿 E-0295⑥ CAMS 门口径未重证） 才置帧 flags2|=flags3|1 并 FUN_6f0a2570（→+0x140）；直调站唯 0x6f092ad4
+  [PASS] N6 0x6f094dd0 无直调站、无数据节 dword 引用（死码：flags2|=(flags3|arg) / flags2|=arg / flags2=(flags2&~arg)|flags3 / flags2=arg）
+  [PASS] N6 0x6f09c820 无直调站、无数据节 dword 引用（死码：flags2|=(flags3|arg) / flags2|=arg / flags2=(flags2&~arg)|flags3 / flags2=arg）
+  [PASS] N6 0x6f09d3c0 无直调站、无数据节 dword 引用（死码：flags2|=(flags3|arg) / flags2|=arg / flags2=(flags2&~arg)|flags3 / flags2=arg）
+  [PASS] N6 0x6f0a3ce0 无直调站、无数据节 dword 引用（死码：flags2|=(flags3|arg) / flags2|=arg / flags2=(flags2&~arg)|flags3 / flags2=arg）
+  说明：`mov dword ptr [reg+0xc], imm` 帧带内非零立即数仅 0x15（容量上取整体族 FUN_6f098610/650、0x6f09ea40/ea80、0x6f0902f0），非帧旗标域
+-- C 语料（MPQ 生效链 War3Patch>War3xLocal>War3x>war3；原始字段位型）--
+  UI\FrameDef\Glue\MainMenu.fdf ← War3xLocal.mpq 20075B sha256 aad3950a1e7195b5a8f94e010b7fe6f47aa896707bb55461002bd796c12b0f65
+    Logo 帧：SetPoint TOPLEFT,"MainMenuFrame",TOPLEFT,0.13,0.04；父帧 SetAllPoints=True；Width/Height=None/None；BackgroundArt=None
+  UI\FrameDef\Glue\CampaignMenu.fdf ← War3xLocal.mpq 3040B sha256 64466afbcc55cfa1310c7651339ff74f8da1a095ce750c1df739f950de993334
+    Logo 帧：SetPoint TOPRIGHT,"CampaignMenu",TOPRIGHT,0.08,0.04；父帧 SetAllPoints=True；Width/Height=None/None；BackgroundArt=None
+  UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx ← war3.mpq 1820B sha256 97f400788363da5e63319f80171dd9d274fc55043291e615a0a6e371760ecde9
+    chunks=VERS[4] MODL[372] SEQS[528] MTLS[176] TEXS[268] GEOS[288] BONE[104] PIVT[12]
+    MODL min=[-0.112090, -0.058200, 0.000000] (位型 bde58f71 bd6e6320 00000000)  max=[0.111460, 0.053300, 0.000000] (位型 3de44524 3d5a511a 00000000)  extent=0.0
+    GEOS[0] 顶点 4：(-0.11209,0.05330,0.00000) (-0.11209,-0.05820,0.00000) (0.11146,0.05330,0.00000) (0.11146,-0.05820,0.00000)
+    GEOS[0] UV   4：(0,0) (0,1) (1,0) (1,1)  extent 头=['0x0', '0x0', '0x0'] (半径,min,max)=[0.124907, -0.112090, -0.058200, 0.000000, 0.111460, 0.053300, 0.000000] 尾余=0B
+    SEQS=['Birth', 'Birth Alternate', 'Stand', 'Death']  MTLS=[]  TEXS=[(0, 'Textures\\WarcraftIII-logo-alpha.blp')]
+  UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx ← War3x.mpq 1820B sha256 578245c64bc103b4fc2f9cf1b2ae6104935584a91a88d7f03874c63cf9537800
+    chunks=VERS[4] MODL[372] SEQS[528] MTLS[176] TEXS[268] GEOS[288] BONE[104] PIVT[12]
+    MODL min=[-0.112090, -0.058200, 0.000000] (位型 bde58f71 bd6e6320 00000000)  max=[0.111460, 0.053300, 0.000000] (位型 3de44524 3d5a511a 00000000)  extent=0.0
+    GEOS[0] 顶点 4：(-0.11209,0.05330,0.00000) (-0.11209,-0.05820,0.00000) (0.11146,0.05330,0.00000) (0.11146,-0.05820,0.00000)
+    GEOS[0] UV   4：(0,0) (0,1) (1,0) (1,1)  extent 头=['0x0', '0x0', '0x0'] (半径,min,max)=[0.124907, -0.112090, -0.058200, 0.000000, 0.111460, 0.053300, 0.000000] 尾余=0B
+    SEQS=['Birth', 'Birth Alternate', 'Stand', 'Death']  MTLS=[]  TEXS=[(0, 'ReplaceableTextures\\WorldEditUI\\WarcraftIIIFTLogo.blp')]
+  [PASS] C1 至少一份 Logo 模型可读
+  [PASS] C2 两份候选模型 MODL 界位型一致 ⇒ 几何结论与「MainMenuLogo_V%d 版本化名→文件」解析结果无关
+  [PASS] C3 语料 UV↔顶点为轴对齐仿射：u=(x−min.x)/(max.x−min.x)、v=(max.y−y)/(max.y−min.y)（v=0 在模型上沿；4 顶点全合）
+    贴图 Textures\WarcraftIII-logo-alpha.blp 读取失败：bytearray index out of range
+    贴图 ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp ← War3Patch.mpq 350706B sha256 cddca11c5f8cc296a2814c10a5575a52910bc3b0904f8581a11d8786303a0727：BLP1 调色板型 512x256 alpha 平面 sha256 2d98a095ddc9c424336831e9e7a475fedb171642ec90bba5bcb4003cb5818513
+    alpha>8 纹素 91723/131072；覆盖框(u0,u1,v0,v1)=(0.0488,0.9375,0.0117,0.9922)
+    alpha>128 纹素 69637/131072；覆盖框(u0,u1,v0,v1)=(0.0938,0.8887,0.0664,0.9492)
+-- E 执行台（真实构造体→真实失效环→真实槽 9 绘制链；设备表 0x6f95d960＋OPENGL32 导入实参捕获）--
+  [主菜单] 构造后 flags2/flags3：屏=1/1 父=0/0 Logo=0/0；flags1 Logo=0x2c
+  [主菜单] 内容安装前：Logo 矩形=[0.000000, 0.000000, 0.000000, 0.000000] valid(+0x108)=0
+  [主菜单] 内容安装后：Logo 矩形 {c0 下,c1 左,c2 上,c3 右}=[0.528500, 0.130000, 0.600000, 0.353550] valid(+0x108)=1
+  [PASS] E1[主菜单] 提交矩形＝独立式对拍（W=max.x−min.x=0.2235499918460846 H=0.11150000244379044；锚 y=0.6+0.04=0.6399999856948853；上沿钳屏）⇒ [0.528500, 0.130000, 0.600000, 0.353550]
+  [PASS] E2[主菜单] 内容安装前矩形无效（零尺寸于锚点、提交门要求正面积）；安装后（槽57 入环再求值）有效
+  [PASS] E2b[主菜单] 相机附着体 FUN_6f0956b0(真实体)对 Logo 帧即时返回（合成精灵+0x98=0＝无相机定义块）：帧 flags2 保持 0＝不走「收窄到本帧矩形」支
+  [PASS] E3[主菜单] FUN_6f12f0a0（模型矩阵栈压入）被调 1 次＝包围球过视锥剔除门后进入绘制
+  [PASS] E3b[主菜单] CSpriteUber_（真实构造体）：主表=0x6f9647bc（vt+0x44=FUN_6f183520 取 [精灵+0xe8]）；位姿缺省＝3×3 恒等(+0x108)/位置零(+0xc0)/缩放 1.0(+0xe8)
+  [PASS] E4[主菜单] 根基（FUN_6f182300 传入 FUN_6f12f0a0）＝恒等×scale 1.0，平移 (0,0,0)（CSpriteUber_ 构造缺省位姿）
+  [PASS] E5[主菜单] 设备现场：投影＝glOrtho(−0.4,0.4,−0.3,0.3,−500,500)·z 翻转；视图基 A＝恒等旋转＋平移 (c1−0.4, c0−0.3, 0)=[-0.270000, 0.228500, 0.000000]
+  [主菜单] OPENGL32 导入实参序列（到 Logo 根基压入止）：glViewport(0,0,800,600) glDepthRange(0,1) glScissor(0,0,800,600) glMatrixMode(5889) glLoadMatrixf(2.09625e+06)
+  [PASS] E6[主菜单] 到 Logo 绘制时止 OPENGL32 导入实参：glViewport(0,0,800,600)/glScissor 同矩形/glDepthRange(0,1) 各 1 次＝全屏（Logo 帧与其父帧均未收窄视口）
+  [PASS] E7[主菜单] 设备现场复合（真实 FUN_6f0e3a10：视图基×投影）与独立式对拍：[2.500000, 0.000000, 0.000000, 0.000000, 0.000000, 3.333333, 0.000000, 0.000000, 0.000000, 0.000000, -0.002000, 0.000000, -0.675000, 0.761667, 0.000000, 1.000000]
+  [主菜单] GEOS 顶点落屏（800×600 视口像素，x 自左、y 自下）：x∈[17.91, 241.46] y∈[470.30, 581.80]；距顶 y∈[18.20, 129.70]
+  [主菜单] 贴图 ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp（War3x.mpq 所引）alpha>8 覆盖落屏（贴图行 0↔v=0 口径）：x∈[28.83, 227.49] 距顶 y∈[19.51, 128.83]
+  [主菜单] 贴图 ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp（War3x.mpq 所引）alpha>128 覆盖落屏（贴图行 0↔v=0 口径）：x∈[38.87, 216.57] 距顶 y∈[25.60, 124.04]
+  [PASS] E8[主菜单] 顶点在 UI 域落位＝(c1+v.x, c0+v.y)（＝帧矩形左下角平移；像素＝UI 值÷0.8/÷0.6×宽高）对拍
+  [PASS] E9[主菜单] 全部顶点 NDC ∈[−1,1]＝Logo 完整在视口内、无顶点被裁；NDC x∈[-0.9552,-0.3964] y∈[0.5677,0.9393]
+  [PASS] E10[主菜单] 包围球剔除门 FUN_6f139ae0（真实体；平面表 0x6fbda468＋同一根基）＝1（1＝可见）
+  [主菜单] 视锥平面表 0x6fbda468（帧局部域：原点=本帧布局矩形左下角；6×(a,b,c,d)，FUN_6f0d2830 复合行差提取）：[1.000000, 0.000000, 0.000000, -0.670000, -1.000000, -0.000000, -0.000000, -0.130000, 0.000000, 1.000000, 0.000000, -0.071500, -0.000000, -1.000000, -0.000000, -0.528500, 0.000000, 0.000000, -1.000000, -499.999969, -0.000000, -0.000000, 1.000000, -499.999969]
+  [战役屏] 构造后 flags2/flags3：屏=1/1 父=0/0 Logo=0/0；flags1 Logo=0x2c
+  [战役屏] 内容安装前：Logo 矩形=[0.000000, 0.000000, 0.000000, 0.000000] valid(+0x108)=0
+  [战役屏] 内容安装后：Logo 矩形 {c0 下,c1 左,c2 上,c3 右}=[0.528500, 0.656450, 0.600000, 0.800000] valid(+0x108)=1
+  [PASS] E1[战役屏] 提交矩形＝独立式对拍（W=max.x−min.x=0.2235499918460846 H=0.11150000244379044；锚 y=0.6+0.04=0.6399999856948853；上沿钳屏）⇒ [0.528500, 0.656450, 0.600000, 0.800000]
+  [PASS] E2[战役屏] 内容安装前矩形无效（零尺寸于锚点、提交门要求正面积）；安装后（槽57 入环再求值）有效
+  [PASS] E2b[战役屏] 相机附着体 FUN_6f0956b0(真实体)对 Logo 帧即时返回（合成精灵+0x98=0＝无相机定义块）：帧 flags2 保持 0＝不走「收窄到本帧矩形」支
+  [PASS] E3[战役屏] FUN_6f12f0a0（模型矩阵栈压入）被调 1 次＝包围球过视锥剔除门后进入绘制
+  [PASS] E3b[战役屏] CSpriteUber_（真实构造体）：主表=0x6f9647bc（vt+0x44=FUN_6f183520 取 [精灵+0xe8]）；位姿缺省＝3×3 恒等(+0x108)/位置零(+0xc0)/缩放 1.0(+0xe8)
+  [PASS] E4[战役屏] 根基（FUN_6f182300 传入 FUN_6f12f0a0）＝恒等×scale 1.0，平移 (0,0,0)（CSpriteUber_ 构造缺省位姿）
+  [PASS] E5[战役屏] 设备现场：投影＝glOrtho(−0.4,0.4,−0.3,0.3,−500,500)·z 翻转；视图基 A＝恒等旋转＋平移 (c1−0.4, c0−0.3, 0)=[0.256450, 0.228500, 0.000000]
+  [战役屏] OPENGL32 导入实参序列（到 Logo 根基压入止）：glViewport(0,0,800,600) glDepthRange(0,1) glScissor(0,0,800,600) glMatrixMode(5889) glLoadMatrixf(2.09625e+06)
+  [PASS] E6[战役屏] 到 Logo 绘制时止 OPENGL32 导入实参：glViewport(0,0,800,600)/glScissor 同矩形/glDepthRange(0,1) 各 1 次＝全屏（Logo 帧与其父帧均未收窄视口）
+  [PASS] E7[战役屏] 设备现场复合（真实 FUN_6f0e3a10：视图基×投影）与独立式对拍：[2.500000, 0.000000, 0.000000, 0.000000, 0.000000, 3.333333, 0.000000, 0.000000, 0.000000, 0.000000, -0.002000, 0.000000, 0.641125, 0.761667, 0.000000, 1.000000]
+  [战役屏] GEOS 顶点落屏（800×600 视口像素，x 自左、y 自下）：x∈[544.36, 767.91] y∈[470.30, 581.80]；距顶 y∈[18.20, 129.70]
+  [战役屏] 贴图 ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp（War3x.mpq 所引）alpha>8 覆盖落屏（贴图行 0↔v=0 口径）：x∈[555.28, 753.94] 距顶 y∈[19.51, 128.83]
+  [战役屏] 贴图 ReplaceableTextures\WorldEditUI\WarcraftIIIFTLogo.blp（War3x.mpq 所引）alpha>128 覆盖落屏（贴图行 0↔v=0 口径）：x∈[565.32, 743.02] 距顶 y∈[25.60, 124.04]
+  [PASS] E8[战役屏] 顶点在 UI 域落位＝(c1+v.x, c0+v.y)（＝帧矩形左下角平移；像素＝UI 值÷0.8/÷0.6×宽高）对拍
+  [PASS] E9[战役屏] 全部顶点 NDC ∈[−1,1]＝Logo 完整在视口内、无顶点被裁；NDC x∈[0.3609,0.9198] y∈[0.5677,0.9393]
+  [PASS] E10[战役屏] 包围球剔除门 FUN_6f139ae0（真实体；平面表 0x6fbda468＋同一根基）＝1（1＝可见）
+  [战役屏] 视锥平面表 0x6fbda468（帧局部域：原点=本帧布局矩形左下角；6×(a,b,c,d)，FUN_6f0d2830 复合行差提取）：[1.000000, 0.000000, 0.000000, -0.143550, -1.000000, -0.000000, -0.000000, -0.656450, 0.000000, 1.000000, 0.000000, -0.071500, -0.000000, -1.000000, -0.000000, -0.528500, 0.000000, 0.000000, -1.000000, -499.999969, -0.000000, -0.000000, 1.000000, -499.999969]
+  [PASS] X1 对照（Logo 帧 flags2 bit0 强制置位后重走槽 9）：glViewport 序列=[[0, 0, 800, 600], [130, 528, 223, 72], [0, 0, 800, 600]] ⇒ 本帧内容期间收窄为矩形像素 [130,528,223,72]（退出时恢复全屏），仅 1/4 顶点落在矩形内（原版 FDF 帧不走此支）
+-- 结论 --
+OK 61/61
