@@ -83,3 +83,12 @@
 - 32 位 unicorn 设 FS 段：`UC_X86_REG_FS_BASE` 写入是空操作，要走 GDT（`UC_X86_REG_GDTR=(0, base, limit, 0)`＋段选择子）。
 - 长文本一律编辑工具写片段文件再脚本拼接；bash heredoc 内 `\\x00`/`\\n` 被转义（本轮把 NUL 字节写进了探针一次）。
 - 共享档行尾三态（`git ls-files --eol`）：`e0297.md` i/mixed、`e0295.md` i/crlf、台账 i/lf w/crlf、EVIDENCE/TRACKS i/lf——blob 一律自 `git show HEAD:` 字节级追加/替换。
+
+## 收尾补记
+
+- **提交清单**：主刀 `dc3013ba`（父 `53066fe6`；8 文件 1279+/4−；`window_stage.py commit`＝临时 index＋CAS，五个共享档走 `PATH=BLOBFILE`）。收尾补记＝本节所在提交（哈希自见 `git log`）。
+- **推送**：经直连推送（`git -c http.proxy= -c https.proxy=`，不改配置）——全局代理路对 GitHub 报 `TLS … unexpected eof`；`53066fe6..dc3013ba` 快进，`ls-remote` 回读远端＝本地 HEAD。
+- **提交后回读**：files changed=8；五档 HEAD blob 与构造件逐字节相同；行尾字节形不变（`e0297.md` CR 355→355、`e0295.md` 纯 CRLF 328→341、台账／EVIDENCE／TRACKS 零 CR）；`git diff 父..HEAD --numstat`＝三档纯追加、EVIDENCE／TRACKS 各 +2/−2。
+- **共享文件面**：他窗在途改动零卷入（`docs/EVIDENCE.md` 状态段 1 行、`docs/TRACKS.md` 4 行、台账第 58 节 1 条目测回执 bullet、`README.md`、`docs/PROJECT.md`、未跟踪派工档与 e0303 探针/摘要）——提交前后 `git status --porcelain` 原样；哨兵提交前 clean，共享 index 已由提交工具同步到新 HEAD。
+- **`.local` 清理**：`.local/l1-logo-framepath/`（探索脚本、转储、blob 构造件、测试日志）全目录删除——均可由探针与 `git show` 再生成，测试结论已录本记录；`.git/l1-commitmsg-r60.txt` 用毕删除。
+- **记忆指针**：新建 `war3rs-menu-l1-logo-framepath-20261127.md`（指针行在 `INDEX-menu.md`「菜单像素面·取证轮次与窗口呈现」小节最前，计数 21→22）；`war3rs-menu-logo-waived-20261120.md` 补注（用户 11-20 的 Logo 豁免未撤回，技术前提已变）；`war3rs-unicorn-exec-channel.md` 补 ⑦（GDT/FS、OPENGL32 stdcall 桩、`or` 编码 /1、两个需模型动画对象的替身）。未动 `MEMORY.md`。
