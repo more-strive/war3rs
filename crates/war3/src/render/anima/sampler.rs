@@ -1,0 +1,396 @@
+//! E-0302 第 57 轮落码契约消费：采样核（帧范围构造＋定位＋分派）与菜单路径的序列上下文求值
+//! （`anima.rs` 已超 1000 行——新增代码落本子模块）。
+//!
+//! **证据契约（`docs/evidence/e0302.md`「落码契约（第 57 轮修订）」；本面只做消费，零新取证）**：
+//! 1. **帧范围**（契约 1；构造体 FUN_6f78a090）：每条非全局轨、每条序列 `{首帧,帧数}`＝游标单调闭区间
+//!    ——自前驱游标起跳过键时<start 的键、再计键时≤end 的键；首序列从 0 起；共享端点键只归前驱
+//!    序列；无序列的轨＝单伪范围 `{0,键数}`；全局轨不建逐序列范围（[`frame_ranges`]）。
+//! 2. **节点轨**（契约 2；KGTR/KGSC `FUN_6f77aad0`、KGRT `FUN_6f77ae30`；定位 `FUN_6f789eb0`）：域内
+//!    键数 n=0→不施加（位移 0／恒等旋转／单位缩放）；n=1→键值；n≥2→a＝域内时刻≤t 的末键；
+//!    `a==首键 且 t(首键)>t`→a＝域内时刻≤end 的末键、帧内分母＝t−t(首键)；b＝(a==末键)?首键:a+1
+//!    （末键后回绕首键插值）；跨度＝t(b)−t(a)，负则＋当前序列长；跨度 0→线型按 0（[`locate`]）。
+//! 3. **标量轨**（契约 3；KGAO/KMTA/KGAC 经 `FUN_6f77a940`→`FUN_6f789eb0`→`FUN_6f77a720`）：定位同
+//!    节点族；轨键数==0→不写；域内无键→首遍写缺省；已求值旗置位后 n≤1 不写（出参保持首遍值——
+//!    产品无状态求值恒给首遍值）（[`sample_scalar`]）。
+//! 4. **四元数分量序**（契约 4）：(x,y,z,w)——`anima::quat_to_mat3`。
+//! 5. **全局序列钟**（契约 5；`FUN_6f77b8a0`，适用条件恒成立＝事实⑪）：time_g＝Σ每帧 delta mod dur
+//!    （[`crate::render::anima_seqclock::SeqClock`] 承载）；全局支 a＝时刻≤time_g 的末键，
+//!    `a==0 且 t(首键)>time_g`→a＝时刻≤dur 的末键、帧内分母＝time_g−t(首键)；跨度负则＋**节点当前
+//!    序列长**（非 dur）；不钳位。
+//! 8. **KGRT 插值**：lt=1 slerp、lt=2 squad、lt≥3 不写（恒等）；跨度 0／lt=0 帧拷贝。
+//! - 分派（E-0276 事实①）：0=帧 A；1=线性；2=Hermite；3=Bezier；>3 不写。数值域：时刻／分母／跨度
+//!   i32，帧内分＝`float32(分母/跨度)`（引擎 `cvtdq2ps`+`divss`）。
+//! - 验收：`tests/anima_sampler_e0302.rs`（`evidence/summaries/e0302-sampler-emu.txt` B／F 节引擎真实
+//!   执行读数＋`e0302-corner-death-pose.txt` 语料读数）。
+//!
+//! **边界（如实，未证处不外推）**：locator 缓存瞬态（旗置位后信任缓存、时刻倒退）未建模＝稳态全扫；
+//! 看板臂／「不继承」臂与非骨类型节点矩阵来源＝e0302.md 第 57 轮未决 1–3 沿留；相机键轨（TRS 记录
+//! 采样路 `FUN_6f77d460` 未做执行对拍）与对局实体路径的旧整轨入口 [`Skeleton::evaluate`] 不走本模块。
+
+use crate::model::{GenObject, KeyFrameF32, KeyTrackF32};
+
+use super::{
+    combine_group, eval_pair, mul, quat_slerp, quat_squad, quat_to_mat3, PaletteEntry, Skeleton,
+    Xform, IDENTITY,
+};
+
+/// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
+const GSEQ_NONE: u32 = 0xffff_ffff;
+
+/// 逐序列帧范围（FUN_6f78a090 构造）：`first`＝域首键下标、`count`＝域内键数。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrackRange {
+    pub first: usize,
+    pub count: usize,
+}
+
+/// 契约 1：帧范围构造。`sequences` 为空 ⇒ 单伪范围 `{0,键数}`；全局轨不建逐序列范围（调用方不调）。
+pub fn frame_ranges(frames: &[KeyFrameF32], sequences: &[(u32, u32)]) -> Vec<TrackRange> {
+    let n = frames.len();
+    if sequences.is_empty() {
+        return vec![TrackRange { first: 0, count: n }];
+    }
+    let time = |i: usize| frames[i].time;
+    let mut out = Vec::with_capacity(sequences.len());
+    // 键游标跨序列只进不退（FUN_6f78a090 的 esi 不复位）。
+    let mut cur = 0usize;
+    for &(start, end) in sequences {
+        while cur < n && time(cur) <= end && time(cur) < start {
+            cur += 1;
+        }
+        let first = cur;
+        let mut count = 0usize;
+        while cur < n && time(cur) <= end {
+            count += 1;
+            cur += 1;
+        }
+        out.push(TrackRange { first, count });
+    }
+    out
+}
+
+/// 采样上下文（契约 1／5）：当前序列下标、该序列的绝对轴时刻（「区间起点＋帧内时间」，E-0302
+/// 事实④）、GLBS 时长表与逐全局序列累加钟 time_g（两表同序）。
+#[derive(Debug, Clone, Copy)]
+pub struct SeqTime<'a> {
+    pub seq: usize,
+    pub t_abs: i64,
+    pub global_durs: &'a [u32],
+    pub global_times: &'a [u32],
+}
+
+/// 定位槽（`FUN_6f789eb0` 出参 `{帧 a,帧 b,帧内分}` 的无状态形）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SampleSite {
+    pub a: usize,
+    pub b: usize,
+    /// 帧内分母（i32 域：t−t(a)；首键前重扫后＝t−t(首键)；可为负）。
+    pub num: i32,
+    /// 帧内分＝`float32(num/跨度)`；跨度 0 ⇒ 0。
+    pub frac: f32,
+    /// 有效线型（跨度 0 ⇒ 0＝帧 A 拷贝）。
+    pub line_type: u32,
+}
+
+/// 域内时刻≤`time` 的末键下标（无则 `lo`；引擎前向扫描，键时升序前提下二分等价）。
+fn last_le(frames: &[KeyFrameF32], time: i64, lo: usize, hi: usize) -> usize {
+    let k = frames[lo..hi].partition_point(|f| i64::from(f.time) <= time);
+    if k == 0 {
+        lo
+    } else {
+        lo + k - 1
+    }
+}
+
+fn seq_end(sequences: &[(u32, u32)], seq: usize) -> i64 {
+    sequences.get(seq).map_or(0, |&(_, end)| i64::from(end))
+}
+
+fn seq_len(sequences: &[(u32, u32)], seq: usize) -> i64 {
+    sequences
+        .get(seq)
+        .map_or(0, |&(s, e)| i64::from(e) - i64::from(s))
+}
+
+/// 跨度 `t(b)−t(a)`，负则＋`len`（当前序列长；回绕段）。
+fn span_wrap(t_b: u32, t_a: u32, len: i64) -> i64 {
+    let s = i64::from(t_b) - i64::from(t_a);
+    if s < 0 {
+        s + len
+    } else {
+        s
+    }
+}
+
+/// 契约 2／3／5 定位：返回槽；`None`＝域内无键（或零键轨）——节点族不施加、标量族首遍写缺省。
+/// `ranges`＝该轨的逐序列帧范围（全局轨传空表）；`sequences`＝SEQS 区间表（全局支的回绕跨度取
+/// 节点当前序列长）。
+pub fn locate(
+    track: &KeyTrackF32,
+    ranges: &[TrackRange],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+) -> Option<SampleSite> {
+    let frames = &track.frames;
+    let n_all = frames.len();
+    if n_all == 0 {
+        return None;
+    }
+    let single = |i: usize, num: i64| SampleSite {
+        a: i,
+        b: i,
+        num: num as i32,
+        frac: 0.0,
+        line_type: 0,
+    };
+    let (a, b, num, span) = if track.global_seq_id == GSEQ_NONE {
+        let &TrackRange { first: lo, count } = ranges.get(ctx.seq)?;
+        let hi = lo + count;
+        if count == 0 {
+            return None;
+        }
+        let t = ctx.t_abs;
+        if count == 1 {
+            return Some(single(lo, t - i64::from(frames[lo].time)));
+        }
+        let a0 = last_le(frames, t, lo, hi);
+        let (a, num) = if a0 == lo && i64::from(frames[lo].time) > t {
+            // 时刻早于首键：帧 A＝域内末键，帧内分母＝t−t(首键)（沿回绕段外推）。
+            (
+                last_le(frames, seq_end(sequences, ctx.seq), lo, hi),
+                t - i64::from(frames[lo].time),
+            )
+        } else {
+            (a0, t - i64::from(frames[a0].time))
+        };
+        let b = if a == hi - 1 { lo } else { a + 1 };
+        (
+            a,
+            b,
+            num,
+            span_wrap(frames[b].time, frames[a].time, seq_len(sequences, ctx.seq)),
+        )
+    } else {
+        let g = track.global_seq_id as usize;
+        let dur = ctx.global_durs.get(g).copied().unwrap_or(0);
+        let tg = i64::from(ctx.global_times.get(g).copied().unwrap_or(0));
+        if n_all == 1 {
+            return Some(single(0, tg - i64::from(frames[0].time)));
+        }
+        let a0 = last_le(frames, tg, 0, n_all);
+        let (a, num) = if a0 == 0 && i64::from(frames[0].time) > tg {
+            (
+                last_le(frames, i64::from(dur), 0, n_all),
+                tg - i64::from(frames[0].time),
+            )
+        } else {
+            (a0, tg - i64::from(frames[a0].time))
+        };
+        let b = if a == n_all - 1 { 0 } else { a + 1 };
+        (
+            a,
+            b,
+            num,
+            span_wrap(frames[b].time, frames[a].time, seq_len(sequences, ctx.seq)),
+        )
+    };
+    let line_type = if span != 0 { track.line_type } else { 0 };
+    let frac = if span != 0 {
+        num as f32 / span as f32
+    } else {
+        0.0
+    };
+    Some(SampleSite {
+        a,
+        b,
+        num: num as i32,
+        frac,
+        line_type,
+    })
+}
+
+/// 槽→出参（节点 vec3 族：KGTR／KGSC）：`None`＝线型>3 不写（出参保持缺省）。
+pub fn eval_vec3(track: &KeyTrackF32, site: &SampleSite) -> Option<Vec<f32>> {
+    if site.line_type > 3 {
+        return None;
+    }
+    let (a, b) = (&track.frames[site.a], &track.frames[site.b]);
+    Some(eval_pair(site.line_type, a, b, site.frac))
+}
+
+/// 槽→出参（KGRT）：lt=1 slerp／lt=2 squad／lt=0 帧 A 拷贝；`None`＝lt≥3 不写（保持恒等）。
+pub fn eval_quat(track: &KeyTrackF32, site: &SampleSite) -> Option<[f32; 4]> {
+    let (a, b) = (&track.frames[site.a], &track.frames[site.b]);
+    match site.line_type {
+        1 => Some(quat_slerp(&a.values, &b.values, site.frac)),
+        2 => Some(quat_squad(a, b, site.frac)),
+        0 => Some([a.values[0], a.values[1], a.values[2], a.values[3]]),
+        _ => None,
+    }
+}
+
+/// 槽→出参（标量族 dim1）：`None`＝线型>3 不写。
+pub fn eval_scalar(track: &KeyTrackF32, site: &SampleSite) -> Option<f32> {
+    eval_vec3(track, site).and_then(|v| v.first().copied())
+}
+
+/// 契约 3 标量轨采样（`FUN_6f77a940(track, default, out)` 的无状态形）：`None`＝零键轨不写；域内无键
+/// ⇒`Some(default)`（首遍写定值）；其余＝求值／线型>3 不写（`None`）。
+pub fn sample_scalar(
+    track: &KeyTrackF32,
+    ranges: &[TrackRange],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+    default: f32,
+) -> Option<f32> {
+    if track.frames.is_empty() {
+        return None;
+    }
+    match locate(track, ranges, sequences, ctx) {
+        None => Some(default),
+        Some(site) => eval_scalar(track, &site),
+    }
+}
+
+/// 节点局部步（列向量 `T·R·S`；引擎 `FUN_6f77fb40` 行向量 `D(s)·S(q)·T(v)` 的转置对合——E-0302
+/// 第 57 轮事实⑫）：`t`＝位移（含枢轴差时由调用方先加）、`q`＝(x,y,z,w)、`s`＝缩放。
+pub fn trs_local(t: [f32; 3], q: [f32; 4], s: [f32; 3]) -> Xform {
+    let rot = quat_to_mat3(&q);
+    let mut m = IDENTITY;
+    // 列主序：旋转×缩放（逐列缩放）+平移。
+    for c in 0..3 {
+        for r in 0..3 {
+            m[c * 4 + r] = rot[c * 3 + r] * s[c];
+        }
+    }
+    m[12] = t[0];
+    m[13] = t[1];
+    m[14] = t[2];
+    m
+}
+
+/// 骨调色板条目 `T(−P)·W`（契约 7；E-0302 第 57 轮事实⑬：类型分派 `FUN_6f77db20` 的 BONE 臂把
+/// `T(−P本)` 原地作用于节点世界矩阵后 12 浮点直拷进调色板）——列向量形 `W·T(−P)`：基向量不变、
+/// 平移 `−= R·P`。蒙皮等价 `v' = W·(v−P)`（绕本节点枢轴）。**不是** 2026-11-20 回滚的
+/// `T(p)·W·T(−p)`（`anima::pivot_compensate`，多一项 `+p`）。
+pub fn bone_palette_entry(world: &Xform, pivot: [f32; 3]) -> PaletteEntry {
+    let mut e = super::xform_to_palette_entry(world);
+    // R·P（基向量列 0..2 内存序：e[0..3]／e[3..6]／e[6..9]）。
+    let rp = [
+        e[0] * pivot[0] + e[3] * pivot[1] + e[6] * pivot[2],
+        e[1] * pivot[0] + e[4] * pivot[1] + e[7] * pivot[2],
+        e[2] * pivot[0] + e[5] * pivot[1] + e[8] * pivot[2],
+    ];
+    e[9] -= rp[0];
+    e[10] -= rp[1];
+    e[11] -= rp[2];
+    e
+}
+
+/// 骨调色板带（契约 7：逐节点先写 `T(−P)·W` 条目，再按 E-0276 事实④逐组等权平均；`pivots`＝
+/// 逐带枢轴 [`Skeleton::pivots`]）。
+pub fn build_bone_palette_band(
+    members: &[Vec<usize>],
+    world: &[Xform],
+    pivots: &[[f32; 3]],
+) -> Vec<PaletteEntry> {
+    let entry_of = |n: usize| {
+        bone_palette_entry(
+            world.get(n).unwrap_or(&IDENTITY),
+            pivots.get(n).copied().unwrap_or([0.0; 3]),
+        )
+    };
+    members
+        .iter()
+        .map(|group| combine_group(group, &entry_of))
+        .collect()
+}
+
+/// 序列上下文下的节点局部变换（契约 1／2／5／8）：不施加的轨取绑定值（位移 0／恒等 (0,0,0,1)／
+/// 单位缩放——三施加体的门：位移不测返回值、旋转与缩放返 0 且不施加）。
+fn node_local_sampled(
+    node: &GenObject,
+    ranges: &[Vec<TrackRange>; 3],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+) -> Xform {
+    let t = node
+        .translation
+        .as_ref()
+        .filter(|k| k.dim() == 3)
+        .and_then(|k| locate(k, &ranges[0], sequences, ctx))
+        .and_then(|site| eval_vec3(node.translation.as_ref()?, &site))
+        .map(|v| [v[0], v[1], v[2]])
+        .unwrap_or([0.0; 3]);
+    let q = node
+        .rotation
+        .as_ref()
+        .filter(|k| k.dim() == 4)
+        .and_then(|k| locate(k, &ranges[1], sequences, ctx))
+        .and_then(|site| eval_quat(node.rotation.as_ref()?, &site))
+        .unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let s = node
+        .scale
+        .as_ref()
+        .filter(|k| k.dim() == 3)
+        .and_then(|k| locate(k, &ranges[2], sequences, ctx))
+        .and_then(|site| eval_vec3(node.scale.as_ref()?, &site))
+        .map(|v| [v[0], v[1], v[2]])
+        .unwrap_or([1.0; 3]);
+    trs_local(t, q, s)
+}
+
+impl Skeleton {
+    /// SEQS 逐条区间 `(start,end)`（帧范围构造的序列表）。
+    pub fn sequences(&self) -> &[(u32, u32)] {
+        &self.sequences
+    }
+
+    /// GLBS 全局序列时长表（毫秒；逐序列钟 [`crate::render::anima_seqclock::SeqClock`] 的构造输入）。
+    pub fn global_sequences(&self) -> &[u32] {
+        &self.global_sequences
+    }
+
+    /// **菜单路径求值入口**（E-0302 第 57 轮契约 1／2／5／8）：按采样上下文（当前序列＋绝对轴时刻＋
+    /// 全局序列累加钟）求全节点世界变换。与旧入口 [`Skeleton::evaluate`] 的差别只在采样语义——
+    /// 拓扑、备忘录递归与 `世界＝父×局部` 同构。
+    pub fn evaluate_in_sequence(&self, ctx: &SeqTime) -> Vec<Xform> {
+        let n = self.nodes.len();
+        let mut world = vec![None; n];
+        let mut visiting = vec![false; n];
+        for i in 0..n {
+            self.eval_node_in_sequence(i, ctx, &mut world, &mut visiting);
+        }
+        world.into_iter().map(|w| w.unwrap_or(IDENTITY)).collect()
+    }
+
+    fn eval_node_in_sequence(
+        &self,
+        i: usize,
+        ctx: &SeqTime,
+        world: &mut [Option<Xform>],
+        visiting: &mut [bool],
+    ) -> Xform {
+        if let Some(w) = world[i] {
+            return w;
+        }
+        if visiting[i] {
+            // 环＝语料零样本面：按根局部承载（同旧入口 eval_node）。
+            debug_assert!(false, "父链环（语料零样本）：节点带位 {i}");
+            let local = node_local_sampled(&self.nodes[i], &self.ranges[i], &self.sequences, ctx);
+            world[i] = Some(local);
+            return local;
+        }
+        visiting[i] = true;
+        let local = node_local_sampled(&self.nodes[i], &self.ranges[i], &self.sequences, ctx);
+        let p = self.parents[i];
+        let w = if p == usize::MAX {
+            local
+        } else {
+            mul(&self.eval_node_in_sequence(p, ctx, world, visiting), &local)
+        };
+        visiting[i] = false;
+        world[i] = Some(w);
+        w
+    }
+}

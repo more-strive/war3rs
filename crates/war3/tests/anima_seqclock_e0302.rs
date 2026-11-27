@@ -12,9 +12,10 @@
 //! - 语料锚（`testdata/` 在场时执行；缺席=skip-with-reason 早退）：菜单 8 模型
 //!   SEQS[0]＋背景 `_exp` 帧钟 300s 相机采样恒在 Stand 键值包络内。
 //!
-//! 边界（如实）：采样核的键范围构造（端点键归属／区间内无键的缺省）＝E-0302
-//! 未决④，本套件不断言其读法，只把支撑「不落」判定的语料约束钉成锚
-//! （`corpus_unresolved4_*` 三测）；`Skeleton::period_ms`（对局实体承载）只作不变锚。
+//! 边界（如实）：采样核的键范围构造已由 E-0302 第 57 轮落码契约消费（2026-11-27
+//! 菜单第 58 轮刀②：`render/anima/sampler.rs`，验收在 `tests/anima_sampler_e0302.rs`）；
+//! 本套件保留原三条语料约束锚作不变量（闭区间轨数计数／首帧两读法一致／`_exp`
+//! Stand 内节点轨全非空）；`Skeleton::period_ms`（对局实体承载）只作不变锚。
 
 use std::path::Path;
 
@@ -495,7 +496,7 @@ fn warp_in_sequence_entry_equals_legacy_when_start_zero() {
         let mut clock = SeqClock::reset(span(0, 2000, true), 0);
         let x = clock.advance(f as i64);
         assert_eq!(x.frame_ms as f32, f);
-        r.render_animated_in_sequence(x.frame_ms as f32);
+        r.render_animated_in_sequence(x.frame_ms, &[]);
         let a = draw(&rig.device, &rig.queue, &r, &rig.view, &rig.depth);
         r.render_animated(f);
         let b = draw(&rig.device, &rig.queue, &r, &rig.view, &rig.depth);
@@ -522,7 +523,7 @@ fn warp_in_sequence_entry_adds_interval_start() {
     assert_eq!(Skeleton::build(&model).period_ms, 2000, "对局承载不变");
     let mut r = renderer(&rig, &model);
     assert_eq!(r.sequence_span(), Some(span(1000, 3000, true)));
-    r.render_animated_in_sequence(500.0);
+    r.render_animated_in_sequence(500, &[]);
     let new = draw(&rig.device, &rig.queue, &r, &rig.view, &rig.depth);
     r.render_animated(1500.0);
     let legacy_1500 = draw(&rig.device, &rig.queue, &r, &rig.view, &rig.depth);
@@ -918,7 +919,7 @@ fn corpus_unresolved4_default_reading_equals_whole_track_at_first_frame() {
         };
         let mesh = ModelMesh::build(&m);
         let visible: Vec<usize> = (0..mesh.parts.len())
-            .filter(|&i| mesh.geoset_alpha.visible(i, 0, 0.0))
+            .filter(|&i| mesh.geoset_alpha.visible(i, 0, 0, &[]))
             .collect();
         assert_eq!(visible.len(), visible_n, "{name} 首帧可见件数");
         let sk_cur = Skeleton::build(&m);

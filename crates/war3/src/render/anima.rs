@@ -17,8 +17,9 @@
 //!   真身 FUN_6f883ca0（dot<0.9 球面+符号翻转+2⁻²¹ 守卫/dot≥0.9 nlerp
 //!   归一）、2=球面 Hermite FUN_6f883fa0（squad 形双 slerp+2t(1−t) 中参，
 //!   不走基表张量）、3/>3=空桩保持缺省、0=帧 A 拷贝（d180/ae30 双路）。
-//!   T·R·S 施加序与 PIVT 消费＝E-0302 第 57 轮事实⑫⑬（菜单路径落码归后续刀；
-//!   本文件旧入口 `evaluate` 不含枢轴差）。
+//!   T·R·S 施加序与 PIVT 消费＝E-0302 第 57 轮事实⑫⑬（菜单路径的局部步
+//!   [`sampler::trs_local`]／骨调色板 [`sampler::bone_palette_entry`]；本文件
+//!   旧入口 `evaluate` 不含枢轴差）。
 //! - 骨矩阵域：FUN_6f0f1370 蒙皮站实证=0x30 步进 {3×3 旋转缩放 +平移}
 //!   列主序乘位（`pfVar15[1] = m1·x + m4·y + m7·z + m10`）——本面同构
 //!   行列乘式组装。
@@ -63,9 +64,19 @@
 //!   [`crate::render::anima_seqclock`]（菜单背景模型路径的消费面：骨架轨／
 //!   相机轨以该时刻直接喂本模块采样器）。本模块 [`Skeleton::period_ms`]（首个
 //!   循环序列区间长）＝对局实体路径的取模周期承载（`render/entity_render.rs`），
-//!   不在 E-0302 契约面、维持不改。**采样核的键范围构造（端点键归属／区间内
-//!   无键的缺省）＝E-0302 未决④未落**：`sample_track` 的整轨前向定位＋尾帧
-//!   保持＝工程承载（语料约束见 e0302.md 消费注记）。
+//!   不在 E-0302 契约面、维持不改。
+//! - **采样核（E-0302 第 57 轮落码契约 1–5、8，2026-11-27 菜单第 58 轮刀②消费）**：
+//!   菜单路径走 [`Skeleton::evaluate_in_sequence`]（子模块 [`sampler`]：逐序列帧
+//!   范围＝游标单调闭区间、域内无键＝不施加、末键后回绕首键插值、全局轨取累加钟
+//!   time_g）。**本文件的 [`sample_track`] 与旧入口 [`Skeleton::evaluate`] 保持
+//!   整轨前向定位＋首／尾键保持**——相机键轨（TRS 记录采样路 `FUN_6f77d460` 未做
+//!   执行对拍）、模型灯光轨与对局实体路径的工程承载，不在 E-0302 契约适用面。
+
+mod sampler;
+pub use sampler::{
+    bone_palette_entry, build_bone_palette_band, eval_quat, eval_scalar, eval_vec3, frame_ranges,
+    locate, sample_scalar, trs_local, SampleSite, SeqTime, TrackRange,
+};
 
 use crate::model::{GenObject, KeyFrameF32, KeyTrackF32, MdlxModel};
 
@@ -76,7 +87,8 @@ pub const IDENTITY: Xform = [
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
 ];
 
-fn mul(a: &Xform, b: &Xform) -> Xform {
+/// 列主序 4×4 积 `a·b`（列向量约定：先施 `b` 再施 `a`；骨架求值传 `parent`、`local`）。
+pub fn mul(a: &Xform, b: &Xform) -> Xform {
     let mut o = [0.0f32; 16];
     for c in 0..4 {
         for r in 0..4 {
@@ -432,9 +444,15 @@ pub struct Skeleton {
     /// 逐带 PIVT 枢轴（band_ids[i]↔objectId 恒等带锚下 `model.pivots[id]`；
     /// 带外/缺席=[0,0,0] 承载——枢轴补偿零效应）。
     pivots: Vec<[f32; 3]>,
-    /// GLBS 全局序列时长表（毫秒——轨 `global_seq_id` 解引用源；消费语义
-    /// =按区间回绕采样，model.rs 解析侧注记「消费语义归动画面」）。
+    /// GLBS 全局序列时长表（毫秒——轨 `global_seq_id` 解引用源；菜单路径经
+    /// [`crate::render::anima_seqclock::SeqClock`] 的累加钟取 time_g，旧入口
+    /// [`Skeleton::evaluate`] 按 `t mod dur`）。
     global_sequences: Vec<u32>,
+    /// SEQS 逐条区间 `(start,end)`（E-0302 契约 1 帧范围构造的序列表）。
+    sequences: Vec<(u32, u32)>,
+    /// 逐节点 `{KGTR,KGRT,KGSC}` 的逐序列帧范围（装载期构造，FUN_6f78a090
+    /// 同位；全局轨＝空表）。
+    ranges: Vec<[Vec<TrackRange>; 3]>,
     /// 首个循环序列的区间长（毫秒；无循环序列=0）——对局实体路径的取模周期
     /// 承载（`render/entity_render.rs`），不在 E-0302 契约面；菜单背景模型经
     /// [`crate::render::anima_seqclock`] 取时刻，不读本字段。
@@ -520,20 +538,37 @@ impl Skeleton {
                     .unwrap_or([0.0, 0.0, 0.0])
             })
             .collect();
+        let sequences: Vec<(u32, u32)> = model.sequences.iter().map(|s| s.interval).collect();
+        // 逐节点轨的逐序列帧范围（E-0302 契约 1）：非全局轨装载期建；全局轨不建。
+        let ranges: Vec<[Vec<TrackRange>; 3]> = band
+            .iter()
+            .map(|n| {
+                let r = |k: &Option<KeyTrackF32>| {
+                    k.as_ref()
+                        .filter(|k| k.global_seq_id == 0xffff_ffff)
+                        .map_or_else(Vec::new, |k| frame_ranges(&k.frames, &sequences))
+                };
+                [r(&n.translation), r(&n.rotation), r(&n.scale)]
+            })
+            .collect();
         Self {
             nodes: band,
             band_ids,
             pivots,
             global_sequences: model.global_sequences.clone(),
+            sequences,
+            ranges,
             parents,
             index,
             period_ms,
         }
     }
 
-    /// 时刻 T（毫秒）→全骨世界变换。菜单路径（E-0302）＝「区间起点＋帧内
-    /// 时间」绝对轴时刻（经 `Model3dRenderer::render_animated_in_sequence`，
-    /// 恒在 SEQS[0] 区间内）；对局／旧组合层路径＝调用方已取模的序列内时间。
+    /// 时刻 T（毫秒）→全骨世界变换——**旧整轨入口**（对局实体路径
+    /// `render/entity_render.rs`／旧组合层 `frame3d.rs`：调用方已取模的序列内
+    /// 时间）。采样语义＝整轨前向定位＋首／尾键保持、全局轨 `t mod dur`
+    /// （工程承载，不在 E-0302 契约适用面）；**菜单路径走
+    /// [`Skeleton::evaluate_in_sequence`]**。
     ///
     /// **带序≠拓扑序（真档定谳·带升级刀实测）**：跨节全局 id 带按
     /// objectId 升序，但真档含**后向父链**（子 id<父 id——如骨父定在
@@ -822,7 +857,15 @@ pub const MULTI_GROUP_DIV2: f32 = 0.5_f32;
 /// 拒绝面外防御）；空组=引擎 `else` 支直读首槽的档损面，产品侧由
 /// [`resolve_vertex_nodes`] 结构化拒。
 pub fn palette_entry_for_group(members: &[usize], world: &[Xform]) -> PaletteEntry {
-    let entry_of = |n: usize| xform_to_palette_entry(world.get(n).unwrap_or(&IDENTITY));
+    combine_group(members, &|n| {
+        xform_to_palette_entry(world.get(n).unwrap_or(&IDENTITY))
+    })
+}
+
+/// E-0276 事实④组合分支共体（1 员直拷／2 员 ×0.5／3 员 ×0.3333333／≥4 员
+/// 累加÷N）——成员条目由调用方给（世界变换直乘条目，或骨调色板 `T(−P)·W`
+/// 条目 [`bone_palette_entry`]：引擎同为「先逐节点写条目、再逐组平均」）。
+fn combine_group(members: &[usize], entry_of: &dyn Fn(usize) -> PaletteEntry) -> PaletteEntry {
     match members.len() {
         0 => [0.0; 12],
         1 => entry_of(members[0]),

@@ -32,9 +32,11 @@
 //!   语料现实（E-0297 运行期注记三 C 臂 234s Stand 键反复穿越）；非活跃冻结面
 //!   不建模，本钟恒推进。
 //! - 端回调（`[CAnim+0x3c]` 与记录 +8 两回调门）：菜单路径无消费面，不建模。
-//! - 采样核的键范围构造（端点键归属／区间内无键的缺省）＝E-0302 未决④，**本面
-//!   不落**：骨架轨与相机轨只把「区间起点＋帧内时间」交给既有采样器，采样时刻
-//!   恒在 SEQS[0] 内（事实④「序列区间外的键结构性不可达」）。
+//! - 采样核的键范围构造＝E-0302 第 57 轮落码契约 1–3／8，**已落**在
+//!   `render/anima/sampler.rs`（菜单路径 `Skeleton::evaluate_in_sequence`；2026-11-27
+//!   菜单第 58 轮刀②）：本钟多产出一项「逐全局序列累加钟 time_g」（契约 5，上方
+//!   `global_step`），随 `SeqTime.global_times` 交给采样核；相机键轨仍只取「区间起点
+//!   ＋帧内时间」（TRS 记录采样路未做执行对拍，沿旧整轨采样）。
 
 use crate::model::Sequence;
 
@@ -120,8 +122,9 @@ pub struct SeqSample {
     pub ended: bool,
 }
 
-/// 单模型实例的序列钟（CAnim 每序列时间记录＋上次钟值的消费面形）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// 单模型实例的序列钟（CAnim 每序列时间记录＋上次钟值的消费面形）＋逐全局序列累加钟
+/// （E-0302 第 57 轮落码契约 5；2026-11-27 菜单第 58 轮刀②消费）。
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeqClock {
     span: SequenceSpan,
     /// 时间记录 `[+0]`：区间起点＋帧内时间。
@@ -130,6 +133,22 @@ pub struct SeqClock {
     last_ms: i64,
     /// 时间记录 `[+4]` bit31：非循环命界停活。
     ended: bool,
+    /// GLBS 全局序列时长表（数据段 +0x20）。
+    global_durs: Vec<u32>,
+    /// 全局序列时间数组（节点动画对象 `+0x5c`）：逐全局序列 time_g。
+    global_times: Vec<u32>,
+}
+
+/// 全局序列钟推进体 FUN_6f77b8a0 逐式（`uc_emu32.py` 自检 T3 模型 300 点对拍）：
+/// `time_g = ((time_g + delta) & 0xffffffff) % dur`；`dur==0` ⇒ 写 0。`delta`＝推进体
+/// `FUN_6f77a1e0` 的 `(int)(速率×dt)`（与每序列时间同一 delta）；Reset（FUN_6f7781c0）不清
+/// 该数组。适用条件恒成立：节点动画对象（HANIM）`+0x54 bit0x80`＝构造期常量（E-0302 事实⑪）。
+fn global_step(time_ms: u32, delta_ms: i32, dur_ms: u32) -> u32 {
+    if dur_ms == 0 {
+        0
+    } else {
+        time_ms.wrapping_add(delta_ms as u32) % dur_ms
+    }
 }
 
 impl SeqClock {
@@ -141,21 +160,46 @@ impl SeqClock {
 
     /// 工程诊断初相：首帧帧内时间＝`phase_ms`（经回绕核折进区间）。默认 0＝契约
     /// 缺省态；消费方＝menu_preview `--time-offset`（同相位对拍），非引擎面。
+    /// 无全局序列累加钟（`global_times()` 恒空）。
     pub fn reset_at_phase(span: SequenceSpan, now_ms: i64, phase_ms: i64) -> Self {
+        Self::reset_at_phase_with_globals(span, now_ms, phase_ms, &[])
+    }
+
+    /// 同 [`Self::reset_at_phase`]，并建逐全局序列累加钟（`global_sequences`＝GLBS 时长表）。
+    /// 全局序列时间数组的构造期初值取 0（契约 5 累加式隐含；构造体清零与否未逐——
+    /// E-0302 第 57 轮未决 3 同类）；初相 `phase_ms`>0 时 time_g＝`phase_ms mod dur`
+    /// （诊断语义＝自 Reset 起已推进 `phase_ms` 毫秒）。
+    pub fn reset_at_phase_with_globals(
+        span: SequenceSpan,
+        now_ms: i64,
+        phase_ms: i64,
+        global_sequences: &[u32],
+    ) -> Self {
         let (frame, ended) = wrap_core(span, phase_ms, true);
+        let phase = phase_ms as i32;
         Self {
             span,
             t_abs_ms: i64::from(span.start_ms) + frame,
             last_ms: now_ms,
             ended,
+            global_durs: global_sequences.to_vec(),
+            global_times: global_sequences
+                .iter()
+                .map(|&dur| global_step(0, phase, dur))
+                .collect(),
         }
     }
 
     /// FUN_6f77a1e0 推进一帧（`now_ms`＝帧钟毫秒）。未绘制帧不调用＝不推进
-    /// （引擎经绘制路径推进）。
+    /// （引擎经绘制路径推进）。同一 delta 同步推进逐全局序列累加钟（`+0x54 bit0x80`
+    /// 支恒成立）。
     pub fn advance(&mut self, now_ms: i64) -> SeqSample {
         let delta_ms = now_ms - self.last_ms;
         self.last_ms = now_ms;
+        let delta = delta_ms as i32;
+        for (t, &dur) in self.global_times.iter_mut().zip(&self.global_durs) {
+            *t = global_step(*t, delta, dur);
+        }
         let t = (self.t_abs_ms - i64::from(self.span.start_ms)) + delta_ms;
         let (frame, ended) = wrap_core(self.span, t, true);
         self.t_abs_ms = i64::from(self.span.start_ms) + frame;
@@ -166,6 +210,17 @@ impl SeqClock {
             t_abs_ms: self.t_abs_ms,
             ended,
         }
+    }
+
+    /// GLBS 全局序列时长表（毫秒）。
+    pub fn global_sequences(&self) -> &[u32] {
+        &self.global_durs
+    }
+
+    /// 逐全局序列累加钟 time_g（与 [`Self::global_sequences`] 同序；喂采样上下文
+    /// [`crate::render::anima::SeqTime::global_times`]）。
+    pub fn global_times(&self) -> &[u32] {
+        &self.global_times
     }
 
     pub fn span(&self) -> SequenceSpan {

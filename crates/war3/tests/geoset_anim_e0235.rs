@@ -12,7 +12,9 @@ use std::path::Path;
 
 use war3::model::{GeosetAnimation, KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
 use war3::mpq::{crypt::CryptTable, Archive};
-use war3::render::{quantize_byte, visibility_byte, FRAME_BYTE_DEFAULT, GeosetAlphaTable, ModelMesh};
+use war3::render::{
+    quantize_byte, visibility_byte, GeosetAlphaTable, ModelMesh, FRAME_BYTE_DEFAULT,
+};
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -91,25 +93,29 @@ fn bg_exp_single_key_tracks_are_per_sequence() {
         Some(110_000.0 % 33_333.0),
         "循环序列帧内时间=真模"
     );
-    for t in [0.0, 10_001.0, 33_332.0] {
+    let none: &[u32] = &[];
+    for t in [0, 10_001, 33_332] {
         assert!(
-            mesh.geoset_alpha.hidden_parts(0, t).is_empty(),
+            mesh.geoset_alpha.hidden_parts(0, t, none).is_empty(),
             "Stand t={t}: 全部件可见"
         );
     }
-    for t in [0.0, 500.0, 33_332.0] {
+    for t in [0, 500, 33_332] {
         assert_eq!(
-            mesh.geoset_alpha.hidden_parts(1, t),
+            mesh.geoset_alpha.hidden_parts(1, t, none),
             vec![1, 2, 15, 16, 17],
             "Stand Alternate 帧内 t={t}: 五件隐藏"
         );
     }
     // 穹顶 gs[14] 无 GEOA 记录=恒可见（两序列）。
-    assert!(mesh.geoset_alpha.visible(14, 0, 0.0));
-    assert!(mesh.geoset_alpha.visible(14, 1, 0.0));
+    assert!(mesh.geoset_alpha.visible(14, 0, 0, none));
+    assert!(mesh.geoset_alpha.visible(14, 1, 0, none));
     // 仅颜色（flags=0x2）无 KGAO 的三件=恒可见。
     for g in [6usize, 12, 13] {
-        assert!(mesh.geoset_alpha.visible(g, 1, 0.0), "gs[{g}] 仅色 GEOA");
+        assert!(
+            mesh.geoset_alpha.visible(g, 1, 0, none),
+            "gs[{g}] 仅色 GEOA"
+        );
     }
 }
 
@@ -130,20 +136,24 @@ fn corner_topleft_seqs0_visible_set() {
     );
     let mesh = ModelMesh::build(&model);
     assert_eq!(mesh.parts.len(), 79);
-    let visible = |seq: usize, t: f32| -> Vec<usize> {
+    let none: &[u32] = &[];
+    let visible = |seq: usize, t: i64| -> Vec<usize> {
         (0..79)
-            .filter(|&i| mesh.geoset_alpha.visible(i, seq, t))
+            .filter(|&i| mesh.geoset_alpha.visible(i, seq, t, none))
             .collect()
     };
-    for t in [0.0, 1.0, 666.0, 5_000.0] {
+    for t in [0, 1, 666, 5_000] {
         assert_eq!(visible(0, t), (0..7).collect::<Vec<_>>(), "Death t={t}");
     }
-    assert_eq!(mesh.geoset_alpha.hidden_parts(0, 0.0).len(), 72);
+    assert_eq!(mesh.geoset_alpha.hidden_parts(0, 0, none).len(), 72);
     // 非循环序列钳尾：帧内时间不越区间长。
-    assert_eq!(mesh.geoset_alpha.sequence_frame_time(0, 5_000.0), Some(667.0));
+    assert_eq!(
+        mesh.geoset_alpha.sequence_frame_time(0, 5_000.0),
+        Some(667.0)
+    );
     // 序列 5=MainMenu Stand：TopLeft 可见集与 Death 同。
     assert_eq!(model.sequences[5].name, "MainMenu Stand");
-    assert_eq!(visible(5, 0.0), (0..7).collect::<Vec<_>>());
+    assert_eq!(visible(5, 0), (0..7).collect::<Vec<_>>());
 }
 
 /// TopRight 角层（生效档 War3Patch.mpq）：SEQS[0]=Death 下 11 件可见；
@@ -157,18 +167,19 @@ fn corner_topright_seqs0_visible_set() {
     assert_eq!(model.sequences[0].name, "Death");
     let mesh = ModelMesh::build(&model);
     assert_eq!(mesh.parts.len(), 57);
-    let visible = |seq: usize, t: f32| -> Vec<usize> {
+    let none: &[u32] = &[];
+    let visible = |seq: usize, t: i64| -> Vec<usize> {
         (0..57)
-            .filter(|&i| mesh.geoset_alpha.visible(i, seq, t))
+            .filter(|&i| mesh.geoset_alpha.visible(i, seq, t, none))
             .collect()
     };
     let death = vec![0, 1, 9, 10, 11, 12, 13, 20, 21, 22, 23];
-    assert_eq!(visible(0, 0.0), death, "Death 态可见集");
+    assert_eq!(visible(0, 0), death, "Death 态可见集");
     let mut mm = death.clone();
     mm.extend([2, 3, 4, 5, 6, 8]);
     mm.sort_unstable();
     assert_eq!(model.sequences[5].name, "MainMenu Stand");
-    assert_eq!(visible(5, 0.0), mm, "MainMenu Stand 态可见集");
+    assert_eq!(visible(5, 0), mm, "MainMenu Stand 态可见集");
 }
 
 fn seq(name: &str, interval: (u32, u32), non_looping: u32) -> Sequence {
@@ -208,10 +219,7 @@ fn anim(geoset_id: u32, static_alpha: f32, track: Option<KeyTrackF32>) -> Geoset
 #[test]
 fn synthetic_sequence_scoped_alpha() {
     let mut model = MdlxModel::default();
-    model.sequences = vec![
-        seq("Loop", (0, 1_000), 0),
-        seq("Once", (2_000, 3_000), 1),
-    ];
+    model.sequences = vec![seq("Loop", (0, 1_000), 0), seq("Once", (2_000, 3_000), 1)];
     model.global_sequences = vec![600];
     let keys = |line_type: u32, gseq: u32, ks: Vec<KeyFrameF32>| KeyTrackF32 {
         line_type,
@@ -244,15 +252,19 @@ fn synthetic_sequence_scoped_alpha() {
         // gs3：全局序列轨（GLBS[0]=600）：键 0:0 / 300:1，时间取模。
         anim(3, 1.0, Some(keys(0, 0, vec![key(0, 0.0), key(300, 1.0)]))),
         // gs4：键只落在 Once 序列外（3100）⇒ 两序列内均无键=默认可见。
+        anim(4, 1.0, Some(keys(0, 0xffff_ffff, vec![key(3_100, 0.0)]))),
+        // gs7：静态 alpha=0，键只落在两序列外（3100）⇒ 域内无键取缺省 1.0（非静态值）。
+        anim(7, 0.0, Some(keys(0, 0xffff_ffff, vec![key(3_100, 0.0)]))),
+        // gs8：线性，键 100:1 / 500:0（Loop 内末键后回绕首键、首键前外推）。
         anim(
-            4,
+            8,
             1.0,
-            Some(keys(0, 0xffff_ffff, vec![key(3_100, 0.0)])),
+            Some(keys(1, 0xffff_ffff, vec![key(100, 1.0), key(500, 0.0)])),
         ),
     ];
     // gs5：无 GEOA 记录。
-    let table = GeosetAlphaTable::build(&model, &[0, 1, 2, 3, 4, 5]);
-    assert_eq!(table.len(), 6);
+    let table = GeosetAlphaTable::build(&model, &[0, 1, 2, 3, 4, 5, 7, 8]);
+    assert_eq!(table.len(), 8);
 
     // 色基 RGB（E-0303 运行期注记消费）：flags&0x2 色记录形=逐分量量化；
     // 无色记录/无 GEOA=缺省恒等白。
@@ -279,33 +291,58 @@ fn synthetic_sequence_scoped_alpha() {
 
     // Loop 序列 [0,1000)：帧内时间=真模。
     assert_eq!(table.sequence_frame_time(0, 1_500.0), Some(500.0));
+    let none: &[u32] = &[];
     // gs0（hold）：帧A=时刻≤t 的末帧——t<500 取键(0)=0 隐藏；t=500 取
     // 键(500) 自身值=1 可见（键时刻边界=该键，非前一帧）。
-    assert!(!table.visible(0, 0, 250.0));
-    assert!(table.visible(0, 0, 500.0));
-    assert!(!table.visible(0, 0, 1_250.0), "真模回绕帧内 t=250 ⇒ 隐藏");
+    assert!(!table.visible(0, 0, 250, none));
+    assert!(table.visible(0, 0, 500, none));
+    assert!(
+        !table.visible(0, 0, 1_250, none),
+        "真模回绕帧内 t=250 ⇒ 隐藏"
+    );
     // gs1（线性）：t=250 ⇒ 0.5 ⇒ 字节 127；t=125 ⇒ 0.25 ⇒ 63。
-    assert_eq!(table.byte_at(1, 0, 250.0), Some(127));
-    assert_eq!(table.byte_at(1, 0, 125.0), Some(63));
-    assert_eq!(table.byte_at(1, 0, 0.0), Some(0));
+    assert_eq!(table.byte_at(1, 0, 250, none), Some(127));
+    assert_eq!(table.byte_at(1, 0, 125, none), Some(63));
+    assert_eq!(table.byte_at(1, 0, 0, none), Some(0));
     // Once 序列 [2000,3000) 非循环：键 2000:0 ⇒ 恒隐藏；帧内时间钳尾。
-    assert!(!table.visible(0, 1, 0.0));
-    assert!(!table.visible(0, 1, 999.0));
+    assert!(!table.visible(0, 1, 0, none));
+    assert!(!table.visible(0, 1, 999, none));
     assert_eq!(table.sequence_frame_time(1, 9_999.0), Some(1_000.0));
     // gs2：静态 0=恒隐藏；gs4：序列内无键=默认可见；gs5：无记录。
-    assert!(!table.visible(2, 0, 0.0));
-    assert!(table.visible(4, 0, 0.0));
-    assert!(table.visible(4, 1, 0.0));
-    assert!(table.visible(5, 0, 0.0));
-    assert_eq!(table.alpha_at(5, 0, 0.0), None, "无 alpha 源");
-    // gs3：全局序列轨（GLBS[0]=600，hold）——时间取模与序列无关：
-    // t mod 600 <300 取键(0)=0 隐藏；≥300 保持键(300)=1 可见。
-    assert!(!table.visible(3, 0, 100.0));
-    assert!(table.visible(3, 0, 350.0));
-    assert!(!table.visible(3, 1, 700.0), "700 mod 600=100 ⇒ 隐藏");
-    assert!(table.visible(3, 0, 950.0), "950 mod 600=350 ⇒ 可见");
+    assert!(!table.visible(2, 0, 0, none));
+    assert!(table.visible(4, 0, 0, none));
+    assert!(table.visible(4, 1, 0, none));
+    assert!(table.visible(5, 0, 0, none));
+    assert_eq!(table.alpha_at(5, 0, 0, none), None, "无 alpha 源");
+    // gs3：全局序列轨（GLBS[0]=600，hold）——采样时刻＝累加钟 time_g（与序列、
+    // 帧内时间无关）：time_g<300 取键(0)=0 隐藏；≥300 保持键(300)=1 可见。
+    assert!(!table.visible(3, 0, 0, &[100]));
+    assert!(table.visible(3, 0, 0, &[350]));
+    assert!(
+        !table.visible(3, 1, 0, &[100]),
+        "time_g=100 ⇒ 隐藏（与序列无关）"
+    );
+    assert!(table.visible(3, 0, 0, &[350]), "time_g=350 ⇒ 可见");
+    // E-0302 第 57 轮契约 3／5（2026-11-27 菜单第 58 轮刀②）。表内部件下标＝part_geosets
+    // 位（gs7→6、gs8→7）。
+    // gs7：静态 alpha=0 但轨的键（3100）落在两序列外 ⇒ 域内无键取缺省 **1.0**
+    //（非静态值）⇒ 可见。
+    assert_eq!(
+        table.alpha_at(6, 0, 0, none),
+        Some(war3::render::geoset_anim::KGAO_SAMPLE_DEFAULT)
+    );
+    assert!(
+        table.visible(6, 0, 0, none),
+        "域内无键=缺省 1.0，不是 GEOA 静态 0"
+    );
+    assert!(table.visible(6, 1, 0, none));
+    // gs8（线性，键 100:1／500:0，Loop 长 1000）：末键后回绕首键——t=667：
+    // a=键(500)、b=键(100)、跨度=100−500+1000=600、分母=167 ⇒ 0.2783 ⇒ 字节 70
+    //（旧尾保持读法=0）；首键前外推——t=0：分母=0−100=−100 ⇒ −0.1667 ⇒ 钳 0。
+    assert_eq!(table.byte_at(7, 0, 667, none), Some(70));
+    assert_eq!(table.byte_at(7, 0, 0, none), Some(0));
+    assert_eq!(table.byte_at(7, 0, 300, none), Some(127), "段内线性 0.5");
 }
-
 
 /// E-0303 消费刀语料锚（2026-11-25 第 46 轮写码窗，零桥真档普查转永久锚）：
 /// 菜单 8 模型 GEOA 全记录 **KGAC 零轨**（b7a0 无轨不写 ⇒ 色基全部件=
@@ -318,42 +355,58 @@ fn menu_corpus_kgac_zero_anchor() {
         (
             "war3.mpq",
             "UI\\Glues\\MainMenu\\MainMenu3d\\MainMenu3d.mdx",
-            2_142_419, 12, 7,
+            2_142_419,
+            12,
+            7,
         ),
         (
             "War3x.mpq",
             "UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
-            798_240, 8, 3,
+            798_240,
+            8,
+            3,
         ),
         (
             "War3x.mpq",
             "UI\\Glues\\SpriteLayers\\TopLeftPanel.mdx",
-            344_228, 67, 1,
+            344_228,
+            67,
+            1,
         ),
         (
             "War3x.mpq",
             "UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
-            360_016, 73, 1,
+            360_016,
+            73,
+            1,
         ),
         (
             "War3x.mpq",
             "UI\\Glues\\SpriteLayers\\TopRightPanel.mdx",
-            319_376, 43, 1,
+            319_376,
+            43,
+            1,
         ),
         (
             "War3Patch.mpq",
             "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
-            339_976, 51, 1,
+            339_976,
+            51,
+            1,
         ),
         (
             "war3.mpq",
             "UI\\Glues\\MainMenu\\WarCraftIIILogo\\WarCraftIIILogo.mdx",
-            1_820, 0, 0,
+            1_820,
+            0,
+            0,
         ),
         (
             "War3x.mpq",
             "UI\\Glues\\MainMenu\\WarCraftIIILogo_exp\\WarCraftIIILogo_exp.mdx",
-            1_820, 0, 0,
+            1_820,
+            0,
+            0,
         ),
     ];
     let is_white = |c: &[f32; 3]| c.iter().all(|&v| (v - 1.0).abs() < 1e-4);
@@ -421,7 +474,7 @@ fn menu_corpus_kgac_zero_anchor() {
     assert_eq!(FRAME_BYTE_DEFAULT, 255);
     let table = GeosetAlphaTable::default();
     assert!(
-        table.visible(0, 0, 0.0),
+        table.visible(0, 0, 0, &[]),
         "无源部件=FRAME_BYTE_DEFAULT 255 恒可见"
     );
     for v in [0.0f32, 0.25, 0.5, 1.0] {

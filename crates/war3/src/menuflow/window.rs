@@ -156,13 +156,20 @@ impl Model3dState {
         offset_ms: i64,
         prev: Option<crate::render::SeqClock>,
     ) -> Self {
+        // 序列钟随模型建：含逐全局序列累加钟（E-0302 第 57 轮契约 5——GLBS 时长表
+        // 取自渲染器的 GEOA 表）。
         let clock = renderer.sequence_span().map(|span| match prev {
             Some(c) if c.span() == span => c,
-            _ => crate::render::SeqClock::reset_at_phase(span, i64::from(now_ms), offset_ms),
+            _ => crate::render::SeqClock::reset_at_phase_with_globals(
+                span,
+                i64::from(now_ms),
+                offset_ms,
+                renderer.global_sequences(),
+            ),
         });
         if renderer.has_skeleton() {
             match &clock {
-                Some(c) => renderer.render_animated_in_sequence(c.frame_ms() as f32),
+                Some(c) => renderer.render_animated_in_sequence(c.frame_ms(), c.global_times()),
                 None => renderer.render_animated(0.0),
             }
         }
@@ -175,30 +182,32 @@ impl Model3dState {
         }
     }
 
-    /// 本帧动画时刻（E-0302）＝`(帧内时间, 区间起点＋帧内时间)`：有序列钟=推进
-    /// 一帧；无 SEQS=旧裸时间承载（二者同值）。
-    fn advance_anim(&mut self, now_ms: u32, offset_ms: f32) -> (f32, f32) {
+    /// 本帧动画时刻（E-0302）＝`(帧内时间, 区间起点＋帧内时间)`（整数毫秒）：有序列
+    /// 钟=推进一帧（同一 delta 同步推进全局序列累加钟）；无 SEQS=旧裸时间承载
+    /// （二者同值）。
+    fn advance_anim(&mut self, now_ms: u32, offset_ms: f32) -> (i64, i64) {
         match &mut self.clock {
             Some(c) => {
                 let s = c.advance(i64::from(now_ms));
-                (s.frame_ms as f32, s.t_abs_ms as f32)
+                (s.frame_ms, s.t_abs_ms)
             }
             None => {
                 let t = now_ms as f32 + offset_ms;
-                (t, t)
+                (t as i64, t as i64)
             }
         }
     }
 
     /// 按本帧时刻推进渲染器动画（无骨架不写——沿构造期同门）。
-    fn render_animated(&mut self, t: f32) {
+    fn render_animated(&mut self, frame_ms: i64) {
         if !self.renderer.has_skeleton() {
             return;
         }
-        if self.clock.is_some() {
-            self.renderer.render_animated_in_sequence(t);
+        if let Some(c) = &self.clock {
+            self.renderer
+                .render_animated_in_sequence(frame_ms, c.global_times());
         } else {
-            self.renderer.render_animated(t);
+            self.renderer.render_animated(frame_ms as f32);
         }
     }
 }
@@ -484,7 +493,7 @@ impl MenuApp {
                     depth,
                     now_ms,
                     self.time_offset_ms,
-                    self.model3d.as_ref().and_then(|st| st.clock),
+                    self.model3d.as_ref().and_then(|st| st.clock.clone()),
                 ));
             }
             // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
@@ -492,7 +501,10 @@ impl MenuApp {
                 // 动画时刻（E-0302 时钟契约）：序列钟推进一帧——`(帧内时间,
                 // 区间起点＋帧内时间)`；首帧 dt=0，`--time-offset`=序列钟初相。
                 // 相机键轨与骨架轨吃同一绝对轴时刻，采样时刻恒在 SEQS[0] 内
-                // （菜单态恒 Stand，E-0302 事实④）；无 SEQS 的模型走旧裸时间承载。
+                // （菜单态恒 Stand，E-0302 事实④）；骨架轨经 E-0302 第 57 轮采样核
+                // （逐序列键范围＋全局序列累加钟，同帧 delta 同步推进），相机键轨
+                // 沿旧整轨采样（TRS 记录采样路未做执行对拍）；无 SEQS 的模型走旧裸
+                // 时间承载。
                 let (t, t_abs) = st.advance_anim(now_ms, self.time_offset_ms as f32);
                 // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
                 // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
@@ -505,9 +517,10 @@ impl MenuApp {
                 // 随 w42 收口作废）。
                 if let Some(cam_node) = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
                 {
-                    let (cam, _face) = crate::render::SceneCamera::animated_from(cam_node, t_abs);
+                    let (cam, _face) =
+                        crate::render::SceneCamera::animated_from(cam_node, t_abs as f32);
                     st.renderer.set_camera(&cam);
-                    bg_cam_diag = Some((t, cam.eye, cam.at, cam.fov, cam.near, cam.far));
+                    bg_cam_diag = Some((t as f32, cam.eye, cam.at, cam.fov, cam.near, cam.far));
                 }
                 st.render_animated(t);
                 let dv = st
@@ -527,8 +540,11 @@ impl MenuApp {
                     .any(|((_, st), _)| st.format != fmt || st.extent != extent);
             if need_rebuild {
                 // 重建前的序列钟（层序与区间不变即沿用——重配不重置动画）。
-                let prev_clocks: Vec<Option<crate::render::SeqClock>> =
-                    self.corner3d.iter().map(|(_, st)| st.clock).collect();
+                let prev_clocks: Vec<Option<crate::render::SeqClock>> = self
+                    .corner3d
+                    .iter()
+                    .map(|(_, st)| st.clock.clone())
+                    .collect();
                 self.corner3d.clear();
                 for (cm_index, cm) in self.menu.corner_models.iter().enumerate() {
                     // 角层=b_band 层正交路（E-0233① 收口：band 帧矩形=
@@ -592,7 +608,7 @@ impl MenuApp {
                             depth,
                             now_ms,
                             self.time_offset_ms,
-                            prev_clocks.get(cm_index).copied().flatten(),
+                            prev_clocks.get(cm_index).cloned().flatten(),
                         ),
                     ));
                 }

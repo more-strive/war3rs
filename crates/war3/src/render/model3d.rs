@@ -686,9 +686,12 @@ pub struct Model3dRenderer {
     /// [`Self::render`] 逐帧门控单一源——E-0235 刀8+E-0276 ②+E-0235 ㉗+
     /// E-0274 ③④+E-0302）。
     geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
-    /// 动画钟（毫秒；[`Self::render_animated`] 写入，GEOA 门控的采样时刻；
-    /// 未推进=0）。
-    anim_t_ms: f32,
+    /// 动画钟（帧内毫秒；[`Self::render_animated`]／
+    /// [`Self::render_animated_in_sequence`] 写入，GEOA 门控的采样时刻；未推进=0）。
+    anim_frame_ms: i64,
+    /// 上一帧的逐全局序列累加钟 time_g（与 `anim_frame_ms` 同帧；GEOA 门 prev/next
+    /// 比较用；未推进=空）。
+    anim_globals: Vec<u32>,
     /// 活动序列下标（E-0302 事实①②③：装载不选，态字节清零=SEQS[0]；
     /// 菜单路径无序列切换站）。
     active_sequence: usize,
@@ -1106,7 +1109,7 @@ impl Model3dRenderer {
                 let alpha = if menu_materials {
                     frame_alpha(
                         part.menu_material.layer_alpha,
-                        mesh.geoset_alpha.byte_at(i, 0, 0.0),
+                        mesh.geoset_alpha.byte_at(i, 0, 0, &[]),
                     )
                 } else {
                     1.0
@@ -1235,9 +1238,16 @@ impl Model3dRenderer {
             instance_capacity,
             instance_binds,
             geoset_alpha: mesh.geoset_alpha.clone(),
-            anim_t_ms: 0.0,
+            anim_frame_ms: 0,
+            anim_globals: Vec::new(),
             active_sequence: 0,
         }
+    }
+
+    /// GLBS 全局序列时长表（调用方 [`crate::render::SeqClock::reset_at_phase_with_globals`]
+    /// 的构造输入）。
+    pub fn global_sequences(&self) -> &[u32] {
+        self.geoset_alpha.global_sequences()
     }
 
     /// 刀10+E-0260 ②消费+E-0276 事实④组合升级：时刻 T（序列毫秒域）姿态
@@ -1252,19 +1262,36 @@ impl Model3dRenderer {
     /// ×0.3333333f32/≥4 员累加÷N〕→逐顶点 GNDX u8 直索引选条目→
     /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
-        self.animate(t_ms, None);
+        // 旧承载的 GEOA 全局轨：按「帧内时间 mod GLBS 时长」取 time_g（与旧整轨骨架
+        // 采样同一口径；菜单路径走累加钟，见 render_animated_in_sequence）。
+        let frame_t = t_ms as i64;
+        let globals: Vec<u32> = self
+            .geoset_alpha
+            .global_sequences()
+            .iter()
+            .map(|&dur| {
+                if dur == 0 {
+                    0
+                } else {
+                    frame_t.rem_euclid(i64::from(dur)) as u32
+                }
+            })
+            .collect();
+        self.animate(frame_t, None, &globals);
     }
 
-    /// 菜单背景／角层路径的动画推进（E-0302 时钟契约）：`frame_ms`=SEQS[0]
-    /// **帧内时间**（毫秒；由调用方 [`crate::render::SeqClock`] 按循环真模回绕／
-    /// 非循环钳尾产出）。骨架求值时刻＝「区间起点＋帧内时间」（绝对轴）——采样
-    /// 时刻恒在 SEQS[0] 内；GEOA 门沿帧内时间采样。模型无 SEQS＝退回
-    /// [`Self::render_animated`] 的旧承载。
-    pub fn render_animated_in_sequence(&mut self, frame_ms: f32) {
+    /// 菜单背景／角层路径的动画推进（E-0302 时钟契约＋第 57 轮落码契约 1／2／5／8）：
+    /// `frame_ms`=SEQS[0] **帧内时间**（毫秒；由调用方 [`crate::render::SeqClock`] 按
+    /// 循环真模回绕／非循环钳尾产出）；`global_times`＝该钟的逐全局序列累加钟
+    /// time_g（[`crate::render::SeqClock::global_times`]）。骨架求值走
+    /// [`crate::render::anima::Skeleton::evaluate_in_sequence`]（采样时刻＝「区间起点＋
+    /// 帧内时间」绝对轴，恒在 SEQS[0] 内）；GEOA 门沿同一上下文采样。模型无 SEQS＝
+    /// 退回 [`Self::render_animated`] 的旧承载。
+    pub fn render_animated_in_sequence(&mut self, frame_ms: i64, global_times: &[u32]) {
         let eval_t = self
             .sequence_span()
-            .map(|span| span.start_ms as f32 + frame_ms);
-        self.animate(frame_ms, eval_t);
+            .map(|span| i64::from(span.start_ms) + frame_ms);
+        self.animate(frame_ms, eval_t, global_times);
     }
 
     /// 活动序列（SEQS[0]，E-0302 事实①②③）的区间与循环位——调用方序列钟的
@@ -1273,17 +1300,23 @@ impl Model3dRenderer {
         self.geoset_alpha.sequence_span(self.active_sequence)
     }
 
-    /// 动画钟落账＋蒙皮写回共体：`frame_t`=GEOA 门采样时刻（帧内时间域）；
-    /// `eval_t`=骨架求值时刻（Some=菜单路径「区间起点＋帧内时间」；None=旧承载
-    /// `frame_t mod period_ms`）。
-    fn animate(&mut self, frame_t: f32, eval_t: Option<f32>) {
+    /// 动画钟落账＋蒙皮写回共体：`frame_t`=GEOA 门采样时刻（帧内时间域，毫秒）；
+    /// `eval_t`=骨架求值时刻（Some=菜单路径「区间起点＋帧内时间」绝对轴，走
+    /// E-0302 采样核；None=旧承载 `frame_t mod period_ms` 整轨采样）；`globals`＝
+    /// 本帧逐全局序列累加钟。
+    fn animate(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
         if let Some(layer_alpha) = &self.menu_layer_alpha {
             for (i, &layer) in layer_alpha.iter().enumerate() {
-                let prev = self
+                let prev = self.geoset_alpha.byte_at(
+                    i,
+                    self.active_sequence,
+                    self.anim_frame_ms,
+                    &self.anim_globals,
+                );
+                let next = self
                     .geoset_alpha
-                    .byte_at(i, self.active_sequence, self.anim_t_ms);
-                let next = self.geoset_alpha.byte_at(i, self.active_sequence, frame_t);
+                    .byte_at(i, self.active_sequence, frame_t, globals);
                 if prev != next {
                     self.queue.write_buffer(
                         &self.part_colors[i],
@@ -1293,19 +1326,24 @@ impl Model3dRenderer {
                 }
             }
         }
-        self.anim_t_ms = frame_t;
+        self.anim_frame_ms = frame_t;
+        self.anim_globals = globals.to_vec();
         let Some(sk) = &self.skeleton else { return };
         if self.vertex_nodes.node_of_vertex.is_empty() {
             return;
         }
-        let t = match eval_t {
-            Some(t) => t,
+        let world = match eval_t {
+            Some(t) => sk.evaluate_in_sequence(&crate::render::anima::SeqTime {
+                seq: self.active_sequence,
+                t_abs: t,
+                global_durs: sk.global_sequences(),
+                global_times: globals,
+            }),
             None => {
                 let period = sk.period_ms.max(1) as f32;
-                frame_t.rem_euclid(period)
+                sk.evaluate((frame_t as f32).rem_euclid(period))
             }
         };
-        let world = sk.evaluate(t);
         // 调色板带（逐消费几何集，单一源 [`anima::build_palette_band`]：
         // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合。
         // 2026-11-21 回滚注记：PIVT 枢轴补偿试验已撤——角层语料证伪
@@ -1420,9 +1458,12 @@ impl Model3dRenderer {
         // 动画钟求值；字节 0 的部件整体跳过（不进绘制集）。
         let hidden: Vec<bool> = (0..self.part_ranges.len())
             .map(|i| {
-                !self
-                    .geoset_alpha
-                    .visible(i, self.active_sequence, self.anim_t_ms)
+                !self.geoset_alpha.visible(
+                    i,
+                    self.active_sequence,
+                    self.anim_frame_ms,
+                    &self.anim_globals,
+                )
             })
             .collect();
         for (i, ((range, bind), &pipeline)) in self
@@ -1648,7 +1689,7 @@ impl Model3dRenderer {
     /// 当前动画钟下被 GEOA 门挡掉的部件下标表（审计面；活动序列=SEQS[0]）。
     pub fn geoset_hidden_parts(&self) -> Vec<usize> {
         self.geoset_alpha
-            .hidden_parts(self.active_sequence, self.anim_t_ms)
+            .hidden_parts(self.active_sequence, self.anim_frame_ms, &self.anim_globals)
     }
 
     /// 部件纹理槽表（Some(s) 须 s < [`Self::texture_payload_count`]——

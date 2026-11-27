@@ -338,14 +338,15 @@ fn menu_bg_material_table_anchor() {
     // 我方可见度求值：Stand 相位 18 件全可见；Stand Alternate 下带 KGAO 轨的 5 件隐藏。
     let part_geosets: Vec<u32> = (0..18).collect();
     let tbl = GeosetAlphaTable::build(&m, &part_geosets);
+    let none: &[u32] = &[];
     for &t in &[0.0f32, 15.0, 5000.0, 30000.0] {
-        let hidden = tbl.hidden_parts(0, t);
+        let hidden = tbl.hidden_parts(0, t as i64, none);
         assert!(
             hidden.is_empty(),
             "Stand t={t} 我方隐藏件={hidden:?}（应为空）"
         );
     }
-    let hidden_alt = tbl.hidden_parts(1, 0.0);
+    let hidden_alt = tbl.hidden_parts(1, 0, none);
     assert_eq!(hidden_alt, [1, 2, 15, 16, 17], "Stand Alternate 隐藏件");
     println!("our-eval: Stand t=0/15/5000/30000 hidden=[] ; Stand Alternate hidden={hidden_alt:?}");
 }
