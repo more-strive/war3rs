@@ -621,8 +621,8 @@ impl Skeleton {
         self.nodes.len()
     }
 
-    /// 逐带 PIVT 枢轴（消费面=[`build_palette_band_pivoted`]——枢轴补偿
-    /// 的成员枢轴源）。
+    /// 逐带 PIVT 枢轴（消费面＝菜单路径骨调色板 [`build_bone_palette_band`]——引擎式
+    /// `T(−P)·W` 的成员枢轴源；[`build_palette_band_pivoted`]＝回滚试验式的审计面）。
     pub fn pivots(&self) -> &[[f32; 3]] {
         &self.pivots
     }
@@ -916,12 +916,13 @@ pub fn build_palette_band(members: &[Vec<usize>], world: &[Xform]) -> Vec<Palett
         .collect()
 }
 
-/// **PIVT 枢轴补偿条目**（2026-11-20 消费刀·用户定谳「部分格子没有缩放」
-/// ——带动画节点绕世界原点而非枢轴做 R/S 的修复面）：`T(p)·W·T(−p)`
-/// 矩阵代数上仅改平移项 `t' = t + p − R·p`（基向量列不变；W=节点世界
-/// 变换）。恒等节点补偿零效应（静置相位不动）；**施加序未证沿留**
-/// （E-0235 al ㉕「PIVT 消费未逐」——T·R·S 序/枢轴式形态=工程承载，
-/// 原版调色板写方体级证据待补录）。
+/// **PIVT 枢轴补偿条目——2026-11-20 回滚的试验式，非引擎式**（原注：用户定谳「部分格子
+/// 没有缩放」的修复面；`T(p)·W·T(−p)` 矩阵代数上仅改平移项 `t' = t + p − R·p`）。
+/// **2026-11-27 定谳（E-0302 第 57 轮事实⑬、勘正候选）**：引擎式＝局部位移含枢轴差
+/// `t + P本 − P父`（[`sampler::Skeleton::evaluate_in_sequence`]）＋骨调色板 `T(−P)·W`
+/// （[`bone_palette_entry`]，平移 `t − R·p`，比本式少一项 `+p`；对无枢轴的 W 单层式
+/// 链式不等价）。本函数族只余审计套件（`model_hole_audit`／`model_coverage_audit`）作
+/// 对照量，**不在任何渲染路径上**。
 fn pivot_compensate(mut e: PaletteEntry, p: [f32; 3]) -> PaletteEntry {
     // R·p（基向量列 0..2 内存序：e[0..3]/e[3..6]/e[6..9]）。
     let rp = [
@@ -935,8 +936,8 @@ fn pivot_compensate(mut e: PaletteEntry, p: [f32; 3]) -> PaletteEntry {
     e
 }
 
-/// 带枢轴补偿的组条目（成员先各自补偿再进等权平均——与原版
-/// 「平均调色板条目」语义同形：E-0276 事实④组合面之上叠补偿）。
+/// 回滚试验式的组条目（成员先各自套 [`pivot_compensate`] 再进等权平均）——**非引擎式**，
+/// 仅审计套件作对照量；引擎式＝[`build_bone_palette_band`]。
 pub fn palette_entry_for_group_pivoted(
     members: &[usize],
     world: &[Xform],
@@ -985,8 +986,9 @@ pub fn palette_entry_for_group_pivoted(
     }
 }
 
-/// 带枢轴补偿的调色板带（消费面=model3d::render_animated 菜单模型路径
-/// +entity_render 蒙皮路径；pivots=逐带枢轴〔`Skeleton::pivots`〕）。
+/// 回滚试验式的调色板带——**非引擎式、不在渲染路径上**（仅审计套件对照量；
+/// 2026-11-21 已撤出 model3d／entity_render，引擎式落码见 [`build_bone_palette_band`]；
+/// pivots=逐带枢轴〔`Skeleton::pivots`〕）。
 pub fn build_palette_band_pivoted(
     members: &[Vec<usize>],
     world: &[Xform],

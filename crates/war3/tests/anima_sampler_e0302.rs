@@ -3,9 +3,9 @@
 //! 证据契约＝`docs/evidence/e0302.md`「落码契约（第 57 轮修订）」1–8。验收输入/预期全部取自在档摘要
 //! （引擎真实字节执行读数），本套件只做产品对拍：
 //! - 刀①（`b1_*`，契约 4 四元数分量序）：`e0302-sampler-emu.txt` E 节、`e0302-corner-death-pose.txt` B／I 节。
-//! - 刀②a（`b2_*`，契约 1／2／5／8 采样核＋全局钟）：`e0302-sampler-emu.txt` B 节帧范围例＋F 节 29 条
-//!   （出参 float32 位型、槽 (帧 a,帧 b,分母)）；语料＝`e0302-corner-death-pose.txt` B／D／E／F 节。
-//! - 刀②b（契约 3 标量族）：sampler-emu F 节标量 16 条经同一采样体（`sample_scalar`）。
+//! - 刀②（`b2_*`，契约 1／2／3／5／8 采样核＋全局钟＋标量族）：`e0302-sampler-emu.txt` B 节帧范围例＋
+//!   F 节 29 条（出参 float32 位型、槽 (帧 a,帧 b,分母)）；语料＝`e0302-corner-death-pose.txt` B／D／E／F 节
+//!   （探针 A–H 节口径＝不含 PIVT 的 FK——对拍时模型枢轴清零，见 [`without_pivots`]）。
 //! - 刀③（`b3_*`，契约 6／7 枢轴式）：`e0302-pivot-trs-emu.txt` E／F 节；语料＝`e0302-corner-death-pose.txt` I 节。
 //!
 //! 口径：产品 Xform＝列主序 4×4 列向量约定；引擎矩阵＝12 浮点行主序 3×4 行向量约定（互为转置）——两者的
@@ -15,12 +15,12 @@
 
 use std::path::Path;
 
-use war3::model::{KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
+use war3::model::{BoneNode, GenObject, KeyFrameF32, KeyTrackF32, MdlxModel, Sequence};
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::anima::{
-    build_bone_palette_band, build_palette_band, eval_quat, eval_vec3, frame_ranges, locate, mul,
-    palette_transform_vertex, resolve_vertex_nodes, sample_scalar, trs_local, PaletteEntry,
-    SeqTime, Skeleton, TrackRange, VertexNodeMap, Xform, IDENTITY,
+    bone_palette_entry, build_bone_palette_band, build_palette_band, eval_quat, eval_vec3,
+    frame_ranges, locate, mul, palette_transform_vertex, resolve_vertex_nodes, sample_scalar,
+    trs_local, PaletteEntry, SeqTime, Skeleton, TrackRange, VertexNodeMap, Xform, IDENTITY,
 };
 use war3::render::model3d::ModelMesh;
 use war3::render::{SeqClock, SequenceSpan};
@@ -51,6 +51,17 @@ const TOPRIGHT: (&str, &str, usize) = (
     "War3Patch.mpq",
     "UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
     339_976,
+);
+/// Logo 两档（单节点、无骨组；Birth [0,500] 非循环）。
+const LOGO: (&str, &str, usize) = (
+    "war3.mpq",
+    "UI\\Glues\\MainMenu\\WarCraftIIILogo\\WarCraftIIILogo.mdx",
+    1_820,
+);
+const LOGO_EXP: (&str, &str, usize) = (
+    "War3x.mpq",
+    "UI\\Glues\\MainMenu\\WarCraftIIILogo_exp\\WarCraftIIILogo_exp.mdx",
+    1_820,
 );
 
 fn extract((archive, inner, bytes): (&str, &str, usize)) -> Option<MdlxModel> {
@@ -114,7 +125,6 @@ fn near(got: f32, want: f32, tol: f32) -> bool {
 }
 
 /// 合成序列记录（刀③节的合成骨模型用）。
-#[allow(dead_code)] // 刀②提交时仅刀③节使用；刀③入库时去掉本属性。
 fn seq(name: &str, interval: (u32, u32), looping: bool) -> Sequence {
     Sequence {
         name: name.into(),
@@ -294,6 +304,13 @@ fn permuted_quats(mut m: MdlxModel) -> MdlxModel {
             fix(k);
         }
     }
+    m
+}
+
+/// 姿态探针 A–H 节口径＝不含 PIVT 的 FK（枢轴只在 I 节）：对拍这些节的登记读数时把模型枢轴清零
+/// （`evaluate_in_sequence` 自刀③起恒含枢轴差——枢轴全零时与无枢轴 FK 等价）。
+fn without_pivots(mut m: MdlxModel) -> MdlxModel {
+    m.pivots = vec![[0.0; 3]; m.pivots.len()];
     m
 }
 
@@ -1000,7 +1017,7 @@ fn b2_exp_engine_sampling_vs_legacy_whole_track() {
     let Some(m) = extract(EXP) else {
         return;
     };
-    let r = rig(&m);
+    let r = rig(&without_pivots(m));
     assert_eq!(r.mesh.vertices.len(), 15_979);
     for (t, want) in [
         (0i64, 279.570_53f32),
@@ -1035,8 +1052,9 @@ fn b2_quaternion_order_sensitivity_matches_pose_probe() {
         let Some(m) = extract(row) else {
             continue;
         };
-        let pm = permuted_quats(m.clone());
-        let r = rig(&m);
+        let n_geosets = m.geosets.len();
+        let pm = permuted_quats(without_pivots(m.clone()));
+        let r = rig(&without_pivots(m));
         let p = rig(&pm);
         let empty: Vec<u32> = Vec::new();
         let px = r.skinned(&r.sk.evaluate_in_sequence(&r.ctx(0, &empty, &empty)), false);
@@ -1044,7 +1062,7 @@ fn b2_quaternion_order_sensitivity_matches_pose_probe() {
         let all = |_: usize| true;
         let mx = r.maxdisp(&pw, &px, &all);
         let mut moved: Vec<usize> = Vec::new();
-        for gi in 0..m.geosets.len() {
+        for gi in 0..n_geosets {
             if r.maxdisp(&pw, &px, &|g| g == gi) > 1e-6 {
                 moved.push(gi);
             }
@@ -1065,7 +1083,7 @@ fn b2_global_sequence_clock_accumulates() {
     let Some(m) = extract(EXP) else {
         return;
     };
-    let r = rig(&m);
+    let r = rig(&without_pivots(m));
     for (elapsed, want) in [
         (16_667i64, 0.0f32),
         (40_000, 3976.584_22),
@@ -1229,7 +1247,7 @@ fn b2_corner_death_visible_part_aabb() {
         let Some(m) = extract(row) else {
             continue;
         };
-        let r = rig(&m);
+        let r = rig(&without_pivots(m));
         assert_eq!(r.visible_geosets(0), *vis, "{name} 首帧可见件");
         assert_eq!(r.visible_geosets(667), *vis, "{name} 尾帧可见件");
         for (t, pick) in [(0i64, 0usize), (667, 1)] {
@@ -1258,6 +1276,302 @@ fn b2_corner_death_visible_part_aabb() {
                     );
                 }
             }
+        }
+    }
+}
+
+// ═════════════════════════
+// 刀③ 枢轴式（契约 6／7）
+// ═════════════════════════
+
+/// pivot-trs-emu F 节 5 条（FUN_6f77fb40；起始矩阵 A＝单位旋转＋平移行 (10,20,30)）。
+#[test]
+fn b3_node_step_vectors_with_pivot_delta() {
+    let dp = [70.0f32, 40.0, -30.0];
+    let qz = [0.0f32, 0.0, 0.707_106_8, 0.707_106_8];
+    let rows: [(
+        &str,
+        Option<[f32; 3]>,
+        Option<[f32; 4]>,
+        Option<[f32; 3]>,
+        [f32; 3],
+        [u32; 12],
+    ); 5] = [
+        (
+            "A·仅位移",
+            Some([5.0, -3.0, 2.0]),
+            None,
+            None,
+            [0.0; 3],
+            [
+                0x3f80_0000,
+                0,
+                0,
+                0,
+                0x3f80_0000,
+                0,
+                0,
+                0,
+                0x3f80_0000,
+                0x4170_0000,
+                0x4188_0000,
+                0x4200_0000,
+            ],
+        ),
+        (
+            "A·仅枢轴差（无位移键）",
+            None,
+            None,
+            None,
+            dp,
+            [
+                0x3f80_0000,
+                0,
+                0,
+                0,
+                0x3f80_0000,
+                0,
+                0,
+                0,
+                0x3f80_0000,
+                0x42a0_0000,
+                0x4270_0000,
+                0,
+            ],
+        ),
+        (
+            "A·绕 z 90°",
+            None,
+            Some(qz),
+            None,
+            [0.0; 3],
+            [
+                0xb400_0000,
+                0x3f80_0001,
+                0,
+                0xbf80_0001,
+                0xb400_0000,
+                0,
+                0,
+                0,
+                0x3f80_0000,
+                0x4120_0000,
+                0x41a0_0000,
+                0x41f0_0000,
+            ],
+        ),
+        (
+            "A·缩放",
+            None,
+            None,
+            Some([2.0, 3.0, 0.5]),
+            [0.0; 3],
+            [
+                0x4000_0000,
+                0,
+                0,
+                0,
+                0x4040_0000,
+                0,
+                0,
+                0,
+                0x3f00_0000,
+                0x4120_0000,
+                0x41a0_0000,
+                0x41f0_0000,
+            ],
+        ),
+        (
+            "A·全量带枢轴差",
+            Some([5.0, -3.0, 2.0]),
+            Some(qz),
+            Some([2.0, 3.0, 0.5]),
+            dp,
+            [
+                0xb480_0000,
+                0x4000_0001,
+                0,
+                0xc040_0002,
+                0xb4c0_0000,
+                0,
+                0,
+                0,
+                0x3f00_0000,
+                0x42aa_0000,
+                0x4264_0000,
+                0x4000_0000,
+            ],
+        ),
+    ];
+    for (label, t, q, s, d, bits) in rows {
+        let e: Vec<f32> = f32s(&bits);
+        let e: [f32; 12] = e.as_slice().try_into().unwrap();
+        check_step(t, q, s, d, &e, label);
+    }
+}
+
+/// pivot-trs-emu E 节：单节点骨（父枢轴取原点）、t=0、s=1、绕 z 90°——骨矩阵 `T(−P)·S·T(P)` 的平移行
+/// (2441.10,−436.10,0)〔P=(1438.6,1002.5,−50.5)〕／(1080.80,−1414.40,0)〔P=(1247.6,−166.8,69.6)〕／(0,0,0)。
+#[test]
+fn b3_single_bone_palette_rotates_about_pivot() {
+    for (pivot, want) in [
+        ([1438.6f32, 1002.5, -50.5], [2441.10f32, -436.10, 0.0]),
+        ([1247.6, -166.8, 69.6], [1080.80, -1414.40, 0.0]),
+        ([0.0; 3], [0.0; 3]),
+    ] {
+        let mut m = MdlxModel::default();
+        m.sequences.push(seq("Stand", (0, 1000), true));
+        m.pivots = vec![pivot];
+        m.bones.push(BoneNode {
+            node: GenObject {
+                name: "Bone".into(),
+                object_id: 0,
+                parent_id: 0xffff_ffff,
+                flags: 0,
+                translation: Some(trk(1, GSEQ_NONE, vec![key(0, &[0.0; 3], &[], &[])])),
+                rotation: Some(trk(
+                    1,
+                    GSEQ_NONE,
+                    vec![key(0, &[0.0, 0.0, 0.707_106_8, 0.707_106_8], &[], &[])],
+                )),
+                scale: Some(trk(1, GSEQ_NONE, vec![key(0, &[1.0; 3], &[], &[])])),
+            },
+            tail: [0xffff_ffff; 2],
+        });
+        let sk = Skeleton::build(&m);
+        assert_eq!(sk.pivots(), &[pivot]);
+        let empty: Vec<u32> = Vec::new();
+        let world = sk.evaluate_in_sequence(&SeqTime {
+            seq: 0,
+            t_abs: 0,
+            global_durs: &empty,
+            global_times: &empty,
+        });
+        let e = bone_palette_entry(&world[0], sk.pivots()[0]);
+        for c in 0..3 {
+            assert!(
+                near(e[9 + c], want[c], 0.02),
+                "P={pivot:?}：骨矩阵平移[{c}]={} vs {}",
+                e[9 + c],
+                want[c]
+            );
+        }
+        // 基向量＝绕 z 90°（列 0=(0,1,0)、列 1=(−1,0,0)、列 2=(0,0,1)）。
+        let basis = [e[0], e[1], e[3], e[4], e[6], e[7], e[8]];
+        for (a, b) in basis.iter().zip([0.0f32, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0]) {
+            assert!(close(*a, b));
+        }
+    }
+}
+
+/// corner-death-pose I 节（引擎真式 ENG-P 对文件原位／对旧整轨；全顶点；全局钟首圈 gtime=t）：
+/// - MainMenu3d Stand：对文件原位 86.24／994.24／556.45／500.61（t=0／5555／8333／16666）；
+///   对旧整轨 13170.83（位移顶点 759／5465／5465／4747，阈 1e-3）。
+/// - `_exp` Stand：对文件原位 41.33／3824.19／3233.85／4041.98（t=0／11111／16666／33332）；
+///   对旧整轨 41.33／3031.80／3827.71／3419.99（位移顶点 1733／3629／3629／3629）。
+#[test]
+fn b3_corpus_engine_pose_with_pivots() {
+    #[allow(clippy::type_complexity)]
+    let rows: [(
+        (&str, &str, usize),
+        &str,
+        usize,
+        Vec<(i64, f32, f32, usize)>,
+    ); 2] = [
+        (
+            MAINMENU,
+            "MainMenu3d",
+            9_307,
+            vec![
+                (0, 86.24, 13170.83, 759),
+                (5555, 994.24, 13170.83, 5465),
+                (8333, 556.45, 13170.83, 5465),
+                (16666, 500.61, 13170.83, 4747),
+            ],
+        ),
+        (
+            EXP,
+            "_exp",
+            15_979,
+            vec![
+                (0, 41.33, 41.33, 1733),
+                (11111, 3824.19, 3031.80, 3629),
+                (16666, 3233.85, 3827.71, 3629),
+                (33332, 4041.98, 3419.99, 3629),
+            ],
+        ),
+    ];
+    let all = |_: usize| true;
+    for (row, name, verts, cases) in rows {
+        let Some(m) = extract(row) else {
+            continue;
+        };
+        let r = rig(&m);
+        assert_eq!(r.mesh.vertices.len(), verts, "{name} 全顶点数");
+        let file = r.file_positions();
+        for (t, want_file, want_legacy, want_n) in cases {
+            let (durs, times) = r.first_loop_globals(t);
+            let eng = r.skinned(&r.sk.evaluate_in_sequence(&r.ctx(t, &durs, &times)), true);
+            let legacy = r.skinned(&r.sk.evaluate(t as f32), false);
+            let d_file = r.maxdisp(&eng, &file, &all);
+            let d_legacy = r.maxdisp(&eng, &legacy, &all);
+            let n = r.ndisp(&eng, &legacy, &all, 1e-3);
+            println!("{name} t={t}: max|ENG-P−文件原位|={d_file:.2}  max|ENG-P−旧整轨|={d_legacy:.2}（位移顶点 {n}/{verts}）");
+            assert!(
+                near(d_file, want_file, 0.05 + 1e-4 * want_file),
+                "{name} t={t} 对文件原位 {d_file} vs {want_file}"
+            );
+            assert!(
+                near(d_legacy, want_legacy, 0.05 + 1e-4 * want_legacy),
+                "{name} t={t} 对旧整轨 {d_legacy} vs {want_legacy}"
+            );
+            // 位移顶点数＝探针 float64 读数（阈 1e-3）；产品 float32 在大量级坐标上枢轴差相消后有 1e-3 量级残差，
+            // 阈值附近的顶点归属会漂——按 ±5% 对拍。
+            let drift = (want_n / 20).max(1);
+            assert!(
+                n.abs_diff(want_n) <= drift,
+                "{name} t={t} 位移顶点 {n} vs 探针 {want_n}（±{drift}）"
+            );
+        }
+    }
+}
+
+/// corner-death-pose I 节：角层与 Logo 的枢轴不参与——引擎真式首帧＝文件原位（可见件位移 0.00000）、
+/// 尾帧 t=667 对文件原位 0.09151（TopLeft）／0.08379（TopRight）（纯平移滑出正交域）；Logo 两档
+/// Birth t=0／250／499 全 0。菜单路径（`evaluate_in_sequence`＋骨调色板）在该四档上须逐数对上。
+#[test]
+fn b3_corner_and_logo_pivots_do_not_participate() {
+    let empty: Vec<u32> = Vec::new();
+    for (row, name, tail) in [
+        (TOPLEFT, "TopLeft", 0.091_51f32),
+        (TOPRIGHT, "TopRight", 0.083_79),
+    ] {
+        let Some(m) = extract(row) else {
+            continue;
+        };
+        let r = rig(&m);
+        for (t, want) in [(0i64, 0.0f32), (667, tail)] {
+            let vis = r.visible_geosets(t);
+            let eng = r.skinned(&r.sk.evaluate_in_sequence(&r.ctx(t, &empty, &empty)), true);
+            let d = r.maxdisp(&eng, &r.file_positions(), &|gi| vis.contains(&gi));
+            println!(
+                "{name} t={t}: 引擎真式对文件原位（可见件 {}/{}）max={d:.5}",
+                vis.len(),
+                r.mesh.vertices.len()
+            );
+            assert!(near(d, want, 1e-4), "{name} t={t}: {d} vs {want}");
+        }
+    }
+    for (row, name) in [(LOGO, "Logo"), (LOGO_EXP, "Logo_exp")] {
+        let Some(m) = extract(row) else {
+            continue;
+        };
+        let r = rig(&m);
+        assert_eq!(r.mesh.vertices.len(), 4, "{name} 四顶点");
+        for t in [0i64, 250, 499] {
+            let eng = r.skinned(&r.sk.evaluate_in_sequence(&r.ctx(t, &empty, &empty)), true);
+            let d = r.maxdisp(&eng, &r.file_positions(), &|_: usize| true);
+            assert!(d < 1e-5, "{name} t={t}: 枢轴不参与，位移 {d}");
         }
     }
 }

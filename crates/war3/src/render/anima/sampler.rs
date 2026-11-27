@@ -17,15 +17,24 @@
 //!    （[`crate::render::anima_seqclock::SeqClock`] 承载）；全局支 a＝时刻≤time_g 的末键，
 //!    `a==0 且 t(首键)>time_g`→a＝时刻≤dur 的末键、帧内分母＝time_g−t(首键)；跨度负则＋**节点当前
 //!    序列长**（非 dur）；不钳位。
+//! 6. **节点局部位移含枢轴差**（契约 6；逐节点求值 `FUN_6f77fb40`＝平移体 `FUN_6f77bb80`→旋转体
+//!    `FUN_6f77b560`→缩放体 `FUN_6f77b620`，事实⑫）：`t_local = KGTR 采样 + P本 − P父`——与位移键有无
+//!    无关、恒施加；根的父枢轴＝零；`W本 = D·S·T(t_local)·W父`（行向量）≡ 列向量 `W父·T·R·S`
+//!    （[`trs_local`]／[`Skeleton::evaluate_in_sequence`]）。
+//! 7. **骨调色板**（契约 7；类型分派 `FUN_6f77db20` 的 BONE 臂，事实⑬）：`palette[bone] = T(−P本)·W本`，
+//!    蒙皮 `v' = Σwᵢ·Wᵢ·(v − Pᵢ)`，多骨组＝组员条目等权平均（E-0276 ④）
+//!    （[`bone_palette_entry`]／[`build_bone_palette_band`]）。
 //! 8. **KGRT 插值**：lt=1 slerp、lt=2 squad、lt≥3 不写（恒等）；跨度 0／lt=0 帧拷贝。
 //! - 分派（E-0276 事实①）：0=帧 A；1=线性；2=Hermite；3=Bezier；>3 不写。数值域：时刻／分母／跨度
 //!   i32，帧内分＝`float32(分母/跨度)`（引擎 `cvtdq2ps`+`divss`）。
-//! - 验收：`tests/anima_sampler_e0302.rs`（`evidence/summaries/e0302-sampler-emu.txt` B／F 节引擎真实
-//!   执行读数＋`e0302-corner-death-pose.txt` 语料读数）。
+//! - 验收：`tests/anima_sampler_e0302.rs`（`evidence/summaries/e0302-sampler-emu.txt` B／F 节、
+//!   `e0302-pivot-trs-emu.txt` E／F 节的引擎真实执行读数＋`e0302-corner-death-pose.txt` 语料读数）。
 //!
 //! **边界（如实，未证处不外推）**：locator 缓存瞬态（旗置位后信任缓存、时刻倒退）未建模＝稳态全扫；
-//! 看板臂／「不继承」臂与非骨类型节点矩阵来源＝e0302.md 第 57 轮未决 1–3 沿留；相机键轨（TRS 记录
-//! 采样路 `FUN_6f77d460` 未做执行对拍）与对局实体路径的旧整轨入口 [`Skeleton::evaluate`] 不走本模块。
+//! 看板臂（节点旗标 0x38 位组，在旋转与缩放之间插额外变换）／「不继承」臂与非骨类型节点矩阵来源＝
+//! e0302.md 第 57 轮未决 1–3 沿留（菜单语料 7 个看板节点的姿态因此与引擎有差；矩阵组成员全为 BONE）；
+//! 相机键轨（TRS 记录采样路 `FUN_6f77d460` 未做执行对拍）与对局实体路径的旧整轨入口
+//! [`Skeleton::evaluate`]（不含枢轴差）不走本模块。
 
 use crate::model::{GenObject, KeyFrameF32, KeyTrackF32};
 
@@ -306,13 +315,15 @@ pub fn build_bone_palette_band(
         .collect()
 }
 
-/// 序列上下文下的节点局部变换（契约 1／2／5／8）：不施加的轨取绑定值（位移 0／恒等 (0,0,0,1)／
-/// 单位缩放——三施加体的门：位移不测返回值、旋转与缩放返 0 且不施加）。
+/// 序列上下文下的节点局部变换（契约 1／2／5／8／6）：不施加的轨取绑定值（位移 0／恒等
+/// (0,0,0,1)／单位缩放——三施加体的门：位移不测返回值、旋转与缩放返 0 且不施加）；局部位移
+/// ＝KGTR 采样＋`pivot_delta`（契约 6：`P本−P父`，与位移键有无无关、恒施加）。
 fn node_local_sampled(
     node: &GenObject,
     ranges: &[Vec<TrackRange>; 3],
     sequences: &[(u32, u32)],
     ctx: &SeqTime,
+    pivot_delta: [f32; 3],
 ) -> Xform {
     let t = node
         .translation
@@ -322,6 +333,12 @@ fn node_local_sampled(
         .and_then(|site| eval_vec3(node.translation.as_ref()?, &site))
         .map(|v| [v[0], v[1], v[2]])
         .unwrap_or([0.0; 3]);
+    // 平移体 FUN_6f77bb80 末段：`v = t + P本 − P父`（项序同引擎）。
+    let t = [
+        t[0] + pivot_delta[0],
+        t[1] + pivot_delta[1],
+        t[2] + pivot_delta[2],
+    ];
     let q = node
         .rotation
         .as_ref()
@@ -351,9 +368,10 @@ impl Skeleton {
         &self.global_sequences
     }
 
-    /// **菜单路径求值入口**（E-0302 第 57 轮契约 1／2／5／8）：按采样上下文（当前序列＋绝对轴时刻＋
-    /// 全局序列累加钟）求全节点世界变换。与旧入口 [`Skeleton::evaluate`] 的差别只在采样语义——
-    /// 拓扑、备忘录递归与 `世界＝父×局部` 同构。
+    /// **菜单路径求值入口**（E-0302 第 57 轮契约 1／2／5／6／8）：按采样上下文（当前序列＋绝对轴时刻＋
+    /// 全局序列累加钟）求全节点世界变换 `W本 = D·S·T(t+P本−P父)·W父`（列向量形 `W父·T·R·S`；契约 6 的
+    /// 枢轴差已含）。骨调色板另经 [`bone_palette_entry`]／[`build_bone_palette_band`]（契约 7）。与旧入口
+    /// [`Skeleton::evaluate`] 的差别在采样语义与枢轴差——拓扑、备忘录递归与 `世界＝父×局部` 同构。
     pub fn evaluate_in_sequence(&self, ctx: &SeqTime) -> Vec<Xform> {
         let n = self.nodes.len();
         let mut world = vec![None; n];
@@ -362,6 +380,19 @@ impl Skeleton {
             self.eval_node_in_sequence(i, ctx, &mut world, &mut visiting);
         }
         world.into_iter().map(|w| w.unwrap_or(IDENTITY)).collect()
+    }
+
+    /// 契约 6：`P本 − P父`（行走器 FUN_6f77e290 把本帧项枢轴与上一帧项枢轴交给平移体；根的
+    /// 「父枢轴」＝调用方所清的零向量；带外父 id＝根承载同取零）。
+    fn pivot_delta(&self, i: usize) -> [f32; 3] {
+        let own = self.pivots[i];
+        match self.parents[i] {
+            usize::MAX => own,
+            p => {
+                let par = self.pivots[p];
+                [own[0] - par[0], own[1] - par[1], own[2] - par[2]]
+            }
+        }
     }
 
     fn eval_node_in_sequence(
@@ -377,12 +408,24 @@ impl Skeleton {
         if visiting[i] {
             // 环＝语料零样本面：按根局部承载（同旧入口 eval_node）。
             debug_assert!(false, "父链环（语料零样本）：节点带位 {i}");
-            let local = node_local_sampled(&self.nodes[i], &self.ranges[i], &self.sequences, ctx);
+            let local = node_local_sampled(
+                &self.nodes[i],
+                &self.ranges[i],
+                &self.sequences,
+                ctx,
+                self.pivot_delta(i),
+            );
             world[i] = Some(local);
             return local;
         }
         visiting[i] = true;
-        let local = node_local_sampled(&self.nodes[i], &self.ranges[i], &self.sequences, ctx);
+        let local = node_local_sampled(
+            &self.nodes[i],
+            &self.ranges[i],
+            &self.sequences,
+            ctx,
+            self.pivot_delta(i),
+        );
         let p = self.parents[i];
         let w = if p == usize::MAX {
             local

@@ -1344,17 +1344,26 @@ impl Model3dRenderer {
                 sk.evaluate((frame_t as f32).rem_euclid(period))
             }
         };
-        // 调色板带（逐消费几何集，单一源 [`anima::build_palette_band`]：
-        // 逐组 [`anima::palette_entry_for_group`]——E-0276 事实④组合。
-        // 2026-11-21 回滚注记：PIVT 枢轴补偿试验已撤——角层语料证伪
-        // （TopLeft 360/1256 顶点位移 max 996.5 于 [0,1] 归一化域=传送出屏，
-        // 详 e0301.md 消费注记二）；E-0265 ①「调色板=世界变换直乘」原口径
-        // 恢复为唯一消费面。
+        // 调色板带（逐消费几何集；逐组组合＝E-0276 事实④等权平均）：
+        // - 菜单路径（`eval_t` 有值）：骨调色板 `T(−P)·W`（E-0302 第 57 轮落码契约 7——
+        //   [`anima::build_bone_palette_band`]），世界矩阵已含枢轴差（契约 6；2026-11-27
+        //   菜单第 58 轮刀③）。
+        // - 旧承载（对局实体／旧组合层入口）：世界变换直乘（E-0265 ①）维持不动。
+        // 2026-11-20 回滚的试验式 `T(p)·W·T(−p)`（`anima::pivot_compensate`）不是引擎式
+        // （e0302.md 第 57 轮勘正候选；e0301.md 消费注记二「证伪锚」实为四元数 wxyz
+        // 读法的指纹，不是对枢轴的否证）。
+        let bone = eval_t.is_some();
         let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = self
             .vertex_nodes
             .palette_members
             .iter()
-            .map(|band| crate::render::anima::build_palette_band(band, &world))
+            .map(|band| {
+                if bone {
+                    crate::render::anima::build_bone_palette_band(band, &world, sk.pivots())
+                } else {
+                    crate::render::anima::build_palette_band(band, &world)
+                }
+            })
             .collect();
         let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
         for (i, v) in self.bind_pose.iter().enumerate() {
