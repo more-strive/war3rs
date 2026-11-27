@@ -1,0 +1,59 @@
+# E-0301 第 62 轮：「补偿后面板被传送离位」文件数据域复核（角层四模型全序列；零桥零进程）
+
+A. 目标身份（覆盖序 War3Patch.mpq→War3xLocal.mpq→War3x.mpq→war3.mpq）
+  MainMenu3d                 生效档=war3.mpq       2142419B sha256=cc2f5bc76ce3d0d4  SEQS=4 节点=385 几何集=33 枢轴=417
+  MainMenu3D_exp             生效档=War3x.mpq      798240B sha256=d974d4863220d6ef  SEQS=3 节点=173 几何集=18 枢轴=211
+  TopLeftPanel               生效档=War3x.mpq      344228B sha256=14ffa1f215517d1a  SEQS=62 节点=88 几何集=73 枢轴=90
+  TopLeftPanel-Expansion     生效档=War3x.mpq      360016B sha256=b028fb844f38a68d  SEQS=62 节点=88 几何集=79 枢轴=90
+  TopRightPanel              生效档=War3x.mpq      319376B sha256=a830cf7339b34e1d  SEQS=62 节点=65 几何集=49 枢轴=69
+  TopRightPanel-Expansion    生效档=War3Patch.mpq  339976B sha256=cc7794778679554e  SEQS=62 节点=65 几何集=57 枢轴=69
+  WarCraftIIILogo            生效档=war3.mpq       1820B sha256=97f400788363da5e  SEQS=4 节点=1 几何集=1 枢轴=1
+  WarCraftIIILogo_exp        生效档=War3x.mpq      1820B sha256=578245c64bc103b4  SEQS=4 节点=1 几何集=1 枢轴=1
+  [PASS] 菜单 8 模型可读；角层四模型各 62 条序列
+
+B. 回滚试验式 EXP 对引擎真式 ENG 的位移（可见件；四角层模型全部序列逐 100ms）
+  TopLeftPanel               抽样时刻 599、可见顶点样本 99340：max|ENG−EXP|=0.0240；偏差>0.01 的顶点样本=648；按序列族 max=菜单态七序列:0.0000 RealmSelection*:0.0240 SinglePlayer*:0.0000 MainCancelPanel*:0.0000 Skirmish*:0.0000 Battlenet*:0.0240 其他界面态:0.0240
+  TopLeftPanel-Expansion     抽样时刻 599、可见顶点样本 100812：max|ENG−EXP|=0.0240；偏差>0.01 的顶点样本=648；按序列族 max=菜单态七序列:0.0000 RealmSelection*:0.0240 SinglePlayer*:0.0000 MainCancelPanel*:0.0000 Skirmish*:0.0000 Battlenet*:0.0240 其他界面态:0.0240
+  TopRightPanel              抽样时刻 599、可见顶点样本 106136：max|ENG−EXP|=0.0214；偏差>0.01 的顶点样本=4276；按序列族 max=菜单态七序列:0.0163 RealmSelection*:0.0000 SinglePlayer*:0.0161 MainCancelPanel*:0.0000 Skirmish*:0.0032 Battlenet*:0.0214 其他界面态:0.0165
+  TopRightPanel-Expansion    抽样时刻 599、可见顶点样本 110188：max|ENG−EXP|=0.0214；偏差>0.01 的顶点样本=4276；按序列族 max=菜单态七序列:0.0163 RealmSelection*:0.0000 SinglePlayer*:0.0161 MainCancelPanel*:0.0000 Skirmish*:0.0032 Battlenet*:0.0214 其他界面态:0.0165
+  [PASS] 四角层模型全部序列：回滚试验式对引擎真式的可见顶点最大偏差 0.0240（链式不等价的残差；对照「传送离位」的量级 997）⇒ 试验式不会把面板传送离位
+
+C. 审计口径复算（t=0、全顶点、「无补偿 − 补偿」；对应产品 tests/model_hole_audit.rs::corner_pivot_displacement_audit 的 skeleton.evaluate(0.0)）
+  TopLeftPanel               全顶点 1224：按 wxyz 读（产品当时缺陷）→ 位移顶点=360 max=996.52（无补偿对文件原位 996.52、补偿后对文件原位 0.11）；按 xyzw 读（现行）→ 位移顶点=304 max=997.04（无补偿对原位 997.04、补偿后对原位 0.02）
+  TopLeftPanel-Expansion     全顶点 1256：按 wxyz 读（产品当时缺陷）→ 位移顶点=360 max=996.52（无补偿对文件原位 996.52、补偿后对文件原位 0.11）；按 xyzw 读（现行）→ 位移顶点=304 max=997.04（无补偿对原位 997.04、补偿后对原位 0.02）
+  TopRightPanel              全顶点 744：按 wxyz 读（产品当时缺陷）→ 位移顶点=172 max=2.77（无补偿对文件原位 2.83、补偿后对文件原位 0.11）；按 xyzw 读（现行）→ 位移顶点=0 max=0.00（无补偿对原位 0.00、补偿后对原位 0.00）
+  TopRightPanel-Expansion    全顶点 780：按 wxyz 读（产品当时缺陷）→ 位移顶点=172 max=2.77（无补偿对文件原位 2.83、补偿后对文件原位 0.11）；按 xyzw 读（现行）→ 位移顶点=0 max=0.00（无补偿对原位 0.00、补偿后对原位 0.00）
+  [PASS] e0301 所记「TopLeftPanel-Expansion 360／996.5、TopRightPanel-Expansion 172／2.77」＝四元数按 wxyz 读时「无补偿 − 补偿」的差（逐数复现）
+  [PASS] 按 xyzw 读：TopRight 两档归零（该锚在 TopRight 纯属分量序缺陷）；TopLeft 两档仍有 304 顶点／max 997.04（另有来源，见 D）
+
+D. 审计大数的来源归属（t=0、产品整轨读法、四元数按 xyzw）：枢轴远离原点且被施加了旋转的节点 ⇒ |p − R·p|；其几何集在各序列的可见性
+  TopLeftPanel：|p − R·p|>100 的节点 4 个：
+      Thin Link 79       id=30 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.2, 1.2, 498.52) |p−R·p|=997.04
+      Thin Link 09       id=44 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.12, 1.27, 498.52) |p−R·p|=997.04
+      Thin Link 166      id=64 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.2, 1.2, 498.52) |p−R·p|=997.04
+      Thin Link 196      id=82 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.08, 1.25, 498.52) |p−R·p|=997.04
+      几何集 17（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:1.00 其他界面态:0.00
+      几何集 28（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:0.00 其他界面态:1.00
+      几何集 46（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:1.00 其他界面态:0.00
+      几何集 70（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:1.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:0.00 其他界面态:0.00
+  [PASS] TopLeftPanel：t=0 偏差>1 的 4 个几何集的成员都含「远枢轴＋被施加旋转」节点；这些几何集在菜单态七序列全程 alpha≤0（不可见）；补偿后它们对文件原位偏差 <1 ⇒ 大数是「无补偿把绕远枢轴旋转的件转离原位」的量，不是补偿把它们传送离位
+  TopLeftPanel-Expansion：|p − R·p|>100 的节点 4 个：
+      Thin Link 79       id=30 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.2, 1.2, 498.52) |p−R·p|=997.04
+      Thin Link 09       id=44 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.12, 1.27, 498.52) |p−R·p|=997.04
+      Thin Link 166      id=64 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.2, 1.2, 498.52) |p−R·p|=997.04
+      Thin Link 196      id=82 KGRT 1 键（首键 t=0）t=0 读数 q(xyzw)=(0.0, -1.0, 0.0, 0.0) 枢轴=(0.08, 1.25, 498.52) |p−R·p|=997.04
+      几何集 18（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:1.00 其他界面态:0.00
+      几何集 30（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:0.00 其他界面态:1.00
+      几何集 49（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:0.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:1.00 其他界面态:0.00
+      几何集 75（顶点 40，成员含来源节点=True）：无补偿对原位 max=997.04、补偿后对原位 max=0.02；各序列族最大 alpha=菜单态七序列:0.00 RealmSelection*:1.00 SinglePlayer*:0.00 MainCancelPanel*:0.00 Skirmish*:0.00 Battlenet*:0.00 其他界面态:0.00
+  [PASS] TopLeftPanel-Expansion：t=0 偏差>1 的 4 个几何集的成员都含「远枢轴＋被施加旋转」节点；这些几何集在菜单态七序列全程 alpha≤0（不可见）；补偿后它们对文件原位偏差 <1 ⇒ 大数是「无补偿把绕远枢轴旋转的件转离原位」的量，不是补偿把它们传送离位
+
+E. 产品现行读法 PROD（无补偿、整轨取样、四元数 xyzw）对引擎真式 ENG 的可见顶点位移（按序列族的最大值；与枢轴试验式无关）
+  TopLeftPanel               菜单态七序列:max=0.00(位移顶点 0)；RealmSelection*:max=997.04(位移顶点 76)；SinglePlayer*:max=0.55(位移顶点 80)；MainCancelPanel*:max=0.56(位移顶点 80)；Skirmish*:max=0.36(位移顶点 24)；Battlenet*:max=997.04(位移顶点 76)；其他界面态:max=997.04(位移顶点 76)
+  TopLeftPanel-Expansion     菜单态七序列:max=0.00(位移顶点 0)；RealmSelection*:max=997.04(位移顶点 76)；SinglePlayer*:max=0.55(位移顶点 80)；MainCancelPanel*:max=0.56(位移顶点 80)；Skirmish*:max=0.36(位移顶点 24)；Battlenet*:max=997.04(位移顶点 76)；其他界面态:max=997.04(位移顶点 76)
+  TopRightPanel              菜单态七序列:max=1.58(位移顶点 64)；RealmSelection*:max=0.41(位移顶点 64)；SinglePlayer*:max=1.58(位移顶点 64)；MainCancelPanel*:max=1.58(位移顶点 16)；Skirmish*:max=1.58(位移顶点 40)；Battlenet*:max=1.58(位移顶点 40)；其他界面态:max=1.58(位移顶点 64)
+  TopRightPanel-Expansion    菜单态七序列:max=1.58(位移顶点 64)；RealmSelection*:max=0.41(位移顶点 64)；SinglePlayer*:max=1.58(位移顶点 64)；MainCancelPanel*:max=1.58(位移顶点 16)；Skirmish*:max=1.58(位移顶点 40)；Battlenet*:max=1.58(位移顶点 40)；其他界面态:max=1.58(位移顶点 68)
+  [PASS] 菜单态七序列（SEQS[0..6]）内现行读法对引擎真式：TopLeft 两档 0、TopRight 两档 <1.7；RealmSelection 序列内 TopLeft 两档 997（即 D 的那批几何集在那些界面态可见、现行无补偿读法把它们转离原位）
+
+  读法：B＝回滚试验式在角层四模型全序列对引擎真式的最大偏差；C＝产品审计口径在两种分量序下的数值；D＝审计大数的来源节点与可见性；E＝现行采样读法自身的偏差面
+-- 断言 7/7 PASS
