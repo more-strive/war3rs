@@ -171,7 +171,7 @@
 
 ### 实现范围（续班）
 
-纯取证：新增 `evidence/parsers/probe_e0303_flipbook_emu.py` 与 `evidence/summaries/e0303-flipbook-emu.txt`；`docs/evidence/e0303.md`／`e0302.md` 文末增补节；`docs/EVIDENCE.md` 两行增补 token；`docs/TRACKS.md` 两句；菜单台账第 60 节；本记录续班节。零 `crates/` 触碰。
+纯取证：新增 `evidence/parsers/probe_e0303_flipbook_emu.py` 与 `evidence/summaries/e0303-flipbook-emu.txt`；`docs/evidence/e0303.md`／`e0302.md` 文末增补节；`docs/EVIDENCE.md` 两行增补 token；`docs/TRACKS.md` 两句；菜单台账第 61 节；本记录续班节。零 `crates/` 触碰。
 
 ### 验证结果（续班）
 
@@ -180,4 +180,14 @@
 
 ### 提交清单（续班第一批）
 
-（提交后填）
+- **`bdbdb75d`**（`window_stage.py commit`，临时 index＋CAS；基点 `3c2701ec`＝origin/main——他窗 L1 的 R60 两笔提交在前，本班轮号顺延为第 61 轮，源文本重编号后探针／摘要重跑、哈希更新）：
+  - 新增：`evidence/parsers/probe_e0303_flipbook_emu.py`、`evidence/summaries/e0303-flipbook-emu.txt`。
+  - 共享文档走「`git show HEAD:path`＋本窗增量」构造 blob：`docs/evidence/e0303.md`（＋97 行）、`docs/evidence/e0302.md`（＋49 行）、
+    `docs/EVIDENCE.md`（第 333／334 行增补列各加一段 token）、`docs/TRACKS.md`（第 140 行待取证①、第 142 行前沿①各一句）、
+    `.zcode/plans/menu-parity-ledger.md`（文末第 61 节）；任务记录续班节。
+  - 提交后 `git show --stat`＝8 files、1884 insertions／5 deletions；共享文件相对基点的改动块逐个核过只含本窗行。工具对五个 blob 路径均报
+    `SKIP-WORKTREE-SYNC` ⇒ 他窗在途改动原样留在工作区（`docs/EVIDENCE.md` 第 16 行、`docs/TRACKS.md` 第 43／142／201／203 行、台账第 58 节内 1 行）。
+  - 不碰：`README.md`、`docs/PROJECT.md`、两份未跟踪派工文档。
+- 推送：代理对 GitHub 报 TLS 断开，改 `git -c http.proxy= -c https.proxy=` 直连 `push`（`3c2701ec..bdbdb75d`，非强推）；直连 `ls-remote` 与本地 HEAD 逐位一致。
+- 验证：`cargo test --workspace --test evidence_index_format`（主目录，工作区 `docs/EVIDENCE.md` 含本窗两 token）**EXIT=0，5 passed／0 failed**（21:45:15，热态）。
+- 勘正补记：`e0302.md`／`e0303.md` 认领行与本记录里残留的「菜单台账第 60 节」改为第 61 节（随收尾补记提交）。
