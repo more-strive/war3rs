@@ -238,3 +238,18 @@
 
 - 三探针双跑同 sha256：`e0303-txan-emu.txt` 22/22（`b94b9c1b4f0405ca965a0b12551a5f7109271e3dc81e6aedeab9f91ddebb244a`）、`e0302-billboard-chain.txt` 12/12（`b42b2cb5ee7f2ca6c612f9ea57832b271b7c610db41a57809d8e3244cb348ffd`）、`e0301-pivot-panel.txt` 7/7（`17cd6b05abd6a2c53c4225a407bbdfe2474eb64dcf3e2e4bb17543960c7ae4a7`）；每跑断言 Game.dll sha256。
 - `cargo test --workspace --test evidence_index_format`：见提交清单节的实际输出。
+
+### 提交清单（续班第二批）
+
+- **`52129771`**（`window_stage.py commit`，临时 index＋CAS；基点 `2d2a7c71`＝origin/main，提交前复核 HEAD 与台账末节〔第 61 轮〕未变）：
+  - 新增：`evidence/parsers/probe_e0303_txan_emu.py`、`probe_e0302_billboard_chain.py`、`probe_e0301_pivot_panel.py` 与三份摘要。
+  - 本窗独占文档按盘面路径入库（行尾守卫把 `e0301.md`／`e0302.md` 的 autocrlf 检出形归一为 LF）：`docs/evidence/e0303.md`（＋122 行）、
+    `e0302.md`（＋71 行）、`e0301.md`（＋14 行）、任务记录续班第二批节（＋47 行）。
+  - 共享文档走「`git show HEAD:path`＋本窗增量」构造 blob：`docs/EVIDENCE.md`（E-0301／0302／0303 三行增补 token，E-0303 开发列改
+    「部分（契约4/7/8已落码；10/11可落码）」）、`docs/TRACKS.md`（第 140 行待取证①、第 142 行前沿①）、菜单台账（文末第 62 节，＋15 行）；
+    同样的增量也写进了工作区副本（盘面＝新 HEAD＋他窗在途）。
+  - 提交后 `git show --stat`＝13 files、3164 insertions／5 deletions；三 blob 路径 `SKIP-WORKTREE-SYNC`（他窗在途：`docs/EVIDENCE.md` 第 16 行、
+    `docs/TRACKS.md` 四行、台账第 58 节内 1 行）原样留在工作区；`README.md`、`docs/PROJECT.md`、两份未跟踪派工文档不碰。
+- 推送：代理路由 `push` 一次通（`2d2a7c71..52129771`，非强推）；`ls-remote` 与本地 HEAD 逐位一致。
+- 验证：`cargo test --workspace --test evidence_index_format`（主目录，工作区 `docs/EVIDENCE.md` 含本窗三 token）**EXIT=0，5 passed／0 failed**（23:12:53，热态）。
+- 收尾复核：`git status --porcelain` 无本窗文件残留（余下＝他窗在途五项）；`.local/menu-l2b-20261127/` 草稿目录已清理。
