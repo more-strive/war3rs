@@ -1,0 +1,124 @@
+# 菜单线·取证（L2）：动画路径沿留——看板臂／相机轨采样／KMTA——任务记录
+
+日期：2026-11-27。窗口：L2 窗（菜单像素面·纯取证；任务书＝`.zcode/plans/parallel-development-prompts-20261127.md`「L2」段）。
+零 `crates/` 触碰、零 REA job、零 War3.exe 启动/attach、零视觉判读、不改参数不重打预览包。
+
+## 目标
+
+闭掉 `docs/evidence/e0302.md` 第 57 轮未决里仍开着的几项，给下一刀写码窗补证据（按价值序）：
+① 看板臂（节点旗标 `+0xb1` 的 0x38 位组、门 `FUN_6f77c7f0`、`FUN_6f77d560`）；② 相机键轨采样路 `FUN_6f77d460` 与现行旧路径的对拍；
+③ 「不继承」臂（`FUN_6f77b4c0／b470／b450／b4a0`、`FUN_6f780200→FUN_6f87dce0`）；④ E-0303 契约 8（KMTA/KMTF）解析侧与消费侧；
+⑤ 非骨类型节点矩阵来源 `FUN_6f77db20` 各臂（体级转录与适用范围）；⑥ locator 缓存瞬态／全局支槽初值、E-0301「补偿后面板离位」未复现（有余量）。
+
+## 开工核对
+
+- 公共纪律：读项目记忆 `war3rs-window-common-prompt` 并照做；按轨道路由读 `INDEX-menu.md`、`INDEX-worldrender.md` 与
+  `war3rs-unicorn-exec-channel`、`war3rs-zero-bridge-probe-lessons`、`war3rs-hand-copied-formulas-need-mechanical-check`、`war3rs-ghidra-raw-text-kinds`。
+- `git fetch` 后 HEAD=origin/main=`2c9644ca`（任务书快照 HEAD 同值）。任务书引用的提交 `7b4ad0ab`／`a272dcb9`／`3427e040`／`4b75fe08`、
+  E-0302／E-0303 详情档、四份摘要与三个第 56/57 轮探针在当前 main 可见。
+- `git status --porcelain`：他窗在途 5 个未提交文档改动（`docs/EVIDENCE.md`、`docs/TRACKS.md`、`docs/PROJECT.md`、`README.md`、
+  `.zcode/plans/menu-parity-ledger.md`＝菜单目测回执；任务书「派工前须知」点名）与两份未跟踪派工文档——**不碰、不提交**。
+  本窗要改的 EVIDENCE／TRACKS／菜单台账都带他窗在途改动 ⇒ 提交一律走「HEAD blob＋本窗增量」构造（`window_stage.py commit 路径=blob文件`）。
+- 基准身份（`sha256sum testdata/WarcraftIIIFrozenThrone/`）：War3.exe `487622df…e5e0f2`、Game.dll `e04d1716…09d0c3a`——与 AGENTS／EVIDENCE 逐位一致。
+- REA 桥：`node D:/tools/rea-snapshots/rea-job.mjs --status` ⇒ 驱动未运行、Ghidra 桥冷、队列 12 项（各窗探针文件）。按任务书走零桥通道，
+  不预热、不清队列、不 `--stop`。`python -I evidence/parsers/uc_emu32.py <Game.dll> --selftest` ⇒ 10/10 PASS。
+
+## 证据 ID / 资源 / REA 依赖
+
+- **E-0302**（第 57 轮未决 1–6、事实⑫⑬、落码契约第 57 轮修订 1–8、第 58 轮消费注记各刀「沿留」）：本窗主承接档；本窗增补事实⑭–㉓。
+- **E-0303**（第 56 轮事实⑯–⑳、落码契约第 56 轮更新 7–9、第 57 轮续作、第 58 轮消费注记「契约 8 仍未消费」）：目标④承接档；本窗增补事实㉑–㉕。
+- **E-0276** 事实①②⑤与增补注记（相机支、槽 7/8）、**E-0235** 事实㉕（求值链拓扑与「billboard 臂」一行）、**E-0295** 事实⑱⑳㉓（CCamera 布局与转换站）、
+  **E-0301** 消费注记二与 2026-11-27 勘正候选注记：只读引用，不改他档；本窗勘正候选写进 `e0302.md`／`e0303.md` 第 59 轮节，归归属窗改。
+- 查库先行（零重投清单）：任务书全部目标函数的 Ghidra 伪码都已在库——`evidence/raw/out-20261119001228-e235al-pose-trio-vbec.json`
+  （c7f0／e650／e830／ea10／e5a0／bb80／b560／b620／e4f0）、`…e235an-pose-helpers-v83u.json`（d460／d560／b4c0／b470／b450／b4a0／db20）、
+  `…e235ao-quat-interp-lvo6.json`（780200／780070／d530／d180）、`…e235ap-interp-cores-ealf.json`（87dce0）、
+  `out-20261118103814-e0276l-sampler-i153.json`（fb40／db20／c730／b190／b0e0）、`…e0276k-poseinner-92zg.json`（e290／bfe0／a650／c4f0／c440）、
+  `…e0276j-posearms-7ymx.json`（cab0／cc30）、`out-20261118103307-e0276h-localcompose-x8qh.json`（12ec90／6f12f3b0）、
+  `out-20261115004432-e0234b-bodies-h9ax.json`（12f2f0）、`out-20261115074435-e0231w-tail-bodies-buns.json`（6f1aa2b0）、
+  `e0274c`（6f185810／6f2d8110／6f18ec20／6f76f9b0）、`e0251_f`（6f18ea90）、`e0223c`（12ee90／6f12f0a0）、`e0223d`（6f12e900）、
+  `e0276g`（6f12f0a0）、`e0276e`（6f12e900）、`e0274e`／`e0276p`（6f7637e0）、`out-20261124114439-e0295ak-spriteuber-draw-88h8.json`（6f182300 Draw 体）、
+  `out-20261110024248-p0-vtable7-tcqn.json`（6f2d8110）。**不在库、零桥反汇编补的体**（`dump_raw_body.py` 查无）：
+  `FUN_6f7850b0`、`FUN_6f785260`、`FUN_6f786f20`、`FUN_6f12f410`、`FUN_6f13f240`、`FUN_6f775040`；调用站（E8／E9 rel32）一律 `zero_scan_callers.py` 全节扫描。
+  参考向量上游链 `6f76f9b0／6f7637e0／6f12f0a0／6f12e900` 的伪码在库，实参序（ECX／EDX／栈）按 asm 钉值复核。**零 REA job。**
+- 资源：`testdata/WarcraftIIIFrozenThrone/` 基准语料（哈希见上；覆盖序沿 E-0130）。
+
+## 进度日志
+
+### 1. 查库与调用站（2026-11-27）
+
+- 调用站（`evidence/parsers/zero_scan_callers.py`，E8/E9 rel32 全可执行节）：`c7f0`←唯一站 `0x6f77fc00`（`fb40`）；
+  `d560`←唯一站 `0x6f77c879`（`c7f0` 内）；`e650／e830／ea10／e5a0` 各两站（`fb40` 与其精简副本 `0x6f77fd10`）；
+  `b4c0`←`0x6f77bc55`（`bb80`）；`b470`←`b620`／`bb80`／`e020`；`b450`←`b560`／`bb80`／`e020`；`b4a0`←`b620`／`bb80`；
+  `d460`←唯一站 `0x6f77e51f`（`FUN_6f77e4f0`，在 `c4f0` 记录环里）；`fb40`←唯一站 `0x6f77e352`（`e290`）。
+
+### 2. 目标①③ 看板臂／「不继承」臂（`probe_e0302_billboard_emu.py` 43/43）
+
+- 通道：capstone 逐指令断言（跳转表 @0x6f77fcbc、字节表 @0x6f77fcd0、RTTI 类型名直读、`+0x54` 位操作站全 `.text` 扫描）＋`uc_emu32.py` 真实字节执行；
+  独立模型＝`e0302.md` 事实⑭–⑳ 的 Python 转写。每条读 asm 手写的式子都对拍后才入档（`war3rs-hand-copied-formulas-need-mechanical-check`）。
+- 首跑 32 条断言 17 红——逐条回核**全是本窗模型／钉值错**（对角阵写成每行 `(|行|,0,0)`、置单位阵误清平移行、`0x08` 臂叉积方向、`0x10` 臂三行次序、
+  `FUN_6f77a650` 备份的是归一化行且不动栈顶、看板体入口期望数、钉值地址笔误、capstone span 不足）；引擎读数无一需要改钉值转绿。修正后 43/43，双跑同哈希。
+- **本窗向用户报过的错读（已当面向用户更正）**：手算 `and byte [slot+0x24],0xfb` 读成「清 bit1」，据此报「`FUN_6f77c7f0` 恒返回 0、`FUN_6f77d560` 是死代码」；
+  执行台首跑在 `0x6f77d571` 进入 `d560` 证伪（`0xfb` 清 bit2）。正确结论＝门一恒关（两通道），`c7f0` 本体在门一开时按槽 bit1 分流。
+  第二处：参考向量口头说成「位置−目标」；按 asm 压栈序核实＝`target − eye`。
+- 结论（`e0302.md` 事实⑭–⑳）：位组四臂与施加位；参考向量落点 `ctx+0x4c`；`a650` 根矩阵备份；门一恒关／门二分流；旗标位 0x40 消费体 `FUN_6f77e210`；
+  「不继承」四体与触发条件；节点类型号 RTTI 与 `db20` 各臂适用范围。
+- 语料（K 节，文件数据域）：看板节点 6 个全在 `MainMenu3D_exp`（位组 0x08，只绑 gs7 20 顶点）；位 0x40 节点 1 个＝`MainMenu3d.Elwynn_Poppy_04`（gs19 5 顶点）；
+  「不继承」三位在菜单 8 模型零出现。
+
+### 3. 目标② 相机键轨（`probe_e0302_camera_emu.py` 15/15）
+
+- **勘正**：第 58 轮认领块称 `FUN_6f77d460` 为相机键轨采样路；查调用站证实其唯一链＝`c4f0→c730→e4f0→d460`（TXAN 旋转轨）。
+- 真实采样链（直呼站逐站唯一）：`FUN_6f12f3b0@0x6f12f401` ← `0x6f12f467`／`0x6f182199`／`0x6f18242b`（Draw）→ `FUN_6f77c1d0` → `FUN_6f77c2f0` → `FUN_6f77c560`（逐相机体）；
+  记录带构造体 `FUN_6f7850b0`（0xdc 步；`+0x70←节点+0x50`、`+0xb4←节点+0x98`）；状态槽初值 `FUN_6f786f20@0x6f786f81` 置 1.0f。
+- 对拍：`d3d0／d350／d460` 三记录采样体 vs 节点轨规则模型各 1600 例 0 不符；逐相机体 800 例 0 不符（首版 197/600 不符＝模型漏了「KCVS 轨缺席 ⇒ `FUN_6f77a940` 返 0 不写、可见度取状态槽驻留值」与旗门，回 asm 补全）。
+- 真档：`MainMenu3d.Camera01`、`MainMenu3D_exp.Camera02good` 在 SEQS[0] 的 8／12 个采样时刻，引擎值＝旧整轨路径（`sample_track`／`SceneCamera::animated_from` 同构模型），
+  最大 |Δ| 3.4e-10 ⇒ **登记「Stand 内现行承载等价」**；等价条件＝区间内末键值＝首键值＝零向量。
+- 连带：CCamera 轨写站全集（#7／#8 各三站、#5 的运行期写站＝逐相机体）⇒ E-0295 未决「KCRL 绑定轨」闭（轨 #5）。
+
+### 4. 目标④ E-0303 契约 8（`probe_e0303_kmta_emu.py` 12/12）
+
+- 消费侧：追加体 `FUN_6f785260`（200 例）、帧字节写方 `FUN_6f77c440`（800 例，含「旗置位且域内 n≤1 ⇒ 不写」157 例）0 不符。
+- 验收向量：Logo 两档 Birth 帧字节 t=0／100／250／400／499／500 → 0／75／165／228／254／255。初版模型把键切线清零得 0／2／31／130／253／255（模型错，引擎读数无误）。
+- 连带：TXAN 矩阵环 `FUN_6f77c730` 400 例 0 不符（`e0302.md` 事实㉑的执行佐证）；层 `+0x24`＝纹理动画号（文件域对合）；
+  新语料读数——`MainMenu3D_exp` KMTF 层 13（30 键）与 TXAN 1 条。
+
+### 5. 目标⑤ 非骨类型节点矩阵来源（`FUN_6f77db20`）
+
+- 跳转表 @0x6f77def0 七臂逐址钉值＋RTTI 类型名对合；case 1／2／4／5／6／7 只登记适用范围（实例求值族、不写调色板），体级未逐（按任务书「不深追」）。
+
+### 6. 目标⑥ 未做
+
+- locator 缓存瞬态与全局支槽初值、E-0301「补偿后面板离位」未复现：本窗未做（目标①②③④的对拍调错占满窗），在 `e0302.md` 第 59 轮未决 3／4 原样沿留。
+
+## 勘正
+
+- 本窗报错并已当面向用户更正的两处（见进度日志 2）。
+- 入档勘正候选（写进 `e0302.md`／`e0303.md` 第 59 轮「勘正候选」，本窗零码不改他档）：`FUN_6f77d460` 误称（第 58 轮认领块、`e0303.md` 第 58 轮消费注记）；
+  E-0276 事实⑤ `FUN_6f7637e0(eye, target, …)` 实参序；第 57 轮事实⑬ `b470` 的直觉读法；E-0295 未决②（KCRL→轨 #5）；
+  E-0302 事实④全局 OR 掩码值域补为运行期⊆{0,8}；`model.rs` `MaterialLayer` 注记「层 +0x24 域语义未证」→ 纹理动画号；
+  E-0235 刀12 验收语料补 `MainMenu3D_exp` TXAN 1 条。
+- 登记阶段自查改掉本窗增补节内两处交叉引用（认领块「见事实⑳」→㉑；契约「新增 9／10」→ 9–12）。
+
+## 未决项
+
+- `e0302.md` 第 59 轮未决 1–8：看板参考向量运行期取值与宿主矩阵来源；看板／0x40 位对菜单残差的像素后果（落码后同口径读数判定）；locator 槽初值；
+  E-0301 面板离位未复现；非骨类型臂体级；`FUN_6f12f3b0` 三站实参矩阵与 0 路语义；第 56 轮未决①②③沿留；相机轨 Stand 之外的差异与 KCVS 有键语料零样本。
+- `e0303.md` 第 59 轮未决 1–5：KMTF 消费体（契约 10 阻塞）；TXAN 矩阵对 UV 的作用方式（契约 11 阻塞）；层 `+0x24` 装载站直接转录；
+  `FUN_6f13c890` 第二循环执行对拍；第 56 轮未决 2／3／4 沿留。
+- `docs/TRACKS.md` 第 52 行「台账末节索引」菜单行仍指第 58 轮（任务书未要求改；归菜单驱动窗）。
+
+## 实现范围
+
+纯取证：新增三探针与三摘要（`evidence/parsers/`、`evidence/summaries/`），`docs/evidence/e0302.md`／`e0303.md` 文末增补节，
+`docs/EVIDENCE.md` 两行增补 token、`docs/TRACKS.md` 两句、菜单台账追加第 59 节。零 `crates/` 触碰。
+
+## 验证结果
+
+- 三探针双跑同 sha256（断言 43/43、15/15、12/12；每跑断言 Game.dll sha256）；`uc_emu32.py --selftest` 10/10。
+- `cargo test --workspace --test evidence_index_format`（主目录；工作区 `docs/EVIDENCE.md` 含本窗两 token 与他窗第 16 行在途改动）
+  **EXIT=0，5 passed／0 failed**（19:48:51–19:48:52，热态 0.28s）。提交用的 EVIDENCE blob＝HEAD＋本窗两 token，与工作区的差异只有他窗那一行（表外）。
+- 零行为代码不跑全量（聚焦口径）。
+
+## 提交清单
+
+（收班时填）

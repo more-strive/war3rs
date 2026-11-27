@@ -1,0 +1,142 @@
+# E-0302 第 59 轮：节点旗标臂（看板／不继承）真实字节执行对拍（uc_emu32/unicorn 2.1.4；零桥零进程）
+
+A. 身份与工具
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 与基准一致
+  [PASS] uc_emu32 标定自检全过（10/10 项过）
+
+B. 字节级钉值（capstone 线性反汇编＋字节直读；地址＝Game.dll 首选基址）
+  [PASS] 逐指令断言 166 条全中
+  [PASS] cc30：0x6f77cc54..0x6f77cd2f 之间零 push/pop ⇒ [esp+0x28]（行走器 ctx）与 [esp+0x74] 同一 esp；0x74−0x28=0x4c ⇒ 参考向量落在 ctx+0x4c
+  [PASS] cc30：v = [带+0x34] − [带+0x30]；|v|² ≥ [0x6f95a884]=2.38418579e-07 才归一化（seta al 取 ε>|v|² 则跳过）；[esp+0x70]=带 ⇒ ctx+0x48=带
+  [PASS] fb40 跳转表 @0x6f77fcbc={0x6f77fc2d,0x6f77fc50,0x6f77fc73,0x6f77fc96}；字节表 @0x6f77fcd0（索引＝旗标&0x38−8）：0→e650（旋转后） 8→e830 0x18→ea10 0x30→e5a0（旋转前） 其余→无看板
+  [PASS] 常量：0x6f950d8c=1.0f；0x6f95a590=符号掩码×4；0x6f95fec0=(0,0,0,1)；0x6f95a884=2^-22；0x6f97b4a0=10.0f
+  [PASS] E8/E9 rel32 全 .text 直呼/尾跳站逐函数等于在档清单
+  [PASS] ⇒ FUN_6f77d560（朝向四元数体）唯一进入点在 FUN_6f77c7f0 后半段；四看板体各两站＝fb40 与 0x6f77fd10（fb40 的精简副本，同一套位组分臂）
+  [PASS] ⇒ FUN_6f77e210（旗标位 0x40 的消费体）两处调用站＝类型分派 FUN_6f77db20（0x80 支 e290 用）与其副本 FUN_6f77df10（非 0x80 支 e3c0 用）的 BONE 臂
+  调用站清单：0x6f77a650←0x6f77cbb3,0x6f77cd33；0x6f77b450←0x6f77b57b,0x6f77bc78,0x6f77e219；0x6f77b470←0x6f77b644,0x6f77bc6b,0x6f77e14b；0x6f77b4a0←0x6f77b64e,0x6f77bc86；0x6f77b4c0←0x6f77bc55；0x6f77c7f0←0x6f77fc00；0x6f77cc30←0x6f77c26c；0x6f77d560←0x6f77c879；0x6f77e210←0x6f77deaf,0x6f77dfda；0x6f77e5a0←0x6f77fc99,0x6f77fda7；0x6f77e650←0x6f77fc39,0x6f77fd50；0x6f77e830←0x6f77fc5c,0x6f77fd70；0x6f77ea10←0x6f77fc7f,0x6f77fd90；0x6f77fb40←0x6f77e352；0x6f780070←0x6f77b467,0x6f77b48f,0x6f77c7da,0x6f77e63a,0x6f77e825,0x6f77ea06,0x6f77eb36；0x6f780200←0x6f77b458,0x6f77b478,0x6f77b4a8,0x6f77b4c8,0x6f77c7ce,0x6f77e62b,0x6f77e813,0x6f77e9f4,0x6f77eb24,0x6f77f223
+  [PASS] 参考向量上游实参序（指令钉值，未做跨函数执行对拍）：FUN_6f76f9b0 先以 edx=8 读槽 #8（target）入 [ebp-0xc]、再以 edx=7 读槽 #7（eye）入 [ebp-0x18]；压栈自低到高 &eye／&target／浮点／ecx ⇒ FUN_6f7637e0(eye, target)；FUN_6f7637e0 与 FUN_6f12f0a0 各自原序转压 ⇒ FUN_6f12e900(节点, 带, eye, target)；带+0x30←eye、带+0x34←target ⇒ 参考向量 v = target − eye（相机前向）；E-0276⑤「FUN_6f7637e0(目标,位置)」的实参序读反＝勘正候选
+
+C. 门二 FUN_6f77c7f0(ctx, 本节点枢轴) 执行读数（姿态槽记录 +0x24 取 0..255；动画对象 +0x54∈{0,0x100}；后半段所需对象已合成）
+  512 例返回值集合（按 槽 bit1×动画旗标）={'bit1=0,fl=0x0': [0], 'bit1=0,fl=0x100': [0], 'bit1=2,fl=0x0': [1], 'bit1=2,fl=0x100': [1]}；不符数={'返回值': 0, '+0x24 写值': 0, 'd560 命中': 0, '栈': 0}
+  [PASS] 门二：先 `and [slot+0x24],0xfb`（0xfb=11111011b，清 bit2）再 `test [slot+0x24],2`（测 bit1）——bit1 清→返回 0、d560 零执行；bit1 置→经 FUN_6f77d560 构造朝向四元数并施加到栈顶、返回 1
+
+C2. 门一（动画对象 +0x54 bit0x100）置位途径——负结论两通道
+  通道 1（字节形态，全 .text）：`81/F7` 对 [reg+0x54]（mod=01/10，非 SIB）带立即数 0x100 的站＝0x6f77fbf2 test dword ptr [eax + 0x54], 0x100
+  [PASS] 全 .text 对 +0x54 的 0x100 立即数操作只有 FUN_6f77fb40 的这一条 test（读），无任何 or/add/and 写站
+  动画带 0x6f778000..0x6f78a000 内对 [reg+0x54] 的位操作站 9 处：0x6f7781c8 and dword ptr [esi + 0x54], 0xffffffbe；0x6f77a387 or dword ptr [esi + 0x54], 0x20；0x6f77a424 or dword ptr [ecx + 0x54], 8；0x6f77a429 and dword ptr [ecx + 0x54], 0xfffffff7；0x6f77b905 or dword ptr [esi + 0x54], 0x20；0x6f77ba22 and dword ptr [esi + 0x54], 0xfffffffa；0x6f77c423 and dword ptr [eax + 0x54], 0xfffffffd；0x6f77cf40 or dword ptr [ecx + 0x54], 4；0x6f77cf50 or dword ptr [ecx + 0x54], 1
+  [PASS] 其中能置位的 or/add/xor/sub 站（5 处）立即数均不含 bit 0x100；and 站只能清位 ⇒ 位操作不能置 bit 0x100
+  通道 2（在库 Ghidra 伪码全库）：对 `+ 0x54)` 的写表达式共 34 个函数；右值分类（函数数）＝{'and': 4, 'imm': 5, 'or': 3, 'other': 23}；可置位右值含 bit 0x100 的＝无
+  [PASS] 在库伪码全库：or／纯立即数赋值的右值位型均不含 bit 0x100，and 站只能清位（独立于字节形态的第二通道）
+  通道 2 的『其他』右值（实参/拷贝，无位运算）所在函数：['FUN_6f035f30', 'FUN_6f05ee90', 'FUN_6f062180', 'FUN_6f073ee0', 'FUN_6f074c20', 'FUN_6f07b770', 'FUN_6f07c990', 'FUN_6f08ddb0', 'FUN_6f0a2730', 'FUN_6f0bce10', 'FUN_6f0bd7e0', 'FUN_6f10e5b0', 'FUN_6f12a400', 'FUN_6f259f90', 'FUN_6f282330', 'FUN_6f32a5f0', 'FUN_6f3fa750', 'FUN_6f3fac30', 'FUN_6f7e3200', 'FUN_6f81d7b0', 'FUN_6f82bd70', 'FUN_6f837400', 'FUN_6f886530']（无一在动画带 0x6f778000..0x6f78a000）
+  [PASS] 动画带内对 +0x54 的非位运算写站不在在库伪码命中集内（ctor／赋值算子的写入形态＝整字段实参拷贝，由通道 1 的字节扫描与 E-0302 事实⑪ 覆盖）
+  通道 2 的 or／纯立即数赋值右值：or=[('FUN_6f77b8e0', ['*(uint *)(in_ECX + 0x54) = *(uint *)(in_ECX + 0x54) | 0x20;', '*(uint *)(in_ECX + 0x54) = uVar4 | 0x40;']), ('FUN_6f77cf40', ['*(uint *)(in_ECX + 0x54) = *(uint *)(in_ECX + 0x54) | 4;']), ('FUN_6f77cf50', ['*(uint *)(in_ECX + 0x54) = *(uint *)(in_ECX + 0x54) | 1;'])]；imm=[('FUN_6f06ea10', ['*(undefined4 *)(in_ECX + 0x54) = *(undefined4 *)(in_EDX + 0x54);']), ('FUN_6f06eb80', ['*(undefined4 *)(iVar6 + 0x54) = *(undefined4 *)(iVar2 + 0x54);', '*(undefined4 *)(in_ECX + 0x54) = *(undefined4 *)(in_EDX + 0x54);']), ('FUN_6f0d9180', ['*(undefined4 *)(iVar1 + 0x54) = 0x80;']), ('FUN_6f19b660', ['*(undefined4 *)(in_ECX + 0x54) = *(undefined4 *)(param_1 + 0x54);']), ('FUN_6f784260', ['*(undefined4 *)(in_ECX + 0x54) = *(undefined4 *)(param_1 + 0x54);'])]
+  全局 OR 掩码 DAT_6fbee63c 的绝对地址出现站＝0x6f77a21e 0x6f77a406 0x6f77a40e；唯一写站 FUN_6f77a400（0x6f77a404 `or …,8`／0x6f77a40c `and …,~8`）只动 bit3
+  FUN_6f77a400 体：or dword ptr [0x6fbee63c], 8；and dword ptr [0x6fbee63c], 0xfffffff7
+  [PASS] DAT_6fbee63c 值域⊆{0,8}（FUN_6f77a400：或 8／与 ~8，零直呼/尾跳站）；动画对象 +0x54 的其余写站＝ctor 实参（E-0302 事实⑪：{0x80,0,0,0}）、赋值拷贝、`&=~0x20` 写回 ⇒ bit0x100 无置位途径
+
+C3. 两道门在 FUN_6f77fb40 里的开合（节点旗标 0x08；结构断言）
+  (动画旗标, 槽+0x24) → (d560 命中, 看板体命中, 槽+0x24 终值)：{(0, 0): (0, 1, 0), (0, 2): (0, 1, 2), (256, 0): (0, 1, 0), (256, 2): (1, 0, 2)}
+  [PASS] 门一关（bit0x100 清）：门二不被调（槽 +0x24 不被改写），走位组分臂
+  [PASS] 门一开：门二被调——槽 bit1 置 ⇒ d560 执行 1 次、位组分臂被跳过（看板体零命中）、返回 1；槽 bit1 清 ⇒ 清 bit2、返回 0、走位组分臂
+  [PASS] ⇒ 对 1.27 静态面（门一恒关）：FUN_6f77c7f0 与 FUN_6f77d560 在逐节点求值里不可达；菜单看板节点只走位组臂
+
+D. 原语：FUN_6f87dce0 旗标、FUN_6f780070 组合、FUN_6f77c9d0 三输出（各 N=300）
+  FUN_6f780200(旗标)→FUN_6f87dce0(栈顶)：旗标 0..7 不符数={0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0}
+  [PASS] &6==2 三行各自归一化；==4 化对角阵 diag(|行0|,|行1|,|行2|)；==6 三行置单位（平移行保留）；&1 平移行清零；其余不动（作用对象＝全局矩阵栈顶 [0x6fbee648]）
+  FUN_6f780070(&行0,&行1,&行2)：栈顶 ← {行0;行1;行2;0}·栈顶  不符=0/300
+  [PASS] FUN_6f780070：栈顶 ← N·栈顶（FUN_6f1aa2b0：out=A·B，A＝新三行、B＝原栈顶；N 平移行＝0 ⇒ 原平移行保留）
+  FUN_6f77c9d0(&v,&o1,&o2,&o3)：o1=v；o2=normalize((−v.y,v.x,0))；o3=cross(v,o2)  不符=0/300
+  [PASS] FUN_6f77c9d0 三输出模型 0 不符
+
+E. 看板四体单步（ECX=ctx+0x4c；随机栈顶矩阵 M 与参考向量 c；栈顶+0x30 的下一层另填随机矩阵；各 N=600）
+  旗标 0x08 → FUN_6f77e650：不符=0/600
+  [PASS] 看板 0x08 臂模型 0 不符：f=normalize(M 行 0)；r=normalize(cross(−c,f))；u=cross(f,r)；栈顶 ← {f;u;r}·diag(|行0|,|行1|,|行2|)
+  旗标 0x10 → FUN_6f77e830：不符=0/600；若按 0x08 式（取行 0）碰巧相同 0 例
+  [PASS] 看板 0x10 臂模型 0 不符：f=normalize(M 行 1)；r、u 同式；栈顶 ← {u;f;r}·diag(|行0|,|行1|,|行2|)
+  旗标 0x20 → FUN_6f77ea10：不符=0/600
+  [PASS] 看板 0x20 臂模型 0 不符：n=normalize((−c.x,c.y,0))；栈顶 ← {(n.x,−n.y,0);(n.y,n.x,0);(0,0,1)}·diag(|行|)
+  旗标 0x38 → FUN_6f77e5a0：不符=0/600
+  [PASS] 看板 0x38 臂模型 0 不符：i=−c；o2=normalize((−i.y,i.x,0))；o3=cross(i,o2)；栈顶 ← {i;o2;o3}·diag(|行|)（i 不归一化）
+
+E2. 旗标位 0x40 的消费体 FUN_6f77e210(ecx=ctx, arg=float(ctx+0x40)) 单步（随机栈顶矩阵 M、根备份 bak、参考向量 c；N=300）
+  不符=0/300
+  [PASS] FUN_6f77e210：b450〔栈顶 ← {bak 行}·diag(|栈顶行|)〕后 平移行 x/y −= c.x/c.y×10，z ← 根平移行 z(ctx+0x40) − c.z×10
+
+F. 行走器前置 FUN_6f77a650(ctx)：根矩阵备份进 ctx＋各行长度（栈顶不动；N=300）
+  不符数：{'备份=归一化行': 0, '长度': 0, '平移': 0, '栈顶不变': 0, '对照:备份=原值': 300}
+  [PASS] FUN_6f77a650：ctx+8/+0x14/+0x20 ← 栈顶三行各自的单位向量；ctx+0x2c/+0x30/+0x34 ← 三行长度；ctx+0x38 ← 平移行；栈顶原样不动
+  [PASS] 对照读法「备份＝原行」全数不符 ⇒ 备份的是归一化后的行
+
+G. 逐节点求值 FUN_6f77fb40 全程（节点旗标字节 0x00..0x7f 全枚举 × 键有/无 × 枢轴同/异 × 动画对象旗标 0/0x100；每值 24 例）
+  例数=3072 不符=0 {}；看板体入口命中=1536（旗标&0x38∈{8,0x10,0x20,0x38} 的旗标值 64 个 × 24 例各 1 次）
+  [PASS] FUN_6f77fb40 终值＝缩放体(看板(旋转体(平移体(A))))——平移体含枢轴差〔位 0 置：v＝P本＋t 且先走不继承四体〕；旋转体〔(旗标&7)==4 先 b450〕；看板体〔0x08/0x10/0x20 在旋转后、0x38 在旋转前；位组为 0 或仅 0x40 时无看板〕；缩放体〔(旗标&3)==2 先 b470/b4a0〕；门二关（槽 bit1 清）时动画对象 bit0x100 不改变结果
+
+H. 三施加体单步（旗标 0..7 全枚举；N=75/值）
+  不符数：{'平移体': 0, '旋转体': 0, '缩放体': 0}
+  [PASS] 平移体：位 0 置 → b4c0(ctx+0x38)〔平移行←根平移行·R〕且 v＝P父＋t，再按 (位组&6) 走 b470/b450/b4a0，最后平移行 += (P本−P父+v)·R；旋转体：(旗标&7)==4 → b450；缩放体：(旗标&3)==2 → 位 4 ? b470 : b4a0(ctx+0x2c)
+  「不继承」四体（读 ctx+8 起的根矩阵备份 bak）：b4c0 平移行←bak 平移行·R〔先清〕；b470 栈顶←{bak 行}·D(bak 长度)；b450 栈顶←{bak 行}·diag(|栈顶行|)；b4a0 栈顶←D(bak 长度)·归一化(栈顶)
+
+I. 行走器 FUN_6f77cc30 全程（bfe0 初始化＋参考向量＋a650 备份＋记录环＋e290→fb40→db20；单节点骨，旗标 ∈ {0x00,0x08,0x10,0x20,0x38,0x40,0x48,0x78}；各 75 例）
+  看板体入口实读的参考向量（ctx+0x4c）与 normalize([带+0x34]−[带+0x30]) 不符=0/600；骨调色板条目不符={}（终值对拍 510 例）
+  [PASS] 参考向量：c＝[带+0x34]−[带+0x30]，|v|²≥2^-22 时归一化，否则保持差值（两 vec3 相同 ⇒ 零向量）；位组看板体每节点恰读一次
+  [PASS] 行走器下骨节点调色板＝[位 0x40 置 ⇒ FUN_6f77e210]·T(−P)·缩放体(看板臂(旋转体(平移体(根矩阵)))))——栈顶＝根矩阵原值（a650 不动栈顶）；位组看板臂夹在枢轴差平移与 T(−P) 之间；位 0x40 的 e210 在 T(−P) 之后、调色板拷贝之前
+
+J. 验收向量（FUN_6f77fb40；起始矩阵 A＝单位旋转＋平移行 (10,20,30)；参考向量 c=(0.3,0.5,0.81)；枢轴 本=(100,50,−25) 父=(30,10,5)；位移键 (5,−3,2)／绕 z 90°／缩放 (2,3,0.5)；根备份 bak＝单位阵三行／长度 (1,1,1)／平移 (7,8,9)；浮点给 float32 位型）
+  [✓] 旗标 0x08·无键（仅枢轴差） ⇒ [0x3f800000 0x00000000 0x00000000 0x00000000 0xbf06780b 0xbf59d6f3 0x00000000 0xbf59d6f3 0x3f06780b 0x42a00000 0x42700000 0x00000000]
+  [✓] 旗标 0x08·全键 ⇒ [0xb4800000 0x40000001 0x00000000 0xbf855e68 0xb4055e67 0xc0340c3b 0x3ef01051 0x3370104e 0xbe31d334 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x10·全键 ⇒ [0x3406780a 0xbf86780b 0xbfd9d6f3 0xc0400002 0xb4c00000 0x00000000 0xb359d6f3 0x3ed9d6f5 0xbe86780a 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x20·全键 ⇒ [0xbf83b600 0xbfdb84aa 0x00000000 0x4024a380 0xbfc59100 0x00000000 0x00000000 0x00000000 0x3f000000 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x38·全键 ⇒ [0x3fdb84ab 0xbf83b5ff 0x344f5c29 0x3f666664 0x3fc00003 0x401b8520 0xbe555f27 0xbeb1cf4b 0x3e9545ba 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x40·全键（无看板） ⇒ [0xb4800000 0x40000001 0x00000000 0xc0400002 0xb4c00000 0x00000000 0x00000000 0x00000000 0x3f000000 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x09·全键（不继承位移＋看板 0x08） ⇒ [0xb4800000 0x40000001 0x00000000 0xbf855e68 0xb4055e67 0xc0340c3b 0x3ef01051 0x3370104e 0xbe31d334 0x42e00000 0x425c0000 0xc1600000]
+  [✓] 旗标 0x06·全键（不继承旋转＋缩放） ⇒ [0x40000000 0x00000000 0x00000000 0x00000000 0x40400000 0x00000000 0x00000000 0x00000000 0x3f000000 0x42aa0000 0x42640000 0x40000000]
+  [✓] 旗标 0x07·全键（三位全置） ⇒ [0xb4800000 0x40000001 0x00000000 0xc0400002 0xb4c00000 0x00000000 0x00000000 0x00000000 0x3f000000 0x42e00000 0x425c0000 0xc1600000]
+  [PASS] 验收向量逐条等于模型（9/9）
+
+K0. 节点类型号（节点记录 +0xb0）与类型分派 FUN_6f77db20 的臂（静态钉值：记录 ctor FUN_6f781fb0(this, typeId) 与七个子类 ctor）
+  [PASS] 记录 ctor FUN_6f781fb0(this, typeId byte)：+0xb0=typeId、+0xb1（旗标）=0、+0xa8（姿态下标）=0、+0xac=0、+0xb8/+0xbc（子表）=0；基类 vtable=0x6fa5cfb0
+  [PASS] 基类 vtable 的 RTTI 类型名＝.?AUCAnimObj@@（无专用子类的节点＝基类 ⇒ typeId 0）
+    typeId=1  ctor=0x6f781c00  vtable=0x6fa5cfc8  RTTI=.?AUCAnimLightObj@@  ctor 直呼站=0
+    typeId=2  ctor=0x6f781ee0  vtable=0x6fa5cfd0  RTTI=.?AUCAnimModelObj@@  ctor 直呼站=0
+    typeId=3  ctor=0x6f780ff0  vtable=0x6fa5cfc0  RTTI=.?AUCAnimBoneObj@@  ctor 直呼站=0
+    typeId=4  ctor=0x6f781780  vtable=0x6fa5cfd8  RTTI=.?AUCAnimEmitterObj@@  ctor 直呼站=0
+    typeId=5  ctor=0x6f781480  vtable=0x6fa5cfe0  RTTI=.?AUCAnimEmitter2Obj@@  ctor 直呼站=0
+    typeId=6  ctor=0x6f7820c0  vtable=0x6fa5cfe8  RTTI=.?AUCAnimRibbonObj@@  ctor 直呼站=0
+    typeId=7  ctor=0x6f781a30  vtable=0x6fa5cfb8  RTTI=.?AUCAnimEventObj@@  ctor 直呼站=0
+  [PASS] 七个子类 ctor 各以常量 typeId 调基类：1=CAnimLightObj／2=CAnimModelObj／3=CAnimBoneObj／4=CAnimEmitterObj／5=CAnimEmitter2Obj／6=CAnimRibbonObj／7=CAnimEventObj（RTTI 类型名逐个对合）
+  [PASS] 基类 ctor 的直呼站＝七个子类 ctor＋拷贝算子 FUN_6f784350@0x6f784cc2（先置 0 再覆写）；七个子类 ctor 均零直呼站（经分配器/工厂表间接进入）
+  [PASS] 类型分派 FUN_6f77db20：typeId=[记录+0xb0]，cmp 7／ja → 0x6f77ddee；跳转表 @0x6f77def0＝case0→0x6f77dee6（空返）／case1→0x6f77db55（光源）／case2→0x6f77db48（→FUN_6f77daa0）／case3→0x6f77ddee（骨：T(−P)→〔旗标 0x40 ⇒ FUN_6f77e210〕→调色板拷贝）／case4→0x6f77dc12／case5→0x6f77dc56／case6→0x6f77dcf5／case7→0x6f77dd34；case 1/2/4/5/6/7 臂体级见在库伪码（e0276l）与 E-0235 事实㉕，本窗只登记适用范围（不写调色板、不改顶点蒙皮矩阵）
+
+K. 语料普查（菜单 8 模型；文件数据域；节点旗标取 BONE/HELP 对象头 +0x58 的 u32＝名 80B＋id＋父之后的旗标）
+  MainMenu3d               生效档=war3.mpq BONE=374 HELP=11 节点旗标直方图={0: 11, 256: 373, 320: 1}
+  MainMenu3D_exp           生效档=War3x.mpq BONE=163 HELP=10 节点旗标直方图={0: 9, 8: 1, 256: 158, 264: 5}
+  TopLeftPanel             生效档=War3x.mpq BONE=88 HELP=0 节点旗标直方图={256: 88}
+  TopLeftPanel-Expansion   生效档=War3x.mpq BONE=88 HELP=0 节点旗标直方图={256: 88}
+  TopRightPanel            生效档=War3x.mpq BONE=65 HELP=0 节点旗标直方图={256: 65}
+  TopRightPanel-Expansion  生效档=War3Patch.mpq BONE=65 HELP=0 节点旗标直方图={256: 65}
+  WarCraftIIILogo          生效档=war3.mpq BONE=1 HELP=0 节点旗标直方图={256: 1}
+  WarCraftIIILogo_exp      生效档=War3x.mpq BONE=1 HELP=0 节点旗标直方图={256: 1}
+  节点类顶层块出现面：{'BONE': ['MainMenu3d:1685952B', 'MainMenu3D_exp:124556B', 'TopLeftPanel:115200B', 'TopLeftPanel-Expansion:115200B', 'TopRightPanel:168044B', 'TopRightPanel-Expansion:168044B', 'WarCraftIIILogo:104B', 'WarCraftIIILogo_exp:104B'], 'HELP': ['MainMenu3d:48020B', 'MainMenu3D_exp:6620B'], 'CAMS': ['MainMenu3d:1744B', 'MainMenu3D_exp:664B'], 'LITE': ['MainMenu3d:800B', 'MainMenu3D_exp:720B'], 'EVTS': ['MainMenu3d:3284B', 'TopLeftPanel:232B', 'TopLeftPanel-Expansion:232B', 'TopRightPanel:584B', 'TopRightPanel-Expansion:584B']}
+  旗标低字节含 0x38 位组或 0x40 位的节点（名、id、父、旗标；三轨键数〔全局序列号，−1＝非全局〕；所绑几何集）：
+    MainMenu3d / Elwynn_Poppy_04 id=67  parent=4294967295 flags=0x140 KGTR 0键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 0键〔gseq=-1〕
+        绑定 gs19（顶点 5；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Plane26    id=104 parent=168 flags=0x108 KGTR 3键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 3键〔gseq=1〕
+        绑定 gs7（顶点 20；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Plane27    id=105 parent=168 flags=0x108 KGTR 3键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 3键〔gseq=2〕
+        绑定 gs7（顶点 20；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Plane01    id=106 parent=168 flags=0x108 KGTR 0键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 0键〔gseq=-1〕
+        绑定 gs7（顶点 20；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Plane28    id=107 parent=168 flags=0x108 KGTR 0键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 0键〔gseq=-1〕
+        绑定 gs7（顶点 20；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Plane32    id=108 parent=168 flags=0x108 KGTR 3键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 3键〔gseq=3〕
+        绑定 gs7（顶点 20；该组顶点 1、组员 1 节点）Stand 起点可见=True
+    MainMenu3D_exp / Dummy01    id=168 parent=4294967295 flags=0x8   KGTR 0键〔gseq=-1〕  KGRT 0键〔gseq=-1〕  KGSC 0键〔gseq=-1〕
+  菜单 8 模型节点旗标低字节出现的位（0..7）＝[3, 6]（bit3＝0x08 Billboarded；bit6＝0x40）
+  带旗标位的根节点（父＝−1）的子树规模：子孙节点数、其绑定的几何集与顶点数（看板作用于根 ⇒ 子孙继承其朝向）：
+    MainMenu3d / Elwynn_Poppy_04 id=67 flags=0x140：全模型根节点 273 个；本根子树节点 1/385；子树绑定的几何集（顶点数, Stand 可见）＝{19: (5, True)}；子树顶点合计 5
+    MainMenu3D_exp / Dummy01 id=168 flags=0x8：全模型根节点 106 个；本根子树节点 6/173；子树绑定的几何集（顶点数, Stand 可见）＝{7: (20, True)}；子树顶点合计 20
+  [PASS] 语料锚：菜单 8 模型节点旗标低字节只出现 bit3 与 bit6（不继承三位 0x07 零出现 ⇒ 「不继承」臂不触菜单语料）
+  [PASS] 语料锚：位组看板节点 6 个，全在 MainMenu3D_exp，旗标位组＝0x08（Billboarded）；其余 7 模型零个
+  [PASS] 语料锚：旗标位 0x40 而无位组的节点恰 1 个，在 MainMenu3d，旗标＝0x140（0x40＋Bone）
+-- 断言 43/43 PASS

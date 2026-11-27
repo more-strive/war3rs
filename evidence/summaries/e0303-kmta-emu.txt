@@ -1,0 +1,85 @@
+# E-0303 第 59 轮：契约 8（KMTA→帧字节）消费侧＋TXAN 纹理动画矩阵环真实字节执行对拍（uc_emu32/unicorn 2.1.4；零桥零进程）
+
+A. 身份与工具
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 与基准一致
+  [PASS] uc_emu32 标定自检全过（10/10 项过）
+
+B. 字节级钉值（capstone；地址＝Game.dll 首选基址）
+  [PASS] 逐指令断言 67 条全中
+  [PASS] 量化常数：0x6f956ab0=255.0f；0x6f961898=512.0f；钳上界 0x6f950d8c=1.0f
+  直呼站：0x6f77c440←0x6f77cd5a；0x6f77c4f0←0x6f77cd3c；0x6f77c730←0x6f77c52e；0x6f77d460←0x6f77e51f；0x6f77e4f0←0x6f77c799；0x6f77eb40←0x6f77c7a5；0x6f77fe10←0x6f77c7b1；0x6f785260←0x6f7767de,0x6f77684c
+  [PASS] 调用链：层记录追加体←FUN_6f776790 层遍历两站；帧字节写方←仅行走器 FUN_6f77cc30@0x6f77cd5a；TXAN 矩阵环 FUN_6f77c4f0←仅行走器@0x6f77cd3c、FUN_6f77c730←仅该环@0x6f77c52e；FUN_6f77d460（四元数）唯一站＝FUN_6f77e4f0（TXAN 旋转）⇒ 非相机轨
+
+B2. 层记录追加体 FUN_6f785260 执行（合成数据段记录带＋层（+0x30 键数）＋层序号；轨构造体 FUN_6f780270 以替身截获实参；N=200）
+  例数=200 不符=0
+  [PASS] 追加体：[层+0x30]（KMTA 键数）==0 ⇒ 不入带、不调构造体；否则 rec=[数据段+0x88]+计数×0x20、计数+1、rec+0x1c=层序号、FUN_6f780270(this, 数据段, (旗, rec, 层+0x2c 轨))（帧范围构造体本体见第 57 轮 B 节）
+
+C. 帧字节写方 FUN_6f77c440 全程（合成记录带 0x20 步＋定位槽带 0x10 步＋帧字节数组；键值越出 [0,1] 与旗门混入；N=800）
+  例数=800 不符=0（其中「旗置位且域内 n≤1 → 不写」例 157）
+  [PASS] 帧字节写方：逐记录 FUN_6f77a940 采样（缺省 1.0f）；返 0 不写（轨键数==0／旗置位且域内 n≤1）；否则钳 [0,1] 后 (v×255+512)>>14 取低字节写 帧字节[记录+0x1c]
+
+D. 真档：Logo 两档 KMTA 层 alpha 轨在 SEQS[0] 各时刻的帧字节（引擎 FUN_6f77c440 真实字节）
+  WarCraftIIILogo（war3.mpq）：层 1、带 KMTA 层 1、带 KMTF 层 0；SEQS[0]=Birth[0,500) non_loop=1
+    层 0 KMTA：lt3×7 全局号=4294967295 键：0:0 500:1 1333:0 2667:0 3167:1 65000:1 65500:0
+      t=0    帧字节=0  （模型 0；采样值 0.000000）
+      t=100  帧字节=75 （模型 75；采样值 0.296000）
+      t=250  帧字节=165（模型 165；采样值 0.650000）
+      t=400  帧字节=228（模型 228；采样值 0.896000）
+      t=499  帧字节=254（模型 254；采样值 0.999198）
+      t=500  帧字节=255（模型 255；采样值 1.000000）
+  WarCraftIIILogo_exp（War3x.mpq）：层 1、带 KMTA 层 1、带 KMTF 层 0；SEQS[0]=Birth[0,500) non_loop=1
+    层 0 KMTA：lt3×7 全局号=4294967295 键：0:0 500:1 1333:0 2667:0 3167:1 65000:1 65500:0
+      t=0    帧字节=0  （模型 0；采样值 0.000000）
+      t=100  帧字节=75 （模型 75；采样值 0.296000）
+      t=250  帧字节=165（模型 165；采样值 0.650000）
+      t=400  帧字节=228（模型 228；采样值 0.896000）
+      t=499  帧字节=254（模型 254；采样值 0.999198）
+      t=500  帧字节=255（模型 255；采样值 1.000000）
+  MainMenu3D_exp（War3x.mpq）：层 14、带 KMTA 层 0、带 KMTF 层 1；SEQS[0]=Stand[0,33333) non_loop=0
+    层 13 KMTF：lt0×30 全局序列=21 值（纹理号，f32 位型承载）：0:18 43:19 86:20 129:21 172:22 215:23 258:24 301:25 …
+  [PASS] 语料锚同 e0303.md 第 56 轮：Logo 两档各 1 层 KMTA（Birth [0,500) 非循环、non_loop=1，Birth 内两键 0→1 淡入）且无 KMTF；KMTF 层在 MainMenu3D_exp（1 层：30 键 lt0、全局序列 21）
+
+E. TXAN 纹理动画矩阵环 FUN_6f77c730（文档记录 0x54 步＝KTAT/KTAR/KTAS 三轨头；定位槽记录 0x28 步；N=400）
+  例数=400 不符=0
+  [PASS] TXAN 矩阵：单位阵 → 〔KTAR 有采样 ⇒ T(−p)·S(q)·T(p)〕→〔KTAS 有采样 ⇒ T(−p)·D(s)·T(p)〕→〔KTAT 有采样 ⇒ T(t)〕，p=(0.5,0.5,0)
+
+F. 语料读数（菜单 8 模型）：TXAN 条数与轨、KMTA/KMTF 层、层 +0x24 域直方图
+  MainMenu3d               生效档=war3.mpq       TXAN 2 条：KTAT lt3×2(g0)；KTAT lt1×2(g20)；层 31；层 +0x24 域直方图={0: 1, 1: 1, 4294967295: 29}
+      MainMenu3d KTAT 键：0:(0,0,0) 144967:(-3.99503,0.00138425,-10.218)
+      MainMenu3d KTAT 键：0:(0,0,0) 999033:(-16,0.00749418,-4.99983)
+  MainMenu3D_exp           生效档=War3x.mpq      TXAN 1 条：KTAT lt1×2(g20)；层 14；层 +0x24 域直方图={0: 1, 4294967295: 13}
+      MainMenu3D_exp KTAT 键：0:(0,0,0) 999033:(-16,0.00700456,-5.00007)
+  TopLeftPanel             生效档=War3x.mpq      TXAN 0 条；层 17；层 +0x24 域直方图={4294967295: 17}
+  TopLeftPanel-Expansion   生效档=War3x.mpq      TXAN 0 条；层 18；层 +0x24 域直方图={4294967295: 18}
+  TopRightPanel            生效档=War3x.mpq      TXAN 0 条；层 13；层 +0x24 域直方图={4294967295: 13}
+  TopRightPanel-Expansion  生效档=War3Patch.mpq  TXAN 0 条；层 17；层 +0x24 域直方图={4294967295: 17}
+  WarCraftIIILogo          生效档=war3.mpq       TXAN 0 条；层 1；层 +0x24 域直方图={4294967295: 1}
+  WarCraftIIILogo_exp      生效档=War3x.mpq      TXAN 0 条；层 1；层 +0x24 域直方图={4294967295: 1}
+  [PASS] 语料：TXAN＝MainMenu3d 2 条（E-0235 刀12 同值）＋MainMenu3D_exp 1 条（新读数）；其余 6 模型零条
+  层 +0x24 域取值（≥0 者）与各模型 TXAN 条数的对合：
+    MainMenu3d               TXAN 2 条；层 +0x24≥0 的取值=[0, 1]
+    MainMenu3D_exp           TXAN 1 条；层 +0x24≥0 的取值=[0]
+    TopLeftPanel             TXAN 0 条；层 +0x24≥0 的取值=[]
+    TopLeftPanel-Expansion   TXAN 0 条；层 +0x24≥0 的取值=[]
+    TopRightPanel            TXAN 0 条；层 +0x24≥0 的取值=[]
+    TopRightPanel-Expansion  TXAN 0 条；层 +0x24≥0 的取值=[]
+    WarCraftIIILogo          TXAN 0 条；层 +0x24≥0 的取值=[]
+    WarCraftIIILogo_exp      TXAN 0 条；层 +0x24≥0 的取值=[]
+  [PASS] 层 +0x24 域：有 TXAN 的模型恰有取值 0..n−1 的层、无 TXAN 的模型全为 −1 ⇒ 与纹理动画号对合（E-0274：运行期索引 ≥0xc 取纹理动画矩阵表）
+
+G. 验收向量（引擎执行读数；写码窗按同输入对拍）
+  WarCraftIIILogo 层0 KMTA @t=0 ⇒ 帧字节 0
+  WarCraftIIILogo 层0 KMTA @t=100 ⇒ 帧字节 75
+  WarCraftIIILogo 层0 KMTA @t=250 ⇒ 帧字节 165
+  WarCraftIIILogo 层0 KMTA @t=400 ⇒ 帧字节 228
+  WarCraftIIILogo 层0 KMTA @t=499 ⇒ 帧字节 254
+  WarCraftIIILogo 层0 KMTA @t=500 ⇒ 帧字节 255
+  WarCraftIIILogo_exp 层0 KMTA @t=0 ⇒ 帧字节 0
+  WarCraftIIILogo_exp 层0 KMTA @t=100 ⇒ 帧字节 75
+  WarCraftIIILogo_exp 层0 KMTA @t=250 ⇒ 帧字节 165
+  WarCraftIIILogo_exp 层0 KMTA @t=400 ⇒ 帧字节 228
+  WarCraftIIILogo_exp 层0 KMTA @t=499 ⇒ 帧字节 254
+  WarCraftIIILogo_exp 层0 KMTA @t=500 ⇒ 帧字节 255
+  [PASS] KMTA 帧字节验收向量 12 条
+-- 断言 12/12 PASS
