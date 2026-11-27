@@ -1,4 +1,4 @@
-# probe_e0302_corner_death_pose.py -- E-0302 增补·菜单模型姿态两读法对拍（v1，2026-11-26/27 菜单台账第 56 轮取证窗 T3）
+# probe_e0302_corner_death_pose.py -- E-0302 增补·菜单模型姿态两读法对拍（v3，2026-11-26/27 菜单台账第 56 轮取证窗 T3；v2/v3=第 56 轮续作勘正版）
 #   问题一：引擎采样核对「序列区间内无键」的节点轨=不施加（位移取缺省 0、旋转/缩放不施加
 #   ⇒ 绑定姿态）；现行产品 `render::anima::sample_track` 是整轨前向定位＋首键保持（区间外键漏进
 #   当前序列）。本探针在**文件数据域**做正向运动学，对拍三种姿态下顶点世界位置：
@@ -13,7 +13,18 @@
 #   time_g=(time_g+delta) mod dur（独立累加钟）；产品取「区间起点＋帧内时间」mod dur（序列回绕即跳）。
 #   FK 模型=产品 `Skeleton::evaluate` 同构（节点局部=T·R·S；世界=父世界×局部；组调色板=组员
 #   世界矩阵逐分量等权平均〔E-0276 事实④〕；无 PIVT 补偿=产品菜单路径 model3d::animate 现行）。
-#   纯文件数据算术，不是引擎求值证据；引擎规则体的 asm 断言见 e0303_keyrange_extract.py。
+#   纯文件数据算术，不是引擎求值证据；引擎规则体的 asm 断言见 e0303_keyrange_extract.py，
+#   规则本体另有真实字节执行对拍（probe_e0302_sampler_emu.py）。
+#   v2 勘正两处（对拍所出，v1 模型缺陷）：①quat_eval lt=2 原写成 slerp(ab,ab,·) 退化式（丢切线），改真 squad；
+#     ②eng_sample 全局支：重扫后帧内分=time_g−t(首键)、回绕跨度 +节点当前序列长（原写成 t(重扫后帧)、+dur）。
+#     读数影响：仅 F 节三个全局钟口径差变了（3996.02→3976.58／4671.96→4710.27／4399.16→4427.22）；
+#     其余 310 行逐字不变——E/G/H 节取的是 ENG−PROD 差值，两侧同插值函数，对①不敏感。
+#   v3 增 I 节（枢轴）：引擎真式 ENG-P＝局部位移 t＋P本−P父（无位移键亦加；根的父枢轴＝零向量）＋骨矩阵 T(−P)·世界
+#     ＋蒙皮 v'=Σw·W·(v−P)，式子经 probe_e0302_pivot_trs_emu.py 真实字节执行对拍。读数：角层与 Logo 枢轴不参与
+#     （首帧＝文件原位、尾帧＝产品现行）；e0301「PIVT 补偿证伪锚」360/1256·996.5 与 172·≈2.8 逐数复现为
+#     「四元数按 wxyz 读＋无补偿」的位移（全在 Death 态不可见件），回滚试验式反把它降到 0.11 以内；
+#     枢轴对背景是实质项——MainMenu3d Stand 引擎真式对产品 max 13171（位移顶点至 5465/9307）、
+#     _exp Stand 序列中段 3032–3828（3629/15979）。
 # 读取/线格式：同 probe_e0302_keyrange_corpus（importlib 同目录加载）。
 # 确定性：无时间戳；连续两次运行输出同 sha256。
 # 用法: python -I probe_e0302_corner_death_pose.py <安装根目录> <输出摘要.txt>
@@ -155,14 +166,16 @@ def quat_slerp(a, b, f):
 
 
 def quat_eval(lt, a, b, f):
-    """E-0235 ao 事实㉖：1=slerp/2=squad/0=帧 A/3 及以上=空桩（None=不写）。"""
+    """E-0235 ao 事实㉖＋第 56 轮续作执行对拍（probe_e0302_sampler_emu.py F/G 节）：0=帧 A；1=slerp（FUN_6f883ca0）；
+    2=squad（FUN_6f883fa0＝slerp(slerp(a,b,f), slerp(a.outTan, b.inTan, f), 2f(1−f))）；≥3=不写（None=不写）。
+    v1 曾把 lt=2 写成 slerp(ab,ab,·) 的退化式（＝slerp，丢切线）——v2 勘正。键=(t, 值, (inTan…, outTan…))。"""
     if lt == 0:
         return tuple(a[1])
     if lt == 1:
         return quat_slerp(a[1], b[1], f)
     if lt == 2:
-        ab = quat_slerp(a[1], b[1], f)
-        return quat_slerp(ab, ab, 2.0 * f * (1.0 - f))
+        n = len(a[1])
+        return quat_slerp(quat_slerp(a[1], b[1], f), quat_slerp(a[2][n:], b[2][:n], f), 2.0 * f * (1.0 - f))
     return None
 
 
@@ -226,7 +239,9 @@ def eng_sample(kind, track, s, e, tseq, gtime, glbs, default):
       帧内分=(time−t(first))/回绕跨度（aad0/ae30 重扫后帧 A 指针仍为首键）；b=a+1，a=末键时回绕首键
       （FUN_6f77b2a0）；跨度负则 +区间长。
     全局：time_g=gtime mod dur（FUN_6f77b8a0 独立累加钟）；a=前向扫描（FUN_6f77b1e0；time_g<t(first)→0）；
-      a==首且 t(first)>time_g→a=时刻<=dur 的末键；b=a+1，a=末键时回绕 0；跨度负则 +dur。"""
+      a==首且 t(first)>time_g→a=时刻<=dur 的末键，帧内分=time_g−t(first)（重扫前帧）；b=a+1，a=末键时回绕 0；
+      跨度负则 +节点当前序列长（s,e——aad0/ae30 取节点 +0x58 所指序列的 end−start，非全局时长）。
+      （v1 写成帧内分=tg−t(重扫后帧)、跨度 +dur；v2 按 probe_e0302_sampler_emu.py 执行对拍勘正。）"""
     lt, gq, keys = track
     n_all = len(keys)
     if gq != GSEQ_NONE:
@@ -237,13 +252,14 @@ def eng_sample(kind, track, s, e, tseq, gtime, glbs, default):
         if n_all == 1:
             return (tuple(keys[0][1]), True)
         a = scan_le(keys, tg)
+        out2 = tg - keys[a][0]
         if a == 0 and keys[0][0] > tg:
             a = scan_le(keys, dur)
-        out2 = tg - keys[a][0]
+            out2 = tg - keys[0][0]
         b = 0 if a == n_all - 1 else a + 1
         span = keys[b][0] - keys[a][0]
         if span < 0:
-            span += dur
+            span += e - s
     else:
         lo, hi = K.rng(keys, s, e, True)
         n = hi - lo
@@ -291,8 +307,10 @@ def node_trs(n, mode, tseq, gtime, s, e, glbs, order, local_diff):
     return tr, rot, sc
 
 
-def pose_world(nodes, by_id, mode, tseq, gtime, s, e, glbs, order="wxyz", diff=None):
-    """全节点世界矩阵。mode='bind'|'eng'|'prod'。"""
+def pose_world(nodes, by_id, mode, tseq, gtime, s, e, glbs, order="wxyz", diff=None, pivots=None):
+    """全节点世界矩阵（列主序 4×4，列向量约定 v'=W·v）。mode='bind'|'eng'|'prod'|'engp'。
+    'engp'＝引擎真式（probe_e0302_pivot_trs_emu.py 真实字节执行所得）：采样同 'eng'，局部位移＝t＋本节点枢轴−父节点枢轴
+    （无位移键亦加；父不在带内取原点）；骨矩阵的 T(−P) 回退在蒙皮侧（skinned_piv）。"""
     world = {}
 
     def world_of(nid, guard):
@@ -302,7 +320,12 @@ def pose_world(nodes, by_id, mode, tseq, gtime, s, e, glbs, order="wxyz", diff=N
         if mode == "bind":
             tr, rot, sc = (0.0, 0.0, 0.0), IDENT_FILE[order], (1.0, 1.0, 1.0)
         else:
-            tr, rot, sc = node_trs(n, mode, tseq, gtime, s, e, glbs, order, diff)
+            tr, rot, sc = node_trs(n, "eng" if mode == "engp" else mode, tseq, gtime, s, e, glbs, order, diff)
+            if mode == "engp":
+                pn = pivots.get(n["id"], (0.0, 0.0, 0.0))
+                par = by_id.get(n["parent"])
+                pp = pivots.get(par["id"], (0.0, 0.0, 0.0)) if par is not None else (0.0, 0.0, 0.0)
+                tr = tuple(tr[i] + pn[i] - pp[i] for i in range(3))
         m = mat_identity()
         r3 = quat_to_mat3(to_wxyz(rot, order))
         for c in range(3):
@@ -319,24 +342,71 @@ def pose_world(nodes, by_id, mode, tseq, gtime, s, e, glbs, order="wxyz", diff=N
     return world
 
 
+def _members(g, vi):
+    offs, off = [], 0
+    for c in g["mtgc"]:
+        offs.append(off)
+        off += c
+    grp = g["gndx"][vi] if vi < len(g["gndx"]) else 0
+    return g["mats"][offs[grp]:offs[grp] + g["mtgc"][grp]] if grp < len(offs) else []
+
+
 def skinned(geos, verts, world, sel):
     pts = {}
     for gi in sel:
         g = geos[gi]
-        offs, off = [], 0
-        for c in g["mtgc"]:
-            offs.append(off)
-            off += c
         out = []
         for vi, v in enumerate(verts[gi]):
-            grp = g["gndx"][vi] if vi < len(g["gndx"]) else 0
-            members = g["mats"][offs[grp]:offs[grp] + g["mtgc"][grp]] if grp < len(offs) else []
-            ms = [world[m] for m in members if m in world]
+            ms = [world[m] for m in _members(g, vi) if m in world]
             if not ms:
                 out.append(tuple(v))
                 continue
             pal = [sum(mm[k] for mm in ms) / len(ms) for k in range(16)]
             out.append(mat_apply(pal, v))
+        pts[gi] = out
+    return pts
+
+
+def skinned_piv(geos, verts, world, sel, pivots):
+    """引擎蒙皮（骨矩阵＝T(−P)·世界，行向量形；组＝组员等权平均）：v' = Σᵢ wᵢ·Wᵢ·(v − Pᵢ)。"""
+    pts = {}
+    for gi in sel:
+        g = geos[gi]
+        out = []
+        for vi, v in enumerate(verts[gi]):
+            ms = [(world[m], pivots.get(m, (0.0, 0.0, 0.0))) for m in _members(g, vi) if m in world]
+            if not ms:
+                out.append(tuple(v))
+                continue
+            acc = [0.0, 0.0, 0.0]
+            for mm, p in ms:
+                w = mat_apply(mm, tuple(v[c] - p[c] for c in range(3)))
+                for c in range(3):
+                    acc[c] += w[c] / len(ms)
+            out.append(tuple(acc))
+        pts[gi] = out
+    return pts
+
+
+def skinned_exp(geos, verts, world, sel, pivots):
+    """2026-11-20 回滚试验式（anima.rs::pivot_compensate：对无枢轴世界变换 W 套 T(p)·W·T(−p)，只改平移项
+    t' = t + p − R·p）——仅作对照复现。"""
+    pts = {}
+    for gi in sel:
+        g = geos[gi]
+        out = []
+        for vi, v in enumerate(verts[gi]):
+            ms = [(world[m], pivots.get(m, (0.0, 0.0, 0.0))) for m in _members(g, vi) if m in world]
+            if not ms:
+                out.append(tuple(v))
+                continue
+            acc = [0.0, 0.0, 0.0]
+            for mm, p in ms:
+                w = mat_apply(mm, v)
+                for r in range(3):
+                    rp = sum(mm[c * 4 + r] * p[c] for c in range(3))
+                    acc[r] += (w[r] + p[r] - rp) / len(ms)
+            out.append(tuple(acc))
         pts[gi] = out
     return pts
 
@@ -352,7 +422,7 @@ def maxdisp(pa, pb, sel):
 def load_model(root, name):
     arch, data = K.load(root, dict(K.MODELS)[name])
     m = {"arch": arch, "sha": K.hashlib.sha256(data).hexdigest(), "size": len(data), "geoas": [], "geos": [],
-         "verts": [], "seqs": [], "nodes": [], "glbs": []}
+         "verts": [], "seqs": [], "nodes": [], "glbs": [], "pivots": {}}
     for t, payload in K.chunks(data):
         if t == "GEOA":
             m["geoas"] = K.parse_geoa(payload)
@@ -363,6 +433,8 @@ def load_model(root, name):
             m["seqs"] = K.parse_seqs(payload)
         elif t == "GLBS":
             m["glbs"] = list(struct.unpack_from("<%dI" % (len(payload) // 4), payload, 0))
+        elif t == "PIVT":
+            m["pivots"] = {i: struct.unpack_from("<3f", payload, 12 * i) for i in range(len(payload) // 12)}
         elif t == "BONE":
             m["nodes"].extend(parse_gen_t(payload, bone=True))
         elif t == "HELP":
@@ -606,11 +678,81 @@ def main(root, out_path):
     A((stat[11][2][1] - stat[11][2][0]) > 3.0 * (stat[11][5][1] - stat[11][5][0]),
       "_exp gs11 首帧：产品假设下投影包络宽度>引擎序的 3 倍（散到下半屏 vs 右下小片）")
     L.append("")
+    L.append("I. 枢轴差与骨矩阵枢轴回退（引擎真式 ENG-P：局部位移＝t＋P本−P父〔根的父枢轴＝行走器调用方所传零向量〕、")
+    L.append("   骨矩阵＝T(−P)·世界、v'=Σw·W·(v−P)；式子由 probe_e0302_pivot_trs_emu.py 真实字节执行对拍所得）")
+    bind_of = lambda m, sel: {gi: [tuple(v) for v in m["verts"][gi]] for gi in sel}
+    ndisp = lambda pa, pb, sel: sum(1 for gi in sel for a, b in zip(pa[gi], pb[gi]) if math.dist(a, b) > 1e-3)
+    corner_ok = True
+    for nm in K.CORNER:
+        m = models[nm]
+        s0 = m["seqs"][0]
+        st, en = s0["start"], s0["end"]
+        piv = m["pivots"]
+        for t_abs, label in ((st, "首帧"), (en, "尾帧")):
+            sel = visible_at(m, t_abs)
+            wp = pose_world(m["nodes"], m["by_id"], "engp", t_abs, t_abs, st, en, m["glbs"], "xyzw", pivots=piv)
+            pe = skinned_piv(m["geos"], m["verts"], wp, sel, piv)
+            pp_ = skinned(m["geos"], m["verts"], pose_world(m["nodes"], m["by_id"], "prod", t_abs, t_abs, st, en, m["glbs"], "xyzw"), sel)
+            d_bind = maxdisp(pe, bind_of(m, sel), sel)
+            d_prod = maxdisp(pe, pp_, sel)
+            L.append("   %s %s（可见件 %d）：max|ENG-P − 文件原位|=%.5f  max|ENG-P − PROD|=%.5f" % (nm, label, len(sel), d_bind, d_prod))
+            if t_abs == st:
+                corner_ok = corner_ok and d_bind < 1e-6
+            else:
+                corner_ok = corner_ok and d_prod < 1e-6
+    A(corner_ok, "角层 Death：引擎真式首帧＝文件原位（UI 边框在位不变量成立）、尾帧＝产品现行（角层为纯平移＋恒等旋转，枢轴不参与）")
+    L.append("   e0301 消费注记二「PIVT 补偿证伪锚」数值的对合（全部顶点、首帧；PROD=整轨取样首键保持）：")
+    for nm in K.CORNER:
+        m = models[nm]
+        s0 = m["seqs"][0]
+        st, en = s0["start"], s0["end"]
+        piv = m["pivots"]
+        allsel = list(range(len(m["geos"])))
+        bind = bind_of(m, allsel)
+        w = pose_world(m["nodes"], m["by_id"], "prod", st, st, st, en, m["glbs"], "wxyz")
+        p0 = skinned(m["geos"], m["verts"], w, allsel)
+        ex = skinned_exp(m["geos"], m["verts"], w, allsel, piv)
+        vis = visible_at(m, st)
+        L.append("   %s（全 %d 顶点；四元数按 wxyz 读＝产品现行）：无补偿−文件原位 位移顶点=%d max=%.2f｜可见件中位移=%d；"
+                 "加回滚试验式 T(p)·W·T(−p) 后 位移顶点=%d max=%.2f" % (
+                     nm, sum(len(b) for b in bind.values()), ndisp(p0, bind, allsel), maxdisp(p0, bind, allsel), ndisp(p0, bind, vis),
+                     ndisp(ex, bind, allsel), maxdisp(ex, bind, allsel)))
+        if nm == "TopLeftPanel-Expansion":
+            A(ndisp(p0, bind, allsel) == 360 and abs(maxdisp(p0, bind, allsel) - 996.52) < 0.5 and maxdisp(ex, bind, allsel) < 0.2,
+              "TopLeft 360/1256、max 996.5（e0301 所记）＝「wxyz 读法＋无补偿」对文件原位的位移；回滚试验式把它降到 0.2 以内")
+        else:
+            A(ndisp(p0, bind, allsel) == 172 and maxdisp(p0, bind, allsel) < 3.0 and maxdisp(ex, bind, allsel) < 0.2,
+              "TopRight 172 顶点、max≈2.8（e0301 记 2.77）同法复现")
+    L.append("   （位移来自序列外漏入的恒等旋转键被读成绕 z 180°——第 56 轮事实⑨；且全在 Death 态不可见件上）")
+    L.append("   枢轴对菜单态姿态的影响（全顶点；PROD 的四元数已按 xyzw 读以单独量枢轴）：")
+    for nm, ts in (("MainMenu3D_exp", (0, 11111, 16666, 33332)), ("MainMenu3d", (0, 5555, 8333, 16666)),
+                   ("WarCraftIIILogo", (0, 250, 499)), ("WarCraftIIILogo_exp", (0, 250, 499))):
+        m = models[nm]
+        s0 = m["seqs"][0]
+        st, en = s0["start"], s0["end"]
+        piv = m["pivots"]
+        sel = list(range(len(m["geos"])))
+        nv = sum(len(m["verts"][gi]) for gi in sel)
+        for t_abs in ts:
+            wp = pose_world(m["nodes"], m["by_id"], "engp", t_abs, t_abs, st, en, m["glbs"], "xyzw", pivots=piv)
+            pe = skinned_piv(m["geos"], m["verts"], wp, sel, piv)
+            pp_ = skinned(m["geos"], m["verts"], pose_world(m["nodes"], m["by_id"], "prod", t_abs, t_abs, st, en, m["glbs"], "xyzw"), sel)
+            prw = skinned(m["geos"], m["verts"], pose_world(m["nodes"], m["by_id"], "prod", t_abs, t_abs, st, en, m["glbs"], "wxyz"), sel)
+            L.append("   %-18s %s t=%-6d max|ENG-P − PROD|=%.2f（位移顶点 %d/%d）  max|ENG-P − 产品现行(wxyz)|=%.2f  max|ENG-P − 文件原位|=%.2f" % (
+                nm, s0["name"], t_abs, maxdisp(pe, pp_, sel), ndisp(pe, pp_, sel), nv, maxdisp(pe, prw, sel), maxdisp(pe, bind_of(m, sel), sel)))
+            if nm == "MainMenu3D_exp" and t_abs == 16666:
+                A(maxdisp(pe, pp_, sel) > 3000.0 and ndisp(pe, pp_, sel) > 3000, "_exp Stand t=16666：枢轴使引擎真式对产品位移 max>3000、位移顶点>3000（Cylinder27/29、Box04 等旋转节点绕枢轴而非原点）")
+            if nm == "MainMenu3d" and t_abs == 0:
+                A(maxdisp(pe, pp_, sel) > 10000.0, "MainMenu3d Stand 首帧：枢轴使引擎真式对产品位移 max>10000（217 个旋转节点）")
+            if nm.startswith("WarCraftIIILogo") and t_abs == 499:
+                A(maxdisp(pe, pp_, sel) < 1e-6, "%s：枢轴不参与（单节点、Birth 内无旋转/缩放）" % nm)
+    L.append("")
     text = "\n".join(L) + "\n"
     ok = all(v for v, _ in asserts)
     text += "-- 断言 %d/%d PASS\n" % (sum(1 for v, _ in asserts if v), len(asserts))
-    text += "-- 口径：FK=产品 Skeleton::evaluate 同构（T·R·S；世界=父×局部；组调色板=组员等权平均；无 PIVT 补偿=model3d::animate 现行）。\n"
-    text += "--      纯文件数据域读数；引擎 T·R·S 施加序与 PIVT 消费的体级证据沿 E-0235 ㉕/E-0276 残项；locator 缓存下标的瞬态（首扫/倒退）未建模，取稳态全扫。\n"
+    text += "-- 口径：I 节 ENG-P＝引擎真式（局部位移 t＋P本−P父；骨矩阵 T(−P)·世界；式子经 probe_e0302_pivot_trs_emu.py 真实字节执行对拍）；\n"
+    text += "--      A–H 节 FK＝产品 Skeleton::evaluate 同构（T·R·S；世界=父×局部；组调色板=组员等权平均；无 PIVT 补偿＝model3d::animate 现行）。\n"
+    text += "--      纯文件数据域读数；locator 缓存下标的瞬态（旗置位后信任缓存、时刻倒退）未建模，取稳态全扫；billboard／不继承臂未建模（菜单语料不继承旗标为零）。\n"
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     sys.stdout.write(text)

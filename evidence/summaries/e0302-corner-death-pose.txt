@@ -238,9 +238,9 @@ E. 背景 `_exp` SEQS[0]=Stand：键范围/回绕读法差（ENG vs PROD，四�
 F. 全局序列钟口径差（`_exp`，ENG 采样不变只换全局钟）：引擎=累加钟 gtime mod dur（FUN_6f77b8a0）vs 产品=区间时刻 mod dur
    （Stand [0,33333) 循环：经过 ms=elapsed 时区间帧内时刻=elapsed mod 33333）
    elapsed=16667   区间时刻=16667  max|引擎全局钟−产品全局钟|=0.00000  （首圈内两钟同值）
-   elapsed=40000   区间时刻=6667   max|引擎全局钟−产品全局钟|=3996.01775
-   elapsed=50000   区间时刻=16667  max|引擎全局钟−产品全局钟|=4671.96111
-   elapsed=100000  区间时刻=1      max|引擎全局钟−产品全局钟|=4399.15585
+   elapsed=40000   区间时刻=6667   max|引擎全局钟−产品全局钟|=3976.58422
+   elapsed=50000   区间时刻=16667  max|引擎全局钟−产品全局钟|=4710.26885
+   elapsed=100000  区间时刻=1      max|引擎全局钟−产品全局钟|=4427.21535
 
 G. 角层 Death 态可见件屏幕落位（层正交域 world x,y∈[0,1]、y 向上：px=(x·800,(1−y)·600)；产品 menuflow/window.rs
    corner3d=ortho(0,1,0,1,0,500)×identity view，E-0233①/E-0295②）：AABB 像素矩形与在屏顶点比（0≤x,y≤1）
@@ -307,6 +307,40 @@ H. 背景 `_exp` 首帧（Stand t=0）四元数序差的屏幕落位：产品相
   [PASS] _exp gs0 首帧：产品假设下屏内顶点数≥引擎序的 3 倍且投影包络宽度≥2 倍（整条横带 vs 左缘小片）
   [PASS] _exp gs11 首帧：产品假设下投影包络宽度>引擎序的 3 倍（散到下半屏 vs 右下小片）
 
--- 断言 27/27 PASS
--- 口径：FK=产品 Skeleton::evaluate 同构（T·R·S；世界=父×局部；组调色板=组员等权平均；无 PIVT 补偿=model3d::animate 现行）。
---      纯文件数据域读数；引擎 T·R·S 施加序与 PIVT 消费的体级证据沿 E-0235 ㉕/E-0276 残项；locator 缓存下标的瞬态（首扫/倒退）未建模，取稳态全扫。
+I. 枢轴差与骨矩阵枢轴回退（引擎真式 ENG-P：局部位移＝t＋P本−P父〔根的父枢轴＝行走器调用方所传零向量〕、
+   骨矩阵＝T(−P)·世界、v'=Σw·W·(v−P)；式子由 probe_e0302_pivot_trs_emu.py 真实字节执行对拍所得）
+   TopLeftPanel-Expansion 首帧（可见件 7）：max|ENG-P − 文件原位|=0.00000  max|ENG-P − PROD|=0.00000
+   TopLeftPanel-Expansion 尾帧（可见件 7）：max|ENG-P − 文件原位|=0.09151  max|ENG-P − PROD|=0.00000
+   TopRightPanel-Expansion 首帧（可见件 11）：max|ENG-P − 文件原位|=0.00000  max|ENG-P − PROD|=0.00000
+   TopRightPanel-Expansion 尾帧（可见件 11）：max|ENG-P − 文件原位|=0.08379  max|ENG-P − PROD|=0.00000
+  [PASS] 角层 Death：引擎真式首帧＝文件原位（UI 边框在位不变量成立）、尾帧＝产品现行（角层为纯平移＋恒等旋转，枢轴不参与）
+   e0301 消费注记二「PIVT 补偿证伪锚」数值的对合（全部顶点、首帧；PROD=整轨取样首键保持）：
+   TopLeftPanel-Expansion（全 1256 顶点；四元数按 wxyz 读＝产品现行）：无补偿−文件原位 位移顶点=360 max=996.52｜可见件中位移=16；加回滚试验式 T(p)·W·T(−p) 后 位移顶点=336 max=0.11
+  [PASS] TopLeft 360/1256、max 996.5（e0301 所记）＝「wxyz 读法＋无补偿」对文件原位的位移；回滚试验式把它降到 0.2 以内
+   TopRightPanel-Expansion（全 780 顶点；四元数按 wxyz 读＝产品现行）：无补偿−文件原位 位移顶点=172 max=2.83｜可见件中位移=16；加回滚试验式 T(p)·W·T(−p) 后 位移顶点=172 max=0.11
+  [PASS] TopRight 172 顶点、max≈2.8（e0301 记 2.77）同法复现
+   （位移来自序列外漏入的恒等旋转键被读成绕 z 180°——第 56 轮事实⑨；且全在 Death 态不可见件上）
+   枢轴对菜单态姿态的影响（全顶点；PROD 的四元数已按 xyzw 读以单独量枢轴）：
+   MainMenu3D_exp     Stand t=0      max|ENG-P − PROD|=41.33（位移顶点 1733/15979）  max|ENG-P − 产品现行(wxyz)|=8397.88  max|ENG-P − 文件原位|=41.33
+   MainMenu3D_exp     Stand t=11111  max|ENG-P − PROD|=3031.80（位移顶点 3629/15979）  max|ENG-P − 产品现行(wxyz)|=8393.27  max|ENG-P − 文件原位|=3824.19
+   MainMenu3D_exp     Stand t=16666  max|ENG-P − PROD|=3827.71（位移顶点 3629/15979）  max|ENG-P − 产品现行(wxyz)|=8387.85  max|ENG-P − 文件原位|=3233.85
+  [PASS] _exp Stand t=16666：枢轴使引擎真式对产品位移 max>3000、位移顶点>3000（Cylinder27/29、Box04 等旋转节点绕枢轴而非原点）
+   MainMenu3D_exp     Stand t=33332  max|ENG-P − PROD|=3419.99（位移顶点 3629/15979）  max|ENG-P − 产品现行(wxyz)|=8392.82  max|ENG-P − 文件原位|=4041.98
+   MainMenu3d         Stand t=0      max|ENG-P − PROD|=13170.83（位移顶点 759/9307）  max|ENG-P − 产品现行(wxyz)|=25054.84  max|ENG-P − 文件原位|=86.24
+  [PASS] MainMenu3d Stand 首帧：枢轴使引擎真式对产品位移 max>10000（217 个旋转节点）
+   MainMenu3d         Stand t=5555   max|ENG-P − PROD|=13170.83（位移顶点 5465/9307）  max|ENG-P − 产品现行(wxyz)|=25054.84  max|ENG-P − 文件原位|=994.24
+   MainMenu3d         Stand t=8333   max|ENG-P − PROD|=13170.83（位移顶点 5465/9307）  max|ENG-P − 产品现行(wxyz)|=25054.84  max|ENG-P − 文件原位|=556.45
+   MainMenu3d         Stand t=16666  max|ENG-P − PROD|=13170.83（位移顶点 4747/9307）  max|ENG-P − 产品现行(wxyz)|=25054.84  max|ENG-P − 文件原位|=500.61
+   WarCraftIIILogo    Birth t=0      max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+   WarCraftIIILogo    Birth t=250    max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+   WarCraftIIILogo    Birth t=499    max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+  [PASS] WarCraftIIILogo：枢轴不参与（单节点、Birth 内无旋转/缩放）
+   WarCraftIIILogo_exp Birth t=0      max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+   WarCraftIIILogo_exp Birth t=250    max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+   WarCraftIIILogo_exp Birth t=499    max|ENG-P − PROD|=0.00（位移顶点 0/4）  max|ENG-P − 产品现行(wxyz)|=0.00  max|ENG-P − 文件原位|=0.00
+  [PASS] WarCraftIIILogo_exp：枢轴不参与（单节点、Birth 内无旋转/缩放）
+
+-- 断言 34/34 PASS
+-- 口径：I 节 ENG-P＝引擎真式（局部位移 t＋P本−P父；骨矩阵 T(−P)·世界；式子经 probe_e0302_pivot_trs_emu.py 真实字节执行对拍）；
+--      A–H 节 FK＝产品 Skeleton::evaluate 同构（T·R·S；世界=父×局部；组调色板=组员等权平均；无 PIVT 补偿＝model3d::animate 现行）。
+--      纯文件数据域读数；locator 缓存下标的瞬态（旗置位后信任缓存、时刻倒退）未建模，取稳态全扫；billboard／不继承臂未建模（菜单语料不继承旗标为零）。

@@ -109,3 +109,68 @@
 - 账目订正：本记录「后续消费接口」与台账第 56 轮「契约记账」原把 `e0302.md`「勘正候选」计为六条，证据档实为**五条**（第 179–183 行：`quat_to_mat3` 序／`sample_track` 节点轨用法／`geoset_anim.rs` 闭区间与缺省／全局轨时间基／E-0276② 已求值旗）；补提交 `f05570a2` 订正（两文件各一行；TRACKS 与 EVIDENCE 行无此计数）。
 - 盘面复核：`e0303.md`／`e0302.md` 盘面字节与 HEAD blob 逐字节相同（首笔提交输出的 `SKIP-WORKTREE-SYNC: docs/evidence/e0303.md` 系工具对已被本窗改过的盘面保守不覆盖，终态无偏差）；三份入库摘要 sha256 与上表一致。
 - `.local/menu-evidence56-20261126/` 清理：删可再生中间产物（raw 文本抽取件 `dump/` 31 件、各轮跑出、与入库摘要相同的副本、增补草稿与 blob 构造件），留 scratch 脚本 15 件与提交说明／提交输出／`evidence_index_format.log`。
+
+## 续作（2026-11-27，用户令「继续」；T3 同窗）
+
+### 目标
+
+- 按项目通用纪律（2026-11-27 新立：读 asm 手写的公式须让机器从同一段指令流重新导出并对拍——他窗手抄错三处契约级字段）复核第 56 轮事实⑥–⑨；闭第 56 轮未决①（bit0x80 置位条件）与②（T·R·S 施加序与 PIVT）。零 `crates/` 触碰、零 War3.exe 启动/attach、零 REA job。
+
+### 现场复核
+
+- HEAD=`76994d80`（=origin/main；他窗四笔已入），本窗文件未被他人改动；共享 REA 桥冷（驱动未运行）⇒ 全程零桥、零 job。
+- 工具：unicorn 2.1.4 装入仓库 `.local/pylib`（`pip install --target`，不动全局 Python 环境；wheel 自 PyPI 下载）、capstone 5.0.7、Python 3.12.10（`python -I`）。
+
+### 证据 ID／资源／REA 依赖
+
+- 消费（只读引用）：E-0302 第 56 轮增补节、E-0303 第 56 轮增补节、E-0235 ㉕㉖㉘（在库伪码 e235al／e235an／e0276k／e0276l 查库命中——只做执行验证，不重推拓扑）、E-0301 消费注记二、E-0276 残项①。
+- 资源：`testdata/WarcraftIIIFrozenThrone/` 基准语料（Game.dll sha256 `e04d1716…d0c3a`；菜单 8 模型）。REA：**零 job**。
+
+### 结果（登记在 `e0302.md` 第 57 轮增补节）
+
+- **对拍**：修正式与引擎 0 不符（采样三族两支 18000 例＋帧范围 3000 例＋枢轴/T·R·S 2700 例）；第 56 轮登记原式 3933 点不符 ⇒ **勘正六条**：①帧范围共享端点键只归前驱序列；②标量轨末键后回绕首键插值；③全局支回绕跨度加节点当前序列长、重扫后帧内分取首键时刻；④定位槽钳位在旗清首遍（旗置位后信任缓存），全局支不钳位；⑤四元数施加 `this←S·this`、this＝12 浮点行主序 3×4（事实⑨结论不变）；⑥姿态探针 v1 两处模型缺陷（squad 退化式、全局支）。
+- **未决①闭**：动画对象（HANIM）`+0x54 bit0x80`＝构造期常量 ⇒ 全局钟对菜单模型恒适用。
+- **未决②闭**：T·R·S 序＝平移→旋转→缩放左乘；**PIVT＝局部位移含枢轴差＋BONE 调色板 T(−P)·世界矩阵**。
+- **语料**：角层／Logo 枢轴不参与（引擎真式首帧＝文件原位、尾帧＝产品现行）；E-0301「证伪锚」数值逐数复现为四元数 wxyz 读法的指纹；枢轴对背景实质（`MainMenu3d` 13171、`_exp` 3032–3828）。
+- 实现范围：零行为代码。
+
+### 文件面（本窗续作）
+
+| 文件 | 内容 |
+|---|---|
+| `evidence/parsers/uc_emu32.py` | x86-32 执行台 v1（标定 10/10） |
+| `evidence/parsers/probe_e0302_sampler_emu.py` → `evidence/summaries/e0302-sampler-emu.txt` | 28/28，sha256 `3ec72dad7e96780dbf783a1e8f177d9a2f5c63603f508352e8a5bd5d19b02ee1` |
+| `evidence/parsers/probe_e0302_pivot_trs_emu.py` → `e0302-pivot-trs-emu.txt` | 10/10，sha256 `5f0a01770742970f2256e708180c553f4ee1dbe07d753680c15e89d45d90496b` |
+| `evidence/parsers/probe_e0303_modecode_emu.py` → `e0303-modecode-emu.txt` | 3/3，sha256 `e700aa9ef98c01c6c7355d4371f54a3b6e13837133e70239e451d6dd889a3cb9` |
+| `evidence/parsers/probe_e0302_corner_death_pose.py` v3 → `e0302-corner-death-pose.txt` | 34/34，sha256 `1118d83bdc33a97b31dffafd03aae081f8f8f5e33162f10b11ec802a84ce70f3`（v1 `4be94a87…411a6` 作废） |
+| `docs/evidence/e0302.md` | 认领＋续作增补节（勘正六条、事实⑪⑫⑬、语料对合、契约修订八条、勘正候选、未决）；LF 纯追加 |
+| `docs/evidence/e0303.md` | 续作注（⑳执行确认、未决①销、契约 8 改读、姿态探针哈希更新）；CRLF 纯追加，BLOBFILE 提交 |
+| `docs/evidence/e0301.md` | 勘正候选注记（消费注记二归因限定） |
+| `docs/EVIDENCE.md` | E-0301／0302／0303／0235 四行增补 token |
+| `docs/TRACKS.md` | 台账索引菜单行、TR-RENDER 可写刀行与前沿行、TR-HARNESS 前沿行 |
+| `.zcode/plans/menu-parity-ledger.md` | 第 57 轮节（CRLF 纯追加 16 行） |
+| 本任务记录 | 本节 |
+
+### 验证结果（聚焦口径，全量未跑）
+
+- `cargo test --workspace --test evidence_index_format`：**5 passed / 0 failed，EXIT=0**（0 行重编；日志 `.local/menu-evidence56-20261126/evidence_index_format-v2.log`）。
+- 四探针各双跑逐字节相同、sha256 同上表；`uc_emu32.py --selftest` 10/10。
+- 零行为代码，全量 `./war3rs.ps1 test`／`build` 未跑。
+
+### 未解决问题
+
+1. 看板臂（节点旗标 0x38 位组、`FUN_6f77c7f0`／`FUN_6f77d560`）与「不继承」臂（`FUN_6f77b4c0/b470/b450/b4a0`、`FUN_6f87dce0`）未逐——菜单语料 7 个看板节点受影响。
+2. 非骨类型节点所绑几何集的矩阵来源（`FUN_6f77db20` 类型 1／2／4..7 臂）未逐。
+3. locator 缓存瞬态与全局支首遍槽初值未建模。
+4. E-0301「补偿后面板离位」像素观察未在文件数据域复现。
+5. 全帧约 1.4× 偏暗与 bright 反向无归因证据；候选＝四元数序、枢轴；原版同相位对拍未执行。
+
+### 后续消费接口（写码窗）
+
+- 只认 `e0302.md` 第 57 轮「落码契约」1–8 与「勘正候选」；`e0303.md` 第 57 轮续作注（契约 8 改读）。
+- 落码顺序建议：①四元数序（`render/anima.rs::quat_to_mat3` 一处）→②采样核键范围（帧范围游标单调、标量轨回绕、全局支跨度）→③枢轴式（局部位移 +ΔP、调色板 ×T(−P)；非 11-20 的 `T(p)·W·T(−p)`）。验收向量：`e0302-sampler-emu.txt` F 节 29 条、`e0302-pivot-trs-emu.txt` F 节 5 条。落码后重取第 54 轮同口径读数再归因。
+- 可复跑：`python -I evidence/parsers/uc_emu32.py testdata/WarcraftIIIFrozenThrone/Game.dll --selftest`；`python -I evidence/parsers/probe_e0302_sampler_emu.py testdata/WarcraftIIIFrozenThrone/Game.dll <out>`；`probe_e0302_pivot_trs_emu.py`／`probe_e0303_modecode_emu.py` 同式；`probe_e0302_corner_death_pose.py testdata/WarcraftIIIFrozenThrone <out>`。
+
+### 坑实录
+
+见菜单台账第 57 轮节（六条）。
