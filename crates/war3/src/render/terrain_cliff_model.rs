@@ -502,6 +502,7 @@ mod tests {
             uv_slot: slot4,
             alpha_u32: uv,
             alpha_f32: 1.0,
+            flipbook: None,
         };
         let mut model = MdlxModel::default();
         model.textures = vec![
@@ -678,6 +679,7 @@ mod tests {
                     uv_slot: 0xffff_ffff,
                     alpha_u32: 0,
                     alpha_f32: 1.0,
+                    flipbook: None,
                 }],
             }];
             m

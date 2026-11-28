@@ -183,6 +183,7 @@ fn synth_static_model() -> MdlxModel {
             uv_slot: 0,
             alpha_u32: 0,
             alpha_f32: 1.0,
+            flipbook: None,
         }],
     });
     m

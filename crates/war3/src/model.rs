@@ -54,6 +54,8 @@
 
 use std::fmt;
 
+mod layer_tracks;
+
 /// 分节标记（22 等值臂全表；`Unknown` 载原始 dword——Warning 跳段语义）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SectionTag {
@@ -281,12 +283,31 @@ impl Geoset {
     }
 }
 
-/// 材质层（FUN_6f828c60 体转录：incl+6 字段+KMTA/KMTF 键轨段〔键轨体
-/// FUN_6f81bd40 消费面=沿留，载荷按 incl 跳段〕）。
+/// 整数族键（KMTF 翻页轨帧）：`{time u32, 值 u32}`——值＝TEXS 纹理号的位型承载
+/// （文件 dim1 键轨模板；E-0303 第 56 轮事实⑯、第 61 轮事实㉗）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlipbookKey {
+    pub time: u32,
+    pub value: u32,
+}
+
+/// KMTF 层纹理翻页轨（E-0303 第 61 轮落码契约 10）：引擎记录构造体把文件线型恒置 0
+/// （`FUN_6f780a70@0x6f780aaa`）、整数插值体是 `ret 0x10` 空桩（事实㉙）⇒ 线型不进记录。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlipbookTrack {
+    /// 0xffffffff=非全局序列；否则 GLBS 下标（消费语义见 `render::layer_anim`）。
+    pub global_seq_id: u32,
+    pub keys: Vec<FlipbookKey>,
+}
+
+/// 材质层（FUN_6f828c60 体转录：incl+6 字段＋子块族〔KMTF 翻页轨经
+/// [`layer_tracks`] 解析；其余子块跳段〕）。
 ///
 /// 文件序→内存偏移（2026-11-26 w44④ 对账回读，raw e235r/e235q；`FUN_6f828c60`
 /// 顺序读流）：`[incl][→+0x00][→+0x04][→+0x08 纹理下标][→+0x24]
-/// [→+0x28 UV 集 id][→+0x44 f32]`。**字段旧名勘正**：`uv_slot` 实为层 +0x24 域
+/// [→+0x28 UV 集 id][→+0x44 f32]`，定长 0x1C 后＝`[KMTF][count][lineType]
+/// [globalSeqId]`＋`{time, u32 纹理号}`×count（E-0303 第 61 轮事实㉝；真档字节
+/// 核对＝`ocean_h` 30 键）。**字段旧名勘正**：`uv_slot` 实为层 +0x24 域
 /// （文件第 4 u32，语义未证），`alpha_u32` 实为层 +0x28 域＝UV 集 id
 /// （`FUN_6f749c10` asm 0x6f749efd 读层 +0x28 选 `UVAS` 集）。为不扰动既有
 /// 消费方，字段名保持；正读法经 [`MaterialLayer::uv_set_id`]／
@@ -303,6 +324,8 @@ pub struct MaterialLayer {
     /// [`Self::uv_set_id`]）。
     pub alpha_u32: u32,
     pub alpha_f32: f32,
+    /// KMTF 层纹理翻页轨（层 +0xc 轨；E-0303 契约 10）。None＝层无 KMTF 子块。
+    pub flipbook: Option<FlipbookTrack>,
 }
 
 impl MaterialLayer {
@@ -1323,6 +1346,7 @@ fn parse_materials(section: &[u8], out: &mut Vec<Material>) -> Result<(), MdlxEr
             if tag == b"LAYS" {
                 for _ in 0..count {
                     let lincl = u32_at(section, p) as usize;
+                    let flipbook = layer_tracks::parse_flipbook(section, p, lincl)?;
                     let layer = MaterialLayer {
                         filter_mode: u32_at(section, p + 4),
                         shading_flags: u32_at(section, p + 8),
@@ -1330,6 +1354,7 @@ fn parse_materials(section: &[u8], out: &mut Vec<Material>) -> Result<(), MdlxEr
                         uv_slot: u32_at(section, p + 16),
                         alpha_u32: u32_at(section, p + 20),
                         alpha_f32: f32_at(section, p + 24),
+                        flipbook,
                     };
                     mat.layers.push(layer);
                     p += lincl;

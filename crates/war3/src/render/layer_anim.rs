@@ -1,0 +1,196 @@
+//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）消费面的纯数据核（wgpu 接线在
+//! [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
+//!
+//! **证据契约（`docs/evidence/e0303.md`「落码契约（第 61 轮更新）」第 10 条；事实㉖–㉝）**：
+//! - **启用**：模型任一层 KMTF 键数>0 才启用（预计数体 `FUN_6f775c90`→工厂实参 3→`[动画对象+0xc8]`）；
+//!   否则全层恒用静态纹理号（记录环零次循环）。
+//! - **记录**：含 KMTF 的模型每层一条记录（i＝层全局序号）；键时刻＝文件时刻（非全局轨）／文件时刻−首键时刻
+//!   （全局轨，`e0302.md` 第 61 轮事实㉖）；线型不进记录。
+//! - **采样**（每帧、逐层，含无 KMTF 键的层；`FUN_6f77c700→FUN_6f77d290`）：域内键数 n>1 ⇒ 帧 A 键值；
+//!   n==1 ⇒ 该键值；n==0 ⇒ 0；整条轨无键 ⇒ 不写、沿留上一帧（初值＝层静态纹理号，装载期 `FUN_6f13ca00`）。
+//!   已求值旗门与「不写沿留」合起来等价于逐帧直接取上式——不建模旗门。域规则与定位复用
+//!   [`crate::render::anima::locate_u32`]／[`crate::render::anima::frame_ranges_u32`]。
+//! - **消费**：层本帧有效纹理号→模型 TEXS 表取贴图（`FUN_6f12ede0`：节点纹理表按纹理号取，与当前贴图对象
+//!   不同才换）。翻页候选贴图随静态贴图进同一张纹理表（同路径去重），由装配侧既有装载链解码。
+//! - 验收：`tests/menu_layer_flipbook_e0303.rs`（`evidence/summaries/e0303-flipbook-emu.txt` K／K3／L 节）。
+//!
+//! **边界（如实，未证处不外推）**：越界纹理号引擎无钳位（H 节合成例「表外读 0」，语料外不立契约）——产品按
+//! 「无贴图＝灰阶垫」承载；记录构造体门「序列数==0 不建」为 asm 读法、摘要无执行断言，未建模（菜单语料 SEQS 非零）；
+//! KMTF 文件线型>1 的切线域语料零样本。对局实体路径不接本表（归对局线另立契约）。
+
+use crate::model::{FlipbookKey, FlipbookTrack, MaterialLayer, MdlxModel};
+use crate::render::anima::{frame_ranges_u32, locate_u32, SeqTime, TrackRange};
+
+/// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
+const GSEQ_NONE: u32 = 0xffff_ffff;
+
+/// 一层的翻页采样源（装载期建）。
+#[derive(Clone, Debug, PartialEq)]
+struct FlipSource {
+    track: FlipbookTrack,
+    /// 层静态纹理号（「不写沿留」的初值）。
+    static_id: u32,
+    /// 非全局轨的逐序列帧范围（全局轨＝空表）。
+    ranges: Vec<TrackRange>,
+}
+
+/// 逐部件层动画表（部件序＝`ModelMesh::parts` 序；一部件取其材质层 0）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LayerAnimTable {
+    flipbook_enabled: bool,
+    /// SEQS 逐条区间（非全局轨帧范围构造的序列表）。
+    intervals: Vec<(u32, u32)>,
+    /// GLBS 全局序列时长表（毫秒）。
+    global_durs: Vec<u32>,
+    /// 逐部件翻页源（None＝层无 KMTF 轨或层缺席）。
+    flip: Vec<Option<FlipSource>>,
+    /// 逐部件静态纹理号（无翻页写入时的沿留值）。
+    static_ids: Vec<u32>,
+    /// TEXS 下标→纹理表槽（None＝replaceable 贴图／越界／未入表）。
+    tex_slot_of_id: Vec<Option<usize>>,
+    /// 翻页键首次登记进纹理表的槽数（装配日志用）。
+    flip_texture_count: usize,
+}
+
+/// TEXS 下标→纹理表槽：replaceable≠0（换色域未取）＝None＝灰阶；同路径去重，未登记则追加。
+pub(crate) fn texture_slot_for(
+    model: &MdlxModel,
+    texture_id: u32,
+    texture_paths: &mut Vec<String>,
+) -> Option<usize> {
+    let tex = model.textures.get(texture_id as usize)?;
+    (tex.replaceable == 0).then(|| {
+        if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
+            pos
+        } else {
+            texture_paths.push(tex.path.clone());
+            texture_paths.len() - 1
+        }
+    })
+}
+
+/// 已登记纹理的槽查找（不追加）。
+fn registered_slot(model: &MdlxModel, texture_id: u32, texture_paths: &[String]) -> Option<usize> {
+    let tex = model.textures.get(texture_id as usize)?;
+    (tex.replaceable == 0)
+        .then(|| texture_paths.iter().position(|p| *p == tex.path))
+        .flatten()
+}
+
+impl LayerAnimTable {
+    /// 以模型与逐部件层 0 建（`ModelMesh::build` 调用）：建翻页源、把翻页候选贴图登记进 `texture_paths`。
+    pub fn build(
+        model: &MdlxModel,
+        part_layers: &[Option<&MaterialLayer>],
+        texture_paths: &mut Vec<String>,
+    ) -> Self {
+        let flipbook_enabled = model
+            .materials
+            .iter()
+            .flat_map(|m| m.layers.iter())
+            .any(|l| l.flipbook.as_ref().is_some_and(|t| !t.keys.is_empty()));
+        let intervals: Vec<(u32, u32)> = model.sequences.iter().map(|s| s.interval).collect();
+        let mut flip_texture_count = 0usize;
+        let mut flip = Vec::with_capacity(part_layers.len());
+        let mut static_ids = Vec::with_capacity(part_layers.len());
+        for layer in part_layers {
+            let Some(layer) = layer else {
+                flip.push(None);
+                static_ids.push(0);
+                continue;
+            };
+            static_ids.push(layer.texture_id);
+            let Some(track) = &layer.flipbook else {
+                flip.push(None);
+                continue;
+            };
+            // 翻页候选贴图进纹理表（越界纹理号不入表 ⇒ 槽 None＝灰阶垫）。
+            for key in &track.keys {
+                if (key.value as usize) < model.textures.len() {
+                    let before = texture_paths.len();
+                    texture_slot_for(model, key.value, texture_paths);
+                    flip_texture_count += usize::from(texture_paths.len() > before);
+                }
+            }
+            let ranges = if track.global_seq_id == GSEQ_NONE {
+                frame_ranges_u32(&track.keys, &intervals)
+            } else {
+                Vec::new()
+            };
+            flip.push(Some(FlipSource {
+                track: track.clone(),
+                static_id: layer.texture_id,
+                ranges,
+            }));
+        }
+        let tex_slot_of_id: Vec<Option<usize>> = (0..model.textures.len() as u32)
+            .map(|id| registered_slot(model, id, texture_paths))
+            .collect();
+        Self {
+            flipbook_enabled,
+            intervals,
+            global_durs: model.global_sequences.clone(),
+            flip,
+            static_ids,
+            tex_slot_of_id,
+            flip_texture_count,
+        }
+    }
+
+    /// 模型含 KMTF 键轨（启用门）。
+    pub fn flipbook_enabled(&self) -> bool {
+        self.flipbook_enabled
+    }
+
+    /// 翻页键首次登记进纹理表的槽数。
+    pub fn flipbook_texture_count(&self) -> usize {
+        self.flip_texture_count
+    }
+
+    /// GLBS 全局序列时长表（毫秒；[`SeqTime`] 的构造输入）。
+    pub fn global_durs(&self) -> &[u32] {
+        &self.global_durs
+    }
+
+    /// 部件数。
+    pub fn part_count(&self) -> usize {
+        self.flip.len()
+    }
+
+    /// TEXS 下标→纹理表槽（None＝灰阶）。
+    pub fn texture_slot_of_id(&self, texture_id: u32) -> Option<usize> {
+        self.tex_slot_of_id
+            .get(texture_id as usize)
+            .copied()
+            .flatten()
+    }
+
+    /// 部件本帧的有效纹理号（契约 10 采样；未启用／无键层＝静态纹理号）。
+    pub fn effective_texture_id(&self, part: usize, ctx: &SeqTime) -> u32 {
+        if !self.flipbook_enabled {
+            return self.static_ids.get(part).copied().unwrap_or(0);
+        }
+        match self.flip.get(part).and_then(Option::as_ref) {
+            Some(src) => sample_flipbook(src, &self.intervals, ctx),
+            None => self.static_ids.get(part).copied().unwrap_or(0),
+        }
+    }
+
+    /// 部件本帧有效纹理号对应的纹理表槽（None＝灰阶）。
+    pub fn effective_texture_slot(&self, part: usize, ctx: &SeqTime) -> Option<usize> {
+        self.texture_slot_of_id(self.effective_texture_id(part, ctx))
+    }
+}
+
+/// 翻页轨采样（整数采样体 `FUN_6f77d290` 的无状态形）：无键 ⇒ 不写、沿留（静态纹理号）；域内无键 ⇒ 0；
+/// 否则帧 A 键值。
+fn sample_flipbook(src: &FlipSource, sequences: &[(u32, u32)], ctx: &SeqTime) -> u32 {
+    let keys: &[FlipbookKey] = &src.track.keys;
+    if keys.is_empty() {
+        return src.static_id;
+    }
+    match locate_u32(keys, src.track.global_seq_id, &src.ranges, sequences, ctx) {
+        None => 0,
+        Some(site) => keys[site.a].value,
+    }
+}

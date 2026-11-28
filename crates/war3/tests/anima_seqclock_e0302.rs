@@ -312,6 +312,7 @@ fn quad_model(seq: (u32, u32), keys: (u32, u32)) -> MdlxModel {
             uv_slot: 0,
             alpha_u32: 0,
             alpha_f32: 1.0,
+            flipbook: None,
         }],
     });
     m

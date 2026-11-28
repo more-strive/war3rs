@@ -337,7 +337,7 @@ fn assemble_model_art(
         }
     }
     println!(
-        "MODEL3D-{tag} ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={} idx_expanded={} uv_slot_rej={} line_prim_segs={}",
+        "MODEL3D-{tag} ok geosets={} materials={} cameras={} verts={} tris_src={} parts={} tex={} tex_fail={} idx_expanded={} uv_slot_rej={} line_prim_segs={} flipbook={} flip_tex={}",
         m.geosets.len(),
         m.materials.len(),
         m.cameras.len(),
@@ -348,7 +348,14 @@ fn assemble_model_art(
         tex_fail,
         mesh.indices.len(),
         mesh.uv_slot_rejected,
-        mesh.line_prim_segments
+        mesh.line_prim_segments,
+        // E-0303 契约 10：翻页轨启用门与翻页键登记进纹理表的槽数（tex 已含）。
+        if mesh.layer_anim.flipbook_enabled() {
+            "on"
+        } else {
+            "off"
+        },
+        mesh.layer_anim.flipbook_texture_count(),
     );
     let skeleton = crate::render::Skeleton::build(m);
     let vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {

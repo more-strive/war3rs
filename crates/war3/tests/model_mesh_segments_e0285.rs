@@ -284,6 +284,7 @@ fn mesh_uv(uv_slot: u32, uv_sets: usize) -> ModelMesh {
             uv_slot,
             alpha_u32: 0,
             alpha_f32: 1.0,
+            flipbook: None,
         }],
     });
     ModelMesh::build(&m)
@@ -400,6 +401,7 @@ fn filter_mode_passthrough_synthetic() {
             uv_slot: 0,
             alpha_u32: 0,
             alpha_f32: 1.0,
+            flipbook: None,
         }],
     });
     let mesh = ModelMesh::build(&m);

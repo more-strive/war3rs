@@ -48,6 +48,9 @@ pub mod anima_seqclock;
 // E-0276 ②按序列分帧采样+E-0235 ㉗量化+E-0274 ③④绘制门+E-0302 序列时钟
 // 契约；菜单台账第 44 轮消费）。
 pub mod geoset_anim;
+// 菜单路径逐部件层动画表（E-0303 契约 10 KMTF 层纹理翻页轨，2026-11-28 菜单
+// M2 写码窗刀①消费：装载期建表＋每帧有效纹理号采样；wgpu 接线在 model3d）。
+pub mod layer_anim;
 // 粒子发射器 1（PREM）求值域（E-0235 增补 aq..au 消费·w38：更新核
 // FUN_6f19c520/发射体 6f19b430/锥端点 6f19ae90/环推进 6f19ad00 体级
 // 转录；文件域→对象域映射未证=显式输入承载）。
@@ -206,6 +209,7 @@ pub use frameui::{
     SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 pub use gpu_ui::GpuUiRenderer;
+pub use layer_anim::LayerAnimTable;
 pub use model3d::{
     bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range,
     ortho_e0233, perspective, perspective_e0295, Model3dRenderer, ModelMesh, SceneCamera,

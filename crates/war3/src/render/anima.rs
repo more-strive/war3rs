@@ -75,7 +75,8 @@
 mod sampler;
 pub use sampler::{
     bone_palette_entry, build_bone_palette_band, eval_quat, eval_scalar, eval_vec3, frame_ranges,
-    locate, sample_scalar, trs_local, SampleSite, SeqTime, TrackRange,
+    frame_ranges_u32, locate, locate_u32, sample_scalar, trs_local, SampleSite, SeqTime,
+    TrackRange,
 };
 
 use crate::model::{GenObject, KeyFrameF32, KeyTrackF32, MdlxModel};

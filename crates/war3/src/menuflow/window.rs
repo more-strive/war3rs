@@ -198,11 +198,10 @@ impl Model3dState {
         }
     }
 
-    /// 按本帧时刻推进渲染器动画（无骨架不写——沿构造期同门）。
+    /// 按本帧时刻推进渲染器动画。骨架蒙皮只在有骨架与绑定表时写；逐帧层动画（E-0303 契约 10 翻页轨的
+    /// 有效纹理号，2026-11-28 M2 刀①）与 GEOA 可见度门不依赖骨架——无骨架模型同样推进（旧「无骨架不写」
+    /// 的整函数早退会让这类模型的翻页与可见度停在构造期初值）。
     fn render_animated(&mut self, frame_ms: i64) {
-        if !self.renderer.has_skeleton() {
-            return;
-        }
         if let Some(c) = &self.clock {
             self.renderer
                 .render_animated_in_sequence(frame_ms, c.global_times());

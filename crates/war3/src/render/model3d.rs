@@ -159,6 +159,9 @@ pub struct ModelMesh {
     /// GEOA 可见度表（E-0235 刀8+E-0276 ②+E-0235 ㉗+E-0274 ③④+E-0302；
     /// [`Model3dRenderer::render`] 逐帧门控单一源）。
     pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
+    /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨；菜单路径每帧有效纹理号的采样源，
+    /// 翻页候选贴图已登记进 `texture_paths`）。
+    pub layer_anim: crate::render::layer_anim::LayerAnimTable,
 }
 
 impl ModelMesh {
@@ -170,6 +173,7 @@ impl ModelMesh {
         let mut uv_slot_rejected = 0usize;
         let mut line_prim_segments = 0usize;
         let mut part_geoset: Vec<u32> = Vec::new();
+        let mut part_layers: Vec<Option<&crate::model::MaterialLayer>> = Vec::new();
         for (gs_index, gs) in model.geosets.iter().enumerate() {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
@@ -185,6 +189,7 @@ impl ModelMesh {
                 .materials
                 .get(gs.material_index() as usize)
                 .and_then(|m| m.layers.first());
+            part_layers.push(layer);
             let uv = match layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff) {
                 0xffff_ffff => gs.uv_sets.first(),
                 slot if (slot as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[slot as usize]),
@@ -248,16 +253,8 @@ impl ModelMesh {
             }
             // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable≠0
             // =换色域未取→灰阶回退；层缺席=回退。
-            let texture_slot = layer.and_then(|layer| {
-                let tex = model.textures.get(layer.texture_id as usize)?;
-                (tex.replaceable == 0).then(|| {
-                    if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
-                        pos
-                    } else {
-                        texture_paths.push(tex.path.clone());
-                        texture_paths.len() - 1
-                    }
-                })
+            let texture_slot = layer.and_then(|l| {
+                crate::render::layer_anim::texture_slot_for(model, l.texture_id, &mut texture_paths)
             });
             parts.push(MeshPart {
                 index_range: (start, indices.len() as u32),
@@ -268,6 +265,12 @@ impl ModelMesh {
                     .unwrap_or_default(),
             });
         }
+        // 逐部件层动画表（E-0303 契约 10）：翻页候选贴图随后登记进同一纹理表。
+        let layer_anim = crate::render::layer_anim::LayerAnimTable::build(
+            model,
+            &part_layers,
+            &mut texture_paths,
+        );
         Self {
             vertices,
             indices,
@@ -277,6 +280,7 @@ impl ModelMesh {
             line_prim_segments,
             geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable::build(model, &part_geoset),
             part_geoset,
+            layer_anim,
         }
     }
 }
@@ -695,6 +699,16 @@ pub struct Model3dRenderer {
     /// 活动序列下标（E-0302 事实①②③：装载不选，态字节清零=SEQS[0]；
     /// 菜单路径无序列切换站）。
     active_sequence: usize,
+    /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨；菜单构造器以外的模型为空表）。
+    layer_anim: crate::render::layer_anim::LayerAnimTable,
+    /// 全部纹理视图（槽序＝`ModelMesh::texture_paths`；翻页换绑按槽取）。
+    tex_views: Vec<wgpu::TextureView>,
+    /// 1×1 白贴图视图（灰部件／无贴图回退）。
+    white_view: wgpu::TextureView,
+    /// 逐部件当前生效纹理槽（初值＝静态槽；翻页每帧改写）。
+    part_tex_slot: Vec<Option<usize>>,
+    /// 翻页换绑缓存：`(部件, 纹理槽)`→bind group（布局与静态部件绑组同形，只换纹理视图）。
+    flip_binds: std::collections::HashMap<(usize, Option<usize>), wgpu::BindGroup>,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
@@ -1241,7 +1255,75 @@ impl Model3dRenderer {
             anim_frame_ms: 0,
             anim_globals: Vec::new(),
             active_sequence: 0,
+            part_tex_slot: mesh.parts.iter().map(|p| p.texture_slot).collect(),
+            layer_anim: mesh.layer_anim.clone(),
+            tex_views,
+            white_view,
+            flip_binds: std::collections::HashMap::new(),
         }
+    }
+
+    /// E-0303 契约 10（菜单路径）：翻页轨每帧的有效纹理号——逐部件取有效纹理槽，变了就换绑
+    /// （bind group 布局同静态部件绑组，只换纹理视图）。不依赖骨架与绑定表：调用点在 [`Self::animate`]
+    /// 的无骨架提前返回之前。模型不含 KMTF 键轨时零动作。
+    fn update_flipbook(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
+        if !self.layer_anim.flipbook_enabled() {
+            return;
+        }
+        let ctx = crate::render::anima::SeqTime {
+            seq: self.active_sequence,
+            t_abs: eval_t.unwrap_or(frame_t),
+            global_durs: self.layer_anim.global_durs(),
+            global_times: globals,
+        };
+        let changed: Vec<(usize, Option<usize>)> = (0..self.part_tex_slot.len())
+            .filter_map(|part| {
+                let slot = self.layer_anim.effective_texture_slot(part, &ctx);
+                (slot != self.part_tex_slot[part]).then_some((part, slot))
+            })
+            .collect();
+        for (part, slot) in changed {
+            let bind = match self.flip_binds.get(&(part, slot)) {
+                Some(b) => b.clone(),
+                None => {
+                    let b = self.make_part_bind(part, slot);
+                    self.flip_binds.insert((part, slot), b.clone());
+                    b
+                }
+            };
+            self.part_binds[part] = bind;
+            self.part_tex_slot[part] = slot;
+        }
+    }
+
+    /// 部件绑组（纹理槽 `slot`；None＝白贴图垫）——与构造期静态部件绑组同形（binding 0＝档 uniform、
+    /// 1＝纹理视图、2＝采样器、3＝部件色基），第 53 轮的 bind group 布局不动。
+    fn make_part_bind(&self, part: usize, slot: Option<usize>) -> wgpu::BindGroup {
+        let view = slot
+            .and_then(|s| self.tex_views.get(s))
+            .unwrap_or(&self.white_view);
+        self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("war3-model3d-bg-flip"),
+            layout: &self.bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.mode_uniforms[self.part_pipelines[part]].as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: self.part_colors[part].as_entire_binding(),
+                },
+            ],
+        })
     }
 
     /// GLBS 全局序列时长表（调用方 [`crate::render::SeqClock::reset_at_phase_with_globals`]
@@ -1305,6 +1387,8 @@ impl Model3dRenderer {
     /// E-0302 采样核；None=旧承载 `frame_t mod period_ms` 整轨采样）；`globals`＝
     /// 本帧逐全局序列累加钟。
     fn animate(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
+        // E-0303 契约 10（菜单路径）：翻页轨每帧有效纹理号——不依赖骨架与绑定表，先于下方的无骨架提前返回。
+        self.update_flipbook(frame_t, eval_t, globals);
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
         if let Some(layer_alpha) = &self.menu_layer_alpha {
             for (i, &layer) in layer_alpha.iter().enumerate() {

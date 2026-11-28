@@ -168,7 +168,46 @@
 
 ## 验证结果（逐刀追加；只认命令实际输出）
 
-（待填）
+口径：单刀＝聚焦口径（新套件＋触及域回归套件＋`cargo check --workspace --all-targets`＋单文件 rustfmt＋预览包特性集
+check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命令族＝`cargo test --workspace --test <套件名>`（经
+`.local/…/cargo.sh` 封装：显式导出不带点工具链环境、输出落文件、退出码记日志尾行）。
+
+### 刀① KMTF 翻页轨＋连带一（2026-11-28 15:11–15:28）
+
+- **验收先行**：`crates/war3/tests/menu_layer_flipbook_e0303.rs` 先于行为码写毕；预期值由测试**直接解析在档摘要**
+  （`e0303-flipbook-emu.txt` K／K3／L／D2 节、`e0302-gseq-firstkey.txt` 全表），不手抄。
+- **连带一的旧锚处置（与任务书「只有两处」不符，如实）**：`anima_sampler_e0302::b2_sampler_acceptance_vectors` 的
+  「全局·首键前」向量（键 200／900、全局序列 0、钟 50）原锚 out=`0x4091745d`、槽 (1,0,−150) 是第 57 轮探针在**手造记录**
+  （文件绝对时刻）上的读数；`locate` 全局支按第 61 轮修订稿改后，该输入必走「键时刻减首键时刻」⇒ 读数变化。未手算：
+  新探针 `evidence/parsers/probe_e0302_gseq_firstkey.py`（v1，sha256 `40f1655c…8ca7`）→ `evidence/summaries/e0302-gseq-firstkey.txt`
+  （**5/5**，sha256 `a4ab4541…cdf41`，双跑同哈希）用**真实记录构造体**（层遍历 `FUN_6f776790`→`FUN_6f780270`）建记录、
+  **真实标量采样体** `FUN_6f77a940` 采样，给出 6 例 38 行引擎读数；同输入首例＝out `0x3f6db6db`、槽 [0,1,50]。旧锚据此
+  改写（测试注释写明依据），其余 28 条输入首键时刻皆 0、读数不变。
+- 执行中顺带核得两件（已写入探针头注与摘要 A 节，归 e0302 消费注记）：①记录内键＝`{time−首键时刻, 值}`（首键钉 0）执行确认；
+  ②层遍历第二实参「旗」在真实调用站 `0x6f774b47` 是数据段指针（非 0／1／4），构造体 `0x6f780281–0x6f7802ac` 的记录线型
+  ＝文件线型（≥4 归 2）；旗=0 时记录线型恒 0——在档各探针以旗=0 调层遍历，其记录全为阶跃形（整数翻页轨与 D2 节 lt0 例不受影响）。
+- **新套件 `menu_layer_flipbook_e0303`：9 passed／0 failed**——K 节解析（仅层 13 含 KMTF、gseq 21、30 键逐值同摘要）；
+  L 节 14 条逐值相同（经 `model::parse`→`ModelMesh::build`→`LayerAnimTable`）；K3 节纹理表（`ocean_h.01..30` 各占一槽、
+  表长 12＋30）；30 张翻页贴图按装配链同一解码路全部可解；合成例（启用门／无键层恒静态／域内无键取 0／全局轨）；
+  D2 节 7 点；`e0302-gseq-firstkey.txt` 6 例 38 行（槽全等、出参容差 1e-5）；WARP 接线＝无骨架模型逐帧换贴图（t<500 红、
+  t≥500 绿、时刻回退再红，回读中心像素逐帧相同）。
+- **`anima_sampler_e0302` 14 passed／0 failed**（含改写后的「全局·首键前」）。
+- **触及域回归**（一条命令、`--no-fail-fast`）：`--lib`＋新套件＋`anima_sampler_e0302`／`anima_seqclock_e0302`／
+  `geoset_anim_e0235`／`menu_bg_material_table_e0303`／`drawpass_e0274`／`model_mesh_segments_e0285`／`model_layer_audit`／
+  `model_anim_e0276`／`model_palette_e0260`／`model_coverage_audit`／`model_hole_audit`／`entity_render_e0235`／
+  `entity_model_binding_e0229_e0235`／`render_frame3d`／`world_scene_e0249`／`world_scene_threemaps_e0282`／`game_client_menu`／
+  `menu_nav_e0270_e0271`／`menu_resource_provenance`／`menu_de_consume_e0277`／`evidence_index_format` ⇒ **23 块 802 passed／
+  0 failed／0 ignored**，EXIT=0（`k1-regress-3.log`，15:24:55–15:25:35）；日志内零 `skip-with-reason`。
+- `cargo check --workspace --all-targets`：EXIT=0（17.7s）；`cargo check -p war3 --features "win32 fontraster" --bins`：EXIT=0；
+  触及文件零 warning（存量 12 条全在他文件）。rustfmt：新文件与 `anima.rs`／`model.rs`／`model3d.rs`／`sampler.rs`／
+  `window.rs`／`assemble.rs`／`terrain_cliff_model.rs`／`anima_sampler_e0302.rs` `--check` 过；`render/mod.rs`（rustfmt 会
+  递归整棵 render 模块且 HEAD 本就不过——`pub use` 序）与 `model_mesh_segments_e0285.rs`（HEAD 本有 3 处不过）未整文件格式化。
+- **装配日志（headless，`cargo build -p war3 --features "render fontraster win32" --bin menu_preview` 后）**：
+  `MODEL3D-BG ok geosets=18 materials=14 cameras=1 verts=15979 tris_src=47889 parts=18 tex=42 tex_fail=0 idx_expanded=47889
+  uv_slot_rej=0 line_prim_segs=0 flipbook=on flip_tex=30`（tex 12→42、tex_fail 仍 0）；角层两行只多 `flipbook=off flip_tex=0`；
+  其余行与开工基线逐行相同（`headless-diff-k1.txt` 空）。
+
+（刀②③④与收班门待填）
 
 ## 落码后同口径读数与新预览包（第 54 轮口径；只做确定性数值统计）
 
@@ -180,7 +219,26 @@
 
 ## 坑实录
 
-（逐刀追加）
+- **会话 shell 的工具链环境变量是旧的带点路径**（`CARGO_HOME=D:\c-migrated\.cargo`、`RUSTUP_HOME=D:\c-migrated\.rustup`；注册表
+  HKCU 已是不带点的新值，本会话宿主进程继承的是切换前的旧值）。首次 `cargo check` 只补了 PATH、没按公共纪律显式设这两个变量
+  ⇒ rustup 代理对带点 `.rustup` 里 11-26 遗留的半装工具链（141MB 残骸）触发「恢复安装」（删其旧组件、开始下载新版），卡在网络上
+  10 分钟后被我中止。核实：不带点的正式工具链当日零文件被改、完好；被动的是带点旧目录里的残骸（rustup 自己报 partially installed）。
+  处置：此后每条 cargo 命令经 `.local/…/cargo.sh` 显式导出 `CARGO_HOME=/d/c-migrated/cargo RUSTUP_HOME=/d/c-migrated/rustup`；
+  带点目录在仓外且属用户已清理的旧环境，本窗不擅自删，收尾报告点名。
+- **「解析失败＝skip-with-reason 早退」让新套件空转通过**：`layer_tracks.rs` 首版读完 KMTF tag 后游标没前移 4 字节，
+  `MainMenu3D_exp.mdx` 解析报错；本窗语料加载函数沿用了 58 轮套件的惯例（解析失败打印 skip 后返回 None），于是 K／K3／L／
+  解码链四条语料向量测试**全绿空转**，WARP 与合成例照常过。真 bug 由回归清单里的 `menuflow::tests::assemble_builds_supported_
+  screen_domain`（背景模型装载）与 `game_client_menu`（`MODEL3D-BG ok` 行）抓出。修法：bug 修正＋本窗测试的语料加载改成
+  「只有 MPQ 缺席才 skip，开档／提取／解析失败硬红」＋回归日志里 `grep -c skip-with` 须为 0。教训：带 skip 的语料测试，
+  首轮全绿时要先确认它真的跑了。
+- `git ls-files --eol` 的 i/ 列要复核：开工首查时 `e0303.md` 报 `i/lf`，追加认领块后复核报 `i/crlf`，`git show HEAD:` 字节计数
+  ＝纯 CRLF（与记忆条 `war3rs-wstage-eol-guard-20261124` 所列一致）。判行尾以字节计数为准；我的追加工具 v1 把分隔符恒写成
+  裸 LF，拼出了混合行尾，v2 改为按基点／盘面自身形态拼接（`.local/…/append_doc.py`）。
+- rustfmt 对 `render/mod.rs` 会递归整棵 render 模块（记忆条有先例）；MSYS 的 `sed`／`cat -A` 会吞 CR，看行尾别信它们。
+- heredoc 里做含反斜杠的字面量替换被吃转义（老坑再犯一次）：`"Textures\\\\red.blp"` 的批改把 `\r`、`\t` 写成了真转义；
+  含转义的内容一律 Edit／Write。
+- 手读 asm 自摆乌龙一次：读 `FUN_6f780270` 的线型分派时把 `sub eax,2 / je` 的分支错配成「2↔3 对调」，逐条重走
+  `dec eax; je`／`sub eax,2; je` 的落点后确认是无对调（0→0、1→1、2→2、3→3、≥4→2），探针执行读数同此。
 
 ## 提交清单
 

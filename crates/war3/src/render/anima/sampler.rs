@@ -14,9 +14,10 @@
 //!    产品无状态求值恒给首遍值）（[`sample_scalar`]）。
 //! 4. **四元数分量序**（契约 4）：(x,y,z,w)——`anima::quat_to_mat3`。
 //! 5. **全局序列钟**（契约 5；`FUN_6f77b8a0`，适用条件恒成立＝事实⑪）：time_g＝Σ每帧 delta mod dur
-//!    （[`crate::render::anima_seqclock::SeqClock`] 承载）；全局支 a＝时刻≤time_g 的末键，
-//!    `a==0 且 t(首键)>time_g`→a＝时刻≤dur 的末键、帧内分母＝time_g−t(首键)；跨度负则＋**节点当前
-//!    序列长**（非 dur）；不钳位。
+//!    （[`crate::render::anima_seqclock::SeqClock`] 承载）；全局支比较前先把键时刻减去该轨首键时刻
+//!    （首键钉在钟 0——记录族构造体 `FUN_6f780270…970`／整数族 `FUN_6f780a70`，`e0302.md` 第 61 轮
+//!    事实㉖＋修订稿契约 5）：a＝(键时刻−首键时刻)≤time_g 的末键，「首键前回绕」分支在引擎构造的记录上
+//!    不可达、不实现；跨度负则＋**节点当前序列长**（非 dur）；不钳位。
 //! 6. **节点局部位移含枢轴差**（契约 6；逐节点求值 `FUN_6f77fb40`＝平移体 `FUN_6f77bb80`→旋转体
 //!    `FUN_6f77b560`→缩放体 `FUN_6f77b620`，事实⑫）：`t_local = KGTR 采样 + P本 − P父`——与位移键有无
 //!    无关、恒施加；根的父枢轴＝零；`W本 = D·S·T(t_local)·W父`（行向量）≡ 列向量 `W父·T·R·S`
@@ -30,13 +31,16 @@
 //! - 验收：`tests/anima_sampler_e0302.rs`（`evidence/summaries/e0302-sampler-emu.txt` B／F 节、
 //!   `e0302-pivot-trs-emu.txt` E／F 节的引擎真实执行读数＋`e0302-corner-death-pose.txt` 语料读数）。
 //!
-//! **边界（如实，未证处不外推）**：locator 缓存瞬态（旗置位后信任缓存、时刻倒退）未建模＝稳态全扫；
-//! 看板臂（节点旗标 0x38 位组，在旋转与缩放之间插额外变换）／「不继承」臂与非骨类型节点矩阵来源＝
-//! e0302.md 第 57 轮未决 1–3 沿留（菜单语料 7 个看板节点的姿态因此与引擎有差；矩阵组成员全为 BONE）；
-//! 相机键轨（TRS 记录采样路 `FUN_6f77d460` 未做执行对拍）与对局实体路径的旧整轨入口
-//! [`Skeleton::evaluate`]（不含枢轴差）不走本模块。
+//! **边界（如实，未证处不外推）**：定位缓存不建模——与引擎等价（`e0302.md` 第 61 轮事实㉔㉕：换序列经置序列体
+//! 清已求值旗、缓存只是前向搜索的起点，第 57 轮无状态规则在引擎不变量下 0 不符）；全局支首键归零以「全局钟已对
+//! 时长取模」为前提（[`crate::render::anima_seqclock::SeqClock`] 的走钟不变量）。整数族键（KMTF）只走
+//! [`locate_u32`]／[`frame_ranges_u32`]（E-0303 契约 10；值＝帧 A 键值，不插值）。看板臂（节点旗标 0x38 位组，
+//! 在旋转与缩放之间插额外变换）／「不继承」臂与非骨类型节点矩阵来源＝e0302.md 第 57 轮未决 1–3 沿留
+//! （菜单语料 7 个看板节点的姿态因此与引擎有差；矩阵组成员全为 BONE）；相机键轨不走本模块（现行整轨采样在
+//! Stand 内与引擎逐时刻等价——`e0302.md` 第 59 轮事实㉒；`FUN_6f77d460` 是 TXAN 旋转轨采样体、非相机轨），
+//! 对局实体路径的旧整轨入口 [`Skeleton::evaluate`]（不含枢轴差）亦不走本模块。
 
-use crate::model::{GenObject, KeyFrameF32, KeyTrackF32};
+use crate::model::{FlipbookKey, GenObject, KeyFrameF32, KeyTrackF32};
 
 use super::{
     combine_group, eval_pair, mul, quat_slerp, quat_squad, quat_to_mat3, PaletteEntry, Skeleton,
@@ -45,6 +49,24 @@ use super::{
 
 /// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
 const GSEQ_NONE: u32 = 0xffff_ffff;
+
+/// 键时刻访问——帧范围构造与定位只读键时刻，浮点族键（KGTR／KGSC／KGRT／标量族）与整数族键
+/// （KMTF，E-0303 第 61 轮事实㉘）共用同一套域规则（契约 1／2／3／5）。
+trait KeyTimes {
+    fn key_time(&self) -> u32;
+}
+
+impl KeyTimes for KeyFrameF32 {
+    fn key_time(&self) -> u32 {
+        self.time
+    }
+}
+
+impl KeyTimes for FlipbookKey {
+    fn key_time(&self) -> u32 {
+        self.time
+    }
+}
 
 /// 逐序列帧范围（FUN_6f78a090 构造）：`first`＝域首键下标、`count`＝域内键数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,11 +77,20 @@ pub struct TrackRange {
 
 /// 契约 1：帧范围构造。`sequences` 为空 ⇒ 单伪范围 `{0,键数}`；全局轨不建逐序列范围（调用方不调）。
 pub fn frame_ranges(frames: &[KeyFrameF32], sequences: &[(u32, u32)]) -> Vec<TrackRange> {
-    let n = frames.len();
+    frame_ranges_keys(frames, sequences)
+}
+
+/// 契约 1：整数族键（KMTF 翻页轨）的帧范围构造——同式（非全局轨建；全局轨调用方不建）。
+pub fn frame_ranges_u32(keys: &[FlipbookKey], sequences: &[(u32, u32)]) -> Vec<TrackRange> {
+    frame_ranges_keys(keys, sequences)
+}
+
+fn frame_ranges_keys<K: KeyTimes>(keys: &[K], sequences: &[(u32, u32)]) -> Vec<TrackRange> {
+    let n = keys.len();
     if sequences.is_empty() {
         return vec![TrackRange { first: 0, count: n }];
     }
-    let time = |i: usize| frames[i].time;
+    let time = |i: usize| keys[i].key_time();
     let mut out = Vec::with_capacity(sequences.len());
     // 键游标跨序列只进不退（FUN_6f78a090 的 esi 不复位）。
     let mut cur = 0usize;
@@ -102,8 +133,8 @@ pub struct SampleSite {
 }
 
 /// 域内时刻≤`time` 的末键下标（无则 `lo`；引擎前向扫描，键时升序前提下二分等价）。
-fn last_le(frames: &[KeyFrameF32], time: i64, lo: usize, hi: usize) -> usize {
-    let k = frames[lo..hi].partition_point(|f| i64::from(f.time) <= time);
+fn last_le<K: KeyTimes>(keys: &[K], time: i64, lo: usize, hi: usize) -> usize {
+    let k = keys[lo..hi].partition_point(|f| i64::from(f.key_time()) <= time);
     if k == 0 {
         lo
     } else {
@@ -140,8 +171,37 @@ pub fn locate(
     sequences: &[(u32, u32)],
     ctx: &SeqTime,
 ) -> Option<SampleSite> {
-    let frames = &track.frames;
-    let n_all = frames.len();
+    locate_keys(
+        &track.frames[..],
+        track.global_seq_id,
+        track.line_type,
+        ranges,
+        sequences,
+        ctx,
+    )
+}
+
+/// 整数族键（KMTF 翻页轨）的定位——与浮点族同一域规则（E-0303 第 61 轮事实㉘：整数采样体
+/// `FUN_6f77d290` 共用定位体 `FUN_6f789eb0`）；线型字段恒 0。
+pub fn locate_u32(
+    keys: &[FlipbookKey],
+    global_seq_id: u32,
+    ranges: &[TrackRange],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+) -> Option<SampleSite> {
+    locate_keys(keys, global_seq_id, 0, ranges, sequences, ctx)
+}
+
+fn locate_keys<K: KeyTimes>(
+    keys: &[K],
+    global_seq_id: u32,
+    line_type: u32,
+    ranges: &[TrackRange],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+) -> Option<SampleSite> {
+    let n_all = keys.len();
     if n_all == 0 {
         return None;
     }
@@ -152,7 +212,7 @@ pub fn locate(
         frac: 0.0,
         line_type: 0,
     };
-    let (a, b, num, span) = if track.global_seq_id == GSEQ_NONE {
+    let (a, b, num, span) = if global_seq_id == GSEQ_NONE {
         let &TrackRange { first: lo, count } = ranges.get(ctx.seq)?;
         let hi = lo + count;
         if count == 0 {
@@ -160,50 +220,54 @@ pub fn locate(
         }
         let t = ctx.t_abs;
         if count == 1 {
-            return Some(single(lo, t - i64::from(frames[lo].time)));
+            return Some(single(lo, t - i64::from(keys[lo].key_time())));
         }
-        let a0 = last_le(frames, t, lo, hi);
-        let (a, num) = if a0 == lo && i64::from(frames[lo].time) > t {
+        let a0 = last_le(keys, t, lo, hi);
+        let (a, num) = if a0 == lo && i64::from(keys[lo].key_time()) > t {
             // 时刻早于首键：帧 A＝域内末键，帧内分母＝t−t(首键)（沿回绕段外推）。
             (
-                last_le(frames, seq_end(sequences, ctx.seq), lo, hi),
-                t - i64::from(frames[lo].time),
+                last_le(keys, seq_end(sequences, ctx.seq), lo, hi),
+                t - i64::from(keys[lo].key_time()),
             )
         } else {
-            (a0, t - i64::from(frames[a0].time))
+            (a0, t - i64::from(keys[a0].key_time()))
         };
         let b = if a == hi - 1 { lo } else { a + 1 };
         (
             a,
             b,
             num,
-            span_wrap(frames[b].time, frames[a].time, seq_len(sequences, ctx.seq)),
+            span_wrap(
+                keys[b].key_time(),
+                keys[a].key_time(),
+                seq_len(sequences, ctx.seq),
+            ),
         )
     } else {
-        let g = track.global_seq_id as usize;
-        let dur = ctx.global_durs.get(g).copied().unwrap_or(0);
+        // 全局支（契约 5 第 61 轮修订稿）：比较前把键时刻减去该轨首键时刻（首键钉在钟 0）。
+        let g = global_seq_id as usize;
         let tg = i64::from(ctx.global_times.get(g).copied().unwrap_or(0));
+        let t0 = i64::from(keys[0].key_time());
         if n_all == 1 {
-            return Some(single(0, tg - i64::from(frames[0].time)));
+            return Some(single(0, tg));
         }
-        let a0 = last_le(frames, tg, 0, n_all);
-        let (a, num) = if a0 == 0 && i64::from(frames[0].time) > tg {
-            (
-                last_le(frames, i64::from(dur), 0, n_all),
-                tg - i64::from(frames[0].time),
-            )
-        } else {
-            (a0, tg - i64::from(frames[a0].time))
-        };
+        // rel(0)=0 ≤ tg（tg 取自 u32 钟）⇒ 帧内必有「rel≤tg」的键，「首键前回绕」分支不可达。
+        let k = keys.partition_point(|f| i64::from(f.key_time()) - t0 <= tg);
+        let a = k - 1;
+        let num = tg - (i64::from(keys[a].key_time()) - t0);
         let b = if a == n_all - 1 { 0 } else { a + 1 };
         (
             a,
             b,
             num,
-            span_wrap(frames[b].time, frames[a].time, seq_len(sequences, ctx.seq)),
+            span_wrap(
+                keys[b].key_time(),
+                keys[a].key_time(),
+                seq_len(sequences, ctx.seq),
+            ),
         )
     };
-    let line_type = if span != 0 { track.line_type } else { 0 };
+    let line_type = if span != 0 { line_type } else { 0 };
     let frac = if span != 0 {
         num as f32 / span as f32
     } else {
