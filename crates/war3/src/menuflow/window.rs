@@ -459,7 +459,7 @@ impl MenuApp {
                         far: 35000.0,
                     },
                 };
-                let renderer = crate::render::Model3dRenderer::with_menu_skeleton(
+                let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
                     &gfx.device,
                     &gfx.queue,
                     fmt,
@@ -469,6 +469,10 @@ impl MenuApp {
                     self.menu.model_skeleton.clone(),
                     self.menu.model_vertex_nodes.clone(),
                 );
+                // 提交带刷新序（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥）：原版背景模型
+                // 走提交带——刷新时先画逐趟带件（混合档 <2）再画距离带件（加色等）。只给背景渲染器开启；
+                // 角层模型的带路径未证，保持登记序。带内序（逐趟带比较器主键＝纹理对象指针）未承载。
+                renderer.set_queue_bands(true);
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
                     size: wgpu::Extent3d {

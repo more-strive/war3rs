@@ -345,16 +345,21 @@ pub struct Q1Record {
     pub flags: u8,
     pub visible_pass_seq: u8,
     pub reg_seq: u8,
-    /// 渲染对象指针（bit1 组内第一比较键）。
+    /// 渲染对象指针（`[child+0xc]`；bit1 组首键、非 bit1 组终判）。
     pub object: u32,
-    /// 记录 5 dword 逐字节比较域（比较器终段）。
+    /// 记录 5 dword＝槽条目 +4 起 0x14 字节（`[3]`＝槽条目 +0x10 纹理对象指针＝两组共有的
+    /// 逐字节比较前键；非 bit1 组的首键）。
     pub record5: [u32; 5],
 }
 
-/// q1 比较器（FUN_6f137d50）：
+/// q1 比较器（FUN_6f137d50；2026-11-28 M2 追刀⑥按 raw 复读勘正——`record5[3]`＝槽条目 +0x10
+/// **纹理对象指针**先于逐字节比较，非 bit1 组终判＝`[child+0xc]` 渲染对象指针）：
 /// - kind3（`flags&3==3`）组优先（升序：kind3 在前）。
-/// - bit1（`flags&2`）组内按：渲染对象指针→登记序→记录 5 dword 逐字节。
-/// - 非 bit1 组：同构 memcmp（记录 5 dword 逐字节）。
+/// - bit1（`flags&2`）组内按：渲染对象指针→登记序→纹理对象指针→记录 5 dword 逐字节。
+/// - 非 bit1 组：纹理对象指针→记录 5 dword 逐字节→渲染对象指针。
+///
+/// 纹理对象指针与渲染对象指针都是运行期堆地址，文件域不可得——本比较器尚未接进绘制序
+/// （[`draw_order_bands`] 带内保持登记序）。
 pub fn q1_compare(a: &Q1Record, b: &Q1Record) -> Ordering {
     let kind3 = |r: &Q1Record| r.flags & 3 == 3;
     match (kind3(a), kind3(b)) {
@@ -363,13 +368,17 @@ pub fn q1_compare(a: &Q1Record, b: &Q1Record) -> Ordering {
         _ => {}
     }
     if a.flags & 2 != 0 {
-        // bit1 组：对象指针→登记序→记录 5 dword。
+        // bit1 组：对象指针→登记序→纹理对象指针→记录 5 dword 逐字节。
         a.object
             .cmp(&b.object)
             .then(a.reg_seq.cmp(&b.reg_seq))
+            .then(a.record5[3].cmp(&b.record5[3]))
             .then(record5_compare(&a.record5, &b.record5))
     } else {
-        record5_compare(&a.record5, &b.record5)
+        a.record5[3]
+            .cmp(&b.record5[3])
+            .then(record5_compare(&a.record5, &b.record5))
+            .then(a.object.cmp(&b.object))
     }
 }
 
@@ -385,6 +394,44 @@ fn record5_compare(a: &[u32; 5], b: &[u32; 5]) -> Ordering {
         }
     }
     Ordering::Equal
+}
+
+/// 提交带归属（E-0303 事实⑲＋第 56 轮落码契约 9；门体 `FUN_6f1387e0`：取首层材质、找首个帧字节≠0
+/// 的趟，返「其 `槽条目+0x18`（设备混合档 fmt）< 2」）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubmitBand {
+    /// 逐趟带（0x14 步记录，每可见趟一条；walker `FUN_6f1380a0`）。
+    Pass,
+    /// 距离带（0x18 步记录，整件一条；walker `FUN_6f138210`）。
+    Distance,
+}
+
+/// 带归属门：`fmt < 2` ⇒ 逐趟带；否则距离带。
+pub fn submit_band(fmt: u32) -> SubmitBand {
+    if fmt < 2 {
+        SubmitBand::Pass
+    } else {
+        SubmitBand::Distance
+    }
+}
+
+/// 刷新序（E-0291 事实①／`FUN_6f139800`：逐趟带 walker 先于距离带 walker）下的部件绘制序。
+/// `modes`＝逐部件设备混合档、`hidden`＝逐部件可见门（帧字节 0＝不画）；`bands=false`＝登记序
+/// （产品旧承载）；`bands=true`＝逐趟带件（登记序）在前、距离带件（登记序）在后。
+///
+/// **带内序不在本函数**：逐趟带比较器（[`q1_compare`]）主键＝槽条目 +0x10 纹理对象指针——运行期
+/// 堆地址，文件域不可得（未承载＝登记序）；距离带键（[`q2_compare`]）＝`[渲染对象+0x120]`→
+/// 视距²，同未承载。
+pub fn draw_order_bands(modes: &[u32], hidden: &[bool], bands: bool) -> Vec<usize> {
+    let visible = (0..modes.len()).filter(|&i| !hidden.get(i).copied().unwrap_or(false));
+    if !bands {
+        return visible.collect();
+    }
+    let (pass, distance): (Vec<usize>, Vec<usize>) =
+        visible.partition(|&i| submit_band(modes[i]) == SubmitBand::Pass);
+    let mut out = pass;
+    out.extend(distance);
+    out
 }
 
 /// 菜单模型带条目（事实⑥ FUN_6f7637e0：0x3c 步条目，首条目跳 4 的带头
@@ -498,10 +545,16 @@ mod tests {
         assert_eq!(out[3], 128, "A=0x80×0xff/0xff");
         // 标量全 255 ⇒ RGB≈(x×255+255)>>8=x（+255 舍入=x 当 x<256）。
         let ident = pass_color([1, 127, 254, 200], [255, 255, 255], 255);
-    // E-0303 事实①：缺省色基条目=恒等白（ae10 初始化）。
-    let d = COLOR_ENTRY_DEFAULT;
-    assert_eq!(pass_color(d.bgra, [d.scalar_bgr[2], d.scalar_bgr[1], d.scalar_bgr[0]], 255),
-               [255, 255, 255, 255]);
+        // E-0303 事实①：缺省色基条目=恒等白（ae10 初始化）。
+        let d = COLOR_ENTRY_DEFAULT;
+        assert_eq!(
+            pass_color(
+                d.bgra,
+                [d.scalar_bgr[2], d.scalar_bgr[1], d.scalar_bgr[0]],
+                255
+            ),
+            [255, 255, 255, 255]
+        );
         assert_eq!(ident[..3], [1, 127, 254]);
         assert_eq!(ident[3], 200, "帧 255 ⇒ A=基.A");
     }
@@ -538,7 +591,7 @@ mod tests {
         assert_eq!(q2_compare(&mk(2, 1), &mk(1, 9)), Ordering::Greater);
     }
 
-    /// q1 比较器：kind3 优先；bit1 组对象指针→登记序；非 bit1 memcmp。
+    /// q1 比较器：kind3 优先；bit1 组对象指针→登记序→纹理对象指针→逐字节；非 bit1 组纹理对象指针→逐字节→渲染对象指针。
     #[test]
     fn q1_ordering() {
         let mk = |flags: u8, obj: u32, reg: u8, r5: [u32; 5]| Q1Record {
@@ -570,6 +623,36 @@ mod tests {
         hi[0] = 0x0000_0200; // 低字节 0x00，次字节 0x02 > 0x01
         assert_eq!(
             q1_compare(&mk(0, 0, 0, lo), &mk(0, 0, 0, hi)),
+            Ordering::Less
+        );
+        // 追刀⑥勘正（raw FUN_6f137d50）：纹理对象指针（record5[3]＝槽条目 +0x10）先于逐字节比较——
+        // a 的首 dword 较大、纹理对象较小 ⇒ a 在前。
+        let mut ta = [0u32; 5];
+        ta[0] = 0x0000_0200;
+        ta[3] = 5;
+        let mut tb = [0u32; 5];
+        tb[0] = 0x0000_0100;
+        tb[3] = 7;
+        assert_eq!(
+            q1_compare(&mk(0, 0, 0, ta), &mk(0, 0, 0, tb)),
+            Ordering::Less
+        );
+        assert_eq!(
+            q1_compare(&mk(0, 0, 0, tb), &mk(0, 0, 0, ta)),
+            Ordering::Greater
+        );
+        // 非 bit1 记录全同 ⇒ 终判渲染对象指针（`[child+0xc]`）；登记序不参与。
+        assert_eq!(
+            q1_compare(&mk(0, 1, 9, [0; 5]), &mk(0, 2, 0, [0; 5])),
+            Ordering::Less
+        );
+        assert_eq!(
+            q1_compare(&mk(0, 1, 9, [0; 5]), &mk(0, 1, 0, [0; 5])),
+            Ordering::Equal
+        );
+        // bit1 组：对象指针→登记序之后同样先比纹理对象指针。
+        assert_eq!(
+            q1_compare(&mk(2, 1, 0, ta), &mk(2, 1, 0, tb)),
             Ordering::Less
         );
     }

@@ -469,6 +469,93 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   合对空心方块的预想），弃用、不报。
 - 结论以像素级验收（新套件）为准；画面是否已是汉字，须用户目测。
 
+## 追刀⑥ 提交带归属与刷新序（用户 2026-11-28 回执「天空把水面罩住了了」）
+
+### 回执与数据判定（确定性数值；不凭观感归因）
+
+- 产品绘制序（代码事实）：`Model3dRenderer::render` 按**部件（几何集）登记序**逐件画；菜单部件深度态＝E-0303 契约 8——
+  非加色无 shading 位件 `DepthFunc=ALWAYS`＋`DepthMask` 关 ⇒ 重叠处后画件必然覆盖先画件。
+- 消融取帧（自产 `menu_preview`，`WAR3_EXP_PART` 白／黑名单；角层压掉 `WAR3_EXP_PART_TL/TR=999`，UI 四边形照画；
+  脚本 `.local/menu-consume-anim-20261128/abl.sh`、`ablan.py`，帧与读数 `readout/abl/`、`readout/ablan-*.txt`；首帧 t=0 逐位确定）。
+  当前包 `ed7034ac…`：
+  - 水面（部件 2，`ocean_h` 翻页）自身画到 **140,873 px**（行 411–599）；最终帧留存 **39,470 px**（28%）——`!2` 消融帧与全帧
+    只差这 39,470 px；行 **411–489 水面零留存**，水面自行 490 起才露出。
+  - 水面×天穹（部件 14，`SKY2`）都画到的像素 **63,973**：最终留存＝天穹 **30,784**／其他后画件 **33,189**／水面 **0**。
+    天穹自身足迹 341,886 px（71.3%，行 0–496）。
+- CPU 光栅（产品求值链、同相机 MVP、近面裁剪；临时测试件，不入库）：水面足迹 149,652 px、被后画件盖 105,746 px；两两重叠
+  （先画 a、后画 b）a=2 b=14 **54,576**、a=2 b=16 30,012、a=2 b=3 27,252、a=2 b=4 27,160、a=14 b=16 50,766、
+  a=6 b=14 35,885、a=7 b=14 21,516（6／7＝加色件先画、被天穹覆写）。
+- 旧包同法：第 58 轮包（`pkg58-3427e040.exe`，本窗四刀之前）足迹 140,920／留存 39,502／天穹留存 274,394——**覆盖在本窗之前
+  已存在**；该几何集当时贴静态 0 号贴图 `Iceberg_New`（单画均 RGB (139.6,156.0,166.1)），刀①换上翻页贴图（(20.1,55.8,87.1)）
+  后才显形为「天空盖住水面」。再往前：第 53 轮包 `pkg54-89722cbd.exe`（契约 8 落码）该几何集留存 **25／35,755**；
+  第 44 轮包 `ctrl-dist-ef81d3f8.exe`（深度测试管线）**4,034／35,755** ⇒ **覆盖自第 53 轮起**（落了「ALWAYS＋不写深度」，
+  没落配套的排序绘制路）。
+
+### 证据复读（查库；零 REA job，raw 在库）
+
+- E-0274 事实④＋E-0303 事实⑲（raw `out-20261118102644-e0274d-submit-sort-zb0y.json`／`out-20261118100813-e0276a3-palsrc-full-o82w.json`／
+  `out-20261117115916-e0265m-walkers-7zkb.json`／`out-20261118103414-e0276i-poseeval-ckvm.json` 复读）：
+  1. 提交体 `FUN_6f1375c0`：子项门 `[child+0x10]==0 ∧ 色基 alpha 字节≠0` → 门体 `FUN_6f1387e0`＝取首层材质、逐趟找**首个帧字节≠0
+     的趟**，返 `[槽条目+0x18]（fmt）< 2`；返 0（fmt≥2）→ 距离带（`FUN_6f137af0`，整件一条）；否则 → 逐趟带（每可见趟一条）。
+  2. 刷新 `FUN_6f139800`：`FUN_6f13a9b0 → FUN_6f1380a0（逐趟带 walker）→ FUN_6f138210（距离带 walker）→ FUN_6f13a9b0 → 计数清零`
+     ⇒ **同一次刷新里 fmt<2 的件全部画完，才画 fmt≥2 的件**。
+  3. 逐趟带 walker `FUN_6f1380a0`：指针表 `qsort(FUN_6f1378b0→FUN_6f137d50)`；比较器（单可见趟件组）＝**槽条目 +0x10 纹理对象指针
+     升序** → 槽条目 +4 起 0x14 字节逐字节 → `[child+0xc]` 渲染对象指针升序；走查时相邻记录槽条目相同则不重发材质态
+     （排序目的＝合批）。距离带 walker：`qsort(FUN_6f1378d0)`＝键 `[渲染对象+0x120]` 升序 → 视距²升序。
+  4. 翻页换贴图体 `FUN_6f12ede0`：逐帧写槽条目 +0x1c 句柄与 **+0x10 纹理对象** ⇒ 含 KMTF 的件在逐趟带里的排序键逐帧在 30 个
+     纹理对象间切换。
+- 运行期对合（在档）：第 49 轮 MM 相位逐趟带计数 **13**＝`_exp` 的 fmt<2 件数；加色 5 件不在该带。
+- E-0303 事实⑭原文：「菜单背景深度测试语义＝ALWAYS＋排序路（q1 逐趟排序）自洽」——第 53 轮只落了前半。
+
+### 证据契约（写码前定稿）
+
+- **闭合①带归属**：部件设备混合档 fmt（＝M(层 filter_mode)，契约 4）<2 → 逐趟带；≥2 → 距离带。
+- **闭合②刷新序**：先画逐趟带全部件，再画距离带全部件。
+- **门**：只给主菜单背景模型渲染器开启（运行期实证该模型走提交带；角层模型的带路径未证、对局实体路径不走）。
+- **不落（证据不闭合，如实登记）**：
+  - 逐趟带**带内序**：比较器主键＝纹理对象指针（运行期堆地址，静态不可得）⇒ 带内保持登记序（几何集序）。
+    **天穹与水面谁先画正落在这一项**——用户回执所指现象不会被本刀改变。
+  - 距离带带内序：键 `[渲染对象+0x120]` 产品未承载 ⇒ 保持登记序；语料域内距离带全是档 3 加色件、深度态恒过 ⇒ 绘制可交换，
+    对结果无影响。
+
+### 验收（预登记；先红后绿）
+
+- 新套件 `crates/war3/tests/menu_queue_bands_e0303.rs`：
+  1. 纯函数 `drawpass::submit_band(fmt)`：0/1 → 逐趟带，2/3/4 → 距离带；
+  2. 语料锚：`MainMenu3D_exp` 经 `ModelMesh::build_menu` 的逐趟带件＝[0,1,2,3,4,5,9,10,11,14,15,16,17]（13 件＝第 49 轮运行期计数）、
+     距离带件＝[6,7,8,12,13]；
+  3. 纯函数绘制序 `drawpass::draw_order_bands`：给定档表与隐藏表，开启＝逐趟带件（登记序）接距离带件（登记序）；关闭＝登记序；
+  4. WARP 接线：合成模型几何集 0＝加色（filter 3）、几何集 1＝不透明（filter 0）——缺省渲染器中心像素＝不透明色（加色件被
+    后画的不透明件整片盖掉）；`set_queue_bands(true)` 后＝不透明色＋加色贡献；
+  5. 守卫：几何集 0＝不透明、1＝加色时带序开关不改变结果；构造缺省 `queue_bands()==false`。
+- 既有套件保持：`drawpass_e0274`、`render_frame3d`、`menu_texanim_e0303`、`menu_layer_flipbook_e0303`、`menu_layer_alpha_e0303`、
+  `menu_bg_material_table_e0303`、`model_mesh_segments_e0285`、`game_client_menu`（fontraster 门内）。
+### 实现范围
+
+- `crates/war3/src/render/drawpass.rs`：`SubmitBand`／`submit_band(fmt)`／`draw_order_bands(档表, 隐藏表, 开关)`；
+  `q1_compare` 按 raw 复读勘正（纹理对象指针先于逐字节比较、非 bit1 组终判渲染对象指针；单测 `q1_ordering` 旧三例保持、新增四例）。
+- `crates/war3/src/render/model3d.rs`：`queue_bands` 字段（构造缺省关）、`set_queue_bands`／`queue_bands`、`render` 经
+  `draw_order_bands` 取绘制序（GEOA 门与诊断钩子只管「画不画」，并进同一张隐藏表）。
+- `crates/war3/src/menuflow/window.rs`：只给主菜单背景模型渲染器 `set_queue_bands(true)`（角层渲染器不动）。
+- 新套件 `crates/war3/tests/menu_queue_bands_e0303.rs`。零 REA job、零 War3.exe 启动。
+
+### 验证结果（只认命令实际输出；日志 `.local/menu-consume-anim-20261128/`）
+
+- **新套件先红后绿**：接线前 `k6-red-3.log` **4 passed／1 failed**——失败项＝预登记的接线断言「带序开启：中心 [64, 0, 0] 应含加色
+  贡献 200」（登记序下加色件被后画的不透明件整片盖掉）；缺省断言（中心＝不透明色）与纯函数三项、守卫项在接线前即绿。接线后
+  `k6-run-1.log` **5/5**。（前两次红 `k6-red-1/2.log` 是测试自身接线错：合成模型未设 `textures` 致载荷槽为空、守卫例误断言
+  「两条贴图路径」——改测试，未动行为码。）
+- **默认特性回归**（一条命令、`--no-fail-fast`）：lib 657＋`anima_billboard_e0302` 8＋`anima_seqclock_e0302` 14＋`drawpass_e0274` 5＋
+  `menu_bg_material_table_e0303` 3＋`menu_layer_alpha_e0303` 4＋`menu_layer_flipbook_e0303` 9＋`menu_queue_bands_e0303` 5＋
+  `menu_texanim_e0303` 6＋`model_coverage_audit` 3＋`model_mesh_segments_e0285` 10＋`render_e0295` 10＋`render_frame3d` 9 ⇒
+  **13 块 743 passed／0 failed／0 ignored**，EXIT=0，零 skip（`k6-reg-default.log`）。聚焦口径，全量门未跑。
+- **fontraster 门内**（`window.rs` 触及菜单窗口）：`game_client_menu` 11＋`game_client_menu_mouse` 9＋`menu_nav_e0270_e0271` 9＋
+  `preview_runtime_e0008_e0094` 7 ⇒ **4 块 36 passed／0 failed／0 ignored**，EXIT=0，零 skip（`k6-feat-menu-1.log`）。
+- `cargo check --workspace --all-targets`（默认）EXIT=0；同命令加 `--features war3/fontraster` EXIT=0；
+  `cargo check -p war3 --features "win32 fontraster" --bins` EXIT=0；触及文件零 warning。
+- rustfmt：四个文件 `--check` 过。**坑**：这次 `rustfmt`（1.11）把 `drawpass.rs`／`model3d.rs` 的盘面行尾从 CRLF 改成了 LF
+  （`model3d.rs` 的 HEAD blob 是纯 CRLF，直接提交会整文件翻行尾）——提交前按字节把 `\n` 还原成 `\r\n`，
+  `git diff --stat` 回到 48／107 行。
 ## 提交清单
 
 - `0078f93e` docs：开工——任务记录＋E-0302／E-0303 认领块（21 文件外另计）。

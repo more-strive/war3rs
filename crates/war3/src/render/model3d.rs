@@ -760,6 +760,11 @@ pub struct Model3dRenderer {
     /// 旗标位 0x40 修正的输入）。构造缺省＝无 CAMS 的界面态 `c=(0,0,−1)`；有相机的模型每帧经
     /// [`Self::set_facing`] 交入本帧相机对（`menuflow/window.rs`）。
     facing: crate::render::anima::Facing,
+    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥）：
+    /// `true`＝先画逐趟带件（设备混合档 <2）再画距离带件（≥2），带内保持登记序——
+    /// [`crate::render::drawpass::draw_order_bands`]。构造缺省 `false`＝登记序；只给主菜单背景模型
+    /// 渲染器开启（运行期实证该模型走提交带；角层模型的带路径未证、对局实体路径不走）。
+    queue_bands: bool,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
@@ -1316,7 +1321,20 @@ impl Model3dRenderer {
             flip_binds: std::collections::HashMap::new(),
             part_of_vertex: part_of_vertex(mesh),
             facing: crate::render::anima::Facing::no_camera(),
+            queue_bands: false,
         }
+    }
+
+    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①）：`true`＝先画逐趟带件
+    /// （设备混合档 <2）再画距离带件（≥2），带内保持登记序。只给主菜单背景模型渲染器开启
+    /// （`menuflow/window.rs`）；缺省关＝登记序。
+    pub fn set_queue_bands(&mut self, on: bool) {
+        self.queue_bands = on;
+    }
+
+    /// 提交带刷新序开关当前值（审计面）。
+    pub fn queue_bands(&self) -> bool {
+        self.queue_bands
     }
 
     /// 交入本帧看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：有 CAMS 的模型给产品每帧求出的相机对
@@ -1643,7 +1661,8 @@ impl Model3dRenderer {
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
-    /// 部件序绘制=逐部件换绑+draw_indexed）。**GEOA 绘制门**：帧字节=0 的
+    /// 部件序绘制=逐部件换绑+draw_indexed；绘制序＝登记序，或
+    /// [`Self::set_queue_bands`] 开启时逐趟带件先于距离带件、带内登记序）。**GEOA 绘制门**：帧字节=0 的
     /// 部件（活动序列+动画钟下 KGAO alpha 为 0）不进绘制集——
     /// [`crate::render::geoset_anim`]（菜单台账第 44 轮：角层模型把各屏幕
     /// 面板装在一件模型里靠可见度轨分屏显示，旧路径全量叠画致天空被压暗）。
@@ -1681,7 +1700,7 @@ impl Model3dRenderer {
         let part_filter = self.diag_part_filter();
         // GEOA 绘制门（E-0274 ③④：帧字节≠0 才画）——逐部件按活动序列+
         // 动画钟求值；字节 0 的部件整体跳过（不进绘制集）。
-        let hidden: Vec<bool> = (0..self.part_ranges.len())
+        let mut skip: Vec<bool> = (0..self.part_ranges.len())
             .map(|i| {
                 !self.geoset_alpha.visible(
                     i,
@@ -1691,18 +1710,21 @@ impl Model3dRenderer {
                 )
             })
             .collect();
-        for (i, ((range, bind), &pipeline)) in self
-            .part_ranges
-            .iter()
-            .zip(&self.part_binds)
-            .zip(&self.part_pipelines)
-            .enumerate()
-        {
-            if hidden[i] || part_filter.as_ref().is_some_and(|f| !f.contains(&i)) {
-                continue;
+        if let Some(f) = part_filter.as_ref() {
+            for (i, s) in skip.iter_mut().enumerate() {
+                if !f.contains(&i) {
+                    *s = true;
+                }
             }
-            pass.set_pipeline(&self.pipelines[pipeline].1);
-            pass.set_bind_group(0, bind, &[0]);
+        }
+        // 绘制序（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥）：开关开＝先逐趟带件
+        // （设备混合档 <2）后距离带件（≥2），带内登记序；关＝登记序（角层／对局承载不变）。
+        for i in
+            crate::render::drawpass::draw_order_bands(&self.part_modes, &skip, self.queue_bands)
+        {
+            pass.set_pipeline(&self.pipelines[self.part_pipelines[i]].1);
+            pass.set_bind_group(0, &self.part_binds[i], &[0]);
+            let range = self.part_ranges[i];
             pass.draw_indexed(range.0..range.1, 0, 0..1);
         }
     }
