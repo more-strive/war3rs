@@ -158,6 +158,16 @@ impl<'a> AtlasGlyphProvider<'a> {
         self.font_file.as_deref()
     }
 
+    /// 帧级 face 视图（[`FaceView`]：`cjk=false`＝主 face、`true`＝CJK face 的
+    /// `GlyphProvider` 单面——屏出字与验收共用同一构造；`cjk=true` 需已声明
+    /// [`Self::with_cjk_cache`]）。
+    pub fn face_view(&self, cjk: bool) -> FaceView<'_, 'a> {
+        FaceView {
+            provider: self,
+            cjk,
+        }
+    }
+
     /// 页集快照（RGBA8 载荷，`upload_rgba8_mips` 直接可传形；调用方在字形
     /// 装配完成后逐页注册进 `DrawList.textures`/纹理载荷表——页只追加，
     /// 早装配屏引用的页下标在后续装配中保持有效）。
@@ -197,9 +207,13 @@ impl<'a> AtlasGlyphProvider<'a> {
         let placement = match cached {
             Some(p) => p,
             None => {
-                let mut cache = self.cache.borrow_mut();
+                // 像素与度量同源：按 face 单元路由取缓存（CJK=dfst），并以带面标记的键
+                // 登记放置。2026-11-28 追刀⑤（用户回执「中文文字还是方块」）：旧形在此取
+                // 主 face 缓存、且 `ensure_glyph` 只按不带标记的键登记——接管帧的汉字显示
+                // FRIZQT 的缺字方块，带标记键永不命中。
+                let mut cache = self.cell_for(cjk).borrow_mut();
                 let mut atlas = self.atlas.borrow_mut();
-                atlas.ensure_glyph(&mut cache, size, ch).ok()?
+                atlas.ensure_glyph_keyed(key, &mut cache, size, ch).ok()?
             }
         };
         let atlas_ref = self.atlas.borrow();
@@ -699,7 +713,7 @@ fn emit_frame(
                     if cjk {
                         out.frames_font_hooked += 1;
                     }
-                    let face = FaceView { provider, cjk };
+                    let face = provider.face_view(cjk);
                     let px = layout_to_px(&rect, &host);
                     let max_width = (px[2] - px[0]).max(0.0);
                     // 对齐锚（E-0224① db0c0 体：水平=左/中/右沿、垂直=JustV

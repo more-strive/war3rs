@@ -754,7 +754,18 @@ impl GlyphAtlas {
         size: u16,
         ch: char,
     ) -> Result<AtlasPlacement, RasterError> {
-        let key = glyph_cache_key(size, ch);
+        self.ensure_glyph_keyed(glyph_cache_key(size, ch), cache, size, ch)
+    }
+
+    /// 同 [`Self::ensure_glyph`]，放置记录按调用方给的 `key` 登记（多 face 共享图集：
+    /// 键带面标记——`AtlasGlyphProvider` 的 CJK 路由；命中判定制同 `ensure_glyph`）。
+    pub fn ensure_glyph_keyed(
+        &mut self,
+        key: u32,
+        cache: &mut GlyphCache<'_>,
+        size: u16,
+        ch: char,
+    ) -> Result<AtlasPlacement, RasterError> {
         if let Some(p) = self.placements.get(&key) {
             return Ok(*p); // 图集命中：不重打包、不重栅格。
         }

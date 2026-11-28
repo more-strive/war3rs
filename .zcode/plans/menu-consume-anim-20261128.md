@@ -396,6 +396,79 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
 - 手读 asm 自摆乌龙一次：读 `FUN_6f780270` 的线型分派时把 `sub eax,2 / je` 的分支错配成「2↔3 对调」，逐条重走
   `dec eax; je`／`sub eax,2; je` 的落点后确认是无对调（0→0、1→1、2→2、3→3、≥4→2），探针执行读数同此。
 
+## 追刀⑤ CJK 接管的像素面修正（用户 2026-11-28 回执「中文文字还是方块」）
+
+### 回执与根因
+
+- 回执：用户目测重编包（`2209f66a…`）约 21 秒后报「中文文字还是方块」（主菜单停屏、无点击；日志无报错、`CJK-FACE ok`、
+  `font-hooked=8`）。
+- 根因（代码与 `git blame` 为据，非观感推断）：`render/atlas.rs::AtlasGlyphProvider::slot_of` 的图集 miss 支——
+  `let mut cache = self.cache.borrow_mut(); atlas.ensure_glyph(&mut cache, size, ch)`——
+  (a) 传的是**主 face**（FRIZQT）缓存：`GlyphAtlas::ensure_glyph` 内按 `cache.get_or_render(size, ch)` 栅格，汉字在 FRIZQT 取到的是
+  缺字字形；(b) `ensure_glyph` 只按不带面标记的键 `glyph_cache_key(size, ch)` 登记放置，而 CJK 查面用的键带 bit31 ⇒ 带标记键永不命中，
+  每次发射都走打包支（返回的是主 face 的放置）。度量（advance／轴承／宽高）取自 `cell_for(cjk)`＝dfst ⇒ 「dfst 的字宽＋FRIZQT 的缺字像素」。
+  这几行属 `0984e29a3`（2026-11-13，单 face 时代）；接管提交 `61ccc79d`（2026-11-19）加了 `cjk` 形参、bit31 标记与度量路由，未动打包支。
+- 既有验收为何未拦：`game_client_menu::menu_cjk_font_takeover` 只断言日志行（`CJK-FACE ok … width=`、`font-hooked=8`）；探针
+  `layout_line("单人模式",16,..)` 只核 `width > 0`——度量面，不触像素。
+
+### 证据契约（写码前定稿）
+
+- **依据**：`docs/evidence/e0275.md`「基准裁决注记（2026-11-19 用户令『跟随本机实测行为』——刀11 消费）」——本安装运行期字体钩就字体面
+  作为还原依据；机械重建＝FontRuntime 增 cjk_cache（`Fonts\dfst-m3u.ttf`）＋AtlasGlyphProvider 双 face **共享图集**（字形键 bit31
+  面 tagging）＋`FaceView` 帧级路由＋接管门 `cjk_takeover`。⇒ 接管帧的中文字形**像素**须取自 dfst face（与度量同源）。
+- **修复**：`slot_of` 图集 miss 支按 face 单元路由取缓存（`cell_for(cjk)`），并以带面标记的键登记放置——`GlyphAtlas` 增
+  `ensure_glyph_keyed(key, cache, size, ch)`，`ensure_glyph` 保持旧签名（键＝原式）。非 CJK 路径的键与缓存都不变 ⇒ 既有向量不变。
+- **测试接缝**：`AtlasGlyphProvider::face_view(cjk) -> FaceView` 公开构造（`FaceView` 本就是 pub 类型、字段私有）。
+- **不动**：接管门语义、字体选择链、字形栅格（FreeType 包装带）、atlas 页尺寸与 shelf 打包、日志行格式。
+
+### 验收（预登记；先红后绿）
+
+- 新套件 `crates/war3/tests/font_cjk_atlas_e0275.rs`（`#[cfg(feature = "fontraster")]` 门内；真档 FRIZQT__／dfst-m3u 按 E-0105／E-0040 锚，
+  语料在场时开档／提取失败硬红）：
+  1. CJK 路由槽的图集像素逐像素＝dfst 位图，且≠FRIZQT 对同字的位图（先核两者确不相同、皆非空）；
+  2. 槽的 dst＝dfst 度量（轴承／宽高）；
+  3. 带面标记的键有放置记录；再查＝同槽，图集条目数、两缓存 miss 计数皆不增；
+  4. 主 face 对同 `(size, 字)` 的槽不变（＝FRIZQT 位图），与 CJK 槽的放置记录不同键；
+  5. 两 face 对同一 ASCII 字各自成槽、像素各同其 face。
+- 既有套件全保持：`font_atlas_e0224`、`font_emit_e0224`、`fontraster_e0217`、`font_kern_e0234`、`font_markup_e0111`、`font_pixels_e0235`、
+  `font_shadow_e0234`、`font_menusel_e0275`、`font_chain_e0236`、`font_e0105`、`game_client_menu`（fontraster 门内）。
+- 落码后：重出包，同口径取帧与读数（只报数与方向），交用户目测。
+
+### 实现范围
+
+- `crates/war3/src/render/atlas.rs`（`slot_of` miss 支；`face_view` 构造）、`crates/war3/src/font/raster.rs`（`ensure_glyph_keyed`）、
+  新套件。零 REA job、零 War3.exe 启动。
+
+### 验证结果（只认命令实际输出；日志 `.local/menu-consume-anim-20261128/`）
+
+- **新套件 `font_cjk_atlas_e0275` 先红后绿**：修复前 0/3（`k5-red-2.log`）——`单`@16 的 CJK 槽在图集里的像素矩形为 **(7,12)**
+  ＝FRIZQT 缺字位图的尺寸，dfst 位图为 **(16,17)**（方块被拉伸进 dfst 的落位框）；带面标记的键无放置记录；ASCII `A` 的 CJK face
+  槽像素≠dfst 位图。修复后 **3/3**（`k5-run-1.log`）。
+- **fontraster 门内回归**（一条命令、`--no-fail-fast`；这一层此前不在默认门内）：`font_cjk_atlas_e0275` 3＋`font_atlas_e0224` 11＋
+  `font_emit_e0224` 21＋`font_kern_e0234` 10＋`font_markup_e0111` 13＋`font_pixels_e0235` 3＋`font_shadow_e0234` 4＋`fontraster_e0217` 4＋
+  `font_menusel_e0275` 22＋`font_chain_e0236` 15＋`font_e0105` 5＋`game_client_menu` 11（含 `menu_cjk_font_takeover`）＋
+  `menu_nav_e0270_e0271` 9＋`menu_de_consume_e0277` 6 ⇒ **14 块 137 passed／0 failed／0 ignored**，EXIT=0，零 skip（`k5-feat-reg-1.log`）。
+- **默认特性回归**：M2 清单（27 块）**824 passed／0 failed／0 ignored**，EXIT=0，零 skip（`k5-reg-default.log`）——改动在 `fontraster` 门内，
+  默认构建不受影响。
+- `cargo check --workspace --all-targets`（默认）EXIT=0；同命令加 `--features war3/fontraster` EXIT=0；
+  `cargo check -p war3 --features "win32 fontraster" --bins` EXIT=0；触及文件零 warning。rustfmt：`atlas.rs`、`raster.rs`（盘面保持
+  纯 CRLF）、`font_cjk_atlas_e0275.rs` `--check` 过（两源文件 HEAD 本就干净）。
+- **出包**：`package-milestone` run1 `Compiling war3` → release 23.34s、EXIT=1（`double-run hash mismatch previous=2209f66a…
+  current=ed7034ac…`）；run2 EXIT=0（空比对）。headless 装配日志与上一包**零差异**（`headless-diff-k5.txt` 空）——图集条目数、页数、
+  `font-hooked` 等计数都不变：每个字原本也占一个图集位置，只是内容是方块；日志面看不出这次修复。
+- **同口径取帧**（首帧 10/10 逐位相同 `dcb9dc20…`；offset 50000／667 各 2 跑逐位相同 `c3732eee…`／`98704857…`；`DUMP-CAM` 同前）。
+  相对上一包（修复前）：
+  - 首帧变化像素 **4,730／480,000（0.99%）**，外接框 x[61,719] y[137,526]，集中在按钮列（4×3 宏格 c3：992／2374／589；c0 r1 285、
+    c1 r1 294、底带三格 58–103；其余四格 0）。上带三格不变（88.8／95.6／71.9）；中行首格 (89.8,97.2,111.3)→(89.7,97.2,111.2)；
+    全帧均 (74.1,81.0,97.0)→**(73.9,80.9,97.0)**；bright 18,065→**18,073**；按钮列全高 luma 61.3→**61.0**（r0 61.4→61.1、r1 43.6→43.0、
+    r2 78.9→78.8）。
+  - offset 50000：变化像素 4,732（0.99%）；全帧均 (76.0,83.1,99.6)→(75.8,82.9,99.6)；bright 20,539→20,547；按钮列全高 64.1→63.7。
+    offset 667：全帧均 (77.0,84.2,100.6)→(76.9,84.1,100.7)；bright 19,472→19,480；按钮列全高 63.9→63.6。
+- 辅助特征（自产 `period.py`；只作旁证、不作结论依据）：按钮标签墨迹横移 13 px（一个字宽）的重合度最大值，修复前四个标签 21–38%
+  → 修复后 13–21%——「同一形状逐字重复」的结构减弱。另：我最初设计的「部分填充行占比」特征经核对不具判别力（修复前取值即不符
+  合对空心方块的预想），弃用、不报。
+- 结论以像素级验收（新套件）为准；画面是否已是汉字，须用户目测。
+
 ## 提交清单
 
 - `0078f93e` docs：开工——任务记录＋E-0302／E-0303 认领块（21 文件外另计）。
