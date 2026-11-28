@@ -420,3 +420,10 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   ②刀①提交把层动画表建进了通用构造、波及对局实体路径，已在刀②纠正（如实登记）；③被证据推翻而改写的旧锚实为四处（任务书点名两处
   ＋`anima_sampler_e0302`「全局·首键前」＋`menu8_mesh_index_counts_no_strip_expansion` 越界计数）；④新包首帧读数低于第 58 轮包、离参考更远，
   未归因、未调参，待原版同相位对拍与用户目测。
+- **第①项已了结（用户 2026-11-28 裁决「可以删除」；17:05 执行）**：已删 `D:\c-migrated\.rustup`（140.4 MB、89 文件）与
+  `D:\c-migrated\.cargo`（空目录）。删前核对：两目录自身与内部零重解析点；不带点 `cargo`／`rustup` 内无指向带点路径的链接
+  （`cargo\bin` 的 13 个符号链接皆指向同目录 `rustup.exe`）；HKCU 登记值早已是不带点。删除＝`rmdir /S /Q`（不跟随 junction，经
+  Python subprocess 调用避开 MSYS 路径改写）rc=0、无残留。删后验证：`cargo`／`rustc` 1.100.0、`rustup show`＝
+  `stable-x86_64-pc-windows-msvc (active, default)`、`cargo check --workspace --all-targets` EXIT=0
+  （`toolchain-after-delete-check.log`），带点路径未被重建。仍在的风险：已开进程（含本会话 shell——`CARGO_HOME`／`RUSTUP_HOME`／
+  PATH 仍是带点旧值）不显式导出就跑 cargo 的话，rustup 代理会在带点路径重建目录并联网装工具链；须重启相关进程后才自然消解。
