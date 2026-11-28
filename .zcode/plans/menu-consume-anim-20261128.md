@@ -478,6 +478,11 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
 - `a0fe6bdf` render：刀④ KMTA 层 alpha（15 文件）。
 - 收班账目提交（含本记录的任务记录收尾、`docs/EVIDENCE.md` 开发列、`docs/TRACKS.md`、菜单台账第 63 节、README 菜单像素面段）。
 - 推送：本提交之后 `git push origin main`（连同派工窗 2026-11-28 的两笔纯文档提交 `5554ec35`／`3b38219c`）；结果见会话收尾报告。
+- `bc58490d` docs：第①项了结（带点旧目录按用户裁决删除）。
+- `f81937d1` docs：重编新包补记（`2209f66a…`／source `bc58490d`）。
+- `da7a5c5e` render+font：追刀⑤ CJK 接管的图集打包支修正＋新套件 `font_cjk_atlas_e0275`（4 文件；含本记录追刀⑤节）。
+- 追刀⑤账目提交：`e0275.md` 消费注记补、菜单台账第 63 节（用户回执＋修正＋修正后出包）、`docs/TRACKS.md`（TR-FONT 两行、TR-HARNESS 两行、
+  台账末节索引菜单行）。
 
 ## 收尾
 
@@ -510,3 +515,8 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   （`1a62341b…`）、667（`0ed9b0da…`）全部与 `postM2*` 帧逐位相同，`readout54` 读数逐项相同（`readout/readout-rebuild.txt`）。全程带点路径
   未被重建。刷新源文件修改时间会让共享 `target/` 的调试侧整体重编，已替后续窗口先做掉：`cargo test --workspace --no-run` 1 轮 rc=0
   （71s，无 LNK1104），再跑零编译。副本 `readout/pkgM2-bc58490d.exe`。
+- **追刀⑤（用户 2026-11-28 回执「中文文字还是方块」；提交 `da7a5c5e`）**：根因、证据契约、验收与读数见上「追刀⑤」节。需用户知悉：
+  ①该缺陷自 2026-11-19 接管提交 `61ccc79d` 起即存在——此前的包里中文一直是「dfst 的字宽＋FRIZQT 的缺字方块」；②`fontraster` 门内的
+  字体套件不在默认门内（在档已知缺口「默认门禁不覆盖预览包特性集」的一例）——涉及字体／出字的改动须另带
+  `--features war3/fontraster` 跑；③修正后包 `ed7034ac…`（source `da7a5c5e`）已为用户打开，复看回执未到；④原「需用户知悉／裁决」第④项
+  （新包读数低于第 58 轮包）不因本刀改变——修正只动了文字像素（首帧变化 0.99%）。
