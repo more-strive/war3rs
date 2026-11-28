@@ -427,3 +427,13 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   `stable-x86_64-pc-windows-msvc (active, default)`、`cargo check --workspace --all-targets` EXIT=0
   （`toolchain-after-delete-check.log`），带点路径未被重建。仍在的风险：已开进程（含本会话 shell——`CARGO_HOME`／`RUSTUP_HOME`／
   PATH 仍是带点旧值）不显式导出就跑 cargo 的话，rustup 代理会在带点路径重建目录并联网装工具链；须重启相关进程后才自然消解。
+- **重编新包（用户 2026-11-28 17:08 令「那可以编译新包看看」）**：代码面自 `a0fe6bdf` 起未变，直接重跑出包命令时 cargo 会判「已最新」
+  一行不编（且收班全量门的不带特性 release 构建因 `required-features` 跳过 `menu_preview`，`target/release` 里仍是 16:48 那份）——故先刷新
+  `crates/war3/src/lib.rs` 的修改时间（内容未动、git 状态不变）强制真重编，再 `package-milestone` 双跑：run1 `Compiling war3` → release
+  59.75s、**EXIT=1**（`double-run hash mismatch previous=a1f7af69… current=2209f66a…`——同源重链接的已知现象）；run2 **EXIT=0**
+  `REPRO … result=match`（空比对）。新包 `dist/menu-preview/menu_preview.exe` 9,534,976B，sha256
+  `2209f66af7ce640f6b6395ca04cfd8303ecf7507176f277ac0fe255ab9f67392`，manifest `source-commit=bc58490d279a…`；与 16:48 包逐字节比只差
+  24 字节（偏移 257…8,301,824）。行为对合：headless 装配日志与 16:48 包零差异；同口径取帧——首帧×3（`a41639ef…d5671b`）、offset 50000
+  （`1a62341b…`）、667（`0ed9b0da…`）全部与 `postM2*` 帧逐位相同，`readout54` 读数逐项相同（`readout/readout-rebuild.txt`）。全程带点路径
+  未被重建。刷新源文件修改时间会让共享 `target/` 的调试侧整体重编，已替后续窗口先做掉：`cargo test --workspace --no-run` 1 轮 rc=0
+  （71s，无 LNK1104），再跑零编译。副本 `readout/pkgM2-bc58490d.exe`。
