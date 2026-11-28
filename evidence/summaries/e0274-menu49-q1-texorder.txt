@@ -1,0 +1,97 @@
+# E-0274 事实④带内序·第 49 轮跑 3 采样纹理对象↔TEXS 对合摘要（离线解码 v1）
+
+A. 输入身份
+  menu49-run3-summary.json sha256 = b3087fed6c8ea60060f519c0ee423174cc790807ea0d9d30818f679b72418207（12421 B）
+  pid=30048 gamedll_base=0x5b460000 samples=1857 walks=25
+
+B. q1 记录带形状
+  child 块基 0x24d202f4，下标集=[0, 1, 2, 3, 4, 5, 9, 10, 11, 14, 15, 16, 17] ⇒ child 下标＝几何集下标，空洞＝距离带件 [6, 7, 8, 12, 13]
+  槽下标 j＝材质首次使用序：k0→j0(mat 8), k1→j1(mat 3), k2→j2(mat 13), k3→j1(mat 3), k4→j3(mat 0), k5→j4(mat 1), k9→j8(mat 6), k10→j9(mat 7), k11→j10(mat 9), k14→j13(mat 12), k15→j8(mat 6), k16→j3(mat 0), k17→j4(mat 1)
+
+C. 槽条目 +0x04 旗标与 +0x18 fmt 对合（创建式 FUN_6f13ca00）
+  13/13 旗标与 fmt 逐条对合（k9/k15=0x10＝Chains_silver TwoSided；k0=fmt 1；余 0）
+
+D. 纹理对象地址≡基址＋TEXS 下标×0x40
+  纹理对象基址 0x24bf0110（TEXS 0 Iceberg_New）；观测到的静态纹理对象格点：
+    TEXS  0 → 0x24bf0110
+    TEXS  1 → 0x24bf0150
+    TEXS  2 → 0x24bf0190
+    TEXS  5 → 0x24bf0250
+    TEXS 11 → 0x24bf03d0
+    TEXS 12 → 0x24bf0410
+    TEXS 13 → 0x24bf0450
+    TEXS 14 → 0x24bf0490
+    TEXS 15 → 0x24bf04d0
+    TEXS 16 → 0x24bf0510
+  水面（k2，mat 13 KMTF 翻页）当时纹理对象 0x24bf0a50＝格点 37（TEXS 37＝ocean_h.20）
+  纹理尺寸 [T+0x14]W×[T+0x18]H：k0 256×128, k1 256×256, k2 256×256, k3 256×256, k4 256×256, k5 256×256, k9 64×32, k10 256×256, k11 256×256, k14 512×512, k15 64×32, k16 256×256, k17 256×256
+
+E. 比较器 FUN_6f137d50 非 bit1 组（纹理对象指针升序，同指针按 child）作用在采样上
+  绘制序（升序走排序后指针表）：[4, 16, 5, 17, 1, 3, 9, 15, 10, 0, 11, 14, 2]
+  ⇒ 天穹（k14，TEXS 16）第 8 组、水面（k2，TEXS 18..47）恒末位
+  翻页域 18..47 逐帧验证：水面恒末位、恒后于天穹（30/30）
+
+F. 断言清单（62 条）
+  [PASS] 15 条＝13 条 MM 相位稳定件＋2 条瞬态件
+  [PASS] 13 条 child 构成 0x18 步块
+  [PASS] child 下标集＝逐趟带件集 [0, 1, 2, 3, 4, 5, 9, 10, 11, 14, 15, 16, 17]（空洞＝距离带 [6, 7, 8, 12, 13]）
+  [PASS] 13 条槽条目 +0x00=2、+0x08=1
+  [PASS] 槽条目按 0x3c 步落格（基 0x24ce4a38）
+  [PASS] 14 个材质首次使用序无重复（几何集 3/15/16/17 复用已建槽）
+  [PASS] 槽下标＝材质首次使用序（几何集序）{0: 0, 1: 1, 2: 2, 3: 1, 4: 3, 5: 4, 9: 8, 10: 9, 11: 10, 14: 13, 15: 8, 16: 3, 17: 4}
+  [PASS] k0 槽 +0x04=0x0＝旗标公式(filter 1, shading 0x0)
+  [PASS] k0 槽 +0x18=1＝M(filter 1)
+  [PASS] k1 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k1 槽 +0x18=0＝M(filter 0)
+  [PASS] k2 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k2 槽 +0x18=0＝M(filter 0)
+  [PASS] k3 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k3 槽 +0x18=0＝M(filter 0)
+  [PASS] k4 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k4 槽 +0x18=0＝M(filter 0)
+  [PASS] k5 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k5 槽 +0x18=0＝M(filter 0)
+  [PASS] k9 槽 +0x04=0x10＝旗标公式(filter 1, shading 0x10)
+  [PASS] k9 槽 +0x18=1＝M(filter 1)
+  [PASS] k10 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k10 槽 +0x18=0＝M(filter 0)
+  [PASS] k11 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k11 槽 +0x18=0＝M(filter 0)
+  [PASS] k14 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x1)
+  [PASS] k14 槽 +0x18=0＝M(filter 0)
+  [PASS] k15 槽 +0x04=0x10＝旗标公式(filter 1, shading 0x10)
+  [PASS] k15 槽 +0x18=1＝M(filter 1)
+  [PASS] k16 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k16 槽 +0x18=0＝M(filter 0)
+  [PASS] k17 槽 +0x04=0x0＝旗标公式(filter 0, shading 0x0)
+  [PASS] k17 槽 +0x18=0＝M(filter 0)
+  [PASS] k0 纹理对象 0x24bf0450＝基址 0x24bf0110＋TEXS 13×0x40
+  [PASS] k1 纹理对象 0x24bf0250＝基址 0x24bf0110＋TEXS 5×0x40
+  [PASS] k3 纹理对象 0x24bf0250＝基址 0x24bf0110＋TEXS 5×0x40
+  [PASS] k4 纹理对象 0x24bf0110＝基址 0x24bf0110＋TEXS 0×0x40
+  [PASS] k5 纹理对象 0x24bf0150＝基址 0x24bf0110＋TEXS 1×0x40
+  [PASS] k9 纹理对象 0x24bf03d0＝基址 0x24bf0110＋TEXS 11×0x40
+  [PASS] k10 纹理对象 0x24bf0410＝基址 0x24bf0110＋TEXS 12×0x40
+  [PASS] k11 纹理对象 0x24bf0490＝基址 0x24bf0110＋TEXS 14×0x40
+  [PASS] k14 纹理对象 0x24bf0510＝基址 0x24bf0110＋TEXS 16×0x40
+  [PASS] k15 纹理对象 0x24bf03d0＝基址 0x24bf0110＋TEXS 11×0x40
+  [PASS] k16 纹理对象 0x24bf0110＝基址 0x24bf0110＋TEXS 0×0x40
+  [PASS] k17 纹理对象 0x24bf0150＝基址 0x24bf0110＋TEXS 1×0x40
+  [PASS] k0 passrec 首 dword＝下一槽(k3)纹理对象（[S+0x38] 链读对合）
+  [PASS] k1 passrec 首 dword＝下一槽(k2)纹理对象（[S+0x38] 链读对合）
+  [PASS] k2 passrec 首 dword＝下一槽(k16)纹理对象（[S+0x38] 链读对合）
+  [PASS] k3 passrec 首 dword＝下一槽(k2)纹理对象（[S+0x38] 链读对合）
+  [PASS] k4 passrec 首 dword＝下一槽(k17)纹理对象（[S+0x38] 链读对合）
+  [PASS] 链读 j4→j5（mat 2 Blue_Glow2）纹理对象 0x24bf0190＝TEXS 2 格点
+  [PASS] k9 passrec 首 dword＝下一槽(k10)纹理对象（[S+0x38] 链读对合）
+  [PASS] k10 passrec 首 dword＝下一槽(k11)纹理对象（[S+0x38] 链读对合）
+  [PASS] 链读 j10→j11（mat 10 grad1）纹理对象 0x24bf04d0＝TEXS 15 格点
+  [PASS] k15 passrec 首 dword＝下一槽(k10)纹理对象（[S+0x38] 链读对合）
+  [PASS] k16 passrec 首 dword＝下一槽(k17)纹理对象（[S+0x38] 链读对合）
+  [PASS] 链读 j4→j5（mat 2 Blue_Glow2）纹理对象 0x24bf0190＝TEXS 2 格点
+  [PASS] 水面（k2）纹理对象 0x24bf0a50＝格点 37 ∈ 翻页域 18..47
+  [PASS] 水面当时格点＝37（ocean_h.20）
+  [PASS] 尺寸对合：天穹 0x200²、Chains 0x40×0x20、Albatross 0x100×0x80
+  [PASS] 采样指针升序序＝[4,16,5,17,1,3,9,15,10,0,11,14,2]
+  [PASS] 翻页域 18..47 全 30 帧下水面恒末位、恒后于天穹
+-- 断言 62/62 PASS；digest 75e21f8826964d82

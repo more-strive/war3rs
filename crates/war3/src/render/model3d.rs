@@ -94,38 +94,84 @@ impl Default for MenuMaterial {
     }
 }
 
+/// 深度比较函数（部件管线态；审计面枚举 [`PartDepthState`]）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DepthCompare {
+    Always,
+    Less,
+    LessEqual,
+}
+
+impl DepthCompare {
+    fn wgpu(self) -> wgpu::CompareFunction {
+        match self {
+            Self::Always => wgpu::CompareFunction::Always,
+            Self::Less => wgpu::CompareFunction::Less,
+            Self::LessEqual => wgpu::CompareFunction::LessEqual,
+        }
+    }
+}
+
+/// 部件深度/剔除态（审计面：[`Model3dRenderer::part_depth_states`] 的逐部件投影）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PartDepthState {
+    pub compare: DepthCompare,
+    pub write: bool,
+    pub cull_back: bool,
+}
+
+/// 菜单路径设备基态（E-0303 事实⑭勘误，2026-11-28 M2 追刀⑦；
+/// `evidence/summaries/e0303-devstate-polarity.txt`）：引擎 CGxDevice 基类构造把基态掩码 `[ctx+0x388]`
+/// 置 0x7f（深度比较/深度写/剔除全开），此后只经全局包装 `FUN_6f0e3480` 改写过位 0（光照）——深度三位
+/// 终身恒开。
+/// **剔除位＝产品承载关**：引擎对非 TwoSided 件开剔除，但正面绕序与 glFrontFace 调用站未取证
+/// （E-0235 首点灯「绕序关剔除」工程承载沿留）。
+const MENU_BASE_STATE: PartDepthState = PartDepthState {
+    compare: DepthCompare::LessEqual,
+    write: true,
+    cull_back: false,
+};
+
+/// 菜单材质的槽条目 +0x04 旗标 → 有效渲染态（E-0303 事实⑭勘误）：设备差分体 `FUN_6f0eaa60` 的位值
+/// `v = bit(基态) ∧ ¬bit(旗)`——旗标是**关闭掩码**（bit2＝shading 0x40 关深度比较、bit3＝filter 2／3..6 或
+/// shading bit31 关深度写、bit4＝shading 0x10 TwoSided 关剔除）；**旗 0＝零覆盖＝走基态**。
+pub fn menu_effective_state(flags: u32) -> PartDepthState {
+    PartDepthState {
+        compare: if flags & 0x4 == 0 {
+            MENU_BASE_STATE.compare
+        } else {
+            DepthCompare::Always
+        },
+        write: MENU_BASE_STATE.write && flags & 0x8 == 0,
+        cull_back: MENU_BASE_STATE.cull_back && flags & 0x10 == 0,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct PartPipeline {
     mode: u32,
-    depth_compare: wgpu::CompareFunction,
-    depth_write: bool,
-    cull_back: bool,
+    state: PartDepthState,
 }
 
 impl PartPipeline {
     fn for_part(part: &MeshPart, menu_materials: bool) -> Self {
         if menu_materials {
-            let flags = part.menu_material.render_flags;
             // Bits 0/1 stay in the material record; E-0303 menu evidence
             // does not call for lighting or fog contributions on this path.
             Self {
                 mode: part.menu_material.blend_mode,
-                depth_compare: if flags & 0x4 != 0 {
-                    wgpu::CompareFunction::LessEqual
-                } else {
-                    wgpu::CompareFunction::Always
-                },
-                depth_write: flags & 0x8 != 0,
-                cull_back: flags & 0x10 != 0,
+                state: menu_effective_state(part.menu_material.render_flags),
             }
         } else {
             // E-0303 本刀只验菜单语料；对局保留旧模型管线。
             let mode = part.filter_mode & !1;
             Self {
                 mode: if mode <= 5 { mode } else { 0 },
-                depth_compare: wgpu::CompareFunction::Less,
-                depth_write: true,
-                cull_back: false,
+                state: PartDepthState {
+                    compare: DepthCompare::Less,
+                    write: true,
+                    cull_back: false,
+                },
             }
         }
     }
@@ -751,6 +797,9 @@ pub struct Model3dRenderer {
     white_view: wgpu::TextureView,
     /// 逐部件当前生效纹理槽（初值＝静态槽；翻页每帧改写）。
     part_tex_slot: Vec<Option<usize>>,
+    /// 逐部件当前生效纹理的 TEXS 下标（初值＝层静态纹理号；翻页每帧改写）——逐趟带带内序的排序键
+    /// （E-0274 事实④比较器主键「纹理对象指针」的文件域代理，2026-11-28 M2 追刀⑦）。
+    part_tex_ids: Vec<u32>,
     /// 翻页换绑缓存：`(部件, 纹理槽)`→bind group（布局与静态部件绑组同形，只换纹理视图）。
     flip_binds: std::collections::HashMap<(usize, Option<usize>), wgpu::BindGroup>,
     /// 逐顶点所属部件下标（与 `bind_pose` 同序，自 `ModelMesh::part_vertex_range` 展开；
@@ -760,10 +809,11 @@ pub struct Model3dRenderer {
     /// 旗标位 0x40 修正的输入）。构造缺省＝无 CAMS 的界面态 `c=(0,0,−1)`；有相机的模型每帧经
     /// [`Self::set_facing`] 交入本帧相机对（`menuflow/window.rs`）。
     facing: crate::render::anima::Facing,
-    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥）：
-    /// `true`＝先画逐趟带件（设备混合档 <2）再画距离带件（≥2），带内保持登记序——
-    /// [`crate::render::drawpass::draw_order_bands`]。构造缺省 `false`＝登记序；只给主菜单背景模型
-    /// 渲染器开启（运行期实证该模型走提交带；角层模型的带路径未证、对局实体路径不走）。
+    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥／⑦）：
+    /// `true`＝先画逐趟带件（设备混合档 <2）再画距离带件（≥2）；逐趟带**带内按 TEXS 下标升序**（比较器
+    /// 主键的文件域代理，同键按登记序）——[`crate::render::drawpass::draw_order_bands_sorted`]。
+    /// 构造缺省 `false`＝登记序；只给主菜单背景模型渲染器开启（运行期实证该模型走提交带；角层模型的
+    /// 带路径未证、对局实体路径不走）。
     queue_bands: bool,
 }
 
@@ -991,13 +1041,13 @@ impl Model3dRenderer {
                     topology: wgpu::PrimitiveTopology::TriangleList,
                     // GL 1.3 §3.5.1 初值：CCW 正面，剔除 BACK。
                     front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: state.cull_back.then_some(wgpu::Face::Back),
+                    cull_mode: state.state.cull_back.then_some(wgpu::Face::Back),
                     ..Default::default()
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth24Plus,
-                    depth_write_enabled: Some(state.depth_write),
-                    depth_compare: Some(state.depth_compare),
+                    depth_write_enabled: Some(state.state.write),
+                    depth_compare: Some(state.state.compare.wgpu()),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -1315,6 +1365,9 @@ impl Model3dRenderer {
             anim_globals: Vec::new(),
             active_sequence: 0,
             part_tex_slot: mesh.parts.iter().map(|p| p.texture_slot).collect(),
+            part_tex_ids: (0..mesh.parts.len())
+                .map(|i| mesh.layer_anim.static_texture_id(i))
+                .collect(),
             layer_anim: mesh.layer_anim.clone(),
             tex_views,
             white_view,
@@ -1325,9 +1378,9 @@ impl Model3dRenderer {
         }
     }
 
-    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①）：`true`＝先画逐趟带件
-    /// （设备混合档 <2）再画距离带件（≥2），带内保持登记序。只给主菜单背景模型渲染器开启
-    /// （`menuflow/window.rs`）；缺省关＝登记序。
+    /// 提交带刷新序开关（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；E-0274 事实④带内序）：`true`＝先画
+    /// 逐趟带件（设备混合档 <2）再画距离带件（≥2），逐趟带带内按 TEXS 下标升序（同键登记序）。只给主菜单
+    /// 背景模型渲染器开启（`menuflow/window.rs`）；缺省关＝登记序。
     pub fn set_queue_bands(&mut self, on: bool) {
         self.queue_bands = on;
     }
@@ -1335,6 +1388,19 @@ impl Model3dRenderer {
     /// 提交带刷新序开关当前值（审计面）。
     pub fn queue_bands(&self) -> bool {
         self.queue_bands
+    }
+
+    /// 逐部件深度/剔除态（审计面：管线状态的去重前逐部件投影；序＝部件序）。
+    pub fn part_depth_states(&self) -> Vec<PartDepthState> {
+        self.part_pipelines
+            .iter()
+            .map(|&i| self.pipelines[i].0.state)
+            .collect()
+    }
+
+    /// 逐部件当前生效纹理的 TEXS 下标（审计面；带内序排序键，翻页每帧改写）。
+    pub fn part_texture_ids(&self) -> &[u32] {
+        &self.part_tex_ids
     }
 
     /// 交入本帧看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：有 CAMS 的模型给产品每帧求出的相机对
@@ -1358,12 +1424,20 @@ impl Model3dRenderer {
             global_durs: self.layer_anim.global_durs(),
             global_times: globals,
         };
-        let changed: Vec<(usize, Option<usize>)> = (0..self.part_tex_slot.len())
-            .filter_map(|part| {
-                let slot = self.layer_anim.effective_texture_slot(part, &ctx);
-                (slot != self.part_tex_slot[part]).then_some((part, slot))
+        // 逐部件本帧有效纹理号（带内序排序键）与其纹理槽（换绑判据）——E-0303 契约 10 采样。
+        let sampled: Vec<(usize, u32, Option<usize>)> = (0..self.part_tex_slot.len())
+            .map(|part| {
+                let id = self.layer_anim.effective_texture_id(part, &ctx);
+                (part, id, self.layer_anim.texture_slot_of_id(id))
             })
             .collect();
+        let mut changed: Vec<(usize, Option<usize>)> = Vec::new();
+        for (part, id, slot) in sampled {
+            self.part_tex_ids[part] = id;
+            if slot != self.part_tex_slot[part] {
+                changed.push((part, slot));
+            }
+        }
         for (part, slot) in changed {
             let bind = match self.flip_binds.get(&(part, slot)) {
                 Some(b) => b.clone(),
@@ -1662,7 +1736,7 @@ impl Model3dRenderer {
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
     /// 部件序绘制=逐部件换绑+draw_indexed；绘制序＝登记序，或
-    /// [`Self::set_queue_bands`] 开启时逐趟带件先于距离带件、带内登记序）。**GEOA 绘制门**：帧字节=0 的
+    /// [`Self::set_queue_bands`] 开启时逐趟带件（带内按 TEXS 下标升序）先于距离带件）。**GEOA 绘制门**：帧字节=0 的
     /// 部件（活动序列+动画钟下 KGAO alpha 为 0）不进绘制集——
     /// [`crate::render::geoset_anim`]（菜单台账第 44 轮：角层模型把各屏幕
     /// 面板装在一件模型里靠可见度轨分屏显示，旧路径全量叠画致天空被压暗）。
@@ -1717,11 +1791,19 @@ impl Model3dRenderer {
                 }
             }
         }
-        // 绘制序（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥）：开关开＝先逐趟带件
-        // （设备混合档 <2）后距离带件（≥2），带内登记序；关＝登记序（角层／对局承载不变）。
-        for i in
-            crate::render::drawpass::draw_order_bands(&self.part_modes, &skip, self.queue_bands)
-        {
+        // 绘制序（E-0303 事实⑲＋第 56 轮契约 9＋E-0291 事实①；2026-11-28 M2 追刀⑥／⑦）：开关开＝先逐趟带件
+        // （设备混合档 <2，带内按 TEXS 下标升序——E-0274 事实④比较器主键的文件域代理）后距离带件（≥2）；
+        // 关＝登记序（角层／对局承载不变）。
+        let order = if self.queue_bands {
+            crate::render::drawpass::draw_order_bands_sorted(
+                &self.part_modes,
+                &skip,
+                &self.part_tex_ids,
+            )
+        } else {
+            crate::render::drawpass::draw_order_bands(&self.part_modes, &skip, false)
+        };
+        for i in order {
             pass.set_pipeline(&self.pipelines[self.part_pipelines[i]].1);
             pass.set_bind_group(0, &self.part_binds[i], &[0]);
             let range = self.part_ranges[i];

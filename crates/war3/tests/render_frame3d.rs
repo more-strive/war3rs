@@ -1144,13 +1144,23 @@ fn menu_material_blend_alpha_depth_and_culling() {
         clear,
         "mode 1 keeps ref 192"
     );
+    // 设备态极性（E-0303 事实⑭勘误，2026-11-28 M2 追刀⑦；`evidence/summaries/e0303-devstate-polarity.txt`）：
+    // 有效态＝基态（LEQUAL＋写深度）∧ ¬槽条目 +0x04 旗——旗标是关闭掩码。深度=z（恒等视投）。
     assert_eq!(
         draw(&[
             (3, 0, 0.5, 0.25, false, red),
-            (0, 0x40, 1.0, 0.5, false, green)
+            (0, 0, 1.0, 0.5, false, green)
         ]),
-        add,
-        "additive writes depth; farther LEQUAL fails"
+        [0, 200, 0],
+        "additive does not write depth; farther opaque passes LEQUAL"
+    );
+    assert_eq!(
+        draw(&[
+            (0, 0, 1.0, 0.25, false, red),
+            (0, 0, 1.0, 0.5, false, green)
+        ]),
+        [200, 0, 0],
+        "opaque writes depth; farther opaque fails LEQUAL"
     );
     assert_eq!(
         draw(&[
@@ -1158,21 +1168,37 @@ fn menu_material_blend_alpha_depth_and_culling() {
             (0, 0x40, 1.0, 0.5, false, green)
         ]),
         [0, 200, 0],
-        "opaque without flag leaves depth unchanged"
+        "shading 0x40 turns depth compare off"
     );
     assert_eq!(
         draw(&[
-            (3, 0, 0.5, 0.25, false, red),
+            (0, 0, 1.0, 0.25, false, red),
             (0, 0x40, 1.0, 0.5, false, green),
             (0, 0, 1.0, 0.75, false, blue)
         ]),
-        [0, 0, 200],
-        "same mode but ALWAYS ignores depth"
+        [0, 200, 0],
+        "0x40 only turns compare off: the part still writes depth, farther plain opaque fails"
+    );
+    assert_eq!(
+        draw(&[
+            (0, 0x8000_0000, 1.0, 0.25, false, red),
+            (0, 0, 1.0, 0.5, false, green)
+        ]),
+        [0, 200, 0],
+        "shading bit31 turns depth write off"
+    );
+    assert_eq!(
+        draw(&[
+            (2, 0, 1.0, 0.25, false, red),
+            (0, 0, 1.0, 0.5, false, green)
+        ]),
+        [0, 200, 0],
+        "filter 2 turns depth write off"
     );
     assert_eq!(
         draw(&[(0, 0x10, 1.0, 0.25, true, red)]),
-        clear,
-        "back face culled"
+        [200, 0, 0],
+        "TwoSided (0x10) turns culling off: back face draws"
     );
     assert_eq!(
         draw(&[(0, 0x10, 1.0, 0.25, false, red)]),
@@ -1182,6 +1208,6 @@ fn menu_material_blend_alpha_depth_and_culling() {
     assert_eq!(
         draw(&[(0, 0, 1.0, 0.25, true, red)]),
         [200, 0, 0],
-        "without cull flag, back face draws"
+        "product carrier: culling stays off without the TwoSided flag (engine culls; front-face winding unverified)"
     );
 }

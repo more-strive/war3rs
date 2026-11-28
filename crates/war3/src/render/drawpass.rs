@@ -358,8 +358,8 @@ pub struct Q1Record {
 /// - bit1（`flags&2`）组内按：渲染对象指针→登记序→纹理对象指针→记录 5 dword 逐字节。
 /// - 非 bit1 组：纹理对象指针→记录 5 dword 逐字节→渲染对象指针。
 ///
-/// 纹理对象指针与渲染对象指针都是运行期堆地址，文件域不可得——本比较器尚未接进绘制序
-/// （[`draw_order_bands`] 带内保持登记序）。
+/// 纹理对象指针与渲染对象指针都是运行期堆地址，文件域不可得——本比较器经文件域代理记录
+/// [`q1_proxy_record`] 接进绘制序 [`draw_order_bands_sorted`]（2026-11-28 M2 追刀⑦）。
 pub fn q1_compare(a: &Q1Record, b: &Q1Record) -> Ordering {
     let kind3 = |r: &Q1Record| r.flags & 3 == 3;
     match (kind3(a), kind3(b)) {
@@ -419,9 +419,8 @@ pub fn submit_band(fmt: u32) -> SubmitBand {
 /// `modes`＝逐部件设备混合档、`hidden`＝逐部件可见门（帧字节 0＝不画）；`bands=false`＝登记序
 /// （产品旧承载）；`bands=true`＝逐趟带件（登记序）在前、距离带件（登记序）在后。
 ///
-/// **带内序不在本函数**：逐趟带比较器（[`q1_compare`]）主键＝槽条目 +0x10 纹理对象指针——运行期
-/// 堆地址，文件域不可得（未承载＝登记序）；距离带键（[`q2_compare`]）＝`[渲染对象+0x120]`→
-/// 视距²，同未承载。
+/// **逐趟带带内序不在本函数**（见 [`draw_order_bands_sorted`]）；距离带键（[`q2_compare`]）＝
+/// `[渲染对象+0x120]`→视距²，运行期值，未承载（语料域内全为加色件、绘制可交换）。
 pub fn draw_order_bands(modes: &[u32], hidden: &[bool], bands: bool) -> Vec<usize> {
     let visible = (0..modes.len()).filter(|&i| !hidden.get(i).copied().unwrap_or(false));
     if !bands {
@@ -432,6 +431,37 @@ pub fn draw_order_bands(modes: &[u32], hidden: &[bool], bands: bool) -> Vec<usiz
     let mut out = pass;
     out.extend(distance);
     out
+}
+
+/// 逐趟带带内序的文件域代理记录（E-0274 事实④比较器 [`q1_compare`] 的两个运行期堆地址项在文件域的保序代理；
+/// 2026-11-28 M2 追刀⑦，`evidence/summaries/e0274-menu49-q1-texorder.txt`）：
+/// - 纹理对象指针（`record5[3]`）→ 部件本帧有效纹理的 **TEXS 下标**：运行期对合＝纹理对象地址≡
+///   基址＋TEXS 下标×0x40（第 49 轮跑 3：静态 10 格点零失配＋水面翻页格点 37∈18..47）；
+/// - 渲染对象指针（`object`，同纹理件终判）→ 登记序（推断级：child 块按几何集序、`[child+0x114]`
+///   子结构随序单调；渲染对象自身分配序未观测）；
+/// - `flags=0`＝非 bit1、非 kind3 组（菜单语料逐趟带 13 件 flags∈{0,1}；bit1／kind3 组不在语料，未承载）。
+pub fn q1_proxy_record(part: usize, texture_id: u32) -> Q1Record {
+    Q1Record {
+        child: part as u32,
+        flags: 0,
+        visible_pass_seq: 0,
+        reg_seq: part.min(255) as u8,
+        object: part as u32,
+        record5: [0, 0, 0, texture_id, 0],
+    }
+}
+
+/// 刷新序＋逐趟带带内序下的部件绘制序（`modes`／`hidden` 同 [`draw_order_bands`]；`texture_ids`＝逐部件
+/// 本帧有效纹理的 TEXS 下标）：逐趟带件按 [`q1_compare`] 作用于 [`q1_proxy_record`] 排序（纹理对象指针
+/// 升序⇔TEXS 下标升序，同键按登记序），在前；距离带件（登记序）在后。键表缺项按 0。
+pub fn draw_order_bands_sorted(modes: &[u32], hidden: &[bool], texture_ids: &[u32]) -> Vec<usize> {
+    let visible = (0..modes.len()).filter(|&i| !hidden.get(i).copied().unwrap_or(false));
+    let (mut pass, distance): (Vec<usize>, Vec<usize>) =
+        visible.partition(|&i| submit_band(modes[i]) == SubmitBand::Pass);
+    let key = |i: usize| texture_ids.get(i).copied().unwrap_or(0);
+    pass.sort_by(|&a, &b| q1_compare(&q1_proxy_record(a, key(a)), &q1_proxy_record(b, key(b))));
+    pass.extend(distance);
+    pass
 }
 
 /// 菜单模型带条目（事实⑥ FUN_6f7637e0：0x3c 步条目，首条目跳 4 的带头

@@ -211,9 +211,9 @@ pub use frameui::{
 pub use gpu_ui::GpuUiRenderer;
 pub use layer_anim::LayerAnimTable;
 pub use model3d::{
-    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range,
-    ortho_e0233, perspective, perspective_e0295, Model3dRenderer, ModelMesh, SceneCamera,
-    TexturePayload, LAYER_DEFAULT_HOST_RECT_E0295,
+    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, menu_effective_state,
+    ndc_z_unit_range, ortho_e0233, perspective, perspective_e0295, DepthCompare, Model3dRenderer,
+    ModelMesh, PartDepthState, SceneCamera, TexturePayload, LAYER_DEFAULT_HOST_RECT_E0295,
 };
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,

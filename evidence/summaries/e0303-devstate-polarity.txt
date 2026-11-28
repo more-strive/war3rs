@@ -1,0 +1,167 @@
+# E-0303 事实⑭极性勘误·CGxDeviceOpenGl 渲染态机摘要（零桥 v1）
+
+A. 目标身份
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  IAT 0x6f94e540 = glDepthFunc
+  IAT 0x6f94e544 = glDepthMask
+  IAT 0x6f94e554 = glEnable
+  IAT 0x6f94e548 = glDisable
+  IAT 0x6f94e42c = qsort
+
+B. CGxDeviceOpenGl vftable@0x6f95d960
+  槽37 (vt+0x94) = 0x6f0e57e0   槽38 (vt+0x98) = 0x6f0e5840
+
+C. 基态位读取体 FUN_6f0e57c0／设置体 FUN_6f0e57e0（槽 37）／记录暂存体 FUN_6f0e5840（槽 38）
+  FUN_6f0e57c0(ctx, bit) = ([ctx+0x388] >> bit) & 1
+  FUN_6f0e57e0(ctx, bit, val) = [ctx+0x388] = ([ctx+0x388] & ~(1<<bit)) | ((val&1)<<bit)
+  FUN_6f0e5840(ctx, rec) = memcpy([ctx+0x38c], rec, 0x14)；与影子 [ctx+0x508] 逐 dword 比对置脏 [ctx+0x520]
+
+D. 合成式：位提取 FUN_6f0ea2a0／抽取体 FUN_6f0eb3c0／差分体 FUN_6f0eaa60
+  FUN_6f0ea2a0: (1<<bit & ~EDX & ECX) != 0   —— ECX=置位源，EDX=清除源
+  FUN_6f0eb3c0(新记录首dword, 旧记录首dword, bit, &v)：ECX=[ctx+0x388] 基态、EDX 隐参
+    v = bit([ctx+0x388]) & ~bit(新记录首dword)；返回 v != bit([ctx+0x504]) & ~bit(旧记录首dword)
+  FUN_6f0eaa60(ctx)：[0x388]/[0x38c] 对影子 [0x504]/[0x508] 任一不同 ⇒ 逐位 bit0..4 取变化
+    位值 v = bit([ctx+0x388]) ∧ ¬bit([ctx+0x38c])；**仅当 v≠影子位值才发射**：
+    bit0→GL_LIGHTING、bit1→GL_FOG(值再经 FUN_6f0ea2d0 偏好门)、bit2→glDepthFunc(v?LEQUAL:ALWAYS)、
+    bit3→FUN_6f0ea4d0(v)、bit4→GL_CULL_FACE
+  FUN_6f0ea4d0(ctx, v) = if v != [ctx+0x574] { glDepthMask(v); [ctx+0x574]=v }
+
+E. 初值：基类构造 FUN_6f0e3ee0／OGL 构造 FUN_6f0e8630／初始状态重放 FUN_6f0ea500
+  FUN_6f0e3ee0: [ctx+0x388]=0x7f、[ctx+0x504]=0x7f（基态位 0..6 全开，影子同值）；
+    记录域 [0x38c..0x3a0) 与记录影子 [0x508..0x520) 体内零显式写（基类构造不置初值——未决⑤）；
+    体内尾清零环清的是 +0x4c4..+0x4e8 灯使能域，与记录域无关
+  FUN_6f0e8630: [ctx+0x574]=1（深度写镜像初值＝开）
+  FUN_6f0ea500: 影子有效位=[ctx+0x504]∧¬[ctx+0x508]（同合成式）→ glDepthFunc(LEQUAL/ALWAYS)、
+    glDepthMask(byte[ctx+0x574])、glEnable(GL_DEPTH_TEST)
+
+F. 基态掩码 [ctx+0x388] 写方全集与槽 37 调用站
+  写 dword [reg+0x388] 站点（设备带 0x6f0e0000..0x6f0f0000）: 0x6f0e43d7 mov dword ptr [esi + 0x388], 0x7f, 0x6f0e5802 mov dword ptr [esi + 0x388], edx
+  FUN_6f0e57e0 直呼站（E8/E9 rel32）: 0 处
+  `call [reg+0x94]` 站点 11 处（同槽号跨类，字节模式全集）：
+    立即数实参 6 处，位号全为 1；对象＝getter FUN_6f038ae0 0x6f409ec0/0x6f41d990/0x6f5c8aac／调用方 this 0x6f5afe45/0x6f5b955a/0x6f5b95a3（均非设备取法）
+    寄存器实参 5 处：CGlueMgr 自身槽（[0x6fbb9d90]）0x6f09908d/0x6f09bd00/0x6f09cfe3／设备单例包装 FUN_6f0e3480 内 0x6f0e348d／世界类对象自身零参虚调 0x6f75ddfd
+  ⇒ 11 处无一是设备对象的槽 37 调用；设备基态位只经全局包装 FUN_6f0e3480 改写
+  全局包装 FUN_6f0e3480(ecx=位,edx=值) 直呼站: 0x6f378928, 0x6f378970；FUN_6f0e3470(ecx=位) 直呼站: 0x6f37891d
+  FUN_6f0e57e0 的 .rdata 引用（虚表槽位）: 0x6f95d7cc, 0x6f95d910, 0x6f95d9f4（设备族三表，E-0174 在库）
+  ⇒ 设备基态掩码构造后只有位 0（光照）被 FUN_6f378850 临时关／还原；位 1..6（含深度比较／深度写／
+    剔除）终身恒为构造缺省 0x7f 的置位态
+
+G. 模型路喂槽 38：walker FUN_6f1380a0 首条无条件暂存＋材质变化时 FUN_6f13a5e0 重发
+  FUN_6f0e34b0(ecx=记录指针) = 设备单例.槽38(rec)
+  FUN_6f1380a0：qsort 后 `esi=[表[0]+0x10]`（首条 d4＝槽条目+4）无条件暂存；循环内相邻记录 d4 起
+    0x14 字节相同 ⇒ 不重发；不同 ⇒ FUN_6f13a5e0 以 [材质+0x10]+趟×0x2c+4 重发（槽条目带，单层语料趟 0）
+  ⇒ [ctx+0x38c]（记录首 dword）＝槽条目 +0x04 旗标；创建式 FUN_6f13ca00 @0x6f13cb7c..0x6f13cbb7：
+    filter=2→|8；filter∈{3..6}→|0xA；shading 0x10→|0x10；0x20→|2；0x40→|4；bit31→|8
+
+H. 菜单语料有效态（有效位＝0x7f ∧ ¬旗）
+  旗 0（filter 0/1、无 shading 位：Iceberg_New/Ice_Natural01/SnowyRocksdull2/Ice_Icedull/FrostWyrm/水面/Albatross）
+    ⇒ 深度 LEQUAL＋写深度＋CULL 开（基态）
+  SKY2（shading 0x1 Unshaded）旗＝0——Unshaded 位不进旗标（光照经趟记录 +0x20 另路，本摘要不涉）；深度同基态
+  旗 0x10（TwoSided：Chains_silver）⇒ CULL 关；深度同基态
+  旗 0xA（加色：Blue_Glow2/lensflare1Ax/grad1×2）⇒ 关雾＋关深度写；深度比较仍 LEQUAL
+  旗 0x1A（加色＋TwoSided：Ice_Ice）⇒ 关雾＋关深度写＋CULL 关
+  深度写镜像 [ctx+0x574]：加色件翻 0、其后不透明件翻回 1（FUN_6f0ea4d0 差分）
+
+I. 结论／适用范围／未决
+  结论：E-0303 事实⑭「菜单部件语义面」的极性读反——槽条目 +0x04 是关闭掩码；旗 0＝零覆盖＝
+    LEQUAL＋写深度＋CULL 开。第 53 轮落码的契约 8（恒过不写／加色写深度／TwoSided 剔除）随之勘正。
+  适用范围：CGxDeviceOpenGl（本语料运行期通道）；GL_DEPTH_TEST 使能态由 FUN_6f0ea500 重放置开，
+    其使能切换站未逐（3D 模型路默认使能——未决①）。
+  未决：①GL_DEPTH_TEST 使能切换站（glEnable/glDisable 0xb71 直调与差分机无关）；②正面绕序与
+    glFrontFace/glCullFace 调用站（CULL 开的产品承载缺此证据，本刀产品侧剔除保持关）；③位 6（0x40）
+    语义（0x7f 含之，差分体不消费）；④多层层材质的趟≥1 暂存地址 [材质+0x10]+趟×0x2c+4 与槽条目
+    步长 0x24 的错位（单层语料不触发，未逐）；⑤记录域/记录影子初值来源（对象清零或设备总装路，
+    未逐——不影响结论：任一件首画后影子＝该件记录，后续逐件有效态＝基态∧¬旗）。
+
+J. 断言清单（90 条）
+  [PASS] Game.dll sha256 逐位符
+  [PASS] ImageBase=0x6f000000
+  [PASS] IAT 0x6f94e540=glDepthFunc
+  [PASS] IAT 0x6f94e544=glDepthMask
+  [PASS] IAT 0x6f94e554=glEnable
+  [PASS] IAT 0x6f94e548=glDisable
+  [PASS] IAT 0x6f94e42c=qsort
+  [PASS] 槽37 (vt+0x94)=FUN_6f0e57e0 基态位设置器
+  [PASS] 槽38 (vt+0x98)=FUN_6f0e5840 材质记录暂存体
+  [PASS] 57c0: 读 [ctx+0x388]
+  [PASS] 57c0: 1<<bit
+  [PASS] 57e0: 清位
+  [PASS] 57e0: 置位值
+  [PASS] 57e0: 写回 [ctx+0x388]
+  [PASS] 5840: 读记录前 16B
+  [PASS] 5840: 目的 [ctx+0x38c]
+  [PASS] 5840: 记录共 0x14 字节（16B＋8B，溢出 4B 属下一域）
+  [PASS] 5840: 影子 [ctx+0x508]
+  [PASS] ea2a0: ~EDX
+  [PASS] ea2a0: & ~EDX
+  [PASS] ea2a0: & ECX
+  [PASS] eb3c0: 存影子前 dword
+  [PASS] eb3c0: 首调 EDX=新记录首 dword
+  [PASS] eb3c0: *out=位值
+  [PASS] eb3c0: 次调 ECX=影子前 dword
+  [PASS] eb3c0: 次调 EDX=旧记录首 dword
+  [PASS] eb3c0: 返回=两位不同
+  [PASS] eaa60: 基态对影子 [0x388] vs [0x504]
+  [PASS] eaa60: 记录对影子 [0x38c] vs [0x508]
+  [PASS] eaa60: bit0 首调 ECX=[ctx+0x388]
+  [PASS] eaa60: bit0 实参 旧=[0x508] 新=[0x38c]
+  [PASS] eaa60: bit1 首调 ECX=[ctx+0x388]
+  [PASS] eaa60: bit1 实参 旧=[0x508] 新=[0x38c]
+  [PASS] eaa60: bit1 位号
+  [PASS] eaa60: bit2 首调 ECX=[ctx+0x388]
+  [PASS] eaa60: bit2 实参 旧=[0x508] 新=[0x38c]
+  [PASS] eaa60: bit2 位号
+  [PASS] eaa60: bit3 首调 ECX=[ctx+0x388]
+  [PASS] eaa60: bit3 实参 旧=[0x508] 新=[0x38c]
+  [PASS] eaa60: bit3 位号
+  [PASS] eaa60: bit2 有变化才发射
+  [PASS] eaa60: glDepthFunc(v ? 0x203 LEQUAL : 0x207 ALWAYS)
+  [PASS] ea4d0: v≠镜像[ctx+0x574] 才 glDepthMask(v)
+  [PASS] 3ee0: [ctx+0x388]=0x7f
+  [PASS] 3ee0: [ctx+0x504]=0x7f
+  [PASS] 3ee0: 体内无 +0x38c 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x390 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x394 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x398 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x39c 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x508 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x50c 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x510 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x514 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x518 位移（记录域/记录影子无显式初值写）
+  [PASS] 3ee0: 体内无 +0x51c 位移（记录域/记录影子无显式初值写）
+  [PASS] 8630: [ctx+0x574]=1 深度写镜像初值=开
+  [PASS] ea500: bit0 取态 ECX=[ctx+0x504] EDX=[ctx+0x508]
+  [PASS] ea500: bit0 调位提取体
+  [PASS] ea500: bit1 取态 ECX=[ctx+0x504] EDX=[ctx+0x508]
+  [PASS] ea500: bit1 调位提取体
+  [PASS] ea500: bit2 取态 ECX=[ctx+0x504] EDX=[ctx+0x508]
+  [PASS] ea500: bit2 调位提取体
+  [PASS] ea500: bit4 取态 ECX=[ctx+0x504] EDX=[ctx+0x508]
+  [PASS] ea500: bit4 调位提取体
+  [PASS] ea500: glDepthFunc(影子有效位 ? LEQUAL : ALWAYS)
+  [PASS] ea500: glDepthMask([ctx+0x574])
+  [PASS] ea500: glEnable(GL_DEPTH_TEST 0xb71)
+  [PASS] 设备带内 [reg+0x388] 写站恰两处：构造 0x7f 与设置器
+  [PASS] FUN_6f0e57e0 零直呼（全经虚表槽 37 或包装体）
+  [PASS] call [reg+0x94] 站点总数=11
+  [PASS] 立即数站 6 处全为位 1（雾）
+  [PASS] 立即数站对象来源分类（getter 3／this 3）
+  [PASS] FUN_6f038ae0 体内不取设备单例 DAT_6fbc5420（游戏逻辑对象）
+  [PASS] 寄存器实参站分类（CGlueMgr 3／设备包装 1／世界对象 1）
+  [PASS] 75ddf0：世界类对象自身虚表槽 37 零参虚调（非设备）
+  [PASS] 3480: 全局包装＝设备单例槽 37
+  [PASS] 3470: 全局包装＝设备单例基态位读取体
+  [PASS] 378850: 2D 绘图前读位 0（光照）存 esi
+  [PASS] 378850: 2D 绘图关位 0（光照）
+  [PASS] 378850: 2D 绘图后还原位 0（光照）
+  [PASS] 包装体直呼站全在 FUN_6f378850（位 0）
+  [PASS] FUN_6f0e3480 无函数指针引用（只经两处直呼）
+  [PASS] FUN_6f0e57e0 仅设备族三虚表引用
+  [PASS] 1380a0: qsort(指针表, n, 4, FUN_6f1378b0)
+  [PASS] 1380a0: 排序后首条 d4 无条件喂槽 38
+  [PASS] 1380a0: 相邻记录 d4 起 0x14 字节 memcmp 定材质变化
+  [PASS] 1380a0: 升序走排序后指针表
+  [PASS] 13a5e0: 材质变化 ⇒ 槽条目带 [材质+0x10]+趟×0x2c+4 喂槽 38
+  [PASS] 34b0: 全局包装＝设备单例槽 38
+-- 断言 90/90 PASS；digest c301a3b2d2fad398

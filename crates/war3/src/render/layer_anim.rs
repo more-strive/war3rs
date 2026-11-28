@@ -263,6 +263,11 @@ impl LayerAnimTable {
         self.texture_slot_of_id(self.effective_texture_id(part, ctx))
     }
 
+    /// 部件的静态纹理号（层 `texture_id`；翻页未写入时的沿留值）。部件越界／层缺席＝0。
+    pub fn static_texture_id(&self, part: usize) -> u32 {
+        self.static_ids.get(part).copied().unwrap_or(0)
+    }
+
     /// 部件本帧的纹理动画 3×4 矩阵（E-0303 契约 11「消费侧」：层标签≥12 ⇒ 施以矩阵 i，否则恒等＝`None`）。
     pub fn uv_matrix(&self, part: usize, ctx: &SeqTime) -> Option<TexAnimMat> {
         let src = self.texanim.get(part)?.as_ref()?;
