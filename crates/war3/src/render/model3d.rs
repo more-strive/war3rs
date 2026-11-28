@@ -689,7 +689,10 @@ pub struct Model3dRenderer {
     part_modes: Vec<u32>,
     /// 每部件 vec4：色基 RGB + 独立帧 alpha 调制量。
     part_colors: Vec<wgpu::Buffer>,
-    menu_layer_alpha: Option<Vec<u8>>,
+    /// 逐部件层 alpha 帧字节的当前值（E-0303 契约 7／8）：初值＝`quantize_byte(层静态 alpha)`；带 KMTA 键轨的层
+    /// 每帧由 [`Self::animate`] 采样改写（采样器返 `None` ⇒ 沿留），无 KMTA 的层恒为初值。空表＝非菜单构造
+    /// （对局渲染沿用原承载，不走此面）。
+    layer_bytes: Vec<u8>,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
@@ -1281,12 +1284,15 @@ impl Model3dRenderer {
             vertex_nodes,
             format,
             part_colors,
-            menu_layer_alpha: menu_materials.then(|| {
+            // 层 alpha 帧字节初值＝quantize_byte(层静态 alpha)（E-0303 契约 7）；非菜单构造＝空表。
+            layer_bytes: if menu_materials {
                 mesh.parts
                     .iter()
                     .map(|p| p.menu_material.layer_alpha)
                     .collect()
-            }),
+            } else {
+                Vec::new()
+            },
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
@@ -1450,8 +1456,16 @@ impl Model3dRenderer {
         self.update_flipbook(frame_t, eval_t, globals);
         let uv_mats = self.frame_uv_matrices(frame_t, eval_t, globals);
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
-        if let Some(layer_alpha) = &self.menu_layer_alpha {
-            for (i, &layer) in layer_alpha.iter().enumerate() {
+        if !self.layer_bytes.is_empty() {
+            // E-0303 契约 8：带 KMTA 键轨的层每帧采样层 alpha 帧字节（写方 FUN_6f77c440 的无状态形；
+            // 采样器返 None ⇒ 本帧不写、沿留当前值）。
+            let layer_ctx = crate::render::anima::SeqTime {
+                seq: self.active_sequence,
+                t_abs: eval_t.unwrap_or(frame_t),
+                global_durs: self.layer_anim.global_durs(),
+                global_times: globals,
+            };
+            for i in 0..self.layer_bytes.len() {
                 let prev = self.geoset_alpha.byte_at(
                     i,
                     self.active_sequence,
@@ -1461,11 +1475,16 @@ impl Model3dRenderer {
                 let next = self
                     .geoset_alpha
                     .byte_at(i, self.active_sequence, frame_t, globals);
-                if prev != next {
+                let mut dirty = prev != next;
+                if let Some(byte) = self.layer_anim.layer_alpha(i, &layer_ctx) {
+                    dirty |= byte != self.layer_bytes[i];
+                    self.layer_bytes[i] = byte;
+                }
+                if dirty {
                     self.queue.write_buffer(
                         &self.part_colors[i],
                         12,
-                        &frame_alpha(layer, next).to_le_bytes(),
+                        &frame_alpha(self.layer_bytes[i], next).to_le_bytes(),
                     );
                 }
             }

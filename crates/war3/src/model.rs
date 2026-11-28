@@ -300,7 +300,7 @@ pub struct FlipbookTrack {
     pub keys: Vec<FlipbookKey>,
 }
 
-/// 材质层（FUN_6f828c60 体转录：incl+6 字段＋子块族〔KMTF 翻页轨经
+/// 材质层（FUN_6f828c60 体转录：incl+6 字段＋子块族〔KMTF 翻页轨与 KMTA 层 alpha 轨经
 /// [`layer_tracks`] 解析；其余子块跳段〕）。
 ///
 /// 文件序→内存偏移（2026-11-26 w44④ 对账回读，raw e235r/e235q；`FUN_6f828c60`
@@ -329,6 +329,9 @@ pub struct MaterialLayer {
     pub alpha_f32: f32,
     /// KMTF 层纹理翻页轨（层 +0xc 轨；E-0303 契约 10）。None＝层无 KMTF 子块。
     pub flipbook: Option<FlipbookTrack>,
+    /// KMTA 层 alpha 键轨（层 +0x2c 轨；E-0303 契约 8 解析侧——与 KGAO 同读体的
+    /// dim1 标量轨，线型 0..3 同通用轨，线型>1 带切线）。None＝层无 KMTA 子块。
+    pub alpha_track: Option<KeyTrackF32>,
 }
 
 impl MaterialLayer {
@@ -1354,7 +1357,7 @@ fn parse_materials(section: &[u8], out: &mut Vec<Material>) -> Result<(), MdlxEr
             if tag == b"LAYS" {
                 for _ in 0..count {
                     let lincl = u32_at(section, p) as usize;
-                    let flipbook = layer_tracks::parse_flipbook(section, p, lincl)?;
+                    let (flipbook, alpha_track) = layer_tracks::parse_tracks(section, p, lincl)?;
                     let layer = MaterialLayer {
                         filter_mode: u32_at(section, p + 4),
                         shading_flags: u32_at(section, p + 8),
@@ -1363,6 +1366,7 @@ fn parse_materials(section: &[u8], out: &mut Vec<Material>) -> Result<(), MdlxEr
                         alpha_u32: u32_at(section, p + 20),
                         alpha_f32: f32_at(section, p + 24),
                         flipbook,
+                        alpha_track,
                     };
                     mat.layers.push(layer);
                     p += lincl;

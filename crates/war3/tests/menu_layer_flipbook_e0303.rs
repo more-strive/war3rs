@@ -107,6 +107,7 @@ fn layer(texture_id: u32, flipbook: Option<FlipbookTrack>) -> MaterialLayer {
         alpha_u32: 0,
         alpha_f32: 1.0,
         flipbook,
+        alpha_track: None,
     }
 }
 

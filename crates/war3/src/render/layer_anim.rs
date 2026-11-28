@@ -1,5 +1,5 @@
-//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）与契约 11（TXAN 纹理动画矩阵的消费侧）
-//! 的纯数据核（wgpu 接线在 [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
+//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）、契约 11（TXAN 纹理动画矩阵）与契约 8（KMTA 层
+//! alpha 动画）消费侧的纯数据核（wgpu 接线在 [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
 //!
 //! **证据契约（`docs/evidence/e0303.md`「落码契约（第 61 轮更新）」第 10 条；事实㉖–㉝）**：
 //! - **启用**：模型任一层 KMTF 键数>0 才启用（预计数体 `FUN_6f775c90`→工厂实参 3→`[动画对象+0xc8]`）；
@@ -21,15 +21,29 @@
 //! - 贴图 wrap 按 TEXS 旗标：三张生效贴图皆 3（双轴 wrap）＝渲染器现行 Repeat 采样器；其它旗标无证据、不建模。
 //! - 验收：`tests/menu_texanim_e0303.rs`（`evidence/summaries/e0303-txan-emu.txt` K／L 节）。
 //!
+//! **证据契约（`docs/evidence/e0303.md`「落码契约（第 59 轮更新）」第 8 条「层 alpha 动画 KMTA（写全）」；事实㉒㉓）**：
+//! - 带 KMTA 键轨的层每层一条记录（记录 `+0x1c`＝层全局序号）；帧字节初值＝`quantize_byte(层静态 alpha)`（契约 7；
+//!   无 KMTA 的层该初值永久有效）。
+//! - 每帧（写方 `FUN_6f77c440`）：逐记录调标量采样器（缺省 1.0f；规则＝`e0302.md` 第 57 轮落码契约 3／5，产品
+//!   [`crate::render::anima::sample_scalar`]）——**返 0 则本帧不写该字节**（轨键数==0；已求值旗置位且域内 n≤1——
+//!   产品无状态求值恒给首遍值，与「首遍写定后驻留」等价）；否则 `v ← clamp[0,1]`、`帧字节 = quantize_byte(v)`。
+//!   域内 n==0 而轨有键 ⇒ 写缺省 1.0（255）。
+//! - 消费端合成不变：`out.A = 帧字节 × 基.A/255`（契约 7）。
+//! - 验收：`tests/menu_layer_alpha_e0303.rs`（`evidence/summaries/e0303-kmta-emu.txt` D／G 节）。
+//!
 //! **边界（如实，未证处不外推）**：越界纹理号引擎无钳位（H 节合成例「表外读 0」，语料外不立契约）——产品按
 //! 「无贴图＝灰阶垫」承载；记录构造体门「序列数==0 不建」为 asm 读法、摘要无执行断言，未建模（菜单语料 SEQS 非零）；
 //! KMTF 文件线型>1 的切线域语料零样本；第二通道字段写方未逐（MDX 路径恒 0，不建模）；同层 KTAT＋KMTF 并存的
 //! 消费序语料无例（产品两效应独立施加）。对局实体路径不接本表（归对局线另立契约）。
 
-use crate::model::{FlipbookKey, FlipbookTrack, MaterialLayer, MdlxModel, TextureAnimation};
-use crate::render::anima::{
-    frame_ranges_u32, locate_u32, texanim_matrix, texanim_ranges, SeqTime, TexAnimMat, TrackRange,
+use crate::model::{
+    FlipbookKey, FlipbookTrack, KeyTrackF32, MaterialLayer, MdlxModel, TextureAnimation,
 };
+use crate::render::anima::{
+    frame_ranges, frame_ranges_u32, locate_u32, sample_scalar, texanim_matrix, texanim_ranges,
+    SeqTime, TexAnimMat, TrackRange,
+};
+use crate::render::geoset_anim::visibility_byte;
 
 /// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
 const GSEQ_NONE: u32 = 0xffff_ffff;
@@ -51,6 +65,14 @@ struct TexAnimSource {
     ranges: [Vec<TrackRange>; 3],
 }
 
+/// 一层的 alpha 采样源（E-0303 契约 8；装载期建）：该层的 KMTA 轨与其逐序列帧范围。
+#[derive(Clone, Debug, PartialEq)]
+struct AlphaSource {
+    track: KeyTrackF32,
+    /// 非全局轨的逐序列帧范围（全局轨＝空表）。
+    ranges: Vec<TrackRange>,
+}
+
 /// 逐部件层动画表（部件序＝`ModelMesh::parts` 序；一部件取其材质层 0）。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LayerAnimTable {
@@ -69,6 +91,8 @@ pub struct LayerAnimTable {
     flip_texture_count: usize,
     /// 逐部件纹理动画源（E-0303 契约 11 消费侧条件；None＝该层恒等）。
     texanim: Vec<Option<TexAnimSource>>,
+    /// 逐部件层 alpha 采样源（E-0303 契约 8；仅带 KMTA 键的层；None＝该层帧字节恒为初值）。
+    alpha: Vec<Option<AlphaSource>>,
 }
 
 /// TEXS 下标→纹理表槽：replaceable≠0（换色域未取）＝None＝灰阶；同路径去重，未登记则追加。
@@ -149,6 +173,22 @@ impl LayerAnimTable {
             .iter()
             .map(|layer| layer.and_then(|l| texanim_source(model, l, &tex_slot_of_id)))
             .collect();
+        let alpha: Vec<Option<AlphaSource>> = part_layers
+            .iter()
+            .map(|layer| {
+                layer
+                    .and_then(|l| l.alpha_track.as_ref())
+                    .filter(|t| !t.frames.is_empty())
+                    .map(|track| AlphaSource {
+                        track: track.clone(),
+                        ranges: if track.global_seq_id == GSEQ_NONE {
+                            frame_ranges(&track.frames, &intervals)
+                        } else {
+                            Vec::new()
+                        },
+                    })
+            })
+            .collect();
         Self {
             flipbook_enabled,
             intervals,
@@ -158,7 +198,20 @@ impl LayerAnimTable {
             tex_slot_of_id,
             flip_texture_count,
             texanim,
+            alpha,
         }
+    }
+
+    /// 是否有部件带 KMTA 层 alpha 键轨（E-0303 契约 8）。
+    pub fn has_layer_alpha(&self) -> bool {
+        self.alpha.iter().any(Option::is_some)
+    }
+
+    /// 部件本帧的层 alpha 帧字节（契约 8 写方 `FUN_6f77c440` 的无状态形）：`Some(byte)`＝本帧写入；
+    /// `None`＝不写（层无 KMTA 键轨，或采样器返 0——首遍写定后驻留；产品无状态求值下后者只在零键轨出现）。
+    pub fn layer_alpha(&self, part: usize, ctx: &SeqTime) -> Option<u8> {
+        let src = self.alpha.get(part)?.as_ref()?;
+        sample_scalar(&src.track, &src.ranges, &self.intervals, ctx, 1.0).map(visibility_byte)
     }
 
     /// 模型含 KMTF 键轨（启用门）。

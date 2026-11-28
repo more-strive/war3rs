@@ -275,6 +275,7 @@ fn layer_uv(tex_anim: u32, uv_set: u32) -> MaterialLayer {
         alpha_u32: uv_set,
         alpha_f32: 1.0,
         flipbook: None,
+        alpha_track: None,
     }
 }
 
@@ -417,6 +418,7 @@ fn filter_mode_passthrough_synthetic() {
             alpha_u32: 0,
             alpha_f32: 1.0,
             flipbook: None,
+            alpha_track: None,
         }],
     });
     let mesh = ModelMesh::build(&m);

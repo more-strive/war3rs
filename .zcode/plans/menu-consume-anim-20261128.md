@@ -269,7 +269,27 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   `model3d.rs`、`window.rs`、`anima_billboard_e0302.rs` `--check` 过。
 - **装配日志（headless）**：与刀②后逐行相同（`headless-diff-k3.txt` 空——装配日志不打印姿态）。
 
-（刀④与收班门待填）
+### 刀④ KMTA 层 alpha（2026-11-28 16:38–16:46）
+
+- **验收先行**：`crates/war3/tests/menu_layer_alpha_e0303.rs` 先于行为码写毕；预期值直接解析在档摘要
+  （`e0303-kmta-emu.txt` D／G 节），不手抄。
+- **落码**：`model/layer_tracks.rs`（层子块分派增 `KMTA`→`MaterialLayer::alpha_track`，与 KMTF 同一遍扫描）、
+  `render/layer_anim.rs`（逐部件层 alpha 源＋`layer_alpha`：`sample_scalar` 返 `None` 不写、否则 `visibility_byte`）、
+  `render/model3d.rs`（渲染器层字节改状态 `layer_bytes`，`animate` 的 GEOA 门循环里逐部件采样，层字节或 GEOA 字节变了才写
+  部件 alpha）；`MaterialLayer` 字面量构造点全仓跟（`terrain_cliff_model` 两处、七个测试文件，仅加字段）。
+- **新套件 `menu_layer_alpha_e0303`：4 passed／0 failed**——Logo 两档解析（lt3×7、键与切线＝摘要 D 节／事实㉓）＋G 节 12 条
+  帧字节逐值相同（0／75／165／228／254／255）；合成例（阶跃、域内无键取缺省 255、钳位、零键轨／无轨不写、线性、全局轨）；
+  WARP（α 混合层逐帧层字节写入，无骨架／有骨架两路，时刻回退再现）。
+- **触及域回归**（一条命令、`--no-fail-fast`）：刀③清单＋新套件 ⇒ **27 块 824 passed／0 failed／0 ignored**，EXIT=0
+  （`k4-reg-1.log`，16:43:52–16:45:02）；日志内零 `skip-with-reason`、零 `SKIP_ENV`。
+- `cargo check --workspace --all-targets`：EXIT=0（`k4-check-1.log`）；`cargo check -p war3 --features "win32 fontraster" --bins`：
+  EXIT=0（`k4-bins-1.log`）；触及文件零 warning。rustfmt：`model.rs`（含 `layer_tracks.rs`）、`layer_anim.rs`、`model3d.rs`、
+  `terrain_cliff_model.rs` 与八个测试文件 `--check` 过（`model_mesh_segments_e0285.rs`／`anima_seqclock_e0302.rs` 只加了字段行，
+  前者 HEAD 既有 5 处不过未整文件格式化）。
+- **装配日志（headless）**：与刀②后逐行相同（`headless-diff-k4.txt` 空）。Logo 像素面仍 `LOGO-EMIT-SKIP`——本刀对现行菜单
+  画面零影响（语料带 KMTA 的层只在 Logo 两档）。
+
+（收班门待填）
 
 ## 落码后同口径读数与新预览包（第 54 轮口径；只做确定性数值统计）
 

@@ -503,6 +503,7 @@ mod tests {
             alpha_u32: uv,
             alpha_f32: 1.0,
             flipbook: None,
+            alpha_track: None,
         };
         let mut model = MdlxModel::default();
         model.textures = vec![
@@ -680,6 +681,7 @@ mod tests {
                     alpha_u32: 0,
                     alpha_f32: 1.0,
                     flipbook: None,
+                    alpha_track: None,
                 }],
             }];
             m

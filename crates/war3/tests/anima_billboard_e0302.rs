@@ -1196,6 +1196,7 @@ fn warp_renderer_facing_drives_billboard() {
             alpha_u32: 0,
             alpha_f32: 1.0,
             flipbook: None,
+            alpha_track: None,
         }],
     });
     m.textures = vec![war3::model::Texture {

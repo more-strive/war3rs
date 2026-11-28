@@ -218,6 +218,7 @@ fn layer(texture_id: u32, tex_anim: u32, uv_set: u32, shading: u32) -> MaterialL
         alpha_u32: uv_set,
         alpha_f32: 1.0,
         flipbook: None,
+        alpha_track: None,
     }
 }
 
@@ -747,6 +748,7 @@ fn generic_build_keeps_entity_path_off_layer_anim() {
             // 0：KMTF 翻页层（静态纹理 1；500 ms 起纹理 2）＋纹理动画 0。
             mat(vec![MaterialLayer {
                 flipbook: Some(flip),
+                alpha_track: None,
                 ..layer(1, 0, 0, 0)
             }]),
             // 1：静态层（纹理 0）。
