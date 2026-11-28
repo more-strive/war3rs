@@ -18,13 +18,14 @@
 //!    （首键钉在钟 0——记录族构造体 `FUN_6f780270…970`／整数族 `FUN_6f780a70`，`e0302.md` 第 61 轮
 //!    事实㉖＋修订稿契约 5）：a＝(键时刻−首键时刻)≤time_g 的末键，「首键前回绕」分支在引擎构造的记录上
 //!    不可达、不实现；跨度负则＋**节点当前序列长**（非 dur）；不钳位。
-//! 6. **节点局部位移含枢轴差**（契约 6；逐节点求值 `FUN_6f77fb40`＝平移体 `FUN_6f77bb80`→旋转体
-//!    `FUN_6f77b560`→缩放体 `FUN_6f77b620`，事实⑫）：`t_local = KGTR 采样 + P本 − P父`——与位移键有无
-//!    无关、恒施加；根的父枢轴＝零；`W本 = D·S·T(t_local)·W父`（行向量）≡ 列向量 `W父·T·R·S`
-//!    （[`trs_local`]／[`Skeleton::evaluate_in_sequence`]）。
-//! 7. **骨调色板**（契约 7；类型分派 `FUN_6f77db20` 的 BONE 臂，事实⑬）：`palette[bone] = T(−P本)·W本`，
-//!    蒙皮 `v' = Σwᵢ·Wᵢ·(v − Pᵢ)`，多骨组＝组员条目等权平均（E-0276 ④）
-//!    （[`bone_palette_entry`]／[`build_bone_palette_band`]）。
+//! 6. **节点局部位移含枢轴差**（契约 6；逐节点求值 `FUN_6f77fb40`＝平移体 `FUN_6f77bb80`→〔位组 0x38 看板臂〕→
+//!    旋转体 `FUN_6f77b560`→〔位组 0x08／0x10／0x20 看板臂〕→缩放体 `FUN_6f77b620`，事实⑫⑭）：`t_local = KGTR 采样
+//!    + P本 − P父`——与位移键有无无关、恒施加；根的父枢轴＝零；`W本 = D(s)·[BB]·S(q)·T(t_local)·W父`（行向量；
+//!    `[BB]`＝看板修正，第 59 轮修订契约 9，位组为 0 时跳过）≡ 无看板时的列向量 `W父·T·R·S`
+//!    （[`node_step`]／[`trs_local`]／[`Skeleton::evaluate_facing`]／[`Skeleton::evaluate_in_sequence`]）。
+//! 7. **骨调色板**（第 59 轮修订契约 7；类型分派 `FUN_6f77db20` 的 BONE 臂，事实⑬⑱）：`palette[bone] = L·T(−P本)·W本`
+//!    （`L`＝节点旗标位 0x40 的修正，契约 10；未置则 `L=I`），蒙皮 `v' = Σwᵢ·Wᵢ·(v − Pᵢ)`，多骨组＝组员条目等权
+//!    平均（E-0276 ④）（[`Skeleton::bone_palette_band`]／[`bone_palette_entry`]／[`build_bone_palette_band`]）。
 //! 8. **KGRT 插值**：lt=1 slerp、lt=2 squad、lt≥3 不写（恒等）；跨度 0／lt=0 帧拷贝。
 //! - 分派（E-0276 事实①）：0=帧 A；1=线性；2=Hermite；3=Bezier；>3 不写。数值域：时刻／分母／跨度
 //!   i32，帧内分＝`float32(分母/跨度)`（引擎 `cvtdq2ps`+`divss`）。
@@ -34,12 +35,17 @@
 //! **边界（如实，未证处不外推）**：定位缓存不建模——与引擎等价（`e0302.md` 第 61 轮事实㉔㉕：换序列经置序列体
 //! 清已求值旗、缓存只是前向搜索的起点，第 57 轮无状态规则在引擎不变量下 0 不符）；全局支首键归零以「全局钟已对
 //! 时长取模」为前提（[`crate::render::anima_seqclock::SeqClock`] 的走钟不变量）。整数族键（KMTF）只走
-//! [`locate_u32`]／[`frame_ranges_u32`]（E-0303 契约 10；值＝帧 A 键值，不插值）。看板臂（节点旗标 0x38 位组，
-//! 在旋转与缩放之间插额外变换）／「不继承」臂与非骨类型节点矩阵来源＝e0302.md 第 57 轮未决 1–3 沿留
-//! （菜单语料 7 个看板节点的姿态因此与引擎有差；矩阵组成员全为 BONE）；相机键轨不走本模块（现行整轨采样在
-//! Stand 内与引擎逐时刻等价——`e0302.md` 第 59 轮事实㉒；`FUN_6f77d460` 是 TXAN 旋转轨采样体、非相机轨），
-//! 对局实体路径的旧整轨入口 [`Skeleton::evaluate`]（不含枢轴差）亦不走本模块。
+//! [`locate_u32`]／[`frame_ranges_u32`]（E-0303 契约 10；值＝帧 A 键值，不插值）。看板四臂与旗标位 0x40 修正自
+//! 2026-11-28（菜单 M2 刀③）起经 [`Facing`] 消费（[`billboard`]；[`Skeleton::evaluate_facing`]／
+//! [`Skeleton::bone_palette_band`]；[`Skeleton::evaluate_in_sequence`]／[`build_bone_palette_band`] 是不带看板的形，
+//! 供对拍与不带参考向量的调用方）。「不继承」臂（旗标低三位）、门二支、相机锚定位 0x80 与非骨类型节点的矩阵来源
+//! 不建模（第 59 轮契约 12；菜单语料零触）。相机键轨不走本模块（现行整轨采样在 Stand 内与引擎逐时刻等价——
+//! `e0302.md` 第 59 轮事实㉒；`FUN_6f77d460` 是 TXAN 旋转轨采样体、非相机轨），对局实体路径的旧整轨入口
+//! [`Skeleton::evaluate`]（不含枢轴差）亦不走本模块。
 
+use super::billboard::{
+    billboard_arm, lock_z_fix, root_axes, row34_to_xform, xform_to_row34, Facing, Row34,
+};
 use crate::model::{FlipbookKey, GenObject, KeyFrameF32, KeyTrackF32};
 
 use super::{
@@ -379,16 +385,16 @@ pub fn build_bone_palette_band(
         .collect()
 }
 
-/// 序列上下文下的节点局部变换（契约 1／2／5／8／6）：不施加的轨取绑定值（位移 0／恒等
-/// (0,0,0,1)／单位缩放——三施加体的门：位移不测返回值、旋转与缩放返 0 且不施加）；局部位移
-/// ＝KGTR 采样＋`pivot_delta`（契约 6：`P本−P父`，与位移键有无无关、恒施加）。
-fn node_local_sampled(
+/// 序列上下文下的节点轨采样（契约 1／2／5／8／6）：不施加的轨取 `None`（位移 0／恒等旋转／单位缩放——三施加体
+/// 的门：位移不测返回值、旋转与缩放返 0 且不施加）；局部位移 `t`＝KGTR 采样＋`pivot_delta`（契约 6：
+/// `P本−P父`，与位移键有无无关、恒施加）。看板节点经 [`node_step`] 按引擎序逐步施加时用本函数取分量。
+fn node_sampled_trs(
     node: &GenObject,
     ranges: &[Vec<TrackRange>; 3],
     sequences: &[(u32, u32)],
     ctx: &SeqTime,
     pivot_delta: [f32; 3],
-) -> Xform {
+) -> ([f32; 3], Option<[f32; 4]>, Option<[f32; 3]>) {
     let t = node
         .translation
         .as_ref()
@@ -409,16 +415,68 @@ fn node_local_sampled(
         .filter(|k| k.dim() == 4)
         .and_then(|k| locate(k, &ranges[1], sequences, ctx))
         .and_then(|site| eval_quat(node.rotation.as_ref()?, &site))
-        .unwrap_or([0.0, 0.0, 0.0, 1.0]);
+        .map(|v| [v[0], v[1], v[2], v[3]]);
     let s = node
         .scale
         .as_ref()
         .filter(|k| k.dim() == 3)
         .and_then(|k| locate(k, &ranges[2], sequences, ctx))
         .and_then(|site| eval_vec3(node.scale.as_ref()?, &site))
-        .map(|v| [v[0], v[1], v[2]])
-        .unwrap_or([1.0; 3]);
-    trs_local(t, q, s)
+        .map(|v| [v[0], v[1], v[2]]);
+    (t, q, s)
+}
+
+/// 无看板节点的局部变换（列向量 `T·R·S`；不施加的旋转／缩放轨取恒等／单位）。
+fn node_local_sampled(
+    node: &GenObject,
+    ranges: &[Vec<TrackRange>; 3],
+    sequences: &[(u32, u32)],
+    ctx: &SeqTime,
+    pivot_delta: [f32; 3],
+) -> Xform {
+    let (t, q, s) = node_sampled_trs(node, ranges, sequences, ctx, pivot_delta);
+    trs_local(
+        t,
+        q.unwrap_or([0.0, 0.0, 0.0, 1.0]),
+        s.unwrap_or([1.0, 1.0, 1.0]),
+    )
+}
+
+/// 契约 6／9（第 59 轮修订）：逐节点求值 `FUN_6f77fb40`＝平移体→〔位组 0x38 看板臂〕→旋转体→〔位组 0x08／0x10／
+/// 0x20 看板臂〕→缩放体（引擎式 [`Row34`]，行向量约定）。`parent`＝父终值（根＝模型世界矩阵）；`t_local`＝位移含
+/// 枢轴差；`q`／`s`＝`None` 表示该轨不施加；`flags`＝节点旗标字节；`c`＝参考向量。「不继承」臂（低三位）不建模。
+pub fn node_step(
+    parent: &Row34,
+    t_local: [f32; 3],
+    q: Option<[f32; 4]>,
+    s: Option<[f32; 3]>,
+    flags: u32,
+    c: &[f32; 3],
+) -> Row34 {
+    let mut m = *parent;
+    // 平移体 FUN_6f77bb80：行 3 += t_local·R（R＝当前 3×3）。
+    for j in 0..3 {
+        m[9 + j] += t_local[0] * m[j] + t_local[1] * m[3 + j] + t_local[2] * m[6 + j];
+    }
+    let arm = flags & 0x38;
+    if arm == 0x38 {
+        billboard_arm(&mut m, arm, c);
+    }
+    if let Some(q) = q {
+        super::billboard::apply_rotation(&mut m, &q);
+    }
+    if arm == 0x08 || arm == 0x10 || arm == 0x20 {
+        billboard_arm(&mut m, arm, c);
+    }
+    if let Some(s) = s {
+        // 缩放体 FUN_6f780230→FUN_6f1ab240：行 i ×= s_i；平移行不动。
+        for i in 0..3 {
+            for j in 0..3 {
+                m[i * 3 + j] *= s[i];
+            }
+        }
+    }
+    m
 }
 
 impl Skeleton {
@@ -432,18 +490,67 @@ impl Skeleton {
         &self.global_sequences
     }
 
-    /// **菜单路径求值入口**（E-0302 第 57 轮契约 1／2／5／6／8）：按采样上下文（当前序列＋绝对轴时刻＋
-    /// 全局序列累加钟）求全节点世界变换 `W本 = D·S·T(t+P本−P父)·W父`（列向量形 `W父·T·R·S`；契约 6 的
-    /// 枢轴差已含）。骨调色板另经 [`bone_palette_entry`]／[`build_bone_palette_band`]（契约 7）。与旧入口
+    /// **序列上下文求值（不带看板）**（E-0302 第 57 轮契约 1／2／5／6／8）：按采样上下文（当前序列＋绝对轴时刻＋
+    /// 全局序列累加钟）求全节点世界变换 `W本 = D·S·T(t+P本−P父)·W父`（列向量形 `W父·T·R·S`；契约 6 的枢轴差
+    /// 已含；节点旗标位组的看板臂**不施加**——菜单路径用 [`Self::evaluate_facing`]）。与旧入口
     /// [`Skeleton::evaluate`] 的差别在采样语义与枢轴差——拓扑、备忘录递归与 `世界＝父×局部` 同构。
     pub fn evaluate_in_sequence(&self, ctx: &SeqTime) -> Vec<Xform> {
+        self.evaluate_with(ctx, None)
+    }
+
+    /// **菜单路径求值入口（含看板臂）**（E-0302 第 59 轮修订契约 6／9）：同 [`Self::evaluate_in_sequence`]，另对
+    /// 节点旗标位组（`&0x38`≠0）的节点在施加位换 3×3（[`node_step`]；父终值＝父的 `fb40` 终值，含父的看板臂）；
+    /// 根节点自 `facing.root` 起（菜单路径恒等）。无位组节点与 [`Self::evaluate_in_sequence`] 走同一函数、逐位相同
+    /// （根矩阵恒等时）。
+    pub fn evaluate_facing(&self, ctx: &SeqTime, facing: &Facing) -> Vec<Xform> {
+        self.evaluate_with(ctx, Some(facing))
+    }
+
+    fn evaluate_with(&self, ctx: &SeqTime, facing: Option<&Facing>) -> Vec<Xform> {
         let n = self.nodes.len();
         let mut world = vec![None; n];
         let mut visiting = vec![false; n];
         for i in 0..n {
-            self.eval_node_in_sequence(i, ctx, &mut world, &mut visiting);
+            self.eval_node_with(i, ctx, facing, &mut world, &mut visiting);
         }
         world.into_iter().map(|w| w.unwrap_or(IDENTITY)).collect()
+    }
+
+    /// 带下标→节点旗标（文件域 `GenObject::flags`；运行期旗标字节＝其低字节——按文件域对合承载）。
+    pub fn node_flags(&self, i: usize) -> u32 {
+        self.nodes.get(i).map_or(0, |n| n.flags)
+    }
+
+    /// 带下标→节点名（文件域名）。
+    pub fn node_name(&self, i: usize) -> &str {
+        self.nodes.get(i).map_or("", |n| n.name.as_str())
+    }
+
+    /// 第 59 轮修订契约 7／10：骨调色板带 `L·T(−P本)·W本`——逐节点先写 `T(−P)·W` 条目（[`bone_palette_entry`]），
+    /// 节点旗标位 0x40 置时再经 [`lock_z_fix`]（根轴与根平移行取自 `facing.root`；类型分派 BONE 臂里 `T(−P)` 之后、
+    /// 调色板拷贝之前），再按 E-0276 事实④逐组等权平均。位 0x40 未置的成员与 [`build_bone_palette_band`] 逐位相同。
+    /// `world` 须是与 `facing` 同一路求出的世界矩阵（[`Self::evaluate_facing`]）。
+    pub fn bone_palette_band(
+        &self,
+        members: &[Vec<usize>],
+        world: &[Xform],
+        facing: &Facing,
+    ) -> Vec<PaletteEntry> {
+        let (axes, root_t) = root_axes(&facing.root);
+        let entry_of = |n: usize| {
+            let mut e = bone_palette_entry(
+                world.get(n).unwrap_or(&IDENTITY),
+                self.pivots.get(n).copied().unwrap_or([0.0; 3]),
+            );
+            if self.nodes.get(n).is_some_and(|node| node.flags & 0x40 != 0) {
+                lock_z_fix(&mut e, facing.c, &axes, root_t);
+            }
+            e
+        };
+        members
+            .iter()
+            .map(|group| combine_group(group, &entry_of))
+            .collect()
     }
 
     /// 契约 6：`P本 − P父`（行走器 FUN_6f77e290 把本帧项枢轴与上一帧项枢轴交给平移体；根的
@@ -459,44 +566,99 @@ impl Skeleton {
         }
     }
 
-    fn eval_node_in_sequence(
+    /// 备忘录递归求值单节点（父链深度优先）。`facing`＝`Some` 时带看板臂（位组节点经 [`node_step`]，根自
+    /// `facing.root` 起）；`None`＝[`Self::evaluate_in_sequence`] 的形。
+    fn eval_node_with(
         &self,
         i: usize,
         ctx: &SeqTime,
+        facing: Option<&Facing>,
         world: &mut [Option<Xform>],
         visiting: &mut [bool],
     ) -> Xform {
         if let Some(w) = world[i] {
             return w;
         }
-        if visiting[i] {
+        let flags = self.nodes[i].flags;
+        let billboard = facing.filter(|_| flags & 0x38 != 0);
+        let p = self.parents[i];
+        let w = if visiting[i] {
             // 环＝语料零样本面：按根局部承载（同旧入口 eval_node）。
             debug_assert!(false, "父链环（语料零样本）：节点带位 {i}");
-            let local = node_local_sampled(
-                &self.nodes[i],
-                &self.ranges[i],
-                &self.sequences,
-                ctx,
-                self.pivot_delta(i),
-            );
-            world[i] = Some(local);
-            return local;
-        }
-        visiting[i] = true;
-        let local = node_local_sampled(
-            &self.nodes[i],
-            &self.ranges[i],
-            &self.sequences,
-            ctx,
-            self.pivot_delta(i),
-        );
-        let p = self.parents[i];
-        let w = if p == usize::MAX {
-            local
+            match billboard {
+                Some(facing) => {
+                    let (t, q, s) = node_sampled_trs(
+                        &self.nodes[i],
+                        &self.ranges[i],
+                        &self.sequences,
+                        ctx,
+                        self.pivot_delta(i),
+                    );
+                    row34_to_xform(&node_step(
+                        &xform_to_row34(&IDENTITY),
+                        t,
+                        q,
+                        s,
+                        flags,
+                        &facing.c,
+                    ))
+                }
+                None => node_local_sampled(
+                    &self.nodes[i],
+                    &self.ranges[i],
+                    &self.sequences,
+                    ctx,
+                    self.pivot_delta(i),
+                ),
+            }
         } else {
-            mul(&self.eval_node_in_sequence(p, ctx, world, visiting), &local)
+            visiting[i] = true;
+            let w = match billboard {
+                Some(facing) => {
+                    // 看板节点：按引擎序在行主序 3×4 上逐步施加（父终值＝父的 fb40 终值，含父的看板臂）。
+                    let (t, q, s) = node_sampled_trs(
+                        &self.nodes[i],
+                        &self.ranges[i],
+                        &self.sequences,
+                        ctx,
+                        self.pivot_delta(i),
+                    );
+                    let base = match p {
+                        usize::MAX => facing.root,
+                        p => self.eval_node_with(p, ctx, Some(facing), world, visiting),
+                    };
+                    row34_to_xform(&node_step(
+                        &xform_to_row34(&base),
+                        t,
+                        q,
+                        s,
+                        flags,
+                        &facing.c,
+                    ))
+                }
+                None => {
+                    let local = node_local_sampled(
+                        &self.nodes[i],
+                        &self.ranges[i],
+                        &self.sequences,
+                        ctx,
+                        self.pivot_delta(i),
+                    );
+                    match p {
+                        usize::MAX => match facing {
+                            Some(f) if f.root != IDENTITY => mul(&f.root, &local),
+                            _ => local,
+                        },
+                        p => mul(
+                            &self.eval_node_with(p, ctx, facing, world, visiting),
+                            &local,
+                        ),
+                    }
+                }
+            };
+            visiting[i] = false;
+            w
         };
-        visiting[i] = false;
         world[i] = Some(w);
         w
     }

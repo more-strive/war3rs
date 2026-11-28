@@ -753,6 +753,10 @@ pub struct Model3dRenderer {
     /// 逐顶点所属部件下标（与 `bind_pose` 同序，自 `ModelMesh::part_vertex_range` 展开；
     /// 逐帧 UV 纹理矩阵按部件取）。
     part_of_vertex: Vec<u16>,
+    /// 逐帧看板输入（E-0302 第 59 轮修订契约 9／10：参考向量＋模型世界矩阵；节点旗标位组的看板四臂与
+    /// 旗标位 0x40 修正的输入）。构造缺省＝无 CAMS 的界面态 `c=(0,0,−1)`；有相机的模型每帧经
+    /// [`Self::set_facing`] 交入本帧相机对（`menuflow/window.rs`）。
+    facing: crate::render::anima::Facing,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
@@ -1305,7 +1309,16 @@ impl Model3dRenderer {
             white_view,
             flip_binds: std::collections::HashMap::new(),
             part_of_vertex: part_of_vertex(mesh),
+            facing: crate::render::anima::Facing::no_camera(),
         }
+    }
+
+    /// 交入本帧看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：有 CAMS 的模型给产品每帧求出的相机对
+    /// （`SceneCamera` 的 eye／at，模型根空间；引擎＝行走器入口的带 `+0x30`／`+0x34`＝相机轨 #7／#8），
+    /// 无 CAMS 的界面态给 [`crate::render::anima::Facing::no_camera`]。下一次 `render_animated*` 起生效；
+    /// 模型无位组／0x40 旗标节点时对结果无影响。
+    pub fn set_facing(&mut self, facing: crate::render::anima::Facing) {
+        self.facing = facing;
     }
 
     /// E-0303 契约 10（菜单路径）：翻页轨每帧的有效纹理号——逐部件取有效纹理槽，变了就换绑
@@ -1472,21 +1485,24 @@ impl Model3dRenderer {
         }
         let sk = self.skeleton.as_ref().expect("has_skeleton ⇒ skeleton 在");
         let world = match eval_t {
-            Some(t) => sk.evaluate_in_sequence(&crate::render::anima::SeqTime {
-                seq: self.active_sequence,
-                t_abs: t,
-                global_durs: sk.global_sequences(),
-                global_times: globals,
-            }),
+            Some(t) => sk.evaluate_facing(
+                &crate::render::anima::SeqTime {
+                    seq: self.active_sequence,
+                    t_abs: t,
+                    global_durs: sk.global_sequences(),
+                    global_times: globals,
+                },
+                &self.facing,
+            ),
             None => {
                 let period = sk.period_ms.max(1) as f32;
                 sk.evaluate((frame_t as f32).rem_euclid(period))
             }
         };
         // 调色板带（逐消费几何集；逐组组合＝E-0276 事实④等权平均）：
-        // - 菜单路径（`eval_t` 有值）：骨调色板 `T(−P)·W`（E-0302 第 57 轮落码契约 7——
-        //   [`anima::build_bone_palette_band`]），世界矩阵已含枢轴差（契约 6；2026-11-27
-        //   菜单第 58 轮刀③）。
+        // - 菜单路径（`eval_t` 有值）：骨调色板 `L·T(−P)·W`（E-0302 第 57 轮落码契约 7＋第 59 轮修订契约 10——
+        //   `L`＝节点旗标位 0x40 的修正，未置则 `L=I`；[`anima::Skeleton::bone_palette_band`]），世界矩阵已含
+        //   枢轴差（契约 6）与看板臂（契约 9；2026-11-27 菜单第 58 轮刀③、2026-11-28 M2 刀③）。
         // - 旧承载（对局实体／旧组合层入口）：世界变换直乘（E-0265 ①）维持不动。
         // 2026-11-20 回滚的试验式 `T(p)·W·T(−p)`（`anima::pivot_compensate`）不是引擎式
         // （e0302.md 第 57 轮勘正候选；e0301.md 消费注记二「证伪锚」实为四元数 wxyz
@@ -1498,7 +1514,7 @@ impl Model3dRenderer {
             .iter()
             .map(|band| {
                 if bone {
-                    crate::render::anima::build_bone_palette_band(band, &world, sk.pivots())
+                    sk.bone_palette_band(band, &world, &self.facing)
                 } else {
                     crate::render::anima::build_palette_band(band, &world)
                 }

@@ -501,9 +501,11 @@ impl MenuApp {
                 // 区间起点＋帧内时间)`；首帧 dt=0，`--time-offset`=序列钟初相。
                 // 相机键轨与骨架轨吃同一绝对轴时刻，采样时刻恒在 SEQS[0] 内
                 // （菜单态恒 Stand，E-0302 事实④）；骨架轨经 E-0302 第 57 轮采样核
-                // （逐序列键范围＋全局序列累加钟，同帧 delta 同步推进），相机键轨
-                // 沿旧整轨采样（TRS 记录采样路未做执行对拍）；无 SEQS 的模型走旧裸
-                // 时间承载。
+                // （逐序列键范围＋全局序列累加钟，同帧 delta 同步推进）；相机键轨沿旧整轨
+                // 采样——引擎运行期采样路见 E-0302 第 59 轮事实㉒（`FUN_6f77d460` 是 TXAN
+                // 旋转轨采样体、非相机轨；带渲染路逐相机体 `FUN_6f77cdd0` 体级未对拍＝第 62 轮
+                // 未决 13），Stand 内现行承载与引擎逐时刻等价（同档 K 节语料对合）；无 SEQS
+                // 的模型走旧裸时间承载。
                 let (t, t_abs) = st.advance_anim(now_ms, self.time_offset_ms as f32);
                 // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
                 // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
@@ -519,7 +521,15 @@ impl MenuApp {
                     let (cam, _face) =
                         crate::render::SceneCamera::animated_from(cam_node, t_abs as f32);
                     st.renderer.set_camera(&cam);
+                    // 看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：引擎每帧取同一相机对象的
+                    // 轨 #7／#8 之差（模型根空间）；产品以本帧相机对（eye／at）交入，`c＝normalize(at−eye)`。
+                    st.renderer
+                        .set_facing(crate::render::anima::Facing::camera(cam.eye, cam.at));
                     bg_cam_diag = Some((t as f32, cam.eye, cam.at, cam.fov, cam.near, cam.far));
+                } else {
+                    // 无 CAMS 的背景模型：缺省参考向量 (0,0,−1)（第 62 轮事实㉘）。
+                    st.renderer
+                        .set_facing(crate::render::anima::Facing::no_camera());
                 }
                 st.render_animated(t);
                 let dv = st
@@ -614,6 +624,8 @@ impl MenuApp {
             }
             for (_, st) in &mut self.corner3d {
                 // 动画时刻（E-0302）：各角层模型实例各持序列钟，与背景共用本帧帧钟。
+                // 看板参考向量：角层模型无 CAMS ⇒ 构造缺省 (0,0,−1)（第 62 轮事实㉘；语料角层无位组／
+                // 0x40 旗标节点，本项对画面无影响）。
                 let (t, _) = st.advance_anim(now_ms, self.time_offset_ms as f32);
                 st.render_animated(t);
                 let dv = st

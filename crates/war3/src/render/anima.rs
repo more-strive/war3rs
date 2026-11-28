@@ -65,18 +65,26 @@
 //!   相机轨以该时刻直接喂本模块采样器）。本模块 [`Skeleton::period_ms`]（首个
 //!   循环序列区间长）＝对局实体路径的取模周期承载（`render/entity_render.rs`），
 //!   不在 E-0302 契约面、维持不改。
-//! - **采样核（E-0302 第 57 轮落码契约 1–5、8，2026-11-27 菜单第 58 轮刀②消费）**：
-//!   菜单路径走 [`Skeleton::evaluate_in_sequence`]（子模块 [`sampler`]：逐序列帧
-//!   范围＝游标单调闭区间、域内无键＝不施加、末键后回绕首键插值、全局轨取累加钟
-//!   time_g）。**本文件的 [`sample_track`] 与旧入口 [`Skeleton::evaluate`] 保持
-//!   整轨前向定位＋首／尾键保持**——相机键轨（TRS 记录采样路 `FUN_6f77d460` 未做
-//!   执行对拍）、模型灯光轨与对局实体路径的工程承载，不在 E-0302 契约适用面。
+//! - **采样核（E-0302 第 57 轮落码契约 1–5、8，2026-11-27 菜单第 58 轮刀②消费；第 59 轮修订契约 7／9／10 与
+//!   第 62 轮增补 9——看板四臂／旗标位 0x40 修正／参考向量，2026-11-28 菜单 M2 刀③消费）**：菜单路径走
+//!   [`Skeleton::evaluate_facing`]（带看板臂；不带看板的形＝[`Skeleton::evaluate_in_sequence`]；子模块 [`sampler`]／
+//!   [`billboard`]：逐序列帧范围＝游标单调闭区间、域内无键＝不施加、末键后回绕首键插值、全局轨取累加钟
+//!   time_g；节点旗标位组的看板四臂与旗标位 0x40 修正按逐帧参考向量 [`Facing`] 施加）。
+//!   **本文件的 [`sample_track`] 与旧入口 [`Skeleton::evaluate`] 保持整轨前向定位＋首／尾键保持**——相机键轨
+//!   （运行期采样路＝`e0302.md` 第 59 轮事实㉒；带渲染路逐相机体 `FUN_6f77cdd0` 体级未对拍＝第 62 轮未决 13，
+//!   Stand 内现行承载与引擎逐时刻等价——`FUN_6f77d460` 是 TXAN 旋转轨采样体、非相机轨）、模型灯光轨与对局
+//!   实体路径的工程承载，不在 E-0302 落码契约适用面。
 
+mod billboard;
 mod sampler;
 mod texanim;
+pub use billboard::{
+    billboard_arm, lock_z_fix, reference_vector, root_axes, row34_to_xform, xform_to_row34, Facing,
+    Row34, NO_CAMERA_C,
+};
 pub use sampler::{
     bone_palette_entry, build_bone_palette_band, eval_quat, eval_scalar, eval_vec3, frame_ranges,
-    frame_ranges_u32, locate, locate_u32, sample_scalar, trs_local, SampleSite, SeqTime,
+    frame_ranges_u32, locate, locate_u32, node_step, sample_scalar, trs_local, SampleSite, SeqTime,
     TrackRange,
 };
 pub use texanim::{apply_texanim, texanim_matrix, texanim_ranges, TexAnimMat, TEXANIM_IDENTITY};

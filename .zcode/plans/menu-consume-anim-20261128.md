@@ -150,16 +150,18 @@
 
 - `crates/war3/src/model.rs`：`MaterialLayer` 增 `flipbook`／`alpha_track`；整数族键类型；`parse_materials` 接新子模块。
 - `crates/war3/src/model/layer_tracks.rs`（新）：层内 KMTA／KMTF 子块解析。
-- `crates/war3/src/render/anima/sampler.rs`：整数族定位入口；全局支首键归零；头注边界段改写；节点步拆三施加体。
+- `crates/war3/src/render/anima/sampler.rs`：整数族定位入口；全局支首键归零；头注边界段改写；节点步拆三施加体（`node_step`）；
+  `Skeleton::evaluate_facing`／`bone_palette_band`（带看板臂与 0x40 修正的菜单路径入口；`evaluate_in_sequence`／
+  `build_bone_palette_band` 保留为不带看板的形）。
 - `crates/war3/src/render/anima/billboard.rs`、`render/anima/texanim.rs`（新）：看板臂／0x40 修正／参考向量；TXAN 矩阵求值。
 - `crates/war3/src/render/layer_anim.rs`（新）：逐部件层动画表（翻页／KMTA／纹理矩阵采样，纯数据）。
 - `crates/war3/src/render/anima.rs`：只加子模块声明与再导出。
 - `crates/war3/src/render/model3d.rs`：`ModelMesh::build_menu`（菜单专用构造：建层动画表并登记翻页贴图；通用 `build` 空表——
   刀②纠正刀①越界）；每帧有效纹理号、UV 纹理矩阵、逐帧层字节接线（层动画表非空才动作；不挂 `animate` 的无骨架提前返回
-  之后）；不动混合管线段与 bind group 布局。
+  之后）；渲染器 `facing` 状态与 `set_facing`（刀③）；不动混合管线段与 bind group 布局。
 - `crates/war3/src/render/drawpass.rs`：`build_menu_pass_table` 读 `uv_set_id()`。
 - `crates/war3/src/render/mod.rs`：模块声明＋再导出（CRLF blob，格式化后按字节恢复）。
-- `crates/war3/src/menuflow/window.rs`：本帧相机对交给渲染器的调用点；相机段注记更正。
+- `crates/war3/src/menuflow/window.rs`：本帧相机对交给渲染器的调用点（`set_facing`；无 CAMS 走缺省参考向量）；相机段注记更正。
 - `crates/war3/src/menuflow/assemble.rs`：装配日志如实增列。
 - `MaterialLayer` 字面量构造点全仓跟：`render/terrain_cliff_model.rs`（两处，仅加新字段）、`tests/anima_seqclock_e0302.rs`、
   `entity_render_e0235.rs`、`entity_model_binding_e0229_e0235.rs`、`model_mesh_segments_e0285.rs`。
@@ -237,7 +239,37 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
 - **装配日志（headless）**：与刀①后逐行相同——`MODEL3D-BG ok … tex=42 tex_fail=0 … flipbook=on flip_tex=30`；相对开工基线
   仍只有三条 `MODEL3D-*` 行不同（`headless-diff-k2.txt`）。
 
-（刀③④与收班门待填）
+### 刀③ 看板四臂＋旗标位 0x40＋参考向量（2026-11-28 16:00–16:36）
+
+- **验收先行**：`crates/war3/tests/anima_billboard_e0302.rs` 先于行为码写毕；预期值直接解析在档摘要（`e0302-billboard-emu.txt`
+  J／K 节、`e0302-billboard-chain.txt` C／D 节、新摘要 `e0302-billboard-fixed.txt` B–E 节），不手抄。
+- **固定向量探针**（任务书许可的新文件，不改已登记探针与摘要）：`evidence/parsers/probe_e0302_billboard_fixed.py` v1
+  （sha256 `04dfddee…397ec1`）→ `evidence/summaries/e0302-billboard-fixed.txt`（**7/7**，sha256 `091a07f7…5ceb2`，双跑同哈希）。
+  模型原样复用 `probe_e0302_billboard_emu.py`，每条固定向量与引擎真实字节执行对拍：B 节 `FUN_6f77e210` 单步 4 条、
+  C 节 `FUN_6f77fb40` 单步 7 条（起始矩阵三行长度互异）、D 节行走器全程·单节点骨 32 条、E 节行走器全程·父子两层 8 条。
+  顺带按 asm 直读钉了行走器序（`FUN_6f77e290`：`fb40` → 先递归子节点 → 子走完才 `db20` → 退层）：子以父的 `fb40` 终值为基，
+  `T(−P)` 与 0x40 修正只进本节点层的调色板。
+- **契约 10 文字的一处读法差**：`b450` 是矩阵积 `{根单位行}·D`——行 i 的 j 分量＝normalize(根行)_i[j]×|栈顶行 j|；契约文字
+  「normalize(根行)_i×|当前行_i|」在根行非轴对齐时与之不同（B2／B3 固定向量可区分）。按执行读数落码；菜单路径根矩阵恒等、
+  两种读法重合。已作勘正候选写入 `e0302.md` 消费注记。
+- **落码**：`render/anima/billboard.rs`（新：`Facing`／`reference_vector`／`billboard_arm`／`lock_z_fix`／`Row34` 互转）、
+  `render/anima/sampler.rs`（`node_step` 拆三施加体、`Skeleton::evaluate_facing`、`Skeleton::bone_palette_band`、`node_flags`／
+  `node_name`；`evaluate_in_sequence` 与 `build_bone_palette_band` 保留为不带看板的形）、`render/model3d.rs`（`facing` 状态＋
+  `set_facing`；菜单路径求值与调色板改走带 `facing` 的入口，对局实体路径 `render_animated`→`Skeleton::evaluate` 不动）、
+  `menuflow/window.rs`（背景每帧交入相机对；相机段注记按事实㉑㉒更正）。
+- **新套件 `anima_billboard_e0302`：8 passed／0 failed**——J 节六条；固定向量 B 4／C 7／D 32／E 8 逐值相同（rel/abs 1e-5）；
+  chain C 节三条样例（eye／target 按 4 位有效数字打印 ⇒ 输入带舍入，按舍入区间核对；公式逐值另对固定向量 `C_REF`，1e-6）＋
+  D 节 (0,0,−1)；语料接线面（`MainMenu3D_exp`：K 节节点名／id／父／旗标对合、`evaluate_facing` 相对 `evaluate_in_sequence`
+  只变 6 个看板节点的世界矩阵与 gs7 的调色板条目、其余逐位相同；`MainMenu3d`：世界矩阵逐位相同、只 gs19 条目经 0x40 修正
+  ＝3×3 单位、平移 −10·c）；WARP（Billboarded 骨＋相机参考向量 ⇒ 朝向相机；缺省参考向量／无位组 ⇒ 侧棱）。
+- **触及域回归**（一条命令、`--no-fail-fast`）：刀②清单＋新套件 ⇒ **26 块 820 passed／0 failed／0 ignored**，EXIT=0
+  （`k3-reg-2.log`，16:33:34–16:34:37）；日志内零 `skip-with-reason`、零 `SKIP_ENV`。
+- `cargo check --workspace --all-targets`：EXIT=0（`k3-check-1.log`）；`cargo check -p war3 --features "win32 fontraster" --bins`：
+  EXIT=0（`k3-bins-1.log`）；触及文件零 warning。rustfmt：`anima.rs`（含 `billboard.rs`／`sampler.rs`／`texanim.rs`）、
+  `model3d.rs`、`window.rs`、`anima_billboard_e0302.rs` `--check` 过。
+- **装配日志（headless）**：与刀②后逐行相同（`headless-diff-k3.txt` 空——装配日志不打印姿态）。
+
+（刀④与收班门待填）
 
 ## 落码后同口径读数与新预览包（第 54 轮口径；只做确定性数值统计）
 
