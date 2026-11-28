@@ -1,5 +1,5 @@
-//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）消费面的纯数据核（wgpu 接线在
-//! [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
+//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）与契约 11（TXAN 纹理动画矩阵的消费侧）
+//! 的纯数据核（wgpu 接线在 [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
 //!
 //! **证据契约（`docs/evidence/e0303.md`「落码契约（第 61 轮更新）」第 10 条；事实㉖–㉝）**：
 //! - **启用**：模型任一层 KMTF 键数>0 才启用（预计数体 `FUN_6f775c90`→工厂实参 3→`[动画对象+0xc8]`）；
@@ -14,12 +14,22 @@
 //!   不同才换）。翻页候选贴图随静态贴图进同一张纹理表（同路径去重），由装配侧既有装载链解码。
 //! - 验收：`tests/menu_layer_flipbook_e0303.rs`（`evidence/summaries/e0303-flipbook-emu.txt` K／K3／L 节）。
 //!
+//! **证据契约（`docs/evidence/e0303.md`「落码契约（第 62 轮更新）」第 11 条「消费侧」；事实㊱㊲㊴㊵㊹）**：
+//! - 每趟逐层：`n = [贴图对象存在 ∧ UV 集号≠−1] + [第二通道项=0]`；n==1 ⇒ 单元 0：层标签＝(旗标 bit1 ? 11 :
+//!   10+2×[纹理动画号≠−1])；标签≥12 ⇒ 该层纹理坐标施以矩阵 i（采样核 [`crate::render::anima::texanim_matrix`]），
+//!   否则恒等。基无旗标位 0x10 的模型（非 `CModelComplex_`）恒等——产品只给菜单构造器建本表。
+//! - 贴图 wrap 按 TEXS 旗标：三张生效贴图皆 3（双轴 wrap）＝渲染器现行 Repeat 采样器；其它旗标无证据、不建模。
+//! - 验收：`tests/menu_texanim_e0303.rs`（`evidence/summaries/e0303-txan-emu.txt` K／L 节）。
+//!
 //! **边界（如实，未证处不外推）**：越界纹理号引擎无钳位（H 节合成例「表外读 0」，语料外不立契约）——产品按
 //! 「无贴图＝灰阶垫」承载；记录构造体门「序列数==0 不建」为 asm 读法、摘要无执行断言，未建模（菜单语料 SEQS 非零）；
-//! KMTF 文件线型>1 的切线域语料零样本。对局实体路径不接本表（归对局线另立契约）。
+//! KMTF 文件线型>1 的切线域语料零样本；第二通道字段写方未逐（MDX 路径恒 0，不建模）；同层 KTAT＋KMTF 并存的
+//! 消费序语料无例（产品两效应独立施加）。对局实体路径不接本表（归对局线另立契约）。
 
-use crate::model::{FlipbookKey, FlipbookTrack, MaterialLayer, MdlxModel};
-use crate::render::anima::{frame_ranges_u32, locate_u32, SeqTime, TrackRange};
+use crate::model::{FlipbookKey, FlipbookTrack, MaterialLayer, MdlxModel, TextureAnimation};
+use crate::render::anima::{
+    frame_ranges_u32, locate_u32, texanim_matrix, texanim_ranges, SeqTime, TexAnimMat, TrackRange,
+};
 
 /// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
 const GSEQ_NONE: u32 = 0xffff_ffff;
@@ -32,6 +42,13 @@ struct FlipSource {
     static_id: u32,
     /// 非全局轨的逐序列帧范围（全局轨＝空表）。
     ranges: Vec<TrackRange>,
+}
+
+/// 一层的纹理动画采样源（E-0303 契约 11；装载期建）：该层的 TXAN 记录与其三轨帧范围。
+#[derive(Clone, Debug, PartialEq)]
+struct TexAnimSource {
+    anim: TextureAnimation,
+    ranges: [Vec<TrackRange>; 3],
 }
 
 /// 逐部件层动画表（部件序＝`ModelMesh::parts` 序；一部件取其材质层 0）。
@@ -50,6 +67,8 @@ pub struct LayerAnimTable {
     tex_slot_of_id: Vec<Option<usize>>,
     /// 翻页键首次登记进纹理表的槽数（装配日志用）。
     flip_texture_count: usize,
+    /// 逐部件纹理动画源（E-0303 契约 11 消费侧条件；None＝该层恒等）。
+    texanim: Vec<Option<TexAnimSource>>,
 }
 
 /// TEXS 下标→纹理表槽：replaceable≠0（换色域未取）＝None＝灰阶；同路径去重，未登记则追加。
@@ -126,6 +145,10 @@ impl LayerAnimTable {
         let tex_slot_of_id: Vec<Option<usize>> = (0..model.textures.len() as u32)
             .map(|id| registered_slot(model, id, texture_paths))
             .collect();
+        let texanim: Vec<Option<TexAnimSource>> = part_layers
+            .iter()
+            .map(|layer| layer.and_then(|l| texanim_source(model, l, &tex_slot_of_id)))
+            .collect();
         Self {
             flipbook_enabled,
             intervals,
@@ -134,6 +157,7 @@ impl LayerAnimTable {
             static_ids,
             tex_slot_of_id,
             flip_texture_count,
+            texanim,
         }
     }
 
@@ -145,6 +169,11 @@ impl LayerAnimTable {
     /// 翻页键首次登记进纹理表的槽数。
     pub fn flipbook_texture_count(&self) -> usize {
         self.flip_texture_count
+    }
+
+    /// 是否有部件取纹理动画矩阵（E-0303 契约 11）。
+    pub fn has_texanim(&self) -> bool {
+        self.texanim.iter().any(Option::is_some)
     }
 
     /// GLBS 全局序列时长表（毫秒；[`SeqTime`] 的构造输入）。
@@ -180,6 +209,40 @@ impl LayerAnimTable {
     pub fn effective_texture_slot(&self, part: usize, ctx: &SeqTime) -> Option<usize> {
         self.texture_slot_of_id(self.effective_texture_id(part, ctx))
     }
+
+    /// 部件本帧的纹理动画 3×4 矩阵（E-0303 契约 11「消费侧」：层标签≥12 ⇒ 施以矩阵 i，否则恒等＝`None`）。
+    pub fn uv_matrix(&self, part: usize, ctx: &SeqTime) -> Option<TexAnimMat> {
+        let src = self.texanim.get(part)?.as_ref()?;
+        Some(texanim_matrix(&src.anim, &src.ranges, &self.intervals, ctx))
+    }
+}
+
+/// E-0303 契约 11「消费侧」条件（事实㊲㊹）：层纹理动画号≠−1 且在模型 TXAN 范围内、贴图在（TEXS replaceable==0）、
+/// UV 集号≠−1、旗标无 bit1 ⇒ 该层每趟取矩阵；其余 `None`（恒等）。
+fn texanim_source(
+    model: &MdlxModel,
+    layer: &MaterialLayer,
+    tex_slot_of_id: &[Option<usize>],
+) -> Option<TexAnimSource> {
+    let id = layer.tex_anim_id();
+    if id == GSEQ_NONE || layer.uv_set_id() == GSEQ_NONE || layer.shading_flags & 0x2 != 0 {
+        return None;
+    }
+    if !tex_slot_of_id.get(layer.texture_id as usize)?.is_some() {
+        return None;
+    }
+    let anim = model.texture_animations.get(id as usize)?;
+    Some(TexAnimSource {
+        anim: anim.clone(),
+        ranges: texanim_ranges(
+            anim,
+            &model
+                .sequences
+                .iter()
+                .map(|s| s.interval)
+                .collect::<Vec<_>>(),
+        ),
+    })
 }
 
 /// 翻页轨采样（整数采样体 `FUN_6f77d290` 的无状态形）：无键 ⇒ 不写、沿留（静态纹理号）；域内无键 ⇒ 0；

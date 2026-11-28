@@ -27,9 +27,11 @@
 //!   帧字节写方=求值/安装域未证沿留——同「趟色 A≈1.0」缺省口径；旧
 //!   「纹理色×深度 ramp」零证据占位 2026-11-20 消费刀退役——屏幕级像素
 //!   对拍定谳其为菜单整体偏暗/贴图平色主根因）；replaceable 贴图
-//!   （replaceable≠0）换色域未取=灰阶回退；**uv 槽选择=层 uvSlot 域消费
-//!   （E-0274 事实⑤⑦：0xffffffff=无流→UV [0,0]；越界引用拒绝+计数如实
-//!   承载——与 [`crate::render::drawpass::build_menu_pass_table`] 同口径）**。
+//!   （replaceable≠0）换色域未取=灰阶回退；**UV 集号＝层 `+0x28`
+//!   （[`crate::model::MaterialLayer::uv_set_id`]；E-0303 事实㊲，2026-11-28 勘正旧
+//!   「层 uvSlot 域〔+0x24〕」读法——+0x24 是纹理动画号，非 UV 集号）：0xffffffff=
+//!   无指定→缺省首 UVAS 集〔E-0274 勘误〕；越界引用拒绝+计数如实承载——与
+//!   [`crate::render::drawpass::build_menu_pass_table`] 同口径**。
 //! - **菜单材质（E-0303 契约 4/7/8）**：LAYS 层0→设备混合档、层 alpha
 //!   帧字节和逐部件渲染态。层 alpha 和 KGAO 可见度字节独立调制纹理 alpha，
 //!   不写色基 alpha；E-0234 的 alpha 测试取调制后的值。此链只由菜单构造器启用；
@@ -147,25 +149,43 @@ pub struct ModelMesh {
     pub parts: Vec<MeshPart>,
     /// 唯一 TEXS 路径表（部件 texture_slot 解引用源；原样大小写）。
     pub texture_paths: Vec<String>,
-    /// 越界 uv_slot 拒绝计数（E-0274 事实⑦怪癖如实承载——MainMenu3d g27
-    /// uv_slot=1 仅 1 UVAS 集=1；与 [`crate::render::drawpass::MenuPassTable`]
-    /// 同口径非不变式）。
+    /// 越界 UV 集号拒绝计数。旧注「E-0274 事实⑦怪癖——MainMenu3d g27 uv_slot=1 仅 1 UVAS 集」
+    /// 系把层 `+0x24`（纹理动画号）误当 UV 集号的读法（E-0303 事实㊲㊹，2026-11-28 勘正）：
+    /// UV 集号读层 `+0x28` 后菜单 8 模型本计数全 0；与 [`crate::render::drawpass::MenuPassTable`]
+    /// 同口径。
     pub uv_slot_rejected: usize,
     /// 非三角形设备图元段计数（POINTS/LINES/LINE_STRIP——TriangleList 管线
     /// 无等价发射；跳过并计数=结构化承载，三角形族语料不触）。
     pub line_prim_segments: usize,
     /// 逐部件 geoset 下标（与 `parts` 同序——GEOA 可见度表的配对键）。
     pub part_geoset: Vec<u32>,
+    /// 逐部件顶点区间 `[起,止)`（与 `parts` 同序；`vertices` 下标——逐帧层动画写顶点用）。
+    pub part_vertex_range: Vec<(usize, usize)>,
     /// GEOA 可见度表（E-0235 刀8+E-0276 ②+E-0235 ㉗+E-0274 ③④+E-0302；
     /// [`Model3dRenderer::render`] 逐帧门控单一源）。
     pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
-    /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨；菜单路径每帧有效纹理号的采样源，
-    /// 翻页候选贴图已登记进 `texture_paths`）。
+    /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨与契约 11 TXAN 纹理矩阵；菜单路径每帧
+    /// 有效纹理号／UV 纹理矩阵的采样源，翻页候选贴图已登记进 `texture_paths`）。
+    /// 仅 [`ModelMesh::build_menu`] 建内容；[`ModelMesh::build`]（对局实体／审计）＝空表。
     pub layer_anim: crate::render::layer_anim::LayerAnimTable,
 }
 
 impl ModelMesh {
+    /// 通用构造（对局实体 `entity_render`／`game_frame`、审计与对拍）：层动画表为**空表**、
+    /// 纹理表＝层 0 静态贴图——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）只接菜单路径
+    /// （[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
     pub fn build(model: &MdlxModel) -> Self {
+        Self::build_impl(model, false)
+    }
+
+    /// 菜单路径构造（背景／角层装配 `menuflow::assemble::assemble_model_art`）：在通用构造之上
+    /// 建逐部件层动画表（E-0303 契约 10 KMTF 翻页轨、契约 11 TXAN 纹理矩阵），翻页候选贴图
+    /// 追加登记进 `texture_paths`（只追加——静态槽号不变）。
+    pub fn build_menu(model: &MdlxModel) -> Self {
+        Self::build_impl(model, true)
+    }
+
+    fn build_impl(model: &MdlxModel, with_layer_anim: bool) -> Self {
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
         let mut parts = Vec::new();
@@ -173,36 +193,40 @@ impl ModelMesh {
         let mut uv_slot_rejected = 0usize;
         let mut line_prim_segments = 0usize;
         let mut part_geoset: Vec<u32> = Vec::new();
+        let mut part_vertex_range: Vec<(usize, usize)> = Vec::new();
         let mut part_layers: Vec<Option<&crate::model::MaterialLayer>> = Vec::new();
         for (gs_index, gs) in model.geosets.iter().enumerate() {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
             part_geoset.push(gs_index as u32);
-            // 层0 配对前置（三源定谳：材质索引→层0；uv 槽=层 uvSlot 域）。
-            // **0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦ 消费勘误
-            // 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
-            // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省
-            // 集合，语料域内与「唯一集」重合；零 UVAS 集=真无流 None；
-            // 越界值仍拒绝+计数〔MainMenu3d g27 怪癖锚不变〕）。
+            // 层0 配对前置（三源定谳：材质索引→层0）。**UV 集号＝层 +0x28**
+            // （`MaterialLayer::uv_set_id`；E-0303 事实㊲：装载期 `@0x6f13cb3d` 写趟记录
+            // +0x14；旧读法取层 +0x24＝纹理动画号——MainMenu3d 层 27 因此被当越界拒绝，
+            // 2026-11-28 M2 刀②勘正）。**0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦
+            // 消费勘误 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
+            // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省集合，语料域内
+            // 与「唯一集」重合；零 UVAS 集=真无流 None；越界值仍拒绝+计数）。
             let layer = model
                 .materials
                 .get(gs.material_index() as usize)
                 .and_then(|m| m.layers.first());
             part_layers.push(layer);
-            let uv = match layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff) {
+            let uv = match layer.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff) {
                 0xffff_ffff => gs.uv_sets.first(),
-                slot if (slot as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[slot as usize]),
+                set if (set as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[set as usize]),
                 _ => {
                     uv_slot_rejected += 1;
                     None
                 }
             };
+            let vstart = vertices.len();
             let base = vertices.len() as u32;
             for (i, p) in gs.positions.iter().enumerate() {
                 let t = uv.and_then(|s| s.get(i)).copied().unwrap_or([0.0, 0.0]);
                 vertices.push([p[0], p[1], p[2], t[0], t[1]]);
             }
+            part_vertex_range.push((vstart, vertices.len()));
             // 段表（E-0285 定谳链单一源：PTYP→mode 映射+模合并+G1/G2 不变式
             // 构建断言）；三角形族设备图元按 GL 语义展开（GL_TRIANGLES=
             // floor(n/3) 三角〔GL 语义：不完整尾三角不画〕；STRIP 奇数三角
@@ -265,12 +289,16 @@ impl ModelMesh {
                     .unwrap_or_default(),
             });
         }
-        // 逐部件层动画表（E-0303 契约 10）：翻页候选贴图随后登记进同一纹理表。
-        let layer_anim = crate::render::layer_anim::LayerAnimTable::build(
-            model,
-            &part_layers,
-            &mut texture_paths,
-        );
+        // 逐部件层动画表（E-0303 契约 10／11，仅菜单构造）：翻页候选贴图随后登记进同一纹理表。
+        let layer_anim = if with_layer_anim {
+            crate::render::layer_anim::LayerAnimTable::build(
+                model,
+                &part_layers,
+                &mut texture_paths,
+            )
+        } else {
+            crate::render::layer_anim::LayerAnimTable::default()
+        };
         Self {
             vertices,
             indices,
@@ -280,9 +308,22 @@ impl ModelMesh {
             line_prim_segments,
             geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable::build(model, &part_geoset),
             part_geoset,
+            part_vertex_range,
             layer_anim,
         }
     }
+}
+
+/// 逐顶点所属部件下标（自 `ModelMesh::part_vertex_range` 展开；越界段按截断承载）。
+fn part_of_vertex(mesh: &ModelMesh) -> Vec<u16> {
+    let mut out = vec![0u16; mesh.vertices.len()];
+    for (part, &(lo, hi)) in mesh.part_vertex_range.iter().enumerate() {
+        let hi = hi.min(out.len());
+        if lo < hi {
+            out[lo..hi].fill(part as u16);
+        }
+    }
+    out
 }
 
 /// 列主序 4×4（wgpu uniform 布局）。
@@ -709,6 +750,9 @@ pub struct Model3dRenderer {
     part_tex_slot: Vec<Option<usize>>,
     /// 翻页换绑缓存：`(部件, 纹理槽)`→bind group（布局与静态部件绑组同形，只换纹理视图）。
     flip_binds: std::collections::HashMap<(usize, Option<usize>), wgpu::BindGroup>,
+    /// 逐顶点所属部件下标（与 `bind_pose` 同序，自 `ModelMesh::part_vertex_range` 展开；
+    /// 逐帧 UV 纹理矩阵按部件取）。
+    part_of_vertex: Vec<u16>,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
@@ -1260,6 +1304,7 @@ impl Model3dRenderer {
             tex_views,
             white_view,
             flip_binds: std::collections::HashMap::new(),
+            part_of_vertex: part_of_vertex(mesh),
         }
     }
 
@@ -1387,8 +1432,10 @@ impl Model3dRenderer {
     /// E-0302 采样核；None=旧承载 `frame_t mod period_ms` 整轨采样）；`globals`＝
     /// 本帧逐全局序列累加钟。
     fn animate(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
-        // E-0303 契约 10（菜单路径）：翻页轨每帧有效纹理号——不依赖骨架与绑定表，先于下方的无骨架提前返回。
+        // E-0303 契约 10／11（菜单路径）：翻页轨每帧有效纹理号与逐部件 UV 纹理矩阵——不依赖
+        // 骨架与绑定表，先于下方的无骨架提前返回。
         self.update_flipbook(frame_t, eval_t, globals);
+        let uv_mats = self.frame_uv_matrices(frame_t, eval_t, globals);
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
         if let Some(layer_alpha) = &self.menu_layer_alpha {
             for (i, &layer) in layer_alpha.iter().enumerate() {
@@ -1412,10 +1459,18 @@ impl Model3dRenderer {
         }
         self.anim_frame_ms = frame_t;
         self.anim_globals = globals.to_vec();
-        let Some(sk) = &self.skeleton else { return };
-        if self.vertex_nodes.node_of_vertex.is_empty() {
+        if !self.has_skeleton() {
+            // E-0303 契约 11：无骨架／无绑定表模型仍写逐帧 UV 纹理矩阵（仅有纹理动画层时；
+            // 位置＝绑定姿态原值）。
+            if uv_mats.iter().any(Option::is_some) {
+                self.write_vertex_buffer(&uv_mats, |i| {
+                    let v = self.bind_pose[i];
+                    [v[0], v[1], v[2]]
+                });
+            }
             return;
         }
+        let sk = self.skeleton.as_ref().expect("has_skeleton ⇒ skeleton 在");
         let world = match eval_t {
             Some(t) => sk.evaluate_in_sequence(&crate::render::anima::SeqTime {
                 seq: self.active_sequence,
@@ -1449,9 +1504,9 @@ impl Model3dRenderer {
                 }
             })
             .collect();
-        let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
-        for (i, v) in self.bind_pose.iter().enumerate() {
-            let p = match self
+        self.write_vertex_buffer(&uv_mats, |i| {
+            let v = &self.bind_pose[i];
+            match self
                 .vertex_nodes
                 .geoset_of_vertex
                 .get(i)
@@ -1464,8 +1519,50 @@ impl Model3dRenderer {
                 }) {
                 Some(e) => crate::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
                 None => [v[0], v[1], v[2]],
-            };
-            for f in [p[0], p[1], p[2], v[3], v[4]] {
+            }
+        });
+    }
+
+    /// E-0303 契约 11（菜单路径）：逐部件本帧 UV 纹理矩阵（`None`＝恒等）；模型无纹理动画层＝空表。
+    fn frame_uv_matrices(
+        &self,
+        frame_t: i64,
+        eval_t: Option<i64>,
+        globals: &[u32],
+    ) -> Vec<Option<crate::render::anima::TexAnimMat>> {
+        if !self.layer_anim.has_texanim() {
+            return Vec::new();
+        }
+        let ctx = crate::render::anima::SeqTime {
+            seq: self.active_sequence,
+            t_abs: eval_t.unwrap_or(frame_t),
+            global_durs: self.layer_anim.global_durs(),
+            global_times: globals,
+        };
+        (0..self.part_tex_slot.len())
+            .map(|part| self.layer_anim.uv_matrix(part, &ctx))
+            .collect()
+    }
+
+    /// 顶点缓冲写回（20B 步长 {pos3,uv2}）：位置＝`pos(i)`；UV＝该顶点所属部件本帧纹理动画
+    /// 矩阵作用于绑定姿态 UV（E-0303 契约 11 作用式，float32），无矩阵＝绑定姿态 UV 原值。
+    fn write_vertex_buffer(
+        &self,
+        uv_mats: &[Option<crate::render::anima::TexAnimMat>],
+        pos: impl Fn(usize) -> [f32; 3],
+    ) {
+        let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
+        for (i, v) in self.bind_pose.iter().enumerate() {
+            let p = pos(i);
+            let uv = self
+                .part_of_vertex
+                .get(i)
+                .and_then(|&part| uv_mats.get(usize::from(part)))
+                .and_then(|m| m.as_ref())
+                .map_or([v[3], v[4]], |m| {
+                    crate::render::anima::apply_texanim(m, [v[3], v[4]])
+                });
+            for f in [p[0], p[1], p[2], uv[0], uv[1]] {
                 bytes.extend_from_slice(&f.to_le_bytes());
             }
         }

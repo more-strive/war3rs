@@ -307,18 +307,21 @@ pub struct FlipbookTrack {
 /// 顺序读流）：`[incl][→+0x00][→+0x04][→+0x08 纹理下标][→+0x24]
 /// [→+0x28 UV 集 id][→+0x44 f32]`，定长 0x1C 后＝`[KMTF][count][lineType]
 /// [globalSeqId]`＋`{time, u32 纹理号}`×count（E-0303 第 61 轮事实㉝；真档字节
-/// 核对＝`ocean_h` 30 键）。**字段旧名勘正**：`uv_slot` 实为层 +0x24 域
-/// （文件第 4 u32，语义未证），`alpha_u32` 实为层 +0x28 域＝UV 集 id
-/// （`FUN_6f749c10` asm 0x6f749efd 读层 +0x28 选 `UVAS` 集）。为不扰动既有
-/// 消费方，字段名保持；正读法经 [`MaterialLayer::uv_set_id`]／
-/// [`MaterialLayer::field_24`] 取。
+/// 核对＝`ocean_h` 30 键）。**字段语义（E-0303 事实㉕㊲㊹，2026-11-28 M2 刀②定读）**：
+/// 层 `+0x24`＝**纹理动画号**（0xffffffff＝无；装载期 `FUN_6f13ca00@0x6f13caf0`
+/// 写进趟记录 `+0xc`，层标签体 `FUN_6f13c270` 据此定标签 10／12）、层 `+0x28`＝
+/// **UV 集 id**（`@0x6f13cb3d` 写进趟记录 `+0x14`，旗标 bit1 时取 −1；
+/// `FUN_6f749c10` asm 0x6f749efd 亦读层 +0x28 选 `UVAS` 集）。旧名 `uv_slot`／
+/// `alpha_u32` 系刀2 字段错位；为不扰动既有字面量构造点，字段名保持，正读法经
+/// [`MaterialLayer::uv_set_id`]／[`MaterialLayer::tex_anim_id`] 取。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaterialLayer {
     pub filter_mode: u32,
     pub shading_flags: u32,
     /// TEXS 贴图下标（层 +0x08）。
     pub texture_id: u32,
-    /// 层 +0x24 域（文件第 4 u32；旧名 `uv_slot`——非 UV 集 id，语义未证）。
+    /// 层 +0x24 域＝纹理动画号（文件第 4 u32；旧名 `uv_slot`——**不是** UV 集 id，
+    /// 正读法见 [`Self::tex_anim_id`]）。
     pub uv_slot: u32,
     /// 层 +0x28 域＝UV 集 id（文件第 5 u32；旧名 `alpha_u32`——正读法见
     /// [`Self::uv_set_id`]）。
@@ -330,12 +333,17 @@ pub struct MaterialLayer {
 
 impl MaterialLayer {
     /// 层 +0x28＝UV 集 id（`FUN_6f749c10` asm 0x6f749efd–0x6f749f23 据此取
-    /// `UVAS[集]` 逐顶点 UV）。
+    /// `UVAS[集]` 逐顶点 UV；E-0303 事实㊲：装载期同值写进趟记录 `+0x14`）。
     pub fn uv_set_id(&self) -> u32 {
         self.alpha_u32
     }
 
-    /// 层 +0x24 域（文件第 4 u32；语义未证=原样承载）。
+    /// 层 +0x24＝纹理动画号（0xffffffff＝无；E-0303 事实㉕㊲㊹——模型 TXAN 表下标）。
+    pub fn tex_anim_id(&self) -> u32 {
+        self.uv_slot
+    }
+
+    /// 层 +0x24 域原值（＝[`Self::tex_anim_id`]；保留旧访问器名）。
     pub fn field_24(&self) -> u32 {
         self.uv_slot
     }

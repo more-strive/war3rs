@@ -121,7 +121,8 @@ fn extract(archive: &str, inner: &str, len: usize, sha16: &str) -> Option<MdlxMo
 
 /// 真档锚：菜单 8 模型（全 PTYP=4 单段语料）mesh 索引词数=Σ文件索引词数
 /// （**无条带展开放大**——旧路径产 Σ3(n−2)≈3×）；部件数=非空 geoset 数；
-/// 线族段=0；越界 uv_slot=MainMenu3d 1 处其余 0。
+/// 线族段=0；越界 UV 集号计数全 0（旧锚「MainMenu3d 1 处其余 0」于 2026-11-28 M2 刀②
+/// 连带二勘正——依据见 `uv_slot_stream_semantics` 注释与 `drawpass_e0274::menu8_uv_slot_quirk_counts`）。
 #[test]
 fn menu8_mesh_index_counts_no_strip_expansion() {
     let mut ran = 0;
@@ -164,14 +165,11 @@ fn menu8_mesh_index_counts_no_strip_expansion() {
             mesh.line_prim_segments, 0,
             "{inner} 三角形族语料零线族段"
         );
-        let expected_rej = if inner.contains("MainMenu3d.mdx") {
-            1
-        } else {
-            0
-        };
+        // E-0303 事实㊲㊹（2026-11-28 M2 刀②连带二）：UV 集号读层 +0x28——旧锚「MainMenu3d
+        // 1 处越界」是把该模型层 27 的纹理动画号（层 +0x24＝1）当成了 UV 集号；8 模型全 0。
         assert_eq!(
-            mesh.uv_slot_rejected, expected_rej,
-            "{inner} 越界 uv_slot 计数（E-0274 事实⑦怪癖锚）"
+            mesh.uv_slot_rejected, 0,
+            "{inner} 越界 UV 集号计数（读层 +0x28，全 0）"
         );
     }
     assert!(ran > 0 || Path::new(INSTALL).join("war3.mpq").join("").exists());
@@ -215,26 +213,32 @@ fn line_family_skipped_and_counted() {
     assert_eq!(mesh.parts.len(), 1, "部件仍建（空区间=绘制零次）");
 }
 
-/// 合成钉值：uv 槽选择（E-0274 事实⑤⑦——层 uvSlot 域；2026-11-20 消费
-/// 勘误：0xffffffff=无指定→缺省首 UVAS 集，非「无流→UV[0,0]」——菜单
-/// 语料 17/18 层=-1 且 18/18 geoset 恰 1 集，原版满屏纹理与旧读法机械
-/// 矛盾；详 e0274.md 勘误段+e0301.md 消费注记）。
+/// 合成钉值：UV 集号选择——**旧锚勘正（2026-11-28 菜单 M2 写码窗刀②连带二）**。旧钉值与旧实现把 UV 集号
+/// 放在 `MaterialLayer::uv_slot`（层 +0x24）：依据 `docs/evidence/e0303.md` 事实㊲㊹，层 +0x24 是**纹理动画号**
+/// （装载期 `FUN_6f13ca00@0x6f13caf0` 写趟记录 +0xc）、层 **+0x28**（`alpha_u32`／`uv_set_id()`）才是 UV 集号
+/// （`@0x6f13cb3d` 写趟记录 +0x14）；合成助手与实现同步改读写 +0x28，并加一例「纹理动画号=1、UV 集号=0 ⇒ 取首集」
+/// （旧读法在此越界拒绝——`MainMenu3d` 层 27 的形）。2026-11-20 勘误（0xffffffff=无指定→缺省首 UVAS 集，非
+/// 「无流→UV[0,0]」）不变。
 #[test]
 fn uv_slot_stream_semantics() {
-    // uv_slot=0xffffffff=无指定→缺省首集（集 0 u 值 [0,1,0]——非 [0,0]）。
+    // UV 集号=0xffffffff=无指定→缺省首集（集 0 u 值 [0,1,0]——非 [0,0]）。
     let mesh = mesh_uv(0xffff_ffff, 2);
     assert_eq!(mesh.vertices[0][3], 0.0);
     assert_eq!(mesh.vertices[1][3], 1.0, "无指定=缺省首集（集 0 实值消费）");
     assert_eq!(mesh.uv_slot_rejected, 0);
-    // 有效槽=选对应 UVAS 集（第二集 u 值 [1,2,1]）。
+    // 有效 UV 集号=选对应 UVAS 集（第二集 u 值 [1,2,1]）。
     let mesh = mesh_uv(1, 2);
-    assert_eq!(mesh.vertices[0][3], 1.0, "uv_slot=1→第二集");
+    assert_eq!(mesh.vertices[0][3], 1.0, "UV 集号=1→第二集");
     assert_eq!(mesh.vertices[1][3], 2.0);
     assert_eq!(mesh.uv_slot_rejected, 0);
-    // 越界槽=拒绝+计数+无流（[0,0]）。
+    // 越界 UV 集号=拒绝+计数+无流（[0,0]）。
     let mesh = mesh_uv(5, 1);
     assert_eq!(mesh.vertices[0][3], 0.0, "越界=无流");
     assert_eq!(mesh.uv_slot_rejected, 1);
+    // 层 +0x24（纹理动画号）不参与 UV 集选择：纹理动画号 1、UV 集号 0 ⇒ 取首集、不拒绝。
+    let mesh = mesh_uv_with(layer_uv(1, 0), 1);
+    assert_eq!(mesh.vertices[0][3], 0.0, "纹理动画号=1 不当 UV 集号");
+    assert_eq!(mesh.uv_slot_rejected, 0);
     // 层缺席=同一缺省语义（集 0 实值消费；不 reject）。
     let mut m = MdlxModel::default();
     let mut gs = Geoset::default();
@@ -261,8 +265,26 @@ fn mesh_of(ptyps: &[u32], pcnts: &[u32], idx: &[u16], verts: usize) -> ModelMesh
     ModelMesh::build(&m)
 }
 
-/// 两 UVAS 集（首集 0/次集 7,8——可区分）+uv_slot 承载。
-fn mesh_uv(uv_slot: u32, uv_sets: usize) -> ModelMesh {
+/// 合成层：`layer_uv(纹理动画号〔层 +0x24〕, UV 集号〔层 +0x28〕)`。
+fn layer_uv(tex_anim: u32, uv_set: u32) -> MaterialLayer {
+    MaterialLayer {
+        filter_mode: 0,
+        shading_flags: 0,
+        texture_id: 0,
+        uv_slot: tex_anim,
+        alpha_u32: uv_set,
+        alpha_f32: 1.0,
+        flipbook: None,
+    }
+}
+
+/// `uv_sets` 个 UVAS 集（集 s 的 u 值 [s,s+1,s]）+UV 集号（无纹理动画）。
+fn mesh_uv(uv_set: u32, uv_sets: usize) -> ModelMesh {
+    mesh_uv_with(layer_uv(0xffff_ffff, uv_set), uv_sets)
+}
+
+/// `uv_sets` 个 UVAS 集（集 s 的 u 值 [s,s+1,s]）+给定层。
+fn mesh_uv_with(layer: MaterialLayer, uv_sets: usize) -> ModelMesh {
     let mut m = MdlxModel::default();
     let mut gs = Geoset::default();
     gs.positions = vec![[0.0; 3], [1.0; 3]];
@@ -277,15 +299,7 @@ fn mesh_uv(uv_slot: u32, uv_sets: usize) -> ModelMesh {
     m.materials.push(Material {
         priority: 0,
         flags1: 0,
-        layers: vec![MaterialLayer {
-            filter_mode: 0,
-            shading_flags: 0,
-            texture_id: 0,
-            uv_slot,
-            alpha_u32: 0,
-            alpha_f32: 1.0,
-            flipbook: None,
-        }],
+        layers: vec![layer],
     });
     ModelMesh::build(&m)
 }
@@ -342,8 +356,9 @@ fn logo_model_structure_anchor() {
         .get(gs.material_index() as usize)
         .and_then(|m| m.layers.first());
     eprintln!(
-        "LOGO-UV uv_slot={:x} uv_sets={} raw0={:?}",
-        layer.map(|l| l.uv_slot).unwrap_or(0xffff_ffff),
+        "LOGO-UV tex_anim(+0x24)={:x} uv_set(+0x28)={:x} uv_sets={} raw0={:?}",
+        layer.map(|l| l.tex_anim_id()).unwrap_or(0xffff_ffff),
+        layer.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff),
         gs.uv_sets.len(),
         gs.uv_sets.first().map(|s| s.as_slice())
     );

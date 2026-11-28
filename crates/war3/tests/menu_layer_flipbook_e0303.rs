@@ -235,7 +235,7 @@ fn k_section_parse_and_enable() {
     assert_eq!(layers[13].texture_id, 0, "层静态纹理号 0");
     assert_eq!(layers[13].field_24(), GSEQ_NONE, "层纹理动画号 −1（K 节）");
 
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     assert!(mesh.layer_anim.flipbook_enabled(), "含 KMTF 旗＝1 ⇒ 启用");
     assert_eq!(mesh.layer_anim.part_count(), mesh.parts.len());
     // K3：使用层 13 的几何集＝[2]（5285 顶点）。
@@ -256,7 +256,7 @@ fn k_section_parse_and_enable() {
 }
 
 /// L 节 14 条：`MainMenu3D_exp` 层 13 在 Stand 的 14 个全局钟时刻的引擎采样纹理号，经产品装载链
-/// （`model::parse`→`ModelMesh::build`→`LayerAnimTable`）逐值相同。
+/// （`model::parse`→`ModelMesh::build_menu`→`LayerAnimTable`）逐值相同。
 #[test]
 fn l_section_14_vectors() {
     let Some(m) = load_exp() else {
@@ -292,7 +292,7 @@ fn l_section_14_vectors() {
         .collect();
     assert_eq!(rows.len(), 14, "L 节 14 条");
 
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     let part = mesh
         .part_geoset
         .iter()
@@ -346,7 +346,7 @@ fn texture_table_registers_flipbook_textures() {
     assert_eq!(m.textures[18].path, n18, "TEXS[18] 路径同摘要");
     assert_eq!(m.textures[47].path, n47, "TEXS[47] 路径同摘要");
 
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     let part = mesh
         .part_geoset
         .iter()
@@ -416,7 +416,7 @@ fn flipbook_textures_decode_through_assembly_chain() {
     let Some(m) = load_exp() else {
         return;
     };
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     let flip_ids: Vec<u32> = m.materials[13].layers[0]
         .flipbook
         .as_ref()
@@ -482,7 +482,7 @@ fn synthetic_enabled_mixed_layers() {
     for i in 0..8 {
         m.textures.push(tex(&format!("flip_t{i}.blp")));
     }
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     assert!(mesh.layer_anim.flipbook_enabled());
     let empty: Vec<u32> = Vec::new();
     for (seq, t, want) in [
@@ -520,7 +520,7 @@ fn synthetic_disabled_and_global_track() {
     for i in 0..6 {
         m.textures.push(tex(&format!("flip_g{i}.blp")));
     }
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     assert!(!mesh.layer_anim.flipbook_enabled());
     assert_eq!(mesh.layer_anim.flipbook_texture_count(), 0);
     assert_eq!(
@@ -535,7 +535,7 @@ fn synthetic_disabled_and_global_track() {
     for i in 0..4 {
         g.textures.push(tex(&format!("flip_h{i}.blp")));
     }
-    let mesh = ModelMesh::build(&g);
+    let mesh = ModelMesh::build_menu(&g);
     let durs = [1290u32];
     for (tg, want) in [
         (0u32, 1u32),
@@ -909,7 +909,7 @@ fn warp_renderer_switches_texture_per_frame_without_skeleton() {
         vec![seq((0, 1000))],
     );
     m.textures = vec![tex("flip_red.blp"), tex("flip_green.blp")];
-    let mesh = ModelMesh::build(&m);
+    let mesh = ModelMesh::build_menu(&m);
     assert_eq!(mesh.texture_paths.len(), 2, "静态 1＋翻页新增 1");
     assert_eq!(mesh.texture_paths[0], "flip_red.blp");
     assert_eq!(mesh.texture_paths[1], "flip_green.blp");

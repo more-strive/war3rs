@@ -139,6 +139,8 @@
    `FUN_6f77cdd0` 未做体级对拍，`e0302.md` 第 62 轮未决 13；Stand 内现行承载等价）；非骨类型臂体级、locator 缓存瞬态沿留。
 3. 对局实体路径（`entity_render.rs`／`game_frame.rs`／旧组合层）的旧整轨入口行为不变；翻页／纹理平移／KMTA／看板只接菜单路径，
    对局线与世界渲染线要用须另立契约。全局轨首键归零改在 `locate` 共用核上（菜单读数不变；对局线落码时受益）。
+   **执行偏差**：刀①提交 `f508821f` 把层动画表建进了通用构造 `ModelMesh::build`（对局路径受波及），刀②提交纠正为
+   `build_menu` 专用——详见「验证结果·刀②」。
 4. 层旗标 bit1 ⇒ UV 集号 −1 的支（语料无例）；KMTF 记录构造体门「序列数==0 不建」为 asm 读法、摘要无执行断言 ⇒ 不建模
    （菜单语料 SEQS 非零）；KMTF 文件线型>1 的切线域语料零样本（按 dim1 模板读）。
 5. 运行期旗标字节与文件旗标的装载对应站未逐——按文件域对合承载。
@@ -152,8 +154,9 @@
 - `crates/war3/src/render/anima/billboard.rs`、`render/anima/texanim.rs`（新）：看板臂／0x40 修正／参考向量；TXAN 矩阵求值。
 - `crates/war3/src/render/layer_anim.rs`（新）：逐部件层动画表（翻页／KMTA／纹理矩阵采样，纯数据）。
 - `crates/war3/src/render/anima.rs`：只加子模块声明与再导出。
-- `crates/war3/src/render/model3d.rs`：每帧有效纹理号、UV 纹理矩阵、逐帧层字节接线（菜单路径门内；不挂 `animate` 的无骨架
-  提前返回之后）；不动混合管线段与 bind group 布局。
+- `crates/war3/src/render/model3d.rs`：`ModelMesh::build_menu`（菜单专用构造：建层动画表并登记翻页贴图；通用 `build` 空表——
+  刀②纠正刀①越界）；每帧有效纹理号、UV 纹理矩阵、逐帧层字节接线（层动画表非空才动作；不挂 `animate` 的无骨架提前返回
+  之后）；不动混合管线段与 bind group 布局。
 - `crates/war3/src/render/drawpass.rs`：`build_menu_pass_table` 读 `uv_set_id()`。
 - `crates/war3/src/render/mod.rs`：模块声明＋再导出（CRLF blob，格式化后按字节恢复）。
 - `crates/war3/src/menuflow/window.rs`：本帧相机对交给渲染器的调用点；相机段注记更正。
@@ -187,7 +190,7 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   ②层遍历第二实参「旗」在真实调用站 `0x6f774b47` 是数据段指针（非 0／1／4），构造体 `0x6f780281–0x6f7802ac` 的记录线型
   ＝文件线型（≥4 归 2）；旗=0 时记录线型恒 0——在档各探针以旗=0 调层遍历，其记录全为阶跃形（整数翻页轨与 D2 节 lt0 例不受影响）。
 - **新套件 `menu_layer_flipbook_e0303`：9 passed／0 failed**——K 节解析（仅层 13 含 KMTF、gseq 21、30 键逐值同摘要）；
-  L 节 14 条逐值相同（经 `model::parse`→`ModelMesh::build`→`LayerAnimTable`）；K3 节纹理表（`ocean_h.01..30` 各占一槽、
+  L 节 14 条逐值相同（经 `model::parse`→`ModelMesh::build_menu`→`LayerAnimTable`〔刀①提交时为通用构造 `build`，刀②纠正，见刀②节〕）；K3 节纹理表（`ocean_h.01..30` 各占一槽、
   表长 12＋30）；30 张翻页贴图按装配链同一解码路全部可解；合成例（启用门／无键层恒静态／域内无键取 0／全局轨）；
   D2 节 7 点；`e0302-gseq-firstkey.txt` 6 例 38 行（槽全等、出参容差 1e-5）；WARP 接线＝无骨架模型逐帧换贴图（t<500 红、
   t≥500 绿、时刻回退再红，回读中心像素逐帧相同）。
@@ -207,7 +210,34 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
   uv_slot_rej=0 line_prim_segs=0 flipbook=on flip_tex=30`（tex 12→42、tex_fail 仍 0）；角层两行只多 `flipbook=off flip_tex=0`；
   其余行与开工基线逐行相同（`headless-diff-k1.txt` 空）。
 
-（刀②③④与收班门待填）
+### 刀② TXAN 纹理动画矩阵＋连带二（2026-11-28 15:28–15:58）
+
+- **验收先行**：`crates/war3/tests/menu_texanim_e0303.rs` 先于行为码写毕；预期值直接解析在档摘要（`e0303-txan-emu.txt` K／L 节、
+  `e0303-kmta-emu.txt` F 节），不手抄。
+- **范围越界与纠正（针对刀①提交 `f508821f`，如实）**：刀①把层动画表建在通用构造 `ModelMesh::build` 里、并把翻页候选贴图登记进
+  `texture_paths`——对局实体路径（`entity_render.rs:370`／`game_frame.rs:212` 走 `build`，再经 `frame3d` 调 `render_animated`）
+  因此也会多装翻页贴图并逐帧换贴图，违反本记录「不落／边界」第 3 条（层动画只接菜单路径）与任务书红线「对局实体路径的旧整轨
+  入口行为不变」。刀①回归清单全绿但清单里没有断言对局模型纹理表／换贴图行为不变的用例，故未红。本刀纠正：`build` 的层动画表
+  恒为空表（纹理表回到刀①之前的口径），新增 `ModelMesh::build_menu`（菜单装配 `assemble_model_art` 改用；翻页贴图只追加，静态
+  槽号不变）；守卫测试 `menu_texanim_e0303::generic_build_keeps_entity_path_off_layer_anim`（同一合成模型两种构造对比）。
+- **连带二的旧锚处置**：任务书点名两处之外，`model_mesh_segments_e0285::menu8_mesh_index_counts_no_strip_expansion` 的越界计数
+  断言（MainMenu3d 1→0）是同一误读的派生，一并改写并注明依据（见「验收输入／预期」）。E-0274 勘正候选写入 `e0303.md`
+  消费注记（不改 e0274.md）；刀①注记里「对局实体路径不接本表」一句同处补了勘误。
+- **新套件 `menu_texanim_e0303`：6 passed／0 failed**——L 节 15 条（`MainMenu3d` TXAN0／TXAN1、`_exp` TXAN0 各 5 个时刻的
+  12 浮点矩阵＋四角 UV 作用）直调采样核与经装载链（`build_menu`→`uv_matrix`）两路逐值相同（rel/abs 1e-5）；K 节 3 层
+  （纹理动画号／UV 集号／TEXS 旗标）与 F 节 3 条 KTAT 键逐值对账；`MainMenu3d` 几何集 27、`_exp` 几何集 14 等的顶点 UV＝
+  UVAS[0] 实值、`uv_slot_rejected`=0、趟面每几何集一趟且 `uv_a`=0；合成条件 7 例；边界守卫；WARP＝无骨架／有骨架两路逐帧
+  UV 平移（t<500 红、t≥500 绿、时刻回退再红，回读中心像素）。
+- **触及域回归**（一条命令、`--no-fail-fast`）：刀①清单＋`menu_texanim_e0303`＋`render_game_frame` ⇒ **25 块 812 passed／
+  0 failed／0 ignored**，EXIT=0（`k2-reg-3.log`，15:54:33–15:55:30）；日志内零 `skip-with-reason`、零 `SKIP_ENV`。
+- `cargo check --workspace --all-targets`：EXIT=0（`k2-check-2.log`）；`cargo check -p war3 --features "win32 fontraster" --bins`：
+  EXIT=0（`k2-bins-2.log`）；触及文件零 warning。rustfmt：`texanim.rs`／`layer_anim.rs`／`anima.rs`／`model.rs`／`model3d.rs`／
+  `assemble.rs`／`menu_texanim_e0303.rs`／`menu_layer_flipbook_e0303.rs` `--check` 过；`drawpass.rs`（1 处）／`drawpass_e0274.rs`
+  （1 处）／`model_mesh_segments_e0285.rs`（5 处）的不过行全在 HEAD 既有行，本刀改动行格式干净，未整文件格式化。
+- **装配日志（headless）**：与刀①后逐行相同——`MODEL3D-BG ok … tex=42 tex_fail=0 … flipbook=on flip_tex=30`；相对开工基线
+  仍只有三条 `MODEL3D-*` 行不同（`headless-diff-k2.txt`）。
+
+（刀③④与收班门待填）
 
 ## 落码后同口径读数与新预览包（第 54 轮口径；只做确定性数值统计）
 
@@ -237,6 +267,10 @@ check），全量未跑；日志在 `.local/menu-consume-anim-20261128/`。命�
 - rustfmt 对 `render/mod.rs` 会递归整棵 render 模块（记忆条有先例）；MSYS 的 `sed`／`cat -A` 会吞 CR，看行尾别信它们。
 - heredoc 里做含反斜杠的字面量替换被吃转义（老坑再犯一次）：`"Textures\\\\red.blp"` 的批改把 `\r`、`\t` 写成了真转义；
   含转义的内容一律 Edit／Write。
+- **刀①把「只接菜单路径」写成了「所有构造都接」**：`LayerAnimTable::build` 挂在 `ModelMesh::build` 上，而对局实体路径
+  （`entity_render`／`game_frame`）与菜单装配用的是同一个构造函数；自己的证据契约里写着「对局路径不接」，e0303.md 刀①注记
+  也这么写了，代码却不是。刀②写 TXAN 接线时复核 `animate` 的调用方才发现。教训：契约里每一条「不接／不变」都要在代码里
+  找到对应的**门**（专用构造或显式旗标），没有门的边界只是注释。
 - 手读 asm 自摆乌龙一次：读 `FUN_6f780270` 的线型分派时把 `sub eax,2 / je` 的分支错配成「2↔3 对调」，逐条重走
   `dec eax; je`／`sub eax,2; je` 的落点后确认是无对调（0→0、1→1、2→2、3→3、≥4→2），探针执行读数同此。
 

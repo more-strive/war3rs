@@ -29,9 +29,10 @@
 //!   在场门 `[条目+0x30]==0 ∧ [条目-4]≠0`；scale 选择
 //!   `byte[条目+0x34]&2 ? 1.5f(0x3fc00000) : 1.0f`。
 //! - 事实⑦⑧ 菜单语料互证：菜单 8 模型全单材质单层⇒每模型趟数=可见 geoset
-//!   数；uv_slot ∈ {-1}∪[0,UVAS)（-1=无指定↔绘制端 -1=无流语义对合）；
-//!   MainMenu3d 材质 g27 uv_slot=1 而 g27 仅 1 UVAS 集=**原版自带越界引用**
-//!   （重建侧按域检查拒绝并计数为如实承载）。
+//!   数；UV 集号（层 `+0x28`）∈ {-1}∪[0,UVAS)（-1=无指定→缺省集 0，E-0274 勘误）；
+//!   旧注「MainMenu3d 材质 g27 uv_slot=1 而 g27 仅 1 UVAS 集＝原版自带越界引用」
+//!   作废——那是把层 `+0x24`（纹理动画号）误当 UV 集号（E-0303 事实㊲㊹，2026-11-28
+//!   M2 刀②勘正：读 `MaterialLayer::uv_set_id`，8 模型越界计数全 0）。
 //! - 不消费面（如实）：filter→blend 映射写方未证（未决②）不落码；菜单路径
 //!   灯光/雾运行期开关值未证不占位。
 
@@ -295,8 +296,8 @@ pub fn resolve_uv_stream(obj_stream_enabled: bool, pass_uv_index: i32) -> Option
 
 /// 趟记录消费端读点汇总（事实⑤：0x2c 步趟记录，写方=未决②）。
 /// 本结构=从文件域可推字段+未证字段显式输入的**消费面形状**：
-/// - `uv_a`/`uv_b`：趟 +0x14/+0x18（-1=无；文件侧 layer.uv_slot
-///   0xffffffff↔-1 语义对合，事实⑦）。
+/// - `uv_a`/`uv_b`：趟 +0x14/+0x18（-1=无；文件侧层 UV 集号＝层 `+0x28`
+///   [`crate::model::MaterialLayer::uv_set_id`]，0xffffffff↔-1→缺省集 0，事实⑦＋E-0303 事实㊲）。
 /// - `frame_byte`：趟 +0x1c 偏移所指帧字节（求值域产出，显式输入）。
 /// - `flag_bit0`：趟 +0x20 bit0（双通道色倒置）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -414,14 +415,14 @@ pub fn menu_entry_scale(e: &MenuBandEntryFace) -> f32 {
 }
 
 /// 趟面构建结果（模型级）：每 geoset 一趟（菜单语料全单材质单层⇒趟数=
-/// geoset 数，事实⑦互证）；越界 uv_slot 拒绝并计数（原版数据怪癖如实承载：
-/// MainMenu3d g27 uv_slot=1 仅 1 UVAS 集——引擎直读形行为未证=写方域，
-/// 重建侧拒绝不静默）。
+/// geoset 数，事实⑦互证）；越界 UV 集号拒绝并计数（菜单 8 模型全 0——旧注
+/// 「MainMenu3d g27 uv_slot=1 仅 1 UVAS 集＝原版数据怪癖」系把层 +0x24 纹理动画号
+/// 误当 UV 集号，E-0303 事实㊲㊹勘正，2026-11-28）。
 #[derive(Debug, Default)]
 pub struct MenuPassTable {
     /// 成功构建的趟面（按 geoset 序）。
     pub passes: Vec<PassFace>,
-    /// uv_slot 域检查拒绝计数（越界引用；如实承载非错误）。
+    /// UV 集号（层 +0x28）域检查拒绝计数（越界引用；如实承载非错误；菜单 8 模型全 0）。
     pub uv_slot_rejected: usize,
     /// 段表（按 geoset 序；与 passes 同序对应——单层语料 1:1）。
     pub segments: Vec<Vec<SegEntry>>,
@@ -445,20 +446,22 @@ pub fn build_menu_pass_table(model: &MdlxModel) -> MenuPassTable {
             // 层缺席=装载回退域（model3d 同口径）；不构成趟。
             continue;
         };
-        // uv_slot 文件域 0xffffffff=无指定→缺省集 0（2026-11-20 消费勘误
-        // ——菜单语料 17/18 层=-1 且 18/18 恰 1 UVAS 集，「无流」读法与
-        // 原版满屏纹理机械矛盾；零 UVAS 集=真无流 -1 保持；model3d 同口径）。
-        let uv_a = if layer.uv_slot == 0xffff_ffff {
+        // UV 集号＝层 +0x28（E-0303 事实㊲：装载期写趟记录 +0x14）；文件域
+        // 0xffffffff=无指定→缺省集 0（2026-11-20 消费勘误——菜单语料 17/18 层=-1
+        // 且 18/18 恰 1 UVAS 集，「无流」读法与原版满屏纹理机械矛盾；零 UVAS 集=
+        // 真无流 -1 保持；model3d 同口径）。
+        let uv_set = layer.uv_set_id();
+        let uv_a = if uv_set == 0xffff_ffff {
             if uv_count == 0 {
                 -1
             } else {
                 0
             }
         } else {
-            layer.uv_slot as i32
+            uv_set as i32
         };
         if uv_a >= 0 && uv_a >= uv_count as i32 {
-            // 原版自带越界引用（怪癖普查计数非不变式）：拒绝+计数。
+            // 层 +0x28 越界引用（普查计数非不变式；菜单 8 模型全 0）：拒绝+计数。
             out.uv_slot_rejected += 1;
             continue;
         }

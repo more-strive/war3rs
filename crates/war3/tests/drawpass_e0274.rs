@@ -7,9 +7,10 @@
 //!   （E-0285e 勘正：FUN_6f13c200 跳转表映射非恒等）。
 //! - G1/G2 不变式（len(PTYP)==len(PCNT)、sum(PCNT)==len(indices)）由
 //!   `geoset_segments` 构建断言。
-//! - 趟面：菜单语料全单材质单层⇒趟数=可见 geoset 数；uv_slot 0xffffffff↔-1；
-//!   MainMenu3d 自带越界引用 1 处（g27 uv_slot=1 仅 1 UVAS 集）——重建侧
-//!   拒绝并计数（原版怪癖如实承载）。
+//! - 趟面：菜单语料全单材质单层⇒趟数=可见 geoset 数；UV 集号（层 +0x28）0xffffffff↔-1
+//!   （→缺省集 0）；越界引用 0 处——旧锚「MainMenu3d 自带越界引用 1 处（g27
+//!   uv_slot=1 仅 1 UVAS 集）」于 2026-11-28 M2 刀②作废：那是层 +0x24 纹理动画号
+//!   （E-0303 事实㊲㊹），见 `menu8_uv_slot_quirk_counts` 注释。
 //! - 绘制次数=可见趟×段（全可见缺省帧字节 255）。
 //! - 批可合判：全趟同 UV 对+同帧字节→可合批；MainMenu3d 含 uv_a=0 与 -1
 //!   两族→不可合批（逐趟立即式 FUN_6f13a180 分派面）。
@@ -215,32 +216,40 @@ fn menu8_geoset_count_pins() {
     }
 }
 
-/// MainMenu3d 原版越界引用怪癖：uv_slot=1 而 g27 仅 1 UVAS 集——重建侧
-/// 拒绝+计数（其余 7 模型 uv-slot-past-UVAS=0）。
+/// UV 集号越界计数——**旧锚勘正（2026-11-28 菜单 M2 写码窗刀②连带二）**。旧锚＝「MainMenu3d
+/// 原版越界引用怪癖：uv_slot=1 而 g27 仅 1 UVAS 集——重建侧拒绝+计数 1（其余 7 模型 0）」。
+/// 依据：`docs/evidence/e0303.md` 事实㊲㊹——装载期 `FUN_6f13ca00@0x6f13caf0` 把层 **+0x24**
+/// 写进趟记录 +0xc（＝纹理动画号）、`@0x6f13cb3d` 把层 **+0x28** 写进 +0x14（＝UV 集号）；
+/// `evidence/summaries/e0303-txan-emu.txt` K 节：`MainMenu3d` 层 27＝纹理动画号 1、UV 集号 0。
+/// 旧读法把层 27 的纹理动画号 1 当 UV 集号才越界；E-0274 所记「原版数据怪癖」即此误读。
+/// 现 `build_menu_pass_table` 读层 +0x28 ⇒ 菜单 8 模型越界计数全 0、每几何集一趟。
 #[test]
 fn menu8_uv_slot_quirk_counts() {
+    let mut ran = 0usize;
     for &(archive, inner, len, sha16, _g) in MENU8 {
         let Some(model) = extract(archive, inner, len, sha16) else {
             continue;
         };
+        ran += 1;
         let table = build_menu_pass_table(&model);
-        let expected = if inner.contains("MainMenu3d.mdx") {
-            1
-        } else {
-            0
-        };
         assert_eq!(
-            table.uv_slot_rejected, expected,
-            "{inner} 越界 uv_slot 拒绝计数（摘要 uv-slot-past-UVAS）"
+            table.uv_slot_rejected, 0,
+            "{inner} 越界 UV 集号拒绝计数（勘正后全 0）"
+        );
+        assert_eq!(
+            table.passes.len(),
+            table.segments.len(),
+            "{inner} 每几何集一趟（零拒绝）"
         );
     }
+    assert!(ran > 0 || Path::new(INSTALL).join("war3.mpq").exists());
+    eprintln!("menu8_uv_slot_quirk_counts ran={ran}");
 }
 
-/// 批可合判分派面（2026-11-20 消费勘误后语义）：文件域 uv_slot 直方图
-/// {-1 为主,0:1} 不变，但运行期 -1=无指定→缺省集 0 ⇒ 全部趟 uv_a=0
-/// 单族→可合批（FUN_6f13a390 单设流多趟）；旧「两族→逐趟立即式」断言
-/// 系旧读法派生结论随勘误退役（文件直方图锚仍由
-/// menu8_uv_slot_rejected 计数测试承载）。
+/// 批可合判分派面（2026-11-20 消费勘误后语义）：运行期 -1=无指定→缺省集 0 ⇒ 全部趟
+/// uv_a=0 单族→可合批（FUN_6f13a390 单设流多趟）；旧「两族→逐趟立即式」断言
+/// 系旧读法派生结论随勘误退役（越界计数锚由 menu8_uv_slot_quirk_counts 承载——
+/// 2026-11-28 读层 +0x28 后 8 模型全 0）。
 #[test]
 fn menu8_batch_merge_dispatch() {
     for &(archive, inner, len, sha16, _g) in MENU8 {

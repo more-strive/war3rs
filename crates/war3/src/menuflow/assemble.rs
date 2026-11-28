@@ -302,7 +302,8 @@ fn assemble_model_art(
     Option<crate::render::Skeleton>,
     crate::render::anima::VertexNodeMap,
 ) {
-    let mesh = crate::render::ModelMesh::build(m);
+    // 菜单路径构造：层动画表（E-0303 契约 10／11）只接菜单（`build` 留给对局实体路径）。
+    let mesh = crate::render::ModelMesh::build_menu(m);
     let mut tex_fail = 0usize;
     let mut textures = Vec::new();
     for path in &mesh.texture_paths {

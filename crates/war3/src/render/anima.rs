@@ -73,11 +73,13 @@
 //!   执行对拍）、模型灯光轨与对局实体路径的工程承载，不在 E-0302 契约适用面。
 
 mod sampler;
+mod texanim;
 pub use sampler::{
     bone_palette_entry, build_bone_palette_band, eval_quat, eval_scalar, eval_vec3, frame_ranges,
     frame_ranges_u32, locate, locate_u32, sample_scalar, trs_local, SampleSite, SeqTime,
     TrackRange,
 };
+pub use texanim::{apply_texanim, texanim_matrix, texanim_ranges, TexAnimMat, TEXANIM_IDENTITY};
 
 use crate::model::{GenObject, KeyFrameF32, KeyTrackF32, MdlxModel};
 
