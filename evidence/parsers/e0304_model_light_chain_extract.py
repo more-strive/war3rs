@@ -1,4 +1,4 @@
-# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v4，2026-11-29 菜单台账第 66 轮·纯取证）
+# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v5，2026-11-29 菜单台账第 66 轮·纯取证）
 #   零桥（capstone 直读盘面 Game.dll），零 REA job。从盘面字节独立钉定「模型 LITE 节点 → 引擎灯对象 →
 #   全局灯表 → 逐物体选灯堆 → 设备八灯环 → glLightfv」全链与「带色顶点格式开 GL_COLOR_MATERIAL」门：
 #   B 引擎灯对象布局/更新对；C 全局灯表与 CreateLight 调用方；D 选灯 FUN_6f0cc650（格键/上限/帧戳/权重/
@@ -9,10 +9,16 @@
 #   N 带色顶点格式适用域（v1 事实⑦后半勘正——模型批不走带色格式）；O 雾使能偏好门。
 #   v3 增补二：P 模型批顶点流格式恒 2（未决④′闭）＋对象记录枢轴恒零⇒选灯位置＝模型实例世界原点（未决①′收口）。
 #   v4 增补三：Q 场景灯 CLight／COmniLight 与胶合灯链（ApplyLight 语义、建灯工厂、登记链、FDF 关键字）——写码刀阻塞点登记。
+#   v5 增补四：R 选灯堆占位槽（勘正 v1/v4「n=min(灯数−1, 上限)」）；S 雾设备面（槽36 设置器／同步／回放发射映射＋
+#      状态位→GL cap）；T 场景雾类 CFog 与数据源 UI\MiscData.txt（--miscdata）；U 运行期读数解码（--rt 探针 JSON，
+#      2026-11-29 只读探针三跑之第三跑）——场景缺省灯禁用＋模型五灯全上传＋MenuZFog 第 2 组线性雾，写码刀阻塞解除。
 #   结论＝模型灯经 FUN_6f13d9c0 直调 CreateLight 入全局灯表（E-0235 增补 bb「无直接对接」负结论勘误）；
 #   设备 +0x4c8 域是逐灯脏旗而非使能镜像（E-0303 运行期注记「8 灯镜像全 0＝灯全禁」勘误）。
-# 用法：python -I e0304_model_light_chain_extract.py <Game.dll> [<解密 .mdx>] [--summary]
+# 用法：python -I e0304_model_light_chain_extract.py <Game.dll> [<解密 .mdx>] [--miscdata <UI\MiscData.txt>] [--rt <探针 JSON[.gz]>] [--summary]
+import gzip
 import hashlib
+import json
+import os
 import struct
 import sys
 
@@ -21,7 +27,7 @@ import capstone
 sys.stdout.reconfigure(encoding="utf-8")
 
 GAME_SHA256 = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
-DEV_VFT = 0x6F95D738  # 设备基类 vftable（派生 0x6f95d960 覆写槽 26–32；槽 33..38 两表同体）
+DEV_VFT = 0x6F95D738  # 设备基类 vftable（派生 0x6f95d960 的相异槽集见 M/S 段；槽 33..41 两表同体）
 
 
 class Bin:
@@ -197,8 +203,42 @@ def mdx_geosets(d):
     return out, len(mats)
 
 
+def miscdata_sections(data):
+    """INI 形数据档（如 UI 目录 MiscData.txt）：{节名: {键: [int 或原串]}}；行尾 CR/LF 与空行忽略。"""
+    out = {}
+    cur = None
+    for line in data.decode("utf-8", "replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            cur = line[1:-1]
+            out.setdefault(cur, {})
+            continue
+        if cur is None or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        parts = [x.strip() for x in val.split(",")]
+        try:
+            out[cur][key.strip()] = [int(x) for x in parts]
+        except ValueError:
+            out[cur][key.strip()] = parts
+    return out
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    opts = {}
+    args = []
+    skip = False
+    for k, a in enumerate(sys.argv[1:]):
+        if skip:
+            skip = False
+            continue
+        if a in ("--miscdata", "--rt") and k + 1 < len(sys.argv[1:]) and not sys.argv[2 + k].startswith("--"):
+            opts[a] = sys.argv[2 + k]
+            skip = True
+        elif not a.startswith("--"):
+            args.append(a)
     summary_mode = "--summary" in sys.argv[1:]
     b = Bin(args[0])
     asserts = []
@@ -210,7 +250,7 @@ def main():
         chk("%s: %s" % (tag, expect), m.get(addr) == expect)
 
     L = []
-    L.append("# E-0304 模型光源链·摘要（零桥 v4）")
+    L.append("# E-0304 模型光源链·摘要（零桥 v5）")
     L.append("")
     L.append("A. 目标身份与 GL 导入名")
     L.append("  Game.dll sha256 = %s" % b.sha256)
@@ -344,7 +384,8 @@ def main():
     L.append("  [0x6fb66540])·1/1024)，桶=键 mod 0x2001；格缓存 [格+0x28]==帧戳 ⇒ 复用，否则重算：")
     L.append("  取全局衰减对 (a,b)=FUN_6f0e3430 → 逐灯（跳过未使能）：点光（+4≠0，位置≠(0,0,1)）权重 =")
     L.append("  [+0x20]/(1 + d·a + d²·b) + [+0x1c]，d=|物体位置−灯位|；方向光（+4==0）权重 = [+0x20]+[0x1c]；")
-    L.append("  入堆 FUN_6f0cc0e0。上传灯数 n = min(堆内灯数−1, cap)；弹堆 n 次依次写格表；")
+    L.append("  入堆 FUN_6f0cc0e0。上传灯数 n = min(cap, 堆计数−1)——「−1」减的是下标 0 占位槽（R 段）⇒ 稳态 n = min(cap, 入堆灯数)；")
+    L.append("  弹堆 n 次依次写格表；")
     L.append("  逐槽 FUN_6f0e3410(i, 灯)，i=n..7 补 FUN_6f0e33f0(i, 0)。")
     L.append("  上限：设置值 0→1／1→4／其余→8（设置分派臂：值 0 ⇒ ecx=1，值 1 ⇒ ecx=4，否则 ecx=8），")
     L.append("  设置器再钳 min(v,8)；静态初值 8；模型批带调用入参 ecx=8。")
@@ -365,7 +406,7 @@ def main():
     pin(m, 0x6F0CBFB2, "mov eax, dword ptr [eax + ecx*4 - 4]", "cbfa0")
     pin(m, 0x6F0CBFD6, "mov eax, edx", "cbfa0")
     L.append("  比较器：主键=灯 +4（方向光 0 压过点光非 0）；同键比权重 [+0x28]（子≥父上浮，等值后入先出）；")
-    L.append("  取堆返回 heap[1]（堆顶）⇒ 上传序＝方向光在前、点光按权重降序。")
+    L.append("  取堆返回 heap[1]（堆顶）⇒ 上传序＝方向光在前、点光按权重降序（堆为 1 基，索引语义见 R 段）。")
 
     # ---------------- F 设备接口 ----------------
     L.append("")
@@ -732,7 +773,7 @@ def main():
     pin(m, 0x6F0E38E9, "call dword ptr [eax + 0x60]", "e38e0")
     m = b.ins_map(0x6F0E38D0, 0x10)
     pin(m, 0x6F0E38D9, "call dword ptr [eax + 0x64]", "e38d0")
-    L.append("  派生覆写槽 26–32（GL 实现），槽 33–38 同基。包装 FUN_6f0e38e0→槽24→[ctx+0x224]=位置源；")
+    L.append("  派生相异槽（v5 补全，断言见 S 段）：0–9/12–14/16–21/23/26–32/42–44（多为包基实现再置脏旗 +0xbe0），槽 33–41 同基。包装 FUN_6f0e38e0→槽24→[ctx+0x224]=位置源；")
     L.append("  包装 FUN_6f0e38d0→槽25→[ctx+0x228]=顶点流格式（分派核 FUN_6f0f1370 的开关域）。")
 
     # ---------------- N 带色格式适用域（事实⑦勘正） ----------------
@@ -1007,9 +1048,9 @@ def main():
                      (0x6F1911FA, "movss xmm0, dword ptr [esi + 0x9c]"),
                      (0x6F191207, "call 0x6f0e3390")):
         pin(m, addr, ex, "1911a0")
-    L.append("  FUN_6f1911a0（环境块＋雾施加）：FUN_6f0e3370(&[this+0xc0],&[this+0xc4],&[this+0xc8],&[this+0xcc],&[this+0xd0])")
-    L.append("  （构造清零＝环境块黑，与第 47 轮探针 ambient=0 互证）；雾 FUN_6f0e3390(模式=[this+0x5c]%3,")
-    L.append("  [this+0x9c], [this+0xbc], [this+0x7c], 色=[this+0x3c])。")
+    L.append("  FUN_6f1911a0（**v5 勘正：所属类＝场景雾 CFog，非 CLight**）：FUN_6f0e3370→FUN_6f0e50f0＝雾读取器（把设备当前雾")
+    L.append("  五字段存入 [this+0xc0..+0xd0] 作现场保存；v4「环境块、构造清零＝环境块黑」读误）；随后 FUN_6f0e3390(模式=[this+0x5c]%3,")
+    L.append("  [this+0x9c]=起点, [this+0xbc]=终点, [this+0x7c]=密度, 色=[this+0x3c])。类名/数据源见 T 段。")
     m = b.ins_map(0x6F094E00, 0xC0)
     for addr, ex in ((0x6F094E07, "test al, 0xc"),
                      (0x6F094E09, "jne 0x6f094e14"),
@@ -1063,8 +1104,499 @@ def main():
     got = [b.cstr(a) for a, _k in kw]
     L.append("  FDF 灯关键字串：%s" % "／".join(got))
     chk("FDF 灯关键字九串", got == [k for _a, k in kw])
-    L.append("  **冲突未闭（阻塞写码刀）**：第 47 轮镜像槽 0/1＝点光 Omni01／Omni03 ⇒ 当时施加集里没有方向光；")
-    L.append("  而参考读数比我方无光照渲染更亮，更像有一盏带环境光的场景灯在施。菜单相场景灯的使能与参数未定。")
+    L.append("  冲突（v4 曾标阻塞写码刀）：第 47 轮镜像槽 0/1＝点光 Omni01／Omni03 ⇒ 当时施加集里没有方向光，")
+    L.append("  而参考读数比我方无光照渲染更亮——**v5 由 U 段运行期读数闭合**：场景缺省灯 <0> 全程禁用（且漫反射强度 0.0），")
+    L.append("  八槽中从未出现方向型记录 ⇒ 菜单相只有本模型五盏 Omni 在施；「更亮」来自雾色（MenuZFog）而非场景灯。")
+    # ---------------- R 堆索引与占位槽（v5） ----------------
+    L.append("")
+    L.append("R. 选灯堆索引与占位槽（v5：勘正 v1/v4「n=min(灯数−1, 上限)」）")
+    m = b.ins_map(0x6F0CC650, 0x354)
+    for addr, ex in ((0x6F0CC7C9, "je 0x6f0cc869"),
+                     (0x6F0CC7FB, "jnp 0x6f0cc886"),
+                     (0x6F0CC907, "mov eax, dword ptr [0x6fbba178]"),
+                     (0x6F0CC910, "push eax"),
+                     (0x6F0CC911, "push 0"),
+                     (0x6F0CC918, "call 0x6f0cd270"),
+                     (0x6F0CC91D, "push 1"),
+                     (0x6F0CC91F, "push 0"),
+                     (0x6F0CC921, "mov ecx, 0x6fbba15c"),
+                     (0x6F0CC926, "call 0x6f0cc190"),
+                     (0x6F0CC92B, "mov al, 1")):
+        pin(m, addr, ex, "cc650")
+    m = b.ins_map(0x6F0CC190, 0x8C)
+    for addr, ex in ((0x6F0CC195, "mov edi, dword ptr [ebp + 0xc]"),
+                     (0x6F0CC19A, "test edi, edi"),
+                     (0x6F0CC19C, "jne 0x6f0cc1a7"),
+                     (0x6F0CC1A7, "mov ecx, dword ptr [esi + 0x1c]"),
+                     (0x6F0CC1AE, "lea eax, [ecx + edi]"),
+                     (0x6F0CC1EE, "mov dword ptr [esi + 0x1c], edi"),
+                     (0x6F0CC210, "mov eax, 1"),
+                     (0x6F0CC217, "ret 8")):
+        pin(m, addr, ex, "cc190")
+    m = b.ins_map(0x6F0CC0E0, 0x80)
+    for addr, ex in ((0x6F0CC0E5, "push 1"),
+                     (0x6F0CC0E7, "push 0"),
+                     (0x6F0CC0EB, "call 0x6f0cc190"),
+                     (0x6F0CC0F0, "mov edx, dword ptr [esi + 0x1c]"),
+                     (0x6F0CC0F3, "dec edx"),
+                     (0x6F0CC0F4, "cmp edx, 1"),
+                     (0x6F0CC0F7, "jbe 0x6f0cc14b"),
+                     (0x6F0CC108, "shr eax, 1"),
+                     (0x6F0CC134, "cmp edx, 1"),
+                     (0x6F0CC137, "ja 0x6f0cc100"),
+                     (0x6F0CC141, "mov dword ptr [eax + edx*4], ecx"),
+                     (0x6F0CC144, "pop esi")):
+        pin(m, addr, ex, "cc0e0")
+    m = b.ins_map(0x6F0CBFA0, 0xD0)
+    for addr, ex in ((0x6F0CBFA9, "mov eax, dword ptr [edi + 0xc]"),
+                     (0x6F0CBFAC, "mov ecx, dword ptr [edi + 0x1c]"),
+                     (0x6F0CBFAF, "mov edx, dword ptr [eax + 4]"),
+                     (0x6F0CBFB2, "mov eax, dword ptr [eax + ecx*4 - 4]"),
+                     (0x6F0CBFB6, "mov dword ptr [ebp - 8], edx"),
+                     (0x6F0CBFB9, "mov dword ptr [ebp - 4], eax"),
+                     (0x6F0CBFC0, "dec ecx"),
+                     (0x6F0CBFC1, "push 1"),
+                     (0x6F0CBFC3, "push ecx"),
+                     (0x6F0CBFC6, "call 0x6f0cd270"),
+                     (0x6F0CBFD1, "cmp ecx, 2"),
+                     (0x6F0CBFD4, "jae 0x6f0cbfdd"),
+                     (0x6F0CBFD6, "mov eax, edx"),
+                     (0x6F0CBFDD, "lea edx, [ecx - 1]")):
+        pin(m, addr, ex, "cbfa0")
+    m = b.ins_map(0x6F0CD270, 0x60)
+    for addr, ex in ((0x6F0CD27D, "cmp edi, edx"), (0x6F0CD2BD, "sub dword ptr [ebx + 0x1c], esi"),
+                     (0x6F0CD2C0, "mov eax, 1")):
+        pin(m, addr, ex, "cd270")
+    chk("选灯收尾两调用站：清堆 0x6f0cc918(表,0,N) → 占位扩容 0x6f0cc926(表,空填,1)",
+        b.call_sites(0x6F0CD270).count(0x6F0CC918) == 1 and b.call_sites(0x6F0CC190).count(0x6F0CC926) == 1)
+    L.append("  语义：FUN_6f0cc190(表, 填充指针, 增量)=尾部扩容（[表+0x1c] 计数 += 增量；增量 0 直返 1）；")
+    L.append("  FUN_6f0cd270(表, 下标, 个数)=区间删除（计数 −= 实删个数）；入堆：先扩容 1、新元素落 heap[计数−1]，")
+    L.append("  父=i>>1、上浮到 i<=1 止；取堆：堆顶=heap[1]、尾=heap[计数−1]，删尾后自 1 下滤。")
+    L.append("  ⇒ 堆为 1 基（下标 0 不参与排序）。选灯收尾恒执行：清空全堆 → 再扩容 1 在下标 0 留占位槽 ⇒")
+    L.append("  计数 N = 1 + 入堆灯数 k，n = min(N−1, cap) = min(cap, k)。")
+    L.append("  **勘正**：v1/v4 的「n=min(灯数−1, 上限)」把占位槽读成了灯——稳态上传数＝min(上限, 使能且非原位点光＋方向光数)；")
+    L.append("  仅进程内首次选灯（堆空起算、无占位）少传 1 盏且首入堆灯不被弹出（一次性初态）。")
+    L.append("  另：点光位置恰为 (0,0,1.0)（常量 0x6f950d8c）直接跳过不参选（0x6f0cc7fb jnp）——未定位的缺省灯不入堆。")
+    L.append("  ⇒ 候选数 ≤ 上限时全量上传，槽序只随权重变；GL 逐灯求和与次序无关 ⇒ 菜单相（5 盏 ≤ 8）槽序不影响结果。")
+
+    # ---------------- S 雾：设置器／同步／回放／状态位（v5） ----------------
+    L.append("")
+    L.append("S. 雾设备面（v5）：槽36 设置器 → 同步 FUN_6f0eac20 → 回放 FUN_6f0ea500；状态位→GL cap")
+    m = b.ins_map(0x6F0E5140, 0x40)
+    for addr, ex in ((0x6F0E5143, "movss xmm0, dword ptr [ebp + 0xc]"),
+                     (0x6F0E5148, "mov eax, dword ptr [ebp + 8]"),
+                     (0x6F0E514B, "movss dword ptr [ecx + 0x378], xmm0"),
+                     (0x6F0E5153, "movss xmm0, dword ptr [ebp + 0x10]"),
+                     (0x6F0E5158, "movss dword ptr [ecx + 0x37c], xmm0"),
+                     (0x6F0E5160, "movss xmm0, dword ptr [ebp + 0x14]"),
+                     (0x6F0E5165, "mov dword ptr [ecx + 0x374], eax"),
+                     (0x6F0E516B, "mov eax, dword ptr [ebp + 0x18]"),
+                     (0x6F0E516E, "movss dword ptr [ecx + 0x380], xmm0"),
+                     (0x6F0E5176, "mov dword ptr [ecx + 0x384], eax"),
+                     (0x6F0E517D, "ret 0x14")):
+        pin(m, addr, ex, "e5140")
+    m = b.ins_map(0x6F0E3390, 0x48)
+    for addr, ex in ((0x6F0E3393, "mov eax, dword ptr [ebp + 0x14]"),
+                     (0x6F0E3396, "movss xmm0, dword ptr [ebp + 0x10]"),
+                     (0x6F0E339B, "push esi"),
+                     (0x6F0E339F, "mov esi, ecx"),
+                     (0x6F0E33A4, "mov dword ptr [edx], eax"),
+                     (0x6F0E33AC, "movss dword ptr [esp + 8], xmm0"),
+                     (0x6F0E33B2, "movss xmm0, dword ptr [ebp + 0xc]"),
+                     (0x6F0E33B7, "movss dword ptr [esp + 4], xmm0"),
+                     (0x6F0E33BD, "movss xmm0, dword ptr [ebp + 8]"),
+                     (0x6F0E33C4, "movss dword ptr [esp], xmm0"),
+                     (0x6F0E33C9, "push esi"),
+                     (0x6F0E33CA, "call dword ptr [eax + 0x90]")):
+        pin(m, addr, ex, "e3390")
+    m = b.ins_map(0x6F0EAC20, 0x160)
+    for addr, ex in ((0x6F0EAC29, "mov eax, dword ptr [esi + 0x374]"),
+                     (0x6F0EAC2F, "cmp eax, dword ptr [esi + 0x4f0]"),
+                     (0x6F0EAC37, "push dword ptr [eax*4 + 0x6fb66c60]"),
+                     (0x6F0EAC3E, "push 0xb65"),
+                     (0x6F0EAC43, "call dword ptr [0x6f94e524]"),
+                     (0x6F0EAC4F, "mov dword ptr [esi + 0x4f0], eax"),
+                     (0x6F0EAC55, "movss xmm0, dword ptr [esi + 0x378]"),
+                     (0x6F0EAC5D, "ucomiss xmm0, dword ptr [esi + 0x4f4]"),
+                     (0x6F0EAC77, "push 0xb63"),
+                     (0x6F0EAC84, "mov dword ptr [esi + 0x4f4], eax"),
+                     (0x6F0EAC8A, "movss xmm0, dword ptr [esi + 0x37c]"),
+                     (0x6F0EAC92, "ucomiss xmm0, dword ptr [esi + 0x4f8]"),
+                     (0x6F0EACA5, "push 0xb64"),
+                     (0x6F0EACB2, "mov dword ptr [esi + 0x4f8], eax"),
+                     (0x6F0EACB8, "movss xmm0, dword ptr [esi + 0x380]"),
+                     (0x6F0EACC0, "ucomiss xmm0, dword ptr [esi + 0x4fc]"),
+                     (0x6F0EACD3, "push 0xb62"),
+                     (0x6F0EACE0, "mov dword ptr [esi + 0x4fc], eax"),
+                     (0x6F0EACE6, "mov eax, dword ptr [esi + 0x384]"),
+                     (0x6F0EACED, "cmp eax, dword ptr [esi + 0x500]"),
+                     (0x6F0EACF5, "movzx eax, byte ptr [esi + 0x386]"),
+                     (0x6F0EAD08, "movzx eax, byte ptr [esi + 0x385]"),
+                     (0x6F0EAD1F, "movzx eax, byte ptr [esi + 0x384]"),
+                     (0x6F0EAD36, "movzx eax, byte ptr [esi + 0x387]"),
+                     (0x6F0EAD54, "push 0xb66"),
+                     (0x6F0EAD68, "mov eax, dword ptr [esi + 0x384]"),
+                     (0x6F0EAD6E, "mov dword ptr [esi + 0x500], eax")):
+        pin(m, addr, ex, "eac20")
+    m = b.ins_map(0x6F0EA500, 0x580)
+    for addr, ex in ((0x6F0EA509, "movss xmm1, dword ptr [0x6f95fa08]"),
+                     (0x6F0EA515, "movzx eax, byte ptr [edi + 0x502]"),
+                     (0x6F0EA520, "movzx eax, byte ptr [edi + 0x501]"),
+                     (0x6F0EA538, "movzx eax, byte ptr [edi + 0x500]"),
+                     (0x6F0EA550, "movzx eax, byte ptr [edi + 0x503]"),
+                     (0x6F0EA57C, "movaps xmm0, xmmword ptr [0x6f95fa10]"),
+                     (0x6F0EA592, "push 0xb53"),
+                     (0x6F0EA597, "call dword ptr [0x6f94e520]"),
+                     (0x6F0EA84E, "mov eax, dword ptr [edi + 0x4f0]"),
+                     (0x6F0EA854, "mov dword ptr [edi + 0xbe0], 0"),
+                     (0x6F0EA85E, "push dword ptr [eax*4 + 0x6fb66c60]"),
+                     (0x6F0EA865, "push 0xb65"),
+                     (0x6F0EA86A, "call dword ptr [0x6f94e524]"),
+                     (0x6F0EA870, "movss xmm0, dword ptr [edi + 0x4f4]"),
+                     (0x6F0EA878, "mov esi, dword ptr [0x6f94e55c]"),
+                     (0x6F0EA884, "push 0xb63"),
+                     (0x6F0EA889, "call esi"),
+                     (0x6F0EA88B, "movss xmm0, dword ptr [edi + 0x4f8]"),
+                     (0x6F0EA899, "push 0xb64"),
+                     (0x6F0EA89E, "call esi"),
+                     (0x6F0EA8A0, "movss xmm0, dword ptr [edi + 0x4fc]"),
+                     (0x6F0EA8AE, "push 0xb62"),
+                     (0x6F0EA8B3, "call esi"),
+                     (0x6F0EA8BA, "push 0xb66"),
+                     (0x6F0EA8BF, "call dword ptr [0x6f94e528]"),
+                     (0x6F0EA8C5, "mov edx, dword ptr [edi + 0x508]"),
+                     (0x6F0EA8CB, "mov ecx, dword ptr [edi + 0x504]"),
+                     (0x6F0EA8D3, "call 0x6f0ea2a0"),
+                     (0x6F0EA8D8, "push 0xb50"),
+                     (0x6F0EA8E1, "mov esi, dword ptr [0x6f94e554]"),
+                     (0x6F0EA8E7, "call esi"),
+                     (0x6F0EA8EB, "call dword ptr [0x6f94e548]"),
+                     (0x6F0EA903, "push 1"),
+                     (0x6F0EA905, "call 0x6f0ea2a0"),
+                     (0x6F0EA90C, "call 0x6f0ea2d0"),
+                     (0x6F0EA911, "push 0xb60"),
+                     (0x6F0EA930, "push 2"),
+                     (0x6F0EA93E, "add eax, 0x207"),
+                     (0x6F0EA944, "call dword ptr [0x6f94e540]"),
+                     (0x6F0EA94A, "movzx eax, byte ptr [edi + 0x574]"),
+                     (0x6F0EA952, "call dword ptr [0x6f94e544]"),
+                     (0x6F0EA964, "push 4"),
+                     (0x6F0EA96B, "push 0xb44"),
+                     (0x6F0EA986, "push 5"),
+                     (0x6F0EA993, "add eax, 0x404"),
+                     (0x6F0EA999, "call dword ptr [0x6f94e550]"),
+                     (0x6F0EA99F, "push 0xb71"),
+                     (0x6F0EA9A4, "call esi"),
+                     (0x6F0EA9DF, "push 0xb57"),
+                     (0x6F0EA9E6, "push 0x1602"),
+                     (0x6F0EA9EB, "push 0x408"),
+                     (0x6F0EA9F0, "call dword ptr [0x6f94e53c]"),
+                     (0x6F0EA9F6, "push 0xc11"),
+                     (0x6F0EA9FD, "push 0x8037")):
+        pin(m, addr, ex, "ea500")
+    m = b.ins_map(0x6F0EA2A0, 0x21)
+    for addr, ex in ((0x6F0EA2A6, "mov eax, 1"), (0x6F0EA2AE, "not edx"), (0x6F0EA2B0, "shl eax, cl"),
+                     (0x6F0EA2B2, "and eax, edx"), (0x6F0EA2B4, "and eax, esi"), (0x6F0EA2BE, "ret 4")):
+        pin(m, addr, ex, "ea2a0")
+    m = b.ins_map(0x6F0E57E0, 0x2C)
+    for addr, ex in ((0x6F0E57E3, "mov eax, dword ptr [ebp + 0xc]"), (0x6F0E57EE, "and eax, 1"),
+                     (0x6F0E57F1, "mov ecx, dword ptr [ebp + 8]"), (0x6F0E57FA, "and edx, dword ptr [esi + 0x388]"),
+                     (0x6F0E5800, "or edx, eax"), (0x6F0E5802, "mov dword ptr [esi + 0x388], edx")):
+        pin(m, addr, ex, "e57e0")
+    m = b.ins_map(0x6F0E5840, 0x50)
+    for addr, ex in ((0x6F0E5843, "mov edx, dword ptr [ebp + 8]"), (0x6F0E584A, "mov esi, 0x14"),
+                     (0x6F0E584F, "movdqu xmm0, xmmword ptr [edx]"), (0x6F0E5853, "lea eax, [edi + 0x38c]"),
+                     (0x6F0E5859, "movdqu xmmword ptr [eax], xmm0"), (0x6F0E585D, "movq xmm0, qword ptr [edx + 0x10]"),
+                     (0x6F0E5862, "lea edx, [edi + 0x508]"), (0x6F0E5868, "movq qword ptr [eax + 0x10], xmm0")):
+        pin(m, addr, ex, "e5840")
+    m = b.ins_map(0x6F13A5E0, 0x124)
+    for addr, ex in ((0x6F13A6A1, "cmp dword ptr [ebp + 0xc], 0"), (0x6F13A6A5, "je 0x6f13a6be"),
+                     (0x6F13A6A7, "mov eax, dword ptr [ebp + 8]"), (0x6F13A6AA, "lea ecx, [eax + eax*8]"),
+                     (0x6F13A6B0, "lea ecx, [ecx + 1]"), (0x6F13A6B3, "mov eax, dword ptr [eax + 0x10]"),
+                     (0x6F13A6B6, "lea ecx, [eax + ecx*4]"), (0x6F13A6B9, "call 0x6f0e34b0")):
+        pin(m, addr, ex, "13a5e0")
+    m = b.ins_map(0x6F0E34B0, 0x10)
+    pin(m, 0x6F0E34B7, "mov eax, dword ptr [ecx]", "e34b0")
+    pin(m, 0x6F0E34B9, "call dword ptr [eax + 0x98]", "e34b0")
+    for slot, want in ((0x6F94E524, "glFogi"), (0x6F94E55C, "glFogf"), (0x6F94E528, "glFogfv"),
+                       (0x6F94E520, "glLightModelfv"), (0x6F94E540, "glDepthFunc"),
+                       (0x6F94E544, "glDepthMask"), (0x6F94E550, "glDrawBuffer")):
+        chk("IAT 0x%x = %s" % (slot, want), b.iat.get(slot) == want)
+    gl_names = set(b.iat.values())
+    chk("GL 导入无 glHint／glFogCoord 族／glShadeModel／glCullFace／glLightModeli（雾距离源与明暗处理取 GL 缺省）",
+        not any(n in gl_names for n in ("glHint", "glShadeModel", "glCullFace", "glLightModeli", "glFogCoordfv",
+                                        "glFogCoordf", "glFogCoordPointer", "glFogiEXT", "glEnablei")))
+    chk("雾模式表 DAT_6fb66c60 前三项 = {0x2601 GL_LINEAR, 0x800 GL_EXP, 0x801 GL_EXP2}（E-0234 已钉）",
+        [b.word(0x6FB66C60 + 4 * k) for k in range(3)] == [0x2601, 0x800, 0x801])
+    lma = struct.unpack_from("<4f", b.data, b.off(0x6F95FA10))
+    chk("常量 0x6f95fa10 xmm = (0,0,0,255.0)＝GL_LIGHT_MODEL_AMBIENT 实参（黑）", lma == (0.0, 0.0, 0.0, 255.0))
+    chk("全镜像 push 0xb53（GL_LIGHT_MODEL_AMBIENT）唯一站 0x6f0ea592",
+        b.text_blob()[1].count(bytes([0x68]) + struct.pack("<I", 0xB53)) == 1)
+    chk("全镜像 push 0xb57（GL_COLOR_MATERIAL）四站＝回放开 0x6f0ea9df＋三绘制站 0x6f0f1313/0x6f0f173b/0x6f0f1b18（按档位开关，G/N 段）",
+        [b.text_blob()[1].find(bytes([0x68]) + struct.pack("<I", 0xB57))] is not None
+        and b.text_blob()[1].count(bytes([0x68]) + struct.pack("<I", 0xB57)) == 4)
+    L.append("  设置器槽36 FUN_6f0e5140(模式 int, f1, f2, f3, 色 dword) → +0x374/+0x378/+0x37c/+0x380/+0x384；")
+    L.append("  包装 FUN_6f0e3390(模式, f1, f2, f3, 色) 原样透传（[vtable+0x90]）。")
+    L.append("  同步 FUN_6f0eac20 逐字段「期望≠施加 → 发 GL → 回写施加块」：模式 glFogi(0xB65 GL_FOG_MODE, 表[模式])；")
+    L.append("  +0x378→glFogf(0xB63 GL_FOG_START)、+0x37c→glFogf(0xB64 GL_FOG_END)、+0x380→glFogf(0xB62 GL_FOG_DENSITY)、")
+    L.append("  色→glFogfv(0xB66 GL_FOG_COLOR, (字节+0x386 R, +0x385 G, +0x384 B, +0x387 A)/255)。")
+    L.append("  ⇒ 字段名定谳：f1=起点 start、f2=终点 end、f3=密度 density（E-0022 旧标「density/end/start」三位轮换勘误，")
+    L.append("     E-0056 早已挂起本重读；E-0234 体序标「mode→density→end→start→color」同步勘正）。")
+    L.append("  回放 FUN_6f0ea500 读**施加块** +0x4f0..+0x500／+0x504 基态／+0x508 记录，同序重发；")
+    L.append("  GL_LIGHT_MODEL_AMBIENT 恒 (0,0,0)（常量 0x6f95fa10，全镜像唯一 push 0xb53 站）。")
+    L.append("  状态位 FUN_6f0ea2a0(基态, 记录, n) = ((基态 & ~记录) >> n) & 1：")
+    L.append("    bit0→GL_LIGHTING(0xb50)；bit1→GL_FOG(0xb60，×FUN_6f0ea2d0 NoFog 偏好门)；bit2→glDepthFunc(置=0x203 LEQUAL／")
+    L.append("    清=0x207 ALWAYS)；bit4→GL_CULL_FACE(0xb44)；bit5→glDrawBuffer(置=0x405 BACK／清=0x404 FRONT)；")
+    L.append("    无条件：glDepthMask(+0x574)、GL_DEPTH_TEST(0xb71)、GL_VERTEX_ARRAY、球面 texgen 两设、GL_COLOR_MATERIAL(0xb57)+")
+    L.append("    glColorMaterial(0x408 FRONT_AND_BACK, 0x1602 AMBIENT_AND_DIFFUSE)〔模型批偶数档由三绘制站关回，G/N 段〕、")
+    L.append("    GL_SCISSOR_TEST(0xc11)、GL_POLYGON_OFFSET_FILL(0x8037)。")
+    L.append("  置位器：槽37 FUN_6f0e57e0(位, 值)=改基态 +0x388 单位；槽38 FUN_6f0e5840(记录指针)=整块拷 0x18 字节到 +0x38c 与 +0x508。")
+    L.append("  模型几何集绘制 FUN_6f13a5e0：FUN_6f0e34b0([槽带基+4+趟×0x24])＝记录自槽带条目 +0x04 起（E-0303 事实⑥同锚）；")
+    L.append("  条目 +0x04 创建恒 0（E-0303 增补：FUN_6f183c40「旗标恒 0」）⇒ 模型批基态全开：光照开、雾开、LEQUAL、剔除开。")
+    m = b.ins_map(0x6F0EAD80, 0x300)
+    for addr, ex in ((0x6F0EAE7F, "lea eax, [edi + 0x13c]"), (0x6F0EAE88, "call 0x6f0f0f30"),
+                     (0x6F0EAFC9, "call dword ptr [0x6f94e518]"), (0x6F0EAFF0, "call dword ptr [0x6f94e554]"),
+                     (0x6F0EAFF8, "call dword ptr [0x6f94e548]")):
+        pin(m, addr, ex, "ead80")
+    m = b.ins_map(0x6F0F0F30, 0x120)
+    for addr, ex in ((0x6F0F0F4B, "push 0x1700"), (0x6F0F0F6A, "movss xmm0, dword ptr [eax + 8]"),
+                     (0x6F0F0F6F, "xorps xmm0, xmm1"), (0x6F0F0F97, "xorps xmm0, xmm1"),
+                     (0x6F0F0FBF, "xorps xmm0, xmm1"), (0x6F0F0FE7, "xorps xmm0, xmm1"),
+                     (0x6F0F0F50, "mov dword ptr [ebp - 0x38], 0"), (0x6F0F0FC2, "mov dword ptr [ebp - 8], 0x3f800000"),
+                     (0x6F0F0FEF, "call dword ptr [0x6f94e4bc]"), (0x6F0F0FF9, "call dword ptr [0x6f94e4c0]"),
+                     (0x6F0F100C, "ret 4")):
+        pin(m, addr, ex, "f0f30")
+    for addr, ex in ((0x6F0EA568, "lea eax, [edi + 0x13c]"), (0x6F0EA588, "call 0x6f0f0f30"),
+                     (0x6F0EA82C, "lea eax, [edi + 0x13c]"), (0x6F0EA833, "lea edx, [edi + 0x16c]"),
+                     (0x6F0EA83D, "call 0x6f1aa2b0"), (0x6F0EA849, "call 0x6f0f0f30")):
+        pin(b.ins_map(0x6F0EA500, 0x580), addr, ex, "ea500")
+    for slot, want in ((0x6F94E4BC, "glMatrixMode"), (0x6F94E4C0, "glLoadMatrixf")):
+        chk("IAT 0x%x = %s" % (slot, want), b.iat.get(slot) == want)
+    chk("常量 0x6f95a590 = −0.0（z 轴取反掩码）",
+        struct.unpack("<I", struct.pack("<f", b.f32(0x6F95A590)))[0] == 0x80000000)
+    vb = [b.word(DEV_VFT + 4 * k) for k in range(45)]
+    vd = [b.word(0x6F95D960 + 4 * k) for k in range(45)]
+    diff = [k for k in range(45) if vb[k] != vd[k]]
+    chk("设备基/派生 vtable 槽 0..44 相异集 = {0–9,12–14,16–21,23,26–32,42–44}（槽 33–41 同体）",
+        diff == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 26, 27, 28, 29, 30, 31, 32, 42, 43, 44])
+    m = b.ins_map(0x6F0E7230, 0x34)
+    for addr, ex in ((0x6F0E723A, "movdqu xmmword ptr [ecx + 0x16c], xmm0"),
+                     (0x6F0E7242, "movdqu xmm0, xmmword ptr [eax + 0x10]"),
+                     (0x6F0E724F, "movdqu xmm0, xmmword ptr [eax + 0x20]")):
+        pin(m, addr, ex, "e7230")
+    m = b.ins_map(0x6F0F12C0, 0x20)
+    pin(m, 0x6F0F12C9, "call 0x6f0e7230", "f12c0")
+    pin(m, 0x6F0F12CE, "mov dword ptr [esi + 0xbe0], 1", "f12c0")
+    m = b.ins_map(0x6F13A5E0, 0x124)
+    for addr, ex in ((0x6F13A6CB, "cmp dword ptr [eax + 0x104], 0"), (0x6F13A6D4, "movaps xmm0, xmmword ptr [0x6f95ac20]"),
+                     (0x6F13A6F8, "call 0x6f0e39e0")):
+        pin(m, addr, ex, "13a5e0")
+    L.append("  模型视图时序：槽21（派生 FUN_6f0f12c0→基 FUN_6f0e7230）只把物体 3×4 矩阵存入 ctx+0x16c 并置脏旗 +0xbe0；")
+    L.append("  逐灯环 FUN_6f0ead80 在发 glLightfv 前先 FUN_6f0f0f30(&ctx+0x13c)＝glMatrixMode(0x1700 MODELVIEW)+")
+    L.append("  glLoadMatrixf(视图 3×4 转列主序、z 轴取反、末列 (…,1)) ⇒ 灯位置按**视图矩阵**变换入眼空间（与物体矩阵无关）；")
+    L.append("  回放 FUN_6f0ea500 同序（灯环前载视图 0x6f0ea588；灯后 FUN_6f1aa2b0(视图,物体)→再载 0x6f0ea849）；")
+    L.append("  绘制后 FUN_6f13a5e0 把物体矩阵复位为恒等（0x6f95ac20）。")
+
+    # ---------------- T 场景雾类 CFog 与 MiscData 数据源（v5） ----------------
+    L.append("")
+    L.append("T. 场景雾类 CFog 与数据源 UI\\MiscData.txt（v5）")
+    for col, want in ((0x6FA748E8, ".?AVCFog@@"), (0x6FA74898, ".?AVCEnvEffect@@"), (0x6FA7493C, ".?AVCLight@@")):
+        got = b.cstr(b.word(col + 0xC) + 8)
+        L.append("  RTTI COL 0x%x → %s" % (col, got))
+        chk("RTTI COL 0x%x = %s" % (col, want), got == want)
+    chk("CFog vftable 前置 RTTI 定位器 [0x6f964ad8] = COL 0x6fa748e8", b.word(0x6F964AD8) == 0x6FA748E8)
+    vt = [b.word(0x6F964ADC + 4 * k) for k in range(5)]
+    L.append("  CFog vftable 0x6f964adc = %s" % " ".join("0x%x" % v for v in vt))
+    chk("CFog vftable = [6f1910c0, 6f0e2170, 6f0e1cf0, 6f1911a0, 6f191560]",
+        vt == [0x6F1910C0, 0x6F0E2170, 0x6F0E1CF0, 0x6F1911A0, 0x6F191560])
+    m = b.ins_map(0x6F0E50F0, 0x44)
+    for addr, ex in ((0x6F0E50F9, "mov edx, dword ptr [esi + 0x374]"), (0x6F0E50FF, "mov dword ptr [eax], edx"),
+                     (0x6F0E5101, "mov edx, dword ptr [esi + 0x378]"), (0x6F0E510F, "mov edx, dword ptr [esi + 0x37c]"),
+                     (0x6F0E511A, "mov ecx, dword ptr [esi + 0x380]"), (0x6F0E5125, "mov ecx, dword ptr [esi + 0x384]"),
+                     (0x6F0E512F, "ret 0x14")):
+        pin(m, addr, ex, "e50f0")
+    m = b.ins_map(0x6F0E3370, 0x1C)
+    for addr, ex in ((0x6F0E3373, "push dword ptr [ebp + 0x10]"), (0x6F0E3376, "push dword ptr [ebp + 0xc]"),
+                     (0x6F0E3379, "push dword ptr [ebp + 8]"), (0x6F0E337D, "push ecx"),
+                     (0x6F0E337E, "mov ecx, dword ptr [0x6fbc5420]"), (0x6F0E3384, "call 0x6f0e50f0")):
+        pin(m, addr, ex, "e3370")
+    m = b.ins_map(0x6F191560, 0x44)
+    for addr, ex in ((0x6F191560, "mov eax, dword ptr [ecx + 0xd0]"), (0x6F19156E, "movss xmm0, dword ptr [ecx + 0xcc]"),
+                     (0x6F19157C, "movss xmm0, dword ptr [ecx + 0xc8]"), (0x6F19158A, "movss xmm0, dword ptr [ecx + 0xc4]"),
+                     (0x6F191592, "mov ecx, dword ptr [ecx + 0xc0]"), (0x6F19159D, "call 0x6f0e3390")):
+        pin(m, addr, ex, "191560")
+    m = b.ins_map(0x6F2C2D10, 0x200)
+    for addr, ex in ((0x6F2C2E25, "mov esi, dword ptr [0x6fb592f0]"), (0x6F2C2E2B, "call 0x6f191320"),
+                     (0x6F2C2E31, "mov edx, 0x6f951bc4"), (0x6F2C2E36, "mov ecx, 0x6f97e580"),
+                     (0x6F2C2E3D, "call 0x6f02a380"), (0x6F2C2E4A, "call 0x6f18ed90"),
+                     (0x6F2C2E50, "push 0x6f951bec"), (0x6F2C2E55, "mov edx, 0x6f97e580"),
+                     (0x6F2C2E60, "call 0x6f02a260"), (0x6F2C2E70, "call 0x6f18ebc0"),
+                     (0x6F2C2E76, "mov edx, 0x6f951be4"), (0x6F2C2E7B, "mov ecx, 0x6f97e580"),
+                     (0x6F2C2E80, "call 0x6f02a2f0"), (0x6F2C2E86, "mov edx, 2"),
+                     (0x6F2C2E90, "call 0x6f18ed50"), (0x6F2C2E96, "mov edx, 0x6f951bd8"),
+                     (0x6F2C2E9B, "mov ecx, 0x6f97e580"), (0x6F2C2EA0, "call 0x6f02a2f0"),
+                     (0x6F2C2EA6, "mov edx, 3"), (0x6F2C2EB0, "call 0x6f18ed50"),
+                     (0x6F2C2EB6, "mov edx, 0x6f951be0"), (0x6F2C2EBB, "mov ecx, 0x6f97e580"),
+                     (0x6F2C2EC0, "call 0x6f02a2f0"), (0x6F2C2EC9, "mov edx, 4"),
+                     (0x6F2C2ED0, "call 0x6f18ed50")):
+        pin(m, addr, ex, "2c2d10")
+    for fva, addr, ex in ((0x6F18ED90, 0x6F18ED97, "push 5"), (0x6F18ED90, 0x6F18ED99, "call 0x6f18e790"),
+                          (0x6F18ED50, 0x6F18ED57, "push 6"), (0x6F18ED50, 0x6F18ED59, "call 0x6f18e7c0"),
+                          (0x6F18EBC0, 0x6F18EBC6, "push 1"), (0x6F18EBC0, 0x6F18EBC8, "call 0x6f18e880"),
+                          (0x6F02A260, 0x6F02A271, "lea edi, [eax*4]"), (0x6F02A260, 0x6F02A283, "call 0x6f02a380"),
+                          (0x6F02A2F0, 0x6F02A2FD, "mov ecx, 0xd"), (0x6F02A2F0, 0x6F02A302, "call 0x6f04efb0"),
+                          (0x6F02A380, 0x6F02A38D, "mov ecx, 0xd"), (0x6F02A380, 0x6F02A392, "call 0x6f04efb0")):
+        pin(b.ins_map(fva, 0x60), addr, ex, "%x" % fva)
+    for sva, want in ((0x6F97E580, "MenuZFog"), (0x6F951BCC, "DefaultZFog"), (0x6F97BBA8, "ZFog"),
+                      (0x6F98DC6C, "TerrainZFog"), (0x6F951BC4, "Style"), (0x6F951BEC, "Color"),
+                      (0x6F951BE4, "Density"), (0x6F951BD8, "Start"), (0x6F951BE0, "End")):
+        chk("串 0x%x = %s" % (sva, want), b.cstr(sva) == want)
+    chk("雾包装 FUN_6f0e3390 三直调站 = 设备初始化 0x6f028254／CFog 施加 0x6f191207／CFog 还原 0x6f19159d",
+        b.call_sites(0x6F0E3390) == [0x6F028254, 0x6F191207, 0x6F19159D])
+    chk("CFog vtable 两施加体零直调（纯虚分派）", b.call_sites(0x6F1911A0) == [] and b.call_sites(0x6F191560) == [])
+    m = b.ins_map(0x6F0280E0, 0x1A0)
+    for addr, ex in ((0x6F0281AC, "mov edx, 0x6f951bcc"), (0x6F0281C4, "mov ecx, 0x6f951bcc"),
+                     (0x6F0281DB, "mov ecx, 0x6f951bcc"), (0x6F0281F2, "mov ecx, 0x6f951bcc"),
+                     (0x6F028203, "mov ecx, 0x6f951bcc")):
+        pin(m, addr, ex, "280e0")
+    L.append("  CFog（CEnvEffect 派生，RTTI 定名；v4 曾按「场景灯 CLight 的环境块」误读）：五态槽 0x20 步——")
+    L.append("  kind0 +0x3c 色 dword、kind1 +0x5c 模式 int、kind2 +0x7c 密度、kind3 +0x9c 起点、kind4 +0xbc 终点。")
+    L.append("  vtable 槽3 FUN_6f1911a0＝施加：先 FUN_6f0e3370→FUN_6f0e50f0＝**雾读取器**（把设备当前雾五字段存入")
+    L.append("  +0xc0..+0xd0 作现场保存），再 FUN_6f0e3390(模式%3, 起点, 终点, 密度, 色)；")
+    L.append("  槽4 FUN_6f191560＝还原：FUN_6f0e3390([+0xc0], [+0xc4], [+0xc8], [+0xcc], [+0xd0])。两体零直调（虚分派）。")
+    m = b.ins_map(0x6F191320, 0x60)
+    for addr, ex in ((0x6F191349, "push 0x6f964b34"), (0x6F19134E, "push 0xd4"),
+                     (0x6F191353, "call 0x6f120628"), (0x6F19136B, "call 0x6f1904f0")):
+        pin(m, addr, ex, "191320")
+    pin(b.ins_map(0x6F1904F0, 0x120), 0x6F190579, "mov dword ptr [edx], 0x6f964adc", "1904f0")
+    chk("CFog 分配标签串 0x6f964b34 = HFOG", b.cstr(0x6F964B34) == "HFOG")
+    chk("建雾工厂 FUN_6f191320 五直调站 = 胶合帧 0x6f095946·MenuZFog 装载器 0x6f2c2e2b·战役背景 0x6f2cebed·ZFog 装载器 0x6f2edf0e·地形 0x6f35f990",
+        b.call_sites(0x6F191320) == [0x6F095946, 0x6F2C2E2B, 0x6F2CEBED, 0x6F2EDF0E, 0x6F35F990])
+    chk("MenuZFog 装载器 FUN_6f2c2d10 两直调站 = 0x6f2a7989／0x6f2e27d9", b.call_sites(0x6F2C2D10) == [0x6F2A7989, 0x6F2E27D9])
+    L.append("  装载器 FUN_6f2c2d10：建 CFog（FUN_6f191320＝分配 0xd4 字节、标签串 \"HFOG\"，ctor FUN_6f1904f0 写 CFog vftable）→ 逐键读节 MenuZFog 的元组第 [0x6fb592f0] 项：")
+    L.append("  Style(int, 元组步 4)→kind1、Color(4 int, 元素下标×4 起)→kind0、Density→kind2、Start→kind3、End→kind4；")
+    L.append("  读原语 FUN_6f02a380/2f0/260 经 FUN_6f04efb0(0xd) 取配置对象 0xd（MiscData）。")
+    L.append("  设备初始化 FUN_6f0280e0 读节 DefaultZFog 同五键（单值），0x6f028254 施加＝设备缺省雾（E-0096 内容清单互证）。")
+    misc_path = opts.get("--miscdata")
+    misc = None
+    if misc_path:
+        mb = open(misc_path, "rb").read()
+        misc = miscdata_sections(mb)
+        L.append("  数据档 UI\\MiscData.txt（War3Patch.mpq 版解出，%d 字节，sha256 %s）" % (len(mb), hashlib.sha256(mb).hexdigest()))
+        for sec in ("DefaultZFog", "MenuZFog", "TerrainZFog"):
+            rows_ = misc.get(sec)
+            L.append("    [%s] %s" % (sec, "；".join("%s=%s" % (k, ",".join(str(v) for v in vals)) for k, vals in rows_.items()) if rows_ else "无此节"))
+        for k in ("Style", "Start", "End", "Density", "Color"):
+            chk("MenuZFog.%s 两组值" % k, len(misc["MenuZFog"][k]) == (8 if k == "Color" else 2))
+        chk("DefaultZFog 五键单值", all(len(misc["DefaultZFog"][k]) == (4 if k == "Color" else 1) for k in ("Style", "Start", "End", "Density", "Color")))
+    else:
+        L.append("  数据档：未提供 --miscdata（本段数据面跳过；在档摘要以解出的 UI MiscData.txt 重跑）")
+
+    # ---------------- U 运行期读数（v5，2026-11-29 探针三跑之第三跑） ----------------
+    L.append("")
+    rt_path = opts.get("--rt")
+    lite_recs, lite_piv = (None, None)
+    if len(args) > 1:
+        lite_recs, _tags_, lite_piv = mdx_lights(md)
+    if rt_path:
+        raw = open(rt_path, "rb").read()
+        if rt_path.endswith(".gz"):
+            import gzip
+            raw = gzip.decompress(raw)
+        j = json.loads(raw.decode("utf-8"))
+        L.append("U. 运行期读数（%s，sha256 %s；pid %s，Game.dll 基址 %s，%d 样本/%d 相异态，在屏目击=%s）"
+                 % (os.path.basename(rt_path), hashlib.sha256(raw).hexdigest(), j["pid"], j["gamedll_base"],
+                    j["samples"], len(j["unique_states"]), j["onscreen_seen"]))
+        chk("运行期：全程离屏（巡视未目击在屏）且样本 40/相异 40、屏枚举恒 2（MainMenu）",
+            j["onscreen_seen"] is False and j["samples"] == 40 and len(j["unique_states"]) == 40
+            and {u["snap"].get("screen") for u in j["unique_states"]} == {2})
+        snaps = [u["snap"] for u in j["unique_states"]]
+        chk("运行期：衰减对 (线性 0, 二次 0.0005) 期望块＝施加块、灯上限 8、基态 0x7f×2、强制旗 0",
+            all(s["att_lin"] == 0.0 and s["att_quad"] == 0.0005 and s["att_lin_mirror"] == 0.0
+                and s["att_quad_mirror"] == 0.0005 and s["cap"] == 8 and s["state"]["base"] == "0x7f"
+                and s["state"]["base_shadow"] == "0x7f" and s["flag"] == 0 for s in snaps))
+        chk("运行期：全局灯表恒 11 盏，使能向量恒 00000011111",
+            all(s["light_count"] == 11 and "".join(str(l["en"]) for l in s["lights"]) == "00000011111" for s in snaps))
+        l0 = snaps[0]["lights"][0]
+        chk("运行期：<0>=场景缺省灯（方向型、环境 (1,1,1)×1.0、漫反射强度 0.0）全程禁用",
+            l0["en"] == 0 and l0["type"] == 0 and l0["amb_bgra"][:3] == [255, 255, 255] and l0["amb_scale"] == 1.0
+            and l0["dif_scale"] == 0.0 and all(s["lights"][0]["en"] == 0 for s in snaps))
+        chk("运行期：<1>–<5>=残留模型灯（点光、位置 (0,0,1)）全程禁用",
+            all(all(s["lights"][i]["en"] == 0 and s["lights"][i]["type"] == 1 and s["lights"][i]["pos"] == [0.0, 0.0, 1.0]
+                    for i in range(1, 6)) for s in snaps))
+        chk("运行期：<6>–<10>=本模型五盏 Omni 全程使能（点光、环境强度 0）",
+            all(all(s["lights"][i]["en"] == 1 and s["lights"][i]["type"] == 1 and s["lights"][i]["amb_scale"] == 0.0
+                    for i in range(6, 11)) for s in snaps))
+        for name in ("slots_mirror", "slots_desired"):
+            chk("运行期：%s 八槽：槽 0–4 使能、槽 5–7 禁用（每样本）" % name,
+                all(all(x["en"] == 1 for x in s[name][:5]) and all(x["en"] == 0 for x in s[name][5:]) for s in snaps))
+
+        def ident(x):
+            return (tuple(round(v, 3) for v in x["pos"]), tuple(x["dif_bgra"]), round(x["dif_scale"], 3))
+
+        live = {ident(s["lights"][i]) for s in snaps for i in range(6, 11)}
+        chk("运行期：相异活动灯恰 5 盏；八槽中每个使能槽记录均属这 5 盏",
+            len(live) == 5 and all(ident(x) in live for s in snaps for name in ("slots_mirror", "slots_desired") for x in s[name] if x["en"] == 1))
+        combos = {}
+        for u in j["unique_states"]:
+            s = u["snap"]
+            f_ = s["fog"]
+            key = (s["fmt_228"], s["state"]["record"], s["state"]["record_shadow"], f_["mode"], f_["a"], f_["b"], f_["c"], f_["color"])
+            combos[key] = combos.get(key, 0) + u["n"]
+        L.append("  相异态按（顶点格式, 记录, 施加记录, 期望雾 模式/起/终/密/色）归并（样本数）：")
+        for key, n_ in sorted(combos.items(), key=lambda kv: (kv[0][0], int(kv[0][1], 16), kv[0][4:])):
+            L.append("    fmt=%s 记录=%s 施加记录=%s 雾=(%s, %s, %s, %s, %s) n=%d" % (key + (n_,)))
+        n2 = sum(n_ for key, n_ in combos.items() if key[0] == 2)
+        n3 = sum(n_ for key, n_ in combos.items() if key[0] == 3)
+        L.append("  合计：模型格式 2 样本 %d、格式 3 样本 %d（1 s 节拍，逐字段读有跨帧撕裂——集合可信、逐槽配对不可信）" % (n2, n3))
+        chk("运行期：格式 2（模型批）样本 22，记录与施加记录 ⊆ {0x0, 0x10}（光照开、雾开；0x10 仅关剔除面）",
+            n2 == 22 and all(k[0] != 2 or (int(k[1], 16) & ~0x10) == 0 and (int(k[2], 16) & ~0x10) == 0 for k in combos))
+        chk("运行期：格式 2 样本期望雾恒 =（模式 0, 起 0.0, 终 7000.0, 密 1.0, 色 0xffb2b2cc）",
+            all(k[0] != 2 or (k[3], k[4], k[5], k[6], k[7]) == (0, 0.0, 7000.0, 1.0, "0xffb2b2cc") for k in combos))
+        ui = [k for k in combos if k[0] == 3 and k[1] == "0x1f"]
+        exact = sum(combos[k] for k in ui if (k[3], k[4], k[5], k[6], k[7]) == (0, 20000.0, 50000.0, 0.0, "0x0"))
+        chk("运行期：格式 3 且记录 0x1f（UI 象限，雾关）样本 16＝DefaultZFog 整值 12＋跨帧撕裂混合 4（撕裂态起点 0.0/20000）",
+            sum(combos[k] for k in ui) == 16 and exact == 12 and all(k[4] in (0.0, 20000.0) for k in ui))
+        chk("运行期：格式 3 且记录 0xa/0xb 样本各 1（雾关；0xb 另关光照）＝UI 内不经雾的绘制",
+            sorted(combos[k] for k in combos if k[0] == 3 and k[1] in ("0xa", "0xb")) == [1, 1])
+        L.append("  活动灯（位置／漫反射 BGRA 字节／强度）：")
+        for idn in sorted(live):
+            L.append("    pos=%s dif BGRA=%s 强度=%s" % idn)
+
+        def f32(v):
+            return struct.unpack("<f", struct.pack("<f", v))[0]
+
+        def byte255(c):
+            return int(f32(f32(c) * 255.0))
+
+        if lite_recs:
+            exp = set()
+            for name_, oid_, _pid_, _flags_, _ltype_, f_ in lite_recs:
+                p_ = lite_piv[oid_] if oid_ < len(lite_piv) else (0.0, 0.0, 0.0)
+                exp.add((tuple(round(v, 3) for v in p_), (byte255(f_[4]), byte255(f_[3]), byte255(f_[2]), 255), round(f_[5], 3), name_))
+            got = {(a_, b_, c_): d_ for a_, b_, c_, d_ in exp}
+            chk("LITE↔运行期：活动灯 <6>–<10> 位置＝枢轴、漫反射字节＝int(f32(色)×255) 按 B,G,R 存、强度＝LITE 强度",
+                all(idn in got for idn in live) and len(exp) == 5)
+            L.append("  LITE 互证：%s" % "；".join("%s=%s" % (got[idn], idn[0]) for idn in sorted(live) if idn in got))
+        if misc:
+            mz = misc["MenuZFog"]
+            col = mz["Color"][4:8]
+            packed = "0x%02x%02x%02x%02x" % (col[0], col[1], col[2], col[3])
+            chk("MiscData↔运行期：MenuZFog 第 2 组＝模型批期望雾（起 %s 终 %s 密 %s，色 (A,R,G,B)=(%s) → dword %s）"
+                % (mz["Start"][1], mz["End"][1], mz["Density"][1], ",".join(str(v) for v in col), packed),
+                float(mz["Start"][1]) == 0.0 and float(mz["End"][1]) == 7000.0 and float(mz["Density"][1]) == 1.0
+                and mz["Style"][1] == 0 and packed == "0xffb2b2cc")
+            dz = misc["DefaultZFog"]
+            chk("MiscData↔运行期：DefaultZFog＝UI 象限期望雾（起 %s 终 %s 密 %s 色 %s）"
+                % (dz["Start"], dz["End"], dz["Density"], dz["Color"]),
+                float(dz["Start"][0]) == 20000.0 and float(dz["End"][0]) == 50000.0 and float(dz["Density"][0]) == 0.0
+                and dz["Color"] == [0, 0, 0, 0])
+        L.append("  判读：主菜单稳态＝场景缺省灯禁用（<0>，且八槽中从未出现方向型记录）＋本模型五盏 Omni 全上传")
+        L.append("  （R 段 n=min(cap,k) 的运行期互证）＋光照模型环境光黑＋模型批线性雾 start 0／end 7000／色 (178,178,204)。")
+        L.append("  第 47 轮「fog 20000/… 雾不生效」读于 UI 象限（记录 0x1f，雾关）；其 20000.0＝DefaultZFog.Start。")
+    else:
+        L.append("U. 运行期读数：未提供 --rt（本段跳过；在档摘要以 evidence/experiments 的探针 JSON 重跑）")
+
     L.append("J. 库内勘误（由本档事实直推）")
     L.append("  ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：")
     L.append("     FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。")
@@ -1075,14 +1607,25 @@ def main():
     L.append("  ③ E-0022/E-0234 GL 枚举标名错一位：0x1200=GL_AMBIENT（旧标 Diffuse）、0x1201=GL_DIFFUSE（旧标")
     L.append("     Specular）、0x1208/0x1209=LINEAR/QUADRATIC_ATTENUATION（旧标 Constant/Linear）。")
     L.append("  ④ E-0235 scene_lights 注记「写回 [+0x28]（截断 int）」「[1]==0 支=恒强度 I=intensity」勘正：")
-    L.append("     [+0x28] 为 f32 权重（movss），方向光支=强度+环境强度；n=min(灯数−1, 上限设置)。")
+    L.append("     [+0x28] 为 f32 权重（movss），方向光支=强度+环境强度；n=min(cap, 堆计数−1)＝min(上限, 入堆灯数)（R 段勘正）。")
     L.append("  适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。")
     L.append("  ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，")
     L.append("     见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。")
-    L.append("  未决（v4）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归")
-    L.append("    写码窗互证；②′场景灯（CLight）在菜单相的使能与参数——Q 段冲突未闭，**写码刀阻塞**；③灯色超 1 时驱动是否钳制")
-    L.append("    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；⑥菜单相雾参数的实际效果（门=位∧NoFog==0）。")
-    L.append("    处置：①公式闭→①′收口（枢轴恒零）余①″；④销案→④′闭（格式恒 2）；⑤闭。")
+    L.append("  ⑥ 本档 v1 事实④与消费契约 2「上传 min(候选数−1, 上限) 盏」勘正（v5 R 段）：堆下标 0 为占位槽，稳态 n=min(上限, 候选数)；")
+    L.append("     运行期互证＝五盏 Omni 全上传（U 段）。")
+    L.append("  ⑦ E-0022/E-0234 雾字段标名勘误：+0x378→glFogf(0xB63 GL_FOG_START)、+0x37c→0xB64 GL_FOG_END、+0x380→0xB62 GL_FOG_DENSITY")
+    L.append("     （E-0056 已挂起重读；E-0234 体序标「density→end→start」与产品 render/device/submitband.rs FogParamsE0234 字段名同沿旧标，")
+    L.append("     写码窗消费前须正名——GL 发射数值本身无误）。")
+    L.append("  ⑧ E-0303 运行期注记「fog 20000/604/0 残留参数、雾不生效」读于 UI 象限（记录 0x1f＝雾关），其 20000.0＝DefaultZFog.Start；")
+    L.append("     主菜单模型批（记录 0x0/0x10）雾开且参数＝MenuZFog 第 2 组（U/T 段）。")
+    L.append("  ⑨ 本档 v4 Q 段把 FUN_6f1911a0/FUN_6f191560 读作「CLight 的环境块施加」有误：两体属场景雾类 CFog（RTTI），")
+    L.append("     FUN_6f0e3370→FUN_6f0e50f0 是雾读取器（现场保存）而非环境块写入（T 段）。")
+    L.append("  未决（v5）：②′场景灯在菜单相的使能——**闭**（U 段：<0> 禁用）；⑥菜单相雾——**闭**（数据 T 段＋发射 S 段＋运行期 U 段）；")
+    L.append("    ①″世界原点与槽序——**收口**（灯位＝枢轴、全量上传、求和与序无关）；余：③灯色超 1 时驱动是否钳制（glLight 参考页=不钳制；")
+    L.append("    逐顶点色钳制属 GL 语义面）；⑩雾因子按片段还是按顶点求＝驱动相关（引擎不调 glHint，GL 缺省 DONT_CARE）；")
+    L.append("    ⑪进菜单瞬态：装载器尾段按键表建过渡（FUN_6f186590，[0x6fbe548c] 分支 2 键/1 键）——稳态之外的渐变未取；")
+    L.append("    ⑫槽带条目 +0x04 逐层写方（记录 0x10＝关剔除面的来源）未逐（E-0303 增补沿留）。")
+    L.append("    处置：①公式闭→①′收口（枢轴恒零）→①″收口；④销案→④′闭（格式恒 2）；⑤闭；②′⑥闭。")
 
     L.append("")
     L.append("K. 断言清单（%d 条）" % len(asserts))

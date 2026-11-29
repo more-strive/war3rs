@@ -81,3 +81,16 @@
 - 未决（现行，阻塞级）：②′场景灯在菜单相的使能与参数；沿留①″③⑥。
 - 实现范围：无（零 `crates/` 改动）。登记面：`e0304.md` 增补三；`docs/EVIDENCE.md` E-0304 行 token；`docs/TRACKS.md` 三处（可写刀改「阻塞」、下一取证窗）；台账第 66 节续作三；本记录。
 - 验证结果：解析脚本 v4 `asserts 476/476 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66d.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。临时提取的 FDF 与模型档均已删。
+
+## 续作四（2026-11-29，用户令「继续」——取证窗：运行期只读探针＋雾设备面＋数据源；场景灯冲突闭、写码刀阻塞解除，零行为代码）
+
+- 目标：闭 E-0304 增补三的阻塞项（菜单相场景灯使能与参数）并补雾面。
+- 证据 ID：E-0304 增补四（事实㉓–㉘、契约 v4）；引用 E-0022／E-0056／E-0096／E-0234／E-0303。
+- 资源/依赖：Game.dll 基准哈希（脚本逐跑断言）；`War3x.mpq!UI\Glues\MainMenu\MainMenu3d_exp\MainMenu3d_exp.mdx` 与 `War3Patch.mpq!UI\MiscData.txt` 经 `w3cli mpq extract` 临时提取（用后已删、不入库）；**本机原版运行三跑**（AGENTS 2026-11-13 15:58 口径：窗口模式＋离屏巡视＋只读原语＋外部 taskkill；探针源码留外部工作区不入仓）。
+- 运行期经过（如实）：跑 1（pid 42156）探针脚本命名冲突在首次巡视内崩溃且位于 try/finally 之前 ⇒ 自动收进程未执行，窗口可能短暂在屏，由我方外部 taskkill 收进程；跑 2（pid 32344）读数整读跨页失败零有效字段，且旧判据的在屏目击标志为真（计入首轮移动前位置，未记时刻，不能排除曾回屏）；跑 3（pid 42760）有效（40 样本，修正后判据全程未见在屏）。
+- 关键事实：场景缺省灯全程禁用、八槽零方向型记录；本模型五盏 Omni 全上传（堆下标 0 为占位槽——v1「候选数−1」读错）；模型批记录 0x0/0x10（光照开、雾开）；模型批雾＝线性／起 0.0／终 7000.0／色 (178,178,204)＝`UI\MiscData.txt` `[MenuZFog]` 第 2 组，UI 象限＝`[DefaultZFog]` 且雾关（第 47 轮「雾不生效」读于 UI 象限）；雾字段按 glFogf 实参定名（起/终/密，E-0022／E-0234 旧标勘误）；施加体属场景雾类 CFog（v4 读作 CLight 环境块有误）；灯位置按视图矩阵入眼空间。
+- 契约 v4 改订（e0304.md 增补四）：五灯全参与；受光层逐顶点光照且 **alpha 同受光照**（v3「alpha＝趟色 A」勘正）；Unshaded 仅 EMISSION；雾在线性 0→7000 混 RGB（光照钳位后→纹理→雾→混合）；产品前置＝`FogParamsE0234` 字段名正名；验收输入/预期已列（单元数值例＋首帧同口径读数）。
+- 未决（现行，不阻刀）：③灯色超 1 的驱动行为；⑩雾因子逐片元/逐顶点（驱动相关）；⑪进菜单瞬态过渡；⑫槽带条目逐层写方（记录 0x10 来源）。
+- 实现范围：无（纯取证，零 `crates/` 改动）。登记面：`evidence/parsers/e0304_model_light_chain_extract.py` v5（R–U 段）；摘要重生成；`evidence/experiments/e0304-rt-menu-lights-fog.md`＋探针 JSON（gz）；`e0304.md` 增补四与行内勘正标记；`docs/EVIDENCE.md` 四行（E-0304 状态→部分证据→契约闭合；E-0022／E-0234／E-0303 勘误 token）；`docs/TRACKS.md` 四处；`e0022.md`／`e0234.md`／`e0303.md` 尾勘误补注；台账第 66 节续作四；本记录。
+- 验证结果：解析脚本 v5 `asserts 812/812 PASS`（`--summary` 双跑 sha256 同值；不带可选输入 783/783）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66f.log`；末次门禁前仅余文档改动——README 一句、契约 GL 规范出处、工厂调用站补钉后的哈希回填）。零 `crates/` 改动故未跑 `build`／特性门／出包。临时提取的模型档、MiscData 与规范 PDF 均已删。
+- 下一步：写码窗「模型批光照＋雾消费刀」（契约 v4）——待用户发话再开；本地领先 origin 五笔未推送。
