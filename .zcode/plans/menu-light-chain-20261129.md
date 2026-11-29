@@ -115,3 +115,40 @@
 - 验证结果：`evidence_index_format` 5 passed／0 failed（纯文档改动未跑全量门禁）；窗口路径驱动三跑如实记于台账（首跑类名失配致预览窗口在屏约 90 秒后收进程）。
 - 远端状态：`origin/main` 现为 `f94fc02f`（前六笔已在远端——非本窗推送）；续作五「六笔未推送」一句自此作废；本续作登记提交本地领先一笔未推送（用户未令推送）。
 - 下一步：待用户给原版选项页参考截图（或澄清所指屏／按钮对）后做确定性读数对拍；不凭观感调位。下一取证窗候选＝未决⑥。
+
+## 续作七（2026-11-29，用户截图定址——写码刀「主菜单 RealmSelect 子面初始化隐藏＋case 0xe/0xf 显隐」；第 68 节）
+
+- 任务：用户发来产品主菜单截图——所指「取消和确认的按钮往左偏移」＝主菜单**左侧中部**两枚「取消／确定」，不是上一轮核的选项页那一对。按产品命中表定址＝主菜单帧树 `RealmSelectCancelButton [35,383,114,406]`／`RealmSelectOKButton [215,383,294,406]`（战网「区域选择」子树）。续作六对选项页 OK／Cancel 的核查结论（与 FDF 逐值一致）不变，但「未复现」一句作废：偏移对象是这对。
+- 目标哈希：`Game.dll` sha256 `e04d1716…b09d0c3a`／`War3.exe` `487622df…e5e0f2`（开工核，逐位符）。
+- 证据 ID（全部在库，零新 REA job）：E-0166（槽55 `FUN_6f2be270` 汇编 raw `out-20261112014252-e166a-bind55-fields-253c.json`）、E-0177（显隐极性定案）、E-0114（case 0xe/0xf/0x17/0x18 表）、E-0273 事实②（realm 模式体）、E-0270（入场布防机制）；字节锚＝零桥直读基准盘面（capstone）。
+- 根因：原版主菜单初始化体对 `RealmSelect`（+0x220）做 `SetAlpha(0,0)`＋槽52（＝隐藏），产品从未消费这一步（menuflow 档头「RealmSelect 子面」列为结构化沿留；E-0166 当年把槽52 读作「显示」——早于 E-0177 极性定案）⇒ 子树自早期版本起常驻主菜单。
+
+**证据契约（落码前预登记）**
+
+1. 槽55 `FUN_6f2be270`：`0x6f2be5d3 MOV ECX,"RealmSelect"`→查名→`0x6f2be5fb MOV [EBX+0x220],ESI`→`flags|=(+0x10|2)`→`0x6f2be614 CALL FUN_6f09ca50(0,0)`〔ECX=[+0x220]〕→`0x6f2be621 CALL [EAX+0xd0]`〔ECX=[+0x220]〕。字节 `0x6f2be601..0x6f2be627`＝`6a 00 6a 00 8b 41 10 83 c8 02 09 41 0c 8b 8b 20 02 00 00 e8 37 e4 dd ff 8b 8b 20 02 00 00 8b 01 ff 90 d0 00 00 00`。
+2. 极性：E-0177 定案 `vt+0xd4（槽53）=显示、vt+0xd0（槽52）=隐藏`（产品单一源 `glue::gameover::frame_vt`）。
+3. 槽3 `FUN_6f2d2410`（跳转表 `0x6f2d27a4`）：case 0xe→`0x6f2d2499`（`LEA ECX,[EDI+0x4b0]; CALL FUN_6f2c6450; [EAX]=1; PUSH 0; PUSH 0; MOV ECX,[EDI+0x220]; CALL FUN_6f09ca50; MOV ECX,[EDI+0x220]; CALL [EAX+0xd4]`@`0x6f2d24c1`＋音频 tag 0x1a）；case 0xf→`0x6f2d2504`（`FUN_6f2e5ae0([EDI+0x4b4]−1)`→`MOV ECX,[EDI+0x220]; CALL [EAX+0xd0]`@`0x6f2d251f`→`CMP [EDI+0x4ac],0; JNE 返回`，＝0 落穿 case 0x1a）。
+4. 同构对照（ControlLayer +0x21c）：槽55 同式隐藏（`CALL [EAX+0xd0]`@`0x6f2be4a6`）；case 0x17 隐藏（@`0x6f2d2482`）／case 0x18 显示（@`0x6f2d2437`）；入场槽30 `0x6f2d7be0`＝`FUN_6f30eda0(this,0)`＋时长查询＋`FUN_6f7c0480(时长,0x18,this,0)` 布防（raw `out-20261111083540-e118b-cores-jtx4.json`）。
+5. 进入条件（E-0273②＋零桥 asm）：`FUN_6f2dac00` 的门 `FUN_6f0be360(1)` 测的是 **RealmButton（+0x22c）+0x1d4 位 0**（`push 1; mov ecx,[esi+0x22c]`），非 RealmSelect 可见位；`+0x4a8==0`→`FUN_6f2c1a00`〔ECX=+0x4a0〕→存 +0x4c0→`FUN_6f2ec560(1)`；`FUN_6f2af360(1)`＝时长查询→`FUN_6f7c0480(d,0xe,this,0)` 布防＋`+0x4a8=1`；退出 `FUN_6f2af360(0)` 布防 tag 0xf。
+
+**产品承载**
+
+- RealmSelect 隐藏位＝`FrameBody::flags_c` 低 2 位（与 `show_war3_dialog` 屏隐同承载；槽9 守卫位＝绘制与 `layout_px_rects` 命中的单一门）——只置 RealmSelect 自身，后代经槽9 守卫随子树退出。
+- 装配期：屏 2 `register_screen` 后执行槽55 初始化隐藏；每次切入屏 2 重走（原版主菜单屏按需构造、槽55 每构造执行一次；产品单趟构建⇒重进对接，同 `enter_options_controls` 口径）。
+- 运行期：case 0xe→显示 RealmSelect；case 0xf→隐藏 RealmSelect（栈 resize／+0x4ac 落穿沿留形状级）。
+- 不实现（沿留）：realm 模式进入链本体（case 2/0x12/0x13→`FUN_6f2ec560`→tag 0xe/0xf 定时器泵）；ControlLayer 初始隐＋入场定时 0x18 显示（产品现行＝入场即显示，稳态相同）；TFT 门对版本文字帧／Logo 的槽52（E-0166④ 旧读法「显」与 E-0177 极性相反——产品现行按显承载，待运行期读数定谳，本刀不动）。
+
+**验收输入／预期（预登记）**
+
+1. 字节锚：Game.dll sha256＝基准；上述三处站字节、跳转表四项、名字串逐位符。
+2. 模型：`visibility_for_case(0xe)=Some(true)`、`(0xf)=Some(false)`、其余 `None`；合成帧树上 `apply_slot55_init` 只置 RealmSelect 自身隐藏位，子树矩形全部退出 `layout_px_rects`。
+3. 真语料端到端：屏 2 装配后 `layout_px_rects` 无 RealmSelect 子树帧；绘制列表 quad 减少量＝RealmSelect 子树 quad 数、其余 quad 逐位不变；屏 3..15 绘制列表逐位不变；鼠标候选表屏 2 不含 RealmSelectOKButton／RealmSelectCancelButton。
+4. 分发：`dispatch_case(2,0xe,0)`→RealmSelect 可见且重走出 quad；`dispatch_case(2,0xf,0)`→隐藏。
+5. 窗口路径首帧：主菜单首帧客户域 x∈[30,370) y∈[375,415) 内两枚按钮面消失（数值定位）。
+
+**续作七 结果（回填）**
+
+- 实现范围：`crates/war3/src/glue/evtrt/realmselect.rs`（新）、`glue/evtrt.rs`、`menuflow.rs`（档头沿留清单）、`menuflow/assemble.rs`、`menuflow/runtime.rs`；测试 `tests/menu_realmselect_e0166.rs`（新）、`tests/game_client_menu.rs`（+1）。
+- 验证结果（实际输出）：定向 `menu_realmselect_e0166` 4/4、`game_client_menu` 10/10；`./war3rs.ps1 test` **EXIT=0，307 块 3109 passed／0 failed／0 ignored**（`.local/pkg-analyze-20261128/gate-test-68a.log`）；`./war3rs.ps1 build` EXIT=0；`package-milestone` 首跑 EXIT=1（对旧包失配，预期）／第二跑 EXIT=0——包 `5878bb0a…ed4acb` REPRO match。窗口路径首帧对拍（新旧包）：全帧仅 10,162 像素变化、全部在 x∈[35,366] y∈[375,415]。预登记验收第 2 条「合成帧树」改以真语料帧树执行（覆盖面相同），其余逐条如验。
+- 驾驶过程如实：窗口驱动三跑——首跑按窗口类名「winit window」定位失配（本库 winit 0.30.13 类名＝`Window Class`）致预览窗口在屏约 90 秒后收进程；二跑误选 winit 辅助消息窗（18×18）；三跑起按 800×600 客户域筛窗成功。自产预览程序，非 War3.exe。
+- 未决（现行）：E-0166 未决⑦（版本帧／Logo TFT 门槽52 极性，需运行期读数）；realm 模式进入链本体；ControlLayer 初始隐＋入场定时 0x18。

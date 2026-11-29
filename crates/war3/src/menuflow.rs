@@ -54,7 +54,12 @@
 //!   （E-0270 未决①——入场直达布防承载）/LAN 门 FUN_6f840080 语义（未决③
 //!   ——`LanGate::Failed` 承载声明）/case1 BN 运行期（P3）。
 //! - Options 控件初值↔偏好读入的控件态 init 面（ok_values 注入路径）。
-//! - Credits 页（非 24 屏族）/RealmSelect 子面/版本文字代码建帧（E-0166④）。
+//! - Credits 页（非 24 屏族）/版本文字代码建帧（E-0166④）。
+//! - ~~RealmSelect 子面常驻~~——**2026-11-29 初始化隐藏已落**（E-0166 槽55 汇编×
+//!   E-0177 极性：RealmSelect 构造即隐藏，[`glue::evtrt::realmselect`]；显示／
+//!   隐藏随 case 0xe/0xf）。沿留：realm 模式进入链本体（case 2/0x12/0x13→
+//!   `FUN_6f2ec560`→tag 0xe/0xf 定时器泵）；ControlLayer 初始隐＋入场定时 0x18
+//!   显示（现行＝入场即显示，稳态相同）。
 
 pub mod assemble;
 pub mod mouse;

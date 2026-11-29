@@ -290,6 +290,55 @@ fn menu_bn_gate_disables_buttons() {
     );
 }
 
+/// 主菜单 RealmSelect 子面初始化隐藏（E-0166 槽55 汇编×E-0177 显隐极性消费；
+/// 第 68 节——用户截图「主菜单左中部『取消／确定』常驻」）：装配期
+/// `MM-REALM-SELECT-HIDDEN` 结构化行＋候选表不含两钮＋原两钮面位置
+/// （OK [215,383,294,406]／Cancel [35,383,114,406]）悬停不入域、点击＝无
+/// 注册控件命中（原版 `RealmSelect` 构造尾 `SetAlpha(0,0)`＋槽52 隐藏）。
+#[test]
+fn menu_realm_select_hidden_at_build() {
+    if !install_ready() {
+        println!("SKIP menu_realm_select_hidden: corpus missing ({CORPUS})");
+        return;
+    }
+    let script = "@3:move:254:394;@5:mouse:l:down:254:394;@6:mouse:l:up:254:394;@8:move:74:394;@10:mouse:l:down:74:394;@11:mouse:l:up:74:394;@13:move:400:300";
+    let (code, out) = run_menu(&["--input-script", script]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    let line = out
+        .lines()
+        .find(|l| l.starts_with("MM-REALM-SELECT-HIDDEN"))
+        .expect("MM-REALM-SELECT-HIDDEN 结构化行缺席（E-0166 槽55 构造尾隐藏）");
+    assert!(
+        line.contains("frame=RealmSelect subtree=18 changed=true"),
+        "RealmSelect 子树 18 帧构造即隐藏：{line}"
+    );
+    assert!(
+        !out.contains("MOUSE-CANDIDATES screen=2 name=RealmSelect"),
+        "候选表不含 RealmSelectOKButton／RealmSelectCancelButton"
+    );
+    for former in [("254", "394"), ("74", "394")] {
+        assert!(
+            out.contains(&format!(
+                "MOUSE-HIT-MISS screen=2 press=({}, {}) reason=no-registered-control-at-point",
+                former.0, former.1
+            )),
+            "原钮面位置 ({}, {}) 点击＝无注册控件命中",
+            former.0,
+            former.1
+        );
+    }
+    assert!(
+        !out.contains("frame=RealmSelectOKButton")
+            && !out.contains("frame=RealmSelectCancelButton"),
+        "两钮不入悬停／按压域"
+    );
+    assert!(
+        !out.contains("MOUSE-CLICK-FIRED screen=2 case=0x12")
+            && !out.contains("MOUSE-CLICK-FIRED screen=2 case=0x13"),
+        "case 0x12／0x13 不被坐标点击触发"
+    );
+}
+
 /// 悬停/按压三态面（E-0275⑤ 消费·w30 刀7）：MM 屏悬停 SinglePlayerButton
 /// →MOUSE-HOVER-ENTER/LEAVE 行+refresh 重走（结构化）；按压态行。
 #[test]

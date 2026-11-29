@@ -608,6 +608,14 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             // （`ok_values` 单一源，OK/Cancel/回滚读同源）。
             apply_options_init_at_build(&mut rt);
         }
+        if i == 2 {
+            // E-0166 槽55（CMainMenu 装配尾）＋E-0177 极性：RealmSelect 子面构造
+            // 即隐藏（`FUN_6f09ca50(0,0)`＋槽52）——显示只随 case 0xe（E-0114）。
+            if let Err(e) = apply_main_menu_init_at_build(&mut rt) {
+                println!("BLOCKED stage=runtime detail=main-menu-init({e:?})");
+                return Err(super::EXIT_INSTALL_ROOT);
+            }
+        }
         let mut slot = ScreenVisual {
             tree,
             root: FrameId(root),
@@ -1035,6 +1043,35 @@ fn assemble_logo_sprite(
 /// 归屏内事件泵——沿留注记非静默。
 fn apply_options_init_at_build(rt: &mut crate::glue::evtrt::EventRuntime) {
     apply_options_init_tagged(rt, "OPTIONS-PREFS-INIT");
+}
+
+/// CMainMenu 槽55 初始化隐藏（[`crate::glue::evtrt::realmselect`]）：RealmSelect
+/// 子面构造即隐藏（E-0166 汇编 `0x6f2be614/0x6f2be621`×E-0177 极性）。
+///
+/// 返回 `Err`＝帧缺席（原版此处无空指针门——装配面结构化拒绝不静默）。
+fn apply_main_menu_init_at_build(
+    rt: &mut crate::glue::evtrt::EventRuntime,
+) -> Result<(), crate::glue::evtrt::realmselect::RealmSelectError> {
+    let changed = crate::glue::evtrt::realmselect::apply_slot55_init(&mut rt.mgr.arena)?;
+    let subtree = crate::glue::evtrt::realmselect::subtree_size(&rt.mgr.arena)?;
+    println!(
+        "MM-REALM-SELECT-HIDDEN frame={} subtree={subtree} changed={changed} (E-0166 槽55 SetAlpha(0,0)＋槽52；E-0177 极性 vt+0xd0=隐；显示仅 case 0xe／隐藏 case 0xf＝E-0114)",
+        crate::glue::evtrt::realmselect::REALM_SELECT_FRAME
+    );
+    Ok(())
+}
+
+/// 重进主菜单的初始化重走（同 [`reapply_options_init`] 口径——原版主菜单屏
+/// 按需构造、槽55 每构造执行一次；单趟构建 ⇒ 切入 screen 2 时重走）。返回
+/// 可见性是否变化（变化才需 refresh）。
+pub(super) fn reapply_main_menu_init(rt: &mut crate::glue::evtrt::EventRuntime) -> bool {
+    match crate::glue::evtrt::realmselect::apply_slot55_init(&mut rt.mgr.arena) {
+        Ok(changed) => changed,
+        Err(e) => {
+            println!("MM-REALM-SELECT-INIT-ERROR detail={e:?} (RealmSelect 帧缺席——结构化行)");
+            false
+        }
+    }
 }
 
 /// 重进 Options 的初值重走（2026-11-19 设置交互窗；未决⑤ 对接口径——

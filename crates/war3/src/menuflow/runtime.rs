@@ -307,6 +307,11 @@ impl MenuRuntime {
                 if target == 3 {
                     self.enter_options_controls(path);
                 }
+                // 主菜单重进对接（E-0166 槽55×E-0177：原版主菜单屏按需构造、
+                // RealmSelect 子面构造即隐藏；单趟构建 ⇒ 每次切入屏 2 重走）。
+                if target == 2 && super::assemble::reapply_main_menu_init(&mut self.rt) {
+                    self.refresh();
+                }
                 if target == 1 {
                     self.enter_loading_screen();
                 }

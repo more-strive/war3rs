@@ -65,6 +65,8 @@ pub use optsedit::*;
 
 pub mod targets;
 
+pub mod realmselect;
+
 // ─────────────────────────
 // 屏运行时（控件集 + 观察者表）
 // ─────────────────────────
@@ -131,6 +133,14 @@ pub enum ActionEvent {
     Fired(evtchain::FireCall),
     /// 屏槽3 case 分发（载荷=case 号；E-0101 事实③）。
     Dispatched { screen: u8, case: u32 },
+    /// 命名帧显隐（CFrame 槽53 显／槽52 隐落 arena `flags_c` 低 2 位；
+    /// E-0177 极性——消费面＝[`realmselect`]）。
+    FrameVisibility {
+        screen: u8,
+        frame: String,
+        visible: bool,
+        site_va: u32,
+    },
     /// SetScreen 切换完成。
     ScreenSwitched { from: Option<u8>, to: u8 },
     /// 延迟切屏写（MainMenu case0/4/0x16/0x1c → FUN_6f2e4470 形）。
@@ -831,6 +841,44 @@ impl EventRuntime {
                     value: 8,
                 });
                 let _ = self.mgr.request_delayed_main_menu(8);
+            }
+            // RealmSelect 子面显隐（E-0114 case 0xe/0xf 内联块＋E-0166 槽55 初始
+            // 隐——[`crate::glue::evtrt::realmselect`]）：0xe＝`[EDI+0x220]` 槽53
+            // 显示＋音频描述符 tag 0x1a；0xf＝对话框栈容器 resize
+            // （`FUN_6f2e5ae0(+0x4b4−1)`，形状级）＋槽52 隐藏＋`+0x4ac==0` 落穿
+            // case 0x1a（沿留）。
+            0x0e | 0x0f => {
+                let visible = case == 0x0e;
+                match self.realm_select_visibility(case) {
+                    Ok(Some(_)) => {}
+                    Ok(None) => unreachable!("0x0e/0x0f 恒有可见性"),
+                    Err(_) => {
+                        self.log.push(ActionEvent::Recorded {
+                            screen: 2,
+                            case,
+                            handler_va: if visible {
+                                realmselect::realm_va::SHOW_CALL_SITE
+                            } else {
+                                realmselect::realm_va::HIDE_CALL_SITE
+                            },
+                            note: "RealmSelect 帧缺席（结构化拒绝；槽53/槽52 调用未执行）",
+                        });
+                        return;
+                    }
+                }
+                if visible {
+                    self.log.push(ActionEvent::AudioCall {
+                        va: realmselect::realm_va::ENTER_DESC_VA,
+                        arg: 0x1a,
+                    });
+                } else {
+                    self.log.push(ActionEvent::Recorded {
+                        screen: 2,
+                        case,
+                        handler_va: 0x6f2e_5ae0,
+                        note: "对话框栈容器 resize(+0x4b4−1)＋+0x4ac==0 落穿 case 0x1a（形状级沿留；槽52 隐藏已执行）",
+                    });
+                }
             }
             // 观看最近回放（E-0277① 定谳：FUN_6f2da7f0 门序链——
             // Ordinal_503 "Replay\LastReplay.w3g"→FUN_6f30eab0 门→双门→
