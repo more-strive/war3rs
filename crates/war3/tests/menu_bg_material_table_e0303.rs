@@ -306,19 +306,21 @@ fn menu_bg_material_table_anchor() {
         let i = mesh.part_geoset.iter().position(|&id| id == gid).unwrap();
         mesh.parts[i].menu_material
     };
-    for (gid, alpha, flags) in [
-        (6, 183, 10),
-        (7, 58, 10),
-        (8, 89, 26),
-        (12, 140, 10),
-        (13, 99, 10),
+    // E-0304 契约 4 追加面：层 shading bit0（Unshaded）——gs6(0xa1)/gs7(0x21)/gs12/gs13(0x21) 为真，gs8(0x10) 否。
+    for (gid, alpha, flags, unshaded) in [
+        (6, 183, 10, true),
+        (7, 58, 10, true),
+        (8, 89, 26, false),
+        (12, 140, 10, true),
+        (13, 99, 10, true),
     ] {
         assert_eq!(
             actual(gid),
             MenuMaterial {
                 blend_mode: 3,
                 layer_alpha: alpha,
-                render_flags: flags
+                render_flags: flags,
+                unshaded
             },
             "gs{gid}"
         );
@@ -329,7 +331,8 @@ fn menu_bg_material_table_anchor() {
             MenuMaterial {
                 blend_mode: 1,
                 layer_alpha: 255,
-                render_flags: flags
+                render_flags: flags,
+                unshaded: false
             },
             "gs{gid}"
         );

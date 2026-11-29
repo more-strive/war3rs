@@ -288,6 +288,46 @@ fn open_patch_resolver(base: &Path) -> PatchResolver {
     PatchResolver { flow }
 }
 
+/// E-0304 增补四契约 5：背景模型批场景雾——`UI\MiscData.txt`（链读＝补丁档覆盖序）节 `MenuZFog` 的第
+/// [`SPRITE_LAYER_VERSION`] 组（引擎装载器 `FUN_6f2c2d10` 逐键读元组第 `[0x6fb592f0]` 项；本安装＝
+/// 线性·起 0·终 7000·密 1·色 (178,178,204)，运行期读数逐字段相等）。档缺席／节缺席／组越界＝`None`
+/// （如实承载：有灯无雾）并落诊断行。
+fn load_menu_fog(
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> Option<crate::render::model_shading::SceneFog> {
+    let path = "UI\\MiscData.txt";
+    let fog = match chain_read(chain, gamedir, path) {
+        Ok(bytes) => {
+            match crate::render::model_shading::SceneFog::from_miscdata(
+                &bytes,
+                "MenuZFog",
+                SPRITE_LAYER_VERSION as usize,
+            ) {
+                Ok(fog) => {
+                    println!(
+                        "MODEL3D-BG-FOG ok path={path} section=MenuZFog index={SPRITE_LAYER_VERSION} mode={} start={} end={} density={} color=({},{},{})",
+                        fog.mode, fog.start, fog.end, fog.density,
+                        (fog.color[0] * 255.0).round() as u32,
+                        (fog.color[1] * 255.0).round() as u32,
+                        (fog.color[2] * 255.0).round() as u32
+                    );
+                    Some(fog)
+                }
+                Err(e) => {
+                    println!("MODEL3D-BG-FOG-PENDING reason=parse detail={e} (有灯无雾)");
+                    None
+                }
+            }
+        }
+        Err(e) => {
+            println!("MODEL3D-BG-FOG-PENDING reason=chain-read path={path} detail={e} (有灯无雾)");
+            None
+        }
+    };
+    fog
+}
+
 /// 模型装配公共路（Background/角层同源——mesh+纹理解码+骨架+组链；
 /// 2026-11-19 装配消费刀：自 Background 段抽出，角层 TopLeft/TopRight
 /// 复用同路）。
@@ -690,6 +730,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         font,
         model_bg: None,
         model_mesh: None,
+        model_fog: None,
         model_textures: Vec::new(),
         model_skeleton: None,
         model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
@@ -795,6 +836,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         menu.model_vertex_nodes = model_vertex_nodes;
         menu.model_textures = model_textures;
         menu.model_mesh = Some(mesh);
+        // E-0304 增补四契约 5：背景模型批场景雾＝`UI\MiscData.txt` `[MenuZFog]` 第 SPRITE_LAYER_VERSION 组
+        // （引擎装载器 FUN_6f2c2d10 读元组第 [0x6fb592f0] 项——同源全局量，见 `assemble_logo_sprite` 注）。
+        menu.model_fog = load_menu_fog(&mut menu.chain, &menu.gamedir);
     }
     if model_bg.is_some() {
         menu.model_bg = model_bg;

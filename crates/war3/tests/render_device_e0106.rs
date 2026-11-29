@@ -741,29 +741,47 @@ fn fog_domain_deep_read() {
     assert_eq!(fog_mode_e0234(0), Ok(0x2601));
     assert_eq!(fog_mode_e0234(2), Ok(0x801));
     assert_eq!(fog_mode_e0234(3), Err(3), "域外（邻表渗入）不猜");
-    // 逐字段脏检查：全同=零发射；单字段变=单发射（序=mode→density→end→
-    // start→color——eac20 体序）。
+    // 逐字段脏检查：全同=零发射；单字段变=单发射（序=mode→start→end→
+    // density→color——eac20 体序；字段名按 glFogf pname 勘正＝E-0304 增补四）。
     let sh = FogParamsE0234 {
         mode: 0,
-        density: 0.1,
-        start: 10.0,
+        start: 0.1,
         end: 100.0,
+        density: 10.0,
         color: [255, 0, 0, 128],
     };
     assert!(fog_calls_e0234(&sh, &sh).is_empty(), "全同零发射");
     let mut st = sh;
     st.mode = 1;
-    st.density = 0.2;
+    st.start = 0.2;
     st.color = [200, 0, 0, 128];
     let calls = fog_calls_e0234(&st, &sh);
     assert_eq!(
         calls,
         vec![
             FogCallE0234::Mode(0x800),
-            FogCallE0234::Density(0.2),
+            FogCallE0234::Start(0.2),
             FogCallE0234::Color([200.0 * 0.003_921_569, 0.0, 0.0, 128.0 * 0.003_921_569]),
         ],
-        "变字段按体序发射（end/start 未变不发射）"
+        "变字段按体序发射（end/density 未变不发射）"
+    );
+    // 全字段变：体序 mode→start→end→density→color。
+    let mut all = sh;
+    all.mode = 2;
+    all.start = 1.0;
+    all.end = 7000.0;
+    all.density = 1.0;
+    all.color = [0, 0, 0, 0];
+    assert_eq!(
+        fog_calls_e0234(&all, &sh),
+        vec![
+            FogCallE0234::Mode(0x801),
+            FogCallE0234::Start(1.0),
+            FogCallE0234::End(7000.0),
+            FogCallE0234::Density(1.0),
+            FogCallE0234::Color([0.0; 4]),
+        ],
+        "主菜单雾读数（起 0 终 7000 密 1）的发射序"
     );
     // 模式越界=该字段跳过（其余照常）。
     let mut bad = sh;

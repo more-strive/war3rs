@@ -36,14 +36,31 @@
 //!   帧字节和逐部件渲染态。层 alpha 和 KGAO 可见度字节独立调制纹理 alpha，
 //!   不写色基 alpha；E-0234 的 alpha 测试取调制后的值。此链只由菜单构造器启用；
 //!   对局渲染沿用原承载。
+//! - **菜单模型批光照＋雾（E-0304 增补四契约 v4，2026-11-29）**：顶点流
+//!   `{pos3,uv2,light4}`——`light`＝逐顶点灯项（引擎灯值域、选灯稳态
+//!   `min(上限,候选)`、`att=1/(1+0.0005·d²)`，见 [`crate::render::model_shading`]；
+//!   法线 NRMS 经调色板线性臂 CPU 蒙皮）；片元＝灯项×趟色（Unshaded 仅
+//!   EMISSION）含 alpha 钳 [0,1]→纹理 MODULATE→雾只混 RGB→alpha 测试/混合。
+//!   逐部件旗（记录 bit0 光照／bit1 雾）与雾五字段（`UI\MiscData.txt`
+//!   `[MenuZFog]`）由 [`Model3dRenderer::set_scene_shading`] 交入——**只给主菜单
+//!   背景渲染器开启**（角层带路径与对局实体路径未证，维持现行承载）。
 //!
 //! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
-//! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）。
+//! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）；E-0304
+//! 事实㉓–㉘（光照／雾）。
 
 use std::borrow::Cow;
 
 use crate::model::{Camera, MdlxModel};
+use crate::render::model_shading::{
+    select_lights_e0304, vertex_light_e0304, EngineLight, SceneFog, ShadeLight, LIGHT_CAP_E0304,
+};
 use crate::render::wgpu;
+
+/// 顶点步长（字节）：`{pos3,uv2,light4}`＝9×f32。
+const VERTEX_STRIDE: u64 = 36;
+/// 档 uniform 有效负载（字节）：MVP 64＋tone 双 float＋alpha_ref＋垫（80）＋雾四元（16）＋雾色四元（16）。
+const UNIFORM_BYTES: usize = 112;
 
 /// 网格部件（一 geoset 一部件；索引区间进共享索引缓冲；纹理槽 None=灰阶）。
 pub struct MeshPart {
@@ -61,6 +78,9 @@ pub struct MenuMaterial {
     pub blend_mode: u32,
     pub layer_alpha: u8,
     pub render_flags: u32,
+    /// 层 shading bit0（Unshaded）：引擎几何集绘制站按此走 `EMISSION=趟色、A&D=(0,0,0,趟色A)`
+    /// （E-0304 契约 4；`FUN_6f13a5e0@0x6f13a65b` 的层旗 `&1` 测试）。
+    pub unshaded: bool,
 }
 
 impl MenuMaterial {
@@ -84,6 +104,7 @@ impl MenuMaterial {
             blend_mode,
             layer_alpha: crate::render::geoset_anim::quantize_byte(alpha),
             render_flags,
+            unshaded: shading & 0x1 != 0,
         }
     }
 }
@@ -214,6 +235,12 @@ pub struct ModelMesh {
     /// 有效纹理号／UV 纹理矩阵的采样源，翻页候选贴图已登记进 `texture_paths`）。
     /// 仅 [`ModelMesh::build_menu`] 建内容；[`ModelMesh::build`]（对局实体／审计）＝空表。
     pub layer_anim: crate::render::layer_anim::LayerAnimTable,
+    /// 逐顶点法线 NRMS（与 `vertices` 同序；几何集无 NRMS＝零向量如实承载）——E-0304 契约 3 的逐顶点
+    /// 光照输入（GL 缺省不归一化，语料须自带单位法线）。
+    pub normals: Vec<[f32; 3]>,
+    /// 模型 LITE 灯表（E-0304 事实⑧㉘）——仅 [`ModelMesh::build_menu`] 建内容（菜单背景渲染器经
+    /// [`Model3dRenderer::set_scene_shading`] 消费）；[`ModelMesh::build`]（对局实体／审计）＝空表。
+    pub lights: Vec<ShadeLight>,
 }
 
 impl ModelMesh {
@@ -241,6 +268,7 @@ impl ModelMesh {
         let mut part_geoset: Vec<u32> = Vec::new();
         let mut part_vertex_range: Vec<(usize, usize)> = Vec::new();
         let mut part_layers: Vec<Option<&crate::model::MaterialLayer>> = Vec::new();
+        let mut normals: Vec<[f32; 3]> = Vec::new();
         for (gs_index, gs) in model.geosets.iter().enumerate() {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
@@ -271,6 +299,7 @@ impl ModelMesh {
             for (i, p) in gs.positions.iter().enumerate() {
                 let t = uv.and_then(|s| s.get(i)).copied().unwrap_or([0.0, 0.0]);
                 vertices.push([p[0], p[1], p[2], t[0], t[1]]);
+                normals.push(gs.normals.get(i).copied().unwrap_or([0.0; 3]));
             }
             part_vertex_range.push((vstart, vertices.len()));
             // 段表（E-0285 定谳链单一源：PTYP→mode 映射+模合并+G1/G2 不变式
@@ -347,6 +376,7 @@ impl ModelMesh {
         };
         Self {
             vertices,
+            normals,
             indices,
             parts,
             texture_paths,
@@ -356,6 +386,12 @@ impl ModelMesh {
             part_geoset,
             part_vertex_range,
             layer_anim,
+            // E-0304：灯表只接菜单构造（对局实体路径的光照面未证）。
+            lights: if with_layer_anim {
+                ShadeLight::from_model(model)
+            } else {
+                Vec::new()
+            },
         }
     }
 }
@@ -687,11 +723,19 @@ struct Uniforms {
     // 混合档管线 ref=ALPHA_REF[档]/255；不透明管线=-1.0 恒过）。
     alpha_ref: f32,
     _pad: f32,
+    // E-0304 契约 5：雾＝x 起点／y 终点／z 密度／w 模式（0 线性·1 EXP·2 EXP2）。
+    fog: vec4f,
+    fog_color: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
 // rgb=色基 RGB；w=层 alpha × KGAO 的帧字节调制量，非色基 alpha。
-@group(0) @binding(3) var<uniform> modulation: vec4f;
+// flags：x=Unshaded（EMISSION=趟色）、y=光照开（记录 bit0 清）、z=雾开（记录 bit1 清）——E-0304。
+struct PartMat {
+    modulation: vec4f,
+    flags: vec4f,
+};
+@group(0) @binding(3) var<uniform> part: PartMat;
 @group(0) @binding(1) var tex: texture_2d<f32>;
 @group(0) @binding(2) var samp: sampler;
 
@@ -699,27 +743,53 @@ struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) depth: f32,
     @location(1) uv: vec2f,
+    // E-0304 契约 3：逐顶点灯项（rgb=漫反射和，a=alpha 路）；GL_SMOOTH 语义＝随其他顶点数据插值。
+    @location(2) light: vec4f,
 };
 
 @vertex
-fn vs(@location(0) position: vec3f, @location(1) uv: vec2f) -> VsOut {
+fn vs(@location(0) position: vec3f, @location(1) uv: vec2f, @location(2) light: vec4f) -> VsOut {
     var out: VsOut;
     let clip = u.mvp * vec4f(position, 1.0);
     out.pos = clip;
     out.depth = clip.w;
     out.uv = uv;
+    out.light = light;
     return out;
 }
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
+    // E-0304 契约 3/4（GL 1.2.1 §2.13.1/§2.13.7）：灯项×材质 A&D（＝趟色）后含 alpha 钳 [0,1]；
+    // Unshaded 层仅 EMISSION=趟色（A&D=(0,0,0,趟色A) 无灯项）；光照关（记录 bit0 置）＝灯项恒等（现行承载）。
+    var lv = in.light;
+    if (part.flags.y < 0.5) {
+        lv = vec4f(1.0);
+    }
+    let lit = clamp(mix(lv * part.modulation, part.modulation, part.flags.x), vec4f(0.0), vec4f(1.0));
+    // 纹理 MODULATE（再钳 [0,1]）。
     let texel = textureSample(tex, samp, in.uv);
+    var rgb = clamp(texel.rgb * lit.rgb, vec3f(0.0), vec3f(1.0));
+    let alpha = clamp(texel.a * lit.a, 0.0, 1.0);
+    // E-0304 契约 5（GL 1.2.1 §3.10）：雾混 post-texturing 色、只改 RGB；z=片元视空间深度（clip.w）。
+    if (part.flags.z > 0.5) {
+        var f: f32;
+        if (u.fog.w < 0.5) {
+            f = (u.fog.y - in.depth) / (u.fog.y - u.fog.x);
+        } else if (u.fog.w < 1.5) {
+            f = exp(-u.fog.z * in.depth);
+        } else {
+            let d = u.fog.z * in.depth;
+            f = exp(-d * d);
+        }
+        f = clamp(f, 0.0, 1.0);
+        rgb = f * rgb + (1.0 - f) * u.fog_color.rgb;
+    }
     // E-0303 契约7 / E-0274③：调制先于 E-0234 的 GL_GREATER 门与混合。
-    let alpha = texel.a * modulation.w;
     if (alpha <= u.alpha_ref) {
         discard;
     }
-    return vec4f(texel.rgb * modulation.rgb, alpha);
+    return vec4f(rgb, alpha);
 }
 "#;
 
@@ -815,12 +885,84 @@ pub struct Model3dRenderer {
     /// 构造缺省 `false`＝登记序；只给主菜单背景模型渲染器开启（运行期实证该模型走提交带；角层模型的
     /// 带路径未证、对局实体路径不走）。
     queue_bands: bool,
+    // ── E-0304 增补四契约 v4：菜单模型批光照＋雾 ──
+    /// 绑定姿态法线（与 `bind_pose` 同序）——逐顶点光照输入（经调色板线性臂蒙皮）。
+    bind_normals: Vec<[f32; 3]>,
+    /// 模型 LITE 灯表（仅菜单构造有内容；对局实体／审计构造＝空表）。
+    lights: Vec<ShadeLight>,
+    /// 逐部件菜单材质快照（旗标改写源——`set_scene_shading` 按记录位重算光照/雾门）。
+    part_mats: Vec<MenuMaterial>,
+    /// 场景着色开关：构造缺省关（现行承载）；主菜单背景渲染器经 [`Self::set_scene_shading`] 开启。
+    shading_on: bool,
+    /// 场景雾（CFog 值域＝`UI\MiscData.txt` `[MenuZFog]`；`None`＝有灯无雾）。
+    fog: Option<SceneFog>,
+    /// 当前 MVP（档 uniform 重写源——`set_view_proj`／`set_scene_shading` 同用）。
+    mvp: Mat4,
+    /// 最近一次写入顶点缓冲的逐顶点灯项（审计面：[`Self::last_vertex_lights`]）。
+    last_light: Vec<[f32; 4]>,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
 fn frame_alpha(layer: u8, geoset: Option<u8>) -> f32 {
     (f32::from(layer) * f32::from(geoset.unwrap_or(255))) / (255.0 * 255.0)
 }
+
+/// 档 uniform 有效负载（[`UNIFORM_BYTES`]＝112B）：MVP＋tone 双 float＋alpha_ref＋垫＋雾四元（x 起点／
+/// y 终点／z 密度／w 模式）＋雾色四元（E-0304 契约 5；`None`＝无雾占位——雾门关时着色器不读）。
+fn uniform_bytes(
+    mvp: &Mat4,
+    tone_near: f32,
+    tone_far: f32,
+    alpha_ref: f32,
+    fog: Option<&SceneFog>,
+) -> Vec<u8> {
+    let mut udata = Vec::with_capacity(UNIFORM_BYTES);
+    for f in mvp {
+        udata.extend_from_slice(&f.to_le_bytes());
+    }
+    udata.extend_from_slice(&tone_near.to_le_bytes());
+    udata.extend_from_slice(&tone_far.to_le_bytes());
+    udata.extend_from_slice(&alpha_ref.to_le_bytes());
+    udata.extend_from_slice(&0.0f32.to_le_bytes());
+    let (start, end, density, mode) = match fog {
+        Some(f) => (f.start, f.end, f.density, f.mode as f32),
+        None => (0.0, 1.0, 0.0, 0.0),
+    };
+    for v in [start, end, density, mode] {
+        udata.extend_from_slice(&v.to_le_bytes());
+    }
+    let rgb = fog.map_or([0.0; 3], |f| f.color);
+    for v in [rgb[0], rgb[1], rgb[2], 1.0] {
+        udata.extend_from_slice(&v.to_le_bytes());
+    }
+    debug_assert_eq!(udata.len(), UNIFORM_BYTES);
+    udata
+}
+
+/// E-0304 部件旗标四元（`PartMat.flags`）：x=Unshaded（EMISSION=趟色）、y=光照开、z=雾开。设备有效态＝
+/// 基态 ∧ ¬记录（E-0303 事实⑭）：记录 bit0＝光照关、bit1＝雾关（加色件 filter 3..6／Unfogged 件 shading
+/// 0x20——E-0303 事实⑭旗式）；着色未开（构造缺省）＝两门全关＝现行承载。
+fn part_shading_flags(mat: &MenuMaterial, shading_on: bool, fog_present: bool) -> [f32; 4] {
+    let flags = mat.render_flags;
+    [
+        f32::from(u8::from(mat.unshaded)),
+        if shading_on && flags & 0x1 == 0 {
+            1.0
+        } else {
+            0.0
+        },
+        if shading_on && fog_present && flags & 0x2 == 0 {
+            1.0
+        } else {
+            0.0
+        },
+        0.0,
+    ]
+}
+
+/// 选灯位置＝模型实例世界原点（E-0304 事实⑰：对象记录枢轴恒零 × 精灵世界矩阵；菜单背景实例＝恒等，
+/// 事实㉘运行期灯位＝枢轴逐位相等）——模型根空间原点。
+const MODEL_ORIGIN: [f32; 3] = [0.0; 3];
 
 /// 纹理载荷（尺寸+RGBA8；调用方经 BLP 解码链产出）。
 pub struct TexturePayload {
@@ -1020,7 +1162,8 @@ impl Model3dRenderer {
                     module: &module,
                     entry_point: Some("vs"),
                     buffers: &[Some(wgpu::VertexBufferLayout {
-                        array_stride: 20,
+                        // E-0304：{pos3,uv2,light4}＝36B（原 20B＋逐顶点灯项）。
+                        array_stride: VERTEX_STRIDE,
                         step_mode: wgpu::VertexStepMode::Vertex,
                         attributes: &[
                             wgpu::VertexAttribute {
@@ -1032,6 +1175,11 @@ impl Model3dRenderer {
                                 format: wgpu::VertexFormat::Float32x2,
                                 offset: 12,
                                 shader_location: 1,
+                            },
+                            wgpu::VertexAttribute {
+                                format: wgpu::VertexFormat::Float32x4,
+                                offset: 20,
+                                shader_location: 2,
                             },
                         ],
                     })],
@@ -1082,11 +1230,13 @@ impl Model3dRenderer {
             .collect();
         let part_modes = part_pipelines.iter().map(|&i| states[i].mode).collect();
         let pipelines = states.iter().map(|&s| (s, make_pipeline(s))).collect();
-        let mut vbytes = Vec::with_capacity(mesh.vertices.len() * 20);
+        let mut vbytes = Vec::with_capacity(mesh.vertices.len() * VERTEX_STRIDE as usize);
         for v in &mesh.vertices {
             for f in v {
                 vbytes.extend_from_slice(&f.to_le_bytes());
             }
+            // 灯项初值 0：着色未开时着色器按旗取恒等；开启时整带重写（set_scene_shading／animate）。
+            vbytes.extend_from_slice(&[0u8; 16]);
         }
         let mut ibytes = Vec::with_capacity(mesh.indices.len() * 4);
         for n in &mesh.indices {
@@ -1111,18 +1261,12 @@ impl Model3dRenderer {
             &look_at_z_up(camera.eye, camera.at),
         );
         // 逐档 uniform（E-0234 m2：档 0 双 Disable=alpha_ref −1.0 恒过；
-        // 档 k=ALPHA_REF[k]/255——glAlphaFunc(GL_GREATER, …) 实参面）。
+        // 档 k=ALPHA_REF[k]/255——glAlphaFunc(GL_GREATER, …) 实参面）。雾四元＝缺省无雾
+        // （E-0304：set_scene_shading 交入后整段重写）。
         let mode_uniforms: Vec<wgpu::Buffer> = states
             .iter()
             .map(|&state| {
-                let mut udata = Vec::new();
-                for f in mvp {
-                    udata.extend_from_slice(&f.to_le_bytes());
-                }
-                udata.extend_from_slice(&camera.near.to_le_bytes());
-                udata.extend_from_slice(&camera.far.to_le_bytes());
-                udata.extend_from_slice(&state.alpha_ref().to_le_bytes());
-                udata.extend_from_slice(&[0u8; 4]);
+                let udata = uniform_bytes(&mvp, camera.near, camera.far, state.alpha_ref(), None);
                 make_buffer(
                     device,
                     queue,
@@ -1234,13 +1378,17 @@ impl Model3dRenderer {
                 } else {
                     1.0
                 };
-                let mut bytes = Vec::with_capacity(16);
+                let mut bytes = Vec::with_capacity(32);
                 for v in [
                     rgb[0] as f32 / 255.0,
                     rgb[1] as f32 / 255.0,
                     rgb[2] as f32 / 255.0,
                     alpha,
                 ] {
+                    bytes.extend_from_slice(&v.to_le_bytes());
+                }
+                // E-0304 旗标四元：着色未开（构造缺省）＝光照关/雾关；set_scene_shading 按部件渲染态旗改写。
+                for v in part_shading_flags(&part.menu_material, false, false) {
                     bytes.extend_from_slice(&v.to_le_bytes());
                 }
                 make_buffer(
@@ -1300,7 +1448,10 @@ impl Model3dRenderer {
                         resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                             buffer: &instance_uniforms,
                             offset: 0,
-                            size: Some(std::num::NonZero::new(80u64).expect("80B 段")),
+                            size: Some(
+                                std::num::NonZero::new(UNIFORM_BYTES as u64)
+                                    .expect("uniform 段有效负载"),
+                            ),
                         }),
                     },
                     wgpu::BindGroupEntry {
@@ -1375,6 +1526,13 @@ impl Model3dRenderer {
             part_of_vertex: part_of_vertex(mesh),
             facing: crate::render::anima::Facing::no_camera(),
             queue_bands: false,
+            bind_normals: mesh.normals.clone(),
+            lights: mesh.lights.clone(),
+            part_mats: mesh.parts.iter().map(|p| p.menu_material).collect(),
+            shading_on: false,
+            fog: None,
+            mvp,
+            last_light: Vec::new(),
         }
     }
 
@@ -1585,12 +1743,19 @@ impl Model3dRenderer {
         self.anim_globals = globals.to_vec();
         if !self.has_skeleton() {
             // E-0303 契约 11：无骨架／无绑定表模型仍写逐帧 UV 纹理矩阵（仅有纹理动画层时；
-            // 位置＝绑定姿态原值）。
-            if uv_mats.iter().any(Option::is_some) {
-                self.write_vertex_buffer(&uv_mats, |i| {
-                    let v = self.bind_pose[i];
-                    [v[0], v[1], v[2]]
-                });
+            // 位置＝绑定姿态原值）。E-0304：场景着色开启时每帧重写（灯使能／位置逐帧求值）。
+            if uv_mats.iter().any(Option::is_some) || self.shading_on {
+                let lights = self.frame_lights(None, eval_t.unwrap_or(frame_t) as f32);
+                let lv = self.write_vertex_buffer(
+                    &uv_mats,
+                    |i| {
+                        let v = self.bind_pose[i];
+                        [v[0], v[1], v[2]]
+                    },
+                    |i| self.bind_normals[i],
+                    &lights,
+                );
+                self.last_light = lv;
             }
             return;
         }
@@ -1631,10 +1796,10 @@ impl Model3dRenderer {
                 }
             })
             .collect();
-        self.write_vertex_buffer(&uv_mats, |i| {
-            let v = &self.bind_pose[i];
-            match self
-                .vertex_nodes
+        // E-0304：本帧灯对象（位置＝节点世界平移；使能＝可见度>0）。
+        let lights = self.frame_lights(Some(&world), eval_t.unwrap_or(frame_t) as f32);
+        let entry = |i: usize| -> Option<crate::render::anima::PaletteEntry> {
+            self.vertex_nodes
                 .geoset_of_vertex
                 .get(i)
                 .and_then(|&s| palette.get(s))
@@ -1643,11 +1808,49 @@ impl Model3dRenderer {
                         .group_of_vertex
                         .get(i)
                         .and_then(|&g| band.get(g as usize))
-                }) {
-                Some(e) => crate::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
-                None => [v[0], v[1], v[2]],
-            }
-        });
+                })
+                .copied()
+        };
+        let lv = self.write_vertex_buffer(
+            &uv_mats,
+            |i| {
+                let v = self.bind_pose[i];
+                match entry(i) {
+                    Some(e) => {
+                        crate::render::anima::palette_transform_vertex(&e, [v[0], v[1], v[2]])
+                    }
+                    None => [v[0], v[1], v[2]],
+                }
+            },
+            // 法线臂（FUN_6f0f1370 同矩阵免平移——E-0304 契约 3 输入；GL 缺省不归一化）。
+            |i| match entry(i) {
+                Some(e) => crate::render::anima::palette_transform_normal(&e, self.bind_normals[i]),
+                None => self.bind_normals[i],
+            },
+            &lights,
+        );
+        self.last_light = lv;
+    }
+
+    /// E-0304：本帧灯对象表（模型 LITE 灯：有骨架时位置＝节点世界平移 `world[节点]` 的平移列，否则沿用
+    /// 绑定姿态枢轴；使能＝KLAV 可见度采样 `>0.0`，无轨恒使能）。非菜单构造＝空表。
+    fn frame_lights(
+        &self,
+        world: Option<&[crate::render::anima::Xform]>,
+        t: f32,
+    ) -> Vec<EngineLight> {
+        self.lights
+            .iter()
+            .map(|sl| {
+                let node_pos = self
+                    .skeleton
+                    .as_ref()
+                    .and_then(|sk| sk.index_of(&sl.node))
+                    .and_then(|i| world.and_then(|w| w.get(i)))
+                    .map(|m| [m[12], m[13], m[14]]);
+                sl.frame_light(node_pos, t)
+            })
+            .collect()
     }
 
     /// E-0303 契约 11（菜单路径）：逐部件本帧 UV 纹理矩阵（`None`＝恒等）；模型无纹理动画层＝空表。
@@ -1671,14 +1874,24 @@ impl Model3dRenderer {
             .collect()
     }
 
-    /// 顶点缓冲写回（20B 步长 {pos3,uv2}）：位置＝`pos(i)`；UV＝该顶点所属部件本帧纹理动画
-    /// 矩阵作用于绑定姿态 UV（E-0303 契约 11 作用式，float32），无矩阵＝绑定姿态 UV 原值。
+    /// 顶点缓冲写回（[`VERTEX_STRIDE`]＝36B 步长 {pos3,uv2,light4}）：位置＝`pos(i)`；UV＝该顶点所属部件本帧
+    /// 纹理动画矩阵作用于绑定姿态 UV（E-0303 契约 11 作用式，float32），无矩阵＝绑定姿态 UV 原值；
+    /// 灯项＝E-0304 契约 2/3（着色未开＝恒等 1——着色器按旗不读）：选灯 `min(上限,候选)`（选灯位置＝
+    /// [`MODEL_ORIGIN`]）后逐顶点 `vertex_light_e0304(pos, normal)`。返回逐顶点灯项（审计面）。
     fn write_vertex_buffer(
         &self,
         uv_mats: &[Option<crate::render::anima::TexAnimMat>],
         pos: impl Fn(usize) -> [f32; 3],
-    ) {
-        let mut bytes = Vec::with_capacity(self.bind_pose.len() * 20);
+        nrm: impl Fn(usize) -> [f32; 3],
+        lights: &[EngineLight],
+    ) -> Vec<[f32; 4]> {
+        let selected = if self.shading_on {
+            select_lights_e0304(lights, MODEL_ORIGIN, LIGHT_CAP_E0304)
+        } else {
+            Vec::new()
+        };
+        let mut bytes = Vec::with_capacity(self.bind_pose.len() * VERTEX_STRIDE as usize);
+        let mut light_vals = Vec::with_capacity(self.bind_pose.len());
         for (i, v) in self.bind_pose.iter().enumerate() {
             let p = pos(i);
             let uv = self
@@ -1689,11 +1902,20 @@ impl Model3dRenderer {
                 .map_or([v[3], v[4]], |m| {
                     crate::render::anima::apply_texanim(m, [v[3], v[4]])
                 });
-            for f in [p[0], p[1], p[2], uv[0], uv[1]] {
+            let light = if self.shading_on {
+                vertex_light_e0304(p, nrm(i), &selected)
+            } else {
+                [1.0; 4]
+            };
+            light_vals.push(light);
+            for f in [
+                p[0], p[1], p[2], uv[0], uv[1], light[0], light[1], light[2], light[3],
+            ] {
                 bytes.extend_from_slice(&f.to_le_bytes());
             }
         }
         self.queue.write_buffer(&self.vertex_buffer, 0, &bytes);
+        light_vals
     }
 
     pub fn has_skeleton(&self) -> bool {
@@ -1716,22 +1938,87 @@ impl Model3dRenderer {
     /// 路——角层模型 authored 于 x/y∈[0,1] 归一化屏幕域+z∈(490,500)⊂
     /// band 正交 z∈[0,500]，零相机=identity view ⇒ MVP=ortho(0,1,0,1,
     /// 0,500) 直射）。tone_near/tone_far=uniform 布局兼容参数（E-0274③
-    /// 调制消费刀后片元不再消费——80B 布局与写侧 ABI 保持，缺省恒等承载
+    /// 调制消费刀后片元不再消费——布局与写侧 ABI 保持，缺省恒等承载
     /// 见 fs 注释）。
     pub fn set_view_proj(&mut self, mvp: &Mat4, tone_near: f32, tone_far: f32) {
+        self.mvp = *mvp;
         for (i, (state, _)) in self.pipelines.iter().enumerate() {
-            let mut udata = Vec::with_capacity(80);
-            for f in mvp {
-                udata.extend_from_slice(&f.to_le_bytes());
-            }
-            udata.extend_from_slice(&tone_near.to_le_bytes());
-            udata.extend_from_slice(&tone_far.to_le_bytes());
-            udata.extend_from_slice(&state.alpha_ref().to_le_bytes());
-            udata.extend_from_slice(&[0u8; 4]);
+            let udata = uniform_bytes(
+                mvp,
+                tone_near,
+                tone_far,
+                state.alpha_ref(),
+                self.fog.as_ref(),
+            );
             self.queue.write_buffer(&self.mode_uniforms[i], 0, &udata);
         }
         self.tone_near = tone_near;
         self.tone_far = tone_far;
+    }
+
+    /// E-0304 增补四契约 v4：开启菜单模型批光照＋雾——**只给主菜单背景渲染器**（角层带正交路与对局
+    /// 实体路径的光照／雾面未证，维持现行承载）。`fog`＝`UI\MiscData.txt` `[MenuZFog]` 第
+    /// `[0x6fb592f0]` 组（`SceneFog::from_miscdata`；`None`＝有灯无雾）。
+    ///
+    /// 调用即：逐部件旗标按渲染态记录改写（bit0 光照／bit1 雾——加色件与 Unfogged 件关雾）、各档 uniform
+    /// 的雾四元重写、顶点灯项按当前姿态（绑定姿态）整带重写；此后每帧 `render_animated*` 随蒙皮重算
+    /// （灯位＝节点世界平移、使能＝可见度>0）。灯表取自菜单构造 `ModelMesh::lights`（模型无 LITE ⇒ 无灯
+    /// ⇒ 受光面全黑——与引擎「无灯＋光照模型环境光恒黑」一致）。
+    pub fn set_scene_shading(&mut self, fog: Option<SceneFog>) {
+        self.fog = fog;
+        self.shading_on = true;
+        for (i, mat) in self.part_mats.iter().enumerate() {
+            let flags = part_shading_flags(mat, true, fog.is_some());
+            let mut bytes = Vec::with_capacity(16);
+            for v in flags {
+                bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            self.queue.write_buffer(&self.part_colors[i], 16, &bytes);
+        }
+        for (i, (state, _)) in self.pipelines.iter().enumerate() {
+            let udata = uniform_bytes(
+                &self.mvp,
+                self.tone_near,
+                self.tone_far,
+                state.alpha_ref(),
+                fog.as_ref(),
+            );
+            self.queue.write_buffer(&self.mode_uniforms[i], 0, &udata);
+        }
+        let lights = self.frame_lights(None, 0.0);
+        let lv = self.write_vertex_buffer(
+            &[],
+            |i| {
+                let v = self.bind_pose[i];
+                [v[0], v[1], v[2]]
+            },
+            |i| self.bind_normals[i],
+            &lights,
+        );
+        self.last_light = lv;
+    }
+
+    /// 场景着色开关（审计面；E-0304）。
+    pub fn scene_shading_on(&self) -> bool {
+        self.shading_on
+    }
+
+    /// 场景雾（审计面；E-0304——`None`＝未开或无雾）。
+    pub fn scene_fog(&self) -> Option<SceneFog> {
+        self.fog
+    }
+
+    /// 最近一次写入顶点缓冲的逐顶点灯项（审计面；E-0304——着色未开时为空）。
+    pub fn last_vertex_lights(&self) -> &[[f32; 4]] {
+        &self.last_light
+    }
+
+    /// 逐部件着色旗标四元（审计面：`x=Unshaded／y=光照开／z=雾开`，与 `PartMat.flags` 同值）。
+    pub fn part_shading_flags(&self) -> Vec<[f32; 4]> {
+        self.part_mats
+            .iter()
+            .map(|m| part_shading_flags(m, self.shading_on, self.fog.is_some()))
+            .collect()
     }
 
     /// 画进已给编码器（自开 pass；深度附着=调用方持有跨帧深度纹理视图；
@@ -1852,7 +2139,7 @@ impl Model3dRenderer {
     /// 场景多实例绘制·uniform 段写入（pass 前——`queue.write_buffer` 序
     /// 先于提交执行；2026-11-18 场景实体驱动链刀）。
     ///
-    /// 每实例一段（步长 [`INSTANCE_UNIFORM_STRIDE`]）：段内 80B 有效负载
+    /// 每实例一段（步长 [`INSTANCE_UNIFORM_STRIDE`]）：段内 112B 有效负载（[`UNIFORM_BYTES`]）
     /// =MVP（`view_proj×world`——[`mat_mul`] 同式组合）+tone 双 float+垫。
     /// 容量不足→实例缓冲与部件实例 bind group 重建（增长=需求与容量×2
     /// 取大）。
@@ -1883,7 +2170,10 @@ impl Model3dRenderer {
                                 resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                                     buffer: &buf,
                                     offset: 0,
-                                    size: Some(std::num::NonZero::new(80u64).expect("80B 段")),
+                                    size: Some(
+                                        std::num::NonZero::new(UNIFORM_BYTES as u64)
+                                            .expect("uniform 段有效负载"),
+                                    ),
                                 }),
                             },
                             wgpu::BindGroupEntry {
@@ -1908,17 +2198,15 @@ impl Model3dRenderer {
         let mut bytes = Vec::with_capacity(worlds.len() * INSTANCE_UNIFORM_STRIDE as usize);
         for world in worlds {
             let mvp = mat_mul(view_proj, world);
-            for f in mvp {
-                bytes.extend_from_slice(&f.to_le_bytes());
-            }
-            bytes.extend_from_slice(&self.tone_near.to_le_bytes());
-            bytes.extend_from_slice(&self.tone_far.to_le_bytes());
             // 段内 alpha_ref=0.0 承载（多实例段无逐部件位——alpha 测试在
             // 实例路=近似恒过〔仅 a==0 丢弃〕；逐部件 alpha_ref=实例段
-            // 扩展面沿留注记）。
-            bytes.extend_from_slice(&0.0f32.to_le_bytes());
-            bytes.extend_from_slice(&[0u8; 4]);
-            bytes.resize(bytes.len() + (INSTANCE_UNIFORM_STRIDE as usize - 80), 0);
+            // 扩展面沿留注记）。雾四元＝渲染器当前雾（E-0304；实例路构造缺省无雾）。
+            let seg = uniform_bytes(&mvp, self.tone_near, self.tone_far, 0.0, self.fog.as_ref());
+            bytes.extend_from_slice(&seg);
+            bytes.resize(
+                bytes.len() + (INSTANCE_UNIFORM_STRIDE as usize - UNIFORM_BYTES),
+                0,
+            );
         }
         self.queue.write_buffer(&self.instance_uniforms, 0, &bytes);
     }

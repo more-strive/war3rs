@@ -94,3 +94,13 @@
 - 实现范围：无（纯取证，零 `crates/` 改动）。登记面：`evidence/parsers/e0304_model_light_chain_extract.py` v5（R–U 段）；摘要重生成；`evidence/experiments/e0304-rt-menu-lights-fog.md`＋探针 JSON（gz）；`e0304.md` 增补四与行内勘正标记；`docs/EVIDENCE.md` 四行（E-0304 状态→部分证据→契约闭合；E-0022／E-0234／E-0303 勘误 token）；`docs/TRACKS.md` 四处；`e0022.md`／`e0234.md`／`e0303.md` 尾勘误补注；台账第 66 节续作四；本记录。
 - 验证结果：解析脚本 v5 `asserts 812/812 PASS`（`--summary` 双跑 sha256 同值；不带可选输入 783/783）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66f.log`；末次门禁前仅余文档改动——README 一句、契约 GL 规范出处、工厂调用站补钉后的哈希回填）。零 `crates/` 改动故未跑 `build`／特性门／出包。临时提取的模型档、MiscData 与规范 PDF 均已删。
 - 下一步：写码窗「模型批光照＋雾消费刀」（契约 v4）——待用户发话再开；本地领先 origin 五笔未推送。
+
+## 续作五（2026-11-29，用户令「继续」——写码窗：模型批光照＋雾消费刀；E-0304 契约 v4）
+
+- 目标：落契约 v4 第 1–7 条并按第 7 条验收。
+- 证据 ID：E-0304（事实㉓–㉘、契约 v4）；引用 E-0022／E-0056／E-0096／E-0234／E-0303。开工核对：目标哈希＝基准、解析器静态跑 783/783。
+- 资源/REA 依赖：零 REA job；`War3Patch.mpq!UI\MiscData.txt` 经产品链读（运行期）；测试语料=`War3x.mpq!…MainMenu3d_exp.mdx` 与 `War3Patch.mpq!UI\MiscData.txt`（经 testdata，临时解出件已删）。
+- 实现范围：`crates/war3/src/render/model_shading.rs`（新）、`render/model3d.rs`、`render/mod.rs`、`render/device/submitband.rs`、`menuflow/{assemble,runtime,window}.rs`；测试 `tests/menu_shading_e0304.rs`（新）、`tests/render_device_e0106.rs`、`tests/menu_bg_material_table_e0303.rs`。只开主菜单背景渲染器；角层与对局实体路径不动。
+- 验证结果：`menu_shading_e0304` 9/9；定向 11 套件 94 项全绿；`./war3rs.ps1 test` **EXIT=0，306 块 3104 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-67b.log`；首轮 `gate-test-67a.log` 在 `game_client_entry` 三测红后中止——见门禁实案）；`./war3rs.ps1 build` **EXIT=0**（日志 `.local/pkg-analyze-20261128/gate-build-67b.log`）。首帧同口径读数：首帧全帧均 (74.7,84.0,102.5)→(111.5,116.3,136.7)（参考 102.5,106.8,126.8：由偏暗 1.24–1.37× 转反超 1.08×）、bright 22,500→61,098（面占比 18.75%→50.9%，参考 42.4%）。出包 `dist/menu-preview/menu_preview.exe` sha256 `80301633…0ce9fd`（package-milestone 第二跑 REPRO match EXIT=0）。
+- 未决（现行）：e0304.md 未决③⑩⑪⑫ 沿留；新增 ⑬Color 偏好三通道施加链、⑭同相位同宽高比机械对拍；残差（全帧反超约 8%、亮面占比 1.20×）无归因证据，不调参。
+- 下一步：用户目测第 67 轮包；下一取证窗首选 ⑬（装载器 `FUN_6f2c2d10` 尾段 Color 偏好三通道／态 kind6 的消费体）；本地领先 origin 六笔未推送。

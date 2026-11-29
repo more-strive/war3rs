@@ -483,33 +483,40 @@ pub fn fog_mode_e0234(mode: u32) -> Result<u32, u32> {
     }
 }
 
-/// 雾参数暂存域（m 深读：eac20 暂存/影备偏移对——mode@0x374/density@0x378/
-/// end@0x37c/start@0x380/color RGBA 字节@0x384..0x387；影备 0x4f0..0x500）。
+/// 雾参数暂存域（m 深读：eac20 暂存/影备偏移对——mode@0x374/start@0x378/
+/// end@0x37c/density@0x380/color RGBA 字节@0x384..0x387；影备 0x4f0..0x500）。
+///
+/// **字段名勘正（E-0304 增补四事实㉔，2026-11-29）**：按 `glFogf` 实参的 pname 常量定名——
+/// `+0x378→glFogf(0xB63 GL_FOG_START)`、`+0x37c→glFogf(0xB64 GL_FOG_END)`、
+/// `+0x380→glFogf(0xB62 GL_FOG_DENSITY)`（同步体 `FUN_6f0eac20@0x6f0eac77/cd3`、回放
+/// `FUN_6f0ea500@0x6f0ea884/8ae` 两站同序）。旧标「+0x378 密度／+0x380 起点」沿 E-0022 三位轮换
+/// （E-0056 已挂起重读），GL 发射数值不变、仅字段名；运行期互证＝`UI\MiscData.txt`
+/// `[MenuZFog]` 第 2 组（起 0／终 7000／密 1）与主菜单设备读数逐字段相等。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FogParamsE0234 {
     /// `[0x374]` 模式（0..=2）。
     pub mode: u32,
-    /// `[0x378]` 密度（GL_FOG_DENSITY=0xb63）。
-    pub density: f32,
-    /// `[0x380]` 起点（GL_FOG_START=0xb62）。
+    /// `[0x378]` 起点（`glFogf(0xb63 GL_FOG_START)`）。
     pub start: f32,
-    /// `[0x37c]` 终点（GL_FOG_END=0xb64）。
+    /// `[0x37c]` 终点（`glFogf(0xb64 GL_FOG_END)`）。
     pub end: f32,
+    /// `[0x380]` 密度（`glFogf(0xb62 GL_FOG_DENSITY)`）。
+    pub density: f32,
     /// `[0x384..0x387]` RGBA 字节（GL_FOG_COLOR=0xb66——×1/255 归一发射）。
     pub color: [u8; 4],
 }
 
-/// 雾域单条 GL 发射（eac20 逐字段脏检查产物）。
+/// 雾域单条 GL 发射（eac20 逐字段脏检查产物；体序＝mode→start→end→density→color）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FogCallE0234 {
     /// `glFogi(0xb65, 表[mode])`。
     Mode(u32),
-    /// `glFogf(0xb63, density)`。
-    Density(f32),
+    /// `glFogf(0xb63, start)`。
+    Start(f32),
     /// `glFogf(0xb64, end)`。
     End(f32),
-    /// `glFogf(0xb62, start)`。
-    Start(f32),
+    /// `glFogf(0xb62, density)`。
+    Density(f32),
     /// `glFogfv(0xb66, [R,G,B,A]×1/255)`。
     Color([f32; 4]),
 }
@@ -523,14 +530,14 @@ pub fn fog_calls_e0234(staged: &FogParamsE0234, shadow: &FogParamsE0234) -> Vec<
             out.push(FogCallE0234::Mode(m));
         }
     }
-    if staged.density != shadow.density {
-        out.push(FogCallE0234::Density(staged.density));
+    if staged.start != shadow.start {
+        out.push(FogCallE0234::Start(staged.start));
     }
     if staged.end != shadow.end {
         out.push(FogCallE0234::End(staged.end));
     }
-    if staged.start != shadow.start {
-        out.push(FogCallE0234::Start(staged.start));
+    if staged.density != shadow.density {
+        out.push(FogCallE0234::Density(staged.density));
     }
     if staged.color[0] != shadow.color[0] {
         let n = staged.color.map(|b| b as f32 * 0.003_921_569);

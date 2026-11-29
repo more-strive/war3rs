@@ -473,6 +473,10 @@ impl MenuApp {
                 // 走提交带——刷新时先画逐趟带件（混合档 <2）再画距离带件（加色等）。只给背景渲染器开启；
                 // 角层模型的带路径未证，保持登记序。带内序（逐趟带比较器主键＝纹理对象指针）未承载。
                 renderer.set_queue_bands(true);
+                // E-0304 增补四契约 v4：背景模型批光照＋雾（只给背景渲染器——角层带路径与对局实体路径未证）。
+                // 灯表＝模型 LITE（菜单构造建表）；雾＝`UI\MiscData.txt` `[MenuZFog]` 第 SPRITE_LAYER_VERSION 组
+                // （装配期读入；档缺席＝有灯无雾）。逐部件光照/雾门按渲染态记录旗（加色件与 Unfogged 件关雾）。
+                renderer.set_scene_shading(self.menu.model_fog);
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
                     size: wgpu::Extent3d {

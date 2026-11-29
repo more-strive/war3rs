@@ -218,6 +218,9 @@ pub(crate) struct MenuRuntime {
     pub model_bg: Option<crate::model::MdlxModel>,
     /// 背景网格（CPU 展开；刀3 纹理配对三源定谳消费面）。
     pub model_mesh: Option<crate::render::ModelMesh>,
+    /// 背景模型批场景雾（E-0304 增补四契约 v4：`UI\MiscData.txt` `[MenuZFog]` 第 `SPRITE_LAYER_VERSION` 组＝
+    /// 引擎装载器 `FUN_6f2c2d10` 读元组第 `[0x6fb592f0]` 项；`None`＝档缺席或解析失败——有灯无雾）。
+    pub model_fog: Option<crate::render::model_shading::SceneFog>,
     /// 背景纹理载荷（TEXS 路径→BLP mip0；灰部件缺席条目）。
     pub model_textures: Vec<crate::render::TexturePayload>,
     /// 动画面：骨架+组链解析产物（E-0260 ②消费：GNDX 直索引蒙皮输入面）。
