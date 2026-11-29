@@ -1,0 +1,364 @@
+# E-0304 模型光源链·摘要（零桥 v1）
+
+A. 目标身份与 GL 导入名
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  IAT 0x6f94e554 = glEnable
+  IAT 0x6f94e558 = glEnableClientState
+  IAT 0x6f94e548 = glDisable
+  IAT 0x6f94e54c = glDisableClientState
+  IAT 0x6f94e4b0 = glColorPointer
+  IAT 0x6f94e53c = glColorMaterial
+  IAT 0x6f94e518 = glLightfv
+  IAT 0x6f94e51c = glLightf
+  IAT 0x6f94e49c = glVertexPointer
+  IAT 0x6f94e4a4 = glNormalPointer
+  IAT 0x6f94e4a0 = glTexCoordPointer
+  IAT 0x6f94e4ac = glDrawElements
+
+B. 引擎灯对象 CGxuLight（构造 FUN_6f0e4430／更新对 FUN_6f0cc630·FUN_6f0cc9b0）
+  布局：+0 使能／+4 类型（0=方向光，非 0=点光；构造 0）／+8..+0x10 位置·方向（构造 (0,0,1)）／
+        +0x14..+0x17 环境色 BGRA 字节（构造 00 00 00 ff）／+0x18..+0x1b 漫反射色 BGRA（构造 ff×4）／
+        +0x1c 环境强度 1.0／+0x20 漫反射强度 1.0／+0x24 更新嵌套计数／+0x28 选灯权重（构造 +inf 0x7f800000）
+  FUN_6f0cc610(灯, v)=置使能（先开更新后收更新）；FUN_6f0cc630(灯)=开更新：帧戳 [0x6fbba1b8]++、灯 +0x24++；
+  FUN_6f0cc9b0=收更新（+0x24--）；FUN_6f0cc640=置强制重上传旗 [0x6fb66538]=1
+  ⇒ 任何灯改动（逐帧位置写）都抬帧戳 ⇒ 选灯格缓存全失效、逐物体重选重上传
+
+C. 全局灯表与 CreateLight FUN_6f0cc450
+  表：[0x6fbba150] 灯数／[0x6fbba154] 灯对象指针数组／[0x6fbba14c] 容量；帧戳 [0x6fbba1b8]
+  CreateLight 调用站（E8）= 0x6f132324 0x6f13d9c7 0x6f190ae6 0x6f707e9b
+  场景 ctor：建灯存 [场景+0x20]，随即 FUN_6f0cc610(灯, 0)=禁用（场景缺省灯初始禁用）
+
+D. 逐物体选灯 FUN_6f0cc650(ecx=调用方上限, 栈=物体位置 xyz)  调用站 = 0x6f13a547 0x6f73a874
+  流程：灯数 0 ⇒ 直返；cap=min(ecx,[0x6fb6653c])；格键=(iy<<16)|(ix&0xffff)，ix/iy=floor((pos+
+  [0x6fb66540])·1/1024)，桶=键 mod 0x2001；格缓存 [格+0x28]==帧戳 ⇒ 复用，否则重算：
+  取全局衰减对 (a,b)=FUN_6f0e3430 → 逐灯（跳过未使能）：点光（+4≠0，位置≠(0,0,1)）权重 =
+  [+0x20]/(1 + d·a + d²·b) + [+0x1c]，d=|物体位置−灯位|；方向光（+4==0）权重 = [+0x20]+[0x1c]；
+  入堆 FUN_6f0cc0e0。上传灯数 n = min(堆内灯数−1, cap)；弹堆 n 次依次写格表；
+  逐槽 FUN_6f0e3410(i, 灯)，i=n..7 补 FUN_6f0e33f0(i, 0)。
+  上限：设置值 0→1／1→4／其余→8（设置分派臂：值 0 ⇒ ecx=1，值 1 ⇒ ecx=4，否则 ecx=8），
+  设置器再钳 min(v,8)；静态初值 8；模型批带调用入参 ecx=8。
+
+E. 选灯堆 FUN_6f0cc0e0（入堆）／FUN_6f0cbfa0（取堆顶）
+  比较器：主键=灯 +4（方向光 0 压过点光非 0）；同键比权重 [+0x28]（子≥父上浮，等值后入先出）；
+  取堆返回 heap[1]（堆顶）⇒ 上传序＝方向光在前、点光按权重降序。
+
+F. 设备接口（vftable 0x6f95d738）
+  槽33=0x6f0e5690 槽34=0x6f0e5660 槽35=0x6f0e5760 槽36=0x6f0e5140 槽37=0x6f0e57e0 槽38=0x6f0e5840
+  槽35 FUN_6f0e5760=衰减设置：[ctx+0x36c]=线性、[ctx+0x370]=二次（ret 8）；取值 FUN_6f0e5740→包装
+  FUN_6f0e3430(选灯逐物调用)；设置包装 FUN_6f0e3440 唯一调用站=设备初始化：线性=0、二次=0x3a03126f
+  （=0.0005）。槽36 FUN_6f0e5140（ret 0x14）=雾五值：[ctx+0x374] 模式 int、+0x378/+0x37c/+0x380 三
+  f32、+0x384 色 dword（紧邻基态 0x388）；包装 FUN_6f0e3390（调用站=场景雾施加带）——非衰减。
+  逐灯增量环 FUN_6f0ead80（每 draw 调用）：灯记录=ctx+0x22c+i·0x24（+0 使能/+4 类型/+8..+0x10 位置·
+  方向/+0x14 环境强度/+0x18..+0x1a 环境色 BGRA/+0x1c 漫反射强度/+0x20..+0x22 漫反射色 BGRA）；
+  +0x4c8+i 是逐灯**脏旗**（应用后清 0），+0x3a8+i·0x24 是已施镜像；灯数硬编码 8。
+  发射：GL_POSITION(0x1203)（方向光取负归一 w=0／点光 (x,y,z,1)）→ 使能变化时 glEnable/glDisable
+  → GL_AMBIENT(0x1200)=环境色字节×环境强度×1/255；GL_DIFFUSE(0x1201)=漫反射色字节×漫反射强度×1/255；
+  衰减对变化时逐灯 glLightf(GL_LINEAR_ATTENUATION 0x1208 / GL_QUADRATIC_ATTENUATION 0x1209)。
+  GL 公开枚举：0x1200 AMBIENT／0x1201 DIFFUSE／0x1202 SPOT_DIRECTION／0x1203 POSITION／
+  0x1208 LINEAR_ATTENUATION／0x1209 QUADRATIC_ATTENUATION（E-0022/E-0234 旧标 Diffuse/Specular、
+  Constant/Linear 均错一位）。glLight 参考页：浮点参数直接映射、**不钳制**。
+
+G. 带色顶点格式起收站与 GL_COLOR_MATERIAL 门
+  顶点格式分派 FUN_6f0f1370：[ctx+0x224] 位置·法线源（0 全局缓冲／1 软件变换）；[ctx+0x228] 六档
+  跳表 0x6f0f1690 = 0x6f0f15d6 0x6f0f15f9 0x6f0f161c 0x6f0f163f 0x6f0f1662 0x6f0f166b
+  起站 FUN_6f0f12f0：glEnableClientState(GL_COLOR_ARRAY)→glColorPointer(4, GL_UNSIGNED_BYTE, 0,
+  [ctx+0xba4])（缓冲 BGRA 逐顶点字节洗牌成 RGBA）→**glEnable(GL_COLOR_MATERIAL)**；收站
+  FUN_6f0f1730 关两者。[ctx+0x228] 奇数档（1/3/5）起、偶数档（0/2/4）收。
+  GL 初态重放 FUN_6f0ea500：glColorMaterial(GL_FRONT 0x408, GL_AMBIENT_AND_DIFFUSE 0x1602) 后
+  glEnable(GL_COLOR_MATERIAL)。⇒ 带色顶点几何：逐顶点色接管材质环境/漫反射（引擎 glMaterialfv 的
+  AMBIENT_AND_DIFFUSE 对之无效），GL_LIGHTING 合成=EMISSION + 顶点色×(模型环境光[恒黑]+Σ灯)。
+  起收站调用站：起=0x6f0f15fb 0x6f0f1641 0x6f0f166d；收=0x6f0f15d8 0x6f0f161e 0x6f0f1664
+  交织绘制站 FUN_6f0f1a40（[ctx+0x228]==3 支）：交织缓冲 [ctx+0xbcc] 步长 0x24={位置 3f, 法线 3f, 色 u8×4
+  (+0x18，BGRA 字节洗牌成 RGBA), UV 2f(+0x1c)}；四指针绑定后 glEnableClientState(NORMAL/COLOR_ARRAY)、
+  **glEnable(GL_COLOR_MATERIAL)**，再 glDrawElements。⇒ 模型批路（E-0235 ④ PTYP==3）恒开色材。
+
+H. LITE→灯创建（FUN_6f13d9c0 内）与逐帧更新步 FUN_6f77f2d0
+  创建：灯=CreateLight()，存 [灯容器]; 开更新；+4 = (节点+0xa4 类型==0)（Omni ⇒ 点光）；
+  漫反射色字节 = int(节点 +0x100/+0xfc/+0xf8 × 255) → +0x1a/+0x19/+0x18 (R,G,B)；+0x20 = 节点 +0x11c
+  （强度原值）；环境色字节 = int(+0x140/+0x13c/+0x138 × 255) → +0x16/+0x15/+0x14；+0x1c = 节点 +0x15c；
+  +0 = 0（创建即禁用）；收更新。
+  逐帧：灯=取自 [ctx+0x48]+0x14]+[节点+0xac]×4；开更新；可见度采样（缺省 1.0）；使能=(可见>0)，
+  使能才续跑轨采样三体；点光（+4≠0）位置=[节点世界平移]（3 f32）。无轨缺省 1.0 ⇒ 逐帧使能并更新。
+
+I. 模型语料（解密 .mdx，798240 字节，sha256 d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec）
+  LITE 5 条（子块 tag 集：无）
+    Omni06   objectId=163 类型=0 衰减[80,200] 色(0.380392,1,0.772549) 强度=240 环境(1,1,1,0) 枢轴=(2517.73, 1063.21, 386.932)
+    Omni01   objectId=164 类型=0 衰减[80,200] 色(0.94902,1,1) 强度=280 环境(1,1,1,0) 枢轴=(343.514, -229.192, 1671.56)
+    Omni03   objectId=165 类型=0 衰减[80,200] 色(0.164706,0.992157,0.435294) 强度=170 环境(1,1,1,0) 枢轴=(-306.761, 905.153, 436.063)
+    Omni04   objectId=166 类型=0 衰减[80,200] 色(0.752941,0.388235,0.960784) 强度=265 环境(1,1,1,0) 枢轴=(-745.16, -1213.25, 487.806)
+    Omni05   objectId=167 类型=0 衰减[80,200] 色(0.843137,0.901961,0.992157) 强度=240 环境(1,1,1,0) 枢轴=(1840.36, -455.749, 448.272)
+  MTLS 14 材质；GEOS 18 几何集
+    gs0  顶点 624   材质 8  层 f1/s0x0 UV 集 1(2 f/顶点) 受光
+    gs1  顶点 1065  材质 3  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs2  顶点 5285  材质 13 层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs3  顶点 464   材质 3  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs4  顶点 2611  材质 0  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs5  顶点 128   材质 1  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs6  顶点 24    材质 2  层 f3/s0xa1 UV 集 1(2 f/顶点) Unshaded
+    gs7  顶点 20    材质 4  层 f3/s0x21 UV 集 1(2 f/顶点) Unshaded
+    gs8  顶点 105   材质 5  层 f3/s0x10 UV 集 1(2 f/顶点) 受光
+    gs9  顶点 444   材质 6  层 f1/s0x10 UV 集 1(2 f/顶点) 受光
+    gs10 顶点 279   材质 7  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs11 顶点 577   材质 9  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs12 顶点 4     材质 10 层 f3/s0x21 UV 集 1(2 f/顶点) Unshaded
+    gs13 顶点 4     材质 11 层 f3/s0x21 UV 集 1(2 f/顶点) Unshaded
+    gs14 顶点 25    材质 12 层 f0/s0x1 UV 集 1(2 f/顶点) Unshaded
+    gs15 顶点 700   材质 6  层 f1/s0x10 UV 集 1(2 f/顶点) 受光
+    gs16 顶点 3361  材质 0  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+    gs17 顶点 259   材质 1  层 f0/s0x0 UV 集 1(2 f/顶点) 受光
+
+J. 库内勘误（由本档事实直推）
+  ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：
+     FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。
+  ② E-0303 运行期注记「8 灯镜像全 0（灯全禁）⇒ 菜单零灯贡献」：+0x4c8 域是逐灯脏旗（稳态恒 0），
+     非使能镜像；同次采样 light_src_head2=[01 00 00 00 cb c1 ab 43…]/[01 00 00 00 68 61 99 c3…]
+     即槽 0/1 类型=点光、位置 x=343.514/−306.761 = 本模型 Omni01/Omni03 ⇒ 菜单相灯在施。
+     槽 0/1 均点光 ⇒ 场景缺省方向灯未使能（若使能必占槽 0）。
+  ③ E-0022/E-0234 GL 枚举标名错一位：0x1200=GL_AMBIENT（旧标 Diffuse）、0x1201=GL_DIFFUSE（旧标
+     Specular）、0x1208/0x1209=LINEAR/QUADRATIC_ATTENUATION（旧标 Constant/Linear）。
+  ④ E-0235 scene_lights 注记「写回 [+0x28]（截断 int）」「[1]==0 支=恒强度 I=intensity」勘正：
+     [+0x28] 为 f32 权重（movss），方向光支=强度+环境强度；n=min(灯数−1, 上限设置)。
+  适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。
+  未决：①选灯物体位置的来源字段（调用站 [eax] 三 f32 的宿主）与菜单背景实例的世界位置——决定四盏
+    上传灯的取舍；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制
+    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；④[ctx+0xba4] 色字节缓冲的构建体与
+    色基/帧字节的对接（v800 模型无逐顶点色，色必为逐几何集展开）；⑤雾使能偏好门 FUN_6f0ea2d0。
+
+K. 断言清单（236 条）
+  [PASS] Game.dll sha256 = 基准
+  [PASS] IAT 0x6f94e554 = glEnable
+  [PASS] IAT 0x6f94e558 = glEnableClientState
+  [PASS] IAT 0x6f94e548 = glDisable
+  [PASS] IAT 0x6f94e54c = glDisableClientState
+  [PASS] IAT 0x6f94e4b0 = glColorPointer
+  [PASS] IAT 0x6f94e53c = glColorMaterial
+  [PASS] IAT 0x6f94e518 = glLightfv
+  [PASS] IAT 0x6f94e51c = glLightf
+  [PASS] IAT 0x6f94e49c = glVertexPointer
+  [PASS] IAT 0x6f94e4a4 = glNormalPointer
+  [PASS] IAT 0x6f94e4a0 = glTexCoordPointer
+  [PASS] IAT 0x6f94e4ac = glDrawElements
+  [PASS] e4430: mov dword ptr [ecx + 8], 0
+  [PASS] e4430: mov dword ptr [ebp - 4], 0x3f800000
+  [PASS] e4430: mov dword ptr [ecx + 0x10], eax
+  [PASS] e4430: mov dword ptr [ecx], 0
+  [PASS] e4430: mov dword ptr [ecx + 4], 0
+  [PASS] e4430: mov dword ptr [ecx + 0x14], 0xff000000
+  [PASS] e4430: mov dword ptr [ecx + 0x18], 0xffffffff
+  [PASS] e4430: mov dword ptr [ecx + 0x1c], 0x3f800000
+  [PASS] e4430: mov dword ptr [ecx + 0x20], 0x3f800000
+  [PASS] cc610: call 0x6f0cc630
+  [PASS] cc610: mov dword ptr [eax], esi
+  [PASS] cc610: jmp 0x6f0cc9b0
+  [PASS] cc630: inc dword ptr [0x6fbba1b8]
+  [PASS] cc630: inc dword ptr [ecx + 0x24]
+  [PASS] cc9b0: dec dword ptr [ecx + 0x24]
+  [PASS] cc640: mov byte ptr [0x6fb66538], 1
+  [PASS] cc450: call 0x6f0e4430
+  [PASS] cc450: mov dword ptr [esi + 0x24], 0
+  [PASS] cc450: mov dword ptr [esi + 0x28], 0x7f800000
+  [PASS] cc450: mov eax, dword ptr [0x6fbba150]
+  [PASS] cc450: cmp edi, dword ptr [0x6fbba14c]
+  [PASS] cc450: inc eax
+  [PASS] cc450: mov dword ptr [0x6fbba150], eax
+  [PASS] cc450: mov dword ptr [ecx], esi
+  [PASS] cc530: inc dword ptr [0x6fbba1b8]
+  [PASS] CreateLight 调用站 = 模型装载 0x6f132324·LITE 创建 0x6f13d9c7·场景 ctor 0x6f190ae6·0x6f707e9b
+  [PASS] 190900: call 0x6f0cc450
+  [PASS] 190900: mov dword ptr [ecx + 0x20], eax
+  [PASS] 190900: xor edx, edx
+  [PASS] 190900: call 0x6f0cc610
+  [PASS] 13a510: mov ecx, 8
+  [PASS] 13a510: call 0x6f0cc650
+  [PASS] 选灯调用站 = 模型批带 0x6f13a547（ecx=8）+世界带 0x6f73a874
+  [PASS] cc650: cmp dword ptr [0x6fbba150], 0
+  [PASS] cc650: mov eax, dword ptr [0x6fb6653c]
+  [PASS] cc650: cmp ecx, eax
+  [PASS] cc650: cmovb eax, ecx
+  [PASS] cc650: mulss xmm0, dword ptr [0x6f95d4d4]
+  [PASS] cc650: mov eax, 0x80041
+  [PASS] cc650: imul eax, eax, 0xffffe001
+  [PASS] cc650: cmp dword ptr [ebx + 0x28], eax
+  [PASS] cc650: call 0x6f0e3430
+  [PASS] cc650: cmp dword ptr [esi], 0
+  [PASS] cc650: cmp dword ptr [esi + 4], 0
+  [PASS] cc650: ucomiss xmm0, dword ptr [0x6f950d8c]
+  [PASS] cc650: call 0x6f771f7a
+  [PASS] cc650: mulss xmm0, dword ptr [esp + 0x38]
+  [PASS] cc650: mulss xmm1, dword ptr [esp + 0x34]
+  [PASS] cc650: movss xmm0, dword ptr [esi + 0x20]
+  [PASS] cc650: divss xmm0, xmm1
+  [PASS] cc650: addss xmm0, dword ptr [esi + 0x1c]
+  [PASS] cc650: movss dword ptr [esi + 0x28], xmm0
+  [PASS] cc650: call 0x6f0cc0e0
+  [PASS] cc650: mov eax, dword ptr [0x6fbba178]
+  [PASS] cc650: dec eax
+  [PASS] cc650: cmovb esi, eax
+  [PASS] cc650: mov dword ptr [ebx + 0x1c], esi
+  [PASS] cc650: call 0x6f0cbfa0
+  [PASS] cc650: mov dword ptr [esi + edi*4], eax
+  [PASS] cc650: call 0x6f0e3410
+  [PASS] cc650: cmp esi, 8
+  [PASS] cc650: call 0x6f0e33f0
+  [PASS] cc650: ret 0xc
+  [PASS] 常量 0x6f95d4d4 = 1/1024
+  [PASS] 常量 0x6f950d8c = 1.0
+  [PASS] cc9a0: mov eax, 8
+  [PASS] cc9a0: cmovb eax, ecx
+  [PASS] cc9a0: mov dword ptr [0x6fb6653c], eax
+  [PASS] 上限全局量 [0x6fb6653c] 静态初值 = 8
+  [PASS] 23310: mov ecx, 8
+  [PASS] 23310: call 0x6f0cc9a0
+  [PASS] 23310: mov ecx, 4
+  [PASS] 23310: call 0x6f0cc9a0
+  [PASS] 23310: mov ecx, 1
+  [PASS] 23310: call 0x6f0cc9a0
+  [PASS] 上限设置器调用站 = 设置分派体 FUN_6f023310 三站
+  [PASS] cc0e0: call 0x6f0cc190
+  [PASS] cc0e0: mov edi, dword ptr [ebx + 4]
+  [PASS] cc0e0: cmp edi, dword ptr [ecx + 4]
+  [PASS] cc0e0: sete bl
+  [PASS] cc0e0: movss xmm0, dword ptr [ebx + 0x28]
+  [PASS] cc0e0: comiss xmm0, dword ptr [ecx + 0x28]
+  [PASS] cc0e0: setae bl
+  [PASS] cbfa0: mov edx, dword ptr [eax + 4]
+  [PASS] cbfa0: mov eax, dword ptr [eax + ecx*4 - 4]
+  [PASS] cbfa0: mov eax, edx
+  [PASS] 槽33..38 = 6f0e5690/5660/5760/5140/57e0/5840
+  [PASS] e5760: movss dword ptr [ecx + 0x36c], xmm0
+  [PASS] e5760: movss dword ptr [ecx + 0x370], xmm0
+  [PASS] e5760: ret 8
+  [PASS] e5740: mov edx, dword ptr [ecx + 0x36c]
+  [PASS] e5740: mov ecx, dword ptr [ecx + 0x370]
+  [PASS] e3430: mov ecx, dword ptr [0x6fbc5420]
+  [PASS] e3430: call 0x6f0e5740
+  [PASS] e3440: mov ecx, dword ptr [0x6fbc5420]
+  [PASS] e3440: call dword ptr [eax + 0x8c]
+  [PASS] e3440: ret 8
+  [PASS] 27e20: mov dword ptr [esp], 0
+  [PASS] 27e20: mov dword ptr [esp + 4], 0x3a03126f
+  [PASS] 27e20: call 0x6f0e3440
+  [PASS] 衰减设置包装唯一调用站 = 设备初始化 FUN_6f027e20@0x6f027f9b
+  [PASS] 二次衰减常量 0x3a03126f ≈ 0.0005
+  [PASS] e5140: movss dword ptr [ecx + 0x378], xmm0
+  [PASS] e5140: movss dword ptr [ecx + 0x37c], xmm0
+  [PASS] e5140: mov dword ptr [ecx + 0x374], eax
+  [PASS] e5140: movss dword ptr [ecx + 0x380], xmm0
+  [PASS] e5140: mov dword ptr [ecx + 0x384], eax
+  [PASS] e5140: ret 0x14
+  [PASS] e3390: call dword ptr [eax + 0x90]
+  [PASS] e3390: ret 0x10
+  [PASS] ead80: movss xmm1, dword ptr [edi + 0x36c]
+  [PASS] ead80: ucomiss xmm0, xmm1
+  [PASS] ead80: ucomiss xmm0, dword ptr [edi + 0x370]
+  [PASS] ead80: lea edx, [edi + 0x4c8]
+  [PASS] ead80: lea esi, [edi + 0x238]
+  [PASS] ead80: cmp dword ptr [edx], 0
+  [PASS] ead80: cmp dword ptr [edx], 0
+  [PASS] ead80: je 0x6f0eb178
+  [PASS] ead80: test ecx, ecx
+  [PASS] ead80: call dword ptr [0x6f94e554]
+  [PASS] ead80: call dword ptr [0x6f94e548]
+  [PASS] ead80: cmp eax, dword ptr [esi + 8]
+  [PASS] ead80: mulss xmm4, dword ptr [0x6f95fa08]
+  [PASS] ead80: push 0x1200
+  [PASS] ead80: call dword ptr [0x6f94e518]
+  [PASS] ead80: mulss xmm4, dword ptr [0x6f95fa08]
+  [PASS] ead80: push 0x1201
+  [PASS] ead80: call dword ptr [0x6f94e518]
+  [PASS] ead80: push 0x1208
+  [PASS] ead80: push 0x1209
+  [PASS] ead80: push 0x1203
+  [PASS] ead80: add esi, 0x24
+  [PASS] ead80: mov dword ptr [edx], 0
+  [PASS] 常量 0x6f95fa08 = 1/255
+  [PASS] f12f0: mov edi, dword ptr [ecx + 0xba4]
+  [PASS] f12f0: push 0x8076
+  [PASS] f12f0: call dword ptr [0x6f94e558]
+  [PASS] f12f0: push 0x1401
+  [PASS] f12f0: push 4
+  [PASS] f12f0: call dword ptr [0x6f94e4b0]
+  [PASS] f12f0: push 0xb57
+  [PASS] f12f0: call dword ptr [0x6f94e554]
+  [PASS] f1730: push 0x8076
+  [PASS] f1730: call dword ptr [0x6f94e54c]
+  [PASS] f1730: push 0xb57
+  [PASS] f1730: call dword ptr [0x6f94e548]
+  [PASS] f1370: mov eax, dword ptr [esi + 0x224]
+  [PASS] f1370: mov eax, dword ptr [esi + 0x228]
+  [PASS] f1370: cmp eax, 5
+  [PASS] f1370: jmp dword ptr [eax*4 + 0x6f0f1690]
+  [PASS] 跳表 = 15d6/15f9/161c/163f/1662/166b
+  [PASS] 分派档0: call 0x6f0f1730
+  [PASS] 分派档1: call 0x6f0f12f0
+  [PASS] 分派档2: call 0x6f0f1730
+  [PASS] 分派档3: call 0x6f0f12f0
+  [PASS] 分派档4: call 0x6f0f1730
+  [PASS] 分派档5: call 0x6f0f12f0
+  [PASS] ea500: mov esi, dword ptr [0x6f94e554]
+  [PASS] ea500: push 0xb57
+  [PASS] ea500: call esi
+  [PASS] ea500: push 0x1602
+  [PASS] ea500: push 0x408
+  [PASS] ea500: call dword ptr [0x6f94e53c]
+  [PASS] f1a40: cmp dword ptr [ebx + 0x228], 3
+  [PASS] f1a40: push 0x24
+  [PASS] f1a40: call dword ptr [0x6f94e49c]
+  [PASS] f1a40: call dword ptr [0x6f94e4a4]
+  [PASS] f1a40: push 4
+  [PASS] f1a40: call dword ptr [0x6f94e4b0]
+  [PASS] f1a40: call dword ptr [0x6f94e4a0]
+  [PASS] f1a40: push 0x8075
+  [PASS] f1a40: push 0x8076
+  [PASS] f1a40: push 0xb57
+  [PASS] f1a40: call dword ptr [0x6f94e554]
+  [PASS] f1a40: push 0x1403
+  [PASS] f1a40: call dword ptr [0x6f94e4ac]
+  [PASS] 13d9c0: call 0x6f0cc450
+  [PASS] 13d9c0: mov dword ptr [esi], edi
+  [PASS] 13d9c0: call 0x6f0cc630
+  [PASS] 13d9c0: sete cl
+  [PASS] 13d9c0: mov dword ptr [edx + 4], ecx
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0x100]
+  [PASS] 13d9c0: mulss xmm0, xmm1
+  [PASS] 13d9c0: mov byte ptr [edx + 0x1a], al
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0xfc]
+  [PASS] 13d9c0: mov byte ptr [edx + 0x19], al
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0xf8]
+  [PASS] 13d9c0: mov byte ptr [edx + 0x18], al
+  [PASS] 13d9c0: mov eax, dword ptr [ebx + 0x11c]
+  [PASS] 13d9c0: mov dword ptr [edx + 0x20], eax
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0x140]
+  [PASS] 13d9c0: mov byte ptr [edx + 0x16], al
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0x13c]
+  [PASS] 13d9c0: mov byte ptr [edx + 0x15], al
+  [PASS] 13d9c0: movss xmm0, dword ptr [ebx + 0x138]
+  [PASS] 13d9c0: mov byte ptr [edx + 0x14], al
+  [PASS] 13d9c0: mov eax, dword ptr [ebx + 0x15c]
+  [PASS] 13d9c0: mov dword ptr [edx + 0x1c], eax
+  [PASS] 13d9c0: mov dword ptr [edx], 0
+  [PASS] 13d9c0: jmp 0x6f0cc9b0
+  [PASS] 常量 0x6f956ab0 = 255.0
+  [PASS] 77f2d0: call 0x6f0cc630
+  [PASS] 77f2d0: mov dword ptr [ebp - 0xc], 0x3f800000
+  [PASS] 77f2d0: mov dword ptr [ebp - 0x10], 0x3f800000
+  [PASS] 77f2d0: call 0x6f77d350
+  [PASS] 77f2d0: movss xmm0, dword ptr [ebp - 0xc]
+  [PASS] 77f2d0: comiss xmm0, dword ptr [0x6f950d84]
+  [PASS] 77f2d0: mov dword ptr [esi], eax
+  [PASS] 77f2d0: je 0x6f77f3ad
+  [PASS] 77f2d0: call 0x6f77efe0
+  [PASS] 77f2d0: call 0x6f77f250
+  [PASS] 77f2d0: call 0x6f77f1d0
+  [PASS] 77f2d0: cmp dword ptr [esi + 4], 0
+  [PASS] 77f2d0: lea edx, [esi + 8]
+  [PASS] 77f2d0: movq qword ptr [edx], xmm0
+  [PASS] 77f2d0: mov dword ptr [edx + 8], eax
+  [PASS] mdx 魔数 MDLX
+  [PASS] LITE 5 条、全为类型 0（Omni）
+  [PASS] LITE 强度集 = {240,280,170,265,240}
+  [PASS] LITE 环境强度全 0、环境色全 1
+  [PASS] LITE 无键轨子块（KLAI/KLAC/KLAV 全无）
+  [PASS] 几何集 18；每集恰 1 套 UV（2 f32/顶点）= 无逐顶点色数据
+  [PASS] 受光几何集 13（层 shading 无 0x1）：gs0–5,8–11,15–17；Unshaded 5：gs6,7,12,13,14
+-- 断言 236/236 PASS；digest 0568489d72d63c1a
