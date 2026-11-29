@@ -61,3 +61,13 @@
 - 未决（现行）：①′对象记录枢轴的对象树来源与菜单相精灵基实值；②场景缺省灯 ApplyLight 虚调用站；③灯色超 1 的驱动行为；④′趟记录顶点格式写方；⑥菜单相雾参数效果。
 - 实现范围：无（纯取证）。登记面：`e0304.md` 增补一＋⑦/契约 3 行内勘正标记；`docs/EVIDENCE.md` E-0304/E-0303 行 token；`docs/evidence/e0303.md` 尾续注；`docs/TRACKS.md` 三处；`README.md` 一句；台账第 66 节续作条目；本记录。
 - 验证结果：解析脚本 v2 `asserts 362/362 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test`（`powershell.exe -NoProfile -ExecutionPolicy Bypass -File`）**EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66b.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。本地模型拷贝用后已删。
+
+## 续作二（2026-11-29，E-0304 增补二·同窗取证零写码）
+
+- 目标：闭增补一余下的写码前置①′（对象记录枢轴来源）与④′（模型批顶点流格式写方）。
+- 证据：脚本 v3（sha256 `35385fcc…b19e`）；摘要 389/389（sha256 `493158a645278bacdc5bf9decea250fed18c3b56d9a2fdeeb6219938f0abe32b`，双跑同值）；详情 `docs/evidence/e0304.md` 增补二（事实⑰⑱／契约 v3／未决 v3）。
+- 定谳：④′闭（格式恒 2）；①′收口（枢轴恒零 ⇒ 选灯位置＝模型实例世界原点）。**勘正增补一一处读法**：`FUN_6f138ee0` 取的是材质槽带条目 +0（非对象记录）——增补一 N 段「[趟记录+0]」的措辞在摘要 v3 已随 P 段钉正。
+- 未决（现行）：①″②③⑥（详 e0304.md 增补二）。
+- 实现范围：无（纯取证）。登记面：`e0304.md` 增补二；`docs/EVIDENCE.md` E-0304 行 token；`docs/TRACKS.md` 三处；台账第 66 节续作二条目；本记录。
+- 资源：模型档再次自 testdata `War3x.mpq` 临时提取，用后即删。零 `crates/` 改动、零 War3.exe、零 REA job。
+- 验证结果：解析脚本 v3 `asserts 389/389 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66c.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。本地模型拷贝用后已删。

@@ -1,4 +1,4 @@
-# E-0304 模型光源链·摘要（零桥 v2）
+# E-0304 模型光源链·摘要（零桥 v3）
 
 A. 目标身份与 GL 导入名
   Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
@@ -143,12 +143,24 @@ N. 带色顶点格式的适用域（v1 事实⑦后半勘正）
   暂存带路 0x6f134218 以格式 2（位置+法线+UV）发射。
   **勘正 v1 事实⑦**：GL_COLOR_MATERIAL 只随奇数档（带顶点色 1/3/5）开；独立色槽无喂数 ⇒ 分离数组路
   的奇数档不可用；交织路唯一入口是精灵四边形发射。MDX 模型批的趟记录格式写方未钉（未决），但按上述
-  两点**只能取偶数档**（推断级）⇒ 模型绘制不开色材，材质路径（E-0303 状态 1/2）成立：
+  两点**只能取偶数档**（v3 P 段钉实：恒为 2，事实级）⇒ 模型绘制不开色材，材质路径（E-0303 状态 1/2）成立：
   受光层 = 趟色RGB × Σ灯·att·max(N·L,0)；Unshaded 层 A&D=(0,0,0,alpha) ⇒ 仅 EMISSION=趟色（零灯项）。
 
 O. 雾使能偏好门 FUN_6f0ea2d0（未决⑤闭）
   读键：节 'Warcraft III' 键 'Gfx NoFog'（缺省 0，一次性缓存于 [0x6fbc5ddc]）
   返回 = (键值==0) ? 位值 : 0 ⇒ **GL_FOG 使能 = 状态位 ∧ (Gfx NoFog==0)**；键非零=强制关雾。
+
+P. 模型批顶点流格式（未决④′闭）与对象记录枢轴恒零（未决①′收口）
+  注册体 FUN_6f1263c0：槽带条目（0x24 步，FUN_6f12b040 追加）九域 {+0=2, +4=filter&~1, +8=1,
+  +0x10=纹理对象, +0x18=混合 fmt, +0x1c=纹理句柄}（E-0303 事实⑥同读；第 47 轮运行期原文
+  02000000 00000000 01000000… 同值）。逐趟绘制把 [材质+0x10]+趟×0x24 传给 FUN_6f138ee0 →
+  FUN_6f0e38d0([条目+0]) ⇒ **模型批顶点流格式恒为 2**（位置+法线+UV，偶数档）⇒ 不开色材（事实级）。
+  位移 +0x10c 内存写站（模型带 0x6f12e000..0x6f13c000）= 0x6f131649 0x6f1318b2 0x6f1319ce
+  对象记录枢轴 +0x10c：构造清零（FUN_6f1216a0）；模型带唯一写方 FUN_6f131320 只做「子对象 +0x10c
+  累加÷子数」，无 PIVT 种子写方 ⇒ **+0x10c 恒 (0,0,0)**（静态读法）。精灵 +0x64 基＝模型世界矩阵
+  （FUN_6f12f0a0 把同一 3×4 存 +0x64 并压入模型矩阵栈）⇒ **选灯位置＝模型实例世界原点**。
+  运行期互证留给写码窗：第 47 轮槽序 Omni01→Omni03 须由产品侧的世界原点按权重式复现（原点在灯空间
+  非零位——若按模型空间原点算则序为 Omni03→Omni04→Omni01→Omni05，与采样不符）。
 J. 库内勘误（由本档事实直推）
   ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：
      FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。
@@ -163,13 +175,12 @@ J. 库内勘误（由本档事实直推）
   适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。
   ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，
      见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。
-  未决（v2）：①′对象记录 +0x10c 的对象树来源——每几何集所属对象记录的类属与叶子枢轴取法（FUN_6f134280／
-    FUN_6f131210 带）、精灵 +0x64 基在菜单相的实值；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；
-    ③灯色超 1 时驱动是否钳制（glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；④′趟记录首 dword（模型批
-    顶点流格式）的写方——强推断=偶数档；⑥菜单相雾参数的实际效果（门=位∧NoFog==0，场景雾值未重读）。
-    v1 未决处置：①公式闭、余①′；④销案（模型不走带色格式，Unshaded 层仅 EMISSION）；⑤闭。
+  未决（v3）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归
+    写码窗互证；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制
+    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；⑥菜单相雾参数的实际效果（门=位∧NoFog==0）。
+    处置：①公式闭→①′收口（枢轴恒零）余①″；④销案→④′闭（格式恒 2）；⑤闭。
 
-K. 断言清单（362 条）
+K. 断言清单（389 条）
   [PASS] Game.dll sha256 = 基准
   [PASS] IAT 0x6f94e554 = glEnable
   [PASS] IAT 0x6f94e558 = glEnableClientState
@@ -532,4 +543,31 @@ K. 断言清单（362 条）
   [PASS] ea2d0: cmp dword ptr [0x6fbc5ddc], eax
   [PASS] ea2d0: cmove eax, esi
   [PASS] 雾门键 = Warcraft III／Gfx NoFog
--- 断言 362/362 PASS；digest 50c4276cce349bfb
+  [PASS] 1263c0: call 0x6f12b040
+  [PASS] 1263c0: mov dword ptr [esi + 0x18], ebx
+  [PASS] 1263c0: mov dword ptr [esi + 8], 1
+  [PASS] 1263c0: mov dword ptr [esi + 0x10], eax
+  [PASS] 1263c0: mov dword ptr [esi], 2
+  [PASS] 1263c0: mov dword ptr [esi + 4], eax
+  [PASS] 1263c0: call 0x6f12b100
+  [PASS] FUN_6f1263c0 唯一直调站 = 注册站 0x6f12a6c8
+  [PASS] 13a180: mov ebx, dword ptr [ebp + 8]
+  [PASS] 13a180: mov edx, dword ptr [ebx + 0x10]
+  [PASS] 13a180: add edx, edi
+  [PASS] 1216a0: mov dword ptr [ecx + 0x104], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x108], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x10c], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x110], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x114], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x11c], 0
+  [PASS] 1216a0: mov dword ptr [ecx + 0x120], 0
+  [PASS] 模型带 +0x10c 写站恰为 FUN_6f131320 三站（清零＋累加＋除法）
+  [PASS] 枢轴分量 +0x110 在 FUN_6f131320 内的写站＝清零＋累加＋除法三站
+  [PASS] 枢轴分量 +0x114 在 FUN_6f131320 内的写站＝清零＋累加＋除法三站
+  [PASS] 12f0a0: movdqu xmm0, xmmword ptr [edx]
+  [PASS] 12f0a0: movdqu xmmword ptr [esi + 0x64], xmm0
+  [PASS] 12f0a0: movdqu xmmword ptr [esi + 0x74], xmm0
+  [PASS] 12f0a0: movdqu xmmword ptr [esi + 0x84], xmm0
+  [PASS] 12f0a0: add dword ptr [0x6fbee648], 0x30
+  [PASS] 12f0a0: call 0x6f780120
+-- 断言 389/389 PASS；digest 626194b6bd723066

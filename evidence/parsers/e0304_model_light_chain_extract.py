@@ -1,4 +1,4 @@
-# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v2，2026-11-29 菜单台账第 66 轮·纯取证）
+# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v3，2026-11-29 菜单台账第 66 轮·纯取证）
 #   零桥（capstone 直读盘面 Game.dll），零 REA job。从盘面字节独立钉定「模型 LITE 节点 → 引擎灯对象 →
 #   全局灯表 → 逐物体选灯堆 → 设备八灯环 → glLightfv」全链与「带色顶点格式开 GL_COLOR_MATERIAL」门：
 #   B 引擎灯对象布局/更新对；C 全局灯表与 CreateLight 调用方；D 选灯 FUN_6f0cc650（格键/上限/帧戳/权重/
@@ -7,6 +7,7 @@
 #   I 模型语料（可选：解密 .mdx 路径——LITE 表与几何集受光表）。
 #   v2 增补一（同日续作）：L 选灯位置调用形（CSpriteMini_ 基矩阵 × 对象记录枢轴均值）；M 设备 vtable 基/派生；
 #   N 带色顶点格式适用域（v1 事实⑦后半勘正——模型批不走带色格式）；O 雾使能偏好门。
+#   v3 增补二：P 模型批顶点流格式恒 2（未决④′闭）＋对象记录枢轴恒零⇒选灯位置＝模型实例世界原点（未决①′收口）。
 #   结论＝模型灯经 FUN_6f13d9c0 直调 CreateLight 入全局灯表（E-0235 增补 bb「无直接对接」负结论勘误）；
 #   设备 +0x4c8 域是逐灯脏旗而非使能镜像（E-0303 运行期注记「8 灯镜像全 0＝灯全禁」勘误）。
 # 用法：python -I e0304_model_light_chain_extract.py <Game.dll> [<解密 .mdx>] [--summary]
@@ -208,7 +209,7 @@ def main():
         chk("%s: %s" % (tag, expect), m.get(addr) == expect)
 
     L = []
-    L.append("# E-0304 模型光源链·摘要（零桥 v2）")
+    L.append("# E-0304 模型光源链·摘要（零桥 v3）")
     L.append("")
     L.append("A. 目标身份与 GL 导入名")
     L.append("  Game.dll sha256 = %s" % b.sha256)
@@ -833,7 +834,7 @@ def main():
     L.append("  暂存带路 0x6f134218 以格式 2（位置+法线+UV）发射。")
     L.append("  **勘正 v1 事实⑦**：GL_COLOR_MATERIAL 只随奇数档（带顶点色 1/3/5）开；独立色槽无喂数 ⇒ 分离数组路")
     L.append("  的奇数档不可用；交织路唯一入口是精灵四边形发射。MDX 模型批的趟记录格式写方未钉（未决），但按上述")
-    L.append("  两点**只能取偶数档**（推断级）⇒ 模型绘制不开色材，材质路径（E-0303 状态 1/2）成立：")
+    L.append("  两点**只能取偶数档**（v3 P 段钉实：恒为 2，事实级）⇒ 模型绘制不开色材，材质路径（E-0303 状态 1/2）成立：")
     L.append("  受光层 = 趟色RGB × Σ灯·att·max(N·L,0)；Unshaded 层 A&D=(0,0,0,alpha) ⇒ 仅 EMISSION=趟色（零灯项）。")
 
     # ---------------- O 雾使能偏好门（未决⑤闭） ----------------
@@ -854,6 +855,82 @@ def main():
     L.append("  读键：节 %r 键 %r（缺省 0，一次性缓存于 [0x6fbc5ddc]）" % (sec, key))
     chk("雾门键 = Warcraft III／Gfx NoFog", (sec, key) == ("Warcraft III", "Gfx NoFog"))
     L.append("  返回 = (键值==0) ? 位值 : 0 ⇒ **GL_FOG 使能 = 状态位 ∧ (Gfx NoFog==0)**；键非零=强制关雾。")
+    # ---------------- P 模型批顶点格式与枢轴恒零（未决④′闭／①′收口） ----------------
+    L.append("")
+    L.append("P. 模型批顶点流格式（未决④′闭）与对象记录枢轴恒零（未决①′收口）")
+    m = b.ins_map(0x6F1263C0, 0x120)
+    for addr, ex in ((0x6F126415, "call 0x6f12b040"),
+                     (0x6F12642A, "mov dword ptr [esi + 0x18], ebx"),
+                     (0x6F12642D, "mov dword ptr [esi + 8], 1"),
+                     (0x6F126439, "mov dword ptr [esi + 0x10], eax"),
+                     (0x6F12644E, "mov dword ptr [esi], 2"),
+                     (0x6F126456, "mov dword ptr [esi + 4], eax"),
+                     (0x6F12648D, "call 0x6f12b100")):
+        pin(m, addr, ex, "1263c0")
+    chk("FUN_6f1263c0 唯一直调站 = 注册站 0x6f12a6c8", b.call_sites(0x6F1263C0) == [0x6F12A6C8])
+    m = b.ins_map(0x6F13A180, 0x200)
+    for addr, ex in ((0x6F13A2F7, "mov ebx, dword ptr [ebp + 8]"),
+                     (0x6F13A300, "mov edx, dword ptr [ebx + 0x10]"),
+                     (0x6F13A303, "add edx, edi")):
+        pin(m, addr, ex, "13a180")
+    L.append("  注册体 FUN_6f1263c0：槽带条目（0x24 步，FUN_6f12b040 追加）九域 {+0=2, +4=filter&~1, +8=1,")
+    L.append("  +0x10=纹理对象, +0x18=混合 fmt, +0x1c=纹理句柄}（E-0303 事实⑥同读；第 47 轮运行期原文")
+    L.append("  02000000 00000000 01000000… 同值）。逐趟绘制把 [材质+0x10]+趟×0x24 传给 FUN_6f138ee0 →")
+    L.append("  FUN_6f0e38d0([条目+0]) ⇒ **模型批顶点流格式恒为 2**（位置+法线+UV，偶数档）⇒ 不开色材（事实级）。")
+    m = b.ins_map(0x6F1216A0, 0x140)
+    for addr, ex in ((0x6F121784, "mov dword ptr [ecx + 0x104], 0"),
+                     (0x6F12178E, "mov dword ptr [ecx + 0x108], 0"),
+                     (0x6F121798, "mov dword ptr [ecx + 0x10c], 0"),
+                     (0x6F1217A2, "mov dword ptr [ecx + 0x110], 0"),
+                     (0x6F1217AC, "mov dword ptr [ecx + 0x114], 0"),
+                     (0x6F1217C0, "mov dword ptr [ecx + 0x11c], 0"),
+                     (0x6F1217CA, "mov dword ptr [ecx + 0x120], 0")):
+        pin(m, addr, ex, "1216a0")
+    def scan_disp_stores(disp):
+        """全 .text：寻址 disp32 的**内存写**指令站（按操作码形定界，避开试解错位）：modrm mod=10 无 SIB，
+        前导为 C7(立即数)/89(r32)/0F 11·29·7F·13(SIMD 存)/F3 0F 11(movss 存)。"""
+        pat = struct.pack("<I", disp)
+        out, k = [], 0
+        while True:
+            k = text_blob.find(pat, k)
+            if k < 0:
+                break
+            modrm = text_blob[k - 1]
+            op = text_blob[k - 2]
+            st = None
+            if modrm & 0xC0 == 0x80 and modrm & 7 != 4 and (modrm >> 3) & 3 == 0:
+                if op in (0xC7, 0x89):
+                    st = k - 2
+                elif op in (0x11, 0x29, 0x7F, 0x13) and text_blob[k - 3] == 0x0F:
+                    st = k - 4 if text_blob[k - 4] == 0xF3 else k - 3
+            if st is not None:
+                ins = list(b.md.disasm(text_blob[st:st + 12], text_sva + st))
+                if ins and ins[0].address + ins[0].size >= text_sva + k + 4 and ("+ 0x%x]" % disp) in ins[0].op_str                         and "esp" not in ins[0].op_str and "ebp" not in ins[0].op_str:
+                    out.append((text_sva + st, "%s %s" % (ins[0].mnemonic, ins[0].op_str)))
+            k += 1
+        return sorted(set(out))
+
+    allw = scan_disp_stores(0x10C)
+    band = sorted(a for a, _t in allw if 0x6F12E000 <= a < 0x6F13C000)
+    L.append("  位移 +0x10c 内存写站（模型带 0x6f12e000..0x6f13c000）= %s" % " ".join("0x%x" % v for v in band))
+    chk("模型带 +0x10c 写站恰为 FUN_6f131320 三站（清零＋累加＋除法）", band == [0x6F131649, 0x6F1318B2, 0x6F1319CE])
+    for dd in (0x110, 0x114):
+        inside = [a for a, _t in scan_disp_stores(dd) if 0x6F131320 <= a < 0x6F131A70]
+        chk("枢轴分量 +0x%x 在 FUN_6f131320 内的写站＝清零＋累加＋除法三站" % dd,
+            inside == ([0x6F131653, 0x6F1318CA, 0x6F1319E2] if dd == 0x110 else [0x6F13165D, 0x6F1318E2, 0x6F1319F6]))
+    m = b.ins_map(0x6F12F0A0, 0xB0)
+    for addr, ex in ((0x6F12F0ED, "movdqu xmm0, xmmword ptr [edx]"),
+                     (0x6F12F0F3, "movdqu xmmword ptr [esi + 0x64], xmm0"),
+                     (0x6F12F0FD, "movdqu xmmword ptr [esi + 0x74], xmm0"),
+                     (0x6F12F107, "movdqu xmmword ptr [esi + 0x84], xmm0"),
+                     (0x6F12F131, "add dword ptr [0x6fbee648], 0x30"),
+                     (0x6F12F138, "call 0x6f780120")):
+        pin(m, addr, ex, "12f0a0")
+    L.append("  对象记录枢轴 +0x10c：构造清零（FUN_6f1216a0）；模型带唯一写方 FUN_6f131320 只做「子对象 +0x10c")
+    L.append("  累加÷子数」，无 PIVT 种子写方 ⇒ **+0x10c 恒 (0,0,0)**（静态读法）。精灵 +0x64 基＝模型世界矩阵")
+    L.append("  （FUN_6f12f0a0 把同一 3×4 存 +0x64 并压入模型矩阵栈）⇒ **选灯位置＝模型实例世界原点**。")
+    L.append("  运行期互证留给写码窗：第 47 轮槽序 Omni01→Omni03 须由产品侧的世界原点按权重式复现（原点在灯空间")
+    L.append("  非零位——若按模型空间原点算则序为 Omni03→Omni04→Omni01→Omni05，与采样不符）。")
     L.append("J. 库内勘误（由本档事实直推）")
     L.append("  ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：")
     L.append("     FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。")
@@ -868,11 +945,10 @@ def main():
     L.append("  适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。")
     L.append("  ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，")
     L.append("     见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。")
-    L.append("  未决（v2）：①′对象记录 +0x10c 的对象树来源——每几何集所属对象记录的类属与叶子枢轴取法（FUN_6f134280／")
-    L.append("    FUN_6f131210 带）、精灵 +0x64 基在菜单相的实值；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；")
-    L.append("    ③灯色超 1 时驱动是否钳制（glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；④′趟记录首 dword（模型批")
-    L.append("    顶点流格式）的写方——强推断=偶数档；⑥菜单相雾参数的实际效果（门=位∧NoFog==0，场景雾值未重读）。")
-    L.append("    v1 未决处置：①公式闭、余①′；④销案（模型不走带色格式，Unshaded 层仅 EMISSION）；⑤闭。")
+    L.append("  未决（v3）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归")
+    L.append("    写码窗互证；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制")
+    L.append("    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；⑥菜单相雾参数的实际效果（门=位∧NoFog==0）。")
+    L.append("    处置：①公式闭→①′收口（枢轴恒零）余①″；④销案→④′闭（格式恒 2）；⑤闭。")
 
     L.append("")
     L.append("K. 断言清单（%d 条）" % len(asserts))
