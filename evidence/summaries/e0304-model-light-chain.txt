@@ -1,4 +1,4 @@
-# E-0304 模型光源链·摘要（零桥 v3）
+# E-0304 模型光源链·摘要（零桥 v4）
 
 A. 目标身份与 GL 导入名
   Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
@@ -161,13 +161,29 @@ P. 模型批顶点流格式（未决④′闭）与对象记录枢轴恒零（�
   （FUN_6f12f0a0 把同一 3×4 存 +0x64 并压入模型矩阵栈）⇒ **选灯位置＝模型实例世界原点**。
   运行期互证留给写码窗：第 47 轮槽序 Omni01→Omni03 须由产品侧的世界原点按权重式复现（原点在灯空间
   非零位——若按模型空间原点算则序为 Omni03→Omni04→Omni01→Omni05，与采样不符）。
+
+Q. 场景灯 CLight／COmniLight 与胶合灯链（未决②展开；写码刀阻塞点）
+  槽 3 FUN_6f191210＝**ApplyLight**：灯=[this+0x20]；开更新；[灯+0]=1（使能）；环境色字节=int([this+0x40..0x48]×255)
+  → 灯+0x14；[灯+0x1c]=[this+0x90]（环境强度）；漫反射色字节=int([this+0x68..0x70]×255)→灯+0x18；
+  [灯+0x20]=[this+0xb0]（漫反射强度）；灯位置·方向=[this+0xd0..0xdc]；收更新。类型 +4 不写（沿用构造 0＝方向光）。
+  槽 9 FUN_6f191280＝ApplyLight 后再把位置·方向改写为 [this+0xf8..0x104]。
+  FUN_6f1911a0（环境块＋雾施加）：FUN_6f0e3370(&[this+0xc0],&[this+0xc4],&[this+0xc8],&[this+0xcc],&[this+0xd0])
+  （构造清零＝环境块黑，与第 47 轮探针 ambient=0 互证）；雾 FUN_6f0e3390(模式=[this+0x5c]%3,
+  [this+0x9c], [this+0xbc], [this+0x7c], 色=[this+0x3c])。
+  胶合灯链：精灵帧灯描述（[帧+0xbc] 计数、[帧+0xc0] 数组、0x40 字节/条）→ FUN_6f094e00 按旗建灯
+  （旗&0xc==0＝缺省 CLight；旗&8＝带参 CLight；旗&4＝COmniLight）→ FUN_6f0a12b0(收集器, 灯, 键=描述+0x3c)
+  挂入收集器 +0x154 链。场景类建灯五站（0x6f2b9c74 等）同走登记；FUN_6f2b9ab0 建 CLight 后设态 kind2=0.33、
+  kind0=(1,1,1)、kind3=1.0、kind1=(1,1,1)（kind 语义未逐）。
+  FDF 灯关键字串：Light／LightDirection／LightFlag／LightList／LightPosition／LightAmbientColor／LightAmbientIntensity／LightDirectionalColor／LightDirectionalIntensity
+  **冲突未闭（阻塞写码刀）**：第 47 轮镜像槽 0/1＝点光 Omni01／Omni03 ⇒ 当时施加集里没有方向光；
+  而参考读数比我方无光照渲染更亮，更像有一盏带环境光的场景灯在施。菜单相场景灯的使能与参数未定。
 J. 库内勘误（由本档事实直推）
   ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：
      FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。
   ② E-0303 运行期注记「8 灯镜像全 0（灯全禁）⇒ 菜单零灯贡献」：+0x4c8 域是逐灯脏旗（稳态恒 0），
      非使能镜像；同次采样 light_src_head2=[01 00 00 00 cb c1 ab 43…]/[01 00 00 00 68 61 99 c3…]
      即槽 0/1 类型=点光、位置 x=343.514/−306.761 = 本模型 Omni01/Omni03 ⇒ 菜单相灯在施。
-     槽 0/1 均点光 ⇒ 场景缺省方向灯未使能（若使能必占槽 0）。
+     槽 0/1 均点光 ⇒ 当时施加集无方向光（若方向灯使能必占槽 0）——与参考亮度的冲突见 Q 段。
   ③ E-0022/E-0234 GL 枚举标名错一位：0x1200=GL_AMBIENT（旧标 Diffuse）、0x1201=GL_DIFFUSE（旧标
      Specular）、0x1208/0x1209=LINEAR/QUADRATIC_ATTENUATION（旧标 Constant/Linear）。
   ④ E-0235 scene_lights 注记「写回 [+0x28]（截断 int）」「[1]==0 支=恒强度 I=intensity」勘正：
@@ -175,12 +191,12 @@ J. 库内勘误（由本档事实直推）
   适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。
   ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，
      见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。
-  未决（v3）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归
-    写码窗互证；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制
+  未决（v4）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归
+    写码窗互证；②′场景灯（CLight）在菜单相的使能与参数——Q 段冲突未闭，**写码刀阻塞**；③灯色超 1 时驱动是否钳制
     （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；⑥菜单相雾参数的实际效果（门=位∧NoFog==0）。
     处置：①公式闭→①′收口（枢轴恒零）余①″；④销案→④′闭（格式恒 2）；⑤闭。
 
-K. 断言清单（389 条）
+K. 断言清单（476 条）
   [PASS] Game.dll sha256 = 基准
   [PASS] IAT 0x6f94e554 = glEnable
   [PASS] IAT 0x6f94e558 = glEnableClientState
@@ -570,4 +586,91 @@ K. 断言清单（389 条）
   [PASS] 12f0a0: movdqu xmmword ptr [esi + 0x84], xmm0
   [PASS] 12f0a0: add dword ptr [0x6fbee648], 0x30
   [PASS] 12f0a0: call 0x6f780120
--- 断言 389/389 PASS；digest 626194b6bd723066
+  [PASS] CLight vftable 0x6f964b08 槽 3 = 6f191210、槽 9 = 6f191280、槽 5 = 6fa74990
+  [PASS] CLight RTTI 名 = .?AVCLight@@；COmniLight TD 0x6fb81dfc 名 = .?AVCOmniLight@@
+  [PASS] 191210: mov ecx, dword ptr [edi + 0x20]
+  [PASS] 191210: call 0x6f0cc630
+  [PASS] 191210: lea edx, [edi + 0x40]
+  [PASS] 191210: mov dword ptr [esi], 1
+  [PASS] 191210: call 0x6f1912b0
+  [PASS] 191210: lea edx, [edi + 0x68]
+  [PASS] 191210: mov dword ptr [esi + 0x14], ecx
+  [PASS] 191210: mov dword ptr [esi + 0x18], eax
+  [PASS] 191210: mov eax, dword ptr [edi + 0x90]
+  [PASS] 191210: mov dword ptr [esi + 0x1c], eax
+  [PASS] 191210: mov eax, dword ptr [edi + 0xb0]
+  [PASS] 191210: mov dword ptr [esi + 0x20], eax
+  [PASS] 191210: movq xmm0, qword ptr [edi + 0xd0]
+  [PASS] 191210: movq qword ptr [esi + 8], xmm0
+  [PASS] 191210: mov eax, dword ptr [edi + 0xd8]
+  [PASS] 191210: mov dword ptr [esi + 0x10], eax
+  [PASS] 191210: call 0x6f0cc9b0
+  [PASS] 191280: call 0x6f191210
+  [PASS] 191280: mov ecx, dword ptr [esi + 0x20]
+  [PASS] 191280: call 0x6f0cc630
+  [PASS] 191280: movq xmm0, qword ptr [esi + 0xf8]
+  [PASS] 191280: movq qword ptr [eax + 8], xmm0
+  [PASS] 191280: mov ecx, dword ptr [esi + 0x100]
+  [PASS] 191280: mov dword ptr [eax + 0x10], ecx
+  [PASS] 191280: jmp 0x6f0cc9b0
+  [PASS] 1912b0: movss xmm1, dword ptr [0x6f956ab0]
+  [PASS] 1912b0: push esi
+  [PASS] 1912b0: cvttss2si eax, xmm0
+  [PASS] 190900: mov dword ptr [esi], 0x6f964b08
+  [PASS] 190900: mov dword ptr [esi + 0x40], 0x3f800000
+  [PASS] 190900: mov dword ptr [esi + 0x44], 0x3f800000
+  [PASS] 190900: mov dword ptr [esi + 0x48], 0x3f800000
+  [PASS] 190900: mov dword ptr [esi + 0x68], 0x3f800000
+  [PASS] 190900: mov dword ptr [esi + 0x6c], 0x3f800000
+  [PASS] 190900: mov dword ptr [esi + 0x70], 0x3f800000
+  [PASS] 190900: mov dword ptr [ebx + 0x1c], 0x3f800000
+  [PASS] 190900: mov dword ptr [edi + 0x1c], 0x3f800000
+  [PASS] 190900: movq qword ptr [esi + 0x1c], xmm0
+  [PASS] 190900: mov dword ptr [esi + 0x24], eax
+  [PASS] 190900: call 0x6f0cc450
+  [PASS] 190900: mov dword ptr [ecx + 0x20], eax
+  [PASS] 190900: xor edx, edx
+  [PASS] 190900: call 0x6f0cc610
+  [PASS] 1911a0: lea edx, [esi + 0xc4]
+  [PASS] 1911a0: lea ecx, [esi + 0xc0]
+  [PASS] 1911a0: call 0x6f0e3370
+  [PASS] 1911a0: mov eax, dword ptr [esi + 0x3c]
+  [PASS] 1911a0: mov eax, dword ptr [esi + 0x5c]
+  [PASS] 1911a0: idiv ecx
+  [PASS] 1911a0: movss xmm0, dword ptr [esi + 0x7c]
+  [PASS] 1911a0: movss xmm0, dword ptr [esi + 0xbc]
+  [PASS] 1911a0: movss xmm0, dword ptr [esi + 0x9c]
+  [PASS] 1911a0: call 0x6f0e3390
+  [PASS] 094e00: test al, 0xc
+  [PASS] 094e00: jne 0x6f094e14
+  [PASS] 094e00: call 0x6f1913b0
+  [PASS] 094e00: test al, 8
+  [PASS] 094e00: je 0x6f094e71
+  [PASS] 094e00: call 0x6f1913b0
+  [PASS] 094e00: call 0x6f191440
+  [PASS] 095ac0: mov eax, dword ptr [ebx + 0xbc]
+  [PASS] 095ac0: mov ecx, dword ptr [ebx + 0xc0]
+  [PASS] 095ac0: call 0x6f094e00
+  [PASS] 095ac0: push dword ptr [edi + ecx + 0x3c]
+  [PASS] 095ac0: call 0x6f0a12b0
+  [PASS] 095ac0: add edi, 0x40
+  [PASS] 0a12b0: call 0x6f120628
+  [PASS] 0a12b0: lea edx, [edi + 0x154]
+  [PASS] 建 CLight 工厂 FUN_6f1913b0 七直调站
+  [PASS] 灯登记 FUN_6f0a12b0 六直调站
+  [PASS] FUN_6f095ac0 唯一直调站 = 0x6f092aef
+  [PASS] 置使能 FUN_6f0cc610 三直调站
+  [PASS] ApplyLight FUN_6f191210 唯一直调站 = FUN_6f191280@0x6f191283
+  [PASS] 2b9ab0: call 0x6f1913b0
+  [PASS] 2b9ab0: mov dword ptr [esp], 0x3ea8f5c3
+  [PASS] 2b9ab0: call 0x6f18ed50
+  [PASS] 2b9ab0: call 0x6f18eba0
+  [PASS] 2b9ab0: call 0x6f18ed50
+  [PASS] 2b9ab0: call 0x6f18eba0
+  [PASS] 18ed50: push 6
+  [PASS] 18ed50: call 0x6f18e7c0
+  [PASS] 18eba0: push 2
+  [PASS] 18eba0: call 0x6f18e820
+  [PASS] 0x3ea8f5c3 = 0.33
+  [PASS] FDF 灯关键字九串
+-- 断言 476/476 PASS；digest 41e6d76285a63e65

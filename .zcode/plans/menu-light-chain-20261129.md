@@ -71,3 +71,13 @@
 - 实现范围：无（纯取证）。登记面：`e0304.md` 增补二；`docs/EVIDENCE.md` E-0304 行 token；`docs/TRACKS.md` 三处；台账第 66 节续作二条目；本记录。
 - 资源：模型档再次自 testdata `War3x.mpq` 临时提取，用后即删。零 `crates/` 改动、零 War3.exe、零 REA job。
 - 验证结果：解析脚本 v3 `asserts 389/389 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66c.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。本地模型拷贝用后已删。
+
+## 续作三（2026-11-29，用户令「继续」——转写码窗；开启即遇证据洞，回取证登记，零行为代码）
+
+- 目标：开写「受光层光照消费刀」（契约 v3）。
+- 写码前复核：契约 v3 的前提「场景灯未使能 ⇒ 受光面只会≤现行」只由第 47 轮镜像 16 字节支撑；复核场景灯对象时发现 `CLight::ApplyLight`（槽 3）即置使能并带环境 (1,1,1)·1.0——**前提不成立的风险高，方向可能相反**（详见 `docs/evidence/e0304.md` 增补三）。
+- 处置（按 AGENTS「消费中发现证据空洞：先登记未决、补录、再回写码」）：零桥复读登记事实⑲–㉒；FDF 语料扫描（74 档零灯语句；临时提取档已删）；**写码刀标阻塞**，不开写。
+- 证据：脚本 v4（sha256 `4d71bd72…e840`）；摘要 476/476（sha256 `2e1b0ec50df82e47632954947f170c381539d2103d60f9221e6008a81a025111`，双跑同值）。
+- 未决（现行，阻塞级）：②′场景灯在菜单相的使能与参数；沿留①″③⑥。
+- 实现范围：无（零 `crates/` 改动）。登记面：`e0304.md` 增补三；`docs/EVIDENCE.md` E-0304 行 token；`docs/TRACKS.md` 三处（可写刀改「阻塞」、下一取证窗）；台账第 66 节续作三；本记录。
+- 验证结果：解析脚本 v4 `asserts 476/476 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test` **EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66d.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。临时提取的 FDF 与模型档均已删。

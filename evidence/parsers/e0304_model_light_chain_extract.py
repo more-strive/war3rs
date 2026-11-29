@@ -1,4 +1,4 @@
-# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v3，2026-11-29 菜单台账第 66 轮·纯取证）
+# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v4，2026-11-29 菜单台账第 66 轮·纯取证）
 #   零桥（capstone 直读盘面 Game.dll），零 REA job。从盘面字节独立钉定「模型 LITE 节点 → 引擎灯对象 →
 #   全局灯表 → 逐物体选灯堆 → 设备八灯环 → glLightfv」全链与「带色顶点格式开 GL_COLOR_MATERIAL」门：
 #   B 引擎灯对象布局/更新对；C 全局灯表与 CreateLight 调用方；D 选灯 FUN_6f0cc650（格键/上限/帧戳/权重/
@@ -8,6 +8,7 @@
 #   v2 增补一（同日续作）：L 选灯位置调用形（CSpriteMini_ 基矩阵 × 对象记录枢轴均值）；M 设备 vtable 基/派生；
 #   N 带色顶点格式适用域（v1 事实⑦后半勘正——模型批不走带色格式）；O 雾使能偏好门。
 #   v3 增补二：P 模型批顶点流格式恒 2（未决④′闭）＋对象记录枢轴恒零⇒选灯位置＝模型实例世界原点（未决①′收口）。
+#   v4 增补三：Q 场景灯 CLight／COmniLight 与胶合灯链（ApplyLight 语义、建灯工厂、登记链、FDF 关键字）——写码刀阻塞点登记。
 #   结论＝模型灯经 FUN_6f13d9c0 直调 CreateLight 入全局灯表（E-0235 增补 bb「无直接对接」负结论勘误）；
 #   设备 +0x4c8 域是逐灯脏旗而非使能镜像（E-0303 运行期注记「8 灯镜像全 0＝灯全禁」勘误）。
 # 用法：python -I e0304_model_light_chain_extract.py <Game.dll> [<解密 .mdx>] [--summary]
@@ -209,7 +210,7 @@ def main():
         chk("%s: %s" % (tag, expect), m.get(addr) == expect)
 
     L = []
-    L.append("# E-0304 模型光源链·摘要（零桥 v3）")
+    L.append("# E-0304 模型光源链·摘要（零桥 v4）")
     L.append("")
     L.append("A. 目标身份与 GL 导入名")
     L.append("  Game.dll sha256 = %s" % b.sha256)
@@ -931,13 +932,146 @@ def main():
     L.append("  （FUN_6f12f0a0 把同一 3×4 存 +0x64 并压入模型矩阵栈）⇒ **选灯位置＝模型实例世界原点**。")
     L.append("  运行期互证留给写码窗：第 47 轮槽序 Omni01→Omni03 须由产品侧的世界原点按权重式复现（原点在灯空间")
     L.append("  非零位——若按模型空间原点算则序为 Omni03→Omni04→Omni01→Omni05，与采样不符）。")
+    # ---------------- Q 场景灯 CLight 与胶合灯链（写码刀阻塞点登记） ----------------
+    L.append("")
+    L.append("Q. 场景灯 CLight／COmniLight 与胶合灯链（未决②展开；写码刀阻塞点）")
+    chk("CLight vftable 0x6f964b08 槽 3 = 6f191210、槽 9 = 6f191280、槽 5 = 6fa74990",
+        b.word(0x6F964B08 + 0xC) == 0x6F191210 and b.word(0x6F964B08 + 0x24) == 0x6F191280
+        and b.word(0x6F964B08 + 0x14) == 0x6FA74990)
+    chk("CLight RTTI 名 = .?AVCLight@@；COmniLight TD 0x6fb81dfc 名 = .?AVCOmniLight@@",
+        b.cstr(b.word(b.word(0x6F964B04) + 0xC) + 8) == ".?AVCLight@@"
+        and b.cstr(0x6FB81DFC + 8) == ".?AVCOmniLight@@")
+    m = b.ins_map(0x6F191210, 0x80)
+    for addr, ex in ((0x6F191218, "mov ecx, dword ptr [edi + 0x20]"),
+                     (0x6F19121B, "call 0x6f0cc630"),
+                     (0x6F191222, "lea edx, [edi + 0x40]"),
+                     (0x6F191228, "mov dword ptr [esi], 1"),
+                     (0x6F19122E, "call 0x6f1912b0"),
+                     (0x6F191233, "lea edx, [edi + 0x68]"),
+                     (0x6F191238, "mov dword ptr [esi + 0x14], ecx"),
+                     (0x6F191245, "mov dword ptr [esi + 0x18], eax"),
+                     (0x6F191248, "mov eax, dword ptr [edi + 0x90]"),
+                     (0x6F19124E, "mov dword ptr [esi + 0x1c], eax"),
+                     (0x6F191251, "mov eax, dword ptr [edi + 0xb0]"),
+                     (0x6F191257, "mov dword ptr [esi + 0x20], eax"),
+                     (0x6F19125A, "movq xmm0, qword ptr [edi + 0xd0]"),
+                     (0x6F191262, "movq qword ptr [esi + 8], xmm0"),
+                     (0x6F191267, "mov eax, dword ptr [edi + 0xd8]"),
+                     (0x6F19126D, "mov dword ptr [esi + 0x10], eax"),
+                     (0x6F191273, "call 0x6f0cc9b0")):
+        pin(m, addr, ex, "191210")
+    m = b.ins_map(0x6F191280, 0x40)
+    for addr, ex in ((0x6F191283, "call 0x6f191210"),
+                     (0x6F191288, "mov ecx, dword ptr [esi + 0x20]"),
+                     (0x6F19128B, "call 0x6f0cc630"),
+                     (0x6F191290, "movq xmm0, qword ptr [esi + 0xf8]"),
+                     (0x6F191298, "movq qword ptr [eax + 8], xmm0"),
+                     (0x6F19129D, "mov ecx, dword ptr [esi + 0x100]"),
+                     (0x6F1912A3, "mov dword ptr [eax + 0x10], ecx"),
+                     (0x6F1912AA, "jmp 0x6f0cc9b0")):
+        pin(m, addr, ex, "191280")
+    m = b.ins_map(0x6F1912B0, 0x60)
+    pin(m, 0x6F1912B0, "movss xmm1, dword ptr [0x6f956ab0]", "1912b0")
+    pin(m, 0x6F1912C1, "push esi", "1912b0")
+    pin(m, 0x6F1912C2, "cvttss2si eax, xmm0", "1912b0")
+    L.append("  槽 3 FUN_6f191210＝**ApplyLight**：灯=[this+0x20]；开更新；[灯+0]=1（使能）；环境色字节=int([this+0x40..0x48]×255)")
+    L.append("  → 灯+0x14；[灯+0x1c]=[this+0x90]（环境强度）；漫反射色字节=int([this+0x68..0x70]×255)→灯+0x18；")
+    L.append("  [灯+0x20]=[this+0xb0]（漫反射强度）；灯位置·方向=[this+0xd0..0xdc]；收更新。类型 +4 不写（沿用构造 0＝方向光）。")
+    L.append("  槽 9 FUN_6f191280＝ApplyLight 后再把位置·方向改写为 [this+0xf8..0x104]。")
+    m = b.ins_map(0x6F190900, 0x260)
+    for addr, ex in ((0x6F19098C, "mov dword ptr [esi], 0x6f964b08"),
+                     (0x6F1909C9, "mov dword ptr [esi + 0x40], 0x3f800000"),
+                     (0x6F1909D0, "mov dword ptr [esi + 0x44], 0x3f800000"),
+                     (0x6F1909D7, "mov dword ptr [esi + 0x48], 0x3f800000"),
+                     (0x6F190A0E, "mov dword ptr [esi + 0x68], 0x3f800000"),
+                     (0x6F190A15, "mov dword ptr [esi + 0x6c], 0x3f800000"),
+                     (0x6F190A1C, "mov dword ptr [esi + 0x70], 0x3f800000"),
+                     (0x6F190A55, "mov dword ptr [ebx + 0x1c], 0x3f800000"),
+                     (0x6F190A91, "mov dword ptr [edi + 0x1c], 0x3f800000"),
+                     (0x6F190AB9, "movq qword ptr [esi + 0x1c], xmm0"),
+                     (0x6F190ADF, "mov dword ptr [esi + 0x24], eax"),
+                     (0x6F190AE6, "call 0x6f0cc450"),
+                     (0x6F190AF2, "mov dword ptr [ecx + 0x20], eax"),
+                     (0x6F190B38, "xor edx, edx"),
+                     (0x6F190B3A, "call 0x6f0cc610")):
+        pin(m, addr, ex, "190900")
+    m = b.ins_map(0x6F1911A0, 0x80)
+    for addr, ex in ((0x6F1911B8, "lea edx, [esi + 0xc4]"),
+                     (0x6F1911BE, "lea ecx, [esi + 0xc0]"),
+                     (0x6F1911C4, "call 0x6f0e3370"),
+                     (0x6F1911C9, "mov eax, dword ptr [esi + 0x3c]"),
+                     (0x6F1911D9, "mov eax, dword ptr [esi + 0x5c]"),
+                     (0x6F1911DD, "idiv ecx"),
+                     (0x6F1911DF, "movss xmm0, dword ptr [esi + 0x7c]"),
+                     (0x6F1911EC, "movss xmm0, dword ptr [esi + 0xbc]"),
+                     (0x6F1911FA, "movss xmm0, dword ptr [esi + 0x9c]"),
+                     (0x6F191207, "call 0x6f0e3390")):
+        pin(m, addr, ex, "1911a0")
+    L.append("  FUN_6f1911a0（环境块＋雾施加）：FUN_6f0e3370(&[this+0xc0],&[this+0xc4],&[this+0xc8],&[this+0xcc],&[this+0xd0])")
+    L.append("  （构造清零＝环境块黑，与第 47 轮探针 ambient=0 互证）；雾 FUN_6f0e3390(模式=[this+0x5c]%3,")
+    L.append("  [this+0x9c], [this+0xbc], [this+0x7c], 色=[this+0x3c])。")
+    m = b.ins_map(0x6F094E00, 0xC0)
+    for addr, ex in ((0x6F094E07, "test al, 0xc"),
+                     (0x6F094E09, "jne 0x6f094e14"),
+                     (0x6F094E0B, "call 0x6f1913b0"),
+                     (0x6F094E14, "test al, 8"),
+                     (0x6F094E16, "je 0x6f094e71"),
+                     (0x6F094E18, "call 0x6f1913b0"),
+                     (0x6F094E71, "call 0x6f191440")):
+        pin(m, addr, ex, "094e00")
+    m = b.ins_map(0x6F095AC0, 0xC0)
+    for addr, ex in ((0x6F095ACC, "mov eax, dword ptr [ebx + 0xbc]"),
+                     (0x6F095AE0, "mov ecx, dword ptr [ebx + 0xc0]"),
+                     (0x6F095AE8, "call 0x6f094e00"),
+                     (0x6F095AF5, "push dword ptr [edi + ecx + 0x3c]"),
+                     (0x6F095AFD, "call 0x6f0a12b0"),
+                     (0x6F095B09, "add edi, 0x40")):
+        pin(m, addr, ex, "095ac0")
+    m = b.ins_map(0x6F0A12B0, 0x90)
+    pin(m, 0x6F0A12C7, "call 0x6f120628", "0a12b0")
+    pin(m, 0x6F0A12F3, "lea edx, [edi + 0x154]", "0a12b0")
+    chk("建 CLight 工厂 FUN_6f1913b0 七直调站",
+        b.call_sites(0x6F1913B0) == [0x6F094E0B, 0x6F094E18, 0x6F2B9C74, 0x6F2BACEB, 0x6F35F9C8, 0x6F383717, 0x6F393FFB])
+    chk("灯登记 FUN_6f0a12b0 六直调站", b.call_sites(0x6F0A12B0)
+        == [0x6F095AFD, 0x6F2B9D1A, 0x6F2BADB5, 0x6F35FA1B, 0x6F3837B9, 0x6F3940A1])
+    chk("FUN_6f095ac0 唯一直调站 = 0x6f092aef", b.call_sites(0x6F095AC0) == [0x6F092AEF])
+    chk("置使能 FUN_6f0cc610 三直调站", b.call_sites(0x6F0CC610) == [0x6F1331FE, 0x6F190B3A, 0x6F702C1B])
+    chk("ApplyLight FUN_6f191210 唯一直调站 = FUN_6f191280@0x6f191283", b.call_sites(0x6F191210) == [0x6F191283])
+    m = b.ins_map(0x6F2B9AB0, 0x240)
+    for addr, ex in ((0x6F2B9C74, "call 0x6f1913b0"),
+                     (0x6F2B9C83, "mov dword ptr [esp], 0x3ea8f5c3"),
+                     (0x6F2B9C8A, "call 0x6f18ed50"),
+                     (0x6F2B9CAC, "call 0x6f18eba0"),
+                     (0x6F2B9CC0, "call 0x6f18ed50"),
+                     (0x6F2B9CE5, "call 0x6f18eba0")):
+        pin(m, addr, ex, "2b9ab0")
+    m = b.ins_map(0x6F18ED50, 0x20)
+    pin(m, 0x6F18ED57, "push 6", "18ed50")
+    pin(m, 0x6F18ED59, "call 0x6f18e7c0", "18ed50")
+    m = b.ins_map(0x6F18EBA0, 0x20)
+    pin(m, 0x6F18EBA6, "push 2", "18eba0")
+    pin(m, 0x6F18EBA8, "call 0x6f18e820", "18eba0")
+    chk("0x3ea8f5c3 = 0.33", abs(struct.unpack("<f", struct.pack("<I", 0x3EA8F5C3))[0] - 0.33) < 1e-6)
+    L.append("  胶合灯链：精灵帧灯描述（[帧+0xbc] 计数、[帧+0xc0] 数组、0x40 字节/条）→ FUN_6f094e00 按旗建灯")
+    L.append("  （旗&0xc==0＝缺省 CLight；旗&8＝带参 CLight；旗&4＝COmniLight）→ FUN_6f0a12b0(收集器, 灯, 键=描述+0x3c)")
+    L.append("  挂入收集器 +0x154 链。场景类建灯五站（0x6f2b9c74 等）同走登记；FUN_6f2b9ab0 建 CLight 后设态 kind2=0.33、")
+    L.append("  kind0=(1,1,1)、kind3=1.0、kind1=(1,1,1)（kind 语义未逐）。")
+    kw = [(0x6F9595A0, "Light"), (0x6F9595A8, "LightDirection"), (0x6F9595B8, "LightFlag"),
+          (0x6F9595C4, "LightList"), (0x6F9595D0, "LightPosition"), (0x6F9595E0, "LightAmbientColor"),
+          (0x6F9595F4, "LightAmbientIntensity"), (0x6F95960C, "LightDirectionalColor"),
+          (0x6F959624, "LightDirectionalIntensity")]
+    got = [b.cstr(a) for a, _k in kw]
+    L.append("  FDF 灯关键字串：%s" % "／".join(got))
+    chk("FDF 灯关键字九串", got == [k for _a, k in kw])
+    L.append("  **冲突未闭（阻塞写码刀）**：第 47 轮镜像槽 0/1＝点光 Omni01／Omni03 ⇒ 当时施加集里没有方向光；")
+    L.append("  而参考读数比我方无光照渲染更亮，更像有一盏带环境光的场景灯在施。菜单相场景灯的使能与参数未定。")
     L.append("J. 库内勘误（由本档事实直推）")
     L.append("  ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：")
     L.append("     FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。")
     L.append("  ② E-0303 运行期注记「8 灯镜像全 0（灯全禁）⇒ 菜单零灯贡献」：+0x4c8 域是逐灯脏旗（稳态恒 0），")
     L.append("     非使能镜像；同次采样 light_src_head2=[01 00 00 00 cb c1 ab 43…]/[01 00 00 00 68 61 99 c3…]")
     L.append("     即槽 0/1 类型=点光、位置 x=343.514/−306.761 = 本模型 Omni01/Omni03 ⇒ 菜单相灯在施。")
-    L.append("     槽 0/1 均点光 ⇒ 场景缺省方向灯未使能（若使能必占槽 0）。")
+    L.append("     槽 0/1 均点光 ⇒ 当时施加集无方向光（若方向灯使能必占槽 0）——与参考亮度的冲突见 Q 段。")
     L.append("  ③ E-0022/E-0234 GL 枚举标名错一位：0x1200=GL_AMBIENT（旧标 Diffuse）、0x1201=GL_DIFFUSE（旧标")
     L.append("     Specular）、0x1208/0x1209=LINEAR/QUADRATIC_ATTENUATION（旧标 Constant/Linear）。")
     L.append("  ④ E-0235 scene_lights 注记「写回 [+0x28]（截断 int）」「[1]==0 支=恒强度 I=intensity」勘正：")
@@ -945,8 +1079,8 @@ def main():
     L.append("  适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。")
     L.append("  ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，")
     L.append("     见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。")
-    L.append("  未决（v3）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归")
-    L.append("    写码窗互证；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制")
+    L.append("  未决（v4）：①″选灯位置＝模型实例世界原点（P 段）——菜单相世界原点在灯空间的实值与运行期槽序的对合归")
+    L.append("    写码窗互证；②′场景灯（CLight）在菜单相的使能与参数——Q 段冲突未闭，**写码刀阻塞**；③灯色超 1 时驱动是否钳制")
     L.append("    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；⑥菜单相雾参数的实际效果（门=位∧NoFog==0）。")
     L.append("    处置：①公式闭→①′收口（枢轴恒零）余①″；④销案→④′闭（格式恒 2）；⑤闭。")
 
