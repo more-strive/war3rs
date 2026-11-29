@@ -51,3 +51,13 @@
 - 定向：`cargo test -p war3 --test evidence_index_format` → 5 passed／0 failed（索引 303 条、E-0304 行各列在限、详情档在档）。
 - 正式门禁 `./war3rs.ps1 test`（`powershell.exe -NoProfile -ExecutionPolicy Bypass -File`，退出码直取）：**EXIT=0，305 块 3095 passed／0 failed／0 ignored**（含 doc-tests；块数与用例数同第 65 节——本轮零测试增减）。日志 `.local/pkg-analyze-20261128/gate-test-66.log`。
 - 收尾：本地游戏资产拷贝（解密 .mdx）与两份预览包副本（修后副本与 `dist/menu-preview/menu_preview.exe` 哈希相同后删）已清；零 `crates/` 改动故未跑 `build`／特性门／出包。
+
+## 续作（2026-11-29，用户令「继续」——E-0304 增补一·同窗取证零写码）
+
+- 目标：闭第 66 轮登记的写码前置未决①（选灯物体位置来源）与④（色字节缓冲构建体），顺带②⑤。
+- 证据：脚本升 v2（sha256 `af3be80c70813d35ff8ef1fe80a374b11399d296c675c534a7f2f81b94ac88ab`）；摘要重生成（362/362，sha256 `883a8a161c5a156a97e5b1cd225ec07cc793d520000e7502df57a1a1ce85c03d`，双跑同值）；详情 `docs/evidence/e0304.md` 增补一（事实⑪–⑯、本档勘误、消费契约 v2、未决 v2）。
+- 定谳要点：①选灯位置＝`CSpriteMini_` 世界基（+0x64）× 对象记录枢轴（+0x10c＝子对象枢轴均值）；**勘正本档 v1 事实⑦后半**——`GL_COLOR_MATERIAL` 只随带顶点色的奇数档格式开，独立色槽全镜像无喂数站、交织路唯一入口是精灵四边形发射 ⇒ 模型批走材质路径（强推断），Unshaded 层仅 EMISSION（未决④销案）；⑤雾门＝状态位 ∧ (`Gfx NoFog`==0)；设备 vtable 基/派生关系。
+- 资源：模型档自 `testdata/WarcraftIIIFrozenThrone/War3x.mpq` 重提取（sha256 同 v1）；用后即删本地拷贝。零 `crates/` 改动、零 War3.exe、零 REA job。
+- 未决（现行）：①′对象记录枢轴的对象树来源与菜单相精灵基实值；②场景缺省灯 ApplyLight 虚调用站；③灯色超 1 的驱动行为；④′趟记录顶点格式写方；⑥菜单相雾参数效果。
+- 实现范围：无（纯取证）。登记面：`e0304.md` 增补一＋⑦/契约 3 行内勘正标记；`docs/EVIDENCE.md` E-0304/E-0303 行 token；`docs/evidence/e0303.md` 尾续注；`docs/TRACKS.md` 三处；`README.md` 一句；台账第 66 节续作条目；本记录。
+- 验证结果：解析脚本 v2 `asserts 362/362 PASS`（`--summary` 双跑 sha256 同值）；`evidence_index_format` 5 passed／0 failed；正式门禁 `./war3rs.ps1 test`（`powershell.exe -NoProfile -ExecutionPolicy Bypass -File`）**EXIT=0，305 块 3095 passed／0 failed／0 ignored**（日志 `.local/pkg-analyze-20261128/gate-test-66b.log`）。零 `crates/` 改动故未跑 `build`／特性门／出包。本地模型拷贝用后已删。

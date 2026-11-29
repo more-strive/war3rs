@@ -1,10 +1,12 @@
-# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v1，2026-11-29 菜单台账第 66 轮·纯取证）
+# e0304_model_light_chain_extract.py -- E-0304 模型光源链摘要生成器（v2，2026-11-29 菜单台账第 66 轮·纯取证）
 #   零桥（capstone 直读盘面 Game.dll），零 REA job。从盘面字节独立钉定「模型 LITE 节点 → 引擎灯对象 →
 #   全局灯表 → 逐物体选灯堆 → 设备八灯环 → glLightfv」全链与「带色顶点格式开 GL_COLOR_MATERIAL」门：
 #   B 引擎灯对象布局/更新对；C 全局灯表与 CreateLight 调用方；D 选灯 FUN_6f0cc650（格键/上限/帧戳/权重/
 #   上传灯数/八槽补禁）；E 堆比较器；F 设备接口（槽 33–38 真身、衰减系数设置站、逐灯增量发射）；
 #   G COLOR_MATERIAL 门（顶点格式分派 [ctx+0x228]、起收站、GL 初态重放）；H LITE→灯创建体与逐帧更新；
 #   I 模型语料（可选：解密 .mdx 路径——LITE 表与几何集受光表）。
+#   v2 增补一（同日续作）：L 选灯位置调用形（CSpriteMini_ 基矩阵 × 对象记录枢轴均值）；M 设备 vtable 基/派生；
+#   N 带色顶点格式适用域（v1 事实⑦后半勘正——模型批不走带色格式）；O 雾使能偏好门。
 #   结论＝模型灯经 FUN_6f13d9c0 直调 CreateLight 入全局灯表（E-0235 增补 bb「无直接对接」负结论勘误）；
 #   设备 +0x4c8 域是逐灯脏旗而非使能镜像（E-0303 运行期注记「8 灯镜像全 0＝灯全禁」勘误）。
 # 用法：python -I e0304_model_light_chain_extract.py <Game.dll> [<解密 .mdx>] [--summary]
@@ -17,7 +19,7 @@ import capstone
 sys.stdout.reconfigure(encoding="utf-8")
 
 GAME_SHA256 = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
-DEV_VFT = 0x6F95D738  # CGxDeviceOpenGl 设备 vftable（槽 33..38 本档定谳）
+DEV_VFT = 0x6F95D738  # 设备基类 vftable（派生 0x6f95d960 覆写槽 26–32；槽 33..38 两表同体）
 
 
 class Bin:
@@ -206,7 +208,7 @@ def main():
         chk("%s: %s" % (tag, expect), m.get(addr) == expect)
 
     L = []
-    L.append("# E-0304 模型光源链·摘要（零桥 v1）")
+    L.append("# E-0304 模型光源链·摘要（零桥 v2）")
     L.append("")
     L.append("A. 目标身份与 GL 导入名")
     L.append("  Game.dll sha256 = %s" % b.sha256)
@@ -514,7 +516,7 @@ def main():
         pin(m, addr, ex, "f1a40")
     L.append("  交织绘制站 FUN_6f0f1a40（[ctx+0x228]==3 支）：交织缓冲 [ctx+0xbcc] 步长 0x24={位置 3f, 法线 3f, 色 u8×4")
     L.append("  (+0x18，BGRA 字节洗牌成 RGBA), UV 2f(+0x1c)}；四指针绑定后 glEnableClientState(NORMAL/COLOR_ARRAY)、")
-    L.append("  **glEnable(GL_COLOR_MATERIAL)**，再 glDrawElements。⇒ 模型批路（E-0235 ④ PTYP==3）恒开色材。")
+    L.append("  **glEnable(GL_COLOR_MATERIAL)**，再 glDrawElements。（交织路适用域见 N 段——不是模型批路。）")
 
     # ---------------- H LITE→灯 ----------------
     L.append("")
@@ -606,6 +608,252 @@ def main():
 
     # ---------------- J 勘误 ----------------
     L.append("")
+    # ---------------- L 选灯物体位置来源（未决①收窄） ----------------
+    L.append("")
+    L.append("L. 选灯物体位置来源（调用形）：FUN_6f13a0e0(精灵, 对象) → FUN_6f13a510(精灵, 对象, 对象记录)")
+    m = b.ins_map(0x6F13A0E0, 0x60)
+    for addr, ex in ((0x6F13A0EC, "cmp dword ptr [edi + 0x10], 0"),
+                     (0x6F13A0F6, "mov ebx, dword ptr [edi + 0xc]"),
+                     (0x6F13A109, "push ebx"),
+                     (0x6F13A10A, "call 0x6f13a510")):
+        pin(m, addr, ex, "13a0e0")
+    m = b.ins_map(0x6F138210, 0xD0)
+    for addr, ex in ((0x6F138279, "mov ecx, dword ptr [eax + 0xc]"),
+                     (0x6F13827C, "mov edx, ecx"),
+                     (0x6F13827E, "mov ecx, dword ptr [ecx + 0x14]"),
+                     (0x6F138281, "call 0x6f13a0e0")):
+        pin(m, addr, ex, "138210")
+    m = b.ins_map(0x6F13A510, 0x100)
+    for addr, ex in ((0x6F13A516, "lea eax, [ecx + 0x64]"),
+                     (0x6F13A51E, "mov edi, dword ptr [ebp + 8]"),
+                     (0x6F13A521, "mov esi, edx"),
+                     (0x6F13A523, "push eax"),
+                     (0x6F13A524, "lea edx, [edi + 0x10c]"),
+                     (0x6F13A52A, "call 0x6f1aa530"),
+                     (0x6F13A542, "mov ecx, 8"),
+                     (0x6F13A547, "call 0x6f0cc650")):
+        pin(m, addr, ex, "13a510")
+    m = b.ins_map(0x6F1AA530, 0x80)
+    for addr, ex in ((0x6F1AA533, "mov eax, dword ptr [ebp + 8]"),
+                     (0x6F1AA536, "movss xmm2, dword ptr [edx]"),
+                     (0x6F1AA547, "mulss xmm0, dword ptr [eax]"),
+                     (0x6F1AA558, "movss xmm0, dword ptr [eax + 0x18]"),
+                     (0x6F1AA56E, "addss xmm1, dword ptr [eax + 0x24]"),
+                     (0x6F1AA573, "movss dword ptr [ecx], xmm1")):
+        pin(m, addr, ex, "1aa530")
+    m = b.ins_map(0x6F1375C0, 0x200)
+    for addr, ex in ((0x6F137620, "lea eax, [ebx + 0x64]"),
+                     (0x6F137623, "push eax"),
+                     (0x6F137624, "lea edx, [esi + 0x10c]"),
+                     (0x6F13762D, "call 0x6f1aa530"),
+                     (0x6F137637, "call 0x6f137af0")):
+        pin(m, addr, ex, "1375c0")
+    L.append("  FUN_6f1aa530(out=ECX, 点=EDX, 3×4 矩阵=栈参)：out = M·点（列主序 3×4，[m+0x18/0x1c/0x20]=平移）。")
+    L.append("  FUN_6f13a510：位置 = M([精灵+0x64]) × [对象记录+0x10c]（三 f32）→ FUN_6f0cc650(8, 位置)。")
+    L.append("  调用站二：FUN_6f138210 以 [[对象+0xc]+0x14] 为精灵；提交核 FUN_6f1375c0 以同一式喂视锥剔除 FUN_6f137af0")
+    L.append("  （半径 [对象记录+0x120]）。")
+    vt = 0x6F9646F4
+    chk("精灵类 vftable 0x6f9646f4 槽 6 = 0x6f1848a0（3×4 矩阵设置器）", b.word(vt + 4 * 6) == 0x6F1848A0)
+    m = b.ins_map(0x6F1848A0, 0x30)
+    for addr, ex in ((0x6F1848AA, "movdqu xmmword ptr [ecx + 0x64], xmm0"),
+                     (0x6F1848AF, "movdqu xmm0, xmmword ptr [eax + 0x10]"),
+                     (0x6F1848B4, "movdqu xmmword ptr [ecx + 0x74], xmm0"),
+                     (0x6F1848B9, "mov eax, dword ptr [eax + 0x20]"),
+                     (0x6F1848BC, "mov dword ptr [ecx + 0x84], eax"),
+                     (0x6F1848C3, "ret 4")):
+        pin(m, addr, ex, "1848a0")
+    col = b.word(vt - 4)
+    td = b.word(col + 0xC)
+    name = b.cstr(td + 8)
+    L.append("  精灵类 RTTI：COL 0x%x → TD 0x%x 名 %r" % (col, td, name))
+    chk("精灵类 RTTI 名 = .?AVCSpriteMini_@@", name == ".?AVCSpriteMini_@@")
+    chk("矩阵设置器无 E8 直调（纯虚调用站）", b.call_sites(0x6F1848A0) == [])
+    m = b.ins_map(0x6F185B60, 0x70)
+    pin(m, 0x6F185BB0, "mov ecx, dword ptr [esi + 0x20]", "185b60")
+    pin(m, 0x6F185BB8, "call 0x6f139360", "185b60")
+    L.append("  胶合带 FUN_6f185b60：精灵 = [层+0x20] → FUN_6f139360(精灵,…)（矩阵 +0x64 的每帧写方=E-0274 事实")
+    L.append("  「FUN_6f12f0a0 拷 3×4 位置/朝向基」）。")
+    m = b.ins_map(0x6F131320, 0x760)
+    for addr, ex in ((0x6F131649, "mov dword ptr [edi + 0x10c], 0"),
+                     (0x6F131653, "mov dword ptr [edi + 0x110], 0"),
+                     (0x6F13165D, "mov dword ptr [edi + 0x114], 0"),
+                     (0x6F13189F, "movss xmm0, dword ptr [eax + 0x10c]"),
+                     (0x6F1318AA, "addss xmm0, dword ptr [edi + 0x10c]"),
+                     (0x6F1318B2, "movss dword ptr [edi + 0x10c], xmm0"),
+                     (0x6F1318BA, "movss xmm0, dword ptr [eax + 0x110]"),
+                     (0x6F1318C2, "addss xmm0, dword ptr [edi + 0x110]"),
+                     (0x6F1318CA, "movss dword ptr [edi + 0x110], xmm0"),
+                     (0x6F1318D2, "movss xmm0, dword ptr [eax + 0x114]"),
+                     (0x6F1318DA, "addss xmm0, dword ptr [edi + 0x114]"),
+                     (0x6F1318E2, "movss dword ptr [edi + 0x114], xmm0"),
+                     (0x6F1319A7, "mov eax, dword ptr [eax + 4]"),
+                     (0x6F1319B5, "addsd xmm0, qword ptr [eax*8 + 0x6f9517c0]"),
+                     (0x6F1319CA, "divss xmm0, xmm1"),
+                     (0x6F1319CE, "movss dword ptr [edi + 0x10c], xmm0"),
+                     (0x6F1319DE, "divss xmm0, xmm1"),
+                     (0x6F1319F2, "divss xmm0, xmm1"),
+                     (0x6F1319F6, "movss dword ptr [edi + 0x114], xmm0")):
+        pin(m, addr, ex, "131320")
+    chk("无符号转浮点双精度表 0x6f9517c0 = {0.0, 2^32}", [b.word(0x6F9517C0 + 4 * k) for k in range(4)] == [0, 0, 0, 0x41F00000])
+    m = b.ins_map(0x6F134280, 0x200)
+    for addr, ex in ((0x6F134421, "cmp dword ptr [edi], 1"),
+                     (0x6F134424, "jbe 0x6f13444f"),
+                     (0x6F134429, "mov ecx, ebx"),
+                     (0x6F13442B, "call 0x6f131320")):
+        pin(m, addr, ex, "134280")
+    chk("FUN_6f131320 唯一直调站 = FUN_6f134280@0x6f13442b", b.call_sites(0x6F131320) == [0x6F13442B])
+    L.append("  枢轴 +0x10c：FUN_6f131320 置零后逐子对象累加 [子+0x10c]，循环毕除以 (float)[源+4]（子数）；")
+    L.append("  唯一调用方 FUN_6f134280 仅对 [表项]>1 的表项调它（子数≥2，无除零）。")
+
+    # ---------------- M 设备 vtable 基/派生 ----------------
+    L.append("")
+    L.append("M. 设备 vtable：基 0x6f95d738（v1 段 F 所引）与派生 0x6f95d960")
+    base_a = [b.word(0x6F95D738 + 4 * k) for k in range(26, 33)]
+    base_b = [b.word(0x6F95D960 + 4 * k) for k in range(26, 33)]
+    L.append("  槽26..32 基 = %s" % " ".join("0x%x" % v for v in base_a))
+    L.append("  槽26..32 派生 = %s" % " ".join("0x%x" % v for v in base_b))
+    chk("基槽26..32 = 6f0e5bc0/5bd0/5ba0/5c30/5c50/5bf0/5c40",
+        base_a == [0x6F0E5BC0, 0x6F0E5BD0, 0x6F0E5BA0, 0x6F0E5C30, 0x6F0E5C50, 0x6F0E5BF0, 0x6F0E5C40])
+    chk("派生槽26..32 = 6f0f17a0/18d0/1750/1a30/1b60/1910/1a40（31=交织 Begin，32=交织 Draw）",
+        base_b == [0x6F0F17A0, 0x6F0F18D0, 0x6F0F1750, 0x6F0F1A30, 0x6F0F1B60, 0x6F0F1910, 0x6F0F1A40])
+    chk("槽33..38 基/派生同体", [b.word(0x6F95D960 + 4 * k) for k in range(33, 39)] == slots)
+    chk("基槽24 = 6f0e7050（位置源设置器）、槽25 = 6f0e7030（顶点格式设置器）",
+        b.word(0x6F95D738 + 4 * 24) == 0x6F0E7050 and b.word(0x6F95D738 + 4 * 25) == 0x6F0E7030)
+    m = b.ins_map(0x6F0E7050, 0x10)
+    pin(m, 0x6F0E7056, "mov dword ptr [ecx + 0x224], eax", "e7050")
+    m = b.ins_map(0x6F0E7030, 0x10)
+    for addr, ex in ((0x6F0E7033, "mov eax, dword ptr [ebp + 8]"),
+                     (0x6F0E7036, "mov dword ptr [ecx + 0x228], eax"),
+                     (0x6F0E703D, "ret 4")):
+        pin(m, addr, ex, "e7030")
+    m = b.ins_map(0x6F0E38E0, 0x10)
+    pin(m, 0x6F0E38E9, "call dword ptr [eax + 0x60]", "e38e0")
+    m = b.ins_map(0x6F0E38D0, 0x10)
+    pin(m, 0x6F0E38D9, "call dword ptr [eax + 0x64]", "e38d0")
+    L.append("  派生覆写槽 26–32（GL 实现），槽 33–38 同基。包装 FUN_6f0e38e0→槽24→[ctx+0x224]=位置源；")
+    L.append("  包装 FUN_6f0e38d0→槽25→[ctx+0x228]=顶点流格式（分派核 FUN_6f0f1370 的开关域）。")
+
+    # ---------------- N 带色格式适用域（事实⑦勘正） ----------------
+    L.append("")
+    L.append("N. 带色顶点格式的适用域（v1 事实⑦后半勘正）")
+    text_sva, text_blob = b.text_blob()
+    starts = []
+    k = 1
+    while k < len(text_blob):
+        if text_blob[k - 1] == 0xCC and text_blob[k] != 0xCC:
+            starts.append(text_sva + k)
+        k += 1
+
+    def scan_disp(disp):
+        """全 .text：以 disp32 寻址该位移的指令站 [(地址, 串)]（从站前 1..7 字节试解；排除栈寻址）。"""
+        pat = struct.pack("<I", disp)
+        out, k = [], 0
+        while True:
+            k = text_blob.find(pat, k)
+            if k < 0:
+                break
+            for back in range(1, 8):
+                st = k - back
+                ins = list(b.md.disasm(text_blob[st:st + 16], text_sva + st))
+                if ins and ins[0].address + ins[0].size >= text_sva + k + 4 and ("+ 0x%x]" % disp) in ins[0].op_str:
+                    o = ins[0].op_str
+                    if "esp" in o or "ebp" in o:
+                        break
+                    out.append((text_sva + st, "%s %s" % (ins[0].mnemonic, o)))
+                    break
+            k += 1
+        return sorted(set(out))
+
+    def only(disp, sites, what):
+        got = sorted(set(a for a, _t in scan_disp(disp)))
+        L.append("  位移 +0x%x 指令站 = %s" % (disp, " ".join("0x%x" % v for v in got)))
+        chk("%s：+0x%x 站集恰为 %s" % (what, disp, " ".join("0x%x" % v for v in sites)), got == sorted(sites))
+
+    only(0xB84, [0x6F0E8640, 0x6F0F17DF], "独立缓冲槽 0 仅构造清零+收站释放")
+    only(0xB90, [0x6F0E865E, 0x6F0F17EB], "独立缓冲槽 1 仅构造清零+收站释放")
+    only(0xB9C, [0x6F0E867C, 0x6F0F17F7], "独立缓冲槽 2（色）仅构造清零+收站释放")
+    only(0xBA8, [0x6F0E869A, 0x6F0F1803], "独立缓冲槽 3 仅构造清零+收站释放")
+    only(0xBB4, [0x6F0E86B8, 0x6F0F180F], "独立缓冲槽 4 仅构造清零+收站释放")
+    only(0xB8C, [0x6F0E8654, 0x6F0E8895, 0x6F0F138E, 0x6F0F13E3], "位置缓冲指针（源 1）仅构造清零+析构读+分派核读")
+    only(0xB98, [0x6F0E8672, 0x6F0E887C, 0x6F0F13A3, 0x6F0F149A], "法线缓冲指针（源 1）仅构造清零+析构读+分派核读")
+    only(0xBA4, [0x6F0E8690, 0x6F0E8863, 0x6F0F12F2], "独立色缓冲指针仅构造清零+析构读+起站读")
+    m = b.ins_map(0x6F0E8630, 0x160)
+    pin(m, 0x6F0E8690, "mov dword ptr [esi + 0xba4], 0", "e8630")
+    m = b.ins_map(0x6F0F17A0, 0xC0)
+    pin(m, 0x6F0F17F7, "lea ecx, [esi + 0xb9c]", "f17a0")
+    L.append("  ⇒ 五个独立顶点缓冲槽（含色槽）全镜像只有派生构造清零（FUN_6f0e8630）与收站释放（FUN_6f0f17a0），")
+    L.append("    **从无喂数站**；位置源 1 的两指针同理。")
+    m = b.ins_map(0x6F0F1910, 0x110)
+    for addr, ex in ((0x6F0F192D, "call 0x6f0e5bf0"),
+                     (0x6F0F1935, "mov dword ptr [eax], 0"),
+                     (0x6F0F193E, "mov dword ptr [eax], 0"),
+                     (0x6F0F194D, "mov dword ptr [0x6fbc5f74], eax"),
+                     (0x6F0F1952, "mov dword ptr [edi + 0xbc0], esi"),
+                     (0x6F0F1958, "mov dword ptr [edi + 0xbc4], ebx"),
+                     (0x6F0F195E, "call 0x6f0e38f0"),
+                     (0x6F0F1966, "imul eax, esi"),
+                     (0x6F0F1971, "mov ecx, dword ptr [edi + 0x228]"),
+                     (0x6F0F197F, "mov dword ptr [edi + 0xbd0], eax"),
+                     (0x6F0F19A3, "push 0x156"),
+                     (0x6F0F19A8, "push 0x6f95ff34"),
+                     (0x6F0F19B3, "call 0x6f120628"),
+                     (0x6F0F19B8, "mov dword ptr [edi + 0xbcc], eax")):
+        pin(m, addr, ex, "f1910")
+    strides = [b.word(0x6FB665CC + 4 * k) for k in range(6)]
+    L.append("  交织 Begin（派生槽 31 FUN_6f0f1910）：[ctx+0xbcc] = 新分配 步长[格式]×顶点数；步长表 0x6fb665cc[0..5] = %s" % strides)
+    chk("步长表 = {24,28,32,36,40,44}（格式 3 = 36 = 0x24）", strides == [24, 28, 32, 36, 40, 44])
+    chk("交织分配源文件标签 = CGxDeviceOpenGL\\CGxOglPrim.cpp", b.cstr(0x6F95FF34) == "CGxDeviceOpenGL\\CGxOglPrim.cpp")
+    only(0xBCC, [0x6F0E876C, 0x6F0E87CF, 0x6F0F1985, 0x6F0F19B8, 0x6F0F1A11, 0x6F0F1A57, 0x6F0F1AA1], "交织缓冲指针")
+    chk("独立五槽释放站 FUN_6f0f17a0 = 派生 vtable 槽 26", b.word(0x6F95D960 + 4 * 26) == 0x6F0F17A0)
+    m = b.ins_map(0x6F0E3580, 0x30)
+    for addr, ex in ((0x6F0E3589, "mov ecx, dword ptr [0x6fbc5420]"),
+                     (0x6F0E3599, "call dword ptr [eax + 0x7c]"),
+                     (0x6F0E359E, "ret 0xc")):
+        pin(m, addr, ex, "e3580")
+    chk("交织 Begin 包装 FUN_6f0e3580 唯一调用站 = 0x6f19e180（精灵四边形发射带）", b.call_sites(0x6F0E3580) == [0x6F19E180])
+    m = b.ins_map(0x6F138EE0, 0x80)
+    for addr, ex in ((0x6F138EE6, "mov edi, edx"),
+                     (0x6F138EEA, "mov ecx, dword ptr [edi]"),
+                     (0x6F138EEC, "call 0x6f0e38d0")):
+        pin(m, addr, ex, "138ee0")
+    m = b.ins_map(0x6F13A180, 0x200)
+    for addr, ex in ((0x6F13A2CB, "mov ecx, 2"),
+                     (0x6F13A2D0, "mov dword ptr [eax], 0"),
+                     (0x6F13A2D6, "call 0x6f0e3710"),
+                     (0x6F13A305, "call 0x6f138ee0")):
+        pin(m, addr, ex, "13a180")
+    m = b.ins_map(0x6F134194, 0xD0)
+    for addr, ex in ((0x6F134209, "xor ecx, ecx"),
+                     (0x6F13420E, "call 0x6f0e38e0"),
+                     (0x6F134213, "mov ecx, 2"),
+                     (0x6F134218, "call 0x6f0e38d0")):
+        pin(m, addr, ex, "134194")
+    L.append("  模型批：FUN_6f138ee0(趟记录) → 顶点格式 = [趟记录+0]（E-0274 事实②同读）；FUN_6f13a510 三支均以")
+    L.append("  [对象记录+0x104] 设位置源；逐趟绘制 FUN_6f13a180 先发 FUN_6f0e3710(2, 0)=EMISSION 置零再发射；")
+    L.append("  暂存带路 0x6f134218 以格式 2（位置+法线+UV）发射。")
+    L.append("  **勘正 v1 事实⑦**：GL_COLOR_MATERIAL 只随奇数档（带顶点色 1/3/5）开；独立色槽无喂数 ⇒ 分离数组路")
+    L.append("  的奇数档不可用；交织路唯一入口是精灵四边形发射。MDX 模型批的趟记录格式写方未钉（未决），但按上述")
+    L.append("  两点**只能取偶数档**（推断级）⇒ 模型绘制不开色材，材质路径（E-0303 状态 1/2）成立：")
+    L.append("  受光层 = 趟色RGB × Σ灯·att·max(N·L,0)；Unshaded 层 A&D=(0,0,0,alpha) ⇒ 仅 EMISSION=趟色（零灯项）。")
+
+    # ---------------- O 雾使能偏好门（未决⑤闭） ----------------
+    L.append("")
+    L.append("O. 雾使能偏好门 FUN_6f0ea2d0（未决⑤闭）")
+    m = b.ins_map(0x6F0EA2D0, 0x40)
+    for addr, ex in ((0x6F0EA2D0, "cmp dword ptr [0x6fbc5dd8], 0"),
+                     (0x6F0EA2DC, "push 0x6fbc5ddc"),
+                     (0x6F0EA2E1, "push 0"),
+                     (0x6F0EA2E3, "push 0x6f95f9fc"),
+                     (0x6F0EA2E8, "push 0x6f950b94"),
+                     (0x6F0EA2ED, "call 0x6f12061c"),
+                     (0x6F0EA2F2, "mov dword ptr [0x6fbc5dd8], 1"),
+                     (0x6F0EA2FE, "cmp dword ptr [0x6fbc5ddc], eax"),
+                     (0x6F0EA304, "cmove eax, esi")):
+        pin(m, addr, ex, "ea2d0")
+    sec, key = b.cstr(0x6F950B94), b.cstr(0x6F95F9FC)
+    L.append("  读键：节 %r 键 %r（缺省 0，一次性缓存于 [0x6fbc5ddc]）" % (sec, key))
+    chk("雾门键 = Warcraft III／Gfx NoFog", (sec, key) == ("Warcraft III", "Gfx NoFog"))
+    L.append("  返回 = (键值==0) ? 位值 : 0 ⇒ **GL_FOG 使能 = 状态位 ∧ (Gfx NoFog==0)**；键非零=强制关雾。")
     L.append("J. 库内勘误（由本档事实直推）")
     L.append("  ① E-0235 增补 bb「模型 LITE 求值带与 CGxuLight 队列无直接对接（静态引用穷尽负结论）」不成立：")
     L.append("     FUN_6f13d9c0@0x6f13d9c7 直调 CreateLight，模型灯入同一全局灯表与选灯堆。")
@@ -618,10 +866,13 @@ def main():
     L.append("  ④ E-0235 scene_lights 注记「写回 [+0x28]（截断 int）」「[1]==0 支=恒强度 I=intensity」勘正：")
     L.append("     [+0x28] 为 f32 权重（movss），方向光支=强度+环境强度；n=min(灯数−1, 上限设置)。")
     L.append("  适用范围：CGxDeviceOpenGl 固定管线通道（本语料运行期通道）；GL 语义引公开规范与参考页。")
-    L.append("  未决：①选灯物体位置的来源字段（调用站 [eax] 三 f32 的宿主）与菜单背景实例的世界位置——决定四盏")
-    L.append("    上传灯的取舍；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；③灯色超 1 时驱动是否钳制")
-    L.append("    （glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；④[ctx+0xba4] 色字节缓冲的构建体与")
-    L.append("    色基/帧字节的对接（v800 模型无逐顶点色，色必为逐几何集展开）；⑤雾使能偏好门 FUN_6f0ea2d0。")
+    L.append("  ⑤ 本档 v1 事实⑦后半「模型几何顶点色接管材质」勘正（v2）：色材只随奇数档开，模型批取偶数档（推断级，")
+    L.append("     见 N 段）；v1 消费契约 1 的「色基RGB」即趟色 RGB（材质路径），契约 3 改为「Unshaded 层仅 EMISSION=趟色」。")
+    L.append("  未决（v2）：①′对象记录 +0x10c 的对象树来源——每几何集所属对象记录的类属与叶子枢轴取法（FUN_6f134280／")
+    L.append("    FUN_6f131210 带）、精灵 +0x64 基在菜单相的实值；②场景缺省灯的 ApplyLight 调用方（槽 3/9，虚调用站未逐）；")
+    L.append("    ③灯色超 1 时驱动是否钳制（glLight 参考页=不钳制；逐顶点色钳制属 GL 语义面）；④′趟记录首 dword（模型批")
+    L.append("    顶点流格式）的写方——强推断=偶数档；⑥菜单相雾参数的实际效果（门=位∧NoFog==0，场景雾值未重读）。")
+    L.append("    v1 未决处置：①公式闭、余①′；④销案（模型不走带色格式，Unshaded 层仅 EMISSION）；⑤闭。")
 
     L.append("")
     L.append("K. 断言清单（%d 条）" % len(asserts))
