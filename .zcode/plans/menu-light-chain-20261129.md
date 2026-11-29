@@ -161,3 +161,12 @@
 - 查库先行结论：E-0235 刀4 的「Adobe 反相 CMYK」读法以 PIL 等价为据，非引擎字节证据；其未决17／18 即本洞。
 - **证据契约（落码前预登记，详 e0305.md「落码契约」）**：四分量分支 `R=255−c2`、`G=255−c1`、`B=255−c0`、`A=255−c3`（c＝`jpeg-decoder 0.3.2` 对无 Adobe 标记流的输出），落 `Pixels::Bgra`；不乘 K、alpha 不恒 255、不按头 alpha 深度分支；`rgba8_payload`／调色板路／mip 链／采样映射不变；Adobe APP14 流语料零样本不立契约。
 - **验收输入／预期（预登记）**：①真语料锁——产品路径解 `Textures\ocean_h.03.blp` 对调色板路同帧逐像素差 <2.5 且逐通道均衡、alpha 平面统计一致；②`Blue_Glow2` 中心像素 (97,95,137,255)、`Albatross` 抠图 alpha、`Ice_Natural01` 右下角 alpha=0；旧 PIL 锚测试替换；③全量 `./war3rs.ps1 test`／`build`／`package-milestone` 第二跑 EXIT=0；④修复后包离屏序列抓帧纯水面窗零单帧突变；⑤首帧同口径读数修复前后对参考（只报数字与方向）。
+
+**续作八 结果（回填）**
+
+- 取证落库：E-0305 证据档＋探针 v1＋摘要（19/19）＋修复前抓帧序列实验记录——提交 `0917547c`（纯取证零写码）。
+- 实现范围：`crates/war3/src/blp/mod.rs`（四分量分支映射＋`has_adobe_app14`＋档头勘误）；测试 `tests/blp_jpeg4_e0305.rs`（新，6 条）、`tests/blp_e0051.rs`（旧 PIL 锚替换）；连带 `tests/render_terrain_geoset_source.rs`（w41 三图帧哈希重钉＋三图失配一次报齐）。探针升 v2（G 节读修复前／后两份序列并逐份断言，摘要 23/23 双跑同哈希）。
+- 验证结果（实际输出）：定向 `blp_jpeg4_e0305` 6/6、`blp_e0051` 7/7；`./war3rs.ps1 test` 首跑 EXIT=101（唯一红＝`render_terrain_geoset_source::three_maps_source_truth_chain_oracle` 帧哈希钉；`--no-fail-fast` 复核 308 块 3114 passed／1 failed——解码修正的预期后果）→ 重钉后复跑 **EXIT=0，308 块 3115 passed／0 failed／0 ignored**（`.local/pkg-analyze-20261128/gate-test-69b.log`）；`./war3rs.ps1 build` EXIT=0；`package-milestone` 首跑 EXIT=1（对第 68 轮包失配，预期）／第二跑 EXIT=0——包 `42895e32…908b0392` REPRO match。
+- 预登记验收对账：①②③如验；④「零单帧突变」**未按字面达成**——紫闪（红蓝对调帧）消失（>6 占比 >0.10 的抓帧 12→0），同翻页位置残余 +1.5…+1.7 的单帧变亮（调色板帧每通道 4 位对 JPEG 帧 8 位；转写上引擎同构，原版未观测）→ E-0305 未决④；⑤首帧读数只报数字与方向（详 e0305.md 消费注记），未调参。
+- 驾驶过程如实：自产预览程序（非 War3.exe），按本进程 PID 定位窗口、首次轮询到即移至 y=−30000（同续作七）；抓帧序列 1 跑（240 张）、首帧读数配方 5 跑、首帧 dump 1 跑；零 War3.exe 启动、零 attach。
+- 未决（现行）：E-0305 未决①–④；用户尚未目测本包。

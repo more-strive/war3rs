@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | 0x00 | 魔数 `BLP1`（LE u32 = 0x31504c42，唯一接受） | FUN_6f7bfa50 |
 //! | 0x04 | 类型（!=1 → JPEG 路；==1 → 调色板路 FUN_6f7bf140——主档实测 war3 1015/War3x 353 例，E-0051 勘误 E-0045「零样本」；实现 = `decode_palette_mip`，E-0057） | FUN_6f7bf920 |
-//! | 0x08 | alpha 深度（主档实测 {0,8}；JPEG 路不消费） | E-0045 普查 |
+//! | 0x08 | alpha 深度（主档实测 {0,8}；JPEG 路不按本位分支——四通道出口恒带 alpha，E-0305 勘误） | E-0045 普查 |
 //! | 0x0C/0x10 | 宽/高 | 对象 +0x14/18 |
 //! | 0x14 | 目标像素格式（FUN_6f7bf140 param_1 switch：2=BGRA8888/3=RGB555+α1/4=ARGB4444/5=RGB565；JPEG 路同参 = ijl15 输出类型——调用方真源未证，E-0057 以本槽为输入） | E-0045 普查 + FUN_6f7bf140 |
 //! | 0x18 | mip 门控（实测 {0,1}：=0 共 262 例且全为调色板路单 mip 阴影族——E-0051 勘误 E-0045「恒 1」；分发闸 `(gate != 0) || (mip == 0)`） | FUN_6f7bf920/E-0051 普查 |
@@ -24,6 +24,15 @@
 //! this+0xa8，段实参 param_5/param_4 接在其后，ijl15 解码类型 3）。本实现以 jpeg-decoder
 //! 替代 ijl15：JPEG/JFIF 为标准格式，结构等价；IDCT 舍入差可能引入 ±1 LSB 逐位差异，
 //! 像素哈希只作确定性回归锚，不宣称与原版逐位一致（E-0051 未决④）。
+//!
+//! **四分量流（E-0305 契约 1–4；语料全量 5,019 件 JPEG 路皆四分量、零 Adobe APP14、零三分量）**：
+//! 分量原序 (B,G,R,A)——同一翻页帧的调色板路版逐像素对拍钉定（E-0305 事实④：映射件差 1.61、
+//! 旧读法差 44.15）。jpeg-decoder 对无 Adobe 标记的四分量流按「CMYK」输出 `255−原值`
+//! （`color_convert_line_cmyk`），故本实现取 `R=255−c2`、`G=255−c1`、`B=255−c0`、
+//! `A=255−c3`（c＝库输出分量），落 `Pixels::Bgra`；不乘 K、不做二次色变换、不按头 alpha 深度
+//! 分支（alpha 深度 0 的档第 4 分量恒 0 ⇒ A 恒 255）。E-0235 刀4 的「Adobe 反相 CMYK、alpha
+//! 恒 0xFF」读法致红蓝对调与透明度丢失（主菜单水面每翻页周期闪一帧），已作废。带 Adobe APP14
+//! 的流语料零样本，不立契约：保持库原样输出（[`Pixels::FourChannel`]，上传面既有拒绝门）。
 //!
 //! 调色板路（type=1，FUN_6f7bf140 转录，E-0057）：调色板 256×4B（B,G,R,A 序）@0x9C..0x49C；
 //! mip 段 = `mip_w×mip_h` 个调色板索引，tag∈{3,4} 且 α 深度 8 时其后接同长度 α 数组
@@ -109,8 +118,8 @@ impl Header {
 pub enum Pixels {
     /// 3 分量 JPEG → BGR + A=0xFF（4 B/px；对齐 E-0046 GL_BGRA 上传面）。
     Bgra(Vec<u8>),
-    /// 4 分量 JPEG（4 B/px 原样返回）。第 4 通道语义（alpha/K）与 ijl15 侧变换未证
-    /// （E-0051 未决③），不冒充 BGRA。
+    /// 4 分量 JPEG 原样返回（带 Adobe APP14 的流——E-0305：语料零样本，分量变换未证，
+    /// 上传面拒绝门保持）。无 Adobe 标记的四分量流已按 E-0305 契约转 [`Pixels::Bgra`]。
     FourChannel(Vec<u8>),
     /// 调色板路 16 位输出（FUN_6f7bf140 case 3/4/5；LE u16 流，2 B/px）。
     U16(U16Format, Vec<u8>),
@@ -309,6 +318,35 @@ fn dispatch_gate(header: &Header, mip: u32, _file_len: usize) -> Result<(), BlpE
     })
 }
 
+/// 熵码段起（SOS）前是否带 Adobe APP14 段（E-0305 契约：语料 JPEG 路全量零命中；带该段的
+/// 四分量流分量变换未证）。只扫 SOS 前的标记表，不进解码器。
+pub fn has_adobe_app14(stream: &[u8]) -> bool {
+    let mut pos = 2usize;
+    while pos + 4 <= stream.len() {
+        if stream[pos] != 0xFF {
+            return false;
+        }
+        let marker = stream[pos + 1];
+        if marker == 0xFF {
+            pos += 1;
+            continue;
+        }
+        if marker == 0xD8 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
+            pos += 2;
+            continue;
+        }
+        if marker == 0xDA || marker == 0xD9 {
+            return false;
+        }
+        let len = u16::from_be_bytes([stream[pos + 2], stream[pos + 3]]) as usize;
+        if marker == 0xEE && stream.len() >= pos + 9 && &stream[pos + 4..pos + 9] == b"Adobe" {
+            return true;
+        }
+        pos += 2 + len;
+    }
+    false
+}
+
 /// JPEG 路解码单个 mip（拼合流 → jpeg-decoder → 尺寸契约校验 → 像素）。
 pub fn decode_jpeg_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     let header = Header::parse(data)?;
@@ -338,24 +376,21 @@ pub fn decode_jpeg_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
             }
             Pixels::Bgra(bgra)
         }
-        // 4 分量（CMYK32=Adobe 反相存档形态）：FUN_6f7beed0 IJL 属性面定谳
-        // （E-0235 刀4：DIBChannels=0〔自动〕+DIBColor=4+行宽×4=引擎请求
-        // RGBA 出口，ijl15 内建 CMYK→RGB 变换）——转换公式采 libjpeg/PIL
-        // 同族 Adobe 反相式 R=(255−c)·(255−K)/255（整数域），Python PIL
-        // 独立实现对拍 1024/1024 逐像素零差（Blue_Glow2 锚）。alpha 恒 0xFF
-        // （BGR 面=RGB24 同形；四通道无 alpha 域）。
-        PixelFormat::CMYK32 => {
+        // E-0305 契约 1–2：四分量流分量原序 (B,G,R,A)；jpeg-decoder 对无 Adobe 标记的四分量流
+        // 按 CMYK 输出 255−原值 ⇒ R=255−c2、G=255−c1、B=255−c0、A=255−c3（c＝库输出分量），
+        // 这里落 BGRA=[B,G,R,A]。旧读法（E-0235 刀4：Adobe 反相式 R=(255−c)(255−K)/255、
+        // alpha 恒 0xFF）致红蓝对调与透明度丢失——同一翻页帧的调色板路版逐像素对拍钉定
+        // （E-0305 事实④：映射件差 1.61、旧读法差 44.15）。
+        PixelFormat::CMYK32 if !has_adobe_app14(&stream) => {
             let mut bgra = Vec::with_capacity(pixels.len());
             for px in pixels.chunks_exact(4) {
-                // Adobe 反相整数域：R=(255−c)·(255−K)/255（通道序 CMYK）。
-                let kk = 255 - px[3] as u16;
-                let r = ((255 - px[0] as u16) * kk / 255) as u8;
-                let g = ((255 - px[1] as u16) * kk / 255) as u8;
-                let b = ((255 - px[2] as u16) * kk / 255) as u8;
-                bgra.extend_from_slice(&[b, g, r, 0xff]);
+                bgra.extend_from_slice(&[255 - px[0], 255 - px[1], 255 - px[2], 255 - px[3]]);
             }
             Pixels::Bgra(bgra)
         }
+        // 带 Adobe APP14 的四分量流（语料零样本）：分量变换未证——库输出原样返回，上传面
+        // 既有拒绝门（E-0051 未决③同口径）。
+        PixelFormat::CMYK32 => Pixels::FourChannel(pixels),
         // 灰度：语料未观察到（E-0051 普查）；按等值 BGR + A=0xFF 展开。
         PixelFormat::L8 => {
             let mut bgra = Vec::with_capacity(pixels.len() * 4);

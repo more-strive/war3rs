@@ -2,6 +2,7 @@
  "schema": "e0305-water-flash-series/1",
  "tag": "water1",
  "package": "dist/menu-preview/menu_preview.exe",
+ "role": "pre-fix",
  "package_sha256": "fc29030dca5682d9ff462f92f29c297945ef3cc584e4830b3b1d1479c0bbcfb0",
  "source_commit": "f94fc02faff97a7d59ab44294786248972ffb5d3",
  "method": "own preview window (800x600, moved off every display right after creation, located by own child PID); PrintWindow(PW_CLIENTONLY|PW_RENDERFULLCONTENT) into a top-down 32bpp DIB, as fast as returned; luma = 0.114B+0.587G+0.299R on BGR bytes; window = pure water area clear of UI text and plates",

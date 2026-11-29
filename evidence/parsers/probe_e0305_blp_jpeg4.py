@@ -1,7 +1,8 @@
-# probe v1  2026-11-29  E-0305 BLP JPEG 路四分量分量序：原序 (B,G,R,A)——E-0235 刀4「Adobe CMYK」读法勘误
+# probe v2  2026-11-29  E-0305 BLP JPEG 路四分量分量序：原序 (B,G,R,A)——E-0235 刀4「Adobe CMYK」读法勘误
 # 前置：MPQ read_file 骨架复用 probe_e0023_blp_census.py / probe_e0006_decrypt.Crypt（已真档验证路径）；
 #       基线 JPEG 解码为本探针自带的纯 numpy 实现（全分量 1×1 采样；逐块 Huffman→反量化→浮点 IDCT）。
-# 用法: python -I probe_e0305_blp_jpeg4.py <corpus_dir> <out_summary.txt> [--series <flash-series.json>] [--no-census]
+# 用法: python -I probe_e0305_blp_jpeg4.py <corpus_dir> <out_summary.txt> [--series <flash-series.json>]... [--no-census]
+#       --series 可重复：每份序列按其 role（pre-fix／post-fix）断言。
 import hashlib
 import json
 import os
@@ -359,7 +360,7 @@ def mad(a, b):
 
 
 def main(corpus, dst, series_path=None, census=True):
-    emit("E-0305 BLP JPEG 路四分量分量序（probe_e0305_blp_jpeg4.py v1）")
+    emit("E-0305 BLP JPEG 路四分量分量序（probe_e0305_blp_jpeg4.py v2）")
     arcs = []
     emit("A. 身份")
     for a in CHAIN:
@@ -518,32 +519,44 @@ def main(corpus, dst, series_path=None, census=True):
         emit("  （--no-census：跳过）")
 
     emit()
-    emit("G. 产品缺陷观测（输入：离屏抓帧序列的逐帧统计 JSON）")
-    if series_path and os.path.isfile(series_path):
-        s = json.load(open(series_path, encoding="utf-8"))
+    emit("G. 产品缺陷观测与修复复核（输入：离屏抓帧序列的逐帧统计 JSON；逐份按 role 断言）")
+    series_paths = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--series"]
+    for sp in series_paths:
+        if not os.path.isfile(sp):
+            emit("  （缺文件 %s）" % sp)
+            check(False, "序列文件在档 %s" % sp)
+            continue
+        s = json.load(open(sp, encoding="utf-8"))
         caps = s["per_capture"]
-        check(s["package_sha256"] == "fc29030dca5682d9ff462f92f29c297945ef3cc584e4830b3b1d1479c0bbcfb0", "序列取自第 67 轮包（修复前）fc29030d…")
         mean = np.array([c["mean"] for c in caps])
         t = np.array([c["t"] for c in caps])
         signed = np.array([c["signed"] for c in caps])
-        emit("  序列：%s；包 sha256 %s；抓帧 %d 张、跨度 %.2fs；水面窗 x[%d,%d) y[%d,%d)" % (
-            s.get("tag"), s.get("package_sha256"), len(caps), t[-1] - t[0], *s["window"]))
+        f6 = np.array([c["f6"] for c in caps])
+        emit("  ── %s [%s]：包 sha256 %s；抓帧 %d 张、跨度 %.2fs；水面窗 x[%d,%d) y[%d,%d)" % (
+            os.path.basename(sp), s.get("role"), s.get("package_sha256"), len(caps), t[-1] - t[0], *s["window"]))
         flash = [i for i in range(1, len(caps)) if abs(signed[i]) > 1.5]
-        emit("  单帧突变的抓帧序号（|窗均符号差|>1.5）：%s" % flash)
-        emit("  窗均亮度（突变前→突变帧→次帧）：" + "；".join("%d: %.1f→%.1f→%.1f" % (i, mean[i - 1], mean[i], mean[i + 1] if i + 1 < len(mean) else float("nan")) for i in flash[::2]))
         ups = [i for i in flash if signed[i] > 0]
+        emit("     单帧突变抓帧（|窗均符号差|>1.5）：%s" % flash)
+        emit("     突变帧突变量：" + "，".join("%d:%+.2f" % (i, signed[i]) for i in ups))
         gaps = [t[ups[k + 1]] - t[ups[k]] for k in range(len(ups) - 1)]
-        emit("  相邻两次突变间隔（s）：%s" % [round(float(g), 3) for g in gaps])
-        k = [round(g / 1.29) for g in gaps]
-        emit("  间隔÷翻页周期 1.290s ≈ %s" % k)
-        check(all(abs(g / 1.29 - round(g / 1.29)) < 0.08 for g in gaps), "突变间隔＝翻页轨全局序列周期 1.290s 的整数倍（±8%）")
-        base_f6 = np.array([c["f6"] for c in caps])
-        normal = np.delete(base_f6, flash)
-        check(len(ups) >= 4 and base_f6[ups].mean() > 0.15 and normal.mean() < 0.05, "突变帧窗内 >6 亮度的像素占比 %.3f（非突变帧 %.4f）" % (base_f6[ups].mean() if len(ups) else 0, normal.mean()))
+        emit("     相邻间隔（s）：%s ＝翻页周期 1.290s 的 %s 倍" % (
+            [round(float(g), 3) for g in gaps], [round(float(g / 1.29), 2) for g in gaps]))
+        big = [int(i) + 1 for i in np.nonzero(f6 > 0.10)[0]]
+        emit("     窗内 >6 亮度变化像素占比：最大 %.3f；占比 >0.10 的抓帧 %s" % (float(f6.max()), big))
         c = s.get("flash_colour", {})
-        emit("  突变帧变化像素均色 前 BGR=%s 后 BGR=%s（蓝降红升＝红蓝对调签名）；变化像素 4 邻域相邻率 %s" % (
-            c.get("before_bgr"), c.get("after_bgr"), c.get("contiguity")))
-    else:
+        emit("     首个突变帧变化像素均色 BGR %s→%s；窗均符号差 %s；四邻域相邻率 %s" % (
+            c.get("before_bgr"), c.get("after_bgr"), c.get("mean_signed_dBGR_window"), c.get("contiguity")))
+        if s.get("role") == "pre-fix":
+            check(s.get("package_sha256") == "fc29030dca5682d9ff462f92f29c297945ef3cc584e4830b3b1d1479c0bbcfb0", "修复前序列取自第 67 轮包 fc29030d…")
+            check(len(ups) >= 4 and all(gaps) and all(abs(g / 1.29 - round(g / 1.29)) < 0.08 for g in gaps), "修复前：突变间隔＝翻页轨全局序列周期 1.290s 的整数倍（±8%）")
+            check(f6[ups].mean() > 0.15 and float(np.delete(f6, flash).mean()) < 0.05, "修复前：突变帧窗内 >6 亮度像素占比 %.3f（非突变帧 %.4f）" % (
+                float(f6[ups].mean()) if ups else 0.0, float(np.delete(f6, flash).mean())))
+            check(c.get("mean_signed_dBGR_window", [0, 0, 0])[0] < -15 and c.get("mean_signed_dBGR_window", [0, 0, 0])[2] > 15, "修复前：突变帧窗均符号差蓝降红升（红蓝对调签名）")
+        elif s.get("role") == "post-fix":
+            check(s.get("package_sha256", "").startswith("42895e32bdd43e84"), "修复后序列取自第 69 轮包 42895e32…")
+            check(len(big) == 0 and float(f6.max()) < 0.05, "修复后：零抓帧的窗内 >6 亮度像素占比超过 0.10（最大 %.3f）" % float(f6.max()))
+            check(abs(signed).max() < 2.0, "修复后：窗均亮度单帧突变量 < 2.0（最大 %.3f；修复前 4.14）" % float(abs(signed).max()))
+    if not series_paths:
         emit("  （未提供序列）")
 
     emit()
@@ -561,8 +574,5 @@ def main(corpus, dst, series_path=None, census=True):
 if __name__ == "__main__":
     corpus = sys.argv[1]
     dst = sys.argv[2]
-    series = None
     do_census = "--no-census" not in sys.argv
-    if "--series" in sys.argv:
-        series = sys.argv[sys.argv.index("--series") + 1]
-    sys.exit(1 if main(corpus, dst, series, do_census) else 0)
+    sys.exit(1 if main(corpus, dst, None, do_census) else 0)

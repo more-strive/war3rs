@@ -45,10 +45,15 @@ const MAPS: &[(&str, u32, [usize; 4], usize)] = &[
 
 /// w41 声明输入帧哈希钉值（声明输入 A；消费注记三）——顶视 xy 位级不变
 /// ⇒ 本套件新真值链（z/法线）不改变光栅面的位级回归锚。
+///
+/// **E-0305 重钉（2026-11-29）**：三图帧哈希随 BLP JPEG 路四分量分量序修正而变（地形 cliff／
+/// ground tile 贴图走 JPEG 路；解码由红蓝对调＋alpha 恒 255 改为文件域映射件）。单变量归因已验：
+/// 换回旧映射件 ⇒ 旧钉值 `621ad552…`／`7b2bc8f7…`／`33b7bc06…` 全数复现；GPU==CPU oracle
+/// （同一载荷）两口径下都成立——变的只是贴图载荷，不是光栅面。旧钉值不再有效。
 const W41_FRAME_HASHES: &[&str] = &[
-    "621ad552cb24534b89a0d7d3b2f051b2acd5a07e9ccd5f851b4b6ce686725fac",
-    "7b2bc8f72616f1d345cb9b320b005a5425ebb5f5c55fff31a2a63fb5121b7e92",
-    "33b7bc067adcc2f9a5a110d0d28fb92ffa5a2b584453f07f59ec7aeef5ceda62",
+    "b249cb14eb875a8bed464536d25ec74a845690734e4516d9866c1f8d8b4eb387",
+    "17fd8e4e423daa2c01d66620c04b5b1c4d537e0f515f2fde1d825ab0cce0a4fd",
+    "a18ee1b36cac2e1cb9928658bf27d7d4ac0a36f9ba12cbae452145588fa68175",
 ];
 
 fn corpus_ready() -> bool {
@@ -203,6 +208,7 @@ fn three_maps_source_truth_chain_oracle() {
         fmt0: BlendModeE0234::Opaque,
         fmt2: BlendModeE0234::Opaque,
     };
+    let mut pin_mismatches: Vec<String> = Vec::new();
     for (mi, (name, blocks, hist, water)) in MAPS.iter().enumerate() {
         let Some(map) = map_file(name, "src") else {
             eprintln!("skip-with-reason: {name} 提取失败");
@@ -382,13 +388,18 @@ fn three_maps_source_truth_chain_oracle() {
         let expect = geoset_opaque_oracle(&geoset, &payloads, &oracle_plan, &view, all, CLEAR)
             .expect("oracle");
         assert_eq!(frame, expect, "{name} 全帧 GPU==CPU oracle");
-        // w41 帧哈希钉值保持（位级回归锚：z/法线真值链不改几何/UV 位面）。
-        assert_eq!(
-            &hex(&sha256(&frame)),
-            W41_FRAME_HASHES[mi],
-            "{name} 帧=w41 声明输入钉值"
-        );
+        // w41 帧哈希钉值（位级回归锚：z/法线真值链不改几何/UV 位面）。三图失配一次报齐
+        // （逐图 assert 会在首图失配处中止，余图新值不可见——重钉须三值同批）。
+        let got = &hex(&sha256(&frame));
+        if got != W41_FRAME_HASHES[mi] {
+            pin_mismatches.push(format!("{name}: got {got} pin {}", W41_FRAME_HASHES[mi]));
+        }
     }
+    assert!(
+        pin_mismatches.is_empty(),
+        "帧=w41 声明输入钉值（E-0305 重钉后）\n{}",
+        pin_mismatches.join("\n")
+    );
 }
 
 /// 注册表重映射锁死（w42 第②轮：17 项；w44② 契约 2 销案后 12 项）。

@@ -1033,3 +1033,7 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   即拒写；⑤Ghidra 在档体文本有两种形态（C 伪码／大写汇编列表），检索须按首行分类。
 - **未决**（增补八 F 节）：待桥项（新体 Ghidra 伪码／asm／xrefs 复采）；裙边体 `FUN_6f736d50`
   与阴影贴图子系统＝下一取证班；称谓勘正裁定；`FUN_6f732f20` 语义。
+
+## 补记（2026-11-29，E-0305 落码连带：w41 三图帧哈希钉重钉；菜单窗代录，零 job 零 War3.exe）
+
+- `render_terrain_geoset_source::three_maps_source_truth_chain_oracle` 的 `W41_FRAME_HASHES` 随 BLP JPEG 路四分量分量序修正（E-0305，E-0235 刀4 读法勘误）重钉：`621ad552…`／`7b2bc8f7…`／`33b7bc06…` → `b249cb14…`／`17fd8e4e…`／`a18ee1b3…`。单变量归因已验（仅换回旧映射件 ⇒ 旧钉值三图全数复现；GPU==CPU oracle 两口径都成立——变的是贴图载荷，不是光栅面）。本档此前「w41 三图帧哈希钉值保持」的记载对当时为真，旧钉值自此失效；详 `docs/evidence/e0300.md` 消费注记补记。
