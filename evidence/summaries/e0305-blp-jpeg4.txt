@@ -1,0 +1,87 @@
+E-0305 BLP JPEG 路四分量分量序（probe_e0305_blp_jpeg4.py v1）
+A. 身份
+  War3Patch.mpq sha256 = 873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+  War3xLocal.mpq sha256 = 973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+  War3x.mpq sha256 = 511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+  war3.mpq sha256 = 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+  [PASS] 四档全在（4）
+
+B. 目标对：MainMenu3D_exp 翻页轨第 3 帧的双编码（E-0303 事实㉝：TEXS[20] 路径异于其余 29 帧）
+  [PASS] 三件在档（War3x.mpq / War3x.mpq / War3x.mpq）
+  JPEG 路  Textures\ocean_h.03.blp                        32570 B sha256 e1551382134fc1eed32a65c20954ab8cd4ff580f821e46527abc34c20e6ec065  kind=0 alpha_depth=8 tag=4 256x256
+  调色板路 UI\Glues\MainMenu\MainMenu3d_exp\ocean_h.03.blp  175942 B sha256 5a4bfce1e64652c1de837b268ea691d83c3eed4e09587dd98edfad01b44958cf  kind=1 alpha_depth=8 tag=4
+  调色板路 UI\Glues\MainMenu\MainMenu3d_exp\ocean_h.02.blp  175942 B sha256 bda41cedb510176e1f49c4b1e3e099c741fa205b70ac5d201d4c49dd560224e2  kind=1（相邻帧对照）
+  [PASS] JPEG 路帧字节数与哈希
+  [PASS] 调色板路帧字节数与哈希
+  [PASS] 两帧编码类型：kind 0（JPEG 路）vs 1（调色板路），alpha 深度 8、tag 4
+
+C. JPEG 结构（共享头＋mip0 段）
+  流长 23542 B；SOS 前标记：FFE0(16) FFFE(42) FFDB(67) FFDB(67) FFC4(418) FFC0(20) FFDA(14)
+  SOF：标记 FFC0 精度 8 256x256 分量数 4 (id,h,v,tq)=[(1, 1, 1, 0), (2, 1, 1, 0), (3, 1, 1, 0), (4, 1, 1, 0)]
+  Adobe APP14：None ；DRI=0
+  [PASS] 基线四分量 JPEG（SOF0）
+  [PASS] 无 Adobe APP14（非 Adobe CMYK/YCCK 形态）
+
+D. 原始分量与映射件对拍（同一帧画作的两种编码）
+  分量 c0：mean=89.7 min=78 max=130
+  分量 c1：mean=61.9 min=48 max=107
+  分量 c2：mean=24.2 min=7 max=71
+  分量 c3：mean=254.0 min=243 max=255
+  （分量序：c0=蓝 c1=绿 c2=红 c3=alpha——原序、非反相、非 CMYK；jpeg-decoder 0.3.2 对该流输出 255−原值）
+  调色板路帧 真彩 RGB 均值 = [23.8, 61.5, 89.3] ；alpha 平面 mean=254.0 min=242 max=255
+  M1（R=分量2, G=分量1, B=分量0, A=分量3）  RGB 均值 = [24.2, 61.9, 89.7]
+  旧读法（产品现行，折算文件域：R=B·A/255, G=G·A/255, B=R·A/255）RGB 均值 = [89.4, 61.7, 24.1]
+  逐像素平均绝对差（0..255；方括号=逐通道 R,G,B）：
+    M1        vs 调色板路同帧 = 1.61 [1.76, 1.61, 1.47]
+    旧读法    vs 调色板路同帧 = 44.15 [65.62, 1.61, 65.21]
+    M1 红蓝互换 vs 同帧       = 44.23
+    M1        vs 调色板路相邻帧 02 = 2.14（对照：相邻帧自身差异量级）
+  [PASS] M1 与调色板路同帧逐像素差 < 2.5（JPEG 有损噪声级）
+  [PASS] 旧读法与同帧差 > 40：R、B 两通道各错 > 60，G 通道 < 5（红蓝对调签名）
+  [PASS] M1 红蓝互换后差 > 40
+  [PASS] 对照：M1 与相邻帧 02 的差在相邻帧差异量级（< 4）
+
+E. alpha：第 4 分量＝A（原序）
+  M1 alpha（分量 3）：mean=254.0 min=243 max=255
+  调色板路同帧 alpha 平面：mean=254.0 min=242 max=255
+  [PASS] M1 alpha 与调色板路同帧 alpha 平面统计一致（均值差 < 1、最小值 ≥ 235）
+  Blue_Glow2      sha256 dcbf0770aa792883  M1 RGB 均值=[9.8, 7.8, 41.3]  旧读法 RGB 均值=[41.3, 7.8, 9.8]  alpha mean=255.0 四角=[255, 255, 255, 255] 中心=255  旧读法 alpha（恒 255）
+  [PASS] Blue_Glow2：M1 下蓝通道均值高出红通道 20 以上（文件名自证色相；旧读法为红）
+  Albatross       sha256 37ad2a5a98105c63  M1 RGB 均值=[78.0, 88.0, 82.8]  旧读法 RGB 均值=[77.0, 81.5, 73.9]  alpha mean=217.7 四角=[227, 120, 227, 227] 中心=255  旧读法 alpha（恒 255）
+  [PASS] Albatross：M1 alpha 含全透明与不透明两端、非不透明像素 > 20%（抠图轮廓；旧读法恒 255）
+  Ice_Natural01   sha256 df4574435dc4f751  M1 RGB 均值=[46.1, 110.8, 124.4]  旧读法 RGB 均值=[123.6, 110.0, 45.9]  alpha mean=253.4 四角=[255, 255, 255, 0] 中心=255  旧读法 alpha（恒 255）
+  引擎侧（在库引用，E-0235 事实⑬）：FUN_6f7beed0 IJL 属性 DIBChannels=0（自动）/DIBColor=4/JPGChannels=4——四分量出口由 ijl15 内建映射；ijl15 内部映射未反编译（E-0235 未决17 沿留）＝本档未决①
+
+F. 全链普查（四档生效版本；.blp）
+  生效 .blp 总数 6380；不可读 {}
+    3253  JPEG 路 kind=0 分量数=4 Adobe=None tag=5 alpha_depth=0
+    1228  JPEG 路 kind=0 分量数=4 Adobe=None tag=4 alpha_depth=8
+     790  调色板路 kind=1 tag=4 alpha_depth=8
+     392  JPEG 路 kind=0 分量数=4 Adobe=None tag=2 alpha_depth=0
+     300  调色板路 kind=1 tag=5 alpha_depth=0
+     254  调色板路 kind=1 tag=3 alpha_depth=8
+     114  JPEG 路 kind=0 分量数=4 Adobe=None tag=3 alpha_depth=8
+      21  JPEG 路 kind=0 分量数=4 Adobe=None tag=5 alpha_depth=8
+      17  调色板路 kind=1 tag=5 alpha_depth=8
+      11  JPEG 路 kind=0 分量数=4 Adobe=None tag=4 alpha_depth=0
+  合计：JPEG 路 5019 ／ 调色板路 1361 ／ 其他 0
+  [PASS] JPEG 路全为四分量（零三分量）
+  [PASS] JPEG 路零 Adobe APP14（E-0235 未决18「6 变体全 Adobe APP14 形态」不成立）
+
+G. 产品缺陷观测（输入：离屏抓帧序列的逐帧统计 JSON）
+  [PASS] 序列取自第 67 轮包（修复前）fc29030d…
+  序列：water1；包 sha256 fc29030dca5682d9ff462f92f29c297945ef3cc584e4830b3b1d1479c0bbcfb0；抓帧 240 张、跨度 10.98s；水面窗 x[80,440) y[480,580)
+  单帧突变的抓帧序号（|窗均符号差|>1.5）：[22, 23, 82, 83, 111, 112, 137, 138, 163, 164, 220, 221]
+  窗均亮度（突变前→突变帧→次帧）：22: 77.6→81.5→77.5；82: 77.5→81.7→77.6；111: 78.2→82.1→78.3；137: 78.4→82.1→78.2；163: 76.5→80.4→76.3；220: 77.9→81.9→77.9
+  相邻两次突变间隔（s）：[2.6, 1.286, 1.263, 1.282, 2.617]
+  间隔÷翻页周期 1.290s ≈ [2, 1, 1, 1, 2]
+  [PASS] 突变间隔＝翻页轨全局序列周期 1.290s 的整数倍（±8%）
+  [PASS] 突变帧窗内 >6 亮度的像素占比 0.194（非突变帧 0.0154）
+  突变帧变化像素均色 前 BGR=[119.2, 90.9, 69.5] 后 BGR=[81.6, 94.7, 107.5]（蓝降红升＝红蓝对调签名）；变化像素 4 邻域相邻率 0.9773
+
+H. 未决
+  ① ijl15 内部四分量→RGBA 映射未反编译（E-0235 未决17）；本档映射件由文件域双编码对拍钉定
+  ② JPEG 路对 tag=5∧alpha 深度 8 的 21 张是否消费 alpha（引擎 JPEG 路恒四通道出口；上传/混合看材质）
+  ③ 浮点 IDCT 与整数 IDCT 的 ±1 LSB 差（不影响对拍量级）
+
+断言 19/19

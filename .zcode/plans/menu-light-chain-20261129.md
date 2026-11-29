@@ -152,3 +152,12 @@
 - 验证结果（实际输出）：定向 `menu_realmselect_e0166` 4/4、`game_client_menu` 10/10；`./war3rs.ps1 test` **EXIT=0，307 块 3109 passed／0 failed／0 ignored**（`.local/pkg-analyze-20261128/gate-test-68a.log`）；`./war3rs.ps1 build` EXIT=0；`package-milestone` 首跑 EXIT=1（对旧包失配，预期）／第二跑 EXIT=0——包 `5878bb0a…ed4acb` REPRO match。窗口路径首帧对拍（新旧包）：全帧仅 10,162 像素变化、全部在 x∈[35,366] y∈[375,415]。预登记验收第 2 条「合成帧树」改以真语料帧树执行（覆盖面相同），其余逐条如验。
 - 驾驶过程如实：窗口驱动三跑——首跑按窗口类名「winit window」定位失配（本库 winit 0.30.13 类名＝`Window Class`）致预览窗口在屏约 90 秒后收进程；二跑误选 winit 辅助消息窗（18×18）；三跑起按 800×600 客户域筛窗成功。自产预览程序，非 War3.exe。
 - 未决（现行）：E-0166 未决⑦（版本帧／Logo TFT 门槽52 极性，需运行期读数）；realm 模式进入链本体；ControlLayer 初始隐＋入场定时 0x18。
+
+## 续作八（2026-11-29，用户令「还有水面会一闪一闪的」——取证＋写码：E-0305 BLP JPEG 路四分量分量序勘误；第 69 节）
+
+- 任务：定位并修主菜单水面闪烁。开工核：四 MPQ 哈希＝摘要 A 节同值（探针逐跑断言）；Game.dll 不涉。
+- 方法：自产预览窗口离屏抓帧 240 张→纯水面窗逐帧统计（实验记录 `evidence/experiments/e0305-water-flash-series.md`）→单帧突变周期＝翻页轨周期 1.290 s→产品链审计定位 TEXS[20]→文件域双编码逐像素对拍→全链普查。零 REA job、零 War3.exe 启动／attach。
+- 证据 ID：E-0305（事实①–⑦、落码契约 1–4）；勘误引用 E-0235 刀4、E-0051 档头；复用 E-0303 事实㉝、E-0112、E-0057。
+- 查库先行结论：E-0235 刀4 的「Adobe 反相 CMYK」读法以 PIL 等价为据，非引擎字节证据；其未决17／18 即本洞。
+- **证据契约（落码前预登记，详 e0305.md「落码契约」）**：四分量分支 `R=255−c2`、`G=255−c1`、`B=255−c0`、`A=255−c3`（c＝`jpeg-decoder 0.3.2` 对无 Adobe 标记流的输出），落 `Pixels::Bgra`；不乘 K、alpha 不恒 255、不按头 alpha 深度分支；`rgba8_payload`／调色板路／mip 链／采样映射不变；Adobe APP14 流语料零样本不立契约。
+- **验收输入／预期（预登记）**：①真语料锁——产品路径解 `Textures\ocean_h.03.blp` 对调色板路同帧逐像素差 <2.5 且逐通道均衡、alpha 平面统计一致；②`Blue_Glow2` 中心像素 (97,95,137,255)、`Albatross` 抠图 alpha、`Ice_Natural01` 右下角 alpha=0；旧 PIL 锚测试替换；③全量 `./war3rs.ps1 test`／`build`／`package-milestone` 第二跑 EXIT=0；④修复后包离屏序列抓帧纯水面窗零单帧突变；⑤首帧同口径读数修复前后对参考（只报数字与方向）。
