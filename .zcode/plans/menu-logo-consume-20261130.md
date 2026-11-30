@@ -57,3 +57,10 @@
 ## 未决（现行）
 
 Birth 淡入未建模；战役屏 Logo／Title 徽标未接；`-loadfile` 隐藏未建模；参考 16:9 UI 拉伸规则未取证；消费侧勘正候选第 3–5 条沿留。
+
+## 收班
+
+- 提交：`dd315676`（码＋测试＋登记 13 件；`docs/evidence/e0297.md` 为混合行尾 blob，按 HEAD 字节直构造追加）；连同第 72 轮登记 `a8cd68c2`，本地领先 origin/main 2 笔，**未推送**（用户未令）。
+- 终包：提交后 `package-milestone` run1 EXIT=1（重链元数据，预期）→ run2 EXIT=0 `match`；`dist/menu-preview/menu_preview.exe` sha256 `4490060d843b59bea5d71db3f73196f37cf658c6aad5fa349609f6d88c614195`，manifest `source-commit=dd315676aa0ce5a231fc8520f5a5e4805f93a34b`；终包稳态帧（`final1`）与验收帧 `logo1` 逐位同哈希 `29301e02…`。
+- 产物留存（`.local/menu-r72-20261130/`）：`drive72.py`／`cmp72.py`／`cmp73.py`、门禁与出包日志、`sweep.log`、代表帧（`frame-t0.s2`／`frame-t3000.s2`〔改前稳态基线〕／`frame-logo1.s2`）；其余扫描帧已删（可再生）。
+- 下一窗入口：用户目测终包（主菜单左上角 Logo、水面残余台阶是否可见）；取证窗候选＝天空带／物体带差的逐部件归因、参考 16:9 UI 拉伸规则。
