@@ -149,6 +149,12 @@ pub struct TerrainInfo {
     pub width: u32,
     /// 高（引擎存 h-1，raw 口径）。
     pub height: u32,
+    /// w3e v>10 头部双 u32＝文件原点 x/y 的 f32 位型（E-0249 事实：
+    /// `FUN_6f733490` 读入后作逐角坐标量化的基准；v≤10 缺席）——
+    /// `mapload::W3eTerrain::tail10` 原样。地图域矩形 `[Agile+0x6c..+0x78]`
+    /// 来源（E-0250 增补五事实Z／C11：地形点表首／末记录角坐标）的文件侧输入，
+    /// 对局线经 `world_runtime::motion_mapdomain::rect_of_terrain` 取用。
+    pub origin: Option<(u32, u32)>,
 }
 
 /// 脚本面（仅字节在档事实；最小运行时见 [`GameSession::script_runtime`]，
@@ -480,6 +486,7 @@ impl LoadSession {
                 tileset_ids: t.tileset_ids.len(),
                 width: t.width,
                 height: t.height,
+                origin: t.tail10,
             });
             tr.push(Transition::BaseFileRead {
                 name: "war3map.w3e",

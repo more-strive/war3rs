@@ -21,11 +21,20 @@
 //! provider——`6f11f460`／`6f11f480` 写的是 **prov+0xc4／prov+0xc8**（非 comp）；
 //! 旁证：复位站 `FUN_6f11da90`（this=provider 布局）清 `this+0xc4`。
 //!
-//! 未闭：`FUN_6f10c3c0` 内调 `FUN_6f054380` 体不在库——超限缩放支登记
-//! [`AccelOutcome::ScaleToCapUnclosed`]（cap=FLT_MAX 时对有限速度不可达）；
-//! `[prov+0x88]` 构造初值未证（建模流内首个 ce30 之前必经三连写入）。
+//! **缩放支**（增补五事实 AE.1，E-0250 增补五落码契约 C15）：`FUN_6f10c3c0`
+//! 及其内调的 `FUN_6f054380`（`rcp(sqrt)`）已闭，转录于
+//! [`super::motion_scale`]——`speed>cap` 支写缩放后的速度
+//! （[`AccelOutcome::ScaledToCap`]；旧 `ScaleToCapUnclosed` 撤）。
+//!
+//! 适用范围（增补五事实 AD）：ce30 的调用方＝位置行为带（投射行为带 7／
+//! 位置行为带 4）——**弹道／驱动体的运动步进**，不是引擎单位行走的还原口径。
+//!
+//! 构造初值：`[prov+0x88]`＝FLT_MAX（`CPoPos` 构造器 `FUN_6f0fc040` 读
+//! `[0x6fb59478]`，事实 AE.7）；产品构造仍以 0 位型承载（建模流内首个 ce30
+//! 之前必经三连写入），承载位形本刀不改。
 
 use super::motion_exec::{ClockNode, MotionCells, MotionProvider};
+use super::motion_scale::scale_to_cap;
 use super::motion_values::FLT_MAX_CELL_BITS;
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 
@@ -45,16 +54,16 @@ pub enum AccelOutcome {
     FlushedToZero,
     /// 非冲零：`speed≤cap` 不缩放（bit29 随 cap）。
     WithinCap,
-    /// 非冲零：`speed>cap`→`FUN_6f10c3c0`——内调 FUN_6f054380 体未档，
-    /// 缩放未闭（产品不写缩放后的速度）。
-    ScaleToCapUnclosed,
+    /// 非冲零：`speed>cap`→`FUN_6f10c3c0` 按 cap 缩放速度
+    /// （`v'=v·(cap·rcp(|v|))`，[`super::motion_scale::scale_to_cap`]；bit29 随 cap）。
+    ScaledToCap,
 }
 
 /// FUN_6f120320 结局（速度装位）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InstallOutcome {
     /// 6c690 的 `|v|>cap` 支是否触发（零增量 bf30——速度随后由 ce30 的超限支
-    /// 缩放，非清零；cap=FLT_MAX 时对有限速度不触发）。
+    /// 缩放到上限；cap=FLT_MAX 时对有限速度不触发）。
     pub cap_exceeded: bool,
     /// ce30 结局。
     pub accel: AccelOutcome,
@@ -67,8 +76,8 @@ pub struct InstallOutcome {
 /// FUN_6f10c690 结局（`|v|>cap` 支是否触发）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CapOutcome {
-    /// `|v|>cap`→`bf30(prov,{零元,零元},0)` 触发（零增量：速度不变，ce30
-    /// 结局=缩放到上限未闭）。
+    /// `|v|>cap`→`bf30(prov,{零元,零元},0)` 触发（零增量：速度随后由 ce30 的
+    /// `speed>cap` 支缩放到上限）。
     pub exceeded: bool,
     /// 该支内 ce30 的结局（未触发=None）。
     pub accel: Option<AccelOutcome>,
@@ -100,13 +109,17 @@ impl MotionProvider {
         } else {
             let speed = soft_sqrt(v2);
             let scaled = speed > self.cap_88; // COMISS/JBE：NaN 不缩放
+            if scaled {
+                // FUN_6f10c3c0(&vel, &cap)：v = v·(cap·rcp(|v|))（增补五 C15）。
+                self.vel = scale_to_cap(self.vel, self.cap_88).scaled;
+            }
             if self.cap_88 > cells.zero_cell {
                 self.node_flags_40 |= NODE_FLAG_BIT29;
             } else {
                 self.node_flags_40 &= !NODE_FLAG_BIT29;
             }
             if scaled {
-                AccelOutcome::ScaleToCapUnclosed
+                AccelOutcome::ScaledToCap
             } else {
                 AccelOutcome::WithinCap
             }
@@ -132,7 +145,7 @@ impl MotionProvider {
 
     /// FUN_6f10c690（ECX=prov，&cap；RET 4）：`[prov+0x88]=cap`；
     /// `|v|>cap`（COMISS/JBE 正向式，NaN 不触发）→`bf30(prov,{零元,零元},0)`
-    /// ＝再锚定＋零增量 ce30（速度不变；其超限支=缩放未闭）。
+    /// ＝再锚定＋零增量 ce30（其 `speed>cap` 支把速度缩放到上限）。
     pub fn set_cap_6c690(&mut self, cap: f32, node: &ClockNode, cells: &MotionCells) -> CapOutcome {
         self.cap_88 = cap;
         let speed = soft_sqrt(soft_add(

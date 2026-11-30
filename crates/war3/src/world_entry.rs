@@ -55,14 +55,19 @@
 //!   域**——车道在场时 tick_runtime 形状域不双步）。读数（gate/paused/now）
 //!   经既有 WorldTickHost 钩显式供给（写方未证=E-0231 未决⑧）。
 //! - 运动链装配期挂接接缝（2026-11-26 对局线整合窗，E-0250 消费注记四
-//!   「登记给整合窗」消费）：脚本单位落世界的同一站（
-//!   [`WorldEntryChain::script_run_named`] 尾／帧内脚本 tick 钩／帧首兜底）
-//!   经 [`crate::world_runtime::motion_wire::reconcile`] 对账进运动链——
-//!   位置＝放置事实、速度＝对象库 `umvs`（库侧输入供给站
+//!   「登记给整合窗」消费；2026-11-30 增补五 C11／C13）：脚本单位落世界的
+//!   同一站（[`WorldEntryChain::script_run_named`] 尾／帧内脚本 tick 钩／帧首
+//!   兜底）经 [`crate::world_runtime::motion_wire::reconcile`] 对账进运动链——
+//!   位置＝放置事实过地图域钳制、速度＝对象库 `umvs`（库侧输入供给站
 //!   [`WorldEntryChain::assemble_prelude`]／
-//!   [`WorldEntryChain::install_unit_object_db`]）；订单掩码与死亡旗＝
-//!   工程承载、地图域下界＝占位（缺省 0）。入口不调 `attach_unit`；审计=
-//!   [`WorldEntryChain::motion_wire_audit`]。
+//!   [`WorldEntryChain::install_unit_object_db`]）；订单掩码＝工程承载（引擎
+//!   创建时为门关）、死亡旗 bit8 初值＝引擎值；地图域矩形
+//!   `[Agile+0x6c..+0x78]` 随同对账式供给（来源＝会话地形：宽高＋w3e 头部
+//!   原点→地形点表首／末记录角坐标 `T(n)=128·(n−256)`；地形缺席＝未供给）。
+//!   入口不调 `attach_unit`／`set_motion_cells`；审计=
+//!   [`WorldEntryChain::motion_wire_audit`]。步进核的适用范围＝弹道／驱动体
+//!   的运动步进（[`crate::world_runtime::motion_chain`] 模块头），不是单位
+//!   行走的还原口径。
 //! - HUD 快照接缝（刀6）=[`WorldEntryChain::hud_face`]：会话域
 //!   [`GameSession::hud_snapshot`]（E-0209/E-0177/E-0193 的消费侧=game_hud
 //!   既有动态层）+ 世界域 tick 面（GAME_STATE/[env+0x1c70] 游戏毫秒/CGameUI
@@ -595,21 +600,28 @@ impl WorldEntryChain {
 
     /// 运动链装配期挂接的对账站（见模块头「运动链装配期挂接接缝」）：车道
     /// 活性单位集 ⇄ 运动链（[`crate::world_runtime::motion_wire::reconcile`]
-    /// 单一源，幂等）。车道未装=零效果。调用站三处＝
-    /// [`Self::script_run_named`] 尾／帧内脚本 tick 钩／[`Self::frame`] 帧首。
+    /// 单一源，幂等）；地图域矩形随同供给（会话地形→
+    /// [`terrain_rect_input`]，不新增阶段）。车道未装=单位侧零效果（矩形仍
+    /// 供给）。调用站三处＝[`Self::script_run_named`] 尾／帧内脚本 tick 钩／
+    /// [`Self::frame`] 帧首。
     fn wire_motion_units(&mut self) {
         let Self {
+            session,
             script,
             unit_commands,
             motion_wire,
             ..
         } = self;
+        let terrain = terrain_rect_input(session.terrain());
         if let Some(lane) = script.as_ref() {
             crate::world_runtime::motion_wire::reconcile(
                 unit_commands,
                 motion_wire,
                 &lane.domain.core,
+                terrain,
             );
+        } else {
+            crate::world_runtime::motion_wire::supply_map_domain(unit_commands, terrain);
         }
     }
 
@@ -937,6 +949,7 @@ impl WorldEntryChain {
             world_start_requests,
             chain_join,
             state_tag_reading,
+            session,
             unit_commands,
             unit_order_band,
             motion_wire,
@@ -944,6 +957,9 @@ impl WorldEntryChain {
             ..
         } = self;
         let local_slot = world.session.local_slot_0610.clamp(0, u8::MAX as i32) as u8;
+        // 地图域矩形（会话地形→地形点表首/末记录角坐标；增补五 C11）：帧首对账
+        // 与帧内脚本 tick 钩后的对账共用同一份输入。
+        let terrain = terrain_rect_input(session.terrain());
         // 存档预算帧头同步（FUN_6f310c80 预算支输入=[slot+0x2e0]；持久源=
         // SessionRecord 单域，产品站约定 slot 0——drain_save_arm 同约定；
         // 引擎位形=[env+0x610] 槽位记录=chain.rs 预算支注记）。草稿每帧
@@ -958,13 +974,16 @@ impl WorldEntryChain {
             .map(|r| r.state_0278.max(0) as u32)
             .collect();
         // 落世界对账（帧首兜底：宿主在帧间经显式推进面造/删单位；帧内脚本
-        // tick 钩后另有同一对账——装配期挂接接缝）。
+        // tick 钩后另有同一对账——装配期挂接接缝；地图域矩形随同供给）。
         if let Some(lane) = script.as_ref() {
             crate::world_runtime::motion_wire::reconcile(
                 unit_commands,
                 motion_wire,
                 &lane.domain.core,
+                terrain,
             );
+        } else {
+            crate::world_runtime::motion_wire::supply_map_domain(unit_commands, terrain);
         }
         let mut bridge = ChainHostBridge {
             host,
@@ -981,6 +1000,7 @@ impl WorldEntryChain {
             script_ticks: Vec::new(),
             slot_states,
             state_tag: *state_tag_reading,
+            terrain,
         };
         // 帧前事件走查（FUN_6f30ade0(env,0)；走时门早退前的站事件分发——
         // 0x10/0x15/0x1b/0x1c 不依赖门，0x1e/0x1f 仍归门内信用环）。
@@ -1323,9 +1343,12 @@ impl WorldEntryChain {
     }
 
     /// 运行期 cell 组供给（BSS/运行期值显式输入；`MotionChainCells` 档）。
-    /// 缺省＝静态初值（E-0250 增补四 C1），入口不调。**地图域下界
-    /// `map_lo_x/y` 缺省 `(0,0)` 是占位**：未供给时负坐标目标被钳到 0（取值
-    /// 来源未证，E-0250 消费注记五；[`Self::motion_wire_audit`] 明示）。
+    /// 缺省＝静态初值（E-0250 增补四 C1），入口不调。**地图域矩形
+    /// `map_lo_x/y`／`map_hi_x/y` 由对账站随同供给**（E-0250 增补五 C11／C13：
+    /// 会话地形→地形点表首／末记录角坐标；`reconcile` 调用站三处）——本面整体
+    /// 覆写后，下一次对账站按会话地形重新供给矩形四字段（其余 cell 不动）；
+    /// 地形缺席（无 w3e／原点缺席／零尺寸）时不供给＝缺省 `(0,0)`、上界
+    /// `None`，[`Self::motion_wire_audit`] 明示。
     pub fn set_motion_cells(&mut self, cells: crate::world_runtime::motion_chain::MotionChainCells) {
         self.unit_commands.set_cells(cells);
     }
@@ -1357,12 +1380,16 @@ impl WorldEntryChain {
     /// HUD 与世界场景（经同一快照）当前都读单位记录的放置事实
     /// （`UnitRecord.x/y`），单位走动后读到的仍是放置坐标。改读归各消费方
     /// 归属窗（清单=E-0250 消费注记五「位置消费方核对表」）。
+    ///
+    /// 挂接位＝放置事实过地图域钳制（E-0250 增补五事实 AB／C13，放置体第①步
+    /// `FUN_6f02f150`）：域外的 CreateUnit 实参，本面读数＝钳制后位置，而单位
+    /// 记录仍是实参——引擎把终值写回描述块（第⑤步），产品的写回未接。
     pub fn unit_position(&self, unit: u32) -> Option<[f32; 2]> {
         self.unit_commands.position(unit)
     }
 
     /// 运动链装配期挂接审计（数据形：世界单位集⇄运动链的覆盖读数、速度源、
-    /// 地图域下界占位——[`crate::world_runtime::motion_wire::audit`] 单一源）。
+    /// 地图域矩形——[`crate::world_runtime::motion_wire::audit`] 单一源）。
     /// 车道未装＝世界单位集 0。行文本见 [`Self::motion_wire_audit_lines`]。
     pub fn motion_wire_audit(&self) -> crate::world_runtime::motion_wire::MotionWireAudit {
         crate::world_runtime::motion_wire::audit(
@@ -1373,8 +1400,9 @@ impl WorldEntryChain {
     }
 
     /// 装配期挂接审计两行（对局入口审计行）：首行＝世界里单位数／可移动
-    /// 单位数与运动链里单位数／可移动单位数，次行＝地图域下界——未供给时
-    /// 明示占位（负坐标目标会被钳到 0，不是引擎值）。
+    /// 单位数与运动链里单位数／可移动单位数，次行＝地图域矩形——已供给给出
+    /// 下界与上界四值（增补五 C11）；地形缺席时明示占位（负坐标目标会被钳到
+    /// 0，不是引擎值）。
     pub fn motion_wire_audit_lines(&self) -> String {
         crate::world_runtime::motion_wire::audit_lines(&self.motion_wire_audit())
     }
@@ -1567,6 +1595,19 @@ impl WorldEntryChain {
     }
 }
 
+/// 会话地形摘要→地图域矩形输入（E-0250 增补五 C11：宽高＋w3e 头部原点位型
+/// →地形点表首／末记录角坐标 `T(n)=128·(n−256)`）。对账站三处共用；无地形
+/// ＝`None`（挂接面不供给，审计行明示）。
+fn terrain_rect_input(
+    terrain: Option<crate::game_session::TerrainInfo>,
+) -> Option<crate::world_runtime::motion_mapdomain::TerrainRectInput> {
+    terrain.map(|t| {
+        crate::world_runtime::motion_mapdomain::TerrainRectInput::from_bits(
+            t.width, t.height, t.origin,
+        )
+    })
+}
+
 /// SessionHost → WorldTickHost 桥（会话站外域调用路由到 tick 宿主钩；
 /// tick_runtime 内部桥的同形转发，本链侧公开站面需要一份）。
 impl std::fmt::Debug for WorldEntryChain {
@@ -1617,6 +1658,8 @@ struct ChainHostBridge<'a> {
     slot_states: Vec<u32>,
     /// 状态 tag 显式读数（None=未观测）。
     state_tag: Option<u32>,
+    /// 地图域矩形输入（会话地形摘要；帧首已取，帧内对账站复用——增补五 C11）。
+    terrain: Option<crate::world_runtime::motion_mapdomain::TerrainRectInput>,
 }
 
 impl ChainHostBridge<'_> {
@@ -1800,11 +1843,12 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
         };
         let report = domain.on_game_tick(&program, true, paused, now);
         // 落世界对账（脚本 tick 造/删单位→运动链；装配期挂接接缝——单位进
-        // 世界单位集的同一站）。
+        // 世界单位集的同一站；地图域矩形随同供给）。
         crate::world_runtime::motion_wire::reconcile(
             self.unit_commands,
             self.motion_wire,
             &domain.core,
+            self.terrain,
         );
         let summary = summarize_script_tick(&report);
         self.script_ticks.push(report);

@@ -1,28 +1,54 @@
-//! 单位移动持续执行链（E-0250 主班+增补一/二/三+E-0261/E-0262 消费，2026-11-18
-//! 移动窗接线刀；增补四落码契约 C1..C10 接线，2026-11-26 B2 写码窗；纯消费零
-//! 新取证）。
+//! 弹道／驱动体运动步进链——订单接单→到期批处理驱动的持续执行链（E-0250
+//! 主班+增补一/二/三+E-0261/E-0262 消费，2026-11-18 移动窗接线刀；增补四落码
+//! 契约 C1..C10 接线，2026-11-26 B2 写码窗；增补五 C11／C13／C16／C17 消费与
+//! 适用范围收窄，2026-11-30 B4 写码窗；纯消费零新取证）。
 //!
-//! 把既有部件接成持续执行链：接单（[`super::unit_orders`] 纯函数）→**装载即时
-//! 首施加**（FUN_6f6b2c70：下单装载即直调 FUN_6f6b6700——asm 直读定谳，无
-//! 独立首臂 t 选择）→[`super::motion_exec::apply_step`]（预步/步进/夹取/吸附/
-//! 重臂/速度装位）→provider 双域位置（`base+vel·syn`）→到期批处理门驱动
-//! （FUN_6f02eef0 泵+FUN_6f036fb0 walker，宿主=本链 `drive`）→**到期派发**
-//! （FUN_6f037140 三态门→vt+0x48 目标体
-//! [`super::motion_dispatch::vt48_dispatch`]：定时条目到期＝预步〔锚定＋速度
-//! 清零＋惰建后续请求〕，自身不重新施加）→延迟体再施加承载（CMissileBounce
+//! # 适用范围（E-0250 增补五事实 AD，勘正候选 15）
+//!
+//! 本链装配的步进核（`FUN_6f11ff20`／`fba0`／`fde0`）与 0xd019c 到期链是
+//! **弹道／驱动体（ProjectilePosition 持有者）的运动步进**：施加核
+//! `FUN_6f773bf0` 的全部静态来路是弹道族四个虚槽方法；CBhPoProjectile 只经
+//! 驱动体 +0x78 的包装器惰建。**单位行走的静态路径不经过它**——单位移动订单
+//! 走 `CMoveReq`→路径带（CLrPath 族每帧步进体，未取证）。本链把单位当输入跑
+//! 通（R35／R36 的 e2e）证明的是「投射步进核在单位输入上自洽」，**不是引擎
+//! 单位行走的还原口径**；不以该核为单位移动立契约。
+//!
+//! # 链路
+//!
+//! 把既有部件接成持续执行链：接单（[`super::unit_orders`] 纯函数——订单
+//! 记录／推入三型是单位侧已证面）→**装载即时首施加**（FUN_6f6b2c70：下单
+//! 装载即直调 FUN_6f6b6700——asm 直读定谳，无独立首臂 t 选择）→
+//! [`super::motion_exec::apply_step`]（预步/步进/夹取/吸附/重臂/速度装位）→
+//! provider 双域位置（`base+vel·syn`）→到期批处理门驱动（FUN_6f02eef0 泵+
+//! FUN_6f036fb0 walker，宿主=本链 `drive`）→**到期派发**（FUN_6f037140 三态
+//! 门→vt+0x48 目标体 [`super::motion_dispatch::vt48_dispatch`]：定时条目到期
+//! ＝预步〔锚定＋速度清零＋惰建后续请求〕，自身不重新施加；非定时条目＝摘
+//! comp+0x20 槽＋监听者通知，增补五 C16）→延迟体再施加承载（CMissileBounce
 //! +0xBC `FUN_6f6b2480` 族：读订单点→地图域钳制→再施加）→尾发射
 //! FUN_6f039010(this,0xd019c,id)。
 //!
 //! 位置单一源=provider 对解：JASS 查询/实体快照/呈现接口一律经
 //! [`UnitCommandRuntime::position_at`]（世界帧参数化；禁旁路改坐标）。
 //!
-//! **cell 供给（增补四 C1）**：[`MotionChainCells::default`]＝静态初值（七 cell
-//! 由 [`super::motion_values`] 的初始化器 thunk 位型给出）；p5（延迟对象 +0x8c）
-//! 与地图域下界（[Agile+0x6c/0x70]）是对象/运行期域、不在 C1，保持显式。
+//! # cell 与地图域
 //!
-//! **产品承载注记**（取证缺口 G1..G12 清单在
+//! **cell 供给（增补四 C1）**：[`MotionChainCells::default`]＝静态初值（七
+//! cell 由 [`super::motion_values`] 的初始化器 thunk 位型给出）；p5（延迟对象
+//! +0x8c）是对象域，保持显式。
+//!
+//! **地图域矩形（增补五 C11／C13，[`super::motion_mapdomain`]）**：
+//! `[Agile+0x6c/0x70/0x74/0x78]`＝地形点表首／末记录角坐标的
+//! `T(n)=128·(n−256)`；钳制 `FUN_6f02f150`＝每轴 `clamp(v, min, max−余量)`。
+//! 入口经 [`super::motion_wire::reconcile`] 对账式供给
+//! （[`UnitCommandRuntime::set_map_domain`]）；上界未供给（`None`）＝不钳
+//! 上界，审计行明示。链仍以**世界单位**承载——provider 域换算原语
+//! （[`super::motion_convert`]，世界÷32、原点＝矩形左下角）本刀只落向量、
+//! 未接入链的实参装配。
+//!
+//! # 产品承载注记（取证缺口 G1..G12 清单在
 //! `.zcode/plans/ev-motionchain-e0250-20261118.md`；G1/G2/G4/G7/G9/G10
-//! 已消费于 `motion_exec` E-0284 节，G6/G8/G11/G12 处置见 e0284.md 增补二）：
+//! 已消费于 `motion_exec` E-0284 节，G6/G8/G11/G12 处置见 e0284.md 增补二）
+//!
 //! - **驱动归属（增补四 C7）**：引擎里默认 comp 队列 mgr+0xbc 只由 GameTick
 //!   门体 `FUN_6f02efc0` 驱动（不切量子），comp+0x14 bit31 置的 mgr+0x110 才由
 //!   AsyncIdle 泵驱动；本链沿用单一 `drive` 承载，默认域位形＝`quantum=299.0`
@@ -31,11 +57,12 @@
 //!   更新体路由的延迟体（节拍未证）；本链以「定时条目到期→预步→延迟体再施加」
 //!   的产品承载驱动——该耦合是产品近似，不是引擎接线。
 //! - `'e~jp'` 后续请求条目：按 `FUN_6f1203a0`／`FUN_6f11df40` 真实入队（due=
-//!   last+1e-4，参与 `[queue+0x48]` 夹取），到期消费站未证→
-//!   [`MotionChainRow::DueTargetUnclosed`] 登记行、零状态效果。
+//!   last+1e-4，参与 `[queue+0x48]` 夹取）；到期走 vt+0x48 第二支＝摘
+//!   comp+0x20 槽＋以键为事件码的监听者通知（增补五 C16；journal 行
+//!   [`MotionChainRow::DueSchedDetachNotify`]）。监听者 vt+0x18 的后续未转录。
 //! - 6f773bf0 实参装配（五连 ÷2⁵ 缩放＋宿主原点减）已转录于
 //!   [`super::motion_supply::dispatch_plan`]；本链仍以世界单位显式供给直入
-//!   （E-0284 G1 既定口径——provider 域单位未证）。
+//!   （E-0284 G1 既定口径）。
 //! - 锚/帧写方（⑲）=仿射写尾同步（增补四 C10）；到达脱离=吸附+脱离+记录消解
 //!   承载；停止触发=复位站 6f11da90 承载停走（原「行为带 6f651920」引用经 G3
 //!   判读勘正退役）；队选位 [comp+0x14] bit31=单队列模型承载（G11 负观察）。
@@ -46,11 +73,12 @@ use super::formation_band::{
     group_member_order, GroupOrderContext, MemberOrderFields, MemberOrderOutcome, PlacementOracle,
     PlacementQuery, UnitRef,
 };
-use super::motion_dispatch::{vt48_dispatch, Vt48Outcome};
+use super::motion_dispatch::{vt48_dispatch, ListenerRecord, Vt48Outcome};
 use super::motion_exec::{
     apply_step, dispatch_outcome, ApplyArgs, ApplyOutcome, ClockNode, DispatchOutcome, EntrySlot,
     MotionCells, MotionComp, MotionProvider, MotionQueue, PumpStep, QueueEntry,
 };
+use super::motion_mapdomain::{clamp_axis, MapDomainRect};
 use super::motion_values::{CELL_MAP_MARGIN_BITS, CELL_P4_BITS};
 use super::order_validation::{
     ring_fallback, RingFallbackArgs, RingFallbackResult, WalkabilityProbe,
@@ -82,9 +110,11 @@ pub const FN_DEFERRED_WRAPPER: u32 = 0x6f52_d670;
 /// 地图域钳制+fba0/6f11fde0 双臂——实参装配见
 /// [`super::motion_supply::dispatch_plan`]）。
 pub const FN_MOTION_DISPATCH: u32 = 0x6f77_3bf0;
-/// 地图域钳制（FUN_6f02f150：每轴 `lo>v→lo`，否则减余量 cell）。
+/// 地图域钳制（FUN_6f02f150：每轴 `v∈[下界, 上界−余量]`——增补五 C11；算式与
+/// 锚见 [`super::motion_mapdomain`]）。
 pub const FN_MAP_CLAMP: u32 = 0x6f02_f150;
-/// 组件复位站（FUN_6f11da90：再锚定+速度清零+comp 清+0x88|=0x100000）。
+/// 组件复位站（FUN_6f11da90，this=provider：再锚定+速度清零+provider +0xc4/+0xc0
+/// 清零；增补五 C17）。
 pub const FN_COMPONENT_RESET: u32 = 0x6f11_da90;
 /// 内部事件发射体（FUN_6f773bf0 尾→FUN_6f039010(this,0xd019c,id)）。
 pub const FN_EVENT_EMIT: u32 = 0x6f03_9010;
@@ -93,10 +123,10 @@ pub const KEY_MOTION_EVENT: u32 = 0xd019c;
 /// 复位站持有对象旗（[comp 持有者+0x88]|=0x100000）。
 pub const RESET_OWNER_FLAG: u32 = 0x10_0000;
 
-// ===== 运行期 cell 组（静态初值=增补四事实U；p5/map_lo=显式供给） =====
+// ===== 运行期 cell 组（静态初值=增补四事实U；p5/地图域=显式供给） =====
 
-/// 持续执行链 cell 组（`MotionCells` 五 cell＋地图域余量＋p4＋p5＋地图域
-/// 下界）。缺省＝引擎静态初值（C1）；p5 与 map_lo 不属静态 cell，保持显式。
+/// 弹道／驱动体运动步进链 cell 组（`MotionCells` 五 cell＋地图域余量＋p4＋p5＋
+/// 地图域矩形）。缺省＝引擎静态初值（C1）；p5 与地图域不属静态 cell，保持显式。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MotionChainCells {
     /// 步进/泵 cell 组（零元/步进门/尾乘窗/夹取减数/泵步长）。
@@ -106,17 +136,23 @@ pub struct MotionChainCells {
     pub p4: f32,
     /// p5（延迟对象 +0x8c；尾乘窗乘子源）——对象域，写方未证，显式供给。
     pub p5: f32,
-    /// 地图域 x 下界（`[DAT_6fbb82bc+0x6c]` 运行期读）——宿主对象域，显式供给。
+    /// 地图域 x 下界＝`[Agile+0x6c]`＝`T(Xfirst)`（增补五 C11；地形点表首记录
+    /// 角坐标）——宿主对象域，显式供给；构造缺省 0。
     pub map_lo_x: f32,
-    /// 地图域 y 下界（`[DAT_6fbb82bc+0x70]` 运行期读）——宿主对象域，显式供给。
+    /// 地图域 y 下界＝`[Agile+0x70]`＝`T(Yfirst)`。
     pub map_lo_y: f32,
+    /// 地图域 x 上界＝`[Agile+0x74]`＝`T(Xlast)`（末记录角坐标）——钳制的另
+    /// 一半；`None`＝未供给（只钳下界，审计行明示；引擎四字段同时写，此为产品态）。
+    pub map_hi_x: Option<f32>,
+    /// 地图域 y 上界＝`[Agile+0x78]`＝`T(Ylast)`。
+    pub map_hi_y: Option<f32>,
     /// 地图域余量（DAT_6fbb8238；初始化器 thunk 0x6f001c20 `Float(32)`）。
     pub map_margin: f32,
 }
 
 impl Default for MotionChainCells {
-    /// 静态初值（C1）：motion 五 cell、p4、map_margin 取初始化器位型；p5 与
-    /// 地图域下界以 0 位型承载（构造便利——调用方按运行期域给值）。
+    /// 静态初值（C1）：motion 五 cell、p4、map_margin 取初始化器位型；p5、地图域
+    /// 下界以 0 位型承载（下界＝引擎构造缺省），上界未供给（调用方按运行期域给值）。
     fn default() -> Self {
         Self {
             motion: MotionCells::default(),
@@ -124,8 +160,22 @@ impl Default for MotionChainCells {
             p5: 0.0,
             map_lo_x: 0.0,
             map_lo_y: 0.0,
+            map_hi_x: None,
+            map_hi_y: None,
             map_margin: f32::from_bits(CELL_MAP_MARGIN_BITS),
         }
+    }
+}
+
+impl MotionChainCells {
+    /// 地图域矩形（上界两侧都在场才成立；否则 `None`＝未供给完整）。
+    pub fn map_domain(&self) -> Option<MapDomainRect> {
+        Some(MapDomainRect {
+            x_min: self.map_lo_x,
+            y_min: self.map_lo_y,
+            x_max: self.map_hi_x?,
+            y_max: self.map_hi_y?,
+        })
     }
 }
 
@@ -197,29 +247,23 @@ impl PlacementOracle for GridPlacementOracle<'_> {
     }
 }
 
-/// 地图域钳制（FUN_6f02f150 全式；伪码档 `_dump/e0250-d1/6f02f150.c`）。
+/// 地图域钳制（FUN_6f02f150；asm 权威＝`e0250g-agile-asm.txt`
+/// 0x6f02f150..0x6f02f1d6——增补五 C11）。
 ///
-/// 每轴：`lo > v → v = lo`；否则 `余量≤v ∧ v≠余量 → v−余量`（余量=0 时
-/// 原值）。y 轴同构。余量静态初值＝32.0（增补四事实U）⇒ 界内坐标两轴各减 32。
+/// 每轴：`hi=soft_sub(上界, 余量)`；`v=(下界>v)?下界:(v>hi?hi:v)`（COMISS
+/// 正向式，NaN 原样）。余量静态初值＝32.0（增补四事实U）⇒ 钳制域
+/// `[下界, 上界−32]`；上界未供给（`None`）＝只钳下界。算式＝
+/// [`super::motion_mapdomain::clamp_axis`]。
 pub fn map_domain_clamp(target: [f32; 2], cells: &MotionChainCells) -> [f32; 2] {
-    let clamp_axis = |v: f32, lo: f32| -> f32 {
-        if v < lo {
-            lo
-        } else if cells.map_margin > 0.0 {
-            soft_sub(v, cells.map_margin)
-        } else {
-            v
-        }
-    };
     [
-        clamp_axis(target[0], cells.map_lo_x),
-        clamp_axis(target[1], cells.map_lo_y),
+        clamp_axis(target[0], cells.map_lo_x, cells.map_hi_x, cells.map_margin),
+        clamp_axis(target[1], cells.map_lo_y, cells.map_hi_y, cells.map_margin),
     ]
 }
 
 // ===== journal 行 =====
 
-/// 持续执行链 journal 行（审计带；单调追加）。
+/// 弹道／驱动体运动步进链 journal 行（审计带；单调追加）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum MotionChainRow {
     /// 接单（来源=点/立即；结局+订单 id）。
@@ -251,16 +295,25 @@ pub enum MotionChainRow {
     /// vt+0x48 目标体的定时条目支：预步已跑（FUN_6f11f9d0——锚定＋速度清零；
     /// follow_up=惰建后续请求条目 serial，已挂=None）。
     DueTargetPrestep { unit: u32, follow_up: Option<u32> },
-    /// vt+0x48 目标体第二支遇到不可解的对象指针（`'e~jp'` 后续请求条目
-    /// 到期——argc=fourCC）：消费站未证，零状态效果。
-    DueTargetUnclosed { unit: u32, argc: u32 },
+    /// vt+0x48 目标体第二支（非定时条目到期——本链即 `'e~jp'` 后续请求条目；
+    /// 增补五 C16）：摘 comp+0x20 槽条目（置抑制位）＋以条目 +0x1c 为事件码
+    /// 做一次监听者通知。`detached`＝摘下的条目 serial；`notify`＝发出的记录
+    /// （监听者缺席=None）。监听者 vt+0x18 的后续未转录。
+    DueSchedDetachNotify {
+        unit: u32,
+        /// 事件码（`[entry+0x1c]`）。
+        code: u32,
+        detached: Option<u32>,
+        notify: Option<ListenerRecord>,
+    },
     /// 重臂/预步旧条目抑制派发（|=0x10000；FUN_6f037140 SuppressedOld）。
     SuppressedOld { unit: u32 },
     /// 尾发射（FUN_6f039010(this,0xd019c,id)）。
     MotionEventEmitted { unit: u32, key: u32, order_id: u32 },
     /// 到达脱离（吸附+脱离双门的产品承载；vt+0xa8 体=G8 未档）。
     ArrivalDetached { unit: u32, position: [f32; 2] },
-    /// 复位站（FUN_6f11da90：再锚定+速度清零+comp 清+旗标）。
+    /// 复位站（FUN_6f11da90，this=provider：再锚定+速度清零+provider +0xc0/+0xc4
+    /// 清零+旗标；承载位形见 `reset_station` 档注）。
     ResetStation { unit: u32, base: [f32; 2] },
     /// 单位移除（E-0264 死亡处理器「停单」+订单队列清空面）。
     UnitRemoved { unit: u32 },
@@ -301,6 +354,7 @@ struct UnitMotionState {
 /// 单位身份=调用方域（u32 键）。驱动面：`consume_*`（接单+装载首施加）→
 /// 宿主每帧 `drive(dt)`（AsyncIdle 到期批处理门开时；FUN_6f02eef0）→
 /// walker 弹出到期→延迟体（读订单点+地图域钳制）→再施加→尾发射。
+/// 步进侧的适用范围见模块头「适用范围」（弹道／驱动体的运动步进）。
 #[derive(Debug, Clone, Default)]
 pub struct UnitCommandRuntime {
     units: BTreeMap<u32, UnitMotionState>,
@@ -326,6 +380,26 @@ impl UnitCommandRuntime {
     /// cell 组只读。
     pub fn cells(&self) -> &MotionChainCells {
         &self.cells
+    }
+
+    /// 地图域矩形供给（增补五 C11／C13：`[Agile+0x6c..+0x78]`＝地形点表首／末
+    /// 记录角坐标的 `T(n)`）——只写矩形四字段，其余 cell 不动。
+    pub fn set_map_domain(&mut self, rect: MapDomainRect) {
+        self.cells.map_lo_x = rect.x_min;
+        self.cells.map_lo_y = rect.y_min;
+        self.cells.map_hi_x = Some(rect.x_max);
+        self.cells.map_hi_y = Some(rect.y_max);
+    }
+
+    /// 地图域矩形现值（上界两侧都在场才成立；`None`＝未供给完整）。
+    pub fn map_domain(&self) -> Option<MapDomainRect> {
+        self.cells.map_domain()
+    }
+
+    /// 放置位过地图域钳制（放置体 `[unit vt+0xd8]`=`FUN_6f635de0` 的第①步
+    /// FUN_6f02f150——增补五事实 AB；邻位搜索②与碰撞调整③未取证，不落）。
+    pub fn placement_clamp(&self, pos: [f32; 2]) -> [f32; 2] {
+        map_domain_clamp(pos, &self.cells)
     }
 
     /// 运动域面供给（格面+格映射+环回退+编队布点 cell；None=缺席零修正）。
@@ -824,16 +898,14 @@ impl UnitCommandRuntime {
                     let Some(st) = units.get_mut(&unit) else {
                         continue;
                     };
-                    // vt+0x48 目标体（FUN_6f120440；增补四 C6）。`arg_comp`：
-                    // 第二支对象指针 `[entry+0x1c]`——本链条目只带定时条目
-                    // （argc=0）与 'e~jp' 后续请求条目（argc=fourCC），无对象
-                    // 指针形 → 恒不可解。
+                    // vt+0x48 目标体（FUN_6f120440；增补四 C6＋增补五 C16）。
+                    // 本链条目只有定时条目（argc=0）与 'e~jp' 后续请求条目
+                    // （argc=fourCC）：后者走第二支——摘 comp+0x20 槽＋通知。
                     let outcome = vt48_dispatch(
                         &e,
                         unit,
                         &mut st.comp,
                         Some(&mut st.provider),
-                        None,
                         queue,
                         &node,
                         &cells.motion,
@@ -845,14 +917,14 @@ impl UnitCommandRuntime {
                                 follow_up: pre.follow_up_created,
                             });
                         }
-                        Vt48Outcome::DetachNotify { .. } => {
-                            // 本链不产生对象指针形条目（见上）——不可达。
-                            journal.push(MotionChainRow::DueTargetUnclosed { unit, argc: e.argc });
-                            continue;
-                        }
-                        Vt48Outcome::ArgObjectUnclosed { argc } => {
-                            // 到期消费站未证（'e~jp' 等）：登记、零状态效果。
-                            journal.push(MotionChainRow::DueTargetUnclosed { unit, argc });
+                        Vt48Outcome::DetachNotify { detached, notify } => {
+                            journal.push(MotionChainRow::DueSchedDetachNotify {
+                                unit,
+                                code: e.argc,
+                                detached,
+                                notify,
+                            });
+                            // 非定时条目：到此为止（不重臂、不再施加、不发射）。
                             continue;
                         }
                     }
@@ -928,8 +1000,9 @@ impl UnitCommandRuntime {
 
     /// 脱离（到达/消解：该单位的**定时条目**撤队＋comp+0x1c 清）。后续请求
     /// 条目（comp+0x20，键 'e~jp'）不撤——引擎里无到达即取消它的证据，留到
-    /// 到期经 vt+0x48 第二支登记为未证（零状态效果）；本槽 `sched_entry` 亦
-    /// 不清（仅 FUN_6f11e040 摘）。
+    /// 到期走 vt+0x48 第二支（摘 comp+0x20 槽＋监听者通知，增补五 C16；journal
+    /// 行 `DueSchedDetachNotify`）；本槽 `sched_entry` 脱离时不清（仅
+    /// FUN_6f11e040 摘）。
     fn detach(&mut self, unit: u32) {
         self.queue
             .entries
@@ -947,9 +1020,15 @@ impl UnitCommandRuntime {
 
     // ── 复位站/移除/暂停（FUN_6f11da90/E-0264 停单/queue+0x4c bit0） ──
 
-    /// 组件复位站（FUN_6f11da90 转录）：再锚定（cb20({0,0}) 漂移）+速度
-    /// 清零（ce30 {零元−vel}）+comp 快照槽清+持有者旗 |=0x100000；
-    /// 产品承载=待发条目撤队（引擎触发链=行为带 G3 未档）。
+    /// 复位站（FUN_6f11da90；**this=provider**——增补五事实 AE.3：四调用站 this
+    /// 均＝provider，勘正候选 14 成立；落码契约 C17）：`bf30(prov,{零元−vel},1)`
+    /// 再锚定＋速度清零→`[prov+0xc4]`／`[prov+0xc0]`←零元→按实参的后续支。
+    ///
+    /// **承载位形（行为不改）**：`+0xc0/+0xc4` 是 **provider 字段**，不是 comp
+    /// 快照槽（R35 的读法——asm `mov [ebx+0xc4]` 的 ebx 是 this=provider）；产品
+    /// 现把这次清零落在 `comp.snap_slots`、持有者旗记在 `owner_flag`，本刀只改
+    /// 注记——改承载＝行为面变更，另立。待发条目撤队=停走的产品承载（引擎触发
+    /// 链=行为带 G3 未档）。
     pub fn reset_station(&mut self, unit: u32) {
         let world_t = self.world_t;
         let cells = self.cells.motion;
@@ -974,6 +1053,7 @@ impl UnitCommandRuntime {
             soft_add(st.provider.vel[1], d[1]),
         ];
         st.provider.anchor = world_t;
+        // 承载位形未改（见函数档注）：引擎写的是 provider +0xc0/+0xc4。
         st.comp.snap_slots = [cells.zero_cell; 2];
         st.owner_flag |= RESET_OWNER_FLAG;
         self.journal
@@ -1073,6 +1153,8 @@ impl crate::netcmd::NetCommandObserver for UnitOrderBandPending {
 
 #[cfg(test)]
 mod tests {
+    // 适用范围（增补五事实 AD）：下列链级用例验证的是「弹道／驱动体运动步进
+    // 核在单位输入上自洽」，不是引擎单位行走的还原口径。
     use super::super::unit_orders::UnitOrderMasks;
     use super::*;
 
@@ -1089,8 +1171,11 @@ mod tests {
             },
             p4,
             p5: 1.0,
+            // 地图域：下界 −1e9、上界未供给、余量 0 ⇒ 钳制恒等。
             map_lo_x: -1.0e9,
             map_lo_y: -1.0e9,
+            map_hi_x: None,
+            map_hi_y: None,
             map_margin: 0.0,
         }
     }
@@ -1100,20 +1185,35 @@ mod tests {
     }
 
     #[test]
-    fn map_domain_clamp_lower_bound_per_axis() {
+    fn map_domain_clamp_two_sided() {
+        // FUN_6f02f150（增补五 C11）：每轴 v∈[下界, 上界−余量]；界内原值。
         let mut c = cells(1.0, 0.05);
         c.map_lo_x = -100.0;
         c.map_lo_y = -200.0;
+        c.map_hi_x = Some(1000.0);
+        c.map_hi_y = Some(2000.0);
         assert_eq!(map_domain_clamp([-150.0, 0.0], &c), [-100.0, 0.0]);
         assert_eq!(map_domain_clamp([0.0, -250.0], &c), [0.0, -200.0]);
-        // 余量位形：运行期 0=纯下界钳；>0=越界减形。
+        // 余量位形：上界减余量、界内原值（R35「界内两轴各减余量」读法作废）。
         c.map_margin = 1.0;
-        assert_eq!(map_domain_clamp([50.0, -250.0], &c), [49.0, -200.0]);
+        assert_eq!(map_domain_clamp([50.0, -250.0], &c), [50.0, -200.0]);
+        assert_eq!(map_domain_clamp([1000.0, 2000.0], &c), [999.0, 1999.0]);
+        // 上界未供给：该轴只钳下界。
+        c.map_hi_x = None;
+        assert_eq!(map_domain_clamp([1000.0, 2000.0], &c), [1000.0, 1999.0]);
     }
 
     #[test]
     fn straight_line_frame_positions_and_arrival() {
-        // V-M1：dist=500/speed=100→OUT_C=5s；p4=1s 重施加；dt=0.05。
+        // V-M1：dist=500/speed=100→OUT_C=5s；p4=1s；dt=0.05。
+        //
+        // 再施加节拍（增补五 C16 后＝逐帧；asm 推导——fba0 头的预步惰建
+        // 'e~jp'〔due=last+1e-4〕，同一调用尾的重臂被 `[queue+0x48]−夹取减数`
+        // 钳到 1e-4 ⇒ 下一帧 'e~jp'〔第二支：摘 +0x20 槽〕与定时条目〔预步〕
+        // 先后到期，周而复始）。零臂 reach=speed·√step_gate=50：进入 reach 的
+        // 首帧吸附到目标。（R35「p4 整秒检查、t=5.00 到达」是 +0x20 槽永不摘
+        // 的旧承载——勘正候选 18。）前提仍是产品的再施加承载（引擎再施加来路
+        // ＝弹道更新体，节拍未证）。
         let mut rt = UnitCommandRuntime::new();
         rt.set_cells(cells(1.0, 0.05));
         rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
@@ -1126,44 +1226,38 @@ mod tests {
             "vel={v0:?}"
         );
         let dt = 0.05f32;
-        let mut t;
-        let mut last = [0.0f32; 2];
-        for i in 1..100 {
+        let mut arrival_t = None;
+        for i in 1..=120 {
             rt.drive(0, dt);
-            t = i as f32 * dt;
+            let t = i as f32 * dt;
             let p = rt.position(1).unwrap();
+            let landed = approx(p[0], 300.0, 1e-3) && approx(p[1], 400.0, 1e-3);
+            if landed && rt.velocity(1) == Some([0.0, 0.0]) {
+                arrival_t = Some(t);
+                break;
+            }
+            // 在途：位置=起点+方向·速度·t（容差 2.0）。
             let expect = [100.0 * t * 0.6, 100.0 * t * 0.8];
             assert!(
                 approx(p[0], expect[0], 2.0) && approx(p[1], expect[1], 2.0),
                 "t={t} p={p:?} expect={expect:?}"
             );
-            last = p;
         }
-        // t=4.95：位置≈(297,396)。
+        // 到达帧＝剩余距离落入 reach 的首帧：t∈[5−reach/speed, 5]=[4.5, 5.0]。
+        let arrival_t = arrival_t.expect("未到达");
         assert!(
-            approx(last[0], 297.0, 2.0) && approx(last[1], 396.0, 2.0),
-            "last={last:?}"
+            arrival_t >= 4.5 - dt / 2.0 && arrival_t <= 5.0 + dt / 2.0,
+            "到达帧 t={arrival_t}"
         );
-        // 到达帧（t=5.00：位置外插落点=目标；到期施加按软浮点累加可差
-        // 1 ulp 落在下一帧——位置以 t=5.00 断言、施加态以再一帧断言）。
-        rt.drive(0, dt);
-        let p = rt.position(1).unwrap();
-        assert!(
-            approx(p[0], 300.0, 1.0) && approx(p[1], 400.0, 1.0),
-            "arrived={p:?}"
-        );
+        // 吸附把逐帧再锚定的软浮点累积漂移收敛到精确目标。
+        let arrived = rt.position(1).unwrap();
+        assert_eq!(arrived, [300.0, 400.0], "吸附落点={arrived:?}");
         rt.drive(0, dt);
         assert_eq!(rt.velocity(1), Some([0.0, 0.0]));
         assert!(rt
             .journal()
             .iter()
             .any(|r| matches!(r, MotionChainRow::ArrivalDetached { .. })));
-        // 吸附把软浮点累积漂移（≈2e-3）收敛到精确目标；冻结基线取吸附后。
-        let arrived = rt.position(1).unwrap();
-        assert!(
-            approx(arrived[0], 300.0, 1e-3) && approx(arrived[1], 400.0, 1e-3),
-            "吸附落点={arrived:?}"
-        );
         // 到达后 drive 零位移。
         for _ in 0..10 {
             rt.drive(0, dt);
@@ -1310,24 +1404,27 @@ mod tests {
 
     #[test]
     fn two_units_share_queue_without_cross_talk() {
-        // 多单位共队：条目互不串扰（索引复原+按 comp 脱离）。
+        // 多单位共队：条目互不串扰（索引复原+按 comp 脱离）。逐帧再施加节拍
+        // （见 V-M1 注）下各员在剩余距离落入各自 reach 的首帧到达：员 1
+        // reach=100·0.5=50（t≈0.5s 到站）、员 2 reach=50·0.5=25（t≈1.3s 到站）
+        // ——t=1.0s 时员 1 已到、员 2 仍在途。
         let mut rt = UnitCommandRuntime::new();
         rt.set_cells(cells(1.0, 0.05));
         rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);
         rt.attach_unit(2, UnitOrderMasks::open(1, 1), 0, 50.0, 10.0, 0.0);
         rt.consume_point_command(ORDER_MOVE, 100.0, 0.0, &[1]);
         rt.consume_point_command(ORDER_MOVE, 100.0, 0.0, &[2]);
-        for _ in 0..30 {
+        for _ in 0..20 {
             rt.drive(0, 0.05);
         }
         let p1 = rt.position(1).unwrap();
         let p2 = rt.position(2).unwrap();
-        // 单位 1 速度 100 先到 (100,0)；单位 2 速度 50 在途中。
+        // 单位 1 速度 100 先到 (100,0)；单位 2 速度 50 在途中（t=1.0：10+50）。
         assert!(
             approx(p1[0], 100.0, 1.0) && approx(p1[1], 0.0, 1.0),
             "p1={p1:?}"
         );
-        assert!(approx(p2[0], 10.0 + 50.0 * 1.5, 2.0), "p2={p2:?}");
+        assert!(approx(p2[0], 10.0 + 50.0 * 1.0, 2.0), "p2={p2:?}");
         // 单位 2 继续到站。
         for _ in 0..20 {
             rt.drive(0, 0.05);

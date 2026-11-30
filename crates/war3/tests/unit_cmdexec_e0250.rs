@@ -3,6 +3,9 @@
 //! 执行链已接线（motion_chain）：受点单→装载首施加→vel 装位；
 //! 零/负速=门 1 零臂（vel=零元、位置不动）；stop=复位站停走；
 //! 拒单=零调度零位移；wire 解码→接单直通。
+//!
+//! 适用范围（E-0250 增补五事实 AD）：接单面（订单记录／推入三型）是单位侧
+//! 已证面；装载后的步进核＝弹道／驱动体的运动步进，不是单位行走的还原口径。
 use war3::netcmd::{decode_payload, WireValue};
 use war3::world_order::UnitOrder;
 use war3::world_runtime::motion_chain::{
@@ -22,8 +25,11 @@ fn cells() -> MotionChainCells {
         },
         p4: 1.0,
         p5: 1.0,
+        // 地图域：下界 −1e9、上界未供给、余量 0 ⇒ 钳制恒等。
         map_lo_x: -1.0e9,
         map_lo_y: -1.0e9,
+        map_hi_x: None,
+        map_hi_y: None,
         map_margin: 0.0,
     }
 }

@@ -1,36 +1,43 @@
-//! 运动链装配期挂接（对局线整合窗，2026-11-26；纯消费零新取证）。
+//! 运动链装配期挂接（对局线整合窗，2026-11-26；E-0250 增补五 C13「挂接输入
+//! 对照」与 C11 地图域对账供给，2026-11-30 B4 写码窗；纯消费零新取证）。
 //!
 //! 消费 E-0250 消费注记四「登记给整合窗」：世界单位集（脚本序活性集
 //! 〔`TickExecCore::units` 非 removed 行——E-0253 U-B6 落世界站〕）成员在链侧
 //! 观测到它的同一站进入 [`super::motion_chain::UnitCommandRuntime`]，对局入口
 //! 不靠手工挂接。对账幂等：已在链内的单位不重挂（`attach_unit` 是整体覆写）。
 //!
-//! # 挂接输入与出处（任务记录 `.zcode/plans/battle-motion-wire-20261126.md` §3）
+//! # 挂接输入→引擎读点对照（E-0250 增补五事实 AB 对照表；asm 权威）
 //!
-//! | 输入 | 出处 | 性质 |
-//! |---|---|---|
-//! | 位置 | 单位记录 `x/y`＝CreateUnit 实参（E-0250 C1 契约级；E-0253 U-B6） | 放置事实；提供者初始锚的引擎写方未证 |
-//! | 速度 | 对象库 `umvs`（E-0229 事实W-1 `umvs→spd/UnitBalance/int`；E-0250 事实C） | 标准值＋会话 `.w3u` 覆盖；钳制对＝运行期值未证，不施加 |
-//! | 订单掩码 | 引擎门 `[unit+0x1e0]&[unit+0x1dc]!=0xffffffff` 的初值无登记事实 | **工程承载**（见下） |
-//! | 死亡旗 | `[unit+0x5c]` bit8＝死亡门（E-0250 事实K）；初值无登记事实 | 取产品承载面 `UnitRecord::flags_5c` 现值 |
-//! | 地图域下界 | `[Agile+0x6c/0x70]` 取值来源未证（E-0250 事实L/Q 读点） | 不填；产品缺省＝占位，审计行明示 |
+//! | 输入 | 本面的输入 | 引擎侧读点 | 性质 |
+//! |---|---|---|---|
+//! | 位置 | 单位记录 `x/y`＝CreateUnit 实参，挂接时过地图域钳制（[`UnitCommandRuntime::placement_clamp`]） | 放置体 `[unit vt+0xd8]`＝`FUN_6f635de0`：①地图域钳制→②邻位搜索→③碰撞调整→④写 provider→⑤终值写回描述块 | **输入同源**；本面只落①——②③未取证不落；⑤未接（单位记录仍是实参） |
+//! | 速度 | 对象库 `umvs`（E-0229 事实W-1 `umvs→spd/UnitBalance/int`；E-0250 事实C） | 类型表项→描述块 +0x154→`[unit+0xe4]`；运行期「当前移速」走 `[unit+0x1ec]` 子对象 | **数据同源**（SLK→类型表项的列映射未闭合）；运行期钳制对不施加 |
+//! | 订单掩码 | 工程承载（见下） | `+0x1dc/+0x1e0`＝句柄对，构造 −1/−1——**引擎创建时为门关**；运行期赋值站未定界 | **工程承载**（引擎无「掩码」；开门位形不是引擎值） |
+//! | 死亡旗 | `UnitRecord::flags_5c` 现值（缺省 0） | 死亡门位 `[unit+0x5c]` bit8 构造 0；创建核心 2 条＋初始化器 11 条写均不触 | **bit8 初值同源（＝0）**；其余位依类型记录与创建旗，未逐位落 |
+//! | 地图域矩形 | 会话地形（宽高＋w3e 头部原点）→地形点表首／末记录角坐标（[`supply_map_domain`]） | `T(首记录角坐标)`／`T(末记录角坐标)`，`T(n)=128·(n−256)`；Booty Bay `(−12544,−6400)…(12032,5888)` | **同源**（C11；对账式供给） |
 //!
 //! # 工程承载（不是引擎值）
 //!
 //! - 订单掩码：产品的 `UnitOrderMasks` 只有「门关」（`Default`，引擎关断位形）
 //!   与「开门」两种位形。可移动单位（`umvs>0`）给开门位形，其余（不可移动／
 //!   速度未解）给产品既有的关断位形——移动订单对无移动能力单位的拒码
-//!   （`0xdd`）与引擎同向，但依据是工程判断。
+//!   （`0xdd`）与引擎同向，但依据是工程判断；引擎在创建时不写「掩码」，写
+//!   的是空句柄对（门关）。
 //! - 单位身份＝落世界实体锚 `EntityId::get()`（与选择快照→CGroup 广播的成员
 //!   键同一键空间）。
 //!
 //! # 边界（勿越）
 //!
-//! 1. 不供给地图域下界、不供给域面、不改 cell 组（缺省＝静态初值）。
+//! 1. 地图域矩形经 [`supply_map_domain`] 对账式供给（只写矩形四字段；地形
+//!    缺席＝无 w3e／原点缺席／零尺寸时不写，审计行明示未供给）；不供给域面、
+//!    不改其余 cell（缺省＝静态初值）。
 //! 2. 只管挂接面自己挂进去的单位：链内其它行（宿主／测试手工挂接）不重挂、
-//!   不移除，只在审计里计数。
+//!    不移除，只在审计里计数。
 //! 3. 死亡不在本面：脚本单位记录面没有死亡标记，`remove_unit` 的死亡触发站
-//!   无从观测（E-0264 停单承载只接「移除」一支）。
+//!    无从观测（E-0264 停单承载只接「移除」一支）。
+//! 4. 适用范围：运动链的步进核＝**弹道／驱动体的运动步进**
+//!    （[`super::motion_chain`] 模块头「适用范围」），不是引擎单位行走的还原
+//!    口径；本面只管「世界单位进链」的挂接面。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -40,6 +47,7 @@ use crate::script_runtime::tick_exec::{TickExecCore, UnitRecord};
 use crate::world_entities::EntityId;
 
 use super::motion_chain::{MotionChainCells, UnitCommandRuntime};
+use super::motion_mapdomain::TerrainRectInput;
 use super::unit_orders::{CUnitOrderRecord, UnitOrderMasks};
 
 /// 对象库字段键 `umvs`（UnitBalance 移动速度；MetaData 键＝JASS 四字面量位型，
@@ -209,20 +217,40 @@ fn pristine(rt: &UnitCommandRuntime, unit: u32) -> bool {
         && rt.velocity(unit) == Some([0.0, 0.0])
 }
 
+/// 地图域矩形对账供给（E-0250 增补五 C11／C13——「挂接时随同供给，对账式、
+/// 不新增阶段」）：会话地形→地形点表首／末记录角坐标→矩形
+/// （[`TerrainRectInput::rect`]）；与链内现值不同才写
+/// （[`UnitCommandRuntime::set_map_domain`]，只写矩形四字段）。地形缺席（无
+/// w3e／原点缺席／零尺寸）→不写、链内保持原值。返回是否写入。
+pub fn supply_map_domain(rt: &mut UnitCommandRuntime, terrain: Option<TerrainRectInput>) -> bool {
+    let Some(rect) = terrain.and_then(|t| t.rect()) else {
+        return false;
+    };
+    if rt.map_domain() == Some(rect) {
+        return false;
+    }
+    rt.set_map_domain(rect);
+    true
+}
+
 /// 对账：世界单位集（脚本序活性集）⇄ 运动链。
 ///
-/// - 活性单位不在链内→`attach_unit`（位置＝放置事实、速度＝`umvs`、掩码与
-///   死亡旗见模块头）；
+/// - 地图域矩形随同供给（[`supply_map_domain`]）；
+/// - 活性单位不在链内→`attach_unit`（位置＝放置事实过地图域钳制、速度＝
+///   `umvs`、掩码与死亡旗见模块头对照表）；
 /// - 挂接面自挂、速度当时未解的单位，对象库到位后回填（未动过的可移动单位
 ///   重挂换开门位形，其余只改速度）；
 /// - 挂接面自挂、现已不在活性集的单位→`remove_unit`（E-0264 停单承载）。
 ///
-/// 幂等；无车道单位集变化时零效果。
+/// 幂等；无车道单位集变化且矩形已在链内时零效果。`terrain`＝会话地形摘要
+/// （宽高＋头部原点；无地形=None）。
 pub fn reconcile(
     rt: &mut UnitCommandRuntime,
     state: &mut MotionWireState,
     core: &TickExecCore,
+    terrain: Option<TerrainRectInput>,
 ) -> WireDelta {
+    supply_map_domain(rt, terrain);
     let mut delta = WireDelta::default();
     let in_chain: BTreeMap<u32, (f32, bool)> = rt
         .unit_rows()
@@ -240,6 +268,8 @@ pub fn reconcile(
     }
     for &(key, handle, rec) in &active {
         let speed = state.speeds.speed(rec.unit_id);
+        // 放置体第①步：地图域钳制（增补五事实 AB；②邻位搜索／③碰撞调整未取证）。
+        let pos = rt.placement_clamp([rec.x, rec.y]);
         match in_chain.get(&key) {
             None => {
                 rt.attach_unit(
@@ -247,8 +277,8 @@ pub fn reconcile(
                     masks_for(speed),
                     rec.flags_5c,
                     speed.unwrap_or(0.0),
-                    rec.x,
-                    rec.y,
+                    pos[0],
+                    pos[1],
                 );
                 state.wired.insert(
                     key,
@@ -276,8 +306,8 @@ pub fn reconcile(
                         ENGINEERING_OPEN_MASKS,
                         rec.flags_5c,
                         speed,
-                        rec.x,
-                        rec.y,
+                        pos[0],
+                        pos[1],
                     );
                 } else {
                     rt.set_unit_speed(key, speed);
@@ -331,6 +361,8 @@ pub struct MotionWireAudit {
     pub domain_face: bool,
     /// 地图域下界现值（`MotionChainCells::map_lo_x/y`）。
     pub map_lo: [f32; 2],
+    /// 地图域上界现值（`MotionChainCells::map_hi_x/y`；`None`＝未供给完整）。
+    pub map_hi: Option<[f32; 2]>,
     /// 地图域下界是否为占位（＝产品缺省 `(0,0)`，未供给）。
     pub map_lo_placeholder: bool,
     /// 累计挂入／移除／速度回填。
@@ -384,12 +416,14 @@ pub fn audit(
         domain_face: rt.domain_face_present(),
         map_lo_placeholder: cells.map_lo_x == 0.0 && cells.map_lo_y == 0.0,
         map_lo: [cells.map_lo_x, cells.map_lo_y],
+        map_hi: cells.map_hi_x.zip(cells.map_hi_y).map(|(x, y)| [x, y]),
         totals: state.totals,
     }
 }
 
 /// 审计两行（LF 分隔、无尾换行）：首行单位数两两相等即覆盖完整；次行地图域
-/// 下界——未供给时明示占位，负坐标目标会被钳到 0。
+/// 矩形——未供给时明示占位（负坐标目标会被钳到 0）；已供给给出下界与上界
+/// 四值（上界未供给＝不钳上界，明示）。
 pub fn audit_lines(a: &MotionWireAudit) -> String {
     let speed_source = if a.speed_source {
         format!("umvs({}+{})", a.speed_types, a.map_overrides)
@@ -417,10 +451,17 @@ pub fn audit_lines(a: &MotionWireAudit) -> String {
          ——负坐标目标被钳到 0，不是引擎值（E-0250 消费注记五）"
             .to_string()
     } else {
-        format!(
-            "motion-wire map_lo=({},{}) 已供给（宿主显式给值；来源不在本面登记）",
-            a.map_lo[0], a.map_lo[1]
-        )
+        match a.map_hi {
+            Some(hi) => format!(
+                "motion-wire map_lo=({},{}) 已供给 map_hi=({},{})（地图域矩形＝地形点表首/末记录\
+                 角坐标 T(n)=128·(n−256)；钳制域 [下界, 上界−余量 32]；E-0250 增补五 C11）",
+                a.map_lo[0], a.map_lo[1], hi[0], hi[1]
+            ),
+            None => format!(
+                "motion-wire map_lo=({},{}) 已供给（宿主显式给值；上界未供给＝不钳上界）",
+                a.map_lo[0], a.map_lo[1]
+            ),
+        }
     };
     format!("{line1}\n{line2}")
 }
@@ -456,6 +497,7 @@ mod tests {
             foreign_in_chain: 0,
             domain_face: false,
             map_lo: [0.0, 0.0],
+            map_hi: None,
             map_lo_placeholder: true,
             totals: WireTotals {
                 attached: 59,
@@ -489,6 +531,7 @@ mod tests {
             foreign_in_chain: 0,
             domain_face: false,
             map_lo: [-12544.0, -6400.0],
+            map_hi: None,
             map_lo_placeholder: false,
             totals: WireTotals::default(),
         };
@@ -496,6 +539,14 @@ mod tests {
         let text = audit_lines(&a);
         let l2 = text.lines().nth(1).unwrap();
         assert!(l2.contains("map_lo=(-12544,-6400) 已供给"), "{l2}");
+        assert!(l2.contains("上界未供给"), "{l2}");
+        assert!(!l2.contains("占位"), "{l2}");
+        // 上界在场：四个值都在行上（增补五 C11）。
+        a.map_hi = Some([12032.0, 5888.0]);
+        let text = audit_lines(&a);
+        let l2 = text.lines().nth(1).unwrap();
+        assert!(l2.contains("map_lo=(-12544,-6400) 已供给"), "{l2}");
+        assert!(l2.contains("map_hi=(12032,5888)"), "{l2}");
         assert!(!l2.contains("占位"), "{l2}");
     }
 

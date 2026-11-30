@@ -7,6 +7,11 @@
 //! 2026-11-26（E-0250 增补四消费，B2 写码窗）：comp+0x1c／+0x20 两指针槽改
 //! 以条目 serial 身份承载（增补四事实W），`QueueEntry` 增 t′／argC／槽位
 //! 三域——断言语义不变。
+//!
+//! 适用范围（E-0250 增补五事实 AD；2026-11-30 改标）：本文件各面（clamp 装配／
+//! 锚域／预步／键分发／装载 setup）属**弹道／驱动体的运动步进**及其供给层，
+//! 不是引擎单位行走的还原口径。G1 的 `clamp_bits` 六指令＝世界→provider 位形
+//! （增补五事实 AA；换算原语与位级向量见 `motion_mapdomain_e0250`）。
 
 use war3::world_runtime::motion_exec::{
     clamp_bits, clamp_pentad, deferred_step, ensure_scheduled, load_setup_b, load_setup_reset,

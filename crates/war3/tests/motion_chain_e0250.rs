@@ -1,5 +1,10 @@
-//! E-0250 单位移动持续执行链 e2e（2026-11-18 移动窗接线刀，纯消费零新
-//! job）。
+//! E-0250 运动步进链 e2e（2026-11-18 移动窗接线刀，纯消费零新 job）。
+//!
+//! **适用范围**（E-0250 增补五事实 AD，勘正候选 15；2026-11-30 改标）：本文件
+//! 跑的步进核与 0xd019c 到期链是**弹道／驱动体的运动步进**——V-M8 与域面／
+//! 编队用例证明的是「投射步进核在单位输入上自洽」，不是引擎单位行走的还原
+//! 口径（单位行走＝路径带 CLrPath 族，未取证）。接单→装载→到期批处理的
+//! **正式入口管线**与域面改写链（环回退／编队布点，E-0261）本身照常验收。
 //!
 //! **正式订单入口全程**（V-M8）：真图 Booty Bay 装载会话→开跑（join→
 //! state3→playing）→`submit_unit_order`（E-0210 0x11 wire 22B）→出站门→
@@ -164,17 +169,21 @@ fn motion_cells() -> MotionChainCells {
         },
         p4: 1.0,
         p5: 1.0,
-        // 地图域下界（E-0268 Booty Bay 原点钉值 x0=−12544/y0=−6400）。
+        // 地图域下界（E-0268 Booty Bay 原点钉值 x0=−12544/y0=−6400）；余量 0、
+        // 上界未供给 ⇒ 钳制＝纯下界（入口对账站随后按会话地形供给完整矩形，
+        // 目标均在域内——断言不受影响）。
         map_lo_x: -12544.0,
         map_lo_y: -6400.0,
+        map_hi_x: None,
+        map_hi_y: None,
         map_margin: 0.0,
     }
 }
 
-// ===== V-M8：正式入口全程（单员直线移动→到达→停止） =====
+// ===== V-M8：正式入口全程（投射步进核在单位输入上：直线步进→到达→停止） =====
 
 #[test]
-fn formal_entry_moves_unit_across_real_map() {
+fn formal_entry_steps_unit_input_across_real_map() {
     let mut chain = mk_chain("e2e");
     let mut host = FullHost;
     open_gate(&mut chain, &mut host);

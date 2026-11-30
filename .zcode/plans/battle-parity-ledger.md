@@ -1052,3 +1052,49 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   与 0xd019c 到期链的口径改标「弹道/驱动体运动步进」；C15 缩放支（`ScaleToCapUnclosed` 撤）；C16 'e~jp'
   到期消费补正（`DueTargetUnclosed` 撤）；C17 复位站 this 注记。写码后的取证面=路径带 CLrPath 步进体。
 
+
+## R38（2026-11-30 写码窗：E-0250 增补五消费刀——落码契约 C11..C17；纯消费零新 job）
+
+- 窗口：battle 台账 R38（B4 写码窗；R37 下一刀=写码）。消费对象=e0250.md 增补五「落码契约」C11..C17。零
+  REA job、零 War3.exe 启动、零 attach；依据＝入库产物 `e0250g-agile-asm.txt`（探针只读复跑一次、输出 sha256
+  与在库产物相同）与 R34 产物 `e0250e-bodies-asm.txt`（ce30／fba0 体），判读摘要只作导航。任务记录=
+  `.zcode/plans/battle-motion-mapdomain-20261130.md`；账目=e0250.md 消费注记六。
+- **任务书与现状的出入（以 asm 与源码为准，落码照 asm）**：①现行 `map_domain_clamp`（R35）读法「低于下界取
+  下界，否则减余量」与 asm 不符——`FUN_6f02f150` 是每轴 `clamp(v, 下界, soft_sub(上界, 余量))`（伪码档的
+  `pfVar3` 是上界结果指针；勘正候选 20）⇒ R35「到达点两轴各减余量」、R36 e2e 到达点 `(0, sy−32)` 作废；
+  ②`soft_sqrt`／整数开方／`soft_rcp` 库里已有（2026-11-17 转录），W2P 六指令＝`motion_exec::clamp_bits`
+  同式——按「以源码为准」复用并单独对拍；③地形点表读取面在 render 特性门内、会话只留宽高——地图装载侧最小
+  读取＝`TerrainInfo` 增留 w3e 头部原点，角坐标打包式在对局线独立承载并加同值锁；④事实 AA 冲零表述、
+  事实 AE.2「八字段」是摘要（勘正候选 21／22）。
+- 落码（`crates/war3/src/`）：新子模块 `world_runtime/motion_mapdomain.rs`（`corner_to_world`／`MapDomainRect`／
+  `corner_coords`／`rect_of_terrain`／`clamp_axis`）、`motion_convert.rs`（`grow_exp5`／`world_to_provider*`／
+  `provider_to_world*`）、`motion_scale.rs`（`rcp_sqrt`／`scale_to_cap`）；`MotionChainCells` 增 `map_hi_x/y`；
+  `motion_wire::supply_map_domain`＋`reconcile` 增地形入参（先供给后对账）＋挂接位过地图域钳制＋审计行翻
+  「已供给」并给上界；`WorldEntryChain` 三处对账站随同（桥增 `terrain` 字段）；`game_session/load.rs`
+  `TerrainInfo.origin`；`accel_increment` 超限支写缩放后速度（`ScaledToCap`）；`vt48_dispatch` 第二支按 asm
+  （撤 `arg_comp`／`ArgObjectUnclosed`）；journal `DueTargetUnclosed`→`DueSchedDetachNotify`；步进核口径改标
+  「弹道／驱动体运动步进」（勘正候选 15 文档面）；复位站注记。
+- 测试：新 `tests/motion_mapdomain_e0250.rs` 11 测（位型期望机械解析自在库产物：六节 T(n) 6 行／12.2 软开方锚
+  11／12.3 缩放 8 行／12.4 世界点 10 行＋边界 11 行；真图会话独立读数；与 render 角坐标面同值锁 >9 万点；
+  ce30 缩放；'e~jp' 第二支；供给对账）；`motion_wire_e0250.rs` 新增 V-W5（域外放置位在挂接时过地图域钳制）
+  ＋三测期望随契约改；本地宽采样（不入库）软开方 200,011／W2P 200,101／P2W 200,101／缩放 200,000 点与探针
+  位级模型逐位相等。既有套件的必要最小改动清单＝任务记录 §6（全是占位／未闭承载的期望值）。
+- **C16 的二阶效应（如实登记）**：第二支按 asm 清 `[comp+0x20]` 槽后，下一次预步见空槽再惰建 'e~jp'
+  （due＝last+1e-4），而 fba0 在同一调用里以 `[queue+0x48]−夹取减数` 钳重臂 t ⇒ 被钳到 1e-4 ⇒ 下一帧两条目
+  先后到期，周而复始——产品链在**首次中途到期之后转为逐帧再施加**（R35 的 p4 整秒节拍靠的是 +0x20 槽永不
+  摘）。静态推导、前提是产品的再施加承载（引擎节拍未证）。实测缺省 cell 位形不变（单员／两员 108 帧 journal
+  仅泵行）；夹具 p4=1.0 三员 200 帧预步 240 次、journal +1160 行 ⇒ 两条模块向量（V-M1、双员共队）按新节拍
+  改期望，journal 节流＝产品承载面待办。
+- 验证：隔离树（`git archive d85ceec7`＋本窗文件叠加，testdata Junction；基准 d85ceec7；会话以工具链真身
+  目录前置 PATH 绕开 rustup 代理——环境事件见任务记录 §10）`war3rs.ps1 test`＝**exit 0，309 结果块全 ok，
+  3133 passed／0 failed／0 ignored**（Doc-tests war3 块 0/0/0；较基线 d85ceec7 的 308 块 3115 增 1 块 18 测＝本窗
+  新增：`motion_mapdomain_e0250` 11＋`motion_wire_e0250` 1＋lib 模块内 6）；`war3rs.ps1 build`＝**exit 0**
+  （release 1m45s）；`cargo check --workspace --all-targets` exit 0。本窗套件读数：motion_mapdomain_e0250 11/0、
+  motion_wire_e0250 5/0、melee_parity_e2e_b8 4/0、motion_truth_e0250 19/0、motion_chain_e0250 3/0、
+  motion_g_e0284 10/0、unit_cmdexec_e0250 6/0、evidence_index_format 5/0、lib 663/0。零 REA job、零 War3.exe
+  启动、零 attach。
+- 未接项：e0250.md 消费注记六（放置链邻位搜索／碰撞调整／终值写回单位记录；链仍以世界单位承载；复位站承载
+  位形；逐帧再施加的 journal 节流；角坐标打包式两处承载；bin 未打印审计行；位置单一源未贯通）。
+- 下一刀=**取证班**（路径带 CLrPath 族每帧步进体＝单位行走；再施加节拍〔`FUN_6f6b6700` 来路＝弹道更新体
+  路由〕；放置链邻位搜索／碰撞调整）。
+

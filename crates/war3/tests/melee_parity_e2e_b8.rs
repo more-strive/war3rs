@@ -641,11 +641,14 @@ fn unit_move_speed(db: &war3::objdb::UnitObjDb, type_id: i32) -> Option<i32> {
 /// （E-0231 触发源未证纪律）与单位挂入的两项真实数据（产品侧装配期挂接=
 /// world_entry 接线面，归整合窗）。
 ///
-/// **地图域下界的占位位形**：`[Agile+0x6c/0x70]` 不在增补四契约内、产品缺省
-/// 0——Booty Bay 玩家 0 的起始单位全在负 x 区，任何负坐标目标都被下界钳到
-/// x=0（产品未接线的占位行为，**不是引擎值**）。本 e2e 不注入该域，照实走
-/// 这条被钳的链：目标 `(sx+512, sy)`→到达点 `(0, sy−32)`（y 在界内，减地图域
-/// 余量静态初值 32.0）。
+/// **地图域**（E-0250 增补五 C11／C13，2026-11-30）：入口对账站按会话地形
+/// 供给矩形 `(−12544,−6400)…(12032,5888)`（地形点表首／末记录角坐标）；钳制
+/// `FUN_6f02f150`＝每轴 `clamp(v, 下界, 上界−32)`——目标 `(sx+512, sy)` 在域内
+/// 不变，到达点＝目标。（R35 的「到达点 `(0, sy−32)`」是下界占位＋旧钳制读法
+/// 的结局，随 C11 作废。）
+///
+/// **适用范围**（增补五事实 AD）：本 e2e 走的步进核是弹道／驱动体的运动
+/// 步进，在单位输入上自洽——不是引擎单位行走的还原口径。
 #[test]
 fn b8_motion_position_chain_real_map() {
     let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_motion") else {
@@ -707,7 +710,7 @@ fn b8_motion_position_chain_real_map() {
     let target = [sx + 512.0, sy];
     assert!(
         target[0] < 0.0 && target[1] > 0.0,
-        "场景前提：目标 x 落下界外"
+        "场景前提：目标 x 为负（旧占位下界会钳到 0）"
     );
     let receipt = chain
         .submit_unit_order(
@@ -720,14 +723,21 @@ fn b8_motion_position_chain_real_map() {
     let record = chain.flush_outbox(0x1f, 0x42, 0, true).expect("非空缓冲");
     assert_eq!(record.frame, 0x1f);
 
-    // 到达点：x 被未供给的下界（缺省 0）钳到 0；y 在界内减余量 32.0（C1）。
-    let arrival = [0.0f32, sy - 32.0];
+    // 到达点＝目标（地图域矩形已供给、目标在域内——增补五 C11）。
+    let arrival = target;
+    // 地图域矩形由入口对账站供给（会话地形→地形点表首/末记录角坐标）。
+    let cells = *chain.unit_commands_ref().cells();
+    assert_eq!((cells.map_lo_x, cells.map_lo_y), (-12544.0, -6400.0));
+    assert_eq!(
+        (cells.map_hi_x, cells.map_hi_y),
+        (Some(12032.0), Some(5888.0))
+    );
     let delta = [arrival[0] - sx, arrival[1] - sy];
     let dist = (delta[0] * delta[0] + delta[1] * delta[1]).sqrt();
     let dir = [delta[0] / dist, delta[1] / dist];
 
-    // 逐帧：位置=起点+方向·速度·t（t=运动域世界帧时钟）。链长≈8256 单位
-    // （43 秒游戏时），帧预算 6000。
+    // 逐帧：位置=起点+方向·速度·t（t=运动域世界帧时钟）。链长 512 单位
+    // （速度 190 ⇒ 约 2.7 秒游戏时），帧预算 6000。
     let mut arrived = false;
     let mut last_t = 0.0f32;
     let mut max_err = 0.0f32;
@@ -782,7 +792,8 @@ fn b8_motion_position_chain_real_map() {
     );
 
     // journal：装载首施加→（到期）vt+0x48 定时条目支预步＋惰建后续请求→
-    // 到达脱离→后续请求条目到期（消费站未证登记行）。
+    // 到达脱离→后续请求条目到期走第二支（摘 comp+0x20 槽；监听者缺席不通知，
+    // 增补五 C16）。
     let journal = chain.unit_commands_journal();
     let has = |f: &dyn Fn(&MotionChainRow) -> bool| journal.iter().any(|r| f(r));
     assert!(has(&|r| matches!(
@@ -806,10 +817,11 @@ fn b8_motion_position_chain_real_map() {
     )));
     assert!(has(&|r| matches!(
         r,
-        MotionChainRow::DueTargetUnclosed {
-            argc: KEY_FOLLOW_UP_EJP,
+        MotionChainRow::DueSchedDetachNotify {
+            unit: u,
+            code: KEY_FOLLOW_UP_EJP,
             ..
-        }
+        } if *u == unit
     )));
     eprintln!(
         "booty_motion arrived: frames={frames} t={last_t:.4} dist={dist:.1} speed={speed} max_err={max_err:.4} arrival={arrival:?}"

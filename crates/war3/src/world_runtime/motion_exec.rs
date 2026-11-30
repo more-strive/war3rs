@@ -1,11 +1,25 @@
-//! 运动执行核（E-0250 主班+增补一/二/三消费，2026-11-17；增补四落码契约
-//! C1..C10 消费，2026-11-26 B2 写码窗——证据=B1 取证班 R34）。
+//! 弹道／驱动体运动步进核（E-0250 主班+增补一/二/三消费，2026-11-17；增补四
+//! 落码契约 C1..C10 消费，2026-11-26 B2 写码窗——证据=B1 取证班 R34；适用
+//! 范围收窄 2026-11-30 B4 写码窗——E-0250 增补五事实 AD／勘正候选 15）。
 //!
-//! 可执行转录链（asm 权威，`_dump/e0250-c3/c4/d1` 与
-//! `evidence/summaries/e0250e-bodies-asm.txt`）：
-//! 步进合成 [`step_compose`]（FUN_6f11ff20 全式）×施加体主序 [`apply_step`]
-//! （FUN_6f11fba0 自 e4f0(1,0,0) 起）×位置双域 [`MotionProvider`]（现行位=
-//! 锚/帧外插读 FUN_6f1095f0+对解 FUN_6f03ebf0+仿射写 FUN_6f10cb20）×重臂
+//! # 适用范围
+//!
+//! 本模块的步进合成／施加体（`FUN_6f11ff20`／`fba0`／`fde0`）与 0xd019c 到期
+//! 链是**弹道／驱动体（ProjectilePosition 持有者）的运动步进**：施加核
+//! `FUN_6f773bf0` 的全部静态来路是 `FUN_6f6b6700`←弹道族四个虚槽方法
+//! （CMissileBounce +0xbc 等），四体函数指针字为零；路径带 997 处直接站零指向
+//! 施加核；CBhPoProjectile 只经驱动体 +0x78 的包装器惰建。**单位行走的静态
+//! 路径不经过它**——单位移动订单走 `CMoveReq`→路径带（CLrPath 族每帧步进
+//! 体，**未取证**）。把它接到单位输入上跑通（产品链）证明的是自洽，**不是
+//! 引擎单位行走的还原口径**，不以它为单位移动立契约。
+//!
+//! # 可执行转录链
+//!
+//! asm 权威，`_dump/e0250-c3/c4/d1` 与
+//! `evidence/summaries/e0250e-bodies-asm.txt`：步进合成 [`step_compose`]
+//! （FUN_6f11ff20 全式）×施加体主序 [`apply_step`]（FUN_6f11fba0 自
+//! e4f0(1,0,0) 起）×位置双域 [`MotionProvider`]（现行位=锚/帧外插读
+//! FUN_6f1095f0+对解 FUN_6f03ebf0+仿射写 FUN_6f10cb20）×重臂
 //! [`MotionQueue::re_arm`]（FUN_6f11dfc0）×到期推进 [`MotionQueue::walk`]
 //! （FUN_6f036fb0 walker）。软浮点全族=[`super::softfloat`]。
 //!
@@ -22,19 +36,22 @@
 //! （FUN_6f0364c0 转录，派发三态门不变）；provider 锚帧同步
 //! （[`MotionProvider::affine_write`] 尾＝FUN_6f10d7e0）。
 //!
+//! **增补五闭合面（2026-11-30）**：ce30 超限缩放支 `FUN_6f10c3c0`＋
+//! `FUN_6f054380`（[`super::motion_scale`]）；vt+0x48 第二支
+//! （[`super::motion_dispatch::vt48_dispatch`]：摘 comp+0x20 槽＋以
+//! `[entry+0x1c]` 为事件码的监听者通知——不把该字当对象指针）；世界域↔
+//! provider 域换算位级（[`super::motion_convert`]，世界÷32、原点＝地图矩形
+//! 左下角；本链仍以世界单位承载）；地图域矩形与钳制
+//! （[`super::motion_mapdomain`]）。
+//!
 //! 未闭边界（结构化登记，不猜不吞）：
-//! - ce30 超限缩放支：`FUN_6f10c3c0` 内调 `FUN_6f054380` 体不在库→
-//!   [`super::motion_provider::AccelOutcome::ScaleToCapUnclosed`]（cap=FLT_MAX
-//!   时对有限速度不可达）；
-//! - `'e~jp'` 后续请求条目到期的消费站：vt+0x48 第二支把 `[entry+0x1c]`
-//!   （fourCC 值）当对象指针，对合未证→
-//!   [`super::motion_dispatch::Vt48Outcome::ArgObjectUnclosed`]；
-//! - 类型 #1 时同步 0x6f034fd0／堆弹核 0x6f0320d0 逐句未做（弹环与时同步
-//!   现行转录自类型 #2 的 0x6f0351a0／0x6f035010；四 walker、四弹环归一化
-//!   零差异=增补四事实W 直证）；
+//! - 类型 #1 时同步 0x6f034fd0／堆弹核 0x6f0320d0 与类型 #2 对应体归一化
+//!   零差异（增补五事实 AE.4；弹环与时同步现行转录自类型 #2 的
+//!   0x6f0351a0／0x6f035010）；
 //! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行；
 //! - 时钟头 mgr+0x14／+0x68 在产品以绝对时间单钟承载（E-0284 G11 单队列
-//!   注记同源）；comp+0x14 bit31 置位的 AsyncIdle 域不建模。
+//!   注记同源）；comp+0x14 bit31 置位的 AsyncIdle 域不建模；
+//! - 单位行走＝路径带 CLrPath 族每帧步进体未转录（增补五沿留首项）。
 
 use super::motion_values::{FLUSH_EPS_BITS, SNAP_EPS_BITS, WALKER_TOL_BITS};
 use super::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_rcp, soft_sqrt, soft_sub};
@@ -124,8 +141,9 @@ pub struct MotionProvider {
     /// 写序 journal（每次 cb20 一行；派发对/通知=journal 承载）。
     pub writes: Vec<ProviderWrite>,
     /// `[prov+0x88]` 速度上限（FUN_6f10c690 写；ce30 超限缩放与节点 bit29
-    /// 的依据）。构造初值未证——产品以 0 位型承载（建模流内首个 ce30 之前
-    /// 必经三连写入）。
+    /// 的依据）。引擎构造初值＝FLT_MAX（增补五事实 AE.7：`CPoPos` 构造器
+    /// `FUN_6f0fc040` 读 `[0x6fb59478]`）；产品构造以 0 位型承载（建模流内
+    /// 首个 ce30 之前必经三连写入——承载位形未改）。
     pub cap_88: f32,
     /// `[prov+0xc4]` 上限域（FUN_6f11f460 写，this=provider；增补四 C5）。
     pub lim_c4: f32,
@@ -599,7 +617,8 @@ pub struct MotionComp {
     /// 无效锚）。位对承载（消费侧 from_bits）。
     pub anchor_current: [u32; 2],
     /// +0x20 后续请求条目指针槽（FUN_6f11df40 存；FUN_6f1203a0 门
-    /// `==0` 惰建——键 'e~jp'；到期消费站未证）。产品=条目 serial 身份。
+    /// `==0` 惰建——键 'e~jp'；到期走 vt+0x48 第二支＝本槽被
+    /// FUN_6f11e040 摘，增补五 C16）。产品=条目 serial 身份。
     pub sched_entry: Option<u32>,
     /// +0xc 基类字（CPrBehavior 构造清零；FUN_6f1204b0 监听者记录读；写方未取）。
     pub word_c: u32,
@@ -1133,9 +1152,11 @@ mod tests {
         assert_eq!(queue.entries.len(), 1);
     }
 
+    // 适用范围（增补五事实 AD）：下列步进核用例验证的是「弹道／驱动体的运动
+    // 步进核」的转录，不是引擎单位行走的还原口径。
     #[test]
-    fn apply_step_move_path_and_clamp() {
-        // 直线移动：OUT_B=(60,80)、|v|=100、夹取双层生效、角度主臂未闭。
+    fn apply_step_projectile_path_and_clamp() {
+        // 投射直线步进：OUT_B=(60,80)、|v|=100、夹取双层生效、角度主臂。
         let c = cells(1.0, 1.0);
         let node = ClockNode {
             anchor: 0.0,
@@ -1191,9 +1212,13 @@ mod tests {
 
 /// G1 位级 clamp（FUN_6f773bf0 asm 直录，`evidence/summaries/e0284a-motion-g.txt`）：
 /// `~((v_bits+0xfd000000 ^ v_bits)>>0x1f) & (v_bits+0xfd800000)`——SAR 符号位
-/// 扩展取 NOT 成选择掩码（同号→全 1 保留 `v+0xfd800000`；异号→0）。
-/// 位型域直录非数值语义（对正常数≈指数域 −3 缩放（符号保留）；正极小/
-/// 次正规→0——按 asm 不猜业务名）。
+/// 扩展取 NOT 成选择掩码（同号→全 1 保留 `v+0xfd800000`；异号→0）。位型域
+/// 直录（`+0xfd800000`＝指数域减 5＝÷2⁵，符号保留；`lea` 借位翻号者→0——
+/// 旧注「指数域 −3」与位型加法不符，`motion_g_e0284` 的向量即 2⁻⁵）。
+///
+/// 增补五事实 AA：这六指令正是**世界→provider** 的位形（全库 150 站／63 函数
+/// 的紧邻形）——套在「世界−下界」的软减结果上＝
+/// [`super::motion_convert::world_to_provider_axis`]。
 pub fn clamp_bits(v: f32) -> f32 {
     let b = v.to_bits();
     let t1 = b.wrapping_add(0xfd00_0000);

@@ -1,19 +1,27 @@
-//! 运动链装配期挂接 e2e（对局线整合窗，2026-11-26；纯消费零新 job）。
+//! 运动链装配期挂接 e2e（对局线整合窗，2026-11-26；纯消费零新 job；
+//! 2026-11-30 增补五 C11／C13／C16 消费——B4 写码窗）。
 //!
 //! 消费 E-0250 消费注记四「登记给整合窗」：世界单位集（脚本序活性集）成员在
 //! 落世界的同一站进入运动链，对局入口不靠手工挂接。
 //!
-//! 验收向量（任务记录 `.zcode/plans/battle-motion-wire-20261126.md` §6）：
+//! 验收向量（任务记录 `.zcode/plans/battle-motion-wire-20261126.md` §6；
+//! `.zcode/plans/battle-motion-mapdomain-20261130.md` §5 V-MD-11）：
 //! - **V-W1／V-W2**：真图 Booty Bay，沿 `melee_parity_e2e_b8::b8_open` 的装配
 //!   方式开到开跑站，库侧输入经 game_client 同一站 `assemble_prelude` 供给——
 //!   世界里单位数＝运动链里单位数、可移动单位数两两相等；全程不调挂接面
 //!   （不调 attach_unit、不调任何 `set_*`）；投递移动订单后逐帧位移与到达。
-//!   **地图域下界的占位行为照实断言**：产品缺省下界 `(0,0)` 不是引擎值，
-//!   负坐标目标被钳到 x=0——到达点 `(0, sy−32)` 是这条被占位钳过的链的结局。
+//!   **地图域矩形由入口对账站供给**（增补五 C11：会话地形→地形点表首／末
+//!   记录角坐标 `(−12544,−6400)…(12032,5888)`，审计次行四个值）；钳制
+//!   `FUN_6f02f150`＝每轴 `clamp(v, 下界, 上界−32)`——负坐标目标不再被钳到 0，
+//!   到达点＝目标。（R36 的「到达 `(0, sy−32)`」是下界占位＋旧钳制读法的结局。）
 //! - **V-W3**：对局中由脚本创建／移除的单位跟随世界单位集（自定义脚本叠加
 //!   真图会话：具名运行站、帧内 timer 回调两站）。
 //! - **V-W4**：两个 bin 与本文件源码不含手工挂接调用形（回归锁）。
+//! - **V-W5**：域外的 CreateUnit 实参在挂接时过地图域钳制（增补五事实 AB／C13）。
 //! - 另：对象库供给晚于挂接时的速度回填。
+//!
+//! 适用范围（增补五事实 AD）：链里的步进核＝弹道／驱动体的运动步进，在单位
+//! 输入上自洽——不是引擎单位行走的还原口径。
 //!
 //! 对照=`melee_parity_e2e_b8::b8_motion_position_chain_real_map`（R35：测试
 //! 代码手工挂入同一单位走同一条链）。
@@ -443,15 +451,16 @@ fn assert_counts_agree(tag: &str, a: &MotionWireAudit) {
     assert_eq!(a.foreign_in_chain, 0, "{tag} 链内无手工挂入行");
 }
 
-// ===== V-W1／V-W2：真图零手工挂接——入链、逐帧位移、占位钳制的到达 =====
+// ===== V-W1／V-W2：真图零手工挂接——入链、地图域供给、逐帧位移、到达 =====
 
 /// 真图 Booty Bay：开跑站后世界里每个单位都在运动链里（没人调挂接面）；
-/// 投递移动订单后单位逐帧位移并到达。
+/// 地图域矩形已由入口对账站供给；投递移动订单后单位逐帧位移并到达目标。
 ///
-/// **地图域下界的占位行为**：`[Agile+0x6c/0x70]` 取值来源未证，产品缺省
-/// `(0,0)` 是占位、不是引擎值——Booty Bay 玩家 0 的起始单位全在负 x 区，
-/// 目标 `(sx+512, sy)` 的 x 为负，被占位下界钳到 0；到达点 `(0, sy−32)`
-/// （y 在界内，减地图域余量静态初值 32.0）。
+/// **地图域**（增补五 C11／C13）：`[Agile+0x6c..+0x78]`＝会话地形（宽高＋
+/// w3e 头部原点）→地形点表首／末记录角坐标 `T(n)=128·(n−256)`＝
+/// `(−12544,−6400)…(12032,5888)`；钳制 `FUN_6f02f150`＝每轴
+/// `clamp(v, 下界, 上界−32)`。Booty Bay 玩家 0 的起始单位在负 x 区——起点
+/// `(−8256,1568)` 不被钳制，目标 `(sx+512, sy)` 在域内，到达点＝目标。
 #[test]
 fn real_map_units_enter_chain_and_move_without_manual_attach() {
     let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty") else {
@@ -498,7 +507,9 @@ fn real_map_units_enter_chain_and_move_without_manual_attach() {
         "世界单位集计数＝车道活性集计数（独立读数）"
     );
 
-    // 审计两行：次行＝地图域下界占位。
+    // 审计两行（V-MD-11）：次行＝地图域矩形已供给，给出下界与上界四个值；
+    // 「世界里可移动单位数」与「运动链里单位数」两数相等（上方
+    // `assert_counts_agree`）。
     let lines = chain.motion_wire_audit_lines();
     let mut it = lines.lines();
     let first = it.next().unwrap();
@@ -511,10 +522,22 @@ fn real_map_units_enter_chain_and_move_without_manual_attach() {
         )),
         "{first}"
     );
-    assert!(audit.map_lo_placeholder);
-    assert_eq!(audit.map_lo, [0.0, 0.0], "占位＝产品缺省下界");
-    assert!(second.contains("map_lo=(0,0) 占位"), "{second}");
-    assert!(second.contains("负坐标目标被钳到 0"), "{second}");
+    assert!(!audit.map_lo_placeholder, "{second}");
+    assert_eq!(audit.map_lo, [-12544.0, -6400.0], "下界＝T(首记录角坐标)");
+    assert_eq!(
+        audit.map_hi,
+        Some([12032.0, 5888.0]),
+        "上界＝T(末记录角坐标)"
+    );
+    assert!(second.contains("map_lo=(-12544,-6400) 已供给"), "{second}");
+    assert!(second.contains("map_hi=(12032,5888)"), "{second}");
+    assert!(!second.contains("占位"), "{second}");
+    let cells = *chain.unit_commands_ref().cells();
+    assert_eq!(cells.map_margin, 32.0, "余量静态初值（钳制上界 −32）");
+    assert_eq!(
+        chain.unit_commands_ref().map_domain().map(|r| r.x_max),
+        Some(12032.0)
+    );
 
     // 单位取自车道记录与对象库（不经运动链）；挂接面给链的位置＝放置事实、
     // 速度＝umvs、行未移除。
@@ -537,15 +560,19 @@ fn real_map_units_enter_chain_and_move_without_manual_attach() {
     assert!(!row.2, "未移除");
     assert!(chain.select_entity(entity), "脚本单位可单选");
 
-    // V-W2：正式入口投递移动订单→逐帧位移→到达（占位钳制）→冻结。
+    // V-W2：正式入口投递移动订单→逐帧位移→到达→冻结。地图域矩形已供给、
+    // 目标在钳制域内：负坐标目标不再被钳到 0（增补五 C11／C13），到达点＝目标。
     let target = [sx + 512.0, sy];
     assert!(
         target[0] < 0.0 && target[1] > 0.0,
-        "场景前提：目标 x 落占位下界外"
+        "场景前提：目标 x 为负（旧占位下界会钳到 0）"
+    );
+    assert!(
+        target[0] >= -12544.0 && target[0] <= 12000.0 && target[1] <= 5856.0,
+        "场景前提：目标在钳制域 [下界, 上界−32] 内"
     );
     submit_move(&mut chain, target);
-    // 占位：x 被缺省下界 0 钳；y 在界内减余量 32.0（E-0250 增补四 C1）。
-    let arrival = [0.0f32, sy - 32.0];
+    let arrival = target;
     let (frames, end_frame, max_err) = drive_to_arrival(
         &mut chain,
         &mut host,
@@ -596,12 +623,15 @@ fn real_map_units_enter_chain_and_move_without_manual_attach() {
         r,
         MotionChainRow::ArrivalDetached { unit: u, .. } if *u == unit
     )));
+    // 后续请求条目到期走 vt+0x48 第二支：摘 comp+0x20 槽、监听者缺席不通知
+    // （增补五 C16）。
     assert!(has_row(journal, |r| matches!(
         r,
-        MotionChainRow::DueTargetUnclosed {
+        MotionChainRow::DueSchedDetachNotify {
             unit: u,
-            argc: KEY_FOLLOW_UP_EJP,
-            ..
+            code: KEY_FOLLOW_UP_EJP,
+            detached: Some(_),
+            notify: None,
         } if *u == unit
     )));
     // 全程走完后覆盖读数不变（对账幂等：走动过的单位不被重挂回放置事实）。
@@ -645,8 +675,13 @@ function wire_spawn takes nothing returns nothing
 endfunction
 "#;
 
-fn open_overlay(host: &mut WireHost, map_tmp: &Path, db: &UnitObjDb) -> WorldEntryChain {
-    let store = EffectiveStore::open(map_tmp, Some(WIRE_SCRIPT));
+fn open_overlay(
+    host: &mut WireHost,
+    map_tmp: &Path,
+    db: &UnitObjDb,
+    script: &str,
+) -> WorldEntryChain {
+    let store = EffectiveStore::open(map_tmp, Some(script));
     let unit = boot::load_script_unit(&store, "war3map.j").expect("叠加脚本三文件单元装载");
     let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
     let opts = CompileOptions {
@@ -727,13 +762,18 @@ fn units_created_or_removed_during_game_follow_the_world_set() {
         now_sec: 0.0,
     };
     let db = open_db();
-    let mut chain = open_overlay(&mut host, &map, &db);
+    let mut chain = open_overlay(&mut host, &map, &db, WIRE_SCRIPT);
     let _ = std::fs::remove_file(&map);
 
-    // 站 0：开跑站后世界里零单位、链里零单位。
+    // 站 0：开跑站后世界里零单位、链里零单位；地图域矩形已先于任何单位供给
+    // （增补五 C11：对账站随同供给）。
     let a0 = chain.motion_wire_audit();
     assert_counts_agree("overlay 开跑站", &a0);
     assert_eq!((a0.world_units, a0.chain_units), (0, 0));
+    assert_eq!(
+        (a0.map_lo, a0.map_hi),
+        ([-12544.0, -6400.0], Some([12032.0, 5888.0]))
+    );
 
     // 站 1：具名运行——单位落世界的同一站入链。
     match chain.script_run_named("wire_spawn", false) {
@@ -758,14 +798,15 @@ fn units_created_or_removed_during_game_follow_the_world_set() {
         "同站即移除＝从未入链"
     );
 
-    // gw_doomed 走起来（正 x 目标，在占位下界内）；0.5s timer 到期前在途。
-    // 期望线＝起点→到达点（目标减地图域余量 32.0）。
+    // gw_doomed 走起来（正 x 目标，在地图域内）；0.5s timer 到期前在途。
+    // 期望线＝起点→到达点（目标在钳制域内不变——增补五 C11；R36「目标减
+    // 地图域余量 32.0」是旧钳制读法）。
     let hfoo = i32::from_be_bytes(*b"hfoo");
     let hfoo_speed = unit_move_speed(&db, hfoo)
         .filter(|v| *v > 0)
         .expect("hfoo umvs") as f32;
     let doomed_start = [200.0f32, 300.0f32];
-    let doomed_arrival = [2000.0f32 - 32.0, 300.0f32 - 32.0];
+    let doomed_arrival = [2000.0f32, 300.0f32];
     let leg = [
         doomed_arrival[0] - doomed_start[0],
         doomed_arrival[1] - doomed_start[1],
@@ -848,6 +889,87 @@ fn units_created_or_removed_during_game_follow_the_world_set() {
     assert_eq!((a3.totals.attached, a3.totals.removed), (3, 1), "对账幂等");
 }
 
+// ===== V-W5：域外放置位在挂接时过地图域钳制（增补五事实 AB／C13） =====
+
+/// 三个放置位：x 低于下界、y 高于上界、域内。
+const CLAMP_SCRIPT: &str = r#"
+function clamp_spawn takes nothing returns nothing
+    call CreateUnit(Player(0), 'hfoo', -20000.0, 500.0, 0.0)
+    call CreateUnit(Player(1), 'hfoo', 0.0, 9999.0, 0.0)
+    call CreateUnit(Player(0), 'hfoo', -7744.0, 1568.0, 0.0)
+endfunction
+"#;
+
+/// 域外的 CreateUnit 实参：挂接位＝放置事实过地图域钳制（放置体
+/// `FUN_6f635de0` 第①步 `FUN_6f02f150`——每轴 `clamp(v, 下界, 上界−32)`）：
+/// x 低于下界 → −12544，y 高于上界−32 → 5856；域内实参不变。**单位记录仍是
+/// 实参**（引擎第⑤步「终值写回描述块」产品未接——如实断言）；邻位搜索②与
+/// 碰撞调整③未取证，不落。
+#[test]
+fn out_of_domain_placement_is_clamped_at_attach() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_clamp") else {
+        return;
+    };
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let db = open_db();
+    let mut chain = open_overlay(&mut host, &map, &db, CLAMP_SCRIPT);
+    let _ = std::fs::remove_file(&map);
+
+    // 供给先于任何单位入链：零单位时矩形已在链内。
+    let a0 = chain.motion_wire_audit();
+    assert_counts_agree("clamp 开跑站", &a0);
+    assert_eq!(
+        (a0.map_lo, a0.map_hi),
+        ([-12544.0, -6400.0], Some([12032.0, 5888.0]))
+    );
+
+    match chain.script_run_named("clamp_spawn", false) {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => assert_eq!(exit.code, EXIT_COMPLETED, "clamp_spawn 至完成"),
+        other => panic!("clamp_spawn 异常：{other:?}"),
+    }
+    let a1 = chain.motion_wire_audit();
+    assert_counts_agree("clamp 具名运行后", &a1);
+    assert_eq!(a1.world_units, 3);
+    assert_eq!(a1.totals.attached, 3);
+
+    // 单位按「记录里的实参坐标」找到（记录未被改写）。
+    let (below, _) = entity_at(&mut chain, -20000.0, 500.0).expect("x 低于下界的单位");
+    let (above, _) = entity_at(&mut chain, 0.0, 9999.0).expect("y 高于上界的单位");
+    let (inside, _) = entity_at(&mut chain, -7744.0, 1568.0).expect("域内单位");
+    assert_eq!(
+        chain.unit_position(below.get()),
+        Some([-12544.0, 500.0]),
+        "x 钳到下界"
+    );
+    assert_eq!(
+        chain.unit_position(above.get()),
+        Some([0.0, 5856.0]),
+        "y 钳到上界−32"
+    );
+    assert_eq!(
+        chain.unit_position(inside.get()),
+        Some([-7744.0, 1568.0]),
+        "域内不变"
+    );
+
+    // 写回未接：单位记录仍是 CreateUnit 实参（两读数在此处不一致——登记项）。
+    let raw = {
+        let core = &chain.script_exec_mut().expect("车道在场").core;
+        core.units()
+            .values()
+            .filter(|r| !r.removed)
+            .map(|r| (r.x, r.y))
+            .collect::<Vec<_>>()
+    };
+    assert!(raw.contains(&(-20000.0, 500.0)), "记录仍为实参：{raw:?}");
+    assert!(raw.contains(&(0.0, 9999.0)), "记录仍为实参：{raw:?}");
+}
+
 // ===== 对象库供给晚于挂接：速度回填 =====
 
 /// `b8_open` 原式（不供给对象库）开到开跑站：单位照样入链，速度未解＝0、
@@ -918,10 +1040,10 @@ fn object_db_supplied_after_units_backfills_speed() {
         "链内速度已回填＝umvs"
     );
 
-    // 同一订单入口：现在可走——逐帧位移到占位钳制的到达点（前面「门关」段
+    // 同一订单入口：现在可走——逐帧位移到目标（地图域已供给；前面「门关」段
     // 已走 4 帧，帧号从 5 起）。
     submit_move(&mut chain, [sx + 512.0, sy]);
-    let arrival = [0.0f32, sy - 32.0];
+    let arrival = [sx + 512.0, sy];
     let (frames, _end_frame, max_err) = drive_to_arrival(
         &mut chain,
         &mut host,

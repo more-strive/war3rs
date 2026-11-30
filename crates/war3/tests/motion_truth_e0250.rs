@@ -14,6 +14,14 @@
 //! 产品承载注记：`FUN_6f773bf0` 实参装配（五连 ÷2⁵ 缩放＋宿主原点减）只转录
 //! 于 `motion_supply::dispatch_plan`；链仍以世界单位显式供给直入（E-0284 G1
 //! 既定口径）——链级向量因此用世界单位坐标。
+//!
+//! 2026-11-30（E-0250 增补五消费，B4 写码窗）：地图域钳制改按 asm
+//! `FUN_6f02f150`（每轴 `clamp(v, 下界, 上界−余量)`，C11）；ce30 超限支写缩放后
+//! 速度（C15）；vt+0x48 第二支不以 `[entry+0x1c]` 为对象指针（C16）——三处的
+//! 旧期望是 R35 的读法／未闭承载，随契约改。
+//!
+//! **适用范围**（增补五事实 AD，勘正候选 15）：本文件对拍的步进核与 0xd019c
+//! 到期链＝弹道／驱动体的运动步进，不是引擎单位行走的还原口径。
 
 use war3::world_runtime::motion_chain::{
     map_domain_clamp, MotionChainCells, MotionChainRow, UnitCommandRuntime,
@@ -29,6 +37,7 @@ use war3::world_runtime::motion_exec::{
     PumpStep, QueueEntry, FLUSH_EPS,
 };
 use war3::world_runtime::motion_provider::{AccelOutcome, NODE_FLAG_BIT29};
+use war3::world_runtime::motion_scale::scale_to_cap;
 use war3::world_runtime::motion_supply::{
     bind_target_6b8b20, bounce_target_4aa0, bounce_update_route, closer_wins_6b3750,
     comp_of_sub_773b90, deferred_cb_arg, dispatch_plan, enum_query_scan, loader_cb_arg,
@@ -237,7 +246,7 @@ fn c2_walker_tolerance_and_snap_epsilon() {
 // ===== C4 ce30 全式 / C5 三连 =====
 
 /// V-C4：增量→v²→冲零支（清速＋节点 bit29 清）／非冲零（bit29 随 cap）／
-/// 超限缩放未闭／flag 通知。
+/// 超限缩放（增补五 C15：`FUN_6f10c3c0` 写缩放后速度）／flag 通知。
 #[test]
 fn c4_ce30_full_formula() {
     let cells = MotionCells::default();
@@ -260,28 +269,28 @@ fn c4_ce30_full_formula() {
     );
     assert_eq!(p.node_flags_40, NODE_FLAG_BIT29);
     assert_eq!(p.vt50_notify_count, 1);
-    // 非冲零、cap≤零元 且速度非零 → speed>cap 入缩放支（未闭）；旗位照写：
-    // bit29 清（asm 0x6f10cf1d `jbe 0x6f10cecc`）。
+    // 非冲零、cap≤零元 且速度非零 → speed>cap 入缩放支（C15）：k=0·rcp(·)=0 →
+    // 速度缩到零；旗位照写：bit29 清（asm 0x6f10cf1d `jbe 0x6f10cecc`）。
     p.cap_88 = cells.zero_cell;
     p.node_flags_40 = NODE_FLAG_BIT29;
     assert_eq!(
         p.accel_increment([0.5, 0.0], false, &cells),
-        AccelOutcome::ScaleToCapUnclosed
+        AccelOutcome::ScaledToCap
     );
+    assert_eq!(p.vel, [cells.zero_cell; 2], "cap=零元：缩放后速度＝零");
     assert_eq!(p.node_flags_40, 0, "cap≤零元→清 bit29");
-    // 超限：speed>cap → FUN_6f10c3c0（内调 FUN_6f054380 体不在库）＝未闭，
-    // 产品不写缩放后的速度（登记）。
+    // 超限：speed>cap → FUN_6f10c3c0：v'=v·(cap·rcp(|v|))，与缩放支位级相等。
     p.cap_88 = 1.0;
-    let before = p.vel;
     assert_eq!(
         p.accel_increment([5.0, 0.0], false, &cells),
-        AccelOutcome::ScaleToCapUnclosed
+        AccelOutcome::ScaledToCap
     );
     assert_eq!(
-        p.vel[0],
-        soft_add(before[0], 5.0),
-        "缩放支未闭：保留增量后速度"
+        p.vel.map(f32::to_bits),
+        scale_to_cap([5.0, 0.0], 1.0).scaled.map(f32::to_bits),
+        "缩放后速度"
     );
+    assert_eq!(p.node_flags_40, NODE_FLAG_BIT29, "cap>零元 → bit29 置");
     // bf30＝先再锚定（仿射写行、无通知位）再 ce30。
     let mut q = MotionProvider::new(0.0, 0, [10.0, 20.0], [0.0, 0.0]);
     q.cap_88 = flt_max();
@@ -292,13 +301,17 @@ fn c4_ce30_full_formula() {
     assert!(!q.writes[0].notified);
     assert_eq!(q.vel, [2.0, -1.0]);
     // 6c690：[prov+0x88]=cap；|v|>cap → bf30({零元,零元},0)＝再锚定＋零增量
-    // ce30——**速度不变**（零增量不清速），ce30 的 `speed>cap` 支把它带进缩放
-    // （FUN_6f10c3c0 未闭）；flag=0 不通知。（摘要五.2「清速度」=勘正候选。）
+    // ce30——零增量本身不清速度，ce30 的 `speed>cap` 支把速度缩放到上限
+    // （增补五 C15；摘要五.2「清速度」=勘正候选）。
     let mut r = MotionProvider::new(0.0, 0, [5.0, 0.0], [3.0, 4.0]);
     let exceeded = r.set_cap_6c690(4.0, &ZERO_NODE, &cells);
     assert!(exceeded.exceeded);
-    assert_eq!(exceeded.accel, Some(AccelOutcome::ScaleToCapUnclosed));
-    assert_eq!(r.vel, [3.0, 4.0], "零增量：速度不变");
+    assert_eq!(exceeded.accel, Some(AccelOutcome::ScaledToCap));
+    assert_eq!(
+        r.vel.map(f32::to_bits),
+        scale_to_cap([3.0, 4.0], 4.0).scaled.map(f32::to_bits),
+        "缩放到上限"
+    );
     assert_eq!(r.cap_88, 4.0);
     assert_eq!(r.node_flags_40, NODE_FLAG_BIT29, "cap>零元 → bit29 置");
     assert_eq!(r.vt50_notify_count, 0, "flag=0");
@@ -362,7 +375,8 @@ fn c5_trio_writes_provider_limits() {
 // ===== C6 vt+0x48 目标体 =====
 
 /// V-C6：定时条目→预步（旧条目置抑制位、comp+0x1c 清、速度清零、惰建后续
-/// 请求）；'e~jp' 条目到期→未证行；对象指针可解→摘 +0x20＋一次监听者通知。
+/// 请求）；'e~jp' 条目到期→第二支（摘 comp+0x20 槽＋以条目 +0x1c 为事件码，
+/// 增补五 C16）；监听者在场→一次通知记录。
 #[test]
 fn c6_vt48_dispatch_target() {
     let cells = MotionCells::default();
@@ -382,7 +396,6 @@ fn c6_vt48_dispatch_target() {
         7,
         &mut comp,
         Some(&mut prov),
-        None,
         &mut q,
         &ClockNode {
             anchor: 15.0,
@@ -419,7 +432,9 @@ fn c6_vt48_dispatch_target() {
     assert_eq!(e.due, soft_add(q.last, FLUSH_EPS), "due=软加(last,t′)");
     assert_eq!(e.flags, ENTRY_FLAG_IN_HEAP);
 
-    // 'e~jp' 条目到期：第二支对象指针不可解→未证、零状态效果。
+    // 'e~jp' 条目到期（增补五 C16）：第二支不以 [entry+0x1c] 为对象指针——
+    // FUN_6f11e040（ECX 仍=comp）摘 comp+0x20 槽（该条目已被 walker 弹出，抑制
+    // 位标记落在池节点）；监听者缺席→不通知；通知不写位。
     let s2 = q.re_arm_timer(None, 7, 5.0);
     comp.timer_entry = Some(s2);
     let fired2 = q.walk(0.025, &cells);
@@ -431,28 +446,24 @@ fn c6_vt48_dispatch_target() {
         7,
         &mut comp,
         Some(&mut prov),
-        None,
         &mut q,
         &ZERO_NODE,
         &cells,
     );
     assert_eq!(
         out_sched,
-        Vt48Outcome::ArgObjectUnclosed {
-            argc: KEY_FOLLOW_UP_EJP
+        Vt48Outcome::DetachNotify {
+            detached: Some(fs),
+            notify: None,
         }
     );
-    assert_eq!(prov.writes.len(), writes_before, "零状态效果");
+    assert_eq!(prov.writes.len(), writes_before, "通知不写位");
     assert_eq!(comp.timer_entry, Some(s2), "定时槽不动");
-    assert_eq!(
-        comp.sched_entry,
-        Some(fs),
-        "+0x20 槽不清（仅 FUN_6f11e040 摘）"
-    );
+    assert_eq!(comp.sched_entry, None, "+0x20 槽经 FUN_6f11e040 清");
     // 时同步：留队定时条目 due 重定基。
     let t2 = q.entry_by_serial(s2).expect("定时条目在队");
     assert_eq!(t2.due, soft_sub(5.0, soft_add(0.0, FLUSH_EPS)));
-    // 定时条目到期：预步、+0x20 已挂→不新建。
+    // 定时条目到期：预步；+0x20 已被上一支摘空→惰建新的后续请求。
     let fired3 = q.walk(5.0, &cells);
     assert_eq!(fired3.len(), 1);
     assert_eq!(fired3[0].serial, s2);
@@ -461,28 +472,29 @@ fn c6_vt48_dispatch_target() {
         7,
         &mut comp,
         Some(&mut prov),
-        None,
         &mut q,
         &ZERO_NODE,
         &cells,
     );
+    let Vt48Outcome::Prestep(pre3) = out_timer else {
+        panic!("定时条目走预步：{out_timer:?}")
+    };
+    let fs2 = pre3.follow_up_created.expect("+0x20 已空→惰建");
+    assert_ne!(fs2, fs);
     assert_eq!(
-        out_timer,
-        Vt48Outcome::Prestep(PrestepOutcome {
+        pre3,
+        PrestepOutcome {
             ran: true,
             detached: true,
             reset_mark_state_on: false,
             provider_present: true,
             accel: Some((AccelOutcome::FlushedToZero, [10.0, 0.0])),
-            follow_up_created: None,
-        })
+            follow_up_created: Some(fs2),
+        }
     );
 
-    // 第二支可解对象：摘其 +0x20 条目（|=0x10000、+0x20 清）＋监听者通知。
-    // 记录首两字取自 this（comp+0xc/+0x10），非被摘对象。
-    let mut other = MotionComp::default();
-    let s3 = q.request_follow_up(9, 0.0, KEY_FOLLOW_UP_EJP);
-    other.sched_entry = Some(s3);
+    // 第二支遇在队的 +0x20 条目（非定时条目到期）：摘链（|=0x10000、+0x20 清）
+    // ＋监听者通知。记录首两字取自 this（comp+0xc/+0x10），码=条目 +0x1c。
     comp.word_c = 0x11;
     comp.word_10 = 0x22;
     let entry = QueueEntry {
@@ -494,13 +506,12 @@ fn c6_vt48_dispatch_target() {
         flags: ENTRY_FLAG_IN_HEAP,
         slot: EntrySlot::Sched,
     };
-    // 监听者缺席：不通知。
+    // 监听者缺席：摘链、不通知。
     let out_none = vt48_dispatch(
         &entry,
         7,
         &mut comp,
         Some(&mut prov),
-        Some(&mut other),
         &mut q,
         &ZERO_NODE,
         &cells,
@@ -508,25 +519,25 @@ fn c6_vt48_dispatch_target() {
     assert_eq!(
         out_none,
         Vt48Outcome::DetachNotify {
-            detached: Some(s3),
+            detached: Some(fs2),
             notify: None,
         }
     );
-    assert_eq!(other.sched_entry, None);
-    assert_eq!(
-        q.entry_by_serial(s3).map(|e| e.flags & ENTRY_FLAG_SUPPRESS),
-        Some(ENTRY_FLAG_SUPPRESS)
+    assert_eq!(comp.sched_entry, None);
+    assert!(
+        q.entry_by_serial(fs2)
+            .is_some_and(|e| e.flags & ENTRY_FLAG_SUPPRESS != 0),
+        "在队条目被置抑制位"
     );
-    // 监听者在场：一条记录。
-    let s4 = q.request_follow_up(9, 0.0, KEY_FOLLOW_UP_EJP);
-    other.sched_entry = Some(s4);
+    // 监听者在场：一条记录（八字段＝事实AE.2；+0x20=0 为 asm 写站）。
+    let s4 = q.request_follow_up(7, 0.0, KEY_FOLLOW_UP_EJP);
+    comp.sched_entry = Some(s4);
     prov.listener_present = true;
     let out_some = vt48_dispatch(
         &entry,
         7,
         &mut comp,
         Some(&mut prov),
-        Some(&mut other),
         &mut q,
         &ZERO_NODE,
         &cells,
@@ -538,9 +549,11 @@ fn c6_vt48_dispatch_target() {
             notify: Some(ListenerRecord {
                 comp_word_c: 0x11,
                 comp_word_10: 0x22,
-                detached: Some(s4),
+                code: 9,
                 provider_present: true,
-                tail: [0, 0, 0, 0, 0, -1, -1],
+                zero_10_14: [0, 0],
+                zero_20: 0,
+                neg1_24_28: [u32::MAX; 2],
             }),
         }
     );
@@ -942,7 +955,8 @@ fn supply_dispatch_plan_two_arms() {
 // ===== 链级：缺省 cell（零 set_cells） =====
 
 /// 链级（零 `set_cells`）：缺省 cell＝引擎静态初值——定时条目直指到达时刻
-/// （p4=60 不夹），到达点＝订单点两轴各减地图域余量 32.0。
+/// （p4=60 不夹），到达点＝订单点（地图域钳制 `FUN_6f02f150` 界内不变——
+/// 增补五 C11；R35「两轴各减余量」读法作废）。
 #[test]
 fn chain_default_cells_straight_line_arrival() {
     let mut rt = UnitCommandRuntime::new();
@@ -952,11 +966,12 @@ fn chain_default_cells_straight_line_arrival() {
     rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 270.0, 100.0, 100.0);
     rt.consume_point_command(ORDER_MOVE, 1000.0, 100.0, &[1]);
     let start = [100.0f32, 100.0];
-    let arrival = [968.0f32, 68.0];
+    // 缺省地图域＝下界 (0,0)、上界未供给：订单点 (1000,100) 在域内。
+    let arrival = [1000.0f32, 100.0];
     let d = [arrival[0] - start[0], arrival[1] - start[1]];
     let dist = (d[0] * d[0] + d[1] * d[1]).sqrt();
     let eta = dist / 270.0;
-    assert!(approx(eta, 3.217, 1e-3), "dist/speed={eta}");
+    assert!(approx(eta, 3.333, 1e-3), "dist/speed={eta}");
     let dir = [d[0] / dist, d[1] / dist];
     let mut arrived = false;
     let mut max_err = 0.0f32;
@@ -1011,20 +1026,24 @@ fn chain_default_cells_straight_line_arrival() {
         r,
         MotionChainRow::ArrivalDetached { .. }
     )));
-    // 到达后后续请求条目到期：未证登记行、零状态效果（位置已冻结）。
+    // 到达后后续请求条目到期：第二支摘 comp+0x20 槽（监听者缺席不通知）；位置
+    // 已冻结（增补五 C16）。
     assert!(has(&|r| matches!(
         r,
-        MotionChainRow::DueTargetUnclosed {
-            argc: KEY_FOLLOW_UP_EJP,
-            ..
+        MotionChainRow::DueSchedDetachNotify {
+            unit: 1,
+            code: KEY_FOLLOW_UP_EJP,
+            detached: Some(_),
+            notify: None,
         }
     )));
-    assert!(rt.sched_entry_of(1).is_some(), "+0x20 槽不清");
+    assert_eq!(rt.sched_entry_of(1), None, "+0x20 槽经 FUN_6f11e040 摘");
     assert!(rt.timer_entry_of(1).is_none(), "+0x1c 清");
 }
 
 /// 链级（夹具 p4=1.0 使定时条目中途到期）：首次到期惰建后续请求条目并
-/// 参与 `[queue+0x48]` 夹取（1e-4 重臂）；其到期登记未证行；位置链全程连续。
+/// 参与 `[queue+0x48]` 夹取（1e-4 重臂）；每条后续请求到期走第二支（摘槽＋
+/// 通知，增补五 C16），下一次预步再惰建；位置链全程连续。
 #[test]
 fn chain_midflight_fire_creates_follow_up_entry() {
     let mut rt = UnitCommandRuntime::new();
@@ -1067,37 +1086,58 @@ fn chain_midflight_fire_creates_follow_up_entry() {
         )
     });
     let presteps = count(&|r| matches!(r, MotionChainRow::DueTargetPrestep { .. }));
-    assert_eq!(created, 1, "仅首次预步惰建后续请求");
+    // C16 后：每条后续请求到期即被第二支摘槽，下一次预步遇 +0x20 空槽再惰建
+    // （R35「仅首次惰建」是槽永不摘的旧承载）。
+    assert_eq!(created, presteps, "每次预步惰建一条后续请求");
     assert!(presteps >= 3, "中途多次到期：{presteps}");
-    let unclosed = count(&|r| {
+    let notify_rows = count(&|r| {
         matches!(
             r,
-            MotionChainRow::DueTargetUnclosed {
-                argc: KEY_FOLLOW_UP_EJP,
+            MotionChainRow::DueSchedDetachNotify {
+                code: KEY_FOLLOW_UP_EJP,
                 ..
             }
         )
     });
-    assert_eq!(unclosed, 1, "后续请求条目恰到期一次");
-    assert!(rt.sched_entry_of(1).is_some());
+    // 每条后续请求在下一帧到期走第二支（摘槽＋通知）；到达帧那次预步惰建的
+    // 一条随到达冻结留队（其后不再 drive）。
+    assert_eq!(notify_rows + 1, presteps, "到期一次摘一次");
+    assert!(rt.sched_entry_of(1).is_some(), "到达帧惰建的一条仍在队");
 }
 
-// ===== 地图域钳制（余量静态初值 32.0） =====
+// ===== 地图域钳制（增补五 C11：FUN_6f02f150＝每轴 clamp(v, 下界, 上界−余量)） =====
 
 #[test]
-fn map_clamp_uses_static_margin() {
+fn map_clamp_is_two_sided_with_margin() {
     let c = MotionChainCells::default();
-    // 界内：两轴各减余量 32.0（软减）。
-    assert_eq!(map_domain_clamp([500.0, 700.0], &c), [468.0, 668.0]);
-    // 下界未供给（缺省 0）：负坐标钳到 0（产品占位位形，非引擎值）。
+    assert_eq!(
+        c.map_margin.to_bits(),
+        CELL_MAP_MARGIN_BITS,
+        "余量静态初值 32.0"
+    );
+    assert_eq!((c.map_hi_x, c.map_hi_y), (None, None), "缺省：上界未供给");
+    // 缺省＝下界 (0,0)、上界未供给：界内不变（R35「界内两轴各减余量」读法
+    // 作废）；负坐标钳到下界 0（未供给＝非引擎值）。
+    assert_eq!(map_domain_clamp([500.0, 700.0], &c), [500.0, 700.0]);
     assert_eq!(map_domain_clamp([-500.0, -700.0], &c), [0.0, 0.0]);
+    // 供给 Booty Bay 矩形：域内不变、域外钳到 [下界, 上界−32]。
     let supplied = MotionChainCells {
         map_lo_x: -12544.0,
         map_lo_y: -6400.0,
+        map_hi_x: Some(12032.0),
+        map_hi_y: Some(5888.0),
         ..c
     };
     assert_eq!(
         map_domain_clamp([-500.0, -700.0], &supplied),
-        [-532.0, -732.0]
+        [-500.0, -700.0]
+    );
+    assert_eq!(
+        map_domain_clamp([-20000.0, 20000.0], &supplied),
+        [-12544.0, 5856.0]
+    );
+    assert_eq!(
+        map_domain_clamp([20000.0, -20000.0], &supplied),
+        [12000.0, -6400.0]
     );
 }

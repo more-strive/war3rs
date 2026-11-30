@@ -13,14 +13,22 @@
 //!
 //! **vt+0x48 目标体 `FUN_6f120440(comp,entry)`**：
 //! `entry==[comp+0x1c]`→预步 [`prestep_f9d0`]；否则
-//! `u=FUN_6f11e040([entry+0x1c])`（摘其 +0x20 条目）→`FUN_6f1204b0(comp,u)`
-//! （监听者通知）。**抛射体定时条目到期＝锚定＋速度清零＋挂后续请求，自身
-//! 不重新施加一步**——再施加来自延迟对象 CMissileBounce 的 +0xBC 槽
-//! （`FUN_6f6b2480`，由其 +0xB4 更新体路由；见 [`super::motion_supply`]）。
+//! `code=[entry+0x1c]`→`FUN_6f11e040`（**ECX 仍＝comp**：摘 `[comp+0x20]` 槽
+//! 条目并置抑制位、清槽）→`FUN_6f1204b0(comp,code)`（监听者通知，记录如
+//! [`ListenerRecord`]）——增补五事实 AE.2／勘正候选 18：第二支**不把
+//! `[entry+0x1c]` 当对象指针**，它是事件码。**抛射体定时条目到期＝锚定＋速度
+//! 清零＋挂后续请求，自身不重新施加一步**——再施加来自延迟对象
+//! CMissileBounce 的 +0xBC 槽（`FUN_6f6b2480`，由其 +0xB4 更新体路由；见
+//! [`super::motion_supply`]）。
 //!
-//! 未闭（原样保留）：`'e~jp'` 后续请求条目到期时第二支把 `[entry+0x1c]`
-//! （fourCC 值）当对象指针——对合未证＝[`Vt48Outcome::ArgObjectUnclosed`]
-//! 零状态效果；类型 #1 时同步 0x6f034fd0／堆弹核 0x6f0320d0 逐句未做。
+//! 适用范围（增补五事实 AD）：本模块各体属**弹道／驱动体的运动步进**（施加核
+//! 静态可达面只在弹道族），不是引擎单位行走的还原口径——单位行走在路径带
+//! （CLrPath 族每帧步进体），未取证。
+//!
+//! 未闭（原样保留）：监听者 `[[agent+0x54]->vt+0x18](code,&记录)` 的目标体
+//! （`FUN_6f03a3b0` 之后的后续）未转录——产品只记通知记录与计数；类型 #1
+//! 时同步 0x6f034fd0／堆弹核 0x6f0320d0 与类型 #2 对应体归一化零差异
+//! （事实 AE.4，逐句以在库 #2 体为准）。
 
 use super::motion_angle::ANGLE_GATE_BITS;
 use super::motion_exec::{
@@ -144,8 +152,16 @@ pub const ENTRY_FLAG_SUPPRESS: u32 = 0x1_0000;
 pub const ENTRY_FLAG_IN_HEAP: u32 = 0x2_0000;
 
 /// 后续请求条目键 'e~jp'（`FUN_6f1203a0` 经 `FUN_6f11df40(comp,&零元,0x706a7e65)`；
-/// 字节 65 7e 6a 70；到期消费站未证）。
+/// 字节 65 7e 6a 70）。条目到期走 vt+0x48 第二支：以该键为事件码做监听者通知
+/// （`FUN_6f03a3b0` 码集含它；增补五事实 AE.2）。
 pub const KEY_FOLLOW_UP_EJP: u32 = 0x706a_7e65;
+/// vt+0x48 目标体 `FUN_6f120440`（CBhPoProjectile vtable +0x48）。
+pub const FN_VT48_TARGET: u32 = 0x6f12_0440;
+/// 监听者通知体 `FUN_6f1204b0`（comp，code；RET 0x10）。
+pub const FN_LISTENER_NOTIFY: u32 = 0x6f12_04b0;
+/// 代理事件码过滤体 `FUN_6f03a3b0`（`[[prov+0x30]->vt+0x20]`；码∈码集→
+/// `[[agent+0x54]->vt+0x18](code,&记录)`）。
+pub const FN_AGENT_EVENT_FILTER: u32 = 0x6f03_a3b0;
 
 // ===== C7 驱动归属与派发函数锚（事实W） =====
 
@@ -296,69 +312,76 @@ pub fn prestep_f9d0(
     out
 }
 
-/// FUN_6f1204b0 栈构监听者记录（11 dword）：
-/// `{comp+0xc, comp+0x10, 摘下的 +0x20 条目, prov, 0×5, −1, −1}`。
+/// `FUN_6f1204b0` 栈构监听者记录（记录基＝`[ebp−0x30]`，跨 +0x00..+0x28 共
+/// 11 dword；asm 写站直录——增补五事实 AE.2）。
+///
+/// 事实 AE.2 记作八字段 `{comp+0xc, comp+0x10, code, provider, 0, 0, −1, −1}`；
+/// asm 写站实为 9 处：+0x10／+0x14 由 `xorps xmm0,xmm0`＋`movdqu` 置零，
+/// **+0x18／+0x1c 未写**（栈残值，不建模、不入比对），+0x20 写 0，+0x24／
+/// +0x28 写 −1。经 `[[prov+0x30]->vt+0x20](&记录)` 传出；`FUN_6f03a3b0` 读
+/// 记录 +8（事件码）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ListenerRecord {
-    /// comp+0xc（CPrBehavior 基类字；构造清零，写方未取）。
+    /// +0x00＝`[comp+0xc]`（CPrBehavior 基类字；构造清零，写方未取）。
     pub comp_word_c: u32,
-    /// comp+0x10（同上）。
+    /// +0x04＝`[comp+0x10]`（同上）。
     pub comp_word_10: u32,
-    /// 摘下的 +0x20 条目（serial；空链=None）。
-    pub detached: Option<u32>,
-    /// provider 在否。
+    /// +0x08＝事件码（`FUN_6f120440` 的 EDX 实参＝`[entry+0x1c]`）。
+    pub code: u32,
+    /// +0x0c＝provider（`FUN_6f11ef20(comp,0)` 的返回非空才有记录；产品=在否）。
     pub provider_present: bool,
-    /// 尾七字 `{0,0,0,0,0,−1,−1}`。
-    pub tail: [i32; 7],
+    /// +0x10／+0x14＝`{0, 0}`。
+    pub zero_10_14: [u32; 2],
+    /// +0x20＝0（+0x18／+0x1c 未写，不在本结构内）。
+    pub zero_20: u32,
+    /// +0x24／+0x28＝`{−1, −1}`。
+    pub neg1_24_28: [u32; 2],
 }
 
-/// FUN_6f120440（CBhPoProjectile vt+0x48；ECX=comp，entry；RET 4）的结局。
+/// `FUN_6f120440`（CBhPoProjectile vt+0x48；ECX=comp，entry；RET 4）的结局。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Vt48Outcome {
     /// `entry==[comp+0x1c]`：预步 FUN_6f11f9d0。
     Prestep(PrestepOutcome),
-    /// 否则：摘 `[entry+0x1c]` 对象的 +0x20 条目→监听者通知（`prov` 非 NULL
-    /// 且 `[prov+0x30]` 非 NULL 时发一条；`notify=None`=未发）。
+    /// 否则（第二支）：`code=[entry+0x1c]`→`FUN_6f11e040`（ECX 仍＝comp：摘
+    /// `[comp+0x20]` 槽条目、置抑制位、清槽）→`FUN_6f1204b0(comp,code)`
+    /// （`prov` 在场且 `[prov+0x30]` 非空时发一条记录；`notify=None`=未发）。
+    /// `'e~jp'` 后续请求条目到期即走此支。
     DetachNotify {
-        /// `FUN_6f11e040` 摘下的条目 serial。
+        /// `FUN_6f11e040` 摘下的条目 serial（槽空=None）。
         detached: Option<u32>,
         /// 发出的监听者记录。
         notify: Option<ListenerRecord>,
     },
-    /// 第二支的对象指针在产品域内不可解（`'e~jp'` fourCC、0 等）：对合未证，
-    /// 零状态效果。
-    ArgObjectUnclosed { argc: u32 },
 }
 
-/// vt+0x48 目标体 FUN_6f120440 全式（C6）。
-///
-/// `arg_comp`＝`[entry+0x1c]` 在产品域里对应的 comp（None=不可解）。
-#[allow(clippy::too_many_arguments)]
+/// vt+0x48 目标体 FUN_6f120440 全式（增补四 C6＋增补五 C16）。
 pub fn vt48_dispatch(
     entry: &QueueEntry,
     comp_id: u32,
     comp: &mut MotionComp,
     prov: Option<&mut MotionProvider>,
-    arg_comp: Option<&mut MotionComp>,
     queue: &mut MotionQueue,
     node: &ClockNode,
     cells: &MotionCells,
 ) -> Vt48Outcome {
-    if entry.slot == EntrySlot::Timer && comp.timer_entry == Some(entry.serial) {
+    // cmp esi,[edi+0x1c]：条目指针＝comp+0x1c 槽（产品=条目 serial 身份）。
+    if comp.timer_entry == Some(entry.serial) {
         return Vt48Outcome::Prestep(prestep_f9d0(comp_id, comp, prov, queue, node, cells));
     }
-    let Some(obj) = arg_comp else {
-        return Vt48Outcome::ArgObjectUnclosed { argc: entry.argc };
-    };
-    let detached = detach_sched_e040(obj, queue);
+    // mov esi,[entry+0x1c]（事件码）；call FUN_6f11e040 时 ECX 仍＝comp。
+    let detached = detach_sched_e040(comp, queue);
+    // FUN_6f1204b0(comp,code)：prov=FUN_6f11ef20(comp,0)；空→不发。
     let notify = prov.filter(|p| p.listener_present).map(|p| {
         p.listener_notify_count += 1;
         ListenerRecord {
             comp_word_c: comp.word_c,
             comp_word_10: comp.word_10,
-            detached,
+            code: entry.argc,
             provider_present: true,
-            tail: [0, 0, 0, 0, 0, -1, -1],
+            zero_10_14: [0, 0],
+            zero_20: 0,
+            neg1_24_28: [u32::MAX; 2],
         }
     });
     Vt48Outcome::DetachNotify { detached, notify }
