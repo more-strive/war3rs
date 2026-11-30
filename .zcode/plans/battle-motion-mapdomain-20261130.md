@@ -150,3 +150,12 @@
 - TRACKS 一次误编辑：把 R35「此前」行的括号开头删掉了，当场按 HEAD 原文恢复（`git diff` 对照 HEAD 只余本窗五行）。其后他窗（W7）在同一工作区文件改了 TR-RENDER 两行（139／142）——本窗提交走「HEAD＋本窗五行」blob，不卷入。
 - 任务书「既有向量全保持（V-M1..V-M8）」与 C16 二阶效应冲突：未隐藏，按 §2-8 处置并在收尾报告里单列。
 - 隔离树门（冷构建＋全量 test＋build）10m10s，恰在后台上限内跑完；`head.tar`（git archive 产物）与 `fmt_head/` 是可再生成中间件，收尾清理。
+- 提交 blob 脚本的一次下标错：TRACKS blob 构造时，前面的替换把 1 行换成 2 行后，后续替换仍按 HEAD 的下标写入 `out_lines`，把「取证 R32」「认领」两行顶掉——靠「HEAD 独有行必须恰是本窗五行旧文」的净核对在提交前拦下，改为在当前 `out_lines` 上按前缀取下标后重建。教训：逐行替换的构造脚本必须带净差核对（HEAD 独有／blob 独有各是哪些行），不能只看「非相等块数」。
+
+## 收班
+
+- 提交基＝`d85ceec7`（提交前重取，`origin/main` 同）；sentinel＝clean。提交走 `window_stage.py commit`（先 `--dry-run` 核 23 件，再实提）：三份盘面 CRLF 的文件走「HEAD＋仅本窗增量、LF」blob（`game_session/load.rs`＋7 行纯插入；`EVIDENCE.md` 只动 E-0250 一行——盘面另有他窗在途的第 331 行〔E-0300 行〕不入；`TRACKS.md` 只动本窗五行——盘面另有 W7 在途的 TR-RENDER 两行不入）；其余 20 件按工作树路径入库（`melee_parity_e2e_b8.rs` 盘面 CRLF、入库形归一 LF）。
+- 提交＝**`7e5f4acd`**（23 件，+2363／−356；`git show --stat` 回读清单与本窗文件面逐一相符，零他窗文件）；**已推送** `origin/main`（`d85ceec7..7e5f4acd`，推送后 fetch 核对远端＝本地）。本段随「任务记录补记」一笔提交。
+- 提交后 `git status --porcelain`：本窗 20 件零残留；`load.rs` 净；`EVIDENCE.md`／`TRACKS.md` 的余差＝他窗在途行；其余改动／未跟踪件全是 W7（`render/`、`bin/game_client/main.rs`、`tests/render_*`、`e0300.md`、cliff band 新件）与两份派工档——均不碰。
+- 收尾清理：隔离树先删 Junction（`[IO.Directory]::Delete`，主目录 `testdata` 完好核对在案）再 `rmdir /S /Q`（删前核树内零重解析点）；`head.tar`、`fmt_head/`、`blobs/plain/`、`sweep_vectors.txt`、探针复跑输出稿已删（均可由在档脚本＋种子再生；哈希在 §9 与 `probe_rerun1.exit`）。保留：`.local/b4-motion-mapdomain-20261130/` 下各门与定向日志、三个提交 blob、脚本（`sweep_gen.py`／`fmt_attr.py`／`make_blobs.py`／`build_commit_blobs.py`／`gate_summary.py`）、提交消息。
+- 下一窗入口：对局运动线下一刀＝**取证班**（路径带 CLrPath 族每帧步进体＝单位行走；再施加节拍〔`FUN_6f6b6700` 来路＝弹道更新体路由〕；放置链邻位搜索 `FUN_6f661d60`／碰撞调整 `FUN_6f211780`）；产品承载面待办＝逐帧再施加下 journal 的节流。工具链口径变化（rustup 代理自动更新）待用户裁决，见 §10 环境事件。
