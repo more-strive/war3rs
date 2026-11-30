@@ -1,0 +1,145 @@
+E-0306 胶合层精灵按屏选序列：引擎写方静态面（probe_e0306_layer_seq_ev.py v1；capstone 5.0.7）
+[PASS] A 目标身份 Game.dll sha256=e04d1716603c075e…
+
+B. 胶合词串（NUL 界、小写；.rdata 0x6f98a388..）
+[PASS] B 词串 0x6f98a388='birth'
+[PASS] B 词串 0x6f98a390='death'
+[PASS] B 词串 0x6f98a398='morph'
+[PASS] B 词串 0x6f98a3a0='alternate'
+[PASS] B 词串 0x6f98a3ac='found'
+[PASS] B 词串 0x6f98a3b4='mainmenu'
+[PASS] B 词串 0x6f98a3c0='singleplayer'
+[PASS] B 词串 0x6f98a3d0='singleplayerskirmish'
+[PASS] B 词串 0x6f98a3e8='campaign'
+[PASS] B 词串 0x6f98a3f4='multiplayer'
+[PASS] B 词串 0x6f98a400='multiplayerpregamechat'
+[PASS] B 词串 0x6f98a418='viewreplay'
+[PASS] B 词串 0x6f98a424='battlenetchatroom'
+[PASS] B 词串 0x6f98a438='battlenetcustom'
+[PASS] B 词串 0x6f98a448='battlenetcustomcreate'
+[PASS] B 词串 0x6f98a460='battlenetwelcome'
+[PASS] B 词串 0x6f98a474='battlenetamm'
+[PASS] B 词串 0x6f98a484='battlenetadvancedoptions'
+[PASS] B 词串 0x6f98a4a0='battlenetchannel'
+[PASS] B 词串 0x6f98a4b4='battlenetprofile'
+[PASS] B 词串 0x6f98a4c8='battlenetteamchat'
+[PASS] B 词串 0x6f98a4dc='battlenetuserlist'
+[PASS] B 词串 0x6f98a4f0='options'
+[PASS] B 词串 0x6f98a4f8='realmselection'
+[PASS] B 词串 0x6f98a508='maincancelpanel'
+[PASS] B 词串 0x6f98a520='Stand'
+[PASS] B 词串 0x6f98a528='Birth'
+[PASS] B 词串 0x6f98a530='Death'
+[PASS] B 词串 0x6f98a538='AllyPing'
+
+C. 胶合词表 [0x6fbe5d84] 登记体 FUN_6f335320（FUN_6f18e490(表, 词串, id)）
+[PASS] C 登记体 26 次登记（实得 26）
+[PASS] C id 序＝0..0x19
+[PASS] C 词串按 id 逐位（小写比较；不配 []）
+[PASS] C 词串地址：id=2 取 0x6f95b1a4，其余＝0x6f98a388 起的 25 个词串地址依序
+   表: birth=0x0，death=0x1，stand=0x2，morph=0x3，alternate=0x4，found=0x5，mainmenu=0x6，singleplayer=0x7，singleplayerskirmish=0x8，campaign=0x9，multiplayer=0xa，multiplayerpregamechat=0xb，viewreplay=0xc，battlenetchatroom=0xd，battlenetcustom=0xe，battlenetcustomcreate=0xf，battlenetwelcome=0x10，battlenetamm=0x11，battlenetadvancedoptions=0x12，battlenetchannel=0x13，battlenetprofile=0x14，battlenetteamchat=0x15，battlenetuserlist=0x16，options=0x17，realmselection=0x18，maincancelpanel=0x19
+[PASS] C 函数起址＝0x6f335320（int3×4 填充边界）
+   登记体直调站 1：['0x6f33e5f8']
+
+D. 单位路词表 [0x6fbe5d8c] 登记体 FUN_6f335280
+[PASS] D 单位表＝Stand=0／Birth=1／Death=2／AllyPing=3（实得 [(0, 'Stand'), (1, 'Birth'), (2, 'Death'), (3, 'AllyPing')]）
+[PASS] D 胶合表 [0x6fbe5d84] 全镜像 dword 引用 31 处（登记体 26＋取用体 1＋…；实得 31）
+
+E. 胶合词表取用体 FUN_6f33e5e0（惰性建表）
+[PASS] E 指令序列（表空⇒FUN_6f18e390(0x6f95a550) 建表⇒登记⇒返回表）
+[PASS] E 直调站唯一＝0x6f33df3c∈FUN_6f33df20（实得 ['0x6f33df3c']）
+
+F. 精灵内容安装壳 FUN_6f33df20（词表空缺⇒回退胶合词表）
+[PASS] F 指令数 31（至 ret；实得 31）
+[PASS] F 指令序列 31 条（栈参[ebp+8]词表为空/无效⇒取胶合表；压词表→FUN_6f186a90(精灵,名,词表,…)；尾 FUN_6f186d30(精灵,0x6f765130)）
+[PASS] F 直调站 0
+[PASS] F dword 引用 1 处＝['0x6f028414']（数据节，函数指针形；宿主虚表槽未定——未决③）
+
+G. 序列请求体 FUN_6f186590(精灵=ECX, EDX=&ids, 栈=(个数, 旗))
+[PASS] G E8 直调站 90（实得 90）
+[PASS] G E9 尾跳站 0
+   直调站: 0x6f0aa7c9 0x6f0aa8df 0x6f0aae73 0x6f0ac836 0x6f1f7383 0x6f29bfa4 0x6f2aecd4 0x6f2aef2b 0x6f2af25b 0x6f2af28d 0x6f2b4cb4 0x6f2bf67c 0x6f2c2765 0x6f2c2f3a 0x6f2c302b 0x6f2c3105 0x6f2ce705 0x6f2ceca0 0x6f2cecbd 0x6f2ced3d 0x6f2e26cb 0x6f2e3359 0x6f2e337b 0x6f2e35f4 0x6f2e3632 0x6f2e734a 0x6f2e73c2 0x6f2e7442 0x6f2e8be2 0x6f2e8ced 0x6f2e96c3 0x6f2e9720 0x6f2ee983 0x6f345faf 0x6f34a721 0x6f362c51 0x6f362c6b 0x6f362c88 0x6f362ca2 0x6f362f75 0x6f362f8d 0x6f362fa8 0x6f362fc0 0x6f363d2a 0x6f366fa1 0x6f367032 0x6f3670f3 0x6f36715d 0x6f36722c 0x6f36d2cc 0x6f36d2e7 0x6f36d302 0x6f36d329 0x6f36d350 0x6f36d380 0x6f36d3be 0x6f36d3d7 0x6f36d6c7 0x6f36d978 0x6f36dfc5 0x6f36dfdf 0x6f36e28b 0x6f36e2a3 0x6f36e86e 0x6f36e886 0x6f382f98 0x6f383058 0x6f393459 0x6f393471 0x6f39349e 0x6f3934ba 0x6f3934d2 0x6f3a4731 0x6f3aee82 0x6f3aee9a 0x6f3aefdc 0x6f3af4ba 0x6f3afc30 0x6f3afce2 0x6f3b4b31 0x6f3b4b49 0x6f3b5d57 0x6f3b8ce1 0x6f3b8d53 0x6f3b91d4 0x6f5db160 0x6f5db184 0x6f6a0af3 0x6f6a639e 0x6f6a689a
+
+H. 三层装载器 FUN_6f2c2d10 的序列请求（站 0x6f2c2f3a／0x6f2c302b／0x6f2c3105）
+[PASS] H Background 请求 ids=[2, 4]（胶合表：stand／alternate 两支；非单位表 Death）
+[PASS] H Background 请求体栈参（旗,个数）=(['0', '1'])
+[PASS] H TopLeft 请求 ids=[2]（胶合表：stand；非单位表 Death）
+[PASS] H TopLeft 请求体栈参（旗,个数）=(['0', '1'])
+[PASS] H TopRight 请求 ids=[2]（胶合表：stand；非单位表 Death）
+[PASS] H TopRight 请求体栈参（旗,个数）=(['0', '1'])
+
+I. 三层序列核 FUN_6f2e9660(层=ECX, 个数, 旗, 接续, EDX=&ids, 附加)
+[PASS] I 指令锚 14 条（取胶合单例 0x6f2c0920；层 4⇒ebx=glue+0x194 循环 esi<3；单层 esi=[glue+层*4+0x190]；两处请求；接续存 +0x19c/+0x1a4/+0x1a0；回调 0x6f2aebe0；ret 0x10）
+[PASS] I 直调站 90（实得 90）
+   直调站分布: 0x6f28×5  0x6f29×2  0x6f2ae-af×38  0x6f2c8×4  0x6f2d9×2  0x6f2e3×33  0x6f2e9×1  0x6f2ec×5  （合计 90）
+[PASS] I 主菜单 helper 起址 0x6f2e3a50（含请求站 0x6f2e3b04）
+
+J. 包装 FUN_6f2e9640 与显隐体 FUN_6f2e9790(层, 显)
+[PASS] J 包装指令序列 13 条（个数恒 1、ids={EDX, [ebp+0x10]}）
+[PASS] J 包装直调站 2＝0x6f2ce6a5（id0=0 birth）/0x6f2e37e5（id0=1 death）（实得 ['0x6f2ce6a5', '0x6f2e37e5']）
+[PASS] J 显隐体：EDX≠0⇒vt+0xd4（显）／＝0⇒vt+0xd0（隐）——极性同 E-0177
+[PASS] J 显隐体直调站 6
+
+K. 主菜单进场：CMainMenu 虚方法 0x6f2d7c70 → FUN_6f2e3a50 → 核(4, …, {mainmenu, birth}) 再 核(4, …, {mainmenu, stand})
+[PASS] K 指令序列 21 条（0x6f2e3add..0x6f2e3b29；其后为 epilogue）
+[PASS] K 尾段 pop edi／fstp st(0)／pop esi／pop ebx
+[PASS] K FUN_6f2e3a50：E8 直调站 0、E9 尾跳站唯一 0x6f2d7c81（实得 []／['0x6f2d7c81']）
+[PASS] K 调用方函数起址 0x6f2d7c70
+[PASS] K 0x6f2d7c70 直调站 0（虚方法）
+[PASS] K 0x6f2d7c70 的 dword 引用唯一 0x6f983d08（.rdata 虚表项）
+[PASS] K 0x6f2d7c70 首三指令 push esi／mov esi,ecx／call 0x6f2c4c30
+   虚表项 0x6f983d08 所在虚表基址与槽号：本探针不定（RTTI 定名归 REA）——未决④
+
+L. 各屏同构 helper（0x6f2e3300..0x6f2e3d00 内核直调站）
+[PASS] L 同构族直调站 33（实得 33）
+   0x6f2e33c3 层=4 push=['0', '0', '0', '2'] ids=[19, 16, 13, 0]
+   0x6f2e33fd 层=4 push=['0', '0', '1', '2'] ids=[2]
+   0x6f2e3467 层=4 push=['0', '0', '0', '2'] ids=[15, 0]
+   0x6f2e34b0 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e34e7 层=4 push=['0', '0', '0', '2'] ids=[14, 0]
+   0x6f2e3530 层=4 push=['0', '0', '1', '2'] ids=[14, 2]
+   0x6f2e3567 层=4 push=['0', '0', '0', '2'] ids=[15, 0]
+   0x6f2e35a8 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e3667 层=4 push=['0', '0', '0', '2'] ids=[20, 0]
+   0x6f2e36a8 层=4 push=['0', '0', '1', '2'] ids=[20, 2]
+   0x6f2e36e7 层=4 push=['0', '0', '0', '2'] ids=[17, 0]
+   0x6f2e3730 层=4 push=['0', '0', '1', '2'] ids=[17, 2]
+   0x6f2e3767 层=4 push=['0', '0', '0', '2'] ids=[21, 0]
+   0x6f2e37b0 层=4 push=['0', '0', '1', '2'] ids=[21, 2]
+   0x6f2e37fc 层=4 push=['0', '0', '1', '2'] ids=[2, 4]
+   0x6f2e3833 层=4 push=['8', 'ecx', '0', '2'] ids=[15, 0]
+   0x6f2e3858 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e3893 层=4 push=['0xf', 'ecx', '0', '2'] ids=[11, 0]
+   0x6f2e38b8 层=4 push=['0', '0', '1', '2'] ids=[11, 2]
+   0x6f2e38f3 层=4 push=['8', 'ecx', '0', '2'] ids=[15, 0]
+   0x6f2e3918 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e3953 层=4 push=['9', 'ecx', '0', '2'] ids=[15, 0]
+   0x6f2e3978 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e39b3 层=4 push=['0xc', 'ecx', '0', '2'] ids=[14, 0]
+   0x6f2e39d8 层=4 push=['0', '0', '1', '2'] ids=[14, 2]
+   0x6f2e3a13 层=4 push=['6', 'ecx', '0', '2'] ids=[15, 0]
+   0x6f2e3a38 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+   0x6f2e3b04 层=4 push=['0x18', 'ebx', '0', '2'] ids=[6, 0]
+   0x6f2e3b29 层=4 push=['0', '0', '1', '2'] ids=[6, 2]
+   0x6f2e3bab 层=4 push=['2', 'esi', '0', '2'] ids=[8, 0]
+   0x6f2e3bd0 层=4 push=['0', '0', '1', '2'] ids=[8, 2]
+   0x6f2e3c03 层=4 push=['9', 'ecx', '0', '2'] ids=[15, 0]
+   0x6f2e3c28 层=4 push=['0', '0', '1', '2'] ids=[15, 2]
+[PASS] L 33 站皆 层=4（TopLeft+TopRight）、个数=2
+[PASS] L 33 站 push 形如 (附加, 接续, 旗, 个数)（实得 33）
+[PASS] L 进场站（旗 0）16／驻留站（旗 1）17（实得 16／17）
+[PASS] L 进场站 ids 含 0（birth）
+[PASS] L 驻留站 ids 含 2（stand）或 4（alternate）
+[PASS] L 其余 ids 皆为胶合词表屏词: mainmenu(0x6)，singleplayerskirmish(0x8)，multiplayerpregamechat(0xb)，battlenetchatroom(0xd)，battlenetcustom(0xe)，battlenetcustomcreate(0xf)，battlenetwelcome(0x10)，battlenetamm(0x11)，battlenetchannel(0x13)，battlenetprofile(0x14)，battlenetteamchat(0x15)
+[PASS] L 除 0x6f2e33fd 外每站 ≥2 个 id（该驻留站的屏词槽由同函数进场站的 switch 分支写入：0x13/0x10/0xd）（实得 [('0x6f2e33fd', [2])]）
+   含 mainmenu(6) 的站: [('0x6f2e3b04', ['0x18', 'ebx', '0', '2'], [6, 0]), ('0x6f2e3b29', ['0', '0', '1', '2'], [6, 2])]
+[PASS] L 含 mainmenu 的站恰两处＝进场 0x6f2e3b04／驻留 0x6f2e3b29
+
+M. 未决
+① 层帧安装的词表来源：FUN_6f33df20 的回退是否覆盖三层装载（槽 58 路的词表实参）——静态未闭；
+   与 E-0304 增补六 事实㊴「帧路名表为空⇒恒零匹配」相抵，须真字节执行或运行期读数裁定（用户原版截图示面板在位）。
+② 请求体语义：多匹配时播哪个、旗位（0/1）、接续登记（+0x19c/+0x1a4/+0x1a0）与回调 0x6f2aebe0。
+③ FUN_6f33df20 的宿主（唯一 dword 引用 ['0x6f028414'] 的虚表归属）。
+④ 0x6f2d7c70 的虚表槽号与 RTTI 定名（E-0166 槽表对账）。
+
+断言 74/74
