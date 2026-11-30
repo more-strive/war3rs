@@ -81,7 +81,8 @@
 
 ## 收班（提交／推送／清理）
 
-- 提交：`3c0748c8`（M3 证据勘误：探针 v1.1、摘要、三份证据档、M3 任务记录补记）→ `3687539f`（码＋测试＋本记录）→ 文档登记一笔（本记录补记哈希）；均推送。
-- 产物留存：预览包见 `dist/menu-preview/`（见上）；修前基线 exe 副本 `.local/menu-consume-devstate-20261130/pkg-pre-3c0748c8.exe`；读数记录 `readout/`（取帧 `.meta`／运行日志／`readout-pre.txt`、`readout-pre-vs-final.txt`、`framediff-pre1-post1.txt`、`optpage-black.txt` 与代表性帧 `pre1.s2`、`final1.s2`、`optpre1.s2/.s3`、`optfinal1.s2/.s3`）；验证日志与脚本副本（`capture.sh`／`drive.py`／`framediff.py`）。
-- 清理：`.local/menu-devstate-ev-20261130/corpus/`（勘误重跑时解出的两档 FDF，游戏资产不入库）与本窗冗余帧副本、exe 工作副本、blob／草稿脚本一并删除。
+- 提交：`3c0748c8`（M3 证据勘误：探针 v1.1、摘要、三份证据档、M3 任务记录补记）→ `3687539f`（码＋测试＋本记录）→ `e374f151`（文档登记＋本记录登记／收班节）→ 本补记提交；均推送，`git ls-remote origin main` 逐次复核。
+- 产物留存：预览包见 `dist/menu-preview/`（见上）；修前基线 exe 副本 `.local/menu-consume-devstate-20261130/pkg-pre-3c0748c8.exe`（sha256 `c37e28a9…`）；读数记录 `readout/`（取帧 `.meta`／运行日志／`readout-pre.txt`、`readout-pre-vs-final.txt`、`framediff-pre1-post1.txt`、`optpage-black.txt` 与代表性帧 `pre1.s2`、`final1.s2`、`optpre1.s3`、`optfinal1.s3`）；验证日志与脚本副本（`capture.sh`／`drive.py`／`framediff.py`／`sumlog.py`）。终包 exe 即 `dist/menu-preview/menu_preview.exe`（sha256 `dc0a8189…`）。
+- 清理：`.local/menu-devstate-ev-20261130/corpus/`（勘误重跑时解出的两档 FDF，游戏资产不入库）与本窗冗余帧副本、exe 工作副本、blob／草稿脚本一并删除；两目录余 18MB 记录。
+- 工作树复核：`git status --porcelain` 仅余他窗未跟踪的 `.zcode/plans/parallel-development-prompts-20261128.md`／`-20261130.md`，无本窗残留。
 - 下一窗入口：用户目测本包（主菜单与选项页）；原版同相位、同宽高比机械对拍（他机／用户手动）；取证窗候选＝E-0304 未决⑮⑯；对局实体路径的绕序与剔除面未取证（管线维持不剔除）。
