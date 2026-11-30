@@ -7,6 +7,8 @@
 #        Q5 三层精灵帧显隐调用方全集与「屏×显隐」；Q6 槽带条目 +0x04 旗式执行对拍。
 #   语料朝向段（可选 --install）复用在库工具：probe_e0302_keyrange_corpus（MPQ 读取／分节）、
 #   probe_e0302_corner_death_pose（引擎规则 FK＝ENG-P：xyzw 四元、枢轴差、T(−P) 蒙皮）、probe_e0302_camera_emu（CAMS 线格式）。
+#   v1.1（2026-11-30 M4 窗开工勘误）：透视构造实参 aspect 由 600/800（E-0295 事实⑥旧注「高/宽」）改为 800/600
+#        （E-0295 增补注记五·事实⑮「宽/高」）；绕序符号与 aspect 无关（两值同号断言在案），受影响的只有 I 节「在屏顶点数」与 D 节面积数值。
 # 用法：python -I e0303_devstate_cull_ev_extract.py <Game.dll> [--install <安装根目录>] [--fdf <OptionsMenu.fdf> --templates <StandardTemplates.fdf>] [--summary]
 import hashlib
 import importlib.util
@@ -654,25 +656,41 @@ def main():
     A(close([MG[0], MG[4], MG[8]], [sv[0], sv[1], sv[2]]) and close([MG[1], MG[5], MG[9]], [uv[0], uv[1], uv[2]])
       and close([MG[2], MG[6], MG[10]], [-fv[0], -fv[1], -fv[2]]) and MG[3] == MG[7] == MG[11] == 0 and MG[15] == 1.0
       and close([MG[12], MG[13], MG[14]], [V[9], V[10], -V[11]]), "GL 视图上传 FUN_6f0f0f30：行＝(s, t)、(u, t)、(−f, −t_z)（GL 眼空间 z 取负）")
-    pm = m.alloc(64)
-    m.call(0x6F0D31D0, args=(fbits(1.0465600490570068), fbits(600.0 / 800.0), fbits(331.0), fbits(70000.0)), ecx=pm)
-    PE = list(m.rf(pm, 16))
-    A(PE[0] > 0 and PE[5] > 0 and PE[11] == 1.0 and PE[1] == PE[4] == 0, "透视构造体 FUN_6f0d31d0：m00>0、m11>0、m33(索引11)=+1（D3D 左手形）")
     ctx = m.alloc(0x1000)
     m.w32(ctx + 0x388, 0x7F)
-    cap.clear()
-    m.call(0x6F0F1010, args=(pm,), ecx=ctx)
-    PG = mat16(cap["glLoadMatrixf"][0])
+    ASPECT_WH = 800.0 / 600.0  # 帧 rect 宽/高＝引擎实参（E-0295 增补注记五·事实⑮；事实⑥旧注「高/宽」作废）
+    ASPECT_HW = 600.0 / 800.0  # 旧注读法，只作「绕序符号与 aspect 取值无关」的对照
+
+    def perspective_upload(aspect):
+        p = m.alloc(64)
+        m.call(0x6F0D31D0, args=(fbits(1.0465600490570068), fbits(aspect), fbits(331.0), fbits(70000.0)), ecx=p)
+        pe = list(m.rf(p, 16))
+        cap.clear()
+        m.call(0x6F0F1010, args=(p,), ecx=ctx)
+        return pe, mat16(cap["glLoadMatrixf"][0])
+
+    PE, PG = perspective_upload(ASPECT_WH)
+    A(PE[0] > 0 and PE[5] > 0 and PE[11] == 1.0 and PE[1] == PE[4] == 0, "透视构造体 FUN_6f0d31d0：m00>0、m11>0、m33(索引11)=+1（D3D 左手形）")
     A(close(PG[0:8], PE[0:8]) and close(PG[8:12], [-x for x in PE[8:12]]) and close(PG[12:16], PE[12:16]), "GL 投影上传 FUN_6f0f1010（位 6 置位）：索引 8..11 取负，其余原样")
+    vfov = math.degrees(2.0 * math.atan(1.0 / PE[5]))
+    hfov = math.degrees(2.0 * math.atan(1.0 / PE[0]))
+    A(abs(PE[0] * ASPECT_WH - PE[5]) <= 1e-5 * PE[5] and abs(vfov - 36.0) < 0.15 and abs(hfov - 46.8) < 0.15,
+      "aspect＝800/600（帧 rect 宽/高，E-0295 增补注记五）：m00·aspect＝m11，vFOV/hFOV＝%.2f°/%.2f°（该注记原版读数 36°/46.8°；旧注 600/800 读法＝48°/37°）" % (vfov, hfov))
     c = [E_[i] + fv[i] * 3000 for i in range(3)]
     e1 = [x * 300 for x in sv]
     e2 = [x * 300 for x in uv]
     tv0 = v_sub(v_sub(c, e1), e2)
     tv1 = v_sub(v_add(c, e1), e2)
     tv2 = v_add(v_sub(c, e1), e2)
-    a_front, ws = ndc_area(MG, PG, [tv0, tv1, tv2])
-    a_back, _ = ndc_area(MG, PG, [tv0, tv2, tv1])
-    A(a_front > 0 and a_back < 0 and all(w > 0 for w in ws), "透视相机路：右手叉积法向朝视点的三角形 NDC 有向面积 %+.6g＞0（NDC x 右、y 上口径逆时针＝GL 缺省正面）；顶点交换后 %+.6g" % (a_front, a_back))
+    areas = {}
+    for name, asp in (("800/600", ASPECT_WH), ("600/800", ASPECT_HW)):
+        pg = PG if asp == ASPECT_WH else perspective_upload(asp)[1]
+        areas[name] = (ndc_area(MG, pg, [tv0, tv1, tv2]), ndc_area(MG, pg, [tv0, tv2, tv1]))
+    a_front, ws = areas["800/600"][0]
+    a_back = areas["800/600"][1][0]
+    A(all(af > 0 and ab < 0 and all(w > 0 for w in wsf) for (af, wsf), (ab, _wsb) in areas.values()),
+      "透视相机路：右手叉积法向朝视点的三角形 NDC 有向面积 aspect=800/600 时 %+.6g＞0、aspect=600/800 时 %+.6g＞0（NDC x 右、y 上口径逆时针＝GL 缺省正面；符号与 aspect 无关）；"
+      "顶点交换后 %+.6g／%+.6g" % (a_front, areas["600/800"][0][0], a_back, areas["600/800"][1][0]))
     om = m.alloc(64)
     m.call(0x6F0D30F0, args=(fbits(0.0), fbits(1.0), fbits(0.0), fbits(1.0), fbits(0.0), fbits(500.0)), ecx=om)
     cap.clear()
@@ -690,6 +708,7 @@ def main():
     A(ob > 0 and ob2 < 0 and all(w > 0 for w in ows), "正交恒等路：绕序法向 ＋z 的三角形 NDC 有向面积 %+.6g＞0（NDC x 右、y 上口径逆时针＝GL 缺省正面）；顶点交换后 %+.6g" % (ob, ob2))
     L.append("  透视相机路（背景模型）：正面 ⇔ NDC 逆时针（x 右、y 上）⇔ 右手叉积 g=(v1−v0)×(v2−v0) 满足 dot(g, eye−v0)＞0（法向朝视点）；")
     L.append("  正交恒等路（角层／Logo；视图＝diag(1,1,−1,1)）：正面 ⇔ g 的 z 分量＞0（绕序法向 ＋z）。")
+    L.append("  透视构造实参 aspect＝800/600（帧 rect 宽/高；E-0295 增补注记五·事实⑮，事实⑥旧注「高/宽」作废）；绕序符号与 aspect 取值无关（两值同号，断言在案）。")
     L.append("  语义：两路下「存储法线一侧朝向观察者」的面即正面（语料绕序法向与存储顶点法线同向的三角形占 ≥99.6%，逐件计数见 I 节）；GL 缺省剔除面＝背面。")
 
     # ---- 帧效果走查门（执行）
@@ -1163,7 +1182,7 @@ def main():
                     res[gi].append((f, bb, zz))
             L.append("  %s [%s] SEQS[0]=%s[%d,%d) GEOS=%d 材质=%d 相机=%s 采样 %d 时刻（步长 %d ms）" % (
                 name, arch2, s0["name"], st, en, len(gs), len(mats), "/".join(cc["name"] for cc in cams) or "无（正交路）", len(times), step))
-            # t=0 视锥统计（透视路；引擎视图／投影上传矩阵；aspect＝高/宽 同 E-0295 事实⑥）：相机前方（w＞0）顶点数与其中在屏（|x|,|y|≤1）数
+            # t=0 视锥统计（透视路；引擎视图／投影上传矩阵；aspect＝800/600 帧 rect 宽/高，E-0295 增补注记五）：相机前方（w＞0）顶点数与其中在屏（|x|,|y|≤1）数
             frust = {}
             if path_kind == "persp" and pts0:
                 p0, v0_ = pts0
