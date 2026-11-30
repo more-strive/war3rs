@@ -75,4 +75,9 @@
 
 ## 收班（提交／推送／清理）
 
-（提交后回填）
+- 提交：`2dde5eec`（9 文件：探针、摘要、三份证据详情档增补节、EVIDENCE 三行、TRACKS 三行、台账第 70 节、本记录）。共享文档自 HEAD `e523ff04` 的 blob 构造增量后走 `window_stage commit` 的 `路径=blob` 形；e0303.md 保纯 CRLF、其余保纯 LF（`git ls-files --eol` 复核）。入仓探针与摘要的 blob sha256 与「产物」节逐位符。
+- 推送：`e523ff04..2dde5eec main -> main`；`git ls-remote origin main` 复核为 `2dde5eec…`。
+- 清理：`.local/menu-devstate-ev-20261130/` 删除临时解出的游戏资产（mdx×4、fdf×2、MiscData.txt、war3skins.txt）与可再生草稿；保留 `test-evidence_index_format.log`、摘要双跑副本 `sum-run1.txt`／`sum-run2.txt`、静态跑副本 `sum-nocorpus.txt`。
+- 工作树复核：`git status --porcelain` 仅余他窗未跟踪的 `.zcode/plans/parallel-development-prompts-20261128.md`／`-20261130.md`，无本窗残留。
+- 项目记忆：`war3rs-menu-devstate-ev-20261130`（菜单线二级索引 `INDEX-menu.md` 置顶一行）。
+- 下一窗入口：写码窗「CULL 承载消费刀＋背景层屏域扩张＋旗式公式勘正」（三件同窗小刀，开写前先落验收向量；认 E-0303「CULL 承载契约」、E-0233 第 70 轮消费注记、E-0303 勘正候选）；取证窗候选＝E-0304 未决⑮⑯。
