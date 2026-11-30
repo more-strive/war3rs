@@ -116,3 +116,30 @@ E-0026／E-0055／E-0095（INI 读键族：一键多值 KEYVALUE 链、按序号
    对齐填充判据缺 `mov r,r`／`lea esp,[esp]`、在档伪码缺一直调），逐项对照读数再定稿；模型侧另有 3 处真错
    由对拍拦下（见篇首）。
 4. `window_stage.py index-row` 只做「锚行后插新行」，改既有行须自 `git show HEAD:path` 构造 blob。
+
+## 收班节回填（2026-11-30）
+
+- **提交**：`3a460529`（`window_stage.py commit`，临时 index＋CAS；13 件：`docs/evidence/e0300.md`〔认领块＋增补九
+  154 行，CRLF 保持〕、`docs/EVIDENCE.md`〔E-0300 行 1 行〕、`docs/TRACKS.md`〔TR-RENDER 两行各一句〕、世界渲染台账
+  〔w44 第⑦轮 13 行〕、任务记录、`evidence/parsers/e0300-w44g-*` 七件、摘要一件；`--dry-run` 与 `git show --stat`
+  清单一致）。共享文档两件走 `PATH=BLOBFILE`（自 HEAD `44e1cd38` 构造、行尾原样；工具报 `SKIP-WORKTREE-SYNC`
+  后以 `git show HEAD:path` 对盘面 bytes 比对＝全同）。sentinel=`clean`。
+- **推送**：`44e1cd38..3a460529 main -> main`（按默认配置的代理路线，快推非强推；`git ls-remote` 核远端＝
+  `3a460529`；`rev-list --left-right --count origin/main...HEAD`＝`0 0`）。本节与其后的勘误小提交另行推送。
+- **工作树复核**：提交后 `git status --short` 仅余三份他窗未跟踪派工单（`parallel-development-prompts-*.md`），
+  零本窗残留。
+- **清理**：`.local/w44g/` 草稿 244 件（约 4.2MB：在库伪码回读件 `lib/`、转录件、调试脚本、探针各轮运行输出、
+  blob 件、增补九草稿）已删；保留 `evidence_index_format.log`（清理后重跑件）。探针可随时重新生成摘要
+  （`--write`／`--check` 各约 5.5 分钟）。
+- **失误与补救（如实）**：清理脚本前半段按保留名单删顶层文件、后半段又对整目录做了一遍递归删除而未带名单，
+  把 5 个该留的记录一并删了——其中 `evidence_index_format.log` 的 sha256 `4e1aa57a…` 已被本记录「验证结果」与
+  `e0300.md` 增补九 L 节引用。`os.remove` 不进回收站，无法逐字节找回。补救＝同口径重跑该套件（5 passed／0
+  failed、EXIT=0；构建缓存命中 0.2s）留新日志于同路径，sha256
+  `6dbdaca87cdf7d42fe9dd0313cf65f985b695f738b4b81aea18b2f4d9e01a211`；`e0300.md` 增补九 L 节末追加「收班注记」
+  写明误删与新哈希（旧记载不改）。已提交的探针、摘要与增补九正文不受影响。
+- **项目记忆**：新增 `war3rs-w44g-cliffskirt-ev-20261130`（世界渲染二级索引 `INDEX-worldrender.md` 指针行）；
+  `war3rs-unicorn-exec-channel` 补 ⑫（同址重复挂钩不生效、合成纹理值两级、定稿后改依赖件即 MISMATCH 等）；
+  `war3rs-window-toolkit` 补 2026-11-30 条（`index-row` 只插新行；清理脚本须 dry-run＋单一保留判定）。
+- **下一窗入口**：写码窗（消费增补九 F 节：`CliffSkirt`／`CliffReplacePost`／`CliffDevicePath`／`CliffTypeTexture`
+  销案＋`ShadowProjection` 数据面，以 H 节向量为验收；带仍不入呈现）或取证班（投影 pass 设备状态＝呈现阻塞
+  首项；脏后重传路径；43 体待桥复采）。运行期面走增补九 J 他机配方。
