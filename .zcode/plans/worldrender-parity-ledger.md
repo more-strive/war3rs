@@ -1077,3 +1077,16 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 ## 补记（2026-11-29，E-0305 落码连带：w41 三图帧哈希钉重钉；菜单窗代录，零 job 零 War3.exe）
 
 - `render_terrain_geoset_source::three_maps_source_truth_chain_oracle` 的 `W41_FRAME_HASHES` 随 BLP JPEG 路四分量分量序修正（E-0305，E-0235 刀4 读法勘误）重钉：`621ad552…`／`7b2bc8f7…`／`33b7bc06…` → `b249cb14…`／`17fd8e4e…`／`a18ee1b3…`。单变量归因已验（仅换回旧映射件 ⇒ 旧钉值三图全数复现；GPU==CPU oracle 两口径都成立——变的是贴图载荷，不是光栅面）。本档此前「w41 三图帧哈希钉值保持」的记载对当时为真，旧钉值自此失效；详 `docs/evidence/e0300.md` 消费注记补记。
+
+### w44 第⑦轮（2026-11-30）＝取证班：裙边体／阴影掩码贴图子系统／重放置后处理／设备层调用边界（E-0300 增补九；零桥零码零 job）
+
+- **目标**：任务书 Q1–Q6——闭增补八 E 节「仍缺」八项，给 w44⑥ 登记的五个结构化 Unsupported（`CliffSkirt`／`ShadowProjection`／`CliffReplacePost`／`CliffDevicePath`／`CliffTypeTexture`）铺落码契约；验收向量＝合成块的真实字节执行读数。开工基点 HEAD=`e397284c`；共享桥冷（驱动未运行）——未预热、未投 job、未另开冷桥；零 `crates/` 触碰、零 War3.exe 启动、零 attach。
+- **查库**：在库回读增补八／消费注记七、E-0268／E-0234／E-0106／E-0274／E-0252／E-0298／E-0249／E-0212／E-0112／E-0127（设置 id 表：`miplevel`＝0x09、`texquality`＝0x08、`unitshadows`＝0x0e）／E-0026·E-0055·E-0095（INI 读键族）；本窗新增面全部零桥 capstone 首采＋在档 raw 互证（体文本直调序列 110 份、procedure_assembly 21 份）。
+- **方法**：读 asm 的每一式先写成手写模型（`e0300-w44g-models.py`，纯 Python／numpy f32），再在 unicorn 执行台（`e0300-w44g-emu.py`＋`-scenarios.py`）跑 Game.dll 真身取读数逐位比对（`-compare.py`／`-compare2.py`，32 节全符）；负结论两独立通道。对拍拦下并改正手读错误四处（`FUN_6f701d50` 字节打包方向、mip 起始层下首层尺寸不钳 1、`FUN_6f0e35b0` 置空规则、裙边体法线指针）。
+- **事实**（详 `docs/evidence/e0300.md` 增补九 A–E）：①裙边体 `FUN_6f736d50` 的门 `[0x6fb6a5f0]` 盘面 0 且全镜像无写站⇒**原版 1.27 恒早退**（裙边＝空操作）；生成式逐指令判读（索引 `{i,i+N}`、GL_LINES、色类 0xc、外扩 32.0f、NaN 照 IEEE）。②`ShadowTexture`＝每块一张 16×16 掩码贴图：记录/创建、填充式 `texel=LUT[B+0x100·(边界旗∧网格 bit4)]`、色源＝`UI\MiscData.txt` `[FogOfWar]`（dword＝0xAARRGGBB、元组序 (A,R,G,B)）、四表 LUT、标脏规则（块级恒整幅；像素矩形→块集 ÷16 式）、投影 pass 编排与回退门（32768 例穷举）；块级 quad 源＝`FUN_6f740ac0`（位置/法线）＋`FUN_6f718400`（UV／索引／节点 UV，与位置角序一一对应——增补三 J6 勘正）；**无投影矩阵**（映射全在 UV：0.9375 缩放、0.0390625 偏移、块边长 512）。③重放置后处理：三体为尾跳 thunk、`FUN_6f741770` 本体与矩形实参闭；`FUN_6f73f580` 恒不上传（`ctx+0x150` 唯一置 1 途径＝控制台 `termesh`）；上传体 `FUN_6f73f430` 整式。④设备层到调用边界：格式 (0,2)＝`ctx+0x224/0x228`、`FUN_6f0e35b0` 置空规则、`FUN_6f705120`＝线框边展开（原版不可达：`ctx+0x970` 位 6/7/15 无可达写方、`ctx+0x95c≡−1`）、逐块灯色取点式、`miplevel` 偏好→`dev+0xd4`。⑤旗标 `0x11` 位命名与缺省桶 `0xAARRGGBB` 定谳。
+- **销案**：增补八「仍缺」①–⑧全部闭合（销案表见增补九 G）：`CliffSkirt`／`CliffReplacePost`／`CliffDevicePath`／`CliffTypeTexture` 可落码（裙边与重放置上传段＝空操作＋审计）；`ShadowProjection` 落数据面（掩码贴图内容＋几何/UV＋调用序），**呈现仍阻塞**＝投影 pass／回退绘制的设备状态（混合、纹理环境、深度）未取证；沿留＝脏后重传路径、0xa0 槽对象注册方、43 体待桥复采、运行期面（他机配方，增补九 J）。
+- **勘正候选**（增补九 K；归各档归属窗）：消费注记七候选 1 成立并细化、候选 3「越界读」不成立、候选 4 **不成立**（`0x6f727a69` 的目标＝`0x6f727660`）；增补三 J6 块级槽 UV 顶点序与位置角序一一对应（M 未决⑺可销）；E-0268 `FUN_6f705120`＝线框边展开；D-7 称谓说明。
+- **验收向量**：探针 `evidence/parsers/e0300-w44g-cliffskirt-probe.py` v1（自检 24 项全过、双跑 ALL-MATCH，输出 sha256 `2c4f1ffff6b8b859…`；手写模型 × 真实字节执行 32 节全符；FogOfWar 20 行 LUT sha256；三图裙边向量 skirt_all＝执行通道 `0e8470a6…`／`2bf7de03…`／`933cbbf8…`）。
+- **坑**：①unicorn 执行台的整函数替身对同址重复挂钩不生效——复用 rig 时须把可变状态挂到 rig 属性上（闭包抓旧值会读到上一场景的数据）；②合成对象布局错误会以「绑定块对象为 0」之类读数暴露——先核自己的合成件再怀疑真身；③`python -I` 下 heredoc 超 ~150 行尾残，长脚本用文件；④`Write` 工具路径打错会在仓外建目录（本窗 `D:\code\GameCodeCode\…`，已移回并删除）；⑤自检期望先跑后填——首跑 7 项不符全是台架（解析标记、thunk 字节形、对齐填充判据），逐项对照读数再定稿。
+- **验证**：零行为代码，未跑全量；`evidence_index_format` 套件结果与日志见任务记录 `.zcode/plans/worldrender-w44g-cliffskirt-ev-20261130.md`。
+- **下一窗入口**：写码窗（消费增补九 F 节：四项销案＋掩码贴图数据面，以 H 节向量为验收）或取证班（投影 pass 设备状态＝呈现阻塞首项；脏后重传路径；43 体待桥复采；运行期面走他机配方）。
