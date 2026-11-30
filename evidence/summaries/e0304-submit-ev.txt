@@ -1,0 +1,333 @@
+A. 身份
+  [PASS] Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] ImageBase = 0x6f000000
+  [PASS] 导入槽：0x6f94e1d8=KERNEL32!GetTickCount、0x6f94e4bc=OPENGL32!glMatrixMode、0x6f94e4c0=OPENGL32!glLoadMatrixf
+  [PASS] FUN_6f154d30＝jmp [0x6f94e1d8]（GetTickCount 导入转跳）
+
+B. Q2 「Background 帧 alpha 0.5 读者面」相抵的裁定（静态）
+  [PASS] CSpriteFrame 槽 11 FUN_6f0a3680 头段：22 条逐指令断言
+  [PASS] CSpriteFrame 虚表 0x6f95a8a4（RTTI .?AVCSpriteFrame@@）槽 11＝FUN_6f0a3680
+  [PASS] FUN_6f0a3680 的镜像引用＝40 张虚表的槽 11（首＝CSpriteFrame）；含 MinimapImage 的：['.?AVCMinimapImage@@']
+    引用 FUN_6f0a3680 的虚表（RTTI）：CSpriteFrame、CStatusBar、CButtonFrame、CCheckBox、CListBox、CRadioGroup、CTextButtonFrame、CListButton、CPopupMenu、CChatDisplay、CControl、CGlueButtonWar3、CGlueTextButtonWar3、CGluePopupMenuWar3、CListBoxItemWar3、CBattleNetUserListBoxItem、CBattleNetNewsBoxItem、CBattleNetFriendsListBoxItem、CBattleNetClanMateListBoxItem、CGlueCheckBoxWar3、CCheckListBoxItem、CMapListBoxItem、CMapPreferenceBoxItem、CCampaignListBoxItem、CTeamColorItem、CClockCover、CBattleNetStatusBox、CBattleNetIconSelectBoxItem、CXPBarCover、CBattleNetProfileListBoxItem、CActionMenuItem、CBattleNetFriendsPane、CBattleNetClanPane、CMinimapImage、CLeaderboardListBoxItem、CPortraitMask、CQuestListBoxItem、CQuestItemListBoxItem、CTimeOfDayIndicator、CMultiboardListBoxRow
+  [PASS] R45 raw（job b）自含命中：0x6f0a3692〔a4 01 00 00〕／0x6f0a369d〔a8 01 00 00〕均解析到 FUN_6f0a3680——读者一直在原始结果里
+  [PASS] R45 解析器的「零真读者」只核了手挑的 6 处站点（frame_band_a8_only），结论行是无条件 PASS（check(…, True, …)）
+  [PASS] 写方 FUN_6f0a3930：唯一直呼 0x6f2c2e20∈FUN_6f2c2d10（Background 建段），零函数指针引用
+  [PASS] CSpriteFrame 构造与写方：7 条逐指令断言
+  [PASS] disp 0x1a4 在帧带 [0x6f090000,0x6f0d0000) 的定界命中 12 处／10 函数，含 CSpriteFrame 三函数的全部读写站
+    disp 0x1a4 帧带命中（函数：站点 指令）：
+      FUN_6f09305e：0x6f09315b movss xmm0, dword ptr [esi + 0x1a4]
+      FUN_6f093690：0x6f0936b0 cmp dword ptr [esi + 0x1a4], 0；0x6f0936c3 mov ecx, dword ptr [esi + 0x1a4]
+      FUN_6f0937d0：0x6f09384d movss xmm0, dword ptr [esi + 0x1a4]
+      FUN_6f0945a0：0x6f0945c9 mov eax, dword ptr [ebx + 0x1a4]
+      FUN_6f094840：0x6f0948af mov eax, dword ptr [edi + 0x1a4]
+      FUN_6f0a2c20：0x6f0a2cd1 mov dword ptr [esi + 0x1a4], 0
+      FUN_6f0a3680：0x6f0a3690 cmp dword ptr [edi + 0x1a4], 0
+      FUN_6f0a3930：0x6f0a396a mov dword ptr [ecx + 0x1a4], 0；0x6f0a397a mov dword ptr [ecx + 0x1a4], 1
+      FUN_6f0a6380：0x6f0a6438 mov dword ptr [esi + 0x1a4], 2
+      FUN_6f0a70b0：0x6f0a72d0 mov dword ptr [esi + 0x1a4], eax
+  [PASS] disp 0x1a8 在帧带 [0x6f090000,0x6f0d0000) 的定界命中 15 处／15 函数，含 CSpriteFrame 三函数的全部读写站
+    disp 0x1a8 帧带命中（函数：站点 指令）：
+      FUN_6f09305e：0x6f093197 movss xmm0, dword ptr [esi + 0x1a8]
+      FUN_6f0937d0：0x6f09385d movss xmm0, dword ptr [esi + 0x1a8]
+      FUN_6f093a60：0x6f093bd1 mov ecx, dword ptr [esi + 0x1a8]
+      FUN_6f0945a0：0x6f09465d movss xmm0, dword ptr [ebx + 0x1a8]
+      FUN_6f0947a0：0x6f0947c2 mov ecx, dword ptr [edi + 0x1a8]
+      FUN_6f094840：0x6f0948d8 mov eax, dword ptr [edi + 0x1a8]
+      FUN_6f0a2c20：0x6f0a2cdb mov dword ptr [esi + 0x1a8], 0x3f000000
+      FUN_6f0a3680：0x6f0a3699 movss xmm0, dword ptr [edi + 0x1a8]
+      FUN_6f0a3930：0x6f0a3989 movss dword ptr [ecx + 0x1a8], xmm2
+      FUN_6f0a6380：0x6f0a6459 mov dword ptr [esi + 0x1a8], 2
+      FUN_6f0a70b0：0x6f0a72fd mov dword ptr [esi + 0x1a8], 0x10
+      FUN_6f0a75e0：0x6f0a7658 lea esi, [edi + 0x1a8]
+      FUN_6f0a7a80：0x6f0a7c69 mov edx, dword ptr [esi + 0x1a8]
+      FUN_6f0a7e50：0x6f0a7e81 lea ecx, [edi + 0x1a8]
+      FUN_6f0a8600：0x6f0a8715 mov edx, dword ptr [ebx + 0x1a8]
+  [PASS] 通道一：模型带／精灵带 [0x6f12e000,0x6f13c000) 内 0x1a4／0x1a8 的 disp32 字节零命中
+  [PASS] 通道一：模型带／精灵带 [0x6f180000,0x6f188000) 内 0x1a4／0x1a8 的 disp32 字节零命中
+  ⇒ +0x1a4／+0x1a8 在 CSpriteFrame 上只有构造、setter、槽 11 三处读写；槽 11 读者＝FUN_6f0a3680（R45 raw 自含）
+  [PASS] 同带另两个写方（整数写法，非 CSpriteFrame）：4 条逐指令断言
+  [PASS] R45 手挑六站所在的 6 个函数（FUN_6f0a75e0、FUN_6f0a7a80、FUN_6f0a7e50、FUN_6f0a8600、FUN_6f0a92b0、FUN_6f0afe20）与同带另两个写方 FUN_6f0a6380／FUN_6f0a70b0 全镜像零函数指针引用（不在任何虚表，与 CSpriteFrame 无继承关系可查）；后两者把 +0x1a4／+0x1a8 写成整数（2／2；EAX／0x10），与 CSpriteFrame 构造值（0／0.5f）不同 ⇒ 六站属另一类的同偏移域（旁证：构造值不同＋零虚表关系；其 this 类型未逐）
+  ⇒ E-0303 事实③「E-0070 的读者属他类同偏移域或经寄存器间接」对「CSpriteFrame+0x1a8 的读者」不成立：本类槽 11 FUN_6f0a3680 在 0x6f0a3699 直读 [edi+0x1a8]；
+    R45 手挑六站属他类同偏移域一说只有旁证（见上，其 this 类型未逐）；R45 的「零真读者」结论来自只核这六站的解析器。
+
+B2. 槽 11 首参＝帧时间增量（秒）的生产链（静态）
+  [PASS] FUN_6f05fc10／0x6f175510／FUN_6f175550／FUN_6f09be30／槽 9：35 条逐指令断言
+  [PASS] 常量 [0x6f956678]=0.001（float32，毫秒→秒）、[0x6f95668c]=1000.0
+  [PASS] FUN_6f05fc10 唯一直呼 0x6f05f887∈FUN_6f05f710（引擎线程主循环）
+  [PASS] 累加器 0x6f175510 只被 FUN_6f175340／FUN_6f175370 以消息号 5 登记
+  ⇒ 引擎线程 FUN_6f05fc10：now=GetTickCount()，dt=(now−[ctx+0x40])·0.001 秒，以消息 5、载荷 {float dt, dword now} 派发；
+    处理器 0x6f175510 把 dt 累加进 [0x6fbe3a3c]；合成编排体 FUN_6f175550 把该值交给层回调 FUN_6f09be30 后清零；
+    FUN_6f09be30 把它写进帧数据 [0x6fbb9dcc]，渲染根槽 9 把帧数据[0] 作为槽 11 首参下传。
+
+B3. dt 的去向（静态：槽 11→施加体／内容绘制链／精灵 Draw 的全部消费站）
+  [PASS] 施加体／内容绘制链／Draw／FUN_6f12ef70／FUN_6f133c60：53 条逐指令断言
+  [PASS] CSpriteUber_::Draw FUN_6f182300 体内读 [ebp+8]（dt）恰 3 次：子件更新／动画步进／零步长门
+  [PASS] Draw 体内直呼 21 站，无一落在颜色写入集（材质色通道／渲染态记录／颜色记录追加／色基与帧字节写方）
+  [PASS] CSpriteUber_ 虚表 0x6f9647bc：槽 3＝Draw FUN_6f182300、槽 4＝Update FUN_6f1826c0、槽 5＝FUN_6f1877d0
+  [PASS] FUN_6f133c60 只经 FUN_6f769380（'MRF' 内容处理器）→FUN_6f1851b0→FUN_6f132ff0 登记为模型附件回调
+  [PASS] 环境效果槽 3／槽 4 不收 dt：施加经 FUN_6f0a1400→FUN_6f191300、还原经槽 13→FUN_6f0a2800→FUN_6f1914d0；CFog 施加体 FUN_6f1911a0 不读 [ebp+8]
+  [PASS] 装载器尾段：序列请求后立即 FUN_6f184f00(精灵, 0, 0.0f, …)＝以 dt=0 调槽 3：3 条逐指令断言
+  ⇒ 钳后的 dt 只去三处：①施加体 FUN_6f0a2300 的子件更新 FUN_6f190170／FUN_6f1914e0（＝FUN_6f18f030 内嵌子件链，dt 原样下发）；
+    ②内容绘制链 FUN_6f0caa90→回调 0x6f0cb4a0→FUN_6f184f00→[vt+0xc]（CSpriteUber_::Draw）；
+    ③Draw 内：内嵌子件链 FUN_6f18f030(dt)、动画步进 FUN_6f12ef70(模型,(int)(dt·1000))→附件回调 FUN_6f133c60（entry+0x24 += dt，钳到 N·scale）、
+      零步长门 |dt|≥2^-22（[0x6f95a884]）→FUN_6f12f7e0（全局矩阵栈压入＋FUN_6f12ec90(模型,[模型+0x9c])）。
+    模型世界矩阵写方 FUN_6f12f0a0 的浮点实参取 [精灵+0xe8]（非 dt）；槽 12 的提交 FUN_6f139190 与绘制不带 dt；颜色写入集零命中。
+
+B4. 执行对拍：槽 11 首参钳制（真实 FUN_6f0a3680；下游施加体／投影装配／建表／内容绘制以截获桩代行）
+  [PASS] CSpriteFrame 真实构造 FUN_6f0a2c20：[+0x1a4]=0（钳制关）、[+0x1a8]=0.5（缺省上限 float32 0x3f000000）
+  [PASS] 钳制表 40 例（使能位 × 上限 × 10 个输入）不符 0：使能位 0 ⇒ 原值透传；使能位 1 ⇒ 钳到 [0, 上限]；NaN 透传；钳后同一值进施加体首参与两条内容的第二参，相机指针原样为内容第三参，第二实参（时间字）不被钳——不符例 []
+    使能位 1／上限 0.5：1→0.5、0.5→0.5、0.3→0.3、0→0、-0.25→0、0.75→0.5、2→0.5、0.05→0.05、nan→NaN、-0→-0
+    使能位 1 的超限例：1(上限 0.5)→0.5、0.75(上限 0.5)→0.5、2(上限 0.5)→0.5、2(上限 1)→1、1(上限 0.3)→0.3、0.5(上限 0.3)→0.3、0.75(上限 0.3)→0.3、2(上限 0.3)→0.3
+  [PASS] 施加体返回 0 ⇒ 槽 11 返回 0、不建表、不调内容绘制
+
+B5. 执行对拍：帧时间增量的生产与传递（真实 FUN_6f05fc10／0x6f175510／FUN_6f09be30／槽 9→槽 11）
+  [PASS] FUN_6f05fc10 四例：消息 5 载荷 {dt=(无符号差值)·0.001 秒, now} 且前值←now；now 不变不发；[ctx+0x2c]==1 不发（前值亦不更新）；[ctx+0x44] 位 1 ⇒ 再置位 4——不符 无
+    读数（prev→now，[ctx+0x2c]，[ctx+0x44]）⇒ 载荷 dt：5000→5016,0,0⇒0.01600000075995922；5016→5016,0,0⇒None；5016→6000,1,0⇒None；6000→6016,0,2⇒0.01600000075995922
+  [PASS] 累加器 0x6f175510：[0x6fbe3a3c] += *(float*)消息（0.5+0.016=0.516），返回 1
+  [PASS] FUN_6f09be30(矩形, 0.516)：帧数据[0]=浮点实参、帧数据[1]=[0x6fbb9e14]，随后以 &帧数据 调渲染根槽 9
+  [PASS] 端到端：帧数据[0]=0.75 ⇒ 真实槽 9 FUN_6f099210 以 (帧数据[0], 帧数据[1], &帧[0x18]) 调槽 11 ⇒ 使能位 1／上限 0.5 ⇒ 首参 0.5
+  [PASS] 对照：使能位 0 ⇒ 0.75 原值
+
+B6. 执行对拍：dt 的终点——FUN_6f12ef70→附件回调 FUN_6f133c60（entry+0x24 += ms/1000，钳到 N·scale）与 CSpriteUber_::Draw 的全部实参
+  [PASS] FUN_6f12ef70(模型, ms) 七调：+16ms×3 ⇒ t=0.048；ms=100000 ⇒ 钳到 N·scale=6.0；其后（含 0xFFFFFFFF 按无符号、0）不再变——读数 ['0.016', '0.032', '0.048', '6', '6', '6', '6']
+  [PASS] 门：[模型+0x94] 无 0x10 位 ⇒ 返回 1、不回调
+  [PASS] CSpriteUber_ 真实构造 FUN_6f180800：虚表 0x6f9647bc；+0x84 内嵌 CTime（虚表 0x6f964658）：回调 [+0x94]=0、累计 [+0xa0]=0；序列字 [+0x2c]=0xfffe（未初始化）；[+0xe8]=1.0、[+0x190]=1.0（读数 虚表=0x6f9647bc [+0x84]=0x6f964658 RTTI=.?AVCTime@@ 回调=0 累计=0 序列字=0xfffffffe [+0xe8]=1 [+0x190]=1）
+  [PASS] Draw(dt=0, 颜色对象=0, …)〔CTime 无回调支〕：内嵌子件链 FUN_6f18f030 收 dt=0 并原样分派给精灵内嵌的 CTime（+0x84，槽 1，共 1 件）；步进 FUN_6f12ef70(模型, 0 ms)；零步长门体 FUN_6f12f7e0 不调用（零步长门）；模型世界矩阵写方 FUN_6f12f0a0 与其内的模型批提交各 1 次
+  [PASS] Draw(dt=0.016, 颜色对象=0, …)〔CTime 无回调支〕：内嵌子件链 FUN_6f18f030 收 dt=0.016 并原样分派给精灵内嵌的 CTime（+0x84，槽 1，共 1 件）；步进 FUN_6f12ef70(模型, 16 ms)；零步长门体 FUN_6f12f7e0 调用（|dt|≥2^-22）；模型世界矩阵写方 FUN_6f12f0a0 与其内的模型批提交各 1 次
+  [PASS] Draw(dt=2.0, 颜色对象=0, …)〔CTime 无回调支〕：内嵌子件链 FUN_6f18f030 收 dt=2.0 并原样分派给精灵内嵌的 CTime（+0x84，槽 1，共 1 件）；步进 FUN_6f12ef70(模型, 2000 ms)；零步长门体 FUN_6f12f7e0 调用（|dt|≥2^-22）；模型世界矩阵写方 FUN_6f12f0a0 与其内的模型批提交各 1 次
+  [PASS] 模型世界矩阵写方 FUN_6f12f0a0(模型, &精灵摆放矩阵, 精灵 alpha=[精灵+0xe8], &缩放, &颜色)（真实体）与其内的模型批提交 FUN_6f12eb70／FUN_6f12e900(模型, [模型+0x9c], &缩放, &颜色) 的实参在 dt=0／0.016／2.0 三例逐项相同 ⇒ dt 不进模型批（两通道：Draw 体内 [ebp+8] 的去向＋实参不随 dt 变）
+    FUN_6f12f0a0 入口实参：[('0x10006000', '0x1ffe60', '1', ['0x1ffed8', '0x1ffecc'])]
+    模型批提交实参：[('0x10006000', '0x0', ['0x1ffed8', '0x1ffecc'])]
+    子件链分派（子件, 槽, dt）：[('0x100062f4', 1, '0.016')]
+  [PASS] Draw(dt=0.016)〔CTime 带回调支：[精灵+0x94]=回调、累计=1.0〕：内嵌子件链首件＝CTime 槽 1，回调(上下文=[CTime+0x14], &时间副本, dt=0.016) 被调 1 次；计时支 FUN_6f12f500(模型, 序号 0, (int)(累计 1.0·1000)=1000)、不调 FUN_6f12ef70
+  [PASS] 首绘的序列初始化 FUN_6f183a30（真实）：空序列栈 ⇒ 模型序列置 0（FUN_6f12fa70(模型, 0, 0)）、序列字=0xffff、通知槽 8(−1)；其后绘制不再调
+
+C. Q1 背景模型提交站与三层帧子链序
+C1. 静态：挂接写方、排序键、工厂链、胶合槽 11／12 的调用面
+  [PASS] CLayer 构造／CFrame 构造／CSpriteFrame 构造／CLayer::AddChild FUN_6f098390：36 条逐指令断言
+  [PASS] AddChild FUN_6f098390 的全 .text 入口唯一＝SetParent FUN_6f09d2b0 体内 0x6f09d305，零函数指针引用 ⇒ 子链的唯一插入原语
+  [PASS] FUN_6f2c2d10 三段建帧／CGlueMgr 构造／CMainMenu 构造与构建器／屏工厂 FUN_6f090750：33 条逐指令断言
+  [PASS] CGlueMgr 构造体内首建调用及其之前的三个直呼：4 条逐指令断言
+  [PASS] CGlueMgr 构造体首建调用（0x6f2a7989）之前恰三个直呼（0x6f0c9bf0／0x6f090bc0／0x6f2c2720），其调用链（直呼与尾跳，深度≤4，193 体）内子帧插入原语的命中只有基类构造链的自挂站（CLayer 构造 0x6f0971c2→SetParent 0x6f09d2b0→0x6f09d305 AddChild）⇒ 首建时父对象的子链为空
+  [PASS] FUN_6f2c2d10 直呼恰两站（CGlueMgr 构造 0x6f2a7989，实参＝([0x6fbe55a8]==0)〔0x6f2a795d xor eax,eax→0x6f2a7985 sete al〕；ScoreScreen 退场族 0x6f2e27d9，实参＝当前屏≠7）；屏描述符表第 2 条＝MainMenuFrame→构建器 FUN_6f2a45b0→CMainMenu 构造 FUN_6f2a7e20（唯一直呼）
+  ⇒ 挂接写方＝CLayer 构造尾调 SetParent(父,1,1)→AddChild（唯一插入原语）。三层帧＝FUN_6f0a2c20(帧, glue, 0, 0)：父＝CGlueMgr、第三实参（→[帧+0xa8] 排序键）＝0；
+    屏帧＝构建器以工厂的 EDX（父）为 this 第一实参入 CFrame 构造（同样 (父, 0, 0)），键亦 0。CGlueMgr 构造内的首建实参＝([0x6fbe55a8]==0)（E-0233 事实⑤：常规启动 1／-loadfile 0）。
+  [PASS] CGlueMgr 虚表 0x6f97c3f8：槽 9＝FUN_6f099210（基类渲染主槽）、槽 11＝FUN_6f2d8110、槽 12＝FUN_6f2d7e50、槽 13＝FUN_6f0a2270
+  [PASS] CGlueMgr 槽 11／槽 12 胶合 3D 支、CSpriteFrame 槽 12→冲刷体、槽 9 子链走查：34 条逐指令断言
+  [PASS] 胶合 3D 支（槽 11 FUN_6f2d8110→FUN_6f76f9b0、槽 12→FUN_6f7668d0→FUN_6f76b420）体内零冲刷／零走查器调用；槽 12 的带遍历只做提交 FUN_6f139190
+  [PASS] 冲刷体 FUN_6f139800 入口恰 5；胶合帧路唯一入口＝CSpriteFrame 槽 12 FUN_6f0a3590→0x6f0cb2c0（第 70 轮事实㉛ 复核一致）
+  ⇒ 一帧内的静态序：根→CGlueMgr 三元组（槽 11：相机装配 FUN_6f190160＋带收集体 FUN_6f7637e0〔带空则零条目〕＋场景管理器 FUN_6f19a2f0＋基类槽 11；
+    槽 12：带遍历提交，无冲刷；槽 13）→ 子链依序：每帧自身 槽 11→12→13。模型批的绘制只发生在 CSpriteFrame 槽 12 的冲刷体里。
+
+C2. 执行对拍：真实构造体＋真实 SetParent／AddChild＋真实槽 9 走查（子帧槽位以记录桩代行）
+  [PASS] (a) 键全 0：真实 AddChild 的链序＝建序 Background→TopLeft→TopRight→屏帧；父帧三元组（11→12→13）先于子链，子链依序各调槽 9，子帧各走 11→12→13
+    父帧记录：父屏帧:11、父屏帧:12、父屏帧:13、Background:9、TopLeft:9、TopRight:9、屏帧:9
+    子帧记录：Background:11、Background:12、Background:13、TopLeft:11、TopLeft:12、TopLeft:13、TopRight:11、TopRight:12、TopRight:13、屏帧:11、屏帧:12、屏帧:13
+  [PASS] (b) 异键：键 0,5,3,0 依建序插入 ⇒ 链序＝键升序、同键保建序 [Background(0)、屏帧(0)、TopRight(3)、TopLeft(5)]
+  [PASS] (c) 对照：屏帧先建、三层后建 ⇒ [屏帧, Background, TopLeft, TopRight]（同键按插入先后＝后来者尾插）
+
+C3. 执行对拍：帧×站×雾态（真实 CFog 构造／挂接／施加／还原；槽 11 的投影装配与内容绘制、槽 12 的绘制以桩代行并读设备雾期望块）
+  [PASS] 真实挂接 FUN_6f0a25b0(Background 帧, CFog, 0)（装载器 0x6f2c2ee0 同形）：帧 +0x148 环链头，[帧+0x14c]=新节点 {+0=链头, +4=尾哨兵, +8=CFog, +0xc=标签 0}；CFog 虚表 0x6f964adc（RTTI .?AVCFog@@）；TopLeft 的 +0x14c 仍为负哨兵（无效果）（读数 CFog 虚表=0x6f964adc 节点=0x10008130 next=0x10007158 prev=0xefff8ea7 效果=0x10008010 标签=0 B+0x148=0x10008130 B+0x158=0xefff8e9b TL+0x14c=0xefff8aa7）
+  [PASS] 帧×站×雾态：屏帧三元组（DefaultZFog）→ Background 槽 11 进＝DefaultZFog → 槽 12＝MenuZFog(0, 0.0, 7000.0, 1.0, 0xffb2b2cc) → 槽 13 尾＝DefaultZFog；TopLeft／TopRight 全程 DefaultZFog
+    父屏帧        11    雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    父屏帧        12    雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    父屏帧        13    雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    Background 11进   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    Background 12    雾期望块=(0, 0, 7000, 1, 0xffb2b2cc)
+    Background 13尾   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopLeft    11进   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopLeft    12    雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopLeft    13尾   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopRight   11进   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopRight   12    雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    TopRight   13尾   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+    屏帧         13尾   雾期望块=(0, 20000, 50000, 0, 0x00000000)
+  [PASS] CFog 现场保存块 +0xc0..+0xd0＝施加时读到的 DefaultZFog（还原即写回该块）
+  [PASS] 对照：Background 帧旗位置位（[帧+0x124] 位 4）⇒ 不施加不还原，槽 12 读到 DefaultZFog
+
+D. Q3 合成对与帧对的投影×视图
+D1. 静态：两站的装载序与矩阵构造体
+  [PASS] 合成编排体 FUN_6f175550 层遍历二：19 条逐指令断言
+  [PASS] 合成站的基 A 常量＝4×4 单位阵（0x6f95ac20／0x6f95ada0／0x6f95adb0／0x6f95fec0 四行）
+  [PASS] FUN_6f175550 内：基 A 装载 1 站（0x6f175796）、基 B 装载 1 站（0x6f17575f）、投影装载 1 站（0x6f17585c），全部先于层回调调用点 0x6f175879，回调后无再装载
+  [PASS] FUN_6f190000／FUN_6f0a27a0／FUN_6f0d30f0／FUN_6f1add40／FUN_6f1ab2d0／GL 上传两体／设备槽 19·20：101 条逐指令断言
+  [PASS] 常量 [0x6f95ad98]=2.0、[0x6f95a590]=符号掩码、[0x6f950d88]=0.5
+  [PASS] 设备虚表 0x6f95d960（CGxDeviceOpenGl）：槽 19＝FUN_6f0f1100（投影：与 ctx+0xfc 现值逐字比较，不同则拷贝并上传）、槽 20＝FUN_6f0f11b0（基 A→ctx+0x13c）、槽 21＝FUN_6f0f12c0（基 B→ctx+0x16c）、槽 36＝FUN_6f0e5140（雾五值）
+  [PASS] 槽 13（FUN_6f0a2270）与施加体 FUN_6f0a2300 体内零矩阵装载调用 ⇒ 槽 13 只还原环境效果，不还原投影／视图
+  [PASS] 正交构造器 FUN_6f0d30f0 与帧站中心／锚点取法：20 条逐指令断言
+  [PASS] 常量 [0x6f95ad98]=2.0（正交构造器分子）
+  ⇒ 正交构造器 FUN_6f0d30f0(&P, a, b, c, d, n, f)（行向量式 4×4）：P[0]=2/(b−a)、P[12]=−(a+b)/(b−a)；P[5]=2/(d−c)、P[13]=−(c+d)/(d−c)；
+    P[10]=2/(f−n)、P[14]=−(n+f)/(f−n)；P[15]=1 ⇒ a..b 为 x 跨度、c..d 为 y 跨度、n..f 为 z 跨度，各自映到 NDC [−1,+1]。
+  ⇒ 合成站（每层，先于层回调）：视口←层矩形；基 B←恒等；基 A←单位阵；投影←FUN_6f0d30f0(层矩形 c1, c3, c0, c2, 0, 500)
+     ⇒ x 跨度 [c1,c3]、y 跨度 [c0,c2]、z 跨度 [0,500]（未中心化；z=0→NDC −1、z=500→NDC +1）。
+  ⇒ 帧站（CSpriteFrame 槽 11 施加体内 FUN_6f0a2780→FUN_6f0a27a0→FUN_6f190000）：cx=(c1+c3)/2、cy=(c0+c2)/2；
+     投影←FUN_6f0d30f0(c1−cx, c3−cx, c0−cy, c2−cy, −500, +500) 再把第 2 列（z 列）乘 −1（FUN_6f1add40 {1,1,−1}）⇒ NDC z=−z/500；
+     基 A←单位阵＋平移 (a0−cx, a1−cy, 0)，a0=[帧+0xfc]+[0x6fbb9dfc]、a1=[帧+0xf8]+[0x6fbb9e00]。⇒ x 跨度 [c1,c3]、y 跨度 [c0,c2] 与合成站同，z 方向相反。
+    设备包装：FUN_6f0e3940→槽 19（投影：FUN_6f0f1100 与 ctx+0xfc 现值逐字比较，不同则拷贝并上传）、FUN_6f0e3970→槽 20（基 A→ctx+0x13c）、FUN_6f0e39e0→槽 21（基 B→ctx+0x16c）。
+
+D2. 执行对拍：两对矩阵的 GL 上传捕获（真实 FUN_6f0d30f0／槽 19·20／FUN_6f0a27a0→FUN_6f190000／GL 上传两体）
+    合成对 投影（设备 ctx+0xfc，行主 16 浮点）：2.5 0 0 0 0 3.33333 0 0 0 0 0.004 0 -1 -1 -1 1
+    合成对 基 A（ctx+0x13c，12 浮点）：1 0 0 0 1 0 0 0 1 0 0 0
+    帧对   投影：2.5 0 0 0 0 3.33333 0 0 -0 -0 -0.002 0 -0 -0 -0 1
+    帧对   基 A：1 0 0 0 1 0 0 0 1 -0.4 -0.3 0
+    GL 上传（glLoadMatrixf 列主序）帧对 投影：2.5 0 0 0 0 3.33333 0 0 0 0 0.002 -0 -0 -0 -0 1
+    GL 上传 帧对 视图：1 0 -0 0 0 1 -0 0 0 0 -1 0 -0.4 -0.3 -0 1
+  [PASS] 独立模型对拍：合成对＝diag(2/0.8, 2/0.6, 2/500, 1)＋平移列 (−1, −1, −1)（未中心化、z∈[0,500]）×单位基；帧对＝正交 z 行取负（−2/1000）×恒等旋转＋平移 (−0.4, −0.3, 0)
+  [PASS] GL 口径核对：P_gl·(V_gl·p) 与引擎行向量式 (p·基A)·投影 逐分量一致（12 点×2 对）⇒ GL 裁剪坐标＝引擎裁剪坐标；视图上传翻输出 z、投影上传翻第 2 列，二者相消
+    z=  497.9：帧对深度 0.002099976（裁剪 z=-0.9958）｜合成对深度 0.9958（裁剪 z=0.9916001）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 0.9958
+    z=  498.0：帧对深度 0.001999976（裁剪 z=-0.996）｜合成对深度 0.996（裁剪 z=0.9920001）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 0.996
+    z=  498.6：帧对深度 0.001399976（裁剪 z=-0.9972）｜合成对深度 0.9972（裁剪 z=0.9944001）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 0.9972
+    z=    0.0：帧对深度 0.5（裁剪 z=0）｜合成对深度 0（裁剪 z=-1）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 0
+    z=  500.0：帧对深度 -2.374873e-08（裁剪 z=-1）｜合成对深度 1（裁剪 z=1）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 1
+    z= -500.0：帧对深度 1（裁剪 z=1）｜合成对深度 -1（裁剪 z=-3）｜产品 ortho_e0233(0,1,0,1,0,500) 深度 -1
+  [PASS] 帧对深度＝(1 − z/500)/2：z=+500→0（最近）、z=0→0.5、z=−500→1（最远）；角层 z∈(497.9,498.6) ⇒ 深度 0.0021..0.0014（近端）
+  [PASS] 合成对深度＝z/500（z∈[0,500]：z=0 最近、z=500 最远）——与帧对的 z 方向相反
+  [PASS] Background 相机支（真实 FUN_6f190160→FUN_6f190210；合成 CCamera 记录＝菜单静态位、三角度轨置零）：投影＝透视(fov 1.04656, aspect=(rect[3]−rect[1])/(rect[2]−rect[0])=800/600, 331, 70000；E-0295 事实⑥⑭⑮⑲)、基 A 的 12 浮点＝列存 {s,u,f} 三列＋平移（V[3c+r]＝行向量基第 r 行第 c 列；s=normalize(f×ẑ)、u=normalize(s×f)、f=normalize(at−eye)）、平移＝−(s·eye,u·eye,f·eye)（独立模型对拍 12 分量最大差 0.0001997；基 A 读数 -0.02617691 0.08712585 -0.9958533 0.9996573 0.002281467 -0.02607729 0 0.9961948 0.08715571 -396.0766 -780.6615 4164.2）
+  [PASS] 相机支裁剪 w＝视空间 z＝f·(p−eye)（m[11]=+1）：读数 4250.85
+    相机支 GL 上传 投影：2.30977 0 0 0 0 3.07969 0 0 -0 -0 -1.0095 -1 0 0 -665.145 0
+    相机支 GL 上传 视图：-0.0261769 0.0871258 0.995853 0 0.999657 0.00228147 0.0260773 0 0 0.996195 -0.0871557 0 -396.077 -780.661 -4164.2 1
+
+D3. 投影上传 FUN_6f0f1010 的设备旗分支（[ctx+0x388] 位 0x40）：置位＝直传；清零且 P[15]≠1.0＝再右乘 0.2 缩放阵
+  [PASS] 投影上传的旗分支／设备初始化旗值／旗位清除体：14 条逐指令断言
+  [PASS] 缩放常量阵 [0x6f95fe90]（16 浮点）＝diag(0.2, 0.2, 0.2, 1)；写站 0x6f0e43d7∈FUN_6f0e432a
+  [PASS] [ctx+0x388] 初值 0x7f 的写站唯一＝0x6f0e43d7∈FUN_6f0e432a（设备初始化，位 0x40 置位）；按位清除体 FUN_6f0e57e0 零直呼、3 处 .rdata 函数指针引用（虚调用，调用面未逐）
+  [PASS] 上传体 FUN_6f0f1010 四例：旗置位（0x7f）⇒ 上传＝行 2 取负后的转置；旗清零（0x3f）且 P[15]==1.0（正交）⇒ 与置位支逐值相同；旗清零且 P[15]≠1.0 ⇒ 再右乘 diag(0.2,0.2,0.2,1)（前三列×0.2）。设备初始化置 0x7f ⇒ 按初始化值走直传支；运行期该旗未直读
+    P[15]=2 例：置位支 2.3098 0 0 0 0 3.0797 0 0 -0 -0 1.0095 1 -1 -1 -1 2
+    P[15]=2 例：清零支 0.46195 0 0 0 0 0.61594 0 0 0 0 0.2019 1 -0.2 -0.2 -0.2 2
+
+E. Q4 进菜单瞬态：装载器尾段的序列请求与首绘
+E1. 静态：请求实参、匹配体、名表来源、[0x6fbe548c] 写站
+  [PASS] FUN_6f2c2d10 尾段请求实参／FUN_6f186590／匹配体 FUN_6f182ce0／逐序列比对 FUN_6f1828e0：72 条逐指令断言
+  ⇒ 装载器尾段对三层精灵各推一个序列请求 FUN_6f186590(精灵, EDX=&请求 id 数组, 栈=(id 个数, 0))：
+    Background＝[0x6fbe548c]≠0 ? (个数 2, id {2,4}) : (个数 1, id {2})；TopLeft／TopRight＝(个数 1, id {2})；随后 Background 立即 FUN_6f184f00(精灵, 0, dt=0.0)。
+  [PASS] 媒体构造 FUN_6f1a16d0／名表查找 FUN_6f18e410／帧路安装 FUN_6f0a38c0／名表构造 FUN_6f18e390／单位路 FUN_6f382b84／登记 FUN_6f335280：51 条逐指令断言
+  [PASS] 名表类＝HTOKENIZER（Tokenizer.cpp）；帧路传入的分词集串 0x6f95a550＝' \t\r\n",;'（空格／制表／回车／换行／双引号／逗号／分号）
+  [PASS] 名表四导入：0x6f120694→Storm!#590（串哈希）、0x6f12068e→#504（分词）、0x6f120682→#509（串比较）、0x6f120688→#507（串拷）；0x6f94e42c＝MSVCR120!qsort
+  [PASS] 单位路名表 [0x6fbe5d8c] 的启动期登记（FUN_6f335280）：Stand=0、Birth=1、Death=2、AllyPing=3
+  [PASS] 帧路安装把「FUN_6f18e390 现建的名表」直接传给装载终化（[0x6fb662ec]＝FUN_6f186a90），安装体内零登记调用；带登记的名表 [0x6fbe5d8c] 的取值体 FUN_6f33e580 只在世界单位带被调（8 站）
+  [PASS] [0x6fbe548c]：盘面 .data 无初值（零初始化）；全镜像引用恰 4 处（读 0x6f2c2eee；写 0x6f2b10e6／0x6f2b10f2／0x6f2e9182）
+  [PASS] [0x6fbe548c] 的三个写站：6 条逐指令断言
+  [PASS] setter FUN_6f2e9180（[0x6fbe548c]←ECX）：全 .text 零直呼／零转跳、全镜像零函数指针引用（两通道）⇒ 本版不可达
+    FUN_6f2b10a0（按实参写 [0x6fbe548c]←1/0，同时写当前屏枚举 [0x6fb69028]←FUN_6f2c1100()）的直呼站：['0x6f2d38ac∈FUN_6f2d3870', '0x6f2d3937∈FUN_6f2d38f3', '0x6f2e3da8∈FUN_6f2e3d90']；函数指针引用 0 处
+  [PASS] 三层帧的首建点＝CGlueMgr 构造（0x6f2a7989），构造体内不写 [0x6fbe548c] ⇒ 首建时读到的是零初值（或更早的启动期写站）
+  [PASS] 建帧体的三段按需门、指针存站与尾段显隐循环：24 条逐指令断言
+  [PASS] 胶合带内另两个「+0x190／+0x194／+0x198 写零」函数所写的虚表：8 条逐指令断言
+    三层帧指针 +0x190／+0x194／+0x198 的写站（胶合带 [0x6f2a0000,0x6f300000) disp 定界扫描，写形）：CGlueMgr 族体内＝['0x6f2c2fc3∈FUN_6f2c2d10 mov dword ptr [esi + 0x194], edi', '0x6f2c309d∈FUN_6f2c2d10 mov dword ptr [esi + 0x198], edi']；带内清零写＝FUN_6f2a7320×3、FUN_6f2a7660×3、FUN_6f2a78c0×3
+  [PASS] 三层帧指针的写站（两通道：CGlueMgr 57 槽虚表方法体解码／胶合带 disp 字节扫描入口定界）＝建帧体两处 disp 形存站〔Background 段经 lea 的 0x6f2c2dba 另钉〕＋三个构造体的零初始化（CGlueMgr 构造 FUN_6f2a78c0〔唯一直呼 0x6f2c0976∈单例 getter FUN_6f2c0920〕；FUN_6f2a7320／FUN_6f2a7660 写入的虚表 RTTI＝CBattleNetTeamPanel／CCustomCampaignMenu，属他类同偏移域）；第二调用站 FUN_6f2e2790 体内零写 ⇒ 帧建成后无清零／改写写方（带界：胶合带内、disp 形指令）
+
+E2. 执行对拍：名表（真实构造／登记／查找）→媒体构造（真实 FUN_6f1a16d0）→序列请求（真实 FUN_6f186590）→首绘
+  [PASS] 真实 FUN_6f18e390(0x6f95a550)：新建名表（虚表 0x6f964a54、分词集＝0x6f95a550 串；哈希表子对象 +0xc：桶掩码 [+0x30]=−1＝空、容量 [+0x10]=12）（读数 虚表=0x6f964a54 分词集=b' \t\r\n",;' 掩码=0xffffffff 容量=0xc）
+  [PASS] 空名表：FUN_6f18e410 对 "Stand Alternate"／"Death" 首词即返 0（查无）
+  [PASS] 按单位路登记四名后："Death Alternate" ⇒ 首词 Death=2、次词 Alternate 查无；"Stand Alternate" ⇒ Stand=0；"Morph Alternate" ⇒ 查无
+  [PASS] 真实媒体构造·空名表（帧路口径）×背景三名：3 条序列记录、id 数组全空；时长＝毫秒/1000（Stand=33.333）、旗原样（读数 [([], '33.333', 0), ([], '33.333', 0), ([], '1.933', 1)]）
+  [PASS] 真实媒体构造·空名表×角层三名（Death 667 非循环／Birth／Stand）：id 数组全空；Death 时长=0.667 秒
+  [PASS] 对照·单位路名表×角层三名：id 数组＝[[2],[1],[0]]（Death→2、Birth→1、Stand→0）
+  [PASS] 对照·单位路名表×背景三名：id 数组＝[[0],[0],[]]（无 Death）
+  [PASS] 序列请求（背景精灵·空 id 数组）：id {2} ⇒ 匹配 0 条 ⇒ 走 fldz 支返回 0.0、栈深回 0、序列字仍 0xfffe、槽 8／槽 16 零调用（读数 返回站=['0x6f1866b6'] 栈深字节=[0x00,0x00,0x00] 序列字=0xfffe 槽8=[] 槽16=0）
+  [PASS] 序列请求（背景精灵·[0x6fbe548c]≠0 支）：id {2,4} 个数 2 ⇒ 同样零匹配、返回 0.0、不改序列（读数 返回站=['0x6f1866b6'] 栈深字节=[0x00,0x00,0x00] 序列字=0xfffe 槽8=[] 槽16=0）
+  [PASS] 序列请求（角层精灵·空 id 数组）：id {2} ⇒ 零匹配、返回 0.0、不改序列（读数 返回站=['0x6f1866b6'] 栈深字节=[0x00,0x00,0x00] 序列字=0xfffe 槽8=[] 槽16=0）
+  [PASS] 正控（角层精灵·单位路名表，id=[2]）：id {2} 命中 Death ⇒ 返回该序列时长 0.667、栈深 1、序列字置 0xfffe（待初始化）、槽 16 返回 2 ⇒ 不调槽 8
+  [PASS] 正控（槽 16 返回 0≠请求 id 2）⇒ 通知槽 8(−1)
+  [PASS] 装载器尾段全链（帧路口径）：零匹配请求后 FUN_6f184f00(精灵, 0, 0.0f, 0)→槽 3 Draw(dt=0)→FUN_6f183a30 空栈支 ⇒ 模型序列置 FUN_6f12fa70(模型, 0, 0)、序列字=0xffff、通知槽 8(−1)；内嵌子件链收 dt=0；步进 FUN_6f12ef70(模型, 0 ms)；模型世界矩阵写方 1 次；不调零步长门体（读数 eax=1 {'ef70': [0], 'sub': [0.0], 'f0a0': [(268464384, 2096720, 0.0, [2096840, 2096828])], 'eb70': [(268464384, 0, [2096840, 2096828])], 'fa70': [(268464384, 0, [0])], 'f3b0': [(268464384, 2096768, [])]}）
+  [PASS] 正控（单位路名表·命中支）首绘：FUN_6f183a30 取栈顶记录⇒FUN_6f1a2f40 选中 Death（序号 0）⇒ FUN_6f12fa70(模型, 0, 0)、序列字=0、通知槽 8(请求首 id 2)；栈深保持 1（读数 eax=1 {'ef70': [0], 'sub': [0.0], 'f0a0': [(268468256, 2096720, 0.0, [2096840, 2096828])], 'eb70': [(268468256, 0, [2096840, 2096828])], 'fa70': [(268468256, 0, [0])], 'f3b0': [(268468256, 2096768, [])]}）
+    首绘读数：帧路口径 ⇒ 序列字 0xffff、槽 8(−1)；角层正控 ⇒ 序列字 0、槽 8(2)；两者 FUN_6f12fa70(模型, 序号 0, 旗 0)
+  [PASS] Draw 的序列初始化门 FUN_6f183a30／建帧体的第二调用站 FUN_6f2e2790（E-0233 事实⑤「ScoreScreen 退场族」）：17 条逐指令断言
+  [PASS] 建帧体的第二调用站 FUN_6f2e2790（当前屏==0x11 则整段跳过；实参＝当前屏≠7）有 8 个直呼／尾跳站；FUN_6f2c2d10 的直呼恰两站（CGlueMgr 构造／本族）
+  [PASS] 建帧体 FUN_6f2c2d10 内的序列请求 FUN_6f186590 恰三站（Background 0x6f2c2f3a／TopLeft 0x6f2c302b／TopRight 0x6f2c3105）、首绘 FUN_6f184f00 恰一站（仅 Background），全在各段按需门内；第二调用站 FUN_6f2e2790 体内零序列请求、零首绘
+
+E3. 执行对拍：建帧体 FUN_6f2c2d10 的按需门（真实体；三层帧指针非空 ⇒ 建段整体跳过，只走尾段显隐循环）
+  [PASS] 三层帧指针非空的调用（第二调用站口径）：零分配外呼、零建帧构造、零锚装、零序列请求、零首绘；实参 1 ⇒ 三层依 Background→TopLeft→TopRight 调槽 53（显示），实参 0 ⇒ 槽 52（隐藏），两槽均无栈实参；三指针两次调用前后不变 ⇒ 建段（含序列请求与首绘）只在指针为空的首次调用执行一次
+
+F. Q5 角层光照半边：组记录旗值与有效态、绘制时刻雾态与雾因子、Unshaded 灯项
+F1. 静态：GL 材质通道写站全集、灯模型写站、雾模式表
+  [PASS] OPENGL32 导入：glMaterialfv／glLightModelfv／glFogi／glFogfv／glFogf／glEnable／glDisable 在册；glMaterialf／glMateriali／glMaterialiv／glLightModeli／glLightModelf 未导入
+  [PASS] glMaterialfv 的调用站恰 2（0x6f0ea400／0x6f0ea485）；glLightModelfv 恰 1（0x6f0ea597）（全 .text 字节扫描）
+  [PASS] 材质两通道（提交状态 1／2）与灯模型的 GL 发射站：13 条逐指令断言
+  [PASS] 雾模式表 0x6fb66c60＝(0x2601, 0x0800, 0x0801, 7)：设备雾模式 0→GL_LINEAR、1→GL_EXP、2→GL_EXP2
+  [PASS] 雾同步 FUN_6f0eac20 与设备槽 36 FUN_6f0e5140：11 条逐指令断言
+  ⇒ GL 1.2 公开枚举（Khronos 注册表 gl.xml，与 E-0304 事实⑦ 同源）：0x1602＝GL_AMBIENT_AND_DIFFUSE、0x1600＝GL_EMISSION、0x1202＝GL_SPECULAR、0x1601＝GL_SHININESS、
+     0x408＝GL_FRONT_AND_BACK、0xb53＝GL_LIGHT_MODEL_AMBIENT、0xb52＝GL_LIGHT_MODEL_TWO_SIDE、0x2601＝GL_LINEAR、0xb60..0xb66＝FOG／FOG_MODE／START／END／DENSITY／COLOR。
+  ⇒ 材质只写 A&D 与 EMISSION 两通道；GL_SPECULAR／GL_SHININESS 全镜像零写站（glMaterialfv 两站的 pname 均非之，标量形未导入）⇒ 镜面项取 GL 初值 (0,0,0,1)／0；
+     灯模型只写 GL_LIGHT_MODEL_AMBIENT；GL_LIGHT_MODEL_TWO_SIDE 零写站（glLightModeli 未导入、glLightModelfv 唯一站 pname=0xb53）⇒ 背面材质不参与。
+
+F2. 角层绘制时刻的雾态与线性雾因子（规范式：OpenGL 1.2.1 §3.10，GL_LINEAR：f=(end−c)/(end−start)，c 取眼空间深度，f 钳 [0,1]）
+    DefaultZFog  起 20000 终 50000：z=497.9⇒f=1.0000、z=498⇒f=1.0000、z=498.6⇒f=1.0000
+    MenuZFog     起 0 终 7000：z=497.9⇒f=0.9289、z=498⇒f=0.9289、z=498.6⇒f=0.9288
+  [PASS] 角层 z∈(497.9,498.6)：DefaultZFog（C3 读数＝角层三站全程的设备雾态）下 f=(50000−z)/30000≈1.65→钳 1.0（无雾混合）；对照 MenuZFog 下 f≈0.9288（角层并不在该雾态下被画）
+
+F3. 角层语料：SEQS[0]、逐层 filter／shading→组记录旗值→有效态、几何集绑定、LITE、z 域（旗式＝E-0303 第 70 轮事实 F：
+    (filter==2→|8)｜(filter∈3..6→|2|8)｜(shading&0x10→|0x10)｜(shading&0x20→|2)｜(shading&0x40→|4)｜(shading&0x80→|8)；有效态＝0x7f∧¬旗）
+  [PASS] 菜单 8 模型按覆盖序 War3Patch.mpq→War3xLocal.mpq→War3x.mpq→war3.mpq 全部命中
+    MainMenu3d               war3.mpq!UI\Glues\MainMenu\MainMenu3d\MainMenu3d.mdx  2142419B sha256=cc2f5bc76ce3d0d456bf193338ed02ffdbebbf6271fbbefe630d7f954e89bf6a
+    MainMenu3D_exp           War3x.mpq!UI\Glues\MainMenu\MainMenu3D_exp\MainMenu3D_exp.mdx  798240B sha256=d974d4863220d6efb91faa8c0052c051b11efacbd59b5016f24f07107304b8ec
+    TopLeftPanel             War3x.mpq!UI\Glues\SpriteLayers\TopLeftPanel.mdx  344228B sha256=14ffa1f215517d1a08d8d93323bd03e2624c0697d495652d9ef7e5c245a4e46e
+    TopLeftPanel-Expansion   War3x.mpq!UI\Glues\SpriteLayers\Expansion\TopLeftPanel-Expansion.mdx  360016B sha256=b028fb844f38a68d3504f5ce663e68b5dccd4795eba1647731e2ffb458f2f0e4
+    TopRightPanel            War3x.mpq!UI\Glues\SpriteLayers\TopRightPanel.mdx  319376B sha256=a830cf7339b34e1db691978dce7533a3d34c40141e93b2ece77767f2e83fe5eb
+    TopRightPanel-Expansion  War3Patch.mpq!UI\Glues\SpriteLayers\Expansion\TopRightPanel-Expansion.mdx  339976B sha256=cc7794778679554eafc2f0e98e3136d249bac949d8a938850133abc215144fa6
+    WarCraftIIILogo          war3.mpq!UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx  1820B sha256=97f400788363da5e63319f80171dd9d274fc55043291e615a0a6e371760ecde9
+    WarCraftIIILogo_exp      War3x.mpq!UI\Glues\MainMenu\WarCraftIIILogo_exp\WarCraftIIILogo_exp.mdx  1820B sha256=578245c64bc103b4fc2f9cf1b2ae6104935584a91a88d7f03874c63cf9537800
+    MainMenu3d               SEQS=4  SEQS[0]=Stand [0,16667) nonLooping=0  LITE=True  层数=31  Unshaded 层数=4
+    MainMenu3D_exp           SEQS=3  SEQS[0]=Stand [0,33333) nonLooping=0  LITE=True  层数=14  Unshaded 层数=5
+  [PASS] 背景两档 SEQS[0]＝Stand 循环（基档 [0,16667)、_exp [0,33333)）——E-0302 语料锚同值
+    TopLeftPanel             SEQS=62  SEQS[0]=Death [0,667) nonLooping=1  LITE=False  层数=17  Unshaded 层数=17  几何集=73
+    TopRightPanel            SEQS=62  SEQS[0]=Death [0,667) nonLooping=1  LITE=False  层数=13  Unshaded 层数=13  几何集=49
+    TopLeftPanel-Expansion   SEQS=62  SEQS[0]=Death [0,667) nonLooping=1  LITE=False  层数=18  Unshaded 层数=18  几何集=79
+    TopRightPanel-Expansion  SEQS=62  SEQS[0]=Death [0,667) nonLooping=1  LITE=False  层数=17  Unshaded 层数=17  几何集=57
+  [PASS] 角层四档 SEQS[0]＝Death [0,667) nonLooping=1（零匹配下恒选的序列；667 ms 后钳尾保持＝E-0302 事实④）——E-0302 语料锚同值
+    TopLeftPanel-Expansion（18 层；格式＝层号 filter shading → 旗 → 有效态｜alpha｜绑定几何集｜纹理号）
+      L[ 0] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=0｜tex=0
+      L[ 1] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=0｜tex=0
+      L[ 2] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=1｜tex=0
+      L[ 3] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=1｜tex=0
+      L[ 4] f=1 s=0x1 → 0x00 → 光照开／雾开／深度比较LEQUAL／深度写开／剔除开｜α=1｜gs=2,3｜tex=1
+      L[ 5] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=4,5｜tex=2
+      L[ 6] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=6｜tex=3
+      L[ 7] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=7,8,9,10,12｜tex=0
+      L[ 8] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=7,8,9,12｜tex=0
+      L[ 9] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=13,14,15,16,17,20｜tex=4
+      L[10] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=21,22,23,24｜tex=0
+      L[11] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=21,22,23｜tex=0
+      L[12] f=2 s=0xc1 → 0x0c → 光照开／雾开／深度比较ALWAYS／深度写关／剔除开｜α=1｜gs=26,27,28,29｜tex=5
+      L[13] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=32,33,34,35,38｜tex=6
+      L[14] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=39,40,41,42｜tex=0
+      L[15] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=45,46,47,48,51｜tex=7
+      L[16] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=52,53,54,55｜tex=8
+      L[17] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=56,57,58｜tex=9
+  [PASS] TopLeftPanel-Expansion：18 层全 Unshaded（shading bit0）、无 SphereEnvMap、无层全局序列 ⇒ 趟记录模式码 +0x20=1／+0x24=10 全层（E-0303 语料同值）
+  [PASS] TopLeftPanel-Expansion：层静态 alpha 域=['1']、零 KMTA 键轨
+    TopRightPanel-Expansion（17 层；格式＝层号 filter shading → 旗 → 有效态｜alpha｜绑定几何集｜纹理号）
+      L[ 0] f=1 s=0x1 → 0x00 → 光照开／雾开／深度比较LEQUAL／深度写开／剔除开｜α=1｜gs=0,1｜tex=0
+      L[ 1] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=2,3,4,5,8｜tex=1
+      L[ 2] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=9｜tex=2
+      L[ 3] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=9｜tex=3
+      L[ 4] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=10｜tex=2
+      L[ 5] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=10｜tex=2
+      L[ 6] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=11,12｜tex=2
+      L[ 7] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=13｜tex=4
+      L[ 8] f=2 s=0xc1 → 0x0c → 光照开／雾开／深度比较ALWAYS／深度写关／剔除开｜α=1｜gs=14,15,16,17,19｜tex=5
+      L[ 9] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=20,21,22,23｜tex=2
+      L[10] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=24,25,26,27,29｜tex=2
+      L[11] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=30,31,32,33｜tex=2
+      L[12] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=34,35,36,37｜tex=2
+      L[13] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=24,25,26,29｜tex=6
+      L[14] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=39,40,41,42,43,44｜tex=7
+      L[15] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=45,46,47,49,50｜tex=7
+      L[16] f=2 s=0x1 → 0x08 → 光照开／雾开／深度比较LEQUAL／深度写关／剔除开｜α=1｜gs=51,52,53,56｜tex=7
+  [PASS] TopRightPanel-Expansion：17 层全 Unshaded（shading bit0）、无 SphereEnvMap、无层全局序列 ⇒ 趟记录模式码 +0x20=1／+0x24=10 全层（E-0303 语料同值）
+  [PASS] TopRightPanel-Expansion：层静态 alpha 域=['1']、零 KMTA 键轨
+  [PASS] LITE 块：角层四档全无；背景含（菜单相 5 盏使能点灯的来源，E-0304 事实⑲／运行期 <6>–<10>）
+    角层顶点 z 域（四档几何集 AABB 并集）：[497.896, 498.621]
+    角层组记录旗值全集：{0x00、0x08、0x0c}
+  [PASS] 角层 z 全域落在 (0, 20000) 内 ⇒ DefaultZFog 线性因子在全域上钳 1.0
+
+G. 与运行期样本的相容性（E-0304 事实㉘：evidence/experiments/e0304-rt-menu-lights-fog.md，40 样本 1 s 节拍）
+    归并行 9 条：fmt=2 记录=0x0 施加=0x0 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=19；fmt=2 记录=0x0 施加=0x10 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=2；fmt=2 记录=0x10 施加=0x0 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=1；fmt=3 记录=0xa 施加=0xa 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=1；fmt=3 记录=0xb 施加=0xb 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=1；fmt=3 记录=0x1f 施加=0x1f 雾=(0, 0.0, 7000.0, 1.0, '0xffb2b2cc') n=1；fmt=3 记录=0x1f 施加=0x1f 雾=(0, 20000.0, 7000.0, 1.0, '0xffb2b2cc') n=2；fmt=3 记录=0x1f 施加=0x1f 雾=(0, 20000.0, 50000.0, 0.0, '0xffb2b2cc') n=1；fmt=3 记录=0x1f 施加=0x1f 雾=(0, 20000.0, 50000.0, 0.0, '0x0') n=12
+  [PASS] 样本账：格式 2＝22、格式 3＝18（与记录「合计」行同值）；雾态纯 MenuZFog 25、纯 DefaultZFog 12、跨帧撕裂混合 3（雾=(0, 20000.0, 7000.0, 1.0, '0xffb2b2cc') n=2；雾=(0, 20000.0, 50000.0, 0.0, '0xffb2b2cc') n=1）
+  [PASS] 格式 2（模型批）22 样本全在 MenuZFog（背景模型批窗口）；静态预期的角层类「格式 2 ∧ DefaultZFog」0 个 ⇒ 与 C 节子链序**相容（带条件）**：角层模型批窗口（角层冲刷起至 UI 顶点格式切换止）占「格式 2 样本」的时间比须 < 12.7%，否则 22 中 0 命中的概率 < 5%（(1−p)^22）
+  [PASS] 格式 3（UI）∧ 纯 DefaultZFog 12 样本的记录值全为 0x1f（UI 象限整值）＝三层之后的屏帧子树象限（角层槽 13 之后的设备雾态仍为 DefaultZFog——角层不施雾，与 C3 读数一致）
+  [PASS] 格式 2（模型批）22 样本的记录值 ∈ {0x0, 0x10}＝背景模型层的旗值域（E-0303 语料：加色／透明层另有 0xA 族，本批未采到）；角层旗值全集 {0x00, 0x08, 0x0c} 与之可区分
+    可检验预期：高频采样应出现「格式 2 ∧ 纯 DefaultZFog」类且其记录值 ∈ 角层旗值全集 {0x00, 0x08, 0x0c}；UI 类（格式 3 ∧ DefaultZFog，记录 0x1f）在角层之后。
+
+H. 汇总
+  [PASS] 增补六正文所引、未列入各节 pins 的站（槽 9 倒计时递减／Draw 内模型世界矩阵写方调用／CFog 施加两站／槽 11 投影装配调用／序列请求推栈与取时长）：8 条逐指令断言
+  [PASS] 全部断言通过：132 条（FAIL 0）
