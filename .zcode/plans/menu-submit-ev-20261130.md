@@ -74,7 +74,19 @@
 5. `entry_by_cc`（int3 回扫入口）对函数内 int3 对齐填充会误锚（`0x6f0971c2` 被回扫到 `0x6f0971b1`）——站点归属以「自真实入口线性解码」为准，负结论的站点集合只记站点地址。
 6. 中文／含反斜杠内容一律 Write／Edit 工具落文件；`cut -c` 会切坏多字节字符使整段输出被按 GBK 误解码——按字符截断用 python。
 7. heredoc 内 python 一次留下残块（`if False else` 式废表达式）——先切块留占位、再以 Write 落干净块拼接，拼接后 `ast.parse` 与全量断言复核。
+8. 证据正文引用的地址里有 8 处只在会话反汇编里核过、未进探针——提交前用脚本把草稿全部 `0x6f……` 地址对探针源码／摘要核一遍，补 pins 后重跑（断言 125→132，哈希与计数随之改动）；草稿／台账／任务记录里的哈希用带计数断言的同步脚本替换，不手改。
 
 ## 收班节
 
-（提交后回填。）
+- **提交**：`ff086602`（父 `f69f5c65`；9 文件——`docs/evidence/e0304.md`／`e0303.md`／`e0233.md`、`docs/EVIDENCE.md`、`docs/TRACKS.md`、`.zcode/plans/menu-parity-ledger.md`、`evidence/parsers/e0304_submit_ev_extract.py`、`evidence/summaries/e0304-submit-ev.txt`、本记录）；**推送** `f69f5c65..ff086602`，`origin/main` 同值（`git ls-remote` 复核）。
+- **提交复核**：`git show --stat` 恰 9 件、2632 insertions／6 deletions；逐文件 HEAD blob 与预构造 blob 逐字节相同；三份证据档与台账为纯追加（HEAD 字节前缀不变）；`e0303.md` 保持纯 CRLF（CR＝LF＝962），其余为 LF blob；EVIDENCE 3 行、TRACKS 3 句均自 HEAD blob 构造，未卷入他窗在途件（`docs/evidence/e0300.md`、`evidence/parsers/e0300-w44g-*.py` 仍留 W8 工作树）。
+- **验证**：`cargo test --workspace --test evidence_index_format` ⇒ 5 passed／0 failed，exit=0（`.local/menu-submit-ev-20261130/run/indexfmt.txt`）；探针双跑同 sha256（`run/runfinal-a.txt`、`run/summary-final-b.txt` 留存）。全量门未跑（零行为代码）。
+- **盘面对齐**：提交后把三份证据档与台账按 blob 写回工作树（LF blob 写 CRLF 检出形；`e0303.md` 原样），`git ls-files --eol` 复核无混合行尾；`git status --porcelain` 仅余他窗在途件。
+- **产物留存**：`.local/menu-submit-ev-20261130/` 只留 `glspec/glspec121.pdf`（规范副本，sha256 `5e71467c…a37d`）与 `run/{indexfmt,commit1,runfinal-a,summary-final-b}.txt`；探针分块草稿、调试脚本、blob 构造器等可再生成中间件已删（97 件）。
+- **项目记忆**：新增 `war3rs-menu-m5-submit-ev-20261130.md`（证据落点／消费侧勘正候选／沿留未决）；`INDEX-menu.md` 像素面小节置顶指针行（25→26 条）；`war3rs-zero-bridge-probe-lessons.md` 第 11 条补裁定、新增第 13–15 条；`war3rs-unicorn-exec-channel.md` 新增第 ⑪ 组；`war3rs-menu-devstate-ev-20261130.md` 沿留未决里的 ⑮⑯ 与视图取恒等前提改记为已闭；`MEMORY.md` 菜单线计数 50→51、unicorn 钩子更新。
+- **口径差异备案（供编排方裁量）**：
+  1. ③（灯色超 1）按 OpenGL 1.2.1 条文登记为「规范已定、本机驱动未验」，**未**按任务书登记为实现自由；只有 ⑩（雾因子求值粒度）是规范明示的实现自由。
+  2. `docs/TRACKS.md` 的 TR-GLUE 待取证③在 HEAD 原无「z 域一句」；按任务书字面在该项内补了一句（未另起条目）。
+  3. 写证据档时复核出一处改述：建帧体三段以帧指针为空为门，`FUN_6f2e2790` 第二调用站只改显隐、不重建——原草稿的「重建后过渡」一路不存在；首帧相位的对拍口径由「常规进菜单 vs 重建后」改为「常规进主菜单 vs 首次建帧后 0 ms」。探针为此补 E1／E3 断言并重跑。
+- **未解决（原样移交）**：E-0304 未决 v7 沿留 ③⑭ 与新增 ⑰–⑳；逐屏动态显隐与 `-loadfile` 隐藏；R1–R3 运行期读点未执行（须用户另行批准并归他机）。
+- **下一窗入口**：M6 写码窗（契约 v5 第 2、4 条验收向量落地；第 3、5 条勘正候选与产品过时注记定夺）。
