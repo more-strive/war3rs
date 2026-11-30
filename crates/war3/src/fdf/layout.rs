@@ -55,7 +55,7 @@
 //! - 名解析四层作用域（[`NAME_RESOLVER_VA`] 内 09ef40/c8fd0/c8ef0/c90b0）；
 //! - vt+0x20 非基线实现（哪类帧覆写，E-0140 未决④）：仅转录基线实现；
 //! - c0..c3 渲染坐标轴命名（E-0140 未决⑥）：本层按分量号命名；
-//! - +0x58/+0x5c 构造初值（尺寸缺省）：因子未提供时推导路径按不可求值处理。
+//! - +0x58/+0x5c 构造初值（尺寸缺省）：构造值 0（`FUN_6f0bc420`，E-0295③）；因子未提供时本层推导路径按不可求值处理——CSpriteFrame 的内容包围盒回退由调用方经 [`factor_or_content`] 顶替（E-0297 事实㉕）。
 
 use crate::fdf::tree::LayoutInputs;
 
@@ -165,9 +165,9 @@ pub const OFF_FRAMENODE_HEAD: u32 = 0x40;
 pub const OFF_RECT: u32 = 0x44;
 /// 布局有效标志（0=待重算；槽4 无效不上报、槽3 置 1，E-0140 ②）。
 pub const OFF_VALID: u32 = 0x54;
-/// 宽因子（槽6 `FUN_6f0bce40`＝scale×+0x58；构造初值未证）。
+/// 宽因子（槽6 `FUN_6f0bce40`＝scale×+0x58；构造值 0＝`FUN_6f0bc420`，E-0295③）。
 pub const OFF_WIDTH_FACTOR: u32 = 0x58;
-/// 高因子（槽7 `FUN_6f0bcdf0`＝scale×+0x5c；构造初值未证）。
+/// 高因子（槽7 `FUN_6f0bcdf0`＝scale×+0x5c；构造值 0＝`FUN_6f0bc420`，E-0295③）。
 pub const OFF_HEIGHT_FACTOR: u32 = 0x5c;
 /// 尺度（槽5 setter ε 内变化才失效+插环，E-0140 ②）。
 pub const OFF_SCALE: u32 = 0x60;
@@ -325,6 +325,25 @@ pub fn rect_report(valid: bool, rect: &LayoutRect) -> Option<LayoutRect> {
 /// （+0x58/+0x5c）。
 pub fn extent(scale: f32, factor: f32) -> f32 {
     scale * factor
+}
+
+/// CSpriteFrame 槽6/7 覆写（`FUN_6f0a3320`／`FUN_6f0a3260`，E-0297 事实㉕）：
+/// 基类结果（scale×因子）为 0／NaN——因子未声明＝构造值 0（`FUN_6f0bc420`）
+/// ——时回退内容包围盒（CModelData +8/+0x14＝文件 MODL 界 ×内容 scale〔精灵
+/// +0xe8〕，UI 域单位）；无内容仍不可求值（`None`＝零尺寸于锚点、`+0x108`=0）。
+/// `declared`＝FDF Width/Height 声明值。
+pub fn factor_or_content(scale: f32, declared: Option<f32>, content: Option<f32>) -> Option<f32> {
+    match declared {
+        Some(f) => {
+            let base = extent(scale, f);
+            if base != 0.0 && !base.is_nan() {
+                Some(f)
+            } else {
+                content
+            }
+        }
+        None => content,
+    }
 }
 
 /// 槽5 尺度 setter（`FUN_6f0bd7e0`）的 ε 变化门：ε ≤ |new−old| 才失效+插环。
@@ -555,7 +574,7 @@ pub struct AnchorBinding {
 
 /// 规范六求值器引擎输入（E-0222 语义）：**槽表 [Option; 9] 按锚位 id 索引**
 /// （槽 i = SetPoint `from` 写入位，bd8a0 `this+8+slot×4` 转录）+ 宽高因子
-/// （+0x58/+0x5c，构造初值未证故 `Option`）+ 尺度（+0x60）。
+/// （+0x58/+0x5c，构造值 0 故未声明记 `None`）+ 尺度（+0x60）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlotQuadEval {
     pub slots: [Option<AnchorBinding>; ANCHOR_SLOT_COUNT],
@@ -649,7 +668,7 @@ impl SlotQuadEval {
             } else {
                 self.height_factor
             };
-            // 因子未提供（+0x58/+0x5c 构造初值未证）＝该轴 derive 不可求值。
+            // 因子未提供（+0x58/+0x5c 未声明＝构造值 0）＝该轴 derive 不可求值。
             let Some(factor) = factor else {
                 *guard &= !bit;
                 return SENTINEL;

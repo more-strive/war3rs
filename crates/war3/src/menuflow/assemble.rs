@@ -1020,14 +1020,25 @@ fn assemble_logo_sprite(
     // 段表/G1/G2 走 ModelMesh::build 单一源（顺带产出 tex_paths）。
     let mesh = crate::render::ModelMesh::build(&model);
     let texture_path = mesh.texture_paths.first().cloned()?;
+    // 内容包围盒＝文件 MODL 界（E-0297 事实㉕：CSpriteFrame 尺寸源；契约 5／7
+    // 落屏几何源）。无 MODL 界＝尺寸不可求值 ⇒ 内容无效、不发射（契约 12 末句）。
+    let header = model.header.as_ref().or_else(|| {
+        println!("LOGO-ASSEMBLE-PENDING reason=no-modl-bounds art={art}");
+        None
+    })?;
     let sequences: Vec<String> = model.sequences.iter().map(|s| s.name.clone()).collect();
     println!(
-        "LOGO-ASSEMBLE ok art={art} geosets=1 verts=4 texture={texture_path} sequences={}",
-        sequences.len()
+        "LOGO-ASSEMBLE ok art={art} geosets=1 verts=4 texture={texture_path} sequences={} bounds=({:.5},{:.5})..({:.5},{:.5})",
+        sequences.len(),
+        header.bounds_min[0],
+        header.bounds_min[1],
+        header.bounds_max[0],
+        header.bounds_max[1]
     );
     Some(super::runtime::LogoSprite {
         texture_path,
         sequences,
+        bounds: (header.bounds_min, header.bounds_max),
     })
 }
 

@@ -257,6 +257,9 @@ struct LayoutSolver<'a> {
     scale: f32,
     solved: HashMap<FrameId, Option<LayoutRect>>,
     solving: Vec<FrameId>,
+    /// CSpriteFrame 内容定尺寸回退（E-0297 事实㉕；第 73 轮消费）：仅该帧、
+    /// 且仅其宽/高因子×scale 为 0／NaN 时，宽/高取 `[宽, 高]`（UI 域单位）。
+    size_fallback: Option<(FrameId, [Option<f32>; 2])>,
 }
 
 impl<'a> LayoutSolver<'a> {
@@ -274,6 +277,7 @@ impl<'a> LayoutSolver<'a> {
             scale,
             solved: HashMap::new(),
             solving: Vec::new(),
+            size_fallback: None,
         }
     }
 
@@ -340,14 +344,50 @@ impl<'a> LayoutSolver<'a> {
                 });
             }
         }
+        // CSpriteFrame 槽6/7 覆写（E-0297 事实㉕）：声明因子×scale 为 0／NaN
+        // （含未声明＝构造值 0）时回退内容包围盒——仅 `size_fallback` 指定的帧。
+        let content = match self.size_fallback {
+            Some((id, ext)) if id == frame => ext,
+            _ => [None, None],
+        };
         let eval = SlotQuadEval {
             slots,
-            width_factor: inputs.width.map(|v| v as f32),
-            height_factor: inputs.height.map(|v| v as f32),
+            width_factor: crate::fdf::layout::factor_or_content(
+                self.scale,
+                inputs.width.map(|v| v as f32),
+                content[0],
+            ),
+            height_factor: crate::fdf::layout::factor_or_content(
+                self.scale,
+                inputs.height.map(|v| v as f32),
+                content[1],
+            ),
             scale: self.scale,
         };
         eval.solve()
     }
+}
+
+/// 内容定尺寸回退后的单帧像素矩形（CSpriteFrame 槽6/7 覆写，E-0297 事实㉕；
+/// 第 73 轮）：`content`＝该帧内容包围盒 `[宽, 高]`（UI 域单位，已乘内容
+/// scale）——仅当帧自身宽/高因子×scale 为 0／NaN 时顶替，其余帧不受影响。
+/// 像素空间＝[`layout_px_rects`] 同选型 3（`[x0,y0,x1,y1]` 顶行在上，相对宿主
+/// 原点；未与屏求交——引擎在提交面求交，原点对 (c1, c0) 不受其影响）。
+pub fn layout_px_rect_with_content(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    frame: FrameId,
+    content: [Option<f32>; 2],
+) -> Option<[f32; 4]> {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host_rect));
+    solver.size_fallback = Some((frame, content));
+    solver
+        .rect_of_frame(frame)
+        .map(|r| layout_to_px(&r, &host_rect))
 }
 
 // ─────────────────────────

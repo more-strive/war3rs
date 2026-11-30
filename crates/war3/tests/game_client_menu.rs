@@ -229,8 +229,8 @@ fn menu_options_prefs_init_at_build() {
 
 /// MainMenu Logo 精灵装配链（e0166①+e0233①+E-0183 消费）：版本化键
 /// MainMenuLogo_V1→war3skins [Default]→.mdx 变体→MDLX 解析（4 顶点 quad
-/// 结构门）+TFT 贴图；绘制面=CSpriteUber 几何比例（E-0134 未决）结构化
-/// 沿留行。
+/// 结构门）+TFT 贴图；绘制面＝E-0297 增补注记六「Logo 落屏落码契约」
+/// （第 73 轮消费——旧锚「帧树 rect 静态退化＝跳过」已被第 60 轮勘误作废）。
 #[test]
 fn menu_logo_sprite_assembly_chain() {
     if !install_ready() {
@@ -248,8 +248,8 @@ fn menu_logo_sprite_assembly_chain() {
         "TFT 贴图+4 序列锚"
     );
     assert!(
-        out.contains("LOGO-EMIT-SKIP reason=band-basis-writer-pending"),
-        "帧树 rect 静态退化（E-0295③）——带条目 basis=E-0295 未决①，结构化沿留非静默"
+        out.contains("LOGO-EMIT screen=2") && out.contains("bounds=(-0.11209,-0.05820)..(0.11146,0.05330)"),
+        "内容定尺寸后发射＋MODL 界（E-0297 事实㉕／契约 2）"
     );
     assert!(
         out.contains("BN-GATE disabled=true count=2 outA=0x13"),
@@ -336,6 +336,30 @@ fn menu_realm_select_hidden_at_build() {
         !out.contains("MOUSE-CLICK-FIRED screen=2 case=0x12")
             && !out.contains("MOUSE-CLICK-FIRED screen=2 case=0x13"),
         "case 0x12／0x13 不被坐标点击触发"
+    );
+}
+
+/// 主菜单 Logo 落屏（E-0297 增补注记六「Logo 落屏落码契约」消费；第 73 节）：
+/// `WarCraftIIILogo` SPRITE 帧无 Width/Height ⇒ 尺寸＝内容包围盒（MODL 界）、
+/// 原点＝帧矩形左下角 ⇒ quad dst=[17.91,18.20,241.46,129.70]（结构化行取整
+/// `dst=[18,18,241,130]`）；旧跳过理由 `band-basis-writer-pending` 退役。
+#[test]
+fn menu_logo_emitted_at_content_bounds_e0297() {
+    if !install_ready() {
+        println!("SKIP menu_logo_emitted_e0297: corpus missing ({CORPUS})");
+        return;
+    }
+    let (code, out) = run_menu(&[]);
+    assert_eq!(code, 0, "stdout=\n{out}");
+    let line = out
+        .lines()
+        .find(|l| l.starts_with("LOGO-EMIT screen=2"))
+        .expect("LOGO-EMIT 结构化行缺席（E-0297 契约：内容定尺寸后发射）");
+    assert!(line.contains("dst=[18,18,241,130]"), "{line}");
+    assert!(line.contains("WarcraftIIIFTLogo.blp"), "{line}");
+    assert!(
+        !out.contains("LOGO-EMIT-SKIP reason=band-basis-writer-pending"),
+        "作废理由（第 60 轮勘误）仍在发射"
     );
 }
 

@@ -179,6 +179,9 @@ pub(crate) struct LogoSprite {
     pub texture_path: String,
     /// 序列名表（审计面）。
     pub sequences: Vec<String>,
+    /// 内容包围盒（文件 MODL 界 min／max）：E-0297 事实㉕ 的帧尺寸源、契约
+    /// 5／7 的落屏几何源（模型点 p 相对本帧布局矩形左下角）。
+    pub bounds: ([f32; 3], [f32; 3]),
 }
 
 /// 菜单流程运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`；
@@ -996,22 +999,43 @@ pub(super) fn walk_and_load(
             disabled_frames.len()
         );
     }
-    // Logo 精灵 quad（E-0124 L12 SPRITE "WarCraftIIILogo"——MainMenu 屏；
-    // 声明序首子 ⇒ quad 序最前〔painter 序〕；uv=[0,0,1,1]=模型 authored
-    // UVAS 0 四角全铺〔结构锚〕；纹理载荷经下方 load_cache_misses 统一
-    // BLP 装载。显示门 DAT_6fbe55a8≠0（TFT）=角层同 true 承载）。
+    // Logo 精灵 quad（E-0124 L12 SPRITE "WarCraftIIILogo"——MainMenu 屏；声明序
+    // 首子 ⇒ quad 序最前〔painter 序〕）。落位＝E-0297 增补注记六「Logo 落屏
+    // 落码契约」（第 73 轮消费）：帧无 Width/Height ⇒ 尺寸＝内容包围盒（事实㉕）；
+    // 原点＝本帧布局矩形左下角 (c1, c0)，模型点 p → 像素 (c1+p.x·s, 距顶
+    // H_px−(c0+p.y·s))（事实㉖／契约 5·7）；矩形只定原点，不作视口、不作裁剪
+    // （契约 4·8）。uv=[0,0,1,1]＝模型 UVAS 0 四角（v=0 在模型上沿）。静态
+    // Stand＝层 alpha 轨 Stand 段恒 1（Birth 淡入属序列时间面沿留）。显隐：
+    // 构造缺省可见，仅 `-loadfile` 启动时槽55 隐藏（E-0297 事实㉙）。纹理载荷
+    // 经下方 load_cache_misses 统一 BLP 装载。
     if screen == 2 {
         if let Some(logo) = logo {
-            let rect = arena.find_child("WarCraftIIILogo").and_then(|fid| {
-                crate::render::layout_px_rects(arena, tree, root, host, UI_SCALE)
-                    .into_iter()
-                    .find(|(id, _)| *id == fid)
-                    .map(|(_, r)| r)
+            let frame_rect = arena.find_child("WarCraftIIILogo").and_then(|fid| {
+                crate::render::layout_px_rect_with_content(
+                    arena,
+                    tree,
+                    root,
+                    host,
+                    UI_SCALE,
+                    fid,
+                    [
+                        Some(logo.bounds.1[0] - logo.bounds.0[0]),
+                        Some(logo.bounds.1[1] - logo.bounds.0[1]),
+                    ],
+                )
             });
-            if let Some(rect) = rect {
-                let w = (rect[2] - rect[0]).max(0.0);
-                let h = (rect[3] - rect[1]).max(0.0);
-                if w > 0.0 && h > 0.0 {
+            // 像素矩形 [左, 上, 右, 下]（顶行在上）：下沿＝布局矩形左下角所在行。
+            let dst = frame_rect.map(|r| {
+                let (left, bottom) = (r[0], r[3]);
+                [
+                    left + logo.bounds.0[0] * UI_SCALE,
+                    bottom - logo.bounds.1[1] * UI_SCALE,
+                    left + logo.bounds.1[0] * UI_SCALE,
+                    bottom - logo.bounds.0[1] * UI_SCALE,
+                ]
+            });
+            match dst {
+                Some(dst) if dst[2] > dst[0] && dst[3] > dst[1] => {
                     let texture = match list.textures.iter().position(|p| *p == logo.texture_path) {
                         Some(i) => i as u32,
                         None => {
@@ -1023,7 +1047,7 @@ pub(super) fn walk_and_load(
                     list.quads.insert(
                         0,
                         crate::render::DrawQuad {
-                            dst: rect,
+                            dst,
                             uv: [0.0, 0.0, 1.0, 1.0],
                             texture,
                             color: [1.0; 4],
@@ -1032,25 +1056,20 @@ pub(super) fn walk_and_load(
                         },
                     );
                     if verbose {
+                        let f = frame_rect.unwrap_or([0.0; 4]);
                         println!(
-                            "LOGO-EMIT screen={screen} rect=[{:.0},{:.0},{:.0},{:.0}] texture={} seq={} (SPRITE 帧 quad；序列时间驱动面沿留=静态 Stand)",
-                            rect[0], rect[1], rect[2], rect[3], logo.texture_path, logo.sequences.len()
+                            "LOGO-EMIT screen={screen} frame-rect=[{:.0},{:.0},{:.0},{:.0}] dst=[{:.0},{:.0},{:.0},{:.0}] texture={} seq={} (E-0297 契约：内容定尺寸·原点=帧矩形左下角·静态 Stand=层 alpha 恒 1)",
+                            f[0], f[1], f[2], f[3], dst[0], dst[1], dst[2], dst[3], logo.texture_path, logo.sequences.len()
                         );
                     }
-                } else if verbose {
-                    println!("LOGO-EMIT-SKIP reason=zero-rect rect={rect:?}");
                 }
-            } else if verbose {
-                // E-0295③⑫：单锚零尺寸帧（SetPoint TOPLEFT 0.13,0.04 无
-                // Width/Height/INHERITS）经布局求解瀑布（E-0143/E-0222）
-                // 对侧推导=因子缺省 0 ⇒ rect 静态退化——**帧树正交路径
-                // （FUN_6f190000）不可产生可见绘制**；原版可见 Logo=菜单
-                // 模型带条目（E-0274 八模型含 Logo V0/V1）位姿基
-                // （FUN_6f12f0a0 拷 3×4 基→ctx），basis 安装端写方=
-                // E-0295 未决①——不猜定位值。
-                println!(
-                    "LOGO-EMIT-SKIP reason=band-basis-writer-pending anchor=SetPoint-TOPLEFT-0.13-0.04 (E-0295③ 帧树 rect 静态退化；可见绘制=带条目 basis=E-0295 未决①)"
-                );
+                _ => {
+                    if verbose {
+                        println!(
+                            "LOGO-EMIT-SKIP reason=frame-rect-unsolved-or-no-positive-area frame-rect={frame_rect:?} dst={dst:?} (E-0297 事实㉓：布局矩形未求值或无正面积 ⇒ +0x108=0 不绘制)"
+                        );
+                    }
+                }
             }
         }
     }

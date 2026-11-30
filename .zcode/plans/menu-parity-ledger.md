@@ -2002,3 +2002,14 @@
 - **未决**：①天空带 +8…+17 与物体带 −10…−6 的来源（下一步＝产品侧逐部件消融定位到 geoset，再取证该件材质／混合／着色）；②Logo 落屏消费刀（E-0297 增补注记六契约在档，待写码窗）；③参考 16:9 下 UI 拉伸规则未取证（本轮只记「不可比」）；④E-0305 未决④、E-0166 未决⑦、第 70 节未决沿留。
 - **登记**：本节；任务记录；`docs/evidence/e0304.md` 文末「第 72 轮对照口径注记」（未决⑭ 处置）；`docs/TRACKS.md` 菜单台账指针行（补第 70–72 轮）；`README.md`（CULL 已开勘正＋第 70–72 轮一句）。
 - 下一入口：写码窗「Logo 落屏消费刀」（契约在档）；取证窗候选＝天空带／物体带差的逐部件归因；原版同宽高比同相位实拍仍归他机／用户手动。
+
+## 第 73 轮（2026-11-30，菜单写码窗 M6——Logo 落屏消费刀；E-0297 增补注记六「Logo 落屏落码契约」消费；纯消费零新 job）
+
+- **任务**：主菜单 Logo 自早期版本起不绘制（`LOGO-EMIT-SKIP reason=band-basis-writer-pending`，理由已被第 60 节勘误作废）。证据 ID＝E-0297（增补注记六事实㉓–㉙、契约 1–12）；资产身份复用 E-0166①／E-0233①（`MainMenuLogo_V1→WarCraftIIILogo_exp.mdl→.mdx`）。证据契约（A–F）与验收（T1–T6）先于任何 `crates/` 改动写入任务记录 `.zcode/plans/menu-logo-consume-20261130.md`；T5 先红。零 REA job、零 War3.exe 启动／attach、零视觉判读。
+- **文件域事实**（产品解析器直读两档 Logo MDX，几何逐位相同）：MODL 界 W=0.22355／H=0.1115（＝契约 2）；单 geoset 4 顶点、UV 四角（v=0 在模型上沿）；层 alpha 轨 Birth 段 0→1 淡入、Stand 段恒 1、Death 段淡出；`filter_mode=2`（混合）⇒ 稳态全可见、静态 Stand 发射与稳态参考一致。
+- **落码**：`fdf/layout.rs::factor_or_content`（槽6/7 覆写：scale×因子为 0／NaN ⇒ 内容界）；`render/frameui.rs`（`LayoutSolver::size_fallback`＋`layout_px_rect_with_content`，仅指定帧顶替、其余帧逐位不变）；`menuflow/runtime.rs`（`LogoSprite.bounds`；发射＝原点取本帧布局矩形左下角，模型点 p → 像素 (c1+p.x·s, 距顶 H_px−(c0+p.y·s))；uv=[0,0,1,1]；结构化行 `LOGO-EMIT screen=2 frame-rect=[…] dst=[…]`）；`menuflow/assemble.rs`（填 bounds）。
+- **验收**：新套件 `menu_logo_e0297` 4/4（回退条件；主菜单验收向量＝矩形 {0.5285, 0.13, 0.64→0.6, 0.35355}＋四顶点像素 (17.91, 18.20ᵗ) (17.91, 129.70ᵗ) (241.46, 18.20ᵗ) (241.46, 129.70ᵗ)；战役屏 TOPRIGHT 第二样本；语料 MODL 界／顶点／UV／alpha 轨）；`game_client_menu` 新增 T5（`dst=[18,18,241,130]`）＋旧锚 `menu_logo_sprite_assembly_chain` 按契约改写；聚焦回归 36 套件 221/0；`cargo check --workspace --all-targets` EXIT=0；全量 `./war3rs.ps1 test` **EXIT=0，312 块 3157 passed／0 failed／0 ignored**（`gate-test-73a.log`）。
+- **窗口路径（T6）**：稳态帧（`--time-offset 3000`，离屏，两跑同哈希 `29301e02…`）结构化行 `frame-rect=[130,-40,354,72] dst=[18,18,241,130]`；相对改前稳态帧变化像素 16,706、全部在 x[31,221] y[20,127]（契约贴图覆盖框 x[29,227] y[20,129] 相容）、带外 0；背景格 MAD 7.86 不变。对参考裁剪：Logo 框均值亮度 136.8（参考）／160.7（改前）／131.4（改后）；全帧均 RGB (115.4,120.6,144.2)→(113.9,119.2,141.7)（参考 (111.0,116.4,138.8)：1.04×→1.02×）；bright 面占比 52.0%→50.1%（参考 46.4%）。框内结构与参考不对齐（6×8 格 MAD 29.5）——参考 16:9 下 UI 随分辨率拉伸（E-0297 未决 5），不可直接比。
+- **出包**：`package-milestone` run1 EXIT=1（对上一包失配，预期）→ run2 EXIT=0 REPRO match；本机包 `90861deac75f5a1a6160a4c2039dee06908b8a46d6b49d06961282db9bcfffec`（manifest `source-commit=a8cd68c2…`＋本刀）。**用户尚未目测本包。**
+- **未决**：Birth 淡入（0–500 ms）未建模（序列时间面）；战役屏 Logo 发射与 Title 屏徽标未接（未决 7）；`-loadfile` 隐藏未建模；参考 16:9 UI 拉伸规则（未决 5）；消费侧勘正候选第 3–5 条沿留；第 72 节天空带／物体带差沿留；E-0305 未决④、E-0166 未决⑦、第 70 节未决沿留。
+- 下一入口：用户目测本包（主菜单左上角 Logo）；取证窗候选＝天空带／物体带差的逐部件归因、参考 16:9 UI 拉伸规则。
