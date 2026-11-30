@@ -59,7 +59,7 @@
 - `cargo check --workspace --all-targets`：EXIT=0，触及文件零警告（36 条既有警告均在他人文件；`check-a.log`）。rustfmt：触及五文件 `--check` rc=0，新测试文件已格式化。
 - **首帧同口径读数**（第 54 节配方，`readout54.py` 逐字节未改；取帧封装＝M2 窗 `captureM2.sh` 改输出目录的自产副本 `capture.sh`；命令行 `--datadir … --dump-frame <前缀> --frames 5`，Intel Arc 130T／Vulkan，窗口 800×600）——只做确定性数值统计：
 
-| 读数 | 修前（HEAD `3c0748c8`，包 `c37e28a9…`） | 修后（同源＋本刀，工作包 `dc0a8189…`） |
+| 读数 | 修前（HEAD `3c0748c8`，包 `c37e28a9…`） | 修后（`3687539f` 包 `dc0a8189…`） |
 |---|---|---|
 | 首帧 sha256（5 跑） | `603dcd77…205f09e` 5/5 | `d32c4d8c…cc6f86` 5/5 |
 | 上带三格 luma601 | 166.0／170.4／139.4 | 165.9／169.7／139.0 |
@@ -70,12 +70,18 @@
   逐像素差（`framediff.py`，`framediff-pre1-post1.txt`）：11,878／480,000 像素（2.475%）变化，最大通道差 24、均 4.16；变暗 11,724、变亮 154；包围盒 x∈[159,517]、y∈[0,427]（3D 背景区），按钮列与右侧 UI 面零变化。**判读（只报数与方向）**：与「开 CULL 后单面件的背面三角形不再提交」相容（E-0303 增补事实 C：受影响件 gs0／1／2／3／4／5／10／11／16／17），未做原版同相位对拍。
 
 - **选项页（屏 3）首帧**（离屏驱动 `drive.py`：按本进程 PID＋类名 `Window Class` 定位窗、首次轮询到即移至 y=−30000〔矩形采样 3,956／3,697 次零在屏〕、同步投递鼠标消息点 OptionsButton(683,319)→`MOUSE-CLICK-FIRED case=0x4`→`SCREEN-SWITCHED 2→3`，`--dump-frame` 逐屏首帧）：纯黑像素 **440,461／480,000（91.76%）→ 8,341／480,000（1.74%）**；非黑像素均 RGB (14.1,14.7,48.0)→(121.4,126.4,151.0)。即屏域扩张后选项页画出三层背景。驱动坑两条：本机显示缩放 200%，DPI 不知情的驱动进程看到的客户域是 400×300，跨进程鼠标消息坐标被系统按 2 倍放大（实投 (342,160)→产品读 (684,320)）；`PostMessage` 投递不被处理，须用 `SendMessageTimeoutW`（`SMTO_BLOCK`）。
-- 预览包：`war3rs.ps1 package-milestone` 对修前包 run1 EXIT=1（哈希失配，预期）→ run2 EXIT=0 `REPRO result=match`。最终包（提交后重出）见收班节。
+- 预览包（`war3rs.ps1 package-milestone`）：修前基线 run1 EXIT=1（对旧包 `697a1ad7…` 失配，预期）→ run2 EXIT=0 `REPRO result=match`；本刀代码提交 `3687539f` 后 `crates/` 无在途改动出包，run1／run2 均 EXIT=0 `match`（二进制与提交前工作包逐字节同）——`dist/menu-preview/menu_preview.exe` sha256 `dc0a81890dd99e15319a075002b6e7361d424772b91cec7da1d5713d94839c5e`，manifest `source-commit=3687539f595669622935524e918866691b37a535`、`features=render, fontraster, win32`、`build-profile=release`。终包复核取帧（`final1..5`、`optfinal1`）：主菜单首帧 5/5 同 sha256 `d32c4d8c…cc6f86`、读数逐项同上表；选项页首帧纯黑 8,341／480,000（1.74%）。**用户尚未目测本包**。
 
 ## 登记
 
-（收班回填）
+- `docs/evidence/e0303.md`：第 70 轮增补节文末追加「消费注记（2026-11-30 菜单 M4 写码窗）」；开工复核勘误另成「勘误注记」（提交 `3c0748c8`）。
+- `docs/evidence/e0233.md`：文末追加「消费注记（2026-11-30 菜单 M4 写码窗）」；哈希指针随勘误同步。
+- `docs/EVIDENCE.md`：E-0303／E-0233 两行增补列 token（`evidence_index_format` 5/5）。`docs/TRACKS.md`：TR-RENDER 可写刀句、待取证①句、前沿①句与 TR-GLUE 前沿行⑤句。
+- `.zcode/plans/menu-parity-ledger.md`：第 71 节。`evidence/parsers/e0303_devstate_cull_ev_extract.py` v1.1 与摘要重生成（勘误）。
 
 ## 收班（提交／推送／清理）
 
-（收班回填）
+- 提交：`3c0748c8`（M3 证据勘误：探针 v1.1、摘要、三份证据档、M3 任务记录补记）→ `3687539f`（码＋测试＋本记录）→ 文档登记一笔（本记录补记哈希）；均推送。
+- 产物留存：预览包见 `dist/menu-preview/`（见上）；修前基线 exe 副本 `.local/menu-consume-devstate-20261130/pkg-pre-3c0748c8.exe`；读数记录 `readout/`（取帧 `.meta`／运行日志／`readout-pre.txt`、`readout-pre-vs-final.txt`、`framediff-pre1-post1.txt`、`optpage-black.txt` 与代表性帧 `pre1.s2`、`final1.s2`、`optpre1.s2/.s3`、`optfinal1.s2/.s3`）；验证日志与脚本副本（`capture.sh`／`drive.py`／`framediff.py`）。
+- 清理：`.local/menu-devstate-ev-20261130/corpus/`（勘误重跑时解出的两档 FDF，游戏资产不入库）与本窗冗余帧副本、exe 工作副本、blob／草稿脚本一并删除。
+- 下一窗入口：用户目测本包（主菜单与选项页）；原版同相位、同宽高比机械对拍（他机／用户手动）；取证窗候选＝E-0304 未决⑮⑯；对局实体路径的绕序与剔除面未取证（管线维持不剔除）。
