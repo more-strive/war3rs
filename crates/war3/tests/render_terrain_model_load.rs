@@ -22,8 +22,8 @@
 //! 5. ref 行组合纹理（`texDir\texFile.blp`）经 `FUN_6f6fe6d0` 命中＋字节数/内容
 //!    sha256。
 //!
-//! 边界声明：以上为装载链与装配体的数据面等价验证；cliff/水面带的放置·变换·
-//! 吸附·绘制未落（变换步矩阵原语不在库），不宣称原版带外观。
+//! 边界声明：以上为装载链与装配体的数据面等价验证；放置·变换·吸附·发射序由
+//! `render_terrain_cliff_band`（w44⑥，E-0300 增补八 E 节）验收；带不入呈现，不宣称原版带外观。
 
 mod common;
 
@@ -285,10 +285,15 @@ fn static_pins_anchors() {
     assert_eq!(REPLACEABLE_CLIFF, 0xb);
     assert_eq!(DEFAULT_BUCKET, 2);
     assert_eq!(ORIENTATION_TABLE_VA, 0x6fa58408);
-    // 方位表 16 项（探针「orient[i]」行：code/code2/a/c/dx/dy）。
+    // 方位表 16 项（探针「orient[i]」行：code/code2/F8/Fc/F10/F14；字段名=w44⑥ 对账补丁：
+    // place_x/place_y＝放置偏移 +8/+0xc，range_dx/range_dy＝条目范围偏移 +0x10/+0x14）。
     let table = ORIENTATION_TABLE
         .iter()
-        .map(|o| (o.code, o.mirror, o.field_08, o.field_0c, o.dx, o.dy))
+        .map(|o| {
+            (
+                o.code, o.mirror, o.place_x, o.place_y, o.range_dx, o.range_dy,
+            )
+        })
         .collect::<Vec<_>>();
     assert_eq!(
         table,
@@ -693,7 +698,9 @@ fn run_client(args: &[&str]) -> (i32, String) {
 }
 
 /// 对局入口审计行（BootyBay headless smoke）：SCENE-GEOSET 既有钉值保持＋
-/// SCENE-CLIFFMODEL 新行＝探针 BootyBay 钉值（requests/pool 行）。
+/// SCENE-CLIFFMODEL 新行＝探针 BootyBay 钉值（requests/pool 行）。w44⑥：行尾
+/// `band=blocked(transform-primitives)` 改为 `band=see-SCENE-CLIFFBAND`（放置·变换·吸附·
+/// 发射序已由 `render_terrain_cliff_band` 套件验收；数值钉值不变）。
 #[test]
 fn game_client_entry_audit_lines() {
     if !corpus_ready() || !install_ready() {
@@ -721,7 +728,7 @@ fn game_client_entry_audit_lines() {
     // w44② 既有钉值保持（本窗不改游程带数据面）。
     for needle in [
         "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 cells=192x96 p=64 rebuild=refs2,nonE4265",
-        "SCENE-CLIFFMODEL requests=cliff12,ramp2393 skips=complex166,orient28 issues=0 pool=78 loaded=78 failed=0 asm-ok=78 asm-fail=0 band=blocked(transform-primitives)",
+        "SCENE-CLIFFMODEL requests=cliff12,ramp2393 skips=complex166,orient28 issues=0 pool=78 loaded=78 failed=0 asm-ok=78 asm-fail=0 band=see-SCENE-CLIFFBAND",
         "PRESENTED",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");

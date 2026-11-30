@@ -175,6 +175,13 @@ pub mod terrain_model_load;
 // CliffModel 装配体：MDX 解析产物→节点三流/绘制组/纹理槽（FUN_6f749c10 asm w44e）
 // +纹理槽替换 FUN_6f748380（w44④）。
 pub mod terrain_cliff_model;
+// CliffModel 条目的放置・变换・吸附（E-0300 增补八 E 节 1–7 消费：矩阵原语 FUN_6f1ad5f0/
+// 6f1ab770/6f1ade60/6f1ad590/6f1ab630、放置体 FUN_6f742080/6f73f610、吸附 FUN_6f714650/
+// 6f714520/6f72c2f0、重放置 bit0 支；类型纹理 FUN_6f725bc0；w44⑥）。
+pub mod terrain_cliff_band;
+// cliff 带/阴影投影带的绘制形：设备调用边界上的发射序（FUN_6f736c20 cliff 纹理面/
+// FUN_6f737500 阴影投影节点段；不入呈现——设备层=注册表 CliffDevicePath；w44⑥）。
+pub mod terrain_cliff_draw;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

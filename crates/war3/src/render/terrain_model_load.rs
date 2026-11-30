@@ -16,8 +16,9 @@
 //! | 池与装载 | `FUN_6f748610`（asm e235ak）→查重 `FUN_6f749130`（w44b）→仲裁 `FUN_6f81ab30`（e235q）→扩展名探针 `FUN_6f819e50`（e235r）→装载头 `FUN_6f819a80`（e235f）＝[`crate::model::parse`] | [`ModelPool`]·[`extension_probe`] |
 //! | 纹理路径 | `FUN_6f6fe6d0`（e0252a）：去扩展名→".tga"/".blp"（表 @0x6fa53854）依次尝试 | [`resolve_texture_path`] |
 //!
-//! 静态表：方位表 @0x6fa58408（16×0x18 {code[4], 镜像串[4], int, int, dx, dy}）=
-//! [`ORIENTATION_TABLE`]（dx/dy=放置偏移，归带绘制面——见下「阻塞」）。
+//! 静态表：方位表 @0x6fa58408（16×0x18 {code[4], 镜像串[4], F8, Fc, F10, F14}）=
+//! [`ORIENTATION_TABLE`]（+8/+0xc＝放置偏移 F8/Fc、+0x10/+0x14＝条目范围偏移 F10/F14——
+//! 增补八 I-N-3；放置消费=`terrain_cliff_band`，w44⑥）。
 //!
 //! # 边界与阻塞（如实）
 //!
@@ -28,9 +29,9 @@
 //!   还原重开走 `FUN_6f81ad30` 文本解析——结构化拒 [`ModelLoadError::TextMdlUnsupported`]
 //!   （语料四档零 .mdl；cliff/斜坡全为二进制 .mdx）。探针==1 开档失败后的 `FUN_6f81aa60`
 //!   还原支不在库= [`ModelLoadError::ReopenPathUnsupported`]。
-//! - **cliff/水面带的放置·变换·吸附·绘制不落**：`FUN_6f742080`/`FUN_6f73f610` 尾调
-//!   `FUN_6f73e130`，其旋转换阵 `FUN_6f1ad590`／逐顶点变换 `FUN_6f1ab630`／平移写入
-//!   `FUN_6f1ade60`／`FUN_6f729040` 本体不在库（归下一取证班）。本层只到「请求名＋池内
+//! - **放置·变换·吸附·发射序不在本层**：w44④ 时阻塞于变换步矩阵原语
+//!   （`FUN_6f1ad590`／`6f1ab630`／`6f1ade60`／`6f729040`）本体不在库；增补八（w44⑤）闭合后
+//!   由 `terrain_cliff_band`／`terrain_cliff_draw`（w44⑥）消费。本层只到「请求名＋池内
 //!   解析产物」，不产放置几何。
 //! - 变体缓存槽=`(l1+1+(l2·3+l3)·3+tile·0x1c)·3+l0`=`3+3·l1+27·l2+9·l3+84·tile+l0`：
 //!   合法值域（相对层 0..2，钳制后）内各位权 3/9/27/84 互不重叠⇒单射；本层仍以槽
@@ -97,31 +98,42 @@ pub const TEXTURE_EXT_CANDIDATES: [&str; 2] = [".tga", ".blp"];
 /// `FUN_6f713700`/`FUN_6f712950` 的 `FUN_6f748380` 替换键（TEXS replaceable id 0xb）。
 pub const REPLACEABLE_CLIFF: u32 = 0xb;
 
-/// 方位表一项（@0x6fa58408，0x18 步：{code[4], 镜像串[4], int, int, dx, dy}）。
+/// 方位表一项（@0x6fa58408，0x18 步：{code[4], 镜像串[4], F8, Fc, F10, F14}）。
+///
+/// 字段语义（w44⑥ 对账补丁；出处=E-0300 增补八 I-N-3 与 asm：`FUN_6f742080` 读
+/// `[idx*0x18+0x6fa58410]`／`…414`＝放置偏移，`FUN_6f713700` 读 `…418`／`…41c`＝条目范围
+/// 偏移——w44④ 旧标注把两对对调，数值不变）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Orientation {
     /// 模式串（`FUN_6f733040` 线性匹配键）。
     pub code: [u8; 4],
     /// 'R'→'L' 镜像串（表 +4；本链未消费，随表钉值）。
     pub mirror: [u8; 4],
-    /// 表 +8 整数（语义未证，原样承载）。
-    pub field_08: i32,
-    /// 表 +0xc 整数（语义未证，原样承载）。
-    pub field_0c: i32,
-    /// 表 +0x10（放置偏移 dx：`[EDX*8+0x6fa58418]`）。
-    pub dx: i32,
-    /// 表 +0x14（放置偏移 dy：`[EDX*8+0x6fa5841c]`）。
-    pub dy: i32,
+    /// 表 +8＝F8 放置偏移 x（格）：`pos.x=f32(F8)×128.0+(Xf−98304.0)`（`FUN_6f742080`）。
+    pub place_x: i32,
+    /// 表 +0xc＝Fc 放置偏移 y（格）：`pos.y=f32(Fc)×128.0+(Yf−98304.0)`。
+    pub place_y: i32,
+    /// 表 +0x10＝F10 条目范围偏移 x：`条目+0xc=x+F10`（`FUN_6f713700`）。
+    pub range_dx: i32,
+    /// 表 +0x14＝F14 条目范围偏移 y：`条目+0x8=y+F14`。
+    pub range_dy: i32,
 }
 
-const fn or(code: &[u8; 4], mirror: &[u8; 4], a: i32, c: i32, dx: i32, dy: i32) -> Orientation {
+const fn or(
+    code: &[u8; 4],
+    mirror: &[u8; 4],
+    place_x: i32,
+    place_y: i32,
+    range_dx: i32,
+    range_dy: i32,
+) -> Orientation {
     Orientation {
         code: *code,
         mirror: *mirror,
-        field_08: a,
-        field_0c: c,
-        dx,
-        dy,
+        place_x,
+        place_y,
+        range_dx,
+        range_dy,
     }
 }
 
@@ -786,9 +798,13 @@ mod tests {
                 b"RHBA", b"BARH", b"ABHR", b"BHRA", b"ARHB", b"HBAR", b"RABH",
             ]
         );
-        assert_eq!(ORIENTATION_TABLE[0].dx, 1);
-        assert_eq!(ORIENTATION_TABLE[4].dy, -1);
-        assert_eq!(ORIENTATION_TABLE[1].field_08, -1);
+        assert_eq!(ORIENTATION_TABLE[0].range_dx, 1);
+        assert_eq!(ORIENTATION_TABLE[4].range_dy, -1);
+        assert_eq!(
+            ORIENTATION_TABLE[4].place_y, -1,
+            "放置偏移=+8/+0xc（增补八 I-N-3）"
+        );
+        assert_eq!(ORIENTATION_TABLE[1].place_x, -1);
     }
 
     /// FUN_6f733040/镜像/行串槽/拼名。

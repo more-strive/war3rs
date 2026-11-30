@@ -1,0 +1,221 @@
+# e0300-w44f-cliffband-probe v1（世界渲染 w44⑥·cliff 带／字母码路带放置·变换·吸附·发射流预期值机械生成）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准核对=OK）
+# dep e0300-w44d-model-probe.py sha256=8a919842d769a75cc14ba5913dec97f7c555d5a3fac74c0f2ca20bd09d43cc77
+# dep e0300-w44e-f32model.py sha256=fe842a401827439c0d8f0b358500c5873838d8f840ab26bb54f414ff997fcf02
+# dep e0300-w44e-zero.py sha256=3e878b2c3b0c445c484bbd3235d78986656cf52447e73a1f971e32512eb5756b
+# dep probe_e0130_mpq_effective.py sha256=d1068bbc032dba06f7e205ec4ab270f0bf63d709372fedf65a9a561d1c2d269f
+# dep probe_e0250e_cells.py sha256=6fd29bd95a2dcfcef791e6e5ff1718f47b15b8716bb8b8f6910c8fb8a59f86b9
+# dep e0300-w44f-cliffband-probe.py sha256=4180283c7a09df07e19b4c16f5da0ec76407637cf9e085eacca0834e9305985f
+
+== 常量与静态表（Game.dll 直读）==
+const π/180      @0x6fb6a66c bits=3c8efa35 f32=0.01745329238474369
+const −90.0      @0x6fa59560 bits=c2b40000 f32=-90.0
+const 128.0      @0x6fb6a6a4 bits=43000000 f32=128.0
+const 98304.0    @0x6fa59554 bits=47c00000 f32=98304.0
+const 6144.0     @0x6fa59548 bits=45c00000 f32=6144.0
+const 1/128      @0x6f952108 bits=3c000000 f32=0.0078125
+const K1         @0x6fa59558 bits=ba83126f f32=-0.0010000000474974513
+const K2         @0x6fa5952c bits=3f8020c5 f32=1.0010000467300415
+const 4.0        @0x6f9618b0 bits=40800000 f32=4.0
+const eps        @0x6f95a884 bits=34800000 f32=2.384185791015625e-07
+const thunk 乘数   @0x6f95d54c bits=c0000000 f32=-2.0
+const 量化偏置       @0x6fa5954c bits=47000000 f32=32768.0
+const 512.0      @0x6fb6a674 bits=44000000 f32=512.0
+const DAT_6fbede6c = 128.0f × (−2.0f) = -256.0 bits=c3800000
+const 角 = (π/180)×(−90.0) = -1.5707963705062866 bits=bfc90fdb
+z(层 0) = -256.0 bits=c3800000
+z(层 1) = -128.0 bits=c3000000
+z(层 2) = 0.0 bits=00000000
+z(层 3) = 128.0 bits=43000000
+z(层 4) = 256.0 bits=43800000
+z(层 5) = 384.0 bits=43c00000
+z(层 6) = 512.0 bits=44000000
+z(层 7) = 640.0 bits=44200000
+z(层 8) = 768.0 bits=44400000
+z(层 9) = 896.0 bits=44600000
+z(层10) = 1024.0 bits=44800000
+z(层11) = 1152.0 bits=44900000
+z(层12) = 1280.0 bits=44a00000
+z(层13) = 1408.0 bits=44b00000
+z(层14) = 1536.0 bits=44c00000
+z(层15) = 1664.0 bits=44d00000
+orient[ 0] code=HRAA F8=+0 Fc=+0 F10=+1 F14=+0
+orient[ 1] code=RHAA F8=-1 Fc=+0 F10=-1 F14=+0
+orient[ 2] code=AARH F8=+0 Fc=+0 F10=+1 F14=+0
+orient[ 3] code=AAHR F8=-1 Fc=+0 F10=-1 F14=+0
+orient[ 4] code=AHRA F8=+0 Fc=-1 F10=+0 F14=-1
+orient[ 5] code=ARHA F8=+0 Fc=+0 F10=+0 F14=+1
+orient[ 6] code=HAAR F8=+0 Fc=-1 F10=+0 F14=-1
+orient[ 7] code=RAAH F8=+0 Fc=+0 F10=+0 F14=+1
+orient[ 8] code=HRAB F8=+0 Fc=+0 F10=+1 F14=+0
+orient[ 9] code=RHBA F8=-1 Fc=+0 F10=-1 F14=+0
+orient[10] code=BARH F8=+0 Fc=+0 F10=+1 F14=+0
+orient[11] code=ABHR F8=-1 Fc=+0 F10=-1 F14=+0
+orient[12] code=BHRA F8=+0 Fc=-1 F10=+0 F14=-1
+orient[13] code=ARHB F8=+0 Fc=+0 F10=+0 F14=+1
+orient[14] code=HBAR F8=+0 Fc=-1 F10=+0 F14=-1
+orient[15] code=RABH F8=+0 Fc=+0 F10=+0 F14=+1
+s_type_table=[0, 0, 0, 2, 2, 0, 2, 2]
+default_color dword=0xffff0000（FUN_6f703460(c=2,t=3)：色表[2] 第 4 字节换 α 表[3]；通道命名未证）
+type_flags(0..15)=[17]
+
+== 自检 ==
+  [OK] Game.dll sha256==基准
+  [OK] 常量 π/180 位型=3c8efa35
+  [OK] 常量 −90.0 位型=c2b40000
+  [OK] 常量 128.0 位型=43000000
+  [OK] 常量 98304.0 位型=47c00000
+  [OK] 常量 6144.0 位型=45c00000
+  [OK] 常量 1/128 位型=3c000000
+  [OK] 常量 K1 位型=ba83126f
+  [OK] 常量 K2 位型=3f8020c5
+  [OK] 常量 4.0 位型=40800000
+  [OK] 常量 eps 位型=34800000
+  [OK] 常量 thunk 乘数 位型=c0000000
+  [OK] 常量 量化偏置 位型=47000000
+  [OK] 常量 512.0 位型=44000000
+  [OK] DAT_6fbede6c 位型=c3800000（−256.0）
+  [OK] 角位型=bfc90fdb
+  [OK] 方位表 16 码==w44d 探针 ORIENT
+  [OK] 方位表放置偏移 (F8,Fc)（I-N-3）
+  [OK] 'S' 三型查表==[0,0,0,2,2,0,2,2]
+  [OK] 缺省纯色桶色 dword=0xffff0000
+  [OK] 类型纹理旗标（类型号 0..15）恒 0x11
+  cliff 形锚 R=b33bbd2e bf800000 00000000 00000000 3f800000 b33bbd2e 00000000 00000000 00000000 00000000 3f7fffff 00000000 00000000 00000000 00000000 3f800000
+  [OK] cliff 形 R 位型==已登记 w44e 摘要 I-N-2 行
+  cliff 形锚 Mv=b33bbd2e bf800000 00000000 00000000 3f800000 b33bbd2e 00000000 00000000 00000000 00000000 3f7fffff 00000000 449a5000 c40dd000 00000000 3f800000
+  [OK] cliff 形 Mv 位型==已登记 w44e 摘要 I-N-2 行
+  cliff 形锚 Mn=b33bbd2e bf800000 00000000 00000000 3f800000 b33bbd2e 00000000 00000000 00000000 00000000 3f7fffff 00000000 00000000 00000000 00000000 3f800000
+  [OK] cliff 形 Mn 位型==已登记 w44e 摘要 I-N-2 行
+  [OK] cliff 形：Mv[12..14]==位置位型
+  矩形层号（域内）样例 rect(3,1,1,3) cap=15 → (0, 4)
+  [OK] FUN_6f726380 域内矩形==f32model.rect_min_layer（钳位仅在域外生效）
+  [OK] FUN_6f726380 域外格=None（asm 无钳位）；f32model 钳位形给有限值 (1,4)/(0,2)
+# CliffTypes.slk effective=War3x.mpq size=7573 sha256=200d75101bb0eaea4853d9f34df27c65e00513eb42af5fb11908dfd74eefa999 rows=36
+
+== (2)BootyBay.w3m ==
+map_archive=War3x.mpq w3e_size=131116 w3e_sha256=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d ver=11 letter=L flag=0 dims=193x97 origin=(-12544.0, -6400.0)
+normals nonzero=18145 zero_border=576 total=18721 interior_dx_or_dy_not_256=0
+  [OK] (2)BootyBay.w3m 装载形态不变量：内部角 dx≡dy≡256（法线无退化）
+requests cliff=12 ramp=2393 skips={'bit3': 0, 'complex': 166, 'no_model': 0, 'orient': 28, 'ramp_gate': 0, 'ref_miss': 0}
+request_sha256=cae67181a762a2c0d6fbe8d6273c3a3830cd90570c5ee401fbfd9c18ef1e3e8e
+  [OK] (2)BootyBay.w3m 请求序 sha256==已登记 w44d 摘要钉值
+type_texture[1]=R:ReplaceableTextures\Cliff\Cliff1.blp flags=0x00000011
+entries hl=12 letter=2393 nodes=2405 vertices=51275 model_failed=0 unplaced=0 range_oob=0
+blocks_with_entries=442
+place min_layer_hist hl={3: 4, 4: 4, 5: 4} letter={1: 13, 2: 1033, 3: 150, 4: 805, 5: 106, 6: 285, 7: 1} hl_orient_hist={4: 6, 6: 2, 14: 4}
+snap near=11598 written=18682 gate_miss=0 oob=0 boundary_payload=190
+replace_flag0_mismatch=0
+  [OK] (2)BootyBay.w3m 旗=0 重放置：位置与首次逐位相同、法线不动
+  [OK] (2)BootyBay.w3m 吸附越界顶点数=0（FUN_6f714650 对格键 −1 无防护支不触发）
+  [OK] (2)BootyBay.w3m 条目全部放置（无方位不中／矩形越界）
+  [OK] (2)BootyBay.w3m 模型全部装载且零装配旗
+geom_post_lines=56527 geom_post_sha256=2a22af8ae9d6aa5a11f12ddb69c98d18adaef9572718192075bc95aa02051fe8
+geom_final_lines=56527 geom_final_sha256=0e35b22a72cca6512f714dfd2947820869fafbec753cdd4039ebf6c86f450b1c
+plan ops=19682 binds=2405 emits=2405 draws=2405 ends=2405 plan_lines=19683 plan_sha256=1fb18385d53f5c9de5b5c941c155b53db294e428fcca337eb500a7c0cf074804
+shadow nodes=2405 draws=2405 shadow_lines=8542 shadow_sha256=c9471b0cab52c7cd267e70edacdf7badf017d691548ccac14277bf0f03df384f
+first final lines:
+  B 10 1
+  E 0 letter 43 7 - 1 Doodads\Terrain\Cliffs\CliffsCACC1.mdl
+  T 0 23 c5dc0000 c5ac0000 43800000 bfc90fdb
+  S 0 0 c5d90b6e c5a93381 439a22fb 3f3a42c0 3f194866 3eab6ef7 0
+  S 0 1 c5d80000 c5aa0000 43888000 3f2d1809 3f2e774f 3e8f5579 0
+  S 0 2 c5d80000 c5a80000 43800000 00000000 00000000 3f800000 0
+  S 0 3 c5da0000 c5a80000 43888000 3f090e25 3f42e87d 3ebb37c9 0
+  S 0 4 c5d90b6e c5a93381 439a22fb 3f3a42c0 3f194866 3eab6ef7 0
+  S 0 5 c5da0000 c5a80000 43888000 3f090e25 3f42e87d 3ebb37c9 0
+  S 0 6 c5da0000 c5a80000 43c00000 3f58ddb5 3f0657b7 3dab0b10 0
+  S 0 7 c5d93abc c5a98cc7 43c78b84 3f37dd24 3f2ece45 3e09003e 0
+  S 0 8 c5d80000 c5aa0000 43888000 3f2d1809 3f2e774f 3e8f5579 0
+first hl entry lines (orient F8=+0 Fc=-1 F10=+0 F14=-1):
+  E 532 hl 57 35 4 1 Doodads\Terrain\CliffTrans\CliffTransAHLA0.mdl
+  T 0 29 c5a40000 c5000000 43000000 bfc90fdb
+  S 0 0 c5a27ff5 c4f882b9 431f756a beb0841f be03c46d 3f6e0956 1
+  S 0 1 c5a40000 c5000000 42ff8000 bd53b774 00000000 3f7fa866 1
+  S 0 2 c5a00000 c5000000 430d4000 bd523fee 3e64be71 3f792f53 1
+
+== (4)LostTemple.w3m ==
+map_archive=War3x.mpq w3e_size=181524 w3e_sha256=c0bf29380aac3962add36d531f16d7fe5596bf411828fd193099921729fe71b4 ver=11 letter=L flag=1 dims=161x161 origin=(-9984.0, -10496.0)
+normals nonzero=25281 zero_border=640 total=25921 interior_dx_or_dy_not_256=0
+  [OK] (4)LostTemple.w3m 装载形态不变量：内部角 dx≡dy≡256（法线无退化）
+requests cliff=28 ramp=3154 skips={'bit3': 0, 'complex': 444, 'no_model': 0, 'orient': 88, 'ramp_gate': 0, 'ref_miss': 0}
+request_sha256=3cc1511a69787570f2906453b8fa4a571f6fcbc7e6f27fb15462b6b20f2d474b
+  [OK] (4)LostTemple.w3m 请求序 sha256==已登记 w44d 摘要钉值
+type_texture[1]=R:ReplaceableTextures\Cliff\Cliff1.blp flags=0x00000011
+entries hl=28 letter=3154 nodes=3182 vertices=64702 model_failed=0 unplaced=0 range_oob=0
+blocks_with_entries=586
+place min_layer_hist hl={1: 8, 2: 12, 3: 8} letter={0: 872, 1: 651, 2: 1171, 3: 370, 4: 90} hl_orient_hist={1: 6, 3: 1, 4: 8, 6: 3, 11: 5, 14: 5}
+snap near=15113 written=46743 gate_miss=0 oob=0 boundary_payload=247
+replace_flag0_mismatch=0
+  [OK] (4)LostTemple.w3m 旗=0 重放置：位置与首次逐位相同、法线不动
+  [OK] (4)LostTemple.w3m 吸附越界顶点数=0（FUN_6f714650 对格键 −1 无防护支不触发）
+  [OK] (4)LostTemple.w3m 条目全部放置（无方位不中／矩形越界）
+  [OK] (4)LostTemple.w3m 模型全部装载且零装配旗
+geom_post_lines=71652 geom_post_sha256=af39b4928ce3079c2513df3077975f419a9a4793670a1d36c4946bfa4f961faf
+geom_final_lines=71652 geom_final_sha256=4dbe3120196e8f9052be07c9d819f1aa316acb45542d88d1daa013395be18ae8
+plan ops=26042 binds=3182 emits=3182 draws=3182 ends=3182 plan_lines=26043 plan_sha256=3d4667a38a91f157a5bf410d676fe6c4b93fc103cb4db9c53fd245eac1c6fa87
+shadow nodes=3182 draws=3182 shadow_lines=11305 shadow_sha256=f8df5d0b3aa877d7f8ce16cb650914b129c09e258373f3096373ce889d551edf
+first final lines:
+  B 6 0
+  E 0 letter 25 0 - 1 Doodads\Terrain\Cliffs\CliffsABBA0.mdl
+  T 0 16 c5d40000 c6240000 c3000000 bfc90fdb
+  S 0 0 c5d3147f c622de66 c2ca5007 bf4154b9 bd006ff4 3f279d6e 0
+  S 0 1 c5d20000 c6220000 c2de0000 bf39ede1 3ef70ef6 3efaa758 0
+  S 0 2 c5d40000 c6220000 c3000000 00000000 00000000 3f800000 0
+  S 0 3 c5d40000 c6240000 c3000000 ? ? ? 0
+  S 0 4 c5d20000 c6240000 c2de0000 bf28489d becd1958 3f2366e7 0
+  S 0 5 c5d3147f c622de66 c2ca5007 bf4154b9 bd006ff4 3f279d6e 0
+  S 0 6 c5d20000 c6240000 c2de0000 bf28489d becd1958 3f2366e7 0
+  S 0 7 c5d17800 c6240000 c1900004 bf49f773 beb6a63a 3f00155c 0
+  S 0 8 c5d23d5b c622d50c c132c088 bf32821f 3e164b68 3f339b98 0
+first hl entry lines (orient F8=-1 Fc=+0 F10=-1 F14=+0):
+  E 347 hl 63 22 1 1 Doodads\Terrain\CliffTrans\CliffTransLHAA0.mdl
+  T 0 29 c5000000 c5f00000 00000000 bfc90fdb
+  S 0 0 c4f9069a c5ee0cd2 439a5efc be48151b bea4dfad 3f6d2545 1
+  S 0 1 c5000000 c5ec0000 438a6000 3d639f8e bc6f9a7b 3f7f93b6 1
+  S 0 2 c5000000 c5f00000 43888000 be85abcc 3c9a6be5 3f771308 1
+
+== DotA v6.83d.w3x ==
+map_archive=file:DotA v6.83d.w3x w3e_size=116568 w3e_sha256=bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7 ver=11 letter=C flag=1 dims=129x129 origin=(-8192.0, -8192.0)
+normals nonzero=16129 zero_border=512 total=16641 interior_dx_or_dy_not_256=0
+  [OK] DotA v6.83d.w3x 装载形态不变量：内部角 dx≡dy≡256（法线无退化）
+requests cliff=39 ramp=2153 skips={'bit3': 0, 'complex': 388, 'no_model': 0, 'orient': 123, 'ramp_gate': 0, 'ref_miss': 0}
+request_sha256=6f4a76b12ed1ced6a62d8b8c744516bce6cdd0934be051c65126a487ccbe0121
+  [OK] DotA v6.83d.w3x 请求序 sha256==已登记 w44d 摘要钉值
+type_texture[0]=R:ReplaceableTextures\Cliff\Cliff1.blp flags=0x00000011
+type_texture[1]=R:ReplaceableTextures\Cliff\Cliff0.blp flags=0x00000011
+entries hl=39 letter=2153 nodes=2192 vertices=46490 model_failed=0 unplaced=0 range_oob=0
+blocks_with_entries=378
+place min_layer_hist hl={8: 13, 9: 24, 10: 2} letter={8: 519, 9: 566, 10: 807, 11: 251, 12: 10} hl_orient_hist={1: 9, 3: 1, 4: 9, 6: 1, 11: 10, 14: 9}
+snap near=10614 written=882 gate_miss=0 oob=0 boundary_payload=957
+replace_flag0_mismatch=0
+  [OK] DotA v6.83d.w3x 旗=0 重放置：位置与首次逐位相同、法线不动
+  [OK] DotA v6.83d.w3x 吸附越界顶点数=0（FUN_6f714650 对格键 −1 无防护支不触发）
+  [OK] DotA v6.83d.w3x 条目全部放置（无方位不中／矩形越界）
+  [OK] DotA v6.83d.w3x 模型全部装载且零装配旗
+geom_post_lines=51252 geom_post_sha256=bdee0662086e0283e1dd2710adbb8cf80933fe4e4574c630b714e0ca6a06fa6c
+geom_final_lines=51252 geom_final_sha256=74d2dd7eea169c843b3c47069c531fa9a360502cc16a157fdcab6704e3cb7e03
+plan ops=17914 binds=2192 emits=2192 draws=2192 ends=2192 plan_lines=17915 plan_sha256=fac25e84d202fc49c05610691e852a7500b2ace9008166e12ae36c8c2be19d92
+shadow nodes=2192 draws=2192 shadow_lines=7711 shadow_sha256=e43f0966936ab2fc6d09cede48077c10ed982362a96e6503cee1360e926e5ad6
+first final lines:
+  B 0 0
+  E 0 letter 0 0 - 0 Doodads\Terrain\Cliffs\CliffsABAA0.mdl
+  T 0 20 c6000000 c6000000 44800000 bfc90fdb
+  S 0 0 c5fc0000 c5fc0000 44900000 00000000 00000000 3f800000 0
+  S 0 1 c5fd7800 c5fc0000 448dc000 bf382c2c be8a82e7 3f23c4c0 0
+  S 0 2 c5fd0c85 c5fcbc06 448e6571 bf26ea10 bf093027 3f095043 0
+  S 0 3 c5fc0000 c5fd7800 448dc000 beff6ea5 bf3e73f7 3ee39da0 0
+  S 0 4 c5fd0c85 c5fcbc06 448e6571 bf26ea10 bf093027 3f095043 0
+  S 0 5 c5fd7800 c5fc0000 448dc000 bf382c2c be8a82e7 3f23c4c0 0
+  S 0 6 c5fe0000 c5fc0000 44822000 bf26f4e0 becf55dd 3f240e6a 0
+  S 0 7 c5fd6446 c5fcd619 44824610 bf15a34d bf1c74c9 3f089fa4 0
+  S 0 8 c5fc0000 c5fd7800 448dc000 beff6ea5 bf3e73f7 3ee39da0 0
+first hl entry lines (orient F8=+0 Fc=-1 F10=+0 F14=-1):
+  E 22 hl 43 3 4 1 Doodads\Terrain\CliffTrans\CliffTransAHLA0.mdl
+  T 0 29 c5280000 c5f80000 44400000 bfc90fdb
+  S 0 0 c524ffeb c5f620ae 4446df9f beb0841f be03c46d 3f6e0956 0
+  S 0 1 c5280000 c5f80000 44400000 00000000 00000000 3f800000 0
+  S 0 2 c5200000 c5f80000 44400000 00000000 3e785b43 3f785b43 0
+
+-- 自检汇总：45 项，不过 0 项
+# probe_output_sha256=10a7fb03678cf8b62e2e9d33fb5fc58c3955518c5b82dc24e8b579b6121b785d

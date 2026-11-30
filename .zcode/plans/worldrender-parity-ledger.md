@@ -1034,6 +1034,46 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **未决**（增补八 F 节）：待桥项（新体 Ghidra 伪码／asm／xrefs 复采）；裙边体 `FUN_6f736d50`
   与阴影贴图子系统＝下一取证班；称谓勘正裁定；`FUN_6f732f20` 语义。
 
+### w44 第⑥轮（2026-11-30）＝消费刀：放置·变换·吸附·发射序落码（E-0300 增补八 E 节；纯消费零新 job）
+
+- **目标**：任务书「落码范围（只认 E 节 1–8）」——格记录解码→世界→格→条目生成（w44④ 拼名／变体探测
+  先对账）→放置原语→变换→吸附→重放置前三段→绘制形；接 game_client 对局入口；注册表销案。开工基点
+  HEAD=`d85ceec7`、提交基点 `af3246b7`（对局线 B4 推进 main，文件面与本刀不相交）；零 REA job、零 War3.exe 启动。
+- **查库复核**：增补八 A／B 节全部函数体 asm 逐体回读。在库旧件对账两条**不复用**——`render/world_coords.rs`
+  （E-0268 面④：floor 取整／返记录下标非格键／缺行界）与 `render/terrain_blend.rs`（`corner_normal_family`
+  加法结合序≠asm、NaN 语义相反）；`terrain_geoset::cliff_node_uv` 复用（阴影投影节点 UV 来源）；「仍缺④」
+  门与取值体＝w44② 在库落码件，复用。
+- **对账（步 3）**：w44④ 拼名／变体探测／缓存槽／方位匹配／占位替换与增补八 asm 一致；**方位表字段语义
+  两对对调**（放置偏移＝+8／+0xc，条目范围偏移＝+0x10／+0x14）→`terrain_model_load.rs` 对账直接补丁；
+  类型纹理 `FUN_6f725bc0`（旗标 `(类型号&~0x2e)|0x11`＝`FUN_6f6fe6d0` 旗标指针值，E-0252 事实③）本窗落码。
+- **落码**：`render/terrain_cliff_band.rs`（新；A 节矩阵原语＋E 节 1–7＋类型纹理＋带编排＋几何规范串）、
+  `render/terrain_cliff_draw.rs`（新；E 节 8：设备调用边界上的发射序——cliff 纹理面 `FUN_6f736c20`
+  未上传支＋阴影投影 `FUN_6f737500` 节点段，阴影纹理对象与块级 quad＝结构化占位）、`terrain_geoset.rs`
+  注册表 12→15（销 `CliffBand`／`WaterBand`，新登 `CliffSkirt`／`ShadowProjection`／`CliffReplacePost`／
+  `CliffDevicePath`／`CliffTypeTexture`）、`render/mod.rs` 两条声明（CRLF 保持）、game_client 入口
+  `SCENE-CLIFFBAND` 审计行（`SCENE-CLIFFMODEL` 行尾改指向新行，数值钉值不变）。称谓按 E 节「H/L 码路／
+  字母码路」，模块文档列旧称谓对照。带**不入呈现**。
+- **验收**（预期值＝探针 `evidence/parsers/e0300-w44f-cliffband-probe.py` 机械生成，双跑 ALL-MATCH；自检
+  对合已登记 w44d 请求序哈希与 w44e R／Mv／Mn 位型锚）：新套件 `render_terrain_cliff_band` **8/8**——
+  三图四份规范串 sha256（变换后／吸附后几何、cliff 纹理面发射序、阴影投影节点段）、全部计数、首个
+  H/L 码路条目 Rust＝探针；旗=0 重放置后几何逐位不变；Booty Bay 入口行整行＝探针钉值。四份哈希在
+  Rust 首次编译通过时即位级吻合。
+- **继承未决的消费侧落定**：边界角法线载荷（E-0298 六期 T 沿留）——近角吸附顶点取到它时三图命中
+  190／247／957，吸附法线真实取值取决于该未决项（z 回写不受影响）；本层照 IEEE 算但不钉（逐顶点
+  Pending 标记＋`BandIssue::BoundaryPayload`，规范串法线位打 `?`）。
+- **勘正候选 8 条**（e0300.md 消费注记七；归各档归属窗）：矩形层号扫描无钳位（A 节文字与 w44e 手写模型
+  的 `min(c,w)/min(r,h)` 不成立，I-Q 未覆盖该体）；E 节步 8「统计桶 −1」应为 cliff 桶 0／阴影桶 2＋
+  转发参 −1；`FUN_6f714650` 对格键 −1 无防护；bit2 附加层加成体地址 `6f726660`；「仍缺⑦」可收窄为
+  旗标位命名；`terrain_blend.rs` 结合序与 NaN 语义；`world_coords.rs` 取整／格键／f64 混算；方位表
+  字段旧标注。
+- **坑**：①长文件一次写到底两次出现尾部残片（模块后半、测试后半）——改分块写（Write 前半＋Edit 追加
+  后半），以编译器为准核对；②同一批并行调用里「改文件」与「编译／读文件」并行会读到旧内容——有依赖
+  的调用必须串行；③手算样例三连错（格键掩码 18 位、合成网格角点数与格数、矩形含行＝H）——自检红先核
+  自己的钉值，实现无误时不动实现；④`near_corner_gate` 首版漏 NaN（`comiss+ja` 无序亦跳），语料无
+  NaN 位置故三图读数不暴露，由单测拦下。
+- **验证**：主目录聚焦口径全绿（新套件 8/8、同域 8 套件、库内 `terrain_` 55/0、`cargo check --workspace
+  --all-targets` EXIT=0）；**全量门（隔离树：提交基点 HEAD `af3246b7`＋仅本窗 16 件叠加，testdata 为 Junction）`war3rs.ps1 test` EXIT=0、310 块 3147 passed／0 failed／0 ignored、零 LNK1104、零 SKIP_ENV**（基线 309 块 3133＋本窗新套件 8＋库内新单测 6；开工基点 d85ceec7 上同 16 件一读＝309 块 3129／0／0）；`war3rs.ps1 build` EXIT=0。日志与基准声明在任务记录 `.zcode/plans/worldrender-cliffband-draw-20261130.md`。
+
 ## 补记（2026-11-29，E-0305 落码连带：w41 三图帧哈希钉重钉；菜单窗代录，零 job 零 War3.exe）
 
 - `render_terrain_geoset_source::three_maps_source_truth_chain_oracle` 的 `W41_FRAME_HASHES` 随 BLP JPEG 路四分量分量序修正（E-0305，E-0235 刀4 读法勘误）重钉：`621ad552…`／`7b2bc8f7…`／`33b7bc06…` → `b249cb14…`／`17fd8e4e…`／`a18ee1b3…`。单变量归因已验（仅换回旧映射件 ⇒ 旧钉值三图全数复现；GPU==CPU oracle 两口径都成立——变的是贴图载荷，不是光栅面）。本档此前「w41 三图帧哈希钉值保持」的记载对当时为真，旧钉值自此失效；详 `docs/evidence/e0300.md` 消费注记补记。

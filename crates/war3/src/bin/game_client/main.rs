@@ -107,6 +107,12 @@ use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable
 use war3::render::frame3d::WorldModels;
 use war3::render::game_frame::TerrainFace;
 use war3::render::terrain_art::TerrainTextureAssembly;
+use war3::render::terrain_cliff_band::{
+    build_cliff_band_observed, entry_geom_lines, geom_text, geom_text_from, CliffBandCtx, GeomStage,
+};
+use war3::render::terrain_cliff_draw::{
+    cliff_face_plan, plan_counts, plan_text, shadow_projection_plan, DrawPass,
+};
 use war3::render::terrain_cliff_model::assemble;
 use war3::render::terrain_cliff_types::CliffTypesTable;
 use war3::render::terrain_geoset::{
@@ -1197,7 +1203,7 @@ struct CliffModelAudit {
 impl CliffModelAudit {
     fn line(&self) -> String {
         format!(
-            "requests=cliff{},ramp{} skips=complex{},orient{} issues={} pool={} loaded={} failed={} asm-ok={} asm-fail={} band=blocked(transform-primitives)",
+            "requests=cliff{},ramp{} skips=complex{},orient{} issues={} pool={} loaded={} failed={} asm-ok={} asm-fail={} band=see-SCENE-CLIFFBAND",
             self.cliff,
             self.ramp,
             self.complex,
@@ -1217,9 +1223,8 @@ impl CliffModelAudit {
 /// 装载链=格枚举 `FUN_6f715ff0`→cliff 放置拼名 `FUN_6f713700`/斜坡拼名
 /// `FUN_6f725990`→变体探测 `FUN_6f726570`→池 `FUN_6f748610`→仲裁 `FUN_6f81ab30`
 /// （`.mdl`→`.mdx`）→装载头 `FUN_6f819a80`（=`model::parse`）；装配=`FUN_6f749c10`。
-/// **不产带几何**：放置·变换·吸附·绘制所依赖的变换步矩阵原语（`FUN_6f1ad590`/
-/// `6f1ab630`/`6f1ade60`/`6f729040`）不在库——`GEOSET_UNSUPPORTED::CliffBand`/
-/// `WaterBand` 沿留，本审计行不入呈现。声明输入同 Geoset 面（layer_cap=15）。
+/// 本审计行本身不产带几何；放置·变换·吸附·发射序自 w44⑥ 起由 `build_cliff_band_audit`
+/// （`SCENE-CLIFFBAND` 行）承载（E-0300 增补八 E 节）。声明输入同 Geoset 面（layer_cap=15）。
 fn build_cliff_model_audit(
     terrain: &TerrainFace,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
@@ -1270,6 +1275,115 @@ fn build_cliff_model_audit(
     }
     audit.loaded = audit.pool - audit.failed;
     Ok(audit)
+}
+
+/// cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300 增补八
+/// E 节 1–8 纯消费）。
+///
+/// 条目生成（装载链同上）→放置（`FUN_6f742080`／`6f73f610`，旗=1）→变换（`FUN_6f73e130`）
+/// →吸附（`FUN_6f714650`）→类型纹理（`FUN_6f725bc0`／`6f748380`）→发射序（`FUN_6f736c20`
+/// cliff 纹理面／`FUN_6f737500` 阴影投影节点段）。规范串 sha256 取前 8 位；预期值=探针
+/// `evidence/parsers/e0300-w44f-cliffband-probe.py`（三图双跑 ALL-MATCH）。**不入呈现**：
+/// 设备层原语内部、裙边体、阴影贴图子系统、重放置后处理四体=结构化 Unsupported
+/// （注册表 `CliffSkirt`／`ShadowProjection`／`CliffReplacePost`／`CliffDevicePath`／
+/// `CliffTypeTexture`）。`pending`=近角吸附法线取到边界角占位载荷的顶点数（继承未决：
+/// E-0298 六期 T 边界支）。声明输入同 Geoset 面（layer_cap=15）。
+fn build_cliff_band_audit(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<String, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = CliffTypesTable::parse(&cslk).map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
+    let width = data.width as usize;
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    // 角点法线载荷（rec+0x10；装载尾部刷新环 FUN_6f73cd30，边界角=零初值占位）。
+    let normals = war3::render::terrain_normal::loadtail_normal_pass(
+        &records,
+        width,
+        data.height as usize,
+        LAYER_CAP_DECLARED,
+    );
+    let ctx = CliffBandCtx::new(
+        &records,
+        &normals,
+        data.width,
+        data.height,
+        origin,
+        u32::from(LAYER_CAP_DECLARED),
+    )
+    .map_err(|e| format!("cliff band ctx：{e}"))?;
+    let (scan, pool, _cache) = load_terrain_models(
+        &records,
+        data.width,
+        data.height,
+        &refs,
+        LAYER_CAP_DECLARED,
+        read,
+    );
+    // 变换后、吸附前的逐条目快照（观察器）——与吸附后、发射序共三份规范串入哈希。
+    let mut per_entry: Vec<Vec<String>> = Vec::new();
+    let band = build_cliff_band_observed(
+        &ctx,
+        &scan,
+        &pool,
+        &refs,
+        read,
+        |ei, entry| per_entry.push(entry_geom_lines(entry, ei, GeomStage::PostTransform)),
+    );
+    let sha8 = |text: &str| {
+        use war3::loader::installroot::Sha256;
+        let mut h = Sha256::new();
+        h.update(text.as_bytes());
+        h.finalize()
+            .iter()
+            .take(4)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    };
+    let face = cliff_face_plan(&band);
+    let face_counts = plan_counts(&face);
+    let shadow = shadow_projection_plan(&band);
+    let shadow_counts = plan_counts(&shadow);
+    let st = &band.stats;
+    Ok(format!(
+        "blocks={} entries=hl{},letter{} nodes={} vertices={} snap=near{},write{},gate{},oob{},pending{} \
+         type-tex=R{},D{} face=ops{},binds{},emits{},draws{} shadow=nodes{},draws{} geom-post={} geom={} \
+         face-sha={} shadow-sha={} presented=no",
+        st.blocks_with_entries,
+        st.hl,
+        st.letter,
+        st.nodes,
+        st.vertices,
+        st.near,
+        st.written,
+        st.gate_miss,
+        st.out_of_range,
+        st.boundary_payload,
+        st.type_resolved,
+        st.type_defaulted,
+        face_counts.ops,
+        face_counts.binds,
+        face_counts.emits,
+        face_counts.draws,
+        shadow_counts.emits,
+        shadow_counts.draws,
+        sha8(&geom_text_from(&band, &per_entry)),
+        sha8(&geom_text(&band, GeomStage::Final)),
+        sha8(&plan_text(&face, DrawPass::CliffFace)),
+        sha8(&plan_text(&shadow, DrawPass::ShadowProjection)),
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -2401,8 +2515,7 @@ fn real_main() -> i32 {
     };
     // 2.5d cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/
     //     六 Q/七 T×E-0235 对账消费）：只到「请求名＋池内解析产物＋模型对象侧契约」；
-    //     放置·变换·吸附·绘制=变换步矩阵原语不在库（注册表 CliffBand/WaterBand
-    //     沿留），不产带几何、不入呈现。
+    //     放置·变换·吸附·发射序自 w44⑥ 起由 2.5e（SCENE-CLIFFBAND 行）承载。
     {
         let mut flow = match AssetFlow::open(
             &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
@@ -2426,6 +2539,34 @@ fn real_main() -> i32 {
         match outcome {
             Ok(line) => println!("SCENE-CLIFFMODEL {line}"),
             Err(reason) => println!("SCENE-CLIFFMODEL-UNRESOLVED reason={reason}"),
+        }
+    }
+    // 2.5e cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300
+    //     增补八 E 节 1–8）：条目→放置→变换→吸附→类型纹理→设备调用边界上的发射序。
+    //     不入呈现——设备层原语内部、裙边体、阴影贴图子系统、重放置后处理四体=
+    //     结构化 Unsupported（注册表 CliffSkirt／ShadowProjection／CliffReplacePost／
+    //     CliffDevicePath／CliffTypeTexture）。
+    {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                eprintln!("cliff band asset-flow open failed: {e}");
+                None
+            }
+        };
+        let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            (Some(t), Some(flow)) => build_cliff_band_audit(t, &mut |p| flow.read_asset(p)),
+            (None, _) => Err("no-terrain-face".to_string()),
+            (_, None) => Err("no-asset-flow".to_string()),
+        };
+        match outcome {
+            Ok(line) => println!("SCENE-CLIFFBAND {line}"),
+            Err(reason) => println!("SCENE-CLIFFBAND-UNRESOLVED reason={reason}"),
         }
     }
     // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
