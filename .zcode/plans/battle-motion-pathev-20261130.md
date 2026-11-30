@@ -136,4 +136,21 @@
 
 ## 10. 收班
 
-（提交与推送后回填）
+- **提交**：主体 `c45b49c4`（`window_stage.py commit` 临时 index；9 文件＝`docs/evidence/e0250.md`、`docs/EVIDENCE.md`
+  〔HEAD blob＋仅本窗 token，LF〕、`docs/TRACKS.md`〔HEAD blob＋仅本窗七处，LF〕、对局台账 R39、任务记录、两探针、两产物）。
+  `git show --stat` 回读＝9 files changed、12629 insertions／5 deletions；四份文档 blob 收班自查 CR 计数前后均 0。
+  推送 `e397284c..c45b49c4`，`origin/main`＝本地 HEAD。收班节补记提交＝本节（哈希见 git log）。
+- **清理**：`.local/b5-motion-pathev-20261130/`（103 件草稿：转录 dump、`x_*` 探索脚本、执行台试跑输出、blob 与提交消息文件、
+  增补六分部草稿）已整目录删除——全部可由入库探针再生；正式件全在 `evidence/`。
+- **工作树复核**：`git status --porcelain` 余项＝他窗在途（`docs/evidence/e0233.md`／`e0300.md`／`e0303.md`／`e0304.md`、
+  派工档与他窗 plans／parsers／summaries），本窗零残留。
+- **项目记忆**：新增 `war3rs-b5-motion-pathev-r39-20261130.md`（指针行加进 `INDEX-battle.md`「运动与寻路」最前，计数 11→12）；
+  `war3rs-unicorn-exec-channel.md` 追加第⑩组（真句柄对／独立模型对拍／台内寻路层退化态／转义折叠坑）；
+  `war3rs-zero-bridge-probe-lessons.md` 追加第 12 条（调用图闭包的函数起点规则）；`MEMORY.md` 两条钩子与轨道路由计数同步。
+- **给用户的结论**（可落码／仍阻塞）：可落码＝C18 单位行走每帧步进（数值对拍通过）、C19 三场景真字节向量、C20 位置读穿单一源、
+  C21 单位行走不挂再施加、C22 钳制后写回；仍阻塞＝逐位相等（acos／cos／sin 位级模型）、航点切换帧与路径层逐句（需地图装载态）、
+  多成员簇、记录旗 0x200000 支、放置链单位支与足迹数据、doo 同链、问题④四项。
+- **下一窗入口**：对局运动线下一刀=写码窗，消费 C18..C21（C22 随同）；开工先读 e0250.md 增补六与
+  `evidence/summaries/e0250h-walk-emu.txt`。再取证窗=路径层〔地图装载态：查询对象 B 路径上下文、移动类型调度表初始化、
+  `[P+0x90]` 来源、带真实标签的 wpm 格〕＋三角三原语位级＋放置链单位支。待各归属窗复核：E-0261 勘正候选 24／25／26、
+  E-0257／E-0259 勘正候选 27。待桥项（非阻塞）＝本窗转录各体的 Ghidra 伪码与 xrefs。
