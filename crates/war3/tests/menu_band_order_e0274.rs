@@ -7,7 +7,8 @@
 //! - **逐趟带带内序**（`evidence/summaries/e0274-menu49-q1-texorder.txt`，62/62）：比较器 `FUN_6f137d50` 非 bit1 组按
 //!   纹理对象指针升序；第 49 轮跑 3 运行期对合＝纹理对象地址≡基址＋TEXS 下标×0x40 ⇒ 文件域代理＝TEXS 下标升序。
 //!
-//! 剔除位＝产品承载关（引擎对非 TwoSided 件开剔除；正面绕序未取证）——非引擎事实，守卫项只钉「全关」。
+//! 剔除位（2026-11-30 M4 消费，E-0303 第 70 轮「CULL 承载契约」）：基态开背面剔除（引擎不调 glFrontFace／
+//! glCullFace，缺省 CCW／BACK），TwoSided 件（旗 0x10）关；验收向量与产品 `FrontFace` 枚举钉值见 `menu_cull_e0303.rs`。
 //! 语料锚：`MainMenu3D_exp`（`testdata/` 缺席=skip-with-reason 早退；语料在场时开档／提取／解析失败硬红）。
 
 use std::path::Path;
@@ -123,13 +124,14 @@ fn model_at(specs: Vec<(Material, f32)>, textures: Vec<Texture>) -> MdlxModel {
 // 契约 A：设备态极性
 // ═════════════════════════
 
-/// 旗标＝关闭掩码：旗 0（及只含光照/雾位的旗）走基态；0x8 关深度写；0x4 关深度比较；加色 0xA 关深度写、比较仍开。
+/// 旗标＝关闭掩码：旗 0（及只含光照/雾位的旗）走基态；0x8 关深度写；0x4 关深度比较；加色 0xA 关深度写、比较仍开；
+/// 0x10 关剔除（基态剔除开——E-0303 第 70 轮 CULL 承载契约）。
 #[test]
 fn depth_state_polarity_table() {
     let on = PartDepthState {
         compare: DepthCompare::LessEqual,
         write: true,
-        cull_back: false,
+        cull_back: true,
     };
     assert_eq!(menu_effective_state(0), on, "旗 0＝零覆盖＝基态");
     assert_eq!(menu_effective_state(0x1), on, "Unshaded 位不在深度/剔除域");
@@ -137,7 +139,7 @@ fn depth_state_polarity_table() {
     assert_eq!(
         menu_effective_state(0x8),
         PartDepthState { write: false, ..on },
-        "filter 2／shading bit31：关深度写"
+        "filter 2／shading 位 7：关深度写"
     );
     assert_eq!(
         menu_effective_state(0x4),
@@ -154,13 +156,20 @@ fn depth_state_polarity_table() {
     );
     assert_eq!(
         menu_effective_state(0x1A),
-        PartDepthState { write: false, ..on },
-        "加色＋TwoSided"
+        PartDepthState {
+            write: false,
+            cull_back: false,
+            ..on
+        },
+        "加色＋TwoSided：关深度写＋关剔除"
     );
     assert_eq!(
         menu_effective_state(0x10),
-        on,
-        "TwoSided：剔除关（产品承载全关）"
+        PartDepthState {
+            cull_back: false,
+            ..on
+        },
+        "TwoSided：关剔除"
     );
     assert_eq!(
         menu_effective_state(0xC),
@@ -173,7 +182,8 @@ fn depth_state_polarity_table() {
     );
 }
 
-/// 语料锚：逐趟带 13 件比较＝LessEqual、写深度；距离带 5 件加色比较＝LessEqual、不写深度；全 18 件不剔除。
+/// 语料锚：逐趟带 13 件比较＝LessEqual、写深度；距离带 5 件加色比较＝LessEqual、不写深度；
+/// 全 18 件剔除背面，TwoSided 件 gs8／gs9／gs15 除外（E-0303 第 70 轮增补事实 C）。
 #[test]
 fn exp_depth_states_from_corpus() {
     let Some(m) = load_exp() else {
@@ -181,26 +191,17 @@ fn exp_depth_states_from_corpus() {
     };
     let mesh = ModelMesh::build_menu(&m);
     assert_eq!(mesh.parts.len(), 18);
-    let tested = PartDepthState {
-        compare: DepthCompare::LessEqual,
-        write: true,
-        cull_back: false,
-    };
-    let additive = PartDepthState {
-        write: false,
-        ..tested
-    };
     for (i, part) in mesh.parts.iter().enumerate() {
-        let want = match i {
-            6 | 7 | 8 | 12 | 13 => additive,
-            _ => tested,
+        let want = PartDepthState {
+            compare: DepthCompare::LessEqual,
+            write: !matches!(i, 6 | 7 | 8 | 12 | 13),
+            cull_back: !matches!(i, 8 | 9 | 15),
         };
         assert_eq!(
             menu_effective_state(part.menu_material.render_flags),
             want,
             "gs{i}"
         );
-        assert!(!want.cull_back);
     }
 }
 
@@ -634,11 +635,11 @@ fn warp_depth_test_keeps_near_part() {
             PartDepthState {
                 compare: DepthCompare::LessEqual,
                 write: true,
-                cull_back: false
+                cull_back: true
             };
             2
         ],
-        "两件不透明：LEQUAL＋写深度"
+        "两件不透明：LEQUAL＋写深度＋剔除背面"
     );
     let t = target(&device);
     let px = center_pixel(&device, &queue, &r, &t);
@@ -658,7 +659,7 @@ fn warp_depth_test_keeps_near_part() {
     );
 }
 
-/// 契约 A 接线：加色件（filter 3）比较仍 LEQUAL、不写深度；TwoSided 件（shading 0x10）不剔除。
+/// 契约 A 接线：加色件（filter 3）比较仍 LEQUAL、不写深度；TwoSided 件（shading 0x10）不剔除；其余件剔除背面。
 #[test]
 fn warp_depth_states_additive_and_two_sided() {
     let Some((device, queue)) = warp_device() else {
@@ -678,7 +679,7 @@ fn warp_depth_states_additive_and_two_sided() {
     let tested = PartDepthState {
         compare: DepthCompare::LessEqual,
         write: false,
-        cull_back: false,
+        cull_back: true,
     };
     assert_eq!(
         r.part_depth_states(),
@@ -686,6 +687,7 @@ fn warp_depth_states_additive_and_two_sided() {
             tested,
             PartDepthState {
                 write: true,
+                cull_back: false,
                 ..tested
             },
             tested

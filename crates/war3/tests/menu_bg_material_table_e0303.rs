@@ -45,13 +45,16 @@ fn material_state_matches_file_enum_and_device_flags() {
         actual.iter().map(|s| s.render_flags).collect::<Vec<_>>(),
         [0, 0, 8, 10, 10, 10, 10, 0, 0]
     );
+    // 深度写关闭位的 shading 来源＝位 7（0x80），非 bit31（E-0303 第 70 轮增补事实 F，2026-11-30 M4 勘正；
+    // 旧锚 (1<<31)→8、0x8000_0070→30、0x8f→0 作废）。filter=1 不自带深度写位。
     for (shading, flags) in [
         (0x10, 16),
         (0x20, 2),
         (0x40, 4),
-        (1 << 31, 8),
-        (0x8000_0070, 30),
-        (0x8f, 0),
+        (0x80, 8),
+        (1 << 31, 0),
+        (0x8000_0070, 22),
+        (0x8f, 8),
     ] {
         assert_eq!(
             MenuMaterial::from_layer(1, shading, 1.0).render_flags,

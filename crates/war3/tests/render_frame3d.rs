@@ -1179,13 +1179,22 @@ fn menu_material_blend_alpha_depth_and_culling() {
         [0, 200, 0],
         "0x40 only turns compare off: the part still writes depth, farther plain opaque fails"
     );
+    // 深度写关闭位的 shading 来源＝位 7（0x80），非 bit31（E-0303 第 70 轮增补事实 F，2026-11-30 M4 勘正）。
+    assert_eq!(
+        draw(&[
+            (0, 0x80, 1.0, 0.25, false, red),
+            (0, 0, 1.0, 0.5, false, green)
+        ]),
+        [0, 200, 0],
+        "shading bit7 (0x80) turns depth write off"
+    );
     assert_eq!(
         draw(&[
             (0, 0x8000_0000, 1.0, 0.25, false, red),
             (0, 0, 1.0, 0.5, false, green)
         ]),
-        [0, 200, 0],
-        "shading bit31 turns depth write off"
+        [200, 0, 0],
+        "shading bit31 does not turn depth write off: nearer opaque writes depth, farther fails LEQUAL"
     );
     assert_eq!(
         draw(&[
@@ -1195,6 +1204,7 @@ fn menu_material_blend_alpha_depth_and_culling() {
         [0, 200, 0],
         "filter 2 turns depth write off"
     );
+    // 背面剔除（E-0303 第 70 轮 CULL 承载契约）：非 TwoSided 件剔除背面，TwoSided 件（0x10）两面都画。
     assert_eq!(
         draw(&[(0, 0x10, 1.0, 0.25, true, red)]),
         [200, 0, 0],
@@ -1207,7 +1217,7 @@ fn menu_material_blend_alpha_depth_and_culling() {
     );
     assert_eq!(
         draw(&[(0, 0, 1.0, 0.25, true, red)]),
-        [200, 0, 0],
-        "product carrier: culling stays off without the TwoSided flag (engine culls; front-face winding unverified)"
+        clear,
+        "non-TwoSided part culls its back face (engine GL default CCW front / BACK cull)"
     );
 }

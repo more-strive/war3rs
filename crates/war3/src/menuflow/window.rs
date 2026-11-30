@@ -22,10 +22,16 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::Window;
 
-/// 背景层渲染的屏域（E-0233①：MM 全屏背景=Background 层 MainMenu3D 模型；
-/// matrix 行 0：Title 三层同=MainMenu3D——Background 层模型面在 Title/MM 渲染，
-/// 其余屏背景=各自 FDF 帧树 Backdrop；TopLeft/TopRight 层内容沿留）。
-const MODEL_BG_SCREENS: [u8; 2] = [0, 2];
+/// 背景三层（Background／TopLeft／TopRight 模型带）是否随当前屏绘制（E-0233 第 70 轮增补节事实⑤，2026-11-30 M4
+/// 消费）：原版三层帧的显隐只有两个写方——CGlueMgr 构造（无 `-loadfile` 即显示）与 ScoreScreen 退场族
+/// `FUN_6f2e2790`（当前屏≠7 即显示）；`SetScreen` 与各屏代码都不触三层帧 ⇒ 常规启动下三层在**全部胶合屏**
+/// 常显，CGlueMgr 槽 11 的绘制门只看 Background 帧在场、与屏号无关。产品不建模 `-loadfile` 启动的隐藏与
+/// 退场族的逐屏显隐（`FUN_6f2e2790` 进入时序未证——E-0233 消费注记的仍阻塞分支），故有当前屏即显示。
+/// 旧承载「只在 Title(0)／MainMenu(2) 渲染，其余屏背景=FDF 帧树 Backdrop」（E-0233① 消费期）作废：
+/// 选项页首帧 91.8% 纯黑即该承载差（原版选项页 FDF 无满屏不透明底板）。
+fn model_bg_layers_visible(current: Option<u8>) -> bool {
+    current.is_some()
+}
 
 // ---------------------------------------------------------------------------
 // 窗口 GFX（三段适配器请求：硬适配器优先→枚举选择→WARP 兜底——w45 定谳
@@ -421,14 +427,8 @@ impl MenuApp {
                 multiview_mask: None,
             });
         }
-        // 背景层（Title/MM；E-0233①②——几何深度着色=工程承载声明见
-        // render::model3d 模块头：材质配对/灯光未证不实现）。
-        let show_model = self
-            .menu
-            .rt
-            .mgr
-            .current
-            .is_some_and(|cur| MODEL_BG_SCREENS.contains(&cur));
+        // 背景三层（全部胶合屏；E-0233 第 70 轮增补节事实⑤——原版构造后常显、SetScreen 不改）。
+        let show_model = model_bg_layers_visible(self.menu.rt.mgr.current);
         if show_model && self.menu.model_bg.is_some() {
             // 全局帧钟（E-0302 事实⑤：呈现环每帧写一次）：本帧毫秒值，背景与角层
             // 各模型实例的序列钟共用（未绘制的帧不推进＝引擎经绘制路径推进）。
@@ -1220,8 +1220,17 @@ mod tests {
         assert_eq!(vk_of(KeyCode::KeyA), None);
     }
 
+    /// E-0233 第 70 轮事实⑤：三层帧写方只有构造与 ScoreScreen 退场族，SetScreen 不触 ⇒ 常规启动下全部胶合屏
+    /// （屏描述符表 0x6fb69040 的屏号 0..=16）常显；无当前屏不画。旧承载 `[0, 2]` 作废。
     #[test]
-    fn model_bg_screens_are_title_and_main_menu() {
-        assert_eq!(MODEL_BG_SCREENS, [0, 2]);
+    fn model_bg_layers_visible_on_every_glue_screen() {
+        for s in 0..=16u8 {
+            assert!(model_bg_layers_visible(Some(s)), "screen {s}");
+        }
+        assert!(
+            model_bg_layers_visible(Some(255)),
+            "屏域外的当前屏值同样有屏即画（写方与屏号无关）"
+        );
+        assert!(!model_bg_layers_visible(None), "无当前屏不画");
     }
 }

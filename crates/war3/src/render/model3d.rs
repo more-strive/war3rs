@@ -44,10 +44,16 @@
 //!   逐部件旗（记录 bit0 光照／bit1 雾）与雾五字段（`UI\MiscData.txt`
 //!   `[MenuZFog]`）由 [`Model3dRenderer::set_scene_shading`] 交入——**只给主菜单
 //!   背景渲染器开启**（角层带路径与对局实体路径未证，维持现行承载）。
+//! - **菜单背面剔除（E-0303 第 70 轮「CULL 承载契约」，2026-11-30 M4）**：菜单路径
+//!   有效态＝基态（LEQUAL＋写深度＋剔除背面）∧ ¬组记录旗（[`menu_effective_state`]）；
+//!   引擎不配置绕序（GL 缺省 CCW／BACK），正面判据＝透视相机路
+//!   `dot((v1−v0)×(v2−v0), eye−v0)>0`／正交路绕序法向 z＞0；组记录旗式按引擎
+//!   `FUN_6f13ca00` 循环尾段（[`MenuMaterial::from_layer`]；深度写关闭位看 shading 位 7）。
+//!   对局实体路径不变（不剔除）。
 //!
 //! 证据：E-0235 事实③⑦+刀3 配对定谳（消费体+双档）+提交站 FUN_6f0f1370；
 //! 图元段表=E-0285e（映射表+模合并）×E-0274 事实①（段循环 asm）；E-0304
-//! 事实㉓–㉘（光照／雾）。
+//! 事实㉓–㉘（光照／雾）；E-0303 第 70 轮增补节（CULL 承载契约／旗式）。
 
 use std::borrow::Cow;
 
@@ -84,6 +90,11 @@ pub struct MenuMaterial {
 }
 
 impl MenuMaterial {
+    /// `render_flags`＝引擎组记录（`CMaterial+0x10`，0x24 步；第 65 轮称「槽条目」）+0x04 旗标——`FUN_6f13ca00`
+    /// 逐层循环尾段 0x6f13cb7c..0x6f13cbd3 的真实字节执行读数（E-0303 第 70 轮增补事实 F，297 例）：
+    /// `(filter==2→0x8) | (filter∈3..=6→0xA) | (shading&0x10) | (shading&0x20→0x2) | (shading&0x40→0x4) |
+    /// (shading&0x80→0x8)`。深度写关闭位的 shading 来源是**位 7（0x80）**——判别指令 `test cl, cl; jns` 只看
+    /// 低字节符号位；旧式 `(shading>>28)&8`（bit31）系只钉了 `or eax,8` 的地址、没钉其条件，2026-11-30 M4 勘正。
     pub fn from_layer(filter: u32, shading: u32, alpha: f32) -> Self {
         let blend_mode = match filter {
             1 => 1,
@@ -99,7 +110,7 @@ impl MenuMaterial {
         } | (shading & 0x10)
             | ((shading & 0x20) >> 4)
             | ((shading & 0x40) >> 4)
-            | ((shading >> 28) & 0x8);
+            | ((shading & 0x80) >> 4);
         Self {
             blend_mode,
             layer_alpha: crate::render::geoset_anim::quantize_byte(alpha),
@@ -145,17 +156,21 @@ pub struct PartDepthState {
 /// `evidence/summaries/e0303-devstate-polarity.txt`）：引擎 CGxDevice 基类构造把基态掩码 `[ctx+0x388]`
 /// 置 0x7f（深度比较/深度写/剔除全开），此后只经全局包装 `FUN_6f0e3480` 改写过位 0（光照）——深度三位
 /// 终身恒开。
-/// **剔除位＝产品承载关**：引擎对非 TwoSided 件开剔除，但正面绕序与 glFrontFace 调用站未取证
-/// （E-0235 首点灯「绕序关剔除」工程承载沿留）。
+/// **剔除位＝引擎同值**（E-0303 第 70 轮「CULL 承载契约」，2026-11-30 M4 消费；
+/// `evidence/summaries/e0303-devstate-cull-ev.txt`）：引擎全程不调 glFrontFace／glCullFace（导入表与镜像
+/// 名串双通道），正面取 GL 缺省 CCW、剔除面 BACK；正面判据（顶点序＝PVTX 索引序）＝透视相机路
+/// `dot((v1−v0)×(v2−v0), eye−v0) > 0`、正交路绕序法向 z `> 0`。产品管线以 `FrontFace::Ccw`＋`Face::Back`
+/// 承载——枚举口径由 `tests/menu_cull_e0303.rs` 的两条验收三角形（引擎真实字节执行读数）数值钉死，
+/// 不凭「GL 缺省＝wgpu 缺省」的类比。旧「剔除位产品承载关」就此作废。
 const MENU_BASE_STATE: PartDepthState = PartDepthState {
     compare: DepthCompare::LessEqual,
     write: true,
-    cull_back: false,
+    cull_back: true,
 };
 
-/// 菜单材质的槽条目 +0x04 旗标 → 有效渲染态（E-0303 事实⑭勘误）：设备差分体 `FUN_6f0eaa60` 的位值
+/// 菜单材质的组记录 +0x04 旗标 → 有效渲染态（E-0303 事实⑭勘误）：设备差分体 `FUN_6f0eaa60` 的位值
 /// `v = bit(基态) ∧ ¬bit(旗)`——旗标是**关闭掩码**（bit2＝shading 0x40 关深度比较、bit3＝filter 2／3..6 或
-/// shading bit31 关深度写、bit4＝shading 0x10 TwoSided 关剔除）；**旗 0＝零覆盖＝走基态**。
+/// shading 位 7〔0x80〕关深度写、bit4＝shading 0x10 TwoSided 关剔除）；**旗 0＝零覆盖＝走基态**。
 pub fn menu_effective_state(flags: u32) -> PartDepthState {
     PartDepthState {
         compare: if flags & 0x4 == 0 {
@@ -324,7 +339,8 @@ impl ModelMesh {
                         }
                     }
                     // mode4=GL_TRIANGLE_STRIP（GL 规范分解：三角 j=(j,j+1,j+2)，
-                    // 奇数 j 绕序翻转 (j+1,j,j+2)——剔除关=视觉等价）。
+                    // 奇数 j 绕序翻转 (j+1,j,j+2)——绕序保持是语义：菜单路径剔除
+                    // 开后它决定正面；对局路径剔除关=视觉等价）。
                     4 => {
                         for j in 0..chunk.len().saturating_sub(2) {
                             let (a, b, c) = (j, j + 1, j + 2);
@@ -1187,7 +1203,10 @@ impl Model3dRenderer {
                 },
                 primitive: wgpu::PrimitiveState {
                     topology: wgpu::PrimitiveTopology::TriangleList,
-                    // GL 1.3 §3.5.1 初值：CCW 正面，剔除 BACK。
+                    // E-0303 第 70 轮「CULL 承载契约」：引擎不调 glFrontFace／glCullFace ⇒ 正面＝GL 缺省 CCW、剔除面＝BACK。
+                    // `FrontFace::Ccw` 在本管线上的口径由 `tests/menu_cull_e0303.rs` 的两条验收三角形（引擎真实字节执行
+                    // 读数）数值钉死：引擎正面者开剔除后存活、交换绕序者被剔除（WARP）。`cull_mode` 只对菜单路径的
+                    // 非 TwoSided 件为 Some（`menu_effective_state`）；对局实体管线恒 None。
                     front_face: wgpu::FrontFace::Ccw,
                     cull_mode: state.state.cull_back.then_some(wgpu::Face::Back),
                     ..Default::default()
