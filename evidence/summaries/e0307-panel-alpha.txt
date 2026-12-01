@@ -1,0 +1,11 @@
+INIT zero n=46 [2, 3, 4, 5, 6, 7, 8, 14, 15, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
+INIT 255  n=5 [0, 20, 21, 22, 23]
+INIT None n=6 [1, 9, 10, 11, 12, 13]
+STAND rec5 n=11 [0, 2, 3, 4, 5, 6, 8, 20, 21, 22, 23]
+ALPHA-REF mode2 = 0.015686 (4/255)
+FRAME-ALPHA G[02] layer=255 init_byte=Some(0) -> 0.000000
+FRAME-ALPHA G[04] layer=255 init_byte=Some(0) -> 0.000000
+FRAME-ALPHA G[08] layer=255 init_byte=Some(0) -> 0.000000
+FRAME-ALPHA G[01] layer=255 init_byte=None -> 1.000000
+test panel_alpha_init_lock ... ok
+
