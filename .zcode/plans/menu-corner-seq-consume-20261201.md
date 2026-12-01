@@ -114,4 +114,10 @@
 
 ## 收班
 
-（待填）
+- **提交**：`3cb870fa`（码＋测试＋登记 16 件：`glue/seqreq.rs`、`glue/{mod,spritelayers}.rs`、`menuflow/cornerseq.rs`、`menuflow.rs`、`menuflow/{assemble,runtime,window}.rs`、`render/{model3d,geoset_anim}.rs`、`tests/menu_corner_seq_e0306.rs`、`docs/evidence/e0306.md`、`docs/EVIDENCE.md`、`docs/TRACKS.md`、菜单台账、本记录）。共享文档三份按 HEAD 字节构造增量 blob（`.local/menu-corner-seq-20261201/mk_blob.py`）：`EVIDENCE.md` 只含 E-0306 行（他窗 E-0250 行未入库）、`TRACKS.md` 只含第 37／140 行（他窗 TR-BATTLE 五行与插入行未入库）、`e0306.md` 为文末追加；提交后 `SKIP-WORKTREE-SYNC` 保留他窗在途编辑（盘面不动）。回读校验：本笔对 `docs/EVIDENCE.md` 差异恰 `-337 +337`、对 `docs/TRACKS.md` 恰 `-37 +37`／`-140 +140`、对 `e0306.md` 恰 +15 行。
+- **推送**：`ebc6d457..3cb870fa` → `origin/main`（本窗独占写码面，推送不动他窗在途文件）。
+- **终包**：提交后 `package-milestone` run1 EXIT=1（`previous=ab61365f…`〔改码期包〕→`current=21f51ab8…`；清单 `source-commit` 随提交变，预期）→ run2 EXIT=0 `REPRO previous=21f51ab8… current=21f51ab8… result=match`；`dist/menu-preview/menu_preview.exe` sha256 **`21f51ab89b26646bccaaa589c84e27826f32e65c7b918ffb2884bc783a3c6501`**，`manifest.txt` `source-commit=3cb870fad8ed493688245985733429cfe7f558bd`。
+- **终包复验**（`readout/final2.t13_00.bgr`）：(c) 四隙 luma 92.8／93.6／98.1／111.0、按钮本体四行逐位同改前；(b) x≥782 列 RGB 24–47、chroma ≤3.4（与改码期帧 `final1` 逐列同）；全帧均 RGB (111.0,115.1,136.7)。终包帧对改前 125,580 px（26.16%）、对改码期帧 `final1` 19,143 px（3.99%，动画相位采样点差，限中带）。
+- **出包环境注记**：`cargo fetch` 会拉 `windows_x86_64_gnullvm 0.53.1`（非本目标链）且本机代理对 rsproxy 返 504——改用 `CARGO_NET_OFFLINE=true` 出包（依赖缓存齐备，release 全量 1m48s），run1/run2 同参同哈希，不受网络抖动影响。
+- **产物留存**：`.local/menu-corner-seq-20261201/`（驱动与读数脚本、`gate-cargo.log`、`pack-commit-run{1,2}.log`、`readout-final.log`、代表帧 `before_steady_*`／`after3.t13_00`／`final1.t13_00`／`final2.t13_00`）；`mk_blob.py`＝共享文档增量提交形（后续窗可直接复用）。
+- **下一窗入口**：用户目测终包（`dist/menu-preview/menu_preview.exe`）；写码窗候选＝其余屏按屏序列编排（事实⑱ 逐屏消费）／接续门屏机制侧；取证窗候选＝候选基数规则定谳、选序体权重抽取（`FUN_6f1a2f40`）、退场站。
