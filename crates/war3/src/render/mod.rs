@@ -188,6 +188,13 @@ pub mod terrain_cliff_device;
 // 阴影投影 pass 数据面（增补九 F 节 2／3：块级 quad 源 FUN_6f740ac0／FUN_6f718400、投影 pass
 // 编排与回退门、脏位分派表、重放置 bit0 支全序；呈现阻塞＝设备状态未取证；w44⑧）。
 pub mod terrain_cliff_shadow;
+// GL 设备态机位：六位差量门（effective=base&~record&bit）+投影/回退 GL 站
+// （E-0300 增补十 A/B/C 消费·2026-12-01 W11 写码窗：混合表/alpha 表/类号表逐值是
+// 真字节读数；呈现阻塞证据级解除，帧像素仍归 J6 他机）。
+pub mod terrain_cliff_glstate;
+// 0xa0 回退对象注册表（ctor/dtor/克隆追加/生成/移除/全标）与回退绘制调用流
+// （E-0300 增补十 B/E 消费：类号表选态+FUN_6f737310 常量色/逐顶点色分支）。
+pub mod terrain_cliff_fallback;
 // FogOfWar 配色与四表 LUT（增补九 B3／B4／B8：色源 UI\MiscData.txt、渐变式、32bpp／16bpp；w44⑧）。
 pub mod terrain_fog_lut;
 // 阴影掩码贴图子系统数据面（ShadowTexture：记录／创建／填充／标脏／GL 上传参数；呈现阻塞；w44⑧）。

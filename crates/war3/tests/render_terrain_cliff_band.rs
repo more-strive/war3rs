@@ -194,13 +194,15 @@ const MAPS: &[MapPin] = &[
 ];
 
 /// Booty Bay 入口审计行（探针钉值；sha 取前 8 位；w44⑧ 扩列＝增补九 F 节审计四值：裙边调用数
-/// 2405＝I3「门=0 调用 2405 次」、掩码贴图块数 1152＝块表 `block_grid(193,97)`＝w41 SCENE-GEOSET blocks）。
+/// 2405＝I3「门=0 调用 2405 次」、掩码贴图块数 1152＝块表 `block_grid(193,97)`＝w41 SCENE-GEOSET blocks；
+/// W11 增列 `gl=`＝增补十 A/B GL 站读数：投影 record 0／unit mode 1／blend 2／alpha 4／六位全生效，
+/// 回退类 4 号表选态 rec 8／fmt 2／六位生效 0x37）。
 const BOOTY_AUDIT: &str =
     "SCENE-CLIFFBAND blocks=442 entries=hl12,letter2393 nodes=2405 vertices=51275 \
 snap=near11598,write18682,gate0,oob0,pending190 type-tex=R1,D0 face=ops19682,binds2405,emits2405,\
 draws2405 shadow=nodes2405,draws2405 geom-post=2a22af8a geom=0e35b22a face-sha=1fb18385 \
 shadow-sha=c9471b0c skirt=gate0,calls2405 replace-upload=off wire=unreachable mask-tex=1152 \
-presented=no";
+gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37) presented=no";
 
 /// 地址锚与常量位型（探针「常量与静态表」节）。
 #[test]

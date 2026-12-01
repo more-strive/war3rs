@@ -24,14 +24,18 @@
 //!
 //! # 边界（如实）
 //!
-//! - **呈现阻塞**：投影 pass／回退绘制的设备状态（混合、纹理环境、深度）未取证（增补九 I2）——本层只给
-//!   调用序与几何／UV 数据，不接合成帧。
-//! - 回退对象 0xa0 槽的注册方、类号表 `0x6fa585a0／0x6fa585d0` 的内容与 `FUN_6f737310` 的逐顶点色／
-//!   常量色分支未逐（I5）：回退门以 `class_match`／`load_flag` 为显式入参。
+//! - **呈现阻塞已证据级解除**（增补十 B／C）：投影 pass／回退绘制的设备状态在
+//!   [`crate::render::terrain_cliff_glstate`]（六位差量门＋纹理/混合/材质站）与
+//!   [`crate::render::terrain_cliff_fallback`]（0xa0 槽注册表＋回退绘制流）落站；本层只给
+//!   调用序与几何／UV 数据。实际帧面合成仍归 J6 运行期（他机）。
+//! - 回退类号表 `0x6fa585a0／0x6fa585d0` 内容与 `FUN_6f737310` 常量色/逐顶点色分支按增补十 B
+//!   定谳，消费在 [`crate::render::terrain_cliff_glstate`]；回退门以 `class_match`／`load_flag`
+//!   为显式入参。
 //! - `FUN_6f7160f0`（0x94 cell 装配）与 `FUN_6f7178d0`（纯色覆盖层 mesh）内部沿在库面（地面 geoset／
 //!   覆盖层），本层只记调用；bit0 以外的分派支同此。`FUN_6f73f430` 上传体备查不落（原版不可达）。
-//! - 特殊格谓词 `FUN_6f72d060`、块原点 `块+0x38/+0x3c`（写方不在本增补）＝显式入参；谓词引擎按
-//!   (列,行) 行主序调用两遍（计控件一遍、UV／索引一遍），本层只求值一遍。
+//! - 特殊格谓词 `FUN_6f72d060` 与块原点 `块+0x38/+0x3c` 按增补十 E 落码（[`special_cell`]／
+//!   [`block_origin_from_records`]）；**写方**（位 3 来源、`+0x40/+0x44` z 界）未取证＝显式入参／
+//!   另窗未决。谓词引擎按 (列,行) 行主序调用两遍（计控件一遍、UV／索引一遍），本层只求值一遍。
 //! - 增补三 J6／`terrain_geoset::block_level_uv`（w41 R7）的「后两顶点对调」读法与 x87 扩展精度式
 //!   按增补九 K4 勘正候选**只引用不重裁**——本层 [`block_slot_uv`] 以真身对拍式为准。
 
@@ -63,6 +67,12 @@ pub const FN_SLOT_UPLOAD: u32 = 0x6f74_1610;
 pub const FN_SLOT_UV: u32 = 0x6f71_8400;
 /// `FUN_6f72d060`（特殊格谓词）。
 pub const FN_SPECIAL_CELL: u32 = 0x6f72_d060;
+/// `FUN_6f72e020`（谓词 bit3=0 支首体；体未取证）。
+pub const FN_SPECIAL_DEPTH: u32 = 0x6f72_e020;
+/// `FUN_6f732f20`（`FUN_6f72e020` 命中后的真值体；体未取证）。
+pub const FN_SPECIAL_DEPTH_TRUE: u32 = 0x6f73_2f20;
+/// `FUN_6f72cf30`（谓词末支＝水域；体未取证）。
+pub const FN_WATER_CELL: u32 = 0x6f72_cf30;
 /// `FUN_6f73de20`（地形可见门：`ctx+0x970` bit15→1，否则 bit0）。
 pub const FN_VISIBLE_GATE: u32 = 0x6f73_de20;
 /// `FUN_6f73de40`（conv：`ctx+0x970` bit15→0，否则 bit6）。
@@ -122,6 +132,10 @@ pub const MASK_SCALE: f32 = 0.9375;
 pub const MASK_OFFSET: f32 = f32::from_bits(0x3d20_0000);
 /// 块边长 512＝4 tile×128（`0x6fb6a674`／`0x6fb6a678`；每 texel 32 单位）。
 pub const MASK_BLOCK_UNITS: f32 = 512.0;
+/// 块原点解码减项 98304.0（`0x47c00000`；`块+0x38=+0x3c` 式）。
+pub const Z_ORIGIN_BIAS: f32 = 98304.0;
+/// 特殊格谓词消费的 cell 记录字节 3 的位 3（`[cell+0xc]&8`，增补十 E）。
+pub const CELL_SPECIAL_BIT: u8 = 0x08;
 
 /// 旗标字 `ctx+0x970` 的构造值（`FUN_6f70be00@0x6f70c64f`）。
 pub const CTX_FLAGS_CTOR: u16 = 0x7d91;
@@ -152,6 +166,51 @@ pub fn block_rect(width_cells: u32, height_cells: u32, col: u32, row: u32) -> (u
         lo34,
         (lo34 + 4).min(height_cells),
     )
+}
+
+// ── 块原点与特殊格谓词（增补十 E 消费） ──
+
+/// 角点记录网格中的块原点格索引：`(host+0xb4+1)*(row*4)+(col*4)`——本层入参即记录网格宽
+/// （`record_width=W+1`），故 `record_width*(row*4)+col*4`（`FUN_6f73d9f0`；列=`块+0x30`、
+/// 行=`块+0x34`）。
+pub fn block_origin_cell_index(record_width: u32, col: u32, row: u32) -> usize {
+    (row as usize) * 4 * (record_width as usize) + (col as usize) * 4
+}
+
+/// `FUN_6f73d9f0` 原点解码：`x=f32((rec0>>9)&0x7fc000|0x47800000)−98304`、
+/// `y=f32(rec0&0x7fc000|0x47800000)−98304`（与 [`CornerRecordLoad::decode_x`] 同窗；减项
+/// [`Z_ORIGIN_BIAS`] 位型 `0x47c00000`）。
+pub fn decode_block_origin(rec0: u32) -> [f32; 2] {
+    [
+        f32::from_bits(((rec0 >> 9) & 0x7f_c000) | 0x4780_0000) - Z_ORIGIN_BIAS,
+        f32::from_bits((rec0 & 0x7f_c000) | 0x4780_0000) - Z_ORIGIN_BIAS,
+    ]
+}
+
+/// 由装载记录取块原点（`块+0x38/+0x3c` 的写方体）：越界返回 `None`（原版在块界内调用，
+/// 越界即输入不成立）。
+pub fn block_origin_from_records(
+    records: &[CornerRecordLoad],
+    record_width: u32,
+    col: u32,
+    row: u32,
+) -> Option<[f32; 2]> {
+    records
+        .get(block_origin_cell_index(record_width, col, row))
+        .map(|rec| decode_block_origin(rec.rec0))
+}
+
+/// `FUN_6f72d060(ctx,(列,行))` 谓词：格记录字节 3（`[cell+0xc]`）bit3 置位→特殊；否则
+/// `FUN_6f72e020` 命中→`FUN_6f732f20` 结果；再否则 `FUN_6f72cf30`（水域）。`e020`／
+/// `e020_result`／`water` 三支体未取证＝调用方显式给值（增补十 E 未决）。
+pub fn special_cell(cell_flags: u8, e020: bool, e020_result: bool, water: bool) -> bool {
+    if cell_flags & CELL_SPECIAL_BIT != 0 {
+        true
+    } else if e020 {
+        e020_result
+    } else {
+        water
+    }
 }
 
 /// `FUN_6f740ac0` 的位置／法线段（旗＝0，不含级联）：外环沿块 `+0x34` 轴（记录行）、内环沿块 `+0x30`
@@ -586,6 +645,36 @@ mod tests {
             (0x0001, 0x0040, 0x0080, 0x0100, 0x8000)
         );
         assert_eq!(AUDIT_REPLACE_UPLOAD, "off");
+        assert_eq!(
+            (FN_SPECIAL_DEPTH, FN_SPECIAL_DEPTH_TRUE, FN_WATER_CELL),
+            (0x6f72e020, 0x6f732f20, 0x6f72cf30)
+        );
+        assert_eq!(Z_ORIGIN_BIAS.to_bits(), 0x47c0_0000);
+        assert_eq!(CELL_SPECIAL_BIT, 0x08);
+    }
+
+    /// 块原点格索引、解码与特殊格谓词（增补十 E：索引式＋位窗＋bit3 门）。
+    #[test]
+    fn block_origin_and_special_cell() {
+        assert_eq!(block_origin_cell_index(193, 47, 0), 188);
+        assert_eq!(block_origin_cell_index(193, 1, 2), 1548);
+        let rec = CornerRecordLoad {
+            rec0: 0x7f00_0000,
+            rec1: 0,
+            byte8: 0,
+            byte9: 0,
+            byte10: 0,
+            flags12: 0,
+        };
+        assert_eq!(decode_block_origin(rec.rec0), [rec.decode_x(), rec.decode_y()]);
+        let records = [rec];
+        assert_eq!(block_origin_from_records(&records, 1, 0, 0), Some([rec.decode_x(), rec.decode_y()]));
+        assert_eq!(block_origin_from_records(&records, 1, 0, 1), None);
+        assert!(special_cell(0x08, false, false, false), "bit3 直真，其余支不复核");
+        assert!(!special_cell(0x00, true, false, true), "e020 命中取 e020 结果");
+        assert!(special_cell(0x00, true, true, false));
+        assert!(special_cell(0x00, false, false, true), "末支水域");
+        assert!(!special_cell(0x04, false, false, false));
     }
 
     /// 节点 UV、块矩形与回退门取点（已登记模型 `node_uv`／`fallback`／`dirty_blocks` 查询读数——

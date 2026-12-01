@@ -315,8 +315,8 @@ pub fn cliff_entry_calls(nodes: &[CliffGeoset]) -> Vec<DeviceCall> {
         for slot in &node.textures {
             calls.push(DeviceCall::BindTexture {
                 key: slot.key.clone(),
-                unit: 0,
-                fmt: BIND_FORMAT,
+                state: 0,
+                blend: BIND_FORMAT,
             });
             let mut emitted = false;
             for group in &node.groups {
@@ -441,8 +441,8 @@ pub fn shadow_pass_calls(
         calls.push(DeviceCall::SetVertexFormat(VertexFormat::CLIFF));
         calls.push(DeviceCall::BindShadowTexture {
             block: bp.block,
-            unit: 0,
-            fmt: BIND_FORMAT,
+            state: 0,
+            blend: BIND_FORMAT,
         });
         if bp.quad_segment {
             calls.push(DeviceCall::EmitVertexStream(VertexStream::cliff(

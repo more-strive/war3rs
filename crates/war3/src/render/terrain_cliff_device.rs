@@ -10,7 +10,7 @@
 //! | `FUN_6f0e35b0`（`inc [0x6fbc543c]`→槽 26） | ECX＝顶点数、EDX＝位置指针、栈 11 参 (位置步长, 法线指针, 法线步长, 颜色指针, 颜色步长, 蒙皮指针, 蒙皮步长, UV0 指针, UV0 步长, UV1 指针, UV1 步长)；**置空规则**：法线／颜色／蒙皮／UV0／UV1 的指针为 0 时其步长一并清 0（位置步长不清）；GL 槽 26 `FUN_6f0f17a0`→`FUN_6f0f1370`（`ctx+0x224==0`→`glVertexPointer(3,GL_FLOAT,…)`；法线步长 0→`glDisableClientState(GL_NORMAL_ARRAY)`＋`glNormal3fv`，否则 `glNormalPointer`；`switch(ctx+0x228)` 0..5 选 UV 开关与颜色数组） | [`VertexStream`]·[`StreamSpec`] |
 //! | `FUN_6f705090(mode,count,idx,统计桶,conv,转发参)` | conv≠0→`FUN_6f705120`（线框边展开；`ctx+0x970` 位 6 无可达写方 ⇒ 不可达）；否则 `FUN_6f0e3520` 直绘（`inc [0x6fbc5440]`→槽 27 记 `ctx+0xbc0/0xbc4/0xbc8`→槽 28 `glDrawElements(DAT_6fb66d8c[mode],count,GL_UNSIGNED_SHORT,idx)`、`(ctx+0x504&0x20)==0` 时 `glFinish`→槽 29 空转）＋统计（桶≠−1：`[0x6fbedc88+4·桶]++`、`[0x6fbedc7c+4·桶]+=FUN_6f70a260(mode,count)`） | [`DeviceCall::DrawIndexed`]·[`mode_to_gl`]·[`primitive_count`] |
 //! | `FUN_6f0e3670`（`dec [0x6fbc543c]`→槽 30） | 结束批发射；GL `FUN_6f0f1b60`＝统计 | [`DeviceCall::EndBatch`] |
-//! | `FUN_6f704950(值,EDX,(fmt))`→`FUN_6f704970(对象,EDX,fmt)` | `return [值+0xc]`；写绑定块 `0x6fbedb08{EDX,1,—,对象,fmt}`（第 2／4 dword 本体不写）→`FUN_6f0e34b0`（槽 38：GL 拷 6 dword 到 `ctx+0x38c` 并与 `ctx+0x508` 比较、`ctx+0x520` 置脏）→`FUN_6f0e3710(1,&缺省值[0x6fb6a508]=0xffffffff)`（辅助纹理级复位） | [`DeviceCall::BindTexture`]·[`BoundaryEvent`] |
+//! | `FUN_6f704950(值,EDX,fmt)`→`FUN_6f704970(对象,EDX,fmt)` | `return [值+0xc]`；写绑定块 `0x6fbedb08{EDX,1,—,对象,fmt}`→`FUN_6f0e34b0`（槽 38：GL 拷 6 dword 到 `ctx+0x38c` 并与 `ctx+0x508` 比较、`ctx+0x520` 置脏）→`FUN_6f0e3710(1,&0xffffffff)`（**材质槽 1 复位白**，增补十 C 正名；旧「辅助纹理级」作废）。**参数正名（增补十 B）**：EDX＝状态 record 掩码（投影传 0、回退传类号 state）、`fmt`＝混合档（两路皆 2） | [`DeviceCall::BindTexture`]·[`BoundaryEvent`] |
 //! | `FUN_6f0e3500(ECX)` | 槽 40 绑定设备缓冲（BASE／GL `FUN_6f0e5990` 空体；D3D `FUN_6f0ee890`）——cliff 纹理面的已上传支 `(ctx+0x150≠0)∧conv==0 ∧ 组+4≠0`；`ctx+0x150` 唯一置 1 途径＝控制台 `termesh` ⇒ **常规路径不可达** | [`DeviceCall::BindDeviceBuffer`]（不发射） |
 //! | `FUN_6f726500(块,&vec,&色)`←`FUN_6f73a830` | `vec=(块+0x38+256.0, 块+0x3c+256.0, (块+0x44+块+0x40)·0.5)`、`色=块+0x48`→`FUN_6f0cc650(ECX=8,栈=vec)`（E-0304 ③逐物体选灯格）；`256.0`＝初始化 thunk `0x6f017bf0/0x6f017c10` | [`light_point`]·[`DeviceCall::SelectLightCell`] |
 //! | 缺省纯色桶 `FUN_6f703b80(c)`→`FUN_6f703410`→`FUN_6f703460` | 色 dword＝`DAT_6fb6a558[c]`（22 项）、第 4 字节＝α表 `0x6fa54518[t]`＝{40,80,c0,ff}→`FUN_6f0d1200`（8×8 纯色纹理，回调 `FUN_6f0d3760`，旗标 `(色&~0x3e)|1`）；**通道命名 `0xAARRGGBB`**（R＝位 16..23；真字节 GL 链：类 2 `0xffff0000`→GL 像素 `ff0000ff`） | [`default_bucket_color`]·[`solid_texture_flags`]·[`solid_texture_gl_pixels`] |
@@ -119,7 +119,8 @@ pub const CTX_95C_WIRE_CLASS: i32 = -1;
 pub const SKIRT_GATE_VA: u32 = 0x6fb6_a5f0;
 /// 裙边门的盘面值（全镜像 dword 出现点恰 1 处＝读，无写站无取址站）⇒ 原版 1.27 恒早退。
 pub const SKIRT_GATE_VALUE: u32 = 0;
-/// 辅助纹理级复位实参 `FUN_6f0e3710(1,&[0x6fb6a508]=0xffffffff)`。
+/// 材质槽 1 复位实参 `FUN_6f0e3710(1,&[0x6fb6a508]=0xffffffff)`（增补十 C 正名；
+/// 事件文法里的 `aux` 是 w44f 探针的旧记号，保留不改）。
 pub const AUX_RESET_ARGS: (u32, u32, u32) = (1, 0, 0xffff_ffff);
 /// 选灯格类号（`FUN_6f0cc650` 的 ECX）。
 pub const LIGHT_CELL_KIND: u32 = 8;
@@ -271,6 +272,20 @@ impl VertexStream {
             uv1_stride: 0,
         }
     }
+
+    /// 回退绘制 `FUN_6f737310` 的发射实参 `(pos,count,0xc, normal,0xc, color,stride, 蒙皮 0/0,
+    /// uv,8, uv1 0/0)`：常量色支 `stride=4`（`obj+0x84==obj+0x54`）；逐顶点支 `stride=0`（置空规则）。
+    pub const fn fallback(count: u32, constant_color: bool) -> Self {
+        Self {
+            count,
+            pos_stride: 12,
+            nrm_stride: 12,
+            color_stride: if constant_color { 4 } else { 0 },
+            skin_stride: 0,
+            uv0_stride: 8,
+            uv1_stride: 0,
+        }
+    }
 }
 
 /// 设备调用边界上的一次调用（原语级；GL 槽内沿 E-0106／E-0212）。
@@ -278,23 +293,23 @@ impl VertexStream {
 pub enum DeviceCall {
     /// `set_vertex_format(A,B)`：`FUN_6f0e38e0(A)`＋`FUN_6f0e38d0(B)`（成对出现）。
     SetVertexFormat(VertexFormat),
-    /// `bind_texture(value,unit,fmt)`：`FUN_6f704950(纹理值,EDX,fmt)`→`[值+0xc]`→`FUN_6f704970`。
+    /// `bind_texture(value,state,blend)`：`FUN_6f704950(纹理值,EDX,fmt)`→`[值+0xc]`→`FUN_6f704970`。
     BindTexture {
         /// 槽 `+0` 纹理值的键（对象＝`[值+0xc]`）。
         key: TextureKey,
-        /// 纹理级（EDX）。
-        unit: u32,
-        /// 绑定格式。
-        fmt: u32,
+        /// 绑定块 EDX＝状态 record 掩码（投影 0；回退类号 state）。旧名「纹理级」作废（增补十 B）。
+        state: u32,
+        /// 混合档（`ctx+0x3a0`；两路皆 2）。
+        blend: u32,
     },
     /// 阴影投影的掩码贴图绑定：`FUN_6f704970([[块+0x78]+8],0,2)`。
     BindShadowTexture {
         /// 块序。
         block: usize,
-        /// 纹理级。
-        unit: u32,
-        /// 绑定格式。
-        fmt: u32,
+        /// 状态 record 掩码（投影 0）。
+        state: u32,
+        /// 混合档（2）。
+        blend: u32,
     },
     /// `emit_vertex_stream(...)`：`FUN_6f0e35b0`。
     EmitVertexStream(VertexStream),

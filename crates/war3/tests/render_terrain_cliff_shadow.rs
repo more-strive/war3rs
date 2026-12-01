@@ -19,7 +19,8 @@
 //! 7. 注册表处置（四项销案、`ShadowProjection` 改述）。
 //!
 //! 边界声明：以上为掩码贴图**数据面**与设备**调用边界**的等价验证；投影 pass／回退绘制的设备状态
-//! （混合、纹理环境、深度）未取证＝呈现阻塞——本套件不宣称掩码贴图在帧内的着色含义，带**不入呈现**。
+//! 已按 E-0300 增补十 A/B 落站（`terrain_cliff_glstate`／`terrain_cliff_fallback`，验收见
+//! `render_terrain_cliff_stategl`）。本套件仍只到调用序，不宣称帧内像素（归 J6 他机）。
 
 mod common;
 #[path = "render_terrain_cliff_shadow/vectors.rs"]
@@ -709,8 +710,8 @@ fn shadow_pass_orchestration_8_groups() {
         let binds: Vec<(u32, u32, u32)> = calls
             .iter()
             .filter_map(|c| match c {
-                DeviceCall::BindShadowTexture { block, unit, fmt } => {
-                    Some((*block as u32, *unit, *fmt))
+                DeviceCall::BindShadowTexture { block, state, blend } => {
+                    Some((*block as u32, *state, *blend))
                 }
                 _ => None,
             })

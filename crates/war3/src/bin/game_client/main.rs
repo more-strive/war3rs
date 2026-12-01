@@ -114,9 +114,14 @@ use war3::render::terrain_cliff_draw::{
     cliff_face_plan, plan_counts, plan_text, shadow_projection_plan, CliffDrawOp, DrawPass,
     AUDIT_SKIRT, AUDIT_WIRE,
 };
+use war3::render::terrain_cliff_glstate::{
+    alpha_ref, effective_text, fallback_class, projection_effective, PROJECTION_BLEND_MODE,
+    PROJECTION_RECORD, PROJECTION_UNIT_MODE,
+};
 use war3::render::terrain_cliff_model::assemble;
 use war3::render::terrain_cliff_shadow::{
-    dispatch_bit0, Bit0Inputs, Bit0Outcome, ReplaceUpload, AUDIT_REPLACE_UPLOAD,
+    block_origin_from_records, dispatch_bit0, Bit0Inputs, Bit0Outcome, ReplaceUpload,
+    AUDIT_REPLACE_UPLOAD,
 };
 use war3::render::terrain_cliff_types::CliffTypesTable;
 use war3::render::terrain_geoset::{
@@ -1287,15 +1292,16 @@ fn build_cliff_model_audit(
 /// 条目生成（装载链同上）→放置（`FUN_6f742080`／`6f73f610`，旗=1）→变换（`FUN_6f73e130`）
 /// →吸附（`FUN_6f714650`）→类型纹理（`FUN_6f725bc0`／`6f748380`）→发射序（`FUN_6f736c20`
 /// cliff 纹理面／`FUN_6f737500` 阴影投影节点段）。规范串 sha256 取前 8 位；预期值=探针
-/// `evidence/parsers/e0300-w44f-cliffband-probe.py`（三图双跑 ALL-MATCH）。**不入呈现**：
-/// 注册表沿留项＝`ShadowProjection` 的呈现（投影 pass／回退绘制的设备状态未取证，E-0300
-/// 增补九 I2）。w44⑧ 扩列四值（增补九 F 节审计）：`skirt=gate0,calls<N>`＝裙边体调用数（门
-/// `[0x6fb6a5f0]` 恒 0 ⇒ 每条目恒早退、零设备事件）；`replace-upload=off`＝重放置 bit0 支全序
-/// （`terrain_cliff_shadow::dispatch_bit0`）逐块跑过且上传段 `FUN_6f73f580` 恒不上传
+/// `evidence/parsers/e0300-w44f-cliffband-probe.py`（三图双跑 ALL-MATCH）。**GL 站已落**
+/// （E-0300 增补十 A/B：`gl=` 字段报投影 pass 与回退类 4 的 record／unit／blend／alpha／
+/// 六位生效）；帧面合成仍归 J6 运行期（他机）。w44⑧ 扩列四值（增补九 F 节审计）：`skirt=gate0,calls<N>`
+/// ＝裙边体调用数（门 `[0x6fb6a5f0]` 恒 0 ⇒ 每条目恒早退、零设备事件）；`replace-upload=off`＝重放置
+/// bit0 支全序（`terrain_cliff_shadow::dispatch_bit0`）逐块跑过且上传段 `FUN_6f73f580` 恒不上传
 /// （`ctx+0x150≡0`）；`wire=unreachable`＝线框路（conv≡0）；`mask-tex=<N>`＝掩码贴图记录数
 /// （`FUN_6f72abd0` 每块一条；块表＝`block_grid`）。`pending`=近角吸附法线取到边界角占位载荷的
-/// 顶点数（继承未决：E-0298 六期 T 边界支）。声明输入同 Geoset 面（layer_cap=15；特殊格谓词
-/// 与块原点同 `render_terrain_cliff_shadow` 套件的声明形）。
+/// 顶点数（继承未决：E-0298 六期 T 边界支）。声明输入：layer_cap=15；块原点由装载记录
+/// `block_origin_from_records`（`FUN_6f73d9f0` 式）逐块真值供给；特殊格谓词的位 3 写方未取证
+/// （增补十 E），仍以 `false` 声明形供值。
 fn build_cliff_band_audit(
     terrain: &TerrainFace,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
@@ -1378,6 +1384,9 @@ fn build_cliff_band_audit(
     for block in &mut repost.blocks {
         block.dirty |= 1;
         block.gate |= 2;
+        let block_origin =
+            block_origin_from_records(&records, data.width, block.col, block.row)
+                .unwrap_or([0.0, 0.0]);
         let outcome = dispatch_bit0(
             &records,
             &mut normals2,
@@ -1389,7 +1398,7 @@ fn build_cliff_band_audit(
             Bit0Inputs {
                 z_full: &z_full,
                 is_special: &|_, _| false,
-                block_origin: [0.0, 0.0],
+                block_origin,
                 run_entry_slots: &[],
                 inline_slot: None,
             },
@@ -1408,10 +1417,22 @@ fn build_cliff_band_audit(
     // ③掩码贴图记录数＝块表（FUN_6f72abd0 每块一条 16×16）。
     let grid = block_grid(data.width, data.height);
     let st = &band.stats;
+    // ④GL 站读数（增补十 A/B）：投影 pass（record 0／unit mode 1／blend 2）＋回退类 4 的
+    // 类号表选态（bit9=0）；六位生效由 base 0x7f 差量门机位给出。
+    let fb4 = fallback_class(4, 0).ok_or("回退类 4 越类号表")?;
+    let alpha = alpha_ref(PROJECTION_BLEND_MODE).ok_or("投影混合档 2 越 alpha 表")?;
+    let gl = format!(
+        "proj(rec{PROJECTION_RECORD},unit{PROJECTION_UNIT_MODE},blend{PROJECTION_BLEND_MODE},\
+         alpha{alpha},eff{})+fb(class4,rec{},fmt{},eff{})",
+        effective_text(projection_effective()),
+        fb4.state,
+        fb4.fmt,
+        effective_text(fb4.bits),
+    );
     Ok(format!(
         "blocks={} entries=hl{},letter{} nodes={} vertices={} snap=near{},write{},gate{},oob{},pending{} \
          type-tex=R{},D{} face=ops{},binds{},emits{},draws{} shadow=nodes{},draws{} geom-post={} geom={} \
-         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} presented=no",
+         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} gl={} presented=no",
         st.blocks_with_entries,
         st.hl,
         st.letter,
@@ -1438,6 +1459,7 @@ fn build_cliff_band_audit(
         replace_upload,
         AUDIT_WIRE,
         grid.0 * grid.1,
+        gl,
     ))
 }
 

@@ -55,6 +55,8 @@ pub const FN_DIRTY_RECT: u32 = 0x6f74_2500;
 pub const FN_TEX_DIRTY_UNION: u32 = 0x6f0e_6bc0;
 /// `FUN_6f0eb600`（GL 槽 0：上传）。
 pub const FN_TEX_UPLOAD: u32 = 0x6f0e_b600;
+/// `FUN_6f0e5580`（上传尾：清需渲旗／脏矩形，`ctx+0x6c` 重传计数 +1）。
+pub const FN_TEX_RETRANSFER_CLEAR: u32 = 0x6f0e_5580;
 /// `FUN_6f0eb9b0`（GL 行变换）。
 pub const FN_ROW_CONVERT: u32 = 0x6f0e_b9b0;
 /// `FUN_6f0e45d0`（纹理对象构造）。
@@ -131,6 +133,21 @@ pub struct MaskTexture {
     pub created_blank: bool,
 }
 
+/// 懒重传交付物（`FUN_6f0eb600` 的选择面）：`rect=None` 走整幅 `glTexImage2D`（创建期脏矩形域为
+/// 空）；`Some` 走 `glTexSubImage2D` 子矩形（块级标脏恒为整幅 `(0,0,16,16)`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MaskUpload {
+    /// 脏矩形。
+    pub rect: Option<[i32; 4]>,
+}
+
+impl MaskUpload {
+    /// 是否整幅上传（`glTexImage2D`）。
+    pub fn is_full(&self) -> bool {
+        self.rect.is_none()
+    }
+}
+
 /// `ShadowTexture` 记录 `{+0 col, +4 row, +8 纹理对象, +0xc ctx}`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MaskRecord {
@@ -155,6 +172,8 @@ pub struct MaskSet {
     blocks: Vec<(u32, u32)>,
     /// `ctx+0x21e4` 色深设置（0＝32bpp；≠0＝16bpp）。
     pub depth_setting: u32,
+    /// `ctx+0x6c` 重传计数（`FUN_6f0e5580` 每次 +1）。
+    pub uploads: u32,
 }
 
 impl Default for MaskSet {
@@ -172,6 +191,7 @@ impl MaskSet {
             staging_zero: true,
             blocks: Vec::new(),
             depth_setting: 0,
+            uploads: 0,
         }
     }
 
@@ -245,6 +265,21 @@ impl MaskSet {
     /// 记一次非创建期填充后的暂存区状态（此后重建上传的是既有内容而非空白）。
     pub fn note_staging_filled(&mut self) {
         self.staging_zero = false;
+    }
+
+    /// 懒重传（增补十 D）：下次绑定走 `FUN_6f0eb600`——`texobj+0` 需渲旗=0 早退；否则交付脏矩形
+    /// （`None`＝整幅 `glTexImage2D`，`Some`＝`glTexSubImage2D`），尾 `FUN_6f0e5580` 清旗／矩形并
+    /// 令 `ctx+0x6c` 计数 +1。越界＝无记录，`None`。
+    pub fn upload(&mut self, block: usize) -> Option<MaskUpload> {
+        let rec = self.records.get_mut(block)?;
+        if !rec.texture.needs_render {
+            return None;
+        }
+        let rect = rec.texture.dirty;
+        rec.texture.needs_render = false;
+        rec.texture.dirty = None;
+        self.uploads += 1;
+        Some(MaskUpload { rect })
     }
 
     /// `FUN_6f7424e0(块)`：`[块+0x78]`→`FUN_6f7424c0`（下标越出记录数组＝无记录，不标）。
@@ -647,6 +682,7 @@ mod tests {
         assert_eq!(FN_DIRTY_RECT, 0x6f742500);
         assert_eq!(FN_TEX_DIRTY_UNION, 0x6f0e6bc0);
         assert_eq!(FN_TEX_UPLOAD, 0x6f0eb600);
+        assert_eq!(FN_TEX_RETRANSFER_CLEAR, 0x6f0e5580);
         assert_eq!(FN_ROW_CONVERT, 0x6f0eb9b0);
         assert_eq!(MASK_STRIDE_RECORD, 0x10);
         assert_eq!(TEXTURE_OBJECT_BYTES, 0x38);
@@ -657,6 +693,27 @@ mod tests {
             (GL_CLAMP, GL_CLAMP_TO_EDGE, GL_REPEAT),
             (0x2900, 0x812f, 0x2901)
         );
+    }
+
+    /// 懒重传：需渲旗早退／整幅与子矩形选择／清旗与 `ctx+0x6c` 计数。
+    #[test]
+    fn lazy_retransfer() {
+        let mut set = MaskSet::new();
+        set.rebuild(&[(0, 0), (1, 0)], 0);
+        assert_eq!(set.upload(0), None, "未标脏＝无重传");
+        set.mark_block(0);
+        assert_eq!(
+            set.upload(0),
+            Some(MaskUpload {
+                rect: Some([0, 0, 16, 16])
+            })
+        );
+        assert_eq!(set.uploads, 1);
+        assert_eq!(set.upload(0), None, "清旗后不重复上传");
+        set.records[1].texture.needs_render = true;
+        assert!(set.upload(1).unwrap().is_full(), "脏矩形域空＝整幅 glTexImage2D");
+        assert_eq!(set.uploads, 2);
+        assert_eq!(set.upload(9), None, "越界＝无记录");
     }
 
     /// 脏块遍历取点（已登记模型 `dirty_blocks` 查询读数——外部查询，非手算）。

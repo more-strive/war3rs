@@ -1114,3 +1114,13 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **验收向量**：探针 `evidence/parsers/e0300-w10-stateformula.py`（极性 114688＋alpha 8＋脏并集 7＋类号 12＋差量门 4005＋块原点 4 点全符，双跑同哈希 `718b0f99…`）；摘要 `evidence/summaries/e0300-w10-statetable-probe.txt`。
 - **验证**：零行为代码，未跑全量；`cargo test --workspace --test evidence_index_format` **5 passed／0 failed**。
 - **下一窗入口**：写码班——按增补十 B 状态表落 ShadowProjection／回退绘制的 GL 站（呈现解锁）；取证班——块+0x40/+0x44 z 写方（未决①）／待桥 43 体（I1）／运行期 J6（他机配方：framebuffer 像素、sampled shadow texel、三谓词体内实值、0xa0 注册时序实值）。
+
+### w44 第⑩轮（2026-12-01）＝消费刀：增补十 A–F 落码（GL 站／0xa0 回退站／脏懒重传／块原点真值；呈现阻塞证据级解除后写码侧）
+
+- **目标**：任务书「按增补十 B 状态表落 ShadowProjection 与回退 GL 站（呈现阻塞已证据级解除），块+0x40/+0x44 z 写方作为独立取证未决项另窗补」。开工基点 HEAD=`05208cbf`；零 REA job、零 War3.exe、零 attach。
+- **查库复核**：增补十 A–F 全文＋摘要 `evidence/summaries/e0300-w10-statetable-probe.txt`＋可执行式 `evidence/parsers/e0300-w10-stateformula.py`；`Game.dll` 表区原样 dump（混合表 14 dword／alpha 8／类号 12＋fmt 6）与本窗常量逐值对合。
+- **落码**：新 `terrain_cliff_glstate.rs`（六位差量门＋施加器＋纹理/混合/材质＋`projection_station`/`fallback_station`/`fallback_class`）；新 `terrain_cliff_fallback.rs`（0xa0 注册表生命周期＋`fallback_calls`/`fallback_pass_calls`）；`terrain_cliff_device.rs` W9 字段勘正 `state`/`blend`＋`VertexStream::fallback`；`terrain_cliff_shadow.rs` 增 `decode_block_origin`/`block_origin_from_records`/`special_cell`；`terrain_fog_mask.rs` 增 `MaskUpload`/`MaskSet::upload`（懒重传＋`ctx+0x6c` 计数）；`terrain_cliff_draw.rs` 两处绑定点改名；`render/mod.rs` 两条声明；`game_client` 审计扩列 `gl=` 与块原点真值接线。
+- **验收**：新生成器 `e0300-w11-vectors.py`（Game.dll sha256 `e04d1716…d0c3a`，PASS=9）产出 `tests/render_terrain_cliff_stategl/vectors.rs`；新套件 `render_terrain_cliff_stategl` 4/4（投影首施放 15/at-rest 9、类 4→2 差量调用序、回退流字段）；模块单测 7/3/3/5；`SCENE-CLIFFBAND` 整行重钉（含 `gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37)`）。
+- **消费中纠错**：①生成器类号表按 (类,bit9) 主序输出→引擎索引序是 `classId+6*bit9`（bit9 主序），首跑 3 测红后修生成器；②回退门测试对象缺 `f&0x40` 析取被门序测试拦下；③`CLASS_STATE` 比对 `[u8;8]` vs `[u32;8]` 类型不符即改。
+- **验证**：`./war3rs.ps1 test` 与 `./war3rs.ps1 build` 结果见任务记录 `.zcode/plans/worldrender-shadowstate-consume-20261201.md`。
+- **下一窗入口**：取证班——块+0x40/+0x44 z 写方（增补十未决①）／待桥 43 体（I1）／运行期 J6（他机：framebuffer 像素、sampled texel、三谓词体内实值、0xa0 注册时序）；写码窗——无阻塞项（呈现链已到 GL 调用站，帧像素须 J6 后接）。
