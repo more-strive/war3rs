@@ -614,13 +614,15 @@ fn q5_blend_and_alpharef_tightened_to_6_entries() {
     }
 }
 
-// ── 5. F.5 注册表同步（11 → 9） ──
+// ── 5. F.5 注册表同步（11 → 9；后由 W14/W15 E-0300 增补十二 D 销案 LayerRingBand → 8） ──
 
 #[test]
 fn f5_geoset_unsupported_registry_11_to_9() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
-    // 销案 2：BindBlockB08、LayerTableLoad 不再在册。
-    for gone in ["6f0c44a0", "余=+0x154/+0x158 装载写方"] {
+    // 依据 W14/W15（E-0300 增补十二 D 节）：水体每块网格几何/LUT/动画/提交全落 terrain_water_geom，
+    // 销案 LayerRingBand（9→8）；岸波 MDX 精灵归精灵呈现面。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    // 销案：BindBlockB08、LayerTableLoad（W13）与 LayerRingBand（W15）不再在册。
+    for gone in ["6f0c44a0", "余=+0x154/+0x158 装载写方", "余水体每块网格几何"] {
         assert!(
             !GEOSET_UNSUPPORTED
                 .iter()
@@ -628,8 +630,7 @@ fn f5_geoset_unsupported_registry_11_to_9() {
             "已销案项残留：{gone}"
         );
     }
-    // 改述 2：ShadowProjection 同步 W10/W11（静态 GL 站已落码闭合、残余仅 J6 他机像素）；
-    // LayerRingBand 同步增补十一（装载与态链闭、余水体网格几何按需转录）。
+    // 改述：ShadowProjection 同步 W10/W11（静态 GL 站已落码闭合、残余仅 J6 他机像素）。
     let sp = GeosetUnsupported::ShadowProjection.evidence();
     assert!(
         sp.contains("GL 站")
@@ -637,12 +638,7 @@ fn f5_geoset_unsupported_registry_11_to_9() {
             && !sp.contains("设备状态（混合、纹理环境、深度）未取证"),
         "ShadowProjection 文案须同步：{sp}"
     );
-    let lr = GeosetUnsupported::LayerRingBand.evidence();
-    assert!(
-        lr.contains("Water.slk") && lr.contains("网格几何") && !lr.contains("装载写方未定位"),
-        "LayerRingBand 文案须同步：{lr}"
-    );
-    // 维持 7 项＋改述 2 项＝9 项全在册。
+    // 维持 8 项全在册（LayerRingBand 已由 W15 销案）。
     for keep in [
         GeosetUnsupported::NoGroundGateWriter,
         GeosetUnsupported::TileVariantFlagSource,
@@ -651,7 +647,6 @@ fn f5_geoset_unsupported_registry_11_to_9() {
         GeosetUnsupported::SortedListPath,
         GeosetUnsupported::InlineEntryBand,
         GeosetUnsupported::ShadowProjection,
-        GeosetUnsupported::LayerRingBand,
         GeosetUnsupported::VisibilityOrder,
     ] {
         assert!(GEOSET_UNSUPPORTED.contains(&keep), "{keep:?}");

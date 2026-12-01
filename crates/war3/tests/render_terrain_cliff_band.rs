@@ -634,10 +634,10 @@ fn asset_flow() -> Option<AssetFlow> {
 }
 
 /// 注册表销案：CliffBand／WaterBand 退出（w44⑥）；增补九 G 销案表再销四项（w44⑧）；
-/// W13 增补十一 F.5 再销 BindBlockB08／LayerTableLoad 并同步 ShadowProjection／LayerRingBand（11→9）。
+/// W13 增补十一 F.5 再销 BindBlockB08／LayerTableLoad（11→9）；W14/W15 增补十二 D 销案 LayerRingBand（9→8）。
 #[test]
 fn geoset_unsupported_registry_w44f() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
     use war3::render::terrain_geoset::GeosetUnsupported as U;
     // w44⑥ 销案项（CliffBand／WaterBand——放置·变换·吸附·发射序已落）：证据串不再在册。
     for gone in [

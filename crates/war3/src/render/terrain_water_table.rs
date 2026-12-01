@@ -16,8 +16,9 @@
 //! # 边界（如实）
 //!
 //! - 本模块闭合 `LayerTableLoad`（`Water.slk` 装载映射与 `+0x154/+0x158` 态式）；
-//! - 水体每块网格几何构建与帧动画填充体（`FUN_6f718a70`/`6f71a0f0`/`6f72f790`/`6f72f6e0`/`6f73a830`）
-//!   未取证，保持 `GeosetUnsupported::LayerRingBand` 按需转录沿留，不猜测几何生成。
+//! - 水体每块网格几何、深度色 256 项 LUT、帧动画步进、岸波门与绘制提交全链已由 E-0300 增补十二
+//!   （W14/W15）落入 [`crate::render::terrain_water_geom`] 并销案 `LayerRingBand`；岸波 MDX 精灵
+//!   渲染子系统归独立精灵呈现面。
 
 use crate::render::terrain_block_bounds::WATER_FLAG_BIT;
 use crate::render::terrain_normal::CornerRecordLoad;
@@ -146,6 +147,11 @@ impl ShoreWaveFlags {
             cliff_shore_waves: ((w3i_flags >> 11) & 1) != 0,
             rolling_shore_waves: ((w3i_flags >> 12) & 1) != 0,
         }
+    }
+
+    /// `FUN_6f721d60`：岸波总开关 `waves_enabled && (cliff_shore_waves || rolling_shore_waves)`。
+    pub const fn any_active(self) -> bool {
+        self.waves_enabled && (self.cliff_shore_waves || self.rolling_shore_waves)
     }
 }
 

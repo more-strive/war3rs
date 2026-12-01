@@ -203,6 +203,8 @@ pub mod terrain_fog_mask;
 pub mod terrain_block_bounds;
 // 水层表装载映射（Water.slk → WaterLevelInfo；FUN_6f6c6130/6f743ec0/6f743420；E-0300 增补十一 F.4 消费·W13）。
 pub mod terrain_water_table;
+// 水体每块网格几何、深度色 256 项 LUT、帧动画步进、岸波门与绘制提交全链（E-0300 增补十二 A–D 消费·W15；销案 LayerRingBand）。
+pub mod terrain_water_geom;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

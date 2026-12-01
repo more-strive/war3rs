@@ -428,17 +428,17 @@ fn geoset_unsupported_registry_w42() {
             "已销案项残留：{stale}"
         );
     }
-    // w43① 增补五改述项在册（增补五 X 节；T 节项已由 W13 增补十一 F.5 销案／改述；
+    // w43① 增补五改述项在册（增补五 X 节；T 节项已由 W13 增补十一 F.5 与 W14/W15 增补十二 D 销案；
     // R/S 两项=w44⑥ 销案；W 节项=CliffWaterNibbleRebuild 已 w44② 契约 2 落码销案）。
-    for want in ["E-0300 增补五 X", "E-0300 增补十一 D/F.5"] {
+    for want in ["E-0300 增补五 X"] {
         assert!(
             GEOSET_UNSUPPORTED
                 .iter()
                 .any(|v| v.evidence().contains(want)),
-            "增补五／十一改述项缺失：{want}"
+            "增补五改述项缺失：{want}"
         );
     }
-    // w44⑧／w44⑫ 销案项不在册，ShadowProjection 同步 W10/W11 静态 GL 站闭合＋J6 残余。
+    // w44⑧／w44⑫／w44⑭ 销案项不在册，ShadowProjection 同步 W10/W11 静态 GL 站闭合＋J6 残余。
     for gone in [
         "E-0300 增补八 E 节仍缺①",
         "E-0300 增补八 E 节仍缺③",
@@ -446,6 +446,7 @@ fn geoset_unsupported_registry_w42() {
         "E-0300 增补八 E 节仍缺⑦⑧",
         "6f0c44a0",
         "余=+0x154/+0x158 装载写方",
+        "余水体每块网格几何",
     ] {
         assert!(
             !GEOSET_UNSUPPORTED
@@ -475,5 +476,5 @@ fn geoset_unsupported_registry_w42() {
             "已销案项残留：{gone}"
         );
     }
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
 }

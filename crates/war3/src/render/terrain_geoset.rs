@@ -56,8 +56,10 @@
 //!   边界上的发射序（`terrain_cliff_draw`，w44⑥；E-0300 增补八 E 节）＋设备层调用边界与类型
 //!   纹理旗标（`terrain_cliff_device`）＋掩码贴图数据面与块级 quad 源（`terrain_fog_lut`／
 //!   `terrain_fog_mask`／`terrain_cliff_shadow`，w44⑧；E-0300 增补九 F 节）已落；余=注册表
-//!   `ShadowProjection`（投影 pass／回退绘制的设备状态未取证＝呈现阻塞）；带不入呈现。
-//!   层环（`FUN_6f737960`）=结构面在档、装载写方未闭——不产几何。
+//!   `ShadowProjection`（静态 GL 站已落码闭合、残余仅 J6 他机像素）；带不入呈现。
+//!   层环（`FUN_6f737960`）水体主体＝每块网格几何／深度色 LUT／帧动画／岸波门／绘制提交全链已落
+//!   （`terrain_water_table`＋`terrain_water_geom`，w44⑫／w44⑭；E-0300 增补十一／十二）——
+//!   `LayerRingBand` 销案；岸波 MDX 精灵子系统归精灵呈现面（留注边界）。
 //!
 //! 工程绑定（显式声明，不冒充原版）：块枚举序=行主序（可见块表 ctx+0x114
 //! 逐帧序=运行期态）；槽号=构建序（首建形；重建期空闲表复用序不建模）；
@@ -161,6 +163,11 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// `0x6f017a50→0x6f0e44a0` CRT 24B 清零构造体闭合；`LayerTableLoad`——Q4b `Water.slk`
 /// 装载映射 `terrain_water_table` 闭合）、改述 2（`ShadowProjection` 同步 W10/W11 静态
 /// GL 站已闭合、残余仅 J6 他机像素；`LayerRingBand` 装载与态链闭、余水体网格几何按需转录）：11→9。
+///
+/// 2026-12-01 w44⑭（W15 消费刀）按 E-0300 增补十二 D 销案 `LayerRingBand`（水体每块网格几何
+/// `FUN_6f718a70`/`6f71a0f0`、256 项深度色 LUT `6f72b270`/`6f71ef30`/`6f742f80`、帧动画步进
+/// `6f715270`、逐帧更新与绘制提交全链 `6f714040→6f743b20→6f737960` 全部落入 `terrain_water_geom`；
+/// 岸波 MDX 精灵子系统归精灵呈现面）：9→8。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
@@ -186,11 +193,6 @@ pub enum GeosetUnsupported {
     /// `terrain_block_bounds`）；**残余仅运行期 J6**（他机 framebuffer 像素、sampled shadow texel
     /// 与 `0xa0` 槽实际注册时序，本阶段不接入帧合成）。
     ShadowProjection,
-    /// 层环带（E-0300 增补十一 D／F.5 改述）：装载写方（`FUN_6f72b160→6f73bc40→6f735030→6f743420`）、
-    /// `Water.slk`→`WaterLevelInfo` 水表结构、`+0x154/+0x158` 态式（`terrain_water_table`）与
-    /// `FUN_6f714040→0x6f743b20→6f737960` 派发链已闭；**余＝水体每块网格几何构建与帧动画填充体**
-    /// （`FUN_6f718a70`/`6f71a0f0`/`6f72f790`/`6f72f6e0`/`6f73a830`）按需转录。
-    LayerRingBand,
     /// 可见块表 ctx+0x114 的逐帧收集序（`FUN_6f721b70`）=运行期态
     /// （E-0300 增补五⑧ 核：不追）。
     VisibilityOrder,
@@ -215,9 +217,6 @@ impl GeosetUnsupported {
             Self::ShadowProjection => {
                 "E-0300 增补十/十一：掩码贴图数据面已落、静态设备态与 GL 站已落码闭合（呈现阻塞证据级解除）；残余仅运行期 J6（他机 framebuffer 像素与 sampled shadow texel 实值）"
             }
-            Self::LayerRingBand => {
-                "E-0300 增补十一 D/F.5：Water.slk 装载写方、WaterLevelInfo +0x154/+0x158 态式与 FUN_6f714040→0x6f743b20→6f737960 派发链已闭；余水体每块网格几何与帧动画体按需转录"
-            }
             Self::VisibilityOrder => "E-0300 增补五⑧：FUN_6f721b70 可见块逐帧收集（ctx+0x114）=运行期态不追",
         }
     }
@@ -232,7 +231,6 @@ pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::SortedListPath,
     GeosetUnsupported::InlineEntryBand,
     GeosetUnsupported::ShadowProjection,
-    GeosetUnsupported::LayerRingBand,
     GeosetUnsupported::VisibilityOrder,
 ];
 
@@ -1503,14 +1501,15 @@ mod tests {
     /// Unsupported 注册表全量+证据指针非空（w44② 契约 2 落码销案后 12 项；w44⑥
     /// 增补八 E 节落码销案 CliffBand/WaterBand、新登 5 项→15；w44⑧ 增补九 G 销案表销案
     /// CliffSkirt／CliffReplacePost／CliffDevicePath／CliffTypeTexture→11；w44⑫ W13 按
-    /// 增补十一 F.5 销案 BindBlockB08／LayerTableLoad、改述 ShadowProjection／LayerRingBand→9）。
+    /// 增补十一 F.5 销案 BindBlockB08／LayerTableLoad、改述 ShadowProjection／LayerRingBand→9；
+    /// w44⑭ W15 按增补十二 D 销案 LayerRingBand（水体几何/LUT/动画/提交全落，岸波 MDX 精灵归精灵呈现面）→8）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
-        // w44⑧ 与 w44⑫ 销案项不再在册。
+        // w44⑧、w44⑫ 与 w44⑭ 销案项不再在册。
         for gone in [
             "E-0300 增补八 E 节仍缺①",
             "E-0300 增补八 E 节仍缺③",
@@ -1518,6 +1517,7 @@ mod tests {
             "E-0300 增补八 E 节仍缺⑦⑧",
             "6f0c44a0",
             "余=+0x154/+0x158 装载写方",
+            "余水体每块网格几何",
         ] {
             assert!(
                 !GEOSET_UNSUPPORTED
@@ -1533,13 +1533,6 @@ mod tests {
             .any(|v| *v == GeosetUnsupported::ShadowProjection
                 && v.evidence().contains("GL 站")
                 && v.evidence().contains("J6")));
-        // LayerRingBand 改述：Water.slk 装载与态链闭、余水体网格几何按需转录。
-        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerRingBand));
-        assert!(GEOSET_UNSUPPORTED
-            .iter()
-            .any(|v| *v == GeosetUnsupported::LayerRingBand
-                && v.evidence().contains("Water.slk")
-                && v.evidence().contains("网格几何")));
         // w43① 增补五销案项不再在册（SlotNormalFill/TileTableLetterPath/
         // CliffTypeHeight/WaterGeom）。
         for gone in [

@@ -984,10 +984,10 @@ fn type_texture_flags_bucket_color_and_light_point() {
 
 #[test]
 fn geoset_unsupported_registry_w44h() {
-    // W13 / E-0300 增补十一 F.5：销案 BindBlockB08／LayerTableLoad（11→9），
-    // ShadowProjection 同步 W10/W11 静态 GL 站闭合、LayerRingBand 同步水层装载与态链闭。
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
-    // w44⑧ 与 w44⑫ 销案项：证据串不再出现。
+    // W13 / E-0300 增补十一 F.5：销案 BindBlockB08／LayerTableLoad（11→9）；
+    // W14/W15 / E-0300 增补十二 D：销案 LayerRingBand（9→8，水体几何/LUT/动画/提交全落）。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    // w44⑧、w44⑫ 与 w44⑭ 销案项：证据串不再出现。
     for gone in [
         "E-0300 增补八 E 节仍缺①",
         "E-0300 增补八 E 节仍缺③",
@@ -995,6 +995,7 @@ fn geoset_unsupported_registry_w44h() {
         "E-0300 增补八 E 节仍缺⑦⑧",
         "6f0c44a0",
         "余=+0x154/+0x158 装载写方",
+        "余水体每块网格几何",
     ] {
         assert!(
             !GEOSET_UNSUPPORTED
@@ -1014,7 +1015,7 @@ fn geoset_unsupported_registry_w44h() {
         "{e}"
     );
     assert!(!e.contains("仍缺②④"), "{e}");
-    // 既有项不动（增补十一 F.5 保留 7 项＋改述 2 项）。
+    // 既有项不动（增补十二 D 销案 LayerRingBand 后保留 7 项＋ShadowProjection＝8 项）。
     for keep in [
         GeosetUnsupported::NoGroundGateWriter,
         GeosetUnsupported::TileVariantFlagSource,
@@ -1022,7 +1023,6 @@ fn geoset_unsupported_registry_w44h() {
         GeosetUnsupported::ConvPath,
         GeosetUnsupported::SortedListPath,
         GeosetUnsupported::InlineEntryBand,
-        GeosetUnsupported::LayerRingBand,
         GeosetUnsupported::VisibilityOrder,
     ] {
         assert!(GEOSET_UNSUPPORTED.contains(&keep), "{keep:?}");

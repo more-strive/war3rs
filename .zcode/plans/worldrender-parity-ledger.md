@@ -1165,3 +1165,16 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   - **Q4**：`LayerRingBand` 水体几何/LUT/动画/提交全链已可落码销案（岸波精灵呈现可单列）；`ConvPath`/`InlineEntryBand`/`TileVariantFlagSource` 维持沿留。
 - **验证**：零行为码不跑全量；新探针 `--check` PASS=12/FAIL=0 双跑同哈希 `858038e7…`；`cargo test --workspace --test evidence_index_format` 5/5 绿（见任务记录 `.zcode/plans/worldrender-w14-watergeom-ev-20261201.md`）。
 - **下一窗入口**：写码窗——消费 E-0300 增补十二（水体每块网格几何/256 项深度色 LUT/帧动画步进/逐帧更新与绘制提交全链，销案 `LayerRingBand`，注册表 9→8）；运行期＝J6 他机像素；桥热后补待桥 43 体。
+
+### w44 第⑭轮（2026-12-01）＝消费刀：增补十二 A–D 节落码（水体几何／LUT／动画／岸波门／绘制提交＋销案 `LayerRingBand`；W15 窗；纯消费零 REA job）
+
+- **目标**：消费 `docs/evidence/e0300.md` 增补十二 A–D 节（W14 w44⑬ 交出的完整水体契约）——落水体每块网格几何生成（`FUN_6f71a0f0/6f718a70`）、`UI\MiscData.txt` `[Water]` 256 项两段线性深度色 LUT 与查表（`6f72b270/6f71ef30/6f742f80`）、帧动画步进（`6f715270`）、岸波开关与 16 项 4-bit 掩码表（`6f721d60/6f718780`、`0x6fa59450`）、脏门与单块单层绘制提交全链（`6f721a50`/`6f714040`→`6f743b20`→`6f737960`/`6f72f790`/`6f72f6e0`/`6f63e110`/`6f73a830`），并销案 `terrain_geoset.rs` `GEOSET_UNSUPPORTED::LayerRingBand`（9→8，岸波 MDX 精灵呈现留注边界）。开工基点 `HEAD=92644a79`（H2-W/菜单窗并行在途，零触碰他窗文件；全部编译与验证在隔离树 `.local/w15-iso/` 执行）；零 REA job、零 War3.exe 启动／attach。
+- **落码**：
+  - 新 `render/terrain_water_geom.rs`（291 行：门面＋地址/常量锚＋水格谓词 `FUN_6f71a0f0`＋每块网格构建 `FUN_6f718a70`）、子模块 `terrain_water_geom/lut_anim.rs`（450 行：`UI\MiscData.txt` `[Water]` 解析＋256 项两段 LUT `6f72b270/6f71ef30/6f742f80`＋帧动画步进 `6f715270`＋岸波门 `6f721d60` 与 `0x6fa59450` 16 项表＋块岸波规划 `6f718780`）与 `terrain_water_geom/submit.rs`（236 行：脏重建门 `6f721a50`＋可见提交队列 `6f714040` 优先级 `-100`＋逐帧更新 `6f72f790`＋两步 `6f63e110` 调制 `6f72f6e0`＋单块绘制提交全链 `6f737960`/`6f73a830` 设备调用流）；
+  - 改 `render/terrain_water_table.rs`（增 `ShoreWaveFlags::any_active` 并更新模块边界注记）；
+  - 改 `render/terrain_geoset.rs`（销案 `LayerRingBand` 9→8，注记留明岸波 MDX 精灵归精灵呈现面）；`render/mod.rs` 增 `pub mod terrain_water_geom;`（纯 CRLF 保持）；
+  - 新验收套件 `tests/render_terrain_water_e0300.rs`＋机械生成向量 `tests/render_terrain_water_e0300/vectors.rs`（外部 `.local/w15/gen_vectors.py` 运行 Game.dll 真字节生成，零手抄；先红后绿）；同步 4 处旧注册表断言套件（`render_terrain_{w13_e0300,cliff_shadow,cliff_band,geoset_source}`，逐处明注依据 W14/W15）。
+- **验证**：
+  - 定向 9 套件全绿（`render_terrain_water_e0300` 7/7：`lut_sha256=cca9750b072c19fd`、`geom_sha256=c483824d8a4e5e04`、9 点查表、岸波 8 组合＋16 项表、动画 2 组×5 步逐位、`6f72f790`/`6f72f6e0`/`6f63e110`/`6f73a830 (8,1280,2304,100)` 与调用流、8 项注册表；`render_terrain_w13_e0300` 7/7、`cliff_stategl` 4/4、`cliff_shadow` 16/16、`cliff_band` 8/8、`geoset_e0300` 6/6、`geoset_source` 5/5、`gpu_e0212` 4/4、`evidence_index_format` 5/5）＋库内 `render::terrain_` 81/81＋`cargo check --workspace --all-targets` EXIT=0；
+  - 隔离树全量门（基线 `92644a79`＋本窗全部文件＋`EVIDENCE.md` 增量）：`./war3rs.ps1 build` **EXIT=0**（release 28.66s）；`./war3rs.ps1 test` 在 `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand` 命中上游既有回归（`part#13` 4331 vs 4446，系前序 `45c1a4df` TEXS wrap 修改波及，不触碰菜单域）；补跑 `cargo test --workspace --no-fail-fast` 走完全部 **325 块：3256 passed / 1 failed（仅该既有菜单项）/ 0 ignored / 0 SKIP_ENV / 0 LNK1104**（`6ce6e3d4` 基线另见既有 `melee_e0278::CachePlayerHeroData` 回归、`war3rs.ps1 build` EXIT=0 1m 08s）。任务记录 `.zcode/plans/worldrender-w15-watergeom-consume-20261201.md`。
+- **下一窗入口**：世界渲染线 `GEOSET_UNSUPPORTED` 已收窄至 **8 项**（运行期/不追 3 项＋conv/清单/内联 3 项＋变体旗出参命名 1 项＋`ShadowProjection` J6 像素 1 项）；后续＝**J6 他机运行期像素对拍**、**岸波 MDX 精灵呈现面**（`6f12a3c0/6f12ef70/6f12f270/6f139190`）或**桥热后补待桥 43 体**。
