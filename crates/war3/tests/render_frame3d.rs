@@ -288,6 +288,7 @@ fn hud_quad(dst: [f32; 4]) -> DrawQuad {
     DrawQuad {
         dst,
         uv: [0.0, 0.0, 1.0, 1.0],
+        uv_corners: None,
         texture: 0,
         color: [1.0; 4],
         frame_alpha: 1.0,
@@ -866,6 +867,7 @@ fn failure_faces() {
         quads: vec![DrawQuad {
             dst: [0.0, 0.0, 4.0, 4.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 5,
             color: [1.0; 4],
             frame_alpha: 1.0,

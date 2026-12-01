@@ -180,11 +180,19 @@ fn control_face_quad_structural_proof() {
             .all(|(a, b)| (a - b).abs() < 0.01),
         "背景片 dst={q0:?} 应为宿主矩形 insets 4 内缩"
     );
-    // 角片 204.8（BackgroundSize 0.256×800）：BR 角=[595.2,395.2,800,600]。
-    let br = sub.quads[1].dst;
+    // 角片 10.0（CornerSize 0.0125×800，E-0223 2026-12-01 勘误；发射序 UL/UR/BL/BR）：
+    // UL 角=[0,0,10,10]、BR 角（片4）=[790,590,800,600]。
+    let ul = sub.quads[1].dst;
+    assert!(
+        ul.iter()
+            .zip([0.0, 0.0, 10.0, 10.0])
+            .all(|(a, b)| (a - b).abs() < 0.01),
+        "UL 角片 dst={ul:?}"
+    );
+    let br = sub.quads[4].dst;
     assert!(
         br.iter()
-            .zip([595.2, 395.2, 800.0, 600.0])
+            .zip([790.0, 590.0, 800.0, 600.0])
             .all(|(a, b)| (a - b).abs() < 0.01),
         "BR 角片 dst={br:?}"
     );
@@ -235,8 +243,8 @@ fn in_situ_button_face_zero_contribution_attribution() {
     );
     assert_eq!(
         sub.quads.len(),
-        7,
-        "Ending 发射=carrier 7 片（按钮面零贡献）"
+        9,
+        "Ending 发射=carrier 9 片（E-0223 2026-12-01 CornerSize 勘误，按钮面零贡献）"
     );
     // 归因载体钉值：纹理面只含对话框 carrier 皮肤键（EscMenuBackground/
     // Border），无按钮族键（EscMenuButtonBackground 零入表=in-situ 零贡献）。

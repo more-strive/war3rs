@@ -1052,6 +1052,7 @@ pub(super) fn walk_and_load(
                         crate::render::DrawQuad {
                             dst,
                             uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
                             texture,
                             color: [1.0; 4],
                             frame_alpha: 1.0,
@@ -1401,6 +1402,7 @@ mod tests {
         let quad = |texture| crate::render::frameui::DrawQuad {
             dst: [0.0; 4],
             uv: [0.0; 4],
+            uv_corners: None,
             texture,
             color: [1.0; 4],
             frame_alpha: 1.0,

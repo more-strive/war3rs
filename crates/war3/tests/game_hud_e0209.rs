@@ -45,7 +45,7 @@ fn real_session() -> war3::game_session::GameSession {
 /// CinematicPanel.fdf 语料结构钉值（E-0193 增补消费刀，2026-11-14 实测；
 /// 供 first_frame_structural 逐成员 quad 归因——变更语料须复核）。
 const CINE_BACKDROP_NODES: usize = 4; // Backdrop 属性面
-const CINE_EXPECTED_QUADS: usize = 14;
+const CINE_EXPECTED_QUADS: usize = 18; // E-0223 2026-12-01 CornerSize 勘误：2×9
 const CINE_EXPECTED_TEXTURES: usize = 4;
 
 fn bound_runtime() -> HudRuntime {
@@ -555,42 +555,35 @@ fn ending_result_dialog_dynamic_emission() {
         ],
         "ctor 四帧+动态成员（序=ctor 体序在前，动态集在后）"
     );
-    // ── 解锁钉断言（2026-11-15 刀C：e0209 消费注记五 可修口径五条落码；
-    //    此前 0-quad 归因见 e0209 消费注记四）──
-    // GameResultBackdrop 的 FDF 声明面零布局输入（归因锚：root 位置/尺寸=
-    // 代码面写方）；bind 期机制②注入 set_all_points（bd750 ctor 模拟）+
-    // 机制④发射根矩形（Width/Height×scale+slot55 居中锚 y=0.05f）⇒ 背板
-    // 纹理面即出 quad：1 背景（EscMenuBackground 平铺）+6 边框片
-    // （EscMenuBorder 九宫：4 角+左右边——对话框高 153.6<2×边框尺寸 102.4
-    // ⇒ 上下边缘片无空间不发）。语料结构钉值（变更语料须复核）。
+    // ── 解锁钉断言（E-0223 2026-12-01 CornerSize 勘误更新）──
+    // GameResultBackdrop：BackdropCornerSize=0.048×800=38.4、BackgroundSize=0.128×800=102.4，
+    // 对话框高 153.6>2×38.4 ⇒ 1 背景+8 边框片（UL/UR/BL/BR/L/R/T/B）全发射。
     assert_eq!(
-        end_stats.quads, 21,
-        "Ending=基线 14+GameResultBackdrop 7（1 背景+6 边框片）"
+        end_stats.quads, 27,
+        "Ending=基线 18+GameResultBackdrop 9（1 背景+8 边框片）"
     );
-    // 发射根矩形 px（机制④推导：cx=400, cy=300+0.05×800=340；W=0.336×800
-    // =268.8, H=0.192×800=153.6 → px=[265.6,183.2,534.4,336.8]）。
-    // 逐片钉值（f32 累积舍入 → 0.01 容差；发射序=E-0223④ 背景→BR→TR→
-    // BL→TL→B→T→R→L，B/T 边片在 153.6<2×102.4 下无空间不发）。
     let close = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01);
-    let expected_dst: [[f32; 4]; 7] = [
+    let expected_dst: [[f32; 4]; 9] = [
         [273.6, 191.2, 526.4, 328.8],   // 背景片=insets 8 内缩
-        [432.0, 234.4, 534.4, 336.8],   // BR 角（102.4×102.4）
-        [432.0, 183.2, 534.4, 285.6],   // TR 角
-        [265.6, 234.4, 368.0, 336.8],   // BL 角
-        [265.6, 183.2, 368.0, 285.6],   // TL 角
-        [362.88, 234.4, 437.12, 336.8], // 下带边片（角间内带）
-        [362.88, 183.2, 437.12, 285.6], // 上带边片
+        [265.6, 183.2, 304.0, 221.6],   // UL 角（38.4×38.4）
+        [496.0, 183.2, 534.4, 221.6],   // UR 角
+        [265.6, 298.4, 304.0, 336.8],   // BL 角
+        [496.0, 298.4, 534.4, 336.8],   // BR 角
+        [265.6, 219.68, 304.0, 300.32], // L 竖边（0.95×38.4 内缩）
+        [496.0, 219.68, 534.4, 300.32], // R 竖边
+        [304.0, 183.2, 496.0, 221.6],   // T 横边（1.0×38.4 内缩）
+        [304.0, 298.4, 496.0, 336.8],   // B 横边
     ];
     for (i, want) in expected_dst.iter().enumerate() {
         assert!(
-            close(end_list.quads[14 + i].dst, *want),
+            close(end_list.quads[18 + i].dst, *want),
             "背板片 {i} dst={:?} 期望 {want:?}",
-            end_list.quads[14 + i].dst
+            end_list.quads[18 + i].dst
         );
     }
-    // 背景片 uv=平铺倍数（252.8/102.4 × 137.6/102.4；BackdropTileBackground
+    // 背景片 uv=平铺倍数（W/102.4 × H/102.4；BackdropTileBackground
     // + BackgroundSize 0.128×800）。
-    let uv = end_list.quads[14].uv;
+    let uv = end_list.quads[18].uv;
     assert!(close(uv, [0.0, 0.0, 2.625, 1.5]), "背景片 uv={uv:?}");
     let gr_tree = rt
         .binding("GameResultDialog")
@@ -770,15 +763,13 @@ fn ending_result_variant_button_layer() {
         "QuitOnly 矩形 H=0.112×800=89.6（cy=340 保持）：{:?}",
         rect.c
     );
-    // DrawList：矮框仍容 6 边框片（H 89.6<2×102.4 → 上下带不扩张片数），
-    // 背景片 dst 收缩（insets 8；px 带 215.2..304.8）；与基线（FDF 高
-    // 0.192）的差=变体高度唯一驱动面。
+    // DrawList：CornerSize=38.4，矮框 H=89.6>2×38.4 ⇒ 全 9 片（18+9=27）。
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_stats.quads, 21);
+    assert_eq!(v3_stats.quads, 27);
     assert!(
-        close4(v3_list.quads[14].dst, [273.6, 223.2, 526.4, 296.8]),
+        close4(v3_list.quads[18].dst, [273.6, 223.2, 526.4, 296.8]),
         "QuitOnly 背景片 dst={:?}",
-        v3_list.quads[14].dst
+        v3_list.quads[18].dst
     );
     assert_ne!(v3_list, base_list, "变体高度=几何差面（0.192→0.112）");
     assert_eq!(v3_stats.emission, base_stats.emission, "发射集成员表不变");
@@ -806,9 +797,9 @@ fn ending_result_variant_button_layer() {
     );
     let (v2_list, v2_stats) = rt.first_frame();
     assert!(
-        close4(v2_list.quads[14].dst, [273.6, -96.8, 526.4, 616.8]),
+        close4(v2_list.quads[18].dst, [273.6, -96.8, 526.4, 616.8]),
         "两者背景片 dst={:?}",
-        v2_list.quads[14].dst
+        v2_list.quads[18].dst
     );
     assert_eq!(v2_stats.result_variant, Some(Variant::ContinueAndRestart));
 
@@ -824,7 +815,7 @@ fn ending_result_variant_button_layer() {
     }
 
     // ── 相位回落（真会话 BackToGlue）：对话框隐藏位在身（层 4）⇒ 动态成员
-    //    不发射=回到 ctor 四帧基线（14 quads）；变体态留存（GOM/对话框
+    //    不发射=回到 ctor 四帧基线（18 quads）；变体态留存（GOM/对话框
     //    一次性生命周期，无复位证据不猜复位）。──
     rt.update(&session);
     let (back_list, back_stats) = rt.first_frame();
@@ -834,8 +825,8 @@ fn ending_result_variant_button_layer() {
         Some(Variant::ContinueAndRestart),
         "变体态不随相位复位"
     );
-    assert_eq!(back_stats.quads, 14, "隐藏 ⇒ 回 ctor 四帧基线");
-    assert_eq!(back_list.quads.len(), 14);
+    assert_eq!(back_stats.quads, CINE_EXPECTED_QUADS, "隐藏 ⇒ 回 ctor 四帧基线");
+    assert_eq!(back_list.quads.len(), CINE_EXPECTED_QUADS);
 
     println!(
         "PROBE RESULT-VARIANT fdf-height=0.192 quit-only-height=0.112 both-height=0.912 quads {}->{} bg-dst-y0 191.2->223.2",

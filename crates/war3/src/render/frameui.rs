@@ -185,10 +185,26 @@ fn frame_in_set(arena: &FrameArena, id: FrameId, set: &[FrameId]) -> bool {
 pub struct DrawQuad {
     pub dst: [f32; 4],
     pub uv: [f32; 4],
+    /// 屏空间 `[TL, TR, BR, BL]` 四角独立 `(u, v)` 覆写；`None` 时按轴对齐
+    /// `uv = [u0, v0, u1, v1]` 展开（仅 `EdgeFile` 模式 `T`/`B` 边 90° 旋转 UV
+    /// 需非 `None`，E-0223 2026-12-01 勘误增补）。
+    pub uv_corners: Option<[[f32; 2]; 4]>,
     pub texture: u32,
     pub color: [f32; 4],
     pub frame_alpha: f32,
     pub z: Option<f32>,
+}
+
+impl DrawQuad {
+    /// 屏空间 `[TL, TR, BR, BL]` 四角 UV（单源，供几何装配消费）。
+    pub fn corner_uvs(&self) -> [[f32; 2]; 4] {
+        self.uv_corners.unwrap_or([
+            [self.uv[0], self.uv[1]],
+            [self.uv[2], self.uv[1]],
+            [self.uv[2], self.uv[3]],
+            [self.uv[0], self.uv[3]],
+        ])
+    }
 }
 
 /// 帧树绘制列表：quad 序＝槽9 子链序（painter 序）；`textures` 为去重纹理
@@ -557,27 +573,38 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
 
     /// 背景片+边框九宫发射（槽11 段共用面）：`node`＝属性承载帧（owner
     /// 自身或 [`control_backdrop`] 绑定面帧），`frame`＝几何承载帧矩形
-    /// （px 空间）。发射序=背景→BR→TR→BL→TL→B→T→R→L（E-0223④）。
+    /// （px 空间）。发射序=背景→UL→UR→BL→BR→L→R→T→B（E-0223 2026-12-01 勘误增补）。
     fn emit_backdrop(&mut self, node: &Node, frame: PxRect, inset: PxRect, alpha: f32, flip: bool) {
         let face = BackdropFace::of(node);
         let scale = self.solver.scale;
-        let size_px = face
+        // E-0223 2026-12-01 勘误增补（0x6f0a4726/0x6f093636..674/0x6f0a4ddb..e3a）：
+        // +0x1b8 = BackdropCornerSize（默认 0.025）驱动边框九宫厚度与边片 repeat；
+        // +0x1bc = BackdropBackgroundSize（默认 0.0）仅驱动背景平铺，缺席/0 回落 +0x1b8。
+        let corner_val = face
+            .corner_size
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(DEFAULT_BACKDROP_CORNER_SIZE);
+        let corner_px = (corner_val * scale).is_finite().then_some(corner_val * scale).filter(|s| *s > 0.0);
+        let bg_tile_val = face
             .background_size
-            .map(|v| v as f32 * scale)
-            .filter(|s| s.is_finite() && *s > 0.0);
-        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全
-        // 矩形/尺寸，E-0223③ `FUN_6f0a4cd0` fStack_100/fc 面）/
-        // 全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(corner_val);
+        let bg_tile_px = (bg_tile_val * scale).is_finite().then_some(bg_tile_val * scale).filter(|s| *s > 0.0);
+        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全矩形/bg_tile_px）
+        // ／Mirrored 水平翻转／常态全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
         if let Some(path) = (self.texture_of)(node) {
             let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
             if let Some(dst) = dst {
-                let base_uv = match (face.tile, size_px) {
+                let base_uv = match (face.tile, bg_tile_px) {
                     (true, Some(s)) => [
                         0.0,
                         0.0,
                         (frame[2] - frame[0]) / s,
                         (frame[3] - frame[1]) / s,
                     ],
+                    _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
                     _ => [0.0, 0.0, 1.0, 1.0],
                 };
                 let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
@@ -585,6 +612,7 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 self.out.quads.push(DrawQuad {
                     dst,
                     uv,
+                    uv_corners: None,
                     texture: index,
                     color: modulated_white_color(alpha, 1.0, None),
                     frame_alpha: alpha,
@@ -592,8 +620,8 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 });
             }
         }
-        // 边框九宫（E-0223④：尺寸缺席=不发射；片元∩裁剪无效即跳）。
-        if let Some(s) = size_px {
+        // 边框九宫（E-0223 2026-12-01 勘误增补：边厚取 corner_px；片元∩裁剪无效即跳）。
+        if let Some(s) = corner_px {
             if let Some(edge_file_mode) = face.border_mode() {
                 for spec in backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides) {
                     if !face.piece_enabled(spec.piece) {
@@ -610,13 +638,13 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                     let Some(dst) = intersect_px(inset, spec.dst) else {
                         continue;
                     };
-                    // 边贴图 repeat 伸缩消费面定谳（E-0223④「边片
-                    // u 向按 repeat 伸缩」）→寻址承载 REPEAT；生产
-                    // 端 c11e0 实参未证（未决④）。
+                    // 边贴图 repeat 伸缩消费面定谳（`FUN_6f0a62dd`: `push 1` → 平铺位
+                    // 0xC = REPEAT）。
                     let index = self.texture_index(path, ui_texture_flags(true));
                     self.out.quads.push(DrawQuad {
                         dst,
                         uv: spec.uv,
+                        uv_corners: spec.uv_corners,
                         texture: index,
                         color: [1.0; 4], // 直发轨恒 0xFFFFFFFF（E-0223②(b)）
                         frame_alpha: alpha,

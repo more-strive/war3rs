@@ -205,23 +205,24 @@ fn modulation_chain_numeric() {
 
 #[test]
 fn band_table_and_producer_flags() {
-    // EdgeFile 8 等分条带表（FUN_6f0a4cd0 位门常量；角=上半区、边=下半区）。
-    assert_eq!(edge_file_band(BorderPiece::BottomRight), [0.5, 0.625]);
+    // EdgeFile 沿 u 轴 8 等分条带表（E-0223 2026-12-01 勘误增补；FUN_6f0a4cd0
+    // 汇编常量与 GlueScreen-Button1-BackdropBorder.blp 256×32 八条带双印）。
+    assert_eq!(edge_file_band(BorderPiece::Left), [0.0, 0.125]);
+    assert_eq!(edge_file_band(BorderPiece::Right), [0.125, 0.25]);
+    assert_eq!(edge_file_band(BorderPiece::Top), [0.25, 0.375]);
+    assert_eq!(edge_file_band(BorderPiece::Bottom), [0.375, 0.5]);
+    assert_eq!(edge_file_band(BorderPiece::TopLeft), [0.5, 0.625]);
     assert_eq!(edge_file_band(BorderPiece::TopRight), [0.625, 0.75]);
     assert_eq!(edge_file_band(BorderPiece::BottomLeft), [0.75, 0.875]);
-    assert_eq!(edge_file_band(BorderPiece::TopLeft), [0.875, 1.0]);
-    assert_eq!(edge_file_band(BorderPiece::Bottom), [0.0, 0.125]);
-    assert_eq!(edge_file_band(BorderPiece::Top), [0.125, 0.25]);
-    assert_eq!(edge_file_band(BorderPiece::Right), [0.25, 0.375]);
-    assert_eq!(edge_file_band(BorderPiece::Left), [0.375, 0.5]);
-    // 发射序＝位门 if 序（BR/TR/BL/TL → B/T/R/L）。
+    assert_eq!(edge_file_band(BorderPiece::BottomRight), [0.875, 1.0]);
+    // 发射序＝位门 if 序（UL/UR/BL/BR → L/R/T/B，位 0x10/0x20/0x40/0x80/1/2/4/8）。
     assert_eq!(
         BORDER_PIECE_ORDER
             .iter()
             .copied()
             .map(|p| p.flag_name())
             .collect::<Vec<_>>(),
-        ["BR", "UR", "BL", "UL", "B", "T", "R", "L"]
+        ["UL", "UR", "BL", "BR", "L", "R", "T", "B"]
     );
     // flags 生产端（FUN_6f0c11e0：0x11 | 平铺位 0xC）。
     assert_eq!(ui_texture_flags(false), 0x11);
@@ -275,58 +276,67 @@ fn ui_sampler_descriptor_contract() {
 
 // ── 模型层：九宫几何+UV（E-0223④ 直发轨体转录） ──
 
-/// 帧矩形 [40,80,244.8,182.4]（宽 204.8/高 102.4）、边厚 25.6（0.032×800）：
-/// 角片 25.6²、边片长轴内缩 0.95×25.6=24.32、M=204.8/25.6−2=6、
-/// M2=102.4/25.6−2=2。
+/// 帧矩形 [40,80,244.8,182.4]（宽 204.8/高 102.4）、边角尺寸 25.6：
+/// 四角 25.6²、L/R 竖边内缩 0.95×25.6=24.32、T/B 横边内缩 1.0×25.6=25.6、
+/// M_x=204.8/25.6−2=6、M_y=102.4/25.6−2=2（E-0223 2026-12-01 勘误增补）。
 #[test]
 fn border_pieces_geometry_and_uv() {
     let frame = [40.0f32, 80.0, 244.8, 182.4];
     let pieces = backdrop_border_pieces(frame, 25.6, true, false);
     assert_eq!(pieces.len(), 8, "全八片（选择子全名）");
-    let expect: [(BorderPiece, [f32; 4], [f32; 4]); 8] = [
+    let expect: [(BorderPiece, [f32; 4], [f32; 4], Option<[[f32; 2]; 4]>); 8] = [
         (
-            BorderPiece::BottomRight,
-            [219.2, 156.8, 244.8, 182.4],
-            [0.0, 0.5, 1.0, 0.625],
+            BorderPiece::TopLeft,
+            [40.0, 80.0, 65.6, 105.6],
+            [0.5, 0.0, 0.625, 1.0],
+            None,
         ),
         (
             BorderPiece::TopRight,
             [219.2, 80.0, 244.8, 105.6],
-            [0.0, 0.625, 1.0, 0.75],
+            [0.625, 0.0, 0.75, 1.0],
+            None,
         ),
         (
             BorderPiece::BottomLeft,
             [40.0, 156.8, 65.6, 182.4],
-            [0.0, 0.75, 1.0, 0.875],
+            [0.75, 0.0, 0.875, 1.0],
+            None,
         ),
         (
-            BorderPiece::TopLeft,
-            [40.0, 80.0, 65.6, 105.6],
-            [0.0, 0.875, 1.0, 1.0],
+            BorderPiece::BottomRight,
+            [219.2, 156.8, 244.8, 182.4],
+            [0.875, 0.0, 1.0, 1.0],
+            None,
         ),
-        // 边族：带区在厚度轴（B/T=v、L/R=u）、repeat 倍数在长轴。
+        // L/R 竖边：0.95*s 内缩，u=条带、v=[0, M_y]。
         (
-            BorderPiece::Bottom,
-            [64.32, 156.8, 220.48, 182.4],
-            [0.0, 0.0, 6.0, 0.125],
-        ),
-        (
-            BorderPiece::Top,
-            [64.32, 80.0, 220.48, 105.6],
-            [0.0, 0.125, 6.0, 0.25],
+            BorderPiece::Left,
+            [40.0, 104.32, 65.6, 158.08],
+            [0.0, 0.0, 0.125, 2.0],
+            None,
         ),
         (
             BorderPiece::Right,
             [219.2, 104.32, 244.8, 158.08],
-            [0.25, 0.0, 0.375, 2.0],
+            [0.125, 0.0, 0.25, 2.0],
+            None,
+        ),
+        // T/B 横边：1.0*s 内缩，90° 旋转 UV（u 跨厚度、v 沿横向 M_x→0）。
+        (
+            BorderPiece::Top,
+            [65.6, 80.0, 219.2, 105.6],
+            [0.25, 0.0, 0.375, 6.0],
+            Some([[0.25, 6.0], [0.25, 0.0], [0.375, 0.0], [0.375, 6.0]]),
         ),
         (
-            BorderPiece::Left,
-            [40.0, 104.32, 65.6, 158.08],
-            [0.375, 0.0, 0.5, 2.0],
+            BorderPiece::Bottom,
+            [65.6, 156.8, 219.2, 182.4],
+            [0.375, 0.0, 0.5, 6.0],
+            Some([[0.375, 6.0], [0.375, 0.0], [0.5, 0.0], [0.5, 6.0]]),
         ),
     ];
-    for (spec, (piece, dst, uv)) in pieces.iter().zip(expect) {
+    for (spec, (piece, dst, uv, corners)) in pieces.iter().zip(expect) {
         assert_eq!(spec.piece, piece, "发射序=位门 if 序");
         assert!(
             near4(spec.dst, dst),
@@ -334,29 +344,28 @@ fn border_pieces_geometry_and_uv() {
             spec.dst
         );
         assert!(near4(spec.uv, uv), "{piece:?} uv {:?} != {uv:?}", spec.uv);
+        assert_eq!(spec.uv_corners, corners, "{piece:?} uv_corners");
     }
-    // 分文件模式：角=象限族（ec==0 支常量）。
+    // 分文件模式：角=象限族（ec==0 支常量，UL/UR/BL/BR）。
     let split = backdrop_border_pieces(frame, 25.6, false, false);
     let corners = [
-        ([0.0f32, 0.0, 0.5, 0.5]), // BR
-        ([0.5, 0.0, 1.0, 0.5]),    // TR
-        ([0.0, 0.5, 0.5, 1.0]),    // BL
-        ([0.5, 0.5, 1.0, 1.0]),    // TL
+        [0.0f32, 0.0, 0.5, 0.5], // UL
+        [0.5, 0.0, 1.0, 0.5],    // UR
+        [0.0, 0.5, 0.5, 1.0],    // BL
+        [0.5, 0.5, 1.0, 1.0],    // BR
     ];
     for (spec, uv) in split.iter().take(4).zip(corners) {
         assert!(near4(spec.uv, uv), "分文件角象限 {:?}", spec.uv);
+        assert_eq!(spec.uv_corners, None);
     }
-    // 分文件边=全条 [0,1]；HalfSides → B/R 下半 [0,0.5]、T/L 上半 [0.5,1]。
-    let full_b = split[4].uv;
-    assert!(
-        near4(full_b, [0.0, 0.0, 6.0, 1.0]),
-        "分文件 B 全条 {full_b:?}"
-    );
+    // 分文件边=全条 [0,1]；HalfSides → L/T 前/上半 [0,0.5]、R/B 后/下半 [0.5,1]。
+    assert!(near4(split[4].uv, [0.0, 0.0, 1.0, 2.0]), "分文件 L 全条");
+    assert!(near4(split[6].uv, [0.0, 0.0, 6.0, 1.0]), "分文件 T 全条");
     let half = backdrop_border_pieces(frame, 25.6, false, true);
-    assert!(near4(half[4].uv, [0.0, 0.0, 6.0, 0.5]), "HalfSides B 下半");
-    assert!(near4(half[5].uv, [0.0, 0.5, 6.0, 1.0]), "HalfSides T 上半");
-    assert!(near4(half[6].uv, [0.0, 0.0, 0.5, 2.0]), "HalfSides R 下半");
-    assert!(near4(half[7].uv, [0.5, 0.0, 1.0, 2.0]), "HalfSides L 上半");
+    assert!(near4(half[4].uv, [0.0, 0.0, 0.5, 2.0]), "HalfSides L 前半");
+    assert!(near4(half[5].uv, [0.5, 0.0, 1.0, 2.0]), "HalfSides R 后半");
+    assert!(near4(half[6].uv, [0.0, 0.0, 6.0, 0.5]), "HalfSides T 上半");
+    assert!(near4(half[7].uv, [0.0, 0.5, 6.0, 1.0]), "HalfSides B 下半");
 }
 
 // ── 真档面：模板属性锚+ControlBackdrop 绑定面发射（MainMenu.fdf 语料） ──
@@ -379,7 +388,8 @@ fn real_template_face_and_no_emission() {
         .expect("真档模板节点在树");
     let face = BackdropFace::of(node);
     assert!(face.tile, "BackdropTileBackground 旗标");
-    assert_eq!(face.background_size, Some(0.032), "E-0223③ 边厚定谳值");
+    assert_eq!(face.corner_size, Some(0.016), "E-0223 勘误：边框角尺 +0x1b8");
+    assert_eq!(face.background_size, Some(0.032), "E-0223 勘误：背景平铺尺 +0x1bc");
     assert_eq!(face.background_insets, Some([0.004; 4]));
     assert_eq!(
         face.edge_file.as_deref(),
@@ -390,12 +400,12 @@ fn real_template_face_and_no_emission() {
         .map(|s| s.to_string())
         .collect();
     assert_eq!(face.corner_flags, Some(expect_names), "CornerFlags 八名");
-    // 主链 DrawList：69 quad（8 基线+绑定面 61）；flags 表=首见写入
-    // （面贴图 tile=0x1D/边框贴图 repeat=0x1D/非平铺背景 0x11）。
+    // 主链 DrawList：87 quad＝8 基线+六主钮×9+RealmButton×7+OK/Cancel×9
+    // （E-0223 勘误后边框按 CornerSize 0.016/0.0155/0.0125 发射，L/R 竖边不再退化）。
     let list = walk(&arena, &tree, root);
     assert_eq!(
         list.quads.len(),
-        69,
+        87,
         "无布局模板经 ControlBackdrop 宿主绑定发射（自身走查仍不出）"
     );
     assert_eq!(
@@ -463,26 +473,37 @@ fn synthetic_nineslice_full_emission() {
     assert_eq!(bg.texture, 0);
     assert_eq!(bg.color, [1.0; 4], "未立值 alpha → 默认白");
     assert_eq!(bg.frame_alpha, 0.0, "frame_alpha 忠实记录");
-    // 边框 8 片：几何/UV 表锚+恒白直发面（E-0223②(b)）。
+    // 边框 8 片：CornerSize=0.016×800=12.8（M_x=204.8/12.8−2=14、M_y=102.4/12.8−2=6；
+    // 发射序 UL/UR/BL/BR/L/R/T/B；E-0223 2026-12-01 勘误增补）。
     let expect: [[f32; 4]; 8] = [
-        [219.2, 156.8, 244.8, 182.4],
-        [219.2, 80.0, 244.8, 105.6],
-        [40.0, 156.8, 65.6, 182.4],
-        [40.0, 80.0, 65.6, 105.6],
-        [64.32, 156.8, 220.48, 182.4],
-        [64.32, 80.0, 220.48, 105.6],
-        [219.2, 104.32, 244.8, 158.08],
-        [40.0, 104.32, 65.6, 158.08],
+        [40.0, 80.0, 52.8, 92.8],
+        [232.0, 80.0, 244.8, 92.8],
+        [40.0, 169.6, 52.8, 182.4],
+        [232.0, 169.6, 244.8, 182.4],
+        [40.0, 92.16, 52.8, 170.24],
+        [232.0, 92.16, 244.8, 170.24],
+        [52.8, 80.0, 232.0, 92.8],
+        [52.8, 169.6, 232.0, 182.4],
     ];
     let expect_uv: [[f32; 4]; 8] = [
-        [0.0, 0.5, 1.0, 0.625],
-        [0.0, 0.625, 1.0, 0.75],
-        [0.0, 0.75, 1.0, 0.875],
-        [0.0, 0.875, 1.0, 1.0],
-        [0.0, 0.0, 6.0, 0.125],
-        [0.0, 0.125, 6.0, 0.25],
-        [0.25, 0.0, 0.375, 2.0],
-        [0.375, 0.0, 0.5, 2.0],
+        [0.5, 0.0, 0.625, 1.0],
+        [0.625, 0.0, 0.75, 1.0],
+        [0.75, 0.0, 0.875, 1.0],
+        [0.875, 0.0, 1.0, 1.0],
+        [0.0, 0.0, 0.125, 6.0],
+        [0.125, 0.0, 0.25, 6.0],
+        [0.25, 0.0, 0.375, 14.0],
+        [0.375, 0.0, 0.5, 14.0],
+    ];
+    let expect_corners: [Option<[[f32; 2]; 4]>; 8] = [
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some([[0.25, 14.0], [0.25, 0.0], [0.375, 0.0], [0.375, 14.0]]),
+        Some([[0.375, 14.0], [0.375, 0.0], [0.5, 0.0], [0.5, 14.0]]),
     ];
     for (i, q) in list.quads[1..].iter().enumerate() {
         assert!(
@@ -497,6 +518,20 @@ fn synthetic_nineslice_full_emission() {
             q.uv,
             expect_uv[i]
         );
+        match (q.uv_corners, expect_corners[i]) {
+            (None, None) => {}
+            (Some(got), Some(want)) => {
+                for k in 0..4 {
+                    assert!(
+                        near(got[k][0], want[k][0]) && near(got[k][1], want[k][1]),
+                        "片{i} corner[{k}] {:?} != {:?}",
+                        got[k],
+                        want[k]
+                    );
+                }
+            }
+            (got, want) => panic!("片{i} uv_corners {got:?} != {want:?}"),
+        }
         assert_eq!(q.texture, 1, "EdgeFile 贴图槽");
         assert_eq!(q.color, [1.0; 4], "直发轨恒 0xFFFFFFFF");
     }
@@ -586,4 +621,118 @@ fn synthetic_bare_name_completed_to_blp() {
         vec!["GlueScreenBareName.blp"],
         "名缺 '.' 补 '.blp'（E-0223⑤ FUN_6f0c11e0 端锚）"
     );
+}
+
+/// WARP 像素回归（E-0223 2026-12-01 勘误消费锚）：真档 `StandardButtonBackdropTemplate`
+/// 按钮（`Width 0.179, Height 0.031, CornerSize 0.016, BackgroundSize 0.032`）在
+/// 真档 `GlueScreen-Button1-BackdropBackground.blp`＋`BackdropBorder.blp`（256×32）
+/// 下离屏渲染：按钮中段水平扫描线须连贯无竖条切块（修前误把 8 条带横向重复
+/// 致水平相邻像素差 > 40），且四角外缘保持透明圆角、上边呈亮斜边。
+#[cfg(feature = "render")]
+#[test]
+fn warp_button_backdrop_continuous_no_vertical_slicing() {
+    use war3::render::{rgba8_payload, upload_rgba8_mips, FramePipeline};
+
+    const BTN_FDF: &str = concat!(
+        "Frame \"FRAME\" \"TestScreen\" {\n",
+        "    Frame \"BACKDROP\" \"BtnFace\" INHERITS \"StandardButtonBackdropTemplate\" {\n",
+        "        Width 0.179,\n",
+        "        Height 0.031,\n",
+        "        SetPoint TOPLEFT, \"TestScreen\", TOPLEFT, 0.02, -0.02,\n",
+        "    }\n",
+        "}\n",
+    );
+    let Some((tree, arena, root)) = synthetic_chain(BTN_FDF) else {
+        return;
+    };
+    let instance = war3::render::headless_instance();
+    let Ok(adapter) = war3::render::pollster::block_on(instance.request_adapter(
+        &wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::None,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+            apply_limit_buckets: false,
+        },
+    )) else {
+        println!("skip-with-reason：无 WARP 适配体");
+        return;
+    };
+    let (device, queue) = war3::render::pollster::block_on(
+        adapter.request_device(&wgpu::DeviceDescriptor::default()),
+    )
+    .expect("WARP device");
+
+    let host = LayoutRect {
+        c: [0.0, 0.0, 100.0, 240.0],
+    };
+    let mut list = walk_screen(&arena, &tree, root, host, 1000.0, |node| {
+        war3::render::backdrop_background(node).map(str::to_owned)
+    });
+    assert_eq!(list.quads.len(), 9, "按钮=1 背景+8 边框片");
+
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let crypt = CryptTable::new();
+    let mut textures = Vec::new();
+    let mut modes = Vec::new();
+    for path in &list.textures {
+        let raw = archive.read_file(&crypt, path.as_bytes()).expect(path);
+        let surf = war3::assetflow::decode_blp_bytes(&raw, 0).expect("blp");
+        let payload = rgba8_payload(&surf.pixels, 0).expect("rgba8");
+        let has_alpha = payload.chunks_exact(4).any(|p| p[3] < 255);
+        modes.push(if has_alpha { 2 } else { 0 });
+        textures.push(upload_rgba8_mips(
+            &device,
+            &queue,
+            surf.width,
+            surf.height,
+            &[(0, payload)],
+        ));
+    }
+    list.texture_modes = modes;
+
+    let pipe = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let img = pipe
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 240, 100)
+        .expect("render");
+    let px = |x: u32, y: u32| -> [u8; 4] {
+        let o = ((y * 240 + x) * 4) as usize;
+        [img[o], img[o + 1], img[o + 2], img[o + 3]]
+    };
+
+    // 按钮矩形=[20, 20, 199, 51]（179×31 px，角尺 16 px）。
+    // 中段水平带 x∈[40..178]（避开左右 16 px 角区）：任意行 y∈[26..45] 水平相邻像素
+    // 各通道差须 ≤ 2（连贯无竖条切块），且蓝通道稳居暗蓝底色。
+    for y in 26..=45 {
+        let mut max_step = 0u8;
+        let mut prev = px(40, y);
+        for x in 41..=178 {
+            let cur = px(x, y);
+            assert_eq!(cur[3], 255, "按钮内域 ({x},{y}) 须不透明");
+            for c in 0..3 {
+                max_step = max_step.max(cur[c].abs_diff(prev[c]));
+            }
+            prev = cur;
+        }
+        assert!(
+            max_step <= 2,
+            "按钮行 y={y} 水平相邻像素最大步差 {max_step} > 2（出现竖条切块）"
+        );
+    }
+    // 中央采样点应与 BackdropBackground 蓝底 (0, 0, 58) 一致（±2）。
+    let mid = px(110, 35);
+    assert!(
+        mid[0] <= 2 && mid[1] <= 2 && mid[2].abs_diff(58) <= 3 && mid[3] == 255,
+        "按钮中央颜色 {mid:?} 偏离暗蓝底 (0,0,58)"
+    );
+    // 上边亮斜边验证（T 边 90° 旋转把 u=0.25 放上沿）：y=24 亮于中央 y=35。
+    let top_bevel = px(110, 24);
+    assert!(
+        top_bevel[2] > mid[2] + 30,
+        "T 边上沿斜边 {top_bevel:?} 应明显亮于中央 {mid:?}"
+    );
+    // 四角外缘透明圆角验证（UL/UR/BL/BR 落 strip[4..7]）。
+    assert_eq!(px(20, 20)[3], 0, "UL 外角透明");
+    assert_eq!(px(198, 20)[3], 0, "UR 外角透明");
+    assert_eq!(px(20, 50)[3], 0, "BL 外角透明");
+    assert_eq!(px(198, 50)[3], 0, "BR 外角透明");
 }

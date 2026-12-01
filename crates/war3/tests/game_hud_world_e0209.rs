@@ -363,7 +363,7 @@ fn exit_settlement_routes_through_world_data() {
     assert!(d.first_apply);
     assert!(!rt.result_dialog_visible());
     let (base_list, base_stats) = rt.first_frame();
-    assert_eq!(base_stats.quads, 14, "ctor 四帧基线（CinematicPanel 14）");
+    assert_eq!(base_stats.quads, 18, "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）");
 
     // 真实离场链：原子三段（E-0177 GOM→SetScreen(0xc)→E-0126 收尾）。
     match chain.session_mut().submit(SessionCommand::ExitToMenu) {
@@ -389,16 +389,15 @@ fn exit_settlement_routes_through_world_data() {
     assert!(rt.result_dialog_visible(), "Ending ⇒ 显示位在身（层 4）");
     let (end_list, end_stats) = rt.first_frame();
     assert_eq!(end_stats.emission.len(), 5, "ctor 四帧+动态成员");
-    assert_eq!(end_stats.quads, 21, "层 4 解锁钉值（背板 1+6 边框片）");
+    assert_eq!(end_stats.quads, 27, "层 4 解锁钉值（18+背板 1+8 边框片）");
 
     // 结算变体（层 4b；结果码=显式外部输入——E-0177 未决③ 产生方未证）。
-    // 码 0=ContinueOnly：高度 (1)*0.4+0.112=0.512×800=409.6 > 2×边框尺寸
-    // 102.4 ⇒ 上下带边片扩张（7→9 片）——quads 21→23（刀C 解锁后的高度
-    // 驱动面，ending_result_variant_button_layer 同域钉值）。
+    // 码 0=ContinueOnly：高度 0.512×800=409.6，CornerSize=38.4 下与默认高同为全 9 片
+    // （18+9=27），几何 dst 随高度变更。
     rt.apply_result_variant(0).expect("码 0 在定义域");
     let (var_list, var_stats) = rt.first_frame();
     assert!(var_stats.result_variant.is_some());
-    assert_eq!(var_stats.quads, 23, "ContinueOnly 高 409.6 ⇒ 上下带边片 +2");
+    assert_eq!(var_stats.quads, 27, "ContinueOnly 全 9 片（18+9）");
     assert_ne!(var_list, end_list, "变体高度 0.512≠0.192 ⇒ dst 变");
 
     // 回落真实快照：隐藏恢复+发射回基线（DrawList 逐位同基线；stats 的

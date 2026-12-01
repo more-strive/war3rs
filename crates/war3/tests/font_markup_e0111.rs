@@ -452,6 +452,7 @@ impl GlyphProvider for FakeGlyphs {
         Some(DrawQuad {
             dst: [origin[0], origin[1], origin[0] + 8.0, origin[1] + 12.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color,
             frame_alpha: 1.0,

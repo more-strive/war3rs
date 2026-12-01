@@ -134,11 +134,12 @@ pub fn assemble_quad_geometry_into(
         );
         let base = (verts.len() / 8) as u16;
         let [x0, y0, x1, y1] = quad.dst;
+        let [uv_tl, uv_tr, uv_br, uv_bl] = quad.corner_uvs();
         let corners = [
-            (x0, y0, quad.uv[0], quad.uv[1]),
-            (x1, y0, quad.uv[2], quad.uv[1]),
-            (x1, y1, quad.uv[2], quad.uv[3]),
-            (x0, y1, quad.uv[0], quad.uv[3]),
+            (x0, y0, uv_tl[0], uv_tl[1]),
+            (x1, y0, uv_tr[0], uv_tr[1]),
+            (x1, y1, uv_br[0], uv_br[1]),
+            (x0, y1, uv_bl[0], uv_bl[1]),
         ];
         for (px, py, u, v) in corners {
             verts.push((px / vp_w) * 2.0 - 1.0); // NDC x

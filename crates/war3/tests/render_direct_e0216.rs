@@ -245,6 +245,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [0.0, 0.0, 40.0, 40.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -253,6 +254,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [10.0, 10.0, 50.0, 50.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -262,6 +264,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [10.0, 10.0, 44.0, 41.0],
             uv: [0.25, 0.25, 0.75, 0.75],
+            uv_corners: None,
             texture: 1,
             color: [0.5, 0.75, 1.0, 0.625],
             frame_alpha: 1.0,
@@ -271,6 +274,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [30.0, 0.0, 60.0, 30.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -280,6 +284,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [20.0, 20.0, 52.0, 52.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 2,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -288,6 +293,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [24.0, 24.0, 56.0, 56.0],
             uv: [0.0, 0.0, 0.5, 0.5],
+            uv_corners: None,
             texture: 2,
             color: [0.8; 4],
             frame_alpha: 1.0,
@@ -296,6 +302,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [28.0, 28.0, 60.0, 60.0],
             uv: [0.5, 0.5, 1.0, 1.0],
+            uv_corners: None,
             texture: 2,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -305,6 +312,7 @@ fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
         DrawQuad {
             dst: [48.0, 48.0, 90.0, 90.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 1,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -345,6 +353,7 @@ fn texture_runs_merge_and_split() {
     let q = |t: u32| DrawQuad {
         dst: [0.0; 4],
         uv: [0.0; 4],
+        uv_corners: None,
         texture: t,
         color: [1.0; 4],
         frame_alpha: 1.0,
@@ -435,6 +444,7 @@ fn assemble_geometry_shape() {
         quads: vec![DrawQuad {
             dst: [0.0, 0.0, 32.0, 16.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [0.25, 0.5, 0.75, 1.0],
             frame_alpha: 1.0,
@@ -505,6 +515,7 @@ fn run_indices_dedup_first_seen() {
     let q = |t: u32| DrawQuad {
         dst: [0.0; 4],
         uv: [0.0; 4],
+        uv_corners: None,
         texture: t,
         color: [1.0; 4],
         frame_alpha: 1.0,
@@ -954,6 +965,7 @@ fn direct_texel_identity_known_texture() {
             quads: vec![DrawQuad {
                 dst: [0.0, 0.0, w as f32, h as f32],
                 uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
                 texture: 0,
                 color: [1.0; 4],
                 frame_alpha: 1.0,
@@ -999,6 +1011,7 @@ fn direct_texel_identity_known_texture() {
     let quad = |x0: f32, x1: f32, t: u32| DrawQuad {
         dst: [x0, 0.0, x1, 4.0],
         uv: [0.0, 0.0, 1.0, 1.0],
+        uv_corners: None,
         texture: t,
         color: [1.0; 4],
         frame_alpha: 1.0,
@@ -1057,6 +1070,7 @@ fn direct_flags_default_when_short() {
         quads: vec![DrawQuad {
             dst: [0.0, 0.0, 8.0, 8.0],
             uv: [0.0, 0.0, 2.0, 2.0], // 越界 UV：REPEAT 环绕 vs CLAMP 边缘延拓可分辨。
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -1440,6 +1454,7 @@ fn direct_buffer_growth_large_list() {
         quads.push(DrawQuad {
             dst: [x, y, x + 4.0, y + 4.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,
@@ -1541,8 +1556,8 @@ fn real_tree_direct_equals_offscreen() {
     });
     assert_eq!(
         list.quads.len(),
-        69,
-        "E-0222 迁移后 8 基线+ControlBackdrop 绑定面 61（frameui_e0216 同锚）"
+        87,
+        "E-0222 迁移后 8 基线+ControlBackdrop 绑定面 79（E-0223 2026-12-01 勘误，frameui_e0216 同锚）"
     );
     // 真档贴图上传。
     let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
@@ -1625,6 +1640,7 @@ fn blend2_mode_semantics_e0223_e0234() {
     let quad = |dst: [f32; 4], tex: u32, uv: [f32; 4]| DrawQuad {
         dst,
         uv,
+        uv_corners: None,
         texture: tex,
         color: [1.0; 4],
         frame_alpha: 1.0,

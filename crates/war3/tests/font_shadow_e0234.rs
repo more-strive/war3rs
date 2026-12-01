@@ -55,6 +55,7 @@ fn fake_quad(x: f32, tex: u32, color: [f32; 4]) -> DrawQuad {
     DrawQuad {
         dst: [x, 10.0, x + 8.0, 22.0],
         uv: [0.1, 0.2, 0.3, 0.4],
+        uv_corners: None,
         texture: tex,
         color,
         frame_alpha: 0.75,

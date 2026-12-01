@@ -203,6 +203,7 @@ fn glyph_color_format_parity() {
         quads: vec![war3::render::DrawQuad {
             dst: [4.0, 4.0, 20.0, 20.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [0.99, 0.827, 0.0705, 1.0],
             frame_alpha: 1.0,

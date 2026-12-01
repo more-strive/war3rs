@@ -244,6 +244,7 @@ pub fn glyph_quad_from_slot_e0224(
             slot.dst[3] + pen[1],
         ],
         uv: glyph_uv_e0224(slot.uv_domains),
+        uv_corners: None,
         texture: slot.texture,
         color,
         frame_alpha: 1.0,

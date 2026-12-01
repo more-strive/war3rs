@@ -49,11 +49,11 @@ const DOTA: &str = concat!(
     "/../../testdata/DotA v6.83d.w3x"
 );
 
-/// ctor 四帧基线 quad 钉值（E-0209 语料结构：CinematicPanel 14；变更语料须
-/// 复核——game_hud_e0209::CINE_EXPECTED_QUADS 同源）。
-const BASELINE_QUADS: usize = 14;
-/// Ending 态 quad 钉值（基线 14+GameResultBackdrop 7=1 背景+6 边框片）。
-const ENDING_QUADS: usize = 21;
+/// ctor 四帧基线 quad 钉值（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18；
+/// 变更语料须复核——game_hud_e0209::CINE_EXPECTED_QUADS 同源）。
+const BASELINE_QUADS: usize = 18;
+/// Ending 态 quad 钉值（基线 18+GameResultBackdrop 9=1 背景+8 边框片）。
+const ENDING_QUADS: usize = 27;
 
 fn real_session() -> war3::game_session::GameSession {
     let path = Path::new(DOTA);

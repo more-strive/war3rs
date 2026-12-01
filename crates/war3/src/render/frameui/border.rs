@@ -1,101 +1,112 @@
-//! 边框九宫域（E-0223④：BorderPiece 八片+EdgeFile 条带/分文件象限+BackdropFace 属性面+backdrop_border_pieces 发射）。
+//! 边框九宫域（E-0223④＋2026-12-01 勘误增补：BorderPiece 八片+EdgeFile 沿 u 轴 8 等分条带
+//! ／T·B 90° 旋转 UV／分文件象限+BackdropFace 属性面+backdrop_border_pieces 发射）。
 use super::*;
 
-/// 边框片元键（E-0223④ `FUN_6f0a4cd0` 位门：字节 +0x1B0 位 {0x10,0x20,
-/// 0x40,0x80}=四角/{1,2,4,8}=四边；名称面=FDF `BackdropCornerFlags`
-/// NAMEVAL 八名，名→位表未 dump（E-0100 枚举七表不含），本模型按名直接
-/// 选片，位号不承载）。
+/// `CBackdropFrame` 构造期 `+0x1b8`（`BackdropCornerSize`）缺省值
+/// （`0x6f0a4726`：`mov dword ptr [esi + 0x1b8], 0x3ccccccd` = `0.025f`；
+/// E-0223 2026-12-01 勘误增补）。
+pub const DEFAULT_BACKDROP_CORNER_SIZE: f32 = 0.025;
+
+/// 边框片元键（E-0223 2026-12-01 勘误增补：`FUN_6f0a4cd0` 位门 `+0x1B0`
+/// `{0x10,0x20,0x40,0x80}`=四角 `UL/UR/BL/BR`、`{1,2,4,8}`=四边 `L/R/T/B`；
+/// 与 `CornerFlags` 串→位表 `@0x6f959db0` 逐项对合）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BorderPiece {
-    BottomRight,
+    TopLeft,
     TopRight,
     BottomLeft,
-    TopLeft,
-    Bottom,
-    Top,
-    Right,
+    BottomRight,
     Left,
+    Right,
+    Top,
+    Bottom,
 }
 
-/// 发射序＝`FUN_6f0a4cd0` 位门 if 序（背景→BR→TR→BL→TL→B→T→R→L）。
+/// 发射序＝`FUN_6f0a4cd0` 位门 if 序（背景→UL→UR→BL→BR→L→R→T→B，
+/// 对应位 `0x10/0x20/0x40/0x80/0x01/0x02/0x04/0x08`；E-0223 2026-12-01 勘误增补）。
 pub const BORDER_PIECE_ORDER: [BorderPiece; 8] = [
-    BorderPiece::BottomRight,
+    BorderPiece::TopLeft,
     BorderPiece::TopRight,
     BorderPiece::BottomLeft,
-    BorderPiece::TopLeft,
-    BorderPiece::Bottom,
-    BorderPiece::Top,
-    BorderPiece::Right,
+    BorderPiece::BottomRight,
     BorderPiece::Left,
+    BorderPiece::Right,
+    BorderPiece::Top,
+    BorderPiece::Bottom,
 ];
 
 impl BorderPiece {
-    /// FDF `BackdropCornerFlags` 名字面（E-0069 0x125 NAMEVAL 八名）。
+    /// FDF `BackdropCornerFlags` 名字面（`@0x6f959db0` 八名表）。
     pub fn flag_name(self) -> &'static str {
         match self {
-            BorderPiece::BottomRight => "BR",
+            BorderPiece::TopLeft => "UL",
             BorderPiece::TopRight => "UR",
             BorderPiece::BottomLeft => "BL",
-            BorderPiece::TopLeft => "UL",
-            BorderPiece::Bottom => "B",
-            BorderPiece::Top => "T",
-            BorderPiece::Right => "R",
+            BorderPiece::BottomRight => "BR",
             BorderPiece::Left => "L",
+            BorderPiece::Right => "R",
+            BorderPiece::Top => "T",
+            BorderPiece::Bottom => "B",
         }
     }
 }
 
-/// EdgeFile 模式 8 等分条带表（E-0223④ 全档常量直证：角条半区
-/// [0.5,0.625]/[0.625,0.75]/[0.75,0.875]/[0.875,1.0]＝BR/TR/BL/TL、
-/// 边条半区 [0,0.125]/[0.125,0.25]/[0.25,0.375]/[0.375,0.5]＝B/T/R/L，
-/// `FUN_6f0a4cd0` 逐位门常量对合）。返回 `[lo,hi]` 带区间。
+/// EdgeFile 模式沿 **u 轴** 8 等分条带表（E-0223 2026-12-01 勘误增补；
+/// `FUN_6f0a4cd0` 汇编常量与 `GlueScreen-Button1-BackdropBorder.blp` `256×32`
+/// 八条带双印）：
+/// `L=[0,0.125]`、`R=[0.125,0.25]`、`T=[0.25,0.375]`、`B=[0.375,0.5]`、
+/// `UL=[0.5,0.625]`、`UR=[0.625,0.75]`、`BL=[0.75,0.875]`、`BR=[0.875,1.0]`。
+/// 返回 `[u_lo, u_hi]` 条带区间。
 pub fn edge_file_band(piece: BorderPiece) -> [f32; 2] {
     match piece {
-        BorderPiece::BottomRight => [0.5, 0.625],
+        BorderPiece::Left => [0.0, 0.125],
+        BorderPiece::Right => [0.125, 0.25],
+        BorderPiece::Top => [0.25, 0.375],
+        BorderPiece::Bottom => [0.375, 0.5],
+        BorderPiece::TopLeft => [0.5, 0.625],
         BorderPiece::TopRight => [0.625, 0.75],
         BorderPiece::BottomLeft => [0.75, 0.875],
-        BorderPiece::TopLeft => [0.875, 1.0],
-        BorderPiece::Bottom => [0.0, 0.125],
-        BorderPiece::Top => [0.125, 0.25],
-        BorderPiece::Right => [0.25, 0.375],
-        BorderPiece::Left => [0.375, 0.5],
+        BorderPiece::BottomRight => [0.875, 1.0],
     }
 }
 
-/// 分文件模式边片半条/全条带（E-0223④：B/R 取下半 [0,0.5]、T/L 取上半
-/// [0.5,1]，`FUN_6f0a4cd0` ec==0 支常量对合；HalfSides 旗标=+0x1C0）。
-/// 角片象限 UV 在 [`backdrop_border_pieces`] 内联（ec==0 支常量）。
+/// 分文件模式边片半条/全条带（E-0223 2026-12-01 勘误增补，`FUN_6f0a4cd0`
+/// `ec==0` 支：`L/T` 取前/上半 `[0, 0.5]`、`R/B` 取后/下半 `[0.5, 1.0]`；
+/// `HalfSides` 旗标=+0x1C0）。角片象限 UV 在 [`backdrop_border_pieces`] 内联。
 pub fn split_file_band(piece: BorderPiece, half_sides: bool) -> [f32; 2] {
     match piece {
-        BorderPiece::Bottom | BorderPiece::Right => [0.0, if half_sides { 0.5 } else { 1.0 }],
-        BorderPiece::Top | BorderPiece::Left => [if half_sides { 0.5 } else { 0.0 }, 1.0],
+        BorderPiece::Left | BorderPiece::Top => [0.0, if half_sides { 0.5 } else { 1.0 }],
+        BorderPiece::Right | BorderPiece::Bottom => [if half_sides { 0.5 } else { 0.0 }, 1.0],
         _ => [0.0, 1.0],
     }
 }
 
 /// 一个边框片元（几何+UV；顶行在上像素空间）。
+///
+/// `uv_corners` 为屏空间 `[TL, TR, BR, BL]` 四角独立 `(u, v)`：仅在需要旋转
+/// UV 时为 `Some`（`EdgeFile` 模式 `Top`/`Bottom` 边 90° 旋转，使 `v` 沿横向
+/// 平铺而不跨 u 轴条带串格；`FUN_6f0a4cd0` `0x6f0a5d10`/`0x6f0a5f73`）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BorderPieceQuad {
     pub piece: BorderPiece,
     pub dst: [f32; 4],
     pub uv: [f32; 4],
+    pub uv_corners: Option<[[f32; 2]; 4]>,
 }
 
-/// 边框九宫片元表（E-0223④ 直发轨 `FUN_6f0a4cd0` 体转录）。
+/// 边框九宫片元表（E-0223 2026-12-01 勘误增补：`FUN_6f0a4cd0` 汇编逐片转录）。
 ///
-/// - `frame_dst`＝帧全矩形（像素空间）；`size_px`＝边厚（BackdropBackground
-///   Size×尺度，E-0223③ 定谳：边框片元 Width/Height）；`edge_file`＝true
-///   EdgeFile 单贴图 8 等分模式 / false 分文件模式。
-/// - 几何：角片=size 方块贴四角；边片长轴两端各内缩 `0.95×size`
-///   （`FUN_6f0a4cd0` `fVar3 = 尺寸×0.95`）。
-/// - UV（`[u0,v0,u1,v1]` 角形矩形，u↔dst-x、v↔dst-y）：带区落在片元**厚度
-///   轴**、repeat 倍数落在**长轴**——B/T 边带区在 v、L/R 边带区在 u（片元
-///   相对原体逐边旋转的承载形；`FUN_6f0a65e0`（发射前 UV 修正体）未逐体，
-///   逐边镜像/轴序残余未证＝E-0223 未决⑥ 邻面沿留）。repeat 倍数
-///   M=max(0, 帧宽/尺寸−2)、M2=max(0, 帧高/尺寸−2)（`local_110/local_10c`
-///   钳 0）。角片带区在 v、对轴全距 [0,1]（「角片 u 全高」）。
-/// - 分文件模式：角=象限（BR=(0,0)-(0.5,0.5) 族）；边=半条/全条
-///   （[`split_file_band`]）。
+/// - `frame_dst`＝帧全矩形（顶行在上像素空间 `[x0,y0,x1,y1]`）；
+/// - `size_px`＝边角尺寸（`BackdropCornerSize × scale`，`+0x1b8`，默认 `0.025 × scale`）；
+/// - `edge_file`＝true EdgeFile 单贴图沿 u 轴 8 等分模式 / false 分文件模式。
+/// - 几何：四角=size 方块贴帧四角；`L`/`R` 竖边纵轴两端内缩 `0.95×size`
+///   （`@0x6f95ad94`）；`T`/`B` 横边横轴两端内缩 `1.0×size`。
+/// - UV（顶行在上屏空间）：
+///   - `EdgeFile` 模式：四角 `u=[lo,hi], v=[0,1]`；`L`/`R` `u=[lo,hi], v=[0,m_y]`；
+///     `T`/`B` 90° 旋转 `uv_corners = [[lo, m_x], [lo, 0], [hi, 0], [hi, m_x]]`
+///     （`u` 跨厚度 top→bottom、`v` 沿横向 left→right `m_x→0` 平铺）。
+///   - 分文件模式：四角象限（`UL=(0,0,.5,.5)`/`UR=(.5,0,1,.5)`/`BL=(0,.5,.5,1)`/
+///     `BR=(.5,.5,1,1)`）；`L`/`R` `u=band, v=[0,m_y]`；`T`/`B` `u=[0,m_x], v=band`。
 pub fn backdrop_border_pieces(
     frame_dst: [f32; 4],
     size_px: f32,
@@ -104,89 +115,55 @@ pub fn backdrop_border_pieces(
 ) -> Vec<BorderPieceQuad> {
     let [x0, y0, x1, y1] = frame_dst;
     let s = size_px;
-    let inset = 0.95 * s;
-    let long_x = (x0 + inset, x1 - inset); // B/T 边长轴带
-    let long_y = (y0 + inset, y1 - inset); // L/R 边长轴带
-    let m_x = ((x1 - x0) / s - 2.0).max(0.0); // B/T repeat 倍数
-    let m_y = ((y1 - y0) / s - 2.0).max(0.0); // L/R repeat 倍数
+    let inset_v = 0.95 * s;
+    let long_x = (x0 + s, x1 - s); // T/B 横边长轴（1.0*s 内缩）
+    let long_y = (y0 + inset_v, y1 - inset_v); // L/R 竖边长轴（0.95*s 内缩）
+    let m_x = ((x1 - x0) / s - 2.0).max(0.0); // T/B repeat 倍数（[ebp-0x108]）
+    let m_y = ((y1 - y0) / s - 2.0).max(0.0); // L/R repeat 倍数（[ebp-0x10c]）
     BORDER_PIECE_ORDER
         .iter()
         .copied()
         .map(|piece| {
-            let (dst, uv) = match piece {
-                BorderPiece::BottomRight => {
-                    let d = [x1 - s, y1 - s, x1, y1];
+            let (dst, uv, uv_corners) = match piece {
+                BorderPiece::TopLeft => {
+                    let d = [x0, y0, x0 + s, y0 + s];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, 1.0, hi]
+                        [lo, 0.0, hi, 1.0]
                     } else {
                         [0.0, 0.0, 0.5, 0.5]
                     };
-                    (d, uv)
+                    (d, uv, None)
                 }
                 BorderPiece::TopRight => {
                     let d = [x1 - s, y0, x1, y0 + s];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, 1.0, hi]
+                        [lo, 0.0, hi, 1.0]
                     } else {
                         [0.5, 0.0, 1.0, 0.5]
                     };
-                    (d, uv)
+                    (d, uv, None)
                 }
                 BorderPiece::BottomLeft => {
                     let d = [x0, y1 - s, x0 + s, y1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, 1.0, hi]
+                        [lo, 0.0, hi, 1.0]
                     } else {
                         [0.0, 0.5, 0.5, 1.0]
                     };
-                    (d, uv)
+                    (d, uv, None)
                 }
-                BorderPiece::TopLeft => {
-                    let d = [x0, y0, x0 + s, y0 + s];
+                BorderPiece::BottomRight => {
+                    let d = [x1 - s, y1 - s, x1, y1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, 1.0, hi]
+                        [lo, 0.0, hi, 1.0]
                     } else {
                         [0.5, 0.5, 1.0, 1.0]
                     };
-                    (d, uv)
-                }
-                // 边族：带区在厚度轴、repeat 倍数在长轴（模块文档注记）。
-                BorderPiece::Bottom => {
-                    let d = [long_x.0, y1 - s, long_x.1, y1];
-                    let uv = if edge_file {
-                        let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, m_x, hi]
-                    } else {
-                        let [lo, hi] = split_file_band(piece, half_sides);
-                        [0.0, lo, m_x, hi]
-                    };
-                    (d, uv)
-                }
-                BorderPiece::Top => {
-                    let d = [long_x.0, y0, long_x.1, y0 + s];
-                    let uv = if edge_file {
-                        let [lo, hi] = edge_file_band(piece);
-                        [0.0, lo, m_x, hi]
-                    } else {
-                        let [lo, hi] = split_file_band(piece, half_sides);
-                        [0.0, lo, m_x, hi]
-                    };
-                    (d, uv)
-                }
-                BorderPiece::Right => {
-                    let d = [x1 - s, long_y.0, x1, long_y.1];
-                    let uv = if edge_file {
-                        let [lo, hi] = edge_file_band(piece);
-                        [lo, 0.0, hi, m_y]
-                    } else {
-                        let [lo, hi] = split_file_band(piece, half_sides);
-                        [lo, 0.0, hi, m_y]
-                    };
-                    (d, uv)
+                    (d, uv, None)
                 }
                 BorderPiece::Left => {
                     let d = [x0, long_y.0, x0 + s, long_y.1];
@@ -197,10 +174,48 @@ pub fn backdrop_border_pieces(
                         let [lo, hi] = split_file_band(piece, half_sides);
                         [lo, 0.0, hi, m_y]
                     };
-                    (d, uv)
+                    (d, uv, None)
+                }
+                BorderPiece::Right => {
+                    let d = [x1 - s, long_y.0, x1, long_y.1];
+                    let uv = if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        [lo, 0.0, hi, m_y]
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        [lo, 0.0, hi, m_y]
+                    };
+                    (d, uv, None)
+                }
+                BorderPiece::Top => {
+                    let d = [long_x.0, y0, long_x.1, y0 + s];
+                    if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        let corners = [[lo, m_x], [lo, 0.0], [hi, 0.0], [hi, m_x]];
+                        (d, [lo, 0.0, hi, m_x], Some(corners))
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        (d, [0.0, lo, m_x, hi], None)
+                    }
+                }
+                BorderPiece::Bottom => {
+                    let d = [long_x.0, y1 - s, long_x.1, y1];
+                    if edge_file {
+                        let [lo, hi] = edge_file_band(piece);
+                        let corners = [[lo, m_x], [lo, 0.0], [hi, 0.0], [hi, m_x]];
+                        (d, [lo, 0.0, hi, m_x], Some(corners))
+                    } else {
+                        let [lo, hi] = split_file_band(piece, half_sides);
+                        (d, [0.0, lo, m_x, hi], None)
+                    }
                 }
             };
-            BorderPieceQuad { piece, dst, uv }
+            BorderPieceQuad {
+                piece,
+                dst,
+                uv,
+                uv_corners,
+            }
         })
         .collect()
 }
@@ -212,12 +227,15 @@ pub struct BackdropFace {
     /// `BackdropTileBackground`（0x122，[EXPECT] 旗标；+0x1B4 平铺镜像的
     /// FDF 面）。
     pub tile: bool,
+    /// `BackdropCornerSize`（0x126，EXPECT+RD_FLOAT+MASK_SET1 单值；
+    /// `SetupFromFDF` 写 `+0x1b8`，默认 `0.025`，驱动边框九宫厚度与边片 repeat；
+    /// E-0223 2026-12-01 勘误增补）。
+    pub corner_size: Option<f64>,
     /// `BackdropBackgroundSize`（0x127，EXPECT+RD_FLOAT+MASK_SET1 单值；
-    /// E-0223③ 定谳=边框片元宽高/平铺基准，非背景 UV 子矩形）。
+    /// `SetupFromFDF` 写 `+0x1bc`，仅驱动背景平铺 UV，为 0 时回落 `corner_size`）。
     pub background_size: Option<f64>,
-    /// `BackdropBackgroundInsets`（0x123，SET4 四值；装配侧 config+0x40..0x4C
-    /// 四 insets 重排，序未逐体＝E-0223 未决⑦ 沿留，模型按 [左,上,右,下]
-    /// 承载——语料对称值下无差）。
+    /// `BackdropBackgroundInsets`（0x123，SET4 四值；`0x6f083540→0x6f0935ce`
+    /// 定谳 FDF 字面序=`[Right, Top, Bottom, Left]`，E-0223 2026-12-01 勘误增补）。
     pub background_insets: Option<[f64; 4]>,
     /// `BackdropEdgeFile`（0x12e，STR；+0x17C≠0=EdgeFile 模式选择子）。
     pub edge_file: Option<String>,
@@ -230,9 +248,10 @@ pub struct BackdropFace {
     pub bottom_file: Option<String>,
     /// `BackdropHalfSides`（0x12c，[EXPECT] 旗标；分文件边半条门 +0x1C0）。
     pub half_sides: bool,
+    /// `BackdropMirrored`（0x12f，[EXPECT] 旗标；非平铺背景 UV 水平翻转门 +0x1C4）。
+    pub mirrored: bool,
     /// `BackdropCornerFlags`（0x125，RD_STRING+NAMEVAL 八名）→ 启用片元名集；
-    /// 缺省=None＝全八片启用（位门生产端 +0x1B0 写方未证＝E-0223 未决④，
-    /// 常见档形全八名的宽松缺省，登记沿留）。
+    /// 缺省=None＝全八片启用（`@0x6f959db0` 名→位表已证）。
     pub corner_flags: Option<Vec<String>>,
 }
 
@@ -282,6 +301,7 @@ impl BackdropFace {
     pub fn of(node: &Node) -> Self {
         Self {
             tile: prop_flag(node, "BackdropTileBackground"),
+            corner_size: prop_num(node, "BackdropCornerSize"),
             background_size: prop_num(node, "BackdropBackgroundSize"),
             background_insets: prop_nums4(node, "BackdropBackgroundInsets"),
             edge_file: prop_str(node, "BackdropEdgeFile"),
@@ -291,6 +311,7 @@ impl BackdropFace {
             right_file: prop_str(node, "BackdropRightFile"),
             bottom_file: prop_str(node, "BackdropBottomFile"),
             half_sides: prop_flag(node, "BackdropHalfSides"),
+            mirrored: prop_flag(node, "BackdropMirrored"),
             corner_flags: prop_str(node, "BackdropCornerFlags").map(|s| {
                 s.split('|')
                     .map(str::trim)
@@ -341,15 +362,16 @@ impl BackdropFace {
         }
     }
 
-    /// Insets 四值 → 像素（×ui_scale；缺省/值缺席=零内缩）。
+    /// Insets 四值 → 像素 `[左, 上, 右, 下]`（×ui_scale；FDF 序=`[右, 上, 下, 左]`，
+    /// `0x6f083540→0x6f0935ce` 定谳；缺席=零内缩）。
     pub fn insets_px(&self, scale: f32) -> [f32; 4] {
         self.background_insets
             .map(|v| {
                 [
-                    v[0] as f32 * scale,
-                    v[1] as f32 * scale,
-                    v[2] as f32 * scale,
-                    v[3] as f32 * scale,
+                    v[3] as f32 * scale, // Left  (+0x130 -> +0x1d0)
+                    v[1] as f32 * scale, // Top   (+0x128 -> +0x1c8)
+                    v[0] as f32 * scale, // Right (+0x124 -> +0x1d4)
+                    v[2] as f32 * scale, // Bottom(+0x12c -> +0x1cc)
                 ]
             })
             .unwrap_or([0.0; 4])

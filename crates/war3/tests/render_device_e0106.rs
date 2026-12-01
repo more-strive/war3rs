@@ -678,6 +678,7 @@ fn submit_audit_from_draw_list() {
     let mk = |texture: u32| DrawQuad {
         dst: [0.0, 0.0, 1.0, 1.0],
         uv: [0.0, 0.0, 1.0, 0.0],
+        uv_corners: None,
         texture,
         color: [1.0; 4],
         frame_alpha: 1.0,

@@ -389,6 +389,7 @@ fn composite_real_first_frame_terrain_model_hud() {
         quads: vec![DrawQuad {
             dst: [0.0, 0.0, 80.0, 60.0],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,

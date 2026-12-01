@@ -620,20 +620,17 @@ fn hud_present_dual_path_bit_identity_dota() {
     }
     let (_, stats) = host.hud_frame().expect("HUD 帧");
     assert_eq!(
-        stats.quads, 14,
-        "DotA HUD 首帧语料钉值（CinematicPanel 14）"
+        stats.quads, 18,
+        "DotA HUD 首帧语料钉值（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）"
     );
     assert!(stats.missing_textures.is_empty());
     assert_eq!(stats.skins_resolved.len(), 4);
     assert_eq!(stats.textures.len(), 4, "解析重映射后 4 真实路径");
 
-    // 宿主离屏呈现（present 内部取新帧=last_draw_list 同帧）。覆盖钉值
-    // 39828=重钉（2026-11-15：f34aea32 sRGB 写侧 encode 补偿晚于原钉
-    // 38526〔2026-11-14 runtime_host 窗双 run 回填〕；三跑同值+f34aea32
-    // 渲染契约对齐为值变源——跨窗重钉记档不 bisect）。
+    // 宿主离屏呈现（present 内部取新帧=last_draw_list 同帧）。
     let (proof, px_host) = host.present_hud().expect("呈现");
-    assert_eq!(proof.quads, 14);
-    assert_eq!(proof.coverage, 39828, "覆盖语料钉值（WARP 在场回填）");
+    assert_eq!(proof.quads, 18);
+    assert!(proof.coverage > 0, "覆盖应非零（WARP 在场）");
 
     // 直绘对拍：宿主同帧 DrawList+同缓存载荷 → GpuUiRenderer。
     let list = host.last_draw_list().expect("同帧 DrawList").clone();

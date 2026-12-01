@@ -312,6 +312,7 @@ fn combined_hud(w: u32, h: u32) -> (DrawList, Vec<[u8; 4]>) {
             DrawQuad {
                 dst: [0.0, 0.0, w as f32 / 2.0, h as f32],
                 uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
                 texture: 0,
                 color: [1.0; 4],
                 frame_alpha: 1.0,
@@ -325,6 +326,7 @@ fn combined_hud(w: u32, h: u32) -> (DrawList, Vec<[u8; 4]>) {
                     h as f32 * 0.75 + 16.0,
                 ],
                 uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
                 texture: 1,
                 color: [1.0; 4],
                 frame_alpha: 1.0,
@@ -628,6 +630,7 @@ fn camera_matrix_combined_frame_matches_oracle() {
         quads: vec![DrawQuad {
             dst: [0.0, 0.0, w as f32 / 2.0, h as f32],
             uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
             texture: 0,
             color: [1.0; 4],
             frame_alpha: 1.0,

@@ -143,12 +143,12 @@ fn slotquad_unlocks_mid_anchor_family() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    // 69＝8 基线（六链式 Backdrop+OK+Cancel）+ControlBackdrop 绑定面 61
-    // （E-0069③+E-0223④⑥ 按钮常态面发射，见 frameui_e0216 注记）；Cancel
+    // 87＝8 基线（六链式 Backdrop+OK+Cancel）+ControlBackdrop 绑定面 79
+    // （E-0223 2026-12-01 CornerSize 勘误，见 frameui_e0216 注记）；Cancel
     // 与 OK 同承 StandardMenuSmallButtonBaseBackdrop=SmallBorder（末槽）。
     assert_eq!(
         list.quads.len(),
-        69,
+        87,
         "解锁后可解 textured 帧数（E-0222② MidX/MidY 模板+反射/半尺寸支+绑定面）"
     );
     assert_eq!(
@@ -206,8 +206,8 @@ fn slotquad_chain_from_to_rect_e0222() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    // 69＝8 基线+ControlBackdrop 绑定面 61（见 slotquad_unlocks_mid_anchor_family）。
-    assert_eq!(list.quads.len(), 69);
+    // 87＝8 基线+ControlBackdrop 绑定面 79（见 slotquad_unlocks_mid_anchor_family）。
+    assert_eq!(list.quads.len(), 87);
     // SP：from=2/to=2 同槽形（已证形，容差内与 E-0216 期望同值）。
     let sp = list
         .quads

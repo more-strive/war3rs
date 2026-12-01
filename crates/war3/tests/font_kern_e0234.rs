@@ -204,6 +204,7 @@ mod emit {
                     rect_origin[1] + 1.0,
                 ],
                 uv: [0.0; 4],
+                uv_corners: None,
                 texture: 0,
                 color,
                 frame_alpha: 1.0,

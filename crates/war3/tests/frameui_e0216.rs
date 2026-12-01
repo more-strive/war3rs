@@ -142,8 +142,8 @@ fn drawlist_real_tree_shape() {
     let list = menu_draw_list(&arena, &tree, root);
     assert_eq!(
         list.quads.len(),
-        69,
-        "可解 textured 帧数（8 基线+ControlBackdrop 绑定面 61）"
+        87,
+        "可解 textured 帧数（8 基线+ControlBackdrop 绑定面 79：E-0223 2026-12-01 CornerSize 勘误后 6×9+7+2×9）"
     );
     assert_eq!(
         list.textures,
@@ -206,16 +206,17 @@ fn guard_and_flip_gates() {
         return;
     };
     let baseline = menu_draw_list(&arena, &tree, root);
-    // 计数 69＝8 基线+ControlBackdrop 绑定面 61（见 drawlist_real_tree_shape）。
-    assert_eq!(baseline.quads.len(), 69);
-    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树（按钮面 7 片）全跳
-    // （69−8=61）。
+    // 计数 87＝8 基线+ControlBackdrop 绑定面 79（E-0223 2026-12-01 勘误）。
+    assert_eq!(baseline.quads.len(), 87);
+    // 守卫：SinglePlayerBackdrop 置 &3 → 其 quad 与子树（按钮面 9 片）全跳
+    // （87−10=77）。
     let mut arena2 = arena;
     let sp = arena2.find_child("SinglePlayerBackdrop").unwrap();
     arena2.body_mut(sp).flags_c |= 1;
     let gated = menu_draw_list(&arena2, &tree, root);
-    assert_eq!(gated.quads.len(), 61, "守卫位置位→子树跳过");
-    // 翻转门：RealmSelectOKBackdrop 置 &4∧&8 → 该 quad UV=[1,1,0,0]。
+    assert_eq!(gated.quads.len(), 77, "守卫位置位→子树跳过");
+    // 翻转门：RealmSelectOKBackdrop 含 BackdropMirrored（base_uv=[1,0,0,1]），
+    // 再置 &4∧&8 → 1−u/1−v 复合形 [0,1,1,0]。
     let ok = arena2.find_child("RealmSelectOKBackdrop").unwrap();
     arena2.body_mut(ok).flags_c = 4 | 8;
     let flipped = menu_draw_list(&arena2, &tree, root);
@@ -224,7 +225,7 @@ fn guard_and_flip_gates() {
         .iter()
         .find(|q| (q.dst[0] - 165.6).abs() < 0.01)
         .expect("OK quad（x0=165.6 全列表唯一=OK Backdrop）");
-    assert_eq!(ok_quad.uv, [1.0, 1.0, 0.0, 0.0], "翻转门 1.0−u/1.0−v 形");
+    assert_eq!(ok_quad.uv, [0.0, 1.0, 1.0, 0.0], "Mirrored+翻转门 1.0−u/1.0−v 复合形");
 }
 
 /// 翻转变换/字形键/GlyphProvider 空实现/z 锚常量（证据向量）。
@@ -400,8 +401,8 @@ fn offscreen_real_tree_pixel_anchors() {
         return;
     };
     let list = menu_draw_list(&arena, &tree, root);
-    // 计数 69＝8 基线+ControlBackdrop 绑定面 61（见 drawlist_real_tree_shape）。
-    assert_eq!(list.quads.len(), 69);
+    // 计数 87＝8 基线+ControlBackdrop 绑定面 79（E-0223 2026-12-01 勘误）。
+    assert_eq!(list.quads.len(), 87);
     // 真档贴图：两 BLP mip0 → rgba8 载荷 → 上传。
     let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
     let crypt = CryptTable::new();
@@ -505,13 +506,15 @@ fn offscreen_real_tree_pixel_anchors() {
         .expect("OK quad");
     let ok_payload = war3::render::rgba8_payload(&surfaces[ok.texture as usize].pixels, 0).unwrap();
     let s = &surfaces[ok.texture as usize];
+    // RealmSelectOKBackdrop 含 BackdropMirrored（MainMenu.fdf L45），水平翻转后
+    // 不透明描边顶带位于左半区（x=200 → u≈0.73，避开原右半透明留边）。
     let (lo_ok, hi_ok) =
-        linear_texel_bounds(&ok_payload, s.width, s.height, ok.uv, ok.dst, 260, 301);
+        linear_texel_bounds(&ok_payload, s.width, s.height, ok.uv, ok.dst, 200, 301);
     assert!(
         hi_ok[3] > 0,
         "SmallBorder 顶带邻域应含不透明纹素（{lo_ok:?}..{hi_ok:?}）"
     );
-    let got_ok = px(&a, 800, 260, 301);
+    let got_ok = px(&a, 800, 200, 301);
     for c in 0..4 {
         assert!(
             got_ok[c] >= lo_ok[c] && got_ok[c] <= hi_ok[c],
@@ -520,7 +523,7 @@ fn offscreen_real_tree_pixel_anchors() {
     }
     // 采样点内侧余量（远离 quad 边/纹理缘：包络邻域不触边缘钳制带、采样点
     // 稳居 quad 内；不足则红并提示换点）。
-    for (dst, sx, sy, ti) in [(sp.dst, 783u32, 119u32, 0u32), (ok.dst, 260, 301, 5)] {
+    for (dst, sx, sy, ti) in [(sp.dst, 783u32, 119u32, 0u32), (ok.dst, 200, 301, 5)] {
         let s = &surfaces[ti as usize];
         let u = (sx as f32 + 0.5 - dst[0]) / (dst[2] - dst[0]);
         let v = (sy as f32 + 0.5 - dst[1]) / (dst[3] - dst[1]);

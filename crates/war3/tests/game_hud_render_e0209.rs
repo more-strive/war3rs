@@ -196,7 +196,7 @@ fn hud_first_frame_offscreen_render() {
             "CinematicPanel"
         ]
     );
-    assert_eq!(stats.quads, 14, "CinematicPanel 14 quads（语料钉值）");
+    assert_eq!(stats.quads, 18, "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误）");
     assert!(
         stats.missing_textures.is_empty(),
         "缺失：{:?}",
@@ -305,7 +305,7 @@ fn ending_unlocked_offscreen_render() {
         Some(&"GameResultDialog"),
         "Ending 动态发射成员在列"
     );
-    assert_eq!(stats.quads, 21, "解锁钉值：14+GameResultBackdrop 7");
+    assert_eq!(stats.quads, 27, "解锁钉值：18+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误）");
     assert_eq!(list.textures.len(), 4, "纹理表零新增（共用皮肤键）");
     assert!(stats.missing_textures.is_empty());
 
@@ -365,13 +365,13 @@ fn ending_unlocked_offscreen_render() {
     // 差面，像素级为结构断言非钉值）。
     rt.apply_result_variant(3).expect("变体 3");
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_stats.quads, 21);
+    assert_eq!(v3_stats.quads, 27);
     let cov_v3 = coverage_of(&v3_list);
     assert!(
         cov_v3 < cov_fdf,
         "QuitOnly 矮框覆盖 {cov_v3} 应小于 FDF 高覆盖 {cov_fdf}"
     );
     println!(
-        "HUD-ENDING-RENDER coverage-fdf={cov_fdf} coverage-quit-only={cov_v3} quads=21 textures=4"
+        "HUD-ENDING-RENDER coverage-fdf={cov_fdf} coverage-quit-only={cov_v3} quads=27 textures=4"
     );
 }
