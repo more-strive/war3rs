@@ -509,6 +509,7 @@ fn step_body(
     pos: [f32; 2],
     rec: &mut WalkRecord,
     path: &mut WalkPath,
+    aim_override: Option<[f32; 2]>,
 ) -> StepOut {
     let (arrived, in_radius, diff) = arrive_check(p, pos, rec.hdg, rec.aim);
     if arrived {
@@ -531,7 +532,7 @@ fn step_body(
             ..StepOut::default()
         };
     }
-    let aim = rec.aim;
+    let aim = aim_override.unwrap_or(rec.aim);
     let delta = [soft_sub(aim[0], pos[0]), soft_sub(aim[1], pos[1])];
     let diff = turn_diff(delta, rec.hdg);
     let (spd, hdg) = integrate_turn(p, rec.spd, rec.hdg, diff, false);
@@ -542,24 +543,35 @@ fn step_body(
 
 // ===== 步进体（FUN_6f116ee0，186 条） =====
 
-/// 步进体 `FUN_6f116ee0(K,&rec,dt)`（单成员簇；`now`＝帧时钟、`dt`＝帧增量
-/// ——单成员路径不消费 dt，`FUN_6f115320(C,dt)` 属路径记账）：
+/// 步进体 `FUN_6f116ee0(K,&rec,dt)`（单成员簇；瞄点回退＝下单目标 `rec.aim`）。
+pub fn step_record(
+    p: &mut WalkProvider,
+    rec: &mut WalkRecord,
+    path: &mut WalkPath,
+    now: f32,
+    dt: f32,
+) -> StepOut {
+    step_record_with_aim(p, rec, path, None, now, dt)
+}
+
+/// 步进体 `FUN_6f116ee0(K,&rec,dt)`（开放 C24 瞄点供给接口 `aim_override`）：
 ///
 /// 1. `|vel|=软开方(vx²+vy²)`→`rec.spd=(4e-7≤|vel|)?|vel|:0`→
 ///    `rec.hdg=(rec.spd≠0)?角度(vel):P.facing`（记录朝向初值＝当前速度向量的
 ///    角度）；
 /// 2. `syn=now−anchor_t`、`pos=base+vel·syn`；记录旗无 0x200000→[`step_body`]
-///    （有→变体 `FUN_6f11c4e0` 未转录：[`StepOut::variant_unclosed`]，不步进）；
+///    （到点判定仍对下单目标 `rec.aim`，转向与积分按 C24 瞄点 `aim_override.unwrap_or(rec.aim)`）；
 /// 3. `rec.spd=min(rec.spd,[P+0x88])`（NaN 不钳）；
 /// 4. 记录旗：判定体返值→0x10000（否则清）、路径层旗→0x20000、路径字节
 ///    `+0x8b` bit0→0x80000（否则清）。
 ///
 /// 簇旗 `K+0x6c≠0`（半径暂置 0.49）与 `K+0x80 bit9`（转向暂置 `K+0x74`＋
 /// `FUN_6f11d7b0`）两支未转录，不建模。
-pub fn step_record(
+pub fn step_record_with_aim(
     p: &mut WalkProvider,
     rec: &mut WalkRecord,
     path: &mut WalkPath,
+    aim_override: Option<[f32; 2]>,
     now: f32,
     _dt: f32,
 ) -> StepOut {
@@ -581,7 +593,7 @@ pub fn step_record(
     if rec.flags & REC_FLAG_VARIANT == 0 {
         let syn = p.core.syn(&node(now), &cells());
         let pos = p.core.resolve(syn);
-        out = step_body(p, pos, rec, path);
+        out = step_body(p, pos, rec, path, aim_override);
         // comiss rec.spd,cap; jbe 保持（NaN 不钳）。
         if rec.spd > p.core.cap_88 {
             rec.spd = p.core.cap_88;

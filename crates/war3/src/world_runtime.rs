@@ -174,9 +174,18 @@ pub mod motion_walk_step;
 
 /// 单位行走运行时（E-0250 增补六落码契约 C18..C21 消费，2026-12-01）——时钟
 /// walker FUN_6f036fb0×簇逐帧更新 FUN_6f1188a0×下单 FUN_6f03d3e0×位置读穿
-/// FUN_6f03d790（GetUnitX/Y 核）；瞄点恒＝下单目标（寻路层＝C23 阻塞接口）。
+/// FUN_6f03d790（GetUnitX/Y 核）；瞄点默认＝下单目标，装有路径网格时按
+/// [`motion_pathfind`] C24 A/B 航点切换。
 /// 宿主面=`world_entry::WorldEntryChain`，挂接=[`motion_wire`]。
 pub mod motion_walk;
+
+/// 路径层格网、A\* 整数内核与 C24..C27 静态接口（E-0250 增补七 事实 AN..AR／
+/// 落码契约 C24..C27 消费，2026-12-01 B8-W 写码窗）——768×384 格编码与单格
+/// 通行 `FUN_6f0f5100`×A\* 四体整数核（`FUN_6f0f7170`/`6f0f6c20`/`6f0f7ec0`/
+/// `6f0f4390`）×C24 A/B 航点瞄点接口×CLrPath/CPoPos 静态复位初值与重算节流
+/// `FUN_6f115060`×放置链单位支 `0x2c` 延迟条目环与谓词 `FUN_6f11b550`（搜索核
+/// `FUN_6f0f6940` 与足迹 `[rec+0xcc]` 在本刀保持显式 `Unsupported`）。
+pub mod motion_pathfind;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

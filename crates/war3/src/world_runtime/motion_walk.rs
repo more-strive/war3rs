@@ -38,9 +38,10 @@ use std::rc::Rc;
 
 use super::motion_convert::{provider_to_world, world_to_provider};
 use super::motion_mapdomain::{clamp_axis, MapDomainRect};
+use super::motion_pathfind::{PathGrid, Pathfinder, WaypointPath, DEFAULT_SEARCH_BUDGET};
 use super::motion_values::{CELL_MAP_MARGIN_BITS, WALKER_TOL_BITS};
 use super::motion_walk_step::{
-    cluster_limit_install, step_record, WalkPath, PATH_FLAG_RESET, REC_FLAG_ARRIVED,
+    cluster_limit_install, step_record_with_aim, WalkPath, PATH_FLAG_RESET, REC_FLAG_ARRIVED,
     REC_FLAG_VARIANT,
 };
 use super::softfloat::{soft_add, soft_sub};
@@ -151,13 +152,15 @@ impl WalkDomain {
 
 // ===== 状态 =====
 
-/// 单成员簇（CPrCluster）：记录＋路径可见面＋簇旗。
+/// 单成员簇（CPrCluster）：记录＋路径可见面＋C24 航点数组＋簇旗。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WalkCluster {
     /// 记录（瞄点／速度标量／朝向／旗）。
     pub rec: WalkRecord,
     /// 路径可见面。
     pub path: WalkPath,
+    /// C24 路径层输出 A/B 航点数组（未装路径网格时为 `None`，沿用下单目标回退）。
+    pub waypoints: Option<WaypointPath>,
     /// 簇旗 `K+0x80`（bit16 每帧装速后清）。
     pub k_flags_80: u32,
     /// 帧计数 `K+0x5c`。
@@ -191,12 +194,14 @@ pub struct WalkTotals {
     pub resyncs: u32,
 }
 
-/// 单位行走运行时：时钟＋单位表（provider 状态与簇记录，provider 域）＋订单面
-/// ＋逐帧更新＋位置读穿。
+/// 单位行走运行时：时钟＋单位表（provider 状态与簇记录，provider 域）＋可选路径
+/// 网格（C24 航点瞄点供给）＋订单面＋逐帧更新＋位置读穿。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UnitWalkRuntime {
     clock: WalkClock,
     domain: WalkDomain,
+    path_grid: Option<(PathGrid, u32)>,
+    pathfinder: Pathfinder,
     units: BTreeMap<u32, WalkUnit>,
     totals: WalkTotals,
 }
@@ -241,6 +246,18 @@ impl UnitWalkRuntime {
     /// `[Agile+0x80]` 单位速度上限钳供给（`None`＝不钳）。
     pub fn set_speed_cap(&mut self, cap: Option<f32>) {
         self.domain.speed_cap = cap;
+    }
+
+    /// 装载或卸载路径层格网与通行阻挡掩码（C24/C25）：`None` 时沿用下单目标回退；
+    /// `Some((grid, mask_a4))` 时 `issue_move` 经 [`Pathfinder`] 产 A/B 航点数组并在
+    /// 逐帧推进中按航点切换瞄点。
+    pub fn set_path_grid(&mut self, grid_and_mask: Option<(PathGrid, u32)>) {
+        self.path_grid = grid_and_mask;
+    }
+
+    /// 已装载路径层格网只读。
+    pub fn path_grid(&self) -> Option<&PathGrid> {
+        self.path_grid.as_ref().map(|(g, _)| g)
     }
 
     /// 挂入一个单位：`world`＝放置位（**已过地图域钳制**，放置体第①步——
@@ -355,6 +372,17 @@ impl UnitWalkRuntime {
         u.provider.set_speed(u.speed_world, speed_cap, now);
         let target = self.domain.clamp(target_world);
         let aim = world_to_provider(target, lo);
+        let start_prov = u.provider.position_at(now);
+        let waypoints = self.path_grid.as_mut().map(|(grid, mask_a4)| {
+            let (_res, wp) = self.pathfinder.build_waypoints(
+                grid,
+                start_prov,
+                aim,
+                *mask_a4,
+                DEFAULT_SEARCH_BUDGET,
+            );
+            wp
+        });
         let hdg = u.provider.facing;
         u.cluster = Some(WalkCluster {
             rec: WalkRecord {
@@ -367,6 +395,7 @@ impl UnitWalkRuntime {
                 flags_88: PATH_FLAG_RESET,
                 ..WalkPath::default()
             },
+            waypoints,
             k_flags_80: 0,
             frame_count_5c: 0,
         });
@@ -398,7 +427,26 @@ impl UnitWalkRuntime {
             // K+0x5c++；FUN_6f1189a0 单成员直步：记录旗 &=~0x200000 → 步进体。
             cl.frame_count_5c = cl.frame_count_5c.wrapping_add(1);
             cl.rec.flags &= !REC_FLAG_VARIANT;
-            let out = step_record(&mut u.provider, &mut cl.rec, &mut cl.path, now, dt);
+            let aim_override = if let Some(ref mut wp) = cl.waypoints {
+                let pos = u.provider.position_at(now);
+                // 中间航点切换：落入半格内（min(radius, 0.5)）推进到下一航点，保持贴格绕障
+                let reach = if u.provider.radius < 0.5 {
+                    u.provider.radius
+                } else {
+                    0.5
+                };
+                wp.advance_for_position(pos, reach)
+            } else {
+                None
+            };
+            let out = step_record_with_aim(
+                &mut u.provider,
+                &mut cl.rec,
+                &mut cl.path,
+                aim_override,
+                now,
+                dt,
+            );
             // FUN_6f118cc0 → FUN_6f117d10：T=min → 装速；K+0x80 &=~0x10000。
             cluster_limit_install(&mut u.provider, &cl.rec, now);
             cl.k_flags_80 &= !0x0001_0000;
@@ -436,6 +484,23 @@ impl UnitWalkRuntime {
             .get(&unit)
             .and_then(|u| u.cluster.as_ref())
             .map(|c| &c.rec)
+    }
+
+    /// 当前簇的 C24 A/B 航点数组只读（无簇或未装网格＝`None`）。
+    pub fn waypoint_path_of(&self, unit: u32) -> Option<&WaypointPath> {
+        self.units
+            .get(&unit)
+            .and_then(|u| u.cluster.as_ref())
+            .and_then(|c| c.waypoints.as_ref())
+    }
+
+    /// 当前生效的瞄点（provider 域）：装有航点数组时返回当前航点，否则返回下单目标 `rec.aim`。
+    pub fn current_aim_of(&self, unit: u32) -> Option<[f32; 2]> {
+        let cl = self.units.get(&unit)?.cluster.as_ref()?;
+        cl.waypoints
+            .as_ref()
+            .and_then(WaypointPath::current_aim)
+            .or(Some(cl.rec.aim))
     }
 
     /// 簇是否在（「帧 104 簇清空」的读面）。

@@ -1325,3 +1325,13 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   `cargo test --workspace --test evidence_index_format` 见任务记录。零行为码不跑全量。
 - 下一刀=**写码窗**（消费 E-0250 增补七 C24..C27 ＋ 增补八 C28..C32：A\* 路径层＋静态调度表/掩码半径＋放置搜索核/足迹 TGA 编码/格架吸附＋多成员簇限速/质心/礼让＋朝向归一化＋两阶段清簇）或他机最小 2 项运行期核验。
 
+## R43（2026-12-01 B8-W 写码窗：E-0250 增补七「落码契约」C24..C27 消费——A\* 四体整数内核＋768×384 格编码与单格通行＋三场景真字节父链回归＋CLrPath/CPoPos 复位与重算节流＋单位行走 C24 瞄点接口＋放置链单位支 0x2c 延迟条目环与谓词；纯消费零新 job）
+
+- 窗口：battle 台账 R43（B8-W 写码窗；消费 E-0250 增补七 C24..C27；开工基 `38e59e60`，零 REA job、零 War3.exe 启动/attach）。任务记录=`.zcode/plans/battle-pathfind-consume-20261201.md`；消费注记=`docs/evidence/e0250.md` 消费注记八。注：R42 增补八（C28..C32）已先落 main，本刀严守 C24..C27 范围并在字段注记/阈值上对齐 R42 勘正（`DAT_6fbb81d8=1.0`、`[C+0x9c]`＝阻挡掩码、`[C+0xb4]`/`[P+0x90]`＝碰撞半径）。
+- **落码面**：
+  - `crates/war3/src/world_runtime/motion_pathfind.rs`：**C25** 768×384 `PathGrid`（4B/格、空可走 `0x00ffffff`、覆盖链 `[grid+0x78]`、`FUN_6f0f5100` `cell_passable` 与外部覆盖链 hook、`FUN_6f0f5460` `ring8_blocked_mask`）；**C26** A\* 四体整数内核（`octile_h` `FUN_6f0f7170` 正交 15 / 对角 21、36B 等价 `AStarNode`、1-based `f=g+h` 最小堆——盘面只读复核 `FUN_6f0f4b50` 入堆 `<=` 上滤与 `FUN_6f0f49a0` 出堆 `<=` 选右子、8 邻禁切角扩展 `FUN_6f0f7ec0/7ff0`、单邻松弛 `FUN_6f0f6cc0`、预算 `[pf+0x68]` 耗尽回退最佳节点 `[pf+0x9c]`）；**C24** `WaypointPath`（A/B 航点数组，`FUN_6f0f4520` 格心 `+0.5` 与首末点替换）。
+  - `crates/war3/src/world_runtime/motion_pathfind/ctx.rs`：**C27** `LrPathContext`（`FUN_6f1127b0` 复位→懒建 `0x138802bc`）、`CPoPosResetState`（`FUN_6f10b490` `-128000.5`=`0xc7fa0040`）、`MoveTypeDispatchTable`（16×0x70 静态零表与 `FUN_6f114a60` 门，不填运行期猜测值）、`RecalcThrottle`（`FUN_6f115060` 节流槽）；**放置链单位支** `PlacementDeferredEntry`（0x2c 字节 `FUN_6f11b410`）、`PlacementDeferredRing`（`[0x6fbc6740]`/`0x6fbc6850`）、`placement_distance_predicate_b550`（`FUN_6f11b550`），搜索核 `FUN_6f0f6940` 与足迹数据 `[rec+0xcc]` 显式 `Unsupported`。
+  - `crates/war3/src/world_runtime.rs` 注册 `pub mod motion_pathfind;`；`motion_walk_step.rs` 开放 `step_record_with_aim`（不改 C18 步进公式）；`motion_walk.rs` 开放 `set_path_grid` / `waypoint_path_of` / `current_aim_of`（未装网格默认沿用下单目标回退，装有网格按 A/B 航点切瞄点）。
+- **验收**：新套件 `crates/war3/tests/motion_pathfind_e0250.rs` **9/9**（机械解析 `e0250i-pathev-emu.txt`：`octile_h` 8/8、场景 A 直行 17 节点 / 场景 B 绕障 23 节点 / 场景 C 穿障 17 节点全部 `(idx, cell, key, g, h, parent)` 及 `f7ec0`/`f5100` 调用数 **100% 逐位一致**，另验预算截断、覆盖链阻挡、C27 复位/节流、0x2c 谓词/`Unsupported`、`motion_walk` 绕障航点切换）；运动全套与 e2e 零回归（12 套全绿）；`cargo check --workspace --all-targets` 零新告警；隔离树（基 `38e59e60`，他窗在途改 `render/`）`./war3rs.ps1 test` **EXIT=0，321 块 3233 passed / 0 failed / 0 ignored / 0 SKIP_ENV**，`./war3rs.ps1 build` **EXIT=0**（release 1m 11s）。
+- 下一刀=**写码窗**（消费 E-0250 增补八 C28..C32：放置搜索核 `FUN_6f0f6940/6f0f67b0`、足迹 TGA 编码与 64 格架吸附、多成员簇聚类/质心/限速、旗 `0x200000` 礼让与朝向归一化/两阶段清簇、16×4 CRT 静态调度表与 `movetp`/`collision` 映射）或他机最小 2 项运行期核验。
+
