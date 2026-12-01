@@ -180,8 +180,18 @@ pub mod terrain_cliff_model;
 // 6f714520/6f72c2f0、重放置 bit0 支；类型纹理 FUN_6f725bc0；w44⑥）。
 pub mod terrain_cliff_band;
 // cliff 带/阴影投影带的绘制形：设备调用边界上的发射序（FUN_6f736c20 cliff 纹理面/
-// FUN_6f737500 阴影投影节点段；不入呈现——设备层=注册表 CliffDevicePath；w44⑥）。
+// FUN_6f737500 阴影投影节点段＋设备调用流；不入呈现——设备层调用边界见 terrain_cliff_device；w44⑥／w44⑧）。
 pub mod terrain_cliff_draw;
+// 设备层调用边界（CliffDevicePath；E-0300 增补九 F 节 4 消费：格式 (0,2)/(0,3)、mode→GL
+// 枚举表、置空规则、虚槽级事件骨架、类型纹理旗标位命名与缺省纯色桶色；w44⑧）。
+pub mod terrain_cliff_device;
+// 阴影投影 pass 数据面（增补九 F 节 2／3：块级 quad 源 FUN_6f740ac0／FUN_6f718400、投影 pass
+// 编排与回退门、脏位分派表、重放置 bit0 支全序；呈现阻塞＝设备状态未取证；w44⑧）。
+pub mod terrain_cliff_shadow;
+// FogOfWar 配色与四表 LUT（增补九 B3／B4／B8：色源 UI\MiscData.txt、渐变式、32bpp／16bpp；w44⑧）。
+pub mod terrain_fog_lut;
+// 阴影掩码贴图子系统数据面（ShadowTexture：记录／创建／填充／标脏／GL 上传参数；呈现阻塞；w44⑧）。
+pub mod terrain_fog_mask;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

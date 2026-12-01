@@ -53,10 +53,10 @@
 //!   内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）不实现。
 //! - cliff 带（H/L 码路）／字母码路带：装载链与装配体（`terrain_model_load`/
 //!   `terrain_cliff_model`，w44④）＋放置·变换·吸附（`terrain_cliff_band`）＋设备调用
-//!   边界上的发射序（`terrain_cliff_draw`，w44⑥；E-0300 增补八 E 节）已落；余=裙边体、
-//!   阴影投影 pass 的纹理与块级 quad 源、重放置后处理、设备层、类型纹理实参命名——见
-//!   注册表 `CliffSkirt`／`ShadowProjection`／`CliffReplacePost`／`CliffDevicePath`／
-//!   `CliffTypeTexture`（原 `CliffBand`／`WaterBand` 两项 w44⑥ 销案）；带不入呈现。
+//!   边界上的发射序（`terrain_cliff_draw`，w44⑥；E-0300 增补八 E 节）＋设备层调用边界与类型
+//!   纹理旗标（`terrain_cliff_device`）＋掩码贴图数据面与块级 quad 源（`terrain_fog_lut`／
+//!   `terrain_fog_mask`／`terrain_cliff_shadow`，w44⑧；E-0300 增补九 F 节）已落；余=注册表
+//!   `ShadowProjection`（投影 pass／回退绘制的设备状态未取证＝呈现阻塞）；带不入呈现。
 //!   层环（`FUN_6f737960`）=结构面在档、装载写方未闭——不产几何。
 //!
 //! 工程绑定（显式声明，不冒充原版）：块枚举序=行主序（可见块表 ctx+0x114
@@ -150,6 +150,11 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// 2026-11-30 w44⑥ 按 E-0300 增补八 E 节（放置·变换·吸附·发射序落码）销案 2
 /// （CliffBand／WaterBand——变换步矩阵原语洞已闭）、新登 5（增补八 E 节「仍缺」①–⑧
 /// 的精确项）：12→15。
+///
+/// 2026-12-01 w44⑧ 按 E-0300 增补九 G 销案表销案 4（CliffSkirt——裙边体门 0 恒早退＝空操作；
+/// CliffReplacePost——重放置 bit0 支全序，上传段 `ctx+0x150≡0` 不上传；CliffDevicePath——
+/// 设备层调用边界 `terrain_cliff_device`；CliffTypeTexture——旗标位命名与缺省纯色桶色），
+/// `ShadowProjection` 改述为「数据面已落、呈现阻塞」：15→11。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
@@ -168,28 +173,14 @@ pub enum GeosetUnsupported {
     SortedListPath,
     /// 内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）。
     InlineEntryBand,
-    /// 裙边体 `FUN_6f736d50`（E-0300 增补八「仍缺」①）：与 cliff 纹理面成对调用，仅转录未
-    /// 逐指令判读——发射内容与线段索引来源缺（状态设置体 `FUN_6f0e0490`／`6f0d6b50`／
-    /// `6f0de110`、mode 1 线绘制）。w44⑥：cliff 纹理面发射序已落（`terrain_cliff_draw`）。
-    CliffSkirt,
-    /// 阴影投影 pass（E-0300 增补八「仍缺」②④；原误名「水面带」`FUN_6f737620`／`6f737500`）：
-    /// 阴影贴图子系统（ShadowTexture 创建 `FUN_6f0e37e0`／渲目标开启 `FUN_6f7424c0`·
-    /// `6f7424e0`·`6f73ede0`／脏矩形重渲 `FUN_6f742500`／回退绘制 `FUN_6f737400`）＋块级
-    /// quad 源 `FUN_6f725f70`／`TerrainModel+0x80/+0x84`。w44⑥：节点段发射序已落。
+    /// 阴影投影 pass 的**呈现**（原误名「水面带」`FUN_6f737620`／`6f737500`）：掩码贴图数据面
+    /// 自 w44⑧ 已落（`terrain_fog_lut`／`terrain_fog_mask`／`terrain_cliff_shadow`——四表 LUT、
+    /// 每块 16×16 掩码贴图的记录／创建／填充式／标脏、块级 quad 源 `FUN_6f740ac0`／
+    /// `FUN_6f718400`、投影 pass 调用序与回退门、设备调用边界 `terrain_cliff_device`）；
+    /// **仍阻塞**＝投影 pass 与回退绘制所用设备状态（混合方程与函数、纹理环境、深度测试／写入、
+    /// `FUN_6f0e3710` 辅助纹理级含义）未取证（E-0300 增补九 I2）——它决定掩码贴图在帧内是迷雾
+    /// 叠加还是阴影着色；连带沿留＝脏后重传路径（I7）、0xa0 槽对象注册方（I5）、运行期实值（I11）。
     ShadowProjection,
-    /// 重放置后处理四体 `FUN_6f73f580`／`6f7424b0`／`6f740df0`／`6f741b90`（E-0300 增补八
-    /// 「仍缺」③；连带 `FUN_6f741770` 的级联上传段 `FUN_6f740ac0(块,1)`）。w44⑥：bit0 支
-    /// 前三段（法线流刷新→旗=0 重放置）已落，脏位不清。
-    CliffReplacePost,
-    /// cliff 带设备层（E-0300 增补八「仍缺」⑤⑥）：`FUN_6f0e35b0`／`6f0e3520`／`6f704970`／
-    /// `6f0e38e0`／`6f0e38d0`／`6f0e3670` 的设备 vt 槽内部（格式 (0,2) 的顶点布局与着色
-    /// 语义）、已上传支 `FUN_6f0e3500`（`ctx+0x150` 语义缺）、逐块灯色取色体 `FUN_6f726500`；
-    /// `ctx+0x95c` 转发参含义。发射序已落（`terrain_cliff_draw`），带不入呈现。
-    CliffDevicePath,
-    /// cliff 类型纹理实参命名（E-0300 增补八「仍缺」⑦⑧）：`FUN_6f6fe6d0` 旗标值
-    /// `(类型号&~0x2e)|0x11` 的位命名（值机械确定，E-0252 事实③：第二参＝旗标指针）与
-    /// 缺省纯色桶色 dword `0xffff0000` 的通道命名（RGB／BGR）。像素面不产。
-    CliffTypeTexture,
     /// 层环带（E-0300 增补五 T 改述）：结构面全钉+**ctx+0x310=堆指针勘正**
     /// （0x17c 步条目全字段）；余=**装载写方未定位**（四路负面结论在档；
     /// 下一向量=ctx+0x964/968/96c 置位方反查+FUN_6f72ee70 上游）。
@@ -222,20 +213,8 @@ impl GeosetUnsupported {
             Self::ConvPath => "E-0268 面①：FUN_6f705120 conv 支（ECX=3 条带展开）",
             Self::SortedListPath => "E-0300 事实⑥/J7：DAT_6fb6a624≠0→FUN_6f73de70 清单走查",
             Self::InlineEntryBand => "E-0300 L10：FUN_6f73ee20（ctx+0x970&0x400）",
-            Self::CliffSkirt => {
-                "E-0300 增补八 E 节仍缺①：裙边体 FUN_6f736d50 发射内容与线段索引来源（仅转录未判读）"
-            }
             Self::ShadowProjection => {
-                "E-0300 增补八 E 节仍缺②④：阴影贴图子系统＋块级 quad 源 FUN_6f725f70（TerrainModel+0x78=ShadowTexture 记录）"
-            }
-            Self::CliffReplacePost => {
-                "E-0300 增补八 E 节仍缺③：重放置后处理 FUN_6f73f580/6f7424b0/6f740df0/6f741b90"
-            }
-            Self::CliffDevicePath => {
-                "E-0300 增补八 E 节仍缺⑤⑥：设备 vt 槽内部（FUN_6f0e3520 等）＋已上传支 FUN_6f0e3500＋ctx+0x95c"
-            }
-            Self::CliffTypeTexture => {
-                "E-0300 增补八 E 节仍缺⑦⑧：FUN_6f6fe6d0 旗标 (类型号&~0x2e)|0x11 位命名＋缺省纯色桶通道命名"
+                "E-0300 增补九 I2：投影 pass／回退绘制的设备状态（混合、纹理环境、深度）未取证＝呈现阻塞；掩码贴图数据面已落（记录／填充式／LUT／标脏／块级 quad 源／调用序）"
             }
             Self::LayerRingBand => {
                 "E-0300 增补五 T：结构面全钉+ctx+0x310=堆指针勘正；余=装载写方未定位（四路负面结论）"
@@ -257,11 +236,7 @@ pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::ConvPath,
     GeosetUnsupported::SortedListPath,
     GeosetUnsupported::InlineEntryBand,
-    GeosetUnsupported::CliffSkirt,
     GeosetUnsupported::ShadowProjection,
-    GeosetUnsupported::CliffReplacePost,
-    GeosetUnsupported::CliffDevicePath,
-    GeosetUnsupported::CliffTypeTexture,
     GeosetUnsupported::LayerRingBand,
     GeosetUnsupported::VisibilityOrder,
     GeosetUnsupported::LayerTableLoad,
@@ -1532,13 +1507,36 @@ mod tests {
     }
 
     /// Unsupported 注册表全量+证据指针非空（w44② 契约 2 落码销案后 12 项；w44⑥
-    /// 增补八 E 节落码销案 CliffBand/WaterBand、新登 5 项→15）。
+    /// 增补八 E 节落码销案 CliffBand/WaterBand、新登 5 项→15；w44⑧ 增补九 G 销案表销案
+    /// CliffSkirt／CliffReplacePost／CliffDevicePath／CliffTypeTexture、ShadowProjection 改述
+    /// 为呈现阻塞→11）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 15);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
+        // w44⑧ 销案项不再在册（裙边空操作／重放置全序／设备层调用边界／类型纹理已落）。
+        for gone in [
+            "E-0300 增补八 E 节仍缺①",
+            "E-0300 增补八 E 节仍缺③",
+            "E-0300 增补八 E 节仍缺⑤⑥",
+            "E-0300 增补八 E 节仍缺⑦⑧",
+        ] {
+            assert!(
+                !GEOSET_UNSUPPORTED
+                    .iter()
+                    .any(|v| v.evidence().contains(gone)),
+                "已销案项残留：{gone}"
+            );
+        }
+        // ShadowProjection 改述：数据面已落、呈现阻塞（设备状态未取证）。
+        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::ShadowProjection));
+        assert!(GEOSET_UNSUPPORTED
+            .iter()
+            .any(|v| *v == GeosetUnsupported::ShadowProjection
+                && v.evidence().contains("数据面已落")
+                && v.evidence().contains("设备状态")));
         // w44⑥ 销案项不再在册（放置·变换·吸附·发射序已落）。
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerRingBand));
         // w43① 增补五销案项不再在册（SlotNormalFill/TileTableLetterPath/

@@ -111,18 +111,22 @@ use war3::render::terrain_cliff_band::{
     build_cliff_band_observed, entry_geom_lines, geom_text, geom_text_from, CliffBandCtx, GeomStage,
 };
 use war3::render::terrain_cliff_draw::{
-    cliff_face_plan, plan_counts, plan_text, shadow_projection_plan, DrawPass,
+    cliff_face_plan, plan_counts, plan_text, shadow_projection_plan, CliffDrawOp, DrawPass,
+    AUDIT_SKIRT, AUDIT_WIRE,
 };
 use war3::render::terrain_cliff_model::assemble;
+use war3::render::terrain_cliff_shadow::{
+    dispatch_bit0, Bit0Inputs, Bit0Outcome, ReplaceUpload, AUDIT_REPLACE_UPLOAD,
+};
 use war3::render::terrain_cliff_types::CliffTypesTable;
 use war3::render::terrain_geoset::{
-    build_terrain_geoset, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow,
-    TerrainGeoset,
+    block_grid, build_terrain_geoset, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView,
+    GroundTileRow, TerrainGeoset,
 };
 use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
 use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
 use war3::render::terrain_model_load::load_terrain_models;
-use war3::render::terrain_normal::CornerRecordLoad;
+use war3::render::terrain_normal::{full_z_pass, CornerRecordLoad};
 /// 层号上限（ctx+0x988 写方不在档=声明入参；w43①——三图域内 cap≥图内
 /// 最大层不敏感，探针 e0300-band2-consume-probe 钉值）。
 const LAYER_CAP_DECLARED: u8 = 15;
@@ -1278,16 +1282,20 @@ fn build_cliff_model_audit(
 }
 
 /// cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300 增补八
-/// E 节 1–8 纯消费）。
+/// E 节 1–8 纯消费；w44⑧ 增补九 F 节扩列）。
 ///
 /// 条目生成（装载链同上）→放置（`FUN_6f742080`／`6f73f610`，旗=1）→变换（`FUN_6f73e130`）
 /// →吸附（`FUN_6f714650`）→类型纹理（`FUN_6f725bc0`／`6f748380`）→发射序（`FUN_6f736c20`
 /// cliff 纹理面／`FUN_6f737500` 阴影投影节点段）。规范串 sha256 取前 8 位；预期值=探针
 /// `evidence/parsers/e0300-w44f-cliffband-probe.py`（三图双跑 ALL-MATCH）。**不入呈现**：
-/// 设备层原语内部、裙边体、阴影贴图子系统、重放置后处理四体=结构化 Unsupported
-/// （注册表 `CliffSkirt`／`ShadowProjection`／`CliffReplacePost`／`CliffDevicePath`／
-/// `CliffTypeTexture`）。`pending`=近角吸附法线取到边界角占位载荷的顶点数（继承未决：
-/// E-0298 六期 T 边界支）。声明输入同 Geoset 面（layer_cap=15）。
+/// 注册表沿留项＝`ShadowProjection` 的呈现（投影 pass／回退绘制的设备状态未取证，E-0300
+/// 增补九 I2）。w44⑧ 扩列四值（增补九 F 节审计）：`skirt=gate0,calls<N>`＝裙边体调用数（门
+/// `[0x6fb6a5f0]` 恒 0 ⇒ 每条目恒早退、零设备事件）；`replace-upload=off`＝重放置 bit0 支全序
+/// （`terrain_cliff_shadow::dispatch_bit0`）逐块跑过且上传段 `FUN_6f73f580` 恒不上传
+/// （`ctx+0x150≡0`）；`wire=unreachable`＝线框路（conv≡0）；`mask-tex=<N>`＝掩码贴图记录数
+/// （`FUN_6f72abd0` 每块一条；块表＝`block_grid`）。`pending`=近角吸附法线取到边界角占位载荷的
+/// 顶点数（继承未决：E-0298 六期 T 边界支）。声明输入同 Geoset 面（layer_cap=15；特殊格谓词
+/// 与块原点同 `render_terrain_cliff_shadow` 套件的声明形）。
 fn build_cliff_band_audit(
     terrain: &TerrainFace,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
@@ -1334,14 +1342,9 @@ fn build_cliff_band_audit(
     );
     // 变换后、吸附前的逐条目快照（观察器）——与吸附后、发射序共三份规范串入哈希。
     let mut per_entry: Vec<Vec<String>> = Vec::new();
-    let band = build_cliff_band_observed(
-        &ctx,
-        &scan,
-        &pool,
-        &refs,
-        read,
-        |ei, entry| per_entry.push(entry_geom_lines(entry, ei, GeomStage::PostTransform)),
-    );
+    let band = build_cliff_band_observed(&ctx, &scan, &pool, &refs, read, |ei, entry| {
+        per_entry.push(entry_geom_lines(entry, ei, GeomStage::PostTransform))
+    });
     let sha8 = |text: &str| {
         use war3::loader::installroot::Sha256;
         let mut h = Sha256::new();
@@ -1356,11 +1359,59 @@ fn build_cliff_band_audit(
     let face_counts = plan_counts(&face);
     let shadow = shadow_projection_plan(&band);
     let shadow_counts = plan_counts(&shadow);
+    // w44⑧ 审计四值（E-0300 增补九 F 节）。
+    // ①裙边：门 [0x6fb6a5f0] 恒 0 ⇒ 每条目一次调用、恒早退（零设备事件）。
+    let skirt_calls = face
+        .iter()
+        .filter(|op| matches!(op, CliffDrawOp::Skirt { gate: 0, .. }))
+        .count();
+    let skirt = if skirt_calls == band.entries().count() {
+        format!("{AUDIT_SKIRT},calls{skirt_calls}")
+    } else {
+        format!("mismatch,calls{skirt_calls}")
+    };
+    // ②重放置 bit0 支全序：逐块置脏后跑全序，上传段恒 off、bit0 清零。
+    let z_full = full_z_pass(&records, width, LAYER_CAP_DECLARED);
+    let mut repost = band.clone();
+    let mut normals2 = normals.clone();
+    let mut uploads_ok = true;
+    for block in &mut repost.blocks {
+        block.dirty |= 1;
+        block.gate |= 2;
+        let outcome = dispatch_bit0(
+            &records,
+            &mut normals2,
+            width,
+            data.height as usize,
+            origin,
+            LAYER_CAP_DECLARED,
+            block,
+            Bit0Inputs {
+                z_full: &z_full,
+                is_special: &|_, _| false,
+                block_origin: [0.0, 0.0],
+                run_entry_slots: &[],
+                inline_slot: None,
+            },
+        );
+        uploads_ok &= matches!(
+            outcome,
+            Ok(Bit0Outcome::Done(ref post))
+                if post.upload == ReplaceUpload::Off && post.dirty_after & 1 == 0
+        );
+    }
+    let replace_upload = if uploads_ok {
+        AUDIT_REPLACE_UPLOAD
+    } else {
+        "n/a"
+    };
+    // ③掩码贴图记录数＝块表（FUN_6f72abd0 每块一条 16×16）。
+    let grid = block_grid(data.width, data.height);
     let st = &band.stats;
     Ok(format!(
         "blocks={} entries=hl{},letter{} nodes={} vertices={} snap=near{},write{},gate{},oob{},pending{} \
          type-tex=R{},D{} face=ops{},binds{},emits{},draws{} shadow=nodes{},draws{} geom-post={} geom={} \
-         face-sha={} shadow-sha={} presented=no",
+         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} presented=no",
         st.blocks_with_entries,
         st.hl,
         st.letter,
@@ -1383,6 +1434,10 @@ fn build_cliff_band_audit(
         sha8(&geom_text(&band, GeomStage::Final)),
         sha8(&plan_text(&face, DrawPass::CliffFace)),
         sha8(&plan_text(&shadow, DrawPass::ShadowProjection)),
+        skirt,
+        replace_upload,
+        AUDIT_WIRE,
+        grid.0 * grid.1,
     ))
 }
 
@@ -2542,10 +2597,9 @@ fn real_main() -> i32 {
         }
     }
     // 2.5e cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300
-    //     增补八 E 节 1–8）：条目→放置→变换→吸附→类型纹理→设备调用边界上的发射序。
-    //     不入呈现——设备层原语内部、裙边体、阴影贴图子系统、重放置后处理四体=
-    //     结构化 Unsupported（注册表 CliffSkirt／ShadowProjection／CliffReplacePost／
-    //     CliffDevicePath／CliffTypeTexture）。
+    //     增补八 E 节 1–8；w44⑧ 增补九 F 节扩列）：条目→放置→变换→吸附→类型纹理→设备调用
+    //     边界上的发射序＋裙边／重放置上传段／线框路三审计值与掩码贴图块数。不入呈现——
+    //     注册表沿留项＝ShadowProjection 的呈现（投影 pass／回退绘制的设备状态未取证）。
     {
         let mut flow = match AssetFlow::open(
             &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]

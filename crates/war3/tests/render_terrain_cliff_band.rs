@@ -19,8 +19,8 @@
 //! 5. 对局入口：`SCENE-CLIFFBAND` 审计行＝探针 Booty Bay 钉值；`SCENE-CLIFFMODEL` 尾巴更新。
 //!
 //! 边界声明：以上为放置·变换·吸附的数据面与设备调用边界上的发射序等价验证；带**不入呈现**
-//! （设备层原语内部、裙边体、阴影贴图子系统、重放置后处理四体=结构化 Unsupported），
-//! 不宣称原版带外观。边界角法线载荷为继承未决（E-0298 六期 T）：取到它的吸附法线以 `?`
+//! （w44⑧ 起设备层调用边界、裙边空操作、重放置后处理已落；注册表沿留项＝`ShadowProjection`
+//! 的呈现：投影 pass／回退绘制的设备状态未取证），不宣称原版带外观。边界角法线载荷为继承未决（E-0298 六期 T）：取到它的吸附法线以 `?`
 //! 入规范串、不入哈希。
 
 mod common;
@@ -193,12 +193,14 @@ const MAPS: &[MapPin] = &[
     },
 ];
 
-/// Booty Bay 入口审计行（探针钉值；sha 取前 8 位）。
+/// Booty Bay 入口审计行（探针钉值；sha 取前 8 位；w44⑧ 扩列＝增补九 F 节审计四值：裙边调用数
+/// 2405＝I3「门=0 调用 2405 次」、掩码贴图块数 1152＝块表 `block_grid(193,97)`＝w41 SCENE-GEOSET blocks）。
 const BOOTY_AUDIT: &str =
     "SCENE-CLIFFBAND blocks=442 entries=hl12,letter2393 nodes=2405 vertices=51275 \
 snap=near11598,write18682,gate0,oob0,pending190 type-tex=R1,D0 face=ops19682,binds2405,emits2405,\
 draws2405 shadow=nodes2405,draws2405 geom-post=2a22af8a geom=0e35b22a face-sha=1fb18385 \
-shadow-sha=c9471b0c presented=no";
+shadow-sha=c9471b0c skirt=gate0,calls2405 replace-upload=off wire=unreachable mask-tex=1152 \
+presented=no";
 
 /// 地址锚与常量位型（探针「常量与静态表」节）。
 #[test]
@@ -628,10 +630,11 @@ fn asset_flow() -> Option<AssetFlow> {
     AssetFlow::open(&paths).ok()
 }
 
-/// 注册表销案：CliffBand／WaterBand 退出，余项按增补八「仍缺」精确重登（w44⑥）。
+/// 注册表销案：CliffBand／WaterBand 退出（w44⑥）；增补九 G 销案表再销四项、ShadowProjection
+/// 改述（w44⑧）。
 #[test]
 fn geoset_unsupported_registry_w44f() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 15);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
     use war3::render::terrain_geoset::GeosetUnsupported as U;
     // w44⑥ 销案项（CliffBand／WaterBand——放置·变换·吸附·发射序已落）：证据串不再在册。
     for gone in [
@@ -646,15 +649,8 @@ fn geoset_unsupported_registry_w44f() {
             "w44⑥ 销案项残留：{gone}"
         );
     }
-    for want in [
-        U::CliffSkirt,
-        U::ShadowProjection,
-        U::CliffReplacePost,
-        U::CliffDevicePath,
-        U::CliffTypeTexture,
-    ] {
-        assert!(GEOSET_UNSUPPORTED.contains(&want), "新登项缺失：{want:?}");
-    }
+    // w44⑧ 按 E-0300 增补九 G 销案表销案四项：变体不再在册；ShadowProjection 改述为呈现阻塞。
+    assert!(GEOSET_UNSUPPORTED.contains(&U::ShadowProjection));
     let evidence = |u: U| {
         GEOSET_UNSUPPORTED
             .iter()
@@ -662,11 +658,24 @@ fn geoset_unsupported_registry_w44f() {
             .map(|v| v.evidence())
             .unwrap_or("")
     };
-    assert!(evidence(U::CliffSkirt).contains("FUN_6f736d50"));
-    assert!(evidence(U::ShadowProjection).contains("FUN_6f725f70"));
-    assert!(evidence(U::CliffReplacePost).contains("FUN_6f73f580"));
-    assert!(evidence(U::CliffDevicePath).contains("FUN_6f0e3520"));
-    assert!(evidence(U::CliffTypeTexture).contains("FUN_6f6fe6d0"));
+    let sp = evidence(U::ShadowProjection);
+    assert!(
+        sp.contains("数据面已落") && sp.contains("设备状态") && !sp.contains("仍缺②④"),
+        "{sp}"
+    );
+    for gone in [
+        "E-0300 增补八 E 节仍缺①",
+        "E-0300 增补八 E 节仍缺③",
+        "E-0300 增补八 E 节仍缺⑤⑥",
+        "E-0300 增补八 E 节仍缺⑦⑧",
+    ] {
+        assert!(
+            !GEOSET_UNSUPPORTED
+                .iter()
+                .any(|v| v.evidence().contains(gone)),
+            "w44⑧ 销案项残留：{gone}"
+        );
+    }
     for u in GEOSET_UNSUPPORTED {
         assert!(!u.evidence().is_empty());
     }
@@ -897,7 +906,7 @@ fn three_maps_band_matches_probe() {
                 }
                 other => panic!("{} 重放置须 Done：{other:?}", pin.label),
             }
-            // 后处理四体阻塞 ⇒ 脏位不清。
+            // 段级件只落前三段、不清脏位（bit0 支全序与清位见 render_terrain_cliff_shadow）。
             assert_eq!(block.dirty & 1, 1);
         }
         assert_eq!(

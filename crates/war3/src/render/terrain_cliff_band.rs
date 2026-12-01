@@ -24,7 +24,7 @@
 //! | 4 放置原点 | `FUN_6f742080`／`6f73f610`／`6f733040`／`6f726380`／`6f7262b0` | [`place_hl`]·[`place_letter`]·[`orientation_index_at`]·[`rect_layer_range`] |
 //! | 5 变换 | `FUN_6f73e130`＋`FUN_6f1ad5f0`／`6f1ab770`／`6f1ade60`／`6f1ad590`／`6f1ab630`／`6f0d0af0`／`6f729040` | [`transform_entry`]＋矩阵原语 [`mat_axis_angle`]～[`mat_transform`] |
 //! | 6 吸附 | `FUN_6f714650`／`6f714520`／`6f7279d0`／`6f72c2f0` | [`snap_entry`]·[`near_corner_gate`]·[`bilinear`]·[`writeback_gate`] |
-//! | 7 重放置 | `FUN_6f721a50` bit0 支／`6f741770`／`6f73f750` | [`dispatch_dirty_bit0`]·[`refresh_block_normals`]·[`replace_block`]；后处理四体＝`GeosetUnsupported::CliffReplacePost` |
+//! | 7 重放置 | `FUN_6f721a50` bit0 支／`6f741770`／`6f73f750` | [`dispatch_dirty_bit0`]·[`refresh_block_normals`]·[`replace_block`]（前三段）；bit0 支全序（后处理与清位）＝[`crate::render::terrain_cliff_shadow::dispatch_bit0`]（w44⑧） |
 //! | 8 类型纹理 | `FUN_6f725bc0`／`6f748380` | [`TypeTextureCache::get`]＋条目生成末段的占位替换 |
 //!
 //! 矩阵约定（A 节）：16 个 f32 行向量，平移在下标 12／13／14；[`mat_compose`]（`FUN_6f1ab770`）
@@ -47,17 +47,18 @@
 //!   引擎越界读，本层该顶点不吸并入 [`SnapStats::out_of_range_detail`]／
 //!   [`BandIssue::SnapOutOfRange`]（三图语料 0 例）。
 //! - 角高度 `FUN_6f7279d0` 旗=4＝基面＋附加层：附加层为**空集形态恒 0**（w43① 口径；
-//!   `ctx+0x790` 非空域沿留）。bit2 加成体的 asm 调用目标是 `FUN_6f726660`（A／B 节与
-//!   `terrain_normal.rs` 写作 `6f727660`＝地址笔误候选）。
+//!   `ctx+0x790` 非空域沿留）。bit2 加成体的调用目标＝`FUN_6f727660`（`0x6f727a69` 字节直解；
+//!   增补九 E4／K3：消费注记七候选 4「6f726660」不成立）。
 //! - **边界角法线载荷＝继承未决**（E-0298 六期 T 沿留）：装载尾部刷新环对边界角跳过、保持零
 //!   初值（引擎读缺省槽未逐指令）。近角吸附顶点取到它时，法线混合 `1/√0=∞`、`0·∞=NaN`——
 //!   零只是占位，本层照 IEEE 算但不钉：逐顶点记 [`SnapFlags::PENDING_NORMAL`]、入
 //!   [`BandIssue::BoundaryPayload`]，规范串法线位打 `?`。
 //! - 类型纹理旗标 `(类型号&~0x2e)|0x11`（`FUN_6f6fe6d0` 第二参＝旗标指针，E-0252 事实③）：
-//!   值机械确定，位命名未证＝`GeosetUnsupported::CliffTypeTexture`；缺省纯色桶色 dword
-//!   `0xffff0000`（`FUN_6f703460(色类 2, α 下标 3)`）通道命名未证。
-//! - 重放置的后处理四体（`FUN_6f73f580`／`6f7424b0`／`6f740df0`／`6f741b90`）与
-//!   `FUN_6f741770` 的级联上传段＝阻塞：[`dispatch_dirty_bit0`] 只落前三段，脏位不清。
+//!   位命名与缺省纯色桶色 `0xAARRGGBB` 已证（E-0300 增补九 D7／D8——
+//!   `terrain_cliff_device::texture_flag_bits`／`default_bucket_color`；w44⑧ 对账）。
+//! - [`dispatch_dirty_bit0`] 只落 bit0 支前三段（法线流刷新→旗=0 重放置），**不清脏位**；后处理
+//!   （`FUN_6f718400`→`6f7160f0`→`6f7178d0`，上传段 `FUN_6f73f580` 因 `ctx+0x150≡0` 不上传）与
+//!   清位见 `terrain_cliff_shadow::dispatch_bit0`（E-0300 增补九 C／F 节；w44⑧ 对账）。
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -146,7 +147,7 @@ pub const GATE_HI: f32 = f32::from_bits(0x3f80_20c5);
 /// 格键掩码（`rec.dword1&0x3ffff`）。
 pub const CELL_KEY_MASK: u32 = 0x3_ffff;
 /// 缺省纯色桶色 dword：`FUN_6f703460(&槽,2,3)`＝色表[2]（`0x00ff0000`）第 4 字节换 α 表[3]
-/// （`0xff`）⇒ `0xffff0000`；**通道命名（RGB／BGR）未证**。
+/// （`0xff`）⇒ `0xffff0000`；通道命名 `0xAARRGGBB`（E-0300 增补九 D7：字节 2＝R、1＝G、0＝B）。
 pub const DEFAULT_BUCKET_COLOR: u32 = 0xffff_0000;
 
 /// 三分量向量。
@@ -926,9 +927,9 @@ pub fn snap_entry(ctx: &CliffBandCtx, entry: &mut CliffEntry, flag: bool) -> Sna
 pub struct TypeTexture {
     /// 纹理键（`FUN_6f6fe6d0` 命中＝Resolved；返 0＝缺省纯色桶）。
     pub key: TextureKey,
-    /// `FUN_6f6fe6d0` 旗标指针值 `(类型号&~0x2e)|0x11`（位命名未证）。
+    /// `FUN_6f6fe6d0` 旗标指针值 `(类型号&~0x2e)|0x11`（位命名＝`terrain_cliff_device::texture_flag_bits`）。
     pub load_flags: u32,
-    /// 缺省纯色桶色 dword（`FUN_6f703460(&记录+8,2,3)`；走缺省支时有值；通道命名未证）。
+    /// 缺省纯色桶色 dword（`FUN_6f703460(&记录+8,2,3)`；走缺省支时有值；通道命名 `0xAARRGGBB`）。
     pub default_color: Option<u32>,
 }
 
@@ -1294,7 +1295,8 @@ pub fn refresh_block_normals(
 }
 
 /// `FUN_6f73f750` 的环：逐条目按 `+0x10` bit0 选放置体、旗=0（位置自 `+0x34` 重置、重变换、
-/// 重吸附；法线不动）。尾调的后处理 `FUN_6f73f580(this,块)`＝`GeosetUnsupported::CliffReplacePost`。
+/// 重吸附；法线不动）。尾调的后处理 `FUN_6f73f580(this,块)`：`ctx+0x150≡0` ⇒ 不上传
+/// （`terrain_cliff_shadow::ReplaceUpload::Off`；审计 `replace-upload=off`）。
 /// 返回重放置条目数。
 pub fn replace_block(
     ctx: &CliffBandCtx,
@@ -1317,8 +1319,8 @@ pub enum DirtyBit0 {
     /// 字 +0x4c 的 0x8000 位置位⇒整体重建支（`FUN_6f721680`／`6f717820`／`6f72f1e0`）——
     /// 另体，不在本函数域。
     FullRebuild,
-    /// 前三段已落（法线流刷新→旗=0 重放置）；后处理四体
-    /// （`FUN_6f7424b0`／`6f740df0`／`6f741b90`＋`FUN_6f73f580`）＝阻塞，**脏位不清**。
+    /// 前三段已落（法线流刷新→旗=0 重放置）；**本函数不清脏位**——后处理（`FUN_6f718400`→
+    /// `6f7160f0`→`6f7178d0`）与清 bit0 见 `terrain_cliff_shadow::dispatch_bit0`。
     Done {
         /// 重算法线角数。
         refreshed_normals: usize,
@@ -1328,7 +1330,8 @@ pub enum DirtyBit0 {
 }
 
 /// E 节 7：`FUN_6f721a50` bit0 支——脏位 bit0 → 法线流刷新（`FUN_6f741770` 数据段）→ 按条目
-/// `+0x10` bit0 选放置体（旗=0）。后处理四体为阻塞：只落前三段，脏位不清。
+/// `+0x10` bit0 选放置体（旗=0）。**段级件**：只落前三段、不清脏位；bit0 支全序（含后处理与
+/// 清位）＝`terrain_cliff_shadow::dispatch_bit0`。
 pub fn dispatch_dirty_bit0(
     records: &[CornerRecordLoad],
     normals: &mut [Vec3],

@@ -403,7 +403,8 @@ fn three_maps_source_truth_chain_oracle() {
 }
 
 /// 注册表重映射锁死（w42 第②轮：17 项；w44② 契约 2 销案后 12 项；w44⑥ 增补八 E 节
-/// 落码销案 CliffBand/WaterBand、新登 5 项→15）。
+/// 落码销案 CliffBand/WaterBand、新登 5 项→15；w44⑧ 增补九 G 销案表销案 4 项、
+/// ShadowProjection 改述→11）。
 #[test]
 fn geoset_unsupported_registry_w42() {
     let names: Vec<&'static str> = GEOSET_UNSUPPORTED
@@ -437,21 +438,27 @@ fn geoset_unsupported_registry_w42() {
             "增补五改述项缺失：{want}"
         );
     }
-    // w44⑥ 按 E-0300 增补八 E 节「仍缺」新登五项在册。
-    for want in [
+    // w44⑧ 按 E-0300 增补九 G 销案表：w44⑥ 新登五项中四项销案（证据串不再在册），
+    // ShadowProjection 改述为「数据面已落、呈现阻塞」。
+    for gone in [
         "E-0300 增补八 E 节仍缺①",
-        "E-0300 增补八 E 节仍缺②④",
         "E-0300 增补八 E 节仍缺③",
         "E-0300 增补八 E 节仍缺⑤⑥",
         "E-0300 增补八 E 节仍缺⑦⑧",
     ] {
         assert!(
-            GEOSET_UNSUPPORTED
+            !GEOSET_UNSUPPORTED
                 .iter()
-                .any(|v| v.evidence().contains(want)),
-            "增补八新登项缺失：{want}"
+                .any(|v| v.evidence().contains(gone)),
+            "已销案项残留：{gone}"
         );
     }
+    assert!(
+        GEOSET_UNSUPPORTED
+            .iter()
+            .any(|v| v.evidence().contains("数据面已落") && v.evidence().contains("设备状态")),
+        "ShadowProjection 改述缺失"
+    );
     // 增补五销案项不在册（SlotNormalFill/TileTableLetterPath/CliffTypeHeight/
     // WaterGeom）。
     for gone in [
@@ -467,5 +474,5 @@ fn geoset_unsupported_registry_w42() {
             "已销案项残留：{gone}"
         );
     }
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 15);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
 }
