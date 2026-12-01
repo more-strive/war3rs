@@ -46,4 +46,16 @@ Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3
 ## 7. Q5 ItemPool_Add (0x6f2098a0) 新增与同键覆写对拍
   count=2, slot0=(0x636b6e67, 4.0), slot1=(0x70686561, 2.5)
 
-## 自检结果: 45/45 PASS
+## 8. 增补一 U-I1 CItem_ConsumeCharge (0x6f63df90) 四态对拍
+  charged_remain     -> chg=2 ev=1 des=0
+  perishable_zero    -> chg=0 ev=1 des=1
+  nonperish_zero     -> chg=0 ev=1 des=0
+  infinite_flag1000  -> chg=0 ev=1 des=0
+
+## 9. 增补一 U-I4 ItemPool_PlaceRandom (0x6f222820) 与 Remove (0x6f226c60) 对拍
+  pick(r=0.5) -> 0x636b6e67 (exp 0x636b6e67)
+  pick(r=4.0) -> 0x70686561 (exp 0x70686561)
+  pick(r=6.4) -> 0x70686561 (exp 0x70686561)
+  after Remove('ckng'): count=1, slot0=0x70686561
+
+## 自检结果: 62/62 PASS

@@ -224,6 +224,22 @@ def main():
     ins_rand = dis_func(pe, 0x6F1DB0C0, 15)
     chk("native_ChooseRandomItem", has_insn(ins_rand, "mov", "ecx, 7") and has_insn(ins_rand, "call", "0x6f639b20"))
 
+    # 6b. Supplement 1 (U-I1 / U-I2 / U-I4)
+    ins_consume = dis_func(pe, 0x6F63DF90, 45)
+    chk("ui1_consume_dec84", has_insn(ins_consume, "dec", "[esi + 0x84]") and has_insn(ins_consume, "call", "0x6f660470"))
+    chk("ui1_consume_perishable_40", has_insn(ins_consume, "test", "al, 0x40"))
+    ins_use_emit = dis_func(pe, 0x6F660470, 45)
+    chk("ui1_emit_use_80257", has_insn(ins_use_emit, "push", "0x80257") and has_insn(ins_use_emit, "call", "0x6f244e90"))
+    chk("ui2_attr_bonus_fourcc_AIab", pe.u32(0x6F53EBE0 + 1) == 0x41496162)
+    chk("ui2_attr_modskill_fourcc_Aamk", pe.u32(0x6F53EC00 + 1) == 0x41616D6B)
+    chk("ui2_data_fields_ABC", (pe.cstr(pe.u32(0x6FB6A090)), pe.cstr(pe.u32(0x6FB6A094)), pe.cstr(pe.u32(0x6FB6A01C))) == ("DataA", "DataB", "DataC"))
+    ins_place = dis_func(pe, 0x6F1F1CC0, 30)
+    chk("ui4_native_PlaceRandomItem", has_insn(ins_place, "call", "0x6f222820"))
+    ins_rem = dis_func(pe, 0x6F1E99A0, 15)
+    chk("ui4_native_ItemPoolRemove", has_insn(ins_rem, "call", "0x6f226c60"))
+    ins_plcore = dis_func(pe, 0x6F222820, 85)
+    chk("ui4_place_rng_create", has_insn(ins_plcore, "push", "[0x6fbc5fb0]") and has_insn(ins_plcore, "call", "0x6f63a040"))
+
     # 7. MPQ Override Chain: ItemData.slk, ItemFunc.txt, ItemAbilityFunc.txt
     mpq_dir = os.path.join(ROOT, "testdata", "WarcraftIIIFrozenThrone")
     archs = [Arch(lbl, k, os.path.join(mpq_dir, lbl)) for lbl, k in CHAIN]

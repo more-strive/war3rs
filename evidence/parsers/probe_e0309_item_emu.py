@@ -287,6 +287,77 @@ def main():
     chk("pool_slot1_w", w1, f2u(2.5))
     lines.append(f"  count={cnt}, slot0=(0x{id0:08x}, 4.0), slot1=(0x{id1:08x}, 2.5)")
 
+    # ------------------------------------------------------------------
+    # 8. Supplement 1 (U-I1): CItem_ConsumeCharge (0x6f63df90) 4 states
+    # ------------------------------------------------------------------
+    ITEM_LIFE_VT = m.alloc(0x20)
+    STUB_DESTROY = m.alloc(0x10)
+    m.w(STUB_DESTROY, b"\xc2\x08\x00")
+    destroyed_cnt = [0]
+    use_ev_cnt = [0]
+    m.add_func_hook(STUB_DESTROY, lambda mach, sp: (2, destroyed_cnt.__setitem__(0, destroyed_cnt[0] + 1) or 0))
+    m.w32(ITEM_LIFE_VT, STUB_DESTROY)
+    m.add_func_hook(0x6F660470, lambda mach, sp: (1, use_ev_cnt.__setitem__(0, use_ev_cnt[0] + 1) or 0))
+    m.add_func_hook(0x6F63A1F0, lambda mach, sp: (0, 0))
+    m.add_func_hook(0x6F359900, lambda mach, sp: (0, 0))
+    m.add_func_hook(0x6F044150, lambda mach, sp: (0, UNIT))
+
+    lines.append("\n## 8. 增补一 U-I1 CItem_ConsumeCharge (0x6f63df90) 四态对拍")
+    for label, flg, chg0, exp_chg, exp_ev, exp_des in [
+        ("charged_remain", 0x240, 3, 2, 1, 0),
+        ("perishable_zero", 0x240, 1, 0, 1, 1),
+        ("nonperish_zero", 0x200, 1, 0, 1, 0),
+        ("infinite_flag1000", 0x1240, 0, 0, 1, 0),
+    ]:
+        destroyed_cnt[0] = 0
+        use_ev_cnt[0] = 0
+        m.w32(ITEM + 0x20, flg)
+        m.w32(ITEM + 0x54, ITEM_LIFE_VT)
+        m.w32(ITEM + 0x84, chg0)
+        m.w32(ITEM + 0x8C, 1)
+        m.w32(ITEM + 0x90, 2)
+        m.call(0x6F63DF90, (), ecx=ITEM)
+        got_chg = m.r32(ITEM + 0x84)
+        chk(f"consume_{label}_chg", got_chg, exp_chg)
+        chk(f"consume_{label}_ev", use_ev_cnt[0], exp_ev)
+        chk(f"consume_{label}_des", destroyed_cnt[0], exp_des)
+        lines.append(f"  {label:18s} -> chg={got_chg} ev={use_ev_cnt[0]} des={destroyed_cnt[0]}")
+
+    # ------------------------------------------------------------------
+    # 9. Supplement 1 (U-I4): ItemPool_PlaceRandom (0x6f222820) & ItemPool_Remove (0x6f226c60)
+    # ------------------------------------------------------------------
+    rng_val = [0.0]
+    created_id = [0]
+
+    def hook_rng_range(mach, sp):
+        out_p = mach.r32(sp)
+        mach.w32(out_p, f2u(rng_val[0]))
+        return (3, out_p)
+
+    def hook_create_item(mach, sp):
+        created_id[0] = mach.mu.reg_read(xr.UC_X86_REG_ECX)
+        return (1, ITEM)
+
+    m.add_func_hook(0x6F8806A0, hook_rng_range)
+    m.add_func_hook(0x6F63A040, hook_create_item)
+    X_PTR = m.alloc(0x10)
+    Y_PTR = m.alloc(0x10)
+
+    lines.append("\n## 9. 增补一 U-I4 ItemPool_PlaceRandom (0x6f222820) 与 Remove (0x6f226c60) 对拍")
+    # Pool currently has slot0=(ckng, 4.0), slot1=(phea, 2.5); total=6.5
+    for r_in, exp_id in [(0.5, fcc("ckng")), (4.0, fcc("phea")), (6.4, fcc("phea"))]:
+        rng_val[0] = r_in
+        created_id[0] = 0
+        m.call(0x6F222820, (X_PTR, Y_PTR), ecx=POOL)
+        chk(f"pool_pick_r_{r_in}", created_id[0], exp_id)
+        lines.append(f"  pick(r={r_in}) -> 0x{created_id[0]:08x} (exp 0x{exp_id:08x})")
+
+    # Remove 'ckng' -> slot0 becomes 'phea', count=1
+    m.call(0x6F226C60, (fcc("ckng"),), ecx=POOL)
+    chk("pool_after_remove_cnt", m.r32(POOL + 0x24), 1)
+    chk("pool_after_remove_slot0", m.r32(POOL_ARR), fcc("phea"))
+    lines.append(f"  after Remove('ckng'): count={m.r32(POOL + 0x24)}, slot0=0x{m.r32(POOL_ARR):08x}")
+
     passed = sum(1 for _, ok, _ in checks if ok)
     total = len(checks)
     lines.append(f"\n## 自检结果: {passed}/{total} PASS")
