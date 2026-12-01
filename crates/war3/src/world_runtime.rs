@@ -187,6 +187,11 @@ pub mod motion_walk;
 /// `FUN_6f0f6940` 与足迹 `[rec+0xcc]` 在本刀保持显式 `Unsupported`）。
 pub mod motion_pathfind;
 
+/// 英雄系统运行时域（E-0308 首批可落码契约 H1–H6 消费，2026-12-01 H2-W 写码窗）——
+/// `is_hero_unit_id`、`HeroState`、`Units\MiscGame.txt` 软浮点截断 XP 表、经验升降级、
+/// 三围与 8 项软浮点衍生刷新、技能点学习、复活 5 门控与玩家英雄排名缓存。
+pub mod hero;
+
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
 /// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——

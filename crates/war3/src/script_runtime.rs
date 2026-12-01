@@ -42,6 +42,8 @@ use crate::mapload::MapArchive;
 
 /// 地图脚本启动契约（名解析/三文件单元/run-by-name；E-0211 增补J3）。
 pub mod boot;
+/// 英雄域 20 个已证 native 分发桥（E-0308 H1–H6 消费；`GetHeroProperName` 保持 Unsupported）。
+pub mod hero_natives;
 /// JASS 软浮点数学面（Sin/Cos 核位级+E-0269 增补段消费）。
 pub mod jass_math;
 /// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。

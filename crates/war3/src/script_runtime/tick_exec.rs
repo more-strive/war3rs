@@ -335,6 +335,10 @@ pub struct UnitRecord {
     /// 命中 `[rec+0x38] += permanent?1:-1`——E-0253 permanent 引用计数）
     /// 的产品承载；值=permanent 计数（AddAbility 恒 0）。
     pub abilities: BTreeMap<i32, i32>,
+    /// 英雄状态容器（E-0308 H1：`is_hero_unit_id(unit_id)` 为真时创建）。
+    pub hero: Option<crate::world_runtime::hero::HeroState>,
+    /// 英雄已学技能等级表（键=fourCC，值=1-based 等级，E-0308 H4）。
+    pub hero_learned_abilities: BTreeMap<u32, u32>,
 }
 
 /// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
@@ -1201,7 +1205,7 @@ pub struct TickExecCore {
     /// CreateMIDISound/CreateSoundFromLabel 产物序（SOUND_HANDLE_BASE 起）。
     next_sound_handle: i32,
     /// 单位域记录面（增补Y——键=句柄）。
-    units: BTreeMap<i32, UnitRecord>,
+    pub(crate) units: BTreeMap<i32, UnitRecord>,
     /// CreateUnit 产物序（UNIT_HANDLE_BASE 起）。
     next_unit_handle: i32,
     /// 落世界放置账本（2026-11-17 W2 线D=U-B6：脚本造单位实体仓——第三源
@@ -1270,13 +1274,21 @@ pub struct TickExecCore {
     // ===== E-0253 首批消费域 =====
     /// location 容器（键=句柄；Location/GetUnitLoc/GetStartLocationLoc 共用
     /// 产生侧）。
-    locations: BTreeMap<i32, LocationRecord>,
+    pub(crate) locations: BTreeMap<i32, LocationRecord>,
     /// Location 产物序（LOCATION_HANDLE_BASE 起）。
     next_location_handle: i32,
     /// timerdialog 容器（键=句柄）。
     timer_dialogs: BTreeMap<i32, TimerDialogRecord>,
     /// CreateTimerDialog 产物序（TIMERDIALOG_HANDLE_BASE 起）。
     next_timer_dialog_handle: i32,
+    // ===== E-0308 英雄域消费状态（H1–H6） =====
+    pub(crate) hero_constants: crate::world_runtime::hero::xp::MiscGameHeroConstants,
+    pub(crate) hero_xp_tables: crate::world_runtime::hero::xp::HeroXpTables,
+    pub(crate) player_hero_caches:
+        BTreeMap<i32, crate::world_runtime::hero::revive::PlayerHeroCache>,
+    pub(crate) player_revivable_heroes: BTreeMap<i32, Vec<i32>>,
+    pub(crate) reserved_local_hero_buttons: i32,
+    pub(crate) hero_event_log: Vec<(i32, u32)>,
 }
 
 impl TickExecCore {
@@ -1348,7 +1360,18 @@ impl TickExecCore {
             next_location_handle: LOCATION_HANDLE_BASE,
             timer_dialogs: BTreeMap::new(),
             next_timer_dialog_handle: TIMERDIALOG_HANDLE_BASE,
+            hero_constants: crate::world_runtime::hero::xp::MiscGameHeroConstants::default(),
+            hero_xp_tables: crate::world_runtime::hero::xp::HeroXpTables::default(),
+            player_hero_caches: BTreeMap::new(),
+            player_revivable_heroes: BTreeMap::new(),
+            reserved_local_hero_buttons: 0,
+            hero_event_log: Vec::new(),
         }
+    }
+
+    /// `SetReservedLocalHeroButtons` headless 占位读面（E-0308 H6）。
+    pub fn reserved_local_hero_buttons(&self) -> i32 {
+        self.reserved_local_hero_buttons
     }
 
     /// 会话宿主单例读面（config 体面写域——players/teams/placement/
@@ -1585,6 +1608,11 @@ impl TickExecCore {
         };
         let h = self.next_unit_handle;
         self.next_unit_handle += 1;
+        let hero = if crate::world_runtime::hero::is_hero_unit_id(unit_id as u32) {
+            Some(crate::world_runtime::hero::HeroState::default())
+        } else {
+            None
+        };
         self.units.insert(
             h,
             UnitRecord {
@@ -1593,6 +1621,7 @@ impl TickExecCore {
                 x,
                 y,
                 face,
+                hero,
                 ..UnitRecord::default()
             },
         );
@@ -1931,6 +1960,10 @@ impl NativeBridge for TickExecCore {
                 Ok(slot) => Ok(slot.unwrap_or_else(null_slot)),
                 Err(e) => Err(unsupported(name, e.what, e.anchor)),
             };
+        }
+        // 英雄域 20 个已证 native（E-0308 H1–H6）。
+        if let Some(res) = crate::script_runtime::hero_natives::try_call_hero(self, name, args) {
+            return res;
         }
         match name {
             // FUN_6f1e27a0→FUN_6f1e6ec0=`return param_1`（面2 定案——句柄值

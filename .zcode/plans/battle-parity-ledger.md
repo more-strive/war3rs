@@ -1358,3 +1358,17 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验收与产物**：`probe_e0309_item_static.py` **50/50 PASS**（双跑 sha256 `fe93698c…53d5`）、`probe_e0309_item_emu.py` **45/45 PASS**（双跑 sha256 `9d01cccf…3826`）；`cargo test --workspace --test evidence_index_format` 5/5 绿；零行为码不跑全量。首批可落码契约 **I1–I6** 与未决 **U-I1..U-I4** 见 `docs/evidence/e0309.md`。
 - **增补一（同窗续班）**：闭合 `U-I1`（`CItem_ConsumeCharge@0x6f63df90` 四态真字节对拍 + `Unit_EmitUseItem@0x6f660470` `0x80232/0x80257`）、`U-I2`（`vt+0x1c`=`'AIab'`/`'Aamk'`、`vt+0x80@0x6f53f5f0` 读 `DataA1/DataB1/DataC1`→`+0x8c/+0x90/+0x94`）、`U-I4`（`PlaceRandomItem@0x6f222820` 全局 RNG `[0x6fbc5fb0]` 权重抽取 + `ItemPoolRemove@0x6f226c60` 保序左移，真字节 5/5 对拍）；探针升至静态 **65/65 PASS**（sha256 `486d349e…7413`）+ 真字节 **62/62 PASS**（sha256 `1505d869…d051`），仅余 `U-I3`。
 - 下一刀=**写码窗**（消费 E-0309 契约 I1–I6：物品对象与 `ItemData.slk`＋6 格库存状态机与 6 事件码＋4 槽能力挂载与英雄三围绿字加成对接＋物品池权重表），或消费 E-0308 英雄契约 H1–H6。
+
+## R46（2026-12-01 H2-W 写码窗：E-0308 英雄系统首批契约 H1–H6 消费＋20 个已证英雄 native 接入 JASS 桥；纯消费零新 job）
+
+- 窗口：battle 台账 R46（H2-W 纯消费写码窗；消费 E-0308 H1–H6；开工基 `92644a79`，零 REA job、零 War3.exe 启动/attach）。任务记录=`.zcode/plans/battle-hero-consume-20261201.md`；消费注记=`docs/evidence/e0308.md` 消费注记一。
+- **落码面**：
+  - `crates/war3/src/world_runtime/hero.rs` + `hero/{xp,attrs,skills,revive}.rs`：
+    - **H1**：`is_hero_unit_id`、`PrimaryAttr`、`HeroAbilitySlot`、`HeroState`（挂入 `UnitRecord::hero: Option<HeroState>`，幻象 `flags_5c & 0x4000_0000 != 0` 在全部 18 名 `Hunit` native 入口被拒）。
+    - **H2**：`MiscGameHeroConstants::parse_misc_text`（支持 `war3mapMisc.txt` 覆盖）＋`HeroXpTables::from_constants`（E-0250 截断软浮点建四表）＋`AddHeroXP`（JASS 通道＋野怪跨级折算＋`0x80229`/`0x8024e`）、`GetHeroXP`、`SetHeroXP`（只升不降）、`SuspendHeroXP`、`GetHeroLevel`、`SetHeroLevel`（含 Lv1 0 XP 传 `target=1` 升 Lv2 200 XP 怪癖）、`UnitStripHeroLevel`（4 步降级与技能回收）。
+    - **H3**：`GetHeroStr/Agi/Int(includeBonuses)`（预留绿字扣回钩子）＋`SetHeroStr/Agi/Int(val, permanent)`（`SetHeroAgi` 忽略 `permanent`；`Str/Int` 映射 `mode=2/1` 且活体 HP≥1.0）＋8 项衍生软浮点增量刷新（含 Str 加血乘 `player_handicap`）。
+    - **H4**：`GetHeroSkillPoints`＋`SelectHeroSkill`（5 槽含 `'AUfa'→'AUfu'` 别名、`req = reqLevel + (levelSkip ?: HeroAbilityLevelSkip) * curLv`、双事件 `0x8022a`/`0x8024f`）。
+    - **H5/H6**：`ReviveHero`/`ReviveHeroLoc`（5 门控含 `FoodCeiling`、待复活槽移出、放置链回调接口、满血+`mana0`、清死旗、顺序发 `0x8022c/0x80251` 与 `0x8022e/0x80253`）、`CachePlayerHeroData`（打分排名＋单调最优快照）、`SetReservedLocalHeroButtons` headless 计数记录。
+  - `crates/war3/src/script_runtime/hero_natives.rs` + `tick_exec.rs`（最小增量路由）：接入 20 个已证英雄 native；`GetHeroProperName` 因 U-H1 保留显式 `TableUnsupported`。
+- **验证（聚焦口径，全量未跑）**：`battle_hero_e0308` **7/7**（机械对拍 `e0308-hero-emu.txt` V1–V6 含 `War3Patch.mpq\Units\MiscGame.txt` 真档解析、3 英雄×2 等级 8 项衍生 0 ULP、20 native JASS 桥 e2e）；`native_coverage_audit_e0211` **2/2**（英雄族 `20/21` 有臂）；`melee_closure_audit_e0269` **1/1**、`melee_parity_e2e_b8` **4/4**、`attack_chain_e0257_e0247` **47/47**、`evidence_index_format` **5/5**；`cargo check --workspace --all-targets` 零错误零新告警；单文件 `rustfmt --edition 2021` 完毕。
+- **下一刀**：消费 E-0309 契约 I1–I6（物品与库存），或消费 E-0250 增补八 C28..C32（运动线）。
