@@ -77,3 +77,15 @@
 - 零行为代码不跑全量：本窗零 `crates/` 触碰，**聚焦口径，全量未跑**。
 - 文档地址自检：`e0306.md` 增补二 56 个地址／`e0307.md` 注记／台账第 79 节 6 个地址，全部在探针源码或摘要中有 pins（`missing=[]`）。
 - 一次性草稿脚本留在 `.local/menu-m11-20261201/`（不入库）。
+
+## 提交与推送
+
+- 主提交 `b91fabac`（9 文件：`docs/evidence/e0306.md`、`docs/evidence/e0307.md`、`docs/EVIDENCE.md`、`docs/TRACKS.md`、`.zcode/plans/menu-parity-ledger.md`、本任务记录、两探针、一摘要）；经 `python -I scripts/window_stage.py commit`（临时 index＋CAS）入库，`sentinel --fix` 报 clean；`e0306.md`／菜单台账为 CRLF 检出形，由行尾守卫按入库形归一为 LF（HEAD blob 全 LF，回读 `git ls-files --eol` 一致）。
+- 提交内容核对：各共享文档 diff 只含本窗增量——`docs/EVIDENCE.md` 仅 E-0306/E-0307 两行、`docs/TRACKS.md` 仅 6 行（TR-GLUE 总览/待取证/前沿、TR-RENDER 待取证⑧/前沿①、菜单台账行）、三个证据/台账档零删除纯追加；提交前 `docs/EVIDENCE.md` 工作树曾含他窗在途改动（E-0300 行回退 `w44⑫` 残留），本窗从 `HEAD` 重建该文件后入库，该回退未被卷入（提交后 `git show HEAD:docs/EVIDENCE.md | grep -c w44⑫`＝1）。
+- 入库摘要哈希回读：`git show HEAD:evidence/summaries/e0306c-screens-seq-emu.txt | sha256sum`＝`24f6a790…f29d69`（与双跑值逐位同）。
+- 推送：`git push origin main` → `d8274df2..b91fabac  main -> main`；推送后 `HEAD == origin/main == b91fabacdc302d061f319a5ef428201f98524275`，`git status --porcelain` 为空。
+
+## 下一入口
+
+- 写码窗「全非联机屏角层序列编排＋`seqreq` 完整匹配/选序/滞留标＋屏 7 `DecorateFileNames` 皮肤键解析」——权威契约＝`docs/evidence/e0306.md` 增补二「全非联机屏角层序列编排消费契约（定稿）」，全部向量就绪、零证据阻塞。
+- 用户目测第 78 轮终包（`99ade40a…`）回执仍待。
