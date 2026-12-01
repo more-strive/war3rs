@@ -177,11 +177,9 @@ impl Model3dState {
                 renderer.global_sequences(),
             ),
         });
-        if renderer.has_skeleton() {
-            match &clock {
-                Some(c) => renderer.render_animated_in_sequence(c.frame_ms(), c.global_times()),
-                None => renderer.render_animated(0.0),
-            }
+        match &clock {
+            Some(c) => renderer.render_animated_in_sequence(c.frame_ms(), c.global_times()),
+            None => renderer.render_animated(0.0),
         }
         Self {
             format,
@@ -234,13 +232,13 @@ impl Model3dState {
                 self.renderer.global_sequences(),
             ));
         }
-        if self.renderer.has_skeleton() {
-            match &self.clock {
-                Some(c) => self
-                    .renderer
-                    .render_animated_in_sequence(c.frame_ms(), c.global_times()),
-                None => self.renderer.render_animated(0.0),
-            }
+        // 切换当帧即写回最新序列的帧 alpha、翻页与蒙皮姿态（有/无骨架模型均走 animate，
+        // 与 render_animated 口径一致——E-0307 事实⑦ 3）。
+        match &self.clock {
+            Some(c) => self
+                .renderer
+                .render_animated_in_sequence(c.frame_ms(), c.global_times()),
+            None => self.renderer.render_animated(0.0),
         }
     }
 }

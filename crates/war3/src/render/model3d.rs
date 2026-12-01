@@ -835,6 +835,13 @@ pub struct Model3dRenderer {
     /// 每帧由 [`Self::animate`] 采样改写（采样器返 `None` ⇒ 沿留），无 KMTA 的层恒为初值。空表＝非菜单构造
     /// （对局渲染沿用原承载，不走此面）。
     layer_bytes: Vec<u8>,
+    /// 逐部件最近一次上传至 `part_colors[i]` 偏移 12 字节处的帧 alpha 调制量（E-0307 事实⑦ 1–2）：
+    /// 与 `layer_bytes` 同生命周期（非菜单构造＝空）；脏门比较对象为本缓存而非同序列前后帧，
+    /// 上传后同步回写，消除跨序列切换与构造期 `SEQS[0]` 初值死锁。
+    uploaded_alpha: Vec<f32>,
+    /// 帧 alpha 全量重写脏标记（E-0307 事实⑦ 1／3）：菜单构造期置真（确保首帧与当前活动序列/帧一致），
+    /// [`Self::set_active_sequence`] 实际换序时置真并立即全量重写后清零。
+    alpha_dirty: bool,
     /// 部件索引区间（与 `part_binds` 同序）。
     part_ranges: Vec<(u32, u32)>,
     part_binds: Vec<wgpu::BindGroup>,
@@ -879,8 +886,7 @@ pub struct Model3dRenderer {
     /// 动画钟（帧内毫秒；[`Self::render_animated`]／
     /// [`Self::render_animated_in_sequence`] 写入，GEOA 门控的采样时刻；未推进=0）。
     anim_frame_ms: i64,
-    /// 上一帧的逐全局序列累加钟 time_g（与 `anim_frame_ms` 同帧；GEOA 门 prev/next
-    /// 比较用；未推进=空）。
+    /// 最近一帧的逐全局序列累加钟 time_g（与 `anim_frame_ms` 同帧；GEOA 门与切序重写共用；未推进=空）。
     anim_globals: Vec<u32>,
     /// 活动序列下标（E-0302 事实①②③：装载不选，态字节清零=SEQS[0]；
     /// 菜单路径无序列切换站）。
@@ -1393,6 +1399,11 @@ impl Model3dRenderer {
         let mut part_tex_views = Vec::new();
         // 逐部件色基 RGB 缓冲（E-0303 运行期注记=静态色施加实测；
         // GL_MODULATE 语义=texel×基色，缺省白恒等）。
+        let mut uploaded_alpha = if menu_materials {
+            Vec::with_capacity(mesh.parts.len())
+        } else {
+            Vec::new()
+        };
         let part_colors: Vec<wgpu::Buffer> = mesh
             .parts
             .iter()
@@ -1407,6 +1418,9 @@ impl Model3dRenderer {
                 } else {
                     1.0
                 };
+                if menu_materials {
+                    uploaded_alpha.push(alpha);
+                }
                 let mut bytes = Vec::with_capacity(32);
                 for v in [
                     rgb[0] as f32 / 255.0,
@@ -1528,6 +1542,8 @@ impl Model3dRenderer {
             } else {
                 Vec::new()
             },
+            uploaded_alpha,
+            alpha_dirty: menu_materials,
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
@@ -1725,21 +1741,68 @@ impl Model3dRenderer {
         self.geoset_alpha.sequence_span(self.active_sequence)
     }
 
-    /// 显式切换活动序列（E-0306 增补节消费刀，2026-12-01 M9）：E-0302「装载
-    /// 不选⇒恒 SEQS[0]」的范围经 E-0306 增补节裁定收窄——**限背景模型**
+    /// 显式切换活动序列（E-0306 增补节消费刀，2026-12-01 M9；E-0307 事实⑦ 3 补齐，M10）：
+    /// E-0302「装载不选⇒恒 SEQS[0]」的范围经 E-0306 增补节裁定收窄——**限背景模型**
     /// （其 SEQS[0] 恰为 Stand）；角层模型的序列由胶合代码按屏请求（事实⑧⑩
     /// ⑭⑮），活动序列＝请求队列头。GEOA 门、骨架采样键范围与逐全局序列钟
-    /// 上下文全部沿 [`Self::active_sequence`] 取值，切换即整体换轨。越界
-    /// 序列号拒绝（保持原值——请求匹配只产合法媒体序列号，此支为防御）。
+    /// 上下文全部沿 [`Self::active_sequence`] 取值，序列实际变化时立刻标记并全量重写
+    /// `part_colors` 帧 alpha（不依赖下次时间变动，同 `frame_t` 或直接渲染即生效）。
+    /// 越界序列号拒绝（保持原值——请求匹配只产合法媒体序列号，此支为防御）。
     pub fn set_active_sequence(&mut self, seq: usize) {
-        if self.geoset_alpha.sequence_span(seq).is_some() {
-            self.active_sequence = seq;
+        if let Some(span) = self.geoset_alpha.sequence_span(seq) {
+            if seq != self.active_sequence {
+                self.active_sequence = seq;
+                self.alpha_dirty = true;
+                let (clamped, _) =
+                    crate::render::anima_seqclock::wrap_core(span, self.anim_frame_ms, true);
+                let eval_t = Some(i64::from(span.start_ms) + clamped);
+                let globals = self.anim_globals.clone();
+                self.sync_part_alphas(self.anim_frame_ms, eval_t, &globals);
+            }
         }
     }
 
     /// 活动序列号（审计面；E-0306 M9 起＝请求队列头，背景恒 0）。
     pub fn active_sequence(&self) -> usize {
         self.active_sequence
+    }
+
+    /// 逐部件当前已上传至 `part_colors` 缓冲的帧 alpha 调制量（审计面，E-0307 事实⑦；
+    /// 非菜单构造＝空片）。
+    pub fn part_frame_alphas(&self) -> &[f32] {
+        &self.uploaded_alpha
+    }
+
+    /// 逐部件同步 `part_colors` 帧 alpha 调制量（E-0307 事实⑦ 1–3）：
+    /// 保留 E-0303 契约 8 KMTA `layer_bytes` 更新语义（采样器返 `None` ⇒ 沿留当前值），
+    /// 脏门比较对象改为「当前算得的新值 != 已上传值 `uploaded_alpha[i]`」，并在 `alpha_dirty`
+    /// 为真时强制全量重写（构造后首帧／`set_active_sequence` 实际换序），上传后同步回写缓存。
+    fn sync_part_alphas(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
+        if self.layer_bytes.is_empty() {
+            return;
+        }
+        let layer_ctx = crate::render::anima::SeqTime {
+            seq: self.active_sequence,
+            t_abs: eval_t.unwrap_or(frame_t),
+            global_durs: self.layer_anim.global_durs(),
+            global_times: globals,
+        };
+        let force = self.alpha_dirty;
+        for i in 0..self.layer_bytes.len() {
+            let next = self
+                .geoset_alpha
+                .byte_at(i, self.active_sequence, frame_t, globals);
+            if let Some(byte) = self.layer_anim.layer_alpha(i, &layer_ctx) {
+                self.layer_bytes[i] = byte;
+            }
+            let alpha = frame_alpha(self.layer_bytes[i], next);
+            if force || alpha.to_bits() != self.uploaded_alpha[i].to_bits() {
+                self.queue
+                    .write_buffer(&self.part_colors[i], 12, &alpha.to_le_bytes());
+                self.uploaded_alpha[i] = alpha;
+            }
+        }
+        self.alpha_dirty = false;
     }
 
     /// 动画钟落账＋蒙皮写回共体：`frame_t`=GEOA 门采样时刻（帧内时间域，毫秒）；
@@ -1751,40 +1814,8 @@ impl Model3dRenderer {
         // 骨架与绑定表，先于下方的无骨架提前返回。
         self.update_flipbook(frame_t, eval_t, globals);
         let uv_mats = self.frame_uv_matrices(frame_t, eval_t, globals);
-        // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控）。
-        if !self.layer_bytes.is_empty() {
-            // E-0303 契约 8：带 KMTA 键轨的层每帧采样层 alpha 帧字节（写方 FUN_6f77c440 的无状态形；
-            // 采样器返 None ⇒ 本帧不写、沿留当前值）。
-            let layer_ctx = crate::render::anima::SeqTime {
-                seq: self.active_sequence,
-                t_abs: eval_t.unwrap_or(frame_t),
-                global_durs: self.layer_anim.global_durs(),
-                global_times: globals,
-            };
-            for i in 0..self.layer_bytes.len() {
-                let prev = self.geoset_alpha.byte_at(
-                    i,
-                    self.active_sequence,
-                    self.anim_frame_ms,
-                    &self.anim_globals,
-                );
-                let next = self
-                    .geoset_alpha
-                    .byte_at(i, self.active_sequence, frame_t, globals);
-                let mut dirty = prev != next;
-                if let Some(byte) = self.layer_anim.layer_alpha(i, &layer_ctx) {
-                    dirty |= byte != self.layer_bytes[i];
-                    self.layer_bytes[i] = byte;
-                }
-                if dirty {
-                    self.queue.write_buffer(
-                        &self.part_colors[i],
-                        12,
-                        &frame_alpha(self.layer_bytes[i], next).to_le_bytes(),
-                    );
-                }
-            }
-        }
+        // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控与帧 alpha 调制）。
+        self.sync_part_alphas(frame_t, eval_t, globals);
         self.anim_frame_ms = frame_t;
         self.anim_globals = globals.to_vec();
         if !self.has_skeleton() {
