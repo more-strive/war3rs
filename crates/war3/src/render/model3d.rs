@@ -74,6 +74,9 @@ pub struct MeshPart {
     pub index_range: (u32, u32),
     /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
     pub texture_slot: Option<usize>,
+    /// TEXS.flags 低 2 位（`0x6f13c250`＋`FUN_6f0eb600`：bit0=WrapWidth→U Repeat、
+    /// bit1=WrapHeight→V Repeat，缺位=ClampToEdge；无层/越界默认 3）。
+    pub texture_wrap: u8,
     /// 层0 filter_mode 文件原值；对局旧承载仍读取此字段。
     pub filter_mode: u32,
     pub menu_material: MenuMaterial,
@@ -372,9 +375,14 @@ impl ModelMesh {
             let texture_slot = layer.and_then(|l| {
                 crate::render::layer_anim::texture_slot_for(model, l.texture_id, &mut texture_paths)
             });
+            let texture_wrap = layer
+                .and_then(|l| model.textures.get(l.texture_id as usize))
+                .map(|t| (t.flags & 3) as u8)
+                .unwrap_or(3);
             parts.push(MeshPart {
                 index_range: (start, indices.len() as u32),
                 texture_slot,
+                texture_wrap,
                 filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
                 menu_material: layer
                     .map(|l| MenuMaterial::from_layer(l.filter_mode, l.shading_flags, l.alpha_f32))
@@ -867,8 +875,10 @@ pub struct Model3dRenderer {
     device: wgpu::Device,
     /// 部件纹理视图（实例 bind group 重建用——与 `part_binds` 同序源）。
     part_tex_views: Vec<wgpu::TextureView>,
-    /// 采样器（实例 bind group 重建用）。
-    sampler: wgpu::Sampler,
+    /// 部件当前纹理 wrap 旗标低 2 位（与 `part_binds` 同序；`0x6f13c250`＋`FUN_6f0eb600`）。
+    part_tex_wrap: Vec<u8>,
+    /// 四档寻址采样器（下标=`wrap & 3`：bit0=U Repeat、bit1=V Repeat，缺位=ClampToEdge）。
+    samplers: [wgpu::Sampler; 4],
     /// 深度灰阶 ramp 近端（构造相机 near——单/多实例共用）。
     tone_near: f32,
     /// 深度灰阶 ramp 远端（构造相机 far）。
@@ -902,8 +912,8 @@ pub struct Model3dRenderer {
     /// 逐部件当前生效纹理的 TEXS 下标（初值＝层静态纹理号；翻页每帧改写）——逐趟带带内序的排序键
     /// （E-0274 事实④比较器主键「纹理对象指针」的文件域代理，2026-11-28 M2 追刀⑦）。
     part_tex_ids: Vec<u32>,
-    /// 翻页换绑缓存：`(部件, 纹理槽)`→bind group（布局与静态部件绑组同形，只换纹理视图）。
-    flip_binds: std::collections::HashMap<(usize, Option<usize>), wgpu::BindGroup>,
+    /// 翻页换绑缓存：`(部件, 纹理槽, wrap)`→bind group（布局与静态部件绑组同形，只换纹理视图与采样器）。
+    flip_binds: std::collections::HashMap<(usize, Option<usize>, u8), wgpu::BindGroup>,
     /// 逐顶点所属部件下标（与 `bind_pose` 同序，自 `ModelMesh::part_vertex_range` 展开；
     /// 逐帧 UV 纹理矩阵按部件取）。
     part_of_vertex: Vec<u16>,
@@ -1311,17 +1321,27 @@ impl Model3dRenderer {
                 )
             })
             .collect();
-        // 采样：TEXS flags=3=双轴 wrap（E-0235 事实⑩ wrap 表域）→ REPEAT；
-        // LINEAR（lod 单层）。
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("war3-model3d-samp"),
-            address_mode_u: wgpu::AddressMode::Repeat,
-            address_mode_v: wgpu::AddressMode::Repeat,
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-            ..Default::default()
-        });
+        // 采样器四档（E-0235＋`0x6f13c250`＋`FUN_6f0eb600`：TEXS.flags bit0=WrapWidth→U Repeat、
+        // bit1=WrapHeight→V Repeat，缺位=CLAMP_TO_EDGE；LINEAR 单层）。
+        let mk_sampler = |wrap: u8| {
+            let mode = |repeat: bool| {
+                if repeat {
+                    wgpu::AddressMode::Repeat
+                } else {
+                    wgpu::AddressMode::ClampToEdge
+                }
+            };
+            device.create_sampler(&wgpu::SamplerDescriptor {
+                label: Some("war3-model3d-samp"),
+                address_mode_u: mode(wrap & 1 != 0),
+                address_mode_v: mode(wrap & 2 != 0),
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+                ..Default::default()
+            })
+        };
+        let samplers = [mk_sampler(0), mk_sampler(1), mk_sampler(2), mk_sampler(3)];
         let mut tex_views: Vec<wgpu::TextureView> = Vec::new();
         for t in textures {
             let tex = device.create_texture(&wgpu::TextureDescriptor {
@@ -1397,6 +1417,7 @@ impl Model3dRenderer {
         let mut part_ranges = Vec::new();
         let mut part_binds = Vec::new();
         let mut part_tex_views = Vec::new();
+        let mut part_tex_wrap = Vec::new();
         // 逐部件色基 RGB 缓冲（E-0303 运行期注记=静态色施加实测；
         // GL_MODULATE 语义=texel×基色，缺省白恒等）。
         let mut uploaded_alpha = if menu_materials {
@@ -1448,8 +1469,10 @@ impl Model3dRenderer {
                 Some(s) => tex_views.get(s).unwrap_or(&white_view),
                 None => &white_view,
             };
+            let wrap = part.texture_wrap & 3;
             part_ranges.push(part.index_range);
             part_tex_views.push(view.clone());
+            part_tex_wrap.push(wrap);
             part_binds.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-model3d-bg"),
                 layout: &bgl,
@@ -1464,7 +1487,7 @@ impl Model3dRenderer {
                     },
                     wgpu::BindGroupEntry {
                         binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&sampler),
+                        resource: wgpu::BindingResource::Sampler(&samplers[wrap as usize]),
                     },
                     wgpu::BindGroupEntry {
                         binding: 3,
@@ -1481,7 +1504,7 @@ impl Model3dRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mk_instance_bg = |view: &wgpu::TextureView, color: &wgpu::Buffer| {
+        let mk_instance_bg = |view: &wgpu::TextureView, wrap: u8, color: &wgpu::Buffer| {
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-model3d-inst-bg"),
                 layout: &bgl,
@@ -1503,7 +1526,7 @@ impl Model3dRenderer {
                     },
                     wgpu::BindGroupEntry {
                         binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&sampler),
+                        resource: wgpu::BindingResource::Sampler(&samplers[(wrap & 3) as usize]),
                     },
                     wgpu::BindGroupEntry {
                         binding: 3,
@@ -1514,8 +1537,9 @@ impl Model3dRenderer {
         };
         let instance_binds: Vec<wgpu::BindGroup> = part_tex_views
             .iter()
+            .zip(&part_tex_wrap)
             .zip(&part_colors)
-            .map(|(view, color)| mk_instance_bg(view, color))
+            .map(|((view, &wrap), color)| mk_instance_bg(view, wrap, color))
             .collect();
         Self {
             bgl,
@@ -1550,7 +1574,8 @@ impl Model3dRenderer {
             index_total: mesh.indices.len() as u32,
             device: device.clone(),
             part_tex_views,
-            sampler,
+            part_tex_wrap,
+            samplers,
             tone_near: camera.near,
             tone_far: camera.far,
             instance_uniforms,
@@ -1627,37 +1652,43 @@ impl Model3dRenderer {
             global_durs: self.layer_anim.global_durs(),
             global_times: globals,
         };
-        // 逐部件本帧有效纹理号（带内序排序键）与其纹理槽（换绑判据）——E-0303 契约 10 采样。
-        let sampled: Vec<(usize, u32, Option<usize>)> = (0..self.part_tex_slot.len())
+        // 逐部件本帧有效纹理号（带内序排序键）与其纹理槽＋wrap 旗标（换绑判据）——E-0303 契约 10 采样。
+        let sampled: Vec<(usize, u32, Option<usize>, u8)> = (0..self.part_tex_slot.len())
             .map(|part| {
                 let id = self.layer_anim.effective_texture_id(part, &ctx);
-                (part, id, self.layer_anim.texture_slot_of_id(id))
+                (
+                    part,
+                    id,
+                    self.layer_anim.texture_slot_of_id(id),
+                    self.layer_anim.texture_wrap_of_id(id) & 3,
+                )
             })
             .collect();
-        let mut changed: Vec<(usize, Option<usize>)> = Vec::new();
-        for (part, id, slot) in sampled {
+        let mut changed: Vec<(usize, Option<usize>, u8)> = Vec::new();
+        for (part, id, slot, wrap) in sampled {
             self.part_tex_ids[part] = id;
-            if slot != self.part_tex_slot[part] {
-                changed.push((part, slot));
+            if slot != self.part_tex_slot[part] || wrap != self.part_tex_wrap[part] {
+                changed.push((part, slot, wrap));
             }
         }
-        for (part, slot) in changed {
-            let bind = match self.flip_binds.get(&(part, slot)) {
+        for (part, slot, wrap) in changed {
+            let bind = match self.flip_binds.get(&(part, slot, wrap)) {
                 Some(b) => b.clone(),
                 None => {
-                    let b = self.make_part_bind(part, slot);
-                    self.flip_binds.insert((part, slot), b.clone());
+                    let b = self.make_part_bind(part, slot, wrap);
+                    self.flip_binds.insert((part, slot, wrap), b.clone());
                     b
                 }
             };
             self.part_binds[part] = bind;
             self.part_tex_slot[part] = slot;
+            self.part_tex_wrap[part] = wrap;
         }
     }
 
     /// 部件绑组（纹理槽 `slot`；None＝白贴图垫）——与构造期静态部件绑组同形（binding 0＝档 uniform、
     /// 1＝纹理视图、2＝采样器、3＝部件色基），第 53 轮的 bind group 布局不动。
-    fn make_part_bind(&self, part: usize, slot: Option<usize>) -> wgpu::BindGroup {
+    fn make_part_bind(&self, part: usize, slot: Option<usize>, wrap: u8) -> wgpu::BindGroup {
         let view = slot
             .and_then(|s| self.tex_views.get(s))
             .unwrap_or(&self.white_view);
@@ -1675,7 +1706,7 @@ impl Model3dRenderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    resource: wgpu::BindingResource::Sampler(&self.samplers[(wrap & 3) as usize]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
@@ -2237,12 +2268,13 @@ impl Model3dRenderer {
                 usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
-            let sampler = &self.sampler;
+            let samplers = &self.samplers;
             self.instance_binds = self
                 .part_tex_views
                 .iter()
+                .zip(&self.part_tex_wrap)
                 .zip(&self.part_colors)
-                .map(|(view, color)| {
+                .map(|((view, &wrap), color)| {
                     self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                         label: Some("war3-model3d-inst-bg"),
                         layout: &self.bgl,
@@ -2264,7 +2296,9 @@ impl Model3dRenderer {
                             },
                             wgpu::BindGroupEntry {
                                 binding: 2,
-                                resource: wgpu::BindingResource::Sampler(sampler),
+                                resource: wgpu::BindingResource::Sampler(
+                                    &samplers[(wrap & 3) as usize],
+                                ),
                             },
                             wgpu::BindGroupEntry {
                                 binding: 3,

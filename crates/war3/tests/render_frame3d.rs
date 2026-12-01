@@ -188,6 +188,7 @@ fn full_cover_model_mesh() -> ModelMesh {
         parts: vec![MeshPart {
             index_range: (0, 6),
             texture_slot: Some(0),
+            texture_wrap: 3,
             filter_mode: 0,
             menu_material: Default::default(),
         }],
@@ -1081,6 +1082,7 @@ fn menu_material_blend_alpha_depth_and_culling() {
             mesh.parts.push(MeshPart {
                 index_range: (start, start + 6),
                 texture_slot: Some(i),
+                texture_wrap: 3,
                 filter_mode: filter,
                 menu_material: MenuMaterial::from_layer(filter, shading, alpha),
             });

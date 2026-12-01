@@ -18,7 +18,8 @@
 //! - 每趟逐层：`n = [贴图对象存在 ∧ UV 集号≠−1] + [第二通道项=0]`；n==1 ⇒ 单元 0：层标签＝(旗标 bit1 ? 11 :
 //!   10+2×[纹理动画号≠−1])；标签≥12 ⇒ 该层纹理坐标施以矩阵 i（采样核 [`crate::render::anima::texanim_matrix`]），
 //!   否则恒等。基无旗标位 0x10 的模型（非 `CModelComplex_`）恒等——产品只给菜单构造器建本表。
-//! - 贴图 wrap 按 TEXS 旗标：三张生效贴图皆 3（双轴 wrap）＝渲染器现行 Repeat 采样器；其它旗标无证据、不建模。
+//! - 贴图 wrap 按 TEXS 旗标（`0x6f13c250`＋`FUN_6f0eb600`）：`bit0=WrapWidth→U Repeat`、
+//!   `bit1=WrapHeight→V Repeat`，缺位取 `ClampToEdge`（四档采样器，2026-12-01 闭合落码）。
 //! - 验收：`tests/menu_texanim_e0303.rs`（`evidence/summaries/e0303-txan-emu.txt` K／L 节）。
 //!
 //! **证据契约（`docs/evidence/e0303.md`「落码契约（第 59 轮更新）」第 8 条「层 alpha 动画 KMTA（写全）」；事实㉒㉓）**：
@@ -87,6 +88,8 @@ pub struct LayerAnimTable {
     static_ids: Vec<u32>,
     /// TEXS 下标→纹理表槽（None＝replaceable 贴图／越界／未入表）。
     tex_slot_of_id: Vec<Option<usize>>,
+    /// TEXS 下标→wrap 旗标低 2 位（`TEXS.flags & 3`：`0x6f13c250` bit0=WrapWidth→S/U、bit1=WrapHeight→T/V）。
+    tex_wrap_of_id: Vec<u8>,
     /// 翻页键首次登记进纹理表的槽数（装配日志用）。
     flip_texture_count: usize,
     /// 逐部件纹理动画源（E-0303 契约 11 消费侧条件；None＝该层恒等）。
@@ -169,6 +172,11 @@ impl LayerAnimTable {
         let tex_slot_of_id: Vec<Option<usize>> = (0..model.textures.len() as u32)
             .map(|id| registered_slot(model, id, texture_paths))
             .collect();
+        let tex_wrap_of_id: Vec<u8> = model
+            .textures
+            .iter()
+            .map(|t| (t.flags & 3) as u8)
+            .collect();
         let texanim: Vec<Option<TexAnimSource>> = part_layers
             .iter()
             .map(|layer| layer.and_then(|l| texanim_source(model, l, &tex_slot_of_id)))
@@ -196,6 +204,7 @@ impl LayerAnimTable {
             flip,
             static_ids,
             tex_slot_of_id,
+            tex_wrap_of_id,
             flip_texture_count,
             texanim,
             alpha,
@@ -245,6 +254,14 @@ impl LayerAnimTable {
             .get(texture_id as usize)
             .copied()
             .flatten()
+    }
+
+    /// TEXS 下标→wrap 旗标低 2 位（bit0=WrapWidth→S/U、bit1=WrapHeight→T/V；越界默认 3）。
+    pub fn texture_wrap_of_id(&self, texture_id: u32) -> u8 {
+        self.tex_wrap_of_id
+            .get(texture_id as usize)
+            .copied()
+            .unwrap_or(3)
     }
 
     /// 部件本帧的有效纹理号（契约 10 采样；未启用／无键层＝静态纹理号）。
