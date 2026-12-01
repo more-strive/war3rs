@@ -1,0 +1,173 @@
+# e0300 增补十 · W10 世界渲染线设备态取证摘要（纯静态，零 job 零进程）
+# 目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（ImageBase 0x6f000000）
+# 脚本：evidence/parsers/e0300-w10-stateformula.py（依赖 evidence/parsers/uc_emu32.py / zero_disasm_func.py）
+# 复跑：python -I -X utf8 evidence/parsers/e0300-w10-stateformula.py testdata/WarcraftIIIFrozenThrone/Game.dll
+# 双跑同哈希（stdout 全量，run1==run2 diff 空）：md5 718b0f997aef09cd8ecd1a122fbd225c
+# 汇总：PASS=9 FAIL=0（极性 114688 + alpha 8 + 脏并集 7 + 类号 12 + 差量门 4005 + 块原点 4）
+
+================================================================
+一、设备态机位（Q1）——投影 pass vs 回退绘制
+================================================================
+
+极性核心 FUN_6f0ea2a0(base=ecx, record=edx, bit=栈参)：
+  effective(bit) = base & ~record & (1<<bit)  → 非零回 1，否则 0
+  真字节：mov eax,1; not edx; shl eax,cl; and eax,edx; and eax,esi; neg/sbb→0/1
+  base 初值 ctx+0x388 = 0x7f（bit0..6 全开），record = ctx+0x38c。
+  uc_emu32：base/record 各 0..0x7f × bit0..6 共 114688 点，逐点对拍 0 不符。
+
+状态施加 FUN_6f0eaa60（predraw 6 位）：
+  bit0 → GL_LIGHTING  (0xb50)              eff?enable:disable
+  bit1 → GL_FOG       (0xb60)  FUN_6f0ea2d0
+  bit2 → glDepthFunc  eff=GL_LEQUAL(0x203) / 非eff=GL_ALWAYS(0x207)
+  bit3 → glDepthMask  FUN_6f0ea4d0（缓存 ctx+0x574，未变跳过）
+  bit4 → GL_CULL_FACE (0xb44)
+  bit5 → glDrawBuffer eff=GL_BACK(0x405) / 非eff=GL_FRONT(0x404)
+  施加后回写 shadow ctx+0x504/0x508。
+
+差量门 FUN_6f0eb3c0(base=ecx, baseShadow=edx, record=栈, recordShadow=栈, bit=栈, out=栈)，ret 0x10：
+  eff_now  = base & ~record & bit        = FUN_6f0ea2a0(base,record,bit)
+  eff_prev = baseShadow & ~recordShadow & bit = FUN_6f0ea2a0(baseShadow,recordShadow,bit)
+  *out = (eff_now != 0)
+  return needs_apply = (eff_now != eff_prev) ? 1 : 0
+  FUN_6f0eaa60 对每位先调它：needs_apply==0 则跳过（不进 GL）；否则按 *out 发 enable/disable/enum。
+  ⇒ 「pass before/after state diff」= 真·差量：每位只在生效值相对上次已施加值（shadow 0x504/0x508）变化时才重发 GL。
+  FUN_6f0eaa60 头：base(0x388)==shadow(0x504) 且 record(0x38c)==shadow(0x508) → 整函数早退（0x6f0eac0c）。
+  uc_emu32：定例 5 + 随机 4000 点对拍 0 不符。
+
+纹理单元 + 混合 FUN_6f0eb230（守卫 ctx+0x520 脏位 或 FUN_6f0e5220(record)）：
+  单元循环 count=ctx+0xac（地形=1）：
+    mode==0 → glDisable(GL_TEXTURE_2D 0xde1) + glDisableClientState(0x8078)
+    else    → slot0 上传 + glEnable(GL_TEXTURE_2D) + glBindTexture(0xde1, texobj+0x30)
+              + glTexEnvi(GL_TEXTURE_ENV 0x2300, GL_TEXTURE_ENV_MODE 0x2200,
+                          mode==1?GL_MODULATE(0x2100):GL_DECAL(0x2101))
+              + glEnableClientState(0x8078)
+  混合（blend mode = ctx+0x3a0）：
+    mode==0 → glDisable(GL_BLEND 0xbe2) + glDisable(GL_ALPHA_TEST 0xbc0)
+    else    → glEnable(GL_BLEND) + glBlendFunc(SRC=0x6fb66c30[mode], DST=0x6fb66c48[mode])
+              + glEnable(GL_ALPHA_TEST) + glAlphaFunc(GL_GEQUAL(0x206), ALPHAREF[mode]/255)
+              —— alpha 参考 FUN_6f0e5200(mode)=ALPHAREF[mode]（真字节：mov eax,[eax*4+0x6fb66618]）
+              除法常数 1/255 @0x6f95fa08。
+
+  表（dump 真值）：
+    BLEND_SRC 0x6fb66c30 = [ONE(1), SRC_ALPHA(0x302), SRC_ALPHA, SRC_ALPHA,
+                            DST_COLOR(0x306), DST_COLOR, ZERO(0), ONE_MINUS_SRC_ALPHA(0x303)]
+    BLEND_DST 0x6fb66c48 = [ZERO(0), ONE_MINUS_SRC_ALPHA(0x303), ONE_MINUS_SRC_ALPHA, ONE(1),
+                            ZERO, SRC_COLOR(0x300), ONE_MINUS_SRC_ALPHA(0x2601 注:实为 GL_ONE_MINUS_SRC_ALPHA? 见下), 0x800]
+    ALPHAREF  0x6fb66618 = [0xff, 0xc0, 0x4, 0x4, 0x4, 0x4, 0x20, 0x0]
+    MODE2GL   0x6fb66d8c = [0,1,3,4,5,6,0, _]（draw mode→GL 图元：4→5=GL_TRIANGLE_STRIP）
+
+  【注：BLEND_DST[6]=0x2601、[7]=0x800 非标准 GL blend factor 枚举，属异常槽；地形线只用 mode 0/2，
+        故不影响投影/回退两路——登记为未决观测，不猜其语义。】
+
+  glBlendEquation 未导入（两通道：IAT 无 glBlendEquation + 字符串缺失）→ 恒 GL_FUNC_ADD 默认。
+
+投影 pass FUN_6f737500 设定：
+  record(ctx+0x38c)=0（全清 → 全用基态）；unit0 mode=1(GL_MODULATE)；texobj=[[块+0x78]+8]；
+  blend mode(ctx+0x3a0)=fmt=2。
+  ⇒ 生效：LIGHTING on, FOG on(pref), DepthFunc LEQUAL, DepthMask ON, CULL_FACE on,
+          DrawBuffer BACK, GL_MODULATE, blend {SRC_ALPHA, ONE_MINUS_SRC_ALPHA}+alpha GL_GEQUAL(4/255)。
+
+回退绘制 FUN_6f737310 设定（类号选 state/fmt）：
+  FUN_6f0e38e0(0)+FUN_6f0e38d0(3)（格式 (0,3) 交错色）；
+  色分支：obj+0x84==obj+0x54 → 常量色 obj+0x88, color_stride=4；否则 per-vertex via FUN_6f7261d0, stride=0；
+  顶点流 FUN_6f0e35b0(pos=obj+0x54, count=obj+0x58, 0xc, normal=obj+0x68, 0xc, color, stride, 0,0, uv=obj+0x78, 8, 0,0)；
+  类号索引（真字节 0x6f737382..0x6f73739d）：
+    classId = [esi+0]；flags=[esi+4]；bit9=(flags>>9)&1
+    fmt   = CLASS_FMT[classId]  = *(u32*)(0x6fa585d0 + 4*classId)
+    state = CLASS_STATE[classId + 6*bit9] = *(u32*)(0x6fa585a0 + 4*(classId + 6*bit9))
+    FUN_6f704950(texobj=[esi+0x4c], state, fmt)
+  draw FUN_6f0e3520(mode=4 → GL_TRIANGLE_STRIP, count=[esi+0x94], idx=[esi+0x98])。
+
+  CLASS_STATE 0x6fa585a0（六类，双行同值=bit9 不改 state）：
+    class0=0x9, class1=0x9, class2=0xd, class3=0xd, class4=0x8, class5=0xd
+  CLASS_FMT 0x6fa585d0（六类全 =2）：
+    [2,2,2,2,2,2]
+  state 位义（对 record；eff=base∧¬record&bit）：
+    bit0=0x1→Lighting 关；bit2=0x4→DepthFunc=ALWAYS(否则 LEQUAL)；bit3=0x8→DepthMask 关。
+  ⇒ 回退各类生效态：
+    class0/1 (0x9)：Lighting OFF, DepthFunc LEQUAL, DepthMask OFF
+    class2/3/5(0xd)：Lighting OFF, DepthFunc ALWAYS, DepthMask OFF
+    class4   (0x8)：Lighting ON（留基态）, DepthFunc LEQUAL, DepthMask OFF  ← 地形裙 H/U 回退
+  全部六类 bit3 置位 → 回退类一律禁深写。
+
+  两路状态差（diff）：投影 DepthMask ON / 回退全部 OFF；class4 其余位（Lighting/DepthFunc）
+  与投影同（LEQUAL、Lighting on）；仅 class2/3/5 额外 DepthFunc=ALWAYS、Lighting off。
+  混合函数两路同为 blend mode 2 → 完全相同 {SRC_ALPHA, ONE_MINUS_SRC_ALPHA} + GEQUAL(4/255)。
+  glBlendEquation 恒 ADD。
+
+FUN_6f0e3710 正名（句柄=材质槽索引器，非「辅助纹理级」）：
+  FUN_6f0e3710 → FUN_6f0e6530 → FUN_6f0e53e0（按索引设备缓存）→ FUN_6f0e54f0 冲刷 → vtable 槽1 FUN_6f0ea310(idx 0..3)。
+  slot0=glPolygonOffset(factor×-16.0, -1.0)+GL_POLYGON_OFFSET_FILL(0x8037)；
+  slot1=glMaterialfv(GL_FRONT_AND_BACK 0x408, GL_AMBIENT_AND_DIFFUSE 0x1602, color)；
+  slot2=glMaterialfv(0x408, GL_EMISSION 0x1600, color)；
+  slot3=GL_NORMALIZE(0xba1) enable/disable。
+  FUN_6f0e3710(1, -1) = 复位 slot1 材质 A&D 为白 {255,255,255,255} —— 非「纹理级」。
+
+================================================================
+二、脏后重传→重绘全序（I7/Q2）
+================================================================
+标脏源 FUN_6f742500(host, pixelRect) ÷16 → 块矩形（网格跨步 0x94 @ host+0x104，行 host+0xb4>>2）
+  → 逐块 FUN_6f7424e0(block) → FUN_6f7424c0(block+0x78 rec) → FUN_6f0e38a0(texobj=rec+8)
+  → FUN_6f0e3890 → FUN_6f0e6bc0(texobj, rect)：
+      texobj[0]=1（脏）；入参矩形{x0=+0,y0=+4,x1=+8,y1=+0xc}；
+      若 x0>=x1 或 y0>=y1（零/负面积）→ 全贴图矩形 {0,0, +(0x18)=x1, +(0x14)=y1}；
+      否则逐分量 x0=min,y0=min,x1=max,y1=max 并入 texobj+4..+0x10。（无「未置」特判，全零当前锚原点）
+重传（懒，在下一次绑定）：
+  投影 pass 在 unit0 绑定 [[块+0x78]+8] → predraw FUN_6f0eaa30 → FUN_6f0eb230 单元循环
+  → slot0 FUN_6f0eb600(texobj)：texobj[0]==0 早退；否则 glGenTextures(若+0x30==0)/bind/glTexParameteri/glPixelStorei
+     → 回调 texobj+0x28=0x6f743e80 逐 mip 填充 → glTexImage2D(首, +0x30==0) 或 glTexSubImage2D(脏矩形)
+     → FUN_6f0e5580：texobj[0]=0，rect=0，ctx+0x6c++（重传计数）。
+回调时序：0x6f743e80 在 slot0 上传内部（首次 predraw 绑脏 texobj 时）触发，非标脏时、非固定帧点。
+与回退门 FUN_6f737400 关系：正交。脏作用于 0x94 跨步逐块 shadow 贴图；回退门迭代 0xa0 跨步槽表
+  （device+0x2c8/+0x2cc，gate ctx+0x970&0x100）。不同对象集，仅共享地形 pass 帧。
+
+================================================================
+三、0xa0 槽回退对象注册方（I5/Q3）
+================================================================
+消费 FUN_6f737400：迭代 ctx+0x2c8 count / ctx+0x2cc 数组（跨步 0xa0）；过滤 class==arg1、
+  flags(f&1 active; arg2==1→!(f&0x200); arg2==2→(f&0x200); else 不过滤)；
+  ((f&0x40)||[0x6fbed448]!=0||(f&0x20))；(f&4 可见) → FUN_6f737310。
+编排 FUN_6f737620(ecx=ctx,a,b,c)：gate ctx+0x970&0x80 ∧ FUN_6f73de20；a≠0→逐可见块(ctx+0x110/0x114) FUN_6f737500；
+  b≠0∧ctx+0x970&0x100→FUN_6f737400(0,c)。主 pass 调用 (1,1,0)。
+生命周期：ctor FUN_6f70c2c0 清零 2c4/2c8/2cc；dtor FUN_6f721540 逐槽销毁 +0x58/+0x68/+0x78/+0x88/+0x98
+  + 逐 active FUN_6f736750，释放数组；remove FUN_6f736750(idx)：esi=idx*0xa0，销毁 +0x4c via FUN_6f04f1a0，清 bit0；
+  mark-all FUN_6f73ed40 对全槽置 bit3(0x8)。
+注册方 = 克隆追加 FUN_6f721e40(ctx, srcIdx)：找空槽否则追加(ctx+0x2c8++ via FUN_6f734a80，元素 ctor FUN_6f70d8e0)，
+  复制源槽、克隆 +0x4c via FUN_6f04f200，or [slot+4],9（bit0 active|bit3）。
+  唯一调用 FUN_6f721fd0(manager, casterIdx)@0x6f7220d8：分配 0x50 记录、复制施法者字段、push caster[+0x2c]、call FUN_6f721e40。
+链：实体 ctor @0x6f6bd394（entity.shadowIndex +0x2d0 != -1）→ FUN_6f76daf0(casterIdx) → FUN_6f771060 registry
+  → FUN_6f7276d0 caster manager → FUN_6f721fd0 spawn → FUN_6f721e40 追加。源模板槽 = caster[+0x2c]。
+剩余有界未决：首模板槽创建 + 实体 +0x2d0 shadowIndex 赋值（0x6f6bd394 下游）。
+
+================================================================
+四、块原点写方 + 特殊格谓词（Q4）——node_uv/block_slot_uv 真值源
+================================================================
+【块原点写方 = 块构造器 FUN_6f73d9f0(块, col, row)，this=ecx=地形宿主】
+  +0x30=col, +0x34=row（块号；每块 4×4 格）
+  FUN_6f725030(块, &a,&b,&c,&d)：夹取助手，输出（仿真钉值 col=7,row=5,rowlen=16）：
+    a=col*4=28, b=min(col*4+4,rowlen), c=row*4=20, d=min(row*4+4,rowh)
+    ⇒ 块 4×4 角格范围 = [blk*4, min(blk*4+4, 网格尺寸)]；块号合法 0..ceil(N/4)
+  原点基格索引 = (host[0xb4]+1)*c + a = (rowlen+1)*(row*4) + (col*4)（4 格/块 → ×4；仿真 col7/row5/rl16→idx368=4×正常格92）
+  解码（与顶点 FUN_6f740ac0 同编码同偏置）：
+    block+0x38 = f(((cell>>9) & 0x7fc000) | 0x47800000) − 98304.0     （X9 字段 → X 原点）
+    block+0x3c = f((cell & 0x7fc000) | 0x47800000) − 98304.0          （Y10 字段 → Y 原点）
+    cell = host[0xe4][原点基格索引]（首 dword 打包记录），98304.0=[0x6fa59554]
+  uc_emu32：仿真 FUN_6f73d9f0 至 0x6f73dab0（原点已写、循环前），4 例
+    (col2/row3/0x12345678、0/0、5/6、7/0) 字节级全等（+0x38=X、+0x3c=Y）0 不符。
+  消费：FUN_6f718400 尾段 node_uv=(pos−块原点)/512×0.9375+0.0390625 —— 块原点即本处 +0x38/=+0x3c。
+  +0x40/+0x44（J4 标 z 最小/最大）：构造器 FUN_6f73d9f0、夹取 FUN_6f725030、块构建
+    FUN_6f72f1e0(=FUN_6f72a230+FUN_6f718400) 均不写；写方未定（有界未决，node_uv/block_slot_uv 不消费）。
+
+【特殊格谓词 FUN_6f72d060(col=arg1, row=arg2)，this=ecx=宿主】
+  idx = (host[0xb4]+1)*row + col；cell=host[0xe4][idx]（跨步 0x1c）
+  test byte [cell+0xc], 8（bit3 置位）→ 立即返回 1（特殊格）
+  否则 FUN_6f72e020(col,row)：真 → FUN_6f732f20(col,row) 返回其真值；
+                        假 → FUN_6f72cf30(col,row)（水面/水格谓词）返回其真值。
+  任一为真 → 1（特殊格），否则 0。ret 8。
+  消费实证：FUN_6f718400 逐格循环 0x6f71844b `call FUN_6f72d060`，
+    test eax; jne skip; add edi,6 —— 仅「非特殊格」累加 6 索引 → 特殊格被排除于块级索引缓冲（与 e0300「仅非特殊格」一致）。
+  bit3(0x8)=特殊格标志，写入方见 e0300 增补（rec+0xc bit3）。
+
+================================================================
+五、断点核对：本件只到 GL 调用边界；D3D 派生体不逐；运行期配方归他机 J6。
+================================================================
