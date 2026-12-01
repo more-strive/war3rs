@@ -1,0 +1,27 @@
+# E-0311 任务（Quest）／排行榜（Leaderboard）／多面板（Multiboard）uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. Q1 任务系统（CQuest / CQuestItem / CQuestManager）真字节对拍
+  CQuestManager_CreateQuest(1,1,1) -> 0x100003e0, flags=0x16 (exp 0x16)
+  CQuestManager_CreateQuest(0,1,0) -> 0x10000560, flags=0x04 (exp 0x04)
+  CQuestManager_CreateQuest(1,0,1) -> 0x100006e0, flags=0x12 (exp 0x12)
+  CQuestManager+0x2c 链表顺序(尾插): ['0x100003e0', '0x10000560', '0x100006e0']
+  5 对 QuestSet*/IsQuest* + null 门全部通过，q[0] 终态 flags=0x1f
+  CQuest_AddItem 尾插 2 子项: ['0x100007e0', '0x10000820']，QuestItemSetCompleted 0->1 PASS
+  CQuestManager_DestroyQuest(q[0]): 剩余链表=['0x10000560', '0x100006e0'], CAgent::vt+0x5c 仅对子项触发=['0x100007e0', '0x10000820'] (q[0] 自身未调 0x6f0385d0)
+
+## 2. Q2 排行榜（CLeaderboardWar3 / CLeaderboard / CLeaderboardList）真字节对拍
+  CLB_AddItem 5 项: count=5, item[0]=(label='beta', val=30, showL/V/I=(1,1,0), p=2, color=0xff306090)
+  ARGB8888 打包对拍: (0x112,-1,0x34,0x80)->0x8012ff34, (0xAA,0xBB,0xCC,0xDD)->0xddaabbcc
+  SortByValue(1/0)=([-5, 10, 30, 30, 100], [100, 30, 30, 10, -5])
+  SortByPlayer(1/0)=([0, 1, 2, 3, 4], [4, 3, 2, 1, 0])
+  SortByLabel(1/0, 大小写敏感)=['Alpha', 'Beta', 'Gamma', 'alpha', 'beta'] / ['beta', 'alpha', 'Gamma', 'Beta', 'Alpha']
+  RemoveItem(-1/99 静默, idx=0 删 p2) -> RemovePlayerItem(p3) -> Clear(0) 全过
+  PlayerSetLeaderboard(非本地p0不显/本地p1自动显) + LeaderboardDisplay 本地玩家门全过
+
+## 3. Q3 多面板（CMultiboardWar3 / CMultiboardItemWar3 / CMultiboard）真字节对拍
+  扩容 3x2->4x3: 旧格(1,1)='R1C1' 保留; 新行(3,0)='DEF_VAL'(拷贝全部6缺省); 新列(0,2)=''(仅拷贝5缺省无defaultValue); 越界返0
+  缩列 4x3->4x1 精确保留列0; 缩行 4x1->1x1 实证原版递增下标 bug: [mb+0x1b0]=1 但链表实存 count=2 rows=['R0C0', 'R2C0']
+  MultiboardMinimize(1/0->0x1a0387/88) + SuppressDisplay([gui+0x3b0]重调 SetMultiboard) 全过
+
+## 自检结果: 96/96 PASS (FAIL=0)

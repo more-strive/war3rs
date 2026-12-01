@@ -1,0 +1,134 @@
+# E-0311 任务（Quest）／排行榜（Leaderboard）／多面板（Multiboard）静态取证摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256: f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+
+## 1. 关键 IAT 导入核验
+  Game.dll  IAT 0x6f94e42c -> ('MSVCR120.dll', 'qsort')
+  Game.dll  IAT 0x6f94e70c -> ('Storm.dll', '#508')
+  Game.dll  IAT 0x6f94e678 -> ('Storm.dll', '#401')
+  Game.dll  IAT 0x6f94e5c8 -> ('Storm.dll', '#403')
+  Storm.dll #508 (0x1503a640) -> IAT 0x150412c4 = ('MSVCR120.dll', 'strncmp') (大小写敏感)
+  Storm.dll #509 (0x1503a680) -> IAT 0x150412c0 = ('MSVCR120.dll', '_strnicmp') (大小写不敏感)
+
+## 2. 13 核心类 RTTI / vtable / sizeof 核验
+  CQuest                     vt=0x6f9703c0
+  CQuestItem                 vt=0x6f9702a8
+  CQuestManager              vt=0x6f97044c
+  CLeaderboardWar3           vt=0x6f970918
+  CMultiboardWar3            vt=0x6f970a24
+  CMultiboardItemWar3        vt=0x6f970ab4
+  CLeaderboard               vt=0x6f99293c
+  CLeaderboardItemData       vt=0x6f992638
+  CLeaderboardList           vt=0x6f992644
+  CMultiboard                vt=0x6f99532c
+  CMultiboardRowData         vt=0x6f995028
+  CMultiboardElementData     vt=0x6f99501c
+  CMultiboardList            vt=0x6f995184
+
+## 3. 六个 CAgent 派生类 CRT 池 sizeof 与 vt+0x5c 槽
+  CQuest                 crt=0x6f006bd0 sizeof=0x58(88B) ctor=0x6f200e00 vt+0x5c=0x6f210000
+  CQuestItem             crt=0x6f006b70 sizeof=0x34(52B) ctor=0x6f200f20 vt+0x5c=0x6f0385d0
+  CQuestManager          crt=0x6f006ba0 sizeof=0x3c(60B) ctor=0x6f200fd0 vt+0x5c=0x6f2100f0
+  CLeaderboardWar3       crt=0x6f006ae0 sizeof=0x44(68B) ctor=0x6f2008b0 vt+0x5c=0x6f20ff10
+  CMultiboardWar3        crt=0x6f006b40 sizeof=0x50(80B) ctor=0x6f200a20 vt+0x5c=0x6f20ff40
+  CMultiboardItemWar3    crt=0x6f006b10 sizeof=0x30(48B) ctor=0x6f200990 vt+0x5c=0x6f0385d0
+
+## 4. Q1 任务系统静态指纹
+  CQuest+0x24 flags: 0x01=completed, 0x02=required, 0x04=discovered, 0x08=failed, 0x10=enabled (CreateQuest 初值=0x16)
+  CQuest strings: +0x34=title(TRIGSTR), +0x40=desc(TRIGSTR), +0x4c=iconPath(0x6f0516f0 原串无 TRIGSTR)
+  CQuest::vt+0x5c(0x6f210000): 递归清子项(+0x30)并调 CQuestItem::vt+0x5c，未调自身 CAgent::vt+0x5c(0x6f0385d0)
+  FlashQuestDialogButton(0x6f1e08a0): [gs+0x3c4]=1 -> ForceUpdate(0x6f355170) -> EnableBtn(0x6f34eb60) -> Flash(0x6f34f230, 'QuestLogModified')
+
+## 5. Q2 排行榜静态指纹
+  CLeaderboardWar3 懒建门 0x6f214320 -> 'Leaderboard' (CLeaderboard 0x198B, vt=0x6f99293c)
+  CLeaderboardItemData (0x70B, vt=0x6f992638): +0x48 label, +0x54 value, +0x58 showLabel, +0x5c showValue, +0x60 showIcon(创建恒0), +0x64 player_slot, +0x68/+0x6c ARGB
+  CLeaderboardList::SortItems(0x6f3b5260): MSVCR120!qsort 非稳定排序，6 比较器 0x6f3b54a0..0x6f3b5550 (Label=Storm!#508 strncmp)
+  CPlayer+0x2f0/+0x2f4 绑定槽；LeaderboardDisplay 仅对本地玩家当前绑定板生效；CLB_UpdateSize 上限 min(count, 24)
+
+## 6. Q3 多面板静态指纹
+  CMultiboard (0x1bcB, vt=0x6f99532c): +0x16c defaultValue, +0x178 defaultColor(0xffffffff), +0x17c/+0x180 showVal/Icon(1/1), +0x184 defaultIcon('MultiboardDefaultIcon'), +0x190 defaultWidth(0.03f), +0x1ac list, +0x1b0/+0x1b4 row/col, +0x1b8 minimized
+  CMultiboardRowData(0x58B, +0x48..54 TSGrowableArray) -> CMultiboardElementData(0x34B: +0x08 val, +0x14 color, +0x18 showVal, +0x1c showIcon, +0x20 icon, +0x2c width)
+  SetRowCount(0x6f3c1f70): 缩容递增 esi 调 RemoveItem(esi) 留残行 bug；扩容拷贝 6 缺省项含 defaultValue
+  SetColumnCount(0x6f3c18f0->0x6f3c05b0): UI 清理循环退化为 jbe+jae 死码；CMBRow_ResizeArr(0x6f3c1ba0) 释尾格；扩容拷贝 5 缺省项(不含 defaultValue)
+  E-0209 事件闭合: 0x1a0387=最小化([+0x1b8]=1, 偏好 0x3c=0), 0x1a0388=展开([+0x1b8]=0, 偏好 0x3c=1), 0x1a0389=同盟资源共享 4 列自动重建
+
+## 7. Q4 全部 75 个 Native 入口核验与归档表
+  0x6f1de310 | DATA_PURE | CreateLeaderboard                | ()Hleaderboard;            | 分配 CLeaderboardWar3(0x44B)；底层 CLeaderboard 帧延迟至首次 0x6f214320 懒建
+  0x6f1de500 | DATA_PURE | CreateMultiboard                 | ()Hmultiboard;             | 分配 CMultiboardWar3(0x50B)；底层 CMultiboard 帧延迟至首次 0x6f2143d0 懒建
+  0x6f1de5f0 | DATA_UI   | CreateQuest                      | ()Hquest;                  | CQuestManager+0x28 尾插 CQuest(flags=0x16)；置 [gs+0x3c4]=1 并启用任务按钮
+  0x6f1df6a0 | DATA_UI   | DestroyLeaderboard               | (Hleaderboard;)V           | CLBWar3_Display(0)→CLBWar3::vt+0x5c(0x6f20ff10)卸载帧并调 CAgent::vt+0x5c
+  0x6f1df6f0 | DATA_UI   | DestroyMultiboard                | (Hmultiboard;)V            | CMBWar3::vt+0x5c(0x6f20ff40)卸载帧并调 CAgent::vt+0x5c
+  0x6f1df710 | DATA_PURE | DestroyQuest                     | (Hquest;)V                 | CQuestManager+0x2c 摘链释放节点＋CQuest::vt+0x5c 递归清子项(不调自身 CAgent::vt+0x5c)
+  0x6f1e08a0 | UI_ONLY   | FlashQuestDialogButton           | ()V                        | [gs+0x3c4]=1→ForceQuestUpdate→EnableQuestBtn(1)→播 QuestLogModified＋未打开时闪烁
+  0x6f1e0e20 | UI_ONLY   | ForceQuestDialogUpdate           | ()V                        | 仅 [gui+0x1b4]==[gui+0x240](任务框已开)时调 CQuestDialog::0x6f3abe30 重建
+  0x6f1e7cf0 | DATA_UI   | IsLeaderboardDisplayed           | (Hleaderboard;)B           | 读 CLeaderboard 帧可见位 ([lb+0xb0]&3)==0；null→0
+  0x6f1e7f70 | DATA_PURE | IsMultiboardDisplayed            | (Hmultiboard;)B            | 直读 CMultiboardWar3+0x28；null→0
+  0x6f1e7f90 | DATA_PURE | IsMultiboardMinimized            | (Hmultiboard;)B            | 直读 CMultiboardWar3+0x2c；null→0
+  0x6f1e8290 | DATA_PURE | IsQuestCompleted                 | (Hquest;)B                 | 读 CQuest+0x24 bit0(0x01)，null→0
+  0x6f1e82b0 | DATA_PURE | IsQuestDiscovered                | (Hquest;)B                 | 读 CQuest+0x24 bit2(0x04)，null→0
+  0x6f1e82d0 | DATA_PURE | IsQuestEnabled                   | (Hquest;)B                 | 读 CQuest+0x24 bit4(0x10)，null→0
+  0x6f1e82f0 | DATA_PURE | IsQuestFailed                    | (Hquest;)B                 | 读 CQuest+0x24 bit3(0x08)，null→0
+  0x6f1e8310 | DATA_PURE | IsQuestItemCompleted             | (Hquestitem;)B             | 读 CQuestItem+0x24 bit0(0x01)，null→0
+  0x6f1e8330 | DATA_PURE | IsQuestRequired                  | (Hquest;)B                 | 读 CQuest+0x24 bit1(0x02)，null→0
+  0x6f1efcf0 | DATA_UI   | LeaderboardAddItem               | (Hleaderboard;SIHplayer;)V | 分配 CLeaderboardItemData(0x70B)尾插列表；showIcon 恒 0，颜色取玩家队色 0x6f3266a0
+  0x6f1efd40 | DATA_UI   | LeaderboardClear                 | (Hleaderboard;)V           | 清空 CLeaderboardList 链表([+0x1f0]=0)并标脏
+  0x6f1efd70 | DATA_UI   | LeaderboardDisplay               | (Hleaderboard;B)V          | 仅当 lb==PlayerGetLeaderboard(LocalPlayer) 时切换显示并挂 CGameUI+0x3a8
+  0x6f1efdc0 | DATA_PURE | LeaderboardGetItemCount          | (Hleaderboard;)I           | 读 CLeaderboardList+0x1f0；null→0
+  0x6f1efdf0 | DATA_UI   | LeaderboardGetLabelText          | (Hleaderboard;)S           | 读 LeaderboardTitle(+0x16c)文本转 JASS 串；null→0
+  0x6f1efe40 | DATA_PURE | LeaderboardGetPlayerIndex        | (Hleaderboard;Hplayer;)I   | 顺序扫链表匹配 item+0x64==player_slot；未找到或 null→-1
+  0x6f1efe90 | DATA_PURE | LeaderboardHasPlayerItem         | (Hleaderboard;Hplayer;)B   | 调 GetPlayerIndex!=-1；null→0
+  0x6f1efee0 | DATA_UI   | LeaderboardRemoveItem            | (Hleaderboard;I)V          | 按 0-based 索引删节点并 [list+0x1f0]--；越界静默
+  0x6f1eff10 | DATA_UI   | LeaderboardRemovePlayerItem      | (Hleaderboard;Hplayer;)V   | GetPlayerIndex→若!=-1 则 RemoveItem
+  0x6f1eff50 | DATA_UI   | LeaderboardSetItemLabel          | (Hleaderboard;IS)V         | 0x6f1fba20→写 item+0x48 RCString 并标脏
+  0x6f1eff90 | DATA_UI   | LeaderboardSetItemLabelColor     | (Hleaderboard;IIIII)V      | ARGB8888 低8位截断→写 item+0x68 并标脏
+  0x6f1efff0 | DATA_UI   | LeaderboardSetItemStyle          | (Hleaderboard;IBBB)V       | 依次写 item+0x58(showLabel)/+0x5c(showValue)/+0x60(showIcon)并标脏
+  0x6f1f0040 | DATA_UI   | LeaderboardSetItemValue          | (Hleaderboard;II)V         | 写 item+0x54(i32)并标脏
+  0x6f1f0070 | DATA_UI   | LeaderboardSetItemValueColor     | (Hleaderboard;IIIII)V      | ARGB8888 低8位截断→写 item+0x6c 并标脏
+  0x6f1f00d0 | DATA_UI   | LeaderboardSetLabel              | (Hleaderboard;S)V          | 写标题帧+代理+0x30 缓存；非空串顺带 ShowTitle(1)否则 ShowTitle(0)
+  0x6f1f0100 | DATA_UI   | LeaderboardSetLabelColor         | (Hleaderboard;IIII)V       | 写默认+0x180 并遍历覆写全部现有项+0x68
+  0x6f1f0160 | DATA_UI   | LeaderboardSetSizeByItemCount    | (Hleaderboard;I)V          | 写 lb+0x194 并按 min(count,24)重算帧高(0x6f38e570)
+  0x6f1f0190 | DATA_UI   | LeaderboardSetStyle              | (Hleaderboard;BBBB)V       | 写代理+0x3c/标题显隐+默认+0x188/+0x18c/+0x190 并批量覆写全部现有项
+  0x6f1f01e0 | DATA_UI   | LeaderboardSetValueColor         | (Hleaderboard;IIII)V       | 写默认+0x184 并遍历覆写全部现有项+0x6c
+  0x6f1f0240 | DATA_UI   | LeaderboardSortItemsByLabel      | (Hleaderboard;B)V          | 拷贝数组→MSVCR120!qsort(Storm!#508 strncmp 大小写敏感)→清空重插
+  0x6f1f0270 | DATA_UI   | LeaderboardSortItemsByPlayer     | (Hleaderboard;B)V          | 拷贝数组→MSVCR120!qsort(item+0x64 差值)→清空重插
+  0x6f1f02a0 | DATA_UI   | LeaderboardSortItemsByValue      | (Hleaderboard;B)V          | 拷贝数组→MSVCR120!qsort(item+0x54 差值)→清空重插
+  0x6f1f1030 | DATA_UI   | MultiboardClear                  | (Hmultiboard;)V            | 依次 SetRowCount(0)→SetColumnCount(0)
+  0x6f1f1060 | DATA_UI   | MultiboardDisplay                | (Hmultiboard;B)V           | 写代理+0x28→重算布局→CGameUI::SetMultiboard(+0x3ac，受 +0x3b0 压制门控制)
+  0x6f1f1080 | DATA_PURE | MultiboardGetColumnCount         | (Hmultiboard;)I            | 直读 CMultiboardWar3+0x4c；null→0
+  0x6f1f10a0 | DATA_PURE | MultiboardGetItem                | (Hmultiboard;II)Hmultiboarditem; | 分配 CMultiboardItemWar3(0x30B)持板强引用+0x24 及坐标(+0x28=row,+0x2c=col)；不校验越界
+  0x6f1f1160 | DATA_PURE | MultiboardGetRowCount            | (Hmultiboard;)I            | 直读 CMultiboardWar3+0x48；null→0
+  0x6f1f1180 | DATA_PURE | MultiboardGetTitleText           | (Hmultiboard;)S            | 直读 CMultiboardWar3+0x38 RCString 转 JASS 串；null→0
+  0x6f1f11a0 | DATA_UI   | MultiboardMinimize               | (Hmultiboard;B)V           | 写代理+0x2c→触发 CMultiboard 0x6f3c10b0(最小化)/0x6f3c0fb0(展开)
+  0x6f1f11c0 | DATA_PURE | MultiboardReleaseItem            | (Hmultiboarditem;)V        | 调 CMultiboardItemWar3::vt+0x5c(0x6f0385d0)释放代理句柄，不销毁网格单元
+  0x6f1f11e0 | DATA_UI   | MultiboardSetColumnCount         | (Hmultiboard;I)V           | 写代理+0x4c→逐行改列宽(缩容释放尾格；扩容留旧格，新格拷贝 5 缺省项不含 defaultValue)
+  0x6f1f1200 | DATA_UI   | MultiboardSetItemIcon            | (Hmultiboarditem;S)V       | 查格(row,col)→0x6f1fba20 写 elem+0x20 并标脏；越界静默
+  0x6f1f1230 | DATA_UI   | MultiboardSetItemStyle           | (Hmultiboarditem;BB)V      | 查格→依次写 elem+0x18(showValue)与 elem+0x1c(showIcon)并标脏
+  0x6f1f1250 | DATA_UI   | MultiboardSetItemValue           | (Hmultiboarditem;S)V       | 查格→0x6f1fba20 写 elem+0x08 并标脏
+  0x6f1f1280 | DATA_UI   | MultiboardSetItemValueColor      | (Hmultiboarditem;IIII)V    | ARGB8888 低8位截断→查格写 elem+0x14 并标脏
+  0x6f1f12d0 | DATA_UI   | MultiboardSetItemWidth           | (Hmultiboarditem;R)V       | 解指针 f32→查格写 elem+0x2c 并标脏
+  0x6f1f1300 | DATA_UI   | MultiboardSetItemsIcon           | (Hmultiboard;S)V           | 更新默认+0x184 并遍历全部现有格写 elem+0x20
+  0x6f1f1330 | DATA_UI   | MultiboardSetItemsStyle          | (Hmultiboard;BB)V          | 更新默认+0x17c/+0x180 并遍历全部现有格写 elem+0x18/+0x1c
+  0x6f1f1370 | DATA_UI   | MultiboardSetItemsValue          | (Hmultiboard;S)V           | 更新默认+0x16c 并遍历全部现有格写 elem+0x08
+  0x6f1f13a0 | DATA_UI   | MultiboardSetItemsValueColor     | (Hmultiboard;IIII)V        | ARGB8888 低8位截断→更新默认+0x178 并遍历全部现有格写 elem+0x14
+  0x6f1f1400 | DATA_UI   | MultiboardSetItemsWidth          | (Hmultiboard;R)V           | 解指针 f32→更新默认+0x190 并遍历全部现有格写 elem+0x2c
+  0x6f1f1430 | DATA_UI   | MultiboardSetRowCount            | (Hmultiboard;I)V           | 写代理+0x48→缩容递增下标删行(原版残留 bug)／扩容新建行并拷贝全部 6 缺省项
+  0x6f1f1450 | DATA_UI   | MultiboardSetTitleText           | (Hmultiboard;S)V           | 0x6f1fba20→写代理+0x38 并同步标题帧+重算布局
+  0x6f1f1480 | DATA_UI   | MultiboardSetTitleTextColor      | (Hmultiboard;IIII)V        | ARGB8888 低8位截断→写代理+0x44 并同步标题帧色
+  0x6f1f14d0 | UI_ONLY   | MultiboardSuppressDisplay        | (B)V                       | 写 CGameUI+0x3b0 压制位并重调 SetMultiboard(+0x3ac)
+  0x6f1f1ea0 | DATA_PURE | PlayerGetLeaderboard             | (Hplayer;)Hleaderboard;    | 读 CPlayer+0x2f0/2f4 CAgentPtr 句柄对并经 0x6f2651d0 转 Hleaderboard；null→0
+  0x6f1f1f00 | DATA_UI   | PlayerSetLeaderboard             | (Hplayer;Hleaderboard;)V   | 写 CPlayer+0x2f0/2f4；若目标玩家为本地玩家则自动 CLBWar3_Display(1)
+  0x6f1f2420 | DATA_PURE | QuestCreateItem                  | (Hquest;)Hquestitem;       | 分配 CQuestItem(flags=0) 并尾插 CQuest+0x2c 链表；null→0
+  0x6f1f24d0 | DATA_PURE | QuestItemSetCompleted            | (Hquestitem;B)V            | 写 CQuestItem+0x24 bit0(0x01)，null→静默
+  0x6f1f2500 | DATA_PURE | QuestItemSetDescription          | (Hquestitem;S)V            | 0x6f1fba20(含 TRIGSTR)→写 CQuestItem+0x28 RCString
+  0x6f1f2550 | DATA_PURE | QuestSetCompleted                | (Hquest;B)V                | 写 CQuest+0x24 bit0(0x01)
+  0x6f1f2580 | DATA_PURE | QuestSetDescription              | (Hquest;S)V                | 0x6f1fba20(含 TRIGSTR)→写 CQuest+0x40 RCString
+  0x6f1f25b0 | DATA_PURE | QuestSetDiscovered               | (Hquest;B)V                | 写 CQuest+0x24 bit2(0x04)
+  0x6f1f25e0 | DATA_PURE | QuestSetEnabled                  | (Hquest;B)V                | 写 CQuest+0x24 bit4(0x10)
+  0x6f1f2610 | DATA_PURE | QuestSetFailed                   | (Hquest;B)V                | 写 CQuest+0x24 bit3(0x08)
+  0x6f1f2640 | DATA_PURE | QuestSetIconPath                 | (Hquest;S)V                | 0x6f0516f0(原串无 TRIGSTR 展开)→写 CQuest+0x4c RCString
+  0x6f1f2670 | DATA_PURE | QuestSetRequired                 | (Hquest;B)V                | 写 CQuest+0x24 bit1(0x02)
+  0x6f1f26a0 | DATA_PURE | QuestSetTitle                    | (Hquest;S)V                | 0x6f1fba20(含 TRIGSTR)→写 CQuest+0x34 RCString
+
+  归档汇总: total=75 (DATA_PURE=31, DATA_UI=41, UI_ONLY=3)
+
+## 自检结果: 142/142 PASS (FAIL=0)

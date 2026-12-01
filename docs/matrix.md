@@ -296,7 +296,7 @@ MM 实装面）；BN 对话框族（E-0118/E-0199，P3）。
 | 技能/能力（非攻击：施加／移除／等级／施法事件取值） | native 族 32｜2｜30；CAbility('abil',vt=0x6f9957ec)/CAbilitySpell('AAsp',vt=0x6f997dbc)/CAbilitySimpleSpell('AAsm',vt=0x6f9981b4)、AbilityData.slk 799行 stride-0x68、7级前置门/5阶段状态机/0.01f冷却重置/10施法事件与GetSpell* | E-0211／E-0253 §3／E-0257／E-0309／E-0310 | 部分证据（开发列=未开发；首批契约 S1–S6 就绪） | Q1–Q5 通用框架静态＋uc_emu32 真字节已闭（e0310.md，含 IncUnitAbilityLevel max+1 实证）；未决 U-S1/S2/S4（超距追击子订单、引导波次、300+ 派生技能 vt+0x394 效果体） |
 | 昼夜/天空 | native 族 5｜1｜4：SetDayNightModels／SetSkyModel／SuspendTimeOfDay／SetTimeOfDayScale／GetTimeOfDayScale | E-0211 | 待取证 | 本版 common.j 无 GetTimeOfDay／SetTimeOfDay（声明全集机械核对）；时间推进与天空模型装载链无证据 |
 | 天气／闪电／特效 native 族 | native 族 18｜1｜17；如 `AddSpecialEffect*`／`AddLightning*`／AddWeatherEffect | E-0211；邻接 E-0257 增补五（效果装配族） | 待取证 | 效果对象生命周期与呈现无专项证据 |
-| 任务／排行榜／多面板 | native 族 75｜0｜75 | E-0211；UI 帧族邻接 E-0209 | 待取证 | 全链（数据对象／帧创建／刷新） |
+| 任务／排行榜／多面板 | native 族 75｜0｜75；CQuest(0x58B)/CQuestItem(0x34B)/CQuestManager(0x3cB)、CLeaderboardWar3(0x44B)/CLeaderboard(0x198B)/6 比较器 qsort(Storm#508 strncmp)、CMultiboardWar3(0x50B)/CMultiboard(0x1bcB)/扩缩容实证＋E-0209 0x1a0387-89 闭合 | E-0084／E-0209／E-0211／E-0311 | 契约闭合（开发列=未开发；首批契约 Q1–Q6 就绪） | 75 native 全归档（DATA_PURE 31 / DATA_UI 41 / UI_ONLY 3）静态＋uc_emu32 真字节全闭（e0311.md）；未决 U-Q1..U-Q5（CQuestManager+0x34 写方／CMultiboardWar3+0x30·34／HUD 帧渲染细节／0x1a0389 定时发包源／qsort 相等键置换） |
 | 图像（CreateImage 族） | native 族 10｜0｜10 | E-0211 | 待取证 | 全链 |
 | 游戏缓存／同步存储／哈希表 | native 族 45｜0｜45；如 InitHashtable／StoreInteger／GetStoredInteger／`SyncStored*` | E-0211 | 待取证 | 全链；SyncStored 族=联机同步面（与第 4 节交叉） |
 | 存档句柄序列化（Save/Load*Handle） | native 族 77｜0｜77 | E-0211；邻接 E-0080／E-0092／E-0119（存档会话格式） | 待取证 | 各句柄类型的存档体读写及其与 E-0080 格式的对接 |
