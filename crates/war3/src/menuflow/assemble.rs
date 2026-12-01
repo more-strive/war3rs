@@ -561,6 +561,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         );
         disabled
     };
+    // 提前装配 war3skins.txt 解析器（E-0306 事实㉔：15 屏构建期 Backdrop 的 DecorateFileNames
+    // 皮肤键解析与音频编排同源复用，消除屏 7 CampaignDifficultyBackdrop 两贴图 TEXTURE-LOADING-MISS）。
+    let resolver = open_patch_resolver(Path::new(opened.root.base()));
     // 逐屏闭合审计（screen, events_registered, name_missed, textures_ok, textures_missing）。
     let mut audit: Vec<(u8, usize, usize, usize, usize)> = Vec::new();
     for &i in screenmgr::SUPPORTED_SCREENS.iter() {
@@ -622,6 +625,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             payload_cache: HashMap::new(),
             list: DrawList::default(),
         };
+        let skin_res: &dyn NameResolver = &resolver;
         let degraded = walk_and_load(
             &mut slot,
             &mut chain,
@@ -635,6 +639,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             None,
             None,
             menu_bn_gate,
+            Some(skin_res),
         );
         let tex_idx_max = slot.list.quads.iter().map(|q| q.texture).max();
         let textures = slot.list.textures.len();
@@ -690,13 +695,12 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
     }
 
     // 5. 音频编排（E-0029 描述符×E-0129 编排；后端=null/recording——真设备
-    //    输出归 TR-HARNESS）。
+    //    输出归 TR-HARNESS；resolver 已在 15 屏构建前同源打开）。
     let backend = if cfg.audio_recording {
         AudioBackendBox::Recording(crate::audio::RecordingBackend::new())
     } else {
         AudioBackendBox::Null(NullBackend)
     };
-    let resolver = open_patch_resolver(Path::new(opened.root.base()));
     let director = AudioDirector {
         backend,
         resolver,
@@ -873,8 +877,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                     textures,
                     skeleton,
                     vertex_nodes,
-                    // E-0306 M9：逐序列胶合 id 集表（序列请求匹配输入）。
+                    // E-0306 M9/M12：逐序列胶合 id 集表＋运行时元数据（序列请求匹配与选序输入）。
                     seq_id_sets: super::cornerseq::sequence_id_sets(model),
+                    seq_meta: crate::glue::seqreq::MediaSeqMeta::from_model(model),
                 });
         } else {
             println!(
@@ -897,6 +902,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         &menu.gamedir,
     );
     if menu.logo.is_some() {
+        let skin_res: &dyn NameResolver = &menu.director.resolver;
         if let Some(slot) = menu.slots[2].as_mut() {
             super::runtime::walk_and_load(
                 slot,
@@ -911,6 +917,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                 None,
                 None,
                 menu.bn_buttons_disabled,
+                Some(skin_res),
             );
         }
     }

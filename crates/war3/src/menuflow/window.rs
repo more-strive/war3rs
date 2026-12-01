@@ -296,11 +296,9 @@ struct MenuApp {
     /// 「Background→角层模型带→帧树」的消费端；与 menu.corner_models
     /// 同序对位）。
     corner3d: Vec<(crate::glue::spritelayers::GlueSpriteLayerId, Model3dState)>,
-    /// 角层按屏序列运行态带（E-0306 增补节 M9 消费刀：装载请求 {2} 旗 0＋
-    /// 屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队头播完推进；
-    /// 与 corner_models/corner3d 同序对位，渲染态重建不重置——序列面独立
-    /// 于 surface 生命周期）。
-    corner_seq: Vec<crate::menuflow::cornerseq::CornerLayerSeq>,
+    /// 全非联机 8 屏三层角层序列编排器（E-0306 增补二 M12 消费刀：装载请求 {2} 旗 0＋
+    /// 8 非联机核心屏入场/子面板/退场＋三层显隐＋接续门；渲染态重建不重置——序列面独立于 surface 生命周期）。
+    corner_orch: Option<crate::menuflow::cornerseq::CornerSeqOrchestrator>,
     adapter_label: String,
 }
 
@@ -315,16 +313,14 @@ impl MenuApp {
                 f64::from(HOST_W),
                 f64::from(HOST_H),
             ));
-        let corner_seq = menu
-            .corner_models
-            .iter()
-            .map(|cm| {
-                crate::menuflow::cornerseq::CornerLayerSeq::new(
-                    cm.layer.base_name(),
-                    cm.seq_id_sets.clone(),
-                )
-            })
-            .collect();
+        let corner_orch = if menu.corner_models.len() >= 2 {
+            Some(crate::menuflow::cornerseq::CornerSeqOrchestrator::new(
+                menu.corner_models[0].seq_meta.clone(),
+                menu.corner_models[1].seq_meta.clone(),
+            ))
+        } else {
+            None
+        };
         MenuApp {
             menu,
             gfx: None,
@@ -351,7 +347,7 @@ impl MenuApp {
             blit_premult: None,
             model3d: None,
             corner3d: Vec::new(),
-            corner_seq,
+            corner_orch,
             adapter_label: "none".to_string(),
         }
     }
@@ -547,46 +543,54 @@ impl MenuApp {
                 ));
             }
             // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
-            if let Some(st) = &mut self.model3d {
-                // 动画时刻（E-0302 时钟契约）：序列钟推进一帧——`(帧内时间,
-                // 区间起点＋帧内时间)`；首帧 dt=0，`--time-offset`=序列钟初相。
-                // 相机键轨与骨架轨吃同一绝对轴时刻，采样时刻恒在 SEQS[0] 内
-                // （菜单态恒 Stand，E-0302 事实④）；骨架轨经 E-0302 第 57 轮采样核
-                // （逐序列键范围＋全局序列累加钟，同帧 delta 同步推进）；相机键轨沿旧整轨
-                // 采样——引擎运行期采样路见 E-0302 第 59 轮事实㉒（`FUN_6f77d460` 是 TXAN
-                // 旋转轨采样体、非相机轨；带渲染路逐相机体 `FUN_6f77cdd0` 体级未对拍＝第 62 轮
-                // 未决 13），Stand 内现行承载与引擎逐时刻等价（同档 K 节语料对合）；无 SEQS
-                // 的模型走旧裸时间承载。
-                let (t, t_abs) = st.advance_anim(now_ms, self.time_offset_ms as f32);
-                // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
-                // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
-                // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
-                // E-0295⑦ 勘正注记：原版背景相机支（FUN_6f76f9b0）=
-                // FUN_6f190160→FUN_6f190210 相机透视装配——**背景投影=透视
-                // ×相机基**；「背景正交×相机复合」候选就此撤回。**w46 消费
-                // 刀**：fov 修正式已接线（set_camera→bg_camera_mvp_e0295——
-                // 公式面 E-0297⑤+fov 单位域 E-0297⑱ 双闭；旧注「未决③」
-                // 随 w42 收口作废）。
-                if let Some(cam_node) = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
-                {
-                    let (cam, _face) =
-                        crate::render::SceneCamera::animated_from(cam_node, t_abs as f32);
-                    st.renderer.set_camera(&cam);
-                    // 看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：引擎每帧取同一相机对象的
-                    // 轨 #7／#8 之差（模型根空间）；产品以本帧相机对（eye／at）交入，`c＝normalize(at−eye)`。
-                    st.renderer
-                        .set_facing(crate::render::anima::Facing::camera(cam.eye, cam.at));
-                    bg_cam_diag = Some((t as f32, cam.eye, cam.at, cam.fov, cam.near, cam.far));
-                } else {
-                    // 无 CAMS 的背景模型：缺省参考向量 (0,0,−1)（第 62 轮事实㉘）。
-                    st.renderer
-                        .set_facing(crate::render::anima::Facing::no_camera());
+            let layer_vis = self
+                .corner_orch
+                .as_ref()
+                .map(|o| o.layer_visible())
+                .unwrap_or([true, true, true]);
+            if layer_vis[crate::menuflow::cornerseq::LAYER_BACKGROUND as usize] {
+                if let Some(st) = &mut self.model3d {
+                    // 动画时刻（E-0302 时钟契约）：序列钟推进一帧——`(帧内时间,
+                    // 区间起点＋帧内时间)`；首帧 dt=0，`--time-offset`=序列钟初相。
+                    // 相机键轨与骨架轨吃同一绝对轴时刻，采样时刻恒在 SEQS[0] 内
+                    // （菜单态恒 Stand，E-0302 事实④）；骨架轨经 E-0302 第 57 轮采样核
+                    // （逐序列键范围＋全局序列累加钟，同帧 delta 同步推进）；相机键轨沿旧整轨
+                    // 采样——引擎运行期采样路见 E-0302 第 59 轮事实㉒（`FUN_6f77d460` 是 TXAN
+                    // 旋转轨采样体、非相机轨；带渲染路逐相机体 `FUN_6f77cdd0` 体级未对拍＝第 62 轮
+                    // 未决 13），Stand 内现行承载与引擎逐时刻等价（同档 K 节语料对合）；无 SEQS
+                    // 的模型走旧裸时间承载。
+                    let (t, t_abs) = st.advance_anim(now_ms, self.time_offset_ms as f32);
+                    // 背景相机键轨逐帧采样（E-0276 相机面消费·w30 刀8：KCTR/
+                    // KTTR 经 [`SceneCamera::animated_from`]——MainMenu3d/
+                    // _exp 相机轨锚 lt1×13/14+lt3×32；零相机模型不进此面）。
+                    // E-0295⑦ 勘正注记：原版背景相机支（FUN_6f76f9b0）=
+                    // FUN_6f190160→FUN_6f190210 相机透视装配——**背景投影=透视
+                    // ×相机基**；「背景正交×相机复合」候选就此撤回。**w46 消费
+                    // 刀**：fov 修正式已接线（set_camera→bg_camera_mvp_e0295——
+                    // 公式面 E-0297⑤+fov 单位域 E-0297⑱ 双闭；旧注「未决③」
+                    // 随 w42 收口作废）。
+                    if let Some(cam_node) =
+                        self.menu.model_bg.as_ref().and_then(|m| m.cameras.first())
+                    {
+                        let (cam, _face) =
+                            crate::render::SceneCamera::animated_from(cam_node, t_abs as f32);
+                        st.renderer.set_camera(&cam);
+                        // 看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：引擎每帧取同一相机对象的
+                        // 轨 #7／#8 之差（模型根空间）；产品以本帧相机对（eye／at）交入，`c＝normalize(at−eye)`。
+                        st.renderer
+                            .set_facing(crate::render::anima::Facing::camera(cam.eye, cam.at));
+                        bg_cam_diag = Some((t as f32, cam.eye, cam.at, cam.fov, cam.near, cam.far));
+                    } else {
+                        // 无 CAMS 的背景模型：缺省参考向量 (0,0,−1)（第 62 轮事实㉘）。
+                        st.renderer
+                            .set_facing(crate::render::anima::Facing::no_camera());
+                    }
+                    st.render_animated(t);
+                    let dv = st
+                        .depth
+                        .create_view(&wgpu::TextureViewDescriptor::default());
+                    st.renderer.render(&mut encoder, &compose_view, &dv);
                 }
-                st.render_animated(t);
-                let dv = st
-                    .depth
-                    .create_view(&wgpu::TextureViewDescriptor::default());
-                st.renderer.render(&mut encoder, &compose_view, &dv);
             }
             // 角层模型带（E-0277 C 级绘制序第二段：Background→角层→帧树；
             // 深度共享面未证——每层独立 depth=工程承载注记，不冒充已证序）。
@@ -658,12 +662,17 @@ impl MenuApp {
                         view_formats: &[],
                     });
                     // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态；
-                    // 构造期活动序列＝按屏序列运行态的当前队头（E-0306 M9——
+                    // 构造期活动序列＝按屏序列编排器的当前队头（E-0306 M12——
                     // 装载请求 Stand 或既有队列态；重建不重置队列面）。
+                    let layer_id = if cm_index == 0 {
+                        crate::menuflow::cornerseq::LAYER_TOP_LEFT
+                    } else {
+                        crate::menuflow::cornerseq::LAYER_TOP_RIGHT
+                    };
                     let initial_seq = self
-                        .corner_seq
-                        .get(cm_index)
-                        .and_then(|s| s.current)
+                        .corner_orch
+                        .as_ref()
+                        .and_then(|o| o.current_seq(layer_id))
                         .unwrap_or(0);
                     self.corner3d.push((
                         cm.layer,
@@ -680,19 +689,55 @@ impl MenuApp {
                     ));
                 }
             }
+            // 全非联机 8 屏角层序列每帧同步（E-0306 增补二 M12 消费刀）：
+            // ① 8 屏入场/离开 Campaign 升角层；② Options Tab / MainMenu RealmSel 子面板沿；
+            // ③ 队头播完接续推进与 CGlueMgr 接续门检查。
+            let corner_actions = if let Some(orch) = self.corner_orch.as_mut() {
+                let ended = [
+                    self.corner3d
+                        .first()
+                        .and_then(|(_, st)| st.clock.as_ref().map(|c| c.ended()))
+                        .unwrap_or(false),
+                    self.corner3d
+                        .get(1)
+                        .and_then(|(_, st)| st.clock.as_ref().map(|c| c.ended()))
+                        .unwrap_or(false),
+                ];
+                let options_tab = self.menu.rt.tab_seq.selected_tab;
+                let realm_visible =
+                    !crate::glue::evtrt::realmselect::is_hidden(&self.menu.rt.mgr.arena)
+                        .unwrap_or(true);
+                let (actions, _fired) = orch.frame_sync_window(
+                    &mut self.menu.rt.mgr,
+                    options_tab,
+                    realm_visible,
+                    ended,
+                );
+                actions
+            } else {
+                [
+                    crate::menuflow::cornerseq::FrameAction::Keep,
+                    crate::menuflow::cornerseq::FrameAction::Keep,
+                ]
+            };
+            let layer_vis = self
+                .corner_orch
+                .as_ref()
+                .map(|o| o.layer_visible())
+                .unwrap_or([true, true, true]);
             for (cm_index, (_, st)) in self.corner3d.iter_mut().enumerate() {
-                // 角层按屏序列推进（E-0306 增补节 M9 消费刀）：①屏 2 进场沿上
-                // 两连发（替换 Birth→入队 Stand）；②队头播完（非循环命界）推进
-                // ——MainMenu Birth→Stand 接续，队列空＝钳尾保持。切换即重置
-                // 序列钟与蒙皮姿态（模型置序承载形）。其余屏不发屏词请求
-                // （事实⑱ 90 站表铺底，逐屏消费归后续窗）。
-                let action = {
-                    let seq_rt = &mut self.corner_seq[cm_index];
-                    let head_ended = st.clock.as_ref().map(|c| c.ended()).unwrap_or(false);
-                    seq_rt.frame_step(self.menu.rt.mgr.current, head_ended)
-                };
-                if let crate::menuflow::cornerseq::FrameAction::Switch(next) = action {
+                if let Some(crate::menuflow::cornerseq::FrameAction::Switch(next)) =
+                    corner_actions.get(cm_index).copied()
+                {
                     st.switch_sequence(next, i64::from(now_ms));
+                }
+                let vis_slot = if cm_index == 0 {
+                    crate::menuflow::cornerseq::LAYER_TOP_LEFT as usize
+                } else {
+                    crate::menuflow::cornerseq::LAYER_TOP_RIGHT as usize
+                };
+                if !layer_vis[vis_slot] {
+                    continue;
                 }
                 // 动画时刻（E-0302）：各角层模型实例各持序列钟，与背景共用本帧帧钟。
                 // 看板参考向量：角层模型无 CAMS ⇒ 构造缺省 (0,0,−1)（第 62 轮事实㉘；语料角层无位组／

@@ -165,9 +165,10 @@ pub struct CornerModelAssembly {
     pub skeleton: Option<crate::render::Skeleton>,
     /// 顶点节点映射（E-0260 ② 消费面）。
     pub vertex_nodes: crate::render::anima::VertexNodeMap,
-    /// 逐媒体序列的胶合词表 id 集（E-0306 增补节 M9 消费刀：序列请求匹配的
-    /// 模型侧输入——分词查找 D4；词表外词=None＝不可经请求选中）。
+    /// 逐媒体序列的胶合词表 id 集（E-0306 增补节 M9 消费刀；按事实⑲ B1 升序排序）。
     pub seq_id_sets: Vec<Option<Vec<u32>>>,
+    /// 逐媒体序列运行时元数据（E-0306 增补二 M12：ids/weight/duration/non_looping）。
+    pub seq_meta: Vec<crate::glue::seqreq::MediaSeqMeta>,
 }
 
 /// MainMenu Logo 精灵装配（E-0124 MainMenu.fdf L12 SPRITE "WarCraftIIILogo"
@@ -816,6 +817,7 @@ impl MenuRuntime {
                 chain,
                 gamedir,
                 rt,
+                director,
                 font,
                 host,
                 dialog_tree,
@@ -828,6 +830,7 @@ impl MenuRuntime {
                 fps_text,
                 ..
             } = self;
+            let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
                 if let Some(slot) = slots.get_mut(cur as usize) {
                     if let Some(slot) = slot.as_mut() {
@@ -844,6 +847,7 @@ impl MenuRuntime {
                             hover_frame.filter(|(hs, _)| *hs == cur).map(|(_, hf)| hf),
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                             *bn_buttons_disabled,
+                            Some(skin_resolver),
                         );
                         // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单
                         // **默认左下角**显示 FPS——版本帧〔E-0166④〕同机制代码
@@ -853,12 +857,9 @@ impl MenuRuntime {
                         #[cfg(feature = "fontraster")]
                         if let (Some(f), Some(text)) = (font.as_ref(), fps_text.as_deref()) {
                             let page_base = slot.list.textures.len() as u32;
-                            let mut provider = crate::render::AtlasGlyphProvider::new(
-                                f.cache,
-                                f.atlas,
-                                page_base,
-                            )
-                            .with_font_file(f.file);
+                            let mut provider =
+                                crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+                                    .with_font_file(f.file);
                             if let Some(cjk) = f.cjk_cache {
                                 provider = provider.with_cjk_cache(cjk);
                             }
@@ -900,7 +901,14 @@ impl MenuRuntime {
             }
             if dialog_visible {
                 if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
-                    let dlg = walk_screen_pub(&rt.mgr.arena, tree, root, *host, UI_SCALE);
+                    let dlg = walk_screen_pub(
+                        &rt.mgr.arena,
+                        tree,
+                        root,
+                        *host,
+                        UI_SCALE,
+                        Some(skin_resolver),
+                    );
                     load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
                     frame.append(&dlg, dialog_cache);
                 }
@@ -969,6 +977,7 @@ impl MenuRuntime {
 /// 单屏重走+纹理装载（`walk_screen`→缓存补缺→TEXT 出字〔fontraster 门内〕
 /// →`slot.list` 落定）。`verbose`=装配期行（TEXTURE/TEXT-EMIT）；刷新期
 /// 静默。返回本轮**降级**纹理数（载荷对位账）。
+#[allow(clippy::too_many_arguments)]
 pub(super) fn walk_and_load(
     slot: &mut ScreenVisual,
     chain: &mut ArchiveChain,
@@ -982,6 +991,7 @@ pub(super) fn walk_and_load(
     hover: Option<crate::fdf::cframe::FrameId>,
     pressed: Option<crate::fdf::cframe::FrameId>,
     bn_buttons_disabled: bool,
+    skin_resolver: Option<&dyn crate::audio::NameResolver>,
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
@@ -995,7 +1005,15 @@ pub(super) fn walk_and_load(
     } else {
         Vec::new()
     };
-    let mut list = walk_screen_with_state_pub(arena, tree, root, host, UI_SCALE, &disabled_frames);
+    let mut list = walk_screen_with_state_pub(
+        arena,
+        tree,
+        root,
+        host,
+        UI_SCALE,
+        &disabled_frames,
+        skin_resolver,
+    );
     if verbose && !disabled_frames.is_empty() {
         println!(
             "BN-DISABLED-VIS frames={} (E-0209② 四态背板禁用面换绑+E-0275⑤ 文字灰化)",
@@ -1187,19 +1205,20 @@ pub(super) fn walk_and_load(
     degraded
 }
 
-/// `walk_screen` 门面（闭包=BackdropBackground 解析，menu_preview/game_client
-/// 同源）。
+/// `walk_screen` 门面（闭包=BackdropBackground 解析＋`DecorateFileNames` 皮肤键展开，
+/// menu_preview/game_client 同源）。
 pub(super) fn walk_screen_pub(
     arena: &FrameArena,
     tree: &FrameTree,
     root: FrameId,
     host: LayoutRect,
     scale: f32,
+    skin_resolver: Option<&dyn crate::audio::NameResolver>,
 ) -> DrawList {
-    walk_screen_with_state_pub(arena, tree, root, host, scale, &[])
+    walk_screen_with_state_pub(arena, tree, root, host, scale, &[], skin_resolver)
 }
 
-/// [`walk_screen_pub`] 带控件禁用态（E-0209② 四态背板消费面）。
+/// [`walk_screen_pub`] 带控件禁用态＋皮肤键解析（E-0209② 四态背板＋E-0306 事实㉔ `DecorateFileNames`）。
 pub(super) fn walk_screen_with_state_pub(
     arena: &FrameArena,
     tree: &FrameTree,
@@ -1207,8 +1226,11 @@ pub(super) fn walk_screen_with_state_pub(
     host: LayoutRect,
     scale: f32,
     disabled: &[FrameId],
+    skin_resolver: Option<&dyn crate::audio::NameResolver>,
 ) -> DrawList {
-    crate::render::walk_screen_with_state(
+    let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
+    let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
+    crate::render::frameui::walk_screen_with_state_and_skin(
         arena,
         tree,
         root,
@@ -1216,6 +1238,7 @@ pub(super) fn walk_screen_with_state_pub(
         scale,
         |n| backdrop_background(n).map(str::to_owned),
         disabled,
+        skin_cb,
     )
 }
 

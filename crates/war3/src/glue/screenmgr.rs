@@ -219,6 +219,49 @@ pub struct PopupRequest {
 }
 
 // ─────────────────────────
+// 序列接续门（E-0306 事实⑯㉒：`CGlueMgr` `+0x19c/+0x1a0/+0x1a4`）
+// ─────────────────────────
+
+/// `CGlueMgr` 无屏哨兵枚举号（`0x11`；`FUN_6f2a78c0`/`FUN_6f2e6520`/`FUN_6f2ee6b0`）。
+pub const NO_SCREEN_SENTINEL: u8 = 0x11;
+
+/// `CGlueMgr` 动画接续门状态（E-0306 事实⑯㉒：`+0x19c` 接续屏对象、`+0x1a0` 屏号、`+0x1a4` 附加 tag）。
+///
+/// - 登记：`FUN_6f2e9660` 写 `cont_obj = current_screen_obj`、`screen_id = current`、`tag`；
+/// - 门判：`FUN_6f2aebe0` 判 `cont_obj != None && cont_obj == current_screen_obj && screen_id != 0x11 && Some(screen_id) == current`：
+///   - 通过：清 `cont_obj = None`、`tag = 0`（`screen_id` 触发支不写，事实⑯），返回 `Some((screen_id, tag))`；
+///   - 否：不触发，三字段清为 `{None, 0x11, 0}`；
+/// - 复位：`CGlueMgr::ctor`（`6f2a78c0`）、`SetScreen`（`6f2e6520`）、退胶合清屏（`6f2ee6b0`）立即清为 `{None, 0x11, 0}`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SequenceContinuation {
+    /// `+0x19c`：登记接续时的活动屏对象代号（与 `GlueMgr::current_screen_obj` 对标）。
+    pub cont_obj: Option<u64>,
+    /// `+0x1a0`：登记接续时的活动屏号（空＝`0x11`）。
+    pub screen_id: u8,
+    /// `+0x1a4`：播完后向屏槽 3 投递的 `case == tag`。
+    pub tag: u32,
+}
+
+impl Default for SequenceContinuation {
+    fn default() -> Self {
+        Self {
+            cont_obj: None,
+            screen_id: NO_SCREEN_SENTINEL,
+            tag: 0,
+        }
+    }
+}
+
+impl SequenceContinuation {
+    /// 复位为 `{0, 0x11, 0}`（`CGlueMgr::ctor`/`SetScreen`/`FUN_6f2ee6b0` 同式）。
+    pub fn reset(&mut self) {
+        self.cont_obj = None;
+        self.screen_id = NO_SCREEN_SENTINEL;
+        self.tag = 0;
+    }
+}
+
+// ─────────────────────────
 // GlueMgr 单例模型
 // ─────────────────────────
 
@@ -229,8 +272,15 @@ pub struct GlueMgr {
     pub ready: bool,
     /// 构建器槽（this+0x100；None=空 → 惰性解析）。
     pub builder_slot: Option<u8>,
-    /// 当前屏（None=NO_SCREEN 0x11 态）。
+    /// 当前屏（None=NO_SCREEN 0x11 态；原版 `+0x180`）。
     pub current: Option<u8>,
+    /// 当前活动屏对象身份代号（原版 `+0x184`；`SetScreen` 每次建新屏分配单调新值，
+    /// 卸旧与退胶合清屏置 `None`——保证切走再回同屏号时旧接续回调无法误通过，E-0306 事实㉒）。
+    pub current_screen_obj: Option<u64>,
+    /// 下一个分配的屏对象身份代号。
+    next_screen_obj: u64,
+    /// 序列动画接续门三字段（原版 `+0x19c/+0x1a0/+0x1a4`，E-0306 事实⑯㉒）。
+    pub seq_continuation: SequenceContinuation,
     /// SUSPEND 旗标位0。
     pub suspend: bool,
     /// 全局切屏请求（DAT_6fb69028）。
@@ -436,6 +486,8 @@ impl GlueMgr {
             .push(ScreenEvent::Ext(ExtEvent::SetScreenLeaveFlag));
         // ② 旧屏对象在场（mgr+0x184≠0）：三域清→卸载→对象清→枚举哨兵。
         if self.current.is_some() {
+            self.seq_continuation.reset();
+            self.current_screen_obj = None;
             self.log
                 .push(ScreenEvent::Ext(ExtEvent::OrchestrationFieldsCleared));
             if let Some(cur) = self.current.take() {
@@ -464,10 +516,54 @@ impl GlueMgr {
             return Err(BuildError::UnimplementedScreen(target));
         }
         // ⑥ +0x184=对象 + 当前屏写。
+        self.next_screen_obj = self.next_screen_obj.wrapping_add(1).max(1);
+        self.current_screen_obj = Some(self.next_screen_obj);
         self.current = Some(target);
         self.log
             .push(ScreenEvent::CurrentScreenSet { index: target });
         Ok(())
+    }
+
+    /// 退胶合清屏（E-0306 事实㉒ `FUN_6f2ee6b0`：清 `{+0x180,+0x184,+0x19c,+0x1a0,+0x1a4}`）。
+    pub fn clear_glue_screen(&mut self) {
+        self.current = None;
+        self.current_screen_obj = None;
+        self.seq_continuation.reset();
+        self.log.push(ScreenEvent::CurrentScreenCleared);
+    }
+
+    /// 登记角层序列接续（E-0306 事实⑯㉒ `FUN_6f2e9660`：`+0x19c=cont/+0x1a0=[+0x180]/+0x1a4=tag`）。
+    ///
+    /// 当前无活动屏对象时返回 `None` 不登记。
+    pub fn arm_sequence_continuation(&mut self, tag: u32) -> Option<u64> {
+        let obj = self.current_screen_obj?;
+        let screen_id = self.current.unwrap_or(NO_SCREEN_SENTINEL);
+        self.seq_continuation = SequenceContinuation {
+            cont_obj: Some(obj),
+            screen_id,
+            tag,
+        };
+        Some(obj)
+    }
+
+    /// 执行接续回调门判（E-0306 事实⑯㉒ `FUN_6f2aebe0`）：
+    /// 门＝`[+0x19c] != 0 ∧ == [+0x184] ∧ [+0x1a0] != 0x11 ∧ == [+0x180]`。
+    /// 通过则清 `cont_obj/tag`（`screen_id` 触发支不写）并返回 `Some((screen_id, tag))`；
+    /// 否则不触发并将三字段全清为 `{None, 0x11, 0}`。
+    pub fn fire_sequence_continuation(&mut self) -> Option<(u8, u32)> {
+        let cont = self.seq_continuation;
+        let pass = cont.cont_obj.is_some()
+            && cont.cont_obj == self.current_screen_obj
+            && cont.screen_id != NO_SCREEN_SENTINEL
+            && self.current == Some(cont.screen_id);
+        if pass {
+            self.seq_continuation.cont_obj = None;
+            self.seq_continuation.tag = 0;
+            Some((cont.screen_id, cont.tag))
+        } else {
+            self.seq_continuation.reset();
+            None
+        }
     }
 
     /// SetScreen 到已构建屏（无辅助参形；E-0063 调用点 `xor edx,edx` 形）。

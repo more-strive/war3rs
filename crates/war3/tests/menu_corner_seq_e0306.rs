@@ -8,7 +8,8 @@
 mod common;
 
 use war3::glue::seqreq::{
-    match_sequences, sequence_id_set, SeqMatch, SequenceQueue, GLUE_WORD_TABLE,
+    match_candidates, sequence_id_set, MediaSeqMeta, QueueEndOutcome, SequenceQueue, SpriteRng,
+    GLUE_WORD_TABLE, RECORD_FLAG_COMPLETED_HOLD,
 };
 use war3::menuflow::cornerseq::{sequence_id_sets, CornerLayerSeq, FrameAction, MM_SCREEN};
 use war3::model::MdlxModel;
@@ -71,13 +72,14 @@ fn glue_word_table_is_e0306_fact3() {
     }
 }
 
-/// T2 分词查找＝摘要 D4 表＋大小写不敏感（D5）＋词表外词 None。
+/// T2 分词查找＝摘要 D4 表＋大小写不敏感（D5）＋事实⑲ B1 勘正 F1（无符号 32 位升序排序，首遇词表外词止环保留前缀）。
 #[test]
 fn sequence_id_set_matches_d4_table() {
+    // 依据事实⑲ B1 勘正 F1（FUN_6f1a1f70 无符号升序排序）：原 M9 旧锚 [6,0]/[6,2]/[6,1] 改定为 [0,6]/[2,6]/[1,6]。
     let cases = [
-        ("MainMenu Birth", &[6u32, 0u32][..]),
-        ("MainMenu Stand", &[6, 2][..]),
-        ("MainMenu Death", &[6, 1][..]),
+        ("MainMenu Birth", &[0u32, 6u32][..]),
+        ("MainMenu Stand", &[2, 6][..]),
+        ("MainMenu Death", &[1, 6][..]),
         ("Stand Alternate", &[2, 4][..]),
         ("Death", &[1][..]),
         ("Birth", &[0][..]),
@@ -87,7 +89,11 @@ fn sequence_id_set_matches_d4_table() {
         ("Found", &[5][..]),
     ];
     for (name, ids) in cases {
-        assert_eq!(sequence_id_set(name).as_deref(), Some(ids), "D4: {name:?}");
+        assert_eq!(
+            sequence_id_set(name).as_deref(),
+            Some(ids),
+            "D4+F1: {name:?}"
+        );
     }
     // 大小写两形同值（D5：Storm#590/#509 大小写不敏感）。
     assert_eq!(
@@ -96,14 +102,14 @@ fn sequence_id_set_matches_d4_table() {
     );
     assert_eq!(
         sequence_id_set("MAINMENU BIRTH").as_deref(),
-        Some(&[6u32, 0u32][..])
+        Some(&[0u32, 6u32][..])
     );
-    // 词表外词 ⇒ 不可解析（该序列不可经请求选中）。
+    // 首词即为词表外词 ⇒ 前缀空返 None；中间遇词表外词保留已解前缀（事实⑲ B1）。
     assert_eq!(sequence_id_set("MultiplayerSubmenu Birth"), None);
     assert_eq!(sequence_id_set(""), None);
 }
 
-/// T3 请求匹配（事实⑭：候选＝id 集⊆请求集；F3 {2,4} 双命中）。
+/// T3 请求匹配（依据事实⑲⑳勘定：有序优先位图 `(mask,-extra)` 最大化＋主词必中＋同非高位词表过滤；移除 `SeqMatch::Ambiguous`）。
 #[test]
 fn request_matching_subset_rule() {
     let Some(model) = load("War3Patch.mpq", RIGHT) else {
@@ -111,70 +117,70 @@ fn request_matching_subset_rule() {
     };
     let id_sets = sequence_id_sets(&model);
     assert_eq!(id_sets.len(), 62);
-    // F1：语料 id 集（查找命中序无关——按集合比较）。
+    // 依据事实⑲ B1 勘正 F1：媒体记录 ids 为无符号升序排序（原 M9 旧锚 [6,0]/[6,2] 更新为 [0,6]/[2,6]）。
     assert_eq!(id_sets[0].as_deref(), Some(&[1u32][..]), "Death");
     assert_eq!(
         id_sets[4].as_deref(),
-        Some(&[6u32, 0u32][..]),
+        Some(&[0u32, 6u32][..]),
         "MainMenu Birth"
     );
     assert_eq!(
         id_sets[5].as_deref(),
-        Some(&[6u32, 2u32][..]),
+        Some(&[2u32, 6u32][..]),
         "MainMenu Stand"
     );
-    // F2/F3 打印读数：{6,0} 唯命中 MainMenu Birth（环记录命中列表 [4]——纯子集
-    // 会同时命中裸 Birth，被该读数证伪 ⇒ 候选取最大基数）；{2} 唯命中 Stand
-    // （Stand Alternate 差 alternate 落选）；{2,4} 唯命中基数 2 的 Stand
-    // Alternate（0.334 s＝F3 读数）；{1} 唯命中 Death（MainMenu Death 多 6）。
-    assert_eq!(match_sequences(&id_sets, &[6, 0]), SeqMatch::Unique(4));
-    assert_eq!(match_sequences(&id_sets, &[6, 2]), SeqMatch::Unique(5));
-    assert_eq!(match_sequences(&id_sets, &[2]), SeqMatch::Unique(3));
-    assert_eq!(match_sequences(&id_sets, &[2, 4]), SeqMatch::Unique(1));
-    assert_eq!(match_sequences(&id_sets, &[1]), SeqMatch::Unique(0));
-    assert_eq!(match_sequences(&id_sets, &[0]), SeqMatch::Unique(2));
-    // 同基数并列＝Ambiguous（选序体权重抽取未逐）：{24,0,2} 命中
-    // RealmSelection Birth[24,0] 与 RealmSelection Stand[24,2]（各基数 2）。
-    assert_eq!(
-        match_sequences(&id_sets, &[24, 0, 2]),
-        SeqMatch::Ambiguous(vec![7, 8])
-    );
-    // 零匹配形（E-0304 事实㊴ 执行读数的机制面）。
-    assert_eq!(match_sequences(&id_sets, &[0x19]), SeqMatch::NoMatch);
+    // 事实⑲ B2/E6 真字节读数：六请求全部单命中（含 {2,4}→[1]）。
+    assert_eq!(match_candidates(&id_sets, &[6, 0], false), [4]);
+    assert_eq!(match_candidates(&id_sets, &[6, 2], false), [5]);
+    assert_eq!(match_candidates(&id_sets, &[2], false), [3]);
+    assert_eq!(match_candidates(&id_sets, &[2, 4], false), [1]);
+    assert_eq!(match_candidates(&id_sets, &[1], false), [0]);
+    assert_eq!(match_candidates(&id_sets, &[0], false), [2]);
+    // 依据事实⑲（请求序优先位图）：旧 M9 锚 `{24,0,2} => Ambiguous([7,8])` 已被推翻——
+    // 请求序 [24, 0, 2] 中 0 的位权 (1<<1) 高于 2 (1<<0)，故单命中 [7] RealmSelection Birth（mask=0b110 > 0b101）。
+    assert_eq!(match_candidates(&id_sets, &[24, 0, 2], false), [7]);
+    // 依据事实⑲（超集/前缀回退）：旧 M9 锚 `[0x19] => NoMatch` 已被推翻——
+    // 请求 [0x19] 对 [15,16,17] 均命中主词 0x19(mask=1, extra=1)，经 FUN_6f1818b0 以首项 [15](0,25) 剔除异词 [16]/[17]，单命中 [15]。
+    assert_eq!(match_candidates(&id_sets, &[0x19], false), [15]);
+    // 精确门 (exact=true) 下单独 [0x19] 无零 extra 精确项 ⇒ 零匹配；主词必中门下未知词 999 ⇒ 零匹配。
+    assert!(match_candidates(&id_sets, &[0x19], true).is_empty());
+    assert!(match_candidates(&id_sets, &[999], false).is_empty());
 }
 
-/// T4 队列语义（F2 旗 0 替换／旗 1 入队；F5 播完推进与钳尾保持；记录 +4＝请求首 id）。
+/// T4 队列语义（F2 旗 0 替换／旗 1 入队；事实㉑ D2 非循环 `0x1000000` 滞留标；记录 +4＝请求首 id）。
 #[test]
 fn queue_replace_enqueue_and_pop() {
     let Some(model) = load("War3Patch.mpq", RIGHT) else {
         return;
     };
-    let id_sets = sequence_id_sets(&model);
+    let meta = MediaSeqMeta::from_model(&model);
+    let mut rng = SpriteRng::default();
     let mut q = SequenceQueue::new();
     // 旗 1 首发（对照 F2 读数形：入队直接成立）。
-    q.submit(&[6, 2], 1, &id_sets);
+    q.submit(&[6, 2], 1, &meta, &mut rng);
     assert_eq!(q.depth(), 1);
-    assert_eq!(q.head(), Some(5));
+    assert_eq!(q.resolve_active(&meta, &mut rng), Some(5));
     assert_eq!(q.records()[0].first_id, 6, "环记录 +4＝请求首 id");
-    assert_eq!(q.records()[0].media_seq, 5, "命中列表＝媒体序列号");
+    assert_eq!(q.records()[0].candidates, [5], "命中列表＝媒体序列号");
     // 旗 0 替换：栈深→1、队头=MainMenu Birth（F2 进场）。
-    q.submit(&[6, 0], 0, &id_sets);
+    q.submit(&[6, 0], 0, &meta, &mut rng);
     assert_eq!(q.depth(), 1);
-    assert_eq!(q.head(), Some(4));
+    assert_eq!(q.resolve_active(&meta, &mut rng), Some(4));
     // 旗 1 入队：栈深 2、队＝[Birth, Stand]（F2）。
-    q.submit(&[6, 2], 1, &id_sets);
+    q.submit(&[6, 2], 1, &meta, &mut rng);
     assert_eq!(q.depth(), 2);
     assert_eq!(q.head(), Some(4));
-    assert_eq!(q.records()[1].media_seq, 5);
-    // 队头播完：推进到 Stand（F5 队尾推进体）。
-    assert_eq!(q.pop_finished(), Some(5));
-    assert_eq!(q.head(), Some(5));
+    assert_eq!(q.records()[1].candidates, [5]);
+    // 队头播完：推进到 Stand（F5/D2 队尾推进体）。
+    assert_eq!(q.on_sequence_ended(&meta), QueueEndOutcome::Advanced);
+    assert_eq!(q.resolve_active(&meta, &mut rng), Some(5));
     assert_eq!(q.depth(), 1);
-    // 钳尾保持（事实⑮）：队列深 1 时播完不再推进。
-    assert_eq!(q.pop_finished(), None);
+    // 钳尾保持（事实㉑ D2）：非循环 depth<=1 播完不弹空，置 0x1000000 滞留标保持当前序列。
+    assert_eq!(q.on_sequence_ended(&meta), QueueEndOutcome::CompletedHold);
     assert_eq!(q.head(), Some(5));
+    assert_ne!(q.records()[0].flags & RECORD_FLAG_COMPLETED_HOLD, 0);
     // 零匹配：队列不变（E-0304 事实㊴：返回 0.0、不改序列）。
-    q.submit(&[0x19], 0, &id_sets);
+    q.submit(&[999], 0, &meta, &mut rng);
     assert_eq!(q.depth(), 1);
     assert_eq!(q.head(), Some(5));
 }

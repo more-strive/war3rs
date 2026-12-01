@@ -114,6 +114,13 @@ pub fn flip_uv_gate(uv: [f32; 4]) -> [f32; 4] {
     [1.0 - uv[0], 1.0 - uv[1], 1.0 - uv[2], 1.0 - uv[3]]
 }
 
+/// `DecorateFileNames` 旗标读取（attr 0x152，E-0306 增补二事实㉔：`FUN_6f073ee0@0x6f073f51` 置 `[def+0x54]=1`）。
+pub fn has_decorate_file_names(node: &Node) -> bool {
+    node.properties
+        .iter()
+        .any(|p| p.name == "DecorateFileNames")
+}
+
 /// `BackdropBackground` 属性字面读取（attr 0x121 STR，t7 `FUN_6f0837d0` 串族；
 /// E-0083/E-0069）。值取首个字符串字面。
 pub fn backdrop_background(node: &Node) -> Option<&str> {
@@ -480,6 +487,27 @@ pub fn walk_screen_with_state(
     texture_of: impl Fn(&Node) -> Option<String>,
     disabled: &[FrameId],
 ) -> DrawList {
+    walk_screen_with_state_and_skin(
+        arena, tree, root, host_rect, ui_scale, texture_of, disabled, None,
+    )
+}
+
+/// [`walk_screen_with_state`] 叠加 `DecorateFileNames` 皮肤键回调（E-0306 增补二事实㉔）：
+/// `skin_lookup` 对应全局装饰回调 `[0x6fbb9ca8] = FUN_6f2b7040`（查 `war3skins.txt`）。
+/// 当节点声明 `DecorateFileNames` 且 `skin_lookup` 在场时，对 `BackdropBackground` 与
+/// `BackdropEdgeFile` 先经皮肤表展开；未命中返回空串并按 `FUN_6f0932b0@0x6f0933c6` 跳过，
+/// 不误补 `.blp`。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_state_and_skin(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+) -> DrawList {
     let mut solver = LayoutSolver::new(arena, tree, ui_scale);
     // 根矩形＝宿主矩形（不再求值根自身布局输入）。
     solver.solved.insert(root, Some(host_rect));
@@ -491,6 +519,7 @@ pub fn walk_screen_with_state(
         texture_of: &texture_of,
         out: &mut out,
         disabled,
+        skin_lookup,
     };
     walker.frame(root, clip);
     out
@@ -546,9 +575,25 @@ struct FrameWalker<'a, 'b, F> {
     out: &'a mut DrawList,
     /// 禁用控件帧集（E-0209② 四态背板消费面——CONTROL 绑定面按态换绑）。
     disabled: &'a [FrameId],
+    /// `DecorateFileNames` 皮肤键解析回调（E-0306 增补二事实㉔，`[0x6fbb9ca8] = FUN_6f2b7040`）。
+    skin_lookup: Option<&'a dyn Fn(&str) -> Option<String>>,
 }
 
 impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
+    /// 消费 `DecorateFileNames`（E-0306 增补二事实㉔ `FUN_6f0932b0@0x6f09330c–0x6f0933a2`）：
+    /// 仅当节点声明 `DecorateFileNames` 且 `skin_lookup` 在场时经 `war3skins.txt` 展开；
+    /// 未命中或展开为空串 ⇒ 返回 `None`（原版 `FUN_6f2b7040` 清零首字节→空串以 0 传入 `0x6f0a62a0`）。
+    fn decorate_path<'p>(&self, node: &Node, raw: &'p str) -> Option<Cow<'p, str>> {
+        if raw.is_empty() {
+            return None;
+        }
+        if has_decorate_file_names(node) {
+            if let Some(lookup) = self.skin_lookup {
+                return lookup(raw).filter(|s| !s.is_empty()).map(Cow::Owned);
+            }
+        }
+        Some(Cow::Borrowed(raw))
+    }
     /// 纹理去重入表（路径+生产端 flags 同下标；首见写入，flags 后见不覆
     /// ——同一贴图异 flags 共用属未证面，登记沿留）。入表前名字完成：
     /// **名缺 `.` 补 `.blp`**（E-0223⑤ `FUN_6f0c11e0` 名字完成端锚——
@@ -585,55 +630,70 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             .map(|v| v as f32)
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(DEFAULT_BACKDROP_CORNER_SIZE);
-        let corner_px = (corner_val * scale).is_finite().then_some(corner_val * scale).filter(|s| *s > 0.0);
+        let corner_px = (corner_val * scale)
+            .is_finite()
+            .then_some(corner_val * scale)
+            .filter(|s| *s > 0.0);
         let bg_tile_val = face
             .background_size
             .map(|v| v as f32)
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(corner_val);
-        let bg_tile_px = (bg_tile_val * scale).is_finite().then_some(bg_tile_val * scale).filter(|s| *s > 0.0);
+        let bg_tile_px = (bg_tile_val * scale)
+            .is_finite()
+            .then_some(bg_tile_val * scale)
+            .filter(|s| *s > 0.0);
         // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全矩形/bg_tile_px）
         // ／Mirrored 水平翻转／常态全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
-        if let Some(path) = (self.texture_of)(node) {
-            let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
-            if let Some(dst) = dst {
-                let base_uv = match (face.tile, bg_tile_px) {
-                    (true, Some(s)) => [
-                        0.0,
-                        0.0,
-                        (frame[2] - frame[0]) / s,
-                        (frame[3] - frame[1]) / s,
-                    ],
-                    _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
-                    _ => [0.0, 0.0, 1.0, 1.0],
-                };
-                let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
-                let index = self.texture_index(&path, ui_texture_flags(face.tile));
-                self.out.quads.push(DrawQuad {
-                    dst,
-                    uv,
-                    uv_corners: None,
-                    texture: index,
-                    color: modulated_white_color(alpha, 1.0, None),
-                    frame_alpha: alpha,
-                    z: None, // 帧树 quad z 未证
-                });
+        if let Some(raw_path) = (self.texture_of)(node) {
+            if let Some(path) = self.decorate_path(node, &raw_path) {
+                let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
+                if let Some(dst) = dst {
+                    let base_uv = match (face.tile, bg_tile_px) {
+                        (true, Some(s)) => [
+                            0.0,
+                            0.0,
+                            (frame[2] - frame[0]) / s,
+                            (frame[3] - frame[1]) / s,
+                        ],
+                        _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
+                        _ => [0.0, 0.0, 1.0, 1.0],
+                    };
+                    let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
+                    let index = self.texture_index(&path, ui_texture_flags(face.tile));
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv,
+                        uv_corners: None,
+                        texture: index,
+                        color: modulated_white_color(alpha, 1.0, None),
+                        frame_alpha: alpha,
+                        z: None, // 帧树 quad z 未证
+                    });
+                }
             }
         }
         // 边框九宫（E-0223 2026-12-01 勘误增补：边厚取 corner_px；片元∩裁剪无效即跳）。
         if let Some(s) = corner_px {
             if let Some(edge_file_mode) = face.border_mode() {
+                let decorated_edge: Option<String> = if edge_file_mode {
+                    face.edge_file
+                        .as_deref()
+                        .and_then(|raw| self.decorate_path(node, raw).map(Cow::into_owned))
+                } else {
+                    None
+                };
                 for spec in backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides) {
                     if !face.piece_enabled(spec.piece) {
                         continue;
                     }
                     let path = if edge_file_mode {
-                        face.edge_file.as_deref()
+                        decorated_edge.as_deref()
                     } else {
                         face.split_file_path(spec.piece)
                     };
                     let Some(path) = path else {
-                        continue; // 分文件缺贴图=该片不发射（未决④承载）
+                        continue; // 分文件缺贴图或 DecorateFileNames 皮肤键未命中=该片不发射
                     };
                     let Some(dst) = intersect_px(inset, spec.dst) else {
                         continue;

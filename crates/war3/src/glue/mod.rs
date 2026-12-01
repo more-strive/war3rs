@@ -61,8 +61,8 @@
 //! [`pageflow::UNSUPPORTED_BRANCHES`]；弹窗 UI 生命周期台账
 //! [`pageflow::DialogUiRecord`]）。
 
-pub mod bngate;
 pub mod bnet;
+pub mod bngate;
 pub mod builders;
 pub mod cases;
 pub mod controls;
@@ -93,8 +93,8 @@ pub mod popupface;
 pub mod qrmodal;
 pub mod screenmgr;
 pub mod setscreen;
-// E-0306 增补节消费刀（2026-12-01 M9）：胶合层序列请求／队列原语
-// （词表＋分词 id 集＋子集匹配＋旗 0 替换/旗 1 入队＋队头播完推进）。
+// E-0306 增补节/增补二消费刀（2026-12-01 M9/M12）：胶合层序列请求／队列原语
+// （词表＋前缀止环升序 id 集＋有序位图匹配核＋2^-rarity 权重与全局 RNG 选序体＋0x1000000 滞留标）。
 pub mod seqreq;
 pub mod spritelayers;
 pub mod strpool;
