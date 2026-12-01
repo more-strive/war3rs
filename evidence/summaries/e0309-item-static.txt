@@ -1,0 +1,63 @@
+# E-0309 物品与库存系统（Item & Inventory）静态取证摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. RTTI 与核心 vtable
+  CItem: vt=0x6fa4a2ec
+    vt+0x64(GetPlayer) = 0x6f63ad70
+    vt+0x84(Hide) = 0x6f63b200
+    vt+0xb8(PosProvider) = 0x6f63ad90
+    vt+0x124(SetLife/Destroy) = 0x6f63d710
+    vt+0x16c(CollisionRadius) = 0x6f63d170
+    vt+0x180(Place) = 0x6f637630
+    vt+0x1ac(InitFromType) = 0x6f63b4e0
+  CAbilityInventory: vt=0x6f9fab6c
+  CItemPool: vt=0x6f970898
+
+## 2. Q1 CItemClass 串→枚举 (0x6f63a8e0) 与 CItem 偏移
+  [0] 0x6fa4a4f0 = 'permanent'
+  [1] 0x6fa4a4fc = 'charged'
+  [2] 0x6fa4a504 = 'powerup'
+  [3] 0x6fa4a50c = 'artifact'
+  [4] 0x6fa4a518 = 'purchasable'
+  [5] 0x6f98a3e8 = 'campaign'
+  [6] 0x6fa4a524 = 'miscellanous'
+
+## 3. Q2/Q3 事件码与 GetManipulatedItem 跳表
+  0x80230 -> case 0 (0x6f1e3303)
+  0x80231 -> case 0 (0x6f1e3303)
+  0x80232 -> case 0 (0x6f1e3303)
+  0x80255 -> case 1 (0x6f1e332c)
+  0x80256 -> case 1 (0x6f1e332c)
+  0x80257 -> case 1 (0x6f1e332c)
+
+## 4. Q4 全镜像 CAbility::vt+0x2d4 覆写清点（共 16 个实现）
+  0x6f3fa600 (464 classes): CAbility, CAbilityAbsorb, CAbilityAcidBomb, CAbilityAcolyteHarvest, CAbilityAgilityMod, CAbilityAlarm ... (+458)
+  0x6f53d010 ( 11 classes): CAbilityAttackBonus, CAbilityCorruptionDamageBonus, CAbilityDamageBonusBase, CAbilityDamageBonusBaseEx, CAbilityFireDamageBonus, CAbilityFreezeDamageBonus ... (+5)
+  0x6f5c7fa0 (  2 classes): CAbilityDefend, CAbilityMagicDefense
+  0x6f4baa20 (  1 classes): CAbilityChemicalRage
+  0x6f53d0c0 (  1 classes): CAbilityAttackSpeedBonus
+  0x6f53d100 (  1 classes): CAbilityAttributeBonus
+  0x6f53d510 (  1 classes): CAbilityAttributeModSkill
+  0x6f53d920 (  1 classes): CAbilityDefenseBonus
+  0x6f53d960 (  1 classes): CAbilityMoveSpeedBonus
+  0x6f57d070 (  1 classes): CAbilityEngineeringUpgrade
+  0x6f57d120 (  1 classes): CAbilityRoboGoblin
+  0x6f57d2c0 (  1 classes): CAbilityThornyShield
+  0x6f5df420 (  1 classes): CAbilityMove
+  0x6f61d050 (  1 classes): CAbilityManaFlare
+  0x6f61d0a0 (  1 classes): CAbilityMetamorphosis
+  0x6f6d1df0 (  1 classes): CAbilityMetaDB
+
+## 5. 四档 MPQ 覆盖序解析（ItemData.slk / ItemFunc.txt / ItemAbilityFunc.txt）
+  Units\ItemData.slk: src=War3Patch.mpq size=130848 sha256=ceb4bf6cfdc4ae1fdb4957027ffc00dc72cd8bdba7c9acc3a6742b1e86c0f481
+    rows=273 cols(35)=itemID,comment,scriptname,version,class,Level,oldLevel,abilList,cooldownID,ignoreCD,uses,prio,usable,perishable,droppable,pawnable,sellable,pickRandom,powerup,drop,stockMax,stockRegen,stockStart,goldcost,lumbercost,HP,morph,armor,file,scale,selSize,colorR,colorG,colorB,InBeta
+    sample[ckng]: class=Artifact Level=8 gold=1000 uses=- perishable=0 powerup=0 usable=0 droppable=1 pawnable=1 abilList=AIx5 cooldownID=AIx5
+    sample[phea]: class=Purchasable Level=1 gold=150 uses=1 perishable=1 powerup=0 usable=1 droppable=1 pawnable=1 abilList=AIh1 cooldownID=AIhe
+    sample[tgrh]: class=Purchasable Level=3 gold=600 uses=1 perishable=1 powerup=0 usable=1 droppable=1 pawnable=1 abilList=AIbg cooldownID=AIbl
+    sample[stwp]: class=Purchasable Level=2 gold=350 uses=1 perishable=1 powerup=0 usable=1 droppable=1 pawnable=1 abilList=AItp cooldownID=AItp
+    sample[ratf]: class=Artifact Level=7 gold=800 uses=- perishable=0 powerup=0 usable=0 droppable=1 pawnable=1 abilList=AItf cooldownID=AIat
+    sample[rde4]: class=Artifact Level=7 gold=800 uses=- perishable=0 powerup=0 usable=0 droppable=1 pawnable=1 abilList=AId5 cooldownID=AIde
+  Units\ItemFunc.txt: src=War3Patch.mpq size=24017 sha256=4860ba758d62d4c0ce7545d72b0e6bd0e0abe7fb2eebb9be4ea7da750b8cee72
+  Units\ItemAbilityFunc.txt: src=War3Patch.mpq size=39654 sha256=22752f520ac000f64c60da602d8abee3ffd4c7119418454acb40ac2c9712e55b
+
+## 自检结果: 50/50 PASS

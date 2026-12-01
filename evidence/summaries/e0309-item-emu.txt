@@ -1,0 +1,49 @@
+# E-0309 物品与库存系统（Item & Inventory）uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. Q1 CItemClass 串→枚举 (0x6f63a8e0)
+  'Permanent'      -> 0 (exp 0)
+  'charged'        -> 1 (exp 1)
+  'PowerUp'        -> 2 (exp 2)
+  'Artifact'       -> 3 (exp 3)
+  'Purchasable'    -> 4 (exp 4)
+  'Campaign'       -> 5 (exp 5)
+  'Miscellanous'   -> 6 (exp 6)
+  'UnknownClass'   -> 7 (exp 7)
+  None             -> 7 (exp 7)
+
+## 2. Q1 SetItemCharges (0x6f1f5b50) 夹紧与 0x1000 哨兵位
+  in= -5 -> charges=0, bit12(0x1000)=1
+  in=  0 -> charges=0, bit12(0x1000)=1
+  in=  7 -> charges=7, bit12(0x1000)=0
+
+## 3. Q2 Unit_HasInventory (0x6f6518d0) 五态对拍
+  alive_with_inv       -> 1 (exp 1)
+  dead_non_illusion    -> 0 (exp 0)
+  dead_illusion        -> 1 (exp 1)
+  no_inv_ptr           -> 0 (exp 0)
+  vt268_disabled       -> 0 (exp 0)
+
+## 4. Q2 AInv_GetSize (0x6f53b1e0) 容量钳制
+  level_slots=6, cap=6 -> 6 (exp 6)
+  level_slots=2, cap=6 -> 2 (exp 2)
+  level_slots=8, cap=6 -> 6 (exp 6)
+  level_slots=0, cap=6 -> 0 (exp 0)
+
+## 5. Q2 Unit_CanAddItem (0x6f651470) 六路返回码
+  ok_normal          -> 0x00 (exp 0x00)
+  err_no_inv         -> 0x12 (exp 0x12)
+  err_flag_100       -> 0x98 (exp 0x98)
+  err_6528a0         -> 0xd4 (exp 0xd4)
+  err_powerup_dis    -> 0xd6 (exp 0xd6)
+  err_full           -> 0x11 (exp 0x11)
+
+## 6. Q4 物品属性加成 vt+0x2d4 绿字写入槽对拍
+  CAbilityAttributeBonus(0x6f53d100): STR(+0x50)=11 AGI(+0x54)=5 INT(+0x58)=7
+  CAbilityAttributeModSkill(0x6f53d510): STR(+0x50)=6 AGI(+0x54)=2 INT(+0x58)=4
+  Defense(+0x24)=5.0 MoveSpeed(+0x28)=60.0 AttackSpeed(+0x1c/+0x20)=0.15 PASS
+
+## 7. Q5 ItemPool_Add (0x6f2098a0) 新增与同键覆写对拍
+  count=2, slot0=(0x636b6e67, 4.0), slot1=(0x70686561, 2.5)
+
+## 自检结果: 45/45 PASS

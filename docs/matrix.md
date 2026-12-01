@@ -292,7 +292,7 @@ MM 实装面）；BN 对话框族（E-0118/E-0199，P3）。
 | 行为 | 原版锚点 | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
 | 英雄（经验／等级／属性／技能点／复活） | native 族 21｜1｜20；CAbilityHero ('AHer',0x144B)@[CUnit+0x1f0]、MiscGame.txt XP/衍生表、AddHeroXP/Strip/SetStr·Agi·Int/SelectHeroSkill/ReviveHero→FUN_6f03baf0、CachePlayerHeroData 排名 | E-0211／E-0278 面⑥／E-0308 | 部分证据（开发列=未开发；首批契约 H1–H6 就绪） | 21 名静态体与真字节公式已闭（e0308.md）；未决 U-H1..U-H6：称谓分配器／击杀分经验宿主／TWN1..9 读出体／祭坛排队复活与死亡入槽／物品绿字源与回复泵／待桥复核 |
-| 物品（创建／库存／使用／掉落／商店） | native 族 63｜3｜60；如 CreateItem／UnitAddItem／`UnitUseItem*`／`UnitDropItem*` | E-0211；邻接 E-0253 §3、E-0257 增补六 D 面 | 待取证 | CItem 域深体未逐；60 名实现体未取 |
+| 物品（创建／库存／使用／掉落／商店） | native 族 63｜3｜60；CItem(vt=0x6fa4a2ec)/CAbilityInventory('AInv'@[CUnit+0x1f8]) 6格槽、ItemData.slk 273行、powerup分流/6事件码/4槽abilList/vt+0x2d4三围绿字/ItemPool权重表 | E-0211／E-0253 §3／E-0257 增补六 D 面／E-0309 | 部分证据（开发列=未开发；首批契约 I1–I6 就绪） | Q1–Q5 静态全链与 uc_emu32 真字节对拍已闭（e0309.md，同步闭合 E-0308 U-H5 物品三围侧）；未决 U-I1..U-I4：主动消耗充能归零站／AbilityData 装载体／商店扣金与距离门／PlaceRandomItem RNG 对接 |
 | 技能/能力（非攻击：施加／移除／等级／施法事件取值） | native 族 32｜2｜30；如 GetSpellAbilityId／`GetSpellTarget*`／IncUnitAbilityLevel／UnitRemoveAbility | E-0211；邻接 E-0257（仅攻击能力） | 待取证 | 施法流程、冷却、法力消耗无专项证据；30 名实现体未取 |
 | 昼夜/天空 | native 族 5｜1｜4：SetDayNightModels／SetSkyModel／SuspendTimeOfDay／SetTimeOfDayScale／GetTimeOfDayScale | E-0211 | 待取证 | 本版 common.j 无 GetTimeOfDay／SetTimeOfDay（声明全集机械核对）；时间推进与天空模型装载链无证据 |
 | 天气／闪电／特效 native 族 | native 族 18｜1｜17；如 `AddSpecialEffect*`／`AddLightning*`／AddWeatherEffect | E-0211；邻接 E-0257 增补五（效果装配族） | 待取证 | 效果对象生命周期与呈现无专项证据 |
