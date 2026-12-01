@@ -49,7 +49,12 @@ E-0300（增补九 I 节＝本窗目标；B2/B9/B10/D/I5/I7/J/K 在库复用；�
 
 ## 实现范围
 
-零 `crates/` 行为码、零 crates 改动。文件面增量：`docs/evidence/e0300.md`（追加增补十）、`docs/EVIDENCE.md`（E-0300 索引行增补 token）、`docs/TRACKS.md`（待取证②/前沿②）、`evidence/parsers/e0300-w10-stateformula.py`、`evidence/summaries/e0300-w10-statetable-probe.txt`、`.zcode/plans/worldrender-shadowstate-ev-20261201.md`（本件）。
+零 `crates/` 行为码、零 crates 改动。文件面增量：`docs/evidence/e0300.md`（追加增补十）、`docs/EVIDENCE.md`（E-0300 索引行增补 token）、`docs/TRACKS.md`（w44⑨ 指针+下一刀）、`.zcode/plans/worldrender-parity-ledger.md`（w44⑨ 节）、`evidence/parsers/e0300-w10-stateformula.py`、`evidence/summaries/e0300-w10-statetable-probe.txt`、`.zcode/plans/worldrender-shadowstate-ev-20261201.md`（本件）。
+
+## 提交站
+
+- 收班提交 `62a6b02fb1db`（7 文件，+587/−2）；`window_stage.py commit` 经临时索引，sentinel clean。
+- 推送 `697b5fcd..62a6b02f` 落 `origin/main`；远端读数=本地 HEAD=`62a6b02f`，无 W10 残留。
 
 ## 验证结果
 
