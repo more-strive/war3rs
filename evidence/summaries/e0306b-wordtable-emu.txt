@@ -1,0 +1,188 @@
+A. 目标身份
+[PASS] A Game.dll sha256=e04d1716603c075e…（基准）
+[PASS] A Storm.dll sha256=f8f519cfaa6275a5…（本窗首次纳入执行面：内存系统与名表原语走其真本体）
+[PASS] A War3.exe sha256=487622dfee2dcdb9…（启动器；只读其调用形）
+
+B. 字节面：装载回调指针的写方／调用站／静态先后序；槽 58 与壳；Storm 侧重分配规则
+[PASS] B1 文件镜像 [0x6fb662ec]＝0x6f186a90（FUN_6f186a90；初始化前的初值，M5 探针第 1425 行所读）
+[PASS] B1 [0x6fb662ec] 全镜像 dword 引用恰 4 处、全在 .text：0x6f09c6eb（写）／0x6f0a32f1（取值体）／0x6f0a38ee（槽 58 调用站）／0x6f0bf380（内容刷新垫片调用站）；.data／.rdata 零引用
+[PASS] B1 安装体 FUN_6f09c6e0（唯一写方：ecx≠0⇒指针=ecx，否则缺省 FUN_6f186a90）：5 条逐指令断言（入口 0x6f09c6e0）
+[PASS] B1 取值体 0x6f0a32f0（只读）：2 条逐指令断言（入口 0x6f0a32f0）
+[PASS] B1 内容刷新垫片 FUN_6f0bf350：取同一指针入 edi 后 call edi（E-0297 所记第三站；刷新路不在本窗范围）：2 条逐指令断言（入口 0x6f0bf350）
+[PASS] B2 安装体的调用站恰二：E8 0x6f028418∈引擎初始化体 FUN_6f0280e0；E9 尾跳 0x6f09a45e∈子初始化 FUN_6f09a430；零函数指针引用
+[PASS] B2 子初始化 FUN_6f09a430 的调用站恰一：0x6f02840e∈同一引擎初始化体
+[PASS] B2 子初始化尾段（ecx=0 尾跳安装体 ⇒ 装缺省值）：6 条逐指令断言（入口 0x6f09a430）
+[PASS] B2 引擎初始化体 FUN_6f0280e0：0x6f02840e→0x6f028413／418→0x6f02843d：4 条逐指令断言（入口 0x6f0280e0）
+[PASS] B2 覆写站 0x6f028418 到 0x6f02843d 之间为直线代码（8 条，无转移／返回；函数内无转移目标落入该区间）⇒ 任何执行到 0x6f02843d 的路径必先经覆写站
+[PASS] B3 壳 FUN_6f33df20：全镜像 dword 引用唯一＝0x6f028414（即指令 0x6f028413 `mov ecx, 0x6f33df20` 的立即数——E-0306 记作 push，勘正）；E8／E9 调用站 0
+[PASS] B4 FUN_6f029710 的调用站恰一：0x6f02843d∈引擎初始化体
+[PASS] B4 FUN_6f029710＝SetScreen(2=MainMenuFrame, 0)：3 条逐指令断言（入口 0x6f029710）
+[PASS] B4 SetScreen FUN_6f2e6520 内取胶合单例：1 条逐指令断言（入口 0x6f2e6520）
+[PASS] B4 胶合单例 getter FUN_6f2c0920（空则构造 CGlueMgr）：5 条逐指令断言（入口 0x6f2c0920）
+[PASS] B4 CGlueMgr 构造 FUN_6f2a78c0 的调用站恰一：0x6f2c0976∈单例 getter
+[PASS] B4 CGlueMgr 构造体内首建调用三层装载器：1 条逐指令断言（入口 0x6f2a78c0）
+[PASS] B4 三层装载器 FUN_6f2c2d10 的调用站恰二（E-0304 事实㊴ 同）
+[PASS] B5 引擎初始化体内覆写站之前的 42 个被调体：直接调用闭包（深度≤7，2136 体）不含胶合单例 getter／CGlueMgr 构造／三层装载器／SetScreen
+[PASS] B5 覆写站之后的 11 个被调体：闭包含四者，最短链＝0x6f02843d→FUN_6f029710 --0x6f029715--> SetScreen --0x6f2e653a--> 单例 getter --0x6f2c0976--> CGlueMgr 构造 --0x6f2a7989--> 三层装载器
+[PASS] B5 引擎初始化的宿主 FUN_6f027fb0：调用站恰一 0x6f02983b∈GameMain
+[PASS] B5 GameMain（导出 #1；零 E8／E9 调用站）：其调用宿主之前的 8 个被调体闭包（47 体）与宿主自身闭包（深度≤9，526 体）均不含胶合单例 getter（前者亦不含引擎初始化体）
+    ⇒ 静态序：GameMain→…→引擎初始化体 0x6f02840e（装缺省）→0x6f028418（覆写为壳）→0x6f02843d（SetScreen(2)→CGlueMgr 构造→三层装载器）。
+[PASS] B6 CSpriteFrame 虚表 0x6f95a8a4（RTTI .?AVCSpriteFrame@@）槽 58（+0xe8）＝FUN_6f0a38c0
+[PASS] B6 槽 58 FUN_6f0a38c0：建精灵→现建名表(0x6f95a550)→`call [0x6fb662ec]`(精灵, 名, 现建表, 0, 0, 0)：10 条逐指令断言（入口 0x6f0a38c0）
+[PASS] B6 槽 58 体内零登记调用、零对 FUN_6f186a90 的直调——终化只经函数指针到达
+[PASS] B6 三层装载器的三次槽 58 调用（Background (名,0,0x6f765130)／TopLeft、TopRight (名,-1,0)）与三处序列请求：12 条逐指令断言（入口 0x6f2c2d10）
+[PASS] B6 装载终化 FUN_6f186a90：词表实参 [ebp+8] 原样压给 FUN_6f1a2e60(名, 模型, 词表)（→媒体构造），结果写 [精灵+0x30]，置待初始化字并通知槽 8：8 条逐指令断言（入口 0x6f186a90）
+[PASS] B7 壳 FUN_6f33df20：[ebp+8]==0 →取胶合表；否则调「表空」判定体，结果≠0（表空）→取胶合表，==0（表非空）→跳 0x6f33df43 保留传入表：15 条逐指令断言（入口 0x6f33df20）
+[PASS] B7 FUN_6f18e400＝「表空」判定：[表+0x18]≤0 ⇒ 1，否则 0（E-0306 事实⑥写作「==0 ⇒ 取胶合表」，条件值勘正）：7 条逐指令断言（入口 0x6f18e400）
+[PASS] B7 胶合词表取用体 FUN_6f33e5e0（空则同 0x6f95a550 新建并经 FUN_6f335320 登记 26 词）：7 条逐指令断言（入口 0x6f33e5e0）
+[PASS] B7 登记体 FUN_6f335320（体长 0x1d5，体界＝int3×4 填充）内 26 次 FUN_6f18e490（登记 (表, 词, id)）；登记体自身直调站唯一＝0x6f33e5f8∈取用体
+[PASS] B8 桶记录数组扩容 FUN_6f18e0b0：Storm#405 重分配成功（非零）⇒ 立即返回（0x6f18e1e6）；仅失败回退路径的逐记录拷贝里重建自引用表头（[记录+4]=自身、[记录+8]=按位取反）：7 条逐指令断言（入口 0x6f18e0b0）
+[PASS] B9 Storm.dll 字符串：0x15042e1c='Internal'、0x15043d34='Realloc Shuffle'、0x15043d24='Protect Memory'、0x1504360c='Debug Memory'
+[PASS] B9 Storm 内存系统静态初始化体 0x1502c820：读 [Internal] Realloc Shuffle → [0x15056f78]，置 [0x15056f7c]=1：7 条逐指令断言（入口 0x1502c820）
+[PASS] B9 Storm 重分配核 0x1502b560：[0x15056f78]≠0 ⇒ 跳过原地增长；否则小块增长先调 0x1502ae30，成功（非零）⇒ 原地址：8 条逐指令断言（入口 0x1502b560）
+[PASS] B9 原地增长判定 0x1502ae30：沿后继块累加空闲块（[块+3] 位 1）直至够长或遇段前沿 [堆表+0x20]；遇非空闲块 ⇒ 返回 0（搬迁）：8 条逐指令断言（入口 0x1502ae30）
+[PASS] B9 Storm#590（串哈希）：a–z 转大写、'/'→'\' 后再哈希（大小写不敏感）：5 条逐指令断言（入口 0x1503aad0）
+[PASS] B9 Storm#509（串比较）：两串非空 ⇒ 调 MSVCR120!_strnicmp：2 条逐指令断言（入口 0x1503a680）
+[PASS] B9 Storm 导入槽 0x150412c0＝MSVCR120!_strnicmp
+[PASS] B10 War3.exe 0x00414e80：Storm#399(2, 0, 0x414e20, this)（内联变参）：5 条逐指令断言（入口 0x00414e80）
+[PASS] B10 War3.exe 转跳 0x456dae→Storm#399：1 条逐指令断言（入口 0x00456dae）
+[PASS] B10 War3.exe 导入槽 0x45c3f8＝Storm#399
+
+C. 执行：装载回调指针的安装序（安装体与子初始化为真实体；子初始化的三个被调体以记录桩代行）
+[PASS] C1 执行台起步时 [0x6fb662ec]＝0x6f186a90（文件镜像初值；Storm 内存系统已按启动器调用形建立）
+[PASS] C2 真实子初始化 FUN_6f09a430：层登记 (edx=4, 实参 (1.0f, 0, 0x6f09be30, 0x6fbb9e20))、安装器（ecx＝上一返回值）、尾跳安装体（ecx=0）⇒ 指针＝缺省 0x6f186a90
+[PASS] C3 真实安装体 FUN_6f09c6e0(ecx=FUN_6f33df20) ⇒ 指针＝壳
+[PASS] C4 真实安装体(ecx=0) ⇒ 指针回缺省
+[PASS] C5 按静态序执行（0x6f02840e 子初始化 → 0x6f028418 安装壳）⇒ 终值＝壳
+
+D. 执行：现建表为空 ⇒ 壳换用胶合词表（名表原语与分配器皆 Storm 真本体）
+[PASS] D1 真实 FUN_6f18e390(0x6f95a550)＝槽 58 现建的那张表：虚表 0x6f964a54、分词集 b' \t\r\n",;'、「表空」判定体 FUN_6f18e400 返回 1
+[PASS] D1 对照：同式新建并登记一词（Foo=0x5a）后判定体返回 0；大小写两形皆查得 0x5a
+[PASS] D2 真实取用体 FUN_6f33e5e0（真实登记体 26 词）：桶记录数组先由 Storm#405(0,0x30) 取址 0x400200e8，登记途中扩容 Storm#405(0x400200e8,0x60) 原地返回同址（[Internal] Realloc Shuffle＝0 ⇒ 走原地增长判定）；掩码 7；26 词全部解析到各自 id
+[PASS] D3 对照（置 [Internal] Realloc Shuffle＝1 后同式建表并登记 26 词，再复位）：同一条登记路走了两轮增长（掩码 3→7→15；默认单轮 3→7）且两轮的 Storm#405 均返回 0（失败；该调试项的内部机制不在本窗范围）⇒ 回退路径反复重建后表终态不可用（数组指针 0、掩码 −1），26/26 词查不到——即 Game.dll 这张表在该登记规模下的可用性以「重分配不搬块」为前提，默认配置（D2）满足
+[PASS] D4 真实分词查找 FUN_6f18e410（Storm#504 分词→#590 哈希→#509 比较）× 胶合表：MainMenu Birth→[6, 0]；MainMenu Stand→[6, 2]；MainMenu Death→[6, 1]；Stand Alternate→[2, 4]；Death→[1]；Birth→[0]；Stand→[2]；Options RealmSelection→[23, 24]；Morph→[3]；Found→[5]
+[PASS] D4 对照·现建空表：对 'MainMenu Birth'／'Death'／'Options' 首词即查无（M5 事实㊴ 所见形态，只对「表空」成立）
+[PASS] D5 Storm#590 真体：32 个词的大小写两形哈希相同；Storm#509 真体：('MainMenu','mainmenu')＝0、('mainmenu','stand')≠0、('BIRTH','birth')＝0 ⇒ 名表匹配大小写不敏感
+[PASS] D6 真实壳 FUN_6f33df20(精灵, 名, 表, 0x14, 0x15, 0x16)：表＝0／现建空表 ⇒ 送给 FUN_6f186a90 的是胶合表；表＝胶合表／登记过一词的非空表 ⇒ 原表；四例其余三实参原样、尾调 FUN_6f186d30(精灵, 0x6f765130)、ret 0x10
+
+E. 执行：槽 58 全链——默认指针（帧路）与壳指针（胶合路）各自送给装载终化的词表
+[PASS] E1 默认指针（帧路初值）下真实槽 58：装载终化收到的是「槽 58 体内现建的新表 0x40000188」（空、非胶合表）——M5 事实㊴ 的「帧路现建空表」在这一段成立（读数 fin=[('0x10004bf0', '0x10005bf0', ['0x40000188', '0x0', '0x0', '0x0'])]）
+[PASS] E2 覆写后的指针（壳）下同一真实槽 58：装载终化收到的是胶合词表 0x40000108——引擎常驻配置下三层装载走这一条
+
+F. 执行：语料×胶合词表→请求矩阵→队列播放（媒体构造、请求体、选序体、初始化体、队尾推进体皆真实字节；语料为生效档面板模型 SEQS）
+[PASS] F1 TopRightPanel-Expansion（War3Patch.mpq，sha cc779477…，62 序列）× 胶合表·真实媒体构造：关键序列的 id 集合逐一命中（媒体记录内 ids 数组的排列＝查找命中序，非请求序）：Death→[1]；Birth→[0]；Stand→[2]；Stand Alternate→[2, 4]；MainMenu Birth→[0, 6]；MainMenu Stand→[2, 6]；MainMenu Death→[1, 6]；Options Birth→[0, 23]；RealmSelection Birth→[0, 24]
+[PASS] F2 进场请求 {mainmenu, birth} 旗 0（真实请求体；旗 0＝替换当前记录，栈深 0→1）：命中 MainMenu Birth ⇒ 返回其时长 1.000 s、序列字 0xfffe（待初始化）；查当前序列的槽 16 收到 0xfffe（未初始化）⇒ 通知槽 8(−1)；环记录 +4＝请求首 id 6、+0xc 起＝命中的媒体序列号 [MainMenu Birth=4]（读数 ret=1.000 depth=1 head=0 tail=0 sw=fffe s8=['0xffffffff'] s16=['0xfffe'] raw=['0x0', '0x6', '0x1', '0x1'] ids=[4]）
+[PASS] F2 驻留请求 {mainmenu, stand} 旗 1（旗 1＝入队不替换）：命中 MainMenu Stand ⇒ 返回时长 1.000 s、入队到栈深 2（队＝[Birth, Stand]）、序列字保持 0xfffe、槽 8／16 零调用（读数 ret=1.000 depth=2 head=0 tail=1 sw=fffe s8=[] s16=[] ids=[5]）
+[PASS] F3 请求 {stand} 旗 0（对照·单命中）：id 集 ⊆{2} 的序列唯一＝Stand（Stand Alternate 还差 alternate）⇒ 返回 Stand 时长 0.166 s、栈深 1（读数 ret=0.166 depth=1）
+[PASS] F3 请求 {stand, alternate} 旗 0（对照·多命中；旗 0＝替换当前 ⇒ 栈深保持 1）：Stand 与 Stand Alternate 都完全命中 ⇒ 选序体按权重抽取（语料 rarity 全 0）选中 Stand Alternate，返回其时长 0.334 s（读数 ret=0.334 depth=1 s8=['0xffffffff'] s16=['0xfffe']）——多命中的抽取归属由真实选序体给出，不预设先/后命中优先
+[PASS] F4 首绘（真实 FUN_6f184f00→槽 3 Draw→真实初始化体 FUN_6f183a30）：从队头记录经真实选序体选序 ⇒ 序列字＝4（MainMenu Birth 的媒体序号）、模型置序 FUN_6f12fa70(模型, 4, …)、通知槽 8(6＝请求首 id)；栈深保持 2（Birth 待播完）（读数 eax=1 sw=0004 depth=2 fa70=[('0x10008b40', 4, [0])] s8 尾=0x6）
+[PASS] F5 队头（MainMenu Birth，非循环）播完·真实队尾推进体 FUN_6f183970：栈深 2→1、队头推进到 MainMenu Stand、序列字 0xfffe（待初始化）、通知槽 8(−1)（读数 eax=1 sw=fffe depth=1 head=1 s8 尾=0xffffffff）
+[PASS] F5 再绘：从队头选序 ⇒ 序列字＝5（MainMenu Stand 的媒体序号）、通知槽 8(6＝请求首 id)、模型置序 FUN_6f12fa70(模型, 5, …)——进场 Birth→Stand 接续在真实队列体上成立（读数 eax=1 sw=0005 s8 尾=0x6）
+
+G. 执行：三层序列核 FUN_6f2e9660 与接续回调 FUN_6f2aebe0（核、内容取件、回调登记、触发判定皆真实字节）
+[PASS] G1 合成胶合单例经真实 getter 返回（[0x6fbe5384]）
+[PASS] G2 真实核 FUN_6f2e9660(层 4, 个数 2, 旗 0, 接续, ids={6,0}, 附加 0x18)：对 TopLeft／TopRight 两层各取内容精灵并各跑一次真实请求体，返回两层时长的较大者 1.000 s（x87 栈顶）；接续三字段 [glue+0x19c]=接续对象、[+0x1a4]=附加 0x18、[+0x1a0]=[+0x180]=当前屏 2；接续回调经精灵槽 28（真实 FUN_6f1845d0：[+0x6c]=回调、[+0x70]=上下文）登记在时长较大（并列取先遍历）的 TopLeft 精灵上，TopRight 未登记
+[PASS] G3 真实接续回调 FUN_6f2aebe0(TopLeft 精灵, glue)——触发支（预挂 [glue+0x184]=接续对象后）：先注销槽 28（[精灵+0x6c]→0）；门＝[glue+0x19c]≠0 ∧ ＝[glue+0x184] ∧ [glue+0x1a0]≠0x11 ∧ ＝[glue+0x180] ⇒ 触发：[0x6fb69440]=附加 0x18、接续对象槽 3 被调一次（实参 0x6fb69438）、[glue+0x19c]／[+0x1a4] 清零（[+0x1a0] 触发支不写，保持登记值 2；「清为 0x11」只在不触发支）（读数 eax=1 clog=['0x6fb69438']）
+[PASS] G4 对照（不触发支）：预挂后把 [glue+0x180] 改为 0x11（ScoreScreen）再调回调 ⇒ 门第四判 [glue+0x1a0]=[+0x180]=0x11 判否 ⇒ 不触发（接续对象槽 3 零调用），三字段仍清为 {0, 0, 0x11}（读数 eax=1 clog=[]）
+
+H. 静态：CMainMenu 虚表槽位（未决④）与全部核调用站的逐屏参数（未决⑤ 铺底）
+[PASS] H1 0x6f2d7c70＝CMainMenu 虚表（基址 0x6f983c90，[虚表−4]＝RTTI 定位符 0x6fa81640 ⇒ .?AVCMainMenu@@）的槽 30（0x6f983d08＝基址+120＝+0x78）——E-0166 槽表对账归档主
+[PASS] H3 [glue+0x184]（接续门的预挂比较对象）的全 .text 写站唯一＝FUN_6f29e8f0（0x6f29e979）：与 [glue+0x180] 同站成对写（栈参 +0x10/+0x14）；核 FUN_6f2e9660 与回调 FUN_6f2aebe0 体内零对该字段的写站——预挂由屏机制侧完成（宿主归属不在本窗范围）：4 条逐指令断言（入口 0x6f29e8f0）
+[PASS] H3 对照：disp32==0x184 的写形（mov [reg+0x184], reg）全 .text 恰 1 站
+[PASS] H2 FUN_6f2e9660 的 E8 调用站恰 90，全部 90 站回溯出（层, push 尾窗, ids）（int3×4 边界入口；个别站层号取全链最后一个 mov ecx, imm）
+[PASS] H2 Battlenetcustomcreate屏（battlenetcustomcreate=0xf）：核站 23 处，其中进场（首 push＝旗 0）14、驻留（首 push＝旗 1）9；层号 ∈ {1,2,4}（单层站层号＝该屏动画的角层归属：RealmSelection 用 Background(1)、MainCancelPanel 用 TopLeft(2)、Options 两路并存）——全表见摘要尾
+[PASS] H2 Realmselection屏（realmselection=0x18）：核站 5 处，其中进场（首 push＝旗 0）2、驻留（首 push＝旗 1）2；层号 ∈ {1,2,4}（单层站层号＝该屏动画的角层归属：RealmSelection 用 Background(1)、MainCancelPanel 用 TopLeft(2)、Options 两路并存）——全表见摘要尾
+[PASS] H2 Maincancelpanel屏（maincancelpanel=0x19）：核站 4 处，其中进场（首 push＝旗 0）3、驻留（首 push＝旗 1）1；层号 ∈ {1,2,4}（单层站层号＝该屏动画的角层归属：RealmSelection 用 Background(1)、MainCancelPanel 用 TopLeft(2)、Options 两路并存）——全表见摘要尾
+    各屏词的核站计数（可解码 80 站）：battlenetadvancedoptions×4，battlenetamm×3，battlenetchannel×3，battlenetchatroom×4，battlenetcustom×6，battlenetcustomcreate×23，battlenetprofile×3，battlenetteamchat×3，battlenetuserlist×1，battlenetwelcome×3，maincancelpanel×4，mainmenu×3，multiplayerpregamechat×3，options×7，realmselection×5，singleplayer×7，singleplayerskirmish×6（共 88 站含屏词）
+    0x6f28c748 层=1 push尾=['push 0', 'push 3'] ids=[23, 3]（屏词：options）
+    0x6f28c76c 层=2 push尾=['push 0', 'push 2'] ids=[23, 1]（屏词：options）
+    0x6f28c7c7 层=1 push尾=['push 0', 'push 2'] ids=[23, 3]（屏词：options）
+    0x6f28c80f 层=1 push尾=['push 1', 'push 3'] ids=[23, 2]（屏词：options）
+    0x6f28c841 层=1 push尾=['push 3'] ids=[23, 3]（屏词：options）
+    0x6f29b673 层=4 push尾=['push 0', 'push 2'] ids=[23, 0]（屏词：options）
+    0x6f29b698 层=4 push尾=['push 1', 'push 2'] ids=[23, 2]（屏词：options）
+    0x6f2aed1c 层=4 push尾=['push 0', 'push 2'] ids=[19, 16, 13, 1]（屏词：battlenetchatroom，battlenetwelcome，battlenetchannel）
+    0x6f2aed7d 层=? push尾=['push 0', 'push 2'] ids=[3, 4]（屏词：—）
+    0x6f2aed98 层=? push尾=['push 1', 'push 1'] ids=[2]（屏词：—）
+    0x6f2aede7 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2aee37 层=4 push尾=['push 0', 'push 2'] ids=[14, 1]（屏词：battlenetcustom）
+    0x6f2aee87 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2aeee9 层=4 push尾=['push 0', 'push 2'] ids=[2, 4]（屏词：—）
+    0x6f2aef87 层=4 push尾=['push 0', 'push 2'] ids=[20, 1]（屏词：battlenetprofile）
+    0x6f2aefd7 层=4 push尾=['push 0', 'push 2'] ids=[17, 1]（屏词：battlenetamm）
+    0x6f2af027 层=4 push尾=['push 0', 'push 2'] ids=[21, 1]（屏词：battlenetteamchat）
+    0x6f2af073 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2af0a3 层=4 push尾=['push 0', 'push 2'] ids=[11, 1]（屏词：multiplayerpregamechat）
+    0x6f2af0d3 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2af103 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2af133 层=4 push尾=['push 0', 'push 2'] ids=[14, 1]（屏词：battlenetcustom）
+    0x6f2af163 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2af1af 层=2 push尾=['push 0', 'push 2'] ids=[6, 1]（屏词：mainmenu）
+    0x6f2af1e3 层=4 push尾=['push 0', 'push 2'] ids=[8, 1]（屏词：singleplayerskirmish）
+    0x6f2af213 层=4 push尾=['push 0', 'push 2'] ids=[15, 1]（屏词：battlenetcustomcreate）
+    0x6f2af2fe 层=4 push尾=['push 0', 'push 2'] ids=[19, 16, 13]（屏词：battlenetchatroom，battlenetwelcome，battlenetchannel）
+    0x6f2af34e 层=4 push尾=['push 1', 'push 2'] ids=[2]（屏词：—）
+    0x6f2af399 层=1 push尾=['push 0', 'push 2'] ids=[24, 0]（屏词：realmselection）
+    0x6f2af3e1 层=1 push尾=['push 1', 'push 3'] ids=[24, 2]（屏词：realmselection）
+    0x6f2af3f1 层=1 push尾=[] ids=[]（屏词：—）
+    0x6f2af46b 层=1 push尾=['push 0', 'push 2'] ids=[24, 0]（屏词：realmselection）
+    0x6f2af4b2 层=1 push尾=['push 1', 'push 2'] ids=[24, 2]（屏词：realmselection）
+    0x6f2af4d8 层=1 push尾=[] ids=[24, 1]（屏词：realmselection）
+    0x6f2af546 层=2 push尾=['push 0', 'push ecx'] ids=[18, 3]（屏词：battlenetadvancedoptions）
+    0x6f2af587 层=2 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2af5b9 层=2 push尾=['push 3'] ids=[18, 3]（屏词：battlenetadvancedoptions）
+    0x6f2af626 层=2 push尾=['push 0', 'push ecx'] ids=[18, 3]（屏词：battlenetadvancedoptions）
+    0x6f2af667 层=2 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2af699 层=2 push尾=['push 3'] ids=[18, 3]（屏词：battlenetadvancedoptions）
+    0x6f2af706 层=2 push尾=['push 0', 'push ecx'] ids=[8, 3]（屏词：singleplayerskirmish）
+    0x6f2af747 层=2 push尾=['push 1', 'push 2'] ids=[8, 2]（屏词：singleplayerskirmish）
+    0x6f2af779 层=2 push尾=['push 3'] ids=[8, 3]（屏词：singleplayerskirmish）
+    0x6f2af7f4 层=2 push尾=['push 0', 'push eax'] ids=[22, 3]（屏词：battlenetuserlist）
+    0x6f2af84c 层=2 push尾=['push 1', 'push 2'] ids=[13, 2]（屏词：battlenetchatroom）
+    0x6f2c8d37 层=2 push尾=['push 0', 'push 2'] ids=[7, 1]（屏词：singleplayer）
+    0x6f2c8da3 层=2 push尾=['push 0', 'push 2'] ids=[7, 1]（屏词：singleplayer）
+    0x6f2c8df7 层=2 push尾=['push 0', 'push 2'] ids=[25, 1]（屏词：maincancelpanel）
+    0x6f2c8e65 层=2 push尾=['push 0', 'push 2'] ids=[25, 1]（屏词：maincancelpanel）
+    0x6f2d9468 层=2 push尾=['push 0', 'push 3'] ids=[7, 1]（屏词：singleplayer）
+    0x6f2d94e6 层=2 push尾=['push 0', 'push 3'] ids=[7, 1]（屏词：singleplayer）
+    0x6f2e33c3 层=4 push尾=['push 0', 'push 2'] ids=[19, 16, 13, 0]（屏词：battlenetchatroom，battlenetwelcome，battlenetchannel）
+    0x6f2e33fd 层=4 push尾=['push 1', 'push 2'] ids=[2]（屏词：—）
+    0x6f2e3467 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e34b0 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e34e7 层=4 push尾=['push 0', 'push 2'] ids=[14, 0]（屏词：battlenetcustom）
+    0x6f2e3530 层=4 push尾=['push 1', 'push 2'] ids=[14, 2]（屏词：battlenetcustom）
+    0x6f2e3567 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e35a8 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e3667 层=4 push尾=['push 0', 'push 2'] ids=[20, 0]（屏词：battlenetprofile）
+    0x6f2e36a8 层=4 push尾=['push 1', 'push 2'] ids=[20, 2]（屏词：battlenetprofile）
+    0x6f2e36e7 层=4 push尾=['push 0', 'push 2'] ids=[17, 0]（屏词：battlenetamm）
+    0x6f2e3730 层=4 push尾=['push 1', 'push 2'] ids=[17, 2]（屏词：battlenetamm）
+    0x6f2e3767 层=4 push尾=['push 0', 'push 2'] ids=[21, 0]（屏词：battlenetteamchat）
+    0x6f2e37b0 层=4 push尾=['push 1', 'push 2'] ids=[21, 2]（屏词：battlenetteamchat）
+    0x6f2e37fc 层=4 push尾=['push 1', 'push 2'] ids=[2, 4]（屏词：—）
+    0x6f2e3833 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e3858 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e3893 层=4 push尾=['push 0', 'push 2'] ids=[11, 0]（屏词：multiplayerpregamechat）
+    0x6f2e38b8 层=4 push尾=['push 1', 'push 2'] ids=[11, 2]（屏词：multiplayerpregamechat）
+    0x6f2e38f3 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e3918 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e3953 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e3978 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e39b3 层=4 push尾=['push 0', 'push 2'] ids=[14, 0]（屏词：battlenetcustom）
+    0x6f2e39d8 层=4 push尾=['push 1', 'push 2'] ids=[14, 2]（屏词：battlenetcustom）
+    0x6f2e3a13 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e3a38 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e3b04 层=4 push尾=['push 0', 'push 2'] ids=[6, 0]（屏词：mainmenu）
+    0x6f2e3b29 层=4 push尾=['push 1', 'push 2'] ids=[6, 2]（屏词：mainmenu）
+    0x6f2e3bab 层=4 push尾=['push 0', 'push 2'] ids=[8, 0]（屏词：singleplayerskirmish）
+    0x6f2e3bd0 层=4 push尾=['push 1', 'push 2'] ids=[8, 2]（屏词：singleplayerskirmish）
+    0x6f2e3c03 层=4 push尾=['push 0', 'push 2'] ids=[15, 0]（屏词：battlenetcustomcreate）
+    0x6f2e3c28 层=4 push尾=['push 1', 'push 2'] ids=[15, 2]（屏词：battlenetcustomcreate）
+    0x6f2e9655 层=? push尾=['push dword ptr [ebp + 8]', 'push 1'] ids=[]（屏词：—）
+    0x6f2ec74c 层=2 push尾=['push 0', 'push 2'] ids=[25, 0]（屏词：maincancelpanel）
+    0x6f2ec78d 层=2 push尾=['push 1', 'push 2'] ids=[25, 2]（屏词：maincancelpanel）
+    0x6f2ec7b7 层=2 push尾=['push 0', 'push 2'] ids=[7, 0]（屏词：singleplayer）
+    0x6f2ec7f8 层=2 push尾=['push 1', 'push 2'] ids=[7, 2]（屏词：singleplayer）
+    0x6f2ec829 层=2 push尾=['push 0', 'push 3'] ids=[7, 0]（屏词：singleplayer）
+
+断言 79/79
