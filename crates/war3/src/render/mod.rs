@@ -199,6 +199,10 @@ pub mod terrain_cliff_fallback;
 pub mod terrain_fog_lut;
 // 阴影掩码贴图子系统数据面（ShadowTexture：记录／创建／填充／标脏／GL 上传参数；呈现阻塞；w44⑧）。
 pub mod terrain_fog_mask;
+// 地形块 z 界、AABB 与包围球（FUN_6f71f370/6f726430/6f726500；E-0300 增补十一 F.1 消费·W13）。
+pub mod terrain_block_bounds;
+// 水层表装载映射（Water.slk → WaterLevelInfo；FUN_6f6c6130/6f743ec0/6f743420；E-0300 增补十一 F.4 消费·W13）。
+pub mod terrain_water_table;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

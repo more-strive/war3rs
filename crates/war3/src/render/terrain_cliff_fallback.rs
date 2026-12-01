@@ -1,27 +1,35 @@
-//! 0xa0 槽回退对象注册与回退绘制设备站（CliffFallback；E-0300 增补十 B／E 节消费·w44⑨ W11 写码窗；
-//! 零新 REA job）。回退对象集与逐对象 GL 调用流在此落码；类号 state／fmt 表消费见
+//! 0xa0 槽回退对象注册与回退绘制设备站（CliffFallback；E-0300 增补十 B／E 节消费·W11 写码窗；
+//! 增补十一 C／F.3 节消费·W13 写码窗：首建 `FUN_6f713250` 与六类归属勘正 W12-4；零新 REA job）。
+//! 回退对象集与逐对象 GL 调用流在此落码；类号 state／fmt 表消费见
 //! [`crate::render::terrain_cliff_glstate::fallback_class`]。
 //!
-//! # 证据契约（摘要 `evidence/summaries/e0300-w10-statetable-probe.txt` 一节 B 表／三节）
+//! # 证据契约（摘要 `evidence/summaries/e0300-w10-statetable-probe.txt` 一节 B 表／三节 ＋
+//! `evidence/summaries/e0300-w12-zbounds-predicates.txt` 三节 Q3b）
 //!
 //! | 体 | 式 | 本层转录 |
 //! |---|---|---|
 //! | `FUN_6f737310(对象)` | 格式 `(0,3)` 交错色；色分支 `obj+0x84==obj+0x54`⇒常量色 `obj+0x88`／stride 4，否则逐顶点／stride 0；顶点流 `(pos=obj+0x54,count=obj+0x58,0xc, normal=obj+0x68,0xc, color,stride, 0,0, uv=obj+0x78,8, 0,0)`；`FUN_6f704950(texobj=obj+0x4c,state,fmt)`；`FUN_6f0e3520(mode=4,count=obj+0x94,idx=obj+0x98)` | [`fallback_calls`] |
 //! | `FUN_6f737400(类号,子模式)` | 逐槽：`f&1` active、类号匹配、子模式 1⇒`!(f&0x200)`／2⇒`(f&0x200)`／其它不过滤、`((f&0x40)∨load∨(f&0x20))`、`f&4` 可见 | [`FallbackRegistry::iter_gate`] |
 //! | `FUN_6f70c2c0` ctor | 清零 `ctx+0x2c4/+0x2c8/+0x2cc` | [`FallbackRegistry::new`] |
-//! | `FUN_6f721e40(ctx,srcIdx)` 克隆追加 | 找空槽否则追加（`ctx+0x2c8++`，元素 ctor `FUN_6f70d8e0`）；复制源槽、克隆 `+0x4c`（`FUN_6f04f200`）、`or [slot+4],9`（bit0 active｜bit3 标记） | [`FallbackRegistry::clone_append`] |
-//! | `FUN_6f721fd0(manager,casterIdx)` spawn | 分配 0x50 记录、复制施法者字段、push `caster[+0x2c]`→`FUN_6f721e40` | [`FallbackRegistry::spawn`] |
+//! | `FUN_6f713250(tex,sz,org,pos,classId)` 首建 | `FUN_6f70d8e0` 恰 2 调用方之一（8 callers）；建槽写 `classId`、`flags=0x3`（active\|bit1）与纹理 | [`FallbackRegistry::create_slot`] |
+//! | `FUN_6f721e40(ctx,srcIdx)` 克隆追加 | 找空槽否则追加（`ctx+0x2c8++`，元素 ctor `FUN_6f70d8e0`）；复制源槽、克隆 `+0x4c`（`FUN_6f04f200`）、`or [slot+4],9`（bit0 active｜bit3 标记；首建 `0x3` 克隆后为 `0xb`） | [`FallbackRegistry::clone_append`]·[`FallbackRegistry::clone_slot`] |
+//! | `FUN_6f721fd0(manager,casterIdx)` spawn | 由 `CGhostImage::vt[24]` `FUN_6f6bd110@0x6f6bd394` 读 `CUnit+0x2d0`（UberSplat 句柄，非 shadowIndex；W12-4）→分配 0x50 记录、复制字段、push `src_rec[+0x2c]`→`FUN_6f721e40` | [`FallbackRegistry::spawn`] |
 //! | `FUN_6f736750(idx)` remove | `esi=idx*0xa0`；销毁 `+0x4c`（`FUN_6f04f1a0`）、清 bit0 | [`FallbackRegistry::remove`] |
 //! | `FUN_6f73ed40` mark-all | 全槽置 bit3（0x8） | [`FallbackRegistry::mark_all`] |
 //! | `FUN_6f721540` dtor | 逐槽销毁 `+0x58/+0x68/+0x78/+0x88/+0x98`＋逐 active `FUN_6f736750`、释放数组 | 文档（`Drop` 即释放） |
+//!
+//! # 0xa0 六类归属总表（增补十一 C / W12-4 勘正）
+//!
+//! - `class 0`（[`CLASS_SHADOW`]）：单位／装饰影（`6f76d6d0/74db30` 建，`FUN_6f737620` 绘，`state=0x9`）；
+//! - `class 1`（[`CLASS_SELECTION_CIRCLE`]）：选择圈（`6f76d5f0/74da00` 建，`6f76f060` case 9 绘，`state=0x9`）；
+//! - `class 2/3/5`（[`CLASS_MARKER_2`]/[`CLASS_MARKER_3`]/[`CLASS_MARKER_5`]）：地面指示／标记（`state=0xd`）；
+//! - `class 4`（[`CLASS_UBERSPLAT`]）：UberSplat（`6f7290b0/74de40` 建，`FUN_6f736980@0x6f7369a7` 与 `FUN_6f7378d0` 绘，`state=0x8`；原 W11 注「地形裙」已按 W12-4 勘正）。
 //!
 //! # 边界（如实）
 //!
 //! - 槽内 0xa0 字节的原始布局只按消费域建模（类号／旗标／纹理／顶点数／索引数／色分支），
 //!   其余字段不落。
-//! - 首模板槽创建与 `entity+0x2d0 shadowIndex` 赋值未证（增补十未决 2）：[`FallbackRegistry::spawn`]
-//!   的模板＝显式入参。
-//! - 逐对象像素实值归运行期 J6（他机配方），本层只到 GL 调用站。
+//! - 实际对局中各单位／施法者创建与克隆的运行期时序实值与逐对象像素实值仍归运行期 J6（他机配方）。
 
 use crate::render::terrain_cliff_device::{DeviceCall, VertexFormat, VertexStream};
 use crate::render::terrain_cliff_glstate::{fallback_class, FALLBACK_BLEND_MODE, FALLBACK_DRAW_MODE};
@@ -32,6 +40,14 @@ pub use crate::render::terrain_cliff_shadow::{FN_FALLBACK, FN_FALLBACK_DRAW};
 
 // ── 地址锚 ──
 
+/// `FUN_6f713250`（首建 0xa0 槽：`FUN_6f70d8e0` 恰 2 调用方之一，写 `flags=0x3`）。
+pub const FN_CREATE_SLOT: u32 = 0x6f71_3250;
+/// `FUN_6f65a0f0`（`CUnit+0x2d0` 赋 UberSplat 句柄；全库 3 调用方）。
+pub const FN_UNIT_ASSIGN_UBERSPLAT: u32 = 0x6f65_a0f0;
+/// `FUN_6f7290b0`（`push classId=4` 调 `FUN_6f713250` 并写 `ubersplat_rec[+0x2c]`）。
+pub const FN_UBERSPLAT_CREATE: u32 = 0x6f72_90b0;
+/// `FUN_6f6bd110`（`CGhostImage::vt[24]`，0x6f6bd394 克隆消费链宿主）。
+pub const FN_GHOST_CLONE_VT24: u32 = 0x6f6b_d110;
 /// `FUN_6f70c2c0`（槽表 ctor：清零 2c4／2c8／2cc）。
 pub const FN_REGISTRY_CTOR: u32 = 0x6f70_c2c0;
 /// `FUN_6f721540`（槽表 dtor）。
@@ -57,6 +73,8 @@ pub const FN_TEXTURE_DESTROY: u32 = 0x6f04_f1a0;
 pub const SLOT_STRIDE: usize = 0xa0;
 /// 槽旗 `f&1`：active。
 pub const SLOT_ACTIVE: u32 = 1;
+/// 槽旗 `f&2`：首建置位（`FUN_6f713250` 写 `flags=0x3`）。
+pub const SLOT_CREATE_BIT1: u32 = 2;
 /// 槽旗 `f&4`：可见。
 pub const SLOT_VISIBLE: u32 = 4;
 /// 槽旗 `f&0x20`：回退门第三析取项之一。
@@ -67,8 +85,23 @@ pub const SLOT_GATE_40: u32 = 0x40;
 pub const SLOT_SUB200: u32 = 0x200;
 /// 槽旗 bit3：mark-all／克隆追加标记。
 pub const SLOT_MARKED: u32 = 8;
-/// 克隆追加的旗标或值（`or [slot+4],9`）。
+/// 首建 `FUN_6f713250` 的初始旗标（`0x3`＝`SLOT_ACTIVE | SLOT_CREATE_BIT1`）。
+pub const CREATE_FLAGS: u32 = SLOT_ACTIVE | SLOT_CREATE_BIT1;
+/// 克隆追加 `FUN_6f721e40` 的旗标或值（`or [slot+4],9`）。
 pub const CLONE_FLAGS: u32 = SLOT_ACTIVE | SLOT_MARKED;
+
+/// 0xa0 类 0：单位／装饰影（`6f76d6d0/74db30` 建，`FUN_6f737620` 绘，`state=0x9`；W12-4）。
+pub const CLASS_SHADOW: u32 = 0;
+/// 0xa0 类 1：选择圈（`6f76d5f0/74da00` 建，`6f76f060` case 9 绘，`state=0x9`）。
+pub const CLASS_SELECTION_CIRCLE: u32 = 1;
+/// 0xa0 类 2：地面指示／标记（`state=0xd`）。
+pub const CLASS_MARKER_2: u32 = 2;
+/// 0xa0 类 3：地面指示／标记（`state=0xd`）。
+pub const CLASS_MARKER_3: u32 = 3;
+/// 0xa0 类 4：UberSplat（`6f7290b0/74de40` 建，`6f736980`/`6f7378d0` 绘，`state=0x8`；W12-4）。
+pub const CLASS_UBERSPLAT: u32 = 4;
+/// 0xa0 类 5：地面指示／标记（`state=0xd`）。
+pub const CLASS_MARKER_5: u32 = 5;
 
 /// 回退对象（0xa0 槽的消费域）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,6 +155,44 @@ impl FallbackRegistry {
     /// 取槽。
     pub fn slot(&self, idx: usize) -> Option<&FallbackObject> {
         self.slots.get(idx).and_then(|s| s.as_ref())
+    }
+
+    /// `FUN_6f713250(tex, sz, org, pos, classId)` 首建槽：找空槽否则追加，写入 `class`、
+    /// `flags = CREATE_FLAGS (0x3)` 与纹理／流元数据。
+    pub fn create_slot(
+        &mut self,
+        class: u32,
+        texture: TextureKey,
+        vertex_count: u32,
+        index_count: u32,
+        constant_color: bool,
+    ) -> usize {
+        let obj = FallbackObject {
+            class,
+            flags: CREATE_FLAGS,
+            texture,
+            vertex_count,
+            index_count,
+            constant_color,
+        };
+        match self.slots.iter().position(|s| s.is_none()) {
+            Some(i) => {
+                self.slots[i] = Some(obj);
+                i
+            }
+            None => {
+                self.slots.push(Some(obj));
+                self.slots.len() - 1
+            }
+        }
+    }
+
+    /// `FUN_6f721e40(ctx, srcIdx)` 按槽号克隆：复制 `src_idx` 槽、以 `cloned_texture`（`FUN_6f04f200`）
+    /// 替换纹理，并 `or flags, 9`（首建 `0x3` 克隆后为 `0xb`）。源槽空或越界返 `None`。
+    pub fn clone_slot(&mut self, src_idx: usize, cloned_texture: TextureKey) -> Option<usize> {
+        let mut copy = self.slot(src_idx)?.clone();
+        copy.texture = cloned_texture;
+        Some(self.clone_append(&copy))
     }
 
     /// `FUN_6f721e40(ctx,srcIdx)`：找空槽否则追加；复制源槽并 `or flags,9`。

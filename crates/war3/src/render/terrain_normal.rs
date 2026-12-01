@@ -249,12 +249,12 @@ fn neighborhood9(
     out
 }
 
-/// FUN_6f72d1d0（角高谓词，计算路径）：4 记录 {(c−dx,r−dy)}（角偏移表
-/// 0x6fa583c4/d4 相减）中带 cliff 旗者的层号 min/max→`(min≠max) ∧ 本角层==max`。
+/// FUN_6f72d1d0（角高谓词，计算路径；W12-2 按增补十一 B.5 真字节勘正）：
+/// 对四个邻格 `(x,y) = (c−dx, r−dy)`（无符号 `x < W, y < H`，不含末列/末行）
+/// 逐格检查**该格全部 4 角** `{(x,y), (x+1,y), (x,y+1), (x+1,y+1)}` 中带 cliff 旗者的
+/// 层号 min/max → `(min ≠ max) ∧ 本角层 == max`。
 ///
-/// `layer_cap`=min 初值（引擎 ctx+0x988 层号上限；写方不在档=显式入参）。
-/// 记录域界=坐标 < ctx+0xb4/0xb8（无符号 JNC ⇒ ≤W−1/H−1——**不含末列/末行**，
-/// 与 [`neighborhood9`] 的 ≤W 界不同）。缓存位（rec+0xc bit10/11）不建模。
+/// `layer_cap`=min 初值（引擎 `ctx+0x988` 层号上限）；缓存位（`rec+0xc` bit10/11）不建模。
 pub fn corner_is_high(
     records: &[CornerRecordLoad],
     width: usize,
@@ -272,11 +272,13 @@ pub fn corner_is_high(
         if x >= cw || y >= ch {
             continue;
         }
-        let rec = &records[y * width + x];
-        if rec.cliff_flag() {
-            let lv = u32::from(rec.layer());
-            mn = mn.min(lv);
-            mx = mx.max(lv);
+        for (ox, oy) in [(0usize, 0usize), (1, 0), (0, 1), (1, 1)] {
+            let rec = &records[(y + oy) * width + (x + ox)];
+            if rec.cliff_flag() {
+                let lv = u32::from(rec.layer());
+                mn = mn.min(lv);
+                mx = mx.max(lv);
+            }
         }
     }
     mn != mx && u32::from(records[r * width + c].layer()) == mx

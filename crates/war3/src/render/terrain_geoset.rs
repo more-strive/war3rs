@@ -105,7 +105,8 @@ pub const FN_BLOCK_UV: u32 = 0x6f71_8400;
 pub const FN_UV_U: u32 = 0x6f74_3c60;
 /// FUN_6f743d70（UV·V）。
 pub const FN_UV_V: u32 = 0x6f74_3d70;
-/// FUN_6f72cf30（水格：本格与 (x+1,y)/(x,y+1)/(x+1,y+1) 层号不等）。
+/// FUN_6f72cf30（4 角悬崖层差判定；增补十一 W12-3 勘正：语义为 4 角悬崖层差格，非水域判定；
+/// 水域判定见 `FUN_6f72e430` 的 `rec+0xc bit4`。旧名保留兼容）。
 pub const FN_WATER_CELL: u32 = 0x6f72_cf30;
 /// FUN_6f72d060（特殊格谓词）。
 pub const FN_SPECIAL_CELL: u32 = 0x6f72_d060;
@@ -155,6 +156,11 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// CliffReplacePost——重放置 bit0 支全序，上传段 `ctx+0x150≡0` 不上传；CliffDevicePath——
 /// 设备层调用边界 `terrain_cliff_device`；CliffTypeTexture——旗标位命名与缺省纯色桶色），
 /// `ShadowProjection` 改述为「数据面已落、呈现阻塞」：15→11。
+///
+/// 2026-12-01 w44⑫（W13 消费刀）按 E-0300 增补十一 F.5 销案 2（`BindBlockB08`——Q4a
+/// `0x6f017a50→0x6f0e44a0` CRT 24B 清零构造体闭合；`LayerTableLoad`——Q4b `Water.slk`
+/// 装载映射 `terrain_water_table` 闭合）、改述 2（`ShadowProjection` 同步 W10/W11 静态
+/// GL 站已闭合、残余仅 J6 他机像素；`LayerRingBand` 装载与态链闭、余水体网格几何按需转录）：11→9。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
@@ -173,28 +179,21 @@ pub enum GeosetUnsupported {
     SortedListPath,
     /// 内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）。
     InlineEntryBand,
-    /// 阴影投影 pass 的**呈现**（原误名「水面带」`FUN_6f737620`／`6f737500`）：掩码贴图数据面
-    /// 自 w44⑧ 已落（`terrain_fog_lut`／`terrain_fog_mask`／`terrain_cliff_shadow`——四表 LUT、
-    /// 每块 16×16 掩码贴图的记录／创建／填充式／标脏、块级 quad 源 `FUN_6f740ac0`／
-    /// `FUN_6f718400`、投影 pass 调用序与回退门、设备调用边界 `terrain_cliff_device`）；
-    /// **仍阻塞**＝投影 pass 与回退绘制所用设备状态（混合方程与函数、纹理环境、深度测试／写入、
-    /// `FUN_6f0e3710` 辅助纹理级含义）未取证（E-0300 增补九 I2）——它决定掩码贴图在帧内是迷雾
-    /// 叠加还是阴影着色；连带沿留＝脏后重传路径（I7）、0xa0 槽对象注册方（I5）、运行期实值（I11）。
+    /// 阴影投影 pass 的**运行期像素呈现**（原误名「水面带」`FUN_6f737620`／`6f737500`）：
+    /// 掩码贴图数据面（w44⑧ `terrain_fog_lut`／`terrain_fog_mask`／`terrain_cliff_shadow`）、
+    /// 投影与回退静态设备态 GL 站、0xa0 注册表与块原点／z 界／特殊格四路真算均已落码闭合
+    /// （E-0300 增补十／十一，w44⑩／w44⑫：`terrain_cliff_glstate`／`terrain_cliff_fallback`／
+    /// `terrain_block_bounds`）；**残余仅运行期 J6**（他机 framebuffer 像素、sampled shadow texel
+    /// 与 `0xa0` 槽实际注册时序，本阶段不接入帧合成）。
     ShadowProjection,
-    /// 层环带（E-0300 增补五 T 改述）：结构面全钉+**ctx+0x310=堆指针勘正**
-    /// （0x17c 步条目全字段）；余=**装载写方未定位**（四路负面结论在档；
-    /// 下一向量=ctx+0x964/968/96c 置位方反查+FUN_6f72ee70 上游）。
+    /// 层环带（E-0300 增补十一 D／F.5 改述）：装载写方（`FUN_6f72b160→6f73bc40→6f735030→6f743420`）、
+    /// `Water.slk`→`WaterLevelInfo` 水表结构、`+0x154/+0x158` 态式（`terrain_water_table`）与
+    /// `FUN_6f714040→0x6f743b20→6f737960` 派发链已闭；**余＝水体每块网格几何构建与帧动画填充体**
+    /// （`FUN_6f718a70`/`6f71a0f0`/`6f72f790`/`6f72f6e0`/`6f73a830`）按需转录。
     LayerRingBand,
     /// 可见块表 ctx+0x114 的逐帧收集序（`FUN_6f721b70`）=运行期态
     /// （E-0300 增补五⑧ 核：不追）。
     VisibilityOrder,
-    /// 层表条目 +0x154（fmt 值）/+0x158（EDX 值）写方（E-0300 增补五 T
-    /// 同面：层装载侧未定位）。
-    LayerTableLoad,
-    /// 绑定块 b08（E-0300 增补五 X 改述）：DAT_6fb6a4f4 写方闭（FUN_6f6fe9e0
-    /// setter=注册表路径纹理装载开关）；余=**b08 读者体 FUN_6f0c44a0**
-    /// （反编译 invalid_request=未取得）。
-    BindBlockB08,
 }
 
 impl GeosetUnsupported {
@@ -214,16 +213,12 @@ impl GeosetUnsupported {
             Self::SortedListPath => "E-0300 事实⑥/J7：DAT_6fb6a624≠0→FUN_6f73de70 清单走查",
             Self::InlineEntryBand => "E-0300 L10：FUN_6f73ee20（ctx+0x970&0x400）",
             Self::ShadowProjection => {
-                "E-0300 增补九 I2：投影 pass／回退绘制的设备状态（混合、纹理环境、深度）未取证＝呈现阻塞；掩码贴图数据面已落（记录／填充式／LUT／标脏／块级 quad 源／调用序）"
+                "E-0300 增补十/十一：掩码贴图数据面已落、静态设备态与 GL 站已落码闭合（呈现阻塞证据级解除）；残余仅运行期 J6（他机 framebuffer 像素与 sampled shadow texel 实值）"
             }
             Self::LayerRingBand => {
-                "E-0300 增补五 T：结构面全钉+ctx+0x310=堆指针勘正；余=装载写方未定位（四路负面结论）"
+                "E-0300 增补十一 D/F.5：Water.slk 装载写方、WaterLevelInfo +0x154/+0x158 态式与 FUN_6f714040→0x6f743b20→6f737960 派发链已闭；余水体每块网格几何与帧动画体按需转录"
             }
             Self::VisibilityOrder => "E-0300 增补五⑧：FUN_6f721b70 可见块逐帧收集（ctx+0x114）=运行期态不追",
-            Self::LayerTableLoad => "E-0300 增补五 T：层表条目 0x17c 全字段钉；余=+0x154/+0x158 装载写方",
-            Self::BindBlockB08 => {
-                "E-0300 增补五 X：DAT_6fb6a4f4 写方闭（6f6fe9e0 setter）；余=b08 读者 6f0c44a0（invalid_request）"
-            }
         }
     }
 }
@@ -239,8 +234,6 @@ pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::ShadowProjection,
     GeosetUnsupported::LayerRingBand,
     GeosetUnsupported::VisibilityOrder,
-    GeosetUnsupported::LayerTableLoad,
-    GeosetUnsupported::BindBlockB08,
 ];
 
 // ── 输入域 ──
@@ -534,9 +527,10 @@ pub fn uv_v(p: u32, f: u32, d: i32) -> f32 {
     num / uv_denominator(p, f)
 }
 
-/// FUN_6f72cf30（水格）：本格左上角记录 +0xa 低 nibble（层号）与
-/// (x+1,y)/(x,y+1)/(x+1,y+1) 三邻角任一不等→true。越界角=无记录（引擎读
-/// 越界未证——本层不计入比较）。
+/// FUN_6f72cf30（4 角悬崖层差判定；增补十一 W12-3 勘正：公式逐位正确，但语义实为
+/// 4 角悬崖层差格而非水域格——水域判定见 `FUN_6f72e430` 的 `rec+0xc bit4`）：
+/// 本格左上角记录 +0xa 低 nibble（层号）与 (x+1,y)/(x,y+1)/(x+1,y+1) 三邻角任一不等→true。
+/// 越界角=无记录（引擎读越界未证——本层不计入比较）。
 pub fn cell_is_water(grid: &CornerGrid, x: u32, y: u32) -> bool {
     let Some(base) = grid.level(x, y) else {
         return false;
@@ -1508,20 +1502,22 @@ mod tests {
 
     /// Unsupported 注册表全量+证据指针非空（w44② 契约 2 落码销案后 12 项；w44⑥
     /// 增补八 E 节落码销案 CliffBand/WaterBand、新登 5 项→15；w44⑧ 增补九 G 销案表销案
-    /// CliffSkirt／CliffReplacePost／CliffDevicePath／CliffTypeTexture、ShadowProjection 改述
-    /// 为呈现阻塞→11）。
+    /// CliffSkirt／CliffReplacePost／CliffDevicePath／CliffTypeTexture→11；w44⑫ W13 按
+    /// 增补十一 F.5 销案 BindBlockB08／LayerTableLoad、改述 ShadowProjection／LayerRingBand→9）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
-        // w44⑧ 销案项不再在册（裙边空操作／重放置全序／设备层调用边界／类型纹理已落）。
+        // w44⑧ 与 w44⑫ 销案项不再在册。
         for gone in [
             "E-0300 增补八 E 节仍缺①",
             "E-0300 增补八 E 节仍缺③",
             "E-0300 增补八 E 节仍缺⑤⑥",
             "E-0300 增补八 E 节仍缺⑦⑧",
+            "6f0c44a0",
+            "余=+0x154/+0x158 装载写方",
         ] {
             assert!(
                 !GEOSET_UNSUPPORTED
@@ -1530,15 +1526,20 @@ mod tests {
                 "已销案项残留：{gone}"
             );
         }
-        // ShadowProjection 改述：数据面已落、呈现阻塞（设备状态未取证）。
+        // ShadowProjection 改述：W10/W11 静态 GL 站已闭合、残余仅 J6 他机像素。
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::ShadowProjection));
         assert!(GEOSET_UNSUPPORTED
             .iter()
             .any(|v| *v == GeosetUnsupported::ShadowProjection
-                && v.evidence().contains("数据面已落")
-                && v.evidence().contains("设备状态")));
-        // w44⑥ 销案项不再在册（放置·变换·吸附·发射序已落）。
+                && v.evidence().contains("GL 站")
+                && v.evidence().contains("J6")));
+        // LayerRingBand 改述：Water.slk 装载与态链闭、余水体网格几何按需转录。
         assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerRingBand));
+        assert!(GEOSET_UNSUPPORTED
+            .iter()
+            .any(|v| *v == GeosetUnsupported::LayerRingBand
+                && v.evidence().contains("Water.slk")
+                && v.evidence().contains("网格几何")));
         // w43① 增补五销案项不再在册（SlotNormalFill/TileTableLetterPath/
         // CliffTypeHeight/WaterGeom）。
         for gone in [
@@ -1556,8 +1557,6 @@ mod tests {
                 "已销案项残留：{gone}"
             );
         }
-        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::LayerTableLoad));
-        assert!(GEOSET_UNSUPPORTED.contains(&GeosetUnsupported::BindBlockB08));
     }
 
     /// 8×8 角点（7×7 格=2×2 块，末块 3×3）合成构建：游程分组/线性序/索引/UV/

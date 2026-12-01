@@ -1,0 +1,390 @@
+//! 水层表装载映射（`Water.slk` → `WaterLevelInfo`；E-0300 增补十一 D／F.4 节消费·W13 写码窗；
+//! 零新 REA job）。
+//!
+//! # 证据契约（Game.dll `e04d1716…` 真字节 `uc_emu32` 对拍；摘要
+//! `evidence/summaries/e0300-w12-zbounds-predicates.txt` 四节，0 不符）
+//!
+//! | 体 | 式 | 本层转录 |
+//! |---|---|---|
+//! | 装载链 | `FUN_6f76e960`(w3e)→`6f72f180`→`6f702d60(...,6f743bf0)`→`6f743bf0`→`6f72ee70`→`FUN_6f72b160(1)`（扫 `byte[rec+0xc]&0x10` 有水才建）→`FUN_6f73bc40(ctx+0x308,1)`→`FUN_6f735030`（`TSGrowableArray<WaterLevelInfo>`，跨步 `0x17c`，写 `ctx+0x308/+0x30c/+0x310`，子构造 `FUN_6f70e1a0`）→`FUN_6f743ec0`→`6f727df0`→`6f719230`（`CWaterDB` `6f6c0810` 读 `TerrainArt\Water.slk` 49 列）→`FUN_6f743420` | [`WaterSlkTable`]·[`WaterLevelInfo`]·[`has_water_corners`] |
+//! | `FUN_6f6c6130(alphaMode)` | `{0→2, 1→3, 2→4, 3→5, 4→1, else→0}`（写 `WaterLevelInfo+0x154`＝传 `FUN_6f704950` 之 `fmt`/blend mode） | [`water_alpha_to_blend`] |
+//! | `FUN_6f743420` 态掩码 | `+0x158 = (lighting != 0) ? 8 : 9`（`8`=开灯禁深写、`9`=关灯禁深写）；`+0x108 = height * 128.0`；`+0x10c = cells`；`minX/minY/maxX/maxY/rateX/rateY` 乘 `1/(cells*128.0)`（Z 轴不变）；`+0x140/+0x144` 按 `"%s%02d"` 装载 `numTex` 张纹理（失败退纯色 `0x400000c0`） | [`water_lighting_to_state`]·[`WaterLevelInfo::from_row`] |
+//! | `FUN_6f743ec0`／`FUN_6f6c8d20` | `mode==2` 拼 `"%cDee"`、否则 `"%cSha"`（失败退 `'L'`）；**little-endian** 4CC 打包 `[+3]<<24 \| [+2]<<16 \| [+1]<<8 \| [+0]`（勘正 W12-5） | [`water_id_for_tileset`]·[`pack_fourcc_le`] |
+//! | 岸波旗 `ctx+0x964/968/96c` | `964`=水波总开关（ctor `1`／setter `FUN_6f722210`）；`968`=悬崖岸波（`(w3i_flags>>11)&1` via `FUN_6f722100`）；`96c`=缓坡岸波（`(w3i_flags>>12)&1` via `FUN_6f7221e0`） | [`ShoreWaveFlags`] |
+//! | 渲染入口 | 世界分派 `FUN_6f76f060` case 7→`FUN_6f714040`（`ctx+0x970&0x10` 门→`FUN_6f726500` 包围球→延迟回调 `0x6f743b20`→`FUN_6f737960`，排序队列优先级 `-100`） | 地址锚 |
+//!
+//! # 边界（如实）
+//!
+//! - 本模块闭合 `LayerTableLoad`（`Water.slk` 装载映射与 `+0x154/+0x158` 态式）；
+//! - 水体每块网格几何构建与帧动画填充体（`FUN_6f718a70`/`6f71a0f0`/`6f72f790`/`6f72f6e0`/`6f73a830`）
+//!   未取证，保持 `GeosetUnsupported::LayerRingBand` 按需转录沿留，不猜测几何生成。
+
+use crate::render::terrain_block_bounds::WATER_FLAG_BIT;
+use crate::render::terrain_normal::CornerRecordLoad;
+use crate::slk::parse_slk;
+
+// ── 地址与常量锚 ──
+
+/// `FUN_6f72b160`（水层表初始化入口：扫角点 `flags12 & 0x10` 有水才建）。
+pub const FN_WATER_LAYER_INIT: u32 = 0x6f72_b160;
+/// `FUN_6f73bc40`（`ctx+0x308` 水层数组扩容包装）。
+pub const FN_WATER_ARRAY_GROW: u32 = 0x6f73_bc40;
+/// `FUN_6f735030`（`TSGrowableArray<WaterLevelInfo>` 重设尺寸，写 `ctx+0x308/+0x30c/+0x310`）。
+pub const FN_WATER_ARRAY_RESIZE: u32 = 0x6f73_5030;
+/// `FUN_6f70e1a0`（`WaterLevelInfo` 元素构造）。
+pub const FN_WATER_ELEM_CTOR: u32 = 0x6f70_e1a0;
+/// `FUN_6f743ec0`（tileset 字符＋模式→水 4CC，失败退 `'L'`）。
+pub const FN_WATER_ID_FOR_TILESET: u32 = 0x6f74_3ec0;
+/// `FUN_6f727df0`（按 4CC 获取 `CWaterDB` 行）。
+pub const FN_WATER_DB_GET_ROW: u32 = 0x6f72_7df0;
+/// `FUN_6f719230`（`CWaterDB` 行构造）。
+pub const FN_WATER_DB_ROW_CTOR: u32 = 0x6f71_9230;
+/// `FUN_6f6c0810`（`CWaterDB` 构造：开 `TerrainArt\Water.slk`）。
+pub const FN_WATER_DB_CTOR: u32 = 0x6f6c_0810;
+/// `FUN_6f6c6130`（`Water.slk alphaMode` → `blend_mode` 映射）。
+pub const FN_WATER_ALPHA_TO_BLEND: u32 = 0x6f6c_6130;
+/// `FUN_6f6c8d20`（4CC 串 → little-endian `u32`；W12-5）。
+pub const FN_FOURCC_LE: u32 = 0x6f6c_8d20;
+/// `FUN_6f743420`（从 `CWaterDB` 行填充 `WaterLevelInfo` 条目）。
+pub const FN_WATER_POPULATE: u32 = 0x6f74_3420;
+/// `FUN_6f714040`（水体渲染提交入口；`FUN_6f76f060` case 7）。
+pub const FN_WATER_RENDER_SUBMIT: u32 = 0x6f71_4040;
+/// `0x6f743b20`（水体排序队列延迟回调→`FUN_6f737960`）。
+pub const FN_WATER_RENDER_CALLBACK: u32 = 0x6f74_3b20;
+/// `FUN_6f737960`（层环单层绘制体）。
+pub const FN_WATER_RING_DRAW: u32 = 0x6f73_7960;
+/// `FUN_6f722210`（`ctx+0x964` 水波总开关 setter）。
+pub const FN_SET_WAVES_ENABLED: u32 = 0x6f72_2210;
+/// `FUN_6f722100`（`ctx+0x968` 悬崖岸波 setter）。
+pub const FN_SET_CLIFF_SHORE_WAVES: u32 = 0x6f72_2100;
+/// `FUN_6f7221e0`（`ctx+0x96c` 缓坡岸波 setter）。
+pub const FN_SET_ROLLING_SHORE_WAVES: u32 = 0x6f72_21e0;
+
+/// `TerrainArt\Water.slk` 归档内路径。
+pub const WATER_SLK_PATH: &str = "TerrainArt\\Water.slk";
+/// `WaterLevelInfo` 条目跨步（字节）。
+pub const WATER_LEVEL_INFO_STRIDE: usize = 0x17c;
+/// 水纹理装载失败回落纯色（`0x400000c0`）。
+pub const WATER_FALLBACK_SOLID_COLOR: u32 = 0x4000_00c0;
+/// 水体排序队列提交优先级（`FUN_6f1390c0`）。
+pub const WATER_SORT_PRIORITY: i32 = -100;
+/// `CWaterDB` 列名表长度（`0x6fa510d8..0x6fa5119c`，49 列）。
+pub const WATER_DB_COLUMN_COUNT: usize = 49;
+/// 水面高度换算系数（`height × 128.0`）。
+pub const WATER_HEIGHT_SCALE: f32 = 128.0;
+
+// ── 纯映射原语 ──
+
+/// `FUN_6f6c6130`：`Water.slk[5] alphaMode` → 混合模式 `blend_mode`（写入 `+0x154`）。
+///
+/// 映射：`{0→2, 1→3, 2→4, 3→5, 4→1, else→0}`，值域完全落入 6 档合法表 `0..=5`。
+pub const fn water_alpha_to_blend(alpha_mode: u32) -> u32 {
+    match alpha_mode {
+        0 => 2,
+        1 => 3,
+        2 => 4,
+        3 => 5,
+        4 => 1,
+        _ => 0,
+    }
+}
+
+/// `FUN_6f743420@0x6f743505..14`：`Water.slk[6] lighting` → 设备态 `record_mask`（写入 `+0x158`）。
+///
+/// `lighting != 0` → `8`（开灯禁深写），否则 `9`（关灯禁深写）。
+pub const fn water_lighting_to_state(lighting: u32) -> u32 {
+    if lighting != 0 {
+        8
+    } else {
+        9
+    }
+}
+
+/// `FUN_6f6c8d20`：4 字节 4CC 按 **little-endian** 打包为 `u32`
+/// （`[3]<<24 | [2]<<16 | [1]<<8 | [0]`；勘正 W12-5，非 big-endian）。
+pub const fn pack_fourcc_le(bytes: [u8; 4]) -> u32 {
+    u32::from_le_bytes(bytes)
+}
+
+/// 拼出 tileset 对应的 4 字节水 ID：`mode == 2` → `"%cDee"`，否则 `"%cSha"`。
+pub const fn water_id_bytes(tileset_char: u8, mode: u32) -> [u8; 4] {
+    if mode == 2 {
+        [tileset_char, b'D', b'e', b'e']
+    } else {
+        [tileset_char, b'S', b'h', b'a']
+    }
+}
+
+/// `FUN_6f743ec0` → `FUN_6f6c8d20`：tileset 字符＋模式 → little-endian 4CC `u32`。
+pub const fn water_id_for_tileset(tileset_char: u8, mode: u32) -> u32 {
+    pack_fourcc_le(water_id_bytes(tileset_char, mode))
+}
+
+/// `FUN_6f72b160` 前置门：角点数组中是否存在任一 `byte[rec+0xc] & 0x10 != 0` 的水域角。
+pub fn has_water_corners(records: &[CornerRecordLoad]) -> bool {
+    records.iter().any(|r| r.flags12 & WATER_FLAG_BIT != 0)
+}
+
+// ── 岸波旗（ctx+0x964/968/96c） ──
+
+/// `CTerrain` 岸波与水波开关旗（`ctx+0x964 / +0x968 / +0x96c`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShoreWaveFlags {
+    /// `ctx+0x964`：水波总开关（`FUN_6f70be00` ctor 置 `1`；setter `FUN_6f722210`）。
+    pub waves_enabled: bool,
+    /// `ctx+0x968`：悬崖岸波（`FUN_6f76e960@0x6f76ea43..57` 取 `(w3i_flags >> 11) & 1` via `FUN_6f722100`）。
+    pub cliff_shore_waves: bool,
+    /// `ctx+0x96c`：缓坡岸波（`FUN_6f76e960@0x6f76ea5c..70` 取 `(w3i_flags >> 12) & 1` via `FUN_6f7221e0`）。
+    pub rolling_shore_waves: bool,
+}
+
+impl ShoreWaveFlags {
+    /// 从地图信息 `w3i_flags` 构造（`waves_enabled` 沿 ctor 缺省 `true`）。
+    pub const fn from_w3i_flags(w3i_flags: u32) -> Self {
+        Self {
+            waves_enabled: true,
+            cliff_shore_waves: ((w3i_flags >> 11) & 1) != 0,
+            rolling_shore_waves: ((w3i_flags >> 12) & 1) != 0,
+        }
+    }
+}
+
+// ── Water.slk 解析与 WaterLevelInfo 装载映射 ──
+
+/// `TerrainArt\Water.slk` 单行（`CWaterDB` 装载消费子集）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WaterSlkRow {
+    /// 行键 4CC（如 `*b"LSha"`／`*b"LDee"`）。
+    pub water_id: [u8; 4],
+    /// `[0] height`（SLK 原始值；乘 `128.0` 后入 `WaterLevelInfo+0x108`）。
+    pub height: f32,
+    /// `[1] texFile`（纹理路径前缀，按 `"%s%02d"` 拼接）。
+    pub tex_file: String,
+    /// `[2] numTex`（帧纹理张数）。
+    pub num_tex: u32,
+    /// `[3] texRate`。
+    pub tex_rate: f32,
+    /// `[4] texOffset`。
+    pub tex_offset: u32,
+    /// `[5] alphaMode`（SLK 原始整数；经 `FUN_6f6c6130` 映到 `+0x154`）。
+    pub alpha_mode: u32,
+    /// `[6] lighting`（非零→`8`、零→`9` 入 `+0x158`）。
+    pub lighting: u32,
+    /// `[8] cells`（UV 缩放周期格数；写入 `+0x10c`）。
+    pub cells: u32,
+    /// `[9..11] minX/minY/minZ`。
+    pub min_xyz: [f32; 3],
+    /// `[12..14] maxX/maxY/maxZ`。
+    pub max_xyz: [f32; 3],
+    /// `[15..17] rateX/rateY/rateZ`。
+    pub rate_xyz: [f32; 3],
+}
+
+/// `WaterLevelInfo` 装载后条目（`FUN_6f743420` 填充结果；原版跨步 `0x17c`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WaterLevelInfo {
+    /// `+0x108`：水面世界基高（`height * 128.0`）。
+    pub height_world: f32,
+    /// `+0x10c`：格数（`cells`）。
+    pub cells: u32,
+    /// `+0x110..+0x118`：`(minX*inv, minY*inv, minZ)`，`inv = 1/(cells*128.0)`。
+    pub min_xyz: [f32; 3],
+    /// `+0x11c..+0x124`：`(maxX*inv, maxY*inv, maxZ)`。
+    pub max_xyz: [f32; 3],
+    /// `+0x128..+0x130`：`(rateX*inv, rateY*inv, rateZ)`。
+    pub rate_xyz: [f32; 3],
+    /// `+0x140`：纹理帧数（`numTex`）。
+    pub num_tex: u32,
+    /// `+0x144`：按 `"%s%02d"` 展开的纹理路径序列（空路径或装载失败由设备层退 `0x400000c0`）。
+    pub texture_names: Vec<String>,
+    /// `+0x14c`：`texOffset`。
+    pub tex_offset: u32,
+    /// `+0x150`：`texRate`。
+    pub tex_rate: f32,
+    /// `+0x154`：传 `FUN_6f704950` 之 `fmt`/blend mode（`FUN_6f6c6130(alphaMode)`，值域 `0..=5`）。
+    pub blend_mode: u32,
+    /// `+0x158`：传 `FUN_6f704950` 之 `EDX`/record mask（`lighting != 0 ? 8 : 9`）。
+    pub record_mask: u32,
+}
+
+impl WaterLevelInfo {
+    /// `FUN_6f743420`：由 `Water.slk` 行构造 `WaterLevelInfo`。
+    pub fn from_row(row: &WaterSlkRow) -> Self {
+        let height_world = row.height * WATER_HEIGHT_SCALE;
+        let inv = if row.cells == 0 {
+            0.0f32
+        } else {
+            1.0f32 / (row.cells as f32 * WATER_HEIGHT_SCALE)
+        };
+        let min_xyz = [row.min_xyz[0] * inv, row.min_xyz[1] * inv, row.min_xyz[2]];
+        let max_xyz = [row.max_xyz[0] * inv, row.max_xyz[1] * inv, row.max_xyz[2]];
+        let rate_xyz = [
+            row.rate_xyz[0] * inv,
+            row.rate_xyz[1] * inv,
+            row.rate_xyz[2],
+        ];
+        let texture_names = (0..row.num_tex)
+            .map(|i| format!("{}{i:02}", row.tex_file))
+            .collect();
+        Self {
+            height_world,
+            cells: row.cells,
+            min_xyz,
+            max_xyz,
+            rate_xyz,
+            num_tex: row.num_tex,
+            texture_names,
+            tex_offset: row.tex_offset,
+            tex_rate: row.tex_rate,
+            blend_mode: water_alpha_to_blend(row.alpha_mode),
+            record_mask: water_lighting_to_state(row.lighting),
+        }
+    }
+}
+
+/// `Water.slk` 解析错误面。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WaterTableError {
+    /// SLK 语法解析失败。
+    SlkParse(String),
+    /// 缺少必需列。
+    MissingColumn(&'static str),
+}
+
+impl std::fmt::Display for WaterTableError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::SlkParse(e) => write!(f, "Water.slk 解析失败：{e}"),
+            Self::MissingColumn(c) => write!(f, "Water.slk 缺列 {c}"),
+        }
+    }
+}
+
+impl std::error::Error for WaterTableError {}
+
+/// 解析后的 `TerrainArt\Water.slk` 表（物理行序）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WaterSlkTable {
+    rows: Vec<WaterSlkRow>,
+}
+
+impl WaterSlkTable {
+    /// 解析 `TerrainArt\Water.slk` 原始字节。
+    pub fn parse(bytes: &[u8]) -> Result<Self, WaterTableError> {
+        let doc = parse_slk(bytes).map_err(|e| WaterTableError::SlkParse(e.to_string()))?;
+        let (max_row, max_col) = doc.extent();
+        let col = |name: &'static str| -> Result<usize, WaterTableError> {
+            for c in 0..=max_col {
+                if doc
+                    .column_name(c)
+                    .map(|n| n == name.as_bytes())
+                    .unwrap_or(false)
+                {
+                    return Ok(c);
+                }
+            }
+            Err(WaterTableError::MissingColumn(name))
+        };
+        let c_height = col("height")?;
+        let c_tex_file = col("texFile")?;
+        let c_num_tex = col("numTex")?;
+        let c_tex_rate = col("texRate")?;
+        let c_tex_offset = col("texOffset")?;
+        let c_alpha_mode = col("alphaMode")?;
+        let c_lighting = col("lighting")?;
+        let c_cells = col("cells")?;
+        let c_min_x = col("minX")?;
+        let c_min_y = col("minY")?;
+        let c_min_z = col("minZ")?;
+        let c_max_x = col("maxX")?;
+        let c_max_y = col("maxY")?;
+        let c_max_z = col("maxZ")?;
+        let c_rate_x = col("rateX")?;
+        let c_rate_y = col("rateY")?;
+        let c_rate_z = col("rateZ")?;
+
+        let mut rows = Vec::new();
+        for r in 1..=max_row {
+            let Some(id_cell) = doc.cell(0, r) else {
+                continue;
+            };
+            if id_cell.value.len() != 4 {
+                continue;
+            }
+            let mut water_id = [0u8; 4];
+            water_id.copy_from_slice(id_cell.value);
+            let text = |c: usize| -> String {
+                doc.cell(c, r)
+                    .map(|x| String::from_utf8_lossy(x.value).into_owned())
+                    .unwrap_or_default()
+            };
+            let parse_f32 = |c: usize| -> f32 { text(c).trim().parse().unwrap_or(0.0) };
+            let parse_u32 = |c: usize| -> u32 { text(c).trim().parse().unwrap_or(0) };
+            rows.push(WaterSlkRow {
+                water_id,
+                height: parse_f32(c_height),
+                tex_file: text(c_tex_file),
+                num_tex: parse_u32(c_num_tex),
+                tex_rate: parse_f32(c_tex_rate),
+                tex_offset: parse_u32(c_tex_offset),
+                alpha_mode: parse_u32(c_alpha_mode),
+                lighting: parse_u32(c_lighting),
+                cells: parse_u32(c_cells),
+                min_xyz: [parse_f32(c_min_x), parse_f32(c_min_y), parse_f32(c_min_z)],
+                max_xyz: [parse_f32(c_max_x), parse_f32(c_max_y), parse_f32(c_max_z)],
+                rate_xyz: [
+                    parse_f32(c_rate_x),
+                    parse_f32(c_rate_y),
+                    parse_f32(c_rate_z),
+                ],
+            });
+        }
+        Ok(Self { rows })
+    }
+
+    /// 行数。
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// 空表判定。
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    /// 全部行（物理行序）。
+    pub fn rows(&self) -> &[WaterSlkRow] {
+        &self.rows
+    }
+
+    /// 按 4CC 字节查找行。
+    pub fn row(&self, id: &[u8; 4]) -> Option<&WaterSlkRow> {
+        self.rows.iter().find(|r| &r.water_id == id)
+    }
+
+    /// 按 `FUN_6f743ec0` 规则查找：先试 `(tileset_char, mode)`，未命中回落 `'L'`。
+    pub fn lookup_with_fallback(&self, tileset_char: u8, mode: u32) -> Option<&WaterSlkRow> {
+        let primary = water_id_bytes(tileset_char, mode);
+        self.row(&primary)
+            .or_else(|| self.row(&water_id_bytes(b'L', mode)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mapping_primitives_match_e0300_suppl11() {
+        assert_eq!(water_alpha_to_blend(0), 2);
+        assert_eq!(water_alpha_to_blend(1), 3);
+        assert_eq!(water_alpha_to_blend(2), 4);
+        assert_eq!(water_alpha_to_blend(3), 5);
+        assert_eq!(water_alpha_to_blend(4), 1);
+        assert_eq!(water_alpha_to_blend(5), 0);
+        assert_eq!(water_lighting_to_state(1), 8);
+        assert_eq!(water_lighting_to_state(0), 9);
+        assert_eq!(water_id_for_tileset(b'L', 1), 0x6168_534c);
+        assert_eq!(water_id_for_tileset(b'L', 2), 0x6565_444c);
+    }
+}

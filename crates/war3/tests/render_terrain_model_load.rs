@@ -161,16 +161,17 @@ const MAPS: &[MapPin] = &[
         w3e_sha: "3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d",
         dims: (193, 97),
         ref_ids: &["CLdi", "CLgr"],
-        counts: (12, 2393, 166, 28),
-        distinct: (3, 75),
-        request_sha: "cae67181a762a2c0d6fbe8d6273c3a3830cd90570c5ee401fbfd9c18ef1e3e8e",
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格 (12,2393,166,28)/pool 78 作废。
+        counts: (20, 2393, 166, 20),
+        distinct: (7, 75),
+        request_sha: "bdec1c686e437e847051877c20b0ca171685cb32eb112071dcc0eff1dab2cd44",
         first4: [
             "R 43 7 1 2220 1 Doodads\\Terrain\\Cliffs\\CliffsCACC1.mdl",
             "R 44 7 1 2200 1 Doodads\\Terrain\\Cliffs\\CliffsAACC1.mdl",
             "R 45 7 1 2202 1 Doodads\\Terrain\\Cliffs\\CliffsACCC1.mdl",
             "R 105 7 1 2220 0 Doodads\\Terrain\\Cliffs\\CliffsCACC0.mdl",
         ],
-        cache: (49, [23, 24, 2], 78),
+        cache: (49, [23, 24, 2], 82),
         ref_tex_sizes: &[90_592, 111_150],
     },
     MapPin {
@@ -182,16 +183,17 @@ const MAPS: &[MapPin] = &[
         w3e_sha: "c0bf29380aac3962add36d531f16d7fe5596bf411828fd193099921729fe71b4",
         dims: (161, 161),
         ref_ids: &["CLdi", "CLgr", "CYsq"],
-        counts: (28, 3154, 444, 88),
-        distinct: (6, 82),
-        request_sha: "3cc1511a69787570f2906453b8fa4a571f6fcbc7e6f27fb15462b6b20f2d474b",
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格 (28,3154,444,88)/pool 88 作废。
+        counts: (58, 3154, 440, 58),
+        distinct: (14, 82),
+        request_sha: "4ad86af7bbce6c199cd34f77ca7f3e3b1afce47bbd7273c9ffbce9d62ec76297",
         first4: [
             "R 25 0 1 0101 0 Doodads\\Terrain\\Cliffs\\CliffsABBA0.mdl",
             "R 25 1 1 0101 0 Doodads\\Terrain\\Cliffs\\CliffsABBA0.mdl",
             "R 25 2 1 0101 0 Doodads\\Terrain\\Cliffs\\CliffsABBA0.mdl",
             "R 25 3 1 0101 0 Doodads\\Terrain\\Cliffs\\CliffsABBA0.mdl",
         ],
-        cache: (55, [29, 24, 2], 88),
+        cache: (55, [29, 24, 2], 96),
         ref_tex_sizes: &[90_592, 111_150, 111_150],
     },
     MapPin {
@@ -203,23 +205,24 @@ const MAPS: &[MapPin] = &[
         w3e_sha: "bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7",
         dims: (129, 129),
         ref_ids: &["CCgr", "CCdi"],
-        counts: (39, 2153, 388, 123),
-        distinct: (6, 94),
-        request_sha: "6f4a76b12ed1ced6a62d8b8c744516bce6cdd0934be051c65126a487ccbe0121",
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格 (39,2153,388,123)/pool 100 作废。
+        counts: (79, 2154, 375, 83),
+        distinct: (16, 94),
+        request_sha: "9e2c90448a040b6e998e408b2d1fcbb3435fcdbddfb5c6392238d800eb683a5e",
         first4: [
             "R 0 0 0 0001 0 Doodads\\Terrain\\Cliffs\\CliffsABAA0.mdl",
             "R 0 1 0 0111 0 Doodads\\Terrain\\Cliffs\\CliffsBBBA0.mdl",
             "R 1 0 0 0111 0 Doodads\\Terrain\\Cliffs\\CliffsBBBA0.mdl",
             "R 2 0 0 1011 1 Doodads\\Terrain\\Cliffs\\CliffsBBAB1.mdl",
         ],
-        cache: (108, [54, 50, 4], 100),
+        cache: (108, [54, 50, 4], 110),
         ref_tex_sizes: &[111_150, 90_592],
     },
 ];
 
-/// 全局模型并集规范串哈希（探针「global_model_canon_sha256」）。
+/// 全局模型并集规范串哈希（W12-2 4-角/格独立探针重钉，110 模型；旧 1-角/格 100 模型 `774713ec…` 作废）。
 const GLOBAL_MODEL_CANON_SHA: &str =
-    "774713ecf7d1b25a235924e50321fb7b85a86766c2c5bb07a8f72323a03cae97";
+    "201f02ae32354f4c9a250e37b47b498d5587496e9612fd975febbf05fe7389af";
 /// 单体抽查（探针「model name=」行：名/规范串 sha/字节数/内容 sha256）。
 const MODEL_SPOT_PINS: &[(&str, &str, usize, &str)] = &[
     (
@@ -536,8 +539,8 @@ fn three_maps_load_chain_and_assembly() {
             None => panic!("{} 语料缺失或 w3e 读取失败", pin.label),
         }
     }
-    // 全局 100 模型并集哈希。
-    assert_eq!(global.len(), 100);
+    // 全局 110 模型并集哈希（W12-2 4-角/格重钉；旧 1-角/格 100 模型作废）。
+    assert_eq!(global.len(), 110);
     let global_text = global
         .iter()
         .map(|(name, sha)| format!("{name} {sha}"))
@@ -612,7 +615,7 @@ fn three_maps_load_chain_and_assembly() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 78 + 88 + 100);
+    assert_eq!(checked, 82 + 96 + 110);
 
     // ref 行组合纹理：FUN_6f6fe6d0 命中＋字节数/内容 sha256（探针「ref[i]」行）。
     for pin in MAPS {
@@ -725,10 +728,10 @@ fn game_client_entry_audit_lines() {
     ]);
     let _ = std::fs::remove_file(&booty);
     assert_eq!(code, 0, "EXIT=0（melee 完成态）：\n{out}");
-    // w44② 既有钉值保持（本窗不改游程带数据面）。
+    // w44② 既有钉值保持；SCENE-CLIFFMODEL 随 W12-2（FUN_6f72d1d0 4-角/格勘正）重钉。
     for needle in [
         "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 cells=192x96 p=64 rebuild=refs2,nonE4265",
-        "SCENE-CLIFFMODEL requests=cliff12,ramp2393 skips=complex166,orient28 issues=0 pool=78 loaded=78 failed=0 asm-ok=78 asm-fail=0 band=see-SCENE-CLIFFBAND",
+        "SCENE-CLIFFMODEL requests=cliff20,ramp2393 skips=complex166,orient20 issues=0 pool=82 loaded=82 failed=0 asm-ok=82 asm-fail=0 band=see-SCENE-CLIFFBAND",
         "PRESENTED",
     ] {
         assert!(out.contains(needle), "缺结构化行 `{needle}`：\n{out}");

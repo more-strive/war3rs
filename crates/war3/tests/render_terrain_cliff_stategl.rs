@@ -78,21 +78,51 @@ fn polarity_and_tables_match_vectors() {
         assert_eq!(effective_mask(BASE_INIT, record) & APPLIER_MASK, mask);
     }
     assert_eq!(projection_effective(), vectors::PROJ_BITS);
-    assert_eq!(ALPHAREF_TABLE, vectors::ALPHA.map(|v| v as u8));
-    assert_eq!(BLEND_TABLE, vectors::BLEND);
+    // W13 / E-0300 增补十一 Q5：ALPHAREF 与 BLEND 表均收紧为合法 6 项（mode 0..=5）；
+    // vectors::ALPHA[6..8] 为独立全局色深 0x20，vectors::BLEND[12..14] 为相邻 FOG_MODE。
+    assert_eq!(
+        ALPHAREF_TABLE,
+        [
+            vectors::ALPHA[0] as u8,
+            vectors::ALPHA[1] as u8,
+            vectors::ALPHA[2] as u8,
+            vectors::ALPHA[3] as u8,
+            vectors::ALPHA[4] as u8,
+            vectors::ALPHA[5] as u8,
+        ]
+    );
+    for mode in 0..6usize {
+        assert_eq!(
+            BLEND_TABLE[mode],
+            (vectors::BLEND[mode], vectors::BLEND[6 + mode]),
+            "mode={mode}"
+        );
+        assert_eq!(
+            alpha_ref(mode as u32),
+            Some(vectors::ALPHA[mode] as u8),
+            "mode={mode}"
+        );
+    }
+    assert_eq!(alpha_ref(6), None);
+    assert_eq!(alpha_ref(7), None);
     assert_eq!(CLASS_STATE, vectors::CLASS_STATE);
     assert_eq!(CLASS_FMT, vectors::CLASS_FMT);
-    for (mode, want) in vectors::ALPHA.iter().enumerate() {
-        assert_eq!(alpha_ref(mode as u32), Some(*want as u8), "mode={mode}");
-    }
 }
 
-/// 投影 pass：首施放＝六位（`PROJ_BITS` 全生效）×尾段；at-rest 幂等仅尾段。
+/// 投影 pass：W12-4 上电态 `fresh()`（`shadow_base=0x7f, shadow_record=0, depth_mask=true`）
+/// 建上下文已由 `FUN_6f0ea500` 重放 `(0x7f, 0)`，故首调投影 pass 早退 6 位、只发 9 条尾段；
+/// 零 shadow `with_shadows(0x7f, 0, 0, 0)` 触发全 6 位＋尾段 15 条。
 #[test]
 fn projection_station_real_chain() {
     let unit = 0x2600;
     let mut st = DeviceState::fresh();
-    let calls = projection_station(&mut st, unit);
+    assert!(st.at_rest(), "W12-4 上电 shadow=(0x7f,0) 已与 (0x7f,0) 一致");
+    let first = projection_station(&mut st, unit);
+    assert_eq!(first, expected_tail(unit, PROJECTION_BLEND_MODE));
+    assert_eq!(first.len(), 9);
+
+    let mut cold = DeviceState::with_shadows(BASE_INIT, 0, 0, 0);
+    let calls = projection_station(&mut cold, unit);
     let mut want: Vec<GlCall> = vectors::PROJ_BITS
         .iter()
         .enumerate()
@@ -102,8 +132,8 @@ fn projection_station_real_chain() {
     want.extend(expected_tail(unit, PROJECTION_BLEND_MODE));
     assert_eq!(calls, want);
     assert_eq!(calls.len(), 15, "6 位＋纹理 4＋混合 4＋材质 1");
-    assert!(st.at_rest());
-    let again = projection_station(&mut st, unit);
+    assert!(cold.at_rest());
+    let again = projection_station(&mut cold, unit);
     assert_eq!(again, expected_tail(unit, PROJECTION_BLEND_MODE));
     assert_eq!(again.len(), 9);
 }

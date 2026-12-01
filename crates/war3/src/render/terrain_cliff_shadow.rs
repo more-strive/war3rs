@@ -42,8 +42,9 @@
 use crate::render::terrain_cliff_band::{
     dispatch_dirty_bit0, CliffBlock, DirtyBit0, DirtyDispatchError, Vec3,
 };
+use crate::render::terrain_cliff_types::{cell_is_cliff, cell_is_water_records};
 use crate::render::terrain_geoset::{CORNER_DX, CORNER_DY};
-use crate::render::terrain_normal::CornerRecordLoad;
+use crate::render::terrain_normal::{corner_char, CornerRecordLoad};
 
 pub use crate::render::terrain_cliff_band::{
     FN_DIRTY_DISPATCH, FN_NORMAL_REFRESH, FN_REPLACE_BLOCK,
@@ -65,14 +66,33 @@ pub const FN_SLOT_COPY: u32 = 0x6f74_0cb0;
 pub const FN_SLOT_UPLOAD: u32 = 0x6f74_1610;
 /// `FUN_6f718400`（块级槽 UV＋非特殊格索引＋cliff 节点 UV）。
 pub const FN_SLOT_UV: u32 = 0x6f71_8400;
-/// `FUN_6f72d060`（特殊格谓词）。
+/// `FUN_6f72d060`（特殊格谓词：bit3 短路 → `6f72e020 ? 6f732f20 : 6f72cf30`）。
 pub const FN_SPECIAL_CELL: u32 = 0x6f72_d060;
-/// `FUN_6f72e020`（谓词 bit3=0 支首体；体未取证）。
+/// `FUN_6f72e020`（格四角任一角字符 ∈ `{'R','S'}`；复用 `terrain_cliff_types::cell_is_cliff`）。
 pub const FN_SPECIAL_DEPTH: u32 = 0x6f72_e020;
-/// `FUN_6f732f20`（`FUN_6f72e020` 命中后的真值体；体未取证）。
+/// `FUN_6f732f20`（斜坡四字符匹配 `0x6fa58408` 表 `+0` 或 `+4` 16 串）。
 pub const FN_SPECIAL_DEPTH_TRUE: u32 = 0x6f73_2f20;
-/// `FUN_6f72cf30`（谓词末支＝水域；体未取证）。
-pub const FN_WATER_CELL: u32 = 0x6f72_cf30;
+/// `FUN_6f72cf30`（4 角悬崖层差判定；增补十一 W12-3 正名，非水域判定）。
+pub const FN_CLIFF_LAYER_DIFF: u32 = 0x6f72_cf30;
+/// `FUN_6f72cf30` 旧名别名（语义实为 4 角悬崖层差判定，非水域；W12-3 保留兼容）。
+pub const FN_WATER_CELL: u32 = FN_CLIFF_LAYER_DIFF;
+/// `FUN_6f726e20`（格四字符 `[(c,r+1),(c+1,r+1),(c+1,r),(c,r)]`）。
+pub const FN_CELL_CHARS4: u32 = 0x6f72_6e20;
+/// `FUN_6f733040`（斜坡上半 16 串表匹配 `0x6fa58408` 偏移 `+0`）。
+pub const FN_RAMP_UPPER_MATCH: u32 = 0x6f73_3040;
+/// 斜坡匹配表基址 `0x6fa58408`（16 × 0x18 B，`+0` 上半 16 串 / `+4` 下半 16 串）。
+pub const RAMP_TABLE_VA: u32 = 0x6fa5_8408;
+
+/// `0x6fa58408..0x6fa58588`（跨步 `0x18`，偏移 `+0`）上半 16 串斜坡匹配表（`FUN_6f733040`）。
+pub const RAMP_UPPER_16: [[u8; 4]; 16] = [
+    *b"HRAA", *b"RHAA", *b"AARH", *b"AAHR", *b"AHRA", *b"ARHA", *b"HAAR", *b"RAAH", *b"HRAB",
+    *b"RHBA", *b"BARH", *b"ABHR", *b"BHRA", *b"ARHB", *b"HBAR", *b"RABH",
+];
+/// `0x6fa5840c..0x6fa5858c`（跨步 `0x18`，偏移 `+4`）下半 16 串斜坡匹配表（`FUN_6f732f20`）。
+pub const RAMP_LOWER_16: [[u8; 4]; 16] = [
+    *b"RLAA", *b"LRAA", *b"AALR", *b"AARL", *b"ARLA", *b"ALRA", *b"RAAL", *b"LAAR", *b"RLAA",
+    *b"LRAA", *b"AALR", *b"AARL", *b"ARLA", *b"ALRA", *b"RAAL", *b"LAAR",
+];
 /// `FUN_6f73de20`（地形可见门：`ctx+0x970` bit15→1，否则 bit0）。
 pub const FN_VISIBLE_GATE: u32 = 0x6f73_de20;
 /// `FUN_6f73de40`（conv：`ctx+0x970` bit15→0，否则 bit6）。
@@ -200,16 +220,95 @@ pub fn block_origin_from_records(
         .map(|rec| decode_block_origin(rec.rec0))
 }
 
-/// `FUN_6f72d060(ctx,(列,行))` 谓词：格记录字节 3（`[cell+0xc]`）bit3 置位→特殊；否则
-/// `FUN_6f72e020` 命中→`FUN_6f732f20` 结果；再否则 `FUN_6f72cf30`（水域）。`e020`／
-/// `e020_result`／`water` 三支体未取证＝调用方显式给值（增补十 E 未决）。
-pub fn special_cell(cell_flags: u8, e020: bool, e020_result: bool, water: bool) -> bool {
-    if cell_flags & CELL_SPECIAL_BIT != 0 {
-        true
-    } else if e020 {
-        e020_result
+/// `FUN_6f726e20(col, row)`：格四字符 `[(col,row+1), (col+1,row+1), (col+1,row), (col,row)]`。
+pub fn cell_chars4(
+    records: &[CornerRecordLoad],
+    width: usize,
+    col: u32,
+    row: u32,
+    layer_cap: u8,
+) -> [u8; 4] {
+    let (c, r) = (col as usize, row as usize);
+    [
+        corner_char(records, width, c, r + 1, layer_cap),
+        corner_char(records, width, c + 1, r + 1, layer_cap),
+        corner_char(records, width, c + 1, r, layer_cap),
+        corner_char(records, width, c, r, layer_cap),
+    ]
+}
+
+/// `FUN_6f72e020(col, row)`：格四角任一 `FUN_6f726e80 ∈ {'R', 'S'}`（复用
+/// `terrain_cliff_types::cell_is_cliff`）。
+pub fn cell_has_ramp_corner(
+    records: &[CornerRecordLoad],
+    width: usize,
+    col: u32,
+    row: u32,
+    layer_cap: u8,
+) -> bool {
+    cell_is_cliff(records, width, col as i32, row as i32, layer_cap)
+}
+
+/// `FUN_6f733040(col, row, out_idx)`：先门 `FUN_6f72e020`，再匹配 `0x6fa58408` 表 `+0` 偏移
+/// [`RAMP_UPPER_16`]，命中返回 `Some(idx)`。
+pub fn cell_ramp_upper_match(
+    records: &[CornerRecordLoad],
+    width: usize,
+    col: u32,
+    row: u32,
+    layer_cap: u8,
+) -> Option<usize> {
+    if !cell_has_ramp_corner(records, width, col, row, layer_cap) {
+        return None;
+    }
+    let c4 = cell_chars4(records, width, col, row, layer_cap);
+    RAMP_UPPER_16.iter().position(|pat| *pat == c4)
+}
+
+/// `FUN_6f732f20(col, row)`：先门 `FUN_6f72e020`，再匹配 `0x6fa58408` 表 `+0` 偏移
+/// [`RAMP_UPPER_16`] 或 `+4` 偏移 [`RAMP_LOWER_16`]。
+pub fn cell_is_ramp_match(
+    records: &[CornerRecordLoad],
+    width: usize,
+    col: u32,
+    row: u32,
+    layer_cap: u8,
+) -> bool {
+    if !cell_has_ramp_corner(records, width, col, row, layer_cap) {
+        return false;
+    }
+    if cell_ramp_upper_match(records, width, col, row, layer_cap).is_some() {
+        return true;
+    }
+    let c4 = cell_chars4(records, width, col, row, layer_cap);
+    RAMP_LOWER_16.contains(&c4)
+}
+
+/// `FUN_6f72cf30(col, row)`：4 角悬崖层差判定（`(col,row)` 字节 `+0xa & 0xf` 层号与其余三邻角
+/// 任一不等；复用 `terrain_cliff_types::cell_is_water_records`，增补十一 W12-3 正名，非水域判定）。
+pub fn cell_has_layer_diff(records: &[CornerRecordLoad], width: usize, col: u32, row: u32) -> bool {
+    cell_is_water_records(records, width, col as i32, row as i32)
+}
+
+/// `FUN_6f72d060(ctx, (col, row))` 特殊格谓词全四路真算（增补十一 B／F.2 消去外部三布尔占位）：
+/// 1. `[cell+0xc] & 8 != 0`（`CELL_SPECIAL_BIT`）→ `true`；
+/// 2. 否则 `FUN_6f72e020(col, row)` 为真 → `FUN_6f732f20(col, row)`；
+/// 3. 否则 → `FUN_6f72cf30(col, row)`（4 角悬崖层差判定，非水域；W12-3）。
+pub fn special_cell(
+    records: &[CornerRecordLoad],
+    width: usize,
+    col: u32,
+    row: u32,
+    layer_cap: u8,
+) -> bool {
+    let cell = &records[row as usize * width + col as usize];
+    if cell.flags12 & u16::from(CELL_SPECIAL_BIT) != 0 {
+        return true;
+    }
+    if cell_has_ramp_corner(records, width, col, row, layer_cap) {
+        cell_is_ramp_match(records, width, col, row, layer_cap)
     } else {
-        water
+        cell_has_layer_diff(records, width, col, row)
     }
 }
 
@@ -670,11 +769,28 @@ mod tests {
         let records = [rec];
         assert_eq!(block_origin_from_records(&records, 1, 0, 0), Some([rec.decode_x(), rec.decode_y()]));
         assert_eq!(block_origin_from_records(&records, 1, 0, 1), None);
-        assert!(special_cell(0x08, false, false, false), "bit3 直真，其余支不复核");
-        assert!(!special_cell(0x00, true, false, true), "e020 命中取 e020 结果");
-        assert!(special_cell(0x00, true, true, false));
-        assert!(special_cell(0x00, false, false, true), "末支水域");
-        assert!(!special_cell(0x04, false, false, false));
+        // FUN_6f72d060 直连角网格：bit3 短路、层差格与平格。
+        let flat = vec![
+            CornerRecordLoad {
+                rec0: 0x2000,
+                rec1: 0,
+                byte8: 0,
+                byte9: 0,
+                byte10: 2,
+                flags12: 0,
+            };
+            9
+        ];
+        assert!(!special_cell(&flat, 3, 0, 0, 15));
+        let mut with_bit3 = flat.clone();
+        with_bit3[0].flags12 = u16::from(CELL_SPECIAL_BIT);
+        assert!(special_cell(&with_bit3, 3, 0, 0, 15), "bit3 直真");
+        let mut with_diff = flat;
+        with_diff[1].byte10 = 3;
+        assert!(
+            special_cell(&with_diff, 3, 0, 0, 15),
+            "末支 FUN_6f72cf30 4 角悬崖层差"
+        );
     }
 
     /// 节点 UV、块矩形与回退门取点（已登记模型 `node_uv`／`fallback`／`dirty_blocks` 查询读数——

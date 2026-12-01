@@ -63,7 +63,8 @@ const MAPS: &[MapPinned] = &[
         letter: b'L',
         variant_true: 6,
         refs: &["CLdi", "CLgr"],
-        chars: [18438, 4, 64, 122, 93, 0],
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格=[18438,4,64,122,93,0] 作废。
+        chars: [18426, 16, 93, 93, 93, 0],
         addendum64: 93,
         max_level: 8,
         cliff_corners: 279,
@@ -83,7 +84,8 @@ const MAPS: &[MapPinned] = &[
         letter: b'A',
         variant_true: 4,
         refs: &["CAgr", "CAdi"],
-        chars: [38, 25866, 0, 17, 0, 0],
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格=[38,25866,0,17,0,0] 作废。
+        chars: [84, 25820, 0, 17, 0, 0],
         addendum64: 0,
         max_level: 2,
         cliff_corners: 17,

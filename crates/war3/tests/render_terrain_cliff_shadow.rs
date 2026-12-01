@@ -984,13 +984,17 @@ fn type_texture_flags_bucket_color_and_light_point() {
 
 #[test]
 fn geoset_unsupported_registry_w44h() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
-    // w44⑧ 销案四项：证据串不再出现。
+    // W13 / E-0300 增补十一 F.5：销案 BindBlockB08／LayerTableLoad（11→9），
+    // ShadowProjection 同步 W10/W11 静态 GL 站闭合、LayerRingBand 同步水层装载与态链闭。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
+    // w44⑧ 与 w44⑫ 销案项：证据串不再出现。
     for gone in [
         "E-0300 增补八 E 节仍缺①",
         "E-0300 增补八 E 节仍缺③",
         "E-0300 增补八 E 节仍缺⑤⑥",
         "E-0300 增补八 E 节仍缺⑦⑧",
+        "6f0c44a0",
+        "余=+0x154/+0x158 装载写方",
     ] {
         assert!(
             !GEOSET_UNSUPPORTED
@@ -999,18 +1003,18 @@ fn geoset_unsupported_registry_w44h() {
             "已销案项残留：{gone}"
         );
     }
-    // ShadowProjection 改述：数据面已落、呈现阻塞（设备状态未取证）。
+    // ShadowProjection 改述：数据面＋静态 GL 站已落码闭合，残余仅 J6 他机像素。
     let sp = GEOSET_UNSUPPORTED
         .iter()
         .find(|&&v| v == GeosetUnsupported::ShadowProjection)
         .expect("ShadowProjection 在册");
     let e = sp.evidence();
     assert!(
-        e.contains("数据面已落") && e.contains("设备状态") && e.contains("呈现"),
+        e.contains("数据面已落") && e.contains("GL 站") && e.contains("J6"),
         "{e}"
     );
     assert!(!e.contains("仍缺②④"), "{e}");
-    // 既有项不动。
+    // 既有项不动（增补十一 F.5 保留 7 项＋改述 2 项）。
     for keep in [
         GeosetUnsupported::NoGroundGateWriter,
         GeosetUnsupported::TileVariantFlagSource,
@@ -1020,8 +1024,6 @@ fn geoset_unsupported_registry_w44h() {
         GeosetUnsupported::InlineEntryBand,
         GeosetUnsupported::LayerRingBand,
         GeosetUnsupported::VisibilityOrder,
-        GeosetUnsupported::LayerTableLoad,
-        GeosetUnsupported::BindBlockB08,
     ] {
         assert!(GEOSET_UNSUPPORTED.contains(&keep), "{keep:?}");
     }
@@ -1174,7 +1176,16 @@ fn build_map_band(
     })
 }
 
-/// 门=0：裙边体对每个条目恒早退（零设备事件、零分配）；调用数＝I3（2405／3182／2192）。
+/// 门=0：裙边体对每个条目恒早退（零设备事件、零分配）；W12-2（增补十一 B.5，`FUN_6f72d1d0`
+/// 4-角/格勘正）独立探针重钉三图块／调用数／顶点数为 `(444,2413,51531) / (592,3212,65652) /
+/// (387,2233,47772)`（旧 1-角/格 `vectors::SKIRT_CALLS` = `(442,2405,51275) / (586,3182,64702) /
+/// (378,2192,46490)` 作废）。
+const SKIRT_CALLS_W12_2: [(u32, u32, u32); 3] = [
+    (444, 2413, 51531),
+    (592, 3212, 65652),
+    (387, 2233, 47772),
+];
+
 #[test]
 fn three_maps_skirt_gate0_zero_events() {
     if !corpus_ready() || !Path::new(DOTA).exists() {
@@ -1189,7 +1200,8 @@ fn three_maps_skirt_gate0_zero_events() {
         .read_asset(CLIFF_TYPES_SLK_PATH)
         .expect("CliffTypes.slk");
     let cliff_types = CliffTypesTable::parse(&cslk).expect("CliffTypes 解析");
-    for (pin, (blocks, calls, _vertices)) in MAPS.iter().zip(vectors::SKIRT_CALLS) {
+    assert_eq!(vectors::SKIRT_CALLS.len(), SKIRT_CALLS_W12_2.len());
+    for (pin, (blocks, calls, _vertices)) in MAPS.iter().zip(SKIRT_CALLS_W12_2) {
         let Some(m) = build_map_band(pin, &mut flow, &cliff_types) else {
             panic!("{} 语料缺失", pin.label);
         };

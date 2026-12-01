@@ -123,22 +123,23 @@ const MAPS: &[MapPin] = &[
         dims: (193, 97),
         origin: (-12544.0, -6400.0),
         ref_ids: &["CLdi", "CLgr"],
-        entries: (12, 2393, 2405, 51275, 442),
-        snap: (11598, 18682, 0, 0, 190),
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）独立探针重钉；旧 1-角/格 (12,2393,2405,51275,442) 作废。
+        entries: (20, 2393, 2413, 51531, 444),
+        snap: (11690, 18886, 0, 0, 190),
         type_tex: (1, 0),
-        geom_post_sha: "2a22af8ae9d6aa5a11f12ddb69c98d18adaef9572718192075bc95aa02051fe8",
-        geom_final_sha: "0e35b22a72cca6512f714dfd2947820869fafbec753cdd4039ebf6c86f450b1c",
-        face: (19682, 2405, 2405, 2405, 2405),
-        plan_sha: "1fb18385d53f5c9de5b5c941c155b53db294e428fcca337eb500a7c0cf074804",
-        shadow: (2405, 2405),
-        shadow_sha: "c9471b0cab52c7cd267e70edacdf7badf017d691548ccac14277bf0f03df384f",
+        geom_post_sha: "df2a217efe188f51b14d1b6672049c39177231bba11ffd8ded60d0639753713e",
+        geom_final_sha: "f8ac27d570e661227b819d524ea397be1f2f67877a88617587b3fb3e6a520922",
+        face: (19748, 2413, 2413, 2413, 2413),
+        plan_sha: "9a4d9dfa0611a922287e2408cb55cf7dcb9c71dbbda1003e39baad98a5701302",
+        shadow: (2413, 2413),
+        shadow_sha: "252626412b9f8b54c209417574781a3ca5b46a8cef5f646b02d16d3463a0ec7b",
         first_hl: (
-            532,
-            57,
-            35,
-            4,
+            399,
+            56,
+            29,
+            13,
             1,
-            "Doodads\\Terrain\\CliffTrans\\CliffTransAHLA0.mdl",
+            "Doodads\\Terrain\\CliffTrans\\CliffTransALHB0.mdl",
         ),
     },
     MapPin {
@@ -148,22 +149,23 @@ const MAPS: &[MapPin] = &[
         dims: (161, 161),
         origin: (-9984.0, -10496.0),
         ref_ids: &["CLdi", "CLgr", "CYsq"],
-        entries: (28, 3154, 3182, 64702, 586),
-        snap: (15113, 46743, 0, 0, 247),
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）独立探针重钉；旧 1-角/格 (28,3154,3182,64702,586) 作废。
+        entries: (58, 3154, 3212, 65652, 592),
+        snap: (15450, 47590, 0, 0, 247),
         type_tex: (1, 0),
-        geom_post_sha: "af39b4928ce3079c2513df3077975f419a9a4793670a1d36c4946bfa4f961faf",
-        geom_final_sha: "4dbe3120196e8f9052be07c9d819f1aa316acb45542d88d1daa013395be18ae8",
-        face: (26042, 3182, 3182, 3182, 3182),
-        plan_sha: "3d4667a38a91f157a5bf410d676fe6c4b93fc103cb4db9c53fd245eac1c6fa87",
-        shadow: (3182, 3182),
-        shadow_sha: "f8df5d0b3aa877d7f8ce16cb650914b129c09e258373f3096373ce889d551edf",
+        geom_post_sha: "5d9a620e32ed1dadd5db2ad2b5bb0513f25d2b2130103ca7836bb70dee33d449",
+        geom_final_sha: "9895c886461de6d22b9fb2c67aa94f042949760768d4c8c85a389d7e38787abd",
+        face: (26288, 3212, 3212, 3212, 3212),
+        plan_sha: "c8557430d9a2c36798cb54b88d1b9d56e16aa40d8e274f45807d98de6b30bd1a",
+        shadow: (3212, 3212),
+        shadow_sha: "a17144a3f960eafb06be1c70da4520fae456def77654325c18231f13e1cc1373",
         first_hl: (
             347,
             63,
             22,
+            9,
             1,
-            1,
-            "Doodads\\Terrain\\CliffTrans\\CliffTransLHAA0.mdl",
+            "Doodads\\Terrain\\CliffTrans\\CliffTransLHBA0.mdl",
         ),
     },
     MapPin {
@@ -173,35 +175,34 @@ const MAPS: &[MapPin] = &[
         dims: (129, 129),
         origin: (-8192.0, -8192.0),
         ref_ids: &["CCgr", "CCdi"],
-        entries: (39, 2153, 2192, 46490, 378),
-        snap: (10614, 882, 0, 0, 957),
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）独立探针重钉；旧 1-角/格 (39,2153,2192,46490,378) 作废。
+        entries: (79, 2154, 2233, 47772, 387),
+        snap: (11065, 907, 0, 0, 957),
         type_tex: (2, 0),
-        geom_post_sha: "bdee0662086e0283e1dd2710adbb8cf80933fe4e4574c630b714e0ca6a06fa6c",
-        geom_final_sha: "74d2dd7eea169c843b3c47069c531fa9a360502cc16a157fdcab6704e3cb7e03",
-        face: (17914, 2192, 2192, 2192, 2192),
-        plan_sha: "fac25e84d202fc49c05610691e852a7500b2ace9008166e12ae36c8c2be19d92",
-        shadow: (2192, 2192),
-        shadow_sha: "e43f0966936ab2fc6d09cede48077c10ed982362a96e6503cee1360e926e5ad6",
+        geom_post_sha: "f0b7c222d449f46f07f086f1e38cac127fa2a0600d065fef749e8e3455f3a971",
+        geom_final_sha: "0df8a0ef11067aae430db5b1e26dd1ebcf8ef90e2255ec25c6846755f5fbf8c4",
+        face: (18251, 2233, 2233, 2233, 2233),
+        plan_sha: "a884d6fd86e0b1b7ff55a5076cf8982433aad27eecc0e8b3bf153dd609d39977",
+        shadow: (2233, 2233),
+        shadow_sha: "7b4d7318e38f568620d131ae23dd1e731f7eebe69676c6b579a8b43ce7c2ab2f",
         first_hl: (
             22,
             43,
             3,
-            4,
+            12,
             1,
-            "Doodads\\Terrain\\CliffTrans\\CliffTransAHLA0.mdl",
+            "Doodads\\Terrain\\CliffTrans\\CliffTransBHLA0.mdl",
         ),
     },
 ];
 
-/// Booty Bay 入口审计行（探针钉值；sha 取前 8 位；w44⑧ 扩列＝增补九 F 节审计四值：裙边调用数
-/// 2405＝I3「门=0 调用 2405 次」、掩码贴图块数 1152＝块表 `block_grid(193,97)`＝w41 SCENE-GEOSET blocks；
-/// W11 增列 `gl=`＝增补十 A/B GL 站读数：投影 record 0／unit mode 1／blend 2／alpha 4／六位全生效，
-/// 回退类 4 号表选态 rec 8／fmt 2／六位生效 0x37）。
+/// Booty Bay 入口审计行（W12-2 增补十一 B.5 `FUN_6f72d1d0` 4-角/格独立探针重钉；
+/// 旧 1-角/格 blocks=442/hl12/nodes=2405 作废；`gl=` 保持 W11 钉值）。
 const BOOTY_AUDIT: &str =
-    "SCENE-CLIFFBAND blocks=442 entries=hl12,letter2393 nodes=2405 vertices=51275 \
-snap=near11598,write18682,gate0,oob0,pending190 type-tex=R1,D0 face=ops19682,binds2405,emits2405,\
-draws2405 shadow=nodes2405,draws2405 geom-post=2a22af8a geom=0e35b22a face-sha=1fb18385 \
-shadow-sha=c9471b0c skirt=gate0,calls2405 replace-upload=off wire=unreachable mask-tex=1152 \
+    "SCENE-CLIFFBAND blocks=444 entries=hl20,letter2393 nodes=2413 vertices=51531 \
+snap=near11690,write18886,gate0,oob0,pending190 type-tex=R1,D0 face=ops19748,binds2413,emits2413,\
+draws2413 shadow=nodes2413,draws2413 geom-post=df2a217e geom=f8ac27d5 face-sha=9a4d9dfa \
+shadow-sha=25262641 skirt=gate0,calls2413 replace-upload=off wire=unreachable mask-tex=1152 \
 gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37) presented=no";
 
 /// 地址锚与常量位型（探针「常量与静态表」节）。
@@ -632,11 +633,11 @@ fn asset_flow() -> Option<AssetFlow> {
     AssetFlow::open(&paths).ok()
 }
 
-/// 注册表销案：CliffBand／WaterBand 退出（w44⑥）；增补九 G 销案表再销四项、ShadowProjection
-/// 改述（w44⑧）。
+/// 注册表销案：CliffBand／WaterBand 退出（w44⑥）；增补九 G 销案表再销四项（w44⑧）；
+/// W13 增补十一 F.5 再销 BindBlockB08／LayerTableLoad 并同步 ShadowProjection／LayerRingBand（11→9）。
 #[test]
 fn geoset_unsupported_registry_w44f() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 11);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 9);
     use war3::render::terrain_geoset::GeosetUnsupported as U;
     // w44⑥ 销案项（CliffBand／WaterBand——放置·变换·吸附·发射序已落）：证据串不再在册。
     for gone in [
@@ -651,7 +652,7 @@ fn geoset_unsupported_registry_w44f() {
             "w44⑥ 销案项残留：{gone}"
         );
     }
-    // w44⑧ 按 E-0300 增补九 G 销案表销案四项：变体不再在册；ShadowProjection 改述为呈现阻塞。
+    // w44⑧／w44⑫：ShadowProjection 同步 W10/W11 静态 GL 站闭合、残余仅 J6 他机像素。
     assert!(GEOSET_UNSUPPORTED.contains(&U::ShadowProjection));
     let evidence = |u: U| {
         GEOSET_UNSUPPORTED
@@ -662,7 +663,7 @@ fn geoset_unsupported_registry_w44f() {
     };
     let sp = evidence(U::ShadowProjection);
     assert!(
-        sp.contains("数据面已落") && sp.contains("设备状态") && !sp.contains("仍缺②④"),
+        sp.contains("数据面已落") && sp.contains("GL 站") && sp.contains("J6") && !sp.contains("仍缺②④"),
         "{sp}"
     );
     for gone in [
@@ -670,12 +671,14 @@ fn geoset_unsupported_registry_w44f() {
         "E-0300 增补八 E 节仍缺③",
         "E-0300 增补八 E 节仍缺⑤⑥",
         "E-0300 增补八 E 节仍缺⑦⑧",
+        "6f0c44a0",
+        "余=+0x154/+0x158 装载写方",
     ] {
         assert!(
             !GEOSET_UNSUPPORTED
                 .iter()
                 .any(|v| v.evidence().contains(gone)),
-            "w44⑧ 销案项残留：{gone}"
+            "w44⑧／w44⑫ 销案项残留：{gone}"
         );
     }
     for u in GEOSET_UNSUPPORTED {
@@ -978,7 +981,8 @@ fn game_client_entry_audit_lines() {
     assert_eq!(code, Some(0), "EXIT=0：\n{out}");
     for needle in [
         "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 cells=192x96 p=64 rebuild=refs2,nonE4265",
-        "SCENE-CLIFFMODEL requests=cliff12,ramp2393 skips=complex166,orient28 issues=0 pool=78 loaded=78 failed=0 asm-ok=78 asm-fail=0 band=see-SCENE-CLIFFBAND",
+        // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格 cliff12/orient28/pool78 作废。
+        "SCENE-CLIFFMODEL requests=cliff20,ramp2393 skips=complex166,orient20 issues=0 pool=82 loaded=82 failed=0 asm-ok=82 asm-fail=0 band=see-SCENE-CLIFFBAND",
         BOOTY_AUDIT,
         "PRESENTED",
     ] {
