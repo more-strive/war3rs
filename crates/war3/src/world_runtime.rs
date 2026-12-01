@@ -103,7 +103,8 @@ pub mod softfloat;
 /// 写）×重臂 FUN_6f11dfc0×walker+弹环+时同步（6f036fb0/0351a0/035010）×派发门
 /// 6f037140×到期批处理泵 FUN_6f02eef0；BSS 运行期 cell 缺省=静态初值（见
 /// [`motion_values`]）；余未闭体结构化登记不猜（见 [`motion_exec`] 模块档）。
-/// **不是单位行走的还原口径**（单位行走＝路径带 CLrPath 族，未取证）。
+/// **不是单位行走的还原口径**（单位行走＝路径带 CLrPath 族每帧步进，E-0250
+/// 增补六已取证并落码于 [`motion_walk`]／[`motion_walk_step`]）。
 pub mod motion_exec;
 
 /// 弹道／驱动体运动步进链（E-0250 全班+E-0261/E-0262 消费，2026-11-18 移动
@@ -162,6 +163,20 @@ pub mod motion_convert;
 /// FUN_6f10c3c0（`v=v·(cap·rcp(|v|))`）×FUN_6f054380（`rcp(sqrt)`，复用
 /// [`softfloat`] 的软开方／软倒数）。
 pub mod motion_scale;
+
+/// 单位行走步进原语（E-0250 增补六事实 AH；落码契约 C18，2026-12-01）——
+/// 路径带每帧步进体 FUN_6f116ee0×步进主体 FUN_6f11c320（到点判定／转向差／
+/// 速度积分）×装速 FUN_6f11c570（簇内 T=min）；角度回卷 FUN_6f11fe70；
+/// provider 状态 `WalkProvider`（CPoPosCl；provider 族四体复用
+/// [`motion_exec::MotionProvider`]，三角＝在库 [`motion_angle`] 与
+/// `script_runtime::jass_math`）。**零再施加**（增补六事实 AK）。
+pub mod motion_walk_step;
+
+/// 单位行走运行时（E-0250 增补六落码契约 C18..C21 消费，2026-12-01）——时钟
+/// walker FUN_6f036fb0×簇逐帧更新 FUN_6f1188a0×下单 FUN_6f03d3e0×位置读穿
+/// FUN_6f03d790（GetUnitX/Y 核）；瞄点恒＝下单目标（寻路层＝C23 阻塞接口）。
+/// 宿主面=`world_entry::WorldEntryChain`，挂接=[`motion_wire`]。
+pub mod motion_walk;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

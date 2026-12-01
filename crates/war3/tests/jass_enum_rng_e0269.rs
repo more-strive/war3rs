@@ -358,20 +358,43 @@ fn group_enum_nonnull_filter_rejected() {
     assert_eq!(err.anchor, 0x6f1e_6960);
 }
 
-// ===== 7) Sin/Cos 位级（E-0269 增补段：主臂 asm+6f052f30+表+定标） =====
+// ===== 7) Sin/Cos 位级（E-0269 增补段：主臂 asm+6f052f30+表+定标；2026-12-01 B6 勘正） =====
 
+/// 锚值＝**引擎真实字节**：`evidence/parsers/probe_e0269_trig_emu.py`（unicorn
+/// 直调 `FUN_6f054090`／`FUN_6f0535a0`；产物 `evidence/summaries/e0269-trig-emu.txt`
+/// 「Rust 锚点表」节逐行机械誊入，26 点）。前五点是本测 2026-11-18 的既有输入——
+/// 旧锚值出自与实现同源误读的 Python oracle（sin(1.0) 记 `3f590763`＝0.84963，
+/// 引擎真值 `3f576ad1`＝0.84147）；`jass_math::sin_cos_core` 的两处转录错
+/// （插值参 `0x0101`→`0x01010101`、偶象限斜率差方向）随 E-0269 增补段勘正。
 #[test]
 fn sin_cos_bit_anchors() {
-    // 独立 Python oracle（同机械逐位复算：soft_mul/fix/表插值/int_to_f32/
-    // 指数基修正；oracle 侧两处坑勘正：符号掩码 0xffffffff 非 1、条件
-    // 取负两步分离防 ^ 优先级吞）。象限 bit1 负域（sin(2) 第三象限形/
-    // cos(2)）如实；引擎低精度特征≈1e-3。
-    let anchors: [(f32, u32, u32); 5] = [
-        (0.5, 0x3ef8_9ed8, 0x3f60_d6c3),
-        (1.0, 0x3f59_0763, 0x3f0a_9cf0),
-        (2.0, 0x3f68_e8e5, 0xbed7_b205),
-        (-0.7, 0xbf25_1ed0, 0x3f44_fa65),
-        (0.0, 0x0000_0000, 0x3f7f_ffff),
+    let anchors: [(f32, u32, u32); 26] = [
+        (f32::from_bits(0x3f000000), 0x3ef577e6, 0x3f60a912), // 0.5
+        (f32::from_bits(0x3f800000), 0x3f576ad1, 0x3f0a50f7), // 1.0
+        (f32::from_bits(0x40000000), 0x3f68c797, 0xbed511ae), // 2.0
+        (f32::from_bits(0xbf333333), 0xbf24eb2a, 0x3f43ccea), // -0.7
+        (f32::from_bits(0x00000000), 0x00000000, 0x3f7fffff), // 0.0
+        (f32::from_bits(0x3f490fdb), 0x3f3504f3, 0x3f3504f3), // π/4
+        (f32::from_bits(0x3fc90fdb), 0x3f7fffff, 0x30000000), // π/2
+        (f32::from_bits(0x4016cbe4), 0x3f3504f3, 0xbf3504f3), // 3π/4
+        (f32::from_bits(0x40490fdb), 0x30000000, 0xbf7fffff), // π
+        (f32::from_bits(0x407b53d1), 0xbf3504f3, 0xbf3504f3), // 5π/4
+        (f32::from_bits(0x4096cbe4), 0xbf7fffff, 0xb0000000), // 3π/2
+        (f32::from_bits(0x40afeddf), 0xbf3504f3, 0x3f3504f3), // 7π/4
+        (f32::from_bits(0x40c90fdb), 0xb0000000, 0x3f7fffff), // 2π
+        (f32::from_bits(0xbf800000), 0xbf576a9a, 0x3f0a514c), // -1.0
+        (f32::from_bits(0xc0000000), 0xbf68c7c1, 0xbed510f7), // -2.0
+        (f32::from_bits(0x40400000), 0x3e1080eb, 0xbf7d7029), // 3.0
+        (f32::from_bits(0x40800000), 0xbf41bde4, 0xbf275510), // 4.0
+        (f32::from_bits(0x40a00000), 0xbf757c04, 0x3e913c54), // 5.0
+        (f32::from_bits(0x40c00000), 0xbe8f0f7c, 0x3f75cdb5), // 6.0
+        (f32::from_bits(0x42c80000), 0xbf01a157, 0x3f5cc0d2), // 100.0
+        (f32::from_bits(0xc2c80000), 0x3f01a1ae, 0x3f5cc09f), // -100.0
+        (f32::from_bits(0xbfc90fdb), 0xbf7fffff, 0x36c9d800), // -π/2
+        (f32::from_bits(0x3bacaff7), 0x3bacad05, 0x3f7fff12), // E-0250 增补六 C19 直线帧 1 朝向邻点
+        (f32::from_bits(0x3ba82a56), 0x3ba82465, 0x3f7fff1e), // C19 角度钉值邻点
+        (f32::from_bits(0x3f3dc78a), 0x3f2cde0d, 0x3f3cd1cf), // C19 转向帧 5 朝向邻点
+        (f32::from_bits(0x3b5a1a93), 0x3b5a0384, 0x3f7fffa0), // C19 渐升帧 1 朝向邻点
     ];
     let mut core = TickExecCore::new();
     for (x, sin_bits, cos_bits) in anchors {

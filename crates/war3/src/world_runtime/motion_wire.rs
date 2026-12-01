@@ -1,5 +1,7 @@
 //! 运动链装配期挂接（对局线整合窗，2026-11-26；E-0250 增补五 C13「挂接输入
-//! 对照」与 C11 地图域对账供给，2026-11-30 B4 写码窗；纯消费零新取证）。
+//! 对照」与 C11 地图域对账供给，2026-11-30 B4 写码窗；E-0250 增补六 C20／C22
+//! ——单位行走链并行挂接、钳制后写回、位置读穿，2026-12-01 B6 写码窗；纯消费
+//! 零新取证）。
 //!
 //! 消费 E-0250 消费注记四「登记给整合窗」：世界单位集（脚本序活性集
 //! 〔`TickExecCore::units` 非 removed 行——E-0253 U-B6 落世界站〕）成员在链侧
@@ -10,7 +12,7 @@
 //!
 //! | 输入 | 本面的输入 | 引擎侧读点 | 性质 |
 //! |---|---|---|---|
-//! | 位置 | 单位记录 `x/y`＝CreateUnit 实参，挂接时过地图域钳制（[`UnitCommandRuntime::placement_clamp`]） | 放置体 `[unit vt+0xd8]`＝`FUN_6f635de0`：①地图域钳制→②邻位搜索→③碰撞调整→④写 provider→⑤终值写回描述块 | **输入同源**；本面只落①——②③未取证不落；⑤未接（单位记录仍是实参） |
+//! | 位置 | 单位记录 `x/y`＝CreateUnit 实参，挂接时过地图域钳制（[`UnitCommandRuntime::placement_clamp`]）；**钳制后终值写回单位记录**（增补六 C22——第⑤步） | 放置体 `[unit vt+0xd8]`＝`FUN_6f635de0`：①地图域钳制→②邻位搜索→③碰撞调整→④写 provider→⑤终值写回描述块 | **输入同源**；落①⑤——②邻位搜索单位支／③足迹格架吸附未取证不落（增补六 C22） |
 //! | 速度 | 对象库 `umvs`（E-0229 事实W-1 `umvs→spd/UnitBalance/int`；E-0250 事实C） | 类型表项→描述块 +0x154→`[unit+0xe4]`；运行期「当前移速」走 `[unit+0x1ec]` 子对象 | **数据同源**（SLK→类型表项的列映射未闭合）；运行期钳制对不施加 |
 //! | 订单掩码 | 工程承载（见下） | `+0x1dc/+0x1e0`＝句柄对，构造 −1/−1——**引擎创建时为门关**；运行期赋值站未定界 | **工程承载**（引擎无「掩码」；开门位形不是引擎值） |
 //! | 死亡旗 | `UnitRecord::flags_5c` 现值（缺省 0） | 死亡门位 `[unit+0x5c]` bit8 构造 0；创建核心 2 条＋初始化器 11 条写均不触 | **bit8 初值同源（＝0）**；其余位依类型记录与创建旗，未逐位落 |
@@ -35,19 +37,31 @@
 //!    不移除，只在审计里计数。
 //! 3. 死亡不在本面：脚本单位记录面没有死亡标记，`remove_unit` 的死亡触发站
 //!    无从观测（E-0264 停单承载只接「移除」一支）。
-//! 4. 适用范围：运动链的步进核＝**弹道／驱动体的运动步进**
+//! 4. 适用范围：弹道步进链的步进核＝**弹道／驱动体的运动步进**
 //!    （[`super::motion_chain`] 模块头「适用范围」），不是引擎单位行走的还原
 //!    口径；本面只管「世界单位进链」的挂接面。
+//! 5. **单位行走链并行挂接**（增补六 C18..C22，[`super::motion_walk`]）：同一
+//!    对账站把活性单位挂进 [`UnitWalkRuntime`]（挂接位＝同一钳制后放置位；
+//!    速度＝同一 `umvs`；移除同摘），审计行报「世界里可移动／运动链里可移动
+//!    ／行走链里可移动」三数与读穿两数。**入口的 0x11 点单流仍由弹道步进链
+//!    承载**（既有 e2e 锁定「到达点＝目标 exact」；引擎单位行走＝入半径即停、
+//!    不吸附——切换订单流＝整合窗决策，连同既有期望值一并改）；行走链订单面
+//!    ＝[`super::motion_walk::UnitWalkRuntime::issue_move`]（宿主／测试显式）。
+//!    位置读穿（C20）：**接过行走订单的单位**由入口 `unit_position` 与脚本读侧
+//!    （GetUnitX/Y/Loc、范围枚举、`world_state::script_units_face`，经
+//!    `TickExecCore::unit_position`）读行走链 provider 现位；未接单单位一律回退
+//!    放置事实（读数逐位不变）。
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::objdata::W3uFile;
 use crate::objdb::{FieldValue, UnitObjDb};
-use crate::script_runtime::tick_exec::{TickExecCore, UnitRecord};
+use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_entities::EntityId;
 
 use super::motion_chain::{MotionChainCells, UnitCommandRuntime};
 use super::motion_mapdomain::TerrainRectInput;
+use super::motion_walk::UnitWalkRuntime;
 use super::unit_orders::{CUnitOrderRecord, UnitOrderMasks};
 
 /// 对象库字段键 `umvs`（UnitBalance 移动速度；MetaData 键＝JASS 四字面量位型，
@@ -72,6 +86,8 @@ pub struct WireDelta {
     pub removed: usize,
     /// 本次速度回填的单位数（对象库供给晚于挂接）。
     pub speed_backfilled: usize,
+    /// 本次放置位钳制后写回单位记录的数（增补六 C22：CreateUnit 实参在地图域外）。
+    pub writebacks: usize,
 }
 
 /// 挂接面累计计数（审计）。
@@ -83,6 +99,8 @@ pub struct WireTotals {
     pub removed: usize,
     /// 累计速度回填。
     pub speed_backfilled: usize,
+    /// 累计钳制后写回（增补六 C22）。
+    pub writebacks: usize,
 }
 
 /// 单位速度表（对象 id＝fourCC big-endian 字节→`umvs`）。
@@ -233,30 +251,61 @@ pub fn supply_map_domain(rt: &mut UnitCommandRuntime, terrain: Option<TerrainRec
     true
 }
 
-/// 对账：世界单位集（脚本序活性集）⇄ 运动链。
+/// 行走链的地图域矩形对账供给（增补六 C18/C20；矩形来源同
+/// [`supply_map_domain`]——行走链以矩形四值为 provider 域与目标钳制域）。
+pub fn supply_walk_map_domain(
+    walk: &mut UnitWalkRuntime,
+    terrain: Option<TerrainRectInput>,
+) -> bool {
+    let Some(rect) = terrain.and_then(|t| t.rect()) else {
+        return false;
+    };
+    if walk.map_domain() == Some(rect) {
+        return false;
+    }
+    walk.set_map_domain(rect);
+    true
+}
+
+/// 对账：世界单位集（脚本序活性集）⇄ 运动链⇄单位行走链。
 ///
-/// - 地图域矩形随同供给（[`supply_map_domain`]）；
+/// - 地图域矩形随同供给（[`supply_map_domain`]／[`supply_walk_map_domain`]）；
 /// - 活性单位不在链内→`attach_unit`（位置＝放置事实过地图域钳制、速度＝
-///   `umvs`、掩码与死亡旗见模块头对照表）；
+///   `umvs`、掩码与死亡旗见模块头对照表）＋并行挂入行走链
+///   （[`UnitWalkRuntime::attach`]，挂接位＝同一钳制后放置位；速度同 `umvs`）；
+/// - **放置链第⑤步终值写回**（增补六 C22）：钳制后坐标写回单位记录
+///   （[`TickExecCore::write_back_unit_position`]）——放置后坐标才是单位位置的
+///   来源；邻位搜索②／碰撞调整③未取证不落；
 /// - 挂接面自挂、速度当时未解的单位，对象库到位后回填（未动过的可移动单位
-///   重挂换开门位形，其余只改速度）；
-/// - 挂接面自挂、现已不在活性集的单位→`remove_unit`（E-0264 停单承载）。
+///   重挂换开门位形，其余只改速度；行走链同步速度）；
+/// - 挂接面自挂、现已不在活性集的单位→`remove_unit`（E-0264 停单承载）＋
+///   行走链摘除。
 ///
 /// 幂等；无车道单位集变化且矩形已在链内时零效果。`terrain`＝会话地形摘要
 /// （宽高＋头部原点；无地形=None）。
 pub fn reconcile(
     rt: &mut UnitCommandRuntime,
     state: &mut MotionWireState,
-    core: &TickExecCore,
+    core: &mut TickExecCore,
     terrain: Option<TerrainRectInput>,
+    walk: &mut UnitWalkRuntime,
 ) -> WireDelta {
     supply_map_domain(rt, terrain);
+    supply_walk_map_domain(walk, terrain);
     let mut delta = WireDelta::default();
     let in_chain: BTreeMap<u32, (f32, bool)> = rt
         .unit_rows()
         .map(|(unit, speed, removed)| (unit, (speed, removed)))
         .collect();
-    let mut active: Vec<(u32, i32, &UnitRecord)> = Vec::new();
+    // 活性集快照（值拷贝——第⑤步写回单位记录要 `&mut core`）。
+    struct Active {
+        key: u32,
+        handle: i32,
+        unit_id: i32,
+        flags_5c: u32,
+        xy: [f32; 2],
+    }
+    let mut active: Vec<Active> = Vec::new();
     for (&handle, rec) in core.units() {
         if rec.removed {
             continue;
@@ -264,26 +313,41 @@ pub fn reconcile(
         let Some(key) = core.world_entity_of(handle).map(EntityId::get) else {
             continue;
         };
-        active.push((key, handle, rec));
+        active.push(Active {
+            key,
+            handle,
+            unit_id: rec.unit_id,
+            flags_5c: rec.flags_5c,
+            xy: [rec.x, rec.y],
+        });
     }
-    for &(key, handle, rec) in &active {
-        let speed = state.speeds.speed(rec.unit_id);
+    for a in &active {
+        let key = a.key;
+        let speed = state.speeds.speed(a.unit_id);
         // 放置体第①步：地图域钳制（增补五事实 AB；②邻位搜索／③碰撞调整未取证）。
-        let pos = rt.placement_clamp([rec.x, rec.y]);
+        let pos = rt.placement_clamp(a.xy);
+        // 放置体第⑤步：终值写回描述块（增补六事实 AL／C22）。
+        if pos != a.xy {
+            core.write_back_unit_position(a.handle, pos);
+            delta.writebacks += 1;
+        }
         match in_chain.get(&key) {
             None => {
                 rt.attach_unit(
                     key,
                     masks_for(speed),
-                    rec.flags_5c,
+                    a.flags_5c,
                     speed.unwrap_or(0.0),
                     pos[0],
                     pos[1],
                 );
+                // 行走链并行挂接（挂接位＝同一钳制后放置位；provider 域）。
+                walk.attach(key, pos);
+                walk.set_unit_speed(key, speed.unwrap_or(0.0));
                 state.wired.insert(
                     key,
                     WiredUnit {
-                        handle,
+                        handle: a.handle,
                         speed_resolved: speed.is_some(),
                     },
                 );
@@ -304,7 +368,7 @@ pub fn reconcile(
                     rt.attach_unit(
                         key,
                         ENGINEERING_OPEN_MASKS,
-                        rec.flags_5c,
+                        a.flags_5c,
                         speed,
                         pos[0],
                         pos[1],
@@ -312,11 +376,12 @@ pub fn reconcile(
                 } else {
                     rt.set_unit_speed(key, speed);
                 }
+                walk.set_unit_speed(key, speed);
                 delta.speed_backfilled += 1;
             }
         }
     }
-    let active_keys: BTreeSet<u32> = active.iter().map(|(k, _, _)| *k).collect();
+    let active_keys: BTreeSet<u32> = active.iter().map(|a| a.key).collect();
     let gone: Vec<u32> = state
         .wired
         .keys()
@@ -328,11 +393,13 @@ pub fn reconcile(
             rt.remove_unit(key);
             delta.removed += 1;
         }
+        walk.detach(key);
         state.wired.remove(&key);
     }
     state.totals.attached += delta.attached;
     state.totals.removed += delta.removed;
     state.totals.speed_backfilled += delta.speed_backfilled;
+    state.totals.writebacks += delta.writebacks;
     delta
 }
 
@@ -347,6 +414,10 @@ pub struct MotionWireAudit {
     pub chain_units: usize,
     /// 运动链里可移动单位数（速度>0）。
     pub chain_movable: usize,
+    /// 单位行走链里单位数（增补六 C18；并行挂接）。
+    pub walk_units: usize,
+    /// 单位行走链里可移动单位数（速度>0）。
+    pub walk_movable: usize,
     /// 对象库速度表是否已供给。
     pub speed_source: bool,
     /// 速度表类型数。
@@ -365,7 +436,12 @@ pub struct MotionWireAudit {
     pub map_hi: Option<[f32; 2]>,
     /// 地图域下界是否为占位（＝产品缺省 `(0,0)`，未供给）。
     pub map_lo_placeholder: bool,
-    /// 累计挂入／移除／速度回填。
+    /// 位置读穿单位数（增补六 C20：接过行走订单、由行走链 provider 现位作答的
+    /// 单位数——这些单位的位置由运动链在管）。
+    pub read_through_units: usize,
+    /// 仍读放置事实的世界单位数（未接行走订单；读数＝单位记录 `x/y` 逐位）。
+    pub placement_fact_units: usize,
+    /// 累计挂入／移除／速度回填／钳制后写回。
     pub totals: WireTotals,
 }
 
@@ -374,6 +450,7 @@ pub fn audit(
     rt: &UnitCommandRuntime,
     state: &MotionWireState,
     core: Option<&TickExecCore>,
+    walk: &UnitWalkRuntime,
 ) -> MotionWireAudit {
     let mut world_units = 0;
     let mut world_movable = 0;
@@ -403,11 +480,15 @@ pub fn audit(
         }
     }
     let cells: MotionChainCells = *rt.cells();
+    let walk_units = walk.attached_count();
+    let read_through = walk.engaged_count();
     MotionWireAudit {
         world_units,
         world_movable,
         chain_units,
         chain_movable,
+        walk_units,
+        walk_movable: walk.movable_count(),
         speed_source: !state.speeds.is_empty(),
         speed_types: state.speeds.len(),
         map_overrides: state.speeds.map_overrides(),
@@ -417,13 +498,18 @@ pub fn audit(
         map_lo_placeholder: cells.map_lo_x == 0.0 && cells.map_lo_y == 0.0,
         map_lo: [cells.map_lo_x, cells.map_lo_y],
         map_hi: cells.map_hi_x.zip(cells.map_hi_y).map(|(x, y)| [x, y]),
+        read_through_units: read_through,
+        placement_fact_units: world_units.saturating_sub(read_through),
         totals: state.totals,
     }
 }
 
-/// 审计两行（LF 分隔、无尾换行）：首行单位数两两相等即覆盖完整；次行地图域
-/// 矩形——未供给时明示占位（负坐标目标会被钳到 0）；已供给给出下界与上界
-/// 四值（上界未供给＝不钳上界，明示）。
+/// 审计两行（LF 分隔、无尾换行）：首行单位数——世界里可移动数／运动链里
+/// 可移动数／行走链里可移动数三数相等即覆盖完整（增补六 C18 挂接），并报
+/// 位置读穿两数（读穿＝接过行走订单的单位数；放置事实＝其余世界单位数，其
+/// 读数保持放置事实逐位不变——增补六 C20）；次行地图域矩形——未供给时明示
+/// 占位（负坐标目标会被钳到 0）；已供给给出下界与上界四值（上界未供给＝不钳
+/// 上界，明示）。
 pub fn audit_lines(a: &MotionWireAudit) -> String {
     let speed_source = if a.speed_source {
         format!("umvs({}+{})", a.speed_types, a.map_overrides)
@@ -432,12 +518,15 @@ pub fn audit_lines(a: &MotionWireAudit) -> String {
     };
     let line1 = format!(
         "motion-wire world_units={} world_movable={} chain_units={} chain_movable={} \
-         speed_source={} speed_unresolved={} foreign_in_chain={} domain_face={} \
-         attached={} removed={} speed_backfilled={}",
+         walk_units={} walk_movable={} speed_source={} speed_unresolved={} \
+         foreign_in_chain={} domain_face={} attached={} removed={} speed_backfilled={} \
+         writebacks={} read_through={} placement_facts={}",
         a.world_units,
         a.world_movable,
         a.chain_units,
         a.chain_movable,
+        a.walk_units,
+        a.walk_movable,
         speed_source,
         a.speed_unresolved,
         a.foreign_in_chain,
@@ -445,6 +534,9 @@ pub fn audit_lines(a: &MotionWireAudit) -> String {
         a.totals.attached,
         a.totals.removed,
         a.totals.speed_backfilled,
+        a.totals.writebacks,
+        a.read_through_units,
+        a.placement_fact_units,
     );
     let line2 = if a.map_lo_placeholder {
         "motion-wire map_lo=(0,0) 占位：地图域下界 [Agile+0x6c/0x70] 未供给（产品缺省 0）\
@@ -490,6 +582,8 @@ mod tests {
             world_movable: 38,
             chain_units: 59,
             chain_movable: 38,
+            walk_units: 59,
+            walk_movable: 38,
             speed_source: true,
             speed_types: 1323,
             map_overrides: 0,
@@ -499,10 +593,13 @@ mod tests {
             map_lo: [0.0, 0.0],
             map_hi: None,
             map_lo_placeholder: true,
+            read_through_units: 0,
+            placement_fact_units: 59,
             totals: WireTotals {
                 attached: 59,
                 removed: 0,
                 speed_backfilled: 0,
+                writebacks: 2,
             },
         };
         let text = audit_lines(&a);
@@ -511,6 +608,16 @@ mod tests {
         assert!(l1.contains("world_units=59 world_movable=38 chain_units=59 chain_movable=38"));
         assert!(l1.contains("speed_source=umvs(1323+0)"));
         assert!(l1.contains("domain_face=缺席"));
+        // 增补六 C18／C20／C22：行走链三数与读穿两数（未接单＝全读放置事实）、
+        // 钳制后写回数。
+        assert!(
+            l1.contains("chain_movable=38 walk_units=59 walk_movable=38"),
+            "{l1}"
+        );
+        assert!(
+            l1.contains("writebacks=2 read_through=0 placement_facts=59"),
+            "{l1}"
+        );
         let l2 = lines.next().unwrap();
         assert!(l2.contains("map_lo=(0,0) 占位"), "{l2}");
         assert!(l2.contains("负坐标目标被钳到 0"), "{l2}");
@@ -524,6 +631,8 @@ mod tests {
             world_movable: 0,
             chain_units: 0,
             chain_movable: 0,
+            walk_units: 0,
+            walk_movable: 0,
             speed_source: false,
             speed_types: 0,
             map_overrides: 0,
@@ -533,6 +642,8 @@ mod tests {
             map_lo: [-12544.0, -6400.0],
             map_hi: None,
             map_lo_placeholder: false,
+            read_through_units: 0,
+            placement_fact_units: 0,
             totals: WireTotals::default(),
         };
         a.map_lo_placeholder = false;
@@ -563,7 +674,7 @@ mod tests {
         // 车道未装：世界侧 0、链侧 0、速度源未供给、地图域下界＝占位。
         let rt = UnitCommandRuntime::new();
         let state = MotionWireState::default();
-        let a = audit(&rt, &state, None);
+        let a = audit(&rt, &state, None, &UnitWalkRuntime::new());
         assert_eq!(a.world_units, 0);
         assert_eq!(a.chain_units, 0);
         assert!(!a.speed_source);
@@ -579,7 +690,12 @@ mod tests {
         let mut cells = MotionChainCells::default();
         cells.map_lo_x = -12544.0;
         rt.set_cells(cells);
-        let a = audit(&rt, &MotionWireState::default(), None);
+        let a = audit(
+            &rt,
+            &MotionWireState::default(),
+            None,
+            &UnitWalkRuntime::new(),
+        );
         assert!(!a.map_lo_placeholder);
         assert_eq!(a.map_lo[0], -12544.0);
     }

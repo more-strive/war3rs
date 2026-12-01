@@ -1,0 +1,486 @@
+//! 单位行走运行时（E-0250 增补六落码契约 C18..C21 消费；2026-12-01 B6 写码
+//! 窗，纯消费零新取证）。
+//!
+//! 引擎单位行走＝路径带（CLrPath 族）每帧步进，**全程不经发射分派、零再
+//! 施加**（增补六事实 AF／AK）。本运行时把 [`super::motion_walk_step`] 的步进
+//! 原语按引擎帧序接起来（单成员簇；路径层＝C23 阻塞接口）：
+//!
+//! ```text
+//! 时钟 walker FUN_6f036fb0(head,&dt)        → WalkClock::advance
+//! 帧更新 FUN_6f1071d0 → 簇更新 FUN_6f1188a0 → advance 的逐单位更新
+//!   ├ 到点帧之后一帧：清簇（FUN_6f1188a0 早退→vt+0x10 FUN_6f116110；执行台帧 104）
+//!   ├ FUN_6f1189a0：记录旗 &=~0x200000 → 步进体 FUN_6f116ee0 → step_record
+//!   └ FUN_6f118cc0 → FUN_6f117d10 → 装速 FUN_6f11c570   → cluster_limit_install
+//! 下单 FUN_6f03d3e0（复位站→cap/accel→尾站 FUN_6f118440） → issue_move
+//! 位置读 FUN_6f03d790（GetUnitX/Y 核：实时算 provider 现位） → position_world
+//! ```
+//!
+//! # 承载与边界
+//!
+//! - 全部在 **provider 域**（世界÷32，原点＝地图矩形左下角 `[Agile+0x6c/0x70]`；
+//!   换算＝增补五 C12 在库原语）。挂接位＝放置位过地图域钳制（C11／C22）。
+//! - 单位身份＝调用方域（u32 键；入口＝落世界实体锚 `EntityId::get()`）。
+//! - **瞄点恒＝下单目标**：路径层（航点数组／前视缓冲／周期重算／A\*）未还原
+//!   （C23），`FUN_6f112230` 恒视为「返 0＝未受阻」。多成员簇（散布／质心／
+//!   群组限速）不建模——每单一个单成员簇。
+//! - **半径**：保持 provider 现值（CPoPosCl 复位缺省 0.8；`FUN_6f03d3e0` 的
+//!   `max(0.49, a2+32·类(P_u)+32·类(P_g))` 推导依赖 `a2` 实参族与 `[P+0x90]`
+//!   通行分类，未接——调用方有据时经 [`UnitWalkRuntime::set_radius`] 给值）。
+//!   **速度上限钳** `[Agile+0x80]`＝显式供给（[`UnitWalkRuntime::set_speed_cap`]），
+//!   未供给＝不钳。
+//! - 清簇触发体（`FUN_6f118720`／`FUN_6f118360→FUN_6f119910`）与簇后处理
+//!   （`FUN_6f115dd0` 计数、`FUN_6f118c40`／`FUN_6f118ae0`）本体未转录：
+//!   「到点帧之后一帧清簇、零 provider 写」按执行台向量（帧 104..109）承载。
+//! - 本模块零引用弹道核的施加／再施加族（C21）。
+
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use super::motion_convert::{provider_to_world, world_to_provider};
+use super::motion_mapdomain::{clamp_axis, MapDomainRect};
+use super::motion_values::{CELL_MAP_MARGIN_BITS, WALKER_TOL_BITS};
+use super::motion_walk_step::{
+    cluster_limit_install, step_record, WalkPath, PATH_FLAG_RESET, REC_FLAG_ARRIVED,
+    REC_FLAG_VARIANT,
+};
+use super::softfloat::{soft_add, soft_sub};
+
+pub use super::motion_walk_step::{arrive_check, fold_angle, WalkProvider, WalkRecord};
+
+// ===== 时钟（FUN_6f036fb0 walker；时钟头 mgr+0x14） =====
+
+/// 重同步间隔 `DAT_6fbb8268`（初始化器 thunk `Float(300)`；执行台静态 cell
+/// 真值 `43960000`）。
+pub const RESYNC_INTERVAL: f32 = f32::from_bits(0x4396_0000);
+/// walker 冲零容差 `DAT_6fb59470`（增补四事实U 同 cell）。
+const WALKER_TOL: f32 = f32::from_bits(WALKER_TOL_BITS);
+
+/// 时钟 walker 一步的结局。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ClockStep {
+    /// 未走（暂停位 `[q+0x4c]` bit0 置）。
+    #[default]
+    Paused,
+    /// 实战恒走支：`now=sum`、帧计数 +1。
+    Ticked,
+    /// 重同步支：`now=间隔−sum`（`|rem|<8e-7` 取零元）、帧计数 +2。
+    Resync,
+}
+
+/// 时钟头（`+0x40` carry／`+0x44` 帧计数／`+0x4c` 暂停位）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WalkClock {
+    now: f32,
+    frame: u32,
+    paused: bool,
+}
+
+impl Default for WalkClock {
+    fn default() -> Self {
+        Self {
+            now: 0.0,
+            frame: 0,
+            paused: false,
+        }
+    }
+}
+
+impl WalkClock {
+    /// 时钟 walker `FUN_6f036fb0(head,&dt)`：暂停位置位→不动；否则
+    /// `sum=软加(now,dt)`；`重同步间隔>sum`（COMISS/JBE 的补集——实战恒走此
+    /// 支）⇒`now=sum`、堆弹核一次（帧计数 +1）；否则重同步支⇒
+    /// `rem=软减(间隔,sum)`、`冲零容差>|rem−零元|`时取零元、`now=rem`、堆弹核
+    /// 两次（帧计数 +2）。**`FUN_6f035010` 时同步效果未建模**（登记未接）。
+    pub fn advance(&mut self, dt: f32) -> ClockStep {
+        if self.paused {
+            return ClockStep::Paused;
+        }
+        let sum = soft_add(self.now, dt);
+        if RESYNC_INTERVAL > sum {
+            self.now = sum;
+            self.frame = self.frame.wrapping_add(1);
+            return ClockStep::Ticked;
+        }
+        let rem = soft_sub(RESYNC_INTERVAL, sum);
+        let rem = if WALKER_TOL > f32::from_bits(soft_sub(rem, 0.0).to_bits() & 0x7fff_ffff) {
+            0.0
+        } else {
+            rem
+        };
+        self.now = rem;
+        self.frame = self.frame.wrapping_add(2);
+        ClockStep::Resync
+    }
+}
+
+// ===== 地图域（C11：钳制域与 provider 原点） =====
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct WalkDomain {
+    /// `[Agile+0x6c/0x70]` 下界（构造缺省零元）。
+    lo: [f32; 2],
+    /// `[Agile+0x74/0x78]` 上界（`None`＝未供给，只钳下界）。
+    hi: Option<[f32; 2]>,
+    /// 余量 cell `DAT_6fbb8238`（静态初值 32）。
+    margin: f32,
+    /// `[Agile+0x80]` 单位速度上限钳（未供给＝不钳）。
+    speed_cap: Option<f32>,
+}
+
+impl Default for WalkDomain {
+    fn default() -> Self {
+        Self {
+            lo: [0.0; 2],
+            hi: None,
+            margin: f32::from_bits(CELL_MAP_MARGIN_BITS),
+            speed_cap: None,
+        }
+    }
+}
+
+impl WalkDomain {
+    /// 目标过地图域钳制（`FUN_6f773630`：`FUN_6f02f150` 每轴
+    /// `clamp(v, 下界, 上界−余量)`）。
+    fn clamp(&self, target: [f32; 2]) -> [f32; 2] {
+        [
+            clamp_axis(target[0], self.lo[0], self.hi.map(|h| h[0]), self.margin),
+            clamp_axis(target[1], self.lo[1], self.hi.map(|h| h[1]), self.margin),
+        ]
+    }
+}
+
+// ===== 状态 =====
+
+/// 单成员簇（CPrCluster）：记录＋路径可见面＋簇旗。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WalkCluster {
+    /// 记录（瞄点／速度标量／朝向／旗）。
+    pub rec: WalkRecord,
+    /// 路径可见面。
+    pub path: WalkPath,
+    /// 簇旗 `K+0x80`（bit16 每帧装速后清）。
+    pub k_flags_80: u32,
+    /// 帧计数 `K+0x5c`。
+    pub frame_count_5c: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct WalkUnit {
+    provider: WalkProvider,
+    /// 单位速度（世界单位/秒；对象库 `umvs`——增补五事实 AB 对照表）。
+    speed_world: f32,
+    cluster: Option<WalkCluster>,
+    /// 是否接过行走订单（入口读穿的「在管」判据）。
+    engaged: bool,
+    /// 最近一次到点的帧号（时钟帧计数）。
+    arrived_frame: Option<u32>,
+}
+
+/// 累计计数（审计）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WalkTotals {
+    /// 受理的行走订单数。
+    pub orders: u32,
+    /// 步进次数（`FUN_6f116ee0` 调用数）。
+    pub steps: u32,
+    /// 到点帧数（判定体返 1）。
+    pub arrivals: u32,
+    /// 清簇次数。
+    pub cluster_clears: u32,
+    /// 时钟重同步次数。
+    pub resyncs: u32,
+}
+
+/// 单位行走运行时：时钟＋单位表（provider 状态与簇记录，provider 域）＋订单面
+/// ＋逐帧更新＋位置读穿。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UnitWalkRuntime {
+    clock: WalkClock,
+    domain: WalkDomain,
+    units: BTreeMap<u32, WalkUnit>,
+    totals: WalkTotals,
+}
+
+impl UnitWalkRuntime {
+    /// 空运行时（时钟 0、无地形、无速度上限钳）。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 时钟现值（`now`，秒）。
+    pub fn now(&self) -> f32 {
+        self.clock.now
+    }
+
+    /// 时钟帧计数（每次 [`Self::advance`] +1）。
+    pub fn frame(&self) -> u32 {
+        self.clock.frame
+    }
+
+    /// 暂停位（`[q+0x4c]` bit0；置位＝时钟停摆＝syn 外插冻结、零步进）。
+    pub fn set_paused(&mut self, paused: bool) {
+        self.clock.paused = paused;
+    }
+
+    /// 地图域矩形供给（对账式；C11）。
+    pub fn set_map_domain(&mut self, rect: MapDomainRect) {
+        self.domain.lo = [rect.x_min, rect.y_min];
+        self.domain.hi = Some([rect.x_max, rect.y_max]);
+    }
+
+    /// 地图域矩形现值（上界两侧都在场才成立）。
+    pub fn map_domain(&self) -> Option<MapDomainRect> {
+        self.domain.hi.map(|hi| MapDomainRect {
+            x_min: self.domain.lo[0],
+            y_min: self.domain.lo[1],
+            x_max: hi[0],
+            y_max: hi[1],
+        })
+    }
+
+    /// `[Agile+0x80]` 单位速度上限钳供给（`None`＝不钳）。
+    pub fn set_speed_cap(&mut self, cap: Option<f32>) {
+        self.domain.speed_cap = cap;
+    }
+
+    /// 挂入一个单位：`world`＝放置位（**已过地图域钳制**，放置体第①步——
+    /// 调用方给值）→世界→provider（C12）；provider 取 CPoPosCl 复位缺省，锚＝
+    /// `now`。整体覆写（幂等挂接由调用方的对账保证）。
+    pub fn attach(&mut self, unit: u32, world: [f32; 2]) {
+        let base = world_to_provider(world, self.domain.lo);
+        self.units.insert(
+            unit,
+            WalkUnit {
+                provider: WalkProvider::new_reset(base, self.clock.now),
+                speed_world: 0.0,
+                cluster: None,
+                engaged: false,
+                arrived_frame: None,
+            },
+        );
+    }
+
+    /// 摘除单位（不在世界单位集：位置读回退调用方的放置事实）。
+    pub fn detach(&mut self, unit: u32) {
+        self.units.remove(&unit);
+    }
+
+    /// 单位是否在行走链里。
+    pub fn is_attached(&self, unit: u32) -> bool {
+        self.units.contains_key(&unit)
+    }
+
+    /// 单位是否接过行走订单（入口读穿的「在管」判据）。
+    pub fn is_engaged(&self, unit: u32) -> bool {
+        self.units.get(&unit).is_some_and(|u| u.engaged)
+    }
+
+    /// 行走链里单位数。
+    pub fn attached_count(&self) -> usize {
+        self.units.len()
+    }
+
+    /// 行走链里可移动单位数（速度>0）。
+    pub fn movable_count(&self) -> usize {
+        self.units.values().filter(|u| u.speed_world > 0.0).count()
+    }
+
+    /// 接过行走订单的单位数（位置读穿的「在管」单位数——这些单位的位置由
+    /// provider 现位作答；其余回退放置事实）。
+    pub fn engaged_count(&self) -> usize {
+        self.units.values().filter(|u| u.engaged).count()
+    }
+
+    /// 行走链里单位键升序迭代。
+    pub fn units(&self) -> impl Iterator<Item = u32> + '_ {
+        self.units.keys().copied()
+    }
+
+    /// 设单位速度（SmartPosition vt+0x18 `FUN_6f03f3e0`：cap=accel=
+    /// flush÷32(min(speed,[Agile+0x80]))）。未挂入＝零效果。
+    pub fn set_unit_speed(&mut self, unit: u32, speed_world: f32) {
+        let cap = self.domain.speed_cap;
+        let now = self.clock.now;
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.speed_world = speed_world;
+            u.provider.set_speed(speed_world, cap, now);
+        }
+    }
+
+    /// 写每帧速度增量 `[P+0xb4]`（`FUN_6f11d6b0`；执行台渐升场景的合成输入）。
+    pub fn set_accel(&mut self, unit: u32, accel: f32) {
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.provider.accel = accel;
+        }
+    }
+
+    /// 写到达半径 `[P+0xb0]`（`FUN_6f11d7f0`）。
+    pub fn set_radius(&mut self, unit: u32, radius: f32) {
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.provider.radius = radius;
+        }
+    }
+
+    /// 写朝向 `[P+0x8c]`（合成输入面；引擎写方＝装速体零支与复位站）。
+    pub fn set_facing(&mut self, unit: u32, facing: f32) {
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.provider.facing = facing;
+        }
+    }
+
+    /// 复位站 `FUN_6f11da90(P,1,0,0,0,0,0)`：provider 面（速度清零＋再锚定＋
+    /// `c0/c4` 清零＋`d8` 位）＋解当前簇（`FUN_6f11d6f0`）。
+    pub fn reset_station(&mut self, unit: u32) {
+        let now = self.clock.now;
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.provider.reset_station(now);
+            u.cluster = None;
+        }
+    }
+
+    /// 下单（单位移动施加 `FUN_6f03d3e0`→尾站 `FUN_6f118440`→槽→簇
+    /// `FUN_6f118500`→提交 `FUN_6f11a5a0`）：复位站→`cap=accel=flush÷32(min(
+    /// speed,[Agile+0x80]))`→目标过地图域钳制、减下界、flush÷32（`FUN_6f773630`）
+    /// →单成员簇 `{aim=目标, spd=0, hdg=P.facing, flags=0}`、路径复位
+    /// （`C+0x88|=0x100000`）。半径保持 provider 现值（模块头「承载与边界」）。
+    /// 未挂入＝`false`。
+    pub fn issue_move(&mut self, unit: u32, target_world: [f32; 2]) -> bool {
+        let WalkDomain { lo, speed_cap, .. } = self.domain;
+        let Some(u) = self.units.get_mut(&unit) else {
+            return false;
+        };
+        let now = self.clock.now;
+        u.provider.reset_station(now);
+        u.cluster = None;
+        u.provider.set_speed(u.speed_world, speed_cap, now);
+        let target = self.domain.clamp(target_world);
+        let aim = world_to_provider(target, lo);
+        let hdg = u.provider.facing;
+        u.cluster = Some(WalkCluster {
+            rec: WalkRecord {
+                aim,
+                spd: 0.0,
+                hdg,
+                flags: 0,
+            },
+            path: WalkPath {
+                flags_88: PATH_FLAG_RESET,
+                ..WalkPath::default()
+            },
+            k_flags_80: 0,
+            frame_count_5c: 0,
+        });
+        u.engaged = true;
+        u.arrived_frame = None;
+        self.totals.orders += 1;
+        true
+    }
+
+    /// 走一帧（时钟 walker→帧更新）。无簇的单位只随时钟走。
+    pub fn advance(&mut self, dt: f32) {
+        match self.clock.advance(dt) {
+            ClockStep::Paused => return,
+            ClockStep::Ticked => {}
+            ClockStep::Resync => self.totals.resyncs += 1,
+        }
+        let now = self.clock.now;
+        let frame = self.clock.frame;
+        for u in self.units.values_mut() {
+            let Some(mut cl) = u.cluster.take() else {
+                continue;
+            };
+            // FUN_6f1188a0：上一帧到点 ⇒ 早退清簇（执行台帧 104：零步进、零
+            // 装速、A/B 计数 0、[C+0x74]=−1；触发体未转录——观测级承载）。
+            if cl.rec.flags & REC_FLAG_ARRIVED != 0 {
+                self.totals.cluster_clears += 1;
+                continue;
+            }
+            // K+0x5c++；FUN_6f1189a0 单成员直步：记录旗 &=~0x200000 → 步进体。
+            cl.frame_count_5c = cl.frame_count_5c.wrapping_add(1);
+            cl.rec.flags &= !REC_FLAG_VARIANT;
+            let out = step_record(&mut u.provider, &mut cl.rec, &mut cl.path, now, dt);
+            // FUN_6f118cc0 → FUN_6f117d10：T=min → 装速；K+0x80 &=~0x10000。
+            cluster_limit_install(&mut u.provider, &cl.rec, now);
+            cl.k_flags_80 &= !0x0001_0000;
+            self.totals.steps += 1;
+            if out.arrived {
+                self.totals.arrivals += 1;
+                u.arrived_frame = Some(frame);
+            }
+            u.cluster = Some(cl);
+        }
+    }
+
+    /// 位置读穿（C18 步 6／C20＝GetUnitX/Y 核 `FUN_6f03d790`）：provider 现位
+    /// `pos(now)`（实时算，无缓存副本）→×32 加下界（C12）。未挂入＝`None`。
+    /// **在管判据由调用方掌握**：入口与脚本读侧只对接过行走订单的单位
+    /// （[`Self::is_engaged`]）采用本读数，其余回退放置事实（挂接位
+    /// `W2P(放置位)` 的往返对非格点坐标不逐位恒等——见
+    /// [`WalkPositionSource`] 档注）。
+    pub fn position_world(&self, unit: u32) -> Option<[f32; 2]> {
+        let u = self.units.get(&unit)?;
+        Some(provider_to_world(
+            u.provider.position_at(self.clock.now),
+            self.domain.lo,
+        ))
+    }
+
+    /// provider 只读（provider 域状态审计面）。
+    pub fn provider_of(&self, unit: u32) -> Option<&WalkProvider> {
+        self.units.get(&unit).map(|u| &u.provider)
+    }
+
+    /// 当前簇记录只读（无簇＝`None`）。
+    pub fn record_of(&self, unit: u32) -> Option<&WalkRecord> {
+        self.units
+            .get(&unit)
+            .and_then(|u| u.cluster.as_ref())
+            .map(|c| &c.rec)
+    }
+
+    /// 簇是否在（「帧 104 簇清空」的读面）。
+    pub fn cluster_present(&self, unit: u32) -> bool {
+        self.units.get(&unit).is_some_and(|u| u.cluster.is_some())
+    }
+
+    /// 最近一次到点的时钟帧号（帧号−1＝执行台「到点帧」）。
+    pub fn arrived_frame(&self, unit: u32) -> Option<u32> {
+        self.units.get(&unit).and_then(|u| u.arrived_frame)
+    }
+
+    /// 累计计数。
+    pub fn totals(&self) -> WalkTotals {
+        self.totals
+    }
+}
+
+// ===== 位置读穿源（C20：接进脚本执行域的位置读侧） =====
+
+/// 行走链位置读穿源（与入口共享同一个 [`UnitWalkRuntime`]——`Rc<RefCell<>>`，
+/// 先例＝`unit_order_band`）：`TickExecCore` 经此取单位现位，不存副本。
+///
+/// **只对接过行走订单的单位作答**（在管）：未接单的单位返回 `None`，调用方回退
+/// 单位记录的放置事实（逐位同值——未在管单位的读数不因挂接而变）。原因：引擎
+/// 的放置写入（`FUN_6f03f020`）走 provider 基点初值〔`FUN_6f10b490` 写 cell
+/// `0x6fb66dec`〕上的截断式增量路径，读回位落在该量级的 ulp 格上，与本链挂接位
+/// `W2P(放置位)` 的精确值不同（对非格点坐标差到 0.25 世界单位）——该量化未取证
+/// 闭合（e0250.md 消费注记七未接项），本链不在未在管单位上冒读。
+pub struct WalkPositionSource(pub Rc<std::cell::RefCell<UnitWalkRuntime>>);
+
+impl std::fmt::Debug for WalkPositionSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WalkPositionSource")
+            .field("units", &self.0.borrow().attached_count())
+            .finish()
+    }
+}
+
+impl crate::script_runtime::tick_exec::UnitPositionSource for WalkPositionSource {
+    fn unit_position(&self, unit: crate::world_entities::EntityId) -> Option<[f32; 2]> {
+        let walk = self.0.borrow();
+        if !walk.is_engaged(unit.get()) {
+            return None;
+        }
+        walk.position_world(unit.get())
+    }
+}

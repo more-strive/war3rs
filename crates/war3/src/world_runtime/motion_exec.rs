@@ -10,8 +10,18 @@
 //! （CMissileBounce +0xbc 等），四体函数指针字为零；路径带 997 处直接站零指向
 //! 施加核；CBhPoProjectile 只经驱动体 +0x78 的包装器惰建。**单位行走的静态
 //! 路径不经过它**——单位移动订单走 `CMoveReq`→路径带（CLrPath 族每帧步进
-//! 体，**未取证**）。把它接到单位输入上跑通（产品链）证明的是自洽，**不是
-//! 引擎单位行走的还原口径**，不以它为单位移动立契约。
+//! 体：E-0250 增补六已取证，落码于 [`super::motion_walk_step`]／
+//! [`super::motion_walk`]）。把它接到单位输入上跑通（产品链）证明的是自洽，
+//! **不是引擎单位行走的还原口径**，不以它为单位移动立契约。
+//!
+//! # 再施加归属（E-0250 增补六事实 AK／落码契约 C21，2026-12-01）
+//!
+//! 再施加只存在于弹道行为（`FUN_6f6b6700` 四直调站里仅 CMissileBounce
+//! vt+0xbc `FUN_6f6b2480` 是再施加，其余三站是发射）：**本模块与
+//! [`super::motion_chain`] 的「到期→预步→延迟体再施加」承载只属弹道核**；
+//! 引擎单位行走每帧由簇更新直接装速、全程不经发射分派（两通道负结论）——
+//! 产品以本核承载单位输入并逐帧再施加，与引擎单位行走**不相容**；单位行走
+//! 的实现（[`super::motion_walk`]）不挂再施加。
 //!
 //! # 可执行转录链
 //!
@@ -51,7 +61,8 @@
 //! - 派发对 FUN_6f10cc20/cce0（变更节点通知）与 vt 槽21 通知 → journal 行；
 //! - 时钟头 mgr+0x14／+0x68 在产品以绝对时间单钟承载（E-0284 G11 单队列
 //!   注记同源）；comp+0x14 bit31 置位的 AsyncIdle 域不建模；
-//! - 单位行走＝路径带 CLrPath 族每帧步进体未转录（增补五沿留首项）。
+//! - 单位行走＝路径带 CLrPath 族每帧步进体：E-0250 增补六已取证并落码于
+//!   [`super::motion_walk`]（本核不承载）；寻路层（C23）阻塞。
 
 use super::motion_values::{FLUSH_EPS_BITS, SNAP_EPS_BITS, WALKER_TOL_BITS};
 use super::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_rcp, soft_sqrt, soft_sub};

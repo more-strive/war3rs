@@ -45,6 +45,7 @@ use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::objdb::{FieldValue, UnitObjDb};
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::{VmError, VmExit};
+use war3::script_runtime::tick_exec::TickExecCore;
 use war3::tick_runtime::WorldTickHost;
 use war3::world_entities::EntityId;
 use war3::world_entry::WorldEntryChain;
@@ -647,6 +648,253 @@ fn real_map_units_enter_chain_and_move_without_manual_attach() {
     );
 }
 
+// ===== V-W8：单位行走链并行挂接＋位置读穿（增补六 C18／C20／C21／C22） =====
+
+/// 真图 Booty Bay（E-0250 增补六落码契约 C18..C22 消费；2026-12-01 对局线写码窗）：
+///
+/// - **挂接**（C18）：审计行「世界里可移动／运动链里可移动／行走链里可移动」
+///   三数相等，行走链里单位数＝运动链里单位数；读穿两数（C20）。
+/// - **读穿**（C20）：**未接单单位回退放置事实**（脚本读侧读数＝单位记录
+///   `x/y` 逐位不变；C22 写回后两读数一致）；经行走链订单面给玩家 0 首个
+///   可移动单位下 C19 直线单（目标 `(sx+512, sy)`、速度 190＝umvs、半径＝
+///   CPoPosCl 复位缺省 0.8）后，该单位 `unit_position` 改由行走链 provider 现位
+///   作答，脚本读侧（`TickExecCore::unit_position`）与实体快照
+///   （`script_units_face`）逐位同值。挂接位 `W2P(放置位)` 的往返对非格点坐标
+///   不逐位恒等（截断式软浮点，ulp 级）——未在管单位不冒读。
+/// - **引擎单位行走到点＝入半径即停、不吸附**（C19：到点位距目标 <0.8×32 且
+///   >0；弹道步进链旧承载的「到达点＝目标 exact」不同）；到点后一帧簇清空、
+///   此后冻结。
+/// - **零再施加**（C21）：0x11 未投，弹道步进链对该单位零接单零施加；行走链
+///   全程不经弹道核。
+#[test]
+fn walk_chain_attaches_and_reads_through() {
+    let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_walk") else {
+        return;
+    };
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let db = open_db();
+    let families = open_families();
+    let mut chain = open_booty(&mut host, &map, "booty_walk", |chain| {
+        chain.assemble_prelude(&db, &families);
+    })
+    .expect("Booty Bay main 码 1、开跑站全过");
+    let _ = std::fs::remove_file(&map);
+
+    // 三数相等＋读穿两数（开跑站：无单位接单 ⇒ 全读放置事实）。
+    let audit = chain.motion_wire_audit();
+    assert_counts_agree("booty_walk 开跑站", &audit);
+    assert_eq!(
+        audit.walk_units, audit.chain_units,
+        "行走链里单位数＝运动链里单位数"
+    );
+    assert_eq!(
+        audit.walk_movable, audit.chain_movable,
+        "行走链里可移动＝运动链里可移动"
+    );
+    assert_eq!(
+        (audit.read_through_units, audit.placement_fact_units),
+        (0, audit.world_units)
+    );
+    assert_eq!(audit.totals.writebacks, 0, "Booty Bay 预置单位无域外放置");
+    let lines = chain.motion_wire_audit_lines();
+    let first = lines.lines().next().unwrap();
+    assert!(
+        first.contains(&format!(
+            "chain_movable={} walk_units={} walk_movable={}",
+            audit.chain_movable, audit.walk_units, audit.walk_movable
+        )),
+        "{first}"
+    );
+    assert!(
+        first.contains(&format!(
+            "read_through=0 placement_facts={}",
+            audit.world_units
+        )),
+        "{first}"
+    );
+
+    let placements: Vec<(EntityId, i32, [f32; 2])> = {
+        let core = &chain.script_exec_mut().expect("车道在场").core;
+        core.units()
+            .iter()
+            .filter(|(_, r)| !r.removed)
+            .filter_map(|(&h, r)| core.world_entity_of(h).map(|e| (e, h, [r.x, r.y])))
+            .collect()
+    };
+    assert_eq!(placements.len(), audit.walk_units);
+    {
+        // 行走链挂接位＝W2P(放置位)：全体活性单位已挂、未接单；provider 现位
+        // 与放置位相差在截断式软浮点往返的 ulp 级内（非格点坐标不逐位恒等）。
+        let walk = chain.unit_walk_ref();
+        for &(entity, _, xy) in &placements {
+            assert!(walk.is_attached(entity.get()), "已挂入行走链");
+            assert!(!walk.is_engaged(entity.get()), "未接单");
+            let p = walk.position_world(entity.get()).expect("provider 现位");
+            assert!(
+                (p[0] - xy[0]).abs() <= 4e-3 && (p[1] - xy[1]).abs() <= 4e-3,
+                "挂接位往返：{p:?} vs {xy:?}"
+            );
+        }
+    }
+    {
+        // 脚本读侧（GetUnitX/Y/Loc、范围枚举读同一函数）：未在管单位回退放置
+        // 事实，逐位不变。
+        let core = &chain.script_exec_mut().expect("车道在场").core;
+        for &(_, h, xy) in &placements {
+            assert_eq!(core.unit_position(h), Some(xy), "未在管＝放置事实");
+        }
+    }
+
+    let (entity, handle, sx, sy, speed) =
+        pick_player_unit(&mut chain, &db, 0).expect("Booty Bay 玩家 0 的可移动起始单位");
+    let unit = entity.get();
+    assert_eq!(speed, 190, "C19 同单位（农民 umvs=190）");
+    let target = [sx + 512.0, sy];
+    assert_eq!(target, [-7744.0, 1568.0], "C19 合成目标");
+    // 行走链订单面（FUN_6f03d3e0→尾站）：0x11 正式入口不投——弹道步进链零接单。
+    assert!(
+        chain.unit_walk_mut().issue_move(unit, target),
+        "行走下单受理"
+    );
+    assert!(chain.unit_walk_ref().is_engaged(unit));
+    assert!(chain.unit_walk_ref().cluster_present(unit));
+    {
+        // 读穿两数随接单翻转：1 个在管、其余仍读放置事实。
+        let a = chain.motion_wire_audit();
+        assert_eq!(
+            (a.read_through_units, a.placement_fact_units),
+            (1, audit.world_units - 1)
+        );
+        assert_eq!(a.walk_units, a.chain_units);
+    }
+    {
+        let walk = chain.unit_walk_ref();
+        let p = walk.provider_of(unit).expect("行走链 provider");
+        assert_eq!(
+            p.cap(),
+            190.0 / 32.0,
+            "cap＝umvs÷32（[Agile+0x80] 未供给＝不钳）"
+        );
+        assert_eq!(p.accel, p.cap(), "accel＝cap（设速度体同值）");
+        assert_eq!(
+            p.radius, 0.8,
+            "半径＝CPoPosCl 复位缺省（订单路径半径推导未接）"
+        );
+    }
+
+    let mut arrived_frame = None;
+    let mut frames_run = 0i32;
+    // 走帧：每帧读穿对拍 C19 直线前 9 行（e0250.md 契约 C19 所列世界 x，容差同
+    // C19 直线 0.0503）。产品第 i 帧＝执行台「帧 i−1」（第一步只装速、位置读数
+    // 仍在起点——锚定后 vel·syn=0）。
+    const C19_X: [f32; 9] = [
+        -8256.0,
+        -8251.25000,
+        -8246.50098,
+        -8241.75098,
+        -8237.00195,
+        -8232.25195,
+        -8227.50293,
+        -8222.75293,
+        -8218.00391,
+    ];
+    for i in 1..=140 {
+        host.now_sec = i as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, i * FRAME_MS).expect("帧应过");
+        frames_run = i;
+        let p = chain.unit_position(unit).expect("位置单一源（读穿）");
+        if let Some(want) = C19_X.get(i as usize - 1) {
+            assert!(
+                (p[0] - want).abs() <= 0.0503 && (p[1] - sy).abs() <= 0.0503,
+                "帧 {i}：p={p:?} C19 世界 x={want}"
+            );
+        }
+        // 脚本读侧与实体快照＝同一读穿值（逐位）。
+        let core = &chain.script_exec_mut().expect("车道在场").core;
+        assert_eq!(
+            core.unit_position(handle),
+            Some(p),
+            "GetUnitX/Y/Loc 读侧同值"
+        );
+        let snapshot = chain.world_state();
+        let row = snapshot
+            .script_units
+            .units
+            .iter()
+            .find(|u| u.entity == entity)
+            .expect("实体快照行");
+        assert_eq!([row.x, row.y], p, "实体快照读面同值");
+        if chain.unit_walk_ref().arrived_frame(unit).is_some() {
+            arrived_frame = Some(i);
+            break;
+        }
+    }
+    let arrived_frame = arrived_frame.expect("140 帧内到点（C19：到点帧 103）");
+    eprintln!("booty_walk arrived: frame={arrived_frame} frames_run={frames_run}");
+    let stopped = chain.unit_position(unit).expect("位置单一源");
+    let gap = ((target[0] - stopped[0]).powi(2) + (target[1] - stopped[1]).powi(2)).sqrt();
+    assert!(
+        gap > 0.0 && gap <= 0.8 * 32.0,
+        "到点＝入半径即停、不吸附：gap={gap}"
+    );
+    assert_eq!(chain.unit_position(unit), Some(stopped));
+    {
+        let walk = chain.unit_walk_ref();
+        assert!(walk.cluster_present(unit), "到点帧簇仍在");
+        assert_eq!(
+            walk.record_of(unit).unwrap().flags & 0x0001_0000,
+            0x0001_0000,
+            "记录旗到点位"
+        );
+        assert_eq!(
+            walk.provider_of(unit).unwrap().vel(),
+            [0.0, 0.0],
+            "到点帧速度归零"
+        );
+    }
+    // 下一帧簇清空；此后冻结。
+    let k = frames_run + 1;
+    host.now_sec = k as f32 * FRAME_MS as f32 / 1000.0;
+    chain.frame(&mut host, k as i32 * FRAME_MS).expect("帧应过");
+    assert!(
+        !chain.unit_walk_ref().cluster_present(unit),
+        "到点后一帧簇清空"
+    );
+    for j in 1..=5i32 {
+        host.now_sec = (k + j) as f32 * FRAME_MS as f32 / 1000.0;
+        chain.frame(&mut host, (k + j) * FRAME_MS).expect("帧应过");
+    }
+    assert_eq!(chain.unit_position(unit), Some(stopped), "到点后冻结");
+    {
+        let walk = chain.unit_walk_ref();
+        assert_eq!(walk.totals().orders, 1);
+        assert_eq!(walk.totals().arrivals, 1);
+        assert_eq!(walk.totals().cluster_clears, 1);
+    }
+    // 零再施加（C21）：弹道步进链对该单位零接单、零速度；其余单位读穿位不动。
+    assert_eq!(chain.unit_commands_ref().velocity(unit), Some([0.0, 0.0]));
+    assert!(!chain
+        .unit_commands_journal()
+        .iter()
+        .any(|r| matches!(r, MotionChainRow::Intake { unit: u, .. } if *u == unit)));
+    {
+        // 其余单位仍未在管：脚本读侧读数＝放置事实（逐位不动）。
+        let core = &chain.script_exec_mut().expect("车道在场").core;
+        for &(entity2, h, xy) in &placements {
+            if entity2 != entity {
+                assert_eq!(core.unit_position(h), Some(xy), "其余单位不动");
+            }
+        }
+    }
+    // 覆盖读数不变（对账幂等）。
+    let after = chain.motion_wire_audit();
+    assert_counts_agree("booty_walk 到达后", &after);
+    assert_eq!(after.walk_units, after.chain_units);
+}
+
 // ===== V-W3：对局中创建／移除的单位跟随世界单位集 =====
 
 /// 自定义脚本（叠加真图会话）：`wire_spawn`＝具名运行站——造一个同站即移除的
@@ -902,9 +1150,10 @@ endfunction
 
 /// 域外的 CreateUnit 实参：挂接位＝放置事实过地图域钳制（放置体
 /// `FUN_6f635de0` 第①步 `FUN_6f02f150`——每轴 `clamp(v, 下界, 上界−32)`）：
-/// x 低于下界 → −12544，y 高于上界−32 → 5856；域内实参不变。**单位记录仍是
-/// 实参**（引擎第⑤步「终值写回描述块」产品未接——如实断言）；邻位搜索②与
-/// 碰撞调整③未取证，不落。
+/// x 低于下界 → −12544，y 高于上界−32 → 5856；域内实参不变。**钳制后终值写回
+/// 单位记录**（增补六事实 AL／落码契约 C22——放置体第⑤步 `*a2=pt.x; *a3=pt.y`
+/// @0x6f635ebc／0x6f635ec2：放置后坐标才是单位位置的来源；R38 的「两读数
+/// 不一致」登记项随之销）；邻位搜索②与碰撞调整③未取证，不落。
 #[test]
 fn out_of_domain_placement_is_clamped_at_attach() {
     let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_clamp") else {
@@ -936,10 +1185,12 @@ fn out_of_domain_placement_is_clamped_at_attach() {
     assert_counts_agree("clamp 具名运行后", &a1);
     assert_eq!(a1.world_units, 3);
     assert_eq!(a1.totals.attached, 3);
+    // 第⑤步终值写回：两个域外实参各写回一次。
+    assert_eq!(a1.totals.writebacks, 2, "钳制后写回单位记录（C22）");
 
-    // 单位按「记录里的实参坐标」找到（记录未被改写）。
-    let (below, _) = entity_at(&mut chain, -20000.0, 500.0).expect("x 低于下界的单位");
-    let (above, _) = entity_at(&mut chain, 0.0, 9999.0).expect("y 高于上界的单位");
+    // 单位按「记录里的钳制后坐标」找到（终值已写回描述块）。
+    let (below, _) = entity_at(&mut chain, -12544.0, 500.0).expect("x 钳到下界的单位");
+    let (above, _) = entity_at(&mut chain, 0.0, 5856.0).expect("y 钳到上界的单位");
     let (inside, _) = entity_at(&mut chain, -7744.0, 1568.0).expect("域内单位");
     assert_eq!(
         chain.unit_position(below.get()),
@@ -957,7 +1208,7 @@ fn out_of_domain_placement_is_clamped_at_attach() {
         "域内不变"
     );
 
-    // 写回未接：单位记录仍是 CreateUnit 实参（两读数在此处不一致——登记项）。
+    // 写回已接：单位记录＝钳制后终值，与位置单一源同值（两读数一致）。
     let raw = {
         let core = &chain.script_exec_mut().expect("车道在场").core;
         core.units()
@@ -966,8 +1217,41 @@ fn out_of_domain_placement_is_clamped_at_attach() {
             .map(|r| (r.x, r.y))
             .collect::<Vec<_>>()
     };
-    assert!(raw.contains(&(-20000.0, 500.0)), "记录仍为实参：{raw:?}");
-    assert!(raw.contains(&(0.0, 9999.0)), "记录仍为实参：{raw:?}");
+    assert!(raw.contains(&(-12544.0, 500.0)), "记录＝钳制终值：{raw:?}");
+    assert!(raw.contains(&(0.0, 5856.0)), "记录＝钳制终值：{raw:?}");
+    assert!(!raw.contains(&(-20000.0, 500.0)), "实参不再残留：{raw:?}");
+    assert!(!raw.contains(&(0.0, 9999.0)), "实参不再残留：{raw:?}");
+    // 脚本读侧（增补六 C20 读穿）与位置单一源逐位同值。
+    let core = &chain.script_exec_mut().expect("车道在场").core;
+    for (unit, want) in [
+        (below, [-12544.0, 500.0]),
+        (above, [0.0, 5856.0]),
+        (inside, [-7744.0, 1568.0]),
+    ] {
+        assert_eq!(core.unit_position(unit_handle(core, unit)), Some(want));
+    }
+    let face = chain.world_state().script_units;
+    for (unit, want) in [
+        (below, [-12544.0, 500.0]),
+        (above, [0.0, 5856.0]),
+        (inside, [-7744.0, 1568.0]),
+    ] {
+        let row = face
+            .units
+            .iter()
+            .find(|u| u.entity == unit)
+            .expect("实体快照行");
+        assert_eq!([row.x, row.y], want, "实体快照读面与单一源同值");
+    }
+}
+
+/// 实体→JASS 句柄（车道 `unit_entity` 映射的逆查；辅助）。
+fn unit_handle(core: &TickExecCore, entity: war3::world_entities::EntityId) -> i32 {
+    core.units()
+        .keys()
+        .copied()
+        .find(|h| core.world_entity_of(*h) == Some(entity))
+        .expect("实体在活性集")
 }
 
 // ===== 对象库供给晚于挂接：速度回填 =====

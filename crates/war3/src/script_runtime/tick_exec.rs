@@ -1058,6 +1058,20 @@ const TRIGGER_DOMAIN: &[&str] = &[
     "TriggerClearActions",
 ];
 
+/// 单位位置读穿源（E-0250 增补六落码契约 C20；2026-12-01 B6 写码窗）。
+///
+/// 引擎无「单位记录位置」缓存副本：GetUnitX/Y 核 `FUN_6f03d790` 每次读都由
+/// 单位位置提供者的仿射外插现位实时算（事实AH）。产品把提供者（对局线单位
+/// 行走链）经本trait接进执行域：**所有位置消费方经
+/// [`TickExecCore::unit_position`] 同一函数取位，不存副本**；提供者不作答的
+/// 单位（`None`＝未在管：未挂接或未接行走订单）回退单位记录的放置事实
+/// `UnitRecord.x/y`（逐位不变）。执行域不依赖 world_runtime——实现方在入口侧
+/// 装配。
+pub trait UnitPositionSource: std::fmt::Debug {
+    /// 单位（落世界实体锚）现行世界位；`None`＝不在提供者管理下（调用方回退）。
+    fn unit_position(&self, unit: crate::world_entities::EntityId) -> Option<[f32; 2]>;
+}
+
 /// GameTick 执行域核心（native 桥+四域状态）。
 #[derive(Debug, Default)]
 pub struct TickExecCore {
@@ -1198,6 +1212,9 @@ pub struct TickExecCore {
     /// 单位句柄→落世界实体锚（落世界边单一源映射；读面=
     /// [`Self::world_entity_of`]）。
     unit_entity: BTreeMap<i32, crate::world_entities::EntityId>,
+    /// 单位位置读穿源（增补六 C20——[`Self::unit_position`]；`None`＝未接，
+    /// 一切读数走放置事实）。
+    unit_position_source: Option<std::rc::Rc<dyn UnitPositionSource>>,
     /// GetFloatGameState 0x6f1e2500：**param==2 特例**（GAME_STATE_TIME_OF_DAY
     /// =ConvertFGameState(2)——common.j 常量对合）→FUN_6f2676d0(2) 槽取
     /// +FUN_6f03adf0 float 读；param≠2 恒 0。值源=运行期游戏状态——显式
@@ -1310,6 +1327,7 @@ impl TickExecCore {
             next_unit_handle: UNIT_HANDLE_BASE,
             world_store: crate::entity_store::EntityStore::new(),
             unit_entity: BTreeMap::new(),
+            unit_position_source: None,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
             alliances: BTreeMap::new(),
@@ -1493,6 +1511,37 @@ impl TickExecCore {
     /// 单位句柄→落世界实体锚（U-B6 落世界边读面；未登记/域外 None）。
     pub fn world_entity_of(&self, handle: i32) -> Option<crate::world_entities::EntityId> {
         self.unit_entity.get(&handle).copied()
+    }
+
+    /// 位置读穿源装配（增补六 C20；入口对账站调用，幂等覆盖同一个共享源）。
+    pub fn set_unit_position_source(&mut self, src: Option<std::rc::Rc<dyn UnitPositionSource>>) {
+        self.unit_position_source = src;
+    }
+
+    /// 单位现行世界位——**位置消费方的唯一取位函数**（增补六 C20）：在提供者
+    /// 管理下的单位（接过行走订单）由提供者现位作答（`FUN_6f03d790` 的读穿：
+    /// `pos(now)·32+下界`）；其余（未在管：未挂接／未接行走订单／已摘除）回退
+    /// 单位记录的放置事实。句柄无记录＝`None`。
+    pub fn unit_position(&self, handle: i32) -> Option<[f32; 2]> {
+        let rec = self.units.get(&handle)?;
+        if let (Some(src), Some(entity)) =
+            (&self.unit_position_source, self.unit_entity.get(&handle))
+        {
+            if let Some(p) = src.unit_position(*entity) {
+                return Some(p);
+            }
+        }
+        Some([rec.x, rec.y])
+    }
+
+    /// 放置链第⑤步「终值写回描述块」（增补六事实 AL／契约 C22：放置体
+    /// `FUN_6f635de0` 末 `*a2=pt.x; *a3=pt.y`——0x6f635ebc／0x6f635ec2）：
+    /// 钳制后的放置位才是单位位置的来源。句柄无记录＝零效果。
+    pub fn write_back_unit_position(&mut self, handle: i32, pos: [f32; 2]) {
+        if let Some(rec) = self.units.get_mut(&handle) {
+            rec.x = pos[0];
+            rec.y = pos[1];
+        }
     }
 
     /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
@@ -1939,9 +1988,11 @@ impl NativeBridge for TickExecCore {
                     .units
                     .iter()
                     .filter(|(_, r)| !r.removed)
-                    .filter(|(_, r)| {
-                        let dx = r.x - x;
-                        let dy = r.y - y;
+                    .filter(|(h, r)| {
+                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
+                        let dx = ux - x;
+                        let dy = uy - y;
                         dx * dx + dy * dy <= r2
                     })
                     .map(|(h, _)| *h)
@@ -2025,9 +2076,11 @@ impl NativeBridge for TickExecCore {
                     .units
                     .iter()
                     .filter(|(_, r)| !r.removed)
-                    .filter(|(_, r)| {
-                        let dx = r.x - x;
-                        let dy = r.y - y;
+                    .filter(|(h, r)| {
+                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
+                        let dx = ux - x;
+                        let dy = uy - y;
                         dx * dx + dy * dy <= r2
                     })
                     .map(|(h, _)| *h)
@@ -3703,22 +3756,21 @@ impl NativeBridge for TickExecCore {
                 None => 0,
             })),
             // FUN_6f1e66b0/6f1e66f0（E-0250）：vt+0xb8 位置提供者→运动管理器
-            // 单例→提供者 +0x70/+0x74=现行 x/y。产品=世界单位集行 x/y 读。
+            // 单例→提供者 +0x70/+0x74=现行 x/y。产品＝位置读穿函数
+            // （增补六 C20：提供者现位实时算，不在提供者里回退放置事实）。
             "GetUnitX" => Ok(Slot {
                 kind: slot_kind::REAL,
                 value: self
-                    .units
-                    .get(&handle_arg(args, 0))
-                    .map(|r| r.x)
+                    .unit_position(handle_arg(args, 0))
+                    .map(|p| p[0])
                     .unwrap_or(0.0)
                     .to_bits() as i32,
             }),
             "GetUnitY" => Ok(Slot {
                 kind: slot_kind::REAL,
                 value: self
-                    .units
-                    .get(&handle_arg(args, 0))
-                    .map(|r| r.y)
+                    .unit_position(handle_arg(args, 0))
+                    .map(|p| p[1])
                     .unwrap_or(0.0)
                     .to_bits() as i32,
             }),
@@ -3726,10 +3778,9 @@ impl NativeBridge for TickExecCore {
             // （槽46 位置提供者——E-0250 读侧同槽互证）→FUN_6f03b720→buf 拷
             // →尾调 Location(x,y)。
             "GetUnitLoc" => {
-                let Some(rec) = self.units.get(&handle_arg(args, 0)) else {
+                let Some([x, y]) = self.unit_position(handle_arg(args, 0)) else {
                     return Ok(handle_slot(0));
                 };
-                let (x, y) = (rec.x, rec.y);
                 Ok(handle_slot(self.create_location(x, y)))
             }
             // FUN_6f1e3ba0：unit 解析→null→null；vt+0xec（槽59）→owner 对象

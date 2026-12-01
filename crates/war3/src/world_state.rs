@@ -182,7 +182,9 @@ pub struct EntitySummary {
 /// 四域值源=**单一数据源 [`TickExecCore::units`] 活记录**（非
 /// `ScriptUnitFacts` 创建快照——读侧现算联锚，结构性免疫失同步）：
 /// 身份 obj_id=fourCC be（=unit+0x30 类型 id 位型，E-0253 §3 GetUnitTypeId）
-/// /owner（=玩家槽）/x/y（=位置提供者现行值承载，E-0250 C1）/face（度）。
+/// /owner（=玩家槽）/x/y（＝位置读穿函数 [`TickExecCore::unit_position`]：
+/// 接过行走订单的单位由单位行走链 provider 现位实时算——E-0250 增补六 C20；
+/// 其余回退记录的放置事实，逐位不变）/face（度）。
 /// 生命/速度/模板域**不携带**（U-D1+states 键义未证——不补默认行为）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScriptUnitFace {
@@ -235,13 +237,15 @@ pub fn script_units_face(core: &TickExecCore) -> ScriptUnitsFace {
         let Some(entity) = core.world_entity_of(h) else {
             continue;
         };
+        // 位置读穿（E-0250 增补六 C20）：HUD／世界场景经本面随动。
+        let p = core.unit_position(h).unwrap_or([rec.x, rec.y]);
         units.push(ScriptUnitFace {
             entity,
             handle: h,
             obj_id: rec.unit_id.to_be_bytes(),
             owner: rec.owner,
-            x: rec.x,
-            y: rec.y,
+            x: p[0],
+            y: p[1],
             face: rec.face,
         });
     }

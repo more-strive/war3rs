@@ -7,12 +7,18 @@
 //! DAT_6fb598c4=0x4822f983（≈166886.047，job g dump）。
 //!
 //! 机械（asm 逐条）：x×定标（soft_mul）→FUN_6f052f30 定点化→象限
-//! (i>>18)&3（Cos=+1 后 &3）+尾段 (i>>8)&0x3ff+插值参 (i&0xff)·0x101
-//! →偶象限正向表/奇象限尾指针倒向→(slope 差)·插值参>>32+base（奇支
-//! NEG）→象限 bit1 条件取负→FUN_6f053b90 定点→f32（softfloat
-//! int_to_f32）→指数域饱和修正（0x9e 基→0x7f 基：e≠0 时 −0x0f800000）。
-//! **引擎精度特征**：Q31 定点插值+近似定标≈1e-3 量级（非 IEEE——测试
-//! 按独立 oracle 对拍，不按 math::sin 位级断言）。
+//! (i>>18)&3（Cos=+1 后 &3）+尾段 (i>>8)&0x3ff+插值参 (i&0xff)·0x01010101
+//! →偶象限正向表（下一项−基项）／奇象限尾指针倒向（基项−前项，高 32 位 NEG）
+//! →(slope差)·插值参>>32+base →象限 bit1 条件取负→FUN_6f053b90 定点→f32
+//! (softfloat int_to_f32)→指数域饱和修正（0x9e 基→0x7f 基：e≠0 时 −0x0f800000）。
+//! **精度**：引擎两核对 IEEE 的偏差在 1e-5 量级（执行台 26 点读数，
+//! `evidence/summaries/e0269-trig-emu.txt`）。
+//!
+//! **勘正（2026-12-01 B6 写码窗，E-0269 增补段）**：旧码两处与 asm 不符——插值参
+//! 拼成 `low·0x0101`（两份字节）而非 `low·0x01010101`、偶象限斜率差方向反写；
+//! 旧「位级锚值」出自同源误读的 Python oracle（如 sin(1.0) 记 0.84963，引擎
+//! 真值 0.84147），所谓「引擎精度≈1e-3」实为转录误差。锚值改以引擎真实字节
+//! 为准（`probe_e0269_trig_emu.py`）。
 
 use crate::world_runtime::softfloat;
 
@@ -185,10 +191,16 @@ fn sin_cos_core(x: f32, is_cos: bool) -> f32 {
         quad = (quad + 1) & 3;
     }
     let m = (i >> 8) & 0x3ff;
-    let interp = (i & 0xff).wrapping_mul(0x0001_0101);
-    // 偶象限：base=[0x6f953fc8+4m]（表 idx 1+m）/slope=[0x6f953fcc+4m]
-    //（idx 2+m）；奇象限：尾指针倒向 base=[0x6f954fc8−4m]（idx
-    // 0x401−m）−前项差，且乘积高 32 位 NEG。
+    // 插值参（asm 0x6f0540b8..0x6f0540d8）：`edi=low | low<<8 | low<<16 | low<<24`
+    // ＝low·0x01010101（四份字节拷贝，定点小数＝low/256）。**勘正（2026-12-01
+    // B6 写码窗，E-0269 增补段）**：旧码 `0x0001_0101` 只拼了两份字节。
+    let interp = (i & 0xff).wrapping_mul(0x0101_0101);
+    // 偶象限（asm 0x6f0540fc..0x6f054114）：`eax=[0x6f953fcc+4m]`（表 idx 2+m）、
+    // `esi=[0x6f953fc8+4m]`（idx 1+m）、`sub eax,esi`＝**下一项−基项**、`mul edi`、
+    // `add edx,esi`。奇象限：尾指针倒向 base=[0x6f954fc8−4m]（idx 0x401−m）−
+    // 前项差（`sub eax,[0x6f954fc4−4m]`＝idx 0x401−m 处值−idx 0x400−m 处值），
+    // 且乘积高 32 位 NEG。**勘正（2026-12-01 B6 写码窗）**：旧码偶象限把差值
+    // 方向写反（基项−下一项）。
     let (base, diff_hi) = if quad & 1 == 1 {
         let b = SIN_TABLE[0x401 - m as usize];
         let d = b.wrapping_sub(SIN_TABLE[0x400 - m as usize]);
@@ -196,7 +208,7 @@ fn sin_cos_core(x: f32, is_cos: bool) -> f32 {
         (b, hi.wrapping_neg())
     } else {
         let b = SIN_TABLE[1 + m as usize];
-        let d = b.wrapping_sub(SIN_TABLE[2 + m as usize]);
+        let d = SIN_TABLE[2 + m as usize].wrapping_sub(b);
         let hi = (((d as u64) * (interp as u64)) >> 32) as u32;
         (b, hi)
     };

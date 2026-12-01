@@ -1144,3 +1144,68 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   支／放置链单位支与足迹数据／问题④余项／待桥项）。
 - 下一刀=**写码**（C18..C21：单位行走每帧步进链＋三场景真字节向量回归＋位置读穿单一源＋不挂再施加；
   C22 钳制后写回），再取证=路径层〔地图装载态〕／三角表位级／放置链单位支。
+
+
+## R40（2026-12-01 写码窗：运动域 E-0250 增补六消费刀——落码契约 C18..C22；纯消费零新 job）
+
+- 窗口：battle 台账 R40（B6 写码窗；R39 下一刀=写码）。消费对象=e0250.md 增补六
+  「落码契约」C18..C22（C23 寻路层＝阻塞登记不落）。零 REA job、零桥、零
+  War3.exe 启动、零 attach；依据＝入库产物 `e0250h-walk-asm.txt`（asm 权威，
+  步进链 30 余体逐句回读）与 `e0250h-walk-emu.txt`（验收向量，测试机械解析）；
+  本窗新增盘面只读 .data 核对与两个执行台读数探针（`probe_e0269_trig_emu.py`→
+  `e0269-trig-emu.txt`、`probe_e0250h_place_emu.py`→`e0250h-place-emu.txt`，
+  各双跑同哈希）。任务记录=`.zcode/plans/battle-unitwalk-consume-20261201.md`；
+  账目=e0250.md 消费注记七（勘正候选 29..33）＋e0269.md 增补段勘正。
+- 落码（`crates/war3/src/`）：新子模块 `world_runtime/motion_walk_step.rs`
+  （`WalkProvider`〔CPoPosCl；基点/速度/锚/cap 复用库内 provider 族四体〕／
+  `WalkRecord`／`fold_angle`〔FUN_6f11fe70 新转录〕／`arrive_check`〔到点判定〕／
+  `turn_diff`／`integrate_turn`〔速度积分＋限速转向〕／`install_speed`＋
+  `cluster_limit_install`〔装速·簇内 T=min〕）、`world_runtime/motion_walk.rs`
+  （`WalkClock`〔FUN_6f036fb0〕／`UnitWalkRuntime`〔attach／issue_move〔
+  FUN_6f03d3e0→尾站序〕／advance〔到点后一帧清簇〕／position_world〔
+  FUN_6f03d790 读穿〕／WalkPositionSource）；`tick_exec.rs` 位置读穿源
+  （`UnitPositionSource` trait＋`TickExecCore::unit_position` 唯一取位函数——
+  GetUnitX/Y/Loc、GroupEnumUnitsInRange/OfLoc、`world_state::script_units_face`
+  经同一函数）；`motion_wire.rs` 对账增行走链并行挂接＋钳制后写回
+  （C22＝放置链第⑤步）＋审计行三数与读穿两数；`world_entry.rs` 三处对账站与
+  `motion_due_batch` 钩随同；C21 注记改标（motion_exec/chain/provider/dispatch/
+  world_runtime.rs——再施加只属弹道核承载，弹道核行为零触碰）。
+- **C19 验收（全量逐位）**：`tests/motion_walk_e0250.rs` 机械解析产物——直线
+  20 行／原地转向 11 行／速度渐升 14 行的世界坐标／速度向量／基点／记录速度
+  位型逐位相等（朝向＝活跃记录行逐位）；直线到点帧 103、停止位型
+  `c5f2b667/44c3ffbc`、记录旗 `00010000`、帧 104 簇清空。入口 e2e（V-W8，
+  真图 Booty Bay）：审计三数 61/61/61；接单后读穿＝脚本读侧＝实体快照逐位；
+  到点＝入半径即停不吸附；`booty_walk arrived: frame=104`（产品帧 104＝执行台
+  帧 103——第一步只装速、位置读数仍在起点）。
+- **勘正候选 29..33**（消费注记七）：29＝契约/事实AH 的 cos/sin 地址对调
+  （`6f054090`=sin、`6f0535a0`=cos——`6f0535a0` 体含象限 +1 相移）；30＝到点
+  判定「返回 |diff|≥0.1」→ asm `|diff|≤[0x6fb593cc]` 才返 1，盘面位型
+  3e4ccccd＝**0.2**（执行台计数 11cfd0=103/104 佐证）；31＝`[P+0xc4]`＝
+  fold(rec.facing−P.facing)（事实AH 符号相反）；32＝「三角三原语位级模型未建」
+  相对源码不成立（acos=C4 在库、sin/cos=E-0269 在库——C19 全量逐位即证）；
+  33＝（归 E-0269）`jass_math::sin_cos_core` 两处转录错（插值参 0x0101→
+  0x01010101、偶象限斜率差方向反写；旧五点锚值出自同源 oracle 误读
+  sin(1.0)=0.84963，引擎真值 0.84147；已修＋锚点换引擎真值 26 点，
+  `jass_enum_rng_e0269` 19/19）。
+- **放置路径量化（新增登记）**：引擎设置位置 `FUN_6f03f020`＝哨兵量级
+  （`FUN_6f10b490` 写 cell `[0x6fb66dec]`≈−1.28e5）上的截断式增量路径——
+  读回世界坐标落在 0.25 单位格（(3599.4,2077.1) 读回 (3599.25,2077.0)；格点
+  恒等）；产品读穿因此只对接过行走订单的单位作答，未在管单位回退放置事实
+  （逐位不变）。
+- 入口 0x11 点单流未切换（弹道步进链承载不变——`b8_motion_position_chain_real_map`
+  到达点＝目标不动）；行走链订单面 `issue_move`＝宿主/测试显式；切换＝整合窗
+  决策。
+- 验证：隔离树（`git archive 839fe885`＋本窗文件叠加，testdata Junction）——
+  定向 14 套件全绿（motion_walk_e0250 8/0、motion_wire_e0250 6/0、
+  melee_parity_e2e_b8 4/0、motion_truth_e0250 19/0、motion_chain_e0250 3/0、
+  motion_g_e0284 10/0、unit_cmdexec_e0250 6/0、motion_mapdomain_e0250 11/0、
+  evidence_index_format 5/0、jass_enum_rng_e0269 19/0、melee_armed_e0269 3/0、
+  melee_closure_audit_e0269 1/0、world_read_units_e0253 5/0、
+  melee_world_units_e0253 3/0）；`cargo check --workspace --all-targets` exit 0
+  （本窗文件零警告）；全量门与 build 见任务记录 §9。零 REA job、零
+  War3.exe 启动、零 attach。
+- 未接项：e0250.md 消费注记七（C23 寻路层／多成员簇／放置链单位支／清簇触发
+  链本体／FUN_6f053df0／入口流切换／驱动站门控等价性／运行期值）。
+- 下一刀=**取证班**（路径层〔地图装载态：查询对象 B 路径上下文/移动类型调度表
+  初始化/`[P+0x90]` 来源/wpm 格〕／放置链单位支 `FUN_6f11b410`／放置路径量化
+  闭合〔哨兵 cell 写方语境〕）＋运行期验证〔他机〕。
