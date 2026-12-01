@@ -1,0 +1,125 @@
+A. 目标身份与探针自检
+[PASS] A1 Game.dll sha256=e04d1716603c075e…（基准）
+[PASS] A1 Storm.dll sha256=f8f519cfaa6275a5…（双真本体）
+[PASS] A1 War3.exe sha256=487622dfee2dcdb9…（基准）
+
+B. Q1-A：序列候选匹配体 FUN_6f1828e0／FUN_6f182ce0／FUN_6f1818b0 定谳（勘定 E-0306 事实⑭ 与 M9 未决①）
+[PASS] B1 打分体 FUN_6f1828e0：req[i] 置位 1<<(n-1-i)（主词最高位）；未命中且 bit31==0 计入 extra：7 条逐指令断言（入口 0x6f1828e0）
+[PASS] B1 筛选体 FUN_6f182ce0@0x6f182de1–0x6f182eeb：(mask,-extra) 最大化＋主词 req[0] 必中门(0x6f182de1–df2)＋exact(flag&4) 门(0x6f182e02–e18)＋FUN_6f1818b0 同分异词剔除(0x6f182e1a–ee5)：26 条逐指令断言（入口 0x6f182ce0）
+[PASS] B1 同词表比较体 FUN_6f1818b0：忽略 bit31 修饰词，要求非高位词序列完全相等：4 条逐指令断言（入口 0x6f1818b0）
+[PASS] B1 qsort 比较器 FUN_6f1a1f70：无符号 32 位升序（故媒体记录内 ids 为升序排列，非查找命中序）：4 条逐指令断言（入口 0x6f1a1f70）
+[PASS] B1 分词查找 FUN_6f18e410：Storm#504 取词→查表，首遇词表外词即返 0 终止（保留前缀已解词）：4 条逐指令断言（入口 0x6f18e410）
+[PASS] B2 语料 TopRightPanel-Expansion 六请求全候选实测（均单命中；证伪事实⑭「{2,4} 双命中」）：[6, 0]→[4](MainMenu Birth)；[6, 2]→[5](MainMenu Stand)；[2]→[3](Stand)；[2, 4]→[1](Stand Alternate)；[23, 0]→[56](Options Birth)；[7, 0]→[10](SinglePlayer Birth)；空 ids 序列=[51, 52]
+[PASS] B3 10 条合成辨别向量：真字节 FUN_6f182ce0 与独立参考模型 10/10 逐项一致
+
+C. Q1-B：权重变换 FUN_6f7852b0（2^-rarity）＋多命中选序体 FUN_6f1a2f40＋全局 RNG 定谳（闭 M9 未决②）
+[PASS] C1 CAnimData 装载体 FUN_6f7852b0@0x6f785330–0x6f785367：逐序列把 SEQS rarity（[rec+0x10]）原地换算为 weight = 1.0f / (float)pow(2.0, rarity) 并写回同槽：28 条逐指令断言（入口 0x6f7852b0）
+[PASS] C1 常数与导入核对：0x6f9654b0=2.0(f64)、0x6f950d8c=1.0(f32)、0x6f771f98→_libm_sse2_pow_precise
+[PASS] C2 选序体 FUN_6f1a2f40：候选权重求和→全局 RNG 抽 [0,sum)→首遇 weight > r 命中，否则 r -= weight（全 0 落尾候选）：7 条逐指令断言（入口 0x6f1a2f40）
+[PASS] C2 CRT 静态初始化 0x6f005600：以种子 0x53705269('SpRi') 初始化全局 RNG 0x6fbe4044：3 条逐指令断言（入口 0x6f005600）
+[PASS] C2 浮点抽样 FUN_6f1b8600：RNG 23 位尾数拼 [1,2) 减 1.0f 乘 span：4 条逐指令断言（入口 0x6f1b8600）
+[PASS] C2 极端权重过滤 FUN_6f1a2300（flag&0x30）：0x10 取 max weight、0x20 取 min weight（初值 1.0f 对应 rarity=0 上界）：3 条逐指令断言（入口 0x6f1a2300）
+[PASS] C3 RNG 初态真字节对拍：[0x53705269, 0x387c2070] 逐位一致
+[PASS] C4 真字节 FUN_6f1a2f40 连续 48 次抽取（三组×16）与独立位精确模型 48/48 逐次一致（首 8 抽：equal_1.0=[0, 0, 0, 2, 1, 2, 0, 0]；rarity_0_1_2=[2, 0, 1, 0, 0, 0, 0, 0]；all_zero=[2, 2, 2, 2, 2, 2, 2, 2]）
+[PASS] C5 真实语料多命中样例：MainMenu3d.mdx 请求 {2}(stand) 返回双候选 [0, 1]（两条 'Stand'），均留待 FUN_6f1a2f40 等权抽取
+
+D. Q1-C：非循环队头播完（队列深 1 终态）与循环对照（闭 M9 未决③）
+[PASS] D1 队尾推进体 FUN_6f183970：非循环且 depth<=1 时不弹空队列，改置队头标志 0x1000000 并保持当前序列字直接返 1：8 条逐指令断言（入口 0x6f183970）
+[PASS] D1 请求体 FUN_6f186590：旧队头带 0x1000000 时新入队(flag&3)立刻弹旧切新并置 sw=0xfffe；循环旧队头下 flag=1 入队被弹、flag&2 放行；返回值=out_vec[0] 时长：45 条逐指令断言（入口 0x6f186590）
+[PASS] D2 非循环队列全周期真字节对拍：Birth(4)→ended(2→1)→Stand(5)→ended(depth=1 保持 sw=5/标志 0x1000000/槽 8 零调用)→重绘钳尾保持→flag=1 入队 {6,1} 自动弹旧切 Death(6)
+[PASS] D3 循环对照（nonLoop=0）：播完置 sw=0xfffe 重抽；flag=1 入队被弹（depth 仍 1）；flag=3(bit1) 放行入队（depth=2）
+
+E. Q2：[glue+0x184] 写方勘误（DialogWar3 vs CGlueMgr）、层号勘正、全非联机核心屏状态机与执行对拍
+[PASS] E1 勘误 E-0306 事实⑯：FUN_6f29e8f0@0x6f29e962/971 写的是 DialogWar3 单例 [0x6fbe535c]+0x180/+0x184，非 CGlueMgr：6 条逐指令断言（入口 0x6f29e8f0）
+[PASS] E2 CGlueMgr::ctor FUN_6f2a78c0 清屏字段：4 条逐指令断言（入口 0x6f2a78c0）
+[PASS] E2 SetScreen FUN_6f2e6520：卸旧清 {+0x19c,+0x1a4,+0x1a0,+0x184,+0x180}，建新写 [+0x180]=屏号、[+0x184]=当前屏对象：8 条逐指令断言（入口 0x6f2e6520）
+[PASS] E2 退胶合清屏 FUN_6f2ee6b0：清 {+0x180,+0x184,+0x19c,+0x1a0,+0x1a4}：6 条逐指令断言（入口 0x6f2ee6b0）
+[PASS] E2 全胶合域 CGlueMgr+0x184 写方穷举（42 站→33 宿主＋4 处直引）：除 DialogWar3 误命中 FUN_6f29e8f0 外，写 CGlueMgr+0x184 仅三体＝ctor／SetScreen／FUN_6f2ee6b0
+[PASS] E3 勘正 E-0306 事实⑱ 层号定义：FUN_6f2e9660 层 0=+0x190 Background、1=+0x194 TopLeft、2=+0x198 TopRight、4=双角层 (1..2)：5 条逐指令断言（入口 0x6f2e9660）
+[PASS] E3 显隐体 FUN_6f2e9790：层 4 遍历 0..2 全三层（Background＋TopLeft＋TopRight），单层同 +0x190+层*4：4 条逐指令断言（入口 0x6f2e9790）
+[PASS] E4 全部 8 个非联机核心屏虚表（RTTI＋slot3/slot21/slot30）逐槽核对通过（MM/Opt/SP/Skirmish/CC/Camp/VR/LS）
+[PASS] E5 屏 2 MainMenu 退场 FUN_6f2af170（slot3 case 0x17）：Logo {1}＋可选关 RealmSel＋层 2 TopRight {6,1} 旗 0 cont=this tag=0x19：8 条逐指令断言（入口 0x6f2af170）
+[PASS] E5 MainMenu RealmSelection 子面板 FUN_6f2af360：全走层 1 TopLeft（开 {24,0} f0→{24,2,4} f1；关 {24,1} f0）：8 条逐指令断言（入口 0x6f2af360）
+[PASS] E5 屏 3 Options 入场 FUN_6f29b650（slot30）：层 4 {23,0} f0(tag=0x15)→{23,2} f1：6 条逐指令断言（入口 0x6f29b650）
+[PASS] E5 屏 3 Options Tab 子面板 FUN_6f28c790：层 1 TopLeft（开 {23,3}→{23,2,4} timer 0x11；关 {23,3,4} timer 0x12）：7 条逐指令断言（入口 0x6f28c790）
+[PASS] E5 屏 3 Options 退场 FUN_6f28c700（case 0x13）：tab==3⇒层 4 {23,1}；tab≠3⇒层 1 {23,3,4}＋层 2 {23,1}，均 cont=this tag=0x16：6 条逐指令断言（入口 0x6f28c700）
+[PASS] E5 屏 4 SinglePlayer 入场 FUN_6f2e3b40（slot30）：无档→层 1 RealmSel(1)＋层 2 MCP(0,1)；有档→层 2 SP(1,1)：3 条逐指令断言（入口 0x6f2e3b40）
+[PASS] E5 屏 4 SP 左侧档案板 FUN_6f2af430：层 1 TopLeft（开 {24,0}→{24,2} timer 0x12；关 {24,1} timer 0x1b）：7 条逐指令断言（入口 0x6f2af430）
+[PASS] E5 屏 4 SP 右侧面板状态机 FUN_6f2ec6b0：层 2 TopRight（code 8={25,0}→{25,2}；0xc={7,0}→{7,2}；0xe={7,0,4}→{7,2}）：7 条逐指令断言（入口 0x6f2ec6b0）
+[PASS] E5 屏 4 SP case 0x15 退场 FUN_6f2c8e30：层 2 {25,1} MCP Death timer 0x1a：4 条逐指令断言（入口 0x6f2c8e30）
+[PASS] E5 屏 4 SP case 0x16 退场 FUN_6f2c8d60：层 2 {7,1} SP Death timer 0x1a：4 条逐指令断言（入口 0x6f2c8d60）
+[PASS] E5 屏 4 SP case 0x14 删档回退 FUN_6f2d94a0：层 2 {7,1,4} SP Death Alternate timer 0x1b：5 条逐指令断言（入口 0x6f2d94a0）
+[PASS] E5 屏 7 Campaign 入场 FUN_6f2e37c0（slot30）：FUN_6f2e9640(层 4,{1} Death)→FUN_6f2e9660(层 4,{2,4} StandAlt f1)：7 条逐指令断言（入口 0x6f2e37c0）
+[PASS] E5 屏 7 Campaign 退场 FUN_6f2ce650：Back(ebx=-1)显全三层＋层 4 {0} Birth；进战役隐层 0 Background：6 条逐指令断言（入口 0x6f2ce650）
+[PASS] E5 屏 5 Skirmish 入场 FUN_6f2e3b80：层 4 {8,0} f0(tag=2)→{8,2} f1：4 条逐指令断言（入口 0x6f2e3b80）
+[PASS] E5 屏 5 Skirmish 退场 FUN_6f2af1c0：层 4 {8,1} f0(tag=3)：4 条逐指令断言（入口 0x6f2af1c0）
+[PASS] E5 屏 5 Skirmish 子面板 FUN_6f2af6d0：层 2 TopRight（mode 1={8,3}→{8,2} timer 4；mode 0={8,3,4} timer 5）：5 条逐指令断言（入口 0x6f2af6d0）
+[PASS] E5 屏 14 LoadSaved 入场 FUN_6f2e38d0：复用 battlenetcustomcreate(15) {15,0}(tag=8)→{15,2}：4 条逐指令断言（入口 0x6f2e38d0）
+[PASS] E5 屏 14 LoadSaved 退场 FUN_6f2af0b0（case 7）：层 4 {15,1} f0(tag=9)：4 条逐指令断言（入口 0x6f2af0b0）
+[PASS] E5 屏 13 ViewReplay 入场 FUN_6f2e3be0：复用 battlenetcustomcreate(15) {15,0}(tag=9)→{15,2}：4 条逐指令断言（入口 0x6f2e3be0）
+[PASS] E5 屏 13 ViewReplay 退场 FUN_6f2af1f0（case 8）：层 4 {15,1} f0(tag=0xa)：4 条逐指令断言（入口 0x6f2af1f0）
+[PASS] E5 屏 6 CustomCampaign 入场 FUN_6f2e3810：复用 battlenetcustomcreate(15) {15,0}(tag=8)→{15,2}：4 条逐指令断言（入口 0x6f2e3810）
+[PASS] E5 屏 6 CustomCampaign 退场 FUN_6f2af050（case 7）：层 4 {15,1} f0(tag=9)：4 条逐指令断言（入口 0x6f2af050）
+[PASS] E5 FUN_6f2e9640 全镜像仅 2 站（全归 Campaign 入/退场）；SP 三无引用变体 6f2c8d10/6f2c8dd0/6f2d9430 双通道确认死码
+[PASS] E6 全非联机核心屏 33 条唯一请求×两角层真字节 FUN_6f182ce0 执行验证：33/33 逐条单命中且时长吻合（含 RealmSel [24,2,4]→[8] 回退）
+[PASS] E7 主菜单离屏端到端真字节执行 FUN_6f2af170→FUN_6f2e9660(层2,{6,1},f0,mm,0x19)→FUN_6f2aebe0：TopRight 命中 seq=6(MainMenu Death)、回调挂 TopRight、门通过投递 slot3 case=0x19（读数 hit=6 events=[('0x6fb69438', '0x19')]）
+    非联机核心屏 33 条请求真字节命中表（TopLeft 与 TopRight 同号同长）：
+      Load                       ids=[2]        -> seq[ 3] Stand                              0.166s
+      Camp_enter_death           ids=[1]        -> seq[ 0] Death                              0.667s
+      Camp_enter_standalt        ids=[2, 4]     -> seq[ 1] Stand Alternate                    0.334s
+      Camp_leave_birth           ids=[0]        -> seq[ 2] Birth                              0.667s
+      MM_birth                   ids=[6, 0]     -> seq[ 4] MainMenu Birth                     1.000s
+      MM_stand                   ids=[6, 2]     -> seq[ 5] MainMenu Stand                     1.000s
+      MM_death                   ids=[6, 1]     -> seq[ 6] MainMenu Death                     0.667s
+      Realm_birth                ids=[24, 0]    -> seq[ 7] RealmSelection Birth               1.000s
+      Realm_stand                ids=[24, 2]    -> seq[ 8] RealmSelection Stand               1.000s
+      Realm_stand_alt(3-id回退)    ids=[24, 2, 4] -> seq[ 8] RealmSelection Stand               1.000s
+      Realm_death                ids=[24, 1]    -> seq[ 9] RealmSelection Death               0.667s
+      Opt_birth                  ids=[23, 0]    -> seq[56] Options Birth                      1.000s
+      Opt_stand                  ids=[23, 2]    -> seq[57] Options Stand                      1.000s
+      Opt_death                  ids=[23, 1]    -> seq[58] Options Death                      0.666s
+      Opt_morph                  ids=[23, 3]    -> seq[59] Options Morph                      1.000s
+      Opt_stand_alt              ids=[23, 2, 4] -> seq[60] Options Stand Alternate            1.000s
+      Opt_morph_alt              ids=[23, 3, 4] -> seq[61] Options Morph Alternate            0.667s
+      SP_birth                   ids=[7, 0]     -> seq[10] SinglePlayer Birth                 1.000s
+      SP_stand                   ids=[7, 2]     -> seq[11] SinglePlayer Stand                 1.000s
+      SP_death                   ids=[7, 1]     -> seq[12] SinglePlayer Death                 0.666s
+      SP_birth_alt               ids=[7, 0, 4]  -> seq[13] SinglePlayer Birth Alternate       1.000s
+      SP_death_alt               ids=[7, 1, 4]  -> seq[14] SinglePlayer Death Alternate       0.666s
+      MCP_birth                  ids=[25, 0]    -> seq[15] MainCancelPanel Birth              1.000s
+      MCP_stand                  ids=[25, 2]    -> seq[16] MainCancelPanel Stand              1.000s
+      MCP_death                  ids=[25, 1]    -> seq[17] MainCancelPanel Death              0.667s
+      Skirmish_birth             ids=[8, 0]     -> seq[18] SinglePlayerSkirmish Birth         1.000s
+      Skirmish_stand             ids=[8, 2]     -> seq[19] SinglePlayerSkirmish Stand         1.000s
+      Skirmish_death             ids=[8, 1]     -> seq[20] SinglePlayerSkirmish Death         0.667s
+      Skirmish_morph             ids=[8, 3]     -> seq[21] SinglePlayerSkirmish Morph         1.000s
+      Skirmish_morph_alt         ids=[8, 3, 4]  -> seq[22] SinglePlayerSkirmish Morph Alternate 0.667s
+      LS/VR/CC_birth             ids=[15, 0]    -> seq[43] BattlenetCustomCreate Birth        1.000s
+      LS/VR/CC_stand             ids=[15, 2]    -> seq[44] BattlenetCustomCreate Stand        1.000s
+      LS/VR/CC_death             ids=[15, 1]    -> seq[45] BattlenetCustomCreate Death        0.666s
+
+F. Q3：屏 7 CampaignMenu 两贴图缺失成因（DecorateFileNames 皮肤键全链：Game.dll 真字节＋四档 MPQ）
+[PASS] F1 DecorateFileNames 解析处理器 FUN_6f073ee0 置 [def+0x54]=1：2 条逐指令断言（入口 0x6f073ee0）
+[PASS] F1 全局文件名装饰回调 setter FUN_6f090bc0（唯一写方）：2 条逐指令断言（入口 0x6f090bc0）
+[PASS] F1 FUN_6f090bc0 调用站唯一＝CGlueMgr::ctor@0x6f2a7951（装 FUN_6f2b7040）
+[PASS] F1 CGlueMgr::ctor 安装 [0x6fbb9ca8] = FUN_6f2b7040：2 条逐指令断言（入口 0x6f2a78c0）
+[PASS] F2 装饰回调 FUN_6f2b7040：忽略 frame_name，调 FUN_6f324ad0(raw,0) 查 war3skins 并经 Storm#501 拷贝；未命中清零首字节：6 条逐指令断言（入口 0x6f2b7040）
+[PASS] F2 CBackdropFrame 装配体 FUN_6f0932b0@0x6f09330c–0x6f0933a2：对 BackdropBackground/BackdropEdgeFile 测 [def+0x54] 后调 [0x6fbb9ca8] 展开，空串以 0 传入 0x6f0a62a0：23 条逐指令断言（入口 0x6f0932b0）
+[PASS] F3 真字节执行 FUN_6f2b7040（真 Storm 拷贝＋war3skins 映射）：两皮肤键准确展开，未知键／空串首字节清零
+[PASS] F4 四档 MPQ 实证：CampaignMenu.fdf(war3.mpq) 声明 DecorateFileNames＋两皮肤键；War3Patch war3skins.txt [Default] L617–618 映至 war3.mpq editbox-background.blp(12102B,5c8f23854bf2)／editbox-border.blp(6650B,ab448c68adb9)；字面 .blp 在四档 MPQ 均缺席
+
+G. Q4：E-0307 未决③ 核定（G[09]/G[10] tail 域矛盾单因定谳：旧 Skeleton::evaluate 缺 T(P)·R·T(-P) 枢轴补偿）
+[PASS] G1 语料结构实证：G[05]/G[06]/G[09]/G[10] mtgc 全为 1（全单骨组，G[09]=Gear1/Gear02、G[10]=Gear03/Gear04），否决「多骨等权平均读法」假说
+[PASS] G2 真字节 FUN_6f1aac70(Gear1 KGRT@3667=(0.0, 0.0, -0.92388, -0.38268)) 旋转矩阵与参考模型逐元误差 1.37e-08（绕 Z 轴 ±135°）
+[PASS] G3 消融对拍（t=4667）：无枢轴精确复现 e0307-panel-geom.txt（G[09] x[-0.630,-0.466]、G[10] x[-0.561,-0.495]）；仅加 T(P)·R·T(-P)（full==seq5 排除键范围差）即全部回落 WARP 像素区（G[09] x[0.681,0.849] y[-0.052,0.077]、G[10] x[0.705,0.794] y[-0.007,0.056]、G[05] x[0.564,0.729]、G[06] x[0.590,0.706]）
+
+H. Q5：Title 屏（屏 0）专属装配静态定位（CTitle 虚表覆写、唯一子帧 CTextFrame 与 LOADING_PRESS_A_KEY 归属）
+[PASS] H1 CTitle 主虚表 0x6f983414（.?AVCTitle@@）全 60 槽仅覆写 3 槽 [1,3,27]；槽 11 继承 CFrame 0x6f0a2300、槽 12/30 空 ret；屏表[0]='Title'/0x6f2a4630
+[PASS] H2 CTitle 槽 27（0x6f2d7290）＝注销两观察者后尾跳基类，非渲染路径：5 条逐指令断言（入口 0x6f2d7290）
+[PASS] H2 CTitle 槽 3（0x6f2d30c0）：仅 id==1 ⇒ SetScreen(2,0)，零 case 表：4 条逐指令断言（入口 0x6f2d30c0）
+[PASS] H2 CTitle 槽 1（0x6f2ae570）＝析构薄壳（基类析构＋条件 Storm#403 释放）：3 条逐指令断言（入口 0x6f2ae570）
+[PASS] H3 CTitle::ctor FUN_6f2a8ca0：唯一子帧＝CTextFrame(FUN_6f0a9560，居中 0.5×0.5，居中对齐，硬编码 'Warcraft III'，零徽标／零 press-any-key)：12 条逐指令断言（入口 0x6f2a8ca0）
+[PASS] H3 串常量核对：0x6f950b94='Warcraft III'、0x6f95b188='CTextFrame.cpp'
+[PASS] H4 'LOADING_PRESS_A_KEY' 唯一引用 0x6f2e7373/74∈FUN_6f2e72b0（CLoading 槽 55 调用）；全镜像 20 处 SetScreen 站无常参 0
+
+断言 74/74
