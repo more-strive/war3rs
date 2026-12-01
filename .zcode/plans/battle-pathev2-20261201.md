@@ -92,4 +92,17 @@
 
 ## 10. 收班
 
-- （待填：提交号、推送、盘面同步、下一窗入口）
+- 提交：`21110aed599e`（9 档：e0250.md +77／EVIDENCE.md ±1／TRACKS.md +9/-5／
+  battle-parity-ledger.md R41 +64／本记录 +95／probe_e0250i_pathev.py +236／
+  probe_e0250i_pathev_emu.py +287／e0250i-pathev-asm.txt +1716／
+  e0250i-pathev-emu.txt +103；共 2584+/5-）。走 `window_stage.py commit`（temp-index，
+  读回核对通过）；EVIDENCE.md/TRACKS.md 经 autocrlf EOL 归一。
+- 推送：`1f50fbc8..21110aed  main -> main`（origin）。
+- 基线：开工快照 ebc6d457，提交基实际为 1f50fbc8（M9/menu 两提交 3cb870fa/1f50fbc8
+  在本窗期间入 HEAD，均不触本窗四档——e0250.md/EVIDENCE.md/TRACKS.md/battle ledger，零交叠）。
+- 盘面同步：`sentinel --fix`＝clean（index==HEAD）；dry-run `files=9` 与实提交一致。
+- 下一窗入口：运动线取证班（**运行期验证〔他机〕**——真图装载态 [C+0x9c]/[P+0x90] 填充／
+  FUN_6f0f6940 搜索核体级转录／足迹数据 [rec+0xcc]／多成员簇 FUN_6f117d10 族／记录旗
+  0x200000 支 FUN_6f11c4e0／清簇触发链）→ 若转运行期验证须他机或用户手动配合（本机
+  War3.exe 禁令与只读探针令按 AGENTS.md 当前状态）；运行期回填后再开写码窗消费
+  C24..C27（路径上下文装载态静态初值／A* 四体内核／航点切换帧三向量验收／放置链单位支接口）。
