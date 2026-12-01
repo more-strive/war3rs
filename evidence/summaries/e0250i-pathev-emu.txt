@@ -1,0 +1,103 @@
+probe_e0250i_pathev_emu v2（unicorn 2.1.4；Game.dll 真实字节；复用 probe_e0250h_walk_emu 台架）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+合成输入（同 walk_emu）：Agile=(-12544.0, -6400.0, 12032.0, 5888.0) 起点(世界)=(-8256.0, 1568.0) 目标(世界)=(-7744.0, 1568.0) 速度=190 dt=0.025
+
+==== octile 模型纯函数钉值（供独立复核；非手抄，下面再用真字节比）====
+  h(dx=16,dy=0) = 240
+  h(dx=0,dy=9) = 135
+  h(dx=7,dy=7) = 140
+  h(dx=3,dy=5) = 88
+  h(dx=12,dy=4) = 193
+  h(dx=10,dy=3) = 159
+  h(dx=1,dy=1) = 20
+  h(dx=20,dy=1) = 300
+
+==== 场景 A 直行：路径器裸格族 = [mgr+0x24c]+0x1c → 格对象 ====
+  格对象 cell 数=768×384（+0x3c×+0x40） 格基[+0x28]=0x10009e50（每格 4 字节；空可走格 0x00ffffff）
+
+  CLrPath C 装载序钉值：C=0x10346b44 预算[C+0x9c]=00000000 通行掩码[C+0xb4]=00000000 字[C+0x84]=138802bc 字[C+0x86]=1388 旗[C+0x88]=00600000  A 索引[C+0x74]=ffffffff
+  A* 构建链真实调用：f74b0=2 f7170=2 f6c20=2 f7ec0=32 f6cc0=256 f4390=108 f4500=0 f4520=2 单格测试 f5100=256
+
+  路径器 pf=0x10134a88 起[-0x90]=0 终[-0x94]=1 起点格(134,249) 终点格(150,249) Δ=(-16,0)
+  预算[pf+0x68]=000002bc（700） vs 字[C+0x84]低16位=000002bc（700）  堆[pf+0x60]=1  节点基[pf+0x30]=0x10350900
+  起节点 node=0x10350900  g[+0x14]=0  h[+0x18]=240（000000f0）  parent[+0x1c]=4294967295 | Python octile h=240（000000f0）
+  重算后迭代计数[pf+0x6c]=17  堆规模[pf+0x60]=38
+
+==== 场景 A 父链回溯（goal→parent→…→start；node[0]=cellx、node[4]=celly）====
+  idx=1   cell=(150,249) key=2 g=240 h=0 parent=50
+  idx=50  cell=(149,249) key=3 g=225 h=15 parent=47
+  idx=47  cell=(148,249) key=3 g=210 h=30 parent=44
+  idx=44  cell=(147,249) key=3 g=195 h=45 parent=41
+  idx=41  cell=(146,249) key=3 g=180 h=60 parent=38
+  idx=38  cell=(145,249) key=3 g=165 h=75 parent=35
+  idx=35  cell=(144,249) key=3 g=150 h=90 parent=32
+  idx=32  cell=(143,249) key=3 g=135 h=105 parent=29
+  idx=29  cell=(142,249) key=3 g=120 h=120 parent=26
+  idx=26  cell=(141,249) key=3 g=105 h=135 parent=23
+  idx=23  cell=(140,249) key=3 g=90 h=150 parent=20
+  idx=20  cell=(139,249) key=3 g=75 h=165 parent=17
+  idx=17  cell=(138,249) key=3 g=60 h=180 parent=14
+  idx=14  cell=(137,249) key=3 g=45 h=195 parent=11
+  idx=11  cell=(136,249) key=3 g=30 h=210 parent=6
+  idx=6   cell=(135,249) key=3 g=15 h=225 parent=0
+  idx=0   cell=(134,249) key=3 g=0 h=240 parent=-1
+  链长=17 到达起点=True 期望链长=max(|Δx|,|Δy|)+1=17
+  边权步进（g 差∈{15 正交, 21 对角}）＝全符
+  逐帧 A 计数[C+0x50]＝[0, 0, 0, 0, 0, 0, 0, 0]  B 计数[C+0x70]＝[1, 1, 1, 1, 1, 1, 1, 1]
+
+==== 场景 B 绕障：竖墙 列142 行240..259 全实心（20 格；高字节置 1＝不可走）====
+  A* 扩展 f7ec0=492 单格测试 f5100=3936  路径链长=23
+  idx=1   cell=(150,249) key=2 g=414 h=0 parent=323
+  idx=323 cell=(149,248) key=3 g=393 h=20 parent=318
+  idx=318 cell=(149,247) key=3 g=378 h=34 parent=310
+  idx=310 cell=(149,246) key=3 g=363 h=48 parent=306
+  idx=306 cell=(148,245) key=5 g=342 h=68 parent=294
+  idx=294 cell=(147,244) key=3 g=321 h=88 parent=288
+  idx=288 cell=(147,243) key=3 g=306 h=102 parent=278
+  idx=278 cell=(146,242) key=3 g=285 h=122 parent=273
+  idx=273 cell=(145,241) key=3 g=264 h=142 parent=268
+  idx=268 cell=(144,240) key=3 g=243 h=163 parent=256
+  idx=256 cell=(143,239) key=3 g=222 h=183 parent=234
+  idx=234 cell=(142,239) key=3 g=207 h=189 parent=190
+  idx=190 cell=(141,239) key=3 g=192 h=194 parent=168
+  idx=168 cell=(141,240) key=3 g=177 h=180 parent=139
+  idx=139 cell=(141,241) key=3 g=162 h=175 parent=125
+  idx=125 cell=(141,242) key=3 g=147 h=169 parent=101
+  idx=101 cell=(140,243) key=3 g=126 h=177 parent=90
+  idx=90  cell=(139,244) key=3 g=105 h=185 parent=62
+  idx=62  cell=(138,245) key=3 g=84 h=193 parent=48
+  idx=48  cell=(137,246) key=5 g=63 h=195 parent=40
+  idx=40  cell=(136,247) key=5 g=42 h=210 parent=4
+  idx=4   cell=(135,248) key=3 g=21 h=225 parent=0
+  idx=0   cell=(134,249) key=3 g=0 h=240 parent=-1
+  到达起点=True 链长=23（>直行 17 表绕行）穿墙格=0 min(y)=239（墙顶行 240；绕到其上）
+  边权步进＝全符
+
+==== 场景 C 穿障：竖墙 列142 行240..259 但留缺口 (142,245)（19 格实心）====
+  A* 扩展 f7ec0=172 单格测试 f5100=1376  路径链长=17
+  idx=1   cell=(150,249) key=2 g=288 h=0 parent=132
+  idx=132 cell=(149,248) key=3 g=267 h=20 parent=121
+  idx=121 cell=(148,247) key=3 g=246 h=40 parent=112
+  idx=112 cell=(147,246) key=3 g=225 h=59 parent=110
+  idx=110 cell=(146,246) key=3 g=210 h=73 parent=102
+  idx=102 cell=(145,245) key=5 g=189 h=94 parent=99
+  idx=99  cell=(144,245) key=3 g=174 h=108 parent=96
+  idx=96  cell=(143,245) key=3 g=159 h=122 parent=95
+  idx=95  cell=(142,245) key=3 g=144 h=136 parent=74
+  idx=74  cell=(141,245) key=3 g=129 h=151 parent=53
+  idx=53  cell=(140,246) key=3 g=108 h=159 parent=31
+  idx=31  cell=(139,247) key=5 g=87 h=165 parent=16
+  idx=16  cell=(138,248) key=3 g=66 h=180 parent=14
+  idx=14  cell=(137,249) key=3 g=45 h=195 parent=11
+  idx=11  cell=(136,249) key=3 g=30 h=210 parent=6
+  idx=6   cell=(135,249) key=3 g=15 h=225 parent=0
+  idx=0   cell=(134,249) key=3 g=0 h=240 parent=-1
+  到达起点=True 链长=17 穿实心墙格=0 经缺口(142,245)=True
+  边权步进＝全符
+
+==== 零页探测（三场景合计）====
+  命中 0
+
+==== 自检 ====
+通过 21／21
+输出 sha256=53032ff95797972149f2034f53874f1f240bdfeab6a51637d4529185e5680312
