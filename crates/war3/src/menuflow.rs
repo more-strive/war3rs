@@ -62,6 +62,10 @@
 //!   显示（现行＝入场即显示，稳态相同）。
 
 pub mod assemble;
+// E-0306 增补节消费刀（2026-12-01 M9）：角层按屏序列运行态——装载请求
+// {2} 旗 0＋屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队列
+// 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
+pub mod cornerseq;
 pub mod mouse;
 pub mod runtime;
 pub mod window;

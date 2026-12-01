@@ -165,6 +165,9 @@ pub struct CornerModelAssembly {
     pub skeleton: Option<crate::render::Skeleton>,
     /// 顶点节点映射（E-0260 ② 消费面）。
     pub vertex_nodes: crate::render::anima::VertexNodeMap,
+    /// 逐媒体序列的胶合词表 id 集（E-0306 增补节 M9 消费刀：序列请求匹配的
+    /// 模型侧输入——分词查找 D4；词表外词=None＝不可经请求选中）。
+    pub seq_id_sets: Vec<Option<Vec<u32>>>,
 }
 
 /// MainMenu Logo 精灵装配（E-0124 MainMenu.fdf L12 SPRITE "WarCraftIIILogo"

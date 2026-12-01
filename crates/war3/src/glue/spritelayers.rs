@@ -62,21 +62,31 @@ pub const CONTENT_INSTALL_VT_OFF: usize = 0xe8;
 pub const FN_MAGIC_DISPATCH: u32 = 0x6f76_5130;
 /// 版本化名解析器（assetreg [`FN_NAME_RESOLVER`](crate::assetreg::FN_NAME_RESOLVER) 同体）。
 pub const FN_NAME_RESOLVER_VA: u32 = 0x6f32_4ad0;
-/// Background 层 alpha setter FUN_6f0a3930（E-0303 事实③体级：|x|<FLT_EPSILON
+/// Background 层帧步长钳制 setter FUN_6f0a3930（E-0303 事实③体级：|x|<FLT_EPSILON
 /// →+0x1a4=0；否则 +0x1a4=1 使能且 **+0x1a8=原值**——e0233②「1/x 写到 +0x1a8」
-/// 为误读，E-0303 勘正；E-0124/E-0015 setter 族同构）。
+/// 为误读，E-0303 勘正；E-0124/E-0015 setter 族同构）。**字段语义勘正
+/// （2026-12-01 M9 注记定夺，E-0303 第 70 轮增补节）：`+0x1a4`/`+0x1a8`＝
+/// CSpriteFrame **帧步长钳制**使能／上限（秒）——「alpha」系字段误名；读者＝
+/// CSpriteFrame 槽 11（`FUN_6f0a3680`），钳的是帧时间增量，钳后量不进模型批
+/// （「不进模型亮度链」的工程结论不变——模型带零读者）。
 pub const FN_ALPHA_SETTER: u32 = 0x6f0a_3930;
-/// Background 层 alpha 值 0.5f（0x3f000000；**原值存 +0x1a8**，非倒数——
-/// E-0303 事实③勘正）。语义=CSpriteFrame 帧态域（+0x1a4 使能/+0x1a8 值）：
-/// **模型带零读者**（E-0303③ disp32 全 .text 扫描+容器逐一定性：0x6f12/0x6f13
-/// 带零真命中、帧带六命中全他类假阳性）⇒ 本值 record-only，不进模型亮度链
-/// （逆数 2.0 候选写方+读者双否证）。
+/// Background 层帧步长钳制上限值 0.5f（0x3f000000＝**0.5 秒**；**原值存
+/// +0x1a8**，非倒数——E-0303 事实③勘正）。record-only：钳后量不进模型批
+/// /亮度链（读者＝槽 11）。
 pub const BACKGROUND_ALPHA: f32 = 0.5;
-/// Background 层 "Color" 偏好键（RGB 三通道读，FUN_6f02a2f0+FUN_6f18ed50×3）。
+/// Background 层 "Color" 偏好键。**「Color 偏好 RGB 读」读法已于第 70 轮作废**
+/// （e0233.md 事实②勘误：同站读链实为 `[MenuZFog]` 雾装载——E-0303 第 70 轮
+/// 增补节），本键 record-only 保留（供给源=E-0233 未决⑤沿留）。
 pub const BACKGROUND_COLOR_PREF_KEY: &str = "Color";
-/// Background 层 3D 门 DAT_6fbe548c 两分支实参（FUN_6f186590(2,0x200)/(0,0)）。
+/// Background 层 3D 门 DAT_6fbe548c 两分支**序列请求**栈参（E-0304 增补六
+/// 请求实参节勘正：形＝`FUN_6f186590(精灵, EDX=&ids, 栈=(个数, 旗))`——旧注
+/// 「精灵态位 `FUN_6f186590(2,0x200)/(0,0)`」是把（个数,旗）读成了实参）：
+/// ON（≠0）＝(个数 2, 旗 0x200)＋ids {2,4}（stand+alternate——双命中，选序体
+/// 抽取）；OFF（=0）＝(个数 1, 旗 0)＋ids {2}。旗 bit0 语义见 E-0306 契约 3。
 pub const BACKGROUND_GATE_ARGS_ON: (u32, u32) = (2, 0x200);
-/// 角层状态实参（FUN_6f186590(1,0)）。
+/// 角层**序列装载请求**栈参（个数, 旗）＝(1, 0)：ids {2}=stand（E-0306 事实⑧；
+/// 词表命中裁定＝E-0306 增补节事实⑫⑬，2026-12-01 M9 已按此接线——
+/// [`crate::menuflow::cornerseq`]）。
 pub const CORNER_STATE_ARGS: (u32, u32) = (1, 0);
 /// 尾段显隐虚调槽位（E-0177 极性定案：vt+0xd0=槽52 隐 / vt+0xd4=槽53 显；
 /// FUN_6f2c2d10(param_1)：param_1==0→全隐，非 0→全显）。
@@ -179,7 +189,9 @@ impl GlueSpriteLayerId {
         }
     }
 
-    /// 状态实参（FUN_6f186590；Background 走 DAT_6fbe548c 门两分支）。
+    /// **序列请求**栈参 (个数, 旗)（`FUN_6f186590(精灵, EDX=&ids, 栈=(个数, 旗))`
+    /// ——E-0306 事实⑦；「精灵态位」旧读法勘正见
+    /// [`BACKGROUND_GATE_ARGS_ON`]／[`CORNER_STATE_ARGS`] 文档注）。
     pub fn state_args(self) -> (u32, u32) {
         match self {
             Self::Background => BACKGROUND_GATE_ARGS_ON,
@@ -187,7 +199,8 @@ impl GlueSpriteLayerId {
         }
     }
 
-    /// Background 专属面（alpha 0.5f + "Color" 偏好 RGB 读）。
+    /// Background 专属面（帧步长钳制上限 0.5 s + "Color" 键 record-only——
+    /// 「偏好 RGB 读」读法第 70 轮作废，见 [`BACKGROUND_COLOR_PREF_KEY`]）。
     pub fn background_face(self) -> bool {
         matches!(self, Self::Background)
     }
@@ -216,12 +229,14 @@ pub struct SpriteLayerFrame {
     pub install_param3: u32,
     /// flags 置位（this+0xc/+0x10 位面）。
     pub flags_mask: u32,
-    /// 状态实参（FUN_6f186590）。
+    /// 序列请求栈参 (个数, 旗)（E-0306 事实⑦；见 [`GlueSpriteLayerId::state_args`]）。
     pub state_args: (u32, u32),
-    /// Background 专属 alpha（其余层 None=不施加）。record-only：CSpriteFrame
-    /// 帧态域值，模型带零读者（E-0303 事实③）——渲染管线零消费点。
+    /// Background 专属帧步长钳制上限 0.5 s（其余层 None=不施加）。record-only：
+    /// CSpriteFrame 帧步长钳制域值，读者＝槽 11、钳后量不进模型批（E-0303
+    /// 事实③＋第 70 轮增补节勘正）——渲染管线零消费点。
     pub alpha: Option<f32>,
-    /// Background 专属 "Color" 偏好读面（供给源=E-0233 未决⑤沿留）。
+    /// Background 专属 "Color" 键读面（record-only；「偏好 RGB 读」读法第 70 轮
+    /// 作废——实为 [MenuZFog] 雾装载链，供给源=E-0233 未决⑤沿留）。
     pub color_pref: Option<&'static str>,
     /// 内容解析产物（模型面 Pending）。
     pub content: SpriteLayerContent,

@@ -152,7 +152,9 @@ impl Model3dState {
     /// 建态＋构造期初始姿态。序列钟 Reset 于本帧（last=`now_ms`），同帧首推进
     /// dt=0（E-0302 契约「首帧 dt=0」）；`prev`=重建前的钟——surface 重配/尺寸
     /// 变化只重建渲染器、不重置动画（区间相同即沿用）；`offset_ms`=工程诊断初相
-    /// （menu_preview `--time-offset`，默认 0=契约缺省态）。
+    /// （menu_preview `--time-offset`，默认 0=契约缺省态）；`initial_sequence`=
+    /// 构造期活动序列（E-0306 M9：角层＝请求队列头 [`Self::switch_sequence`] 的
+    /// 承载侧；背景与其余路径恒 0=SEQS[0]，E-0302 裁定范围）。
     fn new(
         format: wgpu::TextureFormat,
         extent: [u32; 2],
@@ -161,7 +163,9 @@ impl Model3dState {
         now_ms: u32,
         offset_ms: i64,
         prev: Option<crate::render::SeqClock>,
+        initial_sequence: usize,
     ) -> Self {
+        renderer.set_active_sequence(initial_sequence);
         // 序列钟随模型建：含逐全局序列累加钟（E-0302 第 57 轮契约 5——GLBS 时长表
         // 取自渲染器的 GEOA 表）。
         let clock = renderer.sequence_span().map(|span| match prev {
@@ -213,6 +217,30 @@ impl Model3dState {
                 .render_animated_in_sequence(frame_ms, c.global_times());
         } else {
             self.renderer.render_animated(frame_ms as f32);
+        }
+    }
+
+    /// 切换活动序列并重置序列钟（E-0306 增补节 M9：角层按屏序列——模型置序
+    /// `FUN_6f12fa70(模型, 序号, …)` 承载形，事实⑭⑮；切换后首帧 dt=0＝E-0302
+    /// 回绕核「切换后首帧门」同向）。GEOA 门、骨架键范围与逐全局序列钟随
+    /// 活动序列整体换轨；切换当帧即重写姿态（同 [`Self::new`] 构造期形）。
+    fn switch_sequence(&mut self, seq: usize, now_ms: i64) {
+        self.renderer.set_active_sequence(seq);
+        if let Some(span) = self.renderer.sequence_span() {
+            self.clock = Some(crate::render::SeqClock::reset_at_phase_with_globals(
+                span,
+                now_ms,
+                0,
+                self.renderer.global_sequences(),
+            ));
+        }
+        if self.renderer.has_skeleton() {
+            match &self.clock {
+                Some(c) => self
+                    .renderer
+                    .render_animated_in_sequence(c.frame_ms(), c.global_times()),
+                None => self.renderer.render_animated(0.0),
+            }
         }
     }
 }
@@ -270,6 +298,11 @@ struct MenuApp {
     /// 「Background→角层模型带→帧树」的消费端；与 menu.corner_models
     /// 同序对位）。
     corner3d: Vec<(crate::glue::spritelayers::GlueSpriteLayerId, Model3dState)>,
+    /// 角层按屏序列运行态带（E-0306 增补节 M9 消费刀：装载请求 {2} 旗 0＋
+    /// 屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队头播完推进；
+    /// 与 corner_models/corner3d 同序对位，渲染态重建不重置——序列面独立
+    /// 于 surface 生命周期）。
+    corner_seq: Vec<crate::menuflow::cornerseq::CornerLayerSeq>,
     adapter_label: String,
 }
 
@@ -284,6 +317,16 @@ impl MenuApp {
                 f64::from(HOST_W),
                 f64::from(HOST_H),
             ));
+        let corner_seq = menu
+            .corner_models
+            .iter()
+            .map(|cm| {
+                crate::menuflow::cornerseq::CornerLayerSeq::new(
+                    cm.layer.base_name(),
+                    cm.seq_id_sets.clone(),
+                )
+            })
+            .collect();
         MenuApp {
             menu,
             gfx: None,
@@ -310,6 +353,7 @@ impl MenuApp {
             blit_premult: None,
             model3d: None,
             corner3d: Vec::new(),
+            corner_seq,
             adapter_label: "none".to_string(),
         }
     }
@@ -492,7 +536,7 @@ impl MenuApp {
                     view_formats: &[],
                 });
                 // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态；重建
-                // 沿用旧钟（重配不重置动画）。
+                // 沿用旧钟（重配不重置动画）。背景恒 SEQS[0]（E-0302 裁定范围）。
                 self.model3d = Some(Model3dState::new(
                     fmt,
                     extent,
@@ -501,6 +545,7 @@ impl MenuApp {
                     now_ms,
                     self.time_offset_ms,
                     self.model3d.as_ref().and_then(|st| st.clock.clone()),
+                    0,
                 ));
             }
             // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
@@ -565,12 +610,16 @@ impl MenuApp {
                 self.corner3d.clear();
                 for (cm_index, cm) in self.menu.corner_models.iter().enumerate() {
                     // 角层=b_band 层正交路（E-0233① 收口：band 帧矩形=
-                    // SetAllPoints 满屏+E-0216④ 层遍历 (rect,0,500)——
-                    // 模型 authored x/y∈[0,1] 归一化域+z∈(490,500)，零相机
-                    // =identity view ⇒ ortho(0,1,0,1,0,500) 直射；**勘正旧
-                    // 固定透视相机 [0,-1000,400] 工程承载**；E-0295②：正交
-                    // 域=层插入缺省宿主矩形 DAT_6f964260={0,0,1,1} 字节锚）。
-                    // 构造相机仅占位（ortho 随即覆写 uniform）。
+                    // SetAllPoints 满屏+E-0216④ 层遍历——**2026-12-01 E-0306
+                    // 勘误落定（M9 消费刀已改述）**：角层坐标域＝屏矩形 UI 域
+                    // x∈[0,0.8]、y∈[0,0.6]（事实②：G[01] x∈[0.785,0.800] 贴
+                    // 屏幕右缘；旧注「authored x/y∈[0,1] 归一化域+
+                    // ortho(0,1,0,1,0,500)」作废——e0233 消费注记四勘误落定）；
+                    // z 行＝引擎帧站投影 `ortho(0,0.8,0,0.6,500,−500)`（NDC
+                    // z=−z/500、模型 z≈498 最近——E-0304 增补六 事实㊳；合成站
+                    // (rect,0,500) 被帧站覆盖）＋`ndc_z_unit_range`（wgpu [0,1]
+                    // 裁剪体适配，bg 路同面注记）。构造相机仅占位（ortho 随即
+                    // 覆写 uniform）。
                     let placeholder = crate::render::SceneCamera {
                         eye: [0.0, 0.0, 499.0],
                         at: [0.0, 0.0, 0.0],
@@ -588,17 +637,12 @@ impl MenuApp {
                         cm.skeleton.clone(),
                         cm.vertex_nodes.clone(),
                     );
-                    let band_ortho = crate::render::ortho_e0233(
-                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[0],
-                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[2],
-                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[1],
-                        crate::render::LAYER_DEFAULT_HOST_RECT_E0295[3],
-                        0.0,
-                        500.0,
-                    );
+                    let band_ortho = crate::render::ndc_z_unit_range(&crate::render::ortho_e0233(
+                        0.0, 0.8, 0.0, 0.6, 500.0, -500.0,
+                    ));
                     renderer.set_view_proj(&band_ortho, 1.0, 2.0);
                     println!(
-                        "CORNER-ORTHO layer={} z=[0,500] domain=[0,1]x[0,1] (E-0233①+E-0216④ band 正交+E-0295② DAT_6f964260 字节锚；tone=E-0274③ 调制恒等缺省承载)",
+                        "CORNER-ORTHO layer={} z=[500,-500]→NDC−z/500 domain=[0,0.8]x[0,0.6] UI (E-0306 契约 5＋E-0304 事实㊳ 帧站 z 行＋E-0233 勘误落定；tone=E-0274③ 调制恒等缺省承载)",
                         cm.layer.base_name()
                     );
                     let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
@@ -615,7 +659,14 @@ impl MenuApp {
                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                         view_formats: &[],
                     });
-                    // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态。
+                    // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态；
+                    // 构造期活动序列＝按屏序列运行态的当前队头（E-0306 M9——
+                    // 装载请求 Stand 或既有队列态；重建不重置队列面）。
+                    let initial_seq = self
+                        .corner_seq
+                        .get(cm_index)
+                        .and_then(|s| s.current)
+                        .unwrap_or(0);
                     self.corner3d.push((
                         cm.layer,
                         Model3dState::new(
@@ -626,11 +677,25 @@ impl MenuApp {
                             now_ms,
                             self.time_offset_ms,
                             prev_clocks.get(cm_index).cloned().flatten(),
+                            initial_seq,
                         ),
                     ));
                 }
             }
-            for (_, st) in &mut self.corner3d {
+            for (cm_index, (_, st)) in self.corner3d.iter_mut().enumerate() {
+                // 角层按屏序列推进（E-0306 增补节 M9 消费刀）：①屏 2 进场沿上
+                // 两连发（替换 Birth→入队 Stand）；②队头播完（非循环命界）推进
+                // ——MainMenu Birth→Stand 接续，队列空＝钳尾保持。切换即重置
+                // 序列钟与蒙皮姿态（模型置序承载形）。其余屏不发屏词请求
+                // （事实⑱ 90 站表铺底，逐屏消费归后续窗）。
+                let action = {
+                    let seq_rt = &mut self.corner_seq[cm_index];
+                    let head_ended = st.clock.as_ref().map(|c| c.ended()).unwrap_or(false);
+                    seq_rt.frame_step(self.menu.rt.mgr.current, head_ended)
+                };
+                if let crate::menuflow::cornerseq::FrameAction::Switch(next) = action {
+                    st.switch_sequence(next, i64::from(now_ms));
+                }
                 // 动画时刻（E-0302）：各角层模型实例各持序列钟，与背景共用本帧帧钟。
                 // 看板参考向量：角层模型无 CAMS ⇒ 构造缺省 (0,0,−1)（第 62 轮事实㉘；语料角层无位组／
                 // 0x40 旗标节点，本项对画面无影响）。

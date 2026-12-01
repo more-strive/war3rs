@@ -10,8 +10,9 @@
 //!   [`ndc_z_unit_range`] 适配 wgpu 裁剪体。
 //! - **几何集可见度（2026-11-25 消费）**：GEOA alpha 经 E-0235 ㉗量化成
 //!   帧字节，字节 0 的部件不进绘制集（E-0274 ③④）——求值按序列分帧
-//!   （E-0276 ②）、活动序列=SEQS[0]（E-0302），见
-//!   [`crate::render::geoset_anim`]。菜单片元 alpha 另按 E-0303 契约 7 调制。
+//!   （E-0276 ②）、活动序列：角层＝请求队列头（E-0306 增补节 M9 消费刀）、
+//!   背景与其余路径＝SEQS[0]（E-0302，经裁定范围收窄——`set_active_sequence`），
+//!   见 [`crate::render::geoset_anim`]。菜单片元 alpha 另按 E-0303 契约 7 调制。
 //! - **图元分段（2026-11-19 消费升级）**：GEOS→设备图元=E-0285 定谳链
 //!   （PTYP→mode 跳转表 FUN_6f13c200+模合并段写方 FUN_6f13b940——经
 //!   [`crate::render::drawpass::geoset_segments`] 单一源；**勘正旧「PTYP=4
@@ -466,8 +467,13 @@ pub fn perspective(fov: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
 }
 
 /// E-0295②：层插入缺省宿主矩形 `DAT_6f964260`＝{0,0,1,1}（read_bytes 64B
-/// 直证，其后即字符串区）——角层带正交 `ortho(0,1,0,1,0,500)` 域的
-/// 字节级锚（w30 刀10 推断域的证据钉定）。
+/// 直证，其后即字符串区）——w30 刀10 曾以它钉定角层带正交域的字节级锚。
+/// **2026-12-01 E-0306 勘误落定**：角层模型 authored 坐标域＝屏矩形 UI 域
+/// x∈[0,0.8]、y∈[0,0.6]（事实②：`TopRightPanel-Expansion` G[01] x∈[0.785,0.800]
+/// y∈[0,0.600]、TopLeft G[05] x∈[−0.003,0.0116]——原版右缘竖条贴屏幕右缘），
+/// 角层正交域不再从本矩形导出（消费刀＝menuflow/window.rs 角层支
+/// `ortho_e0233(0,0.8,0,0.6,500,−500)`；详 `e0306.md` 契约 5、`e0233.md`
+/// 勘误落定注记）。字节锚事实本身保留（运行期帧矩形值仍属读点配方）。
 pub const LAYER_DEFAULT_HOST_RECT_E0295: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 /// E-0295⑥⑦：`FUN_6f0d31d0` 透视构造器公式转录（体级字节直证）。
@@ -568,8 +574,12 @@ pub fn ndc_z_unit_range(m: &Mat4) -> Mat4 {
 
 /// 正交投影（FUN_6f0d30f0 转录——E-0216④/E-0233③/E-0293②：16 float 列主
 /// `m0=2/(x1−x0)、m12=−(x0+x1)/(x1−x0)、m5/m13 同构 y、m10/m14 同构 z、
-/// m15=1 余 0`）。band 层遍历实参 z 域 [0,500]；CSpriteFrame 支
-/// z∈[−500,+500]（两条 z 约定并存——E-0293②）。
+/// m15=1 余 0`）。z 约定两站（E-0233 第 72 轮增补节勘正——旧注「两条 z 约定
+/// 并存」作废）：**合成站**（`FUN_6f175550` 层遍历二，实参 `(层矩形, 0, 500)`，
+/// z∈[0,500]）随后被**帧站**（CSpriteFrame 槽 11，(c1−cx,…,−500,+500) 再 z 列
+/// ×−1 ⇒ NDC z=−z/500，z=+500 最近）完整重装覆盖——三层帧的最终变换取帧站
+/// （E-0304 增补六 事实㊳）。消费形：角层＝`ortho(0,0.8,0,0.6,500,−500)`＋
+/// [`ndc_z_unit_range`]（menuflow/window.rs；E-0306 契约 5）。
 pub fn ortho_e0233(x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32) -> Mat4 {
     let mut m = [0.0f32; 16];
     m[0] = 2.0 / (x1 - x0);
@@ -1715,6 +1725,23 @@ impl Model3dRenderer {
         self.geoset_alpha.sequence_span(self.active_sequence)
     }
 
+    /// 显式切换活动序列（E-0306 增补节消费刀，2026-12-01 M9）：E-0302「装载
+    /// 不选⇒恒 SEQS[0]」的范围经 E-0306 增补节裁定收窄——**限背景模型**
+    /// （其 SEQS[0] 恰为 Stand）；角层模型的序列由胶合代码按屏请求（事实⑧⑩
+    /// ⑭⑮），活动序列＝请求队列头。GEOA 门、骨架采样键范围与逐全局序列钟
+    /// 上下文全部沿 [`Self::active_sequence`] 取值，切换即整体换轨。越界
+    /// 序列号拒绝（保持原值——请求匹配只产合法媒体序列号，此支为防御）。
+    pub fn set_active_sequence(&mut self, seq: usize) {
+        if self.geoset_alpha.sequence_span(seq).is_some() {
+            self.active_sequence = seq;
+        }
+    }
+
+    /// 活动序列号（审计面；E-0306 M9 起＝请求队列头，背景恒 0）。
+    pub fn active_sequence(&self) -> usize {
+        self.active_sequence
+    }
+
     /// 动画钟落账＋蒙皮写回共体：`frame_t`=GEOA 门采样时刻（帧内时间域，毫秒）；
     /// `eval_t`=骨架求值时刻（Some=菜单路径「区间起点＋帧内时间」绝对轴，走
     /// E-0302 采样核；None=旧承载 `frame_t mod period_ms` 整轨采样）；`globals`＝
@@ -1954,9 +1981,14 @@ impl Model3dRenderer {
     }
 
     /// 直给视图-投影（E-0233① 收口+E-0216④ 消费·w30 刀10：band 层正交
-    /// 路——角层模型 authored 于 x/y∈[0,1] 归一化屏幕域+z∈(490,500)⊂
-    /// band 正交 z∈[0,500]，零相机=identity view ⇒ MVP=ortho(0,1,0,1,
-    /// 0,500) 直射）。tone_near/tone_far=uniform 布局兼容参数（E-0274③
+    /// 路）。**2026-12-01 E-0306 勘误落定（M9 消费刀已改述）**：角层坐标域
+    /// ＝屏矩形 UI 域 x∈[0,0.8]、y∈[0,0.6]（旧注「authored 于 x/y∈[0,1]
+    /// 归一化屏幕域」作废——E-0306 事实②字节面）；z 行＝引擎帧站投影
+    /// （`ortho_e0233(0,0.8,0,0.6, 500, −500)` 的 m10/m14 与帧站逐值相同，
+    /// NDC z=−z/500、模型 z 越大越近——E-0304 增补六 事实㊳；合成站
+    /// `ortho(…,0,500)` 被帧站覆盖，不是三层帧的最终变换）。消费方=
+    /// menuflow/window.rs 角层支（经 [`ndc_z_unit_range`] 适配 wgpu 裁剪体）。
+    /// tone_near/tone_far=uniform 布局兼容参数（E-0274③
     /// 调制消费刀后片元不再消费——布局与写侧 ABI 保持，缺省恒等承载
     /// 见 fs 注释）。
     pub fn set_view_proj(&mut self, mvp: &Mat4, tone_near: f32, tone_far: f32) {

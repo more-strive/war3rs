@@ -93,6 +93,9 @@ pub mod popupface;
 pub mod qrmodal;
 pub mod screenmgr;
 pub mod setscreen;
+// E-0306 增补节消费刀（2026-12-01 M9）：胶合层序列请求／队列原语
+// （词表＋分词 id 集＋子集匹配＋旗 0 替换/旗 1 入队＋队头播完推进）。
+pub mod seqreq;
 pub mod spritelayers;
 pub mod strpool;
 // E-0277 消费刀：TeamSetup/PlayerSlot 屏族 handler 体语义（11+6 case、

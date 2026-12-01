@@ -873,6 +873,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                     textures,
                     skeleton,
                     vertex_nodes,
+                    // E-0306 M9：逐序列胶合 id 集表（序列请求匹配输入）。
+                    seq_id_sets: super::cornerseq::sequence_id_sets(model),
                 });
         } else {
             println!(
