@@ -57,4 +57,10 @@
 
 ## 收班
 
-（提交／推送／门禁读数见下节回填。）
+- **全量门**：`cargo test --workspace` EXIT=0，**319 块 3221 passed／0 failed／0 ignored**（落盘 `.local/menu-panel-geom-20261201/gate-cargo.log`；较 M9 收班的 316 块 3203 多出 3 块 18 例＝本窗两套件＋他窗同期新增套件）。`cargo check --workspace --all-targets` EXIT=0。
+- **三套件复验**（提交后同参）：`evidence_index_format` 5/5 绿、`menu_panel_alpha_e0307` 1/1 绿、`menu_panel_geom_e0307` 1/1 绿。
+- **提交**：`663c48f3`（8 件：`docs/evidence/e0307.md`、`crates/war3/tests/menu_panel_alpha_e0307.rs`、`crates/war3/tests/menu_panel_geom_e0307.rs`、三份摘要、任务记录、台账第 77 节）。
+- **索引行夹带注记**：`docs/EVIDENCE.md` 的 E-0307 行与外层计数（305→306）在提交前被**他窗并发提交** `27efff47`（世界渲染 w44⑩）夹带入库——内容与本窗改动逐字相同（其余七列与 `evidence_index_format` 5/5 复核一致），故本窗不再重复提交该文件；引用时以 `663c48f3` 的其余八件为准。
+- **推送**：`05208cbf..663c48f3`（含他窗在途提交 `27efff47`）。
+- **工作树**：本窗零残留（`zz_*` 探查测试全删；`render/model3d.rs` 调试补丁已回滚，`git status` 无该文件）；他窗在途件（`terrain_cliff_*`、`parallel-development-prompts-*`）原样保留未入库。
+- **下一入口**：写码窗落「修复契约候选」三条并按验收判据回拍；取证窗余项＝纹理 v 行序定谳（决定暗化台 45／89）、G[05]/G[06] 多骨组域对拍、G[09]/G[10] tail 表与像素矛盾。

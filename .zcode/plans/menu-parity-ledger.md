@@ -2078,5 +2078,6 @@
 - **影响面**：三条菜单 3D 层（背景 18／TopLeft 79／TopRight 57 件）同源——凡 `Death` 不可见的装饰件永不显形；`Death` 集内的右缘条与下角饰不受影响（＝现场「其余都对、只缺面板」）。
 - **修复契约候选（交写码窗）**：初值取样域改当前序列＋当前帧（或首帧强制全量重写）／脏门比较对象改已上传值／`set_active_sequence` 触发全量重写／验收＝面板域出现压暗矩形（luma≈45 或 89 两档）且与「移除该件」差分 ≥80 灰阶（当前 5）。
 - **登记**：`docs/evidence/e0307.md`（事实①–⑦＋未决 4）；`docs/EVIDENCE.md` E-0307 行；三份摘要 `e0307-panel-geom.txt`／`e0307-panel-alpha.txt`／`e0307-panel-pixels.txt`（双跑同哈希）；本节；任务记录 `.zcode/plans/menu-panel-alpha-20261201.md`。
-- **验证**：`menu_panel_alpha_e0307` 1/1 绿（`78c321fa…`）、`menu_panel_geom_e0307` 1/1 绿（`87590203…`）、`evidence_index_format` 5/5 绿；临时 `zz_*` 探查测试全删。（全量门读数见收班回填。）
+- **验证**：`cargo check --workspace --all-targets` EXIT=0；全量门 `cargo test --workspace` **EXIT=0，319 块 3221 passed／0 failed／0 ignored**（落盘 `gate-cargo.log`）；`menu_panel_alpha_e0307` 1/1（`78c321fa…`）、`menu_panel_geom_e0307` 1/1（`87590203…`）、`evidence_index_format` 5/5 绿；临时 `zz_*` 探查测试全删。
+- **提交与推送**：`663c48f3`（8 件）；`docs/EVIDENCE.md` 的 E-0307 行被**他窗并发提交** `27efff47` 夹带入库（内容逐字相同、格式锁 5/5 复核），故本窗不重复提交该文件；推送 `05208cbf..663c48f3`。
 - 下一入口：写码窗落修复契约三条并按验收判据回拍；取证窗余项＝纹理 v 行序定谳、G[05]/G[06] 多骨组域对拍、G[09]/G[10] tail 表与像素矛盾。
