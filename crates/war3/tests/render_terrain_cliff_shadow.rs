@@ -52,10 +52,9 @@ use war3::render::terrain_cliff_shadow::{
     block_quad_positions, block_rect, block_slot_uv, conv_gate, dispatch_bit0, dispatch_table,
     fallback_gate, node_uv, shadow_pass_plan, visible_gate, Bit0Inputs, Bit0Outcome, ReplaceUpload,
     AUDIT_REPLACE_UPLOAD, CTX_FLAGS_CTOR, FLAG_FALLBACK, FLAG_INVISIBLE, FLAG_PROJECTION_PASS,
-    FN_AFTER_QUAD, FN_BLOCK_QUAD, FN_CELL_ASSEMBLY, FN_DIRTY_DISPATCH, FN_FALLBACK, FN_NORMAL_RECT,
-    FN_NORMAL_REFRESH, FN_OVERLAY_MESH, FN_REPLACE_BLOCK, FN_REPLACE_UPLOAD, FN_SHADOW_BLOCK,
-    FN_SHADOW_PASS, FN_SLOT_ADDRESS, FN_SLOT_UV, MASK_BLOCK_UNITS, MASK_OFFSET, MASK_SCALE,
-    THUNK_CELL_ASSEMBLY, THUNK_OVERLAY_MESH, THUNK_SLOT_UV,
+    FN_AFTER_QUAD, FN_BLOCK_QUAD, FN_CELL_ASSEMBLY, FN_NORMAL_RECT, FN_NORMAL_REFRESH,
+    FN_OVERLAY_MESH, FN_REPLACE_BLOCK, FN_REPLACE_UPLOAD, FN_SLOT_UV, MASK_BLOCK_UNITS,
+    MASK_OFFSET, MASK_SCALE, THUNK_CELL_ASSEMBLY, THUNK_OVERLAY_MESH, THUNK_SLOT_UV,
 };
 use war3::render::terrain_cliff_types::{CliffTypesTable, CLIFF_TYPES_SLK_PATH};
 use war3::render::terrain_fog_lut::{
@@ -1039,7 +1038,6 @@ struct MapPin {
     file: Option<&'static str>,
     dims: (u32, u32),
     origin: (f32, f32),
-    ref_ids: &'static [&'static str],
     /// 块表维（`block_grid`）⇒ 掩码贴图记录数（FUN_6f72abd0 每块一条）。
     mask_blocks: (u32, u32),
 }
@@ -1051,7 +1049,6 @@ const MAPS: &[MapPin] = &[
         file: None,
         dims: (193, 97),
         origin: (-12544.0, -6400.0),
-        ref_ids: &["CLdi", "CLgr"],
         mask_blocks: (48, 24),
     },
     MapPin {
@@ -1060,7 +1057,6 @@ const MAPS: &[MapPin] = &[
         file: None,
         dims: (161, 161),
         origin: (-9984.0, -10496.0),
-        ref_ids: &["CLdi", "CLgr", "CYsq"],
         mask_blocks: (40, 40),
     },
     MapPin {
@@ -1069,7 +1065,6 @@ const MAPS: &[MapPin] = &[
         file: Some(DOTA),
         dims: (129, 129),
         origin: (-8192.0, -8192.0),
-        ref_ids: &["CCgr", "CCdi"],
         mask_blocks: (32, 32),
     },
 ];

@@ -161,3 +161,4 @@ E-0304（③逐物体选灯格 `FUN_6f0cc650`）；E-0127（设置 id：`mipleve
 6. `git show HEAD:… > 副本` 后对含 `mod vectors;` 的文件跑 `rustfmt --check` 会因找不到子模块文件静默零
    输出，误判「HEAD 干净」——判 HEAD 是否 fmt 干净须连子模块一起取，或以 `git diff` hunk 归属核对。
 
+- **落库后补跑（同日，main 被 B6/M8 推进到 `e314e956`、工作树全净后）**：主目录完整 `cargo check --workspace --all-targets` EXIT=0、零错误（此前 10 条错误全为 B6 在途件，已随 `26a8183e` 落库消解）；连带删本窗测试文件的两条警告（未使用导入 `FN_DIRTY_DISPATCH`／`FN_FALLBACK`／`FN_SHADOW_BLOCK`／`FN_SHADOW_PASS`／`FN_SLOT_ADDRESS` 与未读字段 `MapPin.ref_ids`）——本窗文件警告清零；新套件复跑 16/16（`test-new-10.txt`）。随本刀收敛提交入库。
