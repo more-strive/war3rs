@@ -194,6 +194,12 @@ def main():
             if 0x6F000000 <= fn < 0x6F950000:
                 impls[fn].append(cls)
 
+    chk("vt2d4_base_ret8", pe.data[pe.va2off(0x6F3FA600) : pe.va2off(0x6F3FA600) + 3] == b"\xc2\x08\x00")
+    chk("sep_str_abillist", pe.cstr(0x6F9B7C08) == " ,-_\t", repr(pe.cstr(0x6F9B7C08)))
+    chk("fourcc_Asid_6f3f82d0", pe.u32(0x6F3F82D0 + 1) == 0x41736964)
+    chk("fourcc_AAsp_6f3f8310", pe.u32(0x6F3F8310 + 1) == 0x41417370)
+    chk("default_item_order_d0142", pe.u32(0x6FA4A5D8) == 0xD0142)
+    chk("sound_itemget", pe.cstr(0x6F9FAEBC) == "ItemGet")
     chk("vt2d4_distinct_count", len(impls) == 16, str(len(impls)))
     chk("vt2d4_attr_bonus", "CAbilityAttributeBonus" in impls.get(0x6F53D100, []))
     chk("vt2d4_attr_modskill", "CAbilityAttributeModSkill" in impls.get(0x6F53D510, []))
