@@ -141,3 +141,25 @@
 - 工具链：cargo/rustfmt 全程真身目录前置 PATH（`env.sh` source；rustc/cargo 1.100.0），绕开 rustup 代理；零挂死。
 - 行尾：`tick_exec.rs` rustfmt 后恢复 CRLF（全文均匀核对）；EVIDENCE/TRACKS 工作区 CRLF 检出形保持、提交走 LF blob。
 - rustfmt 还原一处：`world_entry.rs` 的 3 处 HEAD 既有未格式化行（`unit_order_band`/`script_symbols`/`set_motion_cells`——R36/B4 均记「未动」）被本窗 rustfmt 顺带修复，已还原为 HEAD 原形（diff 保持纯本窗；提交形与门跑形仅此 3 行断行差，语义等价）。其余触过文件经 HEAD 版 `--check` 核实本就干净。
+
+## 收班
+
+- **提交**：主体 `26a8183e28bf`（`window_stage.py commit` 临时 index；25 文件
+  ＝13 个 `crates/` 件〔两新子模块＋一新增测试＋十改〕＋四证据件〔两探针两产物〕
+  ＋e0250.md/e0269.md＋TRACKS/EVIDENCE〔HEAD blob＋增量、LF；净差核对五行/两行〕
+  ＋台账 R40＋本任务记录）。`git show --stat` 回读＝+3398/−121、清单逐一相符、
+  零他窗文件；TRACKS/EVIDENCE 的 SKIP-WORKTREE-SYNC＝盘面 CRLF 检出形不覆盖（余
+  差＝既有 EOL 差，与开工同态）。**已推送** `8873370c..26a8183e`，fetch 核对远端
+  ＝本地 HEAD。收班节即本补记（随下一笔提交）。
+- **基线移动注记**：开工基 839fe885；收班前 W9 落 main（`8873370c`，render 面＋
+  EVIDENCE/TRACKS 各数行）——与本窗文件面零交叠；共享文档 blob 按 8873370c 重建。
+  门跑形与提交形在 `world_entry.rs` 的 3 处 HEAD 既有未格式化行上仅断行差（AST
+  等价，见 §10）。
+- **清理**：隔离树（`.local/b6-unitwalk-20261201/tree`，testdata Junction 先
+  `[IO.Directory]::Delete` 再 `rmdir /S /Q`；删前核零重解析点）；`head.tar`、
+  `fmt_head/`、探针运行稿（place-run*/e0269-trig-emu-run*）删除——均可由在档
+  脚本再生。保留：各门与定向日志（gate_test/gate_build/check_iso/t_targeted_*/
+t_walk_iso_*/t_vwk8）、构造脚本（iso_sync/iso_junction/make_blobs/peek_cells/
+  grep_lib/eol_count/note7_tail/r40_tail/commit_msg）。
+- **项目记忆**：新增 `war3rs-b6-unitwalk-r40-20261201.md`（指针行进
+  INDEX-battle.md「运动与寻路」最前）。
