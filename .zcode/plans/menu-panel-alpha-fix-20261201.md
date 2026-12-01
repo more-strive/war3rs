@@ -75,5 +75,8 @@
     - 四条按钮间隙（`gaps_m9.py`）：luma `92.8/93.6/98.1/111.0 → 29.3/31.0/32.9/28.4`（极差 4.5、chroma 9.5/3.4/3.4/3.8）；
     - 全帧均 RGB `(111.0,115.1,136.7)`（bright 50.1%）→ `(100.9,104.8,125.1)`（bright 206,767＝43.1%）；
     - 未决①定谳＝非翻转 v 档（实效 alpha 0.7341 vs 预测 0.7333，折合 bg170 实测 46.58 vs 预测 45.3／89.0）；未决② G[05] `x[564,728] y[0,103]` / G[06] `x[590,705] y[0,74]`。
-- 提交后终包回填：（提交后重跑 `package-milestone` 双跑补填）
+- 提交与终包回填：
+  - 主提交：`2a8120cd0d9dea11a557651de5f5698cb8f76b7d`（8 文件 +835/-59；共享文档自 HEAD 增量构造，零卷入他窗 B8 `81e2e6dd`／W12 `35e43243`）；推送 `35e43243..2a8120cd`；
+  - 提交后终包（`CARGO_NET_OFFLINE=true`，`war3rs.ps1 package-milestone` 两跑）：run1 EXIT=0 → run2 EXIT=0 `REPRO previous=99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96 current=99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96 result=match`；
+  - 终包路径：`dist/menu-preview/menu_preview.exe`（sha256 `99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96`，与提交前工作包逐字节相同，全部 7 跑现场读数直接有效）；`dist/menu-preview/manifest.txt` `source-commit=2a8120cd0d9dea11a557651de5f5698cb8f76b7d`。
 
