@@ -1,0 +1,115 @@
+# e0300 增补十一 · W12 世界渲染线零桥＋真字节对拍摘要（纯静态，零 REA job 零进程）
+# 目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（ImageBase 0x6f000000）
+# 依赖：e0300-w12-models.py sha256=634e933dba3b3d3e / e0300-w12-emu-parts.py sha256=2f84aec146ec8fe9
+# 复跑：python -I -X utf8 evidence/parsers/e0300-w12-zbounds-predicates.py --check
+
+  [PASS] TARGET Game.dll sha256 逐位匹配基准
+========================================================================
+一、Q1：块 +0x40/+0x44（z min/max）与 +0x48 包围球半径写方
+========================================================================
+  [PASS] Q1-S1 FUN_6f71f370 全 .text 恰 2 处调用：FUN_6f717820（块首建/0x8000）与 FUN_6f741770（脏 bit0 重放置）
+  [PASS] Q1-S2 地形带浮点写 [reg+0x40/44] 全集恰 6 址：FUN_6f71f370×4（0x94 块）＋ FUN_6f740f10×2（0xa0 splat 槽 AABB）
+  [PASS] Q1-S3 0x94 块元素 ctor FUN_6f70db60（被 FUN_6f73bb80←6f73dc00 调）不写 +0x40/+0x44/+0x48
+  [PASS] Q1-S4 常量锚：6144.0@6fa59548, 0.5@6f950d88, 128.0@6f95d80c, 512.0@6fb6a674
+  [PASS] Q1-E1 真字节 CRT 静初 0x6f017bb0/bf0/c10：DAT_6fbede6c=-256.0, DAT_6fbede94/98=256.0
+Q1 块 z 界验收向量（FUN_6f71f370 + FUN_6f726430 AABB + FUN_6f726500 包围球，uc_emu32 逐位对拍）：
+  V1_flat_dry_4x4: +40=0x00000000(0.00) +44=0x00000000(0.00) +48=0x43b504f3(362.0387) host_z=(0.00,0.00) AABB_z=(0.00,0.00) sph_cz=0.00
+  V2_sloped_cliff_step: +40=0xc1000000(-8.00) +44=0x43980000(304.00) +48=0x43c51bee(394.2182) host_z=(-8.00,304.00) AABB_z=(-8.00,304.00) sph_cz=148.00
+  V3_clamped_edge_6x5: +40=0xc3000000(-128.00) +44=0x43680000(232.00) +48=0x43ca288a(404.3167) host_z=(-128.00,232.00) AABB_z=(-128.00,232.00) sph_cz=52.00
+  V4_water_raises_zmax: +40=0xc3800000(-256.00) +44=0x43666666(230.40) +48=0x43da11f1(436.1402) host_z=(-256.00,230.40) AABB_z=(-256.00,230.40) sph_cz=-12.80
+  V5_water_submerged_or_flag0: +40=0x43a00000(320.00) +44=0x43a00000(320.00) +48=0x43b504f3(362.0387) host_z=(320.00,320.00) AABB_z=(320.00,320.00) sph_cz=320.00
+  V6_water_and_host_clamp: +40=0xc2c00000(-96.00) +44=0x43840000(264.00) +48=0x43ca288a(404.3167) host_z=(-96.00,264.00) AABB_z=(-96.00,264.00) sph_cz=84.00
+  [PASS] Q1-E2 6 组块 z 界／包围球／AABB 真字节逐位对拍不符=0
+
+========================================================================
+二、Q2：特殊格三谓词体逐式闭合（FUN_6f72d060／6f72e020／6f732f20／6f72cf30）
+========================================================================
+  [PASS] Q2-S1 0x6fa58408..0x6fa58588 16×0x18B 斜坡匹配表（+0 上半 16 串 / +4 下半 16 串）逐字节符
+Q2 特殊格谓词 FUN_6f72d060 全四路（六子支）定点验收向量（uc_emu32 真字节对拍）：
+  P1_bit3_shortcircuit: chars4=AAAA d060=1 e020=0 3040=0 2f20=0 cf30=0 [bit3]
+  P2a_e020_3040_upper_HRAA: chars4=HRAA d060=1 e020=1 3040=1 2f20=1 cf30=1 [e020->2f20=1]
+  P2b_e020_2f20_lower_RLAA: chars4=RLAA d060=1 e020=1 3040=0 2f20=1 cf30=0 [e020->2f20=1]
+  P2c_e020_true_2f20_false: chars4=HSLA d060=0 e020=1 3040=0 2f20=0 cf30=1 [e020->2f20=0]
+  P3a_e020_false_cf30_true: chars4=AAAA d060=1 e020=0 3040=0 2f20=0 cf30=1 [!e020->cf30=1]
+  P3b_e020_false_cf30_false: chars4=AAAA d060=0 e020=0 3040=0 2f20=0 cf30=0 [!e020->cf30=0]
+  [PASS] Q2-E1 六定点支全覆盖且与独立模型 0 不符（覆盖分支数=6/6, 不符=0）
+  [PASS] Q2-E2 FUN_6f72d1d0 勘误反例 (1,1)：真字节=1 == 4-角/格模型=1 != terrain_normal.rs 旧 1-角/格=0
+  [PASS] Q2-E3 FUN_6f72d1d0 缓存写回（[0x6fbed448]==0）：初算=1 写回 flags12=0x0c02(bit11|bit10) 复读=1
+  [PASS] Q2-E4 随机 625 格 FUN_6f72d060 真字节对拍 0 不符（路径分布=[('!e020->cf30=0', 24), ('!e020->cf30=1', 551), ('bit3', 42), ('e020->2f20=0', 7), ('e020->2f20=1', 1)]；旧 1-角模型分歧格=134）
+
+========================================================================
+三、Q3：设备态 shadow 上电初值（CGxDeviceOpenGl）＋ entity+0x2d0／首模板槽链
+========================================================================
+  [PASS] Q3a-S1 设备带 +0x388 写站恰 2 处（6f0e3ee0@0x6f0e43d7, 6f0e57e0@0x6f0e5802）
+  [PASS] Q3a-S2 设备带 +0x504 写站恰 3 处（ctor 0x6f0e43e3, GL 0x6f0eabfa, D3D 0x6f0efa9d）
+  [PASS] Q3a-S3 设备带 +0x508 直接写站恰 3 处（GL 0x6f0eac06/eb3a5, D3D 0x6f0efaa9）；构造期经子对象 FUN_6f0e4520→6f0e44a0
+  [PASS] Q3a-S4 FUN_6f0e4520 全库唯一 2 站均在 FUN_6f0e3ee0（+0x22c 暂存态块 & +0x3a8 影子态块）
+  [PASS] Q3a-E1 真字节 FUN_6f0e8630 上电读回：vft=0x6f95d960 +388=0x7f +504=0x7f +38c=[0, 0, 0, 0, 0, 0] +508=[0, 0, 0, 0, 0, 0] +520=0 +574=1
+  [PASS] Q3a-E2 对照 FUN_6f0e5270（5 槽 EGxRenderState B 栈=~A）：slot1 A=['0xffffffff', '0xffffffff', '0xffffffff'] B=[0, 0, 0]
+  [PASS] Q3a-E3 真字节 FUN_6f0eaa60 上电→0→0x8→0x9→0xd→0 五步差量 GL 调用全符（不符=0）
+Q3a 上电初值实测（FUN_6f0e8630 → FUN_6f0e3ee0 → FUN_6f0e4520×2 → FUN_6f0e44a0×2）：
+  +0x388(base)=0x7f, +0x38c..+0x3a0(record)=[0]*6, +0x504(shadow_base)=0x7f, +0x508..+0x51c(shadow_record)=[0]*6, +0x520=0, +0x574=1
+  裁定：W11 DeviceState::fresh() 的 shadow_base=0 与原版不符；原版 shadow_base=0x7f、shadow_record=0（非 ~0），
+        由 FUN_6f0ea500 在建 GL 上下文时把 (0x7f, 0) 全量重放进 GL 并置 [ctx+0x520]=1。
+  rec=0x0 -> GL=[] sh=(0x7f,0x0) dm574=1
+  rec=0x8 -> GL=[('glDepthMask', 0)] sh=(0x7f,0x8) dm574=0
+  rec=0x9 -> GL=[('glDisable', 2896)] sh=(0x7f,0x9) dm574=0
+  rec=0xd -> GL=[('glDepthFunc', 519)] sh=(0x7f,0xd) dm574=0
+  rec=0x0 -> GL=[('glEnable', 2896), ('glDepthFunc', 515), ('glDepthMask', 1)] sh=(0x7f,0x0) dm574=1
+  [PASS] Q3b-S1 0xa0 槽元素 ctor FUN_6f70d8e0 全库恰 2 处调用：FUN_6f713250（首建）与 FUN_6f721e40（克隆）
+  [PASS] Q3b-S2 FUN_6f713250 全库 8 调用方；FUN_6f7290b0(push classId=4, 写 rec[+0x2c]) 唯一调用方=FUN_6f713ca0
+  [PASS] Q3b-S3 CUnit+0x2d0 赋句柄体 FUN_6f65a0f0 全库 3 调用方（0x6f3db260/6f66b7b0/6f67a920）
+  [PASS] Q3b-S4 0x6f6bd394 宿主 FUN_6f6bd110 = CGhostImage vtable@0x6fa50c78 槽 24（RTTI='.?AVCGhostImage@@'）
+  [PASS] Q3b-E1 真字节首建→克隆：slot0=(idx=0,cls=4,flg=0x3,tex=0x12340000) → slot1=(idx=1,cls=4,flg=0xb,tex=0x12340001) count=2
+Q3b entity+0x2d0 & 首模板槽链（全静态闭环）：
+  CUnit+0x2d0 = UberSplat 句柄（非 shadowIndex；复位=-1@FUN_6f67f060；赋句柄=FUN_6f65a0f0@0x6f65a126）
+  首槽创建：FUN_6f65a0f0 → FUN_6f76d8d0 → 6f764ac0 → 6f76d790 → 6f713ca0(0x50 录) → 6f7290b0(push 4) → FUN_6f713250 → rec[+0x2c]
+  克隆消费：CGhostImage::vt[24] FUN_6f6bd110@0x6f6bd394 → FUN_6f76daf0 → 6f7276d0 → 6f721fd0 → FUN_6f721e40(rec[+0x2c]) → ghost[+0x44]
+  0xa0 六类总表：cls0=影(6f76d6d0/74db30, 6f737620 绘, state=0x9) cls1=选圈(6f76d5f0/74da00, state=0x9) cls2/3/5=标记(state=0xd) cls4=UberSplat(6f7290b0/74de40, 6f736980/7378d0 绘, state=0x8)
+
+========================================================================
+四、Q4：零桥攻坚增补五老洞（BindBlockB08 与 LayerRingBand／LayerTableLoad）
+========================================================================
+  [PASS] Q4a-S1 thunk 0x6f017a50 落 .CRT$XCU@0x6f95082c，真目标=0x6f0e44a0（非 0x6f0c44a0！增补五/六一字笔误）
+  [PASS] Q4a-S2 两通道证 0x6f0c44a0 全镜像零引用（E8/E9=0, imm32=0）；真体 FUN_6f0e44a0 有 29 处 E8/E9
+  [PASS] Q4a-S3 0x6fbedb08 全镜像仅 3 引用（0x6f017a51+6f70497d/92），与 DAT_6fb6a4f4（6 处均在 6f6e9..6f6fe）零交集
+  [PASS] Q4a-E1 真字节 CRT 0x6f017a50→全零 24B；FUN_6f704970(0x11223344,8,2)→b08=['0x8', '0x1', '0x0', '0x11223344', '0x0', '0x2']
+Q4a BindBlockB08 定谳（可销案）：
+  thunk 0x6f017a50（.CRT$XCU@0x6f95082c）= mov ecx,0x6fbedb08; jmp FUN_6f0e44a0（42B，全零 24B/6 dword 构造体）。
+  勘误候选：增补五 X／增补六 P④ 将 0x6f0e44a0 误抄为 FUN_6f0c44a0（10B，全镜像零引用）。
+  与 DAT_6fb6a4f4 零关联；运行期唯一写者 FUN_6f704970 写 {+0=state,+4=1,+0xc=tex,+0x14=blend}（+8/+0x10 沿用 CRT 0）。
+  [PASS] Q4b-S1 层表装载链闭环：FUN_6f76e960→6f72f180→6f743bf0→6f72ee70→6f72b160→6f73bc40(ctx+0x308)→6f735030(写+0x310)→6f743420
+  [PASS] Q4b-S2 CWaterDB 列名表 0x6fa510d8..0x6fa5119c 共 49 列：[0]=height,[1]=texFile,[2]=numTex,[5]=alphaMode,[6]=lighting,[8]=cells
+  [PASS] Q4b-S3 渲染入口：FUN_6f76f060 case 7 → FUN_6f714040 → 延迟回调 0x6f743b20 → FUN_6f737960（非虚分派）
+  [PASS] Q4b-E1 真字节 FUN_6f6c6130 alphaMode 0..7 → blend_mode 对拍：{0: 2, 1: 3, 2: 4, 3: 5, 4: 1, 5: 0, 6: 0, 7: 0}（不符=0）
+  [PASS] Q4b-E2 真字节 FUN_6f743ec0 ('L'/'F'/'W' × mode 1/2) 4CC 生成不符=0
+  [PASS] Q4b-E3 真字节 FUN_6f743420 填充 WaterLevelInfo 2 组全符（不符=0）
+Q4b LayerRingBand / LayerTableLoad 闭合（LayerTableLoad 可销案）：
+  装载链：FUN_6f76e960(w3e)→FUN_6f72f180→6f743bf0→6f72ee70→FUN_6f72b160(1)→6f73bc40(ctx+0x308,1)→6f735030(写 ctx+0x310)→6f743420
+  ctx+0x964/968/96c：964=波浪总开关(ctor 1/setter 6f722210)；968=悬崖岸波(w3i_flags>>11&1 via 6f722100)；96c=缓坡岸波(w3i_flags>>12&1 via 6f7221e0)
+  条目字段来源：+0x154(fmt)=FUN_6f6c6130(Water.slk alphaMode: 0→2,1→3,2→4,3→5,4→1,else→0)；+0x158(state)=(lighting!=0)?8:9；+0x108=height*128
+  (am=2,light=1,cells=2,nTex=3) -> +154=0x2 +158=0x8 +108=-89.6 minX_bits=0xbd200000 tex=['ReplaceableTextures\\Water\\W00', 'ReplaceableTextures\\Water\\W01', 'ReplaceableTextures\\Water\\W02']
+  (am=3,light=0,cells=4,nTex=2) -> +154=0x3 +158=0x9 +108=-128.0 minX_bits=0xbca00000 tex=['ReplaceableTextures\\Water\\W00', 'ReplaceableTextures\\Water\\W01']
+
+========================================================================
+五、Q5：BLEND_DST[6]=0x2601／[7]=0x800 表界与索引上限裁定
+========================================================================
+  [PASS] Q5-S1 BLEND_SRC(6×4B@6fb66c30)+BLEND_DST(6×4B@6fb66c48) 紧邻 FOG_MODE@0x6fb66c60=['0x2601', '0x800', '0x801']（refs=['0x6f0ea861', '0x6f0eac3a']）
+  [PASS] Q5-S2 ALPHAREF@0x6fb66618 同为 6 项；0x6fb66630=0x20 系独立全局色深变量（refs=['0x6f0e6ff5', '0x6f0e73f2']）
+  [PASS] Q5-S3 D3D 对偶表 0x6fb66cc8/ce0 亦各 6 项（mode 0..5），跨后端一致确认表长=6
+  [PASS] Q5-E1 真字节 FUN_6f0eb230 mode 0..5 混合+alpha 调用对拍全符（不符=0）
+Q5 裁定：BLEND_SRC／BLEND_DST／ALPHAREF 三表表长均为 6（合法域 mode 0..=5），与 D3D 双表及 Water/LAYS 映射一致。
+  0x6fb66c48+24=0x6fb66c60 系相邻 FOG_MODE 表 {GL_LINEAR(0x2601), GL_EXP(0x800), GL_EXP2(0x801)}，
+  0x6fb66618+24=0x6fb66630 系独立全局色深变量(0x20)；mode 6/7 属越界读相邻数据，不具备混合语义。
+
+========================================================================
+六、正文引用全址机械钉核（覆盖 Q1–Q5 全部交叉站／偏移／常量）
+========================================================================
+  [PASS] PIN-1 Q1/Q2 站钉：6f71f56a/6f7178b3/6f7417b3/6f725030/6f72e430/6f721b70/6f72f1e0/6f726f10/6f729fc0/6fa583c4/6fa5858c
+  [PASS] PIN-2 Q3b 站钉：6f6bd435/6f7220dd/6f7291dc/6f70cb70/6fbee0fc/6f771060/6f7369a7/6f7378d0
+  [PASS] PIN-3 Q4 站钉：6f6e9510/6f6fe9e0/6f704950/6f702d60/6f70e1a0/6f6c0810/6f719230/6f76ea43/6f76ea5c/6f30d140/6f1390c0/6f718a70/6f71a0f0/6f72f790/6f72f6e0/6f73a830
+  [PASS] PIN-4 Q5 站钉：6f0eb340(6fb66c48)/6f0eb347(6fb66c30)/6f0e5200/6f0e5209(6fb66618)
+
+========================================================================
+# 汇总 PASS=42 FAIL=0
+========================================================================
