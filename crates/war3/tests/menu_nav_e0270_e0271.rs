@@ -120,10 +120,14 @@ fn has<T: PartialEq>(v: &[T], x: &T) -> bool {
 // ─────────────────────────
 
 /// 布防臂：case0x15/0x16→arm tag 0x1a（双站）；case0x14→arm 0x1b；重布防=
-/// 拆旧替换（FUN_6f7c0420 形——同 (屏,tag) 不重复）。
+/// 拆旧替换（FUN_6f7c0420 形——同 (屏,tag) 不重复）；按 E-0270⑤ 消费指引注入真实媒体时长。
 #[test]
 fn sp_transition_cases_arm_timers() {
     let mut rt = EventRuntime::new();
+    // E-0306 增补二真字节时长：MCP Death=0.667s（case0x15）、SP Death=0.666s（case0x16）、
+    // SP Death Alternate=0.666s（case0x14）。
+    rt.set_timer_media_duration(4, cases::SP_EXIT_CASE, 0.667);
+    rt.set_timer_clock(0.0);
     rt.dispatch_case(4, 0x15, 0);
     assert!(
         has(
@@ -131,31 +135,41 @@ fn sp_transition_cases_arm_timers() {
             &ActionEvent::TimerArmed {
                 screen: 4,
                 tag: 0x1a,
-                site_va: cases::SP_ARM_015_HANDLER
+                site_va: cases::SP_ARM_015_HANDLER,
+                armed_duration: 0.667,
+                deadline: f64::from(0.667_f32),
             }
         ),
-        "case0x15 布防 tag 0x1a（FUN_6f2c8e30 站）"
+        "case0x15 布防 tag 0x1a（FUN_6f2c8e30 站，0.667s）"
     );
+    rt.set_timer_media_duration(4, cases::SP_EXIT_CASE, 0.666);
+    rt.set_timer_clock(0.2);
     rt.dispatch_case(4, 0x16, 0);
+    let dl_16 = 0.2 + f64::from(0.666_f32);
     assert!(
         has(
             &rt.log,
             &ActionEvent::TimerArmed {
                 screen: 4,
                 tag: 0x1a,
-                site_va: cases::SP_ARM_016_HANDLER
+                site_va: cases::SP_ARM_016_HANDLER,
+                armed_duration: 0.666,
+                deadline: dl_16,
             }
         ),
-        "case0x16 同式布防 0x1a（FUN_6f2c8d60 站）"
+        "case0x16 同式布防 0x1a（FUN_6f2c8d60 站，0.666s）"
     );
     assert_eq!(
         rt.case_timers,
         vec![CaseTimer {
             screen: 4,
-            tag: 0x1a
+            tag: 0x1a,
+            armed_duration: 0.666,
+            deadline: dl_16,
         }],
         "同 (屏,tag) 重布防=拆旧替换非重复"
     );
+    rt.set_timer_media_duration(4, 0x1b, 0.666);
     rt.dispatch_case(4, 0x14, 0);
     assert!(
         has(
@@ -163,10 +177,12 @@ fn sp_transition_cases_arm_timers() {
             &ActionEvent::TimerArmed {
                 screen: 4,
                 tag: 0x1b,
-                site_va: cases::SP_ARM_014_HANDLER
+                site_va: cases::SP_ARM_014_HANDLER,
+                armed_duration: 0.666,
+                deadline: dl_16,
             }
         ),
-        "case0x14 退场侧布防 0x1b（屏重载）"
+        "case0x14 退场侧布防 0x1b（屏重载，0.666s）"
     );
 }
 
@@ -178,8 +194,8 @@ fn sp_arm_site_anchors_e0270() {
     assert_eq!(cases::SP_ARM_014_HANDLER, 0x6f2d_94a0);
 }
 
-/// 入场直达布防+泵到期回投（真档建屏面）：未写模式字段=FieldUnset 结构化
-/// 跳过；写后=SetScreen([+0x2c0]) 五模式屏自然进入。
+/// 入场直达布防+墙钟到期回投（真档建屏面）：未写模式字段=FieldUnset 结构化
+/// 跳过；写后推进墙钟至 deadline=SetScreen([+0x2c0]) 五模式屏自然进入。
 #[test]
 fn sp_entry_arm_pump_replay_and_skirmish_switch() {
     let (dfa, faces, compiler) = corpus();
@@ -189,19 +205,24 @@ fn sp_entry_arm_pump_replay_and_skirmish_switch() {
     build_fdf_screen(&mut rt, &compiler, &dfa, &faces, 5);
     rt.mgr.switch_screen(4).expect("入 SP");
 
-    // 入场编排直达布防（menuflow 承载面同体原语）。
-    rt.arm_single_player_entry();
+    // 入场编排直达布防（E-0306 SP Death 0.666s @ t=1.0）。
+    let dur: f32 = 0.666;
+    let dl1 = 1.0 + f64::from(dur);
+    assert!(rt.arm_single_player_entry(dur, 1.0));
     assert!(has(
         &rt.log,
         &ActionEvent::TimerArmed {
             screen: 4,
             tag: cases::SP_EXIT_CASE,
-            site_va: cases::SP_ARM_016_HANDLER
+            site_va: cases::SP_ARM_016_HANDLER,
+            armed_duration: dur,
+            deadline: dl1,
         }
     ));
 
-    // 未点击：泵到期→case0x1a→字段未写=结构化跳过。
-    rt.pump_case_timers();
+    // 未到期不触发；推进墙钟至 deadline 到期→case0x1a→字段未写=结构化跳过。
+    assert_eq!(rt.pump_case_timers(1.5), 0);
+    assert_eq!(rt.pump_case_timers(dl1), 1);
     assert!(has(
         &rt.log,
         &ActionEvent::TimerExpired {
@@ -226,10 +247,13 @@ fn sp_entry_arm_pump_replay_and_skirmish_switch() {
     );
     assert_eq!(rt.mgr.current, Some(4), "未写不切屏");
 
-    // 再布防+点击 SkirmishButton（case3→+0x2c0=5）→泵→case0x1a→切 5。
-    rt.arm_single_player_entry();
+    // 再布防（t=2.0）+点击 SkirmishButton（case3→+0x2c0=5）→推进墙钟至 deadline→切 5。
+    let dl2 = 2.0 + f64::from(dur);
+    assert!(rt.arm_single_player_entry(dur, 2.0));
     rt.dispatch_case(4, 0x03, 0);
-    rt.pump_case_timers();
+    assert_eq!(rt.pump_case_timers(2.5), 0);
+    assert_eq!(rt.mgr.current, Some(4), "未到期不切屏");
+    assert_eq!(rt.pump_case_timers(dl2), 1);
     assert_eq!(
         rt.mgr.current,
         Some(5),

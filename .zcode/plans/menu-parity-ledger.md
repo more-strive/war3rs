@@ -2125,3 +2125,19 @@
 - **登记**：`docs/evidence/e0306.md` 消费注记二、`docs/EVIDENCE.md` E-0306 行、`docs/TRACKS.md` TR-GLUE/TR-RENDER 与台账末节索引菜单行、本节、任务记录。
 - **下一入口**：用户目测终包（含 `998d0f81` 按钮背板竖条修复＋本窗全非联机屏角层编排与屏 7 皮肤键）；后续写码候选＝E-0270 `CEventTimer` 真实秒墙钟对接。
 
+## 第 81 轮（2026-12-01，菜单与胶合线纯消费写码窗 M13——E-0270 事实⑤「消费指引」全落：`CaseTimer` 真实媒体时长＋墙钟到期驱动＋`0x13` 族显式 `+0.2s`＋缺席 `0.0` 停摆臂＋核实修正 `menu_cjk_font_takeover` 旧锚；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `92644a79`（开工三核对全过，`War3.exe`/`Game.dll` sha256 吻合）；期间他窗在途改 `crates/`（H2-W/W15 等相继推进至 `c10e6729`，与本窗零撞面，验证与正式全量门按纪律走隔离树 `.local/m13-iso/` 基线 `92644a79`）；零 REA job、零 War3.exe 启动／attach、零视觉判读。任务记录 `.zcode/plans/menu-timer-wallclock-consume-20261201.md`（契约 C1–C5／验收 T1–T5 先于改码落笔）。
+- **落码**：
+  1. `crates/war3/src/glue/evtrt.rs`（＋`evtrt/tests.rs`）：`CaseTimer` 升级为 `{ screen, tag, armed_duration: f32, deadline: f64 }`；新增 `TIMER_TAG_013_EXTRA_SECS = 0.2_f32`、`ActionEvent::TimerMediaAbsent`、`TimerArmed` 附带 `armed_duration`/`deadline`；`EventRuntime` 增 `timer_clock_secs` 与 `timer_media_durations`；`arm_case_timer(screen, tag, site_va, delay_secs, now_secs)` 落实 `FUN_6f7c0480`（先经 `FUN_6f7c0420` 拆旧柄，`delay > 0.0` 建柄算 `deadline = now + delay`，`delay <= 0.0`/NaN 走媒体缺席停摆臂不建新柄）；`arm_case_timer_013` 与 `dispatch_campaign_back(0x00)` 显式叠加 `+ 0.2s`；`pump_case_timers(now_secs)` 仅弹出并按 `deadline` 升序稳定派发 `deadline <= now_secs` 的条目，未到期保留，回调内新布防不抢跑。
+  2. `crates/war3/src/menuflow/{runtime,window}.rs`（＋`menuflow.rs` 单元测试）：`MenuRuntime::query_corner_media_duration` 经 `SequenceQueue::submit` 读取已装配 `TopLeft`/`TopRightPanel-Expansion.mdx` 真实秒时长（SP `{7,1}`=0.666s、`{25,1}`=0.667s、RealmSel 1.000s/0.667s、Options Tab 1.000s/0.667s、Campaign Back 角层 Birth=0.667s，缺席 `0.0`）；`MenuRuntime::pump_case_timers(now_secs)` 对齐 `pump_loading_tick(now)` 先例供窗口主循环与 headless 测试显式推进墙钟；`window.rs` 在键鼠输入前同步 `timer_clock_secs` 并在主帧循环每帧调用 `pump_case_timers(now_secs)`。严格保持 `menuflow/runtime.rs` 纯 CRLF 行尾。
+  3. `crates/war3/tests/game_client_menu.rs::menu_cjk_font_takeover` 核实与修正：在隔离树 `92644a79` 实测 `TEXT-EMIT screen=2 frames=6 skipped=6 … font-fallback=6 font-hooked=6`（6/6 可见主菜单文字全接管至 `dfst-m3u.ttf`，零行为退化），旧断言 `8` 确系第 68 轮 `deaf582a`（E-0166 槽55／E-0177 极性隐藏 `RealmSelect` 18 帧子树，含 2 枚按钮文字帧）未跑 fontraster 特性门遗留，已注明证据依据同步更新为 `6`。
+- **验证**（隔离树 `.local/m13-iso/`，基线 `92644a79`＋M13）：
+  - 新套件 `menu_timer_wallclock_e0270` **5/5** 先红（`RED_EXIT=101`）后绿；
+  - 同域回归：`menu_nav_e0270_e0271` **9/9**、`menu_all_screens_seq_e0306` **5/5**、`menu_corner_seq_e0306` **7/7**、`p1_menu_chain_e0017` **6/6**、`game_client_menu` **11/11**（`--features war3/fontraster` 4 块 **27/0/0** 含 `game_client_menu` **13/13**）、`evidence_index_format` **5/5**、`glue::evtrt` **28/28**、`menuflow::tests` **28/28**；
+  - `cargo check --workspace --all-targets` EXIT=0（触及文件零新警告）；`./war3rs.ps1 build` EXIT=0（release 31.55s）；
+  - `cargo test --workspace --no-fail-fast`：**325 块 3253 passed / 1 failed / 0 ignored**——全仓唯一失败项为上游 `45c1a4df`（`TEXS.flags` 四档 wrap 改 CLAMP 寻址）既有 `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand`（`part#13 4331 vs 4446`，本窗零触碰 `render/`，严格不代修）。
+- **登记**：`docs/evidence/e0270.md` 消费注记二、`docs/EVIDENCE.md` E-0270 开发列、`docs/TRACKS.md` TR-GLUE 与台账末节索引菜单行、本节、任务记录。
+- **下一入口**：用户目测终包／上游 `45c1a4df` 遗留 `menu_panel_alpha_fix_e0307` 像素基线对齐／E-0287 消费。
+
+

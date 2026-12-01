@@ -248,7 +248,8 @@ fn menu_logo_sprite_assembly_chain() {
         "TFT 贴图+4 序列锚"
     );
     assert!(
-        out.contains("LOGO-EMIT screen=2") && out.contains("bounds=(-0.11209,-0.05820)..(0.11146,0.05330)"),
+        out.contains("LOGO-EMIT screen=2")
+            && out.contains("bounds=(-0.11209,-0.05820)..(0.11146,0.05330)"),
         "内容定尺寸后发射＋MODL 界（E-0297 事实㉕／契约 2）"
     );
     assert!(
@@ -439,13 +440,15 @@ fn menu_cjk_font_takeover() {
             .find(|l| l.starts_with("CJK-FACE"))
             .unwrap_or("缺行")
     );
-    // 屏 2：8 个具名帧全接管（MasterFont 族→dfst）。
+    // 屏 2：6 个可见具名文字帧全接管（MasterFont 族→dfst）。
+    // 旧锚 `frames=8` 随第 68 轮 deaf582a（E-0166 槽55 SetAlpha(0,0)＋槽52 隐藏 RealmSelect
+    // 18 帧子树，含 OK/Cancel 两按钮文字帧；E-0177 极性）退为 6，6/6 全数接管零退化（M13 核实修正）。
     assert!(
-        out.contains("TEXT-EMIT screen=2 frames=8") && out.contains("font-hooked=8"),
-        "全帧接管计数"
+        out.contains("TEXT-EMIT screen=2 frames=6") && out.contains("font-hooked=6"),
+        "全帧接管计数（第 68 轮隐藏 RealmSelect 后为 6/6）"
     );
     assert!(
-        out.contains("font-fallback=8"),
+        out.contains("font-fallback=6"),
         "接管帧在选择面仍计 DefaultFallback（名 miss 语义）——hooked 独立计数"
     );
 }

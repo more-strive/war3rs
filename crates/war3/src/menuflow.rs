@@ -823,12 +823,13 @@ mod tests {
         assert!(
             m.rt.log.iter().any(|e| matches!(
                 e,
-                ActionEvent::TimerArmed { screen: 4, tag: 0x1a, site_va }
+                ActionEvent::TimerArmed { screen: 4, tag: 0x1a, site_va, armed_duration, .. }
                     if *site_va == crate::glue::cases::SP_ARM_016_HANDLER
+                        && (*armed_duration - 0.666).abs() < 1e-3
             )),
-            "入场编排直达布防 tag 0x1a（case0x16 布防体承载）"
+            "入场编排直达布防 tag 0x1a（case0x16 布防体承载，TopRight SinglePlayer Death=0.666s）"
         );
-        // 点击 Skirmish（模式钮只写 +0x2c0=5）。
+        // 点击 Skirmish（模式钮只写 +0x2c0=5；当前墙钟 t=0.0 < 0.666，尚未到期不切屏）。
         let (sx, sy) = control_center(&m, 4, "SkirmishButton");
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, sx as i32, sy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, sx as i32, sy as i32);
@@ -838,6 +839,11 @@ mod tests {
                 .any(|e| matches!(e, ActionEvent::ModeSelected { id: 5 })),
             "模式钮只写目标域（FUN_6f2e4580(5)）"
         );
+        assert_eq!(m.rt.mgr.current, Some(4), "未到 deadline=0.666s 停留 SP");
+        assert_eq!(m.pump_case_timers(0.665), 0, "t=0.665s 仍未到期");
+        assert_eq!(m.rt.mgr.current, Some(4));
+        // 推进墙钟至 deadline=0.666s 以后：0x1a 到期回投切 Skirmish(5)。
+        assert_eq!(m.pump_case_timers(0.667), 1);
         assert!(
             m.rt.log.iter().any(|e| matches!(
                 e,
@@ -846,7 +852,7 @@ mod tests {
                     tag: 0x1a
                 }
             )),
-            "0x1a 到期回投（E-0170 泵）"
+            "0x1a 到期回投（E-0170×E-0270⑤ 墙钟泵）"
         );
         assert!(dispatched(&m, 4, 0x1a), "case0x1a 已分发");
         assert_eq!(
@@ -869,8 +875,8 @@ mod tests {
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
         assert_eq!(m.rt.mgr.current, Some(4));
-        // 任一批输入（无点击）→泵到期→FieldUnset 结构化跳过。
-        m.feed_face(crate::glue::evtrt::KeyFace::Tab, &InputReadings::default());
+        // 推进墙钟至 0x1a 到期（无模式点击）→FieldUnset 结构化跳过。
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert!(dispatched(&m, 4, 0x1a), "到期回投分发到位");
         assert_eq!(m.rt.mgr.current, Some(4), "模式字段未写=结构化跳过不切屏");
     }
@@ -1124,9 +1130,9 @@ mod tests {
         for (name, target) in cases {
             let mut m = assemble_menu();
             open_single_player(&mut m);
-            // 单次点击同批 pump：模式字段已在分发表写入 +0x2c0，定时器到期
-            // 回投 case0x1a 消费该字段 → SetScreen([+0x2c0])。
+            // 模式钮写入 +0x2c0，随后推进墙钟至 0x1a 到期（0.666s）→ SetScreen([+0x2c0])。
             click_control(&mut m, 4, name);
+            assert_eq!(m.pump_case_timers(1.0), 1);
             assert_eq!(
                 m.rt.mgr.current,
                 Some(target),
@@ -1146,8 +1152,7 @@ mod tests {
     /// - 已证直切目标：CustomCampaign/LoadSaved/ViewReplay Cancel → 屏 4
     ///   （`FUN_6f2e41c0(4)`/`FUN_6f2e4290(4)`/`FUN_6f2e4650(4)`，E-0123/E-0125）；
     /// - SP Cancel → 模式 id 2 → case0x1a → 屏 2（E-0122②）；
-    /// - **Campaign Back / Skirmish Cancel = 未证回投目标**（见未决登记）：
-    ///   路由已到达（CASE-ROUTED），不伪造切屏。
+    /// - Campaign Back 走两跳定时器（`0x13` +0.2s → `0x15` 0.667s），单次点击未推进墙钟时不直切。
     #[test]
     fn page_matrix_returns_are_routed_or_registered() {
         if !corpus_ready() {
@@ -1163,30 +1168,34 @@ mod tests {
             let mut m = assemble_menu();
             open_single_player(&mut m);
             click_control(&mut m, 4, mode);
+            assert_eq!(m.pump_case_timers(1.0), 1);
             assert_eq!(m.rt.mgr.current, Some(page));
             click_control(&mut m, page, "CancelButton");
             assert_eq!(m.rt.mgr.current, Some(4), "{mode} 页 Cancel → SP");
         }
-        // SP Cancel（case0x6 → FUN_6f2e4580(2) → case0x1a）→ MM。
+        // SP Cancel（case0x6 → FUN_6f2e4580(2) → case0x1a 到期）→ MM。
         let mut m = assemble_menu();
         open_single_player(&mut m);
         click_control(&mut m, 4, "CancelButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(2), "SP Cancel → MainMenu");
-        // 未证回投目标两页：路由到案、屏位不动（结构化不冒充）。
+        // Campaign Back：点击只布防 tag 0x13（未推进墙钟停留屏 7）。
         let mut m = assemble_menu();
         open_single_player(&mut m);
         click_control(&mut m, 4, "CampaignButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(7));
         click_control(&mut m, 7, "BackButton");
         assert!(dispatched(&m, 7, 0x00), "Campaign BackButton case0 已分发");
         assert_eq!(
             m.rt.mgr.current,
             Some(7),
-            "Campaign BackButton 回投目标未登记（FUN_6f2ec5e0/FUN_6f2ebb80 体内 SetScreen 未逐）"
+            "Campaign BackButton 单击仅布防 0x13 不直切"
         );
         let mut m = assemble_menu();
         open_single_player(&mut m);
         click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(5));
         click_control(&mut m, 5, "CancelButton");
         assert!(
@@ -1470,7 +1479,7 @@ mod tests {
         }
         let mut m = assemble_menu();
         to_main_menu(&mut m);
-        // 入 SP（延迟写 4+入场布防 0x1a）→点 Campaign（mode 7）→0x1a 到期切 7。
+        // 入 SP（延迟写 4+入场布防 0x1a=0.666s）→点 Campaign（mode 7）→推进墙钟到期切 7。
         click_control(&mut m, 2, "SinglePlayerButton");
         assert_eq!(m.rt.mgr.current, Some(4));
         click_control(&mut m, 4, "CampaignButton");
@@ -1480,34 +1489,42 @@ mod tests {
                 .any(|e| matches!(e, ActionEvent::ModeSelected { id: 7 })),
             "模式钮写 +0x2c0=7"
         );
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(7), "0x1a 到期→Campaign 屏");
-        // BackButton：不即切——mode 写+arm tag0x13（两跳链第一跳）。
+        // BackButton（t=1.0）：不即切——mode 写+arm tag0x13（0.0 + 0.2 = 0.2s，deadline=1.2s）。
         click_control(&mut m, 7, "BackButton");
-        assert!(dispatched(&mut m, 7, 0x00), "BackButton case0 分发");
+        assert!(dispatched(&m, 7, 0x00), "BackButton case0 分发");
         assert_eq!(m.rt.mgr.current, Some(7), "case0 不直切（-1 延迟路）");
         assert!(
             m.rt.log.iter().any(|e| matches!(
                 e,
-                ActionEvent::TimerArmed { screen: 7, tag: 0x13, site_va }
+                ActionEvent::TimerArmed { screen: 7, tag: 0x13, site_va, armed_duration, .. }
                     if *site_va == crate::glue::cases::skirmish::campaign_back::CALLEE
+                        && (*armed_duration - 0.2).abs() < 1e-6
             )),
-            "arm tag0x13（FUN_6f2ee7a0(-1) 布防站）"
+            "arm tag0x13（FUN_6f2ee7a0(-1) 布防站，显式 +0.2s）"
         );
-        // 点击批内 pump：0x13（dispatch 期布防）同批到期→拆卸支——
-        // arm tag0x15 顺延下一泵（泵语义：pump 内新布防顺延）。
-        assert!(dispatched(&mut m, 7, 0x13), "tag0x13 同批回投（拆卸支）");
+        // 未到 t=1.2s 不触发。
+        assert_eq!(m.pump_case_timers(1.19), 0);
+        assert!(!dispatched(&m, 7, 0x13), "未到 1.2s 不回投 0x13");
+        // 第一跳到期（t=1.25s）：0x13 拆卸支清 mode 域并布防 tag0x15（角层 Birth=0.667s，deadline=1.917s）。
+        assert_eq!(m.pump_case_timers(1.25), 1);
+        assert!(dispatched(&m, 7, 0x13), "tag0x13 墙钟回投（拆卸支）");
         assert!(
             m.rt.log.iter().any(|e| matches!(
                 e,
-                ActionEvent::TimerArmed { screen: 7, tag: 0x15, site_va }
+                ActionEvent::TimerArmed { screen: 7, tag: 0x15, site_va, armed_duration, .. }
                     if *site_va == crate::glue::cases::skirmish::campaign_back::MISSION_GATE
+                        && (*armed_duration - 0.667).abs() < 1e-3
             )),
-            "拆卸支 arm tag0x15（E-0191 −1 分支）"
+            "拆卸支 arm tag0x15（E-0191 −1 分支，角层 Birth 0.667s）"
         );
         assert!(!m.rt.campaign_back_armed, "mode 域已清（拆卸支消费）");
-        // 第二跳到期：case0x15 直切 SP（缺省教程旗=false 支目标 4）。
-        m.rt.pump_case_timers();
-        assert!(dispatched(&mut m, 7, 0x15), "tag0x15 回投");
+        assert_eq!(m.pump_case_timers(1.90), 0, "t=1.90s < 1.917s 仍未到期");
+        assert_eq!(m.rt.mgr.current, Some(7));
+        // 第二跳到期（t=2.0s）：case0x15 直切 SP（缺省教程旗=false 支目标 4）。
+        assert_eq!(m.pump_case_timers(2.0), 1);
+        assert!(dispatched(&m, 7, 0x15), "tag0x15 回投");
         assert_eq!(m.rt.mgr.current, Some(4), "FUN_6f2e4170((教程旗!=0)*2+4)→4");
     }
 
@@ -1525,6 +1542,7 @@ mod tests {
         click_control(&mut m, 2, "SinglePlayerButton");
         assert_eq!(m.rt.mgr.current, Some(4));
         click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish");
         // Play：route 面 LoadEntryRequested→pump 消费（启动体尾 SetScreen(1)）。
         click_control(&mut m, 5, "PlayGameButton");

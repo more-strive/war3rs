@@ -352,6 +352,12 @@ impl MenuApp {
         }
     }
 
+    fn wall_clock_secs(&self) -> f64 {
+        self.started
+            .map(|s| s.elapsed().as_secs_f64())
+            .unwrap_or(0.0)
+    }
+
     fn budget_hit(&self) -> bool {
         let frame_hit = self.budget_frames.is_some_and(|n| self.presented >= n);
         let ms_hit = match (self.budget_ms, self.started) {
@@ -362,6 +368,10 @@ impl MenuApp {
     }
 
     fn frame(&mut self, el: &ActiveEventLoop) {
+        // 墙钟定时器泵（E-0270 事实⑤「消费指引」×E-0170）：主帧循环以真实推进墙钟
+        // 弹出 `deadline <= now` 的 CEventTimer；早于画面装配运行，切屏结果当帧生效。
+        let now_secs = self.wall_clock_secs();
+        self.menu.pump_case_timers(now_secs);
         // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面——函数级
         // 声明：3D 段与落盘站分属不同作用域）。
         let mut bg_cam_diag: Option<(f32, [f32; 3], [f32; 3], f32, f32, f32)> = None;
@@ -1178,6 +1188,8 @@ impl ApplicationHandler for MenuApp {
                     (0x12, ElementState::Pressed) => self.mods.alt = true,
                     (0x12, ElementState::Released) => self.mods.alt = false,
                     (_, ElementState::Pressed) => {
+                        let now = self.wall_clock_secs();
+                        self.menu.rt.set_timer_clock(now);
                         let face = evtrt::key_face(vk);
                         self.menu.feed_face(face, &self.mods);
                         if self.menu.exit_requested {
@@ -1228,6 +1240,8 @@ impl ApplicationHandler for MenuApp {
                 else {
                     unreachable!("host_mouse_button 恒产 MouseButton");
                 };
+                let now = self.wall_clock_secs();
+                self.menu.rt.set_timer_clock(now);
                 mouse::feed_button(&mut self.menu, InputOrigin::Winit, mask, pressed, x, y);
                 if self.menu.exit_requested {
                     self.exit_requested = true;

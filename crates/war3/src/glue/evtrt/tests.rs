@@ -393,9 +393,14 @@ fn extended_cases_note_carries_table_semantics() {
     let before = rt.log.len();
     rt.dispatch_case(5, 0x7f, 0);
     assert!(
-        rt.log[before..]
-            .iter()
-            .any(|e| matches!(e, ActionEvent::Recorded { screen: 5, case: 0x7f, .. })),
+        rt.log[before..].iter().any(|e| matches!(
+            e,
+            ActionEvent::Recorded {
+                screen: 5,
+                case: 0x7f,
+                ..
+            }
+        )),
         "表外 case 落 Recorded（不冒充执行）"
     );
 }
@@ -476,18 +481,23 @@ fn single_player_view_replay_full_chain() {
         Some(0xd)
     );
     assert_eq!(rt.mgr.current, Some(4), "点击不切屏（E-0270③）");
-    // 入场直达承载：case0x16 布防 tag 0x1a（FUN_6f2c8d60）。
+    // 入场直达承载：case0x16 布防 tag 0x1a（FUN_6f2c8d60；媒体时长=E-0306 SP Death 0.666s）。
+    rt.set_timer_media_duration(4, cases::SP_EXIT_CASE, 0.666);
+    rt.set_timer_clock(0.0);
     rt.dispatch_case(4, 0x16, 0);
     assert!(rt.log.iter().any(|e| matches!(
         e,
         ActionEvent::TimerArmed {
             screen: 4,
             tag: 0x1a,
+            armed_duration,
             ..
-        }
+        } if (*armed_duration - 0.666).abs() < 1e-6
     )));
-    // 到期泵：tag 即 case 号 → case0x1a → SetScreen([+0x2c0]=13)。
-    rt.pump_case_timers();
+    // 未到期不触发，推进墙钟至 deadline 到期泵：tag 即 case 号 → case0x1a → SetScreen(13)。
+    assert_eq!(rt.pump_case_timers(0.5), 0);
+    assert_eq!(rt.mgr.current, Some(4), "未到期停留 SP");
+    assert_eq!(rt.pump_case_timers(0.7), 1);
     assert_eq!(rt.mgr.current, Some(13), "0x1a 到期 SetScreen(13)");
     assert!(rt.log.contains(&ActionEvent::ScreenSwitched {
         from: Some(4),

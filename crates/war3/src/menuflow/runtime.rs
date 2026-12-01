@@ -322,6 +322,7 @@ impl MenuRuntime {
                 if target == 1 {
                     self.enter_loading_screen();
                 }
+                self.sync_timer_media_for_screen(target);
             }
             Err(BuildError::UnimplementedScreen(i)) => println!(
                 "UNIMPLEMENTED-SCREEN screen={i} path={path} reason=screen-not-built-or-unsupported (E-0008 framedef-not-found 同语义门)"
@@ -623,33 +624,139 @@ impl MenuRuntime {
         }
     }
 
+    /// 按角层序列请求查询真实媒体时长秒数（E-0306 增补二事实㉓×E-0270 事实⑤）：
+    /// 通过 [`crate::glue::seqreq::SequenceQueue::submit`] 对已装配的真实角层模型
+    /// （`TopLeftPanel-Expansion.mdx` / `TopRightPanel-Expansion.mdx`）元数据求取
+    /// 首候选时长；层模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
+    pub fn query_corner_media_duration(&self, layer: u8, ids: &[u32]) -> f32 {
+        use super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
+        use crate::glue::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
+
+        let slots: &[usize] = match layer {
+            LAYER_TOP_LEFT => &[0],
+            LAYER_TOP_RIGHT => &[1],
+            LAYER_CORNERS => &[0, 1],
+            _ => return 0.0,
+        };
+        let mut best = 0.0_f32;
+        for &slot in slots {
+            let Some(cm) = self.corner_models.get(slot) else {
+                continue;
+            };
+            let mut q = SequenceQueue::new();
+            let mut rng = SpriteRng::default();
+            if let SubmitOutcome::Submitted { duration_sec, .. } =
+                q.submit(ids, FLAG_REPLACE, &cm.seq_meta, &mut rng)
+            {
+                if duration_sec > best {
+                    best = duration_sec;
+                }
+            }
+        }
+        best
+    }
+
+    /// 同步目标屏各 CEventTimer tag 的真实角层媒体时长（E-0306 增补二事实㉓×E-0270⑤）。
+    ///
+    /// 注：Campaign(7) 3D 场景精灵 `[+0x3d4]` 尚未在 `menuflow` 装配，故 `(7, 0x13)` 维持
+    /// 缺席 `0.0`（经 `FUN_6f2ee7a0` `+0.2s` 实效 `0.2s`）；`(7, 0x15)` 取同体 `FUN_6f2ce650`
+    /// 升回角层请求 `FUN_6f2e9640(4, {0})`（`Birth` = `0.667s`）。
+    pub(super) fn sync_timer_media_for_screen(&mut self, screen: u8) {
+        use super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
+        match screen {
+            2 => {
+                let d_open = self.query_corner_media_duration(LAYER_TOP_LEFT, &[24, 0]);
+                let d_close = self.query_corner_media_duration(LAYER_TOP_LEFT, &[24, 1]);
+                self.rt.set_timer_media_duration(2, 0x0e, d_open);
+                self.rt.set_timer_media_duration(2, 0x0f, d_close);
+            }
+            3 => {
+                let d_open = self.query_corner_media_duration(LAYER_TOP_LEFT, &[23, 3]);
+                let d_close = self.query_corner_media_duration(LAYER_TOP_LEFT, &[23, 3, 4]);
+                self.rt.set_timer_media_duration(3, 0x11, d_open);
+                self.rt.set_timer_media_duration(3, 0x12, d_close);
+            }
+            4 => {
+                let d_exit = self.query_corner_media_duration(LAYER_TOP_RIGHT, &[7, 1]);
+                let d_reload = self.query_corner_media_duration(LAYER_TOP_RIGHT, &[7, 1, 4]);
+                self.rt
+                    .set_timer_media_duration(4, crate::glue::cases::SP_EXIT_CASE, d_exit);
+                self.rt.set_timer_media_duration(4, 0x1b, d_reload);
+            }
+            5 => {
+                let d_open = self.query_corner_media_duration(LAYER_TOP_RIGHT, &[8, 3]);
+                let d_close = self.query_corner_media_duration(LAYER_TOP_RIGHT, &[8, 3, 4]);
+                self.rt.set_timer_media_duration(5, 4, d_open);
+                self.rt.set_timer_media_duration(5, 5, d_close);
+            }
+            7 => {
+                let d_birth = self.query_corner_media_duration(LAYER_CORNERS, &[0]);
+                self.rt.set_timer_media_duration(7, 0x15, d_birth);
+            }
+            _ => {}
+        }
+    }
+
+    /// 显式墙钟定时器泵（E-0270 事实⑤「消费指引」×E-0170；对齐 [`Self::pump_loading_tick`]
+    /// 显式 `now` 先例）：推进墙钟至 `now_secs`，仅弹出并派发 `deadline <= now_secs` 的
+    /// `CaseTimer`，打印 `TIMER-EXPIRED`/`TIMER-SWITCHED`，同步新屏媒体时长并在发生触发时
+    /// 单源重走 `refresh()`。返回本轮派发数。
+    pub fn pump_case_timers(&mut self, now_secs: f64) -> usize {
+        let timer_since = self.rt.log.len();
+        let fired = self.rt.pump_case_timers(now_secs);
+        let mut switched_targets = Vec::new();
+        for e in &self.rt.log[timer_since..] {
+            match e {
+                ActionEvent::TimerExpired { screen, tag } => println!(
+                    "TIMER-EXPIRED screen={screen} tag={tag:#x} now={now_secs:.3}s (E-0170×E-0270⑤ 墙钟到期回投——tag 即 case 号)"
+                ),
+                ActionEvent::ScreenSwitched { from, to } => {
+                    println!("TIMER-SWITCHED from={} to={}", opt_u8(*from), to);
+                    switched_targets.push(*to);
+                }
+                _ => {}
+            }
+        }
+        for to in switched_targets {
+            self.sync_timer_media_for_screen(to);
+        }
+        if fired > 0 {
+            self.refresh();
+        }
+        fired
+    }
+
     /// 批尾 pump（E-0121 case0x19/0x16 的「SetScreen([字段])」步——经音频
     /// 过渡入口承载；边沿=本批 DelayedWrite 事件；`==1` Loading 跳过与
     /// `==0xf` BN Gateways 沿既有 consume 面）。
     ///
-    /// 追加边沿（本窗）：
-    /// - **定时器泵**（E-0270②③/E-0170：CEventTimer 到期回投屏槽3——SP
-    ///   case0x1a 消费链解锁。**只发上一 pump 前已布防的定时器**：本 pump
-    ///   内新布防（SP 入场）顺延下一批——入场→点击→到期批序承载；delay
-    ///   数值=媒体时长运行期值未证，到期=pump 步显式承载）；
+    /// 追加边沿（E-0270⑤ 墙钟升级）：
+    /// - **定时器泵**（E-0270②③⑤/E-0170）：以当前墙钟 `self.rt.timer_clock_secs`
+    ///   仅派发 `deadline <= now` 的已到期条目，未到期原样保留（不再按泵批计数强制到期）；
     /// - `ExitRequested`（MM case0xc/0xd 退出链，E-0114②）→ `exit_requested=true`
     ///   （进程退出承载见 menuflow 档头工程声明）；
     /// - `PrefWritten`（Options OK 写集，E-0121④）→ 写集落盘边沿
     ///   （E-0032/E-0036 save 面，后端=MenuPrefsStore）。
     pub(super) fn pump_batch(&mut self, batch_cur: Option<u8>, since: usize) {
-        // 定时器到期回投先行（本批写入/切屏/布防之前的已布防集）。
+        // 定时器到期回投先行（仅派发 deadline <= 当前墙钟的条目）。
+        let now_secs = self.rt.timer_clock_secs;
         let timer_since = self.rt.log.len();
-        self.rt.pump_case_timers();
+        self.rt.pump_case_timers(now_secs);
+        let mut timer_switched_targets = Vec::new();
         for e in &self.rt.log[timer_since..] {
             match e {
                 ActionEvent::TimerExpired { screen, tag } => println!(
-                    "TIMER-EXPIRED screen={screen} tag={tag:#x} (E-0170 泵回投——tag 即 case 号)"
+                    "TIMER-EXPIRED screen={screen} tag={tag:#x} now={now_secs:.3}s (E-0170×E-0270⑤ 墙钟到期回投——tag 即 case 号)"
                 ),
                 ActionEvent::ScreenSwitched { from, to } => {
-                    println!("TIMER-SWITCHED from={} to={}", opt_u8(*from), to)
+                    println!("TIMER-SWITCHED from={} to={}", opt_u8(*from), to);
+                    timer_switched_targets.push(*to);
                 }
                 _ => {}
             }
+        }
+        for to in timer_switched_targets {
+            self.sync_timer_media_for_screen(to);
         }
         // 定时器切换已以 TIMER-SWITCHED 行承载——不计入 INTERNAL-SWITCH 边沿。
         let mut switched = self.rt.log[timer_since..]
@@ -674,15 +781,18 @@ impl MenuRuntime {
                     } else {
                         self.switch_with_audio(value as u8, "delayed-main-0x250");
                         switched = true;
-                        // SP 入场编排（E-0270③④）：入场链（槽30 case5 门控→
-                        // …→过渡布防体）**直达布防终态** arm tag 0x1a——
-                        // 0x15/0x16 分发触发序=运行期未证（E-0270 未决①），
-                        // 本步以 case0x16 布防体为承载、中间连锁不建模；
-                        // intro 链（arm 0x12→case0x12）=媒体回调带不在本面。
+                        // SP 入场编排（E-0270③④⑤）：入场链直达 case0x16 布防体
+                        // （FUN_6f2c8d60），delay 取 TopRight `{7,1}`（SinglePlayer Death）
+                        // 真实媒体秒时长（0.666s）；层模型缺席=0.0 走停摆臂。
                         if self.rt.mgr.current == Some(4) {
-                            self.rt.arm_single_player_entry();
+                            let delay = self.query_corner_media_duration(
+                                super::cornerseq::LAYER_TOP_RIGHT,
+                                &[7, 1],
+                            );
+                            let now = self.rt.timer_clock_secs;
+                            let armed = self.rt.arm_single_player_entry(delay, now);
                             println!(
-                                "SP-ENTRY-ARM tag={:#x} site={:#x} (E-0270③ case0x16 布防体直达；分发时序未证①——下一批 pump 到期)",
+                                "SP-ENTRY-ARM tag={:#x} site={:#x} delay={delay:.3}s now={now:.3}s armed={armed} (E-0270③⑤ case0x16 布防体直达；TopRight SinglePlayer Death 真实媒体时长)",
                                 crate::glue::cases::SP_EXIT_CASE,
                                 crate::glue::cases::SP_ARM_016_HANDLER
                             );

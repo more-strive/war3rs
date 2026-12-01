@@ -176,12 +176,27 @@ pub enum ActionEvent {
     ExitRequested { va: u32 },
     /// SUSPEND 旗标（case0x01 BN 初始化等置位）。
     SuspendSet,
-    /// CEventTimer 布防（E-0270②：FUN_6f7c0480{+8 obj=屏,+0x18 tag}；同
-    /// (屏,tag) 重布防=FUN_6f7c0420 拆旧替换。`site_va`=布防站 handler VA）。
-    TimerArmed { screen: u8, tag: u32, site_va: u32 },
-    /// 定时器到期回投（E-0170 泵：直调 obj 槽3 CKeyEvent{+8=tag}——tag 即
-    /// case 号；随后 [`ActionEvent::Dispatched`]）。delay 数值=FUN_6f2e9660
-    /// 媒体时长运行期值未证——到期=pump 步显式承载（不建模墙钟）。
+    /// CEventTimer 布防（E-0270②⑤：FUN_6f7c0480(delay,tag,obj,0)——
+    /// `0.0 < delay` 建柄存 +0x14；同 (屏,tag) 重布防=FUN_6f7c0420 拆旧替换。
+    /// `site_va`=布防站 handler VA；`armed_duration`=写入 +0x10 的真实秒时长
+    /// （0x13 族含显式 `+ 0.2s`）；`deadline`=`now_secs + armed_duration`）。
+    TimerArmed {
+        screen: u8,
+        tag: u32,
+        site_va: u32,
+        armed_duration: f32,
+        deadline: f64,
+    },
+    /// CEventTimer 媒体缺席停摆臂（E-0270②⑤：`FUN_6f7c0480` 门 `!(0.0 < delay)`——
+    /// 先拆同 (屏,tag) 旧柄、不建新柄，不伪造正延迟）。
+    TimerMediaAbsent {
+        screen: u8,
+        tag: u32,
+        site_va: u32,
+        delay_secs: f32,
+    },
+    /// 定时器到期回投（E-0170 泵×E-0270⑤：墙钟 `deadline <= now_secs` 时弹出，
+    /// 直调 obj 槽3 CKeyEvent{+8=tag}——tag 即 case 号；随后 [`ActionEvent::Dispatched`]）。
     TimerExpired { screen: u8, tag: u32 },
     /// 对话框栈 push（E-0271①：FUN_6f2b3110——`this+0x4c4` 深度++；首入
     /// （旧值 0）清离场旗 bit0〔执行〕+FUN_6f7c0f10/FUN_6f7c0c20(0)/
@@ -220,15 +235,24 @@ pub enum RegError {
     AlreadyLoaded(u8),
 }
 
-/// 一枚已布防的 CEventTimer（E-0270②：FUN_6f7c0480 写域 {+8 obj=回投目标,
-/// +0xc param4, +0x10 delay, +0x14 柄, +0x18 tag}；到期经 E-0170 泵直调
-/// obj 槽3 CKeyEvent{+8=tag}——**tag 即 case 号**）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Campaign 延迟退场路（`FUN_6f2ee7a0` → tag `0x13`）显式叠加于媒体时长的秒偏移
+/// （E-0270 事实⑤ / E-0286 增补四：`FUN_6f7c0480((float)(fVar4 + 0.2), 0x13, this, 0)`）。
+pub const TIMER_TAG_013_EXTRA_SECS: f32 = 0.2;
+
+/// 一枚已布防的 CEventTimer（E-0270②⑤：FUN_6f7c0480 写域 {+8 obj=回投目标,
+/// +0xc param4, +0x10 delay, +0x14 柄, +0x18 tag}；`0.0 < delay` 建柄，到期经
+/// E-0170 泵按墙钟 `deadline <= now_secs` 直调 obj 槽3 CKeyEvent{+8=tag}——
+/// **tag 即 case 号**）。
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CaseTimer {
     /// 回投目标屏（+8 obj 的模型位）。
     pub screen: u8,
     /// 到期回投 case 号（+0x18 tag）。
     pub tag: u32,
+    /// 写入 +0x10 的真实延迟秒数（层媒体时长；0x13 族含显式 `+ 0.2`）。
+    pub armed_duration: f32,
+    /// 到期墙钟时刻（秒：`now_secs + f64::from(armed_duration)`）。
+    pub deadline: f64,
 }
 
 // ─────────────────────────
@@ -265,9 +289,15 @@ pub struct EventRuntime {
     /// E-0286b×E-0191 拆卸支门：case0x13 到期时 −1⇒拆卸+arm 0x15，否则
     /// 走战役场景装载路。bool 承载=「−1 返回态 vs 其余」两态门）。
     pub campaign_back_armed: bool,
-    /// 已布防 CEventTimer 集（E-0270②：FUN_6f7c0480 模型——{obj=屏,tag}；
-    /// pump 到期回投）。
+    /// 已布防 CEventTimer 集（E-0270②⑤：FUN_6f7c0480 模型——{obj=屏, tag,
+    /// armed_duration, deadline}；`pump_case_timers(now_secs)` 按 `deadline <= now` 到期回投）。
     pub case_timers: Vec<CaseTimer>,
+    /// 定时器当前墙钟秒数（供 `dispatch_case` 内触发的布防站取当前时刻；由
+    /// [`Self::set_timer_clock`] 与 [`Self::pump_case_timers`] 显式推进）。
+    pub timer_clock_secs: f64,
+    /// 按 `(screen, tag)` 登记的层媒体秒时长表（由角层序列请求 `SequenceQueue::submit`
+    /// 真实返回值喂入；缺席返回 `0.0`——走 `FUN_6f7c0480` 媒体缺席停摆臂）。
+    pub timer_media_durations: BTreeMap<(u8, u32), f32>,
     /// LAN 会话生成门读数（E-0271① 未决③：FUN_6f840080 门语义未证——
     /// **显式输入**；menuflow 菜单相位无网络栈→Failed 承载声明）。
     pub lan_gate: crate::glue::lansession::LanGate,
@@ -306,6 +336,8 @@ impl EventRuntime {
             tab_seq: OptionsTabs::new(),
             campaign_back_armed: false,
             case_timers: Vec::new(),
+            timer_clock_secs: 0.0,
+            timer_media_durations: BTreeMap::new(),
             lan_gate: crate::glue::lansession::LanGate::default(),
             lan_session: crate::glue::lansession::LanSession::default(),
             watch_replay_gates: crate::glue::qrmodal::WatchReplayGates::default(),
@@ -622,7 +654,13 @@ impl EventRuntime {
         match case {
             0x00 => {
                 self.campaign_back_armed = true;
-                self.arm_case_timer(7, 0x13, cases::skirmish::campaign_back::CALLEE);
+                let media_dur = self.timer_media_duration(7, 0x13);
+                self.arm_case_timer_013(
+                    7,
+                    cases::skirmish::campaign_back::CALLEE,
+                    media_dur,
+                    self.timer_clock_secs,
+                );
                 self.log.push(ActionEvent::Recorded {
                     screen: 7,
                     case,
@@ -633,7 +671,14 @@ impl EventRuntime {
             0x13 if self.campaign_back_armed => {
                 // 拆卸支（E-0191 入口门 −1 分支）——清 mode 域+arm 0x15。
                 self.campaign_back_armed = false;
-                self.arm_case_timer(7, 0x15, cases::skirmish::campaign_back::MISSION_GATE);
+                let media_dur = self.timer_media_duration(7, 0x15);
+                self.arm_case_timer(
+                    7,
+                    0x15,
+                    cases::skirmish::campaign_back::MISSION_GATE,
+                    media_dur,
+                    self.timer_clock_secs,
+                );
                 self.log.push(ActionEvent::Recorded {
                     screen: 7,
                     case,
@@ -1053,7 +1098,14 @@ impl EventRuntime {
                     handler_va: cases::SP_ARM_014_HANDLER,
                     note: "退场侧：隐藏 this+0x290（形状级）；布防 tag 0x1b（E-0270③）",
                 });
-                self.arm_case_timer(4, 0x1b, cases::SP_ARM_014_HANDLER);
+                let dur = self.timer_media_duration(4, 0x1b);
+                self.arm_case_timer(
+                    4,
+                    0x1b,
+                    cases::SP_ARM_014_HANDLER,
+                    dur,
+                    self.timer_clock_secs,
+                );
             }
             0x15 => {
                 self.log.push(ActionEvent::Recorded {
@@ -1062,7 +1114,14 @@ impl EventRuntime {
                     handler_va: cases::SP_ARM_015_HANDLER,
                     note: "过渡布防体：隐藏 this+0x2b8（形状级）；FUN_6f2e9660(2,0,0,0) 查时长（E-0270③）",
                 });
-                self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_015_HANDLER);
+                let dur = self.timer_media_duration(4, cases::SP_EXIT_CASE);
+                self.arm_case_timer(
+                    4,
+                    cases::SP_EXIT_CASE,
+                    cases::SP_ARM_015_HANDLER,
+                    dur,
+                    self.timer_clock_secs,
+                );
             }
             0x16 => {
                 self.log.push(ActionEvent::Recorded {
@@ -1072,7 +1131,14 @@ impl EventRuntime {
                     note:
                         "过渡布防体：隐藏 +0x2b8/+0x290 双对象（形状级）；同式布防 0x1a（E-0270③）",
                 });
-                self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_016_HANDLER);
+                let dur = self.timer_media_duration(4, cases::SP_EXIT_CASE);
+                self.arm_case_timer(
+                    4,
+                    cases::SP_EXIT_CASE,
+                    cases::SP_ARM_016_HANDLER,
+                    dur,
+                    self.timer_clock_secs,
+                );
             }
             cases::SP_EXIT_CASE => {
                 let from = self.mgr.current;
@@ -1122,52 +1188,121 @@ impl EventRuntime {
         }
     }
 
-    /// CEventTimer 布防原语（E-0270②：FUN_6f7c0480(delay,tag,obj,param4)——
-    /// `0.0<delay` 建柄存 +0x14；+8=obj、+0x18=tag。**同 (屏,tag) 重布防=
-    /// FUN_6f7c0420 拆旧柄替换**。delay 数值=FUN_6f2e9660 媒体时长运行期值
-    /// 未证——不建模墙钟，到期= [`EventRuntime::pump_case_timers`] 显式承载。
-    pub fn arm_case_timer(&mut self, screen: u8, tag: u32, site_va: u32) {
-        let timer = CaseTimer { screen, tag };
-        if let Some(slot) = self
-            .case_timers
-            .iter_mut()
-            .find(|t| t.screen == screen && t.tag == tag)
-        {
-            *slot = timer; // 拆旧重布（FUN_6f7c0420 形）
-        } else {
-            self.case_timers.push(timer);
-        }
-        self.log.push(ActionEvent::TimerArmed {
-            screen,
-            tag,
-            site_va,
-        });
+    /// 显式推进/同步定时器墙钟时刻（秒）。
+    pub fn set_timer_clock(&mut self, now_secs: f64) {
+        self.timer_clock_secs = now_secs;
     }
 
-    /// 定时器泵（E-0170：主泵 FUN_6f0603b0 出锁直调 obj 槽3
-    /// CKeyEvent{+8=tag}——tag 即 case 号）。**只发上一 pump 前已布防的
-    /// 定时器**：本 pump 内新布防（如 SP 入场编排）顺延下一泵——入场→
-    /// 点击→到期的批序承载。
-    pub fn pump_case_timers(&mut self) {
-        let firing: Vec<CaseTimer> = self.case_timers.drain(..).collect();
-        for t in firing {
+    /// 登记 `(screen, tag)` 的层媒体时长（秒，源自 `SequenceQueue::submit` 真实返回）。
+    pub fn set_timer_media_duration(&mut self, screen: u8, tag: u32, duration_secs: f32) {
+        self.timer_media_durations
+            .insert((screen, tag), duration_secs);
+    }
+
+    /// 读取 `(screen, tag)` 已登记的层媒体时长（缺席返回 `0.0`——如实落媒体缺席停摆臂）。
+    pub fn timer_media_duration(&self, screen: u8, tag: u32) -> f32 {
+        self.timer_media_durations
+            .get(&(screen, tag))
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// CEventTimer 布防原语（E-0270②⑤：`FUN_6f7c0480(delay, tag, obj, 0)`——
+    /// 先经 `FUN_6f7c0420` 拆同 `(screen, tag)` 旧柄；`0.0 < delay` 时建柄写
+    /// `+0x10 = delay`、`deadline = now_secs + f64::from(delay)` 并返回 `true`；
+    /// `delay <= 0.0`（含 `0.0` 媒体缺席、负值、`NaN`）时仅拆旧柄、不建新柄，记
+    /// [`ActionEvent::TimerMediaAbsent`] 并返回 `false`）。
+    pub fn arm_case_timer(
+        &mut self,
+        screen: u8,
+        tag: u32,
+        site_va: u32,
+        delay_secs: f32,
+        now_secs: f64,
+    ) -> bool {
+        // FUN_6f7c0420：无论新 delay 是否为正，先拆同 (screen, tag) 旧柄。
+        self.case_timers
+            .retain(|t| !(t.screen == screen && t.tag == tag));
+        if delay_secs > 0.0 {
+            let deadline = now_secs + f64::from(delay_secs);
+            self.case_timers.push(CaseTimer {
+                screen,
+                tag,
+                armed_duration: delay_secs,
+                deadline,
+            });
+            self.log.push(ActionEvent::TimerArmed {
+                screen,
+                tag,
+                site_va,
+                armed_duration: delay_secs,
+                deadline,
+            });
+            true
+        } else {
+            self.log.push(ActionEvent::TimerMediaAbsent {
+                screen,
+                tag,
+                site_va,
+                delay_secs,
+            });
+            false
+        }
+    }
+
+    /// `0x13` 族布防站（E-0270 事实⑤ / E-0286 增补四 `FUN_6f2ee7a0` 延迟路）：
+    /// 显式计算 `delay = media_duration_secs + TIMER_TAG_013_EXTRA_SECS`（`+ 0.2s`）后
+    /// 转调 [`Self::arm_case_timer`]。
+    pub fn arm_case_timer_013(
+        &mut self,
+        screen: u8,
+        site_va: u32,
+        media_duration_secs: f32,
+        now_secs: f64,
+    ) -> bool {
+        let delay_secs = media_duration_secs + TIMER_TAG_013_EXTRA_SECS;
+        self.arm_case_timer(screen, 0x13, site_va, delay_secs, now_secs)
+    }
+
+    /// 墙钟定时器泵（E-0170×E-0270⑤：主泵 `FUN_6f0603b0` 仅弹出并派发
+    /// `deadline <= now_secs` 的条目，未到期保留；多条到期按 `deadline` 升序稳定派发，
+    /// 回调内新布防以 `now_secs` 计算 `deadline` 且不抢跑本泵）。返回本泵派发数。
+    pub fn pump_case_timers(&mut self, now_secs: f64) -> usize {
+        self.timer_clock_secs = now_secs;
+        let mut due = Vec::new();
+        let mut pending = Vec::with_capacity(self.case_timers.len());
+        for t in self.case_timers.drain(..) {
+            if t.deadline <= now_secs {
+                due.push(t);
+            } else {
+                pending.push(t);
+            }
+        }
+        self.case_timers = pending;
+        due.sort_by(|a, b| a.deadline.total_cmp(&b.deadline));
+        let count = due.len();
+        for t in due {
             self.log.push(ActionEvent::TimerExpired {
                 screen: t.screen,
                 tag: t.tag,
             });
             self.dispatch_case(t.screen, t.tag, 0);
         }
+        count
     }
 
-    /// SP 入场编排直达布防（E-0270③/④：入场链 槽30 case5 门控→…→过渡
-    /// 布防体 arm tag 0x1a）。**0x15/0x16 分发触发序=运行期未证（E-0270
-    /// 未决①——入场连锁 0x14-0x16 触发序/点击后是否重布防）**：本面以
-    /// case0x16 布防体（FUN_6f2c8d60——隐藏 +0x2b8/+0x290 双对象后同式
-    /// 布防 0x1a）为入场直达承载，中间连锁不建模（结构化注记不猜）。
-    /// 入场 intro 链（arm tag 0x12→case0x12 显示主面板）=媒体回调带
-    /// （E-0270 未决②回投执行侧），不在此面。
-    pub fn arm_single_player_entry(&mut self) {
-        self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_016_HANDLER);
+    /// SP 入场编排直达布防（E-0270③④⑤：入场链 槽30 case5 门控→…→过渡
+    /// 布防体 arm tag 0x1a，接真实媒体时长 `delay_secs` 与当前墙钟 `now_secs`）。
+    /// **0x15/0x16 分发触发序=运行期未证（E-0270 未决①）**：本面以 case0x16 布防体
+    /// （`FUN_6f2c8d60`）为入场直达承载；`delay_secs <= 0.0` 如实走媒体缺席停摆臂。
+    pub fn arm_single_player_entry(&mut self, delay_secs: f32, now_secs: f64) -> bool {
+        self.arm_case_timer(
+            4,
+            cases::SP_EXIT_CASE,
+            cases::SP_ARM_016_HANDLER,
+            delay_secs,
+            now_secs,
+        )
     }
 
     /// 偏好缓存写+应用分发（FUN_6f025a70 写形 + FUN_6f023310 逐 id 分发形状；
