@@ -19,8 +19,9 @@
 //!    →0x20000、路径字节 +0x8b bit0→0x80000）。
 //! 2. [`step_body`]（`FUN_6f11c320`）：到点判定 [`arrive_check`] 返 1→
 //!    `spd=0`、`[P+0xd8]&=~0x10000`、清路径；`in_radius`→
-//!    [`integrate_turn`]（gate=1）＋清路径；否则取瞄点（路径层输出——未还原
-//!    前＝下单目标，C23 接口）→[`turn_diff`]→[`integrate_turn`]。
+//!    [`integrate_turn`]（gate=1）＋清路径；否则取瞄点（C24 接口：
+//!    [`step_record_with_aim`] 接受路径层瞄点覆写，[`step_record`] 回退下单目标）
+//!    →[`turn_diff`]→[`integrate_turn`]。
 //! 3. [`arrive_check`]（`FUN_6f11b060`）：`d=aim−pos`、`dist`、
 //!    `diff=fold(角度(d)−hdg)`、2e-7 冲零；`in_radius=[P+0xda]bit0 ∨
 //!    radius≥dist`；返 `|diff|≤[0x6fb593cc]`（盘面 0.2——**增补六契约文字
@@ -46,9 +47,10 @@
 //! - 簇旗 `K+0x6c≠0`（半径暂置 0.49）与 `K+0x80 bit9`（转向暂置 `K+0x74`＋
 //!   `FUN_6f11d7b0`）两支、`K+0x80 bit11` 群组限速支、多成员簇各体（散布／
 //!   质心／群组速度）未转录，不建模。
-//! - 路径层（C23）：瞄点恒＝下单目标、未受阻（`gate=0`）；
+//! - 路径层记账（C24 瞄点来源接口已经 [`step_record_with_aim`] 开放；默认
+//!   [`step_record`] 仍回退下单目标、未受阻 `gate=0`）：
 //!   `FUN_6f114590`／`FUN_6f115320`／`FUN_6f115330`／`FUN_6f1152d0` 的路径
-//!   记账不在本模块。
+//!   记账与 `FUN_6f112230` 阻塞返码不在本模块。
 
 use crate::script_runtime::jass_math::{soft_cos, soft_sin};
 

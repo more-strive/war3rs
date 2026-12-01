@@ -931,6 +931,11 @@ impl WaypointPath {
     }
 
     /// 由 A\* 父链构造 A/B 航点数组（镜像 `FUN_6f0f4520` 格心 `+0.5` 与首末精确点替换）。
+    ///
+    /// 预算耗尽回退注记：`FUN_6f0f4860` (`0x6f0f4902..0x6f0f4930`) 在最佳节点
+    /// `[pf+0x9c] != start` 时以最佳节点格心作终点对 `best_node` 调 `FUN_6f0f4520`
+    /// 沿父链压入多点（增补六 事实AI 简述「取最佳节点格心再压入」对应此调用形）；
+    /// 该回退支尚无 `uc_emu32` 真字节验收向量（登记为未决项）。
     pub fn from_astar_chain(
         result: &AStarSearchResult,
         start_prov: [f32; 2],
@@ -1005,6 +1010,10 @@ impl WaypointPath {
     }
 
     /// 按当前位置推进航点下标（靠近中间航点时向 `index = 0` 切换下一航点），返回当前瞄点。
+    ///
+    /// **工程承载（非引擎值）**：引擎航点推进判定体 `FUN_6f112230`→`FUN_6f1123b0`→
+    /// `FUN_6f1137c0`/`FUN_6f112890` 汇编在库但尚未立成契约与向量；本方法以调用方
+    /// 显式给定的 `reach_radius` 做欧氏距离切换仅作 C24 接口的工程承载，已登记未决。
     pub fn advance_for_position(
         &mut self,
         pos_prov: [f32; 2],

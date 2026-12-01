@@ -3,7 +3,7 @@
 //!
 //! 引擎单位行走＝路径带（CLrPath 族）每帧步进，**全程不经发射分派、零再
 //! 施加**（增补六事实 AF／AK）。本运行时把 [`super::motion_walk_step`] 的步进
-//! 原语按引擎帧序接起来（单成员簇；路径层＝C23 阻塞接口）：
+//! 原语按引擎帧序接起来（单成员簇；C24 瞄点来源接口已接 [`super::motion_pathfind`]）：
 //!
 //! ```text
 //! 时钟 walker FUN_6f036fb0(head,&dt)        → WalkClock::advance
@@ -20,9 +20,12 @@
 //! - 全部在 **provider 域**（世界÷32，原点＝地图矩形左下角 `[Agile+0x6c/0x70]`；
 //!   换算＝增补五 C12 在库原语）。挂接位＝放置位过地图域钳制（C11／C22）。
 //! - 单位身份＝调用方域（u32 键；入口＝落世界实体锚 `EntityId::get()`）。
-//! - **瞄点恒＝下单目标**：路径层（航点数组／前视缓冲／周期重算／A\*）未还原
-//!   （C23），`FUN_6f112230` 恒视为「返 0＝未受阻」。多成员簇（散布／质心／
-//!   群组限速）不建模——每单一个单成员簇。
+//! - **瞄点来源（C24 接口）**：未装路径网格（默认 `None`）时沿用「下单目标」回退
+//!   （`FUN_6f112230` 视为返 0＝未受阻，与 R40 逐位一致）；经 [`UnitWalkRuntime::set_path_grid`]
+//!   装有 [`PathGrid`] 时，`issue_move` 跑 A\* 产 A/B 航点数组并在逐帧中按航点切换瞄点。
+//!   **工程承载**：中间航点切换阈值 `min(radius, 0.5)` 为工程承载而非引擎常数（引擎推进体
+//!   `FUN_6f112230`/`1123b0`/`1137c0`/`112890` 尚未立契约与向量，已登记未决）。多成员簇
+//!   （散布／质心／群组限速）不建模——每单一个单成员簇。
 //! - **半径**：保持 provider 现值（CPoPosCl 复位缺省 0.8；`FUN_6f03d3e0` 的
 //!   `max(0.49, a2+32·类(P_u)+32·类(P_g))` 推导依赖 `a2` 实参族与 `[P+0x90]`
 //!   通行分类，未接——调用方有据时经 [`UnitWalkRuntime::set_radius`] 给值）。
@@ -429,7 +432,8 @@ impl UnitWalkRuntime {
             cl.rec.flags &= !REC_FLAG_VARIANT;
             let aim_override = if let Some(ref mut wp) = cl.waypoints {
                 let pos = u.provider.position_at(now);
-                // 中间航点切换：落入半格内（min(radius, 0.5)）推进到下一航点，保持贴格绕障
+                // 工程承载（非引擎常数）：引擎航点推进体 FUN_6f112230/1123b0/1137c0/112890
+                // 尚未立契约，此处用 min(radius, 0.5) 驱动中间航点切换（登记为未决项）。
                 let reach = if u.provider.radius < 0.5 {
                     u.provider.radius
                 } else {
