@@ -1,0 +1,49 @@
+# E-0308 英雄系统（Hero）uc_emu32 真字节执行台验收向量摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+uc_emu32 selftest: PASS
+
+## V1. Q1 英雄判定、幻象门、FindAbility('AHer') 与 CAbilityHero 构造器真字节
+  IsHeroUnitId(0x48616d67 'Hamg') = 1
+  IsHeroUnitId(0x41616161 'Aaaa') = 1
+  IsHeroUnitId(0x5a7a7a7a 'Zzzz') = 1
+  IsHeroUnitId(0x68666f6f 'hfoo') = 0
+  IsHeroUnitId(0x40666f6f '@foo') = 0
+  IsHeroUnitId(0x5b666f6f '[foo') = 0
+  IsHeroUnitId(0x00000000 '0000') = 0
+  IsHeroUnitId(0x41000000 'A000') = 1
+  IsHeroUnitId(0x5affffff 'Zfff') = 1
+  IsHeroUnitId(0x61000000 'a000') = 0
+  FindAbility(u, 'AHer') = 0x10000ca0 == [u+0x1f0]; IsUnitIllusion=(0,1); GetHeroLevel(ill)=0, GetHeroLevel(real)=1
+
+## V2. Q2 XP 阈值表真字节生成 (MiscInit_XPTables @ 0x6f02adb0)
+  MaxHeroLevel=10, NeedHeroXP[0..9]   = [200, 500, 900, 1400, 2000, 2700, 3500, 4400, 5400, 5400]
+  GrantHeroXP[0..9]                 = [100, 120, 160, 220, 300, 400, 500, 600, 700, 800]
+  HeroFactorXP[0..9]                = [0.8, 0.7, 0.6, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] (raw=['0x3f4ccccd', '0x3f333334', '0x3f19999a', '0x3f000000', '0x00000000'])
+  MaxUnitLevel=20, GrantNormalXP[0..19]= [25, 40, 60, 85, 115, 150, 190, 235, 285, 340, 400, 465, 535, 610, 690, 775, 865, 960, 1060, 1165]
+  AHer_GetLevelNeedXP(k=-1..12)     = [(-1, 200), (0, 200), (1, 200), (2, 500), (3, 900), (4, 1400), (5, 2000), (6, 2700), (7, 3500), (8, 4400), (9, 5400), (10, 5400), (11, 5400), (12, 5400)]
+  Custom formula (A=1.25,B=75.5,C=10,base=150,max=8): [150, 424, 842, 1440, 2263, 3367, 4823, 4823] == model
+
+## V3. Q2 经验增减、升级、挂起、野怪衰减、SetHeroXP/Level 与降级真字节
+  AddHeroXP 1->10 (+5000 clamp): [(100, 1, 100, 1, 0, 0), (100, 2, 200, 2, 1, 1), (300, 3, 500, 3, 1, 1), (400, 4, 900, 4, 1, 1), (500, 5, 1400, 5, 1, 1), (600, 6, 2000, 6, 1, 1), (700, 7, 2700, 7, 1, 1), (800, 8, 3500, 8, 1, 1), (900, 9, 4400, 9, 1, 1), (1000, 10, 5400, 10, 1, 1), (5000, 10, 5400, 10, 0, 0)]
+  SuspendXP: lv=1,xp=0; SetHeroLevel(1) quirk: lv=2,xp=200; SetHeroLevel(5): lv=5,xp=1400; SetHeroXP(100)=1400, SetHeroXP(2100)=(6,2100)
+  Combat XP (raw=1000, handicapXP=0.8, creepFactor=1): lv=3, xp=573 (800 -> Lv1:250@0.8 -> Lv2:428.57@0.7 -> Lv3:121.43*0.6=+72.86 -> round=573)
+  StripHeroLevel: 6->5(AHmt removed,xp=1400) -> 4(AHbz 3->2,xp=900) -> 3(highest AHbz 2->1,xp=500) -> strip5(lv=1,xp=0) -> Lv1 strip=0
+
+## V4. Q3 三围读写与 8 项衍生属性真字节对拍
+  Hamg(prim=2, bonus=+6/+3/+4): Lv1: S=20(14) A=20(17) I=23(19) | atk=+23 hp(1.0/0.7)=+500/+350.00(0x43aeffff) hpr=+1.00(0x3f800000) def=+4.00(0x40800000) asp=+0.40 mp=+345 mpr=+1.15 ; Lv10: S=36(30) A=29(26) I=51(47) | atk=+51 hp(1.0/0.7)=+900/+630.00(0x441d7fff) hpr=+1.80(0x3fe66666) def=+6.70(0x40d66666) asp=+0.58 mp=+765 mpr=+2.55
+  Hpal(prim=1, bonus=+6/+3/+4): Lv1: S=28(22) A=16(13) I=21(17) | atk=+28 hp(1.0/0.7)=+700/+490.00(0x43f4ffff) hpr=+1.40(0x3fb33333) def=+2.80(0x40333334) asp=+0.32 mp=+315 mpr=+1.05 ; Lv10: S=52(46) A=29(26) I=37(33) | atk=+52 hp(1.0/0.7)=+1300/+910.00(0x44637fff) hpr=+2.60(0x40266666) def=+6.70(0x40d66666) asp=+0.58 mp=+555 mpr=+1.85
+  Obla(prim=3, bonus=+6/+3/+4): Lv1: S=24(18) A=27(24) I=20(16) | atk=+27 hp(1.0/0.7)=+600/+420.00(0x43d1ffff) hpr=+1.20(0x3f999999) def=+6.10(0x40c33332) asp=+0.54 mp=+300 mpr=+1.00 ; Lv10: S=42(36) A=42(39) I=40(36) | atk=+42 hp(1.0/0.7)=+1050/+735.00(0x4437bfff) hpr=+2.10(0x40066666) def=+10.60(0x4129999a) asp=+0.84 mp=+600 mpr=+2.00
+  ModifyMaxLife(0x6f633000): 300/600 --(+100,m1)--> (350.0, 700.0) --(+100,m2)--> (450.0, 800.0) --(-500,m2)--> (1.0, 300.0)
+  ModifyMaxMana(0x6f652fa0): 100/200 --(+100,m1)--> (150.0, 300.0) --(+100,m2)--> (250.0, 400.0)
+  SetHeroStr(30)/Agi(25)/Int(22) with bonus (+6/+3/+4): S=(30,36) A=(25,28) I=(22,26)
+
+## V5. Q4 技能学习门槛、扣点、事件与 'AUfa'->'AUfu' 别名真字节
+  AHer_GetSkillReqHeroLevel (slot,curLv)->reqHeroLv: [(0, 0, 1), (0, 1, 3), (0, 2, 5), (2, 0, 1), (2, 1, 4), (2, 2, 7), (3, 0, 6)]
+  SelectHeroSkill: AUdd@Lv1 blocked(sp=1); alias 'AUfa'->'AUfu' learned(sp=0,ev=True); sp=0 err0; Lv3 upgrade AUfu->Lv2(sp=1); unknown 'AHbz' err1
+
+## V6. Q5 ReviveHero 门控/序与 Player_GetHeroList 排名打分真字节
+  ReviveHero gates: alive=0, queued=0, food_over=0, ok=1, rev_slot_cleared=True
+  ReviveHero trace: EVENT_HERO_REVIVE_START(0x8022c/0x80251) -> PLACE_VT180(x=512.0,y=-256.0,findNearest=1) -> REVIVE_FINALIZE(slot=0,life=650.0,mana=100.0,flags=0x502,a5=1) -> REVIVE_EYECANDY -> EVENT_HERO_REVIVE_FINISH(0x8022e/0x80253)
+  Player_GetHeroList(0x6f23de30) order (agent_id): [20, 30, 50] (scores: 3006063@id20 > 3006063@id30 > 3006061@id50)
+
+## 自检汇总: PASS=62/62 FAIL=0

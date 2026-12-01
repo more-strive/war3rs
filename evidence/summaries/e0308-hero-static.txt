@@ -1,0 +1,179 @@
+# E-0308 英雄系统（Hero）静态全链取证摘要（零桥 capstone + 四档 MPQ 解析）
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Coverage order : War3Patch.mpq(8) > War3xLocal.mpq(3) > War3x.mpq(1) > war3.mpq(0)
+
+## 1. 21 名非 AI 英雄 native 入口与核心派发链
+  AddHeroXP                    (Hunit;IB)V          entry=0x6f1d9da0 gate=unit_hero_gate lv1=0x6f662f00 lv2=0x6f50a9d0 (42 ins)
+  GetHeroXP                    (Hunit;)I            entry=0x6f1e2a30 gate=unit_hero_gate lv1=0x6f669d10 lv2=- (34 ins)
+  SetHeroXP                    (Hunit;IB)V          entry=0x6f1f58f0 gate=unit_hero_gate lv1=0x6f662f00 lv2=0x6f50a9d0 (47 ins)
+  SuspendHeroXP                (Hunit;B)V           entry=0x6f1f8810 gate=unit_hero_gate lv1=0x6f67dc20 lv2=- (32 ins)
+  GetHeroLevel                 (Hunit;)I            entry=0x6f1e2870 gate=unit_hero_gate lv1=0x6f667a20 lv2=- (34 ins)
+  SetHeroLevel                 (Hunit;IB)V          entry=0x6f1f57e0 gate=unit_hero_gate lv1=0x6f662f00 lv2=0x6f50a9d0 (61 ins)
+  UnitStripHeroLevel           (Hunit;I)B           entry=0x6f1fb370 gate=unit_hero_gate lv1=0x6f67d260 lv2=0x6f50df50 (36 ins)
+  GetHeroStr                   (Hunit;B)I           entry=0x6f1e29d0 gate=unit_hero_gate lv1=0x6f668ff0 lv2=- (36 ins)
+  GetHeroAgi                   (Hunit;B)I           entry=0x6f1e27b0 gate=unit_hero_gate lv1=0x6f666a70 lv2=- (36 ins)
+  GetHeroInt                   (Hunit;B)I           entry=0x6f1e2810 gate=unit_hero_gate lv1=0x6f6677f0 lv2=- (36 ins)
+  SetHeroStr                   (Hunit;IB)V          entry=0x6f1f5890 gate=unit_hero_gate lv1=0x6f67c090 lv2=0x6f50a080 (33 ins)
+  SetHeroAgi                   (Hunit;IB)V          entry=0x6f1f5720 gate=unit_hero_gate lv1=0x6f67a7c0 lv2=0x6f509f90 (33 ins)
+  SetHeroInt                   (Hunit;IB)V          entry=0x6f1f5780 gate=unit_hero_gate lv1=0x6f67b130 lv2=0x6f50a010 (33 ins)
+  GetHeroSkillPoints           (Hunit;)I            entry=0x6f1e2970 gate=unit_hero_gate lv1=0x6f668fa0 lv2=- (34 ins)
+  SelectHeroSkill              (Hunit;I)V           entry=0x6f1f3cb0 gate=unit_hero_gate lv1=0x6f66ee80 lv2=0x6f50bd70 (32 ins)
+  GetHeroProperName            (Hunit;)S            entry=0x6f1e28d0 gate=unit_hero_gate lv1=0x6f668dd0 lv2=0x6f50b550 (52 ins)
+  IsHeroUnitId                 (I)B                 entry=0x6f1e7b50 gate=pure_bitop     lv1=- lv2=- (11 ins)
+  ReviveHero                   (Hunit;RRB)B         entry=0x6f1f3300 gate=unit_hero_gate lv1=0x6f678380 lv2=- (47 ins)
+  ReviveHeroLoc                (Hunit;Hlocation;B)B entry=0x6f1f3380 gate=loc_wrapper    lv1=0x6f1f3300 lv2=0x6f678380 (26 ins)
+  CachePlayerHeroData          (Hplayer;)V          entry=0x6f1da970 gate=player_gate    lv1=0x6f23e390 lv2=0x6f23e570 (17 ins)
+  SetReservedLocalHeroButtons  (I)V                 entry=0x6f1f65c0 gate=ui_gate        lv1=0x6f3b3020 lv2=0x6f3a9780 (10 ins)
+
+## 2. Q1 英雄对象判定、RTTI 与 CAbilityHero (0x144B) 数据布局
+  IsUnitIllusion @ 0x6f1e88c0 : ([CUnit+0x5c] >> 30) & 1 (bit30=0x40000000)
+  FindAbility    @ 0x6f46f440 : 0x41486572 ('AHer') -> [CUnit+0x1f0] (注: E-0257 L572/L627 拼写 'AHre' 为笔误候选)
+  CAbilityHero   RTTI         : TD=0x6fb9b7d4 (.?AVCAbilityHero@@), COL=0x6faa1a6c, vtable=0x6f9e8270 (190 slots), sizeof=0x144 (324B)
+  ctor / alloc / setup        : ctor=0x6f5097d0, alloc=0x6f50ae10/0x6f50af00, pool=0x6fbe90cc, setup=0x6f50b930, save=0x6f50c950, load=0x6f50be90
+  Primary enum (0x6f64f61b)   : 1=STR (default), 2=INT ('I'/'i'), 3=AGI ('A'/'a'); GetPrimaryAttr(0x6f50b4c0): 1->STR, 2->INT, else->AGI
+  CAbilityHero 字段表 (构造器 0x6f5097d0 + Save/Load 0x6f50c950/0x6f50be90 + Setup 0x6f50b930 三通道互证):
+    +0x020  u32              CAbility flags (bit7=0x80 初始化完置位/控制 Int 回蓝; bit8=0x100/bit9=0x200 存档兼容修复位)
+    +0x030  CUnit*           owner CUnit 缓存指针 (为空时经 FUN_6f038ae0 解析)
+    +0x034  fourCC           能力对象 typeId ('AHer'=0x41486572)
+    +0x06c  AGILE_Int(16B)   level_0based (vtable=0x6f96fd88; GetHeroLevel 返 AGILE_Get(&+0x6c) + 1)
+    +0x07c  AGILE_Int(16B)   int_base_plus_bonus (vtable=0x6f96fd88; Int 基础+绿字不含成长)
+    +0x08c  i32              hero_xp (当前累计经验值; GetHeroXP 直读)
+    +0x090  i32              skill_points (未分配技能点; GetHeroSkillPoints 直读; Setup 初值=min(1, 可学总等级))
+    +0x094  i32              str_base_plus_bonus (Str 基础+绿字不含成长; ModifyStr 直接加减)
+    +0x098  AGILE_SF(8B)     applied_primary_atk (+0x9c 为已应用主属性攻击加成的 softfloat 缓存)
+    +0x0a0  AGILE_SF(8B)     applied_str_maxhp (+0xa4 为已应用 Str 最大生命加成缓存)
+    +0x0a8  i32              agi_base_plus_bonus (Agi 基础+绿字不含成长; ModifyAgi 直接加减)
+    +0x0ac  AGILE_SF(8B)     applied_agi_armor (+0xb0 为已应用 Agi 护甲加成缓存)
+    +0x0b4  AGILE_SF(8B)     applied_agi_movespd (+0xb8 为已应用 Agi 移速加成缓存)
+    +0x0bc  AGILE_SF(8B)     applied_agi_atkspd (+0xc0 为已应用 Agi 攻速加成缓存)
+    +0x0c4  AGILE_SF(8B)     applied_int_maxmana (+0xc8 为已应用 Int 最大法力加成缓存)
+    +0x0cc  i32              primary_attr (1=STR, 2=INT, 3=AGI; ctor 置 0)
+    +0x0d0  AGILE_SF(8B)     str_per_level (+0xd4 存 UnitBalance.STRplus softfloat)
+    +0x0d8  AGILE_SF(8B)     int_per_level (+0xdc 存 UnitBalance.INTplus softfloat)
+    +0x0e0  AGILE_SF(8B)     agi_per_level (+0xe4 存 UnitBalance.AGIplus softfloat)
+    +0x0e8  u16+u16          proper_name_idx(+0xe8) + proper_name_suffix(+0xea: >1 时拼 ' %d'; GetProperName@0x6f50b550)
+    +0x0ec  i32              suspend_xp (非 0 时 AddHeroXP 立即早退; SuspendHeroXP 直写)
+    +0x0f0  u32 + [5]fourCC  hero_abil_count(=5) + hero_abil_ids[0..4] (+0xf4..+0x104)
+    +0x108  u32 + [5]u32     hero_abil_maxlv_count(=5) + hero_abil_max_levels[0..4] (+0x10c..+0x11c, 取自 AbilityDef+0x3c)
+    +0x120  u32 + [5]u32     hero_abil_reqlv_count(=5) + hero_abil_req_levels[0..4] (+0x124..+0x134, 取自 AbilityDef+0x40)
+    +0x138  u32              player_hero_ordinal (来自 ++[player+0x334], 英雄训练/转移序号)
+    +0x13c  ptr              str_hpregen_modifier_ptr (FUN_6f4007b0 返回的回血修饰器智能指针)
+    +0x140  ptr              int_manaregen_modifier_ptr (FUN_6f404e60 返回的回蓝修饰器智能指针)
+
+## 3. 关键全局表、常量与 8 枚直接触发的英雄事件键
+  Misc 5 档装载表 (0x6fb592f8..0x6fb59308): Units\MiscData.txt | UI\MiscData.txt | UI\MiscUI.txt | UI\SoundInfo\MiscData.txt | Units\MiscGame.txt
+  TWN1..TWN9 多英雄主城经验表 (0x6fb69d68): TWN1,TWN2,TWN3,TWN4,TWN5,TWN6,TWN7,TWN8,TWN9
+  CRT 软浮点常数: [0x6fbb81d4]=0.0f, [0x6fbb81d8]=1.0f, [0x6fbb8248]=100.0f
+  .data 常数: [0x6fb59398]=0x3a83126f(0.001), [0x6fb5939c]=0x3c23d70a(0.01), [0x6fb593ec]=0x3f000000(0.5), [0x6fb59468]=0x3456bf95(2e-7)
+  EVENT_PLAYER_HERO_LEVEL            enum=41 key=0x80229 emitter=0x6f242230
+  EVENT_UNIT_HERO_LEVEL              enum=78 key=0x8024e emitter=0x6f65cb00
+  EVENT_PLAYER_HERO_SKILL            enum=42 key=0x8022a emitter=0x6f242730
+  EVENT_UNIT_HERO_SKILL              enum=79 key=0x8024f emitter=0x6f65d040
+  EVENT_PLAYER_HERO_REVIVE_START     enum=44 key=0x8022c emitter=0x6f242630
+  EVENT_UNIT_HERO_REVIVE_START       enum=81 key=0x80251 emitter=0x6f65cf30
+  EVENT_PLAYER_HERO_REVIVE_FINISH    enum=46 key=0x8022e emitter=0x6f242530
+  EVENT_UNIT_HERO_REVIVE_FINISH      enum=83 key=0x80253 emitter=0x6f65ce20
+
+## 4. 本地四档 MPQ 生效资源身份与关键英雄配置
+  Units\MiscGame.txt         win=War3Patch.mpq  size=   6145B sha256=2228cf869991d6ec5133e6115c3457903c2f0da9f0d70acc3d2518fe91e5f5bf
+  Units\MiscData.txt         win=War3Patch.mpq  size=   2248B sha256=430bbacfba248704c26fa3c3174bc0d57e0b2719383caf0335871bb503450e68
+  Units\UnitBalance.slk      win=War3Patch.mpq  size= 616820B sha256=ab1a8cfbebcb2abe68535b170117730726249c5fafef15c13695400d4b0a3327
+  Units\UnitData.slk         win=War3Patch.mpq  size= 309954B sha256=34a0c8083f146b5d3e25d92a19a8822151d4b26dfe9c1c325a6229466d1b04d6
+  Units\UnitAbilities.slk    win=War3Patch.mpq  size=  79235B sha256=156052e0f5c7d8b69c2e299a8d975d94bffd64731b65fbac194a712a706e9410
+  Units\AbilityData.slk      win=War3Patch.mpq  size= 828693B sha256=ddc360800784f808219bbc2518b16b0f12413082aada2755cc00944adcc31cec
+  Scripts\common.j           win=War3Patch.mpq  size= 166690B sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+
+### 4.1 Units\MiscGame.txt [Misc] 英雄全部 46 项生效键值
+  MaxHeroLevel                 = 10
+  MaxUnitLevel                 = 20
+  NeedHeroXP                   = 200
+  NeedHeroXPFormulaA           = 1
+  NeedHeroXPFormulaB           = 100
+  NeedHeroXPFormulaC           = 0
+  GrantHeroXP                  = 100,120,160,220,300
+  GrantHeroXPFormulaA          = 1
+  GrantHeroXPFormulaB          = 0
+  GrantHeroXPFormulaC          = 100
+  GrantNormalXP                = 25
+  GrantNormalXPFormulaA        = 1
+  GrantNormalXPFormulaB        = 5
+  GrantNormalXPFormulaC        = 5
+  HeroFactorXP                 = 80,70,60,50,0
+  HeroExpRange                 = 1200
+  GlobalExperience             = 1
+  MaxLevelHeroesDrainExp       = 1
+  BuildingKillsGiveExp         = 0
+  SummonedKillFactor           = 0.5
+  StrAttackBonus               = 1.0
+  StrHitPointBonus             = 25
+  StrRegenBonus                = 0.05
+  IntManaBonus                 = 15
+  IntRegenBonus                = 0.05
+  AgiDefenseBonus              = 0.30
+  AgiDefenseBase               = -2
+  AgiMoveBonus                 = 0
+  AgiAttackSpeedBonus          = 0.02
+  HeroAbilityLevelSkip         = 2
+  HeroReviveLifeFactor         = 1.0
+  HeroReviveManaStart          = 1
+  HeroReviveManaFactor         = 0.0
+  HeroAwakenLifeFactor         = 0.5
+  HeroAwakenManaStart          = 0
+  HeroAwakenManaFactor         = 0.0
+  HeroMaxReviveCostGold        = 700
+  HeroMaxReviveCostLumber      = 0
+  HeroMaxReviveTime            = 150
+  ReviveBaseFactor             = .40
+  ReviveLevelFactor            = .10
+  ReviveBaseLumberFactor       = 0
+  ReviveLumberLevelFactor      = 0
+  ReviveMaxFactor              = 4.0
+  ReviveTimeFactor             = 0.65
+  ReviveMaxTimeFactor          = 2.0
+
+### 4.2 SLK 英雄统计与代表样本 (UnitBalance/UnitData/UnitAbilities/AbilityData)
+  UnitBalance 总行=836, 英雄行(首字节 A-Z)=89, Primary 分布=[('AGI', 22), ('INT', 24), ('STR', 43)]
+  Hamg: Primary=INT STR=14+1.8  AGI=17+1    INT=19+3.2  HP=100 manaN= 0 mana0=100 def= 0 spd=320 fused=5 race=human    heroAbilList=AHbz,AHab,AHwe,AHmt
+  Hpal: Primary=STR STR=22+2.7  AGI=13+1.5  INT=17+1.8  HP=100 manaN= 0 mana0=100 def= 2 spd=270 fused=5 race=human    heroAbilList=AHhb,AHds,AHre,AHad
+  Hmkg: Primary=STR STR=24+3    AGI=11+1.5  INT=15+1.5  HP=100 manaN= 0 mana0=100 def= 1 spd=270 fused=5 race=human    heroAbilList=AHtc,AHtb,AHbh,AHav
+  Hblm: Primary=INT STR=18+2    AGI=14+1    INT=19+3    HP=100 manaN= 0 mana0=100 def= 0 spd=300 fused=5 race=human    heroAbilList=AHfs,AHbn,AHdr,AHpx
+  Obla: Primary=AGI STR=18+2    AGI=24+1.75 INT=16+2.25 HP=100 manaN= 0 mana0=100 def= 0 spd=320 fused=5 race=orc      heroAbilList=AOwk,AOcr,AOmi,AOww
+  Ofar: Primary=INT STR=15+2    AGI=18+1    INT=19+3    HP=100 manaN= 0 mana0=100 def= 0 spd=320 fused=5 race=orc      heroAbilList=AOfs,AOsf,AOcl,AOeq
+  Edem: Primary=AGI STR=19+2.4  AGI=22+1.5  INT=16+2.1  HP=100 manaN= 0 mana0=100 def= 0 spd=320 fused=5 race=nightelf heroAbilList=AEmb,AEim,AEev,AEme
+  Ekee: Primary=INT STR=16+1.8  AGI=15+1.5  INT=18+2.7  HP=100 manaN= 0 mana0=100 def= 0 spd=320 fused=5 race=nightelf heroAbilList=AEer,AEfn,AEah,AEtq
+  Udea: Primary=STR STR=23+2.7  AGI=12+1.5  INT=17+1.8  HP=100 manaN= 0 mana0=100 def= 1 spd=320 fused=5 race=undead   heroAbilList=AUdc,AUdp,AUau,AUan
+  Ulic: Primary=INT STR=15+2    AGI=14+1    INT=20+3.4  HP=100 manaN= 0 mana0=100 def= 0 spd=270 fused=5 race=undead   heroAbilList=AUfn,AUfu,AUdr,AUdd
+  代表英雄技能 (AbilityData.slk):
+  AHbz: code=AHbz levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHwe: code=AHwe levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHab: code=AHab levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHmt: code=AHmt levels=1 reqLevel=6 levelSkip=0 hero=1
+  AHhb: code=AHhb levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHds: code=AHds levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHad: code=AHad levels=3 reqLevel=1 levelSkip=0 hero=1
+  AHre: code=AHre levels=1 reqLevel=6 levelSkip=0 hero=1
+  AOwk: code=AOwk levels=3 reqLevel=1 levelSkip=0 hero=1
+  AOmi: code=AOmi levels=3 reqLevel=1 levelSkip=0 hero=1
+  AOcr: code=AOcr levels=3 reqLevel=1 levelSkip=0 hero=1
+  AOww: code=AOww levels=1 reqLevel=6 levelSkip=0 hero=1
+  AUfa: code=AUfa levels=3 reqLevel=1 levelSkip=0 hero=1
+  AUfu: code=AUfu levels=3 reqLevel=1 levelSkip=0 hero=1
+  AUfn: code=AUfn levels=3 reqLevel=1 levelSkip=0 hero=1
+  AUdr: code=AUdr levels=3 reqLevel=1 levelSkip=0 hero=1
+  AUdd: code=AUdd levels=1 reqLevel=6 levelSkip=0 hero=1
+
+### 4.3 Scripts\common.j 英雄事件常量 (12 项)
+  constant playerunitevent EVENT_PLAYER_HERO_LEVEL                    = ConvertPlayerUnitEvent(41)
+  constant playerunitevent EVENT_PLAYER_HERO_SKILL                    = ConvertPlayerUnitEvent(42)
+  constant playerunitevent EVENT_PLAYER_HERO_REVIVABLE                = ConvertPlayerUnitEvent(43)
+  constant playerunitevent EVENT_PLAYER_HERO_REVIVE_START             = ConvertPlayerUnitEvent(44)
+  constant playerunitevent EVENT_PLAYER_HERO_REVIVE_CANCEL            = ConvertPlayerUnitEvent(45)
+  constant playerunitevent EVENT_PLAYER_HERO_REVIVE_FINISH            = ConvertPlayerUnitEvent(46)
+  constant unitevent EVENT_UNIT_HERO_LEVEL                            = ConvertUnitEvent(78)
+  constant unitevent EVENT_UNIT_HERO_SKILL                            = ConvertUnitEvent(79)
+  constant unitevent EVENT_UNIT_HERO_REVIVABLE                        = ConvertUnitEvent(80)
+  constant unitevent EVENT_UNIT_HERO_REVIVE_START                     = ConvertUnitEvent(81)
+  constant unitevent EVENT_UNIT_HERO_REVIVE_CANCEL                    = ConvertUnitEvent(82)
+  constant unitevent EVENT_UNIT_HERO_REVIVE_FINISH                    = ConvertUnitEvent(83)
+
+## 5. 自检结果: PASS=123/123 FAIL=0
