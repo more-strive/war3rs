@@ -60,4 +60,12 @@
 
 ## 收班节
 
-（提交、推送、回归与项目记忆见下。）
+- **提交**：`2170e0b6`（父 `e6022b2f`；11 文件 1689 insertions/6 deletions——本窗 8 份共享/检出文件全部自 HEAD blob 构造，前缀逐字节相等（脚本核过；EVIDENCE/TRACKS 为 token 替换非追加）；e0297 混合行尾原样保留（355 CR）；其余 0 CR）。提交时机在本窗工作期间 B6/W9 三笔（8873370c／26a8183e／e6022b2f）先落本地 main 之后——blob 取「当时 HEAD」，旧 token 断言 count==1 全中 ⇒ 未回退他窗内容、零交叠。
+- **推送**：`e6022b2f..2170e0b6 → origin/main`，`git ls-remote` 复核同值。
+- **盘面同步**：八份共享文件按提交后 blob 写回 CRLF 检出形（`git ls-files --eol` 复核：七份 i/lf w/crlf、e0297 i/mixed w/mixed，无新增混合）。
+- **验证**：`cargo test --workspace --test evidence_index_format` ⇒ 5 passed/0 failed exit=0——**提交后盘面复核再跑一轮**（首次跑在盘面同步前、未覆盖新索引行，已补跑绿；日志 `.local/menu-layers-wordtable-20261201/{indexfmt,indexfmt2}.txt`）。探针双跑同 sha256（`/tmp/e0306b_run1.txt` 与入库摘要同值）。全量门未跑（零行为代码）。
+- **产物留存**：`.local/menu-layers-wordtable-20261201/` 留 blob 构造件、追加段、提交消息、回归日志；反汇编 dump 与分节调试驱动（dis.py/scan.py/closure*.py/t1.py/t2.py/t_hashtable.py/storm_probe.py/run_*.py）可再生成，收尾清理。
+- **Q5 处置**：第 72 轮未决① 的产品侧消融定位**未做**（余量被执行台调试消耗）；做法在 E-0306 事实①（cmp74.py 同类、他机脚本），归下一窗余量。
+- **项目记忆**：新增 `war3rs-menu-m8-wordtable-20261201.md`；`INDEX-menu.md` 置顶指针行；`war3rs-unicorn-exec-channel` 新增 ⑬ 组（Storm 真本体并入三坑）；`war3rs-zero-bridge-probe-lessons` 无新增（钉值类已入既有条目）。
+- **未解决（原样移交）**：E-0306 未决⑤ 余屏编排；接续门与屏机制对接（FUN_6f29e8f0 宿主流程）；E-0304 v7 ⑰–⑳；运行期读点 R1–R3（须用户另批）。
+- **下一窗入口**：M9 写码窗（E-0306 增补节「消费契约（定稿）」＋事实⑭表＋摘要 D/F/G 节读数；落码面＝角层按屏序列＋正交域改述＋三处过时注记定夺）。
