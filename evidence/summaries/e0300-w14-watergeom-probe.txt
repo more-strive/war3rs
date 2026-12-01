@@ -1,0 +1,26 @@
+# E-0300 W14 水体几何／绘制主链／岸波帧动画真字节对拍摘要（增补十二／w44⑬）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. Q1 顶点色乘法 FUN_6f63e110 (a*b/255)
+[PASS] Q1_mul_color_255 :: pairs=6 mismatch=0
+
+## 2. Q2 深度色 256 项 LUT (FUN_6f71ef30) 与深度查表 (FUN_6f742f80)
+[PASS] Q2_water_depth_lut_256 :: mid=222 mismatch=0 sha256=cca9750b072c19fd
+[PASS] Q2_depth_to_color_9pts :: pts=9 mismatch=0
+
+## 3. Q2 合成块水体网格几何构建 FUN_6f718a70 真字节对拍
+[PASS] Q2_block_mesh_pos :: quads=8 verts=32
+[PASS] Q2_block_mesh_uv :: uvs=32
+[PASS] Q2_block_mesh_idx :: indices=48
+[PASS] Q2_block_mesh_col :: unique_colors=2 geom_sha256=c483824d8a4e5e04
+
+## 4. Q1 逐帧位置/UV 偏移与纹理帧选择 FUN_6f72f790
+[PASS] Q1_frame_offset_and_tex :: tex=0x33330002 cnt=32
+
+## 5. Q3 岸波开关 FUN_6f721d60 / 帧动画步进 FUN_6f715270 / FUN_6f73a830 划界
+[PASS] Q3_shore_wave_switch_8combos :: mismatch=0
+[PASS] Q3_anim_wrap_uv_and_z_bounce :: steps=5 final_tex_idx=16 mismatch=0
+[PASS] Q3_anim_pingpong_uv_and_offset7 :: steps=5 final_tex_idx=0 mismatch=0
+[PASS] Q3_6f73a830_block_light_center :: calls=[(8, 1280.0, 2304.0, 100.0)]
+
+SUMMARY: PASS=12 FAIL=0
