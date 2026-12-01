@@ -1,0 +1,43 @@
+# E-0310 非攻击技能与施法链＋订单下发 uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. Q1 CAbilityDefData (stride 0x68) 逐级读取真字节对拍
+  lv0=0: targs=0x11, cost=75, cool=10.0, rng=600.0
+  lv0=1: targs=0x33, cost=90, cool=8.5, rng=700.0
+  lv0=2: targs=0x77, cost=110, cool=7.0, rng=800.0
+  oob/neg cost=(0,0), oob_cool=0.0, null_def maxLevel=1
+
+## 2. Q1 Get/Set/Inc/DecUnitAbilityLevel & UnitMakeAbilityPermanent 真字节对拍
+  Get=(nullU:0,nullA:0,lv0:1,lv2:3), Set=(9->3,0->1,2->2), Inc=(2->3->4->4[max+1]), Dec=(2->1->1), Perm=[+0x38]:0->1->2->1
+
+## 3. Q1 Player_SetAbilAvail (0x6f229900) / Player_IsAbilAvail (0x6f2097e0)
+  default=1 -> SetAvail(0)=0 -> SetAvail(1)=1
+
+## 4. Q1/Q2 冷却启动/重置 (0.01f)/到期真字节对拍
+  StartCooldown(12.0)->bit9=1,ev=0xd01be; Reset(0.005)->skip; Reset(5.0)->cancel+resched(0.01f/0x3c23d70a,ev=0xd01be); Done->bit9=0
+
+## 5. Q2 AAsp_vt3dc_PreCheck (0x6f3ded20) 全 7 级门控真字节对拍
+  disable_3c         -> 0xdd (exp 0xdd)
+  illusion_u5c       -> 0xdd (exp 0xdd)
+  no_mana            -> 0xd1 (exp 0xd1)
+  no_mana_skipped    -> 0x00 (exp 0x00)
+  on_cooldown        -> 0xd2 (exp 0xd2)
+  cd_bit31_bypass    -> 0x00 (exp 0x00)
+  silenced_44        -> 0xb9 (exp 0xb9)
+  silence_skipped    -> 0x00 (exp 0x00)
+  player_disabled    -> 0xb8 (exp 0xb8)
+  item_no_charge     -> 0x54 (exp 0x54)
+  all_pass           -> 0x00 (exp 0x00)
+
+## 6. Q2 Spell_PhaseCheck (0x6f3e5490) 与 Spell_OnEffectCostCD (0x6f3da3c0)
+  Spell_PhaseCheck(hasMana,onCD): (0,0)->0, (0,1)->0, (1,1)->0, (1,0)->1
+  OnEffectCostCD: normal=['spend_mana:75.0','effect','start_cd:10.0'], abort=['spend_mana:50.0','effect'], zero=['effect']
+
+## 7. Q3 GetSpellAbilityId (0x6f1e4dd0) 10 事件码与 SimpleSpell 目标坐标真字节对拍
+  ev 272..276 -> 'AHbz', ev 289..293 -> 'AHhb', ev {271,277,288,294} -> 0 (14/14)
+  SimpleSpell TargetX=-512.25 ([+0xf8]), TargetY=1024.75 ([+0x100])
+
+## 8. Q4 Unit_CanIssueImm (0x6f680540) / OrderErrorOk / GetIssuedOrderId 真字节对拍
+  OrderErrorOk(0/0xdc=1,else=0); CanIssueImm(0xd0005=0,0xd0004=0/0xdd, +40=0xdd,+3c=0xb9,+44=0xb9,ok=0); GetIssuedOrderId(38..40->0xd0079,75..77->0xd007c,else->0,null->0xd0142)
+
+## 自检结果: 101/101 PASS

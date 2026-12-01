@@ -1,0 +1,118 @@
+# E-0310 非攻击技能与施法链（Spell/Ability）＋订单下发（Issue*Order）静态取证摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 1. RTTI 与核心虚表
+  全镜像 RTTI 统计: CAbility* = 493, COrder* = 7
+  CAbility                : vt=0x6f9957ec, vt+0x1c=0x6f3fccd0 -> typeId=0x6162696c ('abil')
+  CAbilitySpell           : vt=0x6f997dbc, vt+0x1c=0x6f3fd110 -> typeId=0x41417370 ('AAsp')
+  CAbilitySimpleSpell     : vt=0x6f9981b4, vt+0x1c=0x6f3fd100 -> typeId=0x4141736d ('AAsm')
+  CAbilityChannel         : vt=0x6f9b7744, vt+0x1c=0x6f4bbb00 -> typeId=0x414e636c ('ANcl')
+  COrder                  : vt=0x6fa4b030, vt+0x1c=0x6f66ac80 -> typeId=0x2b6f7264 ('+ord')
+  COrderPoint             : vt=0x6fa4b0c0, vt+0x1c=0x6f66aca0 -> typeId=0x6f72642e ('ord.')
+  COrderPoint2            : vt=0x6fa4b154, vt+0x1c=0x6f66ac90 -> typeId=0x6f722e32 ('or.2')
+  COrderTarget            : vt=0x6fa4b1e8, vt+0x1c=0x6f66acd0 -> typeId=0x6f726474 ('ordt')
+  COrderTarget2           : vt=0x6fa4b27c, vt+0x1c=0x6f66acc0 -> typeId=0x6f727432 ('ort2')
+  COrderReviveCancel      : vt=0x6fa4b3a0, vt+0x1c=0x6f66acb0 -> typeId=0x2b6f7263 ('+orc')
+  COrderTrainCancel       : vt=0x6fa4b310, vt+0x1c=0x6f66ace0 -> typeId=0x2b6f7463 ('+otc')
+
+## 2. Q1 技能挂载、等级、永久位、玩家禁用门与冷却重置
+  UnitAddAbility               @ 0x6f1fa510: insns=49, pins=(0x6f46f440, 0x6f454eb0)
+  UnitRemoveAbility            @ 0x6f1fb0b0: insns=30, pins=(0x6f46f440, 0x6f471160)
+  GetUnitAbilityLevel          @ 0x6f1e5ef0: insns=38, pins=(0x6f46f440, [eax + 0x50])
+  SetUnitAbilityLevel          @ 0x6f1f7140: insns=76, pins=(0x6f3f86c0, [eax + 0x2e4])
+  IncUnitAbilityLevel          @ 0x6f1e7340: insns=53, pins=(0x6f3f86c0, [eax + 0x2e4])
+  DecUnitAbilityLevel          @ 0x6f1df1b0: insns=44, pins=([esi + 0x50], [eax + 0x2e8])
+  UnitMakeAbilityPermanent     @ 0x6f1fafa0: insns=28, pins=(0x6f46f440, [eax + 0x38])
+  SetPlayerAbilityAvailable    @ 0x6f1f6000: insns=15, pins=(0x6f24c9d0, 0x6f3599f0)
+  UnitResetCooldown            @ 0x6f1fb270: insns=11, pins=(0x6f1d1550, 0x6f471690)
+  AbilityId                    @ 0x6f1d9b60: insns=15, pins=(0x6f1c25d0, -1)
+  AbilityId2String             @ 0x6f1d9b30: insns=15, pins=(0x6f1c2640, 0x6f1da520)
+  UnitResetCooldown -> 0x6f471690 -> Abil_ResetCooldown(0x6f3da2a0): flag 0x200, timer [+0xd0], eps=0x3c23d70a (0.009999999776482582f), ev=0xd01be
+
+## 3. Q1 CAbilityDefData (stride 0x68) 逐级字段读取器与 SLK 映射
+  targs     : getter=0x6f3fa750, level_rec+0x00
+  Cast      : getter=0x6f3f6dd0, level_rec+0x04
+  Dur       : getter=0x6f3f78b0, level_rec+0x08
+  HeroDur   : getter=0x6f3f7e30, level_rec+0x0c
+  Cost      : getter=0x6f3f7380, level_rec+0x10
+  Cool      : getter=0x6f3f6fd0, level_rec+0x14
+  Area      : getter=0x6f3f6920, level_rec+0x18
+  Rng       : getter=0x6f3fa330, level_rec+0x1c
+  DataA     : getter=0x6f3f7410, level_rec+0x20
+  DataB     : getter=0x6f3f7470, level_rec+0x24
+  DataC     : getter=0x6f3f74d0, level_rec+0x28
+  DataD     : getter=0x6f3f7530, level_rec+0x2c
+  DataE     : getter=0x6f3f7590, level_rec+0x30
+  DataF     : getter=0x6f3f75f0, level_rec+0x34
+  DataG     : getter=0x6f3f7650, level_rec+0x38
+  DataH     : getter=0x6f3f76b0, level_rec+0x3c
+  DataI     : getter=0x6f3f7710, level_rec+0x40
+  UnitID    : getter=0x6f3fad70, level_rec+0x44
+  BuffID[]  : getter=0x6f3f6c10, level_rec+0x4c/+0x50
+  EfctID[]  : getter=0x6f3f79d0, level_rec+0x5c/+0x60
+
+## 4. Q2 CAbilitySpell (vt=0x6f997dbc) 通用施法状态机
+  vt+0x00c (OnEvent             ) = 0x6f408360
+  vt+0x01c (GetTypeId           ) = 0x6f3fd110
+  vt+0x080 (Init                ) = 0x6f3fea20
+  vt+0x22c (IsInstantNoInterrupt) = 0x6f419bd0
+  vt+0x248 (GetOrderPriority    ) = 0x6f4095f0
+  vt+0x25c (CanOrderPt          ) = 0x6f41dfa0
+  vt+0x260 (CanOrderTgt         ) = 0x6f41e020
+  vt+0x264 (CanOrderImm         ) = 0x6f41dfe0
+  vt+0x268 (CanUseAvailTech     ) = 0x6f3fc4a0
+  vt+0x2e4 (IncLevel            ) = 0x6f3fd5f0
+  vt+0x2e8 (DecLevel            ) = 0x6f3e7fd0
+  vt+0x2ec (GetCooldown         ) = 0x6f3f6fd0
+  vt+0x370 (HasEnoughMana       ) = 0x6f3eee60
+  vt+0x380 (PhaseCheck          ) = 0x6f3e5490
+  vt+0x388 (OnEndCast           ) = 0x6f3eecb0
+  vt+0x39c (OnFinish            ) = 0x6f3f0c60
+  vt+0x3a0 (OnInterrupt         ) = 0x6f41ba20
+  vt+0x3a4 (StartCooldown       ) = 0x6f418d20
+  vt+0x3a8 (OnCooldownDone      ) = 0x6f3eedc0
+  vt+0x3d4 (GetManaCost         ) = 0x6f3f87a0
+  vt+0x3dc (PrecastGate         ) = 0x6f3ded20
+  CAbilitySpell::OnEvent (0x6f408360) 9 路跳表:
+    ev=0x0d0144 -> 0x6f4083d1
+    ev=0x0d015f -> 0x6f4083ad
+    ev=0x0d0160 -> 0x6f4083bf
+    ev=0x0d01b6 -> 0x6f40838b
+    ev=0x0d01b7 -> 0x6f40839c
+    ev=0x0d01bb -> 0x6f4083e6
+    ev=0x0d01bc -> 0x6f4083f9
+    ev=0x0d01bd -> 0x6f40840c
+    ev=0x0d01be -> 0x6f408422
+
+## 5. Q3 5 阶段施法事件（双码）与 GetSpell* 取值链
+  SPELL_CHANNEL : emitter=0x6f65f580, player=0x80310, unit=0x80321, callers=['0x6f3de4ff']
+  SPELL_CAST    : emitter=0x6f65f400, player=0x80311, unit=0x80322, callers=['0x6f3ddf3f']
+  SPELL_EFFECT  : emitter=0x6f65f700, player=0x80312, unit=0x80323, callers=['0x6f3db507', '0x6f3edc84', '0x6f5441e6']
+  SPELL_FINISH  : emitter=0x6f65fa00, player=0x80313, unit=0x80324, callers=['0x6f3f0c75']
+  SPELL_ENDCAST : emitter=0x6f65f880, player=0x80314, unit=0x80325, callers=['0x6f3eece5']
+  GetSpellAbilityId/core 跳表覆盖: player=[272, 273, 274, 275, 276] (0x80310..0x80314), unit=[289, 290, 291, 292, 293] (0x80321..0x80325)
+  CAbilitySimpleSpell ('AAsm') 目标槽: widget=[+0xe4/+0xe8] (vt+0x3c8=0x6f4181d0), X=[+0xf8] (vt+0x3cc=0x6f418230), Y=[+0x100] (vt+0x3d0=0x6f418270)
+
+## 6. Q4 Issue*Order 下发链与 0x6f46a570 订单名表
+  IssueImmediateOrder        @ 0x6f1e9080: pins=(0x6f1f1900, 0x6f1e90a0)
+  IssueImmediateOrderById    @ 0x6f1e90a0: pins=(0x6f1d1550, 0x6f1e90d0)
+  IssuePointOrder            @ 0x6f1e9450: pins=(0x6f1f1900, 0x6f1e9470)
+  IssuePointOrderById        @ 0x6f1e9470: pins=(0x6f1d1550, 0x6f1e94b0)
+  IssueTargetOrder           @ 0x6f1e96a0: pins=(0x6f1f1900, 0x6f1e96c0)
+  IssueTargetOrderById       @ 0x6f1e96c0: pins=(0x6f1d17d0, 0x6f1e9710)
+  GetIssuedOrderId           @ 0x6f1e2b60: pins=(0x6f1e2bac, 0x6f6685a0)
+  GetUnitCurrentOrder        @ 0x6f1e5f80: pins=([esi + 0x19c], [eax + 0x24])
+  OrderId                    @ 0x6f1f18d0: pins=(0x6f1c2790, -1)
+  OrderId2String             @ 0x6f1f18a0: pins=(0x6f1c2800, 0x6f1da520)
+  0x6f46a570 静态注册订单表: 348 条 (首='attack'->0xd000f, 末='neutralspell'->0xd0296)
+
+## 7. 本地四档 MPQ 覆盖序解析（AbilityData.slk / AbilityMetaData.slk）
+  Units\AbilityData.slk    : src=War3Patch.mpq, bytes=828693, rows=799, cols=95, sha256=ddc360800784f808219bbc2518b16b0f12413082aada2755cc00944adcc31cec
+  Units\AbilityMetaData.slk: src=War3Patch.mpq, bytes=216026, rows=748, sha256=42249bc577463896a9b1fece959c6bd5f815eb42c4899b8c899620b547a5b3f6
+  样本 AHbz: code=AHbz, levels=3, Cost1=75, Cool1=6, Dur1=0, HeroDur1=0, Rng1=800, Area1=200, targs1=_
+  样本 AHhb: code=AHhb, levels=3, Cost1=65, Cool1=5, Dur1=0, HeroDur1=0, Rng1=800, Area1=-, targs1=air,ground,organic,notself,invu,vuln,nonancient
+  样本 AHtb: code=AHtb, levels=3, Cost1=75, Cool1=9, Dur1=5, HeroDur1=3, Rng1=600, Area1=-, targs1=air,ground,debris,enemy,neutral,organic
+  样本 ANcl: code=ANcl, levels=3, Cost1=0, Cool1=0, Dur1=0, HeroDur1=0, Rng1=500, Area1=-, targs1=_
+  样本 AUan: code=AUan, levels=1, Cost1=175, Cool1=180, Dur1=40, HeroDur1=40, Rng1=400, Area1=900, targs1=air,ground,dead
+
+## 自检结果: 140/140 PASS
