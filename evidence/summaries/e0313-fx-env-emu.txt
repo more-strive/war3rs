@@ -1,0 +1,237 @@
+# E-0313 昼夜/天空·天气/闪电/特效·图像/漂浮文字/地面贴花 真字节执行台（uc_emu32）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## A1 Get/SetTimeOfDayScale（native 0x6f1e5a50 / 0x6f1f7060 真字节；域解析/值评估/差报为记录桩）
+  base vel eval | lo hi | 引擎读数（位型） | 模型 | 写 2.5 后差报 diff（引擎 / 模型） | 重挂次数
+  1      0    0     | -FLT_MAX FLT_MAX | 3f800000 (1) | 3f800000 | 3fc00000 (3fc00000) | 1
+  0.5    0    0     | -FLT_MAX FLT_MAX | 3f000000 (0.5) | 3f000000 | 40000000 (40000000) | 1
+  10     0    0     | 0.0    1.0    | 3f800000 (1) | 3f800000 | 3fc00000 (3fc00000) | 1
+  -3     0    0     | 0.0    1.0    | 00000000 (0) | 00000000 | 40200000 (40200000) | 1
+  0.25   2    0.5   | 0.0    1.0    | 3f800000 (1) | 3f800000 | 3fc00000 (3fc00000) | 1
+  0.25   2    0.5   | 0.0    0.75   | 3f400000 (0.75) | 3f400000 | 3fe00000 (3fe00000) | 1
+  0.1    -1   0.05  | 0.0    1.0    | 3d4ccccd (0.0500000007) | 3d4ccccd | 401ccccc (401ccccc) | 1
+
+## A2 SuspendTimeOfDay（native 0x6f1f8870 真字节；令牌虚表为记录桩；FUN_6f26df90 重挂为记录桩）
+  suspend(True)，令牌引用计数=1 → flags=1 token=0 虚调用序=[8, 0] 重挂=0 
+  suspend(True)，令牌引用计数=2 → flags=1 token=0 虚调用序=[8]（引用未归零不析构）
+  suspend(True) 再调（无令牌）→ flags=1 虚调用=[] 
+  suspend(False)，flags=1 → flags=0 重挂=1 
+  suspend(False) 再调（flags 已 0）→ flags=0 重挂=1（原版每次清位到 0 都重挂）
+  suspend(False)，flags=5 → flags=4 重挂=0（余位非零不重挂）
+  SetTimeOfDayScale(0.0)，flags=0 → 重挂=1 
+  SetTimeOfDayScale(0.0)，flags=1 → 重挂=0（暂停中改速率不重挂）
+
+## A3 FUN_6f26df90 重挂钟（真字节；Misc 读/推进器与监听器工厂/属性读为记录桩）
+  scale DayHours DayLength | 推进器速率（引擎位型，值） | 模型（fdiv(fmul(scale,DayHours),DayLength)） | IEEE a×h/l | ulp | 监听器 (limit, dir, key, ctx)
+  1      24       480       | 3d4ccccd (0.0500000007) | 3d4ccccd | 3d4ccccd | 0 | (24, 1, 0x80262, world)
+  0.5    24       480       | 3ccccccd (0.0250000004) | 3ccccccd | 3ccccccd | 0 | (24, 1, 0x80262, world)
+  0      24       480       | 00000000 (0) | 00000000 | 00000000 | 0 | (24, 1, 0x80262, world)
+  2      24       480       | 3dcccccd (0.100000001) | 3dcccccd | 3dcccccd | 0 | (24, 1, 0x80262, world)
+  10     24       480       | 3f000000 (0.5) | 3f000000 | 3f000000 | 0 | (24, 1, 0x80262, world)
+  0.1    24       480       | 3ba3d70a (0.00499999989) | 3ba3d70a | 3ba3d70b | 1 | (24, 1, 0x80262, world)
+  1      24       240       | 3dcccccd (0.100000001) | 3dcccccd | 3dcccccd | 0 | (24, 1, 0x80262, world)
+  3      12       600       | 3d75c290 (0.0600000024) | 3d75c290 | 3d75c28f | 1 | (12, 1, 0x80262, world)
+  0.333  24       480       | 3c886595 (0.0166500006) | 3c886595 | 3c886595 | 0 | (24, 1, 0x80262, world)
+  -1     24       480       | bd4ccccd (-0.0500000007) | bd4ccccd | bd4ccccd | 0 | (24, 1, 0x80262, world)
+  0.07   24       480       | 3b656041 (0.00349999988) | 3b656041 | 3b656041 | 0 | (24, 1, 0x80262, world)
+  1      24       1440      | 3c888888 (0.0166666657) | 3c888888 | 3c888889 | 1 | (24, 1, 0x80262, world)
+  门①：[world+0x70] 已有推进器令牌 → 不再计算速率（Misc 仅读 DayHours 一次），监听器仍建=True
+  门②：[world+0x74] 已有上穿监听器 → 推进器仍建=True，监听器不重建=True
+
+## A4 CGameState::vt+0x0c FUN_6f26b550 按事件键分派（真字节；各臂被调体为记录桩）
+  索引表 0x6f26b5f0[0..15]=00 01 06 06 06 02 06 03 04 06 06 06 06 06 06 05；目标表 0x6f26b5d4=0x6f26b571(wrap) 0x6f26b58d(daynight) 0x6f26b59b(b3f0) 0x6f26b5aa(de20) 0x6f26b5b8(b620) 0x6f26b5c6(b540) 0x6f26b5cb(ret1)
+  事件键 | 索引 | 目标臂 | 引擎实际命中 | eax | TIME_OF_DAY 差报
+  0x80261 |   - | ret1(default) | ret1         | 1 | -
+  0x80262 |   0 | wrap         | wrap         | 1 | c0f00000
+  0x80263 |   1 | daynight     | daynight     | 1 | -
+  0x80264 |   6 | ret1         | ret1         | 1 | -
+  0x80265 |   6 | ret1         | ret1         | 1 | -
+  0x80266 |   6 | ret1         | ret1         | 1 | -
+  0x80267 |   2 | b3f0         | b3f0         | 1 | -
+  0x80268 |   6 | ret1         | ret1         | 1 | -
+  0x80269 |   3 | de20         | de20         | 1 | -
+  0x8026a |   4 | b620         | b620         | 1 | -
+  0x8026b |   6 | ret1         | ret1         | 1 | -
+  0x8026c |   6 | ret1         | ret1         | 1 | -
+  0x8026d |   6 | ret1         | ret1         | 1 | -
+  0x8026e |   6 | ret1         | ret1         | 1 | -
+  0x8026f |   6 | ret1         | ret1         | 1 | -
+  0x80270 |   6 | ret1         | ret1         | 1 | -
+  0x80271 |   5 | b540         | b540         | 1 | -
+  0x80272 |   - | ret1(default) | ret1         | 1 | -
+  0x00000 |   - | ret1(default) | ret1         | 1 | -
+  0x7fffff |   - | ret1(default) | ret1         | 1 | -
+
+## A5 FUN_6f266020 昼夜判别（真字节；Misc 读/监听器工厂/整型读写/事件发射为记录桩；Dawn/Dusk 加减走真实软浮点）
+  eps=[0x6fb5939c]=3c23d70a (0.00999999978)；监听器实参 (dir, limit)：T<Dawn：(1,Dawn+eps)→+0x78；Dawn<=T<Dusk：(0,Dawn-eps)→+0x78、(1,Dusk+eps)→+0x7c；T>=Dusk：(0,Dusk-eps)→+0x7c；入口先释放两枚旧令牌（各 vt+8 → 引用归零 → vt+0）
+  T | old | 监听器 (dir, limit 位型) | 占用槽 | isDay 写 | vt+0x14 事件键 | FUN_6f661060 实参
+  0      | 0 | (1, 40c051eb=6.01) | 0x78 | [] | [] | []
+  0      | 1 | (1, 40c051eb=6.01) | 0x78 | [0] | ['0x80265'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  5.99   | 0 | (1, 40c051eb=6.01) | 0x78 | [] | [] | []
+  5.99   | 1 | (1, 40c051eb=6.01) | 0x78 | [0] | ['0x80265'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  6      | 0 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [1] | ['0x80264'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  6      | 1 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [] | [] | []
+  6.01   | 0 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [1] | ['0x80264'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  6.01   | 1 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [] | [] | []
+  12     | 0 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [1] | ['0x80264'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  12     | 1 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [] | [] | []
+  17.99  | 0 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [1] | ['0x80264'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  17.99  | 1 | (0, 40bfae14=5.99) (1, 4190147a=18.01) | 0x78+0x7c | [] | [] | []
+  18     | 0 | (0, 418feb85=17.99) | 0x7c | [] | [] | []
+  18     | 1 | (0, 418feb85=17.99) | 0x7c | [0] | ['0x80265'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+  23.99  | 0 | (0, 418feb85=17.99) | 0x7c | [] | [] | []
+  23.99  | 1 | (0, 418feb85=17.99) | 0x7c | [0] | ['0x80265'] | ['(0x6f266010, evt, 4, 6, 0x1f)']
+
+## A6 SetDayNightModels(0x6f1f4940) / SetSkyModel(0x6f1f6650)（native 与光照域体 FUN_6f366f10/FUN_6f36d620 真字节；CGameUI getter/模型对象工厂/装载请求为记录桩）
+  CGameUI 单例为空 → 两 native 零动作=True
+  SetDayNightModels(day, night) → 惰建 day/night 模型对象各一（[light+0x338]/[light+0x33c]）；设名=各自串；回调 (0x6f36ea90, ctx=light, 0)+(0x6f362650, ctx=light, 0, edx=1)；装载请求 FUN_6f186590(obj,1,0,&4)×2；天空槽与 RCString 不动=True
+  SetDayNightModels(null, night) 再调 → day 段整体跳过（[light+0x338] 保持；native 仍以 id 0 调串函数得 NULL）；night 段复用既有对象并重设名/回调/装载=True
+  SetSkyModel(sky) → 旧 [light+0x354] 为空不释放；[light+0x354]=新对象(名=sky)、[light+0x35c]=0；回调 (0x6f36ea90, light, 0)+(0x6f36ea70, light, 0, edx=1)；RCString[light+0x348]:=sky=True
+  SetSkyModel(sky) 再调（非空）→ 先 release 旧对象再建新对象（天空每次整体重建，不同于 day/night 的惰建复用）=True
+  SetSkyModel(null) → release(旧对象)、[light+0x354]=0、[light+0x35c]=0、不建对象、RCString[light+0x348]:=0=True
+  串访问序 FUN_6f0516f0(night, day | night, 0 | sky | sky)：SetDayNightModels 对空 id 仍调串函数（id 0→NULL，由光照域体判零跳过）；SetSkyModel 入口判零不调=True
+
+## B1 SetLightningColor(0x6f1f5e00)→FUN_6f76f580→FUN_6f87b1e0（native 与访问体真字节；管理器为真实构造；记录由真实 FUN_6f87a1f0 建）
+  FUN_6f87a1f0(mgr,&A,&B,f0,f1,color,f2,f3,f4,tex) ret 0x24 →索引 0：记录 +0=A(x,y,z)、+0xc=B、+0x18=f0、+0x1c=f1、+0x38=color、+0x3c=f2、+0x40=f3、+0x44=f4、+0x48 脏位=1；FUN_6f87b310(rec,tex)；活动表=[rec]、旗表=1=True
+  r g b a（JASS real）| 引擎 [rec+0x38] | 模型 A<<24|R<<16|G<<8|B（逐分量 (int)(c×255) &0xff）| IEEE 钳制对照
+  1        1        1        1        | ffffffff | ffffffff | ffffffff
+  0        0        0        0        | 00000000 | 00000000 | 00000000
+  0.5      0.25     0.75     1        | ff7f3fbf | ff7f3fbf | ff7f3fbf
+  1.5      2        -0.5     -1       | 017efe81 | 017efe81 | 00ffff00
+  255      256.5    1e+10    nan      | 00017f00 | 00017f00 | 00ffffff
+  inf      0.003    0.004    -0.004   | ff000001 | ff000001 | 00ff0001
+  0.1      0.2      0.3      0.4      | 6619334c | 6619334c | 6619334c
+  0.996    0.99     1.004    2.55     | 8afdfc00 | 8afdfc00 | fffdfcff
+  -0.0039  8.38861e+06 1e-40    -0       | 00000000 | 00000000 | 0000ff00
+  SetLightningColor(h=0) → 0，不触管理器
+
+## B2 GetLightningColorA/R/G/B(0x6f1e2fb0/0x6f1e30a0/0x6f1e3050/0x6f1e3000)→FUN_6f76dee0→FUN_6f87a740（真字节；int→real 与除法走真实软浮点）
+  [rec+0x38] | 引擎 A R G B（位型） | 模型 fdiv(byte,255) | IEEE byte/255 | ulp
+  ffffffff | 3f800000 3f800000 3f800000 3f800000 | 3f800000 3f800000 3f800000 3f800000 | 3f800000 3f800000 3f800000 3f800000 | 0 0 0 0
+  00000000 | 00000000 00000000 00000000 00000000 | 00000000 00000000 00000000 00000000 | 00000000 00000000 00000000 00000000 | 0 0 0 0
+  8040c020 | 3f008081 3e808081 3f40c0c1 3e008081 | 3f008081 3e808081 3f40c0c1 3e008081 | 3f008081 3e808081 3f40c0c1 3e008081 | 0 0 0 0
+  01fffe80 | 3b808081 3f800000 3f7efeff 3f008081 | 3b808081 3f800000 3f7efeff 3f008081 | 3b808081 3f800000 3f7efeff 3f008081 | 0 0 0 0
+  7f7f7f7f | 3efefeff 3efefeff 3efefeff 3efefeff | 3efefeff 3efefeff 3efefeff 3efefeff | 3efefeff 3efefeff 3efefeff 3efefeff | 0 0 0 0
+  12345678 | 3d909091 3e50d0d1 3eacacad 3ef0f0f1 | 3d909091 3e50d0d1 3eacacad 3ef0f0f1 | 3d909091 3e50d0d1 3eacacad 3ef0f0f1 | 0 0 0 0
+  fe100000 | 3f7efeff 3d808081 00000000 00000000 | 3f7efeff 3d808081 00000000 00000000 | 3f7efeff 3d808081 00000000 00000000 | 0 0 0 0
+  h=0 → 四 getter 均返 0（空 real）
+
+## B3 AddLightning/Ex・MoveLightning/Ex・DestroyLightning（native 真字节；地面高 FUN_6f6320b0 与 checkVisibility FUN_6f1c0130 为站点/记录桩；LightningData 行查表 FUN_6f76a310 为记录桩）
+  AddLightningEx(name,checkCliff=0,x1,y1,z1,x2,y2,z2) → 行查表 FUN_6f76a310('CLPB')；句柄=索引+1；记录 +0=起点、+0xc=终点、+0x18=行+0x20、+0x1c=行+0x24、+0x38=行+0x28、+0x3c=行+0x2c、+0x40=行+0x30、+0x44=行+0x34；checkCliff=0 不调可见性核=True
+  checkVisibility=1：(r1,r2)=(1,0) → 先测起点 (x1,y1)＝FUN_6f1c0130(host,&pt,0,4,0)，r1=0 再测终点 (x2,y2)；结果句柄=3（两测皆 0 → 返 0 不建记录）
+  checkVisibility=1：(r1,r2)=(0,1) → 先测起点 (x1,y1)＝FUN_6f1c0130(host,&pt,0,4,0)，r1=0 再测终点 (x2,y2)；结果句柄=4（两测皆 0 → 返 0 不建记录）
+  checkVisibility=1：(r1,r2)=(0,0) → 先测起点 (x1,y1)＝FUN_6f1c0130(host,&pt,0,4,0)，r1=0 再测终点 (x2,y2)；结果句柄=0（两测皆 0 → 返 0 不建记录）
+  空名 → 0（不查表）；未知名 → 查表 miss → FUN_6f762860(按路径单行装载) 替身返 0 → −1+1=0
+  行在表但 [row+0x54]==0（无纹理名） → −1+1=0
+  AddLightning(name,checkCliff,x1,y1,x2,y2)：先对终点 (x2,y2) 后对起点 (x1,y1) 调 FUN_6f6320b0(ecx=-1,edx=0,{x,y},1) 取 z（替身模型 100+0.001x+0.002y），再走 AddLightningEx 全链=True
+  MoveLightningEx(h,checkVisibility=1,…)：先测新起点 (x1,y1) 再测新终点 (x2,y2)（本例实参起点=(2000,3000)）；两测皆 0 → 不改端点、返 0=True
+  MoveLightningEx(h,checkVisibility=0,x1,y1,z1,x2,y2,z2)：记录 +0:=(x1,y1,z1)、+0xc:=(x2,y2,z2)、+0x48:=1，返 1=True
+  MoveLightning（非 Ex）：同序取两端地面高后走 MoveLightningEx；h=0 → 返 0
+  DestroyLightning(h)→FUN_6f87a930：旗表项 [mgr+0x28][idx]:=0、活动表项与计数不动（记录指针留在活动表、对象不释放）、索引压入空闲表、返 1
+  **原版怪癖**：同一句柄连销两次 → 空闲表出现重复索引 → 之后两次 AddLightning 得到同一句柄（两条闪电别名同一记录）：ha=5 hb=5 h2=5
+  DestroyLightning(h=0) → 返 0
+
+## B4 LightningData 列号结构（FUN_6f7653d0 惰建→FUN_6f17c020 装载→FUN_6f766cb0 真字节；SLK 装载与按名找列 FUN_6f17bdf0 为替身）
+  装载路径 'Splats\\LightningData' → [0x6fbee124] 单例（0x38 B，二次调用复用）：[0]=表头；逐槽存入上一次 FUN_6f17bdf0(表头,列名) 的结果，按调用序＝「Name」「comment」「Dir」「file」「AvgSegLen」「Width」「A」「R」「G」「B」「NoiseScale」「TexCoordScale」「Duration」=True
+  即 结构[+4×(k+1)]=第 k 个列名；记 S=结构：+4 Name、+8 comment、+0xc Dir、+0x10 file、+0x14 AvgSegLen、+0x18 Width、+0x1c A、+0x20 R、+0x24 G、+0x28 B、+0x2c NoiseScale、+0x30 TexCoordScale、+0x34 Duration
+
+## B5 单行读入器 FUN_6f762860／记录构造 FUN_6f75f480／行赋值 FUN_6f7614d0／取数 FUN_6f764610（真字节；单元仓储/行工厂/RCString/纹理为替身；单元访问器 FUN_6f17c1a0/bf30/bff0 真字节）
+  AddLightningEx('CLPB') 端到端：纹理路径=Dir+「\」+file='Textures\\CLPB.blp'；行记录 +0x20=AvgSegLen(0.1)、+0x24=Width（int 单元 100→100.0）、+0x38=RCString file、+0x44=RCString dir、+0x50=纹理、+0x54=1=True
+  颜色打包：A 为 float 单元 255.9 → cvttss2si=255；R/G/B 取 int 低字节（0x1AA/300/-1 → AA/2C/FF）→ [行+0x28]=ffaa2cff；闪电记录 +0x18=AvgSegLen、+0x1c=Width、+0x38=颜色、+0x3c=NoiseScale、+0x40=TexCoordScale、+0x44=Duration
+  **Dir 为空串仍拼「\」**：路径=「\」+file='\\D.blp'（Storm #501/#503 串函数替身）；缺失的 float 列读作 0.0；颜色仍按四列低字节拼=True
+  file 单元缺失 → 不装纹理（[行+0x50]=0）、RCString[+0x38]:=NULL、[+0x44]:='X'，旗 [+0x54] 仍为 1（句柄照常建立）=True
+  SLK 无此行 → 兜底行（全零、+0x54=0，Storm #590/#507 复制名）→ FUN_6f764610 判 [+0x54]==0 返 −1 → −1+1=0（句柄 0）=True
+
+## B7 特效入口 AddSpecialEffect/Loc/Target・AddSpellEffect*・GetAbilityEffect*（native 与 FUN_6f1d9c10/9c70/6f6ba440/6f6ba510/6f1e1520 真字节；特效对象工厂/句柄登记/位置与部件解析/附加点装载/定向特效工厂/能力数据取值为记录桩；地面高 FUN_6f6320b0 为站点桩）
+  AddSpecialEffect(modelPath, x, y) → FUN_6f1d9c10(路径,&x,&y) → FUN_6f6ba440(&x,&y,路径,0)：先取地面高 z=FUN_6f6320b0(ecx=-1,edx=0,{x,y},1)；工厂 FUN_6f6ba350(&out,0,0,flag=([0x18]!=0)?2:0=0) → 对象 vt+0xa4(obj,&x,&y,&z,&0.0f[0x6fbb81d4],路径,1,extra=0)；域门（对象域=单位域且 [+0x20]==0）→ FUN_6f2651d0(world,obj,0) 登记句柄=True
+  modelPath=null（串 id 0 → cstr NULL）→ 不设门：对象照建、vt+0xa4 收到空路径、句柄照常返回=True
+  域门三种失败（单位域 [+0x20]!=0／域 tag 非 'lga+'／域解析为空）→ 对象已建但返回 null、不登记句柄=True
+  AddSpecialEffectLoc(modelPath, whichLocation) → FUN_6f1d0010(句柄) 取位置对象（空 → null）；x=[位置+0x24]、y=[位置+0x28] 栈上拷贝后走 AddSpecialEffect=True
+  位置句柄解析为空 → 直接返 null（不取串、不建对象）=True
+  AddSpecialEffectTarget(modelPath, widget, attachPointName) → FUN_6f1d9c70(路径,部件,附加点串)：附加点串按「 」切段入表（FUN_6f1f85a0）；段数非零时再追加部件的附加名表（[部件+0x30]→FUN_6f323020，FUN_6f1a1ea0 真字节追加）→ FUN_6f185ca0(位置对象, 段名数组, 总段数, 0) 得附加点 id → FUN_6f6ba4a0(部件, 路径, id, 0, 段名数组, 总段数) → FUN_6f2651d0 登记句柄；本例 'hand left'＋['SpriteExtra'] → 数组 [hand,left,SpriteExtra]、段数 3=True
+  **附加点串为空（段数 0）→ 返 null**：不取附加点、不建对象、不登记句柄=True
+  部件句柄解析为空 → null（不取串）；部件无位置对象（FUN_6f6a0ad0 为空）→ null（取串后止）
+
+## B9 effecttype 跳表 FUN_6f1e1520(ecx=能力码, edx=effecttype, 栈=index)（真字节；六个能力数据取值臂与缺省臂为记录桩）
+  type=edx：dec edx; >5 → 缺省臂；跳表 0x6f1e1584（type−1）：type 1 → FUN_6f3265e0；type 2 → FUN_6f323430；type 3 → FUN_6f326340；type 4 → FUN_6f322e60；type 5 → FUN_6f324730；type 6 → FUN_6f3244a0；type 0 与 ≥7 → 缺省臂 FUN_6f323c60（各臂实参 ecx=能力码、edx=index，零栈参）=True
+  AddSpellEffectById(abilityId, t, x, y) → 路径非空则走 FUN_6f1d9c10(路径,&x,&y) 同 AddSpecialEffect（地面高、vt+0xa4、域门、句柄登记）
+  取值臂返回空（NULL 或空串）→ 返 null，不建对象=True
+  名称变体：FUN_6f1d9b60(名)=FUN_6f1c25d0(宿主,串) 的能力码（−1→0）；AddSpellEffect/AddSpellEffectLoc 与 GetAbilityEffect 对码 0 设门返 null；**AddSpellEffectTarget 例外**：其门比较的是 −1（FUN_6f1d9b60 永不返回 −1），未知名以能力码 0 进入取值臂=True
+  GetAbilityEffect(名, t, index)/GetAbilityEffectById(id, t, index)：路径 → FUN_6f1da520(ecx=路径)（空路径 → 0）→ cstr 转 JASS 串 id；index 原样转 edx
+  AddSpellEffectLoc/ByIdLoc → 位置对象 x/y 后走 ById；AddSpellEffectTargetById(type, widget, attach) 与名称变体共用公共体 0x6f1da3e0（实参 (abilityId, t, widget, attach)：ecx=abilityId、edx=t）=True
+
+## B8 DestroyEffect(0x6f1df5b0)→FUN_6f1cf250→FUN_6f1d38c0→vt+0x9c FUN_6f6ba9b0／FUN_6f6baa70（全链真字节；句柄表基址/类型判定 FUN_6f02fbf0/定时器/Misc 读为替身，x87 取时长调用 call eax(0x6f6baa01) 为站点桩）
+  dur=vt+0x8c(this,1,0,1)（死亡动画时长，x87）；宿主死亡 edi＝对象域为 'lga+' ∧ [+0x20]==0 ∧ [+0x14] 最高位为 1
+  dur | 宿主死亡 | 引擎动作（立即＝FUN_6f0434f0(&this[0x2c])＋vt+0x5c(this)；定时＝FUN_6f043700(&this[0x2c],&dur,0xd01c4,this,0,旗)）
+  0    | 0 | 定时=EffectDeathTime(旗 0)
+  0    | 1 | 立即销毁
+  0.5  | 0 | 定时=EffectDeathTime(旗 0)
+  0.5  | 1 | 定时=死亡时长(旗 1)
+  -1   | 0 | 定时=EffectDeathTime(旗 0)
+  -1   | 1 | 定时=死亡时长(旗 1)
+  nan  | 0 | 定时=EffectDeathTime(旗 0)
+  nan  | 1 | 定时=死亡时长(旗 1)
+  即：无死亡动画（dur==0）∧宿主死亡 → 立即销毁；有死亡动画（dur≠0，含 NaN 与负值：ucomiss 无序入 jp）∧宿主死亡 → 以该时长起定时器（旗 1）；宿主存活 → 无论 dur 一律以 Misc「EffectDeathTime」起定时器（旗 0）；引用计数进出平衡、不析构
+  CEffectImageFogged 的 vt+0x9c＝FUN_6f6baa70：([this+0x78]&[this+0x7c])≠-1 → FUN_6f044150(&this[0x78]) 取宿主对象，过域门（'lga+'∧[+0x20]==0）后调宿主 vt+0x98(宿主)，再尾跳 FUN_6f6ba9b0（本对象的宿主与死亡判定）=True
+  句柄门：h=0 或 h<0x100000 → 0；表项空或代理域门（单位域 [+0x20]==0）不过 → 0；均不触发 vt+0x9c（返回值＝尾跳残留，void native 不计）=True
+
+## C1 天气管理器惰建与 512 网格（AddWeatherEffect 0x6f1da650／FUN_6f76d8e0／FUN_6f771060／FUN_6f727fd0／FUN_6f7445a0／FUN_6f745ed0 真字节；世界单例为合成壳（真体 FUN_6f70be00 0x22f0 B）；地形查询 FUN_6f71ea10／FUN_6f722b10 与每格原型工厂 FUN_6f745280 为替身）
+  AddWeatherEffect(rect=null, id) → FUN_6f1d0790 解析为空 → 返 null，管理器不惰建=True
+  首次调用惰建管理器：FUN_6f771060→[0x6fbee158] 世界单例；FUN_6f727fd0(世界,1) 分配 0x48 B、ctor FUN_6f7445a0(mgr,世界)：[mgr+0]=世界、[mgr+4..0x10]=世界 +0xc4 的 16 B 地图界、[mgr+0x44]=1 → FUN_6f745ed0 建 512 网格单元（每格 0x2c B：+0 x0、+4 y0、+8 x1、+0xc y1、+0x10 地面高、+0x14..0x20 列表头、+0x28 地形查询结果）；列数=13、行数=9、单元索引=列×行数+行，共 117 格；随后 FUN_6f745ac0(mgr,(世界[+0x970]>>12)&1) 置总开关=True
+  AddWeatherEffect(whichRect, effectId) → rect 对象 +0x24/+0x28/+0x2c/+0x30 = x1/y1/x2/y2 → FUN_6f7453f0(mgr,&rect4,effectId)：**effectId 字节翻转后入记录**（JASS 整数 0x526C6169 'RLai' → 记录 +4=0x69616c52，即内存序串 "RLai"；原型工厂与音名查询都用翻转值）；句柄=最小未用非负整数（首条=0）；记录 0x2c B：+0 句柄、+4 effectId、+8..0x14 覆盖网格单元指针表头（容量/计数/数组/增量）、+0x18..0x24 钳制后的 rect4(x1,y1,x2,y2)、+0x28 使能旗（**新建即为 0=禁用**）
+  覆盖单元数＝(x1c−x0c+1)×(y1c−y0c+1)，其中 c=trunc((坐标−地图下界)÷512.0f)（SSE 除法＋cvttss2si），序为先列后行；对每个单元调 FUN_6f745280(单元, effectId)（单元内按 effectId 建/复用原型并增引用，返回值不存），**记录 +8..0x14 的指针数组存的是被覆盖的网格单元指针**；本例 rect (0,0,1024,512) → 列 4..6、行 2..3 → 6 个，单元索引 [38, 39, 47, 48, 56, 57]
+  越界 rect (−99999,−99999,99999,99999) → 逐坐标钳到地图界（comiss 序：>上界取上界、≤下界取下界）→ 覆盖全部 117 格=True
+  退化 rect（x1>x2 且 y1>y2，钳制不改序）→ 行/列数为负 → 不建原型（计数 0），记录与句柄照常建立=True
+  小数 rect：记录保留原值（钳制不动），格下标 cvttss2si 截断（本例 (10.5,20.25,1024.9,512.1) → x0c..=(4, 6, 2, 3) → 6 格）=True
+  跨格线的窄 rect (511.9,511.9,512,512) → x0c=4,x1c=5,y0c=2,y1c=3 → 2×2=4 格=True
+  地图右上角单点 rect → 1 格（末格）；未登记的 effectId 不设门，原样入记录（其参数由原型侧读 Weather 文本库）=True
+
+## C2 EnableWeatherEffect(0x6f1e0090→FUN_6f746f30)／RemoveWeatherEffect(0x6f1f3000→FUN_6f746910)（真字节；每格原型使能/释放 FUN_6f746ee0/6f746850 为记录桩）
+  Enable(h, true)：记录 +0x28:=1；对记录里每个单元调 FUN_6f746ee0(单元, effectId, 1)（单元内按 effectId 找到原型后置使能）；随后 FUN_6f746fd0(mgr,序号,(总开关&&旗)?1:0)：总开关 [mgr+0x44]=0（选项位 bit12=0）→ 旗 0，音名非空仍调 [世界+0x22ec](音名, 0, 中心y, 中心x, 高, 宽)=True
+  Enable(h, true) 重复（旗已是 1）→ 直接返回，不触碰原型=True
+  Enable(h, false)：记录 +0x28:=0；对每个单元 FUN_6f746ee0(单元, effectId, 0)；[世界+0x22ec](音名, 0, …)=True
+  总开关=1 ∧ Enable(h,true) → FUN_6f746fd0(mgr,记录序号,1)：取音名（FUN_6f7457c0(库,effectId,串)）非空且非「-」且 [世界+0x22ec] 非空 → 回调(ecx=音名, edx=旗, 栈序=中心y, 中心x, 高, 宽)（SSE：中心=(a+b)×0.5f、高=y2−y1、宽=x2−x1）=True
+  Enable(h,false)（总开关=1）→ 单元 FUN_6f746ee0(单元,effectId,0)×6＋[世界+0x22ec](音名, 0, …)=True
+  音名为空（或「-」）的 effectId → 只置旗与单元使能，不调回调=True
+  **未知句柄 → 本地化警告「WESTRING_WARNING_BADWEATHEREFFECT: <句柄>」显示（FUN_6f7029f0(ecx=&串, edx=0)）后返回**=True
+  Remove(h)：对每个单元 FUN_6f746850(单元, effectId)（单元内原型引用计数 −1，归零则析构并移出单元列表）；记录以「末条覆盖被删槽」法移除（计数 −1）；本条无单元故零调用=True
+  Remove(首条) → 末条（句柄 4）搬到槽 0：句柄序变为 [4, 1, 5, 3]；单元按覆盖序 FUN_6f746850(单元, effectId) 释放=True
+  Remove(已删句柄) → 同样的本地化警告后返回，记录不变=True
+  **句柄复用**：Add 取「最小未用非负整数」（FUN_6f745bd0 逐个试 0..计数−1，都占用则取计数）→ 删 0、2 后新 Add 依次得 0、2；**首条天气句柄为 0**（JASS 的 null 值）=True
+
+## D1 图像 10 native（CreateImage 0x6f1de160→FUN_6f76d400→FUN_6f713250／FUN_6f73ca20／FUN_6f7176c0、setters→FUN_6f73c7c0..cbe0/ddc0、DestroyImage→FUN_6f736750 全链真字节；世界单例为壳；纹理注册表/装载/引用释放与 Storm 串函数为替身；图像条目 0xa0 B ctor FUN_6f70d8e0、数组扩容 FUN_6f734a80、网格数组助手均为真体）
+  CreateImage(file,sizeX,sizeY,sizeZ,posX,posY,posZ,originX,originY,originZ,imageType) → 句柄=槽号（−1=失败/空）；记录 0xa0 B：+0 imageType、+4 位域（ctor 后写 2＝位1 可见；置位位置后|=8 脏位；成功后|=1 占用 → 初值 0xb）、+0xc..0x14 位置 vec3、+0x18/+0x1c origin(x,y)、+0x20/+0x24 size(x,y)（**sizeZ 与 originZ 不入记录**）、+0x28/+0x2c=2−trunc(size×-0.0078125)（SSE；网格细分数，FUN_6f7176c0 另建顶点/索引数组 +0x50/+0x60/+0x70/+0x90..0x98）、+0x48 颜色=[0x6fb6a508](运行期 0xffffffff)、+0x4c 纹理引用=True
+  纹理路径（FUN_6f73ca20）：先 Storm #501 把 file 拷入路径缓冲；imageType==0 再改为「ReplaceableTextures\Shadows\」+file（#501/#503），否则即 file；注册表 [世界+0x2d4] 查 FUN_6f732e50，未命中则 Storm #590 复制名并 FUN_6f72c1b0 建条目；装载旗=(旗&~0x3e)|1（type 4 → 2），FUN_6f6fe6d0(&路径,&旗,([0x6fbed448]!=0&&type==4)?1:0,1)
+  扩容：表头 {+0 容量,+4 计数,+8 数组,+0xc 增量} 在 +0x2c4；容量按 2 的幂增长（1→2→4→8…；n<8 时增量取 ≤n 的最高 2 幂且不写回，n≥8 时增量字段=8），无固定上限=True
+  纹理装载失败 → 返 −1：该槽已占序号（计数照加）但位域停在 2（占用位 0）、+0x4c=0、位置/网格未写 → **下一次 CreateImage 立即复用此槽**（本例 type 4 的图像得到句柄 2）；size 512/128/100 → 细分 6/3/2（2+size/128）
+  DestroyImage(h)→FUN_6f736750：释放纹理引用（rec+0x4c→FUN_6f04f1a0，清 0）、位域 &= ~1（0xb→0xa）；其余字段与可见位不动=True；CreateImage 取「首个占用位为 0 的槽」（FUN_6f713250 线性扫描）→ 句柄 1 被复用；全满时追加新槽（本例得 3）=True
+  SetImagePosition(h,x,y,z)：rec+0xc..0x14:=vec3、位域|=8（脏）；SetImageConstantHeight(h,flag,height)：位 4(0x10):=flag、rec+8:=height、脏；SetImageColor(h,r,g,b,a)：rec+0x48:=a<<24|r<<16|g<<8|b（各取低字节，**不置脏**）；SetImageRender：位 5（0x20）；SetImageRenderAlways：位 6（0x40）；SetImageType：rec+0:=type（不置脏）；ShowImage：位 1（0x2）=flag（不置脏）=True
+  **SetImageAboveWater(h,flag) 原版怪癖**：FUN_6f73c770 以 flag 置位 9（0x200）＋脏，随后 FUN_6f73cbe0 以「native 第 3 个栈槽」（JASS 签名仅 2 参，值为调用时栈残留）置位 10（0x400）＋脏=True
+  九个 native 均只判 h==-1（空操作）；**无句柄范围检查**：越界 h 直接按 数组+h×0xa0 读写（本例 h=40 写到数组外）=True
+
+## D2 地面贴花 7 native（CreateUbersplat 0x6f1dee80→FUN_6f76d800→UberSplatData 读入器 FUN_6f763420→FUN_6f713ca0→FUN_6f7290b0→FUN_6f713250 图像槽（imageType=4）全链真字节；世界单例为壳；SLK 单元仓储/哈希行工厂/纹理/RCString 为替身，条目 ctor FUN_6f70cb70、槽分配 FUN_6f713ca0、读入器、记录 ctor FUN_6f75f930/赋值 FUN_6f7615b0、取整 FUN_6f7712e0 均真体）
+  UberSplatData 列号结构 FUN_6f7656c0→FUN_6f766f90（单例 [0x6fbee134] 0x5c B，22 列；逐槽存入上一次 FUN_6f17bdf0(表头,列名) 的结果，[+4×(k+1)]=第 k 个列名）装载路径 'Splats\\UberSplatData'，按调用序＝「Name」「comment」「Dir」「file」「Scale」「BirthTime」「PauseTime」「Decay」「BlendMode」「StartR」「StartG」「StartB」「StartA」「MiddleR」「MiddleG」「MiddleB」「MiddleA」「EndR」「EndG」「EndB」「EndA」「Sound」
+  读入器 FUN_6f763420(name,&row)：哈希表 [0x6fbee0fc]（FUN_6f769850 建/取行，Storm #590/#507 复制名）→ 行记录：+0x20 BirthTime、+0x24 PauseTime、+0x28 Decay、+0x2c Scale（float 列）、+0x30 Start／+0x34 Middle／+0x38 End 颜色（各取四列低字节 A<<24|R<<16|G<<8|B；int 列为 float 单元走 cvttss2si）、+0x3c RCString file、+0x48 RCString Dir、+0x54 RCString Dir+「\」+file、+0x60=1=True
+  CreateUbersplat(x,y,name,r,g,b,a,forcePaused,noBirthTime)：颜色各取低字节打成 dword=a<<24|r<<16|g<<8|b；birth=noBirthTime?0:BirthTime、paused=forcePaused?0:PauseTime；贴花槽记录 0x50 B（ctor FUN_6f70cb70）：+0 世界、+4 相位起始 tick、+8 总 tick、+0xc..0x28 两段颜色差（本 native 三段同为传入色→全 0）、**+0x2c=图像槽号**（FUN_6f713250(imageType=4, file=行纹理路径, size=(2·Scale,2·Scale), origin=(Scale,Scale), pos=(x,y,0))）、+0x30 Start／+0x34 当前／+0x38 End 颜色、+0x3c/+0x40/+0x44=birth/paused/Decay 的 tick=trunc(v×256)（FUN_6f7712e0）、+0x48=(|paused|<2^-22)、+0x4c=(|birth|<2^-22)；句柄=槽号，−1=空
+  标志组合：forcePaused → paused 段=0（tick 0、+0x48=1）；noBirthTime → birth 段=0（jne 同时跳过 BirthTime 的装载与写入，tick 0、+0x4c=1）；颜色参数各取低字节；坐标原样入图像位置=True
+  纹理装载失败 → 图像槽创建返 −1 → 贴花槽回收入空闲表（FUN_6f713ca0）→ 返 −1（槽号 5 被下一次创建复用）；SLK 无此行 → 读入器建兜底行但返 0 → 返 −1、不建槽=True
+  槽分配 FUN_6f713ca0：空闲表（mgr+0x14..0x20）非空则弹末元素（LIFO），否则追加新记录（0x50 B，数组按需扩容）；**无固定上限**（本例连建到句柄 135）=True
+  DestroyUbersplat(h)→FUN_6f736910：h≥计数（含 −1）→ 忽略；否则 FUN_6f736350（有图像则 DestroyImage(槽号)，+0x2c:=−1）并把 h 压入空闲表=True；**原版怪癖**：同句柄连销两次 → 空闲表出现重复 135 → 之后两次 CreateUbersplat 得到同一句柄（别名同一记录）=True
+  SetUbersplatRender/SetUbersplatRenderAlways/ShowUbersplat(h,flag)：记录有图像（+0x2c≠−1）时转调图像槽——SetImageRender(位5)并置图像位 2（0x4）、SetImageRenderAlways(位6)、ShowImage(位1)；无图像或 h≥计数 → 空操作=True
+  ResetUbersplat(h)→FUN_6f738df0：+4（相位起始 tick）:= 相位(+0x4c)==0→0、==1→+0x3c、否则 +0x3c++0x40=True
+  FinishUbersplat(h)（native 0x6f1e0830）→FUN_6f76db60：先 SetUbersplatRenderAlways(h,true)，再 FUN_6f73eb00(记录)：+0x48:=0、相位 +0x4c:=2（衰减段）、若 +4<birth tick 则按 t=+4÷+0x3c 重算当前色字节（+0x34..+0x37 内存序 B,G,R,A＝Start＋第一段差×t，截断）与第二段色差（+0x1c..+0x28＝End−当前，序 A,R,G,B），+4:=birth+paused tick=True
+
+## D3 漂浮文字 TextTag 13 native（CreateTextTag 0x6f1dea90→FUN_6f265f80→FUN_6f876c70、DestroyTextTag→FUN_6f877060、各 setter→FUN_6f877f60..／FUN_6f876f90／FUN_6f878010／FUN_6f878100、SetTextTagPosUnit→FUN_6f26dd10 全链真字节；池 ctor FUN_6f876550→FUN_6f878170（容量门＝静态 cell [0x6fb78224]=100）真体；UI 帧工厂 FUN_6f0cece0/cea80/ceab0/cee40/cf250、帧管理器 FUN_6f0cebd0、屏 FUN_6f0ceb50、单位位置 FUN_6f666d50 为替身）
+  池 ctor FUN_6f876550(mgr=世界+0x2c8, 0x3d4ccccd=0.05f)（CGameState ctor 内）：vt=[0x6fa67a50]、+4..0x10 全零、FUN_6f876610 清 +0x18 空闲表、FUN_6f0d0af0、FUN_6f878170 容量确保（门 esi<[0x6fb78224]=100：槽/空闲表扩到 100，新增槽 +0x30=0x10「无帧」并压空闲表 esi..99）、FUN_6f0cebd0(帧管理器, 0.05f, 0)、FUN_6f0ceb50()→+0x84 屏
+  CreateTextTag()→FUN_6f876c70(mgr, &pos(0,0,0), &vel(0,0,0), …, 100.0f, 90.0f, &颜色=0xffffffff 白（FUN_6f265f80 传 0 给 &样式 → 帧创建块被 test edx,edx 跳过），1, 1, 0)：空闲表非空 → 弹末元素（FUN_6f8774e0，初序 99,98,…,0）；记录 0x34 B：+0..0x14 位置/速度 vec3（0）、+0x1c lifespan=100.0、+0x20 fadepoint=90.0、+0x24 颜色=0xffffffff、+0x28=0xff、**+0x2c=0 无 UI 帧**、+0x30 位域=9（1｜8）；句柄=槽号=True
+  池布局（mg=世界+0x2c8 内嵌）：{+0 vt=[0x6fa67a50]、+4 槽容量（FUN_6f877dc0 扩到 104＝0x68）、+8 槽计数、+0xc 槽记录数组、+0x10 增量 8、+0x14 活跃数、+0x18 空闲容量、+0x1c 空闲计数、+0x20 空闲数组、+0x24 空闲计数②、+0x30 帧管理器、+0x84 屏}；槽记录 0x34 B：+0..+0x14 位置/速度、+0x18 age、+0x1c lifespan、+0x20 fadepoint、+0x24 颜色、+0x28 初始 0xff、+0x2c UI帧、+0x30 位域
+  **池硬上限 100**（容量确保只到静态 cell [0x6fb78224]=100；建满 100 后 FUN_6f8771a0 判空闲表空 → FUN_6f876c70 返 −1 → native `neg+sbb` 得 0）＝JASS null；创建序 99→0 逆序填满=True
+  SetTextTagAge(h,age)→+0x18；Set…Fadepoint→**+0x20**；Set…Lifespan→**+0x1c**（创建时 +0x1c=100.0 lifespan、+0x20=90.0 fadepoint）；Set…Color(h,r,g,b,a)：+0x24:=a<<24|r<<16|g<<8|b（各取低字节，+0x28 保持 0xff）；Set…Permanent：位 3（0x8）；Set…Velocity(h,x,y)：+0xc..0x14:=(x,y,0)；Set…Suspended(h,flag)→FUN_6f878140：位 1（0x2）＝flag（帧挂起/恢复 FUN_6f0cf250／FUN_6f0ceab0 为替身不计）=True
+  SetTextTagPos(h,x,y,z)→z=FUN_6f76fab0(-1,0,{x,y},1) 地面高＋z（x87 相加；替身 0 → 500,600,9.5）；Set…PosUnit(h,unit,height)→域门后 FUN_6f666d50(单位,&pos,1)＋单位 vt+0xbc 飞行高（x87）＋height；Set…Text(h,text,height)→串解锁（FUN_6f1fba20，cdecl 零参）后 FUN_6f878010：有旧帧先删（FUN_6f0cee40→[+0x2c]=0）、帧重建 FUN_6f0cece0(帧管理器, 0.25,0.25, 2, &frame, &样式, 0,0,0,0, height)＋FUN_6f0cea80(frame,&样式,&黑,&0,0)＋FUN_6f0ceab0(屏,frame)，[+0x2c]=新帧=True；Set…Visibility(h,flag)→FUN_6f876f90：位 2（0x4）＝!flag（与 Suspended 的位 1 分属两位）；DestroyTextTag(h)→FUN_6f877060：查得未销毁表项→FUN_6f876f70（有帧则 FUN_6f0cee40(rec+0x2c) 删帧）、置位 4（0x10）销毁、槽压回空闲表 [mg+0x20]、计数 [mg+0x24]+1、活跃数 [mg+0x14]−1=True；**同句柄双销被位 4（0x10）拦截**（空闲表仅 1 项 [5]、active 保持 99，不同于闪电/贴花的别名怪癖）→ 第一次 CreateTextTag 复用槽 5（重初始化 flags=9、active+1），第二次空闲表空返 0（JASS null）=True
+## S 软浮点整数模型谱（FUN_6f0529d0 加／6f0528b0 减／6f0527e0 乘／6f052af0 除＝近似倒数；各 3000 随机位型向量逐位对拍 + 引擎 vs IEEE ulp 分布）
+  add：模型逐位不符 0/3000；引擎 vs IEEE ulp 分布 top=[(0, 2812), (1, 180), (2, 7), (24197, 1)]（ulp=-1=异号）
+  sub：模型逐位不符 0/3000；引擎 vs IEEE ulp 分布 top=[(0, 2816), (1, 162), (2, 18), (14, 1), (5, 1), (302789, 1)]（ulp=-1=异号）
+  mul：模型逐位不符 0/3000；引擎 vs IEEE ulp 分布 top=[(0, 1242), (1, 1109), (-1, 180), (12, 2), (4, 2), (11, 2)]（ulp=-1=异号）
+  div：模型逐位不符 0/3000；引擎 vs IEEE ulp 分布 top=[(1, 1011), (0, 718), (2, 470), (-1, 206), (3, 126), (4, 22)]（ulp=-1=异号）
+  结论：引擎软浮点 +−×÷ 在有限数域全部为自定义整数实现（截断、无舍入位；除＝近似倒数表 0x6f952fc0）——E-0211 增补N「+−×=IEEE」勘误候选（乘 1 ulp 47%、除 ≤5 ulp 99%）；NaN/Inf 特殊值分支未建模（沿留）
+checks: 90 / 90

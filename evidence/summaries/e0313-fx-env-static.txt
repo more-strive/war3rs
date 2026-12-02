@@ -1,0 +1,164 @@
+# E-0313 静态取证摘要（昼夜与天空／天气·闪电·特效／图像·贴花·漂浮文字）
+
+## 0 身份与四档 MPQ 生效资源（War3Patch(8) > War3xLocal(3) > War3x(1) > war3(0)）
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  War3.exe sha256 = 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  Scripts\common.j                   src=War3Patch.mpq  size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+  Units\MiscData.txt                 src=War3Patch.mpq  size=  2248 sha256=430bbacfba248704c26fa3c3174bc0d57e0b2719383caf0335871bb503450e68
+  UI\MiscData.txt                    src=War3Patch.mpq  size=  9954 sha256=d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516
+  UI\MiscUI.txt                      src=War3Patch.mpq  size=  6348 sha256=d9ed958d99793d9cf54b85bc234dff6bbde7ed2bc4686e2d61642ebc24696f3b
+  UI\SoundInfo\MiscData.txt          src=war3.mpq       size=   127 sha256=d731cba5ce65733f82a304271a8a876bcf79b40c2bfa33c36662fe23efb63121
+  Units\MiscGame.txt                 src=War3Patch.mpq  size=  6145 sha256=2228cf869991d6ec5133e6115c3457903c2f0da9f0d70acc3d2518fe91e5f5bf
+  Splats\LightningData.slk           src=War3x.mpq      size=  3539 sha256=5583399165cde9505c0b9579bab60e0f56989b79ec0f6a189fcec4f5c2954ebe
+  TerrainArt\Weather.slk             src=War3x.mpq      size= 13095 sha256=9102c66f3693e4156a884711515a988cc901019ca119f08a38eeddd12988301e
+  Splats\UberSplatData.slk           src=War3Patch.mpq  size= 17926 sha256=eb54ec7249ee68858f2ec1e991d7bc8f9d29ae0952d349ddc3e5d1af8d58b2fb
+  Misc 装载表 0x6fb592f8[5] = ['Units\\MiscData.txt', 'UI\\MiscData.txt', 'UI\\MiscUI.txt', 'UI\\SoundInfo\\MiscData.txt', 'Units\\MiscGame.txt']
+  Misc 键 DayLength        Units\MiscData.txt=['480']  Units\MiscGame.txt=[]
+  Misc 键 Dawn             Units\MiscData.txt=['6']  Units\MiscGame.txt=[]
+  Misc 键 Dusk             Units\MiscData.txt=['18']  Units\MiscGame.txt=[]
+  Misc 键 DayHours         Units\MiscData.txt=['24']  Units\MiscGame.txt=[]
+  Misc 键 EffectDeathTime  Units\MiscData.txt=['5']  Units\MiscGame.txt=[]
+
+## 1 71+2 条 native 入口静态指纹与三方对齐（native_table.rs / common.j / Game.dll）
+  [Q1    ] GetTimeOfDayScale            0x6f1e5a50 ()R                                     13ins/ 34B calls=[0x6f1c3200,0x6f03adf0]
+  [Q1    ] SetTimeOfDayScale            0x6f1f7060 (R)V                                     9ins/ 26B calls=[0x6f1c3200,0x6f26df60]
+  [Q1    ] SuspendTimeOfDay             0x6f1f8870 (B)V                                    14ins/ 38B calls=[0x6f1c3200,0x6f26dea0,0x6f26df20]
+  [Q1    ] SetDayNightModels            0x6f1f4940 (SS)V                                   20ins/ 52B calls=[0x6f34f3a0,0x6f0516f0,0x6f0516f0,0x6f366f10]
+  [Q1    ] SetSkyModel                  0x6f1f6650 (S)V                                    26ins/ 64B calls=[0x6f34f3a0,0x6f0516f0,0x6f36d620,0x6f36d620]
+  [Q1-ref] GetFloatGameState            0x6f1e2500 (Hfgamestate;)R                         21ins/ 52B calls=[0x6f1c3200,0x6f2676d0,0x6f03adf0]
+  [Q1-ref] SetFloatGameState            0x6f1f4da0 (Hfgamestate;R)V                        16ins/ 44B calls=[0x6f1c3200,0x6f2676d0,0x6f03afb0]
+  [Q2-fx ] AddSpecialEffect             0x6f1da240 (SRR)Heffect;                            7ins/ 20B calls=[0x6f0516f0,0x6f1d9c10]
+  [Q2-fx ] AddSpecialEffectLoc          0x6f1da260 (SHlocation;)Heffect;                   25ins/ 59B calls=[0x6f1d0010,0x6f1da240]
+  [Q2-fx ] AddSpecialEffectTarget       0x6f1da2a0 (SHwidget;S)Heffect;                    13ins/ 34B calls=[0x6f1d17d0,0x6f0516f0,0x6f1d9c70]
+  [Q2-fx ] AddSpellEffect               0x6f1da2d0 (SHeffecttype;RR)Heffect;               35ins/ 78B calls=[0x6f1d9b60,0x6f1e1520,0x6f1d9c10]
+  [Q2-fx ] AddSpellEffectById           0x6f1da2f0 (IHeffecttype;RR)Heffect;               20ins/ 46B calls=[0x6f1e1520,0x6f1d9c10]
+  [Q2-fx ] AddSpellEffectByIdLoc        0x6f1da320 (IHeffecttype;Hlocation;)Heffect;       26ins/ 62B calls=[0x6f1d0010,0x6f1da2f0]
+  [Q2-fx ] AddSpellEffectLoc            0x6f1da360 (SHeffecttype;Hlocation;)Heffect;       36ins/ 82B calls=[0x6f1d9b60,0x6f1d0010,0x6f1da2f0]
+  [Q2-fx ] AddSpellEffectTarget         0x6f1da3c0 (SHeffecttype;Hwidget;S)Heffect;       117ins/344B calls=[0x6f1d9b60,0x6f1d17d0,0x6f1e1520,0x6f6a0ad0,0x6f1f85a0,0x6f323020,0x6f1a1ea0,0x6f185ca0...]
+  [Q2-fx ] AddSpellEffectTargetById     0x6f1da3e0 (IHeffecttype;Hwidget;S)Heffect;       104ins/312B calls=[0x6f1d17d0,0x6f1e1520,0x6f6a0ad0,0x6f1f85a0,0x6f323020,0x6f1a1ea0,0x6f185ca0,0x6f6ba4a0...]
+  [Q2-fx ] DestroyEffect                0x6f1df5b0 (Heffect;)V                             12ins/ 28B calls=[0x6f1cf250] vt=[tail-vt+0x9c]
+  [Q2-fx ] ConvertEffectType            0x6f1db740 (I)Heffecttype;                          5ins/  8B calls=[]
+  [Q2-fx ] GetAbilityEffect             0x6f1e15a0 (SHeffecttype;I)S                       16ins/ 41B calls=[0x6f1d9b60,0x6f1e1520,0x6f1da520]
+  [Q2-fx ] GetAbilityEffectById         0x6f1e15d0 (IHeffecttype;I)S                        9ins/ 25B calls=[0x6f1e1520,0x6f1da520]
+  [Q2-ht ] SaveEffectHandle             0x6f1f3650 (Hhashtable;IIHeffect;)B                 9ins/ 22B calls=[0x6f1d2540]
+  [Q2-ht ] LoadEffectHandle             0x6f1f05b0 (Hhashtable;II)Heffect;                  8ins/ 19B calls=[0x6f1d1aa0]
+  [Q2-lt ] AddLightning                 0x6f1da010 (SBRRRR)Hlightning;                     46ins/125B calls=[0x6f6320b0,0x6f6320b0,0x6f1da090]
+  [Q2-lt ] AddLightningEx               0x6f1da090 (SBRRRRRR)Hlightning;                   83ins/227B calls=[0x6f0516f0,0x6f1c0130,0x6f1c0130,0x6f76d4b0]
+  [Q2-lt ] DestroyLightning             0x6f1df6d0 (Hlightning;)B                          13ins/ 28B calls=[0x6f76f000]
+  [Q2-lt ] MoveLightning                0x6f1f0d60 (Hlightning;BRRRR)B                     46ins/125B calls=[0x6f6320b0,0x6f6320b0,0x6f1f0de0]
+  [Q2-lt ] MoveLightningEx              0x6f1f0de0 (Hlightning;BRRRRRR)B                   81ins/215B calls=[0x6f1c0130,0x6f1c0130,0x6f76eca0]
+  [Q2-lt ] GetLightningColorA           0x6f1e2fb0 (Hlightning;)R                          28ins/ 78B calls=[0x6f76dee0,0x6f053b90,0x6f053b90,0x6f052af0]
+  [Q2-lt ] GetLightningColorR           0x6f1e30a0 (Hlightning;)R                          28ins/ 78B calls=[0x6f76dee0,0x6f053b90,0x6f053b90,0x6f052af0]
+  [Q2-lt ] GetLightningColorG           0x6f1e3050 (Hlightning;)R                          28ins/ 78B calls=[0x6f76dee0,0x6f053b90,0x6f053b90,0x6f052af0]
+  [Q2-lt ] GetLightningColorB           0x6f1e3000 (Hlightning;)R                          28ins/ 78B calls=[0x6f76dee0,0x6f053b90,0x6f053b90,0x6f052af0]
+  [Q2-lt ] SetLightningColor            0x6f1f5e00 (Hlightning;RRRR)B                      46ins/131B calls=[0x6f76f580]
+  [Q2-ht ] SaveLightningHandle          0x6f1f3930 (Hhashtable;IIHlightning;)B             10ins/ 27B calls=[0x6f1f3a90]
+  [Q2-ht ] LoadLightningHandle          0x6f1f07b0 (Hhashtable;II)Hlightning;               9ins/ 24B calls=[0x6f1f09c0]
+  [Q3    ] AddWeatherEffect             0x6f1da650 (Hrect;I)Hweathereffect;                33ins/103B calls=[0x6f1d0790,0x6f76d8e0]
+  [Q3    ] EnableWeatherEffect          0x6f1e0090 (Hweathereffect;B)V                      6ins/ 15B calls=[0x6f76fa70]
+  [Q3    ] RemoveWeatherEffect          0x6f1f3000 (Hweathereffect;)V                       5ins/ 12B calls=[0x6f76f040]
+  [Q4-img] CreateImage                  0x6f1de160 (SRRRRRRRRRI)Himage;                    43ins/147B calls=[0x6f0516f0,0x6f76d400]
+  [Q4-img] DestroyImage                 0x6f1df660 (Himage;)V                               9ins/ 19B calls=[0x6f76eff0]
+  [Q4-img] ShowImage                    0x6f1f7e00 (Himage;B)V                             10ins/ 22B calls=[0x6f76f910]
+  [Q4-img] SetImageConstantHeight       0x6f1f59f0 (Himage;BR)V                            13ins/ 34B calls=[0x6f76f520]
+  [Q4-img] SetImagePosition             0x6f1f5a20 (Himage;RRR)V                           20ins/ 62B calls=[0x6f76f540]
+  [Q4-img] SetImageColor                0x6f1f59b0 (Himage;IIII)V                          25ins/ 64B calls=[0x6f76f510]
+  [Q4-img] SetImageRender               0x6f1f5a60 (Himage;B)V                             10ins/ 22B calls=[0x6f76f550]
+  [Q4-img] SetImageRenderAlways         0x6f1f5a80 (Himage;B)V                             10ins/ 22B calls=[0x6f76f560]
+  [Q4-img] SetImageAboveWater           0x6f1f5990 (Himage;BB)V                            10ins/ 24B calls=[0x6f76f4e0]
+  [Q4-img] SetImageType                 0x6f1f5aa0 (Himage;I)V                             10ins/ 22B calls=[0x6f76f570]
+  [Q4-ht ] SaveImageHandle              0x6f1f3870 (Hhashtable;IIHimage;)B                 10ins/ 27B calls=[0x6f1f3a90]
+  [Q4-ht ] LoadImageHandle              0x6f1f06f0 (Hhashtable;II)Himage;                   9ins/ 24B calls=[0x6f1f09c0]
+  [Q4-ubr] CreateUbersplat              0x6f1dee80 (RRSIIIIBB)Hubersplat;                  31ins/100B calls=[0x6f0516f0,0x6f76d800]
+  [Q4-ubr] DestroyUbersplat             0x6f1df7f0 (Hubersplat;)V                           9ins/ 19B calls=[0x6f76f020]
+  [Q4-ubr] ResetUbersplat               0x6f1f3160 (Hubersplat;)V                           9ins/ 19B calls=[0x6f76f1b0]
+  [Q4-ubr] FinishUbersplat              0x6f1e0830 (Hubersplat;)V                           9ins/ 19B calls=[0x6f76db60]
+  [Q4-ubr] ShowUbersplat                0x6f1f7e50 (Hubersplat;B)V                         10ins/ 22B calls=[0x6f76f920]
+  [Q4-ubr] SetUbersplatRender           0x6f1f7100 (Hubersplat;B)V                         10ins/ 22B calls=[0x6f76f7e0]
+  [Q4-ubr] SetUbersplatRenderAlways     0x6f1f7120 (Hubersplat;B)V                         10ins/ 22B calls=[0x6f76f800]
+  [Q4-ht ] SaveUbersplatHandle          0x6f1f3c30 (Hhashtable;IIHubersplat;)B             10ins/ 27B calls=[0x6f1f3a90]
+  [Q4-ht ] LoadUbersplatHandle          0x6f1f0b90 (Hhashtable;II)Hubersplat;               9ins/ 24B calls=[0x6f1f09c0]
+  [Q4-tt ] CreateTextTag                0x6f1dea90 ()Htexttag;                              7ins/ 23B calls=[0x6f1c3200,0x6f265f80]
+  [Q4-tt ] DestroyTextTag               0x6f1df760 (Htexttag;)V                            16ins/ 41B calls=[0x6f1c3200,0x6f2669a0]
+  [Q4-tt ] SetTextTagText               0x6f1f6f70 (Htexttag;SR)V                          26ins/ 67B calls=[0x6f1c3200,0x6f1fba20,0x6f26ddc0]
+  [Q4-tt ] SetTextTagPos                0x6f1f6e30 (Htexttag;RRR)V                         47ins/148B calls=[0x6f1c3200,0x6f76fab0,0x6f26dd90]
+  [Q4-tt ] SetTextTagPosUnit            0x6f1f6ed0 (Htexttag;Hunit;R)V                     40ins/108B calls=[0x6f1d1550,0x6f037350,0x6f1c3200,0x6f26dd10]
+  [Q4-tt ] SetTextTagColor              0x6f1f6d30 (Htexttag;IIII)V                        28ins/ 78B calls=[0x6f1c3200,0x6f26dcb0]
+  [Q4-tt ] SetTextTagVelocity           0x6f1f6fc0 (Htexttag;RR)V                          27ins/ 81B calls=[0x6f1c3200,0x6f26ddf0]
+  [Q4-tt ] SetTextTagVisibility         0x6f1f7020 (Htexttag;B)V                           17ins/ 44B calls=[0x6f1c3200,0x6f26de00]
+  [Q4-tt ] SetTextTagSuspended          0x6f1f6f40 (Htexttag;B)V                           17ins/ 44B calls=[0x6f1c3200,0x6f26ddb0]
+  [Q4-tt ] SetTextTagPermanent          0x6f1f6e00 (Htexttag;B)V                           17ins/ 44B calls=[0x6f1c3200,0x6f26dd00]
+  [Q4-tt ] SetTextTagAge                0x6f1f6cf0 (Htexttag;R)V                           20ins/ 54B calls=[0x6f1c3200,0x6f26dc90]
+  [Q4-tt ] SetTextTagLifespan           0x6f1f6dc0 (Htexttag;R)V                           20ins/ 54B calls=[0x6f1c3200,0x6f26dce0]
+  [Q4-tt ] SetTextTagFadepoint          0x6f1f6d80 (Htexttag;R)V                           20ins/ 54B calls=[0x6f1c3200,0x6f26dcc0]
+  [Q4-ht ] SaveTextTagHandle            0x6f1f3b30 (Hhashtable;IIHtexttag;)B               10ins/ 27B calls=[0x6f1f3a90]
+  [Q4-ht ] LoadTextTagHandle            0x6f1f0a90 (Hhashtable;II)Htexttag;                 9ins/ 24B calls=[0x6f1f09c0]
+
+## 2 RTTI 与虚表地址钉定（.rdata 扫描）
+  .?AVCGameState@@             td=['0x6fb88218'] vftable=['0x6f974908']
+  .?AVCEffectImage@@           td=['0x6fb8ee90'] vftable=['0x6f996c58']
+  .?AVCEffectImagePos@@        td=['0x6fb8f390'] vftable=['0x6f99e904']
+  .?AVCEffectImageFogged@@     td=['0x6fbb2510'] vftable=['0x6fa50b40']
+  .?AUCLightningInfo@@         td=['0x6fbb458c'] vftable=['0x6fa5a6ec']
+  .?AVCWeatherDB@@             td=['0x6fbb4068'] vftable=['0x6fa59954']
+  .?AVCWeatherEmitter@@        td=['0x6fbb4084'] vftable=['0x6fa59938']
+  .?AVCUberSplatDB@@           td=['0x6fbb3038'] vftable=['0x6fa52e88']
+  .?AUCUberSplatInfo@@         td=['0x6fbb4628'] vftable=['0x6fa5a924']
+  .?AVCTextTagManager@@        td=['0x6fbb7868'] vftable=['0x6fa67a50']
+  .?AVCSplatEmitter@@          td=['0x6fbb487c'] vftable=['0x6fa67ae8']
+  .?AVCTextTag@@               td=['0x6fbb782c'] vftable=[]
+  .?AVCSplat@@                 td=['0x6fbb7a70'] vftable=[]
+  .?AVCSplatBucket@@           td=['0x6fbb7a88'] vftable=[]
+  .?AVCSplatKey@@              td=['0x6fbb7aa4'] vftable=[]
+
+## 3 关键常量、字符串与跳表
+  CGameState 跳表 0x6f26b5f0[16] = [0, 1, 6, 6, 6, 2, 6, 3, 4, 6, 6, 6, 6, 6, 6, 5]
+  CGameState 目标 0x6f26b5d4[7]  = ['0x6f26b571', '0x6f26b58d', '0x6f26b59b', '0x6f26b5aa', '0x6f26b5b8', '0x6f26b5c6', '0x6f26b5cb']
+  effecttype 跳表 0x6f1e1584[6]  = ['0x6f1e1530', '0x6f1e153c', '0x6f1e1548', '0x6f1e1554', '0x6f1e1560', '0x6f1e156c']
+  近似倒数 LUT 0x6f952fc0[256×4B] sha256 = eed4e50019af960e79e06a7692c57a5d7884e9adec346508bf2bb609baf2a5d9
+  常量：0x6f956ab0=255.0f  0x6fb78224=100  0x6fa67a48=100  0x6fb6a508=0xffffffff  0x6fbb81d4(.bss零初值)=True
+  串 0x6f9746e4 = 'DayLength'
+  串 0x6f9746f0 = 'Dawn'
+  串 0x6f9746f8 = 'Dusk'
+  串 0x6f974700 = 'DayHours'
+  串 0x6f9c3864 = 'EffectDeathTime'
+  串 0x6fa5a6d0 = 'Splats\\LightningData'
+  串 0x6fa599d0 = 'TerrainArt\\Weather'
+  串 0x6fa52eac = 'Splats\\UberSplatData'
+  串 0x6fa5919c = 'ReplaceableTextures\\Shadows\\'
+  串 0x6fa59a44 = 'WESTRING_WARNING_BADWEATHEREFFECT'
+
+## 4 SLK 读器静态列序 vs 盘面 MPQ 生效 SLK 首行列头
+  [LightningData] Splats\LightningData.slk (War3x.mpq): 14 列 × 15 数据行 | FUN_6f766cb0(mov edx, 单例[0x6fbee124] 0x38B)
+    盘面表头 (14): ['Name', 'comment', 'Dir', 'file', 'AvgSegLen', 'Width', 'R', 'G', 'B', 'A', 'NoiseScale', 'TexCoordScale', 'Duration', 'version']
+    读器注册列序 (13): ['Name', 'comment', 'Dir', 'file', 'AvgSegLen', 'Width', 'A', 'R', 'G', 'B', 'NoiseScale', 'TexCoordScale', 'Duration']
+    盘面未读列: ['version']；读器缺盘面列: []
+    首行/末行 ID: INIT .. LEAS (全 15 行: ['INIT', 'CLPB', 'CLSB', 'MBUR', 'CHIM', 'AFOD', 'HWPB', 'HWSB']...)
+  [Weather] TerrainArt\Weather.slk (War3x.mpq): 46 列 × 21 数据行 | FUN_6f744520(键列 effectID + .rdata 指针表 0x6fa59728..0x6fa597d8, 单例[0x6fbed484] 0x1ccB)
+    盘面表头 (46): ['effectID', 'name', 'texDir', 'texFile', 'alphaMode', 'useFog', 'height', 'angx', 'angy', 'emrate', 'lifespan', 'particles', 'veloc', 'accel', 'var', 'texr', 'texc', 'head', 'tail', 'taillen', 'lati', 'long', 'midTime', 'redStart', 'greenStart', 'blueStart', 'redMid', 'greenMid', 'blueMid', 'redEnd', 'greenEnd', 'blueEnd', 'alphaStart', 'alphaMid', 'alphaEnd', 'scaleStart', 'scaleMid', 'scaleEnd', 'hUVStart', 'hUVMid', 'hUVEnd', 'tUVStart', 'tUVMid', 'tUVEnd', 'AmbientSound', 'version']
+    读器注册列序 (44 + 键列 effectID): ['name', 'texDir', 'texFile', 'alphaMode', 'height', 'angx', 'angy', 'emrate', 'lifespan', 'veloc', 'accel', 'var', 'texr', 'texc', 'head', 'tail', 'taillen', 'lati', 'long', 'midTime', 'redStart', 'greenStart', 'blueStart', 'alphaStart', 'scaleStart', 'hUVStart', 'tUVStart', 'redMid', 'greenMid', 'blueMid', 'alphaMid', 'scaleMid', 'hUVMid', 'tUVMid', 'redEnd', 'greenEnd', 'blueEnd', 'alphaEnd', 'scaleEnd', 'hUVEnd', 'tUVEnd', 'AmbientSound', 'useFog', 'version']
+    盘面未读列: ['particles']；读器缺盘面列: []
+    首行/末行 ID: RAhr .. WOlw (全 21 行: ['RAhr', 'RAlr', 'MEds', 'FDbh', 'FDbl', 'FDgh', 'FDgl', 'FDrh']...)
+  [UberSplatData] Splats\UberSplatData.slk (War3Patch.mpq): 24 列 × 53 数据行 | FUN_6f766f90(mov edx, 由 FUN_6f7656c0 调, 单例[0x6fbee134] 0x5cB)
+    盘面表头 (24): ['Name', 'comment', 'Dir', 'file', 'BlendMode', 'Scale', 'BirthTime', 'PauseTime', 'Decay', 'StartR', 'StartG', 'StartB', 'StartA', 'MiddleR', 'MiddleG', 'MiddleB', 'MiddleA', 'EndR', 'EndG', 'EndB', 'EndA', 'Sound', 'version', 'InBeta']
+    读器注册列序 (22): ['Name', 'comment', 'Dir', 'file', 'Scale', 'BirthTime', 'PauseTime', 'Decay', 'BlendMode', 'StartR', 'StartG', 'StartB', 'StartA', 'MiddleR', 'MiddleG', 'MiddleB', 'MiddleA', 'EndR', 'EndG', 'EndB', 'EndA', 'Sound']
+    盘面未读列: ['version', 'InBeta']；读器缺盘面列: []
+    首行/末行 ID: INIT .. NVCR (全 53 行: ['INIT', 'TEST', 'LSDS', 'LSDM', 'LSDL', 'HCRT', 'UDSU', 'DNCS']...)
+
+## 自检汇总：16 / 16
+  [PASS] id_game_dll: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] id_war3_exe: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] mpq_all_9_present: 9
+  [PASS] misc_loader_table: ['Units\\MiscData.txt', 'UI\\MiscData.txt', 'UI\\MiscUI.txt', 'UI\\SoundInfo\\MiscData.txt', 'Units\\MiscGame.txt']
+  [PASS] misc_keys_in_miscdata_not_miscgame: {'DayLength': (['480'], []), 'Dawn': (['6'], []), 'Dusk': (['18'], []), 'DayHours': (['24'], []), 'EffectDeathTime': (['5'], [])}
+  [PASS] native_count_71_plus_2: 73
+  [PASS] native_table_exact_match: []
+  [PASS] common_j_all_declared: []
+  [PASS] rtti_vtables_15: []
+  [PASS] jt_gamestate_19keys: [0, 1, 6, 6, 6, 2, 6, 3, 4, 6, 6, 6, 6, 6, 6, 5]
+  [PASS] jt_effecttype_6arms: [1864242480, 1864242492, 1864242504, 1864242516, 1864242528, 1864242540]
+  [PASS] const_values: 255.0,100,0xffffffff,True
+  [PASS] key_strings_10: []
+  [PASS] slk_lightningdata_cols: reg=13 unreg=['version'] unk=[]
+  [PASS] slk_weather_cols: reg=44 unreg=['particles'] unk=[]
+  [PASS] slk_ubersplatdata_cols: reg=22 unreg=['version', 'InBeta'] unk=[]
