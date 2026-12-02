@@ -30,6 +30,16 @@
 
 - 本窗只写 `evidence/parsers/` 探针、`evidence/summaries/` 摘要、`docs/evidence/e0300.md`/`e0235.md` 增补、`docs/EVIDENCE.md`、`docs/TRACKS.md`、`.zcode/plans/worldrender-parity-ledger.md` w44⑮ 与本任务记录；零 `crates/` 改动。
 
+## 取证结论（摘要）
+
+- Q1：`718780` 规划（槽→记录→0x14 条目 `{sprite,x,y,z,h}`；模型名仅日志、实例取默认 `0x6fb66e34`；回调 `6f743c40` 重播 `"stand"`）→ `715110` 逐帧（`trunc(dt*1000)` 毫秒步、`7231a0` 网格采样 1/128 半值取偶、`0.25*((v>>9)&0x3FFF)-2048+双水位+0.1`、`12f270` 变换）→ `713c20` 提交（逐条目 `6f139190`）。`6f139190`＝五类 pass（0/0x68/0x4/0x164/0x24）＋子递归＋`6f137af0` 距离入队；`6f12ef70`＝动画树步进（`6f77a360(model,steps)`）＋`bit4` 门＋事件表 `0x24`。
+- Q2：`6f0cb500` 容器基构造（头 `{cap,grow}`、对象 `+0x14/+0x18/+0x1c`）、`6f0cb5a0` 派生表 `0x6f95d4ac`＋种 1 零槽、`6f0cc190` 追加 n 份同值、`6f0cc650` 选灯（格键 8191、`r²A+rB+1` 衰减、堆取前 N、上传 8 槽补零）。虚表簇按「表前 4 字节 COL」读，勿当 6 槽表。
+- Q3：RIBB 0x164 无虚表；`19b0e0` 配置、`19c520` 逐帧（寿命复位、`len*dt+acc`、ceil 段数）、`19ae90` 四角（`+0xbc/+0xc8/+0xd4`，宽缺省 10.0）、`19bc20` 绘制（0x14 顶点、strip、色 `+0x128`＋alpha `+0x12b`、u16 索引 `+0x48`、段环 `+0x100` 步长 0x18）；场景入口 `0x6f1396d0`；`6f73a830` 勘正为块级灯中心。
+
 ## 验证结果
 
-- 待填：探针 `--check` 双跑同哈希、`cargo test --workspace --test evidence_index_format`（预期 5/5）、目标哈希复核、提交与 push、git status 收尾复核。
+- 探针：`python -I -X utf8 evidence/parsers/e0300_w16_shore_ribb_probe.py --write/--check` 双跑同哈希 `785c1c1728066e337be48a1a2fe1dcb48464cce9e370df4c950c74311afb1d7b`，`PASS=123/FAIL=0`（静态 116＋`6f7231a0` 真字节 12 例＋`6f0cc190` 4 项）。
+- 目标哈希：`Game.dll e04d1716…`、`War3.exe 487622df…` 实测同值（探针首断言 + `sha256sum`）。
+- `cargo test --workspace --test evidence_index_format`：cargo 受他窗并行构建锁影响（`target/debug/.cargo-build-lock` 拒绝访问／SIGTERM），改用**同源已构建测试二进制** `target/debug/deps/evidence_index_format-d9cc3636b9edcd12.exe` 直跑 **5/5 passed**（套件源码未改动）；如需正式口径，他窗收工后主目录复跑同命令即可。
+- 提交：`e67c8de9`（主体 8 文件）＋`881b9ae8`（补回被并行窗口覆盖的 EVIDENCE/TRACKS 短 token，见提交说明）；已 push 至 `origin/main`。
+- 收尾：`git status --porcelain` 复核，本窗无残留（共享文档工作区偏差系他窗在途编辑与 BLOBFILE 提交所致，提交内容以 HEAD 为准）。
