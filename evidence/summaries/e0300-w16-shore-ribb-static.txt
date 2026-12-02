@@ -1,0 +1,136 @@
+PASS target.dll_sha256                          e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[Q1] 岸波 MDX 精灵呈现链 718780/715110/713c20
+PASS Q1_plan_guard                              0x6f718789: call 0x6f721d60
+PASS Q1_plan_resolve_slot                       0x6f718814: call 0x6f72cf30
+PASS Q1_plan_make_sprite                        0x6f718960: call 0x6f12a3c0
+PASS Q1_plan_push_null_default                  push 0
+PASS Q1_plan_set_anim_cb                        0x6f7189b6: call 0x6f12fa50
+PASS Q1_plan_play_stand                         0x6f7189bd: call 0x6f743c40
+PASS Q1_stand_name_literal                      b'stand\x00'
+PASS Q1_plan_pack_x                             0x6f7189f4: or eax, 0x47800000
+PASS Q1_plan_pack_y                             0x6f7189f9: or ecx, 0x47800000
+PASS Q1_bias_98304                              98304.0
+PASS Q1_cell_64                                 64.0
+PASS Q1_plan_append                             0x6f718a49: call 0x6f731b10
+PASS Q1_entry_vec3_store                        0x6f718a56: movdqu xmmword ptr [eax], xmm0
+PASS Q1_entry_scalar_store                      0x6f718a5a: mov dword ptr [eax + 0x10], ecx
+PASS Q1_append_stride20                         0x6f731b49: lea ecx, [edx + edx*4]
+PASS Q1_append_mul4                             0x6f731b4c: lea ecx, [eax + ecx*4]
+PASS Q1_append_zero4                            0x6f731b5b: mov dword ptr [ecx + 4], 0
+PASS Q1_append_zero8                            0x6f731b64: mov dword ptr [ecx + 8], 0
+PASS Q1_append_zeroC                            0x6f731b6b: mov dword ptr [ecx + 0xc], 0
+PASS Q1_dt_to_ms                                1000.0
+PASS Q1_tick_dt_x1000                           0x6f71512d: mulss xmm0, dword ptr [0x6f95668c]
+PASS Q1_tick_trunc                              0x6f715139: cvttss2si esi, xmm0
+PASS Q1_tick_anim_tree                          0x6f71518c: call 0x6f12ef70
+PASS Q1_tick_grid_sample                        0x6f715197: call 0x6f7231a0
+PASS Q1_tick_height_bits                        0x6f7151d7: and eax, 0x7ffe00
+PASS Q1_height_bias_6144                        6144.0
+PASS Q1_tick_height_bias                        0x6f7151e9: subss xmm0, dword ptr [0x6fa59548]
+PASS Q1_tick_water_level                        0x6f7151f7: addss xmm0, dword ptr [eax + 0x108]
+PASS Q1_tick_level_extra                        0x6f7151ff: addss xmm0, dword ptr [eax + 0x164]
+PASS Q1_height_eps_01                           0.10000000149011612
+PASS Q1_tick_xform                              0x6f715225: call 0x6f12f270
+PASS Q1_tick_z_write                            0x6f715216: movss dword ptr [edi + 0xc], xmm0
+PASS Q1_submit_guard                            0x6f713c2c: call 0x6f721d60
+PASS Q1_submit_resolve                          0x6f713c51: call 0x6f727fa0
+PASS Q1_submit_render                           0x6f713c6b: call 0x6f139190
+PASS Q1_submit_stride20                         0x6f713c71: lea edi, [edi + 0x14]
+PASS Q1_submit_slot_count                       0x6f713c3a: cmp dword ptr [ebx + 0x110], ecx
+PASS Q1_submit_slot_array                       0x6f713c44: mov eax, dword ptr [ebx + 0x114]
+PASS Q1_sprite_anim_gate                        0x6f12ef96: test byte ptr [edi + 0x94], 0x10
+PASS Q1_sprite_anim_model                       0x6f12ef88: call 0x6f77a360
+PASS Q1_sprite_anim_recurse                     0x6f12f016: call 0x6f12ef70
+PASS Q1_sprite_child_count                      0x6f12efb3: cmp dword ptr [edi + 0xc4], ebx
+PASS Q1_sprite_child_stride                     0x6f12f02a: add edx, 0xc
+PASS Q1_sprite_event_stride                     0x6f12f075: add ebx, 0x24
+PASS Q1_render_main_pass                        0x6f1391be: call 0x6f1375c0
+PASS Q1_render_pass1                            0x6f1391d4: call 0x6f137540
+PASS Q1_render_pass2                            0x6f1391dd: call 0x6f1374c0
+PASS Q1_render_pass3                            0x6f1391e6: call 0x6f137790
+PASS Q1_render_pass4                            0x6f1391ed: call 0x6f137460
+PASS Q1_render_recurse                          0x6f139263: call 0x6f139190
+PASS Q1_render_gate                             0x6f1391c3: test byte ptr [esi + 0x94], 0x10
+PASS Q1_model_default_global                    0x6fb66e34
+
+PASS Q1_emu_grid_sample_12cases                 cases=12 mismatch=0 
+
+[Q2] CGxuLight 挂入站 cb500/cb5a0/cc190/cc650
+PASS Q2_base_vft                                0x6f0cb536: mov dword ptr [esi], 0x6f95d4a4
+PASS Q2_base_count                              0x6f0cb53f: mov dword ptr [esi + 0x14], eax
+PASS Q2_base_cap                                0x6f0cb544: mov dword ptr [esi + 0x18], eax
+PASS Q2_base_used0                              0x6f0cb54a: mov dword ptr [esi + 0x1c], 0
+PASS Q2_base_alloc                              0x6f0cb531: call 0x6f1a6fa0
+PASS Q2_derived_vft                             0x6f0cb5e4: mov dword ptr [esi], 0x6f95d4ac
+PASS Q2_derived_seed                            0x6f0cb5ea: call 0x6f0cc190
+PASS Q2_base_vft_slot                           0x6f0cbc00
+PASS Q2_derived_vft_slot                        0x6f0cbc60
+PASS Q2_light_vft_slots                         ['0x6f0ccb00', '0x6f0ccb40', '0x6f0cbd20', '0x6f0cc080']
+PASS Q2_vft_name                                b'GxuLight.cpp'
+PASS Q2_append_arg0                             0x6f0cc195: mov edi, dword ptr [ebp + 0xc]
+PASS Q2_append_used                             0x6f0cc1a7: mov ecx, dword ptr [esi + 0x1c]
+PASS Q2_append_cap                              0x6f0cc1aa: mov edx, dword ptr [esi + 0x18]
+PASS Q2_append_data                             0x6f0cc201: mov edx, dword ptr [esi + 0xc]
+PASS Q2_append_fill                             0x6f0cc206: mov dword ptr [edx + eax*4], ecx
+PASS Q2_node_create_alloc                       0x6f0ccb5b: call 0x6f120628
+PASS Q2_node_create_size                        0x6f0ccb57: add eax, 0x2c
+PASS Q2_sel_cell_lookup                         0x6f0cc72e: call 0x6f0cd010
+PASS Q2_sel_heap_push                           0x6f0cc87e: call 0x6f0cc0e0
+PASS Q2_sel_upload                              0x6f0cc958: call 0x6f0e3410
+PASS Q2_sel_clear_slot                          0x6f0cc974: call 0x6f0e33f0
+PASS Q2_sel_slot8                               0x6f0cc963: cmp esi, 8
+PASS Q2_sel_count_clamp                         0x6f0cc67d: cmovb eax, ecx
+PASS Q2_sel_cell_mod                            0x6f0cc717: imul eax, eax, 0xffffe001
+PASS Q2_sel_table_global                        0x6fbba18c
+PASS Q3_blocklight_to_lightsel                  0x6f73a874: call 0x6f0cc650
+
+PASS Q2_emu_append_ret                          eax=1
+PASS Q2_emu_append_used                         5
+PASS Q2_emu_append_fill3                        0000aaaa 0000bbbb 11223344 11223344 11223344 00000000 00000000 00000000
+PASS Q2_emu_append_zero                         eax=1 used=2
+
+[Q3] RIBB 配置/逐帧发射/段四角/绘制体
+PASS Q3_scene_render_ribb                       0x6f1396d2: call 0x6f19bc20
+PASS Q3_scene_ribb_stride                       0x6f1396d7: add ebx, 0x164
+PASS Q3_render_count                            0x6f19bca2: cmp dword ptr [esi + 0xfc], edi
+PASS Q3_render_vertex_fmt                       0x6f19bc33: call 0x6f0e38e0
+PASS Q3_render_topology                         0x6f19bc3d: call 0x6f0e38d0
+PASS Q3_render_stride20                         0x6f19bc4f: push 0x14
+PASS Q3_render_batch_begin                      0x6f19bc65: call 0x6f0e35b0
+PASS Q3_render_index_ptr                        0x6f19bc9b: call 0x6f0e3550
+PASS Q3_render_color_attr                       0x6f19bcd4: call 0x6f0e3710
+PASS Q3_render_alpha_byte                       0x6f19bd03: movzx eax, byte ptr [esi + 0x12b]
+PASS Q3_render_pos_attr                         0x6f19bd24: call 0x6f0e34b0
+PASS Q3_render_emit_end                         0x6f19bd2e: call 0x6f0e36c0
+PASS Q3_render_flush                            0x6f19bd48: call 0x6f0e3670
+PASS Q3_render_empty_guard                      0x6f19bc28: cmp eax, dword ptr [esi + 0x10]
+PASS Q3_cfg_time_step                           0x6f19b264: movss dword ptr [esi + 0x50], xmm0
+PASS Q3_cfg_dv                                  0x6f19b2a5: movss dword ptr [esi + 0x54], xmm2
+PASS Q3_cfg_du                                  0x6f19b2c1: movss dword ptr [esi + 0x58], xmm1
+PASS Q3_cfg_inv_dv                              0x6f19b2ce: movss dword ptr [esi + 0x5c], xmm0
+PASS Q3_cfg_inv_du                              0x6f19b2d8: movss dword ptr [esi + 0x60], xmm4
+PASS Q3_cfg_dirty3                              0x6f19b330: or dword ptr [esi + 0x150], 3
+PASS Q3_cfg_width_default_10                    0x41200000 0x41200000
+PASS Q3_cfg_color_store                         0x6f19b2e9: mov dword ptr [esi + 0x128], eax
+PASS Q3_frame_time                              0x6f19c52a: call 0x6f154d30
+PASS Q3_frame_ms                                0x6f19c552: divss xmm2, dword ptr [0x6f95668c]
+PASS Q3_frame_lifetime                          0x6f19c56c: comiss xmm2, dword ptr [esi + 0xf4]
+PASS Q3_frame_pop_old                           0x6f19c610: call 0x6f19ad00
+PASS Q3_frame_emit_begin                        0x6f19c680: call 0x6f19ae90
+PASS Q3_emit_dir_x                              0x6f19ae9c: movss xmm1, dword ptr [esi + 0x24]
+PASS Q3_emit_dir_sub                            0x6f19aeae: subss xmm1, dword ptr [esi + 0x144]
+PASS Q3_emit_width_scale                        0x6f19af07: mulss xmm0, xmm5
+PASS Q3_emit_corner0                            0x6f19af31: movq qword ptr [esi + 0xbc], xmm4
+PASS Q3_emit_corner1                            0x6f19af94: movq qword ptr [esi + 0xc8], xmm4
+PASS Q3_emit_corner2                            0x6f19afdf: movq qword ptr [esi + 0xd4], xmm3
+PASS Q3_ribb_ctor_clear                         0x6f13f177: call 0x6f19a750
+PASS Q3_ribb_grow                               0x6f13e9d7: call 0x6f13f100
+PASS Q3_ribb_setters                            0x6f13ed09: call 0x6f19c0d0
+PASS Q3_ribb_setters2                           0x6f13ed2e: call 0x6f19c300
+PASS Q3_ribb_stride_0x164                       0x164
+
+NOTE 6f73a830 = 地形/水体块级灯中心提交（E-0300 增补十二）；本窗二次确认其入 6f0cc650(ecx=8,center)，非 RIBB 丝带域。RIBB 呈现入口为场景渲染遍历 0x6f1396d0 -> 0x6f19bc20（步长 0x164）。
+NOTE 6f12a3c0 调用点显式压 0 => 取默认模型 0x6fb66e34；槽内模型名字符串仅用于失败日志 (WESTRING_ERROR_NOFILE @0x6fa594d0)。
+
+SUMMARY: PASS=123 FAIL=0
