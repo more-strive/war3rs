@@ -2268,6 +2268,18 @@
 - **登记**：`docs/evidence/e0321.md` 消费注记一、`docs/EVIDENCE.md` E-0321 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：`Campaign` 屏 7 战役进度（`Campaigns.w3v` / `CampaignListBox` 任务解锁与点击进图）或列表滚轮/滚动条运行期接线＋`war3mapPreview.tga`/`war3mapMap.blp` 地图小地图纹理实时解码（S6 取证或消费）。
 
+## 第 93 轮（2026-12-02，菜单纯取证窗 S6——E-0322 Campaign 战役表/64 位解锁位/难度回写、CustomCampaign `.w3f` 信息面板与 `CListBoxWar3` 滚轮滚动全链；零桥＋Unicorn 真字节 37/37 PASS）
+
+- **任务与开工核**：第二站「单人游戏主干」S6 纯取证窗（M21 消费刀前置面）；基点 `c8f00aa4`；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；任务记录 `.zcode/plans/campaign-scroll-ev-20261202.md`。
+- **核心取证、闭环与勘正**：
+  - **Q1 Campaign 战役表装载、64 位解锁位与两级列表填充（闭 E-0191 未决深层、闭 E-0320 未决①）**：勘正 `+0x408` 战役配置装载源为 `UI\War3Skins.txt` `"CampaignFile_V%d"`（`V0=UI\CampaignStrings.txt`、`V1=UI\CampaignStrings_exp.txt`，MPQ 无 `CampaignInfo.txt`）；`FUN_6f2b0110`/`FUN_6f2b0070` 跳过 `[Index] CampaignList` 空串按紧凑下标存取（勘正 `FUN_6f2b0070` 为节名反查非背景路径）；完整 64 位战役存档位掩码（`bits 0..58` 任务解锁、`bit 59` Mission0 自动启动、`bit 60` OpenCinematic 已播、`bit 61` EndCinematic 列表可见、`bit 62` OpenCinematic 列表可见、`bit 63` 战役解锁）与新档案初值 `FUN_6f2199e0`（`DefaultOpen!=0 → 0xC8000000_00000001`、`==0 → 0x08000000_00000000`、`ShowScreen=0`/`TutorialCleared=0`/`Difficulty=1`）；存档节名 `FUN_6f215470`（`"Campaign"`/`"Campaign1"`）；`FUN_6f2eac70`/`FUN_6f2eb500` 两级填充（含 `Mission%d` 第 4 值自动解锁与 `.mdl/.mdx` 判 `type=4`）。
+  - **Q2 Campaign 难度读写回写与 3D 背景路径**：`FUN_6f2c09e0`（`DAT_6fbe5388` 自定义战役路径门 vs 官方战役 `DifficultySelect +0x3f0→+0x1f0` `{0,1,2}→{1,2,3}` 回写 `"Difficulty"`）；`FUN_6f2ce650` Background 键经 `"%s_V%d"` 查 `UI\War3Skins.txt` 映射 TFT 四战役 3D 模型路径与雾/环境音 6 键。
+  - **Q3 CustomCampaign `.w3f` 二进制格式与 `CampaignInfoPane`（闭 E-0320 未决② `.w3f` 面）**：`FUN_6f706cb0` 全字段精确偏移（`version ∈ {0,1}`、`>1` 拒、4 定长串、`flags` bit0 可变难度/bit2 嵌套地图预览、`v1` 雾参数 6 项、`CampaignScreenButton` 0x1ccB 数组与地图表 0x220B）；case 2 `FUN_6f2db540`：`AuthIcon` RSA 校验 `1→Icon-Map-Blizzard.blp` 否则 `Icon-Map-Authenticated.blp`，`flags&1` 显 `"VARIABLE"`＋显 `DifficultyPanel`＋置 `DifficultySelect=1`。
+  - **Q4 `CListBoxWar3` 反向滚动条与滚轮输入全链**：`vt[3]=0x6f296640` 跳表 `0x6f2966b0`（`ev.type=5 → vt[19]=0x6f297b00`）；反向值域（顶=`max=total-visible`、底=`0`、`step=1.0f`、`first_visible = max - cur`）；滚轮 `delta>0` 上滚加 step、`<=0` 下滚减 step 并经 `FUN_6f0ab3b0` 钳制；`FUN_6f29b710` 选中行对齐与 `FUN_6f29b7a0` 末项置底。
+- **验证**：`evidence/parsers/probe_e0322_campaign_scroll_emu.py`（sha256 `c9a901bb…e8e9`）→ `evidence/summaries/e0322-campaign-scroll-emu.txt`（sha256 `37a94e54…ae378`）**37/37 PASS** 双跑同哈希；`evidence_index_format` 5/5 绿。
+- **登记**：`docs/evidence/e0322.md`（契约 C1–C4 定稿）、`docs/EVIDENCE.md`（319→320，E-0322 新行）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M21——消费 E-0322 契约 C1–C4 落地 Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析、CustomCampaign 屏 6 `.w3f` 解析与 `CampaignInfoPane`、以及四文件列表屏 `CListBoxWar3` 反向滚动条与滚轮运行态接线。
+
 
 
 

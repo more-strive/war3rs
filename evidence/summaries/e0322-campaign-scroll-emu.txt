@@ -1,0 +1,52 @@
+==============================================================================
+E-0322 Campaign/CustomCampaign(.w3f)/CListBoxWar3 Scroll Probe (37/37 PASS)
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+==============================================================================
+[PASS] B1 Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] B2 War3.exe sha256 | 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+## Q1. Campaign 战役表装载、解锁位掩码与列表填充
+[PASS] Q1-S1 CampaignFile string @0x6f97011c
+[PASS] Q1-S2 CampaignList/Index strings
+[PASS] Q1-S3 DefaultOpen/Campaign strings
+[PASS] Q1-S4 Cinematics & Mission%d strings
+[PASS] Q1-M1 War3Skins CampaignFile_V0/V1 | src=War3Patch.mpq V0=UI\CampaignStrings.txt V1=UI\CampaignStrings_exp.txt
+[PASS] Q1-M2 CampaignStrings.txt (V0) CampaignList | src=War3Patch.mpq bytes=6649
+[PASS] Q1-M3 CampaignStrings_exp.txt (V1) CampaignList+OrcM1+UndeadM13 | src=War3Patch.mpq bytes=6576
+[PASS] Q1-E1 FUN_6f2b0110 compact index skips empty strings (TFT 9→4) | got=['NightElf', 'Human', 'Undead', 'Orc', None]
+[PASS] Q1-E2 FUN_6f2b0070 reverse lookup case-insensitive compact idx | ne=0 orc=3 ud=2 miss=0 null=0
+[PASS] Q1-E3 FUN_6f2affd0/6f2aff30 OpenCinematic/EndCinematic presence | ne=(1,0) ud=(0,1) oob=0
+[PASS] Q1-E4 FUN_6f2199e0 DefaultOpen initial 64-bit masks | NE=('0x1', '0xc8000000') HU=('0x0', '0x8000000')
+[PASS] Q1-E5 FUN_6f2199e0 initial profile keys | str={('Campaign1', 'PlayerName'): 'Arthas'} u32={('Campaign1', 'ShowScreen'): 0, ('Campaign1', 'TutorialCleared'): 0, ('Campaign1', 'Difficulty'): 1}
+[PASS] Q1-E6 64-bit bit-query family initial state | NE=(u=1,opVis=1,edVis=0,opPlay=0,m0Auto=1,m0=1,m1=0) HU=(u=0)
+[PASS] Q1-E7 64-bit bit-write + high-word mission bit 35 + oob 64→0 | NE_after=('0x1', '0xd0000008') hu=1 m35=1 m64=0
+[PASS] Q1-E8 FUN_6f215470 profile section name V0='Campaign', V1='Campaign1' | v0='Campaign' v1='Campaign1'
+
+## Q2. Campaign 难度读写回写与 3D 背景路径解析
+[PASS] Q2-S1 Difficulty / TutorialCleared / ShowScreen strings
+[PASS] Q2-S2 FUN_6f2ce650 Background & Fog/Ambient keys
+[PASS] Q2-M1 War3Skins Background V0/V1 mapping for TFT 4 campaigns
+[PASS] Q2-E1 Difficulty/TutorialCleared round-trip via FUN_6f214880/6f22b480/6f216140/6f22bcf0 | diff:1->2 tut:0->1
+[PASS] Q2-E2 FUN_6f2c09e0 standard campaign {0,1,2,99}→{1,2,3,1} + writeback | outs=[1, 2, 3, 1] written=[1, 2, 3, 1]
+[PASS] Q2-E3 FUN_6f2c09e0 custom campaign gate (DAT_6fbe5388 non-empty → FUN_6f214890) | ret=2 calls=['Campaigns\\Demo.w3n']
+
+## Q3. CustomCampaign .w3f 二进制解析与 CampaignInfoPane 字段全链
+[PASS] Q3-S1 AuthIcon Blizzard vs Authenticated paths
+[PASS] Q3-S2 VARIABLE string & war3campaign/.w3f strings
+[PASS] Q3-S3 CustomCampaign case 2 auth==1 & flags&1 bytecode pins | auth==1, flags&1 (variable diff), flags&4 (minimap archive)
+[PASS] Q3-E1 FUN_6f706cb0 v1 header+strings+flags+fog exact layout | name='Founding of Durotar' flags=5 fog=(1,100.0,2500.0)
+[PASS] Q3-E2 FUN_6f706cb0 v1 buttons(0x1cc) + maps(0x220) | btns=[(1, 'Act I', 'To Tame a Land', 'OrcX01.w3x'), (0, 'Act II', 'Old Hatreds', 'OrcX02.w3x')] maps=[(1, 'OrcX01.w3x')]
+[PASS] Q3-E3 FUN_6f706cb0 v0 fallback fog_style=-1 cursor_race=0 | fog_style=-1 cursor=0 btns=2
+[PASS] Q3-E4 FUN_6f706cb0 version>1 rejected (ret=0) | ret=0
+
+## Q4. CListBoxWar3 滚轮、反向滚动条值域、首可见行与对齐/复位
+[PASS] Q4-S1 CListBoxWar3::vt[3] jump table 0x6f2966b0 (6 entries) | jt=['0x6f29666d', '0x6f296651', '0x6f2966a9', '0x6f29667c', '0x6f29668c', '0x6f29669c']
+[PASS] Q4-S2 CMapList vtable[19] (+0x4c) == 0x6f297b00 (wheel handler) | vt[19]=0x6f297b00
+[PASS] Q4-E1 FUN_6f296640 dispatch ev.type 0..6 | rets=[12, 1, 0, 13, 14, 11, 0] log=['slot_110', 'slot_114', 'dbl_118', 'wheel_4c']
+[PASS] Q4-E2 FUN_6f291b10 reversed first_visible = max - cur | top=0 mid=3 bot=10 hidden=0
+[PASS] Q4-E3 FUN_6f297b00 wheel step & direction (delta>0→+step up, <=0→-step down) + clamp | upClamp=10.0 down3=7.0(f=3) up1=8.0(f=2) dis=0
+[PASS] Q4-E4 FUN_6f29b710 align selected row (in-view / above / below) | in=6.0 above=(8.0,f=2) below=(2.0,f=8)
+[PASS] Q4-E5 FUN_6f29b7a0 select last & scroll to bottom (cur=0.0, first=max) | sel=24 cur=0.0 first=10 fired=['ev6']
+
+TOTAL: 37/37 PASS
