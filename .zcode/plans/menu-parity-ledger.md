@@ -2191,4 +2191,12 @@
 - **登记**：`docs/evidence/e0316.md` 消费注记一、`docs/EVIDENCE.md` E-0316 行（已落码）、`docs/TRACKS.md` 台账索引行、本节、任务记录。
 - **下一入口**：Skirmish 屏视觉刀（浏览器 UI 呈现接线：MapListBox 行渲染＋MapInfoPane 文本联动＋点选即选）或第二站下一面（`FUN_6f702cd0` 地图档校验体深化）。
 
+## 第 86 轮（2026-12-02，菜单纯消费写码窗 M17——E-0316 契约 C5 接线：Skirmish 地图列表运行态挂进 menuflow＋Play 装载请求行承载选中地图；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `b05a9cb3`（M16 提交后）；任务记录 `.zcode/plans/maplist-consume-20261202.md` 增补；零 REA job、零 War3.exe 启动。
+- **落码**：`crates/war3/src/menuflow/maplist.rs`（新）——`SkirmishMapListState`（browser＋懒装载旗＋gamedir＋扫描源 Box 注入位；生产=`read_dir` 散文件树，语料 Maps 树=空重打包故测试注入合成闭包）；`MenuRuntime.map_list` 字段＋`assemble` 构造（`register_pref_id(1)`→id 0x47）；**懒装载单一收口点=refresh()**（`current==Some(5) ∧ !loaded`——SP→Skirmish 走 case0x1a 回投经 set_screen 直切不经 switch_with_audio，现场实证后迁移；loaded 旗防重入）；`load_from_pref` 空串→`MAPLIST-SKIP`（原版空串早退形）非空→`MAPLIST-LOAD` 结构化行；Play 链 `LOAD-REQUEST ... map=<选中>`（闭 w37 R3 沿留）。
+- **验证**：流程测试 `skirmish_maplist_pref_load_and_play_carries_map`（偏好种 0x47→SP→Skirmish→懒装载→合成两图过门→全路径回选→Play→SetScreen(1) 跨切屏保持）——`menuflow::tests` **29/29**；`menu_maplist_e0316` 5/5、`evidence_index_format` 5/5；`cargo check --workspace --all-targets` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 52.84s）。坑实录：rustfmt mod 根递归重排 menuflow 树＋LF 翻转（runtime.rs 3711 行噪声 diff）——按行尾守卫配方恢复 CRLF 后 diff 收敛到功能改动（29/8）；mouse.rs 59 行=本窗 M15 块缩进补齐（合法收编）。
+- **登记**：`docs/evidence/e0316.md` 消费注记二、`docs/EVIDENCE.md` E-0316 行（部分）、`docs/TRACKS.md` 台账索引行、本节、任务记录增补。
+- **下一入口**：Skirmish 屏视觉刀（MapListBox 行渲染＋MapInfoPane 联动＋点选行映射）或 `FUN_6f702cd0` 地图档校验体深化取证。
+
 

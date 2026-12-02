@@ -269,6 +269,8 @@ pub(crate) struct MenuRuntime {
     pub fps_text: Option<String>,
     /// Options 屏（屏 3）三面板与全部表单控件全链状态（E-0315 C1–C5 消费刀 M15）。
     pub options_widgets: Option<super::options_widgets::OptionsWidgetsState>,
+    /// Skirmish 地图列表运行态（屏 5 独占；E-0316 C5 接线，M17）。
+    pub map_list: Option<super::maplist::SkirmishMapListState>,
 }
 
 impl MenuRuntime {
@@ -980,9 +982,16 @@ impl MenuRuntime {
             switched = true;
             if self.loading.is_some() {
                 self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
-                println!(
-                    "LOAD-REQUEST source=skirmish-play map=selection-not-modeled (地图选择态→请求名/预算文本=沿留；队列种子=单任务)"
-                );
+                {
+                    let map_path = self
+                        .map_list
+                        .as_ref()
+                        .and_then(|ml| ml.selected_map_path().map(str::to_string));
+                    println!(
+                        "LOAD-REQUEST source=skirmish-play map={} (E-0316 C5：选中地图=FUN_6f29be90 面；预算文本源沿留；队列种子=单任务)",
+                        map_path.as_deref().unwrap_or("none-selected")
+                    );
+                }
             }
         }
         // 退出链边沿（E-0114② case0xc/0xd → FUN_6f057820→6f057830 系统族；
@@ -1014,9 +1023,12 @@ impl MenuRuntime {
         // Options 屏（屏 3）三面板显隐与 Cancel 回滚同步（E-0167② / E-0315 C1）。
         if self.rt.mgr.current == Some(3) {
             let tab = self.rt.tab_seq.selected_tab.unwrap_or(0).min(2);
-            let canceled = self.rt.log[since..]
-                .iter()
-                .any(|e| matches!(e, ActionEvent::RollbackRead { .. } | ActionEvent::UiRefreshed));
+            let canceled = self.rt.log[since..].iter().any(|e| {
+                matches!(
+                    e,
+                    ActionEvent::RollbackRead { .. } | ActionEvent::UiRefreshed
+                )
+            });
             if let Some(ow) = self.options_widgets.as_mut() {
                 if canceled {
                     ow.sync_from_prefs(&mut self.rt.prefs);
@@ -1082,6 +1094,16 @@ impl MenuRuntime {
     /// 当前屏重走（槽9 守卫位消费侧——弹窗隐藏屏根=整屏出表，E-0216）→
     /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
     pub fn refresh(&mut self) {
+        // 屏 5 入场懒装载（E-0316 C5：FUN_6f2a16f0 autoload 面——偏好空=跳过
+        // 不装载；set_screen 直切与 switch_with_audio 两入口同归此单一收口点，
+        // loaded 旗防重入）。
+        if self.rt.mgr.current == Some(5) {
+            if let Some(ml) = self.map_list.as_mut() {
+                if !ml.loaded {
+                    ml.load_from_pref(&mut self.rt.prefs);
+                }
+            }
+        }
         let dialog_visible = self.dialog_visible();
         let mut frame = FrameVisual::default();
         {
@@ -1195,8 +1217,7 @@ impl MenuRuntime {
                                             enable_adaptive_text: true,
                                             ..Default::default()
                                         };
-                                        let lookup =
-                                            |key: &str| skin_resolver.resolve(key);
+                                        let lookup = |key: &str| skin_resolver.resolve(key);
                                         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
                                             Some(&lookup);
                                         let cdlg = crate::render::walk_screen_with_widgets(

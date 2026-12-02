@@ -66,6 +66,8 @@ pub mod assemble;
 // {2} 旗 0＋屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队列
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
 pub mod cornerseq;
+pub mod maplist;
+// M17 接线沿 E-0316 C5：maplist 声明置于 mouse 前（字母序 maplist<mouse）。
 pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。
 pub mod options_widgets;
@@ -1574,6 +1576,60 @@ mod tests {
                 )
             )),
             "入口请求事件在案"
+        );
+    }
+
+    /// Skirmish 地图列表流程（E-0316 C5 接线，M17）：偏好串→屏 5 入场懒装载
+    /// （分词下行+枚举+全路径回选）→Play 装载请求行承载选中地图。
+    /// 语料 Maps 树=空重打包（地图在 MPQ 内）——FS 扫描源注入合成闭包承载。
+    #[test]
+    fn skirmish_maplist_pref_load_and_play_carries_map() {
+        if !corpus_ready() {
+            println!("SKIP skirmish_maplist: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        // 注入合成扫描源（Maps\FrozenThrone 下两图；生产=散文件树 read_dir）。
+        if let Some(ml) = m.map_list.as_mut() {
+            ml.set_scan(Box::new(|rel: &str| {
+                let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                if norm.ends_with("Maps/FrozenThrone") {
+                    Ok(vec![
+                        ("(4)LostTemple.w3x".to_string(), false),
+                        ("(8)ScorchedEarth.w3x".to_string(), false),
+                    ])
+                } else {
+                    Ok(Vec::new())
+                }
+            }));
+        }
+        to_main_menu(&mut m);
+        // 原版链：偏好串存在→autoload 下行+回选（FUN_6f2a16f0 非空支）。
+        let map_rel = "Maps\\FrozenThrone\\(8)ScorchedEarth.w3x";
+        // ctor 登记 id=0x46+clamp(version=1,0,1)=0x47（TFT；E-0316 事实① ctor 站）。
+        m.rt.prefs.write_text(0x47, Some(map_rel));
+        click_control(&mut m, 2, "SinglePlayerButton");
+        assert_eq!(m.rt.mgr.current, Some(4));
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish");
+
+        let ml = m.map_list.as_ref().expect("browser wired at assemble");
+        assert!(ml.loaded, "屏 5 入场懒装载完成");
+        assert_eq!(ml.browser.file_entries.len(), 2, "合成两图过 mode0 门");
+        assert_eq!(
+            ml.browser.selected_path(),
+            Some(map_rel),
+            "偏好全路径回选（FUN_6f120682 命中→vt+0x14c）"
+        );
+
+        // Play：装载请求行承载选中地图（闭 w37 R3 map=selection-not-modeled 沿留）。
+        click_control(&mut m, 5, "PlayGameButton");
+        assert_eq!(m.rt.mgr.current, Some(1), "启动体→SetScreen(1)");
+        assert_eq!(
+            m.map_list.as_ref().unwrap().selected_map_path(),
+            Some(map_rel),
+            "选中地图跨切屏保持（装载请求行数据源）"
         );
     }
 }

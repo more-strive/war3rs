@@ -757,6 +757,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         loading: None,
         fps_text: None,
         options_widgets: None,
+        map_list: None,
     };
 
     // 5b. Options 屏（屏 3）表单控件全链装配（E-0315 C1–C5＋E-0289 事实⑤）：
@@ -788,6 +789,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             ow.confirm_root = Some(croot);
         }
         menu.options_widgets = Some(ow);
+
+        // Skirmish 地图列表运行态（屏 5；E-0316 C5 接线——ctor 登记偏好 id，
+        // 屏 5 入场懒装载由 switch_with_audio 钩子驱动）。
+        menu.map_list = Some(super::maplist::SkirmishMapListState::new(&gamedir));
     }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键

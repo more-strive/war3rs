@@ -50,38 +50,39 @@ pub(crate) fn feed_button(
         if pressed {
             let now = m.rt.timer_clock_secs;
             let host = m.host;
-            let confirm_hit = (|| -> Option<Option<super::options_widgets::OptionsWidgetEffect>> {
-                let ow = m.options_widgets.as_mut()?;
-                if !ow.confirm.open {
-                    return None;
-                }
-                let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
-                let overlay = crate::render::WidgetRenderOverlay {
-                    enable_adaptive_text: true,
-                    ..Default::default()
-                };
-                let crects = crate::render::layout_px_rects_with_widgets(
-                    &m.rt.mgr.arena,
-                    ctree,
-                    croot,
-                    host,
-                    UI_SCALE,
-                    &overlay,
-                );
-                let (fx, fy) = (x as f32, y as f32);
-                for (fid, r) in crects.into_iter().rev() {
-                    if fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3] {
-                        match m.rt.mgr.arena.body(fid).fdf_name.as_deref() {
-                            Some("ConfirmOKButton") => return Some(ow.confirm_resolution_ok()),
-                            Some("ConfirmCancelButton") => {
-                                return Some(ow.confirm_resolution_cancel())
+            let confirm_hit =
+                (|| -> Option<Option<super::options_widgets::OptionsWidgetEffect>> {
+                    let ow = m.options_widgets.as_mut()?;
+                    if !ow.confirm.open {
+                        return None;
+                    }
+                    let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
+                    let overlay = crate::render::WidgetRenderOverlay {
+                        enable_adaptive_text: true,
+                        ..Default::default()
+                    };
+                    let crects = crate::render::layout_px_rects_with_widgets(
+                        &m.rt.mgr.arena,
+                        ctree,
+                        croot,
+                        host,
+                        UI_SCALE,
+                        &overlay,
+                    );
+                    let (fx, fy) = (x as f32, y as f32);
+                    for (fid, r) in crects.into_iter().rev() {
+                        if fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3] {
+                            match m.rt.mgr.arena.body(fid).fdf_name.as_deref() {
+                                Some("ConfirmOKButton") => return Some(ow.confirm_resolution_ok()),
+                                Some("ConfirmCancelButton") => {
+                                    return Some(ow.confirm_resolution_cancel())
+                                }
+                                _ => {}
                             }
-                            _ => {}
                         }
                     }
-                }
-                Some(None)
-            })();
+                    Some(None)
+                })();
             if let Some(eff_opt) = confirm_hit {
                 if let Some(eff) = eff_opt {
                     m.apply_options_widget_effects(vec![eff]);

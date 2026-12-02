@@ -30,3 +30,10 @@
 - `cargo check --workspace --all-targets`：EXIT=0
 - `./war3rs.ps1 build`：**EXIT=0**（release 30.80s）
 - 落码范围：`glue/maplist.rs`（新模块）＋`glue/mod.rs` 挂载；验收 T1–T5 全过（C5 menuflow UI 呈现接线随 Skirmish 视觉刀沿留——状态机与验收就绪）
+
+## M17 增补（同日第二刀：C5 接线）
+
+- 落码：`menuflow/maplist.rs`（新）＋`MenuRuntime.map_list`＋assemble 构造＋refresh 懒装载收口点＋Play 链行承载。
+- 验证：`menuflow::tests::skirmish_maplist_pref_load_and_play_carries_map` 绿（29/29 全模块）；同域 `menu_maplist_e0316` 5/5、`evidence_index_format` 5/5；check EXIT=0；build EXIT=0（release 52.84s）。
+- 坑实录：SP→Skirmish 走 case0x1a 回投经 set_screen 直切（switch_with_audio 钩子不命中）→懒装载迁 refresh() 单一收口点；rustfmt mod 根递归重排 menuflow 树＋LF 翻转→按行尾守卫配方恢复 CRLF，diff 收敛到功能改动。
+- 沿留：MapListBox 行渲染/点击行映射（行帧动态创建面）、`FUN_6f702cd0` 本体、MPQ 内地图枚举（真机归 TR-HARNESS）。
