@@ -353,6 +353,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 ## 工作尾·认领注记
 
+- **认领（2026-12-02，对局线 C1-EV 纯取证窗，battle R59，E-0323）**：镜头 `Camera` 37 缺口＋战争迷雾/可见性 `Fog/Visibility` 24 缺口＝61 native（审计 `family()` 机械对齐）全链静态＋`uc_emu32` 真字节对拍，交付首批可落码契约 C1–C5。零桥 Capstone＋unicorn；零 `crates/` 行为码、零 REA job、零 War3.exe 启动/attach；避让在途 E-0322（菜单线 S6 `campaign-scroll-ev`）。详见 `docs/evidence/e0323.md`。
 - **认领（2026-12-02，对局线 E1 纯取证窗，battle R52，E-0313）**：`docs/matrix.md` §3.3 三块空白行——昼夜/天空（5 native）、天气/闪电/特效（18+ native）、图像/漂浮文字/地面贴花（10+13+7 native，总 71 主目标+2 交叉引用）；零桥 Capstone 静态＋`uc_emu32` 真字节对拍全链闭合，交付首批可落码契约 E1–E6、软浮点 12000 向量谱（附 E-0211 增补N「+−×=IEEE」勘误候选）与 `Units\MiscData.txt` 键落位勘正。零 `crates/` 行为码、零 REA job、零 War3.exe 启动/attach；`docs/evidence/e0300.md` 与 `worldrender-parity-ledger.md` 零触碰。详见 `docs/evidence/e0313.md`。
 - **认领（2026-11-26，W 窗 w44④，消费刀·E-0300 增补五 R/增补六 Q/增补七 T 消费+E-0235 对账回写）**：cliff/水面带装载链（拼名/变体探测/读取→E-0235 `model::parse`）与装配体（FUN_6f749c10）落码；增补六 Q／增补七「文件体读取器=唯一阻塞」与 E-0235 事实③⑧重叠的对账表、补丁清单、勘正候选回写 e0300.md 消费注记六；③④ 两带放置/变换/绘制=阻塞登记（FUN_6f1ad590/6f1ab630/6f1ade60/6f729040 不在库，归下一取证班）。零 REA job、零启动。详见 e0300.md 尾认领块。
 - **认领（2026-11-20，世界场景渲染总驱动窗 w41 R3，取证班·E-0300）**：cliff/水/过渡显式纹理四带体全尸（FUN_6f736c20 cliff 纹理面/FUN_6f737500 水/FUN_6f7377b0 过渡清单走查/FUN_6f737960 第四带——E-0268 面②/E-0282 J 仅摘要级，FUN_6f705090 conv 三支 asm 已在库）+cliff 模型装载带 FUN_6f733230 全尸（E-0282 H 摘要）+裙边膨胀 FUN_6f736d50+cliff 模型 pass FUN_6f7376e0/cliff 纹理 pass FUN_6f7370a0 编排体——W3 纹理化进对局（tile BLP 真域）消费前置。建档前全库 grep E-0300 零占用。共享桥 rea-job.mjs 不切目标（Game.dll e04d1716…）。
