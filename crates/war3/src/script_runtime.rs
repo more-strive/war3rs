@@ -47,6 +47,8 @@ pub mod boot;
 pub mod cache_hashtable_natives;
 /// 镜头（37）＋战争迷雾/可见性（24）＝61 名已证 native 分发桥（E-0323 C1–C5 消费；2026-12-03 C2-W）。
 pub mod camera_fog_natives;
+/// 可破坏物/装饰物/可跟踪物（33）＋声音/音乐（33/37）＋跨族（4）＝74 名已证 native 分发桥（E-0324 D1–D5 消费；2026-12-03 D2-W）。
+pub mod doodad_audio_natives;
 pub mod unit_attrs_natives;
 /// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 归
 /// `cache_hashtable_natives`〔E-0319〕）。

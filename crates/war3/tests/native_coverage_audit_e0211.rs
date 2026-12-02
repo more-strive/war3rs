@@ -362,12 +362,13 @@ fn quest_leaderboard_multiboard_family_armed_75() {
 }
 
 /// 「技能/能力」族有臂计数锁（E-0310 S1–S6 17 名 + E-0313 E3 8 名 `AddSpellEffect*`/
-/// `GetAbilityEffect*`，2026-12-02 E2-W 更新；依据=`docs/evidence/e0310.md`＋`e0313.md`）：
-/// 32 名中 25 有臂；余 7 名 `TableUnsupported` 属技能音效（`GetAbilitySound*`）与学技/属性点
+/// `GetAbilityEffect*`，2026-12-02 E2-W 更新；2026-12-03 D2-W 补 E-0324 2 名 `GetAbilitySound*`；
+/// 依据=`docs/evidence/e0310.md`＋`e0313.md`＋`e0324.md`）：
+/// 32 名中 27 有臂；余 5 名 `TableUnsupported` 属学技/属性点
 /// （`GetLearnedSkill*`/`UnitModifySkillPoints`）等其他窗。锁的是**有臂数**，
-/// 行为验收=`battle_spell_e0310`＋`battle_fx_env_e0313`。
+/// 行为验收=`battle_spell_e0310`＋`battle_fx_env_e0313`＋`battle_doodad_audio_e0324`。
 #[test]
-fn spell_ability_family_armed_25() {
+fn spell_ability_family_armed_27() {
     let all = classified();
     let fam = "技能/能力";
     let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
@@ -382,8 +383,8 @@ fn spell_ability_family_armed_25() {
         .count();
     assert_eq!(
         (armed, unsupported),
-        (25, 7),
-        "E-0310(17)+E-0313(8)：技能/能力族 25/32 有臂"
+        (27, 5),
+        "E-0310(17)+E-0313(8)+E-0324(2)：技能/能力族 27/32 有臂"
     );
 }
 
@@ -692,6 +693,70 @@ fn camera_fog_e0323_families_armed_46_and_29() {
         assert!(
             matches!(cls, Class::ArmedOk),
             "E-0323 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
+            spec.name
+        );
+    }
+}
+
+/// E-0324 可破坏物/可跟踪物/装饰物（35/35）与声音/音乐（全表 45/45，`common.j` 41/41）两族清零锁，
+/// 兼锁跨族 4 名（`GetAbilitySound{,ById}`、`VolumeGroup{SetVolume,Reset}`）全量入桥
+/// （2026-12-03 D2-W 写码窗；契约 D1–D5，行为验收=`battle_doodad_audio_e0324`）。
+#[test]
+fn doodad_audio_e0324_families_armed_35_and_45() {
+    let all = classified();
+
+    // 1. 可破坏物/可跟踪物/装饰物：35/35（33 ArmedOk + 2 TriggerRegisterTrackable* ArmedReject）
+    let mut d_total = 0usize;
+    let mut d_ok = 0usize;
+    let mut d_rejects = BTreeSet::new();
+    for (name, (fam, cls, why)) in all {
+        if *fam == "可破坏物/可跟踪物/装饰物" {
+            d_total += 1;
+            match cls {
+                Class::ArmedOk => d_ok += 1,
+                Class::ArmedReject => {
+                    d_rejects.insert(*name);
+                }
+                other => panic!("E-0324 可破坏物族 {name} 应为有臂，实际 {other:?} ({why:?})"),
+            }
+        }
+    }
+    assert_eq!(
+        (d_total, d_ok),
+        (35, 33),
+        "可破坏物/可跟踪物/装饰物 35/35 清零"
+    );
+    assert_eq!(
+        d_rejects,
+        BTreeSet::from([
+            "TriggerRegisterTrackableHitEvent",
+            "TriggerRegisterTrackableTrackEvent",
+        ])
+    );
+
+    // 2. 声音/音乐：全表 45/45（45 ArmedOk；其中 common.j 41/41 + 非 common.j 堆叠音 4/4）
+    let mut a_total = 0usize;
+    let mut a_ok = 0usize;
+    for (name, (fam, cls, why)) in all {
+        if *fam == "声音/音乐" {
+            a_total += 1;
+            assert!(
+                matches!(cls, Class::ArmedOk),
+                "E-0324 声音/音乐族 {name} 应为 ArmedOk，实际 {cls:?} ({why:?})"
+            );
+            a_ok += 1;
+        }
+    }
+    assert_eq!((a_total, a_ok), (45, 45), "声音/音乐 45/45 全清零");
+
+    // 3. 74 名新增权威表（33 DOODAD + 37 AUDIO + 4 CROSS_EXTRA）全部 ArmedOk
+    for spec in war3::world_runtime::doodad_audio::DOODAD_AUDIO_NATIVES {
+        let (_, cls, why) = all
+            .get(spec.name)
+            .unwrap_or_else(|| panic!("E-0324 {} 应在台账中", spec.name));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0324 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
             spec.name
         );
     }

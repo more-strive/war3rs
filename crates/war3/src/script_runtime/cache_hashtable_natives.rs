@@ -229,6 +229,10 @@ impl HandleLiveness for CoreLiveness<'_> {
                 .camera_fog()
                 .fog_modifier(handle)
                 .is_some_and(|m| !m.destroy_requested)
+            // E-0324 可破坏物 / 可跟踪物 (+trk) / 声音 (+snd) 句柄存活门。
+            || core.doodad_audio().destructables.get(handle).is_some()
+            || core.doodad_audio().trackables.get(handle).is_some()
+            || core.doodad_audio().sounds.get(handle).is_some()
     }
 }
 

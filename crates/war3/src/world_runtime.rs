@@ -231,6 +231,8 @@ pub mod fx_env;
 /// （JASS 桥=`script_runtime::cache_hashtable_natives`）。
 pub mod cache_hashtable;
 pub mod camera_fog;
+/// 可破坏物/装饰物/可跟踪物（33 名）＋ 声音/音乐（33/37 名）＋ 跨族（4 名）域（E-0324 D1–D5 消费，2026-12-03 D2-W）。
+pub mod doodad_audio;
 pub mod unit_attrs;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站

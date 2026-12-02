@@ -1377,6 +1377,9 @@ pub struct TickExecCore {
     // ===== E-0323 镜头 37 ＋ 战争迷雾/可见性 24 ＝ 61 native 域（C1–C5；2026-12-03 C2-W） =====
     /// 域聚合根（CCameraWar3＋CCameraSetup＋CFogOfWarMap＋CFogModifier＋场景雾＋战役按钮）。
     pub(crate) camera_fog: crate::world_runtime::camera_fog::CameraFogState,
+    // ===== E-0324 可破坏物/装饰物/可跟踪物 33 ＋ 声音/音乐 37 ＋ 跨族 4 域（D1–D5；2026-12-03 D2-W） =====
+    /// 域聚合根（CDestructable＋CDoodads＋CTrackable＋CSound＋堆叠音＋音乐栈＋音量组＋技能音效＋等待帧）。
+    pub(crate) doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState,
 }
 
 impl TickExecCore {
@@ -1478,6 +1481,7 @@ impl TickExecCore {
             cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState::new(),
             unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState::new(),
             camera_fog: crate::world_runtime::camera_fog::CameraFogState::new(),
+            doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState::new(),
         }
     }
 
@@ -1499,6 +1503,48 @@ impl TickExecCore {
     /// 镜头与战争迷雾域可变视图（E-0323 C1–C5）。
     pub fn camera_fog_mut(&mut self) -> &mut crate::world_runtime::camera_fog::CameraFogState {
         &mut self.camera_fog
+    }
+
+    /// 可破坏物/装饰物/可跟踪物＋声音/音乐域只读视图（E-0324 D1–D5）。
+    pub fn doodad_audio(&self) -> &crate::world_runtime::doodad_audio::DoodadAudioState {
+        &self.doodad_audio
+    }
+
+    /// 可破坏物/装饰物/可跟踪物＋声音/音乐域可变视图（E-0324 D1–D5）。
+    pub fn doodad_audio_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::doodad_audio::DoodadAudioState {
+        &mut self.doodad_audio
+    }
+
+    /// 统一声音句柄分配（与既有 `CreateMIDISound`/`CreateSoundFromLabel` 共用 `SOUND_HANDLE_BASE` 序）。
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn alloc_sound_handle(
+        &mut self,
+        midi: bool,
+        label_id: i32,
+        looping: bool,
+        is_3d: bool,
+        stop_when_done: bool,
+        fade_in: i32,
+        fade_out: i32,
+    ) -> i32 {
+        let h = self.next_sound_handle;
+        self.next_sound_handle += 1;
+        self.sounds.insert(
+            h,
+            SoundRecord {
+                midi,
+                label_id,
+                looping,
+                is_3d,
+                stop_when_done,
+                fade_in,
+                fade_out,
+                ..SoundRecord::default()
+            },
+        );
+        h
     }
 
     pub(crate) fn adjust_player_food_used(&mut self, slot: i32, delta: i32) {
@@ -2278,6 +2324,12 @@ impl NativeBridge for TickExecCore {
         // 镜头 37 ＋ 战争迷雾/可见性 24 ＝ 61 native（E-0323 C1–C5；2026-12-03 C2-W）。
         if let Some(res) =
             crate::script_runtime::camera_fog_natives::try_call_camera_fog(self, name, args)
+        {
+            return res;
+        }
+        // 可破坏物/装饰物/可跟踪物 33 ＋ 声音/音乐 37 ＋ 跨族 4 ＝ 74 native（E-0324 D1–D5；2026-12-03 D2-W）。
+        if let Some(res) =
+            crate::script_runtime::doodad_audio_natives::try_call_doodad_audio(self, name, args)
         {
             return res;
         }
@@ -3367,60 +3419,75 @@ impl NativeBridge for TickExecCore {
             // vt+0x1c 派发→FUN_6f02fbf0 门→FUN_6f0516f0(label)→工厂
             // FUN_6f21a980→FUN_6f2651d0 注册——产品=新声音句柄+MIDI 记录。
             "CreateMIDISound" => {
-                let h = self.next_sound_handle;
-                self.next_sound_handle += 1;
-                self.sounds.insert(
-                    h,
-                    SoundRecord {
-                        midi: true,
-                        label_id: handle_arg(args, 0),
-                        fade_in: handle_arg(args, 1),
-                        fade_out: handle_arg(args, 2),
-                        ..SoundRecord::default()
-                    },
+                let label_id = handle_arg(args, 0);
+                let fade_in = handle_arg(args, 1);
+                let fade_out = handle_arg(args, 2);
+                let h = self.alloc_sound_handle(true, label_id, false, false, false, fade_in, fade_out);
+                crate::script_runtime::doodad_audio_natives::sync_legacy_create_midi(
+                    self, h, label_id, fade_in, fade_out,
                 );
                 Ok(handle_slot(h))
             }
             // FUN_6f1de980（SBBBII)Hsound：同形（工厂 FUN_6f21a720+三旗）。
             "CreateSoundFromLabel" => {
-                let h = self.next_sound_handle;
-                self.next_sound_handle += 1;
-                self.sounds.insert(
+                let label_id = handle_arg(args, 0);
+                let looping = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                let is_3d = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                let stop_when_done = args.get(3).map(|s| s.value != 0).unwrap_or(false);
+                let fade_in = handle_arg(args, 4);
+                let fade_out = handle_arg(args, 5);
+                let h = self.alloc_sound_handle(
+                    false,
+                    label_id,
+                    looping,
+                    is_3d,
+                    stop_when_done,
+                    fade_in,
+                    fade_out,
+                );
+                crate::script_runtime::doodad_audio_natives::sync_legacy_create_from_label(
+                    self,
                     h,
-                    SoundRecord {
-                        midi: false,
-                        label_id: handle_arg(args, 0),
-                        looping: args.get(1).map(|s| s.value != 0).unwrap_or(false),
-                        is_3d: args.get(2).map(|s| s.value != 0).unwrap_or(false),
-                        stop_when_done: args.get(3).map(|s| s.value != 0).unwrap_or(false),
-                        fade_in: handle_arg(args, 4),
-                        fade_out: handle_arg(args, 5),
-                        ..SoundRecord::default()
-                    },
+                    label_id,
+                    looping,
+                    is_3d,
+                    stop_when_done,
+                    fade_in,
+                    fade_out,
                 );
                 Ok(handle_slot(h))
             }
             // FUN_6f1f8180：FUN_6f1d0b50 解析（声音句柄域）→FUN_6f30ee60
             // 门→FUN_6f222a00 派发——记录面 started（域外句柄静默 no-op）。
             "StartSound" => {
-                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                let h = handle_arg(args, 0);
+                if let Some(rec) = self.sounds.get_mut(&h) {
                     rec.started = true;
                 }
+                crate::script_runtime::doodad_audio_natives::sync_legacy_start_sound(self, h);
                 Ok(null_slot())
             }
             // FUN_6f1f8200：解析→FUN_6f22c100(fadeout, kill)——记录面。
             "StopSound" => {
-                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
-                    rec.stop_fadeout = args.get(1).map(|s| s.value != 0).unwrap_or(false);
-                    rec.stop_kill = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                let h = handle_arg(args, 0);
+                let fade_out = args.get(1).map(|s| s.value != 0).unwrap_or(false);
+                let kill = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                if let Some(rec) = self.sounds.get_mut(&h) {
+                    rec.stop_fadeout = fade_out;
+                    rec.stop_kill = kill;
                 }
+                crate::script_runtime::doodad_audio_natives::sync_legacy_stop_sound(
+                    self, h, fade_out, kill,
+                );
                 Ok(null_slot())
             }
             // FUN_6f1efcb0：解析→FUN_6f21d3d0——记录面。
             "KillSoundWhenDone" => {
-                if let Some(rec) = self.sounds.get_mut(&handle_arg(args, 0)) {
+                let h = handle_arg(args, 0);
+                if let Some(rec) = self.sounds.get_mut(&h) {
                     rec.kill_when_done = true;
                 }
+                crate::script_runtime::doodad_audio_natives::sync_legacy_kill_when_done(self, h);
                 Ok(null_slot())
             }
             // FUN_6f1f15b0（E-0269 §7 体级）：两调用薄包装
