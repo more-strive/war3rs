@@ -311,10 +311,25 @@ impl Archive {
         let mut raw = vec![0u8; block.disk_size as usize];
         self.file
             .seek(SeekFrom::Start(self.base + block.offset as u64))?;
-        self.file.read_exact(&mut raw)?;
+        self.file.read_exact(&mut raw).map_err(|e| {
+            std::io::Error::other(format!(
+                "扇区数据读取失败（offset={:#x}，disk_size={}）：{e}",
+                block.offset, block.disk_size
+            ))
+        })?;
         // E-0043：0x04000000（扇区 CRC）时扇区偏移表尾部多一个 dword（全档 CRC），
         // 表体为 4*(n+2) 字节；偏移项仍是前 n+1 个，故「按表取值」的读法不变。
         let tbl_len = 4 * (n + 1);
+        // 扇区表须能完整落入 disk_size；盘上截断时显式报错，不让切片 panic，
+        // 也不把表项当扇区数据继续读。
+        if tbl_len > raw.len() {
+            return Err(std::io::Error::other(format!(
+                "扇区表截断：{n} 扇区需偏移表 {tbl_len} B，盘上仅 {} B（offset={:#x}，disk_size={}）",
+                raw.len(),
+                block.offset,
+                block.disk_size
+            )));
+        }
         let table: Vec<u32> = {
             let region = &mut raw[..tbl_len];
             if block.flags & 0x1_0000 != 0 {
