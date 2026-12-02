@@ -279,6 +279,8 @@ pub(crate) struct MenuRuntime {
     pub load_saved_list: Option<super::maplist::SkirmishMapListState>,
     /// Campaign 屏（屏 7）难度下拉与战役选态（E-0320 C3，M19）。
     pub campaign_state: Option<crate::glue::maplist::CampaignMenuState>,
+    /// Campaign 屏（屏 7）战役表/64 位解锁位/两级列表与 3D 背景路径运行态（E-0322 C1＋C4，M21）。
+    pub campaign_rt: Option<super::campaign::CampaignRuntimeState>,
 }
 
 impl MenuRuntime {
@@ -1223,6 +1225,11 @@ impl MenuRuntime {
                         ml.load_from_root();
                     }
                 }
+                if cur == 6 {
+                    if let Some(cc) = self.custom_campaign_list.as_ref() {
+                        cc.sync_custom_campaign_difficulty_panel(&mut self.rt.mgr.arena);
+                    }
+                }
             }
             _ => {}
         }
@@ -1426,7 +1433,9 @@ impl MenuRuntime {
                                         disp.map_desc.as_str(),
                                     ];
                                     let line_step = px_h * 1.35;
-                                    let mut y_cur = ir[1] + crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE + 8.0;
+                                    let mut y_cur = ir[1]
+                                        + crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE
+                                        + 8.0;
                                     let w = (ir[2] - ir[0] - 8.0).max(1.0);
                                     for text in lines {
                                         if y_cur + line_step > ir[3] {
@@ -1452,7 +1461,8 @@ impl MenuRuntime {
                                         y_cur += line_step;
                                     }
                                 }
-                                for (k, payload) in provider.page_payloads().into_iter().enumerate() {
+                                for (k, payload) in provider.page_payloads().into_iter().enumerate()
+                                {
                                     let key = format!("atlas://maplist/page{k}");
                                     slot.payload_cache.insert(key.clone(), payload);
                                     slot.list.textures.push(key);

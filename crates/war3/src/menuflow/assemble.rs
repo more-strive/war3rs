@@ -762,6 +762,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         view_replay_list: None,
         load_saved_list: None,
         campaign_state: None,
+        campaign_rt: None,
     };
 
     // 5b. Options 屏（屏 3）表单控件全链装配（E-0315 C1–C5＋E-0289 事实⑤）：
@@ -849,6 +850,29 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
             &resolve_str,
             1, // 默认 NORMAL（档案未加载时初值 1 → idx 0，E-0320④）
+        ));
+
+        // E-0322 C1＋C4：从生效 MPQ 链读 UI\War3Skins.txt → CampaignFile_V1（UI\CampaignStrings_exp.txt）
+        // 初始化屏 7 战役表、64 位新档案进度、两级列表与 3D 背景路径解析。
+        let skins_txt = chain_read(
+            &mut menu.chain,
+            &menu.gamedir,
+            crate::glue::campaign::WAR3_SKINS_PATH,
+        )
+        .ok()
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .unwrap_or_default();
+        let skins_lookup = crate::glue::campaign::War3SkinsLookup::parse(&skins_txt);
+        let camp_file = skins_lookup
+            .campaign_file(1)
+            .unwrap_or(r"UI\CampaignStrings_exp.txt")
+            .to_string();
+        let camp_txt = chain_read(&mut menu.chain, &menu.gamedir, &camp_file)
+            .ok()
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .unwrap_or_default();
+        menu.campaign_rt = Some(super::campaign::CampaignRuntimeState::from_mpq_texts(
+            &skins_txt, &camp_txt, 1, "Default",
         ));
     }
 

@@ -2280,6 +2280,18 @@
 - **登记**：`docs/evidence/e0322.md`（契约 C1–C4 定稿）、`docs/EVIDENCE.md`（319→320，E-0322 新行）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M21——消费 E-0322 契约 C1–C4 落地 Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析、CustomCampaign 屏 6 `.w3f` 解析与 `CampaignInfoPane`、以及四文件列表屏 `CListBoxWar3` 反向滚动条与滚轮运行态接线。
 
+## 第 94 轮（2026-12-02，菜单纯消费写码窗 M21——E-0322 契约 C1–C4 全落：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景、CustomCampaign 屏 6 `.w3f` 信息面板、`CListBoxWar3` 反向滚动条与滚轮全链；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `83c58f6d`（E-0322 S6 取证提交后）；任务记录 `.zcode/plans/campaign-scroll-consume-20261202.md`（契约 C1–C4 与验收矩阵 T1–T5 先于改码锁死）；纯消费已登记证据，零新取证、零 REA job、零 War3.exe 启动。
+- **落码**：
+  - `glue/campaign.rs`（C1）：`War3SkinsLookup::parse`（`UI\War3Skins.txt` → `CampaignFile_V0`/`V1` 与 `<Background>_V<ver>`）、`CampaignCatalog::parse`（真 MPQ `CampaignStrings*.txt` 含空串分隔符与紧凑索引 `FUN_6f2b0110`/`FUN_6f2b0070` 忽略大小写反查、`DefaultOpen`、`Mission%d` 第 4 值自动解锁与 `.mdl/.mdx` 判 `type=4`、雾与环境音 6 键）、`CampaignProgress`（`FUN_6f2199e0` 初值 `0xC8000000_00000001`/`0x08000000_00000000`、64 位全读写、`Campaign`/`Campaign1` 节名、`FUN_6f2c09e0` 官方 `{0,1,2}→{1,2,3}` 回写与自定义战役门、`TutorialCleared`）、`build_campaign_select_items`/`build_mission_select_items`。
+  - `glue/w3f.rs`（C2）：`parse_w3f_bytes`（精确复现 `FUN_6f706cb0` v0/v1/v2 拒、4 串、`flags` bit0/bit2、v1 雾 6 项、按钮与地图数组）＋`CampaignInfoDisplay::from_w3f`（`FUN_6f2db540`：`AuthIcon` Blizzard vs Authenticated、`flags&1` `"VARIABLE"`+`DifficultyPanel` 显示+`DifficultySelect=1`、`flags&4` 小地图预览分支）。
+  - `glue/scroll.rs`（C3）：`ListScrollState`（精确复现 `FUN_6f291b10` 反向值域 `first_visible = max - cur`、`FUN_6f297b00` 滚轮 `delta>0` 上滚/`<=0` 下滚与 `FUN_6f0ab3b0` 钳制、槽 71 `total > visible` 显隐与 `max` 联动、`FUN_6f29b710` 选中行对齐、`FUN_6f29b7a0` 末项置底）。
+  - `menuflow/{campaign,assemble,runtime,maplist,mouse}.rs`（C2/C3/C4 桥接）：装配期从生效 MPQ 链初始化 `CampaignRuntimeState` 并解析 3D 背景路径；屏 5/6/13/14 `SkirmishMapListState` 与屏 7 `CampaignRuntimeState` 全接 `ListScrollState` 与 `menuflow::mouse::feed_wheel` 滚轮路由；屏 6 选中 `.w3n` 自动解析 `.w3f`、同步 `DifficultyPanel` 可见位并在 `CampaignInfoPane` 发射认证与小地图叠层。
+- **验证**：新套件 `menu_campaign_scroll_e0322` **5/5**（T1–T5）、新增 lib 单测 **3/3**（含 `MenuRuntime::assemble`+`feed_wheel` 端到端）、同域菜单＋索引回归 12 套件 **81/81**、`--features fontraster --test game_client_menu` **13/13**；`cargo check --workspace --lib --bins`＋`--all-targets`＋`--features war3/fontraster` 全 EXIT=0（M21 新增代码 0 warning）；`./war3rs.ps1 build` EXIT=0（release 37.14s）。
+- **登记**：`docs/evidence/e0322.md` 消费注记一、`docs/EVIDENCE.md` E-0322 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：单人主干余项（`Campaigns.w3p` 存档盘 I/O、`CustomCampaign` OK 进屏 7 自定义战役模式、`LoadSaved` `.w3z` / `ViewReplay` `.w3g` 元数据直读、或小地图 `war3mapPreview.tga`/`war3mapMap.blp` 实时纹理渲染）。
+
 
 
 

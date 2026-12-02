@@ -64,6 +64,8 @@
 pub mod bnet;
 pub mod bngate;
 pub mod builders;
+// E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析。
+pub mod campaign;
 pub mod cases;
 pub mod controls;
 pub mod ctrlrt;
@@ -95,6 +97,8 @@ pub mod popupface;
 // 0x11 哨兵命名空间消解。
 pub mod qrmodal;
 pub mod screenmgr;
+// E-0322 消费刀（2026-12-02 M21）：CListBoxWar3 反向滚动条、滚轮步进、首可见行与对齐/复位。
+pub mod scroll;
 pub mod setscreen;
 // E-0306 增补节/增补二消费刀（2026-12-01 M9/M12）：胶合层序列请求／队列原语
 // （词表＋前缀止环升序 id 集＋有序位图匹配核＋2^-rarity 权重与全局 RNG 选序体＋0x1000000 滞留标）。
@@ -106,6 +110,8 @@ pub mod strpool;
 pub mod teamcolor;
 pub mod teamsetup;
 pub mod vtables;
+// E-0322 消费刀（2026-12-02 M21）：CustomCampaign `.w3f` 二进制解析器与 CampaignInfoPane 映射。
+pub mod w3f;
 // E-0315 消费刀（2026-12-02 M15）：通用表单控件状态机与原版计算原语
 // （CCheckBox / CSlider / CPopupMenu+CMenu / CEditBox / COptionsConfirmDialog）。
 pub mod widgets;

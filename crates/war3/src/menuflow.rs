@@ -62,6 +62,8 @@
 //!   显示（现行＝入场即显示，稳态相同）。
 
 pub mod assemble;
+// E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景运行态。
+pub mod campaign;
 // E-0306 增补节消费刀（2026-12-01 M9）：角层按屏序列运行态——装载请求
 // {2} 旗 0＋屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队列
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
@@ -1767,7 +1769,11 @@ mod tests {
                 let ml = m.file_list_for_screen(scr).expect("file list wired");
                 assert!(ml.loaded, "screen {scr} lazy loaded on entry");
                 assert_eq!(ml.browser.row_count(), 2);
-                assert_eq!(ml.browser.selected_row, Some(1), "screen {scr} auto-selects idx 1");
+                assert_eq!(
+                    ml.browser.selected_row,
+                    Some(1),
+                    "screen {scr} auto-selects idx 1"
+                );
             }
             let slot = m.slots[scr as usize].as_ref().expect("slot built");
             let list_rect = maplist::SkirmishMapListState::find_container_rect(
@@ -1793,8 +1799,16 @@ mod tests {
                 m.file_list_for_screen(scr).unwrap().browser.sub_path,
                 "Sub\\"
             );
-            assert!(m.feed_skirmish_key(0x202), "Backspace dir_up on screen {scr}");
-            assert!(m.file_list_for_screen(scr).unwrap().browser.sub_path.is_empty());
+            assert!(
+                m.feed_skirmish_key(0x202),
+                "Backspace dir_up on screen {scr}"
+            );
+            assert!(m
+                .file_list_for_screen(scr)
+                .unwrap()
+                .browser
+                .sub_path
+                .is_empty());
 
             // 双击文件行 1 → 派发 case 0 (OK)
             let before = m.rt.log.len();
@@ -1826,23 +1840,52 @@ mod tests {
         // 1. 装配期已装载真实 WorldEditLookupTable 且 Skirmish 面板处于 MapInfo(0)
         {
             let ml = m.map_list.as_ref().expect("skirmish map_list");
-            let tbl = ml.world_edit_table.as_ref().expect("real WorldEditLookupTable");
-            assert!(!tbl.map_sizes.is_empty(), "WorldEditData [MapSizes] non-empty");
-            assert!(!tbl.tilesets.is_empty(), "WorldEditData [TileSets] non-empty");
-            assert_eq!(ml.panel_mode, crate::glue::teamsetup::SkirmishPanelMode::MapInfo);
+            let tbl = ml
+                .world_edit_table
+                .as_ref()
+                .expect("real WorldEditLookupTable");
+            assert!(
+                !tbl.map_sizes.is_empty(),
+                "WorldEditData [MapSizes] non-empty"
+            );
+            assert!(
+                !tbl.tilesets.is_empty(),
+                "WorldEditData [TileSets] non-empty"
+            );
+            assert_eq!(
+                ml.panel_mode,
+                crate::glue::teamsetup::SkirmishPanelMode::MapInfo
+            );
             assert_eq!(ml.adv_options.pack_flags(), 0x0648 | 0x30);
-            assert!(!ml.adv_options.pair_enabled[3], "RandomRaces disabled on Skirmish");
-            assert!(!ml.adv_options.pair_enabled[5], "Observers disabled on Skirmish");
+            assert!(
+                !ml.adv_options.pair_enabled[3],
+                "RandomRaces disabled on Skirmish"
+            );
+            assert!(
+                !ml.adv_options.pair_enabled[5],
+                "Observers disabled on Skirmish"
+            );
         }
-        let mi_fid = m.rt.mgr.arena.find_child("MapInfoPanel").expect("MapInfoPanel");
-        let ao_fid = m
-            .rt
-            .mgr
-            .arena
-            .find_child("AdvancedOptionsPanel")
-            .expect("AdvancedOptionsPanel");
-        assert_eq!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel initially visible");
-        assert_ne!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel initially hidden");
+        let mi_fid =
+            m.rt.mgr
+                .arena
+                .find_child("MapInfoPanel")
+                .expect("MapInfoPanel");
+        let ao_fid =
+            m.rt.mgr
+                .arena
+                .find_child("AdvancedOptionsPanel")
+                .expect("AdvancedOptionsPanel");
+        assert_eq!(
+            m.rt.mgr.arena.body(mi_fid).flags_c & 1,
+            0,
+            "MapInfoPanel initially visible"
+        );
+        assert_ne!(
+            m.rt.mgr.arena.body(ao_fid).flags_c & 1,
+            0,
+            "AdvancedOptionsPanel initially hidden"
+        );
 
         // 2. 进 Skirmish(5)，派发 case 10 (MapInfoButton → AdvancedOptionsPanel)
         let _ = m.rt.mgr.set_screen(5, 0);
@@ -1854,8 +1897,16 @@ mod tests {
             m.map_list.as_ref().unwrap().panel_mode,
             crate::glue::teamsetup::SkirmishPanelMode::AdvancedOptions
         );
-        assert_ne!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel hidden after case 10");
-        assert_eq!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel visible after case 10");
+        assert_ne!(
+            m.rt.mgr.arena.body(mi_fid).flags_c & 1,
+            0,
+            "MapInfoPanel hidden after case 10"
+        );
+        assert_eq!(
+            m.rt.mgr.arena.body(ao_fid).flags_c & 1,
+            0,
+            "AdvancedOptionsPanel visible after case 10"
+        );
 
         // 3. 派发 case 9 (AdvancedOptionsButton → MapInfoPanel) 切回
         let since2 = m.rt.log.len();
@@ -1865,7 +1916,15 @@ mod tests {
             m.map_list.as_ref().unwrap().panel_mode,
             crate::glue::teamsetup::SkirmishPanelMode::MapInfo
         );
-        assert_eq!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel restored after case 9");
-        assert_ne!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel hidden after case 9");
+        assert_eq!(
+            m.rt.mgr.arena.body(mi_fid).flags_c & 1,
+            0,
+            "MapInfoPanel restored after case 9"
+        );
+        assert_ne!(
+            m.rt.mgr.arena.body(ao_fid).flags_c & 1,
+            0,
+            "AdvancedOptionsPanel hidden after case 9"
+        );
     }
 }

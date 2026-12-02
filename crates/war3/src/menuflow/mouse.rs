@@ -310,13 +310,50 @@ fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
     m.refresh();
 }
 
-/// 滚轮喂入（E-0244 事实① case12=滚轮臂——菜单面无已证消费方
-/// 〔滚动列表未接线〕，结构化登记不静默）。
+/// 滚轮喂入（E-0244 事实① case12=滚轮臂＋E-0322 C3：`CListBoxWar3::vt[3]` type=5 → `FUN_6f297b00`）：
+/// 屏 5/6/13/14 路由至共享文件列表的反向滚动条状态机，屏 7 路由至 `campaign_rt`，消费后触发 `refresh()`。
 pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
-    println!(
-        "MOUSE-WHEEL at_x={x} delta={delta} noted-not-routed reason=no-menu-consumer (case12 滚轮臂；滚动列表消费方沿留)"
-    );
     m.tally.wheel += 1;
+    let Some(cur) = m.rt.mgr.current else {
+        println!("MOUSE-WHEEL at_x={x} delta={delta} noted-not-routed reason=no-current-screen");
+        return;
+    };
+    let consumed = match cur {
+        5 | 6 | 13 | 14 => {
+            if let Some(slot) = m.slots[cur as usize].as_ref() {
+                let root = slot.root;
+                let host = m.host;
+                let ui_scale = super::runtime::UI_SCALE;
+                let arena = &m.rt.mgr.arena;
+                let tree = &slot.tree;
+                let ml_opt = match cur {
+                    5 => m.map_list.as_mut(),
+                    6 => m.custom_campaign_list.as_mut(),
+                    13 => m.view_replay_list.as_mut(),
+                    14 => m.load_saved_list.as_mut(),
+                    _ => None,
+                };
+                ml_opt.is_some_and(|ml| ml.handle_wheel(arena, tree, root, host, ui_scale, delta))
+            } else {
+                false
+            }
+        }
+        7 => m
+            .campaign_rt
+            .as_mut()
+            .is_some_and(|crt| crt.handle_wheel(delta)),
+        _ => false,
+    };
+    if consumed {
+        println!(
+            "MOUSE-WHEEL screen={cur} at_x={x} delta={delta} consumed=true (E-0322④ CListBoxWar3::vt[19] FUN_6f297b00)"
+        );
+        m.refresh();
+    } else {
+        println!(
+            "MOUSE-WHEEL screen={cur} at_x={x} delta={delta} consumed=false (scrollbar inactive or non-list screen)"
+        );
+    }
 }
 
 /// 焦点丢失喂入（E-0174 D7：WM_ACTIVATE→按钮掩码清——宿主侧边沿链复位；

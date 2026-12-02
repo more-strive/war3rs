@@ -25,7 +25,9 @@ use crate::glue::maplist::{
     FilterMode, MapListDoubleClickAction, SkirmishMapBrowser, FILE_LIST_CONTAINER_FRAME,
     MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
 };
+use crate::glue::scroll::ListScrollState;
 use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
+use crate::glue::w3f::{parse_w3f_bytes, CampaignInfoDisplay, W3F_ARCHIVE_ENTRY};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
@@ -68,8 +70,10 @@ pub struct SkirmishMapListState {
     pub ok_case: u32,
     /// 懒装载旗（首入场装载一次）。
     pub loaded: bool,
-    /// 可见窗口首行下标（`FUN_6f291b10` 承载位）。
+    /// 可见窗口首行下标（`FUN_6f291b10` 承载位，与 `scroll.first_visible()` 保持同步）。
     pub first_visible: usize,
+    /// `CListBoxWar3` 反向滚动条状态机（`FUN_6f291b10`/`FUN_6f297b00`/`FUN_6f29b710`；E-0322 C3）。
+    pub scroll: ListScrollState,
     /// 列表是否获得键盘焦点（`vt[71]` 决定选中字色白 vs 金黄 `0xffffcc00`）。
     pub focused: bool,
     /// 最近一次单击记录 `(row, timestamp_ms)`，用于双击判定。
@@ -80,6 +84,8 @@ pub struct SkirmishMapListState {
     pub scan: Box<MapScanFn>,
     /// `.w3i` 读取源（生产＝从安装根开 MPQ 读 `war3map.w3i`；测试可注入）。
     pub w3i_loader: Box<MapW3iFn>,
+    /// `.w3f` 读取源（屏 6 CustomCampaign：从 `.w3n` 开 MPQ 读 `war3campaign.w3f`；E-0322 C2）。
+    pub w3f_loader: Box<MapW3iFn>,
     /// 小地图预览条目存在性探针（生产＝开地图 MPQ 探测 `war3mapPreview.tga`/`war3mapMap.blp`；E-0321 C4）。
     pub minimap_probe: Box<MapMinimapProbeFn>,
     /// 真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
@@ -88,6 +94,10 @@ pub struct SkirmishMapListState {
     pub panel_mode: SkirmishPanelMode,
     /// `CAdvancedOptionsPane` 7 对控件运行态（Skirmish 默认旗标 `0x648`、禁用 3/5；E-0321 C1）。
     pub adv_options: AdvancedOptionsState,
+    /// CustomCampaign（屏 6）`CampaignInfoPane` 显示快照（来自 `.w3n` 内 `war3campaign.w3f`；E-0322 C2）。
+    pub custom_campaign_info: Option<CampaignInfoDisplay>,
+    /// CustomCampaign RSA 认证结果承载（`true` → `Icon-Map-Blizzard.blp`，否则 `Authenticated`）。
+    pub custom_campaign_blizzard_auth: bool,
 }
 
 impl SkirmishMapListState {
@@ -96,6 +106,7 @@ impl SkirmishMapListState {
         let gamedir = gamedir.into();
         let root = gamedir.clone();
         let w3i_root = gamedir.clone();
+        let w3f_root = gamedir.clone();
         let mm_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
         browser.register_pref_id(1);
@@ -107,6 +118,7 @@ impl SkirmishMapListState {
             ok_case: 0xb,
             loaded: false,
             first_visible: 0,
+            scroll: ListScrollState::new(),
             focused: true,
             last_click: None,
             gamedir,
@@ -127,6 +139,11 @@ impl SkirmishMapListState {
                 let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
                 arc.read(b"war3map.w3i").ok()
             }),
+            w3f_loader: Box::new(move |rel: &str| {
+                let path = w3f_root.join(rel.replace('\\', "/"));
+                let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
+                arc.read(W3F_ARCHIVE_ENTRY.as_bytes()).ok()
+            }),
             minimap_probe: Box::new(move |rel: &str, entry: &str| {
                 let path = mm_root.join(rel.replace('\\', "/"));
                 let Ok(mut arc) = crate::mapload::MapArchive::open(&path) else {
@@ -137,6 +154,8 @@ impl SkirmishMapListState {
             world_edit_table: None,
             panel_mode: SkirmishPanelMode::MapInfo,
             adv_options: AdvancedOptionsState::for_skirmish(),
+            custom_campaign_info: None,
+            custom_campaign_blizzard_auth: false,
         }
     }
 
@@ -184,6 +203,58 @@ impl SkirmishMapListState {
         self.w3i_loader = loader;
     }
 
+    /// 注入 `.w3f` 字节源（屏 6 CustomCampaign 测试承载；E-0322 C2）。
+    pub fn set_w3f_loader(&mut self, loader: Box<MapW3iFn>) {
+        self.w3f_loader = loader;
+    }
+
+    /// 同步 `CListBoxWar3` 滚动条窗口并回写 `first_visible`（E-0322 C3）。
+    pub fn sync_scroll_window(&mut self, visible_cap: usize) {
+        self.scroll
+            .sync_window(self.browser.row_count(), visible_cap);
+        self.first_visible = self.scroll.first_visible();
+    }
+
+    /// 按 `custom_campaign_info.show_difficulty_panel` 同步屏 6 `DifficultyPanel` 可见位（E-0322 C2）。
+    pub fn sync_custom_campaign_difficulty_panel(&self, arena: &mut FrameArena) {
+        let show = self
+            .custom_campaign_info
+            .as_ref()
+            .is_some_and(|i| i.show_difficulty_panel);
+        if let Some(fid) = arena.find_child("DifficultyPanel") {
+            let body = arena.body_mut(fid);
+            if show {
+                body.flags_c &= !SLOT9_GUARD_VISIBLE_MASK;
+            } else {
+                body.flags_c |= 1;
+            }
+        }
+    }
+
+    /// E-0322 C3：处理屏 5/6/13/14 鼠标滚轮输入（`CListBoxWar3::vt[19]` `FUN_6f297b00`）。
+    pub fn handle_wheel(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        delta: i32,
+    ) -> bool {
+        let Some(lr) =
+            Self::find_container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        else {
+            return false;
+        };
+        let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+        let visible_cap = (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize;
+        self.scroll
+            .sync_window(self.browser.row_count(), visible_cap);
+        let consumed = self.scroll.handle_wheel(delta);
+        self.first_visible = self.scroll.first_visible();
+        consumed
+    }
+
     /// 注入真实 `UI\WorldEditData.txt` + `UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
     pub fn set_world_edit_table(&mut self, table: WorldEditLookupTable) {
         self.world_edit_table = Some(table);
@@ -197,7 +268,10 @@ impl SkirmishMapListState {
     /// 按 `panel_mode` 同步 Skirmish 屏 `MapInfoPanel` / `AdvancedOptionsPanel` 可见位（E-0321 C1）。
     pub fn sync_skirmish_panel_visibility(&self, arena: &mut FrameArena) {
         let pairs = [
-            ("MapInfoPanel", self.panel_mode == SkirmishPanelMode::MapInfo),
+            (
+                "MapInfoPanel",
+                self.panel_mode == SkirmishPanelMode::MapInfo,
+            ),
             (
                 "AdvancedOptionsPanel",
                 self.panel_mode == SkirmishPanelMode::AdvancedOptions,
@@ -243,16 +317,36 @@ impl SkirmishMapListState {
         ok
     }
 
-    /// Skirmish case8 选中联动（`FUN_6f2d9970`；E-0317②）：
-    /// 有效地图选中→`MapInfoPane::set_map_path`；目录/无选中→`MapInfoPane::clear`（含隐藏 TeamSetup）。
+    /// Skirmish case8 / CustomCampaign case2 选中联动（`FUN_6f2d9970` / `FUN_6f2db540`；E-0317②＋E-0322②③）：
+    /// 有效地图选中→`MapInfoPane::set_map_path`（屏 6 额外读 `.w3f` 填 `custom_campaign_info`）；
+    /// 目录/无选中→`MapInfoPane::clear`（含隐藏 TeamSetup / 清空 `custom_campaign_info`）；
+    /// 若滚动条激活则自动调用 `FUN_6f29b710` 将选中行对齐至可见窗口。
     pub fn on_selection_changed(&mut self, now_ms: u32) {
+        if let Some(sel_row) = self.browser.selected_row {
+            self.scroll.align_selected(sel_row);
+            self.first_visible = self.scroll.first_visible();
+        }
         if self.browser.has_valid_map_selection() {
             if let Some(path) = self.browser.selected_path().map(str::to_string) {
                 self.map_info.set_map_path(&path, now_ms);
+                if self.screen_id == 6 {
+                    let raw = (self.w3f_loader)(&path);
+                    self.custom_campaign_info = raw
+                        .as_deref()
+                        .and_then(|b| parse_w3f_bytes(b, 2))
+                        .map(|hdr| {
+                            CampaignInfoDisplay::from_w3f(
+                                &hdr,
+                                self.custom_campaign_blizzard_auth,
+                                &|k| k.to_string(),
+                            )
+                        });
+                }
                 return;
             }
         }
         self.map_info.clear();
+        self.custom_campaign_info = None;
     }
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。
@@ -377,12 +471,79 @@ impl SkirmishMapListState {
                     })
                     .unwrap_or_else(|| {
                         let side = (ir[2] - ir[0]).min(ir[3] - ir[1]).min(128.0).max(32.0);
-                        [ir[2] - side - 4.0, ir[1] + 4.0, ir[2] - 4.0, ir[1] + 4.0 + side]
+                        [
+                            ir[2] - side - 4.0,
+                            ir[1] + 4.0,
+                            ir[2] - 4.0,
+                            ir[1] + 4.0 + side,
+                        ]
                     });
                 overlay.map_info_icons.push(MapInfoIconOverlay {
                     dst_px: mm_rect,
                     tex: mm_tex,
                 });
+            }
+        }
+
+        if self.screen_id == 6 {
+            if let Some(cinfo) = self.custom_campaign_info.as_ref() {
+                let camp_info_rect = rects.iter().find_map(|&(fid, r)| {
+                    matches!(
+                        arena.body(fid).fdf_name.as_deref(),
+                        Some("CampaignInfoPane")
+                            | Some("CampaignInfoPaneContainer")
+                            | Some("CampaignInfoPanel")
+                            | Some("MapInfoPaneContainer")
+                    )
+                    .then_some(r)
+                });
+                let icon_px = (ROW_HEIGHT_UI * ui_scale).max(12.0);
+                let auth_rect = rects
+                    .iter()
+                    .find_map(|&(fid, r)| {
+                        (arena.body(fid).fdf_name.as_deref() == Some("AuthIcon")).then_some(r)
+                    })
+                    .or_else(|| {
+                        camp_info_rect.map(|ir| {
+                            [
+                                ir[0] + 4.0,
+                                ir[1] + 4.0,
+                                ir[0] + 4.0 + icon_px,
+                                ir[1] + 4.0 + icon_px,
+                            ]
+                        })
+                    });
+                if let Some(auth_r) = auth_rect {
+                    overlay.map_info_icons.push(MapInfoIconOverlay {
+                        dst_px: auth_r,
+                        tex: cinfo.auth_icon,
+                    });
+                }
+                if let Some(mm_tex) = cinfo.minimap_source.placeholder_tex() {
+                    let mm_rect = rects
+                        .iter()
+                        .find_map(|&(fid, r)| {
+                            (arena.body(fid).fdf_name.as_deref() == Some("MinimapImage"))
+                                .then_some(r)
+                        })
+                        .or_else(|| {
+                            camp_info_rect.map(|ir| {
+                                let side = (ir[2] - ir[0]).min(ir[3] - ir[1]).min(128.0).max(32.0);
+                                [
+                                    ir[2] - side - 4.0,
+                                    ir[1] + 4.0,
+                                    ir[2] - 4.0,
+                                    ir[1] + 4.0 + side,
+                                ]
+                            })
+                        });
+                    if let Some(mm_r) = mm_rect {
+                        overlay.map_info_icons.push(MapInfoIconOverlay {
+                            dst_px: mm_r,
+                            tex: mm_tex,
+                        });
+                    }
+                }
             }
         }
 
@@ -403,30 +564,29 @@ impl SkirmishMapListState {
         now_ms: u32,
         prefs: &mut RuntimePreferences,
     ) -> SkirmishMapClickOutcome {
-        let Some(lr) = Self::find_container_rect(
-            arena,
-            tree,
-            root,
-            host,
-            ui_scale,
-            self.container_frame,
-        ) else {
+        let Some(lr) =
+            Self::find_container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        else {
             return SkirmishMapClickOutcome::NotHandled;
         };
         if x < lr[0] || x > lr[2] || y < lr[1] || y > lr[3] {
             return SkirmishMapClickOutcome::NotHandled;
         }
         let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
-        let Some(row) = hit_test_row(lr, row_h, self.first_visible, self.browser.row_count(), x, y)
-        else {
+        let Some(row) = hit_test_row(
+            lr,
+            row_h,
+            self.first_visible,
+            self.browser.row_count(),
+            x,
+            y,
+        ) else {
             return SkirmishMapClickOutcome::Consumed;
         };
         self.focused = true;
-        let is_double = self
-            .last_click
-            .is_some_and(|(prev_row, prev_ms)| {
-                prev_row == row && now_ms.saturating_sub(prev_ms) <= DOUBLE_CLICK_WINDOW_MS
-            });
+        let is_double = self.last_click.is_some_and(|(prev_row, prev_ms)| {
+            prev_row == row && now_ms.saturating_sub(prev_ms) <= DOUBLE_CLICK_WINDOW_MS
+        });
         self.last_click = Some((row, now_ms));
 
         let _ = self.browser.select_row(row, prefs);
@@ -445,6 +605,7 @@ impl SkirmishMapListState {
                 MapListDoubleClickAction::DescendDir(dir_name) => {
                     self.browser.descend_token(&dir_name);
                     let ok = self.browser.reload_current(&*self.scan);
+                    self.scroll.reset_to_top();
                     self.first_visible = 0;
                     self.on_selection_changed(now_ms);
                     println!(
@@ -466,6 +627,7 @@ impl SkirmishMapListState {
             return false;
         }
         let ok = self.browser.reload_current(&*self.scan);
+        self.scroll.reset_to_top();
         self.first_visible = 0;
         self.on_selection_changed(now_ms);
         println!(
