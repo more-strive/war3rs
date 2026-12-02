@@ -267,6 +267,8 @@ pub(crate) struct MenuRuntime {
     /// 显示 FPS——行为面同 dfst 接管先例口径=用户原版实测即还原依据。
     /// 窗口层每秒更新驱动；headless 不设文本=结构化行/测试计数零波及）。
     pub fps_text: Option<String>,
+    /// Options 屏（屏 3）三面板与全部表单控件全链状态（E-0315 C1–C5 消费刀 M15）。
+    pub options_widgets: Option<super::options_widgets::OptionsWidgetsState>,
 }
 
 impl MenuRuntime {
@@ -720,10 +722,156 @@ impl MenuRuntime {
         for to in switched_targets {
             self.sync_timer_media_for_screen(to);
         }
-        if fired > 0 {
+        let mut confirm_changed = false;
+        if self.rt.mgr.current == Some(3) {
+            if let Some(effect) = self
+                .options_widgets
+                .as_mut()
+                .and_then(|ow| ow.pump_confirm(now_secs))
+            {
+                self.apply_options_widget_effects(vec![effect]);
+                confirm_changed = true;
+            }
+        }
+        if fired > 0 && !confirm_changed {
             self.refresh();
         }
         fired
+    }
+
+    /// 消费 Options 表单控件交互副作用（E-0315 C2–C5）：同步 `rt.ok_values`/`rt.prefs`
+    /// 与派生项，记录结构化日志并单源刷新视觉帧。
+    pub fn apply_options_widget_effects(
+        &mut self,
+        effects: Vec<super::options_widgets::OptionsWidgetEffect>,
+    ) {
+        use super::options_widgets::OptionsWidgetEffect;
+        use crate::glue::widgets::ConfirmOutcome;
+        if effects.is_empty() {
+            return;
+        }
+        for eff in effects {
+            match eff {
+                OptionsWidgetEffect::PrefEdited {
+                    pref_id,
+                    value,
+                    case,
+                } => {
+                    self.rt.ok_values.insert(pref_id, value);
+                    let _ = self.rt.prefs.write_int(pref_id, value);
+                    if let Some(c) = case {
+                        let _ = self
+                            .rt
+                            .options_control_edit(c, OptionsControlValue::One(value));
+                    }
+                    println!(
+                        "OPTIONS-WIDGET-EDIT id={pref_id:#x} value={value} case={:?} (E-0315 C2–C5)",
+                        case
+                    );
+                }
+                OptionsWidgetEffect::TextureQualityDerived {
+                    sel,
+                    miplevel,
+                    texcolordepth,
+                } => {
+                    self.rt.ok_values.insert(8, sel);
+                    self.rt.ok_values.insert(9, miplevel);
+                    self.rt.ok_values.insert(10, texcolordepth);
+                    let _ = self.rt.prefs.write_int(8, sel);
+                    let _ = self.rt.prefs.write_int(9, miplevel);
+                    let _ = self.rt.prefs.write_int(10, texcolordepth);
+                    let _ = self
+                        .rt
+                        .options_control_edit(0x0e, OptionsControlValue::One(sel));
+                    println!(
+                        "OPTIONS-TEXQUALITY-DERIVE sel={sel} miplevel={miplevel} texcolordepth={texcolordepth} (FUN_6f298fe0)"
+                    );
+                }
+                OptionsWidgetEffect::ResolutionConfirmOpened {
+                    previous_mode,
+                    pending_mode,
+                } => {
+                    println!(
+                        "OPTIONS-CONFIRM-OPEN prev={previous_mode} pending={pending_mode} countdown=15s (E-0315 C5 FUN_6f29e790+FUN_6f29f580)"
+                    );
+                }
+                OptionsWidgetEffect::ConfirmResolved(out) => match out {
+                    ConfirmOutcome::Ticked { remaining } => {
+                        println!("OPTIONS-CONFIRM-TICK remaining={remaining}s (E-0315 C5)");
+                    }
+                    ConfirmOutcome::Confirmed { committed_mode } => {
+                        if let Some(dm) = self
+                            .options_widgets
+                            .as_ref()
+                            .and_then(|ow| ow.display_modes.get(committed_mode))
+                            .copied()
+                        {
+                            for (id, v) in [
+                                (0u32, dm.width as i32),
+                                (1, dm.height as i32),
+                                (2, dm.bpp as i32),
+                                (3, dm.refresh as i32),
+                            ] {
+                                self.rt.ok_values.insert(id, v);
+                                let _ = self.rt.prefs.write_int(id, v);
+                            }
+                        }
+                        println!(
+                            "OPTIONS-CONFIRM-OK committed_mode={committed_mode} (case 0x17 FUN_6f2960d0)"
+                        );
+                    }
+                    ConfirmOutcome::Reverted { restored_mode } => {
+                        println!(
+                            "OPTIONS-CONFIRM-REVERT restored_mode={restored_mode} (case 0x18 FUN_6f296100)"
+                        );
+                    }
+                },
+                OptionsWidgetEffect::VisualOnly => {}
+            }
+        }
+        self.refresh();
+    }
+
+    /// 聚焦中 `CEditBox` 字符输入（E-0315 C5）。
+    pub fn feed_options_char(&mut self, ch: char) -> bool {
+        if self.rt.mgr.current != Some(3) {
+            return false;
+        }
+        let Some(effects) = self
+            .options_widgets
+            .as_mut()
+            .and_then(|ow| ow.handle_char_input(ch))
+        else {
+            return false;
+        };
+        self.apply_options_widget_effects(effects);
+        true
+    }
+
+    /// 聚焦中 `CEditBox` 特殊编辑键或 `OptionsConfirmDialog` 确认/取消键（E-0315 C5）。
+    pub fn feed_options_key(&mut self, engine_key: u32) -> bool {
+        if self.rt.mgr.current != Some(3) {
+            return false;
+        }
+        if let Some(ow) = self.options_widgets.as_mut() {
+            if ow.confirm.open {
+                let eff = match engine_key {
+                    0x201 => ow.confirm_resolution_ok(),
+                    0x200 => ow.confirm_resolution_cancel(),
+                    _ => None,
+                };
+                if let Some(e) = eff {
+                    self.apply_options_widget_effects(vec![e]);
+                    return true;
+                }
+                return true;
+            }
+            if let Some(effects) = ow.handle_edit_key(engine_key) {
+                self.apply_options_widget_effects(effects);
+                return true;
+            }
+        }
+        false
     }
 
     /// 批尾 pump（E-0121 case0x19/0x16 的「SetScreen([字段])」步——经音频
@@ -863,6 +1011,21 @@ impl MenuRuntime {
         if !pref_ids.is_empty() {
             self.save_prefs(&pref_ids);
         }
+        // Options 屏（屏 3）三面板显隐与 Cancel 回滚同步（E-0167② / E-0315 C1）。
+        if self.rt.mgr.current == Some(3) {
+            let tab = self.rt.tab_seq.selected_tab.unwrap_or(0).min(2);
+            let canceled = self.rt.log[since..]
+                .iter()
+                .any(|e| matches!(e, ActionEvent::RollbackRead { .. } | ActionEvent::UiRefreshed));
+            if let Some(ow) = self.options_widgets.as_mut() {
+                if canceled {
+                    ow.sync_from_prefs(&mut self.rt.prefs);
+                }
+                if ow.active_tab != tab {
+                    ow.sync_panel_visibility(&mut self.rt.mgr.arena, tab);
+                }
+            }
+        }
         let now = self.rt.mgr.current;
         if !switched && now != batch_cur {
             // 直切族（SP 槽21 N=2 等）：切屏在 screenmgr 内部完成——音频离屏
@@ -938,13 +1101,27 @@ impl MenuRuntime {
                 pressed_frame,
                 bn_buttons_disabled,
                 fps_text,
+                options_widgets,
                 ..
             } = self;
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
                 if let Some(slot) = slots.get_mut(cur as usize) {
                     if let Some(slot) = slot.as_mut() {
-                        walk_and_load(
+                        let widget_overlay = if cur == 3 {
+                            options_widgets.as_mut().map(|ow| {
+                                ow.build_render_overlay(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    UI_SCALE,
+                                )
+                            })
+                        } else {
+                            None
+                        };
+                        walk_and_load_with_widgets(
                             slot,
                             chain,
                             gamedir,
@@ -958,6 +1135,7 @@ impl MenuRuntime {
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                             *bn_buttons_disabled,
                             Some(skin_resolver),
+                            widget_overlay.as_ref(),
                         );
                         // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单
                         // **默认左下角**显示 FPS——版本帧〔E-0166④〕同机制代码
@@ -1006,6 +1184,43 @@ impl MenuRuntime {
                             }
                         }
                         frame.append(&slot.list, &slot.payload_cache);
+                        // E-0315 C5：OptionsConfirmDialog 打开时在暗幕之上叠加居中弹窗树。
+                        if cur == 3 {
+                            if let Some(ow) = options_widgets.as_ref() {
+                                if ow.confirm.open {
+                                    if let (Some(ctree), Some(croot)) =
+                                        (ow.confirm_tree.as_ref(), ow.confirm_root)
+                                    {
+                                        let confirm_overlay = crate::render::WidgetRenderOverlay {
+                                            enable_adaptive_text: true,
+                                            ..Default::default()
+                                        };
+                                        let lookup =
+                                            |key: &str| skin_resolver.resolve(key);
+                                        let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
+                                            Some(&lookup);
+                                        let cdlg = crate::render::walk_screen_with_widgets(
+                                            &rt.mgr.arena,
+                                            ctree,
+                                            croot,
+                                            *host,
+                                            UI_SCALE,
+                                            |n| backdrop_background(n).map(str::to_owned),
+                                            &[],
+                                            skin_cb,
+                                            Some(&confirm_overlay),
+                                        );
+                                        load_cache_misses(
+                                            dialog_cache,
+                                            &cdlg.textures,
+                                            chain,
+                                            gamedir,
+                                        );
+                                        frame.append(&cdlg, dialog_cache);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1103,6 +1318,41 @@ pub(super) fn walk_and_load(
     bn_buttons_disabled: bool,
     skin_resolver: Option<&dyn crate::audio::NameResolver>,
 ) -> usize {
+    walk_and_load_with_widgets(
+        slot,
+        chain,
+        gamedir,
+        arena,
+        host,
+        screen,
+        verbose,
+        font,
+        logo,
+        hover,
+        pressed,
+        bn_buttons_disabled,
+        skin_resolver,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn walk_and_load_with_widgets(
+    slot: &mut ScreenVisual,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+    arena: &FrameArena,
+    host: LayoutRect,
+    screen: u8,
+    verbose: bool,
+    font: Option<&super::FontFace>,
+    logo: Option<&LogoSprite>,
+    hover: Option<crate::fdf::cframe::FrameId>,
+    pressed: Option<crate::fdf::cframe::FrameId>,
+    bn_buttons_disabled: bool,
+    skin_resolver: Option<&dyn crate::audio::NameResolver>,
+    widgets: Option<&crate::render::WidgetRenderOverlay<'_>>,
+) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
     // BN 门禁用控件帧集（E-0166×E-0296：MM 屏 BattleNetButton/RealmButton——
@@ -1115,15 +1365,31 @@ pub(super) fn walk_and_load(
     } else {
         Vec::new()
     };
-    let mut list = walk_screen_with_state_pub(
-        arena,
-        tree,
-        root,
-        host,
-        UI_SCALE,
-        &disabled_frames,
-        skin_resolver,
-    );
+    let mut list = if widgets.is_some() {
+        let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
+        let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
+        crate::render::walk_screen_with_widgets(
+            arena,
+            tree,
+            root,
+            host,
+            UI_SCALE,
+            |n| backdrop_background(n).map(str::to_owned),
+            &disabled_frames,
+            skin_cb,
+            widgets,
+        )
+    } else {
+        walk_screen_with_state_pub(
+            arena,
+            tree,
+            root,
+            host,
+            UI_SCALE,
+            &disabled_frames,
+            skin_resolver,
+        )
+    };
     if verbose && !disabled_frames.is_empty() {
         println!(
             "BN-DISABLED-VIS frames={} (E-0209② 四态背板禁用面换绑+E-0275⑤ 文字灰化)",
@@ -1364,6 +1630,10 @@ pub(super) fn load_cache_misses(
     let mut degraded = 0usize;
     for path in textures {
         if cache.contains_key(path) || path.starts_with("atlas://") {
+            continue;
+        }
+        if path == crate::render::SOLID_WHITE_TEX_KEY {
+            cache.insert(path.clone(), (1, 1, vec![255, 255, 255, 255]));
             continue;
         }
         let mut fail = |why: String| {

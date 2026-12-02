@@ -756,7 +756,39 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         prefs_store,
         loading: None,
         fps_text: None,
+        options_widgets: None,
     };
+
+    // 5b. Options 屏（屏 3）表单控件全链装配（E-0315 C1–C5＋E-0289 事实⑤）：
+    // 扫描 15 CheckBox / 5 Slider / 11 PopupMenu / 1 EditBox，解析 FDF 静态 MenuItem
+    // 本地化串、同步偏好初值与三面板显隐，并编译 OptionsConfirmDialog 独立子树。
+    if let Some(opt_slot) = menu.slots.get(3).and_then(|s| s.as_ref()) {
+        let resolve_str = |key: &str| -> String {
+            compiler
+                .strings()
+                .ok()
+                .and_then(|sd| sd.resolve(key).ok())
+                .unwrap_or(key)
+                .to_string()
+        };
+        let mut ow = super::options_widgets::OptionsWidgetsState::assemble(
+            &mut menu.rt.mgr.arena,
+            &opt_slot.tree,
+            &mut menu.rt.prefs,
+            &resolve_str,
+        );
+        if let Ok(confirm_tree) = compiler.build("OptionsConfirmDialog", &dfa, &faces) {
+            let cnode = def_node_from_tree(&confirm_tree, confirm_tree.root());
+            let croot = menu.rt.mgr.arena.build_from_defs(&cnode);
+            menu.rt
+                .mgr
+                .arena
+                .register_child_name("OptionsConfirmDialog", croot);
+            ow.confirm_tree = Some(confirm_tree);
+            ow.confirm_root = Some(croot);
+        }
+        menu.options_widgets = Some(ow);
+    }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
     //    →键值→.mdx 开档→MDLX 解析，独立实例+帧矩形+安装参形+显隐；三层

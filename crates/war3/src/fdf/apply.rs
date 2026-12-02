@@ -179,7 +179,13 @@ impl<'a> Applier<'a> {
                     // UseTexture/UseString（Layer 块语句 0x1dc/0x1dd）同理：
                     // E-0168 事实①逐条 scope 查→逐层带 push（每出现一条推一条），
                     // 非同名标量覆盖。
-                    if name == "SetPoint" || name == "UseTexture" || name == "UseString" {
+                    // MenuItem（E-0111 事实③ / E-0315 事实④ `FUN_6f08bd80`）：逐条追加进
+                    // CMenu 菜单项数组 `+0x194/+0x198`，不能被同名标量覆盖。
+                    if name == "SetPoint"
+                        || name == "UseTexture"
+                        || name == "UseString"
+                        || name == "MenuItem"
+                    {
                         resolved.entries.push(e.clone());
                         continue;
                     }

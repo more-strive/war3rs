@@ -1190,6 +1190,36 @@ impl ApplicationHandler for MenuApp {
                     (_, ElementState::Pressed) => {
                         let now = self.wall_clock_secs();
                         self.menu.rt.set_timer_clock(now);
+                        // E-0315 C5：Options 屏输入框聚焦或确认弹窗打开时优先消费编辑键与字符输入。
+                        if self.menu.rt.mgr.current == Some(3) {
+                            let engine_key = match vk {
+                                0x1b => Some(0x200),
+                                0x0d => Some(0x201),
+                                0x08 => Some(0x202),
+                                0x25 => Some(0x204),
+                                0x27 => Some(0x206),
+                                0x2e => Some(0x209),
+                                0x24 => Some(0x20a),
+                                0x23 => Some(0x20b),
+                                _ => None,
+                            };
+                            if let Some(ek) = engine_key {
+                                if self.menu.feed_options_key(ek) {
+                                    return;
+                                }
+                            }
+                            if let Some(text) = event.text.as_deref() {
+                                let mut consumed = false;
+                                for ch in text.chars() {
+                                    if self.menu.feed_options_char(ch) {
+                                        consumed = true;
+                                    }
+                                }
+                                if consumed {
+                                    return;
+                                }
+                            }
+                        }
                         let face = evtrt::key_face(vk);
                         self.menu.feed_face(face, &self.mods);
                         if self.menu.exit_requested {

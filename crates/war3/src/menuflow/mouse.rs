@@ -44,6 +44,78 @@ pub(crate) fn feed_button(
         );
         return;
     }
+    // E-0315 C2–C5：Options 屏（屏 3）表单控件交互前置消费（滑条拖拽/复选翻转/下拉展开与选定/
+    // 输入框获焦/确认弹窗 OK·Cancel 命中）；未命中时落回常规按钮（Tab/OK/Cancel）点击链。
+    if m.rt.mgr.current == Some(3) && mask == 1 {
+        if pressed {
+            let now = m.rt.timer_clock_secs;
+            let host = m.host;
+            let confirm_hit = (|| -> Option<Option<super::options_widgets::OptionsWidgetEffect>> {
+                let ow = m.options_widgets.as_mut()?;
+                if !ow.confirm.open {
+                    return None;
+                }
+                let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
+                let overlay = crate::render::WidgetRenderOverlay {
+                    enable_adaptive_text: true,
+                    ..Default::default()
+                };
+                let crects = crate::render::layout_px_rects_with_widgets(
+                    &m.rt.mgr.arena,
+                    ctree,
+                    croot,
+                    host,
+                    UI_SCALE,
+                    &overlay,
+                );
+                let (fx, fy) = (x as f32, y as f32);
+                for (fid, r) in crects.into_iter().rev() {
+                    if fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3] {
+                        match m.rt.mgr.arena.body(fid).fdf_name.as_deref() {
+                            Some("ConfirmOKButton") => return Some(ow.confirm_resolution_ok()),
+                            Some("ConfirmCancelButton") => {
+                                return Some(ow.confirm_resolution_cancel())
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                Some(None)
+            })();
+            if let Some(eff_opt) = confirm_hit {
+                if let Some(eff) = eff_opt {
+                    m.apply_options_widget_effects(vec![eff]);
+                }
+                return;
+            }
+            let press_effects = {
+                let slot = m.slots.get(3).and_then(|s| s.as_ref());
+                match (slot, m.options_widgets.as_mut()) {
+                    (Some(slot), Some(ow)) => ow.handle_mouse_press(
+                        &m.rt.mgr.arena,
+                        &slot.tree,
+                        slot.root,
+                        host,
+                        UI_SCALE,
+                        x as f32,
+                        y as f32,
+                        now,
+                    ),
+                    _ => None,
+                }
+            };
+            if let Some(effects) = press_effects {
+                m.apply_options_widget_effects(effects);
+                return;
+            }
+        } else if m
+            .options_widgets
+            .as_mut()
+            .is_some_and(|ow| ow.handle_mouse_release())
+        {
+            return;
+        }
+    }
     let entry = RingEntry {
         origin,
         normalized: NormalizedInput::MouseButton {
@@ -103,6 +175,28 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     m.tally.moves += 1;
     if verbose {
         println!("MOUSE-MOVE raw=({a},{b}) clamped=({x:.3},{y:.3}) (case9 视口±1.0 钳制)");
+    }
+    if m.rt.mgr.current == Some(3) {
+        let host = m.host;
+        let move_effects = {
+            let slot = m.slots.get(3).and_then(|s| s.as_ref());
+            match (slot, m.options_widgets.as_mut()) {
+                (Some(slot), Some(ow)) => ow.handle_mouse_move(
+                    &m.rt.mgr.arena,
+                    &slot.tree,
+                    slot.root,
+                    host,
+                    UI_SCALE,
+                    x,
+                    y,
+                ),
+                _ => None,
+            }
+        };
+        if let Some(effects) = move_effects {
+            m.apply_options_widget_effects(effects);
+            return;
+        }
     }
     update_hover(m, x, y);
 }

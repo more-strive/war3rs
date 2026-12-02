@@ -1,0 +1,948 @@
+//! Options 屏（屏 3）表单控件全链运行态（E-0315 契约 C1–C5＋E-0289 偏好初值消费刀，M15）。
+//!
+//! 职责：
+//! - 管理 `OptionsMenu` 三子面板（`GameplayPanel`/`VideoPanel`/`SoundPanel`）显隐同步；
+//! - 持有全部 15 CheckBox、5 Slider、11 PopupMenu（8 静态 FDF `MenuItem`＋`ChatSupportMenu`＋
+//!   `ResolutionMenu`＋`ProviderMenu`）、1 EditBox（`GamePortEditBox`，`max_chars=5`）与
+//!   `OptionsConfirmDialog`（15s/1.0s 倒计时＋`0xaa000000` 暗幕）运行期状态；
+//! - 产出 [`WidgetRenderOverlay`] 与文本覆写表供 `render::frameui` 实时绘制；
+//! - 承接鼠标点击/悬停/拖拽、键盘字符/编辑键与每帧墙钟泵，产出偏好/派生同步动作。
+
+use std::collections::{HashMap, HashSet};
+
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::{FrameTree, Node};
+use crate::fdf::Value;
+use crate::glue::evtrt::optsedit::texquality_derive;
+use crate::glue::widgets::{
+    match_display_mode, CheckBoxState, ConfirmOutcome, DisplayModeEntry, EditBoxState,
+    OptionsConfirmState, PopupMenuState, SliderLayout, SliderState, OPTIONS_CONFIRM_SCRIM_ARGB,
+};
+use crate::prefs::RuntimePreferences;
+use crate::render::frameui::{
+    default_text_extent_ui, layout_px_rects_with_widgets, node_f32_prop, node_str_prop,
+    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, OpenPopupOverlay,
+    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+};
+
+/// Options 三子面板帧名（顺序对应 tab `0/1/2`：Gameplay/Video/Sound，E-0167 事实②）。
+pub const OPTIONS_PANEL_NAMES: [&str; 3] = ["GameplayPanel", "VideoPanel", "SoundPanel"];
+
+/// Options 全部 15 枚 CheckBox 与偏好 id 映射（E-0289 事实⑤ × `prefs/table.rs` 逐项核实）。
+pub const OPTIONS_CHECKBOX_PREFS: [(&str, u32, Option<u32>); 15] = [
+    ("MouseScrollDisableCheckBox", 0x28, None),
+    ("TooltipsCheckBox", 0x2a, None),
+    ("SubgroupCheckBox", 0x3b, None),
+    ("FormationToggleCheckBox", 0x2d, None),
+    ("CustomKeysCheckBox", 0x3d, None),
+    ("HealthBarsCheckBox", 0x2b, None),
+    ("AutosaveReplayCheckBox", 0x3f, None),
+    ("SoundCheckBox", 0x1c, Some(0x08)),
+    ("MusicCheckBox", 0x1a, Some(0x06)),
+    ("AmbientCheckBox", 0x1e, Some(0x0b)),
+    ("MovementCheckBox", 0x1f, None),
+    ("SubtitlesCheckBox", 0x21, None),
+    ("UnitCheckBox", 0x20, None),
+    ("EnviroCheckBox", 0x19, None),
+    ("PositionalCheckBox", 0x18, None),
+];
+
+/// Options 全部 5 枚 Slider 与偏好 id 映射（E-0289 事实⑤）。
+pub const OPTIONS_SLIDER_PREFS: [(&str, u32, Option<u32>); 5] = [
+    ("MouseScrollSlider", 0x27, None),
+    ("KeyScrollSlider", 0x29, None),
+    ("GammaSlider", 5, Some(0x0c)),
+    ("SoundVolumeSlider", 0x1d, Some(0x09)),
+    ("MusicVolumeSlider", 0x1b, Some(0x07)),
+];
+
+/// Options 静态/动态 PopupMenu 与偏好 id 映射（`ResolutionMenu` 走显示模式表 `{0,1,2,3}`）。
+pub const OPTIONS_POPUP_PREFS: [(&str, Option<u32>, Option<u32>); 11] = [
+    ("ChatSupportMenu", Some(0x4e), None),
+    ("ResolutionMenu", None, Some(0x0d)),
+    ("ModelDetailMenu", Some(6), None),
+    ("AnimQualityMenu", Some(7), None),
+    ("TextureQualityMenu", Some(8), Some(0x0e)),
+    ("ParticlesMenu", Some(0xb), None),
+    ("LightsMenu", Some(0xc), None),
+    ("ShadowsMenu", Some(0xe), None),
+    ("OcclusionMenu", Some(0xf), None),
+    ("SpellFilterMenu", Some(0x15), None),
+    ("ProviderMenu", Some(0x17), Some(0x0a)),
+];
+
+/// 默认可用显示模式表（供 `ResolutionMenu` 与 `match_display_mode` 使用；真机可由宿主覆写）。
+pub const DEFAULT_DISPLAY_MODES: [DisplayModeEntry; 5] = [
+    DisplayModeEntry {
+        refresh: 60,
+        width: 800,
+        height: 600,
+        bpp: 32,
+    },
+    DisplayModeEntry {
+        refresh: 60,
+        width: 1024,
+        height: 768,
+        bpp: 32,
+    },
+    DisplayModeEntry {
+        refresh: 60,
+        width: 1280,
+        height: 960,
+        bpp: 32,
+    },
+    DisplayModeEntry {
+        refresh: 60,
+        width: 1280,
+        height: 1024,
+        bpp: 32,
+    },
+    DisplayModeEntry {
+        refresh: 60,
+        width: 1600,
+        height: 1200,
+        bpp: 32,
+    },
+];
+
+/// 控件交互后交给 `MenuRuntime` 消费的副作用。
+#[derive(Debug, Clone, PartialEq)]
+pub enum OptionsWidgetEffect {
+    /// 控件态改变并要求同步到 `rt.ok_values`（及直发 case 通道）。
+    PrefEdited {
+        pref_id: u32,
+        value: i32,
+        case: Option<u32>,
+    },
+    /// `TextureQualityMenu` (`case 0x0e`) 派生 `{9=miplevel, 10=texcolordepth}`。
+    TextureQualityDerived {
+        sel: i32,
+        miplevel: i32,
+        texcolordepth: i32,
+    },
+    /// `ResolutionMenu` (`case 0x0d`) 触发 15s 分辨率确认弹窗。
+    ResolutionConfirmOpened {
+        previous_mode: usize,
+        pending_mode: usize,
+    },
+    /// `OptionsConfirmDialog` 确认/取消/超时回滚结果。
+    ConfirmResolved(ConfirmOutcome),
+    /// 仅视觉变化（展开/收起下拉、聚焦/光标变化等），需要 `refresh()`。
+    VisualOnly,
+}
+
+/// Options 屏（屏 3）表单控件全链状态。
+#[derive(Debug, Clone)]
+pub struct OptionsWidgetsState {
+    pub active_tab: u8,
+    pub checkboxes: HashMap<FrameId, (String, u32, Option<u32>, CheckBoxState)>,
+    pub sliders: HashMap<FrameId, (String, u32, Option<u32>, SliderState)>,
+    pub popups: HashMap<FrameId, (String, Option<u32>, Option<u32>, PopupMenuState)>,
+    pub editboxes: HashMap<FrameId, (String, u32, EditBoxState)>,
+    pub display_modes: Vec<DisplayModeEntry>,
+    pub committed_mode: usize,
+    pub dragging_slider: Option<FrameId>,
+    pub open_popup: Option<FrameId>,
+    pub focused_editbox: Option<FrameId>,
+    pub confirm: OptionsConfirmState,
+    /// `OptionsConfirmDialog` 独立 FDF 子树（按名从 `OptionsMenu.fdf` 定义编译，居中展示）。
+    pub confirm_tree: Option<FrameTree>,
+    pub confirm_root: Option<FrameId>,
+    /// 上一次渲染展开菜单时的逐项像素矩形缓存（供点击/悬停命中）。
+    last_open_popup_rect: Option<([f32; 4], Vec<[f32; 4]>)>,
+}
+
+impl OptionsWidgetsState {
+    /// 装配期构建：从 `OptionsMenu` 帧树扫描全部表单控件，装载静态 `MenuItem` 并按 `prefs` 置初值。
+    pub fn assemble(
+        arena: &mut FrameArena,
+        tree: &FrameTree,
+        prefs: &mut RuntimePreferences,
+        resolve_str: &dyn Fn(&str) -> String,
+    ) -> Self {
+        let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
+        for node in tree.nodes() {
+            if let Some(name) = node.name.as_deref() {
+                node_by_name.insert(name, node);
+            }
+        }
+
+        let mut checkboxes = HashMap::new();
+        for &(name, pref_id, case) in &OPTIONS_CHECKBOX_PREFS {
+            if let Some(fid) = arena.find_child(name) {
+                checkboxes.insert(
+                    fid,
+                    (name.to_string(), pref_id, case, CheckBoxState::default()),
+                );
+            }
+        }
+
+        let mut sliders = HashMap::new();
+        for &(name, pref_id, case) in &OPTIONS_SLIDER_PREFS {
+            if let Some(fid) = arena.find_child(name) {
+                let mut st = SliderState::default();
+                if let Some(node) = node_by_name.get(name) {
+                    if let Some(mn) = node_f32_prop(node, "SliderMinValue") {
+                        st.min = mn;
+                    }
+                    if let Some(mx) = node_f32_prop(node, "SliderMaxValue") {
+                        st.max = mx;
+                    }
+                    if let Some(step) = node_f32_prop(node, "SliderStepSize") {
+                        st.set_step_size(step);
+                    }
+                    if let Some(init) = node_f32_prop(node, "SliderInitialValue") {
+                        let _ = st.set_value(init, false);
+                    }
+                    if node
+                        .properties
+                        .iter()
+                        .any(|p| p.name == "SliderLayoutVertical")
+                    {
+                        st.layout = SliderLayout::Vertical;
+                    } else {
+                        st.layout = SliderLayout::Horizontal;
+                    }
+                }
+                sliders.insert(fid, (name.to_string(), pref_id, case, st));
+            }
+        }
+
+        let display_modes = DEFAULT_DISPLAY_MODES.to_vec();
+        let mut popups = HashMap::new();
+        for &(name, pref_id, case) in &OPTIONS_POPUP_PREFS {
+            if let Some(fid) = arena.find_child(name) {
+                let mut st = PopupMenuState::default();
+                if let Some(node) = node_by_name.get(name) {
+                    if let Some(inset) = node_f32_prop(node, "PopupButtonInset") {
+                        st.button_inset = inset;
+                    }
+                    // 读取内嵌 CMenu 节点的样式与 FDF 静态 MenuItem（E-0315 事实④ `apply[21]`）。
+                    if let Some(menu_name) = popup_menu_frame_name(node) {
+                        if let Some(mnode) = node_by_name.get(menu_name) {
+                            if let Some(ih) = node_f32_prop(mnode, "MenuItemHeight") {
+                                st.item_height = ih;
+                            }
+                            if let Some(bd) = node_f32_prop(mnode, "MenuBorder") {
+                                st.border = bd;
+                            }
+                            for p in &mnode.properties {
+                                if p.name == "MenuItem" {
+                                    if let Some(Value::Str(raw)) = p.values.first() {
+                                        st.add_item(resolve_str(raw));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if name == "ResolutionMenu" && st.items.is_empty() {
+                    for dm in &display_modes {
+                        st.add_item(dm.label());
+                    }
+                } else if name == "ChatSupportMenu" && st.items.is_empty() {
+                    st.add_item(resolve_str("DEFAULT"));
+                } else if name == "ProviderMenu" && st.items.is_empty() {
+                    st.add_item("Miles Emulated 3D");
+                }
+                popups.insert(fid, (name.to_string(), pref_id, case, st));
+            }
+        }
+
+        let mut editboxes = HashMap::new();
+        if let Some(fid) = arena.find_child("GamePortEditBox") {
+            let mut st = EditBoxState::default();
+            if let Some(node) = node_by_name.get("GamePortEditBox") {
+                if let Some(bd) = node_f32_prop(node, "EditBorderSize") {
+                    st.border_size = bd;
+                }
+                if let Some(prop) = node
+                    .properties
+                    .iter()
+                    .rev()
+                    .find(|p| p.name == "EditTextInset")
+                {
+                    let x = prop.values.first().and_then(val_f32).unwrap_or(0.0);
+                    let y = prop.values.get(1).and_then(val_f32).unwrap_or(0.0);
+                    st.text_inset = [x, y];
+                }
+            }
+            // E-0289 事实③：`COptionsMenu::slot55` 对 `GamePortEditBox` 调 `FUN_6f0b05f0(5)`。
+            st.set_max_chars(5);
+            editboxes.insert(fid, ("GamePortEditBox".to_string(), 0x2f, st));
+        }
+
+        let mut this = Self {
+            active_tab: 0,
+            checkboxes,
+            sliders,
+            popups,
+            editboxes,
+            display_modes,
+            committed_mode: 0,
+            dragging_slider: None,
+            open_popup: None,
+            focused_editbox: None,
+            confirm: OptionsConfirmState::default(),
+            confirm_tree: None,
+            confirm_root: None,
+            last_open_popup_rect: None,
+        };
+        this.sync_from_prefs(prefs);
+        this.sync_panel_visibility(arena, 0);
+        this
+    }
+
+    /// 按 E-0289 事实⑤（`FUN_6f295030`）与 E-0315 事实④（`FUN_6f29be20`）把偏好初值同步到全部控件态。
+    pub fn sync_from_prefs(&mut self, prefs: &mut RuntimePreferences) {
+        for (_, pref_id, _, cb) in self.checkboxes.values_mut() {
+            let v = prefs.read_int(*pref_id);
+            let _ = cb.set_checked(v != 0);
+        }
+        for (_, pref_id, _, sl) in self.sliders.values_mut() {
+            let v = prefs.read_int(*pref_id).abs() as f32;
+            let _ = sl.set_value(v, false);
+        }
+        // `FUN_6f29be20(id0, id1, id2, id3)` 显示模式匹配（勘正 E-0289）。
+        let rw = prefs.read_int(0).max(0) as u32;
+        let rh = prefs.read_int(1).max(0) as u32;
+        let bpp = prefs.read_int(2).max(0) as u32;
+        let hz = prefs.read_int(3).max(0) as u32;
+        let mode_idx = match_display_mode(&self.display_modes, rw, rh, bpp, hz)
+            .or_else(|| {
+                self.display_modes
+                    .iter()
+                    .position(|m| m.width == rw && m.height == rh)
+            })
+            .unwrap_or(0);
+        self.committed_mode = mode_idx;
+        for (name, pref_id, _, pm) in self.popups.values_mut() {
+            if name == "ResolutionMenu" {
+                pm.select_item(mode_idx);
+            } else if let Some(pid) = *pref_id {
+                let v = prefs.read_int(pid).max(0) as usize;
+                pm.select_item(v.min(pm.items.len().saturating_sub(1)));
+            }
+        }
+        for (_, pref_id, eb) in self.editboxes.values_mut() {
+            let v = prefs.read_int(*pref_id);
+            eb.set_text(v.to_string());
+        }
+        self.open_popup = None;
+        self.dragging_slider = None;
+        self.focused_editbox = None;
+    }
+
+    /// 同步 `GameplayPanel`/`VideoPanel`/`SoundPanel` 可见守卫位（仅 `active_tab` 面板可见）。
+    pub fn sync_panel_visibility(&mut self, arena: &mut FrameArena, tab: u8) {
+        self.active_tab = tab.min(2);
+        self.open_popup = None;
+        self.dragging_slider = None;
+        for (idx, panel_name) in OPTIONS_PANEL_NAMES.iter().enumerate() {
+            if let Some(fid) = arena.find_child(panel_name) {
+                let body = arena.body_mut(fid);
+                if idx as u8 == self.active_tab {
+                    body.flags_c &= !SLOT9_GUARD_VISIBLE_MASK;
+                } else {
+                    body.flags_c |= 1;
+                }
+            }
+        }
+    }
+
+    /// 按控件名查当前状态（便于验收测试与诊断）。
+    pub fn checkbox_checked(&self, name: &str) -> Option<bool> {
+        self.checkboxes
+            .values()
+            .find(|(n, _, _, _)| n == name)
+            .map(|(_, _, _, st)| st.is_checked())
+    }
+
+    pub fn slider_value(&self, name: &str) -> Option<f32> {
+        self.sliders
+            .values()
+            .find(|(n, _, _, _)| n == name)
+            .map(|(_, _, _, st)| st.value)
+    }
+
+    pub fn popup_selected(&self, name: &str) -> Option<usize> {
+        self.popups
+            .values()
+            .find(|(n, _, _, _)| n == name)
+            .and_then(|(_, _, _, st)| st.selected)
+    }
+
+    pub fn popup_title(&self, name: &str) -> Option<&str> {
+        self.popups
+            .values()
+            .find(|(n, _, _, _)| n == name)
+            .map(|(_, _, _, st)| st.title_text())
+    }
+
+    pub fn editbox_text(&self, name: &str) -> Option<&str> {
+        self.editboxes
+            .values()
+            .find(|(n, _, _)| n == name)
+            .map(|(_, _, st)| st.text.as_str())
+    }
+
+    /// 构造供 `frameui::walk_screen_with_widgets` 消费的 [`WidgetRenderOverlay`]。
+    pub fn build_render_overlay(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+    ) -> WidgetRenderOverlay<'static> {
+        let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
+        for n in tree.nodes() {
+            if let Some(nm) = n.name.as_deref() {
+                node_by_name.insert(nm, n);
+            }
+        }
+
+        let mut checked_frames = HashSet::new();
+        for (&fid, (_, _, _, cb)) in &self.checkboxes {
+            if cb.is_checked() {
+                checked_frames.insert(fid);
+            }
+        }
+
+        // 先用自适应文本布局求一遍基础矩形，算出各 Slider Thumb 精确 UI 偏移与展开菜单坐标。
+        let base_overlay = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let base_rects =
+            layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_overlay);
+        let rect_map: HashMap<FrameId, [f32; 4]> = base_rects.into_iter().collect();
+
+        let mut slider_thumbs = HashMap::new();
+        for (&fid, (name, _, _, sl)) in &self.sliders {
+            let Some(&sr) = rect_map.get(&fid) else {
+                continue;
+            };
+            let is_vert = sl.layout == SliderLayout::Vertical;
+            let slider_len_ui = if !is_vert {
+                (sr[2] - sr[0]) / ui_scale
+            } else {
+                (sr[3] - sr[1]) / ui_scale
+            };
+            let thumb_len_ui = node_by_name
+                .get(name.as_str())
+                .and_then(|n| slider_thumb_frame_name(n))
+                .and_then(|tn| node_by_name.get(tn))
+                .and_then(|tn| {
+                    if !is_vert {
+                        tn.layout.width.map(|v| v as f32)
+                    } else {
+                        tn.layout.height.map(|v| v as f32)
+                    }
+                })
+                .unwrap_or(0.016);
+            let off_ui = sl.thumb_offset(slider_len_ui, thumb_len_ui);
+            slider_thumbs.insert(fid, (is_vert, off_ui));
+        }
+
+        // 展开中 PopupMenu 的置顶几何（E-0315 事实④ `CMenu::Layout`）。
+        let mut open_popup = None;
+        self.last_open_popup_rect = None;
+        if let Some(pfid) = self.open_popup {
+            if let (Some(&pr), Some((pname, _, _, pm))) =
+                (rect_map.get(&pfid), self.popups.get(&pfid))
+            {
+                if pm.open && !pm.items.is_empty() {
+                    let item_ws: Vec<f32> = pm
+                        .items
+                        .iter()
+                        .map(|s| (s.chars().count() as f32) * 0.011 * 0.6)
+                        .collect();
+                    let ml = pm.layout_menu(&item_ws);
+                    let mw = ml.width * ui_scale;
+                    let mh = ml.height * ui_scale;
+                    let x0 = pr[0];
+                    let y0 = pr[3]; // 紧贴 PopupMenu 底沿向下展开
+                    let menu_px = [x0, y0, x0 + mw, y0 + mh];
+                    let border_px = pm.border * ui_scale;
+                    let ih_px = pm.item_height * ui_scale;
+                    let item_px: Vec<[f32; 4]> = (0..pm.items.len())
+                        .map(|i| {
+                            let iy0 = y0 + border_px + (i as f32) * ih_px;
+                            [x0 + border_px, iy0, x0 + mw - border_px, iy0 + ih_px]
+                        })
+                        .collect();
+                    let (backdrop_tex, edge_tex, corner_px) = node_by_name
+                        .get(pname.as_str())
+                        .and_then(|n| popup_menu_frame_name(n))
+                        .and_then(|mn| node_by_name.get(mn))
+                        .map(|mn| {
+                            let bg = node_str_prop(mn, "BackdropBackground").map(str::to_string);
+                            let ed = node_str_prop(mn, "BackdropEdgeFile").map(str::to_string);
+                            let cs =
+                                node_f32_prop(mn, "BackdropCornerSize").unwrap_or(0.012) * ui_scale;
+                            (bg, ed, cs)
+                        })
+                        .unwrap_or((None, None, 10.0));
+                    self.last_open_popup_rect = Some((menu_px, item_px.clone()));
+                    open_popup = Some(OpenPopupOverlay {
+                        popup_frame: pfid,
+                        menu_px,
+                        item_px,
+                        hover_index: pm.hover_index,
+                        backdrop_tex,
+                        edge_tex,
+                        corner_px,
+                    });
+                }
+            }
+        }
+
+        // 聚焦中 EditBox 的光标竖线矩形（E-0315 事实⑤）。
+        let editbox_caret = self.focused_editbox.and_then(|efid| {
+            let r = rect_map.get(&efid)?;
+            let (_, _, eb) = self.editboxes.get(&efid)?;
+            let [ox_ui, oy_ui] = eb.text_clip_offset();
+            let prefix_chars = eb.text[..eb.cursor].chars().count() as f32;
+            let cx = r[0] + ox_ui * ui_scale + prefix_chars * 8.0;
+            let cy0 = r[1] + (-oy_ui).max(0.004) * ui_scale;
+            let cy1 = (r[3] - (-oy_ui).max(0.004) * ui_scale).max(cy0 + 10.0);
+            Some([cx, cy0, cx + 1.5, cy1])
+        });
+
+        let confirm_scrim = self.confirm.open.then(|| {
+            let a = ((OPTIONS_CONFIRM_SCRIM_ARGB >> 24) & 0xff) as f32 / 255.0;
+            [0.0, 0.0, 0.0, a]
+        });
+
+        WidgetRenderOverlay {
+            text_measurer: None,
+            enable_adaptive_text: true,
+            checked_frames,
+            slider_thumbs,
+            open_popup,
+            confirm_scrim,
+            editbox_caret,
+        }
+    }
+
+    /// 产出各动态文本覆写（`PopupTitleFrame` 的当前项、`GamePortEditBox` 文本、确认框倒计时数字）。
+    pub fn dynamic_text_overrides(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+    ) -> HashMap<FrameId, String> {
+        let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
+        for n in tree.nodes() {
+            if let Some(nm) = n.name.as_deref() {
+                node_by_name.insert(nm, n);
+            }
+        }
+        let mut out = HashMap::new();
+        for (&pfid, (pname, _, _, pm)) in &self.popups {
+            let title = pm.title_text();
+            if title.is_empty() {
+                continue;
+            }
+            if let Some(tname) = node_by_name
+                .get(pname.as_str())
+                .and_then(|n| popup_title_frame_name(n))
+            {
+                if let Some(tfid) = arena
+                    .children(pfid)
+                    .into_iter()
+                    .find(|c| arena.body(*c).fdf_name.as_deref() == Some(tname))
+                {
+                    out.insert(tfid, title.to_string());
+                    for gc in arena.children(tfid) {
+                        out.insert(gc, title.to_string());
+                    }
+                }
+            }
+        }
+        for (&efid, (_, _, eb)) in &self.editboxes {
+            out.insert(efid, eb.text.clone());
+        }
+        out
+    }
+
+    /// 鼠标按下（负责滑条开始拖拽、展开菜单外点击关闭、或拦截确认弹窗）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+        now_secs: f64,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
+        // 1. 若确认弹窗打开：模态拦截（外部按键由 confirm_click 处理）。
+        if self.confirm.open {
+            return Some(Vec::new());
+        }
+        // 2. 若有展开的下拉菜单：优先处理菜单项点击或菜单外关闭。
+        if let Some(pfid) = self.open_popup {
+            if let Some((menu_px, item_px)) = self.last_open_popup_rect.clone() {
+                if point_in_rect(menu_px, x, y) {
+                    if let Some(idx) = item_px.iter().position(|r| point_in_rect(*r, x, y)) {
+                        return Some(self.apply_popup_pick(pfid, idx, now_secs));
+                    }
+                    return Some(vec![OptionsWidgetEffect::VisualOnly]);
+                }
+            }
+            if let Some((_, _, _, pm)) = self.popups.get_mut(&pfid) {
+                pm.close_menu();
+            }
+            self.open_popup = None;
+            self.last_open_popup_rect = None;
+            return Some(vec![OptionsWidgetEffect::VisualOnly]);
+        }
+
+        let overlay = self.build_render_overlay(arena, tree, root, host, ui_scale);
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
+        let rect_map: HashMap<FrameId, [f32; 4]> = rects.iter().copied().collect();
+
+        // 3. 命中 Slider（轨道或 Thumb）→ 立即按 FUN_6f0ab440 算值并进入拖拽态。
+        for (&sfid, (sname, pref_id, case, sl)) in &mut self.sliders {
+            let Some(&sr) = rect_map.get(&sfid) else {
+                continue;
+            };
+            if !point_in_rect(sr, x, y) {
+                continue;
+            }
+            let thumb_len_ui = tree
+                .nodes()
+                .iter()
+                .find(|n| n.name.as_deref() == Some(sname.as_str()))
+                .and_then(|n| slider_thumb_frame_name(n))
+                .and_then(|tn| tree.nodes().iter().find(|n| n.name.as_deref() == Some(tn)))
+                .and_then(|tn| {
+                    if sl.layout == SliderLayout::Horizontal {
+                        tn.layout.width.map(|v| v as f32)
+                    } else {
+                        tn.layout.height.map(|v| v as f32)
+                    }
+                })
+                .unwrap_or(0.016);
+            let ev = update_slider_from_px(sl, sr, thumb_len_ui, ui_scale, x, y);
+            self.dragging_slider = Some(sfid);
+            self.focused_editbox = None;
+            return Some(vec![OptionsWidgetEffect::PrefEdited {
+                pref_id: *pref_id,
+                value: ev.value.round() as i32,
+                case: *case,
+            }]);
+        }
+
+        // 4. 命中 CheckBox → 按 CCheckBox::slot59 翻转并通知。
+        for (&cfid, (_, pref_id, case, cb)) in &mut self.checkboxes {
+            let Some(&cr) = rect_map.get(&cfid) else {
+                continue;
+            };
+            if point_in_rect(cr, x, y) {
+                self.focused_editbox = None;
+                if let Some(ev) = cb.click_toggle() {
+                    return Some(vec![OptionsWidgetEffect::PrefEdited {
+                        pref_id: *pref_id,
+                        value: i32::from(ev.checked),
+                        case: *case,
+                    }]);
+                }
+                return Some(Vec::new());
+            }
+        }
+
+        // 5. 命中 PopupMenu → 展开 CMenu。
+        for (&pfid, (_, _, _, pm)) in &mut self.popups {
+            let Some(&pr) = rect_map.get(&pfid) else {
+                continue;
+            };
+            if point_in_rect(pr, x, y) {
+                self.focused_editbox = None;
+                let w_ui = (pr[2] - pr[0]) / ui_scale;
+                pm.open_menu(w_ui);
+                if pm.open {
+                    self.open_popup = Some(pfid);
+                }
+                return Some(vec![OptionsWidgetEffect::VisualOnly]);
+            }
+        }
+
+        // 6. 命中 EditBox → 获焦。
+        for (&efid, (_, _, eb)) in &mut self.editboxes {
+            let Some(&er) = rect_map.get(&efid) else {
+                continue;
+            };
+            if point_in_rect(er, x, y) {
+                eb.focused = true;
+                eb.move_end();
+                self.focused_editbox = Some(efid);
+                return Some(vec![OptionsWidgetEffect::VisualOnly]);
+            }
+        }
+        if let Some(prev) = self.focused_editbox.take() {
+            if let Some((_, _, eb)) = self.editboxes.get_mut(&prev) {
+                eb.focused = false;
+            }
+        }
+        None
+    }
+
+    /// 鼠标移动（拖拽滑条实时改值、展开菜单项悬停高亮）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_move(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
+        if let Some(sfid) = self.dragging_slider {
+            let overlay = self.build_render_overlay(arena, tree, root, host, ui_scale);
+            let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
+            if let Some(&(_, sr)) = rects.iter().find(|(id, _)| *id == sfid) {
+                if let Some((sname, pref_id, case, sl)) = self.sliders.get_mut(&sfid) {
+                    let thumb_len_ui = tree
+                        .nodes()
+                        .iter()
+                        .find(|n| n.name.as_deref() == Some(sname.as_str()))
+                        .and_then(|n| slider_thumb_frame_name(n))
+                        .and_then(|tn| tree.nodes().iter().find(|n| n.name.as_deref() == Some(tn)))
+                        .and_then(|tn| {
+                            if sl.layout == SliderLayout::Horizontal {
+                                tn.layout.width.map(|v| v as f32)
+                            } else {
+                                tn.layout.height.map(|v| v as f32)
+                            }
+                        })
+                        .unwrap_or(0.016);
+                    let prev = sl.value;
+                    let ev = update_slider_from_px(sl, sr, thumb_len_ui, ui_scale, x, y);
+                    if ev.value.to_bits() != prev.to_bits() {
+                        return Some(vec![OptionsWidgetEffect::PrefEdited {
+                            pref_id: *pref_id,
+                            value: ev.value.round() as i32,
+                            case: *case,
+                        }]);
+                    }
+                }
+            }
+            return Some(Vec::new());
+        }
+        if let Some(pfid) = self.open_popup {
+            if let Some((_, item_px)) = &self.last_open_popup_rect {
+                let next_hover = item_px.iter().position(|r| point_in_rect(*r, x, y));
+                if let Some((_, _, _, pm)) = self.popups.get_mut(&pfid) {
+                    if pm.hover_index != next_hover {
+                        pm.hover_index = next_hover;
+                        return Some(vec![OptionsWidgetEffect::VisualOnly]);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// 鼠标抬起结束滑条拖拽。
+    pub fn handle_mouse_release(&mut self) -> bool {
+        self.dragging_slider.take().is_some()
+    }
+
+    /// 聚焦中 `EditBox` 字符输入（`slot20` `0x6f0af3b0`）。
+    pub fn handle_char_input(&mut self, ch: char) -> Option<Vec<OptionsWidgetEffect>> {
+        let efid = self.focused_editbox?;
+        let (name, pref_id, eb) = self.editboxes.get_mut(&efid)?;
+        // `GamePortEditBox` 仅接受数字字符（端口 0..65535）。
+        if name == "GamePortEditBox" && !ch.is_ascii_digit() {
+            return Some(Vec::new());
+        }
+        if !eb.insert_char(ch) {
+            return Some(Vec::new());
+        }
+        let val = eb.text.parse::<i32>().unwrap_or(0);
+        Some(vec![OptionsWidgetEffect::PrefEdited {
+            pref_id: *pref_id,
+            value: val,
+            case: None,
+        }])
+    }
+
+    /// 聚焦中 `EditBox` 特殊键（Backspace / Delete / Left / Right / Home / End / ESC）。
+    pub fn handle_edit_key(&mut self, engine_key: u32) -> Option<Vec<OptionsWidgetEffect>> {
+        let efid = self.focused_editbox?;
+        let (_, pref_id, eb) = self.editboxes.get_mut(&efid)?;
+        match engine_key {
+            0x200 => {
+                eb.focused = false;
+                self.focused_editbox = None;
+                Some(vec![OptionsWidgetEffect::VisualOnly])
+            }
+            0x202 => {
+                if eb.backspace() {
+                    let val = eb.text.parse::<i32>().unwrap_or(0);
+                    Some(vec![OptionsWidgetEffect::PrefEdited {
+                        pref_id: *pref_id,
+                        value: val,
+                        case: None,
+                    }])
+                } else {
+                    Some(Vec::new())
+                }
+            }
+            0x209 => {
+                if eb.delete() {
+                    let val = eb.text.parse::<i32>().unwrap_or(0);
+                    Some(vec![OptionsWidgetEffect::PrefEdited {
+                        pref_id: *pref_id,
+                        value: val,
+                        case: None,
+                    }])
+                } else {
+                    Some(Vec::new())
+                }
+            }
+            0x204 => {
+                eb.move_left();
+                Some(vec![OptionsWidgetEffect::VisualOnly])
+            }
+            0x206 => {
+                eb.move_right();
+                Some(vec![OptionsWidgetEffect::VisualOnly])
+            }
+            0x20a => {
+                eb.move_home();
+                Some(vec![OptionsWidgetEffect::VisualOnly])
+            }
+            0x20b => {
+                eb.move_end();
+                Some(vec![OptionsWidgetEffect::VisualOnly])
+            }
+            _ => None,
+        }
+    }
+
+    /// 选定展开菜单中的某一项（公共逻辑：供鼠标点击与测试直调复用）。
+    pub fn apply_popup_pick(
+        &mut self,
+        pfid: FrameId,
+        idx: usize,
+        now_secs: f64,
+    ) -> Vec<OptionsWidgetEffect> {
+        self.open_popup = None;
+        self.last_open_popup_rect = None;
+        let Some((name, pref_id, case, pm)) = self.popups.get_mut(&pfid) else {
+            return Vec::new();
+        };
+        let Some(ev) = pm.pick_item(idx) else {
+            return vec![OptionsWidgetEffect::VisualOnly];
+        };
+        let name = name.clone();
+        let pref_id = *pref_id;
+        let case = *case;
+        if name == "ResolutionMenu" {
+            let prev = self.committed_mode;
+            self.confirm.open(prev, ev.index, now_secs);
+            return vec![OptionsWidgetEffect::ResolutionConfirmOpened {
+                previous_mode: prev,
+                pending_mode: ev.index,
+            }];
+        }
+        let mut effects = Vec::new();
+        if let Some(pid) = pref_id {
+            effects.push(OptionsWidgetEffect::PrefEdited {
+                pref_id: pid,
+                value: ev.index as i32,
+                case,
+            });
+        }
+        if name == "TextureQualityMenu" {
+            if let Some((mip, depth)) = texquality_derive(ev.index as i32) {
+                effects.push(OptionsWidgetEffect::TextureQualityDerived {
+                    sel: ev.index as i32,
+                    miplevel: mip,
+                    texcolordepth: depth,
+                });
+            }
+        }
+        effects
+    }
+
+    /// 确认弹窗推进墙钟（每 1.0s 扣 1，归零回滚 `ResolutionMenu`）。
+    pub fn pump_confirm(&mut self, now_secs: f64) -> Option<OptionsWidgetEffect> {
+        let out = self.confirm.pump(now_secs)?;
+        if let ConfirmOutcome::Reverted { restored_mode } = out {
+            self.restore_resolution_selection(restored_mode);
+        }
+        Some(OptionsWidgetEffect::ConfirmResolved(out))
+    }
+
+    /// 确认弹窗点 OK（`case 0x17`）。
+    pub fn confirm_resolution_ok(&mut self) -> Option<OptionsWidgetEffect> {
+        let out = self.confirm.confirm()?;
+        if let ConfirmOutcome::Confirmed { committed_mode } = out {
+            self.committed_mode = committed_mode;
+        }
+        Some(OptionsWidgetEffect::ConfirmResolved(out))
+    }
+
+    /// 确认弹窗点 Cancel 或按 ESC（`case 0x18`）。
+    pub fn confirm_resolution_cancel(&mut self) -> Option<OptionsWidgetEffect> {
+        let out = self.confirm.cancel()?;
+        if let ConfirmOutcome::Reverted { restored_mode } = out {
+            self.restore_resolution_selection(restored_mode);
+        }
+        Some(OptionsWidgetEffect::ConfirmResolved(out))
+    }
+
+    fn restore_resolution_selection(&mut self, mode_idx: usize) {
+        self.committed_mode = mode_idx;
+        for (name, _, _, pm) in self.popups.values_mut() {
+            if name == "ResolutionMenu" {
+                pm.select_item(mode_idx);
+            }
+        }
+    }
+
+    /// `default_text_extent_ui` 对外直通，用于无 fontraster 测试验收。
+    pub fn measure_text_node_ui(node: &Node) -> [Option<f32>; 2] {
+        default_text_extent_ui(node, None)
+    }
+}
+
+fn val_f32(v: &Value) -> Option<f32> {
+    match v {
+        Value::Num(s) => s.parse::<f32>().ok(),
+        _ => None,
+    }
+}
+
+fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {
+    x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]
+}
+
+fn update_slider_from_px(
+    sl: &mut SliderState,
+    sr: [f32; 4],
+    thumb_len_ui: f32,
+    ui_scale: f32,
+    px_x: f32,
+    px_y: f32,
+) -> crate::glue::widgets::SliderChangeEvent {
+    if sl.layout == SliderLayout::Horizontal {
+        let slider_len = (sr[2] - sr[0]) / ui_scale;
+        let coord = (px_x - sr[0]) / ui_scale;
+        sl.set_value_from_coord(coord, 0.0, slider_len, thumb_len_ui)
+    } else {
+        let slider_len = (sr[3] - sr[1]) / ui_scale;
+        // 像素 y 向下，布局 y 向上：底沿在 sr[3]
+        let coord = (sr[3] - px_y) / ui_scale;
+        sl.set_value_from_coord(coord, 0.0, slider_len, thumb_len_ui)
+    }
+}

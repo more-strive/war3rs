@@ -84,10 +84,12 @@ use std::borrow::Cow;
 pub mod backend;
 pub mod border;
 pub mod text;
+pub mod widgets;
 
 pub use backend::*;
 pub use border::*;
 pub use text::*;
+pub use widgets::*;
 
 // ─────────────────────────
 // 槽9 序常量（E-0216 ①）
@@ -271,6 +273,9 @@ pub fn modulated_white_color(host_alpha: f32, self_alpha: f32, rgb: Option<[f32;
     }
 }
 
+/// 纯色 1×1 白色合成纹理键（供暗幕/悬停条/光标竖线经 `textureSample * color` 绘制）。
+pub const SOLID_WHITE_TEX_KEY: &str = "builtin://solid_white";
+
 /// 布局求值器（拉取式：按名字递归解依赖，环=哨兵失败）。
 struct LayoutSolver<'a> {
     arena: &'a FrameArena,
@@ -283,6 +288,12 @@ struct LayoutSolver<'a> {
     /// CSpriteFrame 内容定尺寸回退（E-0297 事实㉕；第 73 轮消费）：仅该帧、
     /// 且仅其宽/高因子×scale 为 0／NaN 时，宽/高取 `[宽, 高]`（UI 域单位）。
     size_fallback: Option<(FrameId, [Option<f32>; 2])>,
+    /// C1（E-0315 事实①）：是否启用 `CTextFrame::sub[6/7]` 自适应文本宽高求解。
+    enable_adaptive_text: bool,
+    /// C1：可选外部文本测量回调（fontraster 真字形度量）。
+    text_measurer: Option<&'a TextSizeFn<'a>>,
+    /// C3（E-0315 事实③）：`Slider` 帧 → `(is_vertical, thumb_offset_ui)`。
+    slider_thumbs: Option<&'a HashMap<FrameId, (bool, f32)>>,
 }
 
 impl<'a> LayoutSolver<'a> {
@@ -301,7 +312,17 @@ impl<'a> LayoutSolver<'a> {
             solved: HashMap::new(),
             solving: Vec::new(),
             size_fallback: None,
+            enable_adaptive_text: false,
+            text_measurer: None,
+            slider_thumbs: None,
         }
+    }
+
+    fn with_widgets(mut self, widgets: &'a WidgetRenderOverlay<'a>) -> Self {
+        self.enable_adaptive_text = widgets.enable_adaptive_text || widgets.text_measurer.is_some();
+        self.text_measurer = widgets.text_measurer;
+        self.slider_thumbs = Some(&widgets.slider_thumbs);
+        self
     }
 
     fn node_of_frame(&self, frame: FrameId) -> Option<&'a Node> {
@@ -367,24 +388,107 @@ impl<'a> LayoutSolver<'a> {
                 });
             }
         }
-        // CSpriteFrame 槽6/7 覆写（E-0297 事实㉕）：声明因子×scale 为 0／NaN
-        // （含未声明＝构造值 0）时回退内容包围盒——仅 `size_fallback` 指定的帧。
+        // C3/C4（E-0315 事实③④）：父控件隐式锚点注入
+        // - Slider 的 SliderThumbButtonFrame：水平 LEFT(3)→LEFT(3) 偏 (+off,0)，垂直 BOTTOM(7)→BOTTOM(7) 偏 (0,+off)；
+        // - PopupMenu 的 PopupTitleFrame：若无显式锚点则 SetAllPoints 填满父 PopupMenu（0x6f0b3845）；
+        // - PopupMenu 的 PopupArrowFrame：若父有 PopupButtonInset 则写 RIGHT(5)→RIGHT(5) 偏 (-inset,0)（0x6f094790）。
+        if let Some(parent_id) = self.arena.parent(frame) {
+            let my_name = self.arena.body(frame).fdf_name.as_deref();
+            if let (Some(my_name), Some(parent_node)) = (my_name, self.node_of_frame(parent_id)) {
+                if matches!(node_frame_type(parent_node), Some("SLIDER" | "SCROLLBAR"))
+                    && slider_thumb_frame_name(parent_node) == Some(my_name)
+                {
+                    if let Some(parent_rect) = self.rect_of_frame(parent_id) {
+                        let (is_vertical, off_ui) = self
+                            .slider_thumbs
+                            .and_then(|m| m.get(&parent_id).copied())
+                            .unwrap_or((false, 0.0));
+                        slots = [const { None }; ANCHOR_SLOT_COUNT];
+                        if !is_vertical {
+                            slots[3] = Some(AnchorBinding {
+                                anchor: 3,
+                                offset: [off_ui, 0.0],
+                                relative: Some(parent_rect),
+                            });
+                        } else {
+                            slots[7] = Some(AnchorBinding {
+                                anchor: 7,
+                                offset: [0.0, off_ui],
+                                relative: Some(parent_rect),
+                            });
+                        }
+                    }
+                } else if matches!(
+                    node_frame_type(parent_node),
+                    Some("POPUPMENU" | "GLUEPOPUPMENU")
+                ) {
+                    if popup_title_frame_name(parent_node) == Some(my_name)
+                        && inputs.points.is_empty()
+                        && !inputs.set_all_points
+                    {
+                        if let Some(parent_rect) = self.rect_of_frame(parent_id) {
+                            for slot in [0usize, 2, 6, 8] {
+                                slots[slot] = Some(AnchorBinding {
+                                    anchor: slot as u32,
+                                    offset: [0.0; 2],
+                                    relative: Some(parent_rect),
+                                });
+                            }
+                        }
+                    } else if popup_arrow_frame_name(parent_node) == Some(my_name) {
+                        if let (Some(inset), Some(parent_rect)) =
+                            (popup_button_inset(parent_node), self.rect_of_frame(parent_id))
+                        {
+                            slots[5] = Some(AnchorBinding {
+                                anchor: 5,
+                                offset: [-inset, 0.0],
+                                relative: Some(parent_rect),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        // CSpriteFrame 槽6/7 覆写（E-0297 事实㉕）与 CTextFrame 槽6/7 覆写（E-0315 事实①）：
         let content = match self.size_fallback {
             Some((id, ext)) if id == frame => ext,
             _ => [None, None],
         };
+        let (width_factor, height_factor) = if self.enable_adaptive_text && is_text_frame(node) {
+            let measured = match self.text_measurer {
+                Some(measurer) => measurer(node),
+                None => default_text_extent_ui(node, None),
+            };
+            (
+                Some(crate::fdf::layout::text_factor_or_measured(
+                    self.scale,
+                    inputs.width.map(|v| v as f32),
+                    measured[0],
+                )),
+                Some(crate::fdf::layout::text_factor_or_measured(
+                    self.scale,
+                    inputs.height.map(|v| v as f32),
+                    measured[1],
+                )),
+            )
+        } else {
+            (
+                crate::fdf::layout::factor_or_content(
+                    self.scale,
+                    inputs.width.map(|v| v as f32),
+                    content[0],
+                ),
+                crate::fdf::layout::factor_or_content(
+                    self.scale,
+                    inputs.height.map(|v| v as f32),
+                    content[1],
+                ),
+            )
+        };
         let eval = SlotQuadEval {
             slots,
-            width_factor: crate::fdf::layout::factor_or_content(
-                self.scale,
-                inputs.width.map(|v| v as f32),
-                content[0],
-            ),
-            height_factor: crate::fdf::layout::factor_or_content(
-                self.scale,
-                inputs.height.map(|v| v as f32),
-                content[1],
-            ),
+            width_factor,
+            height_factor,
             scale: self.scale,
         };
         eval.solve()
@@ -508,7 +612,41 @@ pub fn walk_screen_with_state_and_skin(
     disabled: &[FrameId],
     skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
 ) -> DrawList {
+    walk_screen_with_widgets(
+        arena,
+        tree,
+        root,
+        host_rect,
+        ui_scale,
+        texture_of,
+        disabled,
+        skin_lookup,
+        None,
+    )
+}
+
+/// [`walk_screen_with_state_and_skin`] 叠加表单控件渲染与自适应文本布局（E-0315 C1–C5）：
+/// 传入 `widgets` 时：
+/// - 启用 `CTextFrame` 自适应宽高与 `SliderThumbButtonFrame`/`PopupMenu` 隐式锚点；
+/// - `CCheckBox` 勾选态按启用/禁用叠加 `CheckBoxCheckHighlight`/`CheckBoxDisabledCheckHighlight`；
+/// - 主帧树走查完毕后按序叠画 `CEditBox` 光标、展开中 `CPopupMenu` 的 `CMenu` 浮层、
+///   以及 `COptionsConfirmDialog` `0xaa000000` 全屏暗幕。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_widgets(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: Option<&WidgetRenderOverlay<'_>>,
+) -> DrawList {
     let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    if let Some(w) = widgets {
+        solver = solver.with_widgets(w);
+    }
     // 根矩形＝宿主矩形（不再求值根自身布局输入）。
     solver.solved.insert(root, Some(host_rect));
     let mut out = DrawList::default();
@@ -520,8 +658,29 @@ pub fn walk_screen_with_state_and_skin(
         out: &mut out,
         disabled,
         skin_lookup,
+        widgets,
     };
     walker.frame(root, clip);
+    if let Some(w) = widgets {
+        walker.emit_overlays(w, clip);
+    }
+    out
+}
+
+/// [`layout_px_rects`] 叠加 E-0315 表单控件与自适应文本布局（`CTextFrame::sub[6/7]`＋
+/// `SliderThumbButtonFrame`＋`PopupTitleFrame`/`PopupArrowFrame`）。
+pub fn layout_px_rects_with_widgets(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    widgets: &WidgetRenderOverlay<'_>,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale).with_widgets(widgets);
+    solver.solved.insert(root, Some(host_rect));
+    let mut out = Vec::new();
+    collect_rects(arena, &mut solver, root, host_rect, &mut out);
     out
 }
 
@@ -577,6 +736,8 @@ struct FrameWalker<'a, 'b, F> {
     disabled: &'a [FrameId],
     /// `DecorateFileNames` 皮肤键解析回调（E-0306 增补二事实㉔，`[0x6fbb9ca8] = FUN_6f2b7040`）。
     skin_lookup: Option<&'a dyn Fn(&str) -> Option<String>>,
+    /// 表单控件运行期叠加态（E-0315 C1–C5）。
+    widgets: Option<&'a WidgetRenderOverlay<'a>>,
 }
 
 impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
@@ -600,7 +761,10 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     /// HTEXTURE 注册查建的前置面；含点路径原样，引擎完成面仅无点形态）。
     fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
         let completed;
-        let path = if path.contains('.') {
+        let path = if path.contains('.')
+            || path.starts_with("builtin://")
+            || path.starts_with("atlas://")
+        {
             path
         } else {
             completed = format!("{path}.blp");
@@ -773,6 +937,9 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 if let Some(face_node) = self.control_backdrop_face_node(id) {
                     self.emit_backdrop(face_node, frame, inset, alpha, flip);
                 }
+                // C2（E-0315 事实②）：CCheckBox 勾选高亮叠加（启用→CheckBoxCheckHighlight，
+                // 禁用→CheckBoxDisabledCheckHighlight；SetAllPoints 填满控件矩形）。
+                self.emit_checkbox_highlight(id, frame, inset, alpha, flip);
             }
             // 槽12 基体=空体（FUN_6f09bac0 return）。
         }
@@ -782,5 +949,144 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             self.frame(child, inset);
         }
         // 裁剪还原：inset 为局部变量，递归返回即还原（槽9 尾部语义）。
+    }
+
+    fn emit_checkbox_highlight(
+        &mut self,
+        id: FrameId,
+        frame: PxRect,
+        inset: PxRect,
+        alpha: f32,
+        flip: bool,
+    ) {
+        let Some(widgets) = self.widgets else {
+            return;
+        };
+        if !widgets.checked_frames.contains(&id) {
+            return;
+        }
+        let arena = self.solver.arena;
+        let disabled = frame_in_set(arena, id, self.disabled);
+        let Some(node) = self.solver.node_of_frame(id) else {
+            return;
+        };
+        let Some(hi_name) = checkbox_highlight_frame_name(node, disabled) else {
+            return;
+        };
+        let hi_node = arena
+            .children(id)
+            .into_iter()
+            .find(|c| arena.body(*c).fdf_name.as_deref() == Some(hi_name))
+            .and_then(|c| self.solver.node_of_frame(c));
+        let Some(hi_node) = hi_node else {
+            return;
+        };
+        let Some(raw_path) = highlight_alpha_file(hi_node) else {
+            return;
+        };
+        let Some(path) = self.decorate_path(hi_node, raw_path) else {
+            return;
+        };
+        let Some(dst) = intersect_px(inset, frame) else {
+            return;
+        };
+        let uv = if flip {
+            flip_uv_gate([0.0, 0.0, 1.0, 1.0])
+        } else {
+            [0.0, 0.0, 1.0, 1.0]
+        };
+        let index = self.texture_index(&path, UI_TEXTURE_FLAGS_BASE);
+        self.out.quads.push(DrawQuad {
+            dst,
+            uv,
+            uv_corners: None,
+            texture: index,
+            color: [1.0; 4],
+            frame_alpha: alpha,
+            z: None,
+        });
+    }
+
+    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：光标、展开下拉菜单、确认暗幕）。
+    fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
+        if let Some(caret) = w.editbox_caret {
+            if let Some(dst) = intersect_px(clip, caret) {
+                let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: idx,
+                    color: [1.0, 1.0, 1.0, 1.0],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+        if let Some(popup) = &w.open_popup {
+            if let Some(dst) = intersect_px(clip, popup.menu_px) {
+                let bg_idx = match popup.backdrop_tex.as_deref() {
+                    Some(p) if !p.is_empty() => self.texture_index(p, UI_TEXTURE_FLAGS_BASE),
+                    _ => self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE),
+                };
+                let bg_color = if popup.backdrop_tex.is_some() {
+                    [1.0; 4]
+                } else {
+                    [0.08, 0.08, 0.12, 0.94]
+                };
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: bg_idx,
+                    color: bg_color,
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+                if let Some(edge) = popup.edge_tex.as_deref().filter(|s| !s.is_empty()) {
+                    let s = popup.corner_px.max(4.0);
+                    for spec in backdrop_border_pieces(popup.menu_px, s, true, false) {
+                        if let Some(edst) = intersect_px(clip, spec.dst) {
+                            let idx = self.texture_index(edge, ui_texture_flags(true));
+                            self.out.quads.push(DrawQuad {
+                                dst: edst,
+                                uv: spec.uv,
+                                uv_corners: spec.uv_corners,
+                                texture: idx,
+                                color: [1.0; 4],
+                                frame_alpha: 1.0,
+                                z: None,
+                            });
+                        }
+                    }
+                }
+                if let Some(hi) = popup.hover_index.and_then(|i| popup.item_px.get(i).copied()) {
+                    if let Some(hdst) = intersect_px(clip, hi) {
+                        let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        self.out.quads.push(DrawQuad {
+                            dst: hdst,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
+                            texture: widx,
+                            color: [0.22, 0.36, 0.62, 0.55],
+                            frame_alpha: 1.0,
+                            z: None,
+                        });
+                    }
+                }
+            }
+        }
+        if let Some(scrim_color) = w.confirm_scrim {
+            let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+            self.out.quads.push(DrawQuad {
+                dst: clip,
+                uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
+                texture: idx,
+                color: scrim_color,
+                frame_alpha: 1.0,
+                z: None,
+            });
+        }
     }
 }

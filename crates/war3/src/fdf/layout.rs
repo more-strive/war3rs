@@ -346,6 +346,48 @@ pub fn factor_or_content(scale: f32, declared: Option<f32>, content: Option<f32>
     }
 }
 
+/// `CTextFrame` 槽6/7 零尺寸判别 ε（`[0x6f95a884] = 0x34800000 = 2.3841858e-7f`，E-0315 事实①）。
+pub const TEXT_ZERO_EPS: f32 = f32::from_bits(0x3480_0000);
+
+/// `CTextFrame` 槽6/7 空串／零测兜底最小跨度（`[0x6f95b198] = 0x33d6bf95 = 1e-7f`，E-0315 事实①）。
+pub const TEXT_MIN_EXTENT: f32 = f32::from_bits(0x33d6_bf95);
+
+/// `CTextFrame` 槽6/7 覆写（`0x6f0a9b80` GetWidth / `0x6f0a9770` GetHeight，E-0315 事实①）：
+/// 先取基类 `scale * declared`；若绝对值 `< TEXT_ZERO_EPS`（含未声明构造值 0），
+/// 则采用自适应文本测量值 `measured`（UI 域单位）；若无文本或结果为精确 `0.0`，
+/// 一律兜底返回 [`TEXT_MIN_EXTENT`]（`1e-7f`），防止 `edge_synth` 因 `s == 0` 推导失败。
+pub fn text_extent_e0315(scale: f32, declared: Option<f32>, measured: Option<f32>) -> f32 {
+    if let Some(f) = declared {
+        let base = extent(scale, f);
+        if !base.is_nan() && base.abs() >= TEXT_ZERO_EPS {
+            return base;
+        }
+    }
+    match measured {
+        Some(m) if m != 0.0 && !m.is_nan() => m,
+        _ => TEXT_MIN_EXTENT,
+    }
+}
+
+/// [`text_extent_e0315`] 的因子形态（供 [`SlotQuadEval`] 经 `scale * factor` 消费；
+/// `measured_factor` 与 `declared` 同为 FDF UI 域单位）。
+pub fn text_factor_or_measured(
+    scale: f32,
+    declared: Option<f32>,
+    measured_factor: Option<f32>,
+) -> f32 {
+    if let Some(f) = declared {
+        let base = extent(scale, f);
+        if !base.is_nan() && base.abs() >= TEXT_ZERO_EPS {
+            return f;
+        }
+    }
+    match measured_factor {
+        Some(m) if m != 0.0 && !m.is_nan() => m,
+        _ => TEXT_MIN_EXTENT,
+    }
+}
+
 /// 槽5 尺度 setter（`FUN_6f0bd7e0`）的 ε 变化门：ε ≤ |new−old| 才失效+插环。
 pub fn scale_changed(old: f32, new: f32) -> bool {
     RECT_EPS <= (new - old).abs()

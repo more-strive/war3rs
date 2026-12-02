@@ -67,6 +67,8 @@ pub mod assemble;
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
 pub mod cornerseq;
 pub mod mouse;
+// E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。
+pub mod options_widgets;
 pub mod runtime;
 pub mod window;
 

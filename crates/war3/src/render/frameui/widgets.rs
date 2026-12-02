@@ -1,0 +1,224 @@
+//! 表单控件渲染与布局辅助（E-0315 契约 C1–C5，2026-12-02 M15）。
+//!
+//! 为 [`super::LayoutSolver`] 与 [`super::FrameWalker`] 提供：
+//! - **C1 自适应文本尺寸**：`TEXT` 节点无显式宽高时按 `CTextFrame::sub[6/7]`（`0x6f0a9b80` /
+//!   `0x6f0a9770`）回退测量宽高（缺真实字体度量器时按 `Font` 字号与串长提供确定性估算，
+//!   空串与零值统一走 `TEXT_MIN_EXTENT = 1e-7f`）；
+//! - **C2 `CCheckBox` 勾选高亮**：解析 `CheckBoxCheckHighlight` /
+//!   `CheckBoxDisabledCheckHighlight` 指向的 `HIGHLIGHT` 子帧的 `HighlightAlphaFile` 贴图；
+//! - **C3 `CSlider` Thumb 动态锚点**：解析 `SliderThumbButtonFrame`，消费 `slider_thumb_offsets`
+//!   按 `CSlider::slot66`（`0x6f0ab550`）动态定位水平 `LEFT→LEFT` / 垂直 `BOTTOM→BOTTOM`；
+//! - **C4 `CPopupMenu` + `CMenu`**：`PopupTitleFrame` `SetAllPoints` 填满、`PopupArrowFrame`
+//!   `RIGHT→RIGHT` 偏 `-PopupButtonInset`、展开态 `CMenu` 置顶背板/悬停高亮；
+//! - **C5 `CEditBox` + `COptionsConfirmDialog`**：`0xaa000000` 全屏暗幕与输入框光标。
+
+use std::collections::{HashMap, HashSet};
+
+use crate::fdf::cframe::FrameId;
+use crate::fdf::layout::TEXT_MIN_EXTENT;
+use crate::fdf::tree::{Node, NodeKind};
+use crate::fdf::Value;
+
+/// 文本节点自适应宽高回调签名：`(node, text_override) -> [width_ui, height_ui]`。
+///
+/// 返回 FDF UI 域单位（`0.8×0.6` 空间）；任一分量为 `None` 时由 `text_factor_or_measured`
+/// 回退至 [`TEXT_MIN_EXTENT`]（`1e-7f`）。
+pub type TextSizeFn<'a> = dyn Fn(&Node) -> [Option<f32>; 2] + 'a;
+
+/// 展开中的 `CPopupMenu` 置顶覆盖绘制描述（E-0315 事实④）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct OpenPopupOverlay {
+    /// 宿主 `CPopupMenu` 帧（用于定位弹出位置与获取内嵌 `CMenu` 样式）。
+    pub popup_frame: FrameId,
+    /// 菜单整体像素矩形 `[x0, y0, x1, y1]`（由 `CMenu::Layout` 算出）。
+    pub menu_px: [f32; 4],
+    /// 逐项像素矩形 `[x0, y0, x1, y1]`（按菜单项索引升序）。
+    pub item_px: Vec<[f32; 4]>,
+    /// 当前鼠标悬停或高亮项索引。
+    pub hover_index: Option<usize>,
+    /// 菜单背板贴图路径（来自 `CMenu` 节点的 `ControlBackdrop` 或标准模板）。
+    pub backdrop_tex: Option<String>,
+    /// 菜单边框贴图路径。
+    pub edge_tex: Option<String>,
+    /// 边框角尺寸（像素）。
+    pub corner_px: f32,
+}
+
+/// 表单控件运行期渲染叠加状态（E-0315 C1–C5，可选传入 `walk_screen_with_widgets`）。
+#[derive(Default)]
+pub struct WidgetRenderOverlay<'a> {
+    /// C1：自适应文本宽高测量回调（`None` 时仍可启用内置缺省度量）。
+    pub text_measurer: Option<&'a TextSizeFn<'a>>,
+    /// C1：是否启用内置自适应文本宽高（`true` 时所有 `TEXT` 帧按 `CTextFrame::sub[6/7]` 求解）。
+    pub enable_adaptive_text: bool,
+    /// C2：已勾选的 `CHECKBOX`/`GLUECHECKBOX` 帧集。
+    pub checked_frames: HashSet<FrameId>,
+    /// C3：`Slider` 帧 → `(is_vertical, thumb_offset_ui)`，用于动态定位其 `SliderThumbButtonFrame`。
+    pub slider_thumbs: HashMap<FrameId, (bool, f32)>,
+    /// C4：展开中的 `CPopupMenu` 置顶菜单层（在主帧树之后发射）。
+    pub open_popup: Option<OpenPopupOverlay>,
+    /// C5：`COptionsConfirmDialog` 全屏暗幕颜色（`0xaa000000` → `[0,0,0,170/255]`）。
+    pub confirm_scrim: Option<[f32; 4]>,
+    /// C5：聚焦中 `CEditBox` 光标竖线像素矩形 `[x0, y0, x1, y1]`。
+    pub editbox_caret: Option<[f32; 4]>,
+}
+
+/// 返回 `Frame` 节点的类型名（如 `"TEXT"`、`"SLIDER"`、`"GLUECHECKBOX"`）。
+pub fn node_frame_type(node: &Node) -> Option<&str> {
+    match &node.kind {
+        NodeKind::Frame { frame_type } => Some(frame_type.as_str()),
+        _ => None,
+    }
+}
+
+/// 读取节点上单字符串属性的值（如 `CheckBoxCheckHighlight`、`SliderThumbButtonFrame` 等）。
+pub fn node_str_prop<'a>(node: &'a Node, prop_name: &str) -> Option<&'a str> {
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == prop_name)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            Value::Str(s) | Value::Ident(s) => Some(s.as_str()),
+            Value::Num(_) => None,
+        })
+}
+
+/// 读取节点上单浮点属性的值（如 `PopupButtonInset`、`SliderMinValue` 等）。
+pub fn node_f32_prop(node: &Node, prop_name: &str) -> Option<f32> {
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == prop_name)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            Value::Num(s) => s.parse::<f32>().ok(),
+            _ => None,
+        })
+}
+
+/// 读取 `TEXT` 节点 `Font` 属性中的字号（FDF UI 域高度，如 `Font "MasterFont", 0.013, ""` → `0.013`）。
+pub fn text_font_height_ui(node: &Node) -> f32 {
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "Font")
+        .and_then(|p| p.values.get(1))
+        .and_then(|v| match v {
+            Value::Num(s) => s.parse::<f32>().ok(),
+            _ => None,
+        })
+        .filter(|h| *h > 0.0)
+        .unwrap_or(0.015)
+}
+
+/// `CheckBox` 勾选态对应高亮子帧名（E-0315 事实②：`slot66` 启用→`CheckBoxCheckHighlight`，
+/// 禁用→`CheckBoxDisabledCheckHighlight`）。
+pub fn checkbox_highlight_frame_name<'a>(node: &'a Node, disabled: bool) -> Option<&'a str> {
+    let key = if disabled {
+        "CheckBoxDisabledCheckHighlight"
+    } else {
+        "CheckBoxCheckHighlight"
+    };
+    node_str_prop(node, key)
+}
+
+/// `HIGHLIGHT` 节点贴图路径读取（`HighlightAlphaFile`）。
+pub fn highlight_alpha_file(node: &Node) -> Option<&str> {
+    node_str_prop(node, "HighlightAlphaFile")
+}
+
+/// `Slider` 拇指按钮子帧名（`SliderThumbButtonFrame`）。
+pub fn slider_thumb_frame_name(node: &Node) -> Option<&str> {
+    node_str_prop(node, "SliderThumbButtonFrame")
+}
+
+/// `PopupMenu` 标题按钮子帧名（`PopupTitleFrame`）。
+pub fn popup_title_frame_name(node: &Node) -> Option<&str> {
+    node_str_prop(node, "PopupTitleFrame")
+}
+
+/// `PopupMenu` 箭头按钮子帧名（`PopupArrowFrame`）。
+pub fn popup_arrow_frame_name(node: &Node) -> Option<&str> {
+    node_str_prop(node, "PopupArrowFrame")
+}
+
+/// `PopupMenu` 内嵌菜单子帧名（`PopupMenuFrame`）。
+pub fn popup_menu_frame_name(node: &Node) -> Option<&str> {
+    node_str_prop(node, "PopupMenuFrame")
+}
+
+/// `PopupMenu` 右侧按钮内缩值（`PopupButtonInset`）。
+pub fn popup_button_inset(node: &Node) -> Option<f32> {
+    node_f32_prop(node, "PopupButtonInset")
+}
+
+/// 节点是否为 `TEXT` 族帧（需走 `CTextFrame::sub[6/7]` 自适应尺寸）。
+pub fn is_text_frame(node: &Node) -> bool {
+    node_frame_type(node) == Some("TEXT")
+}
+
+/// 内置确定性文本自适应尺寸估算（UI 域单位；在未提供真实字形测量器或无 `fontraster` 特性时使用）。
+///
+/// 严格对齐 `CTextFrame::sub[6/7]`（E-0315 事实①）：
+/// - 空串返回 `[Some(TEXT_MIN_EXTENT), Some(TEXT_MIN_EXTENT)]`；
+/// - 非空串单行宽按字符视觉宽估算（ASCII 约 `0.55 * font_h`，宽字符约 `1.0 * font_h`），
+///   高度取 `lines * font_h`（含显式 `\n`/`|n` 断行）。
+pub fn default_text_extent_ui(node: &Node, resolved_text: Option<&str>) -> [Option<f32>; 2] {
+    let text = resolved_text.or_else(|| node_str_prop(node, "Text"));
+    let Some(s) = text else {
+        return [Some(TEXT_MIN_EXTENT), Some(TEXT_MIN_EXTENT)];
+    };
+    if s.is_empty() {
+        return [Some(TEXT_MIN_EXTENT), Some(TEXT_MIN_EXTENT)];
+    }
+    let font_h = text_font_height_ui(node);
+    let mut max_line_w = 0.0f32;
+    let mut cur_w = 0.0f32;
+    let mut lines = 1usize;
+    let chars: Vec<char> = s.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '\n' {
+            max_line_w = max_line_w.max(cur_w);
+            cur_w = 0.0;
+            lines += 1;
+            i += 1;
+            continue;
+        }
+        if ch == '|' && i + 1 < chars.len() {
+            let next = chars[i + 1];
+            if next == 'n' || next == 'N' {
+                max_line_w = max_line_w.max(cur_w);
+                cur_w = 0.0;
+                lines += 1;
+                i += 2;
+                continue;
+            }
+            if (next == 'c' || next == 'C') && i + 10 <= chars.len() {
+                i += 10;
+                continue;
+            }
+            if next == 'r' || next == 'R' {
+                i += 2;
+                continue;
+            }
+        }
+        let adv = if ch.is_ascii() {
+            font_h * 0.55
+        } else {
+            font_h * 1.0
+        };
+        cur_w += adv;
+        i += 1;
+    }
+    max_line_w = max_line_w.max(cur_w);
+    let w = if max_line_w > 0.0 {
+        max_line_w
+    } else {
+        TEXT_MIN_EXTENT
+    };
+    let h = (lines as f32) * font_h;
+    [Some(w), Some(if h > 0.0 { h } else { TEXT_MIN_EXTENT })]
+}

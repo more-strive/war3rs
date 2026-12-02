@@ -2153,4 +2153,22 @@
 - **登记**：`docs/evidence/e0315.md`（契约 C1–C5 定稿）、`docs/EVIDENCE.md`（E-0315 新增＋E-0272/E-0289 增补同步）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗（M15）消费 E-0315 契约 C1–C5＋E-0289 余面，落地选项页（`OptionsMenu`）视觉、控件交互与确认弹窗全闭环。
 
+## 第 83 轮（2026-12-02，菜单纯消费写码窗 M15——E-0315 契约 C1–C5 全落：自适应 Text 布局＋通用表单四件 CheckBox/Slider/PopupMenu+Menu/EditBox＋ConfirmDialog 15s 倒计时全闭环 Options 页；顺修 FDF `MenuItem` 免合并真虫；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `42942299`（E-0315 纯取证提交，工作树不触碰他窗在途文件）；任务记录 `.zcode/plans/menu-options-widgets-consume-20261202.md`（契约 C1–C5 与验收 T1–T6 先于行为码落笔）；零新 REA job、零 War3.exe 启动。
+- **落码**：
+  1. `crates/war3/src/fdf/layout.rs`：新增 `TEXT_ZERO_EPS`（`0x34800000`）、`TEXT_MIN_EXTENT`（`0x33d6bf95`）、`text_extent_e0315`、`text_factor_or_measured`（C1 `CTextFrame::sub[6/7]`）；
+  2. `crates/war3/src/fdf/apply.rs`：将 `MenuItem` 列入免合并重复语句白名单（E-0111 事实③ / E-0315 事实④ `FUN_6f08bd80`），修复全游戏 FDF 静态下拉框被同名覆盖为 1 项的历史真虫；
+  3. `crates/war3/src/glue/widgets.rs`（＋`glue/mod.rs`）：通用表单控件状态机与原版计算原语（`CheckBoxState` / `SliderState` / `PopupMenuState`+`MenuLayout` / `match_display_mode` / `EditBoxState` / `OptionsConfirmState`）；
+  4. `crates/war3/src/render/frameui.rs`＋`render/frameui/widgets.rs`＋`render/mod.rs`：`LayoutSolver` 接入自适应文本宽高与 Slider Thumb / PopupTitle / PopupArrow 隐式锚点；`FrameWalker` 接入 CheckBox 勾选高亮、`SOLID_WHITE_TEX_KEY` 合成纹理免补 `.blp`、EditBox 光标、展开 `CMenu` 浮层与 `0xaa000000` 全屏暗幕；
+  5. `crates/war3/src/menuflow/options_widgets.rs`＋`menuflow/{mod,assemble,runtime,mouse,window}.rs`：Options 三子面板显隐同步、15 CheckBox / 5 Slider / 11 PopupMenu / 1 EditBox / `OptionsConfirmDialog` 15s 倒计时全链交互与偏好同步。
+- **验证**：
+  - 新套件 `menu_options_widgets_e0315` **6/6 PASS**（真语料 `OptionsMenu.fdf` 三面板全控件矩形解算＋7 组 Unicorn Slider 向量逐位对拍＋MenuItem 3 档派生＋15s 确认暗幕/超时自动回滚）；
+  - 同域 11 套件（`menu_options_widgets_e0315`/`layout_e0143`/`frameui_e0216`/`frameui_slotquad_e0222`/`p0_pages_e0163_e0167_e0194`/`dialog_replay_e0272`/`menu_nav_e0270_e0271`/`menu_all_screens_seq_e0306`/`menu_timer_wallclock_e0270`/`game_client_menu`/`evidence_index_format`）**79/0/0**；
+  - lib 单元（`fdf::apply`/`fdf::layout`/`menuflow`/`glue::evtrt`）**64/0/0**；
+  - `--features war3/fontraster`（`frameui_e0216`/`game_client_menu`/`menu_options_widgets_e0315`）**25/0/0**；
+  - `cargo check --workspace --all-targets` 与 `--features "war3/render war3/fontraster"` 均 EXIT=0；`./war3rs.ps1 build` **EXIT=0**（release 56.16s）；`menuflow/runtime.rs` 严守纯 CRLF、`render/frameui.rs` 严守纯 LF。
+- **登记**：`docs/evidence/e0315.md` 消费注记一、`docs/EVIDENCE.md` E-0315 行、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：提交本批 M15 产出 → 转入第二站「单人游戏主干（`SinglePlayerMenu` 档案管理 → `Skirmish` 地图列表/小地图 E-0287/槽位 E-0277 → `Loading` 进对局）」。
+
 

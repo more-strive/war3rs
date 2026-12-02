@@ -103,6 +103,9 @@ pub mod strpool;
 pub mod teamcolor;
 pub mod teamsetup;
 pub mod vtables;
+// E-0315 消费刀（2026-12-02 M15）：通用表单控件状态机与原版计算原语
+// （CCheckBox / CSlider / CPopupMenu+CMenu / CEditBox / COptionsConfirmDialog）。
+pub mod widgets;
 
 use crate::pe::PeImage;
 
