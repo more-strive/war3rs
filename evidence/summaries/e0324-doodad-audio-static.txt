@@ -1,0 +1,246 @@
+# E-0324 静态取证摘要（D1-EV：可破坏物/可跟踪物/装饰物 33 ＋ 声音/音乐 33/37 ＋ 跨族 4）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a ImageBase=0x6f000000
+  [PASS] Game.dll SHA-256 matches baseline e04d1716...
+
+## §1 Q1 机械名表对齐（native_table.rs × family()）
+  [PASS] native_table.rs entries == 1291 (got 1291)
+  [PASS] DOODAD family 35|2|33 (all=35 gap=33)
+  [PASS] AUDIO family common.j=41|8|33 full=45|8|37 (all=45 gap_all=37 gap_common=33)
+  [PASS] PlaySound is BJ wrapper (not in NATIVE_TABLE)
+ROSTER_SHA1 doodad_33=d19d437c9c320db8eac25a1a9d42ae3d06e48d76
+ROSTER_SHA1 audio_33_common=7badfadeb33a586b62c2935e9e1ab4295d63dff1
+ROSTER_SHA1 audio_37_full=2660e0b17ff59e90891dd25c2b6d199867b96ff0
+ROSTER_SHA1 combined_66_common=9831d00b3d754acc6447514ab53cd2e6e1f35caf
+ROSTER_SHA1 combined_70_full=c175425cb34e744d1cf4c5708e1deef35335b8cd
+ROSTER_SHA1 cross_extras_4=53396cc70dffa62482d010604753cc47de2cf9ba
+
+### §1.1 DOODAD 33 未转录名表 + 2 已落交叉
+  DOODAD_GAP CreateDeadDestructable             0x6f1ddb60 (IRRRRI)Hdestructable;
+  DOODAD_GAP CreateDeadDestructableZ            0x6f1ddbb0 (IRRRRRI)Hdestructable;
+  DOODAD_GAP CreateDestructable                 0x6f1ddc50 (IRRRRI)Hdestructable;
+  DOODAD_GAP CreateDestructableZ                0x6f1ddca0 (IRRRRRI)Hdestructable;
+  DOODAD_GAP CreateTrackable                    0x6f1dec90 (SRRR)Htrackable;
+  DOODAD_GAP DestructableRestoreLife            0x6f1df980 (Hdestructable;RB)V
+  DOODAD_GAP EnumDestructablesInRect            0x6f1e0140 (Hrect;Hboolexpr;C)V
+  DOODAD_GAP GetDestructableLife                0x6f1e1f70 (Hdestructable;)R
+  DOODAD_GAP GetDestructableMaxLife             0x6f1e1fb0 (Hdestructable;)R
+  DOODAD_GAP GetDestructableName                0x6f1e1fe0 (Hdestructable;)S
+  DOODAD_GAP GetDestructableOccluderHeight      0x6f1e2010 (Hdestructable;)R
+  DOODAD_GAP GetDestructableTypeId              0x6f1e2030 (Hdestructable;)I
+  DOODAD_GAP GetDestructableX                   0x6f1e2050 (Hdestructable;)R
+  DOODAD_GAP GetDestructableY                   0x6f1e2090 (Hdestructable;)R
+  DOODAD_GAP GetEnumDestructable                0x6f1e2150 ()Hdestructable;
+  DOODAD_GAP GetFilterDestructable              0x6f1e2470 ()Hdestructable;
+  DOODAD_GAP GetOrderTargetDestructable         0x6f1e37c0 ()Hdestructable;
+  DOODAD_GAP GetTriggerDestructable             0x6f1e5d30 ()Hdestructable;
+  DOODAD_GAP GetTriggeringTrackable             0x6f1e5e90 ()Htrackable;
+  DOODAD_GAP GetUnitRallyDestructable           0x6f1e63f0 (Hunit;)Hdestructable;
+  DOODAD_GAP IsDestructableInvulnerable         0x6f1e7870 (Hdestructable;)B
+  DOODAD_GAP KillDestructable                   0x6f1efc90 (Hdestructable;)V
+  DOODAD_GAP QueueDestructableAnimation         0x6f1f26d0 (Hdestructable;S)V
+  DOODAD_GAP RemoveDestructable                 0x6f1f2cc0 (Hdestructable;)V
+  DOODAD_GAP SetDestructableAnimation           0x6f1f4a10 (Hdestructable;S)V
+  DOODAD_GAP SetDestructableAnimationSpeed      0x6f1f4ad0 (Hdestructable;R)V
+  DOODAD_GAP SetDestructableInvulnerable        0x6f1f4b00 (Hdestructable;B)V
+  DOODAD_GAP SetDestructableLife                0x6f1f4b20 (Hdestructable;R)V
+  DOODAD_GAP SetDestructableMaxLife             0x6f1f4b40 (Hdestructable;R)V
+  DOODAD_GAP SetDestructableOccluderHeight      0x6f1f4b90 (Hdestructable;R)V
+  DOODAD_GAP SetDoodadAnimation                 0x6f1f4be0 (RRRIBSB)V
+  DOODAD_GAP SetDoodadAnimationRect             0x6f1f4c40 (Hrect;ISB)V
+  DOODAD_GAP ShowDestructable                   0x6f1f7dd0 (Hdestructable;B)V
+  DOODAD_ARM TriggerRegisterTrackableHitEvent   0x6f1f9ee0 (Htrigger;Htrackable;)Hevent;
+  DOODAD_ARM TriggerRegisterTrackableTrackEvent 0x6f1f9fa0 (Htrigger;Htrackable;)Hevent;
+
+### §1.2 AUDIO 37 未转录名表（33 common.j + 4 非 common.j）+ 8 已落交叉 + 4 跨族
+  AUDIO_GAP_COMMON AttachSoundToUnit                  0x6f1da8f0 (Hsound;Hunit;)V
+  AUDIO_GAP_COMMON ClearMapMusic                      0x6f1db220 ()V
+  AUDIO_GAP_NONCMN ClearStackedSound                  0x6f1db3a0 (SRR)V
+  AUDIO_GAP_NONCMN ClearStackedSoundRect              0x6f1db3f0 (SHrect;)V
+  AUDIO_GAP_COMMON CreateSound                        0x6f1de740 (SBBBIIS)Hsound;
+  AUDIO_GAP_COMMON CreateSoundFilenameWithLabel       0x6f1de860 (SBBBIIS)Hsound;
+  AUDIO_GAP_COMMON EndThematicMusic                   0x6f1e0130 ()V
+  AUDIO_GAP_COMMON GetSoundDuration                   0x6f1e4be0 (Hsound;)I
+  AUDIO_GAP_COMMON GetSoundFileDuration               0x6f1e4c00 (S)I
+  AUDIO_GAP_COMMON GetSoundIsLoading                  0x6f1e4c20 (Hsound;)B
+  AUDIO_GAP_COMMON GetSoundIsPlaying                  0x6f1e4c40 (Hsound;)B
+  AUDIO_GAP_COMMON PlayMusic                          0x6f1f1dd0 (S)V
+  AUDIO_GAP_COMMON PlayMusicEx                        0x6f1f1e00 (SII)V
+  AUDIO_GAP_COMMON PlayThematicMusic                  0x6f1f1e30 (S)V
+  AUDIO_GAP_COMMON PlayThematicMusicEx                0x6f1f1e50 (SI)V
+  AUDIO_GAP_COMMON RegisterStackedSound               0x6f1f2be0 (Hsound;BRR)V
+  AUDIO_GAP_COMMON ResumeMusic                        0x6f1f32d0 ()V
+  AUDIO_GAP_COMMON SetMusicPlayPosition               0x6f1f5f80 (I)V
+  AUDIO_GAP_COMMON SetMusicVolume                     0x6f1f5f90 (I)V
+  AUDIO_GAP_COMMON SetSoundChannel                    0x6f1f6690 (Hsound;I)V
+  AUDIO_GAP_COMMON SetSoundConeAngles                 0x6f1f66b0 (Hsound;RRI)V
+  AUDIO_GAP_COMMON SetSoundConeOrientation            0x6f1f6700 (Hsound;RRR)V
+  AUDIO_GAP_COMMON SetSoundDistanceCutoff             0x6f1f6760 (Hsound;R)V
+  AUDIO_GAP_COMMON SetSoundDistances                  0x6f1f6790 (Hsound;RR)V
+  AUDIO_GAP_COMMON SetSoundDuration                   0x6f1f67d0 (Hsound;I)V
+  AUDIO_GAP_COMMON SetSoundParamsFromLabel            0x6f1f6800 (Hsound;S)V
+  AUDIO_GAP_COMMON SetSoundPitch                      0x6f1f6830 (Hsound;R)V
+  AUDIO_GAP_COMMON SetSoundPlayPosition               0x6f1f6860 (Hsound;I)V
+  AUDIO_GAP_COMMON SetSoundPosition                   0x6f1f6880 (Hsound;RRR)V
+  AUDIO_GAP_COMMON SetSoundVelocity                   0x6f1f68e0 (Hsound;RRR)V
+  AUDIO_GAP_COMMON SetSoundVolume                     0x6f1f6940 (Hsound;I)V
+  AUDIO_GAP_NONCMN SetStackedSound                    0x6f1f6960 (SRR)V
+  AUDIO_GAP_NONCMN SetStackedSoundRect                0x6f1f69c0 (SHrect;)V
+  AUDIO_GAP_COMMON SetThematicMusicPlayPosition       0x6f1f7050 (I)V
+  AUDIO_GAP_COMMON StopMusic                          0x6f1f81f0 (B)V
+  AUDIO_GAP_COMMON TriggerWaitForSound                0x6f1fa4d0 (Hsound;R)V
+  AUDIO_GAP_COMMON UnregisterStackedSound             0x6f1fb680 (Hsound;BRR)V
+  AUDIO_ARM        ConvertSoundType                   0x6f1db900 (I)Hsoundtype;
+  AUDIO_ARM        CreateMIDISound                    0x6f1de400 (SII)Hsound;
+  AUDIO_ARM        CreateSoundFromLabel               0x6f1de980 (SBBBII)Hsound;
+  AUDIO_ARM        KillSoundWhenDone                  0x6f1efcb0 (Hsound;)V
+  AUDIO_ARM        NewSoundEnvironment                0x6f1f15b0 (S)V
+  AUDIO_ARM        SetMapMusic                        0x6f1f5ef0 (SBI)V
+  AUDIO_ARM        StartSound                         0x6f1f8180 (Hsound;)V
+  AUDIO_ARM        StopSound                          0x6f1f8200 (Hsound;BB)V
+  CROSS_EXTRA      GetAbilitySound                    0x6f1e15f0 (SHsoundtype;)S
+  CROSS_EXTRA      GetAbilitySoundById                0x6f1e1630 (IHsoundtype;)S
+  CROSS_EXTRA      VolumeGroupSetVolume               0x6f1fb700 (Hvolumegroup;R)V
+  CROSS_EXTRA      VolumeGroupReset                   0x6f1fb6f0 ()V
+
+## §2 Q2 可破坏物 / 装饰物 / 可跟踪物 静态指令钉与常量
+  [PASS] CONST 0x6fb5943c == 0x3c8efa35 (DEG2RAD = pi/180, f32=0.01745329238474369)
+  [PASS] CONST 0x6fb593ec == 0x3f000000 (HALF = 0.5f (RestoreLife min / Rect center), f32=0.5)
+  [PASS] CONST 0x6fb59398 == 0x3a83126f (EPS_001 = 0.001f (RestoreLife zero-tol), f32=0.0010000000474974513)
+  [PASS] CONST 0x6fb593bc == 0x3dcccccd (F32_01 = 0.1f (Destructable init slot), f32=0.10000000149011612)
+  [PASS] CONST 0x6f96fc34 == 0x3dcccccd (SCALE_MIN = 0.1f, f32=0.10000000149011612)
+  [PASS] CONST 0x6f97b4a0 == 0x41200000 (SCALE_MAX = 10.0f, f32=10.0)
+  [PASS] CONST 0x6f950d84 == 0x00000000 (ZERO = 0.0f, f32=0.0)
+  [PASS] CONST 0x6f956678 == 0x3a83126f (EPS_Z = 0.001f (GetZ zero-radius tol), f32=0.0010000000474974513)
+  [PASS] CONST 0x6f952108 == 0x3c000000 (INV_128 = 0.0078125f (GetZ radius/128), f32=0.0078125)
+  [PASS] STR 0x6fa5a0d0 == 'soundon' (CDoodad_SetAnim cmd1)
+  [PASS] STR 0x6fa5a0d8 == 'soundoff' (CDoodad_SetAnim cmd2)
+  [PASS] STR 0x6fa5a0e4 == 'show' (CDoodad_SetAnim cmd3 (clear bit27))
+  [PASS] STR 0x6fa5a0ec == 'hide' (CDoodad_SetAnim cmd4 (set bit27))
+  [PASS] STR 0x6f98a390 == 'death' (CDoodad_SetAnim 5-char prefix soundoff)
+  [PASS] STR 0x6f965c00 == ' ' (CDestructable_ParseAnimStr delim)
+  [PASS] CDestructable::vt[+0x05c] == 0x6f0385d0 (PrRelation/Remove tail (E-0292))
+  [PASS] CDestructable::vt[+0x080] == 0x6f6a1250 (Show (clear +0x20 bit0))
+  [PASS] CDestructable::vt[+0x084] == 0x6f2197b0 (Hide (set +0x20 bit0))
+  [PASS] CDestructable::vt[+0x08c] == 0x6f6a11c0 (SetAnimByIndex)
+  [PASS] CDestructable::vt[+0x090] == 0x6f6a1120 (QueueAnimByIndex)
+  [PASS] CDestructable::vt[+0x0a8] == 0x6f471a20 (SetInvulnerable (+0x20 bit3))
+  [PASS] CDestructable::vt[+0x0b8] == 0x6f6a44c0 (GetPosWrapper (+0x70))
+  [PASS] CDestructable::vt[+0x124] == 0x6f6a6600 (SetLife (E-0314 0.4f+0.001f))
+  [PASS] CDestructable::vt[+0x128] == 0x6f6a2fc0 (AddLifeDelta)
+  [PASS] CDestructable::vt[+0x12c] == 0x6f6a4450 (GetLife (FloatMiniB +0x64))
+  [PASS] CDestructable::vt[+0x130] == 0x6f6a4470 (GetMaxLife (+0x6c))
+  [PASS] CDestructable::vt[+0x13c] == 0x6f635550 (IsDead (0.0f >= GetLife))
+  [PASS] CDestructable::vt[+0x144] == 0x6f6a66b0 (SetMaxLifeRaw (+0x6c))
+  [PASS] CDestructable::vt[+0x148] == 0x6f632a70 (PathingFootprintToggle)
+  [PASS] CDestructable::vt[+0x14c] == 0x6f6334d0 (SetDeadVisualFlag)
+  [PASS] INS 0x6f1ddb6b == 'push 0x6fb5943c' (CreateDeadDestructable DEG2RAD)
+  [PASS] INS 0x6f1ddb88 == 'call 0x6f6a3600' (CreateDeadDestructable -> core)
+  [PASS] INS 0x6f1ddbdb == 'call 0x6f6a35d0' (CreateDeadDestructableZ -> core)
+  [PASS] INS 0x6f1ddc78 == 'call 0x6f6a3b50' (CreateDestructable -> core)
+  [PASS] INS 0x6f1ddccb == 'call 0x6f6a3b10' (CreateDestructableZ -> core)
+  [PASS] INS 0x6f6a3630 == 'mov edx, 0x6fbb81d4' (CreateDeadDestructable life=0.0f)
+  [PASS] INS 0x6f6a35e3 == 'mov edx, 0x6fbb81d4' (CreateDeadDestructableZ life=0.0f)
+  [PASS] INS 0x6f6a37b3 == 'movss xmm0, dword ptr [ebp - 0x158]' (CreateFull fixedRot check)
+  [PASS] INS 0x6f6a3833 == 'movss xmm2, dword ptr [0x6f97b4a0]' (CreateFull scale max 10.0f)
+  [PASS] INS 0x6f6a383b == 'movss xmm1, dword ptr [0x6f96fc34]' (CreateFull scale min 0.1f)
+  [PASS] INS 0x6f6a387e == 'dec eax' (CreateFull numVar-1)
+  [PASS] INS 0x6f6a3887 == 'cmovb eax, dword ptr [ebp + 0x1c]' (CreateFull unsigned variation clamp)
+  [PASS] INS 0x6f6a3896 == 'setae cl' (CreateFull isDead = (0.0f >= life))
+  [PASS] INS 0x6f6a6059 == 'call dword ptr [eax + 0x13c]' (DestructableRestoreLife dead-only gate)
+  [PASS] INS 0x6f6a6080 == 'movss xmm0, dword ptr [0x6fb59398]' (DestructableRestoreLife eps=0.001f)
+  [PASS] INS 0x6f6a60b0 == 'comiss xmm0, dword ptr [0x6fb593ec]' (DestructableRestoreLife floor=0.5f)
+  [PASS] INS 0x6f1e1f87 == 'call dword ptr [edx + 0x13c]' (GetDestructableLife dead->0.0f gate)
+  [PASS] INS 0x6f1e1fcc == 'call dword ptr [eax + 0x130]' (GetDestructableMaxLife -> vt+0x130)
+  [PASS] INS 0x6f1e1ff4 == 'call 0x6f6a5240' (GetDestructableName -> SLK cache +0xb4)
+  [PASS] INS 0x6f1e2026 == 'mov eax, dword ptr [eax + 0x40]' (GetDestructableOccluderHeight -> +0x40)
+  [PASS] INS 0x6f1e2041 == 'mov eax, dword ptr [eax + 0x30]' (GetDestructableTypeId -> +0x30)
+  [PASS] INS 0x6f1e7884 == 'shr eax, 3' (IsDestructableInvulnerable -> (+0x20>>3)&1)
+  [PASS] INS 0x6f1efca3 == 'push 0x6fbb81d4' (KillDestructable -> vt+0x124(0.0f))
+  [PASS] INS 0x6f1f4a19 == 'push 0' (SetDestructableAnimation mode=0)
+  [PASS] INS 0x6f1f26d9 == 'push 2' (QueueDestructableAnimation mode=2)
+  [PASS] INS 0x6f6a63d8 == 'movss dword ptr [ecx + 0x5c], xmm0' (SetDestructableAnimationSpeed -> +0x5c)
+  [PASS] INS 0x6f1f4b72 == 'push 1' (SetDestructableMaxLife mode=1 (scale life ratio))
+  [PASS] INS 0x6f1f4ba8 == 'mov dword ptr [edi + 0x40], ecx' (SetDestructableOccluderHeight write +0x40)
+  [PASS] INS 0x6f1f7dea == 'jmp dword ptr [edx + 0x80]' (ShowDestructable(true) -> vt+0x80)
+  [PASS] INS 0x6f1f7df3 == 'jmp dword ptr [eax + 0x84]' (ShowDestructable(false) -> vt+0x84)
+  [PASS] INS 0x6f6a1250 == 'and dword ptr [ecx + 0x20], 0xfffffffe' (CDest::Show clear bit0)
+  [PASS] INS 0x6f2197b0 == 'or dword ptr [ecx + 0x20], 1' (CDest::Hide set bit0)
+  [PASS] INS 0x6f471a29 == 'or dword ptr [ecx + 0x20], 8' (CDest::SetInvuln(1) set bit3)
+  [PASS] INS 0x6f471a31 == 'and dword ptr [ecx + 0x20], 0xfffffff7' (CDest::SetInvuln(0) clear bit3)
+  [PASS] INS 0x6f1e01e4 == 'push 0x6f1df8d0' (EnumDestructablesInRect callback)
+  [PASS] INS 0x6f1e215b == 'push 0xc' (GetEnumDestructable slot=12)
+  [PASS] INS 0x6f1e247b == 'push 9' (GetFilterDestructable slot=9)
+  [PASS] INS 0x6f1e37f0 == 'sub eax, 0x80228' (GetOrderTargetDestructable event 0x80228)
+  [PASS] INS 0x6f1e37f7 == 'sub eax, 0x25' (GetOrderTargetDestructable event 0x8024d)
+  [PASS] INS 0x6f1e5d3a == 'call 0x6f1cefd0' (GetTriggerDestructable deref+validate)
+  [PASS] INS 0x6f1e5d41 == 'sbb eax, eax' (GetTriggerDestructable neg/sbb/and mask)
+  [PASS] INS 0x6f1e5e95 == 'add eax, -7' (GetTriggeringTrackable event_id in {7,8})
+  [PASS] INS 0x6f214d20 == 'mov eax, 0x2b74726b' (CTrackable 4CC '+trk')
+  [PASS] INS 0x6f25cde5 == 'push 0x80207' (TriggerRegisterTrackableHitEvent code 0x80207)
+  [PASS] INS 0x6f25ce0e == 'push 0x80208' (TriggerRegisterTrackableTrackEvent code 0x80208)
+  [PASS] INS 0x6f752ae2 == 'push 0x6f75e8a0' (CDoodad_FindInRadius qsort cmp)
+  [PASS] INS 0x6f76f38a == 'cmovne edi, eax' (SetDoodadAnimation nearestOnly->count=1)
+  [PASS] INS 0x6f75c755 == 'and dword ptr [ecx + eax + 0x84], 0xf7ffffff' (CDoodad_SetAnim show clear bit27)
+  [PASS] INS 0x6f75c782 == 'or dword ptr [ecx + eax + 0x84], 0x8000000' (CDoodad_SetAnim hide set bit27)
+
+## §3 Q3 声音 / 音乐 / 音量组 / 技能音效 静态指令钉与常量
+  [PASS] CONST 0x6f950d8c == 0x3f800000 (ONE = 1.0f (VolumeGroupReset / Pitch no-op), f32=1.0)
+  [PASS] CONST 0x6f95ad98 == 0x40000000 (TWO = 2.0f (SndDef_CalcPitch symmetric RNG), f32=2.0)
+  [PASS] CONST 0x6fb685c8 == 0x3fc00000 (ATTEN_BASE = 1.5f (3D rolloff 1.5^(d/min-1)), f32=1.5)
+  [PASS] CONST 0x6f9517b8 == 0x42c80000 (ATTEN_SCALE = 100.0f, f32=100.0)
+  [PASS] STR 0x6f98af24 == 'effectSound' (GetAbilitySound* soundType!=1 col)
+  [PASS] STR 0x6f98af30 == 'effectSoundLooped' (GetAbilitySound* soundType==1 col)
+  [PASS] STR 0x6f950b78 == '%s_V%d' (PlayMusic* versioned lookup fmt)
+  [PASS] STR 0x6f989ecc == ';' (PlayMusic* playlist separator)
+  [PASS] STR 0x6f989e44 == 'Bad sound label' (SoundMgr_CreateSound bad label diag)
+  [PASS] STR 0x6f989e54 == 'Bad file name' (SoundMgr_CreateSound bad file diag)
+  [PASS] STR 0x6f989af4 == 'master sounds disabled, aborting' (SoundMgr_Start_A master mute diag)
+  [PASS] Snd_SetState idx table @ 0x6f988670 == [-1, 0, -1, -1, 1, 3, -1, 2, -1, 0]
+  [PASS] INS 0x6f214ce0 == 'mov eax, 0x2b736e64' (CSound 4CC '+snd')
+  [PASS] INS 0x6f1de802 == 'call 0x6f21a720' (CreateSound -> CSound::Create)
+  [PASS] INS 0x6f1dea35 == 'call 0x6f21a720' (CreateSoundFromLabel -> shared CSound::Create(eax=NULL))
+  [PASS] INS 0x6f1de922 == 'call 0x6f21a820' (CreateSoundFilenameWithLabel -> CreateWithLabel)
+  [PASS] INS 0x6f1de4aa == 'call 0x6f21a980' (CreateMIDISound -> CreateMIDI)
+  [PASS] INS 0x6f21a734 == 'mov ecx, 0x100' (CreateSound stopWhenOutOfRange -> 0x100)
+  [PASS] INS 0x6f21a746 == 'or eax, 1' (CreateSound eaxSetting!=NULL -> bit0=1 (file mode))
+  [PASS] INS 0x6f21a843 == 'mov ecx, 0x1101' (CreateFilenameWithLabel stopOut=1 -> 0x1101)
+  [PASS] INS 0x6f21a849 == 'mov eax, 0x1001' (CreateFilenameWithLabel stopOut=0 -> 0x1001)
+  [PASS] INS 0x6f21a98f == 'push 1' (CreateMIDI looping=1 -> CreateFilenameWithLabel(..., NULL))
+  [PASS] INS 0x6f3396c5 == 'push 0x1d4' (CSoundInternal size == 0x1d4)
+  [PASS] INS 0x6f33971f == 'test al, 0xbe' (CSoundInternal default flag bit 0x80 if (flags&0xbe)==0)
+  [PASS] INS 0x6f3187d7 == 'mov dword ptr [ecx + 0x2c], 0x7f' (SndDef default volume=127)
+  [PASS] INS 0x6f3187de == 'mov dword ptr [ecx + 0x30], 0x3f800000' (SndDef default pitch=1.0f)
+  [PASS] INS 0x6f3187ec == 'mov dword ptr [ecx + 0x38], 0x64' (SndDef default priority=100)
+  [PASS] INS 0x6f318801 == 'mov dword ptr [ecx + 0x44], 0x447a0000' (SndDef default minDist=1000.0f)
+  [PASS] INS 0x6f318808 == 'mov dword ptr [ecx + 0x48], 0x461c4000' (SndDef default maxDist=10000.0f)
+  [PASS] INS 0x6f31880f == 'mov dword ptr [ecx + 0x4c], 0x447a0000' (SndDef default distCutoff=1000.0f)
+  [PASS] INS 0x6f318816 == 'mov dword ptr [ecx + 0x50], 0x49742400' (SndDef default distCutoffSq=1e6)
+  [PASS] INS 0x6f31882b == 'mov dword ptr [ecx + 0x5c], 0x7f' (SndDef default coneOutsideVol=127)
+  [PASS] INS 0x6f31884e == 'mov dword ptr [ecx + 0x70], 0xffffffff' (SndDef default lastVarIdx=-1)
+  [PASS] INS 0x6f31fe2b == 'cmova esi, dword ptr [ecx]' (fadeInRate unsigned clamp >= 1)
+  [PASS] INS 0x6f33cf84 == 'cmp edx, 0xf' (SetSoundChannel range 0..15 unsigned)
+  [PASS] INS 0x6f33cf89 == 'cmp dword ptr [ecx + 0x13c], 0' (SetSoundChannel exclusive SndDef gate)
+  [PASS] INS 0x6f33ce04 == 'mulss xmm0, xmm0' (SetSoundDistanceCutoff precomputes cutoff^2 -> +0x50)
+  [PASS] INS 0x6f33d04f == 'and ecx, 1' (SetSoundParamsFromLabel preserves old WANT3D bit0)
+  [PASS] INS 0x6f33d0b2 == 'or dword ptr [esi + 0x140], 2' (SetSoundPosition sets dirty bit1 & detaches unit)
+  [PASS] INS 0x6f33d0df == 'or dword ptr [esi + 0x140], 0x10' (SetSoundConeOrientation sets dirty bit4)
+  [PASS] INS 0x6f33d10a == 'or dword ptr [esi + 0x140], 4' (SetSoundVelocity sets dirty bit2)
+  [PASS] INS 0x6f16df21 == 'cmp ecx, eax' (VolClampOrMap unsigned clamp <= 0x7f)
+  [PASS] INS 0x6f173950 == 'comiss xmm1, xmm0' (SndChan_SetPitch floor 0.001f)
+  [PASS] INS 0x6f17396c == 'ucomiss xmm0, dword ptr [0x6f950d8c]' (SndChan_SetPitch 1.0f no-op quirk)
+  [PASS] INS 0x6f324bd7 == 'test dword ptr [esi + 0x40], 0x1000' (SndDef_CalcPitch RANDOMPITCH gate)
+  [PASS] INS 0x6f322a6a == 'and eax, 0xffffdfff' (Snd_FlagsConvert NOECHODELAY clears 0x2000)
+  [PASS] INS 0x6f22bba3 == 'or dword ptr [ecx + 0x2c], 1' (SetSoundDuration sets cache bit0)
+  [PASS] INS 0x6f2155a6 == 'test al, 1' (GetSoundDuration cache bit0/bit1 state machine)
+  [PASS] INS 0x6f33cd65 == 'cmp ecx, eax' (SetMusicVolume unsigned clamp <= 127)
+  [PASS] INS 0x6f33953c == 'mov dword ptr [0x6fbe5d80], 0xffffffff' (ClearMapMusic resets index to -1)
+  [PASS] INS 0x6f339b1e == 'jmp 0x6f33c360' (EndThematicMusic -> ResumeMusic(1))
+  [PASS] INS 0x6f1fb706 == 'mov edx, 0x3e8' (VolumeGroupSetVolume fadeDuration=1000ms)
+  [PASS] INS 0x6f33c353 == 'cmp esi, 8' (VolumeGroupReset loops 8 groups (0..7))
+  [PASS] INS 0x6f1e1604 == 'dec dword ptr [ebp + 0xc]' (GetAbilitySound soundType==1 branch)
+  [PASS] INS 0x6f1e1633 == 'dec dword ptr [ebp + 0xc]' (GetAbilitySoundById soundType==1 branch)
+  [PASS] INS 0x6f7e3bab == 'mov dword ptr [esi + 0x34], 1' (TriggerWaitForSound sets frame wait state=1)
+  [PASS] INS 0x6f7e3bb5 == 'mov dword ptr [esi + 0x38], ebx' (TriggerWaitForSound stores sound ptr)
+  [PASS] INS 0x6f7e3bb8 == 'mov dword ptr [esi + 0x40], eax' (TriggerWaitForSound stores offset f32)
+
+-- 静态探针自检：142/142 PASS (FAIL=0)

@@ -1,0 +1,93 @@
+# E-0324 真字节执行摘要（uc_emu32，D1-EV：Q2 可破坏物/装饰物/可跟踪物 ＋ Q3 声音/音乐）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## Q2 真字节向量（共 40 组，要求 >= 25）
+  [PASS] Q2-A1: deg2rad(   0.0) -> 0.000000 (exp=0.000000)
+  [PASS] Q2-A2: deg2rad(  90.0) -> 1.570796 (exp=1.570796)
+  [PASS] Q2-A3: deg2rad( 180.0) -> 3.141593 (exp=3.141593)
+  [PASS] Q2-A4: deg2rad( 270.0) -> 4.712389 (exp=4.712389)
+  [PASS] Q2-A5: deg2rad( 360.0) -> 6.283185 (exp=6.283185)
+  [PASS] Q2-A6: deg2rad( -45.0) -> -0.785398 (exp=-0.785398)
+  [PASS] Q2-B1: GetZ_2900(r=0.0) -> tier=-2 (exp=-2)
+  [PASS] Q2-B2: GetZ_2900(r=0.0005) -> tier=-2 (exp=-2)
+  [PASS] Q2-B3: GetZ_2900(r=0.002) -> tier=0 (exp=0)
+  [PASS] Q2-B4: GetZ_2900(r=128.0) -> tier=1 (exp=1)
+  [PASS] Q2-B5: GetZ_2900(r=512.0) -> tier=3 (exp=3)
+  [PASS] Q2-C1: ShowDestructable: hide->flags=0x1, show->flags=0x0
+  [PASS] Q2-C2: Invuln: set(1)->1(flags=0x8), set(0)->0, null->0
+  [PASS] Q2-C3: GetDestructableLife: live(42.5)->42.5, dead(-5.0)->0.0
+  [PASS] Q2-C4: MaxLife=100.0, TypeId=0x4c546c74
+  [PASS] Q2-C5: OccluderHeight=250.0, null->0.0
+  [PASS] Q2-C6: SetDestructableOccluderHeight(512.0)->+0x40=512.0
+  [PASS] Q2-C7: SetDestructableAnimationSpeed(2.25)->+0x5c=2.25
+  [PASS] Q2-D1: RestoreLife(alive) -> no-op (calls=0)
+  [PASS] Q2-D2: RestoreLife(dead,req=0.0,birth=1) -> life=100.0 anims=[('set_anim', 0), ('queue_anim', 4)]
+  [PASS] Q2-D3: RestoreLife(dead,req=0.0005,birth=0) -> life=100.0 anims=[('set_anim', 4)]
+  [PASS] Q2-D4: RestoreLife(dead,req=0.002,birth=0) -> life=0.5 anims=[('set_anim', 4)]
+  [PASS] Q2-D5: RestoreLife(dead,req=0.5,birth=1) -> life=0.5 anims=[('set_anim', 0), ('queue_anim', 4)]
+  [PASS] Q2-D6: RestoreLife(dead,req=37.5,birth=0) -> life=37.5 anims=[('set_anim', 4)]
+  [PASS] Q2-D7: KillDestructable -> life=0.0
+  [PASS] Q2-E1: SetMaxLife(50.0/100.0->200.0) -> 100.000/200.0 calls=2
+  [PASS] Q2-E2: SetMaxLife(1.0/100.0->10.0) -> 1.000/10.0 calls=2
+  [PASS] Q2-E3: SetMaxLife(0.0/100.0->200.0) -> 0.000/200.0 calls=2
+  [PASS] Q2-E4: SetMaxLife(50.0/100.0->100.0) -> 50.000/100.0 calls=0
+  [PASS] Q2-F1: CDoodad_SetAnim('soundon') -> flags=0x0 log=[('sound', 268436352, 1)]
+  [PASS] Q2-F2: CDoodad_SetAnim('soundoff') -> flags=0x0 log=[('sound', 268436352, 0)]
+  [PASS] Q2-F3: CDoodad_SetAnim('hide') -> flags=0x8000000 log=[]
+  [PASS] Q2-F4: CDoodad_SetAnim('show') -> flags=0x0 log=[]
+  [PASS] Q2-F5: CDoodad_SetAnim('death alternate') -> flags=0x0 log=[('sound', 268436352, 0)]
+  [PASS] Q2-F6: CDoodad_SetAnim('stand') -> flags=0x0 log=[('sound', 268436352, 1)]
+  [PASS] Q2-G1: GetTriggeringTrackable(event_id=6) -> 0x0 (exp=0x0)
+  [PASS] Q2-G2: GetTriggeringTrackable(event_id=7) -> 0x200077 (exp=0x200077)
+  [PASS] Q2-G3: GetTriggeringTrackable(event_id=8) -> 0x200077 (exp=0x200077)
+  [PASS] Q2-G4: GetTriggeringTrackable(event_id=9) -> 0x0 (exp=0x0)
+  [PASS] Q2-G5: GetTriggerDestructable: alive->0x100001, dead->0x0
+
+## Q3 真字节向量（共 45 组，要求 >= 25）
+  [PASS] Q3-A1: SndDef_ctor: vol=127 pitch=1.0 prio=100 min=1000.0 max=10000.0 cut=1000.0 cutSq=1000000.0 coneVol=127 lastVar=0xffffffff
+  [PASS] Q3-A2: Snd_FadeRates(0x0,0x0) -> (0x1,0x1)
+  [PASS] Q3-A3: Snd_FadeRates(0x1,0x1) -> (0x1,0x1)
+  [PASS] Q3-A4: Snd_FadeRates(0xa,0x19) -> (0xa,0x19)
+  [PASS] Q3-A5: Snd_FadeRates(0xfffffffb,0x0) -> (0xfffffffb,0x1)
+  [PASS] Q3-B1: Snd_FlagsConvert(0x0) -> 0x2000 (exp=0x2000)
+  [PASS] Q3-B2: Snd_FlagsConvert(0x1) -> 0x2002 (exp=0x2002)
+  [PASS] Q3-B3: Snd_FlagsConvert(0x2) -> 0x2004 (exp=0x2004)
+  [PASS] Q3-B4: Snd_FlagsConvert(0x8) -> 0x2010 (exp=0x2010)
+  [PASS] Q3-B5: Snd_FlagsConvert(0x200) -> 0x0 (exp=0x0)
+  [PASS] Q3-B6: Snd_FlagsConvert(0x1000) -> 0x2000 (exp=0x2000)
+  [PASS] Q3-B7: Snd_FlagsConvert(0x8828b) -> 0x28416 (exp=0x28416)
+  [PASS] Q3-C1: CreateSound(stopOut=0,eax) -> flags=0x1 (exp=0x1)
+  [PASS] Q3-C2: CreateSound(stopOut=1,eax) -> flags=0x101 (exp=0x101)
+  [PASS] Q3-C3: CreateSoundFromLabel(stopOut=0) -> flags=0x0 (exp=0x0)
+  [PASS] Q3-C4: CreateSoundFromLabel(stopOut=1) -> flags=0x100 (exp=0x100)
+  [PASS] Q3-C5: CreateFilenameWithLabel(lbl,stopOut=1) -> flags=0x1101 (exp=0x1101)
+  [PASS] Q3-C6: CreateFilenameWithLabel(empty lbl fallback) -> flags=0x0 (exp=0x0)
+  [PASS] Q3-C7: CreateMIDISound -> loop=1 is3D=0 fade=(20,30)
+  [PASS] Q3-D1: SetSoundChannel(own=1,ch=0x5) -> +0x3c=5 (exp=5)
+  [PASS] Q3-D2: SetSoundChannel(own=1,ch=0xf) -> +0x3c=15 (exp=15)
+  [PASS] Q3-D3: SetSoundChannel(own=1,ch=0x10) -> +0x3c=15 (exp=15)
+  [PASS] Q3-D4: SetSoundChannel(own=1,ch=0xffffffff) -> +0x3c=15 (exp=15)
+  [PASS] Q3-D5: SetSoundChannel(own=0,ch=0x2) -> +0x3c=15 (exp=15)
+  [PASS] Q3-D6: SetSoundDistanceCutoff: own->(2500.0,6250000.0), shared-ignored->2500.0
+  [PASS] Q3-D7: SetSoundDistances -> dirty=0x1 min=600.0 max=4800.0
+  [PASS] Q3-D8: SetPosOrientVel -> detached(ref=1) dirty=0x16 pos0=10.0 vel0=3.0 ori0=1.0
+  [PASS] Q3-E1: VolClampOrMap: lin(200)=200, tbl(0)=1, tbl(64)=641, tbl(200)=1271, tbl(-1)=1271
+  [PASS] Q3-E2: SetMusicVolume(0x50) -> [0x6fb694a0]=80 (exp=80)
+  [PASS] Q3-E3: SetMusicVolume(0xc8) -> [0x6fb694a0]=127 (exp=127)
+  [PASS] Q3-E4: SetMusicVolume(0xffffffff) -> [0x6fb694a0]=127 (exp=127)
+  [PASS] Q3-E5: SndChan_SetVol: 128*0.5*floor(100/1.5^2)/100 -> 28 (exp=28), muted->0 (exp=0)
+  [PASS] Q3-E6: SndChan_SetPitch(1.0f) -> NO-OP quirk confirmed! calls=0 +0x1b0=0.0
+  [PASS] Q3-E7: SndChan_SetPitch(0.0001f) -> clamped=0.0010 rate=44
+  [PASS] Q3-E8: SndChan_SetPitch(1.5f) -> rate=66150 (exp=66150), repeat cached calls=1
+  [PASS] Q3-E9: SndDef_CalcPitch(flags=0) -> 1.200000
+  [PASS] Q3-E10: SndDef_CalcPitch(0x1000): rng+ -> 1.0750 (exp=1.075), rng- -> 1.3250 (exp=1.325)
+  [PASS] Q3-F1: CSound Duration: query->4567(fl=0x3), set(3200)->3200(fl=0x3)
+  [PASS] Q3-F2: ClearMapMusic -> idx=0xffffffff, buf0=0x0
+  [PASS] Q3-F3: VolumeGroupSetVolume(3,0.25) -> active=1 start=0.80 tgt=0.25 t=77777 dur=1000
+  [PASS] Q3-F4: VolumeGroupReset -> actives=[0, 0, 0, 1, 0, 0, 0, 0] grp3_tgt=1.00
+  [PASS] Q3-F5: GetAbilitySoundById('AHbz',soundType=0) -> effectSound
+  [PASS] Q3-F6: GetAbilitySoundById('AHbz',soundType=1) -> effectSoundLooped
+  [PASS] Q3-F7: GetAbilitySoundById('AHbz',soundType=2) -> effectSound
+  [PASS] Q3-F8: TriggerWaitForSound -> state=1 snd=0xcafe99 off=0.75
+
+-- 真字节执行自检：Q2=40 组, Q3=45 组, 总计 85/85 PASS (FAIL=0)

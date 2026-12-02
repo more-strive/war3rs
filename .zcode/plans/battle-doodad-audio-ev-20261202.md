@@ -1,0 +1,32 @@
+# D1-EV 任务记录：可破坏物/可跟踪物/装饰物 33 ＋ 声音/音乐 33/37（＋跨族 4）JASS 桥全链纯取证（E-0324，battle R60）
+
+- **日期 / 轨道 / 性质**：2026-12-02｜TR-BATTLE（对局线）｜纯取证窗（**零 `crates/` 行为改动、零 REA job、零 War3.exe 启动/attach**，全程零桥 Capstone ＋ `uc_emu32.py`）
+- **证据 ID / 台账轮次**：**E-0324**（避让 S6 `E-0322`、C1-EV `E-0323`；B10-EV 零新号）／**battle R60**（C1-EV 已占 R59）
+- **基线与目标哈希**：
+  - 开工基线：`38037ae0a16e982e11881ec09d9685e3aacc14ab`；收尾对账 `origin/main = e23ba456`
+  - `War3.exe` SHA-256：`487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`
+  - `Game.dll` SHA-256：`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（ImageBase `0x6f000000`）
+- **依赖与既有证据（查库先行、引用不重证）**：
+  - E-0211（`NATIVE_TABLE` 1291 项与 `native_coverage_audit_e0211::family()` 口径）
+  - E-0229（`DestructableData.slk`/`Doodads.slk` 装载与 `CDoodads` 渲染链）
+  - E-0279/E-0280/E-0283（SoundInfo 五表、变体选择器 `0x6f3327a0`、SLK 旗标位域与音频核）
+  - E-0292（句柄 `CAgent` 与 `CDestructable` 析构尾 `vt+0x5c`）
+  - E-0314（`CDestructable::SetLife` `0.4f+0.001f` 致死门与坐标读回）
+- **实现范围（纯取证产物清单）**：
+  - `evidence/parsers/probe_e0324_doodad_audio_static.py`（sha256 `d76a72d0c10dff8e25061eebccf099aaef6aa0d2654c1b6fef95fd22e210a26e`）
+  - `evidence/summaries/e0324-doodad-audio-static.txt`（sha256 `169ed4fd1fa8019028598d88b89095083abcdfff695faeabc6d90d8887e6db9a`，**142/142 PASS**，双跑同哈希）
+  - `evidence/parsers/probe_e0324_doodad_audio_emu.py`（sha256 `cf75bece79d5e5dce110f4f131eb471069b497abf62981f295148cf217e483cd`）
+  - `evidence/summaries/e0324-doodad-audio-emu.txt`（sha256 `39dc4c2ba59dfa996f14723ec63aa55fe082c358af34015f8e5454ad46f1327a`，**85/85 PASS**：Q2=40 组 ＋ Q3=45 组，双跑同哈希）
+  - `docs/evidence/e0324.md`（Q1–Q4 完整事实、首批可落码契约 D1–D5、headless vs 渲染/音频设备输出边界、未决 U1–U4）
+  - 同步：`docs/EVIDENCE.md`、`docs/TRACKS.md`、`docs/matrix.md` §3.3、`.zcode/plans/battle-parity-ledger.md` R60
+- **未决项**：
+  - U1：`0x6fbe3810` 128 项非线性音量曲线表（BSS 运期初始化，本纯静态窗不启动 War3.exe）
+  - U2：`CDestructable` 寻路脚印位图写入（`0x6f632a70`）与视野遮挡树增量重算（`0x6f233bc0`）底层写格细节
+  - U3：`GetSoundFileDuration`（`0x6f1449c0`）WAV/MP3/MIDI 多格式文件头解析细节
+  - U4：`CTrackable` 鼠标屏幕射线→世界包围盒拾取命中判定（渲染/输入层联调）
+- **验证结果**：
+  - `python -I evidence/parsers/probe_e0324_doodad_audio_static.py` 双跑全 PASS（142/142），同 SHA-256 `169ed4fd…87e6db9a`
+  - `python -I evidence/parsers/probe_e0324_doodad_audio_emu.py` 双跑全 PASS（85/85：Q2=40/Q3=45），同 SHA-256 `39dc4c2b…46f1327a`
+  - `cargo test --test evidence_index_format` **5/5 PASS**（0 failed）
+  - 零 `crates/` 改动、零 REA job、零 War3.exe 启动/attach；`.local/d1_*` 临时文件收尾已清理
+- **交接下一窗（D2-W 写码窗）**：纯消费 `docs/evidence/e0324.md` 契约 **D1–D5**，落地可破坏物/装饰物/可跟踪物（33 新臂＋2 既有对齐）与声音/音乐/音量组/技能音效（33/37＋4 新臂＋8 既有对齐）headless 状态面与 JASS 桥。
