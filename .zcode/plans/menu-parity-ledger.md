@@ -2183,4 +2183,12 @@
 - **登记**：`docs/evidence/e0316.md`（契约 C1–C5 定稿）、`docs/EVIDENCE.md`（E-0316 行＋E-0315 开发列改「已落码」）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M16——消费 E-0316 契约 C1–C5 落地 Skirmish 地图列表/选中/信息面板/Play→Loading 全链。
 
+## 第 85 轮（2026-12-02，菜单纯消费写码窗 M16——E-0316 契约 C1–C4 全落：`glue/maplist.rs` Skirmish 地图列表浏览器状态机；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `0f051499`（E-0316 取证提交后）；任务记录 `.zcode/plans/maplist-consume-20261202.md`（契约 C1–C5／验收 T1–T5 先于改码落笔）；零 REA job、零 War3.exe 启动。
+- **落码**：`crates/war3/src/glue/maplist.rs`（＋`glue/mod.rs`）——`SkirmishMapBrowser`（条目 `{type,name=全路径,title,alt,size}` 双链、过滤模式、偏好 id、脏标/计数/就绪旗）：`register_pref_id`（ctor `0x46+clamp(v,0,1)`）/`load_dir`（分词下行首末 token 不下行＋FS 扫描闭包枚举＋四档过滤＋双链装填＋全路径回选）/`filter_accept`（mode0 `.w3m/.w3x` 最小门、mode1 `.w3z`、mode2 `.w3g`、mode3 `.w3n`、目录点前缀、`from_index(>3)=None`）/`select_and_write_back`（id<0x4f 回写 `RuntimePreferences::write_text` 承载）/`scroll_align`（三支公式＋清脏）；`MapEntry.name`=全路径（`FUN_6f29be90` 直返面）、`title`=显示名承载位。
+- **验证**：新套件 `menu_maplist_e0316` **5/5**（合成目录树真 FS 枚举＋分词下行＋mode0..3 过滤＋全路径回选＋偏好回写域内外＋滚动三支 98.0f/94.0f/InView＋ctor 钳制＋空判/空路径早退）；同域回归 `menu_options_widgets_e0315` 6/6、`menu_nav_e0270_e0271` 9/9、`glue_cases_skirmish_e0229` 16/16、`game_client_menu` 11/11、`menu_all_screens_seq_e0306` 5/5、`menu_timer_wallclock_e0270` 5/5、`evidence_index_format` 5/5；`cargo check --workspace --all-targets` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 30.80s）。
+- **登记**：`docs/evidence/e0316.md` 消费注记一、`docs/EVIDENCE.md` E-0316 行（已落码）、`docs/TRACKS.md` 台账索引行、本节、任务记录。
+- **下一入口**：Skirmish 屏视觉刀（浏览器 UI 呈现接线：MapListBox 行渲染＋MapInfoPane 文本联动＋点选即选）或第二站下一面（`FUN_6f702cd0` 地图档校验体深化）。
+
 
