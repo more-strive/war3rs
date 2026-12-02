@@ -794,13 +794,18 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f, @location(2) light: 
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    // E-0304 契约 3/4（GL 1.2.1 §2.13.1/§2.13.7）：灯项×材质 A&D（＝趟色）后含 alpha 钳 [0,1]；
+    // E-0304 契约 3/4＋2026-12-02 勘误（GL 1.2.1 §2.13.1/§2.13.7）：灯项 RGB×材质 A&D RGB，
+    // alpha 恒取材质 d_cm.a（part.modulation.a，光照不改 alpha），后含 alpha 钳 [0,1]；
     // Unshaded 层仅 EMISSION=趟色（A&D=(0,0,0,趟色A) 无灯项）；光照关（记录 bit0 置）＝灯项恒等（现行承载）。
     var lv = in.light;
     if (part.flags.y < 0.5) {
         lv = vec4f(1.0);
     }
-    let lit = clamp(mix(lv * part.modulation, part.modulation, part.flags.x), vec4f(0.0), vec4f(1.0));
+    let lit_unclamped = vec4f(
+        mix(lv.rgb * part.modulation.rgb, part.modulation.rgb, part.flags.x),
+        part.modulation.a,
+    );
+    let lit = clamp(lit_unclamped, vec4f(0.0), vec4f(1.0));
     // 纹理 MODULATE（再钳 [0,1]）。
     let texel = textureSample(tex, samp, in.uv);
     var rgb = clamp(texel.rgb * lit.rgb, vec3f(0.0), vec3f(1.0));
@@ -942,6 +947,19 @@ pub struct Model3dRenderer {
     mvp: Mat4,
     /// 最近一次写入顶点缓冲的逐顶点灯项（审计面：[`Self::last_vertex_lights`]）。
     last_light: Vec<[f32; 4]>,
+    // ── E-0322：PRE2 粒子发射器 2（与模型几何集共享深度缓冲、同 pass 尾段绘制） ──
+    /// 当前相机左手视矩阵（`look_at_d3d_z_up`；`set_camera` 同步）。
+    camera_view: Mat4,
+    /// 当前相机 NDC [0,1] 投影矩阵（`ndc_z_unit_range(perspective_e0295)`；`set_camera` 同步）。
+    camera_proj: Mat4,
+    /// 最近一次骨架求值得到的节点世界矩阵表（粒子发射器节点矩阵源）。
+    last_world: Vec<crate::render::anima::Xform>,
+    /// 最近一次 `animate` 的绝对轴时刻（`Some`=序列路径；`None`=旧整轨）。
+    last_eval_t: Option<i64>,
+    /// 最近一次 `animate`/`set_scene_shading` 采得的帧灯表（受光粒子源）。
+    last_frame_lights: Vec<EngineLight>,
+    /// 挂载的 PRE2 GPU 粒子系统（`None`＝无粒子或未挂载）。
+    particles2: Option<crate::render::particle2::Particle2Gpu>,
 }
 
 /// E-0303 ⑬：先各自量化再合成；缺 KGAO 源为恒等字节，基 alpha 独立恒 1。
@@ -1603,6 +1621,17 @@ impl Model3dRenderer {
             fog: None,
             mvp,
             last_light: Vec::new(),
+            camera_view: look_at_d3d_z_up(camera.eye, camera.at),
+            camera_proj: ndc_z_unit_range(&perspective_e0295(
+                camera.fov,
+                800.0 / 600.0,
+                camera.near,
+                camera.far,
+            )),
+            last_world: Vec::new(),
+            last_eval_t: None,
+            last_frame_lights: Vec::new(),
+            particles2: None,
         }
     }
 
@@ -1849,6 +1878,7 @@ impl Model3dRenderer {
         self.sync_part_alphas(frame_t, eval_t, globals);
         self.anim_frame_ms = frame_t;
         self.anim_globals = globals.to_vec();
+        self.last_eval_t = eval_t;
         if !self.has_skeleton() {
             // E-0303 契约 11：无骨架／无绑定表模型仍写逐帧 UV 纹理矩阵（仅有纹理动画层时；
             // 位置＝绑定姿态原值）。E-0304：场景着色开启时每帧重写（灯使能／位置逐帧求值）。
@@ -1864,6 +1894,7 @@ impl Model3dRenderer {
                     &lights,
                 );
                 self.last_light = lv;
+                self.last_frame_lights = lights;
             }
             return;
         }
@@ -1938,6 +1969,8 @@ impl Model3dRenderer {
             &lights,
         );
         self.last_light = lv;
+        self.last_world = world;
+        self.last_frame_lights = lights;
     }
 
     /// E-0304：本帧灯对象表（模型 LITE 灯：有骨架时位置＝节点世界平移 `world[节点]` 的平移列，否则沿用
@@ -2038,8 +2071,18 @@ impl Model3dRenderer {
     /// 宽/高轴序〔E-0295 增补注记五勘误候选〕接线
     /// ——GL 式泛型 [`perspective`] 退役出此面）。
     pub fn set_camera(&mut self, camera: &SceneCamera) {
-        let mvp = bg_camera_mvp_e0295(camera);
+        self.camera_view = look_at_d3d_z_up(camera.eye, camera.at);
+        self.camera_proj = ndc_z_unit_range(&perspective_e0295(
+            camera.fov,
+            800.0 / 600.0,
+            camera.near,
+            camera.far,
+        ));
+        let mvp = mat_mul(&self.camera_proj, &self.camera_view);
         self.set_view_proj(&mvp, camera.near, camera.far);
+        if let Some(p2) = &mut self.particles2 {
+            p2.sync_uniforms(self.camera_proj, self.fog, self.shading_on);
+        }
     }
 
     /// 直给视图-投影（E-0233① 收口+E-0216④ 消费·w30 刀10：band 层正交
@@ -2109,6 +2152,81 @@ impl Model3dRenderer {
             &lights,
         );
         self.last_light = lv;
+        self.last_frame_lights = lights;
+        if let Some(p2) = &mut self.particles2 {
+            p2.sync_uniforms(self.camera_proj, self.fog, self.shading_on);
+        }
+    }
+
+    /// 挂载 PRE2 粒子系统（E-0322 C4：与模型几何集共享深度缓冲、同 pass 尾段绘制）。
+    pub fn attach_particles2(
+        &mut self,
+        system: crate::render::particle2::Particle2System,
+        textures: &[TexturePayload],
+    ) {
+        if system.is_empty() {
+            self.particles2 = None;
+            return;
+        }
+        self.particles2 = Some(crate::render::particle2::Particle2Gpu::new(
+            &self.device,
+            &self.queue,
+            self.format,
+            system,
+            textures,
+            self.camera_proj,
+            self.fog,
+            self.shading_on,
+        ));
+    }
+
+    /// 步进挂载的 PRE2 粒子系统（CPU 模拟）并立即重建上传本帧视空间网格到 GPU。
+    pub fn step_particles2(&mut self, dt_secs: f32) {
+        self.step_particles2_cpu(dt_secs);
+        self.upload_particles2();
+    }
+
+    /// 仅执行 CPU 步进（预热环用，末帧再统一调用 [`Self::upload_particles2`] 上传 GPU）。
+    pub fn step_particles2_cpu(&mut self, dt_secs: f32) {
+        let Some(p2) = &mut self.particles2 else {
+            return;
+        };
+        let sk = self.skeleton.as_ref();
+        let world = &self.last_world;
+        let t_abs = self.last_eval_t.unwrap_or(self.anim_frame_ms);
+        let global_durs = p2.system.global_durs.clone();
+        let seq_time = self.last_eval_t.map(|t| crate::render::anima::SeqTime {
+            seq: self.active_sequence,
+            t_abs: t,
+            global_durs: &global_durs,
+            global_times: &self.anim_globals,
+        });
+        let node_world = |obj_id: u32| -> Option<crate::render::anima::Xform> {
+            let sk = sk?;
+            let idx = sk.band_ids().binary_search(&obj_id).ok()?;
+            world.get(idx).copied()
+        };
+        p2.system
+            .step_all(dt_secs, t_abs as f32, seq_time.as_ref(), node_world);
+    }
+
+    /// 将当前存活粒子网格上传到 GPU 缓冲（须在相机更新与步进之后调用）。
+    pub fn upload_particles2(&mut self) {
+        if let Some(p2) = &mut self.particles2 {
+            p2.upload_frame(&self.camera_view, &self.last_frame_lights);
+        }
+    }
+
+    /// 审计面：挂载的 PRE2 粒子系统引用。
+    pub fn particles2(&self) -> Option<&crate::render::particle2::Particle2System> {
+        self.particles2.as_ref().map(|g| &g.system)
+    }
+
+    /// 审计面：当前帧待绘制的 PRE2 粒子批数。
+    pub fn particles2_batch_count(&self) -> usize {
+        self.particles2
+            .as_ref()
+            .map_or(0, |g| g.active_batch_count())
     }
 
     /// 场景着色开关（审计面；E-0304）。
@@ -2208,6 +2326,12 @@ impl Model3dRenderer {
             pass.set_bind_group(0, &self.part_binds[i], &[0]);
             let range = self.part_ranges[i];
             pass.draw_indexed(range.0..range.1, 0, 0..1);
+        }
+        // E-0322 C4：PRE2 粒子在几何集之后同 pass 绘制，共享本模型深度缓冲。
+        if let Some(p2) = &self.particles2 {
+            if std::env::var_os("WAR3_NO_PARTICLES").is_none() {
+                p2.draw(&mut pass);
+            }
         }
     }
 

@@ -157,10 +157,11 @@ pub fn select_lights_e0304(
 
 /// 逐顶点灯项（GL 1.2.1 §2.13.1 光照式的灯侧和；材质项在片元侧乘）：
 /// `rgb = Σ_i att_i·[amb_i·ambScale_i + (n·l_i)+·dif_i·difScale_i]`、
-/// `a   = Σ_i att_i·[ambScale_i + (n·l_i)+·difScale_i]`（灯 alpha 字节恒 255）。
+/// `a   = 1.0`（E-0304 2026-12-02 勘误增补：GL 1.2.1 §2.13.1「The value of A produced by lighting
+/// is the alpha value associated with d_cm」——光照不改 alpha，灯侧乘子恒 1.0）。
 /// 场景环境项（`GL_LIGHT_MODEL_AMBIENT`）恒黑，不在式内。
 pub fn vertex_light_e0304(pos: [f32; 3], normal: [f32; 3], lights: &[EngineLight]) -> [f32; 4] {
-    let mut out = [0.0f32; 4];
+    let mut out = [0.0f32, 0.0, 0.0, 1.0];
     for l in lights {
         if !l.enabled {
             continue;
@@ -188,14 +189,13 @@ pub fn vertex_light_e0304(pos: [f32; 3], normal: [f32; 3], lights: &[EngineLight
         for (o, (amb, dif)) in out.iter_mut().zip(l.ambient.iter().zip(&l.diffuse)) {
             *o += att * (amb * l.ambient_scale + ndl * dif * l.diffuse_scale);
         }
-        out[3] += att * (l.ambient_scale + ndl * l.diffuse_scale);
     }
     out
 }
 
-/// 片元合成（契约 3/4/5；着色器 `fs` 的 CPU 侧镜像，测试逐值对拍源）。
+/// 片元合成（契约 3/4/5＋2026-12-02 GL 1.2.1 §2.13.1 勘误；着色器 `fs` 的 CPU 侧镜像，测试逐值对拍源）。
 ///
-/// 施加序：灯项×材质（A&D＝`base_rgb`/`mat_a`；Unshaded＝仅 EMISSION）→ 含 alpha 钳 [0,1]（§2.13.7）→
+/// 施加序：灯项 RGB×材质 A&D RGB、alpha 严格取 `mat_a`（Unshaded＝仅 EMISSION）→ 含 alpha 钳 [0,1]（§2.13.7）→
 /// 纹理 MODULATE 再钳 → 雾只混 RGB（§3.10）→ 返回（alpha 测试／混合在其后，E-0233/E-0234 域）。
 /// `lighting=false`（记录 bit0 置）＝灯项恒等（现行承载：光照关件不受本契约面）。
 #[allow(clippy::too_many_arguments)]
@@ -214,7 +214,7 @@ pub fn compose_fragment_e0304(
         lv[0] * base_rgb[0],
         lv[1] * base_rgb[1],
         lv[2] * base_rgb[2],
-        lv[3] * mat_a,
+        mat_a,
     ];
     if emission {
         lit = [base_rgb[0], base_rgb[1], base_rgb[2], mat_a];

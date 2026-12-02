@@ -1,0 +1,96 @@
+PASS target.dll_sha256                          e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[Q0] E-0304 GL_AMBIENT_AND_DIFFUSE / GL_EMISSION 写站锚
+PASS Q0_mat_ad_push_0x1602                      0x6f0ea3ed: push 0x1602
+PASS Q0_mat_ad_call_glMaterialfv                0x6f0ea400: call dword ptr [0x6f94e514]
+PASS Q0_mat_em_push_0x1600                      0x6f0ea472: push 0x1600
+PASS Q0_mat_em_call_glMaterialfv                0x6f0ea485: call dword ptr [0x6f94e514]
+
+[Q1] CParticleEmitter2 / CPlaneParticleEmitter 虚表与构造体
+PASS Q1_base_vft_0x6f964d24                     ['0x6f19d9b0', '0x6f19f1d0', '0x6f19d5c0', '0x6f19d7a0', '0x6f19d0b0', '0x6f19d420']
+PASS Q1_plane_vft_0x6f964d40                    ['0x6f19f9c0', '0x6f19f1d0', '0x6f19f640', '0x6f19d7a0', '0x6f19d0b0', '0x6f19f610']
+PASS Q1_plane_rtti_name                         b'.?AVCPlaneParticleEmitter@@'
+PASS Q1_base_ctor_flags_or6                     0x6f19ce73: or eax, 6
+PASS Q1_base_ctor_rng_init                      0x6f19ce36: call 0x6f1ae7e0
+PASS Q1_plane_ctor_base_call                    0x6f19f503: call 0x6f19cc60
+PASS Q1_plane_ctor_tag1                         0x6f19f510: mov dword ptr [esi + 0x5c], 1
+
+[Q2] MDX PRE2 解析体 0x6f836840 与安装体 0x6f13e0f0
+PASS Q2_parse_width_to_0x150                    0x6f8368ff: fstp dword ptr [edi + 0x150]
+PASS Q2_parse_length_to_0x134                   0x6f836910: fstp dword ptr [edi + 0x134]
+PASS Q2_parse_c0_r_to_0x18c                     0x6f836981: fstp dword ptr [edi + 0x18c]
+PASS Q2_parse_c0_g_to_0x188                     0x6f83698e: fstp dword ptr [edi + 0x188]
+PASS Q2_parse_c0_b_to_0x184                     0x6f8369a1: fstp dword ptr [edi + 0x184]
+PASS Q2_parse_alpha0_0x1a8                      0x6f836a04: mov byte ptr [edi + 0x1a8], al
+PASS Q2_inst_stride_0x210                       0x6f13e747: add ebx, 0x210
+PASS Q2_inst_line_emitter_flag                  0x6f13e26b: test dword ptr [ebx - 0x68], 0x20000
+PASS Q2_inst_longitude_2pi                      0x6f13e277: mov dword ptr [esp], 0x40c90fdb
+PASS Q2_inst_modelspace_flag                    0x6f13e283: test dword ptr [ebx - 0x68], 0x80000
+PASS Q2_inst_xyquad_flag                        0x6f13e296: test dword ptr [ebx - 0x68], 0x100000
+PASS Q2_inst_width_setter                       0x6f13e309: call 0x6f19fa30
+PASS Q2_inst_length_setter                      0x6f13e31b: call 0x6f19fa90
+PASS Q2_inst_filter_jt_5                        ['0x6f13e347', '0x6f13e33a', '0x6f13e354', '0x6f13e361', '0x6f13e36e']
+PASS Q2_inst_fm0_blend2_flag8                   0x6f13e34b: mov dword ptr [ebp - 8], 2
+PASS Q2_inst_fm1_blend3_flagA                   0x6f13e33e: mov dword ptr [ebp - 8], 3
+PASS Q2_inst_fm2_blend4_flagA                   0x6f13e358: mov dword ptr [ebp - 8], 4
+PASS Q2_inst_fm3_blend5_flagA                   0x6f13e365: mov dword ptr [ebp - 8], 5
+PASS Q2_inst_fm4_blend1_flag0                   0x6f13e36e: mov dword ptr [ebp - 8], 1
+PASS Q2_inst_unshaded_bit0                      0x6f13e3e8: test edx, 0x8000
+PASS Q2_inst_unfogged_bit1                      0x6f13e3f6: test edx, 0x40000
+PASS Q2_inst_sort_farz                          0x6f13e40a: test edx, 0x10000
+PASS Q2_inst_seg0_store                         0x6f13e727: call 0x6f19ef80
+PASS Q2_inst_seg1_store                         0x6f13e73b: call 0x6f19ef80
+
+[Q3] 逐帧节点更新 0x6f77dc56 / 0x6f77ec10 与 +90° Z 局部旋转
+PASS Q3_walker_call_tracks                      0x6f77dc62: call 0x6f77ec10
+PASS Q3_walker_rot_axis_z1                      0x6f77dca1: mov dword ptr [ebp - 8], 0x3f800000
+PASS Q3_walker_rot_angle_pi2                    0x6f77dca8: mov dword ptr [esp], 0x3fc90fdb
+PASS Q3_walker_rot_call                         0x6f77dcaf: call 0x6f1aae00
+PASS Q3_walker_step_call                        0x6f77dce8: call 0x6f19f390
+PASS Q3_rot_postmul_mat_R                       0x6f1aae28: call 0x6f1aa2b0
+PASS Q3_iat_sin_6f771fb6                        b'_libm_sse2_sin_precise'
+PASS Q3_iat_cos_6f77212e                        b'_libm_sse2_cos_precise'
+PASS Q3_kp2w_to_width                           0x6f77ee2c: call 0x6f19fa30
+PASS Q3_kp2n_to_length                          0x6f77efcc: call 0x6f19fa90
+PASS Q3_kp2e_squirt_call                        0x6f77f450: call 0x6f19f1c0
+
+[Q4] 模拟步进 0x6f19f390/d9c0/dde0、发射 0x6f19f640 与 61 词 PRNG
+PASS Q4_step_zero_dt_eps                        0x6f19f3e4: movss xmm0, dword ptr [0x6f95a884] val=2.38418579e-07
+PASS Q4_step_call_update                        0x6f19f412: call 0x6f19d9c0
+PASS Q4_update_dt_cap_0_5                       f=0.5
+PASS Q4_update_cap_factor_1_15                  0x6f19f1f6: mulss xmm0, dword ptr [0x6f964ce0] val=1.14999998
+PASS Q4_update_call_gravity                     0x6f19dbf7: call 0x6f19dde0
+PASS Q4_emit_rng_call                           0x6f19f64e: call 0x6f199400
+PASS Q4_emit_rng_mantissa                       0x6f19f659: and eax, 0x7fffff
+PASS Q4_emit_rng_exp1                           0x6f19f65e: or eax, 0x3f800000
+PASS Q4_emit_modelspace_bit                     0x6f19f684: test dword ptr [edi + 0x194], 0x200
+PASS Q4_rng_table_61u32_sha256                  6f63efe3b2f5671f17cdaf261b0696182ded0927e787a30ab2da6e2ca1e67eed
+PASS Q4_rng_step_mod_47x4                       0x6f19943a: add ecx, 0xbc
+PASS Q4_rng_step_mod_53x4                       0x6f199447: add edx, 0xd4
+PASS Q4_rng_step_mod_59x4                       0x6f19945a: add esi, 0xec
+PASS Q4_rng_step_mod_61x4                       0x6f19946f: add edi, 0xf4
+
+[Q5] 生命段插值 0x6f1a1040、渲染 0x6f19dff0/ebf0/e1d0 与 LookAtLH 0x6f0d2ad0
+PASS Q5_seg_u_scale_0_99                        0x6f1a1075: mulss xmm2, dword ptr [0x6f964d88] val=0.99000001
+PASS Q5_seg_u_bias_0_005                        0x6f1a107d: addss xmm2, dword ptr [0x6f95be18] val=0.00499999989
+PASS Q5_render_vfmt0                            0x6f19e0b3: xor ecx, ecx ; 0x6f19e0b5: call 0x6f0e38e0
+PASS Q5_render_topo3_tris                       0x6f19e0ba: mov ecx, 3 ; 0x6f19e0bf: call 0x6f0e38d0
+PASS Q5_render_apply_state                      0x6f19e0ca: call 0x6f0e34b0
+PASS Q5_render_sort_gate                        0x6f19ec30: test byte ptr [esi + 0x194], 0x10
+PASS Q5_heap_push_setae_max                     0x6f19d822: setae al
+PASS Q5_heap_pop_setae_max                      0x6f19d746: setae al
+PASS Q5_lookat_lh_fwd_sub                       0x6f0d2b41: subss xmm3, dword ptr [esi]
+PASS Q5_uv_table_0x6fb68a00                     (0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0)
+PASS Q5_corner_table_0x6fb68a2c                 (-1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0, -1.0)
+PASS Q5_xyquad_flag_0x400                       0x6f19e282: test dword ptr [edi + 0x194], 0x400
+PASS Q5_xyquad_neg_vx                           0x6f19e311: xorps xmm0, xmmword ptr [0x6f95a590]
+PASS Q5_tail_flag_0x8                           0x6f19e80b: test byte ptr [edi + 0x194], 8
+PASS Q5_tail_max_len2_1                         0x6f19e967: call 0x6f19f4e0
+PASS Q5_tail_min_bound_1_0                      0x6f19e8fb: mov dword ptr [esp + 4], 0x3f800000
+PASS Q5_quad_idx_stride_6                       0x6f19e7f8: add ecx, 6
+
+[Q6] PRNG 0x6f1ae7e0/0x6f199400 确定性对拍向量
+PASS Q6_rng_seed_0x12345678_idx                 init_idx=0x7c746084
+PASS Q6_rng_4steps_0x12345678                   ['0x28eac7b8', '0xccbc2deb', '0x2889ad69', '0x0e718081']
+
+SUMMARY: PASS=80 FAIL=0

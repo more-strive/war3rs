@@ -8,7 +8,8 @@
 //! - ㉔㉗ 雾＝`UI\MiscData.txt` `[MenuZFog]` 第 `[0x6fb592f0]` 组（本安装＝第 2 组）：线性、起 0、终 7000、密 1、
 //!   色 (A,R,G,B)=(255,178,178,204)；`[DefaultZFog]`＝(0, 20000, 50000, 0, 0,0,0,0)。
 //! - ㉘ 运行期：五盏 Omni 全上传；漫反射字节＝`int(f32(色)×255)` 按 B,G,R；强度＝LITE 强度。
-//! - 契约 3：受光层逐顶点 `C=clamp(Σ att·dif·(N·L)⊗趟色,0,1)`、`A=clamp(趟色A×Σ att·强度·(N·L),0,1)`；
+//! - 契约 3（2026-12-02 GL 1.2.1 §2.13.1 勘误）：受光层逐顶点 `C=clamp(Σ att·dif·(N·L)⊗趟色,0,1)`、
+//!   `A=clamp(趟色A,0,1)`（光照不改 alpha，灯 alpha 乘子恒 1.0）；
 //!   契约 4：Unshaded 仅 EMISSION；契约 5：光照钳位→纹理 MODULATE→雾只混 RGB（GL 1.2.1 §2.13.7/§3.10）。
 //!
 //! 预期值来源：契约第 7 条（单元数值例）＋运行期读数表（事实㉘）。语料缺席＝skip-with-reason 早退；语料在场时
@@ -155,7 +156,7 @@ fn attenuation_pair_is_linear_zero_quadratic_half_milli() {
 // 契约 7(a)：光照与 alpha 数值例
 // ═════════════════════════
 
-/// N·L=1、d=0/100/1000 的灯项（白光强度 240）；背光面 0；alpha 与 RGB 同受光照（灯 alpha＝强度）。
+/// N·L=1、d=0/100/1000 的灯项（白光强度 240）；背光面 RGB=0；GL 1.2.1 §2.13.1 光照不改 alpha（a 恒 1.0）。
 #[test]
 fn vertex_light_numerics() {
     let l = point([0.0, 0.0, 0.0], 240.0);
@@ -165,29 +166,29 @@ fn vertex_light_numerics() {
     let v1 = at(1.0);
     let want = 240.0 / 1.0005;
     assert!(
-        (v1[0] - want).abs() < 1e-3 && (v1[3] - want).abs() < 1e-3,
-        "d=1 ⇒ 240/1.0005（超 1 不钳）"
+        (v1[0] - want).abs() < 1e-3 && (v1[3] - 1.0).abs() < 1e-6,
+        "d=1 ⇒ RGB=240/1.0005（超 1 不钳）、alpha 乘子恒 1.0"
     );
     let v300 = at(300.0);
     let want = 240.0 / 46.0;
     assert!(
-        (v300[0] - want).abs() < 1e-3 && (v300[3] - want).abs() < 1e-3,
-        "d=300 ⇒ 240/46"
+        (v300[0] - want).abs() < 1e-3 && (v300[3] - 1.0).abs() < 1e-6,
+        "d=300 ⇒ RGB=240/46、alpha 乘子恒 1.0"
     );
     let v1000 = at(1000.0);
     let want = 240.0 / 501.0;
     assert!((v1000[1] - want).abs() < 1e-4, "d=1000 ⇒ 240/501");
-    // 背光面：法线背离灯 ⇒ (N·L)+=0 ⇒ 全 0（含 alpha）。
+    // 背光面：法线背离灯 ⇒ (N·L)+=0 ⇒ RGB=0，alpha 乘子仍为 1.0（GL 1.2.1 §2.13.1）。
     let back = vertex_light_e0304([0.0, 0.0, 100.0], [0.0, 0.0, 1.0], &[l]);
-    assert_eq!(back, [0.0; 4], "N·L<0 取 0");
+    assert_eq!(back, [0.0, 0.0, 0.0, 1.0], "N·L<0 RGB 取 0、alpha 恒 1.0");
     // 斜向：N·L=1/3 的合成例（渲染例同式：顶点到灯 (200,−100,200)）。
     let l = point([0.0, -100.0, 0.0], 69.0);
     let v = vertex_light_e0304([-200.0, 0.0, -200.0], [0.0, -1.0, 0.0], &[l]);
     assert!(
-        (v[0] - 0.5).abs() < 1e-4 && (v[3] - 0.5).abs() < 1e-4,
-        "69×(1/46)×(1/3)=0.5"
+        (v[0] - 0.5).abs() < 1e-4 && (v[3] - 1.0).abs() < 1e-6,
+        "69×(1/46)×(1/3)=0.5，alpha 恒 1.0"
     );
-    // 有色灯：RGB 各乘漫反射色字节/255。
+    // 有色灯：RGB 各乘漫反射色字节/255，alpha 恒 1.0。
     let l = EngineLight {
         diffuse: [96.0 / 255.0, 1.0, 196.0 / 255.0],
         diffuse_scale: 240.0,
@@ -198,30 +199,31 @@ fn vertex_light_numerics() {
     assert!((v[0] - att * 240.0 * 96.0 / 255.0).abs() < 1e-3);
     assert!((v[2] - att * 240.0 * 196.0 / 255.0).abs() < 1e-3);
     assert!(
-        (v[3] - att * 240.0).abs() < 1e-3,
-        "alpha 路＝强度（灯 alpha 字节恒 255）"
+        (v[3] - 1.0).abs() < 1e-6,
+        "GL 1.2.1 §2.13.1：光照不改变 alpha"
     );
 }
 
-/// 片元合成序（契约 3/4/5）：光照钳位在纹理之前；Unshaded 仅 EMISSION；雾只混 RGB；光照关＝恒等。
+/// 片元合成序（契约 3/4/5＋2026-12-02 勘误）：光照钳位在纹理之前；alpha 严格取 d_cm.a；Unshaded 仅 EMISSION；雾只混 RGB。
 #[test]
 fn fragment_composition_order() {
     let texel = [0.5, 0.5, 0.5, 1.0];
     // 受光层：灯项 40（超 1）× 趟色 0.5 ⇒ 钳到 1.0 再乘纹素 0.5 ⇒ 0.5（不是 40×0.5×0.5=10）。
-    let c = compose_fragment_e0304([40.0; 4], [0.5; 3], 1.0, false, true, None, texel);
+    let c = compose_fragment_e0304([40.0, 40.0, 40.0, 1.0], [0.5; 3], 1.0, false, true, None, texel);
     assert!((c[0] - 0.5).abs() < 1e-6, "光照后先钳 [0,1] 再进纹理");
-    assert_eq!(c[3], 1.0, "alpha 钳到 1");
+    assert_eq!(c[3], 1.0, "alpha 保持趟色 A");
     // 未饱和：灯 0.4 × 趟色 0.5 = 0.2 × 纹素 0.5 = 0.1。
-    let c = compose_fragment_e0304([0.4; 4], [0.5; 3], 1.0, false, true, None, texel);
+    let c = compose_fragment_e0304([0.4, 0.4, 0.4, 1.0], [0.5; 3], 1.0, false, true, None, texel);
     assert!((c[0] - 0.1).abs() < 1e-6);
-    // alpha 同受光照：透明受光层 N·L=0 ⇒ A=0；灯 0.5 ⇒ A=0.5×趟色A。
+    // GL 1.2.1 §2.13.1：背光透明受光层 N·L=0 ⇒ RGB=0 但 alpha 仍为趟色 A（锁链/飞鸟不因背光被 alpha 测试丢弃）。
     let c = compose_fragment_e0304([0.0; 4], [1.0; 3], 1.0, false, true, None, texel);
+    assert_eq!(c[0], 0.0);
     assert_eq!(
-        c[3], 0.0,
-        "背光透明受光层 alpha=0（v3「alpha＝趟色 A」勘正）"
+        c[3], 1.0,
+        "GL 1.2.1 §2.13.1：A_v = d_cm.a（背光面保持趟色 alpha，不受 N·L 衰减）"
     );
-    let c = compose_fragment_e0304([0.5; 4], [1.0; 3], 1.0, false, true, None, texel);
-    assert!((c[3] - 0.5).abs() < 1e-6, "0.5(灯)×1.0(趟色A)×1.0(纹素A)");
+    let c = compose_fragment_e0304([0.5; 4], [1.0; 3], 0.8, false, true, None, texel);
+    assert!((c[3] - 0.8).abs() < 1e-6, "0.8(趟色A)×1.0(纹素A)");
     // Unshaded：EMISSION=趟色，无灯项，alpha=趟色A。
     let c = compose_fragment_e0304([40.0; 4], [0.5; 3], 1.0, true, true, None, texel);
     assert!(
@@ -721,13 +723,13 @@ fn warp_renderer_applies_lighting_and_fog() {
         height: 1,
         rgba: vec![GRAY[0], GRAY[1], GRAY[2], 255],
     }];
-    // (filter, shading, 灯强度, 雾, 预期中心像素)。灯项 0.5 ⇒ 受光件帧缓冲 alpha＝0.5（127；GL 把光照 alpha 写进
-    // 帧缓冲，上屏 blit 不混合——不受影响）；雾不改 alpha。
+    // (filter, shading, 灯强度, 雾, 预期中心像素)。GL 1.2.1 §2.13.1 光照只作用 RGB、alpha 恒取趟色 A（=1.0→255）；
+    // 雾不改 alpha。
     let cases: [(u32, u32, f32, Option<SceneFog>, [i32; 4], &str); 6] = [
-        // 受光不透明、无雾：rgb=0.5×200=100。
-        (0, 0, 69.0, None, [100, 100, 100, 127], "受光·无雾"),
-        // 受光不透明、雾 z=500 f=0.5：(0.5×100+0.5×51, …)=(76,101,127)。
-        (0, 0, 69.0, Some(fog_1000()), [76, 101, 127, 127], "受光·雾"),
+        // 受光不透明、无雾：rgb=0.5×200=100、a=255。
+        (0, 0, 69.0, None, [100, 100, 100, 255], "受光·无雾"),
+        // 受光不透明、雾 z=500 f=0.5：(0.5×100+0.5×51, …)=(76,101,127,255)。
+        (0, 0, 69.0, Some(fog_1000()), [76, 101, 127, 255], "受光·雾"),
         // Unshaded（shading 0x1）：仅 EMISSION，不受灯；雾照混：0.5×200+0.5×雾色；alpha=趟色A。
         (
             0,
@@ -743,28 +745,27 @@ fn warp_renderer_applies_lighting_and_fog() {
             0x20,
             69.0,
             Some(fog_1000()),
-            [100, 100, 100, 127],
+            [100, 100, 100, 255],
             "Unfogged",
         ),
-        // 透明受光（filter 1）：alpha 测试门=192/255（E-0234），灯项 0.5 的 alpha=0.5 被丢弃——故取灯项 0.9
-        // （强度 124.2）：alpha=0.9 ⇒ 混合色=0.9×(0.9×200)=162；帧 alpha=0.81+0.1。
+        // 透明受光（filter 1，alpha_ref=192/255）：即便灯项仅 0.5（<0.753），GL §2.13.1 保持 alpha=趟色A=1.0 > 192/255，
+        // 锁链（GEOS[9]/GEOS[15]）与飞鸟（GEOS[0]）不因低光被丢弃，产出 rgb=0.5×200=100。
         (
             1,
             0,
-            124.2,
+            69.0,
             None,
-            [162, 162, 162, 232],
-            "透明受光·alpha 同受光照",
+            [100, 100, 100, 255],
+            "透明受光·GL§2.13.1保留alpha",
         ),
-        // 加色件（filter 3 ⇒ 记录 bit1+bit3）：雾不混；混合 (SRC_ALPHA, ONE) over 黑＝0.5(灯 alpha)×(0.5×200)=50
-        // （雾若误混则为 (38,41,44)；灯 alpha 若不随光照则为 200）。
+        // 加色件（filter 3 ⇒ 记录 bit1+bit3）：雾不混；混合 (SRC_ALPHA=1.0, ONE) over 黑＝1.0×(0.5×200)=100。
         (
             3,
             0,
             69.0,
             Some(fog_1000()),
-            [50, 50, 50, 255],
-            "加色件·雾关·alpha 同受光照",
+            [100, 100, 100, 255],
+            "加色件·雾关·GL§2.13.1保留alpha",
         ),
     ];
     for (filter, shading, intensity, fog, want, label) in cases {
@@ -794,17 +795,60 @@ fn warp_renderer_applies_lighting_and_fog() {
         );
         r.set_scene_shading(fog);
         r.render_animated_in_sequence(0, &empty);
-        // 逐顶点灯项（CPU 侧）：四顶点恒 light_factor。
+        // 逐顶点灯项（CPU 侧）：四顶点 RGB 恒 light_factor、alpha 恒 1.0（GL 1.2.1 §2.13.1）。
         let lv = r.last_vertex_lights();
         assert_eq!(lv.len(), 4, "{label} 顶点灯项数");
         for (i, v) in lv.iter().enumerate() {
             assert!(
-                (v[0] - light_factor).abs() < 1e-3 && (v[3] - light_factor).abs() < 1e-3,
+                (v[0] - light_factor).abs() < 1e-3 && (v[3] - 1.0).abs() < 1e-6,
                 "{label} 顶点 {i} 灯项 {v:?}"
             );
         }
         let px = center_pixel(&device, &queue, &r, &view, &depth);
         near_px(px, want, label);
+    }
+}
+
+/// 真档回归（E-0304 2026-12-02 勘误）：MainMenu3d_exp.mdx 全部 3 个受光透明（filter=1）几何集——
+/// GEOS[0]（Albatross 飞鸟 624 顶点）、GEOS[9]（塔身锁链 444 顶点）、GEOS[15]（塔身锁链 700 顶点）——
+/// 在 5 盏 Omni 光照下全部顶点保持 `light[3] == 1.0`（不再因低光照被 alpha_ref=192/255 裁掉）。
+#[test]
+fn menu_model_lit_transparent_geosets_survive_alpha_test() {
+    let Some(m) = menu_model() else {
+        return;
+    };
+    let mesh = ModelMesh::build_menu(&m);
+    let lights: Vec<EngineLight> = mesh.lights.iter().map(|l| l.light).collect();
+    let selected = select_lights_e0304(&lights, [0.0; 3], 8);
+    assert_eq!(selected.len(), 5);
+    for (gs_idx, want_verts) in [(0usize, 624usize), (9, 444), (15, 700)] {
+        let gs = &m.geosets[gs_idx];
+        assert_eq!(gs.positions.len(), want_verts, "GEOS[{gs_idx}] 顶点数");
+        let mat = &m.materials[gs.material_index() as usize];
+        assert_eq!(mat.layers[0].filter_mode, 1, "GEOS[{gs_idx}] 为 filter=1 透明层");
+        assert_eq!(mat.layers[0].shading_flags & 1, 0, "GEOS[{gs_idx}] 为受光层");
+        let survived = gs
+            .positions
+            .iter()
+            .zip(gs.normals.iter())
+            .filter(|(&p, &n)| {
+                let lv = vertex_light_e0304(p, n, &selected);
+                let frag = compose_fragment_e0304(
+                    lv,
+                    [1.0; 3],
+                    mat.layers[0].alpha_f32,
+                    false,
+                    true,
+                    None,
+                    [1.0; 4],
+                );
+                (lv[3] - 1.0).abs() < 1e-6 && frag[3] > 192.0 / 255.0
+            })
+            .count();
+        assert_eq!(
+            survived, want_verts,
+            "GEOS[{gs_idx}] 全部顶点必须通过 alpha_ref=192/255"
+        );
     }
 }
 

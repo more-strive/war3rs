@@ -55,6 +55,10 @@ pub mod layer_anim;
 // FUN_6f19c520/发射体 6f19b430/锥端点 6f19ae90/环推进 6f19ad00 体级
 // 转录；文件域→对象域映射未证=显式输入承载）。
 pub mod particles;
+// 粒子发射器 2（PRE2 / CParticleEmitter2 / CPlaneParticleEmitter）模拟与 GPU 渲染
+// （E-0322 C1–C5 消费：171B 解码＋8 条 KP2* 轨＋61 词 Storm PRNG＋双段插值＋
+// Billboard/XYQuad/Tail 网格与共享深度缓冲渲染；接入主菜单背景模型）。
+pub mod particle2;
 // 光源节点（LITE）求值带（E-0235 增补 aq..au 消费·w38：daa0 臂世界矩阵
 // +KLAV 可见度+c440 量化；灯值→设备施加站未锚=值轨采样仅暴露）。
 pub mod model_lights;
