@@ -2140,4 +2140,17 @@
 - **登记**：`docs/evidence/e0270.md` 消费注记二、`docs/EVIDENCE.md` E-0270 开发列、`docs/TRACKS.md` TR-GLUE 与台账末节索引菜单行、本节、任务记录。
 - **下一入口**：用户目测终包／上游 `45c1a4df` 遗留 `menu_panel_alpha_fix_e0307` 像素基线对齐／E-0287 消费。
 
+## 第 82 轮（2026-12-02，菜单纯取证窗 M14——E-0315 选项页布局与通用表单控件全链取证：自适应 Text／CheckBox／Slider／PopupMenu+Menu／EditBox／ConfirmDialog；零行为码零 job）
+
+- **任务与开工核**：面向第一站「选项页（`OptionsMenu`）全闭环」一次性铺满其 5 项子系统证据空洞（零 `crates/` 改动、零 REA job、零 War3.exe 启动/attach；避开他窗在途 E-0313/E-0314 占号 **E-0315**）。目标哈希 `War3.exe` `487622df…`、`Game.dll` `e04d1716…`、`OptionsMenu.fdf` `9fbd1b70…` 全部吻合。任务记录 `.zcode/plans/menu-options-widgets-ev-20261202.md`。
+- **探针与双跑验证**：`evidence/parsers/probe_e0315_options_widgets_emu.py`（sha256 `8f793961…`）→ `evidence/summaries/e0315-options-widgets-emu.txt`（sha256 `e938108f…75387`，**64/64 PASS**，双跑同哈希）。Unicorn 对拍按 Windows 进程基线初始化 `MXCSR=0x1F80`/`FPCW=0x027F`，并当场纠出 `FUN_6f0be380` 域 B 偏移为 `+0x1cc`（非 `+0x1d8`）。
+- **核心结论与勘正**：
+  1. **Q1（闭 E-0289 未决④）**：`GameplayPanel`/`VideoPanel`/`SoundPanel` 确系纯显隐容器，首子帧均直锚 `OptionsMenu`；真正断链点为产品未消费 `CTextFrame::sub[6/7]`（`0x6f0a9b80`/`0x6f0a9770`：`< 2.3841858e-7f` 调 `FUN_6f17fb90`/`FUN_6f17fcd0` 自适应测宽/折行测高，空串与零测兜底 `1e-7f`）。
+  2. **Q2（勘正 E-0289 事实⑤）**：`CCheckBox` 域 A `bit0`=启用、`bit5(0x20)`=勾选，`slot66`（`0x6f0ac700`）切换 `CheckBoxCheckHighlight (+0x1e4)` / `CheckBoxDisabledCheckHighlight (+0x1e8)`；`FUN_6f0ac320` 实为 `FireCheckBoxChangeEvent`（发 `0x400c0064` payload `0/1`），非「音频应用」。
+  3. **Q3**：`CSlider`（`+0x1e4` 方向、`+0x1e8` Thumb、`+0x1ec..1f8` min/max/val/step）Thumb 锚公式与鼠标反算 `FUN_6f0ab440`（round-half-away-from-zero 步进量化＋`[min,max]` 钳制＋`0x40100064` f32 通知）7 组向量逐位对拍通过。
+  4. **Q4（勘正 E-0289 事实④⑤）**：`CPopupMenu`（`+0x1e4/1e8/1ec/1f0`）＋`CMenu::Layout`（`H=count*item_h+2*border`，`W=max(min_w, max_item_w+2*border)`，`0x40130064` 选定通知）闭环；正名 `FUN_6f299570` 为显示模式表填充 `ResolutionMenu`（非档案行）、`FUN_6f29be20` 为 `(reswidth,resheight,resbpp,refreshrate)` 模式匹配（非四联音量）；`FUN_6f299430` 填 `ChatSupportMenu`；余 8 下拉框来自 FDF 静态 `MenuItem`。
+  5. **Q5（闭 E-0167/E-0272 未决④）**：`CEditBox` `UpdateTextInset`（`+border+inset_x, -border`）与 `SetMaxChars`/`OnChar`/`KeyDown` 闭环；`COptionsConfirmDialog` 由 `FUN_6f29e790` 建 `0xaa000000` 全屏暗幕＋居中弹窗＋注册 `0x17/0x18`，`Show`→`slot25`→`FUN_6f29f580` 写入 `[+0x194]=15` 并布防 `1.0f` 秒重复计时器，确认（`0x6f2960d0`）提交、取消/归零（`0x6f296100`）回滚。
+- **登记**：`docs/evidence/e0315.md`（契约 C1–C5 定稿）、`docs/EVIDENCE.md`（E-0315 新增＋E-0272/E-0289 增补同步）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗（M15）消费 E-0315 契约 C1–C5＋E-0289 余面，落地选项页（`OptionsMenu`）视觉、控件交互与确认弹窗全闭环。
+
 

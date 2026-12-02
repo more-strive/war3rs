@@ -1,0 +1,78 @@
+# E-0315 选项页布局与通用表单控件全链取证摘要（静态＋Unicorn 真字节对拍）
+## A. 目标身份与静态常数/vtable/apply 表校验
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] OptionsMenu.fdf sha256 | 9fbd1b7013d0d33b22989cdf89034b7361bdae08dcffb584a062cefd9d27fe85
+  [PASS] OptionsMenu.fdf GameplayPanel 零锚零尺寸且首子帧 GameplayOptionsTitle 直锚 OptionsMenu 无显式宽高 | own_anchor=False child_root=True child_wh=False
+  [PASS] OptionsMenu.fdf VideoPanel 零锚零尺寸且首子帧 VideoOptionsTitle 直锚 OptionsMenu 无显式宽高 | own_anchor=False child_root=True child_wh=False
+  [PASS] OptionsMenu.fdf SoundPanel 零锚零尺寸且首子帧 SoundOptionsTitle 直锚 OptionsMenu 无显式宽高 | own_anchor=False child_root=True child_wh=False
+  [PASS] const CTextFrame zero-eps 2.3841858e-7f | va=0x6f95a884 bits=0x34800000 f32=2.384186e-07
+  [PASS] const CTextFrame empty/zero fallback 1e-7f | va=0x6f95b198 bits=0x33d6bf95 f32=1e-07
+  [PASS] const UI domain width 0.8f | va=0x6f97b49c bits=0x3f4ccccd f32=0.8
+  [PASS] const UI domain height 0.6f | va=0x6f97b498 bits=0x3f19999a f32=0.6
+  [PASS] const CSlider round zero 0.0f | va=0x6f950d84 bits=0x00000000 f32=0
+  [PASS] const CSlider round half 0.5f | va=0x6f950d88 bits=0x3f000000 f32=0.5
+  [PASS] const CMenu border multiplier 2.0f | va=0x6f95ad98 bits=0x40000000 f32=2
+  [PASS] const CEditBox IME right gap 0.005f | va=0x6f95be18 bits=0x3ba3d70a f32=0.005
+  [PASS] vtable CLayoutFrame::sub[6] GetWidth | got=0x6f0bce40 exp=0x6f0bce40
+  [PASS] vtable CLayoutFrame::sub[7] GetHeight | got=0x6f0bcdf0 exp=0x6f0bcdf0
+  [PASS] vtable CTextFrame::sub[5] SetScale | got=0x6f0aa030 exp=0x6f0aa030
+  [PASS] vtable CTextFrame::sub[6] GetWidth | got=0x6f0a9b80 exp=0x6f0a9b80
+  [PASS] vtable CTextFrame::sub[7] GetHeight | got=0x6f0a9770 exp=0x6f0a9770
+  [PASS] vtable CCheckBox::slot3 | got=0x6f0ac500 exp=0x6f0ac500
+  [PASS] vtable CCheckBox::slot59 OnClick | got=0x6f0ac4b0 exp=0x6f0ac4b0
+  [PASS] vtable CCheckBox::slot66 UpdateState | got=0x6f0ac700 exp=0x6f0ac700
+  [PASS] vtable CSlider::slot3 | got=0x6f0ab260 exp=0x6f0ab260
+  [PASS] vtable CSlider::slot59 TrackClick | got=0x6f0ab220 exp=0x6f0ab220
+  [PASS] vtable CSlider::slot66 UpdateThumb | got=0x6f0ab550 exp=0x6f0ab550
+  [PASS] vtable CSlider::slot68 CoordToRatio | got=0x6f0ab090 exp=0x6f0ab090
+  [PASS] vtable CSlider::slot69 ThumbOffset | got=0x6f0ab140 exp=0x6f0ab140
+  [PASS] vtable CPopupMenu::slot3 | got=0x6f0b3c40 exp=0x6f0b3c40
+  [PASS] vtable CPopupMenu::slot14 | got=0x6f0b3e60 exp=0x6f0b3e60
+  [PASS] vtable CPopupMenu::slot66 | got=0x6f0b4230 exp=0x6f0b4230
+  [PASS] vtable CEditBox::slot20 OnChar | got=0x6f0af3b0 exp=0x6f0af3b0
+  [PASS] vtable CEditBox::slot21 KeyDown | got=0x6f0af7b0 exp=0x6f0af7b0
+  [PASS] vtable CEditBox::slot66 UpdateVisual | got=0x6f0b0a70 exp=0x6f0b0a70
+  [PASS] vtable COptionsConfirmDialog::slot25 OnShow | got=0x6f297d50 exp=0x6f297d50
+  [PASS] vtable COptionsConfirmDialog::slot26 OnHide | got=0x6f2975b0 exp=0x6f2975b0
+  [PASS] vtable COptionsConfirmDialog::slot57 OnOK | got=0x6f296150 exp=0x6f296150
+  [PASS] vtable COptionsConfirmDialog::slot58 OnCancel | got=0x6f296160 exp=0x6f296160
+  [PASS] apply apply[9] CHECKBOX | got=0x6f093730
+  [PASS] apply apply[10] EDITBOX | got=0x6f0937d0
+  [PASS] apply apply[11] SLIDER | got=0x6f093a60
+  [PASS] apply apply[13] SCROLLBAR | got=0x6f093ca0
+  [PASS] apply apply[21] MENU | got=0x6f0945a0
+  [PASS] apply apply[22] POPUPMENU | got=0x6f0946d0
+  [PASS] COptionsMenu::slot3 case 0x17/0x18 jump targets | 0x17->0x6f296a5c(call 6f2960d0) 0x18->0x6f296a66(call 6f296100)
+
+## B. Q1 真字节执行对拍：CTextFrame::sub[6/7] 自适应文本宽高
+  [PASS] Q1-1a 显式宽高直接返回 scale*w/h 零测量调用 | w=0.25 h=0.03999999910593033 calls=(0,0)
+  [PASS] Q1-1b 无显式宽高且空文本返回兜底 1e-7f (0x33d6bf95) | w=0x33d6bf95 h=0x33d6bf95
+  [PASS] Q1-1c 自适应测宽→传入测高→缓存并清脏→二次命中缓存 | w1=0.1875 h1=0.029999999329447746 h_saw_w=0.1875 calls=(1,1)
+  [PASS] Q1-1d 测量器返回 0.0f 兜底返回 1e-7f (0x33d6bf95) | w=0x33d6bf95 h=0x33d6bf95
+
+## C. Q2 真字节执行对拍：CCheckBox 勾选位/视觉切换/事件派发
+  [PASS] Q2-1 启用未选→点击→置 bit5(0x20) + hi:Show/dhi:Hide + 发 0x400c0064 payload=1 | state=0x21 log=['fire:key=0x40090068:payload=1872044384', 'dhi:Hide', 'hi:Show', 'fire:key=0x400c0064:payload=1']
+  [PASS] Q2-2 启用已选→点击→清 bit5(0x20) + hi:Hide/dhi:Hide + 发 0x400c0064 payload=0 | state=0x1 log=['fire:key=0x40090068:payload=1872044384', 'dhi:Hide', 'hi:Hide', 'fire:key=0x400c0064:payload=0']
+  [PASS] Q2-3 禁用已选→slot66 精确执行 hi:Hide + dhi:Show | log=['hi:Hide', 'dhi:Show']
+  [PASS] Q2-4 禁用未选→slot66 精确执行 hi:Hide + dhi:Hide | log=['hi:Hide', 'dhi:Hide']
+
+## D. Q3 真字节执行对拍：CSlider 拇指偏移 / 坐标反算 / 步进量化 / 通知
+  [PASS] Q3-H-0%-clamp 真字节对拍 | val=0.0(exp=0.0) thumb_off=0.000000(exp=0.000000)
+  [PASS] Q3-H-50%-step1 真字节对拍 | val=50.0(exp=50.0) thumb_off=0.135500(exp=0.135500)
+  [PASS] Q3-H-37.6%-round 真字节对拍 | val=38.0(exp=38.0) thumb_off=0.102980(exp=0.102980)
+  [PASS] Q3-H-100%-clamp 真字节对拍 | val=100.0(exp=100.0) thumb_off=0.271000(exp=0.271000)
+  [PASS] Q3-H-unstepped 真字节对拍 | val=33.29999923706055(exp=33.29999923706055) thumb_off=0.090243(exp=0.090243)
+  [PASS] Q3-H-neg-step5 真字节对拍 | val=-30.0(exp=-30.0) thumb_off=0.054200(exp=0.054200)
+  [PASS] Q3-V-40%-step2 真字节对拍 | val=8.0(exp=8.0) thumb_off=0.073600(exp=0.073600)
+
+## E. Q4 真字节执行对拍：CMenu::Layout 几何 + FUN_6f29be20 显示模式匹配
+  [PASS] Q4-1 CMenu::Layout top-down 总高/总宽与逐项锚点真字节对拍 | H=0.066000(exp=0.066000) W=0.228000(exp=0.228000) y0=-0.009000 y2=-0.041000
+  [PASS] Q4-2 CMenu::Layout min_width(+0x20c) 下界胜出 | W=0.300000
+  [PASS] Q4-3 CMenu::Layout bottom-up 使用槽 6/8 与正向 y 偏移 | slots=(6,8) y2=0.041000(exp=0.041000)
+  [PASS] Q4-4 FUN_6f29be20 按 (reswidth,resheight,resbpp,refreshrate) 命中显示模式索引 1 | log=[('select', 0), ('apply_mode_idx', 1)]
+
+## F. Q5 真字节执行对拍：COptionsConfirmDialog 倒计时装填 + CEditBox 文本内缩
+  [PASS] Q5-1 FUN_6f29f580 写 +0x194=15、更新倒计时文本并布防 1.0s 重复计时器 | countdown=15 log=[('set_num', 15), ('disarm', 268435832), ('arm', 268435832, 1065353216, 0, 268435456, 1)]
+  [PASS] Q5-2 CEditBox::UpdateTextInset 文本容器与 IME 指示锚点精确偏移 | sp0=(268436788, 0, 0, 1013276737, 3155391676) exp_x=0.014000 exp_y=-0.009000
+
+-- SUMMARY PASS=64 FAIL=0
