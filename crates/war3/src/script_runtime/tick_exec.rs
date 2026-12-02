@@ -1374,6 +1374,9 @@ pub struct TickExecCore {
     // ===== E-0318 单位状态与属性 140 native 域（U1–U8；2026-12-02 U2-W） =====
     /// 域聚合根（CUnit 扩展字段面＋型别数据面＋商店/单位池＋事件泵＋边界事件流）。
     pub(crate) unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState,
+    // ===== E-0323 镜头 37 ＋ 战争迷雾/可见性 24 ＝ 61 native 域（C1–C5；2026-12-03 C2-W） =====
+    /// 域聚合根（CCameraWar3＋CCameraSetup＋CFogOfWarMap＋CFogModifier＋场景雾＋战役按钮）。
+    pub(crate) camera_fog: crate::world_runtime::camera_fog::CameraFogState,
 }
 
 impl TickExecCore {
@@ -1474,6 +1477,7 @@ impl TickExecCore {
             fx_env: crate::world_runtime::fx_env::FxEnvState::new(),
             cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState::new(),
             unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState::new(),
+            camera_fog: crate::world_runtime::camera_fog::CameraFogState::new(),
         }
     }
 
@@ -1485,6 +1489,16 @@ impl TickExecCore {
     /// 单位状态与属性域可变视图（E-0318 U1–U8）。
     pub fn unit_attrs_mut(&mut self) -> &mut crate::world_runtime::unit_attrs::UnitAttrState {
         &mut self.unit_attrs
+    }
+
+    /// 镜头与战争迷雾域只读视图（E-0323 C1–C5）。
+    pub fn camera_fog(&self) -> &crate::world_runtime::camera_fog::CameraFogState {
+        &self.camera_fog
+    }
+
+    /// 镜头与战争迷雾域可变视图（E-0323 C1–C5）。
+    pub fn camera_fog_mut(&mut self) -> &mut crate::world_runtime::camera_fog::CameraFogState {
+        &mut self.camera_fog
     }
 
     pub(crate) fn adjust_player_food_used(&mut self, slot: i32, delta: i32) {
@@ -2258,6 +2272,12 @@ impl NativeBridge for TickExecCore {
         // 单位状态与属性 140 native（E-0318 U1–U8；2026-12-02 U2-W；UnitResetCooldown 由 spell_natives 先接管）。
         if let Some(res) =
             crate::script_runtime::unit_attrs_natives::try_call_unit_attrs(self, name, args)
+        {
+            return res;
+        }
+        // 镜头 37 ＋ 战争迷雾/可见性 24 ＝ 61 native（E-0323 C1–C5；2026-12-03 C2-W）。
+        if let Some(res) =
+            crate::script_runtime::camera_fog_natives::try_call_camera_fog(self, name, args)
         {
             return res;
         }

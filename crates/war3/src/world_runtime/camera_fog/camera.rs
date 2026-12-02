@@ -1,0 +1,454 @@
+//! E-0323 C2：`CCameraWar3` 状态机（10 字段钳位/度入弧出/回卷与怪癖/补间门/噪声/Pan/Reset/锁定）。
+
+/// 原版板载浮点常量（E-0323 静态摘要 Q2）。
+pub const PI_F32: f32 = core::f32::consts::PI;
+pub const TWO_PI_F32: f32 = core::f32::consts::TAU;
+pub const DUR_EPS: f32 = 0.001_f32;
+pub const SMOOTH_MAX: f32 = 10.0_f32;
+pub const PAN_SPEED: f32 = 3000.0_f32;
+pub const SOURCE_NOISE_EPS: f32 = 2.384_185_8e-7_f32; // 0x6f95a884
+pub const TARGET_NOISE_EPS: f32 = 2.0e-7_f32; // 0x6fb59468
+
+/// `ResetToGameCamera` 6 档缩放距离与仰角表（度；E-0323 ②）。
+pub const RESET_ZOOM_DISTANCES: [f32; 6] = [1650.0, 1600.0, 1500.0, 1400.0, 1275.0, 1200.0];
+pub const RESET_ZOOM_AOA_DEG: [f32; 6] = [304.0, 311.0, 318.0, 325.0, 332.0, 335.0];
+pub const RESET_ROTATION_PRESETS_DEG: [f32; 3] = [90.0, 20.0, 160.0];
+
+/// `FUN_6f045760`：严格回卷到 `[0, 2π)`（真字节 A3.3 / A3.4）。
+pub fn wrap_angle_0_2pi(mut x: f32) -> f32 {
+    if !x.is_finite() {
+        return 0.0;
+    }
+    x %= TWO_PI_F32;
+    if x < 0.0 {
+        x += TWO_PI_F32;
+    }
+    if x >= TWO_PI_F32 {
+        x -= TWO_PI_F32;
+    }
+    x
+}
+
+/// `FUN_6f3426a0` 原版怪癖（K-3 / A3.1–A3.2）：
+/// `comiss x, -2π; jb wrap; comiss x, +2π; jb wrap; ret x` ——
+/// `x < -2π` 会回卷（加 `2π` 倍数），但 `x >= +2π` 原样返回不回卷。
+pub fn wrap_angle_6f3426a0_quirk(x: f32) -> f32 {
+    if x >= TWO_PI_F32 {
+        return x;
+    }
+    if x < -TWO_PI_F32 {
+        let mut v = x;
+        while v < -TWO_PI_F32 {
+            v += TWO_PI_F32;
+        }
+        return v;
+    }
+    x
+}
+
+/// `FUN_6f11fe70(cur, tgt)`：`[-π, π]` 最短弧角差（A3.5 / A3.6）。
+pub fn shortest_arc_diff(cur: f32, tgt: f32) -> f32 {
+    let mut d = wrap_angle_0_2pi(tgt) - wrap_angle_0_2pi(cur);
+    if d > PI_F32 {
+        d -= TWO_PI_F32;
+    } else if d < -PI_F32 {
+        d += TWO_PI_F32;
+    }
+    d
+}
+
+/// 10 字段是否为角度字段（`2 AOA`, `3 FOV`, `4 ROLL`, `5 ROTATION`, `9 LISTENER_AOA`）。
+pub const fn is_angle_field(field: u32) -> bool {
+    matches!(field, 2 | 3 | 4 | 5 | 9)
+}
+
+/// 10 字段钳位界（`FUN_6f3428e0`；角度字段以弧度计）。
+pub fn clamp_camera_field(field: u32, val: f32) -> f32 {
+    match field {
+        0 | 1 | 8 => val.clamp(100.0, 10000.0),
+        3 => val.clamp(20.0 * PI_F32 / 180.0, 120.0 * PI_F32 / 180.0),
+        6 => val.clamp(-4096.0, 4096.0),
+        7 => val.clamp(0.0, 100.0),
+        9 => val.clamp(0.0, PI_F32 * 0.5),
+        2 | 4 | 5 => val, // [-inf, +inf]
+        _ => val,
+    }
+}
+
+/// 噪声通道状态（Source `+0x31c..+0x400` / Target `+0x1e4..+0x2c8`）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CameraNoiseState {
+    pub enabled: bool,
+    pub vert_only: bool,
+    /// `mag × (-1, +0.25, -0.25, +1)`（对应 `+0x3c4/+0x3c8/+0x3d4/+0x3d8` 或 `+0x28c/+0x290/+0x29c/+0x2a0`）。
+    pub mag_scaled: [f32; 4],
+    /// `vel × (0.8, 1.0, 0.01, 0.01)`（对应 `+0x3f4/+0x3f8/+0x3fc/+0x400` 或 `+0x2bc/+0x2c0/+0x2c4/+0x2c8`）。
+    pub vel_scaled: [f32; 4],
+}
+
+/// 字段补间记录（`FUN_6f341600(field, dur, rate)`，A4.4–A4.6 / A4.9）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraFieldTween {
+    pub field: u32,
+    pub duration: f32,
+    pub rate: f32,
+}
+
+/// Pan 调用记录（A5.6 / Pan 族）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraPanEvent {
+    pub timed: bool,
+    pub x: f32,
+    pub y: f32,
+    pub duration: f32,
+    pub z_offset: Option<f32>,
+}
+
+/// 旋转模式参数（`SetCameraRotateMode`，mode = 2）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraRotateModeState {
+    pub center_x: f32,
+    pub center_y: f32,
+    pub sweep_rad: f32,
+    pub duration: f32,
+}
+
+/// `CCameraWar3` 状态机（`CGameUI+0x254`）。
+#[derive(Debug, Clone)]
+pub struct CameraState {
+    /// 10 字段值（0..9；角字段存弧度）。
+    pub fields: [f32; 10],
+    /// `+0x20` 缩放档（0..5）、`+0x24` 旋转预设档（0..2）。
+    pub zoom_step: u32,
+    pub rotation_preset: u32,
+    /// `+0x38` 镜头模式（0=正常, 1=电影镜头, 2=旋转模式）。
+    pub mode: u32,
+    /// `+0x44` 锁定目标单位、`+0x48` 朝向跟随位、`+0x4c` 控制器标志、`+0x50..+0x58` 偏移。
+    pub locked_unit: i32,
+    pub orient_follow: bool,
+    pub controller_active: bool,
+    pub controller_offset: [f32; 3],
+    /// `+0x5c` 电影镜头模型名。
+    pub cinematic_model: Option<String>,
+    /// `+0x1a4` 目标点坐标（`target Vec3`）与 `+0x1cc` pan-with-z 激活标志。
+    pub target_pos: [f32; 3],
+    pub pan_with_z_active: bool,
+    /// `+0x1e4` / `+0x31c` 噪声状态。
+    pub target_noise: CameraNoiseState,
+    pub source_noise: CameraNoiseState,
+    /// `+0x5bc` 平滑因子（钳 `[0.0, 10.0]`）。
+    pub smoothing_factor: f32,
+    /// 旋转模式参数。
+    pub rotate_mode: Option<CameraRotateModeState>,
+    /// 可选显式场景变换槽 7（Eye）与槽 8（Target）覆写（A6.3 对拍口）。
+    pub eye_slot7_override: Option<[f32; 3]>,
+    pub target_slot8_override: Option<[f32; 3]>,
+    /// 诊断/对拍日志：取消的字段槽、激活补间、pan 取消次数、pan 事件与 `SetCameraField` 实参记录。
+    pub canceled_fields: Vec<u32>,
+    pub active_tweens: Vec<CameraFieldTween>,
+    pub pan_cancel_count: u32,
+    pub pan_events: Vec<CameraPanEvent>,
+    /// 记录 `set_field` 收到过的原始调用 `(field, raw_value, duration, is_deg)`（供 A5.4/A5.5 对拍）。
+    pub set_field_log: Vec<(u32, f32, f32, bool)>,
+}
+
+impl Default for CameraState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CameraState {
+    pub fn new() -> Self {
+        let mut s = Self {
+            fields: [0.0; 10],
+            zoom_step: 0,
+            rotation_preset: 0,
+            mode: 0,
+            locked_unit: 0,
+            orient_follow: false,
+            controller_active: false,
+            controller_offset: [0.0; 3],
+            cinematic_model: None,
+            target_pos: [0.0; 3],
+            pan_with_z_active: false,
+            target_noise: CameraNoiseState::default(),
+            source_noise: CameraNoiseState::default(),
+            smoothing_factor: 0.0,
+            rotate_mode: None,
+            eye_slot7_override: None,
+            target_slot8_override: None,
+            canceled_fields: Vec::new(),
+            active_tweens: Vec::new(),
+            pan_cancel_count: 0,
+            pan_events: Vec::new(),
+            set_field_log: Vec::new(),
+        };
+        s.apply_default_fields();
+        s
+    }
+
+    fn apply_default_fields(&mut self) {
+        self.fields[0] = RESET_ZOOM_DISTANCES[0]; // 1650.0
+        self.fields[1] = 5000.0;
+        self.fields[2] = wrap_angle_0_2pi(RESET_ZOOM_AOA_DEG[0] * PI_F32 / 180.0); // 304 deg
+        self.fields[3] = 70.0 * PI_F32 / 180.0; // 70 deg
+        self.fields[4] = 0.0;
+        self.fields[5] = wrap_angle_0_2pi(RESET_ROTATION_PRESETS_DEG[0] * PI_F32 / 180.0); // 90 deg
+        self.fields[6] = 0.0;
+        self.fields[7] = 100.0;
+        self.fields[8] = 1650.0;
+        self.fields[9] = 0.0;
+    }
+
+    /// `GetCameraField`（`0x6f1e19f0`→`FUN_6f343000`，A4.1–A4.3 / A4.10）：
+    /// `field > 9` 返回 `0.0f`；角度字段经 `FUN_6f045760` 返 `[0, 2π)` 弧度（度入弧出不对称）。
+    pub fn get_field(&self, field: u32) -> f32 {
+        if field > 9 {
+            return 0.0;
+        }
+        let v = self.fields[field as usize];
+        if is_angle_field(field) {
+            wrap_angle_0_2pi(v)
+        } else {
+            v
+        }
+    }
+
+    /// `SetCameraField`（`0x6f1f4170`→`FUN_6f345760(field, val, dur, is_deg=1)`，A4.1–A4.7）：
+    /// - `|dur| < 0.001f` → 立即钳位写入并取消补间（`canceled_fields.push(field)`）；
+    /// - `|dur| >= 0.001f`（含 `dur < 0`）→ 插值分支，角字段经最短弧差 `/ dur` 得角速率。
+    pub fn set_field(&mut self, field: u32, raw_val: f32, dur: f32, is_deg: bool) {
+        if field > 9 {
+            return;
+        }
+        self.set_field_log.push((field, raw_val, dur, is_deg));
+        let target = if is_deg && is_angle_field(field) {
+            (raw_val * PI_F32) / 180.0
+        } else {
+            raw_val
+        };
+        let clamped = clamp_camera_field(field, target);
+        if dur.abs() < DUR_EPS {
+            self.canceled_fields.push(field);
+            self.fields[field as usize] = if is_angle_field(field) {
+                wrap_angle_0_2pi(clamped)
+            } else {
+                clamped
+            };
+        } else {
+            let cur = self.get_field(field);
+            let delta = if matches!(field, 2 | 3 | 4 | 5) {
+                shortest_arc_diff(cur, clamped)
+            } else {
+                clamped - cur
+            };
+            let rate = delta / dur;
+            self.active_tweens.push(CameraFieldTween {
+                field,
+                duration: dur,
+                rate,
+            });
+        }
+    }
+
+    /// `AdjustCameraField`（`0x6f1da6c0`→`FUN_6f340fe0(field, offset, dur, is_deg=1)`，A4.8–A4.9）。
+    pub fn adjust_field(&mut self, field: u32, raw_offset: f32, dur: f32, is_deg: bool) {
+        if field > 9 {
+            return;
+        }
+        let delta = if is_deg && is_angle_field(field) {
+            (raw_offset * PI_F32) / 180.0
+        } else {
+            raw_offset
+        };
+        if dur.abs() < DUR_EPS {
+            self.canceled_fields.push(field);
+            let next = clamp_camera_field(field, self.fields[field as usize] + delta);
+            self.fields[field as usize] = if is_angle_field(field) {
+                wrap_angle_0_2pi(next)
+            } else {
+                next
+            };
+        } else {
+            let rate = delta / dur;
+            self.active_tweens.push(CameraFieldTween {
+                field,
+                duration: dur,
+                rate,
+            });
+        }
+    }
+
+    /// `CameraSetSmoothingFactor`（`0x6f1daa60`，A1.1–A1.4）：钳位 `[0.0, 10.0]`。
+    pub fn set_smoothing_factor(&mut self, factor: f32) {
+        self.smoothing_factor = factor.clamp(0.0, SMOOTH_MAX);
+    }
+
+    /// `CameraSetSourceNoise{,Ex}`（A2.1–A2.3）：`|mag| < 2.384e-7 || |vel| < 2.384e-7` 关闭。
+    pub fn set_source_noise(&mut self, mag: f32, vel: f32, vert_only: bool) {
+        if mag.abs() < SOURCE_NOISE_EPS || vel.abs() < SOURCE_NOISE_EPS {
+            self.source_noise.enabled = false;
+            return;
+        }
+        self.source_noise = CameraNoiseState {
+            enabled: true,
+            vert_only,
+            mag_scaled: [-mag, mag * 0.25, -mag * 0.25, mag],
+            vel_scaled: [vel * 0.8, vel, vel * 0.01, vel * 0.01],
+        };
+    }
+
+    /// `CameraSetTargetNoise{,Ex}`（A2.4–A2.6）：`|mag| < 2.0e-7 || |vel| < 2.0e-7` 关闭。
+    pub fn set_target_noise(&mut self, mag: f32, vel: f32, vert_only: bool) {
+        if mag.abs() < TARGET_NOISE_EPS || vel.abs() < TARGET_NOISE_EPS {
+            self.target_noise.enabled = false;
+            return;
+        }
+        self.target_noise = CameraNoiseState {
+            enabled: true,
+            vert_only,
+            mag_scaled: [-mag, mag * 0.25, -mag * 0.25, mag],
+            vel_scaled: [vel * 0.8, vel, vel * 0.01, vel * 0.01],
+        };
+    }
+
+    /// `FUN_6f345e70(0)`：显式清除控制器锁定（A6.5；Reset/Pan 内部路径）。
+    pub fn clear_controller(&mut self) {
+        self.locked_unit = 0;
+        self.orient_follow = false;
+        self.controller_active = false;
+    }
+
+    /// `SetCameraTargetController` / `SetCameraOrientController`（已通过非空单位门后调用；A6.4）。
+    pub fn set_controller(&mut self, unit: i32, x_off: f32, y_off: f32, inherit_orient: bool) {
+        self.locked_unit = unit;
+        self.orient_follow = inherit_orient;
+        self.controller_active = true;
+        self.controller_offset = [x_off, y_off, 0.0];
+    }
+
+    /// `PanCameraTo{,WithZ}`（`FUN_6f344420`，定速 3000 u/s）。
+    pub fn pan_to(&mut self, x: f32, y: f32, z_offset: Option<f32>) {
+        self.clear_controller();
+        self.mode = 0;
+        let dx = x - self.target_pos[0];
+        let dy = y - self.target_pos[1];
+        let dist = (dx * dx + dy * dy).sqrt();
+        let dur = if dist < DUR_EPS {
+            0.0
+        } else {
+            dist / PAN_SPEED
+        };
+        self.target_pos[0] = x;
+        self.target_pos[1] = y;
+        if let Some(z) = z_offset {
+            self.target_pos[2] = z;
+            self.pan_with_z_active = true;
+        }
+        self.pan_events.push(CameraPanEvent {
+            timed: false,
+            x,
+            y,
+            duration: dur,
+            z_offset,
+        });
+    }
+
+    /// `PanCameraToTimed{,WithZ}`（`FUN_6f344750`）。
+    pub fn pan_to_timed(&mut self, x: f32, y: f32, dur: f32, z_offset: Option<f32>) {
+        self.clear_controller();
+        self.mode = 0;
+        self.target_pos[0] = x;
+        self.target_pos[1] = y;
+        if let Some(z) = z_offset {
+            self.target_pos[2] = z;
+            self.pan_with_z_active = true;
+        }
+        self.pan_events.push(CameraPanEvent {
+            timed: true,
+            x,
+            y,
+            duration: dur,
+            z_offset,
+        });
+    }
+
+    /// `StopCamera`（`0x6f1f81d0`→`FUN_6f346a60(1)`，A6.1）：取消 pan ＋ 全部 10 字段补间（0..9）。
+    pub fn stop_camera(&mut self) {
+        self.pan_cancel_count += 1;
+        // 按原版顺序取消全部 10 槽 [1, 7, 3, 4, 5, 2, 0, 6, 8, 9]
+        for f in [1_u32, 7, 3, 4, 5, 2, 0, 6, 8, 9] {
+            self.canceled_fields.push(f);
+        }
+        self.active_tweens.clear();
+    }
+
+    /// `ResetToGameCamera(dur)`（`0x6f1f3110`→`FUN_6f344ca0`→`FUN_6f341350`，A6.2）。
+    pub fn reset_to_game_camera(&mut self, dur: f32) {
+        self.stop_camera();
+        self.clear_controller();
+        self.source_noise.enabled = false;
+        self.target_noise.enabled = false;
+        self.cinematic_model = None;
+        self.rotate_mode = None;
+        self.mode = 0;
+        self.zoom_step = 0;
+        self.rotation_preset = 0;
+        self.pan_with_z_active = false;
+        let defaults = [
+            (0_u32, RESET_ZOOM_DISTANCES[0], false),
+            (1, 5000.0, false),
+            (2, RESET_ZOOM_AOA_DEG[0], true),
+            (3, 70.0, true),
+            (4, 0.0, true),
+            (5, RESET_ROTATION_PRESETS_DEG[0], true),
+            (6, 0.0, false),
+            (8, RESET_ZOOM_DISTANCES[0], false),
+            (9, 0.0, true),
+        ];
+        for (f, v, is_deg) in defaults {
+            self.set_field(f, v, dur, is_deg);
+        }
+    }
+
+    /// `SetCinematicCamera(model)`（mode = 1，未决②）。
+    pub fn set_cinematic_camera(&mut self, model: String) {
+        self.mode = 1;
+        self.cinematic_model = Some(model);
+    }
+
+    /// `SetCameraRotateMode(x, y, rad_to_sweep, dur)`（mode = 2）。
+    pub fn set_rotate_mode(&mut self, x: f32, y: f32, sweep_rad: f32, dur: f32) {
+        self.clear_controller();
+        self.mode = 2;
+        self.rotate_mode = Some(CameraRotateModeState {
+            center_x: x,
+            center_y: y,
+            sweep_rad,
+            duration: dur,
+        });
+    }
+
+    /// `GetCameraTargetPosition{X,Y,Z}`（slot 8 覆写优先，否则 `target_pos`；A6.3）。
+    pub fn target_position(&self) -> [f32; 3] {
+        self.target_slot8_override.unwrap_or(self.target_pos)
+    }
+
+    /// `GetCameraEyePosition{X,Y,Z}`（slot 7 覆写优先，否则由球坐标导出；A6.3 / C1）。
+    pub fn eye_position(&self) -> [f32; 3] {
+        if let Some(eye) = self.eye_slot7_override {
+            return eye;
+        }
+        let tgt = self.target_position();
+        let dist = self.fields[0];
+        let aoa = self.fields[2];
+        let rot = self.fields[5];
+        let zoff = self.fields[6];
+        let horiz = dist * aoa.cos();
+        let ex = tgt[0] - horiz * rot.cos();
+        let ey = tgt[1] - horiz * rot.sin();
+        let ez = tgt[2] + zoff - dist * aoa.sin();
+        [ex, ey, ez]
+    }
+}

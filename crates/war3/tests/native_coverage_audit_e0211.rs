@@ -563,8 +563,8 @@ fn fx_env_family_armed_61() {
     );
     assert_eq!(
         count_fam("战争迷雾/可见性"),
-        (29, 5),
-        "战争迷雾/可见性 5/29（含 SetTextTagVisibility）"
+        (29, 29),
+        "战争迷雾/可见性 29/29 全清零（原 E-0313 SetTextTagVisibility + E-0323 24 名）"
     );
 }
 
@@ -654,6 +654,45 @@ fn unit_attrs_e0318_family_armed_163_of_163() {
         }
     }
     assert_eq!(total, 163, "单位族总数应为 163");
-    assert_eq!(ok_count, 161, "单位族 163 名中 161 名空参 ArmedOk + 2 名具名 ArmedReject");
+    assert_eq!(
+        ok_count, 161,
+        "单位族 163 名中 161 名空参 ArmedOk + 2 名具名 ArmedReject"
+    );
     assert_eq!(rejects, BTreeSet::from(["IsUnitIdType", "SetUnitOwner"]));
+}
+
+/// E-0323 镜头（46/46）与战争迷雾/可见性（29/29）两族全量清零锁
+/// （2026-12-03 C2-W 写码窗，battle R66；契约 C1–C5，行为验收=`battle_camera_fog_e0323`）。
+#[test]
+fn camera_fog_e0323_families_armed_46_and_29() {
+    let all = classified();
+    for (fam, expected_total) in [("镜头", 46_usize), ("战争迷雾/可见性", 29_usize)] {
+        let mut total = 0usize;
+        let mut ok_count = 0usize;
+        for (name, (f, cls, why)) in all {
+            if *f == fam {
+                total += 1;
+                assert!(
+                    matches!(cls, Class::ArmedOk),
+                    "E-0323 {fam} 族 {name} 应为 ArmedOk，实际 {cls:?} ({why:?})"
+                );
+                ok_count += 1;
+            }
+        }
+        assert_eq!(
+            (total, ok_count),
+            (expected_total, expected_total),
+            "E-0323 {fam} 族应为 {expected_total}/{expected_total} 全清零"
+        );
+    }
+    for spec in war3::world_runtime::camera_fog::CAMERA_FOG_NATIVES {
+        let (_, cls, why) = all
+            .get(spec.name)
+            .unwrap_or_else(|| panic!("E-0323 {} 应在台账中", spec.name));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0323 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
+            spec.name
+        );
+    }
 }

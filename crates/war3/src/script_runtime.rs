@@ -45,6 +45,8 @@ pub mod boot;
 /// 游戏缓存／同步存储／哈希表＋存档句柄序列化 122 个已证 native 分发桥（E-0319 H1–H6 消费；
 /// `SaveGameCache`／`ReloadGameCachesFromDisk` 显式拒——存档交界体未取证）。
 pub mod cache_hashtable_natives;
+/// 镜头（37）＋战争迷雾/可见性（24）＝61 名已证 native 分发桥（E-0323 C1–C5 消费；2026-12-03 C2-W）。
+pub mod camera_fog_natives;
 pub mod unit_attrs_natives;
 /// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 归
 /// `cache_hashtable_natives`〔E-0319〕）。

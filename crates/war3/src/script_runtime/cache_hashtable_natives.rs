@@ -223,6 +223,12 @@ impl HandleLiveness for CoreLiveness<'_> {
             || core.terrain_widget.widgets.contains_key(&handle)
             // hashtable（本域）。
             || core.cache_hashtable().hashtables.contains_key(&handle)
+            // E-0323 镜头预设 (+cst) 与迷雾修饰器 (+fgm)（Save/LoadCameraSetupHandle & Save/LoadFogModifierHandle，tag=1）。
+            || core.camera_fog().camera_setup(handle).is_some()
+            || core
+                .camera_fog()
+                .fog_modifier(handle)
+                .is_some_and(|m| !m.destroy_requested)
     }
 }
 
