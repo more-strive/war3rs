@@ -1,0 +1,152 @@
+E-0323 静态取证摘要（镜头 Camera 37 ＋ 战争迷雾/可见性 Fog/Visibility 24 ＝ 61 native）
+==============================================================================
+[Identity]
+  Game.dll      : testdata\WarcraftIIIFrozenThrone\Game.dll
+  Game.dll size : 13187048
+  Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 matches 1.27.0.52240 baseline
+  common.j src  : War3Patch.mpq (166690 B, sha256=9cb04da1c75dd300, 1162 natives)
+  native_table  : 1291 rows
+
+[Q1] 机械名表对齐（native_table.rs × family() × common.j）
+  [PASS] CAM family total == 46 — got=46
+  [PASS] FOG family total == 29 — got=29
+  [PASS] CAM_37 + CAM_ARMED_9 == CAM family (46)
+  [PASS] FOG_24 + FOG_ARMED_5 == FOG family (29)
+  [PASS] CAM_37 disjoint FOG_24
+  [PASS] CAM_37 all in common.j
+  [PASS] FOG_24 all in common.j
+
+  --- CAM 37 有序名表与入口指纹 ---
+   1. AdjustCameraField                    0x6f1da6c0 (Hcamerafield;RR)V        20ins/ 62B sha1=d2354dff53a8 -> [0x6f34f3a0,0x6f34da20,0x6f340fe0]
+   2. CameraSetSmoothingFactor             0x6f1daa60 (R)V                      15ins/ 42B sha1=4cca6d68fd5f -> [0x6f34f3a0,0x6f34da20,0x6f3462a0]
+   3. CameraSetSourceNoise                 0x6f1daa90 (RR)V                     45ins/145B sha1=7a2a6052c335 -> [0x6f34f3a0,0x6f34da20,0x6f3462e0,0x6f347310]
+   4. CameraSetSourceNoiseEx               0x6f1dab30 (RRB)V                    45ins/147B sha1=466a801f74c6 -> [0x6f34f3a0,0x6f34da20,0x6f3462e0,0x6f347310]
+   5. CameraSetTargetNoise                 0x6f1dabd0 (RR)V                     56ins/161B sha1=38e6630e6233 -> [0x6f34f3a0,0x6f34da20,0x6f0528b0,0x6f0528b0]
+   6. CameraSetTargetNoiseEx               0x6f1dac80 (RRB)V                    56ins/162B sha1=9d17c28cfcd0 -> [0x6f34f3a0,0x6f34da20,0x6f0528b0,0x6f0528b0]
+   7. CameraSetupApply                     0x6f1dad30 (Hcamerasetup;BB)V        16ins/ 44B sha1=16bc12ab1fa1 -> [0x6f1ced50,0x6f209f40]
+   8. CameraSetupApplyForceDuration        0x6f1dad60 (Hcamerasetup;BR)V        16ins/ 41B sha1=bbc7a48024c8 -> [0x6f1ced50,0x6f209f40]
+   9. CameraSetupApplyForceDurationWithZ   0x6f1dad90 (Hcamerasetup;RR)V        16ins/ 38B sha1=c6ca93a1b77b -> [0x6f1ced50,0x6f209f40]
+  10. CameraSetupApplyWithZ                0x6f1dadc0 (Hcamerasetup;R)V         16ins/ 40B sha1=93db86c6e692 -> [0x6f1ced50,0x6f209f40]
+  11. CameraSetupGetDestPositionLoc        0x6f1dadf0 (Hcamerasetup;)Hlocation;  26ins/ 71B sha1=884746694ea3 -> [0x6f1ced50,0x6f1f0c10]
+  12. CameraSetupGetDestPositionX          0x6f1dae40 (Hcamerasetup;)R          15ins/ 33B sha1=e930c266c334 -> [0x6f1ced50]
+  13. CameraSetupGetDestPositionY          0x6f1dae70 (Hcamerasetup;)R          11ins/ 25B sha1=5e54ed932801 -> [0x6f1ced50]
+  14. CameraSetupGetField                  0x6f1dae90 (Hcamerasetup;Hcamerafield;)R  23ins/ 56B sha1=0ae680e238dc -> [0x6f1ced50,0x6f2144e0]
+  15. CameraSetupSetDestPosition           0x6f1daed0 (Hcamerasetup;RRR)V       24ins/ 78B sha1=07cc9be33e4c -> [0x6f1ced50,0x6f03afb0]
+  16. CameraSetupSetField                  0x6f1daf20 (Hcamerasetup;Hcamerafield;RR)V  13ins/ 33B sha1=7f4dbf95ad1a -> [0x6f1ced50,0x6f229bb0]
+  17. CreateCameraSetup                    0x6f1dd9c0 ()Hcamerasetup;           78ins/229B sha1=075de22ccf4e -> [0x6f214bb0,0x6f0219f0,0x6f214bb0,0x6f038b20]
+  18. GetCameraEyePositionLoc              0x6f1e18e0 ()Hlocation;              25ins/ 74B sha1=c9d28dfe6b5f -> [0x6f34f3a0,0x6f34da20,0x6f343150,0x6f1f0c10]
+  19. GetCameraEyePositionX                0x6f1e1930 ()R                       18ins/ 51B sha1=ebb80f59f4f7 -> [0x6f34f3a0,0x6f34da20,0x6f343150]
+  20. GetCameraEyePositionY                0x6f1e1970 ()R                       18ins/ 51B sha1=d84b3583464d -> [0x6f34f3a0,0x6f34da20,0x6f343150]
+  21. GetCameraEyePositionZ                0x6f1e19b0 ()R                       18ins/ 51B sha1=58df49aa7fc4 -> [0x6f34f3a0,0x6f34da20,0x6f343150]
+  22. GetCameraField                       0x6f1e19f0 (Hcamerafield;)R          16ins/ 41B sha1=7d4de6316a34 -> [0x6f34f3a0,0x6f34da20,0x6f343000]
+  23. GetCameraTargetPositionLoc           0x6f1e1a90 ()Hlocation;              25ins/ 74B sha1=62ceb2f7ccc6 -> [0x6f34f3a0,0x6f34da20,0x6f3431c0,0x6f1f0c10]
+  24. GetCameraTargetPositionX             0x6f1e1ae0 ()R                       18ins/ 51B sha1=4f06f3e379fd -> [0x6f34f3a0,0x6f34da20,0x6f3431c0]
+  25. GetCameraTargetPositionY             0x6f1e1b20 ()R                       18ins/ 51B sha1=07d22480ddf9 -> [0x6f34f3a0,0x6f34da20,0x6f3431c0]
+  26. GetCameraTargetPositionZ             0x6f1e1b60 ()R                       18ins/ 51B sha1=a9c8f690dda5 -> [0x6f34f3a0,0x6f34da20,0x6f3431c0]
+  27. PanCameraTo                          0x6f1f1950 (RR)V                     20ins/ 67B sha1=6e6e2b21fcd4 -> [0x6f34f3a0,0x6f34da20,0x6f344420]
+  28. PanCameraToTimed                     0x6f1f19a0 (RRR)V                    24ins/ 82B sha1=b0b825a31f2e -> [0x6f34f3a0,0x6f34da20,0x6f344750]
+  29. PanCameraToTimedWithZ                0x6f1f1a00 (RRRR)V                   26ins/ 87B sha1=0fd1f4c797c4 -> [0x6f34f3a0,0x6f34da20,0x6f344750]
+  30. PanCameraToWithZ                     0x6f1f1a60 (RRR)V                    23ins/ 74B sha1=e6b97d64bd14 -> [0x6f34f3a0,0x6f34da20,0x6f344420]
+  31. ResetToGameCamera                    0x6f1f3110 (R)V                      15ins/ 42B sha1=c2b102e68205 -> [0x6f34f3a0,0x6f34da20,0x6f344ca0]
+  32. SetCameraField                       0x6f1f4170 (Hcamerafield;RR)V        20ins/ 62B sha1=ccebf53ee2b1 -> [0x6f34f3a0,0x6f34da20,0x6f345760]
+  33. SetCameraOrientController            0x6f1f41b0 (Hunit;RR)V               29ins/ 80B sha1=c624cf543389 -> [0x6f34f3a0,0x6f34da20,0x6f1d1550,0x6f345e70]
+  34. SetCameraRotateMode                  0x6f1f4290 (RRRR)V                   27ins/ 81B sha1=deba4e012d4b -> [0x6f34f3a0,0x6f34da20,0x6f345c80]
+  35. SetCameraTargetController            0x6f1f42f0 (Hunit;RRB)V              29ins/ 81B sha1=503f263f6f41 -> [0x6f34f3a0,0x6f34da20,0x6f1d1550,0x6f345e70]
+  36. SetCinematicCamera                   0x6f1f4820 (S)V                      19ins/ 50B sha1=f6d6ec607482 -> [0x6f34f3a0,0x6f34da20,0x6f0516f0,0x6f345f40]
+  37. StopCamera                           0x6f1f81d0 ()V                        9ins/ 27B sha1=866c5d4325f8 -> [0x6f34f3a0,0x6f34da20,0x6f346a60]
+
+  --- FOG 24 有序名表与入口指纹 ---
+   1. CreateFogModifierRadius              0x6f1ddcf0 (Hplayer;Hfogstate;RRRBB)Hfogmodifier;  79ins/221B sha1=3ef86517d844 -> [0x6f1d03d0,0x6f1dc1a0,0x6f1c3200,0x6f2651d0]
+   2. CreateFogModifierRadiusLoc           0x6f1dddd0 (Hplayer;Hfogstate;Hlocation;RBB)Hfogmodifier;  79ins/211B sha1=1a5fe1048aa4 -> [0x6f1d03d0,0x6f1d0010,0x6f1dc1a0,0x6f1c3200]
+   3. CreateFogModifierRect                0x6f1ddeb0 (Hplayer;Hfogstate;Hrect;BB)Hfogmodifier;  84ins/234B sha1=85ef0c374560 -> [0x6f1d03d0,0x6f1d0790,0x6f1dc1a0,0x6f1c3200]
+   4. DestroyFogModifier                   0x6f1df600 (Hfogmodifier;)V                12ins/ 25B sha1=99bc33af29ef -> [0x6f1cf610]
+   5. EnableWorldFogBoundary               0x6f1e00a0 (B)V                             5ins/ 12B sha1=24566548bd7d -> [0x6f76db10]
+   6. FogEnable                            0x6f1e0b70 (B)V                             8ins/ 22B sha1=b1e0bc7b5654 -> [0x6f231d00]
+   7. FogMaskEnable                        0x6f1e0ba0 (B)V                             9ins/ 24B sha1=c8bdbd5a5f7a -> [0x6f231d90]
+   8. FogModifierStart                     0x6f1e0bc0 (Hfogmodifier;)V                 9ins/ 21B sha1=8a5b4b3cc26d -> [0x6f1cf610]
+   9. FogModifierStop                      0x6f1e0be0 (Hfogmodifier;)V                 9ins/ 21B sha1=fcb0ffd6316a -> [0x6f1cf610]
+  10. GetCustomCampaignButtonVisible       0x6f1e1ea0 (I)B                            12ins/ 26B sha1=70e92b224ced -> [0x6f1fb9a0,0x6f214490]
+  11. IsFoggedToPlayer                     0x6f1e7a10 (RRHplayer;)B                   32ins/ 79B sha1=91f4194f0f1e -> [0x6f1d03d0,0x6f1e7980]
+  12. IsLocationFoggedToPlayer             0x6f1e7d20 (Hlocation;Hplayer;)B           25ins/ 59B sha1=a0dc65d32890 -> [0x6f1d0010,0x6f1e7a10]
+  13. IsLocationVisibleToPlayer            0x6f1e7de0 (Hlocation;Hplayer;)B           25ins/ 59B sha1=cbe4bd8f872b -> [0x6f1d0010,0x6f1e8f50]
+  14. IsUnitFogged                         0x6f1e8640 (Hunit;Hplayer;)B               52ins/123B sha1=98952be7eca1 -> [0x6f1d1550,0x6f1d03d0,0x6f03b720,0x6f1e7980]
+  15. IsUnitVisible                        0x6f1e8e80 (Hunit;Hplayer;)B               26ins/ 57B sha1=6ea690efb71e -> [0x6f1d1550,0x6f1d03d0]
+  16. IsVisibleToPlayer                    0x6f1e8f50 (RRHplayer;)B                   32ins/ 79B sha1=fb46b0762413 -> [0x6f1d03d0,0x6f1e8ec0]
+  17. ResetTerrainFog                      0x6f1f30f0 ()V                              8ins/ 26B sha1=763ffcf7def4 -> [0x6f34f3a0,0x6f36c390]
+  18. SetCustomCampaignButtonVisible       0x6f1f4920 (IB)V                           11ins/ 27B sha1=17ed957dfa5e -> [0x6f1fb9a0,0x6f229b60]
+  19. SetFogStateRadius                    0x6f1f54d0 (Hplayer;Hfogstate;RRRB)V       35ins/ 93B sha1=aeb06c003e1d -> [0x6f1d03d0,0x6f2321d0,0x6f1f4dd0]
+  20. SetFogStateRadiusLoc                 0x6f1f5530 (Hplayer;Hfogstate;Hlocation;RB)V  39ins/103B sha1=ab642d1fda81 -> [0x6f1d03d0,0x6f2321d0,0x6f1d0010,0x6f1f4dd0]
+  21. SetFogStateRect                      0x6f1f55a0 (Hplayer;Hfogstate;Hrect;B)V    66ins/168B sha1=a9d72bb7a12e -> [0x6f1d03d0,0x6f1d0790,0x6f2321d0,0x6f1ce680]
+  22. SetTerrainFog                        0x6f1f6ba0 (RRRRR)V                         1ins/  1B sha1=8bf7b464aaa2 -> []
+  23. SetTerrainFogEx                      0x6f1f6bb0 (IRRRRRR)V                      49ins/168B sha1=e228c5aa2a54 -> [0x6f34f3a0,0x6f36d9b0]
+  24. SetUnitFog                           0x6f1f7680 (RRRRR)V                         1ins/  1B sha1=8bf7b464aaa2 -> []
+
+  CAM_37_VA_SHA1 = c6c8520ca8916598043b6cec6952d87c850dbe6f
+  FOG_24_VA_SHA1 = 75146f99223062e7f02167a31308efef9a0364e8
+  ALL_61_VA_SHA1 = d9f552fdfa044208a3824848d5a999057fc1516b
+
+  --- 域邻接但归他族（不计入 61；防漏证/重证） ---
+    IsLocationMaskedToPlayer         0x6f1e7da0 (Hlocation;Hplayer;)B    family=玩家         cj=Y
+    IsMaskedToPlayer                 0x6f1e7ef0 (RRHplayer;)B            family=玩家         cj=Y
+    IsUnitMasked                     0x6f1e8b00 (Hunit;Hplayer;)B        family=单位         cj=Y
+    SetCinematicScene                0x6f1f4860 (IHplayercolor;SSRR)V    family=其他         cj=Y
+    EndCinematicScene                0x6f1e00e0 ()V                      family=其他         cj=Y
+    DisplayCineFilter                0x6f1dfc90 (B)V                     family=其他         cj=Y
+    SetCineFilterTexture             0x6f1f47f0 (S)V                     family=对话/文本      cj=Y
+    SetCineFilterBlendMode           0x6f1f43d0 (Hblendmode;)V           family=其他         cj=Y
+    SetCineFilterDuration            0x6f1f4470 (R)V                     family=其他         cj=Y
+    SetCineFilterStartColor          0x6f1f4620 (IIII)V                  family=其他         cj=Y
+    SetCineFilterEndColor            0x6f1f4490 (IIII)V                  family=其他         cj=Y
+    SetCineFilterStartUV             0x6f1f4720 (RRRR)V                  family=其他         cj=Y
+    SetCineFilterEndUV               0x6f1f4590 (RRRR)V                  family=其他         cj=Y
+    SetCineFilterTexMapFlags         0x6f1f47b0 (Htexmapflags;)V         family=地图标志/作弊/预载 cj=Y
+  [PASS] adjacent Masked/Cine natives all present in native_table & common.j
+
+[Q2] 镜头子系统静态锚点（CCameraWar3 / CCameraSetup / 字段表 / 常量 / 怪癖）
+  [PASS] CCameraWar3 4CC == '+cam' (0x2b63616d) — 0x2b63616d
+  [PASS] CCameraSetup 4CC == '+cst' (0x2b637374) — 0x2b637374
+  [PASS] CCameraWar3 vtable 0x6f98b37c[+0x1c] == 0x6f343450
+  [PASS] CCameraSetup vtable 0x6f97020c[+0x1c] == 0x6f2197e0
+  CCameraWar3 10-field 偏移与钳位表（FUN_6f3428e0 / FUN_6f343000 / FUN_6f345760）：
+    field=0 TARGET_DISTANCE  CCam+0x0fc (float) clamp=[100.0, 10000.0]
+  [PASS] field 0 (TARGET_DISTANCE) bounds match
+    field=1 FARZ             CCam+0x114 (float) clamp=[100.0, 10000.0]
+  [PASS] field 1 (FARZ) bounds match
+    field=2 ANGLE_OF_ATTACK  CCam+0x174 (angle) clamp=[-inf, inf]
+  [PASS] field 2 (ANGLE_OF_ATTACK) bounds match
+    field=3 FIELD_OF_VIEW    CCam+0x144 (angle) clamp=[20.0, 120.0]
+  [PASS] field 3 (FIELD_OF_VIEW) bounds match
+    field=4 ROLL             CCam+0x18c (angle) clamp=[-inf, inf]
+  [PASS] field 4 (ROLL) bounds match
+    field=5 ROTATION         CCam+0x15c (angle) clamp=[-inf, inf]
+  [PASS] field 5 (ROTATION) bounds match
+    field=6 ZOFFSET          CCam+0x1b4 (float) clamp=[-4096.0, 4096.0]
+  [PASS] field 6 (ZOFFSET) bounds match
+    field=7 NEARZ(internal)  CCam+0x12c (float) clamp=[0.0, 100.0]
+  [PASS] field 7 (NEARZ(internal)) bounds match
+    field=8 LISTENER_DIST    CCam+0x0cc (float) clamp=[100.0, 10000.0]
+  [PASS] field 8 (LISTENER_DIST) bounds match
+    field=9 LISTENER_AOA     CCam+0x0e4 (angle) clamp=[0.0, 1.5707963705062866]
+  [PASS] field 9 (LISTENER_AOA) bounds match
+  关键常量：pi=3.1415927410125732, 180=180.0, dur_eps=0.0010000000474974513, smooth_max=10.0, pan_speed=3000.0
+  噪声系数：mag_scale=(0.25, -0.25), vel_scale=(0.800000011920929, 0.009999999776482582), src_eps=2.384185791015625e-07, tgt_eps=2.0000000233721948e-07
+  [PASS] pi/180/dur_eps/smooth_max/pan_speed exact
+  ResetToGameCamera 6 档距离 = [1650.0, 1600.0, 1500.0, 1400.0, 1275.0, 1200.0]
+  ResetToGameCamera 6 档仰角 = [304.0, 311.0, 318.0, 325.0, 332.0, 335.0]
+  [PASS] ResetToGameCamera zoom_dist[0]==1650 & zoom_aoa[0]==304
+  [PASS] FUN_6f209f40 ROLL duration quirk: 0x6f20a26a == 'lea ecx, [esi + 0xe0]' — lea ecx, [esi + 0xe0]
+  [PASS] GetCameraField/SetCameraField 10-entry jump tables valid
+  [PASS] CCameraSetup SetField/GetField 8-entry jump tables valid
+
+[Q3] 战争迷雾与可见性静态锚点（CFogModifier / CFogOfWarMap / 场景雾 / 勘正）
+  [PASS] CFogModifier 4CC == '+fgm' (0x2b66676d) — 0x2b66676d
+  [PASS] CFogModifier vtable 0x6f9704d8[+0x1c] == 0x6f219810
+  [PASS] CFogModifier vtable +5c/+60/+64/+68/+6c pinned
+  CFogModifier 虚表 0x6f9704d8：+5c=6f0385d0(Destroy) +60=6f21aa60(Rect) +64=6f21a9a0(Radius) +68=6f21a890(RadiusLoc) +6c=6f229e30(SetPos)
+  [PASS] E-0319 tag=6 cross-check: SaveFogStateHandle/LoadFogStateHandle pass ecx=6
+  [PASS] SetTerrainFog (0x6f1f6ba0) & SetUnitFog (0x6f1f7680) are 1-byte 'ret' stubs — 0xc3 / 0xc3
+  [PASS] ResetTerrainFog profile keys == TerrainZFog/{Style,Color,Density,Start,End} — ['TerrainZFog', 'Style', 'Color', 'Density', 'Start', 'End']
+  [PASS] FUN_6f1c3010 4x3 state matrix == [4,4,4 | 4,4,1 | 4,2,2 | 4,2,1] — [4, 4, 4, 4, 4, 1, 4, 2, 2, 4, 2, 1]
+
+[Summary] PASS=35 FAIL=0

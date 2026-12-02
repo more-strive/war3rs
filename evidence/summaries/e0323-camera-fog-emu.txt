@@ -1,0 +1,83 @@
+E-0323 真字节执行对拍摘要（uc_emu32：镜头 Camera ＋ 战争迷雾/可见性 Fog/Visibility）
+==============================================================================
+[Identity]
+  Game.dll       : testdata\WarcraftIIIFrozenThrone\Game.dll
+  Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 matches 1.27.0.52240 baseline
+
+[A] 镜头 Camera 真字节向量（uc_emu32）
+  [PASS] A1.1 CameraSetSmoothingFactor(-5.0) -> +0x5bc==0.0 — got=0.0
+  [PASS] A1.2 CameraSetSmoothingFactor(0.0) -> +0x5bc==0.0 — got=0.0
+  [PASS] A1.3 CameraSetSmoothingFactor(3.5) -> +0x5bc==3.5 — got=3.5
+  [PASS] A1.4 CameraSetSmoothingFactor(25.0) -> +0x5bc==10.0 — got=10.0
+  [PASS] A2.1 SourceNoise(10,2) enables & scales
+  [PASS] A2.2 SourceNoiseEx(10,2,1) sets vertOnly(+0x320)=1
+  [PASS] A2.3 SourceNoise(0,2) disables (+0x31c=0 via FUN_6f347310)
+  [PASS] A2.4 TargetNoise(8,5) enables & scales
+  [PASS] A2.5 TargetNoiseEx(8,5,1) sets vertOnly(+0x1e8)=1
+  [PASS] A2.6 TargetNoise(0,5) disables (+0x1e4=0 via FUN_6f347320)
+  [PASS] A3.1 FUN_6f3426a0(7.0) >= +2pi returns 7.0 unwrapped (original jb-quirk) — got=7.0
+  [PASS] A3.2 FUN_6f3426a0(-7.0) < -2pi wraps to -7.0 + 2pi — got=-0.7168145179748535
+  [PASS] A3.3 FUN_6f045760(-0.5) wraps to 2pi-0.5 — got=5.7831854820251465
+  [PASS] A3.4 FUN_6f045760(7.5) wraps to 7.5-2pi — got=1.2168145179748535
+  [PASS] A3.5 FUN_6f11fe70(cur=0.1,tgt=6.2) shortest arc ~ -0.1832 — got=-0.18318557739257812
+  [PASS] A3.6 FUN_6f11fe70(cur=6.2,tgt=0.1) shortest arc ~ +0.1832 — got=0.18318605422973633
+  [PASS] A4.1 SetCameraField(DIST=0, 2000, dur=0) immediate & GetCameraField(0)==2000 — gf0=2000.0
+  [PASS] A4.2 SetCameraField(AOA=2, 304deg, 0) -> GetCameraField(2) returns RADIANS — got=5.305800914764404 exp=5.305800914764404
+  [PASS] A4.3 SetCameraField(ROT=5, 450deg, 0) wraps to pi/2 rad — got=1.570796012878418
+  [PASS] A4.4 SetCameraField(DIST=0, 2500, dur=2) tweens rate=250/s — [(0, 2.0, 250.0)]
+  [PASS] A4.5 SetCameraField(ROT=5, 10->350deg, dur=2) shortest-arc rate=-10deg/s — got=[(5, 2.0, -0.17453289031982422)] exp=-0.1745329350233078
+  [PASS] A4.6 SetCameraField(dur=-1.0): |-1|>=0.001 enters tween branch (NOT immediate) — [(0, -1.0, 200.0)]
+  [PASS] A4.7 SetCameraField(dur=0.0005): |dur|<0.001 immediate write 1800
+  [PASS] A4.8 AdjustCameraField(AOA=2, +10deg, 0) -> 310deg in rad — got=5.410521030426025
+  [PASS] A4.9 AdjustCameraField(FARZ=1, +500, dur=2.5) -> tween rate=200/s — [(1, 2.5, 200.0)]
+  [PASS] A4.10 GetCameraField(99) out-of-range returns 0.0f — got=0.0
+  [PASS] A5.1 CCameraSetup init defaults == [1650,5000,304,70,0,90,0,100] — [1650.0, 5000.0, 304.0, 70.0, 0.0, 90.0, 0.0, 100.0]
+  [PASS] A5.2 CameraSetupSetField/GetField(AOA=2, 315, 1.5) stores RAW degrees + dur@+0x100 — val=315.0 dur=1.5
+  [PASS] A5.3 CameraSetupSetField(ROLL=4, dur=3.25) writes dur@+0x110
+  [PASS] A5.4 CameraSetupApply(0,0) ROLL(4) reads FOV dur +0xe0=0.75 (NOT +0x110=3.25!) — roll_call=(4, 15.0, 0.75, 1)
+  [PASS] A5.5 CameraSetupApplyForceDuration(0, 4.0) forces all 8 fields dur==4.0
+  [PASS] A5.6 CameraSetupApplyWithZ(250) pans timed with z=250, dur=dest_dur(1.25) — [('pan_timed', 128.0, -256.0, 1.25, 250.0, 1)]
+  [PASS] A5.7 CameraSetupSetDestPosition(128,-256,1.25) -> GetDestX/Y & dur@+0x130
+  [PASS] A5.8 CameraSetupApply/SetField/SetDestPosition(null=0) silent no-op
+  [PASS] A5.9 CameraSetupGetDestPositionX/Y(null=0) return 0.0f
+  [PASS] A5.10 CameraSetupGetField(null=0, 0) returns 0.0f
+  [PASS] A6.1 StopCamera cancels pan + all 10 fields (0..9) — [1, 7, 3, 4, 5, 2, 0, 6, 8, 9]
+  [PASS] A6.2 ResetToGameCamera(0) clears noise/zoom/preset & restores defaults (1650/5000/304d/70d/0/90d/0)
+  [PASS] A6.3 GetCameraEye/TargetPositionX..Z read transform slot 7 & slot 8
+  [PASS] A6.4 SetCameraTargetController(null_unit) silent no-op (preserves +0x48/+0x4c)
+  [PASS] A6.5 FUN_6f345e70(null_unit) clears +0x44/+0x48/+0x4c
+
+[B] 战争迷雾与可见性 Fog/Visibility 真字节向量（uc_emu32）
+  [PASS] B1.1 FUN_6f1ce680(-4096.0,-4096.0) -> (0,0) — got=(0,0)
+  [PASS] B1.2 FUN_6f1ce680(0.0,0.0) -> (32,32) — got=(32,32)
+  [PASS] B1.3 FUN_6f1ce680(127.9,-128.1) -> (32,30) — got=(32,30)
+  [PASS] B1.4 FUN_6f1ce680(-99999.0,-99999.0) -> (0,0) — got=(0,0)
+  [PASS] B1.5 FUN_6f1ce680(99999.0,99999.0) -> (63,63) — got=(63,63)
+  [PASS] B2.1 FUN_6f1f5180(VIS=4, [2,5)x[3,6)) half-open 9 cells exact — n=9
+  [PASS] B2.2 FUN_6f1f5180(FOG=2, [3,5)x[4,6)) clears vis & keeps unmasked
+  [PASS] B2.3 FUN_6f1f5180(MASK=1, [2,4)x[3,5)) re-masks & clears vis
+  [PASS] B2.4 Multi-player bitmask isolation (p2 does not clobber p0)
+  [PASS] B2.5 FUN_6f1f5180 SSE2 wide path (width=20) == exact 40 cells — n=40
+  [PASS] B2.6 FUN_6f1f5180 OOB (-10,-10,100,100) clamps to [0,63)x[0,63) (3969 cells) — cnt=3969
+  [PASS] B3.1 FUN_6f1f4dd0 R=0 (r=64) writes 0 cells — n=0
+  [PASS] B3.2 FUN_6f1f4dd0 R=1 writes 2x2 half-open [cx-1,cx+1)x[cy-1,cy+1) (4 cells, corrects E-0259 '3x3') — got=[(31, 31), (31, 32), (32, 31), (32, 32)]
+  [PASS] B3.3 FUN_6f1f4dd0 R=2 writes 2x2 + 4 arms = 8 cells exact — got=[(30, 32), (31, 31), (31, 32), (32, 30), (32, 31), (32, 32), (32, 34), (34, 32)]
+  [PASS] B3.4 FUN_6f1f4dd0 R=3 matches Bresenham span model (2R rows x inclusive [x0,x1]) — got_n=34 exp_n=34
+  [PASS] B3.5 FUN_6f1f4dd0 R=5 MASKED=1 exact match (92 cells)
+  [PASS] B3.6 FUN_6f1f4dd0 corner clip (1,1) R=4 exact (28 cells)
+  [PASS] B4.1 FUN_6f1c3010 full 4x3 (FogMaskEnable x FogEnable x 3-state) matrix exact
+  [PASS] B4.2 SetFogStateRect(VIS) -> IsVisible==1, IsFogged==0, IsMasked==0
+  [PASS] B4.3 SetFogStateRect(FOG) -> IsVisible==0, IsFogged==1, IsMasked==0
+  [PASS] B4.4 IsLocation{Visible,Fogged,Masked}ToPlayer on masked cell == (0,0,1)
+  [PASS] B4.5 FUN_6f2321d0(slot=0, shared=0/1) == (0x0001, 0x0003) — 1/3
+  [PASS] B4.6 Neutral slot 12 (0xf000 sentinel) always IsVisibleToPlayer==1
+  [PASS] B5.1 CFogModifier::InitRect sets flags=4|0x08|0x80|0x100=0x18c (ACTIVE=0) & copies rect[4] — flags=0x18c
+  [PASS] B5.2 FogModifierStart/Stop toggles +0x20 bit 0x40 (0x18c -> 0x1cc -> 0x18c) — 0x1cc/0x18c
+  [PASS] B5.3 CFogModifier::InitRadius sets flags=2|0x10|0x100=0x112 & center=(50,75,0) — flags=0x112
+  [PASS] B5.4 FogEnable(0) sets +0x14=0 & zeros vis plane (+0x30) leaving masked intact
+  [PASS] B5.5 FogMaskEnable(0) sets +0x10=0 & preserves masked plane (+0x2c, clear=0)
+  [PASS] B5.6 SetTerrainFogEx packs ARGB=0xffff7f00 & writes slots 1,3,4,2,0 — [('int', 1, 0), ('f32', 3, 1000.0), ('f32', 4, 5000.0), ('f32', 2, 0.5), ('col', 0, 4294934272)]
+  [PASS] B5.7 Fog null handle gates (Create/Destroy/Start/Stop/IsFogged/IsLocVis) return 0 / no-op
+
+[Summary] PASS=72 FAIL=0

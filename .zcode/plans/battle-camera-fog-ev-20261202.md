@@ -27,7 +27,7 @@
 - **`SetCinematicScene`/`SetCineFilter*`/`DisplayCineFilter`/`EndCinematicScene` 不在镜头族**（名中无 "Camera"，`family()` 落「其他」）——不计入 37/61；本窗按「域邻接面」另列入口指纹与归属，供后续窗领。
 - **迷雾族 29｜5｜24**：24 名＝`CreateFogModifier{Radius,RadiusLoc,Rect}`、`DestroyFogModifier`、`EnableWorldFogBoundary`、`FogEnable`、`FogMaskEnable`、`FogModifierStart`、`FogModifierStop`、`GetCustomCampaignButtonVisible`、`IsFoggedToPlayer`、`IsLocationFoggedToPlayer`、`IsLocationVisibleToPlayer`、`IsUnitFogged`、`IsUnitVisible`、`IsVisibleToPlayer`、`ResetTerrainFog`、`SetCustomCampaignButtonVisible`、`SetFogState{Radius,RadiusLoc,Rect}`、`SetTerrainFog`、`SetTerrainFogEx`、`SetUnitFog`。已落码 5 名＝`ConvertFogState`、`ConvertMapVisibility`、`IsFogEnabled`、`IsFogMaskEnabled`、`SetTextTagVisibility`。
   - 机械分类混入：`Get/SetCustomCampaignButtonVisible`（战役按钮，仅因含 "Visib"）、场景雾四名（`SetTerrainFog{,Ex}`/`ResetTerrainFog`/`EnableWorldFogBoundary`，非战争迷雾）——本窗按机械口径一并归档取证，但在证据档标明域归属（勘正候选）。
-- **任务书列的 `IsLocationMaskedToPlayer`/`IsMaskedToPlayer` 不在注册表 1291 名内**（`native_table.rs` 零命中；E-0259 事实⑥录有 handler `0x6f1e7da0`/`0x6f1e7e70`——属带外站或 common.j 未声明），不计入 24/61；本窗核对其在 common.j 的声明情况后如实登记。
+- **任务书列的 `IsLocationMaskedToPlayer`（`0x6f1e7da0`）/`IsMaskedToPlayer`（`0x6f1e7ef0`）均在注册表 1291 名与 `common.j` 内**（因名中不含 `"Fog"`/`"Visib"`，按 `family()` 归「玩家」族；`IsUnitMasked` `0x6f1e8b00` 归「单位」族），不计入迷雾 24/61；本窗已在静态摘要单列域邻接表并在真字节探针 B4.2–B4.4 对其完整对拍。
 
 ## 目标与四问
 
@@ -50,8 +50,14 @@
 
 ## 未决项
 
-（取证中登记；收尾汇总到证据档「未决」节）
+- ① 负时长补间（`|dur|>=0.001 && dur<0`）进入 `FUN_6f341600` 构造后的时间轴 tick 终止语义未跑帧更新链；
+- ② `SetCinematicCamera` 加载 `.mdx` 相机模型后 `FUN_6f346730` 逐帧采样驱动留渲染/资产线；
+- ③ `Get/SetCustomCampaignButtonVisible` 经 `FUN_6f22f780` 格式化键名与战役存档落盘细节（邻接 E-0322）未展开；
+- ④ `CCameraWar3::Tick` 噪声发生器 `FUN_6f880720` 与旋转模式 `+0x4ac` 逐帧积分留渲染验收面。
 
 ## 验证结果
 
-（收尾填写：两探针双跑 SHA-256、`evidence_index_format` 套件实际输出）
+- `python -I evidence/parsers/probe_e0323_camera_fog_static.py --write && --check`：**PASS=35 FAIL=0**，双跑同 SHA-256 `2e7feffdfadafcd2970f173c3972cbc6ffd9704b83e672637db29c5601aa7b86`（14,885 B；脚本 sha256 `50994c9d…6f0cd7a`）；61/61 与 `common.j` 对齐，`CAM_37_VA_SHA1=c6c8520c…`、`FOG_24_VA_SHA1=75146f99…`、`ALL_61_VA_SHA1=d9f552fd…`。
+- `python -I evidence/parsers/probe_e0323_camera_fog_emu.py --write && --check`：**PASS=72 FAIL=0**（镜头 41 组＋迷雾 30 组＋身份 1 组），双跑同 SHA-256 `7fbf1c10d4435d530299f6247a18957f3459ddd88e028e1c4e744dc7327457df`（6,761 B；脚本 sha256 `629b87c2…24bf813`）。
+- `docs/EVIDENCE.md` 索引行经独立规则校验＋`cargo test --workspace --test evidence_index_format` 实跑 5/5 绿（见提交前/后实跑输出）。
+- 零 `crates/` 改动、零 REA job、零 War3.exe 启动或 attach。
