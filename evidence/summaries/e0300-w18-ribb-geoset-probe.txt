@@ -1,0 +1,110 @@
+# W18-EV 纯取证主探针（E-0235 / E-0300 增补十四 / E-0326 增补一）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+PASS H0_game_dll_sha256  e04d1716603c075e
+PASS H0_war3_exe_sha256  487622dfee2dcdb9
+
+[Q1] E-0235: MDX RIBB 解析->装载->逐帧->0x164 渲染闭环 + CGxuLight [+0x28] 堆比较器
+PASS Q1_ribb_parse_ctor  @0x6f83b7c4: call 0x6f83a850
+PASS Q1_ribb_parse_body  @0x6f83b7e0: call 0x6f83b440
+PASS Q1_ribb_color_f0_to_100  @0x6f83b4cc: fstp dword ptr [edi + 0x100]
+PASS Q1_ribb_color_f1_to_fc  @0x6f83b4dd: fstp dword ptr [edi + 0xfc]
+PASS Q1_ribb_color_f2_to_f8  @0x6f83b4ee: fstp dword ptr [edi + 0xf8]
+PASS Q1_ribb_install_pack_r  @0x6f13ec34: movss xmm0, dword ptr [ebx + 0x24]
+PASS Q1_ribb_install_pack_g  @0x6f13ec54: movss xmm0, dword ptr [ebx + 0x20]
+PASS Q1_ribb_install_pack_b  @0x6f13ec76: movss xmm0, dword ptr [ebx + 0x1c]
+PASS Q1_ribb_uv_rect_default  [0.0, 0.0, 1.0, 1.0]
+PASS Q1_ribb_install_19b0e0  @0x6f13ecf7: call 0x6f19b0e0
+PASS Q1_ribb_install_unshaded  @0x6f13eb71: and eax, 1
+PASS Q1_ribb_node_mat_stack  @0x6f77fa77: mov eax, dword ptr [0x6fbee648]
+PASS Q1_ribb_node_setbasis  @0x6f77faca: call 0x6f19c3a0
+PASS Q1_ribb_krco_arg0_out2  @0x6f77f88e: movss xmm0, dword ptr [ebp - 4]
+PASS Q1_ribb_krco_arg1_out1  @0x6f77f883: movss xmm0, dword ptr [ebp - 8]
+PASS Q1_ribb_krco_arg2_out0  @0x6f77f86b: movss xmm0, dword ptr [ebp - 0xc]
+PASS Q1_ribb_krco_call_19c140  @0x6f77f89b: call 0x6f19c140
+PASS Q1_ribb_uv_div_cols  @0x6f19ade8: div dword ptr [ecx + 0x140]
+PASS Q1_ribb_grav_load  @0x6f19c7d0: movss xmm0, dword ptr [esi + 0x160]
+PASS Q1_ribb_grav_add_v0z  @0x6f19c80e: addss xmm0, xmm1
+PASS Q1_ribb_grav_add_v1z  @0x6f19c81e: addss xmm0, xmm1
+PASS Q1_ribb_draw_mat_bind  @0x6f19bd24: call 0x6f0e34b0
+PASS Q1_ribb_vertex_rtti  .?AUCRibbonVertex@@
+PASS Q1_light_push_type_cmp  @0x6f0cc110: cmp edi, dword ptr [ecx + 4]
+PASS Q1_light_push_f32_cmp  @0x6f0cc121: comiss xmm0, dword ptr [ecx + 0x28]
+PASS Q1_light_push_setae  @0x6f0cc125: setae bl
+PASS Q1_light_pop_f32_cmp1  @0x6f0cc01a: comiss xmm0, dword ptr [edx + 0x28]
+PASS Q1_light_pop_f32_cmp2  @0x6f0cc046: comiss xmm0, dword ptr [eax + 0x28]
+PASS Q1_light_write_f32  @0x6f0cc879: movss dword ptr [esi + 0x28], xmm0
+PASS Q1_light_cc0e0_sole_caller  [('0x6f0cc87e', 'call')]
+PASS Q1_emu_ribb_19ade0_slots  rows=2 cols=4 slots=(0,3,5,7) exact f32 bits
+PASS Q1_emu_ribb_19c140_alpha256  256/256 exact match; shifted_odd_ge131=63 (255->0 quirk confirmed)
+PASS Q1_emu_ribb_basis_hermite_b430  v0=[10.25, 17.2, 28.85] v1=[10.25, 31.6, 36.05] head=1
+PASS Q1_emu_ribb_19c520_grav_uv  head1=2 z1=10.0000 z2=12.0000 (dz=+2.0000) age2=0.1500 u2=0.6500
+PASS Q1_emu_light_pq_f32_order  popped=D_inf,D_a,P_hi,P_tie1,P_lo,P_neg2 (exact CPriorityQ >= heap match; neg f32 -1.0 > -2.5)
+
+[Q2] E-0300 增补十四: 6f77a360 / 6f12e120+6f12f270 / 6f0e34b0 / 6f0e35b0 静态与真字节闭合
+PASS Q2_anim_entry_call  @0x6f77a369: call 0x6f77a1e0
+PASS Q2_xform_translate  @0x6f12e130: call 0x6f1ab2d0
+PASS Q2_xform_angle_eps  0x34800000
+PASS Q2_xform_rotate  @0x6f12e177: call 0x6f1aae00
+PASS Q2_xform_scale  @0x6f12e196: call 0x6f1ab240
+PASS Q2_sprite_scale_eps  0x35800000
+PASS Q2_sprite_setxform_call_12e120  @0x6f12f2bd: call 0x6f12e120
+PASS Q2_sprite_setxform_call_12f0a0  @0x6f12f2d8: call 0x6f12f0a0
+PASS Q2_cam_eye_slot7  @0x6f343156: mov edx, 7
+PASS Q2_cam_tgt_slot8  @0x6f3431c6: mov edx, 8
+PASS Q2_erratum_12a3c0_nullstatus  @0x6f12a3c9: mov esi, 0x6fb66e34
+PASS Q2_erratum_nullstatus_vtbl  0x6f96176c
+PASS Q2_e34b0_slot38  @0x6f0e34b9: call dword ptr [eax + 0x98]
+PASS Q2_e5840_dirty_clear  @0x6f0e5881: mov dword ptr [edi + 0x520], 0
+PASS Q2_e5840_dirty_set  @0x6f0e5891: mov dword ptr [edi + 0x520], 1
+PASS Q2_e35b0_inc_counter  @0x6f0e35b6: inc dword ptr [0x6fbc543c]
+PASS Q2_e35b0_slot26  @0x6f0e362e: call dword ptr [ebx + 0x68]
+PASS Q2_e35b0_sentinel_norm  [0.0, 1.0, 0.0]
+PASS Q2_e35b0_sentinel_color  0xffffffff
+PASS Q2_boundary_ribb_e35b0  @0x6f19bc65: call 0x6f0e35b0
+PASS Q2_boundary_water_e35b0  @0x6f737a01: call 0x6f0e35b0
+PASS Q2_boundary_ground_e35b0  @0x6f737828: call 0x6f0e35b0
+PASS Q2_emu_12e120_trs  rot_col0=[-0.0, 2.0, 0.0] col1=[-2.0, -0.0, 0.0] pos=[10.0, 20.0, 30.0]
+PASS Q2_emu_e5840_gxmat_dirty  same_dirty=0 diff_dirty=1
+PASS Q2_emu_e35b0_null_stride_zero  cnt=11 args=['0x8', '0x1111', '0xc', '0x0', '0x0', '0x2222', '0x4', '0x0', '0x0', '0x3333', '0x8', '0x0', '0x0']
+PASS Q2_emu_77a360_anim_step  loop=1300 dt=0.500 nl=2000 flags=0x80000001 eax_nl=0
+
+[Q3] E-0300 增补十四: GEOSET_UNSUPPORTED 3 静态空洞 (ConvPath / InlineEntryBand / TileVariantFlagSource)
+PASS Q3_conv_dispatch_call  @0x6f7050a5: call 0x6f705120
+PASS Q3_conv_wire_gate_bit15  @0x6f73de46: test eax, 0x8000
+PASS Q3_conv_wire_gate_bit6  @0x6f73de50: shr eax, 6
+PASS Q3_conv_6f705090_5_callers  0x6f736d07,0x6f737585,0x6f7375ee,0x6f737848,0x6f737a39
+PASS Q3_conv_6f73cf60_zero_direct_callers  []
+PASS Q3_blight_tex_read  @0x6f73ee6c: mov ebx, dword ptr [edx + 0x1d4]
+PASS Q3_blight_fallback  @0x6f73ee7e: call 0x6f703410
+PASS Q3_blight_unsorted_gate  @0x6f7378a6: test dword ptr [ebx + 0x970], 0x400
+PASS Q3_blight_unsorted_inline  @0x6f7378b6: lea eax, [edi + 0x14]
+PASS Q3_blight_sorted_gate  @0x6f73dee9: test dword ptr [esi + 0x970], 0x400
+PASS Q3_blight_sorted_inline  @0x6f73defb: lea eax, [edi + 0x14]
+PASS Q3_blight_loader_tilesets  @0x6f6cd4f1: mov ecx, 0x6fa52e60
+PASS Q3_blight_loader_str  TileSets
+PASS Q3_blight_loader_setflag  @0x6f73b046: setg cl
+PASS Q3_tile_dim_call_6fe930  @0x6f713f2f: call 0x6f6fe930
+PASS Q3_tile_dim_cmp_wh  @0x6f713f39: cmp eax, dword ptr [ebp - 4]
+PASS Q3_tile_dim_setg  @0x6f713f41: setg cl
+PASS Q3_tile_dim_store_0xc  @0x6f713f44: mov dword ptr [esi + 0xc], ecx
+PASS Q3_tile_6f6fe930_6_callers  0x6f6d17d6,0x6f6ebc7a,0x6f6ecce3,0x6f6fdaeb,0x6f713f2f,0x6f73b033
+PASS Q3_emu_705120_conv_modes  tri=[10, 20, 20, 30, 30, 10] strip=[0, 1, 1, 2, 2, 0, 2, 1, 1, 3, 3, 2] pass=[5, 6, 7, 8]
+PASS Q3_emu_715510_blight_variation  4x20=80 vectors exact
+PASS Q3_emu_6fe930_wh_order  512x256->flag=1 256x256->flag=0
+
+[Q4] E-0326 增补一(闭未决①): 0x6f199e10 / 0x6fb689ec 偏好映射表与 PRE2/PREM/RIBB 消费边界
+PASS Q4_global_density_init_1f  0x3f800000
+PASS Q4_global_weather_init_1f  0x3f800000
+PASS Q4_rdata_scale_0_25  0x3e800000 (0.25)
+PASS Q4_rdata_scale_0_50  0x3f000000 (0.50)
+PASS Q4_rdata_scale_0_90  0x3f666666 (0.90)
+PASS Q4_rdata_scale_1_00  0x3f800000 (1.00)
+PASS Q4_6fb689ec_exact_2_refs  [('0x6f199e10', 'fld dword ptr [0x6fb689ec]'), ('0x6f19a2d9', 'movss dword ptr [0x6fb689ec], xmm1')]
+PASS Q4_19a2c0_sole_caller_76f700  [('0x6f76f731', 'call')]
+PASS Q4_76f700_sole_caller_02340f  [('0x6f02340f', 'call')]
+PASS Q4_199e10_exact_3_callers_zero_ribb  callers=0x6f1991d8,0x6f19da1f,0x6f19dac9 ribb_count=0
+PASS Q4_emu_pref11_all_tiers  0->0x3e800000(0.25,hi=0,nz=0) 1->0x3f000000(0.50,hi=0,nz=1) 2->0x3f666666(0.90,hi=1,nz=1) 3->0x3f800000(1.00,hi=1,nz=1) -1->0x3f800000(1.00,hi=1,nz=1)
+PASS Q4_emu_19a2c0_range_guard  neg=0 hi=0 ok=1 val=0x3f400000
+
+SUMMARY: PASS=97 FAIL=0
