@@ -15,10 +15,13 @@
 //! # 边界（如实，不猜）
 //!
 //! - 水体主体几何、深度色 LUT、帧动画与绘制提交全落，销案 `GeosetUnsupported::LayerRingBand`；
-//! - 岸波 MDX 精灵渲染子系统（`FUN_6f12a3c0/6f12ef70/6f12f270/6f139190` 与 `FUN_6f713c20` 提交体）归精灵呈现面；
+//! - 岸波 MDX 精灵条目链、逐帧推进（1/128 半值取偶网格采样 `FUN_6f7231a0`、高度解码、动画树 `6f12ef70`、变换写入口 `6f12f270`）
+//!   与五类渲染树队列（`FUN_6f713c20`→`6f139190`→`6f137af0`）已于 W17 落入 [`shore_sprite`] 子模块
+//!   （E-0300 增补十三 A–G 节消费；`6f77a360` 动画步进内部与 `6f12e120` 两标量语义沿留待桥复核边界）；
 //! - 附加形变层 `ctx+0x73c`（`FUN_6f727660`）保持显式空态边界，逐顶点迷雾色采样 `FUN_6f725d90(pos)` 为显式入参。
 
 mod lut_anim;
+pub mod shore_sprite;
 mod submit;
 
 pub use lut_anim::{
@@ -26,6 +29,15 @@ pub use lut_anim::{
     shore_wave_step_params, shore_waves_enabled, step_water_anim, ShoreWaveEntry,
     ShoreWavePlacement, WaterAnimParams, WaterAnimState, WaterDepthConfig, WaterDepthLut,
     SHORE_WAVE_TABLE,
+};
+pub use shore_sprite::{
+    decode_shore_height, decode_shore_plan_xy, plan_shore_sprite_entry, push_render_queue,
+    sample_shore_grid, shore_grid_cell_axis, shore_steps_ms, sort_render_queue_by_dist_sq_desc,
+    step_sprite_anim_tree, submit_shore_sprite_slots, submit_sprite_render_tree,
+    tick_shore_sprite_slots, RenderPassObject, RenderQueueCategory, RenderQueueEntry,
+    ShoreEntryContainer, ShoreSpriteCreation, ShoreSpriteEntry, ShoreSpriteSlot,
+    ShoreSpriteXformWrite, ShoreTickReport, SpriteAnimNode, SpriteEventEntry, SpriteRenderNode,
+    TriggeredSpriteEvent,
 };
 pub use submit::{
     collect_water_submit_queue, dispatch_water_dirty, draw_water_block_layer,

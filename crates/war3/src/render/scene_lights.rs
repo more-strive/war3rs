@@ -1,36 +1,75 @@
-//! 区域灯计算站（CGxuLight 优先队列）——E-0235 增补 bb..bk 消费刀（w40 R2）。
+//! 区域灯计算站（`CGxuLight` 8 槽选灯容器与块级提交）——E-0235 增补 bb..bk（w40 R2）＋
+//! W16 事实㊶–㊷（w44⑯ W17-W 消费刀；零新 REA job）。
 //!
-//! 证据源（`docs/evidence/e0235.md` 增补·bb..bi + bk asm 直读；
-//! 摘要 `evidence/summaries/e0235-partlight-r1.txt`）：
+//! 证据源（`docs/evidence/e0235.md` 增补·bb..bi + bk + W16 事实㊶–㊷；
+//! 摘要 `evidence/summaries/e0235-partlight-r1.txt` 与 `evidence/summaries/e0300-w16-shore-ribb-static.txt`）：
 //!
-//! - **全局容器**：`DAT_6fbba15c` = `NTempest::CPriorityQ<CGxuLight*,
-//!   CGxuLight>`（动态初始化器 FUN_6f002fb0：FUN_6f0cb500(0x20,0x20)+
-//!   vftable 直标+atexit）；`DAT_6fbba150/154/158` = 计数/灯对象指针
-//!   数组/容量；`DAT_6fbba178`=激活槽数、`0x6fbba1b4`=上次 tile 键、
-//!   `0x6fbba1b8`=帧戳。**挂入站（Insert/创建）未取证**=本模块灯集为
-//!   显式输入承载，不禁锢。
-//! - **FUN_6f0cc650**（callers=0x6f13a510 批带+0x6f73a830 世界渲染带）：
-//!   tile 键 `(iy<<0x10)|(ix&0xffff)`（floor((world+origin)·1/1024)；
-//!   帧戳门 `[tile+0x28] != 0x6fbba1b8`）→ 逐灯强度 → 施加。
-//! - **强度域（bk asm 直证，ESI=灯对象）**：位置 `[+0x8/+0xc/+0x10]`、
-//!   强度 `[+0x20]`、基 `[+0x1c]`、写回 `[+0x28]`（截断 int）；衰减式
-//!   `I = intensity/(d²·a + d·b + 1)`，d=|obs−pos|（Δ=参数−灯位，非
-//!   tile 量化值）；a/b=**thunk FUN_6f0e3430 双出参**（设备通道全局
-//!   系数对，取值站未细分=显式输入）；方向光特判 `pos==[0,0,1]` 跳过；
-//!   `[1]==0` 支=恒强度 `I=intensity`。
-//! - **施加序（键变化门）**：selected 前 n 灯逐槽 `FUN_6f0e3410(idx,
-//!   light*)`（fastcall；thunk→设备槽33 整灯 setter，九 dword=灯对象
-//!   `[0..8]` 本体直传）；`n..8` 补 `FUN_6f0e33f0(idx, 0)`（单域 setter
-//!   收空=禁用槽）。逐灯后处理 FUN_6f0cc0e0 参数未证=不建模（注记）。
-//!
-//! **边界声明**：模型 LITE 求值带（`model_lights`）与 CGxuLight 队列
-//! **无直接对接**（静态引用穷尽负结论，bb 批）；两路独立终于设备八灯环。
+//! - **全局容器（事实㊶）**：`DAT_6fbba15c` = `NTempest::CPriorityQ<CGxuLight*, CGxuLight>`。
+//!   - 基构造 `FUN_6f0cb500`：头 `{+0: cap, +4: grow}`，对象 `{+0: vfptr=0x6f95d4a4, +0xc: data, +0x14: grow, +0x18: cap, +0x1c: used=0}`；
+//!   - 派生构造 `FUN_6f0cb5a0`：设 `vfptr=0x6f95d4ac` 并调 `FUN_6f0cc190(this, NULL, 1)` 种入 1 个零槽；
+//!   - 追加 `FUN_6f0cc190(this, valuePtr, n)`：`n==0` 直接返回 1；`used+n>cap` 按 `max(grow, used+n-cap)` 扩容；
+//!     `valuePtr≠0` 时把 `*valuePtr` **重复填 n 份**（非拷贝数组）；
+//!   - 虚表簇（每表前 4 字节为 COL 指针）：`0x6f95d4a4`（slot0 `6f0cbc00`）、`0x6f95d4ac`（slot0 `6f0cbc60`）、
+//!     `0x6f95d4b4`（4 槽 `6f0ccb00, 6f0ccb40, 6f0cbd20, 6f0cc080`）。
+//! - **选灯体 `FUN_6f0cc650(req_count, x, y, z)`（事实㊷）**：
+//!   - 格键 `ix = trunc((x + bias) * inv_scale)`、`iy` 同式、`key = (iy<<16)|(ix&0xffff)`、桶 `key % 8191`（`0x6fbba18c` 经 `6f0cd010` 查/建）；
+//!   - 逐灯衰减 `div = r²·A + r·B + 1.0`（`A`/`B` 经 `6f0e3430` 读全局衰减系数），`score = intensity/div + base`（`!atten_gate` 时恒强度）；
+//!   - 堆取前 `min(req_count, max_lights - 1)` 盏（硬限 8 槽），经 `6f0e3410` 上传并经 `6f0e33f0` **强制补零至 8 槽**；
+//!   - 脏标记 `0x6fb66538`＋最近格键 `0x6fbba1b4` 命中则短路。
+//! - **块级提交 `FUN_6f73a830`（勘正复核）**：`0x6f73a874 call 6f0cc650` 以 `ecx=8` 提交块中心 `(x, y, z)`，
+//!   属地形/水体块级灯中心提交，与 `RIBB` 丝带域（`render::ribbon`）完全解耦。
+//! - **与模型 LITE 对接勘误（E-0304）**：模型灯经 `FUN_6f13d9c0→CreateLight(6f0cc450)` 入同一全局灯表与选灯堆。
+
+use std::collections::HashMap;
+
+use crate::render::terrain_block_bounds::BlockSphere;
 
 /// 设备灯槽环计数（cc650 施加环上界 `CMP ESI, 0x8`）。
 pub const LIGHT_SLOT_COUNT_E0235: usize = 8;
 
-/// tile 量化倒数（cc650：`(world+origin)·0.0009765625` floor；1024 倒数）。
+/// tile 量化倒数（cc650：`(world+origin)·0.0009765625`；1024 倒数）。
 pub const TILE_SCALE_E0235: f32 = 1.0 / 1024.0;
+
+// ── W16 事实㊶–㊷ 地址与常量锚 ──
+
+/// `FUN_6f0cb500`（`CGxuLight` 容器基构造）。
+pub const FN_CGXU_LIGHT_ARRAY_CTOR_BASE: u32 = 0x6f0c_b500;
+/// `FUN_6f0cb5a0`（`CGxuLight` 容器派生构造：设 `0x6f95d4ac`＋种 1 零槽）。
+pub const FN_CGXU_LIGHT_ARRAY_CTOR_DERIVED: u32 = 0x6f0c_b5a0;
+/// `FUN_6f0cc190`（追加 n 份同值槽）。
+pub const FN_CGXU_LIGHT_ARRAY_APPEND: u32 = 0x6f0c_c190;
+/// `FUN_6f0cc650`（8 槽选灯与上传主入口）。
+pub const FN_CGXU_LIGHT_SELECT: u32 = 0x6f0c_c650;
+/// `FUN_6f0cd010`（格键哈希表查/建，`0x6fbba18c`）。
+pub const FN_CGXU_LIGHT_CELL_LOOKUP: u32 = 0x6f0c_d010;
+/// `FUN_6f0cc0e0`（候选灯入堆）。
+pub const FN_CGXU_LIGHT_HEAP_PUSH: u32 = 0x6f0c_c0e0;
+/// `FUN_6f0e3410`（整灯槽上传 thunk→设备槽 33）。
+pub const FN_CGXU_LIGHT_UPLOAD_SLOT: u32 = 0x6f0e_3410;
+/// `FUN_6f0e33f0`（单域禁用/清零槽 thunk→设备槽 34）。
+pub const FN_CGXU_LIGHT_CLEAR_SLOT: u32 = 0x6f0e_33f0;
+/// `FUN_6f73a830`（地形/水体块级灯中心提交：`ecx=8`→`FUN_6f0cc650`；非 RIBB）。
+pub const FN_TERRAIN_BLOCK_LIGHT_SUBMIT: u32 = 0x6f73_a830;
+
+/// 基容器虚表地址（1 槽 `0x6f0cbc00`）。
+pub const VFT_CGXU_LIGHT_ARRAY_BASE: u32 = 0x6f95_d4a4;
+/// 基容器虚表槽 0 函数地址。
+pub const VFT_CGXU_LIGHT_ARRAY_BASE_SLOT0: u32 = 0x6f0c_bc00;
+/// 派生容器虚表地址（1 槽 `0x6f0cbc60`）。
+pub const VFT_CGXU_LIGHT_ARRAY_DERIVED: u32 = 0x6f95_d4ac;
+/// 派生容器虚表槽 0 函数地址。
+pub const VFT_CGXU_LIGHT_ARRAY_DERIVED_SLOT0: u32 = 0x6f0c_bc60;
+/// 节点族 4 槽虚表地址（`0x6f95d4b4`）。
+pub const VFT_CGXU_LIGHT_NODE_SLOTS: [u32; 4] =
+    [0x6f0c_cb00, 0x6f0c_cb40, 0x6f0c_bd20, 0x6f0c_c080];
+/// 格键哈希表全局地址。
+pub const LIGHT_CELL_TABLE_GLOBAL_VA: u32 = 0x6fbb_a18c;
+/// 格键取模素数（`8191 = 0x1FFF`，magic `0x80041`＋`imul -0x1FFF`）。
+pub const LIGHT_CELL_HASH_MOD: u32 = 8191;
+/// 节点分配头部附加大小（`6f0ccb40`：`size + 0x2c`）。
+pub const LIGHT_NODE_HEADER_SIZE: usize = 0x2c;
+/// `FUN_6f73a830` 块级提交固定请求灯数（`ecx = 8`）。
+pub const BLOCK_LIGHT_REQ_COUNT: usize = 8;
 
 /// CGxuLight 灯对象（cc650/bg 批伪码 + bk 批 asm 域表）。
 ///
@@ -123,6 +162,299 @@ pub fn slot_apply_order(selected: usize) -> Vec<SlotApply> {
         out.push(SlotApply::Disable { slot: i });
     }
     out
+}
+
+// ── W16 事实㊶：`CGxuLight` 容器（FUN_6f0cb500 / 6f0cb5a0 / 6f0cc190） ──
+
+/// `FUN_6f0cb500` 容器构造头（`{+0: cap, +4: grow}`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CgxuLightArrayHdr {
+    /// `+0x00`：初始容量（槽数）。
+    pub cap: usize,
+    /// `+0x04`：增长粒度（扩容下限）。
+    pub grow: usize,
+}
+
+/// `CGxuLight` 指针/槽动态容器（`FUN_6f0cb500` 基构造 / `FUN_6f0cb5a0` 派生构造 / `FUN_6f0cc190` 追加）。
+///
+/// 对象布局：`{+0x00: vfptr, +0x0c: data, +0x14: grow, +0x18: cap, +0x1c: used}`。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CgxuLightArray {
+    /// `+0x00`：虚表地址（基 `0x6f95d4a4`／派生 `0x6f95d4ac`）。
+    pub vfptr: u32,
+    /// `+0x0c`：底层 dword 槽数组（长度恒等于 `cap`）。
+    pub data: Vec<u32>,
+    /// `+0x14`：增长粒度。
+    pub grow: usize,
+    /// `+0x18`：容量。
+    pub cap: usize,
+    /// `+0x1c`：已用槽数。
+    pub used: usize,
+}
+
+impl CgxuLightArray {
+    /// `FUN_6f0cb500(this, hdr, ...)`：按头 `{cap, grow}` 建裸数组，置基虚表 `0x6f95d4a4`，`used = 0`。
+    pub fn new_base(hdr: CgxuLightArrayHdr) -> Self {
+        Self {
+            vfptr: VFT_CGXU_LIGHT_ARRAY_BASE,
+            data: vec![0; hdr.cap],
+            grow: hdr.grow,
+            cap: hdr.cap,
+            used: 0,
+        }
+    }
+
+    /// `FUN_6f0cb5a0(this, hdr)`：先调基构造 → 置派生虚表 `0x6f95d4ac` → `FUN_6f0cc190(this, NULL, 1)` 种入 1 个零槽。
+    pub fn new_derived(hdr: CgxuLightArrayHdr) -> Self {
+        let mut arr = Self::new_base(hdr);
+        arr.vfptr = VFT_CGXU_LIGHT_ARRAY_DERIVED;
+        let ok = arr.append_fill(None, 1);
+        debug_assert!(ok);
+        arr
+    }
+
+    /// `FUN_6f0cc190(this, valuePtr, n)`：
+    /// - `n == 0` 直接短路返回 `true`，不动 `used` 与 `data`；
+    /// - `used + n > cap` 时以 `max(grow, (used + n) - cap)` 扩容；
+    /// - 成功后 `used += n`；当 `value` 为 `Some(v)` 时把 `v` **重复填 n 份**入 `[old_used..new_used]`
+    ///   （当 `value` 为 `None` 即 `valuePtr == NULL` 时仅推进 `used` 并保留零槽）。
+    pub fn append_fill(&mut self, value: Option<u32>, n: usize) -> bool {
+        if n == 0 {
+            return true;
+        }
+        let target = match self.used.checked_add(n) {
+            Some(t) => t,
+            None => return false,
+        };
+        if target > self.cap {
+            let deficit = target - self.cap;
+            let inc = self.grow.max(deficit);
+            let new_cap = match self.cap.checked_add(inc) {
+                Some(c) => c,
+                None => return false,
+            };
+            self.data.resize(new_cap, 0);
+            self.cap = new_cap;
+        }
+        let old_used = self.used;
+        self.used = target;
+        if let Some(v) = value {
+            for slot in &mut self.data[old_used..target] {
+                *slot = v;
+            }
+        }
+        true
+    }
+
+    /// 已用槽切片（`0..used`）。
+    pub fn active_slots(&self) -> &[u32] {
+        &self.data[..self.used]
+    }
+}
+
+// ── W16 事实㊷：`FUN_6f0cc650` 完整 8 槽选灯器与 `FUN_6f73a830` 块级提交 ──
+
+/// `FUN_6f0cc650` 格键计算（事实㊷：`ix = trunc((x + bias) * inv_scale)`，`key = (iy<<16)|(ix&0xffff)`）。
+pub fn cell_key_trunc(world_xy: [f32; 2], origin_bias: f32, inv_scale: f32) -> u32 {
+    let ix = ((world_xy[0] + origin_bias) * inv_scale) as i32;
+    let iy = ((world_xy[1] + origin_bias) * inv_scale) as i32;
+    ((iy as u32) << 16) | ((ix as u32) & 0xffff)
+}
+
+/// `FUN_6f0cc650` 格键哈希桶（`key % 8191`，对应 `imul -0x1FFF` 还原）。
+pub const fn cell_hash_bucket(key: u32) -> u32 {
+    key % LIGHT_CELL_HASH_MOD
+}
+
+/// `0x6fbba18c` 格缓存表节点（`[node]=bucket, [node+0x14]=key, [node+0x20]=选中灯索引, [node+0x28]=frame_stamp`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LightCellCacheNode {
+    /// `+0x00`：哈希桶号 `key % 8191`。
+    pub bucket: u32,
+    /// `+0x14`：完整 32 位格键。
+    pub key: u32,
+    /// `+0x20`：堆弹出保留的前 N 盏灯在全局灯表中的下标。
+    pub selected_indices: Vec<usize>,
+    /// `+0x28`：最近计算时的帧戳。
+    pub frame_stamp: u32,
+}
+
+/// `FUN_6f0cc650` 单次选灯结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LightSelectionResult {
+    /// 本次查询格键。
+    pub key: u32,
+    /// 哈希桶号 `key % 8191`。
+    pub bucket: u32,
+    /// 是否命中「未脏 ∧ 最近格键一致」短路（`0x6fb66538 == 0 && key == 0x6fbba1b4`）。
+    pub short_circuited: bool,
+    /// 是否命中格缓存同帧复用（无需重扫灯表与重排堆）。
+    pub cell_cache_hit: bool,
+    /// 本次选出的灯下标列表（长度 `<= min(req, max_lights - 1)` 且 `<= 8`）。
+    pub selected_indices: Vec<usize>,
+    /// 设备上传动作（未短路时恒为 **8 槽**：前 N 盏 `SetLight`＋其余强制补 `Disable`；短路时为空）。
+    pub upload_actions: Vec<SlotApply>,
+}
+
+/// `FUN_6f0cc650` 状态化 8 槽选灯器（格表 `0x6fbba18c`＋脏标记 `0x6fb66538`＋最近格键 `0x6fbba1b4`＋帧戳 `0x6fbba1b8`）。
+#[derive(Debug, Clone)]
+pub struct LightCellSelector {
+    /// `[0x6fb66540]` 世界原点偏置。
+    pub origin_bias: f32,
+    /// `[0x6f95d4d4]` 格宽倒数（缺省 `1.0 / 1024.0`）。
+    pub inv_scale: f32,
+    /// `[0x6fbba178]` 选灯堆上限（实际最多取 `max_lights - 1` 盏，且不超过 8 槽）。
+    pub max_lights: usize,
+    /// `[0x6fb66538]` 脏标记（为 `true` 时禁止最近格键短路）。
+    pub dirty: bool,
+    /// `[0x6fbba1b4]` 最近一次上传的格键。
+    pub last_key: Option<u32>,
+    /// `[0x6fbba1b8]` 当前帧戳。
+    pub frame_stamp: u32,
+    /// `[0x6fbba18c]` 格缓存表（以完整格键索引，内部记录 `bucket = key % 8191`）。
+    pub cell_cache: HashMap<u32, LightCellCacheNode>,
+    /// 上一次实际选出的灯下标（供短路态审计）。
+    last_selected: Vec<usize>,
+}
+
+impl LightCellSelector {
+    /// 构造默认 8 槽选灯器（`max_lights = 9` 对应最多选 `min(req, 8)` 盏，初始 `dirty = true`）。
+    pub fn new(origin_bias: f32, inv_scale: f32, max_lights: usize) -> Self {
+        Self {
+            origin_bias,
+            inv_scale,
+            max_lights,
+            dirty: true,
+            last_key: None,
+            frame_stamp: 1,
+            cell_cache: HashMap::new(),
+            last_selected: Vec::new(),
+        }
+    }
+
+    /// 推进帧戳并标脏（新帧或灯表变动时调用）。
+    pub fn begin_frame(&mut self, frame_stamp: u32) {
+        self.frame_stamp = frame_stamp;
+        self.dirty = true;
+    }
+
+    /// 标记状态脏（强制下次选灯不走最近格键短路）。
+    pub fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+
+    /// `FUN_6f0cc650(req_count, x, y, z)`：
+    /// 1. 计算格键 `key` 与桶 `key % 8191`；
+    /// 2. 若 `!dirty && last_key == Some(key)`，直接短路返空上传动作；
+    /// 3. 否则查 `cell_cache`：同帧命中则复用 `selected_indices`，未命中则按 `r²·A + r·B + 1.0`
+    ///    计算每盏启用非方向光得分（并写回 `light.computed`），堆取前 `min(req_count, max_lights - 1)`
+    ///    盏（硬上限 8）写入格节点；
+    /// 4. 生成 8 槽上传动作（前 N 槽 `SetLight`，余槽 `Disable` **强制补零至 8 槽**），清脏并记录 `last_key`。
+    pub fn select(
+        &mut self,
+        req_count: usize,
+        point: [f32; 3],
+        lights: &mut [CgxuLight],
+        coeffs: AttenCoeffs,
+    ) -> LightSelectionResult {
+        let key = cell_key_trunc([point[0], point[1]], self.origin_bias, self.inv_scale);
+        let bucket = cell_hash_bucket(key);
+
+        if !self.dirty && self.last_key == Some(key) {
+            return LightSelectionResult {
+                key,
+                bucket,
+                short_circuited: true,
+                cell_cache_hit: true,
+                selected_indices: self.last_selected.clone(),
+                upload_actions: Vec::new(),
+            };
+        }
+
+        let limit = req_count
+            .min(self.max_lights.saturating_sub(1))
+            .min(LIGHT_SLOT_COUNT_E0235);
+
+        let (selected, cell_cache_hit) = match self.cell_cache.get(&key) {
+            Some(node) if node.frame_stamp == self.frame_stamp => {
+                let reused: Vec<usize> =
+                    node.selected_indices.iter().copied().take(limit).collect();
+                (reused, true)
+            }
+            _ => {
+                let mut candidates: Vec<(f32, usize)> = Vec::new();
+                for (idx, light) in lights.iter_mut().enumerate() {
+                    if !light.enabled || is_directional(light) {
+                        continue;
+                    }
+                    let intensity_term = if !light.atten_gate {
+                        light.intensity
+                    } else {
+                        let dx = point[0] - light.pos[0];
+                        let dy = point[1] - light.pos[1];
+                        let dz = point[2] - light.pos[2];
+                        let r2 = dx * dx + dy * dy + dz * dz;
+                        let r = r2.sqrt();
+                        light.intensity / (r2 * coeffs.a + r * coeffs.b + 1.0)
+                    };
+                    let score = intensity_term + light.base;
+                    light.computed = score as i32;
+                    candidates.push((score, idx));
+                }
+                // 堆取前 limit 盏（按得分降序，同分按灯索引升序保持确定性）。
+                candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+                let chosen: Vec<usize> =
+                    candidates.into_iter().take(limit).map(|(_, i)| i).collect();
+                self.cell_cache.insert(
+                    key,
+                    LightCellCacheNode {
+                        bucket,
+                        key,
+                        selected_indices: chosen.clone(),
+                        frame_stamp: self.frame_stamp,
+                    },
+                );
+                (chosen, false)
+            }
+        };
+
+        let mut upload_actions = Vec::with_capacity(LIGHT_SLOT_COUNT_E0235);
+        for (slot, &light_idx) in selected.iter().enumerate() {
+            upload_actions.push(SlotApply::SetLight {
+                slot,
+                light: light_idx,
+            });
+        }
+        for slot in selected.len()..LIGHT_SLOT_COUNT_E0235 {
+            upload_actions.push(SlotApply::Disable { slot });
+        }
+
+        self.dirty = false;
+        self.last_key = Some(key);
+        self.last_selected = selected.clone();
+
+        LightSelectionResult {
+            key,
+            bucket,
+            short_circuited: false,
+            cell_cache_hit,
+            selected_indices: selected,
+            upload_actions,
+        }
+    }
+}
+
+/// `FUN_6f73a830` 地形/水体块级灯中心提交入口：以固定请求数 `8` 经 `FUN_6f0cc650` 提交块球心。
+///
+/// 勘正复核（E-0300 增补十二／E-0235 事实㊷）：`FUN_6f73a830` 只负责块中心 8 灯提交，
+/// 与 `RIBB` 丝带绘制域（`render::ribbon`）完全无关。
+pub fn submit_block_center_lights(
+    selector: &mut LightCellSelector,
+    sphere: BlockSphere,
+    lights: &mut [CgxuLight],
+    coeffs: AttenCoeffs,
+) -> LightSelectionResult {
+    selector.select(BLOCK_LIGHT_REQ_COUNT, sphere.center, lights, coeffs)
 }
 
 #[cfg(test)]

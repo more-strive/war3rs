@@ -1189,3 +1189,15 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **产出**：探针 `evidence/parsers/e0300_w16_shore_ribb_probe.py`；摘要 `evidence/summaries/e0300-w16-shore-ribb-static.txt`（双跑同哈希 `785c1c1728066e337be48a1a2fe1dcb48464cce9e370df4c950c74311afb1d7b`，`PASS=123/FAIL=0`）；`EVIDENCE.md` 两行索引、`TRACKS.md` TR-RENDER/TR-ASSET 同步。
 - **待桥复核（非阻塞）**：`6f77a360` 模型动画步进内部；`6f12e120` 两标量语义；`6f0e34b0/35b0` 设备包装实参；`6f83b730` 字段→0x164 映射。
 - **下一窗入口**：①写码窗消费增补十三（岸波条目结构化＋渲染树五 pass 队列）；②TR-ASSET 转 `RIBB` 落码（发射/绘制体已足够抽象）；③`6f77a360`/设备包装待桥补证；桥冷（队列 24 不动）。
+
+### w44 第⑯轮（2026-12-02）＝消费刀：W16 岸波 MDX 精灵呈现链＋`CGxuLight` 8 槽选灯容器＋`RIBB` 丝带发射/绘制核（W17-W 窗；纯消费零 REA job）
+
+- **目标**：消费 W16（`E-0300` 增补十三 A–G ＋ `E-0235` 事实㊶–㊸，权威摘要 `e0300-w16-shore-ribb-static.txt` sha256 `785c1c17…`，`PASS=123 / FAIL=0`）。开工基点 `HEAD=38037ae0`（提交前同步至最新 `main`）；独占 `crates/war3/src/render/` 与 `tests/render_shore_light_ribb_w17.rs`；零 REA job、零 War3.exe 启动/attach。
+- **落码**：
+  - **Q1**（新增 `render/terrain_water_geom/shore_sprite.rs` 并接入 `terrain_water_geom.rs`）：`0x14` 岸波精灵条目与扩容清零容器（`6f718780`→`6f731b10`，默认模型 `0x6fb66e34`＋`"stand"` 重播回调 `6f743c40`）、逐帧毫秒步进与动画树早退门（`6f715110`/`6f12ef70`）、`FUN_6f7231a0` 1/128 定点半值取偶网格采样（对拍 W16 12 例真字节含 `1.9992→2`/`1.5→1`/越界 `-1`）、高度解码 `0.25*((v>>9)&0x3FFF)-2048+water_h+extra_h+0.1`、变换写入口 `6f12f270`（两未知标量原样透传不猜）、五类渲染树队列 `6f713c20`→`6f139190`→`6f137af0`（`0 主 / 1 0x68 / 2 0x4 / 3 0x164 RIBB / 4 0x24 事件`＋子节点递归按距离平方排序）。
+  - **Q2**（升级 `render/scene_lights.rs`，保留既有 API 全兼容）：`CgxuLightArray`（`6f0cb500` 基构造、`6f0cb5a0` 派生种 1 零槽、`6f0cc190` `n==0` 短路与重复填 n 份对拍 W16 4 项）、`LightCellSelector`（`6f0cc650` 格键 `% 8191`、`r²A+rB+1` 衰减、堆取 `min(req, max_lights-1)` 并**强制补零至 8 槽**、脏标记＋最近格键短路与同帧格缓存）、`submit_block_center_lights`（`6f73a830` 块中心 8 灯提交，与 `RIBB` 解耦）。
+  - **Q3**（新增 `render/ribbon.rs` 并接入 `render/mod.rs` 与渲染树第 3 类 pass）：`0x164` POD `RibbonEmitter` 配置 `19b0e0`（时间步 `1/n`、`du/dv` 与倒数、色 `+0x128`、缺省宽 `10.0`、脏位 `3`）、逐帧 `19c520`（寿命到期环复位、过期段弹出、`emit=len*dt+acc` 与 `ceil(emit-1)+1` 余量回写）、发射 `19ae90`（`prev→cur` 方向＋抽象 `RibbonBasis`×两宽标量产出四角）、绘制 `19bc20`（无段早退、步长 `0x14`、u16 索引环 `2n+2` strip、色 `+0x128`＋alpha `(+0x12b)<<24` 与设备调用边界序）及场景遍历 `0x6f1396d0`。
+  - **注册表**：`terrain_geoset.rs` `GEOSET_UNSUPPORTED` 维持 8 项不变，同步注释说明岸波 MDX 精灵呈现面已落入 `shore_sprite`。
+- **验证**：聚焦口径（全量未跑；主目录并发窗口在途改动导致 `lib` 暂不可编，故基于 `HEAD=83c58f6d` 构造干净隔离树仅叠入 W17 13 档验证并清理，详 `.zcode/plans/worldrender-w17-shore-light-ribb-consume-20261202.md`）——新套件 `render_shore_light_ribb_w17` 5/5＋同域 6 套（`scene_lights_e0235` 3/3、`render_terrain_water_e0300` 7/7、`render_terrain_w13_e0300` 7/7、`render_terrain_cliff_shadow` 16/16、`render_terrain_cliff_stategl` 4/4、`evidence_index_format` 5/5）合计 47/47 全绿＋lib 单测（`terrain_water_geom`/`scene_lights`/`ribbon`）10/10＋`cargo check --workspace --all-targets` EXIT=0＋单文件 `rustfmt --edition 2021 --check` EXIT=0。
+- **下一窗入口**：J6 他机运行期像素对拍；或待桥复核项（`6f77a360`/`6f12e120`/`6f19ae90` 基向量/`6f83b730` RIBB 块字段映射＋增补九待桥 43 体）。
+

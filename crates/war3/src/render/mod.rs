@@ -58,9 +58,12 @@ pub mod particles;
 // 光源节点（LITE）求值带（E-0235 增补 aq..au 消费·w38：daa0 臂世界矩阵
 // +KLAV 可见度+c440 量化；灯值→设备施加站未锚=值轨采样仅暴露）。
 pub mod model_lights;
-// 区域灯计算站（E-0235 增补 bb..bk 消费·w40 R2：CPriorityQ<CGxuLight*>
-// 队列+cc650 tile 衰减 I=[8]/(d²a+db+1)+8 槽施加序；挂入站未证=显式输入）。
+// 区域灯计算站（E-0235 增补 bb..bk + W16 事实㊶–㊷ 消费·w40 R2 / W17-W：
+// CGxuLight 容器 6f0cb500/6f0cb5a0/6f0cc190 + cc650 8 槽选灯补零与格缓存短路 + 6f73a830 块中心提交）。
 pub mod scene_lights;
+// RIBB 丝带发射/绘制核（E-0235 增补·W16 事实㊸ 消费·W17-W：0x164 POD 对象配置 19b0e0 /
+// 逐帧 19c520 / 四角发射 19ae90 / 条带绘制 19bc20 / 场景入口 1396d0，接渲染树第 3 类 pass）。
+pub mod ribbon;
 // 菜单模型批光照＋雾（E-0304 增补四契约 v4 消费·2026-11-29 写码窗：引擎灯值域＋选灯
 // 稳态 min(上限,候选)＋逐顶点灯项（RGB 与 alpha 两路）＋场景雾 CFog／UI\MiscData.txt 读法
 // ＋片元合成纯函数；wgpu 接线在 model3d，菜单背景渲染器专用）。

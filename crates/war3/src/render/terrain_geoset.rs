@@ -168,6 +168,11 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// `FUN_6f718a70`/`6f71a0f0`、256 项深度色 LUT `6f72b270`/`6f71ef30`/`6f742f80`、帧动画步进
 /// `6f715270`、逐帧更新与绘制提交全链 `6f714040→6f743b20→6f737960` 全部落入 `terrain_water_geom`；
 /// 岸波 MDX 精灵子系统归精灵呈现面）：9→8。
+///
+/// 2026-12-02 w44⑯（W17-W 消费刀）消费 E-0300 增补十三（岸波 MDX 精灵条目链、1/128 半值取偶
+/// 网格采样 `FUN_6f7231a0`、高度解码、动画树 `6f12ef70` 与五类渲染树队列 `6f139190` 落入
+/// `terrain_water_geom::shore_sprite`）与 E-0235 事实㊶–㊸（`CGxuLight` 容器/8 槽选灯升级入
+/// `scene_lights`、`RIBB` 丝带核落入 `ribbon`）；上述 8 项中无新增可销项，维持 8 项不变。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
