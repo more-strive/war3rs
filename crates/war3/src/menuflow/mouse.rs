@@ -117,9 +117,98 @@ pub(crate) fn feed_button(
             return;
         }
     }
-    // E-0317/E-0320：单人文件列表屏（5 Skirmish / 6 CustomCampaign / 13 ViewReplay / 14 LoadSaved）
-    // 左键行点击／双击导航或 OK/Play。
-    if let Some(cur @ (5 | 6 | 13 | 14)) = m.rt.mgr.current {
+    // E-0317/E-0320/E-0323：单人文件列表屏（5/6/13/14）与局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）
+    // 专属交互控件优先命中（编辑框聚焦、速度滑条、高级选项复选框、房间/地图/存档列表、聊天室槽位）。
+    if !m.dialog_visible() {
+        match m.rt.mgr.current {
+            Some(8) if pressed && mask == 1 => {
+                let host = m.host;
+                let handled = {
+                    let slot = m.slots.get(8).and_then(|s| s.as_ref());
+                    match (slot, m.lan_join.as_mut()) {
+                        (Some(slot), Some(lj)) => lj.handle_mouse_press(
+                            &m.rt.mgr.arena,
+                            &slot.tree,
+                            slot.root,
+                            host,
+                            UI_SCALE,
+                            x as f32,
+                            y as f32,
+                        ),
+                        _ => false,
+                    }
+                };
+                if handled {
+                    m.refresh();
+                    return;
+                }
+            }
+            Some(9) if mask == 1 => {
+                if pressed {
+                    let host = m.host;
+                    let extras_handled = {
+                        let slot = m.slots.get(9).and_then(|s| s.as_ref());
+                        match (
+                            slot,
+                            m.lan_create_extras.as_mut(),
+                            m.lm_create_list.as_mut(),
+                        ) {
+                            (Some(slot), Some(ex), Some(ml)) => {
+                                let adv_visible = ml.panel_mode
+                                    == crate::glue::teamsetup::SkirmishPanelMode::AdvancedOptions;
+                                ex.handle_mouse_press(
+                                    &m.rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    host,
+                                    UI_SCALE,
+                                    x as f32,
+                                    y as f32,
+                                    adv_visible,
+                                    &mut ml.adv_options,
+                                )
+                            }
+                            _ => false,
+                        }
+                    };
+                    if extras_handled {
+                        m.refresh();
+                        return;
+                    }
+                } else if m
+                    .lan_create_extras
+                    .as_mut()
+                    .is_some_and(|ex| ex.handle_mouse_release())
+                {
+                    return;
+                }
+            }
+            Some(11) if pressed && mask == 1 => {
+                let host = m.host;
+                let handled = {
+                    let slot = m.slots.get(11).and_then(|s| s.as_ref());
+                    match (slot, m.lan_chatroom.as_mut()) {
+                        (Some(slot), Some(chat)) => chat.handle_mouse_press(
+                            &m.rt.mgr.arena,
+                            &slot.tree,
+                            slot.root,
+                            host,
+                            UI_SCALE,
+                            x as f32,
+                            y as f32,
+                        ),
+                        _ => false,
+                    }
+                };
+                if handled {
+                    m.refresh();
+                    return;
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(cur @ (5 | 6 | 9 | 10 | 13 | 14)) = m.rt.mgr.current {
         if !m.dialog_visible() && pressed && mask == 1 {
             let host = m.host;
             let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
@@ -128,6 +217,8 @@ pub(crate) fn feed_button(
                 let ml = match cur {
                     5 => m.map_list.as_mut(),
                     6 => m.custom_campaign_list.as_mut(),
+                    9 => m.lm_create_list.as_mut(),
+                    10 => m.lm_load_list.as_mut(),
                     13 => m.view_replay_list.as_mut(),
                     14 => m.load_saved_list.as_mut(),
                     _ => None,
@@ -239,6 +330,22 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
         };
         if let Some(effects) = move_effects {
             m.apply_options_widget_effects(effects);
+            return;
+        }
+    }
+    if m.rt.mgr.current == Some(9) {
+        let host = m.host;
+        let moved = {
+            let slot = m.slots.get(9).and_then(|s| s.as_ref());
+            match (slot, m.lan_create_extras.as_mut()) {
+                (Some(slot), Some(ex)) => {
+                    ex.handle_mouse_move(&m.rt.mgr.arena, &slot.tree, slot.root, host, UI_SCALE, x)
+                }
+                _ => false,
+            }
+        };
+        if moved {
+            m.refresh();
             return;
         }
     }

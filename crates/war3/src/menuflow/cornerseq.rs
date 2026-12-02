@@ -37,6 +37,11 @@ pub const CUSTOM_CAMPAIGN_SCREEN: u8 = 6;
 pub const CAMPAIGN_SCREEN: u8 = 7;
 pub const VIEW_REPLAY_SCREEN: u8 = 13;
 pub const LOAD_SAVED_SCREEN: u8 = 14;
+/// 局域网四屏枚举号（E-0323 事实⑥：`8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom`）。
+pub const LM_JOIN_SCREEN: u8 = 8;
+pub const LM_CREATE_SCREEN: u8 = 9;
+pub const LM_LOAD_SCREEN: u8 = 10;
+pub const GAME_CHATROOM_SCREEN: u8 = 11;
 
 /// 装载与主菜单常用请求 id（事实⑧⑩㉓）。
 pub const LOAD_REQUEST_IDS: [u32; 1] = [2];
@@ -365,6 +370,44 @@ impl CornerSeqOrchestrator {
                 self.request_core(None, LAYER_CORNERS, &[15, 2], FLAG_ENQUEUE, None);
                 d
             }
+            // LocalMultiplayerJoin(8): FUN_6f2e3990 -> 层4 {0xe,0} f0(cont,0xc) -> {0xe,2} f1（E-0323⑥）
+            LM_JOIN_SCREEN => {
+                let d = self.request_core(
+                    Some(mgr),
+                    LAYER_CORNERS,
+                    &[0x0e, 0],
+                    FLAG_REPLACE,
+                    Some(0x0c),
+                );
+                self.request_core(None, LAYER_CORNERS, &[0x0e, 2], FLAG_ENQUEUE, None);
+                d
+            }
+            // LocalMultiplayerCreate(9): FUN_6f2e3930 -> 层4 {0xf,0} f0(cont,9) -> {0xf,2} f1（E-0323⑥）
+            LM_CREATE_SCREEN => {
+                let d =
+                    self.request_core(Some(mgr), LAYER_CORNERS, &[0x0f, 0], FLAG_REPLACE, Some(9));
+                self.request_core(None, LAYER_CORNERS, &[0x0f, 2], FLAG_ENQUEUE, None);
+                d
+            }
+            // LocalMultiplayerLoad(10): FUN_6f2e39f0 -> 层4 {0xf,0} f0(cont,6) -> {0xf,2} f1（E-0323⑥）
+            LM_LOAD_SCREEN => {
+                let d =
+                    self.request_core(Some(mgr), LAYER_CORNERS, &[0x0f, 0], FLAG_REPLACE, Some(6));
+                self.request_core(None, LAYER_CORNERS, &[0x0f, 2], FLAG_ENQUEUE, None);
+                d
+            }
+            // GameChatroom(11): FUN_6f2e3870 -> 层4 {0xb,0} f0(cont,0xf) -> {0xb,2} f1（E-0323⑥）
+            GAME_CHATROOM_SCREEN => {
+                let d = self.request_core(
+                    Some(mgr),
+                    LAYER_CORNERS,
+                    &[0x0b, 0],
+                    FLAG_REPLACE,
+                    Some(0x0f),
+                );
+                self.request_core(None, LAYER_CORNERS, &[0x0b, 2], FLAG_ENQUEUE, None);
+                d
+            }
             _ => 0.0,
         }
     }
@@ -522,7 +565,44 @@ impl CornerSeqOrchestrator {
             LOAD_SAVED_SCREEN => {
                 self.request_core(Some(mgr), LAYER_CORNERS, &[15, 1], FLAG_REPLACE, Some(9))
             }
+            // 局域网四屏离屏角层（E-0323⑥：8→{0xe,1}(0xd) / 9→{0xf,1}(0xa) / 10→{0xf,1}(7) / 11→{0xb,1}(0x12)）
+            LM_JOIN_SCREEN => self.request_core(
+                Some(mgr),
+                LAYER_CORNERS,
+                &[0x0e, 1],
+                FLAG_REPLACE,
+                Some(0x0d),
+            ),
+            LM_CREATE_SCREEN => self.request_core(
+                Some(mgr),
+                LAYER_CORNERS,
+                &[0x0f, 1],
+                FLAG_REPLACE,
+                Some(0x0a),
+            ),
+            LM_LOAD_SCREEN => {
+                self.request_core(Some(mgr), LAYER_CORNERS, &[0x0f, 1], FLAG_REPLACE, Some(7))
+            }
+            GAME_CHATROOM_SCREEN => self.request_core(
+                Some(mgr),
+                LAYER_CORNERS,
+                &[0x0b, 1],
+                FLAG_REPLACE,
+                Some(0x12),
+            ),
             _ => 0.0,
+        }
+    }
+
+    /// 屏 9 LMCreate 右侧子面板门动（`FUN_6f2af5f0`，层 2 TopRight；E-0323③⑥）：
+    /// `open=true` → `{0x12,3}` f0 → `{0xf,2}` f1；`open=false` → `{0x12,3,4}` f0。
+    pub fn set_lm_create_panel_door(&mut self, open: bool) -> f32 {
+        if open {
+            let d = self.request_core(None, LAYER_TOP_RIGHT, &[0x12, 3], FLAG_REPLACE, None);
+            self.request_core(None, LAYER_TOP_RIGHT, &[0x0f, 2], FLAG_ENQUEUE, None);
+            d
+        } else {
+            self.request_core(None, LAYER_TOP_RIGHT, &[0x12, 3, 4], FLAG_REPLACE, None)
         }
     }
 

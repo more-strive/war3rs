@@ -146,6 +146,8 @@ struct Model3dState {
     /// 序列钟（E-0302 时钟契约：恒 SEQS[0]／「区间起点＋帧内时间」／循环真模
     /// 回绕／非循环钳尾）；None=模型无 SEQS，走旧裸时间承载。
     clock: Option<crate::render::SeqClock>,
+    /// 上次粒子步进帧钟（毫秒；首次推进 `dt=0`，此后按帧间隔推进，E-0322 C2）。
+    last_particle_ms: Option<u32>,
 }
 
 impl Model3dState {
@@ -187,7 +189,18 @@ impl Model3dState {
             renderer,
             depth,
             clock,
+            last_particle_ms: None,
         }
+    }
+
+    /// 粒子帧间隔（秒，E-0322 C2）：首帧返回 `0.0`，此后为 `(now_ms - prev) * 0.001`。
+    fn particle_dt_secs(&mut self, now_ms: u32) -> f32 {
+        let dt = match self.last_particle_ms {
+            Some(prev) if now_ms > prev => (now_ms - prev) as f32 * 0.001,
+            _ => 0.0,
+        };
+        self.last_particle_ms = Some(now_ms);
+        dt
     }
 
     /// 本帧动画时刻（E-0302）＝`(帧内时间, 区间起点＋帧内时间)`（整数毫秒）：有序列
@@ -525,6 +538,10 @@ impl MenuApp {
                 // 灯表＝模型 LITE（菜单构造建表）；雾＝`UI\MiscData.txt` `[MenuZFog]` 第 SPRITE_LAYER_VERSION 组
                 // （装配期读入；档缺席＝有灯无雾）。逐部件光照/雾门按渲染态记录旗（加色件与 Unfogged 件关雾）。
                 renderer.set_scene_shading(self.menu.model_fog);
+                // E-0322 C4：挂载背景模型 PRE2 粒子系统（与模型几何集共享深度缓冲）。
+                if let Some(p2) = &self.menu.model_particles2 {
+                    renderer.attach_particles2(p2.clone(), &self.menu.model_particle2_textures);
+                }
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
                     size: wgpu::Extent3d {
@@ -539,18 +556,54 @@ impl MenuApp {
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                     view_formats: &[],
                 });
+                let prev_clock = self.model3d.as_ref().and_then(|st| st.clock.clone());
+                let is_fresh = prev_clock.is_none();
                 // 建态含序列钟 Reset（同帧首推进 dt=0）与构造期初始姿态；重建
                 // 沿用旧钟（重配不重置动画）。背景恒 SEQS[0]（E-0302 裁定范围）。
-                self.model3d = Some(Model3dState::new(
+                let mut st = Model3dState::new(
                     fmt,
                     extent,
                     renderer,
                     depth,
                     now_ms,
                     self.time_offset_ms,
-                    self.model3d.as_ref().and_then(|st| st.clock.clone()),
+                    prev_clock,
                     0,
-                ));
+                );
+                // 若诊断期指定 `--time-offset > 0`，按固定 50ms 步长预热粒子至目标稳态时刻
+                // （最多预热 10s，覆盖菜单最长粒子寿命 6–8s；默认 offset=0 不预热、首帧 dt=0 不变）。
+                if is_fresh && self.time_offset_ms > 0 && st.renderer.particles2().is_some() {
+                    let warm_ms = self.time_offset_ms.min(10_000);
+                    let start_phase = self.time_offset_ms - warm_ms;
+                    if let Some(span) = st.renderer.sequence_span() {
+                        let mut wclock = crate::render::SeqClock::reset_at_phase_with_globals(
+                            span,
+                            0,
+                            start_phase,
+                            st.renderer.global_sequences(),
+                        );
+                        let cam_node = self.menu.model_bg.as_ref().and_then(|m| m.cameras.first());
+                        let step_ms = 50i64;
+                        let mut elapsed = 0i64;
+                        while elapsed < warm_ms {
+                            let step = (warm_ms - elapsed).min(step_ms);
+                            elapsed += step;
+                            let s = wclock.advance(elapsed);
+                            if let Some(cn) = cam_node {
+                                let (c, _) = crate::render::SceneCamera::animated_from(
+                                    cn,
+                                    s.t_abs_ms as f32,
+                                );
+                                st.renderer
+                                    .set_facing(crate::render::anima::Facing::camera(c.eye, c.at));
+                            }
+                            st.renderer
+                                .render_animated_in_sequence(s.frame_ms, wclock.global_times());
+                            st.renderer.step_particles2_cpu(step as f32 * 0.001);
+                        }
+                    }
+                }
+                self.model3d = Some(st);
             }
             // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面）。
             let layer_vis = self
@@ -595,7 +648,9 @@ impl MenuApp {
                         st.renderer
                             .set_facing(crate::render::anima::Facing::no_camera());
                     }
+                    let dt_secs = st.particle_dt_secs(now_ms);
                     st.render_animated(t);
+                    st.renderer.step_particles2(dt_secs);
                     let dv = st
                         .depth
                         .create_view(&wgpu::TextureViewDescriptor::default());
@@ -1219,10 +1274,38 @@ impl ApplicationHandler for MenuApp {
                                     return;
                                 }
                             }
-                        } else if matches!(self.menu.rt.mgr.current, Some(5 | 6 | 13 | 14))
+                        } else if matches!(self.menu.rt.mgr.current, Some(8 | 11)) {
+                            // E-0323 C2/C5：LMJoin (8) PlayerNameEditBox 与 GameChatroom (11) ChatEditBox 键入。
+                            let engine_key = match vk {
+                                0x0d => Some(0x201),
+                                0x08 => Some(0x202),
+                                0x25 => Some(0x204),
+                                0x27 => Some(0x206),
+                                0x2e => Some(0x209),
+                                0x24 => Some(0x20a),
+                                0x23 => Some(0x20b),
+                                _ => None,
+                            };
+                            if let Some(ek) = engine_key {
+                                if self.menu.feed_lan_key(ek) {
+                                    return;
+                                }
+                            }
+                            if let Some(text) = event.text.as_deref() {
+                                let mut consumed = false;
+                                for ch in text.chars() {
+                                    if self.menu.feed_lan_char(ch) {
+                                        consumed = true;
+                                    }
+                                }
+                                if consumed {
+                                    return;
+                                }
+                            }
+                        } else if matches!(self.menu.rt.mgr.current, Some(5 | 6 | 9 | 10 | 13 | 14))
                             && vk == 0x08
                         {
-                            // E-0317/E-0320：单人文件列表屏 Backspace → CMapList::vt[3] 目录上行。
+                            // E-0317/E-0320/E-0323：单人/局域网文件列表屏 Backspace → CMapList::vt[3] 目录上行。
                             if self.menu.feed_skirmish_key(0x202) {
                                 return;
                             }

@@ -159,7 +159,19 @@ impl SkirmishMapListState {
         }
     }
 
-    /// 装配形（单人三文件列表屏：CustomCampaign 6 / ViewReplay 13 / LoadSaved 14；E-0320②③）：
+    /// 装配形（屏 9 LocalMultiplayerCreate；E-0323③）：偏好 id `0x44 + 1 = 0x45`（TFT `lan_V1`）、
+    /// 容器 `MapListContainer`、双击有效地图触发 `case 0`（PlayButton）、7 对高级选项全启用。
+    pub fn new_lm_create(gamedir: impl Into<PathBuf>) -> Self {
+        let mut s = Self::new(gamedir);
+        s.screen_id = 9;
+        s.container_frame = MAP_LIST_CONTAINER_FRAME;
+        s.ok_case = 0;
+        s.browser.register_pref_id_lm_create(1);
+        s.adv_options = AdvancedOptionsState::for_lm_create();
+        s
+    }
+
+    /// 装配形（单人三文件列表屏与局域网 LMLoad：6 / 10 / 13 / 14；E-0320②③ / E-0323④）：
     /// 走 `FUN_6f29e5b0(mode)` 模式根目录初始化、`pref_id=0x4f` 禁写偏好、宿主容器=`FileListFrame`、
     /// 双击文件触发 `case 0`（OKButton）。
     pub fn new_file_list(
@@ -265,6 +277,52 @@ impl SkirmishMapListState {
         self.minimap_probe = probe;
     }
 
+    /// 在指定屏根子树内按 FDF 名查找后代帧（避免 16 屏共享同一 `FrameArena` 时全局 `find_child` 跨屏串线）。
+    pub fn find_descendant_by_name(
+        arena: &FrameArena,
+        root: crate::fdf::cframe::FrameId,
+        name: &str,
+    ) -> Option<crate::fdf::cframe::FrameId> {
+        let mut stack = vec![root];
+        while let Some(fid) = stack.pop() {
+            if arena.body(fid).fdf_name.as_deref() == Some(name) {
+                return Some(fid);
+            }
+            for child in arena.children(fid) {
+                stack.push(child);
+            }
+        }
+        None
+    }
+
+    /// 按 `panel_mode` 同步指定屏（Skirmish 5 或 LMCreate 9）的 `MapInfoPanel` / `AdvancedOptionsPanel` 可见位（E-0321 C1 / E-0323 C3）。
+    pub fn sync_panel_visibility_for_root(
+        &self,
+        arena: &mut FrameArena,
+        root: crate::fdf::cframe::FrameId,
+    ) {
+        let pairs = [
+            (
+                "MapInfoPanel",
+                self.panel_mode == SkirmishPanelMode::MapInfo,
+            ),
+            (
+                "AdvancedOptionsPanel",
+                self.panel_mode == SkirmishPanelMode::AdvancedOptions,
+            ),
+        ];
+        for (name, visible) in pairs {
+            if let Some(fid) = Self::find_descendant_by_name(arena, root, name) {
+                let body = arena.body_mut(fid);
+                if visible {
+                    body.flags_c &= !SLOT9_GUARD_VISIBLE_MASK;
+                } else {
+                    body.flags_c |= 1;
+                }
+            }
+        }
+    }
+
     /// 按 `panel_mode` 同步 Skirmish 屏 `MapInfoPanel` / `AdvancedOptionsPanel` 可见位（E-0321 C1）。
     pub fn sync_skirmish_panel_visibility(&self, arena: &mut FrameArena) {
         let pairs = [
@@ -287,6 +345,29 @@ impl SkirmishMapListState {
                 }
             }
         }
+    }
+
+    /// 屏 9 LMCreate 入场懒装载（E-0323③）：优先读偏好 `0x45`（`lan_V1`）；偏好为空时从 `Maps\` 根目录枚举并自动选首项。
+    pub fn load_from_pref_or_maps_root(&mut self, prefs: &mut RuntimePreferences) -> bool {
+        let path = prefs.read_text(self.browser.pref_id).unwrap_or_default();
+        if !path.is_empty() {
+            return self.load_from_pref(prefs);
+        }
+        let ok = self.browser.load_dir("Maps\\", &*self.scan);
+        if ok && self.browser.selected.is_none() {
+            let _ = self.browser.autoload_or_fallback(prefs, &*self.scan);
+        }
+        self.loaded = true;
+        self.on_selection_changed(0);
+        let _ = self.tick_map_info(MAPINFO_DEBOUNCE_MS + 1);
+        println!(
+            "MAPLIST-LOAD screen={} path=Maps\\ (pref-empty-root) ok={ok} dirs={} files={} selected={:?} (E-0323 C3)",
+            self.screen_id,
+            self.browser.dir_entries.len(),
+            self.browser.file_entries.len(),
+            self.browser.selected
+        );
+        ok
     }
 
     /// 屏 5 入场懒装载（`FUN_6f2a16f0`＋`FUN_6f29b820`）：

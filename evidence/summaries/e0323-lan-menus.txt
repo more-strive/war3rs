@@ -1,0 +1,41 @@
+# E-0323 零桥真字节取证摘要：局域网菜单四屏全链（8/9/10/11）
+# Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# War3.exe sha256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+# RESULT: 36/36 PASS
+
+[PASS] B0: Game.dll sha256=e04d1716603c075e..
+[PASS] B1: War3.exe sha256=487622dfee2dcdb9..
+[PASS] Q1-1: FUN_6f840080 4CC 分派 'BNET'(6f847440)/'LOOP'(6f845d60)/'TCPN'(6f84ab40) 并注册槽 0xe
+[PASS] Q1-2: MM case 0x1c (0x6f2cc960): 注销 0x40090064, kind==1→FUN_6f2e4470(8), 失败串 NETERROR_COULDNOTCONNECT
+[PASS] Q2-0: CLocalMultiplayerJoin vt=0x6f98450c slot3/21/30/55 逐槽吻合
+[PASS] Q2-1: LMJoin::slot55: PlayerNameEditBox(+0x1c4) max=15, 读偏好 0x41 填初值, 读偏好 0x2f 设端口
+[PASS] Q2-2: LMJoin case0 CreateButton (0x6f2cd240): 校验 +0x1c4 非空→FUN_6f2e4350(9), 空弹 NETERROR_NOPLAYERNAMESPECIFIED
+[PASS] Q2-3: LMJoin case1 LoadButton (0x6f2d8570): 校验 +0x1c4 非空→FUN_6f2e4350(10), 空弹 NETERROR_NOPLAYERNAMESPECIFIED
+[PASS] Q2-4: LMJoin case2 JoinButton (0x6f2d63f0): 玩家名非空→选中非空(NETERROR_NOGAMESPECIFIED)→未满员(ERROR_ID_GAMEFULL)
+[PASS] Q2-5: LMJoin case6 (0x6f2d4db0): kind==1→DAT_6fb69028=8 + FUN_6f2e4350(11) 进 GameChatroom
+[PASS] Q2-6: FUN_6f2e4350(target) 勘正 E-0125: 写 +0x17c=target + 玩家名写偏好 0x41 + 淡出→case 0xb
+[PASS] Q3-0: CLocalMultiplayerCreate vt=0x6f984674 slot3/21/30/55 逐槽吻合
+[PASS] Q3-1: LMCreate::slot55: 偏好 0x44+min(v,1), 初始 panel=0 (MapInfoPanel 显/AdvOpt 隐), 零调用 0x6f2b4730 (7 对全启)
+[PASS] Q3-2: LMCreate case4 FUN_6f2e6440: GameSpeedSlider(+0x1f4) 截断 0=SLOW/1=NORMAL/2=FAST/else=UNKNOWN → GameSpeedValue
+[PASS] Q3-3: LMCreate case2(AdvOptBtn→0 MapInfoPanel)/case3(MapInfoBtn→1 AdvOptPanel) → FUN_6f2e9410 面板切换体
+[PASS] Q3-4: LMCreate case5 (0x6f2dbcc0): 读 MapListBox 选中路径→FUN_6f2e74c0 刷新 MapInfoPane
+[PASS] Q3-5: LMCreate case0 Play + case6 (0x6f2d4040): 打包 adv_flags→GAMENAME+pref0x41→kind==1 写 DAT_6fb69028=8 + FUN_6f2e42f0(11)
+[PASS] Q3-6: FUN_6f2e42f0(target): 写 +0x174=target + 淡出→case 8 (0x6f2af0e0)→case 0xa SetScreen([+0x174])
+[PASS] Q4-0: CLocalMultiplayerLoad vt=0x6f9847e0 slot3/21/30/55 (0x6f2be0e0) 逐槽吻合
+[PASS] Q4-1: LMLoad::slot55 (0x6f2be0e0): 复用 FileListFrame+MapListBox FUN_6f29e5b0(1) Save 模式 1, count>1 选 idx=1, MapInfoPane+OK/Cancel
+[PASS] Q4-2: LMLoad case0 OK + case3 (0x6f2d4120): 空选弹 NETERROR_NOSAVEDGAMESELECTED, kind==1 写 DAT_6fb69028=0xa + FUN_6f2e4410(11)
+[PASS] Q4-3: FUN_6f2e4410(target) 闭 E-0273 case7 触发源: 写 +0x178=target + 淡出→case 5 (0x6f2af140)→case 7 SetScreen([+0x178])
+[PASS] Q5-0: CGameChatroom vt=0x6f982f7c slot3/21/30/55 逐槽吻合
+[PASS] Q5-1: Chatroom::slot55: TeamSetup+ChatTextArea+ChatEditBox(max=0xfe, case5/case4)+GameNameValue+MapInfoPane+Start/Cancel
+[PASS] Q5-2: Chatroom case5 (0x6f2dc3e0): 聊天发送回显 '|CFFFED312%s:|R %s' (仅 BNET 拦 '/' 命令)
+[PASS] Q5-3: Chatroom case1→FUN_6f2e4220→case 0x10→case 0x12→FUN_6f2e2790 消费 DAT_6fb69028 SetScreen 返回并重置 0x11
+[PASS] Q6-1: slot30 @ 0x6f2e3990: layer=4 {0xe,0} f0(cont,tag=0xc) → {0xe,2} f1
+[PASS] Q6-2: slot30 @ 0x6f2e3930: layer=4 {0xf,0} f0(cont,tag=0x9) → {0xf,2} f1
+[PASS] Q6-3: slot30 @ 0x6f2e39f0: layer=4 {0xf,0} f0(cont,tag=0x6) → {0xf,2} f1
+[PASS] Q6-4: slot30 @ 0x6f2e3870: layer=4 {0xb,0} f0(cont,tag=0xf) → {0xb,2} f1
+[PASS] Q6-5: leave thunk @ 0x6f2af110: layer=4 {0xe,1} f0(cont,tag=0xd)
+[PASS] Q6-6: leave thunk @ 0x6f2af0e0: layer=4 {0xf,1} f0(cont,tag=0xa)
+[PASS] Q6-7: leave thunk @ 0x6f2af140: layer=4 {0xf,1} f0(cont,tag=0x7)
+[PASS] Q6-8: leave thunk @ 0x6f2af080: layer=4 {0xb,1} f0(cont,tag=0x12)
+[PASS] Q6-9: LMCreate 门动 FUN_6f2af5f0: open(1)→层2 {0x12,3}→{0xf,2} tag 0xb; close(0)→层2 {0x12,3,4} tag 0xc
+[PASS] Q6-10: 四屏 slot21 ESC(0x200): 8→6f2e4350(2) / 9→6f2e42f0(8) / 10→6f2e4410(8) / 11→6f2cf8d0(→Cancel)

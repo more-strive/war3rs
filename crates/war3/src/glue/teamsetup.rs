@@ -634,6 +634,21 @@ impl SkirmishPanelMode {
         *self = target;
         true
     }
+
+    /// 按 `CLocalMultiplayerCreate::slot3` 事件号推进面板态（E-0323③ `FUN_6f2c7150`/`FUN_6f2d9530`→`FUN_6f2e9410`）：
+    /// case 2 (`AdvancedOptionsButton`) → `MapInfo(0)`，case 3 (`MapInfoButton`) → `AdvancedOptions(1)`。
+    pub fn apply_lm_create_case(&mut self, case: u32) -> bool {
+        let target = match case {
+            2 => Self::MapInfo,
+            3 => Self::AdvancedOptions,
+            _ => return false,
+        };
+        if *self == target {
+            return false;
+        }
+        *self = target;
+        true
+    }
 }
 
 /// `CAdvancedOptionsPane::slot55`（`0x6f2b7180`）7 对 `(Label, Control)` 精确帧名表（E-0321①；
@@ -718,6 +733,12 @@ impl AdvancedOptionsState {
         s.set_pair_enabled(5, false);
         s.set_pair_enabled(3, false);
         s
+    }
+
+    /// `CLocalMultiplayerCreate::slot55`（`0x6f2bda90`；E-0323③）初始化形：默认旗标 `0x648`、
+    /// **零调用 `FUN_6f2b4730`，7 对控件全启用**（与 Skirmish 禁用 3/5 不同）。
+    pub fn for_lm_create() -> Self {
+        Self::from_flags(ADV_OPT_DEFAULT_FLAGS)
     }
 
     /// `FUN_6f2b4730(idx, enabled)`：成对设置 `(Label, Control)` 使能位，`idx >= 7` 越界早退。

@@ -233,6 +233,9 @@ pub(crate) struct MenuRuntime {
     /// 动画面：骨架+组链解析产物（E-0260 ②消费：GNDX 直索引蒙皮输入面）。
     pub model_skeleton: Option<crate::render::Skeleton>,
     pub model_vertex_nodes: crate::render::anima::VertexNodeMap,
+    /// 背景模型 PRE2 粒子系统模板与贴图载荷（E-0322 C1–C4）。
+    pub model_particles2: Option<crate::render::particle2::Particle2System>,
+    pub model_particle2_textures: Vec<crate::render::TexturePayload>,
     /// 三精灵层集合（E-0233①②/E-0235⑧/E-0273 勘误：三层独立实例+装载
     /// 产物+帧矩形；Background 渲染馈入上方 model_* 字段；角层模型面=
     /// [`Self::corner_models`]（2026-11-19 装配消费刀）。
@@ -281,6 +284,20 @@ pub(crate) struct MenuRuntime {
     pub campaign_state: Option<crate::glue::maplist::CampaignMenuState>,
     /// Campaign 屏（屏 7）战役表/64 位解锁位/两级列表与 3D 背景路径运行态（E-0322 C1＋C4，M21）。
     pub campaign_rt: Option<super::campaign::CampaignRuntimeState>,
+    /// 屏 8 `LocalMultiplayerJoin` 玩家名与局列表运行态（E-0325 C2，原让号 E-0323）。
+    pub lan_join: Option<super::lan::LanJoinState>,
+    /// 屏 9 `LocalMultiplayerCreate` 地图列表与面板运行态（E-0325 C3；偏好 `0x45`）。
+    pub lm_create_list: Option<super::maplist::SkirmishMapListState>,
+    /// 屏 9 `LocalMultiplayerCreate` 速度滑条与 7 对高级选项附加交互态（E-0325 C3）。
+    pub lan_create_extras: Option<super::lan::LanCreateExtras>,
+    /// 屏 10 `LocalMultiplayerLoad` 共享 Save 列表运行态（E-0325 C4；mode=1）。
+    pub lm_load_list: Option<super::maplist::SkirmishMapListState>,
+    /// 屏 11 `GameChatroom` 本地房主大厅运行态（E-0325 C5）。
+    pub lan_chatroom: Option<super::lan::LanChatroomState>,
+    /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
+    pub lan_gamename_template: String,
+    /// 本地化局域网校验报错串表（E-0325 C2/C3/C4）。
+    pub lan_error_strings: HashMap<&'static str, String>,
 }
 
 impl MenuRuntime {
@@ -335,6 +352,23 @@ impl MenuRuntime {
                 }
                 if target == 1 {
                     self.enter_loading_screen();
+                }
+                // E-0323 C2/C3/C5：切入局域网四屏时同步偏好、面板可见性与输入框焦点。
+                if target == 8 {
+                    if let Some(lj) = self.lan_join.as_mut() {
+                        lj.load_from_prefs(&mut self.rt.prefs);
+                    }
+                } else if target == 9 {
+                    if let (Some(root9), Some(lmc)) = (
+                        self.slots.get(9).and_then(|s| s.as_ref()).map(|s| s.root),
+                        self.lm_create_list.as_ref(),
+                    ) {
+                        lmc.sync_panel_visibility_for_root(&mut self.rt.mgr.arena, root9);
+                    }
+                } else if target == 11 {
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.chat_input.focused = true;
+                    }
                 }
                 self.sync_timer_media_for_screen(target);
             }
@@ -588,6 +622,18 @@ impl MenuRuntime {
                 self.after_activation(cur, &out);
             }
             KeyFace::Escape => {
+                // E-0323②⑤：屏 8 ESC 先保存非空玩家名到偏好 0x41；屏 11 ESC 触发 case 1 Cancel（退回 DAT_6fb69028）。
+                if cur == 8 {
+                    if let Some(lj) = self.lan_join.as_ref() {
+                        if lj.save_to_prefs(&mut self.rt.prefs) {
+                            self.save_prefs(&[crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID]);
+                        }
+                    }
+                } else if cur == 11 {
+                    self.rt.dispatch_case(11, 1, 0);
+                    self.pump_batch(Some(cur), since);
+                    return;
+                }
                 // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
                 // 沿留⑤——路由登记不执行）；Options=Cancel 同体执行面；SP=N 表
                 // 直切族（E-0064③）——逐屏分档见 kbdnav escape_key 档注。
@@ -904,13 +950,15 @@ impl MenuRuntime {
         match screen {
             5 => self.map_list.as_ref(),
             6 => self.custom_campaign_list.as_ref(),
+            9 => self.lm_create_list.as_ref(),
+            10 => self.lm_load_list.as_ref(),
             13 => self.view_replay_list.as_ref(),
             14 => self.load_saved_list.as_ref(),
             _ => None,
         }
     }
 
-    /// 按屏号取共享文件/地图列表运行态可变引用（屏 5/6/13/14；E-0316/E-0320）。
+    /// 按屏号取共享文件/地图列表运行态可变引用（屏 5/6/9/10/13/14；E-0316/E-0320/E-0323）。
     pub fn file_list_for_screen_mut(
         &mut self,
         screen: u8,
@@ -918,15 +966,75 @@ impl MenuRuntime {
         match screen {
             5 => self.map_list.as_mut(),
             6 => self.custom_campaign_list.as_mut(),
+            9 => self.lm_create_list.as_mut(),
+            10 => self.lm_load_list.as_mut(),
             13 => self.view_replay_list.as_mut(),
             14 => self.load_saved_list.as_mut(),
             _ => None,
         }
     }
 
-    /// 单人文件列表屏（屏 5/6/13/14）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317/E-0320）。
+    /// 局域网屏（屏 8 `PlayerNameEditBox` / 屏 11 `ChatEditBox`）字符输入（E-0323 C2/C5）。
+    pub fn feed_lan_char(&mut self, ch: char) -> bool {
+        if self.dialog_visible() {
+            return false;
+        }
+        let handled = match self.rt.mgr.current {
+            Some(8) => self.lan_join.as_mut().is_some_and(|lj| lj.handle_char(ch)),
+            Some(11) => self
+                .lan_chatroom
+                .as_mut()
+                .is_some_and(|chat| chat.handle_char(ch)),
+            _ => false,
+        };
+        if handled {
+            self.refresh();
+        }
+        handled
+    }
+
+    /// 局域网屏（屏 8 `PlayerNameEditBox` / 屏 11 `ChatEditBox`）编辑键输入（E-0323 C2/C5）。
+    pub fn feed_lan_key(&mut self, engine_key: u32) -> bool {
+        if self.dialog_visible() {
+            return false;
+        }
+        match self.rt.mgr.current {
+            Some(8) => {
+                let handled = self
+                    .lan_join
+                    .as_mut()
+                    .is_some_and(|lj| lj.handle_edit_key(engine_key));
+                if handled {
+                    self.refresh();
+                }
+                handled
+            }
+            Some(11) => {
+                let outcome = self
+                    .lan_chatroom
+                    .as_mut()
+                    .map(|chat| chat.handle_edit_key(engine_key))
+                    .unwrap_or(super::lan::ChatKeyOutcome::Ignored);
+                match outcome {
+                    super::lan::ChatKeyOutcome::Ignored => false,
+                    super::lan::ChatKeyOutcome::Consumed => {
+                        self.refresh();
+                        true
+                    }
+                    super::lan::ChatKeyOutcome::Submitted => {
+                        self.rt.dispatch_case(11, 5, 0);
+                        self.refresh();
+                        true
+                    }
+                }
+            }
+            _ => false,
+        }
+    }
+
+    /// 单人/局域网文件列表屏（屏 5/6/9/10/13/14）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317/E-0320/E-0323）。
     pub fn feed_skirmish_key(&mut self, engine_key: u32) -> bool {
-        let Some(cur @ (5 | 6 | 13 | 14)) = self.rt.mgr.current else {
+        let Some(cur @ (5 | 6 | 9 | 10 | 13 | 14)) = self.rt.mgr.current else {
             return false;
         };
         if engine_key != 0x202 {
@@ -993,6 +1101,30 @@ impl MenuRuntime {
         let mut switched = self.rt.log[timer_since..]
             .iter()
             .any(|e| matches!(e, ActionEvent::ScreenSwitched { .. }));
+
+        // E-0323 C1：MainMenu case 0x03 本地 `'TCPN'` 挂接成功（FUN_6f840080('TCPN')==1）→
+        // 自动投递 0x40090064 kind=1 → MainMenu case 0x1c → DelayedWrite(2, 8) → 切屏 8 LMJoin。
+        if self.rt.log[since..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::LanSessionGen { attached: true }))
+            && !self.rt.log[since..].iter().any(|e| {
+                matches!(
+                    e,
+                    ActionEvent::Dispatched {
+                        screen: 2,
+                        case: 0x1c
+                    }
+                )
+            })
+        {
+            self.rt.log.push(ActionEvent::NetEventDelivered {
+                screen: 2,
+                case: 0x1c,
+                kind: 1,
+            });
+            self.rt.dispatch_case(2, 0x1c, 1);
+        }
+
         let writes: Vec<(u8, u32)> = self.rt.log[since..]
             .iter()
             .filter_map(|e| match e {
@@ -1139,10 +1271,15 @@ impl MenuRuntime {
                 })
                 .collect();
             if !panel_cases.is_empty() {
+                let root5 = self.slots.get(5).and_then(|s| s.as_ref()).map(|s| s.root);
                 if let Some(ml) = self.map_list.as_mut() {
                     for c in panel_cases {
                         if ml.panel_mode.apply_skirmish_case(c) {
-                            ml.sync_skirmish_panel_visibility(&mut self.rt.mgr.arena);
+                            if let Some(r5) = root5 {
+                                ml.sync_panel_visibility_for_root(&mut self.rt.mgr.arena, r5);
+                            } else {
+                                ml.sync_skirmish_panel_visibility(&mut self.rt.mgr.arena);
+                            }
                             println!(
                                 "SKIRMISH-PANEL-SWITCH panel={:?} flags={:#x} (E-0321 C1 FUN_6f2e94c0)",
                                 ml.panel_mode,
@@ -1153,8 +1290,18 @@ impl MenuRuntime {
                 }
             }
         }
+        // E-0323 C2–C5：局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）按钮与切屏交互。
+        if self.pump_lan_screens(since) {
+            switched = true;
+        }
         let now = self.rt.mgr.current;
         if !switched && now != batch_cur {
+            // 若直切回到屏 8（如 LMCreate Cancel direct_switch(9,8)），同步加载偏好 0x41 与焦点。
+            if now == Some(8) {
+                if let Some(lj) = self.lan_join.as_mut() {
+                    lj.load_from_prefs(&mut self.rt.prefs);
+                }
+            }
             // 直切族（SP 槽21 N=2 等）：切屏在 screenmgr 内部完成——音频离屏
             // 停无法前置（leave 先于卸载序），显式登记不静默。
             // E-0277⑥ 精化（2026-11-18 消费刀）：直切体自身（VR=FUN_6f2e4650/
@@ -1173,6 +1320,296 @@ impl MenuRuntime {
             );
         }
         self.refresh();
+    }
+
+    /// 局域网报错弹窗（复用已装配 `DialogWar3`；缺弹窗树时结构化记录不静默；E-0323 C2/C3/C4）。
+    fn show_lan_error(&mut self, key: &'static str, callback_screen: Option<u8>) {
+        let msg = self
+            .lan_error_strings
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| key.to_string());
+        println!(
+            "LAN-ERROR-POPUP key={key} text={msg:?} callback={callback_screen:?} (E-0323 FUN_6f29e8f0)"
+        );
+        if let Some(lj) = self.lan_join.as_mut() {
+            lj.last_error_key = Some(key);
+        }
+        super::mouse::show_war3_dialog(self, 1, &msg, 5, callback_screen);
+    }
+
+    /// 局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）按钮与切屏交互泵（E-0323 C2–C5）。
+    /// 返回 `true` 表示本批内发生了屏切换。
+    fn pump_lan_screens(&mut self, since: usize) -> bool {
+        let dispatched: Vec<(u8, u32)> = self.rt.log[since..]
+            .iter()
+            .filter_map(|e| match e {
+                ActionEvent::Dispatched {
+                    screen: s @ (8..=11),
+                    case,
+                } => Some((*s, *case)),
+                _ => None,
+            })
+            .collect();
+        let mut switched = false;
+        for (screen, case) in dispatched {
+            match (screen, case) {
+                // ── 屏 8 LMJoin：Create(0) / Load(1) / Join(2) / Cancel(3)（E-0323②）──
+                (8, 0) => {
+                    let has_name = self
+                        .lan_join
+                        .as_ref()
+                        .is_some_and(|lj| lj.has_player_name());
+                    if !has_name {
+                        if let Some(lj) = self.lan_join.as_mut() {
+                            lj.player_name.focused = true;
+                        }
+                        self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
+                    } else {
+                        if self
+                            .lan_join
+                            .as_ref()
+                            .is_some_and(|lj| lj.save_to_prefs(&mut self.rt.prefs))
+                        {
+                            self.save_prefs(&[crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID]);
+                        }
+                        self.switch_with_audio(9, "lmjoin-create-6f2e4350");
+                        switched = true;
+                    }
+                }
+                (8, 1) => {
+                    let has_name = self
+                        .lan_join
+                        .as_ref()
+                        .is_some_and(|lj| lj.has_player_name());
+                    if !has_name {
+                        if let Some(lj) = self.lan_join.as_mut() {
+                            lj.player_name.focused = true;
+                        }
+                        self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
+                    } else {
+                        if self
+                            .lan_join
+                            .as_ref()
+                            .is_some_and(|lj| lj.save_to_prefs(&mut self.rt.prefs))
+                        {
+                            self.save_prefs(&[crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID]);
+                        }
+                        self.switch_with_audio(10, "lmjoin-load-6f2e4350");
+                        switched = true;
+                    }
+                }
+                (8, 2) => {
+                    let has_name = self
+                        .lan_join
+                        .as_ref()
+                        .is_some_and(|lj| lj.has_player_name());
+                    if !has_name {
+                        if let Some(lj) = self.lan_join.as_mut() {
+                            lj.player_name.focused = true;
+                        }
+                        self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
+                    } else {
+                        let picked = self
+                            .lan_join
+                            .as_ref()
+                            .and_then(|lj| lj.selected_game.and_then(|i| lj.games.get(i).cloned()));
+                        match picked {
+                            None => self.show_lan_error("NETERROR_NOGAMESPECIFIED", Some(8)),
+                            Some(game) if game.current_players >= game.max_players => {
+                                self.show_lan_error("ERROR_ID_GAMEFULL", Some(8));
+                            }
+                            Some(game) => {
+                                if self
+                                    .lan_join
+                                    .as_ref()
+                                    .is_some_and(|lj| lj.save_to_prefs(&mut self.rt.prefs))
+                                {
+                                    self.save_prefs(&[
+                                        crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID,
+                                    ]);
+                                }
+                                let player = self
+                                    .lan_join
+                                    .as_ref()
+                                    .map(|lj| lj.player_name.text.clone())
+                                    .unwrap_or_default();
+                                if let Some(chat) = self.lan_chatroom.as_mut() {
+                                    chat.open_hosted(
+                                        &game.game_name,
+                                        &player,
+                                        Some(game.map_path),
+                                        None,
+                                        crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
+                                        game.speed,
+                                        8,
+                                    );
+                                }
+                                self.rt.mgr.write_global_request(8);
+                                self.switch_with_audio(11, "lmjoin-join-6f2d4db0");
+                                switched = true;
+                            }
+                        }
+                    }
+                }
+                (8, 3) => {
+                    if self
+                        .lan_join
+                        .as_ref()
+                        .is_some_and(|lj| lj.save_to_prefs(&mut self.rt.prefs))
+                    {
+                        self.save_prefs(&[crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID]);
+                    }
+                    self.switch_with_audio(2, "lmjoin-cancel-6f2e4350");
+                    switched = true;
+                }
+                // ── 屏 9 LMCreate：AdvOpt/MapInfo 切换(2/3)、Play 创房进 Chatroom(0)（E-0323③）──
+                (9, c @ (2 | 3)) => {
+                    let root9 = self.slots.get(9).and_then(|s| s.as_ref()).map(|s| s.root);
+                    if let Some(lmc) = self.lm_create_list.as_mut() {
+                        if lmc.panel_mode.apply_lm_create_case(c) {
+                            if let Some(r9) = root9 {
+                                lmc.sync_panel_visibility_for_root(&mut self.rt.mgr.arena, r9);
+                            }
+                            println!(
+                                "LMCREATE-PANEL-SWITCH panel={:?} flags={:#x} (E-0323 C3 FUN_6f2e9410)",
+                                lmc.panel_mode,
+                                lmc.adv_options.pack_flags()
+                            );
+                        }
+                    }
+                }
+                (9, 0) => {
+                    let (map_path, map_display, adv_flags) = self
+                        .lm_create_list
+                        .as_ref()
+                        .map(|lmc| {
+                            (
+                                lmc.selected_map_path().map(str::to_string),
+                                lmc.map_info.display.clone(),
+                                lmc.adv_options.pack_flags(),
+                            )
+                        })
+                        .unwrap_or((None, None, crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS));
+                    if map_path.is_none() {
+                        self.show_lan_error("NETERROR_NOMAPSELECTED", Some(9));
+                    } else {
+                        let player = self
+                            .rt
+                            .prefs
+                            .read_text(crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID)
+                            .filter(|s| !s.is_empty())
+                            .or_else(|| {
+                                self.lan_join
+                                    .as_ref()
+                                    .map(|lj| lj.player_name.text.clone())
+                                    .filter(|s| !s.is_empty())
+                            })
+                            .unwrap_or_else(|| "Player".to_string());
+                        let speed = self
+                            .lan_create_extras
+                            .as_ref()
+                            .map(|e| e.game_speed)
+                            .unwrap_or(1);
+                        let tmpl = self.lan_gamename_template.clone();
+                        if let Some(chat) = self.lan_chatroom.as_mut() {
+                            chat.open_hosted(
+                                &tmpl,
+                                &player,
+                                map_path,
+                                map_display,
+                                adv_flags,
+                                speed,
+                                8,
+                            );
+                        }
+                        self.rt.mgr.write_global_request(8);
+                        self.switch_with_audio(11, "lmcreate-play-6f2d4040");
+                        switched = true;
+                    }
+                }
+                // ── 屏 10 LMLoad：OK(0)→Chatroom(11, ret=10) / Cancel(1)→LMJoin(8)（E-0323④）──
+                (10, 0) => {
+                    let (save_path, map_display) = self
+                        .lm_load_list
+                        .as_ref()
+                        .map(|lml| {
+                            (
+                                lml.selected_map_path().map(str::to_string),
+                                lml.map_info.display.clone(),
+                            )
+                        })
+                        .unwrap_or((None, None));
+                    if save_path.is_none() {
+                        self.show_lan_error("NETERROR_NOSAVEDGAMESELECTED", Some(10));
+                    } else {
+                        let player = self
+                            .rt
+                            .prefs
+                            .read_text(crate::glue::lansession::LAN_PLAYER_NAME_PREF_ID)
+                            .filter(|s| !s.is_empty())
+                            .or_else(|| {
+                                self.lan_join
+                                    .as_ref()
+                                    .map(|lj| lj.player_name.text.clone())
+                                    .filter(|s| !s.is_empty())
+                            })
+                            .unwrap_or_else(|| "Player".to_string());
+                        let tmpl = self.lan_gamename_template.clone();
+                        if let Some(chat) = self.lan_chatroom.as_mut() {
+                            chat.open_hosted(
+                                &tmpl,
+                                &player,
+                                save_path,
+                                map_display,
+                                crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
+                                1,
+                                10,
+                            );
+                        }
+                        self.rt.mgr.write_global_request(10);
+                        self.switch_with_audio(11, "lmload-ok-6f2d4120");
+                        switched = true;
+                    }
+                }
+                (10, 1) => {
+                    let _ = self.rt.mgr.consume_delayed_lm_load();
+                    self.switch_with_audio(8, "lmload-cancel-6f2e4410");
+                    switched = true;
+                }
+                // ── 屏 11 GameChatroom：StartGame(0)→Loading / Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
+                (11, 0) => {
+                    self.switch_with_audio(1, "lan-chatroom-start");
+                    switched = true;
+                    if self.loading.is_some() {
+                        self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
+                    }
+                    if let Some(chat) = self.lan_chatroom.as_ref() {
+                        println!(
+                            "LOAD-REQUEST source=lan-chatroom-start game={} map={} adv_flags={:#x} speed={} (E-0323 C5)",
+                            chat.game_name,
+                            chat.map_path.as_deref().unwrap_or("none-selected"),
+                            chat.adv_flags,
+                            chat.game_speed
+                        );
+                    }
+                }
+                (11, 1 | 4) => {
+                    let target = self
+                        .lan_chatroom
+                        .as_mut()
+                        .map(|c| c.consume_return_screen())
+                        .unwrap_or(8);
+                    self.rt
+                        .mgr
+                        .write_global_request(crate::glue::cases::GAME_MODE_SENTINEL_IDLE);
+                    self.switch_with_audio(target, "chatroom-cancel-6f2e2790");
+                    switched = true;
+                }
+                _ => {}
+            }
+        }
+        switched
     }
 
     /// 偏好落盘（逐 id 保存；后端不可用=结构化行不静默）。
@@ -1209,8 +1646,8 @@ impl MenuRuntime {
     /// 当前屏重走（槽9 守卫位消费侧——弹窗隐藏屏根=整屏出表，E-0216）→
     /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
     pub fn refresh(&mut self) {
-        // 屏 5/6/13/14 入场懒装载（E-0316/E-0320：屏 5 走偏好 autoload，屏 6/13/14 走模式根枚举；
-        // set_screen 直切与 switch_with_audio 两入口同归此单一收口点，loaded 旗防重入）。
+        // 屏 5/6/9/10/13/14 入场懒装载（E-0316/E-0320/E-0323：屏 5 走偏好 autoload，屏 9 走偏好 0x45 或 Maps\ 根，
+        // 屏 6/10/13/14 走模式根枚举；set_screen 直切与 switch_with_audio 两入口同归此单一收口点，loaded 旗防重入）。
         match self.rt.mgr.current {
             Some(5) => {
                 if let Some(ml) = self.map_list.as_mut() {
@@ -1219,7 +1656,14 @@ impl MenuRuntime {
                     }
                 }
             }
-            Some(cur @ (6 | 13 | 14)) => {
+            Some(9) => {
+                if let Some(ml) = self.lm_create_list.as_mut() {
+                    if !ml.loaded {
+                        ml.load_from_pref_or_maps_root(&mut self.rt.prefs);
+                    }
+                }
+            }
+            Some(cur @ (6 | 10 | 13 | 14)) => {
                 if let Some(ml) = self.file_list_for_screen_mut(cur) {
                     if !ml.loaded {
                         ml.load_from_root();
@@ -1257,6 +1701,11 @@ impl MenuRuntime {
                 custom_campaign_list,
                 view_replay_list,
                 load_saved_list,
+                lan_join,
+                lm_create_list,
+                lan_create_extras,
+                lm_load_list,
+                lan_chatroom,
                 ..
             } = self;
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
@@ -1266,6 +1715,8 @@ impl MenuRuntime {
                         let active_list = match cur {
                             5 => map_list.as_ref(),
                             6 => custom_campaign_list.as_ref(),
+                            9 => lm_create_list.as_ref(),
+                            10 => lm_load_list.as_ref(),
                             13 => view_replay_list.as_ref(),
                             14 => load_saved_list.as_ref(),
                             _ => None,
@@ -1280,14 +1731,45 @@ impl MenuRuntime {
                                     UI_SCALE,
                                 )
                             })
+                        } else if cur == 8 {
+                            lan_join.as_ref().map(|lj| {
+                                lj.build_render_overlay(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    UI_SCALE,
+                                )
+                            })
+                        } else if cur == 11 {
+                            lan_chatroom.as_ref().map(|chat| {
+                                chat.build_render_overlay(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    UI_SCALE,
+                                )
+                            })
                         } else if let Some(ml) = active_list {
-                            Some(ml.build_render_overlay(
+                            let mut ov = ml.build_render_overlay(
                                 &rt.mgr.arena,
                                 &slot.tree,
                                 slot.root,
                                 *host,
                                 UI_SCALE,
-                            ))
+                            );
+                            if cur == 9 {
+                                if let Some(ex) = lan_create_extras.as_ref() {
+                                    ex.apply_to_overlay(
+                                        &rt.mgr.arena,
+                                        slot.root,
+                                        &ml.adv_options,
+                                        &mut ov,
+                                    );
+                                }
+                            }
+                            Some(ov)
                         } else {
                             None
                         };
@@ -1353,9 +1835,9 @@ impl MenuRuntime {
                                 slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
                             }
                         }
-                        // E-0317/E-0320：单人文件列表屏（5/6/13/14）行标题/角标与 MapInfoPane 文本发射。
+                        // E-0317/E-0320/E-0323：单人及局域网文件列表屏（5/6/9/10/13/14）行标题/角标与 MapInfoPane 文本发射。
                         #[cfg(feature = "fontraster")]
-                        if matches!(cur, 5 | 6 | 13 | 14) {
+                        if matches!(cur, 5 | 6 | 9 | 10 | 13 | 14) {
                             if let (Some(f), Some(ov), Some(ml)) =
                                 (font.as_ref(), widget_overlay.as_ref(), active_list)
                             {
@@ -1464,6 +1946,181 @@ impl MenuRuntime {
                                 for (k, payload) in provider.page_payloads().into_iter().enumerate()
                                 {
                                     let key = format!("atlas://maplist/page{k}");
+                                    slot.payload_cache.insert(key.clone(), payload);
+                                    slot.list.textures.push(key);
+                                    slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                                }
+                            }
+                        }
+                        // E-0323 C2/C3/C5：局域网屏动态文字发射（屏 8 PlayerNameEditBox/房间行、
+                        // 屏 9 GameSpeedValue、屏 11 GameNameValue/TeamSetup 槽位/ChatTextArea/ChatEditBox）。
+                        #[cfg(feature = "fontraster")]
+                        if matches!(cur, 8 | 9 | 11) {
+                            if let Some(f) = font.as_ref() {
+                                let page_base = slot.list.textures.len() as u32;
+                                let mut provider = crate::render::AtlasGlyphProvider::new(
+                                    f.cache, f.atlas, page_base,
+                                )
+                                .with_font_file(f.file);
+                                if let Some(cjk) = f.cjk_cache {
+                                    provider = provider.with_cjk_cache(cjk);
+                                }
+                                let px_h = crate::font::metrics::pixel_height_e0236(
+                                    0.011 * UI_SCALE,
+                                    super::MENU_Y_SCALE,
+                                )
+                                .max(10) as f32;
+                                let fallback_ov = crate::render::WidgetRenderOverlay {
+                                    enable_adaptive_text: true,
+                                    ..Default::default()
+                                };
+                                let rects = crate::render::frameui::layout_px_rects_with_widgets(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    UI_SCALE,
+                                    widget_overlay.as_ref().unwrap_or(&fallback_ov),
+                                );
+                                let mut emit_line = |text: &str, r: [f32; 4], color: [f32; 4]| {
+                                    if text.is_empty() {
+                                        return;
+                                    }
+                                    let w = (r[2] - r[0]).max(1.0);
+                                    let q =
+                                        crate::render::frameui::text_markup_quads_e0224_anchored(
+                                            text,
+                                            px_h as u16,
+                                            0,
+                                            crate::font::MarkupAlign::Left,
+                                            crate::render::frameui::MarkupVAlign::Middle,
+                                            w,
+                                            color,
+                                            r,
+                                            px_h,
+                                            super::MENU_Y_SCALE,
+                                            0.0,
+                                            &provider,
+                                        );
+                                    slot.list.quads.extend(q);
+                                };
+                                match cur {
+                                    8 => {
+                                        if let Some(lj) = lan_join.as_ref() {
+                                            if let Some(eb) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "PlayerNameEditBox",
+                                            ) {
+                                                let pad = (lj.player_name.border_size * UI_SCALE)
+                                                    .max(4.0);
+                                                emit_line(
+                                                    &lj.player_name.text,
+                                                    [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
+                                                    [1.0; 4],
+                                                );
+                                            }
+                                            if let Some(ov) = widget_overlay.as_ref() {
+                                                for row in &ov.map_list_rows {
+                                                    emit_line(
+                                                        &row.text,
+                                                        [
+                                                            row.row_px[0] + 4.0,
+                                                            row.row_px[1],
+                                                            row.row_px[2] - 4.0,
+                                                            row.row_px[3],
+                                                        ],
+                                                        row.text_color,
+                                                    );
+                                                }
+                                            }
+                                        }
+                                    }
+                                    9 => {
+                                        if let Some(ex) = lan_create_extras.as_ref() {
+                                            if let Some(sr) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "GameSpeedValue",
+                                            ) {
+                                                emit_line(
+                                                    &ex.speed_label,
+                                                    sr,
+                                                    [1.0, 0.85, 0.2, 1.0],
+                                                );
+                                            }
+                                        }
+                                    }
+                                    11 => {
+                                        if let Some(chat) = lan_chatroom.as_ref() {
+                                            if let Some(gn) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "GameNameValue",
+                                            ) {
+                                                emit_line(&chat.game_name, gn, [1.0; 4]);
+                                            }
+                                            if let Some(ov) = widget_overlay.as_ref() {
+                                                for row in &ov.map_list_rows {
+                                                    emit_line(
+                                                        &row.text,
+                                                        [
+                                                            row.row_px[0] + 4.0,
+                                                            row.row_px[1],
+                                                            row.row_px[2] - 4.0,
+                                                            row.row_px[3],
+                                                        ],
+                                                        row.text_color,
+                                                    );
+                                                }
+                                            }
+                                            if let Some(eb) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "ChatEditBox",
+                                            ) {
+                                                let pad = (chat.chat_input.border_size * UI_SCALE)
+                                                    .max(4.0);
+                                                emit_line(
+                                                    &chat.chat_input.text,
+                                                    [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
+                                                    [1.0; 4],
+                                                );
+                                            }
+                                            if let Some(ta) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "ChatTextArea",
+                                            ) {
+                                                let line_step = px_h * 1.3;
+                                                let max_lines =
+                                                    ((ta[3] - ta[1]) / line_step).floor().max(1.0)
+                                                        as usize;
+                                                let start =
+                                                    chat.chat_lines.len().saturating_sub(max_lines);
+                                                for (k, line) in
+                                                    chat.chat_lines[start..].iter().enumerate()
+                                                {
+                                                    let y0 = ta[1] + (k as f32) * line_step;
+                                                    emit_line(
+                                                        line,
+                                                        [
+                                                            ta[0] + 4.0,
+                                                            y0,
+                                                            ta[2] - 4.0,
+                                                            y0 + line_step,
+                                                        ],
+                                                        [1.0; 4],
+                                                    );
+                                                }
+                                            }
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                                for (k, payload) in provider.page_payloads().into_iter().enumerate()
+                                {
+                                    let key = format!("atlas://lan/page{k}");
                                     slot.payload_cache.insert(key.clone(), payload);
                                     slot.list.textures.push(key);
                                     slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);

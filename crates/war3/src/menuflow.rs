@@ -69,6 +69,8 @@ pub mod campaign;
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
 pub mod cornerseq;
 pub mod maplist;
+// E-0323 消费刀（2026-12-02）：局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）界面与交互运行态。
+pub mod lan;
 // M17 接线沿 E-0316 C5：maplist 声明置于 mouse 前（字母序 maplist<mouse）。
 pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。
@@ -897,7 +899,8 @@ mod tests {
         }
         let mut m = assemble_menu();
         to_main_menu(&mut m);
-        assert_eq!(m.rt.lan_gate, crate::glue::lansession::LanGate::Failed);
+        // 显式置失败门验证 E-0271① 失败投递支（E-0323 起菜单装配默认 LanGate::Attached）。
+        m.rt.lan_gate = crate::glue::lansession::LanGate::Failed;
         let (cx, cy) = control_center(&m, 2, "LocalAreaNetworkButton");
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
         mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
@@ -1223,9 +1226,10 @@ mod tests {
             println!("SKIP lan_branches: corpus missing ({CORPUS})");
             return;
         }
-        // 失败支（门默认 Failed）。
+        // 失败支（显式置门 Failed；E-0323 起装配默认 Attached）。
         let mut m = assemble_menu();
         to_main_menu(&mut m);
+        m.rt.lan_gate = crate::glue::lansession::LanGate::Failed;
         click_control(&mut m, 2, "LocalAreaNetworkButton");
         assert!(dispatched(&m, 2, 3), "LAN 按钮 case3");
         assert!(
@@ -1274,7 +1278,11 @@ mod tests {
             )),
             "成功支无失败投递"
         );
-        assert_eq!(m.rt.mgr.current, Some(2), "挂接后仍在本屏（面板内流程）");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(8),
+            "TCPN 挂接成功后自动投递 case0x1c(kind=1)→延迟切屏 8 LocalMultiplayerJoin（E-0323 C1）"
+        );
     }
 
     /// 装载屏调用链（CLoading 槽3 三分支 + 槽55 预算算式；E-0271③④ /
@@ -1866,16 +1874,19 @@ mod tests {
                 "Observers disabled on Skirmish"
             );
         }
-        let mi_fid =
-            m.rt.mgr
-                .arena
-                .find_child("MapInfoPanel")
-                .expect("MapInfoPanel");
-        let ao_fid =
-            m.rt.mgr
-                .arena
-                .find_child("AdvancedOptionsPanel")
-                .expect("AdvancedOptionsPanel");
+        let root5 = m.slots[5].as_ref().expect("skirmish slot").root;
+        let mi_fid = crate::menuflow::maplist::SkirmishMapListState::find_descendant_by_name(
+            &m.rt.mgr.arena,
+            root5,
+            "MapInfoPanel",
+        )
+        .expect("MapInfoPanel");
+        let ao_fid = crate::menuflow::maplist::SkirmishMapListState::find_descendant_by_name(
+            &m.rt.mgr.arena,
+            root5,
+            "AdvancedOptionsPanel",
+        )
+        .expect("AdvancedOptionsPanel");
         assert_eq!(
             m.rt.mgr.arena.body(mi_fid).flags_c & 1,
             0,

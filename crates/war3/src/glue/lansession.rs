@@ -107,6 +107,75 @@ pub const LOADING_BUDGET_LAST_TIME_FIELD: u32 = 0x1ec;
 pub const LOAD_PAYLOAD_FIELDS: [u32; 9] = [0x0, 0x4, 0x8, 0xc, 0x10, 0x14, 0x118, 0x128, 0x12c];
 
 // ─────────────────────────
+// E-0323 局域网四屏全链真字节锚与纯逻辑原语（C1–C5）
+// ─────────────────────────
+
+/// `FUN_6f840080` 网络提供器 4CC：Battle.net（`'BNET'`→`0x6f847440`；E-0323①）。
+pub const PROVIDER_BNET: u32 = 0x424e_4554;
+/// `FUN_6f840080` 网络提供器 4CC：本地回环（`'LOOP'`→`0x6f845d60`；E-0323①）。
+pub const PROVIDER_LOOP: u32 = 0x4c4f_4f50;
+/// `FUN_6f840080` 网络提供器 4CC：局域网 TCP/IP（`'TCPN'`→`0x6f84ab40`；E-0323①）。
+pub const PROVIDER_TCPN: u32 = 0x5443_504e;
+/// `FUN_6f840080` 提供器工厂入口 VA（E-0323①）。
+pub const FN_NET_PROVIDER_ATTACH: u32 = 0x6f84_0080;
+/// `CLocalMultiplayerJoin` 统一延迟切屏体 VA（勘正 E-0125：`+0x17c=target`＋保存偏好 `0x41`＋淡出→case `0xb`→case `0xd`；E-0323②）。
+pub const FN_LM_JOIN_DELAYED_SWITCH: u32 = 0x6f2e_4350;
+/// `CLocalMultiplayerLoad::slot55` VA（`0x6f2be0e0`；补齐 E-0243 缺失屏，E-0323④）。
+pub const FN_LM_LOAD_SLOT55: u32 = 0x6f2b_e0e0;
+/// `LMCreate` 速度滑条文本更新体 VA（`0x6f2e6440`；E-0323③）。
+pub const FN_LM_CREATE_GAME_SPEED: u32 = 0x6f2e_6440;
+/// `LMCreate` 右侧双面板切换体 VA（`0x6f2e9410`；E-0323③）。
+pub const FN_LM_CREATE_PANEL_SWITCH: u32 = 0x6f2e_9410;
+/// 局域网本地玩家名偏好 id（`LMJoin::slot55` 读 `0x41`、`FUN_6f2e4350` 写 `0x41`；E-0323②）。
+pub const LAN_PLAYER_NAME_PREF_ID: u32 = 0x41;
+/// 局域网端口偏好 id（`LMJoin::slot55` 读 `0x2f`→`FUN_6f840df0`；E-0323②）。
+pub const LAN_GAME_PORT_PREF_ID: u32 = 0x2f;
+/// `PlayerNameEditBox` 最大字节数（`FUN_6f0b05f0(0xf)`；E-0323②）。
+pub const LAN_PLAYER_NAME_MAX_CHARS: usize = 15;
+/// `ChatEditBox` 最大字节数（`FUN_6f0b05f0(0xfe)`；E-0323⑤）。
+pub const CHAT_EDIT_MAX_CHARS: usize = 0xfe;
+
+/// `LMCreate` `GameSpeedSlider`（`FUN_6f2e6440`）滑条整数档 → 本地化串键（E-0323③）。
+pub fn game_speed_key(value: u8) -> &'static str {
+    match value {
+        0 => "SLOW",
+        1 => "NORMAL",
+        2 => "FAST",
+        _ => "UNKNOWN",
+    }
+}
+
+/// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）聊天发送回显格式化（E-0323⑤ / E-0125③）。
+pub fn format_chat_line(player_name: &str, message: &str) -> String {
+    let sender = if player_name.is_empty() {
+        "?"
+    } else {
+        player_name
+    };
+    format!("|CFFFED312{sender}:|R {message}")
+}
+
+/// `LMCreate::case0` / `LMLoad::case0`（`0x6f2cd111` / `0x6f2cd361`）按 `"GAMENAME"` 模板与玩家名格式化局名（上限 31 字节；E-0323③④）。
+pub fn format_lan_game_name(template: &str, player_name: &str) -> String {
+    let raw = if template.contains("%s") {
+        template.replacen("%s", player_name, 1)
+    } else if template.is_empty() {
+        format!("{player_name}'s Game")
+    } else {
+        format!("{player_name} {template}")
+    };
+    let mut out = raw;
+    if out.len() > 31 {
+        let mut cut = 31;
+        while cut > 0 && !out.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        out.truncate(cut);
+    }
+    out
+}
+
+// ─────────────────────────
 // 会话生成体域（最小模型）
 // ─────────────────────────
 

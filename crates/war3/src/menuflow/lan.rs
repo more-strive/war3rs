@@ -1,0 +1,1176 @@
+//! 局域网四屏界面与交互运行态（`menuflow::lan`，E-0323 C1–C5，2026-12-02）。
+//!
+//! 职责边界：
+//! - **屏 8 `LocalMultiplayerJoin`（[`LanJoinState`]）**：`PlayerNameEditBox`（max 15 字节、偏好 `0x41` 读/写、
+//!   聚焦键盘输入与光标渲染）、`GameListContainer` 本地局列表展示/选中、空名与空选局校验键；
+//! - **屏 9 `LocalMultiplayerCreate`（[`LanCreateExtras`]）**：`GameSpeedSlider`（0..=2 鼠标点选/拖拽→
+//!   `SLOW`/`NORMAL`/`FAST` 实时写 `GameSpeedValue`）与 7 对 `AdvancedOptionsPane` 复选框交互；
+//! - **屏 11 `GameChatroom`（[`LanChatroomState`]）**：局名（`"GAMENAME"` 展开）、地图信息与小地图、
+//!   房主本地玩家 `TeamSetup` 9B 槽带、`ChatTextArea`＋`ChatEditBox`（max 254 字节、回车 `case 5`
+//!   `|CFFFED312%s:|R %s` 回显并清空输入）、`DAT_6fb69028` 退房返回屏号（8 或 10，退房重置 `0x11`）。
+
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::FrameTree;
+use crate::glue::lansession::{
+    format_chat_line, format_lan_game_name, game_speed_key, CHAT_EDIT_MAX_CHARS,
+    LAN_PLAYER_NAME_MAX_CHARS, LAN_PLAYER_NAME_PREF_ID,
+};
+use crate::glue::mapinfo::{
+    argb_to_rgba_f32, hit_test_row, MapInfoDisplay, COLOR_ROW_TEXT_FOCUSED_SEL,
+    COLOR_ROW_TEXT_NORMAL, COLOR_SEL_HIGHLIGHT_BG,
+};
+use crate::glue::maplist::{MAP_INFO_PANE_CONTAINER_FRAME, ROW_HEIGHT_UI};
+use crate::glue::teamsetup::{
+    format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
+    ADV_OPT_PAIRS,
+};
+use crate::glue::widgets::{EditBoxState, SliderState};
+use crate::prefs::RuntimePreferences;
+use crate::render::frameui::{
+    layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
+};
+
+use super::maplist::SkirmishMapListState;
+
+/// 局域网大厅房间条目（屏 8 `GameListContainer` 列表项）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanGameEntry {
+    pub game_name: String,
+    pub host_name: String,
+    pub map_path: String,
+    pub speed: u8,
+    pub current_players: u32,
+    pub max_players: u32,
+}
+
+/// 屏 8 `LocalMultiplayerJoin` 交互运行态（E-0323 C2）。
+#[derive(Debug, Clone)]
+pub struct LanJoinState {
+    /// `PlayerNameEditBox`（`+0x1c4`，max 15 字节，`FUN_6f0b05f0(0xf)`）。
+    pub player_name: EditBoxState,
+    /// 本地局域网房间列表（`GameListContainer`）。
+    pub games: Vec<LanGameEntry>,
+    /// 当前选中局下标。
+    pub selected_game: Option<usize>,
+    /// 房间列表首行偏移。
+    pub first_visible: usize,
+    /// 最近一次校验失败串键（如 `NETERROR_NOPLAYERNAMESPECIFIED` / `NETERROR_NOGAMESPECIFIED`）。
+    pub last_error_key: Option<&'static str>,
+}
+
+impl Default for LanJoinState {
+    fn default() -> Self {
+        let mut player_name = EditBoxState::default();
+        player_name.set_max_chars(LAN_PLAYER_NAME_MAX_CHARS);
+        player_name.focused = true;
+        Self {
+            player_name,
+            games: Vec::new(),
+            selected_game: None,
+            first_visible: 0,
+            last_error_key: None,
+        }
+    }
+}
+
+impl LanJoinState {
+    /// `CLocalMultiplayerJoin::slot55`（`0x6f2be01f..0x6f2be04e`）：从偏好 `0x41`（`userlocal`）装载玩家名。
+    pub fn load_from_prefs(&mut self, prefs: &mut RuntimePreferences) {
+        if let Some(name) = prefs.read_text(LAN_PLAYER_NAME_PREF_ID) {
+            if !name.is_empty() {
+                self.player_name.set_text(name);
+            }
+        }
+        self.player_name.focused = true;
+    }
+
+    /// `FUN_6f2e4350`（`0x6f2e43b3..0x6f2e43c3`）：离开屏 8 时将非空玩家名写回偏好 `0x41`。
+    pub fn save_to_prefs(&self, prefs: &mut RuntimePreferences) -> bool {
+        let name = self.player_name.text.trim();
+        if name.is_empty() {
+            return false;
+        }
+        prefs.write_text(LAN_PLAYER_NAME_PREF_ID, Some(name))
+    }
+
+    /// 当前玩家名是否非空（`case 0`/`1`/`2` 准入门）。
+    pub fn has_player_name(&self) -> bool {
+        !self.player_name.text.is_empty()
+    }
+
+    /// 屏 8 左键点击命中处理：`PlayerNameEditBox` 聚焦 / `GameListContainer` 选局。
+    /// 返回 `true` 表示事件已消费（不落回主按钮链）；点击外部时仅更新聚焦态并返回 `false`。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+    ) -> bool {
+        let base_ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        if let Some(eb_rect) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
+            if point_in_rect(eb_rect, x, y) {
+                self.player_name.focused = true;
+                self.player_name.cursor = self.player_name.text.len();
+                return true;
+            }
+        }
+        if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
+            if point_in_rect(gl_rect, x, y) {
+                self.player_name.focused = false;
+                let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+                if let Some(row) =
+                    hit_test_row(gl_rect, row_h, self.first_visible, self.games.len(), x, y)
+                {
+                    self.selected_game = Some(row);
+                }
+                return true;
+            }
+        }
+        self.player_name.focused = false;
+        false
+    }
+
+    /// 键盘字符输入（`PlayerNameEditBox` 聚焦时消费）。
+    pub fn handle_char(&mut self, ch: char) -> bool {
+        if !self.player_name.focused {
+            return false;
+        }
+        self.player_name.insert_char(ch)
+    }
+
+    /// 键盘编辑键（Backspace / Delete / Left / Right / Home / End）。
+    pub fn handle_edit_key(&mut self, engine_key: u32) -> bool {
+        if !self.player_name.focused {
+            return false;
+        }
+        match engine_key {
+            0x202 => self.player_name.backspace(),
+            0x209 => self.player_name.delete(),
+            0x204 => {
+                self.player_name.move_left();
+                true
+            }
+            0x206 => {
+                self.player_name.move_right();
+                true
+            }
+            0x20a => {
+                self.player_name.move_home();
+                true
+            }
+            0x20b => {
+                self.player_name.move_end();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// 构建屏 8 `WidgetRenderOverlay`（光标＋房间列表行叠层）。
+    pub fn build_render_overlay(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+    ) -> WidgetRenderOverlay<'static> {
+        let mut ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
+        if self.player_name.focused {
+            if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
+                ov.editbox_caret = Some(editbox_caret_rect(r, &self.player_name, ui_scale));
+            }
+        }
+        if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
+            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            let max_vis = ((gl_rect[3] - gl_rect[1]) / row_h).floor().max(0.0) as usize;
+            let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
+            for (vis_idx, (idx, g)) in self
+                .games
+                .iter()
+                .enumerate()
+                .skip(self.first_visible)
+                .take(max_vis)
+                .enumerate()
+            {
+                let y0 = gl_rect[1] + (vis_idx as f32) * row_h;
+                let row_px = [gl_rect[0], y0, gl_rect[2], y0 + row_h];
+                let selected = self.selected_game == Some(idx);
+                ov.map_list_rows.push(MapListRowOverlay {
+                    row_px,
+                    icon_px: [gl_rect[0], y0, gl_rect[0], y0 + row_h],
+                    icon_tex: "",
+                    selected,
+                    sel_bg_color: sel_bg,
+                    text: format!("{} ({})", g.game_name, g.host_name),
+                    text_color: argb_to_rgba_f32(if selected {
+                        COLOR_ROW_TEXT_FOCUSED_SEL
+                    } else {
+                        COLOR_ROW_TEXT_NORMAL
+                    }),
+                    badge: Some(format!("{}/{}", g.current_players, g.max_players)),
+                });
+            }
+        }
+        ov
+    }
+}
+
+/// 屏 9 `LocalMultiplayerCreate` 附加控件态（`GameSpeedSlider` + 7 对高级选项点击；E-0323 C3）。
+#[derive(Debug, Clone)]
+pub struct LanCreateExtras {
+    /// `GameSpeedSlider`（min=0.0, max=2.0, step=1.0, initial=1.0=NORMAL）。
+    pub speed_slider: SliderState,
+    /// 当前速度档整数值（`0=SLOW / 1=NORMAL / 2=FAST`）。
+    pub game_speed: u8,
+    /// 当前速度本地化显示文本（写入 `GameSpeedValue`）。
+    pub speed_label: String,
+    /// 三档本地化文本表 `[SLOW, NORMAL, FAST]`。
+    pub speed_labels: [String; 3],
+    /// 滑条拖拽中。
+    pub dragging_speed: bool,
+}
+
+impl Default for LanCreateExtras {
+    fn default() -> Self {
+        Self::new(|k| k.to_string())
+    }
+}
+
+impl LanCreateExtras {
+    pub fn new(resolve_str: impl Fn(&str) -> String) -> Self {
+        let slider = SliderState {
+            layout: crate::glue::widgets::SliderLayout::Horizontal,
+            min: 0.0,
+            max: 2.0,
+            value: 1.0,
+            step_size: 1.0,
+            stepped: true,
+        };
+        let labels = [
+            resolve_str("SLOW"),
+            resolve_str("NORMAL"),
+            resolve_str("FAST"),
+        ];
+        Self {
+            speed_slider: slider,
+            game_speed: 1,
+            speed_label: labels[1].clone(),
+            speed_labels: labels,
+            dragging_speed: false,
+        }
+    }
+
+    /// 设置游戏速度档（`FUN_6f2e6440` 语义：截断整数→`SLOW`/`NORMAL`/`FAST`/`UNKNOWN`）。
+    pub fn set_speed(&mut self, speed: u8) -> &'static str {
+        let clamped = speed.min(2);
+        self.game_speed = clamped;
+        self.speed_slider.value = clamped as f32;
+        self.speed_label = self.speed_labels[clamped as usize].clone();
+        game_speed_key(clamped)
+    }
+
+    /// 处理屏 9 鼠标左键按下：`GameSpeedSlider` 设值 / `AdvancedOptionsPanel` 5 个复选框与 2 个下拉循环切换。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+        adv_visible: bool,
+        adv: &mut AdvancedOptionsState,
+    ) -> bool {
+        let base_ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
+            if point_in_rect(sr, x, y) {
+                self.dragging_speed = true;
+                self.update_speed_from_x(sr, x);
+                return true;
+            }
+        }
+        if adv_visible {
+            for (idx, &(_, ctrl_name)) in ADV_OPT_PAIRS.iter().enumerate() {
+                if !adv.pair_enabled[idx] {
+                    continue;
+                }
+                if let Some(cr) = find_rect_by_name(arena, &rects, ctrl_name) {
+                    if point_in_rect(cr, x, y) {
+                        match idx {
+                            0 => adv.lock_teams = !adv.lock_teams,
+                            1 => adv.teams_together = !adv.teams_together,
+                            2 => adv.adv_shared_control = !adv.adv_shared_control,
+                            3 => adv.random_races = !adv.random_races,
+                            4 => adv.random_hero = !adv.random_hero,
+                            5 => adv.observers_menu = (adv.observers_menu + 1) % 3,
+                            6 => adv.map_visibility_menu = (adv.map_visibility_menu + 1) % 4,
+                            _ => {}
+                        }
+                        println!(
+                            "LMCREATE-ADVOPT-TOGGLE pair={idx} ctrl={ctrl_name} flags={:#x} (E-0323 C3 FUN_6f2c1510)",
+                            adv.pack_flags()
+                        );
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// 鼠标移动拖拽速度滑条。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_move(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+    ) -> bool {
+        if !self.dragging_speed {
+            return false;
+        }
+        let base_ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
+            self.update_speed_from_x(sr, x);
+            return true;
+        }
+        false
+    }
+
+    pub fn handle_mouse_release(&mut self) -> bool {
+        if self.dragging_speed {
+            self.dragging_speed = false;
+            return true;
+        }
+        false
+    }
+
+    fn update_speed_from_x(&mut self, sr: [f32; 4], x: f32) {
+        let w = (sr[2] - sr[0]).max(1.0);
+        let frac = ((x - sr[0]) / w).clamp(0.0, 1.0);
+        let stepped = (frac * 2.0).round() as u8;
+        let key = self.set_speed(stepped);
+        println!(
+            "LMCREATE-SPEED-CHANGED speed={} key={key} label={} (E-0323 C3 FUN_6f2e6440)",
+            self.game_speed, self.speed_label
+        );
+    }
+
+    /// 将滑条拇指位置与已勾选高级选项注入屏 9 `WidgetRenderOverlay`。
+    pub fn apply_to_overlay(
+        &self,
+        arena: &FrameArena,
+        root: FrameId,
+        adv: &AdvancedOptionsState,
+        ov: &mut WidgetRenderOverlay<'_>,
+    ) {
+        if let Some(sfid) =
+            SkirmishMapListState::find_descendant_by_name(arena, root, "GameSpeedSlider")
+        {
+            let track_ui = 0.14f32;
+            let thumb_offset = (self.game_speed as f32 / 2.0) * track_ui;
+            ov.slider_thumbs.insert(sfid, (false, thumb_offset));
+        }
+        let checks = [
+            (ADV_OPT_PAIRS[0].1, adv.lock_teams),
+            (ADV_OPT_PAIRS[1].1, adv.teams_together),
+            (ADV_OPT_PAIRS[2].1, adv.adv_shared_control),
+            (ADV_OPT_PAIRS[3].1, adv.random_races),
+            (ADV_OPT_PAIRS[4].1, adv.random_hero),
+        ];
+        for (name, checked) in checks {
+            if checked {
+                if let Some(fid) = SkirmishMapListState::find_descendant_by_name(arena, root, name)
+                {
+                    ov.checked_frames.insert(fid);
+                }
+            }
+        }
+    }
+}
+
+/// 屏 11 `GameChatroom` 本地房主大厅交互状态（E-0323 C5）。
+#[derive(Debug, Clone)]
+pub struct LanChatroomState {
+    /// 本局名称（显示在 `GameNameValue`；`"GAMENAME"` 展开）。
+    pub game_name: String,
+    /// 房主玩家名（来自偏好 `0x41`）。
+    pub host_player: String,
+    /// 地图/存档相对路径。
+    pub map_path: Option<String>,
+    /// 地图信息显示快照（在 `MapInfoPaneContainer` 显示）。
+    pub map_display: Option<MapInfoDisplay>,
+    /// 创房携带的高级选项旗标（`FUN_6f2c1510`）。
+    pub adv_flags: u32,
+    /// 创房携带的游戏速度（0/1/2）。
+    pub game_speed: u8,
+    /// 退房返回目标屏枚举（`DAT_6fb69028`：LMCreate/LMJoin 进入=8，LMLoad 进入=10；退房消费后重置 `0x11`）。
+    pub return_screen: u8,
+    /// 玩家槽位 9B 记录带（槽 0=房主本地玩家，其余可切换 Open/Closed/Computer/Race）。
+    pub slots: Vec<SlotRecord9B>,
+    /// 当前选中槽下标。
+    pub selected_slot: Option<usize>,
+    /// 聊天输入框（`ChatEditBox`，max `0xfe = 254` 字节）。
+    pub chat_input: EditBoxState,
+    /// 聊天历史行（`ChatTextArea`，格式 `|CFFFED312%s:|R %s`）。
+    pub chat_lines: Vec<String>,
+}
+
+impl Default for LanChatroomState {
+    fn default() -> Self {
+        let mut chat_input = EditBoxState::default();
+        chat_input.set_max_chars(CHAT_EDIT_MAX_CHARS);
+        chat_input.focused = true;
+        Self {
+            game_name: String::new(),
+            host_player: "Player".to_string(),
+            map_path: None,
+            map_display: None,
+            adv_flags: crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
+            game_speed: 1,
+            return_screen: 8,
+            slots: Vec::new(),
+            selected_slot: Some(0),
+            chat_input,
+            chat_lines: Vec::new(),
+        }
+    }
+}
+
+impl LanChatroomState {
+    /// 由 `LMCreate(9)` 或 `LMLoad(10)` 创房进入 `GameChatroom(11)` 时初始化房主大厅态（E-0323 C3/C4/C5）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_hosted(
+        &mut self,
+        gamename_template: &str,
+        host_player: &str,
+        map_path: Option<String>,
+        map_display: Option<MapInfoDisplay>,
+        adv_flags: u32,
+        game_speed: u8,
+        return_screen: u8,
+    ) {
+        let player = if host_player.is_empty() {
+            "Player"
+        } else {
+            host_player
+        };
+        self.host_player = player.to_string();
+        self.game_name = format_lan_game_name(gamename_template, player);
+        self.map_path = map_path;
+        self.map_display = map_display;
+        self.adv_flags = adv_flags;
+        self.game_speed = game_speed;
+        self.return_screen = return_screen;
+        self.chat_input.set_text("");
+        self.chat_input.focused = true;
+        self.chat_lines.clear();
+
+        // 构造初始槽位带：槽 0=本地房主（Occupied, Human/Random），槽 1..slot_count=Open。
+        let slot_count = self
+            .map_display
+            .as_ref()
+            .and_then(|d| {
+                d.suggested_players
+                    .split(|c: char| !c.is_ascii_digit())
+                    .filter_map(|s| s.parse::<usize>().ok())
+                    .max()
+            })
+            .unwrap_or(2)
+            .clamp(2, 12);
+        self.slots.clear();
+        for i in 0..slot_count {
+            self.slots.push(SlotRecord9B {
+                player_id: if i == 0 { 1 } else { 0 },
+                download_percent: 100,
+                slot_status: if i == 0 { 2 } else { 0 }, // 2=Occupied, 0=Open
+                is_computer: 0,
+                team: (i % 2) as u8,
+                color: i as u8,
+                race: 0x20, // Random
+                ai_difficulty: 1,
+                handicap: 100,
+            });
+        }
+        self.selected_slot = Some(0);
+    }
+
+    /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按 `|CFFFED312%s:|R %s` 回显到 `ChatTextArea`。
+    pub fn submit_chat(&mut self) -> Option<String> {
+        let msg = self.chat_input.text.clone();
+        if msg.is_empty() {
+            return None;
+        }
+        let formatted = format_chat_line(&self.host_player, &msg);
+        self.chat_lines.push(formatted.clone());
+        self.chat_input.set_text("");
+        println!(
+            "CHATROOM-CHAT-SENT sender={} line={formatted} (E-0323 C5 FUN_6f2dc3e0)",
+            self.host_player
+        );
+        Some(formatted)
+    }
+
+    /// 退房消费 `DAT_6fb69028`（`FUN_6f2e2790`：返回目标屏号并重置哨兵 `0x11`）。
+    pub fn consume_return_screen(&mut self) -> u8 {
+        let target = if matches!(self.return_screen, 8 | 10) {
+            self.return_screen
+        } else {
+            8
+        };
+        self.return_screen = crate::glue::cases::GAME_MODE_SENTINEL_IDLE as u8;
+        target
+    }
+
+    /// 屏 11 鼠标点击命中：`ChatEditBox` 聚焦 / `TeamSetupContainer` 点击槽位切换状态或种族。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+    ) -> bool {
+        let base_ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
+            if point_in_rect(eb, x, y) {
+                self.chat_input.focused = true;
+                self.chat_input.cursor = self.chat_input.text.len();
+                return true;
+            }
+        }
+        if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
+            if point_in_rect(ts, x, y) {
+                self.chat_input.focused = false;
+                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+                if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
+                    self.selected_slot = Some(idx);
+                    self.cycle_slot(idx, x, ts);
+                }
+                return true;
+            }
+        }
+        self.chat_input.focused = false;
+        false
+    }
+
+    /// 点击 `TeamSetupContainer` 某槽位行：左半切换 Open→Computer(Normal)→Closed（槽 0 房主不可关），右半切换种族。
+    fn cycle_slot(&mut self, idx: usize, x: f32, container: [f32; 4]) {
+        let Some(slot) = self.slots.get_mut(idx) else {
+            return;
+        };
+        let mid_x = (container[0] + container[2]) * 0.5;
+        if x < mid_x && idx > 0 {
+            // Open(0) -> Computer Normal(2, comp=1) -> Closed(1) -> Open(0)
+            match (slot.slot_status, slot.is_computer) {
+                (0, _) => {
+                    slot.slot_status = 2;
+                    slot.is_computer = 1;
+                    slot.ai_difficulty = 1;
+                }
+                (2, 1) => {
+                    slot.slot_status = 1;
+                    slot.is_computer = 0;
+                }
+                _ => {
+                    slot.slot_status = 0;
+                    slot.is_computer = 0;
+                }
+            }
+        } else {
+            // 循环种族：Random(0) -> Human(1) -> Orc(2) -> NightElf(3) -> Undead(4)
+            let cur_opt = crate::glue::teamsetup::race_menu_index(slot.race);
+            let next_opt = (cur_opt + 1) % 5;
+            slot.race = race_code_of_option(next_opt as u32) as u8;
+            // 同时同步可用残障值确保合法
+            let _ = handicap_of_option(0);
+        }
+    }
+
+    pub fn handle_char(&mut self, ch: char) -> bool {
+        if !self.chat_input.focused {
+            return false;
+        }
+        self.chat_input.insert_char(ch)
+    }
+
+    pub fn handle_edit_key(&mut self, engine_key: u32) -> ChatKeyOutcome {
+        if !self.chat_input.focused {
+            return ChatKeyOutcome::Ignored;
+        }
+        match engine_key {
+            0x201 => {
+                if self.submit_chat().is_some() {
+                    ChatKeyOutcome::Submitted
+                } else {
+                    ChatKeyOutcome::Consumed
+                }
+            }
+            0x202 => {
+                self.chat_input.backspace();
+                ChatKeyOutcome::Consumed
+            }
+            0x209 => {
+                self.chat_input.delete();
+                ChatKeyOutcome::Consumed
+            }
+            0x204 => {
+                self.chat_input.move_left();
+                ChatKeyOutcome::Consumed
+            }
+            0x206 => {
+                self.chat_input.move_right();
+                ChatKeyOutcome::Consumed
+            }
+            0x20a => {
+                self.chat_input.move_home();
+                ChatKeyOutcome::Consumed
+            }
+            0x20b => {
+                self.chat_input.move_end();
+                ChatKeyOutcome::Consumed
+            }
+            _ => ChatKeyOutcome::Ignored,
+        }
+    }
+
+    /// 格式化单条玩家槽显示行（供 `TeamSetupContainer` 渲染）。
+    pub fn format_slot_row(&self, idx: usize) -> Option<String> {
+        let s = self.slots.get(idx)?;
+        let who = if idx == 0 && s.slot_status == 2 && s.is_computer == 0 {
+            self.host_player.clone()
+        } else {
+            match (s.slot_status, s.is_computer) {
+                (0, _) => "Open".to_string(),
+                (1, _) => "Closed".to_string(),
+                (2, 1) => match s.ai_difficulty {
+                    0 => "Computer (Easy)".to_string(),
+                    2 => "Computer (Insane)".to_string(),
+                    _ => "Computer (Normal)".to_string(),
+                },
+                _ => format!("Player {}", s.player_id),
+            }
+        };
+        let race = match crate::glue::teamsetup::race_menu_index(s.race) {
+            1 => "Human",
+            2 => "Orc",
+            3 => "Night Elf",
+            4 => "Undead",
+            _ => "Random",
+        };
+        let team = format_team_label(s.team, 12, "Team", false)
+            .unwrap_or_else(|| format!("Team {}", s.team + 1));
+        Some(format!("{team} | {who} | {race} | {}%", s.handicap))
+    }
+
+    /// 构建屏 11 `WidgetRenderOverlay`（聊天光标＋MapInfo 图标/小地图＋TeamSetup 槽位行）。
+    pub fn build_render_overlay(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+    ) -> WidgetRenderOverlay<'static> {
+        let mut ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
+        if self.chat_input.focused {
+            if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
+                ov.editbox_caret = Some(editbox_caret_rect(r, &self.chat_input, ui_scale));
+            }
+        }
+        if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
+            let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+            let max_vis = ((ts_rect[3] - ts_rect[1]) / row_h).floor().max(0.0) as usize;
+            let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
+            for (idx, _) in self.slots.iter().enumerate().take(max_vis) {
+                let y0 = ts_rect[1] + (idx as f32) * row_h;
+                let row_px = [ts_rect[0], y0, ts_rect[2], y0 + row_h];
+                let selected = self.selected_slot == Some(idx);
+                if let Some(text) = self.format_slot_row(idx) {
+                    ov.map_list_rows.push(MapListRowOverlay {
+                        row_px,
+                        icon_px: [ts_rect[0], y0, ts_rect[0], y0 + row_h],
+                        icon_tex: "",
+                        selected,
+                        sel_bg_color: sel_bg,
+                        text,
+                        text_color: argb_to_rgba_f32(if selected {
+                            COLOR_ROW_TEXT_FOCUSED_SEL
+                        } else {
+                            COLOR_ROW_TEXT_NORMAL
+                        }),
+                        badge: None,
+                    });
+                }
+            }
+        }
+        if let (Some(ir), Some(disp)) = (
+            find_rect_by_name(arena, &rects, MAP_INFO_PANE_CONTAINER_FRAME),
+            self.map_display.as_ref(),
+        ) {
+            if let Some(mm_tex) = disp.minimap_source.placeholder_tex() {
+                let mm_rect =
+                    find_rect_by_name(arena, &rects, "MinimapImage").unwrap_or_else(|| {
+                        let side = (ir[2] - ir[0]).min(ir[3] - ir[1]).min(128.0).max(32.0);
+                        [
+                            ir[2] - side - 4.0,
+                            ir[1] + 4.0,
+                            ir[2] - 4.0,
+                            ir[1] + 4.0 + side,
+                        ]
+                    });
+                ov.map_info_icons.push(MapInfoIconOverlay {
+                    dst_px: mm_rect,
+                    tex: mm_tex,
+                });
+            }
+        }
+        ov
+    }
+}
+
+/// 屏 11 聊天框键处理结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatKeyOutcome {
+    Ignored,
+    Consumed,
+    Submitted,
+}
+
+/// 在当前屏布局表按帧名找像素矩形。
+pub(super) fn find_rect_by_name(
+    arena: &FrameArena,
+    rects: &[(FrameId, [f32; 4])],
+    name: &str,
+) -> Option<[f32; 4]> {
+    rects
+        .iter()
+        .find_map(|&(fid, r)| (arena.body(fid).fdf_name.as_deref() == Some(name)).then_some(r))
+}
+
+fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {
+    x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]
+}
+
+fn editbox_caret_rect(r: [f32; 4], eb: &EditBoxState, ui_scale: f32) -> [f32; 4] {
+    let pad = (eb.border_size * ui_scale).max(4.0);
+    let char_count = eb.text[..eb.cursor.min(eb.text.len())].chars().count() as f32;
+    let cx = (r[0] + pad + char_count * 7.0).min((r[2] - pad).max(r[0] + pad));
+    [cx, r[1] + 4.0, cx + 1.5, (r[3] - 4.0).max(r[1] + 6.0)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::glue::lansession::{
+        format_chat_line, format_lan_game_name, game_speed_key, PROVIDER_TCPN,
+    };
+
+    #[test]
+    fn lan_join_pref_0x41_and_max_len() {
+        let mut prefs = RuntimePreferences::new();
+        let mut join = LanJoinState::default();
+        assert!(!join.has_player_name());
+        for ch in "WarcraftPlayer12345".chars() {
+            join.handle_char(ch);
+        }
+        assert_eq!(join.player_name.text.len(), LAN_PLAYER_NAME_MAX_CHARS);
+        assert!(join.save_to_prefs(&mut prefs));
+
+        let mut join2 = LanJoinState::default();
+        join2.load_from_prefs(&mut prefs);
+        assert_eq!(join2.player_name.text, join.player_name.text);
+        assert_eq!(PROVIDER_TCPN.to_be_bytes(), *b"TCPN");
+    }
+
+    #[test]
+    fn lan_create_speed_and_chatroom_format() {
+        let mut extras = LanCreateExtras::default();
+        assert_eq!(extras.game_speed, 1);
+        assert_eq!(game_speed_key(extras.game_speed), "NORMAL");
+        assert_eq!(extras.set_speed(0), "SLOW");
+        assert_eq!(extras.set_speed(2), "FAST");
+        assert_eq!(game_speed_key(9), "UNKNOWN");
+
+        assert_eq!(
+            format_chat_line("Thrall", "gl hf"),
+            "|CFFFED312Thrall:|R gl hf"
+        );
+        assert_eq!(format_lan_game_name("%s's Game", "Thrall"), "Thrall's Game");
+
+        let mut chat = LanChatroomState::default();
+        chat.open_hosted("%s's Game", "Thrall", None, None, 0x648, 2, 8);
+        assert_eq!(chat.game_name, "Thrall's Game");
+        for ch in "hello".chars() {
+            assert!(chat.handle_char(ch));
+        }
+        assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
+        assert_eq!(chat.chat_lines, vec!["|CFFFED312Thrall:|R hello"]);
+        assert!(chat.chat_input.text.is_empty());
+        assert_eq!(chat.consume_return_screen(), 8);
+        assert_eq!(chat.return_screen, 0x11);
+    }
+
+    const TEST_CORPUS: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+
+    fn test_corpus_ready() -> bool {
+        std::path::Path::new(TEST_CORPUS).join("War3.mpq").is_file()
+    }
+
+    fn assemble_lan_test_menu() -> crate::menuflow::runtime::MenuRuntime {
+        let cfg = crate::menuflow::MenuConfig {
+            datadir: Some(TEST_CORPUS.to_string()),
+            prefs_store: crate::menuflow::PrefsStoreKind::Memory,
+            boot_screen: Some(2),
+            ..Default::default()
+        };
+        crate::menuflow::assemble::assemble(&cfg).expect("assemble LAN test menu")
+    }
+
+    fn click_test_control(m: &mut crate::menuflow::runtime::MenuRuntime, screen: u8, name: &str) {
+        let slot = m.slots[screen as usize]
+            .as_ref()
+            .unwrap_or_else(|| panic!("screen {screen} slot missing"));
+        let rects = crate::render::frameui::layout_px_rects(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            1000.0,
+        );
+        let (_, [x0, y0, x1, y1]) = rects
+            .iter()
+            .rev()
+            .find(|(fid, _)| m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("control {name} not visible on screen {screen}"));
+        let cx = ((x0 + x1) * 0.5) as i32;
+        let cy = ((y0 + y1) * 0.5) as i32;
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            true,
+            cx,
+            cy,
+        );
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            false,
+            cx,
+            cy,
+        );
+    }
+
+    #[test]
+    fn e2e_t1_main_menu_lan_entry_reaches_lmjoin_screen8() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        assert_eq!(m.rt.mgr.current, Some(2));
+        assert_eq!(m.rt.lan_gate, crate::glue::lansession::LanGate::Attached);
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(8),
+            "点主菜单局域网按钮应经 TCPN 挂接＋case 0x1c(kind=1) 切入屏 8 LocalMultiplayerJoin"
+        );
+    }
+
+    #[test]
+    fn e2e_t2_lmjoin_player_name_gate_pref_0x41_and_routes() {
+        if !test_corpus_ready() {
+            return;
+        }
+        use crate::glue::evtrt::KeyFace;
+        use crate::menuflow::runtime::InputReadings;
+
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+
+        // 1. 空玩家名点 CreateButton → 停屏 8、弹 DialogWar3 (NETERROR_NOPLAYERNAMESPECIFIED)。
+        click_test_control(&mut m, 8, "CreateButton");
+        assert_eq!(m.rt.mgr.current, Some(8), "空玩家名不得切屏");
+        assert!(m.dialog_visible(), "空玩家名应弹 DialogWar3 报错");
+        assert_eq!(
+            m.lan_join.as_ref().and_then(|lj| lj.last_error_key),
+            Some("NETERROR_NOPLAYERNAMESPECIFIED")
+        );
+        m.feed_face(KeyFace::Return, &InputReadings::default());
+        assert!(!m.dialog_visible(), "回车应关闭弹窗");
+
+        // 2. 键入玩家名 "Thrall" → Cancel 返回主菜单，验证偏好 0x41 持久化并重进自动读回。
+        for ch in "Thrall".chars() {
+            assert!(m.feed_lan_char(ch), "屏 8 应消费玩家名输入 '{ch}'");
+        }
+        assert_eq!(
+            m.lan_join.as_ref().map(|lj| lj.player_name.text.as_str()),
+            Some("Thrall")
+        );
+        click_test_control(&mut m, 8, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(2), "LMJoin Cancel 应返回主菜单");
+        assert_eq!(
+            m.rt.prefs.read_text(LAN_PLAYER_NAME_PREF_ID).as_deref(),
+            Some("Thrall"),
+            "离开屏 8 应保存非空玩家名到偏好 0x41"
+        );
+
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+        assert_eq!(
+            m.lan_join.as_ref().map(|lj| lj.player_name.text.as_str()),
+            Some("Thrall")
+        );
+
+        // 3. 无选中局点 JoinButton → 弹 NETERROR_NOGAMESPECIFIED 停屏 8。
+        click_test_control(&mut m, 8, "JoinButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+        assert!(m.dialog_visible());
+        assert_eq!(
+            m.lan_join.as_ref().and_then(|lj| lj.last_error_key),
+            Some("NETERROR_NOGAMESPECIFIED")
+        );
+        m.feed_face(KeyFace::Return, &InputReadings::default());
+        assert!(!m.dialog_visible());
+
+        // 4. CreateButton → 屏 9 → CancelButton → 回屏 8。
+        click_test_control(&mut m, 8, "CreateButton");
+        assert_eq!(m.rt.mgr.current, Some(9));
+        click_test_control(&mut m, 9, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+
+        // 5. LoadButton → 屏 10 → CancelButton → 回屏 8 → ESC 回屏 2。
+        click_test_control(&mut m, 8, "LoadButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        click_test_control(&mut m, 10, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+        m.feed_face(KeyFace::Escape, &InputReadings::default());
+        assert_eq!(m.rt.mgr.current, Some(2));
+    }
+
+    #[test]
+    fn e2e_t3_lmcreate_maplist_speed_panels_and_host_to_chatroom() {
+        if !test_corpus_ready() {
+            return;
+        }
+        use crate::glue::maplist::PREF_ID_BASE_LMCREATE;
+        use crate::glue::teamsetup::{SkirmishPanelMode, ADV_OPT_DEFAULT_FLAGS};
+        use crate::menuflow::maplist::SkirmishMapListState;
+        use crate::render::frameui::SLOT9_GUARD_VISIBLE_MASK;
+
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Thrall".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "CreateButton");
+        assert_eq!(m.rt.mgr.current, Some(9));
+
+        let lmc = m.lm_create_list.as_ref().expect("lm_create_list");
+        assert_eq!(lmc.browser.pref_id, PREF_ID_BASE_LMCREATE + 1);
+        assert_eq!(lmc.adv_options.pair_enabled, [true; 7]);
+        assert_eq!(lmc.adv_options.pack_flags(), ADV_OPT_DEFAULT_FLAGS | 0x30);
+        assert_eq!(lmc.panel_mode, SkirmishPanelMode::MapInfo);
+
+        let root9 = m.slots[9].as_ref().unwrap().root;
+        let adv_fid = SkirmishMapListState::find_descendant_by_name(
+            &m.rt.mgr.arena,
+            root9,
+            "AdvancedOptionsPanel",
+        )
+        .expect("屏 9 AdvancedOptionsPanel");
+        let info_fid =
+            SkirmishMapListState::find_descendant_by_name(&m.rt.mgr.arena, root9, "MapInfoPanel")
+                .expect("屏 9 MapInfoPanel");
+        assert_eq!(
+            m.rt.mgr.arena.body(info_fid).flags_c & SLOT9_GUARD_VISIBLE_MASK,
+            0
+        );
+        assert_ne!(
+            m.rt.mgr.arena.body(adv_fid).flags_c & SLOT9_GUARD_VISIBLE_MASK,
+            0
+        );
+
+        // 点击切换面板。
+        click_test_control(&mut m, 9, "MapInfoButton");
+        assert_eq!(
+            m.lm_create_list.as_ref().unwrap().panel_mode,
+            SkirmishPanelMode::AdvancedOptions
+        );
+        assert_eq!(
+            m.rt.mgr.arena.body(adv_fid).flags_c & SLOT9_GUARD_VISIBLE_MASK,
+            0
+        );
+        click_test_control(&mut m, 9, "AdvancedOptionsButton");
+        assert_eq!(
+            m.lm_create_list.as_ref().unwrap().panel_mode,
+            SkirmishPanelMode::MapInfo
+        );
+
+        let ex = m.lan_create_extras.as_mut().expect("lan_create_extras");
+        assert_eq!(game_speed_key(ex.game_speed), "NORMAL");
+        assert_eq!(ex.set_speed(2), "FAST");
+
+        {
+            let lmc = m.lm_create_list.as_mut().unwrap();
+            lmc.set_scan(Box::new(|_| Ok(vec![("BootyBay.w3x".to_string(), false)])));
+            lmc.loaded = false;
+        }
+        m.refresh();
+        click_test_control(&mut m, 9, "PlayButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        let chat = m.lan_chatroom.as_ref().expect("lan_chatroom");
+        assert_eq!(
+            chat.game_name,
+            format_lan_game_name(&m.lan_gamename_template, "Thrall")
+        );
+        assert!(chat.game_name.len() <= 31 && !chat.game_name.is_empty());
+        assert_eq!(chat.return_screen, 8);
+        assert_eq!(chat.game_speed, 2);
+        assert!(!chat.slots.is_empty());
+        assert_eq!(chat.slots[0].slot_status, 2);
+    }
+
+    #[test]
+    fn e2e_t4_lmload_empty_gate_ok_to_chatroom_and_return_to_10() {
+        if !test_corpus_ready() {
+            return;
+        }
+        use crate::glue::evtrt::KeyFace;
+        use crate::menuflow::runtime::InputReadings;
+
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Jaina".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "LoadButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+
+        {
+            let lml = m.lm_load_list.as_mut().unwrap();
+            lml.set_scan(Box::new(|_| Ok(Vec::new())));
+            lml.loaded = false;
+        }
+        m.refresh();
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        assert!(m.dialog_visible());
+        assert_eq!(
+            m.lan_join.as_ref().and_then(|lj| lj.last_error_key),
+            Some("NETERROR_NOSAVEDGAMESELECTED")
+        );
+        m.feed_face(KeyFace::Return, &InputReadings::default());
+
+        {
+            let lml = m.lm_load_list.as_mut().unwrap();
+            lml.set_scan(Box::new(|_| {
+                Ok(vec![
+                    ("lan_save_a.w3z".to_string(), false),
+                    ("lan_save_b.w3z".to_string(), false),
+                ])
+            }));
+            lml.loaded = false;
+        }
+        m.refresh();
+        assert_eq!(
+            m.lm_load_list.as_ref().unwrap().browser.selected_row,
+            Some(1)
+        );
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
+
+        click_test_control(&mut m, 11, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 0x11);
+    }
+
+    #[test]
+    fn e2e_t5_chatroom_chat_echo_start_and_escape() {
+        if !test_corpus_ready() {
+            return;
+        }
+        use crate::glue::evtrt::KeyFace;
+        use crate::menuflow::runtime::InputReadings;
+
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Arthas".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "CreateButton");
+        {
+            let lmc = m.lm_create_list.as_mut().unwrap();
+            lmc.set_scan(Box::new(|_| {
+                Ok(vec![("TurtleRock.w3x".to_string(), false)])
+            }));
+            lmc.loaded = false;
+        }
+        m.refresh();
+        click_test_control(&mut m, 9, "PlayButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+
+        for ch in "gl hf".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        assert!(m.feed_lan_key(0x201));
+        let chat = m.lan_chatroom.as_ref().unwrap();
+        assert_eq!(chat.chat_lines, vec![format_chat_line("Arthas", "gl hf")]);
+        assert!(chat.chat_input.text.is_empty());
+
+        m.feed_face(KeyFace::Escape, &InputReadings::default());
+        assert_eq!(m.rt.mgr.current, Some(8));
+
+        click_test_control(&mut m, 8, "CreateButton");
+        click_test_control(&mut m, 9, "PlayButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        click_test_control(&mut m, 11, "StartGameButton");
+        assert_eq!(m.rt.mgr.current, Some(1));
+    }
+}

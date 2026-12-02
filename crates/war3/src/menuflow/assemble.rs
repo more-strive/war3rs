@@ -746,6 +746,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         model_textures: Vec::new(),
         model_skeleton: None,
         model_vertex_nodes: crate::render::anima::VertexNodeMap::default(),
+        model_particles2: None,
+        model_particle2_textures: Vec::new(),
         sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
         corner_models: Vec::new(),
         logo: None,
@@ -763,7 +765,16 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         load_saved_list: None,
         campaign_state: None,
         campaign_rt: None,
+        lan_join: None,
+        lm_create_list: None,
+        lan_create_extras: None,
+        lm_load_list: None,
+        lan_chatroom: None,
+        lan_gamename_template: "%s's Game".to_string(),
+        lan_error_strings: HashMap::new(),
     };
+    // E-0323 C1：本机局域网菜单入口（FUN_6f840080('TCPN') == 1 本地初始化通道）默认就绪。
+    menu.rt.lan_gate = crate::glue::lansession::LanGate::Attached;
 
     // 5b. Options 屏（屏 3）表单控件全链装配（E-0315 C1–C5＋E-0289 事实⑤）：
     // 扫描 15 CheckBox / 5 Slider / 11 PopupMenu / 1 EditBox，解析 FDF 静态 MenuItem
@@ -816,8 +827,12 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
 
         let mut ml = super::maplist::SkirmishMapListState::new(&gamedir);
         ml.set_world_edit_table(we_table.clone());
-        // CSkirmish::slot55 构造尾：初始隐藏 AdvancedOptionsPanel，保留 MapInfoPanel 可见（E-0321①）。
-        ml.sync_skirmish_panel_visibility(&mut menu.rt.mgr.arena);
+        // CSkirmish::slot55 构造尾：按屏 5 子树初始隐藏 AdvancedOptionsPanel，保留 MapInfoPanel 可见（E-0321①）。
+        if let Some(root5) = menu.slots.get(5).and_then(|s| s.as_ref()).map(|s| s.root) {
+            ml.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root5);
+        } else {
+            ml.sync_skirmish_panel_visibility(&mut menu.rt.mgr.arena);
+        }
         menu.map_list = Some(ml);
 
         let mut cc = super::maplist::SkirmishMapListState::new_file_list(
@@ -844,7 +859,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             &gamedir,
             Some("Default"),
         );
-        ls.set_world_edit_table(we_table);
+        ls.set_world_edit_table(we_table.clone());
         menu.load_saved_list = Some(ls);
 
         menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
@@ -874,6 +889,40 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         menu.campaign_rt = Some(super::campaign::CampaignRuntimeState::from_mpq_texts(
             &skins_txt, &camp_txt, 1, "Default",
         ));
+
+        // E-0325（原 E-0323）C2–C5：局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）装配。
+        let mut lan_join = super::lan::LanJoinState::default();
+        lan_join.load_from_prefs(&mut menu.rt.prefs);
+        menu.lan_join = Some(lan_join);
+
+        let mut lmc = super::maplist::SkirmishMapListState::new_lm_create(&gamedir);
+        lmc.set_world_edit_table(we_table.clone());
+        if let Some(root9) = menu.slots.get(9).and_then(|s| s.as_ref()).map(|s| s.root) {
+            lmc.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root9);
+        }
+        menu.lm_create_list = Some(lmc);
+        menu.lan_create_extras = Some(super::lan::LanCreateExtras::new(&resolve_str));
+
+        let mut lml = super::maplist::SkirmishMapListState::new_file_list(
+            10,
+            crate::glue::maplist::FilterMode::SignedReplay,
+            &gamedir,
+            Some("Default"),
+        );
+        lml.set_world_edit_table(we_table);
+        menu.lm_load_list = Some(lml);
+
+        menu.lan_chatroom = Some(super::lan::LanChatroomState::default());
+        menu.lan_gamename_template = resolve_str("GAMENAME");
+        for key in [
+            "NETERROR_NOPLAYERNAMESPECIFIED",
+            "NETERROR_NOGAMESPECIFIED",
+            "NETERROR_NOMAPSELECTED",
+            "NETERROR_NOSAVEDGAMESELECTED",
+            "ERROR_ID_GAMEFULL",
+        ] {
+            menu.lan_error_strings.insert(key, resolve_str(key));
+        }
     }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键
@@ -969,6 +1018,50 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         // E-0304 增补四契约 5：背景模型批场景雾＝`UI\MiscData.txt` `[MenuZFog]` 第 SPRITE_LAYER_VERSION 组
         // （引擎装载器 FUN_6f2c2d10 读元组第 [0x6fb592f0] 项——同源全局量，见 `assemble_logo_sprite` 注）。
         menu.model_fog = load_menu_fog(&mut menu.chain, &menu.gamedir);
+        // E-0322 C1–C4：背景模型 PRE2 粒子发射器 2 与粒子贴图装配。
+        let p2 = crate::render::particle2::Particle2System::from_model(m);
+        if !p2.is_empty() {
+            let mut p2_tex = Vec::with_capacity(p2.texture_paths.len());
+            let mut p2_fail = 0usize;
+            for path in &p2.texture_paths {
+                let load = chain_read(&mut menu.chain, &menu.gamedir, path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|raw| {
+                        crate::assetflow::decode_blp_bytes(&raw, 0).map_err(|e| format!("{e:?}"))
+                    })
+                    .and_then(|surface| {
+                        let w = surface.width;
+                        let h = surface.height;
+                        crate::render::rgba8_payload(&surface.pixels, 0)
+                            .map(move |rgba| (w, h, rgba))
+                            .map_err(|e| format!("{e:?}"))
+                    });
+                match load {
+                    Ok((w, h, rgba)) => p2_tex.push(crate::render::TexturePayload {
+                        width: w,
+                        height: h,
+                        rgba,
+                    }),
+                    Err(e) => {
+                        p2_fail += 1;
+                        println!("MODEL3D-PARTICLES2-TEX-FAIL[BG] path={path} detail={e}");
+                        p2_tex.push(crate::render::TexturePayload {
+                            width: 1,
+                            height: 1,
+                            rgba: vec![255, 255, 255, 255],
+                        });
+                    }
+                }
+            }
+            println!(
+                "MODEL3D-PARTICLES2[BG] ok emitters={} tex={} tex_fail={}",
+                p2.emitters.len(),
+                p2.texture_paths.len(),
+                p2_fail
+            );
+            menu.model_particle2_textures = p2_tex;
+            menu.model_particles2 = Some(p2);
+        }
     }
     if model_bg.is_some() {
         menu.model_bg = model_bg;

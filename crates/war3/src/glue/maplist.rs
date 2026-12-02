@@ -210,6 +210,17 @@ impl SkirmishMapBrowser {
         self.pref_id = PREF_ID_BASE + clamped;
     }
 
+    /// `CLocalMultiplayerCreate::slot55`（`0x6f2bdd3c..0x6f2bdd5a`；E-0317① / E-0323③）：
+    /// 登记局域网建房地图列表偏好 id（`0x44 + (if version <= 1 { version } else { 0 })`，TFT 下 `0x45`）。
+    pub fn register_pref_id_lm_create(&mut self, version: u32) {
+        let clamped = if version <= CTOR_VERSION_CAP {
+            version
+        } else {
+            0
+        };
+        self.pref_id = PREF_ID_BASE_LMCREATE + clamped;
+    }
+
     /// `FUN_6f2922c0`：列表空判（`[+0x550]==0` → 1）。
     pub fn is_empty(&self) -> bool {
         self.total_added == 0
@@ -442,11 +453,7 @@ impl SkirmishMapBrowser {
     }
 
     /// 选中统一行（支持目录行与文件行；文件行且 `pref_id<0x4f` 时回写偏好并返回路径）。
-    pub fn select_row(
-        &mut self,
-        row: usize,
-        store: &mut RuntimePreferences,
-    ) -> Option<String> {
+    pub fn select_row(&mut self, row: usize, store: &mut RuntimePreferences) -> Option<String> {
         if row >= self.row_count() {
             return None;
         }
@@ -589,11 +596,7 @@ impl SkirmishMapBrowser {
 /// - mode 1：`Save\Multiplayer\`（多人）／`Save\<Profile>\`（活跃档案）／`Save\WorldEdit\`（无档案回退）
 /// - mode 2：`Replay\`
 /// - mode 3：`Campaigns\`
-pub fn mode_root_dir(
-    mode: FilterMode,
-    profile_name: Option<&str>,
-    is_multiplayer: bool,
-) -> String {
+pub fn mode_root_dir(mode: FilterMode, profile_name: Option<&str>, is_multiplayer: bool) -> String {
     match mode {
         FilterMode::Maps => "Maps\\".to_string(),
         FilterMode::SignedReplay => {
