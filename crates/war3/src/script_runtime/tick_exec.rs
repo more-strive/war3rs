@@ -1365,6 +1365,9 @@ pub struct TickExecCore {
     // ===== E-0314 地形通行与形变＋Widget 生命与坐标域（T1–T5；2026-12-02 T2-W） =====
     /// 域聚合根（地形角点＋共享 `PathGrid`＋形变管理器＋四类 Widget 记录）。
     pub(crate) terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState,
+    // ===== E-0313 视觉环境与特效域（E1–E6；2026-12-02 E2-W） =====
+    /// 域聚合根（昼夜/天空＋闪电＋特效＋天气＋图像/贴花＋漂浮文字池）。
+    pub(crate) fx_env: crate::world_runtime::fx_env::FxEnvState,
 }
 
 impl TickExecCore {
@@ -1462,7 +1465,26 @@ impl TickExecCore {
             spell_event_log: Vec::new(),
             spell_reset_remaining: 0.0,
             terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState::default(),
+            fx_env: crate::world_runtime::fx_env::FxEnvState::new(),
         }
+    }
+
+    /// 视觉环境与特效域只读视图（E-0313 E1–E6）。
+    pub fn fx_env(&self) -> &crate::world_runtime::fx_env::FxEnvState {
+        &self.fx_env
+    }
+
+    /// 视觉环境与特效域可变视图（E-0313 E1–E6）。
+    pub fn fx_env_mut(&mut self) -> &mut crate::world_runtime::fx_env::FxEnvState {
+        &mut self.fx_env
+    }
+
+    pub(crate) fn rect_of(&self, handle: i32) -> Option<RectRecord> {
+        self.rects.get(&handle).copied()
+    }
+
+    pub(crate) fn game_ui_alive(&self) -> bool {
+        self.game_ui_alive
     }
 
     /// 地形通行与形变＋Widget 域只读视图（E-0314 T1–T5）。
@@ -1551,6 +1573,9 @@ impl TickExecCore {
     /// 引擎仅 param==2 特例 wired）。
     pub fn set_float_game_state(&mut self, state: i32, value: f32) {
         self.float_game_states.insert(state, value);
+        if state == 2 {
+            self.fx_env.daynight.time_of_day = value;
+        }
     }
 
     /// GameState 格容器只读面（E-0248——差报带/双线格值对账）。
@@ -2124,6 +2149,11 @@ impl NativeBridge for TickExecCore {
         // 地形通行与形变＋Widget 生命与坐标 16 native（E-0314 T1–T5；2026-12-02 T2-W）。
         if let Some(res) =
             crate::script_runtime::terrain_widget_natives::try_call_terrain_widget(self, name, args)
+        {
+            return res;
+        }
+        // 视觉环境与特效 61 native（E-0313 E1–E6；2026-12-02 E2-W）。
+        if let Some(res) = crate::script_runtime::fx_env_natives::try_call_fx_env(self, name, args)
         {
             return res;
         }
@@ -3326,6 +3356,9 @@ impl NativeBridge for TickExecCore {
             "SetFloatGameState" => {
                 let state = handle_arg(args, 0);
                 let value = real_arg(args, 1);
+                if state == 2 {
+                    self.fx_env.daynight.time_of_day = value;
+                }
                 if let Some(diff) = self.game_states.set_float(state, value) {
                     self.journal_push(TriggerJournalOp::GameStateWritten {
                         line: GameStateLine::Float,
@@ -3481,8 +3514,26 @@ impl NativeBridge for TickExecCore {
             // 安装（FUN_6f36ea90/6f362650 体未取=光照运行期域不建模）。
             "SetDayNightModels" => {
                 if self.game_ui_alive {
-                    self.presentation.day_model_id = Some(handle_arg(args, 0));
-                    self.presentation.night_model_id = Some(handle_arg(args, 1));
+                    let day_id = handle_arg(args, 0);
+                    let night_id = handle_arg(args, 1);
+                    self.presentation.day_model_id = Some(day_id);
+                    self.presentation.night_model_id = Some(night_id);
+                    let day_s = args
+                        .first()
+                        .filter(|s| s.kind == slot_kind::STRING)
+                        .and_then(|s| self.literal_text(s.value))
+                        .map(str::to_string);
+                    let night_s = args
+                        .get(1)
+                        .filter(|s| s.kind == slot_kind::STRING)
+                        .and_then(|s| self.literal_text(s.value))
+                        .map(str::to_string);
+                    self.fx_env.daynight.game_ui_alive = true;
+                    self.fx_env
+                        .daynight
+                        .set_day_night_models(day_s.as_deref(), night_s.as_deref());
+                } else {
+                    self.fx_env.daynight.game_ui_alive = false;
                 }
                 Ok(null_slot())
             }

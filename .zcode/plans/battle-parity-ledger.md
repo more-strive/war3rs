@@ -1515,3 +1515,20 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：`battle_terrain_widget_e0314` 7/0、`motion_pathfind_e0250` 9/0、`native_coverage_audit_e0211` 6/0、`jass_tick_exec_e0211_e0231` 18/0、`evidence_index_format` 5/0；`cargo check --workspace --all-targets` EXIT=0（本窗新增模块零 warning）；全部触及 Rust 文件 `rustfmt --edition 2021` 零 diff。
 - **下一步**：T1–T5 已全落；未决 U-1..U-6 沿留（默认权重表/装载标志运行期态、U-4 未掩码烘焙边界、CUnit 修正链真体）；K-1（E-0247 `0.1f→0.4f` 勘误）留专门勘误窗独立裁决。
 
+## R58（2026-12-02 E2-W 写码窗：E-0313「首批契约 E1–E6」消费——昼夜时钟与天空＋闪电与 `LightningData.slk`＋特效/技能特效跳表与 `DestroyEffect` 三分支＋天气 512 格网与 `Weather.slk`＋图像/贴花池（U-5 安全口径）＋TextTag 100 槽池＋61 名 native 入桥；纯消费零新 job）
+
+- 窗口：battle 台账 **R58**（E2-W 纯消费写码窗；开工基 `0ba1823d`，收班对账最新 `HEAD`；零 REA job、零 War3.exe 启动/attach；10 名 `Save/Load*Handle` 留 E-0319 不越界）。任务记录=`.zcode/plans/battle-fx-env-consume-20261202.md`；证据档=`docs/evidence/e0313.md` 消费注记一；目标 `Game.dll` sha256 `e04d1716…0c3a`。
+- **落码面**（新域 `world_runtime/fx_env/` 六子模块＋桥）：
+  - **E1** `fx_env/daynight.rs`：`Units\MiscData.txt` `[Misc]` 五键解析、`FloatStatAttr` 钳制与差报、`SuspendTimeOfDay` 令牌释放/清零重挂、软浮点推进率 `soft_div(soft_mul(scale, DayHours), DayLength)`（A3 12 组逐位）、19 键事件跳表、`Dawn/Dusk±0x3c23d70a` 16 组判昼与 `0x80264/0x80265`、光照域 `day/night` 惰建复用 vs `sky` 先释重建；`DayNightState::new()` 零初始化（U-8 不猜 ctor 初值）；`tick_exec` 格 2 `SetFloatGameState` 同步写入 `daynight.time_of_day`。
+  - **E2** `fx_env/lightning.rs`：`Splats\LightningData.slk` 13 列读入（`Dir=""` 仍拼 `"\\"`）、句柄 `idx+1`、地面高先终点后起点、`checkVisibility` 短路、无钳制颜色打包 `cvttss2si(c*255)&0xff`（B1 9 组）、软浮点通道读取（B2 7×4 逐位）、双销别名怪癖。
+  - **E3** `fx_env/effect.rs`：`effecttype` 6+1 跳表、`AddSpecialEffect*`/`AddSpellEffect*`/`GetAbilityEffect*`（含 `AddSpellEffectTarget` 门比较 `-1` 例外）、`DestroyEffect` 句柄门＋8 组 `(dur,hostDead)` 三分支＋Fogged 宿主通知链。
+  - **E4** `fx_env/weather.rs`：`TerrainArt\Weather.slk` 读入、管理器惰建与 512 格网列主序、最小未用句柄（首条 0）、`effectId` 字节翻转、钳制不改退化序、使能去重与音区回调、末条覆盖删除与 `WESTRING_WARNING_BADWEATHEREFFECT: <h>`。
+  - **E5** `fx_env/image_splat.rs`：图像 0xa0 池（细分 `2-trunc(size*-0.0078125)`、`sizeZ/originZ` 丢弃、`type==0` Shadows 前缀、失败槽立复用、U-5 安全口径：边界检查拒越界写＋`SetImageAboveWater` 桥默认 `use_water_alpha=false` 与 `raw` 4 组对拍口）＋地面贴花 0x50 池（`Splats\UberSplatData.slk` 22 列、LIFO、内建 `imageType=4` 槽、ticks `trunc(v*256)`、`noBirthTime/forcePaused`、`Reset/Finish`、双销别名）。
+  - **E6** `fx_env/texttag.rs`：内嵌池硬上限 100、`99→0` 分配、满池返 0、记录初值、`Suspended(bit1)`/`Visibility(bit2)` 分离、bit4 双销安全拦截。
+  - **桥** `script_runtime/fx_env_natives.rs`＋`tick_exec.rs` 最小接线（加 `fx_env` 字段＋单行 `try_call_fx_env`＋`SetDayNightModels` 与格 2 同步）：61 名主目标全量入桥（59 新臂＋2 既有臂），空参探针 `ArmedOk` 61/61。
+- **验收**（`crates/war3/tests/battle_fx_env_e0313.rs`＋`tests/fx_env_e0313/mod.rs` 8/8 绿）：四份证据 LF SHA-256 与自检行 `16/16`、`90/90`；四份 MPQ 真档内容 SHA-256 与行数（`MiscData` 2248B、`LightningData` 15 行、`Weather` 21 行、`UberSplatData` 53 行）；A1–A6、B1–B9、C1–C2、D1–D3 全量对拍＋61 native 桥端到端。
+- **覆盖审计**（`native_coverage_audit_e0211` 7/7，新增 `fx_env_family_armed_61` 锁、更新 `spell_ability_family_armed_25`）：`昼夜/天空` **5/5**、`天气/闪电/特效` **18/18**、`图像` **10/10** 全清零，`技能/能力` **25/32**，`对话/文本` **26/40**（`common.j` 26/39，`SetTextTagVisibility` 归 `战争迷雾/可见性` **5/29**）；全表有臂 **470 / 1291**（`ArmedOk=404, ArmedReject=66`，`common.j` 470 / 1160）。
+- **验证**：`battle_fx_env_e0313` 8/0、`native_coverage_audit_e0211` 7/0、`jass_tick_exec_e0211_e0231` 18/0、`battle_terrain_widget_e0314` 7/0、`battle_spell_e0310` 8/0、`evidence_index_format` 5/0（合计 53/53）；`cargo check --workspace --all-targets` EXIT=0（本窗新增模块零 warning）；全部触及 Rust 文件 `rustfmt --edition 2021` 零 diff。
+- **下一步**：E1–E6 首批 headless 数据面全落；10 名 `Save/Load*Handle` 由 E-0319 消费窗统一承接；U-1..U-3/U-6/U-7 渲染与逐帧推进归后续渲染/取证窗；U-8 ctor 初值按需补证。
+
+

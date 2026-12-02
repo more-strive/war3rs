@@ -1,0 +1,145 @@
+//! 视觉环境与特效子系统（E-0313 首批可落码契约 E1–E6；2026-12-02 E2-W 纯消费写码窗）。
+//!
+//! 覆盖 6 组 headless 数据面（与 `evidence/summaries/e0313-fx-env-emu.txt` 90/90 对拍）：
+//! - [`daynight`]（**E1**）：`CGameState` 昼夜时钟、`Units\MiscData.txt` 常量、软浮点推进率、
+//!   19 键事件跳表、`Dawn/Dusk±0.01` 昼夜切换与光照域昼夜复用/天空重建；
+//! - [`lightning`]（**E2**）：`LightningData.slk` 13 列、`Add/Move/Destroy/Color` 10 native、
+//!   无钳制颜色打包、软浮点分量读取与双销别名怪癖；
+//! - [`effect`]（**E3**）：`AddSpecialEffect*`、`AddSpellEffect*`、`GetAbilityEffect*`、
+//!   `effecttype` 6+1 跳表、`DestroyEffect` 三分支与 Fogged 宿主通知链；
+//! - [`weather`]（**E4**）：`Weather.slk` 44 列、512 格网列主序、最小未用句柄（首条 0）、
+//!   `effectId` 字节翻转、使能去重与音区回调、末条覆盖删除与本地化警告；
+//! - [`image_splat`]（**E5**）：图像 0xa0 池（U-5 显式安全口径）＋地面贴花 0x50 池
+//!   （`UberSplatData.slk` 22 列、内建 `imageType=4` 图像槽、`Reset/Finish`、双销别名）；
+//! - [`texttag`]（**E6**）：漂浮文字内嵌池硬上限 100（`99→0` 分配序、位域分离、双销拦截安全）。
+
+pub mod daynight;
+pub mod effect;
+pub mod image_splat;
+pub mod lightning;
+pub mod texttag;
+pub mod weather;
+
+use std::collections::BTreeMap;
+
+use crate::slk::{SlkCell, SlkDoc};
+
+use daynight::DayNightState;
+use effect::EffectManager;
+use image_splat::ImageSplatManager;
+use lightning::LightningManager;
+use texttag::TextTagPool;
+use weather::WeatherManager;
+
+/// 0-based 表头列号表（键统一小写 ASCII）。
+pub(crate) fn slk_header_map(doc: &SlkDoc<'_>) -> BTreeMap<String, usize> {
+    let (_, max_col) = doc.extent();
+    let mut map = BTreeMap::new();
+    for c in 0..=max_col {
+        if let Some(raw) = doc.column_name(c) {
+            if let Ok(s) = core::str::from_utf8(raw) {
+                map.insert(s.trim().to_ascii_lowercase(), c);
+            }
+        }
+    }
+    map
+}
+
+pub(crate) fn slk_cell_str(cell: Option<SlkCell<'_>>) -> Option<String> {
+    let c = cell?;
+    Some(String::from_utf8_lossy(c.value).into_owned())
+}
+
+pub(crate) fn slk_cell_f32(cell: Option<SlkCell<'_>>) -> f32 {
+    let Some(c) = cell else {
+        return 0.0;
+    };
+    core::str::from_utf8(c.value)
+        .ok()
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .unwrap_or(0.0)
+}
+
+pub(crate) fn slk_cell_i32(cell: Option<SlkCell<'_>>) -> i32 {
+    let Some(c) = cell else {
+        return 0;
+    };
+    let Ok(s) = core::str::from_utf8(c.value) else {
+        return 0;
+    };
+    let t = s.trim();
+    if let Ok(i) = t.parse::<i32>() {
+        i
+    } else if let Ok(f) = t.parse::<f32>() {
+        cvttss2si_i32(f)
+    } else {
+        0
+    }
+}
+
+/// x86 `cvttss2si` 语义（向零截断；NaN/Inf/越界 → `i32::MIN = 0x80000000`）。
+#[inline]
+pub fn cvttss2si_i32(v: f32) -> i32 {
+    if !v.is_finite() {
+        return i32::MIN;
+    }
+    let d = f64::from(v).trunc();
+    if d < f64::from(i32::MIN) || d >= 2_147_483_648.0 {
+        i32::MIN
+    } else {
+        d as i32
+    }
+}
+
+/// 打包 4 个整型颜色通道低字节为引擎 `ARGB` dword：`A<<24 | R<<16 | G<<8 | B`。
+#[inline]
+pub const fn pack_argb_bytes(r: i32, g: i32, b: i32, a: i32) -> u32 {
+    (((a as u32) & 0xFF) << 24)
+        | (((r as u32) & 0xFF) << 16)
+        | (((g as u32) & 0xFF) << 8)
+        | ((b as u32) & 0xFF)
+}
+
+/// 闪电颜色无钳制打包（`FUN_6f1f5e00` / 常量 `0x6f956ab0 = 255.0f`）：
+/// 逐分量 `cvttss2si(c * 255.0f) & 0xff`，拼 `A<<24 | R<<16 | G<<8 | B`。
+#[inline]
+pub fn pack_argb_unclamped_f32(r: f32, g: f32, b: f32, a: f32) -> u32 {
+    let ch = |c: f32| (cvttss2si_i32(c * 255.0f32) as u32) & 0xFF;
+    (ch(a) << 24) | (ch(r) << 16) | (ch(g) << 8) | ch(b)
+}
+
+/// 32 位字节序翻转（JASS big-endian fourCC ↔ 内存序 `effectId`）。
+#[inline]
+pub const fn bswap_u32(v: u32) -> u32 {
+    v.swap_bytes()
+}
+
+/// E-0313 聚合根（供 `TickExecCore` 单一持有）。
+#[derive(Debug, Clone)]
+pub struct FxEnvState {
+    pub daynight: DayNightState,
+    pub lightning: LightningManager,
+    pub effects: EffectManager,
+    pub weather: WeatherManager,
+    pub image_splat: ImageSplatManager,
+    pub texttags: TextTagPool,
+}
+
+impl Default for FxEnvState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FxEnvState {
+    pub fn new() -> Self {
+        Self {
+            daynight: DayNightState::new(),
+            lightning: LightningManager::new(),
+            effects: EffectManager::new(),
+            weather: WeatherManager::default(),
+            image_splat: ImageSplatManager::new(),
+            texttags: TextTagPool::new(),
+        }
+    }
+}

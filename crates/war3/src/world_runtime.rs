@@ -221,6 +221,11 @@ pub mod quest_board;
 /// 反转极性）、形变管理器与四高度函数、四类 Widget 生命（`0.4f+0.001f` 致死门）与坐标链。
 pub mod terrain_widget;
 
+/// 视觉环境与特效子系统（E-0313 首批契约 E1–E6 消费；2026-12-02 E2-W）：
+/// 昼夜与天空、闪电与 `LightningData.slk`、特效与 `effecttype` 跳表、天气与 `Weather.slk`、
+/// 图像 0xa0 池（U-5 安全口径）＋地面贴花 0x50 池（`UberSplatData.slk`）、漂浮文字硬上限 100 池。
+pub mod fx_env;
+
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
 /// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——

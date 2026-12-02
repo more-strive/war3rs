@@ -358,15 +358,13 @@ fn quest_leaderboard_multiboard_family_armed_75() {
     );
 }
 
-/// 「技能/能力」族有臂计数锁（E-0310 S1–S6 消费，2026-12-02 S2-W；依据=`docs/evidence/
-/// e0310.md`＋`evidence/summaries/e0310-spell-{static,emu}.txt`）：32 名中 17 有臂
-/// （`script_runtime::spell_natives` 的 S2/S3/S5 名集＋`tick_exec` 保留臂
-/// `UnitAddAbility`/`UnitMakeAbilityPermanent`）；余 15 名 `TableUnsupported` 属
-/// 特效族（`AddSpellEffect*`/`GetAbilityEffect*`/`GetAbilitySound*`，E-0313 E2 面）与
-/// 学技/属性点（`GetLearnedSkill*`/`UnitModifySkillPoints`，E-0308 面）等其他窗——
-/// 本窗不越界落码。锁的是**有臂数**，行为验收=`battle_spell_e0310`。
+/// 「技能/能力」族有臂计数锁（E-0310 S1–S6 17 名 + E-0313 E3 8 名 `AddSpellEffect*`/
+/// `GetAbilityEffect*`，2026-12-02 E2-W 更新；依据=`docs/evidence/e0310.md`＋`e0313.md`）：
+/// 32 名中 25 有臂；余 7 名 `TableUnsupported` 属技能音效（`GetAbilitySound*`）与学技/属性点
+/// （`GetLearnedSkill*`/`UnitModifySkillPoints`）等其他窗。锁的是**有臂数**，
+/// 行为验收=`battle_spell_e0310`＋`battle_fx_env_e0313`。
 #[test]
-fn spell_ability_family_armed_17() {
+fn spell_ability_family_armed_25() {
     let all = classified();
     let fam = "技能/能力";
     let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
@@ -381,8 +379,8 @@ fn spell_ability_family_armed_17() {
         .count();
     assert_eq!(
         (armed, unsupported),
-        (17, 15),
-        "E-0310：技能/能力族 17/32 有臂（其余归特效族/英雄学技窗）"
+        (25, 7),
+        "E-0310(17)+E-0313(8)：技能/能力族 25/32 有臂"
     );
 }
 
@@ -457,5 +455,112 @@ fn terrain_widget_family_armed_16() {
     assert_eq!(
         armed, 12,
         "地形/可通行/水面 族 12/14 有臂（余 2 名水面 native 未越界）"
+    );
+}
+
+/// 昼夜/天空・天气/闪电/特效・图像/贴花/漂浮文字 61 名有臂锁（E-0313 首批契约 E1–E6 消费，
+/// 2026-12-02 E2-W；依据=`docs/evidence/e0313.md`＋`evidence/summaries/e0313-fx-env-{static,emu}.txt`）：
+/// 61 名主目标全部 `ArmedOk`（`SetDayNightModels` 与 `ConvertEffectType` 沿既有臂，其余 59 名走
+/// `script_runtime::fx_env_natives`；10 名 `Save/Load*Handle` 归 E-0319 不越界）。
+/// 族级锁：`昼夜/天空` 5/5、`天气/闪电/特效` 18/18、`图像` 10/10（均 100% 清零）、
+/// `对话/文本` 26/40（`SetTextTagVisibility` 按首命中归 `战争迷雾/可见性` 5/29）。
+/// 行为验收=`battle_fx_env_e0313`。
+#[test]
+fn fx_env_family_armed_61() {
+    const E0313_NAMES: [&str; 61] = [
+        "GetTimeOfDayScale",
+        "SetTimeOfDayScale",
+        "SuspendTimeOfDay",
+        "SetDayNightModels",
+        "SetSkyModel",
+        "AddSpecialEffect",
+        "AddSpecialEffectLoc",
+        "AddSpecialEffectTarget",
+        "AddSpellEffect",
+        "AddSpellEffectById",
+        "AddSpellEffectByIdLoc",
+        "AddSpellEffectLoc",
+        "AddSpellEffectTarget",
+        "AddSpellEffectTargetById",
+        "DestroyEffect",
+        "ConvertEffectType",
+        "GetAbilityEffect",
+        "GetAbilityEffectById",
+        "AddLightning",
+        "AddLightningEx",
+        "DestroyLightning",
+        "MoveLightning",
+        "MoveLightningEx",
+        "GetLightningColorA",
+        "GetLightningColorR",
+        "GetLightningColorG",
+        "GetLightningColorB",
+        "SetLightningColor",
+        "AddWeatherEffect",
+        "EnableWeatherEffect",
+        "RemoveWeatherEffect",
+        "CreateImage",
+        "DestroyImage",
+        "ShowImage",
+        "SetImageConstantHeight",
+        "SetImagePosition",
+        "SetImageColor",
+        "SetImageRender",
+        "SetImageRenderAlways",
+        "SetImageAboveWater",
+        "SetImageType",
+        "CreateUbersplat",
+        "DestroyUbersplat",
+        "ResetUbersplat",
+        "FinishUbersplat",
+        "ShowUbersplat",
+        "SetUbersplatRender",
+        "SetUbersplatRenderAlways",
+        "CreateTextTag",
+        "DestroyTextTag",
+        "SetTextTagText",
+        "SetTextTagPos",
+        "SetTextTagPosUnit",
+        "SetTextTagColor",
+        "SetTextTagVelocity",
+        "SetTextTagVisibility",
+        "SetTextTagSuspended",
+        "SetTextTagPermanent",
+        "SetTextTagAge",
+        "SetTextTagLifespan",
+        "SetTextTagFadepoint",
+    ];
+    let all = classified();
+    for name in E0313_NAMES {
+        let (_, cls, why) = all.get(name).unwrap_or_else(|| panic!("{name} 应在台账"));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0313 {name} 应为 ArmedOk，实际 {cls:?} ({why:?})"
+        );
+    }
+    let count_fam = |fam: &str| -> (usize, usize) {
+        let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
+        let armed = rows
+            .iter()
+            .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+            .count();
+        (rows.len(), armed)
+    };
+    assert_eq!(count_fam("昼夜/天空"), (5, 5), "昼夜/天空 5/5 全清零");
+    assert_eq!(
+        count_fam("天气/闪电/特效"),
+        (18, 18),
+        "天气/闪电/特效 18/18 全清零"
+    );
+    assert_eq!(count_fam("图像"), (10, 10), "图像 10/10 全清零");
+    assert_eq!(
+        count_fam("对话/文本"),
+        (40, 26),
+        "对话/文本 26/40（TextTag 12 名）"
+    );
+    assert_eq!(
+        count_fam("战争迷雾/可见性"),
+        (29, 5),
+        "战争迷雾/可见性 5/29（含 SetTextTagVisibility）"
     );
 }
