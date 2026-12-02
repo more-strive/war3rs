@@ -1,0 +1,440 @@
+//! E-0318 Q4（36 名）：外观、动画、数据、视野、库存、商店与单位池管理（U6）。
+
+use crate::world_runtime::item::inventory::{unit_has_inventory, AbilityInventory};
+
+use super::{
+    unit_attrs_va, unit_field_bits, unit_flags_5c, UnitAttrState, UnitBoundaryEvent, UnitLookAt,
+};
+
+/// K-2 / T07：四通道有符号入参无符号钳位 `0..=255` 打包为 ARGB (`0xAARRGGBB`)。
+///
+/// 真字节对拍：`(10, 20, 30, 40) -> 0x280A_141E`；`(-1, 300, 256, 0) -> 0x0000_FFFF`。
+pub fn pack_argb_clamped(r: i32, g: i32, b: i32, a: i32) -> u32 {
+    let cr = r.clamp(0, 255) as u32;
+    let cg = g.clamp(0, 255) as u32;
+    let cb = b.clamp(0, 255) as u32;
+    let ca = a.clamp(0, 255) as u32;
+    (ca << 24) | (cr << 16) | (cg << 8) | cb
+}
+
+/// `GetUnitUserData`（`0x6f1e6690`，U6）：读 `[+0x27c]`。
+pub fn get_unit_user_data(state: &UnitAttrState, unit: i32) -> i32 {
+    state.records.get(&unit).map_or(0, |r| r.user_data_27c)
+}
+
+/// `SetUnitUserData`（`0x6f1f7bb0`，U6）：写 `[+0x27c]`。
+pub fn set_unit_user_data(state: &mut UnitAttrState, unit: i32, data: i32) {
+    state.record_or_default_mut(unit).user_data_27c = data;
+}
+
+/// `SetUnitVertexColor`（`0x6f1f7bd0`，U6 / K-2 / T07）：
+/// 打包 ARGB 写 `[+0x2d4]`，尾跳 `vt+0xb4(ecx=unit)`。
+pub fn set_unit_vertex_color(
+    state: &mut UnitAttrState,
+    unit: i32,
+    r: i32,
+    g: i32,
+    b: i32,
+    a: i32,
+) -> u32 {
+    let argb = pack_argb_clamped(r, g, b, a);
+    state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
+    state.record_or_default_mut(unit).vertex_color_2d4 = argb;
+    state.push_trace("vt_b4", 0xb4, unit, &[argb]);
+    state.push_event(UnitBoundaryEvent::VertexColorNotify { unit, argb });
+    argb
+}
+
+/// `UnitAddIndicator`（`0x6f1fa580`，U6 / T16）：
+/// tag 门 → `0x6f34f3a0(ecx=1, edx=0)` → `0x6f364120(unit, 0, &argb)`。
+pub fn unit_add_indicator(
+    state: &mut UnitAttrState,
+    unit: i32,
+    r: i32,
+    g: i32,
+    b: i32,
+    a: i32,
+) -> Option<u32> {
+    if !state.check_tag_gate(unit) {
+        return None;
+    }
+    let argb = pack_argb_clamped(r, g, b, a);
+    state.push_trace("indicator_ctx", unit_attrs_va::INDICATOR_CTX, 1, &[0]);
+    state.push_trace(
+        "indicator_add",
+        unit_attrs_va::INDICATOR_ADD,
+        unit,
+        &[unit as u32, 0, argb],
+    );
+    state.push_event(UnitBoundaryEvent::AddIndicator { unit, argb });
+    Some(argb)
+}
+
+/// `SetUnitColor`（`0x6f1f7410`，U6 / T25）：
+/// `vt+0x64(color_id)` → `0x6f6a1200` → 尾跳 `0x6f3599b0(ecx=unit, edx=1)`。
+pub fn set_unit_color(state: &mut UnitAttrState, unit: i32, color_id: i32) {
+    state.push_trace("vt_64", 0x64, unit, &[color_id as u32]);
+    state.push_trace(
+        "color_set",
+        unit_attrs_va::COLOR_SET_HANDLE,
+        unit,
+        &[color_id as u32],
+    );
+    state.push_trace(
+        "color_notify_tail",
+        unit_attrs_va::COLOR_NOTIFY_TAIL,
+        unit,
+        &[1],
+    );
+    state.record_or_default_mut(unit).team_color = Some(color_id);
+    state.push_event(UnitBoundaryEvent::SetColor { unit, color_id });
+}
+
+/// `SetUnitScale`（`0x6f1f7a40`，U6 / T26）：
+/// `0x6f6a0ad0` → `0x6f18ed50(ecx=model, edx=2, x_bits)`。
+pub fn set_unit_scale(state: &mut UnitAttrState, unit: i32, x: f32, y: f32, z: f32) {
+    state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
+    state.push_trace(
+        "scale_set",
+        unit_attrs_va::SCALE_SET,
+        unit,
+        &[2, x.to_bits()],
+    );
+    state.record_or_default_mut(unit).scale = [x, y, z];
+    state.push_event(UnitBoundaryEvent::SetScale { unit, x, y, z });
+}
+
+/// 动画四式共核 `0x6f1f7280` 的稀有度标志映射：rarity 1 → `0x10`，其余 → `0x20`（U6）。
+pub const fn animation_rarity_flag(rarity: i32) -> u32 {
+    if rarity == 1 {
+        0x10
+    } else {
+        0x20
+    }
+}
+
+/// `SetUnitAnimation` / `QueueUnitAnimation` / `SetUnitAnimationWithRarity` 共核（U6）。
+pub fn set_unit_animation_common(
+    state: &mut UnitAttrState,
+    unit: i32,
+    anim_name: String,
+    queued: bool,
+    rarity: i32,
+) {
+    let rarity_flag = animation_rarity_flag(rarity);
+    state.push_trace(
+        "anim_common",
+        unit_attrs_va::ANIM_COMMON_CORE,
+        unit,
+        &[u32::from(queued), rarity_flag],
+    );
+    let rec = state.record_or_default_mut(unit);
+    if queued {
+        rec.queued_animations.push(anim_name.clone());
+    } else {
+        rec.animation_name = Some(anim_name.clone());
+        rec.animation_rarity_flag = Some(rarity_flag);
+    }
+    state.push_event(UnitBoundaryEvent::Animation {
+        unit,
+        queued,
+        name: Some(anim_name),
+        index: None,
+        rarity_flag,
+    });
+}
+
+/// `SetUnitAnimationByIndex`（`0x6f1f7250`，U6）：`0x6f6a0ad0` → `0x6f186820`。
+pub fn set_unit_animation_by_index(state: &mut UnitAttrState, unit: i32, index: i32) {
+    state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
+    state.push_trace(
+        "anim_by_index",
+        unit_attrs_va::ANIM_BY_INDEX,
+        unit,
+        &[index as u32],
+    );
+    state.record_or_default_mut(unit).animation_index = Some(index);
+    state.push_event(UnitBoundaryEvent::Animation {
+        unit,
+        queued: false,
+        name: None,
+        index: Some(index),
+        rarity_flag: 0,
+    });
+}
+
+/// `AddUnitAnimationProperties`（`0x6f1da540`，U6）。
+pub fn add_unit_animation_properties(
+    state: &mut UnitAttrState,
+    unit: i32,
+    prop: String,
+    add: bool,
+) {
+    state
+        .record_or_default_mut(unit)
+        .animation_props
+        .push((prop.clone(), add));
+    state.push_event(UnitBoundaryEvent::AnimationProperty { unit, prop, add });
+}
+
+/// `SetUnitLookAt`（`0x6f1f76e0`，U6）。
+pub fn set_unit_look_at(
+    state: &mut UnitAttrState,
+    unit: i32,
+    bone: String,
+    target_unit: i32,
+    offset: [f32; 3],
+) {
+    state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
+    state.record_or_default_mut(unit).look_at = Some(UnitLookAt {
+        bone: bone.clone(),
+        target_unit,
+        offset,
+    });
+    state.push_event(UnitBoundaryEvent::LookAt {
+        unit,
+        bone,
+        target_unit,
+        offset,
+    });
+}
+
+/// `ResetUnitLookAt`（`0x6f1f3180`，U6）。
+pub fn reset_unit_look_at(state: &mut UnitAttrState, unit: i32) {
+    state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
+    state.record_or_default_mut(unit).look_at = None;
+    state.push_event(UnitBoundaryEvent::ResetLookAt { unit });
+}
+
+/// `ShowUnit`（`0x6f1f7e70`，U6，未决① SEH 骨架）：
+/// tag 门 → 更新 `flags_20` bit0（hidden），隐藏支 `vt+0x84`，显示支 `vt+0xd0`→`vt+0x80`。
+pub fn show_unit(state: &mut UnitAttrState, unit: i32, show: bool) {
+    if !state.check_tag_gate(unit) {
+        return;
+    }
+    let rec = state.record_or_default_mut(unit);
+    if show {
+        rec.flags_20 &= !unit_field_bits::FLAGS_20_HIDDEN;
+        state.push_trace("vt_d0", 0xd0, unit, &[]);
+        state.push_trace("vt_80", 0x80, unit, &[]);
+    } else {
+        rec.flags_20 |= unit_field_bits::FLAGS_20_HIDDEN;
+        state.push_trace("vt_84", 0x84, unit, &[]);
+    }
+    state.push_event(UnitBoundaryEvent::ShowUnit { unit, show });
+}
+
+/// `GetUnitPointValueByType`（`0x6f1e6390`，K-3 无单位门）与 `GetUnitPointValue`（`0x6f1e6370`）共尾跳 `0x6f673a80`。
+pub fn get_unit_point_value_by_type(state: &mut UnitAttrState, unit_id: i32) -> i32 {
+    let val = state.type_data_of(unit_id).map_or(0, |t| t.point_value);
+    state.push_trace(
+        "point_value_tail",
+        unit_attrs_va::POINT_VALUE_TAIL,
+        unit_id,
+        &[val as u32],
+    );
+    val
+}
+
+/// `GetUnitFoodMade`（`0x6f1e61c0`，T18）：尾跳 `0x6f662900`（ecx=`[unit+0x30]`）。
+pub fn get_unit_food_made(state: &mut UnitAttrState, unit: i32, unit_id: i32) -> i32 {
+    let val = state.type_data_of(unit_id).map_or(0, |t| t.food_made);
+    state.push_trace(
+        "food_made_tail",
+        unit_attrs_va::FOOD_MADE_TAIL,
+        unit_id,
+        &[unit as u32, val as u32],
+    );
+    val
+}
+
+/// `GetUnitFoodUsed`（`0x6f1e61e0`，T18）：尾跳 `0x6f662960`（ecx=`[unit+0x30]`）。
+pub fn get_unit_food_used(state: &mut UnitAttrState, unit: i32, unit_id: i32) -> i32 {
+    let val = state.type_data_of(unit_id).map_or(0, |t| t.food_used);
+    state.push_trace(
+        "food_used_tail",
+        unit_attrs_va::FOOD_USED_TAIL,
+        unit_id,
+        &[unit as u32, val as u32],
+    );
+    val
+}
+
+/// `GetUnitLevel`（`0x6f1e6210`，U6 / 未决④）：
+/// tag 门 → 英雄支读 `hero_level`，单位支读型别 `base_level`。
+pub fn get_unit_level(
+    state: &mut UnitAttrState,
+    unit: i32,
+    unit_id: i32,
+    flags_5c: u32,
+    hero_level: Option<i32>,
+) -> i32 {
+    if !state.check_tag_gate(unit) {
+        return 0;
+    }
+    let is_illusion = (flags_5c & unit_flags_5c::ILLUSION) != 0;
+    if !is_illusion {
+        if let Some(lv) = hero_level {
+            return lv;
+        }
+    }
+    state.type_data_of(unit_id).map_or(0, |t| t.base_level)
+}
+
+/// `GetUnitRace`（`0x6f1e63d0`，U6）：尾跳 `0x6f668e40`。
+pub fn get_unit_race(state: &UnitAttrState, unit_id: i32) -> i32 {
+    state.type_data_of(unit_id).map_or(0, |t| t.race_id)
+}
+
+/// `UnitShareVision`（`0x6f1fb340`，E-0259 `unit+0x24` 位图与引用计数门）。
+pub fn unit_share_vision(state: &mut UnitAttrState, unit: i32, player_slot: i32, share: bool) {
+    if !(0..32).contains(&player_slot) {
+        return;
+    }
+    let bit = 1_u32 << (player_slot as u32);
+    let rec = state.record_or_default_mut(unit);
+    if share {
+        rec.vision_share_24 |= bit;
+    } else if rec.vision_share_refs[player_slot as usize] == 0 {
+        rec.vision_share_24 &= !bit;
+    }
+}
+
+/// `UnitInventorySize`（`0x6f1faee0`，T19 / E-0309 6 格背包）：
+/// `0x6f6518d0`（`unit_has_inventory`）通过时尾跳 `0x6f66dfe0` 返回格数，否则 0。
+pub fn unit_inventory_size(
+    state: &mut UnitAttrState,
+    unit: i32,
+    flags_5c: u32,
+    inventory: Option<&AbilityInventory>,
+) -> i32 {
+    let has = unit_has_inventory(flags_5c, inventory);
+    state.push_trace(
+        "inventory_pred",
+        unit_attrs_va::INVENTORY_PRED,
+        unit,
+        &[u32::from(has)],
+    );
+    if !has {
+        return 0;
+    }
+    let size = inventory.map_or(0, |inv| inv.get_size() as i32);
+    state.push_trace(
+        "inventory_size_tail",
+        unit_attrs_va::INVENTORY_SIZE_TAIL,
+        unit,
+        &[size as u32],
+    );
+    size
+}
+
+/// `AddUnitToStock`（`0x6f1da610`）。
+pub fn add_unit_to_stock(
+    state: &mut UnitAttrState,
+    unit: i32,
+    unit_id: i32,
+    current_stock: i32,
+    stock_max: i32,
+) {
+    state
+        .record_or_default_mut(unit)
+        .stock_units
+        .insert(unit_id, (current_stock, stock_max));
+    state.push_event(UnitBoundaryEvent::StockOp {
+        unit: Some(unit),
+        unit_id,
+        current: current_stock,
+        max: stock_max,
+        remove: false,
+    });
+}
+
+/// `AddUnitToAllStock`（`0x6f1da5f0`）。
+pub fn add_unit_to_all_stock(
+    state: &mut UnitAttrState,
+    unit_id: i32,
+    current_stock: i32,
+    stock_max: i32,
+) {
+    state.all_stock.insert(unit_id, (current_stock, stock_max));
+    state.push_event(UnitBoundaryEvent::StockOp {
+        unit: None,
+        unit_id,
+        current: current_stock,
+        max: stock_max,
+        remove: false,
+    });
+}
+
+/// `RemoveUnitFromStock`（`0x6f1f2fc0`）。
+pub fn remove_unit_from_stock(state: &mut UnitAttrState, unit: i32, unit_id: i32) {
+    state
+        .record_or_default_mut(unit)
+        .stock_units
+        .remove(&unit_id);
+    state.push_event(UnitBoundaryEvent::StockOp {
+        unit: Some(unit),
+        unit_id,
+        current: 0,
+        max: 0,
+        remove: true,
+    });
+}
+
+/// `RemoveUnitFromAllStock`（`0x6f1f2fb0`）。
+pub fn remove_unit_from_all_stock(state: &mut UnitAttrState, unit_id: i32) {
+    state.all_stock.remove(&unit_id);
+    state.push_event(UnitBoundaryEvent::StockOp {
+        unit: None,
+        unit_id,
+        current: 0,
+        max: 0,
+        remove: true,
+    });
+}
+
+/// `SetUnitTypeSlots`（`0x6f1f7b00`）。
+pub fn set_unit_type_slots(state: &mut UnitAttrState, unit: i32, slots: i32) {
+    state.record_or_default_mut(unit).type_slots = Some(slots);
+    state.push_event(UnitBoundaryEvent::TypeSlots { unit, slots });
+}
+
+/// `DestroyUnitPool`（`0x6f1df810`，E-0292 `vt+0x5c` 延迟销毁标记）。
+pub fn destroy_unit_pool(state: &mut UnitAttrState, pool: i32) -> bool {
+    if let Some(rec) = state.unit_pool_mut(pool) {
+        rec.destroy_requested = true;
+        state.push_trace("vt_5c", 0x5c, pool, &[]);
+        true
+    } else {
+        false
+    }
+}
+
+/// `UnitPoolAddUnitType`（`0x6f1fb070`）。
+pub fn unit_pool_add_unit_type(
+    state: &mut UnitAttrState,
+    pool: i32,
+    unit_id: i32,
+    weight: f32,
+) -> bool {
+    if let Some(rec) = state.unit_pool_mut(pool) {
+        if let Some(existing) = rec.entries.iter_mut().find(|(id, _)| *id == unit_id) {
+            existing.1 = weight;
+        } else {
+            rec.entries.push((unit_id, weight));
+        }
+        true
+    } else {
+        false
+    }
+}
+
+/// `UnitPoolRemoveUnitType`（`0x6f1fb090`）。
+pub fn unit_pool_remove_unit_type(state: &mut UnitAttrState, pool: i32, unit_id: i32) -> bool {
+    if let Some(rec) = state.unit_pool_mut(pool) {
+        rec.entries.retain(|(id, _)| *id != unit_id);
+        true
+    } else {
+        false
+    }
+}

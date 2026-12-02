@@ -370,10 +370,9 @@ fn gate_pause_and_non_jass_families() {
 
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
-/// TimerGetElapsed（计算体未逐）/表内未转录体（SetAllItemTypeSlots——
-/// E-0245 界外依赖登记不实现=记录形）/表外名——三类全部结构化拒
-/// （fn_va 锚透出），运行中止非静默 0。（DestroyTimer 曾列此处拒面
-/// ——E-0292 定谳解锁为 destroy_requested 真臂，拒面样本退役。）
+/// TimerGetElapsed（计算体未逐）/表内未转录体（CaptainAtGoal——AI 专属未转录体；
+/// DestroyTimer 曾列此处拒面由 E-0292 退役，UnitDamageTarget 由 E-0318 U5 消费退役）/表外名——
+/// 三类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -381,10 +380,10 @@ fn unsupported_natives_fail_structured() {
     let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
     let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
-    let err = core.try_call("UnitDamageTarget", &[h, h]).unwrap_err();
+    let err = core.try_call("CaptainAtGoal", &[]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("UnitDamageTarget").unwrap().fn_va,
+        war3::jass::native("CaptainAtGoal").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();

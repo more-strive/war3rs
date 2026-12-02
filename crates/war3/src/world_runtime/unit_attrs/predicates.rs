@@ -1,0 +1,333 @@
+//! E-0318 Q5（41 名）：谓词、归属、同盟、型别掩码、增益、睡眠警觉与组（U7）。
+
+use super::{unit_attrs_va, unit_field_bits, unit_flags_5c, UnitAttrState, UnitBoundaryEvent};
+
+/// `UnitAddType`/`UnitRemoveType` 分派字节门（索引 = `type_id - 9`，长度 12）：
+/// 槽 0 = 掩码径，槽 1 = 拒绝径（types 11/12/13 恒拒；E-0318 ⑤ / T09）。
+pub const TYPE_MASK_DISPATCH_BYTES: [u8; 12] = [0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
+
+/// `0x6f966448` 9 型掩码表（`type_id -> CUnit +0x248 bitmask`，E-0318 ⑤ / E-0269 / T09）。
+pub const TYPE_MASK_TABLE_6F966448: [(i32, u32); 9] = [
+    (9, 0x0001),
+    (10, 0x0004),
+    (14, 0x0002),
+    (15, 0x0008),
+    (16, 0x0010),
+    (17, 0x0020),
+    (18, 0x0040),
+    (19, 0x0080),
+    (20, 0x0800),
+];
+
+/// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。
+pub fn resolve_mutable_unit_type_mask(type_id: i32) -> Option<u32> {
+    if !(9..=20).contains(&type_id) {
+        return None;
+    }
+    let idx = (type_id - 9) as usize;
+    if TYPE_MASK_DISPATCH_BYTES[idx] != 0 {
+        return None;
+    }
+    TYPE_MASK_TABLE_6F966448
+        .iter()
+        .find(|&&(t, _)| t == type_id)
+        .map(|&(_, m)| m)
+}
+
+/// `UnitAddType`（`0x6f1fa8f0`，U7 / T09）：写 `[+0x248] |= mask`。
+pub fn unit_add_type(class_bits_248: &mut u32, type_id: i32) -> bool {
+    let Some(mask) = resolve_mutable_unit_type_mask(type_id) else {
+        return false;
+    };
+    *class_bits_248 |= mask;
+    true
+}
+
+/// `UnitRemoveType`（`0x6f1fb210`，U7 / T09）：写 `[+0x248] &= !mask`。
+pub fn unit_remove_type(class_bits_248: &mut u32, type_id: i32) -> bool {
+    let Some(mask) = resolve_mutable_unit_type_mask(type_id) else {
+        return false;
+    };
+    *class_bits_248 &= !mask;
+    true
+}
+
+/// `IsUnitHidden`（`0x6f1e86c0`，U7）：`[+0x20] & 1`。
+pub fn is_unit_hidden(state: &UnitAttrState, unit: i32) -> bool {
+    state
+        .records
+        .get(&unit)
+        .is_some_and(|r| (r.flags_20 & unit_field_bits::FLAGS_20_HIDDEN) != 0)
+}
+
+/// `IsUnitLoaded`（`0x6f1e8ae0`，U7）：`([+0x5c] >> 4) & 1`。
+pub const fn is_unit_loaded(flags_5c: u32) -> bool {
+    (flags_5c & unit_flags_5c::LOADED) != 0
+}
+
+/// `IsUnitIllusion`（`0x6f1e88c0`，U7）：`([+0x5c] >> 30) & 1`。
+pub const fn is_unit_illusion(flags_5c: u32) -> bool {
+    (flags_5c & unit_flags_5c::ILLUSION) != 0
+}
+
+/// `IsUnitOwnedByPlayer`（`0x6f1e8b80`，K-4）：比较属主 id (`vt+0xec`) 与玩家槽。
+pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool {
+    owner_slot == player_slot
+}
+
+/// `IsUnitAlly`（`0x6f1e8520`，K-4）：
+/// 经属主 id (`vt+0xec`) 读属主对该联盟类型的玩家位图（`0x6f23de10`→`0x6f039860`），测 `player_slot` 位。
+pub const fn is_unit_ally(owner_slot: i32, player_slot: i32, owner_alliance_mask: u32) -> bool {
+    if player_slot < 0 || player_slot >= 32 {
+        return false;
+    }
+    if owner_slot == player_slot {
+        return true;
+    }
+    (owner_alliance_mask & (1_u32 << (player_slot as u32))) != 0
+}
+
+/// `IsUnitInRangeXY`（`0x6f1e89e0`，U7）：与 `GroupEnumUnitsInRange` 统一欧氏平方比较。
+pub fn is_unit_in_range_xy(unit_xy: [f32; 2], x: f32, y: f32, distance: f32) -> bool {
+    if distance < 0.0 || distance.is_nan() {
+        return false;
+    }
+    let dx = unit_xy[0] - x;
+    let dy = unit_xy[1] - y;
+    dx * dx + dy * dy <= distance * distance
+}
+
+/// `UnitRemoveBuffsEx`（`0x6f1fb130`，T22）：
+/// 按真字节实参栈序 `[d, c, e, f, g, a, b, 0, 1]` 转发给 `0x6f4713d0`。
+#[allow(clippy::too_many_arguments)]
+pub fn unit_remove_buffs_ex(
+    state: &mut UnitAttrState,
+    unit: i32,
+    remove_positive: i32,
+    remove_negative: i32,
+    magic: i32,
+    physical: i32,
+    timed_life: i32,
+    aura: i32,
+    auto_dispel: i32,
+) -> [i32; 9] {
+    let stack_args = [
+        physical,        // d
+        magic,           // c
+        timed_life,      // e
+        aura,            // f
+        auto_dispel,     // g
+        remove_positive, // a
+        remove_negative, // b
+        0,
+        1,
+    ];
+    let trace_args: [u32; 9] = stack_args.map(|v| v as u32);
+    state.push_trace(
+        "buff_remove_core",
+        unit_attrs_va::BUFF_REMOVE_CORE,
+        unit,
+        &trace_args,
+    );
+    state.push_event(UnitBoundaryEvent::RemoveBuffs { unit, stack_args });
+    stack_args
+}
+
+/// `UnitRemoveBuffs`（`0x6f1fb100`，共核 `0x6f4713d0`）。
+pub fn unit_remove_buffs(
+    state: &mut UnitAttrState,
+    unit: i32,
+    remove_positive: bool,
+    remove_negative: bool,
+) -> [i32; 9] {
+    unit_remove_buffs_ex(
+        state,
+        unit,
+        i32::from(remove_positive),
+        i32::from(remove_negative),
+        1,
+        1,
+        0,
+        0,
+        0,
+    )
+}
+
+/// `UnitIgnoreAlarm`（`0x6f1fae40`，T13）：
+/// 查询 `0x6f3f7ef0(0, 0, 1, 1)`，属性对象存在时置/清 `+0x20` bit7 并返回 `true`，无对象返回 `false`。
+pub fn unit_ignore_alarm(state: &mut UnitAttrState, unit: i32, flag: bool) -> bool {
+    state.push_trace(
+        "alarm_attr_query",
+        unit_attrs_va::ALARM_ATTR_QUERY,
+        unit,
+        &[0, 0, 1, 1],
+    );
+    let rec = state.record_or_default_mut(unit);
+    if !rec.has_alarm_attr {
+        return false;
+    }
+    if flag {
+        rec.attr_alarm_flags_20 |= unit_field_bits::ATTR_20_BIT7;
+    } else {
+        rec.attr_alarm_flags_20 &= !unit_field_bits::ATTR_20_BIT7;
+    }
+    true
+}
+
+/// `UnitIgnoreAlarmToggled`（`0x6f1faea0`，T13）：
+/// 查询 `0x6f3f7ef0(0, 0, 1, 1)`，读 `+0x20` bit7。
+pub fn unit_ignore_alarm_toggled(state: &mut UnitAttrState, unit: i32) -> bool {
+    state.push_trace(
+        "alarm_attr_query",
+        unit_attrs_va::ALARM_ATTR_QUERY,
+        unit,
+        &[0, 0, 1, 1],
+    );
+    state.records.get(&unit).is_some_and(|r| {
+        r.has_alarm_attr && (r.attr_alarm_flags_20 & unit_field_bits::ATTR_20_BIT7) != 0
+    })
+}
+
+/// `UnitIsSleeping`（`0x6f1faf10`，T14）：
+/// 查询 `0x6f4f7b30(1, 0, 1, 1)`，读 `+0x20` bit7。
+pub fn unit_is_sleeping(state: &mut UnitAttrState, unit: i32) -> bool {
+    state.push_trace(
+        "sleep_attr_query",
+        unit_attrs_va::SLEEP_PERM_ATTR_QUERY,
+        unit,
+        &[1, 0, 1, 1],
+    );
+    state.records.get(&unit).is_some_and(|r| {
+        r.has_sleep_perm_attr && (r.attr_sleep_flags_20 & unit_field_bits::ATTR_20_BIT7) != 0
+    })
+}
+
+/// `UnitWakeUp`（`0x6f1fb590`，T14）：
+/// 查询 `0x6f4f7b30(1, 0, 1, 1)` → 有属性对象时调 `vt+0x300(1, 0)` 并清 bit7。
+pub fn unit_wake_up(state: &mut UnitAttrState, unit: i32) -> bool {
+    state.push_trace(
+        "sleep_attr_query",
+        unit_attrs_va::SLEEP_PERM_ATTR_QUERY,
+        unit,
+        &[1, 0, 1, 1],
+    );
+    let has = state.record_or_default_mut(unit).has_sleep_perm_attr;
+    if !has {
+        return false;
+    }
+    state.record_or_default_mut(unit).attr_sleep_flags_20 &= !unit_field_bits::ATTR_20_BIT7;
+    state.push_trace("vt_300", 0x300, unit, &[1, 0]);
+    state.push_event(UnitBoundaryEvent::WakeUp {
+        unit,
+        arg0: 1,
+        arg1: 0,
+    });
+    true
+}
+
+/// `UnitCanSleep`（`0x6f1fa9c0`）与 `UnitCanSleepPerm`（`0x6f1faa00`）。
+pub fn unit_can_sleep(state: &mut UnitAttrState, unit: i32, perm: bool) -> bool {
+    let query_va = if perm {
+        unit_attrs_va::SLEEP_PERM_ATTR_QUERY
+    } else {
+        unit_attrs_va::SLEEP_ATTR_QUERY
+    };
+    state.push_trace("sleep_can_query", query_va, unit, &[0, 0, 1, 1]);
+    state.records.get(&unit).is_some_and(|r| {
+        if perm {
+            r.has_sleep_perm_attr
+        } else {
+            r.has_sleep_attr
+        }
+    })
+}
+
+/// `UnitAddSleep`（`0x6f1fa850`，T21）与 `UnitAddSleepPerm`（`0x6f1fa8a0`）：
+/// - Can 查询四参 `(0, 0, 1, 1)`；
+/// - `attr` 存在且 `flag == false` → `0x6f471160(attr)` 移除睡眠能力；
+/// - `attr` 存在且 `flag == true` → 幂等，两核皆不调用；
+/// - `attr` 不存在且 `flag == true` → 尾跳 `0x6f4e3a00` / `0x6f4e3a60` 添加睡眠能力；
+/// - `attr` 不存在且 `flag == false` → 静默。
+pub fn unit_add_sleep(state: &mut UnitAttrState, unit: i32, flag: bool, perm: bool) {
+    let query_va = if perm {
+        unit_attrs_va::SLEEP_PERM_ATTR_QUERY
+    } else {
+        unit_attrs_va::SLEEP_ATTR_QUERY
+    };
+    let tail_va = if perm {
+        unit_attrs_va::SLEEP_PERM_TAIL
+    } else {
+        unit_attrs_va::SLEEP_ADD_TAIL
+    };
+    state.push_trace("sleep_can_query", query_va, unit, &[0, 0, 1, 1]);
+
+    let has_attr = {
+        let rec = state.record_or_default_mut(unit);
+        if perm {
+            rec.has_sleep_perm_attr
+        } else {
+            rec.has_sleep_attr
+        }
+    };
+
+    if has_attr {
+        if !flag {
+            state.push_trace(
+                "sleep_attr_remove",
+                unit_attrs_va::SLEEP_ATTR_APPLY,
+                unit,
+                &[],
+            );
+            let rec = state.record_or_default_mut(unit);
+            if perm {
+                rec.has_sleep_perm_attr = false;
+            } else {
+                rec.has_sleep_attr = false;
+            }
+            state.push_event(UnitBoundaryEvent::SleepOp {
+                unit,
+                perm,
+                flag,
+                tail_va: Some(unit_attrs_va::SLEEP_ATTR_APPLY),
+            });
+        }
+    } else if flag {
+        state.push_trace("sleep_add_tail", tail_va, unit, &[]);
+        let rec = state.record_or_default_mut(unit);
+        if perm {
+            rec.has_sleep_perm_attr = true;
+        } else {
+            rec.has_sleep_attr = true;
+        }
+        state.push_event(UnitBoundaryEvent::SleepOp {
+            unit,
+            perm,
+            flag,
+            tail_va: Some(tail_va),
+        });
+    }
+}
+
+/// `GroupAddUnit`（`0x6f1e6910`，T23）步迹：`0x6f1cfb10` → `0x6f1d1550` → `0x6f209ef0`。
+pub fn trace_group_add_unit(state: &mut UnitAttrState, group: i32, unit: i32) {
+    state.push_trace("gate_group", unit_attrs_va::GATE_GROUP, group, &[]);
+    state.push_trace("gate_unit", unit_attrs_va::GATE_UNIT, unit, &[]);
+    state.push_trace(
+        "group_add_unit",
+        unit_attrs_va::GROUP_ADD_UNIT,
+        group,
+        &[unit as u32],
+    );
+}
+
+/// `GroupRemoveUnit`（`0x6f1e6e30`，T23）步迹：`0x6f1cfb10` → `0x6f1d1550` → `0x6f2270f0`。
+pub fn trace_group_remove_unit(state: &mut UnitAttrState, group: i32, unit: i32) {
+    state.push_trace("gate_group", unit_attrs_va::GATE_GROUP, group, &[]);
+    state.push_trace("gate_unit", unit_attrs_va::GATE_UNIT, unit, &[]);
+    state.push_trace(
+        "group_remove_unit",
+        unit_attrs_va::GROUP_REMOVE_UNIT,
+        group,
+        &[unit as u32],
+    );
+}

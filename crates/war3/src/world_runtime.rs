@@ -230,6 +230,7 @@ pub mod fx_env;
 /// `tag=2..6` tag 门、类型无关存活门）、`CGameCache` 双串键五型分表与 `SyncStored*` 发包队列
 /// （JASS 桥=`script_runtime::cache_hashtable_natives`）。
 pub mod cache_hashtable;
+pub mod unit_attrs;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

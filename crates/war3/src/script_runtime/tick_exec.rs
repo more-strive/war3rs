@@ -1371,6 +1371,9 @@ pub struct TickExecCore {
     // ===== E-0319 游戏缓存/同步存储/哈希表＋存档句柄序列化域（H1–H6；2026-12-02 G2-W） =====
     /// 域聚合根（hashtable 容器＋gamecache 容器/名字注册＋SyncStored* 发包队列＋存档交界事件）。
     pub(crate) cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState,
+    // ===== E-0318 单位状态与属性 140 native 域（U1–U8；2026-12-02 U2-W） =====
+    /// 域聚合根（CUnit 扩展字段面＋型别数据面＋商店/单位池＋事件泵＋边界事件流）。
+    pub(crate) unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState,
 }
 
 impl TickExecCore {
@@ -1470,7 +1473,80 @@ impl TickExecCore {
             terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState::default(),
             fx_env: crate::world_runtime::fx_env::FxEnvState::new(),
             cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState::new(),
+            unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState::new(),
         }
+    }
+
+    /// 单位状态与属性域只读视图（E-0318 U1–U8）。
+    pub fn unit_attrs(&self) -> &crate::world_runtime::unit_attrs::UnitAttrState {
+        &self.unit_attrs
+    }
+
+    /// 单位状态与属性域可变视图（E-0318 U1–U8）。
+    pub fn unit_attrs_mut(&mut self) -> &mut crate::world_runtime::unit_attrs::UnitAttrState {
+        &mut self.unit_attrs
+    }
+
+    pub(crate) fn adjust_player_food_used(&mut self, slot: i32, delta: i32) {
+        let entry = self
+            .player_states
+            .entry((slot, crate::world_runtime::economy::player_state::RESOURCE_FOOD_USED))
+            .or_insert(0);
+        *entry = entry.wrapping_add(delta);
+    }
+
+    pub(crate) fn typed_unit_id(&self, name: &str) -> Option<i32> {
+        self.typed_unit_names.get(name).copied()
+    }
+
+    pub(crate) fn typed_unit_name_of_id(&self, fourcc: i32) -> Option<&str> {
+        self.typed_unit_names
+            .iter()
+            .find(|(_, &v)| v == fourcc)
+            .map(|(k, _)| k.as_str())
+    }
+
+    pub(crate) fn groups_contains(&self, g: i32) -> bool {
+        self.groups.contains_key(&g)
+    }
+
+    pub(crate) fn group_add_member(&mut self, g: i32, u: i32) {
+        if let Some(grp) = self.groups.get_mut(&g) {
+            if !grp.members.contains(&u) {
+                grp.members.push(u);
+            }
+        }
+    }
+
+    pub(crate) fn group_remove_member(&mut self, g: i32, u: i32) {
+        if let Some(grp) = self.groups.get_mut(&g) {
+            grp.members.retain(|&m| m != u);
+        }
+    }
+
+    pub(crate) fn group_replace_members(&mut self, g: i32, members: Vec<i32>) {
+        self.groups.insert(
+            g,
+            GroupRecord {
+                members,
+                destroy_requested: false,
+            },
+        );
+    }
+
+    pub(crate) fn journal_push_crate(&mut self, op: TriggerJournalOp) {
+        self.journal_push(op);
+    }
+
+    pub(crate) fn create_unit_world_crate(
+        &mut self,
+        owner_slot: Option<i32>,
+        unit_id: i32,
+        x: f32,
+        y: f32,
+        face: f32,
+    ) -> i32 {
+        self.create_unit_world(owner_slot, unit_id, x, y, face)
     }
 
     /// 视觉环境与特效域只读视图（E-0313 E1–E6）。
@@ -2177,6 +2253,12 @@ impl NativeBridge for TickExecCore {
         if let Some(res) = crate::script_runtime::cache_hashtable_natives::try_call_cache_hashtable(
             self, name, args,
         ) {
+            return res;
+        }
+        // 单位状态与属性 140 native（E-0318 U1–U8；2026-12-02 U2-W；UnitResetCooldown 由 spell_natives 先接管）。
+        if let Some(res) =
+            crate::script_runtime::unit_attrs_natives::try_call_unit_attrs(self, name, args)
+        {
             return res;
         }
         match name {

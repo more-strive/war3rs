@@ -632,3 +632,28 @@ fn cache_hashtable_family_armed_45_77() {
         );
     }
 }
+
+/// E-0318 单位状态与属性 native 族 163/163 清零锁
+/// （2026-12-02 U2-W 写码窗；契约 U1–U8，行为验收=`battle_unit_attrs_e0318`）。
+#[test]
+fn unit_attrs_e0318_family_armed_163_of_163() {
+    let all = classified();
+    let mut total = 0usize;
+    let mut ok_count = 0usize;
+    let mut rejects = BTreeSet::new();
+    for (name, (fam, cls, why)) in all {
+        if *fam == "单位" {
+            total += 1;
+            match cls {
+                Class::ArmedOk => ok_count += 1,
+                Class::ArmedReject => {
+                    rejects.insert(*name);
+                }
+                other => panic!("E-0318 单位族 {name} 应为有臂，实际 {other:?} ({why:?})"),
+            }
+        }
+    }
+    assert_eq!(total, 163, "单位族总数应为 163");
+    assert_eq!(ok_count, 161, "单位族 163 名中 161 名空参 ArmedOk + 2 名具名 ArmedReject");
+    assert_eq!(rejects, BTreeSet::from(["IsUnitIdType", "SetUnitOwner"]));
+}

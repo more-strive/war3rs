@@ -1,0 +1,712 @@
+//! E-0318 单位状态与属性 native 族（140 名）世界运行态契约与聚合根。
+//!
+//! 严格按 `docs/evidence/e0318.md`（U1–U8、勘正 K-1..K-4、未决①..⑩）与
+//! `evidence/summaries/e0318-unit-{static,uemu}.txt` 落码：
+//! - `UNIT_ATTRS_NATIVES` 钉死 140 名有序表与入口 VA（sha1 对齐静态探针）；
+//! - `UnitAttrState` 持有 CUnit 扩展字段面、型别数据面、商店/单位池、事件泵与边界事件流；
+//! - `UnitKernelRecorder` 供 T01–T27 真字节向量逐调用序对拍。
+
+use std::collections::BTreeMap;
+
+pub mod appearance;
+pub mod movement;
+pub mod pool_events;
+pub mod predicates;
+mod registry;
+pub mod state;
+
+pub use registry::UNIT_ATTRS_NATIVES;
+
+/// E-0318 140 名有序表 sha1（静态探针 Q1-04）。
+pub const UNIT_ATTRS_NAMES_SHA1: &str = "8b8277e126580af12b3e048166cf83fe8e12a621";
+/// E-0318 140 名 `name=fn` 钉址表 sha1（静态探针 Q1-07）。
+pub const UNIT_ATTRS_VA_SHA1: &str = "ab92099013d490ab0db36a3f4538c770f8eb0f98";
+
+/// CUnit `+0x0c` 4CC 魔数（tag 校验体 11 个共用）。
+pub const UNIT_TAG_MAGIC: u32 = 0x2b61_676c;
+/// `GetUnitFacing` 弧度→度板载常量（`0x6fb59460`，T17）。
+pub const RAD2DEG: f32 = 57.29578;
+/// `SetUnitFacing` / `PlaceRandomUnit` / `RestoreUnit` 度→弧度板载常量（`0x6fb5943c`，T17）。
+pub const DEG2RAD: f32 = 0.0174533;
+/// `SetUnitFlyHeight` `<= 0.0` 夹取下界常量（`0x6fb5939c`，T05）。
+pub const FLY_HEIGHT_CLAMP_MIN: f32 = 0.01;
+/// `GetUnitDefaultMoveSpeed` 基值（`0x6f64d5f0` 300.0，E-0318 ②）。
+pub const DEFAULT_MOVE_SPEED_BASE: f32 = 300.0;
+/// 单位池句柄基址（独立于 `ITEM_HANDLE_BASE=0x2F00_0000`、`ITEMPOOL_HANDLE_BASE=0x2F10_0000`）。
+pub const UNITPOOL_HANDLE_BASE: i32 = 0x2F20_0000;
+
+/// E-0318 关键门址、内核址与常量址钉（Game.dll ImageBase `0x6f000000`）。
+pub mod unit_attrs_va {
+    pub const GATE_UNIT: u32 = 0x6f1d_1550;
+    pub const GATE_UNIT_TAG: u32 = 0x6f03_7350;
+    pub const GATE_GROUP: u32 = 0x6f1c_fb10;
+    pub const GATE_FORCE: u32 = 0x6f1c_f750;
+    pub const GATE_LOCATION: u32 = 0x6f1d_0010;
+    pub const GATE_PLAYER: u32 = 0x6f1d_03d0;
+    pub const GATE_RECT: u32 = 0x6f1d_0790;
+    pub const GATE_REGION: u32 = 0x6f1d_12d0;
+    pub const GATE_POOL: u32 = 0x6f1d_1690;
+    pub const GATE_WIDGET: u32 = 0x6f1d_17d0;
+    pub const GATE_CACHE: u32 = 0x6f1c_f890;
+    pub const GATE_BOOLEXPR: u32 = 0x6f1c_ec10;
+
+    pub const SOFT_MUL: u32 = 0x6f05_27e0;
+    pub const CONST_RAD2DEG: u32 = 0x6fb5_9460;
+    pub const CONST_DEG2RAD: u32 = 0x6fb5_943c;
+    pub const CONST_FLY_MIN: u32 = 0x6fb5_939c;
+    pub const CONST_ZERO_BSS: u32 = 0x6fbb_81d4;
+
+    pub const POS_BUILD_VEC: u32 = 0x6f03_b720;
+    pub const POS_DIRECT_WRITE: u32 = 0x6f03_b630;
+    pub const MOVE_INTERRUPT: u32 = 0x6f66_2cc0;
+    pub const FACING_APPLY: u32 = 0x6f03_d5c0;
+    pub const FLY_HEIGHT_SET: u32 = 0x6f67_af50;
+    pub const PATHING_OFF_HELPER: u32 = 0x6f03_da80;
+    pub const UNIT_STATE_CONVERT: u32 = 0x6f66_9b40;
+    pub const PAUSE_TRUE: u32 = 0x6f67_a040;
+    pub const PAUSE_FALSE: u32 = 0x6f67_a090;
+    pub const PAUSE_TAIL: u32 = 0x6f35_99f0;
+    pub const CONSTRUCTION_PROGRESS: u32 = 0x6f47_1810;
+    pub const SUSPEND_DECAY_TAIL: u32 = 0x6f66_07d0;
+    pub const FOOD_OWNER_STATE: u32 = 0x6f66_8890;
+    pub const FOOD_MADE_TAIL: u32 = 0x6f66_2900;
+    pub const FOOD_USED_TAIL: u32 = 0x6f66_2960;
+    pub const FOOD_DELTA_COMMIT: u32 = 0x6f23_dac0;
+    pub const RESET_COOLDOWN_TAIL: u32 = 0x6f47_1690;
+    pub const TIMED_LIFE_FN: u32 = 0x6f1f_a950;
+    pub const TIMED_LIFE_APPLY: u32 = 0x6f46_e1f0;
+    pub const PLAYER_FROM_SLOT: u32 = 0x6f1c_3330;
+
+    pub const MODEL_FETCH: u32 = 0x6f6a_0ad0;
+    pub const INDICATOR_CTX: u32 = 0x6f34_f3a0;
+    pub const INDICATOR_ADD: u32 = 0x6f36_4120;
+    pub const COLOR_SET_HANDLE: u32 = 0x6f6a_1200;
+    pub const COLOR_NOTIFY_TAIL: u32 = 0x6f35_99b0;
+    pub const SCALE_SET: u32 = 0x6f18_ed50;
+    pub const ANIM_COMMON_CORE: u32 = 0x6f1f_7280;
+    pub const ANIM_BY_INDEX: u32 = 0x6f18_6820;
+    pub const POINT_VALUE_TAIL: u32 = 0x6f67_3a80;
+    pub const INVENTORY_PRED: u32 = 0x6f65_18d0;
+    pub const INVENTORY_SIZE_TAIL: u32 = 0x6f66_dfe0;
+
+    pub const TYPE_MASK_TABLE: u32 = 0x6f96_6448;
+    pub const BUFF_REMOVE_CORE: u32 = 0x6f47_13d0;
+    pub const ALARM_ATTR_QUERY: u32 = 0x6f3f_7ef0;
+    pub const SLEEP_ATTR_QUERY: u32 = 0x6f4f_7900;
+    pub const SLEEP_PERM_ATTR_QUERY: u32 = 0x6f4f_7b30;
+    pub const SLEEP_ATTR_APPLY: u32 = 0x6f47_1160;
+    pub const SLEEP_ADD_TAIL: u32 = 0x6f4e_3a00;
+    pub const SLEEP_PERM_TAIL: u32 = 0x6f4e_3a60;
+    pub const GROUP_ADD_UNIT: u32 = 0x6f20_9ef0;
+    pub const GROUP_REMOVE_UNIT: u32 = 0x6f22_70f0;
+    pub const ACQUIRE_RANGE_GET: u32 = 0x6f66_6a20;
+    pub const EVENT_PUMP: u32 = 0x6f1e_5d90;
+    pub const RESTORE_UNIT_CORE: u32 = 0x6f22_7cb0;
+    pub const PLACE_RANDOM_CORE: u32 = 0x6f22_2910;
+}
+
+/// E-0318 Q2..Q6 五大显式分桶（21 + 14 + 36 + 41 + 28 = 140）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UnitAttrBucket {
+    Q2Movement,
+    Q3State,
+    Q4Appearance,
+    Q5Predicates,
+    Q6PoolEvents,
+}
+
+/// 入口句柄门分类（U1 / K-3）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UnitGateKind {
+    Unit,
+    UnitTag,
+    LocationThenUnit,
+    GroupAndUnit,
+    Group,
+    Pool,
+    PoolAndPlayer,
+    Player,
+    CacheAndPlayer,
+    EventPump,
+    FilterSlot,
+    None,
+}
+
+/// E-0318 权威注册表条目（140 名）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitAttrNativeSpec {
+    pub name: &'static str,
+    pub fn_va: u32,
+    pub bucket: UnitAttrBucket,
+    pub gate: UnitGateKind,
+    pub tag_checked: bool,
+}
+
+/// CUnit `+0x5c` 标志位常量（E-0318 CUnit 偏移表）。
+pub mod unit_flags_5c {
+    pub const LOADED: u32 = 0x0000_0010;
+    pub const DECAY_GUARD_100: u32 = 0x0000_0100;
+    pub const DECAY_MASK_C00: u32 = 0x0000_0c00;
+    pub const EXPLODED: u32 = 0x0000_2000;
+    pub const PAUSED: u32 = 1 << 21;
+    pub const ILLUSION: u32 = 0x4000_0000;
+}
+
+/// CUnit `+0x20`/`+0x60`/`+0x64`/`+0x280` 字段位常量。
+pub mod unit_field_bits {
+    pub const FLAGS_20_HIDDEN: u32 = 0x0000_0001;
+    pub const ATTR_20_BIT7: u32 = 0x0000_0080;
+    pub const FLAGS_60_CREEP_GUARD: u32 = 0x0000_0004;
+    pub const FLAGS_64_FOOD_ACTIVE: u32 = 0x0000_0200;
+    pub const FLAGS_64_FOOD_MASK: u32 = 0x0000_0300;
+    pub const FLAGS_280_ALT_ICON: u32 = 0x0000_0200;
+}
+
+/// `SetUnitLookAt` 记录项。
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnitLookAt {
+    pub bone: String,
+    pub target_unit: i32,
+    pub offset: [f32; 3],
+}
+
+/// 单单位 E-0318 CUnit 字段面（与 `UnitRecord` 并存）。
+#[derive(Debug, Clone)]
+pub struct UnitAttrRecord {
+    /// CUnit `+0x0c` 4CC 魔数（默认 `0x2b61676c`；置异值用于测试 tag 门拒）。
+    pub tag_magic: u32,
+    /// CUnit `+0x20`：bit0 = hidden。
+    pub flags_20: u32,
+    /// CUnit `+0x24`：共享视野玩家位图（E-0259）。
+    pub vision_share_24: u32,
+    /// CUnit `+0x2c+slot*4`：共享视野引用计数（E-0259）。
+    pub vision_share_refs: [u32; 32],
+    /// CUnit `+0x60`：bit2 = creep guard。
+    pub flags_60: u32,
+    /// CUnit `+0x64`：`0x200` 食物占用活跃位 / `0x300` 三态掩码。
+    pub flags_64: u32,
+    /// CUnit `+0x208`：翼高。
+    pub fly_height_208: f32,
+    /// `SetUnitFlyHeight` 末次传入速率。
+    pub fly_height_rate: f32,
+    /// CUnit `+0x27c`：用户自定义整数。
+    pub user_data_27c: i32,
+    /// CUnit `+0x280`：`0x200` alt icon 位。
+    pub flags_280: u32,
+    /// CUnit `+0x2d4`：顶点色 ARGB（默认 `0xFFFF_FFFF`）。
+    pub vertex_color_2d4: u32,
+    /// T13 警觉属性对象（`0x6f3f7ef0`）存在标志与 `+0x20` bit7。
+    pub has_alarm_attr: bool,
+    pub attr_alarm_flags_20: u32,
+    /// T14/T21 睡眠属性对象（`0x6f4f7900`/`0x6f4f7b30`）存在标志与 `+0x20` bit7。
+    pub has_sleep_attr: bool,
+    pub has_sleep_perm_attr: bool,
+    pub attr_sleep_flags_20: u32,
+    /// 无敌 / 寻路碰撞 / 腐烂暂停状态。
+    pub invulnerable: bool,
+    pub pathing: bool,
+    pub decay_suspended: bool,
+    /// 建造进度（无符号 `0..=100`，T10）。
+    pub construction_progress: u32,
+    /// 弧度朝向（`vt+0x1c` 读出 / `0x6f03d5c0` 写入）。
+    pub facing_rad: f32,
+    /// 移动/转向窗/转向速覆写。
+    pub move_speed_override: Option<f32>,
+    pub prop_window_override: Option<f32>,
+    pub turn_speed_override: Option<f32>,
+    /// 队伍色 / 缩放 / 动画 / 朝向注视 / 集结点。
+    pub team_color: Option<i32>,
+    pub scale: [f32; 3],
+    pub animation_name: Option<String>,
+    pub animation_index: Option<i32>,
+    pub animation_rarity_flag: Option<u32>,
+    pub queued_animations: Vec<String>,
+    pub animation_props: Vec<(String, bool)>,
+    pub look_at: Option<UnitLookAt>,
+    pub rally_point: Option<[f32; 2]>,
+    pub rally_unit: Option<i32>,
+    /// 救援状态。
+    pub rescuable_by: BTreeMap<i32, bool>,
+    pub rescue_range: Option<f32>,
+    /// 商店单单位库存与槽位容量。
+    pub stock_units: BTreeMap<i32, (i32, i32)>,
+    pub type_slots: Option<i32>,
+    /// 显式注册单位显示名（用于 `GetUnitName`；未注入时不捏造）。
+    pub unit_name_override: Option<String>,
+    /// 显式注入的 buff 计数（用于 `UnitCountBuffsEx` / `UnitHasBuffsEx` 测试与上层接入）。
+    pub buff_count_override: Option<i32>,
+}
+
+impl Default for UnitAttrRecord {
+    fn default() -> Self {
+        Self {
+            tag_magic: UNIT_TAG_MAGIC,
+            flags_20: 0,
+            vision_share_24: 0,
+            vision_share_refs: [0; 32],
+            flags_60: 0,
+            flags_64: 0,
+            fly_height_208: 0.0,
+            fly_height_rate: 0.0,
+            user_data_27c: 0,
+            flags_280: 0,
+            vertex_color_2d4: 0xFFFF_FFFF,
+            has_alarm_attr: true,
+            attr_alarm_flags_20: 0,
+            has_sleep_attr: true,
+            has_sleep_perm_attr: true,
+            attr_sleep_flags_20: 0,
+            invulnerable: false,
+            pathing: true,
+            decay_suspended: false,
+            construction_progress: 0,
+            facing_rad: 0.0,
+            move_speed_override: None,
+            prop_window_override: None,
+            turn_speed_override: None,
+            team_color: None,
+            scale: [1.0, 1.0, 1.0],
+            animation_name: None,
+            animation_index: None,
+            animation_rarity_flag: None,
+            queued_animations: Vec::new(),
+            animation_props: Vec::new(),
+            look_at: None,
+            rally_point: None,
+            rally_unit: None,
+            rescuable_by: BTreeMap::new(),
+            rescue_range: None,
+            stock_units: BTreeMap::new(),
+            type_slots: None,
+            unit_name_override: None,
+            buff_count_override: None,
+        }
+    }
+}
+
+/// 显式输入型别对象 `[+0x30]` 数据面（未加载 SLK 时缺省返回 0 / 基值）。
+#[derive(Debug, Clone)]
+pub struct UnitTypeDataFace {
+    pub point_value: i32,
+    pub food_made: i32,
+    pub food_used: i32,
+    pub base_level: i32,
+    pub race_id: i32,
+    pub default_move_speed: f32,
+    pub hero_move_speed_bonus: f32,
+    pub default_fly_height: f32,
+    pub default_prop_window: f32,
+    pub default_turn_speed: f32,
+    pub default_acquire_range: f32,
+}
+
+impl Default for UnitTypeDataFace {
+    fn default() -> Self {
+        Self {
+            point_value: 0,
+            food_made: 0,
+            food_used: 0,
+            base_level: 0,
+            race_id: 0,
+            default_move_speed: DEFAULT_MOVE_SPEED_BASE,
+            hero_move_speed_bonus: 0.0,
+            default_fly_height: 0.0,
+            default_prop_window: 0.0,
+            default_turn_speed: 0.0,
+            default_acquire_range: 0.0,
+        }
+    }
+}
+
+/// 单位池对象（`CreateUnitPool` / `DestroyUnitPool` / `UnitPool{Add,Remove}UnitType`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnitPoolRecord {
+    pub handle: i32,
+    pub entries: Vec<(i32, f32)>,
+    pub destroy_requested: bool,
+}
+
+/// 统一事件泵槽（E-0318 ⑥：`0x6f1e5d90` 19 名事件取值＋独立 `GetFilterUnit` 槽）。
+#[derive(Debug, Clone, Default)]
+pub struct UnitEventPump {
+    pub active: bool,
+    pub slots: BTreeMap<String, i32>,
+    pub filter_unit: i32,
+}
+
+/// 边界调用事件记录（保留原版调用序与载荷，供诊断与单测对拍）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum UnitBoundaryEvent {
+    InterruptMove {
+        unit: i32,
+        arg: i32,
+    },
+    MoveOrder10 {
+        unit: i32,
+        x: f32,
+        y: f32,
+        args: [i32; 8],
+    },
+    DirectPosWrite {
+        unit: i32,
+        x: f32,
+        y: f32,
+        z: f32,
+    },
+    SetFacing {
+        unit: i32,
+        rad: f32,
+        flag: i32,
+    },
+    SetFlyHeight {
+        unit: i32,
+        clamped_height: f32,
+        rate: f32,
+        selector: i32,
+    },
+    SetPathing {
+        unit: i32,
+        flag: bool,
+    },
+    SetLife {
+        unit: i32,
+        life: f32,
+    },
+    SetInvulnerable {
+        unit: i32,
+        flag: bool,
+    },
+    PauseUnit {
+        unit: i32,
+        flag: bool,
+    },
+    ConstructionProgress {
+        unit: i32,
+        clamped: u32,
+    },
+    SuspendDecay {
+        unit: i32,
+        suspend: bool,
+        dispatched_msg: Option<u32>,
+    },
+    FoodDelta {
+        unit: i32,
+        owner_slot: i32,
+        delta: i32,
+    },
+    DamagePoint {
+        unit: i32,
+        deferred: bool,
+        delay: f32,
+        radius: f32,
+        x: f32,
+        y: f32,
+        amount: f32,
+        attack: bool,
+        ranged: bool,
+        attack_type: i32,
+        damage_type: i32,
+        weapon_type: i32,
+    },
+    DamageTarget {
+        unit: i32,
+        target_widget: i32,
+        amount: f32,
+        attack: bool,
+        ranged: bool,
+        attack_type: i32,
+        damage_type: i32,
+        weapon_type: i32,
+    },
+    VertexColorNotify {
+        unit: i32,
+        argb: u32,
+    },
+    AddIndicator {
+        unit: i32,
+        argb: u32,
+    },
+    SetColor {
+        unit: i32,
+        color_id: i32,
+    },
+    SetScale {
+        unit: i32,
+        x: f32,
+        y: f32,
+        z: f32,
+    },
+    Animation {
+        unit: i32,
+        queued: bool,
+        name: Option<String>,
+        index: Option<i32>,
+        rarity_flag: u32,
+    },
+    AnimationProperty {
+        unit: i32,
+        prop: String,
+        add: bool,
+    },
+    LookAt {
+        unit: i32,
+        bone: String,
+        target_unit: i32,
+        offset: [f32; 3],
+    },
+    ResetLookAt {
+        unit: i32,
+    },
+    ShowUnit {
+        unit: i32,
+        show: bool,
+    },
+    StockOp {
+        unit: Option<i32>,
+        unit_id: i32,
+        current: i32,
+        max: i32,
+        remove: bool,
+    },
+    TypeSlots {
+        unit: i32,
+        slots: i32,
+    },
+    RemoveBuffs {
+        unit: i32,
+        stack_args: [i32; 9],
+    },
+    SleepOp {
+        unit: i32,
+        perm: bool,
+        flag: bool,
+        tail_va: Option<u32>,
+    },
+    WakeUp {
+        unit: i32,
+        arg0: i32,
+        arg1: i32,
+    },
+    GroupEnumBoundary {
+        group: i32,
+        kind: &'static str,
+        count_limit: Option<i32>,
+    },
+    RestoreUnitRequest {
+        cache: i32,
+        mission_key: String,
+        key: String,
+        stored_unit: i32,
+        player_slot: i32,
+        x: f32,
+        y: f32,
+        z: f32,
+        facing_rad: f32,
+    },
+    PlaceRandomUnitRequest {
+        pool: i32,
+        player_slot: i32,
+        x: f32,
+        y: f32,
+        facing_rad: f32,
+    },
+    Rescuable {
+        unit: i32,
+        player_slot: i32,
+        flag: bool,
+    },
+    RescueRange {
+        unit: i32,
+        range: f32,
+    },
+    PlayerUnitsOwnerRequest {
+        player_slot: i32,
+        new_owner: i32,
+    },
+    TimedLifeAdjacent {
+        unit: i32,
+        buff_id: i32,
+        duration: f32,
+        food_delta: Option<i32>,
+    },
+}
+
+/// T01–T27 真字节向量调用步迹（用于对拍原版门→vt→内核顺序与实参）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct KernelTraceEntry {
+    pub site: &'static str,
+    pub target_va: u32,
+    pub this_handle: i32,
+    pub args: Vec<u32>,
+}
+
+/// 可选调用步迹记录器（`None` 时零开销，`Some` 时逐跳记录 T01–T27 对拍轨迹）。
+#[derive(Debug, Clone, Default)]
+pub struct UnitKernelTrace {
+    pub steps: Vec<KernelTraceEntry>,
+}
+
+impl UnitKernelTrace {
+    pub fn push(&mut self, site: &'static str, target_va: u32, this_handle: i32, args: &[u32]) {
+        self.steps.push(KernelTraceEntry {
+            site,
+            target_va,
+            this_handle,
+            args: args.to_vec(),
+        });
+    }
+}
+
+/// 单位属性子域聚合根（挂在 `TickExecCore` 上）。
+#[derive(Debug, Clone)]
+pub struct UnitAttrState {
+    pub records: BTreeMap<i32, UnitAttrRecord>,
+    pub type_data: BTreeMap<i32, UnitTypeDataFace>,
+    pub all_stock: BTreeMap<i32, (i32, i32)>,
+    pub unit_pools: BTreeMap<i32, UnitPoolRecord>,
+    next_pool_handle: i32,
+    pub event_pump: UnitEventPump,
+    pub events: Vec<UnitBoundaryEvent>,
+    pub id_to_string: BTreeMap<i32, String>,
+    /// 联盟检查默认使用的 `alliancetype` 编号（E-0245 `ALLIANCE_PASSIVE = 0`）。
+    pub default_ally_type: i32,
+    /// 可选调用轨迹记录（默认关闭，开启后逐调用记录供 T01–T27 检验）。
+    pub trace: Option<UnitKernelTrace>,
+}
+
+impl Default for UnitAttrState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl UnitAttrState {
+    pub fn new() -> Self {
+        Self {
+            records: BTreeMap::new(),
+            type_data: BTreeMap::new(),
+            all_stock: BTreeMap::new(),
+            unit_pools: BTreeMap::new(),
+            next_pool_handle: UNITPOOL_HANDLE_BASE + 1,
+            event_pump: UnitEventPump::default(),
+            events: Vec::new(),
+            id_to_string: BTreeMap::new(),
+            default_ally_type: 0,
+            trace: None,
+        }
+    }
+
+    pub fn record(&self, unit: i32) -> Option<&UnitAttrRecord> {
+        self.records.get(&unit)
+    }
+
+    pub fn record_or_default_mut(&mut self, unit: i32) -> &mut UnitAttrRecord {
+        self.records.entry(unit).or_default()
+    }
+
+    pub fn register_type_data(&mut self, unit_id: i32, data: UnitTypeDataFace) {
+        self.type_data.insert(unit_id, data);
+    }
+
+    pub fn type_data_of(&self, unit_id: i32) -> Option<&UnitTypeDataFace> {
+        self.type_data.get(&unit_id)
+    }
+
+    pub fn register_id_string(&mut self, unit_id: i32, name: impl Into<String>) {
+        self.id_to_string.insert(unit_id, name.into());
+    }
+
+    pub fn set_event_pump_active(&mut self, active: bool) {
+        self.event_pump.active = active;
+    }
+
+    pub fn set_event_slot(&mut self, native_name: &str, value: i32) {
+        self.event_pump.active = true;
+        self.event_pump.slots.insert(native_name.to_string(), value);
+    }
+
+    pub fn clear_event_pump(&mut self) {
+        self.event_pump.active = false;
+        self.event_pump.slots.clear();
+    }
+
+    pub fn set_filter_unit(&mut self, unit: i32) {
+        self.event_pump.filter_unit = unit;
+    }
+
+    pub fn create_unit_pool(&mut self) -> i32 {
+        let handle = self.next_pool_handle;
+        self.next_pool_handle += 1;
+        self.unit_pools.insert(
+            handle,
+            UnitPoolRecord {
+                handle,
+                entries: Vec::new(),
+                destroy_requested: false,
+            },
+        );
+        handle
+    }
+
+    pub fn unit_pool(&self, handle: i32) -> Option<&UnitPoolRecord> {
+        self.unit_pools
+            .get(&handle)
+            .filter(|p| !p.destroy_requested)
+    }
+
+    pub fn unit_pool_mut(&mut self, handle: i32) -> Option<&mut UnitPoolRecord> {
+        self.unit_pools
+            .get_mut(&handle)
+            .filter(|p| !p.destroy_requested)
+    }
+
+    pub fn enable_trace(&mut self) {
+        self.trace = Some(UnitKernelTrace::default());
+    }
+
+    pub fn take_trace(&mut self) -> Vec<KernelTraceEntry> {
+        self.trace
+            .as_mut()
+            .map(|t| std::mem::take(&mut t.steps))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn push_trace(
+        &mut self,
+        site: &'static str,
+        target_va: u32,
+        this_handle: i32,
+        args: &[u32],
+    ) {
+        if let Some(trace) = self.trace.as_mut() {
+            trace.push(site, target_va, this_handle, args);
+        }
+    }
+
+    pub(crate) fn push_event(&mut self, ev: UnitBoundaryEvent) {
+        self.events.push(ev);
+    }
+
+    /// 校验 CUnit tag 门（11 个 tag 校验体共用：`+0x0c == 0x2b61676c`）。
+    pub fn check_tag_gate(&mut self, unit: i32) -> bool {
+        let ok = self
+            .records
+            .get(&unit)
+            .map_or(true, |r| r.tag_magic == UNIT_TAG_MAGIC);
+        self.push_trace(
+            "gate_tag",
+            unit_attrs_va::GATE_UNIT_TAG,
+            unit,
+            &[if ok { 1 } else { 0 }],
+        );
+        ok
+    }
+}
+
+/// 在 140 名权威表中按名查找。
+pub fn lookup_unit_attr_native(name: &str) -> Option<&'static UnitAttrNativeSpec> {
+    UNIT_ATTRS_NATIVES
+        .binary_search_by_key(&name, |e| e.name)
+        .ok()
+        .map(|idx| &UNIT_ATTRS_NATIVES[idx])
+}
