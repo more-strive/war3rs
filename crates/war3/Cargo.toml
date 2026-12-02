@@ -44,10 +44,12 @@ windows-sys = { version = "0.59", optional = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 # wgpu/winit 精确钉死（ADR-0002 审定点①，仿 jpeg-decoder =0.3.2 先例；升级走独立刀）：
-# wgpu =30.0.1（crates.io 最新稳定，2026-08-22）；winit =0.30.13（最新稳定，2026-03-02，
+# wgpu =30.0.2（crates.io 最新稳定，2026-11-12）；winit =0.30.13（最新稳定，2026-03-02，
 # 0.31 系 beta 不取）；pollster =0.4.0（wgpu 30 起适配器/设备请求为 Future 的原生同步桥，
 # wgpu 官方示例同款最小执行器）。版本号由 S0 首刀（E-0131）钉入，用户任务记录确认一次。
-wgpu = { version = "=30.0.1", optional = true }
+# 升级记录：2026-12-02 依赖刷新刀 =30.0.1→=30.0.2（同主版本 patch，用户当面确认；
+# 同刀 cargo update 刷锁内 28 个兼容范围传递依赖；pollster 1.0.3 存在但不顺带，走后续刀）。
+wgpu = { version = "=30.0.2", optional = true }
 winit = { version = "=0.30.13", optional = true }
 pollster = { version = "=0.4.0", optional = true }
 # 字形栅格化真后端（E-0150/E-0217；仅 fontraster 门内）。精确钉死仿 jpeg-decoder
