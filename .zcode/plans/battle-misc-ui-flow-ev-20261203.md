@@ -1,0 +1,24 @@
+# M1-EV 纯取证窗任务记录（E-0328：收官 §3.3 剩余非 AI 六族零散 native）
+
+- **目标**：收官 `docs/matrix.md` §3.3 摘要行剩余非 AI 六族（选择 10 ＋ 对话/文本 13/14 ＋ 科技升级 4 ＋ 地图标志/作弊/预载 11 ＋ 对局流程/存读档 19 ＋ 其他 95 ＝ 152 `common.j` / 153 全表）全链静态＋`uc_emu32` 真字节对拍取证，交付可落码契约 **M1–M5**。
+- **窗口纪律**：纯取证窗（battle **R63**；零 `crates/` 行为码修改、零 REA job、零 `War3.exe` 启动/attach）；全程避让在途 `B10-EV`、`U2-W`、及并行 `P1-EV`（E-0327 / R62）与 `S7-EV`（E-0329）。
+- **证据 ID**：**E-0328**（`docs/evidence/e0328.md`；开工基 `fbb9a143`，提交前同步至 `fdb8b9a4`，号位 E-0328 与轮号 R63 均零撞号）。
+- **资源 / 二进制依赖（只读盘面，零 REA job）**：
+  - `War3.exe`：`514,536 B`，sha256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`
+  - `Game.dll`：`13,187,048 B`，sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`
+  - `Storm.dll`：`334,312 B`，sha256 `f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb`
+  - 引用不重证：E-0211、E-0221、E-0245/E-0256/E-0262、E-0278、E-0323 K-1、E-0324。
+- **实现范围**：零 `crates/` 改动。仅新增本窗探针与摘要（`probe_e0328_misc_ui_flow_{static,emu}.py`、`e0328-misc-ui-flow-{static,emu}.txt`）、证据档 `docs/evidence/e0328.md` 及共享账目增量（`docs/EVIDENCE.md`、`docs/TRACKS.md`、`docs/matrix.md` §3.3、`.zcode/plans/battle-parity-ledger.md`）。
+- **核心发现与真字节勘正（K-1..K-6）**：
+  - K-1：`VolumeGroupSetVolume`/`VolumeGroupReset` 经 `family()` 归 `组/点/矩形/区域`（非 `其他`），已修正 `matrix.md` §3.3。
+  - K-2：`SubString`（`0x6f0524f0`）`start`/`end` 截断 `i16` 且无 `start<=end` 检查，原地 NUL 哨兵写在 `str[end]` 致 `end<start<=len` 返回 `src[start..len]`。
+  - K-3：`R2SW`（`0x6f052fe0`）溢出内联写 `0x666e69` (`"inf\0"`)，`width` 对齐 `max(1, width - prec)`，`2^31` 经 `/10` 软浮点循环得 `"2147483840.000"`。
+  - K-4：`S2R`（`0x6f053bf0`）不跳前导空白，超 9 位有效数字后仍续推十进制指数。
+  - K-5：`SetRandomSeed`（`0x6f1ae7e0`）4 素数状态序为 `(%47,%53,%59,%61)*4`。
+  - K-6：`UnitSetUpgradeProgress`（`0x6f1fb2d0`）用无符号 `cmovb` 比较 `0x64`，负数钳位至 `100`。
+  - `StringHash` 定谳：`Game.dll` 空串返 `0`，非空直走 `Storm.dll!#590`（`0x1503aad0`：ASCII 大写+`/`→`\`+1023 截断+Bob Jenkins `lookup2`），Unicorn 实跑 `Storm.dll` 15/15 逐位一致。
+- **未决项**：U-M1..U-M7（网络选集同步包、`.w3z` 磁盘段格式、`PreloadGenEnd` 盘径规则、动态作弊支、3D 过场肖像驱动、`SubString` `start<0` 越界保护、`ChooseRandomCreep` 气候装载源），均不阻塞 M1–M5 首轮落码。
+- **验证结果**：
+  - `python -I evidence/parsers/probe_e0328_misc_ui_flow_static.py`：**69/69 PASS**，双跑同 sha256 `fc0e1514d574f8ebf26191c2b5ca532620ebf877fd7c261f665cc2f90ef98c28`
+  - `python -I evidence/parsers/probe_e0328_misc_ui_flow_emu.py`：**98/98 PASS**（`Storm.dll` 15 + `Game.dll` 83），双跑同 sha256 `de1d5af31cc93ceac0fb4b9e26f4fedde2d9edf62c31549a6bb37d26b666f3ed`
+  - `cargo test -p war3 --test evidence_index_format -- --nocapture`：**5 passed / 0 failed**（索引头 327 条＋列字数＋ID 升序＋链接全绿）。

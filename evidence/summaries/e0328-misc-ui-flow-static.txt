@@ -1,0 +1,254 @@
+# E-0328 静态取证摘要（M1-EV：非 AI 剩余六族 152/153 native 全链静态钉值）
+War3.exe  size=514536 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll  size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a ImageBase=0x6f000000
+Storm.dll size=334312 sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb ImageBase=0x15000000
+  [PASS] War3.exe SHA-256 matches baseline
+  [PASS] Game.dll SHA-256 matches baseline
+  [PASS] Storm.dll SHA-256 matches baseline
+
+## §1 Q1 机械名表对齐与 SHA-1 钉死
+  [PASS] native_table.rs entries == 1291 (got 1291)
+  [PASS] K-1 VolumeGroupSetVolume family() == '组/点/矩形/区域' (got '组/点/矩形/区域')
+  [PASS] K-1 VolumeGroupReset family() == '组/点/矩形/区域' (got '组/点/矩形/区域')
+  [PASS] family '选择' sorted unique (10)
+  FAMILY 选择: common.j=10 full=10 sha1=6b4018be89b6ad78ec4813391a6d63b3cdbd9904
+  [PASS] family '对话/文本' sorted unique (14)
+  FAMILY 对话/文本: common.j=13 full=14 sha1=fafa25b12dfd43e3e0573d158cd3b7aa309f3d6c
+  [PASS] family '科技升级' sorted unique (4)
+  FAMILY 科技升级: common.j=4 full=4 sha1=8d01c130e8045a356077098d6756a8bac61ddcae
+  [PASS] family '地图标志/作弊/预载' sorted unique (11)
+  FAMILY 地图标志/作弊/预载: common.j=11 full=11 sha1=9b9e7e76af541db96bf6ac469cd28886ce7a03cf
+  [PASS] family '对局流程/存读档' sorted unique (19)
+  FAMILY 对局流程/存读档: common.j=19 full=19 sha1=ae802f84b281909156a6660bd6789bf6cb2c2379
+  [PASS] family '其他（基础类型/句柄/杂项）' sorted unique (95)
+  FAMILY 其他（基础类型/句柄/杂项）: common.j=95 full=95 sha1=1c7fdab0ce270d08f273b879b263e643eeeb93c3
+  [PASS] totals: common.j=152 full=153
+  [PASS] 153 unique names across 6 families (zero overlap)
+  TOTAL common.j(152) sha1=c0e950c362f74d2dcb002d2a090be5d76cbbe02e
+  TOTAL full(153)     sha1=70759385601a936a6ef920b2b741e516562a4f35
+
+### 153 名逐条入口 VA 与首指令
+  [选择] (10)
+    ClearSelection                 0x6f1db310 ()V                                    ; mov ecx, dword ptr [0x6fbe4238]
+    EnableDragSelect               0x6f1dff40 (BB)V                                  ; push ebp
+    EnablePreSelect                0x6f1dffd0 (BB)V                                  ; push ebp
+    EnableSelect                   0x6f1dfff0 (BB)V                                  ; push ebp
+    ForceCampaignSelectScreen      0x6f1e0ca0 ()V                                    ; mov ecx, dword ptr [0x6fbe4238]
+    GetPlayerSelectable            0x6f1e3fc0 (Hplayer;)B                            ; push ebp
+    GroupEnumUnitsSelected         0x6f1e6bf0 (Hgroup;Hplayer;Hboolexpr;)V           ; push ebp
+    IsUnitSelected                 0x6f1e8c40 (Hunit;Hplayer;)B                      ; push ebp
+    SelectUnit                     0x6f1f3d10 (Hunit;B)V                             ; push ebp
+    SyncSelections                 0x6f1f88a0 ()V                                    ; push esi
+  [对话/文本] (14)
+    ClearTextMessages              0x6f1db520 ()V                                    ; xor edx, edx
+    DestroyTimerDialog             0x6f1df7b0 (Htimerdialog;)V                       ; push ebp
+    DialogClear                    0x6f1dfa40 (Hdialog;)V                            ; push ebp
+    DialogDestroy                  0x6f1dfb50 (Hdialog;)V                            ; push ebp
+    DialogSetAsync                 0x6f1dfbc0 (Hdialog;)V                            ; push ebp [non-common.j]
+    DisplayLoadDialog              0x6f1dfcc0 ()V                                    ; call 0x6f30e9a0
+    DisplayTextToPlayer            0x6f1dfce0 (Hplayer;RRS)V                         ; push ebp
+    GetClickedDialog               0x6f1e1d20 ()Hdialog;                             ; call 0x6f1e5d90
+    IsTimerDialogDisplayed         0x6f1e8470 (Htimerdialog;)B                       ; push ebp
+    SetCineFilterTexture           0x6f1f47f0 (S)V                                   ; push ebp
+    SetIntroShotText               0x6f1f5b20 (S)V                                   ; push ebp
+    TimerDialogSetSpeed            0x6f1f8e30 (Htimerdialog;R)V                      ; push ebp
+    TimerDialogSetTimeColor        0x6f1f8e60 (Htimerdialog;IIII)V                   ; push ebp
+    TimerDialogSetTitleColor       0x6f1f8ef0 (Htimerdialog;IIII)V                   ; push ebp
+  [科技升级] (4)
+    AddPlayerTechResearched        0x6f1da190 (Hplayer;II)V                          ; push ebp
+    GetPlayerTechCount             0x6f1e4190 (Hplayer;IB)I                          ; push ebp
+    SetPlayerTechResearched        0x6f1f6440 (Hplayer;II)V                          ; push ebp
+    UnitSetUpgradeProgress         0x6f1fb2d0 (Hunit;I)V                             ; push ebp
+  [地图标志/作弊/预载] (11)
+    Cheat                          0x6f1dafe0 (S)V                                   ; push ebp
+    Preload                        0x6f1f2020 (S)V                                   ; push ebp
+    PreloadEnd                     0x6f1f2050 (R)V                                   ; push ebp
+    PreloadEndEx                   0x6f1f20a0 ()V                                    ; call 0x6f2141c0
+    PreloadGenClear                0x6f1f20f0 ()V                                    ; call 0x6f2141c0
+    PreloadGenEnd                  0x6f1f2110 (S)V                                   ; push ebp
+    PreloadGenStart                0x6f1f2140 ()V                                    ; push esi
+    PreloadRefresh                 0x6f1f2160 ()V                                    ; push 4
+    PreloadStart                   0x6f1f2170 ()V                                    ; push esi
+    SetCineFilterTexMapFlags       0x6f1f47b0 (Htexmapflags;)V                       ; push ebp
+    SetMapFlag                     0x6f1f5ec0 (Hmapflag;B)V                          ; push ebp
+  [对局流程/存读档] (19)
+    CopySaveGame                   0x6f1db9f0 (SS)B                                  ; push ebp
+    DisableRestartMission          0x6f1dfc30 (B)V                                   ; push ebp
+    DoNotSaveReplay                0x6f1dfee0 ()V                                    ; jmp 0x6f30d720
+    EndGame                        0x6f1e0100 (B)V                                   ; push ebp
+    GetGameDifficulty              0x6f1e2760 ()Hgamedifficulty;                     ; mov eax, dword ptr [0x6fbe4238]
+    GetGamePlacement               0x6f1e2770 ()Hplacement;                          ; mov eax, dword ptr [0x6fbe4238]
+    GetSaveBasicFilename           0x6f1e4920 ()S                                    ; push ebp
+    IsGameTypeSupported            0x6f1e7aa0 (Hgametype;)B                          ; push ebp
+    LoadGame                       0x6f1f0630 (SB)V                                  ; push ebp
+    PauseGame                      0x6f1f1ad0 (B)V                                   ; push ebp
+    ReloadGame                     0x6f1f2c20 ()V                                    ; call 0x6f30e910
+    RemoveSaveDirectory            0x6f1f2e10 (S)B                                   ; push ebp
+    RenameSaveDirectory            0x6f1f3010 (SS)B                                  ; push ebp
+    RestartGame                    0x6f1f31e0 (B)V                                   ; push ebp
+    SaveGame                       0x6f1f36d0 (S)V                                   ; push ebp
+    SaveGameExists                 0x6f1f37c0 (S)B                                   ; push ebp
+    SetGameDifficulty              0x6f1f5680 (Hgamedifficulty;)V                    ; push ebp
+    SetGameSpeed                   0x6f1f56c0 (Hgamespeed;)V                         ; push ebp
+    SetGameTypeSupported           0x6f1f56e0 (Hgametype;B)V                         ; push ebp
+  [其他（基础类型/句柄/杂项）] (95)
+    Acos                           0x6f1d9b90 (R)R                                   ; push ebp
+    AddIndicator                   0x6f1d9e10 (Hwidget;IIII)V                        ; push ebp
+    AddResourceAmount              0x6f1da1f0 (Hunit;I)V                             ; push ebp
+    Asin                           0x6f1da810 (R)R                                   ; push ebp
+    Atan                           0x6f1da8d0 (R)R                                   ; push ebp
+    ChangeLevel                    0x6f1dafa0 (SB)V                                  ; push ebp
+    ChooseRandomCreep              0x6f1db0a0 (I)I                                   ; push ebp
+    ChooseRandomNPBuilding         0x6f1db100 ()I                                    ; call 0x6f76e610
+    CreateCorpse                   0x6f1ddab0 (Hplayer;IRRR)Hunit;                   ; push ebp
+    Deg2Rad                        0x6f1df360 (R)R                                   ; push ebp
+    DestroyFilter                  0x6f1df5d0 (Hfilterfunc;)V                        ; push ebp
+    DisplayCineFilter              0x6f1dfc90 (B)V                                   ; push ebp
+    EnableMinimapFilterButtons     0x6f1dff60 (BB)V                                  ; push ebp
+    EnableOcclusion                0x6f1dffa0 (B)V                                   ; push ebp
+    EnableUserControl              0x6f1e0030 (B)V                                   ; push ebp
+    EnableUserUI                   0x6f1e0060 (B)V                                   ; push ebp
+    EndCinematicScene              0x6f1e00e0 ()V                                    ; xor edx, edx
+    ExecuteFunc                    0x6f1e0650 (S)V                                   ; push ebp
+    ForceCinematicSubtitles        0x6f1e0cd0 (B)V                                   ; push ebp
+    ForceEnumAllies                0x6f1e0d10 (Hforce;Hplayer;Hboolexpr;)V           ; push ebp
+    ForceEnumEnemies               0x6f1e0d50 (Hforce;Hplayer;Hboolexpr;)V           ; push ebp
+    ForceUICancel                  0x6f1e0e80 ()V                                    ; push ebp
+    ForceUIKey                     0x6f1e0f00 (S)V                                   ; push ebp
+    GetAllyColorFilterState        0x6f1e1680 ()I                                    ; push ebp
+    GetAttacker                    0x6f1e16b0 ()Hunit;                               ; call 0x6f1e5db0
+    GetClickedButton               0x6f1e1cd0 ()Hbutton;                             ; call 0x6f1e5d90
+    GetConstructedStructure        0x6f1e1d90 ()Hunit;                               ; call 0x6f1e5d90
+    GetCreatureDensity             0x6f1e1e60 ()Hmapdensity;                         ; mov eax, dword ptr [0x6fbe4238]
+    GetCreepCampFilterState        0x6f1e1e70 ()B                                    ; push ebp
+    GetDefaultDifficulty           0x6f1e1f10 ()Hgamedifficulty;                     ; call 0x6f214220
+    GetFoodMade                    0x6f1e2560 (I)I                                   ; push ebp
+    GetFoodUsed                    0x6f1e2570 (I)I                                   ; push ebp
+    GetObjectName                  0x6f1e34a0 (I)S                                   ; push ebp
+    GetRescuer                     0x6f1e4630 ()Hunit;                               ; call 0x6f1e5db0
+    GetResearched                  0x6f1e46b0 ()I                                    ; call 0x6f1e5d90
+    GetResourceDensity             0x6f1e4800 ()Hmapdensity;                         ; mov eax, dword ptr [0x6fbe4238]
+    GetStartLocPrio                0x6f1e55a0 (II)Hstartlocprio;                     ; push ebp
+    GetStartLocPrioSlot            0x6f1e55d0 (II)I                                  ; push ebp
+    GetTeams                       0x6f1e5910 ()I                                    ; mov eax, dword ptr [0x6fbe4238]
+    GetWorldBounds                 0x6f1e6810 ()Hrect;                               ; push ebp
+    I2R                            0x6f1e7230 (I)R                                   ; push ebp
+    I2S                            0x6f1e7250 (I)S                                   ; push ebp
+    IsCineFilterDisplayed          0x6f1e7820 ()B                                    ; xor edx, edx
+    IsPointBlighted                0x6f1e8250 (RR)B                                  ; push ebp
+    IsSuspendedXP                  0x6f1e83e0 (Hunit;)B                              ; push ebp
+    PingMinimap                    0x6f1f1bd0 (RRR)V                                 ; push ebp
+    PingMinimapEx                  0x6f1f1c30 (RRRIIIB)V                             ; push ebp
+    PlayCinematic                  0x6f1f1d90 (S)V                                   ; push ebp
+    PlayModelCinematic             0x6f1f1db0 (S)V                                   ; push ebp
+    Pow                            0x6f1f1f70 (RR)R                                  ; push ebp
+    R2I                            0x6f1f2710 (R)I                                   ; push ebp
+    R2S                            0x6f1f2720 (R)S                                   ; push ebp
+    R2SW                           0x6f1f2760 (RII)S                                 ; push ebp
+    Rad2Deg                        0x6f1f27f0 (R)R                                   ; push ebp
+    RemoveAllGuardPositions        0x6f1f2c80 (Hplayer;)V                            ; push ebp
+    RemoveGuardPosition            0x6f1f2ce0 (Hunit;)V                              ; push ebp
+    S2I                            0x6f1f33c0 (S)I                                   ; push ebp
+    S2R                            0x6f1f33f0 (S)R                                   ; push ebp
+    SetAllyColorFilterState        0x6f1f3e80 (I)V                                   ; push ebp
+    SetAltMinimapIcon              0x6f1f3eb0 (S)V                                   ; push ebp
+    SetBlight                      0x6f1f3f20 (Hplayer;RRRB)V                        ; push ebp
+    SetBlightPoint                 0x6f1f3fe0 (Hplayer;RRB)V                         ; push ebp
+    SetCampaignAvailable           0x6f1f4350 (IB)V                                  ; push ebp
+    SetCampaignMenuRace            0x6f1f4380 (Hrace;)V                              ; push ebp
+    SetCampaignMenuRaceEx          0x6f1f43b0 (I)V                                   ; push ebp
+    SetCineFilterBlendMode         0x6f1f43d0 (Hblendmode;)V                         ; push ebp
+    SetCineFilterDuration          0x6f1f4470 (R)V                                   ; push ebp
+    SetCineFilterEndColor          0x6f1f4490 (IIII)V                                ; push ebp
+    SetCineFilterEndUV             0x6f1f4590 (RRRR)V                                ; push ebp
+    SetCineFilterStartColor        0x6f1f4620 (IIII)V                                ; push ebp
+    SetCineFilterStartUV           0x6f1f4720 (RRRR)V                                ; push ebp
+    SetCinematicScene              0x6f1f4860 (IHplayercolor;SSRR)V                  ; push ebp
+    SetCreatureDensity             0x6f1f48c0 (Hmapdensity;)V                        ; push ebp
+    SetCreepCampFilterState        0x6f1f48e0 (B)V                                   ; push ebp
+    SetDefaultDifficulty           0x6f1f4980 (Hgamedifficulty;)V                    ; push ebp
+    SetEdCinematicAvailable        0x6f1f4ce0 (IB)V                                  ; push ebp
+    SetIntroShotModel              0x6f1f5b00 (S)V                                   ; push ebp
+    SetMissionAvailable            0x6f1f5f50 (IIB)V                                 ; push ebp
+    SetOpCinematicAvailable        0x6f1f5fd0 (IB)V                                  ; push ebp
+    SetRandomSeed                  0x6f1f64b0 (I)V                                   ; push ebp
+    SetResourceDensity             0x6f1f6630 (Hmapdensity;)V                        ; push ebp
+    SetTutorialCleared             0x6f1f70d0 (B)V                                   ; push ebp
+    ShowInterface                  0x6f1f7e20 (BR)V                                  ; push ebp
+    StringCase                     0x6f1f83e0 (SB)S                                  ; push ebp
+    StringHash                     0x6f1f8470 (S)I                                   ; push ebp
+    StringLength                   0x6f1f8490 (S)I                                   ; push ebp
+    SubString                      0x6f1f8770 (SII)S                                 ; push ebp
+    Tan                            0x6f1f8ac0 (R)R                                   ; push ebp
+    VersionCompatible              0x6f1fb6c0 (Hversion;)B                           ; push ebp
+    VersionSupported               0x6f1fb6e0 (Hversion;)B                           ; push ebp
+    WaygateActivate                0x6f1fb750 (Hunit;B)V                             ; push ebp
+    WaygateGetDestinationX         0x6f1fb790 (Hunit;)R                              ; push ebp
+    WaygateGetDestinationY         0x6f1fb7e0 (Hunit;)R                              ; push ebp
+    WaygateIsActive                0x6f1fb830 (Hunit;)B                              ; push ebp
+    WaygateSetDestination          0x6f1fb870 (Hunit;RR)V                            ; push ebp
+
+## §2 Q2 选择 / 对话文本 / 电影滤镜 / 过场 UI 静态锚点
+  [PASS] SelectUnit -> add 0x6f26ff80 & remove 0x6f274c60
+  [PASS] CSelectionWar3::Add hard cap 0xc (12)
+  [PASS] IsUnitSelected -> synced 0x6f272c20 + local 0x6f272c50
+  [PASS] SyncSelections -> JASS thread yield 0x6f7e3b90
+  [PASS] GetPlayerSelectable reads [player+0x25c]>>6&1
+  [PASS] EnableDragSelect -> 0x6f34eb00 writes [CGameUI+0x290/+0x294]
+  [PASS] EnablePreSelect -> 0x6f34eb30 writes [CGameUI+0x298/+0x29c]
+  [PASS] EnableSelect -> 0x6f34eb70 writes [CGameUI+0x2a0/+0x2a4]
+  [PASS] DialogSetAsync writes [dialog+0x34]=1
+  [PASS] DisplayTextToPlayer constants 0.1f(0x6f96fc34=0x3dcccccd) + 3.0f(0x6f95fe7c=0x40400000)
+  [PASS] GetClickedDialog gates events 0x8025a/0x8025c
+  [PASS] GetClickedButton gates events 0x8025a/0x8025c
+  [PASS] SetCineFilterBlendMode 5-case jumptable(1..5) + default(0) @ 0x6f1f4450: ['0x6f1f43ff', '0x6f1f440d', '0x6f1f441b', '0x6f1f4429', '0x6f1f4437']
+  [PASS] SetCineFilterTexMapFlags -> 0x6f3b3b70 writes [CCineFilter+0x3c]
+  [PASS] ShowInterface -> 0x6f356480 updates [CGameUI+0x180] state 1..4
+  [PASS] EnableUserControl -> 0x6f34ebd0
+  [PASS] EnableUserUI writes [CGameUI+0x1b0]
+  [PASS] ForceCinematicSubtitles writes [CGameUI+0x28c]
+
+## §3 Q3 荒地 / 传送门 / 小地图 / 世界辅助交互静态锚点
+  [PASS] Blight grid init 0x6fbede70=128.0f(0x80) & 0x6fbede74=64.0f(0x40)
+  [PASS] IsPointBlighted queries pathing bit 0x20
+  [PASS] SetBlightPoint -> 0x6f472320
+  [PASS] Waygate abil-id getter 0x6f3f8340 returns 'Awrp' (0x41777270)
+  [PASS] WaygateActivate looks up 'Awrp' via 0x6f3f8340 + 0x6f46f440
+  [PASS] WaygateGetDestinationX looks up 'Awrp' via 0x6f3f8340 + 0x6f46f440
+  [PASS] WaygateGetDestinationY looks up 'Awrp' via 0x6f3f8340 + 0x6f46f440
+  [PASS] WaygateIsActive looks up 'Awrp' via 0x6f3f8340 + 0x6f46f440
+  [PASS] WaygateSetDestination looks up 'Awrp' via 0x6f3f8340 + 0x6f46f440
+  [PASS] Waygate cell-center constant 0x6fb593ec == 0.5f
+  [PASS] CMinimap::AddPing uses 16-slot ring buffer [+0x5d8/+0x5e0]
+  [PASS] PingMinimapEx -> [CGameUI+0x3c0]->0x6f393280
+  [PASS] Minimap filter prefs: AllyColor=0x38, CreepCamp=0x39
+  [PASS] AddResourceAmount -> 0x6f66e8f0 + 0x6f64c1a0
+  [PASS] IsSuspendedXP illusion check +0x5c&0x40000000 -> returns 1
+  [PASS] GetObjectName -> 0x6f326ba0('name'), fallback == 'Default string'
+
+## §4 Q4 数学 / 字符串 / 转换 / ExecuteFunc + Storm.dll 静态锚点
+  [PASS] Deg2Rad constant 0x6fb5943c == 0x3c8efa35 (pi/180)
+  [PASS] Rad2Deg constant 0x6fb59460 == 0x42652ee1 (180/pi)
+  [PASS] R2SW format string @ 0x6f956200 == '%*d.%0*d'
+  [PASS] R2SW overflow writes inline 'inf\0' (0x666e69)
+  [PASS] I2S format string @ 0x6f952fb0 == '%d'
+  [PASS] ExecuteFunc -> 0x6f1dd430('+tex') + 0x6f27a3f0('+tac')
+  [PASS] Storm.dll!#590 @ 0x1503aad0: upper + '/'->'\' + 1023 clamp + Jenkins lookup2 (0x9e3779b9)
+  [PASS] Storm.dll!#510(0x1503b890)->MSVCR120!_strupr, #579(0x1503ac40)->MSVCR120!_strlwr, #506(0x1503ab50)
+
+## §5 Q5 科技 / 对局流程 / 存读档 / 战役解锁 / 地图标志 / 作弊 / 预载静态锚点
+  [PASS] SetPlayerTechResearched tail-calls AddPlayerTechResearched (monotonic)
+  [PASS] GetPlayerTechCount flags = (specificonly ? 0 : 8) | 0x10 (0x10 vs 0x18)
+  [PASS] UnitSetUpgradeProgress clamps 0..100(0x64) -> 0x6f471b90('AUnP' 0x41556e50)
+  [PASS] VersionCompatible 2x2 matrix @ 0x6fb592b8 == [1, 0, 1, 1]
+  [PASS] VersionSupported -> 0x6f029ba0 reads [ver*4+0x6fbb80e0]
+  [PASS] CopySaveGame gates events 0x80303/0x80300 and cap [CGameState+0x3e8]<16
+  [PASS] GetSaveBasicFilename gates event 0x80303
+  [PASS] SetGameSpeed checks MAP_LOCK_SPEED (0x4000)
+  [PASS] SetCampaignMenuRace gates RoC-only [0x6fb592f0]==0 and swaps ORC(2)<->UNDEAD(3)
+  [PASS] Campaign prefs keys: 'TutorialCleared'(0x6f96fd4c) & 'Difficulty'(0x6f96fd40)
+  [PASS] PreloadStart timeout == 0x3a98 (15000ms)
+  [PASS] PreloadGenEnd header @ 0x6f970ccc == 'function PreloadFiles takes nothing returns nothing\n'
+  [PASS] SetMapFlag mutates [[CGameState+0x30]+0x38] bitmask
+
+SUMMARY: passed=69 failed=0 total=69

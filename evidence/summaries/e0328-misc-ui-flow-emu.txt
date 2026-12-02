@@ -1,0 +1,107 @@
+# E-0328 uc_emu32 真字节执行对拍摘要（M1-EV：数学/字符串/StringHash/SubString/R2SW/S2R/Waygate/滤镜/选择/科技/流程）
+Game.dll  sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+
+## §1 Storm.dll!#590 (StringHash) 真字节对拍
+  [PASS] SH-01    Storm#590('') -> 0xbd49d10d (i32=-1119235827) exp=0xbd49d10d
+  [PASS] SH-02    Storm#590('a') -> 0xa1614b4d (i32=-1587459251) exp=0xa1614b4d
+  [PASS] SH-03    Storm#590('A') -> 0xa1614b4d (i32=-1587459251) exp=0xa1614b4d
+  [PASS] SH-04    Storm#590('a/b/c') -> 0xb8f6e3d7 (i32=-1191779369) exp=0xb8f6e3d7
+  [PASS] SH-05    Storm#590('A\\B\\C') -> 0xb8f6e3d7 (i32=-1191779369) exp=0xb8f6e3d7
+  [PASS] SH-06    Storm#590('hello world') -> 0xa2cb5052 (i32=-1563733934) exp=0xa2cb5052
+  [PASS] SH-07    Storm#590('abcdefghijkl') -> 0xea9c4f7a (i32=-358854790) exp=0xea9c4f7a
+  [PASS] SH-08    Storm#590('abcdefghijklm') -> 0xc9a8ad4d (i32=-911692467) exp=0xc9a8ad4d
+  [PASS] SH-09    Storm#590('len=54') -> 0xba0cc74e (i32=-1173567666) exp=0xba0cc74e
+  [PASS] SH-10    Storm#590('Ã©_utf8') -> 0x190d41c9 (i32=420299209) exp=0x190d41c9
+  [PASS] SH-11    Storm#590('len=1023') -> 0xa1665f91 (i32=-1587126383) exp=0xa1665f91
+  [PASS] SH-12    Storm#590('len=1050') -> 0xa1665f91 (i32=-1587126383) exp=0xa1665f91
+  [PASS] SH-EQ1   case-fold 'a'=='A': 0xa1614b4d
+  [PASS] SH-EQ2   slash-fold 'a/b/c'=='A\\B\\C': 0xb8f6e3d7
+  [PASS] SH-EQ3   1023-byte clamp 'x'*1023=='x'*1050: 0xa1665f91
+
+## §2 Game.dll 真字节执行向量（数学/字符串/选择/滤镜/Waygate/科技/流程）
+  [PASS] M-DEG1   Deg2Rad(0.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-DEG2   Deg2Rad(90.0) -> 1.570796 (0x3fc90fda, exp=1.570796)
+  [PASS] M-DEG3   Deg2Rad(180.0) -> 3.141593 (0x40490fda, exp=3.141593)
+  [PASS] M-DEG4   Deg2Rad(-45.0) -> -0.785398 (0xbf490fda, exp=-0.785398)
+  [PASS] M-RAD1   Rad2Deg(0.00000) -> 0.00000 (0x00000000, exp=0.00000)
+  [PASS] M-RAD2   Rad2Deg(3.14159) -> 180.00000 (0x43340000, exp=180.00000)
+  [PASS] M-RAD3   Rad2Deg(-1.57080) -> -90.00000 (0xc2b40000, exp=-90.00000)
+  [PASS] M-ACOS1  Acos(-1.0) -> 3.141593 (0x40490fdb, exp=3.141593)
+  [PASS] M-ACOS2  Acos(0.0) -> 1.570796 (0x3fc90fda, exp=1.570796)
+  [PASS] M-ACOS3  Acos(0.5) -> 1.047197 (0x3f860a91, exp=1.047198)
+  [PASS] M-ACOS4  Acos(1.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-ACOS5  Acos(1.5) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-ASIN1  Asin(-1.0) -> -1.570796 (0xbfc90fdb, exp=-1.570796)
+  [PASS] M-ASIN2  Asin(0.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-ASIN3  Asin(0.5) -> 0.523599 (0x3f060a91, exp=0.523599)
+  [PASS] M-ASIN4  Asin(1.0) -> 1.570796 (0x3fc90fdb, exp=1.570796)
+  [PASS] M-ASIN5  Asin(-2.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-ATAN1  Atan(0.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-ATAN2  Atan(1.0) -> 0.785398 (0x3f490fdc, exp=0.785398)
+  [PASS] M-ATAN3  Atan(-1.0) -> -0.785398 (0xbf490fdc, exp=-0.785398)
+  [PASS] M-TAN1   Tan(0.00000) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-TAN2   Tan(0.78540) -> 1.000000 (0x3f800000, exp=1.000000)
+  [PASS] M-POW1   Pow(2.0,10.0) -> 1024.000000 (0x44800000, exp=1024.000000)
+  [PASS] M-POW2   Pow(2.0,0.0) -> 1.000000 (0x3f800000, exp=1.000000)
+  [PASS] M-POW3   Pow(0.0,-1.0) -> 0.000000 (0x00000000, exp=0.000000)
+  [PASS] M-POW4   Pow(9.0,0.5) -> 2.999999 (0x403ffffc, exp=3.000000)
+  [PASS] M-POW5   Pow(-2.0,3.0) -> -8.000000 (0xc1000000, exp=-8.000000)
+  [PASS] M-I2R1   I2R(0) -> 0.0 (0x00000000)
+  [PASS] M-I2R2   I2R(-123456) -> -123456.0 (0xc7f12000)
+  [PASS] M-R2I1   R2I(3.9) -> 3 (0x00000003)
+  [PASS] M-R2I2   R2I(-3.9) -> -3 (0xfffffffd)
+  [PASS] M-R2I3   R2I(1e+20) -> 2147483647 (0x7fffffff)
+  [PASS] M-R2I4   R2I(-1e+20) -> -2147483648 (0x80000000)
+  [PASS] R2SW-1   R2SW(1.5, w=0, p=3) -> '1.500' (exp='1.500')
+  [PASS] R2SW-2   R2SW(-0.25, w=0, p=3) -> '-0.250' (exp='-0.250')
+  [PASS] R2SW-3   R2SW(1.234567, w=0, p=-1) -> '1.234567' (exp='1.234567')
+  [PASS] R2SW-4   R2SW(2.5, w=0, p=-1) -> '2.5' (exp='2.5')
+  [PASS] R2SW-5   R2SW(3.0, w=0, p=-1) -> '3.0' (exp='3.0')
+  [PASS] R2SW-6   R2SW(1.9999, w=0, p=2) -> '2.00' (exp='2.00')
+  [PASS] R2SW-7   R2SW(1.5, w=6, p=2) -> '   1.50' (exp='   1.50')
+  [PASS] R2SW-8   R2SW(raw=0x7f800000, w=0, p=3) -> 'inf' (exp='inf')
+  [PASS] R2SW-9   R2SW(raw=0xff800000, w=0, p=3) -> '-inf' (exp='-inf')
+  [PASS] R2SW-10  R2SW(raw=0x7f7fffff, w=0, p=3) -> 'inf' (exp='inf')
+  [PASS] R2SW-11  R2SW(raw=0x4f000000, w=0, p=3) -> '2147483840.000' (exp='2147483840.000')
+  [PASS] S2R-1    S2R('123.456') -> 123.456001 (exp=123.456)
+  [PASS] S2R-2    S2R('-0.125') -> -0.125000 (exp=-0.125)
+  [PASS] S2R-3    S2R(' 12.3') -> 0.000000 (exp=0.0)
+  [PASS] S2R-4    S2R('12.5;99') -> 12.500001 (exp=12.5)
+  [PASS] S2R-5    S2R('1234567899') -> 1234567808.000000 (exp=1234567808.0)
+  [PASS] S2R-6    S2R('abc') -> 0.000000 (exp=0.0)
+  [PASS] SUB-1    SubString('abcdef',1,4) -> 'bcd' (exp='bcd', src_intact=True)
+  [PASS] SUB-2    SubString('abcdef',0,6) -> 'abcdef' (exp='abcdef', src_intact=True)
+  [PASS] SUB-3    SubString('abcdef',3,99) -> 'def' (exp='def', src_intact=True)
+  [PASS] SUB-4    SubString('abcdef',4,2) -> 'ef' (exp='ef', src_intact=True)
+  [PASS] SUB-5    SubString('abcdef',3,3) -> '' (exp='', src_intact=True)
+  [PASS] SUB-6    SubString('abcdef',10,12) -> '' (exp='', src_intact=True)
+  [PASS] SUB-7    SubString('abcdef',0,65538) -> 'ab' (exp='ab', src_intact=True)
+  [PASS] RNG-1    Seed(0) -> state=(0x00000000,0x00000000) step0=0x16be8aa9
+  [PASS] RNG-2    Seed(12345) -> state=(0x00003039,0x7cc4385c) step0=0xa04d0406
+  [PASS] RNG-3    Seed(2147483647) -> state=(0x7fffffff,0x5050d8e8) step0=0x7736e4c0
+  [PASS] SEL-1    EnableDragSelect -> (1,0)=(1,0), (0,1)=(0,1)
+  [PASS] SEL-2    EnablePreSelect(1,0) -> (1,0), pre_clear=1
+  [PASS] SEL-3    EnableSelect(1,1) -> [+0x2a0,+0x2a4]=(1,1)
+  [PASS] SEL-4    GetPlayerSelectable -> bit6=1:1, bit6=0:0, null:0
+  [PASS] DLG-1    DialogSetAsync -> [dialog+0x34]=1
+  [PASS] CF-1     SetCineFilterBlendMode(0..5,6,99) -> forwarded=[0, 1, 2, 3, 4, 5]
+  [PASS] CF-2     SetCineFilterTexMapFlags(0..4) -> ['0x1', '0x5', '0x1', '0x5', '0xdead']
+  [PASS] CF-3     CineFilter dur=4.5, IsDisplayed=(0->0,1->1)
+  [PASS] CF-4     EnableUserUI=1, ForceSubtitles=1
+  [PASS] WG-1     Waygate bit0: set(1)->1, set(0)->0 (stride=12 @ +0x24)
+  [PASS] WG-XY1   WaygateDest(10.9,20.1) -> (10.50,20.50) (exp=(10.5,20.5))
+  [PASS] WG-XY2   WaygateDest(0.0,0.0) -> (0.50,0.50) (exp=(0.5,0.5))
+  [PASS] WG-XY3   WaygateDest(5.5,7.99) -> (5.50,7.50) (exp=(5.5,7.5))
+  [PASS] XP-1     IsSuspendedXP: null->1, hfoo->1, Hpal(ill)->1, Hpal->0
+  [PASS] TECH-1   UnitSetUpgradeProgress(-5,0,42,100,150) -> clamped=[100, 0, 42, 100, 100]
+  [PASS] TECH-2   GetPlayerTechCount flags -> spec=0x10, all=0x18
+  [PASS] VER-C00  VersionCompatible(cur=0, ver=0) -> 1 (exp=1)
+  [PASS] VER-C01  VersionCompatible(cur=0, ver=1) -> 0 (exp=0)
+  [PASS] VER-C10  VersionCompatible(cur=1, ver=0) -> 1 (exp=1)
+  [PASS] VER-C11  VersionCompatible(cur=1, ver=1) -> 1 (exp=1)
+  [PASS] VER-S1   VersionSupported(0,1) -> (1,1)
+  [PASS] MAPF-1   SetMapFlag(0x4000): set->0x4000, clr->0x0
+  [PASS] CAMP-1   SetCampaignMenuRace: RoC(1,2,3,4)->[1, 3, 2, 4], TFT(2)->[]
+
+SUMMARY: passed=98 failed=0 total=98
