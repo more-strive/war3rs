@@ -1625,3 +1625,24 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**（聚焦口径，全量未跑）：6 套件合计 **53 passed / 0 failed**（`battle_camera_fog_e0323` 6/0、`native_coverage_audit_e0211` 10/0、`jass_tick_exec_e0211_e0231` 18/0、`battle_unit_attrs_e0318` 6/0、`battle_cache_hashtable_e0319` 8/0、`evidence_index_format` 5/0）；`cargo check --workspace --all-targets` EXIT=0（本窗新代码零 warning）；`rustfmt --edition 2021 --check` EXIT=0。
 - **下一步**：C1–C5 首批契约全落；E-0323 未决①..④（负时长补间帧步进、`.mdx` 过场相机轨迹、战役按钮落盘键格式、噪声/旋转逐帧积分）留后续渲染/战役/时间轴窗；对局线 §3.3 摘要行余 E-0324 / E-0327 / E-0328（305 非 AI）及 R65 增补（S7–S9/I7–I9/H7/K-1）待后续消费窗逐批落码。
 
+## R67（2026-12-03 A1-EV 纯取证窗：E-0257 增补七攻击域沿留①..⑥＋E-0258 增补一 UD 侍僧采集链与未决①–⑦——两档增补、零新 E-ID、零码零 job）
+
+- 窗口：battle 台账 **R67**（A1-EV 纯取证窗，原拟 R66，因 C2-W `58905b1c` 占 R66 顺延至 **R67**；零 `crates/` 行为码修改、零 REA job〔全程零桥 Capstone 静态反汇编＋`evidence/parsers/uc_emu32.py` 真字节执行台〕、零新 E-ID、零 War3.exe 启动/attach；并行避让 `crates/`、`e0213/e0323/e0329/e0235/e0300/e0326` 及菜单/世界渲染台账）。开工基 `HEAD=ed025d1b`（提交同步 `0bb441c2`）；任务记录=`.zcode/plans/battle-attack-gather-ev-20261203.md`；写回档=`docs/evidence/e0257.md`（增补七）、`docs/evidence/e0258.md`（增补一）；目标 `War3.exe` `487622df…e5e0f2`、`Game.dll` `e04d1716…0c3a`。
+- **取证覆盖（Q1–Q2，两档增补；零新 E-ID）**：
+  - **Q1 E-0257 增补七（闭合增补六沿留①..⑥＋四处勘正；`uc_emu32` 36 组真字节对拍）**：
+    - `FUN_6f17a710`（`HASHKEY_4CC::Hash`，16 项 LUT @ `0x6f964420`，6 组逐位对拍）与两缓存表基 RTTI 身份（`0x6fbe6114`=`UnitUIDef` 128 槽、`0x6fbe613c`=`AbilityUIDef` 32 槽）；两查表核 `0x6f327020`/`0x6f322c30` 均裸 `RET 0` 且 **`EDX` 未用**（勘正一，6 组对拍）。
+    - **`byte[unit+0x33]` 极性终裁（勘正二）**：`FUN_6f691240` (`0x6f691288..0x6f6912e3`) 实为 `'A'(0x41)..='Z'(0x5A) → 0x400000 TARGET_HERO`，其余（含 `0x40/0x5b/'h'/0/0xff`）`→ 0x800000 TARGET_NONHERO`（8 组边界实证，确认 R33 勘正候选、废止增补六摘要反向表述）。
+    - **`FUN_6f6bd110` 弹道发射编排体（260 指令，`RET 0x14`）与 `'+agl'` (`0x2b61676c`)**：经 `0x6f037350` 解句柄校验 `'+agl'` 托管标记并复制弱句柄（否则双写 `-1`），`(bits & 0xfdffffff) | 0x1000000` 强清死亡位、`CUnit` vs 非 `CUnit` `word[+0x48]` 分流、`vt+0x170 in {-2,-3}` 保留否则 `1`、`vt+0x40()` 触发（6 组真字节全过）。
+    - **四宿主 29 处上层调用全函数级 resolve + 勘正三**：`0x6f68abb0`（17 站）、`0x6f479620`（3 站）、`0x6f685560`（8 站）、`0x6f68acb0`（1 站 @ `0x6f654a3c`）；以 `0x6f654a25: int3` 证实 `0x6f654a10` 与 `0x6f654a30` 是两个独立函数。
+    - **`FUN_6f02a380` 键名 / `Execute` 八臂 / `0x6fbe4238` 勘正四**：TLS `0x0d` MiscData 键 `"Misc"`/`"MagicImmunesResistDamage"`·`"AllowMultiBounce"`·`"LowGoldAmount"`；`CAbilityAttack::Execute` 八臂跳表 `0x6f477a2c` 与 `0x6f47efd0`/`0x6f47f220`（4 组）；`[0x6fbe4238]=CGameState`（非 `OrderTypeReg`），`FUN_6f1c4fe0(+0x38)=ALLIANCE_PASSIVE(0)`、`FUN_6f1ccfd0(+0x78)=ALLIANCE_SHARED_SPELLS(4)`（6 组解耦对拍）。
+    - 落码契约 **A7-1..A7-3** 就绪。
+  - **Q2 E-0258 增补一（UD 侍僧闹鬼金矿全链＋四族差异＋未决①–⑦全闭；`uc_emu32` 46 组真字节对拍）**：
+    - 12 类采集/金矿 RTTI 与 vtable 谱系完整建档（含 `'Agmb'`=`CAbilityGoldMineBase` 矿基类勘正未决④）。
+    - **UD 侍僧 `'Aaha'` ＋闹鬼金矿 `'Abgm'` 5 槽链**：`CheckTarget 0x6f3df040`（`CastToLiveUnit 0x6f667a80` 验 `'+agl'`、`0x28/0x2a/0xb0/0xdd/0`）、`BlightMine::vt+0x2f4 0x6f4a0440`（`race==3` 不死族→`0x22`、同主→`0x2b`、无 `'Buns'`→`0xa1`、基类 `0x6f5ac4c0` 恒 0 不检静音）、`maxMiners=min(DataA,8)`（UD=5）、`SetRate 0x6f4cbe90`（`ratio<=1e-5` 停表，否则 `effective_interval=base/ratio`）、`OnGoldTick 0x6f4d22f0`（跳中立 `0xd/0xf`、直调 `0x6f23db10` 入账不返城、跨 `LowGoldAmount` 发 `0xdf`、耗尽发 `0xde` + `'Buns'/'Auns'` 反召唤自毁）、`OnUnsummon 0x6f49d090` 驱逐全槽、`OnMineDeath 0x6f4ab0b0`（残金 0 同步杀原矿，否则写回残金并恢复原矿）。
+    - **NE 小精灵 `'Awha'` ＋缠绕金矿 `'Aegm'`**：`0x6f528100` 校验 `race==4`（`0x21`）+ `'ewsp'`（`0x23`）+ 同主（`0x2b`）；采木 `0x6f592140` 周期直调 `0x6f23db50` 不伤树不返城。
+    - **未决②③⑤⑥⑦全闭**：`0x6f5ac320` `[+0xac]` 占有槽（`0xf=PLAYER_NEUTRAL_PASSIVE` 允许全员、否则互盟或 `0x2b`、建造中 `0x31`、静音 `0xdd`、转发 `'Agmb'`）；`FUN_6f675070(5)`→`'tskA'` `0xd0162` 参 5 与 `0x6f3edc40` 唯一写 `bit30(0x40000000)` 后摇锁；`Harvest::CheckTreeTarget 0x6f3e1ec0` 树 `TARGET_TREE(0x40)`/`vt+0x13c`/无木 `0x2e` 对接 `war3map.doo` `CDestructable`；`FUN_6f668e40` 查 `[0x6fbec48c]->[+0x1c0]` 四种族枚举（`1..4`, miss `0`）；SLK `DataC/Area/DataA/DataB` 装载 `+0x194/+0x198` 及 `UpgradeEffect` `0x6f698dd0`/`0x6f698f90 → vt+0x33c/338`（`0x6f3de1c0`/`0x6f3de190` 非零门控）；`GoldMine::TakeGold 0x6f5c8d80` 钳位 `min(req,rem)` 并在归零时 `vt+0x124(0.0f)` 爆矿。
+    - 落码契约 **H1..H4** 就绪。
+- **探针与验收**：`evidence/parsers/probe_e0257_e0258_attack_gather_static.py` → `evidence/summaries/e0257-e0258-attack-gather-static.txt`（**40/40 PASS**，双跑同 `sha256=ef9817c0…fd4b6`）；`evidence/parsers/probe_e0257_e0258_attack_gather_emu.py` → `evidence/summaries/e0257-e0258-attack-gather-emu.txt`（**83/83 PASS**＝ID 1＋Q1 36＋Q2 46，双跑同 `sha256=d9f6789b…cd8c`）；`evidence_index_format` 5/5 绿（本窗零 `crates/` 改动）。
+- **下一步**：增补契约 **A7-1..3**（攻击域哈希/发射编排/联盟位/MiscData/Execute 覆写）与 **H1..H4**（UD 侍僧 5 槽周期直入账、NE 小精灵/缠绕矿、普通金矿占位爆矿与升级容量非零门）就绪，交后续纯消费写码窗；仅余非阻塞 152 写站全表去噪（E-0257）与低矿告警音频/小地图表现接线（E-0258）。
+
+

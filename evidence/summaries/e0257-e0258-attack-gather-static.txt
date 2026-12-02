@@ -1,0 +1,65 @@
+# E-0257 Supplement 7 + E-0258 Supplement 1 Static Proof (A1-EV / battle R66)
+WAR3_EXE_SHA256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+GAME_DLL_SHA256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] ID_WAR3_SHA256 | 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] ID_GAME_SHA256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## SECTION A: Q1 — E-0257 Supplement 7 (Attack Domain Residuals 1..6)
+[PASS] A1_HASH_LUT_16 | 0x98aa3d0c,0xf67bca9e,0xc46ca84c,0x2ac9d845,...
+[PASS] A1_FUN_6F17A710_SEEDS_AND_LUT | len=31 insns
+[PASS] A2_UNIT_UI_DEF_RTTI | vt=0x6f9894ec rtti=.?AV?$TAllocatorHashTable@UUnitUIDef@@VHASHKEY_4CC@@$0IA@@@
+[PASS] A2_UNIT_UI_DEF_LOOKUP_BODY | fn=0x6f327020 tbl=0x6fbe6114 bkt=0x6fbe6130 msk=0x6fbe6138
+[PASS] A2_UNIT_UI_DEF_EDX_UNUSED | erratum to Supp 6 confirmed
+[PASS] A2_ABILITY_UI_DEF_RTTI | vt=0x6f989514 rtti=.?AV?$TAllocatorHashTable@UAbilityUIDef@@VHASHKEY_4CC@@$0CA@@@
+[PASS] A2_ABILITY_UI_DEF_LOOKUP_BODY | fn=0x6f322c30 tbl=0x6fbe613c bkt=0x6fbe6158 msk=0x6fbe6160
+[PASS] A2_ABILITY_UI_DEF_EDX_UNUSED | erratum to Supp 6 confirmed
+[PASS] A3_BYTE33_POLARITY_HERO_AZ | 'A'(0x41)..='Z'(0x5A)->0x400000 TARGET_HERO, else 0x800000 TARGET_NONHERO
+[PASS] A3_FUN_6F6BD110_BODY | end=0x6f6bd45f, insns=260, '+agl'=0x2b61676c
+[PASS] A3_HANDLE_RESOLVER_6F037350 | dual-table handle resolver with slot header==-2 & gen==[obj+0x18]
+[PASS] A4_SEPARATE_6F654A10_6F654A30 | byte@0x6f654a25=0xcc (int3 separator; corrects Supp 6 merge of 0x6f654a1c & 0x6f654a3c)
+  HOST 0x6f68abb0 (AttackGateHost_Query): 17 callers -> 0x6f4a180a(fn=0x6f4a17d0), 0x6f4f0b9d(fn=0x6f4f0b60), 0x6f5654f6(fn=0x6f5654a0), 0x6f5655ea(fn=0x6f5655b0), 0x6f56b3bd(fn=0x6f56b300), 0x6f58966d(fn=0x6f589650), 0x6f58d006(fn=0x6f58cfa0), 0x6f590add(fn=0x6f590a80), 0x6f590cbd(fn=0x6f590c60), 0x6f60785b(fn=0x6f607830), 0x6f6352d9(fn=0x6f6352d0), 0x6f654a1c(fn=0x6f654a10), 0x6f66eae9(fn=0x6f66eae0), 0x6f6b02f8(fn=0x6f6b0170), 0x6f6b04c0(fn=0x6f6b0320), 0x6f6b05df(fn=0x6f6b04e0), 0x6f6b0a7a(fn=0x6f6b0930)
+  HOST 0x6f479620 (AttackGateHost_Select2): 3 callers -> 0x6f4793e9(fn=0x6f4793d0), 0x6f47ae4e(fn=0x6f47ae40), 0x6f48194b(fn=0x6f481940)
+  HOST 0x6f685560 (AttackGateHost_Snapshot): 8 callers -> 0x6f37719f(fn=0x6f377120), 0x6f3a5f8e(fn=0x6f3a5e40), 0x6f3a6481(fn=0x6f3a62a0), 0x6f3c3157(fn=0x6f3c3080), 0x6f3c32a3(fn=0x6f3c3210), 0x6f3c37e3(fn=0x6f3c36b0), 0x6f414d0e(fn=0x6f414cb0), 0x6f414f4e(fn=0x6f414ef0)
+  HOST 0x6f68acb0 (AttackGateHost_ThinWrapper): 1 callers -> 0x6f654a3c(fn=0x6f654a30)
+[PASS] A4_FOUR_HOSTS_29_CALLERS | total_callers=29
+[PASS] A5_MISC_KEYS | section='Misc' keys=('MagicImmunesResistDamage','AllowMultiBounce','LowGoldAmount')
+[PASS] A5_FUN_6F02A380_TLS0D_MAP_OVERRIDE | TLS slot 0x0d MiscData + map override 0x6f021fb0 / 0x6f022250 / 0x6f022080
+[PASS] A5_EXECUTE_8_ARM_SWITCH | arm1=0x6f4771a1,arm2=0x6f4772e0,arm3=0x6f477748,arm4=0x6f47719a,arm5=0x6f4773c9,arm6=0x6f4774c9,arm7=0x6f47762f,arm8=0x6f477883
+[PASS] A5_EXECUTE_HELPERS_EFD0_F220 | efd0=27 insns (6 fields+0x6f0528b0), f220=59 insns (6 splash fields)
+[PASS] A5_CGAMESTATE_ALLIANCE_BITS | 0x6fbe4238=CGameState; +0x38=ALLIANCE_PASSIVE(0), +0x78=ALLIANCE_SHARED_SPELLS(4)
+
+## SECTION B: Q2 — E-0258 Supplement 1 (UD Acolyte + Unresolved 1..7)
+  RTTI 0x6f9c2ed0 -> .?AVCAbilityGoldMineBase@@
+  RTTI 0x6fa32090 -> .?AVCAbilityGoldMine@@
+  RTTI 0x6f9c3250 -> .?AVCAbilityPossessedGoldMine@@
+  RTTI 0x6f9c3564 -> .?AVCAbilityBlightedGoldMine@@
+  RTTI 0x6f9c31dc -> .?AVAcolyteRingSlot@@
+  RTTI 0x6f9f7b8c -> .?AVCAbilityEntangledGoldMine@@
+  RTTI 0x6f9965d0 -> .?AVCAbilityAcolyteHarvest@@
+  RTTI 0x6fa12fdc -> .?AVCAbilityWispHarvest@@
+  RTTI 0x6f99d580 -> .?AVCAbilityHarvestBase@@
+  RTTI 0x6f99d8d8 -> .?AVCAbilityHarvestReturn@@
+  RTTI 0x6f99dc30 -> .?AVCAbilityHarvestLumber@@
+  RTTI 0x6f99df88 -> .?AVCAbilityHarvest@@
+[PASS] B1_12_HARVEST_GOLDMINE_RTTI | count=12
+[PASS] B2_AAHA_CHECK_TARGET_6F3DF040 | checks 'Agmb'->vt+0x2f4, 'Abgm' (0x28), already harvesting (0xb0), IsFull (0x2a)
+[PASS] B2_AAHA_ON_ENTER_MINE_6F41AA50 | AddAcolyte(0x6f49c1d0) + sets +0x20|=0x80 & unit+0x280|=0x80 + timer 0xd01c1
+[PASS] B2_ABGM_CAN_HARVEST_6F4A0440 | race==3(Undead, else 0x22), same owner(else 0x2b), no 'Buns' Unsummon buff(else 0xa1)
+[PASS] B2_ABGM_5SLOT_RING_CLAMP8 | maxMiners=min(DataA,8) at +0xe0 (5 for UD), AcolyteRingSlot array at +0xd8, count at +0xe4
+[PASS] B2_ABGM_ISFULL_6F4CC0E0 | [+0xe4] >= [+0xe0]
+[PASS] B2_POSSESSED_SETRATE_6F4CBE90 | <=1e-5 stops timer(0x6f4a4380), else baseInterval/ratio -> 0xd01c5 -> ArmTimer(0x6f4cbf00)
+[PASS] B2_POSSESSED_GOLD_TICK_6F4D22F0 | skips Neutral 0xd/0xf, deducts [+0x90], direct credit 0x6f23db10 (no town-hall return), 0xdf/0xde + vt+0x2fc collapse
+[PASS] B2_POSSESSED_MINE_DEATH_6F4AB0B0 | if [+0x6c]==0 kills underlying 'Agld' via vt+0x124(0.0f); else restores remaining gold & unhides 'Agld'
+[PASS] B2_ABGM_UNSUMMON_EJECT_6F49D090 | on 'Buns' buff iterates +0xe0 slots at +0xd8 and ejects all slotted acolytes via 0x6f662cc0
+[PASS] B2_ABGM_COLLAPSE_UNSUMMON_6F5926E0 | depletion collapse applies 'Buns'(0x42756e73)/'Auns'(0x41756e73)
+[PASS] B3_AEGM_CAN_HARVEST_6F528100 | race==4(NightElf, else 0x21), type=='ewsp'(Wisp, else 0x23), same owner(else 0x2b)
+[PASS] B3_AWHA_LUMBER_TICK_6F592140 | direct lumber credit 0x6f23db50([+0x1a4]) + floating text + rearm 0xd01c1 (no tree damage/return)
+[PASS] B4_UNRES2_4_AGLD_6F5AC320 | [+0xac]=owner slot (0xf=NEUTRAL_PASSIVE allows all; else mutual ally 0x6f1cce70 or 0x2b); under-const->0x31; 'Agmb'=base
+[PASS] B4_UNRES3_TASK5_AND_BIT30 | FUN_6f675070(5)->'tskA'(0x74736b41) event 0xd0162 arg 5; bit30(0x40000000) set only at 0x6f3edd14(backswing lock+0xd01bd)
+[PASS] B4_UNRES5_TREE_CHECK_6F3E1EC0 | CDestructable 0x6f1d3600, vt+0x114 bit 0x40(TARGET_TREE), vt+0x13c alive, 0x6f654a10 filter, [+0x20]&0x40->0x2e
+[PASS] B4_UNRES6_UNIT_RACE_6F668E40 | unit balance table [0x6fbec48c]->[rec+0x1c0] race (1=Human,2=Orc,3=Undead,4=NightElf)
+[PASS] B4_UNRES7_SLK_KEYS | DataC=DataC,Area=Area,Dur=Dur,Rng=Rng,DataA=DataA,DataB=DataB
+[PASS] B4_UNRES7_UPGRADE_CAP_HOOKS | CAbilityHarvest vt+0x338=0x6f3de190(gold cap +0x194 via 0x6f698f90), vt+0x33c=0x6f3de1c0(lumber cap +0x198 via 0x6f698dd0/'rlum')
+[PASS] B4_UNRES7_GOLDMINE_TAKEGOLD_6F5C8D80 | clamps taken=min(req,remaining), subtracts, kills mine via vt+0x124(0.0f) when remaining==0
+
+SUMMARY: PASS=40 FAIL=0
