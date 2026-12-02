@@ -1,0 +1,105 @@
+=== E-0327 真字节执行探针摘要（uc_emu32，玩家＋触发器/事件＋几何/区域＋计时器/限时生命） ===
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] ID.1 Game.dll SHA-256
+
+[A] Q2 玩家族真字节向量（uc_emu32）
+  [PASS] A1.1 GetPlayerHandicap(null)==1.0f
+  [PASS] A1.2 GetPlayerHandicapXP(null)==1.0f
+  [PASS] A2.1 SetPlayerHandicap(|diff|<0.001) early-out
+  [PASS] A2.2 SetPlayerHandicap(-5.0) clamp->0.01f + cb
+  [PASS] A2.3 SetPlayerHandicap(250.0) clamp->100.0f
+  [PASS] A2.4 SetPlayerHandicap(0.75)->Get==0.75
+  [PASS] A3.1 SetPlayerHandicapXP(0.0)->0.01f
+  [PASS] A3.2 SetPlayerHandicapXP(999.0)->100.0f
+  [PASS] A3.3 SetPlayerHandicapXP(1.5)->Get==1.5
+  [PASS] A4.1 GetPlayerStartLocationX(p1)==-512.0
+  [PASS] A4.2 GetPlayerStartLocationY(p1)==768.0 ((1+4)*0x2c)
+  [PASS] A4.3 GetPlayerStartLocationY(null)==0
+  [PASS] A4.4 ForcePlayerStartLocation(p1,3) writes 274/c4/d4
+  [PASS] A5.1 GetPlayerColor(p5)==5 & null==0
+  [PASS] A5.2 GetPlayerTeam(p5)==2 & null==0
+  [PASS] A5.3 GetPlayers()==12
+  [PASS] A5.4 SetPlayerOnScoreScreen(p0,0)->+0x31c==0
+  [PASS] A5.5 IsPlayerRacePrefSet(p0, 0x40 USER_SELECTABLE)==0 (masked)
+  [PASS] A5.6 IsPlayerRacePrefSet(p0, 0x01 HUMAN)==1
+  [PASS] A6.1 IsPlayerAlly(p0,p1)==1 & (p0,p2)==0
+  [PASS] A6.2 IsPlayerEnemy(p0,p1)==0 & (p0,p2)==1
+  [PASS] A6.3 IsPlayerEnemy(null,p1)==0 (null safe)
+  [PASS] A7.1 Set/GetPlayerTaxRate(gold=35, lumber=-1->100, other->0)
+  [PASS] A7.2 SetPlayerTaxRate blocked by MAP_LOCK_RESOURCE_TRADING(0x100)
+  [PASS] A8.1 GetPlayerScore direct 5..9
+  [PASS] A8.2 GetPlayerScore div10 & composite 10..20 & 23 & oob=25
+  [PASS] A9.1 ForceEnumPlayersCounted(limit=2) mask==0b11 & cnt==2
+  [PASS] A9.2 ForceEnumPlayersCounted(limit=0) mask==0 & cnt==0
+  [PASS] A9.3 ForceEnumPlayersCounted(limit=-1) mask==0b1111 (slot12 excluded)
+  [PASS] A10.1 IsMaskedToPlayer(0,0,p0)==1 & (128,0,p0)==0 & p12_neutral==0
+  [PASS] A10.2 IsLocationMaskedToPlayer(loc(0,0),p0)==1 & null==0
+
+[B] Q3 触发器/条件/事件族真字节向量（uc_emu32）
+  [PASS] B1.1 IsTriggerEnabled init==1 & null==0
+  [PASS] B1.2 DisableTrigger->IsTriggerEnabled==0
+  [PASS] B1.3 EnableTrigger->IsTriggerEnabled==1
+  [PASS] B1.4 GetTriggerEvalCount==7 & ExecCount==3 & null==0
+  [PASS] B1.5 ResetTrigger zeroes +0x58/+0x5c
+  [PASS] B1.6 TriggerWaitOnSleeps(1)->Is==1 & null==0
+  [PASS] B2.1 GetTriggerWidget(s1)/GetTriggeringTrigger(s2)/GetFilterPlayer(s8)
+  [PASS] B3.1 GetEventDamage==42.5f regardless of eventId
+  [PASS] B3.2 GetEventDamageSource==0x90003 regardless of eventId
+  [PASS] B3.3 GetEventDamageSource(CAgentPtr==-1)==0
+  [PASS] B4.1 GetEventDetectingPlayer ALWAYS 0 (both non-null & null CAgentPtr)
+  [PASS] B5.1 GetEventGameState(evt=3,val=2)==2
+  [PASS] B5.2 GetEventGameState(evt=3,val=3)==0 (oob)
+  [PASS] B5.3 GetEventGameState(evt=4)!=0x80203 -> 0
+  [PASS] B6.1 GetEventPlayerState(evt=11,val=25)==25
+  [PASS] B6.2 GetEventPlayerState(evt=11,val=26)==0 (oob)
+  [PASS] B7.1 GetEventUnitState(evt=59,val=3)==3
+  [PASS] B7.2 GetEventUnitState(evt=59,val=4)==0 (oob)
+  [PASS] B8.1 GetEventTargetUnit(60/61==0x90002, 62==0)
+  [PASS] B9.1 GetTriggeringRegion(5/6==0x90001, 7==0)
+  [PASS] B9.2 GetWinningPlayer(evt=0->0x10002, evt=1->0)
+  [PASS] B10.1 ChatString*(evt=0x10/0x80210) rejected->0
+  [PASS] B10.2 ChatString(evt=0x60/0x80260)==0x8801 & Matched==0x8802
+  [PASS] B11.1 TriggerSleepAction(2.5) + TriggerSyncStart writes +0x34/+0x38/+0x3c/+0x40
+
+[C] Q4 组/点/矩形/区域族真字节向量（uc_emu32）
+  [PASS] C1.1 FirstOfGroup(non-empty)==0x99001
+  [PASS] C1.2 FirstOfGroup(empty)==0 & null==0
+  [PASS] C2.1 MoveLocation writes +0x24/+0x28
+  [PASS] C2.2 DefineStartLocationLoc(2, loc3) writes gs+2*0x2c+ac/b0/d0
+  [PASS] C3.1 GetLocationZ max(100, walkable=180)==180
+  [PASS] C3.2 GetLocationZ max(100, walkable=50)==100
+  [PASS] C3.3 GetLocationZ(no walkable)==100 & null==0
+  [PASS] C4.1 GetRectCenterX==400.0 & CenterY==100.0
+  [PASS] C4.2 GetRectCenterX/Y(null)==0.0
+  [PASS] C5.1 MoveRectTo(5000,-4000) shifts without map clamp
+  [PASS] C5.2 MoveRectToLoc(loc3) shifts center to (123.5,-456.25)
+  [PASS] C6.1 SetRect inverted+oob -> clamped [-512,-1024,480,992]
+  [PASS] C6.2 SetRectFromLoc -> clamped [-512,-1024,480,992]
+  [PASS] C7.1 RegionAddCell floor((v-orig)/32) -> (5,3)
+  [PASS] C7.2 IsPointInRegion hits (5,3) & misses (6,3)
+  [PASS] C7.3 RegionClearCell removes (5,3)
+  [PASS] C7.4 RegionAddRect max+1 inclusive -> 3x2=6 cells
+  [PASS] C7.5 RegionClearRect clears all 6 cells
+  [PASS] C8.1 SetBlightRect 128-grid align [-190,-65,63,193]->[-128,-128,0,256] & bit=0x20
+
+[D] Q5 计时器/时间族真字节向量（uc_emu32）
+  [PASS] D1.1 TimerGetTimeout==10.0 & null==0
+  [PASS] D1.2 TimerGetRemaining(running)->vt+18==3.25 & Elapsed==6.75
+  [PASS] D1.3 ResumeTimer(running) no-op
+  [PASS] D1.4 PauseTimer saves 3.25->+0x50 & calls stop
+  [PASS] D1.5 TimerGetRemaining(paused)==3.25 & Elapsed==10.0-3.25=6.75
+  [PASS] D1.6 ResumeTimer(paused) arms (3.25, 0x80272, timer, periodic=1)
+  [PASS] D2.1 SetUnitBlendTime clamp [0,1] & eps 2.384e-7 toggle
+  [PASS] D2.2 SetUnitTimeScale writes +0x300 & syncs only when +0x1ec==0
+  [PASS] D3.1 SetUnitFacingTimed(dur<=0.1) forwards to SetUnitFacing
+  [PASS] D3.2 SetUnitFacingTimed(90deg, 0.3s) -> target≈pi/2, rate≈(pi/2)/10
+  [PASS] D3.3 SetUnitFacingTimed(same angle) early-out (<2e-7)
+  [PASS] D4.1 UnitApplyTimedLife('BHwe',15.0) routes BHwe + sets SUMMONED(4) + bit80 + arms 0xd01c4
+  [PASS] D4.2 UnitApplyTimedLife refunds food(-3) & clears unit+0x64 0x300
+  [PASS] D4.3 Unknown 4CC falls back to BTLF; dur<=0 skips bit80 & timer
+  [PASS] D4.4 Second call does not double-refund food
+  [PASS] D4.5 BTLF::pause saves rem=3.25/+0xac & el=6.75/+0xa4 & stops
+  [PASS] D4.6 BTLF::unpause rearms 3.25 on 0xd01c4 & zeroes +0xac
+  [PASS] D4.7 BTLF::onRemove(bit80=1) kills unit via vt+0x124(0.0f)
+
+SUMMARY: PASS=93 FAIL=0

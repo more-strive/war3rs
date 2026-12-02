@@ -1,0 +1,317 @@
+=== E-0327 静态取证探针摘要（玩家 22/24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 25 ＋ 计时器/时间 8） ===
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (13187048 B)
+common.j sha256 = 9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924 (166690 B, natives=1160)
+native_table.rs entries = 1291
+  [PASS] ID.1 Game.dll SHA-256
+  [PASS] ID.2 common.j SHA-256
+  [PASS] ID.3 native_table len == 1291 (1291)
+
+--- Q1: 机械名表对齐与入口 VA SHA-1 ---
+  [PASS] Q1.玩家.counts (all=57 cj=55 gap_all=24 gap_cj=22 armed=33)
+  FAM [玩家] gap_all(24)_VA_SHA1 = 4800a49c335fb505d4b7e66749af8b99334de059
+  FAM [玩家] gap_cj(22)_VA_SHA1  = 3441abe627f416e371adafccd9f644e0521077b6
+  [PASS] Q1.触发器/条件/事件.counts (all=64 cj=64 gap_all=32 gap_cj=32 armed=32)
+  FAM [触发器/条件/事件] gap_all(32)_VA_SHA1 = 7c14ee79f079613e82f09606eda1d9dcb67f86c7
+  [PASS] Q1.组/点/矩形/区域.counts (all=43 cj=43 gap_all=25 gap_cj=25 armed=18)
+  FAM [组/点/矩形/区域] gap_all(25)_VA_SHA1 = 3b7d7bd7589d52c678585a2ff2ee230e26be5222
+  [PASS] Q1.计时器/时间.counts (all=17 cj=17 gap_all=8 gap_cj=8 armed=9)
+  FAM [计时器/时间] gap_all(8)_VA_SHA1 = 6603c61676ba267c0f15c4eac6ec9087d6eae05d
+  [PASS] Q1.merged.89_87
+  [PASS] Q1.player_only_table_2 (GetPlayerStartLocationX,GetPlayerStartLocationY)
+  ALL_89_VA_SHA1 = 7aff2e1f0b189f845ba44b7373e2b846af2b76db
+  ALL_87_VA_SHA1 = 7564f28d924ef1c865cc66e205c7a34c63a1a82a
+
+  [89 名入口 VA 与签名全表]
+  # 玩家 (24)
+    ForceEnumPlayersCounted            0x6f1e0dc0 common.j   (Hforce;Hboolexpr;I)V
+    ForcePlayerStartLocation           0x6f1e0df0 common.j   (Hplayer;I)V
+    GetFilterPlayer                    0x6f1e24b0 common.j   ()Hplayer;
+    GetPlayerColor                     0x6f1e3ca0 common.j   (Hplayer;)Hplayercolor;
+    GetPlayerHandicap                  0x6f1e3ce0 common.j   (Hplayer;)R
+    GetPlayerHandicapXP                0x6f1e3d00 common.j   (Hplayer;)R
+    GetPlayerScore                     0x6f1e3d90 common.j   (Hplayer;Hplayerscore;)I
+    GetPlayerStartLocationX            0x6f1e4020 TABLE_ONLY (Hplayer;)R
+    GetPlayerStartLocationY            0x6f1e4050 TABLE_ONLY (Hplayer;)R
+    GetPlayerTaxRate                   0x6f1e4110 common.j   (Hplayer;Hplayer;Hplayerstate;)I
+    GetPlayerTeam                      0x6f1e4160 common.j   (Hplayer;)I
+    GetPlayers                         0x6f1e4350 common.j   ()I
+    GetTournamentFinishNowPlayer       0x6f1e5a80 common.j   ()Hplayer;
+    GetWinningPlayer                   0x6f1e67e0 common.j   ()Hplayer;
+    IsLocationMaskedToPlayer           0x6f1e7da0 common.j   (Hlocation;Hplayer;)B
+    IsMaskedToPlayer                   0x6f1e7ef0 common.j   (RRHplayer;)B
+    IsPlayerAlly                       0x6f1e8040 common.j   (Hplayer;Hplayer;)B
+    IsPlayerEnemy                      0x6f1e8090 common.j   (Hplayer;Hplayer;)B
+    IsPlayerRacePrefSet                0x6f1e8190 common.j   (Hplayer;Hracepreference;)B
+    SetPlayerHandicap                  0x6f1f6120 common.j   (Hplayer;R)V
+    SetPlayerHandicapXP                0x6f1f61e0 common.j   (Hplayer;R)V
+    SetPlayerName                      0x6f1f6240 common.j   (Hplayer;S)V
+    SetPlayerOnScoreScreen             0x6f1f6280 common.j   (Hplayer;B)V
+    SetPlayerTaxRate                   0x6f1f6380 common.j   (Hplayer;Hplayer;Hplayerstate;I)V
+  # 触发器/条件/事件 (32)
+    CreateDefeatCondition              0x6f1ddc00 common.j   ()Hdefeatcondition;
+    DefeatConditionSetDescription      0x6f1df2d0 common.j   (Hdefeatcondition;S)V
+    DestroyBoolExpr                    0x6f1df510 common.j   (Hboolexpr;)V
+    DestroyCondition                   0x6f1df530 common.j   (Hconditionfunc;)V
+    DestroyDefeatCondition             0x6f1df560 common.j   (Hdefeatcondition;)V
+    DisableTrigger                     0x6f1dfc50 common.j   (Htrigger;)V
+    EnableTrigger                      0x6f1e0010 common.j   (Htrigger;)V
+    GetEventDamage                     0x6f1e21d0 common.j   ()R
+    GetEventDamageSource               0x6f1e21f0 common.j   ()Hunit;
+    GetEventDetectingPlayer            0x6f1e2260 common.j   ()Hplayer;
+    GetEventGameState                  0x6f1e22b0 common.j   ()Hgamestate;
+    GetEventPlayerChatString           0x6f1e22e0 common.j   ()S
+    GetEventPlayerChatStringMatched    0x6f1e2320 common.j   ()S
+    GetEventPlayerState                0x6f1e2350 common.j   ()Hplayerstate;
+    GetEventTargetUnit                 0x6f1e2380 common.j   ()Hunit;
+    GetEventUnitState                  0x6f1e23d0 common.j   ()Hunitstate;
+    GetTriggerEvalCount                0x6f1e5d50 common.j   (Htrigger;)I
+    GetTriggerEventId                  0x6f1e5d90 common.j   ()Heventid;
+    GetTriggerExecCount                0x6f1e5dd0 common.j   (Htrigger;)I
+    GetTriggerWidget                   0x6f1e5e30 common.j   ()Hwidget;
+    GetTriggeringRegion                0x6f1e5e50 common.j   ()Hregion;
+    GetTriggeringTrigger               0x6f1e5ed0 common.j   ()Htrigger;
+    IsTriggerEnabled                   0x6f1e84b0 common.j   (Htrigger;)B
+    IsTriggerWaitOnSleeps              0x6f1e84d0 common.j   (Htrigger;)B
+    ResetTrigger                       0x6f1f3140 common.j   (Htrigger;)V
+    TriggerClearConditions             0x6f1f90c0 common.j   (Htrigger;)V
+    TriggerRemoveAction                0x6f1fa420 common.j   (Htrigger;Htriggeraction;)V
+    TriggerRemoveCondition             0x6f1fa450 common.j   (Htrigger;Htriggercondition;)V
+    TriggerSleepAction                 0x6f1fa480 common.j   (R)V
+    TriggerSyncReady                   0x6f1fa490 common.j   ()V
+    TriggerSyncStart                   0x6f1fa4c0 common.j   ()V
+    TriggerWaitOnSleeps                0x6f1fa4f0 common.j   (Htrigger;B)V
+  # 组/点/矩形/区域 (25)
+    CreateRegion                       0x6f1de660 common.j   ()Hregion;
+    DefineStartLocationLoc             0x6f1df320 common.j   (IHlocation;)V
+    FirstOfGroup                       0x6f1e0850 common.j   (Hgroup;)Hunit;
+    GetLocationZ                       0x6f1e3280 common.j   (Hlocation;)R
+    GetRectCenterX                     0x6f1e44d0 common.j   (Hrect;)R
+    GetRectCenterY                     0x6f1e4530 common.j   (Hrect;)R
+    GroupClear                         0x6f1e6940 common.j   (Hgroup;)V
+    IsLocationInRegion                 0x6f1e7d60 common.j   (Hregion;Hlocation;)B
+    IsPointInRegion                    0x6f1e8270 common.j   (Hregion;RR)B
+    MoveLocation                       0x6f1f0ec0 common.j   (Hlocation;RR)V
+    MoveRectTo                         0x6f1f0ef0 common.j   (Hrect;RR)V
+    MoveRectToLoc                      0x6f1f0f20 common.j   (Hrect;Hlocation;)V
+    RectFromLoc                        0x6f1f2820 common.j   (Hlocation;Hlocation;)Hrect;
+    RegionAddCell                      0x6f1f29a0 common.j   (Hregion;RR)V
+    RegionAddCellAtLoc                 0x6f1f29c0 common.j   (Hregion;Hlocation;)V
+    RegionAddRect                      0x6f1f2a00 common.j   (Hregion;Hrect;)V
+    RegionClearCell                    0x6f1f2a50 common.j   (Hregion;RR)V
+    RegionClearCellAtLoc               0x6f1f2a70 common.j   (Hregion;Hlocation;)V
+    RegionClearRect                    0x6f1f2ab0 common.j   (Hregion;Hrect;)V
+    RemoveRegion                       0x6f1f2df0 common.j   (Hregion;)V
+    SetBlightRect                      0x6f1f4030 common.j   (Hplayer;Hrect;B)V
+    SetRect                            0x6f1ef750 common.j   (Hrect;RRRR)V
+    SetRectFromLoc                     0x6f1f64e0 common.j   (Hrect;Hlocation;Hlocation;)V
+    VolumeGroupReset                   0x6f1fb6f0 common.j   ()V
+    VolumeGroupSetVolume               0x6f1fb700 common.j   (Hvolumegroup;R)V
+  # 计时器/时间 (8)
+    ResumeTimer                        0x6f1f32e0 common.j   (Htimer;)V
+    SetUnitBlendTime                   0x6f1f73e0 common.j   (Hunit;R)V
+    SetUnitFacingTimed                 0x6f1f7520 common.j   (Hunit;RR)V
+    SetUnitTimeScale                   0x6f1f7ab0 common.j   (Hunit;R)V
+    TimerGetRemaining                  0x6f1f8f80 common.j   (Htimer;)R
+    TimerGetTimeout                    0x6f1f8fb0 common.j   (Htimer;)R
+    UnitApplyTimedLife                 0x6f1fa950 common.j   (Hunit;IR)V
+    UnitPauseTimedLife                 0x6f1fb050 common.j   (Hunit;B)V
+
+--- Q2: 玩家族 24 名静态指令、常量与 GetPlayerScore 25 臂跳表 ---
+  [PASS] CRT.neg1_6fbb81d0 (or edx, 0xffffffff ; mov ecx, 0x6fbb81d0)
+  [PASS] CRT.zero_6fbb81d4 (xor edx, edx ; mov ecx, 0x6fbb81d4)
+  [PASS] CRT.one_6fbb81d8 (mov edx, 1 ; mov ecx, 0x6fbb81d8)
+  [PASS] CRT.two_6fbb81dc (mov edx, 2 ; mov ecx, 0x6fbb81dc)
+  [PASS] CRT.hundred_6fbb8248 (mov edx, 0x64 ; mov ecx, 0x6fbb8248)
+  [PASS] CRT.blight128_6fbede70 (mov edx, 0x80 ; mov ecx, 0x6fbede70)
+  [PASS] CRT.blight64_6fbede74 (mov edx, 0x40 ; mov ecx, 0x6fbede74)
+  [PASS] CONST.handicap_eps_0.001 (0x6fb59398=0x3a83126f (0.0010000000474974513))
+  [PASS] CONST.handicap_min_0.01 (0x6fb5939c=0x3c23d70a (0.009999999776482582))
+  [PASS] CONST.half_0.5 (0x6fb593ec=0x3f000000 (0.5))
+  [PASS] CONST.facing_gate_0.1 (0x6fb593bc=0x3dcccccd (0.10000000149011612))
+  [PASS] CONST.deg2rad (0x6fb5943c=0x3c8efa35 (0.01745329238474369))
+  [PASS] CONST.eps_2e-7 (0x6fb59468=0x3456bf95 (2.0000000233721948e-07))
+  [PASS] CONST.blend_max_1.0 (0x6f950d8c=0x3f800000 (1.0))
+  [PASS] CONST.blend_eps_2.384e-7 (0x6f95a884=0x34800000 (2.384185791015625e-07))
+  [PASS] CONST.facing_tick_str_0.03 (0x6f952320='0.03')
+  [PASS] Q2.ForceEnumPlayersCounted.core (0x6f1e0de0: call 0x6f211270)
+  [PASS] Q2.ForceEnumPlayersCounted.limit_slot (0x6f211320: lea ecx, [ebx + 0x40])
+  [PASS] Q2.ForceEnumPlayersCounted.limit_cmp (0x6f211328: cmp eax, dword ptr [ebp + 0xc])
+  [PASS] Q2.ForceEnumPlayersCounted.loop_12 (0x6f2113f4: cmp edi, 0xc)
+  [PASS] Q2.ForcePlayerStartLocation.c4 (0x6f1c295d: mov dword ptr [edx + edi + 0xc4], 1)
+  [PASS] Q2.ForcePlayerStartLocation.d4 (0x6f1c2968: mov dword ptr [edx + edi + 0xd4], 1)
+  [PASS] Q2.ForcePlayerStartLocation.274 (0x6f1c2973: mov dword ptr [eax + 0x274], esi)
+  [PASS] Q2.GetFilterPlayer.slot8 (0x6f1e24bb: push 8)
+  [PASS] Q2.GetEnumPlayer.slot11_contrast (0x6f1e219b: push 0xb)
+  [PASS] Q2.GetPlayerColor.off264 (0x6f1e3cb1: mov eax, dword ptr [eax + 0x264])
+  [PASS] Q2.GetPlayerHandicap.null_1f (0x6f1e3cef: mov eax, dword ptr [0x6fbb81d8])
+  [PASS] Q2.GetPlayerHandicap.off29c (0x6f1e3cf6: mov eax, dword ptr [eax + 0x29c])
+  [PASS] Q2.GetPlayerHandicapXP.null_1f (0x6f1e3d0f: mov eax, dword ptr [0x6fbb81d8])
+  [PASS] Q2.GetPlayerHandicapXP.off2a4 (0x6f1e3d16: mov eax, dword ptr [eax + 0x2a4])
+  [PASS] Q2.GetPlayerScore.range25 (0x6f1e3dad: cmp eax, 0x19)
+  [PASS] Q2.GetPlayerScore.jtbl (0x6f1e3dbe: jmp dword ptr [eax*4 + 0x6f1e3f58])
+  [PASS] Q2.GetPlayerStartLocationX.stride (0x6f1e4031: imul ecx, dword ptr [eax + 0x274], 0x2c)
+  [PASS] Q2.GetPlayerStartLocationX.offac (0x6f1e403d: mov eax, dword ptr [ecx + eax + 0xac])
+  [PASS] Q2.GetPlayerStartLocationY.fold4 (0x6f1e4067: add eax, 4)
+  [PASS] Q2.GetPlayerStartLocationY.stride (0x6f1e406a: imul ecx, eax, 0x2c)
+  [PASS] Q2.GetPlayerTaxRate.gold (0x6f1e4154: call 0x6f247d50)
+  [PASS] Q2.GetPlayerTaxRate.lumber (0x6f1e4145: call 0x6f2480a0)
+  [PASS] Q2.GetPlayerTaxRate.gold_off1e4 (0x6f247d56: mov eax, dword ptr [ecx + eax*4 + 0x1e4])
+  [PASS] Q2.GetPlayerTaxRate.lumber_off218 (0x6f2480a6: mov eax, dword ptr [ecx + eax*4 + 0x218])
+  [PASS] Q2.SetPlayerTaxRate.lock_flag_0x100 (0x6f1f638b: test dword ptr [eax + 0x38], 0x100)
+  [PASS] Q2.SetPlayerTaxRate.gold_uclamp100 (0x6f24cdae: cmovb edx, dword ptr [ebp + 8])
+  [PASS] Q2.SetPlayerTaxRate.lumber_uclamp100 (0x6f24cf1e: cmovb edx, dword ptr [ebp + 8])
+  [PASS] Q2.GetPlayerTeam.off278 (0x6f1c339b: mov eax, dword ptr [eax + 0x278])
+  [PASS] Q2.GetPlayers.off44 (0x6f1e4355: mov eax, dword ptr [eax + 0x44])
+  [PASS] Q2.GetTournamentFinishNowPlayer.evt (0x6f1e5a8a: cmp eax, 0x80302)
+  [PASS] Q2.GetWinningPlayer.evt (0x6f1e67ea: cmp eax, 0x80200)
+  [PASS] Q2.GetWinningPlayer.slot3 (0x6f1e67ff: push 3)
+  [PASS] Q2.IsLocationMaskedToPlayer.fwd (0x6f1e7dcf: call 0x6f1e7ef0)
+  [PASS] Q2.IsMaskedToPlayer.inner (0x6f1e7f37: call 0x6f1e7e70)
+  [PASS] Q2.IsMaskedToPlayer.fog_core (0x6f1e7edc: call 0x6f1c3010)
+  [PASS] Q2.IsMaskedToPlayer.eq1 (0x6f1e7ee1: dec eax)
+  [PASS] Q2.IsPlayerAlly.passive_off38 (0x6f1e806f: lea ecx, [eax + 0x38])
+  [PASS] Q2.IsPlayerEnemy.invert (0x6f1e80d7: inc eax)
+  [PASS] Q2.IsPlayerRacePrefSet.off25c (0x6f1e81a1: mov eax, dword ptr [eax + 0x25c])
+  [PASS] Q2.IsPlayerRacePrefSet.mask_no_0x40 (0x6f1e81aa: and eax, 0xffffffbf)
+  [PASS] Q2.SetPlayerHandicap.eps_cmp (0x6f1f6164: comiss xmm0, dword ptr [ebp - 4])
+  [PASS] Q2.SetPlayerHandicap.unit_cb (0x6f1f6180: push 0x6f1da800)
+  [PASS] Q2.SetPlayerHandicap.stat298 (0x6f1f61bf: lea ecx, [esi + 0x298])
+  [PASS] Q2.SetPlayerHandicapXP.stat2a0 (0x6f1f6227: lea ecx, [edx + 0x2a0])
+  [PASS] Q2.SetPlayerName.off24 (0x6f1f625b: lea ecx, [esi + 0x24])
+  [PASS] Q2.SetPlayerOnScoreScreen.off31c (0x6f1f6292: mov dword ptr [eax + 0x31c], ecx)
+  [PASS] Q2.GetPlayerScore.jt25_valid (sha1=2b7ea1bceb8b6b7aa29c0acb0b68a1884e5f7019)
+  [PASS] Q2.GetPlayerScore.div10_magic
+
+--- Q3: 触发器/条件/事件族 32 名静态指令与事件码门控 ---
+  [PASS] Q3.CreateDefeatCondition.4cc (0x6f214bc0: mov eax, 0x2b646663)
+  [PASS] Q3.DefeatConditionSetDesc.off28 (0x6f1df2eb: lea ecx, [esi + 0x28])
+  [PASS] Q3.DestroyDefeatCondition.core (0x6f1df5a2: call 0x6f210340)
+  [PASS] Q3.DestroyBoolExpr.vt5c (0x6f1df524: jmp dword ptr [edx + 0x5c])
+  [PASS] Q3.DestroyCondition.cache_rm (0x6f1df550: call 0x6f26c5f0)
+  [PASS] Q3.DisableTrigger.stat64_0 (0x6f1dfc5f: push 0)
+  [PASS] Q3.EnableTrigger.stat64_1 (0x6f1e001f: push 1)
+  [PASS] Q3.IsTriggerEnabled.stat64 (0x6f1e84c1: lea ecx, [eax + 0x64])
+  [PASS] Q3.GetTriggerEvalCount.off58 (0x6f1e5d61: mov eax, dword ptr [eax + 0x58])
+  [PASS] Q3.GetTriggerExecCount.off5c (0x6f1e5de1: mov eax, dword ptr [eax + 0x5c])
+  [PASS] Q3.ResetTrigger.clr58 (0x6f1f314f: mov dword ptr [eax + 0x58], 0)
+  [PASS] Q3.ResetTrigger.clr5c (0x6f1f3156: mov dword ptr [eax + 0x5c], 0)
+  [PASS] Q3.IsTriggerWaitOnSleeps.off78 (0x6f1e84e1: mov eax, dword ptr [eax + 0x78])
+  [PASS] Q3.TriggerWaitOnSleeps.off78 (0x6f1fa502: mov dword ptr [eax + 0x78], ecx)
+  [PASS] Q3.GetTriggerEventId.slot6 (0x6f1e5d9b: push 6)
+  [PASS] Q3.GetTriggerWidget.slot1 (0x6f1e5e3b: push 1)
+  [PASS] Q3.GetTriggeringTrigger.slot2 (0x6f1e5edb: push 2)
+  [PASS] Q3.GetCurrentEventReg.slot4 (0x6f1e5dbb: push 4)
+  [PASS] Q3.GetCurrentEventData.slot5 (0x6f1e5d7b: push 5)
+  [PASS] Q3.GetTriggeringRegion.evt5_6 (0x6f1e5e55: add eax, -5)
+  [PASS] Q3.GetTriggeringRegion.off34 (0x6f1e5e6a: mov esi, dword ptr [eax + 0x34])
+  [PASS] Q3.GetEventDamage.off30_nogate (0x6f1e21e5: mov eax, dword ptr [eax + 0x30])
+  [PASS] Q3.GetEventDamageSource.off34_nogate (0x6f1e2205: lea ecx, [eax + 0x34])
+  [PASS] Q3.GetEventDetectingPlayer.evt80237 (0x6f1e226a: cmp eax, 0x80237)
+  [PASS] Q3.GetEventDetectingPlayer.bug_jne_ret0 (0x6f1e228f: jne 0x6f1e2271)
+  [PASS] Q3.GetEventDetectingPlayer.bug_push0 (0x6f1e229e: push 0)
+  [PASS] Q3.GetEventGameState.evt80203 (0x6f1e22ba: cmp eax, 0x80203)
+  [PASS] Q3.GetEventGameState.off40 (0x6f1e22cd: mov ecx, dword ptr [eax + 0x40])
+  [PASS] Q3.GetEventPlayerChatString.evt80260 (0x6f1e22ea: cmp eax, 0x80260)
+  [PASS] Q3.GetEventPlayerChatString.off2c (0x6f1e2306: lea ecx, [eax + 0x2c])
+  [PASS] Q3.GetEventPlayerChatStringMatched.evt80260 (0x6f1e232a: cmp eax, 0x80260)
+  [PASS] Q3.GetEventPlayerChatStringMatched.off50 (0x6f1e233d: lea ecx, [eax + 0x50])
+  [PASS] Q3.CPlayerChatEvent.fwd_80210_80260 (0x6f25ede9: sub eax, 0x50)
+  [PASS] Q3.GetEventPlayerState.evt8020b (0x6f1e235a: cmp eax, 0x8020b)
+  [PASS] Q3.GetEventPlayerState.off44_lt26 (0x6f1e2370: cmp ecx, 0x1a)
+  [PASS] Q3.GetEventTargetUnit.evt60_61 (0x6f1e2385: add eax, -0x3c)
+  [PASS] Q3.GetEventTargetUnit.inner (0x6f1e23a2: call 0x6f668640)
+  [PASS] Q3.GetEventUnitState.evt8023b (0x6f1e23da: cmp eax, 0x8023b)
+  [PASS] Q3.GetEventUnitState.off2c_lt4 (0x6f1e23f0: cmp ecx, 4)
+  [PASS] Q3.TriggerClearConditions.list38 (0x6f278ec0: mov eax, dword ptr [edi + 0x38])
+  [PASS] Q3.TriggerRemoveAction.list44 (0x6f27b7d4: mov esi, dword ptr [ecx + 0x44])
+  [PASS] Q3.TriggerRemoveCondition.list38 (0x6f27b8b4: mov esi, dword ptr [ecx + 0x38])
+  [PASS] Q3.TriggerSleepAction.core (0x6f1fa489: jmp 0x6f7e3b90)
+  [PASS] Q3.TriggerSleepAction.tls5 (0x6f7e3b97: mov ecx, 5)
+  [PASS] Q3.TriggerSleepAction.flag34 (0x6f7e3bab: mov dword ptr [esi + 0x34], 1)
+  [PASS] Q3.TriggerSleepAction.dur40 (0x6f7e3bb8: mov dword ptr [esi + 0x40], eax)
+  [PASS] Q3.TriggerSyncStart.flag3c (0x6f7e3c14: mov dword ptr [eax + 0x3c], 1)
+  [PASS] Q3.TriggerSyncReady.cmd_a0063 (0x6f253590: mov dword ptr [ebp - 0x24], 0xa0063)
+  [PASS] Q3.TriggerSyncReady.sleep_wait (0x6f1fa4b1: jmp 0x6f7e3b90)
+
+--- Q4: 组/点/矩形/区域族 25 名静态指令与格坐标量化/荒地对齐 ---
+  [PASS] Q4.CreateRegion.4cc_rag (0x6f1de68f: mov ecx, 0x2b616772)
+  [PASS] Q4.RemoveRegion.vt5c (0x6f1f2e04: jmp dword ptr [edx + 0x5c])
+  [PASS] Q4.DefineStartLocationLoc.core (0x6f1df352: call 0x6f1cd480)
+  [PASS] Q4.DefineStartLocation.off_ac (0x6f1cd493: mov dword ptr [edx + 0xac], ecx)
+  [PASS] Q4.DefineStartLocation.off_b0 (0x6f1cd499: mov dword ptr [edx + 0xb0], eax)
+  [PASS] Q4.DefineStartLocation.off_d0 (0x6f1cd49f: mov dword ptr [edx + 0xd0], 1)
+  [PASS] Q4.FirstOfGroup.idx0 (0x6f1e0860: push 0)
+  [PASS] Q4.FirstOfGroup.core (0x6f1e0865: call 0x6f272910)
+  [PASS] Q4.GroupClear.vt0c (0x6f20be76: jmp dword ptr [eax + 0xc])
+  [PASS] Q4.GetLocationZ.terrain (0x6f6320d1: call 0x6f76fab0)
+  [PASS] Q4.GetLocationZ.walkable (0x6f6320fd: call 0x6f76e630)
+  [PASS] Q4.MoveLocation.off24 (0x6f1f0ed9: mov dword ptr [eax + 0x24], edx)
+  [PASS] Q4.MoveLocation.off28 (0x6f1f0edc: mov dword ptr [eax + 0x28], ecx)
+  [PASS] Q4.GetRectCenterX.mul05 (0x6f1e450a: push 0x6fb593ec)
+  [PASS] Q4.GetRectCenterY.mul05 (0x6f1e454b: push 0x6fb593ec)
+  [PASS] Q4.MoveRectTo.core (0x6f1f0f18: call 0x6f1f0f60)
+  [PASS] Q4.MoveRectToLoc.core (0x6f1f0f50: call 0x6f1f0f60)
+  [PASS] Q4.SetRect.clamp_p1 (0x6f1ef78e: call 0x6f02f150)
+  [PASS] Q4.SetRect.write (0x6f1ef7f9: call 0x6f2298d0)
+  [PASS] Q4.SetRectFromLoc.clamp_p1 (0x6f1f653a: call 0x6f02f150)
+  [PASS] Q4.RectFromLoc.clamp_p1 (0x6f1f2887: call 0x6f02f150)
+  [PASS] Q4.IsLocationInRegion.fwd (0x6f1e7d8f: call 0x6f1e8270)
+  [PASS] Q4.IsPointInRegion.div32_exp (0x6f042879: lea edx, [eax - 0x2800000])
+  [PASS] Q4.IsPointInRegion.floor (0x6f0428f7: call 0x6f053a90)
+  [PASS] Q4.IsPointInRegion.query (0x6f042927: call 0x6f0f9550)
+  [PASS] Q4.RegionAddCell.flag1 (0x6f1f29af: push 1)
+  [PASS] Q4.RegionClearCell.flag0 (0x6f1f2a5f: push 0)
+  [PASS] Q4.RegionAddCellAtLoc.fwd (0x6f1f29e9: call 0x6f1f29a0)
+  [PASS] Q4.RegionClearCellAtLoc.fwd (0x6f1f2a99: call 0x6f1f2a50)
+  [PASS] Q4.RegionAddRect.flag1 (0x6f1f2a40: push 1)
+  [PASS] Q4.RegionClearRect.flag0 (0x6f1f2af0: push 0)
+  [PASS] Q4.RegionRect.max_plus1_y (0x6f041cbd: lea ecx, [edi + 1])
+  [PASS] Q4.RegionRect.max_plus1_x (0x6f041cca: inc ecx)
+  [PASS] Q4.RegionRect.loop_apply (0x6f042c0e: call 0x6f0fa0c0)
+  [PASS] Q4.SetBlightRect.core (0x6f1f4082: call 0x6f472530)
+  [PASS] Q4.SetBlightRect.pathbit_0x20 (0x6f472713: mov dl, 0x20)
+  [PASS] Q4.SetBlightRect.fog_apply (0x6f472765: call 0x6f473a70)
+  [PASS] Q4.VolumeGroupReset.e0324_xref (0x6f1fb6f0: jmp 0x6f33c310)
+  [PASS] Q4.VolumeGroupSetVolume.e0324_xref (0x6f1fb706: mov edx, 0x3e8)
+
+--- Q5: 计时器/时间族 8 名静态指令与 CBuffTimedLife 虚表 ---
+  [PASS] Q5.BTLF.vt_onEvent
+  [PASS] Q5.BTLF.vt_pause
+  [PASS] Q5.BTLF.vt_unpause
+  [PASS] Q5.BTLF.vt_onRemove_kill
+  [PASS] Q5.BTLF.vt_apply
+  [PASS] Q5.BTLF.vt_startTimer
+  [PASS] Q5.TimedLife.4cc_BUan (0x6f4b8b90: mov eax, 0x4255616e)
+  [PASS] Q5.TimedLife.4cc_BFig (0x6f5c63a0: mov eax, 0x42466967)
+  [PASS] Q5.TimedLife.4cc_BEfn (0x6f5c63d0: mov eax, 0x4245666e)
+  [PASS] Q5.TimedLife.4cc_Bhwd (0x6f5c6400: mov eax, 0x42687764)
+  [PASS] Q5.TimedLife.4cc_Bplg (0x6f4b8dd0: mov eax, 0x42706c67)
+  [PASS] Q5.TimedLife.4cc_Brai (0x6f53baa0: mov eax, 0x42726169)
+  [PASS] Q5.TimedLife.4cc_BHwe (0x6f57b990: mov eax, 0x42487765)
+  [PASS] Q5.TimedLife.4cc_BTLF (0x6f511fa0: mov eax, 0x42544c46)
+  [PASS] Q5.ResumeTimer.paused_bit (0x6f227e9b: test byte ptr [eax + 0x12], 1)
+  [PASS] Q5.ResumeTimer.ev80272 (0x6f227eb3: push 0x80272)
+  [PASS] Q5.ResumeTimer.rem_off50 (0x6f227ea1: mov eax, dword ptr [ecx + 0x50])
+  [PASS] Q5.TimerGetRemaining.vt18 (0x6f21557a: call dword ptr [edx + 0x18])
+  [PASS] Q5.TimerGetRemaining.paused50 (0x6f215587: mov ecx, dword ptr [edx + 0x50])
+  [PASS] Q5.TimerGetTimeout.off48 (0x6f216126: mov ecx, dword ptr [ecx + 0x48])
+  [PASS] Q5.UnitApplyTimedLife.inner (0x6f1fa96a: call 0x6f46e1f0)
+  [PASS] Q5.UnitApplyTimedLife.food_gate (0x6f1fa96f: test dword ptr [edi + 0x64], 0x200)
+  [PASS] Q5.UnitApplyTimedLife.food_clear (0x6f1fa9a5: and dword ptr [edi + 0x64], 0xfffffcff)
+  [PASS] Q5.BTLF.set_summoned_bit (0x6f513003: or dword ptr [esi + 0x248], 4)
+  [PASS] Q5.BTLF.arm_bit80 (0x6f51273c: or dword ptr [esi + 0x20], 0x80)
+  [PASS] Q5.BTLF.timer_ev_d01c4 (0x6f51541c: push 0xd01c4)
+  [PASS] Q5.BTLF.expire_match_d01c4 (0x6f513999: cmp dword ptr [eax + 8], 0xd01c4)
+  [PASS] Q5.BTLF.expire_kill_vt124 (0x6f514e3f: call dword ptr [eax + 0x124])
+  [PASS] Q5.UnitPauseTimedLife.pause_vte8 (0x6f470f11: call dword ptr [eax + 0xe8])
+  [PASS] Q5.UnitPauseTimedLife.unpause_vtec (0x6f470f19: call dword ptr [eax + 0xec])
+  [PASS] Q5.SetUnitBlendTime.clamp_max1 (0x6f635d4f: movss xmm2, dword ptr [0x6f950d8c])
+  [PASS] Q5.SetUnitBlendTime.eps_cmp (0x6f635d79: movss xmm0, dword ptr [0x6f95a884])
+  [PASS] Q5.SetUnitTimeScale.off300 (0x6f67afff: movss dword ptr [ecx + 0x300], xmm0)
+  [PASS] Q5.SetUnitTimeScale.gate_1ec (0x6f67aff3: cmp dword ptr [ecx + 0x1ec], 0)
+  [PASS] Q5.SetUnitFacingTimed.gate_0.1 (0x6f1f7523: movss xmm0, dword ptr [0x6fb593bc])
+  [PASS] Q5.SetUnitFacingTimed.imm_fwd (0x6f1f753d: call 0x6f1f74e0)
+  [PASS] Q5.SetUnitFacingTimed.tick_0.03 (0x6f1f758f: mov edx, 0x6f952320)
+  [PASS] Q5.SetUnitFacingTimed.commit (0x6f1f7622: call 0x6f03ef00)
+
+SUMMARY: PASS=199 FAIL=0
