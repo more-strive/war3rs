@@ -1585,9 +1585,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **探针与验收**：`probe_e0328_misc_ui_flow_static.py` → `e0328-misc-ui-flow-static.txt`（**69/69 PASS**，sha256 `fc0e1514…ef98c28`）；`probe_e0328_misc_ui_flow_emu.py` → `e0328-misc-ui-flow-emu.txt`（**98/98 PASS**，sha256 `de1d5af3…666f3ed`）；双跑同哈希；`evidence_index_format` 5/5 绿。
 - **下一步**：首批可落码契约 **M1–M5**（清晰划定 headless 数据面 vs 渲染/UI 呈现边界 vs 磁盘存读档 I/O 边界）就绪，交下一纯消费写码窗（M2-W）全量落码；非阻塞未决 U-M1..U-M7 留后续联机/存档/渲染窗。
 
-## R63（2026-12-03 U2-W 纯消费写码窗：E-0318 单位状态与属性 140 native 首批契约 U1–U8 消费刀）
+## R64（2026-12-03 U2-W 纯消费写码窗：E-0318 单位状态与属性 140 native 首批契约 U1–U8 消费刀）
 
-- 窗口：battle 台账 **R63**（U2-W 纯消费写码窗，接力 G2-W `b322552f`，避让工作区在途 P1-EV R62；零 REA job、零零桥新取证、零 War3.exe 启动/attach）。开工基 `HEAD=fbb9a143`（提交同步 `43403eba`）；任务记录=`.zcode/plans/battle-unit-attrs-consume-20261202.md`；消费证据=**E-0318**（消费注记一已入 `docs/evidence/e0318.md`）。
+- 窗口：battle 台账 **R64**（U2-W 纯消费写码窗，接力 G2-W `b322552f`，顺延避让 P1-EV R62 / M1-EV R63；零 REA job、零零桥新取证、零 War3.exe 启动/attach）。开工基 `HEAD=fbb9a143`（提交同步 `43403eba`）；任务记录=`.zcode/plans/battle-unit-attrs-consume-20261202.md`；消费证据=**E-0318**（消费注记一已入 `docs/evidence/e0318.md`）。
 - **落码面**（新域 `world_runtime/unit_attrs/` 七子模块＋`script_runtime/unit_attrs_natives/` 三子模块，单源码文件 164–712 行）：
   - **U1** `unit_attrs/{mod,registry}.rs`：140 名权威分派表（`names sha1=8b8277e1…`、`name=fn sha1=ab920990…`、Q2 21/Q3 14/Q4 36/Q5 41/Q6 28、11 个 tag 校验体、K-3 `GetUnitPointValueByType` 无单位门、K-1 `apply_timed_life_adjacent` 邻接函数）＋`UnitAttrState` 聚合根与 `UnitKernelTrace`。
   - **U2 / U3** `unit_attrs/movement.rs`：位置三通道分叉（`SetUnitPosition`/`Loc` 先 `0x6f662cc0(1)` 打断再 `vt+0x180` 十参移动令 vs `SetUnitX/Y` `vt+0xb8`×2→`0x6f03b720`→`0x6f03b630` 直写 `z=0.0f`，并与 `unit_position`/`write_back_unit_position` 协同）；朝向 `RAD2DEG`/`DEG2RAD` 经 `soft_mul`、翼高 `<=0` 夹 `0.01f`、寻路与移动/默认参数 21 名。

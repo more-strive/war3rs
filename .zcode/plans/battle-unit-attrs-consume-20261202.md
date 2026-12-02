@@ -3,7 +3,7 @@
 - **窗口身份**：U2-W 纯消费写码窗（对局线，接力 G2-W `b322552f`）
 - **日期**：2026-12-02 / 2026-12-03
 - **开工基线**：`HEAD = fbb9a143`（`git fetch origin` 确认 G2-W `b322552f` 已在 `origin/main`；提交前同步至最新 `43403eba`）
-- **台账轮号**：**R63**（避让工作区在途 P1-EV R62；续 `HEAD` 末节 R61）
+- **台账轮号**：**R64**（顺延避让 P1-EV R62 `fdb8b9a4` / M1-EV R63 `2505d7cf`）
 - **目标二进制**：`testdata/WarcraftIIIFrozenThrone/Game.dll`（sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`，size 13187048，ImageBase `0x6f000000`）
 - **消费证据 ID**：**E-0318**（主契约 U1–U8、勘正 K-1..K-4、未决①..⑩），引用既有证据 E-0211 / E-0240 / E-0245 / E-0247 / E-0250 / E-0253 / E-0256 / E-0259 / E-0263 / E-0264 / E-0269 / E-0278 / E-0308 / E-0309 / E-0310 / E-0313 / E-0314 / E-0319
 - **纯消费纪律**：零 REA job、零零桥新取证、零 War3.exe 启动/attach、零视觉模型/截图观感；不碰 `menuflow/`、`glue/`、`fdf/`、`prefs/`、`render/`、`harness/`。
