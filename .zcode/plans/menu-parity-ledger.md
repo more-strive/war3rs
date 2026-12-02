@@ -2199,4 +2199,18 @@
 - **登记**：`docs/evidence/e0316.md` 消费注记二、`docs/EVIDENCE.md` E-0316 行（部分）、`docs/TRACKS.md` 台账索引行、本节、任务记录增补。
 - **下一入口**：Skirmish 屏视觉刀（MapListBox 行渲染＋MapInfoPane 联动＋点选行映射）或 `FUN_6f702cd0` 地图档校验体深化取证。
 
+## 第 87 轮（2026-12-02，菜单纯取证窗 S3——E-0317 Skirmish MapListBox 行渲染·点击导航·MapInfoPane 全链；零桥＋Unicorn 真字节 38/38 PASS）
+
+- **任务与开工核**：第二站「单人游戏主干」S3 纯取证窗（M18 前置面）；基点 `f2339ee0`；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；任务记录 `.zcode/plans/maplist-ui-ev-20261202.md`。
+- **核心取证与勘正**：
+  - **勘 E-0316①**：真 `CSkirmish::slot55=0x6f2bfcd0`（虚表 `0x6f9843a4`）登记偏好基址 **`0x42 + clamp(DAT_6fb592f0,0,1)`**（RoC=`0x42`／TFT=`0x43`；LMCreate=`0x44`；原 E-0316① `0x46` 实属 BN 自定义建房屏）；同步闭 E-0243 未决①（`FUN_6f2b4730` 七对帧归 `AdvancedOptionsPane` 子屏）与 E-0316 未决③（`FUN_6f29aa70/a980`=列表事件 type 6/type 8 注册）。
+  - **自动装载与回落**：`FUN_6f29b820`（Skirmish case1 调）先调 `FUN_6f2a16f0(id,0,1)`，未命中则选首条非目录项（`type∉{5,6}`）并滚动对位。
+  - **case8 联动闭合**（E-0123 Partial→闭合）：`FUN_6f2d9970` 以 `FUN_6f292200` 判有效选中→有效走 `FUN_6f29be90`＋`CMapInfoPane::SetMapPath`＋tick/路径缓存，目录/空走 `CMapInfoPane::Clear`＋隐藏 `TeamSetup`。
+  - **导航与行渲染**：`CMapList::vt[3]=0x6f2966d0` 双击跳表（0..4→Play，5→下行，6→上行）＋Backspace→`FUN_6f292190`；`CMapListBoxItem`（7 项行图标表 `0x6f9757fc`、玩家数角标仅 `type∈{0,1}` 显示、可用宽 `row_w-icon_w-0.015f`、选中底框 `0x990000ff`、四色 `0xffffffff`/`0xffffcc00`/`0xffaaaaaa`/`0xff666666`）。
+  - **`CMapInfoPane` 全链**：14 帧绑定 `0x6f2be7a0`、200ms 防抖门（`SetMapPath`＋`Tick` `0x6f2d8330`）、`Clear`、`UNKNOWNMAP_*`×5、`MaxPlayersIcon`×3、`AuthIcon`×4、`[MapSizes]`/`[TileSets]` 查表。
+- **验证**：`evidence/parsers/probe_e0317_maplist_ui_emu.py`（sha256 `39ddda96…95995b`）→ `evidence/summaries/e0317-maplist-ui-emu.txt`（sha256 `28ad271a…7aaca9`）**38/38 PASS** 双跑同哈希；`evidence_index_format` 5/5 绿。
+- **登记**：`docs/evidence/e0317.md`（契约 C1–C4 定稿）、`docs/evidence/e0316.md` 勘正注记、`docs/EVIDENCE.md`（314→315，E-0317 新行＋E-0316 增补列）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M18——消费 E-0317 契约 C1–C4 落地 Skirmish 偏好基址修正＋列表行渲染＋点击选图/双击导航/Backspace 上行＋MapInfoPane 14 帧联动。
+
+
 

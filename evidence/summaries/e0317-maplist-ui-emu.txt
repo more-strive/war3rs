@@ -1,0 +1,52 @@
+# E-0317 Skirmish MapListBox 行渲染·导航·MapInfoPane 全链真字节对拍摘要
+game_dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[Q1] Skirmish/LMCreate/BNCreate pref_id bases + FUN_6f29b820 autoload/fallback
+  [PASS] Q1-S1 Skirmish slot55 pref base=0x42 (8d4142)
+  [PASS] Q1-S2 LMCreate slot55 pref base=0x44 (8d4144)
+  [PASS] Q1-S3 BNCreate slot55 pref base=0x46 (8d4146)
+  [PASS] Q1-S4 CSkirmish vt[3]=0x6f2d2ec0 & vt[55]=0x6f2bfcd0 (0x6f2d2ec0/0x6f2bfcd0)
+  [PASS] Q1-E1 autoload hit: calls FUN_6f2a16f0(0x43,0,1) & no fallback ([('load_pref', 67, 0, 1)])
+  [PASS] Q1-E2 autoload miss: skips type=6/5, selects idx=2 (notify=1) + scroll ([('load_pref', 67, 0, 1), ('select', 2, 1), ('scroll',)])
+
+[Q2] FUN_6f292200 selection predicate + Skirmish case8 FUN_6f2d9970
+  [PASS] Q2-E1 FUN_6f292200(none)=0
+  [PASS] Q2-E2 FUN_6f292200(type=5 dir)=0
+  [PASS] Q2-E3 FUN_6f292200(type=6 up)=0
+  [PASS] Q2-E4 FUN_6f292200(type=0 map)=1
+  [PASS] Q2-E5 FUN_6f292200(type=1 ums)=1
+  [PASS] Q2-E6 case8 valid map -> SetMapPath + tick + cached path (tick=0x123456 events=[('SetMapPath', 268438272, 'Maps\\FrozenThrone\\(4)LostTemple.w3x')])
+  [PASS] Q2-E7 case8 dir entry -> Clear + clear cached path + hide TeamSetup ([('Clear', 268438272), ('HideTeam', 268439952)])
+
+[Q3] CMapList::vt[3] double-click/Backspace navigation + FUN_6f292190 dir-up
+  [PASS] Q3-S1 double-click jump table 0..4=base, 5=descend, 6=up (['0x6f296752', '0x6f296752', '0x6f296752', '0x6f296752', '0x6f296752', '0x6f296721', '0x6f296740'])
+  [PASS] Q3-E1 dblclick type=5 -> descend(entry+0x150)
+  [PASS] Q3-E2 dblclick type=6 -> dir_up
+  [PASS] Q3-E3 dblclick type=0 -> base CListBoxWar3::vt[3] (Play)
+  [PASS] Q3-E4 Backspace (type=1 key=8) -> dir_up
+  [PASS] Q3-E5 Backspace (type=3 key=8) -> dir_up
+  [PASS] Q3-E6 dir_up depth=0 early return
+  [PASS] Q3-E7 dir_up depth=1 -> depth=0, clear +0x44c, ready=1/1
+  [PASS] Q3-E8 dir_up depth=2 -> depth=1, strip +0x44c, ready=1/1
+
+[Q4] CMapListBoxItem icon table (7), colors (5), pad (0.015f) + vt[70/71/72]
+  [PASS] Q4-S1 7-entry row icon table @ 0x6f9757fc (n=7)
+  [PASS] Q4-S2 5 ARGB color globals ({'sel_bg': '0x990000ff', 'normal': '0xffffffff', 'focused_sel': '0xffffcc00', 'parent_dir': '0xffaaaaaa', 'ver_mismatch': '0xff666666'})
+  [PASS] Q4-S3 icon-text pad 0.015f (0x3c75c28f) (0x3c75c28f)
+  [PASS] Q4-E1 type=0 melee: avail_w=0.265, badge=4 shown, melee icon, white ({'avail_w': 0.265, 'text': '(4)LostTemple', 'badge_val': 4, 'badge_vis': True, 'icon': 'ui\\widgets\\glues\\icon-file-melee.blp', 'color': 4294967295, 'cached_type': 0})
+  [PASS] Q4-E2 type=5 folder: badge hidden, folder icon, white ({'avail_w': 0.265, 'text': 'FrozenThrone', 'badge_vis': False, 'icon': 'ui\\widgets\\glues\\icon-folder.blp', 'color': 4294967295, 'cached_type': 5})
+  [PASS] Q4-E3 type=6 parent dir: badge hidden, folder-up icon, 0xffaaaaaa ({'avail_w': 0.265, 'text': '..', 'badge_vis': False, 'icon': 'ui\\widgets\\glues\\icon-folder-up.blp', 'color': 4289374890, 'cached_type': 6})
+  [PASS] Q4-E4 version mismatch (ver_a=0x1a != -1/0x1b) -> 0xff666666 (0xff666666)
+  [PASS] Q4-E5 vt[71] selected+focused -> bg shown + text 0xffffcc00 ({'bg_vis': True, 'text_col': 4294953984})
+  [PASS] Q4-E6 vt[71] selected+unfocused -> bg shown + text 0xffffffff (vt[72]) ({'bg_vis': True, 'text_col': 4294967295})
+  [PASS] Q4-E7 vt[71] unselected -> bg hidden + text 0xffffffff (vt[72]) ({'bg_vis': False, 'text_col': 4294967295})
+
+[Q5] CMapInfoPane icon tables, UNKNOWNMAP keys + SetMapPath/Clear/Tick 200ms debounce
+  [PASS] Q5-S1 MaxPlayersIcon 3-entry table @ 0x6f97b948 (['ui\\widgets\\glues\\icon-file-melee.blp', 'ui\\widgets\\glues\\icon-file-ums.blp', 'ui\\widgets\\battlenet\\chaticons\\bnet-unknown.blp'])
+  [PASS] Q5-S2 AuthIcon 4-entry table @ 0x6f97b954 (n=4)
+  [PASS] Q5-E1 SetMapPath writes +0x198, refreshes +0x3b8=1000 (within 200ms), dirty +0x3a4=1
+  [PASS] Q5-E2 Tick at t=1200 (<= 1000+0xc8) does NOT fire LoadMapInfo
+  [PASS] Q5-E3 Tick at t=1201 (> 1000+0xc8) fires LoadMapInfo
+  [PASS] Q5-E4 Clear zeroes +0x198/+0x29c, hides Auth+MaxPlayers icons, empties 5 texts + minimap (n=8)
+
+SUMMARY passed=38 failed=0
