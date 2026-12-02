@@ -78,8 +78,8 @@ pub mod gluemgr;
 pub mod hostface;
 pub mod ingame;
 pub mod lansession;
-// E-0316 消费刀（2026-12-02 M16）：Skirmish 地图列表浏览器状态机
-// （偏好目录装载/分词下行/FS 枚举/四档过滤/全路径回选/偏好回写/滚动三支）。
+// E-0316/E-0317 消费刀（2026-12-02 M16/M18）：Skirmish 地图列表浏览器＋行渲染/MapInfoPane
+pub mod mapinfo;
 pub mod maplist;
 // U-NAV-4 消费建模：CLoading 装载帧泵执行面（E-0271③④+E-0238⑦）。
 pub mod loadingpump;

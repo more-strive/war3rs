@@ -1606,8 +1606,8 @@ mod tests {
         to_main_menu(&mut m);
         // 原版链：偏好串存在→autoload 下行+回选（FUN_6f2a16f0 非空支）。
         let map_rel = "Maps\\FrozenThrone\\(8)ScorchedEarth.w3x";
-        // ctor 登记 id=0x46+clamp(version=1,0,1)=0x47（TFT；E-0316 事实① ctor 站）。
-        m.rt.prefs.write_text(0x47, Some(map_rel));
+        // ctor 登记 id=0x42+clamp(version=1,0,1)=0x43（TFT Skirmish；E-0317 事实①勘正 E-0316①）。
+        m.rt.prefs.write_text(0x43, Some(map_rel));
         click_control(&mut m, 2, "SinglePlayerButton");
         assert_eq!(m.rt.mgr.current, Some(4));
         click_control(&mut m, 4, "SkirmishButton");
@@ -1630,6 +1630,94 @@ mod tests {
             m.map_list.as_ref().unwrap().selected_map_path(),
             Some(map_rel),
             "选中地图跨切屏保持（装载请求行数据源）"
+        );
+    }
+
+    /// E-0317 M18 端到端流程：屏 5 `MapListContainer` 鼠标点选→MapInfoPane 200ms 防抖→
+    /// 双击目录进入→Backspace 返回上级→双击地图触发 Play→SetScreen(1)。
+    #[test]
+    fn skirmish_maplist_ui_click_descend_backspace_and_dblclick_play() {
+        if !corpus_ready() {
+            println!("SKIP skirmish_maplist_ui: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        if let Some(ml) = m.map_list.as_mut() {
+            ml.set_scan(Box::new(|rel: &str| {
+                let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                if norm.ends_with("Maps/FrozenThrone") {
+                    Ok(vec![
+                        ("Scenario".to_string(), true),
+                        ("(4)LostTemple.w3x".to_string(), false),
+                        ("(8)ScorchedEarth.w3x".to_string(), false),
+                    ])
+                } else if norm.ends_with("Maps/FrozenThrone/Scenario") {
+                    Ok(vec![("(6)Custom.w3x".to_string(), false)])
+                } else {
+                    Ok(Vec::new())
+                }
+            }));
+        }
+        to_main_menu(&mut m);
+        m.rt.prefs
+            .write_text(0x43, Some(r"Maps\FrozenThrone\(8)ScorchedEarth.w3x"));
+        click_control(&mut m, 2, "SinglePlayerButton");
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(5));
+
+        let slot5 = m.slots[5].as_ref().expect("screen 5 slot");
+        let list_rect = maplist::SkirmishMapListState::find_container_rect(
+            &m.rt.mgr.arena,
+            &slot5.tree,
+            slot5.root,
+            m.host,
+            runtime::UI_SCALE,
+            crate::glue::maplist::MAP_LIST_CONTAINER_FRAME,
+        )
+        .expect("MapListContainer rect");
+        let row_h = crate::glue::maplist::ROW_HEIGHT_UI * runtime::UI_SCALE;
+        let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
+
+        // 单击行 1 = (4)LostTemple.w3x
+        let cy_row1 = (list_rect[1] + row_h * 1.5) as i32;
+        m.rt.set_timer_clock(2.0);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row1);
+        let _ = m.pump_case_timers(2.25);
+        assert_eq!(
+            m.map_list.as_ref().unwrap().selected_map_path(),
+            Some(r"Maps\FrozenThrone\(4)LostTemple.w3x")
+        );
+        assert!(m.map_list.as_ref().unwrap().map_info.display.is_some());
+
+        // 双击行 0 = Scenario 目录
+        let cy_row0 = (list_rect[1] + row_h * 0.5) as i32;
+        m.rt.set_timer_clock(3.0);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row0);
+        m.rt.set_timer_clock(3.1);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row0);
+        assert_eq!(
+            m.map_list.as_ref().unwrap().browser.sub_path,
+            "FrozenThrone\\Scenario\\"
+        );
+
+        // Backspace 返回 FrozenThrone
+        assert!(m.feed_skirmish_key(0x202));
+        assert_eq!(
+            m.map_list.as_ref().unwrap().browser.sub_path,
+            "FrozenThrone\\"
+        );
+
+        // 双击行 2 = (4)LostTemple.w3x → 触发 Play → SetScreen(1)
+        let cy_row2 = (list_rect[1] + row_h * 2.5) as i32;
+        m.rt.set_timer_clock(4.0);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row2);
+        m.rt.set_timer_clock(4.1);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row2);
+        assert_eq!(m.rt.mgr.current, Some(1), "dblclick map -> SetScreen(1)");
+        assert_eq!(
+            m.map_list.as_ref().unwrap().selected_map_path(),
+            Some(r"Maps\FrozenThrone\(4)LostTemple.w3x")
         );
     }
 }

@@ -1076,6 +1076,50 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 }
             }
         }
+        // E-0317 C2：Skirmish MapListBox 可见行（选中底框 0x990000ff＋行图标 BLP）。
+        for row in &w.map_list_rows {
+            if row.selected {
+                if let Some(dst) = intersect_px(clip, row.row_px) {
+                    let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        uv_corners: None,
+                        texture: widx,
+                        color: row.sel_bg_color,
+                        frame_alpha: 1.0,
+                        z: None,
+                    });
+                }
+            }
+            if let Some(dst) = intersect_px(clip, row.icon_px) {
+                let tidx = self.texture_index(row.icon_tex, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: tidx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+        // E-0317 C4：MapInfoPane 图标（AuthIcon / MaxPlayersIcon）。
+        for ico in &w.map_info_icons {
+            if let Some(dst) = intersect_px(clip, ico.dst_px) {
+                let tidx = self.texture_index(ico.tex, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: tidx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
         if let Some(scrim_color) = w.confirm_scrim {
             let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
             self.out.quads.push(DrawQuad {

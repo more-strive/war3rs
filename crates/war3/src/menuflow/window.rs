@@ -1219,6 +1219,11 @@ impl ApplicationHandler for MenuApp {
                                     return;
                                 }
                             }
+                        } else if self.menu.rt.mgr.current == Some(5) && vk == 0x08 {
+                            // E-0317 C3：Skirmish 屏 Backspace → CMapList::vt[3] 目录上行。
+                            if self.menu.feed_skirmish_key(0x202) {
+                                return;
+                            }
                         }
                         let face = evtrt::key_face(vk);
                         self.menu.feed_face(face, &self.mods);

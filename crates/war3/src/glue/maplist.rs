@@ -15,6 +15,8 @@
 
 use crate::prefs::RuntimePreferences;
 
+/// 条目 type：上级目录 `..`（E-0317 事实③④）。
+pub const ENTRY_TYPE_PARENT_DIR: u32 = 6;
 /// 条目 type：目录（E-0316 事实④）。
 pub const ENTRY_TYPE_DIR: u32 = 5;
 /// 条目 type：录像（mode2）。
@@ -23,40 +25,72 @@ pub const ENTRY_TYPE_REPLAY: u32 = 2;
 pub const ENTRY_TYPE_SIGNED: u32 = 4;
 /// 条目 type：战役（mode3）。
 pub const ENTRY_TYPE_CAMPAIGN: u32 = 3;
-/// 条目 type：普通地图文件（缺省 0）。
+/// 条目 type：自定义（UMS）地图文件（E-0317 事实④）。
+pub const ENTRY_TYPE_MAP_UMS: u32 = 1;
+/// 条目 type：普通对战地图文件（缺省 0）。
 pub const ENTRY_TYPE_MAP: u32 = 0;
 
-/// `MapListBox` 名称（E-0316 事实①：`CSkirmish+0x1f8` 按名建帧）。
+/// `MapListBox` 名称（E-0317 事实①：`CSkirmish+0x2e0` 按名建帧）。
 pub const MAP_LIST_BOX_FRAME: &str = "MapListBox";
-/// ctor 登记偏好 id 基址（0x46 + clamp(version,0,1)，E-0316 事实①）。
-pub const PREF_ID_BASE: u32 = 0x46;
+/// `MapListContainer` 宿主容器名（`CSkirmish::slot55` `0x6f2bfda0`）。
+pub const MAP_LIST_CONTAINER_FRAME: &str = "MapListContainer";
+/// `MapInfoPaneContainer` 宿主容器名（`CSkirmish::slot55` `0x6f2bfeb1`）。
+pub const MAP_INFO_PANE_CONTAINER_FRAME: &str = "MapInfoPaneContainer";
+/// Skirmish ctor 登记偏好 id 基址（`0x42 + clamp(version,0,1)`，E-0317 事实①勘正 E-0316①）。
+pub const PREF_ID_BASE: u32 = 0x42;
+/// LMCreate ctor 登记偏好 id 基址（`0x44 + clamp(version,0,1)`，E-0317 事实①）。
+pub const PREF_ID_BASE_LMCREATE: u32 = 0x44;
+/// BNCreate ctor 登记偏好 id 基址（`0x46 + clamp(version,0,1)`，E-0317 事实①）。
+pub const PREF_ID_BASE_BNCREATE: u32 = 0x46;
 /// 偏好 id 域上限（`<0x4f`，E-0316 事实②／E-0028 对合）。
 pub const PREF_ID_DOMAIN_MAX: u32 = 0x4f;
 /// ctor 版本钳制上限（`DAT_6fb592f0 ≤ 1` 取值否则 0）。
 pub const CTOR_VERSION_CAP: u32 = 1;
 /// mode1 版本门常数（`FUN_6f22faf0(buf, 0x17ab)`，E-0316 事实④）。
 pub const MODE1_VERSION_GATE: u32 = 0x17ab;
+/// 列表行高（UI 域，`CListBoxWar3+0x230 = 0.02f`，E-0169⑦）。
+pub const ROW_HEIGHT_UI: f32 = 0.02;
+/// 列表行图标与文本间距（UI 域，`DAT_6f97b46c = 0.015f` `0x3c75c28f`，E-0317④）。
+pub const ROW_ICON_TEXT_PAD_UI: f32 = f32::from_bits(0x3c75_c28f);
 
-/// 一条地图列表条目（`+0x48/+0x4c/+0x150/+0x254..0x25c` 承载面）。
+/// 一条地图列表条目（`+0x48/+0x4c/+0x150/+0x254..0x264` 承载面）。
 ///
 /// `name`＝**全路径**（`FUN_6f29be90` 直接返 `entry+0x4c`；回选 strncmp 亦以
-/// 全路径比对）；显示名由 `FUN_6f76dfc0` 域提取（M16 以 `title` 承载）。
+/// 全路径比对）；显示名由 `FUN_6f76dfc0` 域提取（以 `title` 承载，`entry+0x150`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MapEntry {
     pub entry_type: u32,
     pub name: String,
-    /// 列表行显示名（`FUN_6f76dfc0` 域的承载位；缺省＝去目录文件名）。
+    /// 列表行显示名（`entry+0x150`；缺省＝去目录文件名）。
     pub title: String,
     pub alt: String,
+    /// 玩家数角标（`+0x254`，仅 `type∈{0,1}` 显示；E-0317④）。
+    pub players: u32,
     /// 尺寸域（`+0x258/+0x25c`：mode1 签名档低/高 32 位；其余 0）。
     pub size_low: u32,
     pub size_high: u32,
+    /// 版本/资料片门字段（`+0x260/+0x264`，缺省 `-1` 兼容；E-0317④）。
+    pub ver_a: i32,
+    pub ver_b: i32,
 }
 
 impl MapEntry {
     pub fn is_dir(&self) -> bool {
-        self.entry_type == ENTRY_TYPE_DIR
+        self.entry_type == ENTRY_TYPE_DIR || self.entry_type == ENTRY_TYPE_PARENT_DIR
     }
+}
+
+/// `CMapList::vt[3]`（`0x6f2966d0`）双击跳转表分流结果（E-0317 事实③）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MapListDoubleClickAction {
+    /// 无选中条目。
+    None,
+    /// 文件项（`type ∈ 0..=4`）：委派基类触发事件 8（Skirmish case0xb Play）。
+    PlayFile,
+    /// 目录项（`type == 5`）：按 `entry+0x150` 下行进入子目录。
+    DescendDir(String),
+    /// 上级目录项（`type == 6`）：触发 `FUN_6f292190` 目录上行。
+    DirUp,
 }
 
 /// 过滤模式（`+0x658` 0..3；E-0316 事实④ 双跳表）。
@@ -122,11 +156,15 @@ pub struct SkirmishMapBrowser {
     pub file_entries: Vec<MapEntry>,
     /// 选中条目在文件链中的下标（`+0x1f4` 包装的 Vec 承载）。
     pub selected: Option<usize>,
+    /// 统一行下标（`[dir_entries..., file_entries...]`；支持目录行选中，E-0317）。
+    pub selected_row: Option<usize>,
+    /// 当前目录嵌套深度（`+0x550` 目录下行层数，`FUN_6f292190` 上行判据，E-0317③）。
+    pub dir_depth: u32,
     /// 滚动脏标（`+0x21c`）。
     pub scroll_dirty: bool,
     /// 就绪双旗（`+0x23c/+0x240`）。
     pub ready: bool,
-    /// 条目总数计数（`+0x550`）。
+    /// 条目总数计数（`+0x550` 历史承载位）。
     pub total_added: u32,
 }
 
@@ -140,6 +178,8 @@ impl Default for SkirmishMapBrowser {
             dir_entries: Vec::new(),
             file_entries: Vec::new(),
             selected: None,
+            selected_row: None,
+            dir_depth: 0,
             scroll_dirty: false,
             ready: false,
             total_added: 0,
@@ -190,11 +230,102 @@ impl SkirmishMapBrowser {
         }
     }
 
-    /// `FUN_6f2920f0` 分词下行：`+0x44c = token`、就绪双旗置位、`++[+0x550]`。
+    /// `FUN_6f2920f0` 分词下行：`+0x44c` 追加 `token\`、就绪双旗置位、`++dir_depth`。
     pub fn descend_token(&mut self, token: &str) {
-        self.sub_path = format!("{token}\\");
+        if self.sub_path.is_empty() {
+            self.sub_path = format!("{token}\\");
+        } else {
+            self.sub_path.push_str(token);
+            self.sub_path.push('\\');
+        }
+        self.dir_depth += 1;
         self.ready = true;
         self.total_added += 1;
+    }
+
+    /// `FUN_6f292190` 目录上行（E-0317 事实③）：深度 0 早退返 false；深度 1 清 `sub_path`；
+    /// 深度 >1 去末段子目录；置就绪双旗。
+    pub fn dir_up(&mut self) -> bool {
+        if self.dir_depth == 0 {
+            return false;
+        }
+        self.dir_depth -= 1;
+        if self.dir_depth == 0 {
+            self.sub_path.clear();
+        } else {
+            let trimmed = self.sub_path.trim_end_matches('\\');
+            match trimmed.rfind('\\') {
+                Some(pos) => {
+                    self.sub_path.truncate(pos + 1);
+                }
+                None => self.sub_path.clear(),
+            }
+        }
+        self.ready = true;
+        true
+    }
+
+    /// 重新枚举当前 `current_dir + sub_path`（下行/上行后重建双链；`dir_depth>0` 时首位插 `..` type=6）。
+    pub fn reload_current(
+        &mut self,
+        scan_dir: &dyn Fn(&str) -> std::io::Result<Vec<(String, bool)>>,
+    ) -> bool {
+        self.ready = false;
+        let scan_root = format!("{}{}", self.current_dir, self.sub_path);
+        let Ok(listing) = scan_dir(&scan_root) else {
+            return false;
+        };
+        self.dir_entries.clear();
+        self.file_entries.clear();
+        if self.dir_depth > 0 {
+            self.dir_entries.push(MapEntry {
+                entry_type: ENTRY_TYPE_PARENT_DIR,
+                name: format!("{scan_root}.."),
+                title: "..".to_string(),
+                alt: "..".to_string(),
+                players: 0,
+                size_low: 0,
+                size_high: 0,
+                ver_a: -1,
+                ver_b: -1,
+            });
+        }
+        for (name, is_dir) in listing {
+            if !self.filter_accept(&name, is_dir) {
+                continue;
+            }
+            let full = format!("{scan_root}{name}");
+            let entry = MapEntry {
+                entry_type: if is_dir {
+                    ENTRY_TYPE_DIR
+                } else {
+                    match self.filter_mode {
+                        FilterMode::Maps => ENTRY_TYPE_MAP,
+                        FilterMode::SignedReplay => ENTRY_TYPE_SIGNED,
+                        FilterMode::Replay => ENTRY_TYPE_REPLAY,
+                        FilterMode::Campaign => ENTRY_TYPE_CAMPAIGN,
+                    }
+                },
+                name: full,
+                title: name.clone(),
+                alt: name,
+                players: 0,
+                size_low: 0,
+                size_high: 0,
+                ver_a: -1,
+                ver_b: -1,
+            };
+            self.total_added += 1;
+            if entry.is_dir() {
+                self.dir_entries.push(entry);
+            } else {
+                self.file_entries.push(entry);
+            }
+        }
+        self.ready = true;
+        self.selected = None;
+        self.selected_row = None;
+        true
     }
 
     /// `FUN_6f29ba20` 目录下行＋FS 枚举＋双链装填（E-0316 契约 C2）。
@@ -214,6 +345,7 @@ impl SkirmishMapBrowser {
         // 不下行、中间 token 逐个下行）。
         let tokens: Vec<&str> = dirpath.split('\\').filter(|t| !t.is_empty()).collect();
         self.sub_path.clear();
+        self.dir_depth = 0;
         for token in tokens.iter().skip(1).take(tokens.len().saturating_sub(2)) {
             self.descend_token(token);
         }
@@ -247,10 +379,13 @@ impl SkirmishMapBrowser {
                     }
                 },
                 name: full,
-                title: name,
-                alt: String::new(),
+                title: name.clone(),
+                alt: name,
+                players: 0,
                 size_low: 0,
                 size_high: 0,
+                ver_a: -1,
+                ver_b: -1,
             };
             self.total_added += 1;
             if entry.is_dir() {
@@ -262,7 +397,93 @@ impl SkirmishMapBrowser {
         self.ready = true;
         // 按全路径回选（`FUN_6f120682` 命中 → `vt+0x14c(idx,1)`）。
         self.selected = self.file_entries.iter().position(|e| e.name == dirpath);
+        self.selected_row = self.selected.map(|i| self.dir_entries.len() + i);
         true
+    }
+
+    /// 统一行总数（目录项＋文件项）。
+    pub fn row_count(&self) -> usize {
+        self.dir_entries.len() + self.file_entries.len()
+    }
+
+    /// 按统一行号读取条目（先 `dir_entries` 后 `file_entries`）。
+    pub fn entry_at(&self, row: usize) -> Option<&MapEntry> {
+        if row < self.dir_entries.len() {
+            self.dir_entries.get(row)
+        } else {
+            self.file_entries.get(row - self.dir_entries.len())
+        }
+    }
+
+    /// 当前统一选中条目。
+    pub fn selected_entry(&self) -> Option<&MapEntry> {
+        if let Some(row) = self.selected_row {
+            self.entry_at(row)
+        } else {
+            self.selected.and_then(|i| self.file_entries.get(i))
+        }
+    }
+
+    /// `FUN_6f292200` 合法地图选中谓词（E-0317 事实②）：选中条目存在、路径非空且 `type∉{5,6}`。
+    pub fn has_valid_map_selection(&self) -> bool {
+        self.selected_entry()
+            .is_some_and(|e| !e.name.is_empty() && !e.is_dir())
+    }
+
+    /// 选中统一行（支持目录行与文件行；文件行且 `pref_id<0x4f` 时回写偏好并返回路径）。
+    pub fn select_row(
+        &mut self,
+        row: usize,
+        store: &mut RuntimePreferences,
+    ) -> Option<String> {
+        if row >= self.row_count() {
+            return None;
+        }
+        self.selected_row = Some(row);
+        if row < self.dir_entries.len() {
+            self.selected = None;
+            return None;
+        }
+        let file_idx = row - self.dir_entries.len();
+        self.select_and_write_back(file_idx, store)
+    }
+
+    /// `FUN_6f29b820`（E-0317 事实①）：先试偏好装载；若未命中（空或回选失败），
+    /// 自动选中首条非目录项（跳过 `type∈{5,6}`）并置滚动脏标。
+    pub fn autoload_or_fallback(
+        &mut self,
+        prefs: &mut RuntimePreferences,
+        scan_dir: &dyn Fn(&str) -> std::io::Result<Vec<(String, bool)>>,
+    ) -> bool {
+        let pref_path = prefs.read_text(self.pref_id).unwrap_or_default();
+        if !pref_path.is_empty() && self.load_dir(&pref_path, scan_dir) && self.selected.is_some() {
+            return true;
+        }
+        // 未命中：按链序选首条非目录项（`type != 5 && type != 6`）
+        for row in 0..self.row_count() {
+            if let Some(e) = self.entry_at(row) {
+                if !e.is_dir() {
+                    self.selected_row = Some(row);
+                    self.selected = row.checked_sub(self.dir_entries.len());
+                    self.scroll_dirty = true;
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// `CMapList::vt[3]`（`0x6f2966d0`）双击跳转表分流（E-0317 事实③）。
+    pub fn double_click_action(&self) -> MapListDoubleClickAction {
+        let Some(e) = self.selected_entry() else {
+            return MapListDoubleClickAction::None;
+        };
+        match e.entry_type {
+            0..=4 => MapListDoubleClickAction::PlayFile,
+            ENTRY_TYPE_DIR => MapListDoubleClickAction::DescendDir(e.title.clone()),
+            ENTRY_TYPE_PARENT_DIR => MapListDoubleClickAction::DirUp,
+            _ => MapListDoubleClickAction::None,
+        }
     }
 
     /// 选中条目的全路径（`FUN_6f29be90` 返 `entry+0x4c`；无选中返 None）。
@@ -281,6 +502,7 @@ impl SkirmishMapBrowser {
     ) -> Option<String> {
         let path = self.file_entries.get(index)?.name.clone();
         self.selected = Some(index);
+        self.selected_row = Some(self.dir_entries.len() + index);
         if self.pref_id < PREF_ID_DOMAIN_MAX {
             let id = self.pref_id;
             store.write_text(id, Some(&path));

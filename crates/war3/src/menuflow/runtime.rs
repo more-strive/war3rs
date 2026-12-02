@@ -735,7 +735,18 @@ impl MenuRuntime {
                 confirm_changed = true;
             }
         }
-        if fired > 0 && !confirm_changed {
+        let mut map_info_changed = false;
+        if self.rt.mgr.current == Some(5) {
+            let now_ms = (now_secs.max(0.0) * 1000.0) as u32;
+            if self
+                .map_list
+                .as_mut()
+                .is_some_and(|ml| ml.tick_map_info(now_ms))
+            {
+                map_info_changed = true;
+            }
+        }
+        if (fired > 0 && !confirm_changed) || map_info_changed {
             self.refresh();
         }
         fired
@@ -874,6 +885,33 @@ impl MenuRuntime {
             }
         }
         false
+    }
+
+    /// Skirmish 屏（屏 5）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317 C3）。
+    pub fn feed_skirmish_key(&mut self, engine_key: u32) -> bool {
+        if self.rt.mgr.current != Some(5) || engine_key != 0x202 {
+            return false;
+        }
+        let now_ms = (self.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
+        let handled = self
+            .map_list
+            .as_mut()
+            .is_some_and(|ml| ml.handle_backspace(now_ms));
+        if handled {
+            self.refresh();
+        }
+        handled
+    }
+
+    /// Skirmish 屏（屏 5）触发双击文件 Play（`CMapList::vt[3]` type 0..4 → 事件 8 → case `0xb`；E-0317③）。
+    pub fn trigger_skirmish_play_from_list(&mut self) {
+        if self.rt.mgr.current != Some(5) {
+            return;
+        }
+        let since = self.rt.log.len();
+        self.rt.dispatch_case(5, 0xb, 8);
+        self.pump_batch(Some(5), since);
+        self.refresh();
     }
 
     /// 批尾 pump（E-0121 case0x19/0x16 的「SetScreen([字段])」步——经音频
@@ -1124,6 +1162,7 @@ impl MenuRuntime {
                 bn_buttons_disabled,
                 fps_text,
                 options_widgets,
+                map_list,
                 ..
             } = self;
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
@@ -1133,6 +1172,16 @@ impl MenuRuntime {
                         let widget_overlay = if cur == 3 {
                             options_widgets.as_mut().map(|ow| {
                                 ow.build_render_overlay(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    UI_SCALE,
+                                )
+                            })
+                        } else if cur == 5 {
+                            map_list.as_ref().map(|ml| {
+                                ml.build_render_overlay(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -1203,6 +1252,120 @@ impl MenuRuntime {
                                 slot.payload_cache.insert(key.clone(), payload);
                                 slot.list.textures.push(key);
                                 slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                            }
+                        }
+                        // E-0317 C2/C4：Skirmish 屏（屏 5）地图列表行标题/角标与 MapInfoPane 文本发射。
+                        #[cfg(feature = "fontraster")]
+                        if cur == 5 {
+                            if let (Some(f), Some(ov), Some(ml)) =
+                                (font.as_ref(), widget_overlay.as_ref(), map_list.as_ref())
+                            {
+                                let page_base = slot.list.textures.len() as u32;
+                                let mut provider = crate::render::AtlasGlyphProvider::new(
+                                    f.cache, f.atlas, page_base,
+                                )
+                                .with_font_file(f.file);
+                                if let Some(cjk) = f.cjk_cache {
+                                    provider = provider.with_cjk_cache(cjk);
+                                }
+                                let px_h = crate::font::metrics::pixel_height_e0236(
+                                    0.011 * UI_SCALE,
+                                    super::MENU_Y_SCALE,
+                                )
+                                .max(10) as f32;
+                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * UI_SCALE;
+                                for row in &ov.map_list_rows {
+                                    let tx0 = (row.icon_px[2] + pad_px * 0.35).min(row.row_px[2]);
+                                    let avail_w = (row.row_px[2] - tx0).max(0.0);
+                                    if avail_w > 1.0 && !row.text.is_empty() {
+                                        let q =
+                                            crate::render::frameui::text_markup_quads_e0224_anchored(
+                                                &row.text,
+                                                px_h as u16,
+                                                0,
+                                                crate::font::MarkupAlign::Left,
+                                                crate::render::frameui::MarkupVAlign::Middle,
+                                                avail_w,
+                                                row.text_color,
+                                                [tx0, row.row_px[1], row.row_px[2], row.row_px[3]],
+                                                px_h,
+                                                super::MENU_Y_SCALE,
+                                                0.0,
+                                                &provider,
+                                            );
+                                        slot.list.quads.extend(q);
+                                    }
+                                    if let Some(badge) = row.badge.as_deref() {
+                                        let bw = (row.icon_px[2] - row.icon_px[0]).max(1.0);
+                                        let q =
+                                            crate::render::frameui::text_markup_quads_e0224_anchored(
+                                                badge,
+                                                (px_h * 0.85).max(8.0) as u16,
+                                                0,
+                                                crate::font::MarkupAlign::Center,
+                                                crate::render::frameui::MarkupVAlign::Middle,
+                                                bw,
+                                                [1.0; 4],
+                                                row.icon_px,
+                                                (px_h * 0.85).max(8.0),
+                                                super::MENU_Y_SCALE,
+                                                0.0,
+                                                &provider,
+                                            );
+                                        slot.list.quads.extend(q);
+                                    }
+                                }
+                                if let (Some(ir), Some(disp)) = (
+                                    super::maplist::SkirmishMapListState::find_container_rect(
+                                        &rt.mgr.arena,
+                                        &slot.tree,
+                                        slot.root,
+                                        *host,
+                                        UI_SCALE,
+                                        crate::glue::maplist::MAP_INFO_PANE_CONTAINER_FRAME,
+                                    ),
+                                    ml.map_info.display.as_ref(),
+                                ) {
+                                    let lines = [
+                                        disp.map_name.as_str(),
+                                        disp.suggested_players.as_str(),
+                                        disp.map_size.as_str(),
+                                        disp.map_tileset.as_str(),
+                                        disp.map_desc.as_str(),
+                                    ];
+                                    let line_step = px_h * 1.35;
+                                    let mut y_cur = ir[1] + crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE + 8.0;
+                                    let w = (ir[2] - ir[0] - 8.0).max(1.0);
+                                    for text in lines {
+                                        if y_cur + line_step > ir[3] {
+                                            break;
+                                        }
+                                        if !text.is_empty() {
+                                            let q = crate::render::frameui::text_markup_quads_e0224_anchored(
+                                                text,
+                                                px_h as u16,
+                                                0,
+                                                crate::font::MarkupAlign::Left,
+                                                crate::render::frameui::MarkupVAlign::Top,
+                                                w,
+                                                [1.0; 4],
+                                                [ir[0] + 4.0, y_cur, ir[2] - 4.0, y_cur + line_step],
+                                                px_h,
+                                                super::MENU_Y_SCALE,
+                                                0.0,
+                                                &provider,
+                                            );
+                                            slot.list.quads.extend(q);
+                                        }
+                                        y_cur += line_step;
+                                    }
+                                }
+                                for (k, payload) in provider.page_payloads().into_iter().enumerate() {
+                                    let key = format!("atlas://maplist/page{k}");
+                                    slot.payload_cache.insert(key.clone(), payload);
+                                    slot.list.textures.push(key);
+                                    slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                                }
                             }
                         }
                         frame.append(&slot.list, &slot.payload_cache);

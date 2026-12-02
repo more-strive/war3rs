@@ -8,12 +8,10 @@
 //! - T5：ctor 偏好 id 登记（0x46+clamp(version,0,1)）＋空判。
 
 use std::fs;
-use std::path::Path;
 
 use war3::glue::maplist::{
-    FilterMode, SkirmishMapBrowser, ENTRY_TYPE_CAMPAIGN, ENTRY_TYPE_DIR, ENTRY_TYPE_MAP,
-    ENTRY_TYPE_REPLAY, ENTRY_TYPE_SIGNED, MAP_LIST_BOX_FRAME, MODE1_VERSION_GATE, PREF_ID_BASE,
-    PREF_ID_DOMAIN_MAX,
+    FilterMode, SkirmishMapBrowser, ENTRY_TYPE_CAMPAIGN, ENTRY_TYPE_MAP, ENTRY_TYPE_REPLAY,
+    ENTRY_TYPE_SIGNED, MAP_LIST_BOX_FRAME, MODE1_VERSION_GATE, PREF_ID_BASE, PREF_ID_DOMAIN_MAX,
 };
 use war3::prefs::RuntimePreferences;
 
@@ -157,7 +155,7 @@ fn t3_select_write_back_pref_when_in_domain() {
 
     let mut br = SkirmishMapBrowser::default();
     br.filter_mode = FilterMode::Maps;
-    br.pref_id = PREF_ID_BASE; // 0x46 < 0x4f → 回写域内
+    br.pref_id = PREF_ID_BASE; // 0x42 < 0x4f → 回写域内（E-0317①勘正）
     assert!(br.load_dir(r"Maps\FrozenThrone\(8)ScorchedEarth.w3x", &tree.scan()));
 
     let mut prefs = RuntimePreferences::new();
@@ -207,7 +205,7 @@ fn t4_scroll_align_three_branches_bitwise() {
 
 #[test]
 fn t5_ctor_pref_registration_and_constants() {
-    // ctor 站：id = 0x46 + clamp(DAT_6fb592f0, 0, 1)
+    // ctor 站：id = 0x42 + clamp(DAT_6fb592f0, 0, 1)（E-0317①勘正）
     let mut br = SkirmishMapBrowser::default();
     br.register_pref_id(0);
     assert_eq!(br.pref_id, PREF_ID_BASE);

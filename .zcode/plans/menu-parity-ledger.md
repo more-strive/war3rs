@@ -2212,5 +2212,18 @@
 - **登记**：`docs/evidence/e0317.md`（契约 C1–C4 定稿）、`docs/evidence/e0316.md` 勘正注记、`docs/EVIDENCE.md`（314→315，E-0317 新行＋E-0316 增补列）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M18——消费 E-0317 契约 C1–C4 落地 Skirmish 偏好基址修正＋列表行渲染＋点击选图/双击导航/Backspace 上行＋MapInfoPane 14 帧联动。
 
+## 第 88 轮（2026-12-02，菜单纯消费写码窗 M18——E-0317 契约 C1–C4 全落：Skirmish MapListBox 行渲染·点击/双击/Backspace 导航·MapInfoPane 200ms 防抖与 .w3i 联动；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `0524277b`（E-0317 取证提交后）；任务记录 `.zcode/plans/maplist-ui-consume-20261202.md`（契约 C1–C4 与验收 T1–T5 先于改码落笔）；零 REA job、零 War3.exe 启动。
+- **落码**：
+  - `glue/maplist.rs`：Skirmish 偏好基址勘正 `0x42`（RoC=`0x42`/TFT=`0x43`，保留 `0x44` LMCreate / `0x46` BNCreate）、`autoload_or_fallback`（`FUN_6f29b820`）、`has_valid_map_selection`（`FUN_6f292200`）、`dir_up`（`FUN_6f292190`）、`reload_current`（`..` type=6）、`double_click_action`（`0x6f296760` 跳表 0..6）；
+  - `glue/mapinfo.rs`（新）：7 项行图标表、五色 ARGB、`row_avail_text_width_ui`/`row_badge_text`/`row_effective_text_color`/`hit_test_row`、`MapInfoPaneState`（200ms 防抖：安静期首点立载、200ms 内连点防抖抑至 +201ms）＋`parse_map_info_from_w3i_bytes`（复用 `mapload::w3i::parse_w3i_info`）与 `UNKNOWNMAP_*`×5 回退；
+  - `render/frameui/{widgets.rs,../frameui.rs,../mod.rs}`：`MapListRowOverlay`＋`MapInfoIconOverlay` 接入 `WidgetRenderOverlay`／`emit_overlays`；
+  - `menuflow/{maplist,runtime,mouse,window}.rs`：屏 5 `MapListContainer` 左键行点选／双击进入子目录／双击文件 Play（`dispatch_case(5, 0xb, 8)`）、Backspace 目录上行、`pump_case_timers` 推进 MapInfoPane 防抖、`refresh()` 叠加渲染与 `fontraster` 文本发射。
+- **验证**：`menu_maplist_ui_e0317` **5/5**、`menu_maplist_e0316` 5/5、`menuflow::tests` **30/30**（含 `skirmish_maplist_ui_click_descend_backspace_and_dblclick_play`）、`menu_options_widgets_e0315` 6/6、`menu_nav_e0270_e0271` 9/9、`glue_cases_skirmish_e0229` 16/16、`game_client_menu` 11/11、`menu_all_screens_seq_e0306` 5/5、`menu_timer_wallclock_e0270` 5/5、`evidence_index_format` 5/5；`cargo check --workspace --all-targets`＋`--features fontraster` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 34.07s）。
+- **登记**：`docs/evidence/e0317.md` 消费注记一、`docs/EVIDENCE.md` E-0317 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：单人主干下一面——Campaign/CustomCampaign/LoadSaved/ViewReplay 文件列表与战役选择取证（S4）或 Skirmish `TeamSetup`/`CPlayerSlot` 槽位联动取证。
+
+
 
 

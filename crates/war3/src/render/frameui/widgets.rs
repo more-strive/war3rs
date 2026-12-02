@@ -44,7 +44,35 @@ pub struct OpenPopupOverlay {
     pub corner_px: f32,
 }
 
-/// 表单控件运行期渲染叠加状态（E-0315 C1–C5，可选传入 `walk_screen_with_widgets`）。
+/// `CMapListBoxItem` 单行覆盖绘制描述（E-0317 契约 C2）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapListRowOverlay {
+    /// 整行像素矩形 `[x0, y0, x1, y1]`（行距 `0.02f * ui_scale`）。
+    pub row_px: [f32; 4],
+    /// 行图标像素矩形 `[x0, y0, x1, y1]`（`LEFT→LEFT`）。
+    pub icon_px: [f32; 4],
+    /// 行图标贴图路径（`0x6f9757fc` 7 项表）。
+    pub icon_tex: &'static str,
+    /// 是否处于选中态（显示 `+0x1f0` 高亮底框）。
+    pub selected: bool,
+    /// 选中高亮底框 RGBA（`DAT_6fb68ec0 = 0x990000ff`）。
+    pub sel_bg_color: [f32; 4],
+    /// 行标题文本（`entry+0x150`）。
+    pub text: String,
+    /// 行标题 RGBA（`0xffffffff`/`0xffffcc00`/`0xffaaaaaa`/`0xff666666`）。
+    pub text_color: [f32; 4],
+    /// 玩家数角标（仅 `type∈{0,1}` 有值）。
+    pub badge: Option<String>,
+}
+
+/// `CMapInfoPane` 图标覆盖绘制描述（`AuthIcon` / `MaxPlayersIcon`，E-0317 契约 C4）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapInfoIconOverlay {
+    pub dst_px: [f32; 4],
+    pub tex: &'static str,
+}
+
+/// 表单控件运行期渲染叠加状态（E-0315 C1–C5 + E-0317 C2/C4，可选传入 `walk_screen_with_widgets`）。
 #[derive(Default)]
 pub struct WidgetRenderOverlay<'a> {
     /// C1：自适应文本宽高测量回调（`None` 时仍可启用内置缺省度量）。
@@ -61,6 +89,10 @@ pub struct WidgetRenderOverlay<'a> {
     pub confirm_scrim: Option<[f32; 4]>,
     /// C5：聚焦中 `CEditBox` 光标竖线像素矩形 `[x0, y0, x1, y1]`。
     pub editbox_caret: Option<[f32; 4]>,
+    /// E-0317 C2：Skirmish `MapListBox` 可见行列表（高亮底框＋行图标＋文本数据）。
+    pub map_list_rows: Vec<MapListRowOverlay>,
+    /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。
+    pub map_info_icons: Vec<MapInfoIconOverlay>,
 }
 
 /// 返回 `Frame` 节点的类型名（如 `"TEXT"`、`"SLIDER"`、`"GLUECHECKBOX"`）。

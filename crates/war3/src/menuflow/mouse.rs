@@ -117,6 +117,39 @@ pub(crate) fn feed_button(
             return;
         }
     }
+    // E-0317 C3：Skirmish 屏（屏 5）`MapListContainer` 左键行点击／双击导航或 Play。
+    if m.rt.mgr.current == Some(5) && !m.dialog_visible() && pressed && mask == 1 {
+        let host = m.host;
+        let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
+        let outcome = {
+            let slot = m.slots.get(5).and_then(|s| s.as_ref());
+            match (slot, m.map_list.as_mut()) {
+                (Some(slot), Some(ml)) => ml.handle_click(
+                    &m.rt.mgr.arena,
+                    &slot.tree,
+                    slot.root,
+                    host,
+                    UI_SCALE,
+                    x as f32,
+                    y as f32,
+                    now_ms,
+                    &mut m.rt.prefs,
+                ),
+                _ => super::maplist::SkirmishMapClickOutcome::NotHandled,
+            }
+        };
+        match outcome {
+            super::maplist::SkirmishMapClickOutcome::NotHandled => {}
+            super::maplist::SkirmishMapClickOutcome::Consumed => {
+                m.refresh();
+                return;
+            }
+            super::maplist::SkirmishMapClickOutcome::PlayFile => {
+                m.trigger_skirmish_play_from_list();
+                return;
+            }
+        }
+    }
     let entry = RingEntry {
         origin,
         normalized: NormalizedInput::MouseButton {

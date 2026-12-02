@@ -1,44 +1,91 @@
-//! Skirmish 地图列表运行态接线（E-0316 契约 C5 消费刀，2026-12-02 M17）。
+//! Skirmish 地图列表运行态接线与渲染／交互驱动（E-0316 C5＋E-0317 C1–C4，2026-12-02 M17/M18）。
 //!
-//! 职责：把 [`crate::glue::maplist::SkirmishMapBrowser`] 挂进 menuflow 运行期——
-//! - 屏 5（Skirmish）入场懒装载：读偏好串（ctor 登记的 `0x46+clamp(version,0,1)`），
-//!   空＝不装载（原版 `FUN_6f2a16f0` 空串早退形），非空＝`load_dir` 下行＋枚举＋回选；
-//! - FS 扫描源可注入（生产＝安装根散文件树 `read_dir`；语料 Maps 树为空重打包、
-//!   MPQ 内地图枚举沿留——测试注入合成闭包）；
-//! - Play 链消费：`selected_map_path()` 供启动体装载请求行承载（闭 w37 R3
-//!   「map=selection-not-modeled」沿留）。
+//! 职责：
+//! - **C1 偏好装载与回落**：ctor 登记 Skirmish 偏好 id（`0x42+clamp(version,0,1)`→TFT `0x43`）；
+//!   屏 5 首入场调 `load_from_pref`（`FUN_6f2a16f0`＋`FUN_6f29b820` 未命中回落选首非目录项）；
+//! - **C2 行渲染叠加**：按 `MapListContainer` 布局矩形与行距 `0.02f` 生成可见行
+//!   `MapListRowOverlay`（选中底框 `0x990000ff`、7 项行图标、玩家数角标、四色字色）；
+//! - **C3 点击与导航**：`MapListContainer` 单击行命中选行触发 case8 联动；双击按
+//!   `CMapList::vt[3]` 跳表分流（0..4→Play、5→下行、6→上行）；Backspace→`dir_up`；
+//! - **C4 `MapInfoPane` 联动**：200ms 防抖 `set_map_path`/`tick`/`clear`＋`.w3i` 解析或
+//!   `UNKNOWNMAP_*` 回退＋`AuthIcon`/`MaxPlayersIcon` 图标层。
 
 use std::io;
 use std::path::PathBuf;
 
-use crate::glue::maplist::SkirmishMapBrowser;
+use crate::fdf::cframe::FrameArena;
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::FrameTree;
+use crate::glue::mapinfo::{
+    argb_to_rgba_f32, hit_test_row, parse_map_info_from_w3i_bytes, row_badge_text,
+    row_effective_text_color, row_icon_for_type, MapInfoDisplay, MapInfoPaneState,
+    COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
+};
+use crate::glue::maplist::{
+    MapListDoubleClickAction, SkirmishMapBrowser, MAP_INFO_PANE_CONTAINER_FRAME,
+    MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
+};
 use crate::prefs::RuntimePreferences;
+use crate::render::frameui::{
+    layout_px_rects, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
+};
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。
 pub type MapScanFn = dyn Fn(&str) -> io::Result<Vec<(String, bool)>>;
 
+/// `.w3i` 字节读取闭包形（给定地图相对路径，返回 `war3map.w3i` 原始字节或 `None`）。
+pub type MapW3iFn = dyn Fn(&str) -> Option<Vec<u8>>;
+
+/// 双击判定窗口（毫秒；工程承载，区分双击导航/Play 与单击选行）。
+pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
+
+/// 鼠标点击 `MapListContainer` 后的分流结果（E-0317 契约 C3）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkirmishMapClickOutcome {
+    /// 点击未落在 `MapListContainer` 内（交由屏内其他按钮路由）。
+    NotHandled,
+    /// 单击选中某行或双击进入/退出目录（事件已消费，需刷新屏面）。
+    Consumed,
+    /// 双击有效文件项（`type ∈ 0..=4`，触发 Skirmish case0xb Play）。
+    PlayFile,
+}
+
 /// Skirmish 地图列表运行态（屏 5 独占；`MenuRuntime.map_list` 承载）。
 pub struct SkirmishMapListState {
     pub browser: SkirmishMapBrowser,
+    /// `CMapInfoPane` 运行态（200ms 防抖＋显示快照＋TeamSetup 可见态；E-0317 C4）。
+    pub map_info: MapInfoPaneState,
     /// 懒装载旗（屏 5 首入场装载一次；`FUN_6f2a16f0` autoload 面）。
     pub loaded: bool,
+    /// 可见窗口首行下标（`FUN_6f291b10` 承载位）。
+    pub first_visible: usize,
+    /// 列表是否获得键盘焦点（`vt[71]` 决定选中字色白 vs 金黄 `0xffffcc00`）。
+    pub focused: bool,
+    /// 最近一次单击记录 `(row, timestamp_ms)`，用于双击判定。
+    pub last_click: Option<(usize, u32)>,
     /// 安装根（FS 扫描基准；E-0218 gamedir 形）。
     pub gamedir: PathBuf,
     /// FS 扫描源（生产＝散文件树；测试可注入合成闭包）。
     pub scan: Box<MapScanFn>,
+    /// `.w3i` 读取源（生产＝从安装根开 MPQ 读 `war3map.w3i`；测试可注入）。
+    pub w3i_loader: Box<MapW3iFn>,
 }
 
 impl SkirmishMapListState {
-    /// 装配形：ctor 登记偏好 id（version=1＝TFT，与 [`SPRITE_LAYER_VERSION`]/
-    /// `AUDIO_VERSION` 同源调用方承载约定，E-0233②）＋生产 FS 扫描源。
+    /// 装配形：ctor 登记 Skirmish 偏好 id（version=1＝TFT → `0x42 + 1 = 0x43`，E-0317①）。
     pub fn new(gamedir: impl Into<PathBuf>) -> Self {
         let gamedir = gamedir.into();
         let root = gamedir.clone();
+        let w3i_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
         browser.register_pref_id(1);
         Self {
             browser,
+            map_info: MapInfoPaneState::default(),
             loaded: false,
+            first_visible: 0,
+            focused: true,
+            last_click: None,
             gamedir,
             scan: Box::new(move |rel: &str| {
                 let dir = root.join(rel.replace('\\', "/"));
@@ -52,6 +99,11 @@ impl SkirmishMapListState {
                 out.sort_by(|a, b| a.0.cmp(&b.0));
                 Ok(out)
             }),
+            w3i_loader: Box::new(move |rel: &str| {
+                let path = w3i_root.join(rel.replace('\\', "/"));
+                let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
+                arc.read(b"war3map.w3i").ok()
+            }),
         }
     }
 
@@ -60,9 +112,13 @@ impl SkirmishMapListState {
         self.scan = scan;
     }
 
-    /// 屏 5 入场懒装载（`FUN_6f2a16f0` autoload 面）：偏好串空＝结构化跳过
-    /// （原版空串早退返 1 形）；非空＝`load_dir`（下行＋枚举＋回选）。
-    /// 返回是否完成装载（含跳过＝false）。
+    /// 注入 `.w3i` 字节源（测试承载）。
+    pub fn set_w3i_loader(&mut self, loader: Box<MapW3iFn>) {
+        self.w3i_loader = loader;
+    }
+
+    /// 屏 5 入场懒装载（`FUN_6f2a16f0`＋`FUN_6f29b820`）：
+    /// 偏好串空时若列表尚空则结构化跳过；非空时走 `load_dir`，若回选未命中且目录内有文件则回落选首条非目录项。
     pub fn load_from_pref(&mut self, prefs: &mut RuntimePreferences) -> bool {
         let path = prefs.read_text(self.browser.pref_id).unwrap_or_default();
         if path.is_empty() {
@@ -73,9 +129,15 @@ impl SkirmishMapListState {
             return false;
         }
         let ok = self.browser.load_dir(&path, &*self.scan);
+        if ok && self.browser.selected.is_none() {
+            let _ = self.browser.autoload_or_fallback(prefs, &*self.scan);
+        }
         self.loaded = true;
+        // 同步触发 case8 联动并推进一次装载使首帧 MapInfoPane 即有数据
+        self.on_selection_changed(0);
+        let _ = self.tick_map_info(MAPINFO_DEBOUNCE_MS + 1);
         println!(
-            "MAPLIST-LOAD path={path} ok={ok} dirs={} files={} selected={:?} (E-0316 C2 装载链：下行+枚举+回选)",
+            "MAPLIST-LOAD path={path} ok={ok} dirs={} files={} selected={:?} (E-0316/E-0317 装载+回落+MapInfoPane)",
             self.browser.dir_entries.len(),
             self.browser.file_entries.len(),
             self.browser.selected
@@ -83,8 +145,209 @@ impl SkirmishMapListState {
         ok
     }
 
+    /// Skirmish case8 选中联动（`FUN_6f2d9970`；E-0317②）：
+    /// 有效地图选中→`MapInfoPane::set_map_path`；目录/无选中→`MapInfoPane::clear`（含隐藏 TeamSetup）。
+    pub fn on_selection_changed(&mut self, now_ms: u32) {
+        if self.browser.has_valid_map_selection() {
+            if let Some(path) = self.browser.selected_path().map(str::to_string) {
+                self.map_info.set_map_path(&path, now_ms);
+                return;
+            }
+        }
+        self.map_info.clear();
+    }
+
+    /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤）。
+    pub fn tick_map_info(&mut self, now_ms: u32) -> bool {
+        let loader = &*self.w3i_loader;
+        self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
+            let w3i = loader(path);
+            parse_map_info_from_w3i_bytes(path, w3i.as_deref())
+        })
+    }
+
     /// 选中地图全路径（Play 链装载请求行承载源；`FUN_6f29be90` 面）。
     pub fn selected_map_path(&self) -> Option<&str> {
         self.browser.selected_path()
+    }
+
+    /// 查找指定名帧在当前屏树内的像素矩形。
+    pub fn find_container_rect(
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        frame_name: &str,
+    ) -> Option<[f32; 4]> {
+        let rects = layout_px_rects(arena, tree, root, host, ui_scale);
+        rects.into_iter().find_map(|(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some(frame_name)).then_some(r)
+        })
+    }
+
+    /// E-0317 C2/C4：构建屏 5 渲染叠加层（`MapListContainer` 可见行＋`MapInfoPaneContainer` 图标）。
+    pub fn build_render_overlay(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+    ) -> WidgetRenderOverlay<'static> {
+        let mut overlay = WidgetRenderOverlay::default();
+        let rects = layout_px_rects(arena, tree, root, host, ui_scale);
+        let list_rect = rects.iter().find_map(|&(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some(MAP_LIST_CONTAINER_FRAME)).then_some(r)
+        });
+        let info_rect = rects.iter().find_map(|&(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some(MAP_INFO_PANE_CONTAINER_FRAME))
+                .then_some(r)
+        });
+
+        if let Some(lr) = list_rect {
+            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            let visible_cap = (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize;
+            let total = self.browser.row_count();
+            let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
+            for slot_i in 0..visible_cap {
+                let row_idx = self.first_visible + slot_i;
+                if row_idx >= total {
+                    break;
+                }
+                let Some(entry) = self.browser.entry_at(row_idx) else {
+                    break;
+                };
+                let y0 = lr[1] + slot_i as f32 * row_h;
+                let y1 = (y0 + row_h).min(lr[3]);
+                let icon_size = row_h;
+                let row_px = [lr[0], y0, lr[2], y1];
+                let icon_px = [lr[0], y0, (lr[0] + icon_size).min(lr[2]), y1];
+                let selected = self.browser.selected_row == Some(row_idx);
+                let text_col = argb_to_rgba_f32(row_effective_text_color(
+                    entry,
+                    selected,
+                    self.focused,
+                    true,
+                ));
+                overlay.map_list_rows.push(MapListRowOverlay {
+                    row_px,
+                    icon_px,
+                    icon_tex: row_icon_for_type(entry.entry_type),
+                    selected,
+                    sel_bg_color: sel_bg,
+                    text: entry.title.clone(),
+                    text_color: text_col,
+                    badge: row_badge_text(entry),
+                });
+            }
+        }
+
+        if let (Some(ir), Some(disp)) = (info_rect, self.map_info.display.as_ref()) {
+            let icon_px = (ROW_HEIGHT_UI * ui_scale).max(12.0);
+            let mut x_cursor = ir[0] + 4.0;
+            let y0 = ir[1] + 4.0;
+            if let Some(tex) = disp.auth_icon {
+                overlay.map_info_icons.push(MapInfoIconOverlay {
+                    dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
+                    tex,
+                });
+                x_cursor += icon_px + 4.0;
+            }
+            if let Some(tex) = disp.max_players_icon {
+                overlay.map_info_icons.push(MapInfoIconOverlay {
+                    dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
+                    tex,
+                });
+            }
+        }
+
+        overlay
+    }
+
+    /// E-0317 C3：处理屏 5 鼠标左键点击（`MapListContainer` 行命中→单击选行/双击导航或 Play）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_click(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+        now_ms: u32,
+        prefs: &mut RuntimePreferences,
+    ) -> SkirmishMapClickOutcome {
+        let Some(lr) = Self::find_container_rect(
+            arena,
+            tree,
+            root,
+            host,
+            ui_scale,
+            MAP_LIST_CONTAINER_FRAME,
+        ) else {
+            return SkirmishMapClickOutcome::NotHandled;
+        };
+        if x < lr[0] || x > lr[2] || y < lr[1] || y > lr[3] {
+            return SkirmishMapClickOutcome::NotHandled;
+        }
+        let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+        let Some(row) = hit_test_row(lr, row_h, self.first_visible, self.browser.row_count(), x, y)
+        else {
+            return SkirmishMapClickOutcome::Consumed;
+        };
+        self.focused = true;
+        let is_double = self
+            .last_click
+            .is_some_and(|(prev_row, prev_ms)| {
+                prev_row == row && now_ms.saturating_sub(prev_ms) <= DOUBLE_CLICK_WINDOW_MS
+            });
+        self.last_click = Some((row, now_ms));
+
+        let _ = self.browser.select_row(row, prefs);
+        self.on_selection_changed(now_ms);
+
+        if is_double {
+            self.last_click = None;
+            match self.browser.double_click_action() {
+                MapListDoubleClickAction::PlayFile => {
+                    println!(
+                        "MAPLIST-DBLCLICK action=play path={:?} (E-0317③ CMapList::vt[3] type 0..4→Play)",
+                        self.selected_map_path()
+                    );
+                    return SkirmishMapClickOutcome::PlayFile;
+                }
+                MapListDoubleClickAction::DescendDir(dir_name) => {
+                    self.browser.descend_token(&dir_name);
+                    let ok = self.browser.reload_current(&*self.scan);
+                    self.first_visible = 0;
+                    self.on_selection_changed(now_ms);
+                    println!(
+                        "MAPLIST-DBLCLICK action=descend dir={dir_name} ok={ok} (E-0317③ type=5→FUN_6f2920f0)"
+                    );
+                }
+                MapListDoubleClickAction::DirUp => {
+                    let _ = self.handle_backspace(now_ms);
+                }
+                MapListDoubleClickAction::None => {}
+            }
+        }
+        SkirmishMapClickOutcome::Consumed
+    }
+
+    /// E-0317 C3：Backspace（`key == 8` / `0x202`）触发 `FUN_6f292190` 目录上行＋重建列表。
+    pub fn handle_backspace(&mut self, now_ms: u32) -> bool {
+        if !self.browser.dir_up() {
+            return false;
+        }
+        let ok = self.browser.reload_current(&*self.scan);
+        self.first_visible = 0;
+        self.on_selection_changed(now_ms);
+        println!(
+            "MAPLIST-DIRUP depth={} sub={} ok={ok} (E-0317③ FUN_6f292190)",
+            self.browser.dir_depth, self.browser.sub_path
+        );
+        true
     }
 }

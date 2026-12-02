@@ -524,6 +524,8 @@ impl OptionsWidgetsState {
             open_popup,
             confirm_scrim,
             editbox_caret,
+            map_list_rows: Vec::new(),
+            map_info_icons: Vec::new(),
         }
     }
 
