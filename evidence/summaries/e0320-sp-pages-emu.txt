@@ -1,0 +1,45 @@
+# E-0320 单人四子页共享列表与战役选择全链真字节对拍摘要
+game_dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[Q1] FUN_6f2910d0 4-mode root dirs + FUN_6f2a2070 3-branch Save dir
+  [PASS] Q1-S1 mode0 string = Maps\
+  [PASS] Q1-S2 mode2 string = Replay\
+  [PASS] Q1-S3 mode3 string = Campaigns\
+  [PASS] Q1-S4 Save MP fmt
+  [PASS] Q1-S5 Save Profile fmt
+  [PASS] Q1-S6 Save WorldEdit fmt
+  [PASS] Q1-E1 FUN_6f2910d0(mode=0) -> Maps\
+  [PASS] Q1-E2 FUN_6f2910d0(mode=1, mp=1) -> Save\Multiplayer\
+  [PASS] Q1-E3 FUN_6f2910d0(mode=1, profile=Arthas) -> Save\Arthas\
+  [PASS] Q1-E4 FUN_6f2910d0(mode=1, no profile) -> Save\WorldEdit\
+  [PASS] Q1-E5 FUN_6f2910d0(mode=2) -> Replay\
+  [PASS] Q1-E6 FUN_6f2910d0(mode=3) -> Campaigns\
+  [PASS] Q1-E7 FUN_6f2910d0(mode=4) -> early return untouched
+
+[Q2] FUN_6f29e5b0 shared list init + CMapList ctor pref_id=0x4f
+  [PASS] Q2-S1 CMapList ctor writes [+0x65c]=0x4f (no pref writeback) (c7865c0600004f000000)
+  [PASS] Q2-E1 FUN_6f29e5b0(mode=2 Replay)
+  [PASS] Q2-E2 FUN_6f29e5b0(mode=3 Campaigns)
+  [PASS] Q2-E3 FUN_6f29e5b0(mode=1 Save\Default)
+
+[Q3] CustomCampaign(6), LoadSaved(14), ViewReplay(13) slot55 wiring verification
+  [PASS] Q3-S1 CustomCampaign(6) push mode=3 @ 0x6f2bcaac
+  [PASS] Q3-S2 LoadSaved(14) push mode=1 @ 0x6f2bd2dc
+  [PASS] Q3-S3 ViewReplay(13) push mode=2 @ 0x6f2c001c
+  [PASS] Q3-S4 CC(6) type6->case2 & type8->case0
+  [PASS] Q3-S5 LS(14) type6->case2 & type8->case0
+  [PASS] Q3-S6 VR(13) type6->case2 & type8->case0
+  [PASS] Q3-S7 CC/LS/VR all auto-select idx=1 when count>1
+  [PASS] Q3-S8 LoadSaved MapInfoPane+0x180 = 0x3e29999a (0x3e29999a)
+  [PASS] Q3-S9 CustomCampaign CampaignInfoPane/NumMissionsValue strings
+
+[Q4] CampaignMenu(7) slot55 CampaignListBox layout + DifficultySelect NORMAL/HARD
+  [PASS] Q4-S1 CampaignListBox width=0.28f (0x3e8f5c29) height=0.375f (0x3ec00000) (0x3e8f5c29/0x3ec00000)
+  [PASS] Q4-S2 CampaignListBox RIGHT->RIGHT offset=(-0.01f, +0.0125f) (0xbc23d70a/0x3c4ccccd)
+  [PASS] Q4-S3 DifficultySelect keys NORMAL / HARD
+  [PASS] Q4-E1 profile diff=0 -> idx 0 (NORMAL)
+  [PASS] Q4-E2 profile diff=1 -> idx 0 (NORMAL)
+  [PASS] Q4-E3 profile diff=2 -> idx 1 (HARD)
+  [PASS] Q4-E4 profile diff=3 -> idx 0 (NORMAL)
+
+SUMMARY passed=33 failed=0

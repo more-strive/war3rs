@@ -2224,6 +2224,18 @@
 - **登记**：`docs/evidence/e0317.md` 消费注记一、`docs/EVIDENCE.md` E-0317 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：单人主干下一面——Campaign/CustomCampaign/LoadSaved/ViewReplay 文件列表与战役选择取证（S4）或 Skirmish `TeamSetup`/`CPlayerSlot` 槽位联动取证。
 
+## 第 89 轮（2026-12-02，菜单纯取证窗 S4——E-0320 单人四子页共享列表与战役选择全链；零桥＋Unicorn 真字节 33/33 PASS）
+
+- **任务与开工核**：第二站「单人游戏主干」S4 纯取证窗（M19 前置面）；基点 `e8ad6ccf`；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；任务记录 `.zcode/plans/sp-pages-ev-20261202.md`。
+- **核心取证与闭环**：
+  - **闭 E-0243 未决③**：`FUN_6f2910d0` 四模式目录根表（0=`Maps\`、1=`FUN_6f2a2070` 三分支 `Save\Multiplayer\`/`Save\<Profile>\`/`Save\WorldEdit\`、2=`Replay\`、3=`Campaigns\`、`>3` 早退）＋`FUN_6f29e5b0` 写 `+0x658/+0x244/+0x348`、清 `+0x44c`、复位状态；`CMapList` ctor 设 `+0x65c=0x4f` 禁写偏好；
+  - **三文件列表屏统一接线**：CustomCampaign(6, mode=3)／LoadSaved(14, mode=1)／ViewReplay(13, mode=2) 全锚 `FileListFrame`、全注册 `type 6→case 2`／`type 8→case 0`、全在 `count>1` 时自动选下标 1；
+  - **闭 E-0243 未决②**：CampaignMenu(7) `DifficultySelect` 为直绑 `CPopupMenu`（2 项 `NORMAL`/`HARD`；档案难度 `2→1 HARD`，其余 `0 NORMAL`）；`CampaignListBox` 尺寸 `0.28f×0.375f`、RIGHT→RIGHT 偏移 `(-0.01f, +0.0125f)`、type 6→case 2。
+- **验证**：`evidence/parsers/probe_e0320_sp_pages_emu.py`（sha256 `c4051cc6…68b30ef`）→ `evidence/summaries/e0320-sp-pages-emu.txt`（sha256 `1949944d…3bdede`）**33/33 PASS** 双跑同哈希；`evidence_index_format` 5/5 绿。
+- **登记**：`docs/evidence/e0320.md`（契约 C1–C3 定稿）、`docs/EVIDENCE.md`（317→318，E-0320 新行）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M19——消费 E-0320 契约 C1–C3 落地单人四子页（CustomCampaign 6／Campaign 7／ViewReplay 13／LoadSaved 14）运行态、文件列表渲染/点选/OK 与 Campaign 难度控件。
+
+
 
 
 
