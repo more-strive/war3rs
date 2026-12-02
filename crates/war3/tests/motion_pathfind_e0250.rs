@@ -38,13 +38,13 @@ use war3::world_runtime::motion_pathfind::{
     octile_h, placement_distance_predicate_b550, try_footprint_lookup, try_unit_placement_search,
     AStarSearchResult, CPoPosResetState, LrPathContext, MoveTypeDispatchTable, OverlayObject,
     PassableContext, PathGrid, Pathfinder, PlacementDeferredEntry, PlacementDeferredRing,
-    PlacementUnitBranchUnsupported, RecalcThrottle, WaypointPath, CELL_EMPTY_WALKABLE,
-    CELL_TAG_OBJECT, CELL_TAG_SEARCH_CACHE, CLRPATH_CLUSTER_FLAG_OR, CLRPATH_RESET_A_INDEX_74,
+    RecalcThrottle, RingRect, WaypointPath, CELL_EMPTY_WALKABLE, CELL_TAG_OBJECT,
+    CELL_TAG_SEARCH_CACHE, CLRPATH_CLUSTER_FLAG_OR, CLRPATH_RESET_A_INDEX_74,
     CLRPATH_RESET_B_INDEX_78, CLRPATH_RESET_CAP_48, CLRPATH_RESET_CAP_68, CLRPATH_RESET_FLAGS_88,
     CLRPATH_RESET_WORD_84_INIT, CLRPATH_RESET_WORD_84_LAZY, COST_DIAG, COST_ORTHO, CPOPOS_SENTINEL,
     CPOPOS_SENTINEL_BITS, DEFAULT_GRID_HEIGHT, DEFAULT_GRID_WIDTH, DEFAULT_SEARCH_BUDGET,
-    DEFAULT_THROTTLE_INTERVALS, FN_PLACE_PREDICATE, FN_PLACE_RING_SEARCH, MOVE_TYPE_DISPATCH_COUNT,
-    MOVE_TYPE_ENTRY_SIZE, PLACE_DEFERRED_ENTRY_SIZE, VA_FOOTPRINT_REGISTRY,
+    DEFAULT_THROTTLE_INTERVALS, FN_PLACE_PREDICATE, MOVE_TYPE_DISPATCH_COUNT, MOVE_TYPE_ENTRY_SIZE,
+    PLACE_DEFERRED_ENTRY_SIZE,
 };
 use war3::world_runtime::motion_walk::UnitWalkRuntime;
 
@@ -631,20 +631,50 @@ fn v_pf_08_placement_unit_branch_ring_predicate_and_unsupported() {
     assert!(ring.pop().is_some());
     assert_eq!(ring.depth(), 0);
 
-    // 搜索核 FUN_6f0f6940 与足迹数据 [rec+0xcc] 在本刀保持显式 Unsupported 不猜
-    assert_eq!(
-        try_unit_placement_search(&entry),
-        Err(PlacementUnitBranchUnsupported::RingSearchKernelUnconsumed {
-            fn_va: FN_PLACE_RING_SEARCH
-        })
-    );
-    assert_eq!(
-        try_footprint_lookup(u32::from_be_bytes(*b"hfoo")),
-        Err(PlacementUnitBranchUnsupported::FootprintDataUnconsumed {
-            field: "pPathingFootprint",
-            registry_va: VA_FOOTPRINT_REGISTRY
-        })
-    );
+    // C28 环扫核实装（FUN_6f0f6940）：退化矩形首格可放返回输入角 (134.7,249.3)
+    let pt = try_unit_placement_search(
+        RingRect {
+            y0: 249.3,
+            x0: 134.7,
+            y1: 249.3,
+            x1: 134.7,
+        },
+        0,
+        5,
+        false,
+        |_x, _y| false,
+    )
+    .expect("首格可放应命中");
+    assert_eq!(pt, [134.7_f32, 249.3_f32]);
+    // 首格受阻 + 预算 1 外扩：格心命中（fract=0.5）
+    let hit = try_unit_placement_search(
+        RingRect {
+            y0: 249.3,
+            x0: 134.7,
+            y1: 249.3,
+            x1: 134.7,
+        },
+        0,
+        5,
+        false,
+        |x, y| x == 134 && y == 249,
+    )
+    .expect("外扩应命中");
+    assert_eq!(hit[0].fract(), 0.5);
+    assert_eq!(hit[1].fract(), 0.5);
+
+    // C29 足迹实装（FUN_6f200b00）：合成 2x2 全零 TGA → 网格 4×0、flag64=0、half=(32,32)
+    let mut tga = vec![0u8; 18];
+    tga[2] = 2; // uncompressed truecolor
+    tga[12] = 2; // width=2
+    tga[14] = 2; // height=2
+    tga[16] = 32; // bpp
+    tga[17] = 0x20; // top-down
+    tga.extend_from_slice(&[0u8; 16]);
+    let fp = try_footprint_lookup(&tga).expect("合成 TGA 解码");
+    assert_eq!((fp.rows, fp.cols, fp.flag64), (2, 2, 0));
+    assert_eq!(fp.grid, vec![0u8; 4]);
+    assert_eq!(fp.half(), [32.0, 32.0]);
 }
 
 #[test]

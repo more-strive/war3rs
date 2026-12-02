@@ -228,6 +228,18 @@ pub struct MoveTypeSubScheduler {
     pub wait_queue_len: u32,
 }
 
+impl MoveTypeSubScheduler {
+    /// `FUN_6f1146f0` 每帧倒计时：`cd!=0 → cd--`；否则 `used=0, cd=reset_period`。
+    pub fn tick_46f0(&mut self) {
+        if self.countdown != 0 {
+            self.countdown -= 1;
+        } else {
+            self.used = 0;
+            self.countdown = self.reset_period as u32;
+        }
+    }
+}
+
 /// 一条移动类型调度表项（`0x70` 字节＝4 个子调度器：`+0x00/+0x1c/+0x38/+0x54`）。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct MoveTypeDispatchEntry {
@@ -265,6 +277,49 @@ impl MoveTypeDispatchTable {
         };
         Self {
             entries: [ZERO_ENTRY; MOVE_TYPE_DISPATCH_COUNT],
+        }
+    }
+
+    /// `0x6f003470` 静态初始化四档真值 `((5000,3,800),(2000,2,300),(400,2,900),(700,1,1100))`
+    /// × 16 项（`(dist_threshold, reset_period, budget_limit)`；动态字段清零）。
+    pub const fn static_tiers() -> Self {
+        const TIERS: [MoveTypeSubScheduler; 4] = [
+            MoveTypeSubScheduler {
+                dist_threshold: 5000,
+                reset_period: 3,
+                budget_limit: 800,
+                used: 0,
+                countdown: 0,
+                wait_queue_len: 0,
+            },
+            MoveTypeSubScheduler {
+                dist_threshold: 2000,
+                reset_period: 2,
+                budget_limit: 300,
+                used: 0,
+                countdown: 0,
+                wait_queue_len: 0,
+            },
+            MoveTypeSubScheduler {
+                dist_threshold: 400,
+                reset_period: 2,
+                budget_limit: 900,
+                used: 0,
+                countdown: 0,
+                wait_queue_len: 0,
+            },
+            MoveTypeSubScheduler {
+                dist_threshold: 700,
+                reset_period: 1,
+                budget_limit: 1100,
+                used: 0,
+                countdown: 0,
+                wait_queue_len: 0,
+            },
+        ];
+        const ENTRY: MoveTypeDispatchEntry = MoveTypeDispatchEntry { tiers: TIERS };
+        Self {
+            entries: [ENTRY; MOVE_TYPE_DISPATCH_COUNT],
         }
     }
 
@@ -497,36 +552,52 @@ where
     dist <= entry.max_grid_dist
 }
 
-/// 放置链单位支在本刀（C24..C27 消费窗）显式保持 `Unsupported` 的未消费面。
-///
-/// 注：两项已在 R42 增补八（C28/C29）静态闭合，本刀严守 C24..C27 范围不越界消费，
-/// 留待后续 C28..C32 消费窗接替，不写猜测回退。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlacementUnitBranchUnsupported {
-    /// 放置链环形回退搜索核 `FUN_6f0f6940`（本刀未消费；C28 消费窗接替）。
-    RingSearchKernelUnconsumed { fn_va: u32 },
-    /// 足迹数据 `[rec+0xcc]`（`'pPathingFootprint'`；本刀未消费；C29 消费窗接替）。
-    FootprintDataUnconsumed {
-        field: &'static str,
-        registry_va: u32,
-    },
+/// `movetp` → `(enum, blk, occ)`（`FUN_6f667c10`／`FUN_6f668700` 静态映射真值；R42 C32）。
+pub fn movetp_mapping(name: &str) -> (u8, u8, u8) {
+    match name {
+        "foot" => (0x01, 0x02, 0xCA),
+        "horse" => (0x04, 0x02, 0xCA),
+        "hover" => (0x08, 0x02, 0xCA),
+        "fly" => (0x02, 0x04, 0x00),
+        "float" => (0x10, 0x40, 0xCA),
+        "amph" => (0x20, 0x80, 0xCA),
+        "unbuild" => (0x40, 0x00, 0x08),
+        _ => (0x00, 0x00, 0x00),
+    }
 }
 
-/// 放置链单位支搜索核入口：本刀显式返回 `Unsupported`，不猜搜索结果。
-pub const fn try_unit_placement_search(
-    _entry: &PlacementDeferredEntry,
-) -> Result<[f32; 2], PlacementUnitBranchUnsupported> {
-    Err(PlacementUnitBranchUnsupported::RingSearchKernelUnconsumed {
-        fn_va: FN_PLACE_RING_SEARCH,
-    })
+/// `FUN_6f03f590`：`[C+0x9c] = (blk & 0xFFFFFF) | ((blk & 0xFF) << 24)`。
+pub fn path_block_mask_field(blk: u8) -> u32 {
+    let b = blk as u32;
+    (b & 0x00FF_FFFF) | (b << 24)
 }
 
-/// 类型记录足迹字段 `[rec+0xcc]` 查询入口：本刀显式返回 `Unsupported`，不猜足迹图样。
-pub const fn try_footprint_lookup(
-    _unit_type_fourcc: u32,
-) -> Result<(), PlacementUnitBranchUnsupported> {
-    Err(PlacementUnitBranchUnsupported::FootprintDataUnconsumed {
-        field: "pPathingFootprint",
-        registry_va: VA_FOOTPRINT_REGISTRY,
-    })
+/// `FUN_6f03f100`：`[P+0x90] = flush_div32(collision)`（provider 域碰撞半径）。
+pub fn collision_to_radius90(collision: f32) -> f32 {
+    f32::from_bits(crate::world_runtime::motion_cluster::flush_div32(
+        collision.to_bits(),
+    ))
+}
+
+/// C28 放置链环扫搜索核实装（`FUN_6f0f6940`）：见 [`super::place_search::ring_search`]。
+/// 首格可放返回输入角/格心，预算耗尽返回 `None`（调用方保留原输出不改）。
+pub fn try_unit_placement_search<F>(
+    rect: super::place_search::RingRect,
+    mode: u8,
+    budget: u32,
+    out_flag: bool,
+    blocked: F,
+) -> Option<[f32; 2]>
+where
+    F: FnMut(i32, i32) -> bool,
+{
+    super::place_search::ring_search(rect, mode, budget, out_flag, blocked)
+}
+
+/// C29 足迹数据 `[rec+0xcc]` 实装（`FUN_6f200b00`）：见
+/// [`crate::world_runtime::motion_footprint::PathingFootprint::from_tga`]。
+pub fn try_footprint_lookup(
+    tga: &[u8],
+) -> Result<crate::world_runtime::motion_footprint::PathingFootprint, crate::tga::TgaError> {
+    crate::world_runtime::motion_footprint::PathingFootprint::from_tga(tga)
 }

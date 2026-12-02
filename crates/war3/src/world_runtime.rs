@@ -192,6 +192,15 @@ pub mod motion_walk;
 /// `FUN_6f0f6940` 与足迹 `[rec+0xcc]` 在本刀保持显式 `Unsupported`）。
 pub mod motion_pathfind;
 
+/// 足迹对象 `CPathingFootprint`（`FUN_6f200b00` TGA→列主序字节网格）与 64 单位
+/// 格架吸附 `FUN_6f211780`（E-0250 增补八 C29 消费，2026-12-02 B9-W 写码窗）。
+pub mod motion_footprint;
+
+/// 多成员簇聚类 `FUN_6f117f00`／质心 `FUN_6f116640`／群组限速 `FUN_6f1177b0`
+/// （C30）与朝向归一化 `FUN_6f053df0`／两阶段清簇触发链（C31）（E-0250 增补八
+/// 消费，2026-12-02 B9-W 写码窗）。
+pub mod motion_cluster;
+
 /// 英雄系统运行时域（E-0308 首批可落码契约 H1–H6 消费，2026-12-01 H2-W 写码窗）——
 /// `is_hero_unit_id`、`HeroState`、`Units\MiscGame.txt` 软浮点截断 XP 表、经验升降级、
 /// 三围与 8 项软浮点衍生刷新、技能点学习、复活 5 门控与玩家英雄排名缓存。

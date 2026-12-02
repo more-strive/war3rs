@@ -27,20 +27,23 @@
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 
 pub mod ctx;
+pub mod place_search;
 
 pub use ctx::{
-    classify_radius_tier, placement_distance_predicate_b550, try_footprint_lookup,
-    try_unit_placement_search, CPoPosResetState, LrPathContext, MoveTypeDispatchEntry,
-    MoveTypeDispatchTable, MoveTypeSubScheduler, PlacementDeferredEntry, PlacementDeferredRing,
-    PlacementUnitBranchUnsupported, RecalcThrottle, CLRPATH_CLUSTER_FLAG_OR,
-    CLRPATH_RESET_A_INDEX_74, CLRPATH_RESET_B_INDEX_78, CLRPATH_RESET_CAP_48, CLRPATH_RESET_CAP_68,
-    CLRPATH_RESET_FLAGS_88, CLRPATH_RESET_WORD_84_INIT, CLRPATH_RESET_WORD_84_LAZY,
-    CPOPOS_SENTINEL, CPOPOS_SENTINEL_BITS, DEFAULT_THROTTLE_INTERVALS, FN_CLRPATH_RESET,
-    FN_CPOPOS_RESET, FN_DISPATCH_GATE, FN_PATH_FINISH, FN_PLACE_PREDICATE, FN_PLACE_RING_SEARCH,
-    FN_PLACE_UNIT_BRANCH, FN_RECALC_THROTTLE, FN_SET_SEARCH_CONTEXT, MOVE_TYPE_DISPATCH_COUNT,
-    MOVE_TYPE_ENTRY_SIZE, PLACE_DEFERRED_ENTRY_SIZE, SUB_SCHEDULER_SIZE, VA_FOOTPRINT_REGISTRY,
-    VA_MOVE_TYPE_DISPATCH_TABLE, VA_PLACE_RING_BASE, VA_PLACE_RING_COUNT, VA_RECALC_THROTTLE_TABLE,
+    classify_radius_tier, collision_to_radius90, movetp_mapping, path_block_mask_field,
+    placement_distance_predicate_b550, try_footprint_lookup, try_unit_placement_search,
+    CPoPosResetState, LrPathContext, MoveTypeDispatchEntry, MoveTypeDispatchTable,
+    MoveTypeSubScheduler, PlacementDeferredEntry, PlacementDeferredRing, RecalcThrottle,
+    CLRPATH_CLUSTER_FLAG_OR, CLRPATH_RESET_A_INDEX_74, CLRPATH_RESET_B_INDEX_78,
+    CLRPATH_RESET_CAP_48, CLRPATH_RESET_CAP_68, CLRPATH_RESET_FLAGS_88, CLRPATH_RESET_WORD_84_INIT,
+    CLRPATH_RESET_WORD_84_LAZY, CPOPOS_SENTINEL, CPOPOS_SENTINEL_BITS, DEFAULT_THROTTLE_INTERVALS,
+    FN_CLRPATH_RESET, FN_CPOPOS_RESET, FN_DISPATCH_GATE, FN_PATH_FINISH, FN_PLACE_PREDICATE,
+    FN_PLACE_RING_SEARCH, FN_PLACE_UNIT_BRANCH, FN_RECALC_THROTTLE, FN_SET_SEARCH_CONTEXT,
+    MOVE_TYPE_DISPATCH_COUNT, MOVE_TYPE_ENTRY_SIZE, PLACE_DEFERRED_ENTRY_SIZE, SUB_SCHEDULER_SIZE,
+    VA_FOOTPRINT_REGISTRY, VA_MOVE_TYPE_DISPATCH_TABLE, VA_PLACE_RING_BASE, VA_PLACE_RING_COUNT,
+    VA_RECALC_THROTTLE_TABLE,
 };
+pub use place_search::{deferred_ring_search, nonunit_search, ring_search, slot_cat, RingRect};
 
 // ===== VA 与常量锚（C25 / C26） =====
 

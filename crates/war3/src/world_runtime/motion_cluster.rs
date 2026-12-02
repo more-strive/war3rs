@@ -1,0 +1,229 @@
+//! 多成员簇聚类／质心／群组限速与朝向归一化／两阶段清簇（C30/C31 消费；2026-12-02
+//! B9-W 写码窗，纯消费零新取证）。
+//!
+//! 证据：`docs/evidence/e0250.md` 增补八 C30/C31；`evidence/summaries/e0250j-pathclose-asm.txt`
+//! `FUN_6f117f00`（聚类）／`FUN_6f1177b0`（T=min）／`FUN_6f1162a0`（限速门）；
+//! `evidence/summaries/e0250i-pathev-asm.txt` `FUN_6f116640`（质心）／`FUN_6f053df0`
+//! （朝向归一化）；真字节对拍 `evidence/summaries/e0250j-pathclose-emu.txt` Sec 3/4。
+//!
+//! # 面
+//!
+//! - [`euclid_clusters`]＝`FUN_6f117f00` 纯欧氏连通分量（阈 `0x28=40`／`flag&0x100→0x5a=90`）。
+//! - [`centroid`]＝`FUN_6f116640`：softfloat 累加成员位 × `soft_rcp(n)`。
+//! - [`group_speed_cap`]＝`FUN_6f1177b0`：`T=min(非 0x200000 成员 [P+0x88])`，
+//!   `[P+0x88]=flush_div32(bits(speed))`。
+//! - [`limit_gate`]＝`FUN_6f1162a0`：`!(K+0x80&8) ∧ 全部成员 !(rec&0x210000) ∧ !(P+0xdb&1)`。
+//! - [`normalize_facing`]＝`FUN_6f053df0`：文档模型 `frac(x·rcp(|y|))·|y|`（softfloat）。
+//! - [`ClusterClearState`]＝两阶段清簇触发链（`K+0x80&0x1000` 门 + 到点解绑 + 次帧清簇）。
+//!
+//! # 边界
+//!
+//! - **领队选取 `FUN_6f118e20`／编队方向 `FUN_6f11a030`／礼让判定 `FUN_6f117a40` 体
+//!   不在库**（仅调用点）——领队位与礼让身份不建模，登记未决；T=min 对「礼让者为最大速」
+//!   的向量仍稳健。
+//! - 路径聚类支 `FUN_6f10ef30`（context B）不建模（未建）。
+//! - 群组对象归并支 `[K+0x7c]` 不建模（本模块只看成员）。
+
+use super::softfloat::{int_to_f32, soft_add, soft_mul, soft_rcp, soft_sub};
+
+/// IEEE-754 位型 ÷32（flush：`((u+0xFD800000)&0xFFFFFFFF)`，符号位为负则 0）——
+/// `FUN_6f03f3e0`／`FUN_6f03f100` 的 `flush÷32` 原语。
+pub fn flush_div32(u: u32) -> u32 {
+    let diff = u.wrapping_sub(0x0300_0000);
+    let sign = ((diff ^ u) >> 31) & 1;
+    if sign != 0 {
+        0
+    } else {
+        u.wrapping_add(0xFD80_0000)
+    }
+}
+
+/// 成员（provider 域现位＋世界速度＋记录旗）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClusterMember {
+    /// provider 域现位（世界÷32）。
+    pub pos: [f32; 2],
+    /// 世界单位/秒速度（对象库 `umvs`）。
+    pub speed_world: f32,
+    /// 记录旗 `rec+0x28`（bit21=0x200000＝礼让停步）。
+    pub rec_flags: u32,
+}
+
+/// `[P+0x88]` 群组限速量：`flush_div32(bits(speed_world))`。
+pub fn provider_speed_cap(speed_world: f32) -> f32 {
+    f32::from_bits(flush_div32(speed_world.to_bits()))
+}
+
+/// `FUN_6f117f00` 纯欧氏连通分量聚类：相距 ≤ `theta`（provider 格）的成员连通。
+/// `theta` 缺省 40，`flag&0x100` 时 90（调用方给值）。返回各簇成员下标（升序）。
+pub fn euclid_clusters(members: &[ClusterMember], theta: f32) -> Vec<Vec<usize>> {
+    let n = members.len();
+    let mut seen = vec![false; n];
+    let mut out = Vec::new();
+    for i in 0..n {
+        if seen[i] {
+            continue;
+        }
+        seen[i] = true;
+        let mut comp = Vec::new();
+        let mut stack = vec![i];
+        while let Some(a) = stack.pop() {
+            comp.push(a);
+            for b in 0..n {
+                if seen[b] {
+                    continue;
+                }
+                let dx = members[a].pos[0] - members[b].pos[0];
+                let dy = members[a].pos[1] - members[b].pos[1];
+                if (dx * dx + dy * dy).sqrt() <= theta {
+                    seen[b] = true;
+                    stack.push(b);
+                }
+            }
+        }
+        comp.sort_unstable();
+        out.push(comp);
+    }
+    out
+}
+
+/// `FUN_6f116640` 质心：softfloat 逐成员累加位，再 × `soft_rcp(n)`。
+pub fn centroid(members: &[ClusterMember], idxs: &[usize]) -> [f32; 2] {
+    let mut sx = 0.0_f32;
+    let mut sy = 0.0_f32;
+    for &i in idxs {
+        sx = soft_add(sx, members[i].pos[0]);
+        sy = soft_add(sy, members[i].pos[1]);
+    }
+    let inv = soft_rcp(int_to_f32(idxs.len() as i32));
+    [soft_mul(sx, inv), soft_mul(sy, inv)]
+}
+
+/// `FUN_6f1177b0` 群组限速 `T=min(非 0x200000 成员 [P+0x88])`（provider 域）。
+/// 无有效成员时返回哨兵 `DAT_6fb59478`（这里取 `f32::INFINITY` 承载「未钳」语义）。
+pub fn group_speed_cap(members: &[ClusterMember], idxs: &[usize]) -> f32 {
+    let mut t = f32::INFINITY;
+    for &i in idxs {
+        if members[i].rec_flags & 0x0020_0000 != 0 {
+            continue;
+        }
+        let v = provider_speed_cap(members[i].speed_world);
+        if v < t {
+            t = v;
+        }
+    }
+    t
+}
+
+/// `FUN_6f1162a0` 群组限速门：`!(K+0x80&8)` 且全部成员 `!(rec&0x210000)` 且
+/// `!(P+0xdb&1)` 时返 `true`（可装群限速）。
+pub fn limit_gate(
+    members: &[ClusterMember],
+    idxs: &[usize],
+    k_flags_80: u32,
+    p_db: &dyn Fn(usize) -> bool,
+) -> bool {
+    if k_flags_80 & 8 != 0 {
+        return false;
+    }
+    for &i in idxs {
+        if members[i].rec_flags & 0x0021_0000 != 0 {
+            return false;
+        }
+        if p_db(i) {
+            return false;
+        }
+    }
+    true
+}
+
+/// `FUN_6f053df0` 朝向归一化：`r = frac(x·rcp(|y|))·|y|`（softfloat），单次夹回
+/// `(-|y|, |y|)`。`period`＝归一化周期（引擎 `2π`）。
+pub fn normalize_facing(x: f32, period: f32) -> f32 {
+    let ay = f32::from_bits(period.to_bits() & 0x7fff_ffff);
+    let inv = soft_rcp(ay);
+    let q = soft_mul(x, inv);
+    let fr = soft_sub(q, q.trunc());
+    let r = soft_mul(fr, ay);
+    if r >= ay {
+        soft_sub(r, ay)
+    } else if r <= -ay {
+        soft_add(r, ay)
+    } else {
+        r
+    }
+}
+
+/// 单成员簇两阶段清簇触发链状态（`FUN_6f1188a0→6f119910/6f118360→6f116110`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClusterClearState {
+    /// `K+0x38` 成员数。
+    pub k_n: u32,
+    /// 单成员记录旗 `rec+0x28`（到点解绑置 `0x10000`）。
+    pub rec_flag: u32,
+    /// 成员 P 是否仍绑定（`[P+0x9c/+0xa0]` 非 -1）。
+    pub bound: bool,
+    /// `mgr+0x3b8` 簇链是否仍在。
+    pub mgr_present: bool,
+    /// `K+0x80` 簇旗（bit 0x1000＝帧首立即清簇门）。
+    pub k_flags_80: u32,
+}
+
+/// 单帧清簇观测。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClearFrame {
+    pub k_n: u32,
+    pub rec_flag: u32,
+    pub bound: bool,
+    pub mgr_present: bool,
+}
+
+impl ClusterClearState {
+    /// 单成员簇初态（K.n=1、P 绑定、mgr 在场）。
+    pub fn new_single(k_flags_80: u32) -> Self {
+        Self {
+            k_n: 1,
+            rec_flag: 0,
+            bound: true,
+            mgr_present: true,
+            k_flags_80,
+        }
+    }
+
+    /// 走一帧：`arrived_this_frame`＝该成员本帧到点（判定体返 1）。
+    ///
+    /// 顺序：帧首 `K+0x80&0x1000` 门（立即清簇）→ 到点帧解绑（K.n 仍 1）→
+    /// 次帧检测零成员清簇。返回本帧末观测。
+    pub fn step(&mut self, arrived_this_frame: bool) -> ClearFrame {
+        // 帧首 bit 0x1000 门：无领队对象时直接清簇（FUN_6f116110）。
+        if self.k_flags_80 & 0x1000 != 0 && self.k_n > 0 {
+            self.k_n = 0;
+            self.bound = false;
+            self.rec_flag = 0;
+            self.mgr_present = false;
+            return self.frame();
+        }
+        if self.k_n > 0 && self.bound {
+            if arrived_this_frame {
+                // 到点帧：解绑 P（[P+0x9c/+0xa0]=-1）置 rec.flag 0x10000，K.n 仍 1。
+                self.bound = false;
+                self.rec_flag |= 0x0001_0000;
+            }
+        } else if self.k_n > 0 && !self.bound {
+            // 次帧：成员已解绑 ⇒ 8360→9910 摘除返 0 ⇒ 6110 清簇。
+            self.k_n = 0;
+            self.rec_flag = 0;
+            self.mgr_present = false;
+        }
+        self.frame()
+    }
+
+    fn frame(&self) -> ClearFrame {
+        ClearFrame {
+            k_n: self.k_n,
+            rec_flag: if self.k_n > 0 { self.rec_flag } else { 0 },
+            bound: self.bound,
+            mgr_present: self.mgr_present,
+        }
+    }
+}
