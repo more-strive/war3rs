@@ -50,13 +50,21 @@ case "${1:-}" in
             exit 1
         fi
         if command -v sha256sum >/dev/null 2>&1; then
-            hash=$(sha256sum "$exe" | cut -d' ' -f1)
+            hash_tool=sha256sum
         elif command -v shasum >/dev/null 2>&1; then
-            hash=$(shasum -a 256 "$exe" | cut -d' ' -f1)
+            hash_tool=shasum
         else
             echo 'package-milestone: sha256sum/shasum not found' >&2
             exit 127
         fi
+        hash_file() {
+            if [ "$hash_tool" = sha256sum ]; then
+                sha256sum "$1" | cut -d' ' -f1
+            else
+                shasum -a 256 "$1" | cut -d' ' -f1
+            fi
+        }
+        hash=$(hash_file "$exe")
         if [ -z "$hash" ]; then
             echo 'package-milestone: hash computation failed' >&2
             exit 1
@@ -77,23 +85,66 @@ case "${1:-}" in
             printf 'package-milestone: blacklist violation: %s\n' $violations >&2
             exit 1
         fi
-        # 自述清单（§7③）+可复现双跑对比（§7④）：先读上一跑哈希，再落新产物。
-        mkdir -p dist/menu-preview
+        # 自述清单（§7③）+可复现双跑对比（§7④）：双跑口径=同源码提交、同构建
+        # 条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）；异提交=当前提交自己的
+        # 首跑基准。候选校验通过前不触碰已发布产物，失配时旧产物+清单字节保持可核对。
+        manifest_dir=dist/menu-preview
+        manifest_file="$manifest_dir/manifest.txt"
+        published_exe="$manifest_dir/menu_preview.exe"
         prev=''
-        if [ -f dist/menu-preview/manifest.txt ]; then
-            prev=$(grep '^sha256=' dist/menu-preview/manifest.txt | head -n 1 | cut -d= -f2)
+        prev_commit=''
+        if [ -f "$manifest_file" ]; then
+            prev=$(grep '^sha256=' "$manifest_file" | head -n 1 | cut -d= -f2)
+            prev_commit=$(grep '^source-commit=' "$manifest_file" | head -n 1 | cut -d= -f2)
         fi
-        cp "$exe" dist/menu-preview/menu_preview.exe
+        same_commit=0
+        if [ -n "$prev_commit" ] && [ "$prev_commit" = "$commit" ]; then same_commit=1; fi
+        if [ "$same_commit" -eq 1 ] && [ -n "$prev" ] && [ "$prev" != "$hash" ]; then
+            echo "package-milestone: double-run hash mismatch previous=$prev current=$hash (source-commit=$commit); published artifacts left untouched" >&2
+            exit 1
+        fi
+        mkdir -p "$manifest_dir"
+        # 发布事务：先落暂存候选并核对暂存哈希，再备份旧产物，最后两步移动并回读
+        # 校验。任一步失败都回滚到旧产物并响红，绝不留下「新候选+旧清单」伪成功产物。
+        token="$$-$(date +%s 2>/dev/null || echo 0)"
+        stage_exe="$manifest_dir/menu_preview.exe.stage.$token"
+        stage_manifest="$manifest_dir/manifest.txt.stage.$token"
+        bak_exe="$manifest_dir/menu_preview.exe.bak.$token"
+        bak_manifest="$manifest_dir/manifest.txt.bak.$token"
+        cleanup_pack() {
+            rm -f "$stage_exe" "$stage_manifest" "$bak_exe" "$bak_manifest"
+        }
+        restore_pack() {
+            # 只处理普通文件：目录不是本事务的产物，也避免误删他人目录。
+            if [ -f "$bak_manifest" ]; then mv -f "$bak_manifest" "$manifest_file"; elif [ -f "$manifest_file" ]; then rm -f "$manifest_file"; fi
+            if [ -f "$bak_exe" ]; then mv -f "$bak_exe" "$published_exe"; elif [ -f "$published_exe" ]; then rm -f "$published_exe"; fi
+            cleanup_pack
+        }
+        fail_pack() {
+            echo "package-milestone: publish failed: $1" >&2
+            restore_pack
+            exit 1
+        }
+        cp "$exe" "$stage_exe" || fail_pack "staging artifact copy failed"
+        stage_hash=$(hash_file "$stage_exe")
+        [ "$stage_hash" = "$hash" ] || fail_pack "staged candidate hash mismatch: $stage_hash != $hash"
         printf 'name=war3rs-menu-preview\nscope=主菜单预览·非成品（P4 成品走 package 入口）\nartifact=menu_preview.exe\nsha256=%s\nbuild-profile=release\nfeatures=render, fontraster\nsource-commit=%s\n' \
-            "$hash" "$commit" > dist/menu-preview/manifest.txt
-        if [ -n "$prev" ]; then
-            if [ "$prev" = "$hash" ]; then
-                echo "REPRO previous=$prev current=$hash result=match"
-            else
-                echo "package-milestone: double-run hash mismatch previous=$prev current=$hash" >&2
-                exit 1
-            fi
+            "$hash" "$commit" > "$stage_manifest" || fail_pack "staging manifest write failed"
+        if [ -f "$published_exe" ]; then cp "$published_exe" "$bak_exe" || fail_pack "artifact backup failed"; fi
+        if [ -f "$manifest_file" ]; then cp "$manifest_file" "$bak_manifest" || fail_pack "manifest backup failed"; fi
+        mv -f "$stage_exe" "$published_exe" || fail_pack "artifact publish failed"
+        mv -f "$stage_manifest" "$manifest_file" || fail_pack "manifest publish failed"
+        # 发布后回读：清单须可解析、sha256 等于实际产物、来源提交一致。
+        [ -f "$manifest_file" ] && [ -f "$published_exe" ] || fail_pack "published artifact or manifest missing"
+        vhash=$(grep '^sha256=' "$manifest_file" | head -n 1 | cut -d= -f2)
+        vcommit=$(grep '^source-commit=' "$manifest_file" | head -n 1 | cut -d= -f2)
+        actual=$(hash_file "$published_exe")
+        [ "$vhash" = "$actual" ] && [ "$vcommit" = "$commit" ] || fail_pack "published pair inconsistent: manifest=$vhash/$vcommit artifact=$actual/$commit"
+        cleanup_pack
+        if [ "$same_commit" -eq 1 ]; then
+            echo "REPRO previous=$prev current=$hash result=match"
         else
+            if [ -n "$prev_commit" ]; then echo "REPRO baseline-reset previous-commit=$prev_commit current-commit=$commit (new source baseline)"; fi
             echo "REPRO first-run sha256=$hash (run package-milestone again to verify reproducibility)"
         fi
         ;;

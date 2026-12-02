@@ -87,37 +87,108 @@ try {
                     exit 1
                 }
             }
-            # 自述清单（§7③）+可复现双跑对比（§7④）：先读上一跑哈希，再落新产物。
+            # 自述清单（§7③）+可复现双跑对比（§7④）：双跑口径=同源码提交、
+            # 同构建条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）。旧清单的
+            # sha256 只在 source-commit 与当前提交相同时才是本提交的基准；异
+            # 提交=当前提交自己的首跑基准。候选校验通过前不触碰已发布产物
+            # （先校验、后发布；失配时上一跑产物+清单字节保持可核对）。
             $dist = Join-Path $PSScriptRoot 'dist\menu-preview'
-            New-Item -ItemType Directory -Force -Path $dist | Out-Null
             $manifest = Join-Path $dist 'manifest.txt'
+            $publishedExe = Join-Path $dist 'menu_preview.exe'
             $prevHash = $null
-            if (Test-Path -LiteralPath $manifest) {
+            $prevCommit = $null
+            if (Test-Path -LiteralPath $manifest -PathType Leaf) {
                 foreach ($line in Get-Content -LiteralPath $manifest) {
                     if ("$line" -like 'sha256=*') { $prevHash = "$line".Substring(7).Trim() }
+                    elseif ("$line" -like 'source-commit=*') { $prevCommit = "$line".Substring(14).Trim() }
                 }
             }
-            Copy-Item -LiteralPath $exe -Destination (Join-Path $dist 'menu_preview.exe') -Force
-            $lines = @(
-                'name=war3rs-menu-preview'
-                'scope=主菜单预览·非成品（P4 成品走 package 入口）'
-                'artifact=menu_preview.exe'
-                "sha256=$hash"
-                'build-profile=release'
-                'features=render, fontraster, win32'
-                "source-commit=$commit"
-            )
-            Set-Content -LiteralPath $manifest -Value $lines -Encoding UTF8
-            if ($prevHash) {
-                if ($prevHash -eq $hash) {
-                    Write-Output "REPRO previous=$prevHash current=$hash result=match"
+            $sameCommit = ($prevCommit -and "$prevCommit" -eq $commit)
+            if ($sameCommit -and $prevHash -and $prevHash -ne $hash) {
+                Write-Error "package-milestone: double-run hash mismatch previous=$prevHash current=$hash (source-commit=$commit); published artifacts left untouched"
+                exit 1
+            }
+            New-Item -ItemType Directory -Force -Path $dist | Out-Null
+            # 发布事务：先落暂存候选并核对暂存哈希，再备份旧产物，最后两步移动并
+            # 回读校验。任一步失败都回滚到旧产物并响红，绝不留下「新候选+旧清单」
+            # 的伪成功产物。
+            $token = [guid]::NewGuid().ToString('N')
+            $stageExe = Join-Path $dist ("menu_preview.exe.stage." + $token)
+            $stageManifest = Join-Path $dist ("manifest.txt.stage." + $token)
+            $bakExe = Join-Path $dist ("menu_preview.exe.bak." + $token)
+            $bakManifest = Join-Path $dist ("manifest.txt.bak." + $token)
+            function Remove-PackFile([string]$Path) {
+                # 只删普通文件：目录不是本事务的产物，交给其创建方处理。
+                if (Test-Path -LiteralPath $Path -PathType Leaf) {
+                    try { Remove-Item -LiteralPath $Path -Force -ErrorAction Stop } catch { }
                 }
-                else {
-                    Write-Error "package-milestone: double-run hash mismatch previous=$prevHash current=$hash"
-                    exit 1
+            }
+            function Restore-PackFile([string]$Published, [string]$Backup) {
+                # 回滚逐步隔离：任一步失败不影响其余步骤（绝不半途放弃回滚）。
+                try {
+                    if (Test-Path -LiteralPath $Backup -PathType Leaf) {
+                        Move-Item -LiteralPath $Backup -Destination $Published -Force -ErrorAction Stop
+                    }
+                    else {
+                        Remove-PackFile $Published
+                    }
+                } catch { }
+            }
+            try {
+                Copy-Item -LiteralPath $exe -Destination $stageExe -Force -ErrorAction Stop
+                $stageHash = (Get-FileHash -LiteralPath $stageExe -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($stageHash -ne $hash) { throw "staged candidate hash mismatch: $stageHash != $hash" }
+                $lines = @(
+                    'name=war3rs-menu-preview'
+                    'scope=主菜单预览·非成品（P4 成品走 package 入口）'
+                    'artifact=menu_preview.exe'
+                    "sha256=$hash"
+                    'build-profile=release'
+                    'features=render, fontraster, win32'
+                    "source-commit=$commit"
+                )
+                Set-Content -LiteralPath $stageManifest -Value $lines -Encoding UTF8 -ErrorAction Stop
+                if (Test-Path -LiteralPath $publishedExe -PathType Leaf) {
+                    Copy-Item -LiteralPath $publishedExe -Destination $bakExe -Force -ErrorAction Stop
                 }
+                if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+                    Copy-Item -LiteralPath $manifest -Destination $bakManifest -Force -ErrorAction Stop
+                }
+                Move-Item -LiteralPath $stageExe -Destination $publishedExe -Force -ErrorAction Stop
+                Move-Item -LiteralPath $stageManifest -Destination $manifest -Force -ErrorAction Stop
+                # 发布后回读：清单须可解析、sha256 等于实际产物、来源提交一致。
+                if (-not (Test-Path -LiteralPath $manifest -PathType Leaf) -or
+                    -not (Test-Path -LiteralPath $publishedExe -PathType Leaf)) {
+                    throw 'published artifact or manifest missing'
+                }
+                $verifyHash = $null
+                $verifyCommit = $null
+                foreach ($line in Get-Content -LiteralPath $manifest -ErrorAction Stop) {
+                    if ("$line" -like 'sha256=*') { $verifyHash = "$line".Substring(7).Trim() }
+                    elseif ("$line" -like 'source-commit=*') { $verifyCommit = "$line".Substring(14).Trim() }
+                }
+                $actualHash = (Get-FileHash -LiteralPath $publishedExe -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($verifyHash -ne $actualHash -or $verifyCommit -ne $commit) {
+                    throw "published pair inconsistent: manifest=$verifyHash/$verifyCommit artifact=$actualHash/$commit"
+                }
+            }
+            catch {
+                Restore-PackFile $manifest $bakManifest
+                Restore-PackFile $publishedExe $bakExe
+                Remove-PackFile $stageExe
+                Remove-PackFile $stageManifest
+                Remove-PackFile $bakManifest
+                Remove-PackFile $bakExe
+                Write-Error "package-milestone: publish failed: $_"
+                exit 1
+            }
+            Remove-PackFile $bakExe
+            Remove-PackFile $bakManifest
+            if ($sameCommit) {
+                Write-Output "REPRO previous=$prevHash current=$hash result=match"
             }
             else {
+                if ($prevCommit) { Write-Output "REPRO baseline-reset previous-commit=$prevCommit current-commit=$commit (new source baseline)" }
                 Write-Output "REPRO first-run sha256=$hash (run package-milestone again to verify reproducibility)"
             }
         }
