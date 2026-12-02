@@ -2246,6 +2246,17 @@
 - **登记**：`docs/evidence/e0320.md` 消费注记一、`docs/EVIDENCE.md` E-0320 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：单人主干全页（Options 3 / SinglePlayer 4 / Skirmish 5 / CustomCampaign 6 / Campaign 7 / ViewReplay 13 / LoadSaved 14）均已接入交互与渲染骨架；下一刀可选 Skirmish `TeamSetup`/`PlayerSlot`＋`AdvancedOptionsPane` 槽位交互联动（消费既有 E-0277）或 `Campaign` 战役清单/任务列表深化取证（S5）。
 
+## 第 91 轮（2026-12-02，菜单纯取证窗 S5——E-0321 Skirmish 深层三子面板全链：AdvOpt 切换与默认旗标/9B 槽带与观战门/WorldEditData 查表与小地图预览；零桥＋Unicorn 真字节 30/30 PASS）
+
+- **任务与开工核**：第二站「单人游戏主干」S5 纯取证窗（M20 消费刀前置面）；基点 `083da78e`；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；任务记录 `.zcode/plans/skirmish-deep-ev-20261202.md`。
+- **核心取证、闭环与勘正**：
+  - **Q1 `CSkirmish` 面板切换＋`CAdvancedOptionsPane`（闭 E-0243 未决①完整表；勘正 E-0229⑤）**：`FUN_6f2e94c0(panel_id)`（构造尾 `[+0x440]=0` MapInfoPanel；case 9 `AdvancedOptionsButton` 传 `0` 切回 MapInfoPanel、case 10 `MapInfoButton` 传 `1` 切到 AdvancedOptionsPanel；淡出 tag 7 → case 7 → case 4 淡入 tag 6 → case 6）；`CAdvancedOptionsPane::slot55`（`0x6f2b7180`）7 对控件精确表、`FUN_6f2b4730` 七对使能开关（Skirmish 禁用 3 `RandomRaces` 与 5 `Observers`）、默认旗标 **`0x648`**（`FUN_6f2e5de0`=`LockTeams|TeamsTogether|MapVisibility=Default`）；勘正 E-0229⑤（`+0x198=ObserversMenu`、`+0x19c=MapVisibilityMenu`）。
+  - **Q2 `CTeamSetup`/`CPlayerSlot` 9B 槽记录带＋10 帧名＋观战门（闭 E-0277 未决③④；精化 E-0277②）**：`FUN_6f290c90` 10 帧名；`FUN_6f29a690` 9B 槽记录带逐字段 `[player_id, download%, status, is_computer, team, color, race, ai_diff, handicap]`，特值 `team==0x0c` 走 `OBSERVER`/`REFEREE` 清隐三连；精化 E-0277② 三 setter 角色（`6f29c5d0`=DownloadValue、`6f29c260`=Color、`6f29d1c0`=Team）及残障档 `[60,69]→4, <60→5`；`FUN_6f29eac0` 观战门下拉构造。
+  - **Q3 `WorldEditData` 配置查表＋`MinimapImage` 预览优先级（闭 E-0317 未决①；登记 M18 手写表勘误）**：`0x6fb6a310..0x6fb6a4d0` 56 项配置表中运行态（`flag=1`）恰 3 档：`UI\MiscData.txt`、`UI\WorldEditData.txt`、`UI\WorldEditGameStrings.txt`；`FUN_6f701fe0`/`FUN_6f702230` 查 `[MapSizes]`/`[TileSets]` 并经 `FUN_6f7002c0` 展开 `WESTRING_*`；登记 M18 手写 `map_size_label`/`tileset_label` 待 M20 替换为真实 MPQ 配置表解析；`FUN_6f294f60`/`FUN_6f76e450`/`FUN_6f6e90d0`/`FUN_6f29c760` 预览优先级：`flags&1` 隐藏或失败落 `UI\Widgets\Glues\Minimap-Unknown.blp`，否则 `war3mapPreview.tga` > `war3mapMap.tga`（+`war3map.mmp`）。
+- **验证**：`evidence/parsers/probe_e0321_skirmish_deep_emu.py`（sha256 `0fe2d67f…7fd4af4`）→ `evidence/summaries/e0321-skirmish-deep-emu.txt`（sha256 `e37d9cde…dda49da`）**30/30 PASS** 双跑同哈希；`evidence_index_format` 5/5 绿。
+- **登记**：`docs/evidence/e0321.md`（契约 C1–C4 定稿）、`docs/EVIDENCE.md`（318→319，E-0321 新行）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M20——消费 E-0321 契约 C1–C4 落地 `AdvancedOptionsPane` 切换/控件状态机、`TeamSetup` 9B 槽记录带解码与 setter 精化、`WorldEditData.txt`/`WorldEditGameStrings.txt` 真实配置表替换 M18 手写表、及 `MinimapImage` 预览解析与叠层渲染。
+
 
 
 

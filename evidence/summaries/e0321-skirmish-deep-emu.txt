@@ -1,0 +1,41 @@
+# E-0321 Skirmish 深层三子面板全链零桥＋Unicorn 真字节对拍摘要（S5 纯取证窗）
+War3.exe sha256 = 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] HASH-01: Game.dll SHA-256 吻合
+[PASS] HASH-02: War3.exe SHA-256 吻合
+
+## Q1: CSkirmish 面板切换 + CAdvancedOptionsPane (slot55/FUN_6f2b4730/FUN_6f2c1510)
+[PASS] Q1-S1: FUN_6f2c7160=6a00e859230200 (push 0), FUN_6f2d9540=6a01e879ff0000 (push 1)
+[PASS] Q1-S2: CSkirmish::slot55 注册 AdvancedOptionsButton=9 并在构造尾写 [+0x440]=0 (MapInfoPanel)
+[PASS] Q1-E1: FUN_6f2e94c0(0) 当 [+0x440]==0 早退，不触发淡出、不清挂起旗
+[PASS] Q1-E2: FUN_6f2e94c0(1) 淡出旧 MapInfoPanel (tag=7)，+0x438→AdvancedOptionsPanel, +0x440=1, 清挂起旗
+[PASS] Q1-E3: FUN_6f2e94c0(0) 淡出旧 AdvancedOptionsPanel (tag=7)，+0x438→MapInfoPanel, +0x440=0
+[PASS] Q1-E4: CAdvancedOptionsPane::slot55 绑定 7 Label + 7 Control 且尾调 FUN_6f2e5de0→FUN_6f2e76b0(0x648) 默认旗标=[1608]
+[PASS] Q1-E5: FUN_6f2b4730(0..6, en) 逐对调 (Label, Control)->vt+0x10c(en)，idx=7 越界早退
+[PASS] Q1-E6: 全关 + Observers=0(0x30) + Visibility=0(0x8) -> 0x38
+[PASS] Q1-E7: 5 CheckBox 位码 = ['0x600', '0x40', '0x10000', '0x40000', '0x20000'] (LockTeams/TeamsTogether/AdvShared/RandomRaces/RandomHero)
+[PASS] Q1-E8: ObserversMenu 0/1/2 -> ['0x30', '0x20', '0x400000']
+[PASS] Q1-E9: MapVisibilityMenu 0/1/2/3 -> ['0x8', '0x1', '0x2', '0x4']
+
+## Q2: CTeamSetup / CPlayerSlot 9B 槽记录带 + 10 帧名 + 5 setter + 观战门 (闭 E-0277 未决③④)
+[PASS] Q2-S1: CPlayerSlot::slot55 10 帧名串常量逐一吻合 (+0x19c..+0x1c0)
+[PASS] Q2-E1: 普通 9B 槽解包+5 控件使能位完全吻合: [('download', 100), ('name', 2, 1, 2, 3405643777), ('team', 3), ('color', 5), ('race', 8), ('handicap', 80)]
+[PASS] Q2-E2: 观战槽 (rec[4]==0x0c) 走清隐三连: [('download', 255), ('name', 2, 0, 1, 3405643777), ('team', 12), ('clear_color',), ('clear_race',), ('clear_handicap',)]
+[PASS] Q2-E3: FUN_6f29c5d0(0xff/0xfe/42/100) SetText = ['FIL', 'FIL', '42', ''] (0xff=FILEPROGRESS_UNKNOWN, 0xfe=FILEPROGRESS_ERROR, <100='%u', >=100='')
+[PASS] Q2-E4: FUN_6f29d1c0(0/3/4/0xc-obs/0xc-ref) = ['TEAM 1', 'TEAM 4', 'OBSERVER', 'REFEREE']
+[PASS] Q2-E5: FUN_6f29cd20(1/2/4/8/0x20/0x41/0x48/0) -> menu idx [1, 2, 4, 3, 0, 1, 3, 0]
+[PASS] Q2-E6: FUN_6f29c670(100..0) -> menu idx [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5] (精化: [60,69]->4, <60->5)
+[PASS] Q2-E7: FUN_6f29c260(0/11/12) 写 ColorButtonValue (+0x1b8), >=12 忽略: [(1431633920, 4278190081), (1431633920, 4278190092)]
+[PASS] Q2-S2: FUN_6f29eac0/6f29cde0/6f29c710 串表键 TEAM / %s %u / REFEREE / OBSERVER / NA 全部直证
+
+## Q3: WorldEditData 3 份运行时配置档 + FUN_6f701fe0/6f702230 + MinimapImage 优先级 (闭 E-0317 未决①)
+[PASS] Q3-S1: 配置表共 56 项，游戏运行态(flag=1) 恰 3 项: ['UI\\MiscData.txt', 'UI\\WorldEditData.txt', 'UI\\WorldEditGameStrings.txt']
+[PASS] Q3-E1: FUN_6f701fe0 面积分级+超界回退全中: ['EXP:WESTRING_MAPSIZE_EXTRASMALL', 'EXP:WESTRING_MAPSIZE_SMALL', 'EXP:WESTRING_MAPSIZE_MEDIUM', 'EXP:WESTRING_MAPSIZE_LARGE', 'EXP:WESTRING_MAPSIZE_EXTRALARGE', 'EXP:WESTRING_MAPSIZE_EPIC', 'EXP:WESTRING_UNKNOWN']
+[PASS] Q3-E2: FUN_6f702230('L'/'A'/'N') 查 [TileSets] 索引0+展开: ['EXP:WESTRING_TILESET_L', 'EXP:WESTRING_TILESET_A', 'EXP:WESTRING_TILESET_N']
+[PASS] Q3-E3: path=NULL 直接清空: [('set_tex', 0)]
+[PASS] Q3-E4: 正常图加载预览并应用: [('load_preview', 'Maps\\Test.w3x', 1), ('apply_tex', 2290614273)]
+[PASS] Q3-E5: MAP_HIDE_MINIMAP(flags&1) 跳过预览加载，落占位贴图 apply_tex(0): [('apply_tex', 0)]
+[PASS] Q3-E6: force_unknown=1 跳过预览加载，落占位贴图 apply_tex(0): [('apply_tex', 0)]
+[PASS] Q3-S2: 预览链常量: war3map + Preview.tga > Map.tga (+ .mmp 0x6f6ee3d0) > UI\Widgets\Glues\Minimap-Unknown.blp
+
+SUMMARY: 30/30 PASS
