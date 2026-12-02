@@ -2292,6 +2292,19 @@
 - **登记**：`docs/evidence/e0322.md` 消费注记一、`docs/EVIDENCE.md` E-0322 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：单人主干余项（`Campaigns.w3p` 存档盘 I/O、`CustomCampaign` OK 进屏 7 自定义战役模式、`LoadSaved` `.w3z` / `ViewReplay` `.w3g` 元数据直读、或小地图 `war3mapPreview.tga`/`war3mapMap.blp` 实时纹理渲染）。
 
+## 第 95 轮（2026-12-03，菜单纯取证窗 S7-EV——单人菜单收官五项尾项闭合：E-0329 契约 C1–C5；零 `crates/` 行为码、零 REA job）
+
+- **任务与开工核**：开工基点 `fbb9a143`（`War3.exe` `487622df…5e0f2`、`Game.dll` `e04d1716…0c3a`）；任务记录 `.zcode/plans/menu-sp-closure-ev-20261203.md`；纯取证窗零 `crates/` 修改、零 REA job、零 War3.exe 启动。
+- **取证闭合（E-0329 契约 C1–C5）**：
+  - **C1（Q1 `Campaigns.w3p`，闭 E-0322 未决①）**：实证为纯文本 `CProfile` INI（`fopen("wt")` 无加密压缩）；64 位解锁掩码经 `FUN_6f18b3c0` 以有符号 `%I64d` 写出（`0xC8000000_00000001` → `"-4035225266123964415"`）、`FUN_6f18b0b0` 经 `Storm.dll!#577`（`_atoi64`）读回；含逗号自动加双引号；与 `Campaigns.w3v` 游戏缓存独立。
+  - **C2（Q2 `CustomCampaign` 进屏 7，闭 E-0322 未决②）**：`FUN_6f2d9fd0` 空选弹 `NETERROR_NOCAMPAIGNSELECTED`，选中写 `DAT_6fbe5388` 与 `[0x6fb69018]=-3` 切屏 7；`FUN_6f2eae90` 按 `unlocked || (visible & 1)` 从 `.w3f` 构造任务列表；进度归属键 `"%s_%s"`（`profile_name` + `_` + `w3n_stem`）；Cancel 经 `case 0x15` 按 `(DAT_6fbe5388[0] != 0) * 2 + 4` 分叉返屏 6 / 屏 4。
+  - **C3（Q3 `LoadSaved`/`ViewReplay` 填 `MapInfoPane`，闭 E-0320 未决②＋E-0322 未决③）**：`ViewReplay` case 2 (`FUN_6f2dc0a0`) 读 `.w3g` 传地图路径给 `MapInfoPane::SetMapPath (FUN_6f2e74c0)` 并写玩家数 `"%d"` 到 `NumPlayersValue (+0x2f8)`；`LoadSaved` case 2 (`FUN_6f2dbb90`) 经 `CSaveGame (FUN_6f22fb40)` 读 `.w3z` 传摘要 (`FUN_6f2e4ff0`)、地图路径与 6×u32 版本字段。
+  - **C4（Q4 `war3map.mmp` 光栅叠加，闭 E-0321 未决①）**：`u32 version`（忽略）+ `i32 count` + `count × 16B {u32 icon_type, i32 x, i32 y, u32 bgra}`；`WorldEditArt` 5 键 `16×16` 图标；`color != 0xFFFFFFFF` 时 `(icon * color) / 255`；`clamp(coord - 8, 0, dim)`；严格 `f32` BGRA Alpha 混合且目标 alpha 不变（12 组真字节像素向量逐字节一致）。
+  - **C5（Q5 `CPlayerSlot` 5 组控件权限矩阵，闭 E-0321 未决②）**：`FUN_6f282960` 5 项跳表 `0x6f282a98` 全部受 `allow_edit ([this+0x0C] != 0)` 总门控，Unicorn 1,600/1,600 穷举逐位一致。
+- **验证**：`probe_e0329_menu_sp_closure_static.py` **19/19 PASS**（双跑同 SHA-256 `dffd5ac9…f87a107`）；`probe_e0329_menu_sp_closure_emu.py` **22/22 PASS**（双跑同 SHA-256 `24e4502d…d5639df`）；`evidence_index_format` **5/5 PASS**。
+- **登记**：`docs/evidence/e0329.md`、`docs/EVIDENCE.md`（E-0329 新行）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M22——消费 E-0329 契约 C1–C5 完成单人菜单全闭环。
+
 
 
 

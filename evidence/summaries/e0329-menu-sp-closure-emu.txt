@@ -1,0 +1,26 @@
+E-0329 Unicorn Emu Probe Summary: 22/22 PASS
+Game.dll SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[PASS] BIN-GAME: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] Q1-RT-NewDefaultOpen: str='-4035225266123964415', roundtrip=(0x1,0xc8000000)
+[PASS] Q1-RT-NewLocked: str='576460752303423488', roundtrip=(0x0,0x8000000)
+[PASS] Q1-RT-Zero: str='0', roundtrip=(0x0,0x0)
+[PASS] Q1-RT-AllOnes: str='-1', roundtrip=(0xffffffff,0xffffffff)
+[PASS] Q2-E1: DAT_6fbe5388='Campaigns\\Demo.w3n', [0x6fb69018]=0xfffffffd
+[PASS] Q2-E2: NULL path leaves [0x6fb69018] unchanged
+[PASS] Q3-E1: path='Maps\\(2)BootyBay.w3m', dirty=1, tick=5000
+[PASS] Q4-TINT-0: tint(0xff804020,0xffffffff)=0xff804020 (exp 0xff804020)
+[PASS] Q4-TINT-1: tint(0xff804020,0x80ff0080)=0x80800010 (exp 0x80800010)
+[PASS] Q4-TINT-2: tint(0xc07f55aa,0x40cc9933)=0x30653322 (exp 0x30653322)
+[PASS] Q4-TINT-3: tint(0x00112233,0xff445566)=0x00040b14 (exp 0x00040b14)
+[PASS] Q4-MMP-Gold_Center_White: len=4096, sha256=bd22a4a7cd0d999a
+[PASS] Q4-MMP-Neutral_TintRed: len=4096, sha256=4d5b6c50efdfd18f
+[PASS] Q4-MMP-StartLoc_TopLeftClamp: len=4096, sha256=50ef20450afc21e5
+[PASS] Q4-MMP-CreepSmall_BottomRightClip: len=4096, sha256=af342decbeabdbb2
+[PASS] Q4-MMP-CreepLarge_NegCoordClamp: len=4096, sha256=c7d9516f41a413cd
+[PASS] Q4-MMP-InvalidType5_Skip: len=4096, sha256=5b8d1e559b0f247e
+[PASS] Q4-MMP-Multi_3Icons: len=4096, sha256=1f46e4419c7ed84e
+[PASS] Q4-MMP-RightEdge_Out: len=4096, sha256=5b8d1e559b0f247e
+[PASS] Q5-MATRIX-1600: FUN_6f282960 exhaustive match=1600/1600

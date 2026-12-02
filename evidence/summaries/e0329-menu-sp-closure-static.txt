@@ -1,0 +1,23 @@
+E-0329 Static Probe Summary: 19/19 PASS
+Game.dll SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[PASS] BIN-GAME: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] Q1-S1: dir='%sSave\\Profile%d', name='Profile%d'
+[PASS] Q1-S2: w3p='%s\\Campaigns.w3p', w3v='Campaigns.w3v' (distinct)
+[PASS] Q1-S3: disk_err='PROFILE_NEEDDISKSPACE', fopen_mode='wt'
+[PASS] Q1-S4: sec='[%s]\n', key='%s=', i64='%I64d'
+[PASS] Q1-C1: FUN_6f211aa0 calls=['0x6f22f680', '0x6f156870', '0x6f18b460', '0x6f090b00', '0x6f29e8f0', '0x6f771125', '0x6f18b4e0', '0x6f771125']
+[PASS] Q1-C2: FUN_6f189c80 calls=['0x6f189740', '0x6f18c230', '0x6f1205ce']
+[PASS] Q1-C3: FUN_6f18b0b0 calls=['0x6f1897b0', '0x6f81913c']
+[PASS] Q1-C4: FUN_6f18b3c0 calls=['0x6f1205d4', '0x6f189b20', '0x6f771125']
+[PASS] Q2-S1: err='NETERROR_NOCAMPAIGNSELECTED', key_fmt='%s_%s'
+[PASS] Q2-C1: FUN_6f2d9fd0 calls=['0x6f29be90', '0x6f1bb290', '0x6f76dd60', '0x6f214220', '0x6f20e230', '0x6f229da0', '0x6f22b4a0', '0x6f2e5d40', '0x6f1cb4e0', '0x6f2e41c0', '0x6f1bbd70', '0x6f1205ce', '0x6f090b00', '0x6f29e8f0', '0x6f771125']
+[PASS] Q2-C2: FUN_6f2eae90 calls=['0x6f09d2b0', '0x6f1bb290', '0x6f76dd60', '0x6f0aa130', '0x6f0aa130', '0x6f214220', '0x6f20e230', '0x6f214490', '0x6f120634', '0x6f120634', '0x6f120634', '0x6f28b160', '0x6f2e25e0', '0x6f1bbd70', '0x6f1205ce', '0x6f771125']
+[PASS] Q3-C1: ViewReplay case2 calls=['0x6f2b1710', '0x6f292200', '0x6f29be90', '0x6f30eab0', '0x6f1bb7e0', '0x6f30e360', '0x6f283400', '0x6f2e74c0', '0x6f1205d4', '0x6f0aa130', '0x6f1bdb90', '0x6f2e74c0', '0x6f0aa130', '0x6f771125'], fmt='%d'
+[PASS] Q3-C2: LoadSaved case2 calls=['0x6f2b16e0', '0x6f292200', '0x6f29be90', '0x6f1bb0f0', '0x6f22fb40', '0x6f1bd940', '0x6f1bfba0', '0x6f2e4ff0', '0x6f1c62b0', '0x6f2e74c0', '0x6f1bd940', '0x6f771125']
+[PASS] Q4-S1: ext='.mmp', section='WorldEditArt'
+[PASS] Q4-S2: icon_keys=['MinimapIconGold', 'MinimapIconNeutralBuilding', 'MinimapIconStartLoc', 'MinimapIconCreepCampSmall', 'MinimapIconCreepCampLarge']
+[PASS] Q4-S3: white=0xffffffff, one=1.0, f255=255.0
+[PASS] Q5-JT: jumptable=['0x6f282a27', '0x6f282a4b', '0x6f282a63', '0x6f282a67', '0x6f282a74']
