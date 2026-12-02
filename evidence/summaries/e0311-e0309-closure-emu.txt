@@ -1,0 +1,70 @@
+E-0311 + E-0309 Closure Unicorn Emu Probe Summary: 66/66 PASS
+Game.dll SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[PASS] BIN-GAME: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] QB2-TC-00: slot=0 -> ptr=0x10000000 (table+0x0)
+[PASS] QB2-TC-01: slot=1 -> ptr=0x10000004 (table+0x4)
+[PASS] QB2-TC-02: slot=2 -> ptr=0x10000008 (table+0x8)
+[PASS] QB2-TC-03: slot=3 -> ptr=0x1000000c (table+0xc)
+[PASS] QB2-TC-04: slot=4 -> ptr=0x10000010 (table+0x10)
+[PASS] QB2-TC-05: slot=5 -> ptr=0x10000014 (table+0x14)
+[PASS] QB2-TC-06: slot=6 -> ptr=0x10000018 (table+0x18)
+[PASS] QB2-TC-07: slot=7 -> ptr=0x1000001c (table+0x1c)
+[PASS] QB2-TC-08: slot=8 -> ptr=0x10000020 (table+0x20)
+[PASS] QB2-TC-09: slot=9 -> ptr=0x10000024 (table+0x24)
+[PASS] QB2-TC-10: slot=10 -> ptr=0x10000028 (table+0x28)
+[PASS] QB2-TC-11: slot=11 -> ptr=0x1000002c (table+0x2c)
+[PASS] QB2-TC-12: slot=12 -> ptr=0x10000030 (table+0x30)
+[PASS] QB2-TC-13: slot=13 -> ptr=0x10000034 (table+0x34)
+[PASS] QB2-TC-14: slot=14 -> ptr=0x10000038 (table+0x38)
+[PASS] QB2-TC-15: slot=15 -> ptr=0x1000003c (table+0x3c)
+[PASS] QB3-CMP-0: args=[(256, 512, 2147483647)]
+[PASS] QB3-CMP-1: args=[(512, 256, 2147483647)]
+[PASS] QB3-CMP-2: args=[(768, 768, 2147483647)]
+[PASS] QB3-CMP-3: args=[(1024, 1025, 2147483647)]
+[PASS] QB4-AddItem: 0x6f1fba20 called with [43521]
+[PASS] QB4-SetLabel: 0x6f1fba20 called with [43522]
+[PASS] QB4-MBSetItemsValue: 0x6f1fba20 called with [43523]
+[PASS] QB4-MBSetItemsIcon: 0x6f1fba20 called with [43524]
+[PASS] QB8-MBDISP-1: flag=1 -> SetMultiboard([397312]), [+0x28]=1
+[PASS] QB8-MBDISP-0: flag=0 -> SetMultiboard([0]), [+0x28]=0
+[PASS] QB8-MBDTOR-0: init=0 -> [+0x28]=0 unchanged
+[PASS] QB8-MBDTOR-1: init=1 -> [+0x28]=1 unchanged
+[PASS] QB-PSLB-NullPlayer: bind=[], disp=[]
+[PASS] QB-PSLB-NullLB: bind=[], disp=[]
+[PASS] QB-PSLB-NonLocal: bind=[327680], disp=[]
+[PASS] QB-PSLB-Local: bind=[327680], disp=[1]
+[PASS] I7-CD-HIT: hit -> 0x41496865
+[PASS] I7-CD-MISS: miss -> 0
+[PASS] I7-CD-EMPTY: empty table (-1) -> 0
+[PASS] I7-CD-ZERO: zero cooldownID -> 0
+[PASS] I6-FULL-0of6: 0/6 -> 0
+[PASS] I6-FULL-5of6: 5/6 -> 0
+[PASS] I6-FULL-6of6: 6/6 -> 1
+[PASS] I6-FULL-0of0: 0/0 -> 1
+[PASS] I6-FULL-2of2: 2/2 -> 1
+[PASS] I6-FULL-1of2: 1/2 -> 0
+[PASS] I6-PWR-Zero: f=0.0 -> 0
+[PASS] I6-PWR-One: f=1.0 -> 1
+[PASS] I6-PWR-Half: f=0.5 -> 1
+[PASS] I6-PWR-Neg: f=-1.0 -> 1
+[PASS] I6-6528A0-NoInv: inv=0x0, dis=0, f=1.0 -> 0
+[PASS] I6-6528A0-Disabled: inv=0x100005b0, dis=1, f=1.0 -> 0
+[PASS] I6-6528A0-ZeroVal: inv=0x100005b0, dis=0, f=0.0 -> 0
+[PASS] I6-6528A0-EnabledOk: inv=0x100005b0, dis=0, f=1.0 -> 1
+[PASS] I11-FILL-OWNER-OK: pair=(0x11112222,0x33334444)
+[PASS] I11-FILL-OWNER-NULL: null -> (-1,-1)
+[PASS] I11-FILL-UNIT-OK: pair=(0x11112222,0x33334444)
+[PASS] I11-FILL-UNIT-NULL: null -> (-1,-1)
+[PASS] I11-FILL-ITEM-OK: pair=(0x11112222,0x33334444)
+[PASS] I11-FILL-ITEM-NULL: null -> (-1,-1)
+[PASS] I11-GET-PLAYER-EMPTY: (-1,-1) -> 0
+[PASS] I11-GET-PLAYER-VALID: valid -> 0xcafebabe
+[PASS] I11-GET-UNIT-EMPTY: (-1,-1) -> 0
+[PASS] I11-GET-UNIT-VALID: valid -> 0xcafebabe
+[PASS] I13-DTOR-NULL: null handle -> no vt+0x5c call
+[PASS] I13-DTOR-VALID: valid handle -> vt+0x5c([268437936])
+[PASS] I5-FLAGS-Uses0_AllSet: mask=0x3ec0 (exp 0x3ec0), charges=0, life=75
+[PASS] I5-FLAGS-Uses3_Partial: mask=0xe00 (exp 0xe00), charges=3, life=75

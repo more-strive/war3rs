@@ -1,0 +1,29 @@
+E-0311 + E-0309 Closure Static Probe Summary: 25/25 PASS
+Game.dll SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[PASS] BIN-GAME: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] QB2-TEAMCOLOR: FUN_6f3266a0 calls 0x6f324c90 and indexes [0x6fbe6194]+eax*4
+[PASS] QB3-MAXLEN: 0x6f3b54a0 pushes 0x7fffffff (INT_MAX) to Storm!#508
+[PASS] QB4-AddItem: 0x6f1efcf0 calls 0x6f1fba20 (TRIGSTR expand)
+[PASS] QB4-SetLabel: 0x6f1f00d0 calls 0x6f1fba20 (TRIGSTR expand)
+[PASS] QB4-MBSetItemsValue: 0x6f1f1370 calls 0x6f1fba20 (TRIGSTR expand)
+[PASS] QB4-MBSetItemsIcon: 0x6f1f1300 calls 0x6f1fba20 (TRIGSTR expand)
+[PASS] QB5-10-SETROW: SetRowCount@0x6f3c1f70 bounds shrink loop by [ebx+0x1b0] with unsigned jae/jb
+[PASS] QB6-LBCTOR: CLeaderboardWar3 ctor@0x6f2008b0 does not explicitly write +0x3c
+[PASS] QB8-MBDISP: MultiboardDisplay@0x6f22bdf0 passes NULL to CGameUI::SetMultiboard@0x6f356bf0 when flag==0
+[PASS] QB8-MBDTOR: DestroyMultiboard@0x6f20ff40 does not touch [proxy+0x28]
+[PASS] QB-ERRATA-PSLB: PlayerSetLeaderboard@0x6f1f1f00 early-returns on null lb without unbinding
+[PASS] I5-INITFLAGS: CItem_InitFromType@0x6f63b4e0 masks=['0x2000', '0x800', '0x400', '0x200', '0x80', '0x40', '0x1000']
+[PASS] I6-ISFULL: AInv_IsFull@0x6f540cc0 compares 0x6f543830() == 0x6f53b1e0()
+[PASS] I6-CANPWR: AInv_CanPowerup@0x6f5272e0 checks float(0x6f3f74d0) != 0.0f
+[PASS] I6-PRED6528A0: FUN_6f6528a0 checks [unit+0x1f8] != null && [inv+0x3c] <= 0 && float(0x6f3f7530) != 0.0f
+[PASS] I7-CDGROUP: FUN_6f639ed0 reads [CItemDB_node+0x70] cooldownID
+[PASS] I11-FILL-OWNER: 0x6f24d0b0 checks '+agl' (0x2b61676c) and writes + 0x20]
+[PASS] I11-FILL-UNIT: 0x6f24d3c0 checks '+agl' (0x2b61676c) and writes + 0x2c]
+[PASS] I11-FILL-ITEM: 0x6f24ce50 checks '+agl' (0x2b61676c) and writes + 0x44]
+[PASS] I11-GET-PLAYER: 0x6f248040 reads [ctx+0x44/+0x48] -> 0x6f044150
+[PASS] I11-GET-UNIT: 0x6f6678d0 reads [ctx+0x2c/+0x30] -> 0x6f044150
+[PASS] I13-CREATEPOOL: CreateItemPool@0x6f1de230 allocates CItemPool via 0x6f1012b0
+[PASS] I13-DESTROYPOOL: DestroyItemPool@0x6f1df680 resolves handle via 0x6f1cfd90 -> vt+0x5c

@@ -1645,4 +1645,13 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **探针与验收**：`evidence/parsers/probe_e0257_e0258_attack_gather_static.py` → `evidence/summaries/e0257-e0258-attack-gather-static.txt`（**40/40 PASS**，双跑同 `sha256=ef9817c0…fd4b6`）；`evidence/parsers/probe_e0257_e0258_attack_gather_emu.py` → `evidence/summaries/e0257-e0258-attack-gather-emu.txt`（**83/83 PASS**＝ID 1＋Q1 36＋Q2 46，双跑同 `sha256=d9f6789b…cd8c`）；`evidence_index_format` 5/5 绿（本窗零 `crates/` 改动）。
 - **下一步**：增补契约 **A7-1..3**（攻击域哈希/发射编排/联盟位/MiscData/Execute 覆写）与 **H1..H4**（UD 侍僧 5 槽周期直入账、NE 小精灵/缠绕矿、普通金矿占位爆矿与升级容量非零门）就绪，交后续纯消费写码窗；仅余非阻塞 152 写站全表去噪（E-0257）与低矿告警音频/小地图表现接线（E-0258）。
 
+## R68（2026-12-03 B11-EV 纯取证窗：E-0311 增补一 U-QB-1..12 ＋ E-0309 增补三余留未决 U-I5/6/7/11/13——两档增补、零新 E-ID、零码零 job）
+
+- **范围与纪律**：纯取证窗（零 `crates/` 修改、零新 E-ID、零 REA job、零 War3.exe 启动），基点 `e4a2e1e7`，任务记录 `.zcode/plans/battle-qb-item-closure-ev-20261203.md`。
+- **核心定谳**：
+  - **Q1 E-0311 增补一（32 组真字节）**：`FUN_6f3266a0` 队色指针表 `[0x6fbe6194]+slot*4`；`0x6f3b54a0` 比较器 `maxlen=0x7fffffff`（全长比较）；`LeaderboardAddItem` / `LeaderboardSetLabel` / `MultiboardSetItemsValue` / `MultiboardSetItemsIcon` **四名全经 `0x6f1fba20` 展开 TRIGSTR**；`SetRowCount@0x6f3c1f70` 缩行上界读 `[mb+0x1b0]` 且为无符号 `jae`/`jb`（负计数非法）；`CLeaderboardWar3` ctor 不显式写 `+0x3c`；`MultiboardDisplay(0)` 确经 `SetMultiboard(NULL)` 卸载；`DestroyMultiboard@0x6f20ff40` 不改 `[proxy+0x28]`；`PlayerSetLeaderboard@0x6f1f1f00` 勘误候选终裁＝传 null 不解绑（产品一致）。增补契约 **Q7** 就绪。
+  - **Q2 E-0309 增补三（32 组真字节，跳过 B10-EV 已闭 U-I3/U-I8/U-I9）**：`CItem_InitFromType@0x6f63b4e0` 7 项位掩码（含 `uses==0 → 0x1000`）＋`charges`/`life`/`abilList`；`AInv_IsFull@0x6f540cc0` / `AInv_CanPowerup@0x6f5272e0` / `FUN_6f6528a0` 三谓词体；`FUN_6f639ed0` 查 `CItemDB` 返 `[node+0x70]` `cooldownID`；物品事件三填充体 `0x6f24d0b0/24d3c0/24ce50`（`'+agl'` 校验写 `+0x20/+0x2c/+0x44`）与 `GetManipulatedItem` 两路解析体 `0x6f248040`/`0x6f6678d0`；`CreateItemPool@0x6f1de230` / `DestroyItemPool@0x6f1df680`。增补契约 **I10–I12** 就绪。
+- **探针与验收**：`probe_e0311_e0309_closure_static.py` **25/25 PASS**（双跑同 sha256 `2d7a362b…c2b952`）；`probe_e0311_e0309_closure_emu.py` **66/66 PASS**（双跑同 sha256 `a27aaba5…57013`）；`evidence_index_format` **5/5 PASS**。
+- **下一步**：交后续纯消费写码窗消费 E-0311 契约 **Q7**（补接四名 TRIGSTR、负计数拒、`SetMultiboard(None)`）与 E-0309 契约 **I10–I12**（`ItemState::init_from_type`、`AInv` 三谓词、`ItemPool` 句柄入桥）。
+
 
