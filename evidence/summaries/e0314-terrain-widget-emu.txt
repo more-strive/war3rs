@@ -1,0 +1,282 @@
+# E-0314 地形通行与形变 native 族＋Widget 生命与坐标 native 族 —— uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+通道: evidence/parsers/uc_emu32.py（unicorn 2.1.4，x86-32）把盘面 Game.dll 真实指令流跑在合成世界上；只读盘面、不启动进程、不 attach。 模型=e0314_models.py（纯 Python 手写，逐指令按 f32 位级语义）；不符即回 asm 裁定后才入档。
+依赖件 sha256: e0314_rig.py=0f2701f15fbb2dfffb6ec733fa47570ed1167b282548be8efaaa23474a9139d6
+依赖件 sha256: e0314_models.py=044af521bdc17db9aba84055e686165c6a166981651bcc58b4815662bdb2a14d
+依赖件 sha256: uc_emu32.py=09b83d26278b95d6c171d5501c55a18bd5b43c4005ca35a5dc2bd211d5ab988f
+依赖件 sha256: probe_e0308_hero_static.py=dc436e99bf170a6e78f16f8c4ceb250686cfa940582c6a1551bc14fee378286c
+依赖件 sha256: probe_e0130_mpq_effective.py=d1068bbc032dba06f7e205ec4ab270f0bf63d709372fedf65a9a561d1c2d269f
+替身（不替代被测算式；键=地址，值=自清栈实参数与说明）:
+  0x6f108e10 (4 实参) 属性修正链 FUN_6f108e10(game,&out,obj,&a,b)：*out=1.0f（无修正器；E-0240/E-0255 域）
+  0x6f108e40 (3 实参) 属性修正链 FUN_6f108e40(game,obj,&a,&b)：记录桩（FUN_6f10d7e0 尾调；E-0240 域）
+  0x6f10e820 (3 实参) 差报分发 FUN_6f10e820(stat,&old,0)：记录桩（E-0240 域）
+  0x6f14d8b0 (0 实参) 修饰键态 FUN_6f14d8b0(ecx)：GetKeyState 包装，脚本化 0/1
+  0x6f199400 (0 实参) 全局 RNG FUN_6f199400：脚本化原始返回值（E-0269 在库，本窗不重测 RNG 核）
+  0x6f6337a0 (0 实参) 生命变化事件 FUN_6f6337a0(this)：记录桩（键 0xd01e6，E-0240 域）
+  0x6f63a1f0 (1 实参) 物品致死处理 FUN_6f63a1f0(this,x)：记录桩（E-0309 已录为销毁体）
+  0x6f6a3bb0 (0 实参) 造物致死处理 FUN_6f6a3bb0(this)：记录桩（死亡域归 E-0247 承接面）
+  0x6f723780 (5 实参) 过渡刷新 FUN_6f723780(rec,arr,n,a,b)：记录桩
+  0x6f740e00 (1 实参) 形变矩形通知 FUN_6f740e00(terrain,&rect)：记录桩
+  0x6f741570 (1 实参) 世界矩形通知 FUN_6f741570(terrain,&rect)：记录桩
+  0x6f741c10 (2 实参) 包围盒通知 FUN_6f741c10(mgr,list,pA)：记录桩
+  0x6f742250 (1 实参) 块后处理 FUN_6f742250(mgr,list)：记录桩
+  0x6f742890 (2 实参) 角点通知 FUN_6f742890(terrain,key,flags)：记录桩（渲染块脏位/子系统通知边界）
+  0x6f757910 (1 实参) 子系统包围盒通知 FUN_6f757910(obj,&rect)：记录桩
+  0x6f75dc10 (2 实参) 子系统角点通知 FUN_6f75dc10(obj,col,row)：记录桩
+  0x6f75e0c0 (2 实参) 子系统矩形通知 FUN_6f75e0c0(obj,0,&rect)：记录桩
+  另: Storm.dll!#401/#403/#405 分配器替身、MSVCR120 rand 脚本化（RNG 核 E-0269 在库）、memset/memcpy/memcmp/_except1、_libm_sse2_{sqrt,cos,sin}_precise（Python 双精度）、块收集 FUN_6f722b90（合成 1 个假块）、Widget 句柄解析门 FUN_6f1d17d0（合成表）、tile 加表 FUN_6f713e40（不加表）
+## 自检结果: PASS=190/190 FAIL=0
+  [OK] game_dll_sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [OK] q1_read_275pts: n=825 bad=0 []
+  [OK] q1_cliff_clamp_M32: got=0x00000008 exp=0x00000008
+  [OK] q1_cliff_clamp_M0: M=0: got=0x00000008 exp=0x00000008 (M=32 时 0x00000008)
+  [OK] q1_cliff_oob_low: x<原点 / y<原点 → ['0x1', '0x0']
+  [OK] q1_cliff_clamped_high: x=上界+500 → 8（被 M 夹回域内，不越界）
+  [OK] q1_read_inexact_softsub: []
+  [OK] static_inits: [(1874559444, 1862277680, 0, True), (1874559440, 1862278526, 3212836864, True), (1874559448, 1862277936, 1065353216, True), (1874559452, 1862278112, 1073741824, True), (1874559456, 1862278192, 1077936128, True), (1874559544, 1862278176, 1107296256, True)]
+  [OK] q1_brush_shape0_a2: recs_equal=True notifies=5 changed=5 tidx=1
+  [OK] q1_brush_shape1_a3: recs_equal=True notifies=25 changed=25 tidx=2
+  [OK] q1_brush_unknown_cc: recs_equal=True notifies=1 changed=1 tidx=-1
+  [OK] q1_brush_noth_set: recs_equal=True notifies=5 changed=5 tidx=-1
+  [OK] q1_brush_noth_clr: recs_equal=True notifies=0 changed=0 tidx=-1
+  [OK] q1_brush_oob_center: recs_equal=True notifies=0 changed=0 tidx=1
+  [OK] q1_brush_area0: recs_equal=True notifies=0 changed=0 tidx=1
+  [OK] q1_brush_area_neg: recs_equal=True notifies=0 changed=0 tidx=1
+  [OK] q1_brush_a1_shape0: recs_equal=True notifies=1 changed=1 tidx=1
+  [OK] q1_brush_a2_shape0: recs_equal=True notifies=5 changed=5 tidx=1
+  [OK] q1_brush_a4_shape0: recs_equal=True notifies=28 changed=28 tidx=1
+  [OK] q1_brush_a2_shape7: recs_equal=True notifies=9 changed=9 tidx=1
+  [OK] q1_brush_edge_lo: recs_equal=True notifies=4 changed=4 tidx=2
+  [OK] q1_brush_edge_hi: recs_equal=True notifies=9 changed=9 tidx=2
+  [OK] q1_brush_a5_shape0: recs_equal=True notifies=48 changed=48 tidx=3
+  [OK] q1_brush_tile_zero: recs_equal=True notifies=0 changed=0 tidx=None
+  [OK] q1_brush_boundary_bit0: recs_equal=True notifies=4 changed=4 tidx=1
+  [OK] q1_brush_equal_skip: recs_equal=True notifies=0 changed=0 tidx=1
+  [OK] q1_brush_equal_skip_nonotify: changed=0 notify=0 flag938=0
+  [OK] q1_brush_bit2_clears: recs_equal=True notifies=1 changed=1 tidx=1
+  [OK] q1_brush_keep_byteB: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_brush_byteB_preserved: byteB=0xa7
+  [OK] q1_brush_loadflag1: recs_equal=True notifies=5 changed=5 tidx=1
+  [OK] q1_brush_loadflag1_tail: tail=['0x6f723780', '0x6f741c10'] block+0x4c=0x0000
+  [OK] q1_brush_loadflag0: recs_equal=True notifies=5 changed=5 tidx=1
+  [OK] q1_brush_loadflag0_notail: tail=[] block+0x4c=0x0000
+  [OK] q1_brush_noth_loadflag1: recs_equal=True notifies=5 changed=5 tidx=-1
+  [OK] q1_brush_noth_loadflag1_tail: tail=['0x6f742250', '0x6f723780', '0x6f741c10'] block+0x4c=0x0008
+  [OK] q1_var_table_a: recs_equal=True notifies=1 changed=1 tidx=1
+  [OK] q1_var_table_b: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_table_tile_agnostic: var(tile0)=0 var(tile2)=0
+  [OK] q1_var_rand_0: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_1: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_2: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_3: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_4: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_5: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_6: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_7: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_8: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_9: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_17: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_26: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_rand_44: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_weighted: picks=[(0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 1), (6, 1), (7, 1), (8, 2), (9, 0), (17, 2), (26, 2), (44, 2)]
+  [OK] q1_var_cnt7_0: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt7_5: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt7_8: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt3_0: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt3_5: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt3_8: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt0_0: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt0_5: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt0_8: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt4294967295_0: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt4294967295_5: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_cnt4294967295_8: recs_equal=True notifies=1 changed=1 tidx=2
+  [OK] q1_var_count_gate: count→picks=[(7, [0, 1, 2]), (3, [0, 1, 2]), (0, [0, 0, 0]), (4294967295, [0, 0, 0])]
+  [OK] q2_mask_table: []
+  [OK] q2_set_grid_cells: n=2304 bad=0 []
+  [OK] q2_is_grid: n=1152 bad=0 []
+  [OK] q2_polarity_t1_f0: cell=0x02ffffff/0x02ffffff is=1/1
+  [OK] q2_polarity_t1_f1: cell=0x00ffffff/0x00ffffff is=0/0
+  [OK] q2_polarity_t0_f0: cell=0xffffffff/0xffffffff is=1/1
+  [OK] q2_polarity_t0_f1: cell=0x00ffffff/0x00ffffff is=0/0
+  [OK] q2_polarity_t7_f0: cell=0x80ffffff/0x80ffffff is=1/1
+  [OK] q2_query_flag_restored: pf+0xd4=0x00000000
+  [OK] q2_oob_true_and_flag: is=1 pf+0xd0=1
+  [OK] q2_chain_no_block: is=0
+  [OK] q3_eval_crater: n=1352 bad=0 []
+  [OK] q3_eval_ripple: n=4368 bad=0 []
+  [OK] q3_eval_wave: n=1040 bad=0 []
+  [OK] q3_eval_random: n=1134 bad=0 []
+  [OK] q3_mgr_init: types=['0x6f7707d0', '0x6f770dd0', '0x6f770920', '0x6f770c20'] {'cap': 0, 'count': 0, 'time': 0, 'hctr': 0, 'terrain': 268435456, 'ntypes': 4, 'active': 0, 'gran': 0}
+  [OK] q3_create_00_crater
+  [OK] q3_create_01_crater
+  [OK] q3_create_02_random
+  [OK] q3_create_03_ripple
+  [OK] q3_create_04_wave
+  [OK] q3_create_05_crater
+  [OK] q3_create_06_crater
+  [OK] q3_create_07_crater
+  [OK] q3_create_08_random
+  [OK] q3_create_09_ripple
+  [OK] q3_create_10_wave
+  [OK] q3_create_11_wave
+  [OK] q3_create_12_wave
+  [OK] q3_frame_00
+  [OK] q3_frame_01
+  [OK] q3_frame_02
+  [OK] q3_frame_03
+  [OK] q3_frame_04
+  [OK] q3_frame_05
+  [OK] q3_frame_06
+  [OK] q3_frame_07
+  [OK] q3_frame_08
+  [OK] q3_frame_09
+  [OK] q3_frame_10
+  [OK] q3_frame_11
+  [OK] q3_frame_12
+  [OK] q3_frame_13
+  [OK] q3_frame_14
+  [OK] q3_frame_15
+  [OK] q3_frame_16
+  [OK] q3_frame_17
+  [OK] q3_frame_18
+  [OK] q3_frame_19
+  [OK] q3_frame_20
+  [OK] q3_frame_21
+  [OK] q3_frame_22
+  [OK] q3_frame_23
+  [OK] q3_frame_24
+  [OK] q3_frame_25
+  [OK] q3_frames_all: frames=26 bake0=1966 end0=1966
+  [OK] q3_never_end_set: still active handles=[4, 5, 10, 11]
+  [OK] q3s_create
+  [OK] q3s_warm_f00
+  [OK] q3s_warm_f01
+  [OK] q3s_warm_f02
+  [OK] q3s_stop_unknown_state
+  [OK] q3s_stop_unknown: hit=False
+  [OK] q3s_stop_state
+  [OK] q3s_stop_fields: A=(1, 250, 300) B=(1, 0, 300)
+  [OK] q3s_fade1_f00
+  [OK] q3s_stop0_deactivates: B active=0 grid_same=True
+  [OK] q3s_fade_scale_state
+  [OK] q3s_fade_scale: 非零网格值 11/25
+  [OK] q3s_fade2_f00
+  [OK] q3s_fade2_f01
+  [OK] q3s_fade_done: A active=0
+  [OK] q3s_stop_inactive_state
+  [OK] q3s_stop_inactive_noop: hit=False
+  [OK] q3s_c1_f00
+  [OK] q3s_restart_state
+  [OK] q3s_stop_restart: C=(1000,650)
+  [OK] q3s_c2_f00
+  [OK] q3s_c2_f01
+  [OK] q3s_c2_f02
+  [OK] q3s_c2_f03
+  [OK] q3s_c_done
+  [OK] q3s_reuse_state
+  [OK] q3s_slot_reuse: hD=3 handles=[3, 1, 2]
+  [OK] q3sa_warm_f00
+  [OK] q3sa_warm_f01
+  [OK] q3sa_stopping_f00
+  [OK] q3sa_all_inactive: active=[0, 0, 0, 0] count=4 recs_same=True
+  [OK] q3sa_notify: log=['0x6f740e00']
+  [OK] q3sa_state_quiet
+  [OK] q3sa_state_quiet
+  [OK] q3sa_after_f00
+  [OK] q3sa_reuse_state
+  [OK] q3sa_reuse: hE=4 handles=[4, 1, 2, 3]
+  [OK] q3b_warm_f00
+  [OK] q3b_no_bake_before_end
+  [OK] q3b_fade_f00
+  [OK] q3b_fade_f01
+  [OK] q3b_fade_f02
+  [OK] q3b_fade_f03
+  [OK] q3b_fade_f04
+  [OK] q3b_fade_f05
+  [OK] q3b_fade_f06
+  [OK] q3b_fade_f07
+  [OK] q3b_fade_f08
+  [OK] q3b_fade_state
+  [OK] q3b_fade_bake: active=0 stopping=1 t=1200 recs_changed=11
+  [OK] q3b_overlap_f00
+  [OK] q3b_overlap_f01
+  [OK] q3b_overlap_f02
+  [OK] q3b_overlap_f03
+  [OK] q3b_overlap_f04
+  [OK] q3b_overlap_f05
+  [OK] q3b_overlap_f06
+  [OK] q3b_overlap_f07
+  [OK] q3b_overlap_end: active=[0, 0, 0, 1, 1] neg=1 loops=3 rand_last=200
+  [OK] q4_null_handle: get=[0, 0, 0, 0, 0, 0] log=[] resolved=6
+  [OK] q4_base_widget: ev=[]
+  [OK] q4_unit_set: bad=0 []
+  [OK] q4_dstr_set: bad=0 []
+  [OK] q4_dstr_death_count: deaths per case=[9, 9, 9, 2, 9] gate=[0.4009, 0.401, 0.4005, 0.40099, 0.3, 0.4, -5.0, nan, nan]
+  [OK] q4_item_set: bad=0 []
+  [OK] q4_life_read: bad=0 []
+  [OK] q4_pos: bad=0 []
+## Q1-a 地形读 native 对拍：275 点 ×3 native = 825 项，不符 0
+  地图: W=15 H=11，原点 (-1024.0,-768.0)，tile 表 4 项（Ldrt/Ldro/VGrp/NotH）；角点 tile=(3c+r)%16 var=(c+7r)%32 level=(c//2+r)%16
+  原点左侧查询不越界（取整技巧对负值不取负，返回 |v| 取整低位翻转后的列）: dx=-900→'0x56477270', dx=-129→'0x4c647274', dx=-128→'0x4c647274', dx=-64→'0x4c647274', dx=-1→'0x4c647274', dx=-0.5→'0x4c647274'
+  钳制 FUN_6f02f150（边距 M=[0x6fbb8238]=32.0f，真静态初始化体）: x=上界+100 → M=32 夹到上界−32: level 8；M=0 夹到上界: level 8；x/y 小于原点 → 夹到原点: level 1/0（均不越界）；四分之一格界 [mgr+0xbc/0xc0]=(W+1)·4/(H+1)·4
+## Q1-b SetTerrainType 刷涂对拍（整表 16×12 角点记录逐 dword 相等 ∧ 通知桩调用数=模型改写数）
+  刷涂中心 (-524.0,-468.0)，tile 表 4 项
+  q1_brush_shape0_a2     shape=0 area=2 → 距离判据（半径 area−1=1：3×3 去四角） → changed=5 notify=5 flag938=1 tidx=1
+  q1_brush_shape1_a3     shape=1 area=3 → 无距离判据（5×5 全刷），variation=-1（脚本化 rand=6） → changed=25 notify=25 flag938=1 tidx=2
+  q1_brush_unknown_cc    未知 fourCC（不加表）→ 低 nibble=0xF → changed=1 notify=1 flag938=1 tidx=-1
+  q1_brush_noth_set      'NOTH' 修饰键未按 → 置旗位 0x40 → changed=5 notify=5 flag938=1 tidx=-1
+  q1_brush_noth_clr      'NOTH' 修饰键按 → 清旗位 0x40 → changed=0 notify=0 flag938=0 tidx=-1
+  q1_brush_oob_center    中心越界（格键 −1）→ 空刷 → changed=0 notify=0 flag938=0 tidx=1
+  q1_brush_area0         area=0 → 空刷 → changed=0 notify=0 flag938=0 tidx=1
+  q1_brush_area_neg      area=−2 → 空刷 → changed=0 notify=0 flag938=0 tidx=1
+  q1_brush_a1_shape0     area=1 shape=0 → 仅中心格 → changed=1 notify=1 flag938=1 tidx=1
+  q1_brush_a2_shape0     area=2 shape=0 → 半径 1 圆 → changed=5 notify=5 flag938=1 tidx=1
+  q1_brush_a4_shape0     area=4 shape=0 → 半径 3 圆（7×7 内圆） → changed=28 notify=28 flag938=1 tidx=1
+  q1_brush_a2_shape7     area=2 shape=7 → 方形（非零即方） → changed=9 notify=9 flag938=1 tidx=1
+  q1_brush_edge_lo       中心在原点角 → 下界钳 0 → changed=4 notify=4 flag938=1 tidx=2
+  q1_brush_edge_hi       中心在右上角 → 上界钳 W/H → changed=9 notify=9 flag938=1 tidx=2
+  q1_brush_a5_shape0     area=5 shape=0，variation=-1（rand=9） → changed=48 notify=48 flag938=1 tidx=3
+  q1_brush_tile_zero     terrainType=0 → 空刷 → changed=0 notify=0 flag938=0 tidx=None
+  q1_brush_boundary_bit0 角点旗 bit0=1 者不动 → changed=4 notify=4 flag938=1 tidx=1
+  q1_brush_equal_skip    同 tile 同变体 → changed=0 notify=0 flag938=0 tidx=1（旗 bit2 已清且 tile/变体同 → 不写不通知）
+  q1_brush_bit2_clears   同 tile 同变体但 bit2=1 → changed=1 notify=1 flag938=1 tidx=1（旗 bit2 置位 → 写回并清 bit2，发通知）
+  q1_brush_keep_byteB    tile 写改 → byte+0xb=0xa7（写回保留）
+  [0x6fbed448]≠0（库内读法：装载标志，运行期 0）→ 刷后尾段：'NOTH' 刷 → 收集块 `word[块+0x4c] |= 8` → FUN_6f742250→FUN_6f723780→FUN_6f741c10；普通刷 → 仅 FUN_6f723780→FUN_6f741c10；标志=0 → 尾段全不调（运行期路径）
+  variation=-1 的默认变化：FUN_6f71c800→FUN_6f7011a0 读内联权重表 mgr+0xa0（+0xa4 计数、+0xa8 数据，条目 {value,weight} 步 8；不带 tile 实参 → 不按 tile 分）；r=FUN_6f704ee0(1,Σweight)=1+rand() mod (Σweight−1)（MSVCR120!rand 直调），取首个累计权重 ≥ r 的 value。合成表 [(0, 5), (1, 3), (2, 2)]（Σ=10）: rand 0→0, rand 1→0, rand 2→0, rand 3→0, rand 4→0, rand 5→1, rand 6→1, rand 7→1, rand 8→2, rand 9→0, rand 17→2, rand 26→2, rand 44→2
+  计数门：计数 ≤0 → 恒 0；计数 1..7 只截取前 count 项求权重（cmp esi,8 的 jb 跳过的是 SIMD 八路段）：count=7→[0, 1, 2]; count=3→[0, 1, 2]; count=0→[0, 0, 0]; count=4294967295→[0, 0, 0]
+  运行期该表的内容与填充方（地图装载）本窗未取 ⇒ 未决 U-3（见证据档）
+## Q2 通行格网：pathingtype→位掩码、SetTerrainPathable 位操作、IsTerrainPathable 极性
+  FUN_6f1e3be0(t,·) 跳转表：t=0→0xff；t=1..7→0x02/0x04/0x08/0x10/0x20/0x40/0x80（=1<<t）；t>7（无符号比较）→0
+  SetTerrainPathable 2304 次（每步后整格网 60×44 逐 dword 与模型比对，不符 0）；IsTerrainPathable 1152 次，不符 0
+  极性（格 (0,0) 初值 0x00ffffff）：Set(t=1,flag=0)→cell 0x02ffffff，Is(t=1)=1；Set(t=1,flag=1)→cell 0x00ffffff，Is(t=1)=0；Set(t=0,flag=0)→cell 0xffffffff，Is(t=0)=1；Set(t=0,flag=1)→cell 0x00ffffff，Is(t=0)=0；Set(t=7,flag=0)→cell 0x80ffffff，Is(t=7)=1
+  ⇒ SetTerrainPathable 的 flag=false 置位（阻挡）、true 清位；IsTerrainPathable 在该类型阻挡位置位时返回 true（名称反义）
+  越界查询：IsTerrainPathable → true 且 [pf+0xd0]=1；查询期间 [pf+0xd4] 暂置 1、返回前恢复（=0）
+  对象链：格低 24 位→节点{旗 0x01ffffff, 对象(掩码 0xffffffff)}，Is → 0（不阻挡：查询掩码在 bits 24..31，对象判定 `obj[0x34]&[pf+0xa4]` 后测低 24 位恒 0）
+## Q3-a 四高度函数直接对拍（ctx={px,py,基面,t,loops,s,keys}；逐点 f32 位型相等）
+  crater  对拍  1352 点，不符 0
+  ripple  对拍  4368 点，不符 0
+  wave    对拍  1040 点，不符 0
+  random  对拍  1134 点，不符 0
+  高度函数输入随机源=固定种子 0x314 的均匀采样；random 的 RNG 原始值脚本化（E-0269 在库）
+## Q3-b 形变条目全链对拍：建条目 → 逐帧 FUN_6f73fa20 → Stop/StopAll → 永久烘焙（条目 25 字段＋网格 f32 位型＋角点表逐 dword＋替身调用数）
+  管理器初态（FUN_6f725ca0 真构造）: cap=0 count=0 time=0 句柄计数=0 类型表=4 项 {crat,ripp,mvwv,rand}→{0x6f7707d0,0x6f770dd0,0x6f770920,0x6f770c20}
+  建条目 13 条（crater×5 / random×2 / ripple×2 / wave×4，含地图外、零方向、speed=0、count=0）：句柄 0..12 连续，条目 25 字段与网格初值全等
+  网格数组容量 (count,cap) 观测: [(1, 1), (2, 2), (4, 4), (9, 9), (15, 15), (16, 16), (18, 18), (20, 20), (27, 27)]
+  逐帧 26 帧对拍（dt∈{16,50,100,250,300,500,750,1000}ms，终帧 t=8964ms）：每帧 13 条目字段＋网格＋角点表＋通知数全等
+  到期/烘焙时刻(ms): eval:h0@16, eval:h1@16, eval:h10@16, eval:h11@16, eval:h12@16, eval:h2@16, eval:h3@16, eval:h4@16, eval:h5@16, eval:h6@16, eval:h7@16, eval:h8@16, eval:h9@16, bake:h6@716, end:h6@716, end:h7@716, end:h9@716, end:h1@1216, end:h2@1216, end:h8@1216, bake:h0@1966, end:h0@1966, end:h3@6098, end:h12@7148
+  终帧 t=8964ms 仍活动: 句柄 [4, 5, 10, 11]（wave 未走完；duration=0；零方向与 speed=0 的总时长为负）
+  Stop：未知/已失活句柄无操作；duration=0 → 下一帧直接失活且网格不重算；duration>0 → 逐帧按 1−(t−fadeStart)/fadeDur 缩放，到 1 失活；淡出中再 Stop = 重起；失活槽位被新条目复用（句柄计数不回退）
+  StopAll（FUN_6f71d390）：对每个活条目直接调失活体 FUN_6f71d360 —— 立即失活，不淡出、永久形变也不烘焙；每条发一次矩形通知 FUN_6f740e00
+  永久形变在淡出途中到期：仍按当帧（相位 1.0、乘淡出系数）网格烘焙后失活；叠加的多条形变各按自身网格烘焙（采样 FUN_6f725d00 只读本条目）；负时长回卷计次但不到期；负间隔经无符号比较恒被间隔门跳过
+## Q4 Widget 生命与坐标：四类虚槽（CUnit/CDestructable/CItem/CWidget）× 四 native；生命链与位置链走真体，修正链替身=1.0
+  句柄 0 / 未登记句柄：GetWidgetLife/X/Y 一律返回 0.0f 槽 [0x6fbb81d4]，SetWidgetLife 无操作；CWidget 基槽：Get=0.0、Set=空体（vt+0x124 仅 ret 4）
+  CUnit GetWidgetLife = clamp(base + bonus·scale, lo, hi)（软浮点乘/加，scale=修正链 FUN_6f108e10；comiss 链夹取）
+  CUnit SetWidgetLife：值=max(new,0)（NaN→0）→FUN_6f03afb0 算 delta=值−夹取现值→FUN_6f10e2c0：先烘焙 base=夹取(base+bonus·scale)（FUN_6f10ea90＋修正链复位 FUN_6f10d7e0），再 base=夹取(base+delta)、差报 FUN_6f10e820；尾发 FUN_6f6337a0（单位无 0.4 致死门，死亡归事件链 E-0247）
+  CDestructable SetWidgetLife：FloatMiniB vt[0] 夹取 [lo,hi]；致死门=(新值≤0.4f ∨ |新值−0.4f|<0.001f〔软浮点减〕) ∧ ¬(0.4f≥旧值) → FUN_6f6a3bb0；每次 Set 都发 FUN_6f6337a0；Get=原值不夹取
+  致死门边界（首例 life 100，每步先回 0.5）：触发步 (写入值, 旧值, 新值) = (0.4009000062942505,0.5,0.4009000062942505); (0.4009999930858612,0.5,0.4009999930858612); (0.40049999952316284,0.5,0.40049999952316284); (0.40099000930786133,0.5,0.40099000930786133); (0.30000001192092896,0.5,0.30000001192092896); (0.4000000059604645,0.5,0.4000000059604645); (-5.0,1000.0,0.0); (nan,0.5,nan); (nan,nan,nan)
+  未触发：0.4012、0.4015（|新值−0.4f| ≥ 0.001f，软浮点减）、0.39（旧值 0.4f：0.4f≥旧值）、第二个 −5（旧值已在门下）、10（旧值 NaN 但差值超带）；五例触发数 [9, 9, 9, 2, 9]
+  CItem SetWidgetLife：值=(0≤new)?new:0（comiss 0,new／cmovbe：NaN 保留）→FloatMiniB 夹取；同 0.4f/0.001f 致死门 → FUN_6f63a1f0；不发 FUN_6f6337a0；触发数 [5, 5, 4, 1]
+  GetWidgetX/Y：vt+0xb8 位置包装（CUnit=this+0x164、CDestructable=this+0x70、CItem=this+0x64；CWidget 基槽返 0）→FUN_6f03b720→FUN_6f03d790：pos(v)={base+vel·v}（FUN_6f03ebf0，v=修正链 1.0）→指数域 +0x02800000（×32）→软加域原点 [Agile+0x6c/0x70]；z 分量恒 0.0f（native 不取）
+  对拍量：生命读 60 组、生命写 190 次（每次比对事件替身序列＋生命字段位型）、坐标 180 组 (x,y)（36 对象 × 5 域原点），不符 读 0 / 写 0 / 坐标 0
+# probe_output_sha256=e9bc85ce81705cd2600b858c4d687bb21b78dfbab9c4a14277e9c07338eac9fd

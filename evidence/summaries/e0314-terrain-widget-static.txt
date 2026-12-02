@@ -1,0 +1,232 @@
+# E-0314 地形通行与形变 native 族＋Widget 生命与坐标 native 族 静态取证摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+common.j 生效源: War3Patch.mpq sha256: 9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924 (166690 bytes)
+
+## 1. 16 个 native：注册表行、common.j 声明、入口被调序列
+  0x6f1e5920 GetTerrainCliffLevel     (RR)I                              calls=['0x6f02f150', '0x6f0528b0', '0x6f052f30', '0x6f0528b0', '0x6f052f30', '0x6f76e560']
+      head: push ebp; mov ebp, esp; sub esp, 8
+      common.j: native GetTerrainCliffLevel takes real x, real y returns integer
+  0x6f1e59c0 GetTerrainType           (RR)I                              calls=['0x6f76e5f0']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native GetTerrainType takes real x, real y returns integer
+  0x6f1e5a10 GetTerrainVariance       (RR)I                              calls=['0x6f76e600']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native GetTerrainVariance takes real x, real y returns integer
+  0x6f1e8440 IsTerrainPathable        (RRHpathingtype;)B                 calls=['0x6f1e3be0', '0x6f030eb0']
+      head: push ebp; mov ebp, esp; push 0
+      common.j: native IsTerrainPathable takes real x, real y, pathingtype t returns boolean
+  0x6f1f6c60 SetTerrainPathable       (RRHpathingtype;B)V                calls=['0x6f1e3be0', '0x6f030690']
+      head: push ebp; mov ebp, esp; xor eax, eax
+      common.j: native SetTerrainPathable takes real x, real y, pathingtype t, boolean flag returns nothing
+  0x6f1f6c90 SetTerrainType           (RRIIII)V                          calls=['0x6f76f790']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native SetTerrainType takes real x, real y, integer terrainType, integer variation, integer area, integer shape returns nothing
+  0x6f1f8b00 TerrainDeformCrater      (RRRRIB)Hterraindeformation;       calls=['0x6f76fbb0']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native TerrainDeformCrater takes real x, real y, real radius, real depth, integer duration, boolean permanent returns terraindeformation
+  0x6f1f8b60 TerrainDeformRandom      (RRRRRII)Hterraindeformation;      calls=['0x6f770010']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native TerrainDeformRandom takes real x, real y, real radius, real minDelta, real maxDelta, integer duration, integer updateInterval returns terraindeformation
+  0x6f1f8bc0 TerrainDeformRipple      (RRRRIIRRRB)Hterraindeformation;   calls=['0x6f770120']
+      head: push ebp; mov ebp, esp; sub esp, 0xc
+      common.j: native TerrainDeformRipple takes real x, real y, real radius, real depth, integer duration, integer count, real spaceWaves, real timeWaves, real radiusStartPct, boolean limitNeg returns terraindeformation
+  0x6f1f8c40 TerrainDeformStop        (Hterraindeformation;I)V           calls=[]
+      head: push ebp; mov ebp, esp; mov edx, dword ptr [ebp + 0xc]
+      common.j: native TerrainDeformStop takes terraindeformation deformation, integer duration returns nothing
+  0x6f1f8c50 TerrainDeformStopAll     ()V                                calls=[]
+      head: jmp 0x6f76fb40
+      common.j: native TerrainDeformStopAll takes nothing returns nothing
+  0x6f1f8c60 TerrainDeformWave        (RRRRRRRRII)Hterraindeformation;   calls=['0x6f76fd10']
+      head: push ebp; mov ebp, esp; sub esp, 0x14
+      common.j: native TerrainDeformWave takes real x, real y, real dirX, real dirY, real distance, real speed, real radius, real depth, integer trailTime, integer count returns terraindeformation
+  0x6f1e6730 GetWidgetLife            (Hwidget;)R                        calls=['0x6f1d17d0']
+      head: push ebp; mov ebp, esp; push ecx
+      common.j: native GetWidgetLife takes widget whichWidget returns real
+  0x6f1e6760 GetWidgetX               (Hwidget;)R                        calls=['0x6f1d17d0', '0x6f03b720']
+      head: push ebp; mov ebp, esp; mov ecx, dword ptr [ebp + 8]
+      common.j: native GetWidgetX takes widget whichWidget returns real
+  0x6f1e67a0 GetWidgetY               (Hwidget;)R                        calls=['0x6f1d17d0', '0x6f03b720']
+      head: push ebp; mov ebp, esp; mov ecx, dword ptr [ebp + 8]
+      common.j: native GetWidgetY takes widget whichWidget returns real
+  0x6f1f7db0 SetWidgetLife            (Hwidget;R)V                       calls=['0x6f1d17d0']
+      head: push ebp; mov ebp, esp; mov ecx, dword ptr [ebp + 8]
+      common.j: native SetWidgetLife takes widget whichWidget, real newLife returns nothing
+  pathingtype 常量: PATHING_TYPE_ANY=0, PATHING_TYPE_WALKABILITY=1, PATHING_TYPE_FLYABILITY=2, PATHING_TYPE_BUILDABILITY=3, PATHING_TYPE_PEONHARVESTPATHING=4, PATHING_TYPE_BLIGHTPATHING=5, PATHING_TYPE_FLOATABILITY=6, PATHING_TYPE_AMPHIBIOUSPATHING=7
+
+## 2. 被调函数调用目标序列
+  0x6f02f150 -> ['0x6f0528b0', '0x6f0528b0']
+  0x6f030690 -> ['0x6f107740', '0x6f0528b0', '0x6f0528b0', '0x6f053a90', '0x6f052f30', '0x6f053a90', '0x6f052f30', '0x6f036e20', '0x6f036e20']
+  0x6f030d70 -> ['0x6f107740', '0x6f0528b0', '0x6f0528b0', '0x6f03eb50', '0x6f0f5a80', '0x6f03eb50']
+  0x6f030eb0 -> ['0x6f030d70']
+  0x6f03adf0 -> ['0x6f037350', '0x6f10d790', '0x6f0527e0', '0x6f0529d0']
+  0x6f03afb0 -> ['0x6f037350', '0x6f10d790', '0x6f0527e0', '0x6f0529d0', '0x6f0528b0', '0x6f10e2c0']
+  0x6f03b720 -> ['0x6f03d790']
+  0x6f03d790 -> ['0x6f037350', '0x6f10d790', '0x6f03ebf0', '0x6f0529d0', '0x6f0529d0']
+  0x6f03ebf0 -> ['0x6f0527e0', '0x6f0527e0', '0x6f0529d0', '0x6f0529d0']
+  0x6f0f5a80 -> ['0x6f053a90', '0x6f052f30', '0x6f053a90', '0x6f052f30', '0x6f0f5100']
+  0x6f10d790 -> ['0x6f108e10']
+  0x6f10d7e0 -> ['0x6f108e40']
+  0x6f10e2c0 -> ['0x6f10ea90', '0x6f0529d0', '0x6f10e820']
+  0x6f10ea90 -> ['0x6f10d790', '0x6f0527e0', '0x6f0529d0', '0x6f10d7e0']
+  0x6f1d17d0 -> ['0x6f1c3200', '0x6f268380', '0x6f1d5720', '0x6f037350']
+  0x6f1e5920 -> ['0x6f02f150', '0x6f0528b0', '0x6f052f30', '0x6f0528b0', '0x6f052f30', '0x6f76e560']
+  0x6f1e59c0 -> ['0x6f76e5f0']
+  0x6f1e5a10 -> ['0x6f76e600']
+  0x6f1e6730 -> ['0x6f1d17d0']
+  0x6f1e6760 -> ['0x6f1d17d0', '0x6f03b720']
+  0x6f1e67a0 -> ['0x6f1d17d0', '0x6f03b720']
+  0x6f1e8440 -> ['0x6f1e3be0', '0x6f030eb0']
+  0x6f1f6c60 -> ['0x6f1e3be0', '0x6f030690']
+  0x6f1f6c90 -> ['0x6f76f790']
+  0x6f1f7db0 -> ['0x6f1d17d0']
+  0x6f1f8b00 -> ['0x6f76fbb0']
+  0x6f1f8b60 -> ['0x6f770010']
+  0x6f1f8bc0 -> ['0x6f770120']
+  0x6f1f8c40 -> []
+  0x6f1f8c50 -> []
+  0x6f1f8c60 -> ['0x6f76fd10']
+  0x6f412340 -> []
+  0x6f634de0 -> []
+  0x6f634e90 -> []
+  0x6f636020 -> []
+  0x6f63aae0 -> []
+  0x6f63ad90 -> []
+  0x6f63d710 -> ['0x6f0528b0', '0x6f63a1f0']
+  0x6f667a40 -> ['0x6f03adf0']
+  0x6f668da0 -> []
+  0x6f67b310 -> ['0x6f03afb0', '0x6f6337a0']
+  0x6f6a4450 -> []
+  0x6f6a44c0 -> []
+  0x6f6a6600 -> ['0x6f0528b0', '0x6f6a3bb0', '0x6f6337a0']
+  0x6f7011a0 -> ['0x6f704ee0']
+  0x6f704ee0 -> []
+  0x6f712b30 -> ['0x6f734700', '0x6f710b80', '0x6f741810']
+  0x6f712c50 -> ['0x6f712cb0']
+  0x6f712cb0 -> ['0x6f722aa0', '0x6f70d320', '0x6f73a960', '0x6f19ad20', '0x6f19ba60', '0x6f7716ba', '0x6f726550', '0x6f712b30', '0x6f1205ce', '0x6f1205ce']
+  0x6f71bf80 -> ['0x6f7231a0', '0x6f120628', '0x6f6eb7e0', '0x6f722f10', '0x6f14d8b0', '0x6f771f7a', '0x6f71c800', '0x6f7313d0', '0x6f722b90', '0x6f742250', '0x6f12062e', '0x6f723780', '0x6f741c10', '0x6f1205ce']
+  0x6f71c800 -> ['0x6f7011a0']
+  0x6f71c810 -> ['0x6f71cbc0']
+  0x6f71d360 -> ['0x6f740e00', '0x6f741810']
+  0x6f71d390 -> ['0x6f71d360']
+  0x6f722a60 -> []
+  0x6f722b90 -> ['0x6f722b10', '0x6f733af0', '0x6f771125']
+  0x6f722f10 -> ['0x6f713e40']
+  0x6f7232a0 -> ['0x6f725d00', '0x6f7712e0', '0x6f742890', '0x6f740e00', '0x6f741810']
+  0x6f723780 -> ['0x6f120628', '0x6f6eb7e0', '0x6f725030', '0x6f719fa0', '0x6f7313d0', '0x6f1205ce']
+  0x6f725ca0 -> ['0x6f120628', '0x6f70c9b0']
+  0x6f725d00 -> []
+  0x6f726550 -> []
+  0x6f726900 -> ['0x6f7329d0']
+  0x6f727510 -> ['0x6f7231a0', '0x6f727550']
+  0x6f727730 -> ['0x6f7231a0', '0x6f727770']
+  0x6f7313d0 -> ['0x6f742d40', '0x6f120628', '0x6f70cbf0', '0x6f712270', '0x6f712270', '0x6f73d960']
+  0x6f736200 -> ['0x6f722aa0', '0x6f719870', '0x6f734660']
+  0x6f73a960 -> ['0x6f12062e']
+  0x6f73d960 -> ['0x6f742890']
+  0x6f73df20 -> ['0x6f722a60']
+  0x6f73f7a0 -> ['0x6f71d360', '0x6f740e00']
+  0x6f73fa20 -> ['0x6f7712e0', '0x6f73f7a0', '0x6f7232a0']
+  0x6f740e00 -> ['0x6f742890', '0x6f741570', '0x6f75e0c0']
+  0x6f741c10 -> ['0x6f741d90', '0x6f726430', '0x6f757910']
+  0x6f742250 -> ['0x6f742430']
+  0x6f742890 -> ['0x6f722b90', '0x6f75dc10', '0x6f1205ce']
+  0x6f742d40 -> ['0x6f744250', '0x6f744250', '0x6f0e4990', '0x6f744150', '0x6f744150']
+  0x6f76da70 -> ['0x6f771060', '0x6f725ca0', '0x6f736200', '0x6f736200', '0x6f736200', '0x6f736200']
+  0x6f76e560 -> ['0x6f771060', '0x6f726900', '0x6f7710e0', '0x6f7654c0']
+  0x6f76e5f0 -> ['0x6f771060', '0x6f727510']
+  0x6f76e600 -> ['0x6f771060', '0x6f727730']
+  0x6f76f790 -> ['0x6f771060', '0x6f71bf80']
+  0x6f76fa90 -> ['0x6f771060', '0x6f725ca0', '0x6f73df20']
+  0x6f76fb40 -> ['0x6f771060', '0x6f725ca0']
+  0x6f76fb60 -> ['0x6f771060', '0x6f725ca0', '0x6f712c50']
+  0x6f76fb90 -> ['0x6f771060', '0x6f725ca0', '0x6f712cb0']
+  0x6f76fbb0 -> ['0x6f05d760', '0x6f05f1d0', '0x6f76fb60', '0x6f1205ce']
+  0x6f76fd10 -> ['0x6f771f7a', '0x6f771f7a', '0x6f05d760', '0x6f05f1d0', '0x6f76fb90', '0x6f1205ce']
+  0x6f770010 -> ['0x6f05d760', '0x6f05f1d0', '0x6f76fb60', '0x6f1205ce']
+  0x6f770120 -> ['0x6f05d760', '0x6f05f1d0', '0x6f76fb60', '0x6f1205ce']
+  0x6f7707d0 -> ['0x6f771f7a', '0x6f77212e']
+  0x6f770920 -> ['0x6f771f7a', '0x6f77212e']
+  0x6f770c20 -> ['0x6f771f7a', '0x6f199400']
+  0x6f770dd0 -> ['0x6f771f7a', '0x6f771fb6']
+  形状钉（虚调/尾跳/导入转跳）: 0x6f1e6730:call dword ptr [eax + 0x12c]; 0x6f1e6760:call dword ptr [eax + 0xb8]; 0x6f1e67a0:call dword ptr [eax + 0xb8]; 0x6f1f7db0:call dword ptr [edx + 0x124]; 0x6f1f8c40:jmp 0x6f76fa90; 0x6f1f8c50:jmp 0x6f76fb40; 0x6f76fb40:jmp 0x6f71d390; 0x6f73f7a0:call eax; 0x6f6a6600:call dword ptr [eax]; 0x6f63d710:call dword ptr [esi]; 0x6f6337a0:call dword ptr [eax + 0x10]; 0x6f771f7a:jmp dword ptr [0x6f94e424]; 0x6f77212e:jmp dword ptr [0x6f94e3d8]; 0x6f771fb6:jmp dword ptr [0x6f94e3fc]; 0x6f704ee0:call dword ptr [0x6f94e414]; 0x6f14d8b0:call dword ptr [0x6f94e8b0]
+
+## 3. 指令级钉值（494 条；其中 emu 裁定补钉 154 条）
+  全部一致
+
+## 4. 常数、跳转表、分配标签
+  [0x6f952108] = 0.0078125 (bits 0x3c000000)
+  [0x6f950d88] = 0.5 (bits 0x3f000000)
+  [0x6fa59550] = 65536.0 (bits 0x47800000)
+  [0x6f98e00c] = 64.0 (bits 0x42800000)
+  [0x6f950d8c] = 1.0 (bits 0x3f800000)
+  [0x6fa580cc] = -0.0078125 (bits 0xbc000000)
+  [0x6fa59548] = 6144.0 (bits 0x45c00000)
+  [0x6fa59544] = 2048.0 (bits 0x45000000)
+  [0x6f9618b0] = 4.0 (bits 0x40800000)
+  [0x6fa59554] = 98304.0 (bits 0x47c00000)
+  [0x6f95a588] = 3.1415927410125732 (bits 0x40490fdb)
+  [0x6f9517a4] = 0.8999999761581421 (bits 0x3f666666)
+  [0x6fa5a944] = 0.10000002384185791 (bits 0x3dccccd0)
+  [0x6fa5a948] = 0.19999998807907104 (bits 0x3e4ccccc)
+  [0x6f97b49c] = 0.800000011920929 (bits 0x3f4ccccd)
+  [0x6f95ad98] = 2.0 (bits 0x40000000)
+  [0x6f95668c] = 1000.0 (bits 0x447a0000)
+  [0x6f950d84] = 0.0 (bits 0x00000000)
+  [0x6f95a590] = 0x80000000
+  [0x6f95a894] = 0x7fffffff
+  [0x6fb593e0] = 0x3ecccccd
+  [0x6fb59398] = 0x3a83126f
+  [0x6f9517c0] = 0x00000000
+  [0x6f9517c8] = 0x00000000
+  FUN_6f1e3be0 跳转表 0x6f1e3c18: ['0x6f1e3bf2', '0x6f1e3bf6', '0x6f1e3bfa', '0x6f1e3bfe', '0x6f1e3c02', '0x6f1e3c06', '0x6f1e3c0a', '0x6f1e3c0e']
+  [0x6fa58b58] = 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\WorldEdit/CTerrain.cpp'
+  [0x6fa59270] = 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\WorldEdit/CTerrainTextures.cpp'
+  [0x6f952094] = 'new'
+  IAT [0x6f94e414] = MSVCR120.dll!rand
+  IAT [0x6f94e424] = MSVCR120.dll!_libm_sse2_sqrt_precise
+  IAT [0x6f94e3d8] = MSVCR120.dll!_libm_sse2_cos_precise
+  IAT [0x6f94e3fc] = MSVCR120.dll!_libm_sse2_sin_precise
+
+## 5. Widget 四类 RTTI / vtable / 三槽目标
+  CWidget        vt=0x6fa49f4c rtti=.?AVCWidget@@ +0x0b8=0x6f634e90
+  CWidget        vt=0x6fa49f4c rtti=.?AVCWidget@@ +0x124=0x6f636020
+  CWidget        vt=0x6fa49f4c rtti=.?AVCWidget@@ +0x12c=0x6f634de0
+  CUnit          vt=0x6fa4a704 rtti=.?AVCUnit@@ +0x0b8=0x6f668da0
+  CUnit          vt=0x6fa4a704 rtti=.?AVCUnit@@ +0x124=0x6f67b310
+  CUnit          vt=0x6fa4a704 rtti=.?AVCUnit@@ +0x12c=0x6f667a40
+  CDestructable  vt=0x6fa4ffbc rtti=.?AVCDestructable@@ +0x0b8=0x6f6a44c0
+  CDestructable  vt=0x6fa4ffbc rtti=.?AVCDestructable@@ +0x124=0x6f6a6600
+  CDestructable  vt=0x6fa4ffbc rtti=.?AVCDestructable@@ +0x12c=0x6f6a4450
+  CItem          vt=0x6fa4a2ec rtti=.?AVCItem@@ +0x0b8=0x6f63ad90
+  CItem          vt=0x6fa4a2ec rtti=.?AVCItem@@ +0x124=0x6f63d710
+  CItem          vt=0x6fa4a2ec rtti=.?AVCItem@@ +0x12c=0x6f63aae0
+  TD 0x6fbb3c24 = .?AUTerrainDeformation@@
+
+## 6. 致死门 DAT_6fb593e0 引用普查 / 装载标志 DAT_6fbed448 写方
+  DAT_6fb593e0 (=0.4f) 引用 21 处，其中 .text 21 处，读写分类 ['R']
+    0x6f11b1fb R pre=000000a1
+    0x6f480812 R pre=1d0f2f05
+    0x6f4afa60 R pre=2dbaff68
+    0x6f4d1719 R pre=10b8ff68
+    0x6f5817a9 R pre=10adff68
+    0x6f592e15 R pre=f9abff68
+    0x6f5da9d3 R pre=7ea7ff68
+    0x6f5daca3 R pre=7ba7ff68
+    0x6f639963 R pre=8b4b04a1
+    0x6f6399a9 R pre=f30f1005
+    0x6f639a37 R pre=83ec0ca1
+    0x6f639a86 R pre=f30f1005
+    0x6f63d746 R pre=8b4b58a1
+    0x6f63d78c R pre=f30f1005
+    0x6f67adc9 R pre=010d0068
+    0x6f6a2ff3 R pre=8b4b04a1
+    0x6f6a3039 R pre=f30f1005
+    0x6f6a30c7 R pre=83ec0ca1
+    0x6f6a3116 R pre=f30f1005
+    0x6f6a6621 R pre=8b4f64a1
+    0x6f6a6667 R pre=f30f1005
+  0.405f (0x3ECF5C29) 在文件背书节内出现次数: 0
+  DAT_6fbed448 .text 引用 41 处: R=40 W=1 写站=['0x6f705412']
+  唯一写站所在体 0x6f705410（mov [0x6fbed448], ecx; ret）两路直接引用数=0
+
+## 自检结果: 234/234 PASS (FAIL=0)

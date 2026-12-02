@@ -300,11 +300,11 @@ MM 实装面）；BN 对话框族（E-0118/E-0199，P3）。
 | 图像（CreateImage 族） | native 族 10｜0｜10 | E-0211 | 待取证 | 全链 |
 | 游戏缓存／同步存储／哈希表 | native 族 45｜0｜45；如 InitHashtable／StoreInteger／GetStoredInteger／`SyncStored*` | E-0211 | 待取证 | 全链；SyncStored 族=联机同步面（与第 4 节交叉） |
 | 存档句柄序列化（Save/Load*Handle） | native 族 77｜0｜77 | E-0211；邻接 E-0080／E-0092／E-0119（存档会话格式） | 待取证 | 各句柄类型的存档体读写及其与 E-0080 格式的对接 |
-| 地形通行与形变 native 族 | native 族 14｜0｜14；如 GetTerrainType／SetTerrainType／IsTerrainPathable／`TerrainDeform*` | E-0211；邻接 E-0252／E-0268／E-0300（地形渲染面） | 待取证 | 运行期地形修改与寻路图／渲染同步 |
+| 地形通行与形变 native 族 | native 族 14｜14｜0；Get/SetTerrainType、GetTerrainCliffLevel/Variance、Is/SetTerrainPathable、TerrainDeform{Crater,Random,Ripple,Wave,Stop,StopAll}；形变管理器 `CTerrain+0x790`／条目 0x78B／四高度函数／逐帧 `FUN_6f73fa20`／烘焙 `FUN_6f7232a0` | E-0211；邻接 E-0252／E-0268／E-0300（地形渲染面）；E-0314 | 契约闭合（T1–T3 就绪） | 全链真字节闭（e0314.md）；U-1 权重表装载态／U-2 装载标志写方沿留；渲染脏位锚=`FUN_6f742890`／`FUN_6f740e00`；A* 同格数组（E-0250） |
 | AI 脚本域（common.ai） | 仅 AI 块注册 124｜0｜124（fn 恒空桩 0x6f70a0c0）；入口族 6｜3｜3（CommandAI／PauseCompAI／StartCampaignAI） | E-0211 面1；E-0172 注册锚 | 待取证 | 运行期真分发路径未取证（E-0211 未决⑥）；StartMeleeAI 臂=AI 脚本装载域后置（E-0278 面⑥） |
 | 订单下发 native 族（`Issue*`／`Group*Order`／OrderId） | native 族 38｜2｜36；0x6f46a570 348条静态订单名表、IssueImmediate/Point/TargetOrder*→0x6f680540/620/830(0/0xdc门)→0x6f662bf0(500队列上限+vt+0x22c瞬发门)→0x6f65d4b0/6f65c590(0x6f6680b0按vt+0x248最小优先级路由至abil->vt[0x0c])、GetIssuedOrderId(6事件码+0xd0142哨兵) | E-0211／E-0210／E-0250／E-0253／E-0310 | 部分证据（开发列=未开发；契约 S6 就绪） | IssueImmediate/Point/TargetOrder*＋OrderId/GetIssuedOrderId/GetUnitCurrentOrder 静态＋真字节已闭（e0310.md）；未决 U-S3（GetOrderFlags@0x6f399290 静态初始化表与 Build/Neutral/Instant/Group*Order 变体） |
 | 单位状态与属性 native 族（位置／朝向／速度／动画／状态／库存／睡眠／计时生命） | native 族 163｜23｜140 | E-0211；各行邻接 | 待取证 | 140 名实现体未取；族为机械分组（名含 Unit），含单位族事件取值 native |
-| 生命值／法力／血条 native 族 | native 族 4｜0｜4：GetWidgetLife／SetWidgetLife／GetWidgetX／GetWidgetY | E-0211；邻接 E-0240／E-0264 | 待取证 | 4 名实现体未取 |
+| 生命值／法力／血条 native 族 | native 族 4｜4｜0：GetWidgetLife／SetWidgetLife／GetWidgetX／GetWidgetY；四类虚槽（+0xb8/+0x124/+0x12c）、单位 delta 写链（无致死门）、dstr/item 致死门 0.4f+0.001f、位置链 provider×32+域原点 | E-0211；邻接 E-0240／E-0264；E-0314 | 契约闭合（T4–T5 就绪） | 全链真字节闭（e0314.md）；K-1：`DAT_6fb593e0`=0.4f（E-0247 记 0.1f，勘正候选留后续窗） |
 | 已立行各域的 native 余量（摘要行） | 玩家 55｜33｜22；触发器/条件/事件 64｜32｜32；组/点/矩形/区域 43｜18｜25；计时器/时间 17｜9｜8；科技升级 7｜3｜4；对局流程/存读档 35｜11｜24；可破坏物/可跟踪物/装饰物 35｜2｜33；战争迷雾/可见性 29｜4｜25；声音/音乐 41｜8｜33；对话/文本 39｜14｜25；镜头 46｜9｜37；选择 12｜2｜10；地图标志/作弊/预载 17｜6｜11；其他（基础类型/句柄/杂项）149｜47｜102 | E-0211；对应行 E-0213／E-0245／E-0259／E-0262／E-0264／E-0267／E-0278／E-0279 | 部分证据（摘要行；各域状态见对应行） | 本行未转录 391；3.3 各行未转录之和=926 |
 
 ## 4. 全客户端一致性与联网表面（P3 范围，2026-11-25 立行）
