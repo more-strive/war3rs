@@ -1340,16 +1340,20 @@ pub struct TickExecCore {
     pub(crate) quest_board: crate::world_runtime::quest_board::QuestBoardState,
     // ===== E-0310 技能/施法/订单域消费状态（S1–S6；2026-12-02 S2-W） =====
     /// `AbilityData.slk` 构建出的 def 表（键=实例 alias fourCC）。
-    pub(crate) spell_defs: std::collections::BTreeMap<u32, crate::world_runtime::spell::data::AbilityDefData>,
+    pub(crate) spell_defs:
+        std::collections::BTreeMap<u32, crate::world_runtime::spell::data::AbilityDefData>,
     /// 每单位 `CAbility` 容器（键=单位句柄；与 `UnitRecord.abilities` 记录面经
     /// `spell_ensure_ability` 惰性同步）。
-    pub(crate) spell_abilities: std::collections::BTreeMap<i32, crate::world_runtime::spell::ability::UnitAbilities>,
+    pub(crate) spell_abilities:
+        std::collections::BTreeMap<i32, crate::world_runtime::spell::ability::UnitAbilities>,
     /// 玩家技能可用表（未登记默认=1）。
-    pub(crate) player_ability_avail: crate::world_runtime::spell::ability::PlayerAbilityAvailability,
+    pub(crate) player_ability_avail:
+        crate::world_runtime::spell::ability::PlayerAbilityAvailability,
     /// 348 条静态订单表（真字节 `0x6f46a570`）。
     pub(crate) spell_orders: crate::world_runtime::spell::orders::OrderTable,
     /// 每单位订单队列（`Unit_SubmitOrder@0x6f662bf0`）。
-    pub(crate) spell_order_queues: std::collections::BTreeMap<i32, crate::world_runtime::spell::orders::OrderQueue>,
+    pub(crate) spell_order_queues:
+        std::collections::BTreeMap<i32, crate::world_runtime::spell::orders::OrderQueue>,
     /// 当前订单事件码（`GetIssuedOrderId` fire 窗口）。
     pub(crate) ctx_order_event: Option<i32>,
     /// 当前施法事件现场（`GetSpell*` fire 窗口）。
@@ -1358,6 +1362,9 @@ pub struct TickExecCore {
     pub(crate) spell_event_log: Vec<crate::script_runtime::spell_natives::SpellEventRecord>,
     /// `UnitResetCooldown` 的显式剩余冷却时间输入（缺省 0→跳过重排）。
     pub(crate) spell_reset_remaining: f32,
+    // ===== E-0314 地形通行与形变＋Widget 生命与坐标域（T1–T5；2026-12-02 T2-W） =====
+    /// 域聚合根（地形角点＋共享 `PathGrid`＋形变管理器＋四类 Widget 记录）。
+    pub(crate) terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState,
 }
 
 impl TickExecCore {
@@ -1446,14 +1453,28 @@ impl TickExecCore {
             quest_board: crate::world_runtime::quest_board::QuestBoardState::new(),
             spell_defs: std::collections::BTreeMap::new(),
             spell_abilities: std::collections::BTreeMap::new(),
-            player_ability_avail: crate::world_runtime::spell::ability::PlayerAbilityAvailability::default(),
+            player_ability_avail:
+                crate::world_runtime::spell::ability::PlayerAbilityAvailability::default(),
             spell_orders: crate::world_runtime::spell::orders::OrderTable::default(),
             spell_order_queues: std::collections::BTreeMap::new(),
             ctx_order_event: None,
             spell_event_ctx: None,
             spell_event_log: Vec::new(),
             spell_reset_remaining: 0.0,
+            terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState::default(),
         }
+    }
+
+    /// 地形通行与形变＋Widget 域只读视图（E-0314 T1–T5）。
+    pub fn terrain_widget(&self) -> &crate::world_runtime::terrain_widget::TerrainWidgetState {
+        &self.terrain_widget
+    }
+
+    /// 地形通行与形变＋Widget 域可变视图（E-0314 T1–T5）。
+    pub fn terrain_widget_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::terrain_widget::TerrainWidgetState {
+        &mut self.terrain_widget
     }
 
     /// `SetReservedLocalHeroButtons` headless 占位读面（E-0308 H6）。
@@ -2091,11 +2112,19 @@ impl NativeBridge for TickExecCore {
             return res;
         }
         // 任务/排行榜/多面板域 75 native（E-0311 Q1–Q6）。
-        if let Some(res) = crate::script_runtime::quest_board_natives::try_call_quest_board(self, name, args) {
+        if let Some(res) =
+            crate::script_runtime::quest_board_natives::try_call_quest_board(self, name, args)
+        {
             return res;
         }
         // 技能/施法/订单域已证 native（E-0310 S1–S6；2026-12-02 S2-W）。
         if let Some(res) = crate::script_runtime::spell_natives::try_call_spell(self, name, args) {
+            return res;
+        }
+        // 地形通行与形变＋Widget 生命与坐标 16 native（E-0314 T1–T5；2026-12-02 T2-W）。
+        if let Some(res) =
+            crate::script_runtime::terrain_widget_natives::try_call_terrain_widget(self, name, args)
+        {
             return res;
         }
         match name {

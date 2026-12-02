@@ -216,6 +216,10 @@ pub mod hero;
 /// （代理坐标句柄、扩缩容精确契约含缩行递增下标残留）＋HUD 刷新／压制状态机
 /// `QuestBoardState`（JASS 桥=`script_runtime::quest_board_natives`）。
 pub mod quest_board;
+/// 地形通行与形变＋Widget 生命与坐标域（E-0314 首批契约 T1–T5 消费，2026-12-02 T2-W 写码窗）——
+/// 角点格读写与刷涂、与 `motion_pathfind::PathGrid` 共用格数组的通行写读（`IsTerrainPathable`
+/// 反转极性）、形变管理器与四高度函数、四类 Widget 生命（`0.4f+0.001f` 致死门）与坐标链。
+pub mod terrain_widget;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

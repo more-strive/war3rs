@@ -412,3 +412,50 @@ fn order_family_armed_32() {
         "E-0310 S6：订单族 32/38 有臂（含 U-S3 具名拒）"
     );
 }
+
+/// 地形/可通行/形变＋Widget 16 名有臂锁（E-0314 首批契约 T1–T5 消费，2026-12-02 T2-W；
+/// 依据=`docs/evidence/e0314.md`＋`evidence/summaries/e0314-terrain-widget-{static,emu}.txt`）：
+/// 16 名全部接入 `script_runtime::terrain_widget_natives`，空参探针返回 `ArmedOk`；
+/// `地形/可通行/水面` 族 12/14 有臂（余 2 名水面 native 非 E-0314 范围）。行为验收=`battle_terrain_widget_e0314`。
+#[test]
+fn terrain_widget_family_armed_16() {
+    const E0314_NAMES: [&str; 16] = [
+        "GetTerrainType",
+        "GetTerrainVariance",
+        "GetTerrainCliffLevel",
+        "SetTerrainType",
+        "IsTerrainPathable",
+        "SetTerrainPathable",
+        "TerrainDeformCrater",
+        "TerrainDeformRandom",
+        "TerrainDeformRipple",
+        "TerrainDeformWave",
+        "TerrainDeformStop",
+        "TerrainDeformStopAll",
+        "GetWidgetLife",
+        "SetWidgetLife",
+        "GetWidgetX",
+        "GetWidgetY",
+    ];
+    let all = classified();
+    for name in E0314_NAMES {
+        let (_, cls, why) = all.get(name).unwrap_or_else(|| panic!("{name} 应在台账"));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0314 {name} 应为 ArmedOk，实际 {cls:?} ({why:?})"
+        );
+    }
+    let terrain_rows: Vec<_> = all
+        .values()
+        .filter(|(f, _, _)| *f == "地形/可通行/水面")
+        .collect();
+    assert_eq!(terrain_rows.len(), 14);
+    let armed = terrain_rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+        .count();
+    assert_eq!(
+        armed, 12,
+        "地形/可通行/水面 族 12/14 有臂（余 2 名水面 native 未越界）"
+    );
+}
