@@ -1,0 +1,56 @@
+# E-0316 Skirmish 地图列表子系统全链取证摘要（静态＋Unicorn 真字节对拍）
+## A. 目标身份与静态常数/跳表/关键站字节校验
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] const 路径分隔符常量 "\" | va=0x6fa6acc0 bytes=b'\\\x00'
+  [PASS] const FindFirstFile 枚举模式 "*" | va=0x6f9701dc bytes=b'*\x00'
+  [PASS] const 过滤模式 1 扩展名 .w3z（签名档） | va=0x6f965f60 bytes=b'.w3z\x00'
+  [PASS] const 过滤模式 2 扩展名 .w3g（录像） | va=0x6f951c24 bytes=b'.w3g\x00'
+  [PASS] const 过滤模式 3 扩展名 .w3n（战役） | va=0x6f978810 bytes=b'.w3n\x00'
+  [PASS] const mode1 目录特查子路径 Blizzard | va=0x6f978818 bytes=b'Blizzard\x00'
+  [PASS] const mode1 目录特查子路径 CustomSaves | va=0x6f9670d4 bytes=b'CustomSaves\x00'
+  [PASS] frame-name "MapListBox" | va=0x6f97bad4
+  [PASS] frame-name "MapInfoPane" | va=0x6f97bae0
+  [PASS] frame-name "MapPreferenceBox" | va=0x6f97bd28
+  [PASS] frame-name "MapListContainer" | va=0x6f980008
+  [PASS] frame-name "MapInfoPanel" | va=0x6f98001c
+  [PASS] frame-name "MapInfoButton" | va=0x6f98002c
+  [PASS] frame-name "MapInfoPaneContainer" | va=0x6f98006c
+  [PASS] frame-name "NETERROR_NOMAPSELECTED" | va=0x6f97ff54
+  [PASS] frame-name "NETERROR_MAPLOADERROR" | va=0x6f97ff6c
+  [PASS] PDB 锚 cmaplist.h | va=0x6f97fbb0 tail=b'.h\x00\x00\xd4\x0b\xa8o\xb0\x1f\x03o\x00\xd9*o\xf0j\x05o\xc0\x05-o'
+  [PASS] PDB 锚 cmapinfopane.h | va=0x6f97fe8f tail=b'opane.h\x00\x00error_id_cantco'
+  [PASS] FUN_6f28b570 [this+0x658] 过滤跳表 4 项 | got=['0x6f28b5c6', '0x6f28b5d1', '0x6f28b5d8', '0x6f28b5df']
+  [PASS] asm FUN_6f291e10 头 mov eax,[ecx+0x1f4] | bytes=b'\x8b\x81\xf4\x01\x00\x00'
+  [PASS] asm FUN_6f2922c0 cmp [ecx+0x550],eax | bytes=b'9\x81P\x05\x00\x00'
+  [PASS] asm FUN_6f29be90 读 [edi+0x65c] 偏好 id | bytes=b'\x8b\x87\\\x06\x00\x00'
+  [PASS] asm FUN_6f2a1798 call FUN_6f29ba20 站 | bytes=b'\xe8'
+  [PASS] Skirmish ctor 0x6f2b8f8b call→FUN_6f2a16f0 | rel=-96416 tgt=0x6f2a16f0
+  [PASS] ctor 偏好 id lea eax,[ecx+0x46]（短形） | bytes=b'\x8dAF'
+  [PASS] ctor 版本钳制 cmovbe ecx,[0x6fb592f0] | bytes=b'\x0fF\r\xf0\x92\xb5o'
+
+## B. Q1/Q2 真字节执行对拍：FUN_6f29ba20 目录下行+枚举+回选+滚动
+  [PASS] Q2-1 体序：两拷贝一次下行（首 token 消费不下行）+ 枚举重建一次 + 旧路径无匹配→返 0 零回选零滚动 | ret=0 adds=['FrozenThrone'] enum=[1]
+  [PASS] Q2-2 旧路径命中 → vt+0x14c(0,1) 回选 + FUN_6f29b710 滚动对位 | ret=1 select=[(0, 1)] scroll=1
+  [PASS] Q2-3 空路径+空文件链返回 0 且零下行 | ret=0 adds=[]
+
+## C. Q3 真字节执行对拍：FUN_6f28b570 四档过滤+目录点前缀跳过
+  [PASS] Q3-1 mode0 走 FUN_6f702cd0 地图校验（edx=0 形） | calls=[('mapcheck', b'(4)LostTemple.w3x')]
+  [PASS] Q3-2 mode2 走 FUN_6f2a1a40(.w3g) | calls=[('ext', b'.w3g', b'gg.w3g')]
+  [PASS] Q3-3 mode3 走 FUN_6f2a1a40(.w3n) | calls=[('ext', b'.w3n', b'x.w3n')]
+  [PASS] Q3-4 mode1 走 FUN_6f2a1a40(.w3z) | calls=[('ext', b'.w3z', b'y.w3z')]
+  [PASS] Q3-5 is_dir 且名首字符 '.' → 早退零过滤调用 | calls=[]
+  [PASS] Q3-6 空名早退 | calls=[]
+  [PASS] Q3-7 过滤模式 >3 早退 | calls=[]
+
+## D. Q4 真字节执行对拍：FUN_6f291e10/22c0/be90 选中谓词+路径取回+偏好回写
+  [PASS] Q4-1 FUN_6f291e10 无选中（+0x1f4=0）→ 返回 0 | ret=0
+  [PASS] Q4-2 FUN_6f291e10 返回 [[+0x1f4]+8]=条目 | ret=0x10000680
+  [PASS] Q4-3 FUN_6f29be90 返回条目+0x4c 路径并写回偏好 id 0x46 | ret=0x100006cc pref=[70]
+  [PASS] Q4-4 FUN_6f2922c0 空判（+0x550==0→1） | empty=1 nonempty=0
+
+## E. Q5 真字节执行对拍：FUN_6f29b710 滚动条对位三支
+  [PASS] Q5-1 行在窗上方 → SetValue(max−line)=98 并清 +0x21c | calls=[(1120141312, 0)] dirty=0
+  [PASS] Q5-2 行在窗下方 → SetValue(max−line+visible−1)=94 | calls=[(1119617024, 0)]
+  [PASS] Q5-3 行在窗内 → 零 SetValue 清脏 | calls=[]
+
+-- SUMMARY PASS=44 FAIL=0

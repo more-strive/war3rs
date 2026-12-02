@@ -2171,4 +2171,16 @@
 - **登记**：`docs/evidence/e0315.md` 消费注记一、`docs/EVIDENCE.md` E-0315 行、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：提交本批 M15 产出 → 转入第二站「单人游戏主干（`SinglePlayerMenu` 档案管理 → `Skirmish` 地图列表/小地图 E-0287/槽位 E-0277 → `Loading` 进对局）」。
 
+## 第 84 轮（2026-12-02，菜单纯取证窗 S2——E-0316 Skirmish 地图列表子系统全链：偏好目录装载／目录下行分词／四档过滤／条目链／回选滚动；零行为码零 job）
+
+- **任务与开工核**：第二站「单人游戏主干」S2 取证窗（M15 已提交 `e3145463` 后开工）；核对 `War3.exe`/`Game.dll` 哈希吻合；全库 grep `E-0316|e0316` 零占用（错开他窗 E-0313/E-0314/E-0315）；查库先行引用 E-0243 未决④（本刀主靶）、E-0229 面2/⑧、E-0169 CListBox 链域、E-0058/E-0236/E-0306 Storm 序号、E-0277 滚动泵。零 REA job、零 `crates/` 改动、零 War3.exe 启动。任务记录 `.zcode/plans/menu-maplist-ev-20261202.md`。
+- **探针与双跑验证**：`evidence/parsers/probe_e0316_maplist_emu.py`（sha256 `34d7add4…78fcf3`）→ `evidence/summaries/e0316-maplist-emu.txt`（sha256 `913710fe…23a2c0`，**44/44 PASS**，双跑同哈希）。
+- **核心结论**（全闭 E-0243 未决④）：
+  1. **Q1 定谳**：地图列表本体＝`CSkirmish+0x1f8` 处按名建帧 `MapListBox`（CListBoxWar3 系子类）；ctor 站字节直证 `FUN_6f2a16f0(this+0x1f8, id=0x46+clamp(version,0,1), 1, 0)`——只登记偏好 id 不装载。
+  2. **Q2 装载链**：`FUN_6f2a16f0` autoload→读偏好串→`FUN_6f29ba20` 按 `\` 分词（首 token 消费不下行）→`FUN_6f2920f0` 逐级下行→`FUN_6f2a1500` `"*"` 枚举（is-dir 位）→文件链→`FUN_6f120682`（strncmp→Storm#509 域）全路径匹配回选 `vt+0x14c(idx,1)`→`FUN_6f29b710` 滚动三支（`max−line`／`max−line+visible−1`／窗内零调）98.0f/94.0f/零调三向量逐位命中；`FUN_6f29be90` 取选中 `entry+0x4c` 并 `FUN_6f023e00(id,path)` 两参偏好写回。
+  3. **Q3 四档过滤**：`[+0x658]` 双跳表（0x6f28bd14/0x6f28bd24）字节直证——mode0 `FUN_6f702cd0` 地图档校验；mode1 `.w3z`（版本门 0x17ab=6059＋Blizzard/CustomSaves 目录特查＋尺寸域 `[entry+0x254]=2`）；mode2 `.w3g`＋`FUN_6f2f2830` 录像打开域；mode3 `.w3n`；`is_dir ∧ name[0]=='.'` 与 `mode>3` 早退；条目构造 type：目录 5/录像 2/签名档 4/战役 3/地图缺省，vt=`0x6f9784a0`。
+  4. **勘正**：`FUN_6f29bdd0`＝Options 显示模式应用体（`+0x260/+0x264` 查 idx→`FUN_6f0b41a0`→写 `+0x1ec`），E-0272 刀二「档案应用体」定性沿此勘正。
+- **登记**：`docs/evidence/e0316.md`（契约 C1–C5 定稿）、`docs/EVIDENCE.md`（E-0316 行＋E-0315 开发列改「已落码」）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：纯消费写码窗 M16——消费 E-0316 契约 C1–C5 落地 Skirmish 地图列表/选中/信息面板/Play→Loading 全链。
+
 
