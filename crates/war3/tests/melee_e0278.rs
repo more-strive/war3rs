@@ -7,7 +7,9 @@
 //! 双写（timer 绑定门）/CripplePlayer 掩码/GetLocalizedHotkey 显式输入/
 //! goldmine 'ngol' 工厂/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
 //! （E-0278m）；结构化拒 6 名（StartMeleeAI/RecycleGuardPosition/
-//! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore）。
+//! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore——其中
+//! UnitAddItemById、CachePlayerHeroData 两名已由 E-0309／E-0308 消费入桥，见
+//! `structured_rejections_carry_evidence` 注记）。
 
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::TickExecCore;
@@ -282,7 +284,13 @@ fn goldmine_factory_and_target_order() {
     );
 }
 
-/// 结构化拒 8 名：均带 E-0278 锚（域后置/写方未证——禁猜回退）。
+/// 结构化拒（均带 E-0278 锚——域后置/写方未证，禁猜回退）。
+///
+/// 旧锚按后续证据消费解锁（2026-12-02 I2-W，E-0309 消费窗）：
+/// - `UnitAddItemById`：E-0253 §3 native 体＋E-0309 核（`Unit_HasInventory`／
+///   `Unit_CanAddItem` 真字节）已入桥——空参按「unit 解析→null→0」返回 null 句柄；
+/// - `CachePlayerHeroData`：E-0308 H6（H2-W `3b7ffcd2`）已入桥——空参返回 nothing；
+///   该旧锚自 H2-W 起即为基线红（聚焦口径未跑本套件），本窗一并按证据移出。
 #[test]
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
@@ -290,8 +298,6 @@ fn structured_rejections_carry_evidence() {
         ("StartMeleeAI", 0x6f1f_8150),
         ("RecycleGuardPosition", 0x6f1f_2980),
         ("SetBlightLoc", 0x6f1f_3f80),
-        ("UnitAddItemById", 0x6f1f_a700),
-        ("CachePlayerHeroData", 0x6f1d_a970),
         ("GetTournamentScore", 0x6f1e_5b40),
     ] {
         let err = core.try_call(name, &[]).unwrap_err();

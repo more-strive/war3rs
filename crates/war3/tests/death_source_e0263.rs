@@ -112,6 +112,9 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::GroupEnumCollected { .. } => "GroupEnumCollected",
         TriggerJournalOp::ForGroupPlanned { .. } => "ForGroupPlanned",
         TriggerJournalOp::ForGroupMemberRun { .. } => "ForGroupMemberRun",
+        // E-0309 I3 消费（2026-12-02 I2-W）：物品事件发射两边。
+        TriggerJournalOp::ItemEmitted { .. } => "ItemEmitted",
+        TriggerJournalOp::ItemFireCore { .. } => "ItemFireCore",
     }
 }
 

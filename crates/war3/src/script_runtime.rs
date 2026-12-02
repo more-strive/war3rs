@@ -45,6 +45,9 @@ pub mod boot;
 /// 英雄域 20 个已证 native 分发桥（E-0308 H1–H6 消费；`GetHeroProperName` 保持 Unsupported）。
 pub mod hero_natives;
 /// JASS 软浮点数学面（Sin/Cos 核位级+E-0269 增补段消费）。
+/// 物品域已证 native 分发桥（E-0309 I1–I6＋增补一消费；`PlaceRandomItem`／
+/// `ChooseRandomItem*` 显式拒——未取证体不猜）。
+pub mod item_natives;
 pub mod jass_math;
 /// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。
 pub mod jass_rng;

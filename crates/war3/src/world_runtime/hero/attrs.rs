@@ -284,3 +284,50 @@ pub fn set_hero_int(
     hero.int_base_plus_bonus += delta;
     refresh_all_derived(hero, c, player_handicap, permanent, false, targets);
 }
+
+/// 物品／光环绿字注入（E-0308 Q3 存储模型＋E-0309 契约 I5 物品三围侧）：
+/// `[+0x94]`／`[+0xa8]`／`AGILE[+0x7c]` 存的是 `base_plus_bonuses`（SLK 初值＋
+/// `SetHero*` 增量＋装备绿字，不含升级成长）——`Unit_CollectHeroBonuses` 汇总
+/// 而来的三围绿字增量 `delta` 直接加到三槽，并以含绿字的三围重算 8 项衍生缓存
+/// （`compute_derived_bonuses`，E-0308 V4 公式 0 ULP）。
+///
+/// 边界：挂载站调用 `AHer_ModifyStr/Agi/Int` 的 `permanent` 实参未证（E-0309
+/// 消费注记 U-I12）——本面不产最大生命/法力 `targets`（带 targets 的显式形见
+/// [`apply_attr_bonus_delta_with_targets`]）。
+pub fn apply_attr_bonus_delta(
+    hero: &mut HeroState,
+    delta: HeroAttrBonuses,
+    c: &MiscGameHeroConstants,
+    player_handicap: f32,
+) {
+    hero.str_base_plus_bonus = hero.str_base_plus_bonus.wrapping_add(delta.str_bonus);
+    hero.agi_base_plus_bonus = hero.agi_base_plus_bonus.wrapping_add(delta.agi_bonus);
+    hero.int_base_plus_bonus = hero.int_base_plus_bonus.wrapping_add(delta.int_bonus);
+    // 缓存刷新走 refresh_all_derived 的逐字段写（8 项＝含绿字三围的 compute 结果）；
+    // targets 为临时件丢弃（permanent/is_dead 仅决定被丢弃 targets 的刷新形态）。
+    refresh_all_derived(
+        hero,
+        c,
+        player_handicap,
+        false,
+        false,
+        &mut HeroDerivedTargets::default(),
+    );
+}
+
+/// 绿字注入的显式 targets 形：三槽增量后走 [`refresh_all_derived`]（`permanent`／
+/// `is_dead` 由调用方显式给定——决定最大生命/法力的 `mode=1/2` 刷新形态）。
+pub fn apply_attr_bonus_delta_with_targets(
+    hero: &mut HeroState,
+    delta: HeroAttrBonuses,
+    permanent: bool,
+    is_dead: bool,
+    c: &MiscGameHeroConstants,
+    player_handicap: f32,
+    targets: &mut HeroDerivedTargets,
+) {
+    hero.str_base_plus_bonus = hero.str_base_plus_bonus.wrapping_add(delta.str_bonus);
+    hero.agi_base_plus_bonus = hero.agi_base_plus_bonus.wrapping_add(delta.agi_bonus);
+    hero.int_base_plus_bonus = hero.int_base_plus_bonus.wrapping_add(delta.int_bonus);
+    refresh_all_derived(hero, c, player_handicap, permanent, is_dead, targets);
+}

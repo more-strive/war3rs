@@ -91,6 +91,11 @@ pub mod formation_band;
 /// 半宽表（建造体不在库）结构化拒绝，单位视野/共享视野/渲染面 Pending
 /// （见 [`fog`] 模块档）。
 pub mod fog;
+/// 物品与库存系统运行时域（E-0309 首批可落码契约 I1–I6＋增补一消费，2026-12-02
+/// I2-W 写码窗）——`CItem` 模型与 10 标志位、`SetItemCharges`／`CItem_ConsumeCharge`、
+/// 6 枚物品事件码、`Units\ItemData.slk` 与 `CItemClass`、`CAbilityInventory` 六格槽
+/// 与门控、`vt+0x2d4` 绿字加成写入槽、`CItemPool` 权重表与抽取核。
+pub mod item;
 
 /// 软浮点 ABI 族（E-0250 增补三消费，2026-11-17）——FUN_6f0527e0 家族七
 /// 原语位级转录（截断式无 IEEE 舍入：mul/add/sub/div/rcp/sqrt/int→f32）+

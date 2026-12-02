@@ -339,6 +339,9 @@ pub struct UnitRecord {
     pub hero: Option<crate::world_runtime::hero::HeroState>,
     /// 英雄已学技能等级表（键=fourCC，值=1-based 等级，E-0308 H4）。
     pub hero_learned_abilities: BTreeMap<u32, u32>,
+    /// 物品栏能力（E-0309 I2：`[CUnit+0x1f8]`＝'AInv' 快表槽的产品面；`None`＝
+    /// 无库存——写方=objdb 集成沿留 U-D1，宿主/测试显式挂接）。
+    pub inventory: Option<crate::world_runtime::item::inventory::AbilityInventory>,
 }
 
 /// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
@@ -750,6 +753,29 @@ pub enum TriggerJournalOp {
     },
     /// else 支清格（槽非 PLAYING 时读格非零双检→FUN_6f24cf30(0)）。
     PlayerResultCleared { slot: i32 },
+    /// 物品事件发射（E-0309 消费：`Unit_Emit{Drop,Pickup,UseItem}@0x6f65c8b0/0x6f65d5c0/
+    /// 0x6f660470`——玩家带 wrapper＋单位自桶原语两键序，玩家键先）。
+    ItemEmitted {
+        /// 事件种类（玩家键 Drop=0x80230／Pickup=0x80231／Use=0x80232）。
+        kind: crate::world_runtime::item::ItemEventKind,
+        /// 持有单位句柄（wrapper `FUN_6f24d3c0(unit)` 填充——E-0263 raw）。
+        unit: i32,
+        /// 被操作物品句柄（wrapper `FUN_6f24ce50(item)` 填充——E-0263 raw）。
+        item: i32,
+    },
+    /// 物品事件单键激发核（玩家键＝`FUN_6f245080(键, ctx)`〔E-0263 §5；物品三键
+    /// wrapper `0x6f243290/0x6f2437b0/0x6f244e90` 同形：gate→借出→三填充→fire 核〕；
+    /// 单位键＝`FUN_6f65d6e0` 单位自桶发射原语）。在册门 `FUN_6f0566d0` 零注册短路
+    /// ＝不发本边（引擎序：gate 先于 AGILE 借出/fire 核）。
+    ItemFireCore {
+        key: u32,
+        unit: i32,
+        item: i32,
+        /// 源活性门读数（"dcsw" vt+0x1c——显式输入）。
+        source_valid: bool,
+        /// 分发宿主桶（玩家键＝owner 玩家对象桶／单位键＝单位自桶）。
+        bucket: ItemBucket,
+    },
 }
 
 // ===== config/main 体面状态域（E-0211 增补V） =====
@@ -1230,6 +1256,26 @@ pub struct TickExecCore {
     /// 钉定）。折叠值=四角运行期角度矩阵变换后 min/max（FUN_6f347b80 静态
     /// 不可折算）——显式输入；缺省 None→各 0.0（管理器 ctor 初值未证 W-⑤）。
     camera_bound_folds: Option<[f32; 4]>,
+    // ===== E-0309 物品域消费状态（I1–I6＋增补一；2026-12-02 I2-W） =====
+    /// 物品表（键=物品句柄，`ITEM_HANDLE_BASE` 域；`CreateItem_core@0x6f63a040` 产品面）。
+    pub(crate) items: BTreeMap<i32, crate::world_runtime::item::ItemState>,
+    /// CreateItem 产物序（`item_natives::ITEM_HANDLE_BASE` 起）。
+    pub(crate) next_item_handle: i32,
+    /// 物品池表（键=itempool 句柄，`ITEMPOOL_HANDLE_BASE` 域）。
+    pub(crate) item_pools: BTreeMap<i32, crate::world_runtime::item::pool::ItemPool>,
+    /// 物品池产物序（`item_natives::ITEMPOOL_HANDLE_BASE` 起）。
+    pub(crate) next_item_pool_handle: i32,
+    /// `Units\ItemData.slk` 的 `abilList` 列（键=物品 fourCC；`CItemDB` 条目 `+0x98`
+    /// ＝`CItem_Activate` 解析源；其余装载规则未证＝E-0309 U-I5）。
+    pub(crate) item_abil_lists: BTreeMap<u32, String>,
+    /// 加成类能力数值表（键=能力 fourCC——'AIab'/'Aamk' 等；`Unit_CollectHeroBonuses`
+    /// 遍历读数源，E-0309 I5）。
+    pub(crate) item_bonus_abilities: BTreeMap<u32, crate::world_runtime::item::bonus::BonusAbility>,
+    /// 物品事件发射序（`Unit_Emit{Drop,Pickup,UseItem}` 键对；玩家键先、单位键后）。
+    pub(crate) item_event_log: Vec<crate::world_runtime::item::inventory::ItemEventRecord>,
+    /// fire 窗口被操作物品槽（`GetManipulatedItem@0x6f1e32e0` 读回面；物品事件发射
+    /// 置、回收位清；宿主 `set_event_ctx_item` 注入）。
+    pub(crate) ctx_event_item: Option<i32>,
     // ===== E-0245 四族容器域 =====
     /// 联盟域记录承载（键=(源玩家槽, alliancetype)——引擎写域=[源玩家+0x38
     /// 域根]+0x38+type·0x10 CAgentPtr 单元→解析对象**+0x78 玩家位掩码**；
@@ -1342,6 +1388,14 @@ impl TickExecCore {
             unit_position_source: None,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
+            items: BTreeMap::new(),
+            next_item_handle: crate::script_runtime::item_natives::ITEM_HANDLE_BASE,
+            item_pools: BTreeMap::new(),
+            next_item_pool_handle: crate::script_runtime::item_natives::ITEMPOOL_HANDLE_BASE,
+            item_abil_lists: BTreeMap::new(),
+            item_bonus_abilities: BTreeMap::new(),
+            item_event_log: Vec::new(),
+            ctx_event_item: None,
             alliances: BTreeMap::new(),
             player_states: BTreeMap::new(),
             forces: BTreeMap::new(),
@@ -1954,6 +2008,10 @@ impl NativeBridge for TickExecCore {
     }
 
     fn try_call(&mut self, name: &str, args: &[Slot]) -> Result<Slot, NativeUnsupported> {
+        // 物品域已证 native（E-0309 I1–I6＋增补一消费；2026-12-02 I2-W）。
+        if let Some(res) = crate::script_runtime::item_natives::try_call_item(self, name, args) {
+            return res;
+        }
         // 触发器域（增补M）：单一分派经 TriggerHost::call。
         if TRIGGER_DOMAIN.contains(&name) {
             return match self.host.call(name, args) {
@@ -5085,4 +5143,156 @@ pub fn replay(program: &CompiledProgram<'_>, tape: &[ReplayStep<'_>]) -> TickExe
         }
     }
     domain
+}
+
+// ===== 物品事件发射（E-0309 契约 I3 消费；2026-12-02 I2-W 写码窗） =====
+
+/// 物品事件两键的分发宿主桶（E-0263 §5 asm 钉：玩家单位带＝owner 玩家对象桶
+/// 〔物品键 wrapper thiscall ECX＝owner〕；单位线＝单位自桶 `FUN_6f65d6e0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemBucket {
+    /// 玩家键 `0x80230..232`（`EVENT_PLAYER_UNIT_{DROP,PICKUP,USE}_ITEM`）。
+    OwnerPlayer,
+    /// 单位键 `0x80255..257`（`EVENT_UNIT_{DROP,PICKUP,USE}_ITEM`）。
+    UnitSelf,
+}
+
+/// 物品事件单键报告（激发核→分发站→动作环逐门结果）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemKeyReport {
+    /// 激发键。
+    pub key: u32,
+    /// 分发宿主桶。
+    pub bucket: ItemBucket,
+    /// 在册门短路（`FUN_6f0566d0` 零注册——gate 先于 AGILE 借出/fire 核）。
+    pub gate_short_circuit: bool,
+    /// 源活性门读数（"dcsw"——显式输入回显）。
+    pub source_valid: bool,
+    /// 分发站逐触发器结果（注册序）。
+    pub dispatched: Vec<(i32, DispatchOutcome)>,
+    /// 动作执行（Fired+eval_passed 弹取——进入字→退出）。
+    pub action_runs: Vec<(
+        u32,
+        Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    )>,
+}
+
+/// 物品事件发射报告（两键序＝玩家键→单位键，[`crate::world_runtime::item::ItemEventKind::emission_keys`]）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemEmissionReport {
+    pub kind: crate::world_runtime::item::ItemEventKind,
+    /// 持有单位句柄。
+    pub unit: i32,
+    /// 被操作物品句柄。
+    pub item: i32,
+    /// 逐键报告。
+    pub keys: Vec<ItemKeyReport>,
+}
+
+impl TickExecCore {
+    /// fire 窗口当前事件键读面（`GetManipulatedItem` 跳表分路用；与
+    /// [`TickExecCore::ctx_event_key`] 同窗同置同清）。
+    pub(crate) fn event_ctx_key(&self) -> Option<u32> {
+        self.ctx_event_key
+    }
+}
+
+impl TickExecDomain {
+    /// 物品事件发射（E-0309 I3：`Unit_Emit{Drop,Pickup,UseItem}`——玩家键 wrapper
+    /// ＋单位自桶原语；两键序＝[`crate::world_runtime::item::ItemEventKind::emission_keys`]）。
+    ///
+    /// 每键：journal `ItemFireCore`→在册门（`registered_for` 空＝短路，引擎 gate
+    /// `FUN_6f0566d0` 先于借出）→fire 窗口置事件源槽（单位——wrapper
+    /// `FUN_6f24d3c0(unit)` 填充）、事件键、被操作物品槽（`GetManipulatedItem`
+    /// 读回面）→`trigger_events::dispatch` 逐触发器→Fired+eval_passed 弹动作→窗口
+    /// 收口清。镜像 [`TickExecDomain::emit_unit_death`]。两键均按注册表全量分发
+    /// （owner 玩家桶／单位自桶的过滤面未建模——与死亡发射同口径）。
+    pub fn emit_item_event(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        kind: crate::world_runtime::item::ItemEventKind,
+        unit: i32,
+        item: i32,
+        source_valid: bool,
+    ) -> ItemEmissionReport {
+        self.core
+            .journal_push(TriggerJournalOp::ItemEmitted { kind, unit, item });
+        let mut keys = Vec::new();
+        for key in kind.emission_keys() {
+            let bucket = if key == kind.player_key() {
+                ItemBucket::OwnerPlayer
+            } else {
+                ItemBucket::UnitSelf
+            };
+            let targets = self.core.registry.registered_for(key);
+            if targets.is_empty() {
+                keys.push(ItemKeyReport {
+                    key,
+                    bucket,
+                    gate_short_circuit: true,
+                    source_valid,
+                    dispatched: Vec::new(),
+                    action_runs: Vec::new(),
+                });
+                continue;
+            }
+            self.core.journal_push(TriggerJournalOp::ItemFireCore {
+                key,
+                unit,
+                item,
+                source_valid,
+                bucket,
+            });
+            self.core.ctx_event_source = Some(unit);
+            self.core.ctx_event_key = Some(key);
+            self.core.ctx_event_item = Some(item);
+            let mut dispatched = Vec::new();
+            let mut action_runs = Vec::new();
+            for trigger in targets {
+                let outcome = trigger_events::dispatch(
+                    &mut self.core.host,
+                    trigger,
+                    key,
+                    source_valid,
+                    EvalInput::Real,
+                );
+                self.core.journal_push(TriggerJournalOp::Dispatched {
+                    trigger,
+                    key,
+                    outcome: outcome.clone(),
+                });
+                if let DispatchOutcome::Fired(report) = &outcome {
+                    if report.eval_passed {
+                        action_runs.extend(self.drain_action_entries(program));
+                    }
+                }
+                dispatched.push((trigger, outcome));
+            }
+            self.core.ctx_event_source = None;
+            self.core.ctx_event_key = None;
+            self.core.ctx_event_item = None;
+            keys.push(ItemKeyReport {
+                key,
+                bucket,
+                gate_short_circuit: false,
+                source_valid,
+                dispatched,
+                action_runs,
+            });
+        }
+        self.core
+            .item_event_log
+            .push(crate::world_runtime::item::inventory::ItemEventRecord {
+                kind,
+                unit,
+                item,
+                keys: kind.emission_keys(),
+            });
+        ItemEmissionReport {
+            kind,
+            unit,
+            item,
+            keys,
+        }
+    }
 }

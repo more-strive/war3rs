@@ -1,5 +1,9 @@
 //! 英雄域 20 个已证 native 的 JASS 分发桥（E-0308 H1–H6 消费）。
 //!
+//! 三围读写臂（`GetHeroStr/Agi/Int`、`SetHeroStr/Agi/Int`、`CachePlayerHeroData`）的
+//! 绿字扣回量自 E-0309 I5 消费（2026-12-02 I2-W）起接 [`TickExecCore::hero_attr_bonuses`]
+//! （`Unit_CollectHeroBonuses@0x6f46f570` 遍历读数）——此前为 `HeroAttrBonuses::default()`。
+//!
 //! 覆盖 20 名已证英雄 native：
 //! `IsHeroUnitId`、`AddHeroXP`、`GetHeroXP`、`SetHeroXP`、`SuspendHeroXP`、
 //! `GetHeroLevel`、`SetHeroLevel`、`UnitStripHeroLevel`、
@@ -15,7 +19,7 @@ use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{TickExecCore, UnitRecord};
 use crate::world_runtime::hero::attrs::{
     get_hero_agi, get_hero_int, get_hero_str, set_hero_agi, set_hero_int, set_hero_str,
-    HeroAttrBonuses, HeroDerivedTargets,
+    HeroDerivedTargets,
 };
 use crate::world_runtime::hero::revive::{
     cache_player_hero_data, revive_hero, ReviveGateContext, ReviveTraceEvent,
@@ -199,36 +203,42 @@ pub fn try_call_hero(
         "GetHeroStr" => {
             let h = int_arg(args, 0);
             let inc = bool_arg(args, 1);
+            // 绿字扣回量＝Unit_CollectHeroBonuses 遍历读数（E-0309 I5 接线）。
+            let bonuses = core.hero_attr_bonuses(h);
             let v = core
                 .units
                 .get(&h)
                 .filter(|u| is_valid_hero_unit(u))
                 .and_then(|u| u.hero.as_ref())
-                .map(|hero| get_hero_str(hero, inc, HeroAttrBonuses::default()))
+                .map(|hero| get_hero_str(hero, inc, bonuses))
                 .unwrap_or(0);
             Some(Ok(int_slot(v)))
         }
         "GetHeroAgi" => {
             let h = int_arg(args, 0);
             let inc = bool_arg(args, 1);
+            // 绿字扣回量＝Unit_CollectHeroBonuses 遍历读数（E-0309 I5 接线）。
+            let bonuses = core.hero_attr_bonuses(h);
             let v = core
                 .units
                 .get(&h)
                 .filter(|u| is_valid_hero_unit(u))
                 .and_then(|u| u.hero.as_ref())
-                .map(|hero| get_hero_agi(hero, inc, HeroAttrBonuses::default()))
+                .map(|hero| get_hero_agi(hero, inc, bonuses))
                 .unwrap_or(0);
             Some(Ok(int_slot(v)))
         }
         "GetHeroInt" => {
             let h = int_arg(args, 0);
             let inc = bool_arg(args, 1);
+            // 绿字扣回量＝Unit_CollectHeroBonuses 遍历读数（E-0309 I5 接线）。
+            let bonuses = core.hero_attr_bonuses(h);
             let v = core
                 .units
                 .get(&h)
                 .filter(|u| is_valid_hero_unit(u))
                 .and_then(|u| u.hero.as_ref())
-                .map(|hero| get_hero_int(hero, inc, HeroAttrBonuses::default()))
+                .map(|hero| get_hero_int(hero, inc, bonuses))
                 .unwrap_or(0);
             Some(Ok(int_slot(v)))
         }
@@ -236,6 +246,7 @@ pub fn try_call_hero(
             let h = int_arg(args, 0);
             let val = int_arg(args, 1);
             let perm = bool_arg(args, 2);
+            let bonuses = core.hero_attr_bonuses(h);
             let constants = &core.hero_constants;
             if let Some(u) = core.units.get_mut(&h).filter(|u| is_valid_hero_unit(u)) {
                 let is_dead = (u.flags_5c & HERO_FLAG_DEAD) != 0;
@@ -245,7 +256,7 @@ pub fn try_call_hero(
                         hero,
                         val,
                         perm,
-                        HeroAttrBonuses::default(),
+                        bonuses,
                         constants,
                         1.0,
                         is_dead,
@@ -259,19 +270,12 @@ pub fn try_call_hero(
             let h = int_arg(args, 0);
             let val = int_arg(args, 1);
             let perm = bool_arg(args, 2);
+            let bonuses = core.hero_attr_bonuses(h);
             let constants = &core.hero_constants;
             if let Some(u) = core.units.get_mut(&h).filter(|u| is_valid_hero_unit(u)) {
                 if let Some(hero) = u.hero.as_mut() {
                     let mut targets = HeroDerivedTargets::default();
-                    set_hero_agi(
-                        hero,
-                        val,
-                        perm,
-                        HeroAttrBonuses::default(),
-                        constants,
-                        1.0,
-                        &mut targets,
-                    );
+                    set_hero_agi(hero, val, perm, bonuses, constants, 1.0, &mut targets);
                 }
             }
             Some(Ok(null_slot()))
@@ -280,19 +284,12 @@ pub fn try_call_hero(
             let h = int_arg(args, 0);
             let val = int_arg(args, 1);
             let perm = bool_arg(args, 2);
+            let bonuses = core.hero_attr_bonuses(h);
             let constants = &core.hero_constants;
             if let Some(u) = core.units.get_mut(&h).filter(|u| is_valid_hero_unit(u)) {
                 if let Some(hero) = u.hero.as_mut() {
                     let mut targets = HeroDerivedTargets::default();
-                    set_hero_int(
-                        hero,
-                        val,
-                        perm,
-                        HeroAttrBonuses::default(),
-                        constants,
-                        1.0,
-                        &mut targets,
-                    );
+                    set_hero_int(hero, val, perm, bonuses, constants, 1.0, &mut targets);
                 }
             }
             Some(Ok(null_slot()))
@@ -340,9 +337,10 @@ pub fn try_call_hero(
             for (&h, u) in &core.units {
                 if u.owner == player_slot && is_valid_hero_unit(u) {
                     if let Some(hero) = u.hero.as_ref() {
-                        let s = get_hero_str(hero, true, HeroAttrBonuses::default());
-                        let i = get_hero_int(hero, true, HeroAttrBonuses::default());
-                        let a = get_hero_agi(hero, true, HeroAttrBonuses::default());
+                        let bonuses = core.hero_attr_bonuses(h);
+                        let s = get_hero_str(hero, true, bonuses);
+                        let i = get_hero_int(hero, true, bonuses);
+                        let a = get_hero_agi(hero, true, bonuses);
                         heroes.push((
                             h as u32,
                             u.unit_id as u32,
