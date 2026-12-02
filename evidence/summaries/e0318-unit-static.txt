@@ -1,0 +1,244 @@
+# E-0318 单位状态与属性 native 族：零桥静态探针
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a size=13187048 ImageBase=0x6f000000
+  [PASS] Q1-01   E1 family=Unit 名数 163（实际 163）
+  [PASS] Q1-02   已实现交集 23=显式臂 21+恒等转换 2
+  [PASS] Q1-03   未转录实现体 140（实际 140）
+  [PASS] Q1-04   140 名有序表 sha1=8b8277e126580af12b3e048166cf83fe8e12a621
+  [PASS] Q1-05   全部 140 实现体落在 .text [0x6f001000,0x6f94de9a)（越界 无）
+  [PASS] Q1-06   140 体全部解出且以 ret/尾跳收束（异常 无）
+  [PASS] Q1-07   140 名 name=fn 钉址表 sha1=ab92099013d490ab0db36a3f4538c770f8eb0f98
+  [PASS] Q1-08   unit 句柄门 0x6f1d1550 直调覆盖 92/140
+  [PASS] Q1-09   tag 校验体 11 个：GetUnitDefaultMoveSpeed,GetUnitFacing,GetUnitLevel,GetUnitMoveSpeed,IsUnitPaused,PauseUnit,SetUnitExploded,SetUnitInvulnerable,SetUnitPathing,ShowUnit,UnitAddIndicator
+  [PASS] Q1-10   Q2..Q6 显式分桶严格划分 140 名（21/14/36/41/28）
+  [PASS] Q2-01   SetUnitPosition 先打断(0x6f662cc0)+vt+0x180 移动令，无直写 0x6f03b630
+  [PASS] Q2-02   SetUnitPosition 打断调用在移动令之前（顺序 idx 11<vt 32）
+  [PASS] Q2-03   SetUnitX 仅 vt+b8×2→0x6f03b720→0x6f03b630 直写；z 取 0.0f 常量；无打断/无移动令
+  [PASS] Q2-04   SetUnitY 与 SetUnitX 同构（仅直写坐标，z=0.0f）
+  [PASS] Q2-05   SetUnitPositionLoc loc(+0x24 x,+0x28 y)→SetUnitPosition 原体
+  [PASS] Q2-06   GetUnitFacing vt+b8→vt+1c 取弧→0x6f0527e0×57.29578 转度
+  [PASS] Q2-07   SetUnitFacing 0x6f0527e0×0.0174533→0x6f03d5c0 施加
+  [PASS] Q2-08   GetUnitFlyHeight 仅门→[+0x208]，空则 0.0f
+  [PASS] Q2-09   SetUnitFlyHeight <=0 夹 0.01f→0x6f67af50(,1)
+  [PASS] Q2-10   SetUnitPathing true=vt+164/+160/+15c 链；false=vt+b8→0x6f03da80→vt+15c(,0)
+  [PASS] Q2-11   移速/转向角/转弯速 get/set 核钉：0x6f667be0/0x6f67b3c0/0x6f03dc70/vt+c4/0x6f03e0a0/vt+c0
+  [PASS] Q2-12   四条 Default* 核钉 0x6f666a20/0x6f64bd10/0x6f65b350/0x6f674370/0x6f67cf50
+  [PASS] Q2-13   DefaultMoveSpeed 300 基值 0x6f64d5f0+tag 英雄覆写 0x6f667bc0/0x6f0529d0
+  [PASS] Q3-01   GetUnitState state<4 放行、>=4 返回 0.0f、→0x6f669b40
+  [PASS] Q3-02   KillUnit vt+124 推 0.0f 生命（无 tag 门）
+  [PASS] Q3-03   SetUnitInvulnerable tag 门→vt+a8
+  [PASS] Q3-04   PauseUnit 分派 0x6f67a040/0x6f67a090→尾跳 0x6f3599f0
+  [PASS] Q3-05   IsUnitPaused tag 门→[+0x5c]>>21&1
+  [PASS] Q3-06   SetUnitExploded [+0x5c] |=0x2000 / &=~0x2000（tag 门）
+  [PASS] Q3-07   SetUnitCreepGuard [+0x60] |=4 / &=~4
+  [PASS] Q3-08   UnitSetConstructionProgress 无符号 min(,100) 且负数→100→0x6f471810
+  [PASS] Q3-09   UnitSetUsesAltIcon [+0x280] |=0x200 / &=~0x200
+  [PASS] Q3-10   UnitSuspendDecay 前置 ([+0x5c]&0xc00)&&&0x100；arg=0 时派 0xd015a/0xd0159→尾跳 0x6f6607d0
+  [PASS] Q3-11   UnitApplyTimedLife（Timer 桶邻接名，140 外）计时生命 buff→食物已用位=0x200 时经 vt+ec 归属结清并清 0x300
+  [PASS] Q3-12   UnitDamagePoint 延迟>0 分流 0x6f1df4d0 / 立即 0x6f6b19e0（事件 0xfdd1f00e、flag 0x100）
+  [PASS] Q3-13   UnitDamageTarget widget 门 0x6f1d17d0→伤害包 0x6f685690→vt+120 施加
+  [PASS] Q3-14   SetUnitUseFood [+0x64] |=0x300 / &=~0x300→两次食物结清核
+  [PASS] Q3-15   UnitResetCooldown 尾跳 0x6f471690 冷却重置
+  [PASS] Q4-01   Set/GetUnitUserData 直写/读 [+0x27c]
+  [PASS] Q4-02   SetUnitVertexColor 四通道无符号夹 0..255→打包ARGB→[+0x2d4]→尾跳 vt+b4 通知
+  [PASS] Q4-03   SetUnitVertexColor 每通道 movzx+min(0xff) 钳位链（4 次）
+  [PASS] Q4-04   UnitAddIndicator tag 门→[+0x3bc] 指示器→ARGB 打包 0x6f364120
+  [PASS] Q4-05   SetUnitColor vt+64→0x6f6a1200→尾跳 0x6f3599b0
+  [PASS] Q4-06   SetUnitScale 0x6f6a0ad0 渲染体→0x6f18ed50 比例
+  [PASS] Q4-07   SetUnitTypeSlots 0x6f3f82f0→0x6f46f440→0x6f4178e0
+  [PASS] Q4-08   动画三件套共核 0x6f1f7280（Rarity 1→0x10 其余→0x20）
+  [PASS] Q4-09   SetUnitAnimationByIndex 0x6f6a0ad0→0x6f186820 按下标播
+  [PASS] Q4-10   AddUnitAnimationProperties 串 0x6f0516f0/词表 0x6f965c00→0x6f64c440 加/0x6f6776c0 撤
+  [PASS] Q4-11   SetUnitLookAt 双眼单位门×2→0x6f1f8680→0x6f186d70 施加朝向
+  [PASS] Q4-12   ResetUnitLookAt 0x6f186d70→尾跳 0x6f677e10 复位
+  [PASS] Q4-13   ShowUnit 隐藏=vt+84 / 显示=0x6f634510 枚举→vt+d0 子体→vt+80→释放 0x6f1205ce
+  [PASS] Q4-14   名字链 0x6f326ba0→0x6f1da520；UnitId2String 0x6f1c28e0→0x6f1da520（空串→0）
+  [PASS] Q4-15   UnitId 串表 0x6fbe4238→0x6f1c2870，-1→0
+  [PASS] Q4-16   GetUnitPointValue(+0x30 型对象)/ByType 共用尾跳 0x6f673a80
+  [PASS] Q4-17   GetUnitFoodMade→0x6f662900 / Used→0x6f662960（ecx=[+0x30]）
+  [PASS] Q4-18   GetUnitLevel tag 门→幻象位 0x40000000 分流 0x6f667a20/0x6f667100
+  [PASS] Q4-19   Race→0x6f668e40；RallyPoint 0x6f3f8250/0x6f46f440/0x6f3f9f00/0x6f1f0c10；RallyUnit 0x6f3fa1f0/0x6f1b9690
+  [PASS] Q4-20   UnitShareVision player 门→0x6f67be10(unit,playerid,开启)
+  [PASS] Q4-21   UnitInventorySize 0x6f6518d0→尾跳 0x6f66dfe0
+  [PASS] Q4-22   商店四件核钉 0x6f3d92f0/0x6f3d94b0/0x6f40ec30/0x6f40ec90
+  [PASS] Q4-23   单位池 0x6f209ad0/0x6f226d20 增删型别；生 0x6f1012b0/0x6f2651d0；灭尾跳池 vt+5c
+  [PASS] Q5-01   IsUnit 门×2+sete 比较
+  [PASS] Q5-02   IsUnitAlly vt+ec 归属→0x6f23de10(+0x38)→0x6f039860 联盟掩码→位测
+  [PASS] Q5-03   IsUnitEnemy=!(IsUnitAlly) 取反规范化
+  [PASS] Q5-04   IsUnitDetected→0x6f66e3b0(unit,playerid,-1)
+  [PASS] Q5-05   IsUnitOwnedByPlayer 玩家 [+0x30] vs 单位 vt+ec 相等
+  [PASS] Q5-06   IsUnitHidden [+0x20]&1
+  [PASS] Q5-07   IsUnitLoaded [+0x5c]>>4&1；IsUnitIllusion >>30&1
+  [PASS] Q5-08   IsUnitInvisible vt+fc(玩家,0,4) 取反
+  [PASS] Q5-09   IsUnitMasked 全局 0x6fbe4238→vt+b8/0x6f03b720→0x6f1e7e70
+  [PASS] Q5-10   IsUnitInForce 0x6f21cd50；InGroup 0x6f21ce40；InTransport 0x6f4708c0
+  [PASS] Q5-11   IsUnitInRange 双 vt+b8→0x6f03e3a0；XY→0x6f03e260；Loc→0x6f1d0010/0x6f1e89e0
+  [PASS] Q5-12   IsUnitInRegion 0x6f1d12d0→0x6f0427f0(,0x164)
+  [PASS] Q5-13   IsUnitRace→0x6f668e40 后 sete 比对
+  [PASS] Q5-14   IsUnitIdType 深体 n=168 含掩码助手 0x6f1daf80
+  [PASS] Q5-15   UnitAddType type-9>0xb 拒；跳表 0x6f1fa934→掩码 or [+0x248]
+  [PASS] Q5-16   UnitRemoveType 同门；跳表 0x6f1fb258→掩码取反 and [+0x248]
+  [PASS] Q5-17   分派字节表 12B 双表同形 000001010100000000000000（types 11/12/13→槽1）
+  [PASS] Q5-18   跳表 2 槽（槽0=掩码径 0x6f1fa91b / 槽1=拒绝径 0x6f1fa92e；字节表只索引 0/1）
+  [PASS] Q5-19   型别掩码表 0x6f966448 实读 9 对且 11/12/13 缺席：9:0x1,10:0x4,14:0x2,15:0x8,16:0x10,17:0x20,18:0x40,19:0x80,20:0x800
+  [PASS] Q5-20   增益计数 0x6f46e630/有无 0x6f470430/移除核 0x6f4713d0（Buffs/Ex 同核）
+  [PASS] Q5-21   UnitAddSleep 0x6f4f7900→0x6f471160→尾跳 0x6f4e3a00；Perm 0x6f4f7b30→0x6f4e3a60
+  [PASS] Q5-22   UnitCanSleep 0x6f4f7900 / Perm 0x6f4f7b30
+  [PASS] Q5-23   IsSleeping [+0x20]>>7&1；WakeUp vt+300(1,0)
+  [PASS] Q5-24   UnitIgnoreAlarm [+0x20]|=0x80/&=~0x80；Toggled>>7&1
+  [PASS] Q5-25   GroupAddUnit 组门+ 0x6f209ef0；GroupRemoveUnit 0x6f2270f0
+  [PASS] Q5-26   GroupEnum* 组门 0x6f1cfb10（OfLoc 变体经 0x6f1d0010 解 loc 后委派 0x6f1e6990）；核 0x6f211410/70/f0
+  [PASS] Q6-01   事件取值 19 名全部经事件泵 0x6f1e5d90（漏 无）
+  [PASS] Q6-02   GetFilterUnit 0x6f1c3200→0x6f26b670（唯一不走进程事件泵）
+  [PASS] Q6-03   GetBuyingUnit 事件分派表→0x6f247c10/0x6f248390/0x6f666bf0/0x6f668640→0x6f2651d0 包句柄
+  [PASS] Q6-04   GetSummoningUnit→0x6f6697b0 / GetTransportUnit→0x6f669790
+  [PASS] Q6-05   SetPlayerUnitsOwner 0x6f1d03d0→0x6f23e670 批量改属主
+  [PASS] Q6-06   RestoreUnit 缓存门 0x6f1cf890→0x6f227cb0 重建；朝向 0x6f0527e0×0.0174533、z=0.0f
+  [PASS] Q6-07   PlaceRandomUnit 池门→0x6f222910 随机放置；朝向×0.0174533
+  [PASS] Q6-08   CreateUnitByName 串→0x6f1c2870 名录查询（AtLoc 变体同入口）
+  [PASS] Q6-09   SetUnitRescuable→0x6f471a90 / SetUnitRescueRange→0x6f471b10
+  [PASS] QC-01   常量实读：0x6fb59460=57.29578、0x6fb5943c=0.0174533、0x6fb5939c=0.01
+  [PASS] QC-02   0x6fbb81d4 位于 .data 原始尾后（BSS，装载器零填=0.0f），文件不可读
+  [PASS] QC-03   SetUnitX 的 z 源=0x6fbb81d4 字面（与 QC-02 互证 0.0f）
+
+# 140 名普查表（name sig fn n calls[首位4] vts jt）
+  AddUnitAnimationProperties         fn=0x6f1da540 n= 63 calls[6f1d1550,6f0516f0,6f12068e,6f6a6ef0] vts[] jt[6f1da5b0]
+  AddUnitToAllStock                  fn=0x6f1da5f0 n=  8 calls[6f3d94b0] vts[] jt[]
+  AddUnitToStock                     fn=0x6f1da610 n= 26 calls[6f1d1550,6f3f82f0,6f46f440,6f3d92f0] vts[] jt[]
+  CreateUnitAtLocByName              fn=0x6f1defa0 n= 18 calls[6f0516f0,6f1c2870] vts[] jt[6f1def50]
+  CreateUnitByName                   fn=0x6f1defd0 n= 18 calls[6f0516f0,6f1c2870] vts[] jt[6f1deef0]
+  CreateUnitPool                     fn=0x6f1df000 n= 76 calls[6f214d30,6f0219f0,6f214d30,6f038b20] vts[1c] jt[]
+  DestroyUnitPool                    fn=0x6f1df810 n= 12 calls[6f1d1690] vts[] jt[5c]
+  GetBuyingUnit                      fn=0x6f1e1730 n= 40 calls[6f1e5d90,6f1e5d70,6f247c10,6f1c3200] vts[] jt[6f1e17b8,6f1e1763,6f1e1763,6f1e1763]
+  GetChangingUnit                    fn=0x6f1e1bc0 n= 30 calls[6f1e5d90,6f1e5d70,6f6697b0,6f1e5d70] vts[] jt[6f1e1bfd]
+  GetChangingUnitPrevOwner           fn=0x6f1e1c40 n= 38 calls[6f1e5d90,6f1e5d70,6f1e5d70,6f1c3330] vts[] jt[6f1e1c71]
+  GetDecayingUnit                    fn=0x6f1e1ed0 n=  9 calls[6f1e5d90] vts[] jt[6f1e5e10]
+  GetDetectedUnit                    fn=0x6f1e20d0 n=  7 calls[6f1e5d90] vts[] jt[6f1e5e10]
+  GetEnteringUnit                    fn=0x6f1e2130 n=  9 calls[6f1e5d90] vts[] jt[6f1e5e10]
+  GetFilterUnit                      fn=0x6f1e24d0 n=  6 calls[6f1c3200,6f26b670] vts[] jt[]
+  GetLearningUnit                    fn=0x6f1e2eb0 n= 30 calls[6f1e5db0,6f1e5d90,6f1e5d70,6f6697b0] vts[] jt[6f1e2eef]
+  GetLeavingUnit                     fn=0x6f1e2f10 n=  7 calls[6f1e5d90] vts[] jt[6f1e5e10]
+  GetLevelingUnit                    fn=0x6f1e2f50 n= 30 calls[6f1e5db0,6f1e5d90,6f1e5d70,6f6697b0] vts[] jt[6f1e2f8f]
+  GetLoadedUnit                      fn=0x6f1e30f0 n= 30 calls[6f1e5d90,6f1e5d70,6f6697b0,6f1e5d70] vts[] jt[6f1e312d]
+  GetManipulatingUnit                fn=0x6f1e3380 n= 28 calls[6f1e5d90,6f1e5d70,6f2486f0,6f1c3200] vts[] jt[6f1e33e4,6f1e33b3]
+  GetPlayerUnitCount                 fn=0x6f1e42a0 n= 16 calls[6f1d03d0,6f216150] vts[] jt[]
+  GetResearchingUnit                 fn=0x6f1e4750 n=  8 calls[6f1e5d90] vts[] jt[6f1e477c,6f1e5e10]
+  GetRevivableUnit                   fn=0x6f1e4810 n= 30 calls[6f1e5db0,6f1e5d90,6f1e5d70,6f6697b0] vts[] jt[6f1e484f]
+  GetRevivingUnit                    fn=0x6f1e4870 n= 28 calls[6f1e5db0,6f1e5d90,6f1e5d70,6f2486f0] vts[] jt[6f1e48d4,6f1e48b7]
+  GetSellingUnit                     fn=0x6f1e49b0 n= 28 calls[6f1e5d90,6f1e5d70,6f2486f0,6f1c3200] vts[] jt[6f1e4a14,6f1e49e3]
+  GetSummonedUnit                    fn=0x6f1e5820 n= 24 calls[6f1e5d90,6f1e5d70,6f2486f0,6f1c3200] vts[] jt[]
+  GetSummoningUnit                   fn=0x6f1e58a0 n= 30 calls[6f1e5d90,6f1e5d70,6f6697b0,6f1e5d70] vts[] jt[6f1e58dd]
+  GetTrainedUnitType                 fn=0x6f1e5bf0 n= 35 calls[6f1e5d90,6f1e5d70,6f1e5d70,6f1e5d70] vts[] jt[6f1e5c60]
+  GetTransportUnit                   fn=0x6f1e5cb0 n= 30 calls[6f1e5d90,6f1e5d70,6f669790,6f1e5d70] vts[] jt[6f1e5ced]
+  GetUnitAcquireRange                fn=0x6f1e5f50 n= 19 calls[6f1d1550,6f666a20] vts[] jt[]
+  GetUnitDefaultAcquireRange         fn=0x6f1e5fe0 n= 18 calls[6f1d1550,6f64bd10] vts[] jt[]
+  GetUnitDefaultFlyHeight            fn=0x6f1e6010 n= 18 calls[6f1d1550,6f65b350] vts[] jt[]
+  GetUnitDefaultMoveSpeed            fn=0x6f1e6040 n= 53 calls[6f1d1550,6f037350,6f64d5f0,6f667bc0] vts[] jt[]
+  GetUnitDefaultPropWindow           fn=0x6f1e60d0 n= 18 calls[6f1d1550,6f674370] vts[] jt[]
+  GetUnitDefaultTurnSpeed            fn=0x6f1e6100 n= 18 calls[6f1d1550,6f67cf50] vts[] jt[]
+  GetUnitFacing                      fn=0x6f1e6130 n= 43 calls[6f1d1550,6f037350,6f0527e0] vts[b8,1c] jt[]
+  GetUnitFlyHeight                   fn=0x6f1e61a0 n= 12 calls[6f1d1550] vts[] jt[]
+  GetUnitFoodMade                    fn=0x6f1e61c0 n= 11 calls[6f1d1550] vts[] jt[6f662900]
+  GetUnitFoodUsed                    fn=0x6f1e61e0 n= 11 calls[6f1d1550] vts[] jt[6f662960]
+  GetUnitLevel                       fn=0x6f1e6210 n= 38 calls[6f1d1550,6f037350] vts[] jt[6f667a20,6f667100]
+  GetUnitMoveSpeed                   fn=0x6f1e62e0 n= 35 calls[6f1d1550,6f037350,6f667be0] vts[] jt[]
+  GetUnitName                        fn=0x6f1e6340 n= 14 calls[6f1d1550,6f326ba0] vts[] jt[6f1da520]
+  GetUnitPointValue                  fn=0x6f1e6370 n= 11 calls[6f1d1550] vts[] jt[6f673a80]
+  GetUnitPointValueByType            fn=0x6f1e6390 n=  5 calls[] vts[] jt[6f673a80]
+  GetUnitPropWindow                  fn=0x6f1e63a0 n= 19 calls[6f1d1550,6f03dc70] vts[] jt[]
+  GetUnitRace                        fn=0x6f1e63d0 n= 11 calls[6f1d1550] vts[] jt[6f668e40]
+  GetUnitRallyPoint                  fn=0x6f1e64c0 n= 43 calls[6f1d1550,6f3f8250,6f46f440,6f3f9f00] vts[] jt[]
+  GetUnitRallyUnit                   fn=0x6f1e6530 n= 78 calls[6f1d1550,6f3f8250,6f46f440,6f3fa1f0] vts[] jt[6f1e65d6]
+  GetUnitState                       fn=0x6f1e6600 n= 25 calls[6f1d1550,6f669b40] vts[] jt[]
+  GetUnitTurnSpeed                   fn=0x6f1e6640 n= 19 calls[6f1d1550,6f03e0a0] vts[] jt[]
+  GetUnitUserData                    fn=0x6f1e6690 n= 11 calls[6f1d1550] vts[] jt[]
+  GroupAddUnit                       fn=0x6f1e6910 n= 18 calls[6f1cfb10,6f1d1550,6f209ef0] vts[] jt[]
+  GroupEnumUnitsInRangeCounted       fn=0x6f1e6990 n= 20 calls[6f1cfb10,6f1cec10,6f211410] vts[] jt[]
+  GroupEnumUnitsInRangeOfLocCounted  fn=0x6f1e6a10 n= 24 calls[6f1d0010,6f1e6990] vts[] jt[]
+  GroupEnumUnitsInRect               fn=0x6f1e6a50 n= 36 calls[6f1cfb10,6f1d0790,6f1cec10,6f211470] vts[] jt[]
+  GroupEnumUnitsInRectCounted        fn=0x6f1e6ab0 n= 36 calls[6f1cfb10,6f1d0790,6f1cec10,6f211470] vts[] jt[]
+  GroupEnumUnitsOfType               fn=0x6f1e6b50 n= 29 calls[6f0516f0,6f1c2870,6f1cfb10,6f1cec10] vts[] jt[]
+  GroupEnumUnitsOfTypeCounted        fn=0x6f1e6ba0 n= 29 calls[6f0516f0,6f1c2870,6f1cfb10,6f1cec10] vts[] jt[]
+  GroupRemoveUnit                    fn=0x6f1e6e30 n= 18 calls[6f1cfb10,6f1d1550,6f2270f0] vts[] jt[]
+  IsUnit                             fn=0x6f1e84f0 n= 15 calls[6f1d1550,6f1d1550] vts[] jt[]
+  IsUnitAlly                         fn=0x6f1e8520 n= 40 calls[6f1d1550,6f1d03d0,6f23de10,6f039860] vts[ec] jt[]
+  IsUnitDetected                     fn=0x6f1e8580 n= 24 calls[6f1d1550,6f1d03d0,6f66e3b0] vts[] jt[]
+  IsUnitEnemy                        fn=0x6f1e85c0 n= 11 calls[6f1e8520] vts[] jt[]
+  IsUnitHidden                       fn=0x6f1e86c0 n= 12 calls[6f1d1550] vts[] jt[]
+  IsUnitIdType                       fn=0x6f1e86e0 n=168 calls[6f32df80,6f65b3c0,6f65b3c0,6f680e10] vts[] jt[6f1e887c]
+  IsUnitIllusion                     fn=0x6f1e88c0 n= 13 calls[6f1d1550] vts[] jt[]
+  IsUnitInForce                      fn=0x6f1e88e0 n= 31 calls[6f1d1550,6f1cf750,6f21cd50] vts[ec] jt[]
+  IsUnitInGroup                      fn=0x6f1e8920 n= 22 calls[6f1d1550,6f1cfb10,6f21ce40] vts[] jt[]
+  IsUnitInRange                      fn=0x6f1e8950 n= 30 calls[6f1d1550,6f1d1550,6f03e3a0] vts[b8,b8] jt[]
+  IsUnitInRangeLoc                   fn=0x6f1e89a0 n= 26 calls[6f1d0010,6f1e89e0] vts[] jt[]
+  IsUnitInRangeXY                    fn=0x6f1e89e0 n= 32 calls[6f1d1550,6f03e260] vts[b8] jt[]
+  IsUnitInRegion                     fn=0x6f1e8a30 n= 23 calls[6f1d12d0,6f1d1550,6f0427f0] vts[] jt[]
+  IsUnitInTransport                  fn=0x6f1e8a70 n= 22 calls[6f1d1550,6f1d1550,6f4708c0] vts[] jt[]
+  IsUnitInvisible                    fn=0x6f1e8aa0 n= 29 calls[6f1d1550,6f1d03d0] vts[fc] jt[]
+  IsUnitLoaded                       fn=0x6f1e8ae0 n= 13 calls[6f1d1550] vts[] jt[]
+  IsUnitMasked                       fn=0x6f1e8b00 n= 52 calls[6f1d1550,6f1d03d0,6f03b720,6f1e7e70] vts[b8] jt[]
+  IsUnitOwnedByPlayer                fn=0x6f1e8b80 n= 29 calls[6f1d1550,6f1d03d0] vts[ec] jt[]
+  IsUnitPaused                       fn=0x6f1e8bc0 n= 30 calls[6f1d1550,6f037350] vts[] jt[]
+  IsUnitRace                         fn=0x6f1e8c10 n= 16 calls[6f1d1550,6f668e40] vts[] jt[]
+  KillUnit                           fn=0x6f1efcd0 n= 12 calls[6f1d1550] vts[124] jt[]
+  PauseUnit                          fn=0x6f1f1b20 n= 36 calls[6f1d1550,6f037350,6f67a040,6f67a090] vts[] jt[6f3599f0,6f3599f0]
+  PlaceRandomUnit                    fn=0x6f1f1d00 n= 51 calls[6f1d1690,6f1d03d0,6f0527e0,6f222910] vts[] jt[]
+  QueueUnitAnimation                 fn=0x6f1f26f0 n=  8 calls[6f1f7280] vts[] jt[]
+  RemoveUnitFromAllStock             fn=0x6f1f2fb0 n=  5 calls[] vts[] jt[6f40ec90]
+  RemoveUnitFromStock                fn=0x6f1f2fc0 n= 24 calls[6f1d1550,6f3f82f0,6f46f440,6f40ec30] vts[] jt[]
+  ResetUnitLookAt                    fn=0x6f1f3180 n= 24 calls[6f1d1550,6f6a0ad0,6f186d70] vts[] jt[6f677e10]
+  RestoreUnit                        fn=0x6f1f3210 n= 74 calls[6f1cf890,6f1d03d0,6f1c3170,6f0527e0] vts[] jt[]
+  SetPlayerUnitsOwner                fn=0x6f1f6480 n= 11 calls[6f1d03d0,6f23e670] vts[] jt[]
+  SetUnitAnimation                   fn=0x6f1f7230 n=  8 calls[6f1f7280] vts[] jt[]
+  SetUnitAnimationByIndex            fn=0x6f1f7250 n= 17 calls[6f1d1550,6f6a0ad0,6f186820] vts[] jt[]
+  SetUnitAnimationWithRarity         fn=0x6f1f73c0 n= 12 calls[6f1f7280] vts[] jt[]
+  SetUnitColor                       fn=0x6f1f7410 n= 23 calls[6f1d1550,6f6a1200] vts[64] jt[6f3599b0]
+  SetUnitCreepGuard                  fn=0x6f1f7450 n= 14 calls[6f1d1550] vts[] jt[]
+  SetUnitExploded                    fn=0x6f1f7480 n= 30 calls[6f1d1550,6f037350] vts[] jt[]
+  SetUnitFacing                      fn=0x6f1f74e0 n= 25 calls[6f1d1550,6f0527e0,6f03d5c0] vts[b8] jt[]
+  SetUnitFlyHeight                   fn=0x6f1f7630 n= 29 calls[6f1d1550,6f67af50,6f67af50] vts[] jt[]
+  SetUnitInvulnerable                fn=0x6f1f7690 n= 27 calls[6f1d1550,6f037350] vts[a8] jt[]
+  SetUnitLookAt                      fn=0x6f1f76e0 n=118 calls[6f1d1550,6f6a0ad0,6f1d1550,6f1f8680] vts[] jt[6f1f781f]
+  SetUnitMoveSpeed                   fn=0x6f1f7850 n= 11 calls[6f1d1550,6f67b3c0] vts[] jt[]
+  SetUnitPathing                     fn=0x6f1f78b0 n= 49 calls[6f1d1550,6f037350,6f03da80] vts[164,160,15c,b8,15c] jt[]
+  SetUnitPosition                    fn=0x6f1f7930 n= 37 calls[6f1d1550,6f662cc0] vts[180] jt[]
+  SetUnitPositionLoc                 fn=0x6f1f7990 n= 21 calls[6f1d0010,6f1f7930] vts[] jt[]
+  SetUnitPropWindow                  fn=0x6f1f79d0 n= 12 calls[6f1d1550] vts[c4] jt[]
+  SetUnitRescuable                   fn=0x6f1f79f0 n= 19 calls[6f1d1550,6f1d03d0,6f471a90] vts[] jt[]
+  SetUnitRescueRange                 fn=0x6f1f7a20 n= 11 calls[6f1d1550,6f471b10] vts[] jt[]
+  SetUnitScale                       fn=0x6f1f7a40 n= 19 calls[6f1d1550,6f6a0ad0,6f18ed50] vts[] jt[]
+  SetUnitTurnSpeed                   fn=0x6f1f7ae0 n= 12 calls[6f1d1550] vts[c0] jt[]
+  SetUnitTypeSlots                   fn=0x6f1f7b00 n= 24 calls[6f1d1550,6f3f82f0,6f46f440,6f4178e0] vts[] jt[]
+  SetUnitUseFood                     fn=0x6f1f7b40 n= 40 calls[6f1d1550,6f668890,6f662960,6f23dac0] vts[] jt[]
+  SetUnitUserData                    fn=0x6f1f7bb0 n= 10 calls[6f1d1550] vts[] jt[]
+  SetUnitVertexColor                 fn=0x6f1f7bd0 n= 56 calls[6f1d1550,6f6a0ad0] vts[] jt[b4]
+  SetUnitX                           fn=0x6f1f7c70 n= 34 calls[6f1d1550,6f03b720,6f03b630] vts[b8,b8] jt[]
+  SetUnitY                           fn=0x6f1f7cd0 n= 34 calls[6f1d1550,6f03b720,6f03b630] vts[b8,b8] jt[]
+  ShowUnit                           fn=0x6f1f7e70 n=173 calls[6f1d1550,6f634510,6f037350,6f1205ce] vts[d0,80,d0,84] jt[6f1f7fff,6f1f7fb8]
+  UnitAddIndicator                   fn=0x6f1fa580 n= 54 calls[6f1d1550,6f037350,6f34f3a0,6f364120] vts[] jt[]
+  UnitAddSleep                       fn=0x6f1fa850 n= 32 calls[6f1d1550,6f4f7900,6f46f440,6f471160] vts[] jt[6f4e3a00]
+  UnitAddSleepPerm                   fn=0x6f1fa8a0 n= 32 calls[6f1d1550,6f4f7b30,6f46f440,6f471160] vts[] jt[6f4e3a60]
+  UnitAddType                        fn=0x6f1fa8f0 n= 20 calls[6f1d1550,6f1daf80] vts[] jt[6f1fa934]
+  UnitCanSleep                       fn=0x6f1fa9c0 n= 25 calls[6f1d1550,6f4f7900,6f46f440] vts[] jt[]
+  UnitCanSleepPerm                   fn=0x6f1faa00 n= 25 calls[6f1d1550,6f4f7b30,6f46f440] vts[] jt[]
+  UnitCountBuffsEx                   fn=0x6f1faa40 n= 21 calls[6f1d1550,6f46e630] vts[] jt[]
+  UnitDamagePoint                    fn=0x6f1faa80 n= 93 calls[6f1d1550,6f6b19e0,6f1df4d0] vts[] jt[]
+  UnitDamageTarget                   fn=0x6f1fab70 n= 68 calls[6f1d1550,6f1d17d0,6f685690] vts[120] jt[]
+  UnitHasBuffsEx                     fn=0x6f1fad50 n= 21 calls[6f1d1550,6f470430] vts[] jt[]
+  UnitId                             fn=0x6f1fae10 n= 15 calls[6f0516f0,6f1c2870] vts[] jt[]
+  UnitId2String                      fn=0x6f1fade0 n= 15 calls[6f1c28e0] vts[] jt[6f1da520]
+  UnitIgnoreAlarm                    fn=0x6f1fae40 n= 34 calls[6f1d1550,6f3f7ef0,6f46f440] vts[] jt[]
+  UnitIgnoreAlarmToggled             fn=0x6f1faea0 n= 28 calls[6f1d1550,6f3f7ef0,6f46f440] vts[] jt[]
+  UnitInventorySize                  fn=0x6f1faee0 n= 20 calls[6f1d1550,6f6518d0] vts[] jt[6f66dfe0]
+  UnitIsSleeping                     fn=0x6f1faf10 n= 28 calls[6f1d1550,6f4f7b30,6f46f440] vts[] jt[]
+  UnitPoolAddUnitType                fn=0x6f1fb070 n= 12 calls[6f1d1690,6f209ad0] vts[] jt[]
+  UnitPoolRemoveUnitType             fn=0x6f1fb090 n= 11 calls[6f1d1690,6f226d20] vts[] jt[]
+  UnitRemoveBuffs                    fn=0x6f1fb100 n= 19 calls[6f1d1550,6f4713d0] vts[] jt[]
+  UnitRemoveBuffsEx                  fn=0x6f1fb130 n= 19 calls[6f1d1550,6f4713d0] vts[] jt[]
+  UnitRemoveType                     fn=0x6f1fb210 n= 21 calls[6f1d1550,6f1daf80] vts[] jt[6f1fb258]
+  UnitResetCooldown                  fn=0x6f1fb270 n= 11 calls[6f1d1550] vts[] jt[6f471690]
+  UnitSetConstructionProgress        fn=0x6f1fb290 n= 21 calls[6f1d1550,6f471810] vts[] jt[]
+  UnitSetUsesAltIcon                 fn=0x6f1fb310 n= 14 calls[6f1d1550] vts[] jt[]
+  UnitShareVision                    fn=0x6f1fb340 n= 20 calls[6f1d1550,6f1d03d0,6f67be10] vts[] jt[]
+  UnitSuspendDecay                   fn=0x6f1fb3d0 n= 30 calls[6f1d1550,6f6568b0,6f6747f0,6f6747f0] vts[] jt[6f6607d0]
+  UnitWakeUp                         fn=0x6f1fb590 n= 26 calls[6f1d1550,6f4f7b30,6f46f440] vts[300] jt[]
+-- 断言 99/99 PASS；140 名 sha1=8b8277e126580af12b3e048166cf83fe8e12a621；钉址 sha1=ab92099013d490ab0db36a3f4538c770f8eb0f98

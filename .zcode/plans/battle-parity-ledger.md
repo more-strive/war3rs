@@ -1446,6 +1446,20 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：静态探针 `probe_e0313_fx_env_static.py` **16/16**（双跑 sha256 `910cbad6…6835`）＋emu 探针 `probe_e0313_fx_env_emu.py` **90/90**（双跑 sha256 `1483ba5a…aa1b`）；`cargo test --workspace --test evidence_index_format` **5/5**。
 - **下一刀**：写码窗消费 **E1–E6**（headless 数据面与全 71 native 入桥，渲染/音频提交边界显式记事件不阻塞）；未决 U-1..U-7（`CWeatherEmitter` 物理绘制、闪电段几何/贴花逐帧相位/TextTag 老化、MDX 时长与附加点、软浮点 NaN/Inf、图像上界与栈槽口径、光照域回调、TextTag UI 排版）留后续取证/渲染线；E-0211 增补N 勘误留专项窗回写。
 
+## R53（2026-12-02 U1-EV 纯取证窗：E-0318 单位状态与属性 140 native 全链静态＋首批真字节对拍；零码零 job）
+
+- 窗口：battle 台账 **R53**（U1-EV 纯取证窗；开工基 `67b59a4b`、收班对账 HEAD=`017bd5a3`；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；菜单线／`harness/`／`worldrender-parity-ledger.md` 零触碰）。认领：16:16:40 在 `docs/evidence/e0318.md` 正式认领 E-0318/R53（后开 G1-EV 窗让号 E-0319/R54，见下节）。任务记录=`.zcode/plans/battle-unit-state-ev-20261202.md`；证据档=`docs/evidence/e0318.md`（契约 U1–U8＋未决①–⑩＋勘正 K-1..K-4）。
+- **取证面**：`docs/matrix.md` §3.3「单位状态与属性 native 族 163｜23｜140」——机械分组 Unit 桶 140 个未转录实现体：
+  - **Q1 普查**：E1 Unit 桶 163；已实现 23＝`tick_exec` 显式臂 21＋`vm_exec` 恒等转换 2；未转录 140。140 名有序表 sha1 `8b8277e1…a621`、`name=fn` 钉址表 sha1 `ab920990…f98`；140 体全在 `.text [0x6f001000,0x6f94de9a)` 且以 ret/尾跳收束；句柄门 `0x6f1d1550` 直调覆盖 92/140；tag 校验体 11；Q2–Q6 显式分桶 21/14/36/41/28。`UnitApplyTimedLife` 因 `family()` Timer 桶先命中而**不在** 140（留邻接采样）。
+  - **Q2 位置/朝向/翼高/寻路/参数**：`SetUnitPosition 0x6f1f7930`＝打断 `0x6f662cc0`＋`vt+0x180` 十参移动令 `[&x,&y,1,1,-1,0,0,0,-1,0]`；`SetUnitX/Y`＝`vt+0xb8`→`0x6f03b720`→`vt+0xb8`→`0x6f03b630` 直写（z=`0x6fbb81d4`=0.0f），**无打断/无 0x180**；`SetUnitPositionLoc` 读地点 `+0x24/+0x28` 委派；朝向 `0x6f0527e0` 双向常量 `57.29578`/`0.0174533`；`SetUnitFlyHeight` ≤0 夹 `0x6fb5939c`=0.01f；寻路真假支（`vt+0x164/+0x160/+0x15c` vs `0x6f03da80`）；移动/转向/转向窗/acquire 与 Default* 核全钉。
+  - **Q3 生命/状态/伤害/食物**：`GetUnitState` state<4 放行；`KillUnit`→`vt+0x124(0.0f)` 无门；无敌 `vt+0xa8`、暂停分派 `0x6f67a040/0x6f67a090`＋bit21、爆炸 0x2000、creep bit2、alt icon 0x200、食物 0x300；建造进度无符号 min(,100)；`UnitSuspendDecay` 前置 `([+0x5c]&0xc00)&&&0x100`；`UnitDamagePoint` 参数界＋延迟/立即分流（事件 `0xfdd1f00e`、flag 0x100）、`UnitDamageTarget`→`vt+0x120`；`UnitApplyTimedLife` 0x200 食物结清支真字节采样。
+  - **Q4 外观/动画/库存/池**：顶点色无符号夹 0..255→ARGB 写 `+0x2d4`＋`vt+0xb4`；指示器写模型 `+0x3bc`；队伍色 `vt+0x64`；比例 `0x6f18ed50`；动画四式共核 `0x6f1f7280`（rarity 1→0x10 其余→0x20）；`ShowUnit` 隐藏 `vt+0x84`/显示枚举→`vt+0xd0`→`vt+0x80`；名字/标识/点值/食物/等级/种族/集结/共享视野/库存/商店/池入口全钉。
+  - **Q5 谓词/型别/增益/睡眠/组**：`IsUnitAlly` 经 `vt+0xec` 属主→`0x6f23de10(+0x38)`→`0x6f039860` 掩码、Enemy 取反；型别表 `0x6f966448`（9 型：1/4/2/8/0x10/0x20/0x40/0x80/0x800）＋双表字节门 `00 00 01 01 01…`（11/12/13 拒），Add `or`/Remove `and~` `[+0x248]`；增益计数/有无/移除三核；睡眠 `0x6f4f7900/0x6f4f7b30`＋`[+0x20]` bit7＋`vt+0x300(1,0)`；组增删 `0x6f209ef0/0x6f2270f0`。
+  - **Q6 事件/恢复/放置/创建**：19 个事件取值全经事件泵 `0x6f1e5d90`（`GetFilterUnit` 例外走 `0x6f26b670`）；`RestoreUnit`/`PlaceRandomUnit`/`CreateUnitByName*`/`SetUnitPlayerUnitsOwner`/`SetUnitRescuable(Range)` 入口链钉。
+- **验证**：静态 `probe_e0318_unit_static.py`（sha256 `3504ca40…36dfeb`）→ 摘要 244 行（`6ced7953…23749cb`）**99/99 PASS 双跑同哈希**；emu `probe_e0318_uemu.py`（sha256 `2b0bf1e5…ab2030`）→ 摘要 143 行（`9a62eb79…24145daa`）**111/111 PASS 双跑同哈希**（payload `28aa23f3…f524`）；`cargo test -p war3 --test evidence_index_format` 5/5 绿。
+- **勘正**：K-1 `UnitApplyTimedLife` 归 Timer 桶；K-2 顶点色 `(-1,300,256,0)` 实为 `0x0000ffff`（非 0）；K-3 `GetUnitPointValueByType` 无句柄门；K-4 `vt+0xec` 是属主 id 非玩家句柄。**未决①–⑩**（ShowUnit/RallyUnit SEH、池布局、动画词表、等级幻象体、掩码助手内部、伤害域与事件 `0xfdd1f00e` 载荷、事件码映射、`0x6f0527e0` 精确语义、商店/池/集结下游、包点体对齐）。
+- **下一刀**：写码窗消费 **U1–U8**（140 native 入桥）；未决优先 ⑥ 伤害域与 ⑦ 事件码映射分窗补取证。
+
 ## R54（2026-12-02 G1-EV 纯取证窗：E-0319 游戏缓存／同步存储／哈希表 45＋存档句柄序列化 77 native 全链静态＋真字节对拍；零码零 job）
 
 - 窗口：battle 台账 **R54**（G1-EV 纯取证窗；开工基 `67b59a4b`〔`git fetch` 后 main〕；零 REA job、零 `crates/` 行为码、零 War3.exe 启动/attach；菜单线／`harness/`／`worldrender-parity-ledger.md` 零触碰）。**让号记录**：开工取 E-0318，并开 U1-EV 窗于 16:16:40 在正式档 `docs/evidence/e0318.md` 认领同号（并取 R53）——本窗按「先认领者保号、后到让号」让号 **E-0319**、轮号顺延 **R54**；`e0318.md` 零触碰。任务记录=`.zcode/plans/battle-cache-hashtable-ev-20261202.md`；证据档=`docs/evidence/e0319.md`（契约 H1–H6＋未决五项＋勘正 K-1..K-4）。

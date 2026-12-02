@@ -1,0 +1,143 @@
+probe_e0318_uemu -- 单位状态与属性 native 真字节对拍（零桥）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a size=13187048
+对拍名表 38 名 sha1=e5be2e1c167abd5dc296fb905aac1cd5ba113d92
+T01 SetUnitX
+  顺序 b8->b720->b8->b630                          PASS
+  b8 第二跳 ecx==unit                               PASS
+  b630 ecx==b8#1 返回值                             PASS
+  向量 x=12.5                                      PASS
+  向量 y=首跳写出值 7.0                                 PASS
+  向量 z=0.0                                       PASS
+  无中断 0x6f662cc0 / 无 vt+0x180                    PASS
+T02 SetUnitY
+  向量 x=首跳写出值 5.0                                 PASS
+  向量 y=23.75                                     PASS
+  向量 z=0.0                                       PASS
+  无中断 / 无 vt+0x180                               PASS
+T03 SetUnitPosition
+  顺序 中断->vt+0x180                                PASS
+  中断实参=1                                         PASS
+  vt+0x180 十实参                                   PASS
+  实参1=x 指针                                       PASS
+  实参2=y 指针                                       PASS
+  实参3-10 = 1,1,-1,0,0,0,-1,0                     PASS
+  不走 vt+0xb8/0x6f03b630                          PASS
+T04 SetUnitPositionLoc
+  地点对象实参=0x1234                                  PASS
+  x 取自 +0x24 = 1.5                               PASS
+  y 取自 +0x28 = 2.5                               PASS
+  委派 SetUnitPosition（先中断后 0x180）                 PASS
+T05 SetUnitFlyHeight
+  正高度四实参                                         PASS
+  实参4 选择子=1                                      PASS
+  正高度走 height 指针                                 PASS
+  rate 指针透传                                      PASS
+  <=0 高度走 0x6fb5939c 常量                          PASS
+  常量值=0.01（板载字面）                                 PASS
+T06 GetUnitFlyHeight
+  有效句柄 = +0x208 = 34.5                           PASS
+  空句柄 = 0.0f                                     PASS
+T07 SetUnitVertexColor
+  (10,20,30,40) -> ARGB 0x280a141e               PASS
+  (-1,300,256,0) 负->0 超->255 -> 0x0000ffff       PASS
+  写后 tail vt+0xb4 ecx=unit                       PASS
+T08 GetUnitState
+  state2 转换链 -> 42.0                             PASS
+  state3 转换链 -> 42.0                             PASS
+  state4 短路 0.0f                                 PASS
+  state-1 短路 0.0f                                PASS
+  空句柄 0.0f                                       PASS
+  转换器只收到 state 2/3                               PASS
+T09 UnitAddType/UnitRemoveType
+  add 15 -> 返回1 掩码|8                             PASS
+  add 20 -> 掩码|0x800                             PASS
+  add 11 -> 返回0 掩码不变                             PASS
+  add 21 -> 越界返回0                                PASS
+  remove 15 -> 掩码清 8                             PASS
+  空句柄 -> 0                                       PASS
+T10 UnitSetConstructionProgress
+  -1 -> 100                                      PASS
+  150 -> 100                                     PASS
+  50 -> 50                                       PASS
+  0 -> 0                                         PASS
+  空句柄不调用                                         PASS
+T11 UnitSetUsesAltIcon/SetUnitExploded/SetUnitCreepGuard
+  AltIcon true -> +0x280|0x200                   PASS
+  AltIcon false -> 清                             PASS
+  Exploded true -> +0x5c|0x2000                  PASS
+  Exploded false -> 清                            PASS
+  CreepGuard true -> +0x60|4                     PASS
+  CreepGuard false -> 清                          PASS
+T12 IsUnitPaused
+  +0x5c bit21 -> 1                               PASS
+  无位 -> 0                                        PASS
+  空句柄 -> 0                                       PASS
+T13 UnitIgnoreAlarm/UnitIgnoreAlarmToggled
+  属性查询四实参 = 0,0,1,1                              PASS
+  true -> 返回1 且 +0x20 bit7                       PASS
+  Toggled -> 1                                   PASS
+  false -> 清 bit7                                PASS
+  Toggled -> 0                                   PASS
+T14 UnitIsSleeping/UnitWakeUp
+  睡眠查询实参 = 1,0,1,1                               PASS
+  +0x20 bit7=0 -> 0                              PASS
+  +0x20 bit7=1 -> 1                              PASS
+  WakeUp 走 vt+0x300 实参 [1,0]                     PASS
+T15 KillUnit/SetUnitInvulnerable
+  Kill -> vt+0x124 一实参且指向 0.0f                   PASS
+  空句柄不调用                                         PASS
+  Invuln -> vt+0xa8 ecx=unit                     PASS
+  Invuln false 实参=0                              PASS
+T16 UnitAddIndicator
+  0x6f34f3a0 ecx=1 edx=0                         PASS
+  0x6f364120 三实参                                 PASS
+  实参1=unit 实参2=0                                 PASS
+  ARGB=(10,20,30,40)->0x280a141e                 PASS
+  ecx=[模型+0x3bc]                                 PASS
+T17 GetUnitFacing/SetUnitFacing
+  GetFacing: vt+0xb8 后 vt+0x1c 取角                PASS
+  GetFacing: 转换 edx=1.0f 常量=RAD2DEG              PASS
+  SetFacing: 转换 edx=90.0f 常量=DEG2RAD             PASS
+  SetFacing: 0x6f03d5c0 两实参 ecx=MOVER            PASS
+T18 GetUnitFoodMade/GetUnitFoodUsed
+  FoodMade -> 2                                  PASS
+  FoodUsed -> 3                                  PASS
+  尾跳 ecx=[unit+0x30] 型别对象                        PASS
+  空句柄 -> eax 原值（不跳）                              PASS
+T19 UnitInventorySize/UnitResetCooldown
+  前置 0x6f6518d0 通过 -> 尾跳 -> 6                    PASS
+  空句柄 -> 0                                       PASS
+  冷却尾跳 ecx=unit                                  PASS
+T20 SetUnitPropWindow
+  vt+0xc4 ecx=unit                               PASS
+  实参 = 10.0f 位型                                  PASS
+T21 UnitAddSleep
+  Can 查询四实参 = 0,0,1,1                            PASS
+  存量标志 0 且属性对象非空 -> 0x6f471160(属性)               PASS
+  存量标志 1 且属性非空 -> 两者皆无                           PASS
+  属性为空 -> 尾跳 0x6f4e3a00                          PASS
+T22 UnitRemoveBuffsEx
+  九实参 ecx=unit                                   PASS
+  栈序 d,c,e,f,g,a,b,0,1                           PASS
+T23 GroupAddUnit/GroupRemoveUnit
+  Add: 组门->单位门->0x6f209ef0(unit)                 PASS
+  Remove: 0x6f2270f0(unit)                       PASS
+  空单位不调用                                         PASS
+T24 UnitApplyTimedLife（Timer 桶邻接，140 外）
+  绑定 0x6f46e1f0 收 (时长, 缓冲类型)                     PASS
+  0x200 分支: 取主子=3 -> pid(3)                      PASS
+  费用回调实参 = -2                                    PASS
+  清 +0x64 的 0x300                                PASS
+  无 0x200 位则短路                                   PASS
+T25 SetUnitColor
+  vt+0x64(5) -> 0x77                             PASS
+  0x6f6a1200(0x77)                               PASS
+  尾跳 0x6f3599b0 ecx=unit edx=1                   PASS
+T26 SetUnitScale
+  0x6f18ed50 ecx=model edx=2                     PASS
+  单栈实参 = 2.0f 位型                                 PASS
+T27 GetUnitAcquireRange
+  0x6f666a20 一出参                                 PASS
+  返回 *出参 = 500.0                                 PASS
+-- 断言 111/111 PASS；对拍名表 38 名 sha1=e5be2e1c167abd5dc296fb905aac1cd5ba113d92
+-- 输出 sha256=28aa23f39892d4a0ae399ca9c99d5f456fcd7a3a734404df12090c2b9771f524
