@@ -5,8 +5,8 @@
 //! 全 workspace 测试目标的名字解析环境（E-0103 测试 `.sum()` 推理歧义实证，
 //! 2026-11-11 本刀首跑发现），故按项目手写解析口径（同 mpq/fdf 先例）自给。
 //!
-//! 严格性：只接受 RFC 8259 子集——整数（i128 域，拒浮点/指数）、字符串
-//! （完整转义含 \uXXXX 代理对）、bool、null、数组、对象（键 BTreeMap 定序）；
+//! 严格性：只接受 RFC 8259 子集——整数（i128 域、无前导零，拒浮点/指数）、字符串
+//! （完整转义含 \uXXXX 四位十六进制与代理对）、bool、null、数组、对象（键 BTreeMap 定序）；
 //! 尾随内容、超深嵌套（>64）、非法转义一律报错。序列化键序确定、转义最小集。
 
 use std::collections::BTreeMap;
@@ -270,11 +270,16 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// 整数（可选负号；i128 域；拒浮点/指数——本 schema 只用整数）。
+    /// 整数（可选负号；i128 域；无前导零（-0 合法）；拒浮点/指数——本 schema 只用整数）。
     fn parse_int(&mut self) -> Result<JsonValue, JsonError> {
         let start = self.pos;
         if self.peek() == Some(b'-') {
             self.pos += 1;
+        }
+        if self.peek() == Some(b'0')
+            && matches!(self.bytes.get(self.pos + 1), Some(c) if c.is_ascii_digit())
+        {
+            return Err(self.err("整数前导零不受支持"));
         }
         let digits_start = self.pos;
         while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
@@ -357,12 +362,16 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// 严格四位 ASCII 十六进制；拒绝符号与非十六进制字符。
     fn parse_hex4(&mut self) -> Result<u16, JsonError> {
         if self.pos + 4 > self.bytes.len() {
             return Err(self.err("\\uXXXX 截断"));
         }
-        let text = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-            .map_err(|_| self.err("非 UTF-8 十六进制"))?;
+        let raw = &self.bytes[self.pos..self.pos + 4];
+        if !raw.iter().all(|b| b.is_ascii_hexdigit()) {
+            return Err(self.err("\\uXXXX 只允许四位十六进制字符"));
+        }
+        let text = std::str::from_utf8(raw).map_err(|_| self.err("非 UTF-8 十六进制"))?;
         let v = u16::from_str_radix(text, 16).map_err(|_| self.err("非法十六进制"))?;
         self.pos += 4;
         Ok(v)
@@ -372,6 +381,22 @@ impl<'a> Parser<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bare_int(text: &str) -> Result<JsonValue, JsonError> {
+        let mut p = Parser {
+            bytes: text.as_bytes(),
+            pos: 0,
+        };
+        p.parse_int()
+    }
+
+    fn bare_hex4(text: &str) -> Result<u16, JsonError> {
+        let mut p = Parser {
+            bytes: text.as_bytes(),
+            pos: 0,
+        };
+        p.parse_hex4()
+    }
 
     #[test]
     fn parses_object_with_numbers_and_strings() {
@@ -431,5 +456,62 @@ mod tests {
         assert!(parse(&deep).is_err());
         let ok = "[".repeat(60) + &"]".repeat(60);
         assert!(parse(&ok).is_ok());
+    }
+
+    #[test]
+    fn parse_int_rejects_leading_zeros() {
+        for bad in ["01", "-01", "00", "-00"] {
+            assert!(bare_int(bad).is_err(), "bare_int({bad}) 必须拒绝前导零");
+            assert!(parse(bad).is_err(), "parse({bad}) 必须拒绝前导零");
+        }
+        assert_eq!(bare_int("0"), Ok(JsonValue::Int(0)));
+        assert_eq!(bare_int("-0"), Ok(JsonValue::Int(0)));
+        assert_eq!(parse("0"), Ok(JsonValue::Int(0)));
+        assert_eq!(parse("-0"), Ok(JsonValue::Int(0)));
+    }
+
+    #[test]
+    fn parse_hex4_rejects_signed_and_nonhex() {
+        assert_eq!(bare_hex4("4F60"), Ok(0x4F60));
+        for bad in ["+123", "-123", "12g4", "0x41"] {
+            assert!(
+                bare_hex4(bad).is_err(),
+                "bare_hex4({bad}) 只接受四位十六进制字符"
+            );
+            let text = format!("\"\\u{bad}\"");
+            assert!(
+                parse(&text).is_err(),
+                "parse({text}) 必须拒绝带符号或非十六进制转义"
+            );
+        }
+    }
+
+    #[test]
+    fn integer_subset_boundaries() {
+        assert_eq!(parse(&i128::MAX.to_string()), Ok(JsonValue::Int(i128::MAX)));
+        assert_eq!(parse(&i128::MIN.to_string()), Ok(JsonValue::Int(i128::MIN)));
+        assert!(parse(&format!("{}0", i128::MAX)).is_err());
+        assert!(parse(&format!("{}0", i128::MIN)).is_err());
+        assert!(parse("1.0").is_err());
+        assert!(parse("1e3").is_err());
+    }
+
+    #[test]
+    fn unicode_escapes_chinese_and_surrogate_pair() {
+        assert_eq!(
+            parse(r#""\u4f60\u597d""#),
+            Ok(JsonValue::Str("你好".into()))
+        );
+        assert_eq!(parse(r#""\uD83D\uDE00""#), Ok(JsonValue::Str("😀".into())));
+        assert_eq!(parse(r#""\u00e9""#), Ok(JsonValue::Str("é".into())));
+    }
+
+    #[test]
+    fn unicode_escapes_reject_illegal_forms() {
+        assert!(parse(r#""\q""#).is_err());
+        assert!(parse(r#""\u12""#).is_err());
+        assert!(parse(r#""\uD83D""#).is_err());
+        assert!(parse(r#""\uD83D\u0041""#).is_err());
+        assert!(parse(r#""\uDE00""#).is_err());
     }
 }
