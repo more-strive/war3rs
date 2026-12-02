@@ -24,7 +24,10 @@
 //!
 //! **例外（族级锁数）**：「任务/排行榜/多面板」族 75/75 有臂——E-0311 首批可落码契约 Q1-Q6 消费
 //! （2026-12-02 Q2-W 写码窗，依据 docs/evidence/e0311.md）后，以
-//! quest_leaderboard_multiboard_family_armed_75 锁该族有臂数（行为验收=battle_quest_board_e0311）。
+//! quest_leaderboard_multiboard_family_armed_75 锁该族有臂数（行为验收=battle_quest_board_e0311）；
+//! 「游戏缓存/同步存储/哈希表」45/45 与「存档句柄序列化（Save/Load*Handle）」77/77——E-0319 首批契约
+//! H1–H6 消费（2026-12-02 G2-W 写码窗，依据 docs/evidence/e0319.md）后，以
+//! cache_hashtable_family_armed_45_77 锁两族清零（行为验收=battle_cache_hashtable_e0319）。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -563,4 +566,69 @@ fn fx_env_family_armed_61() {
         (29, 5),
         "战争迷雾/可见性 5/29（含 SetTextTagVisibility）"
     );
+}
+
+/// E-0319 游戏缓存/同步存储/哈希表（45）＋存档句柄序列化（77）全量入桥族级锁
+/// （2026-12-02 G2-W 写码窗；契约 H1–H6，行为验收=`battle_cache_hashtable_e0319`）。
+#[test]
+fn cache_hashtable_family_armed_45_77() {
+    let all = classified();
+    let count_fam = |fam: &str| -> (usize, usize) {
+        let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
+        let armed = rows
+            .iter()
+            .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+            .count();
+        (rows.len(), armed)
+    };
+    assert_eq!(
+        count_fam("游戏缓存/同步存储/哈希表"),
+        (45, 45),
+        "游戏缓存/同步存储/哈希表 45/45 全清零"
+    );
+    assert_eq!(
+        count_fam("存档句柄序列化（Save/Load*Handle）"),
+        (77, 77),
+        "存档句柄序列化 77/77 全清零"
+    );
+
+    // 45 + 77 中仅存档交界 2 名为具名结构化拒（E-0319 未决⑤），其余 120 名空参 ArmedOk。
+    let mut ok_count = 0usize;
+    let mut boundary_rejects = BTreeSet::new();
+    for (name, (fam, cls, why)) in all {
+        if *fam == "游戏缓存/同步存储/哈希表" || *fam == "存档句柄序列化（Save/Load*Handle）"
+        {
+            match cls {
+                Class::ArmedOk => ok_count += 1,
+                Class::ArmedReject => {
+                    boundary_rejects.insert(*name);
+                }
+                other => panic!("E-0319 {name} 应为有臂，实际 {other:?} ({why:?})"),
+            }
+        }
+    }
+    assert_eq!(
+        ok_count, 120,
+        "122 名中 120 名 ArmedOk + 2 名存档交界 ArmedReject"
+    );
+    assert_eq!(
+        boundary_rejects,
+        BTreeSet::from(["ReloadGameCachesFromDisk", "SaveGameCache"])
+    );
+
+    // HaveSaved* 5 名落「对局流程/存读档」族（E-0319 K-6 审计口径漏纳；按 H3 契约文字单列入桥）。
+    for name in [
+        "HaveSavedBoolean",
+        "HaveSavedHandle",
+        "HaveSavedInteger",
+        "HaveSavedReal",
+        "HaveSavedString",
+    ] {
+        let (fam, cls, why) = all.get(name).unwrap_or_else(|| panic!("{name} 应在台账"));
+        assert_eq!(*fam, "对局流程/存读档");
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "HaveSaved {name} 应为 ArmedOk，实际 {cls:?} ({why:?})"
+        );
+    }
 }

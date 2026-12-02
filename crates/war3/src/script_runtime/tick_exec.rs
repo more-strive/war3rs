@@ -1368,6 +1368,9 @@ pub struct TickExecCore {
     // ===== E-0313 视觉环境与特效域（E1–E6；2026-12-02 E2-W） =====
     /// 域聚合根（昼夜/天空＋闪电＋特效＋天气＋图像/贴花＋漂浮文字池）。
     pub(crate) fx_env: crate::world_runtime::fx_env::FxEnvState,
+    // ===== E-0319 游戏缓存/同步存储/哈希表＋存档句柄序列化域（H1–H6；2026-12-02 G2-W） =====
+    /// 域聚合根（hashtable 容器＋gamecache 容器/名字注册＋SyncStored* 发包队列＋存档交界事件）。
+    pub(crate) cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState,
 }
 
 impl TickExecCore {
@@ -1466,6 +1469,7 @@ impl TickExecCore {
             spell_reset_remaining: 0.0,
             terrain_widget: crate::world_runtime::terrain_widget::TerrainWidgetState::default(),
             fx_env: crate::world_runtime::fx_env::FxEnvState::new(),
+            cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState::new(),
         }
     }
 
@@ -1477,6 +1481,18 @@ impl TickExecCore {
     /// 视觉环境与特效域可变视图（E-0313 E1–E6）。
     pub fn fx_env_mut(&mut self) -> &mut crate::world_runtime::fx_env::FxEnvState {
         &mut self.fx_env
+    }
+
+    /// 游戏缓存/同步存储/哈希表＋存档句柄序列化域只读视图（E-0319 H1–H6）。
+    pub fn cache_hashtable(&self) -> &crate::world_runtime::cache_hashtable::CacheHashtableState {
+        &self.cache_hashtable
+    }
+
+    /// 游戏缓存/同步存储/哈希表＋存档句柄序列化域可变视图（E-0319 H1–H6）。
+    pub fn cache_hashtable_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::cache_hashtable::CacheHashtableState {
+        &mut self.cache_hashtable
     }
 
     pub(crate) fn rect_of(&self, handle: i32) -> Option<RectRecord> {
@@ -2155,6 +2171,12 @@ impl NativeBridge for TickExecCore {
         // 视觉环境与特效 61 native（E-0313 E1–E6；2026-12-02 E2-W）。
         if let Some(res) = crate::script_runtime::fx_env_natives::try_call_fx_env(self, name, args)
         {
+            return res;
+        }
+        // 游戏缓存/同步存储/哈希表＋存档句柄序列化 122 native（E-0319 H1–H6；2026-12-02 G2-W）。
+        if let Some(res) = crate::script_runtime::cache_hashtable_natives::try_call_cache_hashtable(
+            self, name, args,
+        ) {
             return res;
         }
         match name {

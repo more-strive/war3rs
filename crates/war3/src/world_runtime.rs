@@ -225,6 +225,11 @@ pub mod terrain_widget;
 /// 昼夜与天空、闪电与 `LightningData.slk`、特效与 `effecttype` 跳表、天气与 `Weather.slk`、
 /// 图像 0xa0 池（U-5 安全口径）＋地面贴花 0x50 池（`UberSplatData.slk`）、漂浮文字硬上限 100 池。
 pub mod fx_env;
+/// 游戏缓存／同步存储／哈希表＋存档句柄序列化域（E-0319 首批契约 H1–H6 消费，2026-12-02 G2-W 写码窗）——
+/// `CHashtable` 双层 key 与四标量分表、77 名句柄族统一值表（67 独立核心 `tag=1`／5 共享核心
+/// `tag=2..6` tag 门、类型无关存活门）、`CGameCache` 双串键五型分表与 `SyncStored*` 发包队列
+/// （JASS 桥=`script_runtime::cache_hashtable_natives`）。
+pub mod cache_hashtable;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

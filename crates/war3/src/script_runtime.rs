@@ -42,7 +42,11 @@ use crate::mapload::MapArchive;
 
 /// 地图脚本启动契约（名解析/三文件单元/run-by-name；E-0211 增补J3）。
 pub mod boot;
-/// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 留 E-0319）。
+/// 游戏缓存／同步存储／哈希表＋存档句柄序列化 122 个已证 native 分发桥（E-0319 H1–H6 消费；
+/// `SaveGameCache`／`ReloadGameCachesFromDisk` 显式拒——存档交界体未取证）。
+pub mod cache_hashtable_natives;
+/// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 归
+/// `cache_hashtable_natives`〔E-0319〕）。
 pub mod fx_env_natives;
 /// 英雄域 20 个已证 native 分发桥（E-0308 H1–H6 消费；`GetHeroProperName` 保持 Unsupported）。
 pub mod hero_natives;
