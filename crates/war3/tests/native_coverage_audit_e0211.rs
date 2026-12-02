@@ -21,6 +21,10 @@
 //! 「表内名不落 NotInTable」与「common.j 声明全在表」，不锁具体支持数
 //! （随消费刀推进单调上升，锁数=频繁假红）。`cargo test -- --nocapture`
 //! 可读台账；另设环境变量 `NATIVE_AUDIT_NAMES` 时附各族未转录名单。
+//!
+//! **例外（族级锁数）**：「任务/排行榜/多面板」族 75/75 有臂——E-0311 首批可落码契约 Q1-Q6 消费
+//! （2026-12-02 Q2-W 写码窗，依据 docs/evidence/e0311.md）后，以
+//! quest_leaderboard_multiboard_family_armed_75 锁该族有臂数（行为验收=battle_quest_board_e0311）。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -324,4 +328,32 @@ fn common_j_declarations_all_registered_and_ledger() {
         .map(|(n, (f, c, w))| (*n, *f, *c, *w))
         .collect();
     print_ledger("common.j 声明面 × 桥支持面台账（脚本可用面）", &rows);
+}
+
+/// 「任务/排行榜/多面板」族 75/75 有臂（E-0311 首批可落码契约 Q1–Q6 消费，2026-12-02 Q2-W
+/// 写码窗；依据=`docs/evidence/e0311.md`＋`evidence/summaries/e0311-quest-board-static.txt`
+/// §7 归档表）：75 名（Quest 21＋Leaderboard 27〔含 `PlayerGetLeaderboard`/
+/// `PlayerSetLeaderboard`〕＋Multiboard 27）全部接入
+/// `script_runtime::quest_board_natives`，空参探针经统一 null 句柄门返回 Ok——本族零
+/// `TableUnsupported`。本测锁的是该族的**有臂数**（名集与空参分类），不锁行为闭合（行为
+/// 验收=`battle_quest_board_e0311`）。
+#[test]
+fn quest_leaderboard_multiboard_family_armed_75() {
+    let all = classified();
+    let fam = "任务/排行榜/多面板";
+    let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
+    assert_eq!(rows.len(), 75, "族名数（E-0311 §7：75）");
+    let armed = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+        .count();
+    let unsupported = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::TableUnsupported))
+        .count();
+    assert_eq!(
+        (armed, unsupported),
+        (75, 0),
+        "E-0311：任务/排行榜/多面板族 75/75 有臂、零 TableUnsupported"
+    );
 }

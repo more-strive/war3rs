@@ -196,6 +196,11 @@ pub mod motion_pathfind;
 /// `is_hero_unit_id`、`HeroState`、`Units\MiscGame.txt` 软浮点截断 XP 表、经验升降级、
 /// 三围与 8 项软浮点衍生刷新、技能点学习、复活 5 门控与玩家英雄排名缓存。
 pub mod hero;
+/// 任务／排行榜／多面板域（E-0311 首批可落码契约 Q1–Q6 消费，2026-12-02 Q2-W 写码窗）——
+/// `QuestStore`／`LeaderboardStore`（6 比较器排序、ARGB 低 8 位截断打包）／`MultiboardStore`
+/// （代理坐标句柄、扩缩容精确契约含缩行递增下标残留）＋HUD 刷新／压制状态机
+/// `QuestBoardState`（JASS 桥=`script_runtime::quest_board_natives`）。
+pub mod quest_board;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/

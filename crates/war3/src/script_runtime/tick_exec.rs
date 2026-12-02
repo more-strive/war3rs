@@ -1335,6 +1335,9 @@ pub struct TickExecCore {
     pub(crate) player_revivable_heroes: BTreeMap<i32, Vec<i32>>,
     pub(crate) reserved_local_hero_buttons: i32,
     pub(crate) hero_event_log: Vec<(i32, u32)>,
+    // ===== E-0311 任务/排行榜/多面板域（Q1–Q6） =====
+    /// 域聚合根（三容器＋HUD 仲裁状态机）——桥 `quest_board_natives` 唯一读写面。
+    pub(crate) quest_board: crate::world_runtime::quest_board::QuestBoardState,
 }
 
 impl TickExecCore {
@@ -1420,12 +1423,47 @@ impl TickExecCore {
             player_revivable_heroes: BTreeMap::new(),
             reserved_local_hero_buttons: 0,
             hero_event_log: Vec::new(),
+            quest_board: crate::world_runtime::quest_board::QuestBoardState::new(),
         }
     }
 
     /// `SetReservedLocalHeroButtons` headless 占位读面（E-0308 H6）。
     pub fn reserved_local_hero_buttons(&self) -> i32 {
         self.reserved_local_hero_buttons
+    }
+
+    /// 任务/排行榜/多面板域读面（E-0311 Q1–Q6：三容器＋HUD 仲裁状态）。
+    pub fn quest_board(&self) -> &crate::world_runtime::quest_board::QuestBoardState {
+        &self.quest_board
+    }
+
+    /// 任务/排行榜/多面板域写面（HUD 线显式输入：任务框开合 `[gui+0x1b4]==[gui+0x240]`、
+    /// `[gui+0x1ac]` 阻塞门读数等）。
+    pub fn quest_board_mut(&mut self) -> &mut crate::world_runtime::quest_board::QuestBoardState {
+        &mut self.quest_board
+    }
+
+    /// wts 串表条目供给（E-0311 Q1 TRIGSTR 展开的表查面——`FUN_6f6d7e70` 装载体未落码）。
+    pub fn set_wts_entry(&mut self, index: i32, text: &str) {
+        self.quest_board.wts.insert(index, text.to_string());
+    }
+
+    /// 玩家队色供给（`FUN_6f3266a0` 读取体未入档——`LeaderboardAddItem` 缺省双色的显式供给面）。
+    pub fn set_player_team_color(&mut self, slot: i32, argb: u32) {
+        self.quest_board.team_colors.insert(slot, argb);
+    }
+
+    /// 字面量串表取文本（`S` 实参桥内解析面；越界/运行期串 id＝`None`）。
+    pub(crate) fn literal_text(&self, id: i32) -> Option<&str> {
+        usize::try_from(id)
+            .ok()
+            .and_then(|i| self.literal_strings.get(i))
+            .map(String::as_str)
+    }
+
+    /// 字面量串表同内容 id（native 返回串的 intern 面）。
+    pub(crate) fn literal_string_id(&self, text: &str) -> Option<usize> {
+        self.literal_strings.iter().position(|t| t == text)
     }
 
     /// 会话宿主单例读面（config 体面写域——players/teams/placement/
@@ -2021,6 +2059,10 @@ impl NativeBridge for TickExecCore {
         }
         // 英雄域 20 个已证 native（E-0308 H1–H6）。
         if let Some(res) = crate::script_runtime::hero_natives::try_call_hero(self, name, args) {
+            return res;
+        }
+        // 任务/排行榜/多面板域 75 native（E-0311 Q1–Q6）。
+        if let Some(res) = crate::script_runtime::quest_board_natives::try_call_quest_board(self, name, args) {
             return res;
         }
         match name {
